@@ -1,0 +1,16 @@
+#!/bin/bash
+########################################################################
+#
+#    Script scanpack
+#    -------------
+#
+#    Purpose : In the framework of a pack : to recursively list all files 
+#    -------   with extensions .F90 .F .f90 .f .h .sql .c .ddl .inc
+#
+#    Usage :  scanpack
+#    -----
+#            GMKROOT   : gmkpack root directory
+#
+########################################################################
+#
+find * \( -name "*.F90" -o -name "*.F" -o -name "*.f90" -o -name "*.f" -o -name "*.h" -o -name "*.inc" -o -name "*.sql" -o -name "*.c" -o -name "*.ddl" -o -name "*.mnh" -o -name "*.b" \) \( ! -type d \) -follow -depth -print 2> /dev/null | egrep -v "(^i\..*\.|/i\..*\.)"

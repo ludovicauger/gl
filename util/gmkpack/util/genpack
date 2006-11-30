@@ -1,0 +1,23 @@
+#!/bin/bash
+########################################################################
+#
+#    Script genpack
+#    --------------
+#
+#    Purpose : to get the genesis of the current pack
+#    -------   
+#
+#    Usage :  genpack
+#    -----           
+#
+########################################################################
+#
+genfile=$($GMKROOT/util/readpack GMK_GENESIS | cut -d '"' -f2)
+if [ -s $genfile ] ; then
+  cat $genfile
+elif [ -s genesis ] ; then
+# For compatibility with the previous version :
+  cat genesis
+else
+  echo "No gmkpack genesis file in this directory."
+fi

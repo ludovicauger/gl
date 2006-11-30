@@ -1,0 +1,27 @@
+.TH rmpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+rmpack \- remove packs
+.SH SYNOPSIS
+.B rmpack
+.IR <packname>
+.IR \0...
+.SH DESCRIPTION
+.I rmpack
+recursively remove all the files within a pack, including the hidden files, and
+the pack directory itself. If the binaries directory is a link outside the pack
+it is removed as well. If an alias has been created in the file
+$HOME/.$(basename $SHELL)rc this alias is removed as well.
+.br
+.I rmpack
+asks for confirmation before removing a pack.
+.SH EXAMPLES
+Remove packs gfl and cy26t1/ope1 :
+.PP
+.RS
+rmpack gfl cy26t1/ope1
+.RE
+.SH DIAGNOSTICS
+Generally self-explanatory.
+.SH AUTHOR
+Eric Sevault and Ryad El Khatib

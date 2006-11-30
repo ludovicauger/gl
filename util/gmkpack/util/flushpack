@@ -1,0 +1,80 @@
+#!/bin/bash
+########################################################################
+#
+#    Script flushpack
+#    ----------------
+#
+#    Purpose : In the framework of a pack : to recursively remove all the files  
+#    -------   except those with extensions .F90 or .F or .f90 or .f or .sql or
+#              .c or .h or .inc
+#
+#    Usage :  flushpack
+#    -----           
+#
+#    Environment variables
+#    ---------------------
+#             HOMEPACK : directory of user 's packs
+#             GMKROOT  : gmkpack main directory
+#
+########################################################################
+#
+DIR=$($GMKROOT/util/readpack GMKSRC | cut -d '"' -f2)
+DIR=$DIR/$($GMKROOT/util/readpack GMKLOCAL | cut -d '"' -f2)
+DIR2=$($GMKROOT/util/readpack GMKSYS | cut -d '"' -f2)
+DIR2=$DIR2/$($GMKROOT/util/readpack GMKSRC | cut -d '"' -f2)
+if [ "$(echo $PWD | grep ^${HOMEPACK}/.*/$DIR)" ] ; then
+  echo "flushpack active"
+  # Remove all but source files and blacklist files :
+  echo "  Remove objects files ..."
+  find . \( ! -name "*.F90" -a ! -name "*.F" -a ! -name "*.f90" -a ! -name "*.f" -a ! -name "*.h" -a ! -name "*.inc" -a ! -name "*.sql" -a ! -name "*.c" -a ! -name "*.ddl" -a ! -name "*.mnh" -a ! -name "odb98.flags" -a ! -name "*.l" -a ! -name "*.y" -a ! -name "*.b" \) \( ! -type d \) -follow -depth -print 2>/dev/null | xargs \rm -f 2>/dev/null
+#
+# Remove odb-related source files :
+  echo "  Remove odb intermediate headers and C files ..."
+  for file in $(find . -name "*.ddl" -follow -depth -print 2>/dev/null) ; do
+    dir=$(dirname $file)
+    BASE=$(basename $file .ddl)
+    \rm -f $dir/${BASE}.c $dir/${BASE}.h $dir/${BASE}_*.c
+  done
+# Remove preprocessed files as produced by NEC compiler :
+  echo "  Remove preprocessed files ..."
+  find . -type f -name "i\.*.*" | xargs \rm -f 2>/dev/null
+# Remove interfaces :
+  echo "  Remove auto-generated interfaces ..."
+  GMKINTFB=$($GMKROOT/util/readpack GMKINTFB | cut -d '"' -f2)
+  if [ -d $GMKINTFB ] ; then
+    \rm -rf $GMKINTFB
+  else
+    echo "    Warning ! No directory $GMKINTFB has been found below the curent directory."
+    echo "    Flushout might have been uncomplete."
+  fi
+# Position myself at the main directory of this pack:
+  gmkviewfile=$($GMKROOT/util/readpack GMK_VIEW | cut -d '"' -f2)
+  while [ ! -f $gmkviewfile  ] ; do
+    cd ..
+  done
+# Remove ODB compiler if main pack :
+  if [ $(cat $gmkviewfile | wc -l) -eq 1 ] ; then
+    echo "  Remove precompilers ..."
+    \rm -rf $($GMKROOT/util/readpack GMKSYS | cut -d '"' -f2)/*
+  fi
+# Remove local libraries :
+  echo "  Remove libraries ..."
+  LIBPATH=$($GMKROOT/util/readpack GMKLIB | cut -d '"' -f2)
+  for file in $(\ls $LIBPATH) ; do
+#   keep links to background libraries
+    if [ ! -h $LIBPATH/$file ] ; then
+      \rm $LIBPATH/$file
+    fi
+  done
+# Remove binaries :
+  echo "  Remove binaries ..."
+  \rm -rf $($GMKROOT/util/readpack GMKBIN | cut -d '"' -f2)/*  
+# That's all !
+  echo "flushpack finished."
+elif [ "$(echo $PWD | grep ^${HOMEPACK})" ] ; then
+  echo "The working directory is not a source directory of a pack. No flush"
+  exit
+else
+  echo "You are not the owner of this pack. No flush"
+  exit
+fi

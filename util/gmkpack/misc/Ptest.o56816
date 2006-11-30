@@ -1,0 +1,23 @@
+
+        Vous etes sur le serveur de calcul (vpp5000/64) de Meteo France.
+        Toute  tentative  d'acces sans  autorisation explicite
+        du proprietaire du compte vous expose a des poursuites
+        judiciaires.
+
+
+----------------------------------------------------------------------
+you have mail
+DISPLAY =  lxgmap42:0.0
+Number of processors = 3
+Test of Psystem :
+/utmp04/nqs.56816.xbar00
+/utmp04/nqs.56816.xbar00
+/utmp04/nqs.56816.xbar00
+total 96
+-rw-r--r--   1 mrpm602  mrpm           0 Apr 25 11:42 brother.1
+-rw-r--r--   1 mrpm602  mrpm           0 Apr 25 11:42 brother.2
+-rw-r--r--   1 mrpm602  mrpm           0 Apr 25 11:42 brother.3
+-rw-r--r--   1 mrpm602  mrpm           0 Apr 25 11:42 sister.1
+-rw-r--r--   1 mrpm602  mrpm           0 Apr 25 11:42 sister.2
+-rw-r--r--   1 mrpm602  mrpm           0 Apr 25 11:42 sister.3
+

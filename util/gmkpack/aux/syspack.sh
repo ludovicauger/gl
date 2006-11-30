@@ -1,0 +1,249 @@
+#!/bin/bash
+########################################################################
+#
+#    Script syspack.sh
+#    -------------------
+#
+#    Purpose : In the framework of a pack : to build the system programs
+#    -------   prior to any compilation  (mainly : odb !)
+#
+#    Usage : syspack.sh $1
+#    -----
+#             $1 ; precompiler name
+#
+#    Environment variables :
+#    ---------------------
+#
+#           GMKSRC
+#           GMKBIN
+#           GMKSYS
+#           GMKROOT
+#           CCNATIVE
+#           MACROS_ODB98
+#           MODINC
+#           LIST_VCCFLAGS
+#           ICS_LIST
+#           LIST_EXTENSION
+#           VCCFLAGS 
+#
+########################################################################
+#
+mkdir $GMKWRKDIR/syspack
+cd $GMKWRKDIR/syspack
+if [ ! "$1" ] ; then
+    echo "NO PRECOMPILER NAME ! NOT BUILT."
+    cd $GMKWRKDIR
+    \rm -rf syspack
+    echo Abort job.
+    exit 1
+else
+  echo
+  echo ------ Build $1.x -----------------------------------
+  echo
+fi
+#
+# First we copy the source code to the local directory :
+# ----------------------------------------------------
+#
+unset srcdir_inc srcdir_aux
+if [ "$1" = "odb98" ] ; then
+  if [ -d $MKMAIN/odb/compiler ] ; then
+    srcdir=$MKMAIN/odb/compiler
+  elif [ -d $MKMAIN/odb/odbsql ] ; then
+    srcdir=$MKMAIN/odb/odbsql
+  else
+    echo "No source code directory found for $1 !!"
+    cd $GMKWRKDIR
+    \rm -rf syspack
+    echo Abort job.
+    exit 1
+  fi  
+  CPPMACROS="$MACROS_ODB98"
+# In case it would be useful ...
+  export ODB_SETUP_SHELL=$SHELL
+elif  [ "$1" = "bl95" ] ; then
+  if [ -d $MKMAIN/bla/compiler ] ; then
+    srcdir=$MKMAIN/bla/compiler
+    srcdir_aux=$MKMAIN/bla/library
+    srcdir_inc=$MKMAIN/bla/include
+  else
+    echo "No source code directory found for $1 !!"
+    cd $GMKWRKDIR
+    \rm -rf syspack
+    echo Abort job.
+    exit 1
+  fi
+  CPPMACROS="$MACROS_BL95"
+else
+  echo "Unknown $1 !!"
+  cd $GMKWRKDIR
+  \rm -rf syspack
+  echo Abort job.
+  exit 1
+fi
+#
+if [ $(\ls -1 $srcdir | wc -l) -eq 0 ] ; then
+  echo "No source code below $srcdir !!"
+  cd $GMKWRKDIR
+  \rm -rf syspack
+  echo Abort job.
+  exit 1
+else
+  echo "Source code linked from $srcdir to temporary directory:"
+  for file in $(\ls $srcdir) ; do
+    echo $file
+    \ln -s $srcdir/$file $file
+  done
+  if [ "$srcdir_aux" ] ; then
+# dirty fix, isnt't it ?
+    for file in $(\ls -1 $srcdir_aux | grep "^numarg_error.c$") ; do
+      echo $file
+      \ln -s $srcdir_aux/$file $file
+    done
+  fi    
+  if [ "$srcdir_inc" ] ; then
+    for file in $(\ls -1 $srcdir_inc | grep "\.h$") ; do
+      echo $file
+      \ln -s $srcdir_inc/$file $file
+    done    
+  fi    
+fi
+
+SYSDIR=$TARGET_PACK/$GMKSYS/$1
+mkdir -p $SYSDIR 2>/dev/null
+#
+# 1. Yet Another C Compiler :
+# -------------------------
+#
+set -x
+echo
+\rm -f object.list
+for file in $(\ls *.y 2>/dev/null) ; do
+  object=$SYSDIR/y.tab.c
+  if [ ! -f $object ] || [ "$(find $srcdir -name "$file" -newer "$object" -print 2>/dev/null)" ] ; then
+    echo yacc -d $file
+    yacc -d $file
+    \cp -p $(basename $object c)* $(dirname $object) 2> /dev/null
+  else
+    echo up-to-date : $object
+  fi
+  echo $object >> object.list
+done
+set +x
+#
+# 2. LEXical language :
+# -------------------
+#
+for file in $(\ls *.l 2>/dev/null) ; do
+  object=$SYSDIR/lex.yy.c
+  if [ ! -f $object ] || [ "$(find $srcdir -name "$file" -newer "$object" -print 2>/dev/null)" ] ; then
+    lex_command="$LEX -v $file"
+    echo $lex_command
+    $lex_command
+    \cp -p $(basename $object) $(dirname $object) 2> /dev/null
+  else
+    echo up-to-date : $object
+  fi
+  echo $object >> object.list
+done
+
+# 3. C compilation :
+# ----------------
+#
+\rm -f errorlist
+for file in $(cat object.list 2>/dev/null) ; do
+  if [ ! -f $file ] ; then
+    echo $file >> errorlist
+  fi
+done
+\rm -rf errorlog
+if [ -s errorlist ] ; then
+  echo PRE-COMPILATION ERROR\(S\) REPORTED IN : >> errorlog
+  cat errorlist >> errorlog
+else
+  INCLUDE=${MODINC}.
+  \rm -f object.list
+  for file in $(\ls *.c 2>/dev/null) ; do
+    object=$SYSDIR/$(basename $file .c).o
+    if [ ! -f $object ] || \
+       [ "$(find $srcdir $SYSDIR -name "$file" -newer "$object" -print 2>/dev/null)" ] || \
+       [ "$(find $srcdir_aux $SYSDIR -name "$file" -newer "$object" -print 2>/dev/null)" ] \
+     ; then
+      unset listing
+      if [ "$ICS_LIST" = "yes" ] ; then
+        if [ $(echo $LIST_VCCFLAGS | grep -c .) -ne 0 ] ; then
+          listing="$LIST_VCCFLAGS"
+#         if present, substitute "$*.$LIST_EXTENSION" by $list
+          list=$(basename $object .o).$LIST_EXTENSION
+          listing=$(echo $listing | sed "s/\$\*\.$LIST_EXTENSION/$list/")
+        fi
+      fi
+      c_command="$CCNATIVE $VCCFLAGS $CPPMACROS $INCLUDE $listing $file"
+      echo $c_command
+      $c_command
+      \cp -p $(basename $object) $list $(dirname $object) 2> /dev/null
+    else
+      echo up-to-date : $object
+    fi
+    echo $object >> object.list
+  done
+  \rm -f errorlist
+  for file in $(cat object.list 2>/dev/null) ; do
+    if [ ! -f $file ] ; then
+      echo $file >> errorlist
+    fi
+  done
+fi
+#
+# Archive library & links :
+# -----------------------
+#
+echo
+if [ -s errorlist ] ; then
+  echo COMPILATION ERROR\(S\) REPORTED IN : >> errorlog
+  cat errorlist >> errorlog
+  cat errorlog
+  cd $GMKWRKDIR
+  \rm -rf syspack
+  echo Abort job.
+  exit 1
+else
+  cd $SYSDIR
+  arlib=lib$1.a
+  if [ ! -f $arlib ] ; then
+    $ARNATIVE -qv lib$1.a *.o
+  elif [ "$(find . -name "*.o" -newer "$arlib" -print 2>/dev/null)" ] ; then
+    $ARNATIVE -rv lib$1.a *.o
+  else
+    echo up-to-date : $arlib
+  fi
+fi
+#
+echo
+for program in $1.x ; do
+  PROGRAM=$TARGET_PACK/$GMKSYS/$program
+  if [ ! -f $PROGRAM ] || [ "$(find . -name "$arlib" -newer "$PROGRAM" -print 2>/dev/null)" ] ; then
+    \rm -f $PROGRAM
+    ld_command="$CCNATIVE"
+    entry="$1.o"
+    ld_command="$ld_command -o $PROGRAM $entry -L. -l$1 $LD_LIBC $LD_LIBM $LD_LIBVFL"
+    echo $ld_command
+    $ld_command
+    if [ ! -f $PROGRAM ] ; then
+      echo program $1.x NOT BUILT.
+      cd $GMKWRKDIR
+      \rm -rf syspack
+      echo Abort job.
+      exit 1
+    else
+      echo
+      echo $program created.
+      echo
+    fi 
+  else
+    echo up-to-date : $program
+  fi
+done
+#
+cd $GMKWRKDIR
+\rm -rf syspack

@@ -1,0 +1,20 @@
+#!/bin/bash
+########################################################################
+#
+#    Script admpack
+#    --------------
+#
+#    Purpose : to list administrator's existing packs
+#    -------   
+#
+#    Usage :  admpack
+#    -----           
+#
+#    Environment variable : 
+#    --------------------
+#                GMKROOT : default rootpack directory
+#
+########################################################################
+#
+cd $ROOTPACK
+\ls -1d * 2>/dev/null

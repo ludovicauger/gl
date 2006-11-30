@@ -1,0 +1,43 @@
+#!/bin/bash
+########################################################################
+#
+#    Script resetpack
+#    ----------------
+#
+#    Purpose : In the framework of a pack : to remove control files for
+#    -------   fast compilation management.
+#
+#    Usage :  resetpack
+#    -----           
+#
+#    Environment variables
+#    ---------------------
+#             HOMEPACK : directory of user 's packs
+#             GMKROOT  : gmkpack main directory
+#
+########################################################################
+#
+if [ "$(echo $PWD | grep ^${HOMEPACK}/.*)" ] ; then
+  for dir in $(find $PWD -name ".gmak" -type d -print) ; do
+    echo $dir
+    if [ "$(arch 2>/dev/null)" != "i686" ] ; then
+      echo "resetpack $(dirname $(dirname $dir)) ? (y/n) \c"
+    else
+      echo "resetpack $(dirname $(dirname $dir)) ? (y/n)"
+    fi
+    read answer
+    if [ "$answer" = "y" ] ; then
+     cd $dir
+     \rm -f local.sds.old view local.sds ics_list.tar istart
+     cd $(dirname $dir)
+     \rm -f .incpath.local  .modpath.local
+    else
+     echo "pack $(dirname $dir) not reset"
+    fi
+  done
+elif [ ! "$(echo $PWD | grep ^${HOMEPACK})" ] ; then
+  echo "You are not the owner of this pack. No flush"
+else
+  echo "Unproper working directory. No reset."
+  exit 1
+fi

@@ -1,0 +1,10 @@
+This directory contains configuration files for various platforms.
+BUT :
+- only IBMP690.HPCD (ecmwf machine) and VPP5000.TORA (meteo-france machine) are warrantied.
+
+- PGI.LXGMAP is for pgi at GMAP
+- IA32.BULGARIA is for Intel compiler, not working yet with ODB
+- IBMP690.TUNIS and IBMRS6K.MAROC need to be confirmed.
+- VPP5000.TORA and VPP5000.KAMI are for Fujitsu machines "TORA" and "KAMI" at Meteo-France
+- VPP5000.TORA_REK is like VPP5000.TORA without the use of -zdummy_verboose. Instead, libraries of dummies are loaded.
+- PGI.in is generic for pgi (libraries missing)

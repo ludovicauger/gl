@@ -1,0 +1,8 @@
+export GMKROOT=/hpcd/ms_perm/gmap/tools/gmkpack
+export ROOTPACK=/hpcd/ms_perm/gmap/packs
+export HOMEPACK=/hpcd/ms_perm/gmap/packs
+export HOMEBIN=/hpcd/ms_perm/gmap/packs
+export GMKFILE=IBMP690.HPCD
+export PATH=.:$PATH:$GMKROOT/util
+export MANPATH=$MANPATH:$GMKROOT/man
+export GMKTMP=$TMPDIR

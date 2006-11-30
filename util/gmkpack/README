@@ -1,0 +1,235 @@
+
+      GMKPACK System
+
+   This version of gmkpack is Copyright (C) 2006  Ryad El Khatib :-))
+
+   This program is distributed in the hope that it will be useful
+   to all Arpege/Ifs/Aladin users and developers.
+
+   This file is to lead you for installing gmkpack.
+
+0. One should be in Korn shell or Bourne Advanced shell (variable SHELL should
+   be set and exported).
+   You should have perl5 (revision 5.0 version 6 subversion 1).
+   perl5 (5.0 patchlevel 4 subversion 4) is not enough.
+
+1. Export the following variables in your file ".profile" :
+   (exemples are shown below the directory "env")
+   - GMKROOT is the target directory for the installation of gmkpack (the current directory, actually !!)
+   - ROOTPACK is the directory where the administrator will create the background packs
+   - HOMEPACK is the directory where the user will create packs
+   - HOMEBIN is the the directory where the user will write the executables
+   - GMKFILE is the label of the architecture file (specific to each machine)
+   - GMKTMP is a temporary directory
+   - (PATH=$PATH:)$GMKROOT/util is the directory where gmkpack tools are available for users.
+   For getting the man pages :
+   - (MANPATH=$MANPATH:)$GMKROOT/man is the directory where gmkpack man pages are stored.
+   Remark : on Fujitsu VPP the variable name is not MANPATH but CATMAN !
+
+   Beware of having the proper path before executing gmkpack !
+
+   Notice : the variables above should be exported in any user profile file.
+   Possibly you might need to modify logout or *rc files (see what I did for gmap PCs
+   where TMPDIR is a fixed directory used by other applications).
+
+2. Adapt the file arch/GMKFILE to your environment and machine
+   More documentation about the variables in this file is available below the directory "doc", 
+   as well as a users guide, in html format.
+
+3. Execute the script "build_gmkpack". This needs to be done only once, by the
+   "administrator". It is very fast.
+   If you have a distributed architecture machine, you can control that the 
+   compilation will work in distributed mode by submitting the script 
+   misc/Ptest. If the programs in mpsh/src have been
+   made properly, the output of the script misc/Ptest should be (for 3 processors) :
+   Number of processors = 3
+   Test of Psystem :
+   processor.1
+   processor.2
+   processor.3
+   Note that this test can work also if you have a multi-threaded machine. Then
+   at the end of the installation of gmkpack the logfile should tell you how
+   many threads are available on your machine.
+
+4. That's all ! You can execute any command inside $GMKROOT/util. Gmkpack is 
+   $GMKROOT/util/gmkpack
+   You can improve/debug/adapt the system by doing any change inside $GMKROOT.
+   Then you should refer it, so your mods can enter the next portable version.
+
+5. Personalization : you can select your own work-related binaries by creating
+   the file "$HOME/.gmkpack/exenames" from the reference file 
+   "$GMKROOT/home/exenames" : first name is the binary name (do not change 
+   it !) ; separator is "=" ; second name is the name of the executable (you 
+   can change it). You can also remove the binaries you never use (remove the 
+   whole line) or add new ones. in this case you should create at the same time
+   the file containing the corresponding entry points and the file containing 
+   the list of project dependencies in the proper ordering.
+   Example : to create the new binary "myprog" which entry point is 
+   "ppp/subdir/myprog.o", and which depends successively on tfl and xrd, you 
+   should type :
+   % mkdir -p $HOME/.gmkpack/link/myprog
+   %echo ppp/subdir/myprog.o > $HOME/.gmkpack/link/myprog/entry
+   %echo tfl xrd | tr " " "[\012*]" > $HOME/.gmkpack/link/myprog/projlist
+
+   If you are gmkpack administrator for a group of developers you can make a link
+   to the "official" release of gmkpack ; like below : 
+   %ln -s gmkpack.5.4 gmkpack
+   Then the developers could set in their environment :
+   %export GMKROOT=/u/gp/mrpm/mrpm602/gmkpack
+
+6. Recommendations about "main" packs :
+   It is better to perform "flushpack" before starting the compilation, so you
+   are sure to start from a clean environment. Even more safer, if you face some
+   problems at first try, better perform as well "resetpack".
+   Once your compilation is finished and your libraries & binaries are built 
+   "as far as possible", that is : there is nothing more to do in this pack, you
+   should perform "lockpack", which will remove the files that will be useless for 
+   future usage. This should be the sign that your main pack is "good for
+   publication".
+
+Changes in version 6.2 :
+----------------------
+- Support for NEC SX (cross-compiler used)
+- Support for multi-threading, thanks to Eric Sevault's "mpsh". This tool has 
+  been modified here however, in order to get the ouput of parallel threads
+  immediately.
+- split library "uti" in many part to avoid potential conflicts at linking time
+- if the variables LNK_STARTG and LNK_ENDG are not set, then the user libraries
+  will be fused into a unique big library.
+- force a default option (-breorder) in IBM configuration files in order to let
+- the loader do itself a cycling research in libraries (default behavior) 
+- loadind odb main library prior to the other libs can changes misfortune by luck
+- Fix a bug which caused all executables to be removed instead of only thoses
+  which are related (directly or undirectly) to a change/removal of a library
+- Full support for blacklisting
+- optimisation : use xargs whenever possible instead of -exec in find command
+- portability to NEC TX and SX platforms
+- Force the computation of auto-generated interfaces when the compilation mode
+  is "full"
+- Fix a bug in the usage of odb98.x which caused the incremental mode of
+  compilation to fail
+- Fix 2 tiny bugs which could caused errors in the .genesis/.logfile files
+- More robust interpretation of bottom libraries filenames, enabling the use
+- of environment variables
+- Research of the odb98 flags file more robust
+- Recover the standard error file on the dayfile even if no listing requested
+- Support for shared object library if bottom libraries are "so".
+- Maximum number of updates supported at compilation time for ODB is tunable.
+  Default is 3
+- architecture file "GMKFILE" can be stored in $HOME/.gmkpack
+  gmkpack will search this file first in $HOME/.gmkfile, then in $GMKROOT/arch
+- Gmkpack now uses $GMKTMP/gmktmp.$$ as its own working directory
+- Better management of environment variables from the configuration file
+  "GMKFILE" ; it should not be necessary, for the next upgrades, to re-make
+  the compilation scripts (unless there is a change in the user-interface part
+  of the script).
+- new configuration variable DUMMY_INCPATH to define pathes for dummy include 
+  files (like mpif.h for single processor machine, or ODB include files for 
+  those not using ODB)
+- new directory containing wrappers for compilers (1 for xlf90, 1 for pgf90)
+- update the configuration files. Note that for IBM machines, the variable
+  LNK_MULDEFS has been set to "-bobjreorder", though such option does not
+  exist, according to the man page of ld. This is just to force ld to behave
+  its fancy non-standard way ! However this variable could be filled with a
+  neutral option, or even be left unset (then gmkpack would do the job itself).
+- new scripts : "berootpack" and "behomepack", respectively to change in the
+  local shell the environment variable HOMEPACK to ROOTPACK, and to reset
+  HOMEPACK to its original value. Usage : 
+  % . berootpack
+  % . behomepack
+- flushpack now flushes also the user's libraries and binaries
+- Support for a cross-compiler, including change of the parallel process to
+  Eric Sevault's "mpsh". This tool has been modified here however, in order to
+  get the ouput of parallel task immediately.
+- VPP's environment variable "LD_EXCLUSION" is set by gmkpack itself (should
+  improve a bit the performance of the loader)
+- fix a bug which made gmkpack load more than one time the same "GCO"'s
+  libraries under special conditions (complex stack of packs).
+- fix a bug with gget which made gmkpack not find the libraries when fetched from the 
+  archive machine
+- Low-level libraries are now selected individually for each binary
+  New libraries can be rather easily added, providing the variable name starts with
+  "LD_" in the configuration file
+- compilation step has now 3 modes :
+  	"full" to do the full normal compilation step
+	"incr" to compile from a starting "level" to an ending "level"
+	"off" to switch off the compilation step.
+- user libraries purged from multiple defined symbols if the loader does not do it ; the first symbol
+  definition is taken. New architecture variable to support multiple definitions of symbols if the
+  loader has such option.
+- semi-automatic generation of users dummies libraries (via configuration files)
+- Fix a severe bug when ICS_NC_SEVERITY=0
+- Upgrade of Fortan stuff Perl module (from ECMWF)
+- support for precompiler odb98 revisited ; support for precompiler bla95 added
+- option -f to desable prompting the user in rmpack
+- desactivate default user setup of the norms checker
+- cosmetic cleanings
+- Bugfix on resetpack
+- remove useless environment variables MPIF and FRT_CTL_VERSION
+- environment and file configuration for Linux pc at GMAP (PGI)
+- better compliance with Linux
+- support for *serial* vs. *distributed* machine :
+  from now the variable "INC_MPI" MUST be set for distributed machine
+  and MUST be left UNSET for serial machine.
+- some hard-coded VPP-specificies makes life easier
+- Default intfb projects list more robust
+- *.ddl files now kept safe after cpp
+- flushpack flushes as well odb compiler stuff if main pack
+- files in "reduced list" don't need anymore to be prefixed with "local@"
+
+Changes in version 6.1 :
+----------------------
+- cosmetic cleanings
+- forget externalization of odb98.x
+- architecture file for VPP5000 Kami ; draft for HPPA andante
+- new architecture file for SMHIs Linux-clusters
+- bugfix : correct compilation statements for Psize/Psystem at installation time
+- new binary "aromodb" for arome+odb
+- bugfix : do not report on a listing if it does not exist
+- support for debugging odb-related problems
+
+Changes in version 6.0.2 :
+------------------------
+- Norms checker informative message when macros "DOC" or "doc" are defined (CTRL(35))
+- enable new vobs created in intermediate branches
+
+Changes in version 6.0.1 :
+------------------------
+- User-control of Norms checker verbosity :
+  ICS_NC_SEVERITY = 0 (No report) or 1 (Severe,Warning) or 2 (+Informative)
+  ICS_NC_SUPPRESS = "MESS-n:MESS-m" : suppressed messages
+- Norms checker report written in the compilation dayfile
+- Lines longer than 132 characters are now considered as a warning (W) norms violation
+- new VOBs "mse" and "mpa" for AROME
+- handle files with extension .mnh as .f90 files to be compiled in double precision
+- separate variables for various compilation flags and Cpp flags in architecture files
+- Specific variable in architecture file for odb98 Cpp macros
+- update architecture files
+- New executables : qscat_25to50, qscat_bufr, qscat_dconeqc, qscat_filter,
+  blend, blendsur, check_limits, lamflag_odb, arome
+- Abort at once if an error occurs while building archive libraries
+- fix a bug in rmpack which caused that aliases where not removed from the file .kshrc
+- This time, ioassign generation is really fixed (I hope).
+- Miscellaneous minor bugfixes
+
+Changes in version 6.0 :
+----------------------
+- new architecture file for Portland compiler on LINUX, made by A. Bogatchev
+ for gmap (stille bugged, actually)
+- fix a bug in the interfaces generator when two consecutive comment lines are
+  present in the subroutine calling sequence
+- correct generation of ioassign
+
+Changes in version 5.7 :
+----------------------
+- various bugs fixed.
+- remove parameter LD_DYN from architecture file
+- new architecture file for Intel compiler on LINUX, made by A. Bogatchev for
+  Bulgaria
+- new environment variable needed .profile : "GMKTMP" instead of
+  "TMPDIR" (GMKTMP should be still set to $TMPDIR if TMPDIR is suitable)
+- Unsatisfied external subroutines (those inside src/unsxref/quiet and
+   mostly src/unsxref/verboose) should be suffixed with an underscore.
+- enable multi programs "a la carte" while generating the compilation script
+  (-p program1/program2/.../programN)
+

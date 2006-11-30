@@ -1,0 +1,2 @@
+export HOMEPACK=$HOME/pack
+envpack

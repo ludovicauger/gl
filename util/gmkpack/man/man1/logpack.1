@@ -1,0 +1,26 @@
+.TH logpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+logpack \- print the logfile of a pack.
+.SH SYNOPSIS
+.B logpack
+.SH DESCRIPTION
+.I logpack
+prints on the standard outpout the logfile of a pack at the time of its
+creation. The working directory must be the pack main directory.
+.SH WARNINGS
+.I logpack
+does not work for packs created with a version of
+.I gmkpack
+older than the version 5.1
+.SH DIAGNOSTICS
+If the working directory is not a pack main directory or if the pack has been
+created with a version of 
+.I gmkpack
+older than the version 5.1 then the following message is displayed :
+.br
+"No gmkpack logfile in this directory."
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+genpack(1), gmkpack(1).

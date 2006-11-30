@@ -1,0 +1,28 @@
+#
+##############################
+#                            #
+# De-installation of gmkpack #
+#                            #
+##############################
+
+
+if [ "$GMKROOT" != "$PWD" ] ; then
+  echo GMKROOT=$GMKROOT
+  echo PWD=$PWD
+  echo GMKROOT and PWD mismatch !!
+  exit
+fi
+
+\rm -f home/exenames
+
+\rm -f mpsh/bin/*
+
+\rm -f man/cat1/*
+
+cd misc
+savefile=$(\ls -1t | grep "Ptest\.o" | head -1)
+\mv $savefile .$savefile
+\rm -f Ptest.o*
+\mv .$savefile $savefile
+#
+echo cleaning finished.

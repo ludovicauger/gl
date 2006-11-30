@@ -1,0 +1,29 @@
+.TH genpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+genpack \- display the genesis of a pack.
+.SH SYNOPSIS
+.B genpack
+.SH DESCRIPTION
+.I genpack
+displays on the standard output how a pack has been generated at the time of
+its creation. The working directory must be the pack main directory.
+.br
+The information displayed consists in the absolute path of the procedure
+.I gmkpack
+invoked, followed by all the options values explicitely used.
+.br
+This command is useful to create new scripts for compilation, libraries
+archiving and/or links editions with
+.I gmkpack
+upon a pack which already exists, because it ensures the compatibility of the
+background codes and libraries used.
+.SH DIAGNOSTICS
+If the working directory is not a pack main directory then the following
+message is displayed :
+.br
+"No gmkpack genesis file in this directory."
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+logpack(1), gmkpack(1).

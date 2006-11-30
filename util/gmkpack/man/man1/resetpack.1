@@ -1,0 +1,21 @@
+.TH resetpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+resetpack \- remove all control files managing the compilation within a pack.
+.SH SYNOPSIS
+.B resetpack
+.SH DESCRIPTION
+.I resetpack
+remove all control files managing the compilation within a pack.
+As the programm is supposed to manage the source file in a clever way
+(ie : check, then do not re-do control files if they are up to date in order
+to save time), this command could be useful in case of any failure of the system.
+.br
+The working directory can be the pack directory or any of its subdirectory.
+.SH WARNINGS
+.I resetpack
+will ask for confirmation before removing the control files.
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+flushpack, clearpack(1).

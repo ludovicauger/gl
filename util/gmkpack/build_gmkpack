@@ -1,0 +1,419 @@
+#
+###########################
+#                         #
+# Installation of gmkpack #
+#                         #
+###########################
+#
+echo Environment variables :
+#    ---------------------
+#
+# Shell :
+#
+if [ "$SHELL" = "" ] ; then
+  echo SHELL not defined.
+  exit 1
+else
+  echo SHELL=$SHELL
+fi
+#
+# Perl :
+#
+type perl > /dev/null
+if [ $? -eq 1 ] ; then
+  echo perl not found.
+  exit 1
+else
+  PERL=$(\which perl)
+  echo PERL=$PERL
+fi
+#
+# Gmkpack :
+#
+if [ "$GMKROOT" != "$PWD" ] ; then
+  echo GMKROOT=$GMKROOT
+  echo PWD=$PWD
+  echo GMKROOT and PWD mismatch !!
+  exit 1
+fi
+#
+# Architecture :
+#
+if [ "$GMKFILE" = "" ] ; then
+  echo GMKFILE not defined.
+  exit 1
+else
+  echo GMKFILE=$GMKFILE
+fi
+#
+echo Directories/files permissions :
+#    -----------------------------
+find . -name "*" -print | xargs chmod 755
+#
+echo Overview of architecture file :
+#    -----------------------------
+#
+if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  GMKFILEPATH=$HOME/.gmkpack/arch
+elif [ -f $GMKROOT/arch/$GMKFILE ] ; then
+  GMKFILEPATH=$GMKROOT/arch/$GMKFILE
+else
+  echo "file $GMKFILE is neither in \$HOME/.gmkpack/arch nor in \$GMKROOT/arch"
+  exit 1
+fi
+#
+# Tmpdir :
+#
+export GMKWRKDIR=$GMKTMP/gmktmp.$$
+mkdir -p $GMKWRKDIR 2> /dev/null
+if [ ! -d $GMKWRKDIR ] ; then
+  echo directory $GMKWRKDIR could not be created
+  exit 1
+else
+  echo GMKWRKDIR=$GMKWRKDIR
+fi
+#
+\echo "#!"$SHELL > $GMKWRKDIR/tmpfile
+sed "1,1 d" $GMKROOT/aux/envvarpack.sh >> $GMKWRKDIR/tmpfile
+\mv $GMKWRKDIR/tmpfile $GMKROOT/aux/envvarpack.sh
+chmod 755 $GMKROOT/aux/envvarpack.sh
+$GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
+chmod 755 $GMKWRKDIR/gmkpack_env_variables
+. $GMKWRKDIR/gmkpack_env_variables
+#
+# Preset error flag
+errflag=0
+#
+# Test programs
+if [ ! "$FRTNAME" ] ; then
+  echo FRTNAME is not set.
+  errflag=1
+else
+  type $(echo $FRTNAME | cut -d " " -f1) 2> /dev/null 1> /dev/null
+  if [ $? -ne 0 ] ; then
+    errflag=1
+    echo $(echo $FRTNAME | cut -d " " -f1) not found.
+  fi
+fi
+if [ ! "$VCCNAME" ] ; then
+  echo VCCNAME is not set.
+  errflag=1
+else
+  type $(echo $VCCNAME | cut -d " " -f1) 2> /dev/null 1> /dev/null
+  if [ $? -ne 0 ] ; then
+    errflag=1
+    echo $(echo $VCCNAME | cut -d " " -f1) not found.
+  fi
+fi
+if [ ! "$AWK" ] ; then
+  echo AWK is not set.
+  errflag=1
+else
+  type $(echo $AWK | cut -d " " -f1) 2> /dev/null 1> /dev/null
+  if [ $? -ne 0 ] ; then
+    errflag=1
+    echo $(echo $AWK | cut -d " " -f1) not found.
+  fi
+fi
+if [ ! "$CPP" ] ; then
+  echo CPP is not set.
+  errflag=1
+else
+  type $(echo $CPP | cut -d " " -f1) 2> /dev/null 1> /dev/null
+  if [ $? -ne 0 ] ; then
+    errflag=1
+    echo $(echo $CPP | cut -d " " -f1) not found.
+  fi
+fi
+if [ ! "$LEX" ] ; then
+  echo LEX is not set.
+  errflag=1
+else
+  type $(echo $LEX | cut -d " " -f1) 2> /dev/null 1> /dev/null
+  if [ $? -ne 0 ] ; then
+    errflag=1
+    echo $(echo $LEX | cut -d " " -f1) not found.
+  fi
+fi
+if [ ! "$CCNATIVE" ] ; then
+  echo CCNATIVE is not set.
+  errflag=1
+else
+  type $(echo $CCNATIVE | cut -d " " -f1) 2> /dev/null 1> /dev/null
+  if [ $? -ne 0 ] ; then
+    errflag=1
+    echo $(echo $CCNATIVE | cut -d " " -f1) not found.
+  fi
+fi
+
+# Test programs+options or variables
+if [ ! "$AR" ] ; then
+  echo AR is not set.
+  errflag=1
+fi
+if [ ! "$MODINC" ] ; then
+  echo MODINC is not set.
+  errflag=1
+fi
+if [ ! "$MODEXT" ] ; then
+  echo MODEXT is not set.
+  errflag=1
+fi
+
+# Test pack name parameters
+unset LIBFRT_DF
+echo "$LIBFRT" > $GMKWRKDIR/libfrt
+chmod 755 $GMKWRKDIR/libfrt
+$GMKWRKDIR/libfrt > /dev/null
+if [ $? -ne 0 ] ; then
+  echo "command for LIBFRT is incorrect :"
+  cat $GMKWRKDIR/libfrt
+  errflag=1
+else
+  LIBFRT_DF=$($GMKWRKDIR/libfrt)
+  if [ ! "$LIBFRT_DF" ] ; then
+    echo "command for LIBFRT leads to empty string :"
+    cat $GMKWRKDIR/libfrt
+    errflag=1
+  else
+    if [ $(echo $LIBFRT_DF | grep -c "\.") -ne 0 ] ; then
+      echo "command for LIBFRT should filter dot (\".\") characters : $LIBFRT_DF"
+      cat $GMKWRKDIR/libfrt
+      errflag=1
+     else
+       echo "LIBFRT=$LIBFRT_DF"
+    fi
+  fi
+fi
+
+\rm $GMKWRKDIR/libfrt
+#
+#
+# Final report :
+if [ $errflag -ne 0 ] ; then
+  echo Error\(s\) in architecture file $GMKFILE. 
+  \rm -rf $GMKWRKDIR
+  exit 1
+fi
+#
+#
+echo Install codes configuration files :
+#    ---------------------------------
+#
+\rm -f home/exenames
+for binary in $(\ls link) ; do
+  echo $binary=$(echo $binary | tr [a-z] [A-Z]) >>  home/exenames
+done
+if [ ! -d $HOME/.gmkpack/link ] ; then
+  mkdir -p $HOME/.gmkpack/link
+fi
+#
+echo Install scripts :
+#    ---------------
+#
+mkdir -p $GMKWRKDIR 2> /dev/null
+cd aux
+for file in *.sh ; do
+  echo aux/$file ...
+  \echo "#!"$SHELL > $GMKWRKDIR/tmpfile
+  sed "1,1 d" $file >> $GMKWRKDIR/tmpfile
+  \mv $GMKWRKDIR/tmpfile $GMKROOT/aux/$file
+done
+for file in *.pl ; do
+  echo aux/$file ...
+  if [ "$file" = "lib-file.pl" ] || [ "$file" = "lib-shell.pl" ] ; then
+    \echo "#!$PERL" > $GMKWRKDIR/tmpfile
+  else
+    \echo "#!$PERL  -I$GMKROOT/aux" > $GMKWRKDIR/tmpfile
+  fi
+  sed "1,1 d" $file >> $GMKWRKDIR/tmpfile
+  \mv $GMKWRKDIR/tmpfile $GMKROOT/aux/$file
+done
+
+\rm -f $GMKWRKDIR/tmpfile
+cd ..
+#
+cd util
+for file in $(\ls -1 | egrep -v "(berootpack|behomepack)") ; do
+  echo util/$file ...
+  echo "#!"$SHELL > $GMKWRKDIR/tmpfile
+  sed "1,1 d" $file >> $GMKWRKDIR/tmpfile
+  \mv $GMKWRKDIR/tmpfile $GMKROOT/util/$file
+done
+sed "/THIS_GMKPACK/,$ d" gmkpack > $GMKWRKDIR/tmpfile
+echo "THIS_GMKPACK=$PWD/gmkpack" >> $GMKWRKDIR/tmpfile
+sed "1,/THIS_GMKPACK/ d" gmkpack >> $GMKWRKDIR/tmpfile
+\mv $GMKWRKDIR/tmpfile $GMKROOT/util/gmkpack
+
+
+\rm -f $GMKWRKDIR/tmpfile
+cd ..
+
+cd mpsh/spl
+for file in *.pl ; do
+  echo spl/$file ...
+  \echo "#!$PERL  -w" > $GMKWRKDIR/tmpfile
+  sed "1,1 d" $file >> $GMKWRKDIR/tmpfile
+  \mv $GMKWRKDIR/tmpfile $GMKROOT/mpsh/spl/$file
+done
+
+\rm -f $GMKWRKDIR/tmpfile
+cd ../..
+
+chmod 755 aux/*
+chmod 755 util/*
+chmod 755 mpsh/spl/*
+
+# Count the maximum number of threads:
+# Linux-based system should have this file:
+if [ -f /proc/cpuinfo ] ; then
+  MAX_THREADS=$(cat /proc/cpuinfo | grep processor | wc -l)
+else
+# OSX case:
+  type system_profiler >/dev/null 2>&1
+  if [ $? -eq 0 ] ; then
+    system_profiler -detailLevel -2 >/dev/null 2>&1
+    if [ $? -eq 0 ] ; then
+      MAX_THREADS=$(system_profiler -detailLevel -2 | grep "Number Of CPUs:" | awk '{print $4}')
+    else
+      MAX_THREADS=0
+    fi
+  else
+    MAX_THREADS=0
+  fi
+fi
+if [ ! "$MAX_THREADS" ] ; then
+  MAX_THREADS=0
+fi
+
+if [ $MAX_THREADS -eq 0 ] ; then
+
+  echo Compile parallel programs :
+# ------------------------------
+
+# Test programs+options or variables
+  if [ ! "$LNK_MPCCNATIVE" ] ; then
+    echo LNK_MPCCNATIVE is not set.
+    errflag=1
+  fi
+
+  cd $GMKWRKDIR
+  for file in $(\ls) ; do
+    if [ "$file" != "gmkpack_env_variables" ] ; then
+      \rm -f $file
+    fi
+  done
+  for file in $(\ls $GMKROOT/mpsh/src) ; do
+    base=$(basename $file .c)
+    \cp $GMKROOT/mpsh/src/$file .
+    if [ "$INC_MPI" ] ; then
+      if [ -f $INC_MPI/mpi.h ] ; then
+      set -x
+        $CCNATIVE $VCCFLAGS $MODINC$INC_MPI $file > output.code 2>&1
+        set +x
+      else
+        echo Error in configuration file : $INC_MPI not found.
+        errflag=1
+      fi
+    else
+      set -x
+      $CCNATIVE $VCCFLAGS $file > output.code 2>&1
+      set +x
+    fi
+    if [ -f ${base}.o ] ; then
+      unset MPILIBS
+      unset MyLastLibPath
+      unset MyLibSeq
+      for VAR in $(egrep "(^export LD_MPI|^export LD_SYS)" $GMKWRKDIR/gmkpack_env_variables | cut -d "=" -f2- | cut -d'"' -f2) ; do
+        if [ "$VAR" != "" ] ; then
+          extension=$(echo $VAR | $AWK -F "." '{print $NF}')
+          if [ "$extension" = "a" ] || [ "$extension" = "so" ] ; then
+            MyLibPath=$(dirname $VAR)
+            MyLibName=$(echo $(basename $VAR) | sed "s/^lib//" | sed "s/\.$extension$//")
+            if [ "$MyLibPath" = "$MyLastLibPath" ] ; then
+#             Increment libraries sequence
+              MyLibSeq="$MyLibSeq -l${MyLibName}"
+            else
+#             New libraries sequence
+              if [ "$MyLibSeq" ] ; then
+                MPILIBS="$MPILIBS $MyLibSeq"
+              fi
+              MyLibSeq="-L${MyLibPath} -l${MyLibName}"
+              MyLastLibPath=$MyLibPath
+            fi
+          else
+#           New libraries sequence
+            if [ "$MyLibSeq" ] ; then
+              MPILIBS="$MPILIBS $MyLibSeq"
+              unset MyLastLibPath
+              unset MyLibSeq
+            fi
+            MPILIBS="$MPILIBS -l${VAR}"
+          fi
+        fi
+      done
+#     last library sequence
+      if [ "$MyLibSeq" ] ; then
+        MPILIBS="$MPILIBS $MyLibSeq"
+      fi
+      set -x
+      $LNK_MPCCNATIVE -o ${base} ${base}.o $MPILIBS > output.load 2>&1
+      set +x
+      if [ -f ${base} ] ; then
+        \mv ${base} $GMKROOT/mpsh/bin/
+        \rm -f $file output.code ${base}.o output.load
+        chmod 755 $GMKROOT/mpsh/bin/${base} 2> /dev/null
+      else
+        echo Parallel program $file failed at loading time:
+        cat output.load
+        \rm -f $file output.code ${base}.o output.load
+        errflag=1
+      fi
+    else
+      echo Parallel program $file failed at compilation time:
+      cat output.code
+      \rm -f $file output.code
+      errflag=1
+    fi
+  done
+  if [ $errflag -eq 0 ] ; then
+    INSTALLATION_TYPE=PARALLEL
+  else
+    echo WARNING : Installation failed for parallel programs.
+    \rm -rf $GMKWRKDIR
+    INSTALLATION_TYPE=SERIAL
+  fi
+  cd $GMKROOT
+
+elif [ $MAX_THREADS -eq 1 ] ; then
+
+    INSTALLATION_TYPE=SERIAL
+
+else
+
+  INSTALLATION_TYPE=MULTI-THREADED
+
+fi
+
+if [ "$INSTALLATION_TYPE" != "PARALLEL" ] ; then
+  \cp $GMKROOT/mpsh/spl/mpsh.pl  $GMKROOT/mpsh/bin/mpsh
+  chmod 755 $GMKROOT/mpsh/bin/mpsh
+fi
+#
+#
+echo Install man pages :
+#    -----------------
+#
+for file in man/man1/*.1 ; do
+  tbl $file | nroff -man | col > man/cat1/$(basename $file)
+done
+
+#
+if [ "$INSTALLATION_TYPE" != "PARALLEL" ] ; then
+  echo Installation finished for $INSTALLATION_TYPE execution \(Maximum number of threads on this machine : ${MAX_THREADS}\).
+else
+  echo Installation finished for $INSTALLATION_TYPE execution.
+fi
+cd $GMKROOT
+\rm -rf $GMKWRKDIR
+exit 0

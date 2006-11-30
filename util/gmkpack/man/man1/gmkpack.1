@@ -1,0 +1,340 @@
+.TH gmkpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+gmkpack \- Maker of packs and scripts for compilation
+.SH SYNOPSIS
+.B gmkpack -r
+.I release
+.BR [ -b
+.I branch
+]
+.BR [ -n
+.I local-pack-version
+]
+.br
+.BR [ -a
+.BR [ -s ]
+.BR | -u
+.I target-pack
+[-v
+.I reference-pack-version
+]]
+.br
+.BR [ -l
+.I compiler-label
+]
+.BR [ -o
+.I compiling-flag
+]
+.br
+.BR [ -f
+.I rootpack-directory
+]
+.BR [ -p
+.I project\(orprogram
+]
+.BR [ -O ]
+.BR [ -m ]
+.SH DESCRIPTION
+.I gmkpack
+is a procedure to create an environment and to compile binaries like Arpege,
+Aladin, ODB, etc.
+.br
+While it is similar to a 
+.I makefile,
+it has been written in order to support specific features of the arpege/aladin
+system (like the so-called "duplicated routines") that a 
+.I makefile
+could not handle.
+.br
+.I gmkpack
+aims to be a user-friendly arpege/aladin-oriented procedure, providing the user
+with all the links to object libraries and source codes needed to build an
+executable in a consistent way.
+.PP
+Prior to using
+.I gmkpack
+one should be aware of a few definitions:
+.PP
+Pack:
+.br
+To compile one should copy the compilable source files and possibly other
+various files in a directory.
+.br
+This directory is named a "pack". 
+.br
+A pack is a directory containing specific subdirectories and files that will
+all be created by running 
+.I gmkpack. 
+Below this directory, source code can be compiled, object libraries resulting
+from the compilation are built and executables can be made from this libraries
+and others.
+.br
+The use of arpege/aladin is made complicated by the need of various "include"
+files, modules, libraries and sometimes a pre-compiler (for odb) to achieve an
+executable.
+.I gmkpack
+takes care and provides all this environment in a consistent way.
+This consistency is ensured by the definition of the reference release,
+the reference branch name and its version, the compilation mode and the
+compiler version (these parameters will be described below).
+More generally, we can try to define a pack as follows: 
+.br
+A pack is a consistent ensemble of source files, libraries and executables
+related to arpege/aladin.
+.PP
+Mechanism of
+.I gmkpack:
+.br
+.I gmkpack
+is used for two operations:
+.br
++ First  : to create a "pack".
+.br
++ Second : to generate a script to compile, build object libraries and\/or make
+binaries, using the corresponding pack.
+.br
+Note that both operations can be performed at once.
+.PP
+Gmkpack manager:
+.br
+A gmkpack manager is a user who has installed
+.I gmkpack
+in his home directory for a private use or a shared use with other users.
+.br
+Anyone can be his own gmkpack manager, but usually the gmkpack manager is a
+an administrator user.
+.PP
+Pack administrator:
+.br
+A pack administrator is a user who has created packs to be used by other
+users as bases for developments.
+.br
+Anyone can be his own pack administrator, but usually the pack administrator
+is the user in charge with the code management.
+.PP
+Main pack:
+.br
+A pack which does not lay upon any existing pack. Such packs could be made by
+pack administrators only.
+.PP
+Source pack:
+.br
+A pack upon which one can make another pack. Main packs are obviously source packs.
+.PP
+target pack:
+.br
+A pack laying upon an existing source pack.
+.SH EXTERNAL INFLUENCES
+To use
+.I gmkpack
+the following environment variables should be set and exported:
+.TP 10
+GMKROOT
+the path absolute path where
+.I gmkpack
+is installed. Its value is given by the gmkpack manager.
+.TP 10
+GMKFILE
+the relative name of the file which contains all the variables needed to configure
+.I gmkpack
+for the machine where it is installed. Its value is given by the gmkpack manager.
+.TP 10
+ROOTPACK
+the directory of packs made by the pack administrator, as an absolute path.
+Its value is given by the pack administrator.
+.TP 10
+HOMEPACK
+the directory of packs made by the user, as an absolute path.
+.TP 10
+HOMEBIN
+the directory where the executables made by the user packs are saved.
+Actually executables are saved in the directory $HOMEPACK/<packname>/bin which
+is a symbolic link to the directory $HOMEBIN/<packname>/bin
+.br
+The custom is to create the binaries in a semi-temporary directory because
+these files are huge: that way memory is saved. The drawback is that the
+files in this directory are volatile, so they may be removed out of the user
+control.
+.I gmkpack
+assumes that re-creating binaries is a rather quick task.
+.TP 10
+GMKTMP
+the absolute path of a temporary directory used for various subordinate tasks
+by
+.I gmkpack.
+It must depends on the user, and even more, it should depend on the process if
+possible.
+.SH OPTIONS
+.TP 20
+\-r release
+Reference release. The already existing ones made by the pack administrator can
+be obtained by the command
+.I rlspack.
+Explicit specification of the release prefix has been mandatory since all
+projects are related withe the same release label.
+.TP 20
+\-b branch
+Reference branch name. It can be any characters string without dot (\.) or
+slash (\/). Default value corresponds to a main pack.
+.TP 20
+\-n
+Version of the target pack. it can be either a set of two numbers or the character "+"
+to find the next version value.
+.TP 20
+\-a
+To build a main pack and/or a script for a main pack. The behavior of
+.I gmkpack
+is slightly different for main packs since it has then no source pack to refer to.
+Note that options \-a and (\-v,\-u) are exclusive.
+.TP 20
+\-s
+To make scripts for building the system programs (which could be used later on
+ for the compilation itself). There is one script created by program.
+Note that this option cann be used only with option -a.
+.TP 20
+\-u target-pack
+Name of the target pack. If not supplied the default name is the same as the
+source pack. Note that options \-u and \-a are exclusive.
+.br
+As a target pack can be a subdirectory of a directory of packs, the target pack
+name may contain a slash (\/).
+.TP 20
+\-v version
+Version of the reference pack (a set of two numbers exclusively).
+If not specified the default value is the highest existing version
+number for the selected branch and release. Note that options \-v and \-a are exclusive.
+.TP 20
+\-l compiler-label
+Compiler label: to define the compiler version used in the source pack.
+It can be any characters string without dot (\.) or slash (\/).
+.TP 20
+\-o compiling flag
+Compiler options flag: a single character but neither a dot (\.) nor a 
+slash (\/), to symbolize the compiling options used in the source pack.
+.TP 20
+\-f rootpack directory
+Name of an alternative rootpack directory, to replace ROOTPACK.
+.TP 20
+\-p project/program
+To make a script for compiling, making object libraries and linking.
+The argument can be either a program name, a project name or the character '?'.
+If a project is supplied the generated script will propose to link a list of programs related
+to the given project. If a program name is supplied the generated script will
+propose to link the named program. If the character '?' is supplied the generated script 
+will propose to link all available programs.
+.br
+The list of program names recognized by
+.I gmkpack
+can be obtain with the command
+.I progpack.
+.TP 20
+\-O
+To force the use of so-called observations libraries at load. This option
+should be useless in most cases since
+.I gmkpack
+configuration files specify the libraries to load for each executable.
+.br
+These libraries are determined by the list of source-code projects defined in
+the configuration file OBS_PROJECTS
+.TP 20
+\-m
+Quiet mode. Enables to simulate the creation of a pack. To be used for
+finalizing the procedure only.
+.SH USAGE
+This section could describe the content of the script file made by
+.I gmkpack.
+.SH EXAMPLES
+The following example creates an administrative main pack, cycle 12 with extensive compilation scripts :
+.PP
+gmkpack -a -r 12 -s -p ?
+.PP
+The following example creates an administrative pack 'bugfix' upon the main pack define earlier, with a script to generate arpege-odb executable (note that this operation cannot be perfomed before the complete achievement of the reference pack) :
+.PP
+gmkpack -r 12 -u bugfix -p arpege
+.PP
+The following example creates a user pack 'mymods' upon the pack 'bugfix' defined earlier :
+.PP
+gmkpack -r12 -u mymods -b bugfix
+.SH DIAGNOSTICS
+A list of diagnostic messages and an explanation of each will be given later.
+.SH BUGS
+Having fortran 90 modules source files below a directory which is not named "module" is unsafe at the time of dependencies ordering.
+.SH FILES
+.TP 32
+$GMKROOT/libs/*/*
+For each project if present ($GMKROOT/libs/*): the sub-libraries stamps
+as files containing the list of the sub-directories serving each sub-library.
+.TP 32
+$GMKROOT/conf/*
+A list of files related to the configuration of the source code.
+.TP 32
+$GMKROOT/conf/projects
+The ordered list of existing projects, sorted from bottom to top as they should be searched
+for the dependency tree at compilation time.
+.TP 32
+$GMKROOT/conf/obs_projects
+The list of projects specific to observations handling.
+.TP 32
+$GMKROOT/env/*
+Examples of environment variables to be set prior to install or use 
+.I gmkpack.
+.TP 32
+$GMKROOT/arch/$GMKFILE
+The file containing the configuration variables for the machine where
+.I gmkpack
+is installed.
+.TP 32
+$GMKROOT/home/exenames
+The file containing the name of each executable. To be used as a starting
+point for customization.
+.TP 32
+$GMKROOT/intfb/*
+For each project if present: the release since when the auto-generated interface blocks have been used.
+.TP 32
+$GMKROOT/link/*
+The directories of configuration files specific for each possible executable.
+.TP 32
+$GMKROOT/link/*/entry
+File containing the name of the entry point.
+.TP 32
+$GMKROOT/link/*/projlist
+File containing the list of projects (ans thus user libraries) needed to link
+the executable. The projects are sorted from top to bottom as the subsequent
+user libraries should be linked (from first to last), before the system
+libraries.
+.TP 32
+$GMKROOT/link/*/ldflags
+File containing on the first line the name of the loader (as a configuration
+variable name), and on the second line the loading flags sequence (as a
+configuration variable name).
+.TP 32
+$GMKROOT/link/*/system_libs
+File containing the list of system libraries (as configuration variables names)
+needed to link the executable. The libraries are sorted from top to bottom as
+they should be linked (from first to last), after the user libraries.
+.TP 32
+$GMKROOT/link/*/excluded_libs/*
+For each project if present: the list of the stamps corresponding to the
+sub-libraries to be excluded while linking.
+.TP 32
+$GMKROOT/sys/*
+The directories of configuration files specific for each possible "system" program.
+.TP 32
+$GMKROOT/sys/*/varname
+The variable name for each "system" program in the configuration file GMKFILE
+.TP 32
+$GMKROOT/sys/*/ldname
+The variable name of the linker for each "system" program in the configuration file GMKFILE
+.TP 32
+$GMKROOT/sys/*/ldflagsname
+The variable name of the linker flags for each "system" program in the configuration file GMKFILE
+.TP 32
+$GMKROOT/sys/*/directories
+The file containing the list of directories specific for each "system" program. These directories are nout used (ie : filtered) at normal compilation time.
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+admpack(1), clearpack(1), envpack(1), flushpack(1), genpack(1), gmkpack(1),
+logpack(1), lspack(1), progpack(1), Psize(1), readpack(1), rlspack(1), rmpack(1),
+scanpack(1), usrpack(1), vipack(1), resetpack(1).

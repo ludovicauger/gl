@@ -1,0 +1,72 @@
+#!/bin/bash
+########################################################################
+#
+#    Script rmpack
+#    -------------
+#
+#    Purpose : In the framework of a pack : to remove the named pack
+#    -------
+# remove a pack dir structure created by gmkpack
+# (copyleft) 2001 Eric.Sevault@meteo.fr ... ready to leave GCO !
+# Modified 2001-11 Ryad el Khatib : sub-directory packs, HOMEBIN & alias
+# Modified 2005-10 Ryad El Khatib : option -f
+#
+#    Usage : rmpack [-f] pack1 pack2 ...
+#    -----
+#    Parameters :  -f : remove without prompting the user
+#    ----------
+#
+########################################################################
+#
+FLAG=""
+set -- `getopt f $*`
+if [ $? != 0 ] ; then
+ echo "usage: rmpack [-f] pack1 [pack2]..." >&2
+ exit 2
+fi
+for i in $*
+do
+     case $i in
+     -f)  FLAG=force; shift;;
+     --)  shift; break;;
+     esac
+done
+
+GMKUSERFILE=$(readpack GMKUSERFILE | cut -d '"' -f2)
+
+if [ ! -f $HOME/.${GMKUSERFILE}$(basename $SHELL)rc.old ] ; then
+  \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.$(basename $SHELL)rc.old
+fi
+for target in $*; do
+  if [ -d $HOMEPACK/$target ]; then
+    if [ "$FLAG" ] ; then
+      answer=y
+    else
+      unset answer
+      if [ "$(arch 2>/dev/null)" != "i686" ] ; then
+        echo "rmpack: pack ${target}. Remove(y/n)? \c"; read answer
+      else
+        echo "rmpack: pack ${target}. Remove(y/n)? "; read answer
+      fi
+    fi
+    if [ "$answer" = "y" ] ; then
+      \echo "removing pack $target"
+      \cd $HOMEPACK
+      chmod -R 755 $target 2>/dev/null
+      \rm -rf $target
+      \cd $HOMEBIN
+      if [ "$HOMEBIN" != "$HOMEPACK" ] ; then
+        chmod -R 755 $target
+      fi
+      \rm -rf $target
+      if [ $(echo $target | grep -c "/") -eq 0 ] ; then
+        \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.gmkpack/$(basename $SHELL)rc
+        grep -v "alias $1='cd \$HOMEPACK/$1;ls -l'" $HOME/.gmkpack/$(basename $SHELL)rc > $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
+      fi
+    else
+     \echo "pack $target not removed."
+    fi
+  else
+    \echo "warning: dir HOMEPACK/$target does not exist" >&2
+  fi
+done

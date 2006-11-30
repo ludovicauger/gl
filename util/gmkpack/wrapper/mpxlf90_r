@@ -1,0 +1,35 @@
+#!/bin/ksh
+
+# Wrapper for IBM xlf compiler : treat omp business (by Denis Paradis)
+# Modified for gmkpack (Ryad El Khatib)
+# Should be useless now, according to ECMWF (21/06/2006) R. El Khatib
+command="$*"
+last=$#
+shift $last-1
+file="$@"
+comp=
+grep -q '^\!\$' $file
+if [ $? -eq 0 ] ; then
+  comp="-qsmp=omp"
+  grep -q '\@PROCESS NOOPTIMIZE' $file
+  if [ $? -eq 0 ] ; then
+    comp="-qsmp=omp:noopt"
+  else
+#   because lines might be very long with gmkpack (-I...) :
+    optimize=
+    for string in $command ; do
+      if [ "$optimize" != "yes" ] ; then
+        echo "$string" | grep -q '^\-O'
+        if [ $? -eq 0 ] ; then
+          optimize=yes
+        fi
+      fi
+    done
+    if [ "$optimize" != "yes" ] ; then
+      comp="-qsmp=omp:noopt"
+    fi
+  fi
+fi
+echo "mpxlf90_r $comp"
+mpxlf90_r $comp $command 2>&1 | grep -v "=== End of Compilation" | grep -v "Compilation successful for file"
+exit $?

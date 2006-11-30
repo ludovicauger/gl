@@ -1,0 +1,22 @@
+#!/bin/bash
+########################################################################
+#
+#    Script rlspack
+#    --------------
+#
+#    Purpose : to list GCO's existing releases
+#    -------   
+#
+#    Usage :  rlspack
+#    -----
+#
+#    Environment variable :           
+#    --------------------
+#                GMKROOT : rootpack directory
+#
+########################################################################
+
+PACK_EXT=$($GMKROOT/util/readpack PACK_EXT | cut -d '"' -f2)
+PACK_PREFIX=$($GMKROOT/util/readpack PACK_PREFIX | cut -d '"' -f2)
+
+\ls -p  $ROOTPACK | grep -s / | cut -d"/" -f1 | grep -s ${PACK_EXT}$ | grep -s ^${PACK_PREFIX} | cut -d"_" -f1 |sort -u

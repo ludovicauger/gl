@@ -1,0 +1,9 @@
+# @$-lP 3
+# @$-lT 2
+# @$-lV 0mb -eo -q compil
+cd $GMKTMP
+echo Number of processors = $(Psize)
+echo Test of Psystem :
+$GMKROOT/aux/Psystem.sh touch brother sister
+\ls -1l
+echo

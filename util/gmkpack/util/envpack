@@ -1,0 +1,30 @@
+#!/bin/bash
+########################################################################
+#
+#    Script envpack
+#    --------------
+#
+#    Purpose : to get current environment variables for gmkpack
+#    -------   
+#
+#    Usage :  envpack
+#    -----           
+#
+########################################################################
+#
+echo "GMKROOT  = $GMKROOT"
+echo "ROOTPACK = $ROOTPACK"
+echo "HOMEPACK = $HOMEPACK"
+echo "HOMEBIN  = $HOMEBIN"
+echo "GMKFILE  = $GMKFILE"
+if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  echo "Path for GMKFILE : \$HOME/.gmkpack/arch"
+else
+  echo "Path for GMKFILE : \$GMKROOT/arch"
+fi
+echo "GMKTMP   = $GMKTMP"
+type gmkpack
+grep ^THIS_GMKPACK $GMKROOT/util/gmkpack | sed "s/THIS_GMKPACK=/registered as : /"
+if [ "$HOMEPACK" = "$ROOTPACK" ] ; then
+  echo "### Your are packs administrator ###"
+fi

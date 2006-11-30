@@ -1,0 +1,3 @@
+- "odb" has been split in order to enable the removal of ECMASCR (useless) in arpege/aladin.
+- "uti" has been split ... as odb but for no reason. Getting obsolescent ...
+- *.gco correspond to obsolescent splitting by gco. They are still needed for the use of old packs.

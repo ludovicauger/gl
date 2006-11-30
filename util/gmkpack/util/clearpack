@@ -1,0 +1,33 @@
+#!/bin/bash
+########################################################################
+#
+#    Script clearpack
+#    ----------------
+#
+#    Purpose : In the framework of a pack : to recursively remove all the files  
+#    -------   that are not compilable source files nor object files
+#
+#    Usage :  clearpack
+#    -----           
+#
+#    Environment variables 
+#    ---------------------
+#             HOMEPACK : directory of user 's packs
+#             GMKROOT  : gmkpack main directory
+#
+########################################################################
+#
+DIR=$($GMKROOT/util/readpack GMKSRC | cut -d '"' -f2)
+DIR=$DIR/$($GMKROOT/util/readpack GMKLOCAL | cut -d '"' -f2)
+if [ ! "$(echo $PWD | grep ^${HOMEPACK}/.*/$DIR)" ] ; then
+  echo "The working directory is not the source directory of a pack. No clear"
+  exit
+else
+  echo " clearpack active"
+fi
+find * \( ! -name "*.F90" -a ! -name "*.F" -a ! -name "*.f90" -a ! -name "*.f" -a ! -name "*.h" -a ! -name "*.inc" -a ! -name "*.sql" -a ! -name "*.c" -a ! -name "*.o" -a ! -name "*.ok" -a ! -name "*.mod" -a ! -name "*.ddl" -a ! -name "*.ddl_" -a ! -name "*.mnh" -a ! -name "*.b" \) \( ! -type d \) -follow -depth -print 2> /dev/null | xargs \rm -f 2> /dev/null
+GMKINTFB=$($GMKROOT/util/readpack GMKINTFB | cut -d '"' -f2)
+if [ -d $GMKINTFB ] ; then
+  find $GMKINTFB/* \( ! -name "*.h" -a ! -name "*.ok" \) \( ! -type d \) -follow -depth -print 2>/dev/null | xargs \rm -f 2> /dev/null
+fi
+

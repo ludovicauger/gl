@@ -1,0 +1,31 @@
+#!/bin/bash
+########################################################################
+#
+#    Script readpack
+#    ---------------
+#
+#    Purpose : to read a variable from the architecture file
+#    -------   
+#
+#    Usage :  readpack $1
+#    -----           
+#            $1 : variable to read
+#                 If not specified, all variables are read.
+#
+#    Environment variables :
+#    ---------------------
+#            GMKROOT  : *gmkpack* directory
+#            GMKFILE  : architecture file
+#
+########################################################################
+#
+if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  GMKFILEPATH=$HOME/.gmkpack/arch
+else
+  GMKFILEPATH=$GMKROOT/arch
+fi
+if [ "$1" ] ; then
+  echo $1=\"$(grep "^$1 " $GMKFILEPATH/$GMKFILE | sed "s/= /=/1" | cut -d "=" -f2-)\"
+else
+  grep = $GMKFILEPATH/$GMKFILE | sed 's/= /= "/1' | sed 's/$/"/1' | sed 's/="$/= ""/1'
+fi

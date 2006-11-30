@@ -1,0 +1,29 @@
+.TH flushpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+flushpack \- remove all files but source files within a pack.
+.SH SYNOPSIS
+.B flushpack
+.SH DESCRIPTION
+.I flushpack
+recursively removes all the files which are not compilable source files, as
+interpreted by 
+.I gmkpack
+: in other words, files with any of the following extensions : "F90", "F",
+"f90", "f", "h", "sql", "c" will not be removed. Hidden files will not be
+removed neither.
+.br
+The working directory can be $HOMEPACK or any of its subdirectory.
+.SH WARNINGS
+If the working directory is lower than the local source directory then the pack
+will not be fully flushed.
+.SH DIAGNOSTICS
+If the working directory is higher than the local source directory then the
+pack will not be flushed and the following message will be displayed on the
+standard output :
+.br
+"The working directory is not the local source directory of a pack. No flush"
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+resetpack(1), clearpack(1).

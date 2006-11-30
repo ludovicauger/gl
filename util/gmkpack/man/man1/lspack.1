@@ -1,0 +1,31 @@
+.TH lspack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+lspack \- list all files within a pack.
+.SH SYNOPSIS
+.B lspack
+[
+.IR <dirname>
+]
+.IR \0...
+.SH DESCRIPTION
+.I lspack
+recursively lists all the files below 
+.IR <dirname>
+except hidden files. 
+.br
+If
+.IR <dirname>
+is not specified, then
+.I lspack
+lists all files inside and below the current directory.
+.SH WARNINGS
+If the working directory is lower than the local source directory then the pack
+content will not be fully listed.
+.br
+If the working directory is higher than the local source directory then more
+than the pack content will be listed. 
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+scanpack(1).

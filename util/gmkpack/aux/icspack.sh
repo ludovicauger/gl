@@ -1,0 +1,325 @@
+#!/bin/bash
+########################################################################
+#
+#    Script icspack
+#    --------------
+#
+#    Purpose : In the framework of a pack : to manage compilation
+#    -------  
+#
+#    Usage : icspack $1
+#    -----
+#               $1 : (input) descriptors for all modules in compilation list
+#               $2 : (input) list of all files
+#
+#    Environment variables :
+#    ---------------------
+#            GMKWRKDIR         : main working directory
+#            MKTOP          : directory of all source files
+#            ICS_ERROR      : error file
+#            LIST_EXTENSION : filename extension for listings
+#            GMKROOT        : gmkpack root directory
+#            MODINC         : compiler directive for include files
+#            ICS_LIST
+#            INC_MPI        : path for *MPI* include file "mpif.h"
+#            ICS_NC_DIR     : directory for norms reports
+#            ICS_NC_SEVERITY: norms checker severity level
+#            ICS_NC_SUPPRESS: suppressed messages from norms checker
+#
+########################################################################
+
+MyTmp=$GMKWRKDIR/icspack
+mkdir -p $MyTmp
+cd $MyTmp
+\rm -f *
+
+tar xf $MKTOP/.gmak/ics_list.tar
+imax=$(\ls -1 ics_list.* | wc -l)
+if [ $ICS_ECHO -gt 0 ] ; then
+  i=1
+  while [ -f ics_list.$i ] ; do
+    echo ------ Level $i
+    cat ics_list.$i
+    i=$((i+1))
+  done
+  echo ------ End of list
+fi
+
+ii=1
+istop=$imax
+if [ "$ICS_ICFMODE" = "incr" ] ; then
+  if [ "$ICS_START" ] ; then
+    if [ $ICS_START -gt 0 ] ; then
+      ii=$ICS_START
+    elif [ $ICS_START -eq 0 ] ; then
+      ii=0 
+    fi
+  elif [ -f $MKTOP/.gmak/istart ] ; then
+    ii=$(cat $MKTOP/.gmak/istart)
+  fi
+  if [ "$ICS_STOP" ] ; then
+    if [ $ICS_STOP -gt 0 ] ; then
+      istop=$ICS_STOP
+    elif [ $ICS_STOP -eq 0 ] ; then 
+      istop=0
+    fi
+  fi
+fi
+ICS_START=$ii
+ICS_STOP=$istop
+
+if [ $ICS_START -eq 0 ] && [ $ICS_STOP -eq 0 ] ; then
+  cd $GMKWRKDIR
+  \rm -rf icspack
+  exit 0
+elif [ $ICS_START -gt $ICS_STOP ] ; then
+  cd $GMKWRKDIR
+  \rm -rf icspack
+  exit 0
+fi
+
+if [ -s $GMKWRKDIR/.reduced_starting_list ] ; then
+# remove "local@" ahead for continuity with older version ; add "local@" ahead.
+  sed "s/^${GMKLOCAL}@//" $GMKWRKDIR/.reduced_starting_list | sort -u | sed "s/^/${GMKLOCAL}@/" > reduced_starting_list
+  sort -u ics_list.$ICS_START > starting_list
+  comm -12 reduced_starting_list starting_list > new_ics_list
+  if [ -s new_ics_list ] ; then
+    echo Reduced starting list :
+    cat new_ics_list
+    echo
+    \mv new_ics_list ics_list.$ICS_START
+  else
+    comm -3 reduced_starting_list starting_list
+    echo Reduced starting list is empty !
+    touch $ICS_ERROR
+    exit 1
+  fi
+fi
+  
+echo
+echo ------ Start compilation --------------------------------------
+
+# Set pathes for include files in a "shrinked" way :
+INCDIR_LIST=$MyTmp/list_of_dirs
+# 1/list of all dirs containing include files:
+# Current include directories :
+for file in $MKTOP/.modpath.local $MKTOP/.incpath.local $MKTOP/.modpath $MKTOP/.incpath ; do
+  if [ -s $file ] ; then
+    for arg in $(cat $file) ; do
+      absdir=$(echo $arg | sed "s/^$MODINC//g")
+      echo $absdir >> $INCDIR_LIST
+    done
+  fi
+done
+# Add unsatisfied externals directory if relevent :
+for uxdir in ${GMKUNSX_QUIET} ${GMKUNSX_VERBOOSE} ; do
+  absdir=${MKTOP}/${GMKUNSX}/$uxdir
+  if [ $(\ls -1 $absdir | grep -c "\.h$") -ne 0 ] ; then
+    echo $absdir >> $INCDIR_LIST
+  fi
+done
+# Continue with mpi :
+if [ "$INC_MPI" ] ; then
+  absdir=$INC_MPI
+  echo $absdir >> $INCDIR_LIST
+fi
+# Finish with the dummy include files path :
+if [ "$DUMMY_INCPATH" ] ; then
+  for path in $(echo $DUMMY_INCPATH | sed "s/:/ /g") ; do
+    echo $path >> $INCDIR_LIST
+  done
+fi
+
+# 2/set environment variables:
+export ODB_SETUP_SHELL=$SHELL
+export ICS_F90_CPP="$FRTNAME $FRTFLAGS $FREE_FRTFLAG $F90_CPPFLAG $MACROS_FRT"
+export ICS_F90_EXP="$FRTNAME $FRTFLAGS $FREE_FRTFLAG $F90_NOCPPFLAG"
+export ICS_F77_CPP="$FRTNAME $FRTFLAGS $FIXED_FRTFLAG $F77_CPPFLAG $MACROS_FRT"
+export ICS_F77_EXP="$FRTNAME $FRTFLAGS $FIXED_FRTFLAG $F77_NOCPPFLAG"
+export ICS_CC="$VCCNAME $VCCFLAGS $MACROS_CC"
+i=0
+unset ICS_INCPATH
+unset ICS_VPATH
+if [ -s $INCDIR_LIST ] ; then
+  for absdir in $(cat $INCDIR_LIST) ; do
+    i=$(($i+1))
+    if [ "$ICS_INCPATH" ] ; then
+      ICS_INCPATH="${ICS_INCPATH} ${MODINC}.D[${i}]"
+    else
+      ICS_INCPATH="${MODINC}.D[${i}]"
+    fi
+    if [ "$ICS_VPATH" ] ; then
+      ICS_VPATH="${ICS_VPATH}:.D[${i}]"
+    else
+      ICS_VPATH=".D[${i}]"
+    fi
+  done
+  export ICS_INCPATH
+  export ICS_VPATH
+fi
+
+\rm -f errorlog
+
+# set norms report
+if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+  export ICS_NC_DIR=$MyTmp/norms_report
+  mkdir $ICS_NC_DIR
+  for dir in $(cat $MKTOP/.srcpath) ; do
+    mkdir -p $ICS_NC_DIR/$dir
+  done
+  export SUPRESS_MESSAGE="$ICS_NC_SUPPRESS"
+  export WCHECK_OFF=0
+  if [ $ICS_NC_SEVERITY -gt 1 ] ; then
+    export ICHECK_OFF=0
+  else
+    export ICHECK_OFF=1
+  fi
+else
+  export ICHECK_OFF=1
+  export WCHECK_OFF=1
+  unset SUPRESS_MESSAGE
+fi
+
+while [ ! -f $ICS_ERROR ] && [ $ii -le $ICS_STOP ] && [ $ii -le $imax ] ; do
+#
+  echo $ii > $MKTOP/.gmak/istart
+  echo ----------- Level $ii / $imax ---------------------------------------
+#
+  if [ "$ICS_RECURSIVE_UPDATE" != "no" ] ; then
+#   Parallel update of elements
+    $GMKROOT/aux/Pupdpack.sh ics_list.$ii $MyTmp/compile $MyTmp/objects.list.$ii $1 $2
+  else
+#   No update : compile everything
+    $GMKROOT/aux/noupdpack.sh ics_list.$ii $MyTmp/compile $MyTmp/objects.list.$ii
+  fi
+#
+# Parallel compilation
+  export INCDIR_LIST
+  $GMKROOT/aux/Pcplpack.sh $MyTmp/compile
+#
+  \rm -f errorlog.$ii
+  for file in $(cat objects.list.$ii 2>/dev/null) ; do
+    if [ ! -f $file ] ; then
+      listing=$(echo $file | sed "s/o$/$LIST_EXTENSION/")
+      if [ -f $listing ] ; then
+        echo $listing >> errorlog.$ii
+      else
+#       Research the source file in the local branch (most common case)
+        unknown_filename=$(\ls -1t $(dirname $file)/$(basename $file o)* 2>/dev/null | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$)" | head -1)
+	if [ "$unknown_filename" = "" ] ; then
+#         Research the source file in all branches and choose the most recent one
+          unknown_filename=$(\ls -1t $(echo $(dirname $file)/$(basename $file o) | sed "s/\/${GMKLOCAL}\//\/\*\//")* | egrep "(\.F90$|\.f90$|\.F$|\.f$|\.c$|\.sql$|\.mnh$)" | head -1)
+	fi
+        if [ "$unknown_filename" ] ; then
+          if [ -f $unknown_filename ] ; then
+            echo $unknown_filename >> errorlog.$ii
+          else
+	    echo file ?? from object $file >> errorlog.$ii
+          fi
+        else
+	  echo file ?? from object $file >> errorlog.$ii
+        fi
+      fi
+      if [ "$ICS_RECURSIVE_UPDATE" != "no" ] ; then
+        touch $ICS_ERROR
+      fi
+    fi
+  done
+  if [ -s errorlog.$ii ] ; then
+    if [ "$ICS_LIST" = "yes" ] ; then
+      echo COMPILATION ERROR\(S\) REPORTED AT LEVEL $ii IN : >> errorlog
+    else
+      echo COMPILATION ERROR\(S\) REPORTED AT LEVEL $ii FOR : >> errorlog
+    fi
+    cat errorlog.$ii >> errorlog
+  fi
+  \rm -f errorlog.$ii
+  ii=$((ii+1))
+done
+
+if [ "$ICS_RECURSIVE_UPDATE" = "no" ] && [ -s errorlog ] ; then
+  touch $ICS_ERROR
+fi
+
+echo ------ End compilation ----------------------------------------
+echo
+
+if [ $ICS_NC_SEVERITY -gt 0 ] ; then
+  echo ------ Norms checker report -----------------------------------
+  cd $ICS_NC_DIR
+  icount=0
+  for file in $(find . -type f -name "*" -print) ; do
+    if [ $(cat $file | wc -l) -gt 1 ] ; then
+      echo $file :
+      sed "1 d" $file
+      icount=$((icount+1))
+    fi
+  done
+  if [ $icount -eq 0 ] ; then
+    echo
+    echo Report empty.
+  fi
+  cd $MyTmp
+fi
+
+echo
+# Remove related libraries, libraries "below" and binaries using any of the removed libraries:
+\rm -f recompiled_objects
+find . -name "objects.list.*" -print | xargs cat >> recompiled_objects
+if [ -s recompiled_objects ] ; then
+# Select related projects:
+  i=$ICS_START
+  \rm -f projlist unsafe_projlist
+  while [ $i -lt $ii ] ; do
+    cat ics_list.$i | cut -d"/" -f1 | cut -d "@" -f2 | sort -u >> projlist
+    i=$((i+1))
+  done
+  sort -u projlist > projlist.su
+# Add projects "below" :
+  for myprj in $(cat projlist.su 2>/dev/null) ; do
+    unset UNSAFE
+    for prj in $ICS_PRJS ; do
+      if [ "$myprj" = "$prj" ] || [ "$UNSAFE" ] ; then
+        UNSAFE="$UNSAFE $myprj"
+      fi
+    done
+    for prj in $UNSAFE ; do
+      echo $prj >> unsafe_projlist
+    done
+  done
+  for prj in $(sort -u unsafe_projlist) ; do
+    for lib in $(\ls $MKLIB/lib*${prj}.${GMKLOCAL}.a 2> /dev/null) ; do
+      if [ -f $lib ] ; then 
+        echo Remove library $(basename $lib)
+        \rm -f $lib
+      fi
+    done
+    for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -d"." -f2- | sed "s/_link$//") ; do
+      if [ -s $GMKWRKDIR/.${binary}_link ] ; then
+        executable=$(grep EXEC $GMKWRKDIR/.${binary}_link | cut -d"=" -f2)
+        if [ "$executable" ] ; then
+          loadmodule=$MKLINK/$executable
+          if [ -f $loadmodule ] ; then
+            if [ $(grep -c ^$prj$ $GMKROOT/link/$binary/projlist) -ne 0 ] ; then
+              echo Remove executable $loadmodule
+             \rm -f $loadmodule
+            fi 
+          fi 
+        fi 
+      fi 
+    done
+  done
+else
+  echo No \(re-\)compilations.
+fi
+\rm -f recompiled_objects
+#
+if [ -f $ICS_ERROR ] ; then
+  cat errorlog
+fi
+cd $GMKWRKDIR
+\rm -rf icspack
+if [ -f $ICS_ERROR ] ; then
+  echo
+  exit 1
+fi

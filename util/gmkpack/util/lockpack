@@ -1,0 +1,74 @@
+#!/bin/bash
+########################################################################
+#
+#    Script lockpack
+#    ----------------
+#
+#    Purpose : In the framework of a pack : to remove all object files not
+#    -------   used in links command lines.
+#
+#    Usage :  lockpack
+#    -----           
+#
+#    Environment variables
+#    ---------------------
+#             HOMEPACK : directory of user 's packs
+#             GMKROOT  : gmkpack main directory
+#
+########################################################################
+#
+if [ "$(echo $PWD | grep ^${HOMEPACK}/.*)" ] ; then
+DIR=$($GMKROOT/util/readpack GMKSRC | cut -d '"' -f2)
+DIR=$DIR/$($GMKROOT/util/readpack GMKLOCAL | cut -d '"' -f2)
+  if [ -f .gmkview ] && [ -d $DIR ] ; then
+    echo "lockpack $(basename $PWD) ? (y/n) \c"
+    read answer
+    if [ "$answer" != "y" ] ; then
+      exit
+    else
+      cd $DIR
+    fi
+    echo remove empty directories :
+#   Do it recursively to clean everything:
+    ic=0
+    while [ $ic -eq 0 ] ; do
+      ic=1
+      for dir in $(find * -name "*" -type d -print) ; do
+        if [ $(\ls -1 $dir | wc -l) -eq 0 ] ; then
+          echo $dir ...
+          \rmdir $dir
+          ic=0
+        fi
+      done
+    done
+    echo open remaining directories ...
+    find * -name "*" -type d -print | xargs chmod 755 2>/dev/null
+    echo protect entries :
+    for file in $(cat $HOME/.gmkpack/link/*/entry $GMKROOT/link/*/entry 2>/dev/null | tr -cs "[A-Z][a-z][0-9]"\/\.\*-_ "[\012*]" | sort -u) ; do
+      if [ -f $file ] ; then
+        set -x
+        chmod 444 $file
+        set +x
+      fi
+    done
+    echo remove other object files ...
+    find * -name "*.o" ! -perm 444 -print | xargs \rm 2>/dev/null
+    echo remove \*.ok files ...
+    find * -name "*.ok" -print | xargs \rm 2>/dev/null
+    echo readonly other files ...
+    find * -name "*" -type f -print | xargs chmod 644 2>/dev/null
+    echo clear interfaces ...
+    GMKINTFB=$($GMKROOT/util/readpack GMKINTFB | cut -d '"' -f2)
+    if [ -d $GMKINTFB ] ; then
+      cd $GMKINTFB
+      find * -name "*.ok" -print | xargs \rm 2>/dev/null
+      find * -name "*" -type d -print | xargs chmod 755 2>/dev/null
+      find * -name "*" -type f -print | xargs chmod 644 2>/dev/null
+    fi
+    echo done.
+  else
+    echo "The working directory is not a pack. No lock."
+  fi
+else
+  echo "Unproper working directory. No lock."
+fi

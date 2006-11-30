@@ -1,0 +1,15 @@
+.TH lockpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+lockpack \- "lock" by removing all secondary object files
+.SH SYNOPSIS
+.B lockpack
+.SH DESCRIPTION
+.I lockpack
+recursively removes all the object files in a pack, except those which are 
+used in the linking command line which mode are changed to readonly.
+All files with extension "ok" are removed as well.
+.SH WARNINGS
+The working directory must be the pack directory.
+.SH AUTHOR
+Ryad El Khatib

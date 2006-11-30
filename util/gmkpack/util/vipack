@@ -1,0 +1,20 @@
+#!/bin/bash
+########################################################################
+#
+#    Script vipack
+#    -------------
+#
+#    Purpose : In the framework of a pack : to find and edit (vi) a file
+#    -------
+#
+#    Usage :  vipack $1
+#    -----
+#
+########################################################################
+#
+if [ ! "$EDITOR" ] ; then
+  EDITOR=$(which vi)
+fi
+for file in $(find . -name "$1" -print -follow 2> /dev/null) ; do
+  $EDITOR $file
+done

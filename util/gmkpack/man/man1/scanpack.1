@@ -1,0 +1,23 @@
+.TH scanpack 1
+.ds )H METEO-FRANCE - CNRM/GMAP
+.SH NAME
+scanpack \- list all source files within a pack.
+.SH SYNOPSIS
+.B scanpack
+.SH DESCRIPTION
+.I scanpack
+recursively lists in the current directory and below all the files which are compilable source files or include files, as interpreted by 
+.I gmkpack
+, that is files with any of the following extensions : "F90", "F", "f90", "f", "h", "sql", "c", "ddl" will be listed.
+.br
+Hidden files are not listed.
+.SH WARNINGS
+If the working directory is lower than the local source directory then the pack
+content will not be fully listed.
+.br
+If the working directory is higher than the local source directory then more
+than the pack content will be listed.
+.SH AUTHOR
+Ryad El Khatib
+.SH SEE ALSO
+lspack(1).

@@ -1,0 +1,24 @@
+#!/bin/bash
+########################################################################
+#
+#    Script logpack
+#    --------------
+#
+#    Purpose : to get the logfile of the current pack
+#    -------   
+#
+#    Usage :  logpack
+#    -----           
+#
+#    Environment variables :
+#    ---------------------
+#             GMKROOT : gmkpack main directory
+#
+########################################################################
+#
+logfile=$($GMKROOT/util/readpack GMK_LOG | cut -d '"' -f2)
+if [ -s $logfile ] ; then
+  cat $logfile
+else
+  echo "No gmkpack logfile in this directory."
+fi
