@@ -1,0 +1,30 @@
+# 
+# Get output
+#
+
+cp NODE.001_01 $ARCHIVE/$DTG/.
+
+if [ $FLAG = "arome" ] ; then
+   cp AROMOUT_.*  $ARCHIVE/$DTG/.
+   MLL=0
+   while [ MLL -le $LL ] ; do
+
+      MMIN=$( expr $MLL \* 60 )
+      MNUM=$( expr $MLL \* 4 )
+       MLL=`perl -e "printf('%4.4i', '$MLL')"` 
+      MMIN=`perl -e "printf('%4.4i', '$MMIN')"` 
+      MNUM=`perl -e "printf('%3.3i', '$MNUM')"` 
+
+      cp ICMSHALAD+$MMIN    $ARCHIVE/$DTG/ICMSHALAD+$MLL
+      [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/$DTG/AROMOUT_.$MLL.lfi
+      MLL=$( expr $MLL + $ARCHINT )
+
+   done
+else
+   MLL=0
+   while [ MLL -le $LL ] ; do
+      MLL=`perl -e "printf('%4.4i', '$MLL')"` 
+      cp ICMSHALAD+$MLL $ARCHIVE/$DTG/.
+      MLL=$( expr $MLL + $ARCHINT )
+   done
+fi

@@ -1,0 +1,83 @@
+#!/bin/ksh
+
+set -ax
+
+cd $WRK || exit
+
+#
+#
+NCONF=001
+VERSION=meteo
+CNMEXP=ALAD
+TSTEP=1800.
+NSTOP=t0
+ADVEC=eul
+
+  MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+  HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
+
+MLL=00
+while [ $MLL -le $LL ] ; do
+
+   MLL=`perl -e "printf('%3.3i', '$MLL')"`
+
+   # Update namelist
+
+   if [ $FLAG = "arome" ] ; then
+      [[ $MLL -eq 0 ]] &&  cp $SCRDIR/nam/namelist_${CY}_ald2${FLAG}_0_default fort.4
+      [[ $MLL -ge 1 ]] &&  cp $SCRDIR/nam/namelist_${CY}_ald2${FLAG}_N_default fort.4
+   else
+      cp $SCRDIR/nam/namelist_${CY}_ald2${FLAG}_default > fort.4
+   fi 
+
+   CDTG=$( $BINDIR/mandtg.x $DTG + $MLL )
+   CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+
+   # Input geometry
+   ln -sf  $BDCLIM/m$CM Const.Clim
+
+   if [ $FLAG = "arome" ] ; then
+
+      # Output geometry
+      ln -sf  $CLIMDIR/m$CM const.clim.AROME
+      ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+      cp $SCRDIR/PRE_REAL1.nam PRE_REAL1.nam
+
+   else
+
+      # Output geometry
+      ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
+
+   fi
+
+   ln -sf  $BDDIR/$DTG/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
+
+   rm -f PXALAD* PFALAD* ncf927
+   cp fort.4 namelist_$MLL
+
+   $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+   if [ $FLAG = "arome" ] ; then
+      mv PFALADAROME+0000 bd$DTG+$MLL
+      [[ -s SYL_BUF_TEST.lfi ]] && mv SYL_BUF_TEST.lfi SURFXINI.lfi
+   else
+      mv PFALADALADIN+0000 bd$DTG+$MLL
+   fi
+
+   mv NODE.001_01 BD_NODE.001_01_$MLL
+   mv lola       lola_$MLL
+
+   MLL=$( expr $MLL + $BDINT )
+
+done
+
+gzip BD_NODE*
+gzip lola_*
+
+cp BD_NODE* lola_* $ARCHIVE/$DTG || exit
+
+rm -f PXALAD* ncf927  $DB_NODE* lola_*
+
+exit
+

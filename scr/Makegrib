@@ -1,0 +1,21 @@
+#!/bin/ksh
+
+set -ax
+ulimit -s unlimited
+
+cd $ARCHIVE/$DTG || exit
+
+L=0
+while [ $L -le $LL ] ; do
+
+   LLLL=`perl -e "printf('%4.4i', '$L')"` 
+    LLL=`perl -e "printf('%3.3i', '$L')"` 
+
+    F=ICMSHALAD+$LLLL
+   FF=${MYLIB}_${DTG}00+${LLL}H00M
+
+   $BINDIR/gl -p $F -o $FF -s  || exit
+
+   L=$( expr $L + 1 )
+
+done

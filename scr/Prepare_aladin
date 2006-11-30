@@ -1,0 +1,65 @@
+#!/bin/ksh
+# @ node             = 1
+# @ resources        = ConsumableCPUs(1) ConsumableMemory(3000 MB)
+# @ wall_clock_limit = 21:40:00
+# @ job_type         = parallel
+# @ input            = /dev/null
+# @ class            = ns
+# @ tasks_per_node   = 1
+# @ network.MPI      = css0,,us
+# @ notification     = never
+# @ environment      = OMP_NUM_THREADS = 1
+# @ output = Prepare_aladin.$(jobid)
+# @ error  = Prepare_aladin.$(jobid)
+# @ account_no = sesmhi 
+# @ queue
+#
+
+
+set -ax
+
+
+#
+# Script for ALADIN preprocessing
+# 1 Clean working direcotry
+# 2 Create boundaries
+# 3 Submit forecast
+#
+
+#
+MYLIB=test_31t1
+SCRDIR=$HOMEPACK/$MYLIB/scr
+
+cd $SCRDIR || exit
+
+. ./Env_expdesc
+
+
+# Clean
+cd $WRK || exit
+rm -f bd* fort.* ICMS* ELS* *.lfi BD*.gz
+
+# Create archive
+[ -s $ARCHIVE/$DTG ] || mkdir -p $ARCHIVE/$DTG
+
+# Extract boundaries from RCRa runs
+if [ $BDLIB = "ECMWF" ] ; then
+  $SCRDIR/Get_ec2aladin || exit
+else
+  $SCRDIR/ExtractBD || exit
+fi
+
+# Create boundaries
+if [ $BDGEN = "gl" ] ; then
+   $SCRDIR/makeLBC || exit
+elif [ $BDGEN = "fullpos" ] ; then
+   $SCRDIR/ald2ald || exit
+else
+   echo "No such option $BDGEN"
+ exit
+fi
+
+cd $SCRDIR
+llsubmit $SCRDIR/Run_aladin
+
+exit

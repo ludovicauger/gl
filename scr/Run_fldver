@@ -1,0 +1,67 @@
+#!/bin/ksh
+
+#
+# Extract vfld files for verification
+#
+# Ulf Andrae, SMHI, 2006
+#
+
+set -ax
+ulimit -s unlimited
+
+
+# Spec
+
+cd $ARCHIVE/$DTG || exit
+
+rm -f fort.*
+
+if [ $FLAG = "arome" ] ; then
+   MY0ODEL=3
+else
+   MYMODEL=1
+fi
+
+cat > fldextr.dat << EOF
+ &NAMFLD
+  MODEL = $MYMODEL,
+  EXP     = '$MYLIB',
+  NLEV_T  = 10,
+  PRES_T  = 925.,850.,700.,600.,500.,400.,300.,200.,100.,50.,
+ /
+EOF
+
+ln -fs $SCRDIR/ewglam.list .
+ln -fs $SCRDIR/temp.list .
+
+HH=`echo $DTG | awk '{print substr($1,10,2)}'`
+
+I=1
+while [ $I -le $LL ] ; do
+   II=`perl -e "printf('%2.2i', '$I')"`
+
+   if [ $FLAG = "arome" ] ; then
+      F=ICMSHALAD+00$II
+      G=AROMOUT_.0$II.lfi
+      ln -sf $F fort.10
+      ln -sf $G fort.11
+   else
+      F=ICMSHALAD+00$II
+      ln -sf $F fort.10
+   fi
+
+   $BINDIR/fldextr || exit
+
+   I=$( expr $I + 1 )
+
+done
+
+VFLD=vfld${MYLIB}${DTG}
+
+[[ -s $ARCHIVE/vfld ]] || mkdir $ARCHIVE/vfld 
+        
+tar cvf ${VFLD}.tar ${VFLD}*
+gzip ${VFLD}.tar
+mv   ${VFLD}.tar.gz $ARCHIVE/vfld
+
+rm -f ${VFLD}*

@@ -1,0 +1,13 @@
+#!/bin/ksh
+
+set -ax 
+
+# Change NEWEXP to you new experiment name
+
+NEWEXP=test_31t1
+OLDEXP=test_31t1_arome_arome
+
+for F in Prepare_aladin Run_aladin Postp_aladin ; do
+sed "s/$OLDEXP/$NEWEXP/g" $F > wrk
+mv wrk $F
+done

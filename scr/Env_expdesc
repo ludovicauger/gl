@@ -1,0 +1,62 @@
+#
+# Settings for running HIRALD experiments
+#
+
+#
+
+#########################################
+# START OF USER SECTION                 #
+#########################################
+
+CY=31t1                                 # Cycle
+MYLIB=test_${CY}                        # Experiment name
+SCRDIR=$HOMEPACK/$MYLIB/scr             # Script directory
+BINDIR=$TEMP/ALADIN/arome_${CY}/bin          # Executable directory
+
+WRK=$TEMP/ALADIN/$MYLIB/wrk             # Work directory
+[[ -s $WRK ]] || mkdir -p $WRK
+
+ARCHIVE=$TEMP/ALADIN/$MYLIB/archive     # Archive
+[[ -s $ARCHIVE ]] || mkdir -p $ARCHIVE
+
+CLIMDIR=$TEMP/ALADIN/${MYLIB}/climate   # Climate files directory
+
+BDLIB=ECMWF                             # Boundary experiment, set: 
+                                        # ECMWF to use MARS data
+                                        # RCRa  to use RCRa data from ECFS  
+                                        # Other ALADIN experiment
+BDCLIM=$TEMP/ALADIN/${BDLIB}/climate    # Boundary climate files
+BDDIR=$TEMP/ALADIN/${BDLIB}/archive     # Boundary file directory
+BDGEN="gl"                              # Process to generate boundaries
+                                        # gl or fullpos, fullpos is used when you couple ALADIN to ALADIN/AROME
+
+LL=30                                   # Forecast length
+BDINT=03                                # Boundary interval
+NPROC=$($GMKROOT/util/Psize)            # Number of processors
+MODEL=AROMODB                           # Forecast model to execute
+
+FLAG="h"                                # Model/NH flag for finding right namelist etc
+                                        # h        Hydrostatic aladin
+                                        # ald_nh   NON-Hydrostatic aladin
+                                        # arome    Arome
+
+TSTEP=300                               # Timestep
+
+#########################################
+# END OF USER SECTION                   #
+#########################################
+
+#
+# Loop over last and current cycle
+#
+
+
+if [ -s $SCRDIR/CYCLEDATE ]; then
+. CYCLEDATE
+else
+   DTG=`date +"%Y%m%d"`
+   HH=00
+   DTG=${DTG}$HH
+fi
+
+export HOMEPACK CY MYLIB BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK BDGEN CLIMDIR NPROC MODEL TSTEP FLAG 

@@ -1,0 +1,92 @@
+#!/bin/ksh
+#
+#-------------------------------
+# commands to be executed
+#-------------------------------
+set -x
+
+[[ -s $BDDIR ]] || mkdir -p $BDDIR/$DTG
+
+cd $BDDIR || exit
+
+[[ -s $DTG ]] || mkdir $DTG
+
+cd $DTG || exit
+
+#
+#------------------------------
+NOR=22.00;		export NOR
+WES=-5.00;   	export WES
+SOU=-15.00;     export SOU
+EAS=30.00;		export EAS
+DLON=0.25;		export DLON
+DLAT=0.25;		export DLAT
+#
+YY=`echo $DTG | awk '{print substr($1,1,4)}'`
+MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+DD=`echo $DTG | awk '{print substr($1,7,2)}'`
+HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+
+#
+#-------------------------------
+#loop over days for one term
+
+ML=0
+
+while [ $ML -le $LL ] ; do
+   LLL=`perl -e "printf('%3.3i', '$ML')"`
+#-------------------------------
+#
+file=fc$YY$MM${DD}_${HH}+$LLL
+#
+cat >marsdir$$ <<EOF         
+retrieve,
+    CLASS      = OD,
+    TYPE       = FC,
+    STREAM     = OPER,
+    EXPVER     = 0001,
+    REPRES     = GG,
+    LEVTYPE    = SFC,
+    PARAM      = 32/33/39/40/141/170/198/235,
+    PROCESS    = LOCAL,
+         date      = $YY$MM$DD,
+         time      = $HH,
+         step      = $LLL,
+         area      = $NOR/$WES/$SOU/$EAS,
+         rotation  = -30./-10,
+         grid      = $DLON/$DLAT,
+         accuracy  = 16,
+         target    = "$file" 
+retrieve,
+	     stream=oper,
+         levtype   = ML,
+         levelist  = ALL,
+         repres    = SH,
+         param     = T/U/V/LNSP,
+         area      = $NOR/$WES/$SOU/$EAS,
+         rotation  = -30./-10,
+         grid      = $DLON/$DLAT
+retrieve,
+         repres    = GG,
+         param     = Q
+retrieve,
+         type      = AN,
+         levelist  = 1,
+         repres    = SH,
+         param     = Z
+end
+EOF
+#
+#-------------------------------
+# do the mars retrieval
+#-------------------------------
+   if [ ! -s $file ] ; then
+      mars marsdir$$ || exit
+   fi 
+#
+   rm marsdir$$ 
+   ML=$( expr $ML + $BDINT )
+
+done
+#
+#

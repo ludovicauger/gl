@@ -1,0 +1,35 @@
+#!/bin/ksh
+# @ node             = 1
+# @ resources        = ConsumableCPUs(1) ConsumableMemory(512 MB)
+# @ wall_clock_limit = 04:40:00
+# @ output = Run_aladin.$(jobid)
+# @ error  = Run_aladin.$(jobid)
+# @ job_type         = parallel
+# @ input            = /dev/null
+# @ class            = np
+# @ tasks_per_node   = 32
+# @ network.MPI      = css0,,us
+# @ notification     = never
+# @ environment      = OMP_NUM_THREADS = 1
+# @ queue
+
+
+set -ax
+
+#
+MYLIB=test_31t1
+SCRDIR=$HOMEPACK/$MYLIB/scr
+
+cd $SCRDIR || exit
+
+. Env_expdesc
+
+# Run forecast
+ $SCRDIR/Forecast || exit
+
+
+# Submit postprocessing
+
+cd $SCRDIR 
+llsubmit  $SCRDIR/Postp_aladin
+

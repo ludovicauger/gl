@@ -1,0 +1,25 @@
+#!/bin/ksh
+
+
+cd $ARCHIVE/$DTG
+
+# Archive forecasts
+ecp -o ICMSHALAD+* ec:/$USER/HIRALD/$MYLIB/$DTG/.
+
+if [ $FLAG = "arome" ] ; then
+   ecp -o AROMOUT_.*  ec:/$USER/HIRALD/$MYLIB/$DTG/.
+fi
+
+# Archive logfile
+ecp -o NODE*.gz ec:/$USER/HIRALD/$MYLIB/$DTG/.
+
+# Archive verification files
+if [ -s $ARCHIVE/vfld/vfld${MYLIB}${DTG}.tar.gz ] ; then
+   ecp -o $ARCHIVE/vfld/vfld${MYLIB}${DTG}.tar.gz ec:/$USER/HIRALD/$MYLIB/vfld/.
+fi
+
+DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
+if [ -s $ARCHIVE/vobs/vobs${DATE}.tar.gz ] ; then
+   ecp -o $ARCHIVE/vobs/vobs${DATE}.tar.gz ec:/$USER/HIRALD/$MYLIB/vobs/. 
+fi
+

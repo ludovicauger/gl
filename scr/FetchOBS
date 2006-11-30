@@ -1,0 +1,154 @@
+#!/bin/ksh
+
+#@ shell           = /bin/ksh
+#@ class           = normal
+#@ job_name        = extrobs
+#@ output          = $(job_name).$(host).$(jobid).out
+#@ error           = $(job_name).$(host).$(jobid).out
+#@ environment     = COPY_ALL
+#@ notification    = error 
+#@ job_cpu_limit   = 00:30:00,00:29:55
+#@ wall_clock_limit= 00:30:00,00:29:50
+#@ queue 
+
+
+cd $WRK
+
+set -axk
+
+VERINT=01
+
+# 2. DIRECTORIES
+
+
+# Get station list
+ln -fs $SCRDIR/ewglam.list .
+ln -fs $SCRDIR/temp.list .
+
+
+
+# 3. TIME LINE
+
+DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
+ODTG=${DATE}00
+LDTG=`newdate $ODTG +23`  # ODTG of last observation
+
+while [ $ODTG -le $LDTG ]
+do
+ 
+   DATE=`echo $ODTG | awk '{print substr($1,1,8)}'`
+     YY=`echo $ODTG | awk '{print substr($1,1,4)}'`
+     MM=`echo $ODTG | awk '{print substr($1,5,2)}'`
+     DD=`echo $ODTG | awk '{print substr($1,7,2)}'`
+     HH=`echo $ODTG | awk '{print substr($1,9,2)}'`
+
+   DATE=`echo $ODTG | awk '{print substr($1,1,8)}'`
+
+   # Search in $EXP directory
+
+         # Still no file ?
+
+            # Extract SYNOP and temp
+
+         case $VERINT in
+         01)
+            if [ $HH -eq  00 ] ; then
+                cday=`newdate $ODTG -24 | awk '{print substr($1,1,8)}'`
+                date1=$cday
+                date2=$DATE
+                time1=2331
+                time2=2400
+                time3=0001
+                time4=0030
+            else
+                PH=$( expr $HH - 1 )
+                date1=$DATE
+                date2=$DATE
+                time1=${PH}31
+                time2=${PH}59
+                time3=${HH}00
+                time4=${HH}30
+            fi
+          ;;
+         03)
+            if [ $HH -eq  00 ] ; then
+                cday=`newdate $ODTG -24 | awk '{print substr($1,1,8)}'`
+                date1=$cday
+                date2=$DATE
+                time1=2231
+                time2=2400
+                time3=0001
+                time4=0130
+            else
+                H1=$( expr $HH - 2 )
+                H2=$( expr $HH - 1 )
+                H3=$( expr $HH + 1 )
+                date1=$DATE
+                date2=$DATE
+                time1=${H1}31
+                time2=${H2}59
+                time3=${HH}00
+                time4=${H3}30
+            fi
+          ;;
+          06)
+            if [ $HH -eq  00 ] ; then
+                cday=`newdate $ODTG -24 | awk '{print substr($1,1,8)}'`
+                date1=$cday
+                date2=$DATE
+                time1=2101
+                time2=2400
+                time3=0001
+                time4=0300
+            else
+                H1=$( expr $HH - 3 )
+                H2=$( expr $HH - 2 )
+                H3=$( expr $HH + 3 )
+                date1=$DATE
+                date2=$DATE
+                time1=${H1}01
+                time2=${H2}59
+                time3=${HH}00
+                time4=${H3}00
+            fi
+          ;;
+          esac
+
+            ob=ob$ODTG
+
+            $SCRDIR/ExtractVEROBSfromMARS $ob $date1 $time1 $time2 $date2 $time3 $time4 || exit
+
+
+cat << EOF > oextr.dat
+&oextr
+   year    =$YY,
+   month   =$MM
+   day     =$DD
+   hour    =$HH,
+   luse_list = T,
+   nlev_t = 11,
+   PRES_T  =   925.,850.,700.,600.,500.,400.,300.,200.,150.,100.,50.,
+/
+EOF
+#
+
+              $BINDIR/obsextr < oextr.dat || exit
+
+   rm -f $ob
+   ODTG=`newdate $ODTG +${VERINT}`
+   
+
+done 
+
+
+tar cvf vobs${DATE}.tar vobs${DATE}??
+
+gzip vobs${DATE}.tar
+
+chmod 777 vobs${DATE}.tar.gz
+
+[[ -s $ARCHIVE/vobs ]] || mkdir $ARCHIVE/vobs 
+
+mv vobs${DATE}.tar.gz $ARCHIVE/vobs/.
+
+        

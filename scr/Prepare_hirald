@@ -1,0 +1,29 @@
+#!/bin/ksh
+
+set -ax
+
+#
+# Create and clean working direcotry
+#
+
+# Check directories
+
+[[ -s $ARCHIVE/$DTG ]] || mkdir -p $ARCHIVE/$DTG
+[[ -s $WRK ]] || mkdir -p $WRK
+
+# Clean
+
+cd $WRK || exit
+pwd
+#rm -rf *
+
+# (Re)create boundary directories
+
+MLL=0
+while [ MLL -le $LL ] ; do
+
+  [[ -s $WRK/bd${MLL} ]] || mkdir -p $WRK/bd${MLL}
+  MLL=$( expr $MLL + $BDINT )
+
+done
+

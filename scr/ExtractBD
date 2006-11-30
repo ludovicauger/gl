@@ -1,0 +1,40 @@
+#!/bin/ksh
+
+set -ax
+
+# Extract BD from BDLIB
+
+[[ -s $BDDIR/$DTG ]] || mkdir -p $BDDIR/$DTG
+
+cd $BDDIR/$DTG || exit
+
+YY=`echo $DTG | awk '{print substr($1,1,4)}'`
+MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+DD=`echo $DTG | awk '{print substr($1,7,2)}'`
+HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+
+ML=0
+
+while [ $ML -le $LL ] ; do
+
+   LLL=`perl -e "printf('%3.3i', '$ML')"`
+
+   if [ $BDGEN =  "gl" ] ; then
+      # This is a HIRLAM file
+      FILE=fc${YY}${MM}${DD}_${HH}+$LLL
+      if [ ! -s $FILE ]  ; then
+         ecp -o ec:/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+      fi
+   else
+      # This is an ALADIN file
+      FILE=ICMSHALAD+0$LLL
+      if [ ! -s $FILE ]  ; then
+         ecp -o ec:/$USER/HIRALD/$BDLIB/$YY$MM$DD$HH/$FILE .
+      fi
+   fi 
+
+   [[ -s $FILE ]] || exit
+
+   ML=$( expr $ML + $BDINT )
+
+done
