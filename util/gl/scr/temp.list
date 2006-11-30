@@ -1,0 +1,75 @@
+  1001        1   1    70930 351340  Jan Mayen           ! NORWAY       
+  1028        2   1    74520  19020  Björnön                            
+  1152        3   1    67250  14400  Bodö                               
+  1241        4   1    63700   9600  Örlandet                           
+  1384        5   1    60200  11100  Gardermoen                         
+  1400        8   1    56530   3220  Ekofisk
+  1415        6   1    58870   5670  Sola                               
+  2185        9   2    65550  22130  Luleå/kallax        ! SWEDEN       
+  2365       10   2    62530  17450  Sundsvall                          
+  2527       12   2    57670  12300  Göteborg/Landvetter                
+  2836       17   3    67370  26650  Sodankylä           ! FINLAND      
+  2935       18   3    62400  25680  Jyväskylä                          
+  2963       19   3    60820  23500  Jokionen                           
+  3005       21   4    60130 358830  Lerwick             ! ENGLAND      
+  3026       22   4    58220 353690  Stornoway                          
+  3240       23   4    55420 358400  Boulmer
+  3322       24   4    53550 357090  Aughton                            
+  3496       25   4    52680   1680  Hemsby                             
+  3774       26   4    51080 359790  Crawley                            
+  3808       27   4    50220 354690  Cambourne                          
+  3920       28   4    54480 353910  Long Kesh                          
+  3953       30   5    51930 349760  Valentia            ! IRELAND      
+  6011       29   7    62020 353230  Thorshavn
+  6181       33   7    55770  12530  Köpenhamn           ! DANEMARK     
+  6260       34   8    52100   5180  De Bilt             ! HOLLAND/BELGI
+  6447       35   8    50800   4350  Uccle                                     
+  6610       36   9    46820   6950  Payerne             ! SCHWEIZ      
+  7110       38  10    48450 355590  Brest               ! FRANCE       
+  7145       39  10    48770   2020  Trappes                            
+  7180       40  10    48680   6220  Nancy/Essey                        
+  7481       41  10    45730   5080  Lyon/Satolas                       
+  7510       42  10    44830 359310  Bordeaux                           
+  7645       43  10    43870   4400  Nimes/Courbessac                   
+  7761       44  10    41920   8800  Ajaccio                            
+  8001       46  11    43370 351580  La Curuna           ! SPAIN        
+  8023       47  11    43470 356180  Santander
+  8160       48  11    41670 358980  Zaragoza aerop
+  8221       49  11    40450 356450  Madrid/Barajas
+  8301       50  11    39550   2620  Palma de Mallorca
+  8430       51  11    38000 358830  Murcia   
+  8495       52  11    36150 354650  Gibraltar
+ 10035       53  13    54530   9550  Schleswig           ! GERMANY      
+ 10184       54  13    54100  13400  Greifswald                         
+ 10338       55  13    52470   9700  Hannover                           
+ 10393       56  13    52220  14120  Lindenburg                         
+ 10410       57  13    51400   6970  Essen                              
+ 10486       61  13    51120  13680  Dresden-Wahnsdorf
+ 10548       58  13    50570  10380  Meiningen                          
+ 10739       59  13    48830   9200  Stuttgart                          
+ 10868       60  13    48250  11550  München                            
+ 11520       66  15    50020  14450  Praha-Libus         ! TJECKOSLOVAKI
+ 11952       67  15    49050  20530  Poprad/Ganovce
+ 12120       70  16    54750  17530  Leba                ! POLAND       
+ 12374       71  16    52400  20970  Legionowa                          
+ 12425       72  16    51130  16980  Wroclaw                            
+ 12843       75  17    47430  19180  Budapest/Lorinc     ! HUNGARY      
+ 15120       82  19    46780  23570  Cluj-Napoca         ! ROMANIA      
+ 15420       83  19    44500  26130  Bukarest
+ 15614       85  20    42650  23380  Sofia               ! BULGARIA     
+ 16044       88  21    46030  13180  Udine Rivolta       ! ITALY        
+ 16080       89  21    45430   9280  Milano Linate                      
+ 16144       90  21    44650  11620  S. P. Capofiume                    
+ 16245       91  21    41650  12430  Pratica di Mare                    
+ 16320       92  21    40650  17950  Brindisi                           
+ 16429       93  21    37920  12500  Trapani Birgi                      
+ 16560       94  21    39250   9050  Cagliari Elmas                     
+ 16622       96  22    40520  22970  Thessaloniki/Mikra  ! GREECE       
+ 16716       97  22    37900  23730  Athen                                     
+ 26038       98  23    59420  24800  Tallin              ! ESTLAND/
+ 26629       99  23    54880  23830  Kaunas              ! LITAUEN/
+ 26850      100  23    53930  27630  Minsk               ! VITRYSSLAND
+ 33008       16  24    52120  23680  Brest               ! VITRYSSLAND
+ 60155       77  25    33570 352330  Casablanca          ! MAROCKO
+ 60715       78  26    36830  10230  Tunis-Carthage      ! TUNISIEN
+ 62010       79  27    32670  13150  Tripoli             ! LIBYEN

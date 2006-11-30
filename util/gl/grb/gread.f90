@@ -1,0 +1,89 @@
+SUBROUTINE gread(lunit,nlon,nlat,inkey,fld)
+
+ !
+ ! Read requested gribfield from a grib file
+ !
+ ! Ulf Andrae, SMHI, 2005
+ ! 
+
+ USE sections
+ USE griblist
+ USE namelist_control, ONLY : printlev
+
+ IMPLICIT NONE
+
+ ! Input
+ INTEGER,       INTENT(IN   ) :: lunit
+ INTEGER,       INTENT(IN   ) :: nlon,nlat
+ TYPE(gribkey), INTENT(INOUT) :: inkey
+ REAL,          INTENT(OUT  ) :: fld(nlon,nlat)
+
+ ! Local
+
+ INTEGER :: i,j,iret,word
+ INTEGER :: ilen,olen,grib(jpack)
+
+ REAL    :: fmin,fmen,fmax,tmp(nlon,nlat)
+
+ !-------------------------------------
+
+ !
+ ! Check if this field is available in the gribfile
+ !
+
+ CALL check_key(inkey,glist%key,glist%nkey)
+
+ IF ( inkey%pos < 0 )  THEN
+
+    CALL print_gribkey('Not found:',inkey)
+    RETURN
+
+ ENDIF
+
+ !
+ ! Find position in gribfile and read field
+ !
+
+ ilen = jpack * jpbyte
+
+ CALL pbseek(lunit,inkey%pos,0,iret)
+ CALL pbgrib(lunit,grib,ilen,olen,iret)
+
+ CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,      &
+             fld,ilen,grib,olen,word,'D',iret)
+
+ !
+ ! If scanning mode is from NE to SW swap the field 
+ ! to SW - NE orientation i.e. scanning mode 64
+ !
+
+ IF (isec2(11) == 0 ) THEN
+    tmp = fld 
+
+    DO j=1,nlat
+       DO i=1,nlon
+          fld(i,j) = tmp(i,nlat+1-j)
+       ENDDO
+    ENDDO
+
+ ENDIF
+
+ !
+ ! Give some output if requested
+ !
+ IF (printlev > 0 ) CALL print_gribkey('Read:',inkey)
+
+ IF (lgribprint) THEN
+
+
+    IF (lmakemean ) THEN
+       inkey%fmax = MAXVAL(fld)
+       inkey%fmin = MINVAL(fld)
+       inkey%fmen = SUM(fld)/FLOAT(nlon*nlat)
+    ENDIF
+
+ ENDIF
+
+ RETURN
+
+END SUBROUTINE gread
