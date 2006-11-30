@@ -1,0 +1,315 @@
+PROGRAM gl
+ 
+ !
+ ! This program can:
+ !
+ ! Interpolate fields/gridpoints from projection (0,3,5,10) to (0,3,5,10)
+ ! Rotate winds
+ ! Convert a HIRLAM forecast to a FA file 
+ ! List a grib file
+ ! List a FA   file
+ ! List a lfi  file
+ ! Create new domain in projection (0,3,5,10)
+ !
+ ! Ulf Andrae, 2004-2006, SMHI
+ !
+
+ USE types
+ USE griblist
+ USE namelist_control
+#ifdef ALADIN
+ USE cadre
+#endif
+
+ IMPLICIT NONE
+
+ !
+ ! External 
+ !
+
+ EXTERNAL getarg
+ INTEGER, EXTERNAL :: iargc
+
+ !
+ ! Local
+ !
+
+ CHARACTER(LEN=150) ::  infile = 'domain',   &
+                        outfile= ' ',   &
+                        arg    = ' '
+
+ INTEGER, PARAMETER :: nunit = 09
+ INTEGER, PARAMETER :: npar  = 1
+
+ INTEGER :: i,j,k,kk,iret,              &
+            numarg,                     &
+            lunit = 30,			&
+            ounit = 31
+
+ REAL,    ALLOCATABLE :: infld(:,:),outfld(:,:)
+
+ LOGICAL :: found_namelist = .false.,   &
+            found_file     = .false.
+
+ TYPE (gribkey)  :: inkey
+ TYPE (geometry) :: ingeo
+
+ !-------------------------------------
+
+ !
+ ! Init namelist
+ !
+
+ CALL init_naminterp
+
+#ifdef ALADIN
+ CALL lfifra(.FALSE.)
+#endif
+
+ !
+ ! Get number of arguments
+ !
+
+ numarg = iargc()
+ 
+ !
+ ! Loop over all arguments
+ !
+
+ i = 1
+ ARG_LOOP : DO WHILE ( i <= numarg ) 
+
+    CALL getarg(i,arg)
+
+    SELECT CASE(arg)
+
+    CASE('-i')
+       WRITE(6,naminterp)
+       STOP
+
+    CASE('-o')
+       i = i+1
+       CALL getarg(i,outfile)
+
+#ifdef ALADIN
+    CASE('-W')
+       write_gmt      = .TRUE.
+       lpp_2D         = .TRUE.
+       found_namelist = .TRUE.
+       lread_grib     = .FALSE.
+       lread_fa       = .TRUE.
+
+    CASE('-w')
+       write_gmt      = .FALSE.
+       lpp_2D         = .TRUE.
+       found_namelist = .TRUE.
+       lread_grib     = .FALSE.
+       lread_fa       = .TRUE.
+
+    CASE('-e')
+       lecmwf  = .TRUE.
+       laladin = .FALSE.
+
+    CASE('-d')
+       lnhdyn  = .TRUE.
+
+    CASE('-a')
+       laladin = .TRUE.
+       lecmwf  = .FALSE.
+
+    CASE('-p')
+       found_namelist = .TRUE.
+       lread_grib     = .FALSE.
+       lphys_area     = .TRUE.
+       lread_fa       = .TRUE.
+       lread_lfi      = .FALSE.
+
+    CASE('-c')
+
+       found_namelist = .TRUE.
+       lread_grib     = .FALSE.
+       lread_fa       = .TRUE.
+       lread_lfi      = .FALSE.
+
+    CASE('-f')
+       lread_grib = .FALSE.
+       lread_fa   = .TRUE.
+       lread_lfi  = .FALSE.
+
+    CASE('-l')
+       lread_grib = .FALSE.
+       lread_fa   = .FALSE.
+       lread_lfi  = .TRUE.
+
+#else
+    CASE('-e','-d','-p','-a','-c','-f','l','w')
+
+#endif
+
+    CASE('-m')
+       lmakemean = .TRUE.
+
+
+    CASE('-s')
+       printlev = 0
+
+    CASE('-g')
+       lgribinfo  = .TRUE.
+
+#ifdef ALADIN
+       lfainfo    = .TRUE.
+#endif
+
+    CASE('-v')
+       lnew_vint  = .TRUE.
+
+    CASE('-n')
+       found_namelist = .TRUE.
+
+       i = i+1
+       CALL getarg(i,arg)
+       OPEN(nunit,FILE=TRIM(arg),STATUS='OLD')
+       READ(nunit,naminterp,IOSTAT=iret)
+       IF (iret /= 0 ) THEN
+          WRITE(6,*)'Could not open or read nameinterp'
+          WRITE(6,naminterp)
+          CALL abort
+       ENDIF
+
+       WRITE(6,*)
+       WRITE(6,*)'Using namelist :',TRIM(arg)
+       WRITE(6,*)
+
+    CASE DEFAULT
+
+       found_file = .TRUE.
+       infile     = arg
+
+    END SELECT
+
+    i = i + 1
+
+ ENDDO ARG_LOOP
+
+ !
+ ! Make choices
+ !
+
+ IF (.NOT.found_file) THEN
+
+    IF (found_namelist) THEN
+
+       !
+       ! Create new domain
+       !
+
+       IF (LEN(TRIM(outfile)) == 0 )outfile = TRIM(infile)//'.new'
+       WRITE(6,*)'Empty domain created ',TRIM(outfile)
+       CALL new_domain(ounit,outgeo,outfile, &
+            ahalf,bhalf,afull,bfull,maxl)
+       WRITE(6,*)'Output geometry:'
+       CALL print_geo(outgeo)
+       STOP
+
+    ELSE 
+
+       !
+       ! Print help
+       !
+
+       WRITE(6,*)
+#ifdef ALADIN
+       WRITE(6,*)'USAGE: gl file [-n namelist_file] [-o output_file] -[lfgmicpasde]'
+       WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
+       WRITE(6,*)'-c : Convert a FA/lfi file to grib ( -f implicit )          '
+       WRITE(6,*)'-p : Convert a FA file to grib output without extension zone'
+       WRITE(6,*)'     (-c and -f implicit )                                  '
+       WRITE(6,*)'-a : Convert a HIRLAM file to ALADIN input                  '
+       WRITE(6,*)'     climate_aladin assumed available                       '
+       WRITE(6,*)'-d : Together with -a it gives a (bogus) NH boundary file   '
+       WRITE(6,*)'-e : Convert a ECMWF file to ALADIN input                   '
+       WRITE(6,*)'     climate_aladin assumed available                       '
+#else
+       WRITE(6,*)'USAGE: gl file [-n namelist_file] [-o output_file] -[migs]'
+#endif
+
+       WRITE(6,*)'gl file -n namelist_file : interpolates file according to   '
+       WRITE(6,*)'                           namelist_file                    '
+       WRITE(6,*)'gl -n namelist_file : creates an empty domain according to  '
+       WRITE(6,*)'                      specifications in namelist_file       '
+       WRITE(6,*)'-s : Work as silent as possible                             '
+       WRITE(6,*)'-g : Prints ksec info                                       '
+       WRITE(6,*)'-m : Prints min,mean,max of the fields                      '
+       WRITE(6,*)'-i : Prints the namelist options (useless)                  '
+       WRITE(6,*)
+
+       STOP
+
+    ENDIF
+
+ ELSE
+
+    !
+    ! Make table of content
+    !
+
+    IF ( .NOT. found_namelist .AND. .NOT. ( laladin .OR. lecmwf )) THEN
+       IF (lread_grib) THEN
+          CALL gropen(lunit,infile)
+          CALL pbclose(lunit,iret)
+#ifdef ALADIN
+       ELSEIF(lread_fa .OR. lread_lfi) THEN
+          CALL fa_or_lfi(infile,lunit)
+          CALL lfifer(iret,lunit,' ')
+#endif
+
+       ELSE
+          WRITE(6,*)'This should not happen in gl!'
+          CALL abort
+       ENDIF
+       STOP
+    ENDIF
+ ENDIF
+
+
+ IF (laladin) THEN
+
+    !
+    ! Create LBC file from HIRLAM data
+    !
+#ifdef ALADIN
+    CALL hl2ald(infile,outfile)
+#endif
+
+ ELSEIF(lecmwf) THEN
+
+    !
+    ! Create LBC file from ECMWF data
+    !
+
+#ifdef ALADIN
+    CALL ec2ald(infile,outfile)
+#endif
+
+ ELSE
+    IF (lread_grib .AND. .NOT. lwrite_grib) THEN
+       WRITE(6,*)
+       WRITE(6,*)'Conversion from GRIB to FA is not straightforward'
+       WRITE(6,*)
+       STOP
+    ENDIF
+
+    !
+    ! Make interpolation/copy according to namelist
+    !
+
+#ifndef ALADIN
+  lwrite_grib = .TRUE.
+#endif
+
+    CALL check_namelist
+    CALL any2any(infile,outfile)
+
+ ENDIF
+
+END PROGRAM gl

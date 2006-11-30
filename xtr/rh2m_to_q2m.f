@@ -1,0 +1,72 @@
+c Library:ver $RCSfile: relhum2m.F,v $, $Revision: 3.3 $ 
+c checked in by $Author: ksm $ at $Date: 2001/03/07 07:34:00 $ 
+c $State: Exp $, $Locker:  $ 
+c $Log: relhum2m.F,v $
+c Revision 3.3  2001/03/07 07:34:00  ksm
+c NG: Inconsitancy with VAR code corrected.
+c
+c Revision 3.2  1999/11/03 10:44:09  ksm
+c NG+LB: esat_water inserted.
+c
+c Revision 3.1  1999/09/21 12:38:05  hirvda
+c RCS introduced in hirvda.
+c 
+
+C<A NAME="header"> 
+      SUBROUTINE rh2m_to_q2m(ts,t2m,q2m,ps,rh2m,nlon,nlat)
+C
+      IMPLICIT NONE
+C
+C-------------------------------------------------------------------
+C
+      integer nlon,nlat
+c
+      real   ts(nlon*nlat),
+     x      t2m(nlon*nlat),
+     x      q2m(nlon*nlat),
+     x       ps(nlon*nlat),
+     x     rh2m(nlon*nlat)
+C
+C-----------------------------------------------------------------
+C
+      real xndegr
+      integer nstart,nstop
+c
+      parameter (xndegr=100.,nstart=1316,nstop=37316)
+c
+      real estab,destab,estab_water
+c
+      common/comtab/estab(nstart:nstop),destab(nstart:nstop),
+     x              estab_water(nstart:nstop)
+c
+C--------------------------------------------------------------------
+C
+c
+      real esat,esat_water,desdt,tt
+c
+      esat(tt)=estab(nint(xndegr*tt))
+      esat_water(tt)=estab_water(nint(xndegr*tt))
+      desdt(tt)=destab(nint(xndegr*tt))
+C
+C-----------------------------------------------------------------
+C
+      integer nhor,khor
+      real epsilo,gravit,rair,zepsm1,zes,p2m,tvirt
+c
+c-----------------------------------------------------------------
+c
+      nhor   = nlon*nlat
+      epsilo = 0.622
+      gravit = 9.80665
+      rair   = 287.04
+      zepsm1 = 1./epsilo - 1.
+c
+      do khor=1,nhor
+         zes = esat_water( t2m(khor) )
+         q2m(khor) = epsilo * rh2m(khor) * zes / ps(khor)
+      end do
+C
+C-------------------------------------------------------------------
+C
+      RETURN
+      END

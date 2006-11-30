@@ -1,0 +1,128 @@
+c Library:ver $RCSfile: xpint.F,v $, $Revision: 3.2 $ 
+c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
+c $State: Exp $, $Locker:  $ 
+c $Log: xpint.F,v $
+c Revision 3.2  2000/02/24 09:46:42  ksm
+c ""
+c
+c Revision 3.1  1999/09/21 12:38:04  hirvda
+c RCS introduced in hirvda.
+c 
+
+C<A NAME="header"> 
+      SUBROUTINE XPINT(PS,X,NLON,NLAT,NLEV,
+     X           PRES,XPRES,SCALE,
+     X           AF,BF)
+C
+      IMPLICIT NONE
+C
+C----------------------------------------------------------------
+C
+      INTEGER NLON,NLAT,NLEV
+      REAL     PS(NLON*NLAT),
+     X          X(NLON*NLAT,NLEV),
+     X         PRES,
+     X     XPRES(NLON*NLAT),SCALE
+      REAL AF(NLEV),BF(NLEV)
+C
+C-----------------------------------------------------------------------
+C
+C     0.1 LOCAL WORK SPACE AND LOCAL VARIABLES
+C
+C-------------------------------------------------------------------
+C
+      REAL ETAF(NLEV),ALETAF(NLEV),DALETA(NLEV),ZALETA
+C
+      INTEGER JHOR,KLEV
+C
+      real refpre,zpf1,zpfm,zpf0,zpfn
+c
+c----------------------------------------------------------------------
+c
+      refpre = 101350.0
+c
+C----------------------------------------------------------------------
+C
+C      2.0   EXTRACT ETA LEVELS INFORMATION AND
+C            COMPUTE VERTICAL INTERPOLATION FACTORS
+C
+      DO KLEV=1,NLEV
+         ETAF(KLEV) = AF(KLEV)/REFPRE + BF(KLEV)
+         ALETAF(KLEV) = LOG( ETAF(KLEV) )
+      end do
+C
+      DO KLEV=2,NLEV
+         DALETA(KLEV-1) = 1.0/( ALETAF(KLEV) - ALETAF(KLEV-1) )
+      end do
+C
+C----------------------------------------------------------------------
+C
+C*    3.  EXTRAPOLATION ABOVE THE HIGHEST ETA LEVEL
+C
+      DO JHOR=1,nlon*nlat
+c
+         zpf1 = af(1) + bf(1)*ps(jhor)
+
+         IF( PRES.LE.zpf1 ) THEN
+             XPRES(JHOR) = X(JHOR,1)
+         ENDIF
+c
+      end do
+C
+C----------------------------------------------------------------------
+C
+C     4. INTERPOLATION BETWEEN TWO ETA LEVELS
+C
+      DO KLEV=2,NLEV
+C
+         DO JHOR=1,nlon*nlat
+C
+            zpfm = af(klev-1) + bf(klev-1)*ps(jhor)
+            zpf0 = af(klev  ) + bf(klev  )*ps(jhor)
+
+               IF( PRES .GT. zpfm  .AND.
+     X             PRES .LE. zpf0           ) THEN
+C
+                  ZALETA =  ALOG( ETAF(KLEV-1) +
+     X                   ( PRES - zpfm )/
+     X                   ( zpf0 - zpfm )*
+     X                ( ETAF(KLEV) - ETAF(KLEV-1) )   )
+C
+                  XPRES(JHOR) = X(JHOR,KLEV) +
+     X                  ( ALETAF(KLEV) - ZALETA )*
+     X                    DALETA(KLEV-1)*
+     X                  ( X(JHOR,KLEV-1) -
+     X                    X(JHOR,KLEV)     )
+C
+               ENDIF
+c
+            end do
+c
+         end do
+C
+C--------------------------------------------------------------------
+C
+C*    5.0  EXTRAPOLATION BELOW THE LOWEST MODEL LEVEL
+C
+      DO JHOR=1,nlon*nlat
+C
+         zpfn = af(nlev) + bf(nlev)*ps(jhor)
+c
+         IF( PRES.GE.zpfn ) THEN
+            XPRES(JHOR)=X(JHOR,NLEV)
+         ENDIF
+C
+      end do
+C
+C--------------------------------------------------------------------
+C
+C     6.0  CARRY OUT REQUIRED RE-SCALING OF OUTPUT
+C
+      DO JHOR=1,nlon*nlat
+         XPRES(JHOR) = XPRES(JHOR)*SCALE
+      end do
+C
+C---------------------------------------------------------------------
+C
+      RETURN
+      END

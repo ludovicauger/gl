@@ -1,0 +1,101 @@
+ACADFA_README
+
+ACADFA is a little program to create an academic
+type of input file for ARPEGE/ALADIN. At the moment, the
+basic version may prepare both 2D and 3D files, taking
+into account either isotermal or constant buoyancy
+atmospheres. It can impose also geostrophic balance with
+a constant flow and constant Coriolis parameter.
+It sets also a quasi-z distance vertical grid. The choices
+are driven by the namelist. In case ACADFA does not meet
+the specific requirements, it can be easily modified.
+
+ACADFA builts on the ARPEGE/ALADIN library (set-up,
+sectral transforms, discretization), therefore it must be
+compiled and loaded in consistence with a given cycle.
+Currently it is a cycle 25t1 but to get it work with higher
+cycles should not be a big problem.
+
+There are other small routines to be compiled and loaded
+in the same way: termo_setup.F90, acaddim.F90 and acadlap.f90.
+
+When loading, arpege, aladin and xrd libraries are needed.
+The entry point is ACADFA_ANALYTIC, not MASTER.
+
+
+Set-up examples:
+==================
+
+2D simple experiment
+--------------------
+To get 2D, set NDLON=NDLUX=1 and truncation NMSMAX to zero.
+
+Orography: use Agnesi bell-shape mountain with:
+(LROROG=.F.,LRORFA=.F.)
+RAGNESI= height in metres
+RWIDTH= half-width in metres
+ZPOSITION=position of maximum height of obstacle (from metres from the
+left edge)
+
+Vertical coordinate:
+Although the computation of the hybrid eta coordinate is possible, it is
+better to use the sigma system (LCETA=.T. and LSIGMA=.T.). One
+may use NWP vertical coordinate setting read from a namelist (LCETA=.F.)
+
+Temperature: 
+one may choose either isothermal profile (LIZOT=.T.) and/or constant
+buoyancy given by RBRVAF (Brunt-Vaisala frequency). When LIZOT=.F.
+specify the RT00 value to compute a profile using constant RBRVAF.
+More complicated profiles (layers with different N could be coded easily).
+
+Wind:
+In 2D set RU00=0. and RV00 provides a constant profile. Wind shear may be coded
+easily when needed.
+
+Humidity: RQ00=0.
+
+Surface pressure: given by its sea value RSP00 and adjusted to orography.
+
+If LNHDYN=.T., NH fields are set. Pressure departure is zero
+(RPD00=0.), as well as vertical divergence (RVD00=0.).
+
+
+
+Specific "SCANIA" case set-up
+------------------------------
+There is geostrophic balance (constant Coriolis) + constant
+Brunt-Vaisala frequency: 
+RCORI=1.E-04
+RBRVAF=0.01
+
+The flow is constant (20 m/s from NorthWest).
+
+"Sea" level temperature in the middle of the domain
+is set to 300K (RT00), while pressure (at "sea" level)
+is given by the density RHO0=1.
+
+From the middle point, a vertical column is built
+respecting RBRVAF=0.01 and setting the vertical
+eta-levels to be z-equidistant (EDELZ=300) (delta z=300m)
+The coefficients A,B of the eta coordinate are calculated
+and printed in the form (look for string 'NAMVV1' in the
+acadfa output) to be taken for the model namelist if needed.
+
+The orography is either read for the original SCANIA case
+(orography of Smolarkiewicz LROROG=.TRUE.) or from
+a FA file (LRORFA=.TRUE.).
+
+From the equation of SCANIA atmosphere surface pressure
+is computed at the orography level and by A,B coef.
+computed at all levels; then geopotential is computed
+and finally temperatures.
+
+An initial condition file is created, depending on LNHDYN
+it also contains the NH model variables.
+
+There are other possible choices for the vertical coordinate
+- to be pure sigma (LSIGMA)
+- to have pure pressure levels near the top (LPRECOORD) and
+how many of them (NEPONBT) counting from the top.
+
+
