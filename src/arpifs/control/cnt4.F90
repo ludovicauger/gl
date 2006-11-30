@@ -19,7 +19,7 @@ USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
  & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  
 USE YOMDYNA  , ONLY : LSLHD
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
- & NCURRENT_ITER,HDTIME_STRHD
+ & NCURRENT_ITER,HDTIME_STRHD  ,LRHDI_LASTITERPC
 USE YOMLDDH  , ONLY : LSDDH    ,LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
 USE YOMCFU   , ONLY : NFRCFU   ,LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : NFRXFU   ,LXFU     ,LRESET   ,LREAXFU  ,NFRRAZ
@@ -271,6 +271,7 @@ END INTERFACE
 #include "avarct.intfb.h"
 #include "chkobtim.intfb.h"
 #include "cprep4.intfb.h"
+#include "cormass2.intfb.h"
 #include "dealmod.intfb.h"
 #include "dynfpos.intfb.h"
 #include "echkevo.intfb.h"
@@ -318,7 +319,6 @@ END INTERFACE
 #include "wvcouple.intfb.h"
 #include "spmcuf.intfb.h"
 #include "gridpoint_norm.intfb.h"
-#include "cormass2.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -863,8 +863,11 @@ DO JSTEP=NSTAR2,ISTOP
       IF (NSITER == 0) THEN
         CLCONF(9:9)='A'
       ELSEIF (NSITER > 0) THEN
-!       CLCONF(9:9)='T'
-        CLCONF(9:9)='A'
+        IF (LRHDI_LASTITERPC) THEN
+          CLCONF(9:9)='T'
+        ELSE
+          CLCONF(9:9)='A'
+        ENDIF
       ELSEIF(NSITER < 0) THEN
         CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
       ENDIF
@@ -960,8 +963,11 @@ DO JSTEP=NSTAR2,ISTOP
       IF (NSITER == 0) THEN
         CLCONF(9:9)='A'
       ELSEIF (NSITER > 0) THEN
-!       CLCONF(9:9)='T'
-        CLCONF(9:9)='A'
+        IF (LRHDI_LASTITERPC) THEN
+          CLCONF(9:9)='T'
+        ELSE
+          CLCONF(9:9)='A'
+        ENDIF
       ELSEIF(NSITER < 0) THEN
         CALL ABOR1('NEGATIVE NSITER NOT ALLOWED')
       ENDIF
@@ -995,8 +1001,11 @@ DO JSTEP=NSTAR2,ISTOP
 
       NCURRENT_ITER=JSITER
 
-!     CLCONF(1:9)='0AAS00AAS'
-      CLCONF(1:9)='0AAS00AAA'
+      IF (LRHDI_LASTITERPC) THEN
+        CLCONF(1:9)='0AAS00AAS'
+      ELSE
+        CLCONF(1:9)='0AAS00AAA'
+      ENDIF
 
       IF(LLSPNRM) THEN
         WRITE(UNIT=NULOUT,FMT='('' NORMS AT NSTEP CNT4 (CORRECTOR) '',I4)')JSTEP

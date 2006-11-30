@@ -1,4 +1,4 @@
-SUBROUTINE SPC2(CDCONF,KM)
+SUBROUTINE SPC2(CDCONF,KM,KMLOC)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -11,7 +11,7 @@ USE YOMVODCST, ONLY : CSTVO, CSTDIV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
  & SCGMAP   ,SIVP     ,SIHEG    ,SIHEG2   ,TDT      ,LSTRHD   ,&
  & BETADT   ,VESL     ,LIMPF    ,LSIDG
-USE YOMLAP   , ONLY : NASM0    ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMLAP   , ONLY : NASM0    ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -33,6 +33,7 @@ USE YOMGEM   , ONLY : RSTRET
 !          INPUT:
 !            CDCONF   - configuration of work.
 !            KM       - wavenumber.
+!            KMLOC    - wavenumber (DM-local numbering)
 
 !     Method.
 !     -------
@@ -76,6 +77,7 @@ USE YOMGEM   , ONLY : RSTRET
 !                                     Horizontal Diffusion removed.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Dec 2003): cleaning in horizontal diffusion
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 
 !     ------------------------------------------------------------------
 #endif
@@ -84,6 +86,7 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 
 !     ------------------------------------------------------------------
 
@@ -130,7 +133,7 @@ IF (LHOOK) CALL DR_HOOK('SPC2',0,ZHOOK_HANDLE)
 
 !     II=1 if KM=0, II=2 if KM different from 0.
 II=1+MIN(1,IABS(KM))
-IS0=NSE0(KM)
+IS0=NSE0L(KMLOC)
 IS02=0
 
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521

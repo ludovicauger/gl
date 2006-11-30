@@ -43,29 +43,35 @@ USE YOMLAP   , ONLY : MYMS
 !        Original : 87-11-24
 !        Modified by K. YESSAD (MAR 1994): multitasking on zonal wave number.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JM, IM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "spc2ad.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SPC2MAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    LOOP OVER ZONAL WAVENUMBER M.
 !              -----------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPC2MAD',0,ZHOOK_HANDLE)
 DO JM=1,NUMP
   IM=MYMS(JM)
-  CALL SPC2AD(CDCONF,IM)
+  CALL SPC2AD(CDCONF,IM,JM)
 ENDDO
 
 !     ------------------------------------------------------------------

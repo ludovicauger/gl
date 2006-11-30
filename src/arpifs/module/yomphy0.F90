@@ -513,7 +513,86 @@ REAL(KIND=JPRB) :: GRHCMOD
 ! RNLCURV   : second Pisvejc's constant in ACQWLSR and TL/AD
 REAL(KIND=JPRB) :: RNEGAT
 REAL(KIND=JPRB) :: RNLCURV
+!     EDK : NOUVEAU PARAMETRE POUR LES FONCTIONS DE LOUIS EN CAS STABLE.
+!     XKLM : PARAMETRE POUR L UTILSATION DE HCLP POUR LE CALCUL DE L.
 REAL(KIND=JPRB) :: EDK
 REAL(KIND=JPRB) :: XKLM
+!     PARAMETRE POUR LE TKE AVEC LPBLE (Top-entrainment).
+REAL(KIND=JPRB) :: AGRE1
+REAL(KIND=JPRB) :: AGRERICR
+REAL(KIND=JPRB) :: AJBUMIN
+REAL(KIND=JPRB) :: RCOFLM
+
+
+!*
+!     ------------------------------------------------------------------
+!     PARAMETRES POUR LA PHYSIQUE
+!     ------------------------------------------------------------------
+
+! TRENTRV : Taux Relatif d'ENTRainement du Vent.
+! TRENTRV : RELATIVE WIND'S ENTRAINMENT RATE.
+
+! TENTRVL : TAUX D'ENTRAINEMENT V. Lorant
+! TENTRVL : V. Lorant ENTRAINMENT RATE.
+
+!*
+!     ------------------------------------------------------------------
+!     For old ACCVIMP :
+!     ------------------------------------------------------------------
+REAL(KIND=JPRB) :: TENTRVL
+REAL(KIND=JPRB) :: TRENTRV
+
+!*
+!     ------------------------------------------------------------------
+!     For TKE scheme :
+!     ------------------------------------------------------------------
+REAL(KIND=JPRB) :: UETEPS
+REAL(KIND=JPRB) :: UPRECLP
+REAL(KIND=JPRB) :: ARSC2
+REAL(KIND=JPRB) :: ARSCT
+
+!*
+!     ------------------------------------------------------------------
+!     For Grenier (2000) top-PBL entrainment scheme :
+!     ------------------------------------------------------------------
+REAL(KIND=JPRB) :: AGRE2
+REAL(KIND=JPRB) :: AGREF
+
+!*
+!     ------------------------------------------------------------------
+!     For dry conv. adjustment scheme :
+!     ------------------------------------------------------------------
+REAL(KIND=JPRB)    :: AJ1MEPS
+REAL(KIND=JPRB)    :: AJ1PEPS
+INTEGER(KIND=JPIM) :: NAJITER
+
+!*
+!     ------------------------------------------------------------------
+!     For ACCVIMPGY :
+!     ------------------------------------------------------------------
+! ALFX    : FRACTION D'ASCENDANCE CONVECTIVE MAXIMUM
+! TCTC    : PARAMETRE POUR LE SCHEMA DE PRECIPITATIONS CONVECTIVES
+! TVFC    : PARAMETRE POUR LE SCHEMA DE PRECIPITATIONS CONVECTIVES
+! GAMAP1  : PARAMETRE DE MASSE VIRTUELLE + 1.
+! RKDN    : COEFFICIENT DE RESISTANCE MINIMUM
+! VVN     : VITESSE VERTICALE MIN POUR L'ENTRAINEMENT TURBULENT.
+! VVX     : VITESSE VERTICALE MAX POUR L'ENTRAINEMENT TURBULENT.
+! FENTRT  : FACTEUR DE L'ENTRAINEMENT TURBULENT POUR NIVEAU DE DETRAINEMENT.
+! HCMIN   : HAUTEUR CONVECTIVE MINIMALE.
+! FQLIC   : FACTEUR DE L'EAU LIQUIDE CONVECTIVE
+! FNEBC   : FACTEUR DE LA NEBULOSITE CONVECTIVE
+REAL(KIND=JPRB)    :: ALFX
+REAL(KIND=JPRB)    :: TCTC
+REAL(KIND=JPRB)    :: TVFC
+REAL(KIND=JPRB)    :: GAMAP1
+REAL(KIND=JPRB)    :: RKDN
+REAL(KIND=JPRB)    :: VVN
+REAL(KIND=JPRB)    :: VVX
+REAL(KIND=JPRB)    :: FENTRT
+REAL(KIND=JPRB)    :: HCMIN
+REAL(KIND=JPRB)    :: FQLIC
+REAL(KIND=JPRB)    :: FNEBC
+
+
 !     ------------------------------------------------------------------
 END MODULE YOMPHY0

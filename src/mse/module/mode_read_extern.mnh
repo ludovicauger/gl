@@ -48,23 +48,11 @@ REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDG    ! depth of each inter-layer
 REAL,  DIMENSION(:,:,:), ALLOCATABLE :: ZDEPTH ! middle of each layer for each patch
 REAL,  DIMENSION(:,:),   ALLOCATABLE :: ZWORK  ! work array
 LOGICAL                              :: GECOCLIMAP ! T if ecoclimap is used
-INTEGER                              :: IVERSION   ! surface version
-INTEGER                              :: IBUGFIX    ! surface bugfix
 !
 !
 !------------------------------------------------------------------------------
 !
-YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
-YRECFM='BUG'
-CALL READ_SURF(HPROGRAM,YRECFM,IBUGFIX,IRESP)
-!
-IF (IVERSION<1 .OR. IVERSION==1 .AND. IBUGFIX==0) THEN
-  GECOCLIMAP = .TRUE.
-ELSE
-  YRECFM='ECOCLIMAP'
-  CALL READ_SURF(HPROGRAM,YRECFM,GECOCLIMAP,IRESP)
-END IF
+CALL READ_LECOCLIMAP(HPROGRAM,GECOCLIMAP)
 !
 !------------------------------------------------------------------------------
 !

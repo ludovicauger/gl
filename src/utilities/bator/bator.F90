@@ -20,6 +20,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
 USE YOMDB  
 USE YOMCOCTP  , ONLY : NSCATT, NRADAR
+USE CONTEXT, ONLY : mctx_debug_proc
 USE PARDIMO, ONLY : JPNOTP
 
 ! - 0 -  declarations et initialisations
@@ -51,7 +52,7 @@ call getenv('ODB_CMA',cl_env)
 call getenv('TO_ODB_DEBUG', cl_env)
   L_debug = (trim(cl_env) == '1')
 call getenv('BATOR_NBSLOT',cl_env)
-  INBSLOT=7
+  INBSLOT=0
   if (cl_env /= ' ') read(cl_env(1:2),'(i2)') INBSLOT
 call getenv('BATOR_NBPOOL',cl_env)
   INBPOOL=1
@@ -71,6 +72,7 @@ write(NULOUT,*)  '   NB slot   = ',INBSLOT
 write(NULOUT,*)  '   NB pool   = ',INBPOOL
 write(NULOUT,*)  '   Date      = ',NDATE
 write(NULOUT,*)  '   Heure     = ',NRESO
+call flush(NULOUT)
 
 ! - 2 -  lecture initiale des donnees 
 !------------------------------------------
@@ -82,44 +84,38 @@ do jfic=1,inbfic
     call bator_lecobsoul0(jfic)  
   else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
     call bator_lecbufr0(jfic)
-  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then ! lecture 1 seul grib isole
-    if (jfic > 1) then
-      write(NULOUT,803) ; STOP 1
-    endif
-  else
-    write(NULOUT,801) ; STOP 1
+  else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then 
+    call bator_lecgrib0(jfic)
   endif
 enddo 
-if ((trim(TREF_FICOBS(1)%format) /= 'GRIB').and.(INBOBS <= 0)) then
-  write(NULOUT,804); STOP 1
+
+! - 3 -  allocation des tableaux  
+!----------------------------------------------
+ilnsup=0; ilw=0
+do jfic=1,inbfic
+  ilnsup=max0(iabs(ilnsup),iabs(TREF_FICOBS(jfic)%ilsup))
+  ilw=max0(ilw,iabs(TREF_FICOBS(jfic)%ilwag))
+enddo
+allocate ( CLSID  (INBOBS) )    ! obsoul
+allocate ( ZENT (INBOBS,NCILET) )  ! obsoul
+if (ilnsup == 999) then
+  allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul
+else if (ilnsup /= 0) then
+  allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )  ! obsoul
+endif
+allocate ( ZWAGON (INBWAG,ilw) )  ! obsoul
+ZENT(:,:)=RABSO ; ZWAGON(:,:)=RABSO
+if (ubound(ZENTSUP,1) == INBOBS) then
+  ZENTSUP(:,:)=RABSO
 endif
 
-! - 3 -  allocation des tableaux  - sauf grib
-!----------------------------------------------
-if ( trim(TREF_FICOBS(1)%format) /= 'GRIB' ) then
-  ilnsup=0; ilw=0
-  do jfic=1,inbfic
-    ilnsup=max0(iabs(ilnsup),iabs(TREF_FICOBS(jfic)%ilsup))
-    ilw=max0(ilw,iabs(TREF_FICOBS(jfic)%ilwag))
-  enddo
-  allocate ( CLSID  (INBOBS) )    ! obsoul
-  allocate ( ZENT (INBOBS,NCILET) )  ! obsoul
-  if (ilnsup == 999) then
-    allocate ( ZENTSUP (INBOBS,JPNBSUP) )  ! obsoul
-  else if (ilnsup /= 0) then
-    allocate ( ZENTSUP (INBOBS,iabs(ilnsup)) )  ! obsoul
-  endif
-  allocate ( ZWAGON (INBWAG,ilw) )  ! obsoul
-  ZENT(:,:)=RABSO ; ZWAGON(:,:)=RABSO
-  if (ubound(ZENTSUP,1) == INBOBS) then
-    ZENTSUP(:,:)=RABSO
-  endif
-endif
 
 ! - 4 -  lecture  des donnees - reajustement INBOBS 
 !---------------------------------------------------
-allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
-call bator_initdate
+if (INBSLOT > 0) then
+  allocate ( IT_DATE_SLOT(0:INBSLOT,2) )
+  call bator_initdate
+endif
 allocate ( ITNBDATA(INBPOOL,JPNOTP,6) )
 jobs=0 ; jw=0
 do jfic=1,inbfic
@@ -129,10 +125,11 @@ do jfic=1,inbfic
   else if (trim(TREF_FICOBS(jfic)%format) == 'BUFR') then
     write(NULOUT,202) 'BUFR.'//trim(TREF_FICOBS(jfic)%nomfic), &
      & trim(TREF_FICOBS(jfic)%type)
-    call bator_lecbufr(jfic,jobs,jw) 
+     call bator_lecbufr(jfic,jobs,jw) 
   else if (trim(TREF_FICOBS(jfic)%format) == 'GRIB') then
-    call bator_lecgrib(TREF_FICOBS(jfic)%type)
-    jobs=INBOBS ; jw=jobs*8
+    write(NULOUT,203) 'GRIB.'//trim(TREF_FICOBS(jfic)%nomfic), &
+     & trim(TREF_FICOBS(jfic)%type)
+    call bator_lecgrib(jfic,jobs,jw)
   else
     write(NULOUT,801) ; STOP 1
   endif
@@ -150,6 +147,10 @@ ZENT(:,NCIZON)=0
 !-----------------------------------
 if (LAMFLAG) call bator_lamflag
 if (LELIM.or.LAMFLAG) call bator_elim(ilw)
+if (INBOBS <= 0) then
+  write(NULOUT,802); STOP 1
+endif
+         
 allocate ( ITNBOPO (0:INBPOOL) )
 ITNBOPO(:)  = 0  ! nb d'obs par pool
 call bator_initgene
@@ -164,24 +165,24 @@ call opendb(dbname,'NEW',info,size(info))
 ! - 7 - remplissage des tables
 !---------------------------------
 iw0=0
-write(NULOUT,300) 
+if(mctx_debug_proc > 0) write(NULOUT,300) 
 if (INBPOOL > 1) call addpoolsdb(INBPOOL-1)
 do ipool=1,INBPOOL
-  write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
+  if(mctx_debug_proc > 0) write(NULOUT,*) ' **** Traitement du pool :',ipool,' ****'
   j=int(sum(ITNBOPO(0:ipool-1)))
   INBWAG=int(sum(ZDATALOC(j+1:j+ITNBOPO(ipool),1)))
-  ilw=4   !xx  deplacer en fin lecture initiale - pour bufr aussi
+  ilw=4   
   if (ITNBDATA(ipool,NSCATT,1) > 0) ilw=5
   if (ITNBDATA(ipool,NRADAR,1) > 0) ilw=8
   allocate ( ZDATAWAG(INBWAG,ilw) )
-  write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
+  if(mctx_debug_proc > 0) write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO
   call bator_ecrloco(ipool,ITNBDATA)
   call bator_ecrbody(ipool,iw0)  
   call bator_ecrerrstat(ipool) 
   call bator_ecrgene(ipool,ITNBDATA)  ! desc, ddrs
   deallocate ( ZDATAWAG )
-  call swapoutdb('x',ipool,.true.)
+  call swapoutdb('*',ipool,.true.)
 enddo
 write(NULOUT,*)
 
@@ -197,11 +198,9 @@ STOP
 100 format(/,'****** Traitement initial ****** ')
 201 format(/,'Traitement du fichier ',a17)
 202 format(/,'Traitement du fichier ',a17,' - type :',a16)
+203 format(/,'Traitement du fichier ',a17,' - type :',a16)
 300 format(/,'****** Definition des tables ******',/,23('-')) 
 801 format(/,'ERR : type de donnees inconnu ',/)
-802 format(/,'ERR : pas de donnees ',/)
-803 format(/,'ERR : fichier grib -> run independant ',/)
-804 format(/,'WARNING : bator - Pas de donnees ',/)
+802 format(/,'WARNING : bator - Pas de donnees ',/)
 
 END PROGRAM bator
-

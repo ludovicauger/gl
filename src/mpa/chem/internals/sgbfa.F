@@ -80,13 +80,13 @@ c     cleve moler, university of new mexico, argonne national lab.
 c
 c     subroutines and functions
 c
-c     blas saxpy,sscal,isamax
+c     blas saxpy,sscal,ichsamax
 c     fortran max0,min0
 c
 c     internal variables
 c
       real t
-      integer i,isamax,i0,j,ju,jz,j0,j1,k,kp1,l,lm,m,mm,nm1
+      integer i,ichsamax,i0,j,ju,jz,j0,j1,k,kp1,l,lm,m,mm,nm1
 c
 c
       m = ml + mu + 1
@@ -127,7 +127,7 @@ c
 c        find l = pivot index
 c
          lm = min0(ml,n-k)
-         l = isamax(lm+1,abd(m,k),1) + m - 1
+         l = ichsamax(lm+1,abd(m,k),1) + m - 1
          ipvt(k) = l + k - m
 c
 c        zero pivot implies this column already triangularized

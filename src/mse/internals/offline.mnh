@@ -283,7 +283,7 @@ DO JFORC_STEP=1,INB_STEP_ATM
        !
        ! ecrit Surface
        !
-       IF (AMOD(ZTIME,ZTSTEP_OUTPUT) == 0.) THEN
+       IF (MOD(ZTIME,ZTSTEP_OUTPUT) == 0.) THEN
           XSTARTW = XSTARTW + 1
           CALL WRITE_SURF_ATM_n('OFFLIN','ALL')
           CALL DIAG_SURF_ATM_n('OFFLIN')
@@ -296,7 +296,7 @@ DO JFORC_STEP=1,INB_STEP_ATM
    END DO
    !
    IF (LPRINT) THEN
-      IF (AMOD(ZTIME,XDAY) == 0.) THEN
+      IF (MOD(ZTIME,XDAY) == 0.) THEN
          ICOUNT = ICOUNT + 1
          WRITE(*,'(A7,I4,A2,I4)')'  DAY :',ICOUNT,' /',INT(ZDURATION/XDAY)
       ENDIF

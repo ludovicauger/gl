@@ -28,10 +28,13 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_DIAG_SEAFLUX_n,ONLY : N2M, LSURF_BUDGET, LCOEF,      &
-                               XRN, XH, XLE, XGFLUX,          &
-                               XRI, XCD, XCH, XCE,            &
-                               XT2M, XQ2M, XZON10M, XMER10M
+USE MODD_DIAG_SEAFLUX_n,ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,     &
+                               XRN, XH, XLE, XGFLUX,                     &
+                               XRI, XCD, XCH, XCE, XZ0, XZ0H,            &
+                               XT2M, XQ2M, XHU2M,                        &
+                               XZON10M, XMER10M, XQS,                    &
+                               XSWD, XSWU, XLWD, XLWU, XSWBD, XSWBU,     &
+                               XFMU, XFMV
 USE MODD_CH_SEAFLUX_n,  ONLY : XDEP, CCH_DRY_DEP, CCH_NAMES, NBEQ
 !
 USE MODI_INIT_IO_SURF_n
@@ -51,8 +54,9 @@ CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! program calling
 INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=100):: YCOMMENT       ! Comment string
+CHARACTER(LEN=2)  :: YNUM
 !
-INTEGER           :: JSV
+INTEGER           :: JSV, JSW
 !
 !-------------------------------------------------------------------------------
 !
@@ -98,6 +102,51 @@ YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XGFLUX(:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='SWD_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XSWD(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='SWU_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XSWU(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='LWD_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XLWD(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='LWU_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XLWU(:),IRESP,HCOMMENT=YCOMMENT)
+!
+DO JSW=1, SIZE(XSWBD,2)
+   YNUM=ACHAR(48+JSW)
+   !
+   YRECFM='SWD_SEA_'//YNUM
+   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWBD(:,JSW),IRESP,HCOMMENT=YCOMMENT)
+   !
+   YRECFM='SWU_SEA_'//YNUM
+   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+   !
+   CALL WRITE_SURF(HPROGRAM,YRECFM,XSWBU(:,JSW),IRESP,HCOMMENT=YCOMMENT)
+   !
+ENDDO
+!
+YRECFM='FMU_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (kg/ms2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XFMU(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='FMV_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (kg/ms2)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XFMV(:),IRESP,HCOMMENT=YCOMMENT)
+!
 END IF
 !
 !
@@ -121,10 +170,34 @@ YCOMMENT='X_Y_'//YRECFM//' (W/s/K)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XCE(:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='Z0_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (M)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='Z0H_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (M)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0H(:),IRESP,HCOMMENT=YCOMMENT)
+!
 END IF
 !
 !
-!*       4.     parameters at 2 and 10 meters :
+!*       5.     Surface humidity
+!               ----------------
+!
+IF (LSURF_VARS) THEN
+
+YRECFM='QS_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XQS(:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
+!
+
+!
+!*       6.     parameters at 2 and 10 meters :
 !               -----------------------------
 !
 IF (N2M>=1) THEN
@@ -139,6 +212,11 @@ YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XQ2M(:),IRESP,HCOMMENT=YCOMMENT)
 !
+YRECFM='HU2M_SEA'
+YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XHU2M(:),IRESP,HCOMMENT=YCOMMENT)
+!
 YRECFM='ZON10M_SEA'
 YCOMMENT='X_Y_'//YRECFM//' (M/S)'
 !
@@ -152,7 +230,7 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XMER10M(:),IRESP,HCOMMENT=YCOMMENT)
 END IF
 !
 !
-!*       5.     chemical diagnostics:
+!*       7.     chemical diagnostics:
 !               --------------------
 !
 IF (NBEQ>0 .AND. CCH_DRY_DEP=="WES89 ") THEN

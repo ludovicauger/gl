@@ -12,7 +12,7 @@ USE MODI_END_IO_SURF_n
 USE MODI_READ_SURF
 USE MODI_WRITE_SURF
 !
-USE MODD_SURF_ATM_n, ONLY : XCOVER
+USE MODD_SURF_ATM_n, ONLY : NSIZE_FULL
 !
 IMPLICIT NONE
 !
@@ -89,7 +89,7 @@ DO JSPEC=1,IEMISPEC_NBR
 !-------------------------------------------------------------------------------
 !
   ALLOCATE(ITIMES(IEMISPEC_NTIMES))
-  ALLOCATE(ZWORK(SIZE(XCOVER,1),IEMISPEC_NTIMES))
+  ALLOCATE(ZWORK(NSIZE_FULL,IEMISPEC_NTIMES))
 !
 !-------------------------------------------------------------------------------
 !

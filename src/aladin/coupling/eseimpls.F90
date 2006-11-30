@@ -10,10 +10,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LNHDYN
 USE YOMCST   , ONLY : RG       ,RD
-USE YOMDYN   , ONLY : BETADT   ,SITR     ,VESL     ,XIDT
+USE YOMDYN   , ONLY : BETADT   ,SITRA    ,VESL     ,XIDT
 USE YOMGEM   , ONLY : RSTRET
-#ifdef DOC
 
+!     ------------------------------------------------------------------
 !**** *ESEIMPLS*
 
 !     Purpose.
@@ -51,12 +51,12 @@ USE YOMGEM   , ONLY : RSTRET
 !        10-02-95 R.Bubnova  - implementation of the non hydrostatic S.-I.
 !        Modified 96-06-12 : L.D. ->AL06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
-#endif
+!        J.Vivoda and K. Yessad 15-May-2006: bug correction + cleanings
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KPROMA! UNDETERMINED INTENT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
@@ -81,10 +81,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTSIC(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPDSI(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSVDSI(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPSIC(KPROMA) 
+
 !     ------------------------------------------------------------------
 
-!*       0.    ARGUMENTS.
-!              ----------
 REAL(KIND=JPRB) :: ZSIT  (KPROMA,NFLEVG), ZSID  (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITL (KPROMA,NFLEVG), ZSIDL (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZSITM (KPROMA,NFLEVG), ZSIDM (KPROMA,NFLEVG)
@@ -99,13 +98,20 @@ INTEGER(KIND=JPIM) :: IPROFS, JLEV, JROF
 REAL(KIND=JPRB) :: ZBDT, ZDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "seve.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
 #include "siptp.intfb.h"
 #include "sitnu.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('ESEIMPLS',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (LSLAG) THEN
   IF (LTWOTL) THEN
     ZBDT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)
@@ -119,21 +125,26 @@ ENDIF
 !*       1.    SEMI-IMPLICIT.
 !              --------------
 
+! k.y.: not yet properly coded for the future option LESIDG.
+
 DO JLEV=1,NFLEVG
   DO JROF=KSTART,KPROF
     ZSID(JROF,JLEV)=-PVIDT0(JROF,JLEV)&
      & * RSTRET * RSTRET /(PGM(JROF)*PGM(JROF))  
     ZSITL(JROF,JLEV)=-PTT0L(JROF,JLEV)
     ZSITM(JROF,JLEV)=-PTT0M(JROF,JLEV)
-    IF(LNHDYN) THEN
+  ENDDO
+ENDDO
+IF(LNHDYN) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
       ZSIPD9(JROF,JLEV)=-PSPD0(JROF,JLEV)
       ZSIVD (JROF,JLEV)=-PSVD0(JROF,JLEV)
       ZSIPDL(JROF,JLEV)=-PSPD0L(JROF,JLEV)
       ZSIPDM(JROF,JLEV)=-PSPD0M(JROF,JLEV)
-    ENDIF
-
+    ENDDO
   ENDDO
-ENDDO
+ENDIF
 
 DO JROF=KSTART,KPROF
   ZSISPL(JROF)=-PSP0L(JROF)
@@ -142,7 +153,7 @@ ENDDO
 
 IPROFS=KPROF-KSTART+1
 IF(LNHDYN) THEN
-  ZDIM = RG*RG/(RD*SITR)
+  ZDIM = RG*RG/(RD*SITRA)
 
   CALL SIPTP(KPROMA,1,ZSID(KSTART,1),ZSIVD(KSTART,1),&
    & ZSIPD(KSTART,1),ZSIT(KSTART,1),ZSISP(KSTART),IPROFS)  
@@ -165,12 +176,16 @@ DO JLEV=1,NFLEVG
     PUSIC(JROF,JLEV)= -ZBDT*ZSIDL(JROF,JLEV)*PDT*0.5_JPRB
     PVSIC(JROF,JLEV)= -ZBDT*ZSIDM(JROF,JLEV)*PDT*0.5_JPRB
     PTSIC(JROF,JLEV)= -ZBDT*ZSIT(JROF,JLEV)*PDT*0.5_JPRB
-    IF(LNHDYN) THEN
-      PSPDSI(JROF,JLEV)= -ZBDT*ZSIPD(JROF,JLEV)*PDT*0.5_JPRB
-      PSVDSI(JROF,JLEV)= -ZBDT*ZSIVD(JROF,JLEV)*ZDIM*PDT*0.5_JPRB
-    ENDIF
   ENDDO
 ENDDO
+IF(LNHDYN) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KSTART,KPROF
+      PSPDSI(JROF,JLEV)= -ZBDT*ZSIPD(JROF,JLEV)*PDT*0.5_JPRB
+      PSVDSI(JROF,JLEV)= -ZBDT*ZSIVD(JROF,JLEV)*ZDIM*PDT*0.5_JPRB
+    ENDDO
+  ENDDO
+ENDIF
 
 DO JROF=KSTART,KPROF
   PSPSIC(JROF)= -ZBDT*ZSISP(JROF)*PDT*0.5_JPRB

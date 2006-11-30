@@ -73,12 +73,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDPHY  , ONLY : NGP
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
  & LFBDAP   ,LELAM, LNHDYN  
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
 USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
+USE YOMLUN   , ONLY : NULOUT
 
 !     ------------------------------------------------------------------
 
@@ -129,7 +131,8 @@ ENDIF
 !*       1.    INITIALIZE SPECTRAL FIELDS
 !              ---------------------------
 
-LLINOR=(NCONF /= 131.OR. LFPART2) .AND.(KFILE /= 6.AND. KFILE /= 7)
+LLINOR=(NCONF /= 131.OR. LFPART2 .OR. .NOT.LECMWF) .AND. &
+ & (KFILE /= 6.AND. KFILE /= 7)
 LLFIRST=.TRUE.
 CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=KFILE,LDINOR=LLINOR,LDSPOR=LLSPOR)  
 !     ------------------------------------------------------------------
@@ -194,7 +197,7 @@ ENDIF
 CALL GSTATS(14,1)
 
 CALL SPNORM(0)
-CALL FLUSH(20)
+CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)

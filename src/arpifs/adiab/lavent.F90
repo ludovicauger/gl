@@ -171,7 +171,7 @@ USE YOMCT0   , ONLY : LAROME   ,LPC_FULL ,LPC_NESC
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMCVER  , ONLY : LSVTSM
-USE YOMMNH   , ONLY : LSQUALL, VSQUALL
+USE YOMARAR  , ONLY : LSQUALL, VSQUALL
 
 !     ------------------------------------------------------------------
 

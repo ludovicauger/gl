@@ -163,13 +163,11 @@ CASE (.TRUE.)
   IS=NBITCS
 CASE DEFAULT
   I2=2
+  I3=3
   SELECT CASE (LELAM)
   CASE (.TRUE.)
-!       No existing dilatation
-    I3=2
     ZK=6._JPRB
   CASE (.FALSE.)
-    I3=3
     ZK=4._JPRB
   END SELECT
   CFPFMT=' '

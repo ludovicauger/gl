@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE COARE25_FLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,  &
-         & PVMOD,PZREF,PUREF,PPS,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
-         & PRESA,PRAIN)
+         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,PCE,PRI,&
+         & PRESA,PRAIN,PZ0HSEA)
 !     #######################################################################
 !
 !
@@ -85,12 +85,14 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PSFTQ ! water flux (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)      :: PUSTAR! friction velocity (m/s)
 !
 ! diagnostics
+REAL, DIMENSION(:), INTENT(OUT)      :: PQSAT ! humidity at saturation
 REAL, DIMENSION(:), INTENT(OUT)      :: PCD   ! heat drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCDN  ! momentum drag coefficient
 REAL, DIMENSION(:), INTENT(OUT)      :: PCH   ! neutral momentum drag coefficient
-REAL,  DIMENSION(:), INTENT(OUT)     :: PCE  !transfer coef. for latent heat flux
+REAL, DIMENSION(:), INTENT(OUT)     :: PCE  !transfer coef. for latent heat flux
 REAL, DIMENSION(:), INTENT(OUT)      :: PRI   ! Richardson number
 REAL, DIMENSION(:), INTENT(OUT)      :: PRESA ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
 
 !
 !
@@ -108,7 +110,6 @@ REAL, DIMENSION(SIZE(PTA))      :: ZQASAT   ! specific humidity at saturation  a
 REAL, DIMENSION(SIZE(PTA))      :: ZPA      ! Pressure at atm. level
 REAL, DIMENSION(SIZE(PTA))      :: ZUSTAR2  ! square of friction velocity
 REAL, DIMENSION(SIZE(PTA))      :: ZAC      ! Aerodynamical conductance
-REAL, DIMENSION(SIZE(PTA))      :: ZQS      ! specific hymidity at saturation
 REAL, DIMENSION(SIZE(PTA))      :: ZDIRCOSZW! orography slope cosine (=1 on water!)
 REAL, DIMENSION(SIZE(PTA))      :: ZQA      ! specific humidity at atm. level (kg/kg)
 REAL, DIMENSION(SIZE(PTA))      :: ZUSR     !velocity scaling parameter "ustar" (m/s)
@@ -225,7 +226,7 @@ ZQA(:)=PQA(:)/PRHOA(:)
 ! Sea surface specific humidity 
 !!!!!!!!!VD : attention ici on utilise PS contrairement au code de SB qui utilise PA : a voir avec SB
 !
-ZQS(:)=QSAT_SEAWATER(PSST(:),PPS(:))!           
+PQSAT(:)=QSAT_SEAWATER(PSST(:),PPS(:))!           
 !
 ZLV(:)=XLVTT + (XCPV-XCL)*(PSST(:)-XTT)
 !
@@ -235,7 +236,7 @@ ZDU(:)=ZVMOD(:)   !wind speed difference with surface current(=0) (m/s)
 IF (LPWG) ZWG=  0.5         !initial guess for gustiness factor
 ZDUWG(:)=(ZDU(:)*ZDU(:)+ZWG(:)*ZWG(:))**0.5  !wind speed difference including gustiness ZWG
 ZDT(:)=(PTA(:)/PEXNA(:)) - (PSST(:)/PEXNS(:)) !potential temperature difference
-ZDQ(:)=  ZQA(:)-ZQS(:)                          !specific humidity difference
+ZDQ(:)=  ZQA(:)-PQSAT(:)                          !specific humidity difference
 !
 ZDELTAU10N(:)=ZDUWG(:)
 ZDELTAT10N(:)=ZDT(:)
@@ -387,7 +388,7 @@ DO J=1,SIZE(PTA)
     ZTAU(J)= -PRHOA(J)*PCD(J)*ZZS(J)*ZVMOD(J)
     ZHF(J)= PRHOA(J)*XCPD*PCH(J)*ZZS(J)*(PSST(J)-PTA(J)*PEXNS(J)&
          &/PEXNA(J))/PEXNS(J)
-    ZEF(J)= PRHOA(J)*ZLV(J)*PCE(J)*ZZS(J)*(ZQS(J)-ZQA(J))
+    ZEF(J)= PRHOA(J)*ZLV(J)*PCE(J)*ZZS(J)*(PQSAT(J)-ZQA(J))
 !    
 !           4.3 Contributions to surface  fluxes due to rainfall
 !
@@ -414,7 +415,7 @@ DO J=1,SIZE(PTA)
            &*ZDWAT)/(ZDTMP*XCPD))            !ZALFAC=wet-bulb factor (sans dim)
       
       ZRF(J)=PRAIN(J) * ZCPLW * ZALFAC *((PSST(J)-PTA(J))&
-           &+(ZQS(J)-ZQA(J))*ZXLR/XCPD)        !Eq.12 in GoF95
+           &+(PQSAT(J)-ZQA(J))*ZXLR/XCPD)        !Eq.12 in GoF95
     ENDIF
 !
 !             4.4   Webb correction to latent heat flux
@@ -436,7 +437,7 @@ END DO
 !       5.1    Richardson number
 !             
 !
-CALL SURFACE_RI(PSST,ZQS,PEXNS,PEXNA,PTA,ZQASAT,  &
+CALL SURFACE_RI(PSST,PQSAT,PEXNS,PEXNA,PTA,ZQASAT,  &
                 PZREF, PUREF, ZDIRCOSZW,ZVMOD,PRI)
 !
 !       5.2   friction velocity which contains correction du to rain
@@ -456,15 +457,19 @@ PRESA(:) = 1. / ZAC(:)
 PSFTH (:) =  ZHF(:)+ZRF(:)
 PSFTQ (:) = (ZEF(:)+ZEFWEBB(:))/ZLV(:)
 !
+!       5.5.   Z0H over water
+!           
+PZ0HSEA(:) = PZ0SEA(:)
+!
 !-------------------------------------------------------------------------------
 !
 !        6.      COULD WRITE OUTPUT RESULTS
 !                --------------------------
 !DO J=1,SIZE(PTA)
-!  WRITE(41,203) J,ZQA(J),ZQS(J),ZTAU(J),ZHF(J),ZEF(J),&
+!  WRITE(41,203) J,ZQA(J),PQSAT(J),ZTAU(J),ZHF(J),ZEF(J),&
 !       &ZTAUR(J),ZRF(J),ZEFWEBB(J)
 !  WRITE(41,206) J,ZVMOD(J),(PSST(J)-PTA(J)*PEXNS(J)/PEXNA(J))/PEXNS(J),&
-!       &(ZQS(J)-ZQA(J)),ZTAU(J),ZHF(J),ZEF(J),&
+!       &(PQSAT(J)-ZQA(J)),ZTAU(J),ZHF(J),ZEF(J),&
 !       &ZTAUR(J),ZRF(J),ZEFWEBB(J)
 !END DO
 !WRITE(0,*) 'cvg a',JCOUNTCVGA,'cvg b',JCOUNTCVGB,'cvg c',JCOUNTCVGC

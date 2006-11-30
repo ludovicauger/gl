@@ -44,11 +44,14 @@
 //     10  v     v     v     v     +---> atovs
 //     11  |     |     |     |     |     +---> atovs_pred
 //     12  |     |     |     |     +---> limb
-//     13  |     |     |     +---> body
-//     14  |     |     |     +---> errstat
-//     15  |     |     |     +---> update_1
-//     16  |     |     |     +---> update_2
-//     17  |     |     |     +---> update_3
+//     13  |     |     |     |     +---> radar_station
+//     14  |     |     |     |     +---> radar            
+//     15  |     |     |     |     |     +---> radar_body 
+//     16  |     |     |     +---> body
+//     17  |     |     |     +---> errstat
+//     18  |     |     |     +---> update_1
+//     19  |     |     |     +---> update_2
+//     20  |     |     |     +---> update_3
 //
 // Variables
 //
@@ -456,9 +459,9 @@ CREATE TABLE sat AS (
 #ifdef ECMA
   scatt @LINK,
   ssmi @LINK,
+#endif //* ECMA *//
   radar_station @LINK,
   radar @LINK,
-#endif //* ECMA *//
 );
 
 
@@ -586,6 +589,7 @@ CREATE TABLE ssmi AS (
   
   ssmi_body @LINK,  
 );
+#endif //* ECMA *//
 
 CREATE TABLE radar_station AS (
   ident          pk1int,          // identificateur du radar
@@ -598,12 +602,14 @@ CREATE TABLE radar_station AS (
   frequency      pk9real,         // frequence des impulsions
 );
 
+SET $mx_radar_niv = 15;
 CREATE TABLE radar AS (
-  iternoconv_1dv   pk1int,          // Nbre iterations du 1Dvar
-  failure_1dv      pk1int,          // Indicateur d'erreurs du 1Dvar
-  radar_body  @LINK,
+  iternoconv_1dv     pk1int,          // Nbre iterations du 1Dvar
+  failure_1dv        pk1int,          // Indicateur d'erreurs du 1Dvar
+  qmod[$mx_radar_niv]   pk9real,         // humidite sur niveaux modèle
+  zsimp[$mx_radar_niv]  pk9real,         // reflectivite simple          
+  radar_body  @LINK, 
 );
-#endif //* ECMA *//
 
 -- The following depends on rtlimb instruments (jpmxtan in mod_rtlimb_cparam),
 -- so watch for it!
@@ -723,6 +729,7 @@ CREATE TABLE scatt_body AS (
   wvc_qf pk1int,                        // WIND VECTOR CELL QUALITY FLAG
   nretr_amb pk1int,                     // NUMBER OF RETRIEVED AMBIGUITIES
 );
+#endif //* ECMA *//
 
 CREATE TABLE radar_body AS (
   flgdyn        pk1int,              // flag  de qualite dynamique
@@ -739,4 +746,3 @@ CREATE TABLE radar_body AS (
   temp_1dv       pk9real,         // erreur 1Dvar sur temp
   q_1dv          pk9real,         // erreur 1Dvar sur q
 );
-#endif //* ECMA *//

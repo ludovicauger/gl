@@ -1,4 +1,4 @@
-SUBROUTINE SPCSIAD(CDCONF,KM,KSTA,KEND,LDONEM,KSPEC2V,PSPVORG,&
+SUBROUTINE SPCSIAD(CDCONF,KM,KMLOC,KSTA,KEND,LDONEM,KSPEC2V,PSPVORG,&
  & PSPDIVG,PSPTG,PSPSPG)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -10,7 +10,7 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL
 USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIVP     ,&
  & SIHEG    ,SIHEG2   ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
  & XIDT     ,LIMPF  
-USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMLAP   , ONLY : NVALUE   ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMCST   , ONLY : ROMEGA
 USE YOMGEM   , ONLY : RSTRET
 #ifdef DOC
@@ -29,6 +29,7 @@ USE YOMGEM   , ONLY : RSTRET
 
 !        Explicit arguments :  CDCONF  - configuration (see doc.)
 !        --------------------  KM      - Zonal wavenumber 
+!                              KMLOC   - Zonal wavenumber (DM-local numbering)
 !                              KSTA    - First column processed
 !                              KEND    - Number of columns processed
 !                              LDONEM  - T if only one m if processed
@@ -79,6 +80,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        C. Temperton 97-02-24: modified first timestep when XIDT>0
 !        C. Temperton 99-09-20: LIMPF option added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -86,6 +88,7 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
@@ -302,7 +305,7 @@ IF(NCONF == 1&
         ZSPDIVPL(:,JN,1:2)=ZHELP(:,ISE:ISE+1)
       ENDDO
 
-      IS0=NSE0(KM)
+      IS0=NSE0L(KMLOC)
       IS02=0
       II=MIN(KM,1)+1
 

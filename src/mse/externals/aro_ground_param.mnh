@@ -1,5 +1,6 @@
 !     ######spl
-      SUBROUTINE ARO_GROUND_PARAM( KLON, KLEV, KST, KEND, KRR, KSW, KSV, &
+      SUBROUTINE ARO_GROUND_PARAM( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, KLEV, &
+           KST, KEND, KRR, KSW, KSV, &
            KINDAT, PNSSSSS, PSOVR, PCOSDEL, PSINDEL, &
            PUM, PVM, PTM, &
            PQVM, PSVM, PCCO2, PRHODREF,  &
@@ -41,6 +42,8 @@
 !!    -------------
 !!      Original    07/03 (1D AROME prototype)
 !!      phasing for 3D AROME prototype 03/04
+!!      R. Zaaboul 15-Feb-2006 add new arguments KBL,KGPCOM
+!!                 and LD_NBLOCKTOT and modification of NPROMA loop
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -53,9 +56,10 @@ USE MODD_PARAMETERS,   ONLY : JPVEXT, XUNDEF
 
 USE MODD_CONF,         ONLY : LCARTESIAN, CPROGRAM
 
-USE MODD_IO_SURF_ARO,  ONLY : NI,NJ,NPROMA,NBLOCK,NEXTI,NGPTOT,NBLOCKTOT,NKPROMA,NINDX1,NINDX2, &
-                              XLON0,XBETA,XRPK, NGPTOT_CAP, &
-               &     XGPG, NCOUNT_TOT,NCOUNT ,LREAD, LCOUNT
+USE MODD_IO_SURF_ARO,  ONLY : NI,NJ,NPROMA,NBLOCK,NEXTI,NGPTOT,NBLOCKTOT, &
+               &    NKPROMA,NINDX1,NINDX2, &
+                              XLON0,XBETA,XRPK, &
+               &     XGPGR, NCOUNTR_TOT,NCOUNTR ,LREAD, LCOUNTR
 
 USE MODD_NSV,          ONLY : CSV, NSV_CHEMBEG, NSV_CHEMEND,&
                               NSV_AERBEG, NSV_AEREND, &
@@ -75,8 +79,15 @@ IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
+ 
+!* Logical parameter
+!  -----------------
+LOGICAL,                           INTENT(IN):: LD_NBLOCKTOT
+ 
 !* Array dimensions
 !  ----------------
+INTEGER,                           INTENT(IN):: KBL ! NPROMA-packet number
+INTEGER,                           INTENT(IN):: KGPCOMP
 INTEGER,                           INTENT(IN):: KLON ! horizontal dimension
 INTEGER,                           INTENT(IN):: KLEV ! vertical   dimension
 INTEGER,                           INTENT(IN):: KST  ! start of physical values
@@ -219,6 +230,7 @@ INTEGER :: IJE  ! physical boundary
 !
 INTEGER :: JLAYER ! loop counter
 INTEGER :: JSV,JI ! loop counter
+INTEGER :: IBLOCN,IBLOCX ! first and last index in an NPROMA-packet
 !
 INTEGER :: JDIM1 ! X physical dimension
 INTEGER :: JDIM2 ! Y physical dimension
@@ -453,10 +465,10 @@ IF( KRR >= 6 ) ZSNOW(KST:KEND,:) = ZSNOW(KST:KEND,:) + PINPRG(KST:KEND,:) * XRHO
 !
 ZTSUN=0.
 IF (.NOT. LCARTESIAN) THEN
-!  ZTSUN(:,:) = AMOD(TDTCUR%TIME -XTSIDER*3600. +XLON(:,:)*240., XDAY)
-   ZTSUN(KST:KEND,:) = AMOD(PSOVR +PLON(KST:KEND,:)* (180./XPI) *240., XDAY)
+!  ZTSUN(:,:) = MOD(TDTCUR%TIME -XTSIDER*3600. +XLON(:,:)*240., XDAY)
+   ZTSUN(KST:KEND,:) = MOD(PSOVR +PLON(KST:KEND,:)* (180./XPI) *240., XDAY)
 ELSE
-   ZTSUN(KST:KEND,:) = AMOD(PSOVR +XLON0            *240., XDAY)
+   ZTSUN(KST:KEND,:) = MOD(PSOVR +XLON0            *240., XDAY)
 END IF
 
 ZSOLANG(KST:KEND,:)=  ((ZTSUN(KST:KEND,:)/3600.)-12.0)*15.0*(XPI/180.)          ! hour angle in radians
@@ -525,31 +537,37 @@ JDIM1D      = JDIM1*JDIM2
 !
 ! Transform 2D input fields into 1D:
 !
-
 CALL RESHAPE_SURF(JDIM1D)
 !
 ! Call to surface schemes
 !
 
 !
-NBLOCKTOT = (NGPTOT_CAP-1)/NPROMA + 1
-
-
+ 
+NBLOCKTOT = (KGPCOMP-1)/NPROMA + 1
+ 
+IF (LD_NBLOCKTOT) THEN
+   IBLOCN=1
+   IBLOCX=NBLOCKTOT
+ELSE
+   IBLOCN=KBL
+   IBLOCX=KBL
+ENDIF
 !
-DO NBLOCK = 1, NBLOCKTOT 
-  !print*, 'aro_surf.mnh, processor #  : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
-  IF (NBLOCK==1) NCOUNT_TOT=0
-  NCOUNT     = 0
-  NINDX1=1+(NBLOCK-1)*NPROMA
-  NINDX2=MIN(NBLOCK*NPROMA,NGPTOT_CAP)
+DO NBLOCK = IBLOCN, IBLOCX 
+!  print*, 'aro_surf.mnh, processor #  : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
+  IF (NBLOCK==1) NCOUNTR_TOT=0
+  NCOUNTR     = 0
+  NINDX1=1+(NBLOCK-IBLOCN)*NPROMA
+  NINDX2=MIN((NBLOCK+1-IBLOCN)*NPROMA,KGPCOMP-(NBLOCK-1)*NPROMA)
   NKPROMA=NINDX2-NINDX1+1
-  LCOUNT=(NBLOCK==1)
-  LREAD =(NBLOCK<=2)
+  LCOUNTR=(NBLOCK==1)
+  LREAD  =(NBLOCK<=2)
 
   IF (NBLOCK==2) THEN
-    !print*, 'aro_surf.mnh processor # IYPROC : total number of 2D fields to read is NCOUNT_TOT=', NCOUNT_TOT
-    ALLOCATE(XGPG(NGPTOT_CAP,NCOUNT_TOT))
-    XGPG = XUNDEF
+    !print*, 'aro_surf.mnh processor # IYPROC : total number of 2D fields to read is NCOUNTR_TOT=', NCOUNTR_TOT
+    ALLOCATE(XGPGR(KGPCOMP,NCOUNTR_TOT))
+    XGPGR = XUNDEF
   END IF
 
 !
@@ -607,7 +625,7 @@ DO NBLOCK = 1, NBLOCKTOT
   DEALLOCATE(ZW8)
   DEALLOCATE(ZW9)
   DEALLOCATE(ZW10)
-  IF (NBLOCK==NBLOCKTOT .AND. NBLOCKTOT > 1) DEALLOCATE(XGPG)
+  IF (NBLOCK==NBLOCKTOT .AND. NBLOCKTOT > 1) DEALLOCATE(XGPGR)
 END DO
 !
 ! Transform 1D output fields into 2D:

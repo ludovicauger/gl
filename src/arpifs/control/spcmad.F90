@@ -54,6 +54,7 @@ USE YOMDYN   , ONLY : LIMPF    ,LSIDG
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        08-Feb-2005 K. Yessad     NH in ARPEGE
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -63,7 +64,7 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IEND, IM, ISPEC2V, ISTA, JMLOCF
+INTEGER(KIND=JPIM) :: IEND, IM, IMLOC, ISPEC2V, ISTA, JMLOCF
 
 LOGICAL :: LLONEM
 
@@ -138,7 +139,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
       ISTA=NSPSTAF(IM)
       IEND=ISTA+2*(NSMAX+1-IM)-1
       IF (CDCONF /= 'P') THEN
-        CALL SPCSIAD(CDCONF,IM,ISTA,IEND,LLONEM,ISPEC2V,&
+        CALL SPCSIAD(CDCONF,IM,JMLOCF,ISTA,IEND,LLONEM,ISPEC2V,&
          & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
       ELSE
 !C            ""CALL SPOSAD(IM)""
@@ -154,7 +155,8 @@ IF(CDCONF == 'A'.OR.CDCONF == 'I'.OR.CDCONF == 'P') THEN
 
     IF (NSPEC2V > 0) THEN
       IM=-999
-      CALL SPCSIAD(CDCONF,IM,1,NSPEC2V,LLONEM,ISPEC2V,ZSPVORG,&
+      IMLOC=-999
+      CALL SPCSIAD(CDCONF,IM,IMLOC,1,NSPEC2V,LLONEM,ISPEC2V,ZSPVORG,&
        & ZSPDIVG,ZSPTG,ZSPSPG)  
     ENDIF
   ENDIF

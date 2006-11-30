@@ -1,6 +1,6 @@
 MODULE EGGANGLES
 !
-! Version 2005.1118 by JD GRIL
+! Version 2006.0614 by JD GRIL
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !  All these functions make a package tool for angle.
@@ -48,6 +48,7 @@ MODULE EGGANGLES
 ! In November 2004 by JD Gril : more routines to manage angles
 !                             : debug VAL_COORD_x
 ! 2005 by JD Gril : more functions for Mercator RT
+! In June 2006 by JD Gril     : line too long (L607 > 132 col.)
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !
 !
@@ -604,7 +605,8 @@ CONTAINS
        CL_TUNIT = "D"
     ENDIF
 
-    IF ((VAL_LON(YD_PT_COORD(:)%LON,I_TNE,Z_TPI,CL_TDOM,CL_TUNIT) == 1_JPIM).AND.(VAL_LAT(YD_PT_COORD(:)%LAT,I_TNE,Z_TPI,CL_TUNIT) == 1_JPIM)) THEN
+    IF ((VAL_LON(YD_PT_COORD(:)%LON,I_TNE,Z_TPI,CL_TDOM,CL_TUNIT) == 1_JPIM).AND. &
+        (VAL_LAT(YD_PT_COORD(:)%LAT,I_TNE,Z_TPI,CL_TUNIT) == 1_JPIM)) THEN
        ETAT = 1_JPIM
     ELSE
        ETAT = I_TNE

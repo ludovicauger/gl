@@ -25,6 +25,8 @@
   !!	Modification  18/01/01  (Solmon/Tulet) patch dry deposition
   !!	Modification  18/07/03  (Tulet) surface externalization
   !!	Modification  01/2004   (Tulet Masson) removes patch calculation
+  !!	Modification  03/2006   (Le Moigne) pb in where test with some
+  !!                            compilation options
   !!
   !-------------------------------------------------------------------------------
   !
@@ -117,6 +119,7 @@
   REAL, DIMENSION(SIZE(PTRAD,1))      :: ZTCOR
   REAL, DIMENSION(SIZE(PTRAD,1))      :: ZTYPE1 ! Type soil 1
   REAL                                :: ZTYPE2 ! Type soil 2
+  REAL             , DIMENSION(size(HSV,1)) :: ZVAR1, ZVAR2
   INTEGER :: JSV, JI
   !
   !============================================================================
@@ -196,6 +199,8 @@
   !ZEXTRC_O3(:) = 1./(1./(3.*ZLANDEXT(:) + 1./3000.)) 
   DO JSV=1,size(HSV,1)
     ZSTOMRC(:,JSV) = 9999.
+    ZVAR1(JSV) = XSREALREACTVAL(JSV)/3000.
+    ZVAR2(JSV) = XSREALREACTVAL(JSV)*100.
     WHERE(PRS(:) > 0.) 
       ZSTOMRC(:,JSV) = PRS(:)*ZDIFFMOLH2O(:)&
                      / ZDIFFMOLVAL(:,JSV) 
@@ -203,8 +208,7 @@
       !        3.2.2 Mesophyl resistance
       !              -------------------
       !
-      ZMESORC(:,JSV) = 1. / (ZHENRYVALCOR(:,JSV)/3000. + &
-          100. * XSREALREACTVAL(JSV))
+      ZMESORC(:,JSV) = 1. / (ZHENRYVALCOR(:,JSV)/3000. + ZVAR2(JSV))
       !
       !
       !        3.2.4 External leaf uptake resistance (Wesely, 1989)
@@ -215,19 +219,13 @@
          (1E-5 * ZHENRYVALCOR(:,JSV) + XSREALREACTVAL(JSV))
     END WHERE
 
-    WHERE(PHU(:) >= 1.) ! for dew-wetted surface
-      ! compute Rext for any species exept O3
-      ! taking acount of (Walmsley, Wesely, 95, technical note, Atm Env vol 30)
+     WHERE(PHU(:) >= 1.) ! for dew-wetted surface
+        ! compute Rext for any species exept O3
+        ! taking acount of (Walmsley, Wesely, 95, technical note, Atm Env vol 30)
 
+        ZEXTRC(:,JSV) = 1./( 1. / ZLANDEXT(:) + 1.E-7 * ZHENRYVALCOR(:,JSV) + ZVAR1(JSV))
+     ENDWHERE
 
-      ZEXTRC(:,JSV) = 1./(1. / (ZLANDEXT(:)) + 1E-7 * &
-            ZHENRYVALCOR(:,JSV) + XSREALREACTVAL(JSV)/3000.)
-!      ZEXTRC(:,JSV) = 1./(1. / (3*ZEXTRC(:,JSV)) + 1E-7 * &
-!            ZHENRYVALCOR(:,JSV) + XSREALREACTVAL(JSV)/ZEXTRC_O3(:))
-!      ZTCOR(:)=1.
-!    ELSEWHERE
-!      ZTCOR(:)=0.
-    END WHERE
 !    IF ((HSV(JSV)=='O3').OR.(HSV(JSV)=='O_3')) &
 !        ZEXTRC(:,JSV) =  ZEXTRC_O3(:)*ZTCOR(:) 
 !    IF ((HSV(JSV)=='SO2').OR.(HSV(JSV)=='SO_2')) &

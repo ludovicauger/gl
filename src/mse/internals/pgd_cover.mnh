@@ -35,6 +35,7 @@
 !*    0.     DECLARATION
 !            -----------
 !
+USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PGD_GRID,       ONLY : NL
 USE MODD_PGDWORK,        ONLY : XSUMCOVER, NSIZE
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER, NROCK
@@ -100,6 +101,7 @@ LRM_TOWN       = .FALSE.
 !
 ALLOCATE(XCOVER (NL,JPCOVER))
 !
+XCOVER = XUNDEF
 !-------------------------------------------------------------------------------
 !
 !*    2.      Input file for cover types

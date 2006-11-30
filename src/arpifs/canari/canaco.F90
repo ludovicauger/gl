@@ -29,7 +29,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
 USE YOMMP    , ONLY : MYPROC
 USE QABOIT   , ONLY : MNBOBO   ,MPROBO
-USE QACTEX   , ONLY : LAECHK
+USE QACTEX   , ONLY : LAECHK   ,LAEUPFLG
 
 IMPLICIT NONE
 
@@ -134,14 +134,18 @@ ELSEIF ( ABS(KOPT) == 2 ) THEN
 
 !  - 2.1.2 -  flag d'utilsation des observations MDBFLG
 
-    IF (NPROC > 1) THEN
-      DO JWAG = 1,IRET
-        IBUFR(JWAG)=ROBODY(JWAG,MDBFLG)
-      ENDDO
-      CALL CAUPFLG(IBUFR,IRET)
-      DO JWAG = 1,IRET
-        ROBODY(JWAG,MDBFLG)=IBUFR(JWAG)
-      ENDDO
+    IF (LAEUPFLG) THEN
+      WRITE(NULOUT,'(/,'' CANACO --> pas de mise a jour du flag utilisation'')')
+    ELSE
+      IF (NPROC > 1) THEN
+        DO JWAG = 1,IRET
+          IBUFR(JWAG)=ROBODY(JWAG,MDBFLG)
+        ENDDO
+        CALL CAUPFLG(IBUFR,IRET)
+        DO JWAG = 1,IRET
+          ROBODY(JWAG,MDBFLG)=IBUFR(JWAG)
+        ENDDO
+      ENDIF
     ENDIF
 
     DEALLOCATE(IBUFR)

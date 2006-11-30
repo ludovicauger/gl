@@ -1,4 +1,4 @@
-SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
+SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PGM,PSPCM,PORTEE)
 
 !**** *ELISLAP*
 
@@ -20,6 +20,7 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 !       *KLATG*       - Number of latitudes of the final grid
 !       *KPDG*        - Number of grid points
 !       *POCE*        - Fraction of ocean
+!       *PGM*         - Map factor
 !       *PSPCM*       - Threshold used to define ocean on the final grid
 !       *PORTEE*      - Characteristic length of smoothing
 
@@ -58,14 +59,12 @@ SUBROUTINE ELISLAP(P,KLATG,KLONG,KPDG,POCE,PSPCM,PORTEE)
 !              with other fields), characteristic length as argument, cleaning.
 !        M. Szczech     15/03/2001 : phasing->al15 (lmessp cleaning)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    A. Trojakova : 30/05/2006 Bf for map factor addressing on multiproc
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
-USE YOMDIM   , ONLY : NDGUNG   ,NDLUNG   ,NDGLG
-USE YOMGEM   , ONLY : NLOENG
-USE YOMGC    , ONLY : GM
 
 IMPLICIT NONE
 
@@ -74,10 +73,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: P(KPDG)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLATG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLONG 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POCE(KPDG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPDG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPCM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PORTEE 
 REAL(KIND=JPRB) :: ZWORK(KPDG),ZMASK(KPDG)
-INTEGER(KIND=JPIM) :: IADL(NDGLG)
+INTEGER(KIND=JPIM) :: IADL(KLATG)
 
 INTEGER(KIND=JPIM) :: IADR, IND, JI, JJ, JK
 
@@ -90,10 +90,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !         ------------------
 
 IF (LHOOK) CALL DR_HOOK('ELISLAP',0,ZHOOK_HANDLE)
- 
+
 IADL(1)=0
-DO JI = 2,NDGLG
-  IADL(JI)=IADL(JI-1)+NLOENG(JI-1)
+DO JI = 2,KLATG
+  IADL(JI)=IADL(JI-1)+KLONG
 ENDDO
 
 ZDX2=EDELX**2
@@ -113,8 +113,8 @@ ENDDO
 DO JJ=2,KLATG-1
   DO JI=2,KLONG-1
     IND=(JJ-1)*KLONG+JI
-    IADR=JI+NDLUNG-1+IADL(JJ+NDGUNG-1)
-    ZSF=0.25_JPRB*MIN(ZPO2*GM(IADR)**2,ZDX2,ZDY2)
+    IADR=JI+IADL(JJ)
+    ZSF=0.25_JPRB*MIN(ZPO2*PGM(IADR)**2,ZDX2,ZDY2)
 !     Laplacian
     ZDELTA=ZSF*&
      & ((ZMASK(IND+1    )*(ZWORK(IND+1    )-ZWORK(IND))&

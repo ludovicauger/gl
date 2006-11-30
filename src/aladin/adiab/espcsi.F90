@@ -115,8 +115,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "mxmaop.intfb.h"
 #include "sigam.intfb.h"
 #include "sitnu.intfb.h"
 
@@ -196,9 +199,9 @@ IF (LLDOSI) THEN
   ELSE
 
     DO JLEV=1,NFLEVG
-      #ifdef SX4
+#ifdef SX4
 !cdir nodep
-      #endif
+#endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
@@ -240,9 +243,9 @@ IF (LLDOSI) THEN
         !                 --> (SIMI*DIVprim(t+dt)).
 
         DO JLEV=1,NFLEVG
-          #ifdef SX4
+#ifdef SX4
 !cdir nodep
-          #endif
+#endif
           DO JSP=KSTA,KEND
             IN=NVALUE(JSP+IOFF)
             IM=MVALUE(JSP+IOFF)
@@ -272,9 +275,9 @@ IF (LLDOSI) THEN
     !       where GMBAR=max(M)
 
     DO JLEV=1,NFLEVG
-      #ifdef SX4
+#ifdef SX4
 !cdir nodep
-      #endif
+#endif
       DO JSP=KSTA,KEND
         ZHELP(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
       ENDDO
@@ -295,16 +298,16 @@ IF (LLDOSI) THEN
   !*       2.5  Increment Temperature and surface pressure
     
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       ZZSPTG(JLEV,JSP)=ZZSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
     ENDDO
   ENDDO
-  #ifdef SX4
+#ifdef SX4
 !cdir nodep
-  #endif
+#endif
   DO JSP=KSTA,KEND
     ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
   ENDDO

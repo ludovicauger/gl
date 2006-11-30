@@ -87,14 +87,22 @@ INTEGER                              :: NOFFSET     ! end of previous proc block
 INTEGER                              :: NMASDEV
 !
 ! Counter of fields for tag in mpl writting
-INTEGER                              :: NCOUNTW
+INTEGER                                :: NCOUNT_TAG
 !
-! Counter of fields for tag in mpl writting
-INTEGER                                :: NCOUNT
-INTEGER                                :: NCOUNT_TOT
-REAL,DIMENSION(:,:),ALLOCATABLE,SAVE   :: XGPG   ! buffer containing fields
-LOGICAL                                :: LCOUNT
-LOGICAL                                :: LREAD
-LOGICAL                                :: LWRITE
+! Counter of fields in mpl reading
+LOGICAL                                :: LEXIT_READ  ! when also counting for writing,
+!                                                     ! (NBLOCK=0), nothing must be done for reading
+LOGICAL                                :: LREAD       ! flag to read the fields in the file
+!                                                     ! (instead of in the buffer)
+LOGICAL                                :: LCOUNTR
+INTEGER                                :: NCOUNTR
+INTEGER                                :: NCOUNTR_TOT
+REAL,DIMENSION(:,:),ALLOCATABLE,SAVE   :: XGPGR  ! buffer containing fields
+! Counter of fields in mpl writting
+LOGICAL                                :: LWRITE      ! flag to write the fields in the file
+LOGICAL                                :: LCOUNTW
+INTEGER                                :: NCOUNTW
+INTEGER                                :: NCOUNTW_TOT
+REAL,DIMENSION(:,:),ALLOCATABLE,SAVE   :: XGPGW  ! buffer containing fields
 !
 END MODULE MODD_IO_SURF_ARO

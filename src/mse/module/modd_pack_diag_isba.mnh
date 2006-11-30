@@ -104,6 +104,7 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_MELT      ! melting rate of the snow      
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_SNOWFREE_ALB ! snow-free global albedo                    (-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_SNOWFREE_ALB_VEG ! snow-free global  albedo of vegetation
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_Z0_WITH_SNOW ! total roughness length (including snow)    (m)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_Z0H_WITH_SNOW! roughness length for heat (including snow) (m)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_Z0EFF     ! effective roughness length (with relief added)(m)
 !
 REAL, ALLOCATABLE, DIMENSION(:,:)::XP_IACAN     ! PAR in the canopy at different gauss level    (micmolphot/m2/s)
@@ -119,8 +120,25 @@ REAL, ALLOCATABLE, DIMENSION(:) :: XP_RS        ! stomatal resistance           
 !
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_T2M       ! Air temperature       at 2 meters              (K)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_Q2M       ! Air spec. humidity    at 2 meters              (kg/kg)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_HU2M      ! Air rela. humidity    at 2 meters              (-)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_ZON10M    ! zonal Wind at 10 meters                        (m/s)
 REAL, ALLOCATABLE, DIMENSION(:) :: XP_MER10M    ! meridian Wind at 10 meters                     (m/s)
+!
+!------------------------------------------------------------------------------
+!
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_QS        ! humidity at surface                            (Kg/kg)
+REAL, ALLOCATABLE, DIMENSION(:,:) :: XP_SWI     ! soil wetness index profile                     (-)
+!
+!------------------------------------------------------------------------------
+!
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_SWD       ! downward short wave radiation    (W/m2)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_SWU       ! upward short wave radiation      (W/m2)
+REAL, ALLOCATABLE, DIMENSION(:,:) :: XP_SWBD    ! downward short wave radiation by spectral band   (W/m2)
+REAL, ALLOCATABLE, DIMENSION(:,:) :: XP_SWBU    ! upward short wave radiation by spectral band (W/m2)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_LWD       ! downward long wave radiation     (W/m2)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_LWU       ! upward long wave radiation       (W/m2)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_FMU       ! horizontal momentum flux zonal   (m2/s2)
+REAL, ALLOCATABLE, DIMENSION(:) :: XP_FMV       ! horizontal momentum flux meridian (m2/s2)
 !
 !------------------------------------------------------------------------------
 !

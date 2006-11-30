@@ -188,10 +188,10 @@ REAL(KIND=JPRB) :: HDTIME_STRHD
 ! RDSVD    : for diffusion of NH vertical divergence variable.
 ! RDHS     : SLHD additional horizontal diffusion operator used for stretched ARPEGE.
 
-REAL(KIND=JPRB) :: SLHDA
+REAL(KIND=JPRB),ALLOCATABLE :: SLHDA(:)
 REAL(KIND=JPRB) :: SLHDA0
 REAL(KIND=JPRB) :: SLHDB
-REAL(KIND=JPRB) :: SLHDD0
+REAL(KIND=JPRB),ALLOCATABLE :: SLHDD0(:)
 REAL(KIND=JPRB) :: ALPHINT
 REAL(KIND=JPRB) :: GAMMAX
 REAL(KIND=JPRB) :: GAMMAX0
@@ -312,6 +312,10 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! NCURRENT_ITER : for LNHDYN with PC scheme - current iteration: 
 !                   0                 - predictor
 !                   1, 2, ..., NSITER - correctors
+! LRHDI_LASTITERPC: T (resp. F): when a PC scheme is activated (for example
+!  LPC_FULL=.T.), the horizontal diffusion is done at the last iteration
+!  of the corrector step (resp. all iterations of the predictor-corrector
+!  scheme).
 
 ! * PRESSURES LINKED TO A REFERENCE PRESSURE = SIPR
 ! SIALPH(NFLEVG)  : coefficients "alpha" of hydrostatics.
@@ -365,6 +369,7 @@ REAL(KIND=JPRB) :: SIRPRG
 REAL(KIND=JPRB) :: SIRPRN
 INTEGER(KIND=JPIM) :: NSITER
 INTEGER(KIND=JPIM) :: NCURRENT_ITER
+LOGICAL :: LRHDI_LASTITERPC
 
 REAL(KIND=JPRB),ALLOCATABLE:: SIALPH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: SILNPR(:)

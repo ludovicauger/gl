@@ -4,7 +4,7 @@
               PTSTEP,PPS,PSR,PRR,PPSN3L,                                &
               PTA,PTG,PSW_RAD,PQA,PVMOD,PLW_RAD, PRHOA,                 &
               PUREF,PEXNS,PDIRCOSZW,                                    &
-              PZREF,PZ0,PZ0EFF,PZ0_O_Z0H,PALB,                          &
+              PZREF,PZ0,PZ0EFF,PZ0H,PALB,                               &
               PSOILCOND,PD_G,                                           &
               PSNOWLIQ,PSNOWTEMP,PSNOWDZ,                               &
               PTHRUFAL,PGRNDFLUX,PEVAPCOR,PRNSNOW,PHSNOW,PGFLUXSNOW,    &
@@ -105,9 +105,10 @@ REAL, DIMENSION(:), INTENT(IN)    :: PTG, PSOILCOND, PD_G, PPSN3L
 !                                      PPSN3L    = snow fraction
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PDIRCOSZW, PRHOA, PZ0, PZ0EFF, &
-                                     PALB, PZ0_O_Z0H
+                                     PALB, PZ0H
 !                                      PZ0EFF    = roughness length for momentum
 !                                      PZ0       = grid box average roughness length
+!                                      PZ0H      = grid box average roughness length for heat
 !                                      PZREF     = reference height of the first
 !                                                  atmospheric level
 !                                      PUREF     = reference height of the wind
@@ -116,7 +117,6 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PUREF, PEXNS, PDIRCOSZW, PRHOA, PZ0,
 !                                      PDIRCOSZW = Cosinus of the angle between the
 !                                                  normal to the surface and the vertical
 !                                      PALB      = soil/vegetation albedo
-!                                      PZ0_O_Z0H = ratio of momentum to heat roughness lengths
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PSNOWALB
 !                                      PSNOWALB = Prognostic surface snow albedo
@@ -313,7 +313,7 @@ CALL SNOW3LEBUD(HSNOWRES,ZSNOWDZMIN,                                         &
                 ZSCOND(:,1),ZSCOND(:,2),                                     &
                 PUREF,PEXNS,PDIRCOSZW,PVMOD,                                 &
                 PLW_RAD,PSW_RAD,PTA,PQA,PPS,PTSTEP,                          &
-                PSNOWDZ(:,1),PSNOWDZ(:,2),PSNOWALB,PZ0,PZ0EFF,PZ0_O_Z0H,     &
+                PSNOWDZ(:,1),PSNOWDZ(:,2),PSNOWALB,PZ0,PZ0EFF,PZ0H,          &
                 ZSFCFRZ,ZRADSINK(:,1),PHPSNOW,                               &
                 ZCT,PEMISNOW,PRHOA,ZTSTERM1,ZTSTERM2,ZRA,PCDSNOW,PCHSNOW,    &
                 ZQSAT, ZDQSAT, ZRSRA                                         )
@@ -1139,7 +1139,7 @@ END SUBROUTINE SNOW3LTHRM
                             PZREF,PTS,PSNOWRHO,PSNOWLIQ,PSCAP,PSCOND1,PSCOND2,          &
                             PUREF,PEXNS,PDIRCOSZW,PVMOD,                                &
                             PLW_RAD,PSW_RAD,PTA,PQA,PPS,PTSTEP,                         &
-                            PSNOWDZ1,PSNOWDZ2,PALBT,PZ0,PZ0EFF,PZ0_O_Z0H,               &
+                            PSNOWDZ1,PSNOWDZ2,PALBT,PZ0,PZ0EFF,PZ0H,                    &
                             PSFCFRZ,PRADSINK,PHPSNOW,                                   &
                             PCT,PEMIST,PRHOA,PTSTERM1,PTSTERM2,PRA,PCDSNOW,PCHSNOW,     &
                             PQSAT,PDQSAT,PRSRA                                          )
@@ -1177,7 +1177,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZREF, PTS, PSNOWDZ1, PSNOWDZ2,          &
                                        PRADSINK, PSNOWRHO, PSNOWLIQ, PSCAP,   &
                                        PSCOND1, PSCOND2,                      &
                                        PZ0, PHPSNOW,                          &
-                                       PALBT, PZ0EFF, PZ0_O_Z0H
+                                       PALBT, PZ0EFF, PZ0H
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PSW_RAD, PLW_RAD, PTA, PQA, PPS, PRHOA
 !
@@ -1192,7 +1192,7 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PTSTERM1, PTSTERM2, PEMIST, PRA,         &
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PTS))        :: ZAC, ZRI, ZEXNA,                 &
-                                     ZZ0H, ZSCONDA, ZA, ZB, ZC,       &
+                                     ZSCONDA, ZA, ZB, ZC,             &
                                      ZCDN, ZSNOWDZM1, ZSNOWDZM2
 !
 !-------------------------------------------------------------------------------
@@ -1211,7 +1211,6 @@ PDQSAT(:) = DQSAT(PTS(:),PPS(:),PQSAT(:))
 ! or a temperature dependence on emissivity:
 ! but for now, use ISBA defaults.
 !
-ZZ0H(:)  = PZ0(:)/PZ0_O_Z0H(:)
 PEMIST(:) = XEMISSN
 !
 ! 2. Computation of resistance and drag coefficient
@@ -1231,7 +1230,7 @@ IF(HSNOWRES=='RIL') ZRI(:) = MIN(X_RI_MAX, ZRI(:))
 !
 ! Surface aerodynamic resistance for heat transfers
 !
-CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, PZ0, ZZ0H, ZAC)
+CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, PZ0, PZ0H, ZAC)
 !
 PRA(:) = 1./ZAC(:)
 !
@@ -1244,7 +1243,7 @@ PRSRA(:) = PRHOA(:) / PRA(:)
 !
 ! For atmospheric model coupling:
 !
-CALL SURFACE_CD(ZRI, PZREF, PUREF, PZ0EFF, ZZ0H, PCDSNOW, ZCDN)
+CALL SURFACE_CD(ZRI, PZREF, PUREF, PZ0EFF, PZ0H, PCDSNOW, ZCDN)
 !
 !
 ! 3. Calculate linearized surface energy budget components:
@@ -2266,11 +2265,11 @@ DO JJ=1,JNLVLS
       PSNOWRHO(:,JJ)  = ZSNOWRHO_1D(:)
 !
       ZSCAP(:)        = SNOW3LSCAP(PSNOWRHO(:,JJ))
-      ZSNOWTEMP(:,JJ) = XTT + ( ((PSNOWHEAT(:,JJ)/PSNOWDZ(:,JJ))        &
+      PSNOWTEMP(:,JJ) = XTT + ( ((PSNOWHEAT(:,JJ)/PSNOWDZ(:,JJ))        &
                         + XLMTT*PSNOWRHO(:,JJ))/ZSCAP(:) )
-      PSNOWLIQ(:,JJ)  = MAX(0.0,ZSNOWTEMP(:,JJ)-XTT)*ZSCAP(:)*       &
+      PSNOWLIQ(:,JJ)  = MAX(0.0,PSNOWTEMP(:,JJ)-XTT)*ZSCAP(:)*       &
                         PSNOWDZ(:,JJ)/(XLMTT*XRHOLW)
-      ZSNOWTEMP(:,JJ) = MIN(XTT,ZSNOWTEMP(:,JJ))
+      PSNOWTEMP(:,JJ) = MIN(XTT,PSNOWTEMP(:,JJ))
    END WHERE
 ENDDO
 !

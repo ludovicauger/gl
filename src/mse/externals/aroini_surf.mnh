@@ -46,8 +46,8 @@ USE MODD_IO_SURF_ARO, ONLY :  COUT, NLUOUT, &
                               NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
                               NEXTI, NEXTJ, NGPTOT, NPROMA, NBLOCK,&
                               NBLOCKTOT, NINDX1, NINDX2, NKPROMA,  &
-                              NMASDEV, NCOUNT_TOT, LREAD, LCOUNT,  &
-                              NCOUNT, XGPG,                        &
+                              NMASDEV, NCOUNTR_TOT, LREAD, LCOUNTR,&
+                              NCOUNTR, XGPGR,                      &
                               NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
                               NGPTOT_CAP
 USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND, &
@@ -94,6 +94,7 @@ REAL,             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectr
 INTEGER            :: IRESP          ! IRESP  : return-code if a problem appears
 CHARACTER(LEN=32)  :: YDESFM         ! .des file name
 INTEGER            :: ININAR         ! File management variables
+INTEGER            :: IGPCOMP        ! DIM of array excepted upper E aladin zone
 INTEGER            :: IGRID,ILENCH,ILEN                !             "
 CHARACTER(LEN=100) :: YCOMMENT                    !             "
 CHARACTER (LEN=16) :: YRECFM  ! Name of the desired field in LFIFM file
@@ -230,7 +231,10 @@ IF (KSV > 0) THEN
   DO JLAYER=NSV_AERBEG,NSV_AEREND
     YSV(JLAYER) = '@'//TRIM(CSV(JLAYER))
   END DO
-
+  print*,'initialisation de YSV sous aro_ini_surf'
+  DO JLAYER=1,SIZE(CSV,1)
+    print*,JLAYER,YSV(JLAYER)
+  ENDDO
 !
 ENDIF
 
@@ -244,23 +248,26 @@ PEMIS= XUNDEF
 PTSRAD= XUNDEF
 
 !
-NBLOCKTOT = (NGPTOT_CAP-1)/NPROMA + 1
+IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
 !
-NCOUNT_TOT = 0 ! number of 2D fields to read
+NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
+!
+!
+NCOUNTR_TOT = 0 ! number of 2D fields to read
 !
 DO NBLOCK = 1, NBLOCKTOT
-  print*, 'aroini_surf.mnh, processor # ',IYPROC,' : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
-  NCOUNT     = 0
+  !print*, 'aroini_surf.mnh, processor # ',IYPROC,' : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
+  NCOUNTR     = 0
   NINDX1=1+(NBLOCK-1)*NPROMA
-  NINDX2=MIN(NBLOCK*NPROMA,NGPTOT_CAP)
+  NINDX2=MIN(NBLOCK*NPROMA,IGPCOMP)
   NKPROMA=NINDX2-NINDX1+1
-  LCOUNT=(NBLOCK==1)
-  LREAD =(NBLOCK<=2)
+  LCOUNTR=(NBLOCK==1)
+  LREAD  =(NBLOCK<=2)
 
   IF (NBLOCK==2) THEN
-    print*, 'aroini_surf.mnh, processor # ',IYPROC,' : total number of 2D fields to read is NCOUNT_TOT=', NCOUNT_TOT
-    ALLOCATE(XGPG(NGPTOT_CAP,NCOUNT_TOT))
-    XGPG = XUNDEF
+   ! print*, 'aroini_surf, PE#',IYPROC,': total number of 2D fields to read is', NCOUNT_TOT
+    ALLOCATE(XGPGR(IGPCOMP,NCOUNTR_TOT))
+    XGPGR = XUNDEF
   END IF
 
   CALL GOTO_SURFEX(NBLOCK)
@@ -293,8 +300,9 @@ DO NBLOCK = 1, NBLOCKTOT
   DEALLOCATE(ZW4)
 END DO
 !
-IF (NBLOCKTOT > 1) DEALLOCATE(XGPG)
-print*, 'aroini_surf.mnh, processor # ',IYPROC,' : All surface blocks have been read'
+IF (NBLOCKTOT > 1) DEALLOCATE(XGPGR)
+!print*, 'aroini_surf, PE#',IYPROC,': All surface blocks have been read'
+
 !
 !
 !-------------------------------------------------------------------------------

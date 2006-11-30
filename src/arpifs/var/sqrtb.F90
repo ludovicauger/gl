@@ -33,6 +33,7 @@ SUBROUTINE SQRTB(YD_PCV)
 !        M.Fisher    17-Mar-2004 Pass a control vector rather than an array
 !        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
 !        R. el Khatib  04-08-05   simplified interface to ebalbeta
+!	 G. Faure      20-Jan-2006 Non linear and omega balances
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,13 +43,16 @@ USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
  & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
  & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
  & LJBBALBETA, LJB_UNIVARIATE
-USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPA1JB, &
-                    & SPVORJB, SPDIVJB, SPTJB, SP7VOR, SP7T
+USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB, SPTJB, SPA1JB, SP7VOR, SP7T
 USE YOMCT0   , ONLY : LELAM
 USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
+
+
+
+
 
 IMPLICIT NONE
 
@@ -65,7 +69,10 @@ INTEGER(KIND=JPIM) :: ISCALE
 #include "ebalbeta.intfb.h"
 #include "ebalstat.intfb.h"
 #include "ebalverti.intfb.h"
+!#include "stepo.intfb.h"
 #include "cvargptl.intfb.h"
+#include "ebalnonlintl.intfb.h"
+#include "ebalomegatl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -79,7 +86,13 @@ IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
 !         Integrated inverse statistical balance option :
 !         Infer unbalanced part of (T,ps) and divergence from vorticity
   IF (LELAM) THEN
-    IF (LJBBALBETA) THEN
+    IF (LJB_OMEGA_BALANCE) THEN
+      CALL EBALOMEGATL (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
+      SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:)
+    ENDIF
+    IF (LJB_NONLINEAR_BALANCE) THEN
+      CALL EBALNONLINTL (SPVORJB,SP7VOR,ZZP)
+    ELSEIF (LJBBALBETA) THEN
       CALL EBALBETA(SPVORJB,ZZP)
     ELSE
       CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVORJB,ZZP,BFACT)
@@ -88,7 +101,7 @@ IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   ELSE
     IF (LJB_OMEGA_BALANCE) THEN
       CALL BALOMEGATL (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
-      SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:) 
+      SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:)
     ENDIF
     IF (LJB_NONLINEAR_BALANCE) THEN
       CALL BALNONLINTL (SPVORJB,SP7VOR,ZZP)
@@ -99,10 +112,12 @@ IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
   ENDIF
 ENDIF
 
+
 !     2.5   Interpolate from model levels to Jb vertical coordinate
 
 ISCALE=0
 IF (L_JBVCOORD) CALL CVARGPTL('N',ISCALE,SPA3JB,SPA2JB,SPA1JB)
+!IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
 
 !     3.    Square root of correlation operator
 !           -----------------------------------

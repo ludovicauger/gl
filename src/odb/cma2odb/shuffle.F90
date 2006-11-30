@@ -64,7 +64,7 @@ nproca = nproc
 nprocb = 1
 inbase = 'none'
 outbase = 'none'
-cbasetime = '0000000000' ! Invalid basetime
+cbasetime = '0000000000' ; basetime=0 ! Invalid basetime
 lmargin = -180
 rmargin = +180
 numtsl = -1 ! Means: not defined

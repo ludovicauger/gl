@@ -55,7 +55,7 @@ USE YOM_YGFL , ONLY : YGFL
 !     Externals.
 !     ----------
 !       Called by ESPCH.
-!       Calls ESPOS,ESPCSI, ESPNHSI, ESPCHOR.
+!       Calls SPOS,ESPCSI, ESPNHSI, ESPCHOR.
 !             TRMTOS,TRSTOM (transposition routines)
 
 !     Reference.
@@ -94,6 +94,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        K.Yessad     : Feb 2005: split ESPC into ESPCHOR,ESPCSI,ESPNHSI
 !        M.Janousek   : Sep 2005: replacement of ETRMTOS/ETRSTOM by TRMTOS/TRSTOM
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
+!        F. Taillefer : Apr 2006: replacement of ESPOS by SPOS
 !     ------------------------------------------------------------------
 #endif
 
@@ -124,7 +125,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "espchor.intfb.h"
 #include "espcsi.intfb.h"
 #include "espnhsi.intfb.h"
-#include "espos.intfb.h"
+#include "spos.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
 
@@ -186,7 +187,7 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
 
     !       * FILTERING OF FULL-POS SPECTRAL FIELDS.
 
-    CALL ESPOS
+    CALL SPOS
 
   ELSE
 

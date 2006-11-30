@@ -1,5 +1,5 @@
 SUBROUTINE ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
- & PT, PQ, PQC, PAUTOL, PAUTOI, &
+ & PT, PQ, PQL, PQI, PAUTOL, PAUTOI, &
  & PQR, PQS, PNEB, &
  & PCP, PR, PAPHI, PAPRSF, PDELP,&
  & PFPLSL, PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )  
@@ -33,6 +33,7 @@ SUBROUTINE ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !               separation of PFPFP in PFPFPL and PFPFPN
 !     2005-11-10, F. Bouyssel : Remove PQPR
 !     2006-01-25, F. Bouyssel : Complete revision of the flux computation
+!     2006-04-04, F. Bouyssel : Replace PQC by PQL,PQI
 ! ========================================================
 
 ! ---------------
@@ -52,8 +53,10 @@ SUBROUTINE ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !        : TEMPERATURE.
 ! PQ     : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
 !        : SPECIFIC HUMIDITY OF WATER VAPOUR.
-! PQC    : QUANTITE SPECIFIQUE D'EAU CONDENSEE TOTALE
-!        : TOTAL CONDENSED WATER SPECIFIC HUMIDITY
+! PQL    : QUANTITE SPECIFIQUE D'EAU CONDENSEE LIQUIDE
+!        : LIQUID CONDENSED WATER SPECIFIC HUMIDITY
+! PQI    : QUANTITE SPECIFIQUE D'EAU CONDENSEE SOLIDE
+!        : SOLID CONDENSED WATER SPECIFIC HUMIDITY
 ! PAUTOL : GENERATION DE PRECIPITATIONS A PARTIR DE L'EAU NUAGEUSE LIQ.
 !        : GENERATION OF PRECIPITATION FROM LIQUID CLOUD WATER (ACMICRO). 
 ! PAUTOI : GENERATION DE PRECIPITATIONS A PARTIR DE L'EAU NUAGEUSE SOLIDE.
@@ -98,10 +101,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY    , ONLY : LEVAPP, LCOLLEC
-USE YOMPHY0   , ONLY : RDTFAC, RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
+USE YOMPHY0   , ONLY : RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
  & TFVR, TFVS
 USE YOMPHY2   , ONLY : TSPHY
-USE YOMCST    , ONLY : RG   , RV   , RTT  , RDT  , RPI  ,&
+USE YOMCST    , ONLY : RG   , RV   , RTT  , RPI  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
  & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
 
@@ -116,7 +119,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT     (KLON,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ     (KLON,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PQC    (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL    (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI    (KLON,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUTOL (KLON,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUTOI (KLON,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQR    (KLON,KFLEV) 
@@ -136,7 +140,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPN (KLON,0:KFLEV)
 
 REAL(KIND=JPRB) :: ZEPS,ZFVELR,ZFVELS,ZTMELT,ZRHOW,ZNRHOW &
  & , ZDVISC,ZSQTVIS,ZCDARV,ZRHOREF,ZEXP1,ZEXP4,ZEXP6 &
- & , ZPREF,ZICE,ZCLEAR,ZKDIFF,ZFACT3,ZFACT4 &
+ & , ZPREF,ZCLEAR,ZKDIFF,ZFACT3,ZFACT4 &
  & , ZESW,ZSSATW,ZCONDT,ZDIFFV,ZCEV,ZES,ZCSU &
  & , ZSSATI,ZRHORAT,ZDZ,ZQR,ZQS &
  & , ZQRNR,ZQSNS,ZACCR,ZAGGR,ZRIMI &
@@ -176,7 +180,6 @@ INTEGER(KIND=JPIM) :: JLEV, JLON, JK, JTDIA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttrm.h"
-#include "fctdoi.h"
 
 ! --------------------------------------------------------
 
@@ -319,12 +322,6 @@ IF (TSPHY > 0.0_JPRB) THEN
        !
       ZRHOVI(JLON,JLEV) = 1.0_JPRB/(ZFVEL(JLON,JLEV)*ZRHO(JLON,JLEV))
        !
-       ! -----------------------------------------
-       ! Partitioning liquid/ice cloud condensate.
-       ! -----------------------------------------
-       !
-      ZICE = FONICE(PT(JLON,JLEV))
-       !
        ! -----------------------------------------------------------
        ! Efficiency for ice aggregation as a function of temperature.
        ! -----------------------------------------------------------
@@ -335,9 +332,9 @@ IF (TSPHY > 0.0_JPRB) THEN
        ! ---------------------------------------------------------
       ZNS(JLON,JLEV) = RNINTS * EXP(-0.1222_JPRB * ZDELT(JLON,JLEV))
        !
-      ZQL(JLON,JLEV) = MAX(0.0_JPRB,PQC(JLON,JLEV)*(1.0_JPRB-ZICE) &
+      ZQL(JLON,JLEV) = MAX(0.0_JPRB,PQL(JLON,JLEV) &
        & -PAUTOL(JLON,JLEV)*TSPHY)
-      ZQI(JLON,JLEV) = MAX(0.0_JPRB,PQC(JLON,JLEV)*ZICE &
+      ZQI(JLON,JLEV) = MAX(0.0_JPRB,PQI(JLON,JLEV) &
        & -PAUTOI(JLON,JLEV)*TSPHY)
        !
       ZCLEAR = 1.0_JPRB - PNEB(JLON,JLEV)

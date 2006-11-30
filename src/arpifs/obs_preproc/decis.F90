@@ -310,16 +310,7 @@ ENDIF
 !*
 !     ------------------------------------------------------------------
 
-!*       5.       SOMETHING ELSE
-!                 --------------
-
-!xDO JSET = 1, OBSET(ITID)%NSETOT
-!x  IF ( LMFSCREEN .AND. LOBCLN ) CALL BLACKCLN(JSET)
-!xENDDO
-!*
-!     ------------------------------------------------------------------
-
-!        6.       RETURN
+!        5.       RETURN
 !                 ------
 
 IF (LHOOK) CALL DR_HOOK('DECIS',1,ZHOOK_HANDLE)

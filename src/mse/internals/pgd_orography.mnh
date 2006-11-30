@@ -56,6 +56,7 @@ USE MODI_INI_SSOWORK
 USE MODI_SSO
 USE MODI_SUBSCALE_AOS
 USE MODI_OROGRAPHY_FILTER
+USE MODI_GET_SIZE_FULL_n
 !
 USE MODE_POS_SURF
 !
@@ -98,6 +99,7 @@ CHARACTER(LEN=3)         :: COROGTYPE   ! orogpraphy type
 REAL                     :: XENV        ! parameter for enveloppe orography:
 !                                       ! zs = avg_zs + XENV * SSO_STEDV
 INTEGER                  :: NZSFILTER   ! number of orographic spatial filter iterations
+INTEGER                  :: IDIM_FULL   ! total size of orographic array in atmospheric file
 INTEGER                  :: IZS         ! size of orographic array in atmospheric file
 INTEGER                  :: IRESP       ! error code
 REAL                     :: ZEPS = 1.E-4! a small number
@@ -202,7 +204,8 @@ IF (OZS) THEN
 !             --------------------
 !
   CALL OPEN_AUX_IO_SURF(HFILE,HFILETYPE,'FULL  ')
-  CALL READ_SURF(HFILETYPE,'DIM_FULL  ',IZS,IRESP)
+  CALL READ_SURF(HFILETYPE,'DIM_FULL  ',IDIM_FULL,IRESP)
+  CALL GET_SIZE_FULL_n(HPROGRAM,IDIM_FULL,IZS)
   IF (IZS /= NL) THEN
     WRITE(ILUOUT,*) ' '
     WRITE(ILUOUT,*) '***********************************************************'

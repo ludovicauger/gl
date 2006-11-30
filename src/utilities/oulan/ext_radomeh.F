@@ -20,7 +20,11 @@
       CHARACTER  CL_MIN_DATE      *  14 , CL_MAX_DATE             *   14
       CHARACTER  CL_LAST_ARRIVED  *   1 , CL_LISTE_PARAM(1)       *   15
       CHARACTER  CL_LISTE_STAT(1) *   4 , CL_DONNEES(5,KNBMESS)   *   80
-      CHARACTER  CL_AUTORISATION  *  30 , CL_BASE                 *    1
+
+      CHARACTER  CL_FROM          *   1 , CL_ORDER               *    1
+      CHARACTER  CL_BASE          *   1 , CL_WHERE               * 1023
+
+      CHARACTER  CL_AUTORISATION  *  30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
       INTEGER    I_CQ_BDM(JP_LONG_STRUCTURE,KNBMESS)
@@ -72,6 +76,11 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
+      CL_WHERE            = " AND origine in('202','212')"
+      CL_FROM             = '?'
+      CL_ORDER            = '?'
+      CL_BASE             = 'Y'
+
       I_PAS_DE_TPS        = 0
       I_NB_PARAM          = 0
       I_TYPE_SORTIE       = 3
@@ -100,13 +109,22 @@
       Z_DONNEES   = RABSI
       I_CQ_BDM    = NABSI
 
-      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS ,
-     &  CL_MIN_DATE , CL_MAX_DATE , CL_AUTORISATION ,
-     &  CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL ,
-     &  I_NB_PARAM , Z_DONNEES , CL_DONNEES , CL_NULL ,
-     &  I_TYPE_SORTIE , I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &  DL_MIN_LON , DL_MAX_LON , CL_NULL , I_NBRE_STAT ,
+      CALL RDLLTDOMCLAUSE(
+     &  CL_TYPE_MESS    , CL_VERS_MESS    , CL_MIN_DATE  , CL_MAX_DATE ,
+     &  CL_AUTORISATION , CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL     ,
+     &  I_NB_PARAM      , Z_DONNEES       , CL_DONNEES   , CL_NULL     , 
+     &  I_TYPE_SORTIE   , I_NB_MESS       , DL_MIN_LAT   , DL_MAX_LAT  ,
+     &  DL_MIN_LON      , DL_MAX_LON      , CL_NULL      , I_NBRE_STAT ,
+     &  CL_FROM         , CL_WHERE        , CL_ORDER     , CL_BASE     ,
      &  I_CODE_RETOUR_EXT )
+
+!      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS ,
+!     &  CL_MIN_DATE , CL_MAX_DATE , CL_AUTORISATION ,
+!     &  CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL ,
+!     &  I_NB_PARAM , Z_DONNEES , CL_DONNEES , CL_NULL ,
+!     &  I_TYPE_SORTIE , I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+!     &  DL_MIN_LON , DL_MAX_LON , CL_NULL , I_NBRE_STAT ,
+!     &  I_CODE_RETOUR_EXT )
 
       PRINT *,' '
       PRINT *,' Fin de l''extraction '

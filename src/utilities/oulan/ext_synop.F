@@ -26,7 +26,7 @@
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CQ_BDM(150,KNBMESS),I_CODE_RETOUR_EXT , I_NB_MESS
       REAL       Z_DONNEES(150,KNBMESS)
-
+      
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
@@ -34,6 +34,13 @@
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
       INTEGER    IPLATF(99999)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
+
+! ----------------------------------------------------------------------
+!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+
+!      character toto1 * 84, toto2 * 82, fin1 * 33
+!      character toto  * 31, totof * 117
+! ----------------------------------------------------------------------
 
 
 #include "oulan_yomfthermo.h"
@@ -45,6 +52,14 @@
      &               526.9788711908*AMAX1(0.,SIGN(1.,273.16-T)) )/T  -
      &             ALOG(T)*( 5.139266694451 -
      &               4.576133536908*AMAX1(0.,SIGN(1.,273.16-T)) )      )
+
+! ----------------------------------------------------------------------
+!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+
+!      toto1 = "(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+!      toto1 = trim(adjustl(toto1)) // ",ES11.5,1X,I5,1X,I5,1X,I6,1X,"
+!      fin1 = "(I5,'(I3,1X,3(ES12.5,1X),I10)')"                       
+! ----------------------------------------------------------------------
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -624,6 +639,20 @@
 !  Copie de l'observation sur le fichier d'obs.
 
         IF ( INBP.GT.0 ) THEN
+
+! ----------------------------------------------------------------------
+!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+
+!           write(toto,fmt=fin1) INBP
+!	   totof = trim(adjustl(toto1))//trim(adjustl(toto))//")"
+
+!          WRITE (NULOBI,totof) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
+!     &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+!     &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
+!     &                     IFLG(J),J=1,INBP)
+! ----------------------------------------------------------------------
+
+
           WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),

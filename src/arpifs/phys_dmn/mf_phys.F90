@@ -1,18 +1,18 @@
 SUBROUTINE MF_PHYS &
  !---------------------------------------------------------------------
  ! - INPUT .
- & (CDCONF,KST,KEND,KPCT,KGL1,KGL2,KGL3,KGL4,KOFF,KSTGLO, &
+ & (CDCONF,KBL,KGPCOMP,KST,KEND,KPCT,KGL1,KGL2,KGL3,KGL4,KOFF,KSTGLO, &
  & LDRETCFOU,LDWRTCFOU0,LDLADNMI,LDLADVI,LDLADVL,LDLADVS, &
- & LDLADVR,LDLADVG,LDLADVTKE,LDLADVEXT, &
+ & LDLADVR,LDLADVG,LDLADVTKE,LDLADVSDSAT,LDLADVCVV,LDLADVEXT, &
  & PDTPHY, &
  & PGECLO,PGESLO,PGELAM,PGEMU,PGM,POROG,PRCORI, &
  & PUT0,PVT0,PWT0,PTT0,PQT0,PQT0L,PQT0M,PLT0,PIT0,PO3T0,&
- & PST0,PRT0,PGT0,PTKET0,PCLF0,PSRC0,PEXTT0,PDIVT0,PVORT0, &
- & PCP0,PR0,PDELP0,PRDELP0,PHI0,PHIF0, &
+ & PST0,PRT0,PGT0,PTKET0,PCLF0,PSRC0,PSDSAT0,PCVVT0,PQVAT0,PEXTT0,PDIVT0, &
+ & PVORT0,PCP0,PR0,PDELP0,PRDELP0,PHI0,PHIF0, &
  & PRE0,PRE0F,PREPHY0,PREPHY0F,PALPH0,PLNPR0, &
  & PVCASRS0H, &
  & PUT9,PVT9,PWT9,PTT9,PQT9,PLT9,PIT9,PST9,PRT9,PGT9,PTKET9,PCLF9,PSRC9, &
- & PO3T9, &
+ & PSDSAT9,PCVVT9,PO3T9, &
  & PEXTT9, PSPT9, &
  & PCP9,PR9,PDELP9,PRDELP9,PHI9,PHIF9, &
  & PRE9,PRE9F,PREPHY9,PREPHY9F,PALPH9,PLNPR9, &
@@ -46,6 +46,7 @@ SUBROUTINE MF_PHYS &
  & PQSOL, &
  & PFPFPL,PFPFPN,PFPEVPL,PFPEVPN, &
  & PDERNSHF,&
+ & PEZDIAG,&
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
@@ -56,7 +57,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NFLSUL   ,NPROMA   ,NPROMM   ,&
  & NPROMVC
 USE YOMCT0   , ONLY :    LSLAG    ,LTWOTL   ,LVERCOR  ,&
- & NCONF    ,NSTOP, LNHDYN  
+ & NCONF    ,NSTOP, LNHDYN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDYNA  , ONLY : LGWADV
@@ -67,7 +68,7 @@ USE YOMSNU   , ONLY : XPNUDG
 USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : NDPSFI   ,LMPHYS   ,LOZONE   ,LRRGUST  ,&
-  &LNEBN    ,LNEBR
+ & LNEBN     ,LNEBR   ,LCVPGY
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LRAYSP
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA ,NG3SR    ,NGMTR
@@ -76,7 +77,8 @@ USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NCSS     ,NVCLIV   ,&
 USE YOMLDDH  , ONLY : LSDDH
 USE YOM_YGFL , ONLY : YGFL     , YQ      , YL      , YI      ,&
  & YS        ,YR      ,YG      ,YTKE     , YO3     ,YCPF     ,&
- & YSPF      ,YEXT    ,NGFL_EXT
+ & YSPF      ,YEXT    ,NGFL_EXT,YSDSAT   , YCVV    ,NGFL_EZDIAG ,&
+ & YQVA      ,YA
 USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C ,&
@@ -84,7 +86,7 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAT4N ,RFORAT5N ,RFOCOR   ,RFOAC  
 USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MTRENU0  ,MWRENU0
 USE PTRGP9   , ONLY : MTSLNU9  ,MQLINU9  ,MFSNNU9  ,MTRENU9  ,MWRENU9
-USE PTRGP1   , ONLY : MTSLNU1  ,MQLINU1  ,MFSNNU1  ,MTRENU1  ,MWRENU1
+USE PTRGP1   , ONLY : MTSLNU1  ,MQLINU1  ,MFSNNU1  ,MTRENU1  ,MWRENU1  ,MTSNU1
 USE PTRGPD   , ONLY : MVFZ0F   ,MVFZ0RLF ,MVFALBF  ,&
  & MVVALV   ,&
  & MVFALBSF ,MVFEMISF ,MVFGETRL ,MVFITM   ,&
@@ -101,12 +103,12 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9  ,&
  & MSLB1SP9  , MSLB1VD9
 USE YOMGMV   , ONLY : YT1
 USE YOMSCM   , ONLY : LGSCM
-USE YOMARPHY , ONLY : LARPHY 
-USE YOMMNH   , ONLY : NRR, NGPAR
+USE YOMARPHY , ONLY : LMPA 
+USE YOMARAR  , ONLY : NRR, NGPAR
 USE YOMCST   , ONLY : RG
 USE YOMCHET  , ONLY : GCHETN
+USE YHLOPTION, ONLY : LHL
 
-#ifdef DOC
 !**** *MF_PHYS* METEO-FRANCE PHYSICS.
 
 !     Purpose.
@@ -123,6 +125,8 @@ USE YOMCHET  , ONLY : GCHETN
 !     INPUT:
 !     ------
 !        CDCONF    : configuration of work
+!        KBL       : NPROMA-packets number
+!        KGPCOMP   : total number of grid points in the domain
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        KPCT      : packet number.
@@ -143,6 +147,8 @@ USE YOMCHET  , ONLY : GCHETN
 !        LDLADVG   : .T. if advection of precipating graupel.
 !        LDLADVTKE : .T. if advection of tke.
 !        LDLADVEXT : .T. if advection of gflext.
+!        LDLADVSDSAT : .T. if advection of SDSAT.
+!        LDLADVCVV : .T. if advection of CVV.
 !        PDTPHY    : timestep used in the physics.
 !        PGECLO    : cosine of geographical longitude.
 !        PGESLO    : sine of geographical longitude.
@@ -167,8 +173,11 @@ USE YOMCHET  , ONLY : GCHETN
 !        PRT0      : rain at time t.
 !        PTKET0    : TKE at time t.
 !        PCLF0     : cloud fraction at time t.
+!        PQVAT0    : amplitude of total humidity variation.
 !        PSRC0     : turb. flux. for AROME microphys. at time t.
 !        PO3T0     : ozone at time t.
+!        PSDSAT0   : SDSAT at time t.
+!        PCVVT0    : CVV at time t.
 !        PEXTT0    : extra GFL at time t.
 !        PDIVT0    : horizontal divergence at time t.
 !        PVORT0    : horizontal vorticity at time t.
@@ -199,6 +208,8 @@ USE YOMCHET  , ONLY : GCHETN
 !        PCLF9     : cloud fraction at time t-dt.
 !        PSRC9     : turb. flux. for AROME microphys. at time t-dt.
 !        PO3T9     : ozone at time t-dt.
+!        PSDSAT9   : SDSAT at time t-dt.
+!        PCVVT9    : CVV at time t-dt.
 !        PEXTT9    : extra GFL at time t-dt
 !        PSPT9     : surface pressure variable at time t-dt.
 !        PCP9      : "cp" at time t-dt.
@@ -270,6 +281,7 @@ USE YOMCHET  , ONLY : GCHETN
 !        PFPFPN    : flux of solid precipitation : the generation term. 
 !        PFPEVPL   : precipitation flux due to evaporation.
 !        PFPEVPN   : precipitation flux due to sublimation.
+!        ZFTKE     : TKE flux.
 !        PFCHSP    : heat flux from surface to deep soil.
 !        PFCLL     : latent heat flux over liquid water (or wet soil).
 !        PFCLN     : latent heat flux over snow (or ice).
@@ -404,17 +416,23 @@ USE YOMCHET  , ONLY : GCHETN
 !       2005-04-21 K. Yessad and Y.Seity: reformulation of "delta m=1".
 !       2005-09-21 Y.Seity: add LDLADVEXT and PEXTT9 and PEXTT0 for AROME use
 !       2005-10-20 Y. Bouteloup: add facilies for CVGQ
+!       2006-03-23 T. Kovacic: new arguments in APL_AROME; PFRTH AND PFRSO
+!       2006-02-15 R. Zaaboul: add arguments KBL and KGPCOMP for ARO_GROUND_PARAM
 !       2005-10-26 A. Alias : GMGEC/EAC modifs
 !            M. Deque : grid point nudging
 !            Humidity Mesopheric flux (ZFRMQ) added
 !            JF. Royer : Derivative of non solar surface fluxes 'PDERNSHF' added
 !       2005-12-22 A. Alias : add sulfate and volcano aerosols
-!     -------------------------------------------------------------------------
-#endif
+!       2006-03-20 A. Alias : add SDSAT and CVV fields (JF Gueremy)
+!       2006-06-01 B.H. Sass : Call to HIRLAM physics and modified call of CPCHET
+!       2006-06-15 K. Yessad : Bug correction + some indentation cleanings
+!     ---------------------------------------------------------------------------
 
 IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
+INTEGER(KIND=JPIM),INTENT(IN)    :: KBL 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KGPCOMP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
@@ -434,6 +452,8 @@ LOGICAL           ,INTENT(IN)    :: LDLADVR
 LOGICAL           ,INTENT(IN)    :: LDLADVG 
 LOGICAL           ,INTENT(IN)    :: LDLADVTKE 
 LOGICAL           ,INTENT(IN)    :: LDLADVEXT 
+LOGICAL           ,INTENT(IN)    :: LDLADVSDSAT 
+LOGICAL           ,INTENT(IN)    :: LDLADVCVV 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTPHY 
 REAL(KIND=JPRB)                  :: PGECLO(NPROMA) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PGESLO(NPROMA) ! Argument NOT used
@@ -459,7 +479,10 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKET0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLF0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQVAT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSRC0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDSAT0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVVT0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3T0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTT0(NPROMA,NFLEVG,NGFL_EXT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(NPROMA,NFLEVG) 
@@ -490,6 +513,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKET9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSRC9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLF9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSDSAT9(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3T9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTT9(NPROMA,NFLEVG,NGFL_EXT)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT9(NPROMA) 
@@ -633,6 +658,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDU(NPROMM,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENDV(NPROMM,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSOL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(NPROMM) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEZDIAG(NPROMA,NFLEVG,NGFL_EZDIAG)
 CHARACTER(LEN=3)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -691,6 +717,13 @@ REAL(KIND=JPRB) :: ZFPLSH(NPROMM,0:NFLEVG)   ! stratiform precipitation flux,
 !     --- MISCELLANEOUS PARAMETERISATIONS, 2D ARRAYS ---
 REAL(KIND=JPRB) :: ZCVGQ(NPROMM,NFLEVG)      ! convergence of humidity
                                              ! ("Kuo" condition).
+!  Fields of potential use for HIRLAM 
+REAL(KIND=JPRB) :: ZCVGQL(NPROMM,NFLEVG)     ! local array for cloud water tendency 
+REAL(KIND=JPRB) :: ZCVGQI(NPROMM,NFLEVG)     ! local array for cloud ice tendency
+REAL(KIND=JPRB) :: ZCVGT(NPROMM,NFLEVG)      ! local array for temperature tendency
+
+! -------------------------------------------------------------------------------
+REAL(KIND=JPRB) :: ZFTKE(NPROMM,0:NFLEVG)    ! TKE Flux. 
 REAL(KIND=JPRB) :: ZFHP(NPROMM,0:NFLEVG)     ! Total enthalpy flux
                                              ! + sensible heat flux.
 REAL(KIND=JPRB) :: ZLCVQ(NPROMA,NFLEVG)      ! limited physical contribution to
@@ -775,6 +808,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "apl_arome.intfb.h"
 #include "aplpar.intfb.h"
+#include "hl_aplpar.intfb.h"
 #include "aplpars.intfb.h"
 #include "aplpassh.intfb.h"
 #include "cpchet.intfb.h"
@@ -856,6 +890,14 @@ IF ((LLDIAB.OR.LSIMPH).AND.(.NOT.LDLADNMI)) THEN
   ZLCVQ(KST:KEND,1:NFLEVG)=ZCVGQ(KST:KEND,1:NFLEVG)
 ENDIF
 
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZCVGQL(JROF,JLEV)=0._JPRB
+      ZCVGQI(JROF,JLEV)=0._JPRB
+      ZCVGT (JROF,JLEV)=0._JPRB
+    ENDDO
+  ENDDO
+
 DO JROF=KST,KEND
   ZQSATS(JROF)=0.0_JPRB
   ZFPLCH(JROF,0)=0.0_JPRB
@@ -905,7 +947,7 @@ CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, NCSS,&
   & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   , PFLWSP ,&
   & PFONTE , &
   & PFGEL  , PFGELS , PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS,&
-  & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
+  & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN, ZFTKE  ,&
   & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    , &
   & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
   & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , PCLCC  ,&
@@ -920,7 +962,7 @@ CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, NCSS,&
 !        2.2  Complete physics.
 !             -----------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LARPHY)) THEN
+IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
 
   ! PAS DE TEMPS DE LA PHYSIQUE (/YOMPHY2/)
   ! Dans le cas des iterations de l'initialisation par modes normaux,
@@ -946,187 +988,379 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LARPHY)) THEN
     PGP(JROF,MVFITM)=REAL(NINT(PGP(JROF,MVFITM)),JPRB)
   ENDDO
 
-  IF (LTWOTL) THEN
+  IF (.NOT. LHL) THEN
+    IF (LTWOTL) THEN
 
-    ITDIA=1_JPRB
-    CALL APLPAR ( KST    , KEND   , NPROMA ,&
-     & ITDIA  , NFLEVG  , KGL1   , KGL2   , IVCLIA ,&
-     & NVCLIS , NVCLIV ,&
-     & NSTEP  ,&
-     & NTSSG  , NCSS   ,&
-     & PHI0  , PRE0  , PHIF0 , PRE0F , PALPH0 , PGP(1,MVVARG)   ,&
-     & PGP(1,MVVD2)    ,&
-     & PDELP0(1,1),PGP(1,MVVIVEG),PGP(1,MVVLAI)   , PLNPR0 ,&
-     & PRDELP0,&
-     & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
-     & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
-     & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , ZAESUL          ,&
-     & ZAEVOL          , PRCORI          ,&
-     & PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   ,&
-     & PST0   , PRT0   , PTKET0 ,&
-     & PO3T0  ,&
-     & PVORT0 ,&
-     & PCP0   , ZCVGQ  , PR0    , PKOZO  , ZFPLCH , ZFPLSH ,&
-     & PGP(1,MVTCCH  ) , PGP(1,MVSCCH  ) , PGP(1,MVBCCH  ) ,&
-     & PGP(1,MVPBLH  ) , PGP(1,MFSNNU0 ) ,&
-     & PGP(1,MFSNNU0+1), PGP(1,MFSNNU0+2),&
-     & PGP(1,MTSLNU0 ) , PGP(1,MTRENU0 ) , PGP(1,MWRENU0+1) ,&
-     & PGP(1,MQLINU0 ) , PGP(1,MQLINU0+NCSS), PGP(1,MWRENU0 )  ,&
-     & PGP(1,MWRENU0+2),&
-     & PGP(1,MVVHV)    ,&
-     & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,&
-     & PGECLO , PGESLO , PGP(1,MVVALV )  ,&
-     & PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
-     & PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
-     & PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
-     & PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
-     & PGP(1,MVRMOON) ,&
-     & ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
-     & ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
-     & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
-     & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
-     & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
-     & POROG  , &
-     & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
-     & PDIFTQL,&
-     & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
-     & PFCQNNG,&
-     & PFCQLNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
-     & PFRSOC ,&
-     & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
-     & PSTRTU ,&
-     & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
-     & ZCPS   , ZLHS   ,&
-     & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
-     & ZQSAT  ,&
-     & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
-     & ZCH    ,&
-     & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
-     & PFCLN  ,&
-     & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
-     & PFLWSP , PFONTE , PGP1(1,MFSNNU0+3), PFGEL  , PFGELS ,&
-     & PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS, &
-     & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
-     & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    ,&
-     & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
-     & PTCLS  ,&
-     & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
-     & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
-     & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
-     & PDERNSHF,&
-     & 'APLPAR' )  
+      ITDIA=1_JPRB
+      CALL APLPAR ( KST    , KEND   , NPROMA ,&
+       & ITDIA  , NFLEVG  , KGL1   , KGL2   , IVCLIA ,&
+       & NVCLIS , NVCLIV ,&
+       & NSTEP  ,&
+       & NTSSG  , NCSS   ,&
+       & PHI0  , PRE0  , PHIF0 , PRE0F , PALPH0 , PGP(1,MVVARG)   ,&
+       & PGP(1,MVVD2)    ,&
+       & PDELP0(1,1),PGP(1,MVVIVEG),PGP(1,MVVLAI)   , PLNPR0 ,&
+       & PRDELP0,&
+       & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
+       & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
+       & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , ZAESUL          ,&
+       & ZAEVOL          , PRCORI          ,&
+       & PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   ,&
+       & PST0   , PRT0   , PTKET0 , PSDSAT0, PCVVT0 ,&
+       & PO3T0  ,&
+       & PVORT0 ,&
+       & PCP0   , ZCVGQ  , PR0    , PKOZO  , ZFPLCH , ZFPLSH ,&
+       & PGP(1,MVTCCH  ) , PGP(1,MVSCCH  ) , PGP(1,MVBCCH  ) ,&
+       & PGP(1,MVPBLH  ) , PGP(1,MFSNNU0 ) ,&
+       & PGP(1,MFSNNU0+1), PGP(1,MFSNNU0+2),&
+       & PGP(1,MTSLNU0 ) , PGP(1,MTRENU0 ) , PGP(1,MWRENU0+1) ,&
+       & PGP(1,MQLINU0 ) , PGP(1,MQLINU0+NCSS), PGP(1,MWRENU0 )  ,&
+       & PGP(1,MWRENU0+2),&
+       & PGP(1,MVVHV)    ,&
+       & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,&
+       & PGECLO , PGESLO , PGP(1,MVVALV )  ,&
+       & PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
+       & PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
+       & PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
+       & PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
+       & PGP(1,MVRMOON) ,&
+       & ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
+       & ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
+       & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
+       & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
+       & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
+       & POROG  , &
+       & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
+       & PDIFTQL,&
+       & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
+       & PFCQNNG,&
+       & PFCQLNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
+       & PFRSOC ,&
+       & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
+       & PSTRTU ,&
+       & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
+       & ZCPS   , ZLHS   ,&
+       & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
+       & ZQSAT  ,&
+       & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
+       & ZCH    ,&
+       & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
+       & PFCLN  ,&
+       & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
+       & PFLWSP , PFONTE , PGP1(1,MTSNU1), PFGEL  , PFGELS ,&
+       & PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS, &
+       & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN, ZFTKE, &
+       & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    ,&
+       & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
+       & PTCLS  ,&
+       & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
+       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
+       & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
+       & PDERNSHF,&
+       & 'APLPAR' )  
 
 
-    !-------------------------------------------------
-    ! Extract Single Column Model profiles.
-    !-------------------------------------------------
+      !-------------------------------------------------
+      ! Extract Single Column Model profiles.
+      !-------------------------------------------------
 
-    IF(LGSCM) CALL WRITEPHYSIO &
-     & (KEND, &
-     & KPCT, KST, KGL1, KGL2, KSTGLO, &
-     & PGELAM, PGEMU, &
-     & PGM, ZMU0, POROG, POROGL, POROGM, PRCORI, PRATATH, PRATATX, &
-     & PGP(1,MVFITM ), PGP(1,MVVARG), PGP(1,MVVSAB), PGP(1,MVFALBF), &
-     & PGP(1,MVFALBSF), PGP(1,MVFEMISF), PGP(1,MVVD2), PGP(1,MVVIVEG), &
-     & PGP(1,MVVLAI), PCT, PGP(1,MVFZ0F), PGP(1,MVVZ0H), PGP(1,MVFZ0RLF), &
-     & PGP(1,MVFGETRL), PGP(1,MVFVRLAN), PGP(1,MVFVRLDI), PGP(1,MVVRSMIN), &
-     & PGP(1,MVFVEG), PGP(1,MVVHV), PGP(1,MVAESEA), PGP(1,MVAELAN), &
-     & PGP(1,MVAESOO), PGP(1,MVAEDES), PGP(1,MVO3ABC), &
-     & PSPT0, PSPT0L, PSPT0M, PTT0, PTT0L, PTT0M, PQT0, PQT0L, PQT0M, &
-     & PUT0, PVT0, PVORT0, PDIVT0, ZCVGQ, ZLCVQ, &
-     & PGP(1,MTRENU9), PGP(1,MTSLNU9), PGP(1,MWRENU9+1), PGP(1,MWRENU9), &
-     & PGP(1,MWRENU9+2), PGP(1,MQLINU9), PGP(1,MQLINU9+NCSS), PGP(1,MFSNNU9), &
-     & PDIFCQ, PDIFCQN, PDIFCQL, PDIFCS, PDIFTQ, PDIFTQN, PDIFTQL, &
-     & PDIFTS, PFCCQL, PFCCQN, PFCSQL, PFCSQN, PFCQNG, PFCQNNG, &
-     & PFCQLNG, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH, &
-     & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV, PSTRMU, PSTRMV, &
-     & PFRMH, PFCHOZ, PNEB, PQICE, PQLI, PRH, &
-     & PFCS, PFEVL, PFEVN, PFEVV, PFTR, PFLWSP, PFONTE, &
-     & PFGEL, PFGELS, PFRSODS, PFRSOPS, PFRSOPT, PFRTHDS, &
-     & PQS, PRUISL, PRUISP, PRUISS, &
-     & PUCLS, PVCLS, PTCLS, PQCLS, PRHCLS, &
-     & PCLCT, PCLCH, PCLCM, PCLCL, PCLCC, &
-     & ZFPLCH, ZFPLSH, &
-     & PGP(1,MVTCCH), PGP(1,MVSCCH), PGP(1,MVBCCH), PGP(1,MVPBLH) )
+      IF(LGSCM) CALL WRITEPHYSIO &
+       & (KEND, &
+       & KPCT, KST, KGL1, KGL2, KSTGLO, &
+       & PGELAM, PGEMU, &
+       & PGM, ZMU0, POROG, POROGL, POROGM, PRCORI, PRATATH, PRATATX, &
+       & PGP(1,MVFITM ), PGP(1,MVVARG), PGP(1,MVVSAB), PGP(1,MVFALBF), &
+       & PGP(1,MVFALBSF), PGP(1,MVFEMISF), PGP(1,MVVD2), PGP(1,MVVIVEG), &
+       & PGP(1,MVVLAI), PCT, PGP(1,MVFZ0F), PGP(1,MVVZ0H), PGP(1,MVFZ0RLF), &
+       & PGP(1,MVFGETRL), PGP(1,MVFVRLAN), PGP(1,MVFVRLDI), PGP(1,MVVRSMIN), &
+       & PGP(1,MVFVEG), PGP(1,MVVHV), PGP(1,MVAESEA), PGP(1,MVAELAN), &
+       & PGP(1,MVAESOO), PGP(1,MVAEDES), PGP(1,MVO3ABC), &
+       & PSPT0, PSPT0L, PSPT0M, PTT0, PTT0L, PTT0M, PQT0, PQT0L, PQT0M, &
+       & PUT0, PVT0, PVORT0, PDIVT0, ZCVGQ, ZLCVQ, &
+       & PGP(1,MTRENU9), PGP(1,MTSLNU9), PGP(1,MWRENU9+1), PGP(1,MWRENU9), &
+       & PGP(1,MWRENU9+2), PGP(1,MQLINU9), PGP(1,MQLINU9+NCSS), PGP(1,MFSNNU9), &
+       & PDIFCQ, PDIFCQN, PDIFCQL, PDIFCS, PDIFTQ, PDIFTQN, PDIFTQL, &
+       & PDIFTS, PFCCQL, PFCCQN, PFCSQL, PFCSQN, PFCQNG, PFCQNNG, &
+       & PFCQLNG, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH, &
+       & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV, PSTRMU, PSTRMV, &
+       & PFRMH, PFCHOZ, PNEB, PQICE, PQLI, PRH, &
+       & PFCS, PFEVL, PFEVN, PFEVV, PFTR, PFLWSP, PFONTE, &
+       & PFGEL, PFGELS, PFRSODS, PFRSOPS, PFRSOPT, PFRTHDS, &
+       & PQS, PRUISL, PRUISP, PRUISS, &
+       & PUCLS, PVCLS, PTCLS, PQCLS, PRHCLS, &
+       & PCLCT, PCLCH, PCLCM, PCLCL, PCLCC, &
+       & ZFPLCH, ZFPLSH, &
+       & PGP(1,MVTCCH), PGP(1,MVSCCH), PGP(1,MVBCCH), PGP(1,MVPBLH) )
 
-  ELSE
+    ELSE
 
-    ITDIA=1_JPRB 
-    CALL APLPAR ( KST    , KEND   , NPROMA ,&
-     & ITDIA  , NFLEVG  , KGL1   , KGL2   , IVCLIA ,&
-     & NVCLIS , NVCLIV ,&
-     & NSTEP  ,&
-     & NTSSG  , NCSS   ,&
-     & PHI9  , PRE9  , PHIF9 , PRE9F , PALPH9 , PGP(1,MVVARG)   ,&
-     & PGP(1,MVVD2)    ,&
-     & PDELP9(1,1),PGP(1,MVVIVEG),PGP(1,MVVLAI)   , PLNPR9 ,&
-     & PRDELP9,&
-     & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
-     & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
-     & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , ZAESUL          ,&
-     & ZAEVOL          , PRCORI          ,&
-     & PUT9   , PVT9   , PTT9   , PQT9   , PIT9   , PLT9   ,&
-     & PST0   , PRT0   , PTKET0 ,&
-     & PO3T9  ,&
-     & PVORT0 ,&
-     & PCP9   , ZCVGQ  , PR9    , PKOZO  , ZFPLCH, ZFPLSH  ,&
-     & PGP(1,MVTCCH  ) , PGP(1,MVSCCH  ) , PGP(1,MVBCCH  ) ,&
-     & PGP(1,MVPBLH  ) , PGP(1,MFSNNU9 ) ,&
-     & PGP(1,MFSNNU9+1), PGP(1,MFSNNU9+2),&
-     & PGP(1,MTSLNU9 ) , PGP(1,MTRENU9 ) , PGP(1,MWRENU9+1) ,&
-     & PGP(1,MQLINU9 ) , PGP(1,MQLINU9+NCSS), PGP(1,MWRENU9 )  ,&
-     & PGP(1,MWRENU9+2),&
-     & PGP(1,MVVHV)    ,&
-     & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,&
-     & PGECLO , PGESLO , PGP(1,MVVALV )  ,&
-     & PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
-     & PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
-     & PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
-     & PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
-     & PGP(1,MVRMOON) ,&
-     & ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
-     & ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
-     & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
-     & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
-     & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
-     & POROG  , &
-     & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
-     & PDIFTQL,&
-     & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
-     & PFCQNNG,&
-     & PFCQLNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
-     & PFRSOC ,&
-     & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
-     & PSTRTU ,&
-     & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
-     & ZCPS   , ZLHS   ,&
-     & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
-     & ZQSAT  ,&
-     & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
-     & ZCH    ,&
-     & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
-     & PFCLN  ,&
-     & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
-     & PFLWSP , PFONTE , PGP1(1,MFSNNU9+3), PFGEL  , PFGELS ,&
-     & PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS, &
-     & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
-     & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    ,&
-     & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
-     & PTCLS  ,&
-     & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
-     & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
-     & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
-     & PDERNSHF,&
-     & 'APLPAR' )  
+      ITDIA=1_JPRB 
+      CALL APLPAR ( KST    , KEND   , NPROMA ,&
+       & ITDIA  , NFLEVG  , KGL1   , KGL2   , IVCLIA ,&
+       & NVCLIS , NVCLIV ,&
+       & NSTEP  ,&
+       & NTSSG  , NCSS   ,&
+       & PHI9  , PRE9  , PHIF9 , PRE9F , PALPH9 , PGP(1,MVVARG)   ,&
+       & PGP(1,MVVD2)    ,&
+       & PDELP9(1,1),PGP(1,MVVIVEG),PGP(1,MVVLAI)   , PLNPR9 ,&
+       & PRDELP9,&
+       & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
+       & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
+       & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , ZAESUL          ,&
+       & ZAEVOL          , PRCORI          ,&
+       & PUT9   , PVT9   , PTT9   , PQT9   , PIT9   , PLT9   ,&
+       & PST0   , PRT0   , PTKET0 , PSDSAT0, PCVVT0 ,&
+       & PO3T9  ,&
+       & PVORT0 ,&
+       & PCP9   , ZCVGQ  , PR9    , PKOZO  , ZFPLCH, ZFPLSH  ,&
+       & PGP(1,MVTCCH  ) , PGP(1,MVSCCH  ) , PGP(1,MVBCCH  ) ,&
+       & PGP(1,MVPBLH  ) , PGP(1,MFSNNU9 ) ,&
+       & PGP(1,MFSNNU9+1), PGP(1,MFSNNU9+2),&
+       & PGP(1,MTSLNU9 ) , PGP(1,MTRENU9 ) , PGP(1,MWRENU9+1) ,&
+       & PGP(1,MQLINU9 ) , PGP(1,MQLINU9+NCSS), PGP(1,MWRENU9 )  ,&
+       & PGP(1,MWRENU9+2),&
+       & PGP(1,MVVHV)    ,&
+       & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,&
+       & PGECLO , PGESLO , PGP(1,MVVALV )  ,&
+       & PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
+       & PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
+       & PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
+       & PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
+       & PGP(1,MVRMOON) ,&
+       & ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
+       & ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
+       & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
+       & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
+       & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
+       & POROG  , &
+       & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
+       & PDIFTQL,&
+       & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
+       & PFCQNNG,&
+       & PFCQLNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
+       & PFRSOC ,&
+       & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
+       & PSTRTU ,&
+       & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
+       & ZCPS   , ZLHS   ,&
+       & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
+       & ZQSAT  ,&
+       & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
+       & ZCH    ,&
+       & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
+       & PFCLN  ,&
+       & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
+       & PFLWSP , PFONTE , PGP1(1,MTSNU1), PFGEL  , PFGELS ,&
+       & PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS, &
+       & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,ZFTKE,&
+       & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    ,&
+       & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
+       & PTCLS  ,&
+       & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
+       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
+       & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
+       & PDERNSHF,&
+       & 'APLPAR' )  
 
+    ENDIF
   ENDIF
 
+  IF (LHL) THEN
+    IF (LTWOTL) THEN
+
+      ITDIA=1_JPRB
+      CALL HL_APLPAR  (   KST    , KEND   , NPROMA ,&
+       & ITDIA  , NFLEVG  , KGL1   , KGL2   , IVCLIA ,&
+       & NVCLIS , NVCLIV ,&
+       & NSTEP  ,         &
+       & NTSSG  , NCSS   ,&
+       & PVVEL0 ,&
+       & PHI0  , PRE0  , PHIF0 , PRE0F , PALPH0 , PGP(1,MVVARG),&
+       & PGP(1,MVVD2)    ,&
+       & PDELP0(1,1),PGP(1,MVVIVEG),PGP(1,MVVLAI)   , PLNPR0 ,&
+       & PRDELP0,&
+       & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
+       & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
+       & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , ZAESUL          ,&
+       & ZAEVOL          , PRCORI          ,&
+       & PUT0   , PVT0   , PTT0   , PQT0   , PIT0   , PLT0   ,&
+       & PST0   , PRT0   , PTKET0 ,&
+       & PCLF0,  &
+       & PQVAT0, &
+       & PO3T0  ,&
+       & PVORT0 ,&
+       & PCP0 , ZCVGQ, ZCVGQL, ZCVGQI, ZCVGT, &
+       & PR0, PKOZO , ZFPLCH , ZFPLSH ,&
+       & PTENDU,  PTENDV,  ZTENDT,  ZTENDTKE,  ZTENDQ, &
+       & ZTENDQL, ZTENDQI, ZTENDH, &
+       & PGP(1,MVTCCH  ) , PGP(1,MVSCCH  ) , PGP(1,MVBCCH  ) ,&
+       & PGP(1,MVPBLH  ) , PGP(1,MFSNNU0 ) ,&
+       & PGP(1,MFSNNU0+1), PGP(1,MFSNNU0+2),&
+       & PGP(1,MTSLNU0 ) , PGP(1,MTRENU0 ) , PGP(1,MWRENU0+1) ,&
+       & PGP(1,MQLINU0 ) , PGP(1,MQLINU0+NCSS), PGP(1,MWRENU0 )  ,&
+       & PGP(1,MWRENU0+2),&
+       & PGP(1,MVVHV)    ,&
+       & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,&
+       & PGECLO , PGESLO , PGP(1,MVVALV )  ,&
+       & PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
+       & PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
+       & PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
+       & PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
+       & PGP(1,MVRMOON) ,&
+       & ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
+       & ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
+       & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
+       & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
+       & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
+       & POROG  , &
+       & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
+       & PDIFTQL,&
+       & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
+       & PFCQNNG,&
+       & PFCQLNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
+       & PFRSOC ,&
+       & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
+       & PSTRTU ,&
+       & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
+       & ZCPS   , ZLHS   ,&
+       & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
+       & ZQSAT  ,&
+       & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
+       & ZCH    ,&
+       & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
+       & PFCLN  ,&
+       & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
+       & PFLWSP , PFONTE , PGP1(1,MTSNU1), PFGEL  , PFGELS ,&
+       & PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS, &
+       & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN, ZFTKE, &
+       & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    ,&
+       & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
+       & PTCLS  ,&
+       & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
+       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
+       & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
+       & PDERNSHF,&
+       & 'HL_APLPAR' )  
+
+
+      !-------------------------------------------------
+      ! Extract Single Column Model profiles.
+      !-------------------------------------------------
+
+      IF(LGSCM) CALL WRITEPHYSIO &
+       & (KEND, &
+       & KPCT, KST, KGL1, KGL2, KSTGLO, &
+       & PGELAM, PGEMU, &
+       & PGM, ZMU0, POROG, POROGL, POROGM, PRCORI, PRATATH, PRATATX, &
+       & PGP(1,MVFITM ), PGP(1,MVVARG), PGP(1,MVVSAB), PGP(1,MVFALBF), &
+       & PGP(1,MVFALBSF), PGP(1,MVFEMISF), PGP(1,MVVD2), PGP(1,MVVIVEG), &
+       & PGP(1,MVVLAI), PCT, PGP(1,MVFZ0F), PGP(1,MVVZ0H), PGP(1,MVFZ0RLF), &
+       & PGP(1,MVFGETRL), PGP(1,MVFVRLAN), PGP(1,MVFVRLDI), PGP(1,MVVRSMIN), &
+       & PGP(1,MVFVEG), PGP(1,MVVHV), PGP(1,MVAESEA), PGP(1,MVAELAN), &
+       & PGP(1,MVAESOO), PGP(1,MVAEDES), PGP(1,MVO3ABC), &
+       & PSPT0, PSPT0L, PSPT0M, PTT0, PTT0L, PTT0M, PQT0, PQT0L, PQT0M, &
+       & PUT0, PVT0, PVORT0, PDIVT0, ZCVGQ, ZLCVQ, &
+       & PGP(1,MTRENU9), PGP(1,MTSLNU9), PGP(1,MWRENU9+1), PGP(1,MWRENU9), &
+       & PGP(1,MWRENU9+2), PGP(1,MQLINU9), PGP(1,MQLINU9+NCSS), PGP(1,MFSNNU9), &
+       & PDIFCQ, PDIFCQN, PDIFCQL, PDIFCS, PDIFTQ, PDIFTQN, PDIFTQL, &
+       & PDIFTS, PFCCQL, PFCCQN, PFCSQL, PFCSQN, PFCQNG, PFCQNNG, &
+       & PFCQLNG, PFPLCL, PFPLCN, PFPLSL, PFPLSN, PFRSO, PFRTH, &
+       & PSTRCU, PSTRCV, PSTRDU, PSTRDV, PSTRTU, PSTRTV, PSTRMU, PSTRMV, &
+       & PFRMH, PFCHOZ, PNEB, PQICE, PQLI, PRH, &
+       & PFCS, PFEVL, PFEVN, PFEVV, PFTR, PFLWSP, PFONTE, &
+       & PFGEL, PFGELS, PFRSODS, PFRSOPS, PFRSOPT, PFRTHDS, &
+       & PQS, PRUISL, PRUISP, PRUISS, &
+       & PUCLS, PVCLS, PTCLS, PQCLS, PRHCLS, &
+       & PCLCT, PCLCH, PCLCM, PCLCL, PCLCC, &
+       & ZFPLCH, ZFPLSH, &
+       & PGP(1,MVTCCH), PGP(1,MVSCCH), PGP(1,MVBCCH), PGP(1,MVPBLH) )
+
+    ELSE
+
+      ITDIA=1_JPRB 
+      CALL HL_APLPAR   ( KST    , KEND   , NPROMA ,&
+       & ITDIA  , NFLEVG  , KGL1   , KGL2   , IVCLIA ,&
+       & NVCLIS , NVCLIV ,&
+       & NSTEP  ,&
+       & NTSSG  , NCSS   ,&
+       & PVVEL0,&
+       & PHI9  , PRE9  , PHIF9 , PRE9F , PALPH9 , PGP(1,MVVARG)   ,&
+       & PGP(1,MVVD2)    ,&
+       & PDELP9(1,1),PGP(1,MVVIVEG),PGP(1,MVVLAI)   , PLNPR9 ,&
+       & PRDELP9,&
+       & PGP(1,MVVRSMIN) , PGP(1,MVVSAB  ) ,&
+       & PGP(1,MVVZ0H  ) , PGP(1,MVAESEA ) , PGP(1,MVAELAN ) ,&
+       & PGP(1,MVAESOO ) , PGP(1,MVAEDES ) , ZAESUL          ,&
+       & ZAEVOL          , PRCORI          ,&
+       & PUT9   , PVT9   , PTT9   , PQT9   , PIT9   , PLT9   ,&
+       & PST0   , PRT0   , PTKET0 ,&
+       & PCLF0, &
+       & PQVAT0, &
+       & PO3T9  ,&
+       & PVORT0 ,&
+       & PCP9 , ZCVGQ, ZCVGQL, ZCVGQI, ZCVGT, &
+       & PR9, PKOZO , ZFPLCH , ZFPLSH ,&
+       & PTENDU,  PTENDV,  ZTENDT,  ZTENDTKE,  ZTENDQ, &
+       & ZTENDQL, ZTENDQI, ZTENDH, &
+       & PGP(1,MVTCCH  ) , PGP(1,MVSCCH  ) , PGP(1,MVBCCH  ) ,&
+       & PGP(1,MVPBLH  ) , PGP(1,MFSNNU9 ) ,&
+       & PGP(1,MFSNNU9+1), PGP(1,MFSNNU9+2),&
+       & PGP(1,MTSLNU9 ) , PGP(1,MTRENU9 ) , PGP(1,MWRENU9+1) ,&
+       & PGP(1,MQLINU9 ) , PGP(1,MQLINU9+NCSS), PGP(1,MWRENU9 )  ,&
+       & PGP(1,MWRENU9+2),&
+       & PGP(1,MVVHV)    ,&
+       & PGP(1,MVREMTD ) , PGP(1,MVREMTU ) , PGP(1,MVRTRSW ) ,&
+       & PGECLO , PGESLO , PGP(1,MVVALV )  ,&
+       & PGP(1,MVFALBF ) , PGP(1,MVFALBSF) , PGP(1,MVFEMISF) ,&
+       & PGP(1,MVFGETRL) , PGP(1,MVFITM  ) , PGP(1,MVFVEG  ) ,&
+       & PGP(1,MVFZ0F  ) , PGP(1,MVFZ0RLF ),&
+       & PGP(1,MVFVRLAN) , PGP(1,MVFVRLDI) , PGP(1,MVO3ABC)  ,&
+       & PGP(1,MVRMOON) ,&
+       & ZMU0   , ZMU0LU , ZMU0M  , PGELAM, PGEMU  , PGM    ,&
+       & ZAC    , ZAC_HC , ZCOR   , ZMMU0  , PDHSF  ,&
+       & ZRAB3C , ZRAB3N , ZRAB4C , ZRAB4N , ZRAB6C , ZRAB6N ,&
+       & ZRAT1C , ZRAT1N , ZRAT2C , ZRAT2N , ZRAT3C , ZRAT3N ,&
+       & ZRAT4C , ZRAT4N , ZRAT5C , ZRAT5N ,&
+       & POROG  , &
+       & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS , PDIFTQ , PDIFTQN,&
+       & PDIFTQL,&
+       & PDIFTS , PFCCQL , PFCCQN , PFCSQL , PFCSQN , PFCQNG ,&
+       & PFCQNNG,&
+       & PFCQLNG, PFPLCL , PFPLCN , PFPLSL , PFPLSN , PFRSO  ,&
+       & PFRSOC ,&
+       & PFRTH  , PFRTHC , PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
+       & PSTRTU ,&
+       & PSTRTV , PSTRMU , PSTRMV , PFRMH  , ZFRMQ  , PFCHOZ ,&
+       & ZCPS   , ZLHS   ,&
+       & ZRS    , ZLH    , ZLSCPE , PNEB   , PQICE  , PQLI   ,&
+       & ZQSAT  ,&
+       & ZQW    , PRH    , ZTW    , PALB   , ZCD    , ZCDN   ,&
+       & ZCH    ,&
+       & ZC1    , ZC2    , PCT    , ZEMIS  , PFCHSP , PFCLL  ,&
+       & PFCLN  ,&
+       & PFCS   , ZFEVI  , PFEVL  , PFEVN  , PFEVV  , PFTR   ,&
+       & PFLWSP , PFONTE , PGP1(1,MTSNU1), PFGEL  , PFGELS ,&
+       & PFRSODS, PFRSOPS, PFRSOPT, PFRSOLU, PFRTHDS, &
+       & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,ZFTKE,&
+       & PGZ0   , PGZ0H  , ZNEIJ  , ZVEG   , PQS    ,&
+       & ZQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  ,&
+       & PTCLS  ,&
+       & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  ,&
+       & PCLCC  , PCAPE  , ICLPH  , PCLPH  , PUGST  , PVGST  ,&
+       & PIRCD  , PIRCL  , PWVCD  , PWVCL  ,&
+       & PDERNSHF,&
+       & 'HL_APLPAR' )  
+
+    ENDIF
+  ENDIF
 ENDIF
+
+! -----------------------------------------------------------
 
 !        2.3  Computes MOCON in the CLP.
 !             --------------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LARPHY)) THEN
+IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
 
   PMOCON(KST:KEND)=0.0_JPRB
   IF (LTWOTL) THEN
@@ -1180,7 +1414,7 @@ ENDIF
 !   for simplified physics.
 
 IF (LRCOEF.AND.(NSTEP == 1).AND.LLDIAB.AND.(.NOT.LDLADNMI) &
-   & .AND.(.NOT.LARPHY)) THEN
+   & .AND.(.NOT.LMPA)) THEN
   IFIELDSS=NG3SR*NFLEVG
   IFIELDST=NGMTR*(NFLEVG+1)
   CALL WRRADCOEF(KST,KEND,KSTGLO,KPCT,IFIELDSS,IFIELDST,&
@@ -1192,7 +1426,7 @@ ENDIF
 !       2.5   Ozone
 !             -----
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LOZONE.AND.(.NOT.LARPHY)) THEN
+IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LOZONE.AND.(.NOT.LMPA)) THEN
   ! * Caution: this part has not been yet validated relative
   !   to the GFL implementation, and LOZONE (the setup of
   !   which has not yet been updated) can be true only if
@@ -1224,7 +1458,7 @@ ENDIF
 !        2.7  Computation of tendencies T,u,v and Q.
 !             --------------------------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
+IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
 
   TSPHY = MAX(PDTPHY,1.0_JPRB)
 
@@ -1243,23 +1477,23 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
      & PFHSCL , PFHSCN , PFHSSL , PFHSSN ,&
      & PFHPCL , PFHPCN , PFHPSL , PFHPSN ,&
      & ZFHP   , ZFP    , ZFEPFP )  
-
+    
     CALL CPTEND( NPROMA, KST, KEND, NFLEVG,&
      & PDIFCQ , PDIFCQN, PDIFCQL, PDIFCS ,&
      & PDIFTQ , PDIFTQN, PDIFTQL, PDIFTS ,&
      & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
      & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
      & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
-     & PFRMH  , PFRSO  , PFRTH  ,&
+     & PFRMH  , PFRSO  , PFRTH  , ZFTKE  ,&
      & ZFHP   , ZFP    ,&
      & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
      & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-     & PRDELP0, PHIF0  , PCP0   ,&
-     & PUT0   , PVT0   , PTT0   ,&
+     & PRDELP0, &
      & PQT0   , PIT0   , PLT0   ,&
-     & PGP(1,MTRENU0 ) , PQS    , POROG  ,&
-     & PTENDU , PTENDV , ZTENDH ,&
-     & ZTENDQ , ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS )  
+     & PQS    ,&
+     & PTENDU , PTENDV , ZTENDH , ZTENDQ ,&
+     & ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS,&
+     & ZTENDTKE, ZTENDT ) 
 
   ELSE
 
@@ -1279,21 +1513,21 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
      & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
      & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
      & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
-     & PFRMH  , PFRSO  , PFRTH  ,&
+     & PFRMH  , PFRSO  , PFRTH  , ZFTKE  ,&
      & ZFHP   , ZFP    ,&
      & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
      & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-     & PRDELP9, PHIF9  , PCP9   ,&
-     & PUT9   , PVT9   , PTT9   ,&
+     & PRDELP9, &
      & PQT9   , PIT9   , PLT9   ,&
-     & PGP(1,MTRENU9)  , PQS    , POROG  ,&
-     & PTENDU , PTENDV , ZTENDH ,&
-     & ZTENDQ , ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS )  
+     & PQS    ,&
+     & PTENDU , PTENDV , ZTENDH , ZTENDQ ,&
+     & ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS,&
+     & ZTENDTKE, ZTENDT )
 
   ENDIF
 
-
 !        2.7.1  Diagnostics on physical tendencies
+!               ----------------------------------
 
   IF (CDCONF /= 'X') THEN
     IF ((GCHETN%LFREQD).OR.(GCHETN%LCOORD).OR.(GCHETN%LPROFV)) THEN
@@ -1306,15 +1540,14 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
         & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
         & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
         & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
-        & PFRMH  , PFRSO  , PFRTH  ,&
+        & PFRMH  , PFRSO  , PFRTH  ,         &
         & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
         & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-        & PRDELP0, PHIF0  , PCP0   ,&
-        & PUT0   , PVT0   , PTT0   ,&
-        & PQT0   , PIT0   , PLT0   ,&
-        & ZCPS   , PGP(1,MTRENU0 ) , PQS  , POROG  ,&
-        & PTENDU , PTENDV , ZTENDH , ZTENDQ , ZTENDQI, ZTENDQL,&
-        & ZTENDQR, ZTENDQS,&
+        & PRDELP0, PCP0   ,                  &
+        & PTT0   , PQT0   , PIT0   , PLT0   ,&
+        & ZCPS   , PGP(1,MTRENU0 ) , PQS    ,&
+        & PTENDU , PTENDV , ZTENDH , ZTENDQ ,&
+        & ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS,&
         & PGEMU  , PGELAM , PHI0   , PHIF0  )
       ELSE
         CALL CPCHET(  NPROMA, KST, KEND, NFLEVG, NSTEP,&
@@ -1325,15 +1558,14 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
         & PFCCQL , PFCCQN , PFCSQL , PFCSQN ,&
         & PFPLCL , PFPLCN , PFPLSL , PFPLSN ,&
         & PFPFPL , PFPFPN , PFPEVPL, PFPEVPN,&
-        & PFRMH  , PFRSO  , PFRTH  ,&
+        & PFRMH  , PFRSO  , PFRTH  ,         &
         & PSTRCU , PSTRCV , PSTRDU , PSTRDV ,&
         & PSTRTU , PSTRTV , PSTRMU , PSTRMV ,&
-        & PRDELP9, PHIF9  , PCP9   ,&
-        & PUT9   , PVT9   , PTT9   ,&
-        & PQT9   , PIT9   , PLT9   ,&
-        & ZCPS   , PGP(1,MTRENU9)  , PQS    , POROG  ,&
-        & PTENDU , PTENDV , ZTENDH , ZTENDQ , ZTENDQI, ZTENDQL,&
-        & ZTENDQR, ZTENDQS,&
+        & PRDELP9, PCP9   ,                  &
+        & PTT9   , PQT9   , PIT9   , PLT9   ,&
+        & ZCPS   , PGP(1,MTRENU9)  , PQS    ,&
+        & PTENDU , PTENDV , ZTENDH , ZTENDQ ,& 
+        & ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS,&
         & PGEMU  , PGELAM , PHI9   , PHIF9  )
       ENDIF
     ENDIF
@@ -1423,110 +1655,155 @@ IPG=(YG%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 IPTKE=(YTKE%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 IPEXT=(YEXT(1)%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LARPHY)) THEN
+IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LSIMPH).AND.(.NOT.LMPA)) THEN
 
   ! Calcul de T , Q et du Vent a l'instant 1
   IF (LSLAG) THEN
     IF (LTWOTL) THEN
       IF (LDLADVL.AND.LDLADVI) THEN
         IF (LDLADVR.AND.LDLADVS) THEN
-          CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
+          IF (LDLADVTKE) THEN
+             CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
            & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+           & ZTENDTKE, ZTENDT, &
            & PCP0, PDELP0(1,1), PTT0, PUT0, PVT0,&
            & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
            & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
            & PB1(1,MSLB1GFL9+IPR+1-NFLSA),PB1(1,MSLB1GFL9+IPS+1-NFLSA),&
-           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+           & PB1(1,MSLB1GFL9+IPTKE+1-NFLSA)) 
+           ELSE
+             CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
+           & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+           & ZTENDTKE, ZTENDT, &
+           & PCP0, PDELP0(1,1), PTT0, PUT0, PVT0,&
+           & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
+           & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
+           & PB1(1,MSLB1GFL9+IPR+1-NFLSA),PB1(1,MSLB1GFL9+IPS+1-NFLSA),&
+           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+           & PGFLT1(1,1,YTKE%MP1))  
+           ENDIF
         ELSE
           CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
            & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+           & ZTENDTKE, ZTENDT, &
            & PCP0, PDELP0(1,1), PTT0, PUT0, PVT0,&
            & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
            & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
            & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+           & PGFLT1(1,1,YTKE%MP1))  
         ENDIF
       ELSEIF ((.NOT.LDLADVL).AND.LDLADVI) THEN
         CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
          & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+         & ZTENDTKE, ZTENDT, &
          & PCP0, PDELP0(1,1), PTT0, PUT0, PVT0,&
          & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
          & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PGFLT1(1,1,YL%MP1),&
          & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+         & PGFLT1(1,1,YTKE%MP1))  
       ELSEIF (LDLADVL.AND.(.NOT.LDLADVI)) THEN
         CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
          & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+         & ZTENDTKE, ZTENDT, &
          & PCP0, PDELP0(1,1), PTT0, PUT0, PVT0,&
          & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
          & PGFLT1(1,1,YI%MP1),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
          & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+         & PGFLT1(1,1,YTKE%MP1))  
       ELSE
         CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
          & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+         & ZTENDTKE, ZTENDT, &
          & PCP0, PDELP0(1,1), PTT0, PUT0, PVT0,&
          & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
          & PGFLT1(1,1,YI%MP1),PGFLT1(1,1,YL%MP1),&
          & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+         & PGFLT1(1,1,YTKE%MP1))  
       ENDIF
     ELSE
       IF (LDLADVL.AND.LDLADVI) THEN
         IF (LDLADVR.AND.LDLADVS) THEN
-          CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
+          IF (LDLADVTKE) THEN
+            CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
            & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+           & ZTENDTKE, ZTENDT, &
            & PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
            & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
            & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
            & PB1(1,MSLB1GFL9+IPR+1-NFLSA),PB1(1,MSLB1GFL9+IPS+1-NFLSA),&
-           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+           & PB1(1,MSLB1GFL9+IPTKE+1-NFLSA))  
+          ELSE
+            CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
+           & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+           & ZTENDTKE, ZTENDT, &
+           & PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
+           & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
+           & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
+           & PB1(1,MSLB1GFL9+IPR+1-NFLSA),PB1(1,MSLB1GFL9+IPS+1-NFLSA),&
+           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+           & PGFLT1(1,1,YTKE%MP1))  
+          ENDIF
         ELSE
           CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
            & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+           & ZTENDTKE, ZTENDT, &
            & PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
            & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
            & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
            & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+           & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+           & PGFLT1(1,1,YTKE%MP1))  
         ENDIF
       ELSEIF ((.NOT.LDLADVL).AND.LDLADVI) THEN
         CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
          & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+         & ZTENDTKE, ZTENDT, &
          & PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
          & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
          & PB1(1,MSLB1GFL9+IPI+1-NFLSA),PGFLT1(1,1,YL%MP1),&
          & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+         & PGFLT1(1,1,YTKE%MP1))  
       ELSEIF (LDLADVL.AND.(.NOT.LDLADVI)) THEN
         CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
          & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+         & ZTENDTKE, ZTENDT, &
          & PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
          & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
          & PGFLT1(1,1,YI%MP1),PB1(1,MSLB1GFL9+IPL+1-NFLSA),&
          & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+         & PGFLT1(1,1,YTKE%MP1))  
       ELSE
         CALL CPUTQY( NPROMA, KST,KEND,NFLEVG, PDTPHY,&
          & ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+         & ZTENDTKE, ZTENDT, &
          & PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
          & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
          & PGFLT1(1,1,YI%MP1),PGFLT1(1,1,YL%MP1),&
          & PGFLT1(1,1,YR%MP1),PGFLT1(1,1,YS%MP1),&
-         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
+         & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA),&
+         & PGFLT1(1,1,YTKE%MP1))  
       ENDIF
     ENDIF
   ELSE
     CALL CPUTQY( NPROMA, KST,KEND, NFLEVG, PDTPHY,&
       &ZTENDH, ZTENDQ, ZTENDQI, ZTENDQL, ZTENDQR, ZTENDQS, PTENDU, PTENDV,&
+      & ZTENDTKE, ZTENDT, &
       &PCP9, PDELP9(1,1), PTT9, PUT9, PVT9,&
       &PFDIS, PGMVT1(1,1,YT1%MT),  PGFLT1(1,1,YQ%MP1),&
       &PGFLT1(1,1,YI%MP1), PGFLT1(1,1,YL%MP1),&
       &PGFLT1(1,1,YR%MP1), PGFLT1(1,1,YS%MP1),&
-      &PGMVT1(1,1,YT1%MU), PGMVT1(1,1,YT1%MV) )
+      &PGMVT1(1,1,YT1%MU), PGMVT1(1,1,YT1%MV),&
+      &PGFLT1(1,1,YTKE%MP1) )
   ENDIF
 ENDIF
-
 
 !        2.9a Evolution of precipitation fluxes
 !             ------------------------------------------
@@ -1546,11 +1823,26 @@ IF(LRRGUST) THEN
   ENDDO
 ENDIF
 
+!        2.9b Evolution of humidity amplitude YQVA
+!             (put values into the new time level,
+!             to be swapped later in routine "scan2mdm"
+!             Save cloud cover field.
+!             --------------------------------------------
 
+IF( LHL ) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      PGFLT1(JROF,JLEV,YQVA%MP1)=PQVAT0(JROF,JLEV)
+      PGFLT1(JROF,JLEV,YA%MP)=PCLF0(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
+!
 !        2.10  Surface variables.
 !              ------------------
 
-IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LARPHY)) THEN
+IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LMPA)) THEN
 
   CALL CPTENDS( NPROMA, KST, KEND, NFLEVG, NCSS, PDTPHY,&
    & PFPLCL, PFPLSL, PFPLCN, PFPLSN,&
@@ -1575,8 +1867,8 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LARPHY)) THEN
 
   IF(LNUDG)THEN
 
-! * Calculation of IPQ since the old pointers
-!   MSLB1[X]9 (=MSLB1GFL9+IP[X]) do not exist any longer in PTRSLB1.
+    ! * Calculation of IPQ since the old pointers
+    !   MSLB1[X]9 (=MSLB1GFL9+IP[X]) do not exist any longer in PTRSLB1.
     IPQ=(YQ%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 
     CALL CPNUDG ( NPROMA, KST,KEND, NFNUDG, NFLEVG,&
@@ -1592,6 +1884,18 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.LMPHYS.AND.(.NOT.LARPHY)) THEN
   ENDIF
 
 ENDIF
+
+!        2.11 Evolution of SDSAT and CVV (GY)
+!             --------------------------
+
+IF(LCVPGY) THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      PGFLT1(JROF,JLEV,YCVV%MP1)=PCVVT0(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
+
 
 !    -------------------------------------------------------------------
 
@@ -1859,13 +2163,12 @@ ENDIF
 !*       4.    AROME  physics.
 !              ---------------
 
-IF (LARPHY.AND.(.NOT.LDLADNMI)) THEN
+IF (LMPA.AND.(.NOT.LDLADNMI)) THEN
 
   !      4.1  CALL APL_AROME
   !           --------------
-
   IF(LTWOTL) THEN
-    CALL APL_AROME( KST  , KEND   , NPROMA ,&
+    CALL APL_AROME( KBL, KGPCOMP, KST  , KEND   , NPROMA ,&
      & 1      , NFLEVG , KGL1   , KGL2  , NSTEP  ,&
      & NTSSG   ,  PDTPHY,   &
      & PGEMU,PGELAM, POROG,PGM, ZMU0,ZMU0M,PGECLO,PGESLO,PGP(1,MVO3ABC),PGP(1,MVFITM),&
@@ -1879,9 +2182,11 @@ IF (LARPHY.AND.(.NOT.LDLADNMI)) THEN
      ! outputs
      & PCLF1,PSRC1,&
      & ZTENDT, ZTENDR, PTENDU, PTENDV,ZTENDW, ZTENDTKE,ZTENDEXT,&
-     & PGP(1,MVFALBF), PGP(1,MVFEMISF))  
+     & PFRTH, PFRSO, &
+     !---------------------------------------------------------------------
+     & PGP(1,MVFALBF), PGP(1,MVFEMISF),PEZDIAG)  
   ELSE    
-    CALL APL_AROME( KST  , KEND   , NPROMA ,&
+    CALL APL_AROME( KBL, KGPCOMP, KST  , KEND   , NPROMA ,&
      & 1      , NFLEVG , KGL1   , KGL2  , NSTEP  ,&
      & NTSSG   ,  PDTPHY,   &
      & PGEMU,PGELAM,POROG, PGM, ZMU0,ZMU0M,PGECLO,PGESLO,PGP(1,MVO3ABC),PGP(1,MVFITM),&
@@ -1895,7 +2200,9 @@ IF (LARPHY.AND.(.NOT.LDLADNMI)) THEN
      ! outputs
      & PCLF1,PSRC1,&
      & ZTENDT, ZTENDR, PTENDU, PTENDV,ZTENDW, ZTENDTKE,ZTENDEXT,&
-     & PGP(1,MVFALBF), PGP(1,MVFEMISF))  
+     & PFRTH, PFRSO, &
+     !---------------------------------------------------------------------
+     & PGP(1,MVFALBF), PGP(1,MVFEMISF),PEZDIAG)  
   ENDIF 
 
   !      4.2  COMPUTE THE PHYS. TENDENCY FOR "T" AND "w"
@@ -1905,7 +2212,7 @@ IF (LARPHY.AND.(.NOT.LDLADNMI)) THEN
     ! * case LVERTFE not yet coded.
     !   (in this case ZGWT1 must be computed at full levels and
     !   not at half levels)
-    CALL ABOR1(' MF_PHYS: case LVERTFE not yet coded if LARPHY=T!')
+    CALL ABOR1(' MF_PHYS: case LVERTFE not yet coded if LMPA=T!')
   ENDIF
 
   ZDT = PDTPHY

@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE DIAG_ISBA_INIT_n(HPROGRAM,KLU)
+      SUBROUTINE DIAG_ISBA_INIT_n(HPROGRAM,KLU,KSW)
 !     #####################
 !
 !!****  *DIAG_ISBA_INIT_n* - routine to initialize ISBA-AGS diagnostic variables
@@ -36,15 +36,23 @@
 !              ------------
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF
-USE MODD_ISBA_n,         ONLY : NPATCH, TTIME
+USE MODD_ISBA_n,         ONLY : NPATCH, TTIME, NGROUND_LAYER
 USE MODD_TYPE_DATE_SURF
-USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF,                        &
+USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,            &
                                 XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,             &
-                                XT2M, XQ2M, XZON10M, XMER10M,                    &
+                                XT2M, XQ2M, XHU2M,                               &
+                                XZON10M, XMER10M,                                &
+                                XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XQS,              &
+                                XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, XFMU, XFMV,&
                                 XAVG_RN, XAVG_H, XAVG_LE,                        &
                                 XAVG_GFLUX, XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,  &
-                                XAVG_T2M, XAVG_Q2M,                              &
-                                XAVG_ZON10M, XAVG_MER10M
+                                XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                   &
+                                XAVG_ZON10M, XAVG_MER10M,                        &
+                                XAVG_Z0, XAVG_Z0H, XAVG_QS,                      &
+                                XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,        &
+                                XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV
+
+
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
                                 XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,            &
                                 XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,                &
@@ -57,8 +65,9 @@ USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                 
                                 XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,        &
                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,    &
                                 TIME_BUDGETC, LSURF_EVAP_BUDGET, LSURF_BUDGETC
-USE MODD_DIAG_MISC_ISBA_n, ONLY : XHV, XAVG_HV,                                  &
-                                  LSURF_MISC_BUDGET
+USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET,                              &
+                                  XHV,     XSWI,     XPSNG,     XPSNV,     XPSN,  &
+                                  XAVG_HV, XAVG_SWI, XAVG_PSNG, XAVG_PSNV, XAVG_PSN
 !
 USE MODI_READ_SURF
 !
@@ -68,6 +77,7 @@ IMPLICIT NONE
 !              -------------------------
 !
 INTEGER, INTENT(IN)         :: KLU       ! size of arrays
+INTEGER, INTENT(IN)         :: KSW       ! spectral bands
 CHARACTER(LEN=6), INTENT(IN):: HPROGRAM  ! program calling
 !
 !*       0.2   Declarations of local variables
@@ -87,19 +97,52 @@ IF (LSURF_BUDGET) THEN
   ALLOCATE(XAVG_H            (KLU))
   ALLOCATE(XAVG_LE           (KLU))
   ALLOCATE(XAVG_GFLUX        (KLU))
+  ALLOCATE(XAVG_SWD          (KLU))
+  ALLOCATE(XAVG_SWU          (KLU))
+  ALLOCATE(XAVG_SWBD         (KLU,KSW))
+  ALLOCATE(XAVG_SWBU         (KLU,KSW))
+  ALLOCATE(XAVG_LWD          (KLU))
+  ALLOCATE(XAVG_LWU          (KLU))
+  ALLOCATE(XAVG_FMU          (KLU))
+  ALLOCATE(XAVG_FMV          (KLU))
   !
   XAVG_RN      = XUNDEF
   XAVG_H       = XUNDEF
   XAVG_LE      = XUNDEF
   XAVG_GFLUX   = XUNDEF
+  XAVG_SWD     = XUNDEF
+  XAVG_SWU     = XUNDEF
+  XAVG_SWBD    = XUNDEF
+  XAVG_SWBU    = XUNDEF
+  XAVG_LWD     = XUNDEF
+  XAVG_LWU     = XUNDEF
+  XAVG_FMU     = XUNDEF
+  XAVG_FMV     = XUNDEF
   !
-  ALLOCATE(XRN     (KLU,NPATCH))
-  ALLOCATE(XH      (KLU,NPATCH))
-  ALLOCATE(XGFLUX  (KLU,NPATCH))
+  ALLOCATE(XRN       (KLU,NPATCH))
+  ALLOCATE(XH        (KLU,NPATCH))
+  ALLOCATE(XGFLUX    (KLU,NPATCH))
+  ALLOCATE(XSWD      (KLU,NPATCH))
+  ALLOCATE(XSWU      (KLU,NPATCH))
+  ALLOCATE(XSWBD     (KLU,KSW,NPATCH))
+  ALLOCATE(XSWBU     (KLU,KSW,NPATCH))
+  ALLOCATE(XLWD      (KLU,NPATCH))
+  ALLOCATE(XLWU      (KLU,NPATCH))
+  ALLOCATE(XFMU      (KLU,NPATCH))
+  ALLOCATE(XFMV      (KLU,NPATCH))
   !
   XRN      = XUNDEF
   XH       = XUNDEF
   XGFLUX   = XUNDEF
+  XSWD     = XUNDEF
+  XSWU     = XUNDEF
+  XSWBD    = XUNDEF
+  XSWBU    = XUNDEF
+  XLWD     = XUNDEF
+  XLWU     = XUNDEF
+  XFMU     = XUNDEF
+  XFMV     = XUNDEF
+  !
 END IF
 !
 !* detailed surface energy budget
@@ -279,23 +322,27 @@ IF (N2M>=1) THEN
   ALLOCATE(XAVG_RI           (KLU))
   ALLOCATE(XAVG_T2M          (KLU))
   ALLOCATE(XAVG_Q2M          (KLU))
+  ALLOCATE(XAVG_HU2M         (KLU))
   ALLOCATE(XAVG_ZON10M       (KLU))
   ALLOCATE(XAVG_MER10M       (KLU))
   XAVG_RI      = XUNDEF
   XAVG_T2M     = XUNDEF
   XAVG_Q2M     = XUNDEF
+  XAVG_HU2M    = XUNDEF
   XAVG_ZON10M  = XUNDEF
   XAVG_MER10M  = XUNDEF
   !
   ALLOCATE(XRI     (KLU,NPATCH))
   ALLOCATE(XT2M    (KLU,NPATCH))
   ALLOCATE(XQ2M    (KLU,NPATCH))
+  ALLOCATE(XHU2M   (KLU,NPATCH))
   ALLOCATE(XZON10M (KLU,NPATCH))
   ALLOCATE(XMER10M (KLU,NPATCH))
   !
   XRI      = XUNDEF
   XT2M     = XUNDEF
   XQ2M     = XUNDEF
+  XHU2M    = XUNDEF
   XZON10M  = XUNDEF
   XMER10M  = XUNDEF
 END IF
@@ -304,32 +351,70 @@ END IF
 !
 IF (LSURF_MISC_BUDGET) THEN
   ALLOCATE(XAVG_HV           (KLU))
+  ALLOCATE(XAVG_PSNG         (KLU))
+  ALLOCATE(XAVG_PSNV         (KLU))
+  ALLOCATE(XAVG_PSN          (KLU))
+  !
+  ALLOCATE(XAVG_SWI          (KLU,NGROUND_LAYER))
   !
   XAVG_HV      = XUNDEF
+  XAVG_SWI     = XUNDEF
+  XAVG_PSNG    = XUNDEF
+  XAVG_PSNV    = XUNDEF
+  XAVG_PSN     = XUNDEF
   !
   ALLOCATE(XHV     (KLU,NPATCH))
+  ALLOCATE(XSWI    (KLU,NGROUND_LAYER,NPATCH))
+  ALLOCATE(XPSNG   (KLU,NPATCH))
+  ALLOCATE(XPSNV   (KLU,NPATCH))
+  ALLOCATE(XPSN    (KLU,NPATCH))
   !
   XHV      = XUNDEF
+  XSWI     = XUNDEF
+  XPSNG    = XUNDEF
+  XPSNV    = XUNDEF
+  XPSN     = XUNDEF
 END IF
 !
 !* transfer coefficients
 !
 IF (LCOEF) THEN
-  ALLOCATE(XAVG_CD           (KLU))
-  ALLOCATE(XAVG_CH           (KLU))
-  ALLOCATE(XAVG_CE           (KLU))
+  ALLOCATE(XAVG_CD   (KLU))
+  ALLOCATE(XAVG_CH   (KLU))
+  ALLOCATE(XAVG_CE   (KLU))
+  ALLOCATE(XAVG_Z0   (KLU))
+  ALLOCATE(XAVG_Z0H  (KLU))
   !
   XAVG_CD      = XUNDEF
   XAVG_CH      = XUNDEF
   XAVG_CE      = XUNDEF
+  XAVG_Z0      = XUNDEF
+  XAVG_Z0H     = XUNDEF
   !
-  ALLOCATE(XCD     (KLU,NPATCH))
-  ALLOCATE(XCH     (KLU,NPATCH))
-  ALLOCATE(XCE     (KLU,NPATCH))
+  ALLOCATE(XCD            (KLU,NPATCH))
+  ALLOCATE(XCH            (KLU,NPATCH))
+  ALLOCATE(XCE            (KLU,NPATCH))
+  ALLOCATE(XZ0_WITH_SNOW  (KLU,NPATCH))
+  ALLOCATE(XZ0H_WITH_SNOW (KLU,NPATCH))
   !
-  XCD      = XUNDEF
-  XCH      = XUNDEF
-  XCE      = XUNDEF
+  XCD            = XUNDEF
+  XCH            = XUNDEF
+  XCE            = XUNDEF
+  XZ0_WITH_SNOW  = XUNDEF
+  XZ0H_WITH_SNOW = XUNDEF
+END IF
+!
+!
+!* surface humidity
+!
+IF (LSURF_VARS) THEN
+  ALLOCATE(XAVG_QS   (KLU))
+  !
+  XAVG_QS      = XUNDEF
+  !
+  ALLOCATE(XQS            (KLU,NPATCH))
+  !
+  XQS            = XUNDEF
 END IF
 !
 !-------------------------------------------------------------------------------

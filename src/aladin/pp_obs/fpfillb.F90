@@ -59,7 +59,7 @@ USE YOMRFPDS , ONLY : NRFPOS   ,MOFPTR
 USE YOMFPSC2 , ONLY : NFPROMA
 USE YOMFPDIM , ONLY : NFPBFOUT
 USE YOMPHY   , ONLY : LSOLV
-USE YOMARPHY , ONLY : LGROUND
+USE YOMARPHY , ONLY : LMSE
 USE YOMFPG   , ONLY : LFPOSHOR
 
 IMPLICIT NONE
@@ -323,7 +323,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ENDDO
       ELSE
 !         Compute Wsmax
-        IF (LSOLV.OR.LGROUND) THEN
+        IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
             CL_ACSOLW='ACSOLW '
@@ -360,7 +360,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ENDDO
       ELSE
 !         Biperiodicization of Wsf/Wsmax
-        IF (LSOLV.OR.LGROUND) THEN
+        IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
             CL_ACSOLW='ACSOLW '
@@ -385,7 +385,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ENDDO
       ELSE
 !         Compute Wpmax
-        IF (LSOLV.OR.LGROUND) THEN
+        IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
             CL_ACSOLW='ACSOLW '
@@ -422,7 +422,7 @@ CASE ('G','P') ! Fill row with fields from physics
         ENDDO
       ELSE
 !         Biperiodicization of Wdf/Wdmax
-        IF (LSOLV.OR.LGROUND) THEN
+        IF (LSOLV.OR.LMSE) THEN
 !           ISBA option
           IF (LLARG .AND. LLD2 .AND. LLSM .AND. LLIVG .AND. LLSAB) THEN
             CL_ACSOLW='ACSOLW '

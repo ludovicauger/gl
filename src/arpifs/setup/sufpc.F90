@@ -23,7 +23,7 @@ USE YOMFPC   , ONLY : CFPDIR   ,CFPFMT   ,CFPIDEN  ,CFPDOM   ,&
  & RFPCORR  ,LFPSPEC  ,RFPVCAP  ,LFITP    ,&
  & LFITT    ,LFITV    ,LFPQ     ,&
  & LFPNHPD  ,LFPNHVD  ,LFPNHVW  ,RFPCSAB  ,RFPCD2   ,&
- & LFPMOIS  ,&
+ & LFPMOIS  ,LMOCONVAR ,&
  & NFPINCR  ,NFPCAPE  ,LTRACEFP ,LFPCNT   ,LASQ     ,&
  & NFPINDYN ,NFPINPHY ,LFPRH100 ,NFPLAKE  ,NFPSURFEX
 USE YOMAFN   , ONLY : GFP_PHYDS ,TFP_FIS  ,GFP_GFIS ,GFP_ST   ,GFP_RDST   , &
@@ -43,7 +43,7 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMFA    , ONLY : NVGRIB
 USE YOM_YGFL , ONLY : YO3
-USE YOMARPHY , ONLY : LGROUND
+USE YOMARPHY , ONLY : LMSE
 
 !**** *SUFPC*  - INITIALIZE FULL POST PROCESSING (scientif. and techn. options)
 
@@ -127,6 +127,7 @@ USE YOMARPHY , ONLY : LGROUND
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !    G. Hello     : 05-04-25 lground specificities (Arome + ee927)
 !    R. El Khatib : 05-03-23 NFPSURFEX NFPMASK
+!    Y. Seity     : 06-07-10 LMSE = T in case NFPSURFEX=1
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -264,6 +265,7 @@ RFPCD2=0.001_JPRB
 LFITP=.TRUE.
 LFITT=.TRUE.
 LFITV=.TRUE.
+LMOCONVAR=.FALSE.
 
 IF (LECMWF) THEN
   NFP3DF=0
@@ -387,7 +389,11 @@ IF (LFPSPEC) THEN
       NFPCT0=-2
     ENDIF
 !         Special initialization for the first part : 
-    IF (NFPSURFEX==1) NFPMASK=2
+    IF (NFPSURFEX==1) THEN
+       NFPMASK=2
+       LMSE=.TRUE.
+    ENDIF
+
     NFPGRIB=0
     IF (.NOT.LECMWF) THEN
       LFPLOSP=.FALSE.
@@ -765,7 +771,7 @@ ENDIF
 !      Case of ISBA fields    
 
 IF (NFPCLI == 3) THEN
-  IF (LMPHYS.AND..NOT.LSOLV.AND..NOT.LGROUND) THEN
+  IF (LMPHYS.AND..NOT.LSOLV.AND..NOT.LMSE) THEN
     IERR=IERR+1
     WRITE(NULOUT,FMT='('' POST-PROCESSING OF ISBA FIELDS '',&
      & ''IS NOT ALLOWED WITHOUT ISBA FILE'')')   

@@ -8,7 +8,7 @@ USE YOMDIM   , ONLY : NDGLG     ,NDGNH    ,NSMAX    ,NSMIN    ,&
  & NDLSUR   ,NDGSAG   ,NDGENG  
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NULDILA  ,NULCONT  ,NULROTC
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LFPART2  ,LELAM,&
- & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ
+ & LRETCFOU ,LWRTCFOU ,LOBSC1, LSCREEN, LIFSTRAJ, LSFORC
 USE YOMGEM   , ONLY :    RMUCEN   ,RSTRET
 USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
@@ -80,6 +80,7 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !      SUOPH  - INITIALISE INPUT/OUTPUT HANDLING
 !      SUDIF  - INITIALISE INPUT/OUTPUT HANDLING
 !      SUDYN  - INITIALISE DYNAMICS
+!      SULSFORC  - INITIALISE LARGE SCALE FORCINGS
 !      SUMCC  - INITIALIZE SPECIAL KEYS FOR THE CLIMATE VERSION
 !      SUPHY  - INITIALISE PHYSICS
 !      SURES  - Initialize restart
@@ -193,7 +194,8 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !        K. Yessad     : 04-07-06  Merge Aladin SUEIOS into Arpege/IFS SUIOS.
 !        P. Termonia   : 04-08-31  - add call to SUMCUF
 !        R. Buizza     : 09-03-05 Add call to SUVAREPS to initialize VAREPS
-         !        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
+!        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
+!        S. Malardel   : 06-06-06 Add call to SULSFORC
 !     ------------------------------------------------------------------
 #endif
 
@@ -272,6 +274,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sulap.intfb.h"
 #include "sulcz.intfb.h"
 #include "sulfi.intfb.h"
+#include "sulsforc.intfb.h"
 #include "sumcc.intfb.h"
 #include "sumddh.intfb.h"
 #include "sumode3.intfb.h"
@@ -499,6 +502,10 @@ WRITE(NULOUT,*) '---- Set up model dynamics ----------',CLINE
 CALL SUDYN(NULOUT)
 IF (LELAM) CALL SUEDYN
 CALL GSTATS(1902,1)
+
+!*    Initialize Large Scale Forcings
+WRITE(NULOUT,*) '---- Set up large scale forcings ----------',CLINE
+IF (LSFORC) CALL SULSFORC(NULOUT)
 
 IF(NPHYINT > 0)CALL SUCOAPHY
 

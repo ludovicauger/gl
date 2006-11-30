@@ -420,7 +420,7 @@ c Find the rows overlapped in this product
           rlon = values(11+iadd)
 	  dlat=rlat-rlatnew
 	  rlatmean=(rlat+rlatnew)*0.5
-	  dlon=amod(rlon-rlonnew+720.,360.)
+	  dlon=mod(rlon-rlonnew+720.,360.)
 	  if (dlon.gt.180.) dlon=dlon-360.
 	  du=dlon*cos(rlatmean*deg2rad)*deg2km
 	  dv=dlat*deg2km

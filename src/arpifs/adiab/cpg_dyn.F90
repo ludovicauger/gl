@@ -7,6 +7,7 @@ SUBROUTINE CPG_DYN( &
  & KST,KEND,KSTGLO, &
  & LDLADNMI, &
  & PDT, &
+ & PSLHDA,PSLHDD0, &
  & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM, &
  & PRE0,PRE0F,PRDELP0,PLNPR0, &
@@ -59,6 +60,9 @@ SUBROUTINE CPG_DYN( &
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
+!        PSLHDA    : Scaling factor of the deformation in f(d) function
+!                    (including the model resolution correction)
+!        PSLHDD0   :  Treshold for deformation tensor enhancement
 !        PGM       : mapping factor.
 !        PGNORDL   : zonal component ("Gnordl") of the unit vector
 !                    directed towards the true North pole.
@@ -185,6 +189,8 @@ SUBROUTINE CPG_DYN( &
 !   Modified 2004-11 F. Vana - MSLB[1,2]DEF0 replaced by MSLB2KAPPA
 !   12-Jan-2005 K. Yessad: GNHPDVD replaced by GP./GNH. routines in CPG_GP.
 !   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL
+!   06-Jun-2006 S. Malardel: add calls for large scale forcing (CALL CP_FORCING)
+!   08-Jun-2006 F. Vana   PSLHDA and PSLHDD0 fields to LACDYN
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -194,12 +200,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEPHY   , ONLY : LEPHYS
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVERCOR  ,LPC_OLD  ,&
- & LPC_FULL 
+ & LPC_FULL, LSFORC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NPROMNH_GWADV ,&
  & NFLSA    ,NFGPNH
 USE YOMDYN   , ONLY : NCURRENT_ITER
-USE YOM_YGFL , ONLY : YGFL     ,YQ
+USE YOM_YGFL , ONLY : YGFL , YQ, YFORC
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOPHLC   , ONLY : LSPHLC
@@ -236,6 +242,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(NPROMA) 
@@ -309,6 +317,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "cpeuldyn.intfb.h"
+#include "cp_forcing.intfb.h"
 #include "gnhsim.intfb.h"
 #include "lacdyn.intfb.h"
 #include "vdiflcz.intfb.h"
@@ -371,6 +380,7 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
    & PRE0,&
    & PKAP0,&
    & PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
+   & PSLHDA,PSLHDD0,&
    & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,&
    & POROG,POROGL,POROGM,&
    & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y0,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
@@ -416,7 +426,18 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
    & PB2(1,MSLB2KAPPA),&
    & 'LACDYN')  
 
-!*       2.2   Simple physics.
+!*       2.2   Add large scale forcing for SCUM (Single Column Unified Model)
+
+  ! A centered scheme is used for SL3TL and an uncentered scheme is used for
+  ! SL2TL (RHS at time "t" for predictor step, provisional "t+dt" step for
+  ! corrector step).
+  IF (LSFORC) THEN
+    CALL CP_FORCING (KST, KEND, PDT, PGFL(1,1,YFORC(1)%MP), &
+     & PGMV(1,1,YT0%MU), PGMV(1,1,YT0%MV), &
+     & PGMVT1(1,1,YT1%MU), PGMVT1(1,1,YT1%MV), PGMVT1(1,1,YT1%MT), PGFLT1(1,1,YQ%MP) )
+  ENDIF
+
+!*       2.3   Simple physics.
 
   IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     IF (LTWOTL) THEN
@@ -502,7 +523,16 @@ IF ( &
    ! --- INPUT-TEST -----------------------------------------------
    & 'CPEULDYN')  
 
-!*       3.2   Simple physics.
+!*       3.2   Add large scale forcing for SCUM (Single Column Unified Model)
+
+  ! A centered scheme is used for EUL.
+  IF (LSFORC) THEN
+    CALL CP_FORCING (KST, KEND, PDT, PGFL(1,1,YFORC(1)%MP), &
+     & PGMV(1,1,YT0%MU), PGMV(1,1,YT0%MV), &
+     & PGMVT1(1,1,YT1%MU), PGMVT1(1,1,YT1%MV), PGMVT1(1,1,YT1%MT), PGFLT1(1,1,YQ%MP) )
+  ENDIF
+
+!*       3.3   Simple physics.
 
   IF ((.NOT.LDLADNMI).AND.(.NOT.(LMPHYS.OR.LEPHYS)).AND.LSPHLC) THEN
     CALL VDIFLCZ (KST,KEND,NPROMA,NFLEVG,&

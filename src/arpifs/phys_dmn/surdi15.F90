@@ -44,6 +44,7 @@ SUBROUTINE SURDI15
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       05-12-2005 greenhouse gases variables (M.Deque)
+!        A.Alias       13-06-2006 RI0 value can be changed via namscen.h
 
 !     ------------------------------------------------------------------
 
@@ -51,6 +52,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 
+USE YOMCST   , ONLY : RI0
 USE YOMRDI15 , ONLY : RSDTSN15 ,RRAE15   ,RMU0015  ,RALBICE15,&
  & RALBSEA15,RALBSNM15,RALBSNO15,RCARDI15 ,REMISS15 ,&
  & RSNOWAL15,RVLBDC15 ,RCH415   ,RN2O15   ,RCFC1115 ,&
@@ -104,8 +106,8 @@ READ       (NULNAM, NAMSCEN)
 WRITE(NULOUT,'( &
  & '' CO2   = '',E14.7,'' CH4   = '',E14.7 &
  & ,'' N2O   = '',E14.7,'' CFC11 = '',E14.7 &
- & ,'' CFC12 = '',E14.7 &
- & )') XCARDI,XCH4,XN2O,XCFC11,XCFC12  
+ & ,'' CFC12 = '',E14.7,'' RI0 = '',E14.7 &
+ & )') XCARDI,XCH4,XN2O,XCFC11,XCFC12,RI0  
 
 RCARDI15  = XCARDI*ZCO2MWG/ZAIRMWG
 RCH415    = XCH4*ZCH4MWG/ZAIRMWG

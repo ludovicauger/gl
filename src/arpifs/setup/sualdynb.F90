@@ -5,14 +5,15 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPRINTLEV,LNHDYN   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NF3D  
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
+USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NF3D     ,NSPEC
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,GMR      ,RDHI     ,&
  & SCGMAP   ,SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,&
  & SIHEGB   ,SIHEGB2  ,&
- & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
+ & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     ,SLHDA    ,SLHDD0
 USE YOM_YGFL , ONLY : YGFL
+USE YOMGEM   , ONLY : NGPTOT
 
 #ifdef DOC
 
@@ -53,6 +54,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
 !        F. Vana 15-Feb-2005: Split of the global LSLHD key.
 !        K. Yessad (Dec 2005): Horizontal diffusion for stretched NH model.
+!        F. Vana 08-Jun-2006 : Two new arrays for SLHD
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 #endif
@@ -78,14 +81,14 @@ IU = NULOUT
 
 ! * Semi-implicit scheme for ARPEGE stretched geometry.
 IF (LSIDG) THEN
-  ALLOCATE(SCGMAP((NSMAX+1)*(NSMAX+2)/2,3))
+  ALLOCATE(SCGMAP(NSPEC,3))
   IF(LLP)WRITE(IU,9) 'SCGMAP   ',SIZE(SCGMAP),SHAPE(SCGMAP)
-  ALLOCATE(SIHEG(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3))
+  ALLOCATE(SIHEG(NFLEVG,NSPEC,3))
   IF(LLP)WRITE(IU,9) 'SIHEG    ',SIZE(SIHEG),SHAPE(SIHEG)
   ALLOCATE(SIHEG2(NFLEVG,NSMAX+1,2:3))
   IF(LLP)WRITE(IU,9) 'SIHEG2   ',SIZE(SIHEG2),SHAPE(SIHEG2)
   IF (LNHDYN) THEN
-    ALLOCATE(SIHEGB(NFLEVG,(NSMAX+1)*(NSMAX+2)/2,3))
+    ALLOCATE(SIHEGB(NFLEVG,NSPEC,3))
     IF(LLP)WRITE(IU,9) 'SIHEGB   ',SIZE(SIHEGB),SHAPE(SIHEGB)
     ALLOCATE(SIHEGB2(NFLEVG,NSMAX+1,2:3))
     IF(LLP)WRITE(IU,9) 'SIHEGB2  ',SIZE(SIHEGB2),SHAPE(SIHEGB2)
@@ -94,9 +97,9 @@ ENDIF
 
 ! * Horizontal diffusion scheme.
 IF (LSTRHD) THEN
-  ALLOCATE(GMR   ((NSMAX+1)*(NSMAX+2)/2,2))
+  ALLOCATE(GMR   (NSPEC,2))
   IF(LLP)WRITE(IU,9) 'GMR      ',SIZE(GMR),SHAPE(GMR)
-  ALLOCATE(RDHI  (NFLEVL*NF3D+1,(NSMAX+1)*(NSMAX+2)/2,3))
+  ALLOCATE(RDHI  (NFLEVL*NF3D+1,NSPEC,3))
   IF(LLP)WRITE(IU,9) 'RDHI     ',SIZE(RDHI),SHAPE(RDHI)
 
   ! * Compute the number of prognostic variables on which the HDS
@@ -108,7 +111,7 @@ IF (LSTRHD) THEN
   IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) IVTHS=IVTHS+1
   IL=IVTHS*NFLEVL
   IF(IVTHS>0) THEN
-    ALLOCATE(RDHS  (IL,(NSMAX+1)*(NSMAX+2)/2,3))
+    ALLOCATE(RDHS  (IL,NSPEC,3))
     IF(LLP)WRITE(IU,9) 'RDHS     ',SIZE(RDHS),SHAPE(RDHS)
   ENDIF
 ENDIF
@@ -137,6 +140,12 @@ ENDIF
 IF(LSLHD_SVD.AND.LNHDYN) THEN
   ALLOCATE(RDSVD(NFLEVL,0:NSMAX))
   IF(LLP)WRITE(IU,9) 'RDSVD    ',SIZE(RDSVD),SHAPE(RDSVD)
+ENDIF
+
+! * SLHD scheme
+IF(LSLHD) THEN
+  ALLOCATE(SLHDA(NGPTOT))
+  ALLOCATE(SLHDD0(NGPTOT))
 ENDIF
 
 !     ------------------------------------------------------------------

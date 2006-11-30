@@ -299,6 +299,8 @@ SAVE
 ! LPC_NESC - non-extrapolating two-time level SL SI scheme
 !          - X(t+dt/2) = X(t) during predictor
 
+!========== FORCING SWITCH ====================================================
+! LSFORC - switch to activate the large scale forcings in setup and cpg
 !==============================================================================
 
 ! * Parameters:
@@ -430,6 +432,8 @@ LOGICAL :: LMPDIAG
 LOGICAL ::  LPC_FULL
 LOGICAL ::  LPC_OLD
 LOGICAL ::  LPC_NESC
-
+!
+! * FORCING
+LOGICAL ::  LSFORC
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

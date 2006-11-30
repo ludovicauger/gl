@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE DIAG_MISC_ISBA_n(PTSTEP,KMASK,KSIZE,KPATCH)
+SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT, PTSTEP,KMASK,KSIZE,KPATCH)
 !     ###############################################################################
 !
 !!****  *DIAG_MISC-ISBA_n * - additional diagnostics for ISBA
@@ -26,9 +26,9 @@ SUBROUTINE DIAG_MISC_ISBA_n(PTSTEP,KMASK,KSIZE,KPATCH)
 !
 !
 !
-USE MODD_PACK_DIAG_ISBA,      ONLY : XP_HV
-USE MODD_DIAG_MISC_ISBA_n,    ONLY : XHV,            &
-                                     LSURF_MISC_BUDGET
+USE MODD_PACK_DIAG_ISBA,      ONLY : XP_HV, XP_SWI, XP_PSNG, XP_PSNV, XP_PSN
+USE MODD_DIAG_MISC_ISBA_n,    ONLY : LSURF_MISC_BUDGET,                       &
+                                     XHV, XSWI, XPSNG, XPSNV, XPSN                                     
 !
 IMPLICIT NONE
 !
@@ -39,6 +39,10 @@ INTEGER, INTENT(IN)               :: KSIZE, KPATCH
 !
 INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 !
+REAL, DIMENSION(:,:),  INTENT(IN) :: PWG           ! soil water content profile (m3/m3)
+REAL, DIMENSION(:,:),  INTENT(IN) :: PWFC          ! field capacity profile (m3/m3)
+REAL, DIMENSION(:,:),  INTENT(IN) :: PWWILT        ! wilting point  profile (m3/m3)
+!
 INTEGER :: JJ, JI
 !
 !*      0.2    declarations of local variables
@@ -48,12 +52,21 @@ INTEGER :: JJ, JI
 !
 !
 IF (LSURF_MISC_BUDGET) THEN
+  !
+  XP_SWI(:,:) = (PWG(:,:) - PWWILT(:,:)) / (PWFC(:,:) - PWWILT(:,:))
+  !
   DO JJ=1,KSIZE
-     JI                          =  KMASK         (JJ)
+     JI                     =  KMASK         (JJ)
      !
      XHV      (JI, KPATCH)  =  XP_HV         (JJ)
+     XPSNG    (JI, KPATCH)  =  XP_PSNG       (JJ)
+     XPSNV    (JI, KPATCH)  =  XP_PSNV       (JJ)
+     XPSN     (JI, KPATCH)  =  XP_PSN        (JJ)
+     !
+     XSWI     (JI,:,KPATCH)  =  XP_SWI        (JJ,:)
      !
   END DO
+!
 END IF
 !
 !-------------------------------------------------------------------------------------

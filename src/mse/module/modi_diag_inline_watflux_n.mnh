@@ -6,7 +6,7 @@ INTERFACE
 !
        SUBROUTINE DIAG_INLINE_WATFLUX_n (PTA, PTS, PQA, PPA, PPS, PRHOA, PZONA, PMERA, &
                                          PHT, PHW,                                     &
-                                         PCD, PCDN, PCH, PRI, PHU, PZ0H,               &
+                                         PCD, PCDN, PCH, PRI, PHU, PZ0, PZ0H, PQSAT,   &
                                          PSFTH, PSFTQ, PSFZON, PSFMER,                 &
                                          PDIR_SW, PSCA_SW, PLW,                        &
                                          PDIR_ALB, PSCA_ALB, PEMIS, PTRAD              )
@@ -26,7 +26,9 @@ REAL, DIMENSION(:), INTENT(IN) :: PCDN   ! neutral drag coefficient
 REAL, DIMENSION(:), INTENT(IN) :: PCH    ! drag coefficient for heat
 REAL, DIMENSION(:), INTENT(IN) :: PRI    ! Richardson number
 REAL, DIMENSION(:), INTENT(IN) :: PHU    ! near-surface humidity
+REAL, DIMENSION(:), INTENT(IN) :: PZ0    ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN) :: PZ0H   ! roughness length for heat
+REAL, DIMENSION(:), INTENT(IN) :: PQSAT  ! humidity at saturation
 REAL, DIMENSION(:), INTENT(IN) :: PSFZON ! zonal friction
 REAL, DIMENSION(:), INTENT(IN) :: PSFMER ! meridian friction
 REAL, DIMENSION(:), INTENT(IN) :: PSFTH  ! heat flux  (W/m2)

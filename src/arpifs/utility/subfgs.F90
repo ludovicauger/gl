@@ -45,6 +45,7 @@ SUBROUTINE SUBFGS
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        G. Radnoti :  03-Dec-2004 Backward propagation in 3DFGAT
 !        Y.Tremolet    24-Jul-2004 Model Error
+!        A.Trojakova   2-Jul-2006  Phasing CY31T1 (fix for ALADIN 3DVAR)
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPRB, JPIM
@@ -66,6 +67,7 @@ USE YOMGMV   , ONLY : YT5
 USE MODEL_ERROR, ONLY: NDIM_MODERR, GPMODERR, GPFGMODERR
 USE GRIDPOINT_FIELDS
 USE YOMTS , ONLY : TSCVX  ,TSCVX5
+USE TRAJ_DATA, ONLY: LTRAJGP
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM) :: JJ, JGFL, ISTEP0
@@ -110,7 +112,8 @@ ELSE
 
 !     3-D GRIDPOINT FIELDS
 
-  IF (YGFL%NUMFLDS5 > 0) THEN
+! temporary fix due to abort in GET_TRAJ_GRID for LTRAJGP=F
+  IF (YGFL%NUMFLDS5 > 0 .AND. LTRAJGP ) THEN
     IF (LLPRINT) THEN
       WRITE(NULOUT,'(A,I4)') &
        & ' SUBFGS : STATISTICS FOR ALL GFL FIELDS',YGFL%NUMFLDS

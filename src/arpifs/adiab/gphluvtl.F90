@@ -1,18 +1,12 @@
-SUBROUTINE GPHLUVTL(KPROMA,KSTART,KPROF,&
- & PUT5,PVT5,&
- & PLHU5,PLHV5,PWW5,&
- & POROGL,POROGM,&
- & POROGLL,POROGMM,POROGLM,&
- & PVORT5,PDIVT5,&
- & PUT5L,PVT5L,&
- & PALPH5,PTT5,PRRED5,&
- & PUT0,PVT0,&
- & PLHU0,PLHV0,PWW0,&
- & PVORT0,PDIVT0,&
- & PUT0L,PVT0L,&
- & PALPH0,PTT0,PRRED0,CDLOCK )  
+SUBROUTINE GPHLUVTL(&
+ ! --- INPUT -----------------------------------------------------------------
+ & KPROMA,KSTART,KPROF,PUT5,PVT5,PWW5,PWW0,PUT0,PVT0,&
+ ! --- OUTPUT ----------------------------------------------------------------
+ & PLHU0,PLHV0,&
+ ! --- INPUT-TEST ------------------------------------------------------------
+ & CDLOCK )
 
-!**** *GPHLUVTL* - wind components calculation in half-levels
+!**** *GPHLUVTL* - wind components calculation in half-levels (tangent linear)
 
 !     Purpose.
 !     --------
@@ -21,12 +15,12 @@ SUBROUTINE GPHLUVTL(KPROMA,KSTART,KPROF,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPHLUVTL(
+!        *CALL* *GPHLUVTL()
 
 !        Explicit arguments :
 !        --------------------
 
-!         See CPG_GP for comments.
+!         See GPHLUV for comments.
 
 !        Implicit arguments : none.
 !        --------------------
@@ -54,11 +48,14 @@ SUBROUTINE GPHLUVTL(KPROMA,KSTART,KPROF,&
 !   Modified 02-07-02 by C. Fischer : remove computation of trajectory
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+!   21-Mar-2006 K. Yessad  debugging, rewrite according to the direct code.
 ! End Modifications
 !---------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYN   , ONLY : LVERAVE_HLUV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !     ------------------------------------------------------------------
@@ -70,38 +67,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)                  :: PLHU5(KPROMA,0:NFLEVG) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PLHV5(KPROMA,0:NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGMM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHU0(KPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLHV0(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRRED0(KPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
-
-REAL(KIND=JPRB) :: ZWL1U5, ZWL1U0
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -122,68 +96,84 @@ IF(CDLOCK /= 'GPHLUVTL') CALL ABOR1('GPHLUVTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-DO JROF=KSTART,KPROF
-  DO JLEV=1, NFLEVG - 1
+IF (LVERTFE) THEN
+  ! * case LVERTFE not yet coded.
+  !   For lvertfe=true no half level wind must be computed, the code must use
+  !    only full level winds and the proper discretisation of "dV/d eta"
+  !    has to be coded.
+  CALL ABOR1(' GPHLUVTL: case LVERTFE not yet coded!')
+ENDIF
 
-    ZWL1U5=PWW5(JROF,JLEV)
-    ZWL1U0=PWW0(JROF,JLEV)
-    PLHU0(JROF,JLEV) = ZWL1U5*PUT0(JROF,JLEV)+&
-     & ZWL1U0*PUT5(JROF,JLEV)+ &
-     & (1.0_JPRB-ZWL1U5)*PUT0(JROF,JLEV+1)-&
-     & PUT5(JROF,JLEV+1)*ZWL1U0  
-    PLHV0(JROF,JLEV) = ZWL1U5*PVT0(JROF,JLEV)+&
-     & ZWL1U0*PVT5(JROF,JLEV)+ &
-     & (1.0_JPRB-ZWL1U5)*PVT0(JROF,JLEV+1)-&
-     & PVT5(JROF,JLEV+1)*ZWL1U0  
+!     ------------------------------------------------------------------
 
+!*    1. General case:
+
+DO JLEV=1, NFLEVG - 1
+  DO JROF=KSTART,KPROF
+    PLHU0(JROF,JLEV) = PWW5(JROF,JLEV)*PUT0(JROF,JLEV)+&
+     & (1.0_JPRB-PWW5(JROF,JLEV))*PUT0(JROF,JLEV+1)&
+     & +(PUT5(JROF,JLEV)-PUT5(JROF,JLEV+1))*PWW0(JROF,JLEV)
+    PLHV0(JROF,JLEV) = PWW5(JROF,JLEV)*PVT0(JROF,JLEV)+&
+     & (1.0_JPRB-PWW5(JROF,JLEV))*PVT0(JROF,JLEV+1)&
+     & +(PVT5(JROF,JLEV)-PVT5(JROF,JLEV+1))*PWW0(JROF,JLEV)
   ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------
 
-DO JROF=KSTART,KPROF
+!*    2. Top half levels: wind
 
-  !* Top half levels: wind
+IF (LVERAVE_HLUV) THEN
 
   !* 3:
-  PLHU0(JROF,3)=(2.0_JPRB*PLHU0(JROF,3)+PLHU0(JROF,2))/3._JPRB
-  PLHV0(JROF,3)=(2.0_JPRB*PLHV0(JROF,3)+PLHV0(JROF,2))/3._JPRB
+  PLHU0(KSTART:KPROF,3)=&
+   & (2.0_JPRB*PLHU0(KSTART:KPROF,3)+PLHU0(KSTART:KPROF,2))/3._JPRB
+  PLHV0(KSTART:KPROF,3)=&
+   & (2.0_JPRB*PLHV0(KSTART:KPROF,3)+PLHV0(KSTART:KPROF,2))/3._JPRB
 
   !* 2:
-  PLHU0(JROF,2)=(2.0_JPRB*PLHU0(JROF,1)+PLHU0(JROF,2))/3._JPRB
-  PLHV0(JROF,2)=(2.0_JPRB*PLHV0(JROF,1)+PLHV0(JROF,2))/3._JPRB
+  PLHU0(KSTART:KPROF,2)=&
+   & (2.0_JPRB*PLHU0(KSTART:KPROF,1)+PLHU0(KSTART:KPROF,2))/3._JPRB
+  PLHV0(KSTART:KPROF,2)=&
+   & (2.0_JPRB*PLHV0(KSTART:KPROF,1)+PLHV0(KSTART:KPROF,2))/3._JPRB
 
   !* 1:
-  PLHU0(JROF,1) = PUT0(JROF,1)
-  PLHV0(JROF,1) = PVT0(JROF,1)
+  PLHU0(KSTART:KPROF,1) = PUT0(KSTART:KPROF,1)
+  PLHV0(KSTART:KPROF,1) = PVT0(KSTART:KPROF,1)
 
-  !* 0:
-  PLHU0(JROF,0) = PUT0(JROF,1)
-  PLHV0(JROF,0) = PVT0(JROF,1)
+ENDIF
 
-  !* Bottom half levels: wind
+!* 0:
+PLHU0(KSTART:KPROF,0) = PUT0(KSTART:KPROF,1)
+PLHV0(KSTART:KPROF,0) = PVT0(KSTART:KPROF,1)
+
+!     ------------------------------------------------------------------
+
+!*    3. Bottom half levels: wind
+
+IF (LVERAVE_HLUV) THEN
 
   !* NFLEVG-3:
-  PLHU0(JROF,NFLEVG-3)=(2.0_JPRB*PLHU0(JROF,NFLEVG-3)+&
-   & PLHU0(JROF,NFLEVG-2))/3._JPRB  
-  PLHV0(JROF,NFLEVG-3)=(2.0_JPRB*PLHV0(JROF,NFLEVG-3)+&
-   & PLHV0(JROF,NFLEVG-2))/3._JPRB  
+  PLHU0(KSTART:KPROF,NFLEVG-3)=(2.0_JPRB*PLHU0(KSTART:KPROF,NFLEVG-3)+&
+   & PLHU0(KSTART:KPROF,NFLEVG-2))/3._JPRB
+  PLHV0(KSTART:KPROF,NFLEVG-3)=(2.0_JPRB*PLHV0(KSTART:KPROF,NFLEVG-3)+&
+   & PLHV0(KSTART:KPROF,NFLEVG-2))/3._JPRB
 
   !* NFLEVG-2:
-  PLHU0(JROF,NFLEVG-2)=(2.0_JPRB*PLHU0(JROF,NFLEVG-1)+&
-   & PLHU0(JROF,NFLEVG-2))/3._JPRB  
-  PLHV0(JROF,NFLEVG-2)=(2.0_JPRB*PLHV0(JROF,NFLEVG-1)+&
-   & PLHV0(JROF,NFLEVG-2))/3._JPRB  
+  PLHU0(KSTART:KPROF,NFLEVG-2)=(2.0_JPRB*PLHU0(KSTART:KPROF,NFLEVG-1)+&
+   & PLHU0(KSTART:KPROF,NFLEVG-2))/3._JPRB
+  PLHV0(KSTART:KPROF,NFLEVG-2)=(2.0_JPRB*PLHV0(KSTART:KPROF,NFLEVG-1)+&
+   & PLHV0(KSTART:KPROF,NFLEVG-2))/3._JPRB
 
   !* NFLEVG-1:
-  PLHU0(JROF,NFLEVG-1) = PUT0(JROF,NFLEVG)
-  PLHV0(JROF,NFLEVG-1) = PVT0(JROF,NFLEVG)
+  PLHU0(KSTART:KPROF,NFLEVG-1) = PUT0(KSTART:KPROF,NFLEVG)
+  PLHV0(KSTART:KPROF,NFLEVG-1) = PVT0(KSTART:KPROF,NFLEVG)
 
-  !* NFLEVG:
-  PLHU0(JROF,NFLEVG) = PLHU0(JROF,NFLEVG-1)
-  PLHV0(JROF,NFLEVG) = PLHV0(JROF,NFLEVG-1)
+ENDIF
 
-ENDDO
+!* NFLEVG:
+PLHU0(KSTART:KPROF,NFLEVG) = PUT0(KSTART:KPROF,NFLEVG)
+PLHV0(KSTART:KPROF,NFLEVG) = PVT0(KSTART:KPROF,NFLEVG)
 
 !     ------------------------------------------------------------------
 

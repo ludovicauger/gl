@@ -9,7 +9,6 @@ INTERFACE
 !!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
-USE MODD_CH_AEROSOL
 !!
 
 !*       0.     DECLARATIONS

@@ -7,4 +7,5 @@
 !   21/01/2000 : Puech D. : regroupement nadirs et nanbob
 !-------------------------------------------------------------------
 
-   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO
+   NAMELIST / NADIRS / LLPRINT, NBSAUT, ECTERO, &
+   &  NFREQ_SEV

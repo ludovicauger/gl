@@ -7,7 +7,7 @@ INTERFACE
        SUBROUTINE CLS_2M( PTA, PQA, PPA, PPS, PHT,    &
                           PCD, PCH, PRI,              &
                           PTS, PHU, PZ0H,             &
-                          PT2M, PQ2M                  )
+                          PT2M, PQ2M, PHU2M           )
 
 REAL, DIMENSION(:), INTENT(IN)       :: PTA    ! atmospheric temperature
 REAL, DIMENSION(:), INTENT(IN)       :: PQA    ! atmospheric humidity
@@ -23,6 +23,7 @@ REAL, DIMENSION(:), INTENT(IN)       :: PZ0H   ! roughness length for heat
 !
 REAL, DIMENSION(:), INTENT(OUT)      :: PT2M   ! temperature at 2 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M   ! specific humidity at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PHU2M  ! relative humidity at 2 meters
 !
 END SUBROUTINE CLS_2M
 !

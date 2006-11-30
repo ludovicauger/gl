@@ -1,7 +1,7 @@
 !     ######spl
        SUBROUTINE PARAM_CLS(PTA, PTS, PQA, PPA, PRHOA, PZONA, PMERA, PH, PHW, &
                             PSFTH, PSFTQ, PSFZON, PSFMER,                     & 
-                            PT2M, PQ2M, PZON10M, PMER10M                      )
+                            PT2M, PQ2M, PHU2M, PZON10M, PMER10M               )
 !     #####################################################################
 !
 !!****  *PARAMCLS*  interpolates wind at 10m and temperature/humidity at 2m
@@ -70,8 +70,9 @@ REAL, DIMENSION(:), INTENT(IN)       :: PSFMER ! meridian friction
 REAL, DIMENSION(:), INTENT(IN)       :: PSFTH  ! heat flux  (W/m2)
 REAL, DIMENSION(:), INTENT(IN)       :: PSFTQ  ! vapor flux (kg/m2/s)
 !
-REAL, DIMENSION(:), INTENT(OUT)      :: PT2M     ! temperature at 2 meters
-REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M     ! specific humidity at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PT2M   ! temperature at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M   ! specific humidity at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PHU2M  ! relative humidity at 2 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PZON10M! zonal wind component at 10 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind component at 10 meters
 !
@@ -89,6 +90,7 @@ REAL, DIMENSION(SIZE(PTA)) :: ZTSTAR     ! Scale of Temperature
 REAL, DIMENSION(SIZE(PTA)) :: ZQSTAR     ! Scale of humidity
 REAL, DIMENSION(SIZE(PTA)) :: ZTH2M      ! Potential temperature at 2m
 REAL, DIMENSION(SIZE(PTA)) :: ZP2M       ! Pressure at 2m
+REAL, DIMENSION(SIZE(PTA)) :: ZT2M       ! Temperature at 2m obtained linearly between Ts and Ta
 REAL, DIMENSION(SIZE(PTA)) :: ZQSAT2M    ! saturation specific humidity at 2m
 REAL                       :: Z10M       ! 10m
 REAL                       :: Z2M        ! 2m
@@ -209,9 +211,12 @@ WHERE (ZWT(:) > 0. .OR. PTS(:) == XUNDEF)
   ! Businger formulation in unstable case
   PT2M(:) = ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD)
 ELSEWHERE 
-  ! Linear formulation in stable case
-  PT2M(:) = PTS(:) + (PTA(:)-PTS(:))*Z2M/PH(:)
+  ! Businger formulation in stable case limited by the 2m temperature obtained
+  ! by linear interpolation between Ts and Ta
+  ZT2M(:) = PTS(:) + (PTA(:)-PTS(:))*Z2M/PH(:)
+  PT2M(:) = MAX(ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD),ZT2M)
 END WHERE
+!
 !-------------------------------------------------------------------------------
 !
 !* Humidity scale
@@ -228,6 +233,8 @@ PQ2M(:) = PQA(:) + 0.74 * ZQSTAR(:)/XKARMAN *(  LOG ( Z2M/PH)             &
 !
 ZQSAT2M(:) = QSAT(PT2M(:),ZP2M(:))
 PQ2M(:) = MIN (ZQSAT2M(:),PQ2M(:))
+!
+PHU2M(:) = PQ2M(:) / ZQSAT2M(:)
 !
 !-------------------------------------------------------------------------------
 !

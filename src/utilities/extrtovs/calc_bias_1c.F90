@@ -77,6 +77,7 @@
   INTEGER :: nbandfl(9,JPCHAN,6)=0  ! flagged nobs counters per (flag,channel,band)
   INTEGER :: nband0(JPNY,6), nbandd(JPNY,6)
   INTEGER :: nbandl0(JPNY,6,0:1), nbanddl(JPNY,6,0:1)
+  INTEGER :: NUMCH
 
   CHARACTER(LEN=10) :: labsel(10) = (/' WRONG SAT','  PATH 2+3','      LAND', &
                                       '  ROGUE TB',' ROGUE DTB','  BAD CH10', &
@@ -133,7 +134,7 @@
   REAL    :: FAC = 3.0                                    ! Number of SD' for QC
   INTEGER :: CDATE = 1998010105                           ! Current Date
   INTEGER :: IRTYPE = 0                                   ! Sensor type
-  INTEGER :: IPRED = 0,NUMCH                              ! Switch to use predictors from feedback
+  INTEGER :: IPRED = 0                                    ! Switch to use predictors from feedback
   INTEGER :: IRADDP= 0                                    ! Switch to use FG AN DEP                    
   INTEGER :: NUM_FLAGS = 0                       ! Switch for output of numbers of flagged data
                                                  ! in history files
@@ -723,11 +724,18 @@ loop3:&
 
     IF (Calc_Bias) THEN
       IF (IPRED == 1) THEN
-!       print * ,' CALL PRED_CONV '
+        print * ,' CALL PRED_CONV '
         CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:max_t_levels),tovs%mod_hum(1:max_hum_levels),tovs%T_skin)
       ELSE
-        PRED(1:4) = tovs%bias_section(9:12)
-        PRED(5:6) = tovs%bias_section(15:16)
+        If (NX == 4) then
+          PRED(1:4) = tovs%bias_section(9:12)
+          PRED(5:6) = tovs%bias_section(15:16)
+        Endif
+        If (NX == 3) then
+          PRED(1) = tovs%bias_section(10)
+          PRED(2) = tovs%bias_section(11)
+          PRED(3) = tovs%bias_section(12)
+        Endif
       ENDIF
 !     print * ,'regrss ch1 ',coef0(1),coef(1:6,1)
 !     print * ,'regrss pred ',PRED

@@ -41,7 +41,6 @@ USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0,YT9,YT5,YT1
 USE YOMOML
 USE TRAJECTORY, ONLY: NTRAJ_CST
 
-#ifdef DOC
 !**** *CPGAD* - Adjoint grid point calculations.
 
 !     Purpose.
@@ -174,7 +173,6 @@ USE TRAJECTORY, ONLY: NTRAJ_CST
 !      Jul-2004 K. Yessad  Modularization of CPGTL according to CPG.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -217,13 +215,10 @@ REAL(KIND=JPRB) :: ZALPH5(NPROMA,NFLEVG)            ! cf. PALPH5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZRTGR5(NPROMA,NFLEVG)            ! cf. PRTGR5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZWW5(NPROMNH,NFLEVG)             ! cf. PWW5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZRRED5(NPROMNH,NFLEVG)           ! cf. PRRED5 in CPG5_GP.
-REAL(KIND=JPRB) :: ZRTR5(NPROMNH,NFLEVG)            ! cf. PRTR5 in CPG5_GP.
-REAL(KIND=JPRB) :: ZSGRT5L(NPROMA,NFLEVG)           ! cf. PSGRT5L in CPG_GP_AD.
-REAL(KIND=JPRB) :: ZSGRT5M(NPROMA,NFLEVG)           ! cf. PSGRT5M in CPG_GP_AD.
-REAL(KIND=JPRB) :: ZGPHL5(NPROMA,0:NFLEVG)          ! cf. PGPHL5 in CPG5_GP.
-REAL(KIND=JPRB) :: ZGPHM5(NPROMA,0:NFLEVG)          ! cf. PGPHM5 in CPG5_GP.
-REAL(KIND=JPRB) :: ZGRAWL5(NPROMNH,0:NFLEVG)        ! cf. PGRAWL5 in CPG5_GP.
-REAL(KIND=JPRB) :: ZGRAWM5(NPROMNH,0:NFLEVG)        ! cf. PGRAWM5 in CPG5_GP.
+REAL(KIND=JPRB) :: ZSGRT5L(NPROMA,NFLEVG)           ! cf. PSGRT5L in CPG5_GP.
+REAL(KIND=JPRB) :: ZSGRT5M(NPROMA,NFLEVG)           ! cf. PSGRT5M in CPG5_GP.
+REAL(KIND=JPRB) :: ZGPH5L(NPROMA,0:NFLEVG)          ! cf. PGPH5L in CPG5_GP.
+REAL(KIND=JPRB) :: ZGPH5M(NPROMA,0:NFLEVG)          ! cf. PGPH5M in CPG5_GP.
 REAL(KIND=JPRB) :: ZLHU5(NPROMNH,0:NFLEVG)          ! cf. PLHU5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZLHV5(NPROMNH,0:NFLEVG)          ! cf. PLHV5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZR5(NPROMA,NFLEVG)               ! cf. PR5 in CPG5_GP.
@@ -235,8 +230,23 @@ REAL(KIND=JPRB) :: ZEVEL5(NPROMA,0:NFLEVG)          ! cf. PEVEL5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZSDIV5(NPROMA,0:NFLEVG)          ! cf. PSDIV5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZSDVBC5(NPROMA,0:NFLEVG)         ! cf. PSDVBC5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZVVEL5(NPROMA,NFLEVG)            ! cf. PVVEL5 in CPG5_GP.
-REAL(KIND=JPRB) :: ZD3Y5(NPROMNH,NFLEVG)            ! cf. PD3Y5 in CPG5_GP.
 REAL(KIND=JPRB) :: ZGP5CST(NPROMA,NTRAJ_CST)        ! cf. PGP5CST in CPG5_GP.
+REAL(KIND=JPRB) :: ZQCHA5L(NPROMNH,NFLEVG)          ! cf. PQCHA5L in CPG5_GP.
+REAL(KIND=JPRB) :: ZQCHA5M(NPROMNH,NFLEVG)          ! cf. PQCHA5M in CPG5_GP.
+REAL(KIND=JPRB) :: ZALPH5L(NPROMA,NFLEVG)           ! cf. PALPH5L in CPG5_GP.
+REAL(KIND=JPRB) :: ZALPH5M(NPROMA,NFLEVG)           ! cf. PALPH5M in CPG5_GP.
+REAL(KIND=JPRB) :: ZALPHPL5L(NPROMA,NFLEVG)         ! cf. PALPHPL5L in CPG5_GP.
+REAL(KIND=JPRB) :: ZALPHPL5M(NPROMA,NFLEVG)         ! cf. PALPHPL5M in CPG5_GP.
+REAL(KIND=JPRB) :: ZLNPR5L(NPROMA,NFLEVG)           ! cf. PLNPR5L in CPG5_GP.
+REAL(KIND=JPRB) :: ZLNPR5M(NPROMA,NFLEVG)           ! cf. PLNPR5M in CPG5_GP.
+REAL(KIND=JPRB) :: ZRNHPPI5(NPROMA,NFLEVG)          ! cf. PRNHPPI5 in CPG5_GP.
+REAL(KIND=JPRB) :: ZPHI5FL(NPROMA,NFLEVG)           ! cf. PHI5FL in CPG5_GP.
+REAL(KIND=JPRB) :: ZPHI5FM(NPROMA,NFLEVG)           ! cf. PHI5FM in CPG5_GP.
+REAL(KIND=JPRB) :: ZCOEFD5(NPROMA,NFLEVG)           ! cf. PCOEFD5 in CPG5_GP.
+REAL(KIND=JPRB) :: ZCOEFA5(NPROMA,NFLEVG)           ! cf. PCOEFA5 in CPG5_GP.
+REAL(KIND=JPRB) :: ZCOEFAPL5(NPROMA,NFLEVG)         ! cf. PCOEFAPL5 in CPG5_GP.
+REAL(KIND=JPRB) :: ZNH15L(NPROMA,NFLEVG)            ! cf. PNH15L in CPG5_GP.
+REAL(KIND=JPRB) :: ZNH15M(NPROMA,NFLEVG)            ! cf. PNH15M in CPG5_GP.
 ! - other auxiliary quantities at time 95 dimensioned with NPROMT.
 REAL(KIND=JPRB) :: ZPRE95(NPROMT,0:NFLEVG)          ! cf. PRE95 in CPG5_GP.
 REAL(KIND=JPRB) :: ZPRE95F(NPROMT,NFLEVG)           ! cf. PRE95F in CPG5_GP.
@@ -267,8 +277,8 @@ REAL(KIND=JPRB) :: ZRRED0(NPROMNH,NFLEVG)           ! cf. PRRED0 in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZRTR0(NPROMNH,NFLEVG)            ! cf. PRTR0 in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZSGRTL(NPROMA,NFLEVG)            ! cf. PSGRTL in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZSGRTM(NPROMA,NFLEVG)            ! cf. PSGRTM in CPG_GP_AD.
-REAL(KIND=JPRB) :: ZGPHL(NPROMNH,0:NFLEVG)          ! cf. PGPHL in CPG_GP_AD.
-REAL(KIND=JPRB) :: ZGPHM(NPROMNH,0:NFLEVG)          ! cf. PGPHM in CPG_GP_AD.
+REAL(KIND=JPRB) :: ZGPHL(NPROMA,0:NFLEVG)           ! cf. PGPHL in CPG_GP_AD.
+REAL(KIND=JPRB) :: ZGPHM(NPROMA,0:NFLEVG)           ! cf. PGPHM in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZGRAWL(NPROMNH,0:NFLEVG)         ! cf. PGRAWL in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZGRAWM(NPROMNH,0:NFLEVG)         ! cf. PGRAWM in CPG_GP_AD.
 REAL(KIND=JPRB) :: ZLHU0(NPROMNH,0:NFLEVG)          ! cf. PLHU0 in CPG_GP_AD.
@@ -332,6 +342,9 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZGPDIVT5(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPUT5L(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPVT5L(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZGPSPT5(:)
+
+! Remark: for the time being, ZUT95L, ZVT95L, ZSPDT95, ZSVDT95, ZVORT95,
+! ZDIVT95, ZGPH5L, ZGPH5M, ZLHU95, ZLHV95 are not used out of CPG5_GP.
 
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZDT, ZDTPHY, ZTE
@@ -432,10 +445,10 @@ ISTC=1
 !$OMP& PRIVATE ( ZOROGL, ZOROGM, ZOROGLL, ZOROGMM, ZOROGLM)&
 !$OMP& PRIVATE ( ZPRE5, ZPRE5F, ZPRE5L, ZPRE5M, ZRPRE5, ZRPREF5)&
 !$OMP& PRIVATE ( ZRPP5, ZRT5, ZRT5L, ZRT5M, ZDELP5, ZRDELP5)&
-!$OMP& PRIVATE ( ZLNPR5, ZALPH5, ZRTGR5, ZWW5, ZRRED5, ZRTR5, ZSGRT5L, ZSGRT5M)&
-!$OMP& PRIVATE ( ZGPHL5, ZGPHM5, ZGRAWL5, ZGRAWM5, ZLHU5, ZLHV5, ZR5)&
+!$OMP& PRIVATE ( ZLNPR5, ZALPH5, ZRTGR5, ZWW5, ZRRED5, ZSGRT5L, ZSGRT5M)&
+!$OMP& PRIVATE ( ZGPH5L, ZGPH5M, ZLHU5, ZLHV5, ZR5)&
 !$OMP& PRIVATE ( ZCP5, ZKAP5, ZPHI5, ZPHIF5, ZEVEL5, ZSDIV5, ZSDVBC5, ZVVEL5)&
-!$OMP& PRIVATE ( ZD3Y5, ZGP5CST, ZPRE95, ZPRE95F, ZRPRE95, ZRPP95)&
+!$OMP& PRIVATE ( ZGP5CST, ZPRE95, ZPRE95F, ZRPRE95, ZRPP95)&
 !$OMP& PRIVATE ( ZDELP95, ZRDELP95, ZLNPR95, ZALPH95, ZUT95, ZVT95)&
 !$OMP& PRIVATE ( ZTT95, ZQT95)&
 !$OMP& PRIVATE ( ZPRE0, ZPRE0F, ZPRE0L, ZPRE0M, ZRT0L, ZRT0M, ZDELP0, ZRDELP0)&
@@ -631,10 +644,9 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZLHU5,ZLHV5, &
    & ZPHI5,ZPHIF5, &
    & ZCP5,ZR5,ZRTGR5, &
-   & ZKAP5,ZRRED5,ZRTR5, &
+   & ZKAP5,ZRRED5, &
    & ZEVEL5,ZVVEL5,ZSDVBC5, &
-   & ZSGRT5L,ZSGRT5M,ZGPHL5,ZGPHM5,&
-   & ZGRAWL5,ZGRAWM5, &
+   & ZSGRT5L,ZSGRT5M,ZGPH5L,ZGPH5M,&
    & ZSDIV5,&
    & ZRT5,ZRT5L,ZRT5M,ZWW5, &
    & ZPRE95,ZPRE95F,&
@@ -645,6 +657,11 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZGPNH5,&
    & ZQS,ZQS1,ZTS,ZTS1,ZSNS, &
    & ZGP5CST, &
+   & ZQCHA5L,ZQCHA5M, &
+   & ZALPH5L,ZALPH5M,ZALPHPL5L,ZALPHPL5M,ZLNPR5L,ZLNPR5M, &
+   & ZRNHPPI5,ZPHI5FL,ZPHI5FM, &
+   & ZCOEFD5,ZCOEFA5,ZCOEFAPL5, &
+   & ZNH15L,ZNH15M, &
    !---------------------------------------------------------------------
    ! - INPUT-TEST .
    & 'CPG5_GP')
@@ -653,19 +670,6 @@ DO JKGLO=1,IGPCOMP,NPROMA
 
 !*       7.    Final part of vector gridpoint operations.
 !              ------------------------------------------
-
-  CALL CPG_END_AD( &
-   !---------------------------------------------------------------------
-   ! - INPUT in TL code.
-   & IST,IEND,ISTC,IENDC,IPCT,ISTGLO, &
-   & GM(IOFF), &
-   & ZD3Y,ZRRED0,ZGPHL,ZGPHM,ZWW0, &
-   !---------------------------------------------------------------------
-   ! - INPUT/OUTPUT in TL code.
-   & GFL(1,1,1,IBL),ZGPNH,PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
-   !---------------------------------------------------------------------
-   ! - INPUT-TEST .
-   & 'CPG_END_AD')
 
   CALL CPG_ZERO_AD( &
    ! --------------------------------------------------------------------------
@@ -681,9 +685,23 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & ZPRE9,ZDELP9,ZPHI9,&
    & ZRTR0,ZGRAWL,ZGRAWM,ZLHU0,ZLHV0,ZLHU9,ZLHV9,&
    & ZPRE0L,ZPRE0M,&
+   & ZD3Y,ZRRED0,ZGPHL,ZGPHM,ZWW0,ZGPNH, &
    ! --------------------------------------------------------------------------
    ! - INPUT-TEST:
    & 'CPG_ZERO_AD')  
+
+  CALL CPG_END_AD( &
+   !---------------------------------------------------------------------
+   ! - INPUT in TL code.
+   & IST,IEND,ISTC,IENDC,IPCT,ISTGLO, &
+   & GM(IOFF), &
+   & ZD3Y,ZRRED0,ZGPHL,ZGPHM,ZWW0, &
+   !---------------------------------------------------------------------
+   ! - INPUT/OUTPUT in TL code.
+   & GFL(1,1,1,IBL),ZGPNH,PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
+   !---------------------------------------------------------------------
+   ! - INPUT-TEST .
+   & 'CPG_END_AD')
 
 !     ------------------------------------------------------------------
 
@@ -715,36 +733,26 @@ DO JKGLO=1,IGPCOMP,NPROMA
    & LLADNMI, &
    & ZDT, &
    & GM(IOFF),RCORI(IOFF),GOMVRL(IOFF),GOMVRM(IOFF),RATATX(IOFF),RATATH(IOFF),&
-   & OROG(IOFF),ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM, &
-   & ZPRE0,ZPRE0F,ZDELP0,ZRDELP0,ZLNPR0,ZALPH0, &
+   & OROG(IOFF),ZOROGL,ZOROGM, &
+   & ZPRE0,ZDELP0,ZRDELP0,ZLNPR0, &
    & ZLHU0,ZLHV0, &
    & ZPHI0,ZPHIF0,ZCP0,ZR0, &
-   & ZKAP0,ZRRED0,ZRTR0,ZEVEL0,ZVVEL0,ZSDVBC0,ZKENE0, &
-   & ZSGRTL,ZSGRTM,ZGPHL,ZGPHM,ZGRAWL,ZGRAWM, &
-   & ZLNPR9, &
-   & ZLHU9,ZLHV9, &
+   & ZKAP0,ZEVEL0,ZVVEL0,ZSDVBC0,ZKENE0, &
+   & ZSGRTL,ZSGRTM, &
    & GFL(1,1,1,IBL),&
    ! --- INPUT/OUTPUT IN TL ---------------------------------------------
    & PGMV(1,1,1,IBL),PGMVS(1,1,IBL),&
    & ZGPNH,ZSLBUF1AU,PB2(1,1,IBL),PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL), &
    & PGFLT1(1,1,1,IBL), &
-   ! --- OUTPUT IN TL ---------------------------------------------------
-   & ZD3Y, &
    ! --- TRAJECTORY-INPUT -----------------------------------------------
-   & ZPRE5,ZPRE5F,ZDELP5,ZRDELP5,ZLNPR5,ZALPH5, &
+   & ZPRE5,ZDELP5,ZRDELP5,ZLNPR5, &
    & ZLHU5,ZLHV5, &
    & ZPHI5,ZPHIF5, &
-   & ZCP5,ZR5,ZKAP5,ZRRED5,ZRTR5, &
+   & ZCP5,ZR5,ZKAP5, &
    & ZEVEL5,ZVVEL5,ZSDVBC5, &
-   & ZGPHL5,ZGPHM5,ZGRAWL5,ZGRAWM5, &
    & ZGP5CST,ZGPNH5,&
-   & ZUT95,ZVT95,ZTT95, &
-   & ZSPDT95,ZSVDT95,ZDIVT95,ZLNPR95, &
-   & ZLHU95,ZLHV95, &
    ! --- TRAJECTORY-INOUT -----------------------------------------------
    & PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL),GFL5(1,1,1,IBL), &
-   ! --- TRAJECTORY-OUTPUT ----------------------------------------------
-   & ZD3Y5, &
    ! --- INPUT-TEST -----------------------------------------------------
    & 'CPG_DYN_AD')
 
@@ -808,11 +816,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
   CALL CPG_GP_AD( &
    !---------------------------------------------------------------------
    ! - INPUT .
-   & IST,IEND,ISTC,IENDC,IPCT,ISTGLO, &
-   & LLRSTEP,LLADNMI, &
-   & ZTE, &
-   & GM(IOFF), &
-   & ZOROGL,ZOROGM,ZOROGLL,ZOROGMM,ZOROGLM, &
+   & IST,IEND,ISTC,IENDC,IPCT,ISTGLO,LLRSTEP,LLADNMI,ZTE,GM(IOFF), &
    !---------------------------------------------------------------------
    ! - INPUT IN TL.
    & GFL(1,1,1,IBL), &
@@ -822,37 +826,34 @@ DO JKGLO=1,IGPCOMP,NPROMA
    !---------------------------------------------------------------------
    ! - OUTPUT IN TL.
    & ZPRE0,ZPRE0L,ZPRE0M,ZPRE0F,ZDELP0,ZRDELP0,ZLNPR0,ZALPH0, &
-   & ZLHU0,ZLHV0, &
-   & ZPHI0,ZPHIF0, &
-   & ZCP0,ZR0,ZRTGR0,ZKAP0,ZRRED0,ZRTR0, &
+   !NYC-NH & ZLHU0,ZLHV0, &
+   & ZPHI0,ZPHIF0,ZCP0,ZR0,ZRTGR0,ZKAP0, &
+   !NYC-NH & ZRRED0, &
    & ZEVEL0,ZVVEL0,ZSDVBC0,ZKENE0, &
-   & ZSGRTL,ZSGRTM,ZGPHL,ZGPHM,ZGRAWL,ZGRAWM, &
-   & ZSDIV0,ZDIVP0,&
-   & ZRT0L,ZRT0M,ZWW0, &
-   & ZPRE9,ZPRE9F,ZDELP9,ZRDELP9,ZLNPR9,ZALPH9, &
-   & ZLHU9,ZLHV9, &
-   & ZPHI9,ZPHIF9,ZCP9,ZR9, &
-   & ZGPNH,&
-   & PB2(1,1,IBL), &
+   & ZSGRTL,ZSGRTM,ZGPHL,ZGPHM, &
+   & ZSDIV0,ZDIVP0,ZRT0L,ZRT0M, &
+   !NYC-NH & ZWW0, &
+   & ZPRE9,ZPRE9F,ZDELP9,ZRDELP9,ZLNPR9,ZALPH9,ZPHI9,ZPHIF9,ZCP9,ZR9, &
+   & ZGPNH,PB2(1,1,IBL), &
    & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL), &
    !---------------------------------------------------------------------
    ! - TRAJECTORY (INPUT) .
    & GFL5(1,1,1,IBL),PGMV5(1,1,1,IBL),PGMV5S(1,1,IBL), &
-   & ZPRE5,ZPRE5L,ZPRE5M,ZPRE5F,ZDELP5,ZRDELP5,ZLNPR5,ZALPH5, &
-   & ZLHU5,ZLHV5, &
-   & ZCP5,ZR5,ZRTGR5,ZRRED5,ZRTR5, &
-   & ZVVEL5, &
-   & ZGPHL5,ZGPHM5,ZGRAWL5,ZGRAWM5, &
-   & ZSDIV5,&
-   & ZRT5,ZRT5L,ZRT5M,ZWW5, &
+   & ZPRE5,ZPRE5L,ZPRE5M,ZPRE5F,ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZCP5,ZR5,ZRTGR5, &
+   !NYC-NH & ZRRED5, &
+   & ZVVEL5,ZSDIV5,ZRT5,ZRT5L,ZRT5M, &
+   !NYC-NH & ZWW5, &
    & ZRPRE5,ZRPREF5,ZRPP5, &
-   & ZGPNH5,&
-   & ZUT95,ZUT95L,ZVT95,ZVT95L,ZTT95, &
-   & ZSPDT95,ZVORT95,ZDIVT95, &
-   & ZPRE95,ZPRE95F,ZDELP95,ZRDELP95,ZLNPR95,ZALPH95, &
-   & ZLHU95,ZLHV95, &
-   & ZCP95,ZR95, &
-   & ZRPRE95,ZRPP95,ZRRED95, &
+   !NYC-NH & ZGPNH5,&
+   !NYC-NH & ZQCHA5L,ZQCHA5M, &
+   & ZALPH5L,ZALPH5M,ZALPHPL5L,ZALPHPL5M,ZLNPR5L,ZLNPR5M, &
+   & ZRNHPPI5,ZPHI5FL,ZPHI5FM, &
+   & ZCOEFD5,ZCOEFA5,ZCOEFAPL5, &
+   !NYC-NH & ZNH15L,ZNH15M, &
+   !NYC-NH & ZUT95,ZVT95, &
+   & ZTT95,ZPRE95,ZPRE95F,ZDELP95,ZRDELP95,ZLNPR95,ZALPH95,ZR95, &
+   & ZRPRE95,ZRPP95, &
+   !NYC-NH & ZRRED95, &
    !---------------------------------------------------------------------
    ! - INPUT-TEST .
    & 'CPG_GP_AD')

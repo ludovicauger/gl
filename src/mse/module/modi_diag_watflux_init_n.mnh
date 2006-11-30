@@ -3,9 +3,10 @@
 !     #######################
 INTERFACE
 !
-      SUBROUTINE DIAG_WATFLUX_INIT_n(KLU)
+      SUBROUTINE DIAG_WATFLUX_INIT_n(KLU,KSW)
 
 INTEGER, INTENT(IN) :: KLU   ! size of arrays
+INTEGER, INTENT(IN) :: KSW   ! number of SW spectral bands
 
 END SUBROUTINE DIAG_WATFLUX_INIT_n
 !

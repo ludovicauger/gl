@@ -14,14 +14,14 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    FLCCRI   ,RFREIN   ,LFREIN  
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0     ,RLAPDI   , &
+USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN  
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
  &                    XNUDSH   ,XNUDTE   ,XNUDVO  
 USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
- &                    TNUDLP  
+ &                    TNUDLP   ,XWNUDG
 USE YOMVX    , ONLY : VMAXBELOW
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 
@@ -103,6 +103,12 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
 !   K. Yessad 12-Dec-2005: horizontal diffusion for NH variables (case c>1)
 !   K. Yessad 12-Dec-2005: bug corrections for SLHD applied to SVD,NHX.
+!   A. Alias  06-03-09: Nudging
+!        M. Deque : Nudging in correction mode
+!        M. Deque : Nudging with time-variable coefficients
+!        P. Marquet : XWNUDG in YOMSNU
+!        M. Deque : Nudging with vert-variable coefficients
+!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -125,6 +131,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:)
 
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
+REAL(KIND=JPRB) :: ZUSNUD2(NFLEVL),ZUSNUD1(NFLEVL),ZPROFNUD(NFLEVL)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPX_HDS(:,:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZSPY_HDS(:,:,:)
 REAL(KIND=JPRB) :: ZREF(KSTA:KEND)
@@ -132,7 +139,7 @@ REAL(KIND=JPRB) :: ZREF(KSTA:KEND)
 INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, IL, ILL, IM, IN, INUM_GFL0, &
  & INUM_THE0, IS0, IVTHS, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
 
-REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZUSNUD,ZVMAX
+REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZVMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -316,7 +323,7 @@ IF (NCONF == 1 &
             ZSPX(ILL,JN,2)=PSPSP(IJSE+1)
           ENDDO
 
-          IS0=NSE0(IM)
+          IS0=NSE0L(JMLOC)
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
            & RDHI(1,IS0+1,1),RDHI(1,IS0+1,2),ZSPX(1,IM,1),ZSPY(1,IM,1))  
           CALL MXTURHD(NSMAX+1-IM,ILL,ILL,3,.FALSE.,&
@@ -457,7 +464,7 @@ IF (NCONF == 1 &
             ENDDO
 
             ILL=IL
-            IS0=NSE0(IM)
+            IS0=NSE0L(JMLOC)
             CALL MXTURHD(NSMAX+1-IM,ILL,ILL,-2,.TRUE.,&
              & RDHS(1,IS0+1,1),RDHS(1,IS0+1,2),&
              & ZSPX_HDS(1,IM,1),ZSPY_HDS(1,IM,1))  
@@ -613,11 +620,30 @@ IF (NCONF == 1 &
 
     IF (CDCONF == 'A'.AND.LNUDG) THEN
 
+      DO JLEV=1,NFLEVL
+        ZPROFNUD(JLEV)=1.
+      ENDDO
+      ZPROFNUD(1)=1./32.
+      ZPROFNUD(2)=1./16.
+      ZPROFNUD(3)=1./8.
+      ZPROFNUD(4)=1./4.
+      ZPROFNUD(5)=1./2.
+
       !     3.1 GMV VARIABLES:
 
       ! * Vorticity:
       IF(LNUDVO)THEN
-        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDVO)
+        IF(XNUDVO <= 0) THEN
+          DO JLEV=1,NFLEVL
+            ZUSNUD2(JLEV)=XNUDVO
+            ZUSNUD1(JLEV)=1.0_JPRB
+          ENDDO
+        ELSE
+          DO JLEV=1,NFLEVL
+            ZUSNUD2(JLEV)=XNUDVO*XWNUDG*ZPROFNUD(JLEV)
+            ZUSNUD1(JLEV)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JLEV))
+          ENDDO
+        ENDIF
         DO JLEV=1,NFLEVL
           ILEV=MYLEVS(JLEV)
           IF (ILEV >= NTNUDG) THEN
@@ -629,7 +655,7 @@ IF (NCONF == 1 &
             ENDDO
 
             DO JSP=KSTA,KEND
-              PSPVOR(JLEV,JSP)=(PSPVOR(JLEV,JSP)+XNUDVO*ZREF(JSP))*ZUSNUD
+              PSPVOR(JLEV,JSP)=(PSPVOR(JLEV,JSP)+ZUSNUD2(JLEV)*ZREF(JSP))*ZUSNUD1(JLEV)
             ENDDO
           ENDIF
         ENDDO
@@ -637,7 +663,17 @@ IF (NCONF == 1 &
 
       ! * Divergence:
       IF(LNUDDI)THEN
-        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDDI)
+        IF(XNUDDI <= 0) THEN
+          DO JLEV=1,NFLEVL
+            ZUSNUD2(JLEV)=XNUDDI
+            ZUSNUD1(JLEV)=1.0_JPRB
+          ENDDO
+        ELSE
+          DO JLEV=1,NFLEVL
+            ZUSNUD2(JLEV)=XNUDDI*XWNUDG*ZPROFNUD(JLEV)
+            ZUSNUD1(JLEV)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JLEV))
+          ENDDO
+        ENDIF
         DO JLEV=1,NFLEVL
           ILEV=MYLEVS(JLEV)
           IF (ILEV >= NTNUDG) THEN
@@ -649,7 +685,7 @@ IF (NCONF == 1 &
             ENDDO
 
             DO JSP=KSTA,KEND
-              PSPDIV(JLEV,JSP)=(PSPDIV(JLEV,JSP)+XNUDDI*ZREF(JSP))*ZUSNUD
+              PSPDIV(JLEV,JSP)=(PSPDIV(JLEV,JSP)+ZUSNUD2(JLEV)*ZREF(JSP))*ZUSNUD1(JLEV)
             ENDDO
           ENDIF
         ENDDO
@@ -657,7 +693,17 @@ IF (NCONF == 1 &
 
       ! * Temperature:
       IF(LSPT.AND.LNUDTE)THEN
-        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDTE)
+        IF(XNUDTE <= 0) THEN
+          DO JLEV=1,NFLEVL
+            ZUSNUD2(JLEV)=XNUDTE
+            ZUSNUD1(JLEV)=1.0_JPRB
+          ENDDO
+        ELSE
+          DO JLEV=1,NFLEVL
+            ZUSNUD2(JLEV)=XNUDTE*XWNUDG*ZPROFNUD(JLEV)
+            ZUSNUD1(JLEV)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JLEV))
+          ENDDO
+        ENDIF
         DO JLEV=1,NFLEVL
           ILEV=MYLEVS(JLEV)
           IF (ILEV >= NTNUDG) THEN
@@ -669,7 +715,7 @@ IF (NCONF == 1 &
             ENDDO
 
             DO JSP=KSTA,KEND
-              PSPT(JLEV,JSP)=(PSPT(JLEV,JSP)+XNUDTE*ZREF(JSP))*ZUSNUD
+              PSPT(JLEV,JSP)=(PSPT(JLEV,JSP)+ZUSNUD2(JLEV)*ZREF(JSP))*ZUSNUD1(JLEV)
             ENDDO
           ENDIF
         ENDDO
@@ -696,7 +742,17 @@ IF (NCONF == 1 &
       DO JGFL=1,YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
           IF(LNUDSH)THEN
-            ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDSH)
+            IF(XNUDSH <= 0) THEN
+              DO JLEV=1,NFLEVL
+                ZUSNUD2(JLEV)=XNUDSH
+                ZUSNUD1(JLEV)=1.0_JPRB
+              ENDDO
+            ELSE
+              DO JLEV=1,NFLEVL
+                ZUSNUD2(JLEV)=XNUDSH*XWNUDG*ZPROFNUD(JLEV)
+                ZUSNUD1(JLEV)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(JLEV))
+              ENDDO
+            ENDIF
             DO JLEV=1,NFLEVL
               ILEV=MYLEVS(JLEV)
               IF (ILEV >= NTNUDG) THEN
@@ -708,7 +764,7 @@ IF (NCONF == 1 &
                 ENDDO
                 DO JSP=KSTA,KEND
                   PSPGFL(JLEV,JSP,YQ%MPSP)=(PSPGFL(JLEV,JSP,YQ%MPSP)+&
-                   & XNUDSH*ZREF(JSP))*ZUSNUD  
+                   & ZUSNUD2(JLEV)*ZREF(JSP))*ZUSNUD1(JLEV)
                 ENDDO
               ENDIF
             ENDDO
@@ -721,7 +777,13 @@ IF (NCONF == 1 &
 
       ! * Logarithm of hydrostatic surface pressure:
       IF(LNUDLP.AND.NPSP == 1)THEN
-        ZUSNUD=1.0_JPRB/(1.0_JPRB+XNUDLP)
+        IF(XNUDLP <= 0) THEN
+          ZUSNUD2(NFLEVL)=XNUDLP
+          ZUSNUD1(NFLEVL)=1.0_JPRB
+        ELSE
+          ZUSNUD2(NFLEVL)=XNUDLP*XWNUDG*ZPROFNUD(NFLEVL)
+          ZUSNUD1(NFLEVL)=1.0_JPRB/(1.0_JPRB+ZUSNUD2(NFLEVL))
+        ENDIF
         ZREF(:)=0.0_JPRB
         DO JSTEP=1,NFNUDG
           DO JSP=KSTA,KEND
@@ -729,7 +791,7 @@ IF (NCONF == 1 &
           ENDDO
         ENDDO
         DO JSP=KSTA,KEND
-          PSPSP(JSP)=(PSPSP(JSP)+XNUDLP*ZREF(JSP))*ZUSNUD
+          PSPSP(JSP)=(PSPSP(JSP)+ZUSNUD2(NFLEVL)*ZREF(JSP))*ZUSNUD1(NFLEVL)
         ENDDO
       ENDIF
 

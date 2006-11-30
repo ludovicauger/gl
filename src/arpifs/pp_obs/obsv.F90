@@ -55,7 +55,6 @@ INTERFACE
 #include "user_clock.h"
 END INTERFACE
 
-#include "blackcln.intfb.h"
 #include "castor.intfb.h"
 #include "comtc.intfb.h"
 #include "ecset.intfb.h"
@@ -93,16 +92,6 @@ ELSE
 ENDIF
 
 WRITE(NULOUT,*) ' Total number of observation sets: ',NSETOT
-
-IF(.NOT.LECMWF.AND.LOBSC1.AND..NOT.LSCREEN.AND.LOBCLN)THEN
-  DO JSET = 1, NSETOT
-    ILEN = MLNSET(JSET)
-!-- Is this in fact a dead-code?
-!   How can it work, since no active GETDB is launched --
-!   expected by the BLACKCLN? (this was SS/15-Dec-2004 just wondering ...)
-    CALL BLACKCLN(JSET,ILEN)
-  ENDDO
-ENDIF
 
 !*      1.2. MULTITASKED PROCESSING OF THE DIFFERENT SETS OF OBSERVATIONS
 

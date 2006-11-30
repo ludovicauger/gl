@@ -14,8 +14,6 @@ USE YOMINI   , ONLY : LBIAS    ,LINCR    ,LSCRINI
 USE YOMLUN   , ONLY : NULOUT
 
 
-#ifdef DOC
-
 !**** *EDFI2*  - Controls integration for digital filter initialization
 
 !     Purpose.
@@ -87,7 +85,6 @@ USE YOMLUN   , ONLY : NULOUT
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -140,6 +137,7 @@ ZSPVB=> ZSPA1(:,2)
 
 WRITE (NULOUT,*) 'CALL TO EDFI',KDFITYP
 
+
 CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
 CALL ECOPSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
@@ -160,6 +158,7 @@ ININDAT  = NINDAT
 INSSSSS  = NSSSSS
 
 !*       2.1 Launching different DFI sessions
+
 
 IF (KDFITYP < 6) THEN
 !                              *********************************

@@ -82,7 +82,8 @@ USE YEMGEO   , ONLY : ERPK     ,&
  & ELONC    ,ELATC    ,ELON1    ,ELAT1    ,ELON2    ,&
  & ELAT2    ,ELON0    ,ELAT0    ,ELX      ,ELY      ,&
  & LMAP     ,LMRT     ,&
- & EXWN     ,EYWN     ,EDELX    ,EDELY    ,RCORI_ACAD  
+ & EXWN     ,EYWN     ,EDELX    ,EDELY              ,&
+ & RCORI_ACAD, RLAT_ACAD, RLON_ACAD  
 USE YEMGSL   , ONLY : RIPORE   ,RJPORE   ,REGPK    ,RNOBILE  ,&
  & RLON0R   ,REBETA   ,RHSUD    ,RMERCAT  ,RESBETA  ,&
  & RECBETA  
@@ -96,14 +97,18 @@ USE YOMFPG   , ONLY : FPNLGINC
 USE EGGPACK  , ONLY : LOLA     ,NBPTS    ,PGN      ,DELTA    ,ERROR    ,&
  & DOMI     ,XY       ,PARAM_PROJ,ANGLE_DOMAIN,LATLON_TO_XY,MAKDO
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     DUMMY:
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGM(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORX(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGNORY(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAM(0:NDLSUR,NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGELAT(0:NDLSUR,NDGSAG:NDGENG) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ISGL, IULERR, JGL, JLON,  JM
 INTEGER(KIND=JPIM) :: IDNLGINC
 INTEGER(KIND=JPIM) :: IDGLU(0:NMSMAX,NDGSAG:NDGNH)
@@ -117,7 +122,6 @@ REAL(KIND=JPRB) :: ZNLGINC1, ZNLGINC2, ZNLGINC
 
 REAL(KIND=JPRB) , ALLOCATABLE :: ZGRID_MF(:,:)
 
-!     LOCAL TYPES
 TYPE (LOLA)                :: YL_TLKRES, YL_TLCENT, YL_TLREFC
 TYPE (LOLA) , ALLOCATABLE  :: YL_TLGRID_LOLA(:,:)
 TYPE (NBPTS)               :: YL_TLNB_PTS
@@ -127,7 +131,10 @@ TYPE (ERROR)               :: YL_TLERR
 TYPE (DOMI)                :: YL_TLGRID_INFO
 TYPE (PARAM_PROJ)          :: YL_TLMODDOM
 TYPE (XY)                  :: YL_TLP_XY
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "posnam.intfb.h"
 #include "abor1.intfb.h"
@@ -136,12 +143,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEGEO1',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    SET THE DEFAULT VALUES AND MODIFY THEM
 !              ---------------------------------------
 
 !       Initialisation
 
-IF (LHOOK) CALL DR_HOOK('SUEGEO1',0,ZHOOK_HANDLE)
 PGELAT=0.0_JPRB
 PGELAM=0.0_JPRB
 PGNORX=0.0_JPRB
@@ -155,6 +165,8 @@ ELSE
   IULERR=NULOUT
 ENDIF
 RCORI_ACAD=-999999._JPRB
+RLAT_ACAD=-999999._JPRB
+RLON_ACAD=-999999._JPRB
 Z2PI=2.0_JPRB*RPI
 
 IF (NARGS /= 0.OR.LFPART2) THEN
@@ -173,7 +185,7 @@ IF (NARGS /= 0.OR.LFPART2) THEN
   ELATC=ZRDTODG*UGEMU(6)
   EDELX=ZIRDTODG*UGEMU(7)
   EDELY=ZIRDTODG*UGEMU(8)
-! We try to guess the value of RNLGINC : 0., 0.1, 0.2, ...,0.5, ... or 1. : 
+  ! We try to guess the value of RNLGINC : 0., 0.1, 0.2, ...,0.5, ... or 1. : 
   IF (NMSMAX > 0) THEN
     ZNLGINC1=REAL(NDLON-1-2*NMSMAX,JPRB)/REAL(NMSMAX,JPRB)
   ELSE
@@ -464,53 +476,64 @@ ELSE
   PGNORY(:,:)=1.0_JPRB
   PGELAM(:,:)=0.0_JPRB
 
-  ! check if Coriolis parameter was supplied
-  IF ( NINT(RCORI_ACAD) == -999999 ) THEN
-
-    ! set latitude to default value
-    IF ( NSMAX==0 .OR. NMSMAX==0 ) THEN
-
-      ! 2D academic case => set latitude to 0 (no Coriolis)
-      PGELAT(:,:)=0.0_JPRB
-
-      IF ( LOUTPUT ) THEN
-        WRITE(NULOUT,*)  &
-         & '2D acad, RCORI_ACAD not supplied => setting latitude to zero'  
-      ENDIF
-
-    ELSE
-
-      ! 3D academic case => set latitude to 45 degrees (constant Coriolis)
-      PGELAT(:,:)=RPI/4._JPRB
-
-      IF ( LOUTPUT ) THEN
-        WRITE(NULOUT,*)  &
-         & '3D acad, RCORI_ACAD not supplied => setting latitude to +45 deg'  
-      ENDIF
-
-    ENDIF
-
+  ! check if academic latitude was supplied
+  IF ( NINT(RLAT_ACAD) /= -999999 ) THEN
+    PGELAT(:,:)= RLAT_ACAD/180._JPRB*RPI
   ELSE
+    ! check if Coriolis parameter was supplied (and no academic latitude)
+    IF ( NINT(RCORI_ACAD) == -999999 ) THEN
 
-    ! determine latitude corresponding to supplied value
-    ! of Coriolis parameter
-    ZSINLAT=0.5_JPRB*RCORI_ACAD/ROMEGA
-    IF ( ZSINLAT > 1.0_JPRB ) THEN
-      PGELAT(:,:) = RPI/2.0_JPRB
-      IF ( LOUTPUT ) THEN
-        WRITE(NULOUT,*)  &
-         & 'RCORI_ACAD too big, setting latitude to +90 deg'  
+      ! set latitude to default value
+      IF ( NSMAX==0 .OR. NMSMAX==0 ) THEN
+
+        ! 2D academic case => set latitude to 0 (no Coriolis)
+        PGELAT(:,:)=0.0_JPRB
+
+        IF ( LOUTPUT ) THEN
+          WRITE(NULOUT,*)  &
+           & '2D acad, RCORI_ACAD not supplied => setting latitude to zero'  
+        ENDIF
+
+      ELSE
+
+        ! 3D academic case => set latitude to 45 degrees (constant Coriolis)
+        PGELAT(:,:)=RPI/4._JPRB
+
+        IF ( LOUTPUT ) THEN
+          WRITE(NULOUT,*)  &
+           & '3D acad, RCORI_ACAD not supplied => setting latitude to +45 deg'  
+        ENDIF
+
       ENDIF
-    ELSEIF ( ZSINLAT < -1.0_JPRB ) THEN
-      PGELAT(:,:) = -RPI/2.0_JPRB
-      IF ( LOUTPUT ) THEN
-        WRITE(NULOUT,*)  &
-         & 'RCORI_ACAD too small, setting latitude to -90 deg'  
-      ENDIF
+
     ELSE
-      PGELAT(:,:)=ASIN(ZSINLAT)
+
+      ! determine latitude corresponding to supplied value
+      ! of Coriolis parameter
+      ZSINLAT=0.5_JPRB*RCORI_ACAD/ROMEGA
+      IF ( ZSINLAT > 1.0_JPRB ) THEN
+        PGELAT(:,:) = RPI/2.0_JPRB
+        IF ( LOUTPUT ) THEN
+          WRITE(NULOUT,*)  &
+           & 'RCORI_ACAD too big, setting latitude to +90 deg'  
+        ENDIF
+      ELSEIF ( ZSINLAT < -1.0_JPRB ) THEN
+        PGELAT(:,:) = -RPI/2.0_JPRB
+        IF ( LOUTPUT ) THEN
+          WRITE(NULOUT,*)  &
+           & 'RCORI_ACAD too small, setting latitude to -90 deg'  
+        ENDIF
+      ELSE
+        PGELAT(:,:)=ASIN(ZSINLAT)
+      ENDIF
+
     ENDIF
 
+  ENDIF
+
+  ! check if academic longitude was supplied (for radiation only)
+  IF ( NINT(RLON_ACAD) /= -999999 ) THEN
+    PGELAM(:,:)= RLON_ACAD/180._JPRB*RPI
   ENDIF
 
 ENDIF
@@ -521,6 +544,8 @@ EXWN=Z2PI/ELX
 EYWN=Z2PI/ELY
 
 IF (LOUTPUT) THEN
+  WRITE(NULOUT,'(1X,A,E20.13)') 'RLON_ACAD=',RLON_ACAD
+  WRITE(NULOUT,'(1X,A,E20.13)') 'RLAT_ACAD=',RLAT_ACAD
   WRITE(NULOUT,'('' ELX   = '',E14.7,'' ELY   = '',E14.7)') ELX,ELY
   WRITE(NULOUT,'('' EXWN  = '',E14.7,'' EYWN  = '',E14.7)') EXWN,EYWN
   WRITE(NULOUT,'('' ELON1 = '',F15.8,'' ELAT1 = '',F15.8)')&

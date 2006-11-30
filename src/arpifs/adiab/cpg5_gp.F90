@@ -20,10 +20,9 @@ SUBROUTINE CPG5_GP( &
  & PLHU5,PLHV5, &
  & PHI5,PHIF5, &
  & PCP5,PR5,PRTGR5, &
- & PKAP5,PRRED5,PRTR5, &
+ & PKAP5,PRRED5, &
  & PEVEL5,PVVEL5,PSDVBC5, &
- & PSGRT5L,PSGRT5M,PGPHL5,PGPHM5,&
- & PGRAWL5,PGRAWM5, &
+ & PSGRT5L,PSGRT5M,PGPH5L,PGPH5M,&
  & PSDIV5,&
  & PRT5,PRT5L,PRT5M,PWW5, &
  & PRE95,PRE95F,&
@@ -34,6 +33,11 @@ SUBROUTINE CPG5_GP( &
  & PGPNH5,&
  & PQS,PQS1,PTS,PTS1,PSNS, &
  & PGP5CST, &
+ & PQCHA5L,PQCHA5M, &
+ & PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,PLNPR5L,PLNPR5M, &
+ & PRNHPPI5,PHI5FL,PHI5FM, &
+ & PCOEFD5,PCOEFA5,PCOEFAPL5, &
+ & PNH15L,PNH15M, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
@@ -59,7 +63,6 @@ USE YOMGMV   , ONLY : YT5
 USE PTRGPNH  , ONLY : MGPNH_Y5 ,MGPNH_GL5,MGPNH_GM5,MGPNH_RR5,MGPNH_WW5
 USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 
-#ifdef DOC
 !**** *CPG5_GP* - Grid point calculations:
 !                initial part of not lagged grid-point calculations
 !                for the trajectory in TL and AD codes.
@@ -150,7 +153,6 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 !        PRTGR5    : scalar ratio of vectors "(rssavnabla prehyd)/prehyd" at t.
 !        PKAP5     : "kappa = R/cp" at t.
 !        PRRED5    : reduced gas constant by (1.+Prond) in NH at t.
-!        PRTR5     : PRRED0*"T" at t.
 !        PEVEL5    : "etadot d prehyd / d eta" at t.
 !                    On interlayers (resp. layers) if LVERTFE=F (resp. T).
 !        PVVEL5    : "omega/prehyd" on layers at t.
@@ -159,13 +161,9 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 !                    of "etadot d prehyd / d eta".
 !        PSGRT5L   : semi-reduced zonal component of the pressure force grad.
 !        PSGRT5M   : semi-reduced merid. component of the pressure force grad.
-!        PGPHL5    : semi-reduced zonal component of "gz" gradient
+!        PGPH5L    : semi-reduced zonal component of "gz" gradient
 !                    on interlayers.
-!        PGPHM5    : semi-reduced meridian component of "gz" gradient
-!                    on interlayers.
-!        PGRAWL5   : semi-reduced zonal component of "gw" gradient
-!                    on interlayers.
-!        PGRAWM5   : semi-reduced meridian component of "gw" gradient
+!        PGPH5M    : semi-reduced meridian component of "gz" gradient
 !                    on interlayers.
 !        PSDIV5    : vertical integral of divergence without
 !                   "lrubc" and "delta m=1" contributions.
@@ -195,6 +193,22 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 !        PTS1      : surface temperature at t+dt.
 !        PSNS      : mass of snow per unit surf at t or t-dt accord. to ltwotl.
 !        PGP5CST   : surface fields (recovered by GET_TRAJ_SFC).
+!        PQCHA5L   : zonal comp grad(log(pre/prehyd)).
+!        PQCHA5M   : merid comp grad(log(pre/prehyd)).
+!        PALPH5L   : cf. PALPHL in GPGRXYB (time t).
+!        PALPH5M   : cf. PALPHM in GPGRXYB (time t).
+!        PALPHPL5L : cf. PALPHPLL in GPGRXYB (time t)
+!        PALPHPL5M : cf. PALPHPLM in GPGRXYB (time t)
+!        PLNPR5L   : cf. PLNPRL in GPGRXYB (time t).
+!        PLNPR5M   : cf. PLNPRM in GPGRXYB (time t).
+!        PRNHPPI5  : "prehyd/pre" on layers (time t).
+!        PHI5FL    : zonal comp grad(gz) on layers
+!        PHI5FM    : merid comp grad(gz) on layers
+!        PCOEFD5   : coefficient to compute (PLNPR5L,PLNPR5M)
+!        PCOEFA5   : coefficient to compute (PALPH5L,PALPH5M)
+!        PCOEFAPL5 : coefficient to compute (PALPHPL5L,PALPHPL5M)
+!        PNH15L    : zonal comp of RT grad(log(prehyd/pre)) at full layers
+!        PNH15M    : merid comp of RT grad(log(prehyd/pre)) at full layers
 
 !     INPUT-TEST:
 !     -----------
@@ -226,7 +240,6 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 !   31-Mar-2005 K. Yessad: new GPGRP.
 !        M.Hamrud  15-Jan-2006  Revised GPRCP
 !------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -282,16 +295,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTGR5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKAP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED5(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTR5(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVEL5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVVEL5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDVBC5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRT5L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRT5M(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM5(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRAWL5(NPROMNH,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGRAWM5(NPROMNH,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPH5L(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPH5M(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSDIV5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRT5L(NPROMA,NFLEVG) 
@@ -319,6 +329,22 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS1(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSNS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP5CST(NPROMA,NTRAJ_CST)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA5L(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA5M(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPH5L(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPH5M(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPL5L(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPL5M(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPR5L(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLNPR5M(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRNHPPI5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI5FL(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI5FM(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFD5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFA5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFAPL5(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNH15L(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNH15M(NPROMA,NFLEVG)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -336,18 +362,6 @@ REAL(KIND=JPRB) :: ZEVT0(NPROMA)
 REAL(KIND=JPRB) :: ZDIVP5(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZGP5(NPROMA,NGP5)
 REAL(KIND=JPRB) :: ZPSPT95(NPROMT)
-
-REAL(KIND=JPRB) :: ZALPH5L(NPROMA,NFLEVG)    ! cf. PALPHL in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZALPH5M(NPROMA,NFLEVG)    ! cf. PALPHM in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZALPHPL5L(NPROMA,NFLEVG)  ! cf. PALPHPLL in GPGRXYB (time t)
-REAL(KIND=JPRB) :: ZALPHPL5M(NPROMA,NFLEVG)  ! cf. PALPHPLM in GPGRXYB (time t)
-REAL(KIND=JPRB) :: ZLNPR5L(NPROMA,NFLEVG)    ! cf. PLNPRL in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZLNPR5M(NPROMA,NFLEVG)    ! cf. PLNPRM in GPGRXYB (time t).
-REAL(KIND=JPRB) :: ZRNHPPI5(NPROMA,NFLEVG)   ! "prehyd/pre" on layers (time t).
-REAL(KIND=JPRB) :: ZQCHA5L(NPROMNH,NFLEVG)   ! zonal comp grad(log(pre/prehyd))
-REAL(KIND=JPRB) :: ZQCHA5M(NPROMNH,NFLEVG)   ! merid comp grad(log(pre/prehyd))
-REAL(KIND=JPRB) :: ZPHI5FL(NPROMA,NFLEVG)    ! zonal comp grad(gz) on layers
-REAL(KIND=JPRB) :: ZPHI5FM(NPROMA,NFLEVG)    ! merid comp grad(gz) on layers
 REAL(KIND=JPRB) :: ZDELNHPRE5(NPROMNH,NFLEVG)! "Delta pre" on layers (time t).
 REAL(KIND=JPRB) :: ZLNNHPREF5L(NPROMNH,NFLEVG)! zon cmp grad(PNHPRE5F)/PNHPRE5F
 REAL(KIND=JPRB) :: ZLNNHPREF5M(NPROMNH,NFLEVG)! mer cmp grad(PNHPRE5F)/PNHPRE5F
@@ -555,8 +569,9 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,VC,VBH,&
    & PRE5L,PRE5M,PRDELP5,PRPRE5,PRPP5,PLNPR5,PALPH5,PRTGR5,&
-   & ZLNPR5L,ZLNPR5M,ZALPH5L,ZALPH5M,ZALPHPL5L,ZALPHPL5M,&
-   & 'GPGRXYB')
+   & PLNPR5L,PLNPR5M,PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,&
+   & 'GPGRXYB', &
+   & PCOEFD=PCOEFD5,PCOEFA=PCOEFA5,PCOEFAPL=PCOEFAPL5)
 
 !*       3.1.3  Compute R, Cp and Kappa
 
@@ -569,11 +584,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     CALL ABOR1(' CPG5_GP: NH model not yet coded for AD and TL ')
     ! not yet coded (see CPG_GP)
     ! call GNHPRE
-    ! calculation of PRRED5,PRTR5
+    ! calculation of PRRED5,ZRTR5
     ! call GNHPREH
     ! call GNHGRPRE
   ELSE
-    ZRNHPPI5(1:NPROMA,1:NFLEVG)=1.0_JPRB
+    PRNHPPI5(1:NPROMA,1:NFLEVG)=1.0_JPRB
   ENDIF
 
 !*       3.1.5  Solve continuity equation
@@ -616,12 +631,13 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
                                                                                 
   CALL GPGRGEO(LNHDYN,&
    & NPROMA,KST,KEND,NFLEVG,&
-   & ZRNHPPI5,PGMV5(1,1,YT5%MT),PR5,PRT5L,PRT5M,&
-   & PLNPR5,ZLNPR5L,ZLNPR5M,PALPH5,ZALPH5L,ZALPH5M,&
-   & ZQCHA5L,ZQCHA5M,&
+   & PRNHPPI5,PGMV5(1,1,YT5%MT),PR5,PRT5L,PRT5M,&
+   & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPH5L,PALPH5M,&
+   & PQCHA5L,PQCHA5M,&
    & POROGL,POROGM,&
-   & ZPHI5FL,ZPHI5FM,PGPHL5,PGPHM5,&
-   & 'GPGRGEO')
+   & PHI5FL,PHI5FM,PGPH5L,PGPH5M,&
+   & 'GPGRGEO', &
+   & PNH1L=PNH15L,PNH1M=PNH15M)
 
 !*       3.1.8  Compute half-level winds for non-hydrostatic.
 
@@ -639,10 +655,10 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & LLVERCOR, &
    & NPROMA,IPROMVC,NPROMNH,KST,KEND,NFLEVG, &
    & PRT5,PRT5L,PRT5M,PRDELP5,PRE5L,PRE5M,PRTGR5, &
-   & PLNPR5,ZLNPR5L,ZLNPR5M,PALPH5,ZALPHPL5L,ZALPHPL5M, &
+   & PLNPR5,PLNPR5L,PLNPR5M,PALPH5,PALPHPL5L,PALPHPL5M, &
    & ZDELNHPRE5,ZLNNHPREF5L,ZLNNHPREF5M, &
-   & ZRNHPPI5,ZQCHA5L,ZQCHA5M, &
-   & PGPHL5,PGPHM5,ZPHI5FL,ZPHI5FM, &
+   & PRNHPPI5,PQCHA5L,PQCHA5M, &
+   & PGPH5L,PGPH5M,PHI5FL,PHI5FM, &
    & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM, &
    ! --- OUTPUT ---------------------------------------------------------------
    & PSGRT5L,PSGRT5M,ZSGRTS5L,ZSGRTS5M, &

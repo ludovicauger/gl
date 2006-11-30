@@ -63,5 +63,9 @@ LOGICAL :: LHDOUFZ
 LOGICAL :: LHDOUFD
 LOGICAL :: LHDOUP
 LOGICAL :: LHDFIL
+LOGICAL :: LONLYVAR
+LOGICAL :: LHDORIGP
+LOGICAL :: LHDCDPI
+
 !     ------------------------------------------------------------------
 END MODULE YOMLDDH

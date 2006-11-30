@@ -135,9 +135,9 @@ IF(NFLEVG == 1) THEN
 !ocl noeval, nopreex
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-    #ifdef SX4
+#ifdef SX4
 !cdir NOVECTOR
-    #endif
+#endif
     DO JN  =0,NCPLM(IM)-1
       IN=NPME(IM)+JN
 
@@ -196,11 +196,11 @@ ELSE
     DO JMLOC=1,NUMP
       IM=MYMS(JMLOC)
 
-      #ifdef SX4
+#ifdef SX4
 !cdir NOVECTOR
-      #else
+#else
 !ocl noeval, nopreex
-      #endif
+#endif
       DO JN=0,NCPLM(IM)-1
 
         IN=NPME(IM)+JN
@@ -310,11 +310,11 @@ ELSE
       DO JMLOC=1,NUMP
         IM=MYMS(JMLOC)
 
-        #ifdef SX4
+#ifdef SX4
 !cdir NOVECTOR
-        #else
+#else
 !ocl noeval, nopreex
-        #endif
+#endif
         DO JN=0,NCPLM(IM)-1
 
           IN=NPME(IM)+JN
@@ -363,11 +363,11 @@ IF (HRDIRSP /= 0.0_JPRB) THEN
 ENDIF
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
-  #ifdef SX4
+#ifdef SX4
 !cdir NOVECTOR
-  #else
+#else
 !ocl noeval, nopreex
-  #endif
+#endif
   DO JN  =0,NCPLM(IM)-1
     IN=NPME(IM)+JN
     RDISPE (IN)     =BDISPE(IM,JN,REXPDH)*HRDIRSP

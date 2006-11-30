@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE PACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
+SUBROUTINE PACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,KSW)
 !##############################################
 !
 !!****  *PACK_DIAG_PATCH_n* - packs ISBA diagnostics
@@ -26,8 +26,9 @@ SUBROUTINE PACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
 !!------------------------------------------------------------------
 !
 !
-USE MODD_ISBA_n,         ONLY : TSNOW, CPHOTO
-USE MODD_DIAG_ISBA_n,    ONLY : N2M
+USE MODD_ISBA_n,            ONLY : TSNOW, CPHOTO, NGROUND_LAYER
+USE MODD_DIAG_ISBA_n,       ONLY : N2M
+USE MODD_DIAG_MISC_ISBA_n,  ONLY : LSURF_MISC_BUDGET
 !
 USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_GFLUXSNOW, XP_USTARSNOW,                   &
@@ -45,15 +46,20 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_LEGI, XP_LEV,                              &
                                 XP_LES, XP_LER, XP_LETR, XP_EVAP, XP_GFLUX,   &
                                 XP_RESTORE, XP_DRAIN, XP_RUNOFF, XP_MELT,     &
-                                XP_SNOWFREE_ALB, XP_Z0_WITH_SNOW, XP_Z0EFF,   &
+                                XP_SNOWFREE_ALB, XP_Z0_WITH_SNOW,             &
+                                XP_Z0H_WITH_SNOW, XP_Z0EFF,                   &
                                 XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
-                                XP_T2M, XP_Q2M, XP_ZON10M, XP_MER10M, XP_HV,  &
-                                XP_SNOWFREE_ALB_VEG
+                                XP_T2M, XP_Q2M, XP_HU2M,                      &
+                                XP_ZON10M, XP_MER10M, XP_HV,                  &
+                                XP_SNOWFREE_ALB_VEG,                          &
+                                XP_SWI, XP_QS, XP_CE,                         &
+                                XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
+                                XP_LWD, XP_LWU, XP_FMU, XP_FMV
 !
 !
 IMPLICIT NONE
 !
-INTEGER, INTENT(IN)               :: KSIZE, KPATCH, KNPATCH
+INTEGER, INTENT(IN)               :: KSIZE, KPATCH, KNPATCH, KSW
 !
 INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 !
@@ -115,6 +121,7 @@ ELSE
   ALLOCATE(XP_GFLUX_ISBA(0))
 END IF
 ALLOCATE(XP_CH          (KSIZE))
+ALLOCATE(XP_CE          (KSIZE))
 ALLOCATE(XP_CD          (KSIZE))
 ALLOCATE(XP_CDN         (KSIZE))
 ALLOCATE(XP_RI          (KSIZE))
@@ -141,6 +148,16 @@ ALLOCATE(XP_MELTADV     (KSIZE))
 ALLOCATE(XP_SRSFC       (KSIZE))
 ALLOCATE(XP_RRSFC       (KSIZE))
 ALLOCATE(XP_SNOWFREE_ALB(KSIZE))
+!
+ALLOCATE(XP_SWD         (KSIZE))
+ALLOCATE(XP_SWU         (KSIZE))
+ALLOCATE(XP_SWBD        (KSIZE,KSW))
+ALLOCATE(XP_SWBU        (KSIZE,KSW))
+ALLOCATE(XP_LWD         (KSIZE))
+ALLOCATE(XP_LWU         (KSIZE))
+ALLOCATE(XP_FMU         (KSIZE))
+ALLOCATE(XP_FMV         (KSIZE))
+!
 IF(TSNOW%SCHEME=='EBA') THEN
   ALLOCATE(XP_SNOWFREE_ALB_VEG(KSIZE))
   ALLOCATE(XP_PSNV_A(KSIZE))
@@ -148,8 +165,9 @@ ELSE
   ALLOCATE(XP_SNOWFREE_ALB_VEG(0))
   ALLOCATE(XP_PSNV_A(0))
 ENDIF
-ALLOCATE(XP_Z0_WITH_SNOW(KSIZE))
-ALLOCATE(XP_Z0EFF       (KSIZE))
+ALLOCATE(XP_Z0_WITH_SNOW (KSIZE))
+ALLOCATE(XP_Z0H_WITH_SNOW(KSIZE))
+ALLOCATE(XP_Z0EFF        (KSIZE))
 IF (CPHOTO/='NON') THEN
   ALLOCATE(XP_IACAN (KSIZE,3))
 ELSE
@@ -163,19 +181,28 @@ ALLOCATE(XP_WGEQ        (KSIZE))
 ALLOCATE(XP_CT          (KSIZE))
 ALLOCATE(XP_RS          (KSIZE))
 ALLOCATE(XP_HV          (KSIZE))
+ALLOCATE(XP_QS          (KSIZE))
 !
 !------------------------------------------------------------------------
 IF (N2M>=1) THEN
   ALLOCATE(XP_T2M         (KSIZE))
   ALLOCATE(XP_Q2M         (KSIZE))
+  ALLOCATE(XP_HU2M        (KSIZE))
   ALLOCATE(XP_ZON10M      (KSIZE))
   ALLOCATE(XP_MER10M      (KSIZE))
 ELSE
   ALLOCATE(XP_T2M         (0))
   ALLOCATE(XP_Q2M         (0))
+  ALLOCATE(XP_HU2M        (0))
   ALLOCATE(XP_ZON10M      (0))
   ALLOCATE(XP_MER10M      (0))
 END IF
+!------------------------------------------------------------------------
+IF (LSURF_MISC_BUDGET) THEN
+   ALLOCATE(XP_SWI          (KSIZE,NGROUND_LAYER))
+ELSE
+   ALLOCATE(XP_SWI          (0,0))
+ENDIF
 !------------------------------------------------------------------------
 !
 END SUBROUTINE PACK_DIAG_PATCH_n

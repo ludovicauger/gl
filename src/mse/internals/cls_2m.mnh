@@ -2,7 +2,7 @@
        SUBROUTINE CLS_2M( PTA, PQA, PPA, PPS, PHT,    &
                           PCD, PCH, PRI,              &
                           PTS, PHU, PZ0H,             &
-                          PT2M, PQ2M                  )
+                          PT2M, PQ2M, PHU2M           )
 !     #####################################################################
 !
 !!****  *PARAMCLS*  
@@ -69,13 +69,14 @@ REAL, DIMENSION(:), INTENT(IN)       :: PZ0H   ! roughness length for heat
 !
 REAL, DIMENSION(:), INTENT(OUT)      :: PT2M   ! temperature at 2 meters
 REAL, DIMENSION(:), INTENT(OUT)      :: PQ2M   ! specific humidity at 2 meters
+REAL, DIMENSION(:), INTENT(OUT)      :: PHU2M  ! relative humidity at 2 meters
 !
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZBNH,ZBH,ZRS
 REAL, DIMENSION(SIZE(PTA)) :: ZLOGS,ZCORS,ZIV
 REAL, DIMENSION(SIZE(PTA)) :: ZQSATA, ZHUA
-REAL, DIMENSION(SIZE(PTA)) :: ZQSAT2M, ZP2M, ZQS, ZQSATS, ZHU2M
+REAL, DIMENSION(SIZE(PTA)) :: ZQSAT2M, ZP2M, ZQS, ZQSATS
 CHARACTER(LEN=2)           :: YHUMIDITY
 !
 REAL :: ZHT =  2. ! reference level for temperature and moisture
@@ -83,6 +84,7 @@ REAL :: ZHT =  2. ! reference level for temperature and moisture
 !
 PT2M (:) = XUNDEF
 PQ2M(:)  = XUNDEF
+PHU2M(:) = XUNDEF
 !
 ZBNH   (:) = 0.
 ZBH    (:) = 0.
@@ -132,18 +134,22 @@ PT2M(:)=PTS(:)+ZIV(:)*(PTA(:)-PTS(:))
 !
 YHUMIDITY='Q '
 !
+ZP2M(:) = PPS(:) + ZHT/PHT(:) * (PPA(:)-PPS(:))
+ZQSAT2M(:) = QSAT(PT2M(:),ZP2M(:))
+!
 IF (YHUMIDITY=='Q ') THEN
+!        
   ZQSATS(:) = QSAT(PTS(:),PPS(:))
-  ZQS(:)  =PHU(:)*ZQSATS(:)
-  PQ2M(:) = ZQS(:)+ZIV(:)*(PQA(:)-ZQS(:))
+  ZQS(:)    = PHU(:)*ZQSATS(:)
+  PQ2M(:)   = ZQS(:)+ZIV(:)*(PQA(:)-ZQS(:))
+  PHU2M(:)  = PQ2M(:) / ZQSAT2M(:)
 !
 ELSE IF (YHUMIDITY=='HU') THEN
+!        
   ZQSATA(:) = QSAT(PTA(:),PPA(:))
-  ZHUA(:) = PQA(:) / ZQSATA(:)
-  ZHU2M(:)= PHU(:)+ZIV(:)*(ZHUA(:)-PHU(:))
-  ZP2M(:) = PPS(:) + ZHT/PHT(:) * (PPA(:)-PPS(:))
-  ZQSAT2M(:) = QSAT(PT2M(:),ZP2M(:))
-  PQ2M(:) = ZHU2M(:) * ZQSAT2M(:)
+  ZHUA(:)   = PQA(:) / ZQSATA(:)
+  PHU2M(:)  = PHU(:)+ZIV(:)*(ZHUA(:)-PHU(:))
+  PQ2M(:)   = PHU2M(:) * ZQSAT2M(:)
 !
 END IF
 !

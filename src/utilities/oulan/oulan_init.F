@@ -421,6 +421,8 @@
       LHIRSECH           = .TRUE.
       NHIRSSAUT          = -1
       
+      L_GPSS_BLACK       = .TRUE.
+
 !      L_EXTRACT_BUFR     = .FALSE.
 
 !      L_GEOWIND_BUFR     = .FALSE.

@@ -32,7 +32,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     SUPHEC
 !     SUPHMF
 !     SUPHYFL
-
+!     SUHLPH
+!
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -60,6 +61,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !         in a 2D model because some dimensionings are inconsistent and
 !         generate aborts, and because 2D models are purely adiabatic ones.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        B.Sass        01-June-2006 (call setup for HIRLAM physics)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,6 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suphec.intfb.h"
 #include "suphmf.intfb.h"
+#include "suhlph.intfb.h"
 #include "suphyfl.intfb.h"
 #include "sumts.intfb.h"
 
@@ -102,6 +105,10 @@ IF (.NOT.LL2D) THEN
   CALL SUPHEC(KULOUT)
 ENDIF
 
+!        1.3   Initialize HIRLAM physics
+!              -------------------------
+CALL SUHLPH(KULOUT)
+!
 !     ------------------------------------------------------------------
 
 !*       2.    Initialize physics' flags commons.

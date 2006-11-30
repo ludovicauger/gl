@@ -122,8 +122,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+INTERFACE
+#include "mxmaop.h"
+END INTERFACE
+
+
 #include "abor1.intfb.h"
-#include "mxmaop.intfb.h"
 #include "seve.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
@@ -213,9 +217,9 @@ IF (LLDOSI) THEN
 
   ! * Provides Dprim_star_star in ZSDIV.
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       IN=NVALUE(JSP+IOFF)
       IM=MVALUE(JSP+IOFF)
@@ -227,9 +231,9 @@ IF (LLDOSI) THEN
   ! * Provides Dprim_star_star in ZR1D.
   !   and Dcha_star_star in ZR2D.
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       ZR2D(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)-ZBDT*ZSVED(JLEV,JSP)
       ZR1D(JLEV,JSP)=ZSDIV(JLEV,JSP)
@@ -253,9 +257,9 @@ IF (LLDOSI) THEN
   !   in ZWORK.
   CALL SEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)*RCVD*ZRRT
     ENDDO
@@ -273,9 +277,9 @@ IF (LLDOSI) THEN
     !  ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
   ELSE
     DO JLEV=1,NFLEVG
-      #ifdef SX4
+#ifdef SX4
 !cdir nodep
-      #endif
+#endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
@@ -287,9 +291,9 @@ IF (LLDOSI) THEN
 
   ! * Provides "SIFAC * RHS of the Helmholtz eqn" in ZSRHS2.
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       ZSRHS2(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
        & (ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
@@ -340,9 +344,9 @@ IF (LLDOSI) THEN
         !                 --> (SIMI*DIVprim(t+dt)).
 
         DO JLEV=1,NFLEVG
-          #ifdef SX4
+#ifdef SX4
 !cdir nodep
-          #endif
+#endif
           DO JSP=KSTA,KEND
             IN=NVALUE(JSP+IOFF)
             IM=MVALUE(JSP+IOFF)
@@ -376,9 +380,9 @@ IF (LLDOSI) THEN
   !   + Dprim_star_star "
   !   in array ZSRHS.
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       IN=NVALUE(JSP+IOFF)
       IM=MVALUE(JSP+IOFF)
@@ -404,9 +408,9 @@ IF (LLDOSI) THEN
     ! * Division by the diagonal operator
     !   [I - beta**2 (Delta t)**2 vnabla'**2 C**2 RSTRET**2].
     DO JLEV=1,NFLEVG
-      #ifdef SX4
+#ifdef SX4
 !cdir nodep
-      #endif
+#endif
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
@@ -423,9 +427,9 @@ IF (LLDOSI) THEN
     ! (CALL MXPTMA using SCGMAP, see SPCSI).
   ELSE
     DO JLEV=1,NFLEVG
-      #ifdef SX4
+#ifdef SX4
 !cdir nodep
-      #endif
+#endif
       DO JSP=KSTA,KEND
         ZWORK(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
       ENDDO
@@ -438,9 +442,9 @@ IF (LLDOSI) THEN
 
   ! * Provides T(t+dt) (in ZZSPTG) and spd(t+dt) (in ZZSPSPDG).
   DO JLEV=1,NFLEVG
-    #ifdef SX4
+#ifdef SX4
 !cdir nodep
-    #endif
+#endif
     DO JSP=KSTA,KEND
       ZZSPTG(JLEV,JSP)=ZZSPTG(JLEV,JSP)-ZBDT*ZST(JLEV,JSP)
       ZZSPSPDG(JLEV,JSP)=ZZSPSPDG(JLEV,JSP)-ZBDT*ZSNHP(JLEV,JSP)
@@ -448,9 +452,9 @@ IF (LLDOSI) THEN
   ENDDO
 
   ! * Provides log(prehyds)(t+dt) (in ZZSPSPG).
-  #ifdef SX4
+#ifdef SX4
 !cdir nodep
-  #endif
+#endif
   DO JSP=KSTA,KEND
     ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
   ENDDO

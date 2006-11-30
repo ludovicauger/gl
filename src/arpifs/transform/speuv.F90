@@ -51,6 +51,8 @@ SUBROUTINE SPEUV(PETPSI,PDIKHI,PU,PV,KFLSUR,KFIELD,KINP)
 !        Modified : 04/06/99 D.Salmond : change order of AOA1 and SOA1
 !        Modified : 25/10/00 M.Hamrud  : TRANS package
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 00-01-25 P. Marquet : Dasux compliance.
+!                                        (ZETPSI+ZDIKHI for IM=0)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -128,8 +130,10 @@ IF (KINP == 1) THEN
       DO JLEV=1,ILF
         DO JN=IM,NSMAX
           ISP=NASM0(IM)+(JN-IM)*2
-          ZETPSI(JLEV,ISP) = PETPSI(JLEV,ISP)
-          ZDIKHI(JLEV,ISP) = PDIKHI(JLEV,ISP)
+          ZETPSI(JLEV,ISP  ) = PETPSI(JLEV,ISP)
+          ZETPSI(JLEV,ISP+1) = 0.0_JPRB
+          ZDIKHI(JLEV,ISP  ) = PDIKHI(JLEV,ISP)
+          ZDIKHI(JLEV,ISP+1) = 0.0_JPRB
         ENDDO
       ENDDO
     ELSE
@@ -154,8 +158,10 @@ ELSEIF(KINP == 2) THEN
       DO JLEV=1,ILF
         DO JN=IM,NSMAX
           ISP=NASM0(IM)+(JN-IM)*2
-          ZETPSI(JLEV,ISP) = PETPSI(JLEV,ISP)*RLAPDI(JN)
-          ZDIKHI(JLEV,ISP) = PDIKHI(JLEV,ISP)*RLAPDI(JN)
+          ZETPSI(JLEV,ISP  ) = PETPSI(JLEV,ISP)*RLAPDI(JN)
+          ZETPSI(JLEV,ISP+1) = 0.0_JPRB
+          ZDIKHI(JLEV,ISP  ) = PDIKHI(JLEV,ISP)*RLAPDI(JN)
+          ZDIKHI(JLEV,ISP+1) = 0.0_JPRB
         ENDDO
       ENDDO
     ELSE

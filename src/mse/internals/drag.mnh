@@ -2,10 +2,11 @@
     SUBROUTINE DRAG(HISBA, HSNOW_ISBA, HCPSURF,                        &
                     PTG, PWG, PWGI,                                    &
                     PEXNS, PEXNA, PTA, PVMOD, PQA,                     &
-                    PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0_O_Z0H,            &
+                    PPS, PRS, PVEG, PZ0, PZ0EFF, PZ0H,                 &
                     PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
                     PDIRCOSZW, PDELTA, PRA,                            &
-                    PCH, PCD, PCDN, PRI, PHUG, PHUGI, PHV, PHU, PCPS   )
+                    PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
+                    PHV, PHU, PCPS, PQS   )
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -60,6 +61,7 @@
 !!      (A.Boone)    11/26/98 Option for PDELTA: forested vs default surface
 !!      (V.Masson)   01/03/03 Puts PDELTA in another routine
 !!      (P.LeMoigne) 28/07/05 dependance on qs for cp
+!!      (P.LeMoigne) 09/02/06 z0h and snow  
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -106,12 +108,12 @@ REAL, DIMENSION(:), INTENT(IN)   :: PEXNA, PTA, PVMOD, PQA, PPS
 !                                     PQA = specific humidity
 !                                     PPS = surface pressure
 !
-REAL, DIMENSION(:), INTENT(IN)   :: PRS, PVEG, PZ0, PZ0_O_Z0H, PZ0EFF
+REAL, DIMENSION(:), INTENT(IN)   :: PRS, PVEG, PZ0, PZ0H, PZ0EFF
 REAL, DIMENSION(:), INTENT(IN)   :: PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF
 !                                     PRS = stomatal resistance
 !                                     PVEG = vegetation fraction
 !                                     PZ0  = roughness length for momentum
-!                                     PZ0_O_Z0H = ratio of z0 for momentum and heat
+!                                     PZ0H = roughness length for heat
 !                                     PZ0EFF= effective roughness length
 !                                     PWFC = field capacity volumetric water content
 !                                     PWSAT = volumetric water content at saturation
@@ -142,11 +144,12 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PCH, PCD, PCDN, PRI
 !                                     PCDN= neutral drag coefficient for momentum
 !                                     PRI = Richardson number
 !
-REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU
+REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU, PQS
 !                                     PHUG  = ground relative humidity
 !                                     PHUGI = ground (ice) relative humidity
 !                                     PHV = Halstead coefficient
 !                                     PHU = relative humidity at the ground surface
+!                                     PQS = humidity at surface
 !
 !
 !
@@ -154,16 +157,12 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU
 !
 !
 !
-REAL, DIMENSION(SIZE(PTG)) :: ZQS,            &
-!                                              ZQS = surface averaged humidity
-                               ZQSAT,          &
+REAL, DIMENSION(SIZE(PTG)) :: ZQSAT,          &
 !                                              ZQSAT = specific humidity at saturation
                                ZAC,            &
 !                                              ZAC = aerodynamical conductance
-                               ZWFC,           &
+                               ZWFC
 !                                              ZWFC = field capacity in presence of ice
-                               ZZ0H
-!                                              ZZ0H = roughness length for heat
 
 !-------------------------------------------------------------------------------
 !
@@ -177,7 +176,6 @@ PHUGI(:) =0.
 PHV(:)   =0.
 PHU(:)   =0.
 !
-ZQS      =0.
 ZQSAT    =0.
 ZWFC     =0.
 PRI      =0.
@@ -246,14 +244,14 @@ IF(HSNOW_ISBA == '3-L' .OR. HISBA == 'DIF')THEN
 !
 ! For explicit snow, humidity HERE only over snow-free region:
 !
-   ZQS(:) =( (1.-PVEG(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)                     &
+   PQS(:) =( (1.-PVEG(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)                     &
            + (1.-PVEG(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)                   &
            +     PVEG(:) *PHV(:) )*ZQSAT(:)                                     &
            +     PVEG(:) *(1.-PHV(:))*PQA(:)
 !
 ELSE
 !
-   ZQS(:) =( (1.-PVEG(:))*(1.-PPSNG(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)       &
+   PQS(:) =( (1.-PVEG(:))*(1.-PPSNG(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)       &
            + (1.-PVEG(:))*(1.-PPSNG(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)     &
            + (1.-PVEG(:))*    PPSNG(:)                                          &
            +     PVEG(:) *(1.-PPSNV(:))*PHV(:)                                  &
@@ -262,7 +260,7 @@ ELSE
 
 ENDIF
 !
-PHU(:) = ZQS(:)/ZQSAT(:)
+PHU(:) = PQS(:)/ZQSAT(:)
 !
 !-------------------------------------------------------------------------------
 !
@@ -272,7 +270,7 @@ PHU(:) = ZQS(:)/ZQSAT(:)
 IF (HCPSURF=='DRY') THEN
    PCPS(:) = XCPD
 ELSE
-   PCPS(:) = XCPD + ( XCPV - XCPD ) * ZQS(:)
+   PCPS(:) = XCPD + ( XCPV - XCPD ) * PQA(:)
 ENDIF
 !
 !-------------------------------------------------------------------------------
@@ -280,7 +278,7 @@ ENDIF
 !*       6.     COMPUTATION OF RESISTANCE AND DRAG COEFFICIENT
 !               ----------------------------------------------
 !
-CALL SURFACE_RI(PTG, ZQS, PEXNS, PEXNA, PTA, PQA,                    &
+CALL SURFACE_RI(PTG, PQS, PEXNS, PEXNA, PTA, PQA,                    &
                 PZREF, PUREF, PDIRCOSZW, PVMOD, PRI                  )
 !
 !-------------------------------------------------------------------------------
@@ -288,9 +286,7 @@ CALL SURFACE_RI(PTG, ZQS, PEXNS, PEXNA, PTA, PQA,                    &
 !*       7.     SURFACE AERODYNAMIC RESISTANCE FOR HEAT TRANSFERS
 !               -------------------------------------------------
 !
-ZZ0H = PZ0 / PZ0_O_Z0H
-!
-CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0, ZZ0H, ZAC)
+CALL SURFACE_AERO_COND(PRI, PZREF, PUREF, PVMOD, PZ0, PZ0H, ZAC)
 !
 PRA(:) = 1./ZAC(:)
 
@@ -309,7 +305,7 @@ PCH(:) = 1. / ( PRA(:)*PVMOD(:) )
 !               ---------------------------------------
 !
 !
-CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, ZZ0H, PCD, PCDN)
+CALL SURFACE_CD(PRI, PZREF, PUREF, PZ0EFF, PZ0H, PCD, PCDN)
 !
 !-------------------------------------------------------------------------------
 !

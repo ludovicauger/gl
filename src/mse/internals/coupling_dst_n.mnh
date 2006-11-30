@@ -27,7 +27,7 @@ SUBROUTINE COUPLING_DST_n(  &
      ,PWGI                  &   !I [m3/m3] ground volumetric ice water content
      ,PWSAT                 &   !I [m3/m3] saturation volumetric water content
      ,PZREF                 &   !I [m] reference height of wind
-     ,PZ0_O_Z0H             &   !I [frc] Z0 (heat) over Z0 (momentum)
+     ,PZ0H_WITH_SNOW        &   !I [frc] Z0 (heat) with snow
      )
   
   !PURPOSE
@@ -86,7 +86,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, DIMENSION(KI), INTENT(IN)    :: PWGI           !I [m3/m3] ground volumetric ice water content
   REAL, DIMENSION(KI), INTENT(IN)    :: PWSAT          !I [m3/m3] saturation volumetric water content
   REAL, DIMENSION(KI), INTENT(IN)    :: PZREF          !I [m] reference height of wind
-  REAL, DIMENSION(KI), INTENT(IN)    :: PZ0_O_Z0H      !I [frc] Z0 momentum over Z0 heat
+  REAL, DIMENSION(KI), INTENT(IN)    :: PZ0H_WITH_SNOW !I [frc] Z0 heat with snow
   
   !LOCAL VARIABLES
   REAL, DIMENSION(SIZE(PTA),NVEGNO_DST,NDSTMDE) :: ZSFDST_TILE  ![kg/m2] flux of dust for each vegetation types and each mode
@@ -103,6 +103,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_DIRCOSZW(:)   ![0-1] Cosine of angle between normal to surface and vertica
   REAL, ALLOCATABLE   :: ZP_EXNA(:)       ![J/kg/K] Exner function at atmosphere
   REAL, ALLOCATABLE   :: ZP_EXNS(:)       ![J/kg/K] Exner function at surface
+  REAL, ALLOCATABLE   :: ZP_QS(:)         ![kg/kg] humidity at surface
   REAL, ALLOCATABLE   :: ZP_HU(:)         ![-] relative humidity at surface
   REAL, ALLOCATABLE   :: ZP_HUG(:)        ![-] Ground relative humidity
   REAL, ALLOCATABLE   :: ZP_HUGI(:)       ![-] Ground (ice) relative humidity
@@ -113,6 +114,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_PSNV(:)       ![frc] Fraction of vegetation covered with snow
   REAL, ALLOCATABLE   :: ZP_QA(:)         ![kg_{H2O}/kg_{air}] specific humidity
   REAL, ALLOCATABLE   :: ZP_Q2M(:)        ![kg_{H2O}/kg_{air}] speficic humidity
+  REAL, ALLOCATABLE   :: ZP_HU2M(:)       ![-] relative humidity
   REAL, ALLOCATABLE   :: ZP_RA(:)         ![s/m] aerodynamic resistance
   REAL, ALLOCATABLE   :: ZP_RHOA(:)       ![kg/m3] atmospheric density
   REAL, ALLOCATABLE   :: ZP_RHOA_2M(:)    ![kg/m3] atmospheric density close to surface
@@ -142,7 +144,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_ZON10M(:)     ![m/s] zonal wind at 10m
   REAL, ALLOCATABLE   :: ZP_ZREF(:)       ![m] reference height for wind
   REAL, ALLOCATABLE   :: ZP_Z0_EROD(:)    ![m] roughness length for erodible surface
-  REAL, ALLOCATABLE   :: ZP_Z0_O_Z0H(:)   ![frc] Z0 momentum over Z0 heat
+  REAL, ALLOCATABLE   :: ZP_Z0H_WITH_SNOW(:) ![frc] Z0 heat with snow
 
   INTEGER             :: JMODE            !Counter for dust modes
 
@@ -201,7 +203,7 @@ SUBROUTINE COUPLING_DST_n(  &
           ,ZP_VEG                        & !I [-] vegetation fraction
           ,ZP_Z0_EROD                    & !I [m] roughness length of erodible surface
           ,ZP_Z0_EROD                    & !I [m] Effective roughness length erodible surface 
-          ,ZP_Z0_O_Z0H                   & !I [-] ratio of roughnes momentum over roughness heat
+          ,ZP_Z0H_WITH_SNOW              & !I [-] roughness length for heat with snow
           ,ZP_WFC                        & !I [m3/m3] field capacity liquid water content
           ,ZP_WSAT                       & !I [m3/m3] saturation liquid water content
           ,ZP_PSNG                       & !I [frc] fraction of bare ground covered by snow
@@ -220,6 +222,7 @@ SUBROUTINE COUPLING_DST_n(  &
           ,ZP_HV                         & !O [??] Haelstead coefficient
           ,ZP_HU                         & !O [-] relative humidity at surface
           ,ZCPS                          & !O [-] heat capacity at surface
+          ,ZP_QS                         & !O [kg/kg] humidity at surface
           )
      
      !Get wind friction speed over erodible surface
@@ -249,6 +252,7 @@ SUBROUTINE COUPLING_DST_n(  &
           ,ZP_SFTQ                      & !I [kg/m2/s] water vapor flux
           ,ZP_T2M                       & !O [K] 2M temperature
           ,ZP_Q2M                       & !O [kg_{H2O}/kg_{air}] 2M specific humidity
+          ,ZP_HU2M                      & !O [-] 2M relative humidity
           ,ZP_ZON10M                    & !O [m/s] zonal wind at 2M
           ,ZP_MER10M                    & !O [m/s] meridional wind at 2M
           )
@@ -318,6 +322,7 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_DIRCOSZW(KSIZE))     ! [-] cosine of angle between vertical and normal to surface
       ALLOCATE (ZP_EXNA(KSIZE))         ! [J/kg/K] Exner function at atmosphere level
       ALLOCATE (ZP_EXNS(KSIZE))         ! [J/kg/K] Exner function at surface
+      ALLOCATE (ZP_QS(KSIZE))           ! [kg/kg] humidity at surface
       ALLOCATE (ZP_HU(KSIZE))           ! [-] relative humidity at surface
       ALLOCATE (ZP_HUG(KSIZE))          ! [-] Ground relative humidity
       ALLOCATE (ZP_HUGI(KSIZE))         ! [-] Ground (ice) relative humidity
@@ -328,6 +333,7 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_PSNV(KSIZE))         ! [frc] fraction of vegetation covered by snow
       ALLOCATE (ZP_QA(KSIZE))           ! [kg_{H2O}/kg_{air}] air specific humidity
       ALLOCATE (ZP_Q2M(KSIZE))          ! [kg_{H2O}/kg_{air}] 2M specific humidity
+      ALLOCATE (ZP_HU2M(KSIZE))         ! [-] 2M relative humidity
       ALLOCATE (ZP_RA(KSIZE))           ! [s/m] aerodynamic surface resistance
       ALLOCATE (ZP_RHOA(KSIZE))         ! [kg/m3] atmospheric density
       ALLOCATE (ZP_RHOA_2M(KSIZE))      ! [kg/m3] density close to surface
@@ -357,7 +363,7 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_ZON10M(KSIZE))       ! [m/s] zonal wind at 2M
       ALLOCATE (ZP_ZREF(KSIZE))         ! [m] reference height for wind
       ALLOCATE (ZP_Z0_EROD(KSIZE))      ! [m] roughness length of erodible surface
-      ALLOCATE (ZP_Z0_O_Z0H(KSIZE))     ! [-] ratio of roughnes momentum over roughness heat
+      ALLOCATE (ZP_Z0H_WITH_SNOW(KSIZE))! [-] roughness length for heat with snow
 
       DO JJ=1,KSIZE
          !ZP_CD        =             !Don't assign, output from DRAG
@@ -368,6 +374,7 @@ SUBROUTINE COUPLING_DST_n(  &
          !ZP_DIRCOSZW  =             !Don't assign, is given a value elsewhere
          ZP_EXNA(JJ)   =   PEXNA     (KMASK(JJ))
          ZP_EXNS(JJ)   =   PEXNS     (KMASK(JJ))
+         !ZP_QS        =             !Don't assign, is output from DRAG
          !ZP_HU        =             !Don't assign, is output from DRAG
          !ZP_HUG       =             !Don't assign, is output from DRAG
          !ZP_HUGI      =             !Don't assign, is output from DRAG
@@ -378,6 +385,7 @@ SUBROUTINE COUPLING_DST_n(  &
          !ZP_PSNV(JJ)  =             !Don't assign, is set to zero elsewhere
          ZP_QA(JJ)     =    PQA      (KMASK(JJ))
          !ZP_Q2M       =             !Don't assign, output from PARAM_CLS
+         !ZP_HU2M      =             !Don't assign, output from PARAM_CLS
          ZP_RA(JJ)     =    PRA      (KMASK(JJ)) 
          ZP_RHOA(JJ)   =    PRHOA    (KMASK(JJ))
          !ZP_RHOA_2M   =             !Don't assign, output from PARAM_CLS
@@ -407,7 +415,7 @@ SUBROUTINE COUPLING_DST_n(  &
          ZP_ZREF(JJ)   =    PZREF    (KMASK(JJ))    
          !ZP_Z0_EROD   =             !Don't assign, is set to a value elsewhere
          !ZP_ZOEFF     =             !Don't assign, is set to a value elsewhere
-         ZP_Z0_O_Z0H(JJ) =  PZ0_O_Z0H(KMASK(JJ))
+         ZP_Z0H_WITH_SNOW(JJ) =  PZ0H_WITH_SNOW(KMASK(JJ))
       ENDDO
 
     END SUBROUTINE PACK_ISBA_DST
@@ -441,6 +449,7 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_DIRCOSZW)     ! [-] cosine of angle between vertical and normal to surface
       DEALLOCATE (ZP_EXNA)         ! [J/kg/K] Exner function at atmosphere level
       DEALLOCATE (ZP_EXNS)         ! [J/kg/K] Exner function at surface
+      DEALLOCATE (ZP_QS)           ! [kg/kg] humidity at surface
       DEALLOCATE (ZP_HU)           ! [-] relative humidity at surface
       DEALLOCATE (ZP_HUG)          ! [-] Ground relative humidity
       DEALLOCATE (ZP_HUGI)         ! [-] Ground (ice) relative humidity
@@ -451,6 +460,7 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_PSNV)         ! [frc] fraction of vegetation covered by snow
       DEALLOCATE (ZP_QA)           ! [kg_{H2O}/kg_{air}] air specific humidity
       DEALLOCATE (ZP_Q2M)          ! [kg_{H2O}/kg_{air}] 2M specific humidity
+      DEALLOCATE (ZP_HU2M)         ! [-] 2M relative humidity
       DEALLOCATE (ZP_RA)           ! [s/m] aerodynamic surface resistance
       DEALLOCATE (ZP_RHOA)         ! [kg/m3] atmospheric density
       DEALLOCATE (ZP_RHOA_2M)      ! [kg/m3] density close to surface
@@ -480,7 +490,7 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_ZON10M)       ! [m/s] zonal wind at 2M
       DEALLOCATE (ZP_ZREF)         ! [m] reference height for wind
       DEALLOCATE (ZP_Z0_EROD)      ! [m] roughness length of erodible surface
-      DEALLOCATE (ZP_Z0_O_Z0H)     ! [-] ratio of roughnes momentum over roughness heat
+      DEALLOCATE (ZP_Z0H_WITH_SNOW)! [-] roughness length for heat with snow
 
     END SUBROUTINE UNPACK_ISBA_DST
 

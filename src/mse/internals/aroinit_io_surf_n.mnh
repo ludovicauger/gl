@@ -65,7 +65,6 @@ CACTION = HACTION
 CFILETYPE = 'LFI'
 !
 !
-!
 !*           initialisation of array dimensions
 ! 
 IF (CMODE/='PRE   ') CALL WHICHPROC(MYPROC)

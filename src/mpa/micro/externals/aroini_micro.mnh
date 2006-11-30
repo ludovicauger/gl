@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,KSPLITR)
+SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,LDWARM,KSPLITR)
 !**** *INI_MICRO*   - Initialize common meso_NH MODD_ used in microphysics for AROME
 
 !     Purpose.
@@ -17,7 +17,8 @@ SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,KSPLITR)
 !        KULOUT : Logical unit for the output
 !        PTSTEP  : Time step
 !        KSPLITR : Number of small time step interation for rain sedimentation 
-       
+!        LDWARM : value assigned to LWARM       
+
 !        Implicit arguments :
 !        --------------------
 !        
@@ -40,6 +41,7 @@ SUBROUTINE AROINI_MICRO(KULOUT,PTSTEP,KSPLITR)
 !     Modifications.
 !     --------------
 !        Original : 03-12-12
+!        05-08-25 Kovacic  added LDWARM
 !     ------------------------------------------------------------------
 
 USE MODD_RAIN_ICE_DESCR
@@ -53,10 +55,12 @@ IMPLICIT NONE
 !     DUMMY INTEGER SCALARS
 INTEGER, INTENT (IN) :: KULOUT
 REAL, INTENT (IN) :: PTSTEP
+LOGICAL, INTENT (IN) :: LDWARM
 INTEGER, INTENT (OUT) :: KSPLITR
 ! -----------------------------------------------------------------------
 !        1. Set implicit default values for MODD_PARAM_ICE
 
+LWARM=LDWARM
 CPRISTINE_ICE='PLAT'
 CHEVRIMED_ICE='GRAU'
 

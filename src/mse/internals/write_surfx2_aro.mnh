@@ -41,11 +41,12 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,                &
-                             NI, NJ, NEXTI, NEXTJ, NCOUNTW, NGPTOT, MYPROC, NPROC, &
-                             NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,         &
-                             NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,              &
-                             LWRITE, XGPG, NCOUNT, LCOUNT, NCOUNT_TOT, NGPTOT_CAP
+USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,                   &
+                             NI, NJ, NEXTI, NEXTJ, NCOUNT_TAG, NGPTOT, MYPROC, NPROC, &
+                             NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,            &
+                             NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,                 &
+                             LWRITE, XGPGW, NCOUNTW, LCOUNTW, NCOUNTW_TOT, &
+      &                      NGPTOT_CAP
 !
 !
 USE MODI_UNPACK_1D_1D
@@ -85,8 +86,8 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !
 IF (HDIR=='H') THEN
 !
-  IF (LCOUNT) THEN
-    NCOUNT_TOT= NCOUNT_TOT + 1
+  IF (LCOUNTW) THEN
+    NCOUNTW_TOT= NCOUNTW_TOT + KL2
     RETURN
   END IF
 
@@ -107,8 +108,8 @@ IF (HDIR=='H') THEN
 !             --------------------------
 !
 !
-      NCOUNT=NCOUNT+1
-      XGPG(NINDX1:NINDX2,NCOUNT)=ZGPTOTMX
+      NCOUNTW=NCOUNTW+1
+      XGPGW(NINDX1:NINDX2,NCOUNTW)=ZGPTOTMX
 !
     END DO
 !
@@ -133,10 +134,10 @@ IF (HDIR=='H') THEN
     ZGPG=0.
 
     DO JP=1,KL2
-      ZGPTOT(1:NGPTOT_CAP) = XGPG(1:NGPTOT_CAP,(JP-KL2)+NCOUNT)
+      ZGPTOT(1:NGPTOT_CAP) = XGPGW(1:NGPTOT_CAP,(JP-KL2)+NCOUNTW)
 
-      NCOUNTW=NCOUNTW+1
-      CALL AROWRGP_SURF(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG(:,JP),NCOUNTW,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
+      NCOUNT_TAG=NCOUNT_TAG+1
+      CALL AROWRGP_SURF(CMODE,NGPTOT,ZGPTOT,IGPTOT,ZGPG(:,JP),NCOUNT_TAG,MYPROC,1,NPROC,NPRCIDS,NTAG,NGPTOTLS,NGPTOTMX,NLUOUT)
     END DO
 !
 !-------------------------------------------------------------------------------
@@ -165,7 +166,7 @@ IF (HDIR=='H') THEN
           CALL WRITE_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
           CALL ERROR_READ(NLUOUT,HREC,KRESP)
         ELSEIF (CFILETYPE=='LFA') THEN
-          print*, 'ajouter la routine pour ecrire un champ 1D dans un LFA'
+          print*, 'ajouter la routine pour ecrire un champ 3D dans un LFA'
           STOP
         END IF
 !
@@ -176,10 +177,40 @@ IF (HDIR=='H') THEN
     DEALLOCATE(ZGPTOT)
 !
 !-------------------------------------------------------------------------------
+ELSEIF (HDIR=='A') THEN
+!-------------------------------------------------------------------------------
+!
+!*      2.    Writing of a complete horizontal field
+!             --------------------------------------
+!
+!* In this case, the entire field is written, there is no storage in buffer
+!  and no distribution on processors.
+!
+   IF (.NOT. LWRITE) RETURN
+   !
+   IF (MYPROC==1) THEN
+     ALLOCATE(ZWORK(NI,NJ,KL2))
+     DO JJ=1,NJ
+       DO JI=1,NI
+         ZWORK(JI,JJ,:) = PFIELD((JJ-1)*(NI+NEXTI)+JI,:)
+       END DO
+     END DO
+     !
+     IF (CFILETYPE=='LFI') THEN
+        CALL WRITE_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
+        CALL ERROR_READ(NLUOUT,HREC,KRESP)
+     ELSEIF (CFILETYPE=='LFA') THEN
+       print*, 'ajouter la routine pour ecrire un champ 3D dans un LFA'
+       STOP
+    END IF
+    DEALLOCATE(ZWORK)
+  END IF
+
+!-------------------------------------------------------------------------------
 ELSE
 !-------------------------------------------------------------------------------
 !
-!*      2.    Writing of any 2D field
+!*      3.    Writing of any 2D field
 !             -----------------------
 !
    IF (.NOT. LWRITE) RETURN

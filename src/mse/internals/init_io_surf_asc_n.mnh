@@ -23,6 +23,9 @@
 !!    -------------
 !!
 !!      P. Le Moigne 04/2004: distinguish in and out file name
+!!      P. Le Moigne 04/2006: special HACTION='GTMSK' to initialize
+!!                            a mask different of 'FULL ' in order 
+!!                            to read dimensions only.
 !
 !*       0.   DECLARATIONS
 !             ------------
@@ -44,6 +47,12 @@ INTEGER                        :: ILU,IRET, IL
 CALL GET_LUOUT('ASCII ',NLUOUT)
 !
 NUNIT=20
+!
+IF (HACTION=='GTMSK') THEN
+   OPEN(UNIT=NUNIT,FILE=CFILEIN,FORM='FORMATTED')
+   CMASK = HMASK
+   RETURN
+ENDIF
 !
 IF (HACTION == 'READ ') THEN
    OPEN(UNIT=NUNIT,FILE=CFILEIN ,FORM='FORMATTED')

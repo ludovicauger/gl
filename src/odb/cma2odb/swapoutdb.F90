@@ -16,7 +16,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('SWAPOUTDB',0,ZHOOK_HANDLE)
 ihandle = getactivedb()
 if (LLsave .and. (cdname == '*' .or. cdname == '@desc')) CALL update_desc(kpoolno)
-if (cdname == 'x') cdname='*'   ! meteo-france  batodb  '*'+save sans update_desc
 iret = ODB_swapout(ihandle, cdname, poolno=kpoolno, save=LLsave)
 IF (LHOOK) CALL DR_HOOK('SWAPOUTDB',1,ZHOOK_HANDLE)
 END SUBROUTINE swapoutdb

@@ -1,11 +1,192 @@
 !========================================================================
 ! liste des modules
-!     bator_lbufr_airs_amsua
+!     bator_lbufr_aqua nouvelle routine de decodage amsua-aqua
+!     bator_lbufr_airs_amsua ancienne routine de decadage amsua-aqua
+!     bator_lbufr_hirs pas encore finalisee
+!     bator_lbufr_amsub
+!     bator_lbufr_amsua
 !     bator_lbufr_airs
 !     bator_lbufr_geowind
 !     bator_lbufr_sev
 !     bator_lbufr_qscat
 !========================================================================
+
+
+!=============================================================
+!  D. Puech   CNRM/GMAP/OBS     06/2004
+!
+!  amsua aqua:  F. Guillaume 05/2006
+!  arguments : jobs, jw = derniere obs et dernier wagon remplis
+!=============================================================
+ 
+
+SUBROUTINE bator_lbufr_aqua(nomfic,kobs,kw)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BUFR_MODULE
+USE bator_module
+
+implicit none
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+CHARACTER(len=13),  INTENT(IN)    :: nomfic
+INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut,i
+INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+REAL(KIND=JPRB)                   :: vlat, vlon
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AQUA',0,ZHOOK_HANDLE)
+
+iterr(:) = 0
+nbchannels = 15
+iobs0 = kobs
+isaut = 1
+
+! Read in bufr file
+!-----------------
+iret=0
+call pbopen(NULOBI,trim(nomfic),'r',iret)
+if (iret /= 0) then
+  write(NULOUT,801); STOP 1
+endif
+
+100  continue
+
+  iret=0
+  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  if(iret == -1) go to 200
+  if(iret < -1) then
+    write(NULOUT,802); STOP 1
+  endif
+
+  iret=0
+  iword=kbufl/(jbpw/8)+1
+  call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+  if(iret /= 0) then
+    write(NULOUT,803); STOP 1
+  endif
+
+  if(ksup(6) == 0) then
+    iterr(1)=iterr(1)+1
+    go to 100
+  endif
+
+  iret=0
+  kel=jwork/ksup(6)
+  if(kel > kelem) kel=kelem
+  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+            & kel,cnames,cunits,jwork,values,cvals,iret)
+  if (iret /= 0) go to 100
+
+  call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+
+  if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+
+  subset : do j=1,ksup(6)
+
+! si le centre d'origine est EUMETSAT alors fov=fov+1
+    select case (ksec1(3))
+    case (254)
+      i_fov = values((j-1)*kel+12)+1
+    case default
+      i_fov = values((j-1)*kel+12)
+    end select
+
+! recuperation du scanline number
+    i_scl = values((j-1)*kel+11)
+
+! on ne prend que : FOV + SCL pairs et 
+!                   FOV + SCL impairs
+    if (mod(i_scl,isaut+1)+mod(i_fov,isaut+1) == 1) then 
+      iterr(2) = iterr(2) + 1
+      cycle subset
+    endif
+
+! controle lat/lon
+    vlat=values((j-1)*kel+22)
+    vlon=values((j-1)*kel+23)
+    if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
+      iterr(3)=iterr(3)+1
+      cycle subset
+    endif
+
+! controle date
+    call bator_verifdate(int(values((j-1)*kel+16:(j-1)*kel+21)),iret)
+    if (iret /= 0) then
+      iterr(4)=iterr(4)+1
+      cycle subset
+    endif
+
+    kobs=kobs+1
+    ZENT(kobs,NCIOTP)=7
+    ZENT(kobs,NCIRFL)=11111
+    ZENT(kobs,NCIOCH)=ksec1(3)*1000+210
+    CLSID(kobs) = '     222'    ! ident sat force a 222
+!   write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+7)) ! identite satellite
+    ZENT(kobs,NCIALT)=values((j-1)*kel+24) ! hauteur station
+    ZENT(kobs,NCIDAT)=values((j-1)*kel+16)*10000+values((j-1)*kel+17)*100+values((j-1)*kel+18)
+    ZENT(kobs,NCIETM)=values((j-1)*kel+19)*10000+values((j-1)*kel+20)*100+values((j-1)*kel+21)
+    ZENT(kobs,NCILAT)=vlat
+    ZENT(kobs,NCILON)=vlon
+    ZENT(kobs,NCIRLN)=ktdlst(1)             ! type de codage bufr
+
+    ZENTSUP(kobs,1)= 3                      ! type de capteur
+    ZENTSUP(kobs,2)= i_scl                  ! scan line
+    ZENTSUP(kobs,3)= i_fov                  ! fov
+    ZENTSUP(kobs,5)=values((j-1)*kel+24)    ! hauteur station
+    ZENTSUP(kobs,6)=values((j-1)*kel+25)    ! sat. zenith angle
+    ZENTSUP(kobs,7)=values((j-1)*kel+26)    ! azimuth
+    ZENTSUP(kobs,9)=values((j-1)*kel+27)    ! solar zenith angle
+    ZENTSUP(kobs,10)=values((j-1)*kel+28)   ! solar azimuth
+
+    kw0 = 0
+    wagons : do jc=1,nbchannels
+      if (values((j-1)*kel+37+(jc*6)) .NE. RABSI) then
+        kw0=kw0 + 1
+        ZWAGON((kw0+kw),1)=119
+        ZWAGON((kw0+kw),2)=values((j-1)*kel+32+(jc*6))-27   ! numero de canal
+        ZWAGON((kw0+kw),3)=values((j-1)*kel+33+(jc*6))      ! log-10 of temperature radiance central wavenumber
+        ZWAGON((kw0+kw),4)=values((j-1)*kel+37+(jc*6))      ! temperatures de brillance
+        ZWAGON((kw0+kw),5)=32783
+      endif
+    enddo wagons
+
+! il faut au moins un niveau correct pour valider l'observation
+    if (kw0 == 0) then
+      kobs = kobs - 1
+      iterr(5)=iterr(5)+1
+    else
+      kw = kw + kw0
+      ZENT(kobs,NCINLV)=kw0
+    endif
+
+  enddo subset
+
+  go to 100
+
+200 continue
+
+call pbclose(NULOBI, iret)
+write(NULOUT,*)
+write(NULOUT,'(a40,i8)') '*** AMSUA-AQUA Nb d''obs selectionnees : ',kobs-iobs0
+if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AQUA',1,ZHOOK_HANDLE)
+
+RETURN
+
+! - 7 - formats
+!---------------------------------
+801 format(/,'ERR : lecbufr_amsua  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr_amsua  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr_amsua  Pb lecture bus012 ',/)
+
+END SUBROUTINE bator_lbufr_aqua
 
 !=============================================================
 !  D. Puech   CNRM/GMAP/OBS     06/2004
@@ -27,6 +208,7 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13), INTENT(IN)     :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, isaut, iobs0
 INTEGER(KIND=JPIM)                :: kw0, inbsaut, nbchannels, iterr(6)
+INTEGER(KIND=JPIM)                :: inbkw
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
  
@@ -110,14 +292,15 @@ iret=0
     ZENTSUP(kobs,9)=values((j-1)*kel+6)     ! solar zenith angle
     ZENTSUP(kobs,10)=values((j-1)*kel+7)    ! solar azimuth
     kw0=kw
+    inbkw=0
     wagons : do jc=1,nbchannels
       if (values((j-1)*kel+1379+(jc*4)) .NE. RABSI) then
-        kw=kw+1
-        ZWAGON(kw,1)=119
-        ZWAGON(kw,2)=values((j-1)*kel+1376+(jc*4))-27  ! numero de canal
-        ZWAGON(kw,3)=values((j-1)*kel+1377+(jc*4))     ! log-10 of temperature radiance central wavenumber
-        ZWAGON(kw,4)=values((j-1)*kel+1379+(jc*4))     ! temperatures de brillance
-        ZWAGON(kw,5)=32783
+        inbkw=inbkw+1
+        ZWAGON(kw0+inbkw,1)=119
+        ZWAGON(kw0+inbkw,2)=values((j-1)*kel+1376+(jc*4))-27  ! numero de canal
+        ZWAGON(kw0+inbkw,3)=values((j-1)*kel+1377+(jc*4))     ! log-10 of temperature radiance central wavenumber
+        ZWAGON(kw0+inbkw,4)=values((j-1)*kel+1379+(jc*4))     ! temperatures de brillance
+        ZWAGON(kw0+inbkw,5)=32783
       endif
     enddo wagons
 ! 1 donnee sur inbsaut
@@ -126,6 +309,12 @@ iret=0
         kobs=kobs-1 ; kw=kw0
         cycle subset
       else
+        if (inbkw == 0 ) then
+          kobs=kobs-1 ; kw=kw0
+        else
+          kw = kw+inbkw
+          ZENT(kobs,NCINLV)=inbkw
+        endif
         isaut=0
       endif
  
@@ -137,6 +326,9 @@ iret=0
 write(NULOUT,*); write(NULOUT,*) '*** AMSUA-AQUA Nb d''obs selectionnees :',kobs-iobs0
 if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 call pbclose(NULOBI, iret)
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AIRS_AMSUA',1,ZHOOK_HANDLE)
+
+RETURN
  
 ! - 7 - formats
 !---------------------------------
@@ -146,12 +338,519 @@ call pbclose(NULOBI, iret)
  
 END SUBROUTINE bator_lbufr_airs_amsua
 
+!========================================================================
+!  tovsamsub :  F. Guillaume 04/2006
+!  arguments : jobs, jw = derniere obs et dernier wagon remplis
+!========================================================================
+
+SUBROUTINE bator_lbufr_hirs(nomfic,kobs,kw)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BUFR_MODULE
+USE bator_module
+
+implicit none
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+CHARACTER(len=13),  INTENT(IN)    :: nomfic
+INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,i,isaut
+INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+REAL(KIND=JPRB)                   :: vlat, vlon
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_HIRS',0,ZHOOK_HANDLE)
+
+iterr(:) = 0
+nbchannels = 19
+iobs0 = kobs
+isaut = 0
+
+! Read in bufr file
+!-----------------
+iret=0
+call pbopen(NULOBI,trim(nomfic),'r',iret)
+if (iret /= 0) then
+  write(NULOUT,801); STOP 1
+endif
+
+100  continue
+
+  iret=0
+  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  if(iret == -1) go to 200
+  if(iret < -1) then
+    write(NULOUT,802); STOP 1
+  endif
+
+  iret=0
+  iword=kbufl/(jbpw/8)+1
+  call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+  if(iret /= 0) then
+    write(NULOUT,803); STOP 1
+  endif
+
+  if(ksup(6) == 0) then
+    iterr(1)=iterr(1)+1
+    go to 100
+  endif
+
+  iret=0
+  kel=jwork/ksup(6)
+  if(kel > kelem) kel=kelem
+  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+            & kel,cnames,cunits,jwork,values,cvals,iret)
+  if (iret /= 0) go to 100
+
+  call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+
+  if (ktdlst(1) .ne. 310008) go to 100  ! controle du type de codage
+
+  subset : do j=1,ksup(6)
+
+! si le centre d'origine est EUMETSAT alors fov=fov+1
+    select case (ksec1(3))
+    case (254)
+      i_fov = values((j-1)*kel+12)+1
+    case default
+      i_fov = values((j-1)*kel+12)
+    end select
+
+! recuperation du scanline number
+    i_scl = values((j-1)*kel+11)
+
+! echantillonage possible -- en commentaire --
+!    if (mod(i_scl+isaut,isaut+1)) /= 0 .or. mod(i_fov+isaut,isaut+1) /= 0) then
+!      iterr(2) = iterr(2) + 1
+!      cycle subset
+!    endif
+
+! controle lat/lon
+    vlat=values((j-1)*kel+22)
+    vlon=values((j-1)*kel+23)
+    if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
+      iterr(3)=iterr(3)+1
+      cycle subset
+    endif
+
+! controle date
+    call bator_verifdate(int(values((j-1)*kel+16:(j-1)*kel+21)),iret)
+    if (iret /= 0) then
+      iterr(4)=iterr(4)+1
+      cycle subset
+    endif
+
+    kobs=kobs+1
+    ZENT(kobs,NCIOTP)=7
+    ZENT(kobs,NCIRFL)=11111
+    ZENT(kobs,NCIOCH)=ksec1(3)*1000+210
+    write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+7)) ! identite satellite
+    ZENT(kobs,NCIALT)=values((j-1)*kel+24) ! hauteur station
+    ZENT(kobs,NCIDAT)=values((j-1)*kel+16)*10000+values((j-1)*kel+17)*100+values((j-1)*kel+18)
+    ZENT(kobs,NCIETM)=values((j-1)*kel+19)*10000+values((j-1)*kel+20)*100+values((j-1)*kel+21)
+    ZENT(kobs,NCILAT)=vlat
+    ZENT(kobs,NCILON)=vlon
+    ZENT(kobs,NCIRLN)=ktdlst(1)             ! type de codage bufr
+
+    ZENTSUP(kobs,1)=values((j-1)*kel+8)     ! type de capteur
+    ZENTSUP(kobs,2)=i_scl                   ! scan line
+    ZENTSUP(kobs,3)=i_fov                   ! fov
+    ZENTSUP(kobs,5)=values((j-1)*kel+24)    ! hauteur station
+    ZENTSUP(kobs,6)=values((j-1)*kel+25)    ! sat. zenith angle
+    ZENTSUP(kobs,7)=values((j-1)*kel+26)    ! azimuth
+    ZENTSUP(kobs,9)=values((j-1)*kel+27)    ! solar zenith angle
+    ZENTSUP(kobs,10)=values((j-1)*kel+28)   ! solar azimuth
+
+    kw0 = 0
+    wagons : do jc=1,nbchannels
+      if (values((j-1)*kel+37+(jc*6)) .NE. RABSI) then
+        kw0=kw0 + 1
+        ZWAGON((kw0+kw),1)=119
+        ZWAGON((kw0+kw),2)=values((j-1)*kel+32+(jc*6))       ! numero de canal
+        ZWAGON((kw0+kw),4)=values((j-1)*kel+37+(jc*6))       ! temperatures de brillance
+        ZWAGON((kw0+kw),5)=32783
+      endif
+    enddo wagons
+
+! il faut au moins un niveau correct pour valider l'observation
+    if (kw0 == 0) then
+      kobs = kobs - 1
+      iterr(5)=iterr(5)+1
+    else
+      kw = kw + kw0
+      ZENT(kobs,NCINLV)=kw0
+    endif
+
+  enddo subset
+
+  go to 100
+
+200 continue
+
+call pbclose(NULOBI, iret)
+write(NULOUT,*)
+write(NULOUT,'(a39,i8)') '*** TOVSHIRS Nb d''obs selectionnees :  ',kobs-iobs0
+if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_HIRS',1,ZHOOK_HANDLE)
+
+RETURN
+
+! - 7 - formats
+!---------------------------------
+801 format(/,'ERR : lecbufr_hirs  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr_hirs  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr_hirs  Pb lecture bus012 ',/)
+
+END SUBROUTINE bator_lbufr_hirs
 
 !========================================================================
-!  D. Puech   CNRM/GMAP/OBS     06/2004
-!
+!  tovsamsub :  F. Guillaume 04/2006
+!  arguments : jobs, jw = derniere obs et dernier wagon remplis
+!========================================================================
+
+SUBROUTINE bator_lbufr_amsub(nomfic,kobs,kw)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BUFR_MODULE
+USE bator_module
+
+implicit none
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+CHARACTER(len=13),  INTENT(IN)    :: nomfic
+INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,i,isaut
+INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+REAL(KIND=JPRB)                   :: vlat, vlon
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AMSUB',0,ZHOOK_HANDLE)
+
+iterr(:) = 0
+nbchannels = 5
+isaut = 5
+iobs0 = kobs
+
+! Read in bufr file
+!-----------------
+iret=0
+call pbopen(NULOBI,trim(nomfic),'r',iret)
+if (iret /= 0) then
+  write(NULOUT,801); STOP 1
+endif
+
+100  continue
+
+  iret=0
+  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  if(iret == -1) go to 200
+  if(iret < -1) then
+    write(NULOUT,802); STOP 1
+  endif
+
+  iret=0
+  iword=kbufl/(jbpw/8)+1
+  call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+  if(iret /= 0) then
+    write(NULOUT,803); STOP 1
+  endif
+
+  if(ksup(6) == 0) then
+    iterr(1)=iterr(1)+1
+    go to 100
+  endif
+
+  iret=0
+  kel=jwork/ksup(6)
+  if(kel > kelem) kel=kelem
+  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+            & kel,cnames,cunits,jwork,values,cvals,iret)
+  if (iret /= 0) go to 100
+
+  call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+
+  if (ktdlst(1) .ne. 310010) go to 100  ! controle du type de codage
+
+  subset : do j=1,ksup(6)
+
+! si le centre d'origine est EUMETSAT alors fov=fov+1
+    select case (ksec1(3))
+    case (254)
+      i_fov = values((j-1)*kel+12)+1
+    case default
+      i_fov = values((j-1)*kel+12)
+    end select
+
+! recuperation du scanline number
+    i_scl = values((j-1)*kel+11)
+
+! echantillonage de 1 sur 6 en scanline et en fov (depart fov=1) 
+    if (mod(i_scl+isaut,isaut+1) /= 0 .or. mod(i_fov+isaut,isaut+1) /= 0) then
+      iterr(2) = iterr(2) + 1
+      cycle subset
+    endif
+
+! controle lat/lon
+    vlat=values((j-1)*kel+22)
+    vlon=values((j-1)*kel+23)
+    if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
+      iterr(3)=iterr(3)+1
+      cycle subset
+    endif
+
+! controle date
+    call bator_verifdate(int(values((j-1)*kel+16:(j-1)*kel+21)),iret)
+    if (iret /= 0) then
+      iterr(4)=iterr(4)+1
+      cycle subset
+    endif
+
+    kobs=kobs+1
+    ZENT(kobs,NCIOTP)=7
+    ZENT(kobs,NCIRFL)=11111
+    ZENT(kobs,NCIOCH)=ksec1(3)*1000+210
+    write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+7)) ! identite satellite
+    ZENT(kobs,NCIALT)=values((j-1)*kel+24) ! hauteur station
+    ZENT(kobs,NCIDAT)=values((j-1)*kel+16)*10000+values((j-1)*kel+17)*100+values((j-1)*kel+18)
+    ZENT(kobs,NCIETM)=values((j-1)*kel+19)*10000+values((j-1)*kel+20)*100+values((j-1)*kel+21)
+    ZENT(kobs,NCILAT)=vlat
+    ZENT(kobs,NCILON)=vlon
+    ZENT(kobs,NCIRLN)=ktdlst(1)             ! type de codage bufr
+
+    ZENTSUP(kobs,1)=values((j-1)*kel+8)     ! type de capteur
+    ZENTSUP(kobs,2)=i_scl                   ! scan line
+    ZENTSUP(kobs,3)=i_fov                   ! fov
+    ZENTSUP(kobs,5)=values((j-1)*kel+24)    ! hauteur station
+    ZENTSUP(kobs,6)=values((j-1)*kel+25)    ! sat. zenith angle
+    ZENTSUP(kobs,7)=values((j-1)*kel+26)    ! azimuth
+    ZENTSUP(kobs,9)=values((j-1)*kel+27)    ! solar zenith angle
+    ZENTSUP(kobs,10)=values((j-1)*kel+28)   ! solar azimuth
+
+    kw0 = 0
+    wagons : do jc=1,nbchannels
+      if (values((j-1)*kel+37+(jc*6)) .NE. RABSI) then
+        kw0=kw0 + 1
+        ZWAGON((kw0+kw),1)=119
+        ZWAGON((kw0+kw),2)=values((j-1)*kel+32+(jc*6))-42    ! numero de canal
+        ZWAGON((kw0+kw),4)=values((j-1)*kel+37+(jc*6))       ! temperatures de brillance
+        ZWAGON((kw0+kw),5)=32783
+      endif
+    enddo wagons
+
+! il faut au moins un niveau correct pour valider l'observation
+    if (kw0 == 0) then
+      kobs = kobs - 1
+      iterr(5)=iterr(5)+1
+    else
+      kw = kw + kw0
+      ZENT(kobs,NCINLV)=kw0
+    endif
+
+  enddo subset
+
+  go to 100
+
+200 continue
+
+call pbclose(NULOBI, iret)
+write(NULOUT,*)
+write(NULOUT,'(a39,i8)') '*** TOVSAMSUB Nb d''obs selectionnees : ',kobs-iobs0
+if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AMSUB',1,ZHOOK_HANDLE)
+
+RETURN
+
+! - 7 - formats
+!---------------------------------
+801 format(/,'ERR : lecbufr_amsub  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr_amsub  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr_amsub  Pb lecture bus012 ',/)
+
+END SUBROUTINE bator_lbufr_amsub
+
+!========================================================================
+!  tovsamsua :  F. Guillaume 04/2006
+!  arguments : jobs, jw = derniere obs et dernier wagon remplis
+!========================================================================
+ 
+SUBROUTINE bator_lbufr_amsua(nomfic,kobs,kw)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BUFR_MODULE
+USE bator_module
+
+implicit none
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+CHARACTER(len=13),  INTENT(IN)    :: nomfic
+INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
+INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut,i
+INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+REAL(KIND=JPRB)                   :: vlat, vlon
+REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AMSUA',0,ZHOOK_HANDLE)
+
+iterr(:) = 0
+nbchannels = 15
+iobs0 = kobs
+isaut = 1
+
+! Read in bufr file
+!-----------------
+iret=0
+call pbopen(NULOBI,trim(nomfic),'r',iret)
+if (iret /= 0) then
+  write(NULOUT,801); STOP 1
+endif
+
+100  continue
+
+  iret=0
+  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  if(iret == -1) go to 200
+  if(iret < -1) then
+    write(NULOUT,802); STOP 1
+  endif
+
+  iret=0
+  iword=kbufl/(jbpw/8)+1
+  call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+  if(iret /= 0) then
+    write(NULOUT,803); STOP 1
+  endif
+
+  if(ksup(6) == 0) then
+    iterr(1)=iterr(1)+1
+    go to 100
+  endif
+
+  iret=0
+  kel=jwork/ksup(6)
+  if(kel > kelem) kel=kelem
+  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+            & kel,cnames,cunits,jwork,values,cvals,iret)
+  if (iret /= 0) go to 100
+
+  call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+
+  if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+
+  subset : do j=1,ksup(6)
+
+! si le centre d'origine est EUMETSAT alors fov=fov+1
+    select case (ksec1(3))
+    case (254)
+      i_fov = values((j-1)*kel+12)+1
+    case default
+      i_fov = values((j-1)*kel+12)
+    end select
+
+! recuperation du scanline number
+    i_scl = values((j-1)*kel+11)
+
+! on ne prend que les FOV impairs et 1 scanline sur 2
+    if (mod(i_scl+isaut,isaut+1) == 0 .or. mod(i_fov+isaut,isaut+1) /= 0) then
+      iterr(2) = iterr(2) + 1
+      cycle subset
+    endif
+
+! controle lat/lon
+    vlat=values((j-1)*kel+22)
+    vlon=values((j-1)*kel+23)
+    if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
+      iterr(3)=iterr(3)+1
+      cycle subset
+    endif
+
+! controle date
+    call bator_verifdate(int(values((j-1)*kel+16:(j-1)*kel+21)),iret)
+    if (iret /= 0) then
+      iterr(4)=iterr(4)+1
+      cycle subset
+    endif
+
+    kobs=kobs+1
+    ZENT(kobs,NCIOTP)=7
+    ZENT(kobs,NCIRFL)=11111
+    ZENT(kobs,NCIOCH)=ksec1(3)*1000+210
+    write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+7)) ! identite satellite
+    ZENT(kobs,NCIALT)=values((j-1)*kel+24) ! hauteur station
+    ZENT(kobs,NCIDAT)=values((j-1)*kel+16)*10000+values((j-1)*kel+17)*100+values((j-1)*kel+18)
+    ZENT(kobs,NCIETM)=values((j-1)*kel+19)*10000+values((j-1)*kel+20)*100+values((j-1)*kel+21)
+    ZENT(kobs,NCILAT)=vlat
+    ZENT(kobs,NCILON)=vlon
+    ZENT(kobs,NCIRLN)=ktdlst(1)             ! type de codage bufr
+
+    ZENTSUP(kobs,1)= 3                      ! type de capteur
+    ZENTSUP(kobs,2)= i_scl                  ! scan line
+    ZENTSUP(kobs,3)= i_fov                  ! fov
+    ZENTSUP(kobs,5)=values((j-1)*kel+24)    ! hauteur station
+    ZENTSUP(kobs,6)=values((j-1)*kel+25)    ! sat. zenith angle
+    ZENTSUP(kobs,7)=values((j-1)*kel+26)    ! azimuth
+    ZENTSUP(kobs,9)=values((j-1)*kel+27)    ! solar zenith angle
+    ZENTSUP(kobs,10)=values((j-1)*kel+28)   ! solar azimuth
+
+    kw0 = 0
+    wagons : do jc=1,nbchannels
+      if (values((j-1)*kel+37+(jc*6)) .NE. RABSI) then
+        kw0=kw0 + 1
+        ZWAGON((kw0+kw),1)=119
+        ZWAGON((kw0+kw),2)=values((j-1)*kel+32+(jc*6))-27    ! numero de canal
+        ZWAGON((kw0+kw),4)=values((j-1)*kel+37+(jc*6))       ! temperatures de brillance
+        ZWAGON((kw0+kw),5)=32783
+      endif
+    enddo wagons
+
+! il faut au moins un niveau correct pour valider l'observation
+    if (kw0 == 0) then
+      kobs = kobs - 1
+      iterr(5)=iterr(5)+1
+    else
+      kw = kw + kw0
+      ZENT(kobs,NCINLV)=kw0
+    endif
+
+  enddo subset
+
+  go to 100
+
+200 continue
+
+call pbclose(NULOBI, iret)
+write(NULOUT,*)
+write(NULOUT,'(a39,i8)') '*** TOVSAMSUA Nb d''obs selectionnees : ',kobs-iobs0
+if(iterr(2)>0) write(NULOUT,'(a39,i8,"\n")') 'obs rejetees par echantillonage : ',iterr(2)
+if(iterr(1)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(3)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
+if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
+if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de canal : ',iterr(5)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AMSUA',1,ZHOOK_HANDLE)
+
+RETURN
+
+! - 7 - formats
+!---------------------------------
+801 format(/,'ERR : lecbufr_amsua  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr_amsua  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr_amsua  Pb lecture bus012 ',/)
+
+END SUBROUTINE bator_lbufr_amsua
+
+!========================================================================
 !  airs :  D. Puech
-!    arguments : kobs, kw = derniere obs et dernier wagon remplis
+!  arguments : kobs, kw = derniere obs et dernier wagon remplis
 !========================================================================
 
 SUBROUTINE bator_lbufr_airs(nomfic,kobs,kw)
@@ -166,30 +865,14 @@ implicit none
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, isaut, iobs0
-INTEGER(KIND=JPIM) :: iw0, nbchannels, iterr(6)
-INTEGER(KIND=JPIM) :: iflag, imiss, ifl, jf, icq
-INTEGER(KIND=JPIM), DIMENSION(93) :: LISTE_LOC_AIRS,LISTE_LOC_TEST
-REAL(KIND=JPRB) :: cover, fov, vlat, vlon
+INTEGER(KIND=JPIM) :: iw0, nbchannels, iterr(7)
+INTEGER(KIND=JPIM) :: iflag, imiss, ifl, jf, icq, ifov, iscn
+REAL(KIND=JPRB) :: cover, vlat, vlon
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AIRS',0,ZHOOK_HANDLE)
 
-LISTE_LOC_AIRS=&
-&(/   7,  15,  20,  21,  22,  27,  28,  40,  52,  69, &
-&    92,  93,  98,  99, 104, 105, 110, 111, 116, 117, &
-&   123, 128, 129, 144, 145, 150, 151, 156, 157, 162, &
-&   168, 169, 173, 174, 175, 179, 180, 185, 186, 190, &
-&   192, 193, 198, 201, 204, 216, 224, 250, 253, 272, &
-&   295, 299, 308, 309, 310, 355, &
-!PP: added the following four channels because they are expected
-! in blacksat
-&   791, 914,1285,1301, &
-&                                1471,1477,1479,1488, &
-&  1500,1519,1520,1538,1545,1565,1583,1593,1627,1652, &
-&  1756,1766,1777,1783,1794,1800,1806,1826,1865,1869, &
-&  1872,1873,1876,1877,1881,1882,1897,1901,1911/)
-
-isaut=0
+isaut=1
 iterr(:)=0 
 iobs0=kobs
 
@@ -233,33 +916,38 @@ iret=0
 ! controle nbchannels
     nbchannels=values((j-1)*kel+38)
     if (nbchannels /= 324) then
-      iterr(1)=iterr(1)+1 ; isaut=isaut+1
+      iterr(1)=iterr(1)+1 
       cycle subset
     endif
 ! controle lat/lon
     vlat=values((j-1)*kel+33)
     vlon=values((j-1)*kel+34)
     if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
-      iterr(1)=iterr(1)+1 ; isaut=isaut+1
+      iterr(1)=iterr(1)+1 
       cycle subset
     endif
 ! controle date
     call bator_verifdate(int(values((j-1)*kel+27:(j-1)*kel+32)),iret)
     if (iret /= 0) then
-      iterr(1)=iterr(1)+1 ; isaut=isaut+1
+      iterr(1)=iterr(1)+1 
       cycle subset
     endif
 
 ! rejet si  5% < nebulosite < 100%
     cover=values((j-1)*kel+1367) ! cloud cover (total)
     if ( (cover > 5).and.(cover < 100) ) then
-      iterr(3)=iterr(3)+1 ; isaut=isaut+1
+      iterr(3)=iterr(3)+1 
       cycle subset
     endif
 ! rejet si champs-de-vision hors  [ 10 - 80 ]
-    fov=values((j-1)*kel+37)
-    if ((fov < 10).or.(fov > 80)) then
-      iterr(4)=iterr(4)+1 ; isaut=isaut+1
+    ifov=values((j-1)*kel+37)
+    iscn=values((j-1)*kel+3)
+    if ((ifov < 10).or.(ifov > 80)) then
+      iterr(4)=iterr(4)+1 
+      cycle subset
+    endif
+    if (mod(iscn,isaut+1)*mod(ifov,isaut+1) == 0) then 
+      iterr(7) = iterr(7) + 1
       cycle subset
     endif
 
@@ -294,9 +982,9 @@ iret=0
       ZWAGON(kw,3)=values((j-1)*kel+36+(jc*4))      ! log-10 of temperature radiance central wavenumber
       ZWAGON(kw,4)=values((j-1)*kel+38+(jc*4))      ! temperatures de brillance
       if ((ZWAGON(kw,4) < 150.).or.(ZWAGON(kw,4) > 350.)) then
-        iterr(5)=iterr(5)+1 ; isaut=isaut+1
+        iterr(5)=iterr(5)+1 
         kobs=kobs-1 ; kw=iw0
-	cycle subset
+        cycle subset
       endif
       iflag=nint(values((j-1)*kel+37+(jc*4)))       ! flag qualite
       imiss=ibits(iflag,22,1)
@@ -304,7 +992,7 @@ iret=0
       if (iflag == 0) then
         ifl=2
       elseif (imiss == 1) then
-	ifl=1
+        ifl=1
       else
         do jf=16,22
           icq=ibits(iflag,jf-1,1)
@@ -315,32 +1003,18 @@ iret=0
       ZWAGON(kw,5)=ifl
 ! rejet si  Tb(914) <= 270 K
       if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
-        iterr(6)=iterr(6)+1 ; isaut=isaut+1
+        iterr(6)=iterr(6)+1 
         kobs=kobs-1 ; kw=iw0
         cycle subset
       endif
-! elimination par LISTE_LOC_AIRS
-      LISTE_LOC_TEST(:)=nint(ZWAGON(kw,2))
-      IF (COUNT(LISTE_LOC_AIRS.eq.LISTE_LOC_TEST).eq.0) THEN ! elimination
-	  kw=kw-1 ; ZENT(kobs,NCINLV)=ZENT(kobs,NCINLV)-1
-	  cycle wagons
-      ENDIF
     enddo wagons
-! 1 donnee sur inbsaut
-      if (isaut < ITNBSAUT(11)-1) then
-	isaut=isaut+1
-        kobs=kobs-1 ; kw=iw0
-        cycle subset
-      else
-        isaut=0
-      endif
 
   enddo subset
 
   go to 100
 
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** AIRS Nb d''obs selectionnees :',kobs-iobs0,'  Saut = ',ITNBSAUT(11)
+write(NULOUT,*); write(NULOUT,*) '*** AIRS Nb d''obs selectionnees :',kobs-iobs0
 if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 if(iterr(2)>0) write(NULOUT,'(a29,i8)') 'WARNING - num sat /= 784 :   ',iterr(2)
 write(NULOUT,'(a29,i8)') 'Rejets cover >5 et <100 :    ',iterr(3)
@@ -350,6 +1024,7 @@ write(NULOUT,'(a29,i8)') 'Rejets Tb(914) < 270K :      ',iterr(6)
 call pbclose(NULOBI, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AIRS',1,ZHOOK_HANDLE)
+RETURN
 
 ! - 7 - formats
 !---------------------------------
@@ -360,10 +1035,8 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_AIRS',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_lbufr_airs
 
 !========================================================================
-!  D. Puech   CNRM/GMAP/OBS     06/2004
-!
-!    geowind :  F. GUILLAUME & C. PAYAN 03/2005
-!    arguments : kobs, kw = derniere obs et dernier wagon remplis
+! geowind :  F. GUILLAUME & C. PAYAN 03/2005
+! arguments : kobs, kw = derniere obs et dernier wagon remplis
 !========================================================================
 
 SUBROUTINE bator_lbufr_geowind(nomfic,kobs,kw)
@@ -539,10 +1212,10 @@ iret=0
         ZWAGON(kw,4)=values((j-1)*kel+17)      ! dd
         ZWAGON(kw,5)= 2063                     ! iflg
       else if (jc == 2) then
-	ZWAGON(kw,1)=2
-	ZWAGON(kw,2)=values((j-1)*kel+16)      ! pression
-	ZWAGON(kw,4)=values((j-1)*kel+21)      ! t
-	ZWAGON(kw,5)= 2063                     ! iflg
+        ZWAGON(kw,1)=2
+        ZWAGON(kw,2)=values((j-1)*kel+16)      ! pression
+        ZWAGON(kw,4)=values((j-1)*kel+21)      ! t
+        ZWAGON(kw,5)= 2063                     ! iflg
       endif
     enddo wagons
   enddo subset
@@ -550,7 +1223,7 @@ iret=0
   go to 100
 
 200 continue
-write(NULOUT,*); write(NULOUT,*) '*** GEOWIND Nb d''obs selectionnes :',kobs-iobs0
+write(NULOUT,*); write(NULOUT,*) '*** GEOWIND Nb d''obs selectionnees :',kobs-iobs0
 call flush(NULOUT)
 if(iterr(1)>0) write(NULOUT,'(a36,i8)') 'WARNING position ou date incorrecte ',iterr(1)
 write(NULOUT,'(a32,i8)') 'Rejet producteur /= (34,254,160) ',iterr(2)
@@ -559,6 +1232,7 @@ write(NULOUT,'(a32,i8)') 'Rejet donnees vent incorrectes   ',iterr(4)
 call pbclose(NULOBI, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GEOWIND',1,ZHOOK_HANDLE)
+RETURN
 
 ! - 7 - formats
 !---------------------------------
@@ -623,7 +1297,7 @@ iret=0
     write(NULOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
-    iterr(1)=iterr(1)+ksup(6)
+    iterr(1)=iterr(1)+1
     go to 100
   endif
   iret=0
@@ -683,6 +1357,7 @@ if(iterr(1)>0) write(NULOUT,'(a29,i8)') 'WARNING - Pb de bases sur BUFR : ',iter
 call pbclose(NULOBI, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_SEV',1,ZHOOK_HANDLE)
+RETURN
 
 ! - 7 - formats
 !---------------------------------
@@ -693,10 +1368,8 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_SEV',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_lbufr_sev
 
 !========================================================================
-!  D. Puech   CNRM/GMAP/OBS     03/2005
-!
-!  qscatt :  D. Puech - C. Payan
-!    arguments : kobs, kw = derniere obs et dernier wagon remplis
+! qscatt :  D. Puech - C. Payan
+! arguments : kobs, kw = derniere obs et dernier wagon remplis
 !========================================================================
 
 SUBROUTINE bator_lbufr_qscat(nomfic,kobs,kw)
@@ -745,7 +1418,7 @@ iret=0
     write(NULOUT,803); STOP 1
   endif
   if(ksup(6) == 0) then 
-    iterr(1)=iterr(1)+ksup(6)
+    iterr(1)=iterr(1)+1
     go to 100
   endif
   iret=0
@@ -806,7 +1479,7 @@ iret=0
       ZWAGON(kw,1)=124
       ZWAGON(kw,2)=values((j-1)*kel+24+(jc*5))   ! likelihood
       ZWAGON(kw,3)=values((j-1)*kel+22)          ! number of vector ambiguities
-      ZWAGON(kw,4)=zv                            ! vent méridien              
+      ZWAGON(kw,4)=zv                            ! vent meridien              
       ZWAGON(kw,5)=iflag
     enddo wagons
     if( ilev == 1 ) then
@@ -822,7 +1495,7 @@ iret=0
 
 200 continue
 if(kobs-iobs0 == 0) then
-  write(NULOUT,*) 'WARNING - QSCATT pas de données'
+  write(NULOUT,*) 'WARNING - QSCATT pas de donnees'
 else
   write(NULOUT,*); write(NULOUT,*) '*** QSCATT Nb d''obs selectionnees :',kobs-iobs0
 endif
@@ -830,6 +1503,7 @@ if(iterr(1)>0) write(NULOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iter
 call pbclose(NULOBI, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_QSCAT',1,ZHOOK_HANDLE)
+RETURN
 
 ! - 7 - formats
 !---------------------------------
@@ -838,5 +1512,154 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_QSCAT',1,ZHOOK_HANDLE)
 803 format(/,'ERR : lecbufr_qscat  Pb lecture bus012 ',/)
 
 END SUBROUTINE bator_lbufr_qscat
+
+!========================================================================
+! gpsro :  D. Puech / P. Poli    04/2006
+! arguments : kobs, kw = derniere obs et dernier wagon remplis
+!========================================================================
+
+SUBROUTINE bator_lbufr_gpsro(nomfic,kobs,kw)
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BUFR_MODULE
+USE bator_module
+
+implicit none
+
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+CHARACTER(len=13), INTENT(IN) :: nomfic
+INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, jf, nmxlevels, nblevels, nbfreqs
+INTEGER(KIND=JPIM) :: iw0, iw00, j0, ilev, iobs0, iterr(6)
+REAL(KIND=JPRB) :: vlat, vlon, zff, zdd, zu, zv, vmean
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',0,ZHOOK_HANDLE)
+
+iterr(:)=0 
+nmxlevels=300 ! nb max de niveaux par obs 
+iobs0=kobs
+
+! Read in bufr file 
+!-----------------
+iret=0
+call pbopen(NULOBI,trim(nomfic),'r',iret)
+if (iret /= 0) then
+  write(NULOUT,801); STOP 1
+endif
+
+iret=0
+100  continue
+  call pbbufr(NULOBI,kbuff,jbyte,kbufl,iret)
+  if(iret == -1) go to 200
+  if(iret < -1) then
+    write(NULOUT,802); STOP 1
+  endif
+
+  iret=0
+  iword=kbufl/(jbpw/8)+1
+  call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,iret)
+  if(iret /= 0) then
+    write(NULOUT,803); STOP 1
+  endif
+  if(ksup(6) == 0) then 
+    iterr(1)=iterr(1)+1
+    go to 100
+  endif
+  iret=0
+  kel=jwork/ksup(6)
+  if(kel > kelem) kel=kelem
+  call bufrex(kbufl,kbuff,ksup,ksec0,ksec1,ksec2,ksec3,ksec4, &
+      & kel,cnames,cunits,jwork,values,cvals,iret)
+  if (iret /= 0) go to 100
+  call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
+  if (ktdlst(1) .ne. 310026) go to 100 ! controle du type de codage
+
+  subset : do j=1,ksup(6)
+
+! controle nblevels
+    nblevels=values((j-1)*kel+38)
+    if (nblevels .gt. nmxlevels) then
+      iterr(1)=iterr(1)+1
+      cycle subset
+    endif
+
+! controle lat/lon
+    vlat=values((j-1)*kel+39)
+    vlon=values((j-1)*kel+40)
+    if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
+      iterr(1)=iterr(1)+1 
+      cycle subset
+    endif
+! controle date
+    call bator_verifdate(int(values((j-1)*kel+7:(j-1)*kel+12)),iret)
+    if (iret /= 0) then
+      iterr(1)=iterr(1)+1 
+      cycle subset
+    endif
+
+    kobs=kobs+1
+    ZENT(kobs,NCIOTP)=10
+    ZENT(kobs,NCIRFL)=11111
+    ZENT(kobs,NCIOCH)=250
+    write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
+    ZENT(kobs,NCIDAT)=values((j-1)*kel+7)*10000+values((j-1)*kel+8)*100+values((j-1)*kel+9)
+    ZENT(kobs,NCIETM)=values((j-1)*kel+10)*10000+values((j-1)*kel+11)*100+values((j-1)*kel+12)
+    ZENT(kobs,NCILAT)=vlat
+    ZENT(kobs,NCILON)=vlon
+    ZENT(kobs,NCIRLN)=ktdlst(1) ! type de codage bufr
+    ZENTSUP(kobs,1)=values((j-1)*kel+35)  ! rayon de courbure
+    ZENTSUP(kobs,2)=values((j-1)*kel+41)  ! azimuth
+    ilev=0
+    iw00=kw
+    j0=0
+    wagons : do jc=1,nblevels
+      nbfreqs=values((j-1)*kel+j0+42)  ! recherche mean=0
+      iw0=kw
+      freq : do jf=1,nbfreqs
+        vmean=values((j-1)*kel+j0+43+((jf-1)*6)) 
+        if (vmean == 0.) then ! recuperation des donnees
+          kw=kw+1
+          ZWAGON(kw,1)=162
+          ZWAGON(kw,3)= values((j-1)*kel+j0+44+((jf-1)*6)) ! impact parameter
+          ZWAGON(kw,2)=ZWAGON(kw,3)-ZENTSUP(kobs,1)
+          ZWAGON(kw,4)= values((j-1)*kel+j0+45+((jf-1)*6)) ! bending angle
+        endif
+      enddo freq
+      j0=j0+nbfreqs*6+5
+      if (kw == iw0) iterr(2)=iterr(2)+1 ! pas de mean=0
+    enddo wagons
+    if (kw == iw00) then  ! aucun wagon
+      iterr(3)=iterr(3)+1 
+      kobs=kobs-1 
+    endif
+    ZENT(kobs,NCINLV)=kw-iw00
+
+  enddo subset
+
+  go to 100
+
+200 continue
+if(kobs-iobs0 == 0) then
+  write(NULOUT,*) 'WARNING - GPSRO pas de donnees'
+else
+  write(NULOUT,*); write(NULOUT,*) '*** GPSRO Nb d''obs selectionnees :',kobs-iobs0
+endif
+
+if(iterr(1)>0) write(NULOUT,'(a35,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
+if(iterr(2)>0) write(NULOUT,'()') 'WARNING - Pb mean/=0 : ',iterr(2)
+if(iterr(3)>0) write(NULOUT,'()') 'WARNING - observations vides : ',iterr(3)
+call pbclose(NULOBI, iret)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',1,ZHOOK_HANDLE)
+RETURN
+
+! - 7 - formats
+!---------------------------------
+801 format(/,'ERR : lecbufr_gpsro  Pb ouverture ',/)
+802 format(/,'ERR : lecbufr_gpsro  Pb lecture pbbufr ',/)
+803 format(/,'ERR : lecbufr_gpsro  Pb lecture bus012 ',/)
+
+END SUBROUTINE bator_lbufr_gpsro
 
 !========================================================================

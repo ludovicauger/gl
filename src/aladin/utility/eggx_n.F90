@@ -12,7 +12,7 @@ USE EGGANGLES ,ONLY : ANGLE_DOMAIN
 
 #ifdef DOC
 !
-! Version 2005.1118 by JD GRIL
+! Version 2006.0703 by JD GRIL
 !
 !** *EGGX_N*  - the interface to both old and new geographic package of ALADIN
 
@@ -119,8 +119,9 @@ USE EGGANGLES ,ONLY : ANGLE_DOMAIN
 !        C. Fischer & J.D. Gril 02-04-16 : Improve new EGGX calls
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
-!        JD Gril        17-Nov-2004 Mercator Rotated-Tilted case 
+!        JD Gril       17-Nov-2004 Mercator Rotated-Tilted case 
 !        JD Gril       18-Nov-2005 add KGIVO=0 and KGIVO=0
+!        JD Gril       03-Jui-2006 comment lines 328/329
 !     ------------------------------------------------------------------
 
 #endif
@@ -325,8 +326,8 @@ ELSE
   YL_TLCENT=ANGLE_DOMAIN(XY_TO_LATLON(YL_TLCENT_XY,YL_TLMODDOM,ZPI),ZPI,'0+','R')
   PLONC=YL_TLCENT%LON
   PLATC=YL_TLCENT%LAT
-  PDELX=ABS(YL_TLNE_XY%X-YL_TLSW_XY%X)/REAL(KDLUX-KDLUN,JPRB)
-  PDELY=ABS(YL_TLNE_XY%Y-YL_TLSW_XY%Y)/REAL(KDGUX-KDGUN,JPRB)
+  ! PDELX=ABS(YL_TLNE_XY%X-YL_TLSW_XY%X)/REAL(KDLUX-KDLUN,JPRB)
+  ! PDELY=ABS(YL_TLNE_XY%Y-YL_TLSW_XY%Y)/REAL(KDGUX-KDGUN,JPRB)
 
   WRITE(KULOUT,*) 'SWX = ',YL_TLSW_XY%X,'NEX = ',YL_TLNE_XY%X,'CEX = ',YL_TLCENT_XY%X
   WRITE(KULOUT,*) 'SWY = ',YL_TLSW_XY%Y,'NEY = ',YL_TLNE_XY%Y,'CEY = ',YL_TLCENT_XY%Y

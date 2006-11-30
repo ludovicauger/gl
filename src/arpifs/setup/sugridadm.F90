@@ -6,12 +6,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NINMSH   ,NINISH   ,NFGISH   ,&
  & NPPPSH   ,NBIAS    ,NTIDE  
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,NDLON    ,&
- & NFLEVG   ,NSMAX    ,NDGUXG   ,NDLUXG  
+ & NFLEVG   ,NSMAX    ,NDGUXG   ,NDLUXG  ,NDGENL   ,NDGSAL  
 USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
  & NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
  & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
  & NCXP     ,NVSF     ,NVCLIP   ,NVCLIV   ,NVCAN    ,&
- & NVO3ABC  ,NVCLIA
+ & NVO3ABC  ,NVCLIA   ,NVCLIS   ,NTOZ2D   ,NTOZ3D
 USE YOMCST   , ONLY : RDAY
 USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
  & NSTTYP   ,NHTYP    ,NGPTOT   ,NGPTOTG  ,RMUCEN   ,&
@@ -28,7 +28,10 @@ USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
  & CVARSF   ,CVCLIP   ,CVCLIV   ,NFLDPTP  ,CCANRI   ,&
  & CVO3ABC  ,CVCLIA
 USE YOMMCC   , ONLY : LMCC01
-USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
+USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,&
+ & NLSTLAT  ,NONL     ,NPTRFLOFF,MYSETB
+USE YOMOZODM , ONLY : TOZ2DDM  ,TOZ3DBDM
+USE YOMPHY , ONLY : LOZONE
 
 #ifdef DOC
 
@@ -86,6 +89,9 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NSTRIN   ,NFRSTLAT ,NLSTLAT
 !        Y. Bouteloup : 02-03-29 xxO3ABC => Climatological ozone profiles
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Marquet   : 02-07-17 add VCLIA for aerosol files
+!        A. Alias     : 05-10-10 GMGEC/EAC Modifs
+!           P. Marquet   : add *VCLIS for ozone forcing files 
+!           M. Deque     : allows NVCLIS=1 with LOZONE=.F.
 !     ------------------------------------------------------------------
 #endif
 
@@ -97,20 +103,23 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE
 INTEGER(KIND=JPIM)               :: KDEB ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM)               :: KFIN ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PFIELD(NGPTOT,KGP) ! UNDETERMINED INTENT
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NVCLIS)
 REAL(KIND=JPRB) :: ZFIELDBUF(NGPTOTG)
 REAL(KIND=JPRB) :: ZGEMU(NDGSAG:NDGENG)
+REAL(KIND=JPRB) :: ZREALG(NDLON*(NDGLG+2))
 INTEGER(KIND=JPIM) :: IFLD(MAXFIELD)
 INTEGER(KIND=JPIM) :: IDATEF(11)
 CHARACTER (LEN = 16) ::  CLIDEN,CLLEC
-CHARACTER :: CLFNISH*50
+CHARACTER :: CLFNISH*50, CLSUO3*20
 
 INTEGER(KIND=JPIM) :: IAN, IFIELD, IINDEX, IJOUR, ILEN, IMOI, INBARI,&
  & INDEX, INUM, INUMLAT, IREP, IROF, ISSS, IUNTIN, &
- & JC, JGL, JLON, JNUM, JV, IINF
+ & JC, JGL, JLON, JNUM, JV, IINF, JFLEV, ICH, JROF
 
 LOGICAL :: LLABORT, LLEXIST, LLFICP
 
 REAL(KIND=JPRB) :: ZEPS, ZFTIME, ZMTIME
+REAL(KIND=JPRB) :: ZMIN,ZMOY,ZMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -728,14 +737,7 @@ DO JV=1,NVO3ABC
 ENDDO
 
 !     ------------------------------------------------------------------
-!*       5.    CLOSE FILE.
-!              ----------
-IF (MYPROC <= NSTRIN) THEN
-  CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
-ENDIF
-
-!     ------------------------------------------------------------------
-!*       6.    PART FOR RECEIVING THE FIELDS.
+!*       5.    PART FOR RECEIVING THE FIELDS.
 !              -----------------------------
 
 DO JNUM=1,INUM
@@ -744,6 +746,134 @@ DO JNUM=1,INUM
     CALL DISGRID(JNUM,1,NGPTOT,PFIELD(1,IFIELD))
   ENDIF
 ENDDO
+
+!     ------------------------------------------------------------------
+!*       6.    VCLIS : OZONE COEFFICIENTS  
+!              --------------------------
+
+!*             Be carefull : IFIELD is set to zero again, with
+!*             the use of ZREALG(NDLON*(NDGLG+2)) and 
+!*             ZFIELD(NGPTOT,NVCLIS) as temporary buffers
+
+IF ((LOZONE.OR.(NVCLIS == 1)).AND.(.NOT.LMCC01)) THEN
+
+  !*  There should be 7 coefficients
+  IF (NVCLIS /= 7.AND.LOZONE) THEN 
+    WRITE(NULOUT,*) ' WRONG NVCLIS (it must be 7) : ', NVCLIS
+    CALL ABOR1('SUGRIDADM : ABOR1 CALLED (wrong NVCLIS)')
+  ENDIF
+
+  !* Open 3D files if they are not allocated 
+  IF (NVCLIS*NTOZ3D > 0) THEN
+    IF (.NOT.ALLOCATED(TOZ3DBDM)) THEN
+      ALLOCATE(TOZ3DBDM(NGPTOT,NFLEVG*NVCLIS*NTOZ3D))
+      WRITE(NULOUT,9990) 'TOZ3DBDM ',SIZE(TOZ3DBDM),SHAPE(TOZ3DBDM)
+    ENDIF
+  ENDIF
+
+  !* Open 2D files if they are not allocated 
+  IF (NVCLIS*NTOZ2D > 0) THEN
+    IF (.NOT.ALLOCATED(TOZ2DDM)) THEN
+      ALLOCATE(TOZ2DDM(NDGSAL:NDGENL,NFLEVG*NVCLIS*NTOZ2D))
+      WRITE(NULOUT,9990) 'TOZ2DDM  ',SIZE(TOZ2DDM),SHAPE(TOZ2DDM)
+    ENDIF
+  ENDIF
+
+  !* Start the vertical loop for the NFLEVG levels 
+  DO JFLEV=1,NFLEVG
+
+    INUM=0
+    IFIELD=0
+    INDEX=IINDEX+1
+    DO JV=1,NVCLIS
+      WRITE(UNIT=CLSUO3,FMT='(''OZONE.A'',I1)')JV
+
+      !* Send the data
+      IFIELD=IFIELD+1
+      INUM=INUM+1
+      IF (INUM > KGP) THEN
+        WRITE(NULOUT,*) ' DANS SUGRIDADM : INUM > KGP ! ', INUM,KGP 
+        CALL ABOR1           ('SUGRIDADM : INUM > KGP')
+      ENDIF
+      IFLD(INUM)=IFIELD
+
+      IF (MYPROC == NAGDIO(1,INUM)) THEN
+        CALL FACILE(IREP,IUNTIN,'S',JFLEV,CLSUO3,ZREALG,.FALSE.)
+        ZFIELDBUF=ZREALG(INDEX:NGPTOTG+INDEX-1)
+        WRITE(NULOUT,'('' OZONE.A'',I1,'' LEVEL '',I3,&
+         & '' RECEIVED FROM ARPEGE FILE'')') IFIELD,JFLEV  
+        CALL DISGRID(INUM,0,NGPTOTG,ZFIELDBUF)
+        ZFIELD(:,IFIELD)=ZFIELDBUF(:NGPTOT)
+      ENDIF ! MYPROC == NAGDIO(1,INUM)
+    ENDDO ! JV=1,NVCLIS
+
+    !* Receive the data
+    DO JNUM=1,INUM
+      IF (MYPROC /= NAGDIO(1,JNUM)) THEN
+        IFIELD=IFLD(JNUM)
+        CALL DISGRID(JNUM,1,NGPTOT,ZFIELD(1,IFIELD))
+      ENDIF
+    ENDDO
+
+    !* Fills the common (3D or 2D)
+    DO JV=1,NVCLIS
+      ICH=(JV-1)*NFLEVG+JFLEV
+
+      ! FULL 3D COMMON (Longitude x Latitude x Level)
+      IF (NTOZ3D == 1) THEN
+        DO JROF=1,NGPTOT
+          TOZ3DBDM(JROF,ICH)=ZFIELD(JROF,JV)
+        ENDDO
+        ZMIN=TOZ3DBDM(1,ICH)
+        ZMAX=TOZ3DBDM(1,ICH)
+        ZMOY=0.0_JPRB
+        do jrof=1,ngptot
+          ZMOY=ZMOY+TOZ3DBDM(JROF,ICH)/REAL(NGPTOT)
+          ZMIN=MIN(ZMIN,TOZ3DBDM(JROF,ICH))
+          ZMAX=MAX(ZMAX,TOZ3DBDM(JROF,ICH))
+        enddo
+        WRITE(NULOUT,'('' OZONE-3D A'',I1,'' LEVEL '',I3,&
+         & '' MIN/MOY/MAX : '', 3(1x,E12.5) )') &
+         & JV,JFLEV, zmin,zmoy,zmax  
+      ENDIF
+
+      ! THE 2D COMMON (Latitude x Level)
+      IF (NTOZ2D == 1) THEN
+        IF (NSTTYP /= 1) THEN
+          WRITE(NULOUT,&
+           & FMT='('' SUGRIDADM ! OZONE INCONSISTENCY : NTOZ2D='',I4 &
+           & ,'' NSTTYP='',I4)') NTOZ2D, NSTTYP  
+          CALL ABOR1(' SUGRIDADM : ABOR1 CALLED')
+        ENDIF
+        IROF=1
+        DO JGL=1,INUMLAT
+          TOZ2DDM(JGL,ICH)=ZFIELD(IROF,JV)
+          IROF=IROF+NONL(NPTRFLOFF+JGL,MYSETB)
+        ENDDO
+        zmin=TOZ2DDM(1,ICH)
+        zmax=TOZ2DDM(1,ICH)
+        zmoy=0.0_JPRB
+        do jrof=1,inumlat
+          zmoy=zmoy+TOZ2DDM(JROF,ICH)/real(inumlat)
+          zmin=min(zmin,TOZ2DDM(JROF,ICH))
+          zmax=max(zmax,TOZ2DDM(JROF,ICH))
+        enddo
+        WRITE(NULOUT,'('' OZONE-2D A'',I1,'' LEVEL '',I3,&
+         & '' MIN/MOY/MAX : '', 3(1x,E12.5) )') &
+         & JV,JFLEV, zmin,zmoy,zmax  
+      ENDIF
+    ENDDO   ! JV=1,NVCLIS
+  ENDDO   ! JFLEV=1,NFLEVG
+ENDIF   ! LOZONE=.T.
+
+9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
+
+!     ------------------------------------------------------------------
+!*       7.    CLOSE FILE.
+!              ----------
+IF (MYPROC <= NSTRIN) THEN
+  CALL FAIRME(IREP,IUNTIN,'UNKNOWN')
+ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUGRIDADM',1,ZHOOK_HANDLE)

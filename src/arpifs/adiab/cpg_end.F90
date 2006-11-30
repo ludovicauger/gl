@@ -35,8 +35,8 @@ USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
 USE YOPHLC   , ONLY : LSPHLC
 USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
-USE YOMMNH   , ONLY : NGPAR
-USE YOMARPHY , ONLY : LARPHY
+USE YOMARAR  , ONLY : NGPAR
+USE YOMARPHY , ONLY : LMPA, LMSE
 
 #ifdef DOC
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
@@ -131,6 +131,7 @@ USE YOMARPHY , ONLY : LARPHY
 !   09-Jun-2004 J. Masek    NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !    2004-11-16 Y. Seity - save surface fields for AROME in GPARBUF 
+!   06-Mar-2006 R. Zaaboul  Add LMSE when saving PGPAR for AROME
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -297,8 +298,8 @@ ELSEIF (NCURRENT_ITER > 0 .AND. LPC_FULL) THEN
 ENDIF
 ! save Arome surface fields in GPARBUF
 IF(NCURRENT_ITER == 0)THEN
-  IF (LARPHY.AND.NGPAR/=0) THEN
-    CALL SC2WRG(GPARBUF,KPCT,KSTGLO,KSTC,KENDC,PGPAR,1,NGPAR)
+  IF ((LMPA.OR.LMSE).AND.NGPAR/=0) THEN
+    CALL SC2WRG(GPARBUF,KPCT,KSTGLO,KSTC,KENDC,PGPAR)
   ENDIF
 ENDIF
 

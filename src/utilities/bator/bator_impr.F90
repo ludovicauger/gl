@@ -167,7 +167,7 @@ enddo
 20  FORMAT('10x,a4,2x,',i2,'i7,',i2,'i3')
 30  FORMAT('10x,a4,2x,',i2,'i7')
 101 FORMAT(//,' Donnees blacklistees ',/,'----------------------',/)
-102 FORMAT(//,' Donnees éliminees    ',/,'----------------------',/)
+102 FORMAT(//,' Donnees eliminees    ',/,'----------------------',/)
 201 FORMAT(4x,i2,7x,i3,4x,a8,5x,a3,5x,a3)
 202 FORMAT(10x,a4,2x,4i7)
 203 FORMAT(10x,a4,2x,9i7)
@@ -176,5 +176,118 @@ IF (LHOOK) CALL DR_HOOK('BATOR_IMPRBLACK',1,ZHOOK_HANDLE)
 RETURN
 
 END SUBROUTINE bator_imprblack
+
+!=================================================================
+
+SUBROUTINE bator_imprdata (ktnbtot)
+
+USE BATOR_MODULE
+USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
+ & NSATEM,  NPAOB, NSCATT, NSRSCD, NATSCD, NSHSCD, NABSCD, NSHRED,   &
+ & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
+ & NBATHY, NTESAC, NLDTCD, NSHTCD, NMBTMP, NTDROP, NLDPCD, NSHPCD,   &
+ & NSTMCD, NGTHRB, NWPPCD, NEWPPCD, NMBPLT, NRADOH, NSTB87, NRADAR,  &
+ & NSSMI, NLIMB
+USE PARDIMO, ONLY : JPNOTP
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+ 
+INTEGER(KIND=JPIM), INTENT(IN) :: ktnbtot(JPNOTP,6)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!xcharacter :: 
+IF (LHOOK) CALL DR_HOOK('BATOR_IMPRDATA',0,ZHOOK_HANDLE)
+
+write(NULOUT,100) 
+! impression synop
+if (ktnbtot(NSYNOP,1) > 0) then
+  write(NULOUT,101) 'synop ', ktnbtot(NSYNOP,1)
+  write(NULOUT,102) 'synop de surface    ',ktnbtot(NSYNOP,2)
+  write(NULOUT,102) 'synop ship          ',ktnbtot(NSYNOP,3)
+  write(NULOUT,102) 'synor               ',ktnbtot(NSYNOP,4)
+  write(NULOUT,102) 'radome              ',ktnbtot(NSYNOP,5)
+  write(NULOUT,102) 'gps sol             ',ktnbtot(NSYNOP,6)
+  write(NULOUT,102) 'autres              ',ktnbtot(NSYNOP,1)-sum(ktnbtot(NSYNOP,2:6))
+endif
+! impression airep
+if (ktnbtot(NAIREP,1) > 0) then
+  write(NULOUT,101) 'airep ', ktnbtot(NAIREP,1)
+  write(NULOUT,102) 'airep               ',ktnbtot(NAIREP,2)
+  write(NULOUT,102) 'amdar               ',ktnbtot(NAIREP,3)
+  write(NULOUT,102) 'acar                ',ktnbtot(NAIREP,4)
+  write(NULOUT,102) 'autres              ',ktnbtot(NAIREP,1)-sum(ktnbtot(NAIREP,2:6))
+endif
+! impression satob
+if (ktnbtot(NSATOB,1) > 0) then
+  write(NULOUT,101) 'satob ', ktnbtot(NSATOB,1)
+  write(NULOUT,102) 'satob               ',ktnbtot(NSATOB,2)
+  write(NULOUT,102) 'haute resolution    ',ktnbtot(NSATOB,3)
+  write(NULOUT,102) 'amv                 ',ktnbtot(NSATOB,4)
+  write(NULOUT,102) 'autres              ',ktnbtot(NSATOB,1)-sum(ktnbtot(NSATOB,2:6))
+endif
+! impression dribu
+if (ktnbtot(NDRIBU,1) > 0) then
+  write(NULOUT,101) 'dribu ', ktnbtot(NDRIBU,1)
+  write(NULOUT,102) 'dribu/buoy          ',ktnbtot(NDRIBU,2)
+  write(NULOUT,102) 'bathy               ',ktnbtot(NDRIBU,3)
+  write(NULOUT,102) 'tesac               ',ktnbtot(NDRIBU,4)
+  write(NULOUT,102) 'autres              ',ktnbtot(NDRIBU,1)-sum(ktnbtot(NDRIBU,2:6))
+endif
+! impression temp
+if (ktnbtot(NTEMP,1) > 0) then
+  write(NULOUT,101) 'temp  ', ktnbtot(NTEMP,1)
+  write(NULOUT,102) 'temp                ',ktnbtot(NTEMP,2)
+  write(NULOUT,102) 'temp ship           ',ktnbtot(NTEMP,3)
+  write(NULOUT,102) 'temp mobile         ',ktnbtot(NTEMP,4)
+  write(NULOUT,102) 'temp drop           ',ktnbtot(NTEMP,5)
+  write(NULOUT,102) 'autres              ',ktnbtot(NTEMP,1)-sum(ktnbtot(NTEMP,2:6))
+endif
+! impression pilot
+if (ktnbtot(NPILOT,1) > 0) then
+  write(NULOUT,101) 'pilot ', ktnbtot(NPILOT,1)
+  write(NULOUT,102) 'pilot               ',ktnbtot(NPILOT,2)
+  write(NULOUT,102) 'pilot ship          ',ktnbtot(NPILOT,3)
+  write(NULOUT,102) 'profileur           ',ktnbtot(NPILOT,4)
+  write(NULOUT,102) 'profileur euro.     ',ktnbtot(NPILOT,5)
+  write(NULOUT,102) 'pilot mobile        ',ktnbtot(NPILOT,6)
+  write(NULOUT,102) 'autres              ',ktnbtot(NPILOT,1)-sum(ktnbtot(NPILOT,2:6))
+endif
+! impression satem
+if (ktnbtot(NSATEM,1) > 0) then
+  write(NULOUT,101) 'satem ', ktnbtot(NSATEM,1)
+  write(NULOUT,102) 'divers              ',ktnbtot(NSATEM,2)
+  write(NULOUT,102) 'airs                ',ktnbtot(NSATEM,3)
+  write(NULOUT,102) 'ssmi                ',ktnbtot(NSATEM,4)
+  write(NULOUT,102) 'autres              ',ktnbtot(NSATEM,1)-sum(ktnbtot(NSATEM,2:6))
+endif
+! impression paob
+if (ktnbtot(NPAOB,1) > 0) then
+  write(NULOUT,101) 'paob  ', ktnbtot(NPAOB,1)
+endif
+! impression scatt
+if (ktnbtot(NSCATT,1) > 0) then
+  write(NULOUT,101) 'scatt ', ktnbtot(NSCATT,1)
+endif
+! impression radar
+if (ktnbtot(NRADAR,1) > 0) then
+  write(NULOUT,101) 'radar ', ktnbtot(NRADAR,1)
+endif
+! impression limb
+if (ktnbtot(NLIMB,1) > 0) then
+  write(NULOUT,101) 'limb ', ktnbtot(NLIMB,1)
+endif
+! impression globale
+write(NULOUT,103) sum(ktnbtot(1:JPNOTP,1))
+
+
+! Formats
+!-----------------------------------------
+100 format(/,'****** Donnees archivees ******',/)
+101 format('observations : ',a6,i10)
+102 format(5x,a20,i10)
+103 format('Nb total d''observations : ',i10) 
+
+IF (LHOOK) CALL DR_HOOK('BATOR_IMPRDATA',1,ZHOOK_HANDLE)
+RETURN
+
+END SUBROUTINE bator_imprdata
 
 !=================================================================

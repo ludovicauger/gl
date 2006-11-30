@@ -1,6 +1,6 @@
 SUBROUTINE SPCSI(&
  ! --- INPUT -----------------------------------------------------------------
- & CDCONF,KM,KSTA,KEND,LDONEM, &
+ & CDCONF,KM,KMLOC,KSTA,KEND,LDONEM, &
  ! --- INOUT -----------------------------------------------------------------
  & PSPVORG,PSPDIVG,PSPTG,PSPSPG)  
 
@@ -16,7 +16,7 @@ USE YOMDYN   , ONLY : SCGMAP   ,SIRDEL   ,SIMO     ,SIMI     ,&
  & SITRICC  ,TDT      ,BETADT   ,VESL     ,LSIDG    ,&
  & XIDT     ,LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,&
  & NLEVVF  
-USE YOMLAP   , ONLY : NVALUE   ,NSE0     ,RLAPDI   ,RLAPIN
+USE YOMLAP   , ONLY : NVALUE   ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
 #ifdef DOC
@@ -32,6 +32,7 @@ USE YOMGEM   , ONLY : RSTRET
 
 !        Explicit arguments :  CDCONF  - configuration (see doc.)
 !        --------------------  KM      - Zonal wavenumber 
+!                              KMLOC   - Zonal wavenumber (DM-local numbering)
 !                              KSTA    - First column processed
 !                              KEND    - Last column processed
 !                              LDONEM  - T if only one m if processed
@@ -81,6 +82,7 @@ USE YOMGEM   , ONLY : RSTRET
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        N.Wedi        08-Mar-2005 remove mass correction      
 !        K.Yessad 09-Dec-2004: move mass correction in SPCMASCOR + cleanings.
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
@@ -88,6 +90,7 @@ IMPLICIT NONE
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KM 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMLOC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDONEM 
@@ -333,7 +336,7 @@ IF (LLDOSI) THEN
 
       !             Reorganisation of divergence
 
-      IS0=NSE0(KM)
+      IS0=NSE0L(KMLOC)
       IS02=0
       II=MIN(KM,1)+1
       ZSDIVPL(:,:,:)=0.0_JPRB

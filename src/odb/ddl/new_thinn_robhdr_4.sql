@@ -7,6 +7,7 @@
 READONLY;
 
 SET $tslot = -1;
+SET $sensor = -1;
 
 CREATE VIEW new_thinn_robhdr_4 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
@@ -20,6 +21,7 @@ CREATE VIEW new_thinn_robhdr_4 AS
          obstype,                      // r/o
          status  UPDATED,              // possibly updated (in ECMA)
          event1  UPDATED,              // possibly updated (in ECMA)
+         sensor,                       // r/o
          comp_method,                  // r/o
          dataproc,                     // r/o
          trlat, trlon,                 // r/o
@@ -32,5 +34,6 @@ CREATE VIEW new_thinn_robhdr_4 AS
     AND  ((codetype =  88)
     OR    (codetype =  89)
     OR    (codetype =  90))
+    AND  ($sensor == -1 OR sensor == $sensor)
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

@@ -147,6 +147,7 @@ SAVE
 !                 0 => no mask
 !                 1 => land-sea mask
 !                 2 => land mask, sea mask
+!     LMOCONVAR  : if true mocon is computed from N-1 level parameters (for varpack use)
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -235,6 +236,7 @@ LOGICAL :: LFPNHVW
 LOGICAL :: LFPMOIS
 LOGICAL :: LFPLOSP
 LOGICAL :: LFPRH100
+LOGICAL :: LMOCONVAR
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY

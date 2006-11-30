@@ -106,6 +106,7 @@ USE YOEPHLI  , ONLY : LPHYLIN
 !                    M. Deque   - Call to CORMASS2
 !                    M. Deque   - grid point nudging
 !        M.Janiskova 060111 bug-fix for use of new aerosols in TL/AD
+!        Modified by A. Alias: 06-03-10 clean up
 !     ------------------------------------------------------------------
 #endif
 
@@ -251,9 +252,6 @@ IF(LNUDG)THEN
     XPNUDG(IBASE)=1.0_JPRB-ZDEL
     XPNUDG(IBASE+1)=ZDEL
   ENDIF
-! a virer quand c est teste
-! WRITE(NULOUT,'("POUR TEST: XPNUDG=",7F9.3)')XPNUDG
-! WRITE(NULOUT,*)ISTP1,ISTPF,IBASE,ZDEL
   IF(LWNUDG)THEN
     XWNUDG=MAX(0.0_JPRB,COS(REAL(2*KSTEP,JPRB)/REAL(NFRHIS,JPRB)*RPI))
   ELSE

@@ -19,11 +19,15 @@ SAVE
 !-------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM),PARAMETER :: JPGFL=205
-INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=13
+INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=15
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPAERO=3
+INTEGER(KIND=JPIM),PARAMETER :: JPFORC=25
+INTEGER(KIND=JPIM),PARAMETER :: JPEZDIAG=25
 INTEGER(KIND=JPIM) :: NGFL_EXT
+INTEGER(KIND=JPIM) :: NGFL_FORC
+INTEGER(KIND=JPIM) :: NGFL_EZDIAG
 INTEGER(KIND=JPIM) :: NGHG
 INTEGER(KIND=JPIM) :: NGRG
 INTEGER(KIND=JPIM) :: NAERO
@@ -45,10 +49,16 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YSRC          ! Second-order flux for AROME
 TYPE(TYPE_GFL_COMP),POINTER  :: YCPF          ! Convective precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YSPF          ! Stratiform precipitation flux
 TYPE(TYPE_GFL_COMP),POINTER  :: YCVGQ         ! Moisture Convergence for french physics
+TYPE(TYPE_GFL_COMP),POINTER  :: YQVA          ! total humidity variation
 TYPE(TYPE_GFL_COMP),POINTER  :: YGHG(:)       ! Greenhouse Gases
 TYPE(TYPE_GFL_COMP),POINTER  :: YGRG(:)       ! Reactive Gases
 TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)      ! AerosolS
+TYPE(TYPE_GFL_COMP),POINTER  :: YFORC(:)      ! large scale forcing
+TYPE(TYPE_GFL_COMP),POINTER  :: YEZDIAG(:)    ! easy diagnostics
 
+TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT        ! Standard Deviation of the
+                                              ! SATuration Depression (Sigma_s) 
+TYPE(TYPE_GFL_COMP),POINTER  :: YCVV          ! Convective Vertical Velocity 
 
 ! Extra fields 
 
@@ -69,13 +79,21 @@ TYPE(TYPE_GFL_NAML)  :: YSRC_NL          ! Second-order flux for AROME
 TYPE(TYPE_GFL_NAML)  :: YCPF_NL          ! Convective precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YSPF_NL          ! Stratiform precipitation flux
 TYPE(TYPE_GFL_NAML)  :: YCVGQ_NL         ! Moisture Convergence for french physics
+TYPE(TYPE_GFL_NAML)  :: YQVA_NL          ! Total humidity variation
+
 TYPE(TYPE_GFL_NAML)  :: YGHG_NL(JPGHG)   ! Greenhouse Gases
 TYPE(TYPE_GFL_NAML)  :: YGRG_NL(JPGRG)   ! Reactivese Gases
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO) ! Aerosol precursor
+TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL        ! Standard Deviation of the
+                                         ! SATuration Depression (Sigma_s) 
+TYPE(TYPE_GFL_NAML)  :: YCVV_NL          ! Convective Vertical Velocity 
+TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC) ! Forcing precursor
+TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG) ! Easy diagnostics
+
 
 ! Extra fields 
 
-TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPAERO) ! Extra fields
+TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO) ! Extra fields
 
 !------------------------------------------------------------------
 END MODULE YOM_YGFL

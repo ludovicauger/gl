@@ -194,7 +194,7 @@
      &         NINT( Z_DONNEES(12,JO) )
         IETM = NINT( Z_DONNEES(13,JO) ) * 10000  +
      &         NINT( Z_DONNEES(14,JO) ) * 100    +
-     &         NINT( Z_DONNEES(15,JO) )
+     &         FLOOR( Z_DONNEES(15,JO) )
 
         IF ( Z_DONNEES(2,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(2,JO) )

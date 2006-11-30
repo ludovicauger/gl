@@ -66,7 +66,8 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,&
  & NGPTOT, NGPTOTG  ,RSTRET   ,REFLCAPE ,REFLKUO  ,REFLRHC  ,&
  & TEQC  , TEQK     , TEQH
-USE YEMGEO   , ONLY : EDELX      ,EDELY
+USE YEMGEO   , ONLY : EDELX      ,EDELY , &
+ &                    RCORI_ACAD, RLAT_ACAD
 USE YEMLAP   , ONLY : NCPL4M,NESM0
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LOUTPUT
@@ -330,7 +331,8 @@ IF (NCONF /= 923) THEN
 
 !*        4.1 Truncation
 !         ---------------
-
+!
+IF (NSMAX > 1) THEN
   IF (I_NTRUN > ITRUN) THEN
     IF (I_NTRUN >= ISINF) THEN
       WRITE(NULOUT,*)'I_NTRUN=',I_NTRUN,' MIN(NSMAX,NMSMAX)=',ISINF
@@ -360,6 +362,8 @@ IF (NCONF /= 923) THEN
   DO JS = ITRUNADD+1,NSPEC2
     ZSNM(JS)=0.0_JPRB
   ENDDO
+ENDIF
+!
   CALL ESPEREE(1,1,ZSNM,ZREV2)
 ENDIF
 
@@ -487,7 +491,12 @@ DO JGL=ISTLAT,IENDLAT
     IROF=IROF+1
   ENDDO
 ENDDO
-
+! Special case where a latitude is specified for radiation
+! but the Coriolis Parameter is set to 0 in the dynamics 
+IF ( (NINT(RLAT_ACAD) /= -999999) ) THEN
+RCORI = 0.0_JPRB
+RCORIC = 0.0_JPRB
+ENDIF
 ! print min/max value of Coriolis parameter
 IF ( LOUTPUT ) THEN
   WRITE(NULOUT,*) 'MINVAL(RCORI)=',MINVAL(RCORI)

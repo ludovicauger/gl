@@ -203,7 +203,7 @@
      &         NINT( Z_DONNEES(31,JO) )
         IETM = NINT( Z_DONNEES(32,JO) ) * 10000  +
      &         NINT( Z_DONNEES(33,JO) ) * 100    +
-     &         NINT( Z_DONNEES(34,JO) )
+     &         FLOOR( Z_DONNEES(34,JO) )
         IF ( Z_DONNEES(2,JO).NE.RABSI ) THEN
           IINDIC = NINT( Z_DONNEES(2,JO) )
           WRITE (CLINDIC(8:10),'(I3.3)') IINDIC

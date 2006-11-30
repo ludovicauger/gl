@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE WRITE_DIAG_SURF_ATM_n(HPROGRAM)
+SUBROUTINE WRITE_DIAG_SURF_ATM_n(HPROGRAM,HWRITE)
 !     #################################################################################
 !
 !!****  *WRITE_DIAG_SURF_ATM_n * - Chooses the surface schemes for diagnostics writing
@@ -48,6 +48,8 @@ IMPLICIT NONE
 !*      0.1    declarations of arguments
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM  ! program calling surf. schemes
+CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE    ! 'PGD' : only physiographic fields are written
+!                                            ! 'ALL' : all fields are written
 !
 !
 !*      0.2    declarations of local variables
@@ -56,10 +58,10 @@ CHARACTER(LEN=100) :: YCOMMENT
 INTEGER            :: IRESP
 !-------------------------------------------------------------------------------------
 !
-IF (NDIM_SEA    >0) CALL WRITE_DIAG_SEA_n         (HPROGRAM)
-IF (NDIM_WATER  >0) CALL WRITE_DIAG_INLAND_WATER_n(HPROGRAM)
-IF (NDIM_NATURE >0) CALL WRITE_DIAG_NATURE_n      (HPROGRAM)
-IF (NDIM_TOWN   >0) CALL WRITE_DIAG_TOWN_n        (HPROGRAM)
+IF (NDIM_SEA    >0) CALL WRITE_DIAG_SEA_n         (HPROGRAM,HWRITE)
+IF (NDIM_WATER  >0) CALL WRITE_DIAG_INLAND_WATER_n(HPROGRAM,HWRITE)
+IF (NDIM_NATURE >0) CALL WRITE_DIAG_NATURE_n      (HPROGRAM,HWRITE)
+IF (NDIM_TOWN   >0) CALL WRITE_DIAG_TOWN_n        (HPROGRAM,HWRITE)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Writing
@@ -78,7 +80,7 @@ IF (XDIAG_TSTEP==XUNDEF .OR. ABS(NINT(TTIME%TIME/XDIAG_TSTEP)*XDIAG_TSTEP-TTIME%
     CALL END_IO_SURF_n(HPROGRAM)
   END IF
   !
-  CALL WRITE_DIAG_SEB_SURF_ATM_n(HPROGRAM)
+  IF (HWRITE/='PGD') CALL WRITE_DIAG_SEB_SURF_ATM_n(HPROGRAM)
 END IF
 !
 !--------------------------------------------------------------------------------------

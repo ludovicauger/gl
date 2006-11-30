@@ -174,7 +174,7 @@
      &         NINT( Z_DONNEES( 9,JO) )
         IETM = NINT( Z_DONNEES(10,JO) ) * 10000  +
      &         NINT( Z_DONNEES(11,JO) ) * 100    +
-     &         NINT( Z_DONNEES(12,JO) )
+     &         FLOOR( Z_DONNEES(12,JO) )
 
 ! identifiant satellite :  F13 --> 246
 !                          F14 --> 247

@@ -1,7 +1,8 @@
 SUBROUTINE GPGRXYB(KPROMA,KD,KF,KFLEV,PVC,PVBH,&
  & PREL,PREM,PRDELP,PRPRE,PRPP,PLNPR,PALPH,PRTGR,&
  & PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM,&
- & CDLOCK &
+ & CDLOCK, &
+ & PCOEFD,PCOEFA,PCOEFAPL &
  & )  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -9,9 +10,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDYN   , ONLY : NDLNPR
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY :     VDELB
+USE YOMGEM   , ONLY : VDELB
 
-#ifdef DOC
 !**** *GPGRXYB* - Complement to routine "GPXYB".
 !                 Computation of the horizontal gradient of quantities
 !                 "alpha" and "delta" on model layers.
@@ -112,7 +112,12 @@ USE YOMGEM   , ONLY :     VDELB
 
 !         * INPUT-TEST:
 !           CDLOCK       : contains the name of the current subroutine;
-!                          is used to check the number of dummy arguments.
+!                          is used to check the number of mandatory dummy arguments.
+
+!         * OUTPUT OPTIONAL:
+!           PCOEFD       : coefficient to compute (PLNPRL,PLNPRM)
+!           PCOEFA       : coefficient to compute (PALPHL,PALPHM)
+!           PCOEFAPL     : coefficient to compute (PALPHPLL,PALPHPLM)
 
 !        Implicit arguments :   None.
 !        --------------------
@@ -137,8 +142,8 @@ USE YOMGEM   , ONLY :     VDELB
 !        K. YESSAD: May 2002: bugs and comments correction for LVERTFE=T
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. YESSAD: Dec 2004: bug correction for NDLNPR=1 + cleanings.
+!        K. YESSAD: Mar 2006: Save some quantities in optional arg for TL/AD.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -163,6 +168,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPHPLM(KPROMA,KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFD(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFA(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL ,INTENT(OUT) :: PCOEFAPL(KPROMA,KFLEV)
 
 !     ------------------------------------------------------------------
 
@@ -183,7 +191,7 @@ IF (LHOOK) CALL DR_HOOK('GPGRXYB',0,ZHOOK_HANDLE)
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF(CDLOCK /= 'GPGRXYB') CALL ABOR1('GPGRXYB: BAD NUMBER OF ARGUMENTS!')
+IF(CDLOCK /= 'GPGRXYB') CALL ABOR1('GPGRXYB: BAD NUMBER OF MANDATORY ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -197,6 +205,7 @@ IF(LVERTFE) THEN
       PLNPRL(JROF,JLEV)=ZCOEFD(JROF)*PREL(JROF)
       PLNPRM(JROF,JLEV)=ZCOEFD(JROF)*PREM(JROF)
     ENDDO
+    IF (PRESENT(PCOEFD)) PCOEFD(KD:KF,JLEV)=ZCOEFD(KD:KF)
   ENDDO
 ELSE
   DO JLEV=1,KFLEV
@@ -205,6 +214,7 @@ ELSE
       PLNPRL(JROF,JLEV)=ZCOEFD(JROF)*PREL(JROF)
       PLNPRM(JROF,JLEV)=ZCOEFD(JROF)*PREM(JROF)
     ENDDO
+    IF (PRESENT(PCOEFD)) PCOEFD(KD:KF,JLEV)=ZCOEFD(KD:KF)
   ENDDO
 ENDIF
 
@@ -217,24 +227,28 @@ IF(.NOT.LVERTFE) THEN
     DO JLEV=1,KFLEV
       DO JROF=KD,KF
         ZCOEFAPL(JROF)=PVBH(JLEV)*PRPRE(JROF,JLEV)
+        ZCOEFA(JROF)=ZCOEFAPL(JROF)-PRTGR(JROF,JLEV)
         PALPHPLL(JROF,JLEV)=ZCOEFAPL(JROF)*PREL(JROF)
         PALPHPLM(JROF,JLEV)=ZCOEFAPL(JROF)*PREM(JROF)
-        ZCOEFA(JROF)=ZCOEFAPL(JROF)-PRTGR(JROF,JLEV)
         PALPHL(JROF,JLEV)=ZCOEFA(JROF)*PREL(JROF)
         PALPHM(JROF,JLEV)=ZCOEFA(JROF)*PREM(JROF)
       ENDDO
+      IF (PRESENT(PCOEFA)) PCOEFA(KD:KF,JLEV)=ZCOEFA(KD:KF)
+      IF (PRESENT(PCOEFAPL)) PCOEFAPL(KD:KF,JLEV)=ZCOEFAPL(KD:KF)
     ENDDO
   ELSEIF(NDLNPR == 1) THEN
     DO JLEV=1,KFLEV
       DO JROF=KD,KF
         ZCOEFA(JROF)=-PVC(JLEV)*PRPP(JROF,JLEV)*PALPH(JROF,JLEV) &
          & /PLNPR(JROF,JLEV)
-        PALPHL(JROF,JLEV)=ZCOEFA(JROF)*PREL(JROF)
-        PALPHM(JROF,JLEV)=ZCOEFA(JROF)*PREM(JROF)
         ZCOEFAPL(JROF)=ZCOEFA(JROF)+PRTGR(JROF,JLEV)
         PALPHPLL(JROF,JLEV)=ZCOEFAPL(JROF)*PREL(JROF)
         PALPHPLM(JROF,JLEV)=ZCOEFAPL(JROF)*PREM(JROF)
+        PALPHL(JROF,JLEV)=ZCOEFA(JROF)*PREL(JROF)
+        PALPHM(JROF,JLEV)=ZCOEFA(JROF)*PREM(JROF)
       ENDDO
+      IF (PRESENT(PCOEFA)) PCOEFA(KD:KF,JLEV)=ZCOEFA(KD:KF)
+      IF (PRESENT(PCOEFAPL)) PCOEFAPL(KD:KF,JLEV)=ZCOEFAPL(KD:KF)
     ENDDO
   ENDIF
 ENDIF

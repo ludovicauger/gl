@@ -74,6 +74,7 @@ SUBROUTINE CPWTS ( KPROMA, KSTART, KPROF, KCSS, PDT,&
 !      Modified 99-01-04 by E. Bazile    (Gel de l'eau de surface)
 !        R. El Khatib : 01-08-07 Pruning options
 !      Modified 02-09-03 by E. Bazile    Schema de neige LVGSN.
+!      Modified 06-09-10 by A. Alias     relaxation reservoir profond (Michel Deque)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -167,6 +168,10 @@ IF (LSOLV) THEN
 !        RESERVOIR PROFOND
 !        -----------------
     PWP1(JROF) = PWP1(JROF) + PDT * PTDWP(JROF)
+    IF(NVCLIP >= 2) THEN
+      PWP1(JROF) = PWP1(JROF) +&
+       &PDT * PITM(JROF) * OMWPRO * (PWPCLI(JROF)-PWP1(JROF))
+    ENDIF
     PWP1(JROF) = MAX(0.0_JPRB,PWP1(JROF))
 
 !        RESERVOIR PROFOND GELE

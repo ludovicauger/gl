@@ -248,6 +248,7 @@ USE YOMCOAPHY , ONLY : NPHYINT, PHYS_GPPBUF
 !        20-Feb-2005 J. Vivoda 3TL Eul PC scheme (GFLPC)
 !        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !        G. Desroziers 16-Mar-06 Reduced number of channels for sigmab random. if LECMWF=.F.
+!        G. Desroziers 02-June-06 Add SSMI channels for sigmab random. if LECMWF=.F.
 !     ------------------------------------------------------------------
 #endif
 
@@ -1053,13 +1054,14 @@ IF (LAVCGL .OR. NBGVECS > 0) THEN
        & 41,42,43,44,45,46,47,&
        & 48,49,50,51,52,53,54            /)
     ELSE
-      NANERADS = 20
+      NANERADS = 27
       ALLOCATE(NANERADL(NANERADS))
       IF(LLP) WRITE(IU,9) 'NANERADL ',SIZE(NANERADL),SHAPE(NANERADL)
       NANERADL=&
        & (/  4, 5, 6, 7,11,12,14,15,&
        &    32,33,34,35,36,37,38,39,40,&
-       &    45,46,47 /)
+       &    45,46,47,&
+       &    48,49,50,51,52,53,54 /)
     ENDIF
     NANEBR   = NFLEVG*6
     NANEBRAD = NFLEVG*7

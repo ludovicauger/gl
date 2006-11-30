@@ -89,6 +89,8 @@ USE YOMGMV
 ! Modifications
 ! -------------
 !   Original     : 12 Jul 2004.
+!   K. Yessad: 10-Apr-2006 Move some zeroing into CPG_ZERO_AD.
+!   K. Yessad: 10-Apr-2006 PGPHL,PGPHM also in hydrostatic model.
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -104,8 +106,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMNH,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH)
@@ -155,15 +157,6 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 
 !*  Save the intermediate "strangers" for the corrective NHS
 !   iteration, if needed.
-
-IF (LNHDYN) THEN
-  PGPNH(:,:) = 0.0_JPRB
-  PD3Y0(:,:) = 0.0_JPRB
-  PRRED0(:,:)= 0.0_JPRB
-  PGPHL(:,:) = 0.0_JPRB
-  PGPHM (:,:)= 0.0_JPRB
-  PWW0(:,:)  = 0.0_JPRB
-ENDIF
 
 IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
   CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)

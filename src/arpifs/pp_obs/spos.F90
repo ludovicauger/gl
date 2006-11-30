@@ -28,7 +28,7 @@ SUBROUTINE SPOS
 !     EXTERNALS.
 !     ----------
 !        Calls MXMAOP.
-!        Is called by SPCM.
+!        Is called by SPCM and ESPCM.
 
 !     REFERENCE.
 !     ----------
@@ -41,15 +41,16 @@ SUBROUTINE SPOS
 !     MODIFICATIONS.
 !     --------------
 !        ORIGINAL : 94-04-08
-!        Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
-!        Modified : 97-06-09 K. YESSAD  - A-parallelisation, F90 rewriting.
-!        R. El Khatib : 00-08-18 derived types
-!    R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
-!        R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!    R. El Khatib : 03-08-26 LFPMAT (bugfix)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       Modified : 95-06-06 L. Isaksen - Reordering of spectral arrays
+!       Modified : 97-06-09 K. YESSAD  - A-parallelisation, F90 rewriting.
+!       R. El Khatib : 00-08-18 derived types
+!       R. El Khatib : 01-04-10 Enable post-processing of filtered spectra + cleaning
+!       R. El Khatib : 01-08-07 Pruning options
+!       R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!       R. El Khatib : 03-04-17 Fullpos improvemnts
+!       R. El Khatib : 03-08-26 LFPMAT (bugfix)
+!       M.Hamrud     : 01-Oct-2003 CY28 Cleaning
+!       F. Taillefer : 06-04-01 called by ALADIN too (instead of ESPOS)
 !     ------------------------------------------------------------------
 #endif
 
@@ -61,9 +62,10 @@ USE YOMDIM   , ONLY : NSMAX    ,NUMP     ,NSPEC2
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,RLAPIN
 USE YOMFPSP  , ONLY : SPBFP
 USE YOMFPDIM , ONLY : NFPSPD
-USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT
+USE YOMFPF   , ONLY : LFPFIL   ,RFPFIL   ,LFPMAT   ,RFPMAT   ,RFPEXPC
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMFPC   , ONLY : NFPDOM
+USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 
@@ -83,8 +85,7 @@ INTEGER(KIND=JPIM) :: ISRANGE
 
 LOGICAL :: LLPSIKHI
 
-REAL(KIND=JPRB) :: ZB, ZARG
-REAL(KIND=JPRB) :: ZN2, Z1SNX2, ZARGN
+REAL(KIND=JPRB) :: ZB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -98,7 +99,6 @@ END INTERFACE
 !              ----------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPOS',0,ZHOOK_HANDLE)
-Z1SNX2=1.0_JPRB/REAL(NSMAX**2,JPRB)
 IFPSPB=SIZE(SPBFP,DIM=1)
 
 ISPB=1
@@ -130,19 +130,19 @@ DO J=1,NFPOSDYN
           SELECT CASE (QFPTYPE%ISF(IJ))
           CASE (2)
             DO JSE=1,NSPEC2
-              IN=NVALUE(JSE)
-              ZN2=REAL(IN,JPRB)**2
-              ZARGN=ZN2*Z1SNX2
-              ZARG=ZARGN
-              SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*ZARG)
+              SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*EXP(ZB*RFPEXPC(JSE))
             ENDDO
           CASE (3)
             IDOM=QFPTYPE%IDMP(JDOM,JL,IJ)
             IF ((.NOT.LFPMAT).AND.LFPFIL(IDOM)) THEN
-              DO JSE=1,NSPEC2
-                IN=NVALUE(JSE)
-                SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*RFPFIL(IN,IDOM)
-              ENDDO
+              IF (LELAM) THEN
+                SPBFP(ISPB,:)=SPBFP(ISPB,:)*RFPFIL(:,IDOM)
+              ELSE
+                DO JSE=1,NSPEC2
+                  IN=NVALUE(JSE)
+                  SPBFP(ISPB,JSE)=SPBFP(ISPB,JSE)*RFPFIL(IN,IDOM)
+                ENDDO
+              ENDIF
             ENDIF
           END SELECT
 

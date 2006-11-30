@@ -1,0 +1,167 @@
+!     ######spl
+SUBROUTINE ARO_STARTBU( KIDIA, KFDIA, KRR,KSV,PRHODJ,&
+                        & PRUS,PRVS,PRWS,PRTHS,PRRS,PRTKES,PRSVS)
+
+!     Purpose.
+!     --------
+!            Prepare budget arrays at the start of budget calculations. 
+
+!**   Interface.
+!     ----------
+!        *CALL* *AROINI_BUDGET
+
+!        Explicit arguments :
+!        --------------------
+!       None
+
+!        Implicit arguments :
+!        --------------------
+!       None
+
+!     Method.
+!     -------
+
+!     Externals.
+!     ----------
+
+!     Reference.
+!     ----------
+!
+!     Author.
+!     -------
+!        T. Kovacic
+
+!     Modifications.
+!     --------------
+!        Original :    05-05-06
+!
+!     ------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------ 
+!
+USE MODD_BUDGET
+USE MODI_BUDGET
+!
+IMPLICIT NONE
+!
+!*       0.1   declarations of argument
+!
+INTEGER,                  INTENT(IN)  :: KIDIA  
+INTEGER,                  INTENT(IN)  :: KFDIA
+INTEGER,                  INTENT(IN)  :: KRR     ! Number of moist variables
+INTEGER,                  INTENT(IN)  :: KSV     ! Number of Scalar Variables
+!
+REAL, DIMENSION(:,:,:),   INTENT(IN)  :: PRHODJ         ! (Rho) dry * Jacobian
+!
+REAL, DIMENSION(:,:,:),   INTENT(IN) :: PRUS, PRVS, PRWS         ! Source
+REAL, DIMENSION(:,:,:),   INTENT(IN) :: PRTHS, PRTKES            !   -
+REAL, DIMENSION(:,:,:,:), INTENT(IN) :: PRRS, PRSVS              !  terms
+
+!
+!
+!*       0.2   Declarations of local variables :
+!
+INTEGER                               :: JRR, JSV
+INTEGER :: ISV          ! number of passive variables
+!
+!-------------------------------------------------------------------------------
+!
+!
+ISV=KSV
+ISV=0    !!! for the time being
+
+!
+!
+!*       1.     COMPUTES THE FIRST SOURCE TERMS
+!   	        -------------------------------
+!
+!PRUS(:,:,:) = PRUS(:,:,:)*PRHODJ(:,:,:)
+!PRVS(:,:,:) = PRVS(:,:,:)*PRHODJ(:,:,:)
+!PRWS(:,:,:) = PRWS(:,:,:)*PRHODJ(:,:,:) 
+!PRTHS(:,:,:) = PRTHS(:,:,:)*PRHODJ(:,:,:)
+!PRTKES(:,:,:)=PRTKES(:,:,:)*PRHODJ(:,:,:)
+!DO JRR=1,KRR
+!  PRRS(:,:,:,JRR) = PRRS(:,:,:,JRR)*PRHODJ(:,:,:)
+!END DO
+!DO JSV=1,ISV
+!  PRSVS(:,:,:,JSV) = PRSVS(:,:,:,JSV)*PRHODJ(:,:,:)
+!END DO
+!
+!
+!*       2.     STARTING THE BUDGETS
+!   	        -------------------------------
+!
+IF (LBU_ENABLE) THEN
+  IF (LBU_BEG) THEN
+!
+    NBUPROCCTR(:)=1
+    NBUCTR_ACTV(:)=1
+
+!
+    IF (LBUDGET_U)   CALL BUDGET (PRUS(:,:,:)*PRHODJ(:,:,:),1,'INIF_BU_RU')
+    IF (LBUDGET_V)   CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),2,'INIF_BU_RV')
+    IF (LBUDGET_W)   CALL BUDGET (PRWS(:,:,:)*PRHODJ(:,:,:),3,'INIF_BU_RW')
+    IF (LBUDGET_TH)  CALL BUDGET (PRTHS(:,:,:)*PRHODJ(:,:,:),4,'INIF_BU_RTH')
+    IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:)*PRHODJ(:,:,:),5,'INIF_BU_RTKE')
+    IF (LBUDGET_RV)  CALL BUDGET (PRRS(:,:,:,1)*PRHODJ(:,:,:),6,'INIF_BU_RRV')
+    IF (LBUDGET_RC)  CALL BUDGET (PRRS(:,:,:,2)*PRHODJ(:,:,:),7,'INIF_BU_RRC')
+    IF (LBUDGET_RR)  CALL BUDGET (PRRS(:,:,:,3)*PRHODJ(:,:,:),8,'INIF_BU_RRR')
+    IF (LBUDGET_RI)  CALL BUDGET (PRRS(:,:,:,4)*PRHODJ(:,:,:),9,'INIF_BU_RRI')
+    IF (LBUDGET_RS)  CALL BUDGET (PRRS(:,:,:,5)*PRHODJ(:,:,:),10,'INIF_BU_RRS')
+    IF (LBUDGET_RG)  CALL BUDGET (PRRS(:,:,:,6)*PRHODJ(:,:,:),11,'INIF_BU_RRG')
+    IF (LBUDGET_RH)  CALL BUDGET (PRRS(:,:,:,7)*PRHODJ(:,:,:),12,'INIF_BU_RRH')
+!
+    NBUPROCCTR(:)=2
+    NBUCTR_ACTV(:)=2
+
+!
+    IF (LBUDGET_U)   CALL BUDGET (PRUS(:,:,:)*PRHODJ(:,:,:),1,'ENDF_BU_RU')
+    IF (LBUDGET_V)   CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),2,'ENDF_BU_RV')
+    IF (LBUDGET_W)   CALL BUDGET (PRWS(:,:,:)*PRHODJ(:,:,:),3,'ENDF_BU_RW')
+    IF (LBUDGET_TH)  CALL BUDGET (PRTHS(:,:,:)*PRHODJ(:,:,:),4,'ENDF_BU_RTH')
+    IF (LBUDGET_TKE) CALL BUDGET (PRTKES(:,:,:)*PRHODJ(:,:,:),5,'ENDF_BU_RTKE')
+    IF (LBUDGET_RV)  CALL BUDGET (PRRS(:,:,:,1)*PRHODJ(:,:,:),6,'ENDF_BU_RRV')
+    IF (LBUDGET_RC)  CALL BUDGET (PRRS(:,:,:,2)*PRHODJ(:,:,:),7,'ENDF_BU_RRC')
+    IF (LBUDGET_RR)  CALL BUDGET (PRRS(:,:,:,3)*PRHODJ(:,:,:),8,'ENDF_BU_RRR')
+    IF (LBUDGET_RI)  CALL BUDGET (PRRS(:,:,:,4)*PRHODJ(:,:,:),9,'ENDF_BU_RRI')
+    IF (LBUDGET_RS)  CALL BUDGET (PRRS(:,:,:,5)*PRHODJ(:,:,:),10,'ENDF_BU_RRS')
+    IF (LBUDGET_RG)  CALL BUDGET (PRRS(:,:,:,6)*PRHODJ(:,:,:),11,'ENDF_BU_RRG')
+    IF (LBUDGET_RH)  CALL BUDGET (PRRS(:,:,:,7)*PRHODJ(:,:,:),12,'ENDF_BU_RRH')
+    DO JSV=1,ISV
+      IF (LBUDGET_SV)  CALL BUDGET (PRSVS(:,:,:,JSV)*PRHODJ(:,:,:),JSV+12,'ENDF_BU_RSV')
+    END DO
+!
+    LBU_BEG=.FALSE.
+  END IF    
+!
+!
+!*     Advencing counters
+!
+  NBUPROCCTR(:)=4
+!
+! WARNING:
+!   Asselin filter must be the 4th process as demanded in INI_BUDGET.
+!   We activate it with 0 (see warning in ARODDH_BUDGET_SETUP).In our case,
+!   the following lines do the same job as calling BUDGET for Asselin filter.
+!
+    NBUCTR_ACTV( : )= 4
+    IF (LBUDGET_U)   NBUCTR_ACTV( 1)=4 + NBUINC( 1,NBUCTR_ACTV( 1))
+    IF (LBUDGET_V)   NBUCTR_ACTV( 2)=4 + NBUINC( 2,NBUCTR_ACTV( 2))
+    IF (LBUDGET_W)   NBUCTR_ACTV( 3)=4 + NBUINC( 3,NBUCTR_ACTV( 3))
+    IF (LBUDGET_TH)  NBUCTR_ACTV( 4)=4 + NBUINC( 4,NBUCTR_ACTV( 4))
+    IF (LBUDGET_TKE) NBUCTR_ACTV( 5)=4 + NBUINC( 5,NBUCTR_ACTV( 5))
+    IF (LBUDGET_RV)  NBUCTR_ACTV( 6)=4 + NBUINC( 6,NBUCTR_ACTV( 6))
+    IF (LBUDGET_RC)  NBUCTR_ACTV( 7)=4 + NBUINC( 7,NBUCTR_ACTV( 7))
+    IF (LBUDGET_RR)  NBUCTR_ACTV( 8)=4 + NBUINC( 8,NBUCTR_ACTV( 8))
+    IF (LBUDGET_RI)  NBUCTR_ACTV( 9)=4 + NBUINC( 9,NBUCTR_ACTV( 9))
+    IF (LBUDGET_RS)  NBUCTR_ACTV(10)=4 + NBUINC(11,NBUCTR_ACTV(10))
+    IF (LBUDGET_RG)  NBUCTR_ACTV(11)=4 + NBUINC(11,NBUCTR_ACTV(11))
+    IF (LBUDGET_RH)  NBUCTR_ACTV(12)=4 + NBUINC(12,NBUCTR_ACTV(12))
+    IF (LBUDGET_SV) THEN
+      DO JSV=1,ISV
+        NBUCTR_ACTV(JSV+12)=4
+      END DO
+    ENDIF
+END IF
+END SUBROUTINE ARO_STARTBU

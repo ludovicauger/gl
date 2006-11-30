@@ -47,6 +47,13 @@ SAVE
 
 !   RCORI_ACAD               : Coriolis parameter for academic experiments
 !                              (LMAP=.F.)
+!   RLAT_ACAD                : Latitude for academic experiments
+!                              (LMAP=.F.)
+! if both RCORI_ACAD and RLAT_ACAD are specified in namelist,
+! RLAT_ACAD is used for radiation only and RCORI_ACAD is set to 0.
+!
+!   RLON_ACAD                : Longitude for academic experiments
+!                              (LMAP=.F.), for radiation only
 
 !   LEGGNEWC                 : key on the format of the cadre of a new file
 !                  .T.   all new files will have cadres in the new format
@@ -74,6 +81,8 @@ REAL(KIND=JPRB) :: ELY
 REAL(KIND=JPRB) :: EXWN
 REAL(KIND=JPRB) :: EYWN
 REAL(KIND=JPRB) :: RCORI_ACAD
+REAL(KIND=JPRB) :: RLAT_ACAD
+REAL(KIND=JPRB) :: RLON_ACAD
 LOGICAL :: LMAP
 LOGICAL :: LEGGNEWC
 LOGICAL :: LMRT

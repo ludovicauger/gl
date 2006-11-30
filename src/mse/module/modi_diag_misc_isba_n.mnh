@@ -4,11 +4,15 @@ MODULE MODI_DIAG_MISC_ISBA_n
 !
 INTERFACE
 !
-       SUBROUTINE DIAG_MISC_ISBA_n (PTSTEP,KMASK,KSIZE,KPATCH)
+       SUBROUTINE DIAG_MISC_ISBA_n (PWG, PWFC, PWWILT, PTSTEP,KMASK,KSIZE,KPATCH)
 !
        REAL,    INTENT(IN)               :: PTSTEP        ! time step
        INTEGER, INTENT(IN)               :: KSIZE, KPATCH
        INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
+       REAL, DIMENSION(:,:),  INTENT(IN) :: PWG           ! soil water content profile (m3/m3)
+       REAL, DIMENSION(:,:),  INTENT(IN) :: PWFC          ! field capacity profile (m3/m3)
+       REAL, DIMENSION(:,:),  INTENT(IN) :: PWWILT        ! wilting point  profile (m3/m3)
+       
 
 !
        END SUBROUTINE DIAG_MISC_ISBA_n

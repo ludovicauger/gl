@@ -331,7 +331,7 @@
      &         NINT( Z_DONNEES(23,JO) )
         IETM = NINT( Z_DONNEES(24,JO) ) * 10000  +
      &         NINT( Z_DONNEES(25,JO) ) * 100    +
-     &         NINT( Z_DONNEES(26,JO) )
+     &         FLOOR( Z_DONNEES(26,JO) )
 
         IINDIC = NINT( Z_DONNEES(12,JO) )
         WRITE (CLINDIC(8:10),'(I3.3)') IINDIC

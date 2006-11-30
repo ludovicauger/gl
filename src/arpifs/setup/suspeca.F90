@@ -65,6 +65,8 @@ SUBROUTINE SUSPECA(KFILE,LDATA,PSPVOR,PSPDIV,PSPT,PSPGFL,PSPSP,PSPOR,PSPSPD, &
 !                     of update frequency of the coupling files for Aladin
 !      Y. Bouteloup : 05-10-18 YCVGQ not read even it is spectral
 !      K. Yessad    : 28 Feb 2006: cleanings (useless dummies, indentations).
+!      Y. Seity     : 23-06 2006: remove YCVGQ specificities and replace by more
+!                     general tests on NREQIN
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,7 +128,7 @@ LOGICAL           ,INTENT(IN)    :: LDINOR
 !     ISPOFF : offset of spectral coefficient
 !     JACTION: action : 0 to read and send ; 1 to receive.
 
-INTEGER(KIND=JPIM) :: JCH, JV, JGFL, JSP, JFLD, JACTION, JROC
+INTEGER(KIND=JPIM) :: JCH, JV, JGFL, JSP, JFLD, JACTION, JROC, JLEV
 INTEGER(KIND=JPIM) :: IFLDSPG, ICHUNKS, ICHOFF, IPT, ISPOFF, I3DINI
 INTEGER(KIND=JPIM) :: IFLDG, ISEND, IRECV, IDEB, IFIN, IINDEX
 INTEGER(KIND=JPIM) :: INFD(NPROC), IFLDOFF(NPROC), IREP, IUNTIN
@@ -212,10 +214,15 @@ ENDIF
 IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
   IFLDSPG = IFLDSPG - NFLEVG
 ENDIF
-! Remove YCVGQ from reading when set spectral
-IF (YCVGQ%LSP) THEN
-  IFLDSPG = IFLDSPG - NFLEVG
-ENDIF   
+! Remore Spectral GFL not Required in input
+DO JGFL=1, YGFL%NUMFLDS
+  IF (YGFLC(JGFL)%LSP) THEN
+    IF (YGFLC(JGFL)%NREQIN/= 1 ) THEN
+      IFLDSPG=IFLDSPG-NFLEVG
+    ENDIF   
+  ENDIF
+ENDDO
+! 
 
 !     -------------------------------------------------------------------------
 
@@ -321,7 +328,7 @@ IF (IFLDSPG > 0) THEN
       ! * other prognostic variables :
       DO JGFL=1, YGFL%NUMFLDS
         IF (YGFLC(JGFL)%LSP) THEN
-          IF (YGFLC(JGFL)%CNAME /= 'CVGQ            ') THEN
+          IF (YGFLC(JGFL)%NREQIN==1 ) THEN
             CLSUFF(IPT+1:IPT+NFLEVG)=YGFLC(JGFL)%CNAME(1:12)
             IPT=IPT+NFLEVG
           ENDIF   
@@ -531,20 +538,18 @@ IF (IFLDSPG > 0) THEN
               ! Other prognostic variables :
               DO JGFL=1, YGFL%NUMFLDS
                 IF (YGFLC(JGFL)%LSP) THEN
-                  IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12)) THEN
+                  IF (CLSUFF(IFLDG) == YGFLC(JGFL)%CNAME(1:12).AND.&
+                     & YGFLC(JGFL)%NREQIN==1) THEN
                     DO JSP=1,NSPEC2
                       PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = &
                        & ZSPBUF(JSP+ISPOFF,JFLD)  
                     ENDDO
-                  ELSE  
-                    DO JSP=1,NSPEC2
-                      PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
-                    ENDDO  
                   ENDIF  
                 ENDIF
               ENDDO
             ENDIF
           ENDDO
+          
           IF( (INFD(MYPROC) > 0 .AND. JACTION == ISEND) .OR. &
              & (JACTION == IRECV .AND. INFD(JROC) > 0) ) THEN
             DEALLOCATE(ZSPBUF)
@@ -562,6 +567,31 @@ IF (IFLDSPG > 0) THEN
     ENDDO ! JCH
 
   ENDDO ! JACTION
+  
+  !special treatment fof Spectral GFL not read in initial file
+  DO JGFL=1, YGFL%NUMFLDS
+    IF (YGFLC(JGFL)%LSP) THEN
+      IF ( YGFLC(JGFL)%NREQIN== -1) THEN
+        DO JLEV=1,NFLEVG
+          DO JSP=2,NSPEC2
+            PSPGFL(JLEV,JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
+          ENDDO  
+          PSPGFL(JLEV,1,YGFLC(JGFL)%MPSP)=YGFLC(JGFL)%REFVALI
+        ENDDO  
+      ENDIF  
+    ENDIF
+  ENDDO
+  DO JGFL=1, YGFL%NUMFLDS
+    IF (YGFLC(JGFL)%LSP) THEN
+      IF ( YGFLC(JGFL)%NREQIN== 0) THEN
+        DO JLEV=1,NFLEVG
+          DO JSP=1,NSPEC2
+            PSPGFL(ILEVL(IFLDG),JSP,YGFLC(JGFL)%MPSP) = 0._JPRB
+          ENDDO 
+        ENDDO  
+      ENDIF  
+    ENDIF
+  ENDDO
 
 !       2.4 Release descriptors
 

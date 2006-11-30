@@ -11,6 +11,7 @@ USE YOMGEM   , ONLY :    NGPTOT
 USE YOMLUN   , ONLY : NULOUT   ,NULTMP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
+USE YOMCST   , ONLY : RPI 
 
 #ifdef DOC
 !**** *SUEJBCOR* - Prepare spectral correlations for background constraint Jb
@@ -52,6 +53,7 @@ USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 !     03-04-16 : C. Fischer & V. Guidard: remove aborts when lcorcosu
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci     07-Oct-2004 CY29 cleaning
+!      A.Trojakova  22-Jun-2006 phasing CY31T1
 !     ------------------------------------------------------------------
 #endif
 
@@ -94,7 +96,7 @@ INTEGER(KIND=JPIM) :: IFIL, IFLEV, IK,&
  & J2, JFIL, JGL, JJ, JK, JLEV, JM, JN, JNN, &
  & INLOC , JFIELD, IPTJB 
 
-REAL(KIND=JPRB) :: ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN
+REAL(KIND=JPRB) :: ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN, ZWEIGHT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
@@ -286,7 +288,6 @@ IVARMAX=6
       WRITE(NULOUT,FMT='(10(1X,E10.2))') ZSPEC(JLEV,:)
       CALL ABOR1('SUEJBCOR ERROR : negative Ch variances')
     ENDIF
-  ENDDO
 !   2.2.3 Renormalize spectrum with pole value of implied structure
 !         so that Ch is a correlation operator in gridpoint space
 
@@ -302,7 +303,7 @@ IVARMAX=6
     IF (KPRT>=2) WRITE(NULOUT,*) 'Renormalizing by ',zpole
     IF (ZPOLE <= 0.0_JPRB)CALL ABOR1('SUEJBCOR ERROR: Pole value is negative')
     ZSPEC(JLEV,:) = ZSPEC(JLEV,:)/ZPOLE
- ! ENDDO
+  ENDDO
 
 !          2.3 Load inverse square root of the horizontal correlation
 !              spectra into Jb work arrays - remember the 2n+1 factor !
@@ -344,13 +345,19 @@ IVARMAX=6
   ENDIF
 
   DO JN=0,NSMAX
-  
+    IF (JN /= 0 .AND. JN /= NSMAX) THEN
+      ZWEIGHT=2.0_JPRB*RPI*JN*ZMOVERN
+    ELSEIF (JN == 0) THEN
+      ZWEIGHT=RPI*ZMOVERN/4._JPRB
+    ELSEIF (JN == NSMAX) THEN
+      ZWEIGHT=RPI*(REAL(NSMAX,JPRB)-0.25_JPRB)*ZMOVERN
+    ENDIF 
     IF (LL2D) THEN
       FGSCNM2D(JN,IPTJB)= &
-          & 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(1,JN)/(2.0_JPRB*JN+1.0_JPRB) ))
+          & 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(1,JN)/ZWEIGHT ))
     ELSE
       FGSCNM3D(:,JN,IPTJB)= &
-          & 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/(2.0_JPRB*JN+1.0_JPRB) ))
+          & 1.0_JPRB / MAX( 1.E-20_JPRB , SQRT( ZSPEC(:,JN)/ZWEIGHT ))
     ENDIF
   ENDDO
 

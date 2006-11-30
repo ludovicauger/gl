@@ -1,5 +1,5 @@
 SUBROUTINE GPHLWIAD(KPROMA,KSTART,KPROF,&
- & PLNPR5,PALPH5,PWW5,PLNPR0,PALPH0,PWW0,CDLOCK)  
+ & PLNPR5,PALPH5,PLNPR0,PALPH0,PWW0,CDLOCK)  
 
 !**** *GPHLWIAD* - to half-levels interpolation weights for
 !                  adjoint model
@@ -11,10 +11,11 @@ SUBROUTINE GPHLWIAD(KPROMA,KSTART,KPROF,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *GPHLWITL(
+!        *CALL* *GPHLWIAD()
 
 !        Explicit arguments :
 !        --------------------
+!         See direct code.
 
 !        Implicit arguments : none.
 !        --------------------
@@ -41,11 +42,15 @@ SUBROUTINE GPHLWIAD(KPROMA,KSTART,KPROF,&
 !        Original : November 1998
 !        Modified 02-07-02 by C. Fischer : remove pww5 computation + intents
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad      20-Mar-2006 Cleaning + optimisation
 !     ----------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
+
+!     ----------------------------------------------------------------------
 
 !*       0.    ARGUMENTS.
 !              ----------
@@ -57,30 +62,39 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)                  :: PWW5(KPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLNPR0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PALPH0(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWW0(KPROMA,NFLEVG) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
+
+!     ----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPHLWIAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPHLWIAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPHLWIAD') CALL ABOR1('GPHLWIAD: BAD NUMBER OF ARGUMENTS!')
 
+!     ----------------------------------------------------------------------
+
 DO JROF=KPROF,KSTART,-1
-!* Bottom half level:
+  !* Bottom half level:
   PWW0(JROF,NFLEVG) = 0.0_JPRB
 ENDDO
 
-DO JROF=KPROF,KSTART,-1
-  DO JLEV= NFLEVG - 1 , 1, -1
+DO JLEV= NFLEVG - 1 , 1, -1
+  DO JROF=KPROF,KSTART,-1
     PLNPR0(JROF,JLEV+1)=PLNPR0(JROF,JLEV+1)+&
      & PALPH5(JROF,JLEV)/(PLNPR5(JROF,JLEV+1)-PALPH5(JROF,JLEV+1)+&
      & PALPH5(JROF,JLEV))**2 * PWW0(JROF,JLEV)  

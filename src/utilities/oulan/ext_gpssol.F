@@ -1,6 +1,9 @@
       SUBROUTINE EXT_GPSSOL(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                    PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+!  Modifications :
+!    15/06/2006 :F Guillaume : blacklistage des GPSSOL
+!-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
@@ -21,7 +24,7 @@
       CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)     * 80
       CHARACTER  CL_AUTORISATION  * 30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
-      INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
+      INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS, I_BLACK
       REAL       Z_DONNEES(180,KNBMESS)
 
       DOUBLE PRECISION  DL_MIN_LAT , DL_MAX_LAT
@@ -30,8 +33,23 @@
       CHARACTER  CLINDIC          * 12
       INTEGER    IVNM,IFLG,INCQ(0:3)
       REAL       ZPOB,ZPRL,ZVAR
+      
+! ----------------------------------------------------------------------
+!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+
+!      character toto1 * 84, toto2 * 82, fin1 * 33
+!      character toto  * 31, totof * 117
+! ----------------------------------------------------------------------
 
 #include "oulan_yombitu.h"
+
+! ----------------------------------------------------------------------
+!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+
+!      toto1="(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+!      toto1 = trim(adjustl(toto1)) // ",ES11.5,1X,I5,1X,I5,1X,I6,1X,"
+!      fin1 = "(I5,'(I3,1X,3(ES12.5,1X),I10)')"                       
+! ----------------------------------------------------------------------
 
       CL_NULL      = 'NULL'//CHAR(0)
 
@@ -45,6 +63,8 @@
 
       IZERO   = 0
       ICQUN   = 1
+      I_BLACK = 0
+      IF (L_GPSS_BLACK) I_BLACK = 1
 
 !-----------------------------------------------------------------------
 
@@ -115,7 +135,7 @@
 
       OBS_BCLE: DO JO=1,I_NB_MESS
         IF ( LCUTOFF .AND. 
-     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
+     &       CL_DONNEES(2,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO
@@ -159,7 +179,7 @@
 
         IF (NINT(Z_DONNEES(25,JO)).NE.90) CYCLE OBS_BCLE
 
-        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,IZERO,IZERO,ZLAT,IOCH)
+        CALL OULAN_CAROBS(IOTP,CDTYPM,ITYPSTA,I_BLACK,IZERO,ZLAT,IOCH)
         IDAT = NINT( Z_DONNEES( 7,JO) ) * 10000  +
      &         NINT( Z_DONNEES( 8,JO) ) * 100    +
      &         NINT( Z_DONNEES( 9,JO) )
@@ -204,7 +224,18 @@
 
 !  Copie de l'observation sur le fichier d'obs.
 
-        WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+! ----------------------------------------------------------------------
+!      lignes de codes commentees pour etude de sortie OBSOUL formattee
+
+!        write(toto,fmt=fin1) INLV
+!	totof = trim(adjustl(toto1))//trim(adjustl(toto))//")"
+
+!        WRITE (NULOBI,totof) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
+!     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+!     &                   IVNM,ZPOB,ZPRL,ZVAR,IFLG
+! ----------------------------------------------------------------------
+
+        WRITE (NULOBI,*) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
      &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                   IVNM,ZPOB,ZPRL,ZVAR,IFLG
         KNBMECR = KNBMECR + 1

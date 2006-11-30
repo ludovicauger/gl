@@ -68,11 +68,12 @@ INTEGER, INTENT(IN)                      :: KOUT,KVERB
  !   pressure = RHO * T * R * 1E-5 (in atm)
  !   assuming 20.95 vol% O2
  !
- TYPE(CCSTYPE), POINTER     :: TPK
-
- IF (.NOT. ASSOCIATED(TACCS(KMI)%NVERB)) THEN
+  TYPE(CCSTYPE),  POINTER     :: TPK
+ !!
+ !!----------------------------------------------------------------------
+IF (.NOT. ASSOCIATED(TACCS(KMI)%NVERB)) THEN
    CALL CH_ALLOCATE_TACCS(KMI,KVECNPT)
- END IF
+END IF
  
  IF (SIZE(TACCS(KMI)%NVERB) .NE. KVECNPT) THEN
   CALL CH_DEALLOCATE_TACCS(KMI)
@@ -115,6 +116,7 @@ TPK=>TACCS(KMI)
    WRITE(KOUT,*) "N2:           ", TPK%N2(1)         , "molec/cm3"
    WRITE(KOUT,*) "H2:           ", TPK%H2(1)         , "molec/cm3"
  END IF
+ !
 ! /END_SET_RATES/
  TPK%K018=TPK%M*6.00E-34*(TPK%T/300)**(-2.3)
  TPK%K019=8.00E-12*exp(-(2060.0/TPK%T))
@@ -243,6 +245,4 @@ TPK=>TACCS(KMI)
 TPK%NOUT(:)  = KOUT
 TPK%NVERB(:) = KVERB
 RETURN
-
-
 END SUBROUTINE CH_SET_RATES

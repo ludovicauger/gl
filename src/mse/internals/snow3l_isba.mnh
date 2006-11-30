@@ -4,7 +4,7 @@ SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, PTSTEP,                     
                        PTG, PCG, PCT, PSOILCONDZ,                                          &
                        PPS, PTA, PSW_RAD, PQA, PVMOD, PLW_RAD, PRR, PSR,                   &
                        PRHOA, PUREF, PEXNS, PDIRCOSZW,                                     &
-                       PZREF, PZ0NAT, PZ0EFF, PZ0_O_Z0H, PALB, PD_G1,                      &  
+                       PZREF, PZ0NAT, PZ0EFF, PZ0HNAT, PALB, PD_G1,                        &  
                        PTHRUFAL, PGRNDFLUX, PEVAPCOR,                                      &
                        PRNSNOW, PHSNOW, PGFLUXSNOW, PHPSNOW, PLES3L, PLEL3L, PEVAP,        &
                        PUSTARSNOW,                                                         &
@@ -52,6 +52,7 @@ SUBROUTINE SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, PTSTEP,                     
 !!    -------------
 !!      Original        7/99  Boone
 !!      Packing added   4/00  Masson & Boone
+!!      z0h and snow    2/06  LeMoigne
 !!
 !-------------------------------------------------------------------------------
 !
@@ -84,7 +85,7 @@ CHARACTER(LEN=*),     INTENT(IN)    :: HSNOWRES
 !                                      'RIL' = Limit Richarson number under very stable 
 !                                              conditions (currently testing)
 !
-REAL, DIMENSION(:), INTENT(IN)      :: PTG, PD_G1, PCG, PCT, PZ0_O_Z0H, &
+REAL, DIMENSION(:), INTENT(IN)      :: PTG, PD_G1, PCG, PCT, &
                                        PSOILCONDZ
 !                                      PTG       = Surface soil temperature (effective 
 !                                                  temperature the of layer lying below snow)
@@ -92,7 +93,6 @@ REAL, DIMENSION(:), INTENT(IN)      :: PTG, PD_G1, PCG, PCT, PZ0_O_Z0H, &
 !                                                  Used to calculate ground/snow heat flux
 !                                      PCG       = area-averaged soil heat capacity [(K m2)/J]
 !                                      PCT       = area-averaged surface heat capacity [(K m2)/J]
-!                                      PZ0_O_Z0H = ratio of momentum to heat roughness lengths
 !                                      PSOILCONDZ= soil thermal conductivity (W m-1 K-1)
 !
 REAL, DIMENSION(:), INTENT(IN)      :: PPS, PTA, PSW_RAD, PQA,                       &
@@ -107,9 +107,10 @@ REAL, DIMENSION(:), INTENT(IN)      :: PPS, PTA, PSW_RAD, PQA,                  
 !                                      PQA     = atmospheric specific humidity
 !                                                at level za
 !
-REAL, DIMENSION(:), INTENT(IN)      :: PZREF, PUREF, PEXNS, PDIRCOSZW, PRHOA, PZ0NAT, PZ0EFF, PALB
+REAL, DIMENSION(:), INTENT(IN)      :: PZREF, PUREF, PEXNS, PDIRCOSZW, PRHOA, PZ0NAT, PZ0EFF, PZ0HNAT, PALB
 !                                      PZ0EFF    = roughness length for momentum 
 !                                      PZ0NAT    = grid box average roughness length
+!                                      PZ0HNAT   = grid box average roughness length
 !                                      PZREF     = reference height of the first
 !                                                  atmospheric level
 !                                      PUREF     = reference height of the wind
@@ -221,6 +222,7 @@ REAL, DIMENSION(SIZE(PTA))                         ::ZP_EXNS
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_DIRCOSZW
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_ZREF
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_Z0NAT
+REAL, DIMENSION(SIZE(PTA))                         ::ZP_Z0HNAT
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_Z0EFF
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_ALB
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_SOILCOND
@@ -239,7 +241,6 @@ REAL, DIMENSION(SIZE(PTA))                         ::ZP_EMISNOW
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_CDSNOW
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_CHSNOW
 REAL, DIMENSION(SIZE(PTA))                         ::ZP_SNOWHMASS
-REAL, DIMENSION(SIZE(PTA))                         ::ZP_Z0_O_Z0H
 
 ! - - ---------------------------------------------------
 !
@@ -362,11 +363,11 @@ IF (ISIZE_SNOW>0)  THEN
   ZP_DIRCOSZW(:)=PACK_REAL(PDIRCOSZW(:),LMASK)
   ZP_ZREF    (:)=PACK_REAL(PZREF    (:),LMASK)
   ZP_Z0NAT   (:)=PACK_REAL(PZ0NAT   (:),LMASK)
+  ZP_Z0HNAT  (:)=PACK_REAL(PZ0HNAT  (:),LMASK)
   ZP_Z0EFF   (:)=PACK_REAL(PZ0EFF   (:),LMASK)
   ZP_ALB     (:)=PACK_REAL(PALB     (:),LMASK)
   ZP_SOILCOND(:)=PACK_REAL(ZSOILCOND(:),LMASK)
   ZP_D_G     (:)=PACK_REAL(PD_G1    (:),LMASK)
-  ZP_Z0_O_Z0H(:)=PACK_REAL(PZ0_O_Z0H(:),LMASK)
 
 ! ===
 ! ===============================================================
@@ -392,7 +393,7 @@ IF (ISIZE_SNOW>0)  THEN
            ZP_RHOA(1:ISIZE_SNOW), ZP_UREF(1:ISIZE_SNOW),                        &
            ZP_EXNS(1:ISIZE_SNOW),ZP_DIRCOSZW(1:ISIZE_SNOW),                     &  
            ZP_ZREF(1:ISIZE_SNOW),ZP_Z0NAT(1:ISIZE_SNOW),                        &
-           ZP_Z0EFF(1:ISIZE_SNOW),ZP_Z0_O_Z0H(1:ISIZE_SNOW),                    &
+           ZP_Z0EFF(1:ISIZE_SNOW),ZP_Z0HNAT(1:ISIZE_SNOW),                      &
            ZP_ALB(1:ISIZE_SNOW), ZP_SOILCOND(1:ISIZE_SNOW),                     &
            ZP_D_G(1:ISIZE_SNOW), ZP_SNOWLIQ(1:ISIZE_SNOW,1:INLVLS),             &
            ZP_SNOWTEMP(1:ISIZE_SNOW,1:INLVLS), ZP_SNOWDZ(1:ISIZE_SNOW,1:INLVLS),&

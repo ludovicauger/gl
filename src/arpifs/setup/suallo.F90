@@ -13,14 +13,14 @@ USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,&
  & NDGENG   ,NDLSM    ,NFLEVL   ,NFLEVG   ,&
  & NMSMAX   ,NSMAX    ,NSPEC2G  ,NCMAX    ,&
  & NXMAX    ,NXPECG   ,NTMAX    ,&
- & NRLEVX     
+ & NRLEVX
 USE YOMDPHY  , ONLY : NGP      ,NGPP     ,NVPD     ,&
  & NVCLIX   ,NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D   ,&
  & NTSSG  
 USE YOMLAP   , ONLY : NLSCM    ,NLACM    ,NLCM     ,NLSCN    ,&
  & NLACN    ,NLCN     ,NASN0    ,NASM0    ,&
  & NASM0G   ,NASRN    ,NACM0    ,NATM0    ,&
- & NSPZERO  ,NSE0     ,&
+ & NSPZERO  ,&
  & RLAPDI   ,RLAPIN   ,RCAPDI   ,RCAPIN   ,RTAPDI   ,RTAPIN
 USE YOMLEG   , ONLY : RW       ,RMU      ,R1MU2    ,R1MUI    ,&
  & R1MUA    ,RSQM2    ,R1QM2    ,RACTHE   ,RLATIG  
@@ -191,10 +191,11 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !      C.Fischer, L. Gaytandjieva 01-04-02 remove allocation of tendchk
 !      Modified 08-2002 C. Smith : use "w" as prognostic variable in the
 !       semi-lag advection of vertical divergence in the NH model.
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!      R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !      Modified 02-08-14 by Y.Tremolet: moved SUALCTV to SU0YOMB
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 04-09-15 by F.Bouyssel: allocation of STPREH
+!     K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 
 #endif
@@ -267,8 +268,6 @@ ALLOCATE(NATM0 (0:NTMAX))
 IF(LLP)WRITE(IU,9) 'NATM0    ',SIZE(NATM0    ),SHAPE(NATM0    )
 ALLOCATE(NSPZERO(0:NSMAX))
 IF(LLP)WRITE(IU,9) 'NSPZERO  ',SIZE(NSPZERO  ),SHAPE(NSPZERO  )
-ALLOCATE(NSE0(0:MAX(NSMAX,NMSMAX)))
-IF(LLP)WRITE(IU,9) 'NSE0     ',SIZE(NSE0     ),SHAPE(NSE0     )
 
 ALLOCATE(RW    (NDGLG))
 IF(LLP)WRITE(IU,9) 'RW       ',SIZE(RW       ),SHAPE(RW       )

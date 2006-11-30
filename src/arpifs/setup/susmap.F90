@@ -1,4 +1,4 @@
-SUBROUTINE SUSMAP(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
+SUBROUTINE SUSMAP(KULOUT,PD,PE,PF)
 
 #ifdef DOC
 
@@ -15,7 +15,7 @@ SUBROUTINE SUSMAP(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 !                       +PE(m,n  )*SPX(m,n+1)
 !                       +PF(m,n  )*SPX(m,n+2)
 !    where:
-!         a=0.5*(c+1/c); b=0.5*(c-1/c); c=PSTRET: stretching coefficient.
+!         a=0.5*(c+1/c); b=0.5*(c-1/c); c=RSTRET: stretching coefficient.
 !         e(m,n)=sqrt((n**2-m**2)/(4n**2-1))
 !         PD(m,n)=(a**2)+(b**2)[(e(m,n)**2)+(e(m,n+1)**2)]
 !         PE(m,n)=(2ab)[e(m,n+1)]
@@ -29,10 +29,6 @@ SUBROUTINE SUSMAP(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 !        --------------------
 !        INPUT:
 !         KULOUT:    - Output logical unit.
-!         KNSMAX:    - Troncature.
-!         PSTRET:    - Stretching coefficient.
-!         KSE0:      - Index array (see NSE0 in YOMLAP, SULAP) for
-!                      storing output coefficients.
 
 !        OUTPUT:
 !         PD,PE,PF:  - Coefficients to be computed (see above).
@@ -63,45 +59,54 @@ SUBROUTINE SUSMAP(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 !        K. YESSAD (APRIL 1994): Use of new subroutine SUGMRE.
 !        K. YESSAD (MARCH 1995): Use array KSE0.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
 #endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMGEM   , ONLY : RSTRET
+USE YOMDIM   , ONLY : NSPEC
+
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSE0(0:KNSMAX) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD((KNSMAX+1)*(KNSMAX+2)/2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE((KNSMAX+1)*(KNSMAX+2)/2) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF((KNSMAX+1)*(KNSMAX+2)/2) 
-!     INPUT:
-!     OUTPUT:
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD(NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE(NSPEC) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF(NSPEC) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z2AB, ZA, ZA2, ZB, ZB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "sugmre.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUSMAP',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSMAP',0,ZHOOK_HANDLE)
 WRITE (KULOUT,*)
 WRITE (KULOUT,'(A,A)') ' SUSMAP: CALL TO SUGMRE TO ',&
  & 'INITIALIZE COEFFICIENTS FOR SPECTRAL MULT. BY GM**2.'  
 WRITE (KULOUT,'(A)')'  USED BY SEMI-IMPLICIT SCHEME IF LSIDG=.T.'
 
-ZA=0.5_JPRB*(PSTRET+1.0_JPRB/PSTRET)
-ZB=0.5_JPRB*(PSTRET-1.0_JPRB/PSTRET)
+ZA=0.5_JPRB*(RSTRET+1.0_JPRB/RSTRET)
+ZB=0.5_JPRB*(RSTRET-1.0_JPRB/RSTRET)
 ZA2=ZA*ZA
 ZB2=ZB*ZB
 Z2AB=2.0_JPRB*ZA*ZB
-CALL SUGMRE(KULOUT,KNSMAX,ZA2,Z2AB,ZB2,KSE0,PD,PE,PF)
+CALL SUGMRE(KULOUT,ZA2,Z2AB,ZB2,PD,PE,PF)
 
 !     ------------------------------------------------------------------
 

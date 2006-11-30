@@ -18,5 +18,5 @@ CREATE VIEW matchup_hdr AS
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max
      AND (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND status.active
-     AND paral($pe, procid - $hdr_min + 1)
+     AND paral($pe, target - $hdr_min + 1)
 ;
