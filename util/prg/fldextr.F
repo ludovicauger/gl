@@ -1,0 +1,646 @@
+      PROGRAM fldextr
+c
+c     Extract data from HIRALM or ALADIN file
+c     for verification
+c    
+c     Modified from HIRVDA code
+c
+c     Ulf Andrae, SMHI, 2005,2006
+c
+c
+      use types, only : geometry,gribkey
+      use rotations
+      use griblist, only : glist,lgribprint,print_geo,print_gribkey
+
+      implicit none
+c
+      real, allocatable ::
+     x      fis(:,:),
+     x       ps(:,:),
+     x        t(:,:,:),
+     x        q(:,:,:),
+     x        u(:,:,:),
+     x        v(:,:,:),
+     x       ts(:,:),
+     x      t2m(:,:),
+     x     td2m(:,:),
+     x      q2m(:,:),
+     x     u10m(:,:),
+     x     v10m(:,:),
+     x   accprl(:,:),
+     x   accprc(:,:),
+     x     pmsl(:,:),
+     x   ntotal(:,:),
+     x     rh2m(:,:),
+     x       qs(:,:),
+     x       sn(:,:),
+     x       z0(:,:)
+
+c
+c
+      real, allocatable :: afull(:),bfull(:),
+     x                     ahalf(:),bhalf(:)
+c
+      integer lunarc,lun
+c
+      integer n_dim_s,n_s,n_s_inside
+      parameter (n_dim_s=2000)
+      character*40 nam_s(n_dim_s)
+      integer     stnr_s(n_dim_s)
+      real         lat_s(n_dim_s),
+     x             lon_s(n_dim_s),
+     x          height_s(n_dim_s)
+      logical   inside_s(n_dim_s)
+c
+      integer n_dim_t,n_t,n_t_inside
+      parameter (n_dim_t=200)
+      character*20 nam_t(n_dim_t)
+      integer     stnr_t(n_dim_t)
+      real         lat_t(n_dim_t),
+     x             lon_t(n_dim_t)
+      logical   inside_t(n_dim_t)
+c
+      real     NN_s(n_dim_s),
+     x         DD_s(n_dim_s),
+     x         FF_s(n_dim_s),
+     x         TT_s(n_dim_s),
+     x         RH_s(n_dim_s),
+     x         QQ_s(n_dim_s),
+     x         PP_s(n_dim_s),
+     x         RR_s(n_dim_s)
+c
+      integer, parameter :: nlev_t_max = 15
+
+      real fi_t(n_dim_t,nlev_t_max),
+     x     tt_t(n_dim_t,nlev_t_max),
+     x     rh_t(n_dim_t,nlev_t_max),
+     x     qq_t(n_dim_t,nlev_t_max),
+     x     uu_t(n_dim_t,nlev_t_max),
+     x     vv_t(n_dim_t,nlev_t_max),
+     x     dd_t(n_dim_t,nlev_t_max),
+     x     ff_t(n_dim_t,nlev_t_max)
+c
+      real, ALLOCATABLE ::
+     x     fip(:,:,:),
+     x     ttp(:,:,:),
+     x     qqp(:,:,:),
+     x     rhp(:,:,:),
+     x     uup(:,:,:),
+     x     vvp(:,:,:)
+c
+      real     pmsl_s(n_dim_s),
+     x          t2m_s(n_dim_s),
+     x          q2m_s(n_dim_s),
+     x         rh2m_s(n_dim_s),
+     x         u10m_s(n_dim_s),
+     x         v10m_s(n_dim_s),
+     x       ntotal_s(n_dim_s),
+     x       accprl_s(n_dim_s),
+     x       accprc_s(n_dim_s),
+     x     u10m_reg_s(n_dim_s),
+     x     v10m_reg_s(n_dim_s),
+     x           pa_s(n_dim_s),
+     x           pb_s(n_dim_s),
+     x           pc_s(n_dim_s),
+     x           pd_s(n_dim_s)
+c
+      real    u_reg_t(n_dim_t,nlev_t_max),
+     x        v_reg_t(n_dim_t,nlev_t_max),
+     x           pa_t(n_dim_t),
+     x           pb_t(n_dim_t),
+     x           pc_t(n_dim_t),
+     x           pd_t(n_dim_t)
+c
+
+      integer i,j,jlev,knrec
+c
+      character*100 filnam
+c
+      real zdd
+
+      TYPE(geometry) :: modgeo,syngeo,temgeo
+      TYPE(gribkey)  :: key
+
+c-------------------------------------------------------------------------------
+c
+c     Namelist
+c
+
+      LOGICAL            :: lum     = .false.
+      LOGICAL            :: laladin = .false.
+      LOGICAL            :: lnamex  = .false.
+      CHARACTER(LEN=50)  :: exp   = 'EXP'
+      CHARACTER(LEN=12)  :: cdate = 'YYYYMMDDHHLL'
+      CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
+      real               :: pres_t(nlev_t_max)
+      INTEGER            :: nlev_t
+      INTEGER            :: um_fclen 
+      INTEGER            :: model
+      ! model choices
+      ! 0 = HIRLAM
+      ! 1 = ALADIN
+      ! 2 = UM
+      ! 3 = AROME ( i.e. ALADIN+SURFEX )
+      INTEGER            :: iexclude
+c
+
+      namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
+     c                model,iexclude
+
+c-------------------------------------------------------------------------------
+c
+c     Define default output pressure levels
+c
+      nlev_t = 5
+      pres_t(1) = 850.
+      pres_t(2) = 700.
+      pres_t(3) = 500.
+      pres_t(4) = 300.
+      pres_t(5) = 200.
+
+      model     = 0
+      iexclude  = 10
+c
+c
+      inquire(file=fldname,exist=lnamex)
+c
+      if (lnamex) then
+         open(3,file=fldname)
+         read(3,namfld)
+         write(6,namfld)
+         close(3)
+      endif
+
+      IF ( lum .AND. laladin ) THEN
+         CALL abort
+      ENDIF
+
+      IF ( laladin ) model = 1
+      IF ( lum     ) model = 2
+
+      SELECT CASE(model)
+
+      CASE(0)
+         WRITE(6,*)'You are running HIRLAM'
+      CASE(1)
+         WRITE(6,*)'You are running ALADIN'
+      CASE(2)
+         WRITE(6,*)'You are running UM'
+      CASE(3)
+         WRITE(6,*)'You are running AROME'
+      CASE DEFAULT
+        WRITE(6,*)'No such model implemented'
+        CALL abort
+      END SELECT 
+c
+c
+c-------------------------------------------------------------------------------
+c
+c     Initialization of saturation pressure tables
+c
+      call tabdef
+c
+c-------------------------------------------------------------------------------
+c
+c     Open allocate and read model state file
+c
+      SELECT CASE(model) 
+      CASE(0)
+
+         ! HIRLAM
+
+         lunarc = 10
+         lgribprint = .FALSE.
+         call gropen(lunarc,'fort.10')
+
+         modgeo = glist%geo
+         key    = glist%key(2)
+
+#ifdef ALADIN
+      CASE(1,3)
+
+         ! ALADIN/AROME
+
+         lunarc = 10
+         CALL OPENFA(LUNARC,'fort.10',modgeo,key,knrec)
+
+         glist%geo = modgeo
+
+         ! Use only the inner part of the model
+
+         modgeo%nlon = modgeo%nlon - modgeo%nlon_e 
+         modgeo%nlat = modgeo%nlat - modgeo%nlat_e 
+
+#endif ALADIN
+
+      CASE(2)
+
+         ! UM
+
+         lunarc = 10
+         lgribprint = .FALSE.
+         call gropen(lunarc,'fort.10')
+
+         modgeo = glist%geo
+         key    = glist%key(2)
+         key%ff = um_fclen
+
+      END SELECT
+
+      CALL print_geo(modgeo)
+
+         ALLOCATE(
+     x      fis(modgeo%nlon,modgeo%nlat),
+     x       ps(modgeo%nlon,modgeo%nlat),
+     x        t(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x        q(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x        u(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x        v(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x       ts(modgeo%nlon,modgeo%nlat),
+     x      t2m(modgeo%nlon,modgeo%nlat),
+     x     td2m(modgeo%nlon,modgeo%nlat),
+     x      q2m(modgeo%nlon,modgeo%nlat),
+     x     u10m(modgeo%nlon,modgeo%nlat),
+     x     v10m(modgeo%nlon,modgeo%nlat),
+     x   accprl(modgeo%nlon,modgeo%nlat),
+     x   accprc(modgeo%nlon,modgeo%nlat),
+     x     pmsl(modgeo%nlon,modgeo%nlat),
+     x   ntotal(modgeo%nlon,modgeo%nlat),
+     x     rh2m(modgeo%nlon,modgeo%nlat),
+     x       qs(modgeo%nlon,modgeo%nlat),
+     x       sn(modgeo%nlon,modgeo%nlat),
+     x       z0(modgeo%nlon,modgeo%nlat),
+     x     ahalf(modgeo%nlev+1),
+     x     bhalf(modgeo%nlev+1),
+     x     afull(modgeo%nlev  ),
+     x     bfull(modgeo%nlev  )
+     x   )
+
+
+      !
+      ! Read model fields
+      !
+
+      SELECT CASE(model)
+
+      CASE(0)
+ 
+         call getgrb(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+     x            fis,ps,t,q,u,v,ts,
+     x            t2m,q2m,u10m,v10m,accprl,accprc,
+     x            qs,sn,z0,ntotal,
+     x            afull,bfull,ahalf,bhalf,
+     x            lunarc)
+
+#ifdef ALADIN
+      CASE(1)
+         call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+     x            fis,ps,t,q,u,v,ts,
+     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            qs,sn,z0,ntotal,
+     x            key,
+     x            afull,bfull,ahalf,bhalf,
+     x            lunarc)
+#endif ALADIN
+
+      CASE(2)
+
+         call getum(modgeo%nlon,modgeo%nlat,key,
+     x              pmsl,ps,t2m,rh2m,u10m,v10m,accprl,accprc,
+     x              ntotal,lunarc)
+#ifdef ALADIN
+      CASE(3)
+         call getarome(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+     x            fis,ps,t,q,u,v,ts,
+     x            t2m,q2m,u10m,v10m,accprl,accprc,
+     x            qs,sn,z0,ntotal,
+     x            key,
+     x            afull,bfull,ahalf,bhalf,
+     x            lunarc)
+
+#endif ALADIN
+
+      END SELECT
+
+      WRITE(6,*)'DONE READING'
+c
+c-------------------------------------------------------------------------------
+c
+c read SYNOP (EWGLAM) station list
+c
+      lun = 20
+c
+      call rdewglam(lun,n_dim_s,n_s,
+     x              nam_s,stnr_s,lat_s,lon_s,height_s)
+
+      syngeo%projection = 0
+      syngeo%nlon       = n_s
+      syngeo%nlat       = 1
+      syngeo%arakawa    = 'A'
+
+      WRITE(6,*)'DONE READING EWGLAM'
+c
+c-------------------------------------------------------------------------------
+c
+c read TEMP station list
+c
+      lun = 20
+c
+      call rdtemp(lun,n_dim_t,n_t,
+     x            nam_t,stnr_t,lat_t,lon_t)
+
+      temgeo%projection = 0
+      temgeo%nlon       = n_t
+      temgeo%nlat       = 1
+      temgeo%arakawa    = 'A'
+
+      WRITE(6,*)'DONE READING RDTEMP'
+c
+c-------------------------------------------------------------------------------
+c
+c default (missing) values in output data arrays
+c
+      do j=1,n_s
+         nn_s(j) = -99.
+         dd_s(j) = -99.
+         ff_s(j) = -99.
+         tt_s(j) = -99.
+         qq_s(j) = -99.
+         rh_s(j) = -99.
+         pp_s(j) = -99.
+         rr_s(j) = -99.
+      end do
+c
+      do j=1,n_t
+         do jlev=1,nlev_t
+            fi_t(j,jlev) = -99.
+            tt_t(j,jlev) = -99.
+            qq_t(j,jlev) = -99.
+            rh_t(j,jlev) = -99.
+            dd_t(j,jlev) = -99.
+            ff_t(j,jlev) = -99.
+         end do
+      end do
+c
+c-------------------------------------------------------------------------------
+C     
+C     Rotations
+
+      IF (modgeo%arakawa /= temgeo%arakawa) THEN
+         do jlev=1,modgeo%nlev
+            CALL restag(u(:,:,jlev),
+     x           modgeo%nlon,modgeo%nlat,
+     x           modgeo%arakawa,
+     x           temgeo%arakawa,33)
+            
+            CALL restag(v(:,:,jlev),
+     x           modgeo%nlon,modgeo%nlat,
+     x           modgeo%arakawa,
+     x           temgeo%arakawa,34)
+         end do
+      ENDIF
+c-------------------------------------------------------------------------------
+c calculate mean sea level pressure and 2 meter relative humidity
+c
+      IF (model /= 2 ) THEN
+         call pmslcom(ps,fis,t,ts,pmsl,
+     +        modgeo%nlon,modgeo%nlat,modgeo%nlev)
+      ENDIF
+
+      SELECT CASE(model)
+      CASE(0,3)
+
+        WHERE(t2m < 200)  t2m = 277.
+        WHERE(ts  < 200)  ts  = 277.
+        WHERE(t2m > 500.) t2m = 277.
+        WHERE(ts  > 500.) ts  = 277.
+        WHERE(q2m > 500.) q2m = 1.e-6
+
+        call relhum2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
+
+      CASE(1)
+
+        WHERE(t2m < 200) t2m = 277.
+        call rh2m_to_q2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
+
+      CASE(2)
+        call rh2m_to_q2m(t2m,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
+      END SELECT
+
+c 
+c-------------------------------------------------------------------------------
+c
+c horizontal interpolation for SYNOP stations
+c
+      call horint_s(modgeo%nlon,modgeo%nlat,modgeo%nlev,
+     x              pmsl,ntotal,q2m,
+     x              t2m,rh2m,u10m,v10m,accprl,accprc,
+     x              n_dim_s,n_s,
+     x              lat_s,lon_s,
+     x              inside_s,
+     x              pmsl_s,ntotal_s,q2m_s,
+     x              t2m_s,rh2m_s,u10m_s,v10m_s,
+     x              accprl_s,accprc_s,
+     x              modgeo,syngeo,iexclude)
+
+      DEALLOCATE(t2m,rh2m,q2m,u10m,v10m,accprl,accprc)
+
+      IF ( model /= 2) then
+c
+c-------------------------------------------------------------------------------
+c
+c modify first level for geopotential calculation
+c
+      ahalf(1) = ahalf(2)/4.
+      bhalf(1) = 0.
+c
+c-------------------------------------------------------------------------------
+c
+c vertical interpolation to pressure levels
+c
+      ALLOCATE(fip(modgeo%nlon,modgeo%nlat,nlev_t_max),
+     x         ttp(modgeo%nlon,modgeo%nlat,nlev_t_max),
+     x         rhp(modgeo%nlon,modgeo%nlat,nlev_t_max),
+     x         uup(modgeo%nlon,modgeo%nlat,nlev_t_max),
+     x         vvp(modgeo%nlon,modgeo%nlat,nlev_t_max),
+     x         qqp(modgeo%nlon,modgeo%nlat,nlev_t_max))
+     
+      call precal(modgeo%nlon,modgeo%nlat,modgeo%nlev,
+     x            fis,ps,ts,t,q,u,v,
+     x            afull,bfull,ahalf,bhalf,
+     x            nlev_t_max,nlev_t,pres_t,
+     x            fip,ttp,rhp,uup,vvp,qqp)
+c
+      DEALLOCATE(fis,ps,ts,t,q,u,v,
+     x           afull,bfull,ahalf,bhalf)
+c-------------------------------------------------------------------------------
+c
+c horizontal interpolation for TEMP stations
+c
+      call horint_t(modgeo%nlon,modgeo%nlat,nlev_t,
+     x              fip,ttp,rhp,uup,vvp,qqp,
+     x              n_dim_t,n_t,
+     x              lat_t,lon_t,
+     x              inside_t,
+     x              fi_t,tt_t,rh_t,uu_t,vv_t,qq_t,
+     x              modgeo,temgeo,iexclude)
+
+      DEALLOCATE(fip,ttp,rhp,uup,vvp,qqp)
+
+
+      ENDIF ! model /= 2
+c
+c-------------------------------------------------------------------------------
+c
+c rotate SYNOP 10 meter winds and convert to direction and speed
+c
+      if( key%ff.ne.0 ) then
+c
+         do_prepare_rotation = .TRUE.
+         rotate_a_field      = .FALSE.
+
+         ALLOCATE(rp_lat(1:n_s),rp_lon(1:n_s))
+         rp_lat = lat_s(1:n_s)
+         rp_lon = lon_s(1:n_s)
+
+         IF ( model == 3 ) THEN
+            u10m_reg_s(1:n_s) = u10m_s(1:n_s)
+            v10m_reg_s(1:n_s) = v10m_s(1:n_s)
+         ELSE
+            CALL rotate_winds(modgeo,syngeo,
+     x        u10m_s(1:n_s),    v10m_s(1:n_s),
+     x        u10m_reg_s(1:n_s),v10m_reg_s(1:n_s))
+         ENDIF
+
+      end if
+c
+      do j=1,n_s
+c
+         if( inside_s(j) ) then
+c
+            IF ( ntotal_s(j) .ge. 0. ) 
+     +      nn_s(j) = float(nint(ntotal_s(j)*8.))
+            tt_s(j) = t2m_s(j)
+            pp_s(j) = pmsl_s(j)*0.01
+            qq_s(j) = q2m_s(j)
+            rr_s(j) = accprl_s(j) + accprc_s(j)
+            if (rh2m_s(j).gt.10) then
+               rh_s(j)=-99.
+            else
+               rh_s(j) = rh2m_s(j)*100.
+            endif
+            ff_s(j) = sqrt( u10m_reg_s(j)**2 +
+     x                      v10m_reg_s(j)**2   )
+            zdd     = atan2(u10m_reg_s(j),v10m_reg_s(j))
+            dd_s(j) = zdd*180./pi + 180.
+c
+         end if
+c
+      end do
+c
+c-------------------------------------------------------------------------------
+      IF ( model /= 2 ) then
+c
+c rotate TEMP winds and convert to direction and speed
+c
+      do_prepare_rotation = .TRUE.
+      rotate_a_field      = .false.
+
+      IF (ALLOCATED(rp_lat)) DEALLOCATE(rp_lat)
+      IF (ALLOCATED(rp_lon)) DEALLOCATE(rp_lon)
+      ALLOCATE(rp_lat(1:n_t),rp_lon(1:n_t))
+
+      rp_lat = lat_t(1:n_t)
+      rp_lon = lon_t(1:n_t)
+
+      do jlev=1,nlev_t
+         CALL rotate_winds(modgeo,temgeo,
+     x        uu_t(1:n_t,jlev),vv_t(1:n_t,jlev),
+     x        u_reg_t(1:n_t,jlev),v_reg_t(1:n_t,jlev))
+      end do
+
+      DEALLOCATE(rp_lat,rp_lon)
+c
+      do j=1,n_t
+c
+         if( inside_t(j) ) then
+c
+            do jlev=1,nlev_t
+c
+               fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
+               rh_t(j,jlev)   =  rh_t(j,jlev)*100.
+               ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
+     x                                v_reg_t(j,jlev)**2     )
+               zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
+               dd_t(j,jlev) = zdd*180./pi + 180.
+c
+            end do
+c
+         end if
+c
+      end do
+
+      endif ! model /= 2
+c
+c-------------------------------------------------------------------------------
+c
+c output of extracted data
+c
+      write(cdate,'(i4,4i2.2)')
+     x               key%yy,
+     x               key%mm,
+     x               key%dd,
+     x               key%hh,
+     x               key%ff
+
+      filnam = ' '
+      filnam = 'vfld'//TRIM(exp)//TRIM(cdate)
+
+      WRITE(6,*)'OUTPUT TO:',TRIM(filnam)
+
+      n_s_inside = 0
+      do j=1,n_s
+        if (inside_s(j)) n_s_inside = n_s_inside + 1
+      enddo
+     
+      n_t_inside = 0
+      do j=1,n_t
+        if (inside_t(j)) n_t_inside = n_t_inside + 1
+      enddo
+     
+c
+      open(16,file=filnam,form='formatted',status='unknown')
+c
+      write(16,998)n_s_inside,n_t_inside,nlev_t
+c
+      do j=1,n_s
+   
+         if ( .not. inside_s(j)) cycle
+
+         write(16,999)stnr_s(j),lat_s(j),lon_s(j),
+     x                nn_s(j),dd_s(j),ff_s(j),tt_s(j),
+     x                rh_s(j),pp_s(j),rr_s(j),qq_s(j)
+         
+      end do
+c
+      do j=1,n_t
+
+         if ( .not. inside_t(j)) cycle
+
+         write(16,1000)stnr_t(j),lat_t(j),lon_t(j)
+         do jlev=1,nlev_t
+            write(16,1001)pres_t(jlev),fi_t(j,jlev),
+     x                    tt_t(j,jlev),rh_t(j,jlev),
+     x                    dd_t(j,jlev),ff_t(j,jlev),
+     x                    qq_t(j,jlev)
+         end do
+      end do
+c
+      close(16)
+c
+  998 format(1x,2i6)
+  999 format(1x,i5.5,2F8.3,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f6.1,en13.3e2)
+ 1000 format(1x,i5.5,2F8.3)
+ 1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
+c
+      end

@@ -1,0 +1,250 @@
+SUBROUTINE openlfi(klun,infile,geo,key,knrec)
+
+ !
+ ! Open lfi file of type PGD.lfi, used in SURFEX
+ ! Examine and extract useful geographical info
+ !
+ ! Ulf Andrae, SMHI, 2005
+ !
+
+ USE parkind1
+ USE types
+ USE griblist
+ USE fa_and_grib
+ USE namelist_control, ONLY : lfihh
+
+ IMPLICIT NONE
+
+
+ ! Input
+ 
+ INTEGER,          INTENT(IN )  :: klun
+ CHARACTER(LEN=*), INTENT(IN )  :: infile
+ TYPE(geometry),   INTENT(OUT)  :: geo
+ TYPE(gribkey),    INTENT(OUT)  :: key
+ INTEGER,          INTENT(OUT ) :: knrec
+
+
+ ! Local
+ 
+ INTEGER :: iret,ilen,ipos,ii,jj,n,i,j
+ CHARACTER(LEN=16 ) :: cname
+ CHARACTER(LEN=120) :: com
+
+ INTEGER(KIND=JPRB), ALLOCATABLE :: zz(:)
+ REAL,               ALLOCATABLE :: yy(:,:)
+
+ REAL :: wx,wy,wxi,wyi,lato,lono
+
+ TYPE(trans  ) :: t
+ TYPE(gribkey) :: k
+
+
+ !---------------------------------------------------------------
+
+ ! Init counter 
+
+ n = 0
+
+ ! Init types
+
+ CALL allocate_gribhead
+
+ k%yy = 2005
+ k%mm = 12
+ k%dd = 19
+ k%hh = 00
+ k%ff = 00
+
+ !
+ !      Open LFI file
+ !
+
+ WRITE(6,*)'Open:', TRIM(infile)
+
+ CALL lfiouv(iret,klun,.true.,TRIM(infile),'OLD',.true.,.false.,0,1,knrec)
+
+ ! 
+ ! Loop over each part and extract what is useful
+ !
+
+ HEADER_LOOP : DO
+
+   CALL lficas(iret,klun,cname,ilen,ipos,.FALSE.) !get next record name & length
+
+   IF ( ilen > 0 ) THEN
+
+      IF (ALLOCATED(zz)) DEALLOCATE(zz)
+      ALLOCATE(zz(ilen))
+
+      ! Read
+      CALL lfilec(iret,klun,cname,zz,ilen)  
+
+      ! Get comment
+      IF (lgribinfo) THEN
+         com = ' '
+         ii=zz(2)
+         DO jj=1,min(ii,len(com)) 
+            com(jj:jj)=char(zz(jj+2)) 
+         ENDDO 
+         WRITE(6,*)TRIM(com)
+      ENDIF
+
+   ENDIF
+
+   ! End of file
+   IF (ilen == 0) EXIT
+
+   ii = zz(2)+3
+
+   SELECT CASE (TRIM(cname))
+
+   CASE('DTCUR%TDATE')
+         k%yy = zz(ii  )
+         k%mm = zz(ii+1)
+         k%dd = zz(ii+2)
+         !
+         ! Initial time of forecast is not in the 
+         ! lfi file format at the moment
+         !
+         k%hh = lfihh
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii:ii+2)
+   CASE('DTCUR%TIME')
+         k%ff = CEILING(TRANSFER(zz(ii),1.0_JPRB)/3600.)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE('IMAX')
+         glist%geo%nlon = zz(ii)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
+   CASE('JMAX')
+         glist%geo%nlat = zz(ii)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
+   CASE('LATORI')
+         glist%geo%south    = TRANSFER(zz(ii  ),1.0_JPRB)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE('LONORI')
+         glist%geo%west     = TRANSFER(zz(ii  ),1.0_JPRB)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE('LAT0')
+         glist%geo%projlat  = TRANSFER(zz(ii  ),1.0_JPRB)
+         glist%geo%projlat2 = TRANSFER(zz(ii  ),1.0_JPRB)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE('LON0')
+         glist%geo%projlon  = TRANSFER(zz(ii  ),1.0_JPRB)
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE('XHAT')
+         glist%geo%dlon     = TRANSFER(zz(ii+1),1.0_JPRB) - &
+                              TRANSFER(zz(ii  ),1.0_JPRB) 
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE('YHAT')
+         glist%geo%dlat     = TRANSFER(zz(ii+1),1.0_JPRB) - &
+                              TRANSFER(zz(ii  ),1.0_JPRB) 
+         IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
+   CASE DEFAULT
+      ! Extract field
+      IF ( ilen > 500 ) THEN
+        n = n + 1
+        CALL find_fa(cname,t)
+        glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,k%yy,k%mm,k%dd,k%hh,k%ff,0,0,0.,0.,0.,TRIM(cname))
+        glist%nkey   = n
+
+        ii=zz(2)+2
+        jj=glist%geo%nlon*glist%geo%nlat
+        IF (ALLOCATED(yy)) DEALLOCATE(yy)
+        ALLOCATE(yy(glist%geo%nlon,glist%geo%nlat))
+
+        DO j=1,glist%geo%nlat
+          DO i=1,glist%geo%nlon
+              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii),1.0_JPRB)
+          ENDDO
+        ENDDO
+
+        glist%key(n)%fmax = MAXVAL(yy)
+        glist%key(n)%fmin = MINVAL(yy)
+        glist%key(n)%fmen =    SUM(yy)/FLOAT(jj)
+
+        IF (lgribinfo) WRITE(6,*)'FIELD ',TRIM(cname)
+      ELSE
+        IF (lgribinfo) WRITE(6,*)'UNKNOWN HEADER ',TRIM(cname)
+      ENDIF
+   END SELECT
+
+ ENDDO HEADER_LOOP
+
+ !
+ ! Lambert projection is set default at the moment
+ !
+
+ glist%geo%projection = 3
+ glist%geo%nlev       = 1
+
+
+ ! Find upper right corner
+
+ CALL reglambert2(glist%geo%west,glist%geo%south,	&
+     wx,wy,1,1,					        &
+     glist%geo%projlon,				        &
+     glist%geo%projlat,				        &
+     glist%geo%projlat2,				&
+     1)
+
+ wxi = wx + (glist%geo%nlon -1) * glist%geo%dlon
+ wyi = wy + (glist%geo%nlat -1) * glist%geo%dlat
+      
+ CALL reglambert2(glist%geo%east,glist%geo%north,       &
+     wxi,wyi,1,1,					&
+     glist%geo%projlon,				        &
+     glist%geo%projlat,				        &
+     glist%geo%projlat2,				&
+     -1)
+
+
+ ! Update date 
+  DO  j = 1,glist%nkey
+     glist%key(j)%yy = k%yy
+     glist%key(j)%mm = k%mm
+     glist%key(j)%dd = k%dd
+     glist%key(j)%hh = k%hh
+     glist%key(j)%ff = k%ff
+  ENDDO
+
+ key = glist%key(1)
+
+ !
+ ! Print info if requested
+ !
+
+ IF (lgribprint) THEN
+    call print_allkeys(glist%key(1:n),n)
+    call print_geo(glist%geo)
+ ENDIF
+
+ geo = glist%geo
+
+ DEALLOCATE(zz,yy)
+
+ RETURN
+
+ END SUBROUTINE openlfi
+ SUBROUTINE print_mnhkey(key)
+  USE types
+
+  IMPLICIT NONE
+
+  TYPE(gribkey), INTENT(IN) :: key
+  CHARACTER(LEN=100) :: txt = ' '
+  CHARACTER(LEN=3)   :: num = ' '
+
+  IF ( key%name(1:5) == 'COVER' ) THEN
+  
+  txt = 'trans_tab( i ) = trans('''           &
+  //TRIM(key%name)//''','' '','' '',1,001,'   &
+  //key%name(6:8)//',000,112,''Ecoclimap type '//key%name(6:8)//''')'
+  ELSE
+  txt = 'trans_tab( i ) = trans('''//TRIM(key%name)//''','' '','' '',1,001,000,000,112,''XXX'')'
+  ENDIF
+
+  WRITE(6,'(A)')TRIM(txt)
+  WRITE(6,'(A)')' i = i + 1'
+
+  RETURN
+ END SUBROUTINE print_mnhkey

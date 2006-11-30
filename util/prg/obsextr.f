@@ -1,0 +1,311 @@
+      PROGRAM obsextr
+c 
+      implicit none
+c
+c     Extraction of synop and radiosonde data for verification purposes
+c     Output of extracted data in a simple ASCII file
+c
+c     Nils Gustafsson, SMHI
+c     19 February 1999
+c
+c-------------------------------------------------------------------------------
+c
+c     Look-up tables for water vapour satuartion pressure
+c
+      real xndegr
+      integer nstart,nstop
+c
+      parameter (xndegr=100.,nstart=1316,nstop=37316)
+c
+      real estab,estab_water,destab
+c
+      common/comtab/estab(nstart:nstop),destab(nstart:nstop),
+     x              estab_water(nstart:nstop)
+c
+      real esat,desdt,tt,esat_water
+c
+      esat(tt)=estab(nint(xndegr*tt))
+      esat_water(tt)=estab_water(nint(xndegr*tt))
+      desdt(tt)=destab(nint(xndegr*tt))
+c
+c-------------------------------------------------------------------------------
+c
+c     namelist variables : Date and radiosonde data levels
+c
+      integer nlev_t_max
+      parameter (nlev_t_max=15)
+      real pres_t(nlev_t_max)
+      integer nlev_t
+      integer year,month,day,hour
+      logical lvarqc,lonlywater,luse_list
+      namelist/oextr/year,month,day,hour,nlev_t,pres_t,
+     x               lvarqc,lonlywater,luse_list
+c
+c-------------------------------------------------------------------------------
+c
+c     arrays for SYNOP data
+c
+      integer n_dim_s,n_s,n_s_useful
+      parameter (n_dim_s=5000)
+      character*40 nam_s(n_dim_s)
+      integer stnr_s(n_dim_s)
+
+      real lat_s(n_dim_s),lon_s(n_dim_s),
+     x     height_s(n_dim_s)
+      real Ntotal_s(n_dim_s),DD_s(n_dim_s),
+     x         FF_s(n_dim_s),TT_s(n_dim_s),
+     x         TD_s(n_dim_s),RH_s(n_dim_s),
+     x         PP_s(n_dim_s),RR_s(n_dim_s),
+     x         QQ_s(n_dim_s),PS_s(n_dim_s)
+
+      logical useless_s(n_dim_s) 
+c
+c-------------------------------------------------------------------------------
+c
+c     arrays for radiosonde (TEMP) data
+c
+      integer n_dim_t,n_t,n_t_useful
+      parameter (n_dim_t=500)
+      character*20 nam_t(n_dim_t)
+      integer stnr_t(n_dim_t)
+      real lat_t(n_dim_t),lon_t(n_dim_t)
+      real fi_t(nlev_t_max,n_dim_t),
+     x     tt_t(nlev_t_max,n_dim_t),
+     x     td_t(nlev_t_max,n_dim_t),
+     x     qq_t(nlev_t_max,n_dim_t),
+     x     rh_t(nlev_t_max,n_dim_t),
+     x     dd_t(nlev_t_max,n_dim_t),
+     x     ff_t(nlev_t_max,n_dim_t)
+
+      logical useless_t(n_dim_t) 
+c
+c-------------------------------------------------------------------------------
+c
+c     various declarations
+c
+      integer ierr,stnr
+      integer numobs
+      real lat,lon
+      integer unit
+      integer j,jlev
+      character*20 filnam
+c
+c-------------------------------------------------------------------------------
+c
+c     Water vapour saturation pressure tables
+c
+      call tabdef
+c
+c-------------------------------------------------------------------------------
+c
+c     Namelist defaults and read
+c
+      nlev_t = 5
+      pres_t(1) = 850.
+      pres_t(2) = 700.
+      pres_t(3) = 500.
+      pres_t(4) = 300.
+      pres_t(5) = 200.
+c
+      luse_list  = .false.
+      lvarqc     = .false.
+      lonlywater = .true.
+      filnam     = ''
+c
+      read(5,oextr)
+      write(6,oextr)
+c
+c-------------------------------------------------------------------------------
+      if (luse_list) then
+c
+c     read station-list SYNOP (=EWGLAM)
+c
+      unit = 20
+      call rdewglam(unit,n_dim_s,n_s,
+     x              nam_s,stnr_s,lat_s,lon_s,height_s)
+c
+c-------------------------------------------------------------------------------
+c
+c     read station-list TEMP
+c
+      unit = 20
+      call rdtemp(unit,n_dim_t,n_t,
+     x            nam_t,stnr_t,lat_t,lon_t)
+c
+      else
+        n_s = n_dim_s
+        n_t = n_dim_t
+      endif
+
+c-------------------------------------------------------------------------------
+c
+c     Set output array to missing value indicator
+c
+      do j=1,n_s
+         ntotal_s(j) = -99.
+         dd_s(j) = -99.
+         ff_s(j) = -99.
+         tt_s(j) = -99.
+         td_s(j) = -99.
+         rh_s(j) = -99.
+         qq_s(j) = -99.
+         pp_s(j) = -99.
+         ps_s(j) = -99.
+         rr_s(j) = -99.
+      end do
+c
+      do j=1,n_t
+         do jlev=1,nlev_t
+            fi_t(jlev,j) = -99.
+            tt_t(jlev,j) = -99.
+            td_t(jlev,j) = -99.
+            qq_t(jlev,j) = -99.
+            rh_t(jlev,j) = -99.
+            dd_t(jlev,j) = -99.
+            ff_t(jlev,j) = -99.
+         end do
+      end do
+c
+c-------------------------------------------------------------------------------
+c
+c     Read BUFR data file
+c
+      call verobs(lvarqc,luse_list,year,month,day,hour,
+     x            n_dim_s,n_s,stnr_s,
+     x            ntotal_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
+     x            rr_s,lat_s,lon_s,height_s,
+     x            n_dim_t,n_t,nlev_t_max,nlev_t,
+     x            stnr_t,lat_t,lon_t,
+     x            pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
+     x            ierr)
+c
+      if( ierr.ne.0 ) then
+         write(6,*)' verobs error ierr=',ierr
+         stop
+      end if
+c
+c-------------------------------------------------------------------------------
+c
+c     calculate relative humidities
+c
+      if (lonlywater) then
+         do j=1,n_s
+            if( tt_s(j).gt.0. .and. td_s(j).gt.0. ) then
+                rh_s(j) = 100.*esat_water(td_s(j))/
+     x                         esat_water(tt_s(j))
+            if( ps_s(j).gt.0 ) 
+     x          qq_s(j) = 0.622 * esat_water(td_s(j))/(ps_s(j)*100.)
+            end if
+         end do
+c
+         do j=1,n_t
+            do jlev=1,nlev_t
+               if( tt_t(jlev,j).gt.0. .and. 
+     x             td_t(jlev,j).gt.0.            ) then
+                   rh_t(jlev,j) = 100.*esat_water(td_t(jlev,j))/
+     x                                 esat_water(tt_t(jlev,j))
+                   qq_t(jlev,j) = 0.622 * esat_water(td_t(jlev,j)) /
+     x                            (pres_t(jlev)*100.)
+               end if
+            end do
+         end do
+      else
+         do j=1,n_s
+            if( tt_s(j).gt.0. .and. td_s(j).gt.0. ) then
+                rh_s(j) = 100.*esat(td_s(j))/
+     x                         esat(tt_s(j))
+            end if
+         end do
+c
+         do j=1,n_t
+            do jlev=1,nlev_t
+               if( tt_t(jlev,j).gt.0. .and. 
+     x             td_t(jlev,j).gt.0.            ) then
+                   rh_t(jlev,j) = 100.*esat(td_t(jlev,j))/
+     x                                 esat(tt_t(jlev,j))
+               end if
+            end do
+         end do
+      endif
+c
+c-------------------------------------------------------------------------------
+c
+c     Check missing value indicator
+c
+      useless_s = .false.
+      n_s_useful = 0
+      do j=1,n_s
+         if ( abs( ntotal_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     dd_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     ff_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     tt_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     td_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     rh_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     qq_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     pp_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     ps_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     rr_s(j)  + 99.) < 1.e-6 )  then
+            useless_s(j) = .true.
+         else 
+            n_s_useful = n_s_useful + 1
+         endif
+      end do
+c
+      useless_t  = .false.
+      n_t_useful = 0
+      do j=1,n_t
+         if (
+     +   abs( sum(fi_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
+     +   abs( sum(tt_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
+     +   abs( sum(td_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
+     +   abs( sum(qq_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
+     +   abs( sum(rh_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
+     +   abs( sum(dd_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
+     +   abs( sum(ff_t(:,j)) + 99.*nlev_t ) < 1.e-6 ) then
+            useless_t(j) = .true.
+         else 
+            n_t_useful = n_t_useful + 1
+         endif
+ 
+      end do
+c
+c-------------------------------------------------------------------------------
+c-------------------------------------------------------------------------------
+c
+c     write output ascii file
+c
+  998 format(1x,2i6)
+  999 format(1x,i5.5,2F8.3,f10.0,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f6.1,
+     x       en13.3e2)
+ 1000 format(1x,i5.5,2F8.3)
+ 1001 format(1x,f5.0,f6.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
+c
+      write(filnam,'(a4,i4,3i2.2)')'vobs',year,month,day,hour
+c
+      open(16,file=filnam,form='formatted',status='unknown')
+c
+      write(16,998)n_s_useful,n_t_useful,nlev_t
+c
+      do j=1,n_s
+         if ( useless_s(j)) cycle
+         write(16,999)stnr_s(j),lat_s(j),lon_s(j),
+     x                height_s(j),
+     x                Ntotal_s(j),
+     x                dd_s(j),ff_s(j),tt_s(j),rh_s(j),
+     x                pp_s(j),rr_s(j),qq_s(j)
+      end do
+c
+      do j=1,n_t
+         if ( useless_t(j)) cycle
+         write(16,1000)stnr_t(j),lat_t(j),lon_t(j)
+         do jlev=1,nlev_t
+            write(16,1001)pres_t(jlev),fi_t(jlev,j),
+     x                    tt_t(jlev,j),rh_t(jlev,j),
+     x                    dd_t(jlev,j),ff_t(jlev,j),
+     x                    qq_t(jlev,j)
+         end do
+      end do
+c
+      close(16)
+c
+      end
