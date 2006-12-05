@@ -8,7 +8,8 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
 
  ! Modules
 
- USE namelist_control, ONLY : outgeo,readkey,gplat,gplon
+ USE namelist_control, ONLY : outgeo,readkey,gplat,gplon,order
+ USE interpol,         ONLY : ii,jj
 
  IMPLICIT NONE
 
@@ -44,15 +45,26 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
  WRITE(form(2:3),'(I2.2)')nreadkey
  WRITE(10,*)nreadkey
  DO j=1,nreadkey
-    WRITE(10,*)readkey(j)%ggg,readkey(j)%ppp,readkey(j)%lll,readkey(j)%ttt
+    WRITE(10,*)readkey(j)%ggg,     &
+               readkey(j)%ppp,     &
+               readkey(j)%lll,     &
+               readkey(j)%ttt,     &
+               readkey(j)%name
  ENDDO
 
  WRITE(10,*)outgeo%nlon
 
- DO i=1,outgeo%nlon
-    WRITE(10,*)i,gplat(i),gplon(i)
-    WRITE(10,form)allfld(i,1,:)
- ENDDO
+ IF ( ALLOCATED(ii) .AND. ALLOCATED(jj) .AND. order == 0 ) THEN
+    DO i=1,outgeo%nlon
+       WRITE(10,*)i,gplat(i),gplon(i),ii(i,1),jj(i,1)
+       WRITE(10,form)allfld(i,1,:)
+    ENDDO
+ ELSE
+    DO i=1,outgeo%nlon
+       WRITE(10,*)i,gplat(i),gplon(i)
+       WRITE(10,form)allfld(i,1,:)
+    ENDDO
+ ENDIF
 
  CLOSE(10)
 

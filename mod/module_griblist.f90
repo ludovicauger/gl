@@ -745,8 +745,8 @@ MODULE griblist
     CALL grib_text(key,txt)
 
     IF ( lmakemean ) THEN
-       WRITE(6,'(A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30,3en13.3e2)') &
-       TRIM(prefix),       &
+       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30,3en13.3e2)') &
+       ' ',TRIM(prefix),' ',       &
        key%GGG,':', &
        key%PPP,'-', &
        key%LLL,'-', &
@@ -762,8 +762,8 @@ MODULE griblist
        key%fmen,      &
        key%fmax
     ELSE
-       WRITE(6,'(A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30)') &
-       TRIM(prefix),       &
+       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30)') &
+       ' ',TRIM(prefix),' ',       &
        key%GGG,':', &
        key%PPP,'-', &
        key%LLL,'-', &

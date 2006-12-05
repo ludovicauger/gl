@@ -35,6 +35,7 @@ SUBROUTINE fl(infile,klun)
 
 
  CHARACTER(len=16) :: cname,cpref,csuff,cdomt
+ CHARACTER(LEN=100) :: txt = ' '
 
  TYPE(geometry) :: geo
  TYPE(gribkey)  :: key
@@ -115,8 +116,10 @@ SUBROUTINE fl(infile,klun)
 
     ENDIF
 
-    
-    IF (lgribprint) CALL print_gribkey(key%name//'>',key)
+    IF (lgribprint) THEN
+       txt = key%name // '>'
+       CALL print_gribkey(txt,key)
+    ENDIF
     glist%key(i-7) = key
 
  ENDDO

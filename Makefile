@@ -1,4 +1,4 @@
-ARCH   := hpce
+ARCH   := linuxifort
 
 .DELETE_ON_ERROR:
 
@@ -17,13 +17,13 @@ LIBSGL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSACAD := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK_ACADFA))
 
 default: $(ROOTDIR)/$(ARCH)/bin/gl \
-         $(ROOTDIR)/$(ARCH)/bin/fldextr \
-         $(ROOTDIR)/$(ARCH)/bin/obsextr
+         $(ROOTDIR)/$(ARCH)/bin/fldextr
 
-acadfa : $(ROOTDIR)/$(ARCH)/bin/acadfa
+obsextr  : $(ROOTDIR)/$(ARCH)/bin/obsextr
+acadfa   : $(ROOTDIR)/$(ARCH)/bin/acadfa
 filediff : $(ROOTDIR)/$(ARCH)/bin/filediff
-dumpfld: $(ROOTDIR)/$(ARCH)/bin/dumpfld
-htbextr: $(ROOTDIR)/$(ARCH)/bin/htbextr
+dumpfld  : $(ROOTDIR)/$(ARCH)/bin/dumpfld
+htbextr  : $(ROOTDIR)/$(ARCH)/bin/htbextr
 
 clean: clean_gl allclean clean_arch
 

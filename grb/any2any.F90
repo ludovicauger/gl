@@ -13,13 +13,15 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Modules
 
- USE types,     ONLY : geometry,gribkey
+ USE types,     ONLY : geometry,gribkey,trans
 
  USE constants, ONLY : refpres,degm
 
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        print_allkeys,lmakemean
+
+ USE fa_and_grib,  ONLY : find_fa
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,is_a_field,demand_inside,            &
@@ -31,7 +33,7 @@ SUBROUTINE any2any(infile,outfile)
                               order,lwrite_grib,                        &
                               lread_grib,lread_fa,lread_lfi,            &
                               gplat,gplon,linterp_field,                &
-                              lphys_area,printlev,lacademic,lpp_2d,	&
+                              lphys_area,printlev,lacademic,lpp_2d,     &
                               write_gmt,ldemand_inside
 
  IMPLICIT NONE
@@ -55,12 +57,13 @@ SUBROUTINE any2any(infile,outfile)
  REAL    :: wx,wy
 
  REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:),                &
-                         allfld(:,:,:),                                 &
-                         inafull(:),inbfull(:),                         &
-                         inahalf(:),inbhalf(:)
+                         allfld(:,:,:)
+ !                       inafull(:),inbfull(:),                         &
+ !                       inahalf(:),inbhalf(:)
 
  TYPE (gribkey)  :: inkey
  TYPE (geometry) :: ingeo
+ TYPE (trans)    :: t
 
  ! Function
 
@@ -108,7 +111,13 @@ SUBROUTINE any2any(infile,outfile)
  ! Copy date and time to the inkey
  !
 
- IF (readkey(1)%ppp == -1 ) THEN
+ READKEY_TEST : IF ( readkey(1)%ppp  == -1 .AND.    &
+                     readkey(1)%name == '#'      ) THEN
+
+    !
+    ! readkey is not defined by user. Extract all data
+    !
+
     j = 0
     DO i=1,glist%nkey
        IF ( glist%key(i)%ppp == 254 ) CYCLE
@@ -119,21 +128,55 @@ SUBROUTINE any2any(infile,outfile)
     nreadkey = j
 
  ELSE
-    nreadkey = 0
-    DO i=1,maxkey
-       IF (readkey(i)%ppp > 0 ) THEN
-               nreadkey = nreadkey + 1 
-               CALL soft_check_key(readkey(i),glist%key,glist%nkey)
 
-               IF (readkey(i)%pos == -1 ) THEN
-                  CALL print_gribkey('Not found',readkey(i))
-               ELSE
-                  CALL print_gribkey('Found:',readkey(i))
-               ENDIF
+    !
+    ! readkey is defined by user. Extract requested data
+    !
+
+    nreadkey = 0
+    MAXKEY_LOOP : DO i=1,maxkey
+
+       IF (readkey(i)%name /='#' ) THEN
+
+          !
+          ! Search first by FA/lfi names
+          !
+
+          CALL find_fa(readkey(i)%name,t)
+          readkey(i)%ggg = t%tab
+          readkey(i)%ppp = t%par
+          readkey(i)%lll = t%lev
+          readkey(i)%ttt = t%typ
+
+          nreadkey = nreadkey + 1 
+          CALL soft_check_key(readkey(i),glist%key,glist%nkey)
+
+          IF (readkey(i)%pos == -1 ) THEN
+             CALL print_gribkey('Not found in file',readkey(i))
+          ELSE
+             CALL print_gribkey('Found',readkey(i))
+          ENDIF
+
+       ELSEIF (readkey(i)%ppp > 0 ) THEN
+
+          !
+          ! Search by GRIB parameters
+          !
+
+          nreadkey = nreadkey + 1 
+          CALL soft_check_key(readkey(i),glist%key,glist%nkey)
+
+          IF (readkey(i)%pos == -1 ) THEN
+             CALL print_gribkey('Not found in file',readkey(i))
+          ELSE
+             CALL print_gribkey('Found',readkey(i))
+          ENDIF
 
        ENDIF
-    ENDDO
- ENDIF
+
+    ENDDO MAXKEY_LOOP
+
+ ENDIF READKEY_TEST
 
  npppkey = 0
  IF (pppkey(1)%ppp /= -1 .OR. lpp_2d ) THEN
@@ -211,11 +254,12 @@ SUBROUTINE any2any(infile,outfile)
 
  DO j=1,nreadkey
 
-    IF (readkey(j)%pos == -1 ) THEN
-       allfld(:,:,j) = 0.
-       CYCLE
-    ENDIF
+ !  IF (readkey(j)%pos == -1 ) THEN
+ !     allfld(:,:,j) = 0.
+ !     CYCLE
+ !  ENDIF
 
+    inkey%pos  = 0
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
@@ -240,7 +284,7 @@ SUBROUTINE any2any(infile,outfile)
        CALL abort
     ENDIF
 
-    IF (inkey%pos < 0 ) CALL abort
+!   IF (inkey%pos < 0 ) CALL abort
 
        !
        ! Destag wind components if needed
@@ -275,8 +319,16 @@ SUBROUTINE any2any(infile,outfile)
 
  ENDDO
 
- CALL clear_interpol
+ !
+ ! Do not deallocate interpolation data yet 
+ ! if we are dealing with geopoint output
+ !
+ IF (linterp_field) CALL clear_interpol
 
+
+ !
+ ! Close GRIB/FA/lfi files
+ !
  IF (lread_grib) THEN
     CALL pbclose(lunit,iret)
  ELSE
@@ -287,7 +339,9 @@ SUBROUTINE any2any(infile,outfile)
 
 #ifdef ALADIN
 
+ !
  ! First rotate SURFEX surface winds from geographical grid to model grid
+ !
  IF ( lread_lfi ) CALL rotate_surfex_winds(nreadkey,outgeo,readkey,allfld(:,:,1:nreadkey))
 
 #endif
@@ -470,6 +524,8 @@ SUBROUTINE any2any(infile,outfile)
     CALL output_2_gp(allfld,nreadkey)
 
  ENDIF
+
+ CALL clear_interpol
    
  RETURN
 

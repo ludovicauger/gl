@@ -1,10 +1,10 @@
 #ifdef ALADIN
       SUBROUTINE GETAROME(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
-     x                    t2m,q2m,u10m,v10m,accprl,accprc,
+     x                    t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
      x                    qs,sn,z0,ntotal,
      x                    key,
      X                    AFULL,BFULL,AHALF,BHALF,
-     X                    LUNARC,LISBA)
+     X                    LUNARC)
 C
 
       USE TYPES
@@ -23,7 +23,7 @@ C
       REAL FIS(NX,NY),         PS(NX,NY),
      X       T(NX,NY,NLEV),     Q(NX,NY,NLEV),
      X       u(NX,NY,NLEV),     v(NX,NY,NLEV),
-     x      ts(nx,ny),
+     x      ts(nx,ny),       rh2m(nx,ny),
      x     t2m(nx,ny),        q2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
@@ -164,6 +164,8 @@ C
      +     .true.,.false.,0,1,knrec)
 
 
+      DEALLOCATE(fldwrk)
+        ALLOCATE(fldwrk(nx,ny))
 C
 C*             5.4  2 metre temperature
 C
@@ -172,17 +174,29 @@ C
       key%lll = 002
       key%TTT = 105
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      T2M = fldwrk(1:nx,1:ny)
+      T2M = fldwrk
 C
 C
-C*             5.5  2 metre relative humidity
+C*             5.5  2 metre specific humidity
 C
+      fldwrk = 0.0
       key%name = '#'
       key%ppp = 051
       key%lll = 002
       key%TTT = 105
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      Q2M = fldwrk(1:nx,1:ny)
+      Q2M = fldwrk
+
+C
+C*             5.5  2 metre relative humidity
+C
+      fldwrk = 0.0
+      key%name = '#'
+      key%ppp = 052
+      key%lll = 002
+      key%TTT = 105
+      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
+      RH2M = fldwrk
 
 C
 C*             5.6  10 metre u wind component
@@ -192,7 +206,7 @@ C
       key%lll = 010
       key%TTT = 105
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      U10M = fldwrk(1:nx,1:ny)
+      U10M = fldwrk
 C
 C
 C*             5.7  10 metre v wind component
@@ -202,7 +216,7 @@ C
       key%lll = 010
       key%TTT = 105
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      V10M = fldwrk(1:nx,1:ny)
+      V10M = fldwrk
 C
 C
 C*             5.8.1 large scale precipitation
@@ -212,21 +226,21 @@ C
       key%ppp = 062
       key%lll = 755
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      ACCPRL = fldwrk(1:nx,1:ny)
+      ACCPRL = fldwrk
 
       key%name = '#'
       key%TTT = 105
       key%ppp = 079
       key%lll = 755
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+      ACCPRL = ACCPRL + fldwrk
 
       key%name = '#'
       key%TTT = 105
       key%ppp = 201
       key%lll = 755
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+      ACCPRL = ACCPRL + fldwrk
       ACCPRC = 0.
 C
 C
@@ -263,6 +277,8 @@ C    Copy back the date since the AROME dates are useless
 C
 
       key = local_key
+
+      DEALLOCATE(fldwrk)
 
       RETURN
       END SUBROUTINE GETAROME

@@ -34,6 +34,11 @@ SUBROUTINE output_2_grib(inkey,         &
  ! Create a new gribfile
  !
 
+ IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
+    WRITE(6,*)'No fields found, no output file written'
+    RETURN 
+ ENDIF
+
  CALL pbopen(ounit,outfile,'W',iret)
  IF (iret /= 0 ) THEN
     WRITE(6,*)'Could not open ',TRIM(outfile),iret
@@ -48,9 +53,10 @@ SUBROUTINE output_2_grib(inkey,         &
 
     IF ( readkey(j)%ppp == 0 ) CYCLE
 
-    inkey%ppp = readkey(j)%ppp
-    inkey%ttt = readkey(j)%ttt
-    inkey%lll = readkey(j)%lll
+    inkey%name = readkey(j)%name
+    inkey%ppp  = readkey(j)%ppp
+    inkey%ttt  = readkey(j)%ttt
+    inkey%lll  = readkey(j)%lll
 
     CALL gwrite(ounit,outgeo,inkey,allfld(:,:,j))
 

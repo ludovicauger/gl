@@ -226,7 +226,10 @@ c
 
          glist%geo = modgeo
 
+         !
          ! Use only the inner part of the model
+         ! and to match with the surfex file.
+         !
 
          modgeo%nlon = modgeo%nlon - modgeo%nlon_e 
          modgeo%nlat = modgeo%nlat - modgeo%nlat_e 
@@ -276,6 +279,12 @@ c
      x     bfull(modgeo%nlev  )
      x   )
 
+      !
+      ! Init some fields
+      !
+
+       q2m = 0.0
+      rh2m = 0.0
 
       !
       ! Read model fields
@@ -294,6 +303,7 @@ c
 
 #ifdef ALADIN
       CASE(1)
+
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,accprl,accprc,
@@ -310,9 +320,10 @@ c
      x              ntotal,lunarc)
 #ifdef ALADIN
       CASE(3)
+
          call getarome(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
-     x            t2m,q2m,u10m,v10m,accprl,accprc,
+     x            t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
      x            qs,sn,z0,ntotal,
      x            key,
      x            afull,bfull,ahalf,bhalf,
@@ -408,6 +419,7 @@ c
       ENDIF
 
       SELECT CASE(model)
+
       CASE(0,3)
 
         WHERE(t2m < 200)  t2m = 277.
@@ -416,15 +428,19 @@ c
         WHERE(ts  > 500.) ts  = 277.
         WHERE(q2m > 500.) q2m = 1.e-6
 
-        call relhum2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
+        IF ( SUM(rh2m) < 1.e-6 )
+     +  CALL relhum2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
 
       CASE(1)
 
         WHERE(t2m < 200) t2m = 277.
-        call rh2m_to_q2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
+        IF ( SUM(q2m) < 1.e-6 )
+     +  call rh2m_to_q2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
 
       CASE(2)
+
         call rh2m_to_q2m(t2m,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
+
       END SELECT
 
 c 
@@ -504,6 +520,7 @@ c
          rp_lon = lon_s(1:n_s)
 
          IF ( model == 3 ) THEN
+c           Arome winds are already in gegraphical components
             u10m_reg_s(1:n_s) = u10m_s(1:n_s)
             v10m_reg_s(1:n_s) = v10m_s(1:n_s)
          ELSE
