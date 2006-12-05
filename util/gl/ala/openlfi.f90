@@ -11,7 +11,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  USE types
  USE griblist
  USE fa_and_grib
- USE namelist_control, ONLY : lfihh
+ USE namelist_control, ONLY : lfihh,lfiyy,lfimm,lfidd,lfill
 
  IMPLICIT NONE
 
@@ -100,9 +100,15 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
    SELECT CASE (TRIM(cname))
 
    CASE('DTCUR%TDATE')
-         k%yy = zz(ii  )
-         k%mm = zz(ii+1)
-         k%dd = zz(ii+2)
+         IF (lfiyy == 1111) THEN
+          k%yy = zz(ii  )
+          k%mm = zz(ii+1)
+          k%dd = zz(ii+2)
+         ELSE
+          k%yy = lfiyy
+          k%mm = lfimm
+          k%dd = lfidd
+         ENDIF
          !
          ! Initial time of forecast is not in the 
          ! lfi file format at the moment
@@ -110,7 +116,11 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
          k%hh = lfihh
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii:ii+2)
    CASE('DTCUR%TIME')
-         k%ff = CEILING(TRANSFER(zz(ii),1.0_JPRB)/3600.)
+         IF (lfiyy == 1111) THEN
+          k%ff = CEILING(TRANSFER(zz(ii),1.0_JPRB)/3600.)
+         ELSE
+          k%ff = lfill
+         ENDIF
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
    CASE('IMAX')
          glist%geo%nlon = zz(ii)
@@ -118,10 +128,10 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
    CASE('JMAX')
          glist%geo%nlat = zz(ii)
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii)
-   CASE('LATORI')
+   CASE('LATORI','LATOR')
          glist%geo%south    = TRANSFER(zz(ii  ),1.0_JPRB)
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
-   CASE('LONORI')
+   CASE('LONORI','LONOR')
          glist%geo%west     = TRANSFER(zz(ii  ),1.0_JPRB)
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
    CASE('LAT0')
@@ -147,14 +157,24 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,k%yy,k%mm,k%dd,k%hh,k%ff,0,0,0.,0.,0.,TRIM(cname))
         glist%nkey   = n
 
-        ii=zz(2)+2
-        jj=glist%geo%nlon*glist%geo%nlat
         IF (ALLOCATED(yy)) DEALLOCATE(yy)
         ALLOCATE(yy(glist%geo%nlon,glist%geo%nlat))
 
+        ! LFI files are stored as
+        !
+        ! 9999
+        ! 9XX9
+        ! 9XX9
+        ! 9999
+        !
+        ! where 9 is a dummy value and X a real value
+        !
+
+        ii=zz(2)+2+1+glist%geo%nlon+1+1
+        jj=glist%geo%nlon*glist%geo%nlat
         DO j=1,glist%geo%nlat
           DO i=1,glist%geo%nlon
-              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii),1.0_JPRB)
+              yy(i,j)=TRANSFER(zz( (j-1)*(glist%geo%nlon+2) + i + ii ),1.0_JPRB)
           ENDDO
         ENDDO
 
@@ -162,9 +182,9 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
         glist%key(n)%fmin = MINVAL(yy)
         glist%key(n)%fmen =    SUM(yy)/FLOAT(jj)
 
-        IF (lgribinfo) WRITE(6,*)'FIELD ',TRIM(cname)
+         IF (lgribinfo) WRITE(6,*)'FIELD ',TRIM(cname)
       ELSE
-        IF (lgribinfo) WRITE(6,*)'UNKNOWN HEADER ',TRIM(cname)
+         IF (lgribinfo) WRITE(6,*)'UNKNOWN HEADER ',TRIM(cname)
       ENDIF
    END SELECT
 
@@ -176,6 +196,28 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
  glist%geo%projection = 3
  glist%geo%nlev       = 1
+
+
+ !
+ ! Adjust lower left corner
+ !
+
+ CALL reglambert2(glist%geo%west,glist%geo%south,	&
+     wx,wy,1,1,					        &
+     glist%geo%projlon,				        &
+     glist%geo%projlat,				        &
+     glist%geo%projlat2,				&
+     1)
+
+ wxi = wx + glist%geo%dlon
+ wyi = wy + glist%geo%dlat
+      
+ CALL reglambert2(glist%geo%west,glist%geo%south,       &
+     wxi,wyi,1,1,					&
+     glist%geo%projlon,				        &
+     glist%geo%projlat,				        &
+     glist%geo%projlat2,				&
+     -1)
 
 
  ! Find upper right corner
@@ -199,13 +241,13 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
 
 
  ! Update date 
-  DO  j = 1,glist%nkey
-     glist%key(j)%yy = k%yy
-     glist%key(j)%mm = k%mm
-     glist%key(j)%dd = k%dd
-     glist%key(j)%hh = k%hh
-     glist%key(j)%ff = k%ff
-  ENDDO
+ DO  j = 1,glist%nkey
+    glist%key(j)%yy = k%yy
+    glist%key(j)%mm = k%mm
+    glist%key(j)%dd = k%dd
+    glist%key(j)%hh = k%hh
+    glist%key(j)%ff = k%ff
+ ENDDO
 
  key = glist%key(1)
 
@@ -225,26 +267,26 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  RETURN
 
  END SUBROUTINE openlfi
- SUBROUTINE print_mnhkey(key)
-  USE types
+!SUBROUTINE print_mnhkey(key)
+! USE types
+!
+  !IMPLICIT NONE
+!
+  !TYPE(gribkey), INTENT(IN) :: key
+  !CHARACTER(LEN=100) :: txt = ' '
+  !CHARACTER(LEN=3)   :: num = ' '
+!
+  !IF ( key%name(1:5) == 'COVER' ) THEN
+  !
+  !txt = 'trans_tab( i ) = trans('''           &
+  !//TRIM(key%name)//''','' '','' '',1,001,'   &
+  !//key%name(6:8)//',000,112,''Ecoclimap type '//key%name(6:8)//''')'
+  !ELSE
+  !txt = 'trans_tab( i ) = trans('''//TRIM(key%name)//''','' '','' '',1,001,000,000,112,''XXX'')'
+  !ENDIF
 
-  IMPLICIT NONE
+  !WRITE(6,'(A)')TRIM(txt)
+  !WRITE(6,'(A)')' i = i + 1'
 
-  TYPE(gribkey), INTENT(IN) :: key
-  CHARACTER(LEN=100) :: txt = ' '
-  CHARACTER(LEN=3)   :: num = ' '
-
-  IF ( key%name(1:5) == 'COVER' ) THEN
-  
-  txt = 'trans_tab( i ) = trans('''           &
-  //TRIM(key%name)//''','' '','' '',1,001,'   &
-  //key%name(6:8)//',000,112,''Ecoclimap type '//key%name(6:8)//''')'
-  ELSE
-  txt = 'trans_tab( i ) = trans('''//TRIM(key%name)//''','' '','' '',1,001,000,000,112,''XXX'')'
-  ENDIF
-
-  WRITE(6,'(A)')TRIM(txt)
-  WRITE(6,'(A)')' i = i + 1'
-
-  RETURN
- END SUBROUTINE print_mnhkey
+  !RETURN
+ !END SUBROUTINE print_mnhkey

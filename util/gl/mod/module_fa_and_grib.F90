@@ -4,7 +4,8 @@ MODULE fa_and_grib
 
  IMPLICIT NONE
 
- INTEGER, PARAMETER :: maxtrans = 700
+ INTEGER, PARAMETER :: maxtrans = 800
+ INTEGER            :: numtrans = 0
 
  TYPE(trans), SAVE :: trans_tab(maxtrans)
 
@@ -20,15 +21,19 @@ MODULE fa_and_grib
 
   IMPLICIT NONE
 
+  TYPE(trans) :: t
+
 #include "trans_tab.h"
 
   IF ( i > maxtrans ) THEN
-     WRITE(6,*)'Increas maxtrans to ',i
+     WRITE(6,*)'Increase maxtrans to ',i
      CALL abort
   ENDIF
+
+  numtrans = i
   set_trans_tab = .FALSE.
 
-  
+  RETURN
 
  END SUBROUTINE init_trans
 
@@ -193,11 +198,55 @@ MODULE fa_and_grib
   TYPE(trans)    :: t
 
   txt = ''
-  CALL find_grb(k,t,1)
+  IF ( k%name /='#' ) THEN
+     CALL find_fa(k%name,t)
+  ELSE
+     CALL find_grb(k,t,1)
+  ENDIF
+
   IF ( t%par == -1 ) RETURN
+
   txt = t%txt
 
  END SUBROUTINE grib_text
+
+! --------------------------------------------------------------
+! --------------------------------------------------------------
+! --------------------------------------------------------------
+
+ SUBROUTINE print_trans_tab
+  
+  IMPLICIT NONE
+  
+  INTEGER :: i
+
+  IF (set_trans_tab) CALL init_trans
+
+  IF (.FALSE.) THEN
+  DO i=1,numtrans
+    WRITE(6,'(3A,4(I3.3,A),A)') '#',TRIM(trans_tab(i)%full_name),  &
+           '#',trans_tab(i)%tab,        &
+           '#',trans_tab(i)%par,        &
+           '#',trans_tab(i)%lev,        &
+           '#',trans_tab(i)%typ,        &
+           '#',TRIM(trans_tab(i)%txt)
+  ENDDO
+
+  RETURN
+  ENDIF
+
+  DO i=1,numtrans
+    WRITE(6,'(I4,X,A,4(I5),X,A)')i,     &
+               trans_tab(i)%full_name,  &
+               trans_tab(i)%tab,        &
+               trans_tab(i)%par,        &
+               trans_tab(i)%lev,        &
+               trans_tab(i)%typ,        &
+               trans_tab(i)%txt
+  ENDDO
+
+  RETURN
+ END SUBROUTINE print_trans_tab
 
 ! --------------------------------------------------------------
 ! --------------------------------------------------------------

@@ -2,7 +2,7 @@
 
 This is the HIRALD grib/fa/lfi utility gl
 
-Ulf Andrae September 2006
+Ulf Andrae November 2006
 
 ###### ###### ###### ###### ###### ###### ###### ###### ###### ######
 
@@ -10,12 +10,12 @@ Ulf Andrae September 2006
 
 Find your config/config.ARCH file or write a new one
 
-Update ARCH in Makefile
+Update ARCH in the beginning of the gl/Makefile
 
-Run gmake
+Run "gmake"
 
 The software needs emoslib and aladin libraries, modules and includes.
-If you don't set ALADINFLAG the FA/lfi functionality will be disabled but 
+If you don't set the ALADINFLAG in your config file the FA/lfi functionality will be disabled but 
 gl can still be used to list and interpolate gribfiles
 
 
@@ -35,9 +35,7 @@ gl FILE [-m -f -l ]
 
 gl -f FAFILE/lfifile -c [ -o OUTPUTFILENAME ] [ -p ]
 
--p removes biperiodic zone from ALADIN files and computation 
-   zone from SURFEX files
-
+-p removes biperiodic zone from ALADIN files
 
 - Interpolation tool
 gl [ -f ] ANYFILE -n NAMELISTFILE [ -o OUTPUTFILENAME ]
@@ -77,7 +75,7 @@ gl [ -f ] ANYFILE -n NAMELISTFILE [ -o OUTPUTFILENAME ]
  READKEY(1:N)%lll = 000,010,002 ! Read level
  READKEY(1:N)%ttt = 105,109,105 ! Read type
  READKEY(1:N)%nnn = 001,001,000 ! Convert to spectral(1) or gridpoint(0) when writing FA files
- 
+ READKEY(N+1)%name= 'SPECSURFGEO' ! You may give the FA/lfi name instead of GRIB parameter
  LALADIN = F,                   ! Make aladin LBC
  CLIMATE_FILE ='#'		! Input climate file name, only used when creating LBC for ALADIN
  LWRITE_GRIB = T                ! Output to a grib or FA file
@@ -116,10 +114,10 @@ For extra scalar atmospheric variables specify
 
 - The LBC is basically controlled by setup_aladin.f90 and hl2ald.f90
 
-# Run with ecmwf data
+# Run with ECMWF data
 
 Same as above but use -e instead of -a
-NB !!! This is only working technically
+- The LBC for ECMWF data is basically controlled by setup_ecmwf.f90 and ec2ald.f90
 
 
 # Extraction of geographical points
@@ -130,11 +128,12 @@ NB !!! This is only working technically
  OUTGEO%NLEV       =  -1,
  OUTGEO%PROJECTION =   0,                ! Lat lon projection
  OUTGEO%ARAKAWA    =  'A',               ! Output is not staggered
- ORDER             =   1                 ! Bi-linear interpolation
+ ORDER             =   1                 ! Interpolation order: Nearest (0) Bilinear (1)
  READKEY(1:4)%ppp  = 008,001,033,034,      
  READKEY(1:4)%lll  = 001,000,010,010,
  READKEY(1:4)%ttt  = 109,105,109,109,
  READKEY(1:4)%nnn  = 000,000,000,000,
+ READKEY(5)%name   = 'T2M'               ! Give FA/lfi name instead of GRIB parameter
  LINTERP_FIELD     = F,                  ! We are not interpolation fields
  GPLAT(1:3)        = 57.5,60.5,55.5      ! Latitude of points
  GPLON(1:3)        = 15.5,20.0,10.0      ! Longitude of points
@@ -143,15 +142,29 @@ EOF
 
 gl -n nameinterp_gp [ -f ] INPUTFILE
 
+This will create an ascii file gpYYYYMMDDHH+LLL
+
+To extract data for a certain point from many gp files there is a script getgp.pl
+Usage: getgp.pl point_number [ variable ]
 
 
+#######################################################################
+# About FA/lfi name and GRIB parameter convention
+#######################################################################
+
+The connection between a FA/lfi names and (HIRLAM) GRIB parameters is 
+defined and controlled by inc/trans_tab.h and module/module_fa_and_grib.F90
+
+For the most common variables the HIRLAM standard have been used but for the 
+more exotic parameters a pragmatic ad hoc approach is used.
+
+All connections can be easily viewed by running "gl -t"
 
 #######################################################################
 # The extract library
 #######################################################################
 
 This is the same fldextraction as used in HIRVDA only adapted to read both GRIB and FA files
-
 
 # Example
 cat > fldextr.dat << EOF
@@ -169,17 +182,34 @@ EOF
       ! 1 = ALADIN
       ! 2 = UM ( as used by SMHI )
       ! 3 = AROME ( i.e. ALADIN+SURFEX )
-      ! AROME needs both an atmospheric file and an surfex file
+      ! AROME needs both an atmospheric file and a surfex file
 
 
   ln -sf INPUTFILE fort.10
   ln -sf INPUTFILE fort.11 in case of model=3
-  fldextr
 
+  fldextr
         
   This creates an vfldEXPYYYYMMDDHHLLL file which can be used by the verobs verification
-  A synop station list ( ewglam.list ) and a temp station list ( temp.list ) is needed for 
-  specification of which stations to extract.
+  A synop station list ( gl/scr/ewglam.list ) and a temp station list ( gl/scr/temp.list )
+  is needed for specification of which stations to extract.
+
+#######################################################################
+# Other executables that may be compiled
+#######################################################################
+
+ obsextr : Read synop and temp data from a BUFR file and write to a similar files as
+           the vfld files. This also needs ewglam.list and temp.list
+
+ acadfa : Prepare initial data for academic cases
+
+ filediff : Take the difference between two files and output as a bias/rmse table
+            use -f for FA/lfi files
+
+ dumpfld : Dump a field on screen. Used in calls from e.g. octave
+
+ htbextr : As fldextr but for Helsinki testbed data, ask Sami Niemela
+            use -f for FA/lfi files
 
 
  Good Luck !

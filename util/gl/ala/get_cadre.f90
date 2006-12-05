@@ -94,7 +94,7 @@ SUBROUTINE get_cadre(geo,key)
         IF ( ABS(zcad4(10)-1.) < 1.e-6 )           geo%projection = 5   !  Polar stereographic
 
 
-      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-3) THEN
+      ELSEIF ( ABS(zcad4(07)-zcad4(08)) < 1.e-2) THEN
 
         ! New file format
 

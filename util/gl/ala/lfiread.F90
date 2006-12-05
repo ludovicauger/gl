@@ -44,22 +44,28 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  ! Search field by name
  call lfinfo(iret,lunit,TRIM(inkey%name),ilen,ipos)
 
+ IF (ilen == 0 ) THEN
+    CALL print_gribkey('Could not find',inkey)
+    inkey%pos = -1
+    RETURN
+ ENDIF
+
  IF (ALLOCATED(zz)) DEALLOCATE(zz)
- 
  ALLOCATE(zz(ilen))
 
  call lfilec(iret,lunit,inkey%name,zz,ilen)
- istart=zz(2)+2 
-
+ istart=zz(2)+2+1+nlon+1+1
  ! Copy to field
  DO j=1,nlat
- DO i=1,nlon
-    fld(i,j)=TRANSFER(zz( (j-1)*(nlon+2) + i + istart ),1.0_JPRB)
- ENDDO
+    DO i=1,nlon
+       fld(i,j)=TRANSFER(zz( (j-1)*(nlon+2) + i + istart ),1.0_JPRB)
+    ENDDO
  ENDDO
 
  txt = 'READ '//TRIM(inkey%name)//'>'
  IF (printlev > 0 ) CALL print_gribkey(txt,inkey)
+
+ DEALLOCATE(zz)
 
  RETURN
 

@@ -17,6 +17,7 @@ PROGRAM gl
  USE types
  USE griblist
  USE namelist_control
+ USE fa_and_grib, ONLY : print_trans_tab
 #ifdef ALADIN
  USE cadre
 #endif
@@ -149,9 +150,12 @@ PROGRAM gl
     CASE('-m')
        lmakemean = .TRUE.
 
-
     CASE('-s')
        printlev = 0
+
+    CASE('-q')
+       CALL cross_check_trans_tab
+       STOP
 
     CASE('-g')
        lgribinfo  = .TRUE.
@@ -176,9 +180,15 @@ PROGRAM gl
           CALL abort
        ENDIF
 
-       WRITE(6,*)
-       WRITE(6,*)'Using namelist :',TRIM(arg)
-       WRITE(6,*)
+       IF ( printlev > 0 ) THEN
+          WRITE(6,*)
+          WRITE(6,*)'Using namelist :',TRIM(arg)
+          WRITE(6,*)
+       ENDIF
+
+    CASE('-t')
+       CALL print_trans_tab
+       STOP
 
     CASE DEFAULT
 
@@ -219,7 +229,9 @@ PROGRAM gl
 
        WRITE(6,*)
 #ifdef ALADIN
-       WRITE(6,*)'USAGE: gl file [-n namelist_file] [-o output_file] -[lfgmicpasde]'
+       WRITE(6,*)'USAGE: gl file [-n namelist_file] [-o output_file] -[lfgmicpasdetq]'
+
+       WRITE(6,*)
        WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
        WRITE(6,*)'-c : Convert a FA/lfi file to grib ( -f implicit )          '
        WRITE(6,*)'-p : Convert a FA file to grib output without extension zone'
@@ -241,6 +253,8 @@ PROGRAM gl
        WRITE(6,*)'-g : Prints ksec info                                       '
        WRITE(6,*)'-m : Prints min,mean,max of the fields                      '
        WRITE(6,*)'-i : Prints the namelist options (useless)                  '
+       WRITE(6,*)'-t : Prints the FA/lfi/GRIB table (useful)                  '
+       WRITE(6,*)'-q : Cross check the FA/lfi/GRIB table (try)                '
        WRITE(6,*)
 
        STOP

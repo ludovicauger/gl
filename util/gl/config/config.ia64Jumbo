@@ -1,0 +1,75 @@
+ARCH=ia64Jumbo
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O2 -xP -g  $(MACHINECPP) 
+
+# Fortran
+FC := ifort
+#MYFCFLAGS :=  -O2 -i4 -r8 -noauto -convert big_endian -traceback -assume byterecl -g -DLITTLE_ENDIAN
+MYFCFLAGS :=  -O0 -i4 -r8 -noauto -convert big_endian -traceback -assume byterecl -g -DLITTLE_ENDIAN
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -fpe0 -traceback -g
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+CY     := 30t1
+BRANCH := bf
+FAPATH := /home/users/sniemela/NWP/packs/$(CY)_$(BRANCH).01.INTEL_90.x
+
+FAMOD  :=                       -I$(FAPATH)/src/local/tal/module \
+                                -I$(FAPATH)/src/local/tfl/module \
+                                -I$(FAPATH)/src/local/arp/module \
+                                -I$(FAPATH)/src/local/xrd/module 
+
+FAINC  :=                       -I$(FAPATH)/src/local/tal/interface \
+                                -I$(FAPATH)/src/local/arp/namelist \
+                                -I$(FAPATH)/src/local/tfl/interface \
+                                -I$(FAPATH)/src/local/.intfb/ald \
+                                -I$(FAPATH)/src/local/.intfb/arp
+
+
+#FALIB :=   -L$(FAPATH)/lib -lald.local -larp.local  -ltal.local -ltfl.local -larp.local -lxrd.local -larp.local -lunsxref-quiet.local -lunsxref-verbose.local
+
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -lxrd.local  -Xlinker -\) -lunsxref-quiet.local -lunsxref-verbose.local
+
+endif
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
+
+# EMOSLIB
+#EMOSLIB := -L/home/users/sniemela/lib -lgribexR64 -lbufrR64
+EMOSLIB := -L/home/users/sniemela/lib -lemosR64
+
+# MPI
+
+MPILIB = -L/usr/lib/ -lmpi

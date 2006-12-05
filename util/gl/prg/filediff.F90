@@ -84,6 +84,8 @@ PROGRAM filediff
     WRITE(6,*)
     CALL print_geo(dump(2)%geo)
 
+    STOP
+
  ENDIF
 
  ! Create some helpers
@@ -92,6 +94,11 @@ PROGRAM filediff
  
 
  ! Calculate bias/rms for all fields
+
+ WRITE(6,*) 'Evaluate ',TRIM(dump(1)%file),' - ',TRIM(dump(2)%file)
+ WRITE(6,*)
+ WRITE(6,'(3A4,A40,2A13)')'PAR','LEV','TYP','DESC','BIAS','RMSE'
+
  DO i=1,dump(1)%nkey
 
     CALL soft_check_key(dump(1)%key(i),dump(2)%key,dump(2)%nkey)
@@ -106,11 +113,12 @@ PROGRAM filediff
        rms  = SQRT (SUM(tmp*tmp) * rndim ) 
 
        CALL grib_text(dump(1)%key(i),txt)
-       WRITE(6,'(3(I4.3),A40,2en13.3e2)')dump(1)%key(i)%ppp,    &
-                                     dump(1)%key(i)%lll,        &
-                                     dump(1)%key(i)%ttt,        &
-                                     TRIM(txt),                 &
-                                     bias,rms
+       WRITE(6,'(3(I4.3),A40,2en13.3e2)')   &
+       dump(1)%key(i)%ppp,                  &
+       dump(1)%key(i)%lll,                  &
+       dump(1)%key(i)%ttt,                  &
+       TRIM(txt),                           &
+       bias,rms
 
     ENDIF
 
