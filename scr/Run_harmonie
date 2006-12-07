@@ -2,8 +2,8 @@
 # @ node             = 1
 # @ resources        = ConsumableCPUs(1) ConsumableMemory(512 MB)
 # @ wall_clock_limit = 04:40:00
-# @ output = Run_aladin.$(jobid)
-# @ error  = Run_aladin.$(jobid)
+# @ output = Run_harmonie.$(jobid)
+# @ error  = Run_harmonie.$(jobid)
 # @ job_type         = parallel
 # @ input            = /dev/null
 # @ class            = np
@@ -22,14 +22,27 @@ SCRDIR=$HOMEPACK/$MYLIB/scr
 
 cd $SCRDIR || exit
 
+#
+# Loop over last and current cycle
+#
+if [ -s $SCRDIR/CYCLEDATE ]; then
+. CYCLEDATE
+else
+   DTG=`date +"%Y%m%d"`
+   HH=00
+   DTG=${DTG}$HH
+fi
+
 . Env_expdesc
 
 # Run forecast
  $SCRDIR/Forecast || exit
 
+# Archive forecast files
+ $SCRDIR/Archive_fc || exit
 
 # Submit postprocessing
 
 cd $SCRDIR 
-llsubmit  $SCRDIR/Postp_aladin
+llsubmit  $SCRDIR/Postp_harmonie
 

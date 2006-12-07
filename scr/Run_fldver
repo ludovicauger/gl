@@ -1,33 +1,29 @@
 #!/bin/ksh
 
-#
-# Extract vfld files for verification
-#
-# Ulf Andrae, SMHI, 2006
-#
 
 set -ax
-ulimit -s unlimited
-
 
 # Spec
 
-cd $ARCHIVE/$DTG || exit
+cd $WRK || exit
 
 rm -f fort.*
 
-if [ $FLAG = "arome" ] ; then
-   MY0ODEL=3
-else
+if [[ $FLAG = "arome" ]] ; then
+   MYMODEL=3
+elif [[ $FLAG = "ald_h" || $FLAG = "ald_nh" ]] ; then
    MYMODEL=1
+else
+   echo "no such flag"
+   exit
 fi
 
 cat > fldextr.dat << EOF
  &NAMFLD
   MODEL = $MYMODEL,
-  EXP     = '$MYLIB',
-  NLEV_T  = 10,
-  PRES_T  = 925.,850.,700.,600.,500.,400.,300.,200.,100.,50.,
+  EXP     = '$EXP',
+  NLEV_T  = 11,
+  PRES_T  = 925.,850.,700.,600.,500.,400.,300.,200.,150.,100.,50.,
  /
 EOF
 
@@ -41,12 +37,12 @@ while [ $I -le $LL ] ; do
    II=`perl -e "printf('%2.2i', '$I')"`
 
    if [ $FLAG = "arome" ] ; then
-      F=ICMSHALAD+00$II
-      G=AROMOUT_.0$II.lfi
+      F=$ARCHIVE/ICMSHALAD+00$II
+      G=$ARCHIVE/AROMOUT_.0$II.lfi
       ln -sf $F fort.10
       ln -sf $G fort.11
-   else
-      F=ICMSHALAD+00$II
+   else 
+      F=$ARCHIVE/ICMSHALAD+00$II
       ln -sf $F fort.10
    fi
 
@@ -56,12 +52,14 @@ while [ $I -le $LL ] ; do
 
 done
 
-VFLD=vfld${MYLIB}${DTG}
+VFLD=vfld${EXP}${DTG}
 
-[[ -s $ARCHIVE/vfld ]] || mkdir $ARCHIVE/vfld 
+[[ -s $EXTRARCH ]] || mkdir $EXTRARCH 
         
 tar cvf ${VFLD}.tar ${VFLD}*
 gzip ${VFLD}.tar
-mv   ${VFLD}.tar.gz $ARCHIVE/vfld
+cp   ${VFLD}.tar.gz $EXTRARCH/
 
 rm -f ${VFLD}*
+
+exit

@@ -147,8 +147,8 @@ gzip vobs${DATE}.tar
 
 chmod 777 vobs${DATE}.tar.gz
 
-[[ -s $ARCHIVE/vobs ]] || mkdir $ARCHIVE/vobs 
+[[ -s $EXTRARCH ]] || mkdir $EXTRARCH 
 
-mv vobs${DATE}.tar.gz $ARCHIVE/vobs/.
+mv vobs${DATE}.tar.gz $EXTRARCH/
 
         

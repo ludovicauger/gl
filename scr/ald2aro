@@ -1,0 +1,73 @@
+#!/bin/ksh
+
+#
+# Prepare boundaries from ALADIN to AROME
+#
+#
+# $1 = Forecast hour to be given as parameter.
+#
+
+set -e
+set -ax
+
+cd $WRK/bd$1 || exit
+
+#
+#
+NCONF=001
+VERSION=meteo
+CNMEXP=ALAD
+TSTEP=450.
+NSTOP=t0
+ADVEC=eul
+
+MLL=`perl -e "printf('%3.3i', '$1')"` 
+
+# Update namelist
+
+[[ $MLL -eq 0 ]] &&  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default fort.4
+[[ $MLL -ge 1 ]] &&  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default fort.4
+
+CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+
+# Input geometry
+ln -sf  $BDCLIM/m$CM Const.Clim
+
+# Output geometry
+ln -sf  $CLIMDIR/m$CM const.clim.AROME
+ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+cp $NAMDIR/PRE_REAL1.nam PRE_REAL1.nam
+
+# Get the host forecast
+ln -sf  $BDDIR/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
+
+rm -f PXALAD* PFALAD* ncf927
+cp fort.4 namelist_$MLL
+
+ln -sf $BINDIR/$MODEL $MODEL
+export MPPEXEC="mpirun -np 1"
+$MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+# Number for boundary file
+set +e
+N=`expr $MLL / $BDINT `
+set -e
+
+N=`perl -e "printf('%3.3i', '$N')"` 
+
+mv PFALADAROME+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
+[[ -s SYL_BUF_TEST.lfi ]] && mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
+
+mv NODE.001_01 BD_NODE.001_01_$MLL
+mv lola lola_$MLL
+
+gzip BD_NODE*
+gzip lola_*
+
+cp BD_NODE* lola_* $ARCHIVE || exit
+
+rm -f PXALAD* ncf927  BD_NODE* lola_*
+
+exit
+

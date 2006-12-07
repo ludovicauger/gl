@@ -4,7 +4,7 @@ set -ax
 
 cd $WRK || exit
 #
-rm -f fort.* ICMSHALAD+* NODR*
+rm -f fort.* ICMSH* NODE*
 
 
 NCONF=001		# IFS configuration
@@ -20,8 +20,8 @@ sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_fcst${FLAG}_default > namprov
 sed "s/BDINT/$LBDINT/g" namprov > fort.4
 
 if [ $FLAG = "arome" ] ; then
-   cp $SCRDIR/TEST.des    TEST.des
-   cp $SCRDIR/EXSEG1.nam  EXSEG1.nam
+   cp $NAMDIR/TEST.des    TEST.des
+   cp $NAMDIR/EXSEG1.nam  EXSEG1.nam
    # Link surfex file
 
    ln -sf SURFXINI.lfi TEST.lfi
@@ -34,7 +34,7 @@ fi
 #
 #
 
-ln -sf ELSCF${EXP}ALBC000 ICMSH${EXP}INIT
+ln -sf ELSCFALADALBC000 ICMSHALADINIT
 
 #
 # Execute
@@ -42,6 +42,8 @@ ln -sf ELSCF${EXP}ALBC000 ICMSH${EXP}INIT
 
 export DR_HOOK=1
 
+ln -sf $BINDIR/$MODEL $MODEL
 #
-$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$EXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola 
+$MPPEXEC ./$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola 
 
+exit

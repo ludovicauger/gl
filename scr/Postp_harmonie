@@ -9,8 +9,8 @@
 # @ network.MPI      = css0,,us
 # @ notification     = never
 # @ environment      = OMP_NUM_THREADS = 1
-# @ output = Postp_aladin.$(jobid)
-# @ error  = Postp_aladin.$(jobid)
+# @ output = Postp_harmonie.$(jobid)
+# @ error  = Postp_harmonie.$(jobid)
 # @ queue
 #
 
@@ -19,6 +19,17 @@ set -ax
 #
 MYLIB=test_31t1
 SCRDIR=$HOMEPACK/$MYLIB/scr
+
+#
+# Loop over last and current cycle
+#
+if [ -s $SCRDIR/CYCLEDATE ]; then
+. CYCLEDATE
+else
+   DTG=`date +"%Y%m%d"`
+   HH=00
+   DTG=${DTG}$HH
+fi
 
 . $SCRDIR/Env_expdesc
 
@@ -29,15 +40,19 @@ SCRDIR=$HOMEPACK/$MYLIB/scr
 #  $SCRDIR/FetchOBS || exit
 
 # Create grib files
-#  $SCRDIR/Makegrib || exit
+MLL=0
+while [ $MLL -le $LL ] ; do
+  $SCRDIR/Makegrib $MLL || exit
+  MLL=$( expr $MLL + 1 )
+done
 
-# Create grib files
+# Archive 
   $SCRDIR/Archive_ECMWF ||exit
 
 # Next cycle
 if [ -s $SCRDIR/CYCLEDATE ]; then
 
-   STARTDTG=$( $BINDIR/mandtg.x $STARTDTG + $FCINT )
+   STARTDTG=$( $BINDIR/mandtg $STARTDTG + $FCINT )
 
    if [ $STARTDTG -le $ENDDTG ] ; then  
 
@@ -50,7 +65,7 @@ export STARTDTG ENDDTG FCINT DTG
 EOF
 
    cd $SCRDIR
-   llsubmit $SCRDIR/Prepare_aladin
+   llsubmit $SCRDIR/Prepare_harmonie
 
    fi
 

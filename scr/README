@@ -1,4 +1,4 @@
-On how to use the default HIRALD scripts at ECMWF ( and elsewhere )
+On how to use the default HARMONIE scripts at ECMWF ( and elsewhere )
 
 #
 # Ulf Andrae, SMHI, 2006
@@ -7,11 +7,11 @@ On how to use the default HIRALD scripts at ECMWF ( and elsewhere )
 1. Add the following to your .user_profile to be able to run gmkpack.
    Change to your name and country
 
-export GMKROOT=/hpcd/ms_perm/hirald/tools/gmkpack
-export ROOTPACK=/hpcd/ms_perm/hirald/pack
+export GMKROOT=/hpce/ms_perm/hirald/tools/gmkpack
+export ROOTPACK=/hpce/ms_perm/hirald/pack
 export HOMEPACK=/home/ms/se/snh/ALADIN/pack
 export HOMEBIN=/home/ms/se/snh/ALADIN/pack
-export GMKFILE=IBMP690.HPCD
+export GMKFILE=IBMP690.HPCE
 export GMKTMP=$TEMP/gmktmp
 export GMKROOT ROOTPACK
 
@@ -33,21 +33,21 @@ llsubmit ics_aldodb
    Update experiment name where needed by changing NEWEXP in Change_exp, Run Change_exp
 
 4. Update Env_expdesc according to your needs. Your need
-   - Binaries : ALDODB/ALADIN,gl,fldextr,obsextr,mandtg.x
-     mandtg.x is a HIRLAM facility and could be exchanged with ECMWF newdate, take a look in the 
+   - Binaries : ALDODB/ALADIN,gl,fldextr,obsextr,mandtg
+     mandtg is a HIRLAM facility and could be exchanged with ECMWF newdate, take a look in the 
      scripts to see how it is used.
    - Climate files for your domain, they are assumed to be named m01, m02 ... m12
 
-5. Set start and endtime in Start_cycle, Run Start_cycle    ( on hpcd!!!! )
+5. Set start and endtime in Start_harmonie, Run Start_harmonie    ( on hpce!!!! )
 
-   - Start_cycle will submit Prepare_aladin which will prepare boundary files
-   - Prepare_aladin will submit Run_aladin which will run the forecast
-   - Run_aladin will submit Postp_aladin which will extract files for verification and archive at ECFS
+   - Start_harmonie will submit Prepare_harmonie which will prepare boundary files
+   - Prepare_harmonie will submit Run_harmonie which will run the forecast
+   - Run_harmonie will submit Postp_harmonie which will extract files for verification and archive at ECFS
 
-   Each of the jobs Prepare_aladin, Run_aladin, Postp_aladin can be restarted separately
-   If you are not at the endtime a Prepare_aladin will be submitted again
+   Each of the jobs Prepare_harmonie, Run_harmonie, Postp_harmonie can be restarted separately
+   If you are not at the endtime a Prepare_harmonie will be submitted again
 
-   The experiment will bu default take forecasts from RCRa. Change in ExtractBD to fit your needs
+   The experiment will by default take forecasts from RCRa. Change in ExtractBD to fit your needs
 
 
 For adaption to your local computer only the batch part and the parallel execution should ( hopefully ) have to be changed.

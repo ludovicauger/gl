@@ -1,30 +1,47 @@
+#!/bin/ksh
 # 
-# Get output
+# Archive output
 #
 
-cp NODE.001_01 $ARCHIVE/$DTG/.
+set -e
+set -ax
+
+cd $WRK || exit
+ 
+cp NODE.001_01 $ARCHIVE/.
 
 if [ $FLAG = "arome" ] ; then
-   cp AROMOUT_.*  $ARCHIVE/$DTG/.
    MLL=0
-   while [ MLL -le $LL ] ; do
+   while [ $MLL -le $LL ] ; do
 
+      set +e
       MMIN=$( expr $MLL \* 60 )
       MNUM=$( expr $MLL \* 4 )
-       MLL=`perl -e "printf('%4.4i', '$MLL')"` 
+      set -e
+
+      MLL3=`perl -e "printf('%3.3i', '$MLL')"` 
+      MLL4=`perl -e "printf('%4.4i', '$MLL')"` 
       MMIN=`perl -e "printf('%4.4i', '$MMIN')"` 
       MNUM=`perl -e "printf('%3.3i', '$MNUM')"` 
 
-      cp ICMSHALAD+$MMIN    $ARCHIVE/$DTG/ICMSHALAD+$MLL
-      [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/$DTG/AROMOUT_.$MLL.lfi
+# Hourly data
+      cp ICMSHALAD+$MLL4    $ARCHIVE/
+      [[ -s  AROMOUT_.$MLL3.lfi ]] && cp AROMOUT_.$MLL3.lfi $ARCHIVE/
+
+# Minute data
+#      cp ICMSHALAD+$MMIN    $ARCHIVE/ICMSHALAD+${MLL4}
+#      [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/AROMOUT_.${MLL3}.lfi
+
       MLL=$( expr $MLL + $ARCHINT )
 
    done
 else
    MLL=0
-   while [ MLL -le $LL ] ; do
+   while [ $MLL -le $LL ] ; do
       MLL=`perl -e "printf('%4.4i', '$MLL')"` 
-      cp ICMSHALAD+$MLL $ARCHIVE/$DTG/.
+      cp ICMSHALAD+$MLL $ARCHIVE/.
       MLL=$( expr $MLL + $ARCHINT )
    done
 fi
+
+exit

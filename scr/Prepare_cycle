@@ -8,14 +8,13 @@ set -ax
 
 # Check directories
 
-[[ -s $ARCHIVE/$DTG ]] || mkdir -p $ARCHIVE/$DTG
+[[ -s $ARCHIVE ]] || mkdir -p $ARCHIVE
 [[ -s $WRK ]] || mkdir -p $WRK
 
 # Clean
 
 cd $WRK || exit
-pwd
-#rm -rf *
+rm -rf bd* fort.* ICMS* ELS* *.lfi BD*.gz
 
 # (Re)create boundary directories
 

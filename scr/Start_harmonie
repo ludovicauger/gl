@@ -13,4 +13,4 @@ FCINT=$FCINT
 export STARTDTG ENDDTG FCINT DTG
 EOF
 
-llsubmit Prepare_aladin
+llsubmit Prepare_harmonie

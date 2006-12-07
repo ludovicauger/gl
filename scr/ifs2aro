@@ -1,0 +1,102 @@
+#!/bin/ksh
+
+# !!!!!!!!!!!! NEEDS MORE WORK !!!!!!!!!!!!!!
+# 
+# Prepare boundaries from ECMWF to AROME
+#
+# At the moment the prodcedure work via ALADIN FA-file
+#
+# GRIB ------> ALADIN/FA ------> AROME/FA+LFI
+#        gl              fullpos
+#
+# $1 = Forecast hour to be given as parameter.
+#
+
+set -e
+set -ax
+
+
+exit
+
+cd $WRK/bd$1 || exit
+
+YY=`echo $DTG | awk '{print substr($1,1,4)}'`
+MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+DD=`echo $DTG | awk '{print substr($1,7,2)}'`
+HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+
+
+# Parameters list depends on the model version!
+PARAMETERS="246,247,064,061,"
+GLFLAG="-e"
+
+#
+# Namelist
+#
+
+# GL NAMELIST HERE !!!
+
+#
+
+#### First GRIB to ALADIN/FA by gl
+
+MLL=`perl -e "printf('%3.3i', '$1')"` 
+FILE=$BDDIR/fc$YY$MM$DD_${HH}+$MLL
+
+CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+ln -sf $BDCLIM/m$CM climate_aladin
+
+$BINDIR/gl $FILE -o ICMSH${CNMEXP}INIT $GLFLAG -s || exit
+
+#### Second ALADIN/FA to AROME/FA+LFI by Fullpos
+
+# Input geometry
+ln -sf  $BDCLIM/m$CM Const.Clim
+
+# Output geometry
+ln -sf  $CLIMDIR/m$CM const.clim.AROME
+ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+cp $NAMDIR/PRE_REAL1.nam PRE_REAL1.nam
+
+# Update namelist
+
+[[ $MLL -eq 0 ]] &&  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default fort.4
+[[ $MLL -ge 1 ]] &&  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default fort.4
+
+rm -f PXALAD* PFALAD* ncf927
+cp fort.4 namelist_$MLL
+
+NCONF=001
+VERSION=meteo
+CNMEXP=ALAD
+TSTEP=1800.
+ADVEC=eul
+
+ln -sf $BINDIR/$MODEL $MODEL
+export MPPEXEC="mpirun -np 1"
+$MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+# Number for boundary file
+set +e
+N=`expr $MLL / $BDINT `
+set -e
+N=`perl -e "printf('%3.3i', '$N')"` 
+
+mv PFALADAROME+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
+[[ -s SYL_BUF_TEST.lfi ]] && mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
+
+mv NODE.001_01 BD_NODE.001_01_$MLL
+mv lola lola_$MLL
+
+gzip BD_NODE*
+gzip lola_*
+
+cp BD_NODE* lola_* $ARCHIVE || exit
+
+rm -f PXALAD* ncf927  $DB_NODE* lola_*
+
+
+mv ELSCF* $WRK/.
+
+exit

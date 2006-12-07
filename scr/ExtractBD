@@ -4,9 +4,9 @@ set -ax
 
 # Extract BD from BDLIB
 
-[[ -s $BDDIR/$DTG ]] || mkdir -p $BDDIR/$DTG
+[[ -s $BDDIR ]] || mkdir -p $BDDIR
 
-cd $BDDIR/$DTG || exit
+cd $BDDIR || exit
 
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
@@ -19,7 +19,7 @@ while [ $ML -le $LL ] ; do
 
    LLL=`perl -e "printf('%3.3i', '$ML')"`
 
-   if [ $BDGEN =  "gl" ] ; then
+   if [ ${HOST_MODEL} =  "hir" ] ; then
       # This is a HIRLAM file
       FILE=fc${YY}${MM}${DD}_${HH}+$LLL
       if [ ! -s $FILE ]  ; then
@@ -29,7 +29,7 @@ while [ $ML -le $LL ] ; do
       # This is an ALADIN file
       FILE=ICMSHALAD+0$LLL
       if [ ! -s $FILE ]  ; then
-         ecp -o ec:/$USER/HIRALD/$BDLIB/$YY$MM$DD$HH/$FILE .
+         ecp -o ec:/$USER/HARMONIE/$BDLIB/$YY$MM$DD$HH/$FILE .
       fi
    fi 
 

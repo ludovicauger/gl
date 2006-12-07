@@ -1,0 +1,46 @@
+#!/bin/ksh
+
+#
+# Prepare boundaries from ECMWF to ALADIN
+#
+#
+# $1 = Forecast hour to be given as parameter.
+#
+
+set -e
+set -ax
+
+cd $WRK/bd$1 || exit
+
+YY=`echo $DTG | awk '{print substr($1,1,4)}'`
+MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+DD=`echo $DTG | awk '{print substr($1,7,2)}'`
+HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+
+# Parameters list depends on the model version!
+PARAMETERS="246,247,064,061,"
+GLFLAG="-e"
+
+#
+# Namelist
+#
+
+#
+
+MLL=`perl -e "printf('%3.3i', '$1')"` 
+FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
+
+CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+ln -sf $CLIMDIR/m$MM climate_aladin
+
+set +e
+N=`expr $MLL / $BDINT `
+set -e
+
+N=`perl -e "printf('%3.3i', '$N')"` 
+
+$BINDIR/gl $FILE -o ELSCFALADALBC${N} $GLFLAG -s || exit
+mv ELSCF* $WRK/.
+
+exit

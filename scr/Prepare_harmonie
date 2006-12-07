@@ -9,9 +9,8 @@
 # @ network.MPI      = css0,,us
 # @ notification     = never
 # @ environment      = OMP_NUM_THREADS = 1
-# @ output = Prepare_aladin.$(jobid)
-# @ error  = Prepare_aladin.$(jobid)
-# @ account_no = sesmhi 
+# @ output = Prepare_harmonie.$(jobid)
+# @ error  = Prepare_harmonie.$(jobid)
 # @ queue
 #
 
@@ -22,7 +21,7 @@ set -ax
 #
 # Script for ALADIN preprocessing
 # 1 Clean working direcotry
-# 2 Create boundaries
+# 2 Fetch and create boundaries
 # 3 Submit forecast
 #
 
@@ -32,17 +31,25 @@ SCRDIR=$HOMEPACK/$MYLIB/scr
 
 cd $SCRDIR || exit
 
+#
+# Loop over last and current cycle
+#
+if [ -s $SCRDIR/CYCLEDATE ]; then
+. CYCLEDATE
+else
+   DTG=`date +"%Y%m%d"`
+   HH=00
+   DTG=${DTG}$HH
+fi
+
 . ./Env_expdesc
 
+# Create directories. Clean directories
+$SCRDIR/Prepare_cycle
 
-# Clean
 cd $WRK || exit
-rm -f bd* fort.* ICMS* ELS* *.lfi BD*.gz
 
-# Create archive
-[ -s $ARCHIVE/$DTG ] || mkdir -p $ARCHIVE/$DTG
-
-# Extract boundaries from RCRa runs
+# Extract boundaries from ECMWF, RCRa or ALADIN runs
 if [ $BDLIB = "ECMWF" ] ; then
   $SCRDIR/Get_ec2aladin || exit
 else
@@ -50,16 +57,17 @@ else
 fi
 
 # Create boundaries
-if [ $BDGEN = "gl" ] ; then
-   $SCRDIR/makeLBC || exit
-elif [ $BDGEN = "fullpos" ] ; then
-   $SCRDIR/ald2ald || exit
-else
-   echo "No such option $BDGEN"
- exit
-fi
+echo "Create boundaries from host model "${HOST_MODEL}" to target model "${TRGT_MODEL}
 
+MLL=0
+while [ $MLL -le $LL ] ; do
+ $SCRDIR/${HOST_MODEL}2${TRGT_MODEL} $MLL || exit
+
+ MLL=$( expr $MLL + $BDINT )
+done
+
+# Start Forecast
 cd $SCRDIR
-llsubmit $SCRDIR/Run_aladin
+llsubmit $SCRDIR/Run_harmonie
 
 exit

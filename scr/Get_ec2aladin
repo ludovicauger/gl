@@ -5,13 +5,9 @@
 #-------------------------------
 set -x
 
-[[ -s $BDDIR ]] || mkdir -p $BDDIR/$DTG
+[[ -s $BDDIR ]] || mkdir -p $BDDIR
 
 cd $BDDIR || exit
-
-[[ -s $DTG ]] || mkdir $DTG
-
-cd $DTG || exit
 
 #
 #------------------------------

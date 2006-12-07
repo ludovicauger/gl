@@ -1,25 +1,25 @@
 #!/bin/ksh
 
 
-cd $ARCHIVE/$DTG
+cd $ARCHIVE
 
 # Archive forecasts
-ecp -o ICMSHALAD+* ec:/$USER/HIRALD/$MYLIB/$DTG/.
+ecp -o ICMSHALAD+* ec:/$USER/HARMONIE/$EXP/$DTG/.
 
 if [ $FLAG = "arome" ] ; then
-   ecp -o AROMOUT_.*  ec:/$USER/HIRALD/$MYLIB/$DTG/.
+   ecp -o AROMOUT_.*  ec:/$USER/HARMONIE/$EXP/$DTG/.
 fi
 
 # Archive logfile
-ecp -o NODE*.gz ec:/$USER/HIRALD/$MYLIB/$DTG/.
+ecp -o NODE*.gz ec:/$USER/HARMONIE/$EXP/$DTG/.
 
 # Archive verification files
-if [ -s $ARCHIVE/vfld/vfld${MYLIB}${DTG}.tar.gz ] ; then
-   ecp -o $ARCHIVE/vfld/vfld${MYLIB}${DTG}.tar.gz ec:/$USER/HIRALD/$MYLIB/vfld/.
+if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
+   ecp -o $EXTRARCH/vfld${EXP}${DTG}.tar.gz ec:/$USER/HARMONIE/$EXP/vfld/.
 fi
 
 DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
-if [ -s $ARCHIVE/vobs/vobs${DATE}.tar.gz ] ; then
-   ecp -o $ARCHIVE/vobs/vobs${DATE}.tar.gz ec:/$USER/HIRALD/$MYLIB/vobs/. 
+if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
+   ecp -o $EXTRARCH/vobs${DATE}.tar.gz ec:/$USER/HARMONIE/$EXP/vobs/. 
 fi
 

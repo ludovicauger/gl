@@ -5,9 +5,9 @@ set -ax
 # Change NEWEXP to you new experiment name
 
 NEWEXP=test_31t1
-OLDEXP=test_31t1_arome_arome
+OLDEXP=test_31t1_arome
 
-for F in Prepare_aladin Run_aladin Postp_aladin ; do
+for F in Prepare_harmonie Run_harmonie Postp_harmonie ; do
 sed "s/$OLDEXP/$NEWEXP/g" $F > wrk
 mv wrk $F
 done

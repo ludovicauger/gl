@@ -1,21 +1,20 @@
 #!/bin/ksh
+#
+# $1 = Forecast hour to be given as parameter.
+#
 
 set -ax
 ulimit -s unlimited
 
-cd $ARCHIVE/$DTG || exit
+cd $ARCHIVE || exit
 
-L=0
-while [ $L -le $LL ] ; do
 
-   LLLL=`perl -e "printf('%4.4i', '$L')"` 
-    LLL=`perl -e "printf('%3.3i', '$L')"` 
+LLLL=`perl -e "printf('%4.4i', '$1')"` 
+LLL=`perl -e "printf('%3.3i', '$1')"` 
 
-    F=ICMSHALAD+$LLLL
-   FF=${MYLIB}_${DTG}00+${LLL}H00M
+F=ICMSHALAD+$LLLL
+FF=fc${DTG}+${LLL}grib
 
-   $BINDIR/gl -p $F -o $FF -s  || exit
+$BINDIR/gl -p $F -o $FF -s  || exit
 
-   L=$( expr $L + 1 )
-
-done
+exit

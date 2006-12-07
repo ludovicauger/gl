@@ -1,8 +1,15 @@
 #!/bin/ksh
 
+#
+# Prepare boundaries from ALADIN to ALADIN
+#
+#
+# $1 = Forecast hour to be given as parameter.
+#
+
 set -ax
 
-cd $WRK || exit
+cd $WRK/bd$1 || exit
 
 #
 #
@@ -13,69 +20,43 @@ TSTEP=1800.
 NSTOP=t0
 ADVEC=eul
 
-  MM=`echo $DTG | awk '{print substr($1,5,2)}'`
-  HH=`echo $DTG | awk '{print substr($1,9,2)}'`
-DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
+MLL=`perl -e "printf('%3.3i', '$1')"` 
 
-MLL=00
-while [ $MLL -le $LL ] ; do
+# Update namelist
 
-   MLL=`perl -e "printf('%3.3i', '$MLL')"`
+cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default > fort.4
 
-   # Update namelist
+CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
-   if [ $FLAG = "arome" ] ; then
-      [[ $MLL -eq 0 ]] &&  cp $SCRDIR/nam/namelist_${CY}_ald2${FLAG}_0_default fort.4
-      [[ $MLL -ge 1 ]] &&  cp $SCRDIR/nam/namelist_${CY}_ald2${FLAG}_N_default fort.4
-   else
-      cp $SCRDIR/nam/namelist_${CY}_ald2${FLAG}_default > fort.4
-   fi 
+# Input geometry
+ln -sf  $BDCLIM/m$CM Const.Clim
 
-   CDTG=$( $BINDIR/mandtg.x $DTG + $MLL )
-   CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+# Output geometry
+ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
 
-   # Input geometry
-   ln -sf  $BDCLIM/m$CM Const.Clim
+# Get the host forecast
+ln -sf  $BDDIR/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
 
-   if [ $FLAG = "arome" ] ; then
+rm -f PXALAD* PFALAD* ncf927
+cp fort.4 namelist_$MLL
 
-      # Output geometry
-      ln -sf  $CLIMDIR/m$CM const.clim.AROME
-      ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
-      cp $SCRDIR/PRE_REAL1.nam PRE_REAL1.nam
+ln -sf $BINDIR/$MODEL $MODEL
+$MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
 
-   else
+N=`expr $MLL / $BDINT `
 
-      # Output geometry
-      ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
+N=`perl -e "printf('%3.3i', '$N')"` 
 
-   fi
+mv PFALADALADIN+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
 
-   ln -sf  $BDDIR/$DTG/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
-
-   rm -f PXALAD* PFALAD* ncf927
-   cp fort.4 namelist_$MLL
-
-   $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
-
-   if [ $FLAG = "arome" ] ; then
-      mv PFALADAROME+0000 bd$DTG+$MLL
-      [[ -s SYL_BUF_TEST.lfi ]] && mv SYL_BUF_TEST.lfi SURFXINI.lfi
-   else
-      mv PFALADALADIN+0000 bd$DTG+$MLL
-   fi
-
-   mv NODE.001_01 BD_NODE.001_01_$MLL
-   mv lola       lola_$MLL
-
-   MLL=$( expr $MLL + $BDINT )
-
-done
+mv NODE.001_01 BD_NODE.001_01_$MLL
+mv lola lola_$MLL
 
 gzip BD_NODE*
 gzip lola_*
 
-cp BD_NODE* lola_* $ARCHIVE/$DTG || exit
+cp BD_NODE* lola_* $ARCHIVE || exit
 
 rm -f PXALAD* ncf927  $DB_NODE* lola_*
 
