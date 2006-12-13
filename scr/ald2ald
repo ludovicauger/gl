@@ -24,7 +24,7 @@ MLL=`perl -e "printf('%3.3i', '$1')"`
 
 # Update namelist
 
-cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default > fort.4
+cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default fort.4
 
 CDTG=$( $BINDIR/mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`

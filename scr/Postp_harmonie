@@ -43,7 +43,7 @@ fi
 MLL=0
 while [ $MLL -le $LL ] ; do
   $SCRDIR/Makegrib $MLL || exit
-  MLL=$( expr $MLL + 1 )
+  MLL=$( expr $MLL + $ARCHINT )
 done
 
 # Archive 

@@ -9,8 +9,8 @@ CY=31t1                                 # Cycle
 MYLIB=test_${CY}                        # Pack name
 EXP=$MYLIB                              # Experiment name
 HOMEPACK=${HOMEPACK}
-SCRDIR=$HOMEPACK/${EXP}/scr             # Script directory
-NAMDIR=$HOMEPACK/${EXP}/nam             # Namelist directory
+SCRDIR=$HOMEPACK/${MYLIB}/scr           # Script directory
+NAMDIR=$HOMEPACK/${MYLIB}/nam           # Namelist directory
 BINDIR=$TEMP/ALADIN/${MYLIB}/bin        # Executable directory
 WRK=$TEMP/ALADIN/${EXP}/wrk/$DTG        # Work directory
 
@@ -24,8 +24,6 @@ BDLIB=RCRa                              # Boundary experiment, set:
                                         # Other ALADIN experiment
 BDCLIM=$TEMP/ALADIN/${BDLIB}/climate    # Boundary climate files (ald2ald,ald2aro)
 BDDIR=$TEMP/ALADIN/${BDLIB}/archive/$DTG # Boundary file directory
-#BDGEN="gl"                                # Process to generate boundaries
-                                          # gl or fullpos, fullpos is used when you couple ALADIN to ALADIN/AROME
 
 LL=24                                   # Forecast length
 BDINT=03                                # Boundary interval
