@@ -2,6 +2,8 @@
 !
 module yhlcond
 
+#ifdef ALADIN
+
 use parkind1 ,only : jprb
 
 implicit none 
@@ -104,4 +106,7 @@ real(kind=jprb) ::   snoref
 !
 ! ----------------------------------------------------------------
 !
+
+#endif
+
 end module yhlcond

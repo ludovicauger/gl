@@ -1,4 +1,5 @@
      PROGRAM ACADFA
+#ifdef ALADIN
 !
 !    #include "tsmbkind.h"
 !-----------------------------------------------------------------------------------
@@ -1706,4 +1707,5 @@ ENDDO
       WRITE(*,*) 'ACADFA ENDS on ftn10'
 
       STOP
+#endif
       END
