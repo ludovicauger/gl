@@ -209,10 +209,10 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
     ! NH   
     ! 212 press departure
-    ! 214 vertical divergence
+    ! 213 vertical divergence
     !
 
-    mlevkey(npar_mlev+1:npar_mlev+2)%ppp = (/212,214/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%ppp = (/212,213/)
     mlevkey(npar_mlev+1:npar_mlev+2)%nnn = (/001,001/)
     npar_mlev = npar_mlev + 2
 
