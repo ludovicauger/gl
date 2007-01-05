@@ -20,10 +20,10 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # Parameters list depends on the model version!
 if [[ $FLAG = "ald_h" ]] ; then
-   PARAMETERS="076,058,064,061,"
+   PARAMETERS="076,058,062,079,"
    GLFLAG="-a"
 elif [[ $FLAG = "ald_nh" ]] ; then
-   PARAMETERS="076,058,064,061,"
+   PARAMETERS="076,058,062,079,"
    GLFLAG="-a -d"
 else
    echo "No such flag here"

@@ -46,7 +46,6 @@ rm -f PXALAD* PFALAD* ncf927
 cp fort.4 namelist_$MLL
 
 ln -sf $BINDIR/$MODEL $MODEL
-export MPPEXEC="mpirun -np 1"
 $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
 
 # Number for boundary file
