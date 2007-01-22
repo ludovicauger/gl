@@ -12,7 +12,7 @@ MODULE griblist
 
  SAVE
 
- INTEGER,PARAMETER :: maxkey = 1000
+ INTEGER,PARAMETER :: maxkey = 2000
 
  TYPE (gribhead) :: glist
  SAVE glist
