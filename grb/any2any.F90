@@ -409,57 +409,63 @@ SUBROUTINE any2any(infile,outfile)
  ! Derived quantities
  !
 
- DO j=1,nreadkey
+ IF ( npppkey /= 0 ) THEN
 
-  IF (readkey(j)%pos == -1 ) THEN
+    nreadkey = nreadkey + npppkey
 
-  SELECT CASE(readkey(j)%ppp)
+    DO j=1,nreadkey
 
-  CASE(61)
+     IF (readkey(j)%pos == -1 ) THEN
+
+     SELECT CASE(readkey(j)%ppp)
+
+     CASE(61)
 
 #ifdef ALADIN
-     IF ( lread_lfi ) THEN
+        IF ( lread_lfi ) THEN
       
-     ! - AROME -
-     ! Calculate total precipitation from 
-     ! rain + snow + graupel
+        ! - AROME -
+        ! Calculate total precipitation from 
+        ! rain + snow + graupel
 
-     inkey%ppp = 061
-     inkey%lll = 000
-     inkey%ttt = 105
-     CALL print_allkeys(readkey,nreadkey)
-     CALL soft_check_key(inkey,readkey,nreadkey)
-     ikey = inkey%pos
+        inkey%ppp = 061
+        inkey%lll = 000
+        inkey%ttt = 105
+        CALL print_allkeys(readkey,nreadkey)
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        ikey = inkey%pos
 
-     inkey%ppp = 062
-     inkey%lll = 755
-     inkey%ttt = 105
-     CALL soft_check_key(inkey,readkey,nreadkey)
-     allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
-
-     inkey%ppp = 079
-     inkey%lll = 755
-     inkey%ttt = 105
-     CALL soft_check_key(inkey,readkey,nreadkey)
-     allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
-
-     inkey%ppp = 201
-     inkey%lll = 755
-     inkey%ttt = 105
-     CALL soft_check_key(inkey,readkey,nreadkey)
-     allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
-
-     ENDIF
+        inkey%ppp = 062
+        inkey%lll = 755
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
+   
+        inkey%ppp = 079
+        inkey%lll = 755
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
+   
+        inkey%ppp = 201
+        inkey%lll = 755
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
+   
+        ENDIF
 
 #endif
 
-  CASE DEFAULT
+     CASE DEFAULT
+   
+     END SELECT
 
-  END SELECT
+     ENDIF
 
-  ENDIF
+    ENDDO
 
- ENDDO
+ ENDIF
 
  !        
  ! Output to GRIB,FA or gridpoint file

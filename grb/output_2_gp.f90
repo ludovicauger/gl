@@ -56,7 +56,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
 
  IF ( ALLOCATED(ii) .AND. ALLOCATED(jj) .AND. order == 0 ) THEN
     DO i=1,outgeo%nlon
-       WRITE(10,*)i,gplat(i),gplon(i),ii(i,1),jj(i,1)
+       WRITE(10,'(I3,2F10.3,2I5)')i,gplat(i),gplon(i),ii(i,1),jj(i,1)
        WRITE(10,form)allfld(i,1,:)
     ENDDO
  ELSE
