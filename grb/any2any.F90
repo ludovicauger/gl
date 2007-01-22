@@ -199,6 +199,8 @@ SUBROUTINE any2any(infile,outfile)
        readkey(nreadkey+j)%ppp = pppkey(j)%ppp
        readkey(nreadkey+j)%lll = pppkey(j)%lll
        readkey(nreadkey+j)%ttt = pppkey(j)%ttt
+       readkey(nreadkey+j)%pos = -1
+       readkey(nreadkey+j)%name= '#'
        IF (printlev > 0 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
 
     ENDDO
@@ -431,7 +433,6 @@ SUBROUTINE any2any(infile,outfile)
         inkey%ppp = 061
         inkey%lll = 000
         inkey%ttt = 105
-        CALL print_allkeys(readkey,nreadkey)
         CALL soft_check_key(inkey,readkey,nreadkey)
         ikey = inkey%pos
 
@@ -439,7 +440,7 @@ SUBROUTINE any2any(infile,outfile)
         inkey%lll = 755
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
-        allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
+        allfld(:,:,ikey) = allfld(:,:,inkey%pos) 
    
         inkey%ppp = 079
         inkey%lll = 755
