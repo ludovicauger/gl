@@ -492,8 +492,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  &,'' ARSB2   = '',E11.4,'' STTBMIN = '',E11.4,/&
  &,'' ACBRPHIM= '',E11.4,'' ALMAVE  = '',E11.4,'' RICRET  = '',E11.4,/&
  &,'' UETEPS  = '',E11.4,/&
- &,'' ABJUMIN = '',E11.4,'' RCOFLM  = '',E11.4,&
-     &)')&
+ &,'' ABJUMIN = '',E11.4,'' RCOFLM  = '',E11.4)')&
  &ADISE,ADISI,AECLS3,AECLS4,AKN,ALD,ALPHAE,ALPHAT,ECTMIN,UCWSTAR,UDECT,&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
  &ACBRPHIM,ALMAVE,RICRET,UETEPS,AJBUMIN,RCOFLM
@@ -526,8 +525,7 @@ WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
 !     - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='(&
  & '' AGRE1   = '',E11.4,'' AGRE2   = '',E11.4,'' AGREF   = '',E11.4,/ &
- & ,'' AGRERICR= '',E11.4,'' AGREKE  = '',E11.4, &
- & )')&
+ & ,'' AGRERICR= '',E11.4,'' AGREKE  = '',E11.4)')&
  & AGRE1,    AGRE2,   AGREF,      AGRERICR, AGREKE
 
 !     - - - - - - - - - - - - - - - -

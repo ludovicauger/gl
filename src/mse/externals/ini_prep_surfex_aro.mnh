@@ -34,6 +34,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    03/2005
+!!      Y. Seity    08/2006 Corrections for NEC prepsurfex (pbs LEN/=6)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -45,7 +46,9 @@ USE MODD_IO_SURF_ARO,  ONLY : COUT, NLUOUT, &
                               NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ, &
                               NMASDEV, NEXTI, NEXTJ, NGPTOT, NGPTOTMX, MYPROC, &
                               NPROC, NGPTOTLS, NPRCIDS, NTAG, NOFFSET, &
-                              NINDX1, NINDX2, NGPTOT_CAP, LCOUNTR, LREAD
+                              NINDX1, NINDX2, NGPTOT_CAP, LCOUNTR, LREAD, &
+                              NBLOCK, NCOUNTR_TOT, LWRITE, LCOUNTW, &
+                              NCOUNTW_TOT, NCOUNTW, NCOUNT_TAG, NCOUNTR
 !
 USE MODD_SURF_PAR, ONLY : NUNDEF, XUNDEF
 !
@@ -152,7 +155,7 @@ IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> MYPROC is missing in buffer - abort'
   STOP
 END IF
-CALL READ_BUFFER('NPROC',NPROC,IRET)
+CALL READ_BUFFER('NPROC ',NPROC,IRET)
 WRITE (NLUOUT,*) 'NPROC=',NPROC
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NPROC is missing in buffer - abort'
@@ -182,7 +185,7 @@ NOFFSET=NOFFSET+NGPTOTLS(JI)
 END DO
 WRITE (NLUOUT,*) 'NOFFSET=',NOFFSET
 !
-CALL READ_BUFFER('NTAG',NTAG,IRET)
+CALL READ_BUFFER('NTAG  ',NTAG,IRET)
 WRITE (NLUOUT,*) 'NTAG=',NTAG
 IF (IRET /= 0) THEN
   WRITE (NLUOUT,'(A)') ' -> NTAG is missing in buffer - abort'
@@ -190,7 +193,7 @@ IF (IRET /= 0) THEN
 END IF
 
 ALLOCATE(NPRCIDS(NPROC))
-YNOM='NPRCIDS'
+YNOM='NPRCID'
 CALL READ_BUFFER(YNOM,NPRCIDS,IRET)
 WRITE (NLUOUT,*) 'NPRCIDS=',NPRCIDS
 IF (IRET /= 0) THEN
@@ -281,6 +284,21 @@ ZTIME  = XUNDEF
 !
 YATMFILE='                            '
 YATMFILETYPE='BUFFER'
+!
+LREAD=.TRUE.
+LCOUNTR=.TRUE.
+NCOUNTR_TOT=0
+NCOUNTR=0
+!
+LWRITE=.FALSE.
+LCOUNTW=.TRUE.
+NCOUNTW_TOT=0
+NCOUNT_TAG=0
+NCOUNTW=0
+!
+NBLOCK=1
+CALL GOTO_SURFEX(NBLOCK)
+!
 !
 CALL INIT_PGD_SURF_ATM('AROME ','PRE',YATMFILE,YATMFILETYPE, &
                        IYEAR, IMONTH, &
