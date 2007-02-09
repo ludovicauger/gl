@@ -111,6 +111,8 @@
    NBITCS=-1,
    NBITPG=-1,
    NSTRON=-1,
+   YFAL='LIQUID_WATER',
+   YFAI='SOLID_WATER',
  /
  &NAMFPC
  /
