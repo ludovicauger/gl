@@ -14,7 +14,11 @@ set -ax
 # Clean
 
 cd $WRK || exit
-rm -rf bd* fort.* ICMS* ELS* *.lfi BD*.gz
+rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz
+
+# Create directory for climate file generation
+
+[[ -s $WRK/cli ]] || mkdir -p $WRK/cli
 
 # (Re)create boundary directories
 

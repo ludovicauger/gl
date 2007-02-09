@@ -21,8 +21,9 @@ set -ax
 #
 # Script for ALADIN preprocessing
 # 1 Clean working direcotry
-# 2 Fetch and create boundaries
-# 3 Submit forecast
+# 2 Fetch or create climate file(s)
+# 3 Create boundaries
+# 4 Submit forecast
 #
 
 #
@@ -48,6 +49,10 @@ fi
 $SCRDIR/Prepare_cycle
 
 cd $WRK || exit
+
+# Create climate file(s) if needed
+
+$SCRDIR/Climate || exit
 
 # Extract boundaries from ECMWF, RCRa or ALADIN runs
 if [ $BDLIB = "ECMWF" ] ; then

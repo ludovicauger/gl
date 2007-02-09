@@ -1,10 +1,11 @@
 
-# Get YY MM DD HH from DTG
+# **** Get YY MM DD HH from DTG ****
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
+# **** General paths ****
 CY=31t1                                 # Cycle
 MYLIB=test_${CY}                        # Pack name
 EXP=$MYLIB                              # Experiment name
@@ -14,37 +15,81 @@ NAMDIR=$HOMEPACK/${MYLIB}/nam           # Namelist directory
 BINDIR=$TEMP/ALADIN/${MYLIB}/bin        # Executable directory
 WRK=$TEMP/ALADIN/${EXP}/wrk/$DTG        # Work directory
 
+# **** Paths to archive ****
 ARCHIVE=$TEMP/ALADIN/$EXP/archive/$DTG  # Archive
 EXTRARCH=$ARCHIVE/extract               # Archive for fld/obs-extractions
-CLIMDIR=$TEMP/ALADIN/${EXP}/climate     # Climate files directory
 
+# **** Path to boundary files ****
 BDLIB=RCRa                              # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
                                         # Other ALADIN experiment
-BDCLIM=$TEMP/ALADIN/${BDLIB}/climate    # Boundary climate files (ald2ald,ald2aro)
+
 BDDIR=$TEMP/ALADIN/${BDLIB}/archive/$DTG # Boundary file directory
-                                         # This should point to intermediate aladin climatefile in case of  
-                                         # hir2aro,ifs2aro processes.
+
+# **** Paths to climate files **** 
+CLIMDIR=$TEMP/ALADIN/${EXP}/climate     # Climate files directory
+BDCLIM=$TEMP/ALADIN/${BDLIB}/climate    # Boundary climate files (ald2ald,ald2aro)
+                                        # This should point to intermediate aladin  
+                                        # climate file in case of hir2aro,ifs2aro processes.
+
+CLIMDATA="ec:/rmt/clim_database"        # Location of the climate database
+
+# **** General settings ****
+TSTEP=300                               # Time step
 LL=24                                   # Forecast length
 BDINT=03                                # Boundary interval
 ARCHINT=01                              # Archive interval
 NPROC=$($GMKROOT/util/Psize)            # Number of processors
 MPPEXEC=                                # Command to run an executable
-MODEL=AROME                             # Forecast model to execute
+MODEL=AROMODB                           # Forecast model to execute
                                         # ALADIN,AROME,ALDODB,AROMODB
-
-HOST_MODEL="hir"                        # Host model, could be hir,ifs,ald
-TRGT_MODEL="ald"                        # Target model, could be ald,aro
 
 FLAG="ald_h"                            # Model/NH flag for finding right namelist etc
                                         # ald_h        Hydrostatic aladin
                                         # ald_nh   NON-Hydrostatic aladin
                                         # arome    Arome
 
-TSTEP=300                               # Time step
+# **** Nesting settings ****
+HOST_MODEL="hir"                        # Host model, could be hir,ifs,ald
+TRGT_MODEL="ald"                        # Target model, could be ald,aro
 
-export ARCHIVE EXTRARCH HOMEPACK CY MYLIB BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC
+# **** Model domain ****
+
+# NLON and NLAT should satisfy 8**a * 6**b * 5**c * 4**d * 3**e * 2**f,
+# where a-f are integers >= 0 (a can be only 0 or 1).
+
+NLON=256                                # Number of points (x)
+NLAT=288                                # Number of points (y)
+EZONE=11                                # Number of points over extension zone (x,y)
+LONC=14.0                               # Longitude of domain centre (degrees)
+LATC=59.2                               # Latitude of domain center (degrees)
+LON0=-10.0                              # Reference longitude of the projection (degrees)
+LAT0=59.2                               # Reference latitude of the projection (degrees)
+
+GSIZE=11000.                            # Grid size in meters (x,y)
+
+# Defining the truncation and C+I zone
+# C+I
+NDLUXG=`expr $NLON - $EZONE`
+NDGUXG=`expr $NLAT - $EZONE`
+
+# Truncation for linear grid 
+TMPVAR=`expr $NLON - 2`
+NMSMAX_LINE=`expr ${TMPVAR} / 2 `
+
+TMPVAR=`expr $NLAT - 2`
+NSMAX_LINE=`expr ${TMPVAR} / 2 `
+
+#Truncation for quadratic grid
+TMPVAR=`expr $NLON - 2`
+NMSMAX_QUAD=`expr ${TMPVAR} / 3 `
+
+TMPVAR=`expr $NLAT - 2`
+NSMAX_QUAD=`expr ${TMPVAR} / 3 `
+
+
+export ARCHIVE EXTRARCH HOMEPACK CY MYLIB BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC
 export HOST_MODEL TRGT_MODEL
-
+export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 

@@ -1,0 +1,557 @@
+#!/bin/ksh
+#
+#  Building the climatological files with a linear grid for 
+#  the prefered domain
+#
+#  ! For any change in the geometry, modify only the first part
+#  of the namelist file, i.e. "nam923_description".
+#
+#  
+#
+
+# Temp settings
+#DTG="2006123100"
+#. ./Env_expdesc
+#
+
+set -ax
+
+cd $WRK/cli || exit
+
+######################################
+# Check if the climate file(s) exist #
+######################################
+ 
+CDTG=$( $BINDIR/mandtg $DTG + $LL )
+CM=`echo $DTG | awk '{print substr($1,5,2)}'`
+CMEND=`echo $CDTG | awk '{print substr($1,5,2)}'`
+
+MONTHS=""
+
+if [[ ! -s $CLIMDIR/m$CM ]]
+then
+ MONTHS=${MONTHS}" "${CM}
+fi 
+
+if [[ ! -s $CLIMDIR/m$CMEND ]]
+then
+ [[ $CM -ne $CMEND ]] && MONTHS=${MONTHS}" "${CMEND}
+fi 
+
+if [[ $MONTHS = "" ]]
+then
+ echo "Climate file(s) found... exit Climate"
+ exit
+fi
+
+###############################################
+
+
+#      ***************
+#      *  NAMELISTS  *
+#      ***************
+cat << EOF > nam923_quad_description
+ &NAMCLA
+   FACZ0=0.53,
+   FENVN=1.,
+   LKEYF=.TRUE.,
+   LNEWORO=.TRUE.,
+   LNEWORO2=.FALSE.,
+   LNORO=.FALSE.,
+ /
+ &NAMDIM
+   NDGLG=$NLAT,
+   NDGUXG=$NDGUXG,
+   NSMAX=$NSMAX_QUAD
+   NDLON=$NLON,
+   NDLUXG=$NDLUXG,
+   NFLEVG=1,
+   NMSMAX=$NMSMAX_QUAD
+ /
+ &NAMGEM
+   NHTYP=0,
+   NSTTYP=1,
+   RMUCEN=1.,
+   RLOCEN=0.,
+   RSTRET=1.,
+ /
+ &NEMGEO
+   ELON0=$LON0,
+   ELAT0=$LAT0,
+   ELONC=$LONC,
+   ELATC=$LATC,
+   EDELX=$GSIZE,
+   EDELY=$GSIZE,
+ /
+EOF
+
+
+cat << EOF > nam923_description
+ &NAMCLA
+   FACZ0=0.53,
+   FENVN=1.,
+   LKEYF=.TRUE.,
+   LNEWORO=.TRUE.,
+   LNEWORO2=.FALSE.,
+   LNORO=.TRUE.,
+   NLISSP=1,
+ /
+ &NAMDIM
+   NDGLG=$NLAT,
+   NDGUXG=$NDGUXG,
+   NSMAX=$NSMAX_LINE
+   NDLON=$NLON,
+   NDLUXG=$NDLUXG,
+   NFLEVG=1,
+   NMSMAX=$NMSMAX_LINE
+ /
+ &NAMGEM
+   NHTYP=0,
+   NSTTYP=1,
+   RMUCEN=1.,
+   RLOCEN=0.,
+   RSTRET=1.,
+ /
+ &NEMGEO
+   ELON0=$LON0,
+   ELAT0=$LAT0,
+   ELONC=$LONC,
+   ELATC=$LATC,
+   EDELX=$GSIZE,
+   EDELY=$GSIZE,
+ /
+EOF
+
+cat << EOF > nam923_fixe
+ &NAEPHY /
+ &NAERAD /
+ &NAMAFN /
+ &NAMARPHY /
+ &NAMCAPE /
+ &NAMCFU /
+ &NAMCHET /
+ &NAMCHK /
+ &NAMCLB /
+ &NAMCLI /
+ &NAMCOM /
+ &NAMCT0
+   LOPT_RS6K=.TRUE.,
+   LOPT_SCALAR=.TRUE.,
+   NCONF=923,
+   CNMEXP='CLIM',
+   LECMWF=.FALSE.,
+   LELAM=.TRUE.,
+   LRPLANE=.TRUE.,
+ /
+ &NAMCT1 /
+ &NAMCUMFS /
+ &NAMCVA /
+ &NAMCVER /
+ &NAMDDH /
+ &NAMDFHD /
+ &NAMDIF /
+ &NAMDPHY /
+ &NAMDYN /
+ &NAMDYNA /
+ &NAMFA /
+ &NAMFPC /
+ &NAMFPD /
+ &NAMFPSC2 /
+ &NAMGFL /
+ &NAMGRIB /
+ &NAMHLOPT /
+ &NAMINI
+   NEINI=0,
+ /
+ &NAMIOMI /
+ &NAMIOS /
+ &NAMJFH /
+ &NAMJG /
+ &NAMLCZ /
+ &NAMLEG /
+ &NAMMCC
+   LN923=.TRUE.,
+   N923=0,
+ /
+ &NAMMCUF /
+ &NAMMTS /
+ &NAMMTT /
+ &NAMNMI /
+ &NAMNUD /
+ &NAMOPH
+   NCADFORM=1,
+ /
+ &NAMPAR0
+   MP_TYPE=2,
+   MBX_SIZE=64000000,
+   LIMP=.TRUE.,
+   LIMP_NOOLAP=.FALSE.,
+   LMPOFF=.TRUE.,
+   NOUTPUT=1,
+   NPROC=1,
+   NPRGPEW=1,
+   NPRTRV=1,
+   NPRGPNS=1,
+   NPRTRW=1,
+ /
+ &NAMPAR1
+   NCOMBFLEN=64000000,
+   LSLONDEM=.TRUE.,
+   LSPLIT=.FALSE.,
+   NSTRIN=1,
+   NSTROUT=1,
+ /
+ &NAMPARAR /
+ &NAMPHY
+   LMPHYS=.TRUE.,
+   LSOLV=.TRUE.,
+   LVGSN=.TRUE.,
+ /
+ &NAMPHY0
+   GCVPSI=0.,
+ /
+ &NAMPHY1 /
+ &NAMPHY2 /
+ &NAMPHY3 /
+ &NAMPHYDS /
+ &NAMPM3D /
+ &NAMPONG /
+ &NAMPPC /
+ &NAMRCOEF /
+ &NAMRES /
+ &NAMRGRI /
+ &NAMRINC /
+ &NAMRIP /
+ &NAMSCM /
+ &NAMSENS /
+ &NAMSIMPHL /
+ &NAMSTA /
+ &NAMSTOPH /
+ &NAMTESTVAR /
+ &NAMTLEVOL /
+ &NAMTOPH /
+ &NAMTRAJP /
+ &NAMTRANS /
+ &NAMVAR /
+ &NAMVAREPS /
+ &NAMVDOZ /
+ &NAMVFP /
+ &NAMVRTL /
+ &NAMVV1 /
+ &NAMVWRK /
+ &NAMXFU /
+ &NAMZDI /
+ &NAM_DISTRIBUTED_VECTORS /
+ &NAPHLC /
+ &NEMBICU /
+ &NEMCT0 /
+ &NEMDIM
+   NBZONG=8,
+   NBZONL=8,
+ /
+ &NEMDYN /
+EOF
+
+cat << EOF > grid6
+ &NAMCLI
+   NDATX=360,
+   NDATY=180,
+   STR=0.,
+ /
+EOF
+
+# Create all the needed namelists
+
+sed "s/ N923=0/ N923=1/" nam923_fixe > nam1
+cat nam923_quad_description nam1 > nam923_1_quad
+
+sed "s/ N923=0/ N923=1/" nam923_fixe > nam1
+cat nam923_description nam1 > nam923_1
+
+sed "s/ N923=0/ N923=2/" nam923_fixe > nam1
+cat nam923_description nam1 > nam923_2
+
+sed "s/ N923=0/ N923=3/" nam923_fixe > nam1
+cat nam923_description nam1 > nam923_3
+
+sed "s/ N923=0/ N923=4/" nam923_fixe > nam1
+cat nam923_description nam1 > nam923_4
+
+sed "s/ N923=0/ N923=5/" nam923_fixe > nam1
+cat nam923_description nam1 > nam923_5
+
+sed "s/ N923=0/ N923=6/" nam923_fixe > nam1
+cat nam923_description nam1 > nam923_6
+NB=`eval grep -n NAMCLI nam923_6 |cut -f1 -d':'`
+sed ${NB}d nam923_6 > nam923_6_2
+cat nam923_6_2 grid6 > nam923_6
+
+sed "s/ N923=0/ N923=8/" nam923_fixe > nam1
+cat nam1 nam923_description > nam923_8
+
+sed "s/ N923=0/ N923=9/" nam923_fixe > nam1
+cat nam1 nam923_description > nam923_9
+
+rm -f nam1
+
+#      *****************************
+#      * PATHS TO CLIMATE DATABASE * 
+#      *****************************
+
+cdb1=$CLIMDATA"/GTOPT030"
+cdb2=$CLIMDATA"/SURFACE_G"
+cdb3=$CLIMDATA"/N108"
+cdb5=$CLIMDATA"/SURFACE_L"
+cdb6=$CLIMDATA"/CLIM_G/v2"
+cdb8=$CLIMDATA"/abc_O3"
+cdb9=$CLIMDATA"/aero_tegen"
+
+#      ****************
+#      *  EXECUTABLE  *
+#      ****************
+
+ln -sf $BINDIR/AROMODB MASTER
+
+#      **************
+#      *  PART 0    *
+#      **************
+#
+# Filtered orography by quadratic grid with higher truncation.
+
+
+ecp ${cdb1}/Water_Percentage       Water_Percentage
+ecp ${cdb1}/Oro_Mean               Oro_Mean
+ecp ${cdb1}/Sigma                  Sigma
+ecp ${cdb1}/Nb_Peaks               Nb_Peaks
+ecp ${cdb1}/Urbanisation           Urbanisation
+ecp ${cdb1}/Dh_over_Dx_Dh_over_Dy  Dh_over_Dx_Dh_over_Dy
+ecp ${cdb1}/Dh_over_Dx_square      Dh_over_Dx_square
+ecp ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
+ecp ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
+
+mv nam923_1_quad fort.4
+
+$MPPEXEC MASTER
+codrep=$?
+
+cat NODE.001_01
+
+if [ $codrep -ne 0 ] ;then
+  echo "  >>>>>>>>>failed: part 1 "
+  exit
+fi
+
+# Rename the file containing filtered orography.
+# The name of the file is expected to be Neworog!
+
+mv Const.Clim Neworog
+
+#      **************
+#      * PART 1     *
+#      * Ororgraphy *
+#      **************
+
+mv nam923_1 fort.4
+
+$MPPEXEC MASTER
+codrep=$?
+
+cat NODE.001_01
+
+if [ $codrep -ne 0 ] ;then
+  echo "  >>>>>>>>>failed: part 1 "
+  exit
+fi
+
+
+rm -f fort.4
+rm -f Water_Percentage Oro_Mean Sigma Nb_Peaks  Urbanisation  Dh_* Hmax-HxH-Hmin_ov4    
+ls -l
+
+
+#      *********************************************************
+#      * PART 2                                                *
+#      * Surface soil and vegetation, without annual variation *
+#      *********************************************************
+
+
+ecp ${cdb2}/itp_GL   itp_GL
+ecp ${cdb2}/alb_GL   alb_GL
+ecp ${cdb2}/emi_GL   emi_GL
+ecp ${cdb2}/dps_GL   dps_GL
+ecp ${cdb2}/arg_GL   arg_GL
+ecp ${cdb2}/sab_GL   sab_GL
+ecp ${cdb2}/vgx_GL   vgx_GL
+ecp ${cdb2}/dpr_GL   dpr_GL
+
+mv nam923_2 fort.4
+
+$MPPEXEC MASTER
+codrep=$?
+
+cat NODE.001_01
+
+if [ $codrep -ne 0 ] ;then
+  echo "  >>>>>>>>>failed: part 2 "
+  exit
+fi
+
+rm -f fort.4 *_GL
+ls -l
+
+
+#      ************************************************
+#      * PART 3                                       *
+#      * Monthly climatological values, land-sea mask *
+#      ************************************************
+
+
+ecp ${cdb3}/N108_GL  N108_GL
+
+mv nam923_3 fort.4
+
+$MPPEXEC MASTER
+codrep=$?
+
+cat NODE.001_01
+
+if [ $codrep -ne 0 ] ;then
+  echo "  >>>>>>>>>failed: part 3 "
+  exit
+fi
+
+rm -f fort.4 N108_GL
+ls -l
+
+#      ************************************************************
+#      *  PARTS 4 , 5 , 6 , 8 , 9 (contains month specific data)  *
+#      ************************************************************
+
+ecp ${cdb2}/z0v_GL  z0v_GL
+ecp ${cdb2}/alv_GL  alv_GL
+ecp ${cdb2}/rsm_GL  rsm_GL
+
+
+ecp ${cdb5}/msk_HR     msk_HR
+ecp ${cdb5}/itp_HR     itp_HR
+ecp ${cdb5}/dpr_HR     dpr_HR
+ecp ${cdb5}/rsm_HR     rsm_HR
+ecp ${cdb5}/vgx_HR     vgx_HR
+ecp ${cdb5}/alv_HR     alv_HR
+ecp ${cdb5}/z0v_HR     z0v_HR
+
+ecp ${cdb6}/rel_GL.Z        rel_GL.Z
+uncompress rel_GL.Z
+
+for MM in $MONTHS
+do
+
+  mv  Const.Clim.${MM}  Const.Clim
+
+  ecp ${cdb2}/veg${MM}_GL  veg_GL
+  ecp ${cdb2}/lai${MM}_GL  lai_GL
+
+  cp nam923_4 fort.4
+
+  $MPPEXEC MASTER
+  codrep=$?
+
+  cat NODE.001_01
+
+  if [ $codrep -ne 0 ] ;then
+    echo "  >>>>>>>>>failed: part 4 "
+    exit
+  fi
+
+  rm -f fort.4 veg_GL lai_GL
+  ls -l
+
+  ecp ${cdb5}/veg_${MM}_HR    veg_HR
+  ecp ${cdb5}/lai_${MM}_HR    lai_HR
+
+  cp nam923_5 fort.4
+
+  $MPPEXEC MASTER
+  codrep=$?
+
+  cat NODE.001_01
+
+  if [ $codrep -ne 0 ] ;then
+    echo "  >>>>>>>>>failed: part 5 "
+    exit
+  fi
+
+  rm -f fort.4 veg_HR lai_HR
+  ls -l
+
+  ecp ${cdb6}/tpl_${MM}_GL.Z  tsl_GL.Z
+  ecp ${cdb6}/tpl_${MM}_GL.Z  tpl_GL.Z
+  ecp ${cdb6}/wpl_${MM}_GL.Z  wsl_GL.Z
+  ecp ${cdb6}/wpl_${MM}_GL.Z  wpl_GL.Z
+  ecp ${cdb6}/snl_${MM}_GL.Z  snl_GL.Z
+  uncompress tsl_GL
+  uncompress tpl_GL
+  uncompress wsl_GL
+  uncompress wpl_GL
+  uncompress snl_GL
+
+  cp nam923_6 fort.4
+
+  $MPPEXEC MASTER
+  codrep=$?
+
+  cat NODE.001_01
+
+  if [ $codrep -ne 0 ] ;then
+    echo "  >>>>>>>>>failed: part 6 "
+    exit
+  fi
+
+  rm -f fort.4 tsl_* tpl_* wsl_* wpl_* snl_*
+  ls -l
+
+
+  ecp ${cdb8}/abc_quadra_${MM} abc_coef
+
+  cp nam923_8 fort.4
+
+  $MPPEXEC MASTER
+  codrep=$?
+
+  cat NODE.001_01
+
+  if [ $codrep -ne 0 ] ;then
+    echo "  >>>>>>>>>failed: part 8 "
+    exit
+  else
+    echo "  OZONE OK "
+  fi
+
+  rm -f fort.4 abc_coef
+
+  ecp ${cdb9}/aero.tegen.m${MM}_GL aero_GL
+
+  cp nam923_9 fort.4
+
+  $MPPEXEC MASTER
+  codrep=$?
+                                                                                                    
+  cat NODE.001_01
+                                                                                                    
+  if [ $codrep -ne 0 ] ;then
+    echo "  >>>>>>>>>failed: part 9 "
+    exit
+  else
+    echo "  aerosols OK "
+  fi
+                                                                                                    
+  rm -f fort.4 aero_GL
+  ls -l
+
+  mv Const.Clim Const.Clim.${MM}
+  cp Const.Clim.${MM} $CLIMDIR/m${MM}
+
+done
+
+rm -f nam* grid* Const* Neworog *_HR *_GL NODE*
+exit

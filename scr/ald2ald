@@ -24,7 +24,25 @@ MLL=`perl -e "printf('%3.3i', '$1')"`
 
 # Update namelist
 
-cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default fort.4
+cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default namprov
+
+# NAMFPD
+sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
+sed "s/NLAT=NLAT/NLAT=$NLAT/g"     namprov2  > namprov3
+sed "s/GSIZE/$GSIZE/g"             namprov3  > namprov4
+sed "s/NDLUXG/$NDLUXG/g"           namprov4  > namprov5
+sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
+sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
+sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
+# NAMFPG
+sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
+sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
+sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
+sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+
+mv namprov12 fort.4
+
+rm -f namprov*
 
 CDTG=$( $BINDIR/mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
