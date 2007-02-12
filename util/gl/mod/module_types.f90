@@ -75,8 +75,9 @@ MODULE types
     INTEGER :: MM  !  6. Month
     INTEGER :: DD  !  7. Day
     INTEGER :: HH  !  8. Hour
-    INTEGER :: FF  !  9. Forecast length
-    INTEGER :: NNN ! 10. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER :: FF  !  9. Time range two
+    INTEGER :: F0  ! 10. Time range one, normally = 0
+    INTEGER :: NNN ! 11. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
     INTEGER :: POS ! 11. Position in gribfile
 
     REAL    :: fmin,fmen,fmax
@@ -199,6 +200,7 @@ MODULE types
     outkey%dd  = inkey%dd 
     outkey%hh  = inkey%hh 
     outkey%ff  = inkey%ff 
+    outkey%f0  = inkey%f0 
     outkey%nnn = inkey%nnn
     outkey%pos = inkey%pos
     outkey%fmin= inkey%fmin

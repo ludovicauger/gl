@@ -127,8 +127,10 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%key(i)%HH  = isec1(13)
     if( isec1(18).ge.02 .and. isec1(18).le.04)then
        glist%key(i)%FF=isec1(17)
+       glist%key(i)%F0=isec1(16)
     else
        glist%key(i)%FF=isec1(16)
+       glist%key(i)%F0=0
     endif
 
     glist%key(i)%NNN  = 0
@@ -152,7 +154,13 @@ SUBROUTINE gropen (lunit,gribfile)
     ! Print the vertical levels and the geometry
 
     WRITE(6,*)'Found keys ',glist%nkey
-    IF ( glist%geo%nlev > 1 ) CALL print_vlev(glist%geo%nlev+1,glist%ahalf,glist%bhalf)
+    IF ( glist%geo%nlev > 1 ) THEN
+       IF ( glist%ahalf(glist%geo%nlev) > 1. ) THEN
+          CALL print_vlev(glist%geo%nlev,glist%afull,glist%bfull)
+       ELSE 
+          CALL print_vlev(glist%geo%nlev+1,glist%ahalf,glist%bhalf)
+       ENDIF
+    ENDIF
 
     WRITE(6,*)
     WRITE(6,*)'Input geometry:'

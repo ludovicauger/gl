@@ -1,18 +1,6 @@
-c Library:ver $RCSfile: precal.F,v $, $Revision: 3.2 $ 
-c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: precal.F,v $
-c Revision 3.2  2000/02/24 09:46:42  ksm
-c ""
-c
-c Revision 3.1  1999/09/21 12:37:59  hirvda
-c RCS introduced in hirvda.
-c 
-
-C<A NAME="header"> 
       subroutine precal(nlon,nlat,nlev,fis,ps,ts,t,q,u,v,
      x                  af,bf,ah,bh,
-     x                  nlev_t_max,nlev_t,pres,fip,tp,rhp,up,vp,qp)
+     x                  nlev_t,pres,fip,tp,rhp,up,vp,qp)
 c
       implicit none
 c
@@ -31,13 +19,13 @@ c
      x     ah(nlev+1),
      x     bh(nlev+1)
       integer nlev_t_max,nlev_t
-      real   pres(nlev_t_max),
-     x        fip(nlon,nlat,nlev_t_max),
-     x         tp(nlon,nlat,nlev_t_max),
-     x         qp(nlon,nlat,nlev_t_max),
-     x        rhp(nlon,nlat,nlev_t_max),
-     x         up(nlon,nlat,nlev_t_max),
-     x         vp(nlon,nlat,nlev_t_max)
+      real   pres(nlev_t),
+     x        fip(nlon,nlat,nlev_t),
+     x         tp(nlon,nlat,nlev_t),
+     x         qp(nlon,nlat,nlev_t),
+     x        rhp(nlon,nlat,nlev_t),
+     x         up(nlon,nlat,nlev_t),
+     x         vp(nlon,nlat,nlev_t)
 c
 c-------------------------------------------------------------------------------c
 c local declarations

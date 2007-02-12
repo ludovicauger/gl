@@ -1,32 +1,32 @@
       PROGRAM fldextr
 c
-c     Extract data from HIRALM or ALADIN file
+c     Extract data from HIRALM/ALADIN or AROME file
 c     for verification
 c    
 c     Modified from HIRVDA code
 c
-c     Ulf Andrae, SMHI, 2005,2006
+c     Ulf Andrae, SMHI, 2005 - 2007
 c
 c
       use types, only : geometry,gribkey
       use rotations
       use griblist, only : glist,lgribprint,print_geo,print_gribkey
+      use namelist_control, only : printlev
 
       implicit none
+
+      real, parameter :: err_ind = -99.
 c
       real, allocatable ::
      x      fis(:,:),
      x       ps(:,:),
-     x        t(:,:,:),
-     x        q(:,:,:),
-     x        u(:,:,:),
-     x        v(:,:,:),
      x       ts(:,:),
      x      t2m(:,:),
      x     td2m(:,:),
      x      q2m(:,:),
      x     u10m(:,:),
      x     v10m(:,:),
+     x   accprt(:,:),
      x   accprl(:,:),
      x   accprc(:,:),
      x     pmsl(:,:),
@@ -34,8 +34,13 @@ c
      x     rh2m(:,:),
      x       qs(:,:),
      x       sn(:,:),
-     x       z0(:,:)
-
+     x       z0(:,:),
+     x        t(:,:,:),
+     x        q(:,:,:),
+     x        u(:,:,:),
+     x        v(:,:,:),
+     x       ph(:,:,:),
+     x       pf(:,:,:)
 c
 c
       real, allocatable :: afull(:),bfull(:),
@@ -71,14 +76,6 @@ c
 c
       integer, parameter :: nlev_t_max = 15
 
-      real fi_t(n_dim_t,nlev_t_max),
-     x     tt_t(n_dim_t,nlev_t_max),
-     x     rh_t(n_dim_t,nlev_t_max),
-     x     qq_t(n_dim_t,nlev_t_max),
-     x     uu_t(n_dim_t,nlev_t_max),
-     x     vv_t(n_dim_t,nlev_t_max),
-     x     dd_t(n_dim_t,nlev_t_max),
-     x     ff_t(n_dim_t,nlev_t_max)
 c
       real, ALLOCATABLE ::
      x     fip(:,:,:),
@@ -86,7 +83,17 @@ c
      x     qqp(:,:,:),
      x     rhp(:,:,:),
      x     uup(:,:,:),
-     x     vvp(:,:,:)
+     x     vvp(:,:,:),
+     x     fi_t(:,:),
+     x     tt_t(:,:),
+     x     rh_t(:,:),
+     x     qq_t(:,:),
+     x     uu_t(:,:),
+     x     vv_t(:,:),
+     x     dd_t(:,:),
+     x     ff_t(:,:),
+     x  u_reg_t(:,:),
+     x  v_reg_t(:,:)
 c
       real     pmsl_s(n_dim_s),
      x          t2m_s(n_dim_s),
@@ -99,17 +106,6 @@ c
      x       accprc_s(n_dim_s),
      x     u10m_reg_s(n_dim_s),
      x     v10m_reg_s(n_dim_s),
-     x           pa_s(n_dim_s),
-     x           pb_s(n_dim_s),
-     x           pc_s(n_dim_s),
-     x           pd_s(n_dim_s)
-c
-      real    u_reg_t(n_dim_t,nlev_t_max),
-     x        v_reg_t(n_dim_t,nlev_t_max),
-     x           pa_t(n_dim_t),
-     x           pb_t(n_dim_t),
-     x           pc_t(n_dim_t),
-     x           pd_t(n_dim_t)
 c
 
       integer i,j,jlev,knrec
@@ -117,6 +113,9 @@ c
       character*100 filnam
 c
       real zdd
+
+      LOGICAL :: found_any_plev = .FALSE.
+      LOGICAL :: do_temp        = .TRUE.
 
       TYPE(geometry) :: modgeo,syngeo,temgeo
       TYPE(gribkey)  :: key
@@ -137,7 +136,8 @@ c
       INTEGER            :: um_fclen 
       INTEGER            :: model
       ! model choices
-      ! 0 = HIRLAM
+      !-1 = HIRLAM new version
+      ! 0 = HIRLAM old version
       ! 1 = ALADIN
       ! 2 = UM
       ! 3 = AROME ( i.e. ALADIN+SURFEX )
@@ -161,6 +161,7 @@ c
       model     = 0
       iexclude  = 10
 c
+       printlev = 0
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -180,12 +181,15 @@ c
 
       SELECT CASE(model)
 
+      CASE(-1)
+         WRITE(6,*)'You are running any HIRLAM'
       CASE(0)
          WRITE(6,*)'You are running HIRLAM'
       CASE(1)
          WRITE(6,*)'You are running ALADIN'
       CASE(2)
          WRITE(6,*)'You are running UM'
+         do_temp = .FALSE.
       CASE(3)
          WRITE(6,*)'You are running AROME'
       CASE DEFAULT
@@ -205,7 +209,7 @@ c
 c     Open allocate and read model state file
 c
       SELECT CASE(model) 
-      CASE(0)
+      CASE(-1,0)
 
          ! HIRLAM
 
@@ -259,12 +263,19 @@ c
      x        q(modgeo%nlon,modgeo%nlat,modgeo%nlev),
      x        u(modgeo%nlon,modgeo%nlat,modgeo%nlev),
      x        v(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x      fip(modgeo%nlon,modgeo%nlat,nlev_t),
+     x      ttp(modgeo%nlon,modgeo%nlat,nlev_t),
+     x      rhp(modgeo%nlon,modgeo%nlat,nlev_t),
+     x      uup(modgeo%nlon,modgeo%nlat,nlev_t),
+     x      vvp(modgeo%nlon,modgeo%nlat,nlev_t),
+     x      qqp(modgeo%nlon,modgeo%nlat,nlev_t),
      x       ts(modgeo%nlon,modgeo%nlat),
      x      t2m(modgeo%nlon,modgeo%nlat),
      x     td2m(modgeo%nlon,modgeo%nlat),
      x      q2m(modgeo%nlon,modgeo%nlat),
      x     u10m(modgeo%nlon,modgeo%nlat),
      x     v10m(modgeo%nlon,modgeo%nlat),
+     x   accprt(modgeo%nlon,modgeo%nlat),
      x   accprl(modgeo%nlon,modgeo%nlat),
      x   accprc(modgeo%nlon,modgeo%nlat),
      x     pmsl(modgeo%nlon,modgeo%nlat),
@@ -283,14 +294,40 @@ c
       ! Init some fields
       !
 
-       q2m = 0.0
-      rh2m = 0.0
+        ps = err_ind
+      pmsl = err_ind
+       q2m = err_ind
+      rh2m = err_ind
 
       !
       ! Read model fields
       !
 
       SELECT CASE(model)
+
+      CASE(-1)
+ 
+         CALL getgrb_any(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat, 
+     x                   fis,ps,pmsl,
+     x                   ts,t2m,q2m,rh2m,
+     x                   u10m,v10m,           
+     x                   accprt,ntotal,      
+     x                   t,q,u,v,           
+     x                   fip,ttp,qqp,rhp,uup,vvp,  
+     x                   pres_t(1:nlev_t),nlev_t,   
+     x                   err_ind,
+     x                   found_any_plev)
+ 
+       IF ( modgeo%nlev > 0 ) THEN
+          afull = glist%afull
+          bfull = glist%bfull
+          ahalf = glist%ahalf
+          bhalf = glist%bhalf
+       ELSE
+          do_temp = .FALSE.
+       ENDIF
+       accprl = accprt
+       accprc = 0.
 
       CASE(0)
  
@@ -371,27 +408,34 @@ c-------------------------------------------------------------------------------
 c
 c default (missing) values in output data arrays
 c
-      do j=1,n_s
-         nn_s(j) = -99.
-         dd_s(j) = -99.
-         ff_s(j) = -99.
-         tt_s(j) = -99.
-         qq_s(j) = -99.
-         rh_s(j) = -99.
-         pp_s(j) = -99.
-         rr_s(j) = -99.
-      end do
+         nn_s = err_ind
+         dd_s = err_ind
+         ff_s = err_ind
+         tt_s = err_ind
+         qq_s = err_ind
+         rh_s = err_ind
+         pp_s = err_ind
+         rr_s = err_ind
 c
-      do j=1,n_t
-         do jlev=1,nlev_t
-            fi_t(j,jlev) = -99.
-            tt_t(j,jlev) = -99.
-            qq_t(j,jlev) = -99.
-            rh_t(j,jlev) = -99.
-            dd_t(j,jlev) = -99.
-            ff_t(j,jlev) = -99.
-         end do
-      end do
+      ALLOCATE(fi_t(n_dim_t,nlev_t),
+     x         tt_t(n_dim_t,nlev_t),
+     x         qq_t(n_dim_t,nlev_t),
+     x         rh_t(n_dim_t,nlev_t),
+     x         dd_t(n_dim_t,nlev_t),
+     x         ff_t(n_dim_t,nlev_t),
+     x         uu_t(n_dim_t,nlev_t),
+     x         vv_t(n_dim_t,nlev_t),
+     x      u_reg_t(n_dim_t,nlev_t),
+     x      v_reg_t(n_dim_t,nlev_t))
+
+      fi_t = err_ind 
+      tt_t = err_ind 
+      qq_t = err_ind 
+      rh_t = err_ind 
+      uu_t = err_ind 
+      vv_t = err_ind 
+      dd_t = err_ind 
+      ff_t = err_ind 
 c
 c-------------------------------------------------------------------------------
 C     
@@ -411,16 +455,9 @@ C     Rotations
          end do
       ENDIF
 c-------------------------------------------------------------------------------
-c calculate mean sea level pressure and 2 meter relative humidity
-c
-      IF (model /= 2 ) THEN
-         call pmslcom(ps,fis,t,ts,pmsl,
-     +        modgeo%nlon,modgeo%nlat,modgeo%nlev)
-      ENDIF
-
       SELECT CASE(model)
 
-      CASE(0,3)
+      CASE(1,3)
 
         WHERE(t2m < 200)  t2m = 277.
         WHERE(ts  < 200)  ts  = 277.
@@ -428,20 +465,37 @@ c
         WHERE(ts  > 500.) ts  = 277.
         WHERE(q2m > 500.) q2m = 1.e-6
 
-        IF ( SUM(rh2m) < 1.e-6 )
-     +  CALL relhum2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
-
-      CASE(1)
-
-        WHERE(t2m < 200) t2m = 277.
-        IF ( SUM(q2m) < 1.e-6 )
-     +  call rh2m_to_q2m(ts,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
-
-      CASE(2)
-
-        call rh2m_to_q2m(t2m,t2m,q2m,ps,rh2m,modgeo%nlon,modgeo%nlat)
-
       END SELECT
+
+c Calculate mean sea level pressure and 2 meter relative humidity
+c
+      IF ( ALL( ABS( pmsl - err_ind) < 1.e-6) ) THEN
+         call pmslcom(ps,fis,t,ts,pmsl,
+     +        modgeo%nlon,modgeo%nlat,modgeo%nlev)
+
+         ALLOCATE(ph(modgeo%nlon,modgeo%nlat,modgeo%nlev+1))
+         ALLOCATE(pf(modgeo%nlon,modgeo%nlat,modgeo%nlev))
+
+      ph(:,:,modgeo%nlev+1) = ps
+      DO j=modgeo%nlev,1,-1
+        ph(:,:,j) = ahalf(j) + bhalf(j) * ps
+        pf(:,:,j) = afull(j) + bfull(j) * ps
+      ENDDO
+
+      call mslphor(modgeo%nlon,modgeo%nlat,modgeo%nlev,
+     +             fis,pf,ph,t,q,pmsl)
+
+      DEALLOCATE(pf,ph)
+      ENDIF
+
+      IF ( ALL( ABS( q2m - err_ind) < 1.e-6) .AND.
+     +     ALL( ABS( ps  - err_ind) > 1.e-6)      ) 
+     +  call rh2m_to_q2m(t2m,q2m,ps,rh2m,
+     +                 modgeo%nlon,modgeo%nlat)
+
+      IF ( ALL( ABS( rh2m - err_ind) < 1.e-6) )
+     +  call relhum2m(ts,t2m,q2m,ps,rh2m,
+     x                modgeo%nlon,modgeo%nlat)
 
 c 
 c-------------------------------------------------------------------------------
@@ -461,7 +515,7 @@ c
 
       DEALLOCATE(t2m,rh2m,q2m,u10m,v10m,accprl,accprc)
 
-      IF ( model /= 2) then
+      IF ( do_temp ) then
 c
 c-------------------------------------------------------------------------------
 c
@@ -474,18 +528,31 @@ c-------------------------------------------------------------------------------
 c
 c vertical interpolation to pressure levels
 c
-      ALLOCATE(fip(modgeo%nlon,modgeo%nlat,nlev_t_max),
-     x         ttp(modgeo%nlon,modgeo%nlat,nlev_t_max),
-     x         rhp(modgeo%nlon,modgeo%nlat,nlev_t_max),
-     x         uup(modgeo%nlon,modgeo%nlat,nlev_t_max),
-     x         vvp(modgeo%nlon,modgeo%nlat,nlev_t_max),
-     x         qqp(modgeo%nlon,modgeo%nlat,nlev_t_max))
+      IF ( found_any_plev ) THEN
      
+         c
+         c Calculate q from rh if needed 
+         c
+
+         DO j=1,nlev_t
+           
+            IF ( ANY( ABS( qqp(:,:,j) - err_ind) < 1.e-6)  .AND.
+     x           ALL( ABS( rhp(:,:,j) - err_ind) > 1.e-6)  ) THEN
+              CALL rhtoq(ttp(:,:,j),qqp(:,:,j),pres_t(j),
+     x                   rhp(:,:,j),modgeo%nlon,modgeo%nlat)
+            ELSE
+              qqp(:,:,j) = err_ind
+            ENDIF
+         ENDDO
+      
+      ELSE
+
       call precal(modgeo%nlon,modgeo%nlat,modgeo%nlev,
      x            fis,ps,ts,t,q,u,v,
      x            afull,bfull,ahalf,bhalf,
-     x            nlev_t_max,nlev_t,pres_t,
+     x            nlev_t,pres_t(1:nlev_t),
      x            fip,ttp,rhp,uup,vvp,qqp)
+      ENDIF
 c
       DEALLOCATE(fis,ps,ts,t,q,u,v,
      x           afull,bfull,ahalf,bhalf)
@@ -504,7 +571,7 @@ c
       DEALLOCATE(fip,ttp,rhp,uup,vvp,qqp)
 
 
-      ENDIF ! model /= 2
+      ENDIF ! do_temp
 c
 c-------------------------------------------------------------------------------
 c
@@ -537,6 +604,7 @@ c
 c
             IF ( ntotal_s(j) .ge. 0. ) 
      +      nn_s(j) = float(nint(ntotal_s(j)*8.))
+
             tt_s(j) = t2m_s(j)
             pp_s(j) = pmsl_s(j)*0.01
             qq_s(j) = q2m_s(j)
@@ -556,7 +624,7 @@ c
       end do
 c
 c-------------------------------------------------------------------------------
-      IF ( model /= 2 ) then
+      IF ( do_temp ) then
 c
 c rotate TEMP winds and convert to direction and speed
 c
@@ -584,12 +652,21 @@ c
 c
             do jlev=1,nlev_t
 c
-               fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
-               rh_t(j,jlev)   =  rh_t(j,jlev)*100.
+               if ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6 )
+     x         fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
+
+               if ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6 )
+     x         rh_t(j,jlev)   =  rh_t(j,jlev)*100.
+               
+               if (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6 
+     x         .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6 ) then
+
                ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
      x                                v_reg_t(j,jlev)**2     )
                zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
                dd_t(j,jlev) = zdd*180./pi + 180.
+
+               endif
 c
             end do
 c
@@ -597,7 +674,7 @@ c
 c
       end do
 
-      endif ! model /= 2
+      endif ! do_temp
 c
 c-------------------------------------------------------------------------------
 c

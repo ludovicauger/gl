@@ -1,0 +1,51 @@
+c Library:LibName $RCSfile$, $Revision: 4604 $
+c checked in by $Author: towil $ at $Date: 2006-07-20 16:52:54 +0200 (Thu, 20 Jul 2006) $
+c $State$, $Locker$
+c $Log$
+c Revision 1.1  2005/10/25 19:15:24  cats
+c Henrik Feddersen: Horizontal reduction of pressure to mean sea level. See Newsletter 46. Thanks to Carl Fortelius.
+c
+
+C<A NAME="header">
+C  HF 3/8 2004.
+C  Gauss-Seidel iteration at boundaries (1d) and in the interior
+C  of the domain (2d).
+
+      subroutine gausiter1d(nlon,nlat,del_f,f)
+      real
+     $     del_f(nlon*nlat),
+     $     f(nlon*nlat)
+
+      nhor=nlon*nlat
+      do i=2,nlon-1
+         f(i)=0.5*(f(i+1)+f(i-1)-del_f(i))
+      enddo
+      do i=nhor-nlon+2,nhor-1
+         f(i)=0.5*(f(i+1)+f(i-1)-del_f(i))
+      enddo
+      do i=nlon+1,nhor-2*nlon+1,nlon
+         f(i)=0.5*(f(i+nlon)+f(i-nlon)-del_f(i))
+      enddo
+      do i=2*nlon,nhor-nlon,nlon
+         f(i)=0.5*(f(i+nlon)+f(i-nlon)-del_f(i))
+      enddo
+
+      return
+      end
+
+
+      subroutine gausiter2d(nlon,nlat,del_f,f)
+      real
+     $     del_f(nlon*nlat),
+     $     f(nlon*nlat)
+
+      nhor=nlon*nlat
+      do j=2,nlat-1
+         do i=2,nlon-1
+            k=i+nlon*(j-1)
+            f(k)=0.25*(f(k+1)+f(k-1)+f(k+nlon)+f(k-nlon)-del_f(k))
+         enddo
+      enddo
+
+      return
+      end

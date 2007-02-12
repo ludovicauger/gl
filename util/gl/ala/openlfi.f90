@@ -154,7 +154,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
       IF ( ilen > 500 ) THEN
         n = n + 1
         CALL find_fa(cname,t)
-        glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,k%yy,k%mm,k%dd,k%hh,k%ff,0,0,0.,0.,0.,TRIM(cname))
+        glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,k%yy,k%mm,k%dd,k%hh,k%ff,0,0,0,0.,0.,0.,TRIM(cname))
         glist%nkey   = n
 
         IF (ALLOCATED(yy)) DEALLOCATE(yy)
