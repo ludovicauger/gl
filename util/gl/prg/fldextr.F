@@ -105,7 +105,7 @@ c
      x       accprl_s(n_dim_s),
      x       accprc_s(n_dim_s),
      x     u10m_reg_s(n_dim_s),
-     x     v10m_reg_s(n_dim_s),
+     x     v10m_reg_s(n_dim_s)
 c
 
       integer i,j,jlev,knrec
@@ -530,9 +530,9 @@ c vertical interpolation to pressure levels
 c
       IF ( found_any_plev ) THEN
      
-         c
-         c Calculate q from rh if needed 
-         c
+c        c
+c        c Calculate q from rh if needed 
+c        c
 
          DO j=1,nlev_t
            
