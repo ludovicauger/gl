@@ -1,15 +1,3 @@
-c Library:ver $RCSfile: horint_t.F,v $, $Revision: 3.2 $ 
-c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: horint_t.F,v $
-c Revision 3.2  2000/02/24 09:46:42  ksm
-c ""
-c
-c Revision 3.1  1999/09/21 12:37:57  hirvda
-c RCS introduced in hirvda.
-c 
-
-C<A NAME="header"> 
       subroutine horint_t(nx,ny,nlev_t,
      x                    fip,ttp,rhp,ddp,ffp,qqp,
      x                    maxobs,nobs,

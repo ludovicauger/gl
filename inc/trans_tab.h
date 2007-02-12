@@ -94,6 +94,8 @@ trans_tab( i ) = trans('SURFPREC.EAU.GEC','SURF','PREC.EAU.GEC',1,1,062,0,105,'S
 i = i + 1
 trans_tab( i ) = trans('#'  ,' ',' '  ,1,1,061,0,105,'Total Precip.')
 i = i + 1
+trans_tab( i ) = trans('#'  ,' ',' '  ,1,1,065,0,105,'Snow Precip.')
+i = i + 1
 trans_tab( i ) = trans('SURFPREC.NEI.GEC','SURF','PREC.NEI.GEC',1,1,79,0,105,'Strat. Snow') 
 i = i + 1
 trans_tab( i ) = trans('SURFNEBUL.TOTALE','SURF','NEBUL.TOTALE',1,1,71,0,105,'TotCloud') 
@@ -470,7 +472,11 @@ trans_tab( i ) = trans('#',' ',' ',1,1 , 199,0,105,'Vegetation type')
 !
 
 i = i + 1
-trans_tab( i ) = trans('PNNNGEOPOTENTI','P','GEOPOTENTI',1,1,6,1,100,'Geo.Pot.') 
+trans_tab( i ) = trans('#'             ,' ','          ',1,1,76,1,100,'CWPATH')
+i = i + 1
+trans_tab( i ) = trans('#'             ,' ','          ',1,1,17,1,100,'Dew point')
+i = i + 1
+trans_tab( i ) = trans('PNNNGEOPOTENTI','P','GEOPOTENTI',1,1, 6,1,100,'Geo.Pot.') 
 i = i + 1
 trans_tab( i ) = trans('PNNNTEMPERATUR','P','TEMPERATUR',1,1,11,1,100,'Temp.   ') 
 i = i + 1

@@ -1,4 +1,4 @@
-ARCH   := linuxifort
+ARCH   := ibmecmwf
 
 .DELETE_ON_ERROR:
 
@@ -24,6 +24,7 @@ acadfa   : $(ROOTDIR)/$(ARCH)/bin/acadfa
 filediff : $(ROOTDIR)/$(ARCH)/bin/filediff
 dumpfld  : $(ROOTDIR)/$(ARCH)/bin/dumpfld
 htbextr  : $(ROOTDIR)/$(ARCH)/bin/htbextr
+fldextr  : $(ROOTDIR)/$(ARCH)/bin/fldextr
 
 clean: clean_gl allclean clean_arch
 

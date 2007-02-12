@@ -39,7 +39,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#')
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#')
 
     glist%nkey       = 0
     glist%allocated  = .true.
@@ -495,7 +495,8 @@ MODULE griblist
        k%MM  == g(i)%MM  .AND.  &
        k%DD  == g(i)%DD  .AND.  &
        k%HH  == g(i)%HH  .AND.  &
-       k%FF  == g(i)%FF        )
+       k%FF  == g(i)%FF  .AND.  &
+       k%F0  == g(i)%F0 )
 
       IF ( found ) THEN 
          k%pos = g(i)%pos
@@ -602,7 +603,6 @@ MODULE griblist
            glist%bhalf(j)=zsec2(zstart+2*j  )
         ENDDO
      ELSE
-        ! A and B are stored separated
         glist%ahalf=zsec2(zstart+1:zstart+glist%geo%nlev+1)
         glist%bhalf=zsec2(zstart+glist%geo%nlev+2:zstart+2*(glist%geo%nlev+1))
      ENDIF
@@ -613,7 +613,14 @@ MODULE griblist
      glist%geo%nlev =  zlength/2
      ALLOCATE(glist%afull(glist%geo%nlev))
      ALLOCATE(glist%bfull(glist%geo%nlev))
-     IF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9 ) THEN
+     IF (zsec2(zstart+isec2(12)-1)> 1.) THEN
+        ! A and B are stored mixed 
+        ! and are pressure levels
+        DO j=1,glist%geo%nlev
+           glist%afull(j)=zsec2(zstart+2*j-1)
+           glist%bfull(j)=zsec2(zstart+2*j  )
+        ENDDO
+     ELSEIF (ABS(zsec2(zstart+isec2(12)-1))< 1.e-9 ) THEN
         ! A and B are stored mixed
         DO j=1,glist%geo%nlev
            glist%afull(j)=zsec2(zstart+2*j-1)
@@ -625,6 +632,7 @@ MODULE griblist
         glist%bfull=zsec2(zstart+glist%geo%nlev+1:zstart+1+2*glist%geo%nlev)
      ENDIF
   ENDIF
+
 
   ! Set staggering depending on Centre
   SELECT CASE(isec1(2))
@@ -745,6 +753,25 @@ MODULE griblist
     CALL grib_text(key,txt)
 
     IF ( lmakemean ) THEN
+       IF ( key%f0 /= 0 ) THEN
+       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,2(A1,I4.4),1X,I3.3,1X,A30,3en13.3e2)') &
+       ' ',TRIM(prefix),' ',       &
+       key%GGG,':', &
+       key%PPP,'-', &
+       key%LLL,'-', &
+       key%TTT,'@', &
+       key%yy,  &
+       key%mm,  &
+       key%dd,  &
+       key%hh,'+', &
+       key%ff,'-', &
+       key%f0, &
+       key%nnn, &
+       txt,          &
+       key%fmin,      &
+       key%fmen,      &
+       key%fmax
+       ELSE
        WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30,3en13.3e2)') &
        ' ',TRIM(prefix),' ',       &
        key%GGG,':', &
@@ -761,7 +788,24 @@ MODULE griblist
        key%fmin,      &
        key%fmen,      &
        key%fmax
+       ENDIF
     ELSE
+       IF ( key%f0 /= 0 ) THEN
+       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,2(A1,I4.4),1X,I3.3,1X,A30)') &
+       ' ',TRIM(prefix),' ',       &
+       key%GGG,':', &
+       key%PPP,'-', &
+       key%LLL,'-', &
+       key%TTT,'@', &
+       key%yy,  &
+       key%mm,  &
+       key%dd,  &
+       key%hh,'+', &
+       key%ff,'-', &
+       key%f0, &
+       key%nnn, &
+       txt
+       ELSE
        WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30)') &
        ' ',TRIM(prefix),' ',       &
        key%GGG,':', &
@@ -775,6 +819,7 @@ MODULE griblist
        key%ff, &
        key%nnn, &
        txt
+       ENDIF
     ENDIF
 
     RETURN
