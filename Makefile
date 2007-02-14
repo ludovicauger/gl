@@ -17,7 +17,8 @@ LIBSGL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSACAD := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK_ACADFA))
 
 default: $(ROOTDIR)/$(ARCH)/bin/gl \
-         $(ROOTDIR)/$(ARCH)/bin/fldextr
+         $(ROOTDIR)/$(ARCH)/bin/fldextr \
+         $(ROOTDIR)/$(ARCH)/bin/obsextr
 
 obsextr  : $(ROOTDIR)/$(ARCH)/bin/obsextr
 acadfa   : $(ROOTDIR)/$(ARCH)/bin/acadfa

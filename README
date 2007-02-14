@@ -1,8 +1,8 @@
 ###### ###### ###### ###### ###### ###### ###### ###### ###### ######
 
-This is the HIRALD grib/fa/lfi utility gl
+This is the HARMONIE grib/fa/lfi utility gl
 
-Ulf Andrae November 2006
+Ulf Andrae, SMHI,  February 2007
 
 ###### ###### ###### ###### ###### ###### ###### ###### ###### ######
 
@@ -12,11 +12,13 @@ Find your config/config.ARCH file or write a new one
 
 Update ARCH in the beginning of the gl/Makefile
 
+On HPCE at ECMWF you shouldn't have to change anything
+
 Run "gmake"
 
 The software needs emoslib and aladin libraries, modules and includes.
-If you don't set the ALADINFLAG in your config file the FA/lfi functionality will be disabled but 
-gl can still be used to list and interpolate gribfiles
+If you don't set the ALADINFLAG in your config file the FA/lfi functionality 
+will be disabled but gl can still be used to list and interpolate gribfiles
 
 
 # USAGE:
@@ -178,12 +180,12 @@ cat > fldextr.dat << EOF
 EOF
 
       ! model choices
-      ! 0 = HIRLAM
+      !-1 = HIRLAM pressure level or model level file
+      ! 0 = HIRLAM model level file
       ! 1 = ALADIN
       ! 2 = UM ( as used by SMHI )
       ! 3 = AROME ( i.e. ALADIN+SURFEX )
       ! AROME needs both an atmospheric file and a surfex file
-
 
   ln -sf INPUTFILE fort.10
   ln -sf INPUTFILE fort.11 in case of model=3
