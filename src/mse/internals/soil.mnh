@@ -216,9 +216,9 @@ PCS(:)       = XUNDEF
 !
 PFROZEN1(:) = PWGI(:,1) / (PWGI(:,1) + PWG(:,1))
 !
-ZWSAT(:)    = PWSAT(:) - PWGI(:,2)
+ZWSAT(:)    = MAX(1E-6,PWSAT(:) - PWGI(:,2))
 !
-ZWSAT1(:)   = PWSAT(:) - PWGI(:,1)
+ZWSAT1(:)   = MAX(1E-6,PWSAT(:) - PWGI(:,1))
 !
 ZWWILT(:)   = PWWILT(:) * (ZWSAT1(:) / PWSAT(:))
 !
