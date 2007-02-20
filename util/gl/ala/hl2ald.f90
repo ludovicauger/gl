@@ -582,7 +582,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * rd1 * gconv
+ allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos) * rd1 * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  !
@@ -599,7 +599,7 @@ SUBROUTINE hl2ald(infile,outfile)
  surfkey%lll = 999
  surfkey%ttt = 105
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
+ allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
  ENDIF
