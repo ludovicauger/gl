@@ -117,7 +117,7 @@ PROGRAM htbextr
  WHERE (ps_tmp < 0.) ps_tmp=101325 
  WHERE (rh_tmp < 0.) rh_tmp=0.5 
  
- CALL rh2m_to_q2m(tt_tmp,tt_tmp,qq_s,ps_tmp,rh_tmp,n_dim_s,1)
+ CALL rh2m_to_q2m(tt_tmp,qq_s,ps_tmp,rh_tmp,n_dim_s,1)
 
  ! Set the missing qq values
  DO j=1, n_s
