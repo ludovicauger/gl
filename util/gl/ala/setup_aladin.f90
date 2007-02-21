@@ -292,6 +292,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
    readkey(i)%dd = glist%key(2)%dd
    readkey(i)%hh = glist%key(2)%hh
    readkey(i)%ff = glist%key(2)%ff
+   readkey(i)%f0 = glist%key(2)%f0
  ENDDO
  readkey%ggg = 001
  

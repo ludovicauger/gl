@@ -9,6 +9,11 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
                       err_ind,                             &
                       found_any_plev)
 
+ ! 
+ ! Read pressure of model level data for verification
+ ! Ulf Andrae, SMHI, 2007
+ !
+
  USE types
  USE griblist
 
@@ -66,18 +71,19 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
 
  TYPE(gribkey)  :: key
  TYPE(geometry) :: geo
-
- !
- ! Copy time information from the second record
- !
- 
-      key = glist%key(2)
  !
  ! -----------------------------------------------------------------------
  !
 
  !
- ! Try to read pressure level data 
+ ! Copy time information from the second record
+ !
+ 
+ key = glist%key(2)
+
+
+ !
+ ! First try to read pressure level data 
  !
 
  found_any_plev = .FALSE.
@@ -194,7 +200,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
 
 
  ! 
- ! Read surface data 
+ ! Read the surface data 
  ! 
    
  !
@@ -335,28 +341,41 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  key%ppp = 011
  key%lll = 000
  CALL gread(lunarc,nlon,nlat,key,ts)
+
  IF ( key%pos == -1 ) THEN
 
-         WRITE(6,*)'Read tiled temperature'
+     !
+     ! Surface temperature
+     ! 
 
-         DO ityp=1,ntyp
-            key%ttt = 105
-            key%ppp = 081
-            key%lll = 900 + ityp
-            CALL gread(lunarc,nlon,nlat,key,fwork(:,:,ityp))
-         ENDDO
+     DO ityp=1,ntyp
+        key%ttt = 105
+        key%ppp = 081
+        key%lll = 900 + ityp
+        CALL gread(lunarc,nlon,nlat,key,fwork(:,:,ityp))
+        IF ( key%pos == -1 ) EXIT
+     ENDDO
 
-         DO ityp=1,ntyp
-            key%ttt = 105
-            key%ppp = 011
-            key%lll = 900 + ityp
-            CALL gread(lunarc,nlon,nlat,key,twork(:,:,ityp))
-         ENDDO
+     IF ( key%pos /= -1 ) THEN
+        DO ityp=1,ntyp
+           key%ttt = 105
+           key%ppp = 011
+           key%lll = 900 + ityp
+           CALL gread(lunarc,nlon,nlat,key,twork(:,:,ityp))
+           IF ( key%pos == -1 ) EXIT
+        ENDDO
 
-         CALL grweight(nlon,nlat,ntyp,1,1,1,1,1,99.,     &
-                       twork,ts,fwork,work)
+        IF ( key%pos /= -1 ) THEN
+           CALL grweight(nlon,nlat,ntyp,1,1,1,1,1,99.,     &
+                twork,ts,fwork,work)
+        ELSE
+           ts = err_ind
+        ENDIF
+     ELSE
+        ts = err_ind
+     ENDIF
 
-      ENDIF
+ ENDIF
 
 
  !
@@ -366,4 +385,5 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  CALL pbclose(lunarc,ierr)
  
  RETURN
+
  END SUBROUTINE getgrb_any
