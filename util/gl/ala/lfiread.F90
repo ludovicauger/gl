@@ -45,7 +45,7 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
  call lfinfo(iret,lunit,TRIM(inkey%name),ilen,ipos)
 
  IF (ilen == 0 ) THEN
-    CALL print_gribkey('Could not find',inkey)
+    CALL print_gribkey(' Could not find',inkey)
     inkey%pos = -1
     RETURN
  ENDIF

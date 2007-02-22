@@ -71,6 +71,7 @@ C-----------------------------------------------------------------------
 C
 C*     5.0   READ MODEL LEVEL DATA AND SURFACE DATA
       ALLOCATE(fldwrk(glist%geo%nlon,glist%geo%nlat))
+
 C
 C     Remember that nx = nlon - nlon_e
 C     Remember that ny = nlat - nlat_e
@@ -81,7 +82,7 @@ C
       key%TTT = 105
       key%ppp = 006
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       FIS = fldwrk(1:nx,1:ny)
 
 C
@@ -98,7 +99,7 @@ C
       key%TTT = 105
       key%ppp = 001
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       PS = fldwrk(1:nx,1:ny)
       IF (MAXVAL(PS) < 100. ) PS = EXP(ps)
 C
@@ -115,7 +116,7 @@ C*                5.3.3  TEMPERATURE
 C
          key%name = '#'
          key%ppp = 011
-         CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          T(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -123,7 +124,7 @@ C*                5.3.4  HUMIDITY
 C
          key%name = '#'
          key%ppp = 051
-         CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          Q(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -131,7 +132,7 @@ C*                5.3.3  U COMPONENT
 C
          key%name = '#'
          key%ppp = 033
-         CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          U(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -139,14 +140,14 @@ C*                5.3.4  V COMPONENT
 C
          key%name = '#'
          key%ppp = 034
-         CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+         CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          V(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
       ENDDO
 
       ! Total cloud cover
       key%name = 'ATMONEBUL.TOTALE'
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
 
       !

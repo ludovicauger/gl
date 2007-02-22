@@ -80,7 +80,7 @@ C
       key%TTT = 105
       key%ppp = 006
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       FIS = fldwrk(1:nx,1:ny)
 C
 C
@@ -90,7 +90,7 @@ C
       key%TTT = 105
       key%ppp = 001
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       PS = fldwrk(1:nx,1:ny)
       IF (MAXVAL(PS) < 100. ) PS = EXP(ps)
 C
@@ -107,7 +107,7 @@ C*                5.3.3  TEMPERATURE
 C
       key%name = '#'
       key%ppp = 011
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       T(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -115,7 +115,7 @@ C*                5.3.4  HUMIDITY
 C
       key%name = '#'
       key%ppp = 051
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       Q(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -123,7 +123,7 @@ C*                5.3.3  U COMPONENT
 C
       key%name = '#'
       key%ppp = 033
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       U(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 C
@@ -131,7 +131,7 @@ C*                5.3.4  V COMPONENT
 C
       key%name = '#'
       key%ppp = 034
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       V(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
 
@@ -143,7 +143,7 @@ C
       key%TTT = 105
       key%ppp = 011
       key%lll = 002
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       T2M = fldwrk(1:nx,1:ny)
 C
 C
@@ -153,7 +153,7 @@ C
       key%TTT = 105
       key%ppp = 052
       key%lll = 002
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       RH2M = fldwrk(1:nx,1:ny)
 
 C
@@ -163,7 +163,7 @@ C
       key%TTT = 105
       key%ppp = 033
       key%lll = 010
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       U10M = fldwrk(1:nx,1:ny)
 C
 C
@@ -173,7 +173,7 @@ C
       key%TTT = 105
       key%ppp = 034
       key%lll = 010
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       V10M = fldwrk(1:nx,1:ny)
 C
 C
@@ -183,7 +183,7 @@ C
       key%TTT = 105
       key%ppp = 062
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       ACCPRL = fldwrk(1:nx,1:ny)
 C
 C*             5.8.2  large scale snow
@@ -192,7 +192,7 @@ C
       key%TTT = 105
       key%ppp = 079
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
 C 
 C*             5.9.1  convective precipitation
@@ -201,7 +201,7 @@ C
       key%TTT = 105
       key%ppp = 063
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       ACCPRC = fldwrk(1:nx,1:ny)
 C
 C*             5.9.2 Convective snow
@@ -210,7 +210,7 @@ C
       key%TTT = 105
       key%ppp = 078
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       ACCPRC = ACCPRC + fldwrk(1:nx,1:ny)
 C
 C
@@ -220,7 +220,7 @@ C
       key%TTT = 105
       key%ppp = 011
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       TS = fldwrk(1:nx,1:ny)
 
       IF (key%pos == -1 ) THEN
@@ -230,7 +230,7 @@ C
             key%TTT = 105
             key%ppp = 081
             key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             fwork(:,:,ityp) = fldwrk(1:nx,1:ny)
          ENDDO
 
@@ -239,7 +239,7 @@ C
             key%TTT = 105
             key%ppp = 011
             key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             twork(:,:,ityp) = fldwrk(1:nx,1:ny)
          ENDDO
 
@@ -252,7 +252,7 @@ C
       key%TTT = 105
       key%ppp = 066
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       SN = fldwrk(1:nx,1:ny)
 
       IF (key%pos == -1 ) THEN
@@ -262,7 +262,7 @@ C
             key%TTT = 105
             key%ppp = 081
             key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             fwork(:,:,ityp) = fldwrk(1:nx,1:ny)
          ENDDO
 
@@ -271,7 +271,7 @@ C
             key%TTT = 105
             key%ppp = 066
             key%lll = 900 + ITYP
-            CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+            CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
             twork(:,:,ityp) = fldwrk(1:nx,1:ny)
          ENDDO
 
@@ -284,14 +284,14 @@ C
       key%name = '#'
       key%ppp = 083
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       Z0 = fldwrk(1:nx,1:ny)
 
       key%TTT = 105
       key%name = '#'
       key%ppp = 071
       key%lll = 000
-      CALL FREAD(LUNARC,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
 
 C
