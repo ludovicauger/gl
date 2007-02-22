@@ -12,6 +12,14 @@ C  Nabla^2 of f at constant geopotential corresponding to specified
 C  reference level or nlev-3, whichever is closer to the ground.
 
       subroutine nabla2hlev(nlon,nlat,nlev,reflev,reffld,f,del_f)
+
+      implicit none
+
+      integer 
+     $     nlon,nlat,nlev,nhor,i,i2,ilev,jlev,j,k
+
+      real
+     $     reflev,zref,z1
       real
      $     reffld(nlon*nlat,nlev),
      $     f(nlon*nlat,nlev),
