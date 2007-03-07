@@ -364,7 +364,7 @@ c
      x            qs,sn,z0,ntotal,
      x            key,
      x            afull,bfull,ahalf,bhalf,
-     x            lunarc)
+     x            lunarc,err_ind)
 
 #endif ALADIN
 
@@ -455,18 +455,6 @@ C     Rotations
          end do
       ENDIF
 c-------------------------------------------------------------------------------
-      SELECT CASE(model)
-
-      CASE(1,3)
-
-        WHERE(t2m < 200)  t2m = 277.
-        WHERE(ts  < 200)  ts  = 277.
-        WHERE(t2m > 500.) t2m = 277.
-        WHERE(ts  > 500.) ts  = 277.
-        WHERE(q2m > 500.) q2m = 1.e-6
-
-      END SELECT
-
 c Calculate mean sea level pressure and 2 meter relative humidity
 c
       IF ( ALL( ABS( pmsl - err_ind) < 1.e-6) ) THEN

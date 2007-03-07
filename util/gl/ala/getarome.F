@@ -4,7 +4,7 @@
      x                    qs,sn,z0,ntotal,
      x                    key,
      X                    AFULL,BFULL,AHALF,BHALF,
-     X                    LUNARC)
+     X                    LUNARC,ERR_IND)
 C
 
       USE TYPES
@@ -20,6 +20,8 @@ C
       INTEGER ntyp,ityp
       PARAMETER(ntyp=5)
       INTEGER NLEV,NX,NY
+
+      REAL ERR_IND
       REAL FIS(NX,NY),         PS(NX,NY),
      X       T(NX,NY,NLEV),     Q(NX,NY,NLEV),
      X       u(NX,NY,NLEV),     v(NX,NY,NLEV),
@@ -82,6 +84,7 @@ C
       key%TTT = 105
       key%ppp = 006
       key%lll = 000
+      fldwrk  = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       FIS = fldwrk(1:nx,1:ny)
 
@@ -99,6 +102,7 @@ C
       key%TTT = 105
       key%ppp = 001
       key%lll = 000
+      fldwrk  = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       PS = fldwrk(1:nx,1:ny)
       IF (MAXVAL(PS) < 100. ) PS = EXP(ps)
@@ -116,6 +120,7 @@ C*                5.3.3  TEMPERATURE
 C
          key%name = '#'
          key%ppp = 011
+         fldwrk  = err_ind
          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          T(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
@@ -124,6 +129,7 @@ C*                5.3.4  HUMIDITY
 C
          key%name = '#'
          key%ppp = 051
+         fldwrk  = err_ind
          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          Q(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
@@ -132,6 +138,7 @@ C*                5.3.3  U COMPONENT
 C
          key%name = '#'
          key%ppp = 033
+         fldwrk  = err_ind
          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          U(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
@@ -140,6 +147,7 @@ C*                5.3.4  V COMPONENT
 C
          key%name = '#'
          key%ppp = 034
+         fldwrk  = err_ind
          CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
          V(:,:,ILEV) = fldwrk(1:nx,1:ny)
 C
@@ -147,6 +155,7 @@ C
 
       ! Total cloud cover
       key%name = 'ATMONEBUL.TOTALE'
+      fldwrk   = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
 
@@ -174,6 +183,7 @@ C
       key%ppp = 011
       key%lll = 002
       key%TTT = 105
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       T2M = fldwrk
 C
@@ -185,6 +195,7 @@ C
       key%ppp = 051
       key%lll = 002
       key%TTT = 105
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       Q2M = fldwrk
 
@@ -196,6 +207,7 @@ C
       key%ppp = 052
       key%lll = 002
       key%TTT = 105
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       RH2M = fldwrk
 
@@ -206,6 +218,7 @@ C
       key%ppp = 033
       key%lll = 010
       key%TTT = 105
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       U10M = fldwrk
 C
@@ -216,6 +229,7 @@ C
       key%ppp = 034
       key%lll = 010
       key%TTT = 105
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       V10M = fldwrk
 C
@@ -226,6 +240,7 @@ C
       key%TTT = 105
       key%ppp = 062
       key%lll = 755
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       ACCPRL = fldwrk
 
@@ -233,6 +248,7 @@ C
       key%TTT = 105
       key%ppp = 079
       key%lll = 755
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       ACCPRL = ACCPRL + fldwrk
 
@@ -240,6 +256,7 @@ C
       key%TTT = 105
       key%ppp = 201
       key%lll = 755
+      fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       ACCPRL = ACCPRL + fldwrk
       ACCPRC = 0.
