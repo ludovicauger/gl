@@ -14,6 +14,7 @@
 #            $3 : binary name
 #            $4 : file containing the ordered list of system libraries to load
 #            $5 : file containing the loader name and loading options
+#            $6 : "ODBGLUE" if needed
 #
 #    Environment variables :
 #    ---------------------
@@ -46,7 +47,6 @@ if [ $(echo $LNK_MULDEFS | grep -c zmuldefs) -ne 0 ] ; then
 else
   VPP_CONSTRAINT=0
 fi
-
 jj=0
 if [ -s $2 ] ; then
   echo "Top libraries actually used :"
@@ -96,6 +96,53 @@ for file in $1 ; do
     echo "Warning: no file $file"
   fi
 done
+# Add odbglue if needed : the test below is quite critical
+# to find if the current release is older thant CY32
+# alas, world is not perfect if [ ! -f $MKTOP/$GMKMAIN/odb/lib/Codb_set_entrypoint.o ] ; then
+if [ "$6" = "ODBGLUE" ] ; then
+if [ ! -f $MKTOP/*/odb/lib/PREODB_static_init.c ] ; then
+  unset list_of_labels
+  cat $2 | $AWK -F "/" '{print $NF}' | grep "^lib" | grep "\-odb\." | grep "\.a$" | cut -c4- | cut -d "-" -f1 | sort -u > .found_stamps
+		if [ -s .found_stamps ] ; then
+    \rm -f .possible_bases
+	  	for stamp in $(cat .found_stamps 2>/dev/null) ; do
+      cat $GMKROOT/libs/odb/${stamp}- >> .possible_bases
+    done
+    for label in $(\ls -1 $MKTOP/*/odb/ | grep "^ddl\." | cut -d "." -f2- | sort -u) ; do
+			  	if [ $(grep -c $label .possible_bases) -ne 0 ] ; then
+#       Main packs : search in $GMKUNSX :
+        if [ -f $MKTOP/$GMKUNSX/$GMKUNSX_VERBOOSE/${label}_Sstatic.c ] ; then
+          list_of_labels="$list_of_labels $label"
+#       User packs : search in ~/$GMKMAIN/$GMKUNSX :
+        elif [ -d $MKTOP/$GMKMAIN ] ; then
+          MAINGMKUNSX=$(\ls -l $MKTOP/$GMKMAIN | $AWK '{print $NF}')/../$GMKUNSX
+          if [ -f $MAINGMKUNSX/$GMKUNSX_VERBOOSE/${label}_Sstatic.c ] ; then
+            list_of_labels="$list_of_labels $label"
+          fi
+        fi
+      fi
+    done
+  fi
+		\rm -f .possible_bases .found_stamps
+  if [ "$list_of_labels" ] ; then
+    ii=$(($ii+1))
+    entry[$ii]=./_odb_glue.o
+    echo glue bases $list_of_labels
+    export ODB_CC=$VCCNAME
+    $GMKROOT/aux/create_odbglue.sh $list_of_labels
+  elif [ $VPP_CONSTRAINT -eq 1 ] ; then
+    ii=$(($ii+1))
+    entry[$ii]=./_odb_glue.o
+    if [ -f $MKTOP/$GMKMAIN/odb/*/_odb_glue.o ] ; then
+      echo Copy _odb_glue.o from main pack.
+      cp $MKTOP/$GMKMAIN/odb/*/_odb_glue.o .
+    else
+      echo Cannot find any _odb_glue.o !!
+    fi
+  fi
+fi
+fi
+#
 if [ $ii -eq 0 ] ; then
   echo "Can t find any entry object file $1 !!"
   touch $ICS_ERROR
@@ -103,7 +150,7 @@ if [ $ii -eq 0 ] ; then
   exit
 else
   $AR -qvs ./lib[0].a ${entry[*]}
-  \rm ${entry[*]}
+  \rm -f ${entry[*]}
 fi
 
 echo
@@ -239,7 +286,7 @@ else
   $AR x ./lib[0].a
 fi
 
-MYLOAD="$MYLOAD $MY_MAP $LNK_MULDEFS -o $3 $LNK_STARTG $listoflibs $LNK_ENDG $(echo $(cat $4))"
+MYLOAD="$MYLOAD $MY_MAP $LNK_MULDEFS $LNK_STARTG $listoflibs $LNK_ENDG $(echo $(cat $4))"
 echo
 echo $MYLOAD
 #
@@ -247,24 +294,24 @@ echo $MYLOAD
 touch now
 sleep 1
 $MYLOAD 2> .stderr 1> .stdout
-if  [ $ICS_ECHO -ge 2 ] ; then
+if [ ! -f a.out ] ; then
+  cat .stderr .stdout 2>/dev/null
+  touch $ICS_ERROR
+elif  [ $ICS_ECHO -ge 2 ] || [ "$MY_MAP" ] ; then
   cat .stdout 2>/dev/null
 fi
 if [ "$MY_MAP" ] ; then
-  find * -name "*" \( ! -type d \) -newer $MyTmp/now -print | xargs cat 2>/dev/null
-  if [ -s .stdout ] ; then
-    cat .stdout
-  fi
+  find * -name "*" \( ! -type d \) -newer $MyTmp/now -print | grep -v "a\.out" | xargs cat 2>/dev/null
 fi
 #
 echo
-if [ -f $3 ] ; then
-  /bin/ls -l $3
+if [ -f a.out ] ; then
+  set -x
+  \mv a.out $3
+  set +x
   cd $GMKWRKDIR
   \rm -rf loadpack
 else
-  cat .stderr 2>/dev/null
-  touch $ICS_ERROR
   cd $GMKWRKDIR
   \rm -rf loadpack
   exit 1

@@ -61,7 +61,7 @@ for target in $*; do
       \rm -rf $target
       if [ $(echo $target | grep -c "/") -eq 0 ] ; then
         \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.gmkpack/$(basename $SHELL)rc
-        grep -v "alias $1='cd \$HOMEPACK/$1;ls -l'" $HOME/.gmkpack/$(basename $SHELL)rc > $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
+        grep -v "alias $1='cd \$HOMEPACK/$1" $HOME/.gmkpack/$(basename $SHELL)rc > $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
       fi
     else
      \echo "pack $target not removed."

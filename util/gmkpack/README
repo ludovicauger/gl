@@ -87,6 +87,24 @@
    future usage. This should be the sign that your main pack is "good for
    publication".
 
+Changes in version 6.2.2 :
+------------------------
+- change the linker for pregpssol
+- fix a bug in rmpack
+- fix a bug in the linking step of IOASSIGN since the ODB-glue solution
+- executables are now linked in the temorary directory, then moved to the
+  destination directory : this should prevent at least from making truncated
+  executables if time limit is reached at linking time.
+
+Changes in version 6.2.1 :
+------------------------
+- Adapt linking step with the ODB-glue solution (quick & dirty)
+- fix a bug which could make gmkpack fail with a large liste of sql files
+- fix the list of low-level libraries to load for executable pregpssol (IBM problem)
+- fix the list of libraries to load for ioassign (IBM problem)
+- provide configuration for NEC SX8R at Meteo-France
+- remove obsolete option -O
+
 Changes in version 6.2 :
 ----------------------
 - Support for NEC SX (cross-compiler used)

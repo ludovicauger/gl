@@ -92,21 +92,21 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
                   if [ -f $LIBRARY ] ; then
                     echo "${LIBRARY}" >> $MyTmp/all_libs.list
                   else
-	            echo "ERROR : archive failed !"
+	                   echo "ERROR : archive failed !"
                   fi
                 else
                   if [ "$LD_USR07" ] ; then
                     echo "WARNING : compilation failed ! The background library below will be used:"
                     echo "$LD_USR07"
-		  else
+              		  else
                     echo "ERROR : compilation failed !"
                   fi
-	        fi
-	        cd ..
+	               fi
+	               cd ..
               else
                 echo "ERROR : no blacklist file \"${BLACKLIST}\" could be found"
               fi
-	    else
+	           else
               echo "WARNING : no blacklist file \"${BLACKLIST_CODE}\" in pack"
             fi
           else
@@ -148,7 +148,12 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
 #       $3 : binary name
 #       $4 : ordered list of system libraries
 #       $5 : loader name and loading options
-        $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load
+#       $6 : "ODBGLUE" if needed
+        if [ $(grep -c odb $GMKROOT/link/$binary/projlist) -eq 0 ] ; then
+          $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load "NOGLUE"
+        else
+          $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load "ODBGLUE"
+        fi
         if [ -f $ICS_ERROR ] ; then
           \echo "Abort load."
           \echo $executable >> $MyTmp/missing_executables

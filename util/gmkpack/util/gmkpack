@@ -10,7 +10,7 @@
 #    Usage :  gmkpack -r release [-u target-pack] [-b branch] [-a]
 #    -----            [-v reference-pack-version] [-l compiler-label]
 #                     [-o compiling-flag] [-f alternative_rootpack]
-#                     [-p program] [-m] [-O] [-n local-pack-version]
+#                     [-p program] [-m] [-n local-pack-version]
 #                     [-s]
 #
 #
@@ -23,7 +23,6 @@
 #                  -f = alternative rootpack directory
 #                  -p = program name for the compilation script
 #                  -m = mode ( = "quiet" <=> create compilation script only)
-#                  -O = Observations handling libraries requested
 #                  -a = to create a main (administrative) pack
 #                  -n = version number of the local pack
 #                  -s = script for system programs compilation
@@ -34,7 +33,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/mrpm/mrpm602/bin/gmkpack.6.2/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.2.2/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 #-----------------------------------------------------------------------
@@ -139,7 +138,6 @@ LIBOPT=$GMK_OPTIM
 FROM=$ROOTPACK
 PROGRAMS=
 MODE=normal
-export ODBETAL=
 MAINPACK=
 NEXT=
 PROGSYS=
@@ -177,7 +175,6 @@ do
    f)  FROM=$OPTARG;;
    p)  PROGRAMS=$OPTARG;;
    m)  MODE=quiet;;
-   O)  ODBETAL=yes;;
    n)  NEXT=$OPTARG;;
    a)  MAINPACK=yes;;
    s)  PROGSYS=yes;;
@@ -220,7 +217,6 @@ if [ $errflg -ne 0 ] ; then
      echo "$USAGE_f" >&2
      echo "$USAGE_p" >&2
      echo "$USAGE_m" >&2
-     echo "$USAGE_O" >&2
      echo "$USAGE_a" >&2
      echo "$USAGE_n" >&2
      echo "$USAGE_s" >&2
@@ -670,9 +666,6 @@ if [ "$MODE" = "normal" ] ; then
       Text="$Text -n $VERSUS"
     fi
     Text="$Text -l $LIBFRT -o $LIBOPT"
-    if [ "$ODBETAL" ] ; then
-      Text="$Text -O"
-    fi
     if [ "$PROGSYS" ] ; then
       Text="$Text -s"
     fi
@@ -826,9 +819,6 @@ for binary in $(cat $GMKWRKDIR/binary_list 2>/dev/null) ; do
   fi
   cat $dir/projlist >> $GMKWRKDIR/memory 2>/dev/null
 done 
-if [ "$ODBETAL" ] ; then
-  cat $GMKROOT/conf/obs_projects >> $GMKWRKDIR/memory
-fi
 if [ -s $GMKWRKDIR/memory ] ; then
   sort -u $GMKWRKDIR/memory > $GMKWRKDIR/memory.su
   if [ $(comm -12 $GMKWRKDIR/memory.su $GMKWRKDIR/obs_projlist | wc -l) -eq 0 ] ; then

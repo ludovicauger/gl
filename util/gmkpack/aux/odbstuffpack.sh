@@ -115,7 +115,7 @@ fi
 grep "\.ddl$" $packlist > ddlfiles.list
 
 # move dummy static_init files to "unsatisfied external reference directory"
-# -------------------------------------------------------------------------
+# ------------------------------------------------------------------------
 #
 if [ -s ddlfiles.list ] ; then
   unset EGREPLIST
@@ -128,63 +128,39 @@ if [ -s ddlfiles.list ] ; then
   if [ -s dummystatic.list ] ; then
     echo
     echo WARNING : the following precomputed dummy static_init files
-# I give up for this clever trick below because compilation might fail on them
-#    echo will be moved and renamed as regular Sstatic dummies in the
     echo will be replaced by regular Sstatic dummies in the
     echo $GMKUNSX/$GMKUNSX_VERBOOSE directory:
     cat dummystatic.list
-# include path
-#    touch incdir.tmp
-#    for ddlelement in $(cat ddlfiles.list) ; do
-#      project=$(echo $ddlelement | cut -d"/" -f1)
-#      \rm -f filtered_incdir
-#      for branch in $(cat $TARGET_PACK/.gmkview) ; do
-#        link=$(\ls -ld $MKTOP/$branch | $AWK '{print $NF}')
-#        for include in $(find $link/$project -name "*.h" -follow -depth -print 2>/dev/null) ; do
-#          dir=$(dirname $include)
-#          if [ $(grep -c $dir incdir.tmp) -eq 0 ] ; then
-#            echo $dir >> incdir.tmp
-#          fi
-#        done
-#       Filter system directories
-#        for dir in \
-#          postodb \
-#          ddl.POSTODB \
-#          ddl.PREODB \
-#          prescreen \
-#          ddl.PRESCREEN \
-#          y2k.obsolete \
-#          examples \
-#          ddl \
-#          build \
-#          build_mf \
-#          compiler \
-#          scripts \
-#          doc \
-#          man \
-#          perl \
-#          bintmp \
-#          flags \
-#          odbsql \
-#          odbdummy \
-#          ; do
-#          echo odb/$dir >> sysdir
-#        done
-#        sort -u sysdir > sysdir.su
-#        comm -23 incdir.tmp sysdir.su >> filtered_incdir
-#      done
-#    done
-#    sed "s/^/${MODINC}/g" filtered_incdir > incdir
-#    \rm -f filtered_incdir incdir.tmp sysdir.su
     for file in $(cat dummystatic.list) ; do
       locfile=$(basename $file)
       label=$(echo $locfile | cut -d"_" -f1)
       outfile=$TARGET_PACK/$GMKSRC/$GMKUNSX/$GMKUNSX_VERBOOSE/${label}_Sstatic.c
       echo "void ${label}_static_init() { printf(\"${label}_static_init : dummy subroutine by gmkpack\\\n\"); return; }" > $outfile
-#      $CPP -P $MACROS_CC $(echo $(cat incdir 2>/dev/null)) $MKMAIN/$file > $outfile
     done
     comm -23 $packlist dummystatic.list >  packlist.upd
     \mv packlist.upd $packlist
+  else
+# since odbglue, make then anyhow as a quick&dirty adaptation. later the 
+# executables should come with configuration files telling which databases to link.
+    echo
+    echo WARNING : the following dummy static_init files
+    echo will be computed beside odbglue as a temporary solution, in
+    echo $GMKUNSX/$GMKUNSX_VERBOOSE directory:
+    grep "\.ddl$" $packlist | sort -u | 
+    for file in $(grep "\.ddl$" $packlist | sort -u) ; do
+      label=$(basename $file .ddl)
+      outfile=$TARGET_PACK/$GMKSRC/$GMKUNSX/$GMKUNSX_VERBOOSE/${label}_Sstatic.c
+      echo "void ${label}_static_init() { printf(\"${label}_static_init : dummy subroutine by gmkpack\\\n\"); return; }" > $outfile
+      echo ${label}_static_init.c
+    done
+# Add odbglue if needed : the action below is quite critical
+# to find if the current release is older than CY32
+# there should be an object file Codb_set_entrypoint.o after the compilation
+    if [ $(grep -c "Codb_set_entrypoint\.c" $packlist) -ne 0 ] ; then
+      echo Now ignored : Codb_set_entrypoint.c
+      grep -v "Codb_set_entrypoint\.c" $packlist > packlist.upd
+      \mv packlist.upd $packlist
+    fi
   fi
 fi
 
@@ -414,9 +390,10 @@ if [ -s sql_requests ] ; then
           \rm -rf odbstuffpack
           exit 1
         fi
-        if [ -f *.sql ] ; then
-          echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label *.sql"
-          for file in *.sql ; do
+        sql_list=$(\ls *.sql)
+        if [ "$sql_list" ] ; then
+          echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label $sql_list"
+          for file in $sql_list ; do
             if [ $ICS_ECHO -le 2 ] ; then
               echo $file ...
               $ODB98NAME $ODBFLAGS -i -s -S -w -l $label $file 1>/dev/null
