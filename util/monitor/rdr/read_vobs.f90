@@ -91,9 +91,9 @@ SUBROUTINE read_vobs
           READ(lunin,*,iostat=ierr)istnr,lat,lon,	&
           height,val
 
-          IF (print_read > 1 ) WRITE(6,*)'READ'
-          IF (print_read > 1 ) WRITE(6,*)istnr,lat,lon,height,val
-          IF (print_read > 1 ) WRITE(6,*)
+      !    IF (print_read > 1 ) WRITE(6,*)'READ'
+      !    IF (print_read > 1 ) WRITE(6,*)istnr,lat,lon,height,val
+      !    IF (print_read > 1 ) WRITE(6,*)
 
           IF (ierr  /= 0) CYCLE READ_STATION_OBS
 
@@ -141,6 +141,8 @@ SUBROUTINE read_vobs
           !
 
           i = obs(stat_i)%ntim + 1
+
+          IF ( print_read > 1 ) WRITE(6,*)'STATION ',stat_i,obs(stat_i)%stnr
 
           ALLOCATE(obs(stat_i)%o(i)%date)
           ALLOCATE(obs(stat_i)%o(i)%time)
@@ -193,7 +195,7 @@ SUBROUTINE read_vobs
 
  ENDDO TIME_LOOP
 
- IF (print_read > 0 ) WRITE(6,*) 'FOUND TIMES OBS',obs(1)%ntim
+ WRITE(6,*) 'FOUND TIMES OBS',obs(1)%ntim
 
  DO i=1,maxstn
     obs(i)%active = ( obs(i)%ntim > 0 )
