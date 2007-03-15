@@ -22,6 +22,16 @@ MODULE griblist
  LOGICAL :: lmakemean    = .false.
  LOGICAL :: do_set_ksec  = .true.
 
+ ! MARS specifics
+
+ LOGICAL :: set_mars = .TRUE.
+
+ INTEGER :: mclass   = 0
+ INTEGER :: mtype    = 0
+ INTEGER :: mstream  = 0
+
+ CHARACTER(LEN=4) :: mexp =''
+
  CONTAINS
 
  !
@@ -461,6 +471,15 @@ MODULE griblist
     IF ( geo%arakawa /= '#' ) WRITE(6,*)'Grid staggering is of type arakawa:',geo%arakawa
 
     WRITE(6,*)
+
+    IF ( .NOT. set_mars ) THEN
+       WRITE(6,*)'MARS information in file '
+       WRITE(6,*)'class  :',mclass
+       WRITE(6,*)'type   :',mtype
+       WRITE(6,*)'stream :',mstream
+       WRITE(6,*)'exp    : ',mexp
+       WRITE(6,*)
+    ENDIF
 
     RETURN
  END SUBROUTINE print_geo

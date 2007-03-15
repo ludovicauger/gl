@@ -51,6 +51,8 @@ SUBROUTINE gropen (lunit,gribfile)
 
  glist%geo%nlev = 0
 
+ set_mars = .TRUE.
+
  !
  ! Loop over all fields in the file
  ! Extract information about geometry
@@ -98,6 +100,17 @@ SUBROUTINE gropen (lunit,gribfile)
 
        CALL get_vertical_levels
 
+    ENDIF
+
+    ! Set MARS information if present
+    
+    IF ( isec1(41) /= 0 .AND. set_mars ) THEN
+       mclass   = isec1(38)
+       mtype    = isec1(39)
+       mstream  = isec1(40)
+       mexp     = TRANSFER(isec1(41),mexp)
+       set_mars = .FALSE.
+       
     ENDIF
 
     !
