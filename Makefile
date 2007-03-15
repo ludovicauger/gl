@@ -1,4 +1,4 @@
-ARCH   := ecgate
+ARCH   := ibmecmwf
 
 .DELETE_ON_ERROR:
 
