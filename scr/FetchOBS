@@ -22,7 +22,7 @@ VERINT=01
 
 
 # Get station list
-ln -fs $SCRDIR/ewglam.list .
+ln -fs $SCRDIR/synop.list ewglam.list
 ln -fs $SCRDIR/temp.list .
 
 

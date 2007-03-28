@@ -27,7 +27,7 @@ cat > fldextr.dat << EOF
  /
 EOF
 
-ln -fs $SCRDIR/ewglam.list .
+ln -fs $SCRDIR/synop.list ewglam.list
 ln -fs $SCRDIR/temp.list .
 
 HH=`echo $DTG | awk '{print substr($1,10,2)}'`
