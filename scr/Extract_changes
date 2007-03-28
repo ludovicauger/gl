@@ -1,0 +1,27 @@
+#!/bin/ksh
+#
+# This script extract the changes in the repository from changeset 4796 to
+# present. I.e. the change between a clean CY31T1 and the updates in the
+# repository.
+#
+# The script is assumed to be executed from $HOMEPACK/$EXP/scr
+# You have to be on ECGATE to access svn !!!!!!!!!!!!!!!
+#
+# Ulf Andrae, SMHI, 2007
+#
+
+cd ../src/local || exit
+
+svn diff -r4796 https://svn.hirlam.org/trunk/harmonie/src | grep 'Index:' > foo
+sed "s/Index: //g" foo > list_of_changes
+
+cat list_of_changes
+
+for F in $( cat list_of_changes  ) ; do
+   DIR=$( dirname $F )
+   [[ -s $DIR ]] || mkdir -p $DIR
+   svn export https://svn.hirlam.org/trunk/harmonie/src/$F $F
+
+done
+
+rm foo
