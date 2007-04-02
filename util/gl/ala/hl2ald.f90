@@ -47,6 +47,8 @@ SUBROUTINE hl2ald(infile,outfile)
                          fullfld(:,:,:),                  &
                          wfrsum(:,:),climoro(:,:)
 
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
+
  LOGICAL :: read_external_surface = .FALSE.
 
  TYPE (gribkey)  :: inkey,surfkey,climkey
@@ -119,9 +121,12 @@ SUBROUTINE hl2ald(infile,outfile)
     WRITE(6,*)
  ENDIF
 
+ ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
+ ltmp = .TRUE.
+
  ! Setup the interpolation weights
  CALL setup_interpol(ingeo,outgeo)
- CALL setup_weights(order,outgeo,ingeo)
+ CALL setup_weights(order,outgeo,ingeo,ltmp)
 
 
 
@@ -653,6 +658,6 @@ SUBROUTINE hl2ald(infile,outfile)
 
  RETURN
 
- DEALLOCATE(allfld,climoro)
+ DEALLOCATE(allfld,climoro,ltmp)
 
 END SUBROUTINE hl2ald

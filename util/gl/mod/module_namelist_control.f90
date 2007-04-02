@@ -51,6 +51,7 @@ MODULE namelist_control
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
+ LOGICAL :: lresample     = .FALSE.        ! Resample to output grid
 
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'
 
@@ -72,6 +73,7 @@ MODULE namelist_control
            lacademic,lpp_2d,                       &
            lphys_area,                             &
            ldemand_inside,                         &
+           lresample,                              &
            lnhdyn,lnew_vint,                       &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
@@ -140,6 +142,7 @@ MODULE namelist_control
   write_gmt      = .FALSE.
   lnew_vint      = .FALSE.
   ldemand_inside = .TRUE.
+  lresample      = .FALSE.
 
   climate_file = 'climate_aladin'
 

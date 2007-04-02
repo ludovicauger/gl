@@ -1,7 +1,7 @@
 #ifdef ALADIN
       SUBROUTINE GETFA(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,rh2m,u10m,v10m,accprl,accprc,
-     x                  qs,sn,z0,ntotal,
+     x                  qs,sn,z0,ntotal,mask,land_limit,
      x                  key,
      X                  AFULL,BFULL,AHALF,BHALF,
      X                  LUNARC,LISBA)
@@ -34,9 +34,11 @@ C
       REAL, ALLOCATABLE :: fldwrk(:,:)
 
       REAL    AFULL(NLEV),BFULL(NLEV),
-     x        AHALF(nlev+1),BHALF(nlev+1)
+     x        AHALF(nlev+1),BHALF(nlev+1),land_limit
       INTEGER LUNARC,KNREC,ibari,ibari2
       LOGICAL LISBA
+
+      LOGICAL :: mask(nx,ny)
 
       TYPE(gribkey ) :: key
 
@@ -212,6 +214,18 @@ C
       key%lll = 000
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       ACCPRC = ACCPRC + fldwrk(1:nx,1:ny)
+C
+C
+C*             5.x LSM
+C
+      key%name = '#'
+      key%TTT = 105
+      key%ppp = 081
+      key%lll = 000
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      work = fldwrk(1:nx,1:ny)
+      mask = ( work > land_limit )
+
 C
 C
 C*             5.10  surface temperature

@@ -24,7 +24,7 @@ SUBROUTINE any2any(infile,outfile)
  USE fa_and_grib,  ONLY : find_fa
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
-                       interpolate,is_a_field,demand_inside,            &
+                       interpolate,resample, is_a_field,demand_inside,            &
                        gp_lat,gp_lon,lat_ind,lon_ind
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon
@@ -34,7 +34,7 @@ SUBROUTINE any2any(infile,outfile)
                               lread_grib,lread_fa,lread_lfi,            &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lacademic,lpp_2d,     &
-                              write_gmt,ldemand_inside
+                              write_gmt,ldemand_inside,lresample
 
  IMPLICIT NONE
 
@@ -54,12 +54,14 @@ SUBROUTINE any2any(infile,outfile)
             ntotalkey,                  &
             lev,knrec,ikey,iii,jjj
 
- REAL    :: wx,wy
+ REAL    :: wx,wy,insize,outsize
 
  REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:),                &
                          allfld(:,:,:)
  !                       inafull(:),inbfull(:),                         &
  !                       inahalf(:),inbhalf(:)
+
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  TYPE (gribkey)  :: inkey
  TYPE (geometry) :: ingeo
@@ -229,6 +231,8 @@ SUBROUTINE any2any(infile,outfile)
     ! Setup the interpolation weights
     CALL clear_interpol
 
+    ALLOCATE(ltmp(ingeo%nlat,ingeo%nlon))
+    ltmp = .TRUE.
 
     IF (.NOT. linterp_field) THEN
        ! This is gridpoint interpolations
@@ -238,10 +242,51 @@ SUBROUTINE any2any(infile,outfile)
        gp_lon = gplon(1:outgeo%nlon)
     ENDIF
 
-    demand_inside = ldemand_inside
-    
-    CALL setup_interpol(ingeo,outgeo)
-    CALL setup_weights(order,outgeo,ingeo)
+    IF ( lresample ) THEN
+
+
+       demand_inside = .FALSE.
+
+       ! Make resolution comparison in meters
+       insize  =  ingeo%dlat
+       outsize = outgeo%dlat
+
+       IF ( insize  < 5. ) insize  = insize * 110000.
+       IF ( outsize < 5. ) outsize = outsize * 110000.
+
+       IF ( insize > outsize ) THEN
+
+          !
+          ! Interpolation
+          !
+
+          CALL setup_interpol(ingeo,outgeo)
+          CALL setup_weights(0,outgeo,ingeo,ltmp)
+          IF ( printlev > 1 ) WRITE(6,*)'Output is interpolated'
+
+       ELSE
+
+          !
+          ! Average
+          !
+
+          CALL setup_interpol(outgeo,ingeo)
+          CALL setup_weights(0,ingeo,outgeo,ltmp)
+          IF ( printlev > 1 ) WRITE(6,*)'Output is averaged'
+
+       ENDIF
+
+    ELSE
+
+       !
+       ! Normal interpolation
+       !
+
+       demand_inside = ldemand_inside
+       CALL setup_interpol(ingeo,outgeo)
+       CALL setup_weights(order,outgeo,ingeo,ltmp)
+
+    ENDIF
 
  ENDIF
 
@@ -310,10 +355,15 @@ SUBROUTINE any2any(infile,outfile)
        !
 
        IF ( .NOT. same_geo(ingeo,outgeo)) THEN
-          IF (printlev > 1 ) CALL print_gribkey('Interpolate:',inkey)
-          CALL interpolate(order,                  &
-             ingeo%nlon, ingeo%nlat, infld,        &
-            outgeo%nlon,outgeo%nlat,allfld(:,:,j))
+          IF ( lresample ) THEN
+             IF (printlev > 1 ) CALL print_gribkey('Resample:',inkey)
+             CALL resample(ingeo,outgeo,infld,allfld(:,:,j),ltmp)
+          ELSE
+             IF (printlev > 1 ) CALL print_gribkey('Interpolate:',inkey)
+             CALL interpolate(order,                  &
+                ingeo%nlon, ingeo%nlat, infld,        &
+               outgeo%nlon,outgeo%nlat,allfld(:,:,j))
+           ENDIF
        ELSE
           allfld(:,:,j) = infld
           IF (printlev > 1 ) CALL print_gribkey('Copy:',readkey(j))
@@ -533,6 +583,7 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 
  CALL clear_interpol
+ IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
    
  RETURN
 

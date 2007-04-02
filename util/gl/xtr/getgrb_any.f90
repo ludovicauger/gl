@@ -3,6 +3,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
                       ts,t2m,q2m,rh2m,                     &
                       u10m,v10m,                           &
                       accprt,ntotal,                       &
+                      mask,land_limit,                     &
                       t,q,u,v,                             &
                       fip,tp,qp,rhp,up,vp,                 &
                       pres_t,nlev_t,                       &
@@ -52,9 +53,10 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
 
  INTEGER, INTENT(IN) :: nlev_t
  REAL   , INTENT(IN) :: pres_t(nlev_t)
- REAL   , INTENT(IN) :: err_ind
+ REAL   , INTENT(IN) :: err_ind,land_limit
 
  LOGICAL, INTENT(OUT) :: found_any_plev
+ LOGICAL, INTENT(OUT) :: mask(nlon,nlat)
 
 
 
@@ -331,6 +333,21 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  key%lll = 000
  CALL gread(lunarc,nlon,nlat,key,ntotal)
  IF ( key%pos == -1 ) ntotal = err_ind
+
+ !
+ ! LSM
+ !
+
+ key%ttt = 105
+ key%ppp = 081
+ key%lll = 000
+ CALL gread(lunarc,nlon,nlat,key,work)
+
+ IF ( key%pos /= -1 )  THEN
+   mask = ( work > land_limit )
+ ELSE
+   mask = .TRUE.
+ ENDIF
 
 
  !

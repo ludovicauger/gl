@@ -114,6 +114,7 @@ c
 c
       real zdd
 
+      LOGICAL, ALLOCATABLE :: mask(:,:)
       LOGICAL :: found_any_plev = .FALSE.
       LOGICAL :: do_temp        = .TRUE.
 
@@ -132,6 +133,7 @@ c
       CHARACTER(LEN=12)  :: cdate = 'YYYYMMDDHHLL'
       CHARACTER(LEN=20)  :: fldname = 'fldextr.dat'
       real               :: pres_t(nlev_t_max)
+      real               :: land_limit
       INTEGER            :: nlev_t
       INTEGER            :: um_fclen 
       INTEGER            :: model
@@ -145,7 +147,7 @@ c
 c
 
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
-     c                model,iexclude
+     c                model,iexclude,land_limit
 
 c-------------------------------------------------------------------------------
 c
@@ -157,6 +159,8 @@ c
       pres_t(3) = 500.
       pres_t(4) = 300.
       pres_t(5) = 200.
+
+      land_limit = .75
 
       model     = 0
       iexclude  = 10
@@ -257,6 +261,7 @@ c
       CALL print_geo(modgeo)
 
          ALLOCATE(
+     x     mask(modgeo%nlon,modgeo%nlat),
      x      fis(modgeo%nlon,modgeo%nlat),
      x       ps(modgeo%nlon,modgeo%nlat),
      x        t(modgeo%nlon,modgeo%nlat,modgeo%nlev),
@@ -290,6 +295,7 @@ c
      x     bfull(modgeo%nlev  )
      x   )
 
+
       !
       ! Init some fields
       !
@@ -298,6 +304,7 @@ c
       pmsl = err_ind
        q2m = err_ind
       rh2m = err_ind
+      mask = .TRUE.
 
       !
       ! Read model fields
@@ -311,7 +318,8 @@ c
      x                   fis,ps,pmsl,
      x                   ts,t2m,q2m,rh2m,
      x                   u10m,v10m,           
-     x                   accprt,ntotal,      
+     x                   accprt,ntotal,
+     x                   mask,land_limit,
      x                   t,q,u,v,           
      x                   fip,ttp,qqp,rhp,uup,vvp,  
      x                   pres_t(1:nlev_t),nlev_t,   
@@ -335,6 +343,7 @@ c
      x            fis,ps,t,q,u,v,ts,
      x            t2m,q2m,u10m,v10m,accprl,accprc,
      x            qs,sn,z0,ntotal,
+     x            mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
 
@@ -344,7 +353,7 @@ c
          call getfa(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,z0,ntotal,
+     x            qs,sn,z0,ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
@@ -355,13 +364,14 @@ c
          call getum(modgeo%nlon,modgeo%nlat,key,
      x              pmsl,ps,t2m,rh2m,u10m,v10m,accprl,accprc,
      x              ntotal,lunarc)
+
 #ifdef ALADIN
       CASE(3)
 
          call getarome(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,z0,ntotal,
+     x            qs,sn,z0,ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc,err_ind)
@@ -493,6 +503,7 @@ c
       call horint_s(modgeo%nlon,modgeo%nlat,modgeo%nlev,
      x              pmsl,ntotal,q2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
+     x              mask,
      x              n_dim_s,n_s,
      x              lat_s,lon_s,
      x              inside_s,
@@ -546,10 +557,14 @@ c
      x           afull,bfull,ahalf,bhalf)
 c-------------------------------------------------------------------------------
 c
-c horizontal interpolation for TEMP stations
+c Horizontal interpolation for TEMP stations
 c
+c     Do not use the land sea mask for upper air fields
+c
+      mask = .TRUE.
       call horint_t(modgeo%nlon,modgeo%nlat,nlev_t,
      x              fip,ttp,rhp,uup,vvp,qqp,
+     x              mask,
      x              n_dim_t,n_t,
      x              lat_t,lon_t,
      x              inside_t,

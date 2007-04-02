@@ -1,5 +1,6 @@
       subroutine horint_t(nx,ny,nlev_t,
      x                    fip,ttp,rhp,ddp,ffp,qqp,
+     x                    mask,
      x                    maxobs,nobs,
      x                    lat,lon,
      x                    inside_obs,
@@ -21,6 +22,7 @@ c
      x      rhp(nx,ny,nlev_t),
      x      ddp(nx,ny,nlev_t),
      x      ffp(nx,ny,nlev_t)
+      logical mask(nx,ny)
       integer maxobs,nobs
       logical inside_obs(maxobs)
       real  lat(maxobs),lon(maxobs)
@@ -48,7 +50,7 @@ c-------------------------------------------------------------------------------
       gp_lon = lon(1:nobs)
 
       CALL setup_interpol(modgeo,obsgeo)
-      CALL setup_weights(order,obsgeo,modgeo)
+      CALL setup_weights(order,obsgeo,modgeo,mask)
 c
       do klev =1,nlev_t
 c

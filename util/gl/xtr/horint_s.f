@@ -13,6 +13,7 @@ C<A NAME="header">
       subroutine horint_s(nx,ny,nlev,
      x                    pmsl,ntotal,q2m,
      x                    t2m,rh2m,u10m,v10m,accprl,accprc,
+     x                    mask,
      x                    maxobs,nobs,
      x                    lat,lon,
      x                    inside_obs,
@@ -40,6 +41,7 @@ c
      x   accprl(nx,ny),
      x   accprc(nx,ny),
      x   ntotal(nx,ny)
+      logical mask(nx,ny)
       integer maxobs,nobs
       logical inside_obs(maxobs)
       real lat(maxobs),lon(maxobs)
@@ -81,7 +83,7 @@ c     Horizontal interpolation to observation positions
       order = 1
 
       CALL setup_interpol(modgeo,obsgeo)
-      CALL setup_weights(order,obsgeo,modgeo)
+      CALL setup_weights(order,obsgeo,modgeo,mask)
 
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,pmsl,    
