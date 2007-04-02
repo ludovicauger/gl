@@ -46,6 +46,8 @@ SUBROUTINE ec2ald(infile,outfile)
                          fullfld(:,:,:),                         &
                          wfrsum(:,:),climoro(:,:)
 
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
+
  LOGICAL :: read_external_surface = .FALSE.
 
  TYPE (gribkey)  :: inkey,surfkey,climkey
@@ -121,9 +123,11 @@ SUBROUTINE ec2ald(infile,outfile)
  ENDIF
 
  ! Setup the interpolation weights
- CALL setup_interpol(ingeo,outgeo)
- CALL setup_weights(order,outgeo,ingeo)
+ ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
 
+ ltmp = .TRUE.
+ CALL setup_interpol(ingeo,outgeo)
+ CALL setup_weights(order,outgeo,ingeo,ltmp)
 
  !
  ! Allocate and initialize fields
@@ -503,6 +507,6 @@ SUBROUTINE ec2ald(infile,outfile)
 
  RETURN
 
- DEALLOCATE(allfld,climoro)
+ DEALLOCATE(allfld,climoro,ltmp)
 
 END SUBROUTINE ec2ald

@@ -317,7 +317,7 @@ MODULE interpol
  !---------------------------------------------------
  !
 
- SUBROUTINE setup_weights(order,outgeo,ingeo)
+ SUBROUTINE setup_weights(order,outgeo,ingeo,mask)
 
  !
  ! Setup weights for nearest gridpoint or bilinear interpolation
@@ -329,14 +329,15 @@ MODULE interpol
 
  INTEGER,        INTENT(IN) :: order
  TYPE(geometry), INTENT(IN) :: outgeo,ingeo
+ LOGICAL,        INTENT(IN) :: mask(ingeo%nlon,ingeo%nlat)
 
  ! Local
 
- INTEGER :: i,j,                        &
+ INTEGER :: i,j,k,l,                    &
             lat_ind_min,lat_ind_max,    &
             lon_ind_min,lon_ind_max
 
- REAL    :: wx,wy
+ REAL    :: wx,wy,wsum
 
  !-----------------------------------------
 
@@ -370,10 +371,13 @@ MODULE interpol
          
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
-       inside(i,j) = (NINT(lat_ind(i,j)) >= lat_ind_min .AND.         &
-                      NINT(lat_ind(i,j)) <= lat_ind_max .AND.         &
-                      NINT(lon_ind(i,j)) >= lon_ind_min .AND.         &
-                      NINT(lon_ind(i,j)) <= lon_ind_max       )
+       k = NINT(lon_ind(i,j))
+       l = NINT(lat_ind(i,j))
+       inside(i,j) =((l >= lat_ind_min .AND.         &
+                      l <= lat_ind_max .AND.         &
+                      k >= lon_ind_min .AND.         &
+                      k <= lon_ind_max       ) .AND. &
+                      mask(k,l))
     ENDDO
  ENDDO
 
@@ -391,7 +395,10 @@ MODULE interpol
 
  END SELECT
 
- IF ( demand_inside .AND. ( .NOT. ALL(inside) ) .AND. is_a_field ) THEN
+ IF ( demand_inside         .AND.       &
+      (  ALL(mask) )        .AND.       &
+      ( .NOT. ALL(inside) ) .AND.       &
+      is_a_field                  ) THEN
 
     WRITE(6,*)'You have points outside your input domain'
     WRITE(6,*)'Interpolation order is ',order
@@ -443,6 +450,10 @@ MODULE interpol
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
 
+         IF ( .NOT. inside(i,j) ) CYCLE
+
+         k        = INT(lon_ind(i,j))
+         l        = INT(lat_ind(i,j))
          ii(i,j)  = INT(lon_ind(i,j))
          jj(i,j)  = INT(lat_ind(i,j))
 
@@ -453,6 +464,39 @@ MODULE interpol
          w01(i,j) = (1.-wx)*    wy
          w10(i,j) =     wx *(1.-wy)
          w11(i,j) =     wx *    wy
+
+         IF ( ANY(mask(k:k+1,l:l+1))) THEN
+
+            !
+            ! Reset weights according to the mask
+            !
+
+            IF (.NOT. mask(k  ,l  )) w00(i,j) = 0.
+            IF (.NOT. mask(k  ,l+1)) w01(i,j) = 0.
+            IF (.NOT. mask(k+1,l  )) w10(i,j) = 0.
+            IF (.NOT. mask(k+1,l+1)) w11(i,j) = 0.
+
+            wsum = w00(i,j) + w01(i,j) + &
+                   w10(i,j) + w11(i,j)
+
+            w00(i,j) = w00(i,j) / wsum
+            w01(i,j) = w01(i,j) / wsum
+            w10(i,j) = w10(i,j) / wsum
+            w11(i,j) = w11(i,j) / wsum
+
+         ELSE
+
+            !
+            ! No points available for interpolation
+            ! Set this point to .NOT. inside
+            !
+
+            inside(i,j) = .FALSE.
+
+         ENDIF
+
+         
+
          
        ENDDO
     ENDDO
@@ -472,7 +516,12 @@ MODULE interpol
 
  END SUBROUTINE setup_weights
 
+ !
  !-----------------------------------------------------------
+ !-----------------------------------------------------------
+ !-----------------------------------------------------------
+ !
+
  SUBROUTINE interpolate(order,                &
                         ilon,ilat,ifld,       &
                         olon,olat,ofld)
@@ -550,6 +599,140 @@ MODULE interpol
 
  RETURN
  END SUBROUTINE interpolate
+
+ !
  !-----------------------------------------------------------
- 
+ !-----------------------------------------------------------
+ !-----------------------------------------------------------
+ !
+
+ SUBROUTINE resample(ingeo,outgeo,         &
+                    infld,outfld,mask)
+
+ !
+ ! Resample an input field to an arbitrary resolution
+ !
+ ! Ulf Andrae, SMHI, 2007
+ !
+
+ USE types
+
+ IMPLICIT NONE
+
+ ! Input 
+
+ TYPE(geometry), INTENT(   IN) :: ingeo,outgeo
+ REAL,           INTENT(   IN) ::  infld(ingeo%nlon,ingeo%nlat)
+ LOGICAL,        INTENT(   IN) ::   mask(ingeo%nlon,ingeo%nlat)
+ REAL,           INTENT(  OUT) :: outfld(outgeo%nlon,outgeo%nlat)
+
+ ! Local
+
+ INTEGER :: i,j,k,l,m
+
+ REAL    :: insize,outsize
+
+ INTEGER, ALLOCATABLE :: itmp(:,:)
+ REAL,    ALLOCATABLE :: rtmp(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:)
+
+ !--------------------------------------------------------------------------
+
+ ALLOCATE(itmp(outgeo%nlon,outgeo%nlat),         &
+          rtmp(outgeo%nlon,outgeo%nlat),         &
+          ltmp(outgeo%nlon,outgeo%nlat))
+
+  insize =  ingeo%dlat
+ outsize = outgeo%dlat
+
+ IF (  insize < 5. )  insize =  insize * 110000
+ IF ( outsize < 5. ) outsize = outsize * 110000
+
+ IF ( insize > outsize ) THEN
+
+    !
+    ! Input grid is coarser than output grid
+    ! I.e. we are making an interpolation
+    !
+
+    itmp = 0
+    ltmp = .TRUE.
+       
+    DO j=1,outgeo%nlat
+       DO i=1,outgeo%nlon
+
+          l=ii(i,j)
+          m=jj(i,j)
+
+          IF (.NOT. inside(i,j)) CYCLE
+          IF (.NOT.   mask(l,m)) CYCLE
+          
+          IF ( ltmp(i,j)) THEN
+             rtmp(i,j) = infld(l,m)
+             itmp(i,j) = 1
+             ltmp(i,j) = .FALSE.
+          ELSE
+             rtmp(i,j) = rtmp(i,j) + infld(l,m)
+             itmp(i,j) = itmp(i,j) + 1
+          ENDIF
+
+       ENDDO
+    ENDDO
+    
+    WHERE(itmp > 0 )
+       outfld(:,:) = rtmp/FLOAT(itmp)
+    ELSEWHERE
+       outfld(:,:) = .0
+    ENDWHERE
+
+ ELSE
+
+    !
+    ! Output grid is coarser than input grid
+    ! I.e. we are making an average
+    !
+
+    itmp = 0
+    ltmp = .TRUE.
+       
+    DO j=1,ingeo%nlat
+       DO i=1,ingeo%nlon
+
+          l=ii(i,j)
+          m=jj(i,j)
+
+          IF (.NOT. ( inside(i,j) .AND. mask(i,j))) CYCLE
+          
+          IF ( ltmp(l,m)) THEN
+             rtmp(l,m) = infld(i,j)
+             itmp(l,m) = 1
+             ltmp(l,m) = .FALSE.
+          ELSE
+             rtmp(l,m) = rtmp(l,m) + infld(i,j)
+             itmp(l,m) = itmp(l,m) + 1
+          ENDIF
+
+       ENDDO
+    ENDDO
+    
+    WHERE(itmp > 0 )
+       outfld(:,:) = rtmp/FLOAT(itmp)
+    ELSEWHERE
+       outfld(:,:) = 0.
+    ENDWHERE
+
+ ENDIF
+
+ DEALLOCATE(itmp,rtmp,ltmp)
+
+ RETURN
+
+ END SUBROUTINE resample
+
+ !
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !
+
 END MODULE interpol

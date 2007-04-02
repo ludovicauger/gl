@@ -1,7 +1,7 @@
 #ifdef ALADIN
       SUBROUTINE GETAROME(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                    t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x                    qs,sn,z0,ntotal,
+     x                    qs,sn,z0,ntotal,mask,land_limit,
      x                    key,
      X                    AFULL,BFULL,AHALF,BHALF,
      X                    LUNARC,ERR_IND)
@@ -36,9 +36,10 @@ C
       REAL, ALLOCATABLE :: fldwrk(:,:)
 
       REAL    AFULL(NLEV),BFULL(NLEV),
-     x        AHALF(nlev+1),BHALF(nlev+1)
+     x        AHALF(nlev+1),BHALF(nlev+1),land_limit
       INTEGER LUNARC,LUNARC2,KNREC,ibari,ibari2
       LOGICAL LISBA
+      LOGICAL mask(nx,ny)
 
       TYPE(gribkey ) :: key,local_key
 
@@ -159,6 +160,25 @@ C
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
 
+      ! Read land sea mask
+C
+C
+C*             5.x LSM
+C
+      key%name = '#'
+      key%TTT = 105
+      key%ppp = 081
+      key%lll = 000
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+
+      IF ( key%pos /= -1 ) THEN
+         work = fldwrk(1:nx,1:ny)
+         mask = ( work > land_limit )
+      ELSE
+         mask = .TRUE.
+      ENDIF
+
+
       !
       ! Close input fa file
       !
@@ -209,7 +229,11 @@ C
       key%TTT = 105
       fldwrk  = err_ind
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      RH2M = fldwrk
+      IF ( key%pos /= -1 ) THEN
+         RH2M = fldwrk
+      ELSE
+         RH2M = err_ind
+      ENDIF
 
 C
 C*             5.6  10 metre u wind component
