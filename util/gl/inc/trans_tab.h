@@ -709,7 +709,7 @@ trans_tab( i ) = trans('SNNNSOLID_WATER','S','SOLID_WATER'     ,1,128,247,001,10
 ! Beginning of Ecoclimap
 
 i = i + 1
-trans_tab( i ) = trans('COVER001',' ',' ',1,001,001,000,113,'SEA')
+trans_tab( i ) = trans('COVER001',' ',' ',1,001,001,000,113,'LAND SEA MASK')
 i = i + 1
 trans_tab( i ) = trans('COVER002',' ',' ',1,001,002,000,113,'INLAND_WATERS')
 i = i + 1
