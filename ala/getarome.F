@@ -160,25 +160,6 @@ C
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
 
-      ! Read land sea mask
-C
-C
-C*             5.x LSM
-C
-      key%name = '#'
-      key%TTT = 105
-      key%ppp = 081
-      key%lll = 000
-      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
-
-      IF ( key%pos /= -1 ) THEN
-         work = fldwrk(1:nx,1:ny)
-         mask = ( work > land_limit )
-      ELSE
-         mask = .TRUE.
-      ENDIF
-
-
       !
       ! Close input fa file
       !
@@ -195,7 +176,7 @@ C
 
 
       DEALLOCATE(fldwrk)
-        ALLOCATE(fldwrk(nx,ny))
+      ALLOCATE(fldwrk(nx,ny))
 C
 C*             5.4  2 metre temperature
 C
@@ -284,6 +265,25 @@ C
       CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
       ACCPRL = ACCPRL + fldwrk
       ACCPRC = 0.
+
+      ! Read land sea mask
+C
+C
+C*             5.x LSM
+C
+      key%name = 'COVER001'
+      key%TTT = -1
+      key%ppp = -1
+      key%lll = -1
+      CALL LFIREAD(LUNARC2,nx,ny,key,fldwrk)
+
+      IF ( key%pos /= -1 ) THEN
+         mask = ( (1. - fldwrk) > land_limit )
+      ELSE
+         mask = .TRUE.
+      ENDIF
+
+
 C
 C
 C*             5.10  surface temperature

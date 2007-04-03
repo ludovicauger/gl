@@ -86,6 +86,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     CALL espareord(1,nspec,wrk3,wrk2,.TRUE. )
     CALL spg(wrk2,nspec,fld,nlon,nlat)
     inkey%nnn = 1
+    inkey%pos = 0
 
  ELSEIF (lexists) THEN
 
@@ -93,6 +94,7 @@ SUBROUTINE fread(lunit,nlon,nlat,inkey,fld)
     CALL facile(iret,lunit,t%cpar,t%flev,t%ctyp,gpread,lspectral)
     fld = gpread
     inkey%nnn = 0
+    inkey%pos = 0
 
  ELSE 
 

@@ -48,6 +48,8 @@ SUBROUTINE lfiread(lunit,nlon,nlat,inkey,fld)
     CALL print_gribkey(' Could not find',inkey)
     inkey%pos = -1
     RETURN
+ ELSE
+    inkey%pos = 0
  ENDIF
 
  IF (ALLOCATED(zz)) DEALLOCATE(zz)
