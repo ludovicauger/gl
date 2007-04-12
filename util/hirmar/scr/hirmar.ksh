@@ -2,27 +2,27 @@
 
 #  convert HIRLAM GRIB files to standard GRIB files for MARS
 
-set +euxv
-set +v
+set -ax
 
 export XLFRTEOPTS=namelist=old
 
-PRNT=.true.
-PRNT=.false.
-
-GRBDIR=~/HIRMARS/HIRLAM
-
 # make a temporary directory to collect the MARS source files
-TMPDIR=~/HIRMARS/output
 
-YYYY=2007
-MM=04
-DD=05
+mkdir tmp_$$
+cd tmp_$$ ||  exit
+
+YYYY=2005
+MM=09
+DD=01
 HH=00
-LLL=024
+LLL=003
 AF=fc
 
+INDIR=/nobackup/smhid4/sm_pkall/hirlam-7.1beta1/DAB/${YYYY}/${MM}/${DD}/${HH}
+
 FILIN=$AF$YYYY$MM${DD}_${HH}+${LLL}
+
+FILES=$( ls $INDIR/${FILIN}* )
 
 
 #        explanation of namelist variables.
@@ -34,28 +34,21 @@ FILIN=$AF$YYYY$MM${DD}_${HH}+${LLL}
 #        mars_class='se',      options: dk/es/fi/ir/is/nl/no/se
 #        mars_type ='3v',      3D-Var analysis.  other options are '4v' and 'fc'
 #        mars_stream='da',     'daily archive' no other options 
-#        in_dir='$GRBDIR',
-#        infile='$FILIN'
 #        ut_dir='$TMPDIR',
 #        create_archive_script=.true.,   
 #        -----------------------------
 
 cat > namin << @@
  &namin 
-        print=$PRNT, 
         mars_database='marsdev',
         mars_exp='hima', 
         mars_class='se',
         mars_type ='fc',
         mars_stream='da',
-        in_dir='$GRBDIR',
-        infile='$FILIN'
-        ut_dir='$TMPDIR',
-        create_archive_script=.true.
  &end
 @@
 
-../src/hirmar.x < namin
+../../src/hirmar.x $( ls $INDIR/${FILIN}* )
 
 exit
 
