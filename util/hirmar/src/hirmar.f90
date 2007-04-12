@@ -3,7 +3,7 @@ program hirmar
 !     filters a hirlam GRIB file to a MARS acceptable GRIB file
 !     optionally also creates a script that archives the fields in ECMWF MARS.
 
-!     Per Kållberg,  SMHI 27 February 2007.
+!     Per Kållberg, Ulf Andrae,  SMHI 2007
 
       implicit none
 
@@ -12,7 +12,7 @@ program hirmar
       !
 
       type type_mars
-         integer          ::  param,table,lev
+         integer          ::  table,param,lev
       end type type_mars
 
       type type_lev
@@ -34,12 +34,15 @@ program hirmar
 
       end type type_lev
 
+      integer, parameter :: lunarch  = 89
+      integer, parameter :: max_skip = 100
+
 
       integer            :: minlev,maxlev,step,step0,first_lev
       integer, parameter :: maxlev_type = 100
       integer, parameter :: maxrec      = 1000
       type(type_lev)     :: table(maxlev_type)
-      type(type_mars)    :: test_mars
+      type(type_mars)    :: test_mars,skip_field(100)
 
       character(len=50)  :: cnum   = '',       &
                             cdum   = '',       &
@@ -49,7 +52,6 @@ program hirmar
                             cstep0 = ''
       character(len=500) :: cpar   = ''
 
-      integer, parameter :: lunarch = 89
 
       integer jpgrib,jpfld,jpis1,jpis,jprs,jksf
       parameter (jpgrib=200000,jpfld=400000,jpis=1024,jprs=512,jksf=20)
@@ -80,8 +82,11 @@ program hirmar
       integer numarg
       
 
-      namelist/namin/ut_dir,create_archive_script, &
-                     mars_database,mars_exp,mars_class,mars_type,mars_stream,print
+      namelist/namin/ut_dir,create_archive_script,          &
+                     mars_database,mars_exp,mars_class,     &
+                     mars_type,mars_stream,                 &
+                     skip_field,                            &
+                     print
 
 
       !
@@ -94,16 +99,18 @@ program hirmar
       mars_class            = 'se'
       mars_type             = 'fc'
       mars_stream           = 'da'
+      skip_field            = type_mars(-1,-1,-1)
       print                 = .false.
 
       leng =jpgrib
       lenp =1
 
+      record = 0
       !
       ! Read namelist
       !
 
-      open  (10,name='namin',status='old',iostat=iret)
+      open(10,file='namin',status='old',iostat=iret)
       if ( iret == 0 ) then
          read  (10,namin)
          close (10)  
@@ -139,7 +146,7 @@ program hirmar
          write(6,'(a,i6)')'iret code=',iret
          call abort
       else
-         write(6,'(2a)')'opened HIRLAM file: ',trim(filin)
+         write(6,'(2a)')' Opened file: ',trim(filin)
       endif
 
     1 continue
@@ -150,6 +157,8 @@ program hirmar
 
       if(iret.eq.-1)then
          if(print)write(6,'(a)')'no more input records. go to the finish.'
+         call pbclose(luin,iret)
+         write(6,*)' Closed ',trim(filin)
          go to 3
       else if(iret.ne.0)then
          write(6,'(a,i6,a,i3)')'pbgrib failed in record=',record,' error code=',iret
@@ -265,6 +274,21 @@ program hirmar
       test_mars%table = ksec1(1)
       test_mars%lev   = ksec1(8)      
 
+
+      !
+      ! Check if we should skip this field
+      !
+      do i=1,max_skip
+         if ( skip_field(i)%param == -1 ) EXIT
+         if ( skip_field(i)%table == test_mars%table .and.   &
+              skip_field(i)%param == test_mars%param .and.   &
+              skip_field(i)%lev   == test_mars%lev   ) then
+            write(6,*)' Skip field ', test_mars
+            go to 1 
+         endif
+      enddo
+
+
       select case(ksec1(7))
 
       case(109)
@@ -322,19 +346,21 @@ program hirmar
          write(cstep ,'(i3.3)'     )table(i)%step
          write(cdate ,'(i8.8,i2.2)')table(i)%date,table(i)%time
 
-         table(i)%outfile = 'mars_'//TRIM(clev  )//'_'     &
-                                   //TRIM(cnum  )//'_'     &
-                                   //TRIM(cdate )//'+'     &
-                                   //TRIM(cstep0)//'-'     &
-                                   //TRIM(cstep )
+         table(i)%outfile = 'mars_'//trim(clev  )//'_'     &
+                                   //trim(cnum  )//'_'     &
+                                   //trim(cdate )//'+'     &
+                                   //trim(cstep0)//'-'     &
+                                   //trim(cstep )
 
          if ( step0 == 0 ) then
-            table(i)%cstep = TRIM(cstep)
+            table(i)%cstep = trim(cstep)
          else
-            table(i)%cstep = TRIM(cstep0)//'-'//TRIM(cstep)
+            table(i)%cstep = trim(cstep0)//'-'//trim(cstep)
          endif
 
          call pbopen(table(i)%lunout,table(i)%outfile,'w',iret)
+         
+         write(6,*)' Open      ',trim(table(i)%outfile)
 
       endif
 
@@ -348,7 +374,10 @@ program hirmar
               table(i)%d(ii)%lev   == test_mars%lev   ) ii_ind = ii
       enddo
 
-      if ( ii_ind /= 0 ) go to 1
+      if ( ii_ind /= 0 ) then
+         write(6,*)' Skip field',test_mars
+         go to 1
+      endif
 
       table(i)%nrec = table(i)%nrec + 1
                  ii = table(i)%nrec
@@ -457,18 +486,11 @@ program hirmar
       endif
 
       call pbwrite(table(i)%lunout,grib,word*4,iret)
+      write(6,*)' Adding to ',trim(table(i)%outfile),test_mars
 
       go to 1
 
     2 continue
-
-!     that's all. close all the files.
-!     write(6,'(i4,a,i4,a)')record-1,' records read  ',num_plev+num_105+num_mlev,' records coded. Finished.'
-      call pbclose(luin,iret)
-      if(print)then
-         ind1=index(filin,'  ')
-         write(6,'(2a)')filin(1:ind1-1),' pbclosed. '
-      endif
 
       if(create_archive_script)then
 
@@ -484,6 +506,7 @@ program hirmar
          !
 
          open(lunarch,file='archiving_script.ksh')
+
          write(6,'(a)')'archiving_script.ksh will be created.'
 
          !     write the start of the archiving script to fort.lunarch
@@ -527,21 +550,21 @@ program hirmar
             first_lev = table(i)%d(1)%lev
             do ii=1,table(i)%nrec
                if ( table(i)%d(ii)%lev /= first_lev ) exit
-               if ( ii > 1 ) cpar = TRIM(cpar)//'/'
+               if ( ii > 1 ) cpar = trim(cpar)//'/'
                write(cdum,'(i3.3,a1,i3.3)')table(i)%d(ii)%param,'.',table(i)%d(ii)%table
-               cpar = TRIM(cpar)//TRIM(cdum)
+               cpar = trim(cpar)//trim(cdum)
             enddo
          case default
             do ii=1,table(i)%nrec
-               if ( ii > 1 ) cpar = TRIM(cpar)//'/'
+               if ( ii > 1 ) cpar = trim(cpar)//'/'
                write(cdum,'(i3.3,a1,i3.3)')table(i)%d(ii)%param,'.',table(i)%d(ii)%table
-               cpar = TRIM(cpar)//TRIM(cdum)
+               cpar = trim(cpar)//trim(cdum)
             enddo
          end select
 
-         write(lunarch,'(3a)')               '    param      =',TRIM(cpar),','
+         write(lunarch,'(3a)')               '    param      =',trim(cpar),','
 
-         write(lunarch,'(3a)')               '    source     ="',TRIM(table(i)%outfile),'"'
+         write(lunarch,'(3a)')               '    source     ="',trim(table(i)%outfile),'"'
 
          enddo
 
@@ -560,20 +583,22 @@ program hirmar
 
 
       if ( print ) then
-      WRITE(6,*)'Input summary '
-      do i=1,maxlev_type
-         if ( table(i)%levtype == 0 ) cycle
 
-         call pbclose(table(i)%lunout,iret)
-
-         WRITE(6,*) table(i)%levtype,table(i)%levnum,table(i)%minlev,table(i)%maxlev
-         WRITE(6,*) table(i)%date,table(i)%time,table(i)%nrec
-         WRITE(6,*) TRIM(table(i)%outfile)
-         do ii=1,table(i)%nrec
-            WRITE(6,*) ii,table(i)%d(ii)%table,table(i)%d(ii)%param,table(i)%d(ii)%lev
+         write(6,*)'Output summary '
+         do i=1,maxlev_type
+            if ( table(i)%levtype == 0 ) cycle
+   
+            call pbclose(table(i)%lunout,iret)
+   
+            write(6,*) table(i)%levtype,table(i)%levnum,table(i)%minlev,table(i)%maxlev
+            write(6,*) table(i)%date,table(i)%time,table(i)%nrec
+            write(6,*) trim(table(i)%outfile)
+            do ii=1,table(i)%nrec
+               write(6,*) ii,table(i)%d(ii)%table,table(i)%d(ii)%param,table(i)%d(ii)%lev
+            enddo
+            write(6,*)
          enddo
-         WRITE(6,*)
-      enddo
+
       endif
 
       stop
@@ -584,7 +609,8 @@ end program hirmar
       !--------------------------------------------------
 
 
-      subroutine mamemi(f,nxny,fmax,fmean,fmin)
+subroutine mamemi(f,nxny,fmax,fmean,fmin)
+
       !     just to get the max & min for check print
       implicit none
       integer i,nxny
@@ -599,7 +625,8 @@ end program hirmar
       enddo
       fmean=fmean/float(nxny)
       return
-      end subroutine mamemi
+
+end subroutine mamemi
  
       !--------------------------------------------------
       !--------------------------------------------------

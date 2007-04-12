@@ -4,25 +4,24 @@
 
 set -ax
 
-export XLFRTEOPTS=namelist=old
-
 # make a temporary directory to collect the MARS source files
+BIN=$PWD/../src/
 
-mkdir tmp_$$
-cd tmp_$$ ||  exit
+cd $SCRATCH || exit
+mkdir hirmar_$$
+cd hirmar_$$ ||  exit
 
-YYYY=2005
-MM=09
+YYYY=2007
+MM=04
 DD=01
 HH=00
-LLL=003
+LLL=024
 AF=fc
-
-INDIR=/nobackup/smhid4/sm_pkall/hirlam-7.1beta1/DAB/${YYYY}/${MM}/${DD}/${HH}
 
 FILIN=$AF$YYYY$MM${DD}_${HH}+${LLL}
 
-FILES=$( ls $INDIR/${FILIN}* )
+ecp ec:/hirlam/RCRa/${YYYY}/${MM}/${DD}/${HH}/${FILIN}* .
+
 
 
 #        explanation of namelist variables.
@@ -39,18 +38,19 @@ FILES=$( ls $INDIR/${FILIN}* )
 #        -----------------------------
 
 cat > namin << @@
- &namin 
-        mars_database='marsdev',
-        mars_exp='hima', 
-        mars_class='se',
-        mars_type ='fc',
-        mars_stream='da',
- &end
+&namin 
+   mars_database ='marsdev',
+   mars_exp      ='hima', 
+   mars_class    ='se',
+   mars_type     ='fc',
+   mars_stream   ='da',
+/
 @@
 
-../../src/hirmar.x $( ls $INDIR/${FILIN}* )
+$BIN/hirmar.x $( ls ${FILIN}* )
 
 exit
+
 
 rm -f namin
 
