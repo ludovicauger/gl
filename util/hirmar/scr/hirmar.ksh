@@ -44,6 +44,7 @@ cat > namin << @@
    mars_class    ='se',
    mars_type     ='fc',
    mars_stream   ='da',
+   skip_field(1:8)%lev   = 191,192,193,194,195,196,197,198,
 /
 @@
 

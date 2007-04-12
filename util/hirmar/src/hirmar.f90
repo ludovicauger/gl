@@ -274,16 +274,38 @@ program hirmar
       test_mars%table = ksec1(1)
       test_mars%lev   = ksec1(8)      
 
+      !
+      ! Accumulation periods with step0 /= 0 cannot yet be handled by MARS
+      !
+      if ( step0 /= 0 ) then
+         write(6,*)'Cannot yet handle different fc lengths',step0,step
+         go to 1
+      endif 
 
       !
       ! Check if we should skip this field
       !
       do i=1,max_skip
-         if ( skip_field(i)%param == -1 ) EXIT
+
+         ! This is the last skip_field
+         if ( skip_field(i)%table == -1 .and.    &
+              skip_field(i)%param == -1 .and.    &
+              skip_field(i)%lev   == -1 ) EXIT
+
+         ! Skip explicitly named fields
+
          if ( skip_field(i)%table == test_mars%table .and.   &
               skip_field(i)%param == test_mars%param .and.   &
               skip_field(i)%lev   == test_mars%lev   ) then
             write(6,*)' Skip field ', test_mars
+            go to 1 
+         endif
+
+         ! Skip leveltypes
+
+         if ( skip_field(i)%param == -1              .and.   &
+              skip_field(i)%lev   == ksec1(7)) then
+            write(6,*)' Skip levtype ', ksec1(7)
             go to 1 
          endif
       enddo
