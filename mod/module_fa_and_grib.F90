@@ -70,26 +70,43 @@ MODULE fa_and_grib
   ! Search
   trans_i_loc = -1
   full_name_local = TRIM(full_name)
+
+
   DO i=1,2
-  trans_index = 0
-  WHERE(TRIM(full_name_local) == trans_tab%full_name) trans_index =  10
 
-  trans_i_loc = MAXLOC(trans_index)
+     trans_index = 0
+     WHERE(TRIM(full_name_local) == trans_tab%full_name) trans_index =  10
 
-  IF ( trans_index(trans_i_loc(1)) /= 0 ) EXIT
+     trans_i_loc = MAXLOC(trans_index)
 
-  
-  full_name_local(2:4) = 'NNN'
+     IF ( trans_index(trans_i_loc(1)) /= 0 ) EXIT
+
+     SELECT CASE(full_name_local(1:1))
+     CASE('P','H')
+        full_name_local(2:6) = 'NNNNN'
+     CASE DEFAULT
+        full_name_local(2:4) = 'NNN'
+     END SELECT
 
   ENDDO
 
+
   IF ( trans_index(trans_i_loc(1)) /= 0 ) THEN 
+
       t = trans_tab(trans_i_loc(1))
       t%full_name = full_name 
-      IF ( full_name_local(2:4) == 'NNN' ) THEN
-         READ(full_name(2:4),'(I3.3)')t%lev
-         t%flev = t%lev
+
+      IF ( full_name_local(2:6) == 'NNNNN' ) THEN
+         READ(full_name(2:6),'(I5.5)')t%flev
+         IF ( t%flev == 0 ) THEN
+           t%flev = 100000.
+         ENDIF
+         t%lev = t%flev / 100.
+      ELSEIF ( full_name_local(2:4) == 'NNN' ) THEN
+         READ(full_name(2:4),'(I3.3)')t%flev
+         t%lev = t%flev
       ENDIF
+
   ELSE   
      WRITE(6,*)'Could not identify ',full_name
      WRITE(6,*)'Please add in inc/trans_tab.h'
