@@ -98,7 +98,6 @@ SUBROUTINE fl(infile,klun)
     IF( lspectral ) key%nnn = 1
 
     IF (lmakemean) THEN
-!      IF (.TRUE.) THEN
        IF (lspectral .AND. lexists) THEN
           CALL facile(iret,klun,t%cpar,t%flev,t%ctyp,wrk,lspectral)
           wrk3=wrk
