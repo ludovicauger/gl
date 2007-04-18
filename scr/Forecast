@@ -16,7 +16,11 @@ ADVEC=sli		# Advection
 #
 #
 LBDINT=$( expr $BDINT \* 3600)
-sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_fcst${FLAG}_default > namprov
+if [ "$PHFLAG" = hlm ] ; then
+   sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_fcst${FLAG}_${PHFLAG}_default > namprov
+else
+   sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_fcst${FLAG}_default > namprov
+fi
 sed "s/BDINT/$LBDINT/g" namprov > fort.4
 
 if [ $FLAG = "arome" ] ; then

@@ -7,7 +7,7 @@ set -ax
 NEWEXP=test_31t1
 OLDEXP=test_31t1_arome
 
-for F in Prepare_harmonie Run_harmonie Postp_harmonie ; do
+for F in Env_expdesc Prepare_harmonie Run_harmonie Postp_harmonie ; do
 sed "s/$OLDEXP/$NEWEXP/g" $F > wrk
 mv wrk $F
 done

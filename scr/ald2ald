@@ -24,7 +24,11 @@ MLL=`perl -e "printf('%3.3i', '$1')"`
 
 # Update namelist
 
-cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default namprov
+if [ "$PHFLAG" = hlm ]; then
+   cp $NAMDIR/namelist_${CY}_ald2${FLAG}_${PHFLAG}_default namprov
+else
+   cp $NAMDIR/namelist_${CY}_ald2${FLAG}_default namprov
+fi
 
 # NAMFPD
 sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
