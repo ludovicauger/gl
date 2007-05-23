@@ -224,7 +224,7 @@ C
       key%lll = 000
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       work = fldwrk(1:nx,1:ny)
-      mask = ( work > land_limit )
+      mask = ( work >= land_limit )
 
 C
 C

@@ -172,13 +172,6 @@ C
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,TS)
 
-C     READ LSM
-      key%TTT = 105
-      key%ppp = 081
-      key%lll = 000
-      CALL GREAD(LUNARC,NX,NY,KEY,fmask)
-      MASK = (fmask > land_limit ) 
-
       IF (key%pos == -1 ) THEN
 
          WRITE(6,*)'Read tiled temperature'
@@ -243,6 +236,15 @@ C     Total cloud cover
       key%ppp = 071
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,NTOTAL)
+
+C     READ LSM
+      key%TTT = 105
+      key%ppp = 081
+      key%lll = 000
+      CALL GREAD(LUNARC,NX,NY,KEY,fmask)
+      MASK = (fmask >= land_limit ) 
+
+
 
 
 

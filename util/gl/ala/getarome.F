@@ -278,7 +278,7 @@ C
       CALL LFIREAD(LUNARC2,nx,ny,key,fldwrk)
 
       IF ( key%pos /= -1 ) THEN
-         mask = ( (1. - fldwrk) > land_limit )
+         mask = ( (1. - fldwrk) >= land_limit )
       ELSE
          mask = .TRUE.
       ENDIF
