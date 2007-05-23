@@ -344,7 +344,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  CALL gread(lunarc,nlon,nlat,key,work)
 
  IF ( key%pos /= -1 )  THEN
-   mask = ( work > land_limit )
+   mask = ( work >= land_limit )
  ELSE
    mask = .TRUE.
  ENDIF
