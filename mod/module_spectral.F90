@@ -11,8 +11,8 @@ MODULE spectral
  ! Ulf Andrae, SMHI, 2005
  !
 
- USE types
- USE parkind1, ONLY : jprb,jpim
+ USE types,     ONLY : geometry
+ USE parkind1,  ONLY : jprb,jpim
  USE yomgstats, ONLY : lbarrier_stats
 
 
@@ -32,6 +32,29 @@ MODULE spectral
 
  CONTAINS
 
+! -------------------------------------------------
+! -------------------------------------------------
+! -------------------------------------------------
+SUBROUTINE clear_spectral
+
+ !
+ ! Clear spectral arrays
+ !
+
+ IMPLICIT NONE
+
+ IF ( ALLOCATED(ispecini) ) DEALLOCATE(ispecini)
+ IF ( ALLOCATED(ispecfin) ) DEALLOCATE(ispecfin)
+ IF ( ALLOCATED(fspecini) ) DEALLOCATE(fspecini)
+ IF ( ALLOCATED(fspecfin) ) DEALLOCATE(fspecfin)
+ IF ( ALLOCATED(ndim0g  ) ) DEALLOCATE(ndim0g  )
+ IF ( ALLOCATED(insnax  ) ) DEALLOCATE(insnax  )
+ IF ( ALLOCATED(insmax  ) ) DEALLOCATE(insmax  )
+ IF ( ALLOCATED(sp_oro  ) ) DEALLOCATE(sp_oro  )
+
+ RETURN
+
+END SUBROUTINE clear_spectral
 ! -------------------------------------------------
 ! -------------------------------------------------
 ! -------------------------------------------------

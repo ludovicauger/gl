@@ -4,15 +4,15 @@ MODULE griblist
  ! Subroutines and variables for grib ksec handling
  !
 
- USE types
+ USE types,       ONLY : gribkey,gribhead,geometry,init_geo
  USE sections
- USE fa_and_grib
+ USE fa_and_grib, ONLY : grib_text
 
  IMPLICIT NONE
 
  SAVE
 
- INTEGER,PARAMETER :: maxkey = 2000
+ INTEGER,PARAMETER :: maxkey = 25000
 
  TYPE (gribhead) :: glist
  SAVE glist

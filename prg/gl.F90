@@ -19,7 +19,8 @@ PROGRAM gl
  USE namelist_control
  USE fa_and_grib, ONLY : print_trans_tab
 #ifdef ALADIN
- USE cadre
+ USE cadre,       ONLY : clear_cadre,lfainfo
+ USE spectral,    ONLY : clear_spectral
 #endif
 
  IMPLICIT NONE
@@ -275,12 +276,17 @@ PROGRAM gl
        ELSEIF(lread_fa .OR. lread_lfi) THEN
           CALL fa_or_lfi(infile,lunit)
           CALL lfifer(iret,lunit,' ')
+          CALL clear_cadre
+          CALL clear_spectral
 #endif
 
        ELSE
           WRITE(6,*)'This should not happen in gl!'
           CALL abort
        ENDIF
+
+       CALL clear_gribhead
+
        STOP
     ENDIF
  ENDIF
@@ -325,5 +331,12 @@ PROGRAM gl
     CALL any2any(infile,outfile)
 
  ENDIF
+
+ ! Cleanup
+#ifdef ALADIN
+ CALL clear_cadre
+ CALL clear_spectral
+#endif
+ CALL clear_gribhead
 
 END PROGRAM gl
