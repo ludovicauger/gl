@@ -22,7 +22,7 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
 
  ! Input
  TYPE (gribkey),   INTENT(INOUT) :: inkey
- INTEGER,          INTENT(IN   ) :: nreadkey
+ INTEGER,          INTENT(INOUT) :: nreadkey
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
  REAL,             INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
 

@@ -8,9 +8,11 @@ c
 c     Ulf Andrae, SMHI, 2005 - 2007
 c
 c
-      use types, only : geometry,gribkey
-      use rotations
-      use griblist, only : glist,lgribprint,print_geo,print_gribkey
+      use constants,        only : pi,gravit
+      use types,            only : geometry,gribkey
+      use rotations,        only : rotate_winds,do_prepare_rotation,
+     x                             rotate_a_field,rp_lat,rp_lon
+      use griblist,         only : glist,lgribprint,print_geo
       use namelist_control, only : printlev
 
       implicit none

@@ -68,7 +68,7 @@ SUBROUTINE makefa(ounit,outfile,inrec)
     i = i + 1
  ENDDO
 
- CALL set_cadre(outgeo,glist%key(i),glist%ahalf,glist%bhalf)
+ CALL set_cadre(outgeo,glist%key(i))
 
  WRITE(6,*)'Writing to:',TRIM(outfile)
 

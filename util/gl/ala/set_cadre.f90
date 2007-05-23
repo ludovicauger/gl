@@ -1,10 +1,10 @@
 SUBROUTINE set_cadre(geo,key)
 
-  USE types 
-  USE cadre 
-  USE constants 
-  USE griblist, ONLY : glist ,print_geo
-  USE spectral, ONLY : do_spectral,setup_spectral,fspecini,fspecfin,reorder_spectral
+  USE types,     ONLY : gribkey,geometry
+  USE cadre
+  USE constants, ONLY : pi,refpres,radi
+  USE griblist,  ONLY : glist ,print_geo
+  USE spectral,  ONLY : do_spectral,setup_spectral,fspecini,fspecfin,reorder_spectral
 
   IMPLICIT NONE
 

@@ -401,7 +401,7 @@ SUBROUTINE hl2ald(infile,outfile)
     !
    
     ! Setup the probability of ice funciton
-    CALL suhlcond
+    CALL suhlcond(6)
    
     ! Loop over all levels
     DO j=1,ingeo%nlev

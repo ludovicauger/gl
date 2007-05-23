@@ -1,6 +1,6 @@
 MODULE fa_and_grib
 
- USE types
+ USE types, ONLY : trans,gribkey,clen,full_name_len
 
  IMPLICIT NONE
 
