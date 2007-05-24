@@ -1,0 +1,70 @@
+#!/bin/sh
+#
+# default input variables for prepmodel
+#
+#  N. Asencio 21/09/94
+# modified by E.Pesin 07/96 -addition of bugfix binary library
+#-----------------------------------------------------------------------
+#
+# specific variables
+#
+                   # options for post-treatment of FM files:
+                   # 'lfiz' 'lfiz conv2dia' 'fm unlfiz' 'all' 'fmmore'
+OUTFILE_TOOLS=''
+                   # PREPTWOMODEL=no : OUTSCRIPT is in one part
+                   # PREPTWOMODEL=yes involves tosupc outprep1 outprep1 toco + run_next_job outprep2
+PREPTWOMODEL=no
+                             # name of the makefile
+MKFNAME=make_mnh
+                             # user binary library  (0 if none)
+BIBUSER=0
+                             # reference binary library
+BIBMASTER=masdev4_6.a
+                             # reference bugfix binary library
+BIBBUGFIX=bug5.a
+                             # run with cdbx options or not (run/debug)
+DEBUG=run                     
+                             # loading options added to the default ones
+LOAD_OPT=''
+                             # name of the main program
+MAINPROG=PREP_PGD
+                             # special filename for input namelists
+NAMELISTFILE=PRE_PGD
+                             # special list of variables getting from $NAMELISTFILE
+LISTGET=default
+                             # ---- input files ---------
+                             # storage of the input FM files on supercal or storage or workstation
+                             # supc/archiv/$RMACH
+INHOST=archiv
+                             # to get the input FM files, directory name starting
+                             # at $HOME if it begins with home/
+                             # at $workdir if it begins with work/
+INDIR="DATA/FAO"
+                             # user name on which the get will be executed
+                             # 0=$LOGNAME
+INLOGIN=mrpm637
+                             # ---- output files ---------
+                             # storage of the output FM files on supercal or storage or workstation
+                             # supc/archiv/$RMACH
+OUTHOST=archiv
+                             # to put the output FM files, directory name starting
+                             # at $HOME if it begins with home/
+                             # at $workdir if it begins with work/
+OUTDIR=SURFFILES
+                             # user name on which the put will be executed
+                             # 0=$LOGNAME
+OUTLOGIN=0
+                             # list of jobs submitted at the end of this job
+                             # tosupcrc must be present on the same directory
+                             # 0=no job
+SUBMIT_NEXTJOBS=0
+                             # list of jobs executed on local workstation
+                             # at the end of this job
+                             # 0=no job
+LOCAL_NEXTJOBS=0
+#
+# global variables used in prepmodel
+#
+#DEBUGSCRIPT=                             ; #ON /OFF
+ENVIRONMENT=SILENTINTERACTIVE             ;# INTERACTIVE/SILENTINTERACTIVE/BATCH
+#EDITOR=                                  ;# /usr/bin/vi or ved_elm
