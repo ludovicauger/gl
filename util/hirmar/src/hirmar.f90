@@ -1,5 +1,7 @@
 program hirmar
 
+ use classes
+!
 !     filters a hirlam GRIB file to a MARS acceptable GRIB file
 !     optionally also creates a script that archives the fields in ECMWF MARS.
 
@@ -12,7 +14,7 @@ program hirmar
       !
 
       type type_mars
-         integer          ::  table,param,lev
+         integer          ::  date,time,table,param,lev
       end type type_mars
 
       type type_lev
@@ -27,10 +29,14 @@ program hirmar
                                       time     = 0,              &
                                       lunout   = 0
 
-         integer                   :: nrec = 0
-         character(len=200)        :: outfile =''
-         character(len=50 )        :: cstep =''
+         integer                   :: nrec     = 0
+         character(len=200)        :: outfile  =''
+         character(len=50 )        :: cstep    =''
          type (type_mars), pointer :: d(:)
+         integer                   :: times(24) = -1
+         integer                   :: ntimes    =  0
+         integer                   :: dates(366)= -1
+         integer                   :: ndates    =  0
 
       end type type_lev
 
@@ -39,18 +45,20 @@ program hirmar
 
 
       integer            :: minlev,maxlev,step,step0,first_lev
-      integer, parameter :: maxlev_type = 100
-      integer, parameter :: maxrec      = 1000
+      integer, parameter :: maxlev_type = 10000
+      integer, parameter :: maxrec      = 5000
       type(type_lev)     :: table(maxlev_type)
       type(type_mars)    :: test_mars,skip_field(100)
 
       character(len=50)  :: cnum   = '',       &
                             cdum   = '',       &
                             clev   = '',       &
+                            ctime  = '',       &
                             cdate  = '',       &
                             cstep  = '',       &
                             cstep0 = ''
-      character(len=500) :: cpar   = ''
+      character(len=500) :: cpar   = '',       &
+                            ctmp   = ''
 
 
       integer jpgrib,jpfld,jpis1,jpis,jprs,jksf
@@ -66,7 +74,7 @@ program hirmar
       integer isec0(2),isec1(jpis),isec2(jpis),isec3(2),isec4(jpis)
       integer ksec0(2),ksec1(jpis),ksec2(jpis),ksec3(2),ksec4(jpis)
       integer ngrib,grib(jpgrib),kind(jksf),kpind,klind,kmind,ind1,ind2,ind3,k
-      integer iarg
+      integer iarg,date,time
 
       logical print,create_archive_script,     &
               ab_loaded
@@ -96,10 +104,10 @@ program hirmar
       create_archive_script = .true.
       mars_database         = 'marsdev'
       mars_exp              = 'himar'
-      mars_class            = 'se'
+      mars_class            = '##'
       mars_type             = 'fc'
       mars_stream           = 'da'
-      skip_field            = type_mars(-1,-1,-1)
+      skip_field            = type_mars(-1,-1,-1,-1,-1)
       print                 = .false.
 
       leng =jpgrib
@@ -116,6 +124,10 @@ program hirmar
          close (10)  
       endif
       write(6,namin)
+
+      ! Set stream and classes
+      call set_class 
+      call set_stream
 
       !
       ! Get inputfile
@@ -270,9 +282,12 @@ program hirmar
     	step =isec1(16)
     	step0=0
       endif
-      test_mars%param = ksec1(6)
-      test_mars%table = ksec1(1)
-      test_mars%lev   = ksec1(8)      
+
+      ! Fill date information
+      date = ((ksec1(21)-1)*100+ksec1(10))*10000+ksec1(11)*100+ksec1(12)
+      time = ksec1(13)
+
+      test_mars = type_mars(date,time,ksec1(1),ksec1(6),ksec1(8))
 
       !
       ! Accumulation periods with step0 /= 0 cannot yet be handled by MARS
@@ -318,6 +333,8 @@ program hirmar
          do i=1,maxlev_type
             if ( table(i)%levtype == 0              ) EXIT
             if ( ksec1(7) == table(i)%levtype .AND.    &
+                 date     == table(i)%date    .AND.    &
+!                time     == table(i)%time    .AND.    &
                  step     == table(i)%step    .AND.    & 
                  step0    == table(i)%step0         ) EXIT
          enddo
@@ -331,26 +348,36 @@ program hirmar
          table(i)%levnum  = 0
          table(i)%step    = step
          table(i)%step0   = step0
+         table(i)%date    = date
+         table(i)%time    = time
          table(i)%minlev  = MIN(table(i)%minlev,ksec1(8))
          table(i)%maxlev  = MAX(table(i)%maxlev,ksec1(8))
 
       case default
 
          do i=1,maxlev_type
+
             if ( table(i)%levtype == 0        ) EXIT
+
             if ( ksec1(7) == table(i)%levtype .AND.    &
+                 date     == table(i)%date    .AND.    &
+!                time     == table(i)%time    .AND.    &
                  step     == table(i)%step    .AND.    & 
                  step0    == table(i)%step0   .AND.    &
                  ksec1(8) == table(i)%levnum  ) EXIT
          enddo
+
          if ( i > maxlev_type ) then
             write(6,*)'Increase maxlev_type',i
             call abort
          endif
+
          table(i)%levtype = ksec1(7)      
          table(i)%levnum  = ksec1(8)      
          table(i)%step    = step
          table(i)%step0   = step0
+         table(i)%date    = date
+         table(i)%time    = time
 
       end select
 
@@ -358,15 +385,12 @@ program hirmar
 
          allocate(table(i)%d(maxrec))
       
-         ! Fill date information
-         table(i)%date = ((ksec1(21)-1)*100+ksec1(10))*10000+ksec1(11)*100+ksec1(12)
-         table(i)%time = ksec1(13)*100
-         
          write(clev  ,'(i3.3)'     )table(i)%levtype
          write(cnum  ,'(i4.4)'     )table(i)%levnum
          write(cstep0,'(i3.3)'     )table(i)%step0
          write(cstep ,'(i3.3)'     )table(i)%step
-         write(cdate ,'(i8.8,i2.2)')table(i)%date,table(i)%time
+         !write(cdate ,'(i8.8,i2.2)')table(i)%date,table(i)%time
+         write(cdate ,'(i8.8)')table(i)%date
 
          table(i)%outfile = 'mars_'//trim(clev  )//'_'     &
                                    //trim(cnum  )//'_'     &
@@ -393,16 +417,33 @@ program hirmar
       do ii=1,table(i)%nrec
          if ( table(i)%d(ii)%param == test_mars%param .and.   &
               table(i)%d(ii)%table == test_mars%table .and.   &
+              table(i)%d(ii)%time  == test_mars%time  .and.   &
+!             table(i)%d(ii)%date  == test_mars%date  .and.   &
               table(i)%d(ii)%lev   == test_mars%lev   ) ii_ind = ii
       enddo
 
       if ( ii_ind /= 0 ) then
          write(6,*)' Skip field',test_mars
+         write(6,*)' Already in file',table(i)%outfile
          go to 1
       endif
 
       table(i)%nrec = table(i)%nrec + 1
                  ii = table(i)%nrec
+
+      ! Add time to times list
+
+      IF ( .NOT. ANY(table(i)%times == time ))  THEN
+         table(i)%ntimes = table(i)%ntimes + 1
+         table(i)%times(table(i)%ntimes) = time
+      ENDIF
+
+      ! Add date to dates list
+
+      IF ( .NOT. ANY(table(i)%dates == date ))  THEN
+         table(i)%ndates = table(i)%ndates + 1
+         table(i)%dates(table(i)%ndates) = date
+      ENDIF
 
       if ( ii > maxrec ) then
          write(6,*)' increase maxrec'
@@ -417,55 +458,26 @@ program hirmar
       ksec1(37)   =    001     ! I use the ECMWF standard for operational analyses/forecasts. 
                                ! Should be re-considered
 
-      if     (mars_class.eq.'dk')then
-         marcla=103
-         ksec1(02)   =    094     ! Copenhagen(DMI) in WMO code table 0
-      else if(mars_class.eq.'es')then
-         marcla=116
-         ksec1(02)   =    082     ! Norrkoping(SMHI) in WMO code table 0
-      else if(mars_class.eq.'fi')then
-         marcla=104
-         ksec1(02)   =    086     ! Helsinki(FMII) in WMO code table 0
-      else if(mars_class.eq.'ie')then
-         marcla=110
-         ksec1(02)   =    082     ! Norrkoping(SMHI) in WMO code table 0
-      else if(mars_class.eq.'is')then
-         marcla=109
-         ksec1(02)   =    082     ! Norrkoping(SMHI) in WMO code table 0
-      else if(mars_class.eq.'nl')then
-         marcla=112
-         ksec1(02)   =    099     ! DeBilt(KNMI) in WMO code table 0
-      else if(mars_class.eq.'no')then
-         marcla=113
-         ksec1(02)   =    088     ! Oslo(met.no) in WMO code table 0
-      else if(mars_class.eq.'se')then
-         ksec1(02)   =    082     ! Norrkoping(SMHI) in WMO code table 0
-         marcla=117
-      else
-         write(6,'(3a)')'mars_class',mars_class,' not expected. Stop and think!' 
-         call abort 
+      ! Set class
+      if ( mars_class /= '##' ) then
+         marcla = -1
+         call check_class(mars_class,marcla)
+         ksec1(02)   =    wmoclass(marcla)
+      else 
+         call check_wmo(ksec1(02),marcla)
+         call check_class(mars_class,marcla)
       endif
+      !WRITE(6,*)'MARS_CLASS is ',mars_class,marcla,wmoclass(marcla)
       ksec1(38)   =    marcla
 
-      if(mars_type.eq.'3v')then
-         martyp=005  
-      else if(mars_type.eq.'4v')then
-         martyp=006  
-      else if(mars_type.eq.'fc')then
-         martyp=009
-      else
-         write(6,'(3a)')'mars_type ',mars_type,' not expected. Stop and think!'  
-         call abort
-      endif
-      ksec1(39)   =   martyp
-
-!     ksec1(40)   =   stream.  Daily analysis = 1025   ECMWF convention
-      if(mars_stream.eq.'da')then
-         marstr=1025
-      else
-         write(6,'(3a)')'mars_type ',mars_stream,' not expected. Stop and think!'  
-         call abort
-      endif
+      ! Set type
+      marcla = -1
+      call check_class(mars_type,marcla)
+      !WRITE(6,*)'MARS TYPE is ',mars_type,marcla
+      ksec1(39)   =    marcla
+      marstr = -1
+      call check_stream(mars_stream,marstr)
+      !WRITE(6,*)'MARS STREAM is ',mars_stream,marstr
       ksec1(40)   =   marstr
       ksec1(41)   =   transfer(mars_exp,ksec1(41))
       ksec1(42)   =    000      !   not used
@@ -507,8 +519,10 @@ program hirmar
          call abort
       endif
 
+      if ( table(i)%nrec > 1 ) call pbopen(table(i)%lunout,table(i)%outfile,'a',iret)
       call pbwrite(table(i)%lunout,grib,word*4,iret)
-      write(6,*)' Adding to ',trim(table(i)%outfile),test_mars
+      write(6,'(2a,5i)')' Adding to ',trim(table(i)%outfile),test_mars
+      call pbclose(table(i)%lunout,iret)
 
       go to 1
 
@@ -533,7 +547,7 @@ program hirmar
 
          !     write the start of the archiving script to fort.lunarch
          write(lunarch,'(a)')'#!/bin/ksh'
-         write(lunarch,'(a)')'set -vx'
+         write(lunarch,'(a)')'set -vxe'
          write(lunarch,'(a,i4.4)')
          write(lunarch,'(a)')'cat >  marsarch <<@@'
 
@@ -549,8 +563,23 @@ program hirmar
          write(lunarch,'(3a)')               '    type       =',mars_type,','
          write(lunarch,'(3a)')               '    stream     =',mars_stream,','
          write(lunarch,'(3a)')               '    expver     =',mars_exp,','
-         write(lunarch,'(a,i8.8,a)')         '    date       =',table(i)%date,','
-         write(lunarch,'(a,i4.4,a)')         '    time       =',table(i)%time,','
+
+         ctmp = ''
+         WRITE(ctmp,'(I8.8)')table(i)%dates(1)
+         do ii=2,table(i)%ndates
+            WRITE(ctime,'(I8.8)')table(i)%dates(ii)
+            ctmp = TRIM(ctmp)//'/'//ctime
+         enddo
+         write(lunarch,'(3a)')               '    date       =',TRIM(ctmp),','
+
+         ctmp = ''
+         WRITE(ctmp,'(I2.2)')table(i)%times(1)
+         do ii=2,table(i)%ntimes
+            WRITE(ctime,'(I2.2)')table(i)%times(ii)
+            ctmp = TRIM(ctmp)//'/'//ctime
+         enddo
+         write(lunarch,'(3a)')               '    time       =',TRIM(ctmp),','
+
          write(lunarch,'(3a)')               '    step       =',table(i)%cstep,','
 
          select case (table(i)%levtype)
@@ -560,6 +589,9 @@ program hirmar
          case(109)
             write(lunarch,'(a)')             '    levtype    =ml,'
             write(lunarch,'(a,2(i3.3,a4))')  '    level      =',table(i)%minlev,'/to/',table(i)%maxlev,','
+         case(160)
+            write(lunarch,'(a)')             '    levtype    =dp,'
+            write(lunarch,'(a,i5.5,a)')      '    level      =',table(i)%levnum,','
          case default
             write(lunarch,'(a)')             '    levtype    =sfc,'
             write(lunarch,'(a,i5.5,a)')      '    level      =',table(i)%levnum,','
@@ -577,10 +609,13 @@ program hirmar
                cpar = trim(cpar)//trim(cdum)
             enddo
          case default
-            do ii=1,table(i)%nrec
-               if ( ii > 1 ) cpar = trim(cpar)//'/'
+            cdum = ''
+            cpar = ''
+            write(cpar,'(i3.3,a1,i3.3)')table(i)%d(1)%param,'.',table(i)%d(1)%table
+            do ii=2,table(i)%nrec
                write(cdum,'(i3.3,a1,i3.3)')table(i)%d(ii)%param,'.',table(i)%d(ii)%table
-               cpar = trim(cpar)//trim(cdum)
+               if ( index(TRIM(cpar),TRIM(cdum)) > 0 ) cycle
+               cpar = trim(cpar)//'/'//trim(cdum)
             enddo
          end select
 
