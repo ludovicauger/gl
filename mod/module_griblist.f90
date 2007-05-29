@@ -7,6 +7,7 @@ MODULE griblist
  USE types,       ONLY : gribkey,gribhead,geometry,init_geo
  USE sections
  USE fa_and_grib, ONLY : grib_text
+ USE mars  
 
  IMPLICIT NONE
 
@@ -415,6 +416,8 @@ MODULE griblist
 
     INTEGER :: i
 
+    CHARACTER(LEN=10) :: cmclass,cmstream,cmtype
+
     WRITE(6,*)
     IF ( geo%center + geo%subcenter + geo%process /= -3 ) &
     WRITE(6,*)'Data comes from:',geo%center ,geo%subcenter,geo%process
@@ -473,11 +476,17 @@ MODULE griblist
     WRITE(6,*)
 
     IF ( .NOT. set_mars ) THEN
+
+       IF ( do_ini_mars ) CALL ini_mars
+       CALL check_stream(cmstream,mstream)
+       CALL check_class(cmclass,mclass)
+       CALL check_class(cmtype,mtype)
+
        WRITE(6,*)'MARS information in file '
-       WRITE(6,*)'class  :',mclass
-       WRITE(6,*)'type   :',mtype
-       WRITE(6,*)'stream :',mstream
-       WRITE(6,*)'exp    : ',mexp
+       WRITE(6,*)'class  : ',TRIM(cmclass )
+       WRITE(6,*)'type   : ',TRIM(cmtype  )
+       WRITE(6,*)'stream : ',TRIM(cmstream)
+       WRITE(6,*)'exp    : ',TRIM(mexp    )
        WRITE(6,*)
     ENDIF
 

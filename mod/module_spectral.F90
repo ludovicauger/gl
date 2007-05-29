@@ -52,6 +52,8 @@ SUBROUTINE clear_spectral
  IF ( ALLOCATED(insmax  ) ) DEALLOCATE(insmax  )
  IF ( ALLOCATED(sp_oro  ) ) DEALLOCATE(sp_oro  )
 
+ do_spectral = .TRUE.
+
  RETURN
 
 END SUBROUTINE clear_spectral
