@@ -100,13 +100,13 @@ trans_tab( i ) = trans('SURFPREC.NEI.GEC','SURF','PREC.NEI.GEC',1,1,79,0,105,'St
 i = i + 1
 trans_tab( i ) = trans('SURFNEBUL.TOTALE','SURF','NEBUL.TOTALE',1,1,71,0,105,'TotCloud') 
 i = i + 1
-trans_tab( i ) = trans('SURFNEBUL.CONVEC','SURF','NEBUL.CONVEC',1,1,72,0,1,'ConCloud') 
+trans_tab( i ) = trans('SURFNEBUL.CONVEC','SURF','NEBUL.CONVEC',1,1,72,0,105,'ConCloud') 
 i = i + 1
-trans_tab( i ) = trans('SURFNEBUL.HAUTE','SURF','NEBUL.HAUTE',1,1,75,0,1,'HigCloud') 
+trans_tab( i ) = trans('SURFNEBUL.BASSE' ,'SURF','NEBUL.BASSE' ,1,1,73,0,105,'LowCloud') 
 i = i + 1
-trans_tab( i ) = trans('SURFNEBUL.MOYENN','SURF','NEBUL.MOYENN',1,1,74,0,1,'MidCloud') 
+trans_tab( i ) = trans('SURFNEBUL.MOYENN','SURF','NEBUL.MOYENN',1,1,74,0,105,'MidCloud') 
 i = i + 1
-trans_tab( i ) = trans('SURFNEBUL.BASSE','SURF','NEBUL.BASSE',1,1,73,0,1,'LowCloud') 
+trans_tab( i ) = trans('SURFNEBUL.HAUTE' ,'SURF','NEBUL.HAUTE', 1,1,75,0,105,'HigCloud') 
 i = i + 1
 trans_tab( i ) = trans('SURFCAPE.MOD.XFU','SURF','CAPE.MOD.XFU',1,1,160,0,1,'CAPE out of the model') 
 i = i + 1
@@ -116,11 +116,11 @@ trans_tab( i ) = trans('SURFFLU.RAY.SOLA','SURF','FLU.RAY.SOLA',1,1,111,0,105,'S
 i = i + 1
 trans_tab( i ) = trans('SURFFLU.RAY.THER','SURF','FLU.RAY.THER',1,1,112,0,105,'Surface LW net radiation') 
 i = i + 1
+trans_tab( i ) = trans('SURFRAYT THER DE','SURF','RAYT THER DE',1,1,115,0,105,'Surface LW down radiation')
+i = i + 1
+trans_tab( i ) = trans('SURFRAYT SOLA DE','SURF','RAYT SOLA DE',1,1,117,0,105,'Surface SW down radiation')
+i = i + 1
 trans_tab( i ) = trans('SURFRAYT.LUNE.DE','SURF','RAYT.LUNE.DE',1,1,158,0,1,'Surface downward moon radiation') 
-i = i + 1
-trans_tab( i ) = trans('SURFRAYT SOLA DE','SURF','RAYT SOLA DE',1,1,117,0,105,'Surface Solar radiation') 
-i = i + 1
-trans_tab( i ) = trans('SURFRAYT THER DE','SURF','RAYT THER DE',1,1,118,0,105,'Surface down thermic flux')
 i = i + 1
 trans_tab( i ) = trans('SURFETA.GEOPOTEN','SURF','ETA.GEOPOTEN',1,1,128,0,1,'Momentum') 
 i = i + 1
@@ -254,25 +254,25 @@ i = i + 1
 trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,1,166,0,1,'MOCON out of the model') 
 
 !
-! SOMM ?
+! Top Of Atmosphere
 !
 
 i = i + 1
-trans_tab( i ) = trans('SOMMFLU.RAY.SOLA','SOMM','FLU.RAY.SOLA',1,1,113,0,8,'TOA SW radiation') 
+trans_tab( i ) = trans('SOMMFLU.RAY.SOLA','SOMM','FLU.RAY.SOLA',1,1,113,0,8,'TOA SW net radiation') 
 i = i + 1
-trans_tab( i ) = trans('SOMMFLU.RAY.THER','SOMM','FLU.RAY.THER',1,1,114,0,8,'TOA LW radiation') 
+trans_tab( i ) = trans('SOMMFLU.RAY.THER','SOMM','FLU.RAY.THER',1,1,114,0,8,'TOA LW net radiation') 
 i = i + 1
-trans_tab( i ) = trans('SOMMTB_OZ_CLEAR','SOMM','TB_OZ_CLEAR',1,1,170,0,8,'') 
+trans_tab( i ) = trans('SOMMTB_OZ_CLEAR' ,'SOMM','TB_OZ_CLEAR' ,1,1,170,0,8,'') 
 i = i + 1
-trans_tab( i ) = trans('SOMMTB_OZ_CLOUD','SOMM','TB_OZ_CLOUD',1,1,171,0,8,'') 
+trans_tab( i ) = trans('SOMMTB_OZ_CLOUD' ,'SOMM','TB_OZ_CLOUD' ,1,1,171,0,8,'') 
 i = i + 1
-trans_tab( i ) = trans('SOMMTB_IR_CLEAR','SOMM','TB_IR_CLEAR',1,1,172,0,8,'') 
+trans_tab( i ) = trans('SOMMTB_IR_CLEAR' ,'SOMM','TB_IR_CLEAR' ,1,1,172,0,8,'') 
 i = i + 1
-trans_tab( i ) = trans('SOMMTB_IR_CLOUD','SOMM','TB_IR_CLOUD',1,1,173,0,8,'') 
+trans_tab( i ) = trans('SOMMTB_IR_CLOUD' ,'SOMM','TB_IR_CLOUD' ,1,1,173,0,8,'') 
 i = i + 1
-trans_tab( i ) = trans('SOMMTB_WV_CLEAR','SOMM','TB_WV_CLEAR',1,1,174,0,8,'') 
+trans_tab( i ) = trans('SOMMTB_WV_CLEAR' ,'SOMM','TB_WV_CLEAR' ,1,1,174,0,8,'') 
 i = i + 1
-trans_tab( i ) = trans('SOMMTB_WV_CLOUD','SOMM','TB_WV_CLOUD',1,1,175,0,8,'') 
+trans_tab( i ) = trans('SOMMTB_WV_CLOUD' ,'SOMM','TB_WV_CLOUD' ,1,1,175,0,8,'') 
 
 !
 ! ATMO level
@@ -280,6 +280,14 @@ trans_tab( i ) = trans('SOMMTB_WV_CLOUD','SOMM','TB_WV_CLOUD',1,1,175,0,8,'')
 
 i = i + 1
 trans_tab( i ) = trans('ATMONEBUL.TOTALE','ATMO','NEBUL.TOTALE',1,1,071,0,105,'TotCloud') 
+i = i + 1
+trans_tab( i ) = trans('ATMONEBUL.CONVEC','ATMO','NEBUL.CONVEC',1,1,072,0,105,'Conv cloud') 
+i = i + 1
+trans_tab( i ) = trans('ATMONEBUL.BASSE' ,'ATMO','NEBUL.BASSE' ,1,1,073,0,105,'Low cloud') 
+i = i + 1
+trans_tab( i ) = trans('ATMONEBUL.MOYENN','ATMO','NEBUL.MOYENN',1,1,074,0,105,'Middle cloud') 
+i = i + 1
+trans_tab( i ) = trans('ATMONEBUL.HAUTE' ,'ATMO','NEBUL.HAUTE' ,1,1,075,0,105,'High cloud') 
 
 !
 ! Model levels
@@ -386,11 +394,24 @@ trans_tab( i ) = trans('SNNNMGLYOX','S','MGLYOX',1,159, 19,1,109,'')
 i = i + 1
 trans_tab( i ) = trans('SNNNCH3COE','S','CH3COE',1,159 , 20,1,109,'') 
 i = i + 1
-trans_tab( i ) = trans('SNNNHUMILIQU.TOT','S','HUMILIQU.TOT',1,1 , 076,1,109,'Cloud water')
+trans_tab( i ) = trans('SNNNHUMILIQU.TOT','S','HUMILIQU.TOT',1,1 ,076,1,109,'Cloud water')
 i = i + 1
-trans_tab( i ) = trans('SNNNCLOUD_WATER','S','CLOUD_WATER',1,1 , 076,1,109,'Cloud water')
+trans_tab( i ) = trans('SNNNCLOUD_WATER' ,'S','CLOUD_WATER' ,1,1 ,076,1,109,'Cloud water')
 i = i + 1
-trans_tab( i ) = trans('SNNNLIQUID_WATER','S','LIQUID_WATER',1,1 , 076,1,109,'Cloud water')
+trans_tab( i ) = trans('SNNNLIQUID_WATER','S','LIQUID_WATER',1,1 ,076,1,109,'Cloud water')
+
+!
+! Semi model levels
+!
+
+i = i + 1
+trans_tab( i ) = trans('SNNNRAYT SOL CL' ,'S','RAYT SOL CL' ,1,001,129,0,105,'Surface SW net clear sky rad')
+i = i + 1
+trans_tab( i ) = trans('SNNNRAYT THER CL','S','RAYT THER CL',1,001,130,0,105,'Surface LW net clear sky rad')
+i = i + 1
+trans_tab( i ) = trans('S001RAYT SOL CL' ,'S001','RAYT SOL CL' ,1,001,129,0,008,'TOA SW net clear sky rad')
+i = i + 1
+trans_tab( i ) = trans('S001RAYT THER CL','S001','RAYT THER CL',1,001,130,0,008,'TOA LW net clear sky rad')
 
 !
 ! ICAO
