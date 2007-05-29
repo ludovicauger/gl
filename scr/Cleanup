@@ -1,0 +1,16 @@
+#!/bin/ksh
+
+set -ax
+
+#
+# Clean last cycle
+#
+
+CLEANDTG=$( $BINDIR/mandtg $DTG + -$FCINT )
+# Check directories
+
+DTG=$CLEANDTG
+
+. $SCRDIR/Env_expdesc
+
+[[ -s $WRK ]] && rm -rf $WRK

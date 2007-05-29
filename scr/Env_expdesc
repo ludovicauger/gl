@@ -16,8 +16,8 @@ BINDIR=$TEMP/ALADIN/${MYLIB}/bin        # Executable directory
 WRK=$TEMP/ALADIN/${EXP}/wrk/$DTG        # Work directory
 
 # **** Paths to archive ****
-ARCHIVE=$TEMP/ALADIN/$EXP/archive/$DTG  # Archive
-EXTRARCH=$ARCHIVE/extract               # Archive for fld/obs-extractions
+ARCHIVE=$TEMP/ALADIN/$EXP/archive/$DTG                   # Archive
+EXTRARCH=$TEMP/ALADIN/$EXP/archive/extract               # Archive for fld/obs-extractions
 
 # **** Path to boundary files ****
 BDLIB=RCRa                              # Boundary experiment, set:
@@ -63,7 +63,7 @@ TRGT_MODEL="ald"                        # Target model, could be ald,aro
 # where a-f are integers >= 0 (a can be only 0 or 1).
 # Choose a domain from the list or add your own
 #
-DOMAIN=SCANDINAVIA
+DOMAIN=TEST_11
 
 case $DOMAIN in 
    TEST_11)

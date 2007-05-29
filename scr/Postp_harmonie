@@ -49,6 +49,9 @@ done
 # Archive 
   $SCRDIR/Archive_ECMWF ||exit
 
+# Clean
+  $SCRDIR/Cleanup ||exit
+
 # Next cycle
 if [ -s $SCRDIR/CYCLEDATE ]; then
 

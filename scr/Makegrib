@@ -1,5 +1,7 @@
 #!/bin/ksh
 #
+# Convert FA/lfi files to GRIB
+#
 # $1 = Forecast hour to be given as parameter.
 #
 
@@ -8,13 +10,44 @@ ulimit -s unlimited
 
 cd $ARCHIVE || exit
 
-
 LLLL=`perl -e "printf('%4.4i', '$1')"` 
 LLL=`perl -e "printf('%3.3i', '$1')"` 
 
-F=ICMSHALAD+$LLLL
-FF=fc${DTG}+${LLL}grib
+A=ICMSHALAD+$LLLL             # Atmospheric file
+S=AROMOUT_.$LLL.lfi           # Surfex file
+G=fc${DTG}+${LLL}grib         # GRIB file
 
-$BINDIR/gl -p $F -o $FF -s  || exit
+#
+# Convert the atmospheric file
+#
+
+$BINDIR/gl -p $A -o $G -s  || exit
+
+YY=$( $BINDIR/mandtg -year  $DTG )
+MM=$( $BINDIR/mandtg -month $DTG )
+DD=$( $BINDIR/mandtg -day   $DTG )
+HH=$( $BINDIR/mandtg -hour  $DTG )
+
+if [ -s $S ] ; then
+
+#
+# Convert the SURFEX file if available
+#
+
+cat > namppsurfex << EOF
+&naminterp
+ lfiyy=$YY,
+ lfimm=$MM,
+ lfidd=$DD,
+ lfihh=$HH,
+ lfill=$LLL
+/
+EOF
+
+   $BINDIR/gl -p $S -o foo -s -n namppsurfex  || exit
+   cat foo >> $G
+   rm -f namppsurfex foo
+
+fi
 
 exit
