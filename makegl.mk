@@ -12,10 +12,12 @@ VPATH := .:$(SRCDIR)
 
 include $(ROOTDIR)/config/config.$(ARCH)
 
+FLUFLAG := 
 ifeq (flu,$(findstring flu,$(SRCDIR)))
    FLUFLAG := -r8
-else
-   FLUFLAG := 
+endif
+ifeq (flm,$(findstring flm,$(SRCDIR)))
+   FLUFLAG := -r8
 endif
 
 SRCSC   := $(notdir $(wildcard $(SRCDIR)/*.c))
