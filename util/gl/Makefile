@@ -7,7 +7,7 @@ ROOTDIR := $(PWD)
 include $(ROOTDIR)/config/config.$(ARCH)
 
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLLINK := acadfa flu xtr ala grb mod
+   GLLINK := flm acadfa flu xtr ala grb mod
    GLLINK_ACADFA := acadfa 
 else
    GLLINK := xtr grb mod
@@ -26,6 +26,7 @@ filediff : $(ROOTDIR)/$(ARCH)/bin/filediff
 dumpfld  : $(ROOTDIR)/$(ARCH)/bin/dumpfld
 htbextr  : $(ROOTDIR)/$(ARCH)/bin/htbextr
 fldextr  : $(ROOTDIR)/$(ARCH)/bin/fldextr
+promelange  : $(ROOTDIR)/$(ARCH)/bin/promelange
 
 clean: clean_gl allclean clean_arch
 
@@ -43,7 +44,7 @@ clean_arch:
 	-$(RMDIR) ./$(ARCH)
 
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLDIRS := mod grb ala xtr flu acadfa prg
+   GLDIRS := mod grb ala xtr flu acadfa flm prg
 else
    GLDIRS := mod grb xtr prg
 endif
@@ -77,6 +78,9 @@ $(ROOTDIR)/$(ARCH)/bin/filediff: $(ARCH) $(GLLIBS)
 
 $(ROOTDIR)/$(ARCH)/bin/dumpfld: $(ARCH) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/dumpfld.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
+
+$(ROOTDIR)/$(ARCH)/bin/promelange: $(ARCH) $(GLLIBS)
+	$(LD) $(ROOTDIR)/$(ARCH)/prg/promelange.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
 
 clean_gl: cleanobj_gl cleanpp_gl
 	-for dir in $(GLDIRS) ; do \
