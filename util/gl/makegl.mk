@@ -16,9 +16,6 @@ FLUFLAG :=
 ifeq (flu,$(findstring flu,$(SRCDIR)))
    FLUFLAG := -r8
 endif
-ifeq (flm,$(findstring flm,$(SRCDIR)))
-   FLUFLAG := -r8
-endif
 
 SRCSC   := $(notdir $(wildcard $(SRCDIR)/*.c))
 SRCSF   := $(notdir $(wildcard $(SRCDIR)/*.F $(SRCDIR)/*.f))

@@ -38,6 +38,8 @@
 !        --------------
 !------------------------------------------------------------------
 !
+        USE parkind1, ONLY : jprb
+
         IMPLICIT NONE
         INTEGER  :: IUFD
         INTEGER  :: IUFDA
@@ -74,8 +76,7 @@
 
 !        champ a lire
 
-         REAL        :: Z_LIRE(:)
-         ALLOCATABLE :: Z_LIRE
+         REAL(KIND=JPRB), ALLOCATABLE :: Z_LIRE(:)
          REAL        :: ZMAX,ZMIN
 
 
