@@ -37,6 +37,7 @@
 ! mod JMA 20/12/2006    pour eviter l'appel a libll appel en dur 
 !------------------------------------------------------------------
 !
+        USE PARKIND1, ONLY : JPRB
         IMPLICIT NONE
         INTEGER  :: IUFD
         INTEGER  :: INUMER
@@ -82,7 +83,7 @@
 
 !        champ a lire a modifier a reecrire 
 
-         REAL        :: Z_MOD(:,:)
+         REAL(KIND=JPRB) :: Z_MOD(:,:)
          ALLOCATABLE :: Z_MOD
 
          REAL        :: Z_TAMP(:,:)
@@ -93,7 +94,7 @@
          REAL        :: PFIELD2(:,:)
          ALLOCATABLE :: PFIELD2
 
-         REAL        :: ZWORK (:)
+         REAL(KIND=JPRB) :: ZWORK (:)
          ALLOCATABLE :: ZWORK
          REAL        :: ZBID (:)
          ALLOCATABLE :: ZBID
@@ -224,13 +225,17 @@
        WRITE(KULOUT,*) "sous ",CRECFM(JF)," MAX MIN ",ZMAX," ",ZMIN
 
 !
+          WRITE(KULOUT,*)'IMAX,JMAX',IMAX,JMAX
+          CALL FLUSH(KULOUT)
           Z_MOD(1:IMAX,1:JMAX)=Z_TAMP(:,:)
 
           ZMAX=MAXVAL(Z_MOD)
           ZMIN=MINVAL(Z_MOD)
        WRITE(KULOUT,*)"tran ",CDPREF,CDSUFF," MAX MIN ",ZMAX," ",ZMIN
 !
+       WRITE(KULOUT,*)'CALL FAIENC'
          CALL FAIENC(IREP,IUFD,CDPREF,JI,CDSUFF,Z_MOD,.FALSE.)
+       WRITE(KULOUT,*)'CALLED FAIENC'
            IF(IREP.NE.0) THEN
             WRITE(KULOUT,*) 'ERREUR ECRITURE ',IUFD," -> ",CDPREF,CDSUFF
             STOP 11
