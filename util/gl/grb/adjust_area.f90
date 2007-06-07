@@ -131,6 +131,9 @@ SUBROUTINE adjust_area(ingeo)
     IF ( outgeo%nlev    == -1  ) outgeo%nlev    = ingeo%nlev 
     IF ( outgeo%arakawa == '#' ) outgeo%arakawa = ingeo%arakawa 
 
+    IF ( ABS(outgeo%dlon) < 1.e-6 ) outgeo%dlon    = ingeo%dlon 
+    IF ( ABS(outgeo%dlat) < 1.e-6 ) outgeo%dlat    = ingeo%dlat 
+
  ENDIF
 
  CALL check_geo(outgeo)

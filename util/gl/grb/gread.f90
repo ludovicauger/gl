@@ -73,15 +73,10 @@ SUBROUTINE gread(lunit,nlon,nlat,inkey,fld)
  !
  IF (printlev > 0 ) CALL print_gribkey('Read:',inkey)
 
- IF (lgribprint) THEN
-
-
-    IF (lmakemean ) THEN
-       inkey%fmax = MAXVAL(fld)
-       inkey%fmin = MINVAL(fld)
-       inkey%fmen = SUM(fld)/FLOAT(nlon*nlat)
-    ENDIF
-
+ IF (lmakemean ) THEN
+    inkey%fmax = MAXVAL(fld)
+    inkey%fmin = MINVAL(fld)
+    inkey%fmen = SUM(fld)/FLOAT(nlon*nlat)
  ENDIF
 
  RETURN

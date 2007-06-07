@@ -2,7 +2,7 @@
      x                    fip,ttp,rhp,ddp,ffp,qqp,
      x                    mask,
      x                    maxobs,nobs,
-     x                    lat,lon,
+     x                    llat,llon,
      x                    inside_obs,
      x                    fip_obs,ttp_obs,rhp_obs,
      x                    ddp_obs,ffp_obs,qqp_obs,
@@ -25,7 +25,7 @@ c
       logical mask(nx,ny)
       integer maxobs,nobs
       logical inside_obs(maxobs)
-      real  lat(maxobs),lon(maxobs)
+      real  llat(maxobs),llon(maxobs)
       real  fip_obs(maxobs,nlev_t),
      x      ttp_obs(maxobs,nlev_t),
      x      qqp_obs(maxobs,nlev_t),
@@ -46,8 +46,8 @@ c-------------------------------------------------------------------------------
       IF (ALLOCATED(gp_lon)) DEALLOCATE(gp_lon)
       ALLOCATE(gp_lat(nobs),gp_lon(nobs))
       is_a_field = .false.
-      gp_lat = lat(1:nobs)
-      gp_lon = lon(1:nobs)
+      gp_lat = llat(1:nobs)
+      gp_lon = llon(1:nobs)
 
       CALL setup_interpol(modgeo,obsgeo)
       CALL setup_weights(order,obsgeo,modgeo,mask)

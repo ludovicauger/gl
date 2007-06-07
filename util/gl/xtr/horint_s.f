@@ -15,7 +15,7 @@ C<A NAME="header">
      x                    t2m,rh2m,u10m,v10m,accprl,accprc,
      x                    mask,
      x                    maxobs,nobs,
-     x                    lat,lon,
+     x                    llat,llon,
      x                    inside_obs,
      x                    pmsl_obs,ntotal_obs,q2m_obs,
      x                    t2m_obs,rh2m_obs,
@@ -44,7 +44,7 @@ c
       logical mask(nx,ny)
       integer maxobs,nobs
       logical inside_obs(maxobs)
-      real lat(maxobs),lon(maxobs)
+      real llat(maxobs),llon(maxobs)
       real pmsl_obs(maxobs),
      x      t2m_obs(maxobs),
      x      q2m_obs(maxobs),
@@ -77,8 +77,8 @@ c     Horizontal interpolation to observation positions
       IF(ALLOCATED(gp_lat)) DEALLOCATE(gp_lat)
       IF(ALLOCATED(gp_lon)) DEALLOCATE(gp_lon)
       ALLOCATE(gp_lat(nobs),gp_lon(nobs))
-      gp_lat = lat(1:nobs)
-      gp_lon = lon(1:nobs)
+      gp_lat = llat(1:nobs)
+      gp_lon = llon(1:nobs)
 
       order = 1
 

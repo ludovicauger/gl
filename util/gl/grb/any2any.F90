@@ -8,7 +8,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Project on spectral space
  ! Output as GRIB, FA, lfi or single ascii grindpoint file
  !
- ! Ulf Andrae, 2004-2006, SMHI
+ ! Ulf Andrae, 2004-2007, SMHI
  !
 
  ! Modules
@@ -31,6 +31,7 @@ SUBROUTINE any2any(infile,outfile)
 
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
                               order,lwrite_grib,                        &
+                              lwrite_ascii,                             &
                               lread_grib,lread_fa,lread_lfi,            &
                               gplat,gplon,linterp_field,                &
                               lphys_area,printlev,lacademic,lpp_2d,     &
@@ -48,18 +49,14 @@ SUBROUTINE any2any(infile,outfile)
  ! Local
 
  INTEGER :: i,j,jj,iret,                &
-            nlon,nlat,nlev,             &
             lunit,ounit,                &
             nreadkey,npppkey,           &
-            ntotalkey,                  &
-            lev,knrec,ikey,iii,jjj
+            ikey
 
- REAL    :: wx,wy,insize,outsize
+ REAL    :: insize,outsize
 
  REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:),                &
                          allfld(:,:,:)
- !                       inafull(:),inbfull(:),                         &
- !                       inahalf(:),inbhalf(:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
@@ -113,108 +110,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Copy date and time to the inkey
  !
 
- READKEY_TEST : IF ( readkey(1)%ppp  == -1 .AND.    &
-                     readkey(1)%name == '#'      ) THEN
-
-    !
-    ! readkey is not defined by user. Extract all data
-    !
-
-    j = 0
-    DO i=1,glist%nkey
-       IF ( glist%key(i)%ppp == 254 ) CYCLE
-       j = j + 1
-       readkey(j) = glist%key(i)
-       IF (printlev > 1 ) CALL print_gribkey('Found:',readkey(j))
-    ENDDO
-    nreadkey = j
-
- ELSE
-
-    !
-    ! readkey is defined by user. Extract requested data
-    !
-
-    nreadkey = 0
-    MAXKEY_LOOP : DO i=1,maxkey
-
-       IF (readkey(i)%name /='#' ) THEN
-
-          !
-          ! Search first by FA/lfi names
-          !
-
-          CALL find_fa(readkey(i)%name,t)
-          readkey(i)%ggg = t%tab
-          readkey(i)%ppp = t%par
-          readkey(i)%lll = t%lev
-          readkey(i)%ttt = t%typ
-
-          nreadkey = nreadkey + 1 
-          CALL soft_check_key(readkey(i),glist%key,glist%nkey)
-
-          IF (readkey(i)%pos == -1 ) THEN
-             CALL print_gribkey('Not found in file',readkey(i))
-          ELSE
-             CALL print_gribkey('Found',readkey(i))
-          ENDIF
-
-       ELSEIF (readkey(i)%ppp > 0 ) THEN
-
-          !
-          ! Search by GRIB parameters
-          !
-
-          nreadkey = nreadkey + 1 
-          CALL soft_check_key(readkey(i),glist%key,glist%nkey)
-
-          IF (readkey(i)%pos == -1 ) THEN
-             CALL print_gribkey('Not found in file',readkey(i))
-          ELSE
-             CALL print_gribkey('Found',readkey(i))
-          ENDIF
-
-       ENDIF
-
-    ENDDO MAXKEY_LOOP
-
- ENDIF READKEY_TEST
-
- npppkey = 0
- IF (pppkey(1)%ppp /= -1 .OR. lpp_2d ) THEN
-
-    IF ( pppkey(1)%ppp == -1 .AND. lpp_2d ) THEN
-       pppkey(1:glist%geo%nlev)%ppp = 040
-       pppkey(1:glist%geo%nlev)%ttt = 109
-       DO j=1,glist%geo%nlev
-          pppkey(j)%lll = j
-       ENDDO
-    ENDIF
- 
-    j = 0
-    DO i=1,maxkey
-       IF( pppkey(i)%ppp == -1 ) EXIT
-       j = j + 1
-
-       readkey(nreadkey+j) = readkey(1)
-
-       readkey(nreadkey+j)%ppp = pppkey(j)%ppp
-       readkey(nreadkey+j)%lll = pppkey(j)%lll
-       readkey(nreadkey+j)%ttt = pppkey(j)%ttt
-       readkey(nreadkey+j)%pos = -1
-       readkey(nreadkey+j)%name= '#'
-       IF (printlev > 0 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
-
-    ENDDO
-    npppkey = j
-
-    IF ( npppkey + nreadkey > maxkey ) THEN
-       WRITE(6,*)'Increase maxkey to ', nreadkey,npppkey,npppkey+nreadkey
-       CALL abort
-    ENDIF
- ENDIF
-
- ntotalkey = nreadkey + npppkey
+ CALL setup_readkey(nreadkey,npppkey)
 
  inkey = readkey(1)
 
@@ -243,7 +139,6 @@ SUBROUTINE any2any(infile,outfile)
     ENDIF
 
     IF ( lresample ) THEN
-
 
        demand_inside = .FALSE.
 
@@ -294,6 +189,7 @@ SUBROUTINE any2any(infile,outfile)
  ALLOCATE( infld( ingeo%nlon, ingeo%nlat))
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
 
+
  !
  ! Loop over all fields in the infile 
  ! and interpolate or copy them
@@ -301,6 +197,7 @@ SUBROUTINE any2any(infile,outfile)
 
  DO j=1,nreadkey
 
+    infld = 0.
  !  IF (readkey(j)%pos == -1 ) THEN
  !     allfld(:,:,j) = 0.
  !     CYCLE
@@ -507,6 +404,12 @@ SUBROUTINE any2any(infile,outfile)
         ENDIF
 
 #endif
+     CASE(131:134)
+
+        !
+        ! Create pseudo satellite variables
+        !
+        CALL pre_pseudo_sat(j,nreadkey,readkey,outgeo,allfld)
 
      CASE DEFAULT
    
@@ -560,13 +463,19 @@ SUBROUTINE any2any(infile,outfile)
 
     IF (lwrite_grib) THEN
 
-
     CALL  output_2_grib(inkey,         &
                         nreadkey,      &
                         outfile,       &
                         allfld)
  
+    ELSEIF (lwrite_ascii) THEN
+
+    CALL  output_2_ascii(inkey,         &
+                         nreadkey,      &
+                         outfile,       &
+                         allfld)
     ELSE
+
 #ifdef ALADIN
     CALL  output_2_fa(inkey,         &
                       nreadkey,      &

@@ -1,0 +1,175 @@
+SUBROUTINE setup_readkey(nreadkey,npppkey)
+
+ !
+ ! Setup readkey depending on users choice
+ !
+ ! Ulf Andrae, SMHI, 2007
+ !
+ 
+ USE types,            ONLY : gribkey,trans
+ USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
+                              lpp_2d,lwrite_pponly
+ USE griblist,         ONLY : glist,print_gribkey,soft_check_key
+ USE fa_and_grib,      ONLY : find_fa
+
+
+ IMPLICIT NONE
+
+
+ ! Input
+ INTEGER, INTENT(INOUT) :: nreadkey,npppkey
+
+ ! Local
+ INTEGER       :: i,j,nloop
+ TYPE(gribkey) :: tmpkey(maxkey)
+ TYPE(trans)   :: t
+
+ ! ----------------------------------------------------------
+
+ ! Copy the input to tmp array
+ DO i=1,maxkey
+    tmpkey(i) = readkey(i)
+ ENDDO
+
+ ! Turn of output if pponly is requested
+ IF ( lwrite_pponly ) THEN
+    tmpkey(:)%lwrite = .FALSE.
+ ENDIF
+ 
+ !
+ ! Setup read list according to readkey
+ !
+
+ READKEY_TEST : IF ( tmpkey(1)%ppp  == -1 .AND.    &
+                     tmpkey(1)%name == '#'      ) THEN
+
+    !
+    ! readkey is not defined by user. Extract all data in file
+    !
+
+    j = 0
+    DO i=1,glist%nkey
+       IF ( glist%key(i)%ppp == 254 ) CYCLE
+       j = j + 1
+       readkey(j) = glist%key(i)
+       IF (printlev > 1 ) CALL print_gribkey('Found:',readkey(j))
+    ENDDO
+    nreadkey = j
+
+    IF ( lwrite_pponly ) THEN
+       readkey(1:nreadkey)%lwrite = .FALSE.
+    ENDIF
+
+ ELSE
+
+    !
+    ! readkey is defined by user. Extract requested data
+    !
+
+    nreadkey = 0
+    MAXKEY_LOOP : DO i=1,maxkey
+
+
+       IF (tmpkey(i)%name /='#' ) THEN
+
+          !
+          ! Search first by FA/lfi names
+          !
+
+          CALL find_fa(tmpkey(i)%name,t)
+          tmpkey(i)%ggg = t%tab
+          tmpkey(i)%ppp = t%par
+          tmpkey(i)%lll = t%lev
+          tmpkey(i)%ttt = t%typ
+
+          CALL soft_check_key(tmpkey(i),glist%key,glist%nkey)
+
+          IF (tmpkey(i)%pos == -1 ) THEN
+             CALL print_gribkey('Not found in file',tmpkey(i))
+          ELSE
+             CALL print_gribkey('Found',tmpkey(i))
+             nreadkey = nreadkey + 1 
+             readkey(nreadkey) = tmpkey(i)
+          ENDIF
+
+
+       ELSEIF (tmpkey(i)%ppp > 0 ) THEN
+
+          !
+          ! Search by GRIB parameters
+          !
+
+          nloop = 1
+
+          IF ( tmpkey(i)%ttt == 109 .AND.     &
+               tmpkey(i)%lll ==  -1       )   &
+          nloop = glist%geo%nlev
+
+          DO j=1,nloop
+
+             IF ( nloop > 1 ) tmpkey(i)%lll = j
+
+             CALL soft_check_key(tmpkey(i),glist%key,glist%nkey)
+
+             IF (tmpkey(i)%pos == -1 ) THEN
+                CALL print_gribkey('Not found in file',tmpkey(i))
+             ELSE
+                CALL print_gribkey('Found',tmpkey(i))
+                nreadkey = nreadkey + 1 
+                readkey(nreadkey) = tmpkey(i)
+             ENDIF
+
+          ENDDO
+
+       ENDIF
+
+    ENDDO MAXKEY_LOOP
+
+ ENDIF READKEY_TEST
+
+ ! 
+ ! Check variables to be postprocessed
+ !
+
+ npppkey = 0
+ IF (pppkey(1)%ppp /= -1 .OR. lpp_2d ) THEN
+
+    IF ( pppkey(1)%ppp == -1 .AND. lpp_2d ) THEN
+       pppkey(1:glist%geo%nlev)%ppp = 040
+       pppkey(1:glist%geo%nlev)%ttt = 109
+       DO j=1,glist%geo%nlev
+          pppkey(j)%lll = j
+       ENDDO
+    ENDIF
+ 
+    j = 0
+    DO i=1,maxkey
+       IF( pppkey(i)%ppp == -1 ) EXIT
+       j = j + 1
+
+       readkey(nreadkey+j)        = readkey(1)
+       readkey(nreadkey+j)%ppp    = pppkey(j)%ppp
+       readkey(nreadkey+j)%lll    = pppkey(j)%lll
+       readkey(nreadkey+j)%ttt    = pppkey(j)%ttt
+       readkey(nreadkey+j)%pos    = -1
+       readkey(nreadkey+j)%name   = '#'
+       readkey(nreadkey+j)%lwrite = .TRUE.
+
+       IF (printlev > 0 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
+
+    ENDDO
+    npppkey = j
+
+    IF ( npppkey + nreadkey > maxkey ) THEN
+       WRITE(6,*)'Increase maxkey to ', nreadkey,npppkey,npppkey+nreadkey
+       CALL abort
+    ENDIF
+ ENDIF
+
+ IF (printlev > 0 ) WRITE(6,*)
+ IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey'
+ IF (printlev > 0 ) WRITE(6,*)
+
+ RETURN
+
+END SUBROUTINE setup_readkey
