@@ -50,7 +50,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#')
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#',.TRUE.)
 
     glist%nkey       = 0
     glist%allocated  = .true.
@@ -550,12 +550,14 @@ MODULE griblist
 
     ! Local
     INTEGER :: i,nnn
-    LOGICAL :: found
+    LOGICAL :: found,lwrite
 
     !--------------------------------------------
 
-    k%pos = -1
-    nnn = k%nnn
+    ! Set and store data
+    k%pos  = -1
+    nnn    = k%nnn
+    lwrite = k%lwrite
 
     CHECK : DO i=1,n
 
@@ -565,10 +567,14 @@ MODULE griblist
        k%LLL == g(i)%LLL )
 
       IF ( found ) THEN 
-         k     = g(i)
-         k%nnn = nnn
-         k%pos = i
+
+         k        = g(i)
+         k%nnn    = nnn
+         k%lwrite = lwrite
+         k%pos    = i
+
          EXIT CHECK
+
       ENDIF
 
     ENDDO CHECK

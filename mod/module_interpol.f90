@@ -22,6 +22,9 @@ MODULE interpol
  ! Nearest gridpoint index
  INTEGER, ALLOCATABLE :: ii(:,:),jj(:,:)
 
+ ! Output grid lat lon
+ REAL,    ALLOCATABLE :: lat(:,:),lon(:,:)
+
  ! Index in the input geometry
  REAL,    ALLOCATABLE :: lat_ind(:,:),lon_ind(:,:)
 
@@ -71,6 +74,8 @@ MODULE interpol
   IF (ALLOCATED(w11)    ) DEALLOCATE(w11)
   IF (ALLOCATED(gp_lat) ) DEALLOCATE(gp_lat)
   IF (ALLOCATED(gp_lon) ) DEALLOCATE(gp_lon)
+  IF (ALLOCATED(lon)    ) DEALLOCATE(lon)
+  IF (ALLOCATED(lat)    ) DEALLOCATE(lat)
   IF (ALLOCATED(inside) ) DEALLOCATE(inside)
   IF (ALLOCATED(lat_ind)) DEALLOCATE(lat_ind)
   IF (ALLOCATED(lon_ind)) DEALLOCATE(lon_ind)
@@ -107,10 +112,14 @@ MODULE interpol
  INTEGER :: i,j
 
  REAL :: x0,y0
- REAL :: lat(outgeo%nlon,outgeo%nlat),lon(outgeo%nlon,outgeo%nlat)
  REAL :: rat(outgeo%nlon,outgeo%nlat),ron(outgeo%nlon,outgeo%nlat)
 
+
+ ! Allocat lat lon array
+ ALLOCATE(lat(outgeo%nlon,outgeo%nlat),lon(outgeo%nlon,outgeo%nlat))
+
  IF (is_a_field) THEN
+
 
  ! ------------------------------------
  ! Transform output geometry to lat,lon

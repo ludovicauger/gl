@@ -96,6 +96,8 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
 
  DO j=1,nreadkey
 
+    IF ( .NOT. readkey(j)%lwrite ) CYCLE
+
     IF ( readkey(j)%ttt == 109 .AND. readkey(j)%lll > outgeo%nlev ) THEN
        CALL print_gribkey('Skip:',readkey(j))
        CYCLE

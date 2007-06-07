@@ -35,10 +35,12 @@ MODULE namelist_control
  LOGICAL :: lread_fa      = .FALSE.        ! Input file is a FA file
  LOGICAL :: lread_lfi     = .FALSE.        ! Input file is a lfi file
  LOGICAL :: lwrite_grib   = .TRUE.         ! Output file is a gribfile
+ LOGICAL :: lwrite_ascii  = .FALSE.        ! Output file is an asciifile
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file with ECMWF data
  LOGICAL :: lacademic     = .FALSE.        ! Handle academic FA files
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
+ LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
  LOGICAL :: linterp_field = .TRUE.         ! Interpolation is done to a field,
                                            ! not to a point
  LOGICAL :: lphys_area    = .FALSE.        ! Only write out the physical model
@@ -67,10 +69,12 @@ MODULE namelist_control
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            lwrite_grib,lread_grib,                 &
+           lwrite_ascii,                           &
            lread_fa,lread_lfi,                     &
            laladin,lecmwf,                         &
            linterp_field,                          &
            lacademic,lpp_2d,                       &
+           lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
            lresample,                              &
@@ -124,14 +128,15 @@ MODULE namelist_control
   ahalf = 0.
   bhalf = 0.
 
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#')
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#')
-   atmkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#')
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+   atmkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
 
   lread_grib     = .TRUE.
   lread_fa       = .FALSE.
   lread_lfi      = .FALSE.
   lwrite_grib    = .TRUE.
+  lwrite_ascii   = .FALSE.
   laladin        = .FALSE.
   lecmwf         = .FALSE.
   linterp_field  = .TRUE.
@@ -139,6 +144,7 @@ MODULE namelist_control
   lnhdyn         = .FALSE.
   lacademic      = .FALSE.
   lpp_2d         = .FALSE.
+  lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
   lnew_vint      = .FALSE.
   ldemand_inside = .TRUE.
@@ -183,6 +189,8 @@ MODULE namelist_control
     WRITE(6,*)'Give only subarea or lphys_area ( -p ) in namelist'
     CALL abort
  ENDIF
+
+ IF ( lwrite_ascii ) lwrite_grib  = .FALSE.
  
  END SUBROUTINE check_namelist
  

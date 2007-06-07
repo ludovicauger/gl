@@ -187,7 +187,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  mlevkey(1:4)%nnn = (/001,001,001,001/)
  ! nnn = 0 means gridpoint field
 
- mlevkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#')
+ mlevkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
 
  !
  ! 033 U

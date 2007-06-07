@@ -84,6 +84,8 @@ MODULE types
 
     CHARACTER(LEN=16) :: name
 
+    LOGICAL :: lwrite = .TRUE.
+
  END TYPE gribkey   
 
  TYPE gribhead

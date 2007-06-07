@@ -11,7 +11,7 @@ CCFLAGS := -O2 -xP -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -traceback -g  -i4 -r8  -DLITTLE_ENDIAN
+MYFCFLAGS := -O2 -traceback -g  -i4 -r8  -DLITTLE_ENDIAN 
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")

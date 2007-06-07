@@ -51,7 +51,8 @@ SUBROUTINE output_2_grib(inkey,         &
 
  DO j=1,nreadkey
 
-    IF ( readkey(j)%ppp == 0 ) CYCLE
+    IF (       readkey(j)%ppp == 0 .OR.      &
+         .NOT. readkey(j)%lwrite        ) CYCLE
 
     inkey%name = readkey(j)%name
     inkey%ppp  = readkey(j)%ppp

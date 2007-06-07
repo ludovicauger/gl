@@ -312,7 +312,7 @@ PROGRAM gl
 #endif
 
  ELSE
-    IF (lread_grib .AND. .NOT. lwrite_grib) THEN
+    IF (lread_grib .AND. .NOT. (lwrite_grib .OR. lwrite_ascii)) THEN
        WRITE(6,*)
        WRITE(6,*)'Conversion from GRIB to FA is not straightforward'
        WRITE(6,*)
