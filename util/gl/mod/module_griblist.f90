@@ -480,7 +480,7 @@ MODULE griblist
        IF ( do_ini_mars ) CALL ini_mars
        CALL check_stream(cmstream,mstream)
        CALL check_class(cmclass,mclass)
-       CALL check_class(cmtype,mtype)
+       CALL check_type(cmtype,mtype)
 
        WRITE(6,*)'MARS information in file '
        WRITE(6,*)'class  : ',TRIM(cmclass )
