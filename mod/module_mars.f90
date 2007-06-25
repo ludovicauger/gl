@@ -4,19 +4,20 @@ MODULE mars
 
  SAVE
 
- INTEGER, PARAMETER :: maxtype   = 100
- INTEGER, PARAMETER :: maxclass  = 121
+ TYPE mars_list 
+   CHARACTER(LEN=10 ) :: abb
+   CHARACTER(LEN=50 ) :: name
+ END TYPE mars_list
+
+ INTEGER, PARAMETER :: maxtype   = 300
+ INTEGER, PARAMETER :: maxclass  = 200
  INTEGER, PARAMETER :: minstream = 1000
  INTEGER, PARAMETER :: maxstream = 2300
 
- TYPE mars_list 
-   CHARACTER(LEN=10 ) :: abb    = ''
-   CHARACTER(LEN=50 ) :: name   = ''
- END TYPE mars_list
 
- TYPE ( mars_list) ::   type_list(maxtype)
- TYPE ( mars_list) ::  class_list(maxclass)
- TYPE ( mars_list) :: stream_list(minstream:maxstream)
+ TYPE (mars_list) ::   type_list(maxtype)
+ TYPE (mars_list) ::  class_list(maxclass)
+ TYPE (mars_list) :: stream_list(minstream:maxstream)
 
  LOGICAL            :: do_ini_mars   = .TRUE.
  LOGICAL            :: do_set_class  = .TRUE.
