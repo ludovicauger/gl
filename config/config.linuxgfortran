@@ -1,0 +1,71 @@
+ARCH=linuxgfortran
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+# C
+CC      := gcc 
+CCFLAGS := -O2 -g  $(MACHINECPP) 
+
+# Fortran
+FC := gfortran
+MYFCFLAGS := -O2 -g  -fdefault-real-8 -fdefault-double-8  -fconvert=swap -DLITTLE_ENDIAN 
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     := -g 
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+ifeq ($(ALADINFLAG),-DALADIN)
+version := `cd $(ROOTPACK); ls -1`
+FAPATH  := $(ROOTPACK)/$(version)
+
+FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
+                                -I$(FAPATH)/src/local/arp/module \
+                                -I$(FAPATH)/src/local/tfl/module \
+                                -I$(FAPATH)/src/local/xrd/module
+
+FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
+                                -I$(FAPATH)/src/local/tfl/interface \
+                                -I$(FAPATH)/src/local/arp/namelist \
+                                -I$(FAPATH)/src/local/.intfb/ald  \
+                                -I$(FAPATH)/src/local/.intfb/arp
+
+FALIB   := -L$(FAPATH)/lib -Wl,--start-group -lald.local  -larp.local  -ltal.local -ltfl.local -larp.local -lxrd.local -larp.local -Wl,--end-group -lunsxref-verbose.local
+
+endif
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -I$(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
+
+# EMOSLIB
+EMOSLIB := -L$(HOME)/auxlibs -lbufrdcR64 -lgribexR64 -lecR64 
+
+# MPI
+
+MPILIB = -L$(HOME)/auxlibs -lmpidummy_000_gnuR64
+
