@@ -22,6 +22,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
 
  REAL    ::  ps(geo%nlon,geo%nlat),              &
             t2m(geo%nlon,geo%nlat),              &
+          coast(geo%nlon,geo%nlat),              &
               t(geo%nlon,geo%nlat,geo%nlev),     &
               q(geo%nlon,geo%nlat,geo%nlev),     &
              cw(geo%nlon,geo%nlat,geo%nlev),     &
@@ -89,8 +90,34 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     t2m = allfld(:,:,key%pos)
  ENDIF
 
+ ! fraction of land in hirlam and aladin
+ key%ppp = 081
+ key%lll = 000
+ key%ttt = 105
+
+ CALL soft_check_key(key,readkey,nreadkey)
+
+ IF ( key%pos == -1 ) THEN
+
+    ! fraction of land in AROME
+    key%ppp = 001
+    key%lll = 000
+    key%ttt = 113
+  
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1) THEN
+       WRITE(6,*)'coast not found for aromefile'
+       CALL abort
+    ELSE
+       coast = 1 - allfld(:,:,key%pos)
+    ENDIF
+
+ ELSE
+    coast = allfld(:,:,key%pos)
+ ENDIF
+
  CALL pseudo_sat(geo%nlev,geo%nlon,geo%nlat,              &
-                 ci,cw,q,t,ps,t2m,                        &
+                 ci,cw,q,t,ps,t2m,coast,                  &
                  allfld(:,:,par_ind),                     &
                  glist%ahalf,glist%bhalf,                 &
                  glist%afull,glist%bfull,                 &

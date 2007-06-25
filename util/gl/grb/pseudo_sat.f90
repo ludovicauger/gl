@@ -1,9 +1,9 @@
 SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
                       CI,CW,Q,T,PS,T2M,       &
-                      FSTOR2,                 &
+                      COAST,FSTOR2,           &
 	              AH,BH,AF,BF,PARAMKEY)
  
- !
+ 
  ! Compute cloud properties used for pseudo satellite images 
  !
  ! 
@@ -15,7 +15,7 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
 ! Input
   INTEGER, INTENT(IN ) :: NLEV,NLON,NLAT,PARAMKEY
   REAL,    INTENT(IN ) :: CW(NLON*NLAT,NLEV), T2M(NLON*NLAT), &
-                          CI(NLON*NLAT,NLEV),                 &
+                          CI(NLON*NLAT,NLEV), COAST(NLON*NLAT), &
                           T(NLON*NLAT,NLEV), AH(NLEV+1), &
                           BH(NLEV+1), AF(NLEV), BF(NLEV), &
                           PS(NLON*NLAT), Q(NLON*NLAT,NLEV)
@@ -25,12 +25,13 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
 
 ! Local
   INTEGER :: JHOR, KHOR, JK
-  REAL :: ZDP, PRETAH(NLON*NLAT,NLEV+1), PRETAF(NLON*NLAT,NLEV+1)
+  REAL :: ZDP, PRETAH(NLON*NLAT,NLEV+1), PRETAF(NLON*NLAT,NLEV+1) 
 !-----------------------------------------------------------------------
 ! Parameters for the pseudo satellite images
 !
-      REAL ZIRCST,ZWVCST,ZVSCST
+      REAL ZIRCST,ZWVCST,ZVSCST,NEWCW(NLON*NLAT,NLEV)
       REAL ZSATVAR
+      INTEGER COUNTER
 !
 !
 
@@ -143,25 +144,31 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
       
 !*         8.1.4.22c Visible (reflectivity) image
 !                    (reflectivity of cloud water)
-!
+!           
             DO JHOR=1,KHOR
-               FSTOR2(JHOR) = 0.
+                FSTOR2(JHOR) = COAST(JHOR)*0.7
             END DO
 
             DO JK=NLEV,1,-1
             DO JHOR=1,KHOR
-              ZSATVAR=2.
+              ZSATVAR = 0.5
+              IF (T(JHOR,JK).LT.250.) THEN
+                ZSATVAR=2.*ZVSCST
+              ENDIF
+              IF (T(JHOR,JK).GE.250.AND.T(JHOR,JK).LT.273.16) THEN
+                ZSATVAR=0.5*ZVSCST+1.5*(273.16-T(JHOR,JK))/(23.16)
+              ENDIF
               ZDP=(PRETAH(JHOR,JK+1)-PRETAH(JHOR,JK))
-              FSTOR2(JHOR) = FSTOR2(JHOR) + (CW(JHOR,JK)+ &
-              CI(JHOR,JK))*ZDP*ZSATVAR
+              FSTOR2(JHOR) = FSTOR2(JHOR) + (CW(JHOR,JK)+ & 
+                 CI(JHOR,JK))*ZDP*ZSATVAR
               IF (JK.EQ.1) THEN
                 ZDP=0.-FSTOR2(JHOR)
                 FSTOR2(JHOR)=1.-2.7**(ZDP)
                 FSTOR2(JHOR)=MIN(1.,FSTOR2(JHOR))
               ENDIF
-               IF (JHOR.EQ.KHOR) THEN
-                 write(*,*)'SAT ',JK,CW(JHOR,JK),T(JHOR,JK),ZDP,ZSATVAR,FSTOR2(JHOR)
-               ENDIF
+!               IF (JHOR.EQ.KHOR) THEN
+!                  write(*,*)'SAT ',JK,CW(JHOR,JK),COAST(JHOR),T(JHOR,JK),ZDP,ZSATVAR,FSTOR2(JHOR)
+!               ENDIF
             END DO
             END DO
           
