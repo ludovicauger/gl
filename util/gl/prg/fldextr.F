@@ -145,9 +145,10 @@ c
       ! 1 = ALADIN
       ! 2 = UM
       ! 3 = AROME ( i.e. ALADIN+SURFEX )
+      ! 4 = HIRLAM-MET.NO
+      ! 5 = IFS
       INTEGER            :: iexclude
 c
-
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit
 
@@ -198,6 +199,10 @@ c
          do_temp = .FALSE.
       CASE(3)
          WRITE(6,*)'You are running AROME'
+      CASE(4)
+         WRITE(6,*)'You are running HIRLAM-MET.NO'
+      CASE(5)
+         WRITE(6,*)'You are running IFS'
       CASE DEFAULT
         WRITE(6,*)'No such model implemented'
         CALL abort
@@ -215,7 +220,7 @@ c
 c     Open allocate and read model state file
 c
       SELECT CASE(model) 
-      CASE(-1,0)
+      CASE(-1,0,4,5)
 
          ! HIRLAM
 
@@ -225,6 +230,8 @@ c
 
          modgeo = glist%geo
          key    = glist%key(2)
+
+         if (model .eq. 4) modgeo%arakawa='C'
 
 #ifdef ALADIN
       CASE(1,3)
@@ -380,9 +387,28 @@ c
 
 #endif ALADIN
 
+      CASE(4)
+ 
+         call getgrbno(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+     x            fis,ps,t,q,u,v,ts,
+     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            qs,sn,pmsl,ntotal,mask,land_limit,
+     x            afull,bfull,ahalf,bhalf,
+     x            lunarc)
+
+      CASE(5)
+ 
+         call getgrbec(modgeo%nlev,modgeo%nlon,modgeo%nlat,
+     x            fis,ps,t,q,u,v,ts,
+     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            qs,sn,pmsl,ntotal,mask,land_limit,
+     x            afull,bfull,ahalf,bhalf,
+     x            lunarc)
+
       END SELECT
 
       WRITE(6,*)'DONE READING'
+
 c
 c-------------------------------------------------------------------------------
 c
@@ -582,8 +608,6 @@ c-------------------------------------------------------------------------------
 c
 c rotate SYNOP 10 meter winds and convert to direction and speed
 c
-      if( key%ff.ne.0 ) then
-c
          do_prepare_rotation = .TRUE.
          rotate_a_field      = .FALSE.
 
@@ -592,7 +616,7 @@ c
          rp_lon = lon_s(1:n_s)
 
          IF ( model == 3 ) THEN
-c           Arome winds are already in gegraphical components
+c           Arome winds are already in geographical components
             u10m_reg_s(1:n_s) = u10m_s(1:n_s)
             v10m_reg_s(1:n_s) = v10m_s(1:n_s)
          ELSE
@@ -600,8 +624,6 @@ c           Arome winds are already in gegraphical components
      x        u10m_s(1:n_s),    v10m_s(1:n_s),
      x        u10m_reg_s(1:n_s),v10m_reg_s(1:n_s))
          ENDIF
-
-      end if
 c
       do j=1,n_s
 c

@@ -252,6 +252,9 @@ i = i + 1
 trans_tab( i ) = trans('CLPMHAUT.MOD.XFU','CLP','MHAUT.MOD.XFU',1,1,165,0,1,'Height (in meters) of the PBL out of the model') 
 i = i + 1
 trans_tab( i ) = trans('CLPMOCON.MOD.XFU','CLP','MOCON.MOD.XFU',1,1,166,0,1,'MOCON out of the model') 
+! NEW 
+i = i + 1
+trans_tab( i ) = trans('CLSWIND.VELOCITY','CLS','WIND.VELOCITY',1,1,32,10,105,'WinSpeed10m')
 
 !
 ! Top Of Atmosphere
@@ -574,6 +577,22 @@ i = i + 1
 trans_tab( i ) = trans('PNNNNNMGLYOX','P','MGLYOX',1,159, 19,1,100,'') 
 i = i + 1
 trans_tab( i ) = trans('PNNNNNCH3COE','P','CH3COE',1,159, 20,1,100,'') 
+!--- NEW Pressure levels variables
+i = i + 1
+trans_tab( i ) = trans('PNNNNNCLOUD_FRAC','P','CLOUD_FRAC',1,1,71,1,100,'Cloud fraction')
+i = i + 1
+trans_tab( i ) = trans('PNNNNNVERT.VELOC','P','VERT.VELOC',1,1,40,1,100,'VertVel.')
+i = i + 1
+trans_tab( i ) = trans('PNNNNNLIQUID_WAT','P','LIQUID_WAT',1,1,76,1,100,'Cloud water')
+i = i + 1
+trans_tab( i ) = trans('PNNNNNSOLID_WATE','P','SOLID_WATE',1,1,58,1,100,'Cloud ice')
+i = i + 1
+trans_tab( i ) = trans('PNNNNNSNOW','P','SNOW',1,1,79,1,100,'Snow')
+i = i + 1
+trans_tab( i ) = trans('PNNNNNRAIN','P','RAIN',1,1,62,1,100,'Rain')
+
+
+
 
 
 !
@@ -726,6 +745,28 @@ i = i + 1
 trans_tab( i ) = trans('SNNNLIQUID_WATER','S','LIQUID_WATER'   ,1,128,246,001,109,'Liquid water') 
 i = i + 1
 trans_tab( i ) = trans('SNNNSOLID_WATER','S','SOLID_WATER'     ,1,128,247,001,109,'Solid water')
+
+! NEW - Screen level & Co
+! 2 m
+i = i + 1
+trans_tab( i ) = trans('CLSTEMPERATURE','CLS','TEMPERATURE',1,128,167,000,001,'T2m') 
+i = i + 1
+trans_tab( i ) = trans('CLSHUMI.RELATIVE','CLS','HUMI.RELATIVE',1,128,168,000,001,'RH2m') 
+! 10 m
+i = i + 1
+trans_tab( i ) = trans('CLSVENT.ZONAL','CLS','VENT.ZONAL',1,128,165,000,001,'U10m') 
+i = i + 1
+trans_tab( i ) = trans('CLSVENT.MERIDIEN','CLS','VENT.MERIDIEN',1,128,166,000,001,'V10m') 
+!
+i = i + 1
+trans_tab( i ) = trans('SURFPREC.EAU.CON','SURF','PREC.EAU.CON',1,128,143,000,001,'Con.Prec')
+i = i + 1
+trans_tab( i ) = trans('SURFPREC.EAU.GEC','SURF','PREC.EAU.GEC',1,128,142,000,001,'Str.Prec')
+!
+i = i + 1
+trans_tab( i ) = trans('SURFNEBUL.TOTALE','SURF','NEBUL.TOTALE',1,128,164,000,001,'TotCloud') 
+
+!---------------------
 
 !
 ! SURFEX
