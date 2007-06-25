@@ -50,8 +50,8 @@ SUBROUTINE output_2_ascii(inkey,         &
 
  DO k=1,nreadkey
 
-    IF ( readkey(k)%lwrite == .FALSE. ) CYCLE
-    IF ( readkey(k)%ppp    == 0       ) CYCLE
+    IF ( .NOT. readkey(k)%lwrite ) CYCLE
+    IF ( readkey(k)%ppp    == 0  ) CYCLE
 
 !   WRITE(ounit,*)'#',readkey(k)%ppp,     &
 !                     readkey(k)%lll,     &
