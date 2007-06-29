@@ -1,6 +1,7 @@
 program hirmar
 
- use classes
+ use types
+ use meta_data
 !
 !     filters a hirlam GRIB file to a MARS acceptable GRIB file
 !     optionally also creates a script that archives the fields in ECMWF MARS.
@@ -12,33 +13,6 @@ program hirmar
       !
       ! local types
       !
-
-      type type_mars
-         integer          ::  date,time,table,param,lev
-      end type type_mars
-
-      type type_lev
-
-         integer                   :: levtype  = 0,              &
-                                      levnum   = 0,              &
-                                      step0    = 0,              &
-                                      step     = 0,              &
-                                      minlev   =  9999999,       &
-                                      maxlev   = -9999999,       &
-                                      date     = 0,              &
-                                      time     = 0,              &
-                                      lunout   = 0
-
-         integer                   :: nrec     = 0
-         character(len=200)        :: outfile  =''
-         character(len=50 )        :: cstep    =''
-         type (type_mars), pointer :: d(:)
-         integer                   :: times(24) = -1
-         integer                   :: ntimes    =  0
-         integer                   :: dates(366)= -1
-         integer                   :: ndates    =  0
-
-      end type type_lev
 
       integer, parameter :: lunarch  = 89
       integer, parameter :: max_skip = 100
@@ -64,7 +38,7 @@ program hirmar
       integer jpgrib,jpfld,jpis1,jpis,jprs,jksf
       parameter (jpgrib=200000,jpfld=400000,jpis=1024,jprs=512,jksf=20)
    
-      character*  2 mars_class,mars_type,mars_stream
+      character*  10 mars_class,mars_type,mars_stream
       character*  4 mars_exp
       character* 32 mars_database
       character* 96 ut_dir,filin
@@ -104,9 +78,9 @@ program hirmar
       create_archive_script = .true.
       mars_database         = 'marsdev'
       mars_exp              = 'himar'
-      mars_class            = '##'
+      mars_class            = 'se'
       mars_type             = 'fc'
-      mars_stream           = 'da'
+      mars_stream           = 'oper'
       skip_field            = type_mars(-1,-1,-1,-1,-1)
       print                 = .false.
 
@@ -125,9 +99,13 @@ program hirmar
       endif
       write(6,namin)
 
-      ! Set stream and classes
-      call set_class 
-      call set_stream
+      ! Set class,stream,type
+      call ini_mars 
+
+      ! Make lower case of strings
+      call u2l(mars_type)
+      call u2l(mars_stream)
+      call u2l(mars_class)
 
       !
       ! Get inputfile
@@ -333,7 +311,7 @@ program hirmar
          do i=1,maxlev_type
             if ( table(i)%levtype == 0              ) EXIT
             if ( ksec1(7) == table(i)%levtype .AND.    &
-                 date     == table(i)%date    .AND.    &
+!                date     == table(i)%date    .AND.    &
 !                time     == table(i)%time    .AND.    &
                  step     == table(i)%step    .AND.    & 
                  step0    == table(i)%step0         ) EXIT
@@ -360,7 +338,7 @@ program hirmar
             if ( table(i)%levtype == 0        ) EXIT
 
             if ( ksec1(7) == table(i)%levtype .AND.    &
-                 date     == table(i)%date    .AND.    &
+!                date     == table(i)%date    .AND.    &
 !                time     == table(i)%time    .AND.    &
                  step     == table(i)%step    .AND.    & 
                  step0    == table(i)%step0   .AND.    &
@@ -390,7 +368,8 @@ program hirmar
          write(cstep0,'(i3.3)'     )table(i)%step0
          write(cstep ,'(i3.3)'     )table(i)%step
          !write(cdate ,'(i8.8,i2.2)')table(i)%date,table(i)%time
-         write(cdate ,'(i8.8)')table(i)%date
+         !write(cdate ,'(i8.8)')table(i)%date
+         cdate = ''
 
          table(i)%outfile = 'mars_'//trim(clev  )//'_'     &
                                    //trim(cnum  )//'_'     &
@@ -418,13 +397,13 @@ program hirmar
          if ( table(i)%d(ii)%param == test_mars%param .and.   &
               table(i)%d(ii)%table == test_mars%table .and.   &
               table(i)%d(ii)%time  == test_mars%time  .and.   &
-!             table(i)%d(ii)%date  == test_mars%date  .and.   &
+              table(i)%d(ii)%date  == test_mars%date  .and.   &
               table(i)%d(ii)%lev   == test_mars%lev   ) ii_ind = ii
       enddo
 
       if ( ii_ind /= 0 ) then
          write(6,*)' Skip field',test_mars
-         write(6,*)' Already in file',table(i)%outfile
+         write(6,*)' Already in file',TRIM(table(i)%outfile)
          go to 1
       endif
 
@@ -459,22 +438,18 @@ program hirmar
                                ! Should be re-considered
 
       ! Set class
-      if ( mars_class /= '##' ) then
-         marcla = -1
-         call check_class(mars_class,marcla)
-         ksec1(02)   =    wmoclass(marcla)
-      else 
-         call check_wmo(ksec1(02),marcla)
-         call check_class(mars_class,marcla)
-      endif
-      !WRITE(6,*)'MARS_CLASS is ',mars_class,marcla,wmoclass(marcla)
+      marcla = -1
+      call check_class(mars_class,marcla)
+      !WRITE(6,*)'MARS_CLASS is ',mars_class,marcla
       ksec1(38)   =    marcla
 
       ! Set type
       marcla = -1
-      call check_class(mars_type,marcla)
-      !WRITE(6,*)'MARS TYPE is ',mars_type,marcla
+      call check_type(mars_type,marcla)
+       !WRITE(6,*)'MARS TYPE is ',mars_type,marcla
       ksec1(39)   =    marcla
+
+      ! Set stream
       marstr = -1
       call check_stream(mars_stream,marstr)
       !WRITE(6,*)'MARS STREAM is ',mars_stream,marstr
@@ -528,116 +503,25 @@ program hirmar
 
     2 continue
 
-      if(create_archive_script)then
+      if(create_archive_script)                   &
+      call create_archive(lunarch,maxlev_type,    &
+                          .true.,                 &
+                          mars_database,          &
+                          mars_type,              &
+                          mars_stream,            &
+                          mars_exp,               &
+                          mars_class,             &
+                          table)
 
-         !
-         !     here follows the creation of the MARS Archive script 'archiving_script.ksh'
-         !     ---------------------------------------------------------------------------
-   
-         !     N.B.!  It is necessary to list the parameters in param exactly in the order 
-         !     they were written to the source file. 
-         !     Hence it is practical to create the archiving script in here where the order is found out.
-         !     the syntax for param is par.tab (parameter code . table 2 version which is 001 for HIRLAM)
-         !     each par.tab separated by /
-         !
-
-         open(lunarch,file='archiving_script.ksh')
-
-         write(6,'(a)')'archiving_script.ksh will be created.'
-
-         !     write the start of the archiving script to fort.lunarch
-         write(lunarch,'(a)')'#!/bin/ksh'
-         write(lunarch,'(a)')'set -vxe'
-         write(lunarch,'(a,i4.4)')
-         write(lunarch,'(a)')'cat >  marsarch <<@@'
-
-         !     then write the MARS 'archive' instructions
-         do i=1,maxlev_type
-
-         if ( table(i)%levtype == 0 ) cycle
-
-         write(lunarch,'( a)')               'archive,'
-         ind1=index(mars_database,'  ')
-         write(lunarch,'(3a)')               '    database   =',mars_database(1:ind1-1),','
-         write(lunarch,'(3a)')               '    class      =',mars_class,','
-         write(lunarch,'(3a)')               '    type       =',mars_type,','
-         write(lunarch,'(3a)')               '    stream     =',mars_stream,','
-         write(lunarch,'(3a)')               '    expver     =',mars_exp,','
-
-         ctmp = ''
-         WRITE(ctmp,'(I8.8)')table(i)%dates(1)
-         do ii=2,table(i)%ndates
-            WRITE(ctime,'(I8.8)')table(i)%dates(ii)
-            ctmp = TRIM(ctmp)//'/'//ctime
-         enddo
-         write(lunarch,'(3a)')               '    date       =',TRIM(ctmp),','
-
-         ctmp = ''
-         WRITE(ctmp,'(I2.2)')table(i)%times(1)
-         do ii=2,table(i)%ntimes
-            WRITE(ctime,'(I2.2)')table(i)%times(ii)
-            ctmp = TRIM(ctmp)//'/'//ctime
-         enddo
-         write(lunarch,'(3a)')               '    time       =',TRIM(ctmp),','
-
-         write(lunarch,'(3a)')               '    step       =',table(i)%cstep,','
-
-         select case (table(i)%levtype)
-         case(100)
-            write(lunarch,'(a)')             '    levtype    =pl,'
-            write(lunarch,'(a,i5.5,a)')      '    level      =',table(i)%levnum,','
-         case(109)
-            write(lunarch,'(a)')             '    levtype    =ml,'
-            write(lunarch,'(a,2(i3.3,a4))')  '    level      =',table(i)%minlev,'/to/',table(i)%maxlev,','
-         case(160)
-            write(lunarch,'(a)')             '    levtype    =dp,'
-            write(lunarch,'(a,i5.5,a)')      '    level      =',table(i)%levnum,','
-         case default
-            write(lunarch,'(a)')             '    levtype    =sfc,'
-            write(lunarch,'(a,i5.5,a)')      '    level      =',table(i)%levnum,','
-         end select
-
-         cpar = ''
-         select case (table(i)%levtype)
-
-         case(109)
-            first_lev = table(i)%d(1)%lev
-            do ii=1,table(i)%nrec
-               if ( table(i)%d(ii)%lev /= first_lev ) exit
-               if ( ii > 1 ) cpar = trim(cpar)//'/'
-               write(cdum,'(i3.3,a1,i3.3)')table(i)%d(ii)%param,'.',table(i)%d(ii)%table
-               cpar = trim(cpar)//trim(cdum)
-            enddo
-         case default
-            cdum = ''
-            cpar = ''
-            write(cpar,'(i3.3,a1,i3.3)')table(i)%d(1)%param,'.',table(i)%d(1)%table
-            do ii=2,table(i)%nrec
-               write(cdum,'(i3.3,a1,i3.3)')table(i)%d(ii)%param,'.',table(i)%d(ii)%table
-               if ( index(TRIM(cpar),TRIM(cdum)) > 0 ) cycle
-               cpar = trim(cpar)//'/'//trim(cdum)
-            enddo
-         end select
-
-         write(lunarch,'(3a)')               '    param      =',trim(cpar),','
-
-         write(lunarch,'(3a)')               '    source     ="',trim(table(i)%outfile),'"'
-
-         enddo
-
-
-         !     write the rest of the archive script to fort.lunarch
-               write(lunarch,'(a)')'@@'
-               write(lunarch,'(a)')'mars < marsarch'
-               write(lunarch,'(a)')'rm -f marsarch'
-         !      write(lunarch,'(3a)')'rm -fr ',ut_dir,'  || true'
-               write(lunarch,'(a)')'exit'
-
-               write(6,'(a)')'an archiving_script.ksh has been created.'
-
-      endif          !   create_archiving_script
-
-
+      if(create_archive_script)                   &
+      call create_archive(lunarch,maxlev_type,    &
+                          .false.,                &
+                          mars_database,          &
+                          mars_type,              &
+                          mars_stream,            &
+                          mars_exp,               &
+                          mars_class,             &
+                          table)
 
       if ( print ) then
 

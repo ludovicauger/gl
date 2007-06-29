@@ -12,10 +12,12 @@
 all::  hirmar
  
 hirmar:	
-	$(FC) -c $(FFLAGS) classes.f90 ;
+	$(FC) -c $(FFLAGS) module_types.f90 ;
+	$(FC) -c $(FFLAGS) module_meta_data.f90 ;
+	$(FC) -c $(FFLAGS) create_archive.f90 ;
 	$(FC) -c $(FFLAGS) hirmar.f90 ;
-	$(LD) $(LDFLAGS) -o hirmar.x hirmar.o classes.o\
+	$(LD) $(LDFLAGS) -o hirmar.x hirmar.o create_archive.o module_types.o module_meta_data.o\
         $(EMOSLIB) $(ECLIB)
 	
 clean :
-	rm -f *.o *.x
+	rm -f *.o *.x *.mod
