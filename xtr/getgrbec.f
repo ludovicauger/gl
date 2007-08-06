@@ -76,12 +76,12 @@ C for forecast time, grbfile contains topo height at analysis time
 C
 C
 C*             5.2  READ PS
-C ------------ to do
 C
-      key%TTT = 001
-      key%ppp = 134
-      key%lll = 000
+      key%TTT = 109
+      key%ppp = 152
+      key%lll = 001
       CALL GREAD(LUNARC,NX,NY,KEY,PS)
+      IF (MAXVAL(PS) < 100. ) PS = EXP(PS)
 C
 C
 C*              5.3  READ MODEL LEVEL FIELDS
