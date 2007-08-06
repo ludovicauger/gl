@@ -7,7 +7,7 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # **** General paths ****
 CY=31t1                                 # Cycle
-MYLIB=test_${CY}                        # Pack name
+MYLIB=test_31t1                         # Pack name
 EXP=$MYLIB                              # Experiment name
 HOMEPACK=${HOMEPACK}
 SCRDIR=$HOMEPACK/${MYLIB}/scr           # Script directory
