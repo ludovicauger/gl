@@ -103,7 +103,7 @@ LNK_CC = cc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -b64 -qsmp=omp -bbigtoc -bmaxstack:0x800000000
+LNK_FLAGS = -b64 -qsmp=omp -bbigtoc -bmaxstack:0x8000000000
 
 # Fortran Flag for start/end group libraries
 # ------------------------------------------
@@ -352,7 +352,7 @@ GMK_NQS_SMALL = # @ resources        = ConsumableCPUs(1) ConsumableMemory(32 MB)
 # Submission cards : large memory
 # -------------------------------
 
-GMK_NQS_LARGE = # @ resources        = ConsumableCPUs(1) ConsumableMemory(512 MB)
+GMK_NQS_LARGE = # @ resources        = ConsumableCPUs(1) ConsumableMemory(768 MB)
 
 # Submission cards : time limit
 # -----------------------------
