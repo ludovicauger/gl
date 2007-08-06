@@ -10,7 +10,7 @@ PROGRAM filediff
 
  USE types
  USE filedump
- USE griblist,         ONLY : print_allkeys,print_gribkey,soft_check_key, print_geo
+ USE griblist,         ONLY : print_allkeys,print_gribkey,full_check_key, print_geo
  USE fa_and_grib,      ONLY : grib_text
  USE namelist_control, ONLY : lread_grib,lread_fa,lread_lfi
 
@@ -101,7 +101,7 @@ PROGRAM filediff
 
  DO i=1,dump(1)%nkey
 
-    CALL soft_check_key(dump(1)%key(i),dump(2)%key,dump(2)%nkey)
+    CALL full_check_key(dump(1)%key(i),dump(2)%key,dump(2)%nkey)
  
     j = dump(1)%key(i)%pos
     IF ( j == -1 ) THEN
@@ -120,6 +120,11 @@ PROGRAM filediff
        TRIM(txt),                           &
        bias,rms
 
+       IF ( rms > 1.e-12 ) CALL print_gribkey('Difference',dump(1)%key(i))
+
+!      CALL print_gribkey('File 1',dump(1)%key(i))
+!      CALL print_gribkey('File 2',dump(2)%key(j))
+
     ENDIF
 
  ENDDO
@@ -127,7 +132,7 @@ PROGRAM filediff
  ! Check fields in file2 missing in file1
  DO i=1,dump(2)%nkey
 
-    CALL soft_check_key(dump(2)%key(i),dump(1)%key,dump(1)%nkey)
+    CALL full_check_key(dump(2)%key(i),dump(1)%key,dump(1)%nkey)
  
     j = dump(2)%key(i)%pos
     IF ( j == -1 ) THEN

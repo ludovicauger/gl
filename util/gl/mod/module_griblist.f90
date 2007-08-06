@@ -587,6 +587,61 @@ MODULE griblist
  !------------------------------------------------
  !
 
+ SUBROUTINE full_check_key(k,g,n)
+
+    IMPLICIT NONE
+
+    ! Input
+    INTEGER,       INTENT(IN   ) :: n
+    TYPE(gribkey), INTENT(IN   ) :: g(n)
+    TYPE(gribkey), INTENT(INOUT) :: k
+
+    ! Local
+    INTEGER :: i,nnn
+    LOGICAL :: found,lwrite
+
+    !--------------------------------------------
+
+    ! Set and store data
+    k%pos  = -1
+    nnn    = k%nnn
+    lwrite = k%lwrite
+
+    CHECK : DO i=1,n
+
+       found = (                &
+       k%GGG == g(i)%GGG .AND.  &
+       k%TTT == g(i)%TTT .AND.  &
+       k%PPP == g(i)%PPP .AND.  &
+       k%LLL == g(i)%LLL .AND.  &
+       k%YY  == g(i)%YY  .AND.  &
+       k%MM  == g(i)%MM  .AND.  &
+       k%DD  == g(i)%DD  .AND.  &
+       k%HH  == g(i)%HH  .AND.  &
+       k%FF  == g(i)%FF  .AND.  &
+       k%F0  == g(i)%F0 )
+
+      IF ( found ) THEN 
+
+         k        = g(i)
+         k%nnn    = nnn
+         k%lwrite = lwrite
+         k%pos    = i
+
+         EXIT CHECK
+
+      ENDIF
+
+    ENDDO CHECK
+
+    RETURN
+
+ END SUBROUTINE full_check_key
+
+ !
+ !------------------------------------------------
+ !
+
  SUBROUTINE get_vertical_levels
 
   !
