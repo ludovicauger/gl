@@ -65,7 +65,7 @@
  /
  &NAMCT1
    LRFILAF=.FALSE.,
-   N1POS=0,
+   N1POS=1,
    N1RES=0,
  /
  &NAMCUMFS
