@@ -8,7 +8,7 @@ SUBROUTINE read_windp_oper_mod
             wdate,wtime,cdate,ctime,            &
             fc_ind
 
- REAL :: uu,wpm,wpk
+ REAL :: uu,wpm,wpk,temp
 
  LOGICAL :: time_is_not_allocated = .TRUE.
 
@@ -69,7 +69,11 @@ SUBROUTINE read_windp_oper_mod
 
        READ_LOOP : DO 
    
-          READ(lunin,*,iostat=ierr)idum,uu,wpm,wpk
+          IF ( tt_ind /= 0 ) THEN
+             READ(lunin,*,iostat=ierr)idum,uu,wpm,wpk,temp
+          ELSE
+             READ(lunin,*,iostat=ierr)idum,uu,wpm,wpk
+          ENDIF
   
           IF ( ierr /= 0 ) EXIT READ_LOOP
           IF ( idum > MAXVAL(fclen) ) EXIT READ_LOOP
@@ -101,6 +105,7 @@ SUBROUTINE read_windp_oper_mod
              IF (ff_ind /= 0) hir(i)%o(j)%nal(k:k+1,fc_ind,ff_ind) = uu
              IF (wp_ind /= 0) hir(i)%o(j)%nal(k    ,fc_ind,wp_ind) = wpm
              IF (wp_ind /= 0) hir(i)%o(j)%nal(k+1  ,fc_ind,wp_ind) = wpk
+             IF (tt_ind /= 0) hir(i)%o(j)%nal(k:k+1,fc_ind,tt_ind) = temp
           ENDIF
 
        ENDDO READ_LOOP

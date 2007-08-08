@@ -14,7 +14,7 @@ SUBROUTINE read_windp_oper_obs2
 
  CHARACTER(LEN=99) :: cname =''
  CHARACTER(LEN= 3) :: cstn  = ''
- CHARACTER(LEN=08) :: datec = ''
+ CHARACTER(LEN=10) :: datec = ''
 
  LOGICAL :: stnlist_found = .FALSE.
 
@@ -129,10 +129,10 @@ SUBROUTINE read_windp_oper_obs2
     ! Read obs data
     !
 
-    WRITE(datec,'(I8.8)')cdate
+    WRITE(datec,'(I8.8,I2.2)')cdate,ctime/10000
     WRITE(cstn,'(I3.3)')obs(i)%stnr
 
-    cname = TRIM(obspath)//datec//'.dat'
+    cname = TRIM(obspath)//TRIM(cstn)//'/'//datec//'.dat'
 
     OPEN(lunin,file=cname,status='old',iostat=ierr)
 
@@ -168,6 +168,7 @@ SUBROUTINE read_windp_oper_obs2
     IF ( use_pos ) obs(i)%pos(cdate * 100 + ctime/10000) = j
 
     IF (wp_ind /= 0) obs(i)%o(j)%val(wp_ind) = wpo
+    IF (tt_ind /= 0) obs(i)%o(j)%val(tt_ind) = 280.0
 
 
     CLOSE(lunin)
