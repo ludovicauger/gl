@@ -121,8 +121,6 @@
    NDHFDTS(35)=-35,
    NDHFDTS(36)=-36,
    NFRGDI=1,
-   NGDITS(0)=-1,
-   NGDITS(1)=0,
  /
  &NAMCT1
    LRFILAF=.FALSE.,
@@ -447,8 +445,8 @@
  &NAMPONG
  /
  &NAMPPC
-   LMOVIE=.TRUE.,
-   LMOVPH=.TRUE.,
+   LMOVIE=.FALSE.,
+   LMOVPH=.FALSE.,
    MPLEV(1)=10000,
  /
  &NAMPRE
