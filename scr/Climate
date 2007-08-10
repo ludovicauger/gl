@@ -9,11 +9,6 @@
 #  
 #
 
-# Temp settings
-#DTG="2006123100"
-#. ./Env_expdesc
-#
-
 set -ax
 
 cd $WRK/cli || exit
@@ -557,8 +552,10 @@ do
 
   mv Const.Clim Const.Clim.${MM}
   cp Const.Clim.${MM} $CLIMDIR/m${MM}
+  cp NODE.001_01 $ARCHIVE/NODE.001_01_climate
 
 done
 
 rm -f nam* grid* Const* Neworog *_HR *_GL NODE*
+
 exit

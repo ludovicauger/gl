@@ -3,24 +3,42 @@
 set -ax
 
 #
-# Create and clean working direcotry
+# Create and clean working directories
 #
 
+#
 # Check directories
+#
 
 [[ -s $ARCHIVE ]] || mkdir -p $ARCHIVE
 [[ -s $WRK ]] || mkdir -p $WRK
 
-# Clean
+
+#
+# Clean WRK
+#
 
 cd $WRK || exit
 rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz
 
+
+#
+# Clean ARCHIVE
+#
+
+cd $ARCHIVE || exit
+rm -f *
+
+#
 # Create directory for climate file generation
+#
 
 [[ -s $WRK/cli ]] || mkdir -p $WRK/cli
 
+
+#
 # (Re)create boundary directories
+#
 
 MLL=0
 while [ MLL -le $LL ] ; do

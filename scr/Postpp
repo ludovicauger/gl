@@ -1,0 +1,153 @@
+#!/bin/ksh
+
+#
+# Postprocess output from ALADIN to ALADIN
+#
+#
+# $1 = Forecast hour to be given as parameter.
+#
+
+set -ax
+
+[[ -s $WRK/bd$1 ]] || mkdir $WRK/bd$1
+cd $WRK/bd$1 || exit
+
+
+#
+# Local settings
+#
+
+NCONF=001
+VERSION=meteo
+CNMEXP=ALAD
+TSTEP=1800.
+NSTOP=t0
+ADVEC=eul
+MLL=`perl -e "printf('%3.3i', '$1')"` 
+CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+
+# Clean
+rm -f fort.1[123] ICMSH${CNMEXP}INIT
+
+# Copy the host forecast
+cp $ARCHIVE/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
+
+if [ $FLAG = "arome" ] ; then
+
+   #
+   # First run fullmix in case of arome
+   #
+
+   ln -sf ICMSH${CNMEXP}INIT          fort.11
+   ln -sf $CLIMDIR/m$CM               fort.12
+   ln -sf $ARCHIVE/AROMOUT_.$MLL.lfi  fort.13
+   
+   $BINDIR/promelange || exit
+
+   rm -f fort.1[123] 
+
+fi
+
+
+# Update namelist
+cp $NAMDIR/namelist_${CY}_pp${FLAG}_default namprov || exit
+
+
+
+# NAMFPC settings
+# This is where you control the output
+
+if [ $FLAG = "arome" ] ; then
+cat << EOF >> namprov
+ &NAMFPC
+   LFPSPEC = F,
+   CFPFMT='LELAM',
+   NFPCLI=3,
+   NFPGRIB=1,
+   CFPDOM(1)='ALADIN',
+   CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
+   'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'CLOUD_WATER', 'ICE_CRYSTAL',
+   'VERT.VELOCIT', 'DIVERGENCE', 'HUMI.SPECIFI',
+   CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOT0.MALTIT',
+   'SURFISOTPW0.MALT', 'SURFISOTM10.MALT',
+   CFPPHY='SURFTEMPERATURE', 'PROFTEMPERATURE', 'SURFRESERV.EAU', 'PROFRESERV.EAU',
+   'PROFRESERV.GLACE', 'SURFRESERV.NEIGE', 'INTSURFGEOPOTENT',
+   CFPXFU='CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN',
+   RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
+   50000., 60000., 70000., 80000., 85000., 90000.,
+   92500., 95000., 100000.,
+ /
+EOF
+fi
+
+if [ $FLAG = "ald_h" ] || [ $FLAG = "ald_nh" ] ; then
+cat << EOF >> namprov
+ &NAMFPC
+   LFPSPEC = F,
+   CFPFMT='LELAM',
+   NFPCLI=3,
+   NFPGRIB=1,
+   CFPDOM(1)='ALADIN',
+   CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
+   'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SOLID_WATER', 'LIQUID_WATER',
+   'VERT.VELOCIT', 'DIVERGENCE', 'HUMI.SPECIFI',
+   CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOT0.MALTIT',
+   'SURFISOTPW0.MALT', 'SURFISOTM10.MALT',
+   CFPPHY='SURFTEMPERATURE', 'PROFTEMPERATURE', 'SURFRESERV.EAU', 'PROFRESERV.EAU',
+   'PROFRESERV.GLACE', 'SURFRESERV.NEIGE', 'INTSURFGEOPOTENT',
+   CFPXFU='CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN',
+   RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
+   50000., 60000., 70000., 80000., 85000., 90000.,
+   92500., 95000., 100000.,
+ /
+EOF
+fi
+
+# NH-DYN only, not activated
+#  NRFP3S=01,02,03,04,05,06,07,08,09,10,
+#         11,12,13,14,15,16,17,18,19,20,
+#         21,22,23,24,25,26,27,28,29,30,
+#         31,32,33,34,35,36,37,38,39,40,
+#  CFP3DF='PRESSURE','VERT.VELOCIT',
+
+#
+
+cp namprov fort.4
+
+# Input geometry
+ln -sf  $CLIMDIR/m$CM Const.Clim
+
+# Output geometry
+ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
+
+
+rm -f PXALAD* PFALAD* ncf927
+cp fort.4 namelist_$MLL
+
+ln -sf $BINDIR/$MODEL $MODEL
+
+export DR_HOOK=1
+
+$MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+N=`expr $MLL / $BDINT `
+
+N=`perl -e "printf('%3.3i', '$N')"` 
+
+cp PFALADALADIN+0000 $ARCHIVE/PFALADALADIN+0$MLL
+
+mv NODE.001_01 PP_NODE.001_01_$MLL
+mv lola pp_lola_$MLL
+
+gzip PP_NODE*
+gzip pp_lola_*
+
+cp PP_NODE* pp_lola_* $ARCHIVE || exit
+
+rm -f PXALAD* ncf927  PP_NODE* pp_lola_*
+
+exit
+

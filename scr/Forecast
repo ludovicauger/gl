@@ -48,6 +48,6 @@ export DR_HOOK=1
 
 ln -sf $BINDIR/$MODEL $MODEL
 #
-$MPPEXEC ./$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola 
+$MPPEXEC ./$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola  || exit
 
 exit

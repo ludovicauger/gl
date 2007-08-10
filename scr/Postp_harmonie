@@ -31,13 +31,21 @@ else
    DTG=${DTG}$HH
 fi
 
+# Get ENVIRONMENT variables
 . $SCRDIR/Env_expdesc
+
+# Postprocess model output
+MLL=0
+while [ $MLL -le $LL ] ; do
+ $SCRDIR/Postpp $MLL || exit
+ MLL=$( expr $MLL + $ARCHINT )
+done
 
 # Create vfld files
   $SCRDIR/Run_fldver || exit
 
 # Create vobs files
-#  $SCRDIR/FetchOBS || exit
+  $SCRDIR/FetchOBS || exit
 
 # Create grib files
 MLL=0
