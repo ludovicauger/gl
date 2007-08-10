@@ -54,6 +54,10 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
       IF (ALLOCATED(zcad4)) DEALLOCATE(zcad4)
       ALLOCATE(zcad4(ilen))
       CALL lfilas(iret,klun,cname,zcad4,ilen)  !read it
+      IF ( use_saved_cadre) THEN
+         ALLOCATE(saved_zcad4(ilen))
+         saved_zcad4(1:18) = zcad4(1:18) 
+      ENDIF
    CASE('CADRE-FOCOHYBRID')
       IF (ALLOCATED(zcad5)) DEALLOCATE(zcad5)
       ALLOCATE(zcad5(ilen))

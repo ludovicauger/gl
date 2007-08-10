@@ -14,10 +14,12 @@ MODULE cadre
 
  SAVE
 
- LOGICAL :: lfainfo = .FALSE.
+ LOGICAL :: lfainfo         = .FALSE.
+ LOGICAL :: use_saved_cadre = .FALSE.
 
  INTEGER(KIND=JPIB), ALLOCATABLE :: icad1(:),icad3(:),icad6(:),icad7(:)
- REAL(KIND=JPRB),    ALLOCATABLE :: zcad(:),zcad2(:),zcad4(:),zcad5(:)
+    REAL(KIND=JPRB), ALLOCATABLE :: zcad(:),zcad2(:),zcad4(:),zcad5(:)
+    REAL(KIND=JPRB), ALLOCATABLE :: saved_zcad4(:)
 
  CONTAINS
 

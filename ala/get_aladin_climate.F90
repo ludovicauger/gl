@@ -4,6 +4,7 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
 
  USE parkind1,  ONLY : jprb
  USE types
+ USE cadre
  USE griblist
  USE constants, ONLY : refpres
  USE spectral,  ONLY : sp_oro,nspec,do_spectral,setup_spectral,espareord,spg
@@ -22,7 +23,7 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
  INTEGER, PARAMETER :: klun = 23
 
  INTEGER :: knrec,iret,ibari,ibari2,i,lev
- INTEGER :: kngrib,knbits,kstron,puila
+ INTEGER :: kngrib,knbits,kstron,puila,cb(2)
 
  TYPE(geometry) :: climgeo
  TYPE(gribkey)  :: key
@@ -44,6 +45,7 @@ SUBROUTINE get_aladin_climate(nclimkey,climkey,nlon,nlat,	&
  ! and also written to the output file
  !
 
+ use_saved_cadre = .TRUE.
  CALL openfa(klun,climfil,climgeo,key,knrec)
 
  IF (climgeo%nlon /= nlon .OR.           &

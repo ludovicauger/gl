@@ -71,6 +71,15 @@ SUBROUTINE set_cadre(geo,key)
 
   ! Sinlatitude
 
+  IF ( ALLOCATED(saved_zcad4).AND. 1 == 0) THEN
+
+     IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(UBOUND(saved_zcad4,1)))
+     zcad4 = saved_zcad4
+     DEALLOCATE(saved_zcad4)
+     WRITE(6,*)'Used dimension from input climate file'
+  
+  ELSE
+
   IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
   ! Find upper right corner
 
@@ -97,8 +106,8 @@ SUBROUTINE set_cadre(geo,key)
   wxi = wx + (ii-1) * geo%dlon
   wyi = wy + (jj-1) * geo%dlat
 
-  CALL reglambert2(lonc,latc,	        &
-     wxi,wyi,1,1,					&
+  CALL reglambert2(lonc,latc,	                &
+     wxi,wyi,1,1,				&
      geo%projlon,				&
      geo%projlat,				&
      geo%projlat2,				&
@@ -122,6 +131,8 @@ SUBROUTINE set_cadre(geo,key)
   zcad4(14) = geo%south * radi
   zcad4(15) = geo%east  * radi
   zcad4(16) = geo%north * radi
+
+  ENDIF
 
   ! Focohybrid
 
