@@ -4,7 +4,7 @@ MODULE fa_and_grib
 
  IMPLICIT NONE
 
- INTEGER, PARAMETER :: maxtrans = 800
+ INTEGER, PARAMETER :: maxtrans = 1000
  INTEGER            :: numtrans = 0
 
  TYPE(trans), SAVE :: trans_tab(maxtrans)
