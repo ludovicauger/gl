@@ -312,7 +312,7 @@ cdb9=$CLIMDATA"/aero_tegen"
 #      *  EXECUTABLE  *
 #      ****************
 
-ln -sf $BINDIR/AROMODB MASTER
+ln -sf $BINDIR/$MODEL MASTER
 
 #      **************
 #      *  PART 0    *
