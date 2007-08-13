@@ -1,5 +1,3 @@
- &NAMCVMNH
- /
  &NACOBS
  /
  &NACTAN
@@ -54,7 +52,11 @@
    LFSF=.TRUE.,
    LFSOIL=.FALSE.,
    LFPLC=.TRUE.,
+   LFPLCG=.TRUE.,
+   LFPLCH=.TRUE.,
    LFPLS=.TRUE.,
+   LFPLSG=.TRUE.,
+   LFPLSH=.TRUE.,
  /
  &NAMCHET
  /
@@ -124,6 +126,8 @@
  /
  &NAMCUMFS
  /
+ &NAMCVMNH
+ /
  &NAMDDH
  /
  &NAMDFI
@@ -165,7 +169,6 @@
    SLHDD00=0.000065,
    ZSLHDP1=1.7,
    RDAMPVDS=0.,
-   LVERAVE_HLUV=.FALSE.,
  /
  &NAMDYNA
    NVDVAR=4,
@@ -216,6 +219,8 @@
  &NAMFPPHY
  /
  &NAMFPSC2
+ /
+ &NAMFPSC2_DEP
  /
  &NAMGEM
    REFLKUO=5000.,

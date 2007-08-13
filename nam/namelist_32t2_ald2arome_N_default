@@ -1,5 +1,3 @@
- &NAMFPSC2_DEP
- /
  &NAEPHY
  /
  &NAERAD
@@ -160,6 +158,8 @@
  &NAMFPIOS
  /
  &NAMFPSC2
+ /
+ &NAMFPSC2_DEP
  /
  &NAMGEM
  /
