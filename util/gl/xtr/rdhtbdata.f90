@@ -30,6 +30,13 @@ SUBROUTINE rdhtbdata(unit,unit2,n_dim,n_l,lat_l,lon_l, &
  END DO
 
  ! Open file1 and file2 (if exists)
+ WRITE(filenam,'("fort.",I2)') unit
+ INQUIRE(FILE=filenam,EXIST=lexist)
+ IF (.NOT.lexist) then
+    WRITE(6,*) "FILE ",filenam," DOES NOT EXIST... ABORT"
+    CALL ABORT
+ END IF
+
  OPEN(unit,FORM='formatted',STATUS='old')
 
  WRITE(filenam,'("fort.",I2)') unit2
