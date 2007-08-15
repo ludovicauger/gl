@@ -1,0 +1,11 @@
+echo "----------------------------------------------------"
+for f in *f90
+do
+	grep -i "implicit none" $f > gogol
+	if test -s gogol
+	then
+		echo "$f OK" > /dev/null
+	else
+		sedp fs_vers_real_simple $f
+	fi
+done

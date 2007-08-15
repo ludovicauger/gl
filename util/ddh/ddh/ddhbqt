@@ -1,0 +1,238 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Bilan d'eau totale (vapeur+liquide+solide) d'un fichier de DDH.
+# --------------------------------------------------------------
+# Sujet:
+# Arguments explicites:
+# Arguments implicites:
+# Methode:
+# Externes:
+# Auteur:   97-01, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entree:
+# En sortie:
+# --------------------------------------------------------------
+typb='qt' # type de variable dont le bilan est à exécuter.
+if [ $# -eq 4 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=$2   # répertoire de sortie.
+	ligcad=$3  # ligne de commande additionnelle à ddhi.
+	niv_bil=$4 # niveau de bilan à traiter (argument optionnel).
+elif [ $# -eq 2 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=$2   # répertoire de sortie.
+	ligcad=" "  # ligne de commande additionnelle à ddhi.
+	niv_bil="b1" # niveau de bilan à traiter (argument optionnel).
+elif [ $# -eq 1 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=`ddhr -i $fd`.tmp.ddhbqt # répertoire de sortie.
+	ligcad=""  # ligne de commande additionnelle à ddhi.
+	niv_bil="b1" # niveau de bilan à traiter (argument optionnel).
+else
+	echo " "
+	echo "Bilan d'eau totale d'un fichier de DDH."
+	echo " "
+	echo "Utilisation: ddhbqt fic_ddh [rep_sor]"
+	echo " "
+	echo "avec"
+	echo "	fic_ddh fichier de ddh d'entrée."
+	echo "	rep_sor répertoire des fichiers de sortie; défaut: \$fic_ddh.bilan.tmp"
+	echo " "
+	exit
+fi
+ent=`basename $fd` # mnémonique du fichier d'entrée.
+#
+#-----------------------------------------------
+# On crée un répertoire vide.
+#-----------------------------------------------
+#
+rm -rf $reps ; mkdir $reps
+#
+#-----------------------------------------------
+# Copie de sécurité.
+#-----------------------------------------------
+#
+cp $fd $reps/$ent
+cd $reps
+#
+# Provisoire: "FQL   TUR" devient "FQLTUR", etc...
+#
+#sedp $MSED/qln $ent
+#
+# L'unité utilisée en sortie dépend
+# du nombre de niveaux verticaux du fichier de DDH.
+#
+niv=`ddhr -n $fd` 
+if [ "$niv" = "1" ] 
+then
+	#
+	# Un seul niveau dans le fichier DDH.
+	#
+	coef='-m10060.' # mm/jour.
+else
+	#
+	# n niveaux dans le fichier DDH.
+	#
+	coef='-m10000.' # /jour ech 10000.
+fi
+#
+# Afin de savoir quel type de tracé effectuer,
+# et quelles sont les légendes des axes X et Y,
+# on fait une interprétation d'un champ,
+# et on porte cette information
+# sur des variables UNIX locales.
+#
+cat <<EOF > lc
+VUU0
+EOF
+ddhi $coef $ligcad -e$ent -stmp
+format=`grep FORMAT tmp.VUU0.doc`
+legendex=`grep LEGENDE_X tmp.VUU0.doc`
+legendey=`grep LEGENDE_Y tmp.VUU0.doc`
+rm *VUU0*
+base=`ddhr -be $ent`
+grille=`ddhr -g $ent`
+if [ "$niv_bil" = "b1" -o "$niv_bil" = "" ]
+then
+	#
+	# Bilan b1 dynamique.
+	#
+	bilan=b1.$typb.$ent
+	sbil=dyn
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQLFLUVERTDYN + # EAU LIQUIDE : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQNFLUVERTDYN + # EAU NEIGE   : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQVTURQNEGAT  + # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQLTURQNEGAT  + # EAU LIQUIDE : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQNTURQNEGAT  + # EAU NEIGE   : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+TQLDIVFLUHOR  + # EAU LIQUIDE : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+TQNDIVFLUHOR  + # EAU NEIGE   : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+TQVDELTAP     + # EAU VAPEUR  : TENDANCE DE PRESSION                          /JOUR
+TQLDELTAP     + # EAU VAPEUR  : TENDANCE DE PRESSION                          /JOUR
+TQNDELTAP     + # EAU VAPEUR  : TENDANCE DE PRESSION                          /JOUR
+# Ecriture sur fichier.
+ECR"TQTPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQTPRINCIPAL/EAU TOTALE : DYNAMIQUE
+EOF
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQTPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQTPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 turbulence.
+	#
+	bilan=b1.$typb.$ent
+	sbil=tur
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQVTUR        + # EAU LIQUIDE : DIFFUSION VERTICALE                           /JOUR
+FQLTUR        + # EAU LIQUIDE : DIFFUSION VERTICALE                           /JOUR
+FQNTUR        + # EAU NEIGE   : DIFFUSION VERTICALE                           /JOUR
+FQVTURCONV    + # EAU LIQUIDE : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQLTURCONV    + # EAU LIQUIDE : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQNTURCONV    + # EAU NEIGE   : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQTPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQTPRINCIPAL/EAU TOTALE : TURB SEC+CVPP+CVP
+EOF
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQTPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQTPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 précipitations.
+	#
+	bilan=b1.$typb.$ent
+	sbil=prec
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQTPRECICOL   + # EAU         : PRECIP CONV LIQUIDES                          /JOUR
+FQTPRECICON   + # EAU         : PRECIP CONV NEIGEUSES                         /JOUR
+FQTPRECISTL   + # EAU         : PRECIP STRA LIQUIDES                          /JOUR
+FQTPRECISTN   + # EAU         : PRECIP STRA NEIGEUSES                         /JOUR
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQTPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQTPRINCIPAL/EAU TOTALE : PRECIPITATIONS
+EOF
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQTPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQTPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 résidu.
+	#
+	bilan=b1.$typb.$ent
+	sbil=residu
+	cat <<EOF > lc.$bilan.$sbil
+# Initial et final.
+VQV0 ECR"VQV0"
+VQL0 ECR"VQL0" +
+VQN0 ECR"VQN0" +
+ECR"VQT0"
+VQV1 ECR"VQV1"
+VQL1 ECR"VQL1" +
+VQN1 ECR"VQN1" +
+ECR"VQT1"
+# Cumul du terme principal.
+0
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQLFLUVERTDYN + # EAU LIQUIDE : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQNFLUVERTDYN + # EAU NEIGE   : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQVTUR        + # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+FQLTUR        + # EAU LIQUIDE : DIFFUSION VERTICALE                           /JOUR
+FQNTUR        + # EAU NEIGE   : DIFFUSION VERTICALE                           /JOUR
+FQVTURCONV    + # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQLTURCONV    + # EAU LIQUIDE : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQNTURCONV    + # EAU NEIGE   : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQVTURQNEGAT  + # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQLTURQNEGAT  + # EAU LIQUIDE : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQNTURQNEGAT  + # EAU NEIGE   : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQTPRECICOL   + # EAU         : PRECIP CONV LIQUIDES                          /JOUR
+FQTPRECICON   + # EAU         : PRECIP CONV NEIGEUSES                         /JOUR
+FQTPRECISTL   + # EAU         : PRECIP STRA LIQUIDES                          /JOUR
+FQTPRECISTN   + # EAU         : PRECIP STRA NEIGEUSES                         /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+TQLDIVFLUHOR  + # EAU LIQUIDE : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+TQNDIVFLUHOR  + # EAU NEIGE   : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+TQVDELTAP     + # EAU VAPEUR  : TENDANCE DE PRESSION                          /JOUR
+TQLDELTAP     + # EAU VAPEUR  : TENDANCE DE PRESSION                          /JOUR
+TQNDELTAP     + # EAU VAPEUR  : TENDANCE DE PRESSION                          /JOUR
+# Ecriture sur fichier.
+ECR"TQTPRINCIPAL" 
+# Terme complement.
+COMPLEMENT 
+# Ecriture sur fichier.
+ECR"TQTCOMPLEMENT"
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQTCOMPLEMENT/EAU TOTALE : RESIDU
+VQT0
+VQT1
+VQTM
+EOF
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQTCOMPLEMENT.dta $bilan.$sbil.dta
+	mv $ent.s.TQTCOMPLEMENT.doc $bilan.$sbil.doc
+fi
+cd .. ; ls -lrt

@@ -1,0 +1,149 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Bilan d'un fichier de DDH.
+# --------------------------------------------------------------
+# Sujet:
+# Arguments explicites:
+# Arguments implicites:
+# Methode:
+# Externes:
+# Auteur:   98-08, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entree:
+# En sortie:
+# --------------------------------------------------------------
+proc=$(basename $0) # nom de la présente procédure.
+pref=`tempo`/$proc.$RANDOM # préfixe des fichiers temporaires.
+#
+#-----------------------------------------------
+# Initialisation par défaut.
+#-----------------------------------------------
+#
+#
+#-----------------------------------------------
+# Définition de l'aide.
+#-----------------------------------------------
+#
+function usage
+{
+	echo " "
+	echo "Bilan d'une variable pronostique d'un(plusieurs) fichier(s) de DDH."
+	echo " "
+	echo "Utilisation: $proc [-b0] [-noview] [-vp] VARIABLE F1 [F2 ... Fn]"
+	echo " "
+	echo "avec"
+	echo "	VAR=t, qv ou ec."
+	echo " "
+	exit
+}
+#
+#-----------------------------------------------
+# Traitement de la ligne de commande.
+#-----------------------------------------------
+#
+if [ $# -lt 2 ]
+then
+	#
+	# Mauvais nombre d'arguments.
+	#
+	usage ; exit
+fi
+#
+#-----------------------------------------------
+# Visualisation ou non?
+#-----------------------------------------------
+#
+if [ "$1" = "-b0" ] ; then
+	niveau_de_bilan="b0" ; shift
+else
+	niveau_de_bilan="b1"
+fi
+#
+#-----------------------------------------------
+# Visualisation ou non?
+#-----------------------------------------------
+#
+if [ "$1" = "-noview" ] ; then
+	view="non" ; shift
+else
+	view="oui"
+fi
+#
+#-----------------------------------------------
+# Coordonnée verticale.
+#-----------------------------------------------
+#
+if [ "$1" = "-vp" ] ; then
+	vz="non" ; shift
+else
+	vz="oui"
+fi
+#
+#-----------------------------------------------
+# Variable pronostique.
+#-----------------------------------------------
+#
+var=$1 ; shift
+#
+#-----------------------------------------------
+# Boucle sur les fichiers de DDH.
+#-----------------------------------------------
+#
+for i in $*
+do
+	if test -s $i 
+	then
+		#
+		#-----------------------------------------------
+		# Le fichier existe.
+		#-----------------------------------------------
+		#
+		#
+		# Nom du répertoire de sortie.
+		#
+		indice=`ddhr -i $i`
+		niveaux=`ddhr -n $i`
+		#rep=Bilan_${var}.${indice}.tmp_$RANDOM
+		rep=$i.$proc.$var.tmp
+		#
+		# Bilan proprement dit.
+		#
+		if [ $niveaux -eq 1  ] ; then
+			#
+			#-----------------------------------------------
+			# Un seul niveau.
+			#-----------------------------------------------
+			#
+			ddhb$var $i $rep " " $niveau_de_bilan
+			limite_y="non"
+		else
+			#
+			#-----------------------------------------------
+			# Plusieurs niveaux.
+			#-----------------------------------------------
+			#
+			if [ "$vz" = "oui" ] ; then
+				ddhb$var $i $rep "-1VZ" $niveau_de_bilan
+				limite_y="oui"
+			else
+				ddhb$var $i $rep "-1VP" $niveau_de_bilan
+				limite_y="non"
+			fi
+		fi
+		cd $rep
+		fdoc=`ls z*doc`
+		if [ "$limite_y" = "oui" ] ; then
+			cat <<EOF >> $fdoc
+#Y_MAX_LIMIT=12.
+EOF
+		fi
+		if [ "$view" = "oui" ] ; then
+			#
+			# Tracé.
+			#
+			v $fdoc
+		fi
+		cd ..
+	fi
+done

@@ -1,0 +1,152 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Compilation des DDH.
+# --------------------------------------------------------------
+# Sujet:
+# Methode:
+# Externes:
+# Auteur:   2000-01, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entrée:
+# En sortie:
+# --------------------------------------------------------------
+proc=$(basename $0) # nom de la présente procédure.
+#
+#-----------------------------------------------
+# Traitement de la ligne de commande.
+#-----------------------------------------------
+#
+if [ "$1" = "clean" ] ; then
+	make clean
+	exit
+fi
+#
+#-----------------------------------------------
+# Choix du compilateur et de la bibliothèque FA.
+#-----------------------------------------------
+#
+uname=`uname -a` ; set $uname ; os_name=$1 ; network_name=$2
+if [ "$os_name" = "HP-UX" ] ; then
+	#
+	#-----------------------------------------------
+	# HP.
+	#-----------------------------------------------
+	#
+	if [ "$DEBUG" = "yes" ] ; then
+		echo "HP_UX DEBUG" ; export FC="f90 -g +extend_source +cpp=yes -DHPPA -Df90"
+	else
+		echo "HP_UX NORMAL" ; export FC="f90 +extend_source +cpp=yes -DHPPA -Df90"
+	fi
+	if [ "$network_name" = "aad3" ] ; then
+		export LIBLFA8="$HOME/ftn/lfa/liblfa_R8I4.a"
+		export LIBLFI="$HOME/ftn/xr21t2_denis/libxrd.a"
+	else
+		echo "Nom de machine inconnu: $network_name!..."
+		exit
+	fi
+elif [ "$os_name" = "SunOS" ] ; then
+	#
+	#-----------------------------------------------
+	# Sun.
+	#-----------------------------------------------
+	#
+	if [ "$DEBUG" = "yes" ] ; then
+		echo "SUN DEBUG " ; export FC="f90 -g -H asu -Cpp"
+	else
+		echo "SUN NORMAL" ; export FC="f90 -Cpp"
+	fi
+	if [ "$network_name" = "proc1" ] ; then
+		export LIBLFA8="$HOME/duplic_lxgmap6/ftn/lfa/liblfa_R8I4.a"
+		export LIBLFI="$HOME/lib/xr24_280102.a $HOME/lib/unsatisfied.o"
+	else
+		echo "Nom de machine inconnu: $network_name!..."
+		exit
+	fi
+elif [ "$os_name" = "Linux" ] ; then
+	#
+	#-----------------------------------------------
+	# Linux / compilateur PGF.
+	#-----------------------------------------------
+	#
+	if [ "$DEBUG" = "yes" ] ; then
+		echo "LINUX pgf90 NORMAL" ; export FC="pgf90 -Mpreprocess -Mextend -Kieee -byteswapio info=inform"
+	else
+		echo "LINUX pgf90 NORMAL" ; export FC="pgf90 -Mpreprocess -Mextend -Kieee -byteswapio info=inform"
+	fi
+	export LIBLFA8="$HOME/ftn/lfa/liblfa_R8I4.a"
+	export LIBLFI="/home/piriou/ftn/PALADIN/libfalfi90.a /home/piriou/ftn/PALADIN/libemosR64.a"
+	#
+	#-----------------------------------------------
+	# Linux / compilateur FUJITSU.
+	#-----------------------------------------------
+	#
+	if [ "$DEBUG" = "yes" ] ; then
+		echo "lf95 FUJITSU pour LINUX DEBUG" ; export FC="lf95_ieee --chk usae -g --warn --maxfatals 10"
+		echo "lf95 FUJITSU pour LINUX DEBUG" ; export FC="lf95_ieee --chk usae -g --warn --maxfatals 10 --staticlink"
+	else
+		echo "lf95 FUJITSU pour LINUX NORMAL" ; export FC="lf95_ieee --warn --maxfatals 10"
+		echo "lf95 FUJITSU pour LINUX NORMAL" ; export FC="lf95_ieee --warn --maxfatals 10 --staticlink"
+	fi
+	export LIBLFA8="$HOME/ftn/lfa/liblfa_R8I4.a"
+	export LIBLFI="/home/piriou/ftn/PALADIN_old/LX86L/lib/libxrd_LX86L.a /home/piriou/ftn/PALADIN_old/LX86L/lib/libdummy_LX86L.a"
+	#
+	#-----------------------------------------------
+	# Linux  ifort
+	#-----------------------------------------------
+	#
+	echo "LINUX ifort NORMAL" ; export FC="ifort  -noauto -pc 64 -convert big_endian -assume byterecl -free -g -O2 -mp -traceback"
+	export LIBLFA8="../lfa/liblfa_R8I4.a"
+	export LIBLFI=""
+	#
+elif [ "$os_name" = "UNIX_System_V" ] ; then
+	#
+	#-----------------------------------------------
+	# FUJITSU.
+	#-----------------------------------------------
+	#
+	if [ "$DEBUG" = "yes" ] ; then
+		echo "FUJITSU DEBUG" ; export FC="frt -Cpp -X9 -Amo -Sw -Of -Dusa -g0 -Wv,-Of -Wp,-DVPP5000,-DVPP,-DADDRESS64"
+	else
+		echo "FUJITSU NORMAL" ; export FC="frt -Cpp -X9 -Amo -Sw -Of -Wv,-Of -Wp,-DVPP5000,-DVPP,-DADDRESS64"
+	fi
+	if [ "$network_name" = "xbar00" ] ; then
+		#
+		#-----------------------------------------------
+		# VPP5000.
+		#-----------------------------------------------
+		#
+		export LIBLFA8="xr26t1_op6main.01.L0209.x.a"
+		export LIBLFA8="$HOME/ftn/lfa/liblfa_R8I4.a"
+		LIBLFI=" "
+		for xrd in xr26t1_op6main.01.L0209.x.a
+		do
+			gget $xrd
+			LIBLFI=$LIBLFI" "$xrd
+		done
+		LIBLFI="$LIBLFI unsatisfied.F90"
+		export LIBLFI
+	else
+		echo "Nom de machine inconnu: $network_name!..."
+		exit
+	fi
+elif [ "$os_name" = "AIX" ] ; then
+    #
+    #-----------------------------------------------
+    # AIX.
+    #-----------------------------------------------
+    #
+    echo "AIX NORMAL" ; export FC="xlf90 -qrealsize=8 -qintsize=4"
+
+    export LIBLFA8="../lfa/liblfa_R8I4.a"
+    LIBLFI=" "
+else
+	echo "$proc/ERREUR: machine $os_name non reconnue!..."
+	exit
+fi
+#
+#-----------------------------------------------
+# Compilation.
+#-----------------------------------------------
+#
+make all

@@ -1,0 +1,154 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# 
+# --------------------------------------------------------------
+# Sujet:
+# Methode:
+# Externes:
+# Auteur:   2004-04, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entrée:
+# En sortie:
+# --------------------------------------------------------------
+proc=$(basename $0) # nom de la présente procédure.
+dirloc=`pwd` # chemin du répertoire local.
+pref=$dirloc/.$proc.tmp.$RANDOM # préfixe des fichiers temporaires.
+#
+#-----------------------------------------------
+# Traitement de la ligne de commande.
+#-----------------------------------------------
+#
+if [ $# -eq 0 ]
+then
+	echo " "
+	echo "OBJET: animation de l'évolution en un point, disponible en entrée sous forme de fichiers DDH sur delage."
+	echo " "
+	echo "UTILISATION: $proc [-d AAAAMMQQ] SITE1 [... SITEn]"
+	echo " "
+	echo "EXEMPLES:"
+	echo "	- $proc -d 20040415 +004.407_+43.858_Nimes"
+	echo "	- $proc +001.374_+43.575_Toulouse-Meteopole +000.370_+43.128_Lannemezan +026.650_+67.370_Sodankyla"
+	echo " "
+	exit
+fi
+if [ "$1" = "-d" ] ; then
+	shift
+	datecou=$1
+	shift
+else
+	datecou=`cals -fi8 "date"`
+fi
+domaines=$*
+#
+#-----------------------------------------------
+# Exécution.
+#-----------------------------------------------
+#
+for domaine in $domaines
+do
+	#
+	#-----------------------------------------------
+	# Création du répertoire de sortie.
+	#-----------------------------------------------
+	#
+	reps=$dirloc/$proc.`datecou -h`.tmp.dom$domaine ; rm -rf $reps ; mkdir $reps
+	cd $reps
+	#
+	#-----------------------------------------------
+	# Obtention des fichiers.
+	#-----------------------------------------------
+	#
+	cible=$datecou.dhfcloudnet.tar
+	if test ! -s $cible
+	then
+		#
+		# On casse la date.
+		#
+		aaaa=`expr $datecou | cut -c1-4`
+		mm=`expr $datecou | cut -c5-6`
+		qq=`expr $datecou | cut -c7-8`
+		source=/chaine_arpege/mxpt/mxpt001/arpege/oper/production/$aaaa/$mm/$qq/r0/dhfcloudnet.tar
+		echo "Obtention de $source sur delage..."
+		#
+		# Ftp delage.
+		#
+		ftget $source $cible
+	fi
+	if test ! -s $cible
+	then
+		echo " "
+		echo "$proc/ERREUR: fichier $source indisponible sur delage!..."
+		echo " "
+		exit
+	fi
+	#
+	#-----------------------------------------------
+	# Nettoyage préalable.
+	#-----------------------------------------------
+	#
+	rm -f DHFDLARPE+*
+	rm -f mevol.composite.gif
+	#
+	#-----------------------------------------------
+	# On détare le fichier opérationnel.
+	#-----------------------------------------------
+	#
+	echo "Détarage du fichier opérationnel..."
+	tar xf $cible
+	#
+	#-----------------------------------------------
+	# Extraction de domaine.
+	#-----------------------------------------------
+	#
+	for fddh in DHFDLARPE+*
+	do
+		ddht -cEXTRAIT_DOMAIN -E$domaine -1$fddh -s$fddh.dom$domaine
+	done
+	#
+	#-----------------------------------------------
+	# Différence entre un fichier et le précédent.
+	# Les fichiers de sortie sont du type '*.instantane'.
+	#-----------------------------------------------
+	#
+	ddh_decumulifie DHFDLARPE+*.dom$domaine
+	#
+	#-----------------------------------------------
+	# Conversion DDH > profil M1D.
+	#-----------------------------------------------
+	#
+	for fddh in DHFDLARPE+*.dom$domaine.instantane
+	do
+		ddh2scm $fddh
+		docdate=`mdoc -date $fddh*fin.scm`
+		docloc=`mdoc -loc $fddh*fin.scm`
+	done
+	#
+	#-----------------------------------------------
+	# Evolutions du type (temps, valeur).
+	#-----------------------------------------------
+	#
+	rm -f *ini.scm
+	liste="DHFDLARPE+*.dom$domaine.instantane*fin.scm"
+	#
+	#-----------------------------------------------
+	# Tracé synoptique.
+	#-----------------------------------------------
+	#
+	repgif=$dirloc/.$proc.$RANDOM.tmp
+	msynop $repgif $liste
+	#
+	#-----------------------------------------------
+	# Mise sur le WEB.
+	#-----------------------------------------------
+	#
+	pix2html "DDH domaine $domaine" $HOME/dev/m1d/*DEV/util/msynop.html $HOME/html/NO_SAVE/ddh/dom$domaine $repgif/*.gif
+	rm -rf $repgif
+	#
+	#-----------------------------------------------
+	# Nettoyage.
+	#-----------------------------------------------
+	#
+	rm -f $pref*
+	rm -r $reps
+done

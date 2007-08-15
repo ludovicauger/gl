@@ -1,0 +1,138 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# 
+# --------------------------------------------------------------
+# Sujet:
+# Methode:
+# Externes:
+# Auteur:   2006-03, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entrée:
+# En sortie:
+# --------------------------------------------------------------
+proc=$(basename $0) # nom de la présente procédure.
+dirloc=`pwd` # chemin du répertoire local.
+pref=$dirloc/.$proc.tmp.`datecou`.$RANDOM # préfixe des fichiers temporaires.
+dirtmp=$pref.dir
+#
+#-----------------------------------------------
+# Traitement de la ligne de commande.
+#-----------------------------------------------
+#
+if [ "$1" = "-d" ] ; then
+	shift
+	datecou=$1
+	shift
+else
+	#
+	#-----------------------------------------------
+	# Date du jour.
+	#-----------------------------------------------
+	#
+	datecou=`cals -fi8 "date"`
+fi
+if [ $# -ne 5 ]
+then
+	echo " "
+	echo "OBJET: animation côte-à-côte de profils DDH en un point, lus sur delage."
+	echo " "
+	echo "UTILISATION: $proc EXP DOMEXP REF DOMREF REPHTML"
+	echo "Dans le répertoire de sortie REPHTML, un fichier index.html sera créé, gérant l'animation."
+	echo " "
+	echo "Exemple: $proc ARPEGE_dbl 1 ARPEGE_oper 1 ~/mon_anim"
+	echo " "
+	exit
+else
+	exp=$1
+	domexp=$2
+	ref=$3
+	domref=$4
+	reps=$5
+fi
+iok="1"
+#
+#-----------------------------------------------
+# Création du répertoire de sortie.
+#-----------------------------------------------
+#
+mkdir -p $reps
+#
+#-----------------------------------------------
+# Création du répertoire temporaire.
+#-----------------------------------------------
+#
+mkdir -p $dirtmp
+cd $dirtmp
+#
+# On casse la date.
+#
+aaaa=`expr $datecou | cut -c1-4`
+mm=`expr $datecou | cut -c5-6`
+qq=`expr $datecou | cut -c7-8`
+#
+#-----------------------------------------------
+# On prend les fichiers de DDH sur delage.
+#-----------------------------------------------
+#
+for run in $ref $exp
+do
+	clnamx=$run
+	if [ "$run" = "$ref" ] ; then
+		cible="dhfcloudnet.tar.ref"
+	else
+		cible="dhfcloudnet.tar.exp"
+	fi
+	rm -f $cible
+	ftget_ddhtar $run $aaaa$mm$qq r0 $cible
+	if test ! -s $cible
+	then
+		echo " "
+		echo "$proc/ERREUR: fichier $run $aaaa$mm$qq r0 indisponible!..."
+		echo " "
+		exit
+	fi
+	#
+	#-----------------------------------------------
+	# On veut forcer, au sein de chaque fichier DDH, l'autodocumentation
+	# à avoir la valeur de clnamx. On détare donc le fichier tar, force
+	# chaque fichier DDH, puis retare.
+	#-----------------------------------------------
+	#
+	rm -f DHF*
+	tar xf $cible
+	for fddh in DHF*
+	do
+		ddhindexp $clnamx $fddh
+	done
+	rm $cible
+	tar cf $cible DHF*
+	rm DHF*
+done
+#
+#-----------------------------------------------
+# Tracé de exp et ref côte-à-côte.
+#-----------------------------------------------
+#
+ddhdl_evol_cote_a_cote dhfcloudnet.tar.ref $domref \
+	dhfcloudnet.tar.exp $domexp \
+	rep_gif
+#
+#-----------------------------------------------
+# Documentation de l'animation: aide à l'utilisateur.
+#-----------------------------------------------
+#
+fdoc="$HOME/html/cours_memos_docs/theta_thetae_thetaes/theta_thetae_thetaes.pdf"
+#
+#-----------------------------------------------
+# Création d'un fichier HTML.
+#-----------------------------------------------
+#
+cd $dirloc
+pix2html "Profils de (theta, thetaE, thetaES) de $ref (à gauche) et $exp (à droite)." $fdoc $reps $dirtmp/rep_gif/*.gif
+#
+#-----------------------------------------------
+# Nettoyage.
+#-----------------------------------------------
+#
+rm -rf $dirtmp

@@ -1,0 +1,63 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Convertit en LFA et renomme "à la oper" des fichiers DDH LFI.
+# --------------------------------------------------------------
+# Sujet:
+# Methode:
+# Externes:
+# Auteur:   2000-05, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entrée:
+# En sortie:
+# --------------------------------------------------------------
+proc=$(basename $0) # nom de la présente procédure.
+#
+#-----------------------------------------------
+# Boucle sur les fichiers à convertir.
+#-----------------------------------------------
+#
+for fe in DHF*
+do
+	if test -s $fe
+	then
+	 	echo "--------------------------------------------------------"
+		prefixe=`expr $fe | cut -c1-3` # DHF.
+		domaine=`expr $fe | cut -c4-5` # ZO, DL ou GL.
+		plus=`expr $fe | cut -c10-10` # +.
+		echeance=`expr $fe | cut -c11-14` # 0006.
+		iok="1"
+		#
+		#-----------------------------------------------
+		# Contrôle du domaine.
+		#-----------------------------------------------
+		#
+		if [ "$domaine" = "ZO" ] ; then
+			dom="zo"
+		elif [ "$domaine" = "GL" ] ; then
+			dom="gl"
+		elif [ "$domaine" = "DL" ] ; then
+			dom="dl"
+		else
+			echo "$proc/ERREUR: nom de domaine non attendu: $domaine dans le fichier $fe!..."
+			iok="0"
+		fi
+		#
+		#-----------------------------------------------
+		# Contrôle de la position du +.
+		#-----------------------------------------------
+		#
+		if [ "$plus" != "+" ] ; then
+			echo "$proc/ERREUR: caractère '+' mal localisé dans le nom de fichier $fe!..."
+			iok="0"
+		fi
+		if [ "$iok" = "1" ] ; then
+			fs=dhf${dom}arpe+$echeance
+			echo "Conversion du fichier LFI $fe en le fichier LFA $fs..."
+			ddh-lfi2lfa $fe $fs
+			#rm $fe
+		else
+			echo "$proc: fichier $fe non modifié."
+		fi
+	fi
+done

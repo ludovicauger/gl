@@ -1,0 +1,38 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Renseignements de l'historique des runs associés à n fichiers de DDH.
+# --------------------------------------------------------------
+# Sujet:
+# Arguments explicites:
+# Arguments implicites:
+# Methode:
+# Externes:
+# Auteur:   97-12, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entree:
+# En sortie:
+# --------------------------------------------------------------
+pref=`tempo`/hrddh.$RANDOM
+if [ $# -eq 0 ]
+then
+	#
+	# Nombre d'arguments non attendu.
+	#
+	echo " "
+	echo "Renseignements de l'historique des runs associés à n fichiers de DDH."
+	echo " "
+	echo "Utilisation: hrddh FDDH1 [FDDH2 ... FDDHn]"
+	echo " "
+	exit
+fi
+exe="objj "
+for i in $*
+do
+	exe=$exe" "`ddhr -i $i`
+done
+fs=historique_des_runs.tmp
+$exe > $fs
+cat $fs
+echo "Fichier de renseignements: "$fs
+#ps1i $fs

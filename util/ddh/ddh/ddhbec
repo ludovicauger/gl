@@ -1,0 +1,342 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Bilan d'énergie cinétique d'un fichier de DDH.
+# --------------------------------------------------------------
+# Sujet:
+# Arguments explicites:
+# Arguments implicites:
+# Methode:
+# Externes:
+# Auteur:   97-01, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entree:
+# En sortie:
+# --------------------------------------------------------------
+typb='ec' # type de variable dont le bilan est à exécuter.
+if [ $# -eq 4 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=$2   # répertoire de sortie.
+	ligcad=$3  # ligne de commande additionnelle à ddhi.
+	niv_bil=$4 # niveau de bilan à traiter (argument optionnel).
+elif [ $# -eq 2 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=$2   # répertoire de sortie.
+	ligcad=" "  # ligne de commande additionnelle à ddhi.
+	niv_bil="b1" # niveau de bilan à traiter (argument optionnel).
+elif [ $# -eq 1 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=`ddhr -i $fd`.tmp.ddhbec # répertoire de sortie.
+	ligcad=""  # ligne de commande additionnelle à ddhi.
+	niv_bil="b1" # niveau de bilan à traiter (argument optionnel).
+else
+	echo " "
+	echo "Bilan d'énergie cinétique d'un fichier de DDH."
+	echo " "
+	echo "Utilisation: ddhbec fic_ddh [rep_sor]"
+	echo " "
+	echo "avec"
+	echo "	fic_ddh fichier de ddh d'entrée."
+	echo "	rep_sor répertoire des fichiers de sortie; défaut: \$fic_ddh.bilan.tmp"
+	echo " "
+	exit
+fi
+ent=`basename $fd` # mnémonique du fichier d'entrée.
+#
+#-----------------------------------------------
+# On crée un répertoire vide.
+#-----------------------------------------------
+#
+rm -rf $reps ; mkdir $reps
+#
+#-----------------------------------------------
+# Copie de sécurité.
+#-----------------------------------------------
+#
+cp $fd $reps/$ent
+cd $reps
+#
+# Afin de savoir quel type de tracé effectuer,
+# et quelles sont les légendes des axes X et Y,
+# on fait une interprétation d'un champ,
+# et on porte cette information
+# sur des variables UNIX locales.
+#
+cat <<EOF > lc
+VUU0
+EOF
+ddhi $coef $ligcad -e$ent -stmp
+format=`grep FORMAT tmp.VUU0.doc`
+legendex=`grep LEGENDE_X tmp.VUU0.doc`
+legendey=`grep LEGENDE_Y tmp.VUU0.doc`
+rm *VUU0*
+base=`ddhr -be $ent`
+grille=`ddhr -g $ent`
+if [ "$niv_bil" = "b0" -o "$niv_bil" = "" ]
+then
+	#
+	# Bilan b0 dynamique.
+	#
+	bilan=b0.$typb.$ent
+	sbil=dyn
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDIVFLUHOR  # ENERGIE CIN : DIVERGENCE DES FLUX HORIZONTAUX               J/KG/JOUR
+FKKFLUVERTDYN # ENERGIE CIN : FLUX VERTICAL DYNAMIQUE                       J/KG/JOUR
+TKKDELTAP     # ENERGIE CIN : TENDANCE DE PRESSION                          J/KG/JOUR
+TKKCONVERSI1  # ENERGIE CIN : CONVERSION POTENTIEL+PRESSION > EN CIN        J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : DYNAMIQUE
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b0 physique.
+	#
+	bilan=b0.$typb.$ent
+	sbil=phys
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDISSIPCONV # ENERGIE CIN : DISSIPATION CONVECTIVE                        J/KG/JOUR
+TKKDISSIPGREL # ENERGIE CIN : DISSIPATION DUE AUX ONDES DE RELIEF           J/KG/JOUR
+TKKDISSIPTUR  # ENERGIE CIN : DISSIPATION TURBULENTE                        J/KG/JOUR
+FKKFLUDUAPLUI # ENERGIE CIN : VARIATION DE MASSE DUE AUX PRECIPITATIONS     J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : PHYSIQUE
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b0 VKKM.
+	#
+	bilan=b0.$typb.$ent
+	sbil=tendance
+	cat <<EOF > lc
+VKKM
+EOF
+	ddhi $ligcad -e$ent
+	mv $ent.tmp.VKKM.dta $bilan.$sbil.dta
+	#
+	# Bilan b0 résidu.
+	#
+	bilan=b0.$typb.$ent
+	sbil=residu
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDIVFLUHOR  # ENERGIE CIN : DIVERGENCE DES FLUX HORIZONTAUX               J/KG/JOUR
+FKKFLUVERTDYN # ENERGIE CIN : FLUX VERTICAL DYNAMIQUE                       J/KG/JOUR
+TKKDELTAP     # ENERGIE CIN : TENDANCE DE PRESSION                          J/KG/JOUR
+TKKCONVERSI1  # ENERGIE CIN : CONVERSION POTENTIEL+PRESSION > EN CIN        J/KG/JOUR
+TKKDISSIPCONV # ENERGIE CIN : DISSIPATION CONVECTIVE                        J/KG/JOUR
+TKKDISSIPGREL # ENERGIE CIN : DISSIPATION DUE AUX ONDES DE RELIEF           J/KG/JOUR
+TKKDISSIPTUR  # ENERGIE CIN : DISSIPATION TURBULENTE                        J/KG/JOUR
+FKKFLUDUAPLUI # ENERGIE CIN : VARIATION DE MASSE DUE AUX PRECIPITATIONS     J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKCOMPLEMENT/ENERGIE CINETIQUE : RESIDU
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKCOMPLEMENT.dta $bilan.$sbil.dta
+	#
+	# On crée un fichier ".doc" en vue du tracé documenté.
+	#
+	origine=`ddhr -i $ent`" - "$ent
+	cat <<EOF > z$bilan.doc
+${format}I
+#TITRE=Bilan d'énergie cinétique
+#DATE=$base
+#UNITE=J/kg/jour
+#ORIGINE=$origine
+#GRILLE=$grille
+$legendex
+$legendey
+#MIN=
+#MAX=
+#MOY=
+#ECT=
+#RCM=
+#VREF=0.
+EOF
+	for dta in $bilan.*.dta
+	do
+	nom_en_clair=`mot 7 -2 $dta`
+	cat <<EOF >> z$bilan.doc
+#CHAMP=$nom_en_clair
+#FICHIER=$dta
+EOF
+	done
+fi
+if [ "$niv_bil" = "b1" -o "$niv_bil" = "" ]
+then
+	#
+	# Bilan b1 divf.
+	#
+	bilan=b1.$typb.$ent
+	sbil=divf
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDIVFLUHOR  # ENERGIE CIN : DIVERGENCE DES FLUX HORIZONTAUX               J/KG/JOUR
+FKKFLUVERTDYN # ENERGIE CIN : FLUX VERTICAL DYNAMIQUE                       J/KG/JOUR
+TKKDELTAP     # ENERGIE CIN : TENDANCE DE PRESSION                          J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : DYNAMIQUE
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 barocline.
+	#
+	bilan=b1.$typb.$ent
+	sbil=barocline
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKCONVERSI1  # ENERGIE CIN : CONVERSION POTENTIEL+PRESSION > EN CIN        J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : BAROCLINE
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 dmpluie.
+	#
+	bilan=b1.$typb.$ent
+	sbil=dmpluie
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+FKKFLUDUAPLUI # ENERGIE CIN : VARIATION DE MASSE DUE AUX PRECIPITATIONS     J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : DMPLUIE
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 convection.
+	#
+	bilan=b1.$typb.$ent
+	sbil=dissipconv
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDISSIPCONV # ENERGIE CIN : DISSIPATION CONVECTIVE                        J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : CONVECTION
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 tur.
+	#
+	bilan=b1.$typb.$ent
+	sbil=dissiptur
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDISSIPTUR  # ENERGIE CIN : DISSIPATION TURBULENTE                        J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : TURBULENCE
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 rel.
+	#
+	bilan=b1.$typb.$ent
+	sbil=dissipgrel
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDISSIPGREL # ENERGIE CIN : DISSIPATION DUE AUX ONDES DE RELIEF           J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKPRINCIPAL/ENERGIE CINETIQUE : ONDES DE RELIEF
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKPRINCIPAL.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 VKKM.
+	#
+	bilan=b1.$typb.$ent
+	sbil=tendance
+	cat <<EOF > lc
+VKKM
+EOF
+	ddhi $ligcad -e$ent
+	mv $ent.tmp.VKKM.dta $bilan.$sbil.dta
+	#
+	# Bilan b1 résidu.
+	#
+	bilan=b1.$typb.$ent
+	sbil=residu
+	cat <<EOF > lc.$bilan.$sbil
+VKK0          # ENERGIE CIN : DIAGNOSTIC INITIAL                            J/KG
+VKK1          # ENERGIE CIN : DIAGNOSTIC FINAL                              J/KG
+TKKDIVFLUHOR  # ENERGIE CIN : DIVERGENCE DES FLUX HORIZONTAUX               J/KG/JOUR
+FKKFLUVERTDYN # ENERGIE CIN : FLUX VERTICAL DYNAMIQUE                       J/KG/JOUR
+TKKDELTAP     # ENERGIE CIN : TENDANCE DE PRESSION                          J/KG/JOUR
+TKKCONVERSI1  # ENERGIE CIN : CONVERSION POTENTIEL+PRESSION > EN CIN        J/KG/JOUR
+TKKDISSIPCONV # ENERGIE CIN : DISSIPATION CONVECTIVE                        J/KG/JOUR
+TKKDISSIPGREL # ENERGIE CIN : DISSIPATION DUE AUX ONDES DE RELIEF           J/KG/JOUR
+TKKDISSIPTUR  # ENERGIE CIN : DISSIPATION TURBULENTE                        J/KG/JOUR
+FKKFLUDUAPLUI # ENERGIE CIN : VARIATION DE MASSE DUE AUX PRECIPITATIONS     J/KG/JOUR
+EOF
+	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	cat <<EOF > lc
+TKKCOMPLEMENT/ENERGIE CINETIQUE : RESIDU
+EOF
+	ddhi $ligcad -e$ent.s -stmp
+	mv tmp.TKKCOMPLEMENT.dta $bilan.$sbil.dta
+	#
+	# On crée un fichier ".doc" en vue du tracé documenté.
+	#
+	origine=`ddhr -i $ent`" - "$ent
+	cat <<EOF > z$bilan.doc
+${format}I
+#TITRE=Bilan d'énergie cinétique
+#DATE=$base
+#UNITE=J/kg/jour
+#ORIGINE=$origine
+#GRILLE=$grille
+$legendex
+$legendey
+#MIN=
+#MAX=
+#MOY=
+#ECT=
+#RCM=
+#VREF=0.
+EOF
+	for dta in $bilan.*.dta
+	do
+	nom_en_clair=`mot 7 -2 $dta`
+	cat <<EOF >> z$bilan.doc
+#CHAMP=$nom_en_clair
+#FICHIER=$dta
+EOF
+	done
+fi
+cd .. ; ls -lrt

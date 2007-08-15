@@ -1,0 +1,65 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# 
+# --------------------------------------------------------------
+# Sujet:
+# Methode:
+# Externes:
+# Auteur:   2000-09, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entrée:
+# En sortie:
+# --------------------------------------------------------------
+proc=$(basename $0) # nom de la présente procédure.
+pref=`tempo`/$proc.$RANDOM # préfixe des fichiers temporaires.
+dirloc=`pwd` # chemin du répertoire local.
+#
+#-----------------------------------------------
+# Traitement de la ligne de commande.
+#-----------------------------------------------
+#
+if [ $# -ne 3 ]
+then
+	#
+	# Mauvais nombre d'arguments.
+	#
+	echo " "
+	echo "Différence de deux fichiers de DDH, interprétation et visualisation,"
+	echo "sur deux runs donnés par leur mnémo."
+	echo " "
+	echo "Utilisation: $proc ECH MNEMO_EXP MNEMO_REF"
+	echo " "
+	echo "Exemple: $proc 0096 l528 l863"
+	echo " "
+	exit
+else
+	#
+	# Nombre d'arguments OK.
+	#
+	ech=$1
+	exp=$2
+	ref=$3
+fi
+#
+#-----------------------------------------------
+# Exécution.
+#-----------------------------------------------
+#
+ddh- DHFZO$exp+$ech.lfa DHFZO$ref+$ech.lfa DHFZO$exp-$ref+$ech.lfa
+cat <<EOF > lc
+VCTM
+EOF
+ddhi DHFZO$exp-$ref+$ech.lfa
+couu -.3 .25 -0 -i.01 ; v DHFZO$exp-$ref+$ech.lfa.tmp.VCTM.doc
+#
+#-----------------------------------------------
+# Epilogue.
+#-----------------------------------------------
+#
+#
+#-----------------------------------------------
+# Nettoyage.
+#-----------------------------------------------
+#
+rm -f $pref*
