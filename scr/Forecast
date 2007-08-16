@@ -23,7 +23,7 @@ else
 fi
 sed "s/BDINT/$LBDINT/g" namprov > fort.4
 
-if [ $FLAG = "arome" ] ; then
+if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
    cp $NAMDIR/TEST.des    TEST.des
    cp $NAMDIR/EXSEG1.nam  EXSEG1.nam
    # Link surfex file

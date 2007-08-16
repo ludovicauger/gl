@@ -45,10 +45,16 @@ MPPEXEC=                                # Command to run an executable
 MODEL=AROMODB                           # Forecast model to execute
                                         # ALADIN,AROME,ALDODB,AROMODB
 
+POSTP="yes"                             # Postprocessing by Fullpos
+                                        # ( yes | no )
+
 FLAG="ald_h"                            # Model/NH flag for finding right namelist etc
                                         # ald_h        Hydrostatic aladin
-                                        # ald_nh   NON-Hydrostatic aladin
-                                        # arome    Arome
+                                        # ald_nh       NON-Hydrostatic aladin
+                                        # ald_nh_sfx   NON-Hydrostatic aladin 
+                                        #              + surfex (cy32t2 and higher) 
+                                        # arome        Arome
+
 PHFLAG=""                               # flag for physics switch
                                         # "hlm" for hirlam
                                         # "" for default or AROME
@@ -173,7 +179,7 @@ TMPVAR=`expr $NLAT - 2`
 NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 
 
-export ARCHIVE EXTRARCH HOMEPACK CY MYLIB BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC
+export ARCHIVE EXTRARCH HOMEPACK CY MYLIB BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP
 export HOST_MODEL TRGT_MODEL PHFLAG
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 

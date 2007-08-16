@@ -10,7 +10,7 @@ cd $WRK || exit
  
 cp NODE.001_01 $ARCHIVE/.
 
-if [ $FLAG = "arome" ] ; then
+if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
    MLL=0
    while [ $MLL -le $LL ] ; do
 

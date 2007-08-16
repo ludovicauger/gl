@@ -6,7 +6,7 @@ cd $ARCHIVE
 # Archive forecasts
 ecp -o ICMSHALAD+* ec:/$USER/HARMONIE/$EXP/$DTG/.
 
-if [ $FLAG = "arome" ] ; then
+if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
    ecp -o AROMOUT_.*  ec:/$USER/HARMONIE/$EXP/$DTG/.
 fi
 
