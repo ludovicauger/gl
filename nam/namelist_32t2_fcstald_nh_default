@@ -298,7 +298,7 @@
  &NAMHLOPT
  /
  &NAMINI
-   NEINI=2,
+   NEINI=0,
  /
  &NAMIOMI
  /
