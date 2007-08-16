@@ -1,6 +1,6 @@
 #!/bin/ksh
 # @ node             = 1
-# @ resources        = ConsumableCPUs(1) ConsumableMemory(512 MB)
+# @ resources        = ConsumableCPUs(1) ConsumableMemory(3000 MB)
 # @ wall_clock_limit = 00:55:00
 # @ job_type         = parallel
 # @ input            = /dev/null
