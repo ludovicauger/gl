@@ -382,11 +382,11 @@ MODULE interpol
     DO i=1,outgeo%nlon
        k = NINT(lon_ind(i,j))
        l = NINT(lat_ind(i,j))
-       inside(i,j) =((l >= lat_ind_min .AND.         &
+       inside(i,j) =( l >= lat_ind_min .AND.         &
                       l <= lat_ind_max .AND.         &
                       k >= lon_ind_min .AND.         &
-                      k <= lon_ind_max       ) .AND. &
-                      mask(k,l))
+                      k <= lon_ind_max)
+       IF ( inside(i,j) ) inside(i,j)= mask(k,l)
     ENDDO
  ENDDO
 
