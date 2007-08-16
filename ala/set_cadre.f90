@@ -71,7 +71,7 @@ SUBROUTINE set_cadre(geo,key)
 
   ! Sinlatitude
 
-  IF ( ALLOCATED(saved_zcad4).AND. 1 == 0) THEN
+  IF ( ALLOCATED(saved_zcad4) ) THEN
 
      IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(UBOUND(saved_zcad4,1)))
      zcad4 = saved_zcad4
