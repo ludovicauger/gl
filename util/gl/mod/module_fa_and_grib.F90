@@ -259,7 +259,7 @@ MODULE fa_and_grib
                trans_tab(i)%par,        &
                trans_tab(i)%lev,        &
                trans_tab(i)%typ,        &
-               trans_tab(i)%txt
+          TRIM(trans_tab(i)%txt)
   ENDDO
 
   RETURN
