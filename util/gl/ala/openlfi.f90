@@ -54,6 +54,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
  k%mm = 12
  k%dd = 19
  k%hh = 00
+ k%mn = 00
  k%ff = 00
 
  !
@@ -114,6 +115,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
          ! lfi file format at the moment
          !
          k%hh = lfihh
+         k%mn = 0
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii:ii+2)
    CASE('DTCUR%TIME')
          IF (lfiyy == 1111) THEN
@@ -154,7 +156,8 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
       IF ( ilen > 500 ) THEN
         n = n + 1
         CALL find_fa(cname,t)
-        glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,k%yy,k%mm,k%dd,k%hh,k%ff,   &
+        glist%key(n) = gribkey(t%tab,t%par,t%lev,t%typ,               &
+                               k%yy,k%mm,k%dd,k%hh,k%mn,k%ff,         &
                                0,0,0,0.,0.,0.,TRIM(cname),.TRUE.)
         glist%nkey   = n
 

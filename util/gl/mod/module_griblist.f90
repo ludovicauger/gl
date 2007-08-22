@@ -50,7 +50,7 @@ MODULE griblist
     IF (glist%allocated) DEALLOCATE(glist%key)
     ALLOCATE(glist%key(maxkey))
 
-    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#',.TRUE.)
+    glist%key = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0.,0.,0.,'#',.TRUE.)
 
     glist%nkey       = 0
     glist%allocated  = .true.
@@ -523,6 +523,7 @@ MODULE griblist
        k%MM  == g(i)%MM  .AND.  &
        k%DD  == g(i)%DD  .AND.  &
        k%HH  == g(i)%HH  .AND.  &
+       k%MN  == g(i)%MN  .AND.  &
        k%FF  == g(i)%FF  .AND.  &
        k%F0  == g(i)%F0 )
 
@@ -618,6 +619,7 @@ MODULE griblist
        k%MM  == g(i)%MM  .AND.  &
        k%DD  == g(i)%DD  .AND.  &
        k%HH  == g(i)%HH  .AND.  &
+       k%MN  == g(i)%MN  .AND.  &
        k%FF  == g(i)%FF  .AND.  &
        k%F0  == g(i)%F0 )
 
@@ -835,81 +837,55 @@ MODULE griblist
 
     CHARACTER(LEN=*), INTENT(IN) :: prefix
 
-    CHARACTER(LEN=30) :: txt = ' '
+    CHARACTER(LEN=100) :: txt = ' ',tmp = ' '
+    CHARACTER(LEN=200) :: wrk = ' '
 
     TYPE(gribkey) :: key
 
     CALL grib_text(key,txt)
 
-    IF ( lmakemean ) THEN
-       IF ( key%f0 /= 0 ) THEN
-       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,2(A1,I4.4),1X,I3.3,1X,A30,3en13.3e2)') &
-       ' ',TRIM(prefix),' ',       &
-       key%GGG,':', &
-       key%PPP,'-', &
-       key%LLL,'-', &
-       key%TTT,'@', &
-       key%yy,  &
-       key%mm,  &
-       key%dd,  &
-       key%hh,'+', &
-       key%ff,'-', &
-       key%f0, &
-       key%nnn, &
-       txt,          &
-       key%fmin,      &
-       key%fmen,      &
-       key%fmax
-       ELSE
-       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30,3en13.3e2)') &
-       ' ',TRIM(prefix),' ',       &
-       key%GGG,':', &
-       key%PPP,'-', &
-       key%LLL,'-', &
-       key%TTT,'@', &
-       key%yy,  &
-       key%mm,  &
-       key%dd,  &
-       key%hh,'+', &
-       key%ff, &
-       key%nnn, &
-       txt,          &
-       key%fmin,      &
-       key%fmen,      &
-       key%fmax
-       ENDIF
-    ELSE
-       IF ( key%f0 /= 0 ) THEN
-       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,2(A1,I4.4),1X,I3.3,1X,A30)') &
-       ' ',TRIM(prefix),' ',       &
-       key%GGG,':', &
-       key%PPP,'-', &
-       key%LLL,'-', &
-       key%TTT,'@', &
-       key%yy,  &
-       key%mm,  &
-       key%dd,  &
-       key%hh,'+', &
-       key%ff,'-', &
-       key%f0, &
-       key%nnn, &
-       txt
-       ELSE
-       WRITE(6,'(3A,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,3I2.2,A1,I4.4,1X,I3.3,1X,A30)') &
-       ' ',TRIM(prefix),' ',       &
-       key%GGG,':', &
-       key%PPP,'-', &
-       key%LLL,'-', &
-       key%TTT,'@', &
-       key%yy,  &
-       key%mm,  &
-       key%dd,  &
-       key%hh,'+', &
-       key%ff, &
-       key%nnn, &
-       txt
-       ENDIF
+    ! Write the basic information
+    WRITE(wrk,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,I2.2,3(I2.2,A),I3.3)')     &
+    key%GGG,':', &
+    key%PPP,'-', &
+    key%LLL,'-', &
+    key%TTT,'@', &
+    key%yy,  &
+    key%mm,  &
+    key%dd,'_', &
+    key%hh,':', &
+    key%mn,'+', &
+    key%ff
+
+    ! Add prefix
+    IF ( TRIM(prefix) /= '' ) THEN
+      wrk = ' '//TRIM(prefix)//TRIM(wrk)
     ENDIF
+
+    ! Add forecast start interval
+    IF ( key%f0 /= 0 ) THEN
+       tmp = ''
+       WRITE(tmp,'(A,I2.2)')'-',key%f0
+       wrk = TRIM(wrk)//TRIM(tmp)
+    ENDIF
+
+    ! Spectral information if this looks like an FA file.....
+    IF ( TRIM(prefix) /= '' ) THEN
+       tmp = ''
+       WRITE(tmp,'(I3.3)')key%nnn
+       wrk = TRIM(wrk)//' '//TRIM(tmp)
+    ENDIF
+
+    wrk = TRIM(wrk)//' '//txt(1:30)
+
+    ! Add min/mean/max information
+    IF ( lmakemean ) THEN
+       tmp = ''
+       WRITE(tmp,'(3en13.3e2)')key%fmin,key%fmen,key%fmax
+       wrk = TRIM(wrk)//' '//TRIM(tmp)
+    ENDIF
+
+    WRITE(6,'(A)')TRIM(wrk)
 
     RETURN
 

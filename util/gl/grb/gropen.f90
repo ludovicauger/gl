@@ -138,6 +138,8 @@ SUBROUTINE gropen (lunit,gribfile)
     glist%key(i)%MM  = isec1(11)
     glist%key(i)%DD  = isec1(12)
     glist%key(i)%HH  = isec1(13)
+    glist%key(i)%MN  = isec1(14)
+
     if( isec1(18).ge.02 .and. isec1(18).le.04)then
        glist%key(i)%FF=isec1(17)
        glist%key(i)%F0=isec1(16)
