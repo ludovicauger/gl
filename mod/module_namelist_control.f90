@@ -24,6 +24,7 @@ MODULE namelist_control
  INTEGER :: lfimm                          ! lfi month
  INTEGER :: lfidd                          ! lfi day
  INTEGER :: lfihh                          ! lfi hour
+ INTEGER :: lfimn                          ! lfi minute
  INTEGER :: lfill                          ! lfi forecast length in hours
  INTEGER :: ffmin                          ! lfi forecast length in minutes used if lffmin = .TRUE.
 
@@ -82,7 +83,7 @@ MODULE namelist_control
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
            readkey,pppkey,atmkey,                  &
-           lfihh,                                  &
+           lfihh,lfimn,                            &
            lfiyy,lfimm,lfidd,lfill,                &
            lffmin,ffmin
  
@@ -110,27 +111,24 @@ MODULE namelist_control
   jstart   = 0
   istop    = 0
 
-  lfihh    = 00
-!sn-b
   lfiyy    = 1111
   lfimm    = 01
   lfidd    = 01
+  lfihh    = 00
+  lfimn    = 00
   lfill    = 00
-!sn-e 
 
-!sn-b
   lffmin       = .FALSE.
   ffmin        = 0
-!sn-e
 
   afull = 0.
   bfull = 0.
   ahalf = 0.
   bhalf = 0.
 
-  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
-   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
-   atmkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+  readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+   pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+   atmkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
 
   lread_grib     = .TRUE.
   lread_fa       = .FALSE.

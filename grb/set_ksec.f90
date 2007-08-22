@@ -59,33 +59,32 @@ SUBROUTINE set_ksec(inkey,ingeo)
   !  KSEC1(13) : hour
   isec1(13) = inkey%hh
   !  KSEC1(14) : minute
-  isec1(14) = 0
+  isec1(14) = inkey%mn
+
   !  KSEC1(15) : indicator of unit of time
-!sn-b
   IF( LFFMIN ) THEN
    isec1(15) = 0
   ELSE
    isec1(15) = 1
   ENDIF
-!sn-e
+
   !  KSEC1(16) : period of time
-!sn-b
   IF( LFFMIN ) THEN
    isec1(16) = ffmin 
   ELSE
    isec1(16) = inkey%ff
   ENDIF
-!sn-e
+
   !  KSEC1(17) : period of time
   isec1(17) = 0
   !  KSEC1(18) : time range indicator
-!sn-b
+
   IF( LFFMIN ) THEN
    isec1(18) = 10
   ELSE
    isec1(18) = 0
   ENDIF
-!sn-e
+
   !  KSEC1(19) : number included in average
   isec1(19) = 0
   !  KSEC1(20) : number missing from average (=0)

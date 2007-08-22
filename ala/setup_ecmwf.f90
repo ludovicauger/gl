@@ -200,7 +200,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! nnn = 1 means spectral  field
  ! nnn = 0 means gridpoint field
 
- mlevkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+ mlevkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
 
  !
  ! 131 U
@@ -306,6 +306,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
    readkey(i)%mm = glist%key(2)%mm
    readkey(i)%dd = glist%key(2)%dd
    readkey(i)%hh = glist%key(2)%hh
+   readkey(i)%mn = glist%key(2)%mn
    readkey(i)%ff = glist%key(2)%ff
    readkey(i)%f0 = glist%key(2)%f0
  ENDDO

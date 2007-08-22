@@ -75,10 +75,11 @@ MODULE types
     INTEGER :: MM  !  6. Month
     INTEGER :: DD  !  7. Day
     INTEGER :: HH  !  8. Hour
-    INTEGER :: FF  !  9. Time range two
-    INTEGER :: F0  ! 10. Time range one, normally = 0
-    INTEGER :: NNN ! 11. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
-    INTEGER :: POS ! 11. Position in gribfile
+    INTEGER :: MN  !  9. Minute
+    INTEGER :: FF  ! 10. Time range two
+    INTEGER :: F0  ! 11. Time range one, normally = 0
+    INTEGER :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER :: POS ! 13. Position in gribfile
 
     REAL    :: fmin,fmen,fmax
 
