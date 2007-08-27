@@ -389,17 +389,9 @@ MODULE rotations
 
  CASE(10)
 
-    !      
+    !
     ! Rotated Lat lon
-    !      
-
-    ! Find rotated lat/lon
-    CALL regrot(lon,lat,ron,rat,          &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%nlon,outgeo%nlat,  &
-                ingeo%polon,ingeo%polat,1)
-    
-    ! Rotate from rot to reg
+    !
     CALL turnwi(uin,vin,uwrk,vwrk,              &
                 in_pa_s,in_pb_s,                &
                 in_pc_s,in_pd_s,                &
@@ -440,11 +432,6 @@ MODULE rotations
     ! Rotated Lat lon
     !      
 
-    CALL regrot(lon,lat,ron,rat,          &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%nlon,outgeo%nlat,  &
-                outgeo%polon,outgeo%polat,-1)
-    
     CALL turnwi(uwrk,vwrk,uout,vout,            &
                 out_pa_s,out_pb_s,              &
                 out_pc_s,out_pd_s,              &
