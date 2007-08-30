@@ -13,6 +13,7 @@
 
 set -e
 set -ax
+export DR_HOOK_NOT_MPI=1
 
 cd $WRK/bd$1 || exit
 
@@ -80,10 +81,18 @@ ln -sf  $CLIMDIR/m$CM const.clim.AROME
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 cp $NAMDIR/PRE_REAL1.nam PRE_REAL1.nam
 
+
+# Define configuration
+NCONF=001
+VERSION=meteo
+CNMEXP=ALAD
+TSTEP=450.
+NSTOP=t0
+ADVEC=eul
+
 # Update namelist
 
-[[ $MLL -eq 0 ]] &&  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default namprov
-[[ $MLL -ge 1 ]] &&  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default namprov
+cp $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default namprov
 
 # NAMFPD
 sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
@@ -106,12 +115,6 @@ rm -f namprov*
 rm -f PXALAD* PFALAD* ncf927
 cp fort.4 namelist_$MLL
 
-NCONF=001
-VERSION=meteo
-CNMEXP=ALAD
-TSTEP=1800.
-ADVEC=eul
-
 ln -sf $BINDIR/$MODEL $MODEL
 $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
 
@@ -122,7 +125,6 @@ set -e
 N=`perl -e "printf('%3.3i', '$N')"` 
 
 mv PFALADAROME+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
-[[ -s SYL_BUF_TEST.lfi ]] && mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
 
 mv NODE.001_01 BD_NODE.001_01_$MLL
 mv lola lola_$MLL
@@ -132,6 +134,39 @@ gzip lola_*
 
 cp BD_NODE* lola_* $ARCHIVE || exit
 
-rm -f PXALAD* ncf927  $DB_NODE* lola_*
+rm -f PXALAD* ncf927  BD_NODE* lola_*
+
+# When preparing the initial file, fullpos must be called the 
+# second time in order to get the Surfex file. 
+
+if [[ $MLL -eq 0 ]] ; then
+
+  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default namprov
+
+# NAMFPD
+  sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
+  sed "s/NLAT=NLAT/NLAT=$NLAT/g"     namprov2  > namprov3
+  sed "s/GSIZE/$GSIZE/g"             namprov3  > namprov4
+  sed "s/NDLUXG/$NDLUXG/g"           namprov4  > namprov5
+  sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
+  sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
+  sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
+# NAMFPG
+  sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
+  sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
+  sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
+  sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+
+  mv namprov12 fort.4
+
+  rm -f namprov*
+
+  $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+  mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
+
+  rm -f PXALAD* PFALAD* ncf927 NODE* lola*
+
+fi
 
 exit

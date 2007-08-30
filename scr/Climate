@@ -13,6 +13,11 @@ set -ax
 
 cd $WRK/cli || exit
 
+# Get CLIMDIR NLON NLAT from input
+LCLIMDIR=$1
+LNLON=$2
+LNLAT=$3
+
 ######################################
 # Check if the climate file(s) exist #
 ######################################
@@ -23,12 +28,12 @@ CMEND=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 MONTHS=""
 
-if [[ ! -s $CLIMDIR/m$CM ]]
+if [[ ! -s $LCLIMDIR/m$CM ]]
 then
  MONTHS=${MONTHS}" "${CM}
 fi 
 
-if [[ ! -s $CLIMDIR/m$CMEND ]]
+if [[ ! -s $LCLIMDIR/m$CMEND ]]
 then
  [[ $CM -ne $CMEND ]] && MONTHS=${MONTHS}" "${CMEND}
 fi 
@@ -41,11 +46,34 @@ fi
 
 
 ######################################
-# No climate file found, check CLIMDIR
+# No climate file found, check LCLIMDIR
 ######################################
 
-[[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
+[[ -s $LCLIMDIR ]] || mkdir -p $LCLIMDIR || exit
 
+###############################################
+###############################################
+# Redefining the truncation and C+I zone
+# C+I
+
+NDLUXG=`expr $LNLON - $EZONE`
+NDGUXG=`expr $LNLAT - $EZONE`
+
+# Truncation for linear grid 
+TMPVAR=`expr $LNLON - 2`
+NMSMAX_LINE=`expr ${TMPVAR} / 2 `
+
+TMPVAR=`expr $LNLAT - 2`
+NSMAX_LINE=`expr ${TMPVAR} / 2 `
+
+#Truncation for quadratic grid
+TMPVAR=`expr $LNLON - 2`
+NMSMAX_QUAD=`expr ${TMPVAR} / 3 `
+
+TMPVAR=`expr $LNLAT - 2`
+NSMAX_QUAD=`expr ${TMPVAR} / 3 `
+
+###############################################
 ###############################################
 
 
@@ -62,10 +90,10 @@ cat << EOF > nam923_quad_description
    LNORO=.FALSE.,
  /
  &NAMDIM
-   NDGLG=$NLAT,
+   NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
    NSMAX=$NSMAX_QUAD
-   NDLON=$NLON,
+   NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
    NMSMAX=$NMSMAX_QUAD
@@ -99,10 +127,10 @@ cat << EOF > nam923_description
    NLISSP=1,
  /
  &NAMDIM
-   NDGLG=$NLAT,
+   NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
    NSMAX=$NSMAX_LINE
-   NDLON=$NLON,
+   NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
    NMSMAX=$NMSMAX_LINE
@@ -551,7 +579,7 @@ do
   ls -l
 
   mv Const.Clim Const.Clim.${MM}
-  cp Const.Clim.${MM} $CLIMDIR/m${MM}
+  cp Const.Clim.${MM} $LCLIMDIR/m${MM}
   cp NODE.001_01 $ARCHIVE/NODE.001_01_climate
 
 done

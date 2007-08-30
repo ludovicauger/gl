@@ -50,9 +50,13 @@ $SCRDIR/Prepare_cycle
 
 cd $WRK || exit
 
-# Create climate file(s) if needed
+if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+# Create boundary climate file(s) if needed
+  $SCRDIR/Climate $BDCLIM $BDNLON $BDNLAT || exit
+fi
 
-$SCRDIR/Climate || exit
+# Create climate file(s) if needed
+$SCRDIR/Climate $CLIMDIR $NLON $NLAT || exit
 
 # Extract boundaries from ECMWF, RCRa or ALADIN runs
 if [ $BDLIB = "ECMWF" ] ; then

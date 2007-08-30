@@ -23,7 +23,11 @@ while [ $ML -le $LL ] ; do
       # This is a HIRLAM file
       FILE=fc${YY}${MM}${DD}_${HH}+$LLL
       if [ ! -s $FILE ]  ; then
-         ecp -o ec:/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+         if [ $YY -le 2005 ] ; then
+            ecp -o ec:/rui/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+         else
+            ecp -o ec:/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+         fi 
       fi
    else
       # This is an ALADIN file

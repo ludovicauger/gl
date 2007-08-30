@@ -71,7 +71,7 @@ TRGT_MODEL="ald"                        # Target model, could be ald,aro
 #
 DOMAIN=TEST_11
 
-case $DOMAIN in 
+case $DOMAIN in
    TEST_11)
       NLON=50                                 # Number of points (x)
       NLAT=50                                 # Number of points (y)
@@ -180,6 +180,6 @@ NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 
 
 export ARCHIVE EXTRARCH HOMEPACK CY MYLIB BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP
-export HOST_MODEL TRGT_MODEL PHFLAG
+export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 
