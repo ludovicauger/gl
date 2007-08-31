@@ -19,7 +19,7 @@ set -ax
 
 
 #
-# Script for ALADIN preprocessing
+# Script for HARMONIE preprocessing
 # 1 Clean working direcotry
 # 2 Fetch or create climate file(s)
 # 3 Create boundaries
