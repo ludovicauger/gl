@@ -16,7 +16,11 @@ endif
 LIBSGL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSACAD := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK_ACADFA))
 
-default: gl fldextr obsextr promelange
+ifeq ($(ALADINFLAG),-DALADIN)
+   default: gl fldextr obsextr promelange
+else
+   default: gl fldextr obsextr
+endif
 
 gl          : $(ROOTDIR)/$(ARCH)/bin/gl
 fldextr     : $(ROOTDIR)/$(ARCH)/bin/fldextr
