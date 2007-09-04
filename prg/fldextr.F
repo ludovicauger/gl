@@ -251,7 +251,7 @@ c
          modgeo%nlon = modgeo%nlon - modgeo%nlon_e 
          modgeo%nlat = modgeo%nlat - modgeo%nlat_e 
 
-#endif ALADIN
+#endif
 
       CASE(2)
 
@@ -366,7 +366,7 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
-#endif ALADIN
+#endif
 
       CASE(2)
 
@@ -385,7 +385,7 @@ c
      x            afull,bfull,ahalf,bhalf,
      x            lunarc,err_ind)
 
-#endif ALADIN
+#endif
 
       CASE(4)
  

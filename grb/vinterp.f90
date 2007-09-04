@@ -146,18 +146,8 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  WRITE(6,*)'Interpolate between:',nlevin,'and',outgeo%nlev,'levels'
 
  IF ( lnew_vint ) THEN
-    WRITE(6,*)'Using the new interpolation '
-    CALL etaetaz(outgeo%nlon,outgeo%nlat,           		&
-             outgeo%nlon,outgeo%nlat,npar_mlev -4,		&
-             'A',refpres,.TRUE.,		&
-             nlevin,inafull,inbfull,fiin,psin,	&
-             tin,uin,vin,qin,	&
-             mlev_scain,	&
-             outgeo%nlev,afull(1:outgeo%nlev),bfull(1:outgeo%nlev),	&
-             fiout,psout,	&
-             tout,uout,vout,qout,	&
-             mlev_scaout,		&
-             psprel,fi500,.FALSE.,1,1,6)
+    WRITE(6,*)'Using the new interpolation does not work yet'
+    CALL abort
  ELSE
     WRITE(6,*)'Using the old interpolation '
     CALL etaeta(outgeo%nlon,outgeo%nlat,           		&
