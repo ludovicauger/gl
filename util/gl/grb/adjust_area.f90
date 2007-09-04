@@ -50,7 +50,7 @@ SUBROUTINE adjust_area(ingeo)
 
     ENDIF
 
-    IF(lphys_area.AND.lread_fa) THEN
+    IF( lphys_area .AND. lread_fa ) THEN
 
        ! Remove extension zone from the output file
 
@@ -59,18 +59,13 @@ SUBROUTINE adjust_area(ingeo)
        outgeo%nlon_e = 0
        outgeo%nlat_e = 0
 
-    ELSEIF(lphys_area.AND.lread_lfi) THEN
-
-       !
-       ! Remove first row and column from the output file
-       !
-
-       outgeo%nlon   = outgeo%nlon - 1
-       outgeo%nlat   = outgeo%nlat - 1
-       istart = 2
-       jstart = 2
-
     ENDIF
+
+
+    !
+    ! Adjust corner positions depending on 
+    ! the choices
+    !
 
     SELECT CASE(outgeo%projection)
 
