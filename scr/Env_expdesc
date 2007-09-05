@@ -185,6 +185,8 @@ case $DOMAIN in
    ;;
 esac
 
+BDNLON=0
+BDNLAT=0
 
 # Defining the truncation and C+I zone
 # C+I

@@ -51,7 +51,7 @@ cd $WRK || exit
 
 if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
 # Create boundary climate file(s) if needed
-  if [ $BDNLON = "" ] || [ $BDNLAT = "" ] ; then
+  if [ $BDNLON = "0" ] || [ $BDNLAT = "0" ] ; then
    echo "Intermediate climate file needed in "$HOST_MODEL"2"$TRGT_MODEL
    echo "Set BDNLON and BDNLAT in Env_expdesc"
    exit
