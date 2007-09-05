@@ -218,7 +218,7 @@
            ENDIF 
     
 !         ET on transforme
-          Z_TAMP(:,:)=PFIELD(2:IMAX+2,2:JMAX+2)
+          Z_TAMP(:,:)=PFIELD(2:IMAX+1,2:JMAX+1)
 
          ZMAX=MAXVAL(Z_TAMP)
          ZMIN=MINVAL(Z_TAMP)
