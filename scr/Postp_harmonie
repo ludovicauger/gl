@@ -17,8 +17,7 @@
 set -ax
 
 #
-MYLIB=test_31t1
-SCRDIR=$HOMEPACK/$MYLIB/scr
+SCRDIR=$HOMEPACK/test_31t1/scr
 
 #
 # Loop over last and current cycle
@@ -65,7 +64,7 @@ done
 # Next cycle
 if [ -s $SCRDIR/CYCLEDATE ]; then
 
-   STARTDTG=$( $BINDIR/mandtg $STARTDTG + $FCINT )
+   STARTDTG=$( $SCRDIR/mandtg $STARTDTG + $FCINT )
 
    if [ $STARTDTG -le $ENDDTG ] ; then  
 

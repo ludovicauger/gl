@@ -24,7 +24,7 @@ TSTEP=1800.
 NSTOP=t0
 ADVEC=eul
 MLL=`perl -e "printf('%3.3i', '$1')"` 
-CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 # Clean

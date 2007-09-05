@@ -27,8 +27,7 @@ set -ax
 #
 
 #
-MYLIB=test_31t1
-SCRDIR=$HOMEPACK/$MYLIB/scr
+SCRDIR=$HOMEPACK/test_31t1/scr
 
 cd $SCRDIR || exit
 
@@ -52,11 +51,22 @@ cd $WRK || exit
 
 if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
 # Create boundary climate file(s) if needed
+  if [ $BDNLON = "" ] || [ $BDNLAT = "" ] ; then
+   echo "Intermediate climate file needed in "$HOST_MODEL"2"$TRGT_MODEL
+   echo "Set BDNLON and BDNLAT in Env_expdesc"
+   exit
+  fi
   $SCRDIR/Climate $BDCLIM $BDNLON $BDNLAT || exit
 fi
 
 # Create climate file(s) if needed
 $SCRDIR/Climate $CLIMDIR $NLON $NLAT || exit
+
+# Create SURFEX climate file if needed
+if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
+  $SCRDIR/Prepare_pgd || exit
+fi
+
 
 # Extract boundaries from ECMWF, RCRa or ALADIN runs
 if [ $BDLIB = "ECMWF" ] ; then

@@ -24,10 +24,10 @@ G=fc${DTG}+${LLL}grib         # GRIB file
 
 $BINDIR/gl -p $A -o $G -s  || exit
 
-YY=$( $BINDIR/mandtg -year  $DTG )
-MM=$( $BINDIR/mandtg -month $DTG )
-DD=$( $BINDIR/mandtg -day   $DTG )
-HH=$( $BINDIR/mandtg -hour  $DTG )
+YY=$( $SCRDIR/mandtg -year  $DTG )
+MM=$( $SCRDIR/mandtg -month $DTG )
+DD=$( $SCRDIR/mandtg -day   $DTG )
+HH=$( $SCRDIR/mandtg -hour  $DTG )
 
 if [ -s $S ] ; then
 

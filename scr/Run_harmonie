@@ -17,8 +17,7 @@
 set -ax
 
 #
-MYLIB=test_31t1
-SCRDIR=$HOMEPACK/$MYLIB/scr
+SCRDIR=$HOMEPACK/test_31t1/scr
 
 cd $SCRDIR || exit
 

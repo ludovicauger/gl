@@ -22,7 +22,7 @@ LNLAT=$3
 # Check if the climate file(s) exist #
 ######################################
  
-CDTG=$( $BINDIR/mandtg $DTG + $LL )
+CDTG=$( $SCRDIR/mandtg $DTG + $LL )
 CM=`echo $DTG | awk '{print substr($1,5,2)}'`
 CMEND=`echo $CDTG | awk '{print substr($1,5,2)}'`
 

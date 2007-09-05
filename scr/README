@@ -33,9 +33,7 @@ llsubmit ics_aldodb
    Update experiment name where needed by changing NEWEXP in Change_exp, Run Change_exp
 
 4. Update Env_expdesc according to your needs. Your need
-   - Binaries : ALDODB/ALADIN,gl,fldextr,obsextr,mandtg
-     mandtg is a HIRLAM facility and could be exchanged with ECMWF newdate, take a look in the 
-     scripts to see how it is used.
+   - Binaries : AROMODB/AROME,gl,fldextr,obsextr
    - Climate files for your domain, they are assumed to be named m01, m02 ... m12
 
 5. Set start and endtime in Start_harmonie, Run Start_harmonie    ( on hpce!!!! )

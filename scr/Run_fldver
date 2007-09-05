@@ -2,6 +2,7 @@
 
 
 set -ax
+export DR_HOOK_NOT_MPI=1
 
 # Spec
 

@@ -69,7 +69,7 @@ EOF
 MLL=`perl -e "printf('%3.3i', '$1')"` 
 FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
 
-CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMDIR/m$CM climate_aladin
 

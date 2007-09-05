@@ -1,0 +1,2407 @@
+#!/bin/ksh
+
+set +x
+echo =================================================
+echo ========= beginning of prepmodel step ===========
+echo =================================================
+# ----------- 1. export the environment variables to the job
+case $(hostname) in
+  tori*) MESONH=/cnrm/ge/mrmh/mrmh005/mesonh
+    TMPDIR=${TMPDIR:-/work/$$.$LOGNAME}
+    if [ ! -d $TMPDIR ] ;then
+      mkdir $TMPDIR
+    fi
+    workdir=/work/$LOGNAME
+    export F_PROGINF=detail ;;
+  zahir*) MESONH=${MESONH:-/homegpfs/rech/mnh/rmnh007/aeroibm/mesonh}
+    TEMP=${TEMP:-$TMPDIR}
+    cd $TMPDIR ;;
+  uqbar*) MESONH=${MESONH:-/u/rech/mnh/rmnh007/aeronec/mesonh}
+    TEMP=${TEMP:-$tmpdir}
+    cd $TMPDIR ;;
+  rhodes) MESONH=${MESONH:-/home/rech/mnh/rmnh007/aeronec/mesonh}
+    if [ "$ENVIRONMENT" = 'BATCH' ] ; then
+      TEMP=${TEMP:-$tmpdir}
+    else
+      TEMP=${TEMP:-/tmp/$(logname)$$}
+    fi
+    cd $TMPDIR ;;
+  hpc*) cd $TMPDIR
+    export MESONH=/`hostname | cut -c1-4`/ms_perm/mesonh_data
+    export MP_SINGLE_THREAD=yes
+    export MP_EAGER_LIMIT=64K
+    export MP_SHARED_MEMORY=yes
+    export MP_WAIT_MODE=sleep
+    export MP_POLLING_INTERVAL=400000000
+    ulimit -c 0
+    workdir=${workdir:-$TEMP} ; export workdir ;;
+  ?bar*) # Fuji VPP5000 June 2003
+    export MESONH=/u/perm/mesonh ;;
+  ecgate)
+    TEMP=${TEMP:-$SCRATCHDIR} ; export TEMP
+    export MESONH=/home/ms/fr/tog/mesonh
+    cd $TEMP ;;
+  sx*|lx*|po*) # PC and servers Linux CNRM
+    if [ -d /sxturb1/data1/mesonh ] ;then
+      MESONH=/sxturb1/data1/mesonh
+    else
+      MESONH=/miroir/mesonh
+    fi
+    echo TMP=$TMP
+    TMPDIR=$TMP/TEMP$$
+    workdir=${workdir:-$TMP/work}
+    if [ ! -d $TMPDIR ] ;then
+      mkdir $TMPDIR
+    fi
+    set -x ; cd $TMPDIR ; set +x
+    if [ ! -d $workdir ] ;then
+      mkdir -p $workdir
+    fi
+    export CD TMPDIR workdir
+    ulimit -c 0 ;;
+  vpp7*) cd $TMPDIR
+    epilog_jid=$(/usr/local/bin/jid)
+    [ "$epilog_jid" != -1 ] && rsh -n vpp700 /usr/local/bin/eoj $epilog_jid ;;
+  vpp5*) cd $TMPDIR
+    epilog_jid=$(/usr/local/bin/jid)
+    [ "$epilog_jid" != -1 ] && rsh -n vpp5000 /usr/local/bin/eoj $epilog_jid ;;
+esac
+#
+# 3. search command
+#
+case "${HOST_MACHINE}" in
+  Linux) WHWH=which ;;
+  *) WHWH=whence ;;
+esac
+#
+# 4. remote shell command
+#
+$WHWH remsh 2> /dev/null 1>&2
+if [ $? -ne 0 ] ;then
+  REMSH=rsh
+else
+  REMSH=remsh
+fi
+export WHWH REMSH
+
+ # add $TMPDIR to the PATH variable to use the local shell
+export PATH=.:$TMPDIR:$MESONH/procedures:$PATH
+echo you are working on $(pwd) under $(uname) :
+echo hostname is $(hostname)
+case $(hostname) in
+  ?bar*|uqbar*) #### last error on kami, CALL FORTRAN, no other way but
+    echo "#! /bin/ksh" > eoj_pr ;;
+  *) #### on every other host_machine, no need to mention the SHELL
+    echo "#! /bin/sh" > eoj_pr ;;
+esac
+if [ "OFF" != 'ON' ] ;then
+  set +x
+fi
+cat << 'eof' >>eoj_pr
+##### /bin/sh This mention does not figure here anymore, it will be added by OUTSCRIPT
+##### according to the machine (due to kami)
+# _XPG: available on ecgate1, puts sh to ksh,
+# allows the replacement of back-quotes by $( ) ($MESONH/procedures, 09/20/2001)
+_XPG=1 ; export _XPG
+CD=${CD:-$HOME}
+case $(hostname) in
+hpc*) eoj ;;
+vpp7*) epilog_jid=$(/usr/local/bin/jid)
+[ "$epilog_jid" != -1 ] && rsh -n vpp700 /usr/local/bin/eoj $epilog_jid ;;
+vpp5*) epilog_jid=$(/usr/local/bin/jid)
+[ "$epilog_jid" != -1 ] && rsh -n vpp5000 /usr/local/bin/eoj $epilog_jid ;;
+uqbar*|rhodes) ;;
+xbar*|cbar*) ja -t $TEMP/JA
+set +x
+ja -t $TEMP/JA >>out_ja
+grep 'Allocated Memory on each VP' out_ja |cut -d':' -f2 |cut -c1-11 >out_ma
+grep 'Maximum memory used' out_ja |cut -d':' -f2 |cut -c1-11 >out_mm
+# ma et mm sont des fichiers...
+ma=$(head -1 out_ma)
+mm=$(head -1 out_mm)
+let "rap = mm*100/ma"
+if (( rap < 80 && mm > 2000 )) ;then
+ echo
+ echo '============================'
+ echo You ask for too much memory  !!
+ grep 'Allocated Memory on each VP' out_ja
+ grep 'Maximum memory used' out_ja
+ echo
+ let "sim = mm*120/100"
+ echo 'Decrease it for next similar job:' $sim Mbytes should be enough
+ echo '============================'
+fi
+rm -f out_ja out_ma out_mm
+;; 
+
+*) if [ $(uname) = HP-UX -o $(uname) = Linux ] ;then
+     cd $CD
+     rm -fr $TMPDIR
+     date
+   elif [ $(uname) = IRIX64 -o $(uname) = unicos ] ;then
+     time
+   fi ;;
+esac
+eof
+chmod +x eoj_pr
+cat << 'eof' >init_tools
+function setbracket 
+{
+  for BRACKET in '[]' '\[]' '\[\]'
+  do
+    if [ "$(echo "A(1)"|parentobrack 2> /dev/null)" = "A[1]" ]; then break; fi
+  done
+}
+
+function parentobrack { tr '()' $BRACKET; } 
+
+function read_in_nml
+{
+  typeset BASEVAR FILE extmp totsize ssize oldifs
+
+  if [ $# -ne 2 ]
+  then
+    echo "usage : $0 <varname> <filename>"
+    exit 1
+  fi
+  BASEVAR=${1%\(*([0-9])\)}
+  FILE=$2
+  if [ "$BASEVAR" = "$1" ]
+  then
+  # read scalar variable
+     echo "'$BASEVAR' is a scalar variable"
+     eval $(grep "$BASEVAR" $FILE|awk -F, '{for (i=1;i<=NF;i++){\
+                                  sub(/&NAM_[A-Za-z0-9_]* /,"",$i);\
+                                  if ($i ~ /^ *'$BASEVAR' *=/){\
+                                  sub(/ *= */,"=",$i); \
+                                  print $i}}}'|tr -d "/")    
+  else
+  # read array variable 
+     echo "'$BASEVAR' is an array variable"
+     unset $BASEVAR  # to clear the array before filling it
+     eval $(grep "$BASEVAR" $FILE|awk -F, '{for (i=1;i<=NF;i++){\
+                             sub(/&NAM_[A-Za-z0-9_]* /,"",$i);\
+                             if ($i ~ /^ *'$BASEVAR'\([0-9]+\) *=/){ \
+                             sub(/ *= */,"=",$i); \
+                             print $i}}}'|tr -d "/"|parentobrack)
+     totsize=$(eval echo \${#$BASEVAR[*]})
+     extmp=${1#${BASEVAR}\(}
+     ssize=${extmp%\)}
+     ssize=${ssize:-$totsize}
+     if [ $ssize -gt 0 -a $ssize -lt $totsize ] ;then
+       echo "UNSET Activated" # debug mode
+       oldifs=$IFS
+       IFS=,
+       if [ "$BASH" ]; then
+	 eval $BASEVAR="([1]=\$(echo \"\${$BASEVAR[*]}\"|cut -d$IFS -f 1-$ssize))"
+       else
+         set -A $BASEVAR dummy $(eval echo \"\${$BASEVAR[*]}\"|cut -d"$IFS" -f 1-$ssize)
+         unset ${BASEVAR}[0]
+       fi
+       IFS=$oldifs
+     fi
+  fi
+}
+
+
+
+
+if [ "$BASH" ]; then 
+  echo "BASH shell script"
+  shopt -s extglob
+fi
+
+# initialize the BRACKET variable
+setbracket
+#echo "BRACKET string = $BRACKET" # debug mode
+eof
+chmod +x init_tools
+#**************************************
+# fichier RETHP (version du 22 Mars 95)
+#**************************************
+
+case $(hostname) in
+  ?bar*|uqbar*|zahir*) #### last error on kami, CALL FORTRAN, no other way but
+    echo "#! /bin/ksh" > DISSUPC ;;
+  *) #### on every other host_machine, no need to mention the SHELL
+    echo "#! /bin/sh" > DISSUPC ;;
+esac
+cat <<'eoof' >>DISSUPC
+# _XPG: available on ecgate1, puts sh to ksh,
+# allows the replacement of back-quotes by $( ) ($MESONH/procedures, 09/20/2001)
+_XPG=1 ; export _XPG
+# HP-UX 10
+unset LANG LC_COLLATE
+#                shell-script DISSUPC
+# script de remplacement des fetch supc :
+# les jobs supc sont independants du type de super-calculateur
+#
+# recuperation des parametres
+# SUPC= nom du supc sur lequel s execute le job
+# lf= nom local du fichier
+# ruser= nom du user sur la machine fichier
+# rf=nom du fichier sur la machine fichier
+#
+if [ "$DEBUGSCRIPT" = 'ON' ] ;then
+  set -x
+fi
+SUPC=$(hostname)
+lf=$1
+ruser=$2
+rf=$3
+
+# code de retour du transfert
+retput=0
+# generation du dispose supc correspondant a la machine -fichiers
+case $SUPC in
+  cbar*|xbar*) # dispose du fichier vers archiv
+     lfsize=$(expr $(ls -Ll $lf | awk '{print $5}') + 0)
+     if [ "$lfsize" -le 0 ] ;then
+        #### happens when greater than 2 Go
+       echo "$lf transferred to $LOGNAME by ftp: no retry"
+       set -x ; ftuas -v gagarine <<EOF
+put $lf $rf
+EOF
+       retput=$? ; set +x
+     else
+       echo ftput synchrone sur le user $ruser
+       set -x ; ftput -u $ruser $lf $rf
+       retput=$? set +x
+     fi ;;
+
+  ecgate1|ecgate) #dispose du fichier par ecp ;
+     ${ECFS_SYS_PATH}/ecp.p -o $lf ec:$rf
+     retput=$?
+         ;;
+
+  vpp7*|hpc*|vpp5*) #dispose du fichier par ECFILE ;
+#     ecp -o $lf ec:$rf
+     retput=$?
+        ;;
+
+  uqbar*|zahir*)
+     mfput -v $lf $rf
+     retput=$?
+        ;;
+
+esac
+exit $retput
+# fin du shell-script DISSUPC
+#
+eoof
+
+case $(hostname) in
+  ?bar*|uqbar*|zahir*) #### last error on kami, CALL FORTRAN, no other way but
+    echo "#! /bin/ksh" > FETCH ;;
+  *) #### on every other host_machine, no need to mention the SHELL
+    echo "#! /bin/sh" > FETCH ;;
+esac
+cat <<'eoof' >> FETCH
+# _XPG: available on ecgate1, puts sh to ksh,
+# allows the replacement of back-quotes by $( ) ($MESONH/procedures, 09/20/2001)
+_XPG=1 ; export _XPG
+# HP-UX 10
+unset LANG LC_COLLATE
+#                shell-script FETCH
+# script de remplacement des fetch supc :
+# les jobs supc sont independants du type de super-calculateur
+#
+# recuperation des parametres
+# SUPC= nom du supercal-SCEM sur lequel s execute le job
+# lf= nom local du fichier
+# ruser= nom du user sur la machine fichier
+# rf=nom du fichier sur la machine fichier
+#
+if [ "$DEBUGSCRIPT" = 'ON' ] ;then
+  set -x
+fi
+SUPC=$(hostname)
+lf=$1
+ruser=$2
+rf=$3
+# code de retour du transfert
+retget=0
+#
+# generation du fetch supc correspondant a la machine -fichiers
+#
+case $SUPC in
+  cbar*|xbar*) #fetch du fichier sur archiv
+     if [ "$ruser" = "$LOGNAME" ] ;then
+       set -x ; ftget -v $rf $lf
+       retget=$? ; set +x
+     else
+        # passage par home qui reproduit l'arborescence sous u du supc
+       debruser=$(echo $ruser | cut -c 1-4)
+       debru=$(echo $ruser | cut -c 1-1)
+       set -x ; ftget -v /home/$debru/$debruser/$ruser/$rf $lf
+       retget=$? ; set +x
+     fi
+     ;;
+
+  uqbar*|zahir*)
+     #fetch du fichier sur GAYA
+     mfget -v $rf $lf
+     retget=$?
+     ;;
+
+  ecgate1) # fetch du fichier sur ECFILE ;
+     set -x ; ${ECFS_SYS_PATH}/ecp.p -o ec:/$ruser/$rf $lf
+     retget=$? ; set +x
+     ;;
+
+  vpp7*|hpc*|vpp5*) # fetch du fichier sur ECFILE ;
+     set -x ; ecpf -o ec:/$ruser/$rf $lf
+     retget=$? ; set +x
+     ;;
+
+esac
+exit $retget
+# fin du shell-script FETCH
+eoof
+
+chmod +x FETCH DISSUPC
+set -x
+BIBMASTER=$MESONH/binaries/masdev4_6.a
+AFFBUGFIX=bug5
+BIBBUGFIX=$MESONH/binaries/masdev4_6_bug5.a
+BIBUSER=0
+NMODEL=1
+LOAD_OPT=""
+MAINPROG=PREP_PGD
+DEBUG=run
+set +x
+export BIBMASTER BIBBUGFIX BIBUSER NMODEL MAINPROG
+##################################################
+case $(hostname) in
+  ?bar*) #### last error on kami, CALL FORTRAN, no other way but
+    echo "#! /bin/ksh" > rem_init ;;
+  *) #### on every other host_machine, no need to mention the SHELL
+    echo "#! /bin/sh" > rem_init ;;
+esac
+set +x
+cat << 'eori' >>rem_init
+##### /bin/sh This mention does not figure here anymore, it will be added by OUTSCRIPT
+##### according to the machine (due to kami)
+# _XPG: available on ecgate1, puts sh to ksh,
+# allows the replacement of back-quotes by $( ) ($MESONH/procedures, 09/20/2001)
+_XPG=1 ; export _XPG
+if [ '??' = "$1" ] ;then
+cat << 'eoinfo'
+***********************************************************************
+******************* rem_init *****************************************
+***********************************************************************
+
+purpose: initializes specific values for a mesonh simulation (simulation
+         directory ...)
+
+synopsis: . rem_init
+         copied in the outscript, only running on the remote-machine
+
+example:  . rem_init
+
+eoinfo
+exit
+fi
+#FOR_MANUAL
+#.TH rem_init 1 "December 23rd 1998"
+#.SH PURPOSE
+#initializes all the environment variables in the mesonh project on
+#the remote machine
+#.SH METHOD
+#each variable is set to some value: VAR=value.
+#Calling
+#.B . rem_init
+#assures that all the variables are also set in
+#the calling process (the "." means that the script is executed in the calling
+#shell). A
+#.B export
+#is also performed to assure that all processes called
+#at any underlying level will also know these values.
+#
+#We stress that
+#.B rem_init
+#is absolutely necessary in order to use any of
+#the mesonh-project specific scripts.
+#
+#.SH SYNOPSIS
+#.B . rem_init
+#only called like former begin_mnh
+#
+#.SH AUTHORS
+#N. Asencio, C. Fischer 07/07/94
+#modified by E.Pesin 10/07/96 - addition of the bugfix binary library
+#J. Payart March 1999 : merging of begin_mnh and init_env_mnh
+#July 2002: DEFMLD=command of link edition, RPDSA=report process data and system activity
+#           (in make_mnh)                   (mainly timex or mpirun)
+# Nov 15 2005: on fuji new compilation of libecmwf_rad2b.a
+#              to use old swclr change LRAY to -lecmwf_rad2b_oldsw 
+# Feb 6 2006: new LRAY = libecmwf_rad2d.a (rrtm_rtrn1a_140gp.f90 is the only modified)
+#
+#.SH COPYRIGHT
+#
+#Copyright (c) 1994 Meteo-France/Univ. P. Sabatier
+#FOR_MANUAL
+#
+if [ "$DEBUGSCRIPT" = 'ON' ] ;then
+  set -x
+fi
+# 1. definition of the remote machine (cray=unicos or fuji=UNIX_System_V)
+#
+DEBUGSCRIPT=${DEBUGSCRIPT:-OFF} ; export DEBUGSCRIPT
+ENVIRONMENT=${ENVIRONMENT:-BATCH} ; export ENVIRONMENT
+DEFDIRMOD='$MESONH/modules'
+DEFALADIN=' '
+LOAD_NCAR=' '
+DEFBLDRO='ar r'
+DEFBLDGET='ar x'
+DEFBLDDEL='ar d'
+CPIO_I='cpio -icv'
+CPIO_O='cpio -ocv -O '
+FXCPIO_I=${CPIO_I}
+FXCPIO_O=${CPIO_O}
+LFIZ='lfiz'
+UNLFIZ='unlfiz'
+CONV2DIA='conv2dia'
+FOLDONW='cat'
+OPFOLDO=' '
+CPWK2TMP='cp'
+SLEEPIDRIS=2
+RPDSA=''
+ADDBF=''
+#
+
+HOST_MACHINE=$(uname)
+case "${HOST_MACHINE}" in
+   IRIX64) ################## rhodes ################ not ecgate1 in that case
+     FIXOPT='-f0'
+     case $BIBMASTER in
+       *masdev3_2*) DEFMLD='sxf90 -Wl"-h lib_cyclic -h nodefs"' ;;
+       *masdev3_3*|*master4*|*masdev4_*) DEFMLD='sxf90 -Wl"-h lib_cyclic -h nodefs"' ;;
+        *) ;;
+     esac
+     DEFCOMP='sxf90 -dw -Wf\"-A dbl4 \" '
+      # DEFCOMP='sxf90 -dw -Wf\"-A dbl4 -L summary \" '
+     alias ar=sxar
+     DEFBLDRO='sxar r'
+     DEFBLDGET='sxar x'
+     DEFBLDDEL='sxar d'
+     SLEEPIDRIS=60
+     case $BIBMASTER in
+      *masdev3_2*)
+        sxmodule switch sxf90 186
+        DEFLOADOPT='$MESONH/binaries/bid.o'
+          ;;
+      *masdev3_3*|*master4*)
+        sxmodule switch sxf90 186
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll -lsurcouche '
+          ;;
+      *masdev4_[12]*)
+         sxmodule switch sxf90 186
+         DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt_186 -lsurcouche_724_opt_186 '
+           ;;
+      *masdev4_3*)
+        sxmodule switch sxf90 230
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt -lsurcouche_724_opt '
+          ;;
+      *masdev4_4*)
+        sxmodule switch sxf90 253
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt_253 -lsurcouche_724_opt_253 -lecmwf_rad2 '
+          ;;
+      *masdev4_5*)
+        sxmodule switch sxf90 260
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt_260 -lsurcouche_724_opt_260 -lECMWF_RAD2 '
+          ;;
+      *) DEFLOADOPT=' -lmpi ' ;;
+     esac ;;
+
+   SUPER-UX) ###### uqbar
+     DEFCOMP='f90 -dw -Wf\"-A dbl4 \" '
+     FIXOPT='-f0'
+     CONV2DIA='conv2dia.uqbar'
+     FOLDONW="$MESONH/bin_sx5/foldonw -f"
+     OPFOLDO='-p 60 -c ,'
+     LFIZ='/u/rech/chi/rchi000/bin/lfiz'
+     CPIO_I='cpio_1M -iv'
+     CPIO_O='cpio_1M -ov -O '
+     FXCPIO_I=${CPIO_I}
+     FXCPIO_O=${CPIO_O}
+     SLEEPIDRIS=60
+     if [ "$DEBUG" != 'run' ] ;then
+       RPDSA=totalview
+       ADDBF=" "
+       DEFCOPT='-c -g '
+     else
+       case $BIBMASTER in
+         *masdev3_2*) RPDSA=timex ; ADDBF="-a -Wl,-d100" ;;
+                   *) RPDSA="mpirun -np $NBP" ;;
+       esac
+       DEFCOPT='-c '
+     fi
+     case $BIBMASTER in
+      *masdev3_2*)
+        module switch f90 186
+        DEFLOADOPT=' bid.o'
+          ;;
+      *masdev3_3*|*master4*)
+        module switch f90 186
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll -lsurcouche '
+          ;;
+      *masdev4_[12]*)
+        module switch f90 186
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt_186 -lsurcouche_724_opt_186 '
+          ;;
+      *masdev4_3*)
+        module switch f90 230
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt -lsurcouche_724_opt -lv5d'
+          ;;
+      *masdev4_4*)
+        module switch f90 253
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt_253 -lsurcouche_724_opt_253 -lecmwf_rad2 -lv5d'
+          ;;
+      *masdev4_5*)
+        module switch f90 260
+        DEFLOADOPT=' -lmpi -L ${MESONH}/binaries -lemosR64 -lio_ll_724_opt_260 -lsurcouche_724_opt_260 -lECMWF_RAD2 -lv5d'
+          ;;
+       *) DEFLOADOPT=' -lmpi ' ;;
+     esac ;;
+
+   Linux) ##### LXNAGf95
+     CPWK2TMP='ln -s'
+     DEFMLD='f95 -unsharedf95 -Wl,-Xlinker,-noinhibit-exec -Wl,-Xlinker,-warn-once'
+     FIXOPT='-fixed -I ${MESONH}/include'
+     #DEFCOMP='f95 -kind=byte -w -mismatch_all -r8 -save -O2 -maxcontin=200'
+     DEFCOMP='f95 -r8 -g -gline -O2 -save -dusty -kind=byte -w -maxcontin=200 -target=i586'
+     RPDSA='time'
+      ############## NAG f95 #########
+     LIBLL='-lsurcouche'
+     LLFI='-lNEWLFI_ALL'
+     BEMOS='-lemosR64'
+     LMPI='-lmpivide'
+      ### Nov 15 2005: to use old swclr change LRAY to -lecmwf_rad2b_oldsw 
+     BIBLDLX=$(basename $BIBMASTER)
+     case "$BIBLDLX" in
+       *4_[4-5]*) LRAY='-lecmwf_rad2' ;;
+       #*4_6*|*) LRAY='-lecmwf_rad2b' ;;
+       *4_6*) LRAY='-lecmwf_rad2d' ;;
+       #*4_7*|*) LRAY='-lecmwf_rad3' ;;
+       *4_7*|*) LRAY='-lecmwf_RAD3B' ;;
+     esac
+     echo LRAY=$LRAY
+     case "$BIBLDLX" in
+       mas*3*|master4.a|*4_[1-5]*) LIBSURF=toto.a ;;
+       *4_6*) LIBSURF=libsurf6.a ;;
+       #*4_7*|*) LIBSURF=libsurf1.2.a ;;
+       *dasu*4_7*) LIBSURF=libsurfdasu1_3.a ;;
+       *4_7*|*) LIBSURF=libsurf1.3.a ;;
+     esac
+     echo LIBSURF=$LIBSURF
+     export LIBLL LLFI BEMOS LMPI LRAY LIBSURF
+     DEFLOADOPT="-L${MESONH}/modules_LX $LIBLL $LLFI $BEMOS $LMPI $LRAY $LIBBI"
+    ;;
+
+   AIX) ################ hpca: hostname=hpca2501 hpcd: hostname=hpcd0103 (PPE)
+     F90OPT='-qfree=f90 -qsuffix=f=f90'
+     FIXOPT='-qfixed'
+     case "$(hostname)" in
+       hpc*) BIDON=$MESONH/binaries/bi2don.a
+         MPXLF="mpxlf90_r"
+         FOLDONW='foldonw -f'
+         OPFOLDO='-p 60 -c ,'
+         LSUPL=" -L/usr/local/lib/mass -lmass" ;;
+       zahir*) MPXLF="timex mpxlf90_r_old" ; FOLDONW="cat " ; OPFOLDO=" " ;;
+     esac
+     BIBMAIX=$(basename $BIBMASTER)
+     case $BIBMAIX in
+               *4_[1-5]*) LIBSURF=toto.a ;;
+               *4_6*) LIBSURF=libsurf6.a ;;
+             *4_7*|*) LIBSURF=libsurf2.a ;;
+     esac
+      # in line under, remove -O3 or update it as -O2 : this is OPTION IBM
+     DEFCOMP="$MPXLF -q64 -qspillsize=10000 -qmodule=mangle81 -qarch=pwr4 -qinitauto=0 -qzerosize -O3 -qstrict -qautodbl=dbl4 -qdpc=e -qmaxmem=-1 -g"
+     DEFMLD="$MPXLF -q64 -qarch=pwr4 -bloadmap:map_ld"
+     CPIO_O='cpio -ocv > '
+     FXCPIO_O=${CPIO_O}
+     LOGMNH=tog ### to fetch PGD files in prepmodel
+     if [ "$DEBUG" != 'run' ] ;then
+       RPDSA='totalview poe -a'
+     else
+       case "$(hostname)" in
+         zahir*) RPDSA='timex -p' ;;
+       esac
+     fi
+     ADDBF=''
+     DEFBLDRO='ar -X64 r'
+     DEFBLDGET='ar -X64 x'
+     DEFBLDDEL='ar -X64 d'
+      ###### everything for masdev4_5.a
+     #BEMOS='-lemos.R64.D64.I32'   #### Jun 27, 2005
+     BEMOS='-lemos.new.R64.D64.I32' #### Oct 07, 2005
+     LIBLL='-lll_new'
+     case $BIBMAIX in
+       *4_4*) LRAY='-lecmwf_rad1' ;;
+       *4_5*) LRAY='-lecmwf_rad2' ;;
+       *4_6*) LRAY='-lecmwf_rad2d' ;;
+       *4_7*|*)     LRAY='-lecmwf_rad3b' ;;
+     esac
+     LLFI='-lNEWLFI_ALL'
+     LDUM='-lbidon'
+     export LIBLL LDUM LRAY BEMOS LLFI LSUPL BIDON LIBSURF
+     DEFLOADOPT="-L ${MESONH}/binaries $LIBLL $LLFI $LRAY $LDUM -L/usr/local/lib $BEMOS $LSUPL"
+     STORAGEDIR=MNHIBM
+     ;;
+
+   UNIX_System_V)
+     FOLDONW='foldonw -f'
+     OPFOLDO='-p 60 -c ,'
+     CONV2DIA='conv2dia -Wl,-d100'
+     CPIO_I='cpio -icv'
+     FXCPIO_I='fxcpio -iv'
+     CPIO_O='cpio -ocv -O '
+     FXCPIO_O='fxcpio -ov -O '
+     if [ "${DO_MASTER}" = 'yes' ] ;then
+       BIBNAMR=$(basename $BIBUSER)
+     else
+       BIBNAMR=$(basename $BIBMASTER)
+     fi
+      # masdev4_7 and so on: include isrpia
+     FIXOPT='-Fixed -I/u/gi/mrnp/mrnp005/include'
+      # compil d'une routine type arpege aladin. pour une routine mesoNH, on ajoute uniquement la double precision (-r8 je crois).
+      ####### frt -c -X9 -Amo -Sw -Free -Cpp -Wp,-DVPP5000,-DVPP,-DADDRESS64,-DHIGHRES -Of -Wv,-Of -Si -Plisa -Eleimpu -Wv,-md -Z
+     case "$BIBNAMR" in
+       oldopt*) DEFCOMP='frt -X9 -Am -Ad -Wv,-Ma' ;;
+             *) DEFCOMP='frt -X9 -Am -Ad' ;;
+       #     *) DEFCOMP='frt -c -X9 -Amo -Sw -Free -Cpp -Wp,-DVPP5000,-DVPP,-DADDRESS64,-DHIGHRES -Of -Wv,-Of -Si -Plisa -Eleimpu -Wv,-md -Z ' ;;
+     esac
+     if [ "$DEBUG" != 'run' ] ;then
+       RPDSA=totalview
+     else
+       RPDSA=timex
+     fi
+     ADDBF="-a -Wl,-d100"
+     ;;
+
+   IRIX) DEFCOMP='f90'
+     DEFBLDRO='ar rf'
+     DEFBLDGET='ar xf'
+     DEFBLDDEL='ar df'
+     DEFDIRMOD=$(pwd)
+     DEFLOADOPT='-v' ;;
+esac
+
+case $(hostname) in
+
+  andante) DEFCOMP='/opt/local/FHPvpp/bin/frtpx -X9 -Am -Ad -Aa' ;;
+
+  shine0) STORAGEDIR='../../chi/rchi041/MESONH/FUJI_MASTERBINARIES' ;;
+
+  tori*) # cannot test with Linux
+    DEFBLDRO='sxar r'
+    DEFBLDGET='sxar x'
+    DEFBLDDEL='sxar d'
+    DEFCOMP='sxf90 -w -C vsafe -dw -Wf, \" -A dbl4 \"'
+    FIXOPT='-f0'
+    DEFMLD='sxf90 -Wl"-h lib_cyclic -h nodefs"'
+    BIBMNEC=$(basename $BIBMASTER)
+    if [ "$LSURF" != '' ] ;then
+      if [ "$AFFBUGFIX" != '0' ] ;then
+        set -x ; LSURF="${LSURF}_${AFFBUGFIX} $LSURF" ; set +x
+      else
+        echo LSURF=$LSURF
+      fi
+    fi
+    LIBLL='-lll_new'
+    LLFI="-llfi"
+    LRAY='-lecmwf_RAD3C'
+    LDUM='-lbidon'
+    BEMOS='-lgribex'
+    export LSURF LIBLL LLFI LRAY LDUM BEMOS
+    DEFLOADOPT="-L ${MESONH}/binaries $LSURF $LIBLL $LLFI $LRAY -L/usr/local/SX/lib $BEMOS "
+    STORAGEDIR='NEC8BIN'
+    ;;
+
+  xbar*|cbar*) # cbar=kami, xbar=tora
+    LOGMNH=mrmh005 ### to fetch PGD files in prepmodel
+    DEFMLD='frt -Wl,-P,-zmuldefs,-zorder,-zdummy_verbose -t'
+    VPP_MBX_SIZE=${VPP_MBX_SIZE:-16777216} ; export VPP_MBX_SIZE
+    LLFI='-llfi'
+    BIBMBAR=$(basename $BIBMASTER)
+    case $BIBMBAR in
+      *4_*) case $(hostname) in
+              cbar*) BEMOS='-lemos_000240_new' ;;
+              xbar*) BEMOS='-lemos_000240' ;;
+              #xbar*) BEMOS='-lemosR64_1303g' ;;
+            esac ;;
+         *) BEMOS='-lemosR64' ;;
+    esac
+    case $BIBMBAR in
+        *4_4*) LRAY='-lecmwf_rad1' ;;
+        *4_5*) LRAY='-lecmwf_rad2' ;;
+        #*4_6*) LRAY='-lecmwf_rad2b' ;;
+        s1m46b4*|*4_6*) LRAY='-lecmwf_rad2d' ;;
+        # *4_7*|*) LRAY='-lecmwfdasu_rad3b' ;; ###### ACTIVER cette ligne pour rad dasu
+        *4_7*|*) ### RAD3B diff rad3b (swclr, ld step)
+            LRAY='-lecmwf_RAD3B' ;;
+    esac
+    echo LRAY=$LRAY
+    case $BIBMBAR in
+      *[2-3]_*|master[3-4]|*4_[1-3]*) LDUM='-lbidon' ;;
+                                   *) LDUM='' ;;
+    esac
+    case $BIBMBAR in
+                  dasubg4_6*) LIBLL='-lsurcdasu' ;;
+      *2_*|master[2-4]*|*3_*) LIBLL='-lll' ;;
+                      *4_*|*) LIBLL='-lll_new' ;;
+    esac
+    case $BIBMBAR in
+      dasubg4_6*) LSURF='-lsurfdasu6' ;;
+      s1m46b4*|mas*3*|*4_[1-5]*) LSURF=$LSURF ;;
+           *4_6*) LSURF='-lsurf6' ;;
+         #*4_7*|*) LSURF='-lsurf4_7' ;;
+         *dasu*4_7*) LSURF='-lsurfdasu1_3_5' ;;
+         *4_7*|*) LSURF='-lsurf1.3' ;;
+    esac
+    if [ "$LSURF" != '' ] ;then
+      if [ "$AFFBUGFIX" != '0' ] ;then
+        set -x ; LSURF="${LSURF}_${AFFBUGFIX} $LSURF" ; set +x
+      fi
+      echo LSURF=$LSURF
+    fi
+    export LIBLL LDUM LRAY BEMOS LLFI LSURF
+    DEFLOADOPT="-L ${MESONH}/binaries $LSURF $LIBLL $LLFI $LRAY $LDUM -L/usr/local/lib $BEMOS -L/usr/lang/mpi2/lib64 -lmpi -lmp"
+    STORAGEDIR='KAMIBIN' ;;
+esac
+
+export F90OPT FIXOPT FXCPIO_I CPIO_I LOGMNH SLEEPIDRIS
+export FOLDONW OPFOLDO FXCPIO_O CPIO_O CONV2DIA LFIZ UNLFIZ
+export DEFCOMP DEFCOPT DEFBLDRO DEFBLDGET DEFDIRMOD DEFALADIN DEFGRIB
+export DEFLOADOPT STORAGEDIR DEFMLD RPDSA ADDBF DEFLOADOPTpost LOAD_NCAR
+echo 'All variables are now defined according to the machine'
+# End of rem_init : recopied in out(script) to be executed on remote_machine
+eori
+chmod +x rem_init
+. rem_init
+> defmld_make_mnh
+   cat << 'eomk' >>defmld_make_mnh
+#! /bin/sh
+# _XPG: available on ecgate1, puts sh to ksh,
+# allows the replacement of back-quotes by $( ) ($MESONH/procedures, 09/20/2001)
+_XPG=1 ; export _XPG
+> make_mnh
+# This is a Xth trial for a user's mesonh makefile
+#
+# C. Fischer 10/02/95
+# J. Payart 23/12/98 : script_make_mnh is taken to remote_host by outprepsource
+#
+# Please do not forget the following traps:
+#
+# - a source file containing '$n' (for multi-model applications) must be
+#   expanded NMAX times in the makefile. Thus, for source\$n.f90, you have
+#   to create the targets source1.o ... source8.o depending on source1.f90 ...
+#   source8.f90 if you need to define an explicit rule.
+#   (NMAX=maximum number of models=8)
+#   For the moment, the implicit rule for .o.f90 is however sufficient.
+#   This rule is governing all free form source compilation.
+#
+# - if in source.f90, the namelist module 'modn' stored in mod.f90 is USEd, then
+#   this creates a dependance that must appear in the makefile.
+#   Thus, the link should read: source.o : source.f90 mod.o
+#   In Meso-NH, however, it was decided that neither MODD nor MODN modules
+#   that belong to the master library can be changed (this is checked in
+#   prepsource). The user himself must be aware of possible dependancies.
+#   As a result, the module dependancies are not treated in this makefile.
+#   We recall that the NAG compiler needs furthermore to know in which
+#   directory the file modn.mod is stored (current directory is default)
+#
+# - All environment variables that appear explicitly inside this makefile
+#   must be supplied before running 'make'. Furthermore, we stress that
+#   compose.x uses two variables HOST and MODUSER that must also be defined
+#   and exported.
+#
+# - compose.x generates the compilation order depending on whether you run
+#   'make' on HP-Unix (NAG) or Cray-unicos (cf90) or Unix_System_V (VPP700E)
+#   BUILDGET and BUILDRO contain the 'extract' and 'replace' order (also
+#   different on HP and Cray)
+#
+# - please notice that the source files must have been put on the current
+#   directory where 'make' is run. 
+#
+# - A (hopefully) pleasant way of running this makefile with its convenient
+#   initialisation is by using 'prepsource' and 'prepmodel'.
+#--------------------------------------------------------------------------
+#
+# LOADING ALL TOGETHER
+# everything that was stored by prepsource: sources + modules
+# (modules are necessary for loading with NAG, not with cf90)
+#
+echo 'load : ' >>make_mnh
+echo '	$(DEFMLD) main.o $(BIBLOAD) $(LOAD_OPT)' >>make_mnh
+echo '#--------  implicit rule for the default case in fortran 90' >>make_mnh
+echo '' >>make_mnh
+echo '.f90.o:;' >>make_mnh
+echo '	compose.x $(REMCOMP) $*.f90' >>make_mnh
+echo '' >>make_mnh
+echo '#--------  implicit rule for the default case in fortran 77' >>make_mnh
+echo '' >>make_mnh
+echo '.f.o:;' >>make_mnh
+echo '	compose.x $(REMCOMP) $*.f' >>make_mnh
+echo '' >>make_mnh
+echo '#--------  binary libraries: check for synchronicity' >>make_mnh
+echo '' >>make_mnh
+echo '$(BIBUSER) : $(BIBMASTER)' >>make_mnh
+echo '	echo "warning from make: $? is more recent than $@"' >>make_mnh
+echo '' >>make_mnh
+echo '#--------  trash target' >>make_mnh
+echo '' >>make_mnh
+echo '.DEFAULT : ' >>make_mnh
+echo "	echo 'no dependance found for target : '\$@" >>make_mnh
+echo '' >>make_mnh
+echo '#--------  default rules for suffixes' >>make_mnh
+echo '' >>make_mnh
+echo '.SUFFIXES: .f90 .o' >>make_mnh
+eomk
+chmod +x defmld_make_mnh
+. defmld_make_mnh
+. init_tools
+#------------- 4. prepare the post execution : the script to transfer
+#                 the output files
+#                 the script which reads in the pipe and calls fujitransfer.x
+########################FUJI##########################
+set -x
+case $(hostname) in
+?bar*|uqbar*) #### last error on kami, CALL FORTRAN, no other way but
+  echo "#! /bin/ksh" > fujitransfer.x ;;
+ *) #### on every other host_machine, no need to mention the SHELL
+  echo "#! /bin/sh" > fujitransfer.x ;;
+esac
+if [ "OFF" != 'ON' ] ;then
+  set +x
+fi
+cat <<'endtrans' >>fujitransfer.x
+##### /bin/sh This mention does not figure here anymore, it will be added by OUTSCRIPT
+##### according to the machine (due to fuji)
+# _XPG: available on ecgate1, puts sh to ksh,
+# allows the replacement of back-quotes by $( ) ($MESONH/procedures, 09/20/2001)
+_XPG=1 ; export _XPG
+#--------------0.a synchronization
+
+touch $TEMPODIR/tr$$
+
+#-------------- 1.a environment variables
+if [ '?' = "$1" ] ;then
+cat << 'eoinfo'
+***********************************************************************
+******************* transfer.x ****************************************
+***********************************************************************
+
+purpose: transfer.x sends a file to a remote machine. If the outhost is archiv,
+         it also performs the cpio to join .des and .lfi
+
+synopsis: transfer.x ACTION file_name
+
+example:  transfer.x MESONH toto
+
+input arguments: (given by a fortran call_system)
+     FILENAME= file name
+     ACTION= NIL/MESONH
+
+eoinfo
+exit
+fi
+#FOR_MANUAL
+#.TH transfer.x 1 "July 1st 1994"
+#.SH PURPOSE
+#.B transfer.x
+#sends a file to a remote machine. If the file is a mesonh
+#file, it also performs the
+#.B cpio
+#to join .des and .lfi
+#.SH METHOD
+#this script is performing two actions:
+#
+#   1. if VARIABLE1=MESONH:
+#      it joins the two components of a mesonh file by a
+#.B cpio
+#      ".des" is here a descriptive file in namelist format
+#      and ".lfi" a direct access, unformatted file in LFI format
+#   2. it transfers the resulting file to the host machine
+#      this step uses the knowledge of the variables OUTHOST, OUTLOGIN
+#      and OUTDIR which must be initialized and exported before
+#      calling
+#.B transfer.x
+#      OUTHOST is a host machine name (mesonh1 or mesonh1.cnrm.meteo.fr)
+#              or remote-supc (1999 : dino or cray) or storage (1998 : archiv)
+#      OUTLOGIN is a login name
+#      OUTDIR is a directory name (if OUTDIR=0, it is presumed relative
+#      to the $HOME)
+#
+# A common use of
+#.B transfer.x
+#is the following one:
+#   - it is called by the Meso-NH fortran source (FMCLOS)
+#   - the three variables OUT___ are exported from
+#.B prepmodel
+#
+#.B transfer.x
+#may be called in another script or it may be run in
+#background by
+#.B read_and_execute.x
+#
+#.SH SYNOPSIS
+#.B transfer.x VARIABLE1 VARIABLE2
+# VARIABLE1: NIL (no
+#.B cpio
+#), CONV2DIA (with
+#.B cpio
+#), MESONH (with
+#.B cpio
+#)
+# VARIABLE2: the file name
+#
+#.SH "SEE ALSO"
+#.B cpio read_and_execute.x prepmodel
+#
+#.SH AUTHORS
+#c. fischer 1/7/94
+# modified by N Asencio 01/99:  works in execdir/$$ directory
+#    in CONV2DIA case.
+# Assist MESONH: Parameters according to the OS are now in rem_init
+#  (cp/ln, lfiz conv2dia...)
+# OUTFILE_TOOLS in prepmodel: new commands in transfer.x
+#
+#
+#
+#.SH COPYRIGHT
+#
+#Copyright (c) 1994 Meteo-France/Univ. P. Sabatier
+#FOR_MANUAL
+if [ "$DEBUGSCRIPT" = 'ON' ] ;then
+   set -x
+fi
+#
+if [ "$#" -eq 2 ] ;then
+  FILENAME=$2
+#  OUTDIR is taken from the calling process !
+  ACTION=$1
+else
+  echo '==== transfer.x :bad number of arguments in transfer.x :'"$#"
+  echo '     usage is : transfer.x ACTION FILENAME'
+  echo '     may be your filename contains a "space" character'
+  exit 1
+fi
+#
+echo "transfer.x for ${FILENAME}(or $$): action is $ACTION "
+#
+case "$ACTION" in
+MESONH) # the file is a mesonh file
+  if [ -s transfer.xrc ] ;then
+    . transfer.xrc
+  fi
+  if [ -s nbfile ] ; then
+    curfile=$(cat nbfile) ; rm nbfile
+    echo "  current file:" $curfile
+  else
+    curfile=01
+  fi
+  echo "  number of files:" $IFILE
+  #
+  # conversion of synchronuous file(s) to diachronic one(s) (with conv2dia)
+  case "$FILENAME" in
+  *.000) # the file is already diachronic
+    T_CONV2DIA=no ; T_FMMORE=no ;;
+  esac
+  FILERM=''
+  if [ "${T_CONV2DIA}" = 'all' -a $curfile -ne $IFILE ] ; then
+    T_LFIZ=no
+    echo OUTHOST=$OUTHOST
+    OUTHOST='NIL' ## no transfer
+    echo OUTHOST=$OUTHOST
+    echo FILERM$curfile=$FILENAME >>transfer.xrc
+  elif [ "${T_CONV2DIA}" = 'all' -a $curfile -eq $IFILE ] ; then
+     # transform all the FM fileS to a DIAchronic FM file
+    set -x ; cat dir_conv2dia$curfile
+    $CONV2DIA <dir_conv2dia$curfile 2>dayfile_cv2d$$ 1>&2 ; set +x
+    ls -l out_conv2dia.lfi
+    if [ -s OUT_DIA ] ;then
+      echo "list of articles in $FILENAME.lfi:"
+      cat FICJD
+      set -x ; mv out_conv2dia.lfi $FILENAME.lfi ;set +x
+      FILERM="$FILERM $FILENAME.des out_conv2dia.des"
+    else
+      echo ==== WARNING: ERROR during conv2dia of $FILENAME
+      ls -l
+      set -x ; cat dayfile_cv2d$$ ;set +x
+      FILENAME=pbconv2dia
+    fi
+    sed -e '1,1d' dir_conv2dia$curfile >dir_conv2dia
+    n=2
+    while read line ; do
+      if [ $n -le $IFILE ] ; then
+        FILERM="$FILERM $line.des $line.lfi"
+      fi
+      let "n=$n+1"
+    done <dir_conv2dia
+    FILERM="FICJD LISTING_DIA OUT_DIA dirconv* dir_conv2dia* dayfile_cv2d* $FILERM"
+  elif [ "${T_CONV2DIA}" = 'one' ] ;then
+     # transform the FM file to a DIAchronic FM file
+    touch $FILENAME.des
+    if [ "${T_FMMORE}" = 'fmmore' ] ;then
+      mnhfile=$(echo $FILENAME | sed -e "s/${YSUFFIX}$//")
+      mnhfile=${FILENAME%$YSUFFIX}
+      echo $mnhfile
+      if [ "$mnhfile" = "$FILENAME" ] ;then
+        echo ' W  A  R  N  I  N  G'
+        echo -- transfer.x :YSUFFIX is empty, the mnhfile cannot be known
+        echo '              the .info file is not created'
+      else
+        ls -l $mnhfile*
+        set -x ; fmmore $mnhfile > $mnhfile.info ; set +x
+        ls -l $mnhfile.info
+        case "${OUTHOST}" in
+         archiv)
+           DISSUPC $mnhfile.info $OUTLOGIN ${OUTDIR}$mnhfile.info binary ; retif=$? ;;
+         supc) set -x ; cp $mnhfile.info ${OUTDIR}$mnhfile.info ; retif=$? ; set +x ;;
+         *) set -x ; rcp $mnhfile.info ${OUTLOGIN}@${OUTHOST}:${OUTDIR}$mnhfile.info ; retif=$? ; set +x ;;
+        esac
+        if [ $retif = 0 ] ;then
+          FILERM="../$mnhfile.info $FILERM"
+        else
+          echo -- transfer.x : error during $mnhfile.info transfer on ${OUTHOST}
+        fi
+      fi
+    fi
+    # a working directory for each conv2dia : $$
+    mkdir $$ ; cd $$
+    #
+    if  [ $(uname) = UNIX_System_V ] ;then
+      grep 'in_conv2dia$' ../dir_conv2dia$curfile 2>/dev/null 1>&2 ; retgr=$?
+    else
+      grep -q "in_conv2dia" ../dir_conv2dia$curfile ; retgr=$?
+    fi
+    if [ $retgr -ne 0 ] ;then          # MAINPROG=DIAG
+      mv ../dir_conv2dia$curfile .
+    else                               # other MAINPROGs
+      cp ../dir_conv2dia$curfile dir_conv2dia
+      sed -e "s/in_conv2dia/$FILENAME/" dir_conv2dia > dir_conv2dia$curfile
+      rm dir_conv2dia
+    fi
+    set -x ; cat dir_conv2dia$curfile ; set +x
+    $CONV2DIA <dir_conv2dia$curfile 2>dayfile_cv2d$$ 1>&2
+    ls -l out_conv2dia.lfi
+    if [ -s OUT_DIA ] ;then
+      echo "list of articles in $FILENAME.lfi:"
+      cat FICJD
+      set -x ; mv out_conv2dia.lfi $FILENAME.lfi ;set +x
+      FILERM="../$FILENAME.lfi $FILERM out_conv2dia.des"
+    else
+      echo ==== WARNING: ERROR during conv2dia of $FILENAME
+      echo the synchronuous file is kept
+      set -x ; cat dayfile_cv2d$$ ;set +x
+      mv ../$FILENAME.lfi .
+      FILERM="out_conv2dia* $FILERM"
+    fi
+    if [ -s ../$FILENAME.des ] ;then
+      mv ../$FILENAME.des .
+    fi
+    FILERM="FICJD LISTING_DIA OUT_DIA dirconv* dir_conv2dia* dayfile_cv2d$$ $FILERM"
+  fi
+  #
+  # cut the namelist (to 60 car)
+  if [ -s $FILENAME.des ] ;then
+    set -x ; $FOLDONW $FILENAME.des $OPFOLDO > $FILENAME.new.des ; set +x
+    if [ -s $FILENAME.new.des ] ;then
+      mv $FILENAME.new.des $FILENAME.des
+    fi
+  fi
+  #
+  # compress the binary file (with lfiz)
+  if [ "${T_LFIZ}" = 'lfiz' ] ;then
+    set -x ; $LFIZ $FILENAME.lfi 2>dayfile_lfiz$$ 1>&2 ; retlfiz=$? ; set +x
+    if [ $retlfiz -eq 0 ] ;then
+      COMPSIZ=$(ls -l $FILENAME.Z.lfi | awk '{print $5}')
+      TACTSIZ=$(ls -l $FILENAME.lfi | awk '{print $5}')
+      if [ $COMPSIZ = $TACTSIZ ] ;then
+        echo but compression was useless
+        rm -f $FILENAME.Z.lfi
+      else
+        FILERM="$FILENAME.lfi $FILERM"
+        FILENAME=$FILENAME.Z
+      fi
+    else
+      echo ==== WARNING: ERROR during compression of $FILENAME
+      echo the uncompressed file is kept
+      rm -f $FILENAME.Z.lfi
+      set -x ; cat dayfile_lfiz$$ ;set +x
+    fi
+    FILERM="dayfile_lfiz$$ $FILERM"
+  fi
+  if [ ! -s ${FILENAME%.Z}.des ] ;then
+    FILENAME=$FILENAME.lfi
+  fi
+  #
+  # cleaning of working directory
+  if [ -n "$FILERM" ] ;then
+    set -x ; rm -f $FILERM ; set +x
+  fi
+;;
+NIL) # the file is something else: no cpio has to be done
+      echo "ACTION=$ACTION" ;;
+*) echo 'bad choice for action on file:' $ACTION ;;
+esac
+# End of case concerning ACTION
+#
+#
+#
+echo "transfer.x for ${FILENAME}: output files are transferred to $OUTHOST "
+#
+case "${OUTHOST}" in
+$(hostname)|supc)
+   if [ ! -d ${OUTDIR} ] ;then
+      mkdir -p ${OUTDIR}
+   else
+      chmod 755 ${OUTDIR}
+   fi
+   for f in ${FILENAME%.Z}* ;do
+     set -x ; cp $f ${OUTDIR}$f ; retcp=$? ; set +x
+     if [ $retcp = 0 ] ;then
+       rm $f
+     else
+       echo -- transfer.x : error during the copy to ${OUTDIR} of $f
+     fi
+   done ;;
+archiv)
+   echo "transfer.x: hostname is" $(hostname)
+   case $(hostname) in
+     ?bar*|vpp7*|hpc*|vpp5*) # save it in the workdir directory
+       if [ ! -d $workdir/${OUTDIR} ] ;then
+         mkdir -p $workdir/${OUTDIR}
+       fi
+       echo FILENAME is $FILENAME in $(pwd) ; echo OUTDIR is $OUTDIR
+       for f in ${FILENAME%.Z}* ;do
+         set -x ; cp $f $workdir/${OUTDIR}$f ; retcp=$? ; set +x
+         if [ $retcp != 0 ] ;then
+           echo -- transfer.x : error during the copy to ${OUTDIR} of $f
+         fi
+       done ;;
+     uqbar*|*) ;;
+   esac
+   case "$FILENAME" in
+     *.lfi) # DIAG output, sending .lfi to archiv
+       DISSUPC $FILENAME $OUTLOGIN ${OUTDIR}$FILENAME binary
+       retds=$? ; set +x
+       if [ $retds -eq 0 ] ;then
+         set -x ; rm $FILENAME ; set +x
+       else
+         echo something wrong during the storage transfer of $FILENAME
+       fi ;;
+     *) # taking the whole name, FILENAME exists with des+lfi
+        # .des and .lfi are linked together before sending on archiv
+       if [ -s ${FILENAME%.Z}.des ] ;then
+         lfsize=$(expr $(ls -Ll $FILENAME.lfi | awk '{print $5}') + 0)
+         if [ "$lfsize" -le 0 ] ;then
+            #### happens when greater than 2 Go
+           CMD2FM=${FXCPIO_O}
+         else
+           CMD2FM=${CPIO_O}
+         fi
+         set -x ; ls ${FILENAME%.Z}.des $FILENAME.lfi | eval ${CMD2FM} $FILENAME
+         retio=$? ; set +x
+         if [ $retio = 0 ] ;then
+           rm ${FILENAME%.Z}.des $FILENAME.lfi
+           DISSUPC $FILENAME $OUTLOGIN ${OUTDIR}$FILENAME binary
+           retds=$? ; set +x
+           if [ $retds -eq 0 ] ;then
+             rm $FILENAME
+           else
+             echo something wrong during the storage transfer of $FILENAME
+           fi
+         else
+           echo error during cpio $(ls $FILENAME*) are kept
+           ls -l ${FILENAME%.Z}.des $FILENAME.lfi
+         fi
+       else
+         if [ -s $FILENAME.lfi ] ;then
+            # no use of cpio, only transfer .lfi
+           DISSUPC $FILENAME.lfi $OUTLOGIN ${OUTDIR}$FILENAME.lfi binary
+           retlfi=$? ; set +x
+           if [ $retlfi -eq 0 ] ;then
+             rm -f $FILENAME.lfi $FILENAME.des
+           else
+             echo something wrong during the storage transfer of $FILENAME.lfi
+           fi
+         else
+           DISSUPC $FILENAME $OUTLOGIN ${OUTDIR}$FILENAME binary
+           ret=$? ; set +x
+           if [ $ret -eq 0 ] ;then
+             rm -f $FILENAME
+           else
+             echo something wrong during the storage transfer of $FILENAME
+           fi
+         fi
+       fi ;;
+     esac ;;
+NIL|nil) echo 'due to NIL: no transfer' ;;
+*) echo $OUTHOST
+   # save it in the workdir directory
+   if [ ! -d $workdir/${OUTDIR} ] ;then
+     mkdir -p $workdir/${OUTDIR}
+   fi
+   for f in $FILENAME* ;do
+     set -x ; cp $f $workdir/${OUTDIR}$f ; retcp=$? ; set +x
+     if [ $retcp != 0 ] ;then
+       echo -- transfer.x : error during the copy to ${OUTDIR} of $f
+     fi
+   done
+   if [ "${OUTDIR}" != '' ] ;then
+     if [ "${OUTHOST}" != 'ecgate1' ] ;then
+       remsh $OUTHOST -n -l $OUTLOGIN "if [ ! -d ${OUTDIR} ] ;then mkdir -p ${OUTDIR};fi"
+     else
+       if [ ! -d /ws$SCRATCH/${OUTDIR} ] ;then mkdir -p /ws$SCRATCH/${OUTDIR};fi
+     fi
+   fi
+   for f in $FILENAME* ;do
+     if [ "${OUTHOST}" != 'ecgate1' ] ;then
+         set -x ; rcp $f ${OUTLOGIN}@${OUTHOST}:${OUTDIR}$f ; retrcp=$? ; set +x
+     else
+         set -x ; cp $f /ws$SCRATCH/${OUTDIR}$f ; retrcp=$? ; set +x
+     fi
+     if [ $retrcp = 0 ] ;then
+       rm $f
+     else
+       echo -- transfer.x : error during the remote-copy of $f
+     fi
+   done
+   ;;
+esac
+#-----------end of transfer-----------------
+#
+rm $TEMPODIR/tr$$
+#
+echo "transfer.x for ${FILENAME}: end ^^^^^"
+endtrans
+chmod +rx fujitransfer.x
+if [ "$HOST_MACHINE" = unicos ] ;then
+  mv fujitransfer.x transfer.x
+fi
+#
+#------------- 2. ask for the loading option
+#
+LOAD_OPT=' '
+LOAD_OPT="$LOAD_OPT$DEFLOADOPT"
+if [ "$DEBUG" != 'run' ] ;then
+  case "${HOST_MACHINE}" in
+  unicos) # add _cdbx to the name of the library
+    case $(basename $BIBMASTER) in
+      *cdbx.a) ;;
+      *.a) BIBMASTER=$(basename $BIBMASTER .a)_cdbx.a ;;
+    esac
+    if [ "$BIBBUGFIX" != '0' ] ;then
+      BIBBUGFIX=$(basename $BIBBUGFIX .a)_cdbx.a
+    fi
+    # add the -g option
+    echo ${LOAD_OPT} | grep -i '\-g'
+    if [ $? -eq 1 ] ;then
+      LOAD_OPT="-G 0 ${LOAD_OPT} -lprof"
+    fi
+    # add the -indef option
+    echo ${LOAD_OPT} | grep -i '\-f indef'
+    if [ $? -eq 1 ] ;then
+      LOAD_OPT="${LOAD_OPT} -Wl\\\"-f indef\\\" "
+    fi
+  ;;
+  esac
+fi
+BUILDRO=$DEFBLDRO
+BUILDGET=$DEFBLDGET
+BUILDDEL=$DEFBLDDEL
+REM_COMP=$DEFCOMP
+HOST=${HOST_MACHINE}
+# export make variables
+export MKFNAME LOAD_OPT BUILDRO BUILDGET BUILDDEL REM_COMP HOST
+INHOST=archiv
+INLOGIN=mrpm637
+INROOT[1]=
+INDIR[1]=DATA/FAO/
+OUTHOST=archiv
+OUTLOGIN=
+OUTDIR=SURFFILES/
+OUTROOT=
+# export transfer.x variables
+export OUTHOST OUTDIR OUTLOGIN
+INLOGIN=${INLOGIN:-$LOGNAME}
+OUTLOGIN=${OUTLOGIN:-$LOGNAME}
+set +x
+#### test for (Linux or HP-UX = not archiv but supc)
+if [ $(uname) = 'Linux' -o $(uname) = 'HP-UX' ] ;then
+  OUTHOST=supc ; OUTROOT=work
+fi
+#
+#------------- 3. load with the user library, the master library
+#                 and the system library
+#  expected variables : MKFNAME, BIBMASTER BIBUSER DEBUG
+echo -----------------  loading sequence --------------------
+echo "are in $(pwd) :"
+ls -l
+if [ $LIBSURF ] ;then
+  LIBSURF=$MESONH/binaries/$LIBSURF
+else
+  LIBSURF=$MESONH/binaries/toto.a
+fi
+if [ $(basename $BIBUSER) != '0' -a -n $(basename $BIBUSER) ] ;then
+   #### BIBSUFF=real name of BIBUSER with BIBMASTER
+   #### BIBEXEC is prefixe for a.out made with (BIBUSER+)BIBMASTER(+BIBBUGFIX)
+  case $(basename $BIBUSER .a) in
+  *_[a-z][0-9]|*_[a-z][0-9]_[0-9]) # bibuser is already well-named
+     BIBSUFF=$(basename $BIBUSER .a)
+     ;;
+  *) # we need to indicate the name of BIBMASTER at the end of BIBUSER
+     iinter=$(basename $BIBMASTER .a)
+     NBM=$(echo $iinter | sed -e 's/^[a-z|A-Z]*\([0-9]\)/\1/')
+     BIBSUFF=$(basename $BIBUSER .a)_$(echo $iinter | cut -c1)${NBM}
+     ;;
+  esac
+  if [ "$BIBBUGFIX" != '0' ] ;then
+    BIBEXEC=${BIBSUFF}b$(echo $AFFBUGFIX | cut -c4-)
+  else
+    BIBEXEC=$BIBSUFF
+  fi
+  if [ -f $HOME/$BIBUSER ] ;then
+    BIBORIG=$HOME/$BIBUSER
+    if [ $BIBMASTER -nt $HOME/$BIBUSER ] ;then
+      echo $BIBMASTER has been modified since the creation of $BIBUSER
+    fi
+  elif [ -f $HOME/$(dirname $BIBUSER)/$BIBSUFF.a ] ;then
+    BIBUSER=$HOME/$(dirname $BIBUSER)/$BIBSUFF.a
+    BIBORIG=$BIBUSER
+  else
+    echo $0: $HOME/$BIBUSER not found : check the bibuser name
+    eoj_pr
+    exit
+  fi
+else
+  if [ "$BIBBUGFIX" != '0' ] ;then
+    BIBEXEC=$(basename $BIBBUGFIX .a)
+    if [ -f $LIBSURF ] ;then
+      BUGSURF=$MESONH/binaries/$(basename $LIBSURF .a)_$AFFBUGFIX.a
+      if [ $BUGSURF -nt $BIBBUGFIX ] ;then
+        BIBORIG=$BUGSURF
+      else
+        BIBORIG=$BIBBUGFIX
+      fi
+    else
+      BIBORIG=$BIBBUGFIX
+    fi
+  else
+    BIBEXEC=$(basename $BIBMASTER .a)
+    if [ -f $LIBSURF ] ;then
+      if [ $LIBSURF -nt $BIBMASTER ] ;then
+        BIBORIG=$LIBSURF
+      else
+        BIBORIG=$BIBMASTER
+      fi
+    else
+      BIBORIG=$BIBMASTER
+    fi
+  fi
+fi
+#
+# execution without loading if the executable file is ready
+if [ -f $workdir/$BIBEXEC.ABS$MAINPROG.exe -a $workdir/$BIBEXEC.ABS$MAINPROG.exe -nt $BIBORIG ] ;then
+  echo ===== w  a  r  n  i  n  g
+  echo ===== USE the workdir EXECUTABLE FILE WITHOUT LOADING
+  echo ===== this version is newer than the $BIBEXEC one:
+  set -x ; ls -l $BIBORIG
+  ls -l $workdir/$BIBEXEC.ABS$MAINPROG.exe ; set +x
+  echo ===== w  a  r  n  i  n  g
+  loading=${loading:-false}
+else
+  # continue loading sequence
+  loading=true
+fi
+#loading=true
+if [ "$loading" = 'true' ] ; then
+   #
+   # extract the main program
+   #
+  LOWERMAIN=$(echo $MAINPROG | tr [A-Z] [a-z])
+  MAINFILE=${LOWERMAIN}.o
+   # init BIBUSER with a local pathname
+  BIBUSER=$(basename $BIBUSER)
+  if [ $(basename $BIBUSER) != '0' -a -n $(basename $BIBUSER) ] ;then
+    if [ ! -f $(basename $BIBUSER) ] ;then
+      echo ===== no local file
+      if [ -f "$BIBORIG" ] ;then
+        echo ===== $BIBORIG is used
+        cp $BIBORIG .
+      else
+        echo ===== $BIBORIG not found
+        echo ===== check the BIBUSER name
+        eoj_pr
+        exit
+      fi
+    else
+      echo ==== local job BIBUSER=$(basename $BIBUSER)  is used
+    fi
+  else
+    echo ===== no user library used
+    # for the makefile BIBUSER variable must be initialized
+    # so BIBUSER is initialized with $(basename $BIBMASTER)
+    # and BIBMASTER is copied in local
+    BIBUSER=$(basename $BIBMASTER)
+  fi
+  # BIBMASTER is taken either from $MESONH/binaries,
+  # or from the storage machine on $STORAGEDIR
+  case $(hostname) in
+    vpp7*|vpp5*|hpc*) RUSER=tog ;;
+    ?bar*) RUSER=mrmh005 ;;
+    *) RUSER=$(echo $MESONH | cut -d'/' -f 5) ;;
+  esac
+  if [ ! -f $BIBMASTER ] ;then
+    LF=$(basename $BIBMASTER)
+    FETCH $LF $RUSER $STORAGEDIR/$LF binary
+    if [ ! -f $LF ] ;then
+      echo ===== $BIBMASTER not found
+      echo ===== check the BIBMASTER name
+      eoj_pr
+      exit 1
+    else
+      BIBMASTER=$LF
+    fi
+  fi
+  export BIBLOAD=./local$(basename $BIBMASTER)
+  case $(hostname) in
+    xbar*|cbar*) echo ==== using binary library $(basename $BIBMASTER)
+      eval $($BUILDGET $BIBMASTER $MAINFILE 2>/dev/null)
+      if [ -s $MAINFILE ] ;then mv $MAINFILE main.o ;fi
+      BIBLIST="$BIBMASTER" ;;
+    *) set -x ; cp $BIBMASTER $BIBLOAD ; set +x
+       chmod 644 $BIBLOAD
+       if [ -f $LIBSURF ] ;then
+         echo ==== using Surface binary library $LIBSURF
+         set -x ; $BUILDGET $LIBSURF ; retbgf=$? ; set +x
+         $BUILDRO $BIBLOAD *.o ; retbrof=$?
+         rm -f *.o
+       fi ;;
+  esac
+  if [ $(basename $BIBBUGFIX) = '0' ] ;then
+    echo ==== no bugfix library used
+  else
+    NAMEBUGFIX=$(basename $BIBBUGFIX)
+    if [ ! -f $BIBBUGFIX ] ;then
+      FETCH $NAMEBUGFIX $RUSER $STORAGEDIR/$NAMEBUGFIX binary
+      if [ ! -f $NAMEBUGFIX ] ;then
+        echo ===== $NAMEBUGFIX not found
+        echo ===== check the BIBBUGFIX name
+        eoj_pr
+        exit 1
+      else
+        BIBBUGFIX=$NAMEBUGFIX
+      fi
+    fi
+    if [ -f $BIBBUGFIX ] ;then
+      echo ==== using binary library $NAMEBUGFIX
+      case $(hostname) in
+      xbar*|cbar*) eval $($BUILDGET $BIBBUGFIX $MAINFILE 2>/dev/null)
+        if [ -s $MAINFILE ] ;then mv $MAINFILE main.o ;fi
+        BIBLIST="$BIBBUGFIX $BIBLIST" ;;
+      *) set -x ; $BUILDGET $BIBBUGFIX ; retbgf=$? ; set +x
+       $BUILDRO $BIBLOAD *.o ; retbrof=$?
+       rm -f *.o
+       if [ -f $LIBSURF ] ;then
+         BUGSURF=$MESONH/binaries/$(basename $LIBSURF .a)_$AFFBUGFIX.a
+         if [ -f $BUGSURF ] ;then
+           echo ==== using Surface bugfix library $BUGSURF
+           set -x ; $BUILDGET $BUGSURF ; retbgf=$? ; set +x
+           $BUILDRO $BIBLOAD *.o ; retbrof=$?
+           rm -f *.o
+         fi
+         if [ "$retbgf" -ne 0 -o "$retbrof" -ne 0 ] ;then
+           echo "==== FATAL error: bad substitution of $BIBBUGFIX objects"
+           eoj_pr
+           exit 1
+         fi
+        fi ;;
+      esac
+    fi
+  fi
+  if [ -f $BIBUSER -a "$BIBUSER" != "$(basename $BIBMASTER)" ] ;then
+    case $(hostname) in
+      xbar*|cbar*) echo ==== using binary library $BIBUSER
+        eval $($BUILDGET $BIBUSER $MAINFILE 2>/dev/null)
+        if [ -s $MAINFILE ] ;then mv $MAINFILE main.o ;fi
+        BIBLIST="$BIBUSER $BIBLIST" ;;
+      *) echo "retbgu to test using of bibuser"
+      set -x ; $BUILDGET $BIBUSER ; retbgu=$? ; set +x
+      if [ "$retbgu" -ne 0 ] ;then
+        echo "==== FATAL error: bad substitution of $BIBUSER objects"
+        eoj_pr
+        exit 1
+      fi
+      $BUILDRO $BIBLOAD *.o ; retbrou=$?
+      if [ "$retbrou" -ne 0 ] ;then
+        echo "==== FATAL error: bad substitution of $BIBUSER objects"
+        eoj_pr
+        exit 1
+      fi
+      rm -f *.o ;;
+    esac
+  fi
+  if [ $BIDON -a -f $BIDON ] ;then
+    set -x ; $BUILDGET $BIDON
+    set +x ; $BUILDRO $BIBLOAD *.o
+    rm *.o
+  fi
+   ########## BIBLOAD is filled with *.o from BIBBUGFIX or BIBUSER
+  case $(hostname) in
+    xbar*|cbar*) ls -l main.o 
+      echo LSURF=$LSURF
+      BIBLOAD=$BIBLIST
+      echo "Doing make with $BIBLIST" ;;
+    *) set -x ; eval $($BUILDGET $BIBLOAD $MAINFILE) ; retmp=$? ; set +x
+    if [ "$retmp" = '1' ] ;then
+      echo "==== $MAINPROG not found in $BIBLOAD"
+      eoj_pr ; exit 1
+    fi
+    mv $MAINFILE main.o ;;
+  esac
+  make -f make_mnh load 2>load_dayfile 1>&2
+  retmake=$?
+  set +x
+  if [ "$retmake" -eq 0 ] ;then
+    echo "Link edition command:"
+    grep -v "WARNING" load_dayfile
+  else
+    echo cat load_dayfile with error
+    cat load_dayfile
+  fi
+  echo ^^^^ end load_dayfile ^^^^
+  if [ -f map_ld -a $retmake -ne 0 ] ;then
+    echo cat map_ld with error
+    cat map_ld
+    echo ^^^^ cat map_ld ^^^^
+  fi
+  if [ "$retmake" -ne 0 ] ;then
+    if [ -s a.out ] ;then
+      echo ===== error during make load but the non-empty a.out exists : so continue
+      mv a.out ABS$MAINPROG.exe
+      chmod 700 ABS$MAINPROG.exe
+      rm -f $workdir/$BIBEXEC.ABS$MAINPROG.exe
+    else
+      ls -l
+      echo ===== error during make load step : see the WARNING and ERROR messages
+      eoj_pr
+      exit
+    fi
+  else
+    mv a.out ABS$MAINPROG.exe
+  fi
+  ls -l
+  echo 'executable is copied on $workdir to save the a.out'
+  set -x ; cp ABS$MAINPROG.exe $workdir/$BIBEXEC.ABS$MAINPROG.exe ; set +x
+  if [ "$DEBUG" != 'run' ] ;then
+    PROF_WPB=1 ;export PROF_WPB
+  fi
+else
+  set -x ; cp $workdir/$BIBEXEC.ABS$MAINPROG.exe ABS$MAINPROG.exe ; set +x
+  # executable file is ready in local directory
+fi
+case $(hostname) in
+  uqbar*) ftget -h rhodes $workdir/$BIBEXEC.ABS$MAINPROG.exe ABS$MAINPROG.exe ;;
+esac
+set -x
+if [ ! -d execdir ] ;then
+  mkdir execdir
+fi
+cd execdir ; set +x
+# add $TMPDIR to the PATH variable to use the local FETCH and DISSUPC script
+PATH=$TMPDIR:$PATH;export PATH
+LISTRM=''
+INDIRNB=1
+#
+# Declare local functions needed for file managing
+#
+function update_listrm
+{
+  # $1 is a tar filename
+  # LISTRM is updated with files in the root directory
+  # DIRLISTRM is updated with first level directories
+  typeset lastdir fname tarlist
+
+  case $1 in
+    *.tar.gz | *.tgz )
+      tarlist=$(zcat $1 | tar tf -)
+      ;;
+    * )
+      tarlist=$(tar tf $1)
+      ;;
+  esac
+  lastdir=''
+  for fname in $tarlist; do
+    fname=${fname#./} # delete "./" characters in front of filename
+     # this use of % is not available on Bourne-Shell
+    if [ "$fname" = "${fname%%/*}" ];then
+      # $fname is a file from root directory
+      LISTRM="$LISTRM $fname"
+    else
+       # extract first level directory name
+       # this use of % is not available on Bourne-Shell
+      if [ "${fname%%/*}" != "$lastdir" ] ; then
+        DIRLISTRM="$DIRLISTRM ${fname%%/*}"
+        lastdir="${fname%%/*}"
+      fi
+    fi
+  done
+}
+
+function checkfile
+{
+  typeset typefile
+
+  if [ $# -lt 2 ]; then
+    cat <<checkfileEOF > /dev/stderr
+usage : $0 <filename> <type> <filename>
+    <type> is one of the strings : TAR, CPIO
+    $0 returns 0 if <filename> is a <type> file
+    or a nonzero value otherwise.
+checkfileEOF
+    return 1
+  fi
+
+  if [ -f "$2" ]; then
+    typefile=$(file $2)
+    echo "${typefile#*:}"  | grep -i "[^-_$a-zA-Z0-9]$1[^-_$a-zA-Z0-9]"
+    return $?
+  else
+    return 2
+  fi
+}
+
+function ffound
+{
+  typeset filename ext opt retcode
+  typeset first_flag exclude_base oldoptind
+  #
+  # Parse options
+  #
+  oldoptind=$OPTIND # save OPTIND, needed for BASH
+  while getopts :fx opt;do
+    case $opt in
+      f) first_flag="on"  ;;
+      x) exclude_base=" " ;;
+      \?)
+         cat <<ffoundEOF > /dev/stderr
+$0: -$OPTARG is an invalid option !
+    -f : stop on first file found
+    -x : exclude basename from search
+ffoundEOF
+         ;;
+    esac
+  done
+  let "DNITPO=$OPTIND-1"
+  shift $DNITPO
+  OPTIND=$oldoptind # restore OPTIND, needed for BASH
+  #
+  # Search filename
+  #
+  filename=$1;shift
+  for ext in ${exclude_base:-"/"} $*; do
+    if [ -s ${filename}${ext#/} ]; then
+      retcode=0
+      echo "${filename}${ext#/}"
+      if [ "$first_flag"  -o "${filename}${ext#/}" = "${filename}" -o "${filename}${ext#/}" = "${filename}.Z" ]; then
+        break # found one, stop searching !
+      fi
+    fi
+  done
+  return ${retcode:-1}
+}
+
+function getfilefromsupc
+{
+  typeset nb nofp local_directory fullname
+
+  echo "Entering in function : getfilefromsupc"
+  nb=1
+  while [ $nb -le $INDIRNB ]; do
+    nofp=$(echo ${INDIR[$nb]} | sed s'[\.\./[[g')
+    case $1 in
+      workdir)
+        if [ -d $workdir/$nofp ] ;then
+          local_directory=$workdir/$nofp
+        elif [ $INLOGIN != $LOGNAME ] && type wrk_job 2>/dev/null 1>&2 ; then
+          if [ -d $workdir/$INLOGIN/$nofp ] ;then
+            local_directory=$workdir/$INLOGIN/$nofp
+          fi
+        fi
+        ;;
+       other)
+        if [ -d $(wrk_job $INLOGIN)/$nofp ] ;then
+          local_directory=$(wrk_job $INLOGIN)/$nofp
+        fi
+        ;;
+      /exterieurs*|/divmet*|/cnrm*)
+        local_directory=$(basename ${INDIR[$nb]})
+        ;;
+      *)
+        local_directory=${INROOT[$nb]}/${INDIR[$nb]}
+        ;;
+    esac
+    echo "local_directory=${local_directory}"
+    for fullname in $(ffound ${local_directory}/$INAME .Z .des .lfi .Z.lfi .hdr .dir); do
+      ffound -f $INAME .lfi .dir 2>/dev/null 1>&2; retbin=$?
+      if [ $retbin -ne 0 ];then
+        echo "==== on SUPC found : $fullname"
+        filename=${fullname##*/}
+        if [ "$INAME" = ${filename} -o "$INAME" = ${filename%.Z} ] ;then
+          LISTRM="$LISTRM $filename"
+          # file without MNH extension : TAR, CPIO, GZIP or something else
+          #echo "$filename without MNH extension"
+          case "$filename" in
+            *.tar )
+              echo "it is tar file"
+              ln -s $fullname $INAME
+              $(tar xf $INAME)
+              update_listrm $INAME
+              ;;
+            *.tar.gz | *.tgz )
+              echo "it is a compressed tar file"
+              ln -s $fullname $INAME
+              $(zcat $INAME | tar xf -)
+              update_listrm $INAME
+              ;;
+            *.gz ) #   *.Z | *.gz )
+              echo "it is a compressed file"
+              cp $fullname .
+              gzip -dv $INAME
+               # this use of % is not available on Bourne-Shell
+              ln -s ${INAME%.*} $INAME
+              LISTRM="$LISTRM ${INAME%.*}"
+              ;;
+            *)
+              if checkfile CPIO $fullname; then
+                echo "it is a CPIO file from supc"
+                ln -s $fullname $filename
+                lfsize=$(expr $(ls -Ll $filename | awk '{print $5}') + 0)
+                if [ "$lfsize" -le 0 ] ;then
+                   #### happens when greater than 2 Go
+                  CMD2SP=${FXCPIO_I}
+                else
+                  CMD2SP=${CPIO_I}
+                fi
+                cpiolist=$(cat $filename | ${CMD2SP} )
+                # retrieve true name
+                for word in $cpiolist ; do
+                  case "$word" in
+                    *.des) TRUEDES=$word ;;
+                    *.lfi) TRUELFI=$word ;;
+                  esac
+                done
+                # update LISTRM with files in cpio
+                LISTRM="$LISTRM $TRUEDES $TRUELFI"
+                case "$TRUELFI" in
+                  *.Z.lfi)
+                  set -x ; $UNLFIZ $TRUELFI 2>dayfile_unlfiz 1>&2 ;retlfiz=$? ;set +x
+                    if [ $retlfiz -ne 0 -a $retlfiz -ne 9 ] ;then
+                      echo ==== STOP: ERROR in decompression of $TRUELFI
+                      cat dayfile_unlfiz
+                      eoj_pr
+                      exit
+                    elif [ $retlfiz -eq 0 ] ;then
+                      rm -f dayfile_unlfiz
+                      if [ "$INAME" != "${TRUELFI%.Z.lfi}" -o "$INAME" != "${TRUEDES%.des}" ] ;then
+                        echo ==== STOP: ERROR the uncompressed file name does not correspond to the one specified in namelist file
+                        echo "  filename in namelist:" $INAME
+                        echo " uncompressed filename:" ${TRUELFI%.Z.lfi} ${TRUEDES%.des}
+                        ls -l ${TRUELFI%.Z.lfi}*.lfi ${TRUEDES%.des}*.des
+                        exit
+                      else
+                        LISTRM="$LISTRM ${TRUELFI%.Z.lfi}.lfi"
+                      fi
+                    elif [ $retlfiz -eq 9 ] ;then
+                      cat dayfile_unlfiz
+                      rm -f dayfile_unlfiz
+                    fi
+                    LISTRM="$LISTRM ${TRUELFI%.Z.lfi}.lfi"
+                  ;;
+                esac
+              else
+                set -x ; $CPWK2TMP $fullname $filename ; set +x
+                case "$INAME" in
+                  *.Z ) echo "$INAME is a compressed file"
+                    gzip -dv $INAME
+                    ln -s ${INAME%.*} $INAME
+                    LISTRM="$LISTRM ${INAME%.*}"
+                  ;;
+                esac
+              fi
+              ;;
+          esac
+        else #  [ $INAME != ${fullname##*/} -a $INAME != ${fullname##*/}%.Z ]
+          TRUENAME="${fullname##*/}"
+          #echo "${TRUENAME} with MNH extension"
+          set -x ; $CPWK2TMP $fullname $TRUENAME ; set +x
+          LISTRM="$LISTRM $TRUENAME"
+          case "${TRUENAME}" in
+            *.Z.lfi)
+            set -x ; $UNLFIZ $TRUENAME 2>dayfile_unlfiz 1>&2 ;retlfiz=$? ;set +x
+              if [ $retlfiz -ne 0 -a $retlfiz -ne 9 ] ;then
+                echo ==== STOP: ERROR in decompression of $TRUENAME
+                cat dayfile_unlfiz
+                eoj_pr
+                exit
+              elif [ $retlfiz -eq 0 ] ;then
+                rm -f dayfile_unlfiz
+                if [ "$INAME" != "${TRUENAME%.Z.lfi}" ] ;then
+                  echo ==== STOP: ERROR the uncompressed file name does not correspond to the one specified in namelist file
+                  echo "  filename in namelist:" $INAME
+                  echo " uncompressed filename:" ${TRUENAME%.Z.lfi}
+                  ls -l ${TRUENAME%.Z.lfi}*.lfi
+                  exit
+                else
+                  set -x ; LISTRM="$LISTRM ${TRUENAME%.Z.lfi}.lfi" ; set +x
+                fi
+              elif [ $retlfiz -eq 9 ] ;then
+                set -x ; cat dayfile_unlfiz ; set +x
+                rm -f dayfile_unlfiz
+              fi
+            ;;
+          esac
+        fi
+      fi
+    done
+    let "nb=$nb+1"
+  done
+}
+
+function getinarchiv
+{
+  typeset filebase getlist getlistvar ext reth getpath
+
+  echo "Entering in function : getinarchiv"
+  getlistvar=$1
+  filebase=$2
+  getpath=$3
+  shift 3
+  getlist=''
+
+  for ext in / $*; do
+    reth=1
+    if [ $INLOGIN = $LOGNAME ] && type ftuas 2>/dev/null 1>SAUTF ;then
+      echo dir $getpath/${filebase}${ext#/}|ftuas|grep ERROR 2>SAUTF 1>&2
+      retft=$? ; rm SAUTF
+      if [ $retft -ne 0 ]; then
+        set -x
+        FETCH ${filebase}${ext#/} ${INLOGIN} $getpath/${filebase}${ext#/} binary; reth=$?
+        set +x
+      fi
+    else
+      set -x
+      FETCH ${filebase}${ext#/} ${INLOGIN} $getpath/${filebase}${ext#/} binary; reth=$?
+      set +x
+    fi
+    if [ $reth -eq 0 ]; then
+      getlist="$getlist ${filebase}${ext#/}"
+      if [ "$ext" = "/" -o "$ext" = ".Z" ]; then
+        echo "getinarchiv : don't look any further..."
+        break
+      fi
+    fi
+  done
+eval $getlistvar=\$getlist
+}
+
+#
+# End of functions definition
+#
+#set +x
+case AIX in
+  HP-UX|Linux) INHOST=ecgate ;;
+esac
+if [ "$MAINPROG" = 'DIAG' ] ;then
+  LISTRM="$LISTRM OUT_DIA FICJD LISTING_DIA"
+  LISTRM="$LISTRM dir_conv2dia* nbfile transfer.xrc"
+elif [ "$MAINPROG" = 'CONVLFI' ] ;then
+  LISTRM="$LISTRM nbfile"
+fi
+FILESTOGET=" ecoclimats_v2 gtopo30 clay_fao sand_fao"
+for INAME in $FILESTOGET; do
+  # Get
+  echo =============== get of the file ${INAME}
+  case ${INAME} in
+    rttov87_rtcoef.tar)
+       case $(hostname) in
+         cbar*|xbar*)
+           if [ -s $MESONH/PGD/${INAME} ] ;then
+             $(tar xf $MESONH/PGD/$INAME)
+             update_listrm $MESONH/PGD/$INAME
+           else
+             echo $INAME not found on $MESONH/PGD ; exit
+           fi ;;
+       esac ;;
+    clay_fao|ecoclimats_v*|global_cover_v1|gtopo30|sand_fao)
+       LISTRM="$LISTRM ${INAME}.hdr ${INAME}.dir"
+       case $(hostname) in
+         hpc*|cbar*|kami|xbar*|tora)
+           if [ ! -s $MESONH/PGD/${INAME}.dir ] ;then
+             FETCH ${INAME}.dir  PGD/${INAME}.dir binary
+             FETCH ${INAME}.hdr  PGD/${INAME}.hdr binary
+             if [ $? -ne 0 ] ;then
+               echo problem in transferring ${INAME}.dir from archiv
+               exit
+             fi
+           else
+            set -x ; ln -s $MESONH/PGD/${INAME}.dir ${INAME}.dir
+            cp $MESONH/PGD/${INAME}.hdr ${INAME}.hdr ; set +x
+           fi ;;
+         uqbar*|zahir*)
+           mfget -v /u/rech/chi/rchi421/FOR_PGD/${INAME}.hdr ${INAME}.hdr
+           mfget -v /u/rech/chi/rchi421/FOR_PGD/${INAME}.dir ${INAME}.dir
+           ;;
+         lx*) getfilefromsupc workdir ;;
+         *) set -x ; ln -s $MESONH/PGD/${INAME}.dir ${INAME}.dir
+            cp $MESONH/PGD/${INAME}.hdr ${INAME}.hdr ;; # PC Linux
+    esac
+       ;;
+    *) #INAME is not clay_fao|sand_fao|ecoclimats_v?|global_cover_v1|gtopo30
+      if (ffound -f $INAME .lfi .dir 2>/dev/null 1>&2; test $? -ne 0); then
+        # look in supc workdir first
+        if [ $INLOGIN != $LOGNAME ] && type wrk_job 2>/dev/null 1>&2 ; then
+          getfilefromsupc other
+        fi
+        getfilefromsupc workdir
+      fi
+      if (ffound -f $INAME .lfi .dir 2>/dev/null 1>&2; test $? -ne 0); then
+        # then in archive filesystem
+        nb=1
+        while [ $nb -le $INDIRNB ]; do
+          getinarchiv fetchlist $INAME ${INDIR[$nb]} .Z .lfi .Z.lfi .des .dir .hdr
+          echo "Archive directory ${INDIR[$nb]} : fetchlist = $fetchlist"
+          for f in $fetchlist; do
+            LISTRM="$LISTRM $f"
+            case $(hostname) in
+              uqbar*) ;; ## not enough room on workdir for backup
+              *) ### anywhere you can find workdir
+                savedir=$(echo ${INDIR[$nb]} | sed s'[\.\./[[g')
+                if [ $INLOGIN != $LOGNAME ] ; then
+                  savedir=$INLOGIN/$savedir
+                fi
+                if [ ! -d $workdir/$savedir ]; then
+                  set -x; mkdir -p $workdir/$savedir; set +x
+                fi
+                set -x ; cp $f $workdir/$savedir/$f ; set +x ;;
+            esac
+            if [ $f = $INAME  -o $INAME = ${f%.Z} ]; then
+              LISTRM="$LISTRM $f"
+              # file without MNH extension : TAR, CPIO, GZIP or something else
+              echo "$f without MNH extension"
+              case $f in
+                *.tar )
+                  echo "it is a tar file"
+                  $(tar xf $f)
+                  update_listrm $f
+                  ;;
+                *.tar.gz | *.tgz )
+                  echo "it is a compressed tar file"
+                  $(zcat $f | tar xf -)
+                  update_listrm $f
+                  ;;
+                *.gz ) #   *.Z | *.gz )
+                  echo "it is a compressed file"
+                  gzip -dv $f
+                   # this use of % is not available on Bourne-Shell
+                  ln -s ${f%.*} $f
+                  LISTRM="$LISTRM ${f%.*}"
+                  ;;
+                * )
+                  if checkfile CPIO $f; then
+                    echo "$f is a CPIO file"
+                    lfsize=$(expr $(ls -Ll $f | awk '{print $5}') + 0)
+                    if [ "$lfsize" -le 0 ] ;then
+                       #### happens when greater than 2 Go
+                      CMD2SP=${FXCPIO_I}
+                    else
+                      CMD2SP=${CPIO_I}
+                    fi
+                    cpiolist=$(cat $f | ${CMD2SP} )
+                    # retrieve true name
+                    for word in $cpiolist ; do
+                      case "$word" in
+                        *.des) TRUEDES=$word ;;
+                        *.lfi) TRUELFI=$word ;;
+                      esac
+                    done
+                    # update LISTRM with files in CPIO
+                    LISTRM="$LISTRM $TRUEDES $TRUELFI"
+                    case "$TRUELFI" in
+                      *.Z.lfi)
+                      set -x ; $UNLFIZ $TRUELFI 2>dayfile_unlfiz 1>&2 ; retlfiz=$? ; set +x
+                        if [ $retlfiz -ne 0 -a $retlfiz -ne 9 ] ;then
+                          echo ==== STOP: ERROR in decompression of $TRUELFI
+                          set -x ; cat dayfile_unlfiz ; set +x
+                          eoj_pr
+                          exit
+                        elif [ $retlfiz -eq 0 ] ;then
+                          rm -f dayfile_unlfiz $TRUELFI
+                          if [ "$INAME" != "${TRUELFI%.Z.lfi}" -o "$INAME" != "${TRUEDES%.des}" ] ;then
+                            echo ==== STOP: ERROR the uncompressed file name does not correspond to the one specified in namelist file
+                            echo "  filename in namelist:" $INAME
+                            echo " uncompressed filename:" ${TRUELFI%.Z.lfi} ${TRUEDES%.des}
+                            ls -l ${TRUELFI%.Z.lfi}*.lfi ${TRUEDES%.des}*.des
+                            exit
+                          else
+                            LISTRM="$LISTRM ${TRUELFI%.Z.lfi}.lfi"
+                          fi
+                        elif [ $retlfiz -eq 9 ] ;then
+                          set -x ; cat dayfile_unlfiz ; set +x
+                          rm -f dayfile_unlfiz
+                        fi
+                      ;;
+                    esac
+                  else
+                    case "$f" in
+                      *.Z ) echo "$f is a compressed file"
+                        gzip -dv $f
+                        ln -s ${f%.*} $f
+                        LISTRM="$LISTRM ${f%.*}"
+                      ;;
+                    esac
+                  fi ;;
+              esac
+            else   # [ $INAME != $f -a $INAME != ${f%.Z} ]
+              echo "$f with MNH extension"
+              case "$f" in
+                *.Z.lfi)
+                  set -x ; $UNLFIZ $f 2>dayfile_unlfiz 1>&2 ; retlfiz=$? ; set +x
+                  if [ $retlfiz -ne 0 -a $retlfiz -ne 9 ] ;then
+                    echo ==== STOP: ERROR in decompression of $f
+                    cat dayfile_unlfiz
+                    eoj_pr
+                    exit
+                  elif [ $retlfiz -eq 0 ] ;then
+                    rm -f dayfile_unlfiz $f
+                    if [ "$INAME" != "${f%.Z.lfi}" ] ;then
+                      echo ==== STOP: ERROR the uncompressed file name does not correspond to the one specified in namelist file
+                      echo "  filename in namelist:" $INAME
+                      echo " uncompressed filename:" ${f%.Z.lfi}
+                      ls -l ${f%.Z.lfi}*.lfi
+                    else
+                      LISTRM="$LISTRM ${f%.Z.lfi}.lfi"
+                    fi
+                  elif [ $retlfiz -eq 9 ] ;then
+                    set -x ; cat dayfile_unlfiz ; set +x
+                    rm -f dayfile_unlfiz
+                  fi
+                ;;
+              esac
+            fi
+          done
+          if [ "$fetchlist" != "" ]; then
+            #echo "$INAME found in ${INDIR[$nb]}... stop searching"
+            break
+          fi
+          let "nb=$nb+1"
+        done
+      fi
+      if (ffound -f $INAME .lfi .dir 2>/dev/null 1>&2; test $? -ne 0);then
+        echo ============================================================================
+        echo the file $INAME does not exist on supc
+        echo on any of the following directories:
+        nb=1
+        while [ $nb -le $INDIRNB ] ; do
+          echo $workdir/${INDIR[$nb]}
+          let "nb=$nb+1"
+        done
+        echo on user $LOGNAME
+        echo ''
+        echo the file $INAME does not exist on archiv
+        echo on any of the following directories:
+        nb=1
+        while [ $nb -le $INDIRNB ] ; do
+          echo ${INDIR[$nb]}
+          let "nb=$nb+1"
+        done
+        echo on user $INLOGIN
+        echo ============================================================================
+        #echo "DEBUG MODE : exit 1"
+        exit 1
+      fi ;;
+  esac
+#
+# TEMPORAIRE JUAN : touching  ".des" if ".lfi" exist
+#
+set -x
+[ -f $INAME.lfi ] && touch $INAME.des
+set +x
+done
+> transfer.xrc
+cat << 'eot' >> transfer.xrc
+echo -- transfer.xrc for PREP_PGD
+T_LFIZ=no ; export T_LFIZ
+T_CONV2DIA=no ; export T_CONV2DIA
+T_FMMORE= ; export T_FMMORE
+YSUFFIX= ; export YSUFFIX
+IFILE=01 ; export IFILE
+eot
+chmod +x transfer.xrc
+if [ -s transfer.xrc ] ;then
+  LISTRM="$LISTRM dir_* transfer.xrc"
+fi
+#    Input namelist
+set +x
+cat <<'eoname' >>PRE_PGD1.nam
+&NAM_PGDFILE CPGDFILE='DOMAIN' /
+&NAM_CONF_PROJ XLAT0=LAT0, XLON0=LON0, XRPK=SINLAT0, XBETA=ROT /
+&NAM_CONF_PROJ_GRID XLATCEN=LATC,  XLONCEN=LONC,
+              NIMAX=NDLUXG, NJMAX=NDGUXG, XDX=GSIZE, XDY=GSIZE /
+&NAM_COVER     YCOVER='ecoclimats_v2', YFILETYPE='DIRECT' /
+&NAM_ZS        YZS='gtopo30',    YFILETYPE='DIRECT' /
+&NAM_ISBA      YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
+              YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
+eoname
+echo --
+echo -- input namelist model 1
+echo --
+
+cat PRE_PGD1.nam
+SLEEPSECONDS=60
+#
+# control the output destination of the files
+#
+if [ "$OUTHOST" = 'supc' ] ;then
+  case "$OUTROOT" in
+    home) OUTDIR=$HOME/$OUTDIR ;;
+    work) OUTDIR=$workdir/$OUTDIR ;;
+  esac
+fi
+#### definition of ls and mkdir on archiv machines
+$WHWH ftuas 2>/dev/null 1>&2
+if [ $? -eq 0 ] ; then
+  arcls='echo dir | ftuas'
+  sautf=0
+else
+  case $(hostname) in
+    vpp5*) arcls='elsf'
+      sautf=1 ;;
+  esac
+fi
+case "$OUTHOST" in
+$(hostname)|supc) if [ ! -d "$OUTDIR" ] ;then
+        mkdir -p $OUTDIR
+      fi ;;
+archiv) #### loop to create dir and sub-dir
+  ### how many sub-dir in $OUTDIR?
+  nbdir=$(echo $OUTDIR | sed -e "s/\// /g" | wc -w)
+  nbstag=1
+  while [ $nbstag -le $nbdir ] ;do
+    NWOD=$(echo $OUTDIR | cut -d'/' -f1-$nbstag)
+    $arcls | grep $NWOD 2>/dev/null 1>&2
+    if [ $? -ne 0 ] ; then
+      case $sautf in
+        1) set -x ; emkdirf $NWOD ; set +x ;;
+        0) set -x ; echo mkdir $NWOD | ftuas ; set +x ;;
+      esac
+    fi
+    let "nbstag=$nbstag+1"
+  done ;;
+*) $REMSH $OUTHOST -n -l $OUTLOGIN "if [ ! -d $OUTDIR ] ;then mkdir -p $OUTDIR;fi" ;;
+esac
+#
+echo --
+echo -- mesonh model is ready to run : input files in directory execdir
+echo --
+>core
+chmod 400 core
+ls -l
+#  The pipe is replaced by a system call for fuji(UNIX_System_V)
+echo --
+echo -- run the executable file $TMPDIR/ABS$MAINPROG.exe
+echo --
+
+######################################################
+#  traceback variables
+TRACEBK=1 ; export TRACEBK
+TRACEBK2=1 ; export TRACEBK2
+####################FUJI#############################
+# synchronize model and FM files
+PID=$$
+TEMPODIR=$TMPDIR/tp$PID
+if [ ! -d "$TEMPODIR" ] ;then
+   mkdir -p $TEMPODIR
+fi
+export TEMPODIR
+#
+if [ "$MAINPROG" = 'DIAG' -o "$MAINPROG" = 'CONVLFI' ] ;then
+   # special case for diag or convlfi: loop on namelist files
+  for nam in ${MAINPROG}*.nam ; do
+    set -x ; cp $nam ${MAINPROG}1.nam ; set +x
+     # if error in ABSDIAG.exe then ls nbfile is a neverending story!
+    ctnbf=0
+    while [ -f nbfile -a "$ctnbf" -le 6 ] ;do
+      echo nbfile still there: step $ctnbf
+      sleep 10
+      let "ctnbf=$ctnbf+1"
+    done
+    echo $nam | cut -d . -f1 | cut -c6- > nbfile
+     ######################## RPDSA DIAG ###############################
+    chmod +x $TMPDIR/ABS$MAINPROG.exe
+    set -x ; $RPDSA $TMPDIR/ABS$MAINPROG.exe $ADDBF ; set +x
+     ###################################################################
+    cat OUTPUT_LISTING1 >> OUTPUT_LISTING0
+    $FOLDONW OUTPUT_LISTING0 $OPFOLDO > OUTPUT_LISTING_$(echo $nam|cut -d. -f1)
+    if [ ! -s OUTPUT_LISTING_$(echo $nam|cut -d. -f1) ] ;then
+      mv OUTPUT_LISTING0 OUTPUT_LISTING_$(echo $nam|cut -d. -f1)
+    fi
+    rm -f OUTPUT_LISTING0 OUTPUT_LISTING1
+    pwd
+    ls -l
+  done
+else
+   ######################## RPDSA  ###################################
+  chmod +x $TMPDIR/ABS$MAINPROG.exe
+  set -x ; $RPDSA $TMPDIR/ABS$MAINPROG.exe $ADDBF ; set +x
+   ###################################################################
+fi
+set +x
+sleep $SLEEPIDRIS
+#the transfert of FM files is limited (to one hour)
+cd $TEMPODIR
+chmod 777 $TEMPODIR
+nbre=$(ls $TEMPODIR | wc -l)
+counter=0
+ls -l $TEMPODIR
+while [ $counter -le 360 -a $nbre -ne 0 ] ;do
+  sleep $SLEEPSECONDS
+  let "counter=$counter+1"
+  nbre=$(ls $TEMPODIR | wc -l)
+done
+if [ $nbre = 0 ] ;then
+  echo "all the FM files have been transferred"
+fi
+if [ $counter -gt 360 -a $nbre -ne 0  ] ;then
+  echo "ERROR : those FM files are not transferred"
+  ls -l $TEMPODIR
+fi
+cd $TMPDIR/execdir
+  if [ "$DEBUGSCRIPT" != 'ON' ] ;then
+    set +x
+  fi
+#
+###### used on Cray unicos #########################
+if [ $(uname) = 'unicos' ] ;then
+  if [ "$DEBUG" != 'run' ] ;then
+    echo ' debug -----:namelists and/or FM files are copied on $workdir'
+    set -x
+    cp *.nam $workdir/.
+    cp *.des *.lfi $workdir/.
+  if [ "$DEBUGSCRIPT" != 'ON' ] ;then
+    set +x
+  fi
+  fi
+ # close the pipe with a fortran write
+  $MESONH/procedures/binaries/closepipe.exe
+ # is the transfer script still running ?
+  wait $numprocess
+ # test of the conditions of the execution's end
+  if [ -f FILEDMP ] ;then
+    echo -- you may execute "mtdump -f sync FILEDMP"
+    echo to see the multi-tasking sequence
+    mv FILEDMP $workdir/$BIBEXEC.FILEDMP
+  fi
+  if [ -f flow.data ] ;then
+    echo -- you may execute "floview \$workdir/$JOBNAME.flow"
+    echo to see the flowtrace of this execution
+    mv flow.data $workdir/$BIBEXEC.flow
+  fi
+  if [ -f prof.data ] ;then
+    echo -- you may execute "profviewcome \$workdir/$JOBNAME"
+    echo to see the performance of this execution
+    mv prof.data $workdir/$BIBEXEC.prof
+  fi
+fi
+#
+###### end of specific Cray unicos #########################
+echo --
+echo -- standard output of the different models
+echo --
+for i in $TMPDIR/execdir/OUTPUT* ; do
+  $FOLDONW $i $OPFOLDO > $i.new
+  if [ -s $i.new ] ;then
+    mv $i.new $i
+  fi
+  echo  -------- output : $i
+  cat $i
+done
+echo =========================================
+echo --
+echo -- destroy all the files which are no longer useful in $TMPDIR/execdir
+echo -- before recopying the most interesting in OUTDIR
+set -x
+rm -f *.nam OUTPUT* fujitransfer.x *tty*
+# destroy the input FM files
+set +x
+LISTRM="$LISTRM dayfile$$"
+lirmsz=$(echo $LISTRM | wc -c)
+if [ "$lirmsz" -lt 2000 ] ;then
+  echo "LISTRM=$LISTRM"
+else
+  echo LISTRM is too long for one line: $lirmsz characters
+fi
+for z in $LISTRM ;do
+  rm -f $z
+done
+if [ "$DIRLISTRM" ] ;then
+  echo "DIRLISTRM=$DIRLISTRM"
+  rm -rf $DIRLISTRM
+fi
+if [ "$DEBUGSCRIPT" = 'ON' ] ;then
+  set -x
+fi
+echo --
+echo -- save all the files which are still here in $TMPDIR/execdir
+echo --
+ls -l
+######################FUJI###########################
+for i in * ;do
+  if [ -s $i -a "$i" != 'core' ] ;then
+    if [ -d $i ] ;then
+       # same action in this directory for all the files
+      for j in $i/* ;do
+        if [ -s $j -a "$j" != 'core' ] ;then
+          chmod 660 $j
+          cat $j > $workdir/$(basename $j)
+          if [ $? -ne 0 ] ;then
+            echo '==== unpossible to save on $workdir'
+            if [ "$OUTHOST" = 'archiv' ] ;then
+              DISSUPC $j $LOGNAME $j binary 30
+            fi
+          else
+            echo ==== $j saved on' $workdir'
+            rm $j
+          fi
+        fi
+      done
+    else
+       # file name
+      case $(hostname) in
+        lx*|po*|uqbar*|zahir*) xiffus='' ; woutdir=$OUTDIR ;;
+        *) xiffus='_execdir'; woutdir=$workdir/$OUTDIR ;;
+      esac
+      if [ "$OUTHOST" != 'archiv' ] ;then
+        echo execution option without archiv : no save on STORAGE
+      else
+        echo "***********************************************"
+        echo "* WARNING no common transfer, save on STORAGE *"
+        echo "***********************************************"
+        DISSUPC $i $(logname) ${OUTDIR}${i}$xiffus binary 30
+      fi
+      cat $i > ${woutdir}${i}$xiffus
+      if [ $? -ne 0 ] ;then
+        echo '==== unpossible to save on $workdir'
+      else
+        echo ==== $i saved on $workdir with special name
+        rm $i
+      fi
+    fi
+  fi
+done
+#account
+eoj_pr

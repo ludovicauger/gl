@@ -48,7 +48,7 @@ mv namprov12 fort.4
 
 rm -f namprov*
 
-CDTG=$( $BINDIR/mandtg $DTG + $MLL )
+CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 # Input geometry

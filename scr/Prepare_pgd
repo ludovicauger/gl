@@ -1,0 +1,60 @@
+#!/bin/ksh
+
+#  Building of the surfex climate file for 
+#  the requested domain
+#
+
+set -ax
+
+cd $WRK/cli || exit
+
+######################################
+# Check if the climate file(s) exist #
+######################################
+ 
+if [[ -s ${CLIMDIR}/PGD.lfi ]]
+then
+ echo "Surfex climate file found... exit Prepare_pgd"
+ exit
+fi 
+
+######################################
+# No climate file found, check CLIMDIR
+######################################
+
+[[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
+
+# Create a script needed for PGD generation.
+
+cp $SCRDIR/outprep_pgd pgd_gen_tmp
+
+sed "s/DOMAIN/$DOMAIN/g"              pgd_gen_tmp   > pgd_gen_tmp2
+sed "s/XLAT0=LAT0/XLAT0=$LAT0/g"      pgd_gen_tmp2  > pgd_gen_tmp3
+sed "s/XLON0=LON0/XLON0=$LON0/g"      pgd_gen_tmp3  > pgd_gen_tmp4
+sed "s/XLATCEN=LATC/XLATCEN=$LATC/g"  pgd_gen_tmp4  > pgd_gen_tmp5
+sed "s/XLONCEN=LONC/XLONCEN=$LONC/g"  pgd_gen_tmp5  > pgd_gen_tmp6
+sed "s/NIMAX=NDLUXG/NIMAX=$NDLUXG/g"  pgd_gen_tmp6  > pgd_gen_tmp7
+sed "s/NJMAX=NDGUXG/NJMAX=$NDGUXG/g"  pgd_gen_tmp7  > pgd_gen_tmp8
+sed "s/XRPK=SINLAT0/XRPK=$SINLAT0/g"  pgd_gen_tmp8  > pgd_gen_tmp9
+sed "s/XBETA=ROT/XBETA=$ROT/g"        pgd_gen_tmp9  > pgd_gen_tmp10
+sed "s/GSIZE/$GSIZE/g"                pgd_gen_tmp10 > pgd_gen
+
+rm -f pgd_gen_tmp*
+chmod 750 pgd_gen
+
+./pgd_gen
+
+DATADIR=${TEMP}/SURFFILES
+if [[ ! -s ${DATADIR}/${DOMAIN}.lfi ]]
+then
+ echo "Surfex climate file (${DOMAIN}.lfi) generation failed... exit Prepare_pgd"
+ exit
+fi 
+
+echo "Moving the PGD-file to "${CLIMDIR}
+mv ${DATADIR}/${DOMAIN}.lfi ${CLIMDIR}/PGD.lfi
+
+rm -f pgd_gen
+
+exit
+
