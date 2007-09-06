@@ -20,7 +20,6 @@
    NOZOCL=2,
    NRADFR=15,
    NSW=6,
-   LSRTM=.FALSE.,
  /
  &NAIMPO
  /
@@ -46,17 +45,14 @@
  &NAMCFU
    LCUMFU=.TRUE.,
    LFR=.TRUE.,
-   LRAYD=.FALSE.,
    LNEBTT=.TRUE.,
    LNEBPAR=.TRUE.,
    LFSF=.TRUE.,
-   LFSOIL=.FALSE.,
-   LFPLC=.TRUE.,
-   LFPLCG=.TRUE.,
-   LFPLCH=.TRUE.,
    LFPLS=.TRUE.,
    LFPLSG=.TRUE.,
    LFPLSH=.TRUE.,
+   LRAYD=.TRUE.,
+   LRAYS=.TRUE.,
  /
  &NAMCHET
  /
@@ -342,7 +338,7 @@
    LAERODES=.TRUE.,
  /
  &NAMPHY0
-   ALMAV=400.,
+   ALMAV=300.,
    BEDIFV=0.05,
    ECMNP=3000.,
    GCCSV=0.,
@@ -351,11 +347,14 @@
    GCVALFA=4.5E-05,
    GCVBETA=0.2,
    GCVMLT=0.00016,
-   GCVNU=5.E-05,
+   GCVNU=2.5E-05,
    GCVPSI=1.,
    GDDEVA=0.25,
    GDDSDE=0.5,
    GWDCD=6.,
+   HUCOE=0.5,
+   HUTIL=1.8,
+   QSSC=400.,
    SCO=-20.,
    TDDGP=0.8,
    TENTR=2.5E-06,
@@ -366,20 +365,20 @@
    USURICE=0.5,
    USURICL=1.,
    USURID=0.1,
-   VZ0CM=1.0E-4,
+   VZ0CM=1.5E-04,
    RCVEVAP=0.25,
    GCVPSIE=1.,
    USURIDE=0.25,
-   QSSUSC=15.,
+   QSSUSC=0.75,
+   QSUSXC=0.0002,
+   QSUSXS=0.0003,
    REVGSL=15.,
-   XMINLM=500.,
-   XMAXLM=4000.,
-   RICRLM=0.5,
-   XBLM=8.5,
-   EDK=5.,
-   XKLM=0.6,
-   QSNEBC=-1.,
-   GRCVPP=2.,
+   QSSUSS=0.4,
+   QSSUSV=250.,
+   QXRAL=130.,
+   QXRDEL=0.49,
+   QXRR=0.25,
+   QXRHX=0.99,
  /
  &NAMPHY1
    GCGEL=3.E-5,
@@ -388,17 +387,14 @@
    GNEIMXS=1.8,
    ALBMIN=0.65,
    ALCRIN=0.75,
-   RCTVEG(3)=0.8E-05,
-   RCTVEG(4)=0.8E-05,
-   EMMGLA=0.98,
-   EMMMER=0.99,
+   RCTVEG(3)=1.2E-05,
+   RCTVEG(4)=1.0E-05,
  /
  &NAMPHY2
    LRAFTUR=.TRUE.,
    XMULAF=-1.85,
    LMULAF=.TRUE.,
    XDAMP=1.,
-   FACRAF=10.,
  /
  &NAMPHY3
  /
@@ -454,6 +450,13 @@
  &NAMTLEVOL
  /
  &NAMTOPH
+   XDRMTK=6.E-07,
+   XDRMTP=800.,
+   XDRMUK=3.E-07,
+   XDRMUP=800.,
+   ETCVIM=5000.,
+   ETPLUI=5000.,
+   ETNEBU=5000.,
  /
  &NAMTRAJP
  /
@@ -481,7 +484,15 @@
  /
  &NAMXFU
    LXFU=.TRUE.,
-   LXCLS=.TRUE.,
+   LXPLS=.TRUE.,
+   LXPLSG=.TRUE.,
+   LXTTCLS=.TRUE.,  
+   LXCLS=.TRUE.,  
+   LXQCLS=.TRUE.,  
+   LXR=.TRUE.,
+   LXNEBTT=.TRUE.,
+   LXNEBPA=.TRUE.,
+   LXSOIL = .TRUE.,
  /
  &NAPHLC
  /
