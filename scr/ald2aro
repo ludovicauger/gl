@@ -25,7 +25,7 @@ MLL=`perl -e "printf('%3.3i', '$1')"`
 
 # Update namelist
 
-cp $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default namprov
+sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default > namprov
 
 # NAMFPD
 sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
@@ -90,7 +90,7 @@ rm -f PXALAD* ncf927  BD_NODE* lola_* fort.4
 
 if [[ $MLL -eq 0 ]] ; then
 
-  cp $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default namprov
+  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default > namprov
 
 # NAMFPD
   sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2

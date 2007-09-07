@@ -51,8 +51,7 @@ fi
 
 
 # Update namelist
-cp $NAMDIR/namelist_${CY}_pp${FLAG}_default namprov || exit
-
+sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_pp${FLAG}_default > namprov || exit
 
 
 # NAMFPC settings
