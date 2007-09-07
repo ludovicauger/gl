@@ -43,8 +43,8 @@ subroutine gl2ll(kglatno,kglonno,kpe,klolatno,klolonno)
 !----------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,NLSTLAT
-USE YOMCT0   , ONLY : NPRGPNS  ,NPRGPEW
+USE YOMMP    , ONLY : NSTA     ,NONL     ,NPTRFRSTLAT,NFRSTLAT ,NLSTLAT ,NGPSET2PE
+USE YOMCT0   , ONLY : N_REGIONS   ,N_REGIONS_NS
 
 IMPLICIT NONE
 
@@ -58,14 +58,13 @@ INTEGER(KIND=JPIM) :: iaset, ibset, iend, ifirst, igl1, igl2, igloff, ist, ja, j
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "set2pe.intfb.h"
 
 !----------------------------------------------------------------------
 ! find first a-set
 
 IF (LHOOK) CALL DR_HOOK('GL2LL',0,ZHOOK_HANDLE)
 iaset=1
-do ja=1,nprgpns
+do ja=1,N_REGIONS_NS
   igloff=nptrfrstlat(ja)
   if(ja > 1) then
     if(nlstlat(ja-1) == nfrstlat(ja)) then
@@ -73,7 +72,7 @@ do ja=1,nprgpns
       if(kglatno > ifirst) then
         iaset=ja
       elseif (kglatno == ifirst) then
-        do jb=1,nprgpew
+        do jb=1,N_REGIONS(ja)
           if(nonl(igloff,jb) > 0.and.nsta(igloff,jb) <= kglonno) iaset=ja
         enddo
       endif
@@ -92,7 +91,7 @@ igl1  =nfrstlat(iaset)
 igl2  =nlstlat(iaset)
 do jgl=igl1,igl2
   if(jgl == kglatno) then
-    do jb=1,nprgpew
+    do jb=1,N_REGIONS(iaset)
       ist=nsta(igloff+jgl-igl1,jb)
       iend=nsta(igloff+jgl-igl1,jb)+nonl(igloff+jgl-igl1,jb)-1
       if(kglonno >= ist.and.kglonno <= iend) then
@@ -103,13 +102,13 @@ do jgl=igl1,igl2
   endif
 enddo
 
-if(iaset <= 0.or.iaset > nprgpns.or.ibset <= 0 &
- & .or.ibset > nprgpew) call abor1('gl2ll : error')  
+if(iaset <= 0.or.iaset > N_REGIONS_NS.or.ibset <= 0 &
+ & .or.ibset > N_REGIONS(iaset)) call abor1('gl2ll : error')  
 klolatno=kglatno-nfrstlat(iaset)+1
 
 !     find the PE that owns the grid point
 
-call set2pe(kpe,iaset,ibset,0,0)
+kpe=NGPSET2PE(iaset,ibset)
 
 IF (LHOOK) CALL DR_HOOK('GL2LL',1,ZHOOK_HANDLE)
 end subroutine gl2ll

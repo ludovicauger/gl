@@ -32,7 +32,9 @@ USE PARKIND1 , ONLY : JPIM, JPRB
 USE YOMHOOK  , ONLY : LHOOK, DR_HOOK
 USE YOMLUN   , ONLY : NULOUT, NULERR
 USE YOMLIMB  , ONLY : Y_LIMBGRP_TABLE, NLIMBGRP,  &
-  &  IRTLIMB_LIST, NRTLIMB_LIST, MSENSOR_MIPAS, MSENSOR_MLS
+  &  IRTLIMB_LIST, NRTLIMB_LIST, MSENSOR_MIPAS, MSENSOR_MLS, &
+  &  MMETOP_1,MMETOP_2,MMETOP_3,MCHAMP,MGRACE_A,MGRACE_B, &
+  &  MCOSMIC_1,MCOSMIC_2,MCOSMIC_3,MCOSMIC_4,MCOSMIC_5,MCOSMIC_6    
 USE YOMANCS  , ONLY : NMDI
 USE YOMCOCTP , ONLY : NLIMB, CCMOOTP, NGPSRO, NLRAD
 USE YOMDIMO  , ONLY : JPXVAR
@@ -218,7 +220,63 @@ DO J=1,NLIMBGRP
       ENDIF
     ENDDO
   ELSEIF ( Y_LIMBGRP_TABLE(J)%codetype == NGPSRO ) THEN
-    JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'
+!!!    JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'
+
+!
+! setting the GPSRO names in the JOT tables
+!
+
+    SELECT CASE (Y_LIMBGRP_TABLE(J)%bufrsatid)  
+    CASE (MMETOP_1)
+    
+      JOT(NLIMB)%jost(J)%sname(1:8) = 'METOP-1 '
+      JOT(NLIMB)%jost(J)%sname(18:24) = 'SENSOR='              
+      JOT(NLIMB)%jost(J)%sname(25:28) = 'GRAS'   
+       
+    CASE (MMETOP_2)
+    
+      JOT(NLIMB)%jost(J)%sname(1:8) = 'METOP-2 '
+      JOT(NLIMB)%jost(J)%sname(18:24) = 'SENSOR='              
+      JOT(NLIMB)%jost(J)%sname(25:28) = 'GRAS'   
+       
+    CASE (MMETOP_3)
+    
+      JOT(NLIMB)%jost(J)%sname(1:8) = 'METOP-3 '
+      JOT(NLIMB)%jost(J)%sname(18:24) = 'SENSOR='              
+      JOT(NLIMB)%jost(J)%sname(25:28) = 'GRAS'   
+
+    CASE (MCHAMP)
+      JOT(NLIMB)%jost(J)%sname(1:5)  = 'CHAMP'           
+
+    CASE (MGRACE_A)
+      JOT(NLIMB)%jost(J)%sname(1:7)  = 'GRACE-A'           
+
+    CASE (MGRACE_B)
+      JOT(NLIMB)%jost(J)%sname(1:7)  = 'GRACE-B'           
+
+    CASE (MCOSMIC_1)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-1'           
+
+    CASE (MCOSMIC_2)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-2'           
+
+    CASE (MCOSMIC_3)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-3'           
+
+    CASE (MCOSMIC_4)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-4'           
+
+    CASE (MCOSMIC_5)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-5'           
+
+    CASE (MCOSMIC_6)
+      JOT(NLIMB)%jost(J)%sname(1:8)  = 'COSMIC-6'           
+
+    CASE DEFAULT 
+      JOT(NLIMB)%jost(J)%sname(1:5)  = 'GPSRO'
+    
+    END SELECT    
+
   ENDIF
 
 ENDDO

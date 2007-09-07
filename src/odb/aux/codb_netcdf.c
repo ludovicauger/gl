@@ -194,15 +194,13 @@ void codb_open_netcdf_(int *ncid,
   int stat = NC_NOERR;
   int write_mode;
   char *truename = NULL;
-  DECL_FTN_CHAR(filename);
   DECL_FTN_CHAR(mode);
 
   (void) check_debug_mode();
 
-  ALLOC_FTN_CHAR(filename);
   ALLOC_FTN_CHAR(mode);
 
-  truename = IOtruename(p_filename);
+  truename = IOtruename(filename,&filename_len);
   write_mode = (*p_mode == 'w' || *p_mode == 'W');
 
   if (write_mode) {
@@ -219,7 +217,6 @@ void codb_open_netcdf_(int *ncid,
 
   FREE(truename);
 
-  FREE_FTN_CHAR(filename);
   FREE_FTN_CHAR(mode);
 }
 

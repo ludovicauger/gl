@@ -61,7 +61,7 @@ void tb(const char *name, const char *defname,
   }
 }
 
-main()
+int main()
 {
   tb("undef","UNDEF",0,0,0,0x0,0x0);
 
@@ -106,5 +106,5 @@ main()
   tb("","" ,0,,,0x0,0x);
   */
 
-
+  return 0;
 }

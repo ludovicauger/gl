@@ -46,11 +46,11 @@ USE YOMMASK  , ONLY : LSLONDEM
 !        - KDGENL     : No. of latitude rows for which this process has grid points
 !        - KLOENG     : Number of grid points per latitude
 !        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
-!                        i.e. kfrstloff=kfrstlat(myseta)-1
+!                        i.e. kfrstloff=kfrstlat(my_region_ns)-1
 !        - KYFRSTACTLAT: first actual lat on this PE in grid-point space,
-!                        it is kfrstlat(myseta)
+!                        it is kfrstlat(my_region_ns)
 !        - KYLSTACTLAT : last actual lat on this PE in grid-point space,
-!                        it is klstlat(myseta)
+!                        it is klstlat(my_region_ns)
 !        - KFIXFLD    : description of 'fixed' fields (not used)
 !        - KMASK2     : Mask2 for on demand-comms (not used)
 

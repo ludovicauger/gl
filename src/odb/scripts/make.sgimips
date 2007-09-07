@@ -44,14 +44,7 @@ YACCLEX_LIBS=-lgen -lm
 LDMAG=$(LDFC)
 MAGLIB=\
 -L/usr/local/apps/Magics/current/lib -lmagGL -lMvDevices -lftn -lfortran -lm \
--L$(ROOTDIR) -lemos
-
-#ECLIB=/usr/local/lib/libec.R32.D64.I32.a
-#ECLIB=-lec
-ECLIB=-L$(ROOTDIR) -lec
-#EMOSLIB=-L/usr/local/lib -lemos_r8
-#EMOSLIB=-lemos_r8
-EMOSLIB=-L$(ROOTDIR) -lemos
+-L$(ROOTDIR) -lodbemos
 
 #-- X-windows
 XWLIBS=-woff 1164 -lXm -lXt -lX11

@@ -53,7 +53,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE YOMMP    , ONLY : MYPROC 
-USE MPL_MODULE
 
 !     ------------------------------------------------------------------
 
@@ -96,8 +95,6 @@ IF (MYPROC == 1) THEN
   CALL DIWRGRID_SURF_EXT(1,KCOUNTW,1,NGPTOTG,PGPG(1))
 
 ENDIF
-
-!CALL MPL_BARRIER(CDSTRING='WRGP_SURF:')
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('WRGP_SURF',1,ZHOOK_HANDLE)

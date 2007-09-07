@@ -83,6 +83,7 @@ INTEGER(KIND=JPIM) :: MP        ! Basic field "pointer"
 INTEGER(KIND=JPIM) :: MPL       ! zonal derivative "pointer"
 INTEGER(KIND=JPIM) :: MPM       ! Meridional derivative "pointer"
 INTEGER(KIND=JPIM) :: MP9       ! Basic field "pointer" t-dt
+INTEGER(KIND=JPIM) :: MP9_PH    ! Basic field "pointer" for Physics
 INTEGER(KIND=JPIM) :: MP1       ! Basic field "pointer" t+dt
 INTEGER(KIND=JPIM) :: MP5       ! Basic field "pointer" trajectory
 INTEGER(KIND=JPIM) :: MP5L      ! zonal derivative "pointer" trajectory
@@ -91,6 +92,7 @@ INTEGER(KIND=JPIM) :: MPSLP     ! Basic field "pointer" physics
 INTEGER(KIND=JPIM) :: MPSP      ! Basic field "pointer" spectral space
 INTEGER(KIND=JPIM) :: MP_SPL    ! Basic field "pointer" spline interpolation
 INTEGER(KIND=JPIM) :: MP_SL1    ! Basic field "pointer" in SLBUF1
+INTEGER(KIND=JPIM) :: MP_SLX    ! Basic field "pointer" in SLBUF1 for CPG_PT
 INTEGER(KIND=JPIM) :: MPPT      ! Physics tendency "pointer"
 INTEGER(KIND=JPIM) :: MPPC      ! Predictor/corrector auxiliary array "pointer"
 

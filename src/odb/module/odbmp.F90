@@ -215,6 +215,10 @@ END SUBROUTINE ODBMP_abort
 
 
 SUBROUTINE ODBMP_init(LDsync)
+
+#ifdef USE_8_BYTE_WORDS
+  Use mpi4to8, Only : MPI_INITIALIZED => MPI_INITIALIZED8
+#endif
 USE MPL_MODULE
 implicit none
 logical, intent(in), optional :: LDsync
@@ -227,7 +231,7 @@ if (first_time) then
   if (MPL_NUMPROC == -1) then
     !-- Thanks to Andreas Rhodin, DWD 27/08/2004
     CALL MPI_INITIALIZED (LLinit, rc) ! A direct call to MPI-routine, not via MPL ;-(
-    CALL MPL_INIT(KUNIT=0) ! Regardless of LLinit, still need to get ECMWF MPL local variables in sync
+    CALL MPL_INIT(LDINFO=.FALSE.) ! Regardless of LLinit, still need to get ECMWF MPL local variables in sync
     mp_initialized_here = .not.LLinit
   endif
   ODBMP_nproc = MPL_NPROC()

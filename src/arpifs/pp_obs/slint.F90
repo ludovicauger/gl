@@ -119,6 +119,7 @@ SUBROUTINE SLINT(&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     2004-Nov F. Vana     : update arguments of (E)LASCAW
 !     05-12-16 S.Saarinen  : Made sure that all directives !$OMP start from the 1st column
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,12 +127,12 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,NDGENG   ,NDGENL   ,NDGLG    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   ,&
  & NDGSAH   ,NDGENH     
-USE YOMDPHY  , ONLY : NVCLIV
 USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LRPLANE  ,LCASIG, NPROC
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,R4JP
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
+USE SURFACE_FIELDS, ONLY : YSD_VVD
 USE YOMSC2   , ONLY : NSLWIDE  ,NFLDOBB1
 USE YOMOBS   , ONLY : NOBSHOR  ,LSLREJ
 USE YOMPHY   , ONLY : LSOLV
@@ -923,7 +924,7 @@ IF ( LSOLV ) THEN
 
 !*       5.11.4 G*THERMAL ROUGHNESS LENGTH
 
-  IF (NVCLIV >= 8) THEN
+  IF (YSD_VVD%NUMFLDS >= 8) THEN
     CALL LAIDLIOBS(KASLB1,KPROMB,1,KPROMB,1,  1,&
      & IFLDN,IFLDX,&
      & ZDSLAT,ZDSLON(1,1,1),IL0ULI,&

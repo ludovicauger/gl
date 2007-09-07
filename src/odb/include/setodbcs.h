@@ -13,10 +13,11 @@
 
 #else 
 
-/* Add new, automatically supported ARCH's here after 
-   checking their implementation on TCP/IP & IPv4 communication */
+/* Add new ARCH here (defined(ARCH)) after checking their implementation on 
+   TCP/IP & IPv4 communication exists.
+   The new ARCH will then be automatically supported */
 
-#if defined(RS6K) || defined(LINUX) || defined(SGI) || defined(HPPA)
+#if defined(LINUX) || defined(RS6K) || defined(SUN4) || defined(HPPA) || defined(SGI)
 #define TEST_ODBCS 1
 #else
 #define TEST_ODBCS 0

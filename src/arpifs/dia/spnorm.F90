@@ -7,8 +7,7 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,&
  & NFD2D    ,NFC2D    ,NFLSUR   ,&
  & NUMP     ,NSPECG   ,NSPEC2
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPHV     ,&
- & SPSP     ,SPOR    ,SPGFL  ,SPT, SPQ, SPO3
-USE YOMSPJB  , ONLY : SPVORJB  ,SPDIVJB  ,SPTJB, SPSPJB, SPQJB, SPO3JB
+ & SPSP     ,SPOR    ,SPGFL
 USE YOMCT0   , ONLY : NSTOP    ,NSPPR    ,NPROC    ,LNHDYN   ,&
  & LREFOUT  ,LREFGEN  ,LELAM  
 USE YOMCT3   , ONLY : NSTEP
@@ -163,8 +162,6 @@ REAL(KIND=JPRB) :: ZDDIF, ZDIV1, ZDIVAVE, ZEPS, ZERROR, ZKDIF,&
  & ZSRREF, ZSTDIF, ZSTREF, ZSVDIF, ZSVREF, ZTDIF, &
  & ZTHET, ZGFLQ, ZVDIF, ZVOR1, ZVORAVE  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB),ALLOCATABLE :: ZAVEVOR(:,:),ZAVEDIV(:,:),ZAVET(:,:), &
-                             & ZAVEQ(:,:), ZAVEO3(:,:), ZAVESP(:)
 
 !     Orography norms are only calculated once and then saved
 
@@ -203,55 +200,7 @@ IF (LHOOK) CALL DR_HOOK('SPNORM',0,ZHOOK_HANDLE)
 !-- about what fields are available -- Mike F.
 
 IF (KINDPP==1) THEN
-  ALLOCATE (ZAVEVOR(SIZE(SPVOR,1),SIZE(SPVOR,2)))
-  ALLOCATE (ZAVEDIV(SIZE(SPDIV,1),SIZE(SPDIV,2)))
-  ALLOCATE (ZAVET  (SIZE(SPT  ,1),SIZE(SPT  ,2)))
-  ALLOCATE (ZAVEQ  (SIZE(SPQ  ,1),SIZE(SPQ  ,2)))
-  ALLOCATE (ZAVEO3 (SIZE(SPO3 ,1),SIZE(SPO3 ,2)))
-  ALLOCATE (ZAVESP (SIZE(SPSP ,1)))
-
-  ZAVEVOR(:,:)=SPVOR(:,:)
-  ZAVEDIV(:,:)=SPDIV(:,:)
-  ZAVET  (:,:)=SPT  (:,:)
-  ZAVEQ  (:,:)=SPQ  (:,:)
-  ZAVEO3 (:,:)=SPO3 (:,:)
-  ZAVESP (:)  =SPSP (:)
-    
-  IF (ASSOCIATED(SPVORJB)) THEN
-    SPVOR(:,:)=SPVORJB(:,:)
-  ELSE
-    SPVOR(:,:)=0.0_JPRB
-  ENDIF
-
-  IF (ASSOCIATED(SPDIVJB)) THEN
-    SPDIV(:,:)=SPDIVJB(:,:)
-  ELSE
-    SPDIV(:,:)=0.0_JPRB
-  ENDIF
-
-  IF (ASSOCIATED(SPTJB)) THEN
-    SPT  (:,:)=SPTJB  (:,:)
-  ELSE
-    SPT  (:,:)=0.0_JPRB
-  ENDIF
-
-  IF (ASSOCIATED(SPQJB)) THEN
-    SPQ  (:,:)=SPQJB  (:,:)
-  ELSE
-    SPQ  (:,:)=0.0_JPRB
-  ENDIF
-
-  IF (ASSOCIATED(SPO3JB)) THEN
-    SPO3 (:,:)=SPO3JB (:,:)
-  ELSE
-    SPO3 (:,:)=0.0_JPRB
-  ENDIF
-
-  IF (ASSOCIATED(SPSPJB)) THEN
-    SPSP (:)  =SPSPJB (:)
-  ELSE
-    SPSP (:)  =0.0_JPRB
-  ENDIF
+  CALL ABOR1('SPNORM: No SPNORM for Jb arrays.')
 ENDIF
 
 CALL GSTATS(12,0)
@@ -952,22 +901,6 @@ LLCOROG=.FALSE.
 CALL GSTATS(12,1)
 
 !     ------------------------------------------------------------------
-  IF (KINDPP==1) THEN
-
-    SPVOR(:,:)=ZAVEVOR(:,:)
-    SPDIV(:,:)=ZAVEDIV(:,:)
-    SPT  (:,:)=ZAVET  (:,:)
-    SPQ  (:,:)=ZAVEQ  (:,:)
-    SPO3 (:,:)=ZAVEO3 (:,:)
-    SPSP (:)  =ZAVESP (:)
-    
-    DEALLOCATE (ZAVEVOR)
-    DEALLOCATE (ZAVEDIV)
-    DEALLOCATE (ZAVET  )
-    DEALLOCATE (ZAVEQ  )
-    DEALLOCATE (ZAVEO3 )
-    DEALLOCATE (ZAVESP )
-  ENDIF
 
 !*      11.    Deallocations.
 !              --------------

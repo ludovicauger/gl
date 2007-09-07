@@ -460,39 +460,50 @@ END SUBROUTINE bator_initsoh
 
 !=============================================================
 
-SUBROUTINE bator_initlong(kdata,kctype,knbw,knbsup)
+SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
+
+! kcoobs   1 bloc bufr -> kcoobs observations
+! knbw = BUFR/GRIB : nb de wagon / observations
+!        OBSOUL : nb total de wagons -> -9 = pas défini 
+! kilw = longueur d'un wagon
+! kilsup = longueur des infos complémentaires 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kdata
+CHARACTER(len=8), INTENT(IN) :: kcdata
 CHARACTER(len=16),  INTENT(IN) :: kctype
-INTEGER(KIND=JPIM), INTENT(OUT) :: knbw,knbsup
+INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,knbw,kilw,kilsup
 
-knbw=0
+kcoobs=1 
+knbw=-9 ; kilw=5 
 
-if (kdata == 1) then   ! BUFR
+if (trim(kcdata) == 'OBSOUL') then 
+  kilsup=-999  ! format variable
+elseif (trim(kcdata) == 'BUFR') then 
+  kilsup=0
   select case (kctype)
     case ('airs')
-      knbw=324 ; knbsup=11
+      knbw=324 ; kilsup=11
     case ('aqua', 'amsua')
-      knbw=15 ; knbsup=10
+      knbw=15 ; kilsup=10
     case ('amsub')
-      knbw=5 ; knbsup=10
+      knbw=5 ; kilsup=10
     case ('hirs')
-      knbw=19 ; knbsup=10
+      knbw=19 ; kilsup=10
     case ('geowind')
-      knbw=2 ; knbsup=8
+      knbw=2 ; kilsup=8
     case ('sev')
-      knbw=8 ; knbsup=7
+      knbw=8 ; kilsup=7
     case ('qscat')
-      knbw=8 ; knbsup=4
-    case ('gpsro')
-      knbw=300 ; knbsup=2
+      knbw=8 ; kilsup=4
+    case ('gpsro') ! Allow for a maximum of 300 levels per profile.
+      knbw=1; kilw=7; kilsup=4; kcoobs=300
   end select
-elseif(kdata == 2) then   ! GRIB 
+elseif(trim(kcdata) == 'GRIB') then  
+  kilsup=0
   select case (kctype)
     case ('sev')
-      knbw=8 ; knbsup=12
+      knbw=8 ; kilsup=12
   end select
 endif
 

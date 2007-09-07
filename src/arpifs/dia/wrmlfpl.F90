@@ -48,15 +48,20 @@ SUBROUTINE WRMLFPL(CDCONF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       A.TOmpkins: 11-02-04 add TCLW, TCIW
 !       P. Viterbo  : 24-05-2004   Change surface units
+!       S. Serrar   : 26-09-2005 total column CO2 and SF6 added for postprocessing
+!       A. Dethof   : 15-Dec-05    Add total column GRG fields
+!       R. Engelen   : 02-Jun-06  : CO2 replaced by generic GHG
+!       S. Serrar    : 07-Sep-06  : post-process in lagged mode total columns
+!                                   for a few tracers
+!       JJMorcrette : 20060630   : MODIS Albedo
+!       JJMorcrette : 20060715  Desert dust climatological fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMMP    , ONLY : LSPLITOUT
-USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY :     NCONF    ,&
- & LFDBOP   ,LOBSC1  
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NCONF    ,LFDBOP   ,LOBSC1  
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMPHY   , ONLY : LMPHYS
 USE YOEPHY   , ONLY : LEPHYS
@@ -68,10 +73,12 @@ USE YOMGRB   , ONLY :                 &
  & NGRB10U  ,NGRB10V  ,NGRB2T   ,NGRB2D   ,&
  & NGRBSR   ,NGRBE    ,NGRBCCC  ,NGRBLCC  ,&
  & NGRBMCC  ,NGRBHCC  ,NGRBSRC  ,NGRBRO   ,NGRBTCO3 ,&
+ & NGRBTCGHG,NGRBTCTRAC,NGRBTCGRG,&
  & NGRBIEWS ,NGRBINSS ,NGRBISHF ,NGRBIE   ,&
  & NGRBCSF  ,NGRBLSF  ,NGRBFAL  ,NGRBFSR  ,NGRBFLSR ,&
  & NGRB149  ,NGRB150  ,NGRB153  ,NGRB154  ,NGRBBLH  ,&
- & NGRB241  ,NGRB242  ,NGRB249    
+ & NGRB241  ,NGRB242  ,NGRB249  ,NGRBSDFOR,&  
+ & NGRBALUVP,NGRBALUVD,NGRBALNIP,NGRBALNID
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMAFN   , ONLY : GFP_PHYDS
 USE YOMFPC   , ONLY :    MFPPHY   ,NFPPHY
@@ -166,11 +173,16 @@ IF ( LLPHY.AND..NOT.(LTWBGV.OR.LTWCGL).AND.&
          & (IGRIBCD == NGRBTCW ).OR.(IGRIBCD == NGRBTCWV).OR.&
          & (IGRIBCD == NGRBTCLW).OR.(IGRIBCD == NGRBTCIW).OR.&
          & (IGRIBCD == NGRBTCO3).OR.&
+         & ANY(IGRIBCD == NGRBTCGHG(:)).OR.ANY(IGRIBCD == NGRBTCTRAC(:)).OR.&
+         & ANY(IGRIBCD == NGRBTCGRG(:)).OR.&
          & (IGRIBCD == NGRB149).OR.(IGRIBCD == NGRB150).OR.&
          & (IGRIBCD == NGRB153).OR.(IGRIBCD == NGRB154).OR.&
          & (IGRIBCD == 194).OR.(IGRIBCD == NGRB241).OR.&
-         & (IGRIBCD == NGRB242).OR.(IGRIBCD == NGRB249))&
-         & THEN  
+         & (IGRIBCD == NGRB242).OR.(IGRIBCD == NGRB249).OR.&
+         & (IGRIBCD == NGRBSDFOR).OR.&
+         & (IGRIBCD == NGRBALUVP).OR.(IGRIBCD == NGRBALUVD).OR.&
+         & (IGRIBCD == NGRBALNIP).OR.(IGRIBCD == NGRBALNID) &
+         & ) THEN  
         IGGMAX = IGGMAX+1
         IGRIBIOGG(1,IGGMAX) = IGRIBCD
         IGRIBIOGG(2,IGGMAX) = 0
@@ -179,7 +191,7 @@ IF ( LLPHY.AND..NOT.(LTWBGV.OR.LTWCGL).AND.&
       ENDIF
       IF(IGRIBCD == NGRBBV ) LLBV=.TRUE.
     ELSE
-      WRITE(NULOUT,'(A,I3.3)')&
+      WRITE(NULOUT,'(A,I6.6)')&
        & ' FIELD IN BUFFER BUT PP NOT REQUESTED ...',IGRIBCD             
     ENDIF
 

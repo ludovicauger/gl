@@ -27,12 +27,12 @@ static char program[]="mr2d_create";
 
 #define FLAGS "ADe:hi:n:o:p:r:vVw:"
 
-#define CHECK_ERROR(f,n) if (rc != (n)) { perror(f); exit(1); }
+#define CHECK_ERROR(f,n) if (rc != (n)) { perror(f); return(1); }
 
 
 #define mr2d_create main
 
-mr2d_create(int argc, char *argv[])
+int mr2d_create(int argc, char *argv[])
 {
   int rc, fs;
   FILE *fp_out;
@@ -128,7 +128,7 @@ mr2d_create(int argc, char *argv[])
 
   if (errflg) {
     fprintf(stderr,"%s\n",USAGE);
-    exit(errflg);
+    return(errflg);
   }
 
   numchunks = nfiles;
@@ -140,7 +140,7 @@ mr2d_create(int argc, char *argv[])
 
   if (!fp_out) {
     perror(outfile);
-    exit(1);
+    return(1);
   }
 
   /* Obtain input file sizes */
@@ -242,7 +242,7 @@ mr2d_create(int argc, char *argv[])
     fp_in = fopen(file,"r");
     if (!fp_in) {
       perror(file);
-      exit(1);
+      return(1);
     }
 
     if (readbufsize == -1) readbufsize = datasize;
@@ -277,6 +277,6 @@ mr2d_create(int argc, char *argv[])
   FREE(index);
   FREE(chunk);
 
-  exit(0);
+  return(0);
 }
 

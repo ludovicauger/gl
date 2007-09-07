@@ -1,3 +1,5 @@
+!OPTION! -Nfusion -O nounroll -O reorderrange=bblock
+!OPTION! -pvctl noloopfusion -pvctl nocollapse -pvctl noouterunroll
 SUBROUTINE ECSET(KTSLOTNO,KOBTOT,KOFFTOT)
 
 !**** *ECSET* - PREPARATION OF THE NON-CORRELATED OBSERVATION SETS.
@@ -52,7 +54,7 @@ USE YOMOBSET , ONLY : MTYPOB   ,MLNSET   ,NSETOT   ,MMXBDY   ,MTSLSET
 USE YOMOBSET_THSAFE
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
  & NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,&
- & NSCATT   ,NLIMB  
+ & NSCATT   ,NRADAR, NLIMB  
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE YOMCOSJO , ONLY : LTC
@@ -181,7 +183,8 @@ ITYPLIST( 7)=NPILOT   ; INGRP( 7)=1
 ITYPLIST( 8)=NTEMP    ; INGRP( 8)=1
 ITYPLIST( 9)=NSATEM   ; INGRP( 9)=NSATGRP
 ITYPLIST(10)=NLIMB    ; INGRP(10)=NLIMBGRP
-ILISTLEN=10
+ITYPLIST(13)=NRADAR   ; INGRP(13)=1
+ILISTLEN=13
 
 !*          1.3   The bins are charaterized by their ObsType/Group combination
 !                 These will be called BinTags in the following
@@ -215,6 +218,8 @@ INSETOT=0
 !                 If bin contains more than NMXLEN data it is subdivided
 
 DO JOTP=1,ILISTLEN
+! modification e.wattrelot
+  IF (JOTP == 11 .OR. JOTP == 12) CYCLE ! DO JOTP=1,ILISTLEN -loop
   IOTP=ITYPLIST(JOTP)
   DO JT=1,INUMTSL
     IF (JEND(JT) - JSTA(JT) + 1 <= 0) CYCLE ! DO JT=1,INUMTSL -loop
@@ -302,7 +307,8 @@ ENDDO
 !WRITE(NULOUT,*) '  '
 !DO JSET = 1 , NSETOT
 !  WRITE(NULOUT,*) ' PAQUET NO ',JSET,',  TYPE NO ',MTYPOB(JSET),&
-!   &',  CONTIENT ',MLNSET(JSET),' OBS','   MMXBDY(',JSET,')=',MMXBDY(JSET)
+!   &',  CONTIENT ',MLNSET(JSET),' OBS','   MMXBDY(',JSET,')=',MMXBDY(JSET),&
+!   &'type dobservation',MOD(MTYPOB(JSET),100)
 !ENDDO
 
 DEALLOCATE(JSTA,JEND)

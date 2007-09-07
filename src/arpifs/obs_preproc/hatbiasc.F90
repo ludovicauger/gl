@@ -89,6 +89,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KMISS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMISS 
 REAL(KIND=JPRB)  :: ZGT
 character(len=5) :: CLHILF
+logical          :: LLSOLAR,LLHOMOGEN
 character(len=5) :: CLIDENT
 
 character(len=5), save :: CLera40 = 'UNDEF',CLsolar= 'UNDEF',CLhomogen= 'UNDEF'
@@ -109,17 +110,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('HATBIASC',0,ZHOOK_HANDLE)
 IF(CDPAR == 'TEMPR')   THEN
   if (CLera40 == 'UNDEF') call getenv('OBPATH',CLera40)
-  if (CLera40 == 'era40') then
-    if (CLsolar == 'UNDEF') call getenv('RSBIAS_SOLAR',CLsolar)
-    if (CLhomogen == 'UNDEF' ) call getenv('RSBIAS_HOMOGEN',CLhomogen)
-    WRITE(*,*) CLsolar,CLhomogen
-    if (CLhomogen(1:2) /= 'ON' .and. CLsolar(1:2) /= 'ON' ) then
-      CALL ABOR1('hatbiasc: Neither Clhomogen nor CLsolar set to ON')
+  if (CLsolar == 'UNDEF') call getenv('RSTBIAS_SE',CLsolar)
+  if (CLhomogen == 'UNDEF' ) call getenv('RSTBIAS_TS',CLhomogen)
+  LLHOMOGEN=CLhomogen(1:4) == 'true'
+  LLSOLAR=CLsolar(1:4) == 'true'
+  WRITE(*,*) CLhomogen,CLsolar,LLHOMOGEN,LLSOLAR
+
+  if (CLera40 == 'era40' .OR. LLHOMOGEN) then
+    if (.not. (LLHOMOGEN .OR. LLSOLAR) ) then
+      CALL ABOR1('hatbiasc: Neither RSTBIAS_SE nor RSTBIAS_TS set to true')
     endif
     CLHILF  = CDIDENT(4:8)
     CALL BIASCOR_era40(LDBC,KST,PSPP,PST,PSTNBC,&
      & CLHILF,KIY,KIM,KID,KIH,PLAT,PLONG,KRSTYP,&
-     & KMISS,PMISS,CLsolar,CLhomogen)  
+     & KMISS,PMISS,LLSOLAR,LLHOMOGEN)  
   else
     IF(LRSTBIAS_ODB) THEN
       CALL BIASCOR_ODB(LDBC,KST,PSPP,PST,PSTNBC,&

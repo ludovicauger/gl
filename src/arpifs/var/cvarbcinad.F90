@@ -32,6 +32,7 @@ SUBROUTINE cvarbcinad
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
 USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM, JPMXNPARAM
+USE YOMVAR, ONLY : LREPRO4DVAR
 USE mpl_module
 
 IMPLICIT NONE
@@ -50,7 +51,7 @@ DO jg = 1, NOBGROUP
   zparams(ibeg:iend) = YVARBC(jg)%APARAMS
   ibeg = iend + 1
 ENDDO
-CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.true.,CDSTRING='CVARBCINAD:')
+IF(.NOT.LREPRO4DVAR)CALL MPL_ALLREDUCE(zparams, 'sum', ldreprod=.true.,CDSTRING='CVARBCINAD:')
 ibeg = 1
 DO jg = 1, NOBGROUP
   iend = ibeg + YVARBC(jg)%NPARAM - 1

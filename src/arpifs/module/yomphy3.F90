@@ -107,12 +107,8 @@ SAVE
 !   FCM_DEL_D(2)    : Critical value of delta0 for computation of c_scat.
 !   FCM_MU_A(2)     : Exponent mu for computation of c_abs.
 !   FCM_MU_D(2)     : Exponent mu for computation of c_scat.
-!   FCM_N_AI(2)     : Scaling exponent for iwc in k_abs.
-!   FCM_N_AL(2)     : Scaling exponent for lwc in k_abs.
-!   FCM_N_DI(2)     : Scaling exponent for iwc in k_scat.
-!   FCM_N_DL(2)     : Scaling exponent for lwc in k_scat.
-!   FCM_N_GI(2)     : Scaling exponent for iwc in g.
-!   FCM_N_GL(2)     : Scaling exponent for lwc in g.
+!   FCM_N_I         : Scaling exponent for iwc.
+!   FCM_N_L         : Scaling exponent for lwc.
 !   FCM_P_AI(2,0:3) : Pade coefficients in numerator for k_abs, ice.
 !   FCM_P_AL(2,0:3) : Pade coefficients in numerator for k_abs, liquid.
 !   FCM_P_DI(2,0:3) : Pade coefficients in numerator for k_scat, ice.
@@ -179,12 +175,8 @@ REAL(KIND=JPRB) :: FCM_DEL_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_DEL_D(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_MU_A(N_SPBAND)
 REAL(KIND=JPRB) :: FCM_MU_D(N_SPBAND)
-REAL(KIND=JPRB) :: FCM_N_AI(N_SPBAND)
-REAL(KIND=JPRB) :: FCM_N_AL(N_SPBAND)
-REAL(KIND=JPRB) :: FCM_N_DI(N_SPBAND)
-REAL(KIND=JPRB) :: FCM_N_DL(N_SPBAND)
-REAL(KIND=JPRB) :: FCM_N_GI(N_SPBAND)
-REAL(KIND=JPRB) :: FCM_N_GL(N_SPBAND)
+REAL(KIND=JPRB) :: FCM_N_I
+REAL(KIND=JPRB) :: FCM_N_L
 REAL(KIND=JPRB) :: FCM_P_AI(N_SPBAND,0:3)
 REAL(KIND=JPRB) :: FCM_P_AL(N_SPBAND,0:3)
 REAL(KIND=JPRB) :: FCM_P_DI(N_SPBAND,0:3)

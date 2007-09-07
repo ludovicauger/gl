@@ -1,5 +1,5 @@
 SUBROUTINE LAPINEBTL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,&
- & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
+ & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PINDX,PINDY,&
 ! -----------------------------------------------------------------------
  & PURL9,PVRL9,&
@@ -47,6 +47,7 @@ USE YOMRIP   , ONLY : RTDT
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YEMGEO   , ONLY : EDELX    ,EDELY
 
 #ifdef DOC
 !**** *LAPINEBTL* - semi-LAgrangian scheme(Interpolation):
@@ -78,6 +79,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !          KFLDX   - number of the last field for semi-lag variables.
 !          PCOLON  - cos(computational sphere longitude).
 !          PSILON  - sin(computational sphere longitude).
+!          PGM     - mapping factor.
 !          PGEMU   - sin(geographical latitude).
 !          PGSQM2  - cos(geographical latitude).
 !          PGECLO  - cos(geographical longitude).
@@ -237,6 +239,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !        Modified 05-01-19 by C. Temperton: cleaning.
+!        F.Vana        01-Jun-2006 LRPLANE=.T.
 !     ------------------------------------------------------------------
 #endif
 
@@ -250,14 +253,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)                  :: PGECLO(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PGESLO(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGNORDM(KPROMA) 
-REAL(KIND=JPRB)                  :: PINDX(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PINDY(KPROMA) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDX(KPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PINDY(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL9(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PX9(KASLB1,KFLDN:KFLDX) 
@@ -336,6 +340,9 @@ REAL(KIND=JPRB) :: ZGFL9(KPROMA,NFLEVG,YGFL%NUMFLDS)
 REAL(KIND=JPRB) :: ZC9(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZU95(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZV95(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZGMDTX(KPROMA)
+REAL(KIND=JPRB) :: ZGMDTY(KPROMA)
+REAL(KIND=JPRB) :: ZINEZV(KPROMA)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF,JGFL
 INTEGER(KIND=JPIM) :: IXLAG(6)
@@ -349,7 +356,8 @@ REAL(KIND=JPRB) :: ZCOPHI, ZDEPI, &
  & ZPP, ZPP1, ZPP9, ZQQ, ZQQ1, ZQQ9, ZSINX, &
  & ZUT1, ZVT1, &
  & ZCOPHI5, ZPHI5, ZPP5, ZPP95, ZQQ5, ZQQ95, &
- & ZSINX5, ZUT15, ZVT15  
+ & ZSINX5, ZUT15, ZVT15, ZDLUN, ZDLUX, ZDGUN, ZDGUX, &
+ & ZTXO, ZTYO, ZTXO5, ZTYO5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -357,6 +365,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "laconetl.intfb.h"
 #include "larcinbtl.intfb.h"
+#include "elarchetl.intfb.h"
 #include "larchetl.intfb.h"
 #include "verint.intfb.h"
 
@@ -380,6 +389,27 @@ ZDEPI  =2.0_JPRB*RPI
 ZDSTRET=2.0_JPRB*RSTRET
 
 LL2TLFFO=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
+
+IF(LRPLANE) THEN
+  ZDLUN=REAL(NDLUNG,JPRB)
+  ZDLUX=REAL(NDLUXG,JPRB)
+  ZDGUN=REAL(NDGUNG,JPRB)
+  ZDGUX=REAL(NDGUXG,JPRB)
+  DO JROF = KSTART, KPROF
+    ZGMDTX (JROF)=0.5_JPRB*PGM(JROF)*RTDT/EDELX
+    ZGMDTY (JROF)=0.5_JPRB*PGM(JROF)*RTDT/EDELY
+    ZINEZV(JROF)=MAX(0.0_JPRB,SIGN(1.0_JPRB,(PINDX(JROF)-ZDLUN)*&
+     & (ZDLUX-PINDX(JROF))))*&
+     & MAX(0.0_JPRB,SIGN(1.0_JPRB,(PINDY(JROF)-ZDGUN)*(ZDGUX-PINDY(JROF))))
+  ENDDO
+! * Retrieve the origin point coordinates from LAPINEA
+!   for "2 Omega vectorial a k" recalculation.
+  PLON5(KSTART:KPROF,:)=PSINLA5(KSTART:KPROF,:)
+  PLAT5(KSTART:KPROF,:)=PCOPHI5(KSTART:KPROF,:)
+  PLON(KSTART:KPROF,:) =PSINLA(KSTART:KPROF,:)
+  PLAT(KSTART:KPROF,:) =PCOPHI(KSTART:KPROF,:)
+ENDIF
+
 
 !     ------------------------------------------------------------------
 
@@ -494,8 +524,13 @@ LLCOMPUTE_OMVAK_O= &
 
 IF (LLCOMPUTE_OMVAK_O) THEN
 ! * Analytical computation of "2 Omega wedge a k" at "O":
-  IF (LRPLANE) THEN    !!! T/L NOT DONE !!!
-
+  IF (LRPLANE) THEN
+!   * calculation of LACONE done already in ELARCHE -> results are in
+!     zlon, zlat tables.
+    ZU95(KSTART:KPROF,1:NFLEVG)=PLON5(KSTART:KPROF,1:NFLEVG)
+    ZV95(KSTART:KPROF,1:NFLEVG)=PLAT5(KSTART:KPROF,1:NFLEVG)
+    ZU9(KSTART:KPROF,1:NFLEVG)=PLON(KSTART:KPROF,1:NFLEVG)
+    ZV9(KSTART:KPROF,1:NFLEVG)=PLAT(KSTART:KPROF,1:NFLEVG)
   ELSE
     CALL LACONETL(KPROMA,KSTART,KPROF,NFLEVG,NSTTYP,&
      & ROMEGA,ZDSTRET,RC2M1,RC2P1,RMUCEN,RA,RPI,&
@@ -551,7 +586,84 @@ ENDIF
 
 IF (L2TLFF) THEN
 
-  IF (LRPLANE) THEN   !!! T/L NOT DONE !!!
+  IF (LRPLANE) THEN
+!   * compute new origin point:
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+!       * old rotation and vector deplacement:
+        ZPP5=PQX5(JROF,JLEV)*PGNORDM(JROF)-PQY5(JROF,JLEV)*PGNORDL(JROF)
+        ZQQ5=PQY5(JROF,JLEV)*PGNORDM(JROF)+PQX5(JROF,JLEV)*PGNORDL(JROF)
+        ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+        ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+!       * new estimate of trajectory (a/rs)*wind:
+!         at this stage (put1,pvt1) contains wind;
+!         (puf,pvf) and (zuz9,zvz9) contain (a/rs)*wind.
+        ZUT15=0.5_JPRB*(PUT15(JROF,JLEV) + ZUZ95(JROF,JLEV))
+        ZVT15=0.5_JPRB*(PVT15(JROF,JLEV) + ZVZ95(JROF,JLEV))
+        ZUT1=0.5_JPRB*(PUT1(JROF,JLEV) + ZUZ9(JROF,JLEV))
+        ZVT1=0.5_JPRB*(PVT1(JROF,JLEV) + ZVZ9(JROF,JLEV))
+!       * subtract old estimate of advected Coriolis term:
+!         ("2 Omega wedge a k", "2 Omega wedge (rs-a) k"
+!         or "2 Omega wedge rs k" evaluated at O
+!         according to the value of (LVERCOR,LADVF,LADVFW)). 
+        PUT15(JROF,JLEV)=PUT15(JROF,JLEV)&
+         & -ZPP5*ZU95(JROF,JLEV)-ZQQ5*ZV95(JROF,JLEV)  
+        PVT15(JROF,JLEV)=PVT15(JROF,JLEV)&
+         & +ZQQ5*ZU95(JROF,JLEV)-ZPP5*ZV95(JROF,JLEV)  
+        PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
+         & -ZPP*ZU95(JROF,JLEV)-ZQQ*ZV95(JROF,JLEV)&
+         & -ZPP5*ZU9(JROF,JLEV)-ZQQ5*ZV9(JROF,JLEV)  
+        PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
+         & +ZQQ*ZU95(JROF,JLEV)-ZPP*ZV95(JROF,JLEV)&
+         & +ZQQ5*ZU9(JROF,JLEV)-ZPP5*ZV9(JROF,JLEV)  
+!       * compute the new origin point ON:
+        ZTXO5=PINDX(JROF)-2.0_JPRB*ZUT15*ZGMDTX(JROF)
+        ZTYO5=PINDY(JROF)-2.0_JPRB*ZVT15*ZGMDTY(JROF)
+        ZTXO=-2.0_JPRB*ZUT1*ZGMDTX(JROF)
+        ZTYO=-2.0_JPRB*ZVT1*ZGMDTY(JROF)
+        PLON5(JROF,JLEV)=ZTXO5*ZINEZV(JROF)+PINDX(JROF)*(1.0_JPRB-ZINEZV(JROF))
+        PLAT5(JROF,JLEV)=ZTYO5*ZINEZV(JROF)+PINDY(JROF)*(1.0_JPRB-ZINEZV(JROF))
+        PLON(JROF,JLEV)=ZTXO*ZINEZV(JROF)
+        PLAT(JROF,JLEV)=ZTYO*ZINEZV(JROF)
+        IF((ZTXO5 > ZDLUN).OR.(ZTXO5 < ZDLUX)) ZTXO=0.0_JPRB
+        IF((ZTYO5 > ZDGUN).OR.(ZTYO5 < ZDGUX)) ZTYO=0.0_JPRB
+        ZTXO5=MIN(MAX(ZTXO5,ZDLUN),ZDLUX)
+        ZTYO5=MIN(MAX(ZTYO5,ZDGUN),ZDGUX)
+        PCOSCO5(JROF,JLEV)=ZTXO5*ZINEZV(JROF)+PINDX(JROF)*(1.0_JPRB-ZINEZV(JROF))
+        PSINCO5(JROF,JLEV)=ZTYO5*ZINEZV(JROF)+PINDY(JROF)*(1.0_JPRB-ZINEZV(JROF))
+        PCOSCO(JROF,JLEV)=ZTXO*ZINEZV(JROF)
+        PSINCO(JROF,JLEV)=ZTYO*ZINEZV(JROF)
+      ENDDO
+    ENDDO
+!   * compute rotation matrix and Coriolis term "2 Omega wedge a k"
+!     at the new origin point ON.
+    CALL ELARCHETL(KPROMA,KSTART,KPROF,NFLEVG,&
+     & PGEMU,PGSQM2,PGECLO,PGESLO,&
+     & PCOSCO,PSINCO,PQX,PQY,PLON,PLAT,&
+     & PCOSCO5,PSINCO5,PQX5,PQY5,PLON5,PLAT5)  
+    ZU95(KSTART:KPROF,1:NFLEVG)=PLON5(KSTART:KPROF,1:NFLEVG)
+    ZV95(KSTART:KPROF,1:NFLEVG)=PLAT5(KSTART:KPROF,1:NFLEVG)
+    ZU9(KSTART:KPROF,1:NFLEVG)=PLON(KSTART:KPROF,1:NFLEVG)
+    ZV9(KSTART:KPROF,1:NFLEVG)=PLAT(KSTART:KPROF,1:NFLEVG)
+!   * add new estimate of advected Coriolis term:
+    DO JLEV=1,NFLEVG
+      DO JROF=KSTART,KPROF
+        ZPP5=PQX5(JROF,JLEV)*PGNORDM(JROF)-PQY5(JROF,JLEV)*PGNORDL(JROF)
+        ZQQ5=PQY5(JROF,JLEV)*PGNORDM(JROF)+PQX5(JROF,JLEV)*PGNORDL(JROF)
+        ZPP=PQX(JROF,JLEV)*PGNORDM(JROF)-PQY(JROF,JLEV)*PGNORDL(JROF)
+        ZQQ=PQY(JROF,JLEV)*PGNORDM(JROF)+PQX(JROF,JLEV)*PGNORDL(JROF)
+        PUT15(JROF,JLEV)=PUT15(JROF,JLEV)&
+         & +ZPP5*ZU95(JROF,JLEV)+ZQQ5*ZV95(JROF,JLEV)  
+        PVT15(JROF,JLEV)=PVT15(JROF,JLEV)&
+         & -ZQQ5*ZU95(JROF,JLEV)+ZPP5*ZV95(JROF,JLEV)  
+        PUT1(JROF,JLEV)=PUT1(JROF,JLEV)&
+         & +ZPP*ZU95(JROF,JLEV)+ZQQ*ZV95(JROF,JLEV)&
+         & +ZPP5*ZU9(JROF,JLEV)+ZQQ5*ZV9(JROF,JLEV)  
+        PVT1(JROF,JLEV)=PVT1(JROF,JLEV)&
+         & -ZQQ*ZU95(JROF,JLEV)+ZPP*ZV95(JROF,JLEV)&
+         & -ZQQ5*ZU9(JROF,JLEV)+ZPP5*ZV9(JROF,JLEV)  
+      ENDDO
+    ENDDO
 
   ELSE
 

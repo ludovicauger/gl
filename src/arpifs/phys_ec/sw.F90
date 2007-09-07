@@ -7,9 +7,10 @@ SUBROUTINE SW &
  & PCDOWN, PCUP,&
  & PFDNN, PFDNV , PFUPN, PFUPV,&
  & PCDNN, PCDNV , PCUPN, PCUPV,&
- & PSUDU, PUVDF , PPARF , PDIFFS , PDIRFS, &
- & PPIZA_DST,PCGA_DST,PTAUREL_DST &
- & )  
+ & PSUDU, PUVDF , PPARF, PPARCF, PDIFFS , PDIRFS, &
+ & LDDUST, PPIZA_DST,PCGA_DST,PTAUREL_DST &
+ & )
+
 
 !**** *SW* - COMPUTES THE SHORTWAVE RADIATION FLUXES.
 
@@ -64,12 +65,13 @@ SUBROUTINE SW &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Seity  04-11-18 : add two arguments for AROME extern. surface
 !        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
+!        JJMorcrette 20060721 PP of clear-sky PAR
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOERAD   , ONLY : NSW
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -94,9 +96,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PPMB(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(KLON,NSW,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAVE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAER(KLON,6,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PPIZA_DST(KLON,KLEV,NSW)
-REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PCGA_DST(KLON,KLEV,NSW)
-REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PTAUREL_DST(KLON,KLEV,NSW)
+!++MODIFCODE
+LOGICAL           ,INTENT(IN)    :: LDDUST
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPIZA_DST(KLON,KLEV,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCGA_DST(KLON,KLEV,NSW)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUREL_DST(KLON,KLEV,NSW)
+!--MODIFCODE
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFDOWN(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PFUP(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCDOWN(KLON,KLEV+1) 
@@ -112,6 +117,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCUPV(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSUDU(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUVDF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPARCF(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFFS(KLON,NSW) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIRFS(KLON,NSW) 
 !     ------------------------------------------------------------------
@@ -142,6 +148,7 @@ INTEGER(KIND=JPIM) ::  JK, JL, JNU, INUVS, INUIR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+
 #include "sw1s.intfb.h"
 #include "swni.intfb.h"
 #include "swu.intfb.h"
@@ -158,10 +165,8 @@ CALL SWU ( KIDIA,KFDIA ,KLON  ,KLEV,&
  & ZAKI ,ZCLD  ,ZCLEAR,ZDSIG,ZFACT,ZRMU,ZSEC,ZUD )  
 
 !     ------------------------------------------------------------------
-
 !*         2.     INTERVAL (0.185/0.25-0.68 MICRON): U.V. AND VISIBLE
 !                 ---------------------------------------------------
-
 IF (NSW <= 4) THEN
   INUVS=1
   INUIR=2
@@ -182,31 +187,24 @@ DO JL = KIDIA,KFDIA
   ZSUDU1T(JL)=0.0_JPRB
   PUVDF(JL)  =0.0_JPRB
   PPARF(JL)  =0.0_JPRB
+  PPARCF(JL) =0.0_JPRB
 ENDDO
 
 DO JNU = INUVS , INUIR-1
-  IF(.NOT.PRESENT(PPIZA_DST))THEN
-    CALL SW1S &
-     & ( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU,&
-     & PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR,&
-     & ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD,&
-     & ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1,ZDIFF, ZDIRF &
-     & )  
-  ELSE
-    CALL SW1S &
-     & ( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU,&
-     & PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR,&
-     & ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD,&
-     & ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1,ZDIFF, ZDIRF, &
-     & PPIZA_DST=PPIZA_DST(:,:,JNU),PCGA_DST=PCGA_DST(:,:,JNU),&
-     & PTAUREL_DST=PTAUREL_DST(:,:,JNU)&
-     & )  
-  ENDIF
+   !++MODIFCODE
+     CALL SW1S &
+           &( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU &
+           &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR &
+           &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
+           &,  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1, ZDIFF,ZDIRF &
+           &,  LDDUST,PPIZA_DST(:,:,JNU) &       ! SSA for this wavelength
+           &,  PCGA_DST(:,:,JNU)   &            ! GCA for this wavelengt
+           &,  PTAUREL_DST(:,:,JNU) )           ! TAUREL for this wavelength
+  !--MODIFCODE
   DO JL=KIDIA,KFDIA
-    PDIFFS(JL,JNU)=ZDIFF(JL,1)*ZFACT(JL)
-    PDIRFS(JL,JNU)=ZDIRF(JL,1)*ZFACT(JL)
+  PDIFFS(JL,JNU)=ZDIFF(JL,1)*ZFACT(JL)
+  PDIRFS(JL,JNU)=ZDIRF(JL,1)*ZFACT(JL)
   ENDDO
-
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
       ZFD(JL,JK)=ZFD(JL,JK)+ZFDUVS(JL,JK)
@@ -227,6 +225,7 @@ DO JNU = INUVS , INUIR-1
     ELSEIF (JNU == 3) THEN
       DO JL=KIDIA,KFDIA
         PPARF(JL)=PPARF(JL)+ZFDUVS(JL,1)
+        PPARCF(JL)=PPARCF(JL)+ZCDUVS(JL,1)
       ENDDO
     ENDIF    
   ENDIF  
@@ -247,30 +246,23 @@ DO JK = 1 , KLEV+1
 ENDDO
 
 DO JNU = INUIR , NSW
-  IF(.NOT.PRESENT(PPIZA_DST))THEN
-    CALL SWNI &
-     & (  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU,&
-     & PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR,&
-     & ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD,&
-     & PWV   ,PQS,&
-     & ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2,ZDIFF2, ZDIRF2  &
-     & )  
-  ELSE
-     CALL SWNI &
-     & (  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU,&
-     & PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR,&
-     & ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD,&
-     & PWV   ,PQS,&
-     & ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2,ZDIFF2, ZDIRF2,  &
-     & PPIZA_DST=PPIZA_DST(:,:,JNU),PCGA_DST=PCGA_DST(:,:,JNU),&
-     & PTAUREL_DST=PTAUREL_DST(:,:,JNU)&
-     & )  
-  ENDIF
+   !++MODIFCODE
+      CALL SWNI &
+           &(  KIDIA ,KFDIA , KLON , KLEV , KAER , JNU &
+           &,  PAER  ,ZAKI  , PALBD, PALBP, PCG  , ZCLD, ZCLEAR &
+           &,  ZDSIG ,POMEGA, POZ  , ZRMU , ZSEC , PTAU, ZUD      &
+           &,  PWV   ,PQS &
+           &,  ZFDNIR,ZFUNIR,ZCDNIR,ZCUNIR,ZSUDU2,ZDIFF2,ZDIRF2 &
+           &,  LDDUST,PPIZA_DST(:,:,JNU)  &
+           &,  PCGA_DST(:,:,JNU)    &
+           &,  PTAUREL_DST(:,:,JNU) &
+           &)
+    !--MODIFCODE
+
   DO JL=KIDIA,KFDIA
     PDIFFS(JL,JNU)=ZDIFF2(JL,1)*ZFACT(JL)
     PDIRFS(JL,JNU)=ZDIRF2(JL,1)*ZFACT(JL)
   ENDDO
-
   DO JK = 1 , KLEV+1
     DO JL = KIDIA,KFDIA
       ZFDOWN(JL,JK)=ZFDOWN(JL,JK)+ZFDNIR(JL,JK)
@@ -303,6 +295,7 @@ DO JL = KIDIA,KFDIA
   PSUDU(JL)=(ZSUDU1T(JL)+ZSUDU2T(JL))*ZFACT(JL)
   PUVDF(JL)=PUVDF(JL)*ZFACT(JL)
   PPARF(JL)=PPARF(JL)*ZFACT(JL)
+  PPARCF(JL)=PPARCF(JL)*ZFACT(JL)
 ENDDO
 
 DO JK = 1 , KLEV+1

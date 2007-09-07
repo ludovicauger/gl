@@ -7,7 +7,7 @@ exec 1>&2
 #begin
 #
 # make_fclibs : A utility to generate $ODB_FCLIBS or file $ODB_SYSPATH/ODB_FCLIBS
-#               for the given $ARCH to satisfy F90-linkage for odbcc & odbCC
+#               for the given $ARCH to satisfy F90-linkage for odbcc & odbc++
 #               when using ODB from C/C++ main-programs
 #
 # Warning : You may have to modify this beast for untested ARCH/compiler(s).
@@ -37,11 +37,11 @@ exec 1>&2
 #
 # ARCH=opteron with pathf90 : make_fclibs -f "pathf90 -c"
 #
+#end
 #
 # Author: Sami Saarinen, 13-Sep-2004
 #         sami.saarinen@ecmwf.int
 #
-#end
 #
 
 set +xv
@@ -81,7 +81,7 @@ do
 	h)	headtail=head ; headtail_given=1;;
 	l)	ldfc="$OPTARG";;
 	t)	headtail=tail ; headtail_given=1;;
-	\?)     abort=yes; break;;
+	*)     abort=yes; break;;
   esac
 done
 
@@ -91,24 +91,41 @@ if [[ $abort = yes ]] ; then
   exit 1
 fi
 
+#-- arch to lowercase
+arch=$(echo "$arch" | perl -pe 'tr/A-Z/a-z/')
+
+#-- have tested MPICH on amd64
+MPICH_ROOT=${MPICH_ROOT:=/not/available}
+if [[ $arch = @(amd64*) && -d $MPICH_ROOT && -x $MPICH_ROOT/bin/mpif90 ]] ; then
+  arch=amd64_mpich
+fi
+
 #-- Check if fc is NOT given, then do some guess work with regard to compiler to used ...
 if [[ $fc_given -eq 0 ]] ; then
-  if [[ $arch = @(*g95*) ]] ; then
+  if [[ $arch = @(*g95*|cygwin) ]] ; then
     fc="g95"
-  elif [[ $arch = @(linux*|ia32) ]] ; then
+  elif [[ $arch = @(linux*|ia32*) ]] ; then
     fc="pgf90 -mp -tp px"
   elif [[ $arch = @(amd64) ]] ; then
     fc="pgf90 -mp -tp amd64"
-  elif [[ $arch = @(ia64*|altix*|ifort*) ]] ; then
+  elif [[ $arch = @(amd64_mpich) ]] ; then
+    fc="$MPICH_ROOT/bin/mpif90 -f90=pgf90 -mp -tp amd64 -L$MPICH_ROOT/lib"
+  elif [[ $arch = @(ia64*|altix*|ifort*|x86*) ]] ; then
     fc="ifort -openmp"
   elif [[ $arch = @(opteron*) ]] ; then
     fc=pathf90
-  elif [[ $arch = @(sgi*|SGI*) ]] ; then
+  elif [[ $arch = @(sgi*) ]] ; then
     fc="f90 -n32"
   elif [[ $arch = @(rs6000) ]] ; then
     fc="xlf90_r -qextname -qsuffix=f=f90 -qsmp=noauto"
   elif [[ $arch = @(ibm_power*) ]] ; then
     fc="xlf90_r -qextname -qsuffix=f=f90 -qsmp=omp"
+  elif [[ $arch = @(*alpha) ]] ; then
+    fc="f90 -mp"
+  elif [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then
+    fc="f90 -openmp=noopt"
+  elif [[ $arch = @(necsx*) ]] ; then
+    fc="sxf90 -Popenmp"
   else
    fc=f90
   fi
@@ -130,6 +147,12 @@ fi
 
 if [[ "$xlf" = xlf ]] ; then
   verbose="-V"
+fi
+
+#-- Fix verbose for NEC
+
+if [[ $arch = @(necsx*) ]] ; then
+  verbose="-verbose"
 fi
 
 #-- Check that ldfc exists
@@ -162,8 +185,13 @@ if [[ $rc -eq 0 ]] ; then
 fi
 
 if [[ $rc -eq 0 ]] ; then
-# in=$($ldfc $verbose dummy.o 2>&1 | egrep -v '^export ' | $headtail -1 | perl -pe 's/\s*\|.*$//')
-  in=$($ldfc $verbose dummy.o 2>&1 | egrep -v '^(export|rm|/bin/rm) '| perl -pe 's/^\s*$//' | $headtail -1 | perl -pe 's/\s*\|.*$//')
+  in=$($ldfc $verbose dummy.o 2>&1 | egrep -v '^(export|rm|/bin/rm) ' |\
+       egrep -v '(^[0-9]|ld:)' | perl -pe 's/^\s*$//' | $headtail -1 | perl -pe 's/\s*\|.*$//')
+
+  if [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then
+  # Merge -Y P, temporarely into -YP,
+    in=$(echo "$in" | perl -pe 's/-Y P,/-YP,/g')
+  fi
 
   first=0
   keep=""
@@ -181,17 +209,50 @@ if [[ $rc -eq 0 ]] ; then
 
   for x in $keep
   do
-    this=$(echo $x | perl -pe 's/^-(L|l).*$/LIB/')
+    if [[ $arch = @(*alpha) ]] ; then # accept -q, too
+      this=$(echo $x | perl -pe 's/^-(L|l|q).*$/LIB/')
+    elif [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then # accept -R, too
+      this=$(echo $x | perl -pe 's/^-(L|l|R).*$/LIB/')
+    else
+      this=$(echo $x | perl -pe 's/^-(L|l).*$/LIB/')
+    fi
     if  [[ "$this" = "LIB" ]] ; then
       libs="$libs $x"
     fi
   done
 
   #-- Add run-time lib stuff (ARCH-by-ARCH) into $libs
-  if [[ $arch != @(*g95*) && $arch = @(linux*|opteron*|amd*|ia*|altix*|ifort*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
+  if [[ $arch != @(*g95*|cygwin) && \
+        $arch = @(linux*|opteron*|amd*|ia*|altix*|ifort*|x86*) ]] ; then # Add -Wl,-rpath=/lib/path taken from -L/lib/path
     rtlibs=$(echo $libs |\
            perl -pe 's/\s+/\n/g;' |\
            perl -pe 's/^-l.*\n//g; s/^-L(.*)/-Wl,-rpath=$1/g; s/\n/ /g')
+  elif [[ $arch = @(*alpha) ]] ; then # Add -call_shared
+    rtlibs="-call_shared"
+  elif [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then # -Y P,path1:path2:path3
+    rtlibs=""
+    typeset yp
+    typeset rest
+    if [[ $arch != @(*gcc*) ]] ; then # cc, not GNU-cc
+      for x in $in
+      do
+        yp=$(echo "$x" | cut -c2-3)
+        if [[ "$yp" = "YP" ]] ; then
+          rest=$(echo "$x" | cut -c3-)
+          rtlibs="$rtlibs -Y $rest"
+        fi      
+      done
+    else # GNU-cc : transform -Y P,path1:path2:path3 into -Lpath1 -Lpath2 -Lpath3
+      for x in $in
+      do
+        yp=$(echo "$x" | cut -c2-4)
+        if [[ "$yp" = "YP," ]] ; then
+          rest=$(echo "$x" | cut -c5-)
+          rest=$(echo ":$rest" | perl -pe 's|:(.*?)| -L$1|g')
+          rtlibs="$rtlibs $rest"
+        fi      
+      done
+    fi
   else
     rtlibs=""
   fi
@@ -205,18 +266,26 @@ rm -rf $tmpdir
 # additional libs/options here (like -lc -lm -ldl -lgen etc.)
 # pre_addlibs  : add BEFORE $libs
 # post_addlibs : add AFTER $libs
+
 pre_addlibs=""
 post_addlibs=""
 
-if [[ $arch = @(*g95*|linux*|amd*|ia*|ifort*) ]] ; then
+if [[ $arch = @(*g95*|linux*|amd*|ia*|altix*|ifort*|x86*) ]] ; then
   post_addlibs=" -Wl,--allow-shlib-undefined -ldl"
+elif [[ $arch = cygwin ]] ; then
+  post_addlibs=" -Wl,--allow-shlib-undefined"
 elif [[ $arch = @(opteron*) ]] ; then
   post_addlibs=""
-elif [[ $arch = @(sgi*|SGI*) ]] ; then
+elif [[ $arch = @(sgi*) ]] ; then
   pre_addlibs="-Wl,-woff,84"
   post_addlibs="-lgen"
 elif [[ $arch = @(rs6000|ibm_power*) ]] ; then
   post_addlibs=""
+elif [[ $arch = @(i86pc*|solaris*|sun*) ]] ; then
+  pre_addlibs="-ldl"
+  if [[ $arch != @(*gcc*) ]] ; then # cc, not GNU-cc
+    post_addlibs="-lxnet -lsocket -lnsl"
+  fi
 else
   post_addlibs=""
 fi
@@ -228,4 +297,6 @@ exec 3>&-
 exec 2>&-
 
 #-- Now, "libs" is your $ODB_FCLIBS, if all went okay (output goes to stdout-proper)
-echo "$pre_addlibs $libs $post_addlibs"
+#   Before spitting this line out, remove duplicate (or more) /'s
+#   and leading blanks
+echo "$pre_addlibs $libs $post_addlibs" | perl -pe 's/^\s+//; s|/+|/|g;'

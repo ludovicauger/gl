@@ -17,12 +17,10 @@ fi
 ODB_GPROF=${ODB_GPROF:=""}
 
 ODB_ARCH=${ODB_ARCH:="$ARCH"}
+test_arch=$(test_arch 2>/dev/null || echo "unknown")
 
-#MPICH_ROOT=${MPICH_ROOT:=/vol/odb/ODBDIR/$ARCH/mpich-1.2.5.2}
-#[[ -d "$MPICH_ROOT" ]] || MPICH_ROOT="/not/available"
-MPICH_ROOT="/not/available"
-
-ECLIB=${ECLIB:=-lec}
+#MPICH_ROOT=${MPICH_ROOT:=/vol/rdx_dir/mpi/suse90/mpich-1.2.7} # for CPU_TYPE=amd64
+MPICH_ROOT=${MPICH_ROOT:=/not/available}
 
 LIBNETCDF=${LIBNETCDF:=/usr/local/apps/netCDF/current/lib/libnetcdf.a}
 if [[ -f "$LIBNETCDF" ]] ; then
@@ -34,40 +32,46 @@ fi
 odbglue="_odb_glue.o"
 [[ -f $odbglue ]] || odbglue=""
 
-dummylib="-lodb $netcdflib -lifsaux -ldrhook -lodbdummy $ECLIB"
+dummylib="-lodb $netcdflib -lifsaux -lodbdummy -lodbec"
 if [[ "$ODB_ARCH" = "sgimips" ]] ; then
   dummylib="$dummylib -lmpi_serial -lgen"
 elif [[ "$ODB_ARCH" = "sgimips_openmp" ]] ; then
   dummylib="-mp -MP:dsm=OFF:old_mp=ON:open_mp=ON -lodb $dummylib -lmpi_serial -lgen"
-elif [[ "$ODB_ARCH" = @(rs6000|ibm_power4) ]] ; then
+elif [[ "$test_arch" = aix ]] ; then
   dummylib="$dummylib -lessl"
   check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
   if [[ "$check_mp" = mp ]] ; then
     export ODB_F90=$(echo $ODB_F90 | perl -pe 's/\bxlf/mpxlf/')
   fi
-  check_mp=$(echo ${ODB_F90} | cut -c1-5)
-  if [[ "$check_mp" != mpxlf ]] ; then
+  check_f90=$(echo ${ODB_F90} | cut -c1-5)
+  if [[ "$check_f90" != mpxlf ]] ; then
     dummylib="$dummylib -lmpi_serial"
   fi
-  if [[ "$ODB_ARCH" = ibm_power4 ]] ; then
+  if [[ "$ODB_ARCH" = @(ibm_power*) ]] ; then
 #    LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=noauto"
     LDRFLG="-b64 -bbigtoc -bmaxstack:0x8000000000 -qsmp=omp"
   else
     LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
   fi
   dummylib="$dummylib $LDRFLG"
-elif [[ "$ODB_ARCH" = @(linux*) ]] || [[ "$ODB_ARCH" = @(*g95*) ]] ; then
+elif [[ "$test_arch" = linux ]] ; then
   check_mp=$(basename $0 | sed 's/.*\(mp\)$/\1/')
   if [[ "$check_mp" = mp && -d "$MPICH_ROOT" ]] ; then
-    dummylib="$dummylib -L$MPICH_ROOT/lib -lmpich -ldl"
+    dummylib="$dummylib -L$MPICH_ROOT/lib -lmpichf90 -lmpich -ldl"
+    ODB_F90=$(echo ${ODB_F90} | perl -pe "s|pgf90|${MPICH_ROOT}/bin/mpif90 -f90=pgf90|")
   else
     dummylib="$dummylib -lmpi_serial -ldl"
   fi
-  #-- check for pgf90 and whether OpenMP (-mp) flag needs to be added
-  check_mp=$(echo ${ODB_F90} | cut -c1-5)
-  if [[ "$check_mp" = "pgf90" ]] ; then
-    dummylib="$dummylib -mp"
+  if [[ X"${I86PC_GCC:-}" != X ]] ; then
+    dummylib="$dummylib ${I86PC_GCC}"
   fi
+elif [[ "$test_arch" = solaris ]] ; then
+  I86PC_GCC=${I86PC_GCC:="-ldl -L/opt/sfw/lib/gcc-lib/i386-pc-solaris2.9/2.95.3 -lgcc"}
+  dummylib="$dummylib -lmpi_serial -ldl ${I86PC_GCC}"
+elif [[ "$test_arch" = necsx ]] ; then
+  dummylib="$dummylib -lmpi_serial -lgen -lcpp"
+else
+  dummylib="$dummylib -lmpi_serial"
 fi
 
 compile_only=0
@@ -81,13 +85,55 @@ do
   fi
 done
 
+addargs=""
+if [[ $compile_only -eq 0 ]] ; then
+  #-- create automatically odb-glue from (possible) -lDBNAME information
+  #-- first: merge possible "-l<space>XXX" into "-lXXX"
+  newargs=$(echo "$*" | perl -pe 's/-l\s+/-l/g');
+  dbnames=""
+  for arg in $newargs
+  do
+    if [[ "$(echo $arg | cut -c1-2)" = "-l" ]] ; then
+      db=$(echo $arg | cut -c3-)
+      DB=$(echo $db | perl -pe 's/\s+//g; s/\..*$//; s/[_-]//g; tr/a-z/A-Z/')
+      if [[ "$db" = "$DB" ]] ; then
+        dbnames="$dbnames $db"
+        # A big thanks to ttl 27/04/2006 for the idea of including -L$ODB_SRCPATH_<dbname> !!
+        typeset testvar=ODB_SRCPATH_${db}
+        typeset testvalue=$(eval echo \$$testvar 2>/dev/null || :)
+        if [[ "$testvalue" != "" && -d "$testvalue" ]] ; then
+          addargs="$addargs-L$testvalue "
+        fi
+      fi
+    fi
+  done
+  if [[ "$dbnames" != "" ]] ; then
+    create_odbglue $dbnames
+    odbglue="_odb_glue.o"
+  fi
+fi
+
+rc=0
 args=""
 for arg in $*
 do 
   if [[ "$arg" = "-glue" ]] ; then
     args="$args$odbglue "
     odbglue=""
-  elif [[ "$(echo $arg | perl -pe 's/^.*\.(o|c|F|F90|f|f90)\b$/$1/')" = @(o|c|F90|F|f|f90) ]] ; then
+  elif [[ "$(echo $arg | cut -c1-2)" = "-l" ]] ; then # insert -L's in-front of the first -l
+    args="$args$addargs$arg "
+    addargs=""
+  elif [[ "$(echo $arg | perl -pe 's/^.*\.(a|so|o|F|F90|f|f90)\b$/$1/')" = @(a|so|o|F90|F|f|f90) ]] ; then
+    args="$args$arg $odbglue "
+    odbglue=""
+  elif [[ "$(echo $arg | perl -pe 's/^.*\.(c)\b$/$1/')" = @(c) ]] ; then
+    odbcc -c $arg || rc=1
+    arg=$(echo $arg | sed 's/\.c/.o/')
+    args="$args$arg $odbglue "
+    odbglue=""
+  elif [[ "$(echo $arg | perl -pe 's/^.*\.(cc)\b$/$1/')" = @(cc) ]] ; then
+    odbc++ -c $arg || rc=1
+    arg=$(echo $arg | sed 's/\.cc/.o/')
     args="$args$arg $odbglue "
     odbglue=""
   else
@@ -95,16 +141,21 @@ do
   fi
 done
 
+if [[ $rc -ne 0 ]] ; then
+  echo "***Error: There were problem(s) in compiling C/C++ files" >&2
+  exit $rc
+fi
+
 ODB_LD=${ODB_LD:=$ODB_F90}
 
 if [[ $compile_only -eq 1 ]] ; then
-  echo ${ODB_F90} ${ODB_GPROF} $args
-  exec ${ODB_F90} ${ODB_GPROF} $args
+  echo ${ODB_F90} ${ODB_GPROF} $args >&2
+  exec ${ODB_F90} ${ODB_GPROF} $args >&2
 else
   #loadmap="-bmap:load.map -bloadmap:load.map"
   loadmap=""
-  echo ${ODB_LD} ${ODB_GPROF} -L . -L \$ODB_LIBPATH $args $odbglue $dummylib $loadmap
-  exec ${ODB_LD} ${ODB_GPROF} -L . -L $ODB_LIBPATH $args $odbglue $dummylib $loadmap
+  echo ${ODB_LD} ${ODB_GPROF} -L . -L \$ODB_LIBPATH $args $odbglue $dummylib $loadmap >&2
+  exec ${ODB_LD} ${ODB_GPROF} -L . -L  $ODB_LIBPATH $args $odbglue $dummylib $loadmap >&2
 fi
 
 #-- should never end up here

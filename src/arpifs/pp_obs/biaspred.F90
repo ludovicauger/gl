@@ -54,7 +54,9 @@ USE yomcst  , ONLY : rg, rd
 USE yomct0  , ONLY : nconf
 USE YOMANCS , ONLY : RMDI
 USE yomvarbc, ONLY : JPMXNPRED, PPREDNORM, MPREDXCNT_COMP, &
-                   & APREDMEAN_COMP, APREDXCOV_COMP
+                   & APREDMEAN_COMP, APREDXCOV_COMP, &
+                   & IPREDMEAN_COMP, IPREDXCOV_COMP
+USE YOMVAR, ONLY : LREPRO4DVAR
                    
 IMPLICIT NONE
 
@@ -110,6 +112,7 @@ IF (knpred>JPMXNPRED) CALL ABOR1('BIASPRED: Requesting unsupported predictors')
 ! pred(8,:) -  satellite nadir viewing angle
 ! pred(9,:) -  satellite nadir viewing angle **2
 ! pred(10,:)-  satellite nadir viewing angle **3
+! pred(11,:)-  satellite nadir viewing angle **4
 
 ALLOCATE (zq(klev), ztv(klev), zp(klev), zdp(klev-1), zdlp(klev-1))
 
@@ -152,6 +155,7 @@ DO ipf = 1, klen
   pred(8,ipf) = znvang
   pred(9,ipf) = znvang**2
   pred(10,ipf)= znvang**3
+  pred(11,ipf)= znvang**4
 
 ENDDO
 
@@ -168,13 +172,32 @@ ENDDO
 ! -------------------------------------------------------------------
 IF (iabs(nconf/100)==0) THEN
   DO i = 0, knpred
-    APREDMEAN_COMP(i,kset)=APREDMEAN_COMP(i,kset)+ &
+    IF(.NOT.LREPRO4DVAR)THEN
+      APREDMEAN_COMP(i,kset)=APREDMEAN_COMP(i,kset)+ &
                          & SUM(pred(i,:),MASK=pred(i,:)/=RMDI)
+    ELSE
+!
+! For bit reproducible sum we do sum's in 64-bit integer. The reals have
+! been scaled by 10**6 before summing.
+!
+      DO ipf=1,klen
+        IF(pred(i,ipf)/=RMDI)IPREDMEAN_COMP(i,kset)=IPREDMEAN_COMP(i,kset)+ &
+                         & INT(1000000.0_JPRB*pred(i,ipf))
+      ENDDO
+    ENDIF
     DO j = i, knpred
       MPREDXCNT_COMP(i,j,kset)=MPREDXCNT_COMP(i,j,kset)+ &
        & COUNT((pred(i,:)/=RMDI).AND.(pred(j,:)/=RMDI))
-      APREDXCOV_COMP(i,j,kset) = APREDXCOV_COMP(i,j,kset) + &
-       & SUM(pred(i,:)*pred(j,:),MASK=(pred(i,:)/=RMDI).AND.(pred(j,:)/=RMDI))
+      IF(.NOT.LREPRO4DVAR)THEN
+        APREDXCOV_COMP(i,j,kset) = APREDXCOV_COMP(i,j,kset) + &
+         & SUM(pred(i,:)*pred(j,:),MASK=(pred(i,:)/=RMDI).AND.(pred(j,:)/=RMDI))
+      ELSE
+        DO ipf=1,klen
+          IF(pred(i,ipf)/=RMDI .AND. pred(j,ipf)/=RMDI) &
+           & IPREDXCOV_COMP(i,j,kset) = IPREDXCOV_COMP(i,j,kset) + &
+           & INT(1000000.0_JPRB*pred(i,ipf)*pred(j,ipf))
+        ENDDO
+      ENDIF
     ENDDO
   ENDDO
 ENDIF

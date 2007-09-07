@@ -1,18 +1,15 @@
-SUBROUTINE MAXGPFV(KFLDPTP,PMAX)
+SUBROUTINE MAXGPFV(PFLD,PMAX)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW  ,&
+USE YOMCT0   , ONLY : NPROC    ,N_REGIONS ,N_REGIONS_NS ,&
  & LMPOFF  
 USE YOMDIM   , ONLY : NDGLG    ,&
  & NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NPROMA  
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG  ,NGPTOTMX
-USE YOMDPHY  , ONLY : NGP
-USE YOMPHYDS , ONLY : NFLDPTP  ,NMAXGCOD
-USE YOMGPPB  , ONLY : GPPBUF
-USE YOMMP    , ONLY : NPRCIDS  ,MYSETA   ,MYSETB
+USE YOMMP    , ONLY : NPRCIDS  ,MY_REGION_NS   ,MY_REGION_EW ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE MPL_MODULE
 
@@ -22,8 +19,7 @@ USE MPL_MODULE
 
 !     PURPOSE.
 !     --------
-!        EXTRACT A FIELD FROM MODEL WORKFILE OR ARRAY, THEN COMPUTE
-!        MAXIMUM VALUE. IF THE FIELD IS NOT FOUND, NOTHING IS DONE.
+!        COMPUTE MAXIMUM VALUE.
 
 !**   INTERFACE.
 !     ----------
@@ -31,13 +27,12 @@ USE MPL_MODULE
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        Variables KFLDPTP and PMAX are DM-global.
 
 !        INPUT:
-!         KFLDPTP : POINTER OF THE FIELD TO BE EXTRACTED
+!         PFLD    : FIELD 
 
 !        OUTPUT:
-!         PMAX    : MAXIMUM VALUE OF EXTRACTED FIELD
+!         PMAX    : MAXIMUM VALUE OF FIELD
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -49,7 +44,7 @@ USE MPL_MODULE
 
 !     EXTERNALS.
 !     ----------
-!        EXTGPF if not DM, SC2RDG if DM.
+
 
 !     REFERENCE.
 !     ----------
@@ -78,25 +73,25 @@ USE MPL_MODULE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !    R. El Khatib & J-F Estrade : 04-08-03 No comminication if 1 proc only.
+!        M.Hamrud      01-Jul-2006  Revised surface fields
 !     ------------------------------------------------------------------
 #endif
 
 IMPLICIT NONE
 
 ! * INPUT:
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLD(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMAX 
 ! * OUTPUT:
 REAL(KIND=JPRB) :: ZREAL(NGPTOTG)
 REAL(KIND=JPRB) :: ZREALG(NGPTOTG)
 REAL(KIND=JPRB) :: ZMAX(1)
 REAL(KIND=JPRB),ALLOCATABLE :: ZREALL(:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:)
 
-INTEGER(KIND=JPIM) :: IEND, IFLDPTR, IGL1, IGL2, ILEN, ILRECV,&
- & IPCT, IPROC1, IPROCA1, IPROCB1, IRCV, &
- & ISND, IST, ISTAF, ITAG, JA, &
- & JB, JF, JGL, JKGLO, JLON, JROF  
+INTEGER(KIND=JPIM) :: IEND, IGL1, IGL2, ILEN, ILRECV,&
+ & IBL, IPROC1, IPROCA1, IPROCB1, IRCV, &
+ & ISND, IST, ITAG, JA, &
+ & JB, JGL, JKGLO, JLON, JROF  
 
 LOGICAL :: LLPROC1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -104,54 +99,37 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "orcvgpf.intfb.h"
 #include "osndgpf.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "set2pe.intfb.h"
 !     ------------------------------------------------------------------
 
 !*    1.  EXTRACT FIELD AND COMPUTE MAXIMUM VALUE
 !         ---------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('MAXGPFV',0,ZHOOK_HANDLE)
-ISTAF=0
-DO JF=1,NMAXGCOD
-  IF (NFLDPTP(JF) == KFLDPTP) THEN
-    ISTAF=JF
-    IFLDPTR=NFLDPTP(ISTAF)
-    EXIT
-  ENDIF
-ENDDO
+
 
 ! * Define "main" processor IPROC1.
 
 IPROCA1=1
 IPROCB1=1
-CALL SET2PE(IPROC1,IPROCA1,IPROCB1,0,0)
-LLPROC1=(MYSETA == IPROCA1).AND.(MYSETB == IPROCB1)
+IPROC1=NGPSET2PE(IPROCA1,IPROCB1)
+LLPROC1=(MY_REGION_NS == IPROCA1).AND.(MY_REGION_EW == IPROCB1)
 
-IF (ISTAF == 0) THEN
-  WRITE (NULOUT,*) ' MAXGPFV : POINTER ',KFLDPTP, ' IS UNKNOWN'
-ELSE
 
   ALLOCATE(ZREALL(NGPTOTMX))
 
 ! * Fetch DM-local data ZREALL in GPPBUF.
 
-  ALLOCATE(ZGPP(NPROMA,NGP))
   DO JKGLO=1,NGPTOT,NPROMA
 
     IST=1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    IPCT=1
-
-    CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
-
+    IBL=(JKGLO-1)/NPROMA + 1
+    
     DO JROF=IST,IEND
-      ZREALL(JROF+JKGLO-1)=ZGPP(JROF,IFLDPTR)
+      ZREALL(JROF+JKGLO-1)=PFLD(JROF,IBL)
     ENDDO
 
   ENDDO
-
-  DEALLOCATE(ZGPP)
 
 ! * Communicate DM-local data ZREALL to the DM-global array 
 !   ZREAL in the "main" processor IPROC1.
@@ -193,7 +171,7 @@ ELSE
       ILEN=ILEN+NLOENG(JGL)
     ENDDO
 
-    WRITE (NULOUT,*) ' MAXGPFV : POINTER = ',KFLDPTP,' MAX. VALUE = ', PMAX
+    WRITE (NULOUT,*) ' MAXGPFV : MAX. VALUE = ', PMAX
 
   ENDIF
 
@@ -204,9 +182,9 @@ ELSE
 !   send PMAX 
 
     IF( LLPROC1 )THEN
-      DO JB=1,NPRGPEW
-        DO JA=1,NPRGPNS
-          CALL SET2PE(ISND,JA,JB,0,0)
+      DO JA=1,N_REGIONS_NS
+        DO JB=1,N_REGIONS(JA)
+          ISND=NGPSET2PE(JA,JB)
           ITAG=MTAGDISTGP
           ZMAX(1)=PMAX
           CALL MPL_SEND(ZMAX,KDEST=NPRCIDS(ISND),KTAG=ITAG, &
@@ -230,7 +208,6 @@ ELSE
 
   ENDIF
 
-ENDIF
 
 !     ------------------------------------------------------------------
 

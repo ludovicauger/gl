@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsort_radar.sql'
 //
-//   Last updated:  20-Dec-2005
+//   Last updated:  20-Jul-2006
 //
 
 READONLY;
@@ -9,8 +9,11 @@ READONLY;
 SET $all = 1;
 SET $pe = 0;
 
+// Make sure the SQL applies only to rows where sat.len@hdr & radar.len@sat are > 0 :
+SAFEGUARD;
+
 CREATE VIEW obsort_radar AS
-  SELECT target, "*@radar"
+  SELECT target, seqno, "*@radar"
     FROM index, hdr, sat, radar
    WHERE obstype = $radar
      AND (   ($all = 1)

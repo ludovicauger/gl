@@ -175,6 +175,9 @@ elseif(subtype == 137) then
 elseif(subtype == 57) then
   kel=1400
   subsets_to_pack=60
+elseif(subtype == 250) then
+  kel=20000
+  subsets_to_pack=1
 else
   kel=720
   subsets_to_pack=250

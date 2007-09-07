@@ -1,6 +1,6 @@
 MODULE EGGANGLES
 !
-! Version 2006.0614 by JD GRIL
+! Version 2007.0112 by JD GRIL
 !
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! DOC !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 !  All these functions make a package tool for angle.

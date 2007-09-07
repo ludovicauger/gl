@@ -63,7 +63,9 @@ SUBROUTINE SURAD
 !     G Kelly        : 03-11-23 rttov 8                                  
 !     Dick Dee       : 03-10-22 Support variational bias correction
 !     M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        P.Burton :  29-09-04 LVARBC cleanup
+!     P.Burton       : 29-09-04 LVARBC cleanup
+!     Antje Dethof   : 05-May-09 Introduce GRG
+!     A. Benedetti   : 2005-Mar-22 Add MODIS sensors for aerosol optical depth 
 !     V. C. Bechtold : 30-09-05 Add NOAA-18 and ozone seviri sensor from METEOSAT-8 (msg)
 !     ------------------------------------------------------------------
 
@@ -83,6 +85,7 @@ USE YOMTVRAD , ONLY : NVALCHAN ,NJPPF    ,&
  & MSENSOR_CHANCOUNT  , MXSENSOR  ,&
  & MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,&
  & MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI
+! BEN do not use for now, MSENSOR_MODIS
 USE YOMDB
 USE YOMCOSJO , ONLY : JOT      ,NJOTTSZ  ,NJOTITEMS
 USE YOMCOCTP , ONLY : NSATEM   ,CCMOOTP  ,NGTHRB   ,NSTRO3   ,NSSMI
@@ -98,10 +101,10 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: ISAT(:,:)
 LOGICAL :: LLABORT
 INTEGER(KIND=JPIM) :: I,IDUM,ILEN,ISATID,IU,ISRCHEQ,IX,J,IS,ISATGRP_DIM,J1
 REAL(KIND=JPRB) :: ZDUM(200),ZINFO(1)
-INTEGER(KIND=JPIM), PARAMETER :: JPNWMO=17
+INTEGER(KIND=JPIM), PARAMETER :: JPNWMO=18
 INTEGER(KIND=JPIM) :: ISATWMO(JPNWMO,2)
 INTEGER(KIND=JPIM), PARAMETER :: JPNBGE_GRPS=6
-INTEGER(KIND=JPIM), PARAMETER :: JPBGISATID(JPNBGE_GRPS)=(/ 206,206,206,205,205,246 /)
+INTEGER(KIND=JPIM), PARAMETER :: JPBGISATID(JPNBGE_GRPS)=(/ 206,206,206,205,205,246/)
 INTEGER(KIND=JPIM) :: JPBGSENSOR(JPNBGE_GRPS)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -121,8 +124,8 @@ IF (LHOOK) CALL DR_HOOK('SURAD',0,ZHOOK_HANDLE)
 
 IU = NULOUT
 
-ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,208,209/)
-ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16, 17, 18/)
+ISATWMO(:,1)=(/702,703,704,705,708,706,707,200,201,202,203,204,205,206,207,208,209,210/)
+ISATWMO(:,2)=(/  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11, 12, 14, 15, 16, 17,18,19/)
 JPBGSENSOR(:)=(/ MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_SSU,MSENSOR_AMSUA,MSENSOR_AMSUB,MSENSOR_SSMI/)
 
 !     ------------------------------------------------------------------
@@ -237,7 +240,7 @@ do j=1,ISATGRP_DIM
 enddo
 IF (LLABORT) CALL ABORTDB('SURAD', 'ISENSOR(S) OUT OF RANGE', -1)
 
-do j=1,NSATGRP
+do J=1,NSATGRP
   ICDTYP=SATGRP_TABLE(J)%codetype
   ISATID = SATGRP_TABLE(J)%bufrid
   JOT(NSATEM)%jost(J)%codetype    = ICDTYP
@@ -250,14 +253,15 @@ do j=1,NSATGRP
 
 ! Ozone layer data
   IF(ICDTYP == NSTRO3) THEN
-    JOT(NSATEM)%jost(J)%sname(1:8)='OZONE   '
+    JOT(NSATEM)%jost(J)%sname(1:12)='O3/GEMS'
     IX=ISRCHEQ(JPNWMO,ISATWMO(1,1),1,ISATID)
     IF(IX <= JPNWMO) THEN
       SATGRP_TABLE(J)%rtid=ISATWMO(IX,2)
     ELSE
       SATGRP_TABLE(J)%rtid=ISATID
     ENDIF
-    WRITE(JOT(NSATEM)%jost(J)%sname(9:10),'(I2)') SATGRP_TABLE(J)%rtid
+
+    WRITE(JOT(NSATEM)%jost(J)%sname(8:11),'(I3)') SATGRP_TABLE(J)%rtid
  
     JOT(NSATEM)%jost(J)%sname(18:24) = 'SENSOR='
     WRITE(JOT(NSATEM)%jost(J)%sname(25:28),'(I4)') SATGRP_TABLE(J)%sensor
@@ -271,10 +275,15 @@ do j=1,NSATGRP
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MLS     '
     ELSEIF(SATGRP_TABLE(J)%sensor == 161) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MIPAS'
+    ELSEIF(SATGRP_TABLE(J)%sensor == 90) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MOPITT'
     ELSEIF(SATGRP_TABLE(J)%sensor == 172) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=GOMOS'
     ELSEIF(SATGRP_TABLE(J)%sensor == 175) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SCIA'
+! BEN - add sensor for MODIS AEROSOL OPTICAL DEPTH
+    ELSEIF(SATGRP_TABLE(J)%sensor == 113) THEN
+      JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=MODIS    '
     ELSEIF(SATGRP_TABLE(J)%sensor == 207) THEN
       JOT(NSATEM)%jost(J)%sname(18:32) = 'SENSOR=SEVIRI'
     ENDIF 
@@ -427,7 +436,7 @@ IF (lvarbc) THEN
     ich_count = satgrp_table(j)%nrtchannels
     IF (ich_count > 0) THEN
       ALLOCATE (satgrp_table(j)%varbc_ix(ich_count))
-      satgrp_table(j)%varbc_ix(1:ich_count) = 0.0_JPRB
+      satgrp_table(j)%varbc_ix(1:ich_count) = 0
     ENDIF
   ENDDO
 
@@ -439,6 +448,7 @@ IF (lvarbc) THEN
 
       IF (YVARBC(i)%NBUFRID /= satgrp_table(j)%bufrid) cycle
       IF (YVARBC(i)%NSENSOR /= satgrp_table(j)%sensor) cycle
+      IF (YVARBC(i)%NCODETYPE /= satgrp_table(j)%codetype) cycle
 
       ich_count = satgrp_table(j)%nrtchannels
       IF (ich_count > 0) THEN

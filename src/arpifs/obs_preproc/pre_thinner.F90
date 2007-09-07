@@ -155,7 +155,7 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
   IWIN_CHAN(MSENSOR_VTPR2) = 8
   IWIN_CHAN(MSENSOR_MSG_HR)= 6
   LLBGDEP=KSENSOR_RQ == MSENSOR_MSU .OR. KSENSOR_RQ == MSENSOR_AMSUA
-  LLNUMUSED = KSENSOR_RQ == MSENSOR_AIRS
+  LLNUMUSED = KSENSOR_RQ == MSENSOR_AIRS 
 ELSEIF(CD_MODE == 'GEOS') THEN
   IWIN_CHAN(:)=0
   IWIN_CHAN(MSENSOR_METEOSAT) = 2
@@ -361,15 +361,15 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
 
       ICHAN=NINT(ROBODY(JBODY,MDBPPP))
 
-      IF(LLNUMUSED) THEN
-         !  Test if channel is not rejected already and, if so, add one to 
-         ! count for current ob
-         IF (.NOT.( & 
-&              BTEST( NINT(ROBODY(JBODY,MDBDSTA)) ,1) .OR. &
-&              BTEST( NINT(ROBODY(JBODY,MDBDSTA)) ,2) .OR. &
-&              BTEST( NINT(ROBODY(JBODY,MDBDSTA)) ,3)      &
-&              )) ZNOCLR = ZNOCLR + 1._JPRB 
-      ELSEIF(ICHAN == IWIN_CHAN(KSENSOR_RQ)) THEN
+
+      !  Test if channel is not rejected already and, if so, add one to 
+      ! count for current ob
+      IF (.NOT.( & 
+&           BTEST( NINT(ROBODY(JBODY,MDBDSTA)) ,1) .OR. &
+&           BTEST( NINT(ROBODY(JBODY,MDBDSTA)) ,2) .OR. &
+&           BTEST( NINT(ROBODY(JBODY,MDBDSTA)) ,3)      &
+&           )) ZNOCLR = ZNOCLR + 1._JPRB 
+      IF(ICHAN == IWIN_CHAN(KSENSOR_RQ)) THEN
          IF(LLBGDEP) THEN
             ZBGDEP= ROBODY(JBODY,MDBOMF)
             IF(ZBGDEP /= RMDI) ZWINTB=MIN(ABS(ZBGDEP),100._JPRB)
@@ -381,12 +381,22 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
 
     ENDDO
 
-   IF(LLNUMUSED .AND. ZNOCLR /= RMDI) ZWINTB=1000._JPRB-ZNOCLR
-
 !*          5.2.6 SORTING KEYS
 
     ZKEY(JACTIVE,ibx) = IBOX(IOBS)
-    ZKEY(JACTIVE,itm) = NINT(ZWINTB)
+    IF(LLNUMUSED .AND. ZNOCLR /= RMDI)THEN 
+      ZKEY(JACTIVE,itm) = NINT(1000._JPRB-ZNOCLR)
+    ELSE
+      IF(KSENSOR_RQ == MSENSOR_HIRS)THEN
+        IF(ZNOCLR > 0.0_JPRB)THEN
+          ZKEY(JACTIVE,itm) = NINT(ZWINTB)-100._JPRB ! Favour data with some spots not passive
+        ELSE
+          ZKEY(JACTIVE,itm) = NINT(ZWINTB)
+        ENDIF
+      ELSE
+        ZKEY(JACTIVE,itm) = NINT(ZWINTB)
+      ENDIF
+    ENDIF
   ENDDO
 
 !*          5.3   SORTING KEY - geos

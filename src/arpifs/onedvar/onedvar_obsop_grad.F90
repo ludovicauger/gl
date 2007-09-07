@@ -14,6 +14,7 @@ subroutine onedvar_obsop_grad (kproma, k1d_x, k1d_y, k1d_z, &
 
 !     Modifications:
 !
+!     A. Geer     22-Mar-2006  Add 10m wind to control vector
 
 !**** MODULES      
 
@@ -82,15 +83,15 @@ zphys_q5   (1:kproma,1:nflevg) = p1d_x5   (1:kproma,nflevg+1:2*nflevg)
 zphys_tet5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,       1:  nflevg)
 zphys_teq5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,nflevg+1:2*nflevg)
     
-zphys_ps5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+11)
-zphys_sh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 8)
-zphys_lh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 9)
-zphys_us5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 6)
-zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 7)
+zphys_ps5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+9)
+zphys_sh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+6)
+zphys_lh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+7)
+zphys_us5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+4)
+zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+5)
 
 !* Set up pressure at ML
 do i_proma = 1, kproma
-   z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+11)
+   z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
    zphys_ph5 (i_proma,1:nflevg+1) = vbh (0:nflevg) * z_sfc (i_proma) + vah (0:nflevg)
 enddo
     
@@ -134,8 +135,8 @@ p1d_x_xt5 (1:kproma,4*nflevg+1:5*nflevg) = zphys_cwc5 (1:kproma,1:nflevg)
 p1d_x_xt5 (1:kproma,5*nflevg+1:6*nflevg) = zphys_cic5 (1:kproma,1:nflevg)
 p1d_x_xt5 (1:kproma,6*nflevg+1:7*nflevg) = zphys_cc5  (1:kproma,1:nflevg)
 
-p1d_x_xt5 (1:kproma,7*nflevg+13) = zphys_srf5 (1:kproma)                  
-p1d_x_xt5 (1:kproma,7*nflevg+14) = zphys_crf5 (1:kproma)
+p1d_x_xt5 (1:kproma,7*nflevg+11) = zphys_srf5 (1:kproma)                  
+p1d_x_xt5 (1:kproma,7*nflevg+12) = zphys_crf5 (1:kproma)
 
 z1d_x    (:,:) = 0.0_JPRB
 z1d_x_xt (:,:) = 0.0_JPRB                       
@@ -167,15 +168,15 @@ zphys_cc  (1:kproma,1:nflevg) = z1d_x_xt (1:kproma,6*nflevg+1:7*nflevg)
 zphys_tet5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,       1:  nflevg)
 zphys_teq5 (1:kproma,1:nflevg) = p1d_x_xt5 (1:kproma,nflevg+1:2*nflevg)
     
-zphys_ps5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+11)
-zphys_sh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 8)
-zphys_lh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 9)
-zphys_us5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 6)
-zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+ 7)
+zphys_ps5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+9)
+zphys_sh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+6)
+zphys_lh5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+7)
+zphys_us5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+4)
+zphys_vs5  (1:kproma) = p1d_x_xt5 (1:kproma,7*nflevg+5)
 
 !* Set up pressure at ML
 do i_proma = 1, kproma
-   z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+11)
+   z_sfc (i_proma) = p1d_x_xt5 (i_proma,7*nflevg+9)
    zphys_ph5 (i_proma,1:nflevg+1) = vbh (0:nflevg) * z_sfc (i_proma) + vah (0:nflevg)
 enddo
     
@@ -245,6 +246,8 @@ call phys_ad (i_print, i_flevg, kproma, &
 
 pdj_ox (1:kproma,       1:  nflevg) = zphys_t (1:kproma,1:nflevg)       
 pdj_ox (1:kproma,nflevg+1:2*nflevg) = zphys_q (1:kproma,1:nflevg)
+pdj_ox (1:kproma,       2*nflevg+1) = z1d_x   (1:kproma,2*nflevg+1) ! u10
+pdj_ox (1:kproma,       2*nflevg+2) = z1d_x   (1:kproma,2*nflevg+2) ! v10
               
 if (lhook) call dr_hook ('ONEDVAR_OBSOP_GRAD',1,zhook_handle)
 end subroutine onedvar_obsop_grad

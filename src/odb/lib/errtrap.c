@@ -157,18 +157,24 @@ codb_test_index_range_(const int vec[],
       if (vec[j] < Lo || vec[j] > Hi) rc++;
     }
     if (rc > 0) {
+      const int maxcount = 10;
+      int cnt = 0;
       int it = 0;
       int myproc = 0;
       codb_procdata_(&myproc, NULL, NULL, &it, NULL);
       fprintf(stderr,
-	      "*** Error: %d incides (of total %d) are out of bounds [%d,%d] on thread@task = %d@%d\n",
+	      "\n*** Error: Total %d incides (out of %d) are out of bounds [%d,%d]"
+	      " on thread@task = %d@%d. For example:\n",
 	      rc, N, Lo, Hi, it, myproc);
       for (j=0; j<N; j++) {
-	if (vec[j] < Lo || vec[j] > Hi) fprintf(stderr,
-						">>> %d@%d: index[%d] = %d\n",
-						it, myproc,j,vec[j]);
+	if (vec[j] < Lo || vec[j] > Hi) {
+	  fprintf(stderr,
+		  ">>> %d@%d: index[%d] = %d\n",
+		  it, myproc,j,vec[j]);
+	  if (++cnt >= maxcount) break;
+	}
       }
-      errtra_();
+      RAISE(SIGABRT);
     }
   }
 
@@ -290,7 +296,16 @@ codb_abort_func_(const char *msg,
 #ifdef VPP
     sleep(5);
 #endif
-    cmpl_abort_(msg, msg_len);
+
+    if (msg && msg_len > 0) {
+      fprintf(stderr,"%*.*s\n",msg_len,msg_len,msg);
+    }
+
+    /* sometimes gets stuck --> commented out */
+    /* cmpl_abort_(msg, msg_len); */
+
+    /* instead the following should work */
+    RAISE(SIGABRT);
   }
   abort(); /* No bail outs ! */
 }

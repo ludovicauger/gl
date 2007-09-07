@@ -34,6 +34,6 @@ IMPLICIT NONE
 CHARACTER(LEN=16),SAVE :: CLUOUT0    ! Name of output_listing file
 CHARACTER(LEN=28),SAVE :: COUTFMFILE ! name of the output FM-file being written
 CHARACTER(LEN=28),SAVE :: CPGDFILE   ! name of the PGD file for PREP_REAL_CASE
-INTEGER,SAVE :: ILUOUT0   ! name of the PGD file for PREP_REAL_CASE
+INTEGER,SAVE :: ILUOUT0   ! OUTPUT unit file number
 !
 END MODULE MODD_LUNIT

@@ -98,8 +98,10 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !     S. Healy        04/10/27 : Add call for GPSRO operator 
 !     C. Payan        04/06/23 : use of MDBALT for fixing land/sea flag for AMV
 !     P.Burton        14/10/04 : Added KSET arg to radtrb
+!     A. Benedetti    05/03/31 : Add AEROSOL OPTICAL DEPTH dummy operator  
 !     N. Bormann      04/12/23 : Call RTLIMB for limb rad.; RARAD becomes LIMB 
 !        Y.Tremolet    18-Feb-2005 Jo for active data only in twin experiment
+!     A. Benedetti    05/08/15 : AEROSOL OPTICAL DEPTH operator
 !     C. Payan        05/02/22 : land/sea value in MDBALT for AMV and SCATT
 !     Y. Bouteloup    05/01/13 : Introduction of cloud condensate liquid and ice
 !                                  in the call to ppobsap (like ppobsa)
@@ -107,6 +109,7 @@ SUBROUTINE HOP(KDLEN,KDBDY,KSET,KHORIZ)
 !                                  handling of RMDI
 !     S. Healy        05/12/08 : 2d operator for GPSRO
 !     N. Bormann      05/12/08 : 2d operator for limb radiances
+!     R. El Khatib & NEC 01-Aug-2006 Vectorization
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -139,7 +142,8 @@ USE YOMDB
 USE YOMNNE   , ONLY : LNNWRI   ,LNNHC    ,BETA
 USE GOMS     , ONLY : YGOMEC
 USE TESTVAR  , ONLY : LTWINEXP
-USE YOMVARBC , ONLY : LCOLDSTART,NCS_CONFIG
+USE GEMS_PROFILES
+USE YOM_YGFL , ONLY : NGRG,NAERO,YGRG_NL
 USE YOMTS    , ONLY : TSCVX5
 
 IMPLICIT NONE
@@ -220,9 +224,9 @@ REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZRI5,ZBN5,ZBM5,ZB
 REAL(KIND=JPRB), DIMENSION(KDLEN,2) :: ZES5
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG) :: ZAPHI5
 
-!   Model U/V/T/Q/O3/CLW/CIW/CC/CSW/CGW at observation points, model levels
+!   Model U/V/T/Q/O3/CLW/CIW/CC/CRW/CSW/CGW at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
- & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCGWF5,ZQN5  
+ & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,ZCSWF5,ZCRWF5,ZCGWF5,ZQN5  
 
 !   Model U/V/T/Q/O3/CLW/CIW/CC at observation points, model levels
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) ::&
@@ -275,11 +279,13 @@ INTEGER(KIND=JPIM) :: ILEN,IOBSTYPE,ICDTYP_TOVS,IGRP,IMXBDY,&
  & IMXCOUNT,ISLCT,IBDY,IDF,IDFS,IPOSM,&
  & ICOEF,IDSTA_ACTIVE,ISENSOR,ITSLOT
 INTEGER(KIND=JPIM) :: ISENSOR_GETDB
-INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV
+INTEGER(KIND=JPIM) :: JOBS,JBODY,JVNM,JNLV,JLEV,JGRG
+INTEGER(KIND=JPIM) :: IJB, JB1, JB2, JB3, JB4
 REAL(KIND=JPRB) :: Z500HPA,ZLAYL(JPMXVAR,2),ZCMALT,ZSPEED5
 LOGICAL :: LLRAD1C,LLSSMI_1D,LLAPACH,LL_LAYER,LL_WIND&
  & ,LLEXTLI,LL_SFC_OP,LL_RAD_OP,LL_SPEED,&
  & LL_MEAN_UV,LLREO3
+LOGICAL, DIMENSION(NGRG) :: LLGRG
 REAL(KIND=JPRB) :: ZINFO(1)
 
 ! For AIRS radiances
@@ -288,6 +294,11 @@ REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZLAT,ZLON
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+TYPE (TYPE_GEMSPROF), DIMENSION(KDLEN,NGEMS) :: YLGEMSPROF5
+REAL(KIND=JPRB), TARGET :: Z_MODELPROF(KDLEN,NGEMS,NFLEVG)
+REAL(KIND=JPRB), TARGET :: Z_RTTOVPROF(KDLEN,NGEMS,NLSAT)
+INTEGER(KIND=JPIM) :: JLEN,IGEMS
+
 INTERFACE
 #include "getdb.h"
 #include "putdb.h"
@@ -295,6 +306,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "aod_op.intfb.h"
 #include "calver.intfb.h"
 #include "gpsro_op.intfb.h"
 #include "gpsro_2dop.intfb.h"
@@ -343,12 +355,19 @@ IF(ILEN > KDLEN) THEN
   CALL ABOR1('HOP:INCONSISTENCY 1')
 ENDIF
 
+DO IGEMS=1,NGEMS
+  DO JLEN=1,KDLEN
+    YLGEMSPROF5(JLEN,IGEMS)%MODELPROF => Z_MODELPROF(JLEN,IGEMS,:)
+    YLGEMSPROF5(JLEN,IGEMS)%RTTOVPROF => Z_RTTOVPROF(JLEN,IGEMS,:)
+  ENDDO
+ENDDO
+
 !      -------------------------------------------------
 !*          0.0  inicialization of new fields for radar
-!                should be removed when new GOMS are ready
+!                should be removed when new GOMS are ready: removed now
 !
-ZCSWF5(:,:)=0.0_JPRB
-ZCGWF5(:,:)=0.0_JPRB
+!ZCSWF5(:,:)=0.0_JPRB
+!ZCGWF5(:,:)=0.0_JPRB
 !      -------------------------------------------------
 
 !*          1.2   Observation type and code type for TOVS data
@@ -457,9 +476,10 @@ ELSE
     & ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
     & ZPXP5,ZPXPD5,ZPXZ5,ZPXZD5,ZCP5,ZRF5,ZKAP5,&
     & ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,ZCLWF5,ZCIWF5,ZCCF5,&
+    & ZCSWF5,ZCRWF5,ZCGWF5,&
     & ZTSTAR5,ZT05,&
     & ZDELP5,ZRDELP5,ZLNPR5,ZALPH5,ZRTGR5,&
-    & ZRPRE5,ZRPP5)  
+    & ZRPRE5,ZRPP5,YDGEMSPROF5=YLGEMSPROF5)  
 
 ENDIF
 
@@ -685,7 +705,13 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   LL_WIND =CLV(JVNM) == 'U'   .OR. CLV(JVNM) == 'U10' .OR. CLV(JVNM) == 'AUV'
   LL_SPEED=(CLV(JVNM) == 'FF' .OR. CLV(JVNM) == 'FFS')
 
-!*          4.4   Now that we know the number of data, of this variable,
+!*          4.4 Are GRG operators required or not
+  LLGRG=.false.
+  DO JGRG=1,NGRG
+    LLGRG(JGRG)=CLV(JVNM) == TRIM(YGRG_NL(JGRG)%cname)
+  ENDDO
+
+!*          4.5   Now that we know the number of data, of this variable,
 !                 allocate the array to hold PP-values (ZXPP) and
 !                 contracted lists of vertical positions (ZVPOBS, ZVPOBS_L)
 !                 TOVS may need emissivities (ZEM5) from the obs array.
@@ -713,18 +739,23 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ENDDO
   ENDDO
 
+  JB4 = MDBPER
   IF(LLRAD1C) THEN
     DO JNLV=1,IMXCOUNT
-      WHERE(JNLV <= ICOUNT(1:ILEN)) &
-       & ZEM5(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBPER)
-
+      DO IJB = 1, ILEN
+        IF( JNLV <= ICOUNT(IJB) )THEN
+          JB1 = MLNKH2B(IJB)
+          JB2 = IPNLV(IJB,JNLV)
+          JB3 = JB1 + JB2 - 1
+          ZEM5(IJB,JNLV)=ROBODY(JB3,JB4)
 !* to avoid mismatch between preset emissivities and land/sea flag
-      WHERE (JNLV <= ICOUNT(1:ILEN) .AND. &
-         &   ZEM5(1:ILEN,JNLV) > 1.0_JPRB .AND. ZLS5 (1:ILEN) >= 0.01_JPRB)
-        ZEM5(1:ILEN,JNLV)=1.0_JPRB
-        ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBFOE)=999.0_JPRB
-      ENDWHERE
-
+          IF( ZEM5(IJB,JNLV) >  1.00_JPRB .AND. &
+           &  ZLS5(IJB)      >= 0.01_JPRB         )THEN
+            ZEM5(IJB,JNLV)  =   1.00_JPRB
+            ROBODY(JB3,JB4) = 999.00_JPRB
+          ENDIF
+        ENDIF
+      ENDDO
     ENDDO
   ENDIF
 
@@ -820,11 +851,10 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     ENDDO
 
 !*          4.5.5b Interpolate T, q and O3 to fix pressure levels
-
     CALL PPOBSA(KDLEN,ILEN,NLSAT,'TV1',IOBSTYPE,ICOUNTX,ZPRES,ZOROG5,&
      & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
      & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,&
-     & IDFS,ZTQOPP5)
+     & IDFS,ZTQOPP5,YDGEMSPROF5=YLGEMSPROF5)
 
 !*          4.5.5c Various radiance preparations
 
@@ -837,7 +867,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*          4.5.5d Call radiative transfer model, RTTOV6M
 
     CALL RADTR(ZZEANG,ICOEF,IMXCOUNT,ICOUNT,ZVPOBS,KDLEN,ILEN,&
-     & ZTQOPP5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,&
+     & ZTQOPP5,YLGEMSPROF5,ZPS5,ZTS5,ZLS5,ZT2M5,ZQ2M5,&
      & ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,ZXPP,ZTAU)
 
 !*          4.5.5e AIRS 1DVar and NN Bias Correction
@@ -890,13 +920,12 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     IF (LVARBC) THEN
       ALLOCATE(ZXPPB(KDLEN,IMXCOUNT,1),ZOMF(KDLEN,IMXCOUNT))
       ZOMF(:,:)=RMDI
-      IF ((.NOT. LSCREEN).OR.(LCOLDSTART .AND. (NCS_CONFIG==2))) THEN
-        DO JNLV=1,IMXCOUNT
-          WHERE(JNLV <= ICOUNT(1:ILEN)) &
-          & ZOMF(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBVAR) - &
-                            & ZXPP(1:ILEN,JNLV,1)
-        ENDDO
-      ENDIF
+      DO JNLV=1,IMXCOUNT
+        WHERE(JNLV <= ICOUNT(1:ILEN)) &
+        & ZOMF(1:ILEN,JNLV)=ROBODY(MLNKH2B(1:ILEN)+IPNLV(1:ILEN,JNLV)-1,MDBVAR) - &
+                          & ZXPP(1:ILEN,JNLV,1)
+      ENDDO
+
       CALL RADTRB (KSET, IGRP, IMXCOUNT, ICOUNT, ZVPOBS, KDLEN, ILEN, &
        & ZPRES, ZTQOPP5(:,:,1), ZTQOPP5(:,:,2), ZTS5_REF, &
        & ZUF5(1,NFLEVG), ZVF5(1,NFLEVG), ZNVANG, NLSAT, ZOMF, ZXPPB)
@@ -966,8 +995,8 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
 !*           4.5.7 Radar reflectivity
 
   ELSEIF(CLV(JVNM) == 'RFL') THEN
-    CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ZTF5,ZQF5,ZCLWF5,&
-    & ZCIWF5,ZCSWF5,ZCGWF5,ZPRESF5,IDF,ZXPP)
+    CALL REFLSIM(KDLEN,ILEN,IMXCOUNT,ICOUNT,ZTF5,ZQF5,ZCLWF5,&
+    & ZCIWF5,ZCSWF5,ZCRWF5,ZCGWF5,ZGEOPF5,IDF,ZXPP)
 
 !*          4.5.8 GPS Atmospheric Path Delay
   ELSEIF(CLV(JVNM) == 'APD') THEN
@@ -1004,6 +1033,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
  
     ENDIF 
     
+!*          4.5.9 Aerosol optical depth 
+  ELSEIF(CLV(JVNM) =='AOD') THEN
+    CALL AOD_OP(KDLEN,ILEN,IMXCOUNT,ZQF5, ZTF5, ZPRESH5, ZPRESF5, YLGEMSPROF5, ZXPP)
 
 !*           4.5.10  Limb radiances
   ELSEIF (CLV(JVNM) =='LRA') THEN
@@ -1023,6 +1055,24 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
        & ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,    &
        & ZTSTAR5_2D,ZT05_2D,ZLNPR5_2D,ZALPH5_2D,ZXPP)
 
+    ENDIF
+
+!*           4.5.11  Reactive gases (GRG) operator
+  ELSEIF(ANY(LLGRG)) THEN
+
+    CALL PPOBSA(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),IOBSTYPE,ICOUNT,ZVPOBS,&
+     & ZOROG5,ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
+     & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,IDF,ZXPP,&
+     & YDGEMSPROF5=YLGEMSPROF5)
+
+!*          4.5.11b Upper air operators, lower level
+
+    IF(LL_LAYER) THEN
+      CALL PPOBSA(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),IOBSTYPE,&
+       & ICOUNT,ZVPOBS_L,ZOROG5,&
+       & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
+       & ZCLWF5,ZCIWF5,ZCCF5,ZTSTAR5,ZT05,ZLNPR5,ZALPH5,&
+       & IDF-1,ZXPP(1,1,2),YDGEMSPROF5=YLGEMSPROF5)
     ENDIF
 
   ENDIF

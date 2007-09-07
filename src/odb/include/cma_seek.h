@@ -1,3 +1,5 @@
+#include "cdrhook.h"
+
 FORTRAN_CALL void 
 FUNC_NAME(const integer4 *unit,
 	  const integer4 *koffset, /* 1 unit == sizeof(DATA_TYPE) */
@@ -7,6 +9,8 @@ FUNC_NAME(const integer4 *unit,
   int rc = 0;
   int index = IOINDEX(*unit);
   int bin = IOBIN(*unit);
+  int sz = 0;
+  DRHOOK_START_BY_STRING(FUNC_STR);
 
   if (iostuff_debug) 
     fprintf(stderr,"%s(%d,off=%d,wh=%d) ", FUNC_STR, *unit, *koffset, *kwhence);
@@ -16,7 +20,7 @@ FUNC_NAME(const integer4 *unit,
     IOcma *pcmaio = &cmaio[tid][index];
 
     if (pcmaio->io.is_inuse) {
-      if (pcmaio->io.scheme == external) {
+      if ((pcmaio->io.scheme & external) == external) {
 	/* Handle special case by reading data in */
 	if (*koffset >= 0 && *kwhence == 1 &&
 	    bin >= 0 && bin < pcmaio->io.numbins) {
@@ -25,7 +29,7 @@ FUNC_NAME(const integer4 *unit,
 	  int len = (*koffset) * sizeof(DATA_TYPE); 
 	  int nread;
 	  byte1 *buf = NULL;
-	  buflen = MAX(buflen, 1);
+	  buflen = MAX(buflen, 1048576);
 	  ALLOC(buf, buflen);
 	  nread = 0;
 	  while (nread < len) {
@@ -34,6 +38,7 @@ FUNC_NAME(const integer4 *unit,
 	    if (rc != n) break; /* Error */
 	    nread += n;
 	  }
+	  sz = nread;
 	  if (nread == len) rc = 0; /* All was okay from "simulated" fseek() point of view */
 	  else rc = -7;
 	  FREE(buf);
@@ -50,6 +55,8 @@ FUNC_NAME(const integer4 *unit,
 	FILE *fp = pbin->fp;
 	int offset = (*koffset) * sizeof(DATA_TYPE);
 	int whence = *kwhence;
+	int oldpos = pbin->filepos;
+	int newpos;
 
 	/* fseek() */
 	if (iostuff_stat) IOtimes(NULL);
@@ -64,7 +71,8 @@ FUNC_NAME(const integer4 *unit,
 	  goto finish;
 	}
 
-	pbin->filepos = ftell(fp);
+	newpos = pbin->filepos = ftell(fp);
+	sz = ABS(newpos - oldpos);
 	
 	if (iostuff_stat) {
 	  pbin->stat.num_trans++;
@@ -90,4 +98,5 @@ FUNC_NAME(const integer4 *unit,
   if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
 
   *retcode = rc;
+  DRHOOK_END(sz);
 }

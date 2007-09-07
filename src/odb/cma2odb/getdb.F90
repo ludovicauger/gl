@@ -40,7 +40,7 @@ logical :: LLexecv(JPMAXSIMVIEWS)
 logical :: LLobsort, LLtarget_is_ECMA, LLskipthis
 logical :: LLobs_boxes, LLmkglobstab, LLblack
 logical :: LLhop, LLhoptl, LLhopad, LLhretr, LLhopxx
-logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD
+logical :: LLRAD1C, LLSATEM, LLSATOB, LLREO3, LLLRAD, LLSSMI, LLRADAR
 logical :: LLminim, LLtraj
 character(len=80) ::  clinfo
 INTEGER(KIND=JPIM) :: iexecv, ihandle, itmp, lenretr, imxupd
@@ -78,11 +78,15 @@ if (kset >= 1 .and. allocated(obset)) then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
-   & ODBMP_myproc, &
-   & '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', tslot=',itslot,', poolno=',kpoolno, &
+! on NEC platforms the length on stderr cannot exceed 132 characters
+! therefore stdout is used (after all this is just for debugging)
+! if this is not convenient to any other platforms a cpp macro could be used.
+!  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+  write(0,'(i4,a,i2,a,i5,a)') &
+   & ODBMP_myproc, '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+  write(0,'(a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+   & '       set=',iset, ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
    & ', sensor=',isensor,')' 
 endif
@@ -168,6 +172,13 @@ if (kinfolen >= 2 .and. lenretr >= 8) then
     ihdr_max = kinfo(2)
   endif
 endif
+if (kinfolen >= 2 .and. lenretr >= 6) then
+  if (cdretr(1:6) == 'MWAVE_') then
+    ihdr_min = kinfo(1)
+    ihdr_max = kinfo(2)
+  endif
+endif
+
 
 LLtarget_is_ECMA = .FALSE.
 LLobsort = .FALSE.
@@ -209,11 +220,14 @@ LLSATEM = (iobstype == NSATEM)
 if (LLSATEM) then
   LLRAD1C = (icodetype == NGTHRB)
   LLREO3  = (icodetype == NSTRO3)
+  LLSSMI  = (icodetype == NSSMI)
 else
   LLRAD1C = .FALSE.
   LLREO3  = .FALSE.
+  LLSSMI  = .FALSE.
 endif
 LLLRAD = (iobstype == NLIMB .AND. icodetype == NLRAD)
+LLRADAR = (iobstype == NRADAR)
 
 LLskipthis = .FALSE.
 
@@ -302,13 +316,17 @@ if (db_trace) then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
-   & ODBMP_myproc, &
-   & '< GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', tslot=',itslot,', poolno=',kpoolno, &
+! on NEC platforms the length on stderr cannot exceed 132 characters
+! therefore stdout is used (after all this is just for debugging)
+! if this is not convenient to any other platforms a cpp macro could be used.
+!  write(0,'(i4,a,i2,a,i5,a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a,i8)') &
+  write(0,'(i4,a,i2,a,i5,a)') &
+   & ODBMP_myproc, '> GETDB[it#',it,'](retr='//trim(cdretr)//', vers=',kversion, &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+  write(0,'(a,i4,a,i2,a,i3,a,i2,a,i3,a,i3,a)') &
+   & '       set=',iset, ', tslot=',itslot,', poolno=',kpoolno, &
    & ', obstype=',iobstype,', codetype=',icodetype, &
-   & ', sensor=',isensor,')::retcode=',kret 
+   & ', sensor=',isensor,')' 
 endif
 
 IF (LHOOK) CALL DR_HOOK('GETDB',1,ZHOOK_HANDLE)
@@ -321,13 +339,18 @@ SUBROUTINE preproc_hopxx()
 implicit none
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',0,ZHOOK_HANDLE)
-LLexecv(3:5) = .FALSE.
+LLexecv(3:8) = .FALSE.
 if (LLRAD1C) then
   LLexecv(3) = .TRUE.   ! for 'sat_atovs'
 else if (LLSATOB) then
   LLexecv(4) = .TRUE.   ! for 'sat_satob'
 else if (LLLRAD) then
   LLexecv(5) = .TRUE.   ! for 'sat_lrad'
+else if (LLSSMI) then
+  LLexecv(6) = .TRUE.   ! for 'sat_ssmi'
+else if (LLRADAR) then
+  LLexecv(7) = .TRUE.   ! for 'sathrd_radar'
+  LLexecv(8) = .TRUE.   ! for 'satbody_radar'
 endif
 IF (LHOOK) CALL DR_HOOK('PREPROC_HOPXX',1,ZHOOK_HANDLE)
 END SUBROUTINE preproc_hopxx
@@ -406,10 +429,10 @@ END SUBROUTINE postproc_black
 SUBROUTINE postproc_obsort()
 USE yomdb, ONLY : L_canari
 implicit none
-INTEGER(KIND=JPIM) :: jloop, ilen, ipa, ich, iret, jup
-REAL(KIND=JPRB), allocatable :: zparent(:)
+INTEGER(KIND=JPIM) :: jloop, ilen, jup
 character(len=20) ::  cla
 CHARACTER (LEN = 9) ::  maxobsort
+logical LLsafe
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('POSTPROC_OBSORT',0,ZHOOK_HANDLE)
@@ -443,19 +466,17 @@ if (lenretr >= 10) then
 endif
 
 if (cdretr == trim(maxobsort)//'HDR') then
-  ipa = NROWS_ROBSU
-  ich = NROWS_SATHDR
 
-  if (associated(MLNKH2B)) then
-    deallocate(MLNKH2B)
-    nullify(MLNKH2B)
-  endif
-  allocate(MLNKH2B(ipa+1))
+! Please note below that the <LEAVE UNCHANGED> applies ONLY when
+! you know that ONELOOPERs are in concern OR when translating
+! from ECMASCR to ECMA, where lengths and offsets to child-table remain the same.
+!   Otherwise "ILEN" needs to be calculated, by use of calling rlnkdb
+! and creating MLNKH2B. In those cases SATHDR contains the result of the
+! query to 'obsort_hdr2body' or for satellite specific bodies (like new reo3_body)
+! the query 'obsort_hdr2reo3_body' and so on (see also ctxinitdb.F90 & search for hdr2body_view)
 
-  allocate(zparent(ipa))
-  zparent(1:ipa) = ROBSU(1:ipa,MDBONM)
-  CALL rlnkdb(zparent, ipa, SATHDR(1:,MDBONM), ich, MLNKH2B, iret)
-  deallocate(zparent)
+  ! Note: SATHDR now contains the result of the query 'obsort_hdr2body'
+  CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
 
   DO JLOOP=1,NROWS_ROBSU
     ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
@@ -464,54 +485,79 @@ if (cdretr == trim(maxobsort)//'HDR') then
     ROBSU(JLOOP, MLNK_HDR2ERRSTAT(1)) = 0
     ROBSU(JLOOP, MLNK_HDR2ERRSTAT(2)) = ILEN
     ROBSU(JLOOP, MLNK_HDR2SAT(1)) = 0
-!    ROBSU(JLOOP, MLNK_HDR2SAT(2)) = <LEAVE UNCHANGED>
+!   ROBSU(JLOOP, MLNK_HDR2SAT(2)) = <LEAVE UNCHANGED>
   ENDDO
 
   imxupd = ODB_getval(ihandle, '$nmxupd')
   DO jup=1,imxupd
     DO JLOOP=1,NROWS_ROBSU
+      ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
       ROBSU(jloop, MLNK_HDR2UPDATE(1,jup)) = 0
       ROBSU(jloop, MLNK_HDR2UPDATE(2,jup)) = ILEN
     ENDDO
   ENDDO
 
-  if (associated(SATHDR)) then
-    deallocate(SATHDR)
-    nullify(SATHDR)
-  endif
-  if (associated(MLNKH2B)) then
-    deallocate(MLNKH2B)
-    nullify(MLNKH2B)
-  endif
+  CALL dealloc_hdr2body()
 
 ELSEIF (cdretr == trim(maxobsort)//'INDEX') then
   DO JLOOP=1,NROWS_ROBSU
     ROBSU(JLOOP, MLNK_INDEX2HDR(1)) = 0
-!    ROBSU(JLOOP, MLNK_INDEX2HDR(2)) = <LEAVE UNCHANGED>
+!   ROBSU(JLOOP, MLNK_INDEX2HDR(2)) = <LEAVE UNCHANGED>
   ENDDO
 
 ELSEIF (cdretr == 'OBSORT_SAT') then
-  DO JLOOP=1,NROWS_ROBSU
-    ROBSU(JLOOP, MLNK_SAT2ATOVS(1)) = 0
-!    ROBSU(JLOOP, MLNK_SAT2ATOVS(2)) = <LEAVE UNCHANGED>
-     ROBSU(JLOOP, MLNK_SAT2REO3(1)) = 0
-!    ROBSU(JLOOP, MLNK_SAT2REO3(2)) = <LEAVE UNCHANGED>
-     ROBSU(JLOOP, MLNK_SAT2LIMB(1)) = 0
-!    ROBSU(JLOOP, MLNK_SAT2LIMB(2)) = <LEAVE UNCHANGED>
-  ENDDO
+  LLsafe = (MLNK_SAT2ATOVS(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_SAT2ATOVS(1)) = 0
+!     ROBSU(JLOOP, MLNK_SAT2ATOVS(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+  LLsafe = (MLNK_SAT2REO3(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_SAT2REO3(1)) = 0
+!     ROBSU(JLOOP, MLNK_SAT2REO3(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
+  LLsafe = (MLNK_SAT2LIMB(1) /= UNDEFDB_actual)
+  IF (LLsafe) THEN
+    DO JLOOP=1,NROWS_ROBSU
+      ROBSU(JLOOP, MLNK_SAT2LIMB(1)) = 0
+!     ROBSU(JLOOP, MLNK_SAT2LIMB(2)) = <LEAVE UNCHANGED>
+    ENDDO
+  ENDIF
 
   if (LLtarget_is_ECMA) then
 !-- The following are present for ECMA only
-    DO JLOOP=1,NROWS_ROBSU
-      ROBSU(JLOOP, MLNK_SAT2SATOB(1)) = 0
-!      ROBSU(JLOOP, MLNK_SAT2SATOB(2)) = <LEAVE UNCHANGED>
-      ROBSU(JLOOP, MLNK_SAT2SCATT(1)) = 0
-!      ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
-      ROBSU(JLOOP, MLNK_SAT2SSMI(1)) = 0
-!      ROBSU(JLOOP, MLNK_SAT2SSMI(2)) = <LEAVE UNCHANGED>
-      ROBSU(JLOOP, MLNK_SAT2RADAR(1)) = 0
-!      ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
-    ENDDO
+    LLsafe = (MLNK_SAT2SATOB(1) /= UNDEFDB_actual)
+    IF (LLsafe) THEN
+      DO JLOOP=1,NROWS_ROBSU
+        ROBSU(JLOOP, MLNK_SAT2SATOB(1)) = 0
+!       ROBSU(JLOOP, MLNK_SAT2SATOB(2)) = <LEAVE UNCHANGED>
+      ENDDO
+    ENDIF
+    LLsafe = (MLNK_SAT2SCATT(1) /= UNDEFDB_actual)
+    IF (LLsafe) THEN
+      DO JLOOP=1,NROWS_ROBSU
+        ROBSU(JLOOP, MLNK_SAT2SCATT(1)) = 0
+!       ROBSU(JLOOP, MLNK_SAT2SCATT(2)) = <LEAVE UNCHANGED>
+      ENDDO
+    ENDIF
+    LLsafe = (MLNK_SAT2SSMI(1) /= UNDEFDB_actual)
+    IF (LLsafe) THEN
+      DO JLOOP=1,NROWS_ROBSU
+        ROBSU(JLOOP, MLNK_SAT2SSMI(1)) = 0
+!       ROBSU(JLOOP, MLNK_SAT2SSMI(2)) = <LEAVE UNCHANGED>
+      ENDDO
+    ENDIF
+    LLsafe = (MLNK_SAT2RADAR(1) /= UNDEFDB_actual)
+    IF (LLsafe) THEN
+      DO JLOOP=1,NROWS_ROBSU
+        ROBSU(JLOOP, MLNK_SAT2RADAR(1)) = 0
+!       ROBSU(JLOOP, MLNK_SAT2RADAR(2)) = <LEAVE UNCHANGED>
+      ENDDO
+    ENDIF
   endif
 
 ELSEIF (cdretr == 'OBSORT_SATHDR') then
@@ -519,43 +565,111 @@ ELSEIF (cdretr == 'OBSORT_SATHDR') then
   if (LLtarget_is_ECMA) then
 !== ECMASCR --> ECMA
     if (cla == 'obsort_atovs') then
-      DO JLOOP=1,NROWS_ROBSU
-        ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(1)) = 0
+      LLsafe = (MLNK_ATOVS2ATOVS_PRED(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(1)) = 0
 !         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(2)) =  <LEAVE UNCHANGED>
-       ENDDO
+        ENDDO
+      ENDIF
     else if (cla == 'obsort_ssmi') then
-       DO JLOOP=1,NROWS_ROBSU
+      LLsafe = (MLNK_SSMI2SSMI_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
           ROBSU(JLOOP, MLNK_SSMI2SSMI_BODY(1)) = 0
 !         ROBSU(JLOOP, MLNK_SSMI2SSMI_BODY(2)) =  <LEAVE UNCHANGED>
-       ENDDO
+        ENDDO
+      ENDIF
     else if (cla == 'obsort_scatt') then
-       DO JLOOP=1,NROWS_ROBSU
+      LLsafe = (MLNK_SCATT2SCATT_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
           ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(1)) = 0
 !         ROBSU(JLOOP, MLNK_SCATT2SCATT_BODY(2)) =  <LEAVE UNCHANGED>
-       ENDDO
+        ENDDO
+      ENDIF
     else if (cla == 'obsort_satob') then
        continue ! No sub-tables
     else if (cla == 'obsort_limb') then
        continue ! No sub-tables
     else if (cla == 'obsort_radar') then
-       DO JLOOP=1,NROWS_ROBSU
-         ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(1)) = 0
-!	 ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(2)) =  <LEAVE UNCHANGED>
-       ENDDO
+      LLsafe = (MLNK_RADAR2RADAR_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(1)) = 0
+!	  ROBSU(JLOOP, MLNK_RADAR2RADAR_BODY(2)) =  <LEAVE UNCHANGED>
+        ENDDO
+      ENDIF
+    else if (cla == 'obsort_reo3') then
+      LLsafe = (MLNK_REO32REO3_BODY(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
+          ROBSU(JLOOP, MLNK_REO32REO3_BODY(1)) = 0
+!	  ROBSU(JLOOP, MLNK_REO32REO3_BODY(2)) =  <LEAVE UNCHANGED>
+        ENDDO
+      ENDIF
     endif
   else
 !== ECMA --> CCMA (not all tables that are in ECMA are available in CCMA)
     if (cla == 'obsort_atovs') then
-       DO JLOOP=1,NROWS_ROBSU
+      LLsafe = (MLNK_ATOVS2ATOVS_PRED(1) /= UNDEFDB_actual)
+      IF (LLsafe) THEN
+        DO JLOOP=1,NROWS_ROBSU
           ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(1)) = 0
 !         ROBSU(JLOOP, MLNK_ATOVS2ATOVS_PRED(2)) =  <LEAVE UNCHANGED>
-       ENDDO
+        ENDDO
+      ENDIF
+    else if (cla == 'obsort_reo3') then
+       ! Note: SATHDR now contains the result of the query 'obsort_hdr2reo3_body'
+       ! Also: Safeguard against the possibility that obsort_hdr2reo3_body.sql will NEVER be executed
+       LLsafe = associated(SATHDR) 
+       LLsafe = LLsafe .and. (MLNK_REO32REO3_BODY(1) /= UNDEFDB_actual)
+       LLsafe = LLsafe .and. (MLNK_REO32REO3_BODY(2) /= UNDEFDB_actual)
+       if (LLsafe) then
+          CALL alloc_hdr2body(NROWS_ROBSU, NROWS_SATHDR)
+          DO JLOOP=1,NROWS_ROBSU
+             ILEN = MLNKH2B(JLOOP+1) - MLNKH2B(JLOOP)
+             ROBSU(JLOOP, MLNK_REO32REO3_BODY(1)) = 0
+             ROBSU(JLOOP, MLNK_REO32REO3_BODY(2)) = ILEN ! Note: Here we do NOT have <LEAVE UNCHANGED> !!
+          ENDDO
+          CALL dealloc_hdr2body()
+       endif
     endif
   endif
 
 endif
 IF (LHOOK) CALL DR_HOOK('POSTPROC_OBSORT',1,ZHOOK_HANDLE)
 END SUBROUTINE postproc_obsort
+
+
+SUBROUTINE alloc_hdr2body(iparent, ichild)
+implicit none
+INTEGER(KIND=JPIM), intent(in) :: iparent, ichild
+INTEGER(KIND=JPIM) :: iret
+if (associated(MLNKH2B)) then
+  deallocate(MLNKH2B)
+  nullify(MLNKH2B)
+endif
+allocate(MLNKH2B(iparent+1))
+if (ichild > 0) then
+  CALL rlnkdb(ROBSU(1:,MDBONM), iparent, SATHDR(1:,MDBONM), ichild, MLNKH2B, iret)
+else
+  MLNKH2B(:) = 0 ! SATHDR was empty
+endif
+END SUBROUTINE alloc_hdr2body
+
+
+SUBROUTINE dealloc_hdr2body()
+implicit none
+if (associated(SATHDR)) then
+  deallocate(SATHDR)
+  nullify(SATHDR)
+endif
+if (associated(MLNKH2B)) then
+  deallocate(MLNKH2B)
+  nullify(MLNKH2B)
+endif
+END SUBROUTINE dealloc_hdr2body
 
 
 SUBROUTINE postproc_obs_boxes(krows)

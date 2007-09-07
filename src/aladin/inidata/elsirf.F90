@@ -52,6 +52,7 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   21-Feb-2006 Changed call to SUSPEC
+!        A.Bogatchev   20-Oct-2006 replaced NGP wtih  NSURFL
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -64,7 +65,7 @@ USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
  & LNHDYN  
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
-USE YOMDPHY  , ONLY : NGP
+USE SURFACE_FIELDS   , ONLY : NSURFL
 USE YOM_YGFL , ONLY : YGFL
 
 !----------------------------------------------------------------------
@@ -140,7 +141,7 @@ ENDIF
 !*    2. Read gridpoint fields :
 !        ---------------------
 
-IF (LREASUR.AND.LDFIRST.AND.NGP>0) THEN
+IF (LREASUR.AND.LDFIRST.AND.NSURFL>0) THEN
   CALL SUGRIDF(LDFIRST,KFIC,SPOR,LL_LDINOR,LL_LDSPOR)
 ENDIF
 IF (LREACFU.AND.LCUMFU.AND.LDFIRST) THEN

@@ -479,18 +479,18 @@ do jhdr=1,nrows_hdr
         if(i == 1) then
           values(i_010195+iptsub)=rvind
           if(body(jbody,j_obsvalue) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
           ENDIF
           values(i_224255+iptsub)=rvind
           if(errstat(jbody,errstatidx(i)) /= rvind) then
-            values(i_224255+iptsub)= errstat(jbody,errstatidx(i))/9.8065_JPRB
+            values(i_224255+iptsub)= errstat(jbody,errstatidx(i))/9.80665_JPRB
           ENDIF
           i_010195=i_010195+3
           i_224255=i_224255+1
         else
           values(i_224255+iptsub)=rvind
           if(errstat(jbody,errstatidx(i)) /= rvind) then
-            values(i_224255+iptsub)= errstat(jbody,errstatidx(i))/9.8065_JPRB
+            values(i_224255+iptsub)= errstat(jbody,errstatidx(i))/9.80665_JPRB
           ENDIF
           i_224255=i_224255+1
         ENDIF

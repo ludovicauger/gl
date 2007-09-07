@@ -221,5 +221,8 @@ VIEWS=\
 	obsortca_hdr \
 	obsortca_index \
 	obsortca_update \
-	robhdrca_obsort
+	robhdrca_obsort \
+	satbody_radar \
+	sathdr_radar \
+	obsort_hdr2radar_body
 

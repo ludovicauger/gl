@@ -100,7 +100,7 @@ USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMMASK  , ONLY : MASK_SL1
 USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
- & YT0,YT1,YT5
+ & YT0,YT1,YT5,NDIMGMV
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YGFLC
 USE TESTVAR, ONLY: LTESTADJ
@@ -131,9 +131,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_model_ad.intfb.h"
 #include "lcnorggad.intfb.h"
 #include "slextpolad.intfb.h"
-#include "addmodbiasad.intfb.h"
-#include "addmoderrad.intfb.h"
-#include "weak_constraint_ad.intfb.h"
+#include "add_modbias_ad.intfb.h"
 
 !    -------------------------------------------------------------------
 !*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
@@ -257,13 +255,7 @@ ENDIF
 CALL GSTATS(35,0)
 
 IF (CDCONF(4:4) /= '0') THEN
-
-!*       5.2  Model Error Forcing
-  IF (LMODERR.AND.NTYPE_MODERR==2.AND.LLMODEL) CALL ADDMODERRAD
-
-!*       5.1  Gridpoint Model
   CALL GP_MODEL_AD(CDCONF)
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -316,7 +308,7 @@ IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
       IOFF=JKGLO
 
       IF (LMODERR.AND.NTYPE_MODERR==3) THEN
-        CALL ADDMODBIASAD(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR)
+        CALL ADD_MODBIAS_AD(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
       ENDIF
 
       CALL COBSAD(1,ICEND,JKGLO,ICENDE,&
@@ -342,9 +334,6 @@ ENDIF
 !    -------------------------------------------------------------------
 !*       3.    INITIAL GRIDPOINT COMPUTATIONS
 !    -------------------------------------------------------------------
-
-!*       3.3  Weak Constraints 4D-Var
-IF (LMODERR.AND.NTYPE_MODERR==1.AND.LLMODEL) CALL WEAK_CONSTRAINT_AD
 
 !*       3.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
 

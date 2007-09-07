@@ -53,11 +53,11 @@ write_ddl_(const int  *handle,
 
       id = 0;
       FORFUNC {
-	if (pf->is_table) {
+	if (PFCOM->is_table) {
 	  int k;
-	  int ntag = pf->ntag;
-	  char *table_name = pf->name;
-	  const ODB_Tags *tags = pf->tags;
+	  int ntag = PFCOM->ntag;
+	  char *table_name = PFCOM->name;
+	  const ODB_Tags *tags = PFCOM->tags;
 	  table_name++;
 	  for (k=0; k<ntag; k++) {
 	    int nmem = tags[k].nmem;
@@ -101,11 +101,11 @@ write_ddl_(const int  *handle,
 
       id = 0;
       FORFUNC {
-	if (pf->is_table) {
+	if (PFCOM->is_table) {
 	  int k;
-	  int ntag = pf->ntag;
-	  char *table_name = pf->name;
-	  const ODB_Tags *tags = pf->tags;
+	  int ntag = PFCOM->ntag;
+	  char *table_name = PFCOM->name;
+	  const ODB_Tags *tags = PFCOM->tags;
 	  table_name++;
 	  fprintf(fp,
 		  "\nCREATE TABLE %s AS (\n",

@@ -16,21 +16,23 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
-  lores@update_1, hires@update_1, lores@update_2,
+  lores@update_1, hires@update_1, lores@update[min(2,$nmxupd)],
 //   10              11               12
   fg_check_1, fg_check_2, biascorr, statid, biasctrl,
 //   13          14         15        16      17
+  fov,
+//   18
 // --------- Integer part of sql request -------------
   codetype, sensor, time, date, 
-//   18      19      20    21  
+//   19      20      21    22  
   status@body, status@hdr, event1@hdr, rdbflag@hdr,
-//    22          23          24          25
+//    23          24          25          26
   anflag, event1@body,
-//   26        27    
+//   27        28    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
   scanline
-//   28
-FROM index, hdr, body, update_1,update_2, errstat, sat, atovs
+//   29
+FROM index, hdr, body, update[1:min(2,$nmxupd)], errstat, sat, atovs
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

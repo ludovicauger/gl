@@ -1,12 +1,13 @@
 MODULE SUVEXC_MOD
 CONTAINS
-SUBROUTINE SUVEXC
+SUBROUTINE SUVEXC(LD_LEOCWA,LD_LEOCCO,LD_LEOCSA,&
+          & LD_LSCMEC,LD_LROUGH,PEXTZ0M,PEXTZ0H)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOS_EXC   , ONLY :  LELWDD, RKAP, RCHAR, REPDU2, RPARZI, RZ0ICE, REPUST &
- & , RNUM, RNUH, RNUQ  
+USE YOS_EXC   , ONLY :  LELWDD, LEOCWA, LEOCCO, LEOCSA, RKAP, RCHAR, REPDU2 &
+ & , RPARZI, RZ0ICE, REPUST, RNUM, RNUH, RNUQ, LSCMEC, LROUGH, REXTZ0M, REXTZ0H
 
 !     ------------------------------------------------------------------
 
@@ -22,6 +23,12 @@ USE YOS_EXC   , ONLY :  LELWDD, RKAP, RCHAR, REPDU2, RPARZI, RZ0ICE, REPUST &
 
 !     INTERFACE.
 !     ----------
+
+!    Logicals (In):
+
+!      LD_LEOCWA : .T. if WARM OCEAN LAYER PARAMETRIZATION active
+!      LD_LEOCCO : .T. if COOL OCEAN SKIN PARAMETRIZATION active
+!      LD_LEOCSA : .T. if SALINTY EFFECT ON SATURATION AT OCEAN SURFACE active
 
 !     CALL *SUVEXC* FROM *SUSURF*
 
@@ -45,6 +52,14 @@ USE YOS_EXC   , ONLY :  LELWDD, RKAP, RCHAR, REPDU2, RPARZI, RZ0ICE, REPUST &
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
+
+LOGICAL           ,INTENT(IN)    :: LD_LEOCWA
+LOGICAL           ,INTENT(IN)    :: LD_LEOCCO
+LOGICAL           ,INTENT(IN)    :: LD_LEOCSA
+LOGICAL           ,INTENT(IN)    :: LD_LSCMEC
+LOGICAL           ,INTENT(IN)    :: LD_LROUGH
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0M
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTZ0H
 
 REAL(KIND=JPRB) :: Z_CEPZ0O, ZNU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -80,6 +95,20 @@ RPARZI=1000._JPRB
 !     COMPUTATION OF SKIN TEMPERATURE
 
 LELWDD=.TRUE.
+
+!     Ocean skin effects and ocean salinity effect on esat
+
+LEOCWA=LD_LEOCWA
+LEOCCO=LD_LEOCCO
+LEOCSA=LD_LEOCSA
+
+!     SCM parameters for surface roughness length
+
+LSCMEC =LD_LSCMEC
+LROUGH =LD_LROUGH
+REXTZ0M=PEXTZ0M
+REXTZ0H=PEXTZ0H
+
 
 !     ------------------------------------------------------------------
 

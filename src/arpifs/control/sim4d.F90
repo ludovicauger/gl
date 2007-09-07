@@ -24,10 +24,10 @@ USE YOMMP    , ONLY : NPSP
 USE YOMDIM   , ONLY : NFD2D
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YQ       ,YO3
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
-USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ASSIGNMENT(=), CTLVEC_SQNORM, &
-                          & ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, SPMODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
+USE CONTROL_VECTORS
 USE GRIDPOINT_FIELDS
+USE SPECTRAL_FIELDS
 
 #ifdef DOC
 
@@ -192,7 +192,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suslad3.intfb.h"
 #include "suunlt.intfb.h"
 #include "evjq.intfb.h"
-#include "spnorm.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -354,6 +353,7 @@ IF (LSKIPMIN.AND.NSIM4D==NSIM4DL) THEN
   IF (YO3%LGP) GFL(:,:,YO3%MP,:)=0.0_JPRB
   IF (LMODERR) THEN
     DO jj=1,NDIM_MODERR
+      SPMODERR(jj)=0.0_JPRB
       GPMODERR(jj)=0.0_JPRB
     ENDDO
   ENDIF
@@ -428,12 +428,6 @@ IF (L801TL.AND.LBACKG) THEN
   NCNTVAR=1
 ELSE
   CALL CHAVARINAD (YDVAZG)
-!================================================================
-write (nulout,*) 'in sim4d, after chavarinad: jb norms are:'
-CALL SPNORM(1)
-write (nulout,*) 'in sim4d, after chavarinad: SPA norms are:'
-CALL SPNORM(0)
-!================================================================
 ENDIF
 CALL GSTATS(50,1)
 

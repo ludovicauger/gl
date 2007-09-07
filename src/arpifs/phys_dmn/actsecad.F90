@@ -150,6 +150,7 @@ SUBROUTINE ACTSECAD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        03-12, introduction of USURID,USURIDE,USURICE et USURICL - C Loo
 !        03-12, remove of "Girard-Delage" anti-fibrillation - C Loo
 !        04-06, introduction of EDK for Fm and Fh in stable case - F Bouyssel
+!        07-01, optimisation liee a LSMOOTHA - F Bouyssel - C Loo
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -256,6 +257,30 @@ IF (LHOOK) CALL DR_HOOK('ACTSECAD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'TSECAD ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 !*
+!     ----------------------------------------------------------------
+IF (LSMOOTHA) THEN
+!     ----------------------------------------------------------------
+
+DO JLEV=KTDIA,KLEV-1
+  DO JLON=KIDIA,KFDIA
+    PKTROV(JLON,JLEV)=0.0_JPRB
+    PKUROV(JLON,JLEV)=0.0_JPRB
+    PXTROV(JLON,JLEV)=0.0_JPRB
+    PXUROV(JLON,JLEV)=0.0_JPRB
+  ENDDO
+ENDDO
+
+DO JLON=KIDIA,KFDIA
+  PCHROV(JLON)=0.0_JPRB
+  PCDROV(JLON)=0.0_JPRB
+  PXHROV(JLON)=0.0_JPRB
+  PXDROV(JLON)=0.0_JPRB
+ENDDO
+
+!     ----------------------------------------------------------------
+ELSE
+!     ----------------------------------------------------------------
+
 !     ------------------------------------------------------------------
 !     I - AUXILIARY CONSTANTS.
 
@@ -686,11 +711,6 @@ DO JLEV=KLEV-1,KTDIA,-1
 
 !     COMPUTATIONS FOR TEMPERATURE AND HUMIDITY.
 
-    IF (LSMOOTHA) THEN
-      PKTROV(JLON,JLEV)=0.0_JPRB
-      PKUROV(JLON,JLEV)=0.0_JPRB
-    ENDIF
-
     ZLOI=ZLOI+((1.0_JPRB-ZIS)*ZGLMT25(JLON,JLEV)*PAPRS5(JLON,JLEV)&
      & *ZRTI5(JLON,JLEV)/ZDPHI5(JLON,JLEV)**2)*PKTROV(JLON,JLEV)  
     ZLOS=ZLOS+(ZIS*ZGLMT25(JLON,JLEV)*PAPRS5(JLON,JLEV)&
@@ -1021,11 +1041,6 @@ DO JLON=KIDIA,KFDIA
 
 !     COMPUTATION OF THE EXCHANGE COEFFICIENTS MULTIPLIED BY DENSITY
 !     AND WIND SPEED.
-
-  IF (LSMOOTHA) THEN
-    PCHROV(JLON)=0.0_JPRB
-    PCDROV(JLON)=0.0_JPRB
-  ENDIF
 
   ZPCH(JLON)=ZPCH(JLON)+ZU5(JLON,KLEV)*PAPRS5(JLON,KLEV)&
    & *ZRTI5(JLON,KLEV)*PCHROV(JLON)  
@@ -1370,6 +1385,10 @@ DO JLEV=KTDIA,KLEV
 
   ENDDO
 ENDDO
+
+!     ----------------------------------------------------------------
+ENDIF
+!     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ACTSECAD',1,ZHOOK_HANDLE)
 END SUBROUTINE ACTSECAD

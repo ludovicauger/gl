@@ -1,6 +1,6 @@
 subroutine vec2gp (cdconf,knumb,kstglo,&
- & pu ,pv ,pt ,pq ,pvor ,po3 ,psp,&
- & pu5,pv5,pt5,pq5,pvor5,po35,psp5,porog,ppertts)  
+ & pu ,pv ,pt ,pq ,pvor ,po3 ,pgfl,psp,&
+ & pu5,pv5,pt5,pq5,pvor5,po35,pgfl5,psp5,porog,ppertts)  
 
 !*** *VEC2GP*
 
@@ -25,6 +25,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !                     pq       - gridpoint values of relative humidity
 !                     pvor     - gridpoint values of vorticity
 !                     po3      - gridpoint values of ozone
+!                     pgfl     - gridpoint values of GFL variables
 !                     psp      - gridpoint values of LNSP
 !                     porog    - gridpoint values of orography
 !                     ppertts  - gridpoint values of Ts perturpations
@@ -68,17 +69,18 @@ USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
  & NANEBQ   ,NANEBT   ,NANEBVO  ,NANEBSP  ,ANEBUF   ,&
  & NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
- & NANERADL  
+ & NANERADL ,NANEBGHG ,NANEBGRG, NANEBAERO
 USE YOMDIMO  , ONLY : NMXTCHU
-USE PTRGP5   , ONLY : MTRENU5  ,MFSNNU5  ,MQLINU5
-USE TRAJ_CONST, ONLY: MVFITM5  ,MVFVEG5  ,MVFZ0F5  ,&
- & MVFTVH5  ,MVFCVH5  ,MVFCVL5  ,MVFTVL5  ,MVFCI5  
+USE SURFACE_FIELDS , ONLY :  &
+ & YSP_SBD, YSP_SB, YSP_SGD, YSP_SG, &
+ & YSP_RRD, YSP_RR, YSD_VFD, YSD_VF
 USE YOEVDF   , ONLY : NVTYPES
 USE YOMCT3   , ONLY : NSTEP
-USE YOMTVRAD , ONLY : MBGE_RTCOEF_TOVS,MBGE_RTCOEF_ATOVS,MBGE_RTCOEF_SSMI
-USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
-USE YOMJG , ONLY : SPJB_VARS_INFO
-USE YOMGRB , ONLY : NGRBO3
+
+USE TRAJECTORY, ONLY: GET_TRAJ_SFC
+USE YOMJG , ONLY : SPJB_VARS_INFO, NAEROCV, JPAEROCV
+USE YOMGRB , ONLY : NGRBO3, NGRBGHG, NGRBGRG, NGRBAERLG 
+USE YOM_YGFL , ONLY : YGFL, JPGHG, NGHG, JPGRG, NGRG, YGHG, NAERO
 
 IMPLICIT NONE
 
@@ -93,6 +95,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO3(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV5(NPROMA,NFLEVG) 
@@ -100,12 +103,16 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)                  :: PVOR5(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPERTTS(NPROMA) 
 !--- locals
 
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,NGHG)  ::ZGHGPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,NGRG)  ::ZGRGPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,NAEROCV) ::ZAEROPP
 REAL(KIND=JPRB), DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
 REAL(KIND=JPRB), DIMENSION(NPROMA,NANERADS) :: ZRADM
 INTEGER(KIND=JPIM) :: ICH(NANERADS)
@@ -126,18 +133,28 @@ REAL(KIND=JPRB),POINTER :: zaneu10(:)
 REAL(KIND=JPRB),POINTER :: zanev10(:)
 REAL(KIND=JPRB),POINTER :: zanet2 (:)
 REAL(KIND=JPRB),POINTER :: zanesp (:)
-REAL(KIND=JPRB) :: ZGP5(NPROMA,NGP5),ZGP5CST(NPROMA,NTRAJ_CST)
+REAL(KIND=JPRB) :: ZSP_SB5(NPROMA,YSP_SBD%NLEVS,YSP_SBD%NDIM5)
+REAL(KIND=JPRB) :: ZSP_SG5(NPROMA,YSP_SGD%NDIM5)
+REAL(KIND=JPRB) :: ZSP_RR5(NPROMA,YSP_RRD%NDIM5)
+REAL(KIND=JPRB) :: ZSD_VF5(NPROMA,YSD_VFD%NDIM5)
+
+TYPE TYPE_ZANEGEMS
+  REAL(KIND=JPRB), POINTER :: ZANE(:,:) 
+END TYPE TYPE_ZANEGEMS
+TYPE(TYPE_ZANEGEMS) :: ylaneghg(nghg)
+TYPE(TYPE_ZANEGEMS) :: ylanegrg(ngrg)
+TYPE(TYPE_ZANEGEMS) :: ylaneaero(naerocv)
 
 INTEGER(KIND=JPIM) :: ist,iend,istc,iendc,ipct,ILEN,IAREA,ISOBT,ISAT,INRCH &
  & ,jlev,jrof,jch,iblk  
 REAL(KIND=JPRB) :: zsign,ZRTFREEZSICE,ZRVCOV(0:NVTYPES)
 LOGICAL :: LLO3JB
+INTEGER(KIND=JPIM) :: JGHG, IGHG, JGRG, IGRG, JAERO, IAERO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
 #include "surf_inq.h"
 END INTERFACE
-#include "abor1.intfb.h"
 #include "bgobs.intfb.h"
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
@@ -169,10 +186,33 @@ IF(LBGOBS) THEN
 ENDIF
 IF(LLO3JB) zaneo3 => zane(:,NANEBO3+1 : NANEBO3+NFLEVG)
 IF(LLO3JB.AND. LBGOBS)  zaneto3=> zane(:,NANEBTO3+1)
+IF(NGHG > 0) THEN
+  IGHG=0
+  DO JGHG=1,JPGHG
+    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBGHG(JGHG))) THEN
+      IGHG=IGHG+1
+      ylaneghg(IGHG)%zane => zane(:,NANEBGHG(JGHG)+1 : NANEBGHG(JGHG)+NFLEVG)
+    ENDIF
+  ENDDO
+ENDIF
+IF(NGRG > 0) THEN
+  IGRG=0
+  DO JGRG=1,JPGRG
+    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE==NGRBGRG(JGRG))) THEN
+      IGRG=IGRG+1
+      ylanegrg(IGRG)%zane => zane(:,NANEBGRG(JGRG)+1 : NANEBGRG(JGRG)+NFLEVG)
+    ENDIF
+  ENDDO
+ENDIF
 
-IF(MBGE_RTCOEF_TOVS > 0 .OR. MBGE_RTCOEF_ATOVS > 0 &
-   & .OR. MBGE_RTCOEF_SSMI  > 0) THEN  
-  IF(NANERADS > NMXTCHU) CALL ABOR1('BGOBS: NANERADS > NMXTCHU')
+IF(NAEROCV > 0) THEN
+  IAERO=0
+  DO JAERO=1,JPAEROCV
+    IF(ANY(SPJB_VARS_INFO(:)%IGRIBCODE== NGRBAERLG )) THEN
+      IAERO=IAERO+1
+      ylaneaero(IAERO)%zane => zane(:,NANEBAERO(JAERO)+1 : NANEBAERO(JAERO)+NFLEVG)
+    ENDIF
+  ENDDO
 ENDIF
 
 !--- decide whether to add or subtract squares
@@ -196,7 +236,8 @@ call SC2RDG (ANEBUF,ipct,kstglo,istc,iendc,zane)
 !--- read surface fields
 
 iblk=(kstglo-1)/NPROMA+1
-CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
+CALL GET_TRAJ_SFC(NSTEP,IBLK,IST,IEND,&
+ & PSP_SB=ZSP_SB5,PSP_SG=ZSP_SG5,PSP_RR=ZSP_RR5,PSD_VF=ZSD_VF5)
 
 !--- calculate observed quantites, at g.p.
 !--- prepare request of a number of tovs channels and channel numbers
@@ -208,17 +249,15 @@ IF(LBGOBS) THEN
   ISAT=IAREA
   INRCH =NANERADS
   ICH(:)=NANERADL(:)
-!--- MVFITM5=lsm, MTRENU0=skin temp,
-!--- MQLINU0=WS,  MFSNNU0=SN,  MVFZ0F5=Z0  ,MVFVEG5=VEG
   DO JROF=IST,IEND
     IF (LECMWF) THEN
-      ZCI(JROF)=ZGP5CST(JROF,MVFCI5)
+      ZCI(JROF)=ZSD_VF5(1,YSD_VF%YCI%MP5)
       ZVEG(JROF)=&
-       & ZGP5CST(JROF,MVFCVH5)*ZRVCOV(NINT(ZGP5CST(JROF,MVFTVH5)))+&
-       & ZGP5CST(JROF,MVFCVL5)*ZRVCOV(NINT(ZGP5CST(JROF,MVFTVL5)))  
+       & ZSD_VF5(JROF,YSD_VF%YCVH%MP5)*ZRVCOV(NINT(ZSD_VF5(JROF,YSD_VF%YTVH%MP5)))+&
+       & ZSD_VF5(JROF,YSD_VF%YCVL%MP5)*ZRVCOV(NINT(ZSD_VF5(JROF,YSD_VF%YTVL%MP5)))  
     ELSE
-      ZVEG(JROF)=ZGP5CST(JROF,MVFVEG5)
-      IF (ZGP5(JROF,MTRENU5) < ZRTFREEZSICE) THEN
+      ZVEG(JROF)=ZSD_VF5(1,YSD_VF%YVEG%MP5)
+      IF (ZSP_RR5(JROF,YSP_RR%YT%MP5) < ZRTFREEZSICE) THEN
         ZCI(JROF)=1.
       ELSE
         ZCI(JROF)=0.
@@ -227,14 +266,14 @@ IF(LBGOBS) THEN
   ENDDO
   ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
   call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,porog,&
-   & ZGP5CST(ist,MVFITM5),ZGP5(ist,MTRENU5),ZGP5(ist,MQLINU5),&
-   & ZGP5(ist,MFSNNU5),ZGP5CST(ist,MVFZ0F5),ZVEG ,ZCI,&
+   & ZSD_VF5(ist,YSD_VF%YITM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
+   & ZSP_SG5(1,YSP_SG%YF%MP5),ZSD_VF5(ist,YSD_VF%YZ0F%MP5),ZVEG ,ZCI,&
    & PU(ist,1),PV(ist,1),PT(ist,1),&
-   & PQ(ist,1) ,PO3(ist,1),PSP(ist),PPERTTS(ist),&
+   & PQ(ist,1) ,PO3(ist,1),PGFL(ist,1,1),PSP(ist),PPERTTS(ist),&
    & PU5(ist,1),PV5(ist,1),PT5(ist,1),&
-   & PQ5(ist,1),PO35(ist,1),PSP5(ist),&
+   & PQ5(ist,1),PO35(ist,1),PGFL5(ist,1,1),PSP5(ist),&
    & ZUPP(ist,1),ZVPP(ist,1),ZTPP(ist,1),&
-   & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),&
+   & ZRPP(ist,1),ZQPP(ist,1),ZO3PP(ist,1),ZGHGPP(ist,1,1),ZGRGPP(ist,1,1),ZAEROPP(ist,1,1),&
    & ZRADM(ist,1),ZZPP(ist,1),ZTCW(ist),ZTO3(ist),&
    & ZRH2M(ist),ZU10M(ist),ZV10M(ist),ZT2M(ist))  
 ELSE
@@ -247,6 +286,15 @@ ELSE
       ZTPP(jrof,jlev)=pt(jrof,jlev)
       ZQPP(jrof,jlev)=pq(jrof,jlev)
       IF(LLO3JB) ZO3PP(jrof,jlev)=po3(jrof,jlev)
+      DO IGHG=1,NGHG
+        ZGHGPP(jrof,jlev,IGHG)=0.0 !stj  NEEDS PROPER VALUES
+      ENDDO
+      DO IAERO=1,NAEROCV
+        ZAEROPP(jrof,jlev,IAERO)=0.0 !stj  NEEDS PROPER VALUES
+      ENDDO
+      DO IGRG=1,NGRG
+        ZGRGPP(jrof,jlev,IGRG)=0.0 !std  NEEDS PROPER VALUES
+      ENDDO
     enddo
   enddo
 ENDIF
@@ -264,6 +312,15 @@ do jlev=1,NFLEVG
     zaneq  (jrof,jlev) = zaneq(jrof,jlev)+zsign*ZQPP(jrof,jlev)**2
     zanevor(jrof,jlev) = zanevor(jrof,jlev)+zsign*pvor(jrof,jlev)**2
     IF(LECMWF.AND.LLO3JB) zaneo3(jrof,jlev) = zaneo3(jrof,jlev)+zsign*ZO3PP(jrof,jlev)**2
+    DO IGHG=1,NGHG
+      ylaneghg(ighg)%zane(jrof,jlev) = ylaneghg(ighg)%zane(jrof,jlev)+zsign*ZGHGPP(jrof,jlev,IGHG)**2
+    ENDDO
+    DO IGRG=1,NGRG
+      ylanegrg(igrg)%zane(jrof,jlev) = ylanegrg(igrg)%zane(jrof,jlev)+zsign*ZGRGPP(jrof,jlev,IGRG)**2
+    ENDDO
+    DO IAERO=1,NAEROCV
+      ylaneaero(iaero)%zane(jrof,jlev) = ylaneaero(iaero)%zane(jrof,jlev)+zsign*ZAEROPP(jrof,jlev,IAERO)**2
+    ENDDO
   enddo
 enddo
 

@@ -3,14 +3,14 @@ SUBROUTINE SUMCC(KULOUT)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEPHY   , ONLY : LECURR
+USE YOEPHY   , ONLY : LECURR   ,LE4ALB
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMMCC   , ONLY : N923     ,NCLIMTOT ,NCLIMR   ,NCLIGC   ,&
  & NDIFC    ,NJDCR    ,NP1      ,NP2      ,CLIMR    ,&
  & NOACOMM  ,LMCC01   ,LMCC02   ,LMCC03   ,LMCC04   ,&
  & LMCCEC   ,LMCCIEC  ,LMCC12   ,LMCC19   ,LN923    ,LMCCICEIC,&
  & LMCC05   ,NFRCPL
-USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NPRINTLEV,LALLOPR
+USE YOMCT0   , ONLY : NCONF    ,NSTOP    ,NFRCO     ,NPRINTLEV,LALLOPR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDYN   , ONLY : TSTEP
 USE YOMGEM   , ONLY : NGPTOT
@@ -68,6 +68,7 @@ USE YOMCOM  , ONLY :  SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE
 !        Modified by A.Alias      : GMEGEC/EAC list of modifications
 !                    JPh. Piedelievre : coupled model in distributed memory mode.
 !                                       coupled model in UPDCPL mode (LMCC05,NFRCPL)
+!        JJMorcrette, 20060605 MODIS albedo
 
 !-----------------------------------------------------------------------
 
@@ -146,16 +147,31 @@ ENDIF
 ! To initialize the YOMCOM common used by the COM coupling.
 
 IF (LMCCEC) THEN
+  NFRCPL=NFRCO
   IF (LMCC04) THEN
     NCLIMTOT=3
     NCLIMR=1
     NCLIGC(1)=174
     NCLIGC(2)=139
     NCLIGC(3)=31
-    IF (LECURR) THEN
+    IF (LECURR .AND. .NOT.LE4ALB) THEN
       NCLIMTOT=5
       NCLIGC(4)=131
       NCLIGC(5)=132
+    ELSEIF (LE4ALB .AND. .NOT.LECURR) THEN
+      NCLIMTOT=7
+      NCLIGC(4)=15
+      NCLIGC(5)=16
+      NCLIGC(6)=17
+      NCLIGC(7)=18
+    ELSEIF (LE4ALB .AND. LECURR) THEN
+      NCLIMTOT=9
+      NCLIGC(4)=131
+      NCLIGC(5)=132
+      NCLIGC(6)=15
+      NCLIGC(7)=16
+      NCLIGC(8)=17
+      NCLIGC(9)=18
     ENDIF
   ELSE
     NCLIMR=3

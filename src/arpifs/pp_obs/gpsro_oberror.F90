@@ -27,12 +27,14 @@ SUBROUTINE gpsro_oberror(klen)
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     Paul Poli       2006/08/28 : Added writing of MDBOER for MF
 !     -------------------------------------------------------------------------
 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 
@@ -54,7 +56,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! loop through each ob
 
 IF (LHOOK) CALL DR_HOOK('GPSRO_OBERROR',0,ZHOOK_HANDLE)
-Z_FRAC1 = 0.1_JPRB
+Z_FRAC1 = 0.2_JPRB
 Z_FRAC2 = 0.01_JPRB
 
 DO i = 1, klen
@@ -69,7 +71,7 @@ DO i = 1, klen
       
 ! impact parameter
       
-    Z_A = ROBODY(I_K,MDB_AUX_AT_BODY(1)) 
+    Z_A = ROBODY(I_K,MDBPPP) 
 
       
 ! bending angle      
@@ -79,6 +81,7 @@ DO i = 1, klen
 ! initially set the obs error to missing data 
 
     ROBODY(I_K,MDBFOE) = RMDI
+    IF (.NOT.(LECMWF)) ROBODY(I_K,MDBOER) = RMDI
 
 ! check not missing data
       
@@ -107,7 +110,18 @@ DO i = 1, klen
 
       Z_OBERROR = MAX(MIN(Z_FRAC*Z_ALPHA,0.01_JPRB),6.0E-6_JPRB)
 
+! Final observation error
+
       ROBODY(I_K,MDBFOE) = Z_OBERROR
+   
+! Observation error
+
+      IF (LECMWF) THEN
+        ROBODY(I_K,MDBOER) = Z_OBERROR
+      ELSE
+	ROBODY(I_K,MDBOER) = ROBODY(I_K,MDBFOE)
+      ENDIF
+
    
     ENDIF
                 

@@ -53,6 +53,7 @@ typedef struct _dca_chain_t {
   iodca_t *iodca;
   /* To enchance lookup */
   int   handle;
+  int   it;
   char  *dbname;
   char  *tblname;
   /* The DCA-file */

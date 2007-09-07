@@ -99,7 +99,7 @@ C
       IF(CARG(1).NE.'-i'.AND.CARG(1).NE.'-I'.OR.
      1   CARG(2).EQ.' ') THEN
          PRINT*,'USAGE -- bufr_check -i infile '
-         STOP
+         GOTO 500
       END IF
 C
       CF=CARG(2)
@@ -143,6 +143,7 @@ C
       CALL RECL(N,KBUFL,KBUFF,KLEN,IERR)
       GO TO 300
 C
+ 500  CONTINUE
       IF (LHOOK) CALL DR_HOOK('BUFRCHECK',1,ZHOOK_HANDLE)
       END
       SUBROUTINE RECL(K,KBUFL,KBUFF,KLEN,KERR)

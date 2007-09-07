@@ -22,6 +22,12 @@
       CHARACTER  CL_MIN_DATE      * 14 , CL_MAX_DATE               * 14
       CHARACTER  CL_LAST_ARRIVED  *  1 , CL_LISTE_PARAM(1)         * 15
       CHARACTER  CL_LISTE_STAT(1) *  4 , CL_DONNEES(5,KNBMESS)     * 80
+
+      CHARACTER  CL_FROM          *  1 , CL_ORDER                *    1
+      CHARACTER  CL_BASE          *  1 , CL_WHERE                * 1023
+      CHARACTER  CL_MIN_LAT       *  3 , CL_MAX_LAT                *  3
+      CHARACTER  CL_MIN_LON       *  4 , CL_MAX_LON                *  4
+
       CHARACTER  CL_AUTORISATION  * 30
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS, I_BLACK
@@ -81,19 +87,62 @@
       CL_LISTE_STAT(1)    = 'NULL'
       CL_LISTE_PARAM(1)   = 'NULL           '
 
+      CL_WHERE            = ' '
+      CL_FROM             = '?'
+      CL_ORDER            = '?'
+      CL_BASE             = 'Y'
+
       I_PAS_DE_TPS      = 0
       I_NB_PARAM        = 0
       I_TYPE_SORTIE     = 3
       I_NBRE_STAT       = 0
       I_NB_MESS         = KNBMESS
 
-      DL_MIN_LAT        = PLATS
-      DL_MAX_LAT        = PLATN
-      DL_MIN_LON        = PLONO
-      DL_MAX_LON        = PLONE
+!      DL_MIN_LAT        = PLATS
+!      DL_MAX_LAT        = PLATN
+!      DL_MIN_LON        = PLONO
+!      DL_MAX_LON        = PLONE
+
+      DL_MIN_LAT          = -90.
+      DL_MAX_LAT          =  90.
+      DL_MIN_LON          = -180.
+      DL_MAX_LON          =  180.
+
+      WRITE(CL_MIN_LAT(1:3),'(I3)') FLOOR(PLATS)
+      WRITE(CL_MAX_LAT(1:3),'(I3)') CEILING(PLATN)
+      WRITE(CL_MIN_LON(1:4),'(I4)') NINT(PLONO)
+      WRITE(CL_MAX_LON(1:4),'(I4)') NINT(PLONE)
 
       CL_DONNEES          = ' '
       Z_DONNEES           = RABSI
+
+      CL_WHERE(001:044) = 'and ((((+000>=+000 and ((MINLON<=MAXLON and '
+      CL_WHERE(045:088) = 'MINLON<=+000 and MAXLON>=+000) or (MINLON>MA'
+      CL_WHERE(089:132) = 'XLON and (MINLON<=+000 or MAXLON>=+000)))) o'
+      CL_WHERE(133:176) = 'r (+000<+000 and ((MINLON<=MAXLON and (MINLO'
+      CL_WHERE(177:220) = 'N<=+000 or MAXLON>=+000)) or MINLON>MAXLON))'
+      CL_WHERE(221:264) = ') and (MINLAT<=+00 and MAXLAT>=+00)) or MINL'
+      CL_WHERE(265:308) = 'ON is NULL or MAXLON is NULL or MINLAT is NU'
+      CL_WHERE(309:329) = 'LL or MAXLAT is NULL)'
+
+      CL_WHERE(009:012) =CL_MAX_LON(1:4)
+      CL_WHERE(015:018) =CL_MIN_LON(1:4)
+      CL_WHERE(053:056) =CL_MAX_LON(1:4)
+      CL_WHERE(070:073) =CL_MIN_LON(1:4)
+      CL_WHERE(107:110) =CL_MAX_LON(1:4)
+      CL_WHERE(123:126) =CL_MIN_LON(1:4)
+      CL_WHERE(136:139) =CL_MAX_LON(1:4)
+      CL_WHERE(141:144) =CL_MIN_LON(1:4)
+      CL_WHERE(180:183) =CL_MAX_LON(1:4)
+      CL_WHERE(196:199) =CL_MIN_LON(1:4)
+      CL_WHERE(236:238) =CL_MAX_LAT(1:3)
+      CL_WHERE(252:254) =CL_MIN_LAT(1:3)
+      IF ( LCUTOFF) THEN
+         CL_LAST_ARRIVED = 'N'
+         CL_WHERE(330:349)  = ' AND DATE_INSERT < '''
+	 CL_WHERE(350:363)= CDATFIN(4)
+	 CL_WHERE(364:366) = ''' '
+      ENDIF
 
 !-----------------------------------------------------------------------
 
@@ -104,14 +153,23 @@
       PRINT *,' Extraction des ',CDTYPM
       PRINT *,' '
 
-      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS , CL_VERS_MESS , CL_MIN_DATE ,
-     &                       CL_MAX_DATE , CL_AUTORISATION ,
-     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
-     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
-     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
-     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
-     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
-     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
+      CALL RDLLTDOMCLAUSE(
+     &  CL_TYPE_MESS    , CL_VERS_MESS    , CL_MIN_DATE  , CL_MAX_DATE ,
+     &  CL_AUTORISATION , CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL     ,
+     &  I_NB_PARAM      , Z_DONNEES       , CL_DONNEES   , CL_NULL     , 
+     &  I_TYPE_SORTIE   , I_NB_MESS       , DL_MIN_LAT   , DL_MAX_LAT  ,
+     &  DL_MIN_LON      , DL_MAX_LON      , CL_NULL      , I_NBRE_STAT ,
+     &  CL_FROM         , CL_WHERE        , CL_ORDER     , CL_BASE     ,
+     &  I_CODE_RETOUR_EXT )
+
+!      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS, CL_VERS_MESS, CL_MIN_DATE ,
+!     &                       CL_MAX_DATE , CL_AUTORISATION ,
+!     &                       CL_LAST_ARRIVED , I_PAS_DE_TPS ,
+!     &                       CL_NULL , I_NB_PARAM , Z_DONNEES ,
+!     &                       CL_DONNEES , CL_NULL , I_TYPE_SORTIE ,
+!     &                       I_NB_MESS , DL_MIN_LAT , DL_MAX_LAT ,
+!     &                       DL_MIN_LON , DL_MAX_LON , CL_NULL ,
+!     &                       I_NBRE_STAT , I_CODE_RETOUR_EXT )
 
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
@@ -134,8 +192,8 @@
 !  -----------
 
       OBS_BCLE: DO JO=1,I_NB_MESS
-        IF ( LCUTOFF .AND. 
-     &       CL_DONNEES(2,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
+!        IF ( LCUTOFF .AND. 
+!     &       CL_DONNEES(2,JO)(1:14).GT.CDATFIN(4) ) CYCLE OBS_BCLE
         IRLN    = NABSO
         IOTP    = NABSO
         IOCH    = NABSO

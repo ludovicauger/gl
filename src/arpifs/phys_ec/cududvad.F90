@@ -402,8 +402,6 @@ ZDVDT(:,:) = 0.0_JPRB
     ZR2(:,:)=0.0_JPRB
 
      ! Compute tendencies
-     ! If second iteration was used, the values below cloud base are 
-     ! replaced by the explicit solution
 
     DO JK=KLEV,KTOPM2,-1
       DO JL=KIDIA,KFDIA

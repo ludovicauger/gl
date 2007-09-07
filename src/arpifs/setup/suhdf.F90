@@ -1,6 +1,7 @@
 #ifdef RS6K
 @PROCESS NOOPTIMIZE
 #endif
+!OPTION! -O nochg
 !OCL  NOUNROLL,NOPREEX,NOEVAL
 SUBROUTINE SUHDF(LDSLHD)
 
@@ -24,8 +25,6 @@ USE YOMDYN   , ONLY : RDIVOR    ,RDIDIV   ,RDITG    ,RDIGFL   ,&
 USE YOMSTA   , ONLY : STPRE
 USE YOMMP    , ONLY : MYLEVS
 USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
-
-#ifdef DOC
 
 !**** *SUHDF*   - Initialize horizontal diffusion
 
@@ -114,9 +113,8 @@ USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 !        K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
 !        K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
 !        K. Yessad (Aug 2005): calculation of RKRF moved in SURFRIC.
+!        R. El Khatib 28-Jul-2006 Porting to NEC
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 

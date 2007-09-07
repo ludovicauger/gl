@@ -12,7 +12,7 @@ subroutine onedvar_simul &
  &  pxj_o              , &
  &  pxj_b              , &
  &  pdj                , &
- &  ld_inc)
+ &  kfail)
     
 !**** Interface between M1QN3 minimizer and observation operator for 
 !     1D-Var in clouds/precipitation for SSM/I radiances 
@@ -31,16 +31,16 @@ subroutine onedvar_simul &
 
 !     Modifications:
 !
+!     A. Geer     4-Apr-2006   Retrieve surface wind; New bitwise failure
+!                              codes (kfail)
     
 !**** MODULES      
 
 !* KIND     
 use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
-use yomlun  , only: nulerr
-        
+use yomlun  , only: nulerr      
 use yomdim  , only: nflevg
-
 use paronedvar, only: rt_min, rt_max, rq_min, rq_max
 
 implicit none
@@ -56,7 +56,7 @@ real    (kind=jprb), intent (   in), dimension (k1d_y)       :: p1d_y
 real    (kind=jprb), intent (   in), dimension (k1d_y,k1d_y) :: p1d_r_inv  
 real    (kind=jprb), intent (inout), dimension (0:k_max)     :: pxj_o, pxj_b
 real    (kind=jprb), intent (  out), dimension (k1d_x)       :: pdj
-logical            , intent (  out)                          :: ld_inc
+integer (kind=jpim), intent (inout)                          :: kfail
 
 !* OTHER
 real    (kind=jprb), dimension (knumb,k1d_x) ::z1d_x, z1d_dj_ox
@@ -114,29 +114,32 @@ enddo
 
 zx (:) = p1d_x_fg (:) + zdx (:) 
 
-! ensure increment size < 10*sigma_b
-ld_inc = .false.
+! Check increments etc.
 do ix = 1, k1d_x
+   ! ensure increment size < 10*sigma_b
    if (abs (zdx (ix)) > p1d_x_sigb (ix) * 10.0_JPRB) then
-      ld_inc = .true.
-!     write (nulerr,*) ' ONEDVAR_SIMUL: too large increments: ', ix, zdx (ix), p1d_x_sigb (ix)
-      if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
-      return
+      kfail = ibset(kfail,5)
+      !write (nulerr,*) ' ONEDVAR_SIMUL: too large increments: ', ix, zdx (ix), p1d_x_sigb (ix)
    endif
    if (ix <= nflevg .and. (zx (ix) < rt_min .or. zx (ix) > rt_max)) then
-      ld_inc = .true.
-!     write (nulerr,*) ' ONEDVAR_SIMUL: too extreme T: ', ix, zx (ix)
-      if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
-      return
+      kfail = ibset(kfail,6)
+      !write (nulerr,*) ' ONEDVAR_SIMUL: too extreme T: ', ix, zx (ix)
    endif
-   if (ix >  nflevg .and. (zx (ix) < rq_min .or. zx (ix) > rq_max)) then
-      ld_inc = .true.
-!     write (nulerr,*) ' ONEDVAR_SIMUL: too extreme q: ', ix, zx (ix)
-      if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
-      return
+   if (ix >  nflevg .and. ix <= nflevg*2 .and. (zx (ix) < rq_min .or. zx (ix) > rq_max)) then
+      kfail = ibset(kfail,7)
+      !write (nulerr,*) ' ONEDVAR_SIMUL: too extreme q: ', ix, zx (ix)
+   endif
+   if (ix > nflevg*2 .and. (abs (zdx (ix)) > p1d_x_sigb (ix) * 3.0_JPRB)) then
+      kfail = ibset(kfail,8)
+      !write (nulerr,*) ' ONEDVAR_SIMUL: too extreme 10m wind increments: ', ix, zx (ix)
    endif
 enddo
-  
+
+if (kfail /= 0) then
+   if (lhook) call dr_hook ('ONEDVAR_SIMUL',1,zhook_handle)
+   return
+endif  
+
 !* new y(x), trajectory
 z1d_x_xt (inumb,:) = p1d_x_xt (:)
 z1d_x    (inumb,:) = zx (:)

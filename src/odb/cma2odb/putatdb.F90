@@ -2,14 +2,10 @@ SUBROUTINE putatdb(cdretr, kset, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE yomoml
-USE odb
-USE odbgetput
+use odb_module
 USE yomdb
 USE YOMCOCTP, only : NGTHRB, NSCAT2, NSSMI, NSTRO3, NSATEM, &
  & NSCATT, NSATOB, NRADAR, NLIMB
-USE odbsort, only : keysort
-USE odbutil, only : ODB_getval
-USE odbmp, only : ODBMP_myproc
 USE context, only : mctx_debug_proc
 USE yomct0b, only : LECMWF
 
@@ -100,11 +96,11 @@ if (len(cdretr) >= 4) then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
-   & ODBMP_myproc, &
-   & '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', poolno=',ipool, &
+  write(0,'(i4,a,i2,a)') &
+   & ODBMP_myproc, '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+   write(0,'(a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
+   & '       set=',iset,', poolno=',ipool, &
    & ', obstype=',iobt,', codetype=',icdt, &
    & ', inrow=',inrow,', llput=',llput, &
    & ', cltable='//trim(cltable)//')' 
@@ -247,6 +243,18 @@ case ('@ERRSTAT')
   NROWS_ROBODY = 0
   NCOLS_ROBODY = 0
 
+case ('@REO3_BODY')
+  cltable = '@reo3_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+  endif
+  if (associated(ROBODY)) then
+    deallocate(ROBODY)
+    nullify(ROBODY)
+  endif
+  NROWS_ROBODY = 0
+  NCOLS_ROBODY = 0
+
 case ('@UPDATE')
   if (llput) then
     CALL append_num(cltable, '@update_', kset)
@@ -266,11 +274,9 @@ if (llput) then
   CALL rlinks('reo3'   , MLNK_SAT2REO3   , SATHDR)
   CALL rlinks('satob'  , MLNK_SAT2SATOB  , SATHDR)
   CALL rlinks('limb'   , MLNK_SAT2LIMB   , SATHDR)
-  if (LLeCMA) then
-    CALL rlinks('scatt'  , MLNK_SAT2SCATT  , SATHDR)
-    CALL rlinks('ssmi'   , MLNK_SAT2SSMI   , SATHDR)
-    CALL rlinks('radar'  , MLNK_SAT2RADAR  , SATHDR)
-  endif
+  CALL rlinks('scatt'  , MLNK_SAT2SCATT  , SATHDR)
+  CALL rlinks('ssmi'   , MLNK_SAT2SSMI   , SATHDR)
+  CALL rlinks('radar'  , MLNK_SAT2RADAR  , SATHDR)
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
 endif
 if (associated(SATHDR)) then
@@ -290,11 +296,13 @@ if (llput) then
     else if (cltable == '@limb') then
       continue
     else if (cltable == '@scatt') then
-      if (LLECMA) CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR)
+      CALL rlinks('scatt_body', MLNK_SCATT2SCATT_BODY, SATHDR)
     else if (cltable == '@ssmi') then
-      if (LLECMA) CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR)
+      CALL rlinks('ssmi_body', MLNK_SSMI2SSMI_BODY, SATHDR)
     else if (cltable == '@radar') then
-      if (LLECMA) CALL rlinks('radar_body', MLNK_RADAR2RADAR_BODY, SATHDR)
+      CALL rlinks('radar_body', MLNK_RADAR2RADAR_BODY, SATHDR)
+    else if (cltable == '@reo3') then
+      CALL rlinks('reo3_body', MLNK_REO32REO3_BODY, SATHDR)
     endif
   endif
   iret = ODB_put(ihandle, cltable, SATHDR, inrow, poolno=ipool)
@@ -354,11 +362,11 @@ if (cltable /= ' ') then
 endif
 
 if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
-  write(0,'(i4,a,i2,a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
-   & ODBMP_myproc, &
-   & '< PUTATDB[it#',it,'](retr='//trim(cdretr)// &
-   & ', db='//trim(COPENDB(NACTIVEDB))//', set=',iset, &
-   & ', poolno=',ipool, &
+  write(0,'(i4,a,i2,a)') &
+   & ODBMP_myproc, '> PUTATDB[it#',it,'](retr='//trim(cdretr)// &
+   & ', db='//trim(COPENDB(NACTIVEDB))
+   write(0,'(a,i4,a,i3,a,i2,a,i3,a,i8,a,L1,a)') &
+   & '       set=',iset,', poolno=',ipool, &
    & ', obstype=',iobt,', codetype=',icdt, &
    & ', inrow=',inrow,', llput=',llput, &
    & ', cltable='//trim(cltable)//')' 
@@ -376,6 +384,8 @@ IF (LHOOK) CALL DR_HOOK('PUTATDB',1,ZHOOK_HANDLE)
 CONTAINS
 
 subroutine rlinks(clinktable, klink, parray, ldskip)
+USE odbshared, ONLY : UNDEFDB_actual
+USE odbgetput, ONLY : ODB_gethandle
 implicit none
 character(len=*), intent(in) :: clinktable
 INTEGER(KIND=JPIM),          intent(in) :: klink(:)
@@ -386,6 +396,16 @@ logical :: llskip
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('RLINKS',0,ZHOOK_HANDLE)
+
+!-- Some safeguarding ...
+if (size(klink) /= 2) goto 99999
+if (klink(1) == UNDEFDB_actual) goto 99999
+if (klink(2) == UNDEFDB_actual) goto 99999
+iret = ODB_gethandle(ihandle, '@'//clinktable, abort=.FALSE.)
+if (iret <= 0)  goto 99999 ! No such table present
+!write(0,'(1x,a,2i15,a,i15)') &
+!  & 'rlinks('//trim(clinktable)//',klink(1:2)=',klink(1:2),'); UNDEFDB_actual=',UNDEFDB_actual
+
 llskip = .FALSE.
 if (present(ldskip)) then
   llskip = ldskip
@@ -414,6 +434,8 @@ do j=1,inrow
     ioffset = ioffset + itmp
   endif
 enddo
+
+99999 continue
 IF (LHOOK) CALL DR_HOOK('RLINKS',1,ZHOOK_HANDLE)
 end subroutine rlinks
 

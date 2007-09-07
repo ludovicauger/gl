@@ -1,9 +1,8 @@
 #include "odb.h"
 
-PRIVATE int poolmasking = 0; /* To activate poolmasking, set export ODB_POOLMASKING=1 */
-
-PRIVATE ODB_PoolMask *first_pm = NULL;
-PRIVATE ODB_PoolMask *last_pm = NULL;
+/* To activate poolmasking, set export ODB_POOLMASKING=1 (valid for ALL databases)
+   or set ODB_PERMANENT_POOLMASK          (valid for ALL databases; see below)
+   or set ODB_PERMANENT_POOLMASK_<dbname> (see below) */
 
 #define IT (it-1)
 
@@ -17,9 +16,28 @@ typedef struct db_perm_t_ {
 
 PRIVATE int MaxHandle = 0;
 PRIVATE db_perm_t *db = NULL;
+PRIVATE ODB_PoolMask *db_pm = NULL;
+
+static int
+raise_signal(int sig, const char *msg, int code, const char *file, int linenum)
+{
+  fprintf(stderr,"\n***Error in %s:%6.6d (signal#%d): %s (code=%d)\n",file,linenum,sig,msg,code);
+  RAISE(sig);
+  /* Should never end up here */
+  _exit(1);
+  return sig;
+}
+
+#define RAISE_SIGNAL(sig,msg,code) raise_signal(sig, msg, code, __FILE__, __LINE__)
 
 #define SET_PDB(h) \
-db_perm_t *pdb = (db && ((h) > 0 && (h) <= MaxHandle)) ? &db[(h)-1] : ( raise(SIGABRT), (db_perm_t *)NULL )
+db_perm_t *pdb = (db && (h) >= 1 && (h) <= MaxHandle) ? &db[(h)-1] : \
+( RAISE_SIGNAL(SIGABRT, "In SET_PDB-macro : handle out of range, thus pdb not allocated", h), \
+ (db_perm_t *)NULL )
+
+#define TEST_PM(h) (db_pm && (h) >= 1 && (h) <= MaxHandle)
+
+#define GET_PM(h) (TEST_PM(h) && db_pm[(h)-1].handle == (h)) ? &db_pm[(h)-1] : NULL
 
 #define SETPM(poolno, onoff) \
 ( (pdb->perm_list && (poolno >= 1 && poolno <= pdb->nperm)) ? \
@@ -151,28 +169,20 @@ permanent_poolmask(const int *handle,
   return maxval;
 }
 
-ODB_PoolMask *
+PUBLIC ODB_PoolMask *
 ODB_get_poolmask_by_handle(int handle)
 {
-  ODB_PoolMask *pm = NULL;
-  ODB_PoolMask *p = first_pm;
-  while (p) {
-    if (p->handle == handle) {
-      pm = p;
-      break;
-    }
-    p = p->next;
-  }
+  ODB_PoolMask *pm = GET_PM(handle);
   return pm;
 }
 
 
-void
+PUBLIC void
 codb_toggle_poolmask_(const int *handle, const int *onoff, int *oldvalue)
 {
   /* Disable/enable poolmask testing w/o touching poolmask[] itself */
   /* Note: thread specific, thus thread safe */
-  ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
+  ODB_PoolMask *pm = GET_PM(*handle);
   if (oldvalue) *oldvalue = -1; /* undefined */
   if (pm) {
     int it = get_thread_id_();
@@ -181,10 +191,10 @@ codb_toggle_poolmask_(const int *handle, const int *onoff, int *oldvalue)
   }
 }
 
-void
+PUBLIC void
 codb_print_poolmask_(const int *handle, const int *ithread)
 {
-  ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
+  ODB_PoolMask *pm = GET_PM(*handle);
   if (pm) {
     SET_PDB(*handle);
     char *buf;
@@ -223,10 +233,10 @@ codb_print_poolmask_(const int *handle, const int *ithread)
   }
 }
 
-void
+PUBLIC void
 codb_reset_poolmask_(const int *handle, const int *ithread)
 {
-  ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
+  ODB_PoolMask *pm = GET_PM(*handle);
   if (pm) {
     int it = *ithread;
     int j, npools;
@@ -246,10 +256,10 @@ codb_reset_poolmask_(const int *handle, const int *ithread)
   }
 }
 
-void
+PUBLIC void
 codb_end_poolmask_(const int *handle)
 {
-  ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
+  ODB_PoolMask *pm = GET_PM(*handle);
   if (pm) {
     const int version = 0;
     const int idummy = -1;
@@ -263,6 +273,7 @@ codb_end_poolmask_(const int *handle)
 		       ,0);
 
     FREE(pm->dbname);
+    pm->handle = -pm->handle;
   }
   {
     SET_PDB(*handle);
@@ -272,7 +283,7 @@ codb_end_poolmask_(const int *handle)
   }
 }
 
-void
+PUBLIC void
 codb_init_poolmask_(const int *handle,
 		    const char *dbname,
 		    const int *num_poolnos_in
@@ -280,20 +291,15 @@ codb_init_poolmask_(const int *handle,
 		    ,int dbname_len)
 {
   int it, inumt, j, npools, maxval;
-  ODB_PoolMask *pm;
-  static boolean first_time = 1;
+  ODB_PoolMask *pm = NULL;
+  char *p = getenv("ODB_POOLMASKING");
+  int value = p ? atoi(p) : 0;
+  int poolmasking = (value == 1) ? 1 : 0;
   DECL_FTN_CHAR(dbname);
 
   ALLOC_FTN_CHAR(dbname);
 
   npools = *num_poolnos_in;
-
-  if (first_time) {
-    char *p = getenv("ODB_POOLMASKING");
-    int value = p ? atoi(p) : 0;
-    poolmasking = (value == 1) ? 1 : 0;
-    first_time = 0;
-  }
 
   maxval = permanent_poolmask(handle, p_dbname, npools);
 
@@ -311,34 +317,29 @@ codb_init_poolmask_(const int *handle,
 
   /* Pointer pm doesn't get initialized at all 
      ==> behaves as if poolmasking doesn't exist at all */
+
   if (!poolmasking) goto finish;
+
+  if (TEST_PM(*handle)) {
+    pm = &db_pm[(*handle)-1];
+  }
+  else { /* Bailing out */
+    goto finish;
+  }
 
   inumt = get_max_threads_();
 
-  pm = ODB_get_poolmask_by_handle(*handle);
-  if (!pm) {
-    ALLOC(pm, 1);
-    pm->handle = *handle;
-    pm->dbname = NULL;
-    pm->inumt = inumt;
-    pm->npools = 0;
-    pm->poolmask = NULL;
-    pm->next = last_pm;
-    last_pm = pm;
-    if (!first_pm) first_pm = pm;
-  }
-
-  FREE(pm->dbname);
-  pm->dbname = STRDUP(p_dbname);
-  pm->inumt = inumt;
+  pm->handle = *handle;
   pm->npools = npools;
-
+  pm->inumt = inumt;
   if (pm->poolmask) {
     for (it=1; it<=inumt; it++) {
       FREE(pm->poolmask[IT]);
     }
     FREE(pm->poolmask);
   }
+  FREE(pm->dbname);
+  pm->dbname = STRDUP(p_dbname);
 
   ALLOC(pm->poolmask, inumt);
   for (it=1; it<=inumt; it++) {
@@ -353,7 +354,7 @@ codb_init_poolmask_(const int *handle,
   FREE_FTN_CHAR(dbname);
 }
 
-void
+PUBLIC void
 codb_get_permanent_poolmask_(const int *handle,
 			     const int *num_poolnos_in,
 			     int  poolnos[],
@@ -366,6 +367,9 @@ codb_get_permanent_poolmask_(const int *handle,
     for (j=1; j<=pdb->nperm; j++) {
       if (pdb->perm_list[j]) poolnos[i++] = j;
     }
+    if (pdb->npermcnt - i != 0) {
+      RAISE_SIGNAL(SIGABRT, "Programming error: pdb->npermcnt - i != 0", pdb->npermcnt - i);
+    }
     *num_poolnos_out = pdb->npermcnt;
   }
   else {
@@ -373,14 +377,56 @@ codb_get_permanent_poolmask_(const int *handle,
   }
 }
 
-void
+
+PUBLIC void
+codb_in_permanent_poolmask_(const int *handle,
+			    const int *poolno,
+			    int *retcode)
+{ 
+  /* 
+     Returns 1 (=true), the Poolno is in valid range and if
+
+     1) it is found from the permanent poolmask list
+     2) if the permanent poolmask is not defined at all
+     3) if the poolmasking is off
+
+     Otherwise returns 0 (=false)
+  */
+
+  int rc = 0;
+  int Handle = *handle;
+  int Poolno = *poolno;
+  ODB_PoolMask *pm = GET_PM(Handle);
+  if (pm) {
+    SET_PDB(*handle);
+    if (pdb->npermcnt > 0 && pdb->perm_list &&
+	Poolno >= 1 && Poolno <= pdb->nperm && 
+	pdb->perm_list[Poolno]) rc = 1;
+  }
+  else { 
+    /* Poolmasking and/or permanent poolmask was off for this database
+       Note: Upper bound range could not be checked; assumed ok */
+    if (Poolno >= 1) rc = 1;
+  }
+  *retcode = rc;
+}
+			    
+PUBLIC int
+ODB_in_permanent_poolmask(int handle, int poolno)
+{
+  int rc = 0;
+  codb_in_permanent_poolmask_(&handle, &poolno, &rc);
+  return rc;
+}
+
+PUBLIC void
 codb_get_poolmask_(const int *handle,
 		   const int *num_poolnos_in,
 		         int  poolnos[],
 		         int *poolmask_set,
 		         int *num_poolnos_out)
 {
-  ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
+  ODB_PoolMask *pm = GET_PM(*handle);
   *poolmask_set = -1;
   *num_poolnos_out = 0;
   if (pm) {
@@ -396,13 +442,13 @@ codb_get_poolmask_(const int *handle,
 }
 
 
-void
+PUBLIC void
 codb_set_poolmask_(const int *handle,
 		   const int *num_poolnos_in,
 		   const int  poolnos[],
 		   const int *onoff)
 {
-  ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
+  ODB_PoolMask *pm = GET_PM(*handle);
   if (pm) {
     int OnOff = *onoff;
     int it = get_thread_id_();
@@ -422,22 +468,20 @@ codb_set_poolmask_(const int *handle,
   }
 }
 
-void
+PUBLIC void
 codb_poolmasking_status_(const int *handle,
 			 int *retcode)
 {
-  int rc = 0; /* i.e. poolmasking is OFF */
-  if (poolmasking) {
-    ODB_PoolMask *pm = ODB_get_poolmask_by_handle(*handle);
-    if (pm) rc = 1; /* is ON */
-  }
+  ODB_PoolMask *pm = GET_PM(*handle);
+  int rc = pm ? 1 : 0;
   *retcode = rc;
 }
 
-void
+PUBLIC void
 codb_alloc_poolmask_(const int *maxhandle)
 {
   if (db || !maxhandle) return;
   MaxHandle = *maxhandle;
   CALLOC(db, MaxHandle);
+  CALLOC(db_pm, MaxHandle);
 }

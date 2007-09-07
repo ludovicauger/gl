@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsort_limb.sql'
 //
-//   Last updated:  23-Nov-2004
+//   Last updated:  20-Jul-2006
 //
 
 READONLY;
@@ -9,8 +9,11 @@ READONLY;
 SET $all = 1;
 SET $pe = 0;
 
+// Make sure the SQL applies only to rows where sat.len@hdr & limb.len@sat are > 0 :
+SAFEGUARD;
+
 CREATE VIEW obsort_limb AS
-  SELECT target, "*@limb"
+  SELECT target, seqno, "*@limb"
     FROM index, hdr, sat, limb
    WHERE obstype = $limb
      AND (   ($all = 1)

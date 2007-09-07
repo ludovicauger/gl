@@ -60,9 +60,10 @@ SUBROUTINE radtrbad (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 !        T.Auligne   09-12-14 : Second metric for bias parameters update
 !-----------------------------------------------------------------------
 
-USE parkind1, ONLY : JPIM, JPRB
+USE parkind1, ONLY : JPIM, JPRB, JPIB
 USE yomhook,  ONLY : lhook, dr_hook
 USE yomtvrad, ONLY : satgrp_table
+USE YOMVAR, ONLY : LREPRO4DVAR
 USE yomvarbc, ONLY : YVARBC, JPMXNPRED, NBINS, AOMF, ZBIN, &
                    & MPREDXHST, LCLDCOVER_AIRS, NCLDCOVER_AIRS,&
                    & LCONSTANT_VARBC, LMASKRS, IMASKRS ,LMODE
@@ -91,25 +92,25 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: kvisnir(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: plat(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: plon(kdlen)
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pomf(kdlen,kmxcount) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: pbias(kdlen,kmxcount) 
+REAL(KIND=JPRB)   ,INTENT(INOUT):: pbias(kdlen,kmxcount) 
 
 ! Local arrays
 
 REAL(KIND=JPRB), ALLOCATABLE   :: zpred(:,:)           ! predictor values
 INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
 LOGICAL                        :: LLMASK(0:JPMXNPRED)  ! mask on bias update
-REAL(KIND=JPRB)                :: zomf(kdlen)          ! first-guess departures
 
 ! Etc.
 
-INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix, i
+INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix
 INTEGER(KIND=JPIM) :: isensor, ichannl, inparam, inpred
+REAL(KIND=JPRB)    :: znormalize, zalpha
+REAL(KIND=JPRB)    :: ZMAX
 REAL(KIND=JPRB)    :: zhook_handle
-REAL(KIND=JPRB)    :: znormalize
-INTEGER(KIND=JPIM) :: ibin(kdlen)
-REAL(KIND=JPRB)    :: zalpha(kdlen)
+INTEGER(KIND=JPIM) :: ibin,II
 
 #include "biaspred.intfb.h"
+#include "abor1.intfb.h"
 
 !------------------------------------------------------------------------
 
@@ -118,8 +119,8 @@ IF (lhook) CALL dr_hook('RADTRBAD',0,zhook_handle)
 ! Check if there is anything to do
 ! --------------------------------
 IF (ALL(satgrp_table(kgrp)%varbc_ix==0)) THEN
-    IF (lhook) CALL dr_hook('RADTRBAD',1,zhook_handle)
-    RETURN
+  IF (lhook) CALL dr_hook('RADTRBAD',1,zhook_handle)
+  RETURN
 ENDIF
 
 ! Precompute all predictors that may be needed
@@ -137,38 +138,21 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
   IF (ix==0) CYCLE        ! no bias correction on this channel
   ichrt = satgrp_table(kgrp)%rtchan_list(ich)  ! RTTOV channel number
   inparam = YVARBC(IX)%NPARAM
-
-  ! Definition of normalized histogram for observation departures
-  ! -------------------------------------------------------------
-  isensor = YVARBC(ix)%NSENSOR
-  ichannl = YVARBC(ix)%NCHANNL
-  IF (LMODE(isensor,ichannl)) THEN
-    ibin(:)   = 0
-    zalpha(:) = 1.0_JPRB
-    zomf   =PACK(pomf,MASK=(NINT(ppobs)==ichrt),VECTOR=(/(RMDI,i=1,kdlen)/))
-    WHERE (zomf(:)/=RMDI) ibin(:)=NINT((zomf(:)+aomf)/zbin)
-    IF (SUM(MPREDXHST(ix,:))>0) THEN
-      znormalize=float(SUM(MPREDXHST(ix,:)**2))/float(SUM(MPREDXHST(ix,:)))
-      WHERE ((ibin>0).AND.(ibin<=nbins)) 
-        zalpha(:) = MPREDXHST(ix,ibin(:))/znormalize
-      ELSEWHERE
-        zalpha(:) = 0.0_JPRB
-      END WHERE
-    ENDIF    
-  ENDIF
   
- IF (inparam > 0) THEN
+  IF (inparam > 0) THEN
     DO ibd = 1, kmxcount    ! search ppobs for this channel number
       DO ipf = 1, klen
         IF (ibd>kcount(ipf)) CYCLE
         IF (NINT(ppobs(ipf,ibd))==ichrt) THEN   ! found it
 
           ipred(1:inparam) = YVARBC(ix)%NPREDCS(1:inparam) 
+          isensor          = YVARBC(ix)%NSENSOR
+          ichannl          = YVARBC(ix)%NCHANNL
 
           ! Masking
           !--------
           LLMASK(:) = .TRUE.
-          !! Constant bias correction !!	
+          !! Constant bias correction !!
           WHERE (LCONSTANT_VARBC(isensor,ichannl,:)) LLMASK(:)=.FALSE.
           !! AIRS VISNIR cloud cover mask !!
           WHERE ((LCLDCOVER_AIRS(isensor,ichannl,:)) .AND. & 
@@ -178,15 +162,50 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
           WHERE ((LMASKRS(isensor,ichannl,:)) .AND. &
                & (IMASKRS(MOD(NINT(plon(ipf)),360)+1,NINT(90.0-plat(ipf))+1) == 0)) &
                & LLMASK(:) = .FALSE.
-
-          WHERE (LLMASK(ipred(1:inparam))) &
-               & YVARBC(ix)%APARCOM(1:inparam,kset) = &
-               & YVARBC(ix)%APARCOM(1:inparam,kset) &
-               & + pbias(ipf,ibd)*zpred(ipred(1:inparam),ipf)
-	    
-          IF (LMODE(isensor,ichannl)) YVARBC(ix)%APARCOM(1:inparam,kset) = &
-            & YVARBC(ix)%APARCOM(1:inparam,kset) * zalpha(ipf)
-	    	
+          
+          ! Weighting with normalized histogram of departures
+          ! -------------------------------------------------
+          IF (LMODE(isensor,ichannl)) THEN
+            IF ((pomf(ipf,ibd)/=RMDI) .AND. (SUM(MPREDXHST(ix,:))>0)) THEN
+              ibin=NINT((pomf(ipf,ibd)+aomf)/zbin)         
+              IF ((ibin>0).AND.(ibin<=nbins)) THEN
+                znormalize=float(SUM(MPREDXHST(ix,:)**2)) / &
+                         & float(SUM(MPREDXHST(ix,:)))
+                zalpha = MPREDXHST(ix,ibin)/znormalize
+              ELSE
+                zalpha = 0.0_JPRB
+              ENDIF
+              pbias(ipf,ibd) = pbias(ipf,ibd) * zalpha
+            ENDIF            
+          ENDIF  
+          IF(.NOT.LREPRO4DVAR)THEN
+            WHERE (LLMASK(ipred(1:inparam))) &
+              & YVARBC(ix)%APARCOM(1:inparam,kset) = &
+              & YVARBC(ix)%APARCOM(1:inparam,kset)   &
+              & + pbias(ipf,ibd)*zpred(ipred(1:inparam),ipf)
+          ELSE
+!
+! For bit reproducible sum we do sum's in 64-bit integers - to guard
+! against integer overflow we check in reals first. The reals have
+! been scaled by 10**6 before summing.
+!
+            ZMAX=2*(1024_JPIB**6-1)
+            DO II=1,inparam
+              IF(LLMASK(II))THEN
+                IF(YVARBC(ix)%IPARCOM(II,kset) &
+                  & +1000000.0_JPRB*pbias(ipf,ibd)*zpred(ipred(II),ipf)  &
+                                        & > ZMAX .OR. &
+                  &YVARBC(ix)%IPARCOM(II,kset) &
+                  & +1000000.0_JPRB*pbias(ipf,ibd)*zpred(ipred(II),ipf)  &
+                                        & < -ZMAX)THEN
+                   CALL ABOR1('RADTRBAD:SUM MAY EXCEED 64bit INTEGER LIMIT')
+                ENDIF
+                YVARBC(ix)%IPARCOM(II,kset) = &
+                & YVARBC(ix)%IPARCOM(II,kset)   &
+                & +INT(1000000.0_JPRB*pbias(ipf,ibd)*zpred(ipred(II),ipf))
+              ENDIF
+            ENDDO
+          ENDIF
         ENDIF
       ENDDO
     ENDDO

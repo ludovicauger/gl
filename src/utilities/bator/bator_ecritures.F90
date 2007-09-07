@@ -124,8 +124,10 @@ do j=1,ITNBOPO(kpool)
     ROBHDR(j,MDBINS)=ZENTSUP(jobs,8)               ! instrument   xx provisoire xx
   endif
   if (iotp == NLIMB) then  ! gpsro
-    ROBHDR(j,MDBRADCURV)=ZENTSUP(jobs,1)  
-    ROBHDR(j,MDB_LIMB_AZIMUTH)=ZENTSUP(jobs,2)  
+    ROBHDR(j,MDBRADCURV)=ZENTSUP(jobs,1)             ! radius of curvature
+    ROBHDR(j,MDB_LIMB_AZIMUTH)=ZENTSUP(jobs,2)       ! satellite azimuth angle
+    ROBHDR(j,MDB_IDENT_AT_HDR)=int(ZENTSUP(jobs,3))  ! sounding id
+    ROBHDR(j,MDBREV2)=ZENTSUP(jobs,4)                ! QC flag from data prod.
   endif
 
 ! - I.2 - saisie des valeurs complexes de la loco
@@ -218,7 +220,10 @@ do j=1,ITNBOPO(kpool)
     read(CLSID(jobs),'(i8)') ident
     SATHDR(iobsat,MLNK_SAT2RADAR(2)) = 1
     do jb=1,JPXRADS
-      SATHDR(iobsat,MLNK_SAT2RADAR_STATION(1)) = jb-1
+      if (TREF_RADAR(jb)%ident == ident) then
+        SATHDR(iobsat,MLNK_SAT2RADAR_STATION(1)) = jb-1
+	cycle
+      endif 
     enddo
     SATHDR(iobsat,MLNK_SAT2RADAR_STATION(2)) = 1
     SATHDR(iobsat,MDB_SATID_AT_SAT) = ident
@@ -784,11 +789,14 @@ boucle_obs_body : do j=1,ITNBOPO(kpool)
       ENDIF
       if (ZDATALOC(jobs,5) == 0) ROBODY(iwagon,MDBTORB) = ZWAGON(iw0+jw,NCIFLG)/1000000.
 
-! - 4.12 - GPS-ro
+! - 4.12 - gps radio occultation
 !----------------------------------------------------
-    elseif ( iovnm == NVNUMB(76) ) then ! ground-based GPS
-      ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) 
-      ROBODY(iwagon,MDB_AUX_AT_BODY(1)) = ZWAGON(iw0+jw,NCIPRL) ! impact parameter
+    elseif ( iovnm == NVNUMB(76) ) then ! gpsro
+      ROBODY(iwagon,MDBPPP) = ZWAGON(iw0+jw,NCIPPP) !2 height above geoid
+      ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL) !3 geoid height above WGS-84 (=undulation)
+      ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR) !4 observation (bending angle)
+      ROBODY(iwagon,MDB_AUX_AT_BODY(1)) = ZWAGON(iw0+jw,6) !6 impact parameter
+      ROBODY(iwagon,MDB_AUX_AT_BODY(2)) = ZWAGON(iw0+jw,7) !7 refractivity
 
 ! - 4.13 - Autre parametre
 !----------------------------------------------------
@@ -1043,24 +1051,23 @@ END SUBROUTINE bator_ecrerrstat
 
 !=======================================================================
 
-SUBROUTINE bator_ecrgene(kpool,KTNBDATA)
+SUBROUTINE bator_ecrgene(kpool)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 
 !  arguments
-!   KTNBDATA : nb de donnees
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE, ONLY : JPNOTP, INBSLOT, NDATE, NRESO, &
  & NULOUT, INBPOOL, ITNBOPO  , IT_DATE_SLOT
-USE YOMCMDDR, ONLY : NCD1OT,  NCD1OD,  NCD1TO, NCD1NUP, NCD1TSL_NUMSLOTS, NCD1SOH, &
- & NCD1NPU, NCD11DL ,NCD11DV ,NCD11DS , NCD11DLS, NCD11DVS, NCD11DSS, &
- & NLENCD1, NLENCD2 , NCD1AL, NCD1RM, NCD1NL, NCD1LN, NCD2LN, NCD2LND, &
- & NCD1TSL_INIT_DATE, NCD1TSL_INIT_TIME, NCD1TSL_END_DATE, NCD1TSL_END_TIME, &
- & NCD1TSL_WORDS, NCD1TSL_TIMESLOT_NO, NCD1DR, NCD1MR
+USE YOMCMDDR, ONLY : NCD1OT, NCD1OD, NCD1TO, NCD1NUP, NCD1TSL_NUMSLOTS, &
+ & NCD1SOH, NCD11DL, NCD11DV, NCD11DS, NCD11DLS, NCD11DVS, NCD11DSS, &
+ & NLENCD1, NLENCD2, NCD1NL, NCD1LN, NCD2LND, NCD1TSL_INIT_DATE, &
+ & NCD1TSL_INIT_TIME, NCD1TSL_END_DATE, NCD1TSL_END_TIME, NCD1TSL_WORDS, &
+ & NCD1TSL_TIMESLOT_NO, NCD1DR, NTSL_STEPSIZE
 USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU, NTEMP, NPILOT, &
  & NSATEM, NPAOB, NSCATT, NRADAR
 USE YOMCMA, ONLY : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
@@ -1068,7 +1075,7 @@ USE CONTEXT, ONLY : mctx_debug_proc
 USE YOMDB
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(IN)  :: kpool, KTNBDATA(INBPOOL,JPNOTP,6)
+INTEGER(KIND=JPIM), INTENT(IN)  :: kpool
 INTEGER(KIND=JPIM) :: j, icd1soh, ioffset, nbarg, iargc
 INTEGER(KIND=JPIM) :: info(2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -1120,7 +1127,7 @@ ROBDDR(NCD1SOH ,MDB_BULKDATA_AT_DDRS) = icd1soh
 ROBDDR(NLENCD1+NCD2LND,MDB_BULKDATA_AT_DDRS) = 0
 if (INBSLOT > 0) then
   ROBDDR(NCD1TSL_NUMSLOTS ,MDB_BULKDATA_AT_DDRS) = INBSLOT  
-  ROBDDR(NCD1TSL_WORDS ,MDB_BULKDATA_AT_DDRS) = 20
+  ROBDDR(NCD1TSL_WORDS ,MDB_BULKDATA_AT_DDRS) = NTSL_STEPSIZE ! init cep
   ROBDDR(NCD1TSL_INIT_DATE ,MDB_BULKDATA_AT_DDRS) = IT_DATE_SLOT(0,1)
   ROBDDR(NCD1TSL_INIT_TIME ,MDB_BULKDATA_AT_DDRS) = IT_DATE_SLOT(0,2)
   ioffset=ROBDDR(NCD1TSL_WORDS ,MDB_BULKDATA_AT_DDRS)

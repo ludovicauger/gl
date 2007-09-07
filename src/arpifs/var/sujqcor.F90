@@ -13,12 +13,16 @@ SUBROUTINE SUJQCOR(klev,ksmax,PCOV,PVCORIN,PVCOR,PHCOR,cdvar)
 !     Modifications.
 !     --------------
 !       Original  : 12-May-2004
+!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
+!       definite.
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMLAP  , ONLY: RCAPDI
-USE YOMLUN  , ONLY: NULOUT
+USE YOMLUN  , ONLY: NULOUT   ,NULERR
+
+! ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -29,20 +33,28 @@ REAL(KIND=JPRB)   , INTENT(OUT) :: PVCOR  (klev,klev,0:ksmax)
 REAL(KIND=JPRB)   , INTENT(OUT) :: PHCOR(klev,0:ksmax)
 CHARACTER(LEN=*), INTENT(IN), OPTIONAL :: cdvar
 
+! ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCOR(klev,klev), ZTCOV(klev,klev)
 REAL(KIND=JPRB) :: ZEIGVECS(klev,klev), ZEIGVALS(klev)
 REAL(KIND=JPRB) :: ZTCOR(klev,klev), ZSPLSC(klev)
 
 INTEGER(KIND=JPIM) :: jl, jk, jn
 REAL(KIND=JPRB) :: zz, zn
+LOGICAL :: LLEVI,LLEVN,LLEVZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 #include "eigenmd.intfb.h"
 #include "multvdv.intfb.h"
 
 ! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJQCOR',0,ZHOOK_HANDLE)
+
+! ------------------------------------------------------------------
 
 ! 1. Compute the vertical correlation matrices
 
@@ -58,7 +70,21 @@ DO jn=0,ksmax
   ENDDO
 
 ! Compute eigenvalues and eigenvectors of inverse correlation matrices
-  CALL EIGENMD(ZCOR,ZEIGVECS,ZEIGVALS,klev)
+  CALL EIGENMD(ZCOR,ZEIGVECS,ZEIGVALS,klev,LLEVI,LLEVN,LLEVZ)
+  IF (LLEVI) THEN
+    WRITE(NULERR,*) ' SUJQCOR: ZCOR has at least one not real eigenvalue.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVN) THEN
+    WRITE(NULERR,*) ' SUJQCOR: ZCOR has at least one real eigenvalue < 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVZ) THEN
+    WRITE(NULERR,*) ' SUJQCOR: ZCOR has at least one real eigenvalue = 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL FLUSH(NULERR)
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL ABOR1(' SUJQCOR: ABOR1 nr 1a')
   ZEIGVALS(:)=SQRT(ZEIGVALS(:))
 
 ! Form inverse square root of correlation matrices and inverse
@@ -137,6 +163,8 @@ IF (PRESENT(cdvar)) THEN
   WRITE(NULOUT,*)cdvar,' correlation length scales (km):'
   WRITE(NULOUT,FMT='(1X,100F8.1)')ZSPLSC(1:klev)/1000.0_JPRB
 ENDIF
+
+! ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJQCOR',1,ZHOOK_HANDLE)
 END SUBROUTINE SUJQCOR

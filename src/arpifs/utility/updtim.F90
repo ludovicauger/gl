@@ -4,7 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX
-USE YOMCT0   , ONLY : LTWOTL   ,NFRHIS   ,NFRCO
+USE YOMCT0   , ONLY : LTWOTL   ,NFRHIS   ,NFRCO    ,LSCMEC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,NSTADD   ,NSTASS   ,&
  & RTIMST   ,RSTATI   ,RTIMTR   ,RHGMT    ,REQTIM   ,&
@@ -17,18 +17,17 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
-USE YOMDPHY  , ONLY : NVSF     ,NVCLIP   ,NVCLIV   ,NVCLIA   ,&
- & NVCLIG   ,NVCLIU   ,NTSSG  
+USE YOMDPHY  , ONLY : NTSSG
+USE SURFACE_FIELDS  , ONLY : YSD_VFD, YSD_VPD, YSD_VVD ,YSD_VAD
 USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV    ,LRAYFM15, LRAYLU
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
-USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCCEC   ,LMCC04   ,&
- & LMCC05   ,NFRCPL
-
-USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LWNUDG
+USE YOMMCC   , ONLY : LMCC01   ,LMCC03   ,LMCC04   ,LMCC05   ,LMCCEC  , NFRCPL , NPCO2_1 , NPCO2_2,&
+ & CLIMRCO2
+USE YOMNUD   , ONLY : NFNUDG  ,LNUDG    ,LWNUDG, NTOTFNUDG
 USE YOMSNU   , ONLY : XPNUDG   ,XWNUDG
 USE YOMDYN   , ONLY : TSTEP
-USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH
+USE YOEPHY   , ONLY : LEPHYS   ,LEO3CH ,LECO2DIU
 USE YOERAD   , ONLY : NOZOCL   ,NRADFR   ,NRADNFR  ,NRADSFR  ,NUV ,&
  & LERAD1H  ,LHVOLCA  ,LNEWAER  ,LECO2VAR, LHGHG, NLNGR1H , NHINCSOL 
 USE YOE_UVRAD, ONLY : RSUVB0, RSUVB
@@ -37,8 +36,7 @@ USE YOMRAD15 , ONLY :           NRADFR15 ,NRADNFR15,NRADSFR15,LERAD6H15
 USE YOERIP   , ONLY : RIP0M    ,RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
 USE YOMRIP15 , ONLY : RIP0M15  ,RCODECM15,RSIDECM15,RCOVSRM15,RSIVSRM15
 USE YOEPHLI  , ONLY : LPHYLIN
-
-#ifdef DOC
+USE YOMGEM   , ONLY : NGPTOT
 
 !**** *UPDTIM*  - UPDATE TIME OF THE MODEL
 
@@ -106,9 +104,11 @@ USE YOEPHLI  , ONLY : LPHYLIN
 !                    M. Deque   - Call to CORMASS2
 !                    M. Deque   - grid point nudging
 !        M.Janiskova 060111 bug-fix for use of new aerosols in TL/AD
+!        S.Serrar  : 06-01-01 time updating of CO2 surface fields
+!        M. Ko"hler  6-6-2006 Single Column Model option (LSCMEC) 
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !        Modified by A. Alias: 06-03-10 clean up
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -143,6 +143,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "suecozo.intfb.h"
 #include "updclidm.intfb.h"
 #include "updclie.intfb.h"
+#include "updclie_CO2.intfb.h"
 #include "updcpl.intfb.h"
 #include "updmoon.intfb.h"
 #include "updnuddm.intfb.h"
@@ -155,6 +156,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 
 IF (LHOOK) CALL DR_HOOK('UPDTIM',0,ZHOOK_HANDLE)
 ITIME=NINT(PTSTEP)
+
 IF (LTWOTL) THEN
   IZT=NINT(PTSTEP*(REAL(KSTEP,JPRB)+0.5_JPRB))
 ELSE
@@ -399,7 +401,7 @@ IF(NSTASS < ITIME)THEN
 
   IF(LMCC01)THEN
 !   basic fields for the climatology
-    IGP=NVSF+2*NVCLIP+NVCLIA+NVCLIG
+    IGP=YSD_VFD%NUMFLDS+2*YSD_VPD%NUMFLDS+YSD_VAD%NUMFLDS
     IF(LMCC03)THEN
 !                coupled SST and Sea-Ice Mask and albedo
       IGP=IGP+3+NTSSG
@@ -409,36 +411,45 @@ IF(NSTASS < ITIME)THEN
     ENDIF
     IF(LSOLV)THEN
 !                dom.veget+min.sto.res+clay+sand+depth+LAI1+LAI2+(Z0 therm)
-      IGP=IGP+NVCLIV
+      IGP=IGP+YSD_VVD%NUMFLDS
     ENDIF
     IF(LOZONE)THEN
 !                7 basic fields
       IGP=MAX(IGP,14)
     ENDIF
-    CALL UPDCLIDM(IGP)
+    IF(.NOT.LSCMEC) THEN
+      CALL UPDCLIDM(IGP)
+    ENDIF
   ENDIF
 ENDIF
 
 IF(NSTASS < ITIME .AND. NFNUDG == 7 )THEN
 ! Nudging of upper-air fields
   IF(LNUDG)THEN
-    IGP=NVCLIU/NFNUDG
-    CALL UPDNUDDM(IGP)
+    IGP=NTOTFNUDG/NFNUDG
+    IF(.NOT.LSCMEC) THEN
+      CALL UPDNUDDM(IGP)
+    ENDIF
   ENDIF
 ENDIF
 IF (LNUDG .AND. MOD(KSTEP,NFRHIS) == 0 .AND. NFNUDG == 2 ) THEN
-  IGP=NVCLIU/NFNUDG
+  IGP=NTOTFNUDG/NFNUDG
   CALL UPDNUDDM(IGP)
 ENDIF
 
 LLCPL=LMCC03.OR.LMCC05
-IF (LLCPL.AND.MOD(KSTEP,NFRCPL) == 0) THEN
-  IF(LMCC03)THEN
-    IGP=3+NTSSG
-  ELSE
-    IGP=3
+
+IF (NFRCPL>0) THEN
+  IF (LLCPL.AND.MOD(KSTEP,NFRCPL) == 0) THEN
+    IF(LMCC03)THEN
+      IGP=3+NTSSG
+    ELSE
+      IGP=3
+    ENDIF
+    IF(.NOT.LSCMEC) THEN
+      CALL UPDCPL(IGP)
+    ENDIF
   ENDIF
-  CALL UPDCPL(IGP)
 ENDIF
 
 !  For coupled integrations, update SSTs at the frequency of
@@ -448,8 +459,24 @@ IF (LMCC04) THEN
   ISTASS0=MOD(IZT,NFRCO*ITIME)
   IF(ISTASS0 < ITIME)THEN
     IF (LMCCEC.AND.LDCLUPD) THEN
-      CALL UPDCLIE(PTSTEP)
+      IF(.NOT.LSCMEC) THEN
+        CALL UPDCLIE(PTSTEP)
+      ENDIF
     ENDIF
+  ENDIF
+ENDIF
+
+! For the diurnal cycle of the terrestrial biosphere CO2 fluxes
+
+IF(LECO2DIU.AND.KSTEP ==  0.AND.LDCLUPD) THEN
+  ALLOCATE(CLIMRCO2(NGPTOT,2,1))
+  NPCO2_1=1
+  NPCO2_2=2
+ENDIF
+
+IF(LECO2DIU.AND.KSTEP >= 0.AND.LDCLUPD) THEN
+  IF(.NOT.LSCMEC) THEN
+    CALL UPDCLIE_CO2(PTSTEP)
   ENDIF
 ENDIF
 
@@ -464,10 +491,11 @@ IF(ISTASS < ITIME)THEN
 
  IF (.NOT.LMCC04) THEN
    IF (LMCCEC.AND.LDCLUPD) THEN
-     CALL UPDCLIE(PTSTEP)
+     IF(.NOT.LSCMEC) THEN
+       CALL UPDCLIE(PTSTEP)
+     ENDIF
    ENDIF
  ENDIF
-  
 
 !        Updates ozone chemistry
 

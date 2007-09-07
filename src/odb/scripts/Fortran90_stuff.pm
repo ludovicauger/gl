@@ -6,6 +6,7 @@ use Data::Dumper;
 
 $Data::Dumper::Indent = 1;
 
+our($nest_par);
 our @ISA      = qw(Exporter);
 our @EXPORT   = qw(study setup_parse pre_tidy remove_macro expcont 
                    process_include_files tidy tidy_decl getvars 
@@ -1286,10 +1287,14 @@ sub various{
 	next if(/^\s*CALL\s+MPL_OPEN/i);
 	next if(/^\s*CALL\s+MPL_CLOSE/i);
 	next if(/^\s*CALL\s+MPL_INIT/i);
+ 	next if(/^\s*CALL\s+MPL_END/i);
 	next if(/^\s*CALL\s+MPL_GROUPS_CREATE/i);
 	next if(/^\s*CALL\s+MPL_BUFFER_METHOD/i);
 	next if(/^\s*CALL\s+MPL_IOINIT/i);
 	next if(/^\s*CALL\s+MPL_CART_COORD/i);
+	next if(/^\s*CALL\s+MPL_BARRIER/i);
+	next if(/^\s*CALL\s+MPL_GETARG/i);
+	next if(/^\s*CALL\s+MPL_IARGC/i);
 #	print "CDSTRING=$$prog_info{'unit_name'}[$href->{prog_unit}]: \n";
 	unless(/CDSTRING\s*=/i) {
 	  s/\)(\s)$/,CDSTRING=\'$$prog_info{'unit_name'}[$href->{prog_unit}]:\'\)$1/;

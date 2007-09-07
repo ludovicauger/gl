@@ -78,9 +78,9 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 !         The consequence is that the two dummy arguments LDPOLMODEL,LDPOLFPOS
 !         disappear (always false), dummy argument KDGLG becomes useless and
 !         disappears.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !        Modified : 2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
+!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib 28-Jul-2006 Porting to NEC
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -104,6 +104,9 @@ INTEGER(KIND=JPIM) :: ILA0, ILA1, ILA1G, ILA2, ILA2G, ILA3, ILA3G, ILAG, ILO
 INTEGER(KIND=JPIM) :: ILO1, ILO2, ILO3, JLEN,ILOC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!CDIR DUPLICATE(NFPOFF,32)
+!CDIR DUPLICATE(NFPEXT,32)
 
 #include "abor1.intfb.h"
 

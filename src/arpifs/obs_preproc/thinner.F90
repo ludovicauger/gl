@@ -59,6 +59,7 @@ SUBROUTINE THINNER(KLEN,PBOXSZ,CD_MODE,&
 !     15/8/03     Matthew Szyndel ECMWF introduce thinning criteria for MSG
 !     23/3/05     Matthew Szyndel ECMWF introduce thinning for MTSAT & FY-2
 !     08/02/2005  CHRISTOPHE PAYAN  MF    use of QI1 for SATAM thinning if LMFSCREEN + cleaning IDPTU
+!     14/07/2006  Niels Bormann   ECMWF   Move HIRS cloud detection to HRETR 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,11 +102,11 @@ INTEGER(KIND=JPIM) :: ITIME_DIFF, ISENSOR, ISAZA, ICHAN, &
  & IRET, ICDTYPE, ICLD, IOBRTM, IND_PRESS, ITHINNED  
 INTEGER(KIND=JPIM) :: IRSTA(KLEN,4),IBOX(KLEN),ITIME_UNITS(KLEN),INADA,ICV(KLEN)
 INTEGER(KIND=JPIM) :: IWIN_CHAN(0:MXSENSOR)
-INTEGER(KIND=JPIM) :: JBODY,JOBS,JACTIVE,J,ICHANC,ICHC
+INTEGER(KIND=JPIM) :: JBODY,JOBS,JACTIVE,J
 REAL(KIND=JPRB)    :: ZTIME_UNIT,ZSTDEV,ZCLEAR,ZCLEAR_WIN,ZOBPPP,ZPRESS_DIFF,ZOBQI
 REAL(KIND=JPRB)    :: ZWINTB,ZBGDEP,ZOBS
-REAL(KIND=JPRB) ,DIMENSION(20)   :: ZVBGDEP             
-INTEGER(KIND=JPIM)  ,DIMENSION(20)   :: ICHLA               
+!REAL(KIND=JPRB) ,DIMENSION(20)   :: ZVBGDEP             
+!INTEGER(KIND=JPIM)  ,DIMENSION(20)   :: ICHLA               
 INTEGER(KIND=JPIM) :: IDBDAT, IDBETM
 CHARACTER(LEN=8) :: CL_CDSENSOR
 
@@ -117,7 +118,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "findl.intfb.h"
 #include "gersta_v.intfb.h"
-#include "hirs_cld.intfb.h"
 #include "ngenada.intfb.h"
 #include "reftim.intfb.h"
 #include "thibox.intfb.h"
@@ -524,45 +524,6 @@ IF(KVNM_RQ == -1 ) THEN
     ENDIF
   ENDDO
 
-!*          6.4.2 REJECT THE INDIVIDUAL DATUM
-
-  IF(KSENSOR_RQ == MSENSOR_HIRS)THEN
-    DO J = 1,ICOUNT
-      IOBS = ZKEY(J,ijo)
-!*          6.4.2.0 REJECT THE INDIVIDUAL HIRS CLOUDY DATUM
-
-      IF(LL_ACTIVE(IOBS)) THEN
-        ICHANC=0
-        ICHLA(:)=0
-        DO JBODY=MLNKH2B(IOBS),MLNKH2B(IOBS+1)-1
-          IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-          IF(ICHAN >= 1 .AND. ICHAN <= 15) THEN
-            ZVBGDEP(ICHAN)= ROBODY(JBODY,MDBOMF)
-            ICHANC=ICHANC+1
-          ENDIF
-
-!            if all channels there and chan 15
-
-          IF(ICHANC == 15 .AND. ICHAN == 15)THEN
-            CALL HIRS_CLD(ZVBGDEP,ICHC,ICHLA)
-          ENDIF
-        ENDDO
-        DO JBODY = MLNKH2B(IOBS),MLNKH2B(IOBS+1)-1
-          IF(ROBODY(JBODY,MDBVNM) /= NVNUMB(50)) CYCLE
-          ICHAN=NINT(ROBODY(JBODY,MDBPPP))
-          IF(ICHAN < 1 ) CYCLE
-          IF(ICHAN > 15 ) CYCLE
-!  reject cloudy data
-
-          IF(ICHLA(ICHAN) == 1 )THEN
-            ROBODY(JBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(JBODY,MDBDSTA))
-            ROBODY(JBODY,MDBDEV1) = ZCHEV1( ROBODY(JBODY,MDBDEV1),ND1EVENT(13))
-          ENDIF
-        ENDDO 
-      ENDIF
-    ENDDO
-  ENDIF
 !       6.4.2.1 Thinning of INDIVIDUAL DATUM, if KVNM_RQ set
 ELSE
   DO J = 1,ICOUNT

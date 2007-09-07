@@ -124,8 +124,8 @@ rsort32_odb_(const    int *Mode,
   }
 
   { /* Little/big-endian selection */
-    extern int is_little_endian();
-    int i_am_little = is_little_endian();
+    extern int ec_is_little_endian();
+    int i_am_little = ec_is_little_endian();
 
     if (i_am_little) { 
       /* We are on little-endian machine */
@@ -214,7 +214,17 @@ rsort32_odb_(const    int *Mode,
       jj += inc;
     }
 
-    rsort32_(&Method, &aN, &aInc, &aStart_addr, data, index, &aIndex_adj, &rc);
+    {
+	extern void rsort32_(const    int *Mode,
+			     const    int *N,
+			     const    int *Inc,
+			     const    int *Start_addr,
+			           Uint32  Data[],
+			     int           index[],
+			     const    int *Index_adj,
+			              int *retc);
+	rsort32_(&Method, &aN, &aInc, &aStart_addr, data, index, &aIndex_adj, &rc);
+    }
 
     if (rc != n) goto finish;
 

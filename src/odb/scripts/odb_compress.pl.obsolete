@@ -126,7 +126,7 @@ for (@in) {
   if (m/^use\s*database\s+(\w+)$/i) {
     if ($old_db eq "") {
       $old_db = "\U$1";
-      $old_db =~ s/_//;
+      $old_db =~ s/[_-]//g;
     }
     else {
       print STDERR "***Error: Duplicate 'use database'-statement detected\n";
@@ -136,7 +136,7 @@ for (@in) {
   elsif (m/^create\s*database\s+(\w+)$/i) {
     if ($new_db eq "") {
       $new_db = "\U$1";
-      $new_db =~ s/_//;
+      $new_db =~ s/[_-]//g;
     }
     else {
       print STDERR "***Error: Duplicate 'create database'-statement detected\n";
@@ -153,7 +153,7 @@ if ($old_db eq "") {
   $old_db = $old_dbdir;
   $old_db =~ s#^.*/##;
   $old_db =~ s#\.*##;
-  $old_db =~ s/_//;
+  $old_db =~ s/[_-]//g;
   $old_db =~ tr/a-z/A-Z/;
   $errflg++ if ($old_db =~ m/^\s*$/);
 }
@@ -174,7 +174,7 @@ if ($new_db eq "") {
   $new_db = $new_dbdir;
   $new_db =~ s#^.*/##;
   $new_db =~ s#\.*##;
-  $new_db =~ s/_//;
+  $new_db =~ s/[_-]//g;
   $new_db =~ tr/a-z/A-Z/;
   $errflg++ if ($new_db =~ m/^\s*$/);
 }

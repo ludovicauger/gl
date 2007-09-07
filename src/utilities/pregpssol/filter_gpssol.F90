@@ -1,6 +1,6 @@
 SUBROUTINE FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
-    nmax,n,statid,hhmmss,tslot,lat,lon,alt,dt,obsvalue, &
-    nobs,mask)
+    nmax,n,statid,hhmmss,tslot,timediff,lat,lon,alt,dt,obsvalue, &
+    nobs,mask,ll_timediff)
   USE parkind1, ONLY:JPRB,JPIM
   implicit none
 
@@ -10,15 +10,19 @@ SUBROUTINE FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
   character(len=8),  dimension(nmax), intent(in) :: statid
   real(KIND=JPRB),   dimension(nmaxs),intent(in) :: lats,lons,alts,dts
   real(KIND=JPRB),   dimension(nmax), intent(in) :: lat,lon,alt,dt,obsvalue
-  integer(KIND=JPIM),dimension(nmax), intent(in) :: hhmmss,tslot
+  integer(KIND=JPIM),dimension(nmax), intent(in) :: hhmmss,tslot,timediff
   integer(KIND=JPIM), dimension(nmaxs,7), intent(out) :: nobs
   integer(KIND=JPIM), dimension(nmaxs,7,12), intent(out) :: mask
+  logical,           intent(in) :: ll_timediff
+  ! flag ll_timediff indicates the observation with the smallest time 
+  ! difference with respect to model timeslot central time has to be retained
 
   ! local variables
   integer(KIND=JPIM) :: i,j,k,l,m,nobstot,hh0,mn0
   character(len=8)   :: statid0
   character(len=3)   :: cent0
   real(KIND=JPRB)    :: timecov
+  integer(KIND=JPIM), dimension(1:nmaxs) :: mintimediff
 
   nobs(:,:)=0
   k=0
@@ -44,11 +48,26 @@ SUBROUTINE FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
       &  (mn0.ne.0.and.mn0.ne.15.and.mn0.ne.30.and.mn0.ne.45)) .or. &
       & dt(i) .ne. dts(l)) GOTO 200
     ! check obsvalue physically possible and tslot defined
-    IF (obsvalue(i) < 1.8 .or. obsvalue(i) > 3. .or. tslot(i) == -1) GOTO 200
+    IF (obsvalue(i) < 1.8 .or. obsvalue(i) > 3. .or. tslot(i) == -1 .or. &
+      & timediff(i) == -1) GOTO 200
     ! add observation into mask
-    m=tslot(i)
-    nobs(l,m)=nobs(l,m)+1
-    mask(l,m,nobs(l,m))=i
+    IF (.not.(ll_timediff)) THEN 
+      m=tslot(i)
+      nobs(l,m)=nobs(l,m)+1
+      mask(l,m,nobs(l,m))=i
+    ELSE
+      m=4
+      IF (nobs(l,m) .eq. 0) THEN
+        nobs(l,m)=nobs(l,m)+1
+        mask(l,m,nobs(l,m))=i
+        mintimediff(l)=timediff(i)
+      ELSE
+        IF (timediff(i) .lt. mintimediff(l)) THEN
+          mask(l,m,nobs(l,m))=i
+          mintimediff(l)=timediff(i)
+        ENDIF
+      ENDIF
+    ENDIF
 200  k=k+1
   ENDDO loopobs
 

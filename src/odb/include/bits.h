@@ -3,35 +3,93 @@
 
 /* bits.h */
 
-extern void
-codb_getbit_(const int *rowid, 
-	     const void *data, const int *nrows, const int *nbw,
-	     int *rc);
+/* Fortran callables */
 
 extern void
-codb_get_rowids_(const void *data, const int *nrows, const int *nbw,
-		 int rowid[], /* At least *nrows -elements */
-		 int *rc);
+codbit_get_count_(const void *data,
+		  const int *nbits,
+		  const int *nbw,
+		  int *rc);
+
+extern void 
+codbit_getidx_(const void *data, 
+	       const int *nbits,
+	       const int *nbw,
+	       int idx[], /* bit numbers [0 .. *nbits - 1] that are set to 1 */
+	       const int *nidx, /* length of idx[], potentially >= *nbits */
+	       int *rc); /* no. of bits set to 1 */
 
 extern void
-codb_setbit_(const int *rowid, 
-	     void *data, const int *nrows, const int *nbw);
+codbit_get_(const void *data, 
+	    const int *nbits,
+	    const int *nbw,
+	    const int *bitno, /* C-indexing : between [0 .. *nbits - 1] */
+	    int *rc);
+
+extern void
+codbit_set_(void *data, 
+	    const int *nbits,
+	    const int *nbw,
+	    const int *bitno1,
+	    const int *bitno2); /* C-indexing : between [0 .. *nbits - 1] */
 
 extern void 
-codb_unsetbit_(const int *rowid, 
-	       void *data, const int *nrows, const int *nbw);
+codbit_setidx_(void *data, 
+	       const int *nbits,
+	       const int *nbw,
+	       const int idx[], /* bit numbers [0 .. *nbits - 1] that will be set to 1 */
+	       const int *nidx); /* length of idx[], potentially >= *nbits */
+
+extern void
+codbit_unset_(void *data, 
+	      const int *nbits,
+	      const int *nbw,
+	      const int *bitno1,
+	      const int *bitno2); /* C-indexing : between [0 .. *nbits - 1] */
 
 extern void 
-codb_and_bits_(void *out_data, const void *in_data,
-	       const int *nrows, const int *nbw);
+codbit_unsetidx_(void *data, 
+		 const int *nbits,
+		 const int *nbw,
+		 const int idx[], /* bit numbers [0 .. *nbits - 1] that will be set to 0 */
+		 const int *nidx); /* length of idx[], potentially >= *nbits */
 
 extern void 
-codb_or_bits_(void *out_data, const void *in_data,
-	      const int *nrows, const int *nbw);
+codbit_and_(void *out_data, 
+	    const void *in_data,
+	    const int *nbits,
+	    const int *nbw);
 
-void 
-codb_count_setbits_(const void *data,
-		    const int *nrows, const int *nbw,
-		    int *rc);
+extern void 
+codbit_or_(void *out_data, 
+	   const void *in_data,
+	   const int *nbits,
+	   const int *nbw);
+
+/* Non-Fortran callables */
+
+extern int
+ODBIT_get_count(const void *data, int nbits, int nbw);
+
+extern int *
+ODBIT_getidx(const void *data, int nbits, int nbw, int *idxlen);
+
+extern void
+ODBIT_free(void *v);
+
+extern char *
+ODBIT_getmap(const void *data, int nbits, int nbw);
+
+extern int
+ODBIT_get(const void *data, int nbits, int nbw, int bitno);
+
+extern int
+ODBIT_test(const void *data, int nbits, int nbw, int bitno1, int bitno2);
+
+extern void
+ODBIT_set(void *data, int nbits, int nbw, int bitno1, int bitno2);
+
+extern void
+ODBIT_unset(void *data, int nbits, int nbw, int bitno1, int bitno2);
 
 #endif

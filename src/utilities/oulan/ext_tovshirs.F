@@ -25,6 +25,10 @@
       CHARACTER  CL_FROM          *  1 , CL_ORDER                *    1
       CHARACTER  CL_BASE          *  1 , CL_WHERE                * 1023
       CHARACTER  CL_AUTORISATION  * 30
+!      CHARACTER  CL_MIN_LAT       *  3 , CL_MAX_LAT                *  3
+!      CHARACTER  CL_MIN_LON       *  4 , CL_MAX_LON                *  4
+      CHARACTER  CL_MIN_LAT       *  9 , CL_MAX_LAT                *  9
+      CHARACTER  CL_MIN_LON       * 10 , CL_MAX_LON                * 10
       INTEGER    I_PAS_DE_TPS , I_NB_PARAM , I_TYPE_SORTIE , I_NBRE_STAT
       INTEGER    I_CODE_RETOUR_EXT , I_NB_MESS
       REAL       Z_DONNEES(JP_DIM_STRUCT,KNBMESS)
@@ -33,7 +37,7 @@
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
       CHARACTER  CLINDIC*12,CLSATOUT(10)*3,CLNBSATOUT(10)*6
-      CHARACTER  CLPROD*9,CLSOUL*9
+      CHARACTER  CLPROD*9,CLSOUL*9,CLSATTEMPO*3
       INTEGER    ICODM(KNBMESS),IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
       INTEGER    INOSAT(30),INBSAT(30),INBSATOUT(10)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
@@ -92,36 +96,74 @@
       CL_ORDER            = '?'
       CL_BASE             = 'Y'
 
-      CL_WHERE( 1:24) = ' AND PROD_ORI = '//CD_CODPRO//' AND '
-      CL_WHERE(25:41) = 'LLTBUFR_VAL IN ('''
-      ID = 41
+      WRITE(CL_MIN_LAT(1:9),'(F9.5)')  PLATS
+      WRITE(CL_MAX_LAT(1:9),'(F9.5)')  PLATN
+      WRITE(CL_MIN_LON(1:10),'(F10.5)') PLONO
+      WRITE(CL_MAX_LON(1:10),'(F10.5)') PLONE
+      CL_WHERE(001:044) = 'and ((((+000.00000>=+000.00000 and ((MINLON<'
+      CL_WHERE(045:088) = 'MAXLON and MINLON<=+000.00000 and MAXLON>=+0'
+      CL_WHERE(089:132) = '00.00000) or (MINLON>MAXLON and (MINLON<=+00'
+      CL_WHERE(133:176) = '0.00000 or MAXLON>=+000.00000)))) or (+000.0'
+      CL_WHERE(177:220) = '0000<+000.00000 and ((MINLON<=MAXLON and (MI'
+      CL_WHERE(221:264) = 'NLON<=+000.00000 or MAXLON>=+000.00000)) or '
+      CL_WHERE(265:308) = 'MINLON>MAXLON))) and (MINLAT<=+00.00000 and '
+      CL_WHERE(309:352) = 'MAXLAT>=+00.00000)) or MINLON is NULL or MAX'
+      CL_WHERE(353:396) = 'LON is NULL or MINLAT is NULL or MAXLAT is N'
+      CL_WHERE(397:400) = 'ULL)'
+
+      CL_WHERE(009:018) =CL_MAX_LON(1:10)
+      CL_WHERE(021:030) =CL_MIN_LON(1:10)
+      CL_WHERE(064:073) =CL_MAX_LON(1:10)
+      CL_WHERE(087:096) =CL_MIN_LON(1:10)
+      CL_WHERE(130:139) =CL_MAX_LON(1:10)
+      CL_WHERE(152:161) =CL_MIN_LON(1:10)
+      CL_WHERE(171:180) =CL_MAX_LON(1:10)
+      CL_WHERE(182:191) =CL_MIN_LON(1:10)
+      CL_WHERE(227:236) =CL_MAX_LON(1:10)
+      CL_WHERE(249:258) =CL_MIN_LON(1:10)
+      CL_WHERE(295:303) =CL_MAX_LAT(1:9)
+      CL_WHERE(317:325) =CL_MIN_LAT(1:9)
+      CL_WHERE(401:422) = ' AND LLTBUFR_VAL IN ('''
+      ID = 422
       DO J=1,MNBSATSEL(N_TOVSHIRS)
-        WRITE (CL_WHERE(ID+1:ID+3),'(I3)') MNOSATSEL(N_TOVSHIRS,J)
+        WRITE (CLSATTEMPO(1:3),'(I3)') MNOSATSEL(N_TOVSHIRS,J)
+	CLSATTEMPO = ADJUSTL(CLSATTEMPO)
+	CL_WHERE(ID+1:ID+LEN_TRIM(CLSATTEMPO)) = CLSATTEMPO
+	ID = ID+LEN_TRIM(CLSATTEMPO)
         IF ( J.LT.MNBSATSEL(N_TOVSHIRS) ) THEN
-          CL_WHERE(ID+4:ID+6) = ''','''
-          ID = ID + 6
+          CL_WHERE(ID+1:ID+3) = ''','''
+          ID = ID + 3
         ELSE
-          CL_WHERE(ID+4:ID+5) = ''')'
+          CL_WHERE(ID+1:ID+2) = ''')'
+	  ID = ID + 2
         ENDIF
       ENDDO
-
+      CL_WHERE(ID+1:ID+19) = ' AND PROD_ORI = 000'
+      CL_WHERE(ID+17:ID+19) = CD_CODPRO(1:3)
+      ID = ID + 19
+      IF ( LCUTOFF) THEN
+         CL_LAST_ARRIVED = 'N'
+         CL_WHERE(ID+1:ID+20)  = ' AND DATE_INSERT < '''
+	 CL_WHERE(ID+21:ID+34)= CDATFIN(4)
+	 CL_WHERE(ID+35:ID+37) = ''' '
+      ENDIF
       I_PAS_DE_TPS        = 0
       I_NB_PARAM          = 0
       I_TYPE_SORTIE       = 3
       I_NBRE_STAT         = 0
       I_NB_MESS           = KNBMESS
 
-      DL_MIN_LAT          = PLATS
-      DL_MAX_LAT          = PLATN
-      DL_MIN_LON          = PLONO
-      DL_MAX_LON          = PLONE
+      DL_MIN_LAT          = -90.
+      DL_MAX_LAT          =  90.
+      DL_MIN_LON          = -180.
+      DL_MAX_LON          =  180.
 
       CL_DONNEES          = ' '
       Z_DONNEES           = RABSI
 
       KNBMECR = 0
       KPLEIN  = 0
-
+      print *,CL_WHERE
 !-----------------------------------------------------------------------
 
 !  Extraction
@@ -161,11 +203,15 @@
 !  -----------------------------------------------------
 
       BOUCLE_MESSAGE: DO JO=1,I_NB_MESS
+        IF (Z_DONNEES(27,JO) > PLATN .OR.
+     &      Z_DONNEES(27,JO) < PLATS .OR.
+     &      Z_DONNEES(28,JO) > PLONE .OR.
+     &      Z_DONNEES(28,JO) < PLONO) CYCLE BOUCLE_MESSAGE
 
 !  selection en fonction de l'heure d'insertion dans la BDM, si necessaire
 !  -----------------------------------------------------------------------
-        IF ( LCUTOFF .AND. 
-     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
+!        IF ( LCUTOFF .AND. 
+!     &       CL_DONNEES(1,JO)(1:14).GT.CDATFIN(4) ) CYCLE BOUCLE_MESSAGE
         INBEXTOT = INBEXTOT + 1
 
 !  selection 1 sur NHIRSSAUT+1

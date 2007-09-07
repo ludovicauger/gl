@@ -13,6 +13,7 @@
 #                               09-Jan-2005 : Tests any files existence before trying to put it to tarfile
 #                               07-Nov-2005 : libcpp is now by default "/lib/cpp -P -C -DECMWF"; use -L opt. to override
 #                               20-Dec-2005 : Old default "/lib/cpp -P -C" re-instated
+#                               17-Mar-2006 : SQL-files go now under $ODB_SQLPATH/$dbname/
 #
 
 set -eu
@@ -126,6 +127,9 @@ fi
 tar_create="tar -c${Verbose}f"
 tar_expand="tar -x${Verbose}f"
 
+gzip_exe=$(whence gzip 2>/dev/null || echo "gzip")
+perl_exe=$(whence perl 2>/dev/null || echo "perl")
+
 cd $rootdir
 pwd
 
@@ -139,13 +143,16 @@ do
   dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
   base=$(basename $f)
   if [[ -f $f ]] ; then
+    dbname=$(basename $dir | $perl_exe -pe 's/^.*\.//')
+    sqldir=$destdir/$dbname
+    [[ -d $sqldir ]] || mkdir $sqldir
     if [[ $gzip -eq 1 ]] ; then
-      rm -f $destdir/$base.gz
-      (cd $dir ; $libcpp < $base | gzip -9 > $destdir/$base.gz)
+      rm -f $sqldir/$base.gz
+      (cd $dir ; $libcpp < $base | $gzip_exe -9 > $sqldir/$base.gz)
       echo "$libcpp : $f --> $base.gz ok."
     else
-      rm -f $destdir/$base
-      (cd $dir ; $libcpp < $base > $destdir/$base)
+      rm -f $sqldir/$base
+      (cd $dir ; $libcpp < $base > $sqldir/$base)
       echo "$libcpp : $f --> $base ok."
     fi
   fi
@@ -159,11 +166,15 @@ destdir=$install_dir/bin
 echo "Scripts ==> $destdir"
 for f in $scri
 do
-  dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
-  base=$(basename $f)
-  rm -rf $destdir/$base
-  (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
-  echo "$f ok."
+  if [[ -f $f ]] ; then
+    dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
+    base=$(basename $f)
+    rm -rf $destdir/$base
+    (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+    echo "$f ok."
+  else
+    echo "***Warning: Couldn't locate script-file $f"
+  fi
 done
 (cd $destdir; find . -type f -print | xargs chmod u=rwx,go=rx)
 chmod u=rwx,go=rx $destdir

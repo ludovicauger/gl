@@ -24,8 +24,6 @@ SUBROUTINE UPDCPL(KGP)
 !     FADIES
 !     FACILE
 !     FAIRME
-!     SC2RDG
-!     SC2WRG
 
 !     AUTHORS.
 !     --------
@@ -38,6 +36,9 @@ SUBROUTINE UPDCPL(KGP)
 
 !        original 99-01-28 from updclidm
 !     30-10-2002 by P. Marquet : transcoded to *.f90
+!        M.Hamrud      01-Jul-2006 Revised surface fields
+!     30-08-2006 by A. Alias   : RZHMER replaced by RZHZ0M*RZ0MER
+!     05-09-2006 by A. Alias   : RZHGLA replaced by RZHZ0G*RZ0GLA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,22 +53,21 @@ USE YOMGEM   , ONLY : NLOENG   ,NMENG    ,VALH     ,VBH      ,&
 USE YOMLEG   , ONLY : RMU
 USE YOMCST   , ONLY : RDAY     ,RG
 USE YOMPHY1  , ONLY : ALBGLA   ,ALBMER   ,EMMGLA   ,EMMMER   ,&
- & RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHGLA   ,&
- & RZHMER   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
+ & RD2GLA   ,RD2MER   ,RZ0GLA   ,RZ0MER   ,RZHZ0G   ,&
+ & RZHZ0M   ,TMERGL   ,WPMX     ,WSMX     ,NTVGLA   ,&
  & NTVMER  
 USE YOMPHY   , ONLY : L2PHYS   ,LSOLV
-USE YOMDPHY  , ONLY : NGP      ,NCSS   ,NVCLIV
-USE YOMCT0   , ONLY : NQUAD    ,NPROC  ,LTWOTL 
+USE YOMCT0   , ONLY : NQUAD    ,NPROC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMCC   , ONLY : LMCC03   ,LMCC05
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
-USE YOMGPPB  , ONLY : GPPBUF
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMMP    , ONLY : MYPROC
-USE PTRGP0   , ONLY : MTSLNU0  ,MQLINU0  ,MFSNNU0  ,MTRENU0  ,MWRENU0
-USE PTRGP9   , ONLY : MTSLNU9  ,MQLINU9  ,MFSNNU9  ,MTRENU9  ,MWRENU9
-USE PTRGPD   , ONLY : MVFZ0F   ,MVFALBF  ,MVFEMISF ,MVFITM   ,MVFSST   ,MVVIVEG  ,MVVD2    ,MVVLAI   ,MVVZ0H   ,&
- & MVPTPC   ,MVPWPC  
+USE SURFACE_FIELDS, ONLY : &
+ & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SG, &
+ & SP_RR, YSP_RR, & 
+ & SD_VF, YSD_VF, SD_VP, YSD_VP, &
+ & SD_VV, YSD_VVD, YSD_VV
 
 USE YOM_OAS  , ONLY : CPHAN
 USE PAR_COU  , ONLY : JPFLDO2A
@@ -77,20 +77,21 @@ USE YOMCOM   , ONLY : NVCOM   ,SSTMSK   ,OMLDTH   ,GTTLIN   ,SSTPRE   , TRAFLX  
 
 USE YOMCPL   , ONLY : FCSTSU   ,FCSTSV   ,FCCHAS   ,FCRSOS   ,&
  & FCCHLL   ,FCCHLN   ,FCCHSS  
+
 !-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
-#include "fcttim.h"
-
 INTEGER(KIND=JPIM) ,INTENT(IN) :: KGP
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JPCCL
 PARAMETER(JPCCL=20)
 
 REAL(KIND=JPRB) ::      ZREALG(NDLON*(NDGLG+2))
 REAL(KIND=JPRB) ::      ZFIELDBUF(NGPTOTG),ZITMG(NGPTOTG),ZITM(NGPTOT)
 REAL(KIND=JPRB) ::      ZFIELD(NGPTOT,KGP)
-REAL(KIND=JPRB) ::      ZGP(NPROMA,NGP)
 
 INTEGER(KIND=JPIM) ::   ILMOIS(12),IDATEF(11)
 INTEGER(KIND=JPIM) ::   INFOS(3)
@@ -98,8 +99,6 @@ INTEGER(KIND=JPIM) ::   INFOS(3)
 CHARACTER (LEN = 3)  :: CLJOBNAM_R
 CHARACTER (LEN = 16) :: CLNOMC
 CHARACTER (LEN = 20) :: CLNOMF,CLOST(JPCCL)
-
-!-----------------------------------------------------------------------
 
 !CLIM
 INTEGER(KIND=JPIM) :: info
@@ -124,7 +123,7 @@ INTEGER(KIND=JPIM) ::      INULCL
 INTEGER(KIND=JPIM) ::      INULCL1
 INTEGER(KIND=JPIM) ::      INULCL2
 INTEGER(KIND=JPIM) ::      INUM
-INTEGER(KIND=JPIM) ::      IPCT
+INTEGER(KIND=JPIM) ::      IBL
 INTEGER(KIND=JPIM) ::      IREG
 INTEGER(KIND=JPIM) ::      IREP
 INTEGER(KIND=JPIM) ::      IROF
@@ -162,14 +161,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------
 
+#include "fcttim.h"
+
+!-----------------------------------------------------------------------
+
 INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
 #include "chien.intfb.h"
 #include "disgrid_c.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "sipc_read_model.intfb.h"
 #include "slab.intfb.h"
 #include "updcal.intfb.h"
@@ -177,6 +178,9 @@ END INTERFACE
 !-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDCPL',0,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------
+
 WRITE(NULOUT,*)  ' ---------------------- '
 WRITE(NULOUT,*)  ' UPDCPL ON PROC ',MYPROC
 WRITE(NULOUT,*)  ' ---------------------- '
@@ -348,17 +352,16 @@ ELSEIF (LMCC05) THEN
 
 !* Reads the buffers
 
-! On  recupere TSTAT dans GPPBUF
+! On  recupere TSTAT 
 
   DO JKGLO=1,NGPTOT,NPROMA
-    IPCT=1
     IST=1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGP)
+    IBL=(JKGLO-1)/NPROMA+1
     DO JROF=IST,IEND
       IROF=JROF+JKGLO-1
-      ZFIELD(IROF,IZST)=ZGP(JROF,MVPTPC)
-      ZITM(IROF)=ZGP(JROF,MVFITM)
+      ZFIELD(IROF,IZST)=SD_VP(JROF,YSD_VP%YTPC%MP,IBL)
+      ZITM(IROF)=SD_VF(JROF,YSD_VF%YITM%MP,IBL)
     ENDDO
   ENDDO
 
@@ -524,13 +527,12 @@ ELSEIF (LMCC05) THEN
 ! On  recupere TSURF dans GPPBUF ecrite par updcli
 
       DO JKGLO=1,NGPTOT,NPROMA
-        IPCT=1
         IST=1
         IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGP)
+        IBL=(JKGLO-1)/NPROMA+1
         DO JROF=IST,IEND
           IROF=JROF+JKGLO-1
-          SSTPRE(IROF)=ZGP(JROF,MTRENU0)
+          SSTPRE(IROF)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
         ENDDO
       ENDDO
 
@@ -816,19 +818,18 @@ ENDIF !LMCC03-LMCC05
 
 DO JKGLO=1,NGPTOT,NPROMA
 
-  IPCT=1
   IST=1
   IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-  CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGP)
+  IBL=(JKGLO-1)/NPROMA+1
 
   DO JROF=IST,IEND
     IROF=JROF+JKGLO-1
 
 ! no land
-    IF (ZGP(JROF,MVFITM) < .999_JPRB) THEN
+    IF (SD_VF(JROF,YSD_VF%YITM%MP,IBL) < .999_JPRB) THEN
 
       IF (L2PHYS) THEN
-        ZGP(JROF,MVFSST)=ZFIELD(IROF,IZOT)
+        SD_VF(JROF,YSD_VF%YSST%MP,IBL)=ZFIELD(IROF,IZOT)
       ENDIF
 
       IF (LMCC03) THEN
@@ -838,97 +839,75 @@ DO JKGLO=1,NGPTOT,NPROMA
 !            Sea to Sea or Sea Ice to Sea or the fluxes are calculated
 !            only over Sea (leads)
 
-          ZGP(JROF,MVFITM)=0.
-          ZGP(JROF,MVFZ0F)=RZ0MER*RG
+          SD_VF(JROF,YSD_VF%YITM%MP,IBL)=0.
+          SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0MER*RG
           IF(JPFLDO2A >= 3) THEN
-            ZGP(JROF,MVFALBF)=ZFIELD(IROF,IZOA)
+            SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ZFIELD(IROF,IZOA)
           ELSE
-            ZGP(JROF,MVFALBF)=ALBMER
+            SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBMER
           ENDIF
-          ZGP(JROF,MVFEMISF)=EMMMER
-          ZGP(JROF,MTRENU0)=ZFIELD(IROF,IZOT)
-          DO JCSS=1,NCSS
-            ZGP(JROF,MTSLNU0-1+JCSS)=ZGP(JROF,MTRENU0)
+          SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMMER
+          SP_RR(JROF,YSP_RR%YT%MP,IBL)=ZFIELD(IROF,IZOT)
+          DO JCSS=1,YSP_SBD%NLEVS
+            SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
           ENDDO
-          ZGP(JROF,MWRENU0)=ZWXSUR
-          ZGP(JROF,MQLINU0-1+1)=ZWXMER
-          ZGP(JROF,MFSNNU0-1+1)=0.
-          ZGP(JROF,MVPTPC)=ZGP(JROF,MTRENU0)
-          IF(LTWOTL) THEN
-            ZGP(JROF,MTRENU9)=ZFIELD(IROF,IZOT)
-            DO JCSS=1,NCSS
-              ZGP(JROF,MTSLNU9-1+JCSS)=ZGP(JROF,MTRENU9)
-            ENDDO
-            ZGP(JROF,MWRENU9)=ZWXSUR
-            ZGP(JROF,MQLINU9-1+1)=ZWXMER
-            ZGP(JROF,MFSNNU9-1+1)=0.
-            ZGP(JROF,MVPTPC)=ZGP(JROF,MTRENU9)
-          ENDIF
-          ZGP(JROF,MVPWPC)=WPMX
+          SP_RR(JROF,YSP_RR%YW%MP,IBL)=ZWXSUR
+          SP_SB(JROF,1,YSP_SB%YQ%MP,IBL)=ZWXMER
+          SP_SG(JROF,YSP_SG%YF%MP,IBL)=0.
+          SD_VP(JROF,YSD_VP%YTPC%MP,IBL)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
+          SD_VP(JROF,YSD_VP%YWPC%MP,IBL)=WPMX
           IF (LSOLV) THEN
-            ZGP(JROF,MVVIVEG)=REAL(NTVMER)
-            ZGP(JROF,MVVD2)=RD2MER
-            ZGP(JROF,MVVLAI)=0.
-            IF (NVCLIV >= 8) THEN
-              ZGP(JROF,MVVZ0H)=RZHMER*RG
+            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVMER)
+            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2MER
+            SD_VV(JROF,YSD_VV%YLAI%MP,IBL)=0.
+            IF (YSD_VVD%NUMFLDS >= 8) THEN
+              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0M*RZ0MER*RG
             ENDIF
           ENDIF
         ELSEIF (ZFIELD(IROF,IZOI) < 1.5_JPRB) THEN
 !            Sea Ice to Sea Ice
-          ZGP(JROF,MVFITM)=1.
-          ZGP(JROF,MVFZ0F)=RZ0GLA*RG
-          ZGP(JROF,MVFALBF)=ALBGLA
-          ZGP(JROF,MVFEMISF)=EMMGLA
-          ZGP(JROF,MVPTPC)=TMERGL
-          ZGP(JROF,MVPWPC)=WPMX
+          SD_VF(JROF,YSD_VF%YITM%MP,IBL)=1.
+          SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0GLA*RG
+          SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBGLA
+          SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMGLA
+          SD_VP(JROF,YSD_VP%YTPC%MP,IBL)=TMERGL
+          SD_VP(JROF,YSD_VP%YWPC%MP,IBL)=WPMX
           IF (LSOLV) THEN
-            ZGP(JROF,MVVIVEG)=REAL(NTVGLA)+.1
-            ZGP(JROF,MVVD2)=RD2GLA
-            ZGP(JROF,MVVLAI)=0.
-            IF (NVCLIV >= 8) THEN
-              ZGP(JROF,MVVZ0H)=RZHGLA*RG
+            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVGLA)+.1
+            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2GLA
+            SD_VV(JROF,YSD_VV%YLAI%MP,IBL)=0.
+            IF (YSD_VVD%NUMFLDS >= 8) THEN
+              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0G*RZ0GLA*RG
             ENDIF
           ENDIF
         ELSE
 !            Sea to Sea Ice
-          ZGP(JROF,MVFITM)=1.
-          ZGP(JROF,MVFZ0F)=RZ0GLA*RG
-          ZGP(JROF,MVFALBF)=ALBGLA
-          ZGP(JROF,MVFEMISF)=EMMGLA
-          ZGP(JROF,MVPTPC)=TMERGL
-          ZGP(JROF,MVPWPC)=WPMX
+          SD_VF(JROF,YSD_VF%YITM%MP,IBL)=1.
+          SD_VF(JROF,YSD_VF%YZ0F%MP,IBL)=RZ0GLA*RG
+          SD_VF(JROF,YSD_VF%YALBF%MP,IBL)=ALBGLA
+          SD_VF(JROF,YSD_VF%YEMISF%MP,IBL)=EMMGLA
+          SD_VP(JROF,YSD_VP%YTPC%MP,IBL)=TMERGL
+          SD_VP(JROF,YSD_VP%YWPC%MP,IBL)=WPMX
           IF (LSOLV) THEN
-            ZGP(JROF,MVVIVEG)=REAL(NTVGLA)+.1
-            ZGP(JROF,MVVD2)=RD2GLA
-            ZGP(JROF,MVVLAI)=0.
-            IF (NVCLIV >= 8) THEN
-              ZGP(JROF,MVVZ0H)=RZHGLA*RG
+            SD_VV(JROF,YSD_VV%YIVEG%MP,IBL)=REAL(NTVGLA)+.1
+            SD_VV(JROF,YSD_VV%YD2%MP,IBL)=RD2GLA
+            SD_VV(JROF,YSD_VV%YLAI%MP,IBL)=0.
+            IF (YSD_VVD%NUMFLDS >= 8) THEN
+              SD_VV(JROF,YSD_VV%YZ0H%MP,IBL)=RZHZ0G*RZ0GLA*RG
             ENDIF
           ENDIF
-          ZGP(JROF,MTRENU0)=TMERGL
-          DO JCSS=1,NCSS
-            ZGP(JROF,MTSLNU0-1+JCSS)=TMERGL
+          SP_RR(JROF,YSP_RR%YT%MP,IBL)=TMERGL
+          DO JCSS=1,YSP_SBD%NLEVS
+            SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=TMERGL
           ENDDO
-          IF(LTWOTL) THEN
-            ZGP(JROF,MTRENU9)=TMERGL
-            DO JCSS=1,NCSS
-              ZGP(JROF,MTSLNU9-1+JCSS)=TMERGL
-            ENDDO
-          ENDIF
         ENDIF
 
       ELSEIF (LMCC05) THEN
 
-        ZGP(JROF,MTRENU0)=ZFIELD(IROF,IZOT)
-        DO JCSS=1,NCSS
-          ZGP(JROF,MTSLNU0-1+JCSS)=ZGP(JROF,MTRENU0)
+        SP_RR(JROF,YSP_RR%YT%MP,IBL)=ZFIELD(IROF,IZOT)
+        DO JCSS=1,YSP_SBD%NLEVS
+          SP_SB(JROF,JCSS,YSP_SB%YT%MP,IBL)=SP_RR(JROF,YSP_RR%YT%MP,IBL)
         ENDDO
-        IF (LTWOTL) THEN
-          ZGP(JROF,MTRENU9)=ZFIELD(IROF,IZOT)
-          DO JCSS=1,NCSS
-            ZGP(JROF,MTSLNU9-1+JCSS)=ZGP(JROF,MTRENU0)
-          ENDDO
-        ENDIF
 
       ENDIF  !LMCC03/LMCC05
 
@@ -936,11 +915,9 @@ DO JKGLO=1,NGPTOT,NPROMA
 
   ENDDO !END OF JROF=IST,IEND
 
-!* Writes the buffers
-
-  CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGP)
-
 ENDDO  !END OF JKGLO=1,NGPTOT,NPROMA
+
+!-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('UPDCPL',1,ZHOOK_HANDLE)
 END SUBROUTINE UPDCPL

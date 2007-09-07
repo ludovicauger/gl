@@ -1,5 +1,6 @@
       subroutine mpi_abort(icomm,iret,ierr)
-      call abor1('mpi_abort')
+      INTEGER, parameter :: SIGABRT = 6 ! Hardcoded
+      CALL ec_raise(SIGABRT)
       ierr=0
       return
       end

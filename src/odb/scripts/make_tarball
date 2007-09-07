@@ -1,4 +1,17 @@
 #!/bin/ksh
+pid=0
+
+function kill_bill {
+  [[ $pid -eq 0 ]] || {
+    kill $pid &
+    pid2=$!
+    sleep 3
+    kill -9 $pid $pid2
+  }
+}
+
+trap 'echo "Received signal, aborting ..."; kill_bill; exit 1' 1 2 3 15 
+
 #
 # A script to create a self-contained tarball (odb*.tar.gz)
 # of ODB-software for external distribution
@@ -24,6 +37,24 @@
 #                               13-Dec-2005 : Support for Intel tracebackqq(...) via intel_trbk() in Dr.Hook (via -DINTEL)
 #                               14-Dec-2005 : Moved addrdiff.c from libifsaux to libdrhook-side
 #                               04-Jan-2006 : New file endian.c assigned to libdrhook.a
+#                               27-Jan-2006 : CY30R2 aware + yomancs + yomrstbias
+#                               21-Feb-2006 : Fiddling with the Cycle & TarFile. sleep set from 5 to 2 secs at the end.
+#                               15-Mar-2006 : Accomodating MPL_GETARG
+#                               16-Mar-2006 : All MPL-codes into libdrhook.a
+#                               10-Apr-2006 : Introduce libifs.a and do not create libdrhook.a (moved to libifsaux.a)
+#                               10-Apr-2006 : AUTO_INTFB environment variable
+#                               10-Apr-2006 : The required auto-generated interface blocks picked up automatically
+#                               12-Apr-2006 : libemos/-ec changed to libodbemos/-odbec to avoid potential conflict
+#                               25-Apr-2006 : Using abor1 from ifsaux & yomlun_ifsaux
+#                               27-Apr-2006 : Added cargs.c/.h
+#                               28-Apr-2006 : Added linuxtrbk.c 
+#                               06-May-2006 : AUTO_INTFB can now be a colon (:) separated path 
+#                               06-Jun-2006 : Fiddling with abor1.intfb.h and AUTO_INTFB
+#                               06-Jul-2006 : Working with CY31R1 proper; added yom_ygfl.F90 & type_gfls.F90
+#                               10-Jul-2006 : timestamp.x fiddle & removal of *~, too, from distribution
+#                               10-Jul-2006 : Added support for BoM's mpi4to8-stuff
+#                               07-Aug-2006 : Added John Hague's HPCE-mods
+#                               11-Sep-2006 : Removed John Hague's HPCE-mods
 #
 
 set -eu
@@ -46,15 +77,15 @@ exec >$TABLE_OF_CONTENTS 2>&1
 echo "*** The ODB distribution tarball creator started on $(date)"
 
 export SCRATCH=${SCRATCH:=/tmp}
+[[ -d $SCRATCH ]] || mkdir -p $SCRATCH
 
 USAGE="make_tarball [-c cycle] [-d dbname] [-f tarfile] [-l libname] [-r rootdir]"
 
-Cycle=CY30R1
+Cycle=CY30R2
 DBs="PREODB CCMA ECMA ECMASCR"
-Libs="drhook ifsaux odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial emos ec scripts"
+Libs="ifsaux ifs odbsqlcompiler odb odbdummy odbmain odbport obstat mpi_serial odbemos odbec scripts"
 #RootDir=/ccvobs
 RootDir=$(\cd ../.. >/dev/null 2>&1; pwd)
-TarFile=\$SCRATCH/odb_\$Cycle.tar
 Verbose=""
 
 cycle=""
@@ -74,7 +105,7 @@ do
     l) libs="$libs$OPTARG ";;
     r) rootdir=$OPTARG;;
     v) verbose=1;;
-   \?) errflg=1;;
+    *) errflg=1;;
   esac
 done
 
@@ -84,12 +115,16 @@ done
 
 [[ "$cycle"   = "" ]] || Cycle=$cycle
 [[ "$dbs"     = "" ]] || DBs=$dbs
-[[ "$tarfile" = "" ]] || TarFile=$tarfile
+if [[ "$tarfile" = "" ]] ; then
+  TarFile=\$SCRATCH/odb_\$Cycle.tar
+else
+  TarFile=$tarfile
+fi
 [[ "$libs"    = "" ]] || Libs=$libs
 [[ "$rootdir" = "" ]] || RootDir=$rootdir
 [[  $verbose -eq 0 ]] || Verbose="v"
 
-DBs=$(echo $DBs | perl -pe 'tr/a-z/A-Z/; s/_//g;')
+DBs=$(echo $DBs | perl -pe 'tr/a-z/A-Z/; s/[_-]//g;')
 Libs=$(echo $Libs | perl -pe 's/\blib//g;')
 TarFile=$(eval echo $TarFile)
 RootDir=$(\cd $RootDir >/dev/null 2>&1; pwd)
@@ -113,30 +148,64 @@ done
 echo "             $tmp"
 
 #=======================================================================
+# Show the arch that is creating this tarball (needed for ayx/aux)
+#=======================================================================
+
+if [[ -f $RootDir/odb/scripts/test_arch ]] ; then
+  target=$(/bin/ksh -e $RootDir/odb/scripts/test_arch 2>/dev/null || echo "unknown")
+else
+  target="unknown"
+fi
+
+if [[ $target = cygwin ]] ; then
+  aux="ayx"
+  ayx="ayx"
+else
+  aux="aux"
+  ayx="ayx"
+fi
+
+#=======================================================================
 # Location of automatically generated interface blocks per IFS cycle
 #=======================================================================
 
 true_cycle=$(echo $Cycle | perl -pe 'tr/A-Z/a-z/; s/^cy//; s/^(\d+)(r\d+)?.*/$1$2/;')
-auto_intfb=/vol/rdx_dir/include/$true_cycle/ifs
 
-[[ -d $auto_intfb ]] || {
-  echo "***Error: Directory ('$auto_intfb') for automatically generated interface blocks not found"
-  errflg=1
-}
+if [[ "$(echo $true_cycle | perl -pe 's/^.*r//')" = "0" ]] ; then
+  true_cycle=$(echo $true_cycle | perl -pe 's/^(.*)r.*/$1/')
+fi
+
+export AUTO_INTFB=${AUTO_INTFB:="/vol/rdx_dir/include/$true_cycle/ifs:$RootDir/AUTO_INTFB"}
 
 #=======================================================================
 #   Check errors
 #=======================================================================
 
 [[ -d $RootDir ]] || {
-  echo "***Error: RootDir=$RootDir doesn't exist"
+  echo "***Error: RootDir=$RootDir doesn't exist" >&2
   errflg=1
 }
+
+auto_intfb=/not/available
+for aidir in $(echo "$AUTO_INTFB" | perl -pe 's/:/ /g')
+do
+  if [[ -d $aidir ]] ; then
+    auto_intfb=$aidir
+    echo "***Note: Automatically generated (IFS-) interface blocks are taken from directory '$aidir'"
+    break
+  fi
+done
+
+if [[ ! -d $auto_intfb ]] ; then
+  echo "***Error: Directory/-ies ('$AUTO_INTFB') for automatically generated interface blocks not found" >&2
+  echo "          Check that your 'AUTO_INTFB' -environment variable is set correctly" >&2
+  errflg=1
+fi
 
 for db in $DBs
 do
   [[ -d $RootDir/odb/ddl.$db ]] || {
-    echo "***Error: Database dir $RootDir/odb/ddl.$db doesn't exist"
+    echo "***Error: Database dir $RootDir/odb/ddl.$db doesn't exist" >&2
     errflg=1
   }
 done
@@ -173,7 +242,7 @@ function tarpipe {
   fi
   $tar_create - $* | (cd $destdir; $tar_expand -) &
   typeset pid_tarpipe=$!
-  typeset c=$(ls -C1 $* | egrep -v '\.contrib' | wc -l)
+  typeset c=$(ls -C1 $* | egrep -v '(\.contrib|^timestamp\.x|^.*[~])' | wc -l)
   ((count += c))
   wait $pid_tarpipe
 }
@@ -199,87 +268,51 @@ function perms {
   fi
   wait $pid_list
   echo "Removing the *.contrib*-files (if any)"
-  (cd $destdir; find . -name '*.contrib*' -print | xargs rm -f)
+  (cd $destdir; find . \( -name '*.contrib*' -o -name '*~' -o -name 'timestamp.x' \) -print | xargs rm -f)
 }
 
-function libdrhook {
-  cd $RootDir
-  typeset lib=libdrhook
-  echo "Creating contribution for $lib ..."
-  typeset f
-  for f in     "ifsaux/module/parkind*.F90" \
-               "ifsaux/module/mpl_data_module.F90" \
-               "ifsaux/module/yommpi.F90" \
-               "ifsaux/module/yomabrt.F90" \
-               "ifsaux/module/f90_unix_*.F90" \
-               "ifsaux/module/ifcore.F90" \
-               "ifsaux/module/ifport.F90" \
-               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
-               "ifsaux/module/yomwatch.F90" \
-               "ifsaux/include/drhook.h" \
-               "ifsaux/include/dr_hook*.h" \
-               "ifsaux/include/getstatm.h" \
-               "ifsaux/include/crc.h" \
-               "ifsaux/support/crc.c" \
-               "ifsaux/support/endian.c" \
-               "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
-               "ifsaux/support/coml_binding.F90" \
-               "ifsaux/utilities/get_thread_id.F90" \
-               "ifsaux/utilities/get_max_threads.F90" \
-               "ifsaux/utilities/gentrbk.F90" \
-               "ifsaux/utilities/get*.c" \
-               "ifsaux/utilities/addrdiff.c"
-  do
-    tarpipe $f
-  done
-  perms ifsaux
-}
-
-function libifsaux {
-  cd $RootDir
-  typeset lib=libifsaux
-  echo "Creating contribution for $lib ..."
-  typeset f
+function select_auto_intfb {
+  cd $destdir
   if [[ -d $auto_intfb ]] ; then
-    typeset d=$destdir/ifs/common
+    typeset d=$destdir/AUTO_INTFB
     [[ -d $d ]] || mkdir -p $d || {
-      echo "***Error: Unable to create directory '$d'"
+      echo "***Error: Unable to create auto-interface directory '$d' for export" >&2
       kill $pid
       wait
       cat $TABLE_OF_CONTENTS >/dev/tty || :
       exit 1
     }
-    for f in abor1 cmoctmap sucmoctp suevents \
-             sucma sucmad1 sucmad1p sucmad2 sucmaf sucmahfp sucmahop sucmbdfp sucmbdtp \
-	     suvnmb
+    typeset errflg=0
+    for f in $(find . -name '*.F90' -type f -print |\
+               xargs -n1 egrep '^#include.*intfb\.h"' |\
+               awk -F\" '{print $2}' | sort -u)
     do
-      cp $auto_intfb/$f.intfb.h $d || :
-      [[ ! -f $d/$f.intfb.h ]] || chmod u+w $d/$f.intfb.h
+      if [[ -f $auto_intfb/$f ]] ; then
+        cp $auto_intfb/$f $d
+        chmod u+w $d/$f
+      elif [[ -f $RootDir/ifsaux/include/$f ]] ; then # this is only a temporary one
+        cp $RootDir/ifsaux/include/$f $d
+        chmod u+w $d/$f
+      else
+        echo "***Error: Unable to locate the required automatic interface file '$auto_intfb/$f'" >&2
+        ((errflg+=1))
+      fi
     done
+    [[ $errflg -eq 0 ]] || {
+      kill $pid
+      wait
+      cat $TABLE_OF_CONTENTS >/dev/tty || :
+      exit 2
+    }
   fi
-  for f in     "ifsaux/module/distio.F90 ifsaux/module/ecsort.F90" \
-               $(ls -C1 ifsaux/module/mpl_*.F90 | \
-                 egrep -v '^ifsaux/module/(mpl_data_module)') \
-               "ifsaux/module/sdl_module.F90" \
-               "ifsaux/module/strhandler.F90" \
-               "ifsaux/module/yomerrtrap.F90 ifsaux/module/yomgstats.F90" \
-               "ifsaux/include/grib_internal.h" \
-               "ifsaux/include/user_clock.h" \
-	       "ifsaux/grib_io/*.F" \
-               "ifsaux/support/conv*.F90" \
-               "ifsaux/support/gstats.F90" \
-               "ifsaux/support/cmpl_binding.F90" \
-               "ifsaux/support/mpe_locking.c" \
-               "ifsaux/support/user_clock.F90" \
-               "ifsaux/support/cptime.F ifsaux/support/timef.F" \
-               "ifsaux/support/clock.F" \
-               "ifsaux/utilities/getheapstat.F90" \
-               "ifsaux/utilities/getmemstat.F90" \
-               "ifsaux/utilities/getmemvals.F90" \
-               "ifsaux/utilities/iusrcl.F" \
-               "ifsaux/utilities/jsort.F" \
-               "ifsaux/utilities/*sort*.c" \
-               "ifs/common/*.h" \
+}
+
+function libifs {
+  cd $RootDir
+  typeset lib=libifs
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "ifs/common/*.h" \
                "ifs/module/yomdb.F90" \
                "ifs/module/yomtvrad.F90" \
                "ifs/module/parcma.F90" \
@@ -305,14 +338,79 @@ function libifsaux {
                "ifs/module/parerr.F90 ifs/module/yomerr.F90 ifs/module/yomoerr.F90" \
                "ifs/module/parlvly.F90 ifs/module/yomlvly.F90" \
                "ifs/module/yomstre.F90" \
+               "ifs/module/yomancs.F90 ifs/module/yomrstbias.F90" \
+               "ifs/module/yom_ygfl.F90 ifs/module/type_gfls.F90" \
                "ifs/setup/cmoctmap.F90 ifs/setup/sucmoctp.F90 ifs/setup/suevents.F90" \
-               "ifs/setup/sucma.F90 ifs/setup/sucmad1.F90 ifs/setup/sucmad1p.F90 ifs/setup/sucmad2.F90 ifs/setup/sucmaf.F90" \
+               "ifs/setup/sucma.F90 ifs/setup/sucmad1.F90 ifs/setup/sucmad1p.F90" \
+               "ifs/setup/sucmad2.F90 ifs/setup/sucmaf.F90" \
                "ifs/setup/sucmahfp.F90 ifs/setup/sucmahop.F90 ifs/setup/sucmbdfp.F90 ifs/setup/sucmbdtp.F90" \
                "ifs/setup/suvnmb.F90"
   do
     tarpipe $f
   done
-  perms ifsaux ifs
+  perms ifs
+}
+
+function libifsaux {
+  cd $RootDir
+  typeset lib=libifsaux
+  echo "Creating contribution for $lib ..."
+  typeset f
+  for f in     "ifsaux/module/distio.F90 ifsaux/module/ecsort.F90" \
+               "ifsaux/module/strhandler.F90" \
+               "ifsaux/module/yomerrtrap.F90 ifsaux/module/yomgstats.F90" \
+               "ifsaux/include/grib_internal.h" \
+               "ifsaux/include/user_clock.h" \
+               "ifsaux/grib_io/*.F" \
+               "ifsaux/support/abor1.F90" \
+               "ifsaux/support/conv*.F90" \
+               "ifsaux/support/gstats.F90" \
+               "ifsaux/support/user_clock.F90" \
+               "ifsaux/support/cptime.F ifsaux/support/timef.F" \
+               "ifsaux/support/clock.F" \
+               "ifsaux/utilities/getheapstat.F90" \
+               "ifsaux/utilities/getmemstat.F90" \
+               "ifsaux/utilities/getmemvals.F90" \
+               "ifsaux/utilities/iusrcl.F" \
+               "ifsaux/utilities/jsort.F" \
+               "ifsaux/utilities/*sort*.c" \
+               "ifsaux/module/parkind*.F90" \
+               "ifsaux/module/sdl_module.F90" \
+               "ifsaux/module/mpl_*.F90" \
+               "ifsaux/module/yomlun_ifsaux.F90" \
+               "ifsaux/module/yommpi.F90" \
+               "ifsaux/module/yomabrt.F90" \
+               "ifsaux/module/f90_unix_*.F90" \
+               "ifsaux/module/ifcore.F90" \
+               "ifsaux/module/ifport.F90" \
+               "ifsaux/module/yomhook.F90 ifsaux/module/yomoml.F90" \
+               "ifsaux/module/yomwatch.F90" \
+               "ifsaux/module/mpi4to8*.F90" \
+               "ifsaux/include/raise.h" \
+               "ifsaux/include/drhook.h" \
+               "ifsaux/include/dr_hook*.h" \
+               "ifsaux/include/getstatm.h" \
+               "ifsaux/include/crc.h" \
+               "ifsaux/include/cargs.h" \
+               "ifsaux/support/cargs.c" \
+               "ifsaux/support/crc.c" \
+               "ifsaux/support/endian.c" \
+               "ifsaux/support/env.c" \
+               "ifsaux/support/*hook*.F90 ifsaux/support/*hook*.c" \
+               "ifsaux/support/coml_binding.F90" \
+               "ifsaux/support/cmpl_binding.F90" \
+               "ifsaux/support/mpe_locking.c" \
+               "ifsaux/support/conv*.F90" \
+               "ifsaux/utilities/get_thread_id.F90" \
+               "ifsaux/utilities/get_max_threads.F90" \
+               "ifsaux/utilities/gentrbk.F90" \
+               "ifsaux/utilities/get*.c" \
+               "ifsaux/utilities/linuxtrbk.c" \
+               "ifsaux/utilities/addrdiff.c"
+  do
+    tarpipe $f
+  done
+  perms ifsaux
 }
 
 function libodbsqlcompiler {
@@ -334,18 +432,33 @@ function libodb {
   cd $RootDir
   typeset lib=libodb
   echo "Creating contribution for $lib ..."
+  typeset dirlink=0
+  typeset rc=0
+  if [[ $aux != $ayx ]] ; then
+    echo "Creating temporary directory-link $ayx -> $aux ..."
+    dirlink=1
+    cd $RootDir/odb
+    ln -s $aux $ayx || rc=$?
+    cd $RootDir
+  fi
   typeset f
   for f in     "odb/module/*.F90" \
                "odb/include/*.h" \
                "odb/interface/*.h" \
                "odb/lib/[a-z]*.c" \
-               "odb/aux/[a-z]*.c" \
+               "odb/$ayx/[a-z]*.c" \
                "odb/lib/[a-z]*.F90" \
-               "odb/aux/[a-z]*.F90"
+               "odb/$ayx/[a-z]*.F90"
   do
     tarpipe $f
   done
   perms odb
+  if [[ $dirlink -eq 1 && $rc -eq 0 ]] ; then
+    echo "Removing temporary directory-link $ayx -> $aux ..."
+    cd $RootDir/odb
+    rm -f $ayx
+    cd $RootDir
+  fi
 }
 
 function libodbdummy {
@@ -395,7 +508,7 @@ function libobstat {
   echo "Creating contribution for $lib ..."
   typeset f
   for f in     $(ls -C1 obstat/module/*.F90 | egrep -v ^obstat/module/mod_) \
-               $(ls -C1 obstat/src/*.F90    | egrep -v ^obstat/src/abor1)
+               $(ls -C1 obstat/src/*.F90)
   do
     tarpipe $f
   done
@@ -415,9 +528,9 @@ function libmpi_serial {
   perms odb/extras/mpi_serial
 }
 
-function libemos {
+function libodbemos {
   cd $RootDir
-  typeset lib=libemos
+  typeset lib=libodbemos
   echo "Creating contribution for $lib ..."
   typeset f
   for f in     "odb/extras/emos/*.F" \
@@ -430,9 +543,9 @@ function libemos {
   perms odb/extras/emos odb/extras/gribex
 }
 
-function libec {
+function libodbec {
   cd $RootDir
-  typeset lib=libec
+  typeset lib=libodbec
   echo "Creating contribution for $lib ..."
   typeset f
   for f in     "odb/extras/ec/*.c" \
@@ -502,7 +615,7 @@ rm -f ${TarFile}*
 dir=$(dirname $TarFile)
 cd $dir
 
-subdir=$(basename $TarFile | perl -pe 's/\..*//')
+subdir=$(basename $TarFile | perl -pe 's/\.[^\d+].*//')
 rm -rf $subdir
 mkdir $subdir
 
@@ -514,6 +627,10 @@ do
   count=0
   eval lib$func || echo "***Warning: Function lib$func not defined"
 done
+
+lastdir=""
+count=0
+eval select_auto_intfb || :
 
 for func in $DBs
 do
@@ -554,7 +671,7 @@ ls -l $TarFile.gz
 
 #=======================================================================
 
-sleep 5
+sleep 2
 kill $pid
 rm -f $TABLE_OF_CONTENTS
 

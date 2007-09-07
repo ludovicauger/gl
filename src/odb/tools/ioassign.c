@@ -212,7 +212,7 @@ ODB_trace_fp(void)
 
 #define ioassign main
 
-ioassign(int argc, char *argv[])
+int ioassign(int argc, char *argv[])
 {
   int nproc         = 1;
   char *aliasname   = NULL;
@@ -364,7 +364,7 @@ ioassign(int argc, char *argv[])
 	IOassign_write(NULL, pbcount, ioassign_start);
       }
 
-      exit(0);
+      return(0);
     }
     else
       errflg++;
@@ -372,7 +372,7 @@ ioassign(int argc, char *argv[])
 
   if (errflg) {
     fprintf(stderr,"%s\n",USAGE);
-    exit(errflg);
+    return(errflg);
   }
 
   if (!errflg && !aliasname && filename) {
@@ -490,5 +490,5 @@ ioassign(int argc, char *argv[])
     }
   }
     
-  exit(errflg);
+  return(errflg);
 }

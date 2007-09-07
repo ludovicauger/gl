@@ -149,11 +149,7 @@ vparam(const askodb_t *ask, char *fmt, va_list ap)
 	    case 'd':
 	      d = va_arg(ap, int);
 	      ALLOC(rhs, 20);
-#ifdef VPP5000
-	      sprintf(rhs, "%d", d);
-#else
 	      snprintf(rhs, 20, "%d", d);
-#endif
 	    }
 	  } /* if (*rhs == '%') */
 	}
@@ -314,11 +310,7 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
     if (a->bufsize > 0)  {
       int curlen = STRLEN(cmd);
       char *pcmd = &cmd[curlen];
-#ifdef VPP5000
-      sprintf(pcmd," -B %d",a->bufsize);
-#else
       snprintf(pcmd,len-curlen," -B %d",a->bufsize);
-#endif
     }
     if (a->metadata) {
       strcat(cmd," -m");
@@ -327,17 +319,9 @@ run_askodb(const askodb_t *ask, int rawform, int dorun,
       int curlen = STRLEN(cmd);
       char *pcmd = &cmd[curlen];
       if (a->start_row > 1) {
-#ifdef VPP5000
-	sprintf(pcmd," -l %d,%d",a->start_row,a->maxrows);
-#else
 	snprintf(pcmd,len-curlen," -l %d,%d",a->start_row,a->maxrows);
-#endif
       } else {
-#ifdef VPP5000
-	sprintf(pcmd," -l %d",a->maxrows);
-#else
 	snprintf(pcmd,len-curlen," -l %d",a->maxrows);
-#endif
       }
     }
     if (a->param) {
@@ -436,11 +420,7 @@ odbi_server(int sockfd, int timeout, int verbose)
 
   Pid = getpid();
   ALLOC(Server,100);
-#ifdef VPP5000
-  sprintf(Server,">s[%d]",Pid);
-#else
   snprintf(Server,100,">s[%d]",Pid);
-#endif
 
   a = init_askodb_t(NULL);
   a->silent = verbose ? 0 : 1;
@@ -578,11 +558,7 @@ odbi_server(int sockfd, int timeout, int verbose)
 	len = STRLEN(a->param) + 1 + STRLEN(new_param) + 50;
 	REALLOC(a->param,len);
 	c = &a->param[STRLEN(a->param)];
-#ifdef VPP5000
-	sprintf(c,";%s=%.15g",new_param,value);
-#else
 	snprintf(c,len,";%s=%.15g",new_param,value);
-#endif
 	FREE(new_param);
       }
       break;

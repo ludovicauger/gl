@@ -31,6 +31,7 @@ USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE yomvarbc, ONLY : YVARBC, NOBGROUP, NOBPARAM
 USE yomvar,   ONLY : LINITCV, LTOVSCV
+USE yomancs , ONLY : RMDI
 
 IMPLICIT NONE
 
@@ -66,7 +67,8 @@ CALL cvarbcin
 ! --------------------
 DO jg = 1, NOBGROUP
   IF (YVARBC(jg)%NCOUNT>0) THEN
-      YVARBC(jg)%APARAMS = YVARBC(jg)%APARAM5 + YVARBC(jg)%APARAMS  
+      WHERE (YVARBC(jg)%APARAM5 /= RMDI) &
+    & YVARBC(jg)%APARAMS = YVARBC(jg)%APARAM5 + YVARBC(jg)%APARAMS
   ELSE
       YVARBC(jg)%APARAMS = YVARBC(jg)%APARAM5
   ENDIF

@@ -396,7 +396,7 @@ CALL cODB_trace(handle, 1, 'ODB_to_netcdf:'//dtname,idummy_arr, 0)
 
 rc = 0
 
-if (check(handle, 'ODB_to_netcdf')) then
+if (odbHcheck(handle, 'ODB_to_netcdf')) then
   ipoolno = get_poolno(handle, poolno)
   if (ipoolno == -1) then
     percent_d = ODBMP_myproc

@@ -41,13 +41,14 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !     M.Hamrud     01-Oct-2003 CY28 Cleaning
 !   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
 !   05-04-2002  M. Jidane  : CY31 Phasing
+!   01-08-2006  D. Salmond : 4D-Var rain assimilation
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOEPHY   , ONLY : LEPHYS   
+USE YOEPHY   , ONLY : LEPHYS   ,LEMWAVE
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LELAM
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS    
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB15,NFLDSLB2
@@ -62,8 +63,12 @@ USE YOMGMV   , ONLY : GMV      ,GMVS     ,GMV5     ,GMV5S     ,GMVT1   , &
 USE YOMLCZ   , ONLY : GPFORCEU ,GPFORCEV ,GPFORCET ,GPFORCEQ   
 USE YOMMP    , ONLY : NASLB1   ,NSLCORE  ,NSLPAD   
 USE YOMVRTL  , ONLY : LOBSTL
+USE SURFACE_FIELDS , ONLY : SP_SB,SP_SG,SP_RR,&
+ & SD_VF,SD_VN,SD_VD
 USE YOM_YGFL , ONLY : YGFL
 USE YOPHNC   , ONLY : LETRAJP
+USE PARMWAVE , ONLY : NCHAN_SSMI
+USE YOMMWAVE , ONLY : LEMWAVE_ACTIVE
 
 !    -------------------------------------------------------------------
 
@@ -83,6 +88,10 @@ INTEGER(KIND=JPIM) :: IBL, ICEND, ICENDE, IGPCOMP, &
 LOGICAL :: LL2D
 
 REAL(KIND=JPRB) :: ZZZ
+
+REAL(KIND=JPRB) :: ZMWAVE_TB_BUF_TL(NGPTOT,NCHAN_SSMI)
+INTEGER(KIND=JPIM):: IMWAVE_BUF(NGPTOT)
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !    -------------------------------------------------------------------
@@ -93,6 +102,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cpglagtl.intfb.h"
 #include "cpgtl.intfb.h"
 #include "ec_phys_tl.intfb.h"
+#include "mwave_get_tl.intfb.h"
+#include "mwave_put_tl.intfb.h"
 
 !    -------------------------------------------------------------------
 
@@ -240,9 +251,18 @@ IF(LSLAG.AND..NOT.LL2D)THEN
 
 ENDIF
 
+IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
+  LEMWAVE_ACTIVE=.TRUE.
+  CALL MWAVE_GET_TL(IMWAVE_BUF)
+ELSE
+  LEMWAVE_ACTIVE=.FALSE.
+ENDIF
+
 !    -------------------------------------------------------------------
 !*       4.    ECMWF Physics (Tangent Linear)
 !    -------------------------------------------------------------------
+
+!!!IMWAVE_BUF=0
 
 IF(LEPHYS .AND. LETRAJP)THEN
 
@@ -254,10 +274,12 @@ IF(LEPHYS .AND. LETRAJP)THEN
     IOFF=JKGLO
 
     IF(.NOT.LL2D) THEN
-      CALL EC_PHYS_TL(CDCONF(4:4),ICEND,JKGLO,ICEND,&
+      CALL EC_PHYS_TL(CDCONF(4:4),IBL,ICEND,JKGLO,&
        & NASLB1,NGPBLKS,ZSLBUF2(1,1,IBL),&
        & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
        & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL),&
+       & SP_SB(1,1,1,IBL),SP_SG(1,1,IBL),SP_RR(1,1,IBL),&
+       & SD_VF(1,1,IBL),SD_VN(1,1,IBL),SD_VD(1,1,IBL),&
        & RCORI(IOFF),GEMU(IOFF),&
        & GELAM(IOFF),GESLO(IOFF),GECLO(IOFF),&
        & GM(IOFF),OROG(IOFF),&
@@ -265,12 +287,18 @@ IF(LEPHYS .AND. LETRAJP)THEN
        & RCOLON(IOFF),RSILON(IOFF),&
        & RINDX(IOFF),RINDY(IOFF),&
        & GPFORCEU(1,1,IBL,0),GPFORCEV(1,1,IBL,0),&
-       & GPFORCET(1,1,IBL,0),GPFORCEQ(1,1,IBL,0) )  
+       & GPFORCET(1,1,IBL,0),GPFORCEQ(1,1,IBL,0),&  
+       & ZMWAVE_TB_BUF_TL,&
+       & IMWAVE_BUF)
     ENDIF
   ENDDO
 !$OMP END PARALLEL DO
   CALL GSTATS(1007,1)
 
+ENDIF
+
+IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
+  CALL MWAVE_PUT_TL(ZMWAVE_TB_BUF_TL,IMWAVE_BUF)
 ENDIF
 
 !    -------------------------------------------------------------------

@@ -1,9 +1,11 @@
 !    ------------------------------------------------------------------
 NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,LECMWF,LARPEGEF,LARPEGEF_TRAJHR,LARPEGEF_TRAJBG,LSMSSIG &
+              &,LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG &
               &,CNMEXP,CFCLASS,CTYPE,CNPPATH,CFDIRLST &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
+              &,LSCMEC &
               &,LSITRIC,LFPOS &
               &,NSTOP ,N2DINI &
               &,NSPPR, N3DINI &

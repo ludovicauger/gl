@@ -10,23 +10,21 @@ USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LFBDAP   ,&
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLSUR   ,NPROMA   ,NSPEC2
-USE YOMDPHY  , ONLY : NCOC     ,NCSN     ,NCSS     ,NCSV     ,NCWV     ,&
- & NCXP     ,NGP      ,NGPP     ,NVCAN    ,NVCLIP   ,&
- & NVCLIV   ,NVDIAG   ,NVEG     ,NVOC     ,NVRS     ,&
- & NVSC     ,NVSF     ,NVSG     ,NVSO     ,NVWV     ,&
- & NVXP     ,NVXP2    ,NVO3ABC  ,NVCLIA
 USE YOMGC    , ONLY : GM
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
-USE YOMGPPB  , ONLY : GPPBUF
+USE SURFACE_FIELDS, ONLY : NSURFL,&
+ & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SGD, YSP_SG, &
+ & SP_RR, YSP_RRD, YSP_RR, SD_WS, YSD_WSD, YSD_WS, &
+ & SP_EP, YSP_EPD, YSP_EP, SP_X2, YSP_X2D, YSP_X2, &
+ & SP_CI, YSP_CID, YSP_CI, &
+ & SD_VF, YSD_VFD, YSD_VF, SD_VP, YSD_VPD, YSD_VP, &
+ & SD_VV, YSD_VVD, YSD_VV, SD_VD, YSD_VDD, YSD_VD,&
+ & SD_VA, YSD_VAD, YSD_VA, SD_VC, YSD_VCD, YSD_VC
 USE YOMLUN   , ONLY : NTRJSH   ,NULHWF   ,NULOUT
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMOP    , ONLY : CFNHWF   ,MAXFIELD ,NAGDIO   ,NBGOUT
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
-USE YOMPHYDS , ONLY : CCANRI   ,CEXTRP   ,COCEAN   ,CRESVR   ,CSNOWC   ,&
- & CSNOWG   ,CSOILB   ,CVARSF   ,CVCLIP   ,CVCLIV   ,&
- & CVDIAG   ,CVEGET   ,CWAVES   ,CXTRP2   ,NFLDPTP  ,&
- & CVO3ABC  ,CVCLIA
 USE YOMPPC   , ONLY : LRSUP
 USE YOMSP    , ONLY :     &
  & SPSPD    ,SPSVD    ,SPNHX    ,SPT        
@@ -100,6 +98,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        G. Hello : 03-09-19 rescaling of NH var
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 02-07-17 P. Marquet add VCLIA for aerosol files
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !     -------------------------------------------------------------------------
 #endif
 
@@ -129,15 +128,15 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZZVALCO(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPSPD(:,:),ZSPSVD(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPNHX(:,:)
 
-INTEGER(KIND=JPIM):: IBF, IDIMG, IEF, IEND, IFCAN,&
- & IFIELD, IFIELDST, IFIELM, IFIELM1, IFISBA, &
- & IFL, JFLD, IREK, II, IINC, IINDEX, &
+INTEGER(KIND=JPIM):: IDIMG, IEND, IFCAN,&
+ & IFIELD, IFIELDST, IFISBA, &
+ & IFL, JFLD, IREK, IINC,  &
  & IJUMP, IMAXFL, &
  & INUMG, &
- & IOPROC, IREP, ISKIP, &
- & IST, IVALCO, &
- & J, JC, JCH, JDIM, JF, &
- & IJNUMG, JV  
+ & IOPROC, IREP,  &
+ & IVALCO, &
+ & J, JC, JDIM,  &
+ & JV  ,JSTGLO,IBL,JL
 
 INTEGER(KIND=JPIM) :: INGRIG,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -165,7 +164,7 @@ IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
 !             -------------
 
 INUMG=0
-IMAXFL=NGPP+NVSF+NVCLIP+NVCLIV+NVDIAG+NVO3ABC+NVCLIA
+IMAXFL=NSURFL
 IVALCO = NGPTOTG+2
 JDIM=2+NGPTOTG
 
@@ -266,440 +265,365 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
   IFIELDST=IMAXFL
   IDIMG=NGPTOTG
 
-  DO JCH=1,1
-
-    IBF=(JCH-1)*IREK+1
-    IEF=MIN(JCH*IREK,IFIELDST)
-    ZREALBUF=0.0_JPRB
-
-    IFIELM=0
-    DO JF=IBF,IEF
-      II=0
-      IFIELM=IFIELM+1
-      DO IST=1,NGPTOT,IJUMP
-        IEND=MIN(IST+IJUMP-1,NGPTOT)
-        ISKIP=IEND-IST+1
-        DO J=IST,IEND
-          IINDEX=II*IJUMP+(NFLDPTP(JF)-1)*ISKIP+J-IST+1
-          ZREALBUF(J,IFIELM)=GPPBUF%GPBUF(IINDEX)
-        ENDDO
-        II=II+NGP
-      ENDDO
-    ENDDO
-
 !*       3.2   SEND PROGNOSTIC FIELDS
 
-    IFIELD=0
-    IFIELM1=0
+  IFIELD=0
 
-    DO JC=1,NCOC
-      DO JV=1,NVOC
-        IFIELD=IFIELD+1
-        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-          IFIELM=IFIELD-IBF+1
-          IF(COCEAN(JC,JV) /= '                ') THEN
-            INUMG=INUMG+1
-            CLTYP(INUMG)=COCEAN(JC,JV)(1:4)
-            CLPARA(INUMG)=COCEAN(JC,JV)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
-!  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
-    ENDDO
 
-    DO JC=1,NCSS
-      DO JV=1,NVSO
-        IFIELD=IFIELD+1
-        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-          IFIELM=IFIELD-IBF+1
-          IF(CSOILB(JC,JV) /= '                ') THEN
-            INUMG=INUMG+1
-            CLTYP(INUMG)=CSOILB(JC,JV)(1:4)
-            CLPARA(INUMG)=CSOILB(JC,JV)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
+  DO JC=1,YSP_SBD%NLEVS
+    DO JV=1,YSP_SBD%NUMFLDS
+      IF(YSP_SB%YSB(JV)%CNAME(JC) /= '                ') THEN
+        INUMG=INUMG+1
+        CLTYP(INUMG)=YSP_SB%YSB(JV)%CNAME(JC)(1:4)
+        CLPARA(INUMG)=YSP_SB%YSB(JV)%CNAME(JC)(5:)
+        ILEV(INUMG)=0
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO JL=1,IEND
+            ZREALBUF(JSTGLO+JL-1,INUMG) = SP_SB(JL,JC,JV,IBL)
+          ENDDO
+        ENDDO
 !  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
-    ENDDO
-
-    DO JC=1,NCSV
-      DO JV=1,NVEG
-        IFIELD=IFIELD+1
-        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-          IFIELM=IFIELD-IBF+1
-          IF(CVEGET(JC,JV) /= '                ') THEN
-            INUMG=INUMG+1
-            CLTYP(INUMG)=CVEGET(JC,JV)(1:4)
-            CLPARA(INUMG)=CVEGET(JC,JV)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
-!  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
-    ENDDO
-
-    DO JC=1,NCSN
-      DO JV=1,NVSC
-        IFIELD=IFIELD+1
-        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-          IFIELM=IFIELD-IBF+1
-          IF(CSNOWC(JC,JV) /= '                ') THEN
-            INUMG=INUMG+1
-            CLTYP(INUMG)=CSNOWC(JC,JV)(1:4)
-            CLPARA(INUMG)=CSNOWC(JC,JV)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
-!  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
-    ENDDO
-
-    DO JV=1,NVSG
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1
-        IF(CSNOWG(JV) /= '                ') THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CSNOWG(JV)(1:4)
-          CLPARA(INUMG)=CSNOWG(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
+        IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+          IOPROC=NAGDIO(1,INUMG)
+          CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+          ENDDO
         ENDIF
       ENDIF
     ENDDO
+  ENDDO
 
-    DO JV=1,NVRS
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1
-        IF(CRESVR(JV) /= '                ') THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CRESVR(JV)(1:4)
-          CLPARA(INUMG)=CRESVR(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDDO
 
-    DO JC=1,NCWV
-      DO JV=1,NVWV
-        IFIELD=IFIELD+1
-        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-          IFIELM=IFIELD-IBF+1
-          IF(CWAVES(JC,JV) /= '                ') THEN
-            INUMG=INUMG+1
-            CLTYP(INUMG)=CWAVES(JC,JV)(1:4)
-            CLPARA(INUMG)=CWAVES(JC,JV)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
-!  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
+  DO JV=1,YSP_SGD%NUMFLDS
+    IF(YSP_SG%YSG(JV)%CNAME /= '                ') THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSP_SG%YSG(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSP_SG%YSG(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SP_SG(JL,JV,IBL)
+        ENDDO
       ENDDO
-    ENDDO
-
-    DO JC=1,NCXP
-      DO JV=1,NVXP
-        IFIELD=IFIELD+1
-        IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-          IFIELM=IFIELD-IBF+1
-          IF(CEXTRP(JC,JV) /= '                ') THEN
-            INUMG=INUMG+1
-            CLTYP(INUMG)=CEXTRP(JC,JV)(1:4)
-            CLPARA(INUMG)=CEXTRP(JC,JV)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
 !  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ENDIF
-        ENDIF
-      ENDDO
-    ENDDO
-
-    DO JV=1,NVXP2
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1
-        IF(CXTRP2(JV) /= '                ') THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CXTRP2(JV)(1:4)
-          CLPARA(INUMG)=CXTRP2(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
       ENDIF
-    ENDDO
-
-    IF (LCANARI.AND.LSOLV) THEN
-      IFISBA=5
-    ELSE
-      IFISBA=0
     ENDIF
+  ENDDO
 
-    IFCAN=NVCAN-IFISBA
-    DO JC=1,IFCAN
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IF(CCANRI(JC) /= '                ') THEN
-          IF(CCANRI(JC) /= 'SURFANALYSISMASK'.AND. &
-             & CCANRI(JC) /= 'SURFSST.CLIM.   '     ) THEN  
-            INUMG=INUMG+1
-            IFIELD=IFIELD+1
-            IFIELM=IFIELD-IBF+1+IFIELM1
-            CLTYP(INUMG)=CCANRI(JC)(1:4)
-            CLPARA(INUMG)=CCANRI(JC)(5:)
-            ILEV(INUMG)=0
-            IJNUMG=INUMG
-            IF (LRPLANE) THEN
-              IF (CCANRI(JC) == 'CLSVENT.ZONAL   '.OR. &
-               & CCANRI(JC) == 'CLSVENT.MERIDIEN'    ) &
-               & ZREALBUF(:,IFIELM)=ZREALBUF(:,IFIELM)*GM(:)  
-            ENDIF
+  DO JV=1,YSP_RRD%NUMFLDS
+    IF(YSP_RR%YRR(JV)%CNAME /= '                ') THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSP_RR%YRR(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSP_RR%YRR(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SP_RR(JL,JV,IBL)
+        ENDDO
+      ENDDO
 !  Send grid point field
-            IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-              IOPROC=NAGDIO(1,IJNUMG)
-              CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-            ELSE
-              DO J=1,NGPTOT
-                ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-              ENDDO
-            ENDIF
-          ELSE
-            IFIELM1=IFIELM1+1
-          ENDIF
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+
+  DO JC=1,YSP_EPD%NLEVS
+    DO JV=1,YSP_EPD%NUMFLDS
+      IF(YSP_EP%YEP(JV)%CNAME(JC) /= '                ') THEN
+        INUMG=INUMG+1
+        CLTYP(INUMG)=YSP_EP%YEP(JV)%CNAME(JC)(1:4)
+        CLPARA(INUMG)=YSP_EP%YEP(JV)%CNAME(JC)(5:)
+        ILEV(INUMG)=0
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO JL=1,IEND
+            ZREALBUF(JSTGLO+JL-1,INUMG) = SP_EP(JL,JC,JV,IBL)
+          ENDDO
+        ENDDO
+!  Send grid point field
+        IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+          IOPROC=NAGDIO(1,INUMG)
+          CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+          ENDDO
         ENDIF
       ENDIF
     ENDDO
-    IFIELM1=IFIELM1+IFISBA
+  ENDDO
+
+  DO JV=1,YSP_X2D%NUMFLDS
+    IF(YSP_X2%YX2(JV)%CNAME /= '                ') THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSP_X2%YX2(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSP_X2%YX2(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SP_X2(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+  IF (LCANARI.AND.LSOLV) THEN
+    IFISBA=5
+  ELSE
+    IFISBA=0
+  ENDIF
+
+  IFCAN=YSP_CID%NUMFLDS-IFISBA
+  DO JV=1,IFCAN
+    IF(YSP_CI%YCI(JV)%CNAME /= '                ') THEN
+      IF(YSP_CI%YCI(JV)%CNAME /= 'SURFANALYSISMASK'.AND. &
+       & YSP_CI%YCI(JV)%CNAME /= 'SURFSST.CLIM.   '     ) THEN  
+        INUMG=INUMG+1
+        CLTYP(INUMG)=YSP_CI%YCI(JV)%CNAME(1:4)
+        CLPARA(INUMG)=YSP_CI%YCI(JV)%CNAME(5:)
+        ILEV(INUMG)=0
+        DO JSTGLO=1,NGPTOT,NPROMA
+          IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO JL=1,IEND
+            ZREALBUF(JSTGLO+JL-1,INUMG) = SP_CI(JL,JV,IBL)
+          ENDDO
+        ENDDO
+        IF (LRPLANE) THEN
+          IF (YSP_CI%YCI(JV)%CNAME == 'CLSVENT.ZONAL   '.OR. &
+           & YSP_CI%YCI(JV)%CNAME == 'CLSVENT.MERIDIEN'    ) &
+           & ZREALBUF(:,INUMG)=ZREALBUF(:,INUMG)*GM(:)  
+        ENDIF
+!  Send grid point field
+        IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+          IOPROC=NAGDIO(1,INUMG)
+          CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+        ELSE
+          DO J=1,NGPTOT
+            ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+          ENDDO
+        ENDIF
+      ENDIF
+    ENDIF
+  ENDDO
 
 !*       3.3   SEND CLIMATOLOGICAL FIELDS
 
-    DO JV=1,NVSF
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1+IFIELM1
-        IF(CVARSF(JV) /= '                '.AND..NOT.LMCC01) THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CVARSF(JV)(1:4)
-          CLPARA(INUMG)=CVARSF(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
+  DO JV=1,YSD_VFD%NUMFLDS
+    IF(YSD_VF%YVF(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_VF%YVF(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_VF%YVF(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_VF(JL,JV,IBL)
+        ENDDO
+      ENDDO
 !  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
       ENDIF
-    ENDDO
-
-    DO JV=1,NVCLIP
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1+IFIELM1
-        IF(CVCLIP(JV) /= '                '.AND..NOT.LMCC01) THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CVCLIP(JV)(1:4)
-          CLPARA(INUMG)=CVCLIP(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDDO
-
-    DO JV=1,NVCLIV
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1+IFIELM1
-        IF(CVCLIV(JV) /= '                '.AND..NOT.LMCC01) THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CVCLIV(JV)(1:4)
-          CLPARA(INUMG)=CVCLIV(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDDO
-
-    DO JV=1,NVCLIA
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1+IFIELM1
-        IF(CVCLIA(JV) /= '                '.AND..NOT.LMCC01) THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CVCLIA(JV)(1:4)
-          CLPARA(INUMG)=CVCLIA(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDDO
-
-    DO JV=1,NVO3ABC
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1+IFIELM1
-        IF(CVO3ABC(JV) /= '                '.AND..NOT.LMCC01) THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CVO3ABC(JV)(1:4)
-          CLPARA(INUMG)=CVO3ABC(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDDO
-
-    DO JV=1,NVDIAG
-      IFIELD=IFIELD+1
-      IF(IFIELD >= IBF.AND.IFIELD <= IEF) THEN
-        IFIELM=IFIELD-IBF+1+IFIELM1
-        IF(CVDIAG(JV) /= '                ') THEN
-          INUMG=INUMG+1
-          CLTYP(INUMG)=CVDIAG(JV)(1:4)
-          CLPARA(INUMG)=CVDIAG(JV)(5:)
-          ILEV(INUMG)=0
-          IJNUMG=INUMG
-!  Send grid point field
-          IF (NAGDIO(1,IJNUMG) /= MYPROC) THEN
-            IOPROC=NAGDIO(1,IJNUMG)
-            CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,IFIELM))
-          ELSE
-            DO J=1,NGPTOT
-              ZREALG(J,INUMG)=ZREALBUF(J,IFIELM)
-            ENDDO
-          ENDIF
-        ENDIF
-      ENDIF
-    ENDDO
-
+    ENDIF
   ENDDO
+
+  DO JV=1,YSD_VPD%NUMFLDS
+    IF(YSD_VP%YVP(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_VP%YVP(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_VP%YVP(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_VP(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+  DO JV=1,YSD_VVD%NUMFLDS
+    IF(YSD_VV%YVV(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_VV%YVV(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_VV%YVV(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_VV(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+  DO JV=1,YSD_VAD%NUMFLDS
+    IF(YSD_VA%YVA(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_VA%YVA(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_VA%YVA(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_VA(JL,JV,IBL)
+        ENDDO
+      ENDDO
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+  DO JV=1,YSD_VCD%NUMFLDS
+    IF(YSD_VC%YVC(JV)%CNAME /= '                '.AND..NOT.LMCC01) THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_VC%YVC(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_VC%YVC(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_VC(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+  DO JV=1,YSD_VDD%NUMFLDS
+    IF(YSD_VD%YVD(JV)%CNAME /= '                ') THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_VD%YVD(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_VD%YVD(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_VD(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
+  DO JV=1,YSD_WSD%NUMFLDS
+    IF(YSD_WS%YWS(JV)%CNAME /= '                ') THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_WS%YWS(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_WS%YWS(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_WS(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
 
 ELSE
 
-  IJNUMG=0
   WRITE(UNIT=NULOUT,FMT='(A)')'! SURFACE FIELDS NOT WRITTEN'
 
 ENDIF   ! IF(LRSUP.AND.LMPHYS ...
-NBGOUT=IJNUMG   ! used in diwrgrid and wrdisfa
+NBGOUT=INUMG   ! used in diwrgrid and wrdisfa
 
 DO JFLD=1,NBGOUT
   IF (NAGDIO(1,JFLD) == MYPROC) THEN

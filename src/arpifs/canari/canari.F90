@@ -24,6 +24,9 @@ SUBROUTINE CANARI
 !    - ecriture des champs analyses
 !    - alimentation fichier historique analyse
 !    - calcul des residus analyses
+!  MODIFICATIONS :
+!  -------------
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !---------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,9 +41,7 @@ USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GELAT    ,GELAM
 USE YOMANCS  , ONLY : RDEGREES
-USE YOMDPHY  , ONLY : NGP
-USE YOMGPPB  , ONLY : GPPBUF
-USE PTRGP0   , ONLY : MCANRI0
+USE SURFACE_FIELDS, ONLY : SP_CI, YSP_CI
 USE QAPABL   , ONLY : JP3KSE
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
@@ -59,11 +60,11 @@ USE QACTAN   , ONLY : LANMASK  ,ALATNB   ,ALATSB   ,ALONWB   ,ALONEB
 IMPLICIT NONE
 
 
-REAL(KIND=JPRB),ALLOCATABLE :: ZGPP(:,:),ZLON(:),ZLAT(:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZLON(:),ZLAT(:)
 
 REAL(KIND=JPRB) :: ZTLON, ZDLON
 INTEGER(KIND=JPIM) :: IDLON, IREP, IREPN, IREPO
-INTEGER(KIND=JPIM) :: IBUF, IEND, IOFF, IPCT, IST, JSTGLO, JL
+INTEGER(KIND=JPIM) :: IBLK, IEND, IOFF, IPCT, IST, JSTGLO, JL
 LOGICAL :: LLANA
 CHARACTER :: CLDAT*8, CLTIM*10, CLCONF*9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -90,8 +91,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "caviso.intfb.h"
 #include "cavodk.intfb.h"
 #include "rdfpinc.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "updtim.intfb.h"
@@ -190,23 +189,18 @@ IF (LANMASK) THEN
 
   ZDLON=ALONEB-ALONWB
 
-  IBUF=MCANRI0+2
-  ALLOCATE(ZGPP(NPROMA,NGP))
-  IPCT=1
   IST=1
   DO JSTGLO = 1 , NGPTOT , NPROMA
     IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-    CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
+    IBLK=(JSTGLO-1)/NPROMA+1
     IOFF=JSTGLO-1
     DO JL = IST , IEND
       IOFF=IOFF+1
       ZTLON=(ZLON(IOFF)-ALONWB)*(ZLON(IOFF)-ALONEB)*ZDLON
       IF (ZTLON > 0.0_JPRB .OR. ZLAT(IOFF) > ALATNB .OR. ZLAT(IOFF) < ALATSB) &
-       & ZGPP(JL,IBUF)=0.0_JPRB  
+       & SP_CI(JL,YSP_CI%YCI(3)%MP0,IBLK)=0.0_JPRB  
     ENDDO
-    CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
   ENDDO
-  DEALLOCATE(ZGPP)
   IF (ALLOCATED(ZLON)) DEALLOCATE(ZLON)
   IF (ALLOCATED(ZLAT)) DEALLOCATE(ZLAT)
 

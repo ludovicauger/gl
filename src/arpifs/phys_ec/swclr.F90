@@ -3,8 +3,9 @@ SUBROUTINE SWCLR &
  & PAER  , PALBP , PDSIG , PRAYL , PSEC,&
  & PCGAZ , PPIZAZ, PRAY1 , PRAY2 , PREFZ , PRJ,&
  & PRK   , PRMU0 , PTAUAZ, PTRA1 , PTRA2 , PTRCLR, &
- & PPIZA_DST,PCGA_DST,PTAUREL_DST &
- & )  
+!++MODIFCODE
+  & LDDUST,PPIZA_DST, PCGA_DST, PTAUREL_DST )
+!--MODIFCODE
 
 !**** *SWCLR* - CLEAR-SKY COLUMN COMPUTATIONS
 
@@ -54,8 +55,8 @@ SUBROUTINE SWCLR &
 !        03-10-10 Deborah Salmond and Marta Janiskova Optimisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Grini (Meteo-France: 2005-11-10) 
-!        Y.Seity  05-10-10 : add add 3 optional arg. for dust SW properties
-
+!        Y.Seity 05-10-10 : add add 3 optional arg. for dust SW properties
+!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -79,9 +80,12 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALBP(KLON,NSW)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSIG(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRAYL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSEC(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PPIZA_DST(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PCGA_DST(KLON,KLEV)
-REAL(KIND=JPRB)   ,INTENT(IN) ,OPTIONAL :: PTAUREL_DST(KLON,KLEV)
+!++MODIFCODE
+LOGICAL           ,INTENT(IN)    :: LDDUST                   ! flag for DUST
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PPIZA_DST(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCGA_DST(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUREL_DST(KLON,KLEV)
+!--MODIFCODE
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCGAZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PPIZAZ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAY1(KLON,KLEV+1) 
@@ -116,6 +120,10 @@ REAL(KIND=JPRB) :: ZBMU0, ZBMU1, ZCORAE, ZDEN, ZDEN1, ZFACOA,&
  & ZTO, ZTRAY, ZWW, ZDENB   
 REAL(KIND=JPRB) :: ZRR,ZMU0,ZI2MU1,ZIMU1,ZIDEN,ZIDEN1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+!++MODIFCODE
+REAL(KIND=JPRB) ::ZFACOA_NEW(KLON,KLEV)
+!--MODIFCODE
+
 
 !     ------------------------------------------------------------------
 
@@ -140,9 +148,12 @@ DO JK = 1 , KLEV
     PCGAZ(JL,JK) = 0.0_JPRB
     PPIZAZ(JL,JK) =  0.0_JPRB
     PTAUAZ(JL,JK) = 0.0_JPRB
+    ZFACOA_NEW(JL,JK) = 0.0_JPRB
   ENDDO
-  IF(.NOT.PRESENT(PPIZA_DST))THEN
-    DO JAE=1,6
+
+!++MODIFCODE  
+  IF(NOVLP < 5)THEN !ECMWF VERSION
+  DO JAE=1,6
       DO JL = KIDIA,KFDIA
         PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL,JAE,IKL)*RTAUA(KNU,JAE)
         PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL,JAE,IKL)&
@@ -151,36 +162,46 @@ DO JK = 1 , KLEV
          & * RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)  
       ENDDO
     ENDDO
-  ELSE
-    DO JAE=1,2
-      DO JL = KIDIA,KFDIA
-        PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL, JAE, IKL)*RTAUA(KNU,JAE)
-        PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL, JAE, IKL)&
-             &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
-        PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL, JAE, IKL)&
-             &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
-      ENDDO
-    ENDDO
-    JAE=3
-    DO JL = KIDIA,KFDIA
-      PTAUAZ(JL,JK)=PTAUAZ(JL,JK) + PAER(JL,JAE,IKL) * PTAUREL_DST(JL,IKL)
-      PPIZAZ(JL,JK)=PPIZAZ(JL,JK) + PAER(JL,JAE,IKL)  &
-        &   *PTAUREL_DST(JL,IKL)*PPIZA_DST(JL,IKL)
-      PCGAZ(JL,JK) = PCGAZ(JL,JK) + PAER(JL,JAE,IKL) &
-        &   *PTAUREL_DST(JL,IKL)*PPIZA_DST(JL,IKL)*PCGA_DST(JL,IKL)
-    ENDDO !Loop on points
-    DO JAE=4,6
-      DO JL = KIDIA,KFDIA
-        PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL, JAE, IKL)*RTAUA(KNU,JAE)
-        PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL, JAE, IKL)&
-             &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
-        PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL, JAE, IKL)&
-             &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
-      ENDDO
-    ENDDO
+  ELSE ! MESONH VERSION
+     DO JAE=1,6
+        DO JL = KIDIA,KFDIA
+           !Special optical properties for dust
+           IF (LDDUST.AND.(JAE==3)) THEN
+           !Ponderation of aerosol optical properties:first step 
+           !ti
+            PTAUAZ(JL,JK)=PTAUAZ(JL,JK) + PAER(JL,JAE,IKL) * PTAUREL_DST(JL,IKL)
+           !wi*ti
+             PPIZAZ(JL,JK)=PPIZAZ(JL,JK) + PAER(JL,JAE,IKL)  &
+                   & *PTAUREL_DST(JL,IKL)*PPIZA_DST(JL,IKL)
+           !wi*ti*gi
+             PCGAZ(JL,JK) = PCGAZ(JL,JK) + PAER(JL,JAE,IKL) &
+                &  *PTAUREL_DST(JL,IKL)*PPIZA_DST(JL,IKL)*PCGA_DST(JL,IKL)
+           !wi*ti*(gi**2)
+             ZFACOA_NEW(JL,JK)= ZFACOA_NEW(JL,JK)+PAER(JL, JAE, IKL)&
+                & *PTAUREL_DST(JL,IKL) *PPIZA_DST(JL,IKL)*PCGA_DST(JL,IKL)*&
+                & PCGA_DST(JL,IKL)
+           ELSE
+           !Ponderation of aerosol optical properties:first step 
+           !ti
+             PTAUAZ(JL,JK)=PTAUAZ(JL,JK)+PAER(JL, JAE, IKL)*RTAUA(KNU,JAE)
+           !wi*ti
+             PPIZAZ(JL,JK)=PPIZAZ(JL,JK)+PAER(JL, JAE, IKL)&
+                &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)
+           !wi*ti*gi
+             PCGAZ(JL,JK) =  PCGAZ(JL,JK) +PAER(JL, JAE, IKL)&
+                &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)
+           !wi*ti*(gi**2)
+             ZFACOA_NEW(JL,JK)= ZFACOA_NEW(JL,JK)+PAER(JL, JAE, IKL)&
+                &* RTAUA(KNU,JAE)*RPIZA(KNU,JAE)*RCGA(KNU,JAE)*RCGA(KNU,JAE)
+           ENDIF
+        ENDDO
+     ENDDO
   ENDIF
+!--MODIFCODE  
 
-  DO JL = KIDIA,KFDIA
+!++MODIFCODE  
+  IF (NOVLP < 5) then !ECMWF VERSION
+   DO JL = KIDIA,KFDIA
     IF (KAER /= 0) THEN
       PCGAZ(JL,JK)=PCGAZ(JL,JK)/PPIZAZ(JL,JK)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)/PTAUAZ(JL,JK)
@@ -205,6 +226,37 @@ DO JK = 1 , KLEV
       PPIZAZ(JL,JK) = 1.0_JPRB-REPSCT
     ENDIF
   ENDDO
+  ELSE !MESONH VERSION
+   DO JL = KIDIA,KFDIA
+    IF (KAER /= 0) THEN
+      ZTRAY = PRAYL(JL) * PDSIG(JL,JK)
+      ZRATIO =PPIZAZ(JL,JK)+ZTRAY
+      !Ponderation G**2
+      ZFACOA_NEW(JL,JK)= ZFACOA_NEW(JL,JK)/ZRATIO
+      !Ponderation w
+      PPIZAZ(JL,JK)=ZRATIO/(PTAUAZ(JL,JK)+ZTRAY)
+      !Ponderation g
+      PCGAZ(JL,JK)=PCGAZ(JL,JK)/ZRATIO
+      !Ponderation+delta-modified parameters tau
+      PTAUAZ(JL,JK)=(ZTRAY+PTAUAZ(JL,JK))*&
+       &  (1.0_JPRB-PPIZAZ(JL,JK)*ZFACOA_NEW(JL,JK))
+      !delta-modified parameters w
+      PPIZAZ(JL,JK)=PPIZAZ(JL,JK)*(1.0_JPRB-ZFACOA_NEW(JL,JK))/&
+          & (1.0_JPRB-ZFACOA_NEW(JL,JK)*PPIZAZ(JL,JK))     
+      !delta-modified parameters g
+      PCGAZ(JL,JK)=PCGAZ(JL,JK)/(1.0_JPRB+PCGAZ(JL,JK))
+      
+    ELSE
+      ZTRAY = PRAYL(JL) * PDSIG(JL,JK)
+      ZFACOA_NEW(JL,JK)= 0.0_JPRB
+      PTAUAZ(JL,JK) = ZTRAY
+      PCGAZ(JL,JK) = 0.0_JPRB
+      PPIZAZ(JL,JK) = 1.0_JPRB-REPSCT
+    ENDIF
+   ENDDO    
+  ENDIF
+!--MODIFCODE  
+  
 ENDDO
 
 !     ------------------------------------------------------------------
@@ -223,8 +275,15 @@ JK = 1
 JKL = KLEV+1 - JK
 JKLP1 = JKL + 1
 DO JL = KIDIA,KFDIA
-  ZFACOA = 1.0_JPRB - PPIZAZ(JL,JKL)*PCGAZ(JL,JKL)*PCGAZ(JL,JKL)
-  ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
+!++MODIFCODE
+  IF (NOVLP >= 5) THEN
+   ZFACOA = PTAUAZ(JL,JK)
+   ZCORAE = ZFACOA *  PSEC(JL)
+  ELSE
+   ZFACOA = 1.0_JPRB - PPIZAZ(JL,JKL)*PCGAZ(JL,JKL)*PCGAZ(JL,JKL)
+   ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
+  ENDIF
+!--MODIFCODE
   ZR21(JL) = EXP(-ZCORAE   )
   ZSS0(JL) = 1.0_JPRB-ZR21(JL)
   ZCLE0(JL,JKL) = ZSS0(JL)
@@ -240,7 +299,9 @@ DO JL = KIDIA,KFDIA
 !* maximum
     ZSCAT(JL) = MAX( ZSS0(JL) , ZSCAT(JL) )
     ZC0I(JL,JKL) = ZSCAT(JL)
-  ELSEIF (NOVLP == 3) THEN
+!++MODIFCODE
+  ELSEIF ((NOVLP == 3).OR.(NOVLP  >=  5)) THEN
+!--MODIFCODE
 !* random
     ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-ZSS0(JL))
     ZSCAT(JL) = 1.0_JPRB - ZCLEAR(JL)
@@ -252,8 +313,15 @@ DO JK = 2 , KLEV
   JKL = KLEV+1 - JK
   JKLP1 = JKL + 1
   DO JL = KIDIA,KFDIA
+!++MODIFCODE
+    IF (NOVLP >= 5) THEN
+     ZFACOA = PTAUAZ(JL,JK)
+     ZCORAE = ZFACOA *  PSEC(JL)
+    ELSE
     ZFACOA = 1.0_JPRB - PPIZAZ(JL,JKL)*PCGAZ(JL,JKL)*PCGAZ(JL,JKL)
     ZCORAE = ZFACOA * PTAUAZ(JL,JKL) * PSEC(JL)
+    ENDIF
+!--MODIFCODE
     ZR21(JL) = EXP(-ZCORAE   )
     ZSS0(JL) = 1.0_JPRB-ZR21(JL)
     ZCLE0(JL,JKL) = ZSS0(JL)
@@ -269,7 +337,9 @@ DO JK = 2 , KLEV
 !* maximum
       ZSCAT(JL) = MAX( ZSS0(JL) , ZSCAT(JL) )
       ZC0I(JL,JKL) = ZSCAT(JL)
-    ELSEIF (NOVLP == 3) THEN
+!++MODIFCODE
+    ELSEIF ((NOVLP == 3).OR.(NOVLP >= 5)) THEN
+!--MODIFCODE
 !* random
       ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-ZSS0(JL))
       ZSCAT(JL) = 1.0_JPRB - ZCLEAR(JL)

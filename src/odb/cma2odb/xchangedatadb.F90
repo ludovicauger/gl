@@ -5,12 +5,15 @@ SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE yomoml
+USE context, only : ctx
 USE str, only : toupper, tolower
 USE odbutil, only : ODB_getnames
 USE yomdb
 USE odbmp, only : ODBMP_myproc
 USE odbshared, only : ODB_lda, UNDEFDB_actual
+USE odbgetput, only : ODB_addview
+USE odbutil, only : ODB_getval
 
 implicit none
 INTERFACE
@@ -20,21 +23,26 @@ INTERFACE
 #include "abortdb.h"
 #include "putatdb.h"
 #include "mapdb.h"
+#include "ctxinitdb.h"
 END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in) :: khandle_in, khandle_out, kall, ktype, kpools, kpes
 INTEGER(KIND=JPIM), intent(in) :: kpoolids(kpools)
 character(len=*), intent(in) :: cdwhat, cdtable, cdview, cdname_in, cdname_out
-character(len=64) ::  clwhat, cltable, clview
+
+INTEGER(KIND=JPIM), parameter :: imult = 100 ! See shuffledb.F90 & itype : be consistent !!
+character(len=64) ::  clwhat, cltable, clview, cltrueview
 character(len=128) ::  clACTIVERETR
 character(len=64), allocatable :: cnames_in(:), cnames_out(:)
 INTEGER(KIND=JPIM) :: info(7), nidxin, nidxout
 logical :: LLrobhdr, LLrobody, LLsathdr, LLsatbody, &
  & LLsatpred, &
- & LLtmp, LLmobhdr 
+ & LLtmp, LLmobhdr, LLret
 INTEGER(KIND=JPIM), allocatable :: idx(:)
 INTEGER(KIND=JPIM) :: jpool, j, jcol, jrow, jpoolid, iret, jup
 INTEGER(KIND=JPIM) :: nrows, nra, ncols, icount, ime, itgtidx, isum
+INTEGER(KIND=JPIM) :: ifailmsg, idctx, imxupd, iexecv
+INTEGER(KIND=JPIM) :: iobstype, icodetype
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=9) ::  obsort_
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -42,6 +50,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "openmp_obs.h"
 
 IF (LHOOK) CALL DR_HOOK('XCHANGEDATADB',0,ZHOOK_HANDLE)
+!write(0,*)'Entering XCHANGEDATADB for "'//trim(cdwhat)//'"'
+
 clwhat = cdwhat
 CALL toupper(clwhat)
 
@@ -73,12 +83,63 @@ obsort_='OBSORT_'
 if (L_canari) obsort_='OBSORTCA_'
 clview = trim(obsort_)//clwhat  ! Always shorter than (or equal) the length of cdview
 CALL toupper(clview)
-iret = 0
-CALL GETDB(clview, ktype, iret, info(4), 4, ZINFO, 0, &
- & MDIDB, MDIDB, -1, MDIDB, MDIDB, MDIDB) 
 
-if (iret == 0 .AND. LHOOK) CALL DR_HOOK('XCHANGEDATADB',1,ZHOOK_HANDLE)
-if (iret == 0) return
+!-- More fault tolerancy: Bail out, if the SQL(s) under clview are not available
+
+LLret = .FALSE.
+
+!$ CALL OML_SET_LOCK
+
+!-- Get context id for the current (database,retrieval,version)-triplet
+idctx = -1
+ifailmsg = 0
+CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
+if (iret < 0) then
+  imxupd = ODB_getval(khandle_in, '$nmxupd')
+  CALL ctxinitdb(COPENDB(NACTIVEDB), clview, ktype, imxupd)
+  CALL ctxid(COPENDB(NACTIVEDB), clview, ktype, idctx, ifailmsg, iret)
+endif
+
+if (iret < 0) then ! Don't know anything about this context
+  write(0,*) '***Warning [XCHANGEDATADB]: Do not know anything about the context=('//trim(clview)//',',ktype,')'
+  LLret = .TRUE.
+else ! Check SQL-by-SQL by using fault-tolerant ODB_addview() to prevent unnecessary aborts
+  icount = 0
+  iexecv = ctx(idctx,it)%numview
+  do j=1,iexecv
+    if (ctx(idctx,it)%view(j)%execute .and. ctx(idctx,it)%view(j)%addview_abort) then
+      cltrueview = ctx(idctx,it)%view(j)%name
+      iret = ODB_addview(khandle_in, cltrueview, abort=.FALSE.)
+      if (iret <= 0) then
+        write(0,*) '***Warning [XCHANGEDATADB]: Failed to obtain view-handle for "'//trim(cltrueview)//'" : iret=',iret
+        write(0,*) '                        --> Context in concern=('//trim(clview)//',',ktype,') skipped altogether'
+        icount = icount + 1
+        LLret = .TRUE.
+      endif
+    endif
+  enddo
+  if (LLret) iret = -(icount + 1000)
+endif
+
+!$ CALL OML_UNSET_LOCK
+
+if (LLret) goto 99999
+
+!-- Get data from input database. Exit immediately if no data was found
+iret = 0
+iobstype = MDIDB
+icodetype = MDIDB
+if (ktype > 0) then
+  iobstype = mod(ktype,imult)
+  if (iobstype == 0) iobstype = MDIDB
+  icodetype = ktype/imult
+  if (icodetype == 0) icodetype = MDIDB
+endif
+CALL GETDB(clview, ktype, iret, info(4), 4, ZINFO, 0, &
+ & MDIDB, MDIDB, -1, iobstype, icodetype, MDIDB) 
+
+!write(0,*) 'XCHANGEDATADB: GETDB of "'//trim(clview)//'" : iret=',iret
+if (iret == 0) goto 99999
 
 CALL setactivedb(cdname_out)
 
@@ -224,6 +285,9 @@ if (associated(ROBSU)) then
   nullify(ROBSU)
 endif
 
+!-- Common exit path
+99999 continue
+!write(0,*)'Leaving XCHANGEDATADB for "'//trim(cdwhat)//'" : iret=',iret
 IF (LHOOK) CALL DR_HOOK('XCHANGEDATADB',1,ZHOOK_HANDLE)
 
 CONTAINS
@@ -231,21 +295,25 @@ CONTAINS
 SUBROUTINE fillin(array)
 implicit none
 REAL(KIND=JPRB), intent(out) :: array(:,0:)
+INTEGER(KIND=JPIM) :: idx_jcol
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FILLIN',0,ZHOOK_HANDLE)
-FILLIN_OUTER: do jcol=1,ncols
-  if (idx(jcol) == 0) cycle FILLIN_OUTER
+do jcol=1,ncols
+  idx_jcol = idx(jcol)
   jrow = 0
+  if (idx_jcol > 0) then
 !OCL NOVREC
-  FILLIN_INNER: do j=1,NROWS_ROBSU
-    if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
-      jrow = jrow + 1
-      array(jrow,jcol) = ROBSU(j,idx(jcol))
-    endif
-  enddo FILLIN_INNER
-enddo FILLIN_OUTER
+    do j=1,NROWS_ROBSU
+      if (ROBSU(j,MDB_TARGET_AT_INDEX) == jpoolid) then
+        jrow = jrow + 1
+        array(jrow,jcol) = ROBSU(j,idx_jcol)
+      endif
+    enddo
+  endif
+! Initialize the rest with zero (not missing data, since this maybe a @LINK --> havoc)
+  if (jrow < nrows) array(jrow+1:nrows,jcol) = 0
+enddo
 if (jpool == 1) CALL quick_mapvardb(cltable, ncols)
-
 IF (LHOOK) CALL DR_HOOK('FILLIN',1,ZHOOK_HANDLE)
 END SUBROUTINE fillin
 

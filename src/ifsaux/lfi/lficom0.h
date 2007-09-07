@@ -66,7 +66,7 @@ C     Implementation-dependent symbolic constants (except for JPNCMO and
 C     JPLARC definitions, which are there to have only one set of
 C     "ifdef" in current header).
 C
-#if defined ( DEC ) || defined ( SX4 )
+#if defined ( DEC )
       PARAMETER ( JPNBIM=64, JPNBIC=8 )
       PARAMETER ( JPNCMO=JPNBIM/JPNBIC )
       PARAMETER ( JPLARC=JPNCMO*JPLARD )
@@ -77,6 +77,7 @@ C
       PARAMETER ( JPLARC=JPNCMO*JPLARD )
       PARAMETER ( JPRECL=JPLARC )
 #else
+C     Notice : record length should be in BYTES for the computer system
       PARAMETER ( JPNBIM=64, JPNBIC=8 )
       PARAMETER ( JPNCMO=JPNBIM/JPNBIC )
       PARAMETER ( JPLARC=JPNCMO*JPLARD )

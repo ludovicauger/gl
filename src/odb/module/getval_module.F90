@@ -11,6 +11,8 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_pressure
  INTEGER(KIND=JPIM)   :: g_tovs_cha
  INTEGER(KIND=JPIM)   :: g_scat_cha
+ INTEGER(KIND=JPIM)   :: g_imp_param
+ INTEGER(KIND=JPIM)   :: g_cha_number
  INTEGER(KIND=JPIM)   :: g_dd
  INTEGER(KIND=JPIM)   :: g_ff
  INTEGER(KIND=JPIM)   :: g_u
@@ -57,6 +59,7 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_ch
  INTEGER(KIND=JPIM)   :: g_cpt
  INTEGER(KIND=JPIM)   :: g_tsts
+ INTEGER(KIND=JPIM)   :: g_bend_angle
 
 contains 
 
@@ -72,6 +75,8 @@ g_gpheight=ODB_getval(h,'$gpheight')
 g_pressure=ODB_getval(h,'$pressure')
 g_tovs_cha=ODB_getval(h,'$tovs_cha')
 g_scat_cha=ODB_getval(h,'$scat_cha')
+g_imp_param=ODB_getval(h,'$imp_param')
+g_cha_number=ODB_getval(h,'$cha_number')
 g_dd=ODB_getval(h,'$dd')
 g_ff=ODB_getval(h,'$ff')
 g_u=ODB_getval(h,'$u')
@@ -118,6 +123,7 @@ g_cpt=ODB_getval(h,'$cpt')
 g_tsts=ODB_getval(h,'$tsts')
 g_vv=ODB_getval(h,'$vv')
 g_apdss=ODB_getval(h,'$apdss')
+g_bend_angle=ODB_getval(h,'$bend_angle')
 
 return
 

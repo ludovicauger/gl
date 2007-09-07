@@ -72,7 +72,7 @@ if (LD_parallel_proc) then
 !**   Begin parallel processing if required
 
   if (LL_parallel_init) then
-    CALL mpl_init(KOUTPUT=1)
+    CALL mpl_init(LDINFO=.FALSE.)
     LL_parallel_init = .FALSE.
   endif
 

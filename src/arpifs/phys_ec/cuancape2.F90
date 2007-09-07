@@ -113,7 +113,7 @@ DO JKK=KLEV-1,NJKT1,-1
   DO JK=JKK,NJKT2,-1
      DO JL=KIDIA,KFDIA
        IF(PAP(JL,JK)>80.E2_JPRB.AND. &
-             & (PAPH(JL,KLEV+1)-PAPH(JL,JKK))>350.E2_JPRB) THEN
+             & (PAPH(JL,KLEV+1)-PAPH(JL,JKK))<350.E2_JPRB) THEN
           ZRPAP=1.0_JPRB/PAP(JL,JK)
           ZQS = FOEEWM(PT(JL,JK))*ZRPAP
           ZQS = ZQS/(1.0_JPRB-RETV*ZQS) ! small correction

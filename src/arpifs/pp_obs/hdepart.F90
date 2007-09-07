@@ -37,6 +37,8 @@ SUBROUTINE HDEPART(KDOBS,KLEN,KDBDY,KMXBDY,KCDTYP_TOVS,&
 !     Antje Dethof    28/04/03 : Add bias correction for REO3 data
 !     Y.Tremolet    18-Feb-2005 Generate "truth" for identical twin exp
 !     N.Bormann       24/07/05 : Bias correction for limb radiances
+!     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
+!     S.Healy         15/08/06 : Fix for missing hi-res GPSRO departure 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -44,7 +46,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMVAR   , ONLY : NDIAG    ,NUPTRA
 USE YOMCMA   , ONLY : NRESUPD
 USE YOMCT0   , ONLY : LCANARI  ,LOBSREF  ,LOBSC1   ,NCONF    ,LSCREEN
-USE YOMANCS  , ONLY : RMDI     ,RDEGREES
+USE YOMANCS  , ONLY : RMDI
 USE YOMVRTL  , ONLY : LOBSTL
 USE YOMVNMB  , ONLY : NVNUMB
 USE YOMCOCTP , ONLY : NSSMI
@@ -63,13 +65,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP_TOVS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCMBDY(KDOBS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVNM(KDOBS,KDBDY) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PHOFX(KDOBS,KDBDY) 
-INTEGER(KIND=JPIM) :: JOBS,JBODY,IOBSTYP
+INTEGER(KIND=JPIM) :: JOBS,JBODY
 INTEGER(KIND=JPIM) :: IIVNM,IBODY,IRESECR
-REAL(KIND=JPRB) :: ZOBSV,ZOBSE,ZBIAS,ZDEP,ZLAT,ZLON
+REAL(KIND=JPRB) :: ZOBSV,ZOBSE,ZBIAS,ZDEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
 #include "openmp_obs.h"
+!     ------------------------------------------------------------------
 !*       0.       Define which departure type to implement
 !                 ----------------------------------------
 
@@ -90,20 +92,14 @@ ENDIF
 !                 ----------------------
 
 !*          1.1   Loop the data
-
-DO JBODY=1,KMXBDY
-
-!*          1.2   Loop the observations
 !*                THIS LOOP VECTORIZES (on Fujitsu)
 
-!OCL NOVREC
-  DO JOBS=1,KLEN
-    IOBSTYP = ROBHDR(JOBS,MDBOTP)
-    ZLAT    = ROBHDR(JOBS,MDBLAT) * RDEGREES
-    ZLON    = ROBHDR(JOBS,MDBLON) * RDEGREES
-    IF(JBODY > KCMBDY(JOBS)) CYCLE
+DO IBODY=1,MLNKH2B(KLEN+1)-1
 
-    IBODY=MLNKH2B(JOBS)+(JBODY-1)
+!*          1.2   The observations
+  JOBS = MBODYJOBS(IBODY)
+  JBODY = IBODY + 1 - MLNKH2B(JOBS)
+
     IIVNM=KVNM(JOBS,JBODY)
     IF(IIVNM == 0) CYCLE
 
@@ -145,14 +141,33 @@ DO JBODY=1,KMXBDY
       ZDEP=ZOBSV-(PHOFX(JOBS,JBODY)+ZBIAS)
 
       IF(KCDTYP_TOVS == NSSMI .AND. IIVNM == NVNUMB(6) .AND. LSCREEN) &
-        & ZDEP=ZOBSV-(ROBODY(IBODY,MDB1BPWS)+ZBIAS)
-
+        &  ZDEP=ZOBSV-ROBODY(IBODY,MDB1BPWS)-ZBIAS
+!     IF(KCDTYP_TOVS == NSSMI .AND. IIVNM == NVNUMB(50)) THEN
+! For cloudy only
+!        IF(ROBHDR( JOBS,MDBTB_FLAG) == 1) THEN
+!          IF(LOBSTL)THEN
+!            ZDEP=ZOBSV-ROBODY(IBODY,MDBTBVTL)-ZBIAS
+!          ELSE
+!            ZDEP=ZOBSV-ROBODY(IBODY,MDBTBV)-ZBIAS
+!          ENDIF
+!        ELSE
+!          ZDEP=RMDI
+!        ENDIF
+!     ENDIF
 !*          1.2.3 For the incremental case, set ZDEP to
 !                 (y-H(xb)-Hs(xs)+Hs(xsb))
 
-      IF(NCONF == 131 .AND. .NOT.LOBSREF) THEN
+      IF(NCONF == 131 .AND. .NOT.LOBSREF.AND.ZDEP /= RMDI) THEN
         IF(LOBSTL) THEN
-          ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
+	
+	  ! set the departure to ZERO for GPSRO when hi-res dep. missing
+	
+          IF (IIVNM == NVNUMB(76) .AND. ROBODY(IBODY,MDBIFC1(NUPTRA+1)) == RMDI) THEN 
+             ZDEP = 0.0_JPRB
+          ELSE
+             ZDEP = ZDEP-ZOBSV+ROBODY(IBODY,MDBIFC1(NUPTRA+1))
+          ENDIF 
+    
         ELSE
           ZDEP = ZDEP-ROBODY(IBODY,MDBIFC2(NUPTRA+1))&
            & + ROBODY(IBODY,MDBIFC1(NUPTRA+1))  
@@ -198,8 +213,6 @@ DO JBODY=1,KMXBDY
       PHOFX(JOBS,JBODY)=ZDEP/ZOBSE
     ENDIF
 
-
-  ENDDO
 ENDDO
 
 !     ------------------------------------------------------------------

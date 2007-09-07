@@ -32,6 +32,7 @@ Subroutine rttov_intex  (klevi    ,  &! in
   ! 1         09/2002     ECMWF
   ! 1.0       04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
   ! 2         20/05/2005  Recoded (P Bauer ECMWF)
+  !           13/09/2006  Optimised (M Hamrud ECMWF)
 
   Use parkind1, Only : jpim , jprb
   Use yomhook , Only : lhook, dr_hook
@@ -53,7 +54,7 @@ Subroutine rttov_intex  (klevi    ,  &! in
   Real    (Kind=jprb), Dimension (klevf) :: log_presf_fw
   
   Real    (Kind=jprb) :: log_ptop_fw, log_pbot_fw, log_pmid_fw, slope_fw, offst_fw
-  Integer (Kind=jpim) :: ilev, jlev, itop, ibot, icase
+  Integer (Kind=jpim) :: ilev, jlev, itop, ibot, icase,ilevbot
 
   Real(Kind=jprb) :: zhook_handle
 
@@ -70,17 +71,21 @@ Subroutine rttov_intex  (klevi    ,  &! in
   vecf_fw (:) = -9999.9_JPRB
 
 !* Common levels
+
+  ilevbot = 1
   do ilev = 1, klevf
      log_pmid_fw = log_presf_fw (ilev)
 	
-     do jlev = 1, klevi - 1
+     do jlev = ilevbot, klevi - 1
         log_ptop_fw = log_presi_fw (jlev)
         log_pbot_fw = log_presi_fw (jlev+1)
 	 
         if (log_pmid_fw <= log_pbot_fw .and. log_pmid_fw >= log_ptop_fw) then
 	    slope_fw = (veci_fw (jlev) - veci_fw (jlev+1)) / (log_ptop_fw - log_pbot_fw)
 	    offst_fw = veci_fw (jlev+1) - slope_fw * log_pbot_fw
-	    vecf_fw (ilev) = slope_fw * log_pmid_fw + offst_fw		
+	    vecf_fw (ilev) = slope_fw * log_pmid_fw + offst_fw
+            ilevbot = jlev
+            exit
         endif
      enddo
   enddo     

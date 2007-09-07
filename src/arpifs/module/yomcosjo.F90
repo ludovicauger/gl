@@ -5,6 +5,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE PARDIMO ,ONLY : JPXVAR, JPNOTP
 USE PARCMA  ,ONLY : JPMXTOCH 
 USE YOMTVRAD,ONLY : MXSENSOR
+USE YOM_YGFL,ONLY : JPGHG, JPGRG ,JPTRAC
 
 IMPLICIT NONE
 
@@ -48,8 +49,19 @@ INTEGER(KIND=JPIM), PARAMETER :: NVAR_RFL=26
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_APD=27
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_RO =28
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_HLS=29
-INTEGER(KIND=JPIM), PARAMETER :: NVAR_AEROD=30
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_AOD=30 ! aerosol optical depth at 0.55 microns
 INTEGER(KIND=JPIM), PARAMETER :: NVAR_LRA=31
+
+INTEGER(KIND=JPIM), PARAMETER    :: &
+ & NVAR_GRG(JPGRG)=(/32, 33, 34, 35, 36/)
+
+INTEGER(KIND=JPIM), PARAMETER    :: &
+ & NVAR_GHG(JPGHG)=(/37, 38, 39/)
+
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_COD=40 ! cloud optical depth
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_RAO=41 ! ratio of fine-mode aerosol optical depth to total at 0.55 mic
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_RFA=42 ! aerosol reflectance
+INTEGER(KIND=JPIM), PARAMETER :: NVAR_ODA=43 ! aerosol optical depth (multi-channel)
 
 INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  &  NVAR_U  ,NVAR_U10,NVAR_DD ,NVAR_FF ,NVAR_H  &
@@ -57,8 +69,20 @@ INTEGER(KIND=JPIM), DIMENSION(JPXVAR) :: NVAR=(/&
  & ,NVAR_T2 ,NVAR_TS ,NVAR_RAD,NVAR_SN ,NVAR_RR &
  & ,NVAR_PS ,NVAR_CC ,NVAR_CLW,NVAR_Q  ,NVAR_FFS&
  & ,NVAR_S0 ,NVAR_X  ,NVAR_PWC,NVAR_TO3,NVAR_TCW&
- & ,NVAR_RFL,NVAR_APD,NVAR_RO ,NVAR_HLS,NVAR_AEROD&
- & ,NVAR_LRA,0       ,0       ,0       ,0 /)  
+ & ,NVAR_RFL,NVAR_APD,NVAR_RO ,NVAR_HLS,NVAR_AOD&
+ & ,NVAR_LRA,NVAR_GRG,NVAR_GHG,NVAR_COD&
+ & ,NVAR_RAO,NVAR_RFA,NVAR_ODA&
+ & ,0 /)  
+
+ CHARACTER(len=3), PARAMETER  :: &
+ & CVAR_GRG(JPGRG)=(/'NO2',    'SO2',    'CO ',    'For',    'GO3'  /)
+
+ CHARACTER(len=3), PARAMETER  :: &
+ & CVAR_GHG(JPGHG)=(/'CO2',    'CH4',    'N2O'/)
+
+! Radon and SF6 are included only for diagnostics, not part of analyses
+ CHARACTER(len=3), PARAMETER  :: &
+ & CVAR_TRAC(JPTRAC)=(/'Ra ','SF6'/)
 
 CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  &      'U  ',    'U10',    'DD ',    'FF ',    'H  '&
@@ -67,7 +91,8 @@ CHARACTER(len=3), DIMENSION(JPXVAR) :: CVAR_NAME(JPXVAR)=(/&
  & ,    'PS ',    'CC ',    'CLW',    'Q  ',    'FFS'&
  & ,    'S0 ',    'X  ',    'PWC',    'TO3',    'TCW'&
  & ,    'RFL',    'APD',    'RO ',    'HLS',    'AOD'&
- & ,    'LRA',    'XXX',    'XXX',    'XXX',    'XXX'  /)  
+ & ,    'LRA',CVAR_GRG,CVAR_GHG ,     'COD',    'RAO'&
+ & ,    'RFA',    'ODA',    'XXX'  /)
 
 INTEGER(KIND=JPIM) , DIMENSION(JPXVAR  ,JPNOTP  ) :: NOTVAR
 

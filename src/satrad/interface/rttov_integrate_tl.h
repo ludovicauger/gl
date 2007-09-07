@@ -50,18 +50,18 @@ Subroutine rttov_integrate_tl( &
   Integer(Kind=jpim),             Intent(in)    :: lprofiles(nfrequencies)
   Real(Kind=jprb),                Intent(in)    :: emissivity(nchannels)
   Real(Kind=jprb),                Intent(in)    :: reflectivity(nchannels)
-  Type(geometry_Type), Intent(in) ,Target   :: geometry(nprofiles)
-  Type(rttov_coef),    Intent(in)    :: coef
-  Type(profile_Type),  Intent(in) ,Target   :: profiles(nprofiles)
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof(nprofiles)
+  Type(geometry_Type), Intent(in) :: geometry(nprofiles)
+  Type(rttov_coef),    Intent(in) :: coef
+  Type(profile_Type),  Intent(in) :: profiles(nprofiles)
+  Type(profile_aux) ,  Intent(in) :: aux_prof(nprofiles)
   Type(transmission_Type), Intent(in):: transmission
   Type(radiance_Type), Intent(in)    :: rad
   Type(radiance_aux),  Intent(in)    :: auxrad
 
   Real(Kind=jprb),                Intent(in)    :: emissivity_tl(nchannels)
   Real(Kind=jprb),                Intent(in)    :: reflectivity_tl(nchannels)
-  Type(profile_Type),  Intent(in) ,Target   :: profiles_tl(nprofiles)
-  Type(profile_aux) ,  Intent(in) ,Target   :: aux_prof_tl(nprofiles)
+  Type(profile_Type),  Intent(in) :: profiles_tl(nprofiles)
+  Type(profile_aux) ,  Intent(in) :: aux_prof_tl(nprofiles)
   Type(transmission_Type), Intent(in):: transmission_tl
   Type(radiance_Type), Intent(inout)   :: rad_tl ! in because of mem allocation
 

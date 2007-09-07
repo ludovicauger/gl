@@ -1,4 +1,3 @@
-!
 Subroutine rttov_calcemis_ir( &
      & profiles,      &! in
      & geometry,      &! in
@@ -35,6 +34,7 @@ Subroutine rttov_calcemis_ir( &
   ! -------   ----     -------
   !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith) 
   !  1.1       02/01/2003  Comments added (R Saunders)
+  !  1.-       01/09/2006  Temporary fix : no vector (E. Sevault) 
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -82,6 +82,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   ! Loop on all channels
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR',0,ZHOOK_HANDLE)
+
+!CDIR NOVECTOR
   Do j = 1, nchannels
      If ( .Not. calcemis(j) ) Cycle
 

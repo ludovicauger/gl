@@ -1,16 +1,17 @@
 SUBROUTINE SURFPP( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
  & , PTSTEP &
 ! input
- & , PFRTI, PTSKTIP1, PAHFLTI, PG0TI, PSTRTULEV, PSTRTVLEV, PTSKM1M &
+ & , PFRTI, PAHFLTI, PG0TI, PSTRTULEV, PSTRTVLEV, PTSKM1M &
  & , PUMLEV, PVMLEV, PQMLEV, PGEOMLEV, PCPTSPP ,PCPTGZLEV &
  & , PAPHMS, PZ0MW, PZ0HW, PZ0QW, PZDL, PQSAPP, PBLEND, PFBLEND, PBUOM &
- & , PZ0M, PEVAPSNW, PUCURR, PVCURR &
+ & , PZ0M, PEVAPSNW, PSSRFLTI, PSLRFL, PSST &
+ & , PUCURR, PVCURR &
 ! updated
- & , PAHFSTI, PEVAPTI, PTSKE1 &
+ & , PAHFSTI, PEVAPTI, PTSKE1, PTSKTIP1 &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI, PAHFLEV, PAHFLSB, PFWSB  &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M &
- & , PMEAN, PGUST, PZIDLWV &
+ & , PGUST, PZIDLWV &
 ! output DDH
  & , PDHTLS &
  & )
@@ -52,7 +53,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
 !            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
-!      PTSKTIP1  :  Tile skin temperature, t+1                       K
 !      PAHFLTI   :  Surface latent heat flux                         Wm-2
 !      PG0TI     :  Surface ground heat flux                         W/m2
 !      PSTRTULEV :  TURBULENT FLUX OF U-MOMEMTUM                     kg/(m*s2)
@@ -75,6 +75,9 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PBUOM     :  Buoyancy flux, for post-processing of gustiness  ???? 
 !      PZ0M     :    AERODYNAMIC ROUGHNESS LENGTH                    m
 !      PEVAPSNW :    Evaporation from snow under forest              kgm-2s-1
+!      PSSRFLTI  :  NET SOLAR RADIATION AT THE SURFACE, TILED        Wm-2
+!      PSLRFL    :  NET THERMAL RADIATION AT THE SURFACE             Wm-2
+!      PSST      :  Sea surface temperatute                          K
 !      PUCURR    :  U-comp of ocean surface current                  m/s
 !      PVCURR    :  V-comp of ocean surface current                  m/s
 
@@ -82,6 +85,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PAHFSTI   :  SURFACE SENSIBLE HEAT FLUX                       W/m2
 !      PEVAPTI   :  SURFACE MOISTURE FLUX                            kg/m2/s
 !      PTSKE1    :  SKIN TEMPERATURE TENDENCY                        K/s
+!      PTSKTIP1  :  Tile skin temperature, t+1                       K
 
 !    Reals (Out):
 !      PDIFTSLEV :  TURBULENT FLUX OF HEAT                           J/(m2*s)
@@ -97,7 +101,6 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      PT2M      :  TEMPERATURE AT 2M                                K
 !      PD2M      :  DEW POINT TEMPERATURE AT 2M                      K
 !      PQ2M      :  SPECIFIC HUMIDITY AT 2M                          kg/kg
-!      PMEAN     :  AREA AVERAGED WIND SP. AT 10 M INT. FROM KLEV    m/s
 !      PGUST     :  GUST AT 10 M                                     m/s
 !      PZIDLWV   :  Zi/L used for gustiness in wave model         -
 !                  (NOTE: Positive values of Zi/L are set to ZERO)
@@ -128,7 +131,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTLS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTLS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKTIP1(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFLTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PG0TI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTULEV(:)
@@ -151,11 +153,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFBLEND(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUOM(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0M(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVAPSNW(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFLTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKE1(:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTIP1(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTSLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSTRTI(:,:)
@@ -169,7 +175,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 

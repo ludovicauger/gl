@@ -5,25 +5,27 @@ IOconcat_byname(const char *filename,
 		int len_filename)
 {
   int rc = 0;
-  IOstuff io;
-  char *tmp_filename;
+  IOstuff ios;
 
-  ALLOC(tmp_filename, len_filename+1);
-  strncpy(tmp_filename, filename, len_filename);
-  tmp_filename[len_filename] = '\0';
-  io.logical_name = IOstrdup(tmp_filename);
-  FREE(tmp_filename);
+  IOstuff_init(&ios);
+  ios.logical_name = IOstrdup(filename, &len_filename);
 
-  rc = IOgetattr(&io);
+  rc = IOgetattr(&ios);
 
   if (rc >= 0) {
-    rc = io.concat;
+    rc = ios.concat;
   }
   else {
     rc = 0;
   }
 
-  FREE(io.logical_name);
+  { /* Clean up code */
+    int j, numbins = ios.numbins;
+    for (j=0; j<numbins; j++) {
+      IOstuff_bin_reset(&ios.bin[j]);
+    }
+    IOstuff_reset(&ios);
+  }
 
   return rc;
 }

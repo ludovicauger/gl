@@ -22,7 +22,7 @@ PUBLIC SETUP_CTLVEC, &
      & linitcv, ltovscv, nmoderr, lelam, lwaveletjb, &
      & nsmax, nmsmax, nserr, nflevl, nflevg, &
      & mytovoff, nctl3, nctl2, nctl1, nparam, nscales, &
-     & nproma, nprgpns, nprgpew, myseta, mysetb, myproc,&
+     & nproma, n_regions, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, myproc,&
      & nlentovscv, nlentovscvg, nlentovscvp,nvatovv, nvatovoff,&
      & mylevs, nblocksl, nblocksg, ngptotl, ngptotg, ngrb, &
      & mytsoff, nobntv, nobntvg, ltscv
@@ -31,14 +31,14 @@ PUBLIC SETUP_CTLVEC, &
 
 INTEGER(KIND=JPIM) :: nsmax, nmsmax, nserr, nmoderr, &
            & mytovoff, nctl3, nctl2, nctl1, nparam, nscales, &
-           & nproma, nprgpns, nprgpew, myseta, mysetb, myproc,&
+           & nproma, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, myproc,&
            & nlentovscv, nlentovscvg, nvatovv, nflevl, nflevg,&
            & mytsoff, nobntv, nobntvg
    
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: mylevs(:), nblocksl(:), nblocksg(:), &
                                  & ngptotl(:,:,:), ngptotg(:), ngrb(:), &
-                                 & nlentovscvp(:),nvatovoff(:)
+                                 & nlentovscvp(:),nvatovoff(:),n_regions(:)
 
 LOGICAL :: linitcv, ltovscv, lelam, lwaveletjb, ltscv
 
@@ -52,7 +52,7 @@ SUBROUTINE SETUP_CTLVEC(kctl3,kctl2,kctl1,kgrb,ldinit,ksmax,kmsmax, &
                       & kvatovv,kvatovoff, &
                       & kproma,kflevl,kflevg,kylevs, &
                       & knscales,kblocksl,kblocksg,kgptotl,kgptotg, &
-                      & kprgpns,kprgpew,kseta,ksetb,kmyproc, &
+                      & k_regions,k_regions_ns,k_regions_ew,kseta,ksetb,kmyproc, &
                       & kobntv,kobntvg,ldts,ktsoff)
 
 IMPLICIT NONE
@@ -65,12 +65,13 @@ LOGICAL, INTENT(IN),OPTIONAL :: ldts
 INTEGER(KIND=JPIM), INTENT(IN) :: klentovscv, klentovscvg, kvatovv
 LOGICAL, INTENT(IN) :: ldlam
 INTEGER(KIND=JPIM), INTENT(IN) :: kflevl, kflevg, knscales,kmyproc,  &
-                                & kproma, kprgpns, kprgpew, kseta, ksetb
+                                & kproma, k_regions_ns, k_regions_ew, kseta, ksetb
 INTEGER(KIND=JPIM), INTENT(IN) :: kylevs(kflevl), kblocksl(knscales), &
                                 & kblocksg(knscales), kgptotg(knscales), &
-                                & kgptotl(knscales,kprgpns,kprgpew)
+                                & kgptotl(knscales,k_regions_ns,k_regions_ew)
 INTEGER(KIND=JPIM), INTENT(IN) :: klentovscvp(:)
 INTEGER(KIND=JPIM), INTENT(IN) :: kvatovoff(:)
+INTEGER(KIND=JPIM), INTENT(IN) :: k_regions(:)
 INTEGER(KIND=JPIM),OPTIONAL :: kobntv, kobntvg
 INTEGER(KIND=JPIM),OPTIONAL :: ktsoff
 
@@ -90,20 +91,22 @@ nlentovscv =klentovscv
 nlentovscvg=klentovscvg
 nvatovv=kvatovv
 if (ltovscv) then
-  IF (.NOT.ALLOCATED(nlentovscvp)) ALLOCATE(nlentovscvp(kprgpns*kprgpew))
-  IF (.NOT.ALLOCATED(nvatovoff)) ALLOCATE(nvatovoff(kprgpns*kprgpew))
+  IF (.NOT.ALLOCATED(nlentovscvp)) ALLOCATE(nlentovscvp(k_regions_ns*k_regions_ew))
+  IF (.NOT.ALLOCATED(nvatovoff)) ALLOCATE(nvatovoff(k_regions_ns*k_regions_ew))
   nlentovscvp(:)=klentovscvp(:)
   nvatovoff(:)=kvatovoff(:)
   mytovoff=kvatovoff(kmyproc)
 endif
+IF (.NOT.ALLOCATED(n_regions)) ALLOCATE(n_regions(k_regions_ns))
 lelam=ldlam
 nflevl=kflevl
 nflevg=kflevg
 nproma=kproma
-nprgpns=kprgpns
-nprgpew=kprgpew
-myseta=kseta
-mysetb=ksetb
+n_regions(1:k_regions_ns)=k_regions(1:k_regions_ns)
+n_regions_ns=k_regions_ns
+n_regions_ew=k_regions_ew
+my_region_ns=kseta
+my_region_ew=ksetb
 myproc=kmyproc
 IF (.NOT.ALLOCATED(MYLEVS)) ALLOCATE(MYLEVS(nflevl))
 MYLEVS(:)=kylevs(:)
@@ -113,7 +116,7 @@ IF (ldwavelet) THEN
   nscales=knscales
   ALLOCATE (nblocksl(knscales))
   ALLOCATE (nblocksg(knscales))
-  ALLOCATE (ngptotl(knscales,kprgpns,kprgpew))
+  ALLOCATE (ngptotl(knscales,k_regions_ns,k_regions_ew))
   ALLOCATE (ngptotg(knscales))
   nblocksl(:)=kblocksl(:)
   nblocksg(:)=kblocksg(:)

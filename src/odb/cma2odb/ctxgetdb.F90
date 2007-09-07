@@ -30,6 +30,7 @@ INTERFACE
 #include "mapvardb.h"
 #include "rlnkdb2.h"
 #include "rlnkdb.h"
+#include "addviewdb.h"
 END INTERFACE
 
 INTEGER(KIND=JPIM), intent(in)  :: kexecv
@@ -46,15 +47,16 @@ INTEGER(KIND=JPIM) :: inumvar
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
 REAL(KIND=JPRB) :: zvalues(jpnumvar)
 INTEGER(KIND=JPIM) :: idxvar(jpnumvar)
-logical :: LLbad, LLempty
+logical :: LLempty, LLcreate_mbodyjobs
 character(len=32) ::  cldbname
 INTEGER(KIND=JPIM) :: jpool, numpools, maxrows, maxcols, iproc
 logical, save :: first_time = .TRUE.
 logical, save :: LLP = .false.
-integer, save :: IU = 6
-integer, save :: IU_MDB = -1
-integer, save :: only_active_MDBs = 1
-integer, parameter :: IU_dump = 6
+INTEGER(KIND=JPIM), save :: IU = 6
+INTEGER(KIND=JPIM), save :: IU_MDB = -1
+INTEGER(KIND=JPIM), save :: only_active_MDBs = 1
+INTEGER(KIND=JPIM), parameter :: IU_dump = 6
+INTEGER(KIND=JPIM) :: ilen, JOBS, JBODY
 logical, save :: LLdump = .FALSE.
 character(len=10) ::  env
 logical :: LLtranslator
@@ -71,6 +73,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('CTXGETDB',0,ZHOOK_HANDLE)
 kretcode = 0
+LLcreate_mbodyjobs = .FALSE.
 
 !== First time stuff
 
@@ -165,11 +168,17 @@ if (.not.ctx(kctxid,it)%activated) then
   do j=1,imaxview
     if (ctx(kctxid,it)%view(j)%execute) then
 !$    CALL OML_SET_LOCK
-      CALL addviewdb(cldbname, ctx(kctxid,it)%view(j)%name, .FALSE., iret)
+      CALL addviewdb(cldbname, ctx(kctxid,it)%view(j)%name, &
+           & ctx(kctxid,it)%view(j)%addview_abort, .FALSE., iret)
 !$    CALL OML_UNSET_LOCK
       ctx(kctxid,it)%view(j)%handle = iret
       CALL update_timestamp(JP_TSTAMP_ADDVIEW)
-      CALL kolnames()
+      if (iret < 0) then ! Due to fault tolerant ODB_addview()
+        ! Note: We can get here only if ctx(kctxid,it)%view(j)%addview_abort is .FALSE.
+        ctx(kctxid,it)%view(j)%execute = .FALSE. ! Don't bother executing this SQL
+      else
+        CALL kolnames()
+      endif
     endif
   enddo
   ctx(kctxid,it)%activated = .TRUE.
@@ -464,6 +473,24 @@ do j=1,inumview
  
     if (jref /= j .and. jref >= 1 .and. jref <= inumview .and. &
        & MLNK_HDR2BODY(2) /= UNDEFDB_actual) then 
+
+!
+!-- More comments added (by SS/4-May-2006) since this is tricky
+!
+!**   When the value ctx(kctxid,it)%view(j)%mlnkh2b has been set to a POSITIVE
+!   value in ctxinitdb.F90, it indicates which view-number (i.e. jref-index) is going to be
+!   the "child" to be used to build the link-vector between "parent" (i.e. j-index) and "child".
+!     This link-vector is called MLNKH2B and is built correctly only if the following conditions are met:
+!
+!     (1) parent view has got "body.len" in its SELECT-statement --> MLNK_HDR2BODY(2) /= UNDEFDB_actual
+!     (2) all body (and its aligned tables') rows have to be included for each selected hdr-entry 
+!         i.e. the WHERE-statement in child-view cannot choose only a subset of body-rows for
+!         processing or otherwise link-length based on "body.len" would be incorrect, leading to
+!         incorrect MLNKH2B.
+!     It is user's responsibility to ensure that #2 is met and body.len is not forgotten from parent-view
+!     If not, you must set ctx(kctxid,it)%view(j)%mlnkh2b to a NEGATIVE number (see more below).
+!
+
 !-- If "jref" greater than zero, then use LNKDB2() routine for creating MLNKH2B
       if (ctx(kctxid,it)%view(jref)%ncase /= JPCASE_ROBODY) cycle ! "jref" not a ROBODY
       if (.not.ctx(kctxid,it)%view(jref)%processed) cycle     ! ROBODY not processed -> skip this
@@ -488,7 +515,32 @@ do j=1,inumview
       irows = ctx(kctxid,it)%view(j)%nrows
       CALL rlnkdb2(1, &
        & ROBHDR, ira, irows, istart_col, icols+ighost, &
-       & MLNK_HDR2BODY(2), MLNKH2B) 
+       & MLNK_HDR2BODY(2), MLNKH2B)
+      LLcreate_mbodyjobs = ctx(kctxid,it)%view(j)%create_mbodyjobs
+!
+!-- More comments added (by SS/4-May-2006) since this is tricky
+!
+!**   When the value ctx(kctxid,it)%view(j)%mlnkh2b has been set to a NEGATIVE
+!   value in ctxinitdb.F90, its abs()-value indicates which view-number (i.e. abs(jref)-index) 
+!   is going to be the "child" to be used to build the link-vector between "parent" (i.e. j-index) and "child".
+!     This link-vector is called MLNKH2B and is built correctly only if the following conditions are met:
+!
+!     (1) both parent and child views have to have seqno@hdr (preferably) as a first entry
+!         (anyway, it has to be the SAME entry on both views) --> MDBONM /= UNDEFDB_actual
+!     (2) unlike the case with  POSITIVE ctx(kctxid,it)%view(j)%mlnkh2b earlier,
+!         the WHERE-statement in child-view can indeed have restrictions/filters for selecting
+!         only a subset of body (or its aligned tables') rows.
+!
+!     Here it is user's responsibility to ensure that seqno@hdr are present on both views
+!     and at the same location from SELECT-token.
+!
+!     This method is more general than the POSITIVE one, but is more expensive in terms of
+!     computational cost (both SQL-querying of body and creation MLNKH2B takes longer).
+!     
+!     Please note that it does not matter if you have body.len included in the parent-view;
+!     it might only be confusing, if you have, though.
+! 
+
     ELSEIF (jref /= -j .and. jref >= -inumview .and. jref <= -1 .and. &
        & MDBONM /= UNDEFDB_actual) then 
 !-- If "jref" less than zero, then use LNKDB() routine
@@ -507,6 +559,7 @@ do j=1,inumview
 #endif
       ich = ctx(kctxid,it)%view(jref)%nrows
       CALL rlnkdb(ROBHDR(1:,MDBONM), ipa, ROBODY(1:,MDBONM), ich, MLNKH2B, iret)
+      LLcreate_mbodyjobs = ctx(kctxid,it)%view(j)%create_mbodyjobs
     endif
     if (LLP .and. associated(MLNKH2B)) then
       11   FORMAT(1X,A,' addr=0x',z16.16,' size & shape= ',8I10)
@@ -520,6 +573,18 @@ do j=1,inumview
     endif
   endif  !  if (LDexecv(j) .and. ctx(kctxid,it)%view(j)%processed)
 enddo
+
+
+if (LLcreate_mbodyjobs) then
+  ilen = size(MLNKH2B)
+  ilen = MLNKH2B(ilen) - 1
+  allocate(MBODYJOBS(ilen))
+  DO JOBS=1,size(MLNKH2B)-1
+    DO JBODY=MLNKH2B(JOBS),MLNKH2B(JOBS+1)-1
+      MBODYJOBS(JBODY) = JOBS
+    ENDDO
+  ENDDO
+endif
 
 
 !== Common exit path

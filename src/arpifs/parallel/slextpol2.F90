@@ -48,11 +48,11 @@ USE YOMLUN   , ONLY : NULOUT
 !        - KDGENL     : No. of latitude rows for which this process has grid points
 !        - KLOENG     : Number of grid points per latitude
 !        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
-!                        i.e. kfrstloff=kfrstlat(myseta)-1
+!                        i.e. kfrstloff=kfrstlat(my_region_ns)-1
 !        - KYFRSTACTLAT: first actual lat on this PE in grid-point space,
-!                        it is kfrstlat(myseta)
+!                        it is kfrstlat(my_region_ns)
 !        - KYLSTACTLAT : last actual lat on this PE in grid-point space,
-!                        it is klstlat(myseta)
+!                        it is klstlat(my_region_ns)
 !        - KFIXFLD    : description of 'fixed' fields. (we process fields
 !                       outside of this range)
 !        - KMASK1     : Mask1 for on demand-comms (not used)
@@ -136,11 +136,12 @@ ILFB=MIN(KDGENG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !        2) end of latitude star copies (extmerb equivalent operations).
 
 CALL GSTATS(1131,0)
-!$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
-!$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND,JPT,IPTA,JPTA)
+!Temporarely disable OpneMP (IBM Bug)
+!!$OMP  PARALLEL&
+!!$OMP& PRIVATE(JGLLOC,IGLGLO,LLNOR,LLSUD,IGLSGLO,IGLLOC,IGLSLOC,&
+!!$OMP&        JLP,ILPT,IPT,IPTF,JFLD,IST,IEND,JPT,IPTA,JPTA)
 
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!!$OMP DO SCHEDULE(DYNAMIC,1)
 DO JGLLOC=ILSB,ILFB
 
   IGLGLO=JGLLOC+KFRSTLOFF
@@ -201,12 +202,12 @@ DO JGLLOC=ILSB,ILFB
   ENDIF
 
 ENDDO
-!$OMP END DO
+!!$OMP END DO
 
 !     ** If complete latitude present we correct for additional points
 !        required at start/finish for interpolation star.
 
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!!$OMP DO SCHEDULE(DYNAMIC,1)
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
@@ -223,9 +224,9 @@ DO JGLLOC=ILSB,ILFB
     ENDDO
   ENDIF
 ENDDO
-!$OMP END DO
+!!$OMP END DO
 
-!$OMP END PARALLEL
+!!$OMP END PARALLEL
 CALL GSTATS(1131,1)
 
 !     ------------------------------------------------------------------

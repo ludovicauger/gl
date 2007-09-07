@@ -4,7 +4,8 @@ Subroutine RTTVI(                                          &
      & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,     &
      & kpnav, kpnsav, kpnssv, kpncv,                         &
      & nrttovid, satcoef, platform, satellite, instrument , numchans, &
-     & preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax, oco2min, oco2max,  &
+     & preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax, &
+     & oco2min, oco2max,on2omin, on2omax,ocomin, ocomax,och4min, och4max,  &
      & ivch, niu1, lco2) 
   !
   !    This software was developed within the context of 
@@ -89,6 +90,7 @@ Subroutine RTTVI(                                          &
        & jmwcldtop ,  &! Upper level for lwp calcs
        & rcnv   ,     &! kg/kg--> ppmv ozone
        & rcnw   ,     &! kg/kg--> ppmv water vapour
+       & rcnvco2,     &! kg/kg--> ppmv carbon dioxide
        & nulout ,     &! unit for error messages
        & coef   ,     &
        ! Imported Scalar Variables with intent (in):
@@ -113,7 +115,10 @@ Subroutine RTTVI(                                          &
   Use rttov_const, Only :   &
        & gas_id_watervapour  ,&
        & gas_id_ozone    ,& 
-       & gas_id_co2  
+       & gas_id_co2  ,        &
+       & gas_id_n2o,        &
+       & gas_id_co,         &
+       & gas_id_ch4  
 
   !
   Use parkind1, Only : jpim     ,jprb
@@ -163,7 +168,8 @@ Subroutine RTTVI(                                          &
   Integer(Kind=jpim), Intent(out) :: kplev  ! no of rt levels
   Integer(Kind=jpim), Intent(out) :: kpch   ! max no. of channels  
   Integer(Kind=jpim), Intent(out) :: kpchus ! max no. of channels used 
-  Integer(Kind=jpim), Intent(out) :: kpnav  ! max no of profile variables 
+!rje  Integer(Kind=jpim), Intent(out) :: kpnav  ! max no of profile variables 
+  Integer(Kind=jpim), Intent(in)  :: kpnav  ! max no of profile variables 
   Integer(Kind=jpim), Intent(out) :: kpnsav ! max no of surface variables 
   Integer(Kind=jpim), Intent(out) :: kpnssv ! max no of skin variables 
   Integer(Kind=jpim), Intent(out) :: kpncv  ! max no of cloud variables 
@@ -178,6 +184,12 @@ Subroutine RTTVI(                                          &
   Real(Kind=jprb), Intent(out) ::    oozmax(jplev)      ! max ozone array   (kg/kg)
   Real(Kind=jprb), Intent(out) ::    oco2min(jplev)     ! min co2 array   (kg/kg)
   Real(Kind=jprb), Intent(out) ::    oco2max(jplev)     ! max co2 array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    on2omin(jplev)     ! min n2o   array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    on2omax(jplev)     ! max n2o   array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    ocomin(jplev)      ! min co    array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    ocomax(jplev)      ! max co    array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    och4min(jplev)     ! min ch4   array   (kg/kg)
+  Real(Kind=jprb), Intent(out) ::    och4max(jplev)     ! max ch4   array   (kg/kg)
   Integer(Kind=jpim), Intent(inout) :: ivch(jpch,jpnsat)  ! array of valid channel numbers
   !
 
@@ -207,16 +219,17 @@ Subroutine RTTVI(                                          &
   kplev  = jplev
   kpch   = jpch
   kpchus = jpchus
-  kpnav  = jpnav
-  if (lco2) kpnav=kpnav+1 !Add extra atmopsheric variable for CO2
+!rje  kpnav  = jpnav
+!rje  if (lco2) kpnav=kpnav+1 !Add extra atmopsheric variable for CO2
   kpnsav = jpnsav
   kpnssv = jpnssv
   kpncv  = jpncv
   !
   njpnsat = jpnsat
   njplev  = jplev
-  njpnav  = jpnav
-  if (lco2) njpnav=njpnav+1 !Add extra atmopsheric variable for CO2
+!rje  njpnav  = jpnav
+!rje  if (lco2) njpnav=njpnav+1 !Add extra atmopsheric variable for CO2
+  njpnav  = kpnav
   njpnsav = jpnsav
   njpnssv = jpnssv
   njpncv  = jpncv
@@ -254,6 +267,13 @@ Subroutine RTTVI(                                          &
      in_inst(1)  = platform(msat)
      in_inst(2)  = satellite(msat)
      in_inst(3)  = instrument(msat)
+
+
+!  amsr-e aqua
+     if(instrument(msat) == 17)then
+        in_inst(2)  = 2
+        in_inst(1)  = 9
+     endif
 
 !  airs aqua
      if(instrument(msat) == 11)then
@@ -333,6 +353,17 @@ Subroutine RTTVI(                                          &
    Endif
   End Do
 
+  oozmin(:)=0.0_JPRB
+  oozmax(:)=0.0_JPRB
+  oco2min(:)=0.0_JPRB
+  oco2max(:)=0.0_JPRB
+  on2omin(:)=0.0_JPRB
+  on2omax(:)=0.0_JPRB
+  ocomin(:)=0.0_JPRB
+  ocomax(:)=0.0_JPRB
+  och4min(:)=0.0_JPRB
+  och4max(:)=0.0_JPRB
+
   iofld=0
   Do msat = 1, nrttovid
 !
@@ -356,18 +387,33 @@ Subroutine RTTVI(                                          &
      !oozmin(1:jplev)  = 1.0E-9_JPRB   ! ppmv -> kg/kg
      oozmax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnv ! ppmv -> kg/kg
      !oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
-   Else
+   Else If (oozmin(jplev) <= 0.0_JPRB .and. oozmax(jplev) <= 0.0_JPRB) then
      oozmin(1:jplev)  = 1.0E-9_JPRB   ! ppmv -> kg/kg
      oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
    End If
-   If (coef(msat) % nco2 > 0) Then
-     ig = coef(msat) % fmv_gas_pos( gas_id_co2 )
-     oco2min(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig) ! ppmv 
-     oco2max(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig) ! ppmv 
-   Else
-     oco2min(1:jplev)  = 0.0_JPRB
-     oco2max(1:jplev)  = 600.0_JPRB
-  End If
+   If (coef(msat) % nco2   > 0) Then
+     ig = coef(msat) % fmv_gas_pos( gas_id_co2   )
+     oco2min(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvco2 ! ppmv -> kg/kg
+     oco2max(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvco2 ! ppmv -> kg/kg
+   Else If (oco2min(jplev) <= 0.0_JPRB .and. oco2max(jplev) <= 0.0_JPRB) then
+     oco2min(1:jplev)  = 1.0E-4_JPRB   ! ppmv -> kg/kg
+     oco2max(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
+   End If
+!   If (coef(msat) % nn2o > 0) Then
+!     ig = coef(msat) % fmv_gas_pos( gas_id_n2o   )
+!     on2omin(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvn2o ! ppmv -> kg/kg
+!     on2omax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvn2o ! ppmv -> kg/kg
+!   End If
+!   If (coef(msat) % nco    > 0) Then
+!     ig = coef(msat) % fmv_gas_pos( gas_id_co )
+!     ocomin(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvco ! ppmv -> kg/kg
+!     ocomax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvco ! ppmv -> kg/kg
+!   End If
+!   If (coef(msat) % nch4   > 0) Then
+!     ig = coef(msat) % fmv_gas_pos( gas_id_ch4   )
+!     och4min(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvch4 ! ppmv -> kg/kg
+!     och4max(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvch4 ! ppmv -> kg/kg
+!   End If
 
    Endif
   End Do

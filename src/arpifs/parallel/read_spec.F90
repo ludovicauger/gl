@@ -1,4 +1,4 @@
-SUBROUTINE READ_SPEC(CD_CFILE, YD_SPEC,kstep, LDGRIB, LDBACKGR)
+SUBROUTINE READ_SPEC(CD_CFILE, YD_SPEC,KSTEP, LDGRIB, LDBACKGR)
 
 !     Purpose.
 !     --------
@@ -12,19 +12,19 @@ SUBROUTINE READ_SPEC(CD_CFILE, YD_SPEC,kstep, LDGRIB, LDBACKGR)
 !     --------------
 !       Original  : 02-03-21 (from write_spec)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud      01-May-2006 Generalized IO scheme
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMLUN, ONLY : NULERR
-USE YOMMSC, ONLY : NINTLEN, NREALEN
-USE YOMCT0, ONLY: NPRTRW, LELAM
-USE YOMMP , ONLY:  MYSETV, MYSETW
-USE MPL_MODULE, ONLY : MPL_ALLTOALLV, MPL_SCATTERV, MPL_ALL_MS_COMM
-USE GRIB_HEADER_DEF, ONLY : GRIB_HEADER, ALLOCATE_GRIB_HEADER, DEALLOCATE_GRIB_HEADER
+USE YOMCT0, ONLY: NPRTRW, LELAM, NPROC,NPRTRV
+USE YOMMP , ONLY:  MYSETV, MYPROC,NBSETLEV
 USE SPECTRAL_FIELDS, ONLY : SPECTRAL_FIELD
 USE PARDIM, ONLY: JPMXLE
+USE IOSTREAM , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
+ & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
+ & CLOSE_IOREQUEST
 
 IMPLICIT NONE
 
@@ -33,338 +33,190 @@ TYPE(SPECTRAL_FIELD),INTENT(INOUT) :: YD_SPEC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 LOGICAL           ,INTENT(IN), OPTIONAL :: LDGRIB
 LOGICAL           ,INTENT(IN), OPTIONAL :: LDBACKGR
-REAL(KIND=JPRB), ALLOCATABLE :: zspecg(:,:), zbufs(:), zbufr(:)
-INTEGER(KIND=JPIM), ALLOCATABLE :: ispec2l(:), ilens(:), ilenr(:), ioffr(:)
-INTEGER(KIND=JPIM) :: jm, im, ilev, jlev, ii, jl, jf, jn, jir, jsg, ierr, il, js
-INTEGER(KIND=JPIM) :: imaxlev, ileft, idone, ilen, iword, ja, ileng, ibyte
-CHARACTER(LEN=128) :: CL_CFILELEV
-CHARACTER(LEN=3) :: clev
-LOGICAL :: llrecv, llgrib, LLBACKGR
-INTEGER(KIND=JPIM), ALLOCATABLE :: igrib(:)
-TYPE(grib_header) :: YL_GRIBH
-INTEGER(KIND=JPIM),SAVE :: IUNITML(JPMXLE),IUNITSL
-INTEGER(KIND=JPIM),SAVE :: IUNITMLBG(JPMXLE),IUNITSLBG
-INTEGER(KIND=JPIM) :: IS3D
+
+INTEGER(KIND=JPIM) :: JLEV, JF, IL, ILL,JS
+INTEGER(KIND=JPIM) :: JA,JB
+INTEGER(KIND=JPIM) :: IONPROCS,ICHUNKS,JCH,ISTLEV,IENLEV,ILEVS,IGLEV
+INTEGER(KIND=JPIM) :: IOPROCS(JPMXLE),ILEVLIST(JPMXLE),IUMLL(NPRTRV)
+INTEGER(KIND=JPIM) :: IMYLEVS,IPE,IS3D
+INTEGER(KIND=JPIM) :: IGRIB3D(99),ILEVS3D(JPMXLE),IPROC3D(JPMXLE),IBSET3D(JPMXLE)
+CHARACTER(LEN=128) :: CLFILELEV
+CHARACTER(LEN=3) :: CLEV
+CHARACTER(LEN=1) :: CLMODE
+TYPE(TYPE_IOSTREAM), SAVE :: YL_IOSTREAM_BG(JPMXLE)
+TYPE(TYPE_IOSTREAM), SAVE :: YL_IOSTREAM(JPMXLE)
+TYPE(TYPE_IOSTREAM), SAVE :: YL_IOSTREAM_SL_BG, YL_IOSTREAM_SL
+TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
+LOGICAL,SAVE :: LL_OPEN_STREAM(JPMXLE), LL_OPEN_STREAM2
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPEC(:,:,:)
+LOGICAL :: LLGRIB, LLBACKGR,LLCLOSE
+LOGICAL,SAVE :: LLFIRST=.TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
+#include "set2pe.intfb.h"
 
-! @@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@@
+! --------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('READ_SPEC',0,ZHOOK_HANDLE)
 IF (LELAM) CALL ABOR1(' READ_SPEC: lelam case not implemented ')
 
-llgrib=.true.
-IF (PRESENT(LDGRIB)) llgrib=LDGRIB
+LLGRIB = .TRUE.
+IF (PRESENT(LDGRIB)) LLGRIB = LDGRIB
+CLMODE = 'r'
 
 IF (PRESENT(LDBACKGR)) THEN
-  LLBACKGR=LDBACKGR
+  LLBACKGR = LDBACKGR
 ELSE
-  LLBACKGR=.FALSE.
+  LLBACKGR = .FALSE.
 ENDIF
 
-ALLOCATE(ispec2l(NPRTRW))
-ispec2l(:)=0
-DO ja=1,NPRTRW
-  DO jm=1,YD_SPEC%numpp(ja)
-    im=YD_SPEC%ms_proc(jm,ja)
-    ispec2l(ja)=ispec2l(ja)+YD_SPEC%nsmax-im+1
-  ENDDO
-ENDDO
-ispec2l(:)=2*ispec2l(:)
-
-IS3D=YD_SPEC%ns3d
-
-ALLOCATE(ilens(NPRTRW))
-ALLOCATE(ilenr(NPRTRW))
-ALLOCATE(ioffr(NPRTRW))
-ALLOCATE(zspecg(YD_SPEC%nspec2g,IS3D))
-ALLOCATE(zbufr(YD_SPEC%nspec2g*IS3D))
-
-IF (llgrib) THEN
-  ALLOCATE(igrib(YD_SPEC%nspec2g+4000))
-  CALL allocate_grib_header(YL_GRIBH)
+IS3D = YD_SPEC%ns3d
+IF(LLFIRST) THEN
+  LL_OPEN_STREAM(:) = .FALSE.
+  LL_OPEN_STREAM2   = .FALSE.
+  LLFIRST = .FALSE.
 ENDIF
 
-imaxlev=(YD_SPEC%nflevl-1)/NPRTRW + 1
-ilev=0
-DO jlev=1,imaxlev
-  ileft=YD_SPEC%nflevl-ilev
-  idone=MIN(NPRTRW,ileft)
+LLCLOSE = LLBACKGR
+IF (IS3D > 0) THEN
+  IONPROCS = MIN(NPROC,YD_SPEC%NFLEVG)
+  ICHUNKS  = (YD_SPEC%NFLEVG-1)/IONPROCS+1
+  ILEVS    = 0
+  IUMLL(:) = 0
+  OUTER:DO
+    DO JA=1,NPRTRW
+      DO JB=1,NPRTRV
+        ILEVS = ILEVS+1
+        IF(ILEVS > YD_SPEC%NFLEVG) EXIT OUTER
+        IUMLL(JB) = IUMLL(JB)+1
+        IF( IUMLL(JB) <= YD_SPEC%NUMLL(JB)) THEN
+          IGLEV = YD_SPEC%NPTRLL(JB)+IUMLL(JB)-1
+          ILEVLIST(ILEVS) = IGLEV
+          CALL SET2PE(IPE,0,0,JA,JB)
+          IOPROCS(ILEVS) = IPE
+        ENDIF
+      ENDDO
+    ENDDO
+  ENDDO OUTER
 
-  IF (MYSETW<=idone) THEN
-    ilenr(:)=IS3D*ispec2l(:)
-    llrecv=.true.
-  ELSE
-    ilenr(:)=0
-    llrecv=.false.
-  ENDIF
-
-! Length of message for each proc
-  ileng=SUM(ilenr)
-  IF (ileng/=YD_SPEC%nspec2g*IS3D .AND. llrecv) THEN
-    WRITE(NULERR,*) 'YD_SPEC%nspec2g,IS3D,ileng,jlev,imaxlev,ileft,ilenr', &
-     & YD_SPEC%nspec2g,IS3D,ileng,jlev,imaxlev,ileft,ilenr
-    CALL ABOR1('READ_SPEC: wrong ileng value')  
-  ENDIF
-
-  IF (llrecv) THEN
-    il=YD_SPEC%nptrll(MYSETV)+ilev+MYSETW-1
-    write(clev,'(I3.3)')il
-    CL_CFILELEV=CD_CFILE//'L'//clev
-
-!   Read fields
-    IF(KSTEP == 1) THEN
-      CALL GSTATS(1764,0)
-      IF (LLBACKGR) THEN
-        CALL PBOPEN(IUNITMLBG(IL),CL_CFILELEV,'r',ierr)
-      ELSE
-        CALL PBOPEN(IUNITML(IL),CL_CFILELEV,'r',ierr)
+  DO JCH=1,ICHUNKS
+    ISTLEV = (JCH-1)*IONPROCS+1
+    IENLEV = MIN(YD_SPEC%NFLEVG,JCH*IONPROCS)
+    ILEVS  = IENLEV-ISTLEV+1
+    IMYLEVS = 0
+    DO JLEV=ISTLEV,IENLEV
+      IGLEV = ILEVLIST(JLEV)
+      IF(NBSETLEV(IGLEV) == MYSETV) THEN
+        IMYLEVS = IMYLEVS+1
       ENDIF
-      CALL GSTATS(1764,1)
-      IF (ierr /= 0) THEN
-        write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
-        CALL ABOR1 ('READ_SPEC: error in PBOPEN')
-      ENDIF
-    ENDIF
-
-    ibyte=nintlen*SIZE(igrib)
-    DO jf=1,IS3D
-      IF (.NOT.llgrib) THEN
-        IF (LLBACKGR) THEN
-          CALL PBREAD2(IUNITMLBG,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
-        ELSE
-          CALL PBREAD2(IUNITML,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
-        ENDIF
-        IF (ierr < 0) THEN
-          write(nulerr,*) 'READ_SPEC: PBREAD2 returned error code ',ierr
-          CALL ABOR1 ('READ_SPEC: error in PBREAD2')
-        ENDIF
-      ELSE
-        CALL GSTATS(1765,0)
-        IF (LLBACKGR) THEN
-          CALL PBGRIB(IUNITMLBG(IL),igrib,ibyte,ilen,ierr)
-        ELSE
-          CALL PBGRIB(IUNITML(IL),igrib,ibyte,ilen,ierr)
-        ENDIF
-        CALL GSTATS(1765,1)
-        IF(ierr /= 0) THEN
-          WRITE(nulerr,*)'READ_SPEC_GRIB: PBGRIB returned error code',ierr
-          CALL ABOR1('READ_SPEC_GRIB: error in PBGRIB')
-        ENDIF
-        ilen = ilen/nintlen
-        CALL GSTATS(1703,0)
-        CALL GRIBEX(YL_GRIBH%nsec0,YL_GRIBH%nsec1,YL_GRIBH%nsec2sp, &
-         & YL_GRIBH%rsec2,YL_GRIBH%nsec3,YL_GRIBH%rsec3,YL_GRIBH%nsec4sp, &
-         & zspecg(:,jf),YD_SPEC%nspec2g,igrib,ilen,iword,'D',ierr)  
-        CALL GSTATS(1703,1)
-        IF (ierr /= 0) THEN
-          write(nulerr,*) 'READ_SPEC_GRIB: GRIBEX returned error code ',ierr
-          CALL ABOR1 ('READ_SPEC_GRIB: error in GRIBEX')
-        ENDIF
+      IF (IOPROCS(JLEV) == MYPROC) THEN
+        WRITE(CLEV,'(I3.3)')IGLEV
+        CLFILELEV=CD_CFILE//'L'//CLEV
       ENDIF
     ENDDO
-
-    IF (.NOT.llgrib) THEN
+    IF(KSTEP == 1) THEN
       IF (LLBACKGR) THEN
-        CALL PBCLOSE(IUNITMLBG,ierr)
+        CALL SETUP_IOSTREAM(YL_IOSTREAM_BG(JCH),'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+         & KIOPROCS=IOPROCS(ISTLEV:IENLEV))
       ELSE
-        CALL PBCLOSE(IUNITML,ierr)
-      ENDIF
-      IF (ierr /= 0) THEN
-        write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
-        CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
+        IF(LL_OPEN_STREAM(JCH)) CALL CLOSE_IOSTREAM(YL_IOSTREAM(JCH))
+        CALL SETUP_IOSTREAM(YL_IOSTREAM(JCH),'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+         & KIOPROCS=IOPROCS(ISTLEV:IENLEV))
+        LL_OPEN_STREAM(JCH) = .TRUE.
       ENDIF
     ENDIF
+    ALLOCATE(ZSPEC(IMYLEVS,YD_SPEC%nspec2,IS3D))
+    DO JF=1,IS3D
+      IGRIB3D(JF) = YD_SPEC%NGRIB3(JF)
+    ENDDO
+    ILEVS3D(1:ILEVS) = ILEVLIST(ISTLEV:IENLEV)
+    IPROC3D(1:ILEVS) = IOPROCS(ISTLEV:IENLEV)
+    DO JLEV=1,ILEVS
+      IBSET3D(JLEV) = NBSETLEV(ILEVS3D(JLEV))
+    ENDDO
 
-!   Pack messages
-    ii=0
-    DO ja=1,NPRTRW
-      DO jf=1,IS3D
-        DO jm=1,YD_SPEC%numpp(ja)
-          im=YD_SPEC%ms_proc(jm,ja)
-          DO jn=im,YD_SPEC%nsmax
-            DO jir=0,1
-              jsg=YD_SPEC%nasm0g(im)+(jn-im)*2+jir
-              ii=ii+1
-              zbufr(ii)=zspecg(jsg,jf)
-            ENDDO
-          ENDDO
+    CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
+     & KGRIB3D=IGRIB3D(1:IS3D),KLEVS3D=ILEVS3D(1:ILEVS),KBSET3D=IBSET3D,&
+     & LDRANDOM_ORDER=.FALSE.,KSMAX=YD_SPEC%NSMAX)
+    IF (LLBACKGR) THEN
+      CALL IO_GET(YL_IOSTREAM_BG(JCH),YL_IOREQUEST,&
+       & PR3=ZSPEC,KLEVPROC3D=IPROC3D(1:ILEVS))
+    ELSE
+      CALL IO_GET(YL_IOSTREAM(JCH),YL_IOREQUEST,&
+       & PR3=ZSPEC,KLEVPROC3D=IPROC3D(1:ILEVS))
+    ENDIF
+
+    DO JF=1,IS3D
+      DO JS=1,YD_SPEC%NSPEC2
+        ILL = 0
+        DO JLEV=ISTLEV,IENLEV
+          IGLEV = ILEVLIST(JLEV)
+          IF(NBSETLEV(IGLEV) == MYSETV) THEN
+            IL = IGLEV-YD_SPEC%NPTRLL(MYSETV)+1
+            ILL = ILL+1
+            YD_SPEC%SP3D(IL,JS,JF) = ZSPEC(ILL,JS,JF)
+          ENDIF
         ENDDO
       ENDDO
     ENDDO
-  ENDIF
 
-  ALLOCATE(zbufs(YD_SPEC%nspec2*IS3D*idone))
+    CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+    DEALLOCATE(ZSPEC)
 
-! Length of message from each proc
-  ilens(1:idone)=YD_SPEC%nspec2*IS3D
-  ilens(idone+1:NPRTRW)=0
-
-  CALL GSTATS(690,0)
-  CALL MPL_ALLTOALLV(&
-   & PSENDBUF=zbufr,KSENDCOUNTS=ilenr,PRECVBUF=zbufs,KRECVCOUNTS=ilens,&
-   & KCOMM=MPL_ALL_MS_COMM,CDSTRING='READ_SPEC:')  
-  CALL GSTATS(690,1)
-
-! Unpack messages
-  ii=0
-  DO jl=1,idone
-    il=ilev+jl
-    DO jf=1,IS3D
-      DO js=1,YD_SPEC%nspec2
-        ii=ii+1
-        YD_SPEC%sp3d(il,js,jf)=zbufs(ii)
-      ENDDO
-    ENDDO
+    IF(LLCLOSE) THEN
+      IF (LLBACKGR) THEN
+        CALL CLOSE_IOSTREAM(YL_IOSTREAM_BG(JCH))
+      ELSE
+        CALL CLOSE_IOSTREAM(YL_IOSTREAM(JCH))
+        LL_OPEN_STREAM(JCH) = .FALSE.
+      ENDIF
+    ENDIF
   ENDDO
+ENDIF
 
-  DEALLOCATE(zbufs)
-
-  ilev=ilev+idone
-ENDDO
-
-DEALLOCATE(zbufr)
-DEALLOCATE(ilens)
-DEALLOCATE(zspecg)
 
 ! ------------------------------------------------------------------
 ! 2D arrays
 ! ------------------------------------------------------------------
 
-IF (YD_SPEC%ns2d>0) THEN
-  IF (MYSETW==NPRTRW) THEN
-    ALLOCATE(zbufr(YD_SPEC%nspec2g*YD_SPEC%ns2d))
-    ALLOCATE(zspecg(YD_SPEC%nspec2g,YD_SPEC%ns2d))
-
-    il=0
-    write(clev,'(I3.3)')il
-    CL_CFILELEV=CD_CFILE//'L'//clev
+IF (YD_SPEC%NS2G>0) THEN
+  IL = 0
+  WRITE(CLEV,'(I3.3)')IL
+  CLFILELEV = CD_CFILE//'L'//CLEV
 
 !   Read fields
-    IF(KSTEP == 1) THEN
-      CALL GSTATS(1764,0)
-      IF (LLBACKGR) THEN
-        CALL PBOPEN(IUNITSLBG,CL_CFILELEV,'r',ierr)
-      ELSE
-        CALL PBOPEN(IUNITSL,CL_CFILELEV,'r',ierr)
-      ENDIF
-      CALL GSTATS(1764,1)
-      IF (ierr /= 0) THEN
-        write(nulerr,*) 'READ_SPEC: PBOPEN returned error code ',ierr
-        CALL ABOR1 ('READ_SPEC: error in PBOPEN')
-      ENDIF
+  IF(KSTEP == 1) THEN
+    CALL GSTATS(1764,0)
+    IF (LLBACKGR) THEN
+      CALL SETUP_IOSTREAM(YL_IOSTREAM_SL_BG,'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+       & KIOMASTER=1)
+    ELSE
+      IF(LL_OPEN_STREAM2) CALL CLOSE_IOSTREAM(YL_IOSTREAM_SL)
+      CALL SETUP_IOSTREAM(YL_IOSTREAM_SL,'CIO',TRIM(CLFILELEV),CDMODE=CLMODE,&
+       & KIOMASTER=1)
+      LL_OPEN_STREAM2 = .TRUE.
     ENDIF
-
-    ibyte=nintlen*SIZE(igrib)
-    DO jf=1,YD_SPEC%ns2d
-      IF (.NOT.llgrib) THEN
-        IF (LLBACKGR) THEN
-          CALL PBREAD2(IUNITSLBG,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
-        ELSE
-          CALL PBREAD2(IUNITSL,zspecg(:,jf),NREALEN*yd_spec%nspec2g,ierr)
-        ENDIF
-        IF (ierr < 0) THEN
-          write(nulerr,*) 'READ_SPEC: PBREAD2 returned error code ',ierr
-          CALL ABOR1 ('READ_SPEC: error in PBREAD2')
-        ENDIF
-      ELSE
-        CALL GSTATS(1765,0)
-        IF (LLBACKGR) THEN
-          CALL PBGRIB(IUNITSLBG,igrib,ibyte,ilen,ierr)
-        ELSE
-          CALL PBGRIB(IUNITSL,igrib,ibyte,ilen,ierr)
-        ENDIF
-        CALL GSTATS(1765,1)
-        IF(ierr /= 0) THEN
-          WRITE(nulerr,*)'READ_SPEC_GRIB: PBGRIB returned error code',ierr
-          CALL ABOR1('READ_SPEC_GRIB: error in PBGRIB')
-        ENDIF
-        ilen = ilen/nintlen
-        CALL GSTATS(1703,0)
-        CALL GRIBEX(YL_GRIBH%nsec0,YL_GRIBH%nsec1,YL_GRIBH%nsec2sp, &
-         & YL_GRIBH%rsec2,YL_GRIBH%nsec3,YL_GRIBH%rsec3,YL_GRIBH%nsec4sp, &
-         & zspecg(:,jf),YD_SPEC%nspec2g,igrib,ilen,iword,'D',ierr)  
-        CALL GSTATS(1703,1)
-        IF (ierr /= 0) THEN
-          write(nulerr,*) 'READ_SPEC_GRIB: GRIBEX returned error code ',ierr
-          CALL ABOR1 ('READ_SPEC_GRIB: error in GRIBEX')
-        ENDIF
-      ENDIF
-    ENDDO
-
-    IF (.NOT.llgrib) THEN
-      IF (LLBACKGR) THEN
-        CALL PBCLOSE(IUNITSLBG,ierr)
-      ELSE
-        CALL PBCLOSE(IUNITSL,ierr)
-      ENDIF
-      IF (ierr /= 0) THEN
-        write(nulerr,*) 'READ_SPEC: PBCLOSE returned error code ',ierr
-        CALL ABOR1 ('READ_SPEC: error in PBCLOSE')
-      ENDIF
-    ENDIF
-
-!   Pack message
-    ii=0
-    DO ja=1,NPRTRW
-      DO jf=1,YD_SPEC%ns2d
-        DO jm=1,YD_SPEC%numpp(ja)
-          im=YD_SPEC%ms_proc(jm,ja)
-          DO jn=im,YD_SPEC%nsmax
-            DO jir=0,1
-              jsg=YD_SPEC%nasm0g(im)+(jn-im)*2+jir
-              ii=ii+1
-              zbufr(ii)=zspecg(jsg,jf)
-            ENDDO
-          ENDDO
-        ENDDO
-      ENDDO
-    ENDDO
-
-    DEALLOCATE(zspecg)
-
-!   Length of messages to send
-    ilenr(:)=YD_SPEC%ns2d*ispec2l(:)
-    ioffr(1)=0
-    DO ja=2,NPRTRW
-      ioffr(ja)=ioffr(ja-1)+ilenr(ja-1)
-    ENDDO
-  ELSE
-    ALLOCATE(zbufr(1))
-    ilenr(:)=0
-    ioffr(:)=0
+    CALL GSTATS(1764,1)
   ENDIF
-
-! Length of message to receive
-  ilen=YD_SPEC%nspec2*YD_SPEC%ns2d
-  ALLOCATE(zbufs(ilen))
-
-  CALL GSTATS(670,0)
-  CALL MPL_SCATTERV(zbufs(1:ilen),NPRTRW,zbufr,ilenr,ioffr,&
-   & KCOMM=MPL_ALL_MS_COMM,CDSTRING='READ_SPEC:')  
-  CALL GSTATS(670,1)
-
-  DEALLOCATE(zbufr)
-
-! Unpack message
-  ii=0
-  DO jf=1,YD_SPEC%ns2d
-    DO js=1,YD_SPEC%nspec2
-      ii=ii+1
-      YD_SPEC%sp2d(js,jf)=zbufs(ii)
-    ENDDO
-  ENDDO
-
-  DEALLOCATE(zbufs)
-ENDIF
-
-DEALLOCATE(ispec2l)
-DEALLOCATE(ilenr)
-DEALLOCATE(ioffr)
-IF (ALLOCATED(IGRIB)) DEALLOCATE(IGRIB)
-IF (llgrib) THEN
-  CALL deallocate_grib_header(YL_GRIBH)
+  CALL SETUP_IOREQUEST(YL_IOREQUEST,'SPECTRAL_FIELDS',LDGRIB=.TRUE.,&
+   & KGRIB2D=YD_SPEC%NGRIB2(1:YD_SPEC%NS2G),LDRANDOM_ORDER=.FALSE.)
+  IF (LLBACKGR) THEN
+    CALL IO_GET(YL_IOSTREAM_SL_BG,YL_IOREQUEST,&
+     & PR2=YD_SPEC%SP2D)
+  ELSE
+    CALL IO_GET(YL_IOSTREAM_SL,YL_IOREQUEST,&
+     & PR2=YD_SPEC%SP2D)
+  ENDIF
+  CALL CLOSE_IOREQUEST(YL_IOREQUEST)
+  IF (LLCLOSE) THEN
+    IF (LLBACKGR) THEN
+      CALL CLOSE_IOSTREAM(YL_IOSTREAM_SL_BG)
+    ELSE
+      CALL CLOSE_IOSTREAM(YL_IOSTREAM_SL)
+      LL_OPEN_STREAM2 = .FALSE.
+    ENDIF
+  ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('READ_SPEC',1,ZHOOK_HANDLE)

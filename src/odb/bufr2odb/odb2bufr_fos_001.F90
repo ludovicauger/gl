@@ -583,17 +583,17 @@ do jhdr=1,nrows_hdr
         if(i == 1) then
           values(i_010195+iptsub)=rvind
           if(body(jbody,j_obsvalue) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_obsvalue)/9.80665_JPRB
           ENDIF
           values(i_224255+3+iptsub)=rvind
           if(errstat(jbody,errstatidx(i)) /= rvind) then
-            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.8065_JPRB
+            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.80665_JPRB
           ENDIF
           if(values(i_007004+iptsub)==rvind) values(i_007004+iptsub)=body(jbody,j_press)
         else
           values(i_224255+3+iptsub)=rvind
           if(errstat(jbody,errstatidx(i)) /= rvind) then
-            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.8065_JPRB
+            values(i_224255+3+iptsub)= errstat(jbody,errstatidx(i))/9.80665_JPRB
           ENDIF
         ENDIF
 
@@ -635,7 +635,7 @@ do jhdr=1,nrows_hdr
         elseif(body(jbody,j_vertco_type) == 2.0_JPRB) then
           values(i_010195+iptsub)=rvind
           if(body(jbody,j_press) /= rvind) then
-            values(i_010195+iptsub)=body(jbody,j_press)/9.8065_JPRB
+            values(i_010195+iptsub)=body(jbody,j_press)/9.80665_JPRB
           ENDIF
         ENDIF
 

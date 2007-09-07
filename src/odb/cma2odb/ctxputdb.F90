@@ -31,7 +31,7 @@ INTEGER(KIND=JPIM) :: jpool, iproc, inumt
 logical, save :: first_time = .TRUE.
 logical, save :: really_put = .TRUE. ! for debugging : ODB_put can be turned off
 logical, save :: LLP = .false.
-integer, save :: IU = 6
+INTEGER(KIND=JPIM), save :: IU = 6
 character(len=10) ::  env
 logical :: LLtranslator
 #ifndef SGI
@@ -265,6 +265,20 @@ if (associated(MLNKH2B))   then
   deallocate(MLNKH2B)
   nullify(MLNKH2B)
 endif
+
+
+!== Deallocate MBODYJOBS, if allocated
+
+
+if (associated(MBODYJOBS))   then
+#ifndef SGI
+  IF(LLP)WRITE(IU,9) 'MBODYJOBS   ',loc_addr(MBODYJOBS),SIZE(MBODYJOBS),SHAPE(MBODYJOBS)
+  if (LLP) call flush(IU)
+#endif
+  deallocate(MBODYJOBS)
+  nullify(MBODYJOBS)
+endif
+
 
 !== Nullify SAT-arrays
 

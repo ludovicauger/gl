@@ -1,3 +1,4 @@
+!option! -pvctl chgpwr
 !     ######spl
       SUBROUTINE BL89(PZZ,PDZZ,PTHVREF,PTHLM,KRR,PRM,PTKEM,PLM)
 !     #########################################################
@@ -64,23 +65,21 @@ REAL, DIMENSION(:,:,:),   INTENT(OUT) :: PLM
 !
 INTEGER :: IKB,IKE
 !
-REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2),SIZE(PTKEM,3)) :: ZVPT
+REAL, DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,3)) :: ZVPT
             ! Virtual Potential Temp
-REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2),SIZE(PTKEM,3)) :: ZDELTVPT
+REAL, DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,3)) :: ZDELTVPT
             ! Increment of Virtual Potential Temp between two following levels
-REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2),SIZE(PTKEM,3)) :: ZHLVPT
+REAL, DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,3)) :: ZHLVPT
             ! Virtual Potential Temp at half levels
-REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2)) ::  ZLWORK,ZLWORK1,ZLWORK2,ZINTE,ZPOTE
+REAL, DIMENSION(SIZE(PTKEM,1))               :: ZLWORK,ZINTE
+real    :: zlwork1_, zlwork2_, zpote_ ! Scalars instead of array for intermediate data - NEC jh
 !           ! downwards then upwards vertical displacement,
 !           ! residual internal energy,
 !           ! residual potential energy
-REAL, DIMENSION(SIZE(PTKEM,1)*SIZE(PTKEM,2),SIZE(PTKEM,3)) :: ZZZ,ZDZZ,       &
-                                                              ZG_O_THVREF,    &
-                                                              ZTHLM,ZTKEM,ZLM
+REAL, DIMENSION(SIZE(PTKEM,1),SIZE(PTKEM,3)) :: ZG_O_THVREF    
 !           ! input and output arrays packed according one horizontal coord.
-REAL, DIMENSION(SIZE(PRM,1)*SIZE(PRM,2),SIZE(PRM,3),SIZE(PRM,4)) :: ZRM
 !           ! input array packed according one horizontal coord.
-REAL, DIMENSION(SIZE(PRM,1)*SIZE(PRM,2),SIZE(PRM,3)) :: ZSUM ! to replace SUM function
+REAL, DIMENSION(SIZE(PRM,1),SIZE(PRM,3)) :: ZSUM ! to replace SUM function
 !
 INTEGER :: IIU,IJU,IKU
 INTEGER :: J1D        ! horizontal loop counter
@@ -88,10 +87,13 @@ INTEGER :: JK,JKK     ! loop counters
 INTEGER :: JRR        ! moist loop counter
 REAL    :: ZRVORD     ! Rv/Rd
 REAL    :: ZTEST,ZTEST0,ZTESTM ! test for vectorization
+!NEC
+REAL(KIND=8) DEUX_RAC_DEUX
+DATA DEUX_RAC_DEUX /2.828427124746190/
+SAVE DEUX_RAC_DEUX
 !-------------------------------------------------------------------------------
 !
 IIU=SIZE(PTKEM,1)
-IJU=SIZE(PTKEM,2)
 !
 IKB = JPVEXT + 1
 IKE = SIZE(PTKEM,3)-JPVEXT
@@ -104,14 +106,7 @@ ZRVORD = XRV / XRD
 !              ---------------------------------------
 !
 DO JK=1,IKU
-  ZZZ    (:,JK)   = RESHAPE(PZZ    (:,:,JK),(/ IIU*IJU /) )
-  ZDZZ   (:,JK)   = RESHAPE(PDZZ   (:,:,JK),(/ IIU*IJU /) )
-  ZTHLM  (:,JK)   = RESHAPE(PTHLM  (:,:,JK),(/ IIU*IJU /) )
-  ZTKEM  (:,JK)   = RESHAPE(PTKEM  (:,:,JK),(/ IIU*IJU /) )
-  ZG_O_THVREF(:,JK)   = RESHAPE(XG/PTHVREF(:,:,JK),(/ IIU*IJU /) )
-  DO JRR=1,KRR
-    ZRM  (:,JK,JRR) = RESHAPE(PRM    (:,:,JK,JRR),(/ IIU*IJU /) )
-  END DO
+  ZG_O_THVREF(:,JK)   = XG/PTHVREF(:,1,JK)
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -122,12 +117,12 @@ END DO
 IF(KRR /= 0) THEN
   ZSUM(:,:) = 0.
   DO JRR=1,KRR
-    ZSUM(:,:) = ZSUM(:,:)+ZRM(:,:,JRR)
+    ZSUM(:,:) = ZSUM(:,:)+PRM(:,1,:,JRR)
   ENDDO
-  ZVPT(:,1:)=ZTHLM(:,:) * ( 1. + ZRVORD*ZRM(:,:,1) )  &
+  ZVPT(:,1:)=PTHLM(:,1,:) * ( 1. + ZRVORD*PRM(:,1,:,1) )  &
                            / ( 1. + ZSUM(:,:) )
 ELSE
-  ZVPT(:,1:)=ZTHLM(:,:)
+  ZVPT(:,1:)=PTHLM(:,1,:)
 END IF
 !
 ZDELTVPT(:,2:IKU)=ZVPT(:,2:IKU)-ZVPT(:,1:IKU-1)
@@ -150,30 +145,32 @@ DO JK=IKB,IKE
 !*       4.  mixing length for a downwards displacement
 !            ------------------------------------------
 !
-  ZINTE(:)=ZTKEM(:,JK)
+  ZINTE(:)=PTKEM(:,1,JK)
   ZLWORK=0.
   ZTESTM=1.
   DO JKK=JK,IKB,-1  
     IF(ZTESTM > 0.) THEN
       ZTESTM=0
-      DO J1D=1,IIU*IJU
+      DO J1D=1,IIU
         ZTEST0=0.5+SIGN(0.5,ZINTE(J1D))
-        ZPOTE(J1D) = -ZTEST0*ZG_O_THVREF(J1D,JK)*      &
-          (ZHLVPT(J1D,JKK)-ZVPT(J1D,JK) )*ZDZZ(J1D,JKK)
-        ZTEST =0.5+SIGN(0.5,ZINTE(J1D)-ZPOTE(J1D))
+        zpote_ = -ZTEST0*ZG_O_THVREF(J1D,JK)*      &
+          (ZHLVPT(J1D,JKK)-ZVPT(J1D,JK) )*PDZZ(J1D,1,JKK)
+        ZTEST =0.5+SIGN(0.5,ZINTE(J1D)-zpote_)
         ZTESTM=ZTESTM+ZTEST0
-        ZLWORK1(J1D)=ZDZZ(J1D,JKK)
-        ZLWORK2(J1D)= ( + ZG_O_THVREF(J1D,JK) *                              &
+        zlwork1_= PDZZ(J1D,1,JKK)
+        zlwork2_= ( + ZG_O_THVREF(J1D,JK) *                              &
             (  ZVPT(J1D,JKK) - ZVPT(J1D,JK) )                                &
           + SQRT (ABS(                                                       &
             ( ZG_O_THVREF(J1D,JK) * (ZVPT(J1D,JKK) - ZVPT(J1D,JK)) )**2      &
             + 2. * ZINTE(J1D) * ZG_O_THVREF(J1D,JK)                          &
-                 * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK)   ))) /                 &
-        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK)) 
-        ZLWORK(J1D)=ZLWORK(J1D)+ZTEST0*(ZTEST*ZLWORK1(J1D)+       &
-                                    (1-ZTEST)*ZLWORK2(J1D))
-        ZINTE(J1D) = ZINTE(J1D) - ZPOTE(J1D)
+                 * ZDELTVPT(J1D,JKK) / PDZZ(J1D,1,JKK)   ))) /                 &
+        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / PDZZ(J1D,1,JKK)) 
+        ZLWORK(J1D)=ZLWORK(J1D)+ZTEST0*(ZTEST*zlwork1_+       &
+                                    (1-ZTEST)*zlwork2_)
+        ZINTE(J1D) = ZINTE(J1D) - zpote_
       END DO
+    else
+      exit ! NEC jh
     ENDIF
   END DO
 !
@@ -182,40 +179,43 @@ DO JK=IKB,IKE
 !*       5.  intermediate storage of the final mixing length
 !            -----------------------------------------------
 !
-  ZLM(:,JK)=MIN(ZLWORK(:),                                               &
-                0.5*(ZZZ(:,JK)+ZZZ(:,JK+1))-ZZZ(:,IKB))
+  PLM(:,1,JK)=MIN(ZLWORK(:),                                               &
+                0.5*(PZZ(:,1,JK)+PZZ(:,1,JK+1))-PZZ(:,1,IKB))
 !
 !-------------------------------------------------------------------------------
 !
 !*       6.  mixing length for an upwards displacement
 !            -----------------------------------------
 !
-  ZINTE(:)=ZTKEM(:,JK)
+  ZINTE(:)=PTKEM(:,1,JK)
   ZLWORK=0.
   ZTESTM=1.
 !
   DO JKK=JK+1,IKE 
     IF(ZTESTM > 0.) THEN
       ZTESTM=0
-      DO J1D=1,IIU*IJU
+      DO J1D=1,IIU
         ZTEST0=0.5+SIGN(0.5,ZINTE(J1D))
-        ZPOTE(J1D) = ZTEST0*ZG_O_THVREF(J1D,JK)      *      &
-        ( ZHLVPT(J1D,JKK) - ZVPT(J1D,JK) ) * ZDZZ(J1D,JKK)
-        ZTEST =0.5+SIGN(0.5,ZINTE(J1D)-ZPOTE(J1D))
+        zpote_ = ZTEST0*ZG_O_THVREF(J1D,JK)      *      &
+        ( ZHLVPT(J1D,JKK) - ZVPT(J1D,JK) ) * PDZZ(J1D,1,JKK)
+        ZTEST =0.5+SIGN(0.5,ZINTE(J1D)-zpote_)
+
         ZTESTM=ZTESTM+ZTEST0
-        ZLWORK1(J1D)=ZDZZ(J1D,JKK)
-        ZLWORK2(J1D)=        ( - ZG_O_THVREF(J1D,JK) *                       &
+        zlwork1_=PDZZ(J1D,1,JKK)
+        zlwork2_=        ( - ZG_O_THVREF(J1D,JK) *                       &
             (  ZVPT(J1D,JKK-1) - ZVPT(J1D,JK) )                              &
           + SQRT (ABS(                                                       &
             ( ZG_O_THVREF(J1D,JK) * (ZVPT(J1D,JKK-1) - ZVPT(J1D,JK)) )**2    &
             + 2. * ZINTE(J1D) * ZG_O_THVREF(J1D,JK)                          &
-                 * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK) ))    ) /               &
-        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / ZDZZ(J1D,JKK) ) 
+                 * ZDELTVPT(J1D,JKK) / PDZZ(J1D,1,JKK) ))    ) /               &
+        ( ZG_O_THVREF(J1D,JK) * ZDELTVPT(J1D,JKK) / PDZZ(J1D,1,JKK) ) 
       !
-        ZLWORK(J1D)=ZLWORK(J1D)+ZTEST0*(ZTEST*ZLWORK1(J1D)+  &
-                                    (1-ZTEST)*ZLWORK2(J1D))
-        ZINTE(J1D) = ZINTE(J1D) - ZPOTE(J1D)
+        ZLWORK(J1D)=ZLWORK(J1D)+ZTEST0*(ZTEST*zlwork1_+  &
+                                    (1-ZTEST)*zlwork2_)
+        ZINTE(J1D) = ZINTE(J1D) - zpote_
       END DO 
+    else
+      exit ! NEC jh
     ENDIF
   END DO 
 !
@@ -225,7 +225,16 @@ DO JK=IKB,IKE
 !            -------------------
 !
 !  ZLM(:,JK)=SQRT(ZLM(:,JK)*ZLWORK(:))  ! final mixing length
-  ZLM(:,JK)=( 0.5* (MAX(ZLM(:,JK),1.E-10)**(-2./3.) + MAX(ZLWORK(:),1.E-10)**(-2./3.)) )**(-1.5)  ! final mixing length
+!  PLM(:,1,JK)=( 0.5* (MAX(PLM(:,1,JK),1.E-10)**(-2./3.) + MAX(ZLWORK(:),1.E-10)**(-2./3.)) )**(-1.5)  ! final mixing length
+      DO J1D=1,IIU
+! Algebraic conversion by NEC fc. Checked by NEC jh: found correct
+       zlwork1_=MAX(PLM(J1D,1,JK),1.D-10)
+       zlwork2_=MAX(ZLWORK(J1D),1.D-10)
+       zpote_ = zlwork1_ / zlwork2_
+       zlwork2_=(1.d0 + (zpote_)**(2.d0/3.d0))
+       PLM(J1D,1,JK) = DEUX_RAC_DEUX*zlwork1_/(zlwork2_*SQRT(zlwork2_))
+  END DO 
+
 !
 !-------------------------------------------------------------------------------
 !
@@ -239,18 +248,16 @@ END DO
 !*       9.  boundaries
 !            ----------
 !
-ZLM(:,IKB-1)=ZLM(:,IKB)
-ZLM(:,IKE)  =ZLM(:,IKE-1)
-ZLM(:,IKE+1)=ZLM(:,IKE-1)
+PLM(:,1,IKB-1)=PLM(:,1,IKB)
+PLM(:,1,IKE)  =PLM(:,1,IKE-1)
+PLM(:,1,IKE+1)=PLM(:,1,IKE-1)
 !
 !-------------------------------------------------------------------------------
 !
 !*      10.  retrieve output array in model coordinates
 !            ------------------------------------------
 !
-DO JK=1,IKU
-  PLM  (:,:,JK)   = RESHAPE(ZLM  (:,JK), (/ IIU,IJU /) )
-END DO
+!NEC nothing todo
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE BL89

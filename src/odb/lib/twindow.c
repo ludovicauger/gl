@@ -8,15 +8,18 @@
 #define boolean int
 #define PUBLIC
 #define PRIVATE static
+#define ABS(x) ( (x) >= 0 ? (x) : -(x) )
 #else
 #include "odb.h"
 #endif
 
-PRIVATE int allow_sec_error = 0; /* When non-zero, allows seconds to be > 59 ==> fixed to 59s */
+PRIVATE int allow_sec_error = 0; /* When non-zero, allows seconds to be > 59 ==> fixed to 59 */
+PRIVATE int allow_min_error = 0; /* When non-zero, allows minutes to be > 59 ==> fixed to 59 */
+PRIVATE int allow_hour_error= 0; /* When non-zero, allows hours to be > 23 ==> fixed to 23 */
 
 /* secdiff() from Y2K-compliant ECLIB */
 
-#if defined(_ABI64) || defined(__uxpch__) || defined(VPP5000) || defined(__64BIT__)
+#if defined(_ABI64) || defined(__uxpch__) || defined(VPP5000) || defined(__64BIT__) || defined(NECSX)
         typedef int _int32_t;
 #else
         typedef long int _int32_t;
@@ -42,9 +45,26 @@ secdiff(const _int32_t *const year1,
 PRIVATE _int32_t RC_tdiff = 0;
 
 PUBLIC void
-codb_allow_time_error_(int *p_allow_sec_error)
+codb_allow_time_error_(int *p_allow_errors) /* when set to HHMMSS , then allow errors
+					       in seconds, if SS > 0
+					       in minutes, if MM > 0
+					       in hours, if HH > 0
+					       So :
+					       if set to 1 --> tolerate errors only in seconds
+					       if set to 100 --> tolerate errors only in minutes
+					       if set to 10000 --> tolerate errors only in hours
+					       or if set to 10101 --> tolerate errors in HH,MM & SS
+					     */
 {
-  if (p_allow_sec_error) allow_sec_error = *p_allow_sec_error;
+  if (p_allow_errors) {
+    int x = ABS(*p_allow_errors);
+    int hh = x/10000;
+    int mm = (x%10000)/100;
+    int ss = x%100;
+    allow_sec_error = (ss > 0);
+    allow_min_error = (mm > 0);
+    allow_hour_error = (hh > 0);
+  }
 }
 
 PUBLIC int
@@ -70,7 +90,22 @@ ODB_tdiff(int target_date,  /* Date to be checked */
   _int32_t hour_anal = anal_time/10000;
   _int32_t min_anal = (anal_time%10000)/100;
   _int32_t sec_anal = anal_time%100;
-  
+
+  if (allow_hour_error) {
+    if (hour_target > 23) hour_target = 23; 
+    if (hour_anal > 23) hour_anal = 23;
+  }
+
+  if (allow_min_error) {
+    if (min_target > 59) min_target = 59; 
+    if (min_anal > 59) min_anal = 59;
+  }
+
+  if (allow_sec_error) {
+    if (sec_target > 59) sec_target = 59;
+    if (sec_anal > 59) sec_anal = 59;
+  }
+
   secdiff(&yyyy_target, &month_target, &day_target, &hour_target, &min_target, &sec_target,
 	  &yyyy_anal, &month_anal, &day_anal, &hour_anal, &min_anal, &sec_anal,
 	  &diff,
@@ -104,7 +139,18 @@ ODB_twindow(int target_date,  /* Date to be checked */
   sec = left_margin%100;
   left_margin *= sign;
 
-  if (min > 59) rc++;
+#if 0
+  if (hour > 23) {
+    if (allow_hour_error) hour = 23;
+    else rc++;
+  }
+#endif
+
+  if (min > 59) {
+    if (allow_min_error) min = 59;
+    else rc++;
+  }
+
   if (sec > 59) {
     if (allow_sec_error) sec = 59;
     else rc++;
@@ -122,7 +168,18 @@ ODB_twindow(int target_date,  /* Date to be checked */
   sec = right_margin%100;
   right_margin *= sign;
 
-  if (min > 59) rc++;
+#if 0
+  if (hour > 23) {
+    if (allow_hour_error) hour = 23;
+    else rc++;
+  }
+#endif
+
+  if (min > 59) {
+    if (allow_min_error) min = 59;
+    else rc++;
+  }
+
   if (sec > 59) {
     if (allow_sec_error) sec = 59;
     else rc++;

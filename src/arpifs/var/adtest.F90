@@ -22,19 +22,18 @@ USE YOMVRTL , ONLY: LTLINT
 USE YOMCVA  , ONLY: YSCALP, NVA3D, NVA2D, NGRBVAR
 USE YOMDIM  , ONLY: NSMAX, NMSMAX
 USE TESTVAR , ONLY: LTESTADJ
-USE YOMJQ   , ONLY: GPJQMODERR
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, NDIM_MODERR, GPMODERR
+USE MODEL_ERROR, ONLY: NTYPE_MODERR
 USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
 IMPLICIT NONE
 
-TYPE(control_vector) :: YLCV_H1, YLCV_X
-TYPE(spectral_field) :: YLSP_H2, YLSP_Y
+TYPE(control_vector) :: YLCV_A, YLCV_B, YLCV_X, YLCV_Y
+TYPE(spectral_field) :: YLSP_B, YLSP_X
 REAL(KIND=JPRB) :: zz1, zz2, zz3
 LOGICAL :: LLDFI,LLSUB,LL1,LL0
-INTEGER(KIND=JPIM) :: iter4d,isim4d,ISEED,jj
+INTEGER(KIND=JPIM) :: iter4d,isim4d,ISEED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "chavarin.intfb.h"
@@ -47,7 +46,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "spec_imzero.intfb.h"
 #include "random_ctlvec.intfb.h"
 #include "state2spec.intfb.h"
-#include "spec2state.intfb.h"
+#include "state2specad.intfb.h"
+#include "caininad.intfb.h"
+#include "cainin.intfb.h"
 
 ! ------------------------------------------------------------------
 
@@ -78,67 +79,76 @@ NSIM4D =1
 LJCDFI=.false.
 LSUBBG=.false.
 
-CALL ALLOCATE_CTLVEC(YLCV_H1)
-CALL ALLOCATE_CTLVEC(YLCV_X)
-CALL ALLOCATE_SPEC(YLSP_H2,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
-CALL ALLOCATE_SPEC(YLSP_Y ,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+CALL ALLOCATE_CTLVEC(YLCV_A)
+CALL ALLOCATE_CTLVEC(YLCV_Y)
+IF (LMODERR) THEN
+  CALL ALLOCATE_CTLVEC(YLCV_B)
+  CALL ALLOCATE_CTLVEC(YLCV_X)
+ELSE
+  CALL ALLOCATE_SPEC(YLSP_B,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+  CALL ALLOCATE_SPEC(YLSP_X ,NSMAX,NMSMAX,NVA3D,NVA2D,0,NGRBVAR)
+ENDIF
 
 ! ------------------------------------------------------------------
 ! TEST CHAVARIN+CNT3TL/CNT3AD+CHAVARINAD
 ! ------------------------------------------------------------------
-! For a true full adjoint test, ZH2 should be in the space of
+! For a true full adjoint test, ZB should be in the space of
 ! departures from observations (like ZHOFX in HOPTL).
 ISEED=1000000
-CALL RANDOM_CTLVEC(YLCV_H1,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
+CALL RANDOM_CTLVEC(YLCV_A,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
 ISEED=2000000
-CALL RANDOM_SPECTRAL_FIELD(YLSP_H2,ISEED)
-CALL SPEC_IMZERO(YLSP_H2)
+IF (LMODERR) THEN
+  CALL RANDOM_CTLVEC(YLCV_B,LL1,LL1,LL0,LL0,LL0,LL0,ISEED)
+ELSE
+  CALL RANDOM_SPECTRAL_FIELD(YLSP_B,ISEED)
+  CALL SPEC_IMZERO(YLSP_B)
+ENDIF
 
 CALL SU2YOM
 CALL SUCOS
 
 ! ------------------------------------------------------------------
-! Direct integration: Calculation of <CNT3TL.ZH1,ZH2>.
+! Direct integration: Calculation of <CNT3TL.ZA,ZB>.
 ! ----------------------------------------------------
 
-YLCV_X=YLCV_H1
-CALL CHAVARIN(YLCV_X)
+YLCV_Y=YLCV_A
+CALL CHAVARIN(YLCV_Y)
 
 LTLINT=.TRUE.
 CALL CNT3TL
 LTLINT=.FALSE.
 
-YLSP_Y=0.0_JPRB
-IF (LMODERR.AND.NTYPE_MODERR==1) THEN
-  DO jj=1,NDIM_MODERR
-    GPMODERR(jj)=GPJQMODERR(jj)
-  ENDDO
+IF (LMODERR) THEN
+  YLCV_X = 0.0_JPRB
+  CALL CAININ(YLCV_X)
+  zz1 = DOT_PRODUCT(YLCV_X,YLCV_B,YSCALP)
+ELSE
+  YLSP_X=0.0_JPRB
+  CALL STATE2SPEC(YLSP_X)
+  zz1 = DOT_PRODUCT(YLSP_X,YLSP_B,.TRUE.)
 ENDIF
-CALL STATE2SPEC(YLSP_Y)
-zz1 = DOT_PRODUCT(YLSP_Y,YLSP_H2,.TRUE.)
 
 ! ------------------------------------------------------------------
-! Adjoint integration: Calculation of <ZH1,CNT3AD.ZH2>.
+! Adjoint integration: Calculation of <ZA,CNT3AD.ZB>.
 ! -----------------------------------------------------
 
 CALL CDSTA
 
-YLSP_Y=YLSP_H2
-CALL SPEC2STATE(YLSP_Y)
-IF (LMODERR.AND.NTYPE_MODERR==1) THEN
-  DO jj=1,NDIM_MODERR
-    GPJQMODERR(jj)=GPMODERR(jj)
-    GPMODERR(jj)=0.0_JPRB
-  ENDDO
+IF (LMODERR) THEN
+  YLCV_X=YLCV_B
+  CALL CAININAD(YLCV_X)
+ELSE
+  YLSP_X=YLSP_B
+  CALL STATE2SPECAD(YLSP_X)
 ENDIF
 
 LTESTADJ=.true.
 CALL CNT3AD
 LTESTADJ=.false.
 
-YLCV_X=0.0_JPRB
-CALL CHAVARINAD(YLCV_X)
-zz2 = DOT_PRODUCT(YLCV_H1,YLCV_X,YSCALP)
+YLCV_Y=0.0_JPRB
+CALL CHAVARINAD(YLCV_Y)
+zz2 = DOT_PRODUCT(YLCV_A,YLCV_Y,YSCALP)
 
 ! ------------------------------------------------------------------
 
@@ -159,10 +169,15 @@ WRITE(NULOUT,'(A,F8.1,A)')' ADTEST The difference is ',zz3, &
 WRITE(NULOUT,'(A)')' ADTEST -------------------------------'
 
 ! ------------------------------------------------------------------
-CALL DEALLOCATE_CTLVEC(YLCV_H1)
-CALL DEALLOCATE_CTLVEC(YLCV_X)
-CALL DEALLOCATE_SPEC(YLSP_H2)
-CALL DEALLOCATE_SPEC(YLSP_Y)
+CALL DEALLOCATE_CTLVEC(YLCV_A)
+CALL DEALLOCATE_CTLVEC(YLCV_Y)
+IF (LMODERR) THEN
+  CALL DEALLOCATE_CTLVEC(YLCV_X)
+  CALL DEALLOCATE_CTLVEC(YLCV_B)
+ELSE
+  CALL DEALLOCATE_SPEC(YLSP_X)
+  CALL DEALLOCATE_SPEC(YLSP_B)
+ENDIF
 LJCDFI=LLDFI
 LSUBBG=LLSUB
 NITER4D=iter4d

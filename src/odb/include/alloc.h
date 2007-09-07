@@ -1,13 +1,20 @@
 #ifndef _ALLOC_H_
 #define _ALLOC_H_
 
+#if defined(LINUX) || !defined(CYGWIN)
+/* Enforce LINUXes to use <alloca.h> i.e. ALLOCX --> ALLOCA, unless set -DUSE_ALLOCA_H=0 */
+#if !defined(USE_ALLOCA_H) || (defined(USE_ALLOCA_H) && USE_ALLOCA_H != 0)
+#define USE_ALLOCA_H 1
+#endif
+#endif
+
 #include <stdio.h>
 #include <sys/types.h>
 #include <string.h>
 #ifdef USE_MALLOC_H
 #include <malloc.h>
 #endif
-#ifdef USE_ALLOCA_H
+#if defined(USE_ALLOCA_H) && USE_ALLOCA_H != 0
 #include <alloca.h>
 #endif
 #include <stdlib.h>
@@ -62,7 +69,7 @@ int remove_file_(const char *filename);
   { extern ll_t getstk_(); /* From IFSAUX */ \
          (void) getstk_(); /* Keep track of stacksizes */ }
 
-#ifdef USE_ALLOCA_H
+#if defined(USE_ALLOCA_H) && USE_ALLOCA_H != 0
 #define ALLOCX ALLOCA
 #define FREEX(x) (x) = NULL
 #else
@@ -70,7 +77,7 @@ int remove_file_(const char *filename);
 #define FREEX  FREE
 #endif
 
-#if STD_MEM_ALLOC == 1
+#if defined(STD_MEM_ALLOC) && STD_MEM_ALLOC == 1
 
 /* Memory allocation via standard route 
    (not necessarely the default; pls. check config/Makefiles) */
@@ -146,21 +153,21 @@ int remove_file_(const char *filename);
 
 /* string equalities (moved here from odb.h) */
 
-#define strequ(s1,s2)     ((void *)(s1) && (void *)(s2) && *(s1) == *(s2) && strcmp(s1,s2) == 0)
-#define strnequ(s1,s2,n)  ((void *)(s1) && (void *)(s2) && *(s1) == *(s2) && strncmp(s1,s2,n) == 0)
+#define strequ(s1,s2)     ((const void *)(s1) && (const void *)(s2) && *(s1) == *(s2) && strcmp(s1,s2) == 0)
+#define strnequ(s1,s2,n)  ((const void *)(s1) && (const void *)(s2) && *(s1) == *(s2) && strncmp(s1,s2,n) == 0)
 
 #ifndef odbA2aDIFF
 #define odbA2aDIFF 32
 #endif
 
-#define strcaseequ(s1,s2)     ((void *)(s1) && (void *)(s2) && \
+#define strcaseequ(s1,s2)     ((const void *)(s1) && (const void *)(s2) && \
 (*(s1) == *(s2) || *(s1) == (*(s2)) + odbA2aDIFF || *(s2) == (*(s1)) + odbA2aDIFF) && \
  strcasecmp(s1,s2) == 0)
-#define strncaseequ(s1,s2,n)  ((void *)(s1) && (void *)(s2) && \
+#define strncaseequ(s1,s2,n)  ((const void *)(s1) && (const void *)(s2) && \
 (*(s1) == *(s2) || *(s1) == (*(s2)) + odbA2aDIFF || *(s2) == (*(s1)) + odbA2aDIFF) && \
  strncasecmp(s1,s2,n) == 0)
 
-#define STRLEN(x)  (((char *)(x)) ? strlen(x) : 0)
+#define STRLEN(x)  (((const char *)(x)) ? strlen(x) : 0)
 
 /* For convenience & consistency */
 
@@ -176,24 +183,26 @@ int remove_file_(const char *filename);
 
 #define ALLOC_FTN_CHAR(x) \
   ALLOCX(p_##x, x##_len + 1); \
-  { ll_t _plen = x##_len; /* try not to alter the value of x##_len */ \
-  /* skip leading blanks */ \
-  while ((_plen > 0) && (*x != '\0') && (*x == ' ')) { x++; _plen--; } \
+  { register int _plen = x##_len; /* try not to alter the value of x##_len */ \
+  /* skip leading blanks, if any */ \
+  while ((_plen > 0) && (*x == ' ')) { ++x; --_plen; } \
+  /* copy string */ \
   memcpy(p_##x, x, _plen); \
   p_##x[_plen] = '\0'; \
-  /* strip trailing blanks */ \
-  while (_plen > 0) { if (p_##x[_plen-1] == ' ' || p_##x[_plen-1] == '\0') _plen--; else break; } \
-  p_##x[_plen] = '\0'; }
+  /* strip trailing blanks, if any */ \
+  while (_plen-- > 0) { if (p_##x[_plen] != ' ' && p_##x[_plen] != '\0') break; } \
+  p_##x[++_plen] = '\0'; }
 
 #define ALLOC_OUTPUT_FTN_CHAR(x) ALLOCX(p_##x, x##_len + 1)
 
 #define COPY_2_FTN_CHAR(x) if ((p_##x) && (x)) { \
-  ll_t _plen = MIN(x##_len, strlen(p_##x)); \
+  int _plen = strlen(p_##x); \
+  _plen = MIN(x##_len, _plen); \
   memcpy(x, p_##x, _plen); \
   if (x##_len > _plen) memset(&x[_plen], ' ', x##_len - _plen); }
 
 #define COPY_2_FTN_CHARv2(x,len) if ((p_##x) && (x)) { \
-  ll_t _plen = MIN(x##_len, len); \
+  int _plen = MIN(x##_len, len); \
   memcpy(x, p_##x, _plen); \
   if (x##_len > _plen) memset(&x[_plen], ' ', x##_len - _plen); }
 
@@ -203,11 +212,17 @@ int remove_file_(const char *filename);
 /* Faster macros ; assume FTN input strings are char(0) terminated 
    Assume that -DUSE_CTRIM is used both in C and Fortran90 compilations */
 
+#if 0
+  /* Obsolete, since does nothing (_plen local to the { } -block) */
 #define ALLOC_FASTFTN_CHAR(x) { \
-  ll_t _plen = x##_len;  /* try not to alter the value of x##_len */ \
+  int _plen = x##_len;  /* try not to alter the value of x##_len */ \
   p_##x = (char *)x; \
-  if (_plen > 0 && p_##x[_plen-1] == '\0') _plen--; \
+  if (_plen > 0 && p_##x[_plen-1] == '\0') --_plen; \
 }
+#else
+  /* The following is used */
+#define ALLOC_FASTFTN_CHAR(x) /* do nothing */
+#endif
 
 #define FREE_FASTFTN_CHAR(x)  /* do nothing */
 

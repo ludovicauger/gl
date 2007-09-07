@@ -31,6 +31,7 @@ END TYPE REF_RADAR
 TYPE REF_FICOBS
 INTEGER(KIND=JPIM) :: nbobs, nbwag, ilwag, ilsup, date, heure
 character :: nomfic*8, format*8, type*16
+INTEGER(KIND=JPIM) :: coobs  ! uniquement dans le programme - pas dans refdata
 END TYPE REF_FICOBS
 
 INTEGER(KIND=JPIM), PARAMETER :: JPNVAS = 9  ! atmosphere standard
@@ -78,6 +79,7 @@ REAL(KIND=JPRB) :: ECTERO(JPNOTP,JPEOTO,JPMXVNM,JPNVS)
 ! tableaux de donnees
 INTEGER(KIND=JPIM) :: NDATE,NRESO
 REAL(KIND=JPRB), allocatable :: ZENT(:,:), ZENTSUP(:,:), ZWAGON(:,:) ! donnees entrees 
+LOGICAL :: lexsup
 character(8), allocatable :: CLSID(:) ! indicatif des obs
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de sauvegardes
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG

@@ -64,8 +64,10 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SPEC, GET_TRAJ_GRID
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGMV   , ONLY : YT5
-USE MODEL_ERROR, ONLY: NDIM_MODERR, GPMODERR, GPFGMODERR
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, NDIM_MODERR, SPMODERR, GPMODERR, &
+                     & LFGMODERR, SPFGMODERR, GPFGMODERR
 USE GRIDPOINT_FIELDS
+USE SPECTRAL_FIELDS
 USE YOMTS , ONLY : TSCVX  ,TSCVX5
 USE TRAJ_DATA, ONLY: LTRAJGP
 
@@ -78,6 +80,7 @@ LOGICAL :: LLPRINT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpnorm3.intfb.h"
+#include "add_moderr_tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -102,8 +105,8 @@ IF (LPROPTL .AND. ALLOCATED(SPA3INI)) THEN
     SPA2(:,1:NFD2D) = SPA2(:,1:NFD2D) - SP7A2(:,1:NFD2D)-SPA2INI(:,1:NFD2D)
   ENDIF
 ELSE
-!     3-D SPECTRAL FIELDS
 
+!     3-D SPECTRAL FIELDS 
   SPA3(:,:,:) = SPA3(:,:,:) - SP5A3(:,:,:)
 !     2-D SPECTRAL FIELDS
   IF(NPSP == 1) THEN
@@ -135,11 +138,9 @@ ELSE
                & GFL(:,:,YGFLC(JGFL)%MP,:)-ZGFL5(:,:,YGFLC(JGFL)%MP,:)
       ENDIF
     ENDDO
-
     DEALLOCATE(ZGMV5)
     DEALLOCATE(ZGMV5S)
     DEALLOCATE(ZGFL5)
-  
     IF (LLPRINT) THEN
       WRITE(NULOUT,'(A,I4)') &
        & ' SUBFGS : STATISTICS FOR ALL GFL FIELDS',YGFL%NUMFLDS
@@ -152,9 +153,19 @@ ELSE
   ENDIF
 
 ENDIF
+
 !     Model error
-IF (LMODERR) THEN
+
+! At this stage, because model error first guess is included
+! in the trajectory, it has been substracted from the initial
+! state. Start by adding it back to fix this. YT
+IF (LMODERR.AND.LFGMODERR.AND.NTYPE_MODERR==4) THEN
+  CALL ADD_MODERR_TL(SPFGMODERR(1),GPFGMODERR(1))
+ENDIF
+
+IF (LMODERR.AND.LFGMODERR) THEN
   DO jj=1,NDIM_MODERR
+    CALL SELF_SUB(SPMODERR(jj),SPFGMODERR(jj))
     CALL SELF_SUB(GPMODERR(jj),GPFGMODERR(jj))
   ENDDO
 ENDIF

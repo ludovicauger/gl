@@ -4,8 +4,10 @@ NAMELIST/NAMONEDVAR/ &
 & lerain_lev       , &
 & lerain_lb        , &
 & rlimit_rr        , &
+& rlimit_sf        , &
 & rlimit_dtb       , &
 & rlimit_dep       , &
+& rlimit_an_dep    , &
 & rlimit_inc       , &
 & rlimit_ls        , &
 & rlimit_lat       , &
@@ -13,4 +15,4 @@ NAMELIST/NAMONEDVAR/ &
 & nobs_chan        , &
 & robs_err         , &
 & ran_err          , &
-& robs_bias
+& rsig_uv10

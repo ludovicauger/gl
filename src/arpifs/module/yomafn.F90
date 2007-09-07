@@ -1,6 +1,7 @@
 MODULE YOMAFN
 
-USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, JPOSAERO
+USE PARFPOS, ONLY : JPOSDYN, JPOSSCVA, JPOSPHY, JPOSVX2, JPOSFSU, &
+ & JPOSAERO, JPOSGHG, JPOSGRG , JPOSTRAC
 USE FULLPOS_TYPES, ONLY : FULLPOS_TYPE
 USE TYPE_FPDSPHYS, ONLY : FPDSPHY
 
@@ -48,9 +49,24 @@ TYPE(FULLPOS_TYPE) :: TFP_MG    ! Montgomery geopotential
 TYPE(FULLPOS_TYPE) :: TFP_PD    ! Pressure departure (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
+TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
+
+! Prognostic convection:
+TYPE(FULLPOS_TYPE) :: TFP_DAL   ! Downdraught mesh fraction
+TYPE(FULLPOS_TYPE) :: TFP_DOM   ! Downdraught velocity
+TYPE(FULLPOS_TYPE) :: TFP_UAL   ! Updraught mesh fraction
+TYPE(FULLPOS_TYPE) :: TFP_UOM   ! Updraught velocity
+TYPE(FULLPOS_TYPE) :: TFP_UEN   ! Updraught entrainment
+TYPE(FULLPOS_TYPE) :: TFP_UNEBH ! Pseudo historic convective cloud
+!----------------------
+
 TYPE(FULLPOS_TYPE) :: TFP_FUA(JPOSVX2)  ! Free upper air fields
 TYPE(FULLPOS_TYPE) :: TFP_GFL(JPOSSCVA) ! Extra-GFL variables (passive scalars)
+TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
+TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers (SF6 and Ra)
+TYPE(FULLPOS_TYPE) :: TFP_GRG(JPOSGRG) ! Reactive Gases
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols
+
 ! Individual 2D dynamic :
 
 TYPE(FULLPOS_TYPE) :: TFP_SP    ! Surface pressure
@@ -104,6 +120,16 @@ TYPE(FPDSPHY) :: GFP_PHYDS(JPOSPHY)
 
 ! Individual surface physical fields :
 
+TYPE(FPDSPHY) :: GFP_ALUVP !MODIS-derived parallel albedo UV-vis  (ECMWF)
+TYPE(FPDSPHY) :: GFP_ALUVD !MODIS-derived diffuse albedo UV-vis   (ECMWF)
+TYPE(FPDSPHY) :: GFP_ALNIP !MODIS-derived parallel albedo Near-IR (ECMWF)
+TYPE(FPDSPHY) :: GFP_ALNID !MODIS-derived diffuse albedo Near-IR  (ECMWF)
+TYPE(FPDSPHY) :: GFP_SDFOR !Standard deviation of filtered subgrid orography (units m)
+TYPE(FPDSPHY) :: GFP_CO2NBF  !CO2 surface flux - biosphere
+TYPE(FPDSPHY) :: GFP_CO2OF  !CO2 surface flux - ocean
+TYPE(FPDSPHY) :: GFP_CO2APF  !CO2 surface flux - anthropogenic emission
+TYPE(FPDSPHY) :: GFP_SF6   !SF6 surface flux
+TYPE(FPDSPHY) :: GFP_Ra   !Radon surface flux
 TYPE(FPDSPHY) :: GFP_LSM   !Land/sea mask
 TYPE(FPDSPHY) :: GFP_GFIS  !OUTPUT Grid-point orography (times g)
 TYPE(FPDSPHY) :: GFP_SFIS  !INPUT Grid-point orography (times g)
@@ -197,6 +223,10 @@ TYPE(FPDSPHY) :: GFP_MX2T  !Maximum temperature at 2 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_MN2T  !Minimum temperature at 2 m (ECMWF)
 TYPE(FPDSPHY) :: GFP_RO    !Runoff (ECMWF)
 TYPE(FPDSPHY) :: GFP_ALB   !Albedo (ECMWF)
+!TYPE(FPDSPHY) :: GFP_ALUPD !MODIS albedo UVis parallel in FC
+!TYPE(FPDSPHY) :: GFP_ALUDD !MODIS albedo UVis diffuse in FC
+!TYPE(FPDSPHY) :: GFP_ALNPD !MODIS albedo n-IR parallel in FC
+!TYPE(FPDSPHY) :: GFP_ALNDD !MODIS albedo n-IR diffuse in FC
 TYPE(FPDSPHY) :: GFP_IEWSS !Instantaneous surface zonal component of stress
 TYPE(FPDSPHY) :: GFP_INSSS !Instantaneous surface meridian component of stress
 TYPE(FPDSPHY) :: GFP_ISSHF !Instantaneous surface heat flux
@@ -210,6 +240,9 @@ TYPE(FPDSPHY) :: GFP_TCWV  !Total water vapor content in a vertical column (ECMW
 TYPE(FPDSPHY) :: GFP_SSRD  !Downward surface solar radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_STRD  !Downward surface thermic radiation (ECMWF)
 TYPE(FPDSPHY) :: GFP_TCO3  !Total ozone content in a vertical column (ECMWF)
+TYPE(FPDSPHY) :: GFP_TCGHG(JPOSGHG) ! Total column greenhouse Gases
+TYPE(FPDSPHY) :: GFP_TCGRG(JPOSGRG) ! Total column reactive Gases
+TYPE(FPDSPHY) :: GFP_TCTRAC(JPOSTRAC) ! Total column tracers (SF6 and Ra)
 TYPE(FPDSPHY) :: GFP_SUND  !Sunshine duration (ECMWF)
 TYPE(FPDSPHY) :: GFP_CHAR  !Charnock parameter (ECMWF)
 TYPE(FPDSPHY) :: GFP_BLH   !Height of boundary layer (ECMWF)
@@ -250,6 +283,9 @@ TYPE(FPDSPHY) :: GFP_O3C   !Third ozone profile (C one)
 TYPE(FPDSPHY) :: GFP_SPAR  !Surface PARadiation
 TYPE(FPDSPHY) :: GFP_SUVB  !Surface UV-B radiation
 TYPE(FPDSPHY) :: GFP_CAPE  !Conv.avail.potential energy
+TYPE(FPDSPHY) :: GFP_SPARC !Surface clear-sky PARadiation
+TYPE(FPDSPHY) :: GFP_STINC !TOA incident solar radiation 
+TYPE(FPDSPHY) :: GFP_VIMD  ! vertically integrated mass divergence
 
 ! Individual surface cumulated fluxes :
 

@@ -61,7 +61,7 @@ IF (LHOOK) CALL DR_HOOK('SUMPOUT',0,ZHOOK_HANDLE)
 if (noutput <= 0) then
   lloutp=.false.
 elseif (noutput == 1) then
-  if (myseta == 1.and.mysetb == 1) then
+  if (MYSETA == 1.and.MYSETB == 1) then
     lloutp=.true.
   else
     lloutp=.false.
@@ -71,7 +71,7 @@ else
 endif
 
 if (lloutp) then
-  write(clout,'(i3.3,a1,i2.2)') myseta,'_',mysetb
+  write(clout,'(i3.3,a1,i2.2)') MYSETA,'_',MYSETB
   open (unit=kulout, file='NODE.'//clout,action='write')
   loutput=.true.
   call date_and_time(cldateod,cltimeod,clzoneod,ivalues)

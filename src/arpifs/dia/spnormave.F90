@@ -69,9 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    Computes norm.
 !              --------------
 
-#ifdef SX4
 !CDIR NOVECTOR
-#endif
 IF (LHOOK) CALL DR_HOOK('SPNORMAVE',0,ZHOOK_HANDLE)
 CALL GSTATS(1950,0)
 PNORM(1:KLEVXG)=SUM(PMFG(1:KLEVXG,:),DIM=2)

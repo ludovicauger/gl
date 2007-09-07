@@ -221,17 +221,21 @@ DO JL = KIDIA, KFDIA
       ENDDO
     ENDDO
 
-    IF (ZTOTCC == 0.0_JPRB) THEN
-      DO JK=1,KLEV
-        ZFRCL(JK)=0.0_JPRB   
-      ENDDO
-    ELSE
-      DO JK=1,KLEV
-        ZFRCL(JK)=PFRCL(JL,JK)/ZTOTCC
-      ENDDO
-    ENDIF
+!    IF (ZTOTCC == 0.0_JPRB) THEN
+!      DO JK=1,KLEV
+!        ZFRCL(JK)=0.0_JPRB   
+!      ENDDO
+!    ELSE
+!      DO JK=1,KLEV
+!        ZFRCL(JK)=PFRCL(JL,JK)/ZTOTCC
+!      ENDDO
+!    ENDIF
 
 !  print *,'just before SRTM_SETCOEF'
+
+    ZFRCL(1:KLEV)=PFRCL(JL,1:KLEV)
+    ZCLEAR=0._JPRB
+    ZCLOUD=1._JPRB
 
     CALL SRTM_SETCOEF &
      & ( KLEV   , I_NMOL,&

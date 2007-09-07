@@ -1,4 +1,4 @@
-      PROGRAM BUFR_SCREEN_SSMI_1D     
+      PROGRAM BUFR_SCREEN_SSMI_1D        
       
       USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !      USE YOMLUN    ,ONLY : NULOUT, NULERR
@@ -46,12 +46,12 @@
       OPEN (10, FILE = 'scanbias.ssmi', FORM = 'FORMATTED', STATUS = 'OLD')  
       DO ISAT = 241, 249
          DO ICHAN = 1, 7
-	    READ (10,*) II, JJ, ZSCANBIAS (ISAT,ICHAN,:)
-	 ENDDO
+            READ (10,*) II, JJ, ZSCANBIAS (ISAT,ICHAN,:)
+         ENDDO
       ENDDO
       CLOSE (10)
       WRITE (*,*) 'Read SSM/I scan-bias corrections'
-                                                                       
+
 !*  set parameters for pre-screening
       ISSMI_LINE_THIN = 5
       ISSMI_FOV_THIN  = 5
@@ -106,12 +106,12 @@
                     ZLON  = VALUES ((IK-1)*IEL+12)
                     IFOV  = VALUES ((IK-1)*IEL+ 4)
                     ISCAN = VALUES ((IK-1)*IEL+ 3)
-		    ISAT  = VALUES ((IK-1)*IEL+ 1)
+                    ISAT  = VALUES ((IK-1)*IEL+ 1)
                     ISFC  = VALUES ((IK-1)*IEL+24)
                     
                     DO IC = 1, 7  
                        ZTB (IC) = VALUES ((IK-1)*IEL+15+(IC-1))
-		       VALUES ((IK-1)*IEL+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
+                       VALUES ((IK-1)*IEL+15+(IC-1)) = ZTB (IC) - ZSCANBIAS (ISAT,IC,IFOV)
                     ENDDO
                     
                     IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
@@ -123,7 +123,6 @@
                     &   MOD (ISCAN,ISSMI_LINE_THIN) == 0      .AND. &
                     &   MOD (IFOV ,ISSMI_FOV_THIN ) == 0) THEN         
 !                        VALUES((IK-1)*IEL+1) = 244
-
                         DO IE = 1, IEL
                            ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)
                         ENDDO

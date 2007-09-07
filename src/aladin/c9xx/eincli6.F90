@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG  ,&
  & NDGLG    ,NDLON  
-USE YOMDPHY  , ONLY : NCSS
+USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMPHY1  , ONLY : TMERGL
@@ -65,7 +65,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     D. Giard   97-11-07 : call to EGEO923
 !                           interpolation of SST with land-sea mask modified
 !                97-12-08 : relaxation fields equal to deep ones
-!                           NCSS=1 for ISBA
+!                           YSP_SBD%NLEVS=1 for ISBA
 !                97-12-12 : call to ECHK923
 !     E. BAZILE  98-03-03 : Fraction of sea in the final grid
 !                           in EINTER10 and some corrections.
@@ -86,6 +86,7 @@ USE YOMCLI   , ONLY : LIEEE    ,NPINT    ,NDATX    ,NDATY    ,&
 !     F. Taillefer 05-12-05 : add PPV923 to take the nearest point of the dataset
 !                             grid in case of nature conflict for Ts and Tp (fixed
 !                             values for Snow and Water)
+!     A.Bogatchev 06-10-13 : replace NCSS with YSP_SBD%NLEVS
 
 #endif
 
@@ -308,7 +309,7 @@ IF (.NOT.LSOLV) THEN
   LLWP=.FALSE.
   LLSN=.FALSE.
 ENDIF
-IF (LLTP.AND.NCSS > 1) THEN
+IF (LLTP.AND.YSP_SBD%NLEVS > 1) THEN
   WRITE(NULOUT,'('' SEVERAL TEMP. LAYERS IN SOIL : NOT CODED'')')
   LLTP=.FALSE.
 ENDIF

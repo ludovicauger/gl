@@ -3,16 +3,17 @@ CONTAINS
 SUBROUTINE SURFPP_CTL( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
  & , PTSTEP &
 ! input
- & , PFRTI, PTSKTIP1, PAHFLTI, PG0TI, PSTRTULEV, PSTRTVLEV, PTSKM1M &
+ & , PFRTI, PAHFLTI, PG0TI, PSTRTULEV, PSTRTVLEV, PTSKM1M &
  & , PUMLEV, PVMLEV, PQMLEV, PGEOMLEV, PCPTSPP ,PCPTGZLEV &
  & , PAPHMS, PZ0MW, PZ0HW, PZ0QW, PZDL, PQSAPP, PBLEND, PFBLEND, PBUOM &
- & , PZ0M, PEVAPSNW, PUCURR, PVCURR &
+ & , PZ0M, PEVAPSNW, PSSRFLTI, PSLRFL, PSST &
+ & , PUCURR, PVCURR &
 ! updated
- & , PAHFSTI, PEVAPTI, PTSKE1 &
+ & , PAHFSTI, PEVAPTI, PTSKE1, PTSKTIP1 &
 ! output
  & , PDIFTSLEV, PDIFTQLEV, PUSTRTI, PVSTRTI, PTSKTI, PAHFLEV, PAHFLSB, PFWSB  &
  & , PU10M, PV10M, PT2M, PD2M, PQ2M &
- & , PMEAN, PGUST, PZIDLWV &
+ & , PGUST, PZIDLWV &
 ! output DDH
  & , PDHTLS &
  & )
@@ -20,10 +21,13 @@ SUBROUTINE SURFPP_CTL( KIDIA,KFDIA,KLON,KTILES, KDHVTLS, KDHFTLS &
 USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
-USE YOS_CST   ,ONLY : RLSTT
+USE YOS_EXC   ,ONLY : LEOCWA, LEOCCO
+USE YOS_CST   ,ONLY : RLSTT, RD, RETV
+USE YOS_EXC   ,ONLY : REPUST
 
 USE SPPCFL_MOD
 USE SPPGUST_MOD
+USE VOSKIN_MOD
 
 #ifdef DOC
 !------------------------------------------------------------------------
@@ -43,7 +47,7 @@ USE SPPGUST_MOD
 
 !  REVISION HISTORY:
 !    05-01-2006    T. Stockdale   ocean surface currents
-
+!    A. Beljaars      ECMWF Feb 2006  Revised gust to accomodate stochastic physics
 
 !  INTERFACE: 
 
@@ -63,7 +67,6 @@ USE SPPGUST_MOD
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
 !            3 : WET SKIN               7 : SNOW UNDER HIGH-VEG
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
-!      PTSKTIP1  :  Tile skin temperature, t+1                       K
 !      PAHFLTI   :  Surface latent heat flux                         Wm-2
 !      PG0TI     :  Surface ground heat flux                         W/m2
 !      PSTRTULEV :  TURBULENT FLUX OF U-MOMEMTUM                     kg/(m*s2)
@@ -86,6 +89,9 @@ USE SPPGUST_MOD
 !      PBUOM     :  Buoyancy flux, for post-processing of gustiness  ????
 !      PZ0M     :    AERODYNAMIC ROUGHNESS LENGTH                    m
 !      PEVAPSNW :    Evaporation from snow under forest              kgm-2s-1
+!      PSSRFLTI  :  NET SOLAR RADIATION AT THE SURFACE, TILED        Wm-2
+!      PSLRFL    :  NET THERMAL RADIATION AT THE SURFACE             Wm-2
+!      PSST      :  Sea surface temperatute                          K
 !      PUCURR    :  U component of ocean surface current             m/s
 !      PVCURR    :  V component of ocean surface current             m/s
 
@@ -93,6 +99,7 @@ USE SPPGUST_MOD
 !      PAHFSTI   :  SURFACE SENSIBLE HEAT FLUX                       W/m2
 !      PEVAPTI   :  SURFACE MOISTURE FLUX                            kg/m2/s
 !      PTSKE1    :  SKIN TEMPERATURE TENDENCY                        K/s
+!      PTSKTIP1  :  Tile skin temperature, t+1                       K
 
 !    Reals (Out):
 !      PDIFTSLEV :  TURBULENT FLUX OF HEAT                           J/(m2*s)
@@ -108,7 +115,6 @@ USE SPPGUST_MOD
 !      PT2M      :  TEMPERATURE AT 2M                                K
 !      PD2M      :  DEW POINT TEMPERATURE AT 2M                      K
 !      PQ2M      :  SPECIFIC HUMIDITY AT 2M                          kg/kg
-!      PMEAN     :  AREA AVERAGED WIND SP. AT 10 M INT. FROM KLEV    m/s
 !      PGUST     :  GUST AT 10 M                                     m/s
 !      PZIDLWV   :  Zi/L used for gustiness in wave model         -
 !                  (NOTE: Positive values of Zi/L are set to ZERO)
@@ -121,6 +127,7 @@ USE SPPGUST_MOD
 !     ** SURFPP_CTL CALLS SUCCESSIVELY:
 !         *SPPCFL*
 !         *SPPGUST*
+!         *VOSKIN*
 
 !  DOCUMENTATION:
 !    See Physics Volume of IFS documentation
@@ -140,7 +147,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDHVTLS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDHFTLS
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(:,:)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSKTIP1(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAHFLTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PG0TI(:,:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRTULEV(:)
@@ -163,11 +169,15 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PFBLEND(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUOM(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZ0M(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVAPSNW(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFLTI(:,:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(:)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSST(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUCURR(:)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCURR(:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PAHFSTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVAPTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKE1(:)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSKTIP1(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTSLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIFTQLEV(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUSTRTI(:,:)
@@ -181,7 +191,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV10M(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD2M(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ2M(:) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMEAN(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGUST(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZIDLWV(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:) 
@@ -190,8 +199,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTLS(:,:,:)
 
 INTEGER(KIND=JPIM) :: JTILE, JL
 
-REAL(KIND=JPRB) :: ZTSK(KLON), ZAHFSM(KLON),ZEVAPM(KLON)
-REAL(KIND=JPRB) :: ZRTMST
+REAL(KIND=JPRB) :: ZTSK(KLON),ZAHFSM(KLON),ZEVAPM(KLON),ZUSTAR(KLON)
+REAL(KIND=JPRB) :: ZRTMST,ZRHO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SURFPP_CTL_MOD:SURFPP_CTL',0,ZHOOK_HANDLE)
@@ -204,12 +213,10 @@ ZRTMST      = 1.0_JPRB/PTSTEP    ! optimization
 !*         1.1  SURFACE FLUXES OF HEAT AND MOISTURE FOR THE 
 !*              DIFFERENT TILES AND THE MEAN OVER TILES
 
-ZTSK  (KIDIA:KFDIA) = 0.0_JPRB
 ZAHFSM(KIDIA:KFDIA) = 0.0_JPRB
 ZEVAPM(KIDIA:KFDIA) = 0.0_JPRB
 DO JTILE=1,KTILES
   DO JL=KIDIA,KFDIA
-    ZTSK(JL)=ZTSK(JL)+PFRTI(JL,JTILE)*PTSKTIP1(JL,JTILE)
     ZAHFSM(JL)=ZAHFSM(JL)+PFRTI(JL,JTILE)*PAHFSTI(JL,JTILE)
     ZEVAPM(JL)=ZEVAPM(JL)+PFRTI(JL,JTILE)*PEVAPTI(JL,JTILE)
   ENDDO
@@ -227,9 +234,6 @@ DO JTILE=1,KTILES
     IF (PFRTI(JL,JTILE) == 0._JPRB) THEN
       PAHFSTI(JL,JTILE)=ZAHFSM(JL)
       PEVAPTI(JL,JTILE)=ZEVAPM(JL)
-      PTSKTI(JL,JTILE)=ZTSK(JL)
-    ELSE
-      PTSKTI(JL,JTILE)=PTSKTIP1(JL,JTILE)
     ENDIF
   ENDDO
 ENDDO
@@ -253,7 +257,8 @@ DO JL=KIDIA,KFDIA
 ENDDO
 
 DO JL=KIDIA,KFDIA
-  PTSKE1(JL) = PTSKE1(JL) + ( ZTSK(JL) - PTSKM1M(JL) ) * ZRTMST
+  ZRHO = PAPHMS(JL)/( RD*PTSKM1M(JL)*(1.0_JPRB+RETV*PQMLEV(JL)) )
+  ZUSTAR(JL)=MAX(REPUST,SQRT(SQRT(PSTRTULEV(JL)**2+PSTRTVLEV(JL)**2)/ZRHO))
 ENDDO
 
 !      2. Post-processing of weather parameters
@@ -269,9 +274,47 @@ CALL SPPCFL(KIDIA,KFDIA,KLON &
 !         -----------------------------
 
 CALL SPPGUST(KIDIA,KFDIA,KLON &
- & , PUMLEV, PVMLEV, PGEOMLEV &
- & , PZ0M, PZDL, PBUOM, PUCURR, PVCURR &
- & , PMEAN ,PGUST, PZIDLWV )
+ & , PZ0M, PBUOM, ZUSTAR, PU10M, PV10M &
+ & , PGUST, PZIDLWV )
+
+!         4. SKIN LAYER 
+!            ---- -----
+
+!         4.1 OCEAN SKIN EFFECTS I.E. TILE 1 ONLY
+ 
+IF (LEOCWA .OR. LEOCCO) THEN                 
+  CALL VOSKIN(KIDIA,KFDIA,KLON,&
+   & PTSTEP,&
+   & PSSRFLTI(:,1) ,PSLRFL ,PAHFSTI(:,1),PAHFLTI(:,1),&
+   & PUSTRTI(:,1),PVSTRTI(:,1),&
+   & PU10M,PV10M,PTSKTI(:,1),PSST,&
+   & PTSKTIP1(:,1) )  
+ENDIF
+
+!         4.2 SKIN TEMPERATURE AVERAGING OVER TILES 
+
+ZTSK(KIDIA:KFDIA)=0.0_JPRB
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    ZTSK(JL)=ZTSK(JL)+PFRTI(JL,JTILE)*PTSKTIP1(JL,JTILE)
+  ENDDO
+ENDDO
+
+DO JTILE=1,KTILES
+  DO JL=KIDIA,KFDIA
+    IF (PFRTI(JL,JTILE) == 0._JPRB) THEN
+      PTSKTI(JL,JTILE)=ZTSK(JL)
+    ELSE
+      PTSKTI(JL,JTILE)=PTSKTIP1(JL,JTILE)
+    ENDIF
+  ENDDO
+ENDDO
+
+!         4.3 SKIN LAYER TENDENCY 
+
+DO JL=KIDIA,KFDIA
+  PTSKE1(JL) = PTSKE1(JL) + ( ZTSK(JL) - PTSKM1M(JL) ) * ZRTMST
+ENDDO
 
 IF (LHOOK) CALL DR_HOOK('SURFPP_CTL_MOD:SURFPP_CTL',1,ZHOOK_HANDLE)
 CONTAINS

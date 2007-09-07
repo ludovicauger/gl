@@ -6,7 +6,6 @@ SUBROUTINE IRCVGPFFP(PRCV,PFLD,KPARAM,KLEVEL,KRCV)
 !     Purpose.
 !     --------
 ! receive this processors part of a distributed input grid point field 
-! as per the NPRGPNS/NPRGPEW distribution.
 
 !**   Interface.
 !     ----------

@@ -18,6 +18,7 @@ pcma_3_driver(int method, /* ignored */
   int lenactive;
   unsigned int *packed_data = NULL;
   int hdrlen = PCMA_HDRLEN;
+  DRHOOK_START(pcma_3_driver);
 
   replen = lencma;
   chunk = replen - 1; /* Report w/o length information */
@@ -77,6 +78,7 @@ pcma_3_driver(int method, /* ignored */
   /* finish: */
   FREE(packed_data);
 
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -99,6 +101,7 @@ upcma_3_driver(int method,
 {
   int rc = 0;
   int replen;
+  DRHOOK_START(upcma_3_driver);
 
   replen = lencma;
   if (fp_out) { /* backward compatibility */
@@ -138,5 +141,6 @@ upcma_3_driver(int method,
   if (fp_out) (void) fwrite(cma, sizeof(double), lencma, fp_out);
 
  finish:
+  DRHOOK_END(0);
   return rc;
 }

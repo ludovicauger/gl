@@ -26,6 +26,7 @@ CREATE VIEW robody_traj AS
          fg_error,    // r/o
          pers_error,                   // r/o
          obsvalue UPDATED,             // possibly updated (twin exp)
+         tbvalue,                      // r/o
          press, press_rl,              // r/o
          biascorr UPDATED,                         // possibly updated
          tcwv_fg, 

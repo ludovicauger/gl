@@ -6,20 +6,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NDGLG    ,NDGNH    ,NDGSAG   ,NDGENG   ,&
  & NDLON    ,NFLEVG   ,NSMAX    ,NSEFRE   ,&
  & NSPEC    ,NSPEC2   ,NS3D     ,NS2D  
-USE YOMDPHY  , ONLY : NVOC     ,NVSO     ,NVEG     ,NVSC     ,&
- & NVSG     ,NVRS     ,NVWV     ,NVXP     ,NVXP2    ,&
- & NCOC     ,NCSS     ,NCSV     ,NCSN     ,NCWV     ,&
- & NCXP     ,NVSF     ,NVCLIP  
 USE YOMCT0   , ONLY : CNMEXP   ,NCONF
 USE YOMCST   , ONLY : RG       ,R
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM   ,NPOSSH   ,NINISH   
 USE YOMGEM   , ONLY : NLOENG   ,NHTYP    ,NGPTOTG
 USE YOMLAP   , ONLY : NVALUE   ,RLAPIN
-USE YOMPHYDS , ONLY : COCEAN   ,CSOILB   ,CVEGET   ,CSNOWC   ,&
- & CSNOWG   ,CRESVR   ,CWAVES   ,CEXTRP   ,CXTRP2   ,&
- & CVARSF   ,CVCLIP   ,NOCEANGB ,NSOILBGB ,NVEGETGB ,&
- & NSNOWCGB ,NSNOWGGB ,NRESVRGB ,NWAVESGB ,NEXTRPGB ,&
- & NXTRP2GB ,NVARSFGB ,NVCLIPGB  
+USE SURFACE_FIELDS, ONLY : &
+ & YSP_SB, YSP_SBD, YSP_SG, YSP_SGD, YSP_RR, YSP_RRD, &
+ & YSD_WS, YSD_WSD, YSP_EP, YSP_EPD, YSP_X2, YSP_X2D,&
+ & YSD_VF, YSD_VFD, YSD_VP, YSD_VPD
+
 USE YOMGRB   , ONLY : NGRBSWL1 ,NGRBSD   ,NGRBSDOR ,NGRBSWL2 ,&
  & NGRBSR   ,NGRBSWL3 ,NGRBSRC  ,NGRBSWL4, NGRBCVL ,&
  & NGRBCVH  , NGRBTVL, NGRBTVH  
@@ -834,150 +830,107 @@ DO JFILN=1,JPFILN
 
       IOK=0
 
-! ocean.
-
-      DO JC=1,NCOC
-        DO JV=1,NVOC
-          IF(COCEAN(JC,JV) /= ' '.AND.NOCEANGB(JC,JV) == IPARAM) THEN
-            IOK=1
-            LLOUTFS=.FALSE.
-            CLPREF=COCEAN(JC,JV)(1:4)
-            INIVEAU=0
-            CLSUFF=COCEAN(JC,JV)(5:)
-          ENDIF
-        ENDDO
-      ENDDO
-
 ! soilb.
 
-      DO JC=1,NCSS
-        DO JV=1,NVSO
-          IF(CSOILB(JC,JV) /= ' '.AND.NSOILBGB(JC,JV) == IPARAM) THEN
+      DO JC=1,YSP_SBD%NLEVS
+        DO JV=1,YSP_SBD%NUMFLDS
+          IF(YSP_SB%YSB(JV)%CNAME(JC) /= ' '.AND.YSP_SB%YSB(JV)%IGRBCODE(JC) == IPARAM) THEN
             IOK=1
             LLOUTFS=.FALSE.
-            CLPREF=CSOILB(JC,JV)(1:4)
+            CLPREF=YSP_SB%YSB(JV)%CNAME(JC)(1:4)
             INIVEAU=0
-            CLSUFF=CSOILB(JC,JV)(5:)
-          ENDIF
-        ENDDO
-      ENDDO
-
-! veget.
-      DO JC=1,NCSV
-        DO JV=1,NVEG
-          IF(CVEGET(JC,JV) /= ' '.AND.NVEGETGB(JC,JV) == IPARAM) THEN
-            IOK=1
-            LLOUTFS=.FALSE.
-            CLPREF=CVEGET(JC,JV)(1:4)
-            INIVEAU=0
-            CLSUFF=CVEGET(JC,JV)(5:)
-            IF (LLCLIM) THEN
-              LLWRIF=.FALSE.
-            ENDIF
-          ENDIF
-        ENDDO
-      ENDDO
-! snowc.
-
-      DO JC=1,NCSN
-        DO JV=1,NVSC
-          IF(CSNOWC(JC,JV) /= ' '.AND.NSNOWCGB(JC,JV) == IPARAM) THEN
-            IOK=1
-            LLOUTFS=.FALSE.
-            CLPREF=CSNOWC(JC,JV)(1:4)
-            INIVEAU=0
-            CLSUFF=CSNOWC(JC,JV)(5:)
+            CLSUFF=YSP_SB%YSB(JV)%CNAME(JC)(5:)
           ENDIF
         ENDDO
       ENDDO
 
 ! snowg.
 
-      DO JV=1,NVSG
-        IF(CSNOWG(JV) /= ' '.AND.NSNOWGGB(JV) == IPARAM) THEN
+      DO JV=1,YSP_SGD%NUMFLDS
+        IF(YSP_SG%YSG(JV)%CNAME /= ' '.AND.YSP_SG%YSG(JV)%IGRBCODE == IPARAM) THEN
           IOK=1
           LLOUTFS=.FALSE.
-          CLPREF=CSNOWG(JV)(1:4)
+          CLPREF=YSP_SG%YSG(JV)%CNAME(1:4)
           INIVEAU=0
-          CLSUFF=CSNOWG(JV)(5:)
+          CLSUFF=YSP_SG%YSG(JV)%CNAME(5:)
         ENDIF
       ENDDO
 
 ! resvr.
 
-      DO JV=1,NVRS
-        IF(CRESVR(JV) /= ' '.AND.NRESVRGB(JV) == IPARAM) THEN
+      DO JV=1,YSP_RRD%NUMFLDS
+        IF(YSP_RR%YRR(JV)%CNAME /= ' '.AND.YSP_RR%YRR(JV)%IGRBCODE == IPARAM) THEN
           IOK=1
           LLOUTFS=.FALSE.
-          CLPREF=CRESVR(JV)(1:4)
+          CLPREF=YSP_RR%YRR(JV)%CNAME(1:4)
           INIVEAU=0
-          CLSUFF=CRESVR(JV)(5:)
+          CLSUFF=YSP_RR%YRR(JV)%CNAME(5:)
         ENDIF
       ENDDO
 
-! waves.
-
-      DO JC=1,NCWV
-        DO JV=1,NVWV
-          IF(CWAVES(JC,JV) /= ' '.AND.NWAVESGB(JC,JV) == IPARAM) THEN
-            IOK=1
-            LLOUTFS=.FALSE.
-            CLPREF=CWAVES(JC,JV)(1:4)
-            INIVEAU=0
-            CLSUFF=CWAVES(JC,JV)(5:)
-          ENDIF
-        ENDDO
-      ENDDO
 
 ! extrp.
 
-      DO JC=1,NCXP
-        DO JV=1,NVXP
-          IF(CEXTRP(JC,JV) /= ' '.AND.NEXTRPGB(JC,JV) == IPARAM) THEN
+      DO JC=1,YSP_EPD%NLEVS
+        DO JV=1,YSP_EPD%NUMFLDS
+          IF(YSP_EP%YEP(JV)%CNAME(JC) /= ' '.AND. YSP_EP%YEP(JV)%IGRBCODE(JC) == IPARAM) THEN
             IOK=1
             LLOUTFS=.FALSE.
-            CLPREF=CEXTRP(JC,JV)(1:4)
+            CLPREF=YSP_EP%YEP(JV)%CNAME(JC)(1:4)
             INIVEAU=0
-            CLSUFF=CEXTRP(JC,JV)(5:)
+            CLSUFF=YSP_EP%YEP(JV)%CNAME(JC)(5:)
           ENDIF
         ENDDO
       ENDDO
 
 ! xtrp2.
 
-      DO JV=1,NVXP2
-        IF(CXTRP2(JV) /= ' '.AND.NXTRP2GB(JV) == IPARAM) THEN
+      DO JV=1,YSP_X2D%NUMFLDS
+        IF(YSP_X2%YX2(JV)%CNAME /= ' ' .AND. YSP_X2%YX2(JV)%IGRBCODE == IPARAM) THEN
           IOK=1
           LLOUTFS=.FALSE.
-          CLPREF=CXTRP2(JV)(1:4)
+          CLPREF=YSP_X2%YX2(JV)%CNAME(1:4)
           INIVEAU=0
-          CLSUFF=CXTRP2(JV)(5:)
+          CLSUFF=YSP_X2%YX2(JV)%CNAME(5:)
         ENDIF
       ENDDO
 
 ! varsf.
 
-      DO JV=1,NVSF
-        IF(CVARSF(JV) /= ' '.AND.NVARSFGB(JV) == IPARAM) THEN
+      DO JV=1,YSD_VFD%NUMFLDS
+        IF(YSD_VF%YVF(JV)%CNAME /= ' '.AND. YSD_VF%YVF(JV)%IGRBCODE == IPARAM) THEN
           IOK=1
           LLOUTFS=.FALSE.
-          CLPREF=CVARSF(JV)(1:4)
+          CLPREF=YSD_VF%YVF(JV)%CNAME(1:4)
           INIVEAU=0
-          CLSUFF=CVARSF(JV)(5:)
+          CLSUFF=YSD_VF%YVF(JV)%CNAME(5:)
         ENDIF
       ENDDO
 
 ! vclip.
 
-      DO JV=1,NVCLIP
-        IF(CVCLIP(JV) /= ' '.AND.NVCLIPGB(JV) == IPARAM) THEN
+      DO JV=1,YSD_VPD%NUMFLDS
+        IF(YSD_VP%YVP(JV)%CNAME /= ' '.AND. YSD_VP%YVP(JV)%IGRBCODE == IPARAM) THEN
           IOK=1
           LLOUTFS=.FALSE.
-          CLPREF=CVCLIP(JV)(1:4)
+          CLPREF=YSD_VP%YVP(JV)%CNAME(1:4)
           INIVEAU=0
-          CLSUFF=CVCLIP(JV)(5:)
+          CLSUFF=YSD_VP%YVP(JV)%CNAME(5:)
         ENDIF
       ENDDO
+
+! waves.
+
+      DO JV=1,YSD_WSD%NUMFLDS
+        IF(YSD_WS%YWS(JV)%CNAME /= ' '.AND. YSD_WS%YWS(JV)%IGRBCODE == IPARAM) THEN
+          IOK=1
+          LLOUTFS=.FALSE.
+          CLPREF=YSD_WS%YWS(JV)%CNAME(1:4)
+          INIVEAU=0
+          CLSUFF=YSD_WS%YWS(JV)%CNAME(5:)
+        ENDIF
+      ENDDO
+
       IF(IOK == 0) THEN
 
 ! Unattended parameter.
@@ -1178,7 +1131,13 @@ DO JFILN=1,JPFILN
 ENDDO   ! end of work on each GRIB file
 
 IF (.NOT.LLLSM) THEN
-  CALL ABOR1('CPREP1: NO LAND/SEA MASK IN GRIB FILE')
+  IF (.NOT. LLCONTROL) THEN
+    WRITE(NULOUT,*) 'WARNING: NO LAND/SEA MASK IN GRIB FILE!!!'
+    WRITE(NULOUT,*) 'ALL POINTS ARE SEA POINTS!!!'
+    ZFALSM(1:NGPTOTG)=0._JPRB
+  ELSE
+    CALL ABOR1('CPREP1: NO LAND/SEA MASK IN GRIB FILE')
+  ENDIF
 ENDIF
 
 IF (LLCLIM) THEN ! ** Working simply whith climatological fields

@@ -123,6 +123,7 @@ unpack()
 	     NULL, 0, 1, /* No index, idxlen=0, fill_zeroth_cma=1 */
 	     NULL, 0, /* No in-core CMA available */
 	     NULL,
+	     NULL,
 	     &bytes_in, &bytes_out); /* Bytes in/out count */
 
   if (rc == 0) {
@@ -180,7 +181,7 @@ KiloMegaGiga(char *s)
 
 
 
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
   int c;
   int errflg = 0;
@@ -336,7 +337,7 @@ main(int argc, char *argv[])
 
   if (errflg) {
     fprintf(stderr,"%s\n",packing ? USAGE_PCMA : USAGE_UPCMA);
-    exit(errflg);
+    return(errflg);
   }
 
   if (verbose) {
@@ -366,5 +367,5 @@ main(int argc, char *argv[])
     FCLOSE(fp_out);
   }
 
-  exit(errflg);
+  return(errflg);
 }

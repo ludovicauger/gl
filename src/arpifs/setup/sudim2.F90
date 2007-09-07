@@ -26,10 +26,8 @@ USE YOMDIMT  , ONLY : NPROMT
 USE YOMLUN   , ONLY : NULOUT   
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV   ,&
  & LSLAG    ,LTWOTL   ,LFPOS    ,&
- & LNHDYN   ,LOBS     ,LELAM    ,&
+ & LNHDYN   ,LELAM    ,&
  & LRUBC    ,LVERCOR
-USE YOMVAR   , ONLY : LVARBC
-USE YOMVARBC , ONLY : NOBPARAM
 USE YOMPHY   , ONLY : LMPHYS   
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY   
 USE YOMMP    , ONLY : MYSETV   ,NUMLL    ,NPSURF   ,NPSP
@@ -41,8 +39,6 @@ USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCC, &
                     & NGRBGP2, NGRBGP3
 USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YA
-USE YOMCVA   , ONLY : NVA3SP, NVA3GP, NVA3D, NVA2D, NVA1D, NVAPARAM
-USE YOMJG    , ONLY : N_SPJB_VARS, SPJB_VARS_INFO
 USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 
 #ifdef DOC
@@ -246,6 +242,7 @@ USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 !   Modified 01-2005 M.Janiskova : NFGNEWC for stat.cloud scheme
 !   Modified by C. Temperton : 04-01-21 Fix for SWE
 !        Y.Tremolet    27-Jul-2004 Model error setup
+!        R.Engelen     20-Jul-2005 Add greenhouse gases
 !   20-Feb-2005 J. Vivoda     GWADV scheme for PC_FULL (d3,d4)
 ! End Modifications
 !-------------------------------------------------------------------------------
@@ -255,7 +252,7 @@ USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: IAL1, IAL2, IDLSUR, IFD2DD, IFD2DU, &
- & ILEVPP, IPRUSED, IREST, IWIND, JJ, II, JROCB, JFIELD
+ & ILEVPP, IPRUSED, IREST, IWIND, JJ, II, JROCB
 
 LOGICAL :: LL2D, LLAEQB,  LLGRID, LLSHW, LLVEQ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -263,7 +260,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "suvarbc.intfb.h"
 #include "suedim.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -607,56 +603,6 @@ WRITE(NULOUT,'('' NCMAX ='',I6,&
  & NCMAX ,NXMAX ,NXPECG ,NTMAX  
 WRITE(NULOUT,'('' NPSURF '')')
 WRITE(UNIT=NULOUT,FMT='(20(1X,I4))')(NPSURF(JJ),JJ=1,NPRTRV)
-
-! ------------------------------------------------------------------
-! Number of fields in control variable
-! ------------------------------------------------------------------
-
-!-- The Jb setup defines NVA3D, etc.
-
-NVA3D=0
-NVA3SP=0
-NVA3GP=0
-NVA2D=0
-DO JFIELD=1,N_SPJB_VARS
-  IF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA2) THEN
-    NVA2D=NVA2D+1
-  ELSEIF (SPJB_VARS_INFO(JFIELD)%L_IN_SPA3) THEN
-    NVA3D =NVA3D +1
-    NVA3SP=NVA3SP+1
-  ELSEIF (SPJB_VARS_INFO(JFIELD)%L_IN_SPGFL) THEN
-    NVA3D =NVA3D +1
-    NVA3SP=NVA3SP+1
-  ELSEIF (SPJB_VARS_INFO(JFIELD)%L_IN_GPGFL) THEN
-    NVA3D =NVA3D +1
-    NVA3GP=NVA3GP+1
-  ELSE
-    CALL ABOR1 ('THIS SHOULD NEVER HAPPEN')
-  ENDIF
-ENDDO
-
-IF (LELAM) THEN
-!cf count for mean U and V in TL/AD models inside control of LAM
-  NVA1D=2
-ELSE
-  NVA1D=0
-ENDIF
-
-WRITE(NULOUT,*)'SUDIM2: NVA3SP,NVA3GP,NVA3D=',NVA3SP,NVA3GP,NVA3D
-WRITE(NULOUT,*)'SUDIM2: NVA2D=',NVA2D
-
-! Set up for variational bias correction. For now, do not allow
-! any other parameters to be part of the control vector.
-
-IF (LOBS .AND. LVARBC) THEN
-
-  IF (NVAPARAM/=0) &
-   & CALL ABOR1('SUDIM2: Only bias parameters allowed for now..')  
-  CALL SUVARBC
-  NVAPARAM = NOBPARAM
-  IF (NOBPARAM==0) LVARBC = .false.
-
-ENDIF
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUDIM2',1,ZHOOK_HANDLE)

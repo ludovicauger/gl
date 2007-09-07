@@ -2,6 +2,7 @@
 /* var.c */
 
 #include "odb.h"
+#include "cdrhook.h"
 
 /* Routines to maintain SET-variables via hashing */
 
@@ -61,25 +62,27 @@ Hash(const char *dbname,
 PRIVATE void
 HashInit()
 {
-  coml_set_lockid_(&VAR_mylock);
   if (!VAR_hashtable) {
-    char *p = getenv("ODB_VAR_HASHSIZE");
-    if (p) {
-      VAR_hashsize = atoi(p);
-      if (VAR_hashsize <= 0) VAR_hashsize = VAR_HASHSIZE;
-    }
-    else
-      VAR_hashsize = VAR_HASHSIZE;
-    {
+    coml_set_lockid_(&VAR_mylock);
+    if (!VAR_hashtable) {
+      VAR_Hash_Table **tmp_VAR_hashtable = NULL;
       int inumt = get_max_threads_();
       int it;
-      ALLOC(VAR_hashtable, inumt + 1); /* entries 0 for TABLEs, 1..inumt for VIEWs */
-      for (it = 0; it <= inumt ; it++) {
-	CALLOC(VAR_hashtable[it], VAR_hashsize);
+      char *p = getenv("ODB_VAR_HASHSIZE");
+      if (p) {
+	VAR_hashsize = atoi(p);
+	if (VAR_hashsize <= 0) VAR_hashsize = VAR_HASHSIZE;
       }
+      else
+	VAR_hashsize = VAR_HASHSIZE;
+      ALLOC(tmp_VAR_hashtable, inumt + 1); /* entries 0 for TABLEs, 1..inumt for VIEWs */
+      for (it = 0; it <= inumt ; it++) {
+	CALLOC(tmp_VAR_hashtable[it], VAR_hashsize);
+      }
+      VAR_hashtable = tmp_VAR_hashtable;
     }
+    coml_unset_lockid_(&VAR_mylock);
   }
-  coml_unset_lockid_(&VAR_mylock);
 }
 
 PRIVATE VAR_Hash_Table *
@@ -98,7 +101,8 @@ NewEntry(void)
 PUBLIC void
 init_VAR_lock()
 {
-  coml_init_lockid_(&VAR_mylock);
+  INIT_LOCKID_WITH_NAME(&VAR_mylock,"var.c:VAR_mylock");
+  HashInit();
 }
 
 /*--- Add/register variable ---*/
@@ -113,15 +117,13 @@ ODB_add_var(const char *dbname,
   int found = 0;
   uint index;
   VAR_Hash_Table *p;
+  DRHOOK_START(ODB_add_var);
 
-  if (!dbname || !symbol) return;
+  if (!dbname || !symbol) goto finish;
 
   if (!viewname) it = 0; /* make sure TABLEs are "non-threaded" */
 
-  if (!VAR_hashtable) HashInit();
-
   index = Hash(dbname,symbol,viewname);
-
   p = &VAR_hashtable[it][index];
 
   found = 0;
@@ -129,16 +131,15 @@ ODB_add_var(const char *dbname,
     if (strequ(p->symbol, symbol) && strequ(p->dbname, dbname) &&
 	(!viewname || strequ(p->viewname, viewname))) {
       p->value = value;
-      found++;
+      ++found;
+      break;
     }
 
     if (p->collision) 
       p = p->collision;
     else {
-      if (!found) {
-	p->collision = NewEntry();
-	p = p->collision;
-      }
+      p->collision = NewEntry();
+      p = p->collision;
       break;
     }
   } /* while (p && p->symbol) */
@@ -152,29 +153,33 @@ ODB_add_var(const char *dbname,
     if (do_trace) {
       ODB_Trace TracE;
       TracE.handle = -1;
-      TracE.msglen = 256;
+      TracE.msglen = 512;
       TracE.msg = NULL;
       ALLOC(TracE.msg, TracE.msglen);
       TracE.numargs = 0; 
       TracE.mode = -1;
       if (p->viewname) {
-	sprintf(TracE.msg,
+	snprintf(TracE.msg, TracE.msglen,
 		"Added '%s', value=%.15g, db=%s, [%s], it=%d : hash#%d",
 		p->symbol, p->value,
 		p->dbname, p->viewname, it, index);
       }
       else {
-	sprintf(TracE.msg,
+	snprintf(TracE.msg, TracE.msglen,
 		"Added '%s', value=%.15g, db=%s, it=%d : hash#%d",
 		p->symbol, p->value,
 		p->dbname, it, index);
       }
+
       codb_trace_(&TracE.handle, &TracE.mode,
 		  TracE.msg, TracE.args, 
 		  &TracE.numargs, TracE.msglen);
       FREE(TracE.msg);
     } /* if (do_trace) */
   }
+
+ finish:
+  DRHOOK_END(0);
 }
 
 /*--- Change the value of variable ---*/
@@ -193,10 +198,11 @@ ODB_alter_var(const char   *dbname,
   VAR_Hash_Table *p;
   FILE *do_trace = ODB_trace_fp();
   ODB_Trace TracE;
+  DRHOOK_START(ODB_alter_var);
 
   if (do_trace) {
     TracE.handle = -1;
-    TracE.msglen = 256;
+    TracE.msglen = 512;
     TracE.msg = NULL;
     ALLOC(TracE.msg, TracE.msglen);
     TracE.numargs = 0; 
@@ -207,10 +213,7 @@ ODB_alter_var(const char   *dbname,
 
   if (!viewname) it = 0; /* make sure TABLEs are "non-threaded" */
 
-  if (!VAR_hashtable) HashInit();
-
   index = Hash(dbname,symbol,viewname);
-
   p = &VAR_hashtable[it][index];
 
   while (p && p->symbol) {
@@ -220,14 +223,14 @@ ODB_alter_var(const char   *dbname,
       if (newvalue) {
 	if (do_trace) {
 	  if (p->viewname) {
-	    sprintf(TracE.msg,
+	    snprintf(TracE.msg, TracE.msglen,
 		    "'%s', db=%s, (old,new)=(%.15g,%.15g) [%s] it=%d : hash#%d",
 		    p->symbol, p->dbname, 
 		    p->value, *newvalue,
 		    p->viewname, it, index);
 	  }
 	  else {
-	    sprintf(TracE.msg,
+	    snprintf(TracE.msg, TracE.msglen,
 		    "'%s', db=%s, (old,new)=(%.15g,%.15g) it=%d : hash#%d",
 		    p->symbol, p->dbname, 
 		    p->value, *newvalue,
@@ -271,11 +274,12 @@ ODB_alter_var(const char   *dbname,
     }
     addr = ODB_alter_var(dbname, symbol, viewname, it, newvalue, oldvalue, ++recur);
     coml_unset_lockid_(&VAR_mylock);
-  } /* if (!addr && *symbol == '$') */
+  } /* if (!addr && *symbol == '$' && recur == 0) */
 
  finish:
   if (do_trace) FREE(TracE.msg);
 
+  DRHOOK_END(0);
   return addr;
 }
 
@@ -290,15 +294,13 @@ ODB_getaddr_var(const char   *dbname,
   double *addr = NULL;
   uint index;
   VAR_Hash_Table *p;
+  DRHOOK_START(ODB_getaddr_var);
 
   if (!dbname || !symbol) goto finish;
 
   if (!viewname) it = 0; /* make sure TABLEs are "non-threaded" */
 
-  if (!VAR_hashtable) HashInit();
-
   index = Hash(dbname,symbol,viewname);
-
   p = &VAR_hashtable[it][index];
 
   while (p && p->symbol) {
@@ -312,14 +314,15 @@ ODB_getaddr_var(const char   *dbname,
 	  addr = &p->value;
 	}
       }
-      /* One appropriately found address is enough 
-         No coherence across views (with the same variable name) is needed */
+      /* One appropriately found address is enough. 
+         No coherence is needed across the views (over the same symbol name) */
       if (addr) break;
     }
     p = p->collision;
   } /* while (p && p->symbol) */
 
  finish:
+  DRHOOK_END(0);
   return addr;
 }
 

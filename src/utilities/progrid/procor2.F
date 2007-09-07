@@ -70,6 +70,8 @@
 !       18/01/2006  modif rayonnement ciel clair lien avec Cobel 
 !       30/01/2006  decalage pour CTPINI 
 !       16/02/2006  rajout MOCAGE indice uv
+!       23/08/2006  rectification erreur MOcage sur TCCH4
+!       12/10/2006   rectification pour cobel (inversion)
 !------------------------------------------------------------------------------
 !     
          IMPLICIT NONE
@@ -336,7 +338,7 @@
                  KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'RAYT SOL CL') THEN
 !                       Rayonnement solaire net au sol ciel clair
-                 KSEC1(6)=169
+                 KSEC1(6)=168
                  KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
@@ -345,7 +347,7 @@
                  KSEC1(16)=KHCTPI
           ELSEIF(CDSUFF.EQ.'RAYT THER CL') THEN
 !                         Rayonnement thermique net au sol ciel clair
-                 KSEC1(6)=168
+                 KSEC1(6)=169
                  KSEC1(1)=128
                  KFCC=16
 !              champs cumule depuis le depart ....
@@ -462,8 +464,10 @@
           KSEC1(1)=159
           KSEC1(6)= 24
           KFCC=12
-          ELSEIF(CDSUFF.EQ.'TCCH4') THEN
-!         Rapport de melange volumique  de Methane integre sur verticale
+          ELSEIF(CDSUFF.EQ.'TCCH4'.OR.CDSUFF.EQ.'TCPAN') THEN
+!         Rapport de melange volumique  de PeroxyAcetyl Nitrate sur verticale
+!    suite a une erreur en Amont pour eviter les ruptures de cycle
+!                     mais ce doit vraiment etre du PAN !!!!
           KSEC1(1)=159
           KSEC1(6)= 21 
           KFCC=12

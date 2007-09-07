@@ -13,7 +13,7 @@ get_next(FILE *fp, double *d)
 }
 
 PUBLIC boolean
-odb_infile_(const char *filename, const double target)
+ODB_infile(const char *filename, const double target)
 {
   FILE *fp = NULL;
   boolean found = 0;
@@ -45,7 +45,7 @@ odb_infile_(const char *filename, const double target)
 }
 
 PUBLIC boolean
-odb_notinfile_(const char *filename, const double target)
+ODB_notinfile(const char *filename, const double target)
 {
   FILE *fp = NULL;
   boolean notfound = 1;

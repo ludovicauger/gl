@@ -4,6 +4,8 @@
 #ifndef _MAGICWORDS_H_
 #define _MAGICWORDS_H_
 
+#include <stdio.h>
+
 /* 
    To obtain unsigned int values, use f.ex. commands like:
 
@@ -23,6 +25,7 @@
 #define  MMRY 1296912985U /* 'MMRY' */
 #define  IDXB 1229215810U /* 'IDXB' */
 #define  DCA2 1145258290U /* 'DCA2' */
+#define  OCAC 1329807683U /* 'OCAC' */
 
 /* 
    In reverse, to obtain unsigned int values, use f.ex. commands like:
@@ -43,6 +46,7 @@
 #define  YRMM 1498565965U /* 'MMRY' , in reverse */
 #define  BXDI 1113080905U /* 'IDXB' , in reverse */
 #define _2ACD  843137860U /* 'DCA2' , in reverse */
+#define  CACO 1128350543U /* 'OCAC' , in reverse */
 
 /* Access functions; also Fortran-callable */
 
@@ -55,10 +59,21 @@ extern void get_magic_algn_(const int *reversed, unsigned int *value);
 extern void get_magic_mmry_(const int *reversed, unsigned int *value);
 extern void get_magic_idxb_(const int *reversed, unsigned int *value);
 extern void get_magic_dca2_(const int *reversed, unsigned int *value);
+extern void get_magic_ocac_(const int *reversed, unsigned int *value);
+
+/* Compressed file auto-detection (see aux/cma_open.c) */
+
+extern const char *
+Compression_Magic_Check(FILE *fp, unsigned int *first_word, int close_fp);
 
 /* Maximum # of columns permitted */
 
 extern int ODB_maxcols();
 extern void codb_maxcols_(int *maxcols);
+
+/* ODB version ; shared with the odb98-compiler */
+
+extern const char *
+codb_versions_(double *major, double *minor);
 
 #endif /* _MAGICWORDS_H_ */

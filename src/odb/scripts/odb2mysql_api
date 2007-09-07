@@ -5,7 +5,11 @@
 
 set -e
 
-perl=$(which perl || echo "/dev/null")
+perl=$(whence perl 2>/dev/null || echo "")
+if [[ "$perl" = "" ]] ; then
+  echo "***Error: Unable to locale perl executable"
+  exit 1
+fi
 
 dbname=$1
 wishlist=$2

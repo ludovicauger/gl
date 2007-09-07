@@ -1,8 +1,8 @@
 MODULE VUPDZ0_MOD
 CONTAINS
-SUBROUTINE VUPDZ0(KIDIA,KFDIA,KLON,LDLAND,LDSICE,&
+SUBROUTINE VUPDZ0(KIDIA,KFDIA,KLON,KTILE,&
  & PRVDIFTS,&
- & PUMLEV,PVMLEV,&
+ & KTVL,KTVH,PCVL,PCVH,PUMLEV,PVMLEV,&
  & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,&
  & PUSTR,PVSTR,PAHFS,PEVAP,&
  & PTSM1M,PCHAR,PUCURR,PVCURR,&
@@ -17,6 +17,8 @@ USE YOS_EXCS  , ONLY : JPRITBL  ,RITBL    ,RCHBA    ,RCHBB    ,&
  & RCHBD    ,RCHB23A  ,RCHBBCD  ,RCHBCD   ,RCHETA   ,&
  & RCHETB   ,RCHBHDL  ,RCDHALF  ,RCDHPI2  ,DRITBL  
 USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV    
+USE YOS_VEG   , ONLY : RVZ0M    ,RVZ0H
+USE YOS_EXC   , ONLY : LSCMEC   ,LROUGH   ,REXTZ0M  ,REXTZ0H
 
 #ifdef DOC
 !     ------------------------------------------------------------------
@@ -25,7 +27,8 @@ USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 
 !     Original   A.C.M. BELJAARS       E.C.M.W.F.    26/03/90.
 !     Modified   A.C.M. BELJAARS  26/03/99   Surface tiling
-!     Modified   P. Viterbo ECMWF 12/05/2005 Externalize SURF
+!     Modified   P. Viterbo  ECMWF 12/05/2005 Externalize SURF
+!     Modified   A. Beljaars ECMWF 03/12/2005 Roughness tables + TOFD
 
 !     PURPOSE
 !     -------
@@ -40,28 +43,28 @@ USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 
 !     *VUPDZ0* IS CALLED BY *SURFEXCDRIVER_CTL*
 
-!     INPUT PARAMETERS (INTEGER):
-
+!     Integer (In):
 !     *KIDIA*        START OF LOOPS
 !     *KFDIA*        END OF LOOPS
 !     *KLON*         NUMBER OF POINTS IN PACKET
+!     *KTILE*        TILE INDEX
 
-!     INPUT PARAMETER (LOGICAL):
-
-!     *LDLAND*       TRUE OVER LAND
-!     *LDSICE*       TRUE OVER SEA ICE
-
-!    Reals (In):
+!    Real (In):
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
 
-!     INPUT PARAMETERS (REAL):
+!    Integer (in):
+!     *KTVL*         LOW VEGETATION TYPE 
+!     *KTVH*         HIGH VEGETATION TYPE 
 
-!     *PUMLEV*      WIND X-COMPONENT AT T-1, lowest model level
-!     *PVMLEV*      WIND Y-COMPONENT AT T-1, lowest model level
-!     *PTMLEV*      TEMPERATURE AT T-1, lowest model level
-!     *PQMLEV*      SPECIFIC HUMUDITY AT T-1, lowest model level
-!     *PAPHMS*      PRESSURE AT T-1, surface
-!     *PGEOMLEV*    GEOPOTENTIAL T-1, lowest model level
+!    Reals (In):
+!     *PCVL*         LOW VEGETATION COVER (CLIMATOLOGICAL)
+!     *PCVH*         HIGH VEGETATION COVER (CLIMATOLOGICAL)
+!     *PUMLEV*       WIND X-COMPONENT AT T-1, lowest model level
+!     *PVMLEV*       WIND Y-COMPONENT AT T-1, lowest model level
+!     *PTMLEV*       TEMPERATURE AT T-1, lowest model level
+!     *PQMLEV*       SPECIFIC HUMUDITY AT T-1, lowest model level
+!     *PAPHMS*       PRESSURE AT T-1, surface
+!     *PGEOMLEV*     GEOPOTENTIAL T-1, lowest model level
 !     *PUSTR*        X-STRESS
 !     *PVSTR*        Y-STRESS
 !     *PAHFS*        SENSIBLE HEAT FLUX
@@ -71,14 +74,19 @@ USE YOS_CST   , ONLY : RG       ,RD       ,RCPD     ,RETV
 !     *PUCURR*       OCEAN CURRENT U-COMPONENT
 !     *PVCURR*       OCEAN CURRENT V-COMPONENT
 
-!     OUTPUT PARAMETERS (REAL):
-
+!    Reals (Out):
 !     *PZ0M*         NEW AERODYNAMIC ROUGHNESS LENGTH
 !     *PZ0H*         NEW ROUGHNESS LENGTH FOR HEAT
 !     *PZ0Q*         NEW ROUGHNESS LENGTH FOR MOISTURE
 !     *PBUO*         BUOYANCY FLUX
 !     *PZDL*         Z/L AT LOWEST MODEL LEVEL
 !     *PRAQ*         PRELIMINARY AERODYNAMIC RESISTANCE FOR MOISTURE 
+
+!    Additional parameters for boundary condition (in SCM model):
+
+!    *LROUGH*       If .TRUE. surface roughness length is externally specified 
+!    *REXTZ0M*      Roughness length for momentum [m]
+!    *REXTZ0H*      Roughness length for heat [m]
 
 !     METHOD
 !     ------
@@ -93,9 +101,12 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-LOGICAL           ,INTENT(IN)    :: LDLAND 
-LOGICAL           ,INTENT(IN)    :: LDSICE
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTILE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:) 
@@ -124,8 +135,9 @@ INTEGER(KIND=JPIM) :: JL
 
 REAL(KIND=JPRB) :: Z1DZ0Q, ZCON2, ZDU2, ZIPBL, ZNLEV, ZPRH1,&
  & ZPRQ, ZPRQ0, ZRO, ZROWQ, ZROWT, ZTPFAC2, &
- & ZTPFAC3, ZTPFAC4, ZUST, ZUST2, ZUST4, ZWST2, &
+ & ZTPFAC3, ZTPFAC4, ZUST4, ZWST2, &
  & ZXLNQ  
+REAL(KIND=JPRB) :: ZUST(KLON),ZUST2(KLON)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL :: LLCURR
@@ -159,8 +171,8 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*         2.      STABILITY PARAMETERS AND UPDATING OF SEA SURFACE
-!                  ROUGHNESS LENGTHS
+!*         2.      STABILITY PARAMETERS AND FREE CONVECTION
+!                  VELOCITY SCALE
 
 DO JL=KIDIA,KFDIA
   ZRO=PAPHMS(JL)/( RD*(PTMLEV(JL)*(1.0_JPRB+RETV*PQMLEV(JL))) )
@@ -182,54 +194,95 @@ DO JL=KIDIA,KFDIA
     ZUST4=ZUST4*((ZDU2+ZWST2)/ZDU2)**2
   ENDIF
 
-  ZUST2= SQRT(ZUST4)/ZRO
-  ZUST=MAX(SQRT(ZUST2),REPUST)
-  PZDL(JL)=-PGEOMLEV(JL)*RKAP*PBUO(JL)/(RG*ZUST**3)
+  ZUST2(JL)= SQRT(ZUST4)/ZRO
+  ZUST(JL)=MAX(SQRT(ZUST2(JL)),REPUST)
+  PZDL(JL)=-PGEOMLEV(JL)*RKAP*PBUO(JL)/(RG*ZUST(JL)**3)
+ENDDO
 
-  IF (LDLAND) THEN
+!*         3.    SETTING OF ROUGHNESS LENGTHS 
+!                ----------------------------
 
-!        PZ0M RETAINS ITS LAND VALUE
-!        PZ0H RETAINS ITS LAND VALUE
+IF (KTILE == 1) THEN
 
+!   - Ocean open water
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RNUM/ZUST(JL) + (PCHAR(JL)/RG)*ZUST2(JL)
+    PZ0H(JL)=RNUH/ZUST(JL)
+    PZ0Q(JL)=RNUQ/ZUST(JL)
+  ENDDO
+ELSEIF (KTILE == 2) THEN
+
+!   - Sea ice
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RZ0ICE
+    PZ0H(JL)=RZ0ICE
+    PZ0Q(JL)=RZ0ICE
+  ENDDO
+ELSEIF (KTILE == 3) THEN
+
+!   - Wet skin
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=PCVL(JL)*RVZ0M(KTVL(JL))+PCVH(JL)*RVZ0M(KTVH(JL))+(1.-PCVL(JL)-PCVH(JL))*RVZ0M(0)
+    PZ0H(JL)=PCVL(JL)*RVZ0H(KTVL(JL))+PCVH(JL)*RVZ0H(KTVH(JL))+(1.-PCVL(JL)-PCVH(JL))*RVZ0H(0)
     PZ0Q(JL)=PZ0H(JL)
-  ELSE
-    IF (LDSICE) THEN
-      PZ0M(JL)=RZ0ICE
-      PZ0H(JL)=RZ0ICE
-      PZ0Q(JL)=RZ0ICE
-    ELSE
+  ENDDO
+ELSEIF (KTILE == 4) THEN
 
-!        A :  - VERTICAL DIFFUSION AT ALL MODEL LEVELS
-!             - Z0M, Z0H, Z0Q WITH NU/U* SCALING AT LOW WIND SPEEDS
-!               AND 0.018(U*)**2/G FOR LARGE WIND SPEEDS
+!   - Low Vegetation
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RVZ0M(KTVL(JL))
+    PZ0H(JL)=RVZ0H(KTVL(JL))
+    PZ0Q(JL)=PZ0H(JL)
+  ENDDO
+ELSEIF (KTILE == 5) THEN
 
-!           PZ0M(JL)=RNUM/ZUST + (PCHAR(JL)/RG)*ZUST2
-!           PZ0H(JL)=RNUH/ZUST + (PCHAR(JL)/RG)*ZUST2
-!           PZ0Q(JL)=RNUQ/ZUST + (PCHAR(JL)/RG)*ZUST2
+!   - Exposed snow
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RVZ0M(12)
+    PZ0H(JL)=RVZ0H(12)
+    PZ0Q(JL)=PZ0H(JL)
+  ENDDO
+ELSEIF (KTILE == 6) THEN
 
-!        B :  - VERTICAL DIFFUSION AT ALL MODEL LEVELS
-!             - Z0M, Z0H, Z0Q WITH NU/U* SCALING AT LOW WIND SPEEDS
-!               AND Z0M=0.018(U*)**2/G AND Z0H, Z0Q CONSTANT ACCORDING
-!               TO SMITH FOR LARGE WIND SPEEDS
+!   - High vegetation
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RVZ0M(KTVH(JL))
+    PZ0H(JL)=RVZ0H(KTVH(JL))
+    PZ0Q(JL)=PZ0H(JL)
+  ENDDO
+ELSEIF (KTILE == 7) THEN
 
-!           PZ0M(JL)=RNUM/ZUST + (PCHAR(JL)/RG)*ZUST2
-!           PZ0H(JL)=RNUH/ZUST + RSEZ0H
-!           PZ0Q(JL)=RNUQ/ZUST + RSEZ0Q
+!   - Sheltered snow
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RVZ0M(KTVH(JL))
+    PZ0H(JL)=RVZ0H(KTVH(JL))
+    PZ0Q(JL)=PZ0H(JL)
+  ENDDO
+ELSEIF (KTILE == 8) THEN
 
-!        C :  - VERTICAL DIFFUSION AT ALL MODEL LEVELS
-!             - Z0M, Z0H, Z0Q WITH NU/U* SCALING AT LOW WIND SPEEDS
-!               AND Z0M=0.018(U*)**2/G AT HIGH WIND SPEED
+!   - Bare soil
+  DO JL=KIDIA,KFDIA
+    PZ0M(JL)=RVZ0M(0)
+    PZ0H(JL)=RVZ0H(0)
+    PZ0Q(JL)=PZ0H(JL)
+  ENDDO
+ELSE
+  STOP "Wrong KTILE value in VDFUPDZ0"
+ENDIF
 
-      PZ0M(JL)=RNUM/ZUST + (PCHAR(JL)/RG)*ZUST2
-      PZ0H(JL)=RNUH/ZUST
-      PZ0Q(JL)=RNUQ/ZUST
 
-    ENDIF
-  ENDIF
+!*        3.1  SCM: Fixed roughness lengths
 
-!*        COMPUTE PRELIMINARY AERODYNAMIC RESISTANCE FOR COMPUTATION 
-!*        OF APPARENT SURFACE HUMIDITY IN VDFSURF
+IF (LSCMEC .AND. LROUGH) THEN
+  PZ0M(:) = REXTZ0M   ! scm namelist parameters
+  PZ0H(:) = REXTZ0H
+ENDIF
 
+
+!*        4.   COMPUTE PRELIMINARY AERODYNAMIC RESISTANCE FOR COMPUTATION 
+!*             OF APPARENT SURFACE HUMIDITY IN VDFSURF
+
+DO JL=KIDIA,KFDIA
   ZNLEV=PGEOMLEV(JL)/RG+PZ0M(JL)
   ZXLNQ=LOG(ZNLEV/PZ0Q(JL))
   Z1DZ0Q=ZNLEV/PZ0Q(JL)
@@ -241,8 +294,7 @@ DO JL=KIDIA,KFDIA
     ZPRQ0=PSIHU(PZDL(JL)/Z1DZ0Q)
   ENDIF
   ZPRQ   =ZXLNQ-ZPRH1+ZPRQ0
-  PRAQ(JL)=(ZXLNQ-ZPRH1+ZPRQ0)/(ZUST*RKAP)
-
+  PRAQ(JL)=(ZXLNQ-ZPRH1+ZPRQ0)/(ZUST(JL)*RKAP)
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('VUPDZ0_MOD:VUPDZ0',1,ZHOOK_HANDLE)

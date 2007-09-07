@@ -2,6 +2,8 @@
 #include "pcma_extern.h"
 #endif
 
+#include "cdrhook.h"
+
 FORTRAN_CALL void 
 FUNC_NAME(const integer4 *unit,
 	  const DATA_TYPE pbuf[],
@@ -11,6 +13,8 @@ FUNC_NAME(const integer4 *unit,
   int rc = 0;
   int index = IOINDEX(*unit);
   int bin = IOBIN(*unit);
+  int sz = 0;
+  DRHOOK_START_BY_STRING(FUNC_STR);
 
   if (iostuff_debug) fprintf(stderr,"%s(%d,w=%d) ", FUNC_STR, *unit, *kbufsize);
 
@@ -35,7 +39,7 @@ FUNC_NAME(const integer4 *unit,
 #if TYPE_ID == real_8
 	{
 	  static volatile Boolean check_it = true;
-	  cma_set_lock_();
+	  cma_set_lock(2);
 	  if (check_it) {
 	    Boolean tsek = true;
 	    char *filename = pbin->true_name;
@@ -49,29 +53,32 @@ FUNC_NAME(const integer4 *unit,
 	      goto finish;
 	    }
 	  }
-	  cma_unset_lock_();
+	  cma_unset_lock(2);
 	}
 
-	if (pcmaio->io.scheme == internal) {
+	if ((pcmaio->io.scheme & internal) == internal) {
 	  int bytes_in, bytes_out;
 
-	  cma_set_lock_();
+	  cma_set_lock(2);
 	  rc = pcma(NULL, fp,
 		    pcmaio->io.packmethod,
 		    pbuf, bufsize,
 		    NULL,
 		    &bytes_in, &bytes_out);	
-	  cma_unset_lock_();
+	  cma_unset_lock(2);
 
+	  sz += bytes_out;
 	  if (rc >= 0) {
 	    rc = bytes_in/sizeof(DATA_TYPE);
 	  }
 	}
 	else {
 	  rc = fwrite(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+	  if (rc > 0) sz += rc * sizeof(DATA_TYPE);
 	}
 #else
 	rc = fwrite(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+	if (rc > 0) sz += rc * sizeof(DATA_TYPE);
 #endif
 	if (iostuff_stat) IOtimes(&pbin->stat.t);
 	
@@ -109,4 +116,5 @@ FUNC_NAME(const integer4 *unit,
   if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
 
   *retcode = rc;
+  DRHOOK_END(sz);
 }

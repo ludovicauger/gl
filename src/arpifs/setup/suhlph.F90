@@ -55,6 +55,7 @@ subroutine suhlph(kulout)
 
 use parkind1  ,only : jpim     ,jprb
 use yomhook   ,only : lhook    ,dr_hook
+use yhloption ,only : lhl
 
 implicit none 
 
@@ -74,24 +75,34 @@ if (lhook) call dr_hook('suhlph',0,zhook_handle)
 ! -------------------------------------------------------------
 !
    call suhloption(kulout)
+!  print *, 'suhloption was called' 
 !
-!   print *, 'suhloption was called' 
 !  ------------------------------------------------------------
+!
    call suhlconst(kulout)
+!  print *, 'suhlconst  was called'
 !
-!   print *, 'suhlconst  was called'
 !  ------------------------------------------------------------
 !
-   call suhlcond(kulout)
-!   print *, 'suhlcond  was called'
+   if(lhl) then
+     call suhlcond(kulout)
+     write(kulout,*) 'suhlcond  was called'
+   endif
+!
 !  ------------------------------------------------------------
 !
-   call suhlrad
-!   print *, 'suhlrad was called'
+   if(lhl) then
+     call suhlrad
+     write(kulout,*) 'suhlrad was called'
+   endif
+!
 !  ------------------------------------------------------------
 !
-   call suhlturb(kulout)  
-!   print *, 'suhlturb  was called'
+   if(lhl) then
+     call suhlturb(kulout)  
+     write(kulout,*) 'suhlturb  was called'
+   endif
+!
 ! -------------------------------------------------------------
 !
 if (lhook) call dr_hook('suhlph',1,zhook_handle)

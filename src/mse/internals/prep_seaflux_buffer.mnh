@@ -71,13 +71,11 @@ SELECT CASE(HSURF)
       CASE ('ALADIN')
 !GH
 !       CALL READ_BUFFER_ZS_SEA(KLUOUT,YINMODEL,ZFIELD)
-print*,"in prep_sea_buf bf read_buffer_zs"
         CALL READ_BUFFER_ZS(KLUOUT,YINMODEL,ZFIELD)
 !END GH
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD(:)
         DEALLOCATE(ZFIELD)
-print*,'fin lecture buffer ZS_SEA'
     END SELECT
 
 !
@@ -91,7 +89,6 @@ print*,'fin lecture buffer ZS_SEA'
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD(:)
         DEALLOCATE(ZFIELD)
-print*,'fin lecture buffer SST'
     END SELECT
 
 END SELECT

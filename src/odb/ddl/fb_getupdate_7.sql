@@ -17,8 +17,8 @@ SET $refdt_r=0; // Right delta margin (usually : + hh0000/2 ... exact)
 READONLY;
 
 CREATE VIEW fb_getupdate[7] AS // Assumes data gathering from one pool at a time
-  SELECT bufr, "*@update[7]"
-    FROM hdr, update[7]
+  SELECT bufr, "/.*@update.*/"
+    FROM hdr, update[min(7,$nmxupd)]
    WHERE (subtype  = $subtype  OR $subtype  = -1)
      AND (bufrtype = $bufrtype OR $bufrtype = -1)
      AND (satinst   = $satinst   OR $satinst   = -1)

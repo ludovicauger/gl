@@ -5,8 +5,7 @@ SUBROUTINE ISNDGPFFP(PSND,PFLD,KPARAM,KLEVEL)
 
 !     Purpose.
 !     --------
-! distribute and send an input grid point field to the required processors, 
-! as per the NPRGPNS/NPRGPEW distribution.
+! distribute and send an input grid point field to the required processors 
 
 !**   Interface.
 !     ----------
@@ -48,9 +47,9 @@ SUBROUTINE ISNDGPFFP(PSND,PFLD,KPARAM,KLEVEL)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP
+USE YOMMP    , ONLY : NPRCIDS  ,NUMPROCFP ,NGPSET2PE
 USE YOMTAG   , ONLY : MTAGDISTGP
-USE YOMCT0   , ONLY : NPROC    ,NPRGPNS  ,NPRGPEW
+USE YOMCT0   , ONLY : NPROC    ,N_REGIONS   ,N_REGIONS_NS
 USE YOMFPG   , ONLY :    NFPRGPG  ,NFPRGPLX
 USE MPL_MODULE
 
@@ -63,15 +62,14 @@ INTEGER(KIND=JPIM)               :: KLEVEL ! Argument NOT used
 INTEGER(KIND=JPIM) ::  ILEN, ISND, ITAG, JA, JB, JJ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "set2pe.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('ISNDGPFFP',0,ZHOOK_HANDLE)
-DO JB=1,NPRGPEW
-  DO JA=1,NPRGPNS
+DO JA=1,N_REGIONS_NS
+  DO JB=1,N_REGIONS(JA)
 
     IF( NPROC > 1 )THEN
 
-      CALL SET2PE(ISND,JA,JB,0,0)
+      ISND=NGPSET2PE(JA,JB)
       ITAG=MTAGDISTGP
 
       ILEN=0

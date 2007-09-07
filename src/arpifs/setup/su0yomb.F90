@@ -14,7 +14,7 @@ USE YOMNMIA  , ONLY : NVMODM   ,LNOINI
 USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
-USE YOMJQ    , ONLY : LSTATMERR
+USE YOMJQ    , ONLY : LSTATMERR, LQEQB
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
@@ -54,7 +54,6 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 
 !     EXTERNALS.
 !     ----------
-!      SUPHYDS- Initialize Physics descriptors
 !      SUPP   - INITIALIZE POST-PROCESSING
 !      SUIOS  - INITIALIZE IO SCHEME
 !      SUMP   - INITIALIZE MESSAGE PASIING DISTRIBUTION
@@ -191,10 +190,11 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !                        - moved up call to susc2a (susc2 split for LAM)
 !                        - all sue* routines now in the IFS setup
 !                        - historical header of the file aladinized
+!        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
 !        K. Yessad     : 04-07-06  Merge Aladin SUEIOS into Arpege/IFS SUIOS.
 !        P. Termonia   : 04-08-31  - add call to SUMCUF
 !        R. Buizza     : 09-03-05 Add call to SUVAREPS to initialize VAREPS
-!        V.Guidard     : 04-04-01  Add Jk computation for ALADIN
+!        C. Temperton  : 06-02-07  SUALCTV avoided for shallow water model
 !        S. Malardel   : 06-06-06 Add call to SULSFORC
 !     ------------------------------------------------------------------
 #endif
@@ -282,7 +282,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sump.intfb.h"
 #include "suoph.intfb.h"
 #include "suphy.intfb.h"
-#include "suphyds.intfb.h"
 #include "supp.intfb.h"
 #include "surand1.intfb.h"
 #include "surcoftc.intfb.h"
@@ -316,10 +315,6 @@ ICONF=NCONF/100
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
-
-!*    Initialize physics fields descriptors
-WRITE(NULOUT,*) '---- Set up physics fields descript.s',CLINE
-CALL SUPHYDS
 
 !*    Initialize post-processing
 WRITE(NULOUT,*) '---- Set up post-processing ---------',CLINE
@@ -509,6 +504,7 @@ IF (LSFORC) CALL SULSFORC(NULOUT)
 
 IF(NPHYINT > 0)CALL SUCOAPHY
 
+
 IF (.NOT.LL2D) THEN
 !*    Initialize Physics
   WRITE(NULOUT,*) '---- Set up model physics -----------',CLINE
@@ -597,7 +593,7 @@ IF (LMODERR.OR.LSTATMERR) THEN
 ENDIF
 
 !     Allocate space for control variable
-IF (NCONF/100 /= 9 .AND. NCONF /= 1) THEN
+IF (NCONF/100 /= 9 .AND. NCONF /= 1.AND. NCONF /= 201) THEN
   WRITE(NULOUT,*) '-- Allocate control variable-',CLINE
   CALL SUALCTV
 ENDIF
@@ -681,7 +677,11 @@ IF (LBACKG) THEN
 
   IF (LMODERR) THEN
     WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
-    CALL SUJQ
+    IF (LQEQB) THEN
+      WRITE(NULOUT,*)'Q=B, skip SUJQ'
+    ELSE
+      CALL SUJQ
+    ENDIF
   ENDIF
 ENDIF
    

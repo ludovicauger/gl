@@ -58,7 +58,9 @@ IOmkdir(const char *pathname)
 
   if (strchr(pathname,'/')) {
     int rc;
+#ifndef NECSX
     extern int errno;
+#endif
     struct stat buf;
     char *dir = STRDUP(pathname);
     char *last = strrchr(dir,'/');

@@ -11,8 +11,9 @@ INTEGER(KIND=JPIM), intent(in)  :: khandle, kfblk, kpoff, kgrpsize, krows, kcols
 INTEGER(KIND=JPIM), intent(in)  :: kfirst_call, kmaxpools
 INTEGER(KIND=JPIM), intent(in)  :: ktblno, kpoolno, kfileno, koffset, klength
 INTEGER(KIND=JPIM), intent(out) :: kret
+
 character(len=*), intent(in) :: cdfile, cdtbl
-INTEGER(KIND=JPIM) :: itblno, ipoolno, ntables, jt, j
+INTEGER(KIND=JPIM) :: itblno, ipoolno, ntables, jt, j, naid
 logical :: has_at, LL_first
 character(len=maxvarlen), POINTER :: cltable(:)
 INTEGER(KIND=JPIM), POINTER :: ioaid(:,:,:) ! Shorthand
@@ -25,8 +26,12 @@ if (ODBMP_myproc /= 1 .AND. LHOOK) CALL DR_HOOK('CREATE_IOMAP',1,ZHOOK_HANDLE)
 if (ODBMP_myproc /= 1)      return
 if (.NOT.db(khandle)%inuse .AND. LHOOK) CALL DR_HOOK('CREATE_IOMAP',1,ZHOOK_HANDLE)
 if (.NOT.db(khandle)%inuse) return
-if (db(khandle)%naid == 0 .AND. LHOOK) CALL DR_HOOK('CREATE_IOMAP',1,ZHOOK_HANDLE)
-if (db(khandle)%naid == 0)  return
+
+naid = db(khandle)%naid
+
+if (naid == 0 .AND. LHOOK) CALL DR_HOOK('CREATE_IOMAP',1,ZHOOK_HANDLE)
+if (naid == 0)  return
+
 if (kfblk <= 0 .AND. LHOOK) CALL DR_HOOK('CREATE_IOMAP',1,ZHOOK_HANDLE)
 if (kfblk <= 0)             return
 
@@ -37,9 +42,12 @@ if (LL_first .AND. kfblk > db(khandle)%nfileblocks) then
   db(khandle)%grpsize(kfblk) = kgrpsize
   db(khandle)%nfileblocks = max(db(khandle)%nfileblocks, kfblk)
   if (kfblk == 1) then ! Enforce db(khandle)%ctables(1:ntables) into the cache
+!    write(0,*) 'create_iomap.F90: before ODB_getnames(... "table")'
     ntables = ODB_getnames(khandle, '*', 'table')
+!    write(0,*) 'create_iomap.F90: ntables[1]=',ntables
     allocate(cltable(ntables))
     ntables = ODB_getnames(khandle, '*', 'table', cltable)
+!    write(0,*) 'create_iomap.F90: ntables[2]=',ntables
     deallocate(cltable)
     nullify(cltable)
   endif
@@ -55,7 +63,7 @@ endif
 
 itblno = -1
 if (ktblno >= 1 .AND. ktblno <= ntables) then
-  if ((has_at .AND. cltable(ktblno)     == cdtbl) .OR. &
+  if ((has_at .AND. cltable(ktblno) == cdtbl) .OR. &
      & cltable(ktblno)(2:) == cdtbl) then 
     itblno = ktblno
   endif
@@ -63,7 +71,7 @@ endif
 
 if (itblno == -1) then ! search ...
   LOOP: do jt=1,ntables
-    if ((has_at .AND. cltable(jt)     == cdtbl) .OR. &
+    if ((has_at .AND. cltable(jt) == cdtbl) .OR. &
        & cltable(jt)(2:) == cdtbl) then 
       itblno = jt
       exit LOOP

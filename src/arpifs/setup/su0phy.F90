@@ -7,31 +7,38 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LCAPE    ,LCONDWT  ,LCVPP    ,LCVDD    ,LHUNEG   ,&
- & LNEIGE   ,LRNUMX   ,LCLSATUR,L2PHYS   ,LCVRA    ,LGWD     ,&
- & LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    , LQXRTGH, LHUCN,&
- & LNEBT    ,LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
+ & LNEIGE   ,LRNUMX   ,LCLSATUR,L2PHYS    ,LCVRA    ,LGWD     ,&
+ & LGWDC    ,LHMTO    ,LNEBCO   ,LNEBN    ,LNEBR    ,LQXRTGH, LHUCN,&
+ & LOZONE   ,LRAY     ,LRAYFM   ,LRAYFM15 ,&
  & LRRMES   ,LSFHYD   ,LSNV     ,LSOLV    ,LFGEL    ,&
- & LSRCON   ,LSRCONT  ,LSLC     ,LRRGUST  ,&
+ & LSLC     ,LRRGUST  ,LRELAXW  ,&
+ & LAEROSEA ,LAEROLAN ,LAEROSOO ,LAERODES ,LAEROVOL ,LAEROSUL ,LRELAXT  ,&
  & LO3ABC   ,LSTRA    ,LSTRAS   ,LTHERMO  ,LVDIF    ,&
  & LRAYLU   ,LREWS    ,LRPROX   ,LRMIX    ,LRSTAB   ,&
  & LRAUTOEV ,LRAYPL   ,LCVLIS   ,LCVCAS   ,LVGSN    ,&
  & LNEBNXR  ,LFPCOR   ,LNOIAS   ,CGMIXLEN ,LPRGML   ,LGLT     ,&
  & LNEWD    ,LRTPP    ,LRTDL    ,LDIFCONS ,LECT     ,&
- & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LNSMLIS, LPHCDPI, &
+ & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LPTKE    ,L3MT     ,&
+ & LCVPRO   ,LCDDPRO  ,LENTCH   ,LCDDEVPRO,LUDEN    ,&
+ & LSCMF    ,LVOIGT   ,LVFULL   ,LNSMLIS  ,LPHCDPI   ,&
  & NPHY     ,JPHYEC   ,JPHYMF   ,JPHYARO  , & 
  & LAJUCV   ,LPBLE    ,LNEBGR   ,LNEBGY   ,&
  & LBCCOND  ,LCVRAV3  ,LZ0HSREL ,LBLVAR   ,&
- & LPBLE    ,LADJCLD  ,LCVPPKF  ,LECTFL
+ & LADJCLD  ,LAUTONEB ,LSSD     ,LCVPPKF  ,LECTFL ,&
+ & LPHSPSH  ,LSMNIMBT ,LSMGCDEV ,LXRCDEV  ,NDIFFNEB ,&
+ & LSMTPS   ,NSMTBOT   , &
+ & NSMDNEB  ,NPRAG    ,NPRAC    ,NPRRI    ,LSTRAPRO, LNEWSTAT
 USE YOMARPHY , ONLY : LMPA    ,LMICRO   ,LTURB    ,&
  & LMSE  ,LKFBCONV ,LKFBD    ,LKFBS    ,LUSECHEM ,&
- & LORILAM  ,LRDUST, LBUFLUX  
+ & LORILAM  ,LRDUST, LBUFLUX ,CCOUPLING 
 USE YOEPHY   , ONLY : LEPHYS    ,&
  & LECOND   ,LECUMF   ,LEDCLD   ,LEEVAP   ,LEGWDG   ,&
  & LEOZOC   ,LEQNGT   ,LERADI   ,LERADS   ,&
  & LESHCV   ,LESICE   ,LESURF   ,LEVDIF   ,&
- & LAGPHY   ,LEPCLD   ,&
+ & LAGPHY   ,LEPCLD   ,LECO2DIU ,&
  & LEO3CH   ,LBUD23   ,LEMETHOX ,LERA40   ,LECURR   ,LVDFTRAC ,&
- & LMFTRAC  ,LERAIN   ,RTHRFRTI ,NEPHYS_PCFULL
+ & LEOCWA   ,LEOCCO   ,LEOCSA   ,LMFTRAC  ,LERAIN   ,LE4ALB   ,&
+ & RTHRFRTI ,NEPHYS_PCFULL, LEMWAVE
 USE YOEWCOU  , ONLY : NSTPW    ,RSOUTW   ,RNORTW   ,RDEGREW  ,&
  & LWCOU    ,LWCOU2W
 USE YOECLDP  , ONLY : RCLDTOPP  
@@ -48,7 +55,8 @@ USE YOMVRTL  , ONLY : L131TL
 USE YOPHNC   , ONLY : LETRAJP  ,LETRAJPT ,LERADI2  ,LERADS2   ,&
  & LERADSW2 ,LERADN2 ,LERADFL2 ,LEDCLD2  ,LENCLD2   ,&
  & LEVAPLS2 ,LEVDIF2 ,LEGWDG2  ,LECUMF2  ,LECUBM2   ,&
- & LECOND2  ,LEQNGT2 ,LESURF2  ,LEKPERT  
+ & LECOND2  ,LEQNGT2 ,LESURF2  ,LEKPERT  ,LTRACLNPH
+USE YOEPHLI  , ONLY : LENOPERT
 USE YOMNCL   , ONLY : LNCLIN   ,LREGCL
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LTRAJPST ,&
  & LSMOOTHD ,LSMOOTHA ,LSMOOTHB ,LCVRASP  ,&
@@ -57,8 +65,6 @@ USE YOMRCOEF , ONLY : LRCOEF    ,LTLADDIA ,LGLOBRAD
 USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMCOAPHY   , ONLY : NPHYINT
-
-#ifdef DOC
 
 !**** *SU0PHY*   - Initialize common YOxPHY controlling physics
 
@@ -154,6 +160,8 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !        T. Kovacic : 2006-03-17 LPHCDPI, NPHY, LBUFLUX; for DDH and BUDGET
 !        Modified by F. Bouyssel  : 2005-01-25 Change default of LNSMLIS
 !        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!        P. Lopez      14-02-2006  Added switch LTRACLNPH for including  
+!                                  tracers in linearized physics
 !        R.Brozkova : pre ALARO 0 modset: mixing lengths computation
 !        Modified by GMGEC/EAC   : 2006-03 list of modif.
 !                 P. Marquet  : 99-01-18 Dry Conv. Adj.     (LAJUCV)
@@ -164,8 +172,16 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !        Modified by E. Bazile    : 2006-04-11 Add LPBLE in case of LECT
 !        Modified by E. Bazile    : 2006-04-20 Add LADJCLD,LCVPPKF, LECTFL
 !                 JF. Gueremy : LZ0HSREL initialised (used in ACHMT)
+!        Modified by F. Bouyssel  : 2006-10-30 Add LAUTONEB, LSSD
+!        Modified by F. Vana     : 2006-01-30 LPTKE
+!        Modifed by D. Banciu    : 2006-08-31 LND2DIFF
+!        M. Bellus : 28-Sep-2006 ALARO-0 phasing: L3MT,LCVPRO,LCDDPRO,LSCMF,
+!                    LVOIGT,LVFULL,LPIL,LPHSPSH,LSMROT,LSMNIMBT,LSMTPS,
+!                    L1DRHCRI,LGWRHCRI,NSMTBOT,NSMDNEB,NPRAG,NPRAC,NPRRI,
+!                    LSTRAPRO,LNEWSTAT ; removed duplicity in LPBLE
+!        JJMorcrette 20060721 MODIS albedo
+!        R. Brozkova: 20070219   : Cleaning cond./evap. switches.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -220,16 +236,29 @@ LHUNEG=.TRUE.
 LNEIGE=.TRUE.
 LRNUMX=.FALSE.
 LCLSATUR=.FALSE.
+LVOIGT=.FALSE.
+LVFULL=.FALSE.
 LRRGUST=.FALSE.
 L2PHYS=.FALSE.
 LO3ABC=.FALSE.
+LAEROSEA=.FALSE.
+LAEROLAN=.FALSE.
+LAEROSOO=.FALSE.
+LAERODES=.FALSE.
+LAEROVOL=.FALSE.
+LAEROSUL=.FALSE.
+LRELAXT=.FALSE.
+LRELAXW=.FALSE.
+LE4ALB=.FALSE.
 LGLT=.FALSE.
 LNEWD=.FALSE.
 LDIFCONS=.FALSE.
 LECT=.FALSE.
+LPTKE=.FALSE.
 LECTFL=.FALSE.
 LPBLE=.FALSE.
 LCVPGY=.FALSE.
+L3MT=.FALSE.
 
 LCVRA=.FALSE.
 LGWDC=.FALSE.
@@ -239,7 +268,6 @@ LNEBCO=.FALSE.
 LNEBN=.FALSE.
 LNEBNXR=.FALSE.
 LNEBR=.FALSE.
-LNEBT=.FALSE.
 LQXRTGH=.FALSE.
 LHUCN=.FALSE.
 LOZONE=.FALSE.
@@ -260,8 +288,6 @@ LSFHYD=.FALSE.
 LSNV=.FALSE.
 LSOLV=.FALSE.
 LFGEL=.FALSE.
-LSRCON=.FALSE.
-LSRCONT=.FALSE.
 LSLC=.FALSE.
 LSTRA=.FALSE.
 LSTRAS=.FALSE.
@@ -280,15 +306,43 @@ NDPSFI=0
 NPHYREP=1
 NOIR=0
 
+! ---------------------------------------------------
+! ALARO-0 (cloud)
+! ---------------------------------------------------
+LSTRAPRO=.FALSE.
+LNEWSTAT=.TRUE.
+LPHSPSH=.FALSE. ! Pseudo Historic Surface Precip Sensible Heat Flux
+LSMTPS=.FALSE.
+LSMGCDEV=.FALSE.
+LXRCDEV=.FALSE.
+LSMNIMBT=.FALSE.
+NSMTBOT=0 ! interpolate
+NSMDNEB=2 ! gradient limitation
+NDIFFNEB=0
+NPRAG=1
+NPRAC=1
+NPRRI=1
+! ---------------------------------------------------
+! ALARO-0 (prognostic convection)
+! ---------------------------------------------------
+LCVPRO=.FALSE.
+LCDDPRO=.FALSE. 
+LENTCH=.FALSE.
+LCDDEVPRO=.TRUE.
+LUDEN=.FALSE.
+LSCMF=.FALSE.
+
 ! - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Cloud and precipitation prognostic scheme (Lopez) :
 ! - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 LPROCLD=.FALSE.
-LADJCLD=.TRUE.
 LEVAPP=.TRUE.
 LCOLLEC=.TRUE.
 LNSMLIS=.TRUE.
+LADJCLD=.TRUE.
+LAUTONEB=.FALSE.
+LSSD=.FALSE.
 
 !AROME physics
 LMPA=.FALSE.
@@ -302,12 +356,12 @@ LUSECHEM=.FALSE.
 LORILAM=.FALSE.
 LRDUST=.FALSE.
 LBUFLUX=.TRUE.
+CCOUPLING='E'
 
 ! - - - - - - - - - - -
 ! Module YOMPHY :
 ! - - - - - - - - - - -
 
-LPBLE=.FALSE.
 LAJUCV=.FALSE.
 LNEBGR=.FALSE.
 LNEBGY=.FALSE.
@@ -358,22 +412,19 @@ LESHCV=.FALSE.
 LESICE=.TRUE.
 LESURF=.FALSE.
 LEVDIF=.FALSE.
+LEOCWA=.FALSE.
+LEOCCO=.FALSE.
+LEOCSA=.FALSE.
 LEMETHOX=.FALSE.
 LERA40=.FALSE.
 LECURR=.FALSE.
 LVDFTRAC=.TRUE.
 LMFTRAC=.TRUE.
 LERAIN=.FALSE.
+LE4ALB=.FALSE.
 RTHRFRTI=0.0_JPRB
 NPHYINT=0
-
-!-------------------------------------------------------
-! pressure above which cloud scheme is not called
-! !!!WARNING!!! this has to be in the part of the domain 
-! where the pure pressure level grid is used, otherwise
-! the code is not bit-reproducable!!!
-RCLDTOPP=0.0_JPRB
-!--------------------------------------------------------
+LE4ALB=.FALSE.
 
 !-------------------------------------------------------
 ! pressure above which cloud scheme is not called
@@ -408,6 +459,10 @@ LESURF2 = .FALSE.
 LEKPERT = .FALSE.
 LNCLIN  = .FALSE.
 LREGCL  = .FALSE.
+LTRACLNPH = .FALSE.
+
+! No perturbation of surface arrays
+LENOPERT = .TRUE.
 
 !*       Packing parameters
 !        -------------------
@@ -454,6 +509,9 @@ RDEGREW=1.5_JPRB
 IF (LECMWF) THEN
   LEPCLD=.TRUE.
   LEVDIF=.TRUE.
+  LEOCWA=.FALSE.
+  LEOCCO=.FALSE.
+  LEOCSA=.TRUE.
   LESURF=.TRUE.
   LECOND=.FALSE.
   LECUMF=.TRUE.
@@ -466,6 +524,7 @@ IF (LECMWF) THEN
   LESICE=.TRUE.
   LEDCLD=.TRUE.
   LEO3CH=.FALSE.
+  LECO2DIU=.FALSE.
   LEMETHOX=.TRUE.
   IF(NCONF == 1) THEN
     LEPHYS=.TRUE.
@@ -536,14 +595,12 @@ ELSE
     LCVDD=.TRUE.
     LCVLIS=.TRUE.
     LCVPP=.TRUE.
-    LSRCONT=.FALSE.
     LCVRA=.TRUE.
     LFGEL=.TRUE.
     LGWD=.TRUE.
     LHMTO=.TRUE.
     LMPHYS=.TRUE.
     LNEBN=.TRUE.
-    LNEBT=.FALSE.
     LNEBNXR=.FALSE.
     LNEIGE=.TRUE.
     LRAY=.TRUE.
@@ -552,7 +609,6 @@ ELSE
     LRRMES=.TRUE.
     LSFHYD=.TRUE.
     LSOLV=.TRUE.
-    LSRCON=.TRUE.
     LSTRA=.TRUE.
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
@@ -566,7 +622,6 @@ ELSE
       LNEBCO=.FALSE.
       LNEBN=.FALSE.
       LNEBR=.FALSE.
-      LNEBT=.FALSE.
       LOZONE=.FALSE.
       LRAY=.FALSE.
       LRAYLU=.FALSE.
@@ -731,16 +786,6 @@ IF( (LRCOEF) .AND. (LRETCFOU.OR.LWRTCFOU) ) THEN
   WRITE(KULOUT,'(1X,A)') '         - LWRTCFOU=.FALSE. '
 ENDIF
 
-! * Test that option LSRCONT is set to .FALSE. when LSRCON=.FALSE. 
-IF( (LSRCONT) .AND. (.NOT.LSRCON) ) THEN
-  IERR=IERR+1
-  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SU0PHY: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,'(1X,A,A,A)') ' SU0PHY: options ',&
-   & 'LSRCONT ',&
-   & 'require that:'  
-  WRITE(KULOUT,'(1X,A)') '         - LSRCON=.TRUE. '
-ENDIF
-
 ! * Use NDPSFI=1 when not available or inconsistent with some other options?
 IF(LGWADV .AND. (NDPSFI==1)) THEN
   ! * these two options actually can run together on an informatic
@@ -757,6 +802,16 @@ IF(LGWADV .AND. (NDPSFI==1)) THEN
    & 'NDPSFI=1 ',&
    & 'require that:'  
   WRITE(KULOUT,'(1X,A)') '         - LGWADV=.FALSE. '
+ENDIF
+
+! TESTS FOR ALARO-0 (prognostic convection)
+IF (LCVPRO) THEN
+  LCDDPRO=.TRUE.
+  IF (NCONF /= 1)THEN
+    WRITE(KULOUT,'(1X, A)') 'WARNING: LCVPRO requires NCONF=1'
+    LCVPRO=.FALSE.
+    LCDDPRO=.FALSE.
+  ENDIF
 ENDIF
 
 ! * Use simplified physics with LMPA=T?
@@ -784,21 +839,27 @@ WRITE(UNIT=KULOUT,FMT='('' LMPHYS= '',L5,'' LREASUR = '',L5)')LMPHYS,LREASUR
 WRITE(UNIT=KULOUT,FMT='('' LCONDWT='',L5,'' LCVPP = '',L5,&
  & '' LCVPPKF = '',L5,&
  & '' LNEIGE = '',L5,'' LRNUMX = '',L5,'' LCLSATUR = '',L5,'' LHUNEG = '',L5,&
+ & '' LVOIGT = '',L5,'' LVFULL = '',L5,&
  & '' L2PHYS = '',L5,&
- & '' LCVDD = '',L5,'' LCAPE= '',L5,'' LSRCON = '',L5,&
- & '' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LSRCONT= '',L5,'' LO3ABC= '',L5,  &
+ & '' LCVDD = '',L5,'' LCAPE= '',L5,&
+ & '' LCVLIS = '',L5,'' LCVCAS= '',L5,'' LO3ABC= '',L5,  &
+ & '' LAEROSEA = '',L5,'' LAEROLAN = '',L5,'' LAEROSOO = '',L5, &
+ & '' LAERODES = '',L5,'' LAEROVOL = '',L5,'' LAEROSUL = '',L5, &
+ & '' LRELAXT  = '',L5,'' LRELAXW  = '',L5,&
  & '' LSLC = '',L5,'' LRRGUST= '',L5, &
  & '' LNEWD = '',L5,'' LGLT= '',L5,'' LDIFCONS= '',L5, &
- & '' LECT = '',L5,'' LECTFL = '',L5,'' LPBLE = '',L5,'' LCVPGY= '',L5 &
+ & '' LECT = '',L5,'' LECTFL = '',L5,'' LPBLE = '',L5,'' LCVPGY= '',L5, &
+ & '' LPTKE= '',L5,'' L3MT= '',L5 &
  & )')&
- & LCONDWT,LCVPP,LCVPPKF,LNEIGE,LRNUMX,LCLSATUR,LHUNEG,L2PHYS,LCVDD,&
- & LCAPE,LSRCON,LCVLIS,LCVCAS,LSRCONT,LO3ABC,LSLC,LRRGUST,LNEWD,LGLT,LDIFCONS,&
- & LECT,LECTFL,LPBLE,LCVPGY 
+ & LCONDWT,LCVPP,LCVPPKF,LNEIGE,LRNUMX,LCLSATUR,LHUNEG,LVOIGT,LVFULL,L2PHYS,LCVDD,&
+ & LCAPE,LCVLIS,LCVCAS,LO3ABC,LAEROSEA,LAEROLAN,LAEROSOO, &
+ & LAERODES,LAEROVOL,LAEROSUL,LRELAXT,LRELAXW,LSLC,LRRGUST,LNEWD,LGLT,&
+ & LDIFCONS,LECT,LECTFL,LPBLE,LCVPGY,LPTKE,L3MT 
 WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LNOIAS = '',L5 &
  & ,'' LGWD = '',L5,'' LHMTO = '',L5,'' LRAY = '',L5 &
  & ,'' LSFHYD = '',L5,'' LSTRA = '',L5,'' LTHERMO = '',L5,/&
- & ,'' LVDIF = '',L5,'' LNEBCO = '',L5,'' LNEBT = '',L5,/&
+ & ,'' LVDIF = '',L5,'' LNEBCO = '',L5,/&
  & ,'' LRRMES = '',L5,'' LOZONE = '',L5,'' LNEBR = '',L5,/&
  & ,'' LSNV = '',L5,'' LSOLV = '',L5,'' LFGEL = '',L5,/&
  & ,'' LVGSN ='',L5,/&
@@ -809,7 +870,7 @@ WRITE(UNIT=KULOUT,FMT='('' LCVRA = '',L5 ,'' LFPCOR = '',L5&
  & ,'' LRTPP = '',L5,'' LRTDL = '',L5,'' LRAYPL = '',L5 &
  & )')&
  & LCVRA,LFPCOR,LNOIAS,LGWD,LHMTO,LRAY,LSFHYD,LSTRA,LTHERMO,LVDIF,LNEBCO,&
- & LNEBT,LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
+ & LRRMES,LOZONE,LNEBR,LSNV,LSOLV,LFGEL,LVGSN,&
  & LNEBN,LNEBNXR,LQXRTGH,LSTRAS,LHUCN,LGWDC,&
  & LRAYFM,LRAYFM15,LRAYLU,LREWS,&
  & LRPROX,LRMIX,LRSTAB,LRAUTOEV,LRTPP,LRTDL,LRAYPL
@@ -823,17 +884,36 @@ WRITE(UNIT=KULOUT,FMT='('' COMMON YOMPHY'')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='(&
  & '' LECT    = '',L5,'' LAJUCV  = '',L5,/, &
- & '' LCVRAV3 = '',L5,'' LPBLE   = '',L5, &
+ & '' LCVRAV3 = '',L5, &
  & '' LNEBGR  = '',L5,'' LNEBGY  = '',L5,'' LBCCOND = '',L5 &
  & )') LECT,    LAJUCV,  &
- & LCVRAV3, LPBLE, LNEBGR, LNEBGY, LBCCOND
+ & LCVRAV3, LNEBGR, LNEBGY, LBCCOND
 
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
 WRITE(UNIT=KULOUT,FMT='('' MICROPHYSICS KEY '')')
 WRITE(UNIT=KULOUT,FMT='('' - - - - - - - - -'')')
-WRITE(UNIT=KULOUT,FMT='(  '' LPROCLD = '',L5,'' LADJCLD  = '',L5 &
- &,'' LEVAPP  = '',L5,'' LCOLLEC = '',L5,'' LNSMLIS  = '',L5)')&
- &LPROCLD,LADJCLD,LEVAPP,LCOLLEC,LNSMLIS
+WRITE(UNIT=KULOUT,FMT='(  '' LPROCLD = '',L5 &
+ &,'' LEVAPP  = '',L5,'' LCOLLEC = '',L5,'' LNSMLIS  = '',L5 &
+ &,'' LADJCLD  = '',L5,'' LAUTONEB  = '',L5,'' LSSD = '',L5)')&
+ &LPROCLD,LEVAPP,LCOLLEC,LNSMLIS,LADJCLD,LAUTONEB,LSSD
+
+WRITE(UNIT=KULOUT,FMT='('' ALARO-0 cloud '')')
+WRITE(UNIT=KULOUT,FMT='('' LSTRAPRO = '',L5 &
+  &,'' LNEWSTAT = '',L5 &
+  &,'' LPHSPSH = '',L5  &
+  &,'' LSMTPS = '',L5 ,'' LSMNIMBT = '',L5 &
+  &,'' LSMGCDEV = '',L5 ,'' LXRCDEV = '',L5 &
+  &,'' NSMTBOT = '',I2,'' NSMDNEB = '',I2,'' NDIFFNEB = '',I2 &
+  &,'' NPRAG = '',I2,'' NPRAC = '',I2 &
+  &,'' NPRRI = '',I2 &
+  &) ')LSTRAPRO,LNEWSTAT,LPHSPSH,LSMTPS, LSMNIMBT,LSMGCDEV,LXRCDEV, &
+  &    NSMTBOT,NSMDNEB,NDIFFNEB,NPRAG,NPRAC,NPRRI
+
+WRITE(UNIT=KULOUT,FMT='('' ALARO-0 prognostic convection  '')')
+WRITE(UNIT=KULOUT,&
+  &FMT='('' LCVPRO ='',L1,'' LCDDPRO ='',L1,'' LSCMF ='',L1, &
+      & '' LCDDEVPRO ='',L1,'' LENTCH ='',L1,'' LUDEN ='',L1)') &
+  &    LCVPRO,LCDDPRO,LSCMF,LCDDEVPRO,LENTCH,LUDEN
 
 WRITE(UNIT=KULOUT,FMT='('' COMMON YOMSIMPHL '')')
 WRITE(UNIT=KULOUT,FMT='('' LSIMPH= '',L5,'' LTRAJPS = '',L5 &
@@ -865,6 +945,12 @@ ENDIF
 IF(LSTRAS.AND.LRNUMX)THEN
   WRITE(NULOUT,FMT='('' ACPLUIS AND LRNUMX ARE NOT COMPATIBLE''&
    & ,''      FOR THE MOMENT'')')  
+  CALL ABOR1('SU0PHY: ABOR1 CALLED')
+ENDIF
+
+IF(LSMGCDEV.AND.LXRCDEV)THEN
+  WRITE(NULOUT,FMT='('' WARNING - 2 CONDENSATION SCHEMES ...''&
+   & ,'' Choose Smith-Gerard OR Xu-Randall-type! '')')  
   CALL ABOR1('SU0PHY: ABOR1 CALLED')
 ENDIF
 
@@ -903,12 +989,21 @@ WRITE(UNIT=KULOUT,FMT='('' LEDCLD = '',L5,'' LEGWDG = '',L5 &
  & LEDCLD,LEGWDG,LEOZOC,LEQNGT,LEO3CH  
 WRITE(UNIT=KULOUT,FMT='('' LERADI = '',L5 &
  & ,'' LESHCV = '',L5,'' LESURF = '',L5,'' LEVDIF = '',L5 &
+ & ,'' LEOCWA = '',L5,'' LEOCCO = '',L5,'' LEOCSA = '',L5 &
  & ,'' LECURR = '',L5,'' RTHRFRTI = '',F7.2 &
  & )')&
- & LERADI,LESHCV,LESURF,LEVDIF,LECURR,RTHRFRTI
+ & LERADI,LESHCV,LESURF,LEVDIF,LEOCWA,LEOCCO,LEOCSA,LECURR,RTHRFRTI 
 WRITE(UNIT=KULOUT,FMT='('' LEPCLD = '',L5,'' LEMETHOX= '',L5 &
+ & ,'' LE4ALB = '',L5 &
  & )')&
- & LEPCLD,LEMETHOX  
+ & LEPCLD,LEMETHOX,LE4ALB  
+
+! Do not allow storage of trajectory in TL physics if tracers 
+! are to be included in linearized physics (temporary) 
+IF (LETRAJP .AND. LETRAJPT .AND. LTRACLNPH) THEN
+  WRITE(UNIT=KULOUT,FMT='('' CAUTION : STORAGE OF TRAJECTORY IN LINEAR. PHYSICS NOT YET '')')
+  WRITE(UNIT=KULOUT,FMT='('' IMPLEMENTED FOR TRACERS: LETRAJPT WILL BE RESET TO .FALSE. '')')
+ENDIF
 
 IF (LETRAJP) THEN
   WRITE(UNIT=KULOUT,FMT='('' ======================== '')')
@@ -939,9 +1034,12 @@ IF (LETRAJP) THEN
    & ,'' LESURF2 = '',L4 &
    & )')&
    & LEVDIF2,LEGWDG2,LEQNGT2,LESURF2  
-  WRITE(UNIT=KULOUT,FMT='('' LEKPERT = '',L4)')LEKPERT
+  WRITE(UNIT=KULOUT,FMT='('' LEKPERT = '',L4,'' LENOPERT = '',L4)')&
+   & LEKPERT,LENOPERT
   WRITE(UNIT=KULOUT,FMT='('' ======================== '')')
   WRITE(UNIT=KULOUT,FMT='('' LETRAJPT = '',L4)')LETRAJPT
+  WRITE(UNIT=KULOUT,FMT='('' ======================== '')')
+  WRITE(UNIT=KULOUT,FMT='('' LTRACLNPH = '',L4)')LTRACLNPH
   WRITE(UNIT=KULOUT,FMT='('' ======================== '')')
 ELSE
   WRITE(UNIT=KULOUT,FMT='('' ============================ '')')

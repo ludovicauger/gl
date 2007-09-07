@@ -1,8 +1,9 @@
 program odb2mysql
 use odb_module
+use mpl_module
 implicit none
 integer :: h, rc, ncols, nrows, nra, npools
-integer :: iargc, numargs, jtbl, idx, j, icount
+integer :: numargs, jtbl, idx, j, icount
 integer :: ntables, myproc, nproc, jp, ime, nvars, jvar, nwish, kwish, itotal, irefcol
 integer(8) :: connid
 character(len=20) chme
@@ -18,18 +19,18 @@ integer, parameter :: nfixargs = 6
 rc = ODB_init(myproc=myproc,nproc=nproc)
 ime = myproc
 
-numargs = iargc()
+numargs = MPL_iargc()
 if (numargs < nfixargs) then
-  call getarg(0,a_out)
+  call MPL_getarg(0,a_out)
   call odb_abort('odb2mysql(main)',&
   'Usage: '//trim(a_out)//' dbname refcol massaged_wishlist_file minmax_file server user view(s)',-1)
 endif
-call getarg(1,dbname)
-call getarg(2,refcol)
-call getarg(3,wishlist)
-call getarg(4,minmax_file)
-call getarg(5,server)
-call getarg(6,user)
+call MPL_getarg(1,dbname)
+call MPL_getarg(2,refcol)
+call MPL_getarg(3,wishlist)
+call MPL_getarg(4,minmax_file)
+call MPL_getarg(5,server)
+call MPL_getarg(6,user)
 
 if (ime == 1) then
   call codb2mysql_open(dbname, 'OLD', server, user, 'password', connid)
@@ -128,7 +129,7 @@ ntables = numargs - nfixargs
 if (ime == 1) open(2,file=trim(minmax_file),status='unknown')
 
 do jtbl=ntables,1,-1
-  call getarg(nfixargs+jtbl,viewname)
+  call MPL_getarg(nfixargs+jtbl,viewname)
 
   tblname = '@'//trim(viewname)
   viewname = trim(viewname)//'_mysql'

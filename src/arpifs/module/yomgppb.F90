@@ -10,11 +10,6 @@ SAVE
 
 !     ------------------------------------------------------------------
 
-!*    Buffer for physics array
-
-! GPPBUF                : buffer
-
-TYPE(gridpoint_buffer) :: GPPBUF
 
 ! GPARBUF               : buffer for AROME physics
 

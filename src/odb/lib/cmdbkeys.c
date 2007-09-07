@@ -50,9 +50,6 @@
 #define MDB_HASHSIZE 1031U
 #endif
 
-PRIVATE o_lock_t CMDBKEYS_mylock = 0; /* A specific OMP-lock; initialized only once in
-					 odb/lib/codb.c, routine codb_init_omp_locks_() */
-
 PRIVATE uint CMDBKEYS_hashsize = 0;
 
 typedef struct _MDB_Hash_Table {
@@ -87,8 +84,10 @@ Hash(const char *s, int slen, int *lenout)
 PRIVATE void
 HashInit()
 {
-  coml_set_lockid_(&CMDBKEYS_mylock);
   if (!CMDBKEYS_hashtable) {
+    MDB_Hash_Table **tmp_CMDBKEYS_hashtable = NULL;
+    int inumt = get_max_threads_();
+    int it;
     char *p = getenv("ODB_MDB_HASHSIZE");
     if (p) {
       CMDBKEYS_hashsize = atoi(p);
@@ -96,16 +95,12 @@ HashInit()
     }
     else
       CMDBKEYS_hashsize = MDB_HASHSIZE;
-    {
-      int inumt = get_max_threads_();
-      int it;
-      ALLOC(CMDBKEYS_hashtable, inumt + 1); /* entry 0 is unused, 1..inumt for threads */
-      for (it = 0; it <= inumt ; it++) {
-        CALLOC(CMDBKEYS_hashtable[it], CMDBKEYS_hashsize);
-      }
+    ALLOC(tmp_CMDBKEYS_hashtable, inumt + 1); /* entry 0 is unused, 1..inumt for threads */
+    for (it = 0; it <= inumt ; it++) {
+      CALLOC(tmp_CMDBKEYS_hashtable[it], CMDBKEYS_hashsize);
     }
+    CMDBKEYS_hashtable = tmp_CMDBKEYS_hashtable;
   }
-  coml_unset_lockid_(&CMDBKEYS_mylock);
 }
 
 PRIVATE MDB_Hash_Table *
@@ -124,7 +119,7 @@ NewEntry(void)
 PUBLIC void
 init_CMDBKEYS_lock()
 {
-  coml_init_lockid_(&CMDBKEYS_mylock);
+  HashInit();
 }
 
 /*
@@ -152,8 +147,6 @@ cmdb_name_(const char *colname,
 
     ALLOC_FTN_CHAR(colname);
     ALLOC_OUTPUT_FTN_CHAR(mdbname);
-
-    if (!CMDBKEYS_hashtable) HashInit();
 
     rc = index = Hash(p_colname, colname_len, NULL);
     p = &CMDBKEYS_hashtable[it][index];
@@ -218,8 +211,6 @@ cmdb_reg_(const char *colname,
   DECL_FTN_CHAR(colname);
   DECL_FTN_CHAR(mdbname);
 
-  if (!CMDBKEYS_hashtable) HashInit();
-
   ALLOC_FTN_CHAR(colname);
   ALLOC_FTN_CHAR(mdbname);
 
@@ -230,22 +221,17 @@ cmdb_reg_(const char *colname,
     if (strequ(p->colname, p_colname)) {
       if (p->mdbkey != mdbkey) {
 	fprintf(stderr,
-"cmdb_reg_(it#%d): Cannot re-register colname='%s' to a different (mdbname,addr)=('%s',0x%x)",
-		it, p_colname, p_mdbname, mdbkey);
-	fprintf(stderr,
+		"cmdb_reg_(it#%d): Cannot re-register colname='%s' to a "
+		"different (mdbname,addr)=('%s',0x%x)"
 		" since already registered to ('%s',0x%x, it#%d)\n",
-		p->mdbname, p->mdbkey, it);
+		it, p_colname, p_mdbname, mdbkey, p->mdbname, p->mdbkey, it);
 	rc = -1;
 	RAISE(SIGABRT);
       }
       goto finish; /* Already in list */
     }
-    if (p->collision) 
-      p = p->collision;
-    else {
-      p->collision = NewEntry();
-      p = p->collision;
-    }
+    if (!p->collision) p->collision = NewEntry();
+    p = p->collision;
   } /* while (p && p->colname) */
 
   p->colname = STRDUP(p_colname);
@@ -439,8 +425,6 @@ cmdb_set_(const char *colname,
   uint index;
   MDB_Hash_Table *p;
 
-  if (!CMDBKEYS_hashtable) HashInit();
-
   rc = index = Hash(colname, colname_len, &colname_len);
   p = &CMDBKEYS_hashtable[it][index];
 
@@ -489,8 +473,6 @@ cmdb_reset_(const char *colname,
   int rc = 0;
   int it = *It;
 
-  if (!CMDBKEYS_hashtable) HashInit();
-
   if (strnequ(colname,"*",colname_len)) {
     uint j;
     for (j=0; j<CMDBKEYS_hashsize; j++) {
@@ -534,8 +516,6 @@ cmdb_get_(const char *colname,
   uint index;
   MDB_Hash_Table *p;
   DECL_FTN_CHAR(colname);
-
-  if (!CMDBKEYS_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(colname);
 
@@ -592,7 +572,6 @@ cmdb_addr_(const char *colname,
   DECL_FTN_CHAR(colname);
 
   u.d = 0;
-  if (!CMDBKEYS_hashtable) HashInit();
 
   ALLOC_FTN_CHAR(colname);
 
@@ -671,7 +650,8 @@ cmdb_debug_(const int *enforce,
         if (p->colname) entries++;
         while (p && p->colname) {
           fprintf(stderr,
-"hash#%d [hit#%d, thread#%d] : '%s' alias '%s' = %d (0x%x) at addr=0x%x (active_cnt=%d)\n",
+		  "hash#%d [hit#%d, thread#%d] : '%s' alias '%s' = %d (0x%x) at "
+		  "addr=0x%x (active_cnt=%d)\n",
                   j,k,it,
                   p->colname ? p->colname : NIL, 
                   p->mdbname ? p->mdbname : NIL,

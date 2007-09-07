@@ -20,8 +20,8 @@ USE SPECTRAL_FIELDS, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=), &
 USE CONTROL_VECTORS_BASE, ONLY: CONTROL_VECTOR, CHECK, OPERATOR(.NEQV.)
 USE CONTROL_VECTORS_DATA, ONLY: nscales, ngptotl, ngptotg, nblocksl, &
                               & nlentovscv, nlentovscvg, nvatovv, mytovoff, &
-                              & mylevs, nflevl, nflevg, lelam, ngrb, &
-                              & nproma, nprgpns, nprgpew, myseta, mysetb, &
+                              & mylevs, nflevl, nflevg, lelam, ngrb, nproma, &
+                              & n_regions, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, &
                               & mytsoff, nobntvg, nobntv, ltscv
 
 IMPLICIT NONE
@@ -185,9 +185,9 @@ ELSEIF (SIZE(pvec) == ydcv%nsizeg) then
     ELSE
       igptotg=0
       DO jscale=1,ydcv%nscales
-        DO ja=1,NPRGPNS
-          DO jb=1,NPRGPEW
-            if (ja==myseta .and. jb==mysetb) then
+        DO ja=1,N_REGIONS_NS
+          DO jb=1,N_REGIONS(ja)
+            if (ja==my_region_ns .and. jb==my_region_ew) then
               ibgn=ydcv%ibgn_scale(jscale)
               ilen=nproma*(nflevg*ydcv%ns3d+ydcv%ns2d) &
                        & *nblocksl(jscale+NSCALES-ydcv%nscales)

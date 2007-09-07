@@ -135,7 +135,7 @@ IF(NFLEVG == 1) THEN
 !ocl noeval, nopreex
   DO JMLOC=1,NUMP
     IM=MYMS(JMLOC)
-#ifdef SX4
+#ifdef NECSX
 !cdir NOVECTOR
 #endif
     DO JN  =0,NCPLM(IM)-1
@@ -196,7 +196,7 @@ ELSE
     DO JMLOC=1,NUMP
       IM=MYMS(JMLOC)
 
-#ifdef SX4
+#ifdef NECSX
 !cdir NOVECTOR
 #else
 !ocl noeval, nopreex
@@ -310,7 +310,7 @@ ELSE
       DO JMLOC=1,NUMP
         IM=MYMS(JMLOC)
 
-#ifdef SX4
+#ifdef NECSX
 !cdir NOVECTOR
 #else
 !ocl noeval, nopreex
@@ -363,7 +363,7 @@ IF (HRDIRSP /= 0.0_JPRB) THEN
 ENDIF
 DO JMLOC=1,NUMP
   IM=MYMS(JMLOC)
-#ifdef SX4
+#ifdef NECSX
 !cdir NOVECTOR
 #else
 !ocl noeval, nopreex

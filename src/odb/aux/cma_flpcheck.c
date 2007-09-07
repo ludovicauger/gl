@@ -2,19 +2,9 @@
 #pragma options noextchk
 #endif
 
+#include "odb.h"
 #include "cmaio.h"
 #include <math.h>
-
-extern void codb_procdata_(int *myproc, int *nproc, int *pid, 
-			   int *it, int *inumt); /* from "odb.h" */
-#ifdef VPP
-#ifndef VPP_HAS_TRUNC
-/* VPP doesn't have the trunc() function in math.h ... sigh ... so "invent" one  */
-#define trunc(x) ((x) - fmod((x),1))
-#endif
-#else
-extern double trunc(double);
-#endif
 
 /* 
    cma_flpcheck.c: Checks 64-bit IEEE flp validity.
@@ -25,6 +15,7 @@ extern double trunc(double);
              -"-           -"-   13-Mar-2001 : little-endian version squeezed in
              -"-           -"-   28-May-2002 : ODB-flpcheck wrapper around cma_flpcheck added
              -"-           -"-   30-May-2002 : Suspected integer overflow & underflow checker on doubles
+             -"-           -"-   12-Jul-2006 : includes also "odb.h" => uses trunc()-fix from "privpub.h"
 
 
  */
@@ -82,7 +73,7 @@ any_endian_version(const Uint  u[],
   static int first_time = 1;
   static int cmaflp_check_Inf = 1;
 #ifdef VPP5000
-  static int cmaflp_check_Tiny = 0; /* Off for VPP 5000 */
+  static int cmaflp_check_Tiny = 0; /* Off for VPP5000 */
 #else
   static int cmaflp_check_Tiny = 1;
 #endif
@@ -370,6 +361,16 @@ CMA_flpchecker(const char *name,
 		  &rinf, &rtiny, &rnan);
     
     if (rnan > 0 || rinf > 0 || rtiny > 0) {
+      extern void cma_flperr_(
+	  const int *io, const int *onlyinv, const int *maxdump, const int *mode,
+	  const char *name, const char *filename,
+	  const double d[], const int *nd,
+	  const int flag[], const int *nf,
+	  const int *woff, 
+	  const int *inf, const int *itiny, const int *inan
+	  /* Hidden arguments */
+	  , int name_len, int filename_len);
+
       int word_offset = 
 	(filepos - nd * sizeof(*pbuf)) / sizeof(*pbuf);
 

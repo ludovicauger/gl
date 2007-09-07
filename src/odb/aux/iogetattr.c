@@ -169,16 +169,15 @@ IOgetattr(IOstuff *iostuff)
 
 
 char *
-IOtruename(const char *name)
+IOtruename(const char *name, const int *len_str)
 {
   char *truename = NULL;
 
   if (name) {
     IOstuff ios;
-    int j, numbins;
     
     IOstuff_init(&ios);
-    ios.logical_name = IOstrdup(name);
+    ios.logical_name = IOstrdup(name,len_str);
     
     (void) IOgetattr(&ios);
     
@@ -188,12 +187,14 @@ IOtruename(const char *name)
     else {
       truename = STRDUP(name);
     }
-    
-    numbins = ios.numbins;
-    for (j=0; j<numbins; j++) {
-      IOstuff_bin_reset(&ios.bin[j]);
+
+    { /* Clean up code */
+      int j, numbins = ios.numbins;
+      for (j=0; j<numbins; j++) {
+	IOstuff_bin_reset(&ios.bin[j]);
+      }
+      IOstuff_reset(&ios);
     }
-    IOstuff_reset(&ios);
   }
 
   return truename;

@@ -87,7 +87,7 @@ INTEGER(KIND=JPIM),INTENT(OUT) :: KPNMXL
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IERR,IDUMI1,IDUMI3,IDUM3(NPRTRW+1)
+INTEGER(KIND=JPIM) :: IERR
 INTEGER(KIND=JPIM) :: INSPEC,INSPEC2
 INTEGER(KIND=JPIM) :: JMLOC,JMGLO,IMGLO,INCRMIN,INCRMAX,JROC
 
@@ -95,8 +95,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      -----------------------------------------------------------------
 
+INTERFACE
+#include "ini_spec_dist.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
-#include "suwavedi.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -126,9 +129,9 @@ ENDIF
 
 ! * Calculation of KNASM0,KNPROCM,KNUMPP,KMYMS:
 
-CALL SUWAVEDI(KNSMIN,KNSMIN,&
- & NPRTRW,MYSETW,KNASM0,IDUMI1,KNPROCM,KNUMPP,&
- & INSPEC,INSPEC2,IDUMI3,IDUM3,KMYMS)  
+CALL INI_SPEC_DIST(KNSMIN,KNSMIN,&
+ & NPRTRW,MYSETW,KASM0=KNASM0,KPROCM=KNPROCM,KUMPP=KNUMPP,&
+ & KSPEC=INSPEC,KSPEC2=INSPEC2,KMYMS=KMYMS)
 KNUMP=KNUMPP(MYSETW) 
 KNUMPX=MAXVAL(KNUMPP)
 

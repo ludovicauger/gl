@@ -5,52 +5,57 @@
 !
 !-----------------------------
 !
-      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+      USE PARKIND1  ,ONLY : JPIM ,JPRB, JPRM
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
       implicit none
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-      integer iargc, numargs
+!-- These two following lines are for the only "real*4" variables left
+      REAL(KIND=JPRM), allocatable :: tmp_r4(:)
+      REAL(KIND=JPRM) :: r4min, r4max, r4scale(1:5)
+
+      INTEGER(KIND=JPIM) iargc, numargs
       external iargc, getarg
       character(len=2) ch
       character(len=30) device
       character(len=30), allocatable :: scolor(:)
-      real(4), parameter :: eps = 1.0e-8
-      real(4), parameter :: bigeps = 1.0e-3
-      integer, parameter :: maxint = 2147483647
-      real(4), allocatable :: lat(:), lon(:), value1(:), value2(:), tmp(:)
-      real(4), allocatable :: smintab(:), smaxtab(:)
-      integer, allocatable :: smarker(:), nrows(:)
-      integer j, k, nskip, nobs, ncolor, npes, jpe, jj, jlat, jlon, jdot
+      REAL(KIND=JPRB), parameter :: eps = 1.0e-8_JPRB
+      REAL(KIND=JPRB), parameter :: bigeps = 1.0e-3_JPRB
+      INTEGER(KIND=JPIM), parameter :: maxint = 2147483647
+      REAL(KIND=JPRB), allocatable :: lat(:), lon(:), value1(:), value2(:)
+      REAL(KIND=JPRB), allocatable :: smintab(:), smaxtab(:), sheight(:)
+      INTEGER(KIND=JPIM), allocatable :: smarker(:), nrows(:)
+      INTEGER(KIND=JPIM) j, k, nskip, nobs, ncolor, npes, jpe, jj, jlat, jlon, jdot
       character(len=80) headers(3), cline, display
       character(len=255) param, binfile, txtfile, label
       character(len=256) user_text
       character(len=30) land_shade_color, projection, projection_params
-      integer ishade_land
-      real(4) OBNLAT, OBSLAT, OBWLON, OBELON
-      real(4) LATDELTA, LONDELTA
-      real(4) value_min, value_max, scale(0:5)
-      real(4) delta, pixel_scaling
-      real(4) grid_spacing,  rdummy
-      real(4) minvalue_t, maxvalue_t
-      real(4) minvalue_u, maxvalue_u
-      real(4) minvalue_v, maxvalue_v
-      integer errflg, ierr, io, iptr, nobstot, iscale
-      logical binmode, wind_arrows, contour_shading, marker_plot
+      INTEGER(KIND=JPIM) ishade_land
+      REAL(KIND=JPRB) OBNLAT, OBSLAT, OBWLON, OBELON
+      REAL(KIND=JPRB) LATDELTA, LONDELTA
+      REAL(KIND=JPRB) value_min, value_max, scale(0:5)
+      REAL(KIND=JPRB) delta, pixel_scaling
+      REAL(KIND=JPRB) grid_spacing,  rdummy
+      REAL(KIND=JPRB) minvalue_t, maxvalue_t
+      REAL(KIND=JPRB) minvalue_u, maxvalue_u
+      REAL(KIND=JPRB) minvalue_v, maxvalue_v
+      INTEGER(KIND=JPIM) errflg, ierr, io, iptr, nobstot, iscale
+      logical binmode, wind_arrows, contour_shading, marker_plot, LLdebug
       logical accumulate, transform_latlon, read_report_file
       logical gif_conv, show_plot, filled, label_given
       logical number_marker, zero_marker, scan_mode, has_legend, has_scaling
-      real(4), allocatable :: t(:,:), u(:,:), v(:,:)
-      integer mlon, mlat
-      real(4) rstep, rlonstart, rlatstart, mdi, zero
-      real(4) origin_lat, origin_lon
-      real(4) ll_latlon(2), ur_latlon(2) ! lower-left & upper-right
-      real(4) spacing_lat, spacing_lon
-      real(4) scale_symbol_ht
-      REAL(4) ZARG, rad2deg
+      REAL(KIND=JPRB), allocatable :: t(:,:), u(:,:), v(:,:)
+      INTEGER(KIND=JPIM) mlon, mlat
+      REAL(KIND=JPRB) rstep, rlonstart, rlatstart, mdi, zero
+      REAL(KIND=JPRB) origin_lat, origin_lon
+      REAL(KIND=JPRB) ll_latlon(2), ur_latlon(2) ! lower-left & upper-right
+      REAL(KIND=JPRB) spacing_lat, spacing_lon
+      REAL(KIND=JPRB) scale_symbol_ht
+      REAL(KIND=JPRB) ZARG, rad2deg
       rad2deg(ZARG) =  57.295779513082323d0 * ZARG
-      integer ipools, jpool, icnt
-      integer nobs_actual, nobstot_actual
+      INTEGER(KIND=JPIM) ipools, jpool, icnt
+      INTEGER(KIND=JPIM) nobs_actual, nobstot_actual
       character(len=20) psfile
 
 !------------------
@@ -71,7 +76,7 @@
       contour_shading = .FALSE.
       grid_spacing = 5
       accumulate = .FALSE.
-      mdi = -1e20
+      mdi = -1e20_JPRB
       zero = 0
       transform_latlon = .FALSE.
       read_report_file = .FALSE.
@@ -92,6 +97,7 @@
       pixel_scaling = 1
       iscale = 0
       scale(:) = 0
+      LLdebug = .FALSE.
 #ifdef NEW_MAGICS
       psfile = 'magics_output.ps'
 #else
@@ -110,6 +116,8 @@
          call getarg(j,param)
          if (param(1:2) == '-d') then
             device = trim(adjustl(param(3:)))
+         else if (param(1:2) == '-D') then
+            LLdebug = .TRUE.
          else if (param(1:2) == '-l') then
             label = trim(adjustl(param(3:)))
             label_given = .TRUE.
@@ -269,8 +277,8 @@
       OBELON =  ur_latlon(2)
       origin_lat = (ur_latlon(1) + ll_latlon(1))/2
       origin_lon = (ur_latlon(2) + ll_latlon(2))/2
-      pixel_scaling = 0.5*(180./(OBNLAT-OBSLAT+eps) + 360./(OBELON-OBWLON+eps))
-      pixel_scaling = max(1.,pixel_scaling)
+      pixel_scaling = 0.5_JPRB*(180._JPRB/(OBNLAT-OBSLAT+eps) + 360._JPRB/(OBELON-OBWLON+eps))
+      pixel_scaling = max(1._JPRB,pixel_scaling)
       print *,'>>Pixel scaling : ',pixel_scaling
       LATDELTA =  spacing_lat
       LONDELTA =  spacing_lon
@@ -303,9 +311,12 @@
             do j=1,size(headers)
                read(io) headers(j)
             enddo
-            read(io) value_min, value_max, iscale
+            read(io) r4min, r4max, iscale
+            value_min = r4min
+            value_max = r4max
             scale(0) = iscale
-            read(io) scale(1:5)
+            read(io) r4scale(1:5)
+            scale(1:5) = r4scale(1:5)
             read(io) user_text
 
             has_legend = (iscale >= 0 .and. headers(size(headers)) /= ' ')
@@ -322,26 +333,32 @@
 
             if (scan_mode) then
                if (nobs > 0) then
-                  allocate(tmp(nobs))
-                  read(io) tmp(:)
-                  read(io) tmp(:)
-                  read(io) tmp(:)
+                  allocate(tmp_r4(nobs))
+                  read(io) tmp_r4(:)
+                  read(io) tmp_r4(:)
+                  read(io) tmp_r4(:)
                   if (wind_arrows) then
-                     read(io) tmp(:)
+                     read(io) tmp_r4(:)
                   endif
-                  deallocate(tmp)
+                  deallocate(tmp_r4)
                endif
             else
                if (nobs > 0) then
-                  read(io) lat(iptr+1:iptr+nobs)
-                  read(io) lon(iptr+1:iptr+nobs)
-                  read(io) value1(iptr+1:iptr+nobs)
+                  allocate(tmp_r4(nobs))
+                  read(io) tmp_r4(:)
+                  lat(iptr+1:iptr+nobs) = tmp_r4(:)
+                  read(io) tmp_r4(:)
+                  lon(iptr+1:iptr+nobs) = tmp_r4(:)
+                  read(io) tmp_r4(:)
+                  value1(iptr+1:iptr+nobs) = tmp_r4(:)
                   filled = .TRUE.
                   if (wind_arrows) then
-                     read(io) value2(iptr+1:iptr+nobs)
+                     read(io) tmp_r4(:)
+                     value2(iptr+1:iptr+nobs) = tmp_r4(:)
                   else
                      value2(iptr+1:iptr+nobs) = 0
                   endif
+                  deallocate(tmp_r4)
                endif ! if (nobs > 0) then
             endif ! if (scan_mode) then
             iptr = iptr+nobs
@@ -434,7 +451,7 @@
                enddo ! do jpe=1,npes
                if (.not.wind_arrows .and. .not.contour_shading .and. nskip > 2) then
 !                  do k=1,nobs
-!                     value1(k) = mod(value1(k) - 1.0, real(ncolor)) + 1.0
+!                     value1(k) = mod(value1(k) - 1, real(ncolor,kind=JPRB)) + 1
 !                  enddo
                   filled = .TRUE.
                endif
@@ -478,6 +495,10 @@
       ncolor = 1
       if (has_legend) ncolor = 8
       allocate(scolor(ncolor), smintab(ncolor), smaxtab(ncolor))
+
+      allocate(sheight(ncolor))
+      sheight(:) =  0.1_JPRB * scale_symbol_ht * pixel_scaling
+
       scolor( 1) = 'NAVY'
       if (has_legend) then
          scolor( 2) = 'BLUE'
@@ -502,10 +523,10 @@
       call psetc('LAYOUT','POSITIONAL')
       call psetc('PLOT_START','TOP')
       call psetc('PLOT_DIRECTION','HORIZONTAL')
-      call psetr('PAGE_Y_LENGTH',20.)
-      call psetr('PAGE_X_LENGTH',29.)
-!      call psetr('SUPER_PAGE_Y_LENGTH',20.)
-!      call psetr('SUPER_PAGE_X_LENGTH',29.)
+      call psetr('PAGE_Y_LENGTH',20._JPRB)
+      call psetr('PAGE_X_LENGTH',29._JPRB)
+!      call psetr('SUPER_PAGE_Y_LENGTH',20._JPRB)
+!      call psetr('SUPER_PAGE_X_LENGTH',29._JPRB)
 
 !-      call psetc('PAGE_FRAME','ON')
       call psetc('PAGE_FRAME','OFF')
@@ -541,7 +562,7 @@
         call psetc('SUBPAGE_MAP_AREA_DEFINITION', 'CENTRE')
         call psetr('SUBPAGE_MAP_CENTRE_LONGITUDE', origin_lon)
         call psetr('SUBPAGE_MAP_CENTRE_LATITUDE', origin_lat)
-        call psetr('SUBPAGE_MAP_SCALE', 35.E6)
+        call psetr('SUBPAGE_MAP_SCALE', 35.E6_JPRB)
       else
         call psetc('SUBPAGE_MAP_PROJECTION','CYLINDRICAL')
       endif
@@ -552,7 +573,7 @@
 
       call psetc('MAP_LABEL','ON')
       call psetc('MAP_LABEL_QUALITY','HIGH')
-      call psetr('MAP_LABEL_HEIGHT', 0.2)
+      call psetr('MAP_LABEL_HEIGHT', 0.2_JPRB)
       
 !==   Coastline settings
 
@@ -581,9 +602,9 @@
          call preset('TEXT_LINE_'//ch)
       enddo
       
-     call psetr('TEXT_LINE_HEIGHT_RATIO_1',0.3)
-     call psetr('TEXT_LINE_HEIGHT_RATIO_2',0.3)
-     call psetr('TEXT_LINE_HEIGHT_RATIO_3',0.3)
+     call psetr('TEXT_LINE_HEIGHT_RATIO_1',0.3_JPRB)
+     call psetr('TEXT_LINE_HEIGHT_RATIO_2',0.3_JPRB)
+     call psetr('TEXT_LINE_HEIGHT_RATIO_3',0.3_JPRB)
 
       do j=1,size(headers)
          ch = adjustl(char(j + ichar('0')))
@@ -658,7 +679,7 @@
 !        call pseti('CONTOUR_LEVEL_COUNT',7)
         call psetr('CONTOUR_MAX_LEVEL',maxvalue_t)
         call psetr('CONTOUR_MIN_LEVEL',minvalue_t)
-!        call psetr('CONTOUR_REFERENCE_LEVEL',(maxvalue_t + minvalue_t) * 0.5)
+!        call psetr('CONTOUR_REFERENCE_LEVEL',(maxvalue_t + minvalue_t) * 0.5_JPRB)
 
         call psetr('INPUT_FIELD_SUPPRESS_BELOW',minvalue_t)
         call psetc('CONTOUR_HILO','OFF')
@@ -666,7 +687,7 @@
 
         call psetc('LEGEND','ON')
         call psetc('LEGEND_ENTRY','ON')
-        call psetr('LEGEND_ENTRY_MINIMUM_HEIGHT',0.2)
+        call psetr('LEGEND_ENTRY_MINIMUM_HEIGHT',0.2_JPRB)
         call psetc('LEGEND_BORDER','ON')
         call psetc('LEGEND_DISPLAY_TYPE','CONTINUOUS')
       endif
@@ -732,11 +753,13 @@
              smaxtab(:) = 1 + eps
              smintab(:) = 0
           endif
-!-- debug
-!       do j=1,ncolor
-!          write(0,*) 'Color#',j,' : '//scolor(j)//' , range=[',                 &
-!      &               smintab(j),',', smaxtab(j),'), marker#',smarker(j)
-!       enddo
+          
+          if (LLdebug) then
+             do j=1,ncolor
+                write(0,*) 'Color#',j,' : '//scolor(j)//' , range=[',           &
+                     &       smintab(j),',', smaxtab(j),'), marker#',smarker(j)
+             enddo
+          endif
 
           call pset1c('SYMBOL_COLOUR_TABLE',scolor,ncolor)
           call pset1r('SYMBOL_MIN_TABLE', smintab, ncolor)
@@ -747,24 +770,33 @@
             call psetc('LEGEND_ENTRY','ON')
             call psetc('LEGEND_TITLE','OFF')
             call psetc('LEGEND_SYMBOL_HEIGHT_MODE','AS_TEXT')
-            call psetr('LEGEND_ENTRY_MINIMUM_HEIGHT',0.2)
+            call psetr('LEGEND_ENTRY_MINIMUM_HEIGHT',0.2_JPRB)
 !            call psetc('LEGEND_BORDER','ON')
             call psetc('LEGEND_DISPLAY_TYPE','CONTINUOUS')
             call psetc('LEGEND_ENTRY_PLOT_DIRECTION','COLUMN')
             call pseti('LEGEND_COLUMN_COUNT',1)
+#ifdef NEW_MAGICS
+            call psetc('LEGEND_BOX_MODE', 'POSITIONAL')
+            call psetr('LEGEND_BOX_X_POSITION', 26.75_JPRB)
+            call psetr('LEGEND_BOX_Y_POSITION',  1.5_JPRB)
+            call psetr('LEGEND_BOX_X_LENGTH',    3._JPRB)
+            call psetr('LEGEND_BOX_Y_LENGTH',    12.0_JPRB)
+#endif
           else
             call psetc('LEGEND','OFF')
           endif
         endif
 
         if (number_marker) then
-           call psetr('SYMBOL_HEIGHT',0.1 * scale_symbol_ht * pixel_scaling)
+           call psetr('SYMBOL_HEIGHT',0.1_JPRB * scale_symbol_ht * pixel_scaling)
            call psetc('SYMBOL_TYPE','NUMBER')
         else
-           call psetr('SYMBOL_HEIGHT',0.07 * scale_symbol_ht * pixel_scaling)
+           call psetr('SYMBOL_HEIGHT',0.07_JPRB * scale_symbol_ht * pixel_scaling)
            call psetc('SYMBOL_TYPE','MARKER')
            call pset1i('SYMBOL_MARKER_TABLE',smarker, ncolor)
         endif
+
+        call pset1r('SYMBOL_HEIGHT_TABLE', sheight, ncolor)
 
       endif
 
@@ -843,13 +875,13 @@
       USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
       implicit none
       REAL(KIND=JPRB) :: ZHOOK_HANDLE
-      integer, intent(in)  :: mlon, mlat, nobs
+      INTEGER(KIND=JPIM), intent(in)  :: mlon, mlat, nobs
       logical, intent(in)  :: accumulate
-      real(4), intent(in)  :: mdi, grid_spacing, lat(nobs), lon(nobs), value(nobs)
-      real(4), intent(out) :: t(mlon, mlat), minvalue, maxvalue
-      real(4) zlat, zlon, platinc, ploninc
-      integer j, jx, jy, id
-      integer box_x(nobs), box_y(nobs), ncount(mlon, mlat)
+      REAL(KIND=JPRB), intent(in)  :: mdi, grid_spacing, lat(nobs), lon(nobs), value(nobs)
+      REAL(KIND=JPRB), intent(out) :: t(mlon, mlat), minvalue, maxvalue
+      REAL(KIND=JPRB) zlat, zlon, platinc, ploninc
+      INTEGER(KIND=JPIM) j, jx, jy, id
+      INTEGER(KIND=JPIM) box_x(nobs), box_y(nobs), ncount(mlon, mlat)
       
       IF (LHOOK) CALL DR_HOOK('MAP2GRID',0,ZHOOK_HANDLE)
       platinc = grid_spacing

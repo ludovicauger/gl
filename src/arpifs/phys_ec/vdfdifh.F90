@@ -1,6 +1,6 @@
 SUBROUTINE VDFDIFH(&
  & KIDIA  , KFDIA  , KLON   , KLEV   , KTOP   , KTILES, &
- & PTMST  , PFSH1D , PFLH1D , LDFLUX1D, &
+ & PTMST  , PEXTSHF, PEXTLHF, LDSFCFLX, &
  & PFRTI  , PSSRFLTI,PSLRFL , PEMIS  , PEVAPSNW, &
  & PSLM1  , PTM1   , PQM1   , PQTM1  , PAPHM1 , &
  & PCFH   , PCFHTI , PCFQTI , PMFLX  , PSLUH  , PQTUH  , &
@@ -97,11 +97,11 @@ SUBROUTINE VDFDIFH(&
 !     *PG0*          Surface ground heat flux (solar radiation  (W/m2)
 !                    leakage is not included in this term)
 
-!     Additional parameters for flux boundary condtion (in 1D model):
+!     Additional parameters for flux boundary condtion (in SCM model):
 
-!     *LDFLUX1D*     If .TRUE. flux boundary condtion is used 
-!     *PFSH1D*       Specified sensible heat flux (W/m2)
-!     *PFLH1D*       Specified latent heat flux (W/m2)
+!     *LDSFCFLX*     If .TRUE. flux boundary condtion is used 
+!     *PEXTSHF*      Specified sensible heat flux (W/m2)
+!     *PEXTLHF*      Specified latent heat flux (W/m2)
 
 !     METHOD
 !     ------
@@ -122,6 +122,7 @@ USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 USE YOEVDF   , ONLY : RVDIFTS
 USE YOMCST   , ONLY : RCPD     ,RG     ,RLSTT  ,RLVTT
 USE YOETHF   , ONLY : RVTMP2
+USE YOEPHY   , ONLY : LEOCWA   ,LEOCCO
 
 IMPLICIT NONE
 
@@ -139,9 +140,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTOP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMST 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFSH1D(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PFLH1D(KLON) 
-LOGICAL           ,INTENT(IN)    :: LDFLUX1D 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTSHF(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTLHF(KLON) 
+LOGICAL           ,INTENT(IN)    :: LDSFCFLX 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PFRTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSSRFLTI(KLON,KTILES) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLRFL(KLON) 
@@ -326,7 +327,11 @@ ENDDO
 !*         1.6    PREPARE ARRAY'S FOR CALL TO SURFACE ENERGY
 !                 BALANCE ROUTINE
 
+IF (LEOCWA .OR. LEOCCO) THEN
+  ZTSRF(KIDIA:KFDIA,1)=PTSKTI(KIDIA:KFDIA,1)
+ELSE
 ZTSRF(KIDIA:KFDIA,1)=PSST(KIDIA:KFDIA)
+ENDIF
 ZTSRF(KIDIA:KFDIA,2)=PTICE(KIDIA:KFDIA)
 ZTSRF(KIDIA:KFDIA,3)=PTSM1M(KIDIA:KFDIA)
 ZTSRF(KIDIA:KFDIA,4)=PTSM1M(KIDIA:KFDIA)
@@ -366,18 +371,18 @@ PSLH(KIDIA:KFDIA,7)=PSLH(KIDIA:KFDIA,7)+PEVAPSNW(KIDIA:KFDIA)*RLSTT
 !*         1.7b   Flux boundary condition for 1D model (fluxes in W/m2)
 !                 (Over-write output of SURFSEB)
 
-IF (LDFLUX1D) THEN
+IF (LDSFCFLX) THEN
   DO JT=1,KTILES
     DO JL=KIDIA,KFDIA
-      ZJS(JL,JT)=PFSH1D(JL)+RCPD*PTSKTI(JL,JT)*RVTMP2*PFLH1D(JL)/RLVTT
-      PJQ(JL,JT)=PFLH1D(JL)/RLVTT
+      ZJS(JL,JT)=PEXTSHF(JL)+RCPD*PTSKTI(JL,JT)*RVTMP2*PEXTLHF(JL)/RLVTT
+      PJQ(JL,JT)=PEXTLHF(JL)/RLVTT
 
       ZSSK(JL,JT)=ZBSL(JL)-ZJS(JL,JT)*(ZASL(JL)-1.0_JPRB/ZRHOCHU(JL,JT)) 
       ZTSK(JL,JT)=ZSSK(JL,JT)/(RCPD*(1.+RVTMP2*PQSTI(JL,JT)))
-      PSSH(JL,JT)=PFSH1D(JL)
-      PSLH(JL,JT)=PFLH1D(JL)
+      PSSH(JL,JT)=PEXTSHF(JL)
+      PSLH(JL,JT)=PEXTLHF(JL)
       PSTR(JL,JT)=PSLRFL(JL)
-      PG0 (JL,JT)=PFSH1D(JL)+PFLH1D(JL)+PSLRFL(JL)+PSSRFLTI(JL,JT)
+      PG0 (JL,JT)=PEXTSHF(JL)+PEXTLHF(JL)+PSLRFL(JL)+PSSRFLTI(JL,JT)
     ENDDO
   ENDDO
   DO JL=KIDIA,KFDIA

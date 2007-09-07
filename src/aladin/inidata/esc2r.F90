@@ -51,6 +51,7 @@ SUBROUTINE ESC2R(KTIMLEV,PGT3GMV,PGT3GMVS,PGT3GFL,KLON)
 !                             of GT3BUF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
+!        Y.Seity       Sept-2006 OMP optimisations from NEC
 !---------------------------------------------------------------------- 
  
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
@@ -200,63 +201,95 @@ ENDIF
 !           -------------- 
  
 IF (NCONF == 701) THEN  
+!$OMP parallel
+!$OMP workshare
   PGT3GMV(1:KLON,1:NFLEVG,1:YT0%NDIM)=          &
    & GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWAP2)   
- 
+!$OMP end workshare nowait
+
+!$OMP workshare
   PGT3GMVS(1:KLON,1:YT0%NDIMS)= &
    & GMVSCPL(1:KLON,1:YT0%NDIMS,ISWAP2)   
+!$OMP end workshare nowait
      
+!$OMP workshare
   PGT3GFL(1:KLON,1:NFLEVG,1:NDIMCPL)= &
    & GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWAP2)   
+!$OMP end workshare
  
+!$OMP end parallel
 ELSE 
   IF (LQCPL) THEN        
+!$OMP parallel
+!$OMP workshare
     PGT3GMV(1:KLON,1:NFLEVG,1:YT0%NDIM)= &
      & ZWB0*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWP0)+ &
      & ZWB1*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWP1)+ &
      & ZWB2*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWP2)   
+!$OMP end workshare nowait
  
+!$OMP workshare
     PGT3GMVS(1:KLON,1:YT0%NDIMS)= &
      & ZWB0*GMVSCPL(1:KLON,1:YT0%NDIMS,ISWP0)+ &
      & ZWB1* GMVSCPL(1:KLON,1:YT0%NDIMS,ISWP1)+ &
      & ZWB2* GMVSCPL(1:KLON,1:YT0%NDIMS,ISWP2)   
+!$OMP end workshare nowait
  
+!$OMP workshare
     PGT3GFL(1:KLON,1:NFLEVG,1:NDIMCPL)= &
      & ZWB0*GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWP0)+ &
      & ZWB1* GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWP1)+ &
      & ZWB2* GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWP2)   
+!$OMP end workshare
  
+!$OMP end parallel
   ELSE 
     IF(.NOT.LRDLSG) THEN 
       IF (LTENC.AND.LALLTC) THEN 
+!$OMP parallel
+!$OMP workshare
         PGT3GMV(1:KLON,1:NFLEVG,1:YT0%NDIM)= &
          & ZWB1*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWAP1)+ &
          & ZWB2*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWAP2)+ &
          & ZWB3*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWAP3)   
+!$OMP end workshare nowait
  
+!$OMP workshare
         PGT3GMVS(1:KLON,1:YT0%NDIMS)= &
          & ZWB1*GMVSCPL(1:KLON,1:YT0%NDIMS,ISWAP1)+ &
          & ZWB2*GMVSCPL(1:KLON,1:YT0%NDIMS,ISWAP2)+ &
          & ZWB3*GMVSCPL(1:KLON,1:YT0%NDIMS,ISWAP3)   
+!$OMP end workshare nowait
  
+!$OMP workshare
         PGT3GFL(1:KLON,1:NFLEVG,1:NDIMCPL)= &
          & ZWB1*GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWAP1)+ &
          & ZWB2*GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWAP2)+ &
          & ZWB3*GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWAP3)   
+!$OMP end workshare
  
+!$OMP end parallel
       ELSE 
+!$OMP parallel
+!$OMP workshare
         PGT3GMV(1:KLON,1:NFLEVG,1:YT0%NDIM)= &
          & ZWB1*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWAP1)+ &
          & ZWB2*GMVCPL(1:KLON,1:NFLEVG,1:YT0%NDIM,ISWAP2)   
+!$OMP end workshare nowait
  
+!$OMP workshare
         PGT3GMVS(1:KLON,1:YT0%NDIMS)= &
          & ZWB1*GMVSCPL(1:KLON,1:YT0%NDIMS,ISWAP1)+ &
          & ZWB2*GMVSCPL(1:KLON,1:YT0%NDIMS,ISWAP2)   
+!$OMP end workshare nowait
  
+!$OMP workshare
         PGT3GFL(1:KLON,1:NFLEVG,1:NDIMCPL)= &
          & ZWB1*GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWAP1)+ &
          & ZWB2*GFLCPL(1:KLON,1:NFLEVG,1:NDIMCPL,ISWAP2)   
+!$OMP end workshare
  
+!$OMP end parallel
       ENDIF 
     ELSE 
         

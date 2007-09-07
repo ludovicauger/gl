@@ -4,7 +4,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , KDHVTTS, KDHFTTS, KDHVTIS, KDHFTIS, K_VMASS &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
- & , KTVL, KTVH &
+ & , KTVL, KTVH, PCVL, PCVH &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PWLMX, PUCURR, PVCURR &
@@ -83,6 +83,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+!      PCVL     :    Low vegetation fraction
+!      PCVH     :    High vegetation fraction
 
 !    Reals independent of tiles (In):
 !      PUMLEV   :    X-VELOCITY COMPONENT, lowest atmospheric level   m/s
@@ -199,6 +201,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)

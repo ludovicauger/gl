@@ -41,7 +41,7 @@ SUBROUTINE SUPHYFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PHYFLAG  , ONLY : NALPH    ,NCLCC    ,NCLCH    ,NCLCL    ,&
@@ -61,6 +61,7 @@ USE PHYFLAG  , ONLY : NALPH    ,NCLCC    ,NCLCH    ,NCLCL    ,&
  & NT       ,NTCLS    ,NU       ,NUCLS    ,NV       ,&
  & NVCLS    ,NVERVEL  
 USE PHYFLGE  , ONLY : NEAERO   ,NEALBF   ,NEALBM   ,NEALPH   ,&
+ & NEALUVP  ,NEALUVD  ,NEALNIP  ,NEALNID            ,&
  & NEARPR   ,NECFE    ,NECFQ    ,NECFXM   ,NECFYM   ,&
  & NECPS    ,NECPW    ,NEDQST   ,NEEMIF   ,NEEMIM   ,&
  & NEFQNG   ,NEGEOH   ,NEGFXM   ,NEGFYM   ,NEGWDS   ,&
@@ -299,6 +300,10 @@ NWWILT=0
 NEAERO=0
 NEALBF=0
 NEALBM=0
+NEALUVP=0
+NEALUVD=0
+NEALNIP=0
+NEALNID=0
 NEALPH=0
 NEARPR=0
 NECFE =0

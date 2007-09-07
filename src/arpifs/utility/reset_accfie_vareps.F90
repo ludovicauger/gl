@@ -10,7 +10,7 @@ USE YOMCST   , ONLY : RDAY     ,REA      ,REPSM    ,&
  & RCW      ,RCS      ,RLVTT    ,RLSTT    ,RTT      ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD   ,RG
-USE YOMDPHY  , ONLY : NGP      ,NVDIAG   
+USE SURFACE_FIELDS , ONLY : SD_VD, YSD_VD, YSD_VDD
 USE YOMVAREPS, ONLY : NST_FCLENGTH_INI, NAFVAREPS, NAFVAREPSGC
 USE YOMGRB   , ONLY : NLEG,       &
  & NGRBSWL1 ,NGRBSD   ,NGRBLSP  ,&
@@ -18,9 +18,6 @@ USE YOMGRB   , ONLY : NLEG,       &
  & NGRBE    ,NGRBSWL3 ,NGRBSRC  ,NGRBRO   ,NGRBSWL4 ,&
  & NGRBCSF  ,NGRBLSF  ,NGRBFSR
 USE YOMGEM   , ONLY : NGPTOT
-USE YOMPHYDS , ONLY : NVDIAGGB
-USE YOMGPPB  , ONLY : GPPBUF
-USE PTRGPD   , ONLY : MVDIAG
 
 #ifdef DOC
 
@@ -60,6 +57,7 @@ USE PTRGPD   , ONLY : MVDIAG
 !     Modifications.
 !     --------------
 !        Original : 24 June 2005
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 
 !     ------------------------------------------------------------------
 #endif
@@ -67,20 +65,16 @@ USE PTRGPD   , ONLY : MVDIAG
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM) :: IFILE, JL, IFIELDS, JSTGLO, IEND, IPCT, IST, IFLDP, JV
-LOGICAL            :: LLDINOR , LLDSPOR
-REAL(KIND=JPRB) :: ZFIELD(NGPTOT,NGP)
-REAL(KIND=JPRB) :: ZGPP(NPROMA,NGP)
+INTEGER(KIND=JPIM) :: IFILE, JL, IFIELDS, JSTGLO, IEND, IBLK, IST, IFLDP, JV, IGRBCODE
+LOGICAL            :: LLDSPOR
+REAL(KIND=JPRB) :: ZFIELD(NGPTOT,YSD_VDD%NUMFLDS)
 REAL(KIND=JPRB) :: ZD1, ZD2, ZD3, ZD4, ZSCALE, ZSCALER
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 !     ------------------------------------------------------------------
 
-#include "gpnorm2.intfb.h"
-#include "sc2wrg.intfb.h"
-#include "sc2rdg.intfb.h"
+!#include "gpnorm2.intfb.h"
 #include "sugridg.intfb.h"
 
 #include "fctast.h"
@@ -96,20 +90,17 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
   WRITE(NULOUT,'(A,1X,I10)') ' >> VAREPS accumulated fields - KSTEP=',KSTEP
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NST_FCLENGTH_INI=',NST_FCLENGTH_INI
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NLEG=',NLEG
-  WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NVDIAG=',NVDIAG
-  WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - MVDIAG=',MVDIAG
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NAFVAREPS=',NAFVAREPS
   WRITE(NULOUT,'(A,1X,I10)') ' >> ......................... - NGPTOT=',NGPTOT
   WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms BEFORE update'
   CALL FLUSH(NULOUT)
 
-  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
+!!$  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
 
   IFILE=9
   IFIELDS=NAFVAREPS
-  LLDINOR=.FALSE.
   LLDSPOR=.FALSE.
-  CALL SUGRIDG(IFILE,ZFIELD,LLDSPOR)
+  CALL SUGRIDG(IFILE,LLDSPOR,PFIELD=ZFIELD)
 
   ZD1 = 0.07_JPRB
   ZD2 = 0.21_JPRB
@@ -120,48 +111,48 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
 
     IEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
     IST=1
-    IPCT=1
-    CALL SC2RDG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
+    IBLK=(JSTGLO-1)/NPROMA+1
 
-    DO JV=1,NVDIAG
-      IF(NVDIAGGB(JV) /= -999) THEN
-        IFLDP=ISRCHEQ(IFIELDS,NAFVAREPSGC,1,NVDIAGGB(JV))
+    DO JV=1,YSD_VDD%NUMFLDS
+      IGRBCODE = YSD_VD%YVD(JV)%IGRBCODE
+      IF(IGRBCODE /= -999) THEN
+        IFLDP=ISRCHEQ(IFIELDS,NAFVAREPSGC,1,IGRBCODE)
         WRITE(NULOUT,'(">> RESET_ACCFIE_VAREPS: JV,IFLDP=",2(I10,1X))') JV,IFLDP
         IF(IFLDP <= IFIELDS) THEN
 
 ! Define re-scaling factor for fields read from MARS (as in wrmlpplg.F90)
 
-          IF (NVDIAGGB(JV) == NGRBSWL1 ) THEN
+          IF (IGRBCODE == NGRBSWL1 ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBSD  ) THEN
+          ELSEIF(IGRBCODE == NGRBSD  ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBLSP ) THEN
+          ELSEIF(IGRBCODE == NGRBLSP ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBCP  ) THEN
+          ELSEIF(IGRBCODE == NGRBCP  ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBSF  ) THEN
+          ELSEIF(IGRBCODE == NGRBSF  ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBSWL2) THEN
+          ELSEIF(IGRBCODE == NGRBSWL2) THEN
             ZSCALE = 1.0E-3_JPRB*ZD1/ZD2
-          ELSEIF(NVDIAGGB(JV) == NGRBSR  ) THEN
+          ELSEIF(IGRBCODE == NGRBSR  ) THEN
             ZSCALE = 1.0_JPRB/RG
-          ELSEIF(NVDIAGGB(JV) == NGRBE   ) THEN
+          ELSEIF(IGRBCODE == NGRBE   ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBSWL3) THEN
+          ELSEIF(IGRBCODE == NGRBSWL3) THEN
             ZSCALE = 1.0E-3_JPRB*ZD1/ZD3
-          ELSEIF(NVDIAGGB(JV) == NGRBSRC ) THEN
+          ELSEIF(IGRBCODE == NGRBSRC ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBRO  ) THEN
+          ELSEIF(IGRBCODE == NGRBRO  ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBSWL4) THEN
+          ELSEIF(IGRBCODE == NGRBSWL4) THEN
             ZSCALE = 1.0E-3_JPRB*ZD1/ZD4
-          ELSEIF(NVDIAGGB(JV) == NGRBCSF ) THEN
+          ELSEIF(IGRBCODE == NGRBCSF ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBLSF ) THEN
+          ELSEIF(IGRBCODE == NGRBLSF ) THEN
             ZSCALE = 1.0E-3_JPRB
-          ELSEIF(NVDIAGGB(JV) == NGRBFSR ) THEN
+          ELSEIF(IGRBCODE == NGRBFSR ) THEN
             ZSCALE = 1.0_JPRB/RG
-          ELSEIF(NVDIAGGB(JV) == NGRBSDOR) THEN
+          ELSEIF(IGRBCODE == NGRBSDOR) THEN
             ZSCALE = 1.0_JPRB/RG
           ELSE
             ZSCALE = 1.0_JPRB
@@ -169,17 +160,16 @@ IF( (NLEG >= 2) .AND. (KSTEP == NST_FCLENGTH_INI) ) THEN
           ZSCALER = 1.0_JPRB / ZSCALE
 
           DO JL=1,IEND
-            ZGPP(JL,MVDIAG+JV-1) = ZSCALER*ZFIELD(JSTGLO+JL-1,JV)
+            SD_VD(JL,JV,IBLK) = ZSCALER*ZFIELD(JSTGLO+JL-1,JV)
           ENDDO
         ENDIF
       ENDIF
     ENDDO
 
-    CALL SC2WRG(GPPBUF,IPCT,JSTGLO,IST,IEND,ZGPP)
   ENDDO 
   WRITE(NULOUT,'(A)') ' VAREPS accumulated fields - norms AFTER update'
   CALL FLUSH(NULOUT)
-  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
+!!$  CALL GPNORM2(NVDIAG,MVDIAG,GPPBUF)
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('RESET_ACCFIE_VAREPS',1,ZHOOK_HANDLE)

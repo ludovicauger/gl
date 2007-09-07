@@ -16,7 +16,7 @@ SELECT
 //   1     2    3     4
   obsvalue, fg_depar, an_depar, obs_error, fg_error,
 //   5        6          7          8         9   
-  lores@update_1, hires@update_1, lores@update_2,
+  lores@update_1, hires@update_1, lores@update[min(2,$nmxupd)],
 //   10              11               12
   fg_check_1, fg_check_2, biascorr, statid, biasctrl,
 //   13          14         15        16      17
@@ -28,7 +28,7 @@ SELECT
   anflag, event1@body
 //   26        27    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
-FROM hdr, body, update_1,update_2, errstat
+FROM hdr, body, update[1:min(2,$nmxupd)], errstat
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK
       AND

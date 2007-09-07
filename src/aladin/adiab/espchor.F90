@@ -210,18 +210,14 @@ IF (CDCONF == 'A') THEN
 
     ! * VOR,DIV:
     DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
       PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))
       PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP))
     ENDDO
     IF (LSLHD_W.AND.LSPC_FROM_DI) THEN
       ! * Additional diffusion done in the direct integration only.
       DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
         PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP))
         PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP))
       ENDDO
@@ -230,9 +226,7 @@ IF (CDCONF == 'A') THEN
     ! * Temperature:
     IF (LSPT) THEN
       DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
         PSPTG  (JLEV,JSP)=(PSPTG  (JLEV,JSP)&
          & +RCORDIT(JLEV)*PSPSPG(JSP)*ZDT*RDITE(JLEV,ISP))&
          & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP))  
@@ -242,17 +236,13 @@ IF (CDCONF == 'A') THEN
     ! * NH variables:
     IF(LNHDYN) THEN
       DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
         PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP))
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
       ENDDO
       IF( NVDVAR == 4 .AND. .NOT.LGWADV)THEN
         DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
           PSPSNHXG(JLEV,JSP)= &
            & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
         ENDDO
@@ -260,18 +250,14 @@ IF (CDCONF == 'A') THEN
       IF (LSLHD_SVD.AND.LSPC_FROM_DI) THEN
       ! * Additional diffusion of VD done in the direct integration only.
         DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
           PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
       ENDIF
       IF (LSLHD_SVD.AND.NVDVAR==4.AND.LSPC_FROM_DI .AND. .NOT.LGWADV) THEN
         ! * Additional diffusion of aux VD done in the direct integration only.
         DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
           PSPSNHXG(JLEV,JSP)= &
            & PSPSNHXG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVDE(JLEV,ISP))
         ENDDO
@@ -294,9 +280,7 @@ IF (CDCONF == 'A') THEN
 
 !$OMP DO SCHEDULE(STATIC)
   ! * Log(prehyds):
-#ifdef SX4
 !cdir nodep
-#endif
   DO JSP=KSTA,KEND
     IN=NVALUE(JSP+IOFF)
     IM=MVALUE(JSP+IOFF)

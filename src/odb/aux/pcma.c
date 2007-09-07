@@ -32,6 +32,7 @@ int (*pack_func_list[MAXPACKFUNC])
   pcma_21to29_driver,
   pcma_4_driver,   /* Method  4 : Delta packing (does not vectorize) */
   pcma_4_driver,   /* Method 94 : Just a filler/pseudo-method for use by pcma_9.c */
+  pcma_31to39_driver, /* Methods 31..39 : The same as 21..29, but preserves 32-bit ints */
 };
 
 
@@ -66,6 +67,7 @@ pcma(        FILE *fp_in,
   case 9:
   case 11: case 12: case 13: case 14: case 15: case 16: case 17: case 18: case 19:
   case 21: case 22: case 23: case 24: case 25: case 26: case 27: case 28: case 29:
+  case 31: case 32: case 33: case 34: case 35: case 36: case 37: case 38: case 39:
   case 4:  case 94:
     if (sizeof(double)/sizeof(unsigned int) != 2) {
       fprintf(stderr,
@@ -209,11 +211,11 @@ pcma(        FILE *fp_in,
 /*============= Intended for Fortran-access, but rather general ===============*/
 
 void
-cma2pcma_(         int *method,
+cma2pcma_(const    int *method,
           const double  cma[],
-	           int *lencma,
+	  const    int *lencma,
 	  unsigned int  packed_stream[],
-	           int *lenpacked_stream,
+	  const    int *lenpacked_stream,
                    int *bytes_in,
                    int *bytes_out,
 	           int *retcode)

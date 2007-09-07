@@ -30,10 +30,10 @@ int LEX_auto_usd_count = 0;
 %}
 
 %p 15000
-%a 7000
+%a 9000
 %n 4000
-%e 3000
-%o 5000
+%e 4000
+%o 8000
 
 %s LEX_NORMAL
 %s LEX_INCLUDE
@@ -194,6 +194,20 @@ LEX_close_include()
     fprintf(stderr,"*** Proceeding with \"%s\"***\n",odb_source);
 }
 
+
+PUBLIC
+double Atof(char *s) /* Modifies the argument (length unchanged) */
+{
+  double res = 0;
+  if (s) {
+    char *p = s;
+    while (*p) { if (*p == 'd' || *p == 'D') *p = 'e'; ++p; }
+    res = atof(s);
+  }
+  return res;
+}
+
+
 #undef yywrap
 
 PUBLIC 
@@ -209,9 +223,9 @@ int yywrap(void)
 
 %}
 
-Number	(([0-9]+)|([0-9]*\.[0-9]+)|([eE][-+]?[0-9]+)?)
+Number	((([0-9]+)|([0-9]*\.[0-9]+))([eEdD][-+]?[0-9]+)?)
 Name	[_@A-Za-z][@\._A-Za-z0-9]*
-USDName	[$][_A-Za-z0-9]*
+USDName	[$]([_A-Za-z0-9]*|[#])
 HASHName [#][_A-Za-z0-9]*
 String	(\"[^"\n]*\")|(\'[^'\n]*\')
 OptLevel [ \t]*[/][/][ \t]*[\@]OPT[ \t]*=[ \t]*[0-9]*[ \t]*[\n]
@@ -349,8 +363,17 @@ Include ([#][ \t]*include)|(INCLUDE)|(include)
 READONLY	|
 readonly	{ ZSRC; return ODB_READONLY; }
 
+READ_ONLY	|
+read_only	{ ZSRC; return ODB_READONLY; }
+
+READ[ \t\n]*ONLY	|
+read[ \t\n]*only	{ ZSRC; return ODB_READONLY; }
+
 UPDATED		|
 updated		{ ZSRC; return ODB_UPDATED; }
+
+UPDATABLE	|
+updatable	{ ZSRC; return ODB_UPDATED; }
 
 <LEX_NORMAL>REORDER |
 <LEX_NORMAL>reorder { ZSRC; return ODB_REORDER; }
@@ -359,6 +382,29 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_NORMAL>NO[ \t\n]*reorder |
 <LEX_NORMAL>no[ \t\n]*reorder |
 <LEX_NORMAL>no[ \t\n]*REORDER { ZSRC; return ODB_NOREORDER; }
+
+<LEX_NORMAL>INSERT |
+<LEX_NORMAL>insert { ZSRC; return ODB_INSERT; }
+
+<LEX_NORMAL>NO[ \t\n]*INSERT |
+<LEX_NORMAL>NO[ \t\n]*insert |
+<LEX_NORMAL>no[ \t\n]*insert |
+<LEX_NORMAL>no[ \t\n]*INSERT { ZSRC; return ODB_NOINSERT; }
+
+<LEX_NORMAL>SAFE[ \t\n]*GUARD |
+<LEX_NORMAL>SAFE[ \t\n]*guard |
+<LEX_NORMAL>safe[ \t\n]*GUARD |
+<LEX_NORMAL>safe[ \t\n]*guard { ZSRC; return ODB_SAFEGUARD; }
+
+<LEX_NORMAL>NO[ \t\n]*SAFE[ \t\n]*GUARD |
+<LEX_NORMAL>NO[ \t\n]*SAFE[ \t\n]*guard |
+<LEX_NORMAL>NO[ \t\n]*safe[ \t\n]*GUARD |
+<LEX_NORMAL>NO[ \t\n]*safe[ \t\n]*guard { ZSRC; return ODB_NOSAFEGUARD; }
+
+<LEX_NORMAL>no[ \t\n]*SAFE[ \t\n]*GUARD |
+<LEX_NORMAL>no[ \t\n]*SAFE[ \t\n]*guard |
+<LEX_NORMAL>no[ \t\n]*safe[ \t\n]*GUARD |
+<LEX_NORMAL>no[ \t\n]*safe[ \t\n]*guard { ZSRC; return ODB_NOSAFEGUARD; }
 
 <LEX_NORMAL>RESET	|
 <LEX_NORMAL>reset	{ ZSRC; return ODB_RESET; }
@@ -373,6 +419,8 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_NORMAL>sharedlink	{ ZSRC; return ODB_SHAREDLINK; }
 
 <LEX_NORMAL>CREATE[ \t\n]*TYPE |
+<LEX_NORMAL>CREATE[ \t\n]*type |
+<LEX_NORMAL>create[ \t\n]*TYPE |
 <LEX_NORMAL>create[ \t\n]*type |
 <LEX_NORMAL>typedef	       |
 <LEX_NORMAL>TYPEDEF	       {
@@ -381,6 +429,8 @@ updated		{ ZSRC; return ODB_UPDATED; }
 	return ODB_TYPE; }
 
 <LEX_NORMAL>CREATE[ \t\n]*TABLE |
+<LEX_NORMAL>CREATE[ \t\n]*table |
+<LEX_NORMAL>create[ \t\n]*TABLE |
 <LEX_NORMAL>create[ \t\n]*table {
 	LEX_next_state(LEX_TABLE);
 	ZSRC;
@@ -393,6 +443,8 @@ updated		{ ZSRC; return ODB_UPDATED; }
 		 ZSRC;
 		 return ODB_TYPEOF;  }
 
+<LEX_NORMAL>CREATE[ \t\n]*VIEW |
+<LEX_NORMAL>CREATE[ \t\n]*view |
 <LEX_NORMAL>CREATE[ \t\n]*VIEW |
 <LEX_NORMAL>create[ \t\n]*view {
 	LEX_next_state(LEX_VIEW);
@@ -428,6 +480,8 @@ updated		{ ZSRC; return ODB_UPDATED; }
 
 <LEX_NORMAL>SELECT[ \t\n]*ALL	|
 <LEX_NORMAL>select[ \t\n]*all	|
+<LEX_NORMAL>select[ \t\n]*ALL	|
+<LEX_NORMAL>SELECT[ \t\n]*all	|
 <LEX_NORMAL>SELECT		|
 <LEX_NORMAL>select		{
 	LEX_next_state(LEX_VIEW);			
@@ -436,6 +490,8 @@ updated		{ ZSRC; return ODB_UPDATED; }
 
 <LEX_VIEW>SELECT[ \t\n]*ALL	|
 <LEX_VIEW>select[ \t\n]*all	|
+<LEX_VIEW>select[ \t\n]*ALL	|
+<LEX_VIEW>SELECT[ \t\n]*all	|
 <LEX_VIEW>SELECT		|
 <LEX_VIEW>select		{
 	ZSRC; 
@@ -468,14 +524,19 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>UNIQUE[ \t\n]*BY	|
 <LEX_VIEW>UNIQUE[ \t\n]*by	|
 <LEX_VIEW>unique[ \t\n]*by	|
-<LEX_VIEW>unique[ \t\n]*BY	{ 
-		  ZSRC; return ODB_UNIQUEBY; }
+<LEX_VIEW>unique[ \t\n]*BY	{ ZSRC; return ODB_UNIQUEBY; }
 
 <LEX_VIEW>DISTINCT[ \t\n]*BY	|
 <LEX_VIEW>DISTINCT[ \t\n]*by	|
 <LEX_VIEW>distinct[ \t\n]*by	|
-<LEX_VIEW>distinct[ \t\n]*BY	{ 
-		    ZSRC; return ODB_UNIQUEBY; }
+<LEX_VIEW>distinct[ \t\n]*BY	{ ZSRC; return ODB_UNIQUEBY; }
+
+<LEX_VIEW>DISTINCT              |
+<LEX_VIEW>distinct              |
+<LEX_VIEW>UNIQUE                |
+<LEX_VIEW>unique                {
+	ZSRC; 
+	return ODB_DISTINCT;    }
 
 <LEX_VIEW>ORDER[ \t\n]*BY	|
 <LEX_VIEW>ORDER[ \t\n]*by	|
@@ -506,6 +567,8 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>and			| 
 <LEX_VIEW>"&&"			{ ZSRC; return ODB_AND; }
 
+<LEX_VIEW>"|"			{ ZSRC; return ODB_NORM; }
+
 <LEX_VIEW>OR			| 
 <LEX_VIEW>or			| 
 <LEX_VIEW>"||"			{ ZSRC; return ODB_OR; }
@@ -514,12 +577,16 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>between		{ ZSRC; return ODB_BETWEEN; }
 
 <LEX_VIEW>NOT[ \t\n]*LIKE	|
+<LEX_VIEW>NOT[ \t\n]*like	|
+<LEX_VIEW>not[ \t\n]*LIKE	|
 <LEX_VIEW>not[ \t\n]*like	{ ZSRC; return ODB_NOTLIKE; }
 
 <LEX_VIEW>LIKE			|
 <LEX_VIEW>like			{ ZSRC; return ODB_LIKE; }
 
 <LEX_VIEW>NOT[ \t\n]*RLIKE	|
+<LEX_VIEW>NOT[ \t\n]*rlike	|
+<LEX_VIEW>not[ \t\n]*RLIKE	|
 <LEX_VIEW>not[ \t\n]*rlike	{ ZSRC; return ODB_NOTLIKE; }
 
 <LEX_VIEW>RLIKE			|
@@ -573,7 +640,7 @@ updated		{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>null		{ ZSRC; return ODB_NULL; }
 
 <LEX_VIEW>[?]		{ 
-  int rc = LEX_in_where ? ODB_USDNAME : yytext[0];
+  int rc = LEX_in_where ? ODB_USDNAME : ODB_QMARK;
   if (LEX_in_where) {
     ODB_Symbol *psym = NULL;
     char *auto_usd = NULL;
@@ -612,6 +679,8 @@ as  { ZSRC; return ODB_AS; }
 "=" { ZSRC; return ODB_EQ; }
 "+" { ZSRC; return ODB_ADD; }
 "-" { ZSRC; return ODB_SUB; }
+
+<LEX_VIEW>".*" { ZSRC; return ODB_DOTP; }
 
 "*" { ZSRC; return ODB_STAR; }
 "/" { ZSRC; return ODB_DIV; }
@@ -654,85 +723,105 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_HASHNAME;
 		}
 
-{Number}hPa	{ /* Hecto-Pascals to Pascals (hPa) */
+{Number}[ \t\n]*[hH][pP][aA] { /* Hecto-Pascals to Pascals (hPa) (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  yylval.dval = 100*atof(yytext);
+		  yylval.dval = 100*Atof(yytext);
 		  /* Reset the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 0;
 		  LEX_unconv_value = 0;
 		  return ODB_NUMBER; 
 		}
 
-{Number}mbar	{ /* mbar's to Pascals */
+{Number}[ \t\n]*[mM][bB][aA][rR] { /* mbar's to Pascals (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  yylval.dval = 100*atof(yytext);
+		  yylval.dval = 100*Atof(yytext);
 		  /* Reset the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 0;
 		  LEX_unconv_value = 0;
 		  return ODB_NUMBER; 
 		}
 
-{Number}[wWsS]	{ /* longitude west or latitude south */
+{Number}[ \t\n]*[wWsS]	{ /* longitude west or latitude south (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  yylval.dval = -atof(yytext);
+		  yylval.dval = -Atof(yytext);
 		  /* Reset the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 0;
 		  LEX_unconv_value = 0;
 		  return ODB_NUMBER; 
 		}
 
-{Number}[eEnN]	{ /* longitude east or latitude north */
+{Number}[ \t\n]*[eEnN]	{ /* longitude east or latitude north (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  yylval.dval = +atof(yytext);
+		  yylval.dval = +Atof(yytext);
 		  /* Reset the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 0;
 		  LEX_unconv_value = 0;
 		  return ODB_NUMBER; 
 		}
 
-{Number}C	{ /* Celsius (Capital in "C" at the end) */
+{Number}[ \t\n]*C	{ /* Celsius (Capital "C" at the end) */
 		  double celsius;
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  celsius = atof(yytext);
+		  celsius = Atof(yytext);
 		  /* Remember the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 1;
 		  LEX_unconv_value = celsius;
-		  yylval.dval = celsius + 273.15e0; /* Value is now in Kelvin */
+		  yylval.dval = celsius + ZERO_POINT; /* Value is now in Kelvin */
 		  return ODB_NUMBER; 
 		}
 
-{Number}F	{ /* Fahrenheit (Capital in "F" at the end) */
+{Number}[ \t\n]*F { /* Fahrenheit (Capital "F" at the end) */
 		  double fahrenheit, celsius;
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  fahrenheit = atof(yytext);
+		  fahrenheit = Atof(yytext);
 		  /* Remember the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 2;
 		  LEX_unconv_value = fahrenheit;
 		  celsius = ((fahrenheit - 32)*5)/9;
-		  yylval.dval = celsius + 273.15e0; /* Value is now in Kelvin */
+		  yylval.dval = celsius + ZERO_POINT; /* Value is now in Kelvin */
 		  return ODB_NUMBER; 
 		}
 
-{Number}K	{ /* Kelvin (Capital in "K" at the end) ; 
+{Number}[ \t\n]*K { /* Kelvin (Capital "K" at the end) ; 
 		     just for convenience; no conversions performed */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
-		  yylval.dval = atof(yytext);
+		  yylval.dval = Atof(yytext);
 		  /* Reset the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 0;
 		  LEX_unconv_value = 0;
 		  return ODB_NUMBER;  /* Value is now in Kelvin */
 		}
 
+{Number}[ \t\n]*km { /* Kilometres (lowercase "km") */
+		     ZSRC; 
+		     yytext[strlen(yytext)-1] = '\0';
+		     yylval.dval = 1000 * Atof(yytext);
+		     /* Reset the latest conversion (in case of unary-minus) */
+		     LEX_convflag = 0;
+		     LEX_unconv_value = 0;
+		     return ODB_NUMBER;  /* Value is now in metres */
+		   }
+
+{Number}[ \t\n]*miles { /* Kilometres (lowercase word "miles") */
+		     ZSRC; 
+		     yytext[strlen(yytext)-1] = '\0';
+		     yylval.dval = 1609.34 * Atof(yytext);
+		     /* Reset the latest conversion (in case of unary-minus) */
+		     LEX_convflag = 0;
+		     LEX_unconv_value = 0;
+		     return ODB_NUMBER;  /* Value is now in metres */
+		   }
+
 {Number}	{
 		  ZSRC; 
-		  yylval.dval = atof(yytext);
+		  yylval.dval = Atof(yytext);
 		  /* Reset the latest conversion (in case of unary-minus) */
 		  LEX_convflag = 0;
 		  LEX_unconv_value = 0;

@@ -2,7 +2,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
  &   KIDIA, KFDIA, KLON, KLEVS, KTILES, KSTEP &
  & , PTSTEP, PRVDIFTS &
 ! input data, non-tiled
- & , KTVL, KTVH &
+ & , KTVL, KTVH, PCVL, PCVH&
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
@@ -59,6 +59,8 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    Reals (In):
 !      PTSTEP   :    Timestep
 !      PRVDIFTS :    Semi-implicit factor for vertical diffusion discretization
+!      PCVL     :    Low vegetation fraction
+!      PCVH     :    High vegetation fraction
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -151,6 +153,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVMLEV(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV(:)

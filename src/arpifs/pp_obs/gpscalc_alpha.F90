@@ -1,4 +1,4 @@
-SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_ALPHA)  
+SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ,K_LEVM)
            
 !**** *gpscalc_alpha* - part of the GPSRO observation operator.
 !
@@ -7,19 +7,25 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_ALPHA)
 
 !     PURPOSE
 !     -------
-!     It evaluates the bending angle integral for each impact parameter
+!     It evaluates the bending angle integral
+!     as well as the refractivity and refractivity vertical gradient
+!     given an impact parameter.
 
 !**   INTERFACE
 !     ---------
 !
-!     CALL gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_ALPHA)    
+!     CALL gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_Z,P_ALPHA,P_N,P_DNDZ)
 !
 !     WHERE K_NOBS   =  number of observed bending angles 
 !           K_NLEV   =  number of full model levels
 !           P_A      =  impact parameter values
 !           P_RERAC  =  refractivity on the full model levels
 !           P_NR     =  refractive index*radius on the full model levels
-!           P_ALPHA  =  bending angles
+!           P_Z      =  geometric heights of the full model levels
+!           P_ALPHA  =  bending angles at impact parameter P_A
+!           P_N      =  refractivity at impact parameter P_A
+!           P_DNDZ   =  refrac. vertical gradient at impact parameter P_A
+!           K_LEVM   =  number of the model layer where lies the obs
 !
 !
 !     gpscalc_alpha is called from gpsro_op
@@ -38,6 +44,7 @@ SUBROUTINE gpscalc_alpha(K_NOBS,K_NLEV,P_A,P_REFRAC,P_NR,P_ALPHA)
 !**   MODIFICATIONS
 !     -------------
 !     Sean Healy      2004/10/26 : Original
+!     Paul Poli       2006/09/12 : Added output of P_N, P_DNDZ, K_LEVM
 !     -------------------------------------------------------------------------
 
 
@@ -58,11 +65,17 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: K_NLEV! no. of refractivity levels
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_A(K_NOBS) ! impact parameter
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_REFRAC(K_NLEV) ! refractivity values on levels
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_NR(K_NLEV) ! index * radius product
+REAL(KIND=JPRB)   ,INTENT(IN)    :: P_Z(K_NLEV)  ! geometric height
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ALPHA(K_NOBS) ! bending angle 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_N(K_NOBS) ! refractivity
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_DNDZ(K_NOBS) ! refrac. vertical gradient
+INTEGER(KIND=JPIM),INTENT(OUT)   :: K_LEVM(K_NOBS) ! model layer number
+
 ! local variables
 
 INTEGER(KIND=JPIM) :: i,I_N,ibot,jbot,I_KBOT                ! counters
 REAL(KIND=JPRB) :: Z_KVAL(K_NLEV-1)                         ! decay rates
+REAL(KIND=JPRB) :: Z_LVAL(K_NLEV-1)                         ! dn/dz value
 REAL(KIND=JPRB) :: Z_ROOT_2PIA                              ! sqrt(2*pi*a)
 REAL(KIND=JPRB) :: Z_REF_LOW                                ! lower refractivity value
 REAL(KIND=JPRB) :: Z_NR_LOW                                 ! lower nr value
@@ -104,12 +117,19 @@ DO i=jbot,K_NLEV-1
   Z_KVAL(i) = LOG(P_REFRAC(i)/P_REFRAC(i+1)) / &
    & MAX(1.0_JPRB,(P_NR(i+1)-P_NR(i)))  
   Z_KVAL(i) = MAX(1.0E-6_JPRB,Z_KVAL(i))
+
+  Z_LVAL(i) = (P_REFRAC(i+1)-P_REFRAC(i)) / &
+   & MAX(1.0_JPRB,(P_Z(i+1)-P_Z(i)))
    
 ENDDO
 
-! now calculate the bending angle values
+! now calculate the bending angle, refractivity and refractivity vertical
+! gradient values
 
 P_ALPHA(:) = RMDI
+P_N(:)     = RMDI
+P_DNDZ(:)  = RMDI
+K_LEVM(:)  = 0
 
 DO I_N=1,K_NOBS
 
@@ -121,7 +141,7 @@ DO I_N=1,K_NOBS
 
   DO 
 
-    IF (P_A(I_N) < P_NR(ibot+1) .OR. ibot == K_NLEV-1) EXIT 
+    IF ((P_NR(ibot+1) - P_A(I_N)) > 1.0_JPRB .OR. ibot == K_NLEV-1) EXIT 
 
     ibot=ibot+1
 
@@ -137,6 +157,9 @@ DO I_N=1,K_NOBS
       
       Z_REF_LOW = P_REFRAC(ibot)*EXP(-Z_KVAL(ibot)*(P_A(I_N)-P_NR(ibot)))
       Z_NR_LOW = P_A(I_N)
+      P_DNDZ(I_N) = Z_LVAL(ibot)
+      P_N(I_N)    = Z_REF_LOW
+      K_LEVM(I_N) = ibot
       
     ELSE 
       

@@ -12,7 +12,7 @@
      +                      prosca,ctonb_1dv,ctcab_1dv , 
      +                      n,x,f,g,dxmin,df1  ,
      +                      epsg,impres,io,mode,niter,nsim,iz,rz,nrz,
-     +                      ld_inc)
+     +                      ifail)
 c----
 c
 c     M1QN3, Version 2.0b, December 1993
@@ -68,6 +68,11 @@ c     de l'identite [d'une matrice diagonale] D qui est mise a jour m
 c     fois par la formule de BFGS en utilisant les m couples {y,s} les
 c     plus recents.
 c
+c
+c     Modifications
+c
+c     A. Geer      4-Apr-2006    Change failure codes (ifail) 
+c
 c----
 c
 c         arguments
@@ -88,10 +93,9 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       real    dj_n       (n_max)
       real    dj         (n1d_x)   
       
-      integer n,impres,io,mode,niter,nsim,iz(5),nrz       
+      integer n,impres,io,mode,niter,nsim,iz(5),nrz,ifail       
       real    x(n),f,g(n),dxmin,df1,epsg,rz(nrz)       
       external prosca,ctonb_1dv,ctcab_1dv
-      logical ld_inc
 c
 c         variables locales
 c
@@ -103,6 +107,7 @@ c
 c
 c---- impressions initiales et controle des arguments
 c
+
       if (impres.ge.1)
      /    write (io,900) n,dxmin,df1,epsg,niter,nsim,impres
 900   format (/" M1QN3 (Version 2.0b, December 1993): entry point"/
@@ -233,8 +238,8 @@ c
      /             n,x,f,g,dxmin,df1,epsg,
      /             impres,io,mode,niter,nsim,inmemo,iz(3),iz(4),iz(5),
      /             rz(id),rz(igg),rz(idiag),rz(iaux),rz(ialpha),
-     /             rz(iybar),rz(isbar),ld_inc)
-      if (ld_inc) return
+     /             rz(iybar),rz(isbar),ifail)
+      if (ifail /= 0) return
 c
 c---- impressions finales
 c

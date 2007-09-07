@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'obsort_atovs_pred.sql'
 //
-//   Last updated:  18-May-2001
+//   Last updated:  20-Jul-2006
 //
 
 
@@ -10,8 +10,11 @@ READONLY;
 SET $all = 1;
 SET $pe = 0;
 
+// Make sure the SQL applies only to rows where sat.len@hdr & atovs.len@sat are > 0 :
+SAFEGUARD;
+
 CREATE VIEW obsort_atovs_pred AS
-  SELECT target, "*@atovs_pred"
+  SELECT target, seqno, "*@atovs_pred"
     FROM index, hdr, sat, atovs, atovs_pred
    WHERE obstype = $satem
      AND codetype = $atovs

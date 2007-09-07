@@ -1,8 +1,34 @@
 #include "defs.h"
 
-static const char *DELIM = "|";
+static const char DELIM = '|';
 
 PRIVATE char *list = NULL;
+
+PUBLIC char *
+get_list()
+{
+  return list;
+}
+
+PUBLIC char
+get_list_delim()
+{
+  return DELIM;
+}
+
+PUBLIC int
+get_list_elemcount()
+{
+  int cnt = -1; /* "-1" since there is one less elements in the list than delimiters */
+  const char *p = list;
+  if (p) {
+    while (*p) {
+      if (*p == DELIM) cnt++;
+      p++;
+    }
+  }
+  return (cnt >= 0) ? cnt : 0;
+}
 
 PUBLIC void
 destroy_list()
@@ -17,11 +43,12 @@ init_list(const char *p)
   destroy_list();
   if (p) {
     ALLOC(list, strlen(p) + 3);
-    sprintf(list,"%s%s%s",DELIM,p,DELIM);
+    sprintf(list,"%c%s%c",DELIM,p,DELIM);
   }
   else {
     ALLOC(list,2);
-    strcpy(list,DELIM);
+    list[0] = DELIM;
+    list[1] = '\0';
   }
   return list;
 }
@@ -34,8 +61,23 @@ in_list(const char *p)
   if (list && p) {
     char *token;
     ALLOC(token, strlen(p) + 3);
-    sprintf(token,"%s%s%s",DELIM,p,DELIM);
+    sprintf(token,"%c%s%c",DELIM,p,DELIM);
     found = (strstr(list, token) != NULL);
+    FREE(token);
+  }
+  return found;
+}
+
+
+PUBLIC Boolean 
+in_mylist(const char *p, const char *mylist, char delim)
+{
+  Boolean found = 0;
+  if (mylist && p && delim) {
+    char *token;
+    ALLOC(token, strlen(p) + 3);
+    sprintf(token,"%c%s%c",delim,p,delim);
+    found = (strstr(mylist, token) != NULL);
     FREE(token);
   }
   return found;
@@ -49,7 +91,7 @@ in_extlist(const char *p, const char *extlist)
   if (extlist && p) {
     char *token;
     ALLOC(token, strlen(p) + 3);
-    sprintf(token,"%s%s%s",DELIM,p,DELIM);
+    sprintf(token,"%c%s%c",DELIM,p,DELIM);
     found = (strstr(extlist, token) != NULL);
     FREE(token);
   }
@@ -65,14 +107,14 @@ in_extlist1(const char *p, const char *extlist)
     char *token;
     char *first;
     ALLOC(token, strlen(p) + 2);
-    sprintf(token,"%s%s",p,DELIM);
+    sprintf(token,"%s%c",p,DELIM);
     first = token;
     found = strstr(extlist, token);
     if (found) {
       char *a;
       char *f_start = found;
       char *f_end;
-      while (*--f_start != *DELIM);
+      while (*--f_start != DELIM);
       f_start++;
       a = f_end = STRDUP(f_start);
       while (*f_end != *first) f_end++;
@@ -93,12 +135,14 @@ add_list(const char *p)
     list = init_list(p);
   }
   else {
-    int lenp = p ? strlen(p) : 0;
+    int lenp = STRLEN(p);
     if (p && lenp > 0) {
+      char tmp[2];
       int lenlist = strlen(list);
       REALLOC(list, lenlist + lenp + 2);
       strcat(list, p);
-      strcat(list, DELIM);
+      tmp[0] = DELIM; tmp[1] = '\0';
+      strcat(list, tmp);
     }
   }
   return list;

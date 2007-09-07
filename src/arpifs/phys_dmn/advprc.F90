@@ -34,6 +34,7 @@ SUBROUTINE ADVPRC (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !     2005-11-10, F. Bouyssel : Remove PQPR
 !     2006-01-25, F. Bouyssel : Complete revision of the flux computation
 !     2006-04-04, F. Bouyssel : Replace PQC by PQL,PQI
+!     2006-10-30, F. Bouyssel : Introduction of RHEVAP
 ! ========================================================
 
 ! ---------------
@@ -102,7 +103,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY    , ONLY : LEVAPP, LCOLLEC
 USE YOMPHY0   , ONLY : RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
- & TFVR, TFVS
+ & TFVR, TFVS, RHEVAP
 USE YOMPHY2   , ONLY : TSPHY
 USE YOMCST    , ONLY : RG   , RV   , RTT  , RPI  ,&
  & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
@@ -348,6 +349,7 @@ IF (TSPHY > 0.0_JPRB) THEN
       ZESW = FOEW(PT(JLON,JLEV),0.0_JPRB)
       ZQSATW(JLON,JLEV) = FOQS(ZESW/PAPRSF(JLON,JLEV))
       ZSSATW = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATW(JLON,JLEV)
+      ZSSATW = ZSSATW / ( 1.0_JPRB + ZSSATW * RHEVAP )
        !
       ZCONDT = ( FOLH(PT(JLON,JLEV),0.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
       ZDIFFV = ZFACT4 / ZESW
@@ -364,6 +366,7 @@ IF (TSPHY > 0.0_JPRB) THEN
       ZES = FOEW(PT(JLON,JLEV),1.0_JPRB)
       ZQSATI(JLON,JLEV) = FOQS(ZES/PAPRSF(JLON,JLEV))
       ZSSATI = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATI(JLON,JLEV)
+      ZSSATI = ZSSATI / ( 1.0_JPRB + ZSSATI * RHEVAP )
        !
       ZCONDT = ( FOLH(PT(JLON,JLEV),1.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
       ZDIFFV = ZFACT4 / ZES

@@ -1,7 +1,7 @@
 
 !     Initialize variables that control layout of distribution
 !     --------------------------------------------------------
-NAMELIST/NAMPAR1/ LSPLIT,LOCKIO,&
+NAMELIST/NAMPAR1/ LSPLIT,LEQ_REGIONS,LOCKIO,&
       &NSLPAD,NAPSETS,&
       &NSTRIN,NSTROUT,NFLDIN,NFLDOUT,&
       &NCOMBFLEN,&

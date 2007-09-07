@@ -25,7 +25,7 @@ typedef struct list_ {
   struct list_ *next;
 } List_t;
 
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
   int num_threads = omp_get_max_threads();
   int i, j, thread, rc, numtasks;
@@ -40,7 +40,7 @@ main(int argc, char *argv[])
 
   if (!fp) {
     perror((argc > 1) ? argv[1] : "<STDIN>");
-    exit(1);
+    return(1);
   }
 
   numtasks = 0;
@@ -61,7 +61,7 @@ main(int argc, char *argv[])
     numtasks++;
   } /* while (fgets(oneline, sizeof(oneline), fp)) */
 
-  if (numtasks == 0) exit(0);
+  if (numtasks == 0) return(0);
 
   task = malloc(numtasks * sizeof(*task));
   curr = list;
@@ -106,5 +106,5 @@ main(int argc, char *argv[])
   rc = 0;
   for (i=0; i<num_threads; i++) rc += ret[i];
 
-  if (rc != 0 || errcnt > 0) exit(1);
+  if (rc != 0 || errcnt > 0) return(1);
 }

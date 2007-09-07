@@ -21,7 +21,7 @@ INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu, ipass
 REAL(KIND=JPRB) :: zinfo, zlat, zlon, zprl, znivp
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
-CHARACTER(LEN=20) :: cdata(3)
+CHARACTER(LEN=20) :: cdata(4)
  
 INTEGER(KIND=JPIM) , allocatable :: itabniv (:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE

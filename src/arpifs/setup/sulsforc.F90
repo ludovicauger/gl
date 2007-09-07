@@ -51,7 +51,7 @@ USE YOMLSFORC
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM)               :: KULOUT ! logical unit of output file
+INTEGER(KIND=JPIM),INTENT(IN)   :: KULOUT ! logical unit of output file
 
 !     ------------------------------------------------------------------
 

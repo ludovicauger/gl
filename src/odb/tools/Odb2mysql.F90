@@ -1,8 +1,9 @@
 program odb2mysql
 use odb_module
+use mpl_module
 implicit none
 integer :: h, rc, ncols, nrows, nra, npools
-integer :: iargc, numargs, jtbl, idx, j, icount
+integer :: numargs, jtbl, idx, j, icount
 integer :: ntables, myproc, nproc, jp, ime, nvars, jvar, nwish, kwish, itotal, irefcol
 character(len=20) chme
 character(len=255) cline
@@ -15,16 +16,16 @@ real(8), allocatable :: rmin(:), rmax(:), a(:), b(:), awish(:), bwish(:)
 rc = ODB_init(myproc=myproc,nproc=nproc)
 ime = myproc
 
-numargs = iargc()
+numargs = MPL_iargc()
 if (numargs < 4) then
-  call getarg(0,a_out)
+  call MPL_getarg(0,a_out)
   call odb_abort('odb2mysql(main)',&
                  'Usage: '//trim(a_out)//' dbname refcol massaged_wishlist_file minmax_file view(s)',-1)
 endif
-call getarg(1,dbname)
-call getarg(2,refcol)
-call getarg(3,wishlist)
-call getarg(4,minmax_file)
+call MPL_getarg(1,dbname)
+call MPL_getarg(2,refcol)
+call MPL_getarg(3,wishlist)
+call MPL_getarg(4,minmax_file)
 
 refcol = trim(adjustl(refcol))
 master_table = ' '
@@ -105,7 +106,7 @@ ntables = numargs - 4
 if (ime == 1) open(2,file=trim(minmax_file),status='unknown')
 
 do jtbl=ntables,1,-1
-  call getarg(4+jtbl,viewname)
+  call MPL_getarg(4+jtbl,viewname)
 
   tblname = '@'//trim(viewname)
   viewname = trim(viewname)//'_mysql'

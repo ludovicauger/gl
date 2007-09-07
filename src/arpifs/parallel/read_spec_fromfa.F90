@@ -25,13 +25,15 @@ SUBROUTINE READ_SPEC_FROMFA(KSTEP,YD_SPEC,LDBACKGR)
 !     Modifications.
 !     --------------
 !       Original  : April 2005
+!       K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
 ! ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN, ONLY : NULOUT
-USE YOMCT0, ONLY : LELAM    ,CNMEXP   ,NPRINTLEV
+USE YOMCT0, ONLY : LELAM    ,CNMEXP   ,NPRINTLEV, &
+ & LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
 USE YOMOP , ONLY : CFNTRAJHR,CFNTRAJBG
 USE YOMDIM, ONLY : NS3D     ,NS1D
 USE YOMSP , ONLY : SPA3     ,SPA2     ,SPA1     ,SPSP
@@ -82,15 +84,6 @@ ENDIF
 
 IF (LLBACKGR) THEN
 
-  ! ky: I don't know exactly for which values of KSTEP the reading
-  !     of background files has to be done (currently I do not put any
-  !     test on KSTEP but maybe it will be necessary to put one in the future).
-  !     As for the trajectory files, I assume that SPA3,SPA2,SPA1 are
-  !     not used for other purposes in this routine, and we use them
-  !     for provisional storage of spectral data (read on the background
-  !     file) before copying them in the buffer YD_SPEC.
-  !     Note that this part has not yet been validated.
-
   ! * save CFNTRAJBG
   CLFNTRAJBG_SAVE=CFNTRAJBG
 
@@ -100,13 +93,13 @@ IF (LLBACKGR) THEN
   !   initial files.
   IFILE=51
   WRITE(CLSTEP,'(I4.4)') KSTEP-1
-  CFNTRAJBG='BCKG'//CNMEXP(1:4)//CLSTEP//'    '
+  CFNTRAJBG='ICMRF'//CNMEXP(1:4)//CLSTEP//'    '
 
   IF (NPRINTLEV >= 2) THEN
-    WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file',CFNTRAJBG
+    WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file ',CFNTRAJBG
     WRITE(NULOUT,'(A)') ' and copy on SPA3,SPSP,SPA1.'
   ENDIF
-  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE)
+  CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_TRAJBG)
 
   ! * Restore the initial content of CFNTRAJBG
   CFNTRAJBG=CLFNTRAJBG_SAVE
@@ -127,10 +120,16 @@ ELSE
     CFNTRAJHR='TRAJ'//CNMEXP(1:4)//CLSTEP//'    '
 
     IF (NPRINTLEV >= 2) THEN
-      WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file',CFNTRAJHR
+      WRITE(NULOUT,'(A,A16)') ' READ_SPEC_FROMFA: read file ',CFNTRAJHR
       WRITE(NULOUT,'(A)') ' and copy on SPA3,SPSP,SPA1.'
     ENDIF
-    CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE)
+
+    IF (CFNTRAJHR == 'TRAJ'//CNMEXP(1:4)//'0000    ') THEN
+      WRITE(NULOUT,'(A,A16,A)') ' File ',CFNTRAJHR,' should not be read!'
+      CALL ABOR1(' READ_SPEC_FROMFA: ABOR1 called ')
+    ENDIF
+
+    CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=IFILE,LDRDGRIDSP=LARPEGEF_RDGP_TRAJHR)
 
     ! * Restore the initial content of CFNTRAJHR
     CFNTRAJHR=CLFNTRAJHR_SAVE

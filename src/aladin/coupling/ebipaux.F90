@@ -71,12 +71,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROCL(NDGLG)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTAGT0B(NPROC) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPNTGTB1(KENDM,NDGLG) 
 ! Local variables
-REAL(KIND=JPRB)    :: ZWORKG(NDLON,KFIELDS)
-REAL(KIND=JPRB)    :: ZWORKM(KFIELDS,NDGLG)
+REAL(KIND=JPRB)    :: ZWORKG(NDLON,1,1)
+REAL(KIND=JPRB)    :: ZWORKM(1,1,NDGLG)
 !* Rashyd : Ajout de ZZERO
 REAL(KIND=JPRB)    :: ZZERO
 INTEGER(KIND=JPIM) :: ISTA, ISTART, IDLSM, ILEN1, ILEN2, IDGSA, IDGEN, &
  & IPROC, JGL, JJ, JI, JMLOC  
+INTEGER(KIND=JPIM) :: ISTA_(NDGLG)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "esplin.intfb.h"
@@ -87,9 +88,10 @@ ZZERO=0.0_JPRB
 IF (LHOOK) CALL DR_HOOK('EBIPAUX',0,ZHOOK_HANDLE)
 IF (LDBIX) THEN
 
+!$OMP parallel do private(JJ,ZWORKG,ISTA,ILEN1,ILEN2,IDGSA,IDGEN,ISTART,IDLSM)
+
   DO JGL=1,KENDROWL ! cycle over latitudes
 
-    ZWORKG(:,:)=0.0_JPRB
     ISTA=KSTAGTF(JGL)
     ILEN1=NDLUXL(NPTRFLOFF+JGL,MYSETB)
     ILEN2=NLOEN(JGL)
@@ -100,24 +102,23 @@ IF (LDBIX) THEN
     IDLSM=NDLON
 
     DO JJ=1,KFIELDS
-      DO JI=1,ILEN1
-        ZWORKG(JI,JJ)=PGTF(JJ,ISTA+JI)
-      ENDDO
+      ZWORKG(      1:ILEN1,1,1) = PGTF(JJ,ISTA+1:ISTA+ILEN1)
+      ZWORKG(ILEN1+1:     ,1,1) = 0.0_JPRB
+
 
 !* Rashyd : Ajout de ZZERO
       
+!cdir nexpand(esplin)
       CALL ESPLIN(NDLUNG,NDLON,1,1,NDLUXG,1,ISTART,IDLSM,IDGSA, &
-       & IDGEN,1,ZWORKG(:,JJ),ZZERO,.TRUE.,.FALSE.)  
-
-      DO JI=1,ILEN2
-        PGTF(JJ,ISTA+JI)=ZWORKG(JI,JJ)
-      ENDDO
+       & IDGEN,1,ZWORKG,ZZERO,.TRUE.,.FALSE.)  
+       
+       PGTF(JJ,ISTA+1:ISTA+ILEN2) = ZWORKG(1:ILEN2,1,1)
     ENDDO
 
   ENDDO ! cycle over latitudes
-
+!$OMP end parallel do
 ELSE
-
+!$OMP parallel do private(JGL,JJ,IPROC,ISTA,ZWORKM,IDGSA,IDGEN,ISTART,IDLSM,ISTA_)
   DO JMLOC=1,KENDM ! cycle over local wave number on this PE
 
     IDGSA=1
@@ -125,26 +126,29 @@ ELSE
     ISTART=1
     IDLSM=1
 
+    DO JGL=1,NDGLG ! cycle over latitudes
+      IPROC=KPROCL(JGL)
+      ISTA_(JGL)=(KSTAGT0B(IPROC) + KPNTGTB1(JMLOC,JGL))*KFIELDS
+    ENDDO
+    
     DO JJ=1,KFIELDS
 
       DO JGL=1,NDGLG ! cycle over latitudes
-        IPROC=KPROCL(JGL)
-        ISTA=(KSTAGT0B(IPROC) + KPNTGTB1(JMLOC,JGL))*KFIELDS
-        ZWORKM(JJ,JGL)=PFBUF(ISTA+JJ)
+        ZWORKM(JGL,1,1)=PFBUF(ISTA_(JGL)+JJ)
       ENDDO ! cycle over latitudes
 
+!cdir nexpand(esplin)
       CALL ESPLIN(1,1,NDGUNG,NDGLG,1,NDGUXG,ISTART,IDLSM,IDGSA, &
-       & IDGEN,1,ZWORKM(JJ,:),ZZERO,.FALSE.,.TRUE.)  
+       & IDGEN,1,ZWORKM,ZZERO,.FALSE.,.TRUE.)  
 
       DO JGL=1,NDGLG ! cycle over latitudes
-        IPROC=KPROCL(JGL)
-        ISTA=(KSTAGT0B(IPROC) + KPNTGTB1(JMLOC,JGL))*KFIELDS
-        PFBUF(ISTA+JJ)=ZWORKM(JJ,JGL)
+        PFBUF(ISTA_(JGL)+JJ)=ZWORKM(JGL,1,1)
       ENDDO ! cycle over latitudes
 
     ENDDO
 
   ENDDO ! cycle over local wave number on this PE
+!$OMP end parallel do
 
 ENDIF
 

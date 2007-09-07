@@ -299,7 +299,8 @@ IF ( LDSLPHY ) THEN
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
    ! attention: transport is for positive definit quantities only
-          ZCP1(JL,JK,JN)=MAX(0._JPRB,PCM1(JL,JK,JN))
+        ! ZCP1(JL,JK,JN)=MAX(0._JPRB,PCM1(JL,JK,JN))
+          ZCP1(JL,JK,JN)=PCM1(JL,JK,JN)
         ENDDO
       ENDDO
     ENDDO
@@ -319,7 +320,8 @@ ELSE
       DO JK=1,KLEV
         DO JL=KIDIA,KFDIA
    ! attention: transport is for positive definit quantities only
-          ZCP1(JL,JK,JN)=MAX(0._JPRB,PCM1(JL,JK,JN)+PTENC(JL,JK,JN)*PTSPHY)
+        ! ZCP1(JL,JK,JN)=MAX(0._JPRB,PCM1(JL,JK,JN)+PTENC(JL,JK,JN)*PTSPHY)
+          ZCP1(JL,JK,JN)=PCM1(JL,JK,JN)+PTENC(JL,JK,JN)*PTSPHY
         ENDDO
       ENDDO
     ENDDO

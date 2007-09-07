@@ -1,13 +1,11 @@
 SUBROUTINE CUPDRA &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & K_JKSTART,  LD_LLGO_ON,&
- & PQENH,    PGEOH,    PAPH,&
- & PQHFL,    PAHFS,&
- & PQEN,     PGEO,&
+ & PQENH,    PGEOH,    PAPH,     PGEO,&
  & PUEN,     PVEN,&
  & PTU,      PQU,      PLU,      PUU,      PVU,&
  & PSENH,    PWU2H,    PSUH,&
- & pbuoh,    pwubase,  PLGLAC,   PQPRCV,&
+ & PBUOH,    PLGLAC,   PQPRCV,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,&
  & KBOTSC,   KCTOP,    KSTUP  )  
 
@@ -35,8 +33,10 @@ SUBROUTINE CUPDRA &
 
 !          METHOD.
 !          --------
-!          LIFT SURFACE AIR DRY-ADIABATICALLY TO CLOUD TOP
-!          (ENTRAINING PLUME, WITH ENTRAINMENT PROPORTIONAL TO (1/Z))
+!          LIFT SURFACE AIR DRY-ADIABATICALLY TO CLOUD TOP.
+!          ENTRAINING PLUME WITH ENTRAINMENT PROPORTIONAL TO 1/Z
+!          FOR SHALLOW CONVECTION (STARTING FROM LOWEST MODEL LEVEL)
+!          AND FIXED OTHERWISE.
 
 !     PARAMETER     DESCRIPTION                                   UNITS
 !     ---------     -----------                                   -----
@@ -50,11 +50,7 @@ SUBROUTINE CUPDRA &
 
 !    INPUT PARAMETERS (REAL):
 
-! not used at the moment because we want to use linear intepolation
-! for fields on the half levels.
-
 !    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS      KG/KG
-
 !    *PQHFL*        MOISTURE FLUX (EXCEPT FROM SNOW EVAP.)        KG/(SM2)
 !    *PAHFS*        SENSIBLE HEAT FLUX                            W/M2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                   M2/S2
@@ -90,7 +86,7 @@ SUBROUTINE CUPDRA &
 !    *KSTUP*       LEVEL AT WHICH THE UPDRAFT STARTS 
 !    *KCBOT*       CLOUD BASE LEVEL     
 !    *KCTOP*       CLOUD TOP LEVEL = HEIGHEST HALF LEVEL 
-!                     WITH A NON-ZERO CLOUD UPDRAFT.
+!                  WITH A NON-ZERO CLOUD UPDRAFT.
 !    *KBOTSC*      CLOUD BASE LEVEL OF BL-CLOUDS
 
 !    OUTPUT PARAMETERS (REAL):
@@ -100,27 +96,26 @@ SUBROUTINE CUPDRA &
 
 !          EXTERNALS
 !          ---------
-!          *CUADJTQ* FOR ADJUSTING T AND Q DUE TO CONDENSATION IN ASCENT
+!          *CUADJTQ*  FOR ADJUSTING T AND Q DUE TO CONDENSATION IN ASCENT
+!          *CUADJTQS* FOR ADJUSTING T AND Q DUE TO CONDENSATION IN ASCENT
 
 !          MODIFICATIONS
 !          -------------
-!             92-09-21 : Update to Cy44      J.-J. MORCRETTE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!          P.Lopez       01-Oct-2005 New version of linearized convection
 
 !----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1  ,ONLY : JPIM,  JPRB
+USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
-USE YOMCST   , ONLY :      RETV, RD, RG,RCPD,&
- & RLVTT    ,RLSTT    ,RTT  
-USE YOECUMF  , ONLY : LMFDUDV
+USE YOMCST   , ONLY : RETV,   RD,    RG,   RCPD,&
+                    & RLVTT,  RLSTT, RTT  
+USE YOECUMF2 , ONLY : LMFDUDV2, ENTRPEN2, RPRCON2, NJKT22
 USE YOECLDP  , ONLY : RLMIN
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
- & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
- & RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
- & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOMCUMFS , ONLY : RAUTCV,  RDZAUT,  RENTRS
+ & R4IES    ,R5LES    ,R5IES   ,R5ALVCP  ,R5ALSCP  ,&
+ & RALVDCP  ,RALSDCP  ,RALFDCP ,RTWAT    ,RTICE    ,RTICECU  ,&
+ & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RTBER    ,RTBERCU  
 USE YOEPHLI  , ONLY : LPHYLIN
 
 IMPLICIT NONE
@@ -129,15 +124,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: K_JKSTART 
 LOGICAL           ,INTENT(INOUT) :: LD_LLGO_ON(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
-REAL(KIND=JPRB)                  :: PQHFL(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAHFS(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVEN(KLON,KLEV) 
@@ -150,7 +142,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSENH(KLON,KLEV+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWU2H(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSUH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PBUOH(KLON,KLEV) 
-REAL(KIND=JPRB)                  :: PWUBASE(KLON) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLGLAC(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQPRCV(KLON,KLEV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLAB(KLON,KLEV) 
@@ -160,28 +151,29 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KBOTSC(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTOP(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KSTUP(KLON) 
+
 !             LOCAL STORAGE
 !             ----- -------
 
-LOGICAL ::     LL_LDBASE(KLON)
-
-INTEGER(KIND=JPIM) :: ICALL, IK, JOK, JK, JL 
+INTEGER(KIND=JPIM) :: ICALL, IK, JOK, JK, JL, JKT2
 
 REAL(KIND=JPRB) :: ZQOLD(KLON),ZPH(KLON)
 REAL(KIND=JPRB) :: ZMIX(KLON),ZDMIX(KLON),ZDMIX2
-REAL(KIND=JPRB) :: ZDZ(KLON),zcbase(klon)
-REAL(KIND=JPRB) :: ZPHIB(KLON)
+REAL(KIND=JPRB) :: ZDZ(KLON),ZCBASE(KLON)
 
-REAL(KIND=JPRB) :: ZBUOF, ZC2, ZLUOLD, ZZDZ
-REAL(KIND=JPRB) :: ZD, ZCOND, ZINT, ZLNEW, ZCBF, ZWU
-REAL(KIND=JPRB) :: ZQCMAX, ZLENT, ZLMAX
-REAL(KIND=JPRB) :: ZEPS        ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
+REAL(KIND=JPRB) :: ZBUOF, ZLUOLD
+REAL(KIND=JPRB) :: ZD, ZCOND, ZINT, ZLNEW, ZCBF, ZWU, ZWU0, Z1ZD
+REAL(KIND=JPRB) :: ZQCMAX, ZLMAX
+REAL(KIND=JPRB) :: ZEPS      ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
 REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
 REAL(KIND=JPRB) :: ZQSU, ZCOR, ZDQ, ZALFAW, ZFACW, ZFACI, ZFAC,&
- & ZESDP,ZDQSDT,ZDTDP,ZDP,ZPDIFFTOP,ZPDIFFBOT,&
- & ZSF,ZQF,ZAW,ZBW,ZCUV  
+                 & ZESDP,ZDQSDT,ZDTDP,ZDP,ZPDIFFTOP,ZPDIFFBOT,&
+                 & ZSF,ZQF,ZAW,ZBW,ZCUV  
 REAL(KIND=JPRB) :: Z1DPH,ZMIXUV,ZDMIXUV
+REAL(KIND=JPRB) :: ZRG, ZRCPD
+REAL(KIND=JPRB) :: ZPRCDGW, Z_CLCRIT, Z_CPRC2, ZPRCON, ZDT, ZZCO, ZC
+REAL(KIND=JPRB) :: ZLCRIT, ZDFI, ZDT1, ZFACT3, ZLCRITI, ZCBFI, ZEXP, ZSQRT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -195,15 +187,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CUPDRA',0,ZHOOK_HANDLE)
-ZC2=RENTRS
-ZAW=2.0_JPRB/3._JPRB
+
+ZAW=1.0_JPRB
 ZBW=1.0_JPRB
 ZQCMAX=5.E-03_JPRB
 ZCUV=1.0_JPRB
+ZPRCDGW=RPRCON2/RG
+Z_CLCRIT=0.5E-3_JPRB
+Z_CPRC2=0.5_JPRB
+ZRG=1.0_JPRB/RG
+ZRCPD=1.0_JPRB/RCPD
 
-DO JL=KIDIA,KFDIA
-  ZPHIB(JL)=PGEOH(JL,K_JKSTART+1)
-ENDDO
+JKT2=NJKT22
 
 !----------------------------------------------------------------------
 
@@ -216,13 +211,17 @@ ENDDO
 !        1.1  DO THE VERTICAL ASCENT UNTIL VELOCITY BECOMES NEGATIVE
 !       ------------------------------------------------------------
 
-DO JK=K_JKSTART,2,-1
+DO JK=K_JKSTART,JKT2,-1
   JOK=0
   DO JL=KIDIA,KFDIA
     IF (LD_LLGO_ON(JL)) THEN
       JOK=JOK+1
-      ZDZ(JL) = (PGEOH(JL,JK) - PGEOH(JL,JK+1))/RG
-      ZEPS    = ZC2*RG/(PGEO(JL,JK)-PGEOH(JL,K_JKSTART+1))+1.E-05_JPRB
+      ZDZ(JL) = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+      IF (K_JKSTART == KLEV-1) THEN
+        ZEPS = 0.55_JPRB/(PGEO(JL,JK)*ZRG + ZDZ(JL)) + 1.E-04_JPRB
+      ELSE
+        ZEPS = ENTRPEN2
+      ENDIF
       ZMIX(JL)= 0.5_JPRB*ZDZ(JL)*ZEPS
       ZDMIX(JL)= 1.0_JPRB/(1.0_JPRB+ZMIX(JL))
       ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
@@ -232,10 +231,10 @@ DO JK=K_JKSTART,2,-1
       PSUH (JL,JK)= (PSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))&
        & + 2.0_JPRB*ZSF*ZMIX(JL))*ZDMIX(JL)  
       ZQOLD(JL)   = PQU(JL,JK)
-      PTU (JL,JK) = (PSUH(JL,JK)-PGEOH(JL,JK))/RCPD
+      PTU (JL,JK) = (PSUH(JL,JK)-PGEOH(JL,JK))*ZRCPD
       ZPH  (JL)   = PAPH(JL,JK)
 
-      IF(LMFDUDV) THEN
+      IF(LMFDUDV2) THEN
         ZMIXUV=ZCUV*ZMIX(JL)
         ZDMIXUV=1.0_JPRB/(1.0_JPRB+ZMIXUV)
         PUU(JL,JK)= (PUU(JL,JK+1)*(1.0_JPRB-ZMIXUV) &
@@ -271,50 +270,55 @@ DO JK=K_JKSTART,2,-1
 ! condensation 
 
       ZCOND=MAX(ZQOLD(JL)-PQU(JL,JK),0.0_JPRB)
-      ZDMIX2=(1.0_JPRB-ZMIX(JL))*ZDMIX(JL)
-      ZLENT=(ZDMIX2-1.0_JPRB)*PLU(JL,JK+1)
 
 ! microphysics
 
       ZLUOLD=PLU(JL,JK+1)
-      ZLMAX=MAX(ZLUOLD+ZCOND+ZLENT,0.0_JPRB)
+      ZLMAX=MAX(ZLUOLD+ZCOND,0.0_JPRB)
 
-      IF (PGEO(JL,JK)-ZPHIB(JL)-RDZAUT*RG >= 0.0_JPRB) THEN
-        ZCBF=1.0_JPRB+4._JPRB*MIN(1.0_JPRB,MAX((260._JPRB-PTU(JL,JK))/15._JPRB,0.0_JPRB))
-        IF (ZCOND > 0.0_JPRB .AND. KCBOT(JL) == -1) ZPHIB(JL)=PGEOH(JL,JK+1)
-        ZZDZ=(PGEOH(JL,JK)-PGEOH(JL,JK+1))/RG
-        IF (PWU2H(JL,JK+1)-PWU2H(JL,JK+2) >= 0.0_JPRB .OR. &
-        & PGEO(JL,JK) >= 7.E+04_JPRB) THEN
-          ZWU=MIN(10._JPRB,SQRT(MAX(0.2_JPRB,PWU2H(JL,JK+1))))
-        ELSE
-          ZWU=3._JPRB
-        ENDIF
-        ZD=RAUTCV*ZCBF*ZZDZ/ZWU
+      IF(ZLMAX > 1.E-10_JPRB) THEN
+        ZWU0=SQRT(PWU2H(JL,JK+1))
+        ZWU=MIN(10._JPRB,MAX(0.01_JPRB,ZWU0))
+        ZPRCON=ZPRCDGW/(0.75_JPRB*ZWU)
+        ZDT1=RTBER-PTU(JL,JK)
+        ZDT=MIN(RTBERCU-RTICECU,MAX(ZDT1,0.0_JPRB))
+        ZSQRT=SQRT(ZDT)
+        ZCBF=1.0_JPRB+Z_CPRC2*ZSQRT
+        ZZCO=ZPRCON*ZCBF
+        ZCBFI=1.0_JPRB/ZCBF
+        ZLCRIT=Z_CLCRIT*ZCBFI
+        ZDFI=PGEOH(JL,JK)-PGEOH(JL,JK+1)
+        ZC=ZLMAX-ZLUOLD
+        ZLCRITI=1.0_JPRB/ZLCRIT
+        ZEXP=EXP(-(ZLMAX*ZLCRITI)**2)
+        ZD=ZZCO*ZDFI*(1.0_JPRB-ZEXP)
         ZINT=EXP(-ZD)
-        ZLNEW=ZLUOLD*ZINT+(ZCOND+ZLENT)/ZD*(1.0_JPRB-ZINT)
+        Z1ZD=1.0_JPRB/ZD
+        ZLNEW=ZLUOLD*ZINT+ZC*Z1ZD*(1.0_JPRB-ZINT)
         ZLNEW=MAX(0.0_JPRB,MIN(ZLMAX,ZLNEW))
       ELSE
         ZLNEW=ZLMAX
       ENDIF
+
       ZLNEW=MIN(ZQCMAX,ZLNEW)
       PQPRCV(JL,JK)=MAX(0.0_JPRB,ZLMAX-ZLNEW)
       PLU(JL,JK)=ZLNEW
 
 ! frozen water
 
-      PLGLAC(JL,JK)=PLU(JL,JK)*((1.0_JPRB-FOEALFCU(PTU(JL,JK)))-&
-       & (1.0_JPRB-FOEALFCU(PTU(JL,JK+1))))  
-           
+      PLGLAC(JL,JK)=ZCOND*((1.0_JPRB-FOEALFCU(PTU(JL,JK)))-&
+       & (1.0_JPRB-FOEALFCU(PTU(JL,JK+1))))   
+                
 ! update dry static energy after condensation + freezing
 
       PSUH(JL,JK)    = RCPD*(PTU(JL,JK)+RALFDCP*PLGLAC(JL,JK))+PGEOH(JL,JK)
       
 ! Buoyancy on half and full levels
          
-      ZTVUH           = (1.0_JPRB+RETV*PQU(JL,JK)-PLU(JL,JK)-PQPRCV(JL,JK))*PTU(JL,JK)&
+      ZTVUH           = (1.0_JPRB+RETV*PQU(JL,JK)-PLU(JL,JK))*PTU(JL,JK)&
        & +RALFDCP*PLGLAC(JL,JK)  
       ZTVENH          = (1.0_JPRB+RETV*PQENH(JL,JK)) &
-       & *(PSENH(JL,JK)-PGEOH(JL,JK))/RCPD  
+       & *(PSENH(JL,JK)-PGEOH(JL,JK))*ZRCPD  
       PBUOH(JL,JK)   = (ZTVUH-ZTVENH)*RG/ZTVENH
       ZBUOF          = (PBUOH(JL,JK) + PBUOH(JL,JK+1))*0.5_JPRB
 
@@ -326,51 +330,50 @@ DO JK=K_JKSTART,2,-1
 
 ! first layer with liquid water - find exact cloud base
 
-      if(plu(jl,jk) >0.0_JPRB.and.KLAB(JL,JK+1)==1) then
+      IF(PLU(JL,JK) >0.0_JPRB.AND.KLAB(JL,JK+1)==1) THEN
         
-        ik=jk+1
+        IK=JK+1
 
-        zalfaw=foealfa(ptu(jl,ik))
-        z1dph=1.0_JPRB/paph(jl,ik)
-        zqsu=FOEEWM(ptu(JL,IK))*z1dph
+        ZALFAW=FOEALFA(PTU(JL,IK))
+        Z1DPH=1.0_JPRB/PAPH(JL,IK)
+        ZQSU=FOEEWM(PTU(JL,IK))*Z1DPH
         ZQSU=MIN(0.5_JPRB,ZQSU)
         ZCOR=1.0_JPRB/(1.0_JPRB-RETV*ZQSU)
         ZQSU=ZQSU*ZCOR
-        zdq=pqu(jl,ik)-zqsu
-        zfacw=r5les/((ptu(jl,ik)-r4les)**2)
-        zfaci=r5ies/((ptu(jl,ik)-r4ies)**2)
-        zfac=zalfaw*zfacw+(1.-zalfaw)*zfaci
-        zesdp=foeewm(ptu(jl,ik))*z1dph
-        zcor=1.0_JPRB/(1.0_JPRB-retv*zesdp)
-        zdqsdt=zfac*zcor*zqsu
-        zdtdp=rd*ptu(jl,ik)/rcpd*z1dph
-        zdp=zdq/(zdqsdt*zdtdp)
-        zcbase(jl)=paph(jl,ik)+zdp
+        ZDQ=PQU(JL,IK)-ZQSU
+        ZFACW=R5LES/((PTU(JL,IK)-R4LES)**2)
+        ZFACI=R5IES/((PTU(JL,IK)-R4IES)**2)
+        ZFAC=ZALFAW*ZFACW+(1.-ZALFAW)*ZFACI
+        ZESDP=FOEEWM(PTU(JL,IK))*Z1DPH
+        ZCOR=1.0_JPRB/(1.0_JPRB-RETV*ZESDP)
+        ZDQSDT=ZFAC*ZCOR*ZQSU
+        ZDTDP=RD*PTU(JL,IK)*ZRCPD*Z1DPH
+        ZFACT3=1.0_JPRB/(ZDQSDT*ZDTDP)
+        ZDP=ZDQ*ZFACT3
+        ZCBASE(JL)=PAPH(JL,IK)+ZDP
         
 ! chose nearest half level as cloud base
 
-        zpdifftop=zcbase(jl)-paph(jl,jk)
-        zpdiffbot=paph(jl,jk+1)-zcbase(jl)
+        ZPDIFFTOP=ZCBASE(JL)-PAPH(JL,JK)
+        ZPDIFFBOT=PAPH(JL,JK+1)-ZCBASE(JL)
         
-        if(zpdifftop > zpdiffbot.and.PWU2H(JL,JK+1)>0.0_JPRB.and.&
-           & JK < KLEV-1) then  
+        IF(ZPDIFFTOP > ZPDIFFBOT.AND.PWU2H(JL,JK+1)>0.0_JPRB.AND.&
+           & JK < KLEV-1) THEN  
           KLAB(JL,JK)=2
           KLAB(JL,JK+1)=2
-          LL_LDBASE(JL) =.TRUE.
           LDSC(JL)   =.TRUE.
           KBOTSC(JL) =JK+1
           KCBOT(JL)  =JK+1
           PLU(JL,JK+1) = RLMIN
-        elseif((zpdifftop <= zpdiffbot .or. &
-           & (zpdifftop > zpdiffbot .and. JK == KLEV-1)) .and. &
-           & PWU2H(JL,JK)>0.0_JPRB) then  
+        ELSEIF((ZPDIFFTOP <= ZPDIFFBOT .OR. &
+           & (ZPDIFFTOP > ZPDIFFBOT .AND. JK == KLEV-1)) .AND. &
+           & PWU2H(JL,JK)>0.0_JPRB) THEN  
           KLAB(JL,JK)=2
-          LL_LDBASE(JL) =.TRUE.
           LDSC(JL)   =.TRUE.
           KBOTSC(JL) =JK
           KCBOT(JL)  =JK
-        endif
-      endif
+        ENDIF
+      ENDIF
 
 ! decide on presence of convection, cloud base and cloud top based on
 ! kinetic energy
@@ -385,13 +388,13 @@ DO JK=K_JKSTART,2,-1
           LDCUM(JL)   = .FALSE.
           KCBOT(JL)   = -1
           KCTOP(JL)   = -1
-        endif
-      else
-        IF (PLU(JL,JK)>0.0_JPRB) then
+        ENDIF
+      ELSE
+        IF (PLU(JL,JK)>0.0_JPRB) THEN
           KLAB(JL,JK) = 2
-        else
-          klab(jl,jk) = 1
-        endif
+        ELSE
+          KLAB(JL,JK) = 1
+        ENDIF
       ENDIF
     ENDIF
   ENDDO

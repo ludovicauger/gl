@@ -9,11 +9,12 @@ else
   args=$@
 fi
 
-xterm=$(which xterm)
-vi=$(which vi)
+xterm=$(whence xterm 2>/dev/null || echo "")
+vi=$(whence vi 2>/dev/null || echo "")
 export DISPLAY=${DISPLAY:=":0"}
 
-if [[ -x "$xterm" && -x "$vi" ]] ; then
+if [[ "$xterm" != "" && -x "$xterm" 
+   && "$vi"    != "" && -x "$vi"    ]] ; then
   exec $xterm -e $vi $args || exit 1
 fi
 

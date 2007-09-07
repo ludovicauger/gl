@@ -27,6 +27,7 @@
 !        JMA 29/11/05  test changement echeance pour CTPINI numod 174 173
 !        JMA 31/01/06  changement prevision/analyse pour CTPINI numod 174 173
 !        JMA 20/03/06  changement pour vraie oh pour CTPINI numod 174 173
+!        JMA 02/08/06 introduction reseau 18h pour CTPINI numod 174 173
 !-------------------------------------------------------------------
         IMPLICIT NONE    
 !
@@ -124,8 +125,46 @@
 !    pour  reseau 3,9,15,21 KHCTPI=3
 !    pour reseau  0         KHCTPI=0
 !    pour reseau  6   2 cas KHCTPI=0 ou KHCTPI=6
+!    pour reseau  18   2 cas KHCTPI=0 ou KHCTPI=6
 
              KDATE(4)=KDATE(4) - KHCTPI
+!  ------------ on peut changer de jour
+             IF (KDATE(4).LT.0) THEN
+!        PROBLEM  reseau NEGATIF
+!                   il faut changer de jour
+             KDATE(4)= KDATE(4)+ 24
+             KDATE(3)= KDATE(3)-1
+!    on diminue d'un jour
+              IF(KDATE(3).LE.0) THEN
+!    il faut diminuer d un mois
+              KDATE(2)=KDATE(2) -1
+!
+               IF(KDATE(2).LE.0) THEN
+!      il faut changer d'annee
+               KDATE(2)=12
+!    attention annee deja transferee
+               KDATE(1)=KDATE(1)-1
+               KSEC1(10)=KSEC1(10) -1
+               ENDIF
+!     il faut traiter le nombre de jour
+               KDATE(3)= 31
+!   ou 30 ou 29 ou 28
+              IF(KDATE(2).EQ.4.OR.KDATE(2).EQ.6.OR.
+     &        KDATE(2).EQ.9.OR.KDATE(2).EQ.11) THEN
+                KDATE(3)=30
+              ENDIF
+              IF(KDATE(2).EQ.2) THEN
+!    et  oui c est  FEVRIER
+                KDATE(3)=28
+                IF ( MOD(KDATE(1),400).EQ.0
+     &            .OR.(MOD(KDATE(1),4).EQ.0.
+     &          AND.MOD(KDATE(1),100).NE.0) ) THEN
+                KDATE(3)=29
+                ENDIF
+              ENDIF
+             ENDIF
+            ENDIF
+!   ---------------
              KDATE(7)=KDATE(7) + KHCTPI    
              IF(KDATE(9).NE.0.AND.KHCTPI.NE.0) KDATE(9)=0
 !            passage prevision forcee

@@ -1,0 +1,214 @@
+!     ######spl
+      SUBROUTINE ARO_GROUND_DIAG( KBL, KGPCOMP, LD_NBLOCKTOT, KLON, &
+           KST, KEND, &
+           PQS, PGZ0, PGZ0H, PT2M, PQ2M, PU10M, PV10M   )
+!     #######################################################################
+!
+!
+!!****  *AC_GROUND_PARAM*  
+!!
+!!    PURPOSE
+!!    -------
+!      Get surface diagnostics for ALADIN/ARPEGE 
+!       
+!     
+!!**  METHOD
+!!    ------
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!      
+!!    AUTHOR
+!!    ------
+!!	L. Kraljevic          * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    08/06 
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+
+USE MODD_PARAMETERS,   ONLY :  XUNDEF
+
+USE MODD_CONF,         ONLY : CPROGRAM
+
+USE MODD_IO_SURF_ARO,  ONLY : NI, NJ, NPROMA, NBLOCK, &
+                              NBLOCKTOT, NKPROMA, NINDX1, NINDX2
+
+USE MODI_GET_SURF_VAR_n
+USE MODI_GET_FLUX_n
+!
+!
+IMPLICIT NONE
+
+
+!*      0.1    declarations of arguments
+
+!* Logical parameter
+!  -----------------
+LOGICAL,                           INTENT(IN):: LD_NBLOCKTOT
+ 
+ 
+!* Array dimensions
+!  ----------------
+INTEGER,                           INTENT(IN):: KBL ! NPROMA-packat number
+INTEGER,                           INTENT(IN):: KGPCOMP
+INTEGER,                           INTENT(IN):: KLON ! horizontal dimension
+INTEGER,                           INTENT(IN):: KST  ! start of physical values
+INTEGER,                           INTENT(IN):: KEND ! end of physical values
+!
+!
+!* 3D fields
+!  --------------
+!
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PQS       ! surface humidity
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PGZ0      ! rougness lenght for momentum
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PGZ0H     ! rouhness length for heat 
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PT2M
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PQ2M
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PV10M
+REAL, DIMENSION(KLON),   INTENT(OUT) :: PU10M
+
+!
+!
+!-------------------------------------------------------------------------------
+!
+!
+!
+!*      0.2    declarations of local variables
+!              -------------------------------
+!
+!
+!* Atmospheric variables
+!  ---------------------
+!
+!
+!            suffix 'A' stands for atmospheric variable at first model level
+!
+!* Dimensions
+!  ----------
+!
+INTEGER :: IIB  ! physical boundary
+INTEGER :: IIE  ! physical boundary
+INTEGER :: IJB  ! physical boundary
+INTEGER :: IJE  ! physical boundary
+!
+INTEGER :: JI ! loop counter
+ 
+INTEGER :: IBLOCN,IBLOCX ! first and last index in an NPROMA-packet
+
+!
+!
+!
+!* Characters
+!  ----------
+!
+!
+!* Arrays put in 1D vectors
+!  ------------------------
+!
+
+REAL, DIMENSION(:),   ALLOCATABLE :: ZQS_SEA, ZQS_WATER, ZQS_NATURE, ZQS_TOWN
+REAL, DIMENSION(:),   ALLOCATABLE :: ZQS
+REAL, DIMENSION(:),   ALLOCATABLE :: ZSEA, ZWATER, ZNATURE, ZTOWN
+REAL, DIMENSION(:),   ALLOCATABLE :: ZHU2M
+REAL, DIMENSION(:),   ALLOCATABLE :: ZRN, ZH, ZLE, ZGFLUX
+
+!-------------------------------------------------------------------------------
+!
+!
+!*CALL GET_INDICE_ll (IIB,IJB,IIE,IJE)
+IIB=1
+IIE=KLON
+IJE=1
+
+ALLOCATE(ZQS_SEA(KLON))
+ALLOCATE(ZQS_WATER(KLON))
+ALLOCATE(ZQS_NATURE(KLON))
+ALLOCATE(ZQS_TOWN(KLON))
+ALLOCATE(ZSEA(KLON))
+ALLOCATE(ZWATER(KLON))
+ALLOCATE(ZNATURE(KLON))
+ALLOCATE(ZTOWN(KLON))
+ALLOCATE(ZQS(KLON))
+ALLOCATE(ZRN(KLON))
+ALLOCATE(ZH(KLON))
+ALLOCATE(ZLE(KLON))
+ALLOCATE(ZGFLUX(KLON))
+ALLOCATE(ZHU2M(KLON))
+ 
+IF (LD_NBLOCKTOT) THEN
+   IBLOCN=1
+   IBLOCX=NBLOCKTOT
+ELSE
+   IBLOCN=KBL
+   IBLOCX=KBL
+ENDIF
+
+DO NBLOCK = IBLOCN, IBLOCX 
+  NINDX1=1+(NBLOCK-IBLOCN)*NPROMA
+  NINDX2=MIN((NBLOCK+1-IBLOCN)*NPROMA,KGPCOMP-(NBLOCK-1)*NPROMA)
+  NKPROMA=NINDX2-NINDX1+1
+
+  CALL GOTO_SURFEX(NBLOCK)
+ 
+  CALL DIAG_SURF_ATM_n(CPROGRAM)
+  CALL GET_SURF_VAR_n(CPROGRAM,NKPROMA, PZ0=PGZ0(NINDX1:NINDX2),& 
+     PZ0H=PGZ0H(NINDX1:NINDX2), & 
+     PQS_SEA=ZQS_SEA(NINDX1:NINDX2), PQS_WATER=ZQS_WATER(NINDX1:NINDX2),& 
+     PQS_NATURE=ZQS_NATURE(NINDX1:NINDX2), PQS_TOWN=ZQS_TOWN(NINDX1:NINDX2),&
+     PSEA=ZSEA(NINDX1:NINDX2), PWATER=ZWATER(NINDX1:NINDX2), &
+     PNATURE=ZNATURE(NINDX1:NINDX2),  PTOWN=ZTOWN(NINDX1:NINDX2) )
+
+    
+  CALL GET_FLUX_n(CPROGRAM, NKPROMA, ZRN(NINDX1:NINDX2), ZH(NINDX1:NINDX2),&
+     ZLE(NINDX1:NINDX2), ZGFLUX(NINDX1:NINDX2), PT2M(NINDX1:NINDX2), &
+     PQ2M(NINDX1:NINDX2),ZHU2M(NINDX1:NINDX2), PU10M(NINDX1:NINDX2), &
+     PV10M(NINDX1:NINDX2))
+
+  ZQS(:)= ZSEA(:)*ZQS_SEA(:)+ZWATER(:)*ZQS_WATER(:) + &
+     ZNATURE(:)*ZQS_NATURE(:) + ZTOWN(:)*ZQS_TOWN(:) 
+
+  PQS(NINDX1:NINDX2) = ZQS(NINDX1:NINDX2)
+  
+  
+ENDDO
+
+! Rotate the wind components (not done now)
+
+
+!  In E zone
+
+DO JI= KST, KEND 
+  IF (PGZ0(JI)== 0.) THEN
+    PGZ0(JI)=1.2
+    PGZ0H(JI)=0.12
+  ENDIF
+ENDDO
+
+DEALLOCATE(ZQS_SEA)
+DEALLOCATE(ZQS_WATER)
+DEALLOCATE(ZQS_NATURE)
+DEALLOCATE(ZQS_TOWN)
+DEALLOCATE(ZSEA)
+DEALLOCATE(ZWATER)
+DEALLOCATE(ZNATURE)
+DEALLOCATE(ZTOWN)
+DEALLOCATE(ZQS)
+DEALLOCATE(ZRN)
+DEALLOCATE(ZH)
+DEALLOCATE(ZLE)
+DEALLOCATE(ZGFLUX)
+DEALLOCATE(ZHU2M)
+
+END SUBROUTINE ARO_GROUND_DIAG

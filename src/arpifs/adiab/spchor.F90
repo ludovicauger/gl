@@ -3,20 +3,24 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
+USE YOMCST   , ONLY : RPI, RA
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YOMCT3   , ONLY : LSPC_FROM_DI
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
- &                    NS3D  
+ &                    NS3D     ,NPROMA   
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RDIPD    ,RDIVD    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     , &
- &                    FLCCRI   ,RFREIN   ,LFREIN  
+ &                    FLCCRI   ,RFREIN   ,LFREIN 
 USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
- &                    RLAPIN  
-USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP
+ &                    RLAPIN
+USE YOMSTOPH , ONLY : LSTOPH_SPBS, LSTOPH_CASBS, GPSTREAM, & 
+ &                    GPDIFF, GPTOTDISS, PSMOOTH, SLDISSFAC,&
+ &                    SPSTREAM
+USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
  &                    XNUDSH   ,XNUDTE   ,XNUDVO  
@@ -103,6 +107,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
 !   K. Yessad 12-Dec-2005: horizontal diffusion for NH variables (case c>1)
 !   K. Yessad 12-Dec-2005: bug corrections for SLHD applied to SVD,NHX.
+!   J. Berner 06-09-2006 : added streamfunction perturbations and
+!                          computation for dissipations rate for stochstic phys
 !   A. Alias  06-03-09: Nudging
 !        M. Deque : Nudging in correction mode
 !        M. Deque : Nudging with time-variable coefficients
@@ -128,7 +134,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
 
 !     ------------------------------------------------------------------
-
 REAL(KIND=JPRB) :: ZSPX(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZSPY(NFLEVL*NS3D+1,0:NSMAX,2)
 REAL(KIND=JPRB) :: ZUSNUD2(NFLEVL),ZUSNUD1(NFLEVL),ZPROFNUD(NFLEVL)
@@ -140,9 +145,20 @@ INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, IL, ILL, IM, IN, INUM_GFL0, &
  & INUM_THE0, IS0, IVTHS, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
 
 REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZVMAX
+REAL(KIND=JPRB) :: ZCON1,ZSUM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     local variables for stochastic backscatter------------------------
+REAL(KIND=JPRB) :: ZSPDELVOR(NFLEVL,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPDELDIV(NFLEVL,KSTA:KEND)
+REAL(KIND=JPRB) :: ZSPTOTDISS(NFLEVL,KSTA:KEND)  ! spectral coeffs of total dissipation
+REAL(KIND=JPRB) :: ZSPSTREAM(NFLEVL,KSTA:KEND)  ! spectral coeffs of streamfunction tendency
+
 !     ------------------------------------------------------------------
+INTERFACE
+#include "inv_trans.h"
+#include "dir_trans.h"
+END INTERFACE
 
 #include "mxturhd.intfb.h"
 
@@ -226,6 +242,32 @@ IF (NCONF == 1 &
         ENDDO
       ENDDO
 
+    ENDIF
+
+!     ------------------------------------------------------------------
+
+!*        2.A   STOCHASTIC PHYSICS: PART BEFORE MAIN HORIZONTAL DIFFUSION.
+!              -----------------------------------------------------------
+
+    IF (CDCONF == 'A') THEN
+      IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
+
+        ! k.y.: these direct spectral transforms should be moved under
+        !       STEPO -> TRANSDIRH -> (new) TRANSDIR_STOPH in the future,
+        !       SPCHOR is not the right place to put spectral transforms!
+        CALL DIR_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS)
+        CALL DIR_TRANS(PSPSCALAR=ZSPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP)
+          DO JLEV=1,NFLEVL
+            ZSPDELVOR(JLEV,JSP) = PSPVOR(JLEV,JSP) ! store pre-diffusion value
+            ZSPDELDIV(JLEV,JSP) = PSPDIV(JLEV,JSP)
+            ZSPTOTDISS(JLEV,JSP)= ZSPTOTDISS(JLEV,JSP)*PSMOOTH(IN)
+          ENDDO
+        ENDDO
+
+      ENDIF
     ENDIF
 
 !     ------------------------------------------------------------------
@@ -615,6 +657,40 @@ IF (NCONF == 1 &
 
 !     ------------------------------------------------------------------
 
+!*        2.B   STOCHASTIC PHYSICS: PART AFTER MAIN HORIZONTAL DIFFUSION.
+!               ---------------------------------------------------------
+
+    IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS)) THEN
+
+      ZCON1= RA**(-2)
+
+      DO JSP=KSTA,KEND
+        IN=NVALUE(JSP)
+        DO JLEV=1,NFLEVL
+          ZSPDELVOR(JLEV,JSP) = SLDISSFAC*(PSPVOR(JLEV,JSP) - ZSPDELVOR(JLEV,JSP))
+          ZSPDELDIV(JLEV,JSP) = SLDISSFAC*(PSPDIV(JLEV,JSP) - ZSPDELDIV(JLEV,JSP))
+          PSPVOR(JLEV,JSP)    = PSPVOR(JLEV,JSP) - ZSPSTREAM(JLEV,JSP)*IN*(IN+1)*ZCON1*TDT
+        ENDDO
+      ENDDO
+
+    ENDIF
+
+    ! k.y.: I think that this part is also under CDCONF == 'A'.
+    IF (LSTOPH_SPBS) THEN
+      DO ILEV=1,NFLEVL
+        ZSUM=0;
+        DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
+          IM=MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
+          DO JN=IM,NSMAX
+            IJSE=NASM0(IM)+2*(JN-IM) ! NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
+            ZSUM=ZSUM+ (SPSTREAM(ILEV,IJSE)**2+ SPSTREAM(ILEV,IJSE+1)**2)*JN*(JN+1)/(4.0*RPI*RA**2) *TDT
+          ENDDO   
+        ENDDO
+      ENDDO
+    ENDIF !LSTOPH_SPBS
+
+!     ------------------------------------------------------------------
+
 !*       3     NUDGING.
 !              --------
 
@@ -798,6 +874,31 @@ IF (NCONF == 1 &
     ENDIF
 
   ENDIF
+
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*        4.    STOCHASTIC PHYSICS: FINAL PART.
+!               -------------------------------
+
+! k.y.: these inverse spectral transforms should be moved under
+!       STEPO -> TRANSINVH -> (new) TRANSINV_STOPH in the future,
+!       SPCHOR is not the right place to put spectral transforms!
+
+! Transform spectral fields to gridpoint fields
+IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS)) THEN
+
+  IF (LSTOPH_SPBS) THEN
+    CALL INV_TRANS(PSPSCALAR=SPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
+  ENDIF
+
+  ! get the gridpoint increment fields of u and v due to horizontal diffusion
+  CALL INV_TRANS(PSPVOR=ZSPDELVOR,PSPDIV=ZSPDELDIV,KPROMA=NPROMA,&
+                 &KVSETUV=NBSETLEV,PGP=GPDIFF)
+
+  ! transform smoothed total dissipation field back to gridpoint space
+  CALL INV_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS)
 
 ENDIF
 

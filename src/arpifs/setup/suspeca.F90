@@ -85,7 +85,7 @@ USE YOMMPG   , ONLY : NPOSSP
 USE YOMFA    , ONLY :   YFAPSI   ,YFAKHI   ,YFAT     ,YFAPD    ,YFAVD    , &
  & YFASP    ,YFAUGEO  ,YFAVGEO   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5  
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC   ,YCVGQ
+USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMMCUF  ,ONLY  : NCUFNR   ,LREACUF   ,RMCUFFP
 
 !     -------------------------------------------------------------------------

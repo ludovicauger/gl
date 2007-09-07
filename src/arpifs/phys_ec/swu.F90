@@ -48,6 +48,7 @@ SUBROUTINE SWU &
 !        ORIGINAL : 89-07-14
 !        03-03-18   JJMorcrette  security on normalized cloud cover
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity 06-09-09 : add modset from O.Thouron (MesoNH) under NOVLP tests
 
 !     ------------------------------------------------------------------
 
@@ -175,16 +176,17 @@ DO JK = 1 , KLEV
     ZO175(JL) = ZN175(JL)
     ZO190(JL) = ZN190(JL)
 
-    IF (NOVLP == 1) THEN
+!++MODIFCODE
+    IF ((NOVLP == 1).OR.(NOVLP==6).OR.(NOVLP==8)) THEN
       ZCLEAR(JL)=ZCLEAR(JL)&
        & *(1.0_JPRB-MAX(PCLDSW(JL,JKL),ZCLOUD(JL)))&
        & /(1.0_JPRB-MIN(ZCLOUD(JL),1.0_JPRB-REPSEC))  
       ZC1J(JL,JKL)= 1.0_JPRB - ZCLEAR(JL)
       ZCLOUD(JL) = PCLDSW(JL,JKL)
-    ELSEIF (NOVLP == 2) THEN
+    ELSEIF ((NOVLP == 2).OR.(NOVLP==7)) THEN
       ZCLOUD(JL) = MAX(PCLDSW(JL,JKL),ZCLOUD(JL))
       ZC1J(JL,JKL) = ZCLOUD(JL)
-    ELSEIF (NOVLP == 3) THEN
+    ELSEIF ((NOVLP == 3).OR.(NOVLP==5)) THEN
       ZCLEAR(JL) = ZCLEAR(JL)*(1.0_JPRB-PCLDSW(JL,JKL))
       ZCLOUD(JL) = 1.0_JPRB - ZCLEAR(JL)
       ZC1J(JL,JKL) = ZCLOUD(JL)
@@ -197,6 +199,7 @@ DO JK = 1 , KLEV
       ZC1J(JL,JKL) = 1.0_JPRB - ZCLEAR(JL) 
       ZCLOUD(JL) = PCLDSW(JL,JKL)
     ENDIF
+!--MODIFCODE
   ENDDO
 ENDDO
 

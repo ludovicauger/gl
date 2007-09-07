@@ -118,9 +118,7 @@ IF (CDCONF == 'A') THEN
 !$OMP PARALLEL&
 !$OMP& PRIVATE(JSP,JLEV,IN,IM,JGFL,ISP)
   ! * Log(prehyds):
-#ifdef SX4
 !cdir nodep
-#endif
 !$OMP DO SCHEDULE(STATIC)
   DO JSP=KSTA,KEND
     IN=NVALUE(JSP+IOFF)
@@ -139,9 +137,7 @@ IF (CDCONF == 'A') THEN
 
     ! * VOR,DIV:
     DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
       PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))
       PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIVE(JLEV,ISP))
     ENDDO
@@ -149,9 +145,7 @@ IF (CDCONF == 'A') THEN
     ! * Temperature:
     IF (LSPT) THEN
       DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
         PSPSPG (JSP)=PSPSPG (JSP) +&
          & RCORDIT(JLEV)*PSPTG(JLEV,JSP)*ZDT*RDITE(JLEV,ISP)&
          & /(1.0_JPRB+ZDT*RDITE(JLEV,ISP))  
@@ -162,9 +156,7 @@ IF (CDCONF == 'A') THEN
     ! * NH variables:
     IF (LNHDYN) THEN
       DO JLEV=1,NFLEVG
-#ifdef SX4
 !cdir nodep
-#endif
         PSPSPDG(JLEV,JSP)=PSPSPDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPDE(JLEV,ISP))
         PSPSVDG(JLEV,JSP)=PSPSVDG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVDE(JLEV,ISP))
       ENDDO

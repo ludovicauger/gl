@@ -46,13 +46,16 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !---------------------------------------------------------------------------
 
 USE odb_module
+USE init_module
 USE varindex_module
 
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: h
 
+INTEGER(KIND=JPIM)              :: i, ii
 INTEGER(KIND=JPIM)              :: rc
+CHARACTER(LEN=4)                :: c_up_no
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   !-- Get ODBtable components indices for hdr
@@ -88,6 +91,23 @@ hdrname(25)='satname_1'
 hdrname(26)='satname_2'
 hdrname(27)='satem_instdata'
 hdrname(28)='satem_dataproc'
+hdrname(29)='retrtype'
+hdrname(30)='radcurv'
+hdrname(31)='limb_azimuth'
+hdrname(32)='undulation'
+hdrname(33)='event1'
+hdrname(34)='blacklist'
+hdrname(35)='event2'
+hdrname(36)='status'
+
+ii=36
+do i=1,number_of_updates
+ c_up_no=' '
+ write(c_up_no,'(i4)') i
+ ii=ii+1
+ hdrname(ii)='LINKOFFSET(update_'//trim(adjustl(c_up_no))//')'
+end do
+
 
 rc = ODB_varindex(h, '@hdr',hdrname(1:hdrlen), hdridx(1:hdrlen))
 
@@ -119,6 +139,22 @@ i_satname_1     = hdridx(25)
 i_satname_2     = hdridx(26)
 i_satem_instdata= hdridx(27)
 i_satem_dataproc= hdridx(28)
+i_retrtype      = hdridx(29)
+i_radcurv       = hdridx(30)
+i_limb_azimuth  = hdridx(31)
+i_undulation    = hdridx(32)
+i_event1        = hdridx(33)
+i_blacklist     = hdridx(34)
+i_event2        = hdridx(35)
+i_status        = hdridx(36)
+
+ii=36
+do i=1,number_of_updates
+ii=ii+1
+im_update(i)=hdridx(ii)
+end do
+
+
 
 !-- Get ODBtable components indices for body
 
@@ -183,6 +219,23 @@ m_obs_error       = errstatidx( 2)
 m_repres_error    = errstatidx( 3)
 m_pers_error      = errstatidx( 4)
 m_fg_error        = errstatidx( 5)
+
+!-- Get ODBtable components for update
+
+updatename=' '
+do i=1,number_of_updates
+ c_up_no=' '
+ write(c_up_no,'(i4)') i
+ updatename(1,i)='initial@update_'//trim(adjustl(c_up_no))
+ updatename(2,i)='hires@update_'//trim(adjustl(c_up_no))
+ updatename(3,i)='lores@update_'//trim(adjustl(c_up_no))
+ updatename(4,i)='final@update_'//trim(adjustl(c_up_no))
+ rc = ODB_varindex(h, '@update_'//trim(adjustl(c_up_no)),updatename(1:updatelen,i),updateidx(1:updatelen,i))
+ m_update(1,i)=updateidx(1,i)
+ m_update(2,i)=updateidx(2,i)
+ m_update(3,i)=updateidx(3,i)
+ m_update(4,i)=updateidx(4,i)
+end do
 
 !-- Get ODBtable components indices for sat
 

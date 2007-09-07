@@ -49,18 +49,28 @@ SAVE
 ! LSKIPMIN: .T. = FORCE SKIPPING OF MINIMIZATION (For diagnostics)
 ! L_ABS_CONVERGENCE: .T. => convergence criterion is the absolute
 !                           value of the final gradient.
-!                    .F. => convergence criterion is the ratio of
-!                           final to initial gradient norm.
+! L_INFO_CONVERGENCE: .T. => convergence criterion is relative increase
+!                            in information (DFI) per iteration.
 ! NITER   : MAX NUMBER OF ITERATIONS
 ! NSIMU   : MAX NUMBER OF SIMULATIONS
+! NITER_MIN : MINIMUM NUMBER OF ITERATIONS (NB: CONGRAD ONLY)
 ! NINFRA  : EXPECTED FRACTION OF THE DIMINUTION OF THE COST FUNCTION
-! RCVGE   : CONVERGENCE REACHED WHEN THE NORM OF THE GRADIENT IS
-!           REDUCED BY A FACTOR OF RCVGE (if L_ABS_CONVERGENCE=T),
-!           or when the norm of the gradient is less than RCVGE (if
-!           (L_ABS_CONVERGENCE=F). NB: The value specified by RCVGE is
-!           not the true norm of the proper cost function. It is the square
-!           of twice the norm (i.e. it is the value reported as FINAL GRADIENT
-!           in the log file).
+! RCVGE   : Convergence of the minimization is judged to have been achieved
+!           when:
+!             IF (L_ABS_CONVERGENCE) THEN
+!               The norm of the gradient is less than RCVGE.
+!              (NB: The value specified by RCVGE is not the true norm of the
+!               proper cost function. It is the square of twice the norm.
+!               I.e. it is the value reported as FINAL GRADIENT.)
+!             ELSE IF (L_INFO_CONVERGENCE) THEN
+!               The increase in Jb compared with the preceding iteration
+!               is less than RCVGE. (Note that Jb represents "degrees
+!               of freedom for signal", DFI, so the change in Jb per
+!               iteration is a measure of the amount of information added
+!               per iteration.
+!             ELSE
+!               The norm of the gradient is reduced by a factor of RCVGE.
+!             ENDIF
 ! NMIMP   : CONTROLS THE IMPRESSIONS OF THE OPTIMIZER
 ! NSIM4D  : COUNTER (number of calls to SIM4D)
 ! NITER4D : COUNTER (number of iterations of the minimisation)
@@ -191,6 +201,7 @@ CHARACTER (LEN = 80) ::  CFNSIGA
 CHARACTER (LEN = 80) ::  CFNSIGF
 CHARACTER (LEN = 80) ::  CFNPCV
 INTEGER(KIND=JPIM) :: NITER
+INTEGER(KIND=JPIM) :: NITER_MIN
 INTEGER(KIND=JPIM) :: NSIMU
 INTEGER(KIND=JPIM) :: NINFRA
 INTEGER(KIND=JPIM) :: NMIMP
@@ -252,6 +263,7 @@ LOGICAL :: LTWINC
 LOGICAL :: LGRASCAL
 LOGICAL :: LSKIPMIN
 LOGICAL :: L_ABS_CONVERGENCE
+LOGICAL :: L_INFO_CONVERGENCE
 LOGICAL :: LTWBGV
 LOGICAL :: LTWCGL
 LOGICAL :: LWRIBVEC

@@ -714,122 +714,20 @@ do jhdr=1,nrows_hdr
 
         case (    3)
 !                            u wind component
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+2+iptsub)=dep_val
 
         case (    4)
 !                            v wind component
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+3+iptsub)=dep_val
 
 
         case (    1 )
 !                            Height
 
-          if(ii == 1 ) then   ! update number
-            if(i == 1 ) then
-              dep_val=update_1(jbody,k_initial)
-            elseif(i == 2 ) then
-              dep_val=update_1(jbody,k_hires)
-            elseif(i == 3 ) then
-              dep_val=update_1(jbody,k_lores)
-            elseif(i == 4 ) then
-              dep_val=update_1(jbody,k_final)
-            ENDIF
-
-          elseif(ii == 2 ) then
-            if(i == 1 ) then
-              dep_val=update_2(jbody,l_initial)
-            elseif(i == 2 ) then
-              dep_val=update_2(jbody,l_hires)
-            elseif(i == 3 ) then
-              dep_val=update_2(jbody,l_lores)
-            elseif(i == 4 ) then
-              dep_val=update_2(jbody,l_final)
-            ENDIF
-
-          elseif(ii == 3 ) then
-            if(i == 1 ) then
-              dep_val=update_3(jbody,n_initial)
-            elseif(i == 2 ) then
-              dep_val=update_3(jbody,n_hires)
-            elseif(i == 3 ) then
-              dep_val=update_3(jbody,n_lores)
-            elseif(i == 4 ) then
-              dep_val=update_3(jbody,n_final)
-            ENDIF
-
-          ENDIF
-
+          dep_val=update(jbody,m_update(i,ii),ii)
           values(i_225255+4+iptsub)=rvind
           if(dep_val /= rvind) then
             values(i_225255+4+iptsub)=rvind

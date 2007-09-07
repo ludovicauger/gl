@@ -1,127 +1,147 @@
-SUBROUTINE SQRTB(YD_PCV)
+SUBROUTINE SQRTB(YDSPEC,YDCV)
 
-!     CVAR2 : Transformation of model fields
+!**** *CVARU3*    - TRANSFORMATION OF MODEL FIELDS
 
-!     Purpose: Transform from model variables
-!     --------           to Jb-normalized departures w.r.t. background
+!     PURPOSE.
+!     --------
 
-!     Externals: TRJDIFS CVARU2 MLTEPS BALSTAT BALVERTI CVARU3
+!        TRANSFORM FROM MODEL VARIABLES FROM X TO X'
+
+!**   INTERFACE.
 !     ----------
 
-!     Author.    W. HECKLEY    *ECMWF*
+!        *CALL* *CVARU3*
+!        OUTPUT: YDVAZX
+
+!     METHOD.
 !     -------
 
-!     Modifications.
+!     EXTERNALS.
+!     ----------
+!             *CVARGPTL*- division by forecast errors - grid-point space
+!             *JGNRS*  - division by forecast errors spectral space
+!             *JGCOR*  - multiplication by SQRT of correlations (multitasked)
+
+!     REFERENCE.
+!     ----------
+
+!        ECMWF Research Department documentation of the IFS
+
+!     AUTHOR.
+!     -------
+
+!        W. HECKLEY    *ECMWF*
+
+!     MODIFICATIONS.
 !     --------------
-!        W. HECKLEY    91:09:30  Change in call to STEPO
-!        Bill Heckley  06:02:92 - Provision for use of mass variable P
-!        Bill Heckley  04:03:93 - Horizontal Jg correlation computation now a
-!                                 part of the control variable.
-!        Bill Heckley  07:06:93   separation of code into lower level routines
-!        Mike Fisher   95-01-20   LSUBFG and CALL MLTEPS
-!        Mike Fisher   95-09-20   LMVCHV switch
-!        Mats Hamrud   95-12-15   Remove NFGM .ne. 1, cleaning
-!        Mike Fisher   96-05-30   Reverse order of CVARU2 and MLTEPS
-!        F. Bouttier   96-07-17   Clean comments
-!        F. Bouttier   96-12-13   Implement LSTABAL option
-!        Mike Fisher   97-02-21   Simplified Kalman Filter
-!        M. Siroka     98-05-13   LELAM for LSTABAL option
-!        Mike Fisher 2000-10-26   Jb vertical coordinate
-!        Mike Fisher 2001-12-03   Omega-equation balance operator
-!        Y.Tremolet  2002-08-05   Use control_vectors.
+!        ORIGINAL 07:06:93
+!        94-03-03 E. Andersson Multitasking spectral JG comp.
+!        94-11-01 M.Hamrud : new configurations for transform steps
+!        94-10-07 F. Bouttier  Change multitasking from N to M & interface
+!        94-10-xx M. Hamrud    Multitasking diagnostics
+!        96-05-05 L. Isaksen   Adapted for Message Passing
+!        96-12-18 J.Barkmeijer & F.Bouttier    total energy Jb
+!        97-05    G. Gregoric and S. Issara    3DVAR ALADIN
+!        97-10-06 D.Dent :  replace SECOND by USER_CLOCK
+!        97-11-26 Mike Fisher  Option for exact inverse of CVARU3I
+!        97-11-26 Mike Fisher  Zero m=n=0 component of SPVOR and SPDIV
+!        98-08-18 E.Andersson  TOVS control variable
+!        00-05-15 F.Bouttier   spectral q and o3 normalization
+!        00-01-13 C. Fischer   Gridpoint normalization in LAM
+!        01-09-14 E.Holm       Move forecast error division to STEPOTL
+!        02-08-05 Y.Tremolet   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher    17-Mar-2004 Pass a control vector rather than an array
-!        R.El Ouaraini 18-Feb-2004 Beta-plane balance for Aladin
-!        R. el Khatib  04-08-05   simplified interface to ebalbeta
-!	 G. Faure      20-Jan-2006 Non linear and omega balances
+!        M.Fisher      17-Mar-2004 Wavelet Jb
+!        L.Isaksen     01-July2004 Replace stepo call by cvargptl call
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMJG    , ONLY : LJBENER  ,L_JBVCOORD, &
- & RAMENER  ,BFACT1   ,BFACT2   ,BFACT, &
- & LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE, &
- & LJBBALBETA, LJB_UNIVARIATE
-USE YOMSPJB  , ONLY : SPA3JB, SPA2JB, SPVORJB, SPDIVJB, SPTJB, SPA1JB, SP7VOR, SP7T
-USE YOMCT0   , ONLY : LELAM
-USE YEMLAP   , ONLY : NESM0
-USE YOMLAP   , ONLY : NASM0
-USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
+USE YOMDIM   , ONLY : NSMAX    ,NSPEC2   ,NFLEVL
+USE YOMJG    , ONLY : LSPFCE   ,NGEOCOR  , LJGNRSGP, FCEMN3D, &
+                    & SPJB_VARS_INFO, N_SPJB_VARS
+USE YOMCT0   , ONLY : LELAM   ,NCONF
+USE YOMLUN   , ONLY : NULDILA  ,NULCONT
+USE YEMVARGP , ONLY : LEVARGP
+USE YOMMP    , ONLY : MYLEVS
+USE YOMGRB   , ONLY : NGRBQ, NGRBO3
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR
-
-
-
-
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 
-TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YD_PCV 
-REAL(KIND=JPRB) :: ZZP(NFLSUR,NSPEC2), ZDIV(NFLEVL,NSPEC2)
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: ISCALE
+TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
+TYPE(CONTROL_VECTOR), INTENT(INOUT) :: YDCV 
 
-#include "balnonlintl.intfb.h"
-#include "balomegatl.intfb.h"
-#include "balstat.intfb.h"
-#include "balverti.intfb.h"
-#include "cvaru3.intfb.h"
-#include "ebalbeta.intfb.h"
-#include "ebalstat.intfb.h"
-#include "ebalverti.intfb.h"
-!#include "stepo.intfb.h"
+INTEGER(KIND=JPIM) :: IDUM,IBIDON,IREP,ILV,JLV,ISCALE,IPTJB,JFIELD
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "abor1.intfb.h"
+#include "jgcor.intfb.h"
+#include "jgnrs.intfb.h"
 #include "cvargptl.intfb.h"
-#include "ebalnonlintl.intfb.h"
-#include "ebalomegatl.intfb.h"
+#include "spec_imzero.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!     2.    (T,ps) to P and balance transforms
-!           ----------------------------------
+!*    1.    DIVIDE BY FORECAST ERRORS
+!           -------------------------
 
 IF (LHOOK) CALL DR_HOOK('SQRTB',0,ZHOOK_HANDLE)
 
-IF (.NOT.LJB_UNIVARIATE .AND. .NOT.(LJBENER.OR.(RAMENER >= 0))) THEN
+CALL SPEC_IMZERO(YDSPEC)
 
-!         Integrated inverse statistical balance option :
-!         Infer unbalanced part of (T,ps) and divergence from vorticity
-  IF (LELAM) THEN
-    IF (LJB_OMEGA_BALANCE) THEN
-      CALL EBALOMEGATL (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
-      SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:)
-    ENDIF
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL EBALNONLINTL (SPVORJB,SP7VOR,ZZP)
-    ELSEIF (LJBBALBETA) THEN
-      CALL EBALBETA(SPVORJB,ZZP)
-    ELSE
-      CALL EBALSTAT(NMSMAX,NESM0,NSPEC2,SPVORJB,ZZP,BFACT)
-    ENDIF
-    CALL EBALVERTI(ZZP)
+IF (NCONF  ==  131.AND. LELAM) THEN
+  IF (LSPFCE.AND.(.NOT.LEVARGP)) THEN
+    CALL JGNRS(YDSPEC)
   ELSE
-    IF (LJB_OMEGA_BALANCE) THEN
-      CALL BALOMEGATL (SPVORJB,SPTJB,SP7VOR,SP7T,ZDIV)
-      SPDIVJB(:,:) = SPDIVJB(:,:) - ZDIV(:,:)
+    ISCALE=0
+    CALL CVARGPTL('G',ISCALE,YDSPEC%SP3D,YDSPEC%SP2D,YDSPEC%SP1D)
+  ENDIF
+ELSE
+  IF (LSPFCE) THEN
+    CALL JGNRS(YDSPEC)
+  ELSE
+    ISCALE=0
+    CALL CVARGPTL('G',ISCALE,YDSPEC%SP3D,YDSPEC%SP2D,YDSPEC%SP1D)
+    IF (LJGNRSGP) THEN
+      DO JFIELD=1,N_SPJB_VARS
+        IPTJB=SPJB_VARS_INFO(JFIELD)%IPTJB
+        IF (SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBQ .OR. &
+          & SPJB_VARS_INFO(JFIELD)%IGRIBCODE==NGRBO3) THEN
+          DO JLV=1,NFLEVL
+            ILV=MYLEVS(JLV)
+            YDSPEC%SP3D(JLV,:,IPTJB)=YDSPEC%SP3D(JLV,:,IPTJB)/FCEMN3D(ILV,IPTJB)
+          ENDDO
+        ENDIF
+      ENDDO
     ENDIF
-    IF (LJB_NONLINEAR_BALANCE) THEN
-      CALL BALNONLINTL (SPVORJB,SP7VOR,ZZP)
-    ELSE
-      CALL BALSTAT(NFLEVL,NSMAX,NASM0,NSPEC2,SPVORJB,SPDIVJB,ZZP,BFACT1,BFACT2)
-    ENDIF
-    CALL BALVERTI(ZZP)
   ENDIF
 ENDIF
 
+!     ------------------------------------------------------------------
 
-!     2.5   Interpolate from model levels to Jb vertical coordinate
+!*    2.    SPECTRAL JG CALCULATIONS : CORRELATIONS MULTITASKED OVER 
+!           M FOR STRETCHED ROTATED COORDITATES  (NGEOCOR.EQ.2) OR
+!           SUBSET OF SPECTRAL COEFFICIENTS FOR ALL OTHER CASES
+!           ---------------------------------------------------
 
-ISCALE=0
-IF (L_JBVCOORD) CALL CVARGPTL('N',ISCALE,SPA3JB,SPA2JB,SPA1JB)
-!IF (L_JBVCOORD) CALL STEPO ('0AA00NAA0')
+IF(NGEOCOR == 1) THEN
+  CALL JGCOR(.TRUE.,1,NSPEC2,YDCV,YDSPEC)
+ELSEIF(NGEOCOR == 2)THEN
+  IDUM=-99
+  CALL LFIOUV(IREP,NULDILA,.TRUE.,'MATDILA','UNKNOWN',.TRUE.,&
+   & .FALSE.,1,NSMAX+1,IBIDON)  
+  CALL LFIOUV(IREP,NULCONT,.TRUE.,'MATCONT','UNKNOWN',.TRUE.,&
+   & .FALSE.,1,NSMAX+1,IBIDON)  
+  CALL JGCOR(.TRUE.,IDUM,IDUM,YDCV,YDSPEC)
+  CALL LFIFER(IREP,NULDILA,'UNKNOWN')
+  CALL LFIFER(IREP,NULCONT,'UNKNOWN')
+ELSE
+  CALL ABOR1('UNAUTHORIZED NGEOCOR IN SQRTB')
+ENDIF
 
-!     3.    Square root of correlation operator
-!           -----------------------------------
-CALL CVARU3(YD_PCV)
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SQRTB',1,ZHOOK_HANDLE)
 END SUBROUTINE SQRTB

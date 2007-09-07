@@ -19,7 +19,7 @@
 #include "odbi.h"
 #include "privpub.h"
 
-#include "drhook.h"
+#include "cdrhook.h"
 
 #if ODBI_DIRECT == 1
 
@@ -104,7 +104,8 @@ main(int argc, char *argv[])
   int server_timeout = 600;
   char *server_datapath = NULL;
   char *data_query = NULL;
-  char *options = strdup("fp=%F;host=%s;port=%d;timeout=%d;datapath=%s"); /* compulsory parameters for C/S */
+  char *options = /* compulsory parameters for C/S */
+    strdup("fp=%F;host=%s;port=%d;timeout=%d;datapath=%s;poolmask=%s"); 
   char *poolmask = strdup("");
   FILE *fp = stdout;
   FILE *fp_data = fp;
@@ -269,6 +270,8 @@ main(int argc, char *argv[])
   if (server_port <= 10000) {
     server_port = PORT_DEFAULT;
   }
+
+#if 0
   if (strlen(poolmask) > 0) {
     char *p = poolmask;
     len = strlen(options) + strlen("poolmask=") + strlen(p) + 2;
@@ -276,6 +279,8 @@ main(int argc, char *argv[])
     strcat(options,";poolmask=");
     strcat(options,p);
   }
+#endif
+
 #endif
 
   if (is_binary) showrows = 0;
@@ -292,6 +297,7 @@ main(int argc, char *argv[])
 		    , server_port
 		    , server_timeout
 		    , server_datapath
+		    , poolmask
 		    );
 #endif
 
@@ -302,6 +308,7 @@ main(int argc, char *argv[])
     fprintf(fp,"obtain_metadata=%d\n",obtain_metadata_only);
     fprintf(fp,"show_row_numbers=%d\n",showrows);
     fprintf(fp,"print_nulls=%d\n",print_nulls);
+    if (strlen(poolmask) > 0) fprintf(fp,"permanent_poolmask=%s\n",poolmask);
   }
   else {
     errflg = -2;

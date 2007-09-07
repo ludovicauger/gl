@@ -33,7 +33,9 @@ cat /dev/null > $tmp_file
 
 for sql
 do
-  cat $sql | perl -ne 'print lc($1),"\n" if (/^\s*CREATE\s*VIEW\b\s*(\w+)/i);' >> $tmp_file
+#  cat $sql | perl -ne 'print lc($1),"\n" if (/^\s*CREATE\s*VIEW\b\s*(\w+)/i);' >> $tmp_file
+  perl -ne 'print "\L$1\n" if(/^\s*CREATE\s*VIEW\s+(\S+)/i);' $sql |\
+    perl -pe 's/(\w+)\s*\[\s*(-?\d+)\s*\].*/$1_$2/; s/-/_/g;' >> $tmp_file
 done
 
 wc -l $tmp_file | awk '{print $1,"views"}'

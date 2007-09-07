@@ -21,7 +21,7 @@ USE YOMCVA  , ONLY: NGRBVAR, NVA3D, NVA2D
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMLUN  , ONLY: NULOUT, NULERR
 USE YOMWAVELET, ONLY: N_WAVELET_SCALES, GRID_DEFINITION
-USE MODEL_ERROR, ONLY: NGRBMERRSP, NVE3D
+USE MODEL_ERROR, ONLY: NGRBMERRCTL, NVE3D
 USE CONTROL_VECTORS
 USE SPECTRAL_FIELDS
 USE MPL_MODULE , ONLY: MPL_ALLREDUCE
@@ -109,7 +109,7 @@ ENDIF
 ! Model error
 ! -----------
 IF (YDCV%nmoderr>0) THEN
-  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%ns3d,YDCV%ns2d,0,NGRBMERRSP)
+  CALL ALLOCATE_SPEC(YLSP,YDCV%nserr,0,YDCV%ns3d,YDCV%ns2d,0,NGRBMERRCTL)
   ALLOCATE(zerr2(ylsp%ns2g,YDCV%nmoderr))
   ALLOCATE(zerr3(ylsp%nflevg,ylsp%ns3d,YDCV%nmoderr))
   ii=0
@@ -183,7 +183,7 @@ DO jj=1,inumax
     zini3(iloc2(1),iloc2(2))=0.0_JPRB
   CASE(3)
     iloc2=MAXLOC(zerr2(:,:))
-    ifld=NGRBMERRSP(NVE3D+iloc2(1))
+    ifld=NGRBMERRCTL(NVE3D+iloc2(1))
     icmp=iloc2(2)
     WRITE(NULOUT,*)clmax,'in model error ',&
                  & 'surface field',ifld,' component=',icmp
@@ -191,7 +191,7 @@ DO jj=1,inumax
   CASE(4)
     iloc3=MAXLOC(zerr3(:,:,:))
     ilev=iloc3(1)
-    ifld=NGRBMERRSP(iloc3(2))
+    ifld=NGRBMERRCTL(iloc3(2))
     icmp=iloc3(3)
     WRITE(NULOUT,*)clmax,'in model error ',&
                  & '3D field',ifld,' level=',ilev,' component=',icmp

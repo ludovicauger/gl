@@ -43,6 +43,9 @@ Hashfunc(int n, const uint u[])
 { 
   int j; 
   uint h = 0;
+#ifdef NECSX
+#pragma cdir novector
+#endif
   for (j=0; j<n; j++) {
     h = HASHFUNC(h, u[j], Hashsize);
   } 

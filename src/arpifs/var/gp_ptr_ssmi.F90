@@ -23,14 +23,15 @@ SUBROUTINE GP_PTR_SSMI
 !     ------
 
 !     Modifications :
+!     A. Geer      4-Apr-2006    Include analysed 10m wind 
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOM_PTR_SSMI  ,ONLY : MFLDS_1D,&
-                   &      M_P0,M_T0,M_U1,M_V1,M_PS_FG,M_PC_FG,M_PS_AN,M_PC_AN,&
-                   &      M_WV_FG,M_WV_AN,M_ER_FG,M_ER_AN,&
+                   &      M_P0,M_T0,M_U10_FG,M_V10_FG,M_PS_FG,M_PC_FG,M_PS_AN,M_PC_AN,&
+                   &      M_WV_FG,M_WV_AN,M_ER_FG,M_ER_AN,M_U10_AN,M_V10_AN,&
                    &      MFLDS_2DLEV,&
                    &      M_P_FG,&
                    &      M_T_FG,M_Q_FG,M_R_FG,M_S_FG,M_W_FG,M_I_FG,M_C_FG,&
@@ -46,19 +47,21 @@ IF (LHOOK) CALL DR_HOOK('GP_PTR_SSMI',0,ZHOOK_HANDLE)
 
 M_SSMI_CHAN=7
 
-MFLDS_1D=12
+MFLDS_1D=14
 M_P0=1
 M_T0=2
-M_U1=3
-M_V1=4
-M_PS_FG=5
-M_PC_FG=6
-M_PS_AN=7
-M_PC_AN=8
-M_WV_FG=9
-M_WV_AN=10
-M_ER_FG=11
-M_ER_AN=12
+M_U10_FG=3
+M_V10_FG=4
+M_U10_AN=5
+M_V10_AN=6
+M_PS_FG=7
+M_PC_FG=8
+M_PS_AN=9
+M_PC_AN=10
+M_WV_FG=11
+M_WV_AN=12
+M_ER_FG=13
+M_ER_AN=14
 
 MFLDS_2DLEV=15
 

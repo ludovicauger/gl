@@ -459,7 +459,7 @@ C        if xmp is not available:
 !    o       Model_Speed_50km, Model_Dir_50km)
 
 !!!! for testing BUFR encoding, just use the nearest 25km Model Values
-         do iwvc=isample,iwvc,isample
+         do iwvc=isample,nwvc,isample
             inew = ceiling(float(iwvc)/float(isample))
             if (Model_Speed(iwvc) > (MISSING+1) ) then
                Model_Speed_50km(inew) = Model_Speed(iwvc)

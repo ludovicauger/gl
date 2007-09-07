@@ -53,6 +53,7 @@ SUBROUTINE RTTOVAD &
 !        01/12/2002  Keep compatibility with RTTOV8 (P Brunel)
 !  1.0   04/12/2003  Optimisation (J Hague and D Salmond ECMWF)
 !        10/05/2004  Update interface to RTTOV8 rttov_ad (D.Salmond)
+!        17/05/2006  Fix bug in polarisation indexing (N Bormann)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -66,8 +67,8 @@ SUBROUTINE RTTOVAD &
      & errorstatus_fatal   ,&
      & errorstatus_warning ,&
      & errorstatus_success ,&
-     & sensor_id_mw        ,&
-     & npolar_return
+     & sensor_id_mw        
+
 
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -87,6 +88,7 @@ SUBROUTINE RTTOVAD &
   & njpncv   ,   &! No. of cloud variables
   & q_mixratio_to_ppmv  ,&
   & o3_mixratio_to_ppmv ,&
+  & co2_mixratio_to_ppmv ,&
   & coef 
   !
   Use parkind1, Only : jpim     ,jprb
@@ -303,12 +305,14 @@ SUBROUTINE RTTOVAD &
      profiles_ad(j) % q   => p_ad__q  (:,j)
      profiles_ad(j) % o3  => p_ad__o3 (:,j)
      profiles_ad(j) % clw => p_ad__clw(:,j)
+  End Do
 
-     if(coef(ksat) % nco2 > 0) then
+  if(coef(ksat) % nco2 > 0) then
+     Do j = 1, knpf
        profiles(j) % co2 => p__co2(:,j)
        profiles_ad(j) % co2 => p_ad__co2(:,j)
-     endif
-  End Do
+     End Do
+  endif
 
   Do j = 1, knpf
 
@@ -324,7 +328,7 @@ SUBROUTINE RTTOVAD &
        if(njpnav < 5) then
          profiles(j) % co2  (:) = 377.0_JPRB
        else
-         profiles(j) % co2  (:) = pav_d(:,5,j)
+         profiles(j) % co2  (:) = pav_d(:,5,j) * co2_mixratio_to_ppmv
        endif
      endif
      profiles(j) % ozone_data = .true.
@@ -422,8 +426,9 @@ SUBROUTINE RTTOVAD &
 
   ! Build the list of channels/profiles indices
   input_emissivity(:) = pemis_d(:)
-  Call rttov_setupindex (knch ,knpf ,nfrequencies,nchannels,nbtout,coef(ksat ),&
-   & input_emissivity,lprofiles,channels,polarisations,emissivity)
+  Call rttov_setupindex_ec (nfrequencies, kchan, nchannels, coef(ksat ),  &
+   & input_emissivity,polarisations,emissivity)
+
   !
   ! initialise downwelling radiance in case of 
   ! "not cloudy" calculation condition
@@ -549,7 +554,7 @@ SUBROUTINE RTTOVAD &
        if(njpnav < 5) then
          !do nothing
        else
-         pav(:,5,j)=pav(:,5,j)+profiles_ad(j) % co2  (:)
+         pav(:,5,j)=pav(:,5,j)+profiles_ad(j) % co2  (:)*co2_mixratio_to_ppmv
        endif
      endif
      if(coef(ksat) % nco2 <= 0 .and. njpnav == 5) pav(:,5,j)=pav(:,5,j)

@@ -54,16 +54,20 @@ LDFCFLAGS=-Wl,-export-dynamic
 #-L/usr/local/apps/Magics/current/lib -lmagics \
 #-lMvDevices -lmagics -lgd -lpng -ljpeg -lz -lfreetype \
 #-L/usr/local/apps/newgnu/lib -lstdc++ -lm \
-#-L$(ROOTDIR) -lemos
+#-L$(ROOTDIR) -lodbemos
 
 #-- Magics++ ... for the moment ...
 LDMAG=$(LDFC) $(LDFCFLAGS)
+#-L/usr/local/apps/Magics/current64++/lib -lMagPlus
 MAGLIB=\
 -L$(ROOTDIR) \
--L/usr/local/apps/Magics/7.0a64_x/lib -lMagPlus \
--L/usr/local/apps/Magics/external/lib64 -lgd -L/usr/local/lib64 \
--lObs -lstdc++ -lm \
--lemos -lodb
+/usr/local/apps/Magics/current64++/lib/libMagPlus.a \
+-L/usr/local/apps/Magics/external/lib64 -lgd -lfontconfig -lfreetype \
+-ljpeg -lpng -lz -lnetpbm -L/usr/local/lib64 \
+-L/usr/local/lib64/metaps/lib/grib_api/current/lib -lgrib_api \
+-lspot_database \
+-L$(ROOTDIR) -lodbemos -lodb \
+-ljasper -lnetcdf_c++ -lnetcdf -lstdc++ -lm
 
 #-- Lex & Yacc
 YACC=bison --yacc -d
@@ -81,8 +85,3 @@ MPILIB=$(MPI_SERIAL_LIB) -ldl
 XWLIBS=-L/usr/X11R6/lib64 -lXm -lXt -lX11
 
 SHELL=/bin/ksh -e
-
-#ECLIB=/usr/local/lib/libec_r8.a
-ECLIB=-L$(ROOTDIR) -lec
-#EMOSLIB=-L/usr/local/lib -lemos_r8
-EMOSLIB=-L$(ROOTDIR) -lemos

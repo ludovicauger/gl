@@ -116,6 +116,7 @@ if (.not.ALLOCATED(o_)) then
     nullify(o_(jj)%robsu)
     nullify(o_(jj)%robddr)
     nullify(o_(jj)%mlnkh2b)
+    nullify(o_(jj)%mbodyjobs)
   enddo
 endif
 IF (L_debug) THEN

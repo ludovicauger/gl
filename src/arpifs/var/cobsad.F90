@@ -61,7 +61,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDOBB1)
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 ! * INPUT-TEST:
 ! * LOCAL ARRAYS:
-!REAL_B :: ZGP(NPROMA,NGP)
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 
 INTEGER(KIND=JPIM) :: IEND, IENDC, &
@@ -172,27 +171,6 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
 
-!*       4.3   PHYSICAL AND CONSTANT FIELDS
-
-!       Orography & Coriolis factor are constants
-
-!        DO JROF = IST , IEND
-!          IROF = ISLCORE(JROF)
-!          IF (LECMWF) THEN
-!            ZGP(JROF,MQLINU0)=ZGP(JROF,MQLINU0)+PB1(IROF,IOBB1WS)
-!          ELSE
-!            ZGP(JROF,MWRENU0)=ZGP(JROF,MWRENU0)+PB1(IROF,IOBB1WS)
-!          ENDIF
-!          ZGP(JROF,MTRENU0)=ZGP(JROF,MTRENU0)+PB1(IROF,IOBB1TS)
-!          ZGP(JROF,MFSNNU0)=ZGP(JROF,MFSNNU0)+PB1(IROF,IOBB1SN)
-!          ZGP(JROF,MVFZ0F )=ZGP(JROF,MVFZ0F )+PB1(IROF,IOBB1Z0)
-!          Note: there is no AD code for Canari obs, nor for LSOLV fields
-!          Note: WL,ALBF,EMISF,FITM and FVEG are constants
-!        ENDDO
-!      ENDIF
-
-!*       4.4   PRESET PB1
-
 !    -------------------------------------------------------------------
 !*       5.    READ SURFACE FIELDS.
 !              -------------------
@@ -205,12 +183,6 @@ IF (LHOOK) CALL DR_HOOK('COBSAD',1,ZHOOK_HANDLE)
 !      In the future they should be read from some 'perturbed gridpoint'
 !      buffers using a SC2RDG (hence written using an additive SC2WRG
 !      in the AD like in the comment below.        (F.B.)
-
-!CC         CALL SC2RDG(...read existing gridpoint perturb...)
-!CC          (...add ZGP to it...)
-!CC         CALL SC2WRG(...write to gridpoint perturb...)
-
-!CC      ZGP(:,:)=0.
 
 !    -------------------------------------------------------------------
 

@@ -32,7 +32,9 @@ set -eu
 #                   -c   # enforce use of newodb i.e. full re-compilation (used with -S option)
 #                   -S   # Do *not* use standard executable, but rebuild from existing ddl(s)/sql(s)
 #                   -B basetime_in_YYYYMMDDHH  (default determined from input .dd-file)
-#                   -t run with ODB_TRACE switched on
+#                   -t   run with ODB_TRACE switched on
+#                   -f   database was created from feedback BUFR
+#                   -I   preserve existing IOASSIGN (important for composite-databases)
 #
 #end
 #
@@ -54,6 +56,10 @@ set -eu
 #            -"-          -"-   01-Jun-2005 (Use of standard executable by default; With -S takes thru (slowish) build
 #            -"-          -"-   20-Dec-2005 (na>1 then nb=1 at least;or nb>1 then na=1 at least)
 #            -"-          -"-   20-Dec-2005 (-t option added)
+#            -"-          -"-   09-Mar-2006 (-f option added)
+#            -"-          -"-   13-Mar-2006 (-I option added)
+#            -"-          -"-   17-Mar-2006 (SQL-files are searched under $ODB_SQLPATH/$dbname/ only)
+#            -"-          -"-   17-Jul-2006 (obsort_reo3_body for CCMA-creation)
 #
 #=======================================================================
 
@@ -65,6 +71,22 @@ alias cp='\cp'
 alias ls='\ls'
 alias ln='\ln'
 alias mv='\mv'
+
+test_arch=$(test_arch 2>/dev/null || echo "unknown")
+
+if [[ "$test_arch" = @(linux|solaris) ]] ; then
+  mpirun=$ODB_BINPATH/mpirun.linux
+  typeset gdb=$(whence gdb 2>/dev/null || echo "")
+  if [[ -x "$gdb" ]] ; then
+    export GNUDEBUGGER=${GNUDEBUGGER:=1}
+  fi
+  typeset dbx=$(whence dbx 2>/dev/null || echo "")
+  if [[ -x "$dbx" ]] ; then
+    export DBXDEBUGGER=${DBXDEBUGGER:=1}
+  fi
+else
+  mpirun=$ODB_BINPATH/mpirun.ibm
+fi
 
 thisdir=$(pwd)
 
@@ -84,7 +106,7 @@ cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
 CMD=$(basename $0)
 PARAMS="$@"
-FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:MCSB:t
+FLAGS=i:o:n:a:b:N:T:L:R:F:u:rw:ml:MCSB:tfIc
 PRINT_FLAGS=$(echo $FLAGS | sed 's/://g')
 
 usage="Usage: $CMD [-${PRINT_FLAGS}]"
@@ -107,6 +129,8 @@ mandalay=""
 recomp=1
 usestd=1
 trace=0
+fb2odb=0
+createioass=${ODB_CREATE_IOASSIGN:=1}
 
 ifsmode=$(echo $IFSMODE | cut -c1-2)
 if [[ $ifsmode = 4d  ||  $IFSMODE = @(3d_fgat|early_delivery) ]] ; then
@@ -156,9 +180,13 @@ do
   S)    usestd=0;;
   B)    export BASETIME="$OPTARG";;
   t)    trace=1;;
-  \?)   abort=yes; break;;
+  f)    fb2odb=1;;
+  I)    createioass=0;;
+  *)    abort=yes; break;;
   esac
 done
+
+export ODB_CREATE_IOASSIGN=$createioass
 
 #--- Function(s) ---
 
@@ -182,7 +210,8 @@ function compile {
       exit 1
     }
 
-    if [[ ! -f lib$db.a ]] || \
+    if [[ $recomp -ge 2 ]] || \
+       [[ ! -f lib$db.a ]] || \
        [[ ! -f $db.ddl_ ]] || \
        [[ ! -f ${db}.h  ]] || \
        [[ $ODB_BINPATH/odb98.x -nt $db.ddl_ ]] || \
@@ -195,10 +224,10 @@ function compile {
         cp $thisdir/$db.ddl $db.ddl
       elif [[ -f $thisdir/$db.sch ]] ; then
         cp $thisdir/$db.sch $db.ddl
-      elif [[ -f $ODB_SQLPATH/$db.ddl.gz ]] ; then # an example gzipped DDL ?
-        gunzip < $ODB_SQLPATH/$db.ddl.gz > $db.ddl
-      elif [[ -f $ODB_SQLPATH/$db.ddl ]] ; then # an example DDL ?
-        cp $ODB_SQLPATH/$db.ddl $db.ddl
+      elif [[ -f $ODB_SQLPATH/$db/$db.ddl ]] ; then # an example DDL ?
+        cp $ODB_SQLPATH/$db/$db.ddl $db.ddl
+      elif [[ -f $ODB_SQLPATH/$db/$db.ddl.gz ]] ; then # an example gzipped DDL ?
+        gunzip -c $ODB_SQLPATH/$db/$db.ddl.gz > $db.ddl
       else
         echo "***Error: Unable to locate anywhere a data definition layout '$db.ddl' or '$db.sch'" >\
            $BINS/compile_error
@@ -213,6 +242,7 @@ function compile {
         chmod u+w $db.flags
       fi
 
+      odbclean -f
       env ODB_IOASSIGN_MAXPROC=$npools newodb $db || {
         echo "***Error in newodb $db" > $BINS/compile_error
         exit 1
@@ -230,7 +260,8 @@ function compile {
 
       typeset sqllist=""
       if [[ $thecase = bufr2odb ]] ; then
-        sqllist="bufrdata_presence update_hdr_1 update_hdr_2 update_hdr_3 \
+        sqllist="bufrdata_presence \
+                 update_hdr_1 update_hdr_2 update_hdr_3 \
                  update_ddrs date_time tslot \
                  reprod_seqno_1 reprod_seqno_2 reprod_seqno_3 reprod_seqno_4 \
                  update_desc_1 update_desc_2 \
@@ -242,10 +273,25 @@ function compile {
         sqllist="mobhdr_obsort robhdr_obsort \
                  obsort_atovs obsort_atovs_pred obsort_body obsort_ddrs obsort_errstat \
                  obsort_hdr obsort_hdr2body obsort_index obsort_limb \
+                 obsort_hdr2reo3_body \
                  obsort_radar obsort_radar_body obsort_radar_station \
-                 obsort_reo3 obsort_sat obsort_satob obsort_scatt obsort_scatt_body \
-                 obsort_ssmi obsort_ssmi_body obsort_update_1 obsort_update_2 \
-                 obsort_update_3 update_hdr_1 update_hdr_2 update_hdr_3 \
+                 obsort_reo3 obsort_reo3_body obsort_sat obsort_satob obsort_scatt obsort_scatt_body \
+                 obsort_ssmi obsort_ssmi_body obsort_update_1 obsort_update_2 obsort_update_3 \
+                 update_hdr_1 update_hdr_2 update_hdr_3 \
+                 date_time tslot update_desc_1 update_desc_2 \
+                 update_ddrs check_linksdb update_links_atovs \
+                 gather4poolmask gather4poolmask_counts ddrdata"
+      elif [[ $thecase = matchup ]] ; then
+        sqllist="matchup_atovs_pred matchup_body matchup_hdr matchup_procid matchup_sensorlist \
+                 matchup_update_1 matchup_update_2 matchup_update_3 \
+                 update_hdr_1 update_hdr_2 update_hdr_3 \
+                 date_time tslot update_desc_1 update_desc_2 \
+                 update_ddrs check_linksdb update_links_atovs \
+                 gather4poolmask gather4poolmask_counts ddrdata"
+      elif [[ $thecase = revmatchup ]] ; then
+        sqllist="revmatchup_atovs_pred revmatchup_body revmatchup_hdr revmatchup_procid revmatchup_sensorlist \
+                 revmatchup_update_1 revmatchup_update_2 revmatchup_update_3 \
+                 update_hdr_1 update_hdr_2 update_hdr_3 \
                  date_time tslot update_desc_1 update_desc_2 \
                  update_ddrs check_linksdb update_links_atovs \
                  gather4poolmask gather4poolmask_counts ddrdata"
@@ -255,26 +301,44 @@ function compile {
       typeset f
       for f in $sqllist
       do
+        typeset ok=0
         if [[ -f $thisdir/$f.sql ]] ; then
           cp $thisdir/$f.sql .
-          sqlfiles="$sqlfiles $f.sql"
-        elif [[ -f $ODB_SQLPATH/$f.sql.gz ]] ; then
-          gunzip < $ODB_SQLPATH/$f.sql.gz > $f.sql
-          sqlfiles="$sqlfiles $f.sql"
-        elif [[ -f $ODB_SQLPATH/$f.sql ]] ; then
-          cp $ODB_SQLPATH/$f.sql .
-          sqlfiles="$sqlfiles $f.sql"
+	  ok=1
+        elif [[ -f $ODB_SQLPATH/$db/$f.sql ]] ; then
+          cp $ODB_SQLPATH/$db/$f.sql .
+	  ok=1
+        elif [[ -f $ODB_SQLPATH/$db/$f.sql.gz ]] ; then
+          gunzip -c $ODB_SQLPATH/$db/$f.sql.gz > $f.sql
+	  ok=1
         fi
-        if [[ -f $f.sql ]] ; then
+        if [[ $ok -eq 1 && -f $f.sql ]] ; then
           chmod u+w $f.sql
+          # compile immediately
+          # -S : do not create <dbname>_Sstatic.c
+          # -c : compile (with C-compiler & flags $ODB_CC)
+          # -w : views only
+          echo "${ODB_COMPILER} -I $ODB_SYSPATH -S -c -w -l$db $f.sql"
+                ${ODB_COMPILER} -I $ODB_SYSPATH -S -c -w -l$db $f.sql || {
+            ok=0
+            echo "***Warning: Could not compile SQL-file '$f.sql' for $db --> ignored"
+            rm -f ${db}_$f.* || :
+          }
+          if [[ $ok -eq 1 ]] ; then
+            ar r lib${db}.a ${db}_$f.o || :
+          fi
         else
-          echo "***Warning: Could not find SQL-file '$f.sql'"
+          echo "***Warning: Could not find SQL-file '$f.sql' for $db --> ignored"
+          ok=0
+        fi
+        if [[ $ok -eq 1 ]] ; then
+          sqlfiles="$sqlfiles $f.sql"
         fi
       done
 
       if [[ "$sqlfiles" != "" ]] ; then
-        odbcomp -l$db $sqlfiles || {
-          echo "***Error in odbcomp -l$db $sqlfiles" > $BINS/compile_error
+        create_static_stubb -c $db $sqlfiles || {
+          echo "***Error in create_static_stubb -c $db $sqlfiles" > $BINS/compile_error
           exit 1
         }
         rm -f $sqlfiles
@@ -293,7 +357,7 @@ function compile {
 function link {
   [[ $usestd -eq 1 ]] && return
   [[ $# -lt 1 ]] && return
-  typeset libs="$* -lodbport -lemos -lifsaux -lemos"
+  typeset libs="$* -lodbport -lifs -lodbemos -lifsaux -lodbemos"
 
   typeset exe=$shuffle_exec
   rm -f $exe
@@ -319,11 +383,20 @@ if [[ "$output_db" = "" ]] ; then
   output_db=$input_db
 fi
 
-input_dir=$WDIR/$input_db
-output_dir=$WDIR/$output_db
+if [[ -d "$input_db" ]] ; then
+  input_dir=$(\cd $input_db >/dev/null 2>&1; pwd)
+else
+  input_dir=$WDIR/$input_db
+fi
 
-input_db=$(echo "$input_db" | perl -pe 's/\..*//')
-output_db=$(echo "$output_db" | perl -pe 's/\..*//')
+if [[ -d "$output_db" ]] ; then
+  output_dir=$(\cd $output_db >/dev/null 2>&1; pwd)
+else
+  output_dir=$WDIR/$output_db
+fi
+
+input_db=$(basename "$input_db" | perl -pe 's/\..*//')
+output_db=$(basename "$output_db" | perl -pe 's/\..*//')
 
 if [[ "$abort" = "no" ]] ; then
   if [[ "$input_db" = "ECMASCR" && "$output_db" = "ECMA" ]] ; then
@@ -357,12 +430,12 @@ if [[ ! -d $input_dir ]] ; then
   abort=yes
 fi
 
-if [[ "$abort" = "no" ]] && [[ "$output_dir" = "" ]] ; then
+if [[ "$abort" = "no" && "$output_dir" = "" ]] ; then
   output_dir=$(echo $input_dir | awk -F/ '{for(i=2;i<NF;i++) printf("/%s",$i);}')
   output_dir="${output_dir}/$output_db"
 fi
 
-if [[ "$abort" = "no" ]] && [[ ! -d "$output_dir" ]] ; then
+if [[ "$abort" = "no" && ! -d "$output_dir" ]] ; then
   mkdir -p $output_dir || abort=yes
   if [[ "$abort" = "yes" ]] ; then
     echo "*** Error: Cannot create output directory '$output_dir' for database '$output_db'"
@@ -389,7 +462,7 @@ if [[ "$abort" = "no" ]] ; then
     npools=$npools_out
   fi
   ddfile=$ddfile_in
-  [[ $thecase = matchup ]] && ddfile=$ddfile_out
+  [[ $thecase != matchup ]] || ddfile=$ddfile_out
   if [[ -f $ddfile ]] ; then
     if [[ ${BASETIME:-no} = no ]] ; then
       yyyymmddhh=$(head -4 $ddfile | tail -1 | awk '{printf("%8.8d%2.2d\n",$1,$2/10000);}')
@@ -434,7 +507,12 @@ echo "==> Case      = '$thecase'"
 if [[ $thecase = matchup ]] ; then
   echo "==> FinTraj-DB= '$fintraj'"
 fi
-echo "==> npools=$npools, nab=$nab, na=$na, nb=$nb, NPES=$NPES"
+if [[ $fb2odb -eq 1 ]] ; then
+  export FEEDBACK_INPUT=yes
+else
+  export FEEDBACK_INPUT=no
+fi
+echo "==> npools=$npools, nab=$nab, na=$na, nb=$nb, NPES=$NPES, FEEDBACK_INPUT=$FEEDBACK_INPUT"
 
 shift `expr $OPTIND - 1`
 
@@ -491,7 +569,7 @@ shuffle_exec=$BINS/shuffle_${thecase}.x
 if [[ $usestd -eq 1 ]] ; then
   if [[ ! -f $shuffle_exec ]] || \
      [[ $ODB_BINPATH/shuffle.x.gz -nt $shuffle_exec ]] ; then
-    gunzip < $ODB_BINPATH/shuffle.x.gz > $shuffle_exec &
+    gunzip -c $ODB_BINPATH/shuffle.x.gz > $shuffle_exec &
   fi
 fi
 
@@ -502,9 +580,9 @@ if [[ $thecase = bufr2odb ]] ; then
   export ODB_${ecma}_CREATE_POOLMASK=1
   export ODB_${ecma}_POOLMASK_FILE=$WDIR/poolmask.${ecma}
   if [[ "${ecma}" = ECMA ]] ; then
-    [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+    [[ ! -f $ODB_ECMA_POOLMASK_FILE ]] || rm -f $ODB_ECMA_POOLMASK_FILE
   elif [[ "${ecma}" = ECMASCR ]] ; then
-    [[ -f $ODB_ECMASCR_POOLMASK_FILE ]] && rm -f $ODB_ECMASCR_POOLMASK_FILE
+    [[ ! -f $ODB_ECMASCR_POOLMASK_FILE ]] || rm -f $ODB_ECMASCR_POOLMASK_FILE
   fi
   export ODB_REPRODUCIBLE_SEQNO=${ODB_REPRODUCIBLE_SEQNO:=4}
   export ODB_SRCPATH_${ecma}=$input_dir
@@ -515,7 +593,7 @@ if [[ $thecase = bufr2odb ]] ; then
 elif [[ $thecase = screen ]] ; then
   export ODB_ECMA_CREATE_POOLMASK=1
   export ODB_ECMA_POOLMASK_FILE=$WDIR/poolmask.ECMA
-  [[ -f $ODB_ECMA_POOLMASK_FILE ]] && rm -f $ODB_ECMA_POOLMASK_FILE
+  [[ ! -f $ODB_ECMA_POOLMASK_FILE ]] || rm -f $ODB_ECMA_POOLMASK_FILE
   export ODB_SRCPATH_ECMASCR=$input_dir
   export ODB_DATAPATH_ECMASCR=$input_dir
   export ODB_SRCPATH_ECMA=$output_dir
@@ -524,7 +602,7 @@ elif [[ $thecase = screen ]] ; then
 elif [[ $thecase = minim ]] ; then
   export ODB_CCMA_CREATE_POOLMASK=1
   export ODB_CCMA_POOLMASK_FILE=$WDIR/poolmask.CCMA
-  [[ -f $ODB_CCMA_POOLMASK_FILE ]] && rm -f $ODB_CCMA_POOLMASK_FILE
+  [[ ! -f $ODB_CCMA_POOLMASK_FILE ]] || rm -f $ODB_CCMA_POOLMASK_FILE
   export ODB_SRCPATH_ECMA=$input_dir
   export ODB_DATAPATH_ECMA=$input_dir
   export ODB_SRCPATH_CCMA=$output_dir
@@ -614,7 +692,7 @@ if [[ $usestd -eq 0 ]] ; then
 fi
 wait
 
-cat _compile.out*
+cat _compile.out* || :
 
 if [[ -f $BINS/compile_error ]] ; then
   cat $BINS/compile_error
@@ -682,7 +760,7 @@ if [[ $usestd -eq 1 ]] ; then
 fi
 
 rc=0
-mpirun.ibm -np $NPES \
+$mpirun -np $NPES \
   $shuffle_exec $args || rc=$?
 
 #-- Clean up
@@ -692,7 +770,7 @@ if [[ $rc -eq 0 ]] ; then
   if [[ "$dcagen_dirs" != "" ]] ; then
     for dir in $dcagen_dirs
     do
-      (cd $dir; dcagen -F -n) &
+      (set -x; cd $dir; pwd; dcagen -F -n -z) &
     done
     wait
   fi

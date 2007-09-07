@@ -6,10 +6,16 @@
 # environment variable "ODB_CC" has been defined
 #
 # Author: Sami Saarinen, ECMWF, 13-Feb-2004
+#                               11-Apr-2006 : No more known/predefined databases
 #
 #
 
 set -eu
+
+if [[ $# -lt 1 ]] ; then
+  echo "Usage: create_odbglue [dbname(s)]" >&2
+  exit 1
+fi
 
 odbglue=_odb_glue.c
 
@@ -50,12 +56,13 @@ codb_set_entrypoint_(const char *dbname
   }
 EOF
 
-known_dbs="CCMA ECMA ECMASCR PREODB"
+#known_dbs="CCMA ECMA ECMASCR PREODB"
+known_dbs=""
 
 newarg="$known_dbs "
 for arg in $*
 do
-  db=$(basename $arg | perl -pe 's/\..*$//; s/_//g; tr/a-z/A-Z/')
+  db=$(basename $arg | perl -pe 's/\s+//g; s/\..*$//; s/[_-]//g; tr/a-z/A-Z/')
   newarg="$newarg$db "
 done
 
@@ -65,18 +72,21 @@ newarg=$(echo "$newarg" | perl -pe 's/(\S+)\s*/$1\n/g' | sort -u)
 # Lets rock'n'roll now ...
 for db in $newarg
 do
-  echo "  Static_Init($db);" | tee -a $odbglue
+  echo "  Static_Init($db);" >> $odbglue
 done
 
 cat >> $odbglue << 'EOF'
 }
 EOF
 
-ls -l $odbglue
+#ls -l $odbglue
 
+export ODB_CC=${ODB_CC:=""}
+
+rc=0
 if [[ "$ODB_CC" != "" ]] ; then
-  echo $ODB_CC -c $odbglue
-       $ODB_CC -c $odbglue
+  echo "$ODB_CC -c $odbglue" >&2
+        $ODB_CC -c $odbglue  >&2 || rc=$?
 fi
 
-exit 0
+exit $rc

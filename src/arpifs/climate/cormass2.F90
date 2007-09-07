@@ -11,8 +11,8 @@ USE YOMSP    , ONLY :     SPSP     ,SPQ
 USE YOMLEG   , ONLY : RW
 USE YOMGC    , ONLY : GM
 
-USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB   ,NONL     ,NLSTLAT  ,NPTRFLOFF,NFRSTLOFF,&
- & MYLATS    
+USE YOMMP    , ONLY : MYPROC   ,MY_REGION_NS   ,MY_REGION_EW   ,NONL     ,&
+ & NLSTLAT  ,NPTRFLOFF,NFRSTLOFF,MYLATS    
 
 !**** *CORMASS*  - COMPUTE THE MASS CORRECTION FOR LONG CLIMATIC RUNS 
 
@@ -55,6 +55,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,MYSETB   ,NONL     ,NLSTLAT  ,NPTRFLOF
 !     --------------
 !        Original : 05-02-04
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Alias       26-Oct-2006 MYSETA/MYSETB replaced by
+!                                  MY_REGION_NS/MY_REGION_EW
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -150,9 +152,9 @@ WRITE (NULOUT,*)ZPDRYF(1),ZPSF(1)
 ! Local version of RW
 
 IROF=0
-DO JGL=1,NLSTLAT(MYSETA)-NFRSTLOFF
+DO JGL=1,NLSTLAT(MY_REGION_NS)-NFRSTLOFF
   IGLG=MYLATS(JGL)
-  DO JLON=1,NONL(NPTRFLOFF+JGL,MYSETB)
+  DO JLON=1,NONL(NPTRFLOFF+JGL,MY_REGION_EW)
     IROF=IROF+1
     ZRW(IROF)=RW(IGLG)
   ENDDO

@@ -1,0 +1,549 @@
+SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
+ & PT, PQ, PQL, PQI, PAUTOL, PAUTOI, &
+ & PQR, PQS, PNEB, &
+ & PCP, PR, PAPHI, PAPRSF, PDELP,&
+ & PFPLSL, PFPLSN, PFPEVPL, PFPEVPN, PFPFPL, PFPFPN )  
+
+! ========================================================
+
+!   THIS ROUTINE PERFORMS THE VERTICAL ADVECTION OF
+!   PRECIPITATION PARTICLES.
+!   IT ALSO COMPUTES COLLECTION AND EVAPORATION PROCESSES.
+
+! ========================================================
+
+!   Auteur: Yves Bouteloup, CNRM/GMAP FROM ADVPRC
+
+!   Date: 2006-06   
+
+!     Modifications.
+!     --------------
+!     2006-10-30, F. Bouyssel : Introduction of RHEVAP and ZALPHA
+! ========================================================
+
+! ---------------
+! INPUT VARIABLES
+! ---------------
+
+! KIDIA, : DEBUT/FIN DES BOUCLES HORIZONTALES (IST,IEND DANS CPG).
+! KFDIA  : START/END OF HORIZONTAL LOOP       (IST,IEND IN   CPG).
+! KLON   : DIMENSION HORIZONTALE              (NPROMA   DANS CPG).
+!        : HORIZONTAL DIMENSION               (NPROMA   IN   CPG).
+! KTDIA  : INDICE DE DEPART DES BOUCLES VERTICALES.
+!        : START OF THE VERTICAL LOOP IN THE PHYSICS.
+! KLEV   : FIN BOUCLE VERTICALES, DIMENSION VERTICALE (NFLEVG DANS CPG).
+!        : END OF VERTICAL LOOP, VERTICAL DIMENSION   (NFLEVG IN   CPG).
+
+! PT     : TEMPERATURE.
+!        : TEMPERATURE.
+! PQ     : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
+!        : SPECIFIC HUMIDITY OF WATER VAPOUR.
+! PQL    : QUANTITE SPECIFIQUE D'EAU CONDENSEE LIQUIDE
+!        : LIQUID CONDENSED WATER SPECIFIC HUMIDITY
+! PQI    : QUANTITE SPECIFIQUE D'EAU CONDENSEE SOLIDE
+!        : SOLID CONDENSED WATER SPECIFIC HUMIDITY
+! PAUTOL : GENERATION DE PRECIPITATIONS A PARTIR DE L'EAU NUAGEUSE LIQ.
+!        : GENERATION OF PRECIPITATION FROM LIQUID CLOUD WATER (ACMICRO). 
+! PAUTOI : GENERATION DE PRECIPITATIONS A PARTIR DE L'EAU NUAGEUSE SOLIDE.
+!        : GENERATION OF PRECIPITATION FROM SOLID CLOUD WATER (ACMICRO). 
+! PQR    : QUANTITE SPECIFIQUE D'EAU PRECIPITANTE LIQUIDE.
+!        : LIQUID PRECIPITATING WATER SPECIFIC HUMIDITY.
+! PQS    : QUANTITE SPECIFIQUE D'EAU PRECIPITANTE SOLIDE.
+!        : SOLID PRECIPITATING WATER SPECIFIC HUMIDITY.
+! PNEB   : NEBULOSITE TOTALE
+!        : TOTAL CLOUDINESS  
+! PCP    : CHALEUR MASSIQUE A PRESSION CONSTANTE DE L'AIR.
+!        : SPECIFIC HEAT AT CONSTANT PRESSURE FOR AIR.
+! PR     : CONSTANTE DES GAZ POUR L'AIR.
+!        : GAS CONSTANT FOR AIR.
+! PAPHI  : GEOPOTENTIEL SUR DEMI-NIVEAUX.
+!        : GEOPOTENTIAL ON HALF-LEVELS.
+! PAPRSF : PRESSION SUR LES NIVEAUX PLEINS.
+!        : PRESSURE ON FULL LEVELS.
+! PDELP  : EPAISSEUR EN PRESSION DE LA COUCHE.
+!        : LAYER THICKNESS IN PRESSURE UNITS.
+
+! ---------------
+! OUTPUT VARIABLES
+! ---------------
+
+! PFPLSL  : FLUX DE PRECIPITATION LIQUIDE (PLUIE).
+!         : RAIN FLUX.
+! PFPLSN  : FLUX DE PRECIPITATION SOLIDE  (NEIGE).
+!         : ICE PRECIPITATION FLUX.
+! PFPEVPL : FLUX ASSOCIE A L'EVAPORATION DES PRECIP.
+!         : FLUX ASSOCIATED TO EVAPORATION OF PRECIPITATIONS.
+! PFPEVPN : FLUX ASSOCIE A LA SUBLIMATION DES PRECIP.
+!         : FLUX ASSOCIATED TO SUBLIMATION OF PRECIPITATIONS.
+! PFPFPL  : FLUX DE GENERATION DE PRECIPITATIONS LIQUIDES.
+!         : FLUX OF LIQUID PRECIPITATION GENERATION.
+! PFPFPN  : FLUX DE GENERATION DE PRECIPITATIONS SOLIDES.
+!         : FLUX OF SOLID PRECIPITATION GENERATION.
+
+! ========================================================
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMPHY    , ONLY : LEVAPP, LCOLLEC
+USE YOMPHY0   , ONLY : RNINTR, RNINTS, RACCEF, RAGGEF, RRIMEF, &
+ & TFVR, TFVS, RHEVAP
+USE YOMPHY2   , ONLY : TSPHY
+USE YOMCST    , ONLY : RG   , RV   , RTT  , RPI  ,&
+ & RCS  , RCW  , RCPV , RLVTT, RLSTT, RETV , RALPW, RALPS,&
+ & RALPD, RBETW, RBETS, RBETD, RGAMW, RGAMS, RGAMD
+
+USE YOMGAMMA
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT     (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ     (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQL    (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQI    (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUTOL (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAUTOI (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQR    (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS    (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNEB   (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP    (KLON,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR     (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI  (KLON,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRSF (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP  (KLON,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSL (KLON,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPLSN (KLON,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPEVPL(KLON,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPEVPN(KLON,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPL (KLON,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PFPFPN (KLON,0:KFLEV) 
+
+REAL(KIND=JPRB) :: ZEPS,ZFVELR,ZFVELS,ZTMELT,ZRHOW,ZNRHOW      &
+ & , ZDVISC,ZSQTVIS,ZCDARV,ZRHOREF,ZEXP1,ZEXP4,ZEXP6           &
+ & , ZPREF,ZCLEAR,ZKDIFF,ZFACT3,ZFACT4                    &
+ & , ZESW,ZSSATW,ZCONDT,ZDIFFV,ZCEV,ZES,ZCSU                   &
+ & , ZSSATI,ZRHORAT,ZDZ,ZQR,ZQS                                &
+ & , ZQRNR,ZQSNS,ZACCR,ZAGGR,ZRIMI                             &
+ & , ZCOEFF1,ZCOEFF2,ZCOEFF2b,ZCOEFF3,ZCOEFF4,ZCOEFF5,ZCOEFF6  &
+ & , ZNU1,ZNU2,ZTAU1,ZTAU2,ZSIGMA1,ZSIGMA2                     &
+ & , ZFVENTR1,ZFVENTR2,ZFVENTS1,ZFVENTS2                       &
+ & , ZLHFUS,ZSUBSA,ZEVAPPL,ZEVAPPN,ZINT1,ZQMLTX                &
+ & , ZTQEVAPPL,ZTQEVAPPN,ZTCOLLL,ZTCOLLN,ZQFPFPL,ZQFPFPN,ZQMLT &
+ & , ZQPRTOT,ZQPSTOT,ZQPRTOT1,ZQPSTOT1,ZQPSTOT2,ZQPRTOT2       &
+ & , ZZTOP,ZZTOP1,ZZTOP2,ZZ1,ZINDIC,ZALPHA                     &
+ & , ZDZS, ZP1, ZP2, ZP3, ZP3_1,  ZP3_2, ZS1,  ZS2
+
+REAL(KIND=JPRB) :: ZRHO(KLON,KFLEV)                 &
+ & , ZALTIH   (KLON,0:KFLEV)                        &
+ & , ZDPSG    (KLON,KFLEV)  , ZDPSGDT  (KLON,KFLEV) &
+ & , ZMELTED  (KLON,KFLEV)                          &
+ & , ZDELT    (KLON,KFLEV)  , ZEFFA    (KLON,KFLEV) &
+ & , ZNS      (KLON,KFLEV)                          &
+ & , ZCEV1    (KLON,KFLEV)  , ZCEV2    (KLON,KFLEV) &
+ & , ZCSU1    (KLON,KFLEV)  , ZCSU2    (KLON,KFLEV) &
+ & , ZCAGG    (KLON,KFLEV)  , ZCACC    (KLON,KFLEV) &
+ & , ZCRIM    (KLON,KFLEV)  , ZFVEL    (KLON,KFLEV) &
+ & , ZQL      (KLON,KFLEV)  , ZQI      (KLON,KFLEV) &
+ & , ZQPR     (KLON,KFLEV)  , ZQPS     (KLON,KFLEV) &
+ & , ZQSATW   (KLON,KFLEV)  , ZQSATI   (KLON,KFLEV) &
+ & , ZAUTOL   (KLON,KFLEV)  , ZAUTOI   (KLON,KFLEV) &
+ & , ZZMELT   (KLON)                                &
+ & , ZQRAUTO  (KLON)        , ZQSAUTO  (KLON)       
+ 
+
+LOGICAL :: LLMELTS
+INTEGER(KIND=JPIM) :: JLEV, JLON, JK, JTDIA
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "fcttrm.h"
+
+! --------------------------------------------------------
+
+!     CHECK RELIABILITY OF INPUT ARGUMENTS.
+
+IF (LHOOK) CALL DR_HOOK('ADVPRCS',0,ZHOOK_HANDLE)
+
+!- - - - - - - - - - - - - - -
+IF (TSPHY > 0.0_JPRB) THEN
+!- - - - - - - - - - - - - - -
+
+  LLMELTS = .TRUE.
+
+      ! ----------
+      ! Constants      
+      ! ----------
+
+  ZEPS = 1.E-20_JPRB
+
+      ! ----------------------------------------------------------
+      ! COEFFICIENTS IN DISTRIBUTIONS OF PARTICLE SPEED AND MASS  
+      ! ----------------------------------------------------------
+
+  ZNU1 = 377.8_JPRB
+  ZNU2 = 2.0_JPRB/3._JPRB
+  ZTAU1 = 21._JPRB
+  ZTAU2 = 0.5_JPRB
+  ZSIGMA1 = 0.069_JPRB
+  ZSIGMA2 = 2.0_JPRB
+
+      ! ------------------------------------------------------
+      ! COEFFICIENTS IN VENTILATION FACTOR FOR RAIN AND SNOW
+      ! ------------------------------------------------------
+
+  ZFVENTR1 = 0.78_JPRB
+  ZFVENTR2 = 0.31_JPRB
+  ZFVENTS1 = 0.65_JPRB
+  ZFVENTS2 = 0.44_JPRB
+
+      ! ------------
+      ! FALL SPEEDS
+      ! ------------
+
+      
+  ZFVELR = TFVR
+  ZFVELS = TFVS
+  
+  ZTMELT = RTT 
+  ZRHOW = 1000._JPRB
+  ZNRHOW = RNINTR * ZRHOW
+  ZDVISC = 1.669E-05_JPRB
+  ZSQTVIS = SQRT(ZDVISC)
+  ZCDARV = 2.31E-02_JPRB * RV
+  ZRHOREF = 1.2_JPRB
+  ZEXP1 = 1.0_JPRB/3._JPRB
+  ZEXP4 = 2.0_JPRB*ZEXP1
+  ZEXP6 = 17._JPRB/24._JPRB
+  ZPREF = 1.E+05_JPRB
+  ZCOEFF1 = 12.695_JPRB * ZNU1 * GAMMA(3._JPRB+ZNU2) * RACCEF &
+   & / (4._JPRB * ZRHOW)  
+!LOP  ZCOEFF2 = 0.0485_JPRB * ZTAU1 * GAMMA(3._JPRB+ZTAU2) * RRIMEF &
+!LOP   & * RPI / (4._JPRB * (2.0_JPRB**(1.0_JPRB+ZTAU2/3._JPRB)) * ZSIGMA1) 
+  ZCOEFF2 = 0.0485_JPRB * ZTAU1 * GAMMA(3._JPRB+ZTAU2) * RRIMEF &
+   & * RPI /  4._JPRB &
+   & / (GAMMA(ZSIGMA2+1.0_JPRB)**((3._JPRB+ZTAU2)/(1.0_JPRB+ZSIGMA2))) &
+   & / ZSIGMA1   
+  ZCOEFF2b = ZCOEFF2 * RAGGEF / RRIMEF
+  ZCOEFF3 = 2.0_JPRB * ZFVENTR1 * SQRT(RPI)
+  ZCOEFF4 = 2.0_JPRB * RPI**((3._JPRB-ZNU2)/8._JPRB) * ZFVENTR2 * SQRT(ZNU1) &
+   & * (ZRHOREF**0.2_JPRB) * GAMMA((ZNU2+5._JPRB)/2.0_JPRB)   
+  ZCOEFF5 = 4._JPRB * ZFVENTS1 / (2.0_JPRB * ZSIGMA1)**ZEXP4 
+  ZCOEFF6 = 5.784_JPRB * 4._JPRB * ZFVENTS2 * SQRT(ZTAU1) &
+   & * (ZRHOREF**0.2_JPRB) * GAMMA((ZTAU2+5._JPRB)/2.0_JPRB) &
+   & / (2.0_JPRB * ZSIGMA1)**((ZTAU2+5._JPRB)/6._JPRB)   
+
+      ! ---------------
+      ! Initializations
+      ! ---------------
+
+  ZZMELT(:) = -1.E+20_JPRB
+
+  ZFVEL(:,:) = ZFVELS
+  ZMELTED(:,:) = 0.0_JPRB
+
+  DO JLEV = 0, KFLEV
+    DO JLON = KIDIA, KFDIA
+      ZALTIH(JLON,JLEV) = PAPHI(JLON,JLEV) / RG 
+    ENDDO
+  ENDDO
+
+    ! ==========================
+    ! COMPUTE DENSITY, THICKNESS
+    ! ==========================
+
+  DO JLEV = KTDIA, KFLEV
+    DO JLON = KIDIA, KFDIA
+      ZDPSG(JLON,JLEV) = PDELP(JLON,JLEV) / RG
+      ZDPSGDT(JLON,JLEV) = ZDPSG(JLON,JLEV) * TSPHY
+      ZDELT(JLON,JLEV) = PT(JLON,JLEV) - RTT
+      ZRHO(JLON,JLEV) = PAPRSF(JLON,JLEV) / PR(JLON,JLEV)&
+       & / PT(JLON,JLEV)  
+      ZQPR(JLON,JLEV) = PQR(JLON,JLEV)
+      ZQPS(JLON,JLEV) = PQS(JLON,JLEV)
+      ZAUTOL(JLON,JLEV) = PAUTOL(JLON,JLEV) * ZDPSGDT(JLON,JLEV)
+      ZAUTOI(JLON,JLEV) = PAUTOI(JLON,JLEV) * ZDPSGDT(JLON,JLEV)
+    ENDDO        
+  ENDDO  
+
+    ! ==================
+    ! FIND MELTING LEVEL
+    ! ==================
+
+  JTDIA = MAX(KTDIA,2)
+  DO JLEV = JTDIA, KFLEV
+    DO JLON = KIDIA, KFDIA
+      IF (PT(JLON,JLEV-1) < ZTMELT .AND. &
+         & PT(JLON,JLEV)  >= ZTMELT .AND. &
+         & ZMELTED(JLON,JLEV-1) == 0.0_JPRB) THEN  
+        ZZMELT(JLON)=ZALTIH(JLON,JLEV-1)
+        ZMELTED(JLON,JLEV)=1.0_JPRB
+      ELSE
+        ZMELTED(JLON,JLEV) = ZMELTED(JLON,JLEV-1)
+      ENDIF
+    ENDDO
+  ENDDO
+
+     ! ======================================
+     ! OTHER INITIALIZATIONS FOR MICROPHYSICS
+     ! ======================================
+
+  DO JLEV=KTDIA,KFLEV
+    DO JLON=KIDIA,KFDIA
+
+      ZALPHA=MAX(ZEPS,PQS(JLON,JLEV))/MAX(ZEPS,PQR(JLON,JLEV)+PQS(JLON,JLEV))
+      ZFVEL(JLON,JLEV) = ZALPHA*ZFVELS + (1.0_JPRB - ZALPHA)*ZFVELR 
+       ! -----------------------------------------------------------
+       ! Efficiency for ice aggregation as a function of temperature.
+       ! -----------------------------------------------------------
+      ZEFFA(JLON,JLEV) = EXP(0.025_JPRB * ZDELT(JLON,JLEV))
+
+       ! ---------------------------------------------------------
+       ! Intercept parameter for ice as a function of temperature.
+       ! ---------------------------------------------------------
+      ZNS(JLON,JLEV) = RNINTS * EXP(-0.1222_JPRB * ZDELT(JLON,JLEV))
+
+      ZQL(JLON,JLEV) = MAX(0.0_JPRB,PQL(JLON,JLEV) &
+       & -PAUTOL(JLON,JLEV)*TSPHY)
+      ZQI(JLON,JLEV) = MAX(0.0_JPRB,PQI(JLON,JLEV) &
+       & -PAUTOI(JLON,JLEV)*TSPHY)
+
+      ZCLEAR = 1.0_JPRB - PNEB(JLON,JLEV)
+      ZKDIFF = 2.E-5_JPRB * ZPREF / PAPRSF(JLON,JLEV)
+      ZFACT3 = (ZSQTVIS * ZKDIFF)**ZEXP1
+      ZFACT4 = RV * PT(JLON,JLEV) / ZKDIFF
+
+       ! -----------------------
+       ! For evaporation of rain
+       ! -----------------------
+      ZESW = FOEW(PT(JLON,JLEV),0.0_JPRB)
+      ZQSATW(JLON,JLEV) = FOQS(ZESW/PAPRSF(JLON,JLEV))
+      ZSSATW = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATW(JLON,JLEV)
+      ZSSATW = ZSSATW / ( 1.0_JPRB + ZSSATW * RHEVAP )
+
+      ZCONDT = ( FOLH(PT(JLON,JLEV),0.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
+      ZDIFFV = ZFACT4 / ZESW
+
+      ZCEV = ZSSATW * ZCLEAR * RNINTR &
+       & / ZRHO(JLON,JLEV) / (ZCONDT + ZDIFFV)  
+      ZCEV = MAX(0.0_JPRB,ZCEV)
+      ZCEV1(JLON,JLEV) = ZCEV * ZCOEFF3 
+      ZCEV2(JLON,JLEV) = ZCEV * ZCOEFF4 / ZFACT3
+
+       ! -----------------------
+       ! For sublimation of snow
+       ! -----------------------
+      ZES = FOEW(PT(JLON,JLEV),1.0_JPRB)
+      ZQSATI(JLON,JLEV) = FOQS(ZES/PAPRSF(JLON,JLEV))
+      ZSSATI = 1.0_JPRB - PQ(JLON,JLEV)/ZQSATI(JLON,JLEV)
+      ZSSATI = ZSSATI / ( 1.0_JPRB + ZSSATI * RHEVAP )
+
+      ZCONDT = ( FOLH(PT(JLON,JLEV),1.0_JPRB)/PT(JLON,JLEV) )**2 /ZCDARV
+      ZDIFFV = ZFACT4 / ZES
+
+      ZCSU = ZSSATI * ZCLEAR * ZNS(JLON,JLEV) &
+       & / ZRHO(JLON,JLEV) / (ZCONDT + ZDIFFV)  
+      ZCSU = MAX(0.0_JPRB,ZCSU)
+      ZCSU1(JLON,JLEV) = ZCSU * ZCOEFF5
+      ZCSU2(JLON,JLEV) = ZCSU * ZCOEFF6 / ZFACT3
+
+       ! ------------------------
+       ! For collection processes
+       ! ------------------------
+      ZRHORAT = ( ZRHOREF / ZRHO(JLON,JLEV) )**0.4_JPRB
+      ZCACC(JLON,JLEV) = ZCOEFF1 * ZRHORAT
+      ZCRIM(JLON,JLEV) = ZCOEFF2 * ZRHORAT 
+      ZCAGG(JLON,JLEV) = ZCOEFF2b * ZRHORAT * ZEFFA(JLON,JLEV)
+
+    ENDDO
+  ENDDO
+
+    ! =============================================
+    ! PERFORM STATISTICAL ADVECTION OF PRECIPITATION
+    ! =============================================
+
+    !-- -- -- -- -- --
+  DO JLEV=KTDIA,KFLEV  
+    !-- -- -- -- -- --
+
+
+      ! =================================================
+      ! First computation of total rain and snow which fall  
+      ! through the curent level. Only 3 terms at this stage :
+      ! 1 ==> Initial contents
+      ! 2 ==> Flux from the upper level
+      ! 3 ==> Autoconversion flux 
+      
+      ! In this version there is only one falling speed, depending of 
+      ! the nature of the precipitation (like ADVPRC)
+      ! =================================================
+
+    DO JLON = KIDIA, KFDIA
+    
+      ZZ1 = ZALTIH(JLON,JLEV-1) + TSPHY * ZFVELR 
+      ZZTOP1= MIN(ZZ1,ZZMELT(JLON)) + MAX(0.0_JPRB,SIGN(1._JPRB,ZZ1-ZZMELT(JLON))) &
+      & * (TSPHY - (ZZMELT(JLON)-ZALTIH(JLON,JLEV-1))/ ZFVELR ) * ZFVELS 
+      ZZTOP2 = ZALTIH(JLON,JLEV-1) + TSPHY * ZFVELS
+      ZINDIC = MAX(0.0_JPRB,SIGN(1._JPRB,ZALTIH(JLON,JLEV-1)-ZZMELT(JLON)))
+      ZZTOP = ZINDIC*ZZTOP2 + (1._JPRB-ZINDIC)*ZZTOP1
+      
+      ZDZ   = ZZTOP - ZALTIH(JLON,JLEV)
+    
+      ZQPRTOT = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPR(JLON,JLEV) + &
+       &              TSPHY*(PFPLSL(JLON,JLEV-1)) + ZAUTOL(JLON,JLEV))
+      ZQPSTOT = MAX(0.0_JPRB,ZDPSG(JLON,JLEV)*ZQPS(JLON,JLEV) + &
+       &              TSPHY*(PFPLSN(JLON,JLEV-1)) + ZAUTOI(JLON,JLEV))
+
+
+      ZTQEVAPPL = 0.0_JPRB
+      ZTQEVAPPN = 0.0_JPRB
+      ZQFPFPL   = 0.0_JPRB
+      ZQFPFPN   = 0.0_JPRB
+      ZTCOLLL   = 0.0_JPRB
+      ZTCOLLN   = 0.0_JPRB
+      ZQMLT     = 0.0_JPRB
+      ZACCR     = 0.0_JPRB
+
+
+      ZQR = ZQPRTOT / ZDZ 
+      ZQS = ZQPSTOT / ZDZ 
+      
+      IF (LEVAPP) THEN
+
+           ! ----------------------------------------
+           ! Evaporation/Sublimation of precipitation
+           ! ----------------------------------------
+        ZQRNR =  ZQR / ZNRHOW
+        ZQSNS =  ZQS / ZNS(JLON,JLEV)
+
+        ZEVAPPL = ZCEV1(JLON,JLEV)*SQRT(ZQRNR) + ZCEV2(JLON,JLEV)*ZQRNR**ZEXP6
+        ZEVAPPN = ZCSU1(JLON,JLEV)*ZQSNS**ZEXP4 + ZCSU2(JLON,JLEV)*ZQSNS
+
+        ZINT1 = 1.0_JPRB / MAX(ZEPS,ZEVAPPL+ZEVAPPN)
+
+        ZSUBSA = ZINT1 * ZEVAPPL * (ZQSATW(JLON,JLEV) - PQ(JLON,JLEV))
+        ZTQEVAPPL = MAX(0.0_JPRB, MIN( ZQPRTOT,  &
+         & ZEVAPPL * ZDPSGDT(JLON,JLEV), ZSUBSA * ZDPSG(JLON,JLEV) ))   
+
+        ZSUBSA = ZINT1 * ZEVAPPN * (ZQSATI(JLON,JLEV) - PQ(JLON,JLEV))
+        ZTQEVAPPN = MAX(0.0_JPRB, MIN( ZQPSTOT,  &
+         & ZEVAPPN * ZDPSGDT(JLON,JLEV), ZSUBSA * ZDPSG(JLON,JLEV) ))   
+
+      ENDIF
+
+      ZQPRTOT1 = ZQPRTOT - ZTQEVAPPL
+      ZQPSTOT1 = ZQPSTOT - ZTQEVAPPN
+
+      ZQR = ZQPRTOT1 / ZDZ 
+      ZQS = ZQPSTOT1 / ZDZ 
+
+      IF (LCOLLEC) THEN
+
+           ! ----------------------------------------
+           ! Collection of cloud liquid water by rain
+           ! ----------------------------------------
+        ZACCR = ZQL(JLON,JLEV)*(1.0_JPRB-EXP(-ZCACC(JLON,JLEV)*ZQR*TSPHY))
+
+           ! -------------------------------
+           ! Collection of cloud ice by snow
+           ! -------------------------------
+        ZAGGR = ZQI(JLON,JLEV)*(1.0_JPRB-EXP(-ZCAGG(JLON,JLEV)*ZQS*TSPHY))
+
+           ! ----------------------------------------
+           ! Collection of cloud liquid water by snow
+           ! ----------------------------------------
+        ZRIMI = ZQL(JLON,JLEV)*(1.0_JPRB-EXP(-ZCRIM(JLON,JLEV)*ZQS*TSPHY))
+
+           ! ----------------------------
+           ! Sum up collection processes
+           ! ----------------------------
+        ZTCOLLL = MAX(0.0_JPRB, MIN(ZACCR+ZRIMI,ZQL(JLON,JLEV)) ) &
+         & * ZDPSG(JLON,JLEV)
+        ZTCOLLN = MAX(0.0_JPRB, MIN(ZAGGR      ,ZQI(JLON,JLEV)) ) &
+         & * ZDPSG(JLON,JLEV)
+
+      ENDIF
+
+      ZQPRTOT2  = ZQPRTOT + ZTCOLLL
+      ZQPSTOT2  = ZQPSTOT + ZTCOLLN
+
+      IF (LLMELTS) THEN
+
+           ! ----------------------------
+           ! Snow melting
+           ! ----------------------------
+        ZLHFUS = FOLH(PT(JLON,JLEV),1.0_JPRB) - FOLH(PT(JLON,JLEV),0.0_JPRB)
+        ZQMLTX = ZDPSG(JLON,JLEV) * PCP(JLON,JLEV) &
+         & * MAX(0.0_JPRB,ZDELT(JLON,JLEV)) / ZLHFUS
+
+        ZQMLT = MIN ( ZQMLTX , ZQPSTOT2 )
+
+      ENDIF
+
+      
+      PFPEVPL(JLON,JLEV) = PFPEVPL(JLON,JLEV-1) &
+       & + ( ZTQEVAPPL - ZQMLT ) / TSPHY
+      PFPEVPN(JLON,JLEV) = PFPEVPN(JLON,JLEV-1) &
+       & + ( ZTQEVAPPN + ZQMLT ) / TSPHY
+
+      PFPFPL (JLON,JLEV) = PFPFPL (JLON,JLEV-1) &
+       & + ( ZTCOLLL + ZAUTOL(JLON,JLEV) ) / TSPHY
+      PFPFPN (JLON,JLEV) = PFPFPN (JLON,JLEV-1) &
+       & + ( ZTCOLLN + ZAUTOI(JLON,JLEV) ) / TSPHY
+
+
+           ! ----------------------------
+           ! Computation of fundamental proportions
+           ! needed by the statistical algorithm
+           ! (only YB formulation !)
+           ! ----------------------------
+           
+      ZDZ  = ZFVEL(JLON,JLEV)*TSPHY     
+      ZDZS = ZALTIH(JLON,JLEV-1) - ZALTIH(JLON,JLEV)
+      ZP1  = MIN(1._JPRB , ZDZ/ZDZS)
+      ZP2  = MAX(0._JPRB,1._JPRB - ZDZS/ZDZ)
+! Modification calcul ZP3 pour être égal à l'intégral de ZP0      
+!      ZP3  = ZDZ / (ZDZS + ZDZ)  !<== old version
+
+! New version :
+      ZP3_1 = ZFVEL(JLON,JLEV)*TSPHY/2._JPRB/ZDZS
+      ZP3_2 = (2._JPRB*ZDZ - ZDZS)/2._JPRB/ZDZ
+      ZS1   = (SIGN(1._JPRB,ZDZ/ZDZS - 1._JPRB) + 1._JPRB)*0.5
+      ZS2   = 1._JPRB -ZS1
+      ZP3   =  ZP3_1*ZS2 + ZP3_2*ZS1
+      
+! WARNING ! : Dans cette version pour coller a ADVPRC il n'y a pas de traitement separe de la neige 
+!             et de la pluie. Ceci serait difficile dans ADVPRC mais trivial dans ADVPRCS      
+    ! ================================================================
+    ! COMPUTE FLUX ASSOCIATED TO FALLING OF PRECIPITATION
+    ! ================================================================
+
+      PFPLSL(JLON,JLEV) = (ZP1*ZDPSG(JLON,JLEV)*ZQPR(JLON,JLEV)      &
+      &                 + ZP2*TSPHY*PFPLSL(JLON,JLEV-1)              &      
+      &                 + ZP3*(ZAUTOL(JLON,JLEV) + ZTCOLLL + ZQMLT )) &
+      &                 * MAX(0.0_JPRB,                              &
+      &                (1._JPRB - ZTQEVAPPL/MAX(ZEPS,ZQPRTOT2))) / TSPHY
+      
+
+      PFPLSN(JLON,JLEV) = (ZP1*ZDPSG(JLON,JLEV)*ZQPS(JLON,JLEV)      &
+      &                 + ZP2*TSPHY*PFPLSN(JLON,JLEV-1)              &      
+      &                 + ZP3*(ZAUTOI(JLON,JLEV) + ZTCOLLN - ZQMLT )) &
+      &                 * MAX(0.0_JPRB,                              &
+      &                (1._JPRB - ZTQEVAPPN/MAX(ZEPS,ZQPSTOT2))) / TSPHY
+
+
+    ENDDO ! JLON = KIDIA, KFDIA
+
+    !-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+  ENDDO ! LEV=1,KFLEV : end of statistical advection 
+    !-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+
+!- - - - - - - - - - - - - - - - - - - - - - -
+ENDIF  ! End of test on TSPHY > 0.0_JPRB
+!- - - - - - - - - - - - - - - - - - - - - - -
+
+IF (LHOOK) CALL DR_HOOK('ADVPRCS',1,ZHOOK_HANDLE)
+END SUBROUTINE ADVPRCS

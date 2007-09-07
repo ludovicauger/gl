@@ -12,7 +12,7 @@
      +                       prosca             , 
      +                       n,xn,fn,fpn,t,tmin,tmax,d,g,
      +                       amd,amf,imp,io,logic,nap,napmax,x,niter,
-     +                       ld_inc)
+     +                       ifail)
 c ----
 c
 c     mlis0 + minuscules + commentaires
@@ -35,6 +35,11 @@ c        < 0        contrainte implicite active
 c
 c ----
 c
+c     Modifications
+c
+c                                Modified for 1Dvar rain assimilation
+c     A. Geer      4-Apr-2006    Change failure codes (ifail) 
+c
 c --- arguments
 c
 c23456789012345678901234567890123456789012345678901234567890123456789012
@@ -55,9 +60,9 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       real    dj         (n1d_x)
 
       external prosca
-      integer n,imp,io,logic,nap,napmax,niter      
+      integer n,imp,io,logic,nap,napmax,niter,ifail      
       real xn(n),fn,fpn,t,tmin,tmax,d(n),g(n),amd,amf,x(n)   
-      logical ld_inc    
+       
 c
 c --- variables locales
 c
@@ -119,7 +124,7 @@ c
       if (imp.ge.4) write (io,1000) fpn,d2,tmin,tmax
 c
 c     --- nouveau x
-c
+c                
       do 50 i=1,n
           x(i)=xn(i)+t*d(i)
    50 continue
@@ -153,8 +158,8 @@ c
      +                    xj_o               , 
      +                    xj_b               , 
      +                    g                  ,
-     +                    ld_inc)
-      if (ld_inc) return
+     +                    ifail)
+      if (ifail /= 0) return
      
       f=xj_b(niter)+xj_o(niter)
       if(indic.eq.0) then

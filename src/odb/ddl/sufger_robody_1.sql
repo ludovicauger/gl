@@ -1,7 +1,7 @@
 //
 //-- ODB/SQL file 'sufger_robody_1.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated:  08-Sep-2006
 //
 
 READONLY;
@@ -19,6 +19,7 @@ CREATE VIEW sufger_robody_1 AS
          press_rl,                     // r/o
          fg_depar  UPDATED,            // possibly updated (in ECMA)
          fg_error  UPDATED,            // possibly updated (in ECMA)
+         final_obs_error,              // r/o
   FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

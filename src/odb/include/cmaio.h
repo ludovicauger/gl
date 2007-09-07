@@ -10,14 +10,6 @@
 #define FORTRAN_CALL extern
 #endif
 
-/* from include/odb.h */
-
-extern void coml_init_lockid_(o_lock_t *mylock);
-extern void coml_set_lockid_(o_lock_t *mylock);
-extern void coml_unset_lockid_(o_lock_t *mylock);
-extern int get_thread_id_();
-extern int get_max_threads_();
-
 /* ------------------ */
 
 typedef struct iocma_t {
@@ -37,9 +29,8 @@ typedef struct iocma_t {
 } IOcma;
 
 extern IOcma **cmaio;
-extern int *cmaio_lastfree;
-
-extern void (*cma_perror)(const char *s);
+extern int *cmaio_1stfree;
+extern int *cma_perror_flag; /* flags for thread-safe perror()'ing ; used to be handled via cma_perror() */
 
 FORTRAN_CALL void 
 cma_open_(integer4       *unit, 
@@ -224,7 +215,26 @@ cma_set_byteswap_(const integer4 *unit,
 		  const integer4 *toggle,
 		  integer4 *retcode);
 
+FORTRAN_CALL void
+cma_set_perror_(const integer4 *onoff, integer4 *retcode);
+
+FORTRAN_CALL void
+cma_is_externally_compressed_(const char *filename,
+			      integer4 *retcode,
+			      /* Hidden argument to Fortran-program */
+			      int len_filename);
+
+void
+cma_filesize_(const char *filename,
+	      integer4 *retcode,
+	      int len_filename);
+
 /* Not Fortran accessible */
+
+#define MAX_CMAIO_LOCKS 3
+
+void cma_set_lock(int lockno);   /* lockno must be [0 .. MAX_CMAIO_LOCKS-1] */
+void cma_unset_lock(int lockno); /* lockno must be [0 .. MAX_CMAIO_LOCKS-1] */
 
 int
 CMA_fetch_ddrs(const integer4 *unit,
@@ -244,8 +254,5 @@ CMA_flpchecker(const char *name,
 	       int filepos, 
 	       int *retcode,
 	       Boolean *check_it);
-
-void cma_set_lock_(void);
-void cma_unset_lock_(void);
 
 #endif

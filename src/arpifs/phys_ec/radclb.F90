@@ -1,7 +1,7 @@
 SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA,&
  & LDIR,&
  !------------------------               
- & PSALD  ,PSALP  ,PSALTE ,PSALTW ,PSCCNL ,PSCCNO,&
+ & PSALD  ,PSALP  ,PSALTE ,PSALTW ,PSCCNL ,PSCCNO,PSGELAM, PSGEMU,&
  & PSMU0  ,PSTS   ,PSSLM  ,PSBAS  ,PSTOP,&
  & PSHPR,&
  & PSHTI  ,PSAER  ,PSCLC,&
@@ -10,7 +10,7 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA,&
  !------------------------               
  & PSWV   ,PSTRSO ,PSLWFC,&
  & PSSWFC ,PSFRTH ,PSFRSO ,PSFRSOD,PSEMIT,&
- & PSSUDU ,PSUVDF ,PSPARF &
+ & PSSUDU ,PSUVDF ,PSPARF ,PSPARCF,PSTINCF &
  & )  
 
 !**** *RADCLB* - LOAD BALANCE RADIATION COARSE GRID POINTS
@@ -55,6 +55,8 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA,&
 !        JJMorcrette 01-10-10 : CCNs
 !        JJMorcrette 02-09-01 : PAR & UV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
+!        JJMorcrette 20060620 : McICA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,6 +85,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSALTE(KSPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSALTW(KSPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCCNL(KSPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSCCNO(KSPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGELAM(KSPROMA)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSGEMU(KSPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSMU0(KSPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSTS(KSPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSSLM(KSPROMA) 
@@ -112,6 +116,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSEMIT(KSPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSSUDU(KSPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSUVDF(KSPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPARF(KSPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPARCF(KSPROMA), PSTINCF(KSPROMA) 
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUF(:)
 
 INTEGER(KIND=JPIM) :: ILBOFF(NRLPRCS)
@@ -207,7 +212,11 @@ IF( LDIR )THEN
             ZBUF(IPOS+12)=PSPARF(JL)
             ZBUF(IPOS+13)=PSBAS (JL)
             ZBUF(IPOS+14)=PSTOP (JL)
-            IPOS=IPOS+14
+	    ZBUF(IPOS+15)=PSGELAM(JL)
+	    ZBUF(IPOS+16)=PSGEMU(JL)
+            ZBUF(IPOS+17)=PSPARCF(JL)
+            ZBUF(IPOS+18)=PSTINCF(JL)
+            IPOS=IPOS+18
           ENDDO
           DO JK=1,KLEV
             DO JL=IBEG,IEND
@@ -305,9 +314,11 @@ IF( LDIR )THEN
             PSSUDU (JL)=ZBUF(IPOS+10)
             PSUVDF (JL)=ZBUF(IPOS+11)
             PSPARF (JL)=ZBUF(IPOS+12)
-            PSBAS  (JL)=ZBUF(IPOS+13)
-            PSTOP  (JL)=ZBUF(IPOS+14)
-            IPOS=IPOS+14
+	    PSGELAM(JL)=ZBUF(IPOS+15)
+	    PSGEMU (JL)=ZBUF(IPOS+16)
+            PSPARCF(JL)=ZBUF(IPOS+17)
+            PSTINCF(JL)=ZBUF(IPOS+18)
+            IPOS=IPOS+18
           ENDDO
           DO JK=1,KLEV
             DO JL=IBEG,IEND
@@ -393,9 +404,11 @@ ELSE
             ZBUF(IPOS+4)=PSSUDU(JL)
             ZBUF(IPOS+5)=PSUVDF(JL)
             ZBUF(IPOS+6)=PSPARF(JL)
-            ZBUF(IPOS+7)=PSBAS (JL)
-            ZBUF(IPOS+8)=PSTOP (JL)
-            IPOS=IPOS+8
+            ZBUF(IPOS+7)=PSPARCF(JL)
+            ZBUF(IPOS+8)=PSTINCF(JL)
+            ZBUF(IPOS+9)=PSBAS (JL)
+            ZBUF(IPOS+10)=PSTOP (JL)
+            IPOS=IPOS+10
           ENDDO
     
           DO JK=1,KLEV+1
@@ -451,9 +464,11 @@ ELSE
             PSSUDU (JL)=ZBUF(IPOS+4)
             PSUVDF (JL)=ZBUF(IPOS+5)
             PSPARF (JL)=ZBUF(IPOS+6)
-            PSBAS  (JL)=ZBUF(IPOS+7)
-            PSTOP  (JL)=ZBUF(IPOS+8)
-            IPOS=IPOS+8
+            PSPARCF(JL)=ZBUF(IPOS+7)
+            PSTINCF(JL)=ZBUF(IPOS+8)
+            PSBAS  (JL)=ZBUF(IPOS+9)
+            PSTOP  (JL)=ZBUF(IPOS+10)
+            IPOS=IPOS+10
           ENDDO
     
           DO JK=1,KLEV+1

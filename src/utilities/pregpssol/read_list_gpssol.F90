@@ -13,8 +13,6 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
 
   ! local variables
   integer(KIND=JPIM) :: iostatus
-  character(len=100) :: string100
-  character(len=91)  :: string90
   real(KIND=JPRB)    :: lats1,lons1,alts1,dts1,bias1,junk1,obserrs1
   character(len=8)   :: statids1
 
@@ -37,7 +35,6 @@ SUBROUTINE READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
       obserrs(ns)=obserrs1
       statids(ns)=statids1
       IF (len_trim(statids1) .ne. 8) ns=ns-1
-      string90=string100(10:len_trim(string100))
   900 cycle readloop
     ENDDO readloop
 

@@ -49,11 +49,11 @@ SUBROUTINE CVARU2I
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVG, NSPEC2
 USE YOMLAP   , ONLY : NVALUE
-USE YOMSPJB  , ONLY : SPTJB    ,SPSPJB
+USE YOMSPJB  , ONLY : SPJB
 USE YOMJG    , ONLY : FP2TPS
-USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V
+USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
 
 !     ------------------------------------------------------------------
 
@@ -63,6 +63,7 @@ INTEGER(KIND=JPIM) :: IN, JSP
 
 REAL(KIND=JPRB) :: ZTPS(NFLEVG+1)
 REAL(KIND=JPRB) :: ZSPTG(NFLEVG,NSPEC2V), ZSPSPG(NSPEC2V)
+REAL(KIND=JPRB) :: ZSP(NSPEC2)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -83,7 +84,8 @@ IF (LHOOK) CALL DR_HOOK('CVARU2I',0,ZHOOK_HANDLE)
 !*    1.    Transpose data to vertical columns
 !           ----------------------------------
 
-CALL TRMTOS(PSPT =SPTJB  ,PSPSP =SPSPJB,&
+IF (NPSP==1) ZSP=SPJB%SPR
+CALL TRMTOS(PSPT =SPJB%TEM,PSPSP=ZSP,&
  &          PSPTG=ZSPTG,PSPSPG=ZSPSPG)
 
 !*    2.    Convert from P to T and ln(Ps)
@@ -104,7 +106,8 @@ ENDDO
 !           ------------------------------------------------------------
 
 CALL TRSTOM(PSPTG=ZSPTG,PSPSPG=ZSPSPG,&
- &          PSPT =SPTJB  ,PSPSP =SPSPJB)
+ &          PSPT =SPJB%TEM,PSPSP=ZSP)
+IF (NPSP==1) SPJB%SPR=ZSP
 
 !     ------------------------------------------------------------------
 

@@ -130,7 +130,6 @@ REAL :: ZESR                  ! Mean efficiency of rain-aggregate collection
 REAL :: ZFDINFTY              ! Factor used to define the "infinite" diameter
 !
 !
-INTEGER  :: IRESP   ! Return code of FM-routines
 LOGICAL  :: GFLAG   ! Logical flag for printing the constatnts on the output
                     ! listing
 REAL     :: ZCONC_MAX ! Maximal concentration for snow
@@ -155,7 +154,7 @@ REAL     :: PDRYLBDAR_MAX,PDRYLBDAR_MIN
 !        1.     INTIALIZE OUTPUT LISTING AND COMPUTE KSPLTR FOR EACH MODEL
 !               ---------------------------------------------------------
 !
-CALL FMLOOK_ll(CLUOUT0,CLUOUT0,ILUOUT0,IRESP)
+!CALL FMLOOK_ll(CLUOUT0,CLUOUT0,ILUOUT0,IRESP)
 !
 !
 !*       1.1    Set the raindrop maximum fall velocity

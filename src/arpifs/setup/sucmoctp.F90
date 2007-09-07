@@ -62,7 +62,8 @@ USE YOMCOCTP , ONLY : NOOBST   ,NOCODT   ,NSYNOP   ,NSYNOPSQ ,&
  & NSHPCD   ,NSHPCDSQ ,NWPPCD   ,NWPPCDSQ ,&
  & NDWLPCD  ,NDWLPCDSQ,NSATEM   ,&
  & NSATEMSQ ,NSAMCT   ,NSTMCD   ,NSTMCDSQ ,NSTOVS   ,&
- & NSTOVSSQ ,NSTRO3   ,NSTRO3SQ ,NSTDWL   ,NSTDWLSQ ,&
+ & NSTOVSSQ ,NSTRO3   ,NSTRO3SQ ,&
+ & NSTDWL   ,NSTDWLSQ ,&
  & NSTTOV   ,NSTTOVSQ ,NGTSTB   ,NGTSTBSQ ,NGTST1   ,&
  & NGTST1SQ ,NGTST2   ,   &
  & NGTST2SQ ,NGTHRB   ,NGTHRBSQ ,NGTHR1   ,NGTHR1SQ ,&
@@ -122,7 +123,7 @@ ENDIF
 MSQBYCTP(:)=0
 CCMOOTP(:)='                                '
 CCMOCTP(:)='                                '
-
+MNOCTP(:)=1
 !*          1.1    SYNOP
 
 NSYNOP   =   1
@@ -439,7 +440,7 @@ CCMOCTP(NDWLPCD)='Doppler Wind Lidar              '
 
 NSATEM   =   7
 NSATEMSQ =   7
-NSAMCT   =  12
+NSAMCT   =  13
 MNOCTP(NSATEM)=NSAMCT
 CCMOOTP(NSATEM)='SATEM, Satellite sounding data  '
 

@@ -47,11 +47,11 @@ USE YOMDIM   , ONLY : NDLUXG,NDGUXG
 !        - KDGENL     : No. of latitude rows for which this process has grid points
 !        - KLOENG     : Number of grid points per latitude
 !        - KFRSTLOFF  : offset for first lat of own a-set in grid-point space,
-!                        i.e. kfrstloff=kfrstlat(myseta)-1
+!                        i.e. kfrstloff=kfrstlat(my_region_ns)-1
 !        - KYFRSTACTLAT: first actual lat on this PE in grid-point space,
-!                        it is kfrstlat(myseta)
+!                        it is kfrstlat(my_region_ns)
 !        - KYLSTACTLAT : last actual lat on this PE in grid-point space,
-!                        it is klstlat(myseta)
+!                        it is klstlat(my_region_ns)
 !        - KFIXFLD    : description of 'fixed' fields. (we process fields
 !                       outside of this range)
 !        - KMASK1     : Mask1 for on demand-comms (not used)
@@ -91,6 +91,7 @@ USE YOMDIM   , ONLY : NDLUXG,NDGUXG
 !             I intentionally kept even the arguments necessary only
 !             for ARPE./IFS  to keep the code close to its parent,
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev   19-Oct-2006 phasing CY32 
 !     ------------------------------------------------------------------
 #endif
 
@@ -132,10 +133,11 @@ ILFB=MIN(NDGUXG,KYLSTACTLAT +KSLWIDE)-KFRSTLOFF
 !        required at start/finish for interpolation star.
 CALL GSTATS(1131,0)
 
-!$OMP  PARALLEL&
-!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND)
+!Temporarely disable OpneMP (IBM Bug)
+!!$OMP  PARALLEL&
+!!$OMP& PRIVATE(JGLLOC,JFLD,IST,IEND)
 
-!$OMP DO SCHEDULE(DYNAMIC,1)
+!!$OMP DO SCHEDULE(DYNAMIC,1)
 DO JGLLOC=ILSB,ILFB
   IF (KLOENG(JGLLOC+KFRSTLOFF) == KSLONL(JGLLOC)) THEN
     IST =KSLOFF(JGLLOC)-1
@@ -171,9 +173,9 @@ DO JGLLOC=ILSB,ILFB
     ENDDO
   ENDIF
 ENDDO
-!$OMP END DO
+!!$OMP END DO
 
-!$OMP END PARALLEL
+!!$OMP END PARALLEL
 CALL GSTATS(1131,1)
 
 !     ------------------------------------------------------------------

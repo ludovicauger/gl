@@ -125,6 +125,7 @@ pcma_9_driver(int method, /* ignored */
   unsigned int *packed_data = NULL;
   int similar = 0;
   int hdrlen = PCMA_HDRLEN;
+  DRHOOK_START(pcma_9_driver);
 
   nwrt = 0;
 
@@ -175,6 +176,7 @@ pcma_9_driver(int method, /* ignored */
     else { /* a Lemper-Ziv-Welch -variation */
       rc = pcma_3_driver(3, fp_out, cma, lencma, nmdi, rmdi, pbuf);
     }
+    DRHOOK_END(0);
     return rc;
   }
 
@@ -212,6 +214,7 @@ pcma_9_driver(int method, /* ignored */
   /*  finish: */
   if (!pbuf) FREE(packed_data);
 
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -272,6 +275,7 @@ upcma_9_driver(int method,
   int rc = 0;
   int nwrt = 0;
   int replen;
+  DRHOOK_START(upcma_9_driver);
 
   replen = lencma;
   if (fp_out) { /* backward compatibility */
@@ -309,5 +313,6 @@ upcma_9_driver(int method,
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);
 
+  DRHOOK_END(0);
   return rc;
 }

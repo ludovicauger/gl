@@ -1,6 +1,6 @@
-#ifndef VOLATILE
-/* Especially IBM RS6K with -O2 or more needs this */
-#define VOLATILE volatile
+#ifdef RS6K
+/* Until we solve packing method#4 problems with -O2, disable optimization on IBMs */
+#pragma options noopt
 #endif
 
 /*=== Packing method#4 ===*/
@@ -25,9 +25,14 @@
 
 #define TRUNC(x) ((int)(x))
 
-#define PACK64(u,nb)   pack64bits(u,nb,packbuf,packbuf_maxlen,&packbuf_offset,&bitpos)
+#define PACK64(u,nb)   pack64bits(u,nb,packbuf,packbuf_maxlen,&packbuf_offset,&bitpos,__LINE__)
 #define UNPACK64(u,nb) unpack64bits(&u,nb,packbuf,packbuf_maxlen,&packbuf_offset,&bitpos,1,swp)
 #define UNPACK32(u,nb) unpack32bits(&u,nb,packbuf,packbuf_maxlen,&packbuf_offset,&bitpos,swp)
+
+typedef union {
+    double d;
+    u_ll_t llu;
+} alias_t;
 
 #define GENBITS(nb,utype) \
 static char * \
@@ -54,14 +59,15 @@ GENBITS(64,u_ll_t)
 static int
 pack64bits(u_ll_t u, int nb,
 	   u_ll_t packbuf[], int packbuf_maxlen,
-	   int *packbuf_offset, int *bitpos)
+	   int *packbuf_offset, int *bitpos,
+	   int line)
 {
 #if 0
   char *s;
 #endif
   int bpos = *bitpos;
   u_ll_t *cur = &packbuf[*packbuf_offset]; /* Add array bound checks later on */
-  int spill;
+  int spill = 0;
   if (*packbuf_offset == 0 && bpos == 0) {
     *cur = 0; /* Add array bound checks later on */
   }
@@ -69,12 +75,17 @@ pack64bits(u_ll_t u, int nb,
     *++cur = 0; /* Add array bound checks later on */
     bpos = 0;
   }
+#if 0
+  s = genbits64(u,nb);
+  fprintf(stderr,"%4d) pk64<%d>: %20llu : %*s%s : nb=%d, bpos=%d, spill=%d\n",
+	  __LINE__,line,u,64-nb,"",s,nb,bpos,spill);
+#endif
   if (nb < 64) u = MASK64(u,nb); /* Just a precaution */
   spill = bpos + nb - 64;
 #if 0
   s = genbits64(u,nb);
-  fprintf(stderr,"pk64(): %20llu : %*s%s : nb=%d, bpos=%d, spill=%d\n",
-         u,64-nb,"",s,nb,bpos,spill);
+  fprintf(stderr,"%4d) pk64(): %20llu : %*s%s : nb=%d, bpos=%d, spill=%d\n",
+	  __LINE__,u,64-nb,"",s,nb,bpos,spill);
 #endif
   if (spill > 0) { 
     /* u has to be split between cur[0] & cur[1] */
@@ -83,19 +94,19 @@ pack64bits(u_ll_t u, int nb,
 
 #if 0
     s = genbits64(umsb,nb-spill);
-    fprintf(stderr,"  umsb: %20llu : %*s%s : nb-spill=%d\n",
-           umsb,64-(nb-spill),"",s,nb-spill);
+    fprintf(stderr,"%4d)  umsb: %20llu : %*s%s : nb-spill=%d\n",
+	    __LINE__,umsb,64-(nb-spill),"",s,nb-spill);
 #endif
 
     *cur |= umsb; /* cur[0] */
 
 #if 0
     s = genbits64(*cur,64);
-    fprintf(stderr,"cur[0]: %20llu : %s :\n",
-           *cur,s);
+    fprintf(stderr,"%4d) cur[0]: %20llu : %s :\n",
+	    __LINE__,*cur,s);
     s = genbits64(ulsb,spill);
-    fprintf(stderr,"  ulsb: %20llu : %s%*s :\n",
-           umsb,s,64-spill,"");
+    fprintf(stderr,"%4d)  ulsb: %20llu : %s%*s :\n",
+	    __LINE__,umsb,s,64-spill,"");
 #endif
 
     *++cur = (ulsb << (64-spill)); /* cur[1]; Add array bound checks later on */
@@ -104,8 +115,8 @@ pack64bits(u_ll_t u, int nb,
 #if 0
     s = genbits64(*cur,64);
     { int j; for (j=bpos; j<64; j++) s[j] = '-'; }
-    fprintf(stderr,"cur[1]: %20llu : %s : bpos=%d\n",
-           *cur,s,bpos);
+    fprintf(stderr,"%4d) cur[1]: %20llu : %s : bpos=%d\n",
+	    __LINE__,*cur,s,bpos);
 #endif
   }
   else {
@@ -116,8 +127,8 @@ pack64bits(u_ll_t u, int nb,
 #if 0
     s = genbits64(*cur,64);
     { int j; for (j=bpos; j<64; j++) s[j] = '-'; }
-    fprintf(stderr,"  *cur: %20llu : %s : nb=%d, bpos=%d\n",
-           *cur,s,nb,bpos);
+    fprintf(stderr,"%4d)  *cur: %20llu : %s : nb=%d, bpos=%d\n",
+	    __LINE__,*cur,s,nb,bpos);
 #endif
   }
   *packbuf_offset = cur - packbuf;
@@ -156,7 +167,7 @@ zc32(unsigned int u, int limit)
 }
 
 static int 
-opt_repbits(VOLATILE const u_ll_t u[], int n)
+opt_repbits(const u_ll_t u[], int n)
 {
   int repbits = 1;
   if (n > 0) {
@@ -192,16 +203,17 @@ opt_repbits(VOLATILE const u_ll_t u[], int n)
 }
 
 static u_ll_t *
-pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
+pcma_4(const double x[], int xmax, int *packbuf_len)
 {
   int m = xmax;
   int packbuf_maxlen = 1 + 2 * m;
   int packbuf_offset = 0;
   u_ll_t *packbuf = NULL;
   int bitpos = 0;
-  VOLATILE const u_ll_t *u = (VOLATILE const u_ll_t *)x;
+  alias_t pk;
+  u_ll_t u;
   int thesame, winner, lzc, nbw, numbits;
-  VOLATILE u_ll_t ulast, lastu, pkword;
+  u_ll_t ulast, lastu, pkword;
   int repcnt = 0;
   int repbits = REPBITS_DEFAULT;
   int replim = REPLIM(repbits);
@@ -212,7 +224,9 @@ pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
   ALLOC(packbuf, packbuf_maxlen);
   if (packbuf_len) *packbuf_len = 0;
 
-  repbits = opt_repbits(u, MIN(m, replim));
+  pk.d = x[0];
+  u = pk.llu;
+  repbits = opt_repbits(&u, MIN(m, replim));
   replim = REPLIM(repbits);
 
   { /* Pack input data block length (m) & no. of replication bits */
@@ -231,8 +245,8 @@ pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
 #if 0
     {
       char *s = genbits64(pkword,numbits);
-      fprintf(stderr,"pcma_4(xmax=%d, m=%d, winner=%d, lzc=%d, v=%llu, repbits=%d)\n",
-	     xmax, m, winner, lzc, v, repbits);
+      fprintf(stderr,"%4d) pcma_4(xmax=%d, m=%d, winner=%d, lzc=%d, v=%llu, repbits=%d)\n",
+	      __LINE__,xmax, m, winner, lzc, v, repbits);
       fprintf(stderr,"\tnbw=%d, numbits=%d\n",nbw,numbits);
       fprintf(stderr,"pkword=%20llu : %s\n",pkword,s);
     }
@@ -247,14 +261,18 @@ pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
 
   for (j=0; j<m; j++) {
     double d = (x[j] == 0) ? 0 : x[j]; /* Since sign-bit may have been set */
-    const u_ll_t *uu = (const u_ll_t *)&d;
-    u_ll_t uj = SIGN2LSB64(*uu);
+    alias_t xx;
+    u_ll_t uj;
+
+    xx.d = d;
+    uj = SIGN2LSB64(xx.llu);
 
 #if 0
-    fprintf(stderr,"x[%d] = %.20g ; d = %.20g\n",j,x[j],d);
+    fprintf(stderr,"%4d) x[%d] = %.20g ; d = %.20g, %.20g ; uj=%llu ; xx.llu=%llu\n",
+	    __LINE__,j,x[j],d,xx.d,uj,xx.llu);
 #endif
     
-    if (*uu == lastu) {
+    if (xx.llu == lastu) {
       /* Replicated word */
       if (++repcnt == 1) {
 	thesame = 1;
@@ -291,7 +309,8 @@ pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
 	pkword = (((u_ll_t)winner << (5+nbw)) | (((u_ll_t)lzc-1) << nbw) | MASK64(v,nbw));
 	/* No. of bits (= numbits) guaranteed to be <= 64 */
 #if 0
-	fprintf(stderr,"--> winner=%d: numbits=%d, nbw=%d, lzc_eff=%d\n", winner, numbits, nbw, lzc-1);
+	fprintf(stderr,"%4d) --> winner=%d: numbits=%d, nbw=%d, lzc_eff=%d\n", 
+		__LINE__,winner, numbits, nbw, lzc-1);
 #endif
 	outbits += PACK64(pkword,numbits);
       }
@@ -305,11 +324,14 @@ pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
 	thesame = 0;
 	winner = 0;
 #if 0
-	fprintf(stderr,"--> winner=%d: numbits=%d, nbw=%d, lzc_eff=%d\n", winner, numbits, nbw, lzc_eff);
+	fprintf(stderr,"%4d) --> winner=%d: numbits=%d, nbw=%d, lzc_eff=%d, uj=%llu, ulast=%llu\n", 
+		__LINE__, winner, numbits, nbw, lzc_eff, uj, ulast);
 #endif
 	/* May need two packs, since no. of bits (= numbits) may go beyond 64 */
 	if (numbits > 64) {
 	  outbits += PACK64(lzc_eff,6); /* thesame=0 + winner=0 + 4-bits of lzc_eff == 6 bits */
+
+
 	  outbits += PACK64(diff,nbw);
 	}
 	else {
@@ -320,7 +342,7 @@ pcma_4(VOLATILE const double x[], int xmax, int *packbuf_len)
     }
       
     ulast = uj;
-    lastu = *uu;
+    lastu = xx.llu;
   } /* for (j=0; j<m; j++) */
     
   if (repcnt > 0) {  /* Flush replication counter */
@@ -373,14 +395,14 @@ unpack64bits(u_ll_t *u, int nb,
     {
       char *s = genbits64(cur0,64);
      { int j; for (j=0; j<bpos; j++) s[j] = '-'; }
-     fprintf(stderr,"  cur0: %20llu : %s : nb=%d, bpos=%d, spill=%d\n",
-	     cur0,s,nb,bpos,spill);
+     fprintf(stderr,"%4d)  cur0: %20llu : %s : nb=%d, bpos=%d, spill=%d\n",
+	     __LINE__,cur0,s,nb,bpos,spill);
     }
     {
       char *s = genbits64(cur1,64);
       { int j; for (j=spill; j<64; j++) s[j] = '-'; }
-      fprintf(stderr,"  cur1: %20llu : %s : nb=%d, bpos=%d, spill=%d\n",
-	     cur1,s,nb,bpos,spill);
+      fprintf(stderr,"%4d)  cur1: %20llu : %s : nb=%d, bpos=%d, spill=%d\n",
+	      __LINE__,cur1,s,nb,bpos,spill);
     }
 #endif
     bpos = spill;
@@ -395,8 +417,8 @@ unpack64bits(u_ll_t *u, int nb,
       char *s = genbits64(*cur,64);
       { int j; for (j=0; j<bpos; j++) s[j] = '-'; }
       { int j; for (j=bpos+nb; j<64; j++) s[j] = '-'; }
-      fprintf(stderr,"  *cur: %20llu : %s : nb=%d, bpos=%d, spill=%d\n",
-	     *cur,s,nb,bpos,spill);
+      fprintf(stderr,"%4d)  *cur: %20llu : %s : nb=%d, bpos=%d, spill=%d\n",
+	      __LINE__,*cur,s,nb,bpos,spill);
     }
 #endif
     bpos += nb;
@@ -407,8 +429,8 @@ unpack64bits(u_ll_t *u, int nb,
   {
     char *s = genbits64(*u,64);
     { int j; for (j=0; j<64-nb; j++) s[j] = '-'; }
-    fprintf(stderr,"  *u  > %20llu : %s : nb=%d  (bpos now = %d)\n",
-	   *u,s,nb,bpos);
+    fprintf(stderr,"%4d)  *u  > %20llu : %s : nb=%d  (bpos now = %d)\n",
+	    __LINE__,*u,s,nb,bpos);
   }
 #endif
   return nb;
@@ -430,23 +452,24 @@ unpack32bits(int *i, int nb,
 }
 
 static int
-upcma_4(VOLATILE double x[], int xmax,
+upcma_4(double x[], int xmax,
 	const u_ll_t packbuf[], int packbuf_maxlen,
 	int swp)
 {
   int j;
-  VOLATILE int m = xmax;
+  int m = xmax;
   int packbuf_offset = 0;
   int bitpos = 0;
-  VOLATILE u_ll_t ulast = 0;
-  VOLATILE double lastdbl = 0;
-  VOLATILE u_ll_t *u = (VOLATILE u_ll_t *)x;
+  u_ll_t ulast = 0;
+  double lastdbl = 0;
+  u_ll_t *u = (u_ll_t *)x;
   int repcnt = 0;
   int repbits = REPBITS_DEFAULT;
   u_ll_t inbits = 0;
 
 #if 0
-  fprintf(stderr,"upcma_4(xmax=m=%d, packbuf_maxlen=%d, swp=%d)\n",xmax,packbuf_maxlen,swp);
+  fprintf(stderr,"%4d) upcma_4(xmax=m=%d, packbuf_maxlen=%d, swp=%d)\n",
+	  __LINE__,xmax,packbuf_maxlen,swp);
 #endif
 
   for (j = -1; j<m; j++) {
@@ -457,19 +480,19 @@ upcma_4(VOLATILE double x[], int xmax,
     else {
       inbits += UNPACK32(thesame,1);
 #if 0
-      fprintf(stderr,"j=%d ; thesame = %d\n",j,thesame);
+      fprintf(stderr,"%4d) j=%d ; thesame = %d\n",__LINE__,j,thesame);
 #endif
     }
     if (thesame == 0) {
       u_ll_t z;
       inbits += UNPACK32(winner,1);
 #if 0
-      fprintf(stderr,"--> winner = %d\n",winner);
+      fprintf(stderr,"%4d) --> winner = %d\n",__LINE__,winner);
 #endif
       if (winner == 0) {
 	inbits += UNPACK32(lzc,4);
 #if 0
-	fprintf(stderr,"\t--> lzc = %d\n",lzc);
+	fprintf(stderr,"\t%4d) --> lzc = %d\n",__LINE__,lzc);
 #endif
 	lzc = (lzc == 0) ? lzc+1 : lzc+6;
 	nbw = 64 - lzc + 1;
@@ -477,7 +500,8 @@ upcma_4(VOLATILE double x[], int xmax,
 #if 0
 	{
 	  char *s = genbits64(z,nbw);
-	  fprintf(stderr,"\t--> lzc = %d , nbw = %d : %20llu : %s\n",lzc, nbw, z, s);
+	  fprintf(stderr,"\t%4d) --> lzc = %d , nbw = %d : %20llu : %s\n",
+		  __LINE__,lzc, nbw, z, s);
 	}
 #endif
 	z ^= ulast;
@@ -486,7 +510,7 @@ upcma_4(VOLATILE double x[], int xmax,
       else {
 	inbits += UNPACK32(lzc,5);
 #if 0
-	fprintf(stderr,"\t--> lzc = %d\n",lzc);
+	fprintf(stderr,"\t%4d) --> lzc = %d\n",__LINE__,lzc);
 #endif
 	lzc++;
 	nbw = 32 - lzc + 1;
@@ -494,7 +518,8 @@ upcma_4(VOLATILE double x[], int xmax,
 #if 0
 	{
 	  char *s = genbits64(z,nbw);
-	  fprintf(stderr,"\t--> lzc = %d, nbw = %d : %20llu : %s\n",lzc, nbw, z, s);
+	  fprintf(stderr,"\t%4d) --> lzc = %d, nbw = %d : %20llu : %s\n",
+		  __LINE__, lzc, nbw, z, s);
 	}
 #endif
 	z = MASK64(z,32);
@@ -504,7 +529,8 @@ upcma_4(VOLATILE double x[], int xmax,
 	m = (ulast >> 1);
 	if (ulast & 0x1) m = -m;
 #if 0
-	fprintf(stderr,"==> ulast = %llu, m=%d, xmax=%d\n",ulast,m,xmax);
+	fprintf(stderr,"%4d) ==> ulast = %llu, m=%d, xmax=%d\n",
+		__LINE__,ulast,m,xmax);
 #endif
 	m = MIN(m,xmax);
 	ulast = 0; /* Important !! */
@@ -512,7 +538,7 @@ upcma_4(VOLATILE double x[], int xmax,
 	inbits += UNPACK32(repbits,6);
 	repbits++;
 #if 0
-	fprintf(stderr,"==> repbits = %d\n", repbits);
+	fprintf(stderr,"%4d) ==> repbits = %d\n", __LINE__, repbits);
 #endif
       }
       else  {
@@ -543,8 +569,8 @@ upcma_4(VOLATILE double x[], int xmax,
 
 #if 0
     if (j >= 0) {
-      fprintf(stderr,"x[%d] = %.20g, lastdbl = %.20g : Remaining repcnt now %d\n",
-	      j,x[j],lastdbl,repcnt);
+      fprintf(stderr,"%4d) x[%d] = %.20g, lastdbl = %.20g : Remaining repcnt now %d\n",
+	      __LINE__, j,x[j],lastdbl,repcnt);
     }
 #endif
   }
@@ -569,11 +595,12 @@ pcma_4_driver(int method, /* ignored */
   int rc = 0;
   int count, nw, nwrt, chunk, replen;
   int total_count;
-  int lenactive, dbl_align;
+  int lenactive;
   unsigned int *packed_data = NULL;
   u_ll_t *pkbuf = NULL;
   int pkbuf_bytes = 0;
   int hdrlen = PCMA_HDRLEN;
+  DRHOOK_START(pcma_4_driver);
 
   nwrt = 0;
 
@@ -614,6 +641,7 @@ pcma_4_driver(int method, /* ignored */
   /* finish: */
   if (!pbuf) FREE(packed_data);
 
+  DRHOOK_END(0);
   return rc;
 }
 
@@ -634,6 +662,7 @@ upcma_4_driver(int method,
   int rc = 0;
   int nwrt = 0;
   int replen;
+  DRHOOK_START(upcma_4_driver);
 
   replen = lencma;
   if (fp_out) { /* backward compatibility */
@@ -666,15 +695,17 @@ upcma_4_driver(int method,
     double *cma_addr = &cma[fill_zeroth_cma];
 
 #if 0
-    fprintf(stderr,"\t>chunk=%d, stacma=%d, endcma=%d, len_packed_data=%d, pkbuf_bytes=%d, pkbuf_len=%d\n",
-	   chunk, stacma, endcma, len_packed_data, pkbuf_bytes, pkbuf_len);
+    fprintf(stderr,
+	    "\t>chunk=%d, stacma=%d, endcma=%d, len_packed_data=%d, pkbuf_bytes=%d, pkbuf_len=%d\n",
+	    chunk, stacma, endcma, len_packed_data, pkbuf_bytes, pkbuf_len);
 #endif
 
     END_FIX();
 
 #if 0
-    fprintf(stderr,"\t<chunk=%d, stacma=%d, endcma=%d, len_packed_data=%d, pkbuf_bytes=%d, pkbuf_len=%d\n",
-	   chunk, stacma, endcma, len_packed_data, pkbuf_bytes, pkbuf_len);
+    fprintf(stderr,
+	    "\t<chunk=%d, stacma=%d, endcma=%d, len_packed_data=%d, pkbuf_bytes=%d, pkbuf_len=%d\n",
+	    chunk, stacma, endcma, len_packed_data, pkbuf_bytes, pkbuf_len);
 #endif
 
     rc = upcma_4(cma_addr, endcma, pkbuf, pkbuf_len, swp);
@@ -686,5 +717,6 @@ upcma_4_driver(int method,
 
   if (fp_out) nwrt = fwrite(cma, sizeof(double), lencma, fp_out);
 
+  DRHOOK_END(0);
   return rc;
 }

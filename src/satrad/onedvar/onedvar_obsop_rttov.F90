@@ -20,6 +20,8 @@
 !     ONEDVAR_OBSOP is called from ONEDVAR_RAINTB, ONEDVAR_SIMUL
 
 !     Modifications:
+
+!     A. Geer      4-Apr-2006    Add 10m wind to control vector 
 !
 
 !**** MODULES
@@ -180,11 +182,11 @@
        t_2m  = p1d_x_xt (i_proma,7*kflevg+1)
        q_2m  = p1d_x_xt (i_proma,7*kflevg+2)
        td_2m = p1d_x_xt (i_proma,7*kflevg+3)
-       u_10m = p1d_x_xt (i_proma,7*kflevg+4)
-       v_10m = p1d_x_xt (i_proma,7*kflevg+5)
-       ls    = p1d_x_xt (i_proma,7*kflevg+10)
-       p_sfc = p1d_x_xt (i_proma,7*kflevg+11)
-       t_sfc = p1d_x_xt (i_proma,7*kflevg+12)
+       u_10m = p1d_x    (i_proma,2*kflevg+1)
+       v_10m = p1d_x    (i_proma,2*kflevg+2)
+       ls    = p1d_x_xt (i_proma,7*kflevg+8)
+       p_sfc = p1d_x_xt (i_proma,7*kflevg+9)
+       t_sfc = p1d_x_xt (i_proma,7*kflevg+10)
        
        call satur (1, 1, 1, 1, 1, p_sfc, td_2m, q_2m, 2)
        

@@ -396,7 +396,7 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: klndiapw
 INTEGER(KIND=JPIM), INTENT(IN) :: klndiap, kw
-INTEGER(KIND=JPIM) :: j, inb, ilnw
+INTEGER(KIND=JPIM) :: j, inb
 REAL(KIND=JPRB) :: zval
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -433,7 +433,7 @@ SUBROUTINE bator_saisielnloc(kotp,kcodmes,kcsid,kprod,ktlnloc)
 !               <1 : action au niveau de l'obs ou tout les wagons
 !                      abs = numero dans LN_LOC
 !               >1 : action au niveau du wagon - numero dans LN_LOC
-!    ktlnloc(:) numero ligne correspondant à l'obs
+!    ktlnloc(:) numero ligne correspondant a l'obs
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

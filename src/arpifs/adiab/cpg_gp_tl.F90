@@ -538,7 +538,7 @@ CALL GPSPVTL(LDLADNMI,KST,KEND,&
 
 !*       1.6  GET SURFACE VARIABLES.
 
-! Not coded in the TL code (GPPBUF -> PGP via SC2RDG).
+! Not coded in the TL code 
 
 !*       1.7  SEMI-LAGRANGIAN MASS FIX.
 

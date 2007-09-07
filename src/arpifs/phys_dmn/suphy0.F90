@@ -84,6 +84,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        P. Marquet & F.Bouyssel : 2004-08-18 (Lopez)
 !        F.Bouyssel : 2005-07-18 (new defaults and new parameters for Lopez)
 !        F.Bouyssel : 2006-01-25 (new defaults for Lopez!)
+!        F. Vana    : 2006-01-30 tunables for pTKE.
 !        R.Brozkova : 2006-03-03 : tuning constants for mixing lengths and Charnock formulae
 !        A.Alias    : 2006-03-10 renaming KDN in RKDN
 !        Modified by GMGEC/EAC  : 2006-05 list of modif.
@@ -96,6 +97,10 @@ SUBROUTINE SUPHY0(KULOUT)
 !                    A. Alias   : 2005-06-23 (param. for ACCVIMPGDY)
 !        E. Bazile & P. Marquet : 2006-04-11 AGRE1,AGRERICR,AJBUMIN,RCOFLM 
 !                                  for LPBLE.
+!        F.Bouyssel : 2006-10-30 RQLCV,RQICVMAX,RQICVMIN,RHEVAP
+!        M. Bellus  : 03-Oct-2006 : ALARO-0 phasing (defaults for prognostic
+!                                   convection, pTKE and PIL microphysics)
+!        A.Alias     : 2006-07   FEVAPC added for ACCVIMPGY (JF Gueremy)
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -105,7 +110,7 @@ USE YOMLUN   , ONLY : NULNAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LSMOOTHD ,LSMOOTHA
 USE YOMPHY   , ONLY : LCVCAS   ,LCVLIS   ,LCVRA    ,LMPHYS   ,LCONDWT  ,&
- & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3
+ & LPROCLD  ,LNEBCO   ,LNEBR    ,LECT     ,LNEBGR   ,LCVRAV3 ,L3MT 
 USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & AERCS5   ,ALMAV    ,BEDIFV   ,ECMNP    ,EDB      ,EDC      ,&
  & EDD      ,EVAP     ,FONT     ,GALP     ,GCCSV    ,GCOMOD   ,&
@@ -132,13 +137,24 @@ USE YOMPHY0  , ONLY : TYM      ,NPCLO1   ,NPCLO2   ,AERCS1   ,AERCS3   ,&
  & RQICRMAX ,RQICRMIN ,RACCEF   ,RRIMEF   ,RHCRIT1  ,RHCRIT2  ,&
  & RETAMIN  ,TFVR     ,TFVS     ,RAUTEFR  ,RAUTSBET ,GRHCMOD  ,&
  & RQICRT1  ,RQICRT2  ,RQICRSN  ,RQCRNS   ,RFACNSM  ,RAGGEF   ,&
+ & RQLCV    ,RQICVMAX ,RQICVMIN ,RHEVAP   ,&
  & AGRE1    ,AGRERICR ,AJBUMIN  ,RCOFLM   ,&
  & A0ML_AU  ,A0ML_AT  ,A0ML_BU  ,A0ML_BT  ,VZIUSTAR0,&
  & TENTRVL  ,TRENTRV  ,UETEPS   ,UPRECLP  ,&
  & ARSC2    ,ARSCT    ,AGRE2    ,AGREF    ,&
  & AJ1PEPS  ,AJ1MEPS  ,NAJITER  ,&
  & ALFX     ,TCTC     ,TVFC     ,GAMAP1   ,RKDN      ,&
- & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC
+ & VVN      ,VVX      ,FENTRT   ,HCMIN    ,FQLIC    ,FNEBC    ,&
+ & NUPTKE   ,GAMTKE   ,TDDBU    ,&
+ & TDDFR    ,TUDBU    ,TUDFR    ,GCVACHI  ,GCVALMX  ,&
+ & GCVBEE   ,GCVEEX   ,ECMNPI   ,GFRIC    ,&
+ & GRRINTE  ,GRRMINA  ,GDDBETA  ,GDDDP    ,GDDFXM   ,&
+ & GDDEVF   ,GDDWPF   ,&
+ & GPEIPHI  ,GPETAU   ,GPEMAX   ,GPEFDC   ,&
+ & TENTRD   ,RDPHIC   ,GWBFAUT  ,RWBF1    ,RWBF2    ,RAUITN   ,&
+ & RAUITX   ,RAUIUSTE ,RSMDNEBX ,RSMDTX   ,NSMTPA   ,NSMTPB   ,&
+ & SCLESPR  , SCLESPS , FSPRAIN , EFFCOLL,& 
+ & FEVAPC
 
 
 IMPLICIT NONE
@@ -297,6 +313,9 @@ RNINTS=2.E+06_JPRB
 RQLCR=2.E-04_JPRB
 RQICRMAX=0.3E-04_JPRB
 RQICRMIN=0.2E-06_JPRB
+RQLCV=2.E-04_JPRB
+RQICVMAX=0.3E-04_JPRB
+RQICVMIN=0.2E-06_JPRB
 RQICRT1=-80._JPRB
 RQICRT2=30._JPRB
 RQICRSN=0.5_JPRB
@@ -304,6 +323,7 @@ RQCRNS=0.03_JPRB
 RACCEF=1._JPRB
 RAGGEF=0.2_JPRB
 RRIMEF=1._JPRB
+RHEVAP=0.0_JPRB
 RHCRIT1=0.5_JPRB
 RHCRIT2=0.91_JPRB
 RETAMIN=0.4_JPRB
@@ -311,6 +331,51 @@ RFACNSM=1.4_JPRB
 TFVR=5.0_JPRB
 TFVS=0.6_JPRB
 GRHCMOD=0.3_JPRB
+
+
+!--------------------------
+! PIL MICROPHYSICS
+!--------------------------
+RDPHIC=10000._JPRB
+GWBFAUT=15._JPRB
+RWBF1=300._JPRB
+RWBF2=4._JPRB
+SCLESPR=50000._JPRB
+SCLESPS=25000._JPRB
+FSPRAIN=13.4_JPRB
+EFFCOLL=6.7E-02_JPRB
+RAUITN=233.15_JPRB
+RAUITX=263.15_JPRB
+RAUIUSTE=0.025_JPRB
+RSMDNEBX=0.2_JPRB
+RSMDTX=1.0_JPRB
+NSMTPA=2
+NSMTPB=3
+!--------------------------
+! Prognostic convection physical parameters
+!--------------------------
+TUDBU=0.5_JPRB
+TDDBU=0.5_JPRB
+TUDFR=0.0012_JPRB
+TDDFR=0.0006_JPRB
+GCVALMX=0.95_JPRB
+GCVACHI=1.E9_JPRB
+GCVBEE=0._JPRB
+GCVEEX=1._JPRB
+ECMNPI=3000._JPRB
+GFRIC=-1.0_JPRB
+GPEIPHI=1.1E-5_JPRB
+GPETAU=600._JPRB
+GPEMAX=0.004_JPRB
+GPEFDC=10._JPRB
+GRRINTE=2._JPRB
+GRRMINA=1.E-5_JPRB
+GDDBETA=2.0_JPRB
+GDDDP=10000._JPRB
+GDDFXM=1.E+5_JPRB
+GDDEVF=0.5_JPRB
+GDDWPF=0._JPRB
+TENTRD=1.E-4_JPRB
 
 !     - - - - - - - -
 !     For TKE scheme :
@@ -364,6 +429,11 @@ AGREF=0.8_JPRB
 AGREKE=5.0_JPRB
 AGRERICR=50._JPRB
 
+! Pseudo prognostic TKE scheme
+NUPTKE=0.52_JPRB
+GAMTKE=0.5_JPRB
+
+
 !     - - - - - - -
 !     For ACCVIMPGY :
 !     - - - - - - -
@@ -378,6 +448,7 @@ FENTRT=2.5_JPRB
 HCMIN=0.0_JPRB
 FQLIC=2.5_JPRB
 FNEBC=25.0_JPRB
+FEVAPC=3.5_JPRB
 
 !        1.2 Modify default values according to LECMWF
 
@@ -492,7 +563,8 @@ WRITE(UNIT=KULOUT,FMT='(&
  &,'' ARSB2   = '',E11.4,'' STTBMIN = '',E11.4,/&
  &,'' ACBRPHIM= '',E11.4,'' ALMAVE  = '',E11.4,'' RICRET  = '',E11.4,/&
  &,'' UETEPS  = '',E11.4,/&
- &,'' ABJUMIN = '',E11.4,'' RCOFLM  = '',E11.4)')&
+ &,'' AJBUMIN = '',E11.4,'' RCOFLM  = '',E11.4,&
+     &)')&
  &ADISE,ADISI,AECLS3,AECLS4,AKN,ALD,ALPHAE,ALPHAT,ECTMIN,UCWSTAR,UDECT,&
  &USHEARM,UPRETMIN,UPRETMAX,ARSCH,ARSCQ,ARSC1,ARSB2,STTBMIN,&
  &ACBRPHIM,ALMAVE,RICRET,UETEPS,AJBUMIN,RCOFLM
@@ -508,17 +580,19 @@ WRITE(UNIT=KULOUT,FMT='( '' RAUTEFR = '',E11.4   &
  &,'' RNINTR  = '',E11.4,'' RNINTS  = '',E11.4,/ &
  &,'' RQLCR   = '',E11.4,'' RQCRNS  = '',E11.4,/ &
  &,'' RQICRMIN= '',E11.4,'' RQICRMAX= '',E11.4,/ &
+ &,'' RQLCV   = '',E11.4 &
+ &,'' RQICVMIN= '',E11.4,'' RQICVMAX= '',E11.4,/ &
  &,'' RQICRT1 = '',E11.4,'' RQICRT2 = '',E11.4,/ &
  &,'' RQICRSN = '',E11.4,'' RACCEF  = '',F11.4,/ &
  &,'' RAGGEF  = '',F11.4,'' RRIMEF  = '',F11.4,/ &
  &,'' RHCRIT1 = '',F11.6,'' RHCRIT2 = '',F11.6,/ &
  &,'' RETAMIN = '',F11.6,'' RFACNSM = '',F11.6,/ &
  &,'' TFVR    = '',F11.6,'' TFVS    = '',F11.6,/ &
- &,'' GRHCMOD = '',F11.6 &
+ &,'' GRHCMOD = '',F11.6,'' RHEVAP  = '',F11.6,/ &
  &    )') &
  &RAUTEFR,RAUTEFS,RAUTSBET,RNINTR,RNINTS,RQLCR,RQCRNS,RQICRMIN,RQICRMAX, &
- &RQICRT1,RQICRT2,RQICRSN,RACCEF,RAGGEF,RRIMEF,RHCRIT1,RHCRIT2,RETAMIN, &
- &RFACNSM,TFVR,TFVS,GRHCMOD
+ &RQLCV,RQICVMIN,RQICVMAX,RQICRT1,RQICRT2,RQICRSN,RACCEF,RAGGEF,RRIMEF, &
+ &RHCRIT1,RHCRIT2,RETAMIN,RFACNSM,TFVR,TFVS,GRHCMOD,RHEVAP
 
 !     - - - - - - - - - - -
 !     For Grenier scheme :
@@ -544,10 +618,57 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
  &,'' GAMAP1  = '',F11.6,'' RKDN    = '',E11.4,/ &
  &,'' VVN     = '',F11.6,'' VVX     = '',F11.6,/ &
  &,'' FENTRT  = '',F11.6,'' HCMIN   = '',F11.6  &
- &,'' FQLIC   = '',F11.6,'' FNEBC   = '',F11.6 )')&
- & ALFX, TCTC, TVFC, GAMAP1, VVN, VVX, FENTRT, &
- & HCMIN, FQLIC, FNEBC
+ &,'' FQLIC   = '',F11.6,'' FNEBC   = '',F11.6,/ &
+ &,'' FEVAPC  = '',F11.6)')&
+ & ALFX, TCTC, TVFC, GAMAP1, RKDN, VVN, VVX, FENTRT, &
+ & HCMIN, FQLIC, FNEBC, FEVAPC
 
+
+WRITE(UNIT=KULOUT,FMT='(''  Pseudo prognostic TKE scheme  '')')
+WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &
+ &'' GAMTKE = '',E11.4)') NUPTKE,GAMTKE
+
+WRITE(KULOUT,'(/'' PIL MICROPHYSICS : '')')
+WRITE(UNIT=KULOUT,FMT='('' RAUIUSTE = '',E10.4  &
+ &,'' RAUITN = '',F8.3,'' RAUITX = '',F8.3  &
+ &,'' RDPHIC = '',F8.2   &
+ &,'' GWBFAUT = '',F5.2 &
+ &,'' RWBF1 = '',F6.2,'' RWBF2 = '',F6.2,/ &
+ &,'' SCLESPR = '',F10.1,'' SCLESPS = '',F10.1 &
+ &,'' FSPRAIN = '',F9.3,'' EFFCOLL = '',F10.5 &
+ &,'' RSMDNEBX = '',F5.2 &
+ &,'' RSMDTX = '',F5.2 &
+ &,'' NSMTPA = '',I2 &
+ &,'' NSMTPB = '',I2 &
+ &    )') &
+ &RAUIUSTE,RAUITN,RAUITX,RDPHIC,GWBFAUT,RWBF1,RWBF2,SCLESPR,SCLESPS,&
+ &FSPRAIN,EFFCOLL,RSMDNEBX,RSMDTX,NSMTPA,NSMTPB
+
+WRITE(KULOUT,'(/'' PROGNOSTIC CONVECTION '')')
+WRITE(KULOUT,&
+ &'('' TUDBU='',E16.6,'' TUDFR='',E16.6,'' TDDBU='',E16.6 &
+ &,'' TDDFR='',E16.6 &
+ &,'' GCVALMX='',G10.4,'' GCVACHI='',E16.6 &
+ &,'' GCVEEX ='',G10.4 &
+ &,'' GCVBEE ='',G10.4 &
+ &,'' ECMNPI ='',G10.4,/ &
+ &,'' GFRIC ='',G10.4 &
+ &,'' GPEIPHI ='',G10.4 &
+ &,'' GPETAU ='',G10.4 &
+ &,'' GPEMAX ='',G10.4 &
+ &,'' GPEFDC ='',G10.4 &
+ &   )') &
+ &  TUDBU,TUDFR,TDDBU,TDDFR,GCVALMX,GCVACHI,&
+ &  GCVEEX,GCVBEE, &
+ &  ECMNPI,GFRIC,&
+ &  GPEIPHI, GPETAU, GPEMAX, GPEFDC
+WRITE(KULOUT,&
+ &'('' GDDEVF='',G10.4,'' GDDWPF='',G10.4,'' GDDBETA='',G10.4,&
+ &'' GDDDP='',G10.4,'' GDDFXM='',G10.4)')&
+ & GDDEVF, GDDWPF, GDDBETA, GDDDP, GDDFXM
+WRITE(KULOUT,&
+ & '('' GRRINTE ='',G10.4,'' GRRMINA ='',G10.4&
+ & )') GRRINTE, GRRMINA
 !     ------------------------------------------------------------------
 
 !*       4.    Check consistency between logical and real namelist inputs.
@@ -564,6 +685,16 @@ IF (LMPHYS) THEN
   IF(.NOT.LCVLIS.AND.GCVPSI /= 0.0_JPRB) THEN
     WRITE(UNIT=KULOUT,FMT='(A)') 'INCONSISTENCY BETWEEN LCVLIS AND GCVPSI!...'
     CALL ABOR1('LCVLIS=F IMPLIES GCVPSI=0.!...')
+  ENDIF
+
+  IF(L3MT.AND..NOT.(QXRDEL==0.5_JPRB.AND.QXRR==0.25_JPRB)) THEN
+    WRITE(UNIT=KULOUT,FMT='(A)') 'IF L3MT IT MUST BE QXRDEL=0.5 AND QXRR=0.25!'
+    CALL ABOR1('3MT && X-R settings inconsistency')
+  ENDIF
+
+  IF(L3MT.AND.GCOMOD/=0._JPRB) THEN
+    WRITE(UNIT=KULOUT,FMT='(A)') 'IF L3MT IT MUST BE GCOMOD=0.0!'
+    CALL ABOR1('3MT && GCOMOD settings inconsistency')
   ENDIF
 
 ENDIF

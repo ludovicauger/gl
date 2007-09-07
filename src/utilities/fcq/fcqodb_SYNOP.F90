@@ -21,7 +21,7 @@ INTEGER(KIND=JPIM) :: ivnm, iflg, idsta, icln, icql, icu
 REAL(KIND=JPRB) :: zinfo, zlat, zlon
 CHARACTER(LEN=54) :: CL_CENTETE
 CHARACTER(LEN=8)  :: clindic
-CHARACTER(LEN=20) :: cdata(3)
+CHARACTER(LEN=20) :: cdata(6)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcqodb_fonction.h"

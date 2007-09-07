@@ -1,6 +1,7 @@
 MODULE YOMLUN
 
 USE PARKIND1  ,ONLY : JPIM
+USE YOMLUN_IFSAUX, ONLY : NULOUT, NULERR
 
 IMPLICIT NONE
 
@@ -10,7 +11,7 @@ SAVE
 
 !*    Logical units used by code
 
-!     NULOUT :   output unit
+!     NULOUT :   output unit (now from YOMLUN_IFSAUX)
 !     NULNAM :   unit number for namelist
 !     NCMAFL :   UNIT NUMBERS FOR OCEAN COUPLER FILES
 !     NULCL1 :   unit number for climatological fields (month before)
@@ -55,7 +56,7 @@ SAVE
 !     NSCRTCH:   unit number for Full-POS scratch file (for in-line post-proc.)
 !     NULFPOS:   unit number for Full-POS control file (end of post-processing
 !                in conf. 001 ; auxilary namelist file in conf. 927)
-!     NULERR :   unit number for comparison with reference run
+!     NULERR :   unit number for comparison with reference run (now from YOMLUN_IFSAUX)
 !     NULREF :   unit number for storing reference run
 !     NULRAD :   unit number for writing radiation diagnostics
 !     NULRTL :   unit number for reading RTLIMB coefficient files
@@ -70,7 +71,7 @@ SAVE
 !     NULTRAJHR: unit number for high resolution trajectory (option LTRAJHR)
 !     NULTRAJBG: unit number for background (option LBACKGR)
 
-INTEGER(KIND=JPIM) :: NULOUT
+!!INTEGER(KIND=JPIM) :: NULOUT
 INTEGER(KIND=JPIM) :: NULNAM
 INTEGER(KIND=JPIM) :: NCMAFL(10)
 INTEGER(KIND=JPIM) :: NPOSSH
@@ -121,7 +122,7 @@ INTEGER(KIND=JPIM) :: NULFP14
 INTEGER(KIND=JPIM) :: NULFP15
 INTEGER(KIND=JPIM) :: NULFPOS
 INTEGER(KIND=JPIM) :: NSCRTCH
-INTEGER(KIND=JPIM) :: NULERR
+!!INTEGER(KIND=JPIM) :: NULERR
 INTEGER(KIND=JPIM) :: NULREF
 INTEGER(KIND=JPIM) :: NULRAD
 INTEGER(KIND=JPIM) :: NULRTL

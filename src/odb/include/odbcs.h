@@ -42,7 +42,9 @@
 #include <sys/wait.h>
 #include <sys/types.h>
 #include <sys/socket.h>
+#if !defined(CYGWIN)
 #include <sys/socketvar.h>
+#endif
 
 #include "vparam.h"
 
@@ -52,7 +54,7 @@
 #define ODBCS_INET_ADDRSTRLEN   46    /* accomodated IPv6 address (and IPv4 for sure) */
 #define ODBCS_INFO              16    /* max general info array length */
 
-#ifdef __cplusplus
+#if defined(__cplusplus)
 extern "C" {
 #endif
 
@@ -112,7 +114,7 @@ int      Socket(int, int, int);
 pid_t    Waitpid(pid_t, int *, int);
 ssize_t  Writen(int, const void *, size_t);
 
-#ifdef __cplusplus
+#if defined(__cplusplus)
 }
 #endif
 

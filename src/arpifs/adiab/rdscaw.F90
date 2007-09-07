@@ -16,7 +16,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPRAD  , ONLY : LRADONDEM,LRADONDEM_ACTIVE
 
-#ifdef DOC
 !**** *RDSCAW  -  semi-LAgrangian scheme:
 !                 Storage of Coordinates And Weights.
 
@@ -97,8 +96,8 @@ USE YOMPRAD  , ONLY : LRADONDEM,LRADONDEM_ACTIVE
 !        Original : November 2001
 !        Modified 02-10-01 GMozdzynski support on-demand radiation comms
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib 28-Jul-2006 Porting to NEC
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -145,6 +144,13 @@ REAL(KIND=JPRB) :: FHLO3
 REAL(KIND=JPRB) :: FHLO4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!CDIR DUPLICATE(IADDR,32)
+!CDIR DUPLICATE(PLSDEPI,32)
+!CDIR DUPLICATE(PLATI,32)
+!CDIR DUPLICATE(PIPI0,32)
+!CDIR DUPLICATE(PIPI1,32)
+!CDIR DUPLICATE(PIPI2,32)
+
 !     FUNCTIONS:
 FHLO1(PD)= (1.0_JPRB-PD)*(1.0_JPRB-PD)*(1.0_JPRB+2.0_JPRB*PD)
 FHLO2(PD)= PD*PD*(3._JPRB-2.0_JPRB*PD)
@@ -160,6 +166,7 @@ IF (LHOOK) CALL DR_HOOK('RDSCAW',0,ZHOOK_HANDLE)
 DO JLAT=KGLN,KGLX
   IADDR(JLAT)=KSTABUF(JLAT)
 ENDDO
+!CDIR DU_UPDATE(IADDR)
 
 !        Coordinates and weights for bilinear interpolations.
 

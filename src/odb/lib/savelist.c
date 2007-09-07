@@ -14,11 +14,11 @@
 
    Examples: 
 
-   1) save only "an_depar@body" for any database:
+   1) save physically to disk only "an_depar@body" for any database:
 
    export ODB_SAVELIST="an_depar@body"
 
-   2) save only "an_depar@body,fg_depar@body" for database CCMA:
+   2) save physically to disk only "an_depar@body,fg_depar@body" for database CCMA:
 
    export ODB_SAVELIST_CCMA="an_depar@body,fg_depar@body"
 
@@ -85,11 +85,7 @@ ODB_savelist(const char *dbname, /* NULL or f.ex. "ECMA" */
     int envname_len = strlen("ODB_SAVELIST") + 1 + strlen(dbname) + 1;
     char *envname;
     ALLOC(envname,envname_len);
-#ifdef VPP5000
-    sprintf(envname,"ODB_SAVELIST_%s",dbname);
-#else
     snprintf(envname,envname_len,"ODB_SAVELIST_%s",dbname);
-#endif
     {
       char *env = getenv(envname);
       if (env) {

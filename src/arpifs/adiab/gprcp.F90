@@ -65,6 +65,7 @@ USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,RCPV     ,RCW      ,RCS
 USE YOM_YGFL , ONLY : YGFL, YGFLC, YQ, YL, YI, YR, YS, YG
 
 !     ------------------------------------------------------------------
+!
 
 IMPLICIT NONE
 
@@ -133,7 +134,7 @@ IF(LLGFL) THEN
       ELSEIF(IGFLTYP == 5) THEN
         IPT(INUMACT) = YGFLC(JGFL)%MP5
       ELSEIF(IGFLTYP == 9) THEN
-        IPT(INUMACT) = YGFLC(JGFL)%MP9
+        IPT(INUMACT) = YGFLC(JGFL)%MP9_PH
       ELSEIF(IGFLTYP == 101) THEN
         IPT(INUMACT) = YGFLC(JGFL)%MP_SL1
       ELSE

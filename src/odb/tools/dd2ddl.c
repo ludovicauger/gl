@@ -69,7 +69,7 @@ IsNumber(const char *p)
   return (count > 0) ? 1 : 0;
 }
 
-main(int argc, char *argv[])
+int main(int argc, char *argv[])
 {
   int debug = 0;
   FILE *fpin = stdin;
@@ -123,7 +123,7 @@ main(int argc, char *argv[])
       fprintf(stderr,
 	      "***Error[1]: No. of pools found (=%d) for table '%s' not the expected one (=%d)\n",
 	      tmp2, tmpstr, Npools);
-      exit(1);
+      return(1);
     }
     /* Read dummy (for this application) */
     for (p=0; p<tmp2; p++) { 
@@ -156,7 +156,7 @@ main(int argc, char *argv[])
 	      fprintf(stderr,
 		      "***Error[4]: End of string occurred while processing type info at '%s'\n",
 		      copy);
-	      exit(4);
+	      return(4);
 	    }
 	    x++;
 	  }
@@ -168,7 +168,7 @@ main(int argc, char *argv[])
 	      fprintf(stderr,
 		      "***Error[5]: End of string occurred while processing column info at '%s'\n",
 		      copy);
-	      exit(5);
+	      return(5);
 	    }
 	    x++;
 	  }
@@ -186,7 +186,7 @@ main(int argc, char *argv[])
 	  fprintf(stderr,
 		  "***Error[3]: Unexpected table name '%s' found while extracting column '%s'. Expected '%s'\n",
 		  tmpstr, tmpcol, table[t].name);
-	  exit(3);
+	  return(3);
 	}
 	table[t].col[c].id = ++colref;
 	table[t].col[c].name = strdup(tmpcol);
@@ -215,7 +215,7 @@ main(int argc, char *argv[])
       fprintf(stderr,
 	      "***Error[2]: Unexpected table name '%s' found. Expected '%s'\n",
 	      tmpstr, table[t].name);
-      exit(2);
+      return(2);
     } /* if (strcmp(tmpstr, table[t].name) == 0) */
   } /* for (t=0; t<Ntables; t++) */
 
@@ -333,7 +333,7 @@ main(int argc, char *argv[])
 	      fprintf(stderr,
 		      "***Error[6]: End of string occurred while processing LINK info at '%s'\n",
 		      copy);
-	      exit(6);
+	      return(6);
 	    }
 	    x++;
 	  }

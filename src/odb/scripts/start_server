@@ -19,7 +19,6 @@ if [[ -x $ODB_BINPATH/odbi_server.x ]] ; then
     args=""
   fi
   export DR_HOOK=0
-  export SCRATCH=${SCRATCH:=$(pwd)}
   logfile=$(pwd)/log.$(hostname -s).$(date +%Y%d%m_%H%M%S)
   echo "The logfile will be $logfile" >&2
   nohup $ODB_BINPATH/odbi_server.x $args >$logfile 2>&1 &

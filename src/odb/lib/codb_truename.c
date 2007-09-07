@@ -17,13 +17,11 @@ codb_truename_(const char *in,
 
   {
     char *s;
-    DECL_FTN_CHAR(in);
     DECL_FTN_CHAR(out);
 
-    ALLOC_FTN_CHAR(in);
     ALLOC_OUTPUT_FTN_CHAR(out);
 
-    s = IOtruename(p_in);
+    s = IOtruename(in, &in_len);
     rc = strlen(s);
     rc = MIN(rc, out_len);
     strncpy(p_out, s, rc);
@@ -32,7 +30,6 @@ codb_truename_(const char *in,
 
     COPY_2_FTN_CHAR(out);
     FREE_FTN_CHAR(out);
-    FREE_FTN_CHAR(in);
   }
 
   *retcode = rc;

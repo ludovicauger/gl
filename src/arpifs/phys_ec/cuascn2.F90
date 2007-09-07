@@ -1,11 +1,13 @@
 SUBROUTINE CUASCN2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
- & PGEO,     PGEOH,    PQPRCV,&
+ & PTSPHY,   PQENH,    PTENQ,&
+ & PGEO,     PGEOH,    PAP,      PAPH,     PQPRCV,&
  & pbuoh,    pwubase,  LDCUM,    KTYPE,&
  & PTU,      PQU,      PLU,&
  & PMFU,     PMFUB,&
  & PMFUS,    PMFUQ,    PMFUL,    PLUDE,    PDMFUP,&
- & KCBOT,    KCTOP,    KSTUP )  
+ & KCBOT,    KCTOP,    KSTUP, &
+ & PMFUDE_RATE )  
 
 !          THIS ROUTINE DOES THE CALCULATIONS OF THE MASS-FLUX PROFILE
 !          FOR THE SIMPLIFIED CUMULUS PARAMETERIZATION
@@ -43,11 +45,16 @@ SUBROUTINE CUASCN2 &
 
 !    INPUT PARAMETERS (REAL):
 
+!    *PTSPHY*       PHYSICS TIMESTEP                             S
+!    *PQENH*        SPECIFIC HUMIDITY ON HALF LEVELS             KG/KG 
+!    *PTENQ*        SPECIFIC HUMIDITY TENDENCY                   KG/KG/S 
 !    *PGEO*         GEOPOTENTIAL                                 M2/S2
 !    *PGEOH*        GEOPOTENTIAL ON HALF LEVELS                  M2/S2
+!    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS          PA
+!    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS          PA
 !    *PQPRCV*       CONVECTIVE PRECIPITATION CONTENT             KG/KG
 !    *PBUOH*        BUOYANCY ON HALF-LEVELS                      M/S2
-!    *PTU*          TEMPERATURE IN UPDRAFTS                        K
+!    *PTU*          TEMPERATURE IN UPDRAFTS                      K
 !    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                   KG/KG
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS             KG/KG
 
@@ -68,6 +75,7 @@ SUBROUTINE CUASCN2 &
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS             KG/(M2*S)
 !    *PLUDE*        DETRAINED LIQUID WATER                       KG/(M2*S)
 !    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS       KG/(M2*S)
+!    *PMFUDE_RATE*  UPDRAFT DETRAINMENT RATE                     KG/(M2*S)
 
 !          EXTERNALS
 !          ---------
@@ -78,6 +86,7 @@ SUBROUTINE CUASCN2 &
 !          MODIFICATIONS
 !          -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P.Lopez       01-Oct-2005 Changed entrainment/detrainment 
 
 !----------------------------------------------------------------------
 
@@ -85,7 +94,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG,     RCPD
-USE YOMCUMFS , ONLY : RDETRS, RENTRS
+USE YOECUMF2 , ONLY : ENTRPEN2, ENTRSCV2
 
 IMPLICIT NONE
 
@@ -94,13 +103,18 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEO(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQPRCV(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PBUOH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWUBASE(KLON) 
 LOGICAL           ,INTENT(INOUT) :: LDCUM(KLON) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KTYPE(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KTYPE(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQU(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLU(KLON,KLEV) 
@@ -112,25 +126,30 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLUDE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFUP(KLON,KLEV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTOP(KLON) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KCTOP(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KSTUP(KLON) 
+
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUDE_RATE(KLON,KLEV) 
 !     LOCAL SCALAR ARRAYS
 REAL(KIND=JPRB) ::  ZWU2H(KLON,KLEV) 
+REAL(KIND=JPRB) ::  ZPMID(KLON)
 
 INTEGER(KIND=JPIM) :: JK, JL, IKB, IKS
 
-REAL(KIND=JPRB) :: ZEPS, ZENT, ZDET, ZBUOF, ZC2, ZAW, ZBW, ZDZ, ZEXP
+REAL(KIND=JPRB) :: ZEPS, ZENT, ZDET, ZBUOF, ZAW, ZBW, ZDZ
+REAL(KIND=JPRB) :: ZDEL, ZEPSORG, ZRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CUASCN2',0,ZHOOK_HANDLE)
+
 !*    1.           SPECIFY PARAMETERS
 !                  ------------------
 
-IF (LHOOK) CALL DR_HOOK('CUASCN2',0,ZHOOK_HANDLE)
-ZC2=RENTRS
-ZAW=2.0_JPRB/3._JPRB
-ZBW=1.0_JPRB
+ZAW=0.5_JPRB/(1.0_JPRB+0.5_JPRB)
+ZBW=1.0_JPRB+(3._JPRB/8._JPRB)*0.506_JPRB/0.2_JPRB
+ZRG=1.0_JPRB/RG
 
 !----------------------------------------------------------------------
 
@@ -140,9 +159,11 @@ ZBW=1.0_JPRB
 DO JL=KIDIA,KFDIA
   IF(.NOT.LDCUM(JL)) THEN
     KCBOT(JL)=-1
-    PMFUB(JL)=0.0_JPRB
+    KCTOP(JL)=-1
     KTYPE(JL)=0
     KSTUP(JL)=-1
+  ELSE
+    ZPMID(JL)=0.5_JPRB*(PAPH(JL,KCTOP(JL))+PAPH(JL,KCBOT(JL)))
   ENDIF
 ENDDO
 
@@ -157,6 +178,7 @@ DO JK=1,KLEV
     PLUDE(JL,JK)=0.0_JPRB
     PDMFUP(JL,JK)=0.0_JPRB
     ZWU2H(JL,JK)=0.0_JPRB
+    PMFUDE_RATE(JL,JK)=0.0_JPRB
   ENDDO
 ENDDO
 
@@ -186,13 +208,30 @@ ENDDO
 DO JK=KLEV-1,3,-1
   DO JL=KIDIA,KFDIA
     IF (LDCUM(JL) .AND. JK < KCBOT(JL) .AND.&
-       & PMFU(JL,JK+1) > 0.0_JPRB .AND. ZWU2H(JL,JK+1) > 0.0_JPRB) THEN  
+      & PMFU(JL,JK+1) > 0.0_JPRB .AND. ZWU2H(JL,JK+1) > 0.0_JPRB) THEN  
 
       IKS=KSTUP(JL)
 
-      ZDZ  = (PGEOH(JL,JK) - PGEOH(JL,JK+1))/RG
-      ZEPS = ZC2*RG/(PGEO(JL,JK)-PGEOH(JL,IKS))+1.E-05_JPRB
+      ZDZ  = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
+      ZEPSORG = 0.0_JPRB
+
+      IF (KTYPE(JL) == 2) THEN
+        ZEPS = ENTRSCV2
+      ELSE 
+        ZEPS = ENTRPEN2
+        IF (PAP(JL,JK) > ZPMID(JL) .AND. PQENH(JL,JK+1) > 1.E-05_JPRB) THEN
+          ZEPSORG = MAX(0.0_JPRB,PTENQ(JL,JK)*PTSPHY &
+                & /(PQENH(JL,JK+1)*ZDZ*0.1_JPRB))
+        ENDIF
+      ENDIF
+
+      IF (PAPH(JL,KCBOT(JL))-PAP(JL,JK) < 1.5E+04_JPRB) ZEPS=ZEPS*2.5_JPRB
+      ZEPS = ZEPS + ZEPSORG
+      ZDEL = ZEPS
+      IF (PAP(JL,JK) <= ZPMID(JL)) ZEPS = 0.0_JPRB 
+
       ZENT = ZDZ*ZEPS
+      ZDET = ZDZ*ZDEL
 
 ! Buoyancy on full levels
 
@@ -206,28 +245,28 @@ DO JK=KLEV-1,3,-1
 ! Entrainment and detrainment according to variation of kinetic energy
 ! on the vertical.
 
-      ZEXP=RDETRS*EXP(-(PGEO(JL,JK)-PGEOH(JL,IKS))/(RG*2000._JPRB))
-      ZDET=(1.0_JPRB-ZEXP)*ZENT
-
       IF (ZWU2H(JL,JK) >= ZWU2H(JL,JK+1)) THEN
         PMFU(JL,JK) = PMFU(JL,JK+1)*(1.0_JPRB+(ZENT-ZDET)*0.5_JPRB)&
          & / (1.0_JPRB-(ZENT-ZDET)*0.5_JPRB)  
-        PLUDE(JL,JK) = ZDET*PLU(JL,JK+1)*PMFU(JL,JK+1)
+        PLUDE(JL,JK)=0.3_JPRB*ZDET*PLU(JL,JK+1)*PMFU(JL,JK+1)
+        PMFUDE_RATE(JL,JK)=PMFU(JL,JK+1)*(1.0_JPRB-ZDET*0.5_JPRB)&
+         & / (1.0_JPRB+ZDET*0.5_JPRB)
       ELSE
         IF (ZWU2H(JL,JK) > 0.0_JPRB) THEN
-          IF (ZBUOF < 0.0_JPRB) THEN
-            ZDET = ZDET + 2.E-04_JPRB*ZDZ
-          ENDIF
           PMFU(JL,JK) = PMFU(JL,JK+1)*(1.0_JPRB+(ZENT-ZDET)*0.5_JPRB)&
            & / (1.0_JPRB-(ZENT-ZDET)*0.5_JPRB)  
-          PLUDE(JL,JK) = ZDET*PLU(JL,JK+1)*PMFU(JL,JK+1)
+          PLUDE(JL,JK)=0.3_JPRB*ZDET*PLU(JL,JK+1)*PMFU(JL,JK+1)
+          PMFUDE_RATE(JL,JK)=PMFU(JL,JK+1)*(1.0_JPRB-ZDET*0.5_JPRB)&
+           & / (1.0_JPRB+ZDET*0.5_JPRB)
         ENDIF
       ENDIF
  
-      IF (PMFU(JL,JK) <= 0.0_JPRB .OR. ZWU2H(JL,JK) <= 0.0_JPRB) THEN
+      IF (PMFU(JL,JK) <= 0.0_JPRB .OR. ZWU2H(JL,JK) <= 0.0_JPRB &
+        & .OR. ZBUOF == 0.0_JPRB) THEN
         KCTOP(JL)=JK+1
         PMFU(JL,JK)=0.0_JPRB
-        PLUDE(JL,JK) = PLU(JL,JK+1)*PMFU(JL,JK+1)
+        PLUDE(JL,JK)=0.3_JPRB*ZDET*PLU(JL,JK+1)*PMFU(JL,JK+1)
+        PMFUDE_RATE(JL,JK)=PMFU(JL,JK+1)
       ENDIF
 
       PMFUS(JL,JK)=(RCPD*PTU(JL,JK)+PGEOH(JL,JK))*PMFU(JL,JK)

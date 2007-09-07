@@ -1,6 +1,6 @@
 subroutine congrad (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
- & pgolubu_inv,pgolubl_inv,pgolubu_log,pgolubl_log, &
- & ldevecs,ldsolve,LD_LGOLUB)  
+                  & kminit,pgolubu_inv,pgolubl_inv,pgolubu_log,pgolubl_log, &
+                  & ldevecs,ldsolve,LD_LGOLUB,LD_INFO_CONVERGENCE)  
 
 !-----------------------------------------------------------------------
 !   CONGRAD - Lanczos algorithm linear equation and eigenvalue solver
@@ -18,19 +18,32 @@ subroutine congrad (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !      Inputs: px           -- guess at the vector which minimizes the cost.
 !              pgrad        -- gradient of then cost function at initial 'px'.
 !              planc1       -- Initial Lanczos vector
-!              preduc       -- required reduction in gradient norm.
+!              preduc       -- required reduction in gradient norm,
+!                              or dfi-per-iteration if ld_info_convergence.
 !              pkappa       -- required precision for eigenvectors.
 !              kmaxit       -- iteration stops if number of iterations
 !                              exceeds this value.
 !              kmaxevecs    -- iteration stops when this number of eigenpairs have converged
+!              kminit       -- minimum number of iterations to be performed,
+!                              regardless of the convergence criterion.
+!                              (Note: if kminit>kmaxit then only kmaxit
+!                               iterations will be performed.)
 !              ldevecs      -- calculate eigenvectors?
 !              ldsolve      -- minimize the cost function?
-!              lgolub       -- calculate bounds on d=N - (planc1)' (J'')^-1 planc1
+!              lgolub       -- calculate bounds on d=N-(planc1)'(J'')^-1 planc1
 !                              and S=-(planc1)' log_2[(J'')^-1] planc1 /2 ?
+!              ld_info_convergence -- use information-based convergence
+!                              criterion. Convergence is deemed to have occured
+!                              when the relative change in the norm of the solution
+!                              vector n one iteration is less than preduc. (In
+!                              the un-preconditioned case, the length of the
+!                              solution vector is equal to the degrees of
+!                              freedom for signal.
 !      Outputs: px          -- improved guess at the vector which minimizes
 !                              the cost.
 !               pgrad       -- estimate of the gradient of the cost function at final 'px'.
-!               preduc      -- achieved estimated reduction in gradient norm.
+!               preduc      -- achieved estimated reduction in gradient norm,
+!                              or dfi-per-iteration
 !               pgolubu_inv -- upper bound for: N - (planc1)' (J'')^-1 planc1
 !               pgolubl_inv -- lower bound for: N - (planc1)' (J'')^-1 planc1
 !               pgolubu_log -- upper bound for: -(planc1)' log_2[(J'')^-1] planc1 /2
@@ -96,6 +109,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PREDUC
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXIT 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KMAXEVECS 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KMINIT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGOLUBU_INV 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGOLUBL_INV 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGOLUBU_LOG 
@@ -103,21 +117,23 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGOLUBL_LOG
 LOGICAL           ,INTENT(IN)    :: LDEVECS 
 LOGICAL           ,INTENT(IN)    :: LDSOLVE 
 LOGICAL           ,INTENT(IN)    :: LD_LGOLUB 
+LOGICAL           ,INTENT(IN)    :: LD_INFO_CONVERGENCE
 REAL(KIND=JPRB) :: zbeta(2:kmaxit+1),zdelta(kmaxit),zv(kmaxit+1,kmaxit+1),&
  & zbnds(kmaxit),zritz(kmaxit+1),zwork(kmaxit+1,4),ztheta(kmaxit),&
  & zqg0(kmaxit+1),zdummy, zsstwrk(2*kmaxit)  
 
 REAL(KIND=JPRB) :: Z_DLA, ZTOL
+REAL(KIND=JPRB) :: zbetad
 
 type(control_vector) ::YL_ZX0,YL_ZGRAD0,YL_ZW,YL_ZCGLWK(kmaxit+1)
 
 LOGICAL :: ll_inv_ok, ll_log_ok
 
 INTEGER(KIND=JPIM) :: i, idum, indic, ing, ingood, idprob, iter, itheta1, j, jm, imaxevecs, &
-                    & ji, istart
+                    & ji, istart, jj
 
 REAL(KIND=JPRB) ::   zbndlm, zeta, zgnorm, znorm2l1, zreqrd, ztheta1, za, &
- & zl_inv, zu_inv, zl_log, zu_log  
+ & zl_inv, zu_inv, zl_log, zu_log, zdfi, zdfi_old
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -150,6 +166,8 @@ ENDDO
 zeta  = 1e-4_JPRB
 
 zreqrd = preduc
+
+zdfi = 0.0
 
 !--- change of variable to account for scalar product and preconditioning
 
@@ -200,31 +218,51 @@ Lanczos_loop : DO
 
 !--- evaluate the Hessian applied to the latest Lanczos vector
 
-  CALL GSTATS(1918,0)
-  YL_ZW%data = YL_ZX0%data + YL_ZCGLWK(iter)%data
-  CALL GSTATS(1918,1)
+  CALL GSTATS(1233,0)
+! YL_ZW%data = YL_ZX0%data + YL_ZCGLWK(iter)%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+  do jj=1,YL_ZW%nsizel
+    YL_ZW%data(jj) = YL_ZX0%data(jj) + YL_ZCGLWK(iter)%data(jj)
+  enddo
+!$OMP END PARALLEL DO
+  CALL GSTATS(1233,1)
 
   if (LMPCGL) call precond(YL_ZW,-2)
 
   if (NCONF == 131) then
-    CALL GSTATS(1918,0)
-    YL_ZW%data = YL_ZW%data * YRSCALPSQRT%data
-    CALL GSTATS(1918,1)
+    CALL GSTATS(1233,0)
+!   YL_ZW%data = YL_ZW%data * YRSCALPSQRT%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+    do jj=1,YL_ZW%nsizel
+      YL_ZW%data(jj) = YL_ZW%data(jj) * YRSCALPSQRT%data(jj)
+    enddo
+!$OMP END PARALLEL DO
+    CALL GSTATS(1233,1)
     idum = -999
     indic = 4
     call sim4d(indic,idum,YL_ZW,zdummy,YD_PGRAD,iter)
-    CALL GSTATS(1918,0)
-    YD_PGRAD%data = 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
-    CALL GSTATS(1918,1)
+    CALL GSTATS(1233,0)
+!   YD_PGRAD%data = 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+    do jj=1,YD_PGRAD%nsizel
+      YD_PGRAD%data(jj) = 0.5_JPRB * YD_PGRAD%data(jj) * YSCALPSQRT%data(jj)
+    enddo
+!$OMP END PARALLEL DO
+    CALL GSTATS(1233,1)
   else
     call OPK (YL_ZW,YD_PGRAD)
   endif
 
   if (LMPCGL) call precond(YD_PGRAD,-2)
 
-  CALL GSTATS(1918,0)
-  YD_PGRAD%data = YD_PGRAD%data - YL_ZGRAD0%data
-  CALL GSTATS(1918,1)
+  CALL GSTATS(1233,0)
+! YD_PGRAD%data = YD_PGRAD%data - YL_ZGRAD0%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+  do jj=1,YD_PGRAD%nsizel
+    YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - YL_ZGRAD0%data(jj)
+  enddo
+!$OMP END PARALLEL DO
+  CALL GSTATS(1233,1)
 
 !--- calculate zdelta
 
@@ -238,27 +276,53 @@ Lanczos_loop : DO
 
 !--- Calculate the new Lanczos vector (This is the Lanczos recurrence)
 
-  CALL GSTATS(1918,0)
-  YD_PGRAD%data = YD_PGRAD%data - zdelta(iter) * YL_ZCGLWK(iter)%data
+  CALL GSTATS(1233,0)
+! YD_PGRAD%data = YD_PGRAD%data - zdelta(iter) * YL_ZCGLWK(iter)%data
+! if (iter > 1) YD_PGRAD%data = YD_PGRAD%data -zbeta(iter) * YL_ZCGLWK(iter-1)%data
+  if(iter <= 1 ) then
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+    do jj=1,YD_PGRAD%nsizel
+      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - zdelta(iter) * YL_ZCGLWK(iter)%data(jj)
+    enddo
+!$OMP END PARALLEL DO
+  else
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+    do jj=1,YD_PGRAD%nsizel
+      YD_PGRAD%data(jj) = (YD_PGRAD%data(jj) - zdelta(iter) * YL_ZCGLWK(iter)%data(jj)) &
+                        &  - zbeta(iter)  * YL_ZCGLWK(iter-1)%data(jj)
+    enddo
+!$OMP END PARALLEL DO
+  endif
+  CALL GSTATS(1233,1)
 
-  if (iter > 1) YD_PGRAD%data = YD_PGRAD%data -zbeta(iter) * YL_ZCGLWK(iter-1)%data
-  CALL GSTATS(1918,1)
 
 !--- orthonormalize gradient against previous gradients
 
   do jm=iter,1,-1
     Z_DLA = DOT_PRODUCT(YD_PGRAD,YL_ZCGLWK(jm))
 
-    CALL GSTATS(1918,0)
-    YD_PGRAD%data = YD_PGRAD%data - Z_DLA*YL_ZCGLWK(jm)%data
-    CALL GSTATS(1918,1)
+    CALL GSTATS(1233,0)
+!   YD_PGRAD%data = YD_PGRAD%data - Z_DLA*YL_ZCGLWK(jm)%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+    do jj=1,YD_PGRAD%nsizel
+      YD_PGRAD%data(jj) = YD_PGRAD%data(jj) - Z_DLA*YL_ZCGLWK(jm)%data(jj)
+    enddo
+!$OMP END PARALLEL DO
+    CALL GSTATS(1233,1)
   enddo
 
   zbeta(iter+1) = SQRT(DOT_PRODUCT(YD_PGRAD,YD_PGRAD))
 
-  CALL GSTATS(1918,0)
-  YL_ZCGLWK(iter+1)%data = YD_PGRAD%data / zbeta(iter+1)
-  CALL GSTATS(1918,1)
+  CALL GSTATS(1233,0)
+! YL_ZCGLWK(iter+1)%data = YD_PGRAD%data / zbeta(iter+1)
+! zbetad=1.0_JPRB/zbeta(iter+1)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+  do jj=1,YD_PGRAD%nsizel
+!   YL_ZCGLWK(iter+1)%data(jj) = YD_PGRAD%data(jj) * zbetad
+    YL_ZCGLWK(iter+1)%data(jj) = YD_PGRAD%data(jj) / zbeta(iter+1)
+  enddo
+!$OMP END PARALLEL DO
+  CALL GSTATS(1233,1)
 
   zqg0(iter+1) = DOT_PRODUCT (YL_ZCGLWK(iter+1),YL_ZGRAD0)
 
@@ -271,89 +335,150 @@ Lanczos_loop : DO
 
     call ptsv
 
-    CALL GSTATS(1918,0)
-    if (L_CHECK_GRADIENT) then
-      YD_PX = YL_ZX0
-    endif
-    YL_ZW%data = YL_ZGRAD0%data + (zbeta(iter+1)*zwork(iter,3))*YL_ZCGLWK(iter+1)%data
-    CALL GSTATS(1918,1)
-
     if (MOD(iter,2)==0) then
       istart=1
     else
       istart=2
     endif
 
-    CALL GSTATS(1231,0)
+    if (L_CHECK_GRADIENT .or. .not.ld_info_convergence) then
+      CALL GSTATS(1233,0)
+      YD_PX = YL_ZX0
+!     YL_ZW%data = YL_ZGRAD0%data + (zbeta(iter+1)*zwork(iter,3))*YL_ZCGLWK(iter+1)%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+      do jj=1,YL_ZW%nsizel
+        YL_ZW%data(jj) = YL_ZGRAD0%data(jj) + (zbeta(iter+1)*zwork(iter,3))*YL_ZCGLWK(iter+1)%data(jj)
+      enddo
+!$OMP END PARALLEL DO
+      CALL GSTATS(1233,1)
+
+
+      CALL GSTATS(1231,0)
 !$OMP PARALLEL PRIVATE(j,ji) IF(L_OPENMP_CV)
 
-    if (istart==2) then
-!$OMP DO SCHEDULE(STATIC)
-      do ji=1,YL_ZW%nsizel
-        YL_ZW%data(ji) = YL_ZW%data(ji) - YL_ZCGLWK(1)%data(ji)*zqg0(1)
-        if (L_CHECK_GRADIENT) then
+      if (istart==2) then
+!$OMP DO SCHEDULE(STATIC) 
+        do ji=1,YL_ZW%nsizel
+          YL_ZW%data(ji) = YL_ZW%data(ji) - YL_ZCGLWK(1)%data(ji)*zqg0(1)
           YD_PX%data(ji)  = YD_PX%data(ji) + YL_ZCGLWK(1)%data(ji)*zwork(1,3)
-        endif
-      enddo
+        enddo
 !$OMP END DO NOWAIT
 !     Warning: NOWAIT is correct here for STATIC scheduling only.
-    endif
-    do j=istart,iter-1,2
-!$OMP DO SCHEDULE(STATIC)
-      do ji=1,YL_ZW%nsizel
-        if (L_CHECK_GRADIENT) then
-          YD_PX%data(ji)    = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
-                      &                      + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
-        endif
-        YL_ZW%data(ji) = YL_ZW%data(ji) - YL_ZCGLWK(j  )%data(ji)*zqg0(j  ) &
-                      &                 - YL_ZCGLWK(j+1)%data(ji)*zqg0(j+1)
-      enddo
-!$OMP END DO NOWAIT
-!     Warning: NOWAIT is correct here for STATIC scheduling only.
-    enddo
-!$OMP END PARALLEL
-    CALL GSTATS(1231,1)
-
-    if (LMPCGL) then
-      if (L_CHECK_GRADIENT) then
-        call precond(YD_PX,-2)
       endif
-      call precond(YL_ZW,+2)
-    endif
+      do j=istart,iter-1,2
+!$OMP DO SCHEDULE(STATIC)
+        do ji=1,YL_ZW%nsizel
+          YD_PX%data(ji) = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
+                      &                   + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
+          YL_ZW%data(ji) = YL_ZW%data(ji) - YL_ZCGLWK(j  )%data(ji)*zqg0(j  ) &
+                        &                 - YL_ZCGLWK(j+1)%data(ji)*zqg0(j+1)
+        enddo
+!$OMP END DO NOWAIT
+!     Warning: NOWAIT is correct here for STATIC scheduling only.
+      enddo
+!$OMP END PARALLEL
+      CALL GSTATS(1231,1)
 
-    preduc = SQRT(DOT_PRODUCT(YL_ZW,YL_ZW))
-    write (NULOUT,'('' GREPMIN: Iteration '',I4,'' : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
+      if (LMPCGL) then
+        if (L_CHECK_GRADIENT) then
+          call precond(YD_PX,-2)
+        endif
+        call precond(YL_ZW,+2)
+      endif
+
+      preduc = SQRT(DOT_PRODUCT(YL_ZW,YL_ZW))
+      write (NULOUT, &
+     &'('' GREPMIN: Iteration '',I4,'' : Estimated gradient norm='',1X,E22.16,1X,Z17)') &
      & iter, preduc, preduc  
 
-    if (L_CHECK_GRADIENT) then
-      CALL GSTATS(1918,0)
-      YD_PX%data = YD_PX%data * YRSCALPSQRT%data
-      CALL GSTATS(1918,1)
-      idum = -999
-      indic = 4
-      call sim4d(indic,idum,YD_PX,zdummy,YD_PGRAD,iter)
-      CALL GSTATS(1918,0)
-      YD_PGRAD%data = YL_ZW%data - 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
-      CALL GSTATS(1918,1)
+      if (L_CHECK_GRADIENT) then
+        CALL GSTATS(1233,0)
+!       YD_PX%data = YD_PX%data * YRSCALPSQRT%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+        do jj=1,YD_PX%nsizel
+          YD_PX%data(jj) = YD_PX%data(jj) * YRSCALPSQRT%data(jj)
+        enddo
+!$OMP END PARALLEL DO
+        CALL GSTATS(1233,1)
+        idum = -999
+        indic = 4
+        call sim4d(indic,idum,YD_PX,zdummy,YD_PGRAD,iter)
+        CALL GSTATS(1233,0)
+!       YD_PGRAD%data = YL_ZW%data - 0.5_JPRB * YD_PGRAD%data * YSCALPSQRT%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+        do jj=1,YD_PGRAD%nsizel
+          YD_PGRAD%data(jj) = YL_ZW%data(jj) - 0.5_JPRB * YD_PGRAD%data(jj) * YSCALPSQRT%data(jj)
+        enddo
+!$OMP END PARALLEL DO
+        CALL GSTATS(1233,1)
 
-      ztol=SQRT(DOT_PRODUCT(YD_PGRAD,YD_PGRAD))/preduc
-      write (NULOUT,*) 'Relative accuracy of gradient is : ',ztol
+        ztol=SQRT(DOT_PRODUCT(YD_PGRAD,YD_PGRAD))/preduc
+        write (NULOUT,*) 'Relative accuracy of gradient is : ',ztol
 
-      if (ztol>RTOL_CHECK_GRADIENT) then
-        CALL WRITE_CTLVEC_GRIB ('gradient_error',YD_PGRAD)
-        CALL ABOR1 ('Gradient Error Exceeds Tolerance')
+        if (ztol>RTOL_CHECK_GRADIENT) then
+          CALL WRITE_CTLVEC_GRIB ('gradient_error',YD_PGRAD)
+          CALL ABOR1 ('Gradient Error Exceeds Tolerance')
+        endif
       endif
+
+      preduc = preduc/zgnorm
+      write (NULOUT,*) 'Estimated reduction in norm of gradient is: ',preduc
     endif
 
-    preduc = preduc/zgnorm
-    write (NULOUT,*) 'Estimated reduction in norm of gradient is: ',preduc
+!--- Information-based convergence criterion. Here, we should really measure the
+!--- change in length of the solution vector in the un-preconditioned metric.
+!--- But,that would require an extra expensive call to the preconditioner.
+
+    if (ld_info_convergence) then
+      CALL GSTATS(1233,0)
+!     YD_PX%data = 0.0
+!$OMP DO SCHEDULE(STATIC) PRIVATE(ji)
+      do ji=1,YD_PX%nsizel
+        YD_PX%data(ji) = 0.0
+      enddo
+!$OMP END DO
+      CALL GSTATS(1233,1)
+      CALL GSTATS(1231,0)
+!$OMP PARALLEL PRIVATE(j,ji) IF(L_OPENMP_CV)
+      if (istart==2) then
+!$OMP DO SCHEDULE(STATIC)
+        do ji=1,YD_PX%nsizel
+          YD_PX%data(ji)  = YD_PX%data(ji) + YL_ZCGLWK(1)%data(ji)*zwork(1,3)
+        enddo
+!$OMP END DO NOWAIT
+!     Warning: NOWAIT is correct here for STATIC scheduling only.
+      endif
+      do j=istart,iter-1,2
+!$OMP DO SCHEDULE(STATIC)
+        do ji=1,YD_PX%nsizel
+          YD_PX%data(ji)    = YD_PX%data(ji) + YL_ZCGLWK(j  )%data(ji) * zwork(j  ,3) &
+                      &                      + YL_ZCGLWK(j+1)%data(ji) * zwork(j+1,3)
+        enddo
+!$OMP END DO NOWAIT
+!     Warning: NOWAIT is correct here for STATIC scheduling only.
+      enddo
+!$OMP END PARALLEL
+      CALL GSTATS(1231,1)
+
+      zdfi_old = zdfi
+      zdfi = 0.5*DOT_PRODUCT(YD_PX,YD_PX)
+      preduc = (zdfi - zdfi_old)/zdfi
+
+      write (NULOUT, &
+     &'('' GREPMIN: Iter '',I4,'' Control vector norm**2='',1X,E22.16,1X,Z17)') &
+     & iter, zdfi, zdfi
+
+      write (NULOUT, &
+     &'('' GREPMIN: Iter '',I4,'' Relative info increase='',1X,E22.16)') &
+     & iter, preduc
+    endif
   else
     preduc = 1.0_JPRB
   endif
 
 !--- determine eigenvalues and eigenvectors of the tri-diagonal problem
 
-  CALL GSTATS(1918,0)
+  CALL GSTATS(1233,0)
   zwork(1:iter  ,4) = zdelta(1:iter)
   zwork(1:iter-1,1) = zbeta (2:iter)
 
@@ -372,7 +497,7 @@ Lanczos_loop : DO
   zbndlm = zeta*zritz(iter)
 
   zbnds(1:iter) = abs(zbeta(iter+1)*zv(iter,1:iter))
-  CALL GSTATS(1918,1)
+  CALL GSTATS(1233,1)
   write (NULOUT,*) 'congrad: error bounds are: ',zbnds(1:iter)
 
 !--- Check for exploding or negative Ritz values
@@ -432,7 +557,8 @@ Lanczos_loop : DO
   write (NULOUT,*) 'congrad: End of iteration: ',iter
   write (NULOUT,'(/)')
 
-  if (iter >= kmaxit .or. preduc <= zreqrd) EXIT Lanczos_loop
+  if (iter >= kmaxit .or. (preduc <= zreqrd .and. iter >= kminit)) &
+    & EXIT Lanczos_loop
 
 !--- count how many eigenpairs have converged to PKAPPA precision and have eigenvalue > xmin_ritz (which is 1 by default)
 !--- (For the analysis, all eigenvalues should be >1. For the singular vector calculation,
@@ -465,11 +591,17 @@ write (NULOUT,*)'Summary of Lanczos iteration:'
 write (NULOUT,*) '   Number of iterations performed: ',iter
 if (ldsolve) then
   write (NULOUT,*) '   Maximum allowed number of iterations: ',kmaxit
-  write (NULOUT,*) '   Required reduction in norm of gradient: ',zreqrd
-  write (NULOUT,*) '   Achieved reduction in norm of gradient: ',preduc
+  write (NULOUT,*) '   Minimum allowed number of iterations: ',kminit
+  if (ld_info_convergence) then
+    write (NULOUT,*) '   Required relative dfi change per iteration: ',zreqrd
+    write (NULOUT,*) '   Achieved relative dfi change per iteration: ',preduc
+  else
+    write (NULOUT,*) '   Required reduction in norm of gradient: ',zreqrd
+    write (NULOUT,*) '   Achieved reduction in norm of gradient: ',preduc
+  endif
   if (preduc > zreqrd) then
     write (NULOUT,*)&
-     & '   *** Failed to achieve required reduction in gradient ***'  
+     & '   *** Failed to meet convergence criterion ***'  
   endif
   write (NULOUT,*) '   Number of sufficiently-converged eigenpairs: ',imaxevecs
 endif
@@ -602,10 +734,15 @@ if (ldsolve) then
 
   call ptsv
 
-CALL GSTATS(1918,0)
+CALL GSTATS(1233,0)
   YD_PX = YL_ZX0
-  YD_PGRAD%data = YL_ZGRAD0%data + zbeta(iter+1)*YL_ZCGLWK(iter+1)%data*zwork(iter,3)
-CALL GSTATS(1918,1)
+! YD_PGRAD%data = YL_ZGRAD0%data + zbeta(iter+1)*YL_ZCGLWK(iter+1)%data*zwork(iter,3)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+  do jj=1,YD_PGRAD%nsizel
+    YD_PGRAD%data(jj) = YL_ZGRAD0%data(jj) + zbeta(iter+1)*YL_ZCGLWK(iter+1)%data(jj)*zwork(iter,3)
+  enddo
+!$OMP END PARALLEL DO
+CALL GSTATS(1233,1)
   
   if (MOD(iter,2)==0) then
     istart=1
@@ -657,10 +794,16 @@ if (LMPCGL) then
   call precond(YD_PGRAD,+2)
 endif
 
-CALL GSTATS(1918,0)
-YD_PGRAD%data = 2.0_JPRB*YD_PGRAD%data*YRSCALPSQRT%data
-YD_PX%data    =       YD_PX   %data*YRSCALPSQRT%data
-CALL GSTATS(1918,1)
+CALL GSTATS(1233,0)
+! YD_PGRAD%data = 2.0_JPRB*YD_PGRAD%data*YRSCALPSQRT%data
+! YD_PX%data    =       YD_PX   %data*YRSCALPSQRT%data
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jj)
+  do jj=1,YD_PGRAD%nsizel
+    YD_PGRAD%data(jj) = 2.0_JPRB*YD_PGRAD%data(jj)*YRSCALPSQRT%data(jj)
+    YD_PX%data(jj)    = YD_PX%data(jj)*YRSCALPSQRT%data(jj)
+  enddo
+!$OMP END PARALLEL DO
+CALL GSTATS(1233,1)
 
 !--- close files, etc.
 

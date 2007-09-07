@@ -2,6 +2,7 @@
 #include "ioassign.h"
 #include <sys/types.h>
 #include <sys/stat.h>
+#include "memmap.h"
 
 static int  /* Borrowed from filesize.c */
 filesize_by_fp(FILE *fp, const char *path)
@@ -22,6 +23,22 @@ filesize_by_fp(FILE *fp, const char *path)
   return file_size;
 }
 
+static char *preferred_DBNAME = NULL;
+
+void 
+preferred_dbname_ioassign_(const char *dbname
+			   /* Hidden arguments */
+			   , int dbname_len)
+{
+  if (dbname && dbname_len > 0) {
+    DECL_FTN_CHAR(dbname);
+    ALLOC_FTN_CHAR(dbname);
+    if (preferred_DBNAME) FREE(preferred_DBNAME);
+    preferred_DBNAME = STRDUP(p_dbname);
+    FREE_FTN_CHAR(dbname);
+  }
+}
+
 static char *incore_data = NULL;
 static int   len_incore_data = 0;
 
@@ -34,17 +51,71 @@ get_incore_ioassign_(char         data[],
   if (first_time) {
     FILE *fp = NULL;
     char *IOASSIGN = getenv("IOASSIGN");
+    int allok = 0;
     if (!IOASSIGN) IOASSIGN = "IOASSIGN";
     fp = fopen(IOASSIGN, "r");
+    if (!fp && preferred_DBNAME) {
+      /* Try to find suitable IOASSIGN under preferred database directory */
+      /* When found, use that as IOASSIGN-file */
+      char *path, *env;
+      const char base[] = "ODB_SRCPATH";
+      int baselen = strlen(base);
+      int len = baselen + 1 + strlen(preferred_DBNAME) + 1;
+      ALLOC(env,len);
+      snprintf(env,len,"%s_%s",base,preferred_DBNAME);
+      path = getenv(env);
+      FREE(env);
+      if (!path) path = getenv(base);
+      if (path) {
+	/* path is now either $ODB_SRCPATH_<dbname> or $ODB_SRCPATH */
+	const char also[] = "IOASSIGN";
+	int alsolen = strlen(also);
+	char *file;
+	len = strlen(path) + 1 + strlen(preferred_DBNAME) + 1 + alsolen + 1;
+	ALLOC(file,len);
+	/* Check for <path>/<dbname>.IOASSIGN */
+	snprintf(file,len,"%s/%s.%s",path,preferred_DBNAME,also);
+	fp = fopen(file, "r");
+	if (!fp) {
+	  /* Check for <path>/IOASSIGN */
+	  snprintf(file,len,"%s/%s",path,also);
+	  fp = fopen(file, "r");
+	  if (!fp) {
+	    /* Check for <path>/IOASSIGN.<dbname> */
+	    snprintf(file,len,"%s/%s.%s",path,also,preferred_DBNAME);
+	    fp = fopen(file, "r");
+	  } /* if (!fp) */
+	} /* if (!fp) */
+	if (fp) {
+	  IOASSIGN = file;
+	  allok = 1;
+	}
+	else {
+	  FREE(file);
+	}
+      } /* if (path) */
+    } /* if (!fp && preferred_DBNAME) */
+
     if (fp) {
       int nread = 0;
-      len_incore_data = filesize_by_fp(fp, IOASSIGN);
+      int fd = fileno(fp);
+      memmap_t *m = memmap_open_read(fd, NULL, NULL); /* see ifsaux/support/memmap.c */
       FREE(incore_data);
-      ALLOC(incore_data,len_incore_data+1);
-      nread = fread(incore_data, sizeof(*incore_data), len_incore_data, fp);
+      if (m) { /* memory mapped I/O : uses mmap() */
+	len_incore_data = (int)m->len;
+	ALLOC(incore_data,len_incore_data+1);
+	memcpy(incore_data, m->buf, len_incore_data * sizeof(*incore_data));
+	(void) memmap_close(m);
+      }
+      else {
+	len_incore_data = filesize_by_fp(fp, IOASSIGN);
+	ALLOC(incore_data,len_incore_data+1);
+	nread = fread(incore_data, sizeof(*incore_data), len_incore_data, fp);
+	/* An overkill ? if (nread != len_incore_data) then abort ? */
+      }
       incore_data[len_incore_data] = '\0';
-      /* An overkill ? if (nread != len_incore_data) then abort ? */
       fclose(fp);
+      if (allok) FREE(IOASSIGN);
     }
     first_time = 0;
   }
@@ -153,8 +224,8 @@ IOassign_read(const char  *IOASSIGN,
       }
 
       ioassign->hash = IOassign_hash(file);
-      ioassign->filename  = IOstrdup(file);
-      ioassign->aliasname = IOstrdup(alias);
+      ioassign->filename  = IOstrdup(file, NULL);
+      ioassign->aliasname = IOstrdup(alias, NULL);
       
       s = strchr(oneline,'|');
       if (s) ioassign->pipecmd = STRDUP(s+1);
@@ -309,8 +380,8 @@ IOassign_read_incore(const char  *IOASSIGN,
       }
 
       ioassign->hash = IOassign_hash(file);
-      ioassign->filename  = IOstrdup(file);
-      ioassign->aliasname = IOstrdup(alias);
+      ioassign->filename  = IOstrdup(file, NULL);
+      ioassign->aliasname = IOstrdup(alias, NULL);
       
       s = strchr(oneline,'|');
       if (s) ioassign->pipecmd = STRDUP(s+1);

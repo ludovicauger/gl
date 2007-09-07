@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS HOT NOSTRICT
+#endif
 SUBROUTINE SRTM_REFTRA &
  & ( KLEV  , KMODTS, &
  &   LDRTCHK, &
@@ -79,10 +82,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGG(JPLAY)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRMUZ 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAU(JPLAY) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PW(JPLAY) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREF(JPLAY) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREFD(JPLAY) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRA(JPLAY) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRAD(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREF(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PREFD(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRA(JPLAY) 
+REAL(KIND=JPRB)   ,INTENT(INOUT)   :: PTRAD(JPLAY) 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JK
@@ -94,11 +97,12 @@ REAL(KIND=JPRB) :: ZG, ZG3, ZGAMMA1, ZGAMMA2, ZGAMMA3, ZGAMMA4, ZGT
 REAL(KIND=JPRB) :: ZR1, ZR2, ZR3, ZR4, ZR5, ZRK, ZRK2, ZRKG, ZRM1, ZRP, ZRP1, ZRPP
 REAL(KIND=JPRB) :: ZSR3, ZT1, ZT2, ZT3, ZT4, ZT5, ZTO1
 REAL(KIND=JPRB) :: ZW, ZWCRIT, ZWO
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE,EXP500,ZTEMP
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SRTM_REFTRA',0,ZHOOK_HANDLE)
+EXP500=EXP(500.0_JPRB)
 ZSR3=SQRT(3._JPRB)
 ZWCRIT=0.9995_JPRB
 KMODTS=2
@@ -144,6 +148,8 @@ DO JK=1,KLEV
     
 !-- RECOMPUTE ORIGINAL S.S.A. TO TEST FOR CONSERVATIVE SOLUTION
     ZWO= ZW / (1._JPRB - (1._JPRB - ZW) * (ZG / (1._JPRB - ZG))**2)
+!   ZTEMP=(1._JPRB - ZG)**2
+!   ZWO= ZW*ZTEMP/ (ZTEMP - (1._JPRB - ZW)*(ZG **2))
     
     IF (ZWO >= ZWCRIT) THEN
 !!-- conservative scattering
@@ -158,12 +164,13 @@ DO JK=1,KLEV
 
       ZE1 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
       ZE2 = EXP ( - ZE1 )
-      PREF(JK) = (ZGT - ZA1 * (1._JPRB - ZE2)) / (1._JPRB + ZGT)
+      ZTEMP=1.0_JPRB/(1._JPRB + ZGT)
+      PREF(JK) = (ZGT - ZA1 * (1._JPRB - ZE2)) *ZTEMP
       PTRA(JK) = 1._JPRB - PREF(JK)
 
 ! isotropic incidence
 
-      PREFD(JK) = ZGT / (1._JPRB + ZGT)
+      PREFD(JK) = ZGT *ZTEMP
       PTRAD(JK) = 1._JPRB - PREFD(JK)        
 
 !      if (NDBUG < 2) then
@@ -199,16 +206,29 @@ DO JK=1,KLEV
         
 !-- Homogeneous reflectance and transmittance
 
-      ZE1 = MIN ( ZRK * ZTO1, 500._JPRB)
-      ZE2 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
-
-      ZEP1 = EXP( ZE1 )
-!      ZEM1 = EXP(-ZE1 )
+      IF(ZRK * ZTO1 > 500._JPRB)THEN
+        ZEP1=EXP500
+      ELSE
+        ZEP1=EXP(ZRK * ZTO1)
+      ENDIF
       ZEM1=1.0_JPRB/ZEP1
-
-      ZEP2 = EXP( ZE2 )
-!      ZEM2 = EXP(-ZE2 )
+      IF(ZTO1 > 500._JPRB*PRMUZ)THEN
+        ZEP2=EXP500
+      ELSE
+        ZEP2=EXP(ZTO1 / PRMUZ)
+      ENDIF
       ZEM2=1.0_JPRB/ZEP2
+
+!     ZE1 = MIN ( ZRK * ZTO1, 500._JPRB)
+!     ZE2 = MIN ( ZTO1 / PRMUZ , 500._JPRB)
+
+!     ZEP1 = EXP( ZE1 )
+!      ZEM1 = EXP(-ZE1 )
+!     ZEM1=1.0_JPRB/ZEP1
+
+!     ZEP2 = EXP( ZE2 )
+!      ZEM2 = EXP(-ZE2 )
+!     ZEM2=1.0_JPRB/ZEP2
 
 ! collimated beam
 

@@ -1,6 +1,7 @@
 SUBROUTINE CPUTQY ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
  !  Variables 2D Input
- & PTENDH, PTENDQ, PTENDQI, PTENDQL, PTENDQR, PTENDQS, PTENDU, PTENDV,&
+ & PTENDH, PTENDQ, PTENDQI, PTENDQL, PTENDQR, PTENDQS,&
+ & PTENDPTKE, PTENDU, PTENDV,&
  & PTENDTKE, PTENDT, &
  & PCP9, PDELP9, PTT9, PUT9, PVT9,&
  !  Variables 2D In/Out
@@ -25,6 +26,7 @@ SUBROUTINE CPUTQY ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !       PTENDQL ( IDEM ) : TENDANCE DE L'EAU LIQUIDE
 !       PTENDQR ( IDEM ) : TENDANCE DE L'EAU PRECIPITANTE LIQUIDE
 !       PTENDQS ( IDEM ) : TENDANCE DE L'EAU PRECIPITANTE SOLIDE
+!       PTENDPTKE ( IDEM ) : TENDANCE DU TKE
 !       PTENDU, PTENDV (KPROMA,KFLEV) : TENDANCE DU VENT
 !       PTENDTKE : TENDANCE DE L'ENERGIE KINETIQUE TURB.
 !       PTENDT   : TENDANCE DE LA TEMPERATURE SI ON N'UTILISE PAS
@@ -54,14 +56,22 @@ SUBROUTINE CPUTQY ( KPROMA, KSTART, KPROF, KFLEV, PDT,&
 !      07/10/04 Modification par F. Bouyssel (Lopez Ql/Qi/Qr prog. scheme)
 !      25/01/06 Modification par F. Bouyssel (PTENDQS, PQST1)
 !      01/06/06 Modification par B. Sass (PTENDTKE,PTKET1,PTENDT) 
+!      30/10/06 Modification par F. Bouyssel (Bug correction found by M.Bellus)
+!      02/10/06 Modification par M. Bellus (PTENDPTKE,LPTKE,L3MT,LSTRAPRO);
+!               + corrected bug in ZTDCP comp. (missing snow, rain parts)
+!      01/02/07 Modification par M.Janousek (ALARO pTKE is not *Dt, adding
+!               pTKE tendency to T and enthalpy diss.flux)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,RCS
-USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD, LECT
+USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD, LECT      ,&
+ & LPTKE     ,L3MT   ,LSTRAPRO
 USE YHLOPTION, ONLY : LHL, LHLTEND
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -76,6 +86,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQI(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDQS(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDPTKE(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDU(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDTKE(KPROMA,KFLEV)
@@ -96,16 +107,28 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKET1(KPROMA,KFLEV)
 
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZCPF, ZDEC, ZFLAG, ZH9, ZRDT, ZRRG, ZTDCP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LLPREC, LLTKE
+
+!-----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPUTQY',0,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------
+
 !  ------------------------------------------------------------
 !   1. CALCUL DE L'EVOLUTION DU VENT , DE Q ET DE LA TEMPERATURE
 !  ------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPUTQY',0,ZHOOK_HANDLE)
+LLPREC=LPROCLD.OR.L3MT.OR.LSTRAPRO
+LLTKE=LECT.OR.LHL
+
 IF (PDT <= 0.0_JPRB) THEN
   ZFLAG=0.0_JPRB
   ZRDT= 0.0_JPRB
@@ -135,13 +158,20 @@ DO JLEV = 1, KFLEV
        & (RCS  - RCPD)* PTENDQI(JROF,JLEV)  
     ENDIF
 
-    IF (LCONDWT .AND. LPROCLD) THEN
+    IF (LLPREC) THEN
       PQRT1(JROF,JLEV)=PQRT1(JROF,JLEV) + PDT*PTENDQR(JROF,JLEV)
       PQST1(JROF,JLEV)=PQST1(JROF,JLEV) + PDT*PTENDQS(JROF,JLEV)
+      ZTDCP = ZTDCP + (RCW  - RCPD)* PTENDQR(JROF,JLEV) +&
+       & (RCS  - RCPD)* PTENDQS(JROF,JLEV)  
     ENDIF
 
-    IF ((LECT).OR.(LHL)) THEN
+    IF (LLTKE) THEN
       PTKET1(JROF,JLEV)=PTKET1(JROF,JLEV) + PDT*PTENDTKE(JROF,JLEV)
+    ENDIF
+
+    IF (LPTKE) THEN
+      ! ALARO-0 pTKE
+      PTKET1(JROF,JLEV)=PTKET1(JROF,JLEV) + PDT*PTENDPTKE(JROF,JLEV)
     ENDIF
 
     IF( (LHL).AND.(LHLTEND) ) THEN
@@ -149,7 +179,7 @@ DO JLEV = 1, KFLEV
 !     HIRLAM CASE WHEN PROCESS ACCUMULATION OF TENDENCIES IS ACTIVE.
 
       PTT1(JROF,JLEV) = PTT1(JROF,JLEV) + PDT*PTENDT(JROF,JLEV)
-!
+
     ELSE
 
 !      NORMAL CASE
@@ -162,13 +192,22 @@ DO JLEV = 1, KFLEV
       ZH9 = PCP9(JROF,JLEV) * PTT9(JROF,JLEV)
 
       PTT1(JROF,JLEV) = PTT1(JROF,JLEV) + ( ZCPF * ( ZH9 - ZDEC &
-      & + PDT * PTENDH(JROF,JLEV) ) - PTT9(JROF,JLEV) ) * ZFLAG  
+      & + PDT * PTENDH(JROF,JLEV) ) - PTT9(JROF,JLEV) ) * ZFLAG
       PFDIS(JROF,JLEV)= PFDIS(JROF,JLEV-1)+ ZRDT*ZRRG*PDELP9(JROF,JLEV)*ZDEC
+
+      IF (LPTKE) THEN
+        PTT1(JROF,JLEV) = PTT1(JROF,JLEV) - &
+           & ZCPF * PDT * PTENDPTKE(JROF,JLEV) * ZFLAG
+        PFDIS(JROF,JLEV)= PFDIS(JROF,JLEV)+ &
+           &ZRDT*ZRRG*PDELP9(JROF,JLEV)*PDT*PTENDPTKE(JROF,JLEV)*ZFLAG
+      ENDIF
 
     ENDIF
 
   ENDDO
 ENDDO
+
+!-----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPUTQY',1,ZHOOK_HANDLE)
 END SUBROUTINE CPUTQY

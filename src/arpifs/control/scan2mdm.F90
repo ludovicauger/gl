@@ -105,6 +105,7 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests about PC schemes.
 !   R. El Khatib : 04-10-21 Fullpos fix for extra gfl
+!   14-Mar-2005 R. Engelen   Fullpos of greenhouse gases
 !   14-Mar-2005 A. Untch   Fullpos of aerosols
 !        Y.Tremolet    01-Aug-2005 Number sections consistently with TL and AD
 !    Y.Bouteloup : 05-01-19 : Add QL QI in the call to capotx
@@ -119,11 +120,18 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !    Y.Bouteloup : 05-12-25 : Add QR QS in the call to capotx
 !    O.Spaniel :   22-02-2006 : Phasing CY31
-! End Modifications
+!   M. Bellus :   29-Sep-2006 : Add prognostic convection variables (ALARO-0)
+!    - YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH in the call to VPOS
+!   11-Apr-2005 J. Flemming Aerosol replaced with GRG (global ractive gases)
+!   02-May-2005 A. Dethof  More changes for GRG fields
+!   08-08-2006  S. Serrar diagnostic tracers (TRAC) added to GFL fields
+!        M.Hamrud      01-Jul-2006  Revised surface fields
+!   K. Yessad (oct 2006): bug correction for LTRAJHR in part 2.
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMLUN    ,ONLY : NULOUT 
 USE YOMDIM   , ONLY : NFLEVG   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
  & NPROMA   ,NGPBLKS  ,NDGSAL   ,&
  & NDGENL  
@@ -137,8 +145,6 @@ USE YOMGC    , ONLY : RCORI    ,GEMU     ,GELAM    ,GM       ,&
  & GNORDL   ,GNORDM   ,OROG     ,OROGL    ,OROGM    ,GELAT      
 USE YOMSC2   , ONLY : NFLDOBB1 ,NSLWIDE
 USE YOMWFPDS , ONLY : NFPWIDE
-USE YOMGPPB  , ONLY : GPPBUF
-USE YOMDPHY  , ONLY : NGP, NCSS, NVRS
 USE YOMFPDIM , ONLY : NFPGT1   ,NFPDYNB  ,NFPBFIN
 USE YOMFPSC2 , ONLY : NFPROMA  ,NFPBLOCS
 USE YOMMP    , ONLY :    NFPCORE   ,&
@@ -155,20 +161,23 @@ USE YOMGFL     , ONLY : GFL,GFLT1
 USE QASSET   , ONLY : ESIG
 USE QAGPSF   , ONLY : RSGPHI   ,RSGHUM
 USE QALORI   , ONLY : QCAGUE
-USE PTRGP0   , ONLY : MCANRI0
 USE YOMMASK  , ONLY : NFIXSFLD, LSLONDEM_ACTIVE, MASK_SL2
 USE YOMSP    , ONLY : SPA3,   SPSP,   SPA1
 USE TRAJECTORY, ONLY: LTRAJSAVE, LTRAJCST, LTRAJHR, LREADGPTRAJ, &
  & LTRAJHR_ALTI,LTRAJHR_SURF, &
- & MTRAJSFC, NGP5, NTRAJ_CST, GET_TRAJ_GRID, GET_TRAJ_SFC, &
- & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST  
+ & GET_TRAJ_GRID, &
+ & STORE_TRAJ_MAIN, STORE_TRAJ_SFC, STORE_TRAJ_CST,  FORCE_SFC_TRAJ
+USE SURFACE_FIELDS, ONLY : YSP_SGD, SP_SG, YSP_RRD,SP_RR, YSD_VVD, SD_VV,&
+ & YSD_VFD, SD_VF, YSP_CID,YSP_CI, SP_CI, YSP_X2D, SP_X2, YSP_SBD, SP_SB, &
+ & YSD_VXD, SD_VX
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
-USE PTRGP5   , ONLY : MTSLNU5  ,MQLINU5  ,MFSNNU5  ,MTRENU5  ,&
- & MWRENU5  ,MASNU5   ,MRSNU5   ,MTSNU5  
 USE TESTVAR, ONLY: LTESTINC
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
- &YS, YR, YG, YTKE, YEXT, NGFL_EXT,YAERO, NAERO
+ & YS, YR, YG, YTKE, YEXT, NGFL_EXT,YAERO, NAERO,&
+ & YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH,&
+ & YGHG, NGHG, YGRG, NGRG,&
+ & YTRAC,NTRAC
 USE YOMGMV , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT1,YT5
 USE YOMVAR, ONLY: LMODERR
 USE MODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
@@ -187,13 +196,17 @@ REAL(KIND=JPRB) ::  ZPARITY(NFLDOBB1)
 REAL(KIND=JPRB), ALLOCATABLE :: ZPARFP1(:)
 
 REAL(KIND=JPRB),ALLOCATABLE :: ZUT(:,:),ZVT(:,:),ZTT(:,:),ZQT(:,:),ZLT(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZRT(:,:),ZST(:,:),ZZGPD(:,:),ZGPD(:,:)
-REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZGP5,ZGP5CST
+REAL(KIND=JPRB),ALLOCATABLE :: ZIT(:,:),ZRT(:,:),ZST(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSP_SB(:,:,:),ZSP_SG(:,:),ZSP_RR(:,:),ZSP_CI(:,:),ZSP_X2(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZSD_VF(:,:),ZSD_VV(:,:),ZSD_VX(:,:)
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZPS,ZRCORI,ZGEMU
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM
 REAL(KIND=JPRB),DIMENSION(:,:),ALLOCATABLE :: ZCAGUE,ZESIG,ZSGPHI,ZSGHUM
 
+REAL(KIND=JPRB) :: ZGHG(NPROMA,NFLEVG,NGHG)
+REAL(KIND=JPRB) :: ZTRAC(NPROMA,NFLEVG,NTRAC)
 REAL(KIND=JPRB) :: ZAERO(NPROMA,NFLEVG,NAERO)
+REAL(KIND=JPRB) :: ZGRG(NPROMA,NFLEVG,NGRG)
 REAL(KIND=JPRB) :: ZGFL(NPROMA,NFLEVG,NGFL_EXT)
 REAL(KIND=JPRB) :: ZGFLL(NPROMA,NFLEVG,NGFL_EXT), ZGFLM(NPROMA,NFLEVG,NGFL_EXT)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
@@ -201,17 +214,20 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5S(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGFL5(:,:,:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: IBL, ICEND, IEND, IEND1, IMBUF, INBPT, INDEX, &
+INTEGER(KIND=JPIM) :: IBL, ICEND, IEND, IEND1, INBPT, INDEX, &
  & IOFF, IOFFBL, IPCT, IST, IST1, ITASK, &
  & JKGLO, JROF, JLEV, IBLK, JL, JI, &
- & IGPCOMP, JGFL, ICENDE
+ & IGPCOMP, JGFL, ICENDE, JAERO, JGRG, JGHG, JTRAC
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 INTEGER(KIND=JPIM) :: IEXT_MP(NGFL_EXT), IEXT_MPL(NGFL_EXT),IEXT_MPM(NGFL_EXT)
 
 LOGICAL :: LL2D, LLADNMI, LLDERR, LLHFP, LLJGNR, LLINC, LLVFP, LLMODEL
 LOGICAL :: LLEXT_ACTIVE(NGFL_EXT), LLEXT_CDERS(NGFL_EXT)
+LOGICAL :: LLGHG_ACTIVE(NGHG) , LLTRAC_ACTIVE(NTRAC)
 LOGICAL :: LLAERO_ACTIVE(NAERO)
+LOGICAL :: LLGRG_ACTIVE(NGRG)
 LOGICAL :: LLTRAJHR
+LOGICAL :: LLUD, LLDD
 
 !     ------------------------------------------------------------------
 
@@ -220,33 +236,31 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
+#include "add_modbias.intfb.h"
+#include "allocuf.intfb.h"
 #include "capotx.intfb.h"
 #include "cobs.intfb.h"
 #include "cobslag.intfb.h"
 #include "ctvtot.intfb.h"
+#include "deallocuf.intfb.h"
 #include "ebipos.intfb.h"
 #include "endvpos.intfb.h"
 #include "eslextpol1.intfb.h"
+#include "fpinvtrcuf.intfb.h"
+#include "gpnorm3.intfb.h"
 #include "gp_model.intfb.h"
 #include "hpos.intfb.h"
 #include "fposhor.intfb.h"
 #include "ini1scan2m.intfb.h"
 #include "jbvcoord_interpolate.intfb.h"
-#include "sc2rdg.intfb.h"
-#include "sc2wrg.intfb.h"
+#include "save_test4dinc.intfb.h"
 #include "slcomm.intfb.h"
 #include "slextpol.intfb.h"
 #include "slextpol1.intfb.h"
+#include "spnorm.intfb.h"
 #include "sufpsc2b.intfb.h"
 #include "sujbvcoord.intfb.h"
 #include "vpos.intfb.h"
-#include "save_test4dinc.intfb.h"
-#include "allocuf.intfb.h"
-#include "fpinvtrcuf.intfb.h"
-#include "deallocuf.intfb.h"
-#include "addmodbias.intfb.h"
-#include "addmoderr.intfb.h"
-#include "weak_constraint.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -283,7 +297,7 @@ ENDIF
 IPCT=1
 
 !     ------------------------------------------------------------------
-!*       3.    INITIAL GRIDPOINT COMPUTATIONS
+!*       2.    INITIAL GRIDPOINT COMPUTATIONS
 !     ------------------------------------------------------------------
 
 IF (.NOT. LFORCEWR) CALL GSTATS(8,0)
@@ -292,7 +306,76 @@ IF (CDCONF(3:3) == 'C' .OR. CDCONF(3:3) == 'D') THEN
   CALL ABOR1('SCAN2MDM: CDCONF(3:3)= C or D not supported')
 ENDIF
 
-!*       3.1  FORCE
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+
+  ! Forcing surface fields with interpolated trajectory
+
+  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE) THEN
+
+    ! k.y.: this block has been validated at least at ECMWF
+    !       and has to be checked by GMAP/PROC people for
+    !       MF applications validity.
+
+    IST =1
+    IBLK=0
+!    if(nstep == 0) then ! Reproduce old bug
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBLK=IBLK+1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL FORCE_SFC_TRAJ(NSTEP,IBLK,IST,IEND)
+    ENDDO
+!    endif
+
+  ENDIF
+
+  ! Forcing upper air fields with interpolated trajectory
+  !  in the case LREADGPTRAJ=T.
+
+  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_ALTI).AND.LTRAJSAVE) THEN
+
+    IF (LREADGPTRAJ) THEN
+     ! Bit of an overkill just to get q and o3. get_traj_grid could be
+     ! made more flexible
+     
+      ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
+      ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
+      ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
+      CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=NSTEP)
+      ! Overwrite humidity and potentially ozone
+      GFL(:,:,YQ%MP,:)=ZGFL5(:,:,YQ%MP,:)
+      IF (YO3%LGP) GFL(:,:,YO3%MP,:)=ZGFL5(:,:,YO3%MP,:)
+      DO JAERO=1,NAERO
+       IF(YAERO(JAERO)%LGP) THEN
+        GFL(:,:,YAERO(JAERO)%MP,:)=ZGFL5(:,:,YAERO(JAERO)%MP,:)
+       ENDIF
+      ENDDO
+      DO JGHG=1,NGHG
+        IF (YGHG(JGHG)%LGP) GFL(:,:,YGHG(JGHG)%MP,:) = &
+         & ZGFL5(:,:,YGHG(JGHG)%MP,:)
+      ENDDO
+      DO JTRAC=1,NTRAC
+        IF (YTRAC(JTRAC)%LGP) GFL(:,:,YTRAC(JTRAC)%MP,:) = &
+         & ZGFL5(:,:,YTRAC(JTRAC)%MP,:)
+      ENDDO
+      DO JGRG=1,NGRG
+        IF (YGRG(JGRG)%LGP) GFL(:,:,YGRG(JGRG)%MP,:) = &
+         & ZGFL5(:,:,YGRG(JGRG)%MP,:)
+      ENDDO
+      DEALLOCATE(ZGMV5)
+      DEALLOCATE(ZGMV5S)
+      DEALLOCATE(ZGFL5)
+    ENDIF
+    WRITE(NULOUT,*) 'NORMS IN SCAN2MDM AFTER HR TRAJECTORY FORCING'
+    CALL SPNORM(0)
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP) THEN
+        CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
+      ENDIF
+    ENDDO
+  ENDIF
+
+ENDIF
+!*       2.1  FORCE
 
 IF (LFORCEWR) THEN
   DO JKGLO=1,NGPTOT,NPROMA
@@ -314,7 +397,7 @@ IF (LFORCEWR) THEN
   RETURN
 ENDIF
 
-!*       3.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
+!*       2.2 CONVERSION OF TTx ARRAY FROM 'TV' TO T
 
 IF (LSPRT) THEN
   CALL GSTATS(1033,0)
@@ -330,16 +413,13 @@ IF (LSPRT) THEN
   CALL GSTATS(1033,1)
 ENDIF
 
-!*       3.3  Weak Constraints 4D-Var
-IF (LMODERR.AND.NTYPE_MODERR==1.AND.LLMODEL) CALL WEAK_CONSTRAINT
-
-!*       3.4 Save nonlinear fields for inner/outer loop tests
+!*       2.4 Save nonlinear fields for inner/outer loop tests
 IF (LTESTINC .and. NCONF==1 .and. NSTOP>1 .and. CDCONF(5:5)=='0') THEN
   CALL SAVE_TEST4DINC(NSTEP)
 ENDIF
 
 !     ------------------------------------------------------------------
-!*       2.    TRAJECTORY HANDLING
+!*       3.    TRAJECTORY HANDLING
 !     ------------------------------------------------------------------
 
 ! Store surface and grid-point trajectory
@@ -349,18 +429,13 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   IF (LTRAJSAVE.AND.LTRAJCST) THEN
 !   This is a dirty fix.
 !   The trajectory should not contain any constants.
-    IF (NGP /= 0) THEN
-      ALLOCATE(ZGPD(NPROMA,NGP))
-      IST =1
-      IBLK=0
-      DO JKGLO=1,NGPTOT,NPROMA
-        IBLK=IBLK+1
-        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
-        CALL STORE_TRAJ_CST(ZGPD,NSTEP,IBLK,IST,IEND)
-      ENDDO
-      DEALLOCATE(ZGPD)
-    ENDIF
+    IST =1
+    IBLK=0
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBLK=IBLK+1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL STORE_TRAJ_CST(NSTEP,IBLK,IST,IEND)
+    ENDDO
   ENDIF
 ENDIF
 
@@ -389,87 +464,16 @@ IF (NCURRENT_ITER == 0) THEN
 
     ! Write out surface fields. This is always done in grid point space.
 
-    IF (NGP /= 0) THEN
-      ALLOCATE(ZGPD(NPROMA,NGP))
-      IST =1
-      IBLK=0
-      DO JKGLO=1,NGPTOT,NPROMA
-        IBLK=IBLK+1
-        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
-        CALL STORE_TRAJ_SFC(ZGPD,NSTEP,IBLK,IST,IEND)
-      ENDDO
-      DEALLOCATE(ZGPD)
-    ENDIF
-
+    IST =1
+    IBLK=0
+    DO JKGLO=1,NGPTOT,NPROMA
+      IBLK=IBLK+1
+      IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+      CALL STORE_TRAJ_SFC(NSTEP,IBLK,IST,IEND)
+    ENDDO
   ENDIF
 ENDIF
 
-IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-
-  ! Forcing surface fields with interpolated trajectory
-
-  IF (LIFSMIN.AND.(LTRAJHR.AND.LTRAJHR_SURF).AND.LTRAJSAVE) THEN
-    IF (NGP /= 0) THEN
-      ALLOCATE(ZGPD(NPROMA,NGP))
-      ALLOCATE(ZGP5(NPROMA,NGP5))
-      ALLOCATE(ZGP5CST(NPROMA,NTRAJ_CST))
-      IST =1
-      IBLK=0
-
-      DO JKGLO=1,NGPTOT,NPROMA
-        IBLK=IBLK+1
-        IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-        CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
-
-        CALL GET_TRAJ_SFC(ZGP5,ZGP5CST,NSTEP,IBLK,IST,IEND)
-
-        IF (MTSLNU5>0) THEN
-          DO JI=0,NCSS-1
-            ZGPD(:,MTRAJSFC(MTSLNU5+JI))=ZGP5(:,MTSLNU5+JI)
-          ENDDO
-        ENDIF
-        IF (MQLINU5>0) THEN
-          DO JI=0,NCSS-1
-            ZGPD(:,MTRAJSFC(MQLINU5+JI))=ZGP5(:,MQLINU5+JI)
-          ENDDO
-        ENDIF
-        IF (MFSNNU5>0) ZGPD(:,MTRAJSFC(MFSNNU5))=ZGP5(:,MFSNNU5)
-        IF (MTRENU5>0) ZGPD(:,MTRAJSFC(MTRENU5))=ZGP5(:,MTRENU5)
-        IF (MWRENU5>0) ZGPD(:,MTRAJSFC(MWRENU5))=ZGP5(:,MWRENU5)
-        IF (MASNU5 >0) ZGPD(:,MTRAJSFC(MASNU5 ))=ZGP5(:,MASNU5)
-        IF (MRSNU5 >0) ZGPD(:,MTRAJSFC(MRSNU5 ))=ZGP5(:,MRSNU5)
-        IF (MTSNU5 >0) ZGPD(:,MTRAJSFC(MTSNU5 ))=ZGP5(:,MTSNU5)
-        IF (NVRS>2) THEN
-          DO JI=1,NVRS-2
-            ZGPD(:,MTRAJSFC(MWRENU5+JI))=ZGP5(:,MWRENU5+JI)
-          ENDDO
-        ENDIF
-
-        CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
-      ENDDO
-      DEALLOCATE(ZGPD)
-      DEALLOCATE(ZGP5)
-      DEALLOCATE(ZGP5CST)
-    ENDIF
-    IF (LREADGPTRAJ) THEN
-     ! Bit of an overkill just to get q and o3. get_traj_grid could be
-     ! made more flexible
-     
-      ALLOCATE (ZGMV5(NPROMA,NFLEVG,YT5%NDIM,NGPBLKS))
-      ALLOCATE (ZGMV5S(NPROMA,YT5%NDIMS,NGPBLKS))
-      ALLOCATE (ZGFL5(NPROMA,NFLEVG,YGFL%NDIM5,NGPBLKS))
-      CALL GET_TRAJ_GRID(ZGMV5,ZGMV5S,ZGFL5,KSTEP=NSTEP)
-      ! Overwrite humidity and potentially ozone
-      GFL(:,:,YQ%MP,:)=ZGFL5(:,:,YQ%MP,:)
-      IF (YO3%LGP) GFL(:,:,YO3%MP,:)=ZGFL5(:,:,YO3%MP,:)
-      DEALLOCATE(ZGMV5)
-      DEALLOCATE(ZGMV5S)
-      DEALLOCATE(ZGFL5)
-    ENDIF
-  ENDIF
-
-ENDIF
 
 !     ------------------------------------------------------------------
 !*       4.    COMPARISON WITH OBSERVATIONS
@@ -497,7 +501,7 @@ IF (CDCONF(6:6) == 'V'.OR.CDCONF(6:6) == 'C'.OR.CDCONF(6:6) == 'F') THEN
        & ZOBBUF1,'COBS')  
 
       IF (LMODERR.AND.NTYPE_MODERR==3) THEN
-        CALL ADDMODBIAS(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR)
+        CALL ADD_MODBIAS(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
       ENDIF
     ENDDO
 !$OMP END PARALLEL DO
@@ -556,13 +560,7 @@ LSLONDEM_ACTIVE=.FALSE.
 !     ------------------------------------------------------------------
 
 IF (CDCONF(4:4) /= '0') THEN
-
-!*       5.1  Gridpoint Model
   CALL GP_MODEL(CDCONF)
-
-!*       5.2  Model Error Forcing
-  IF (LMODERR.AND.NTYPE_MODERR==2.AND.LLMODEL) CALL ADDMODERR
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -586,32 +584,57 @@ IF (CDCONF(5:5) /= '0') THEN
     IF (CDCONF(5:5) /= 'Z'.AND.CDCONF(5:5) /= 'E') THEN
       IF (ALLOCATED(GPP)) DEALLOCATE(GPP)
       ALLOCATE(GPP(NPROMA,NFPGT1,NGPBLKS))
-      IF (NAERO > 0) THEN
-        DO JGFL=1,NAERO
-          LLAERO_ACTIVE(JGFL)=YAERO(JGFL)%LACTIVE
-        ENDDO
-      ENDIF
-      IF (NGFL_EXT > 0) THEN
-        DO JGFL=1,NGFL_EXT
+      DO JGFL=1,NGHG
+        LLGHG_ACTIVE(JGFL)=YGHG(JGFL)%LACTIVE
+      ENDDO
+      DO JGFL=1,NTRAC
+        LLTRAC_ACTIVE(JGFL)=YTRAC(JGFL)%LACTIVE
+      ENDDO
+      DO JGFL=1,NAERO
+        LLAERO_ACTIVE(JGFL)=YAERO(JGFL)%LACTIVE
+      ENDDO
+      DO JGFL=1,NGRG
+          LLGRG_ACTIVE(JGFL)=YGRG(JGFL)%LACTIVE
+      ENDDO
+      DO JGFL=1,NGFL_EXT
           LLEXT_ACTIVE(JGFL)=YEXT(JGFL)%LACTIVE
           LLEXT_CDERS(JGFL)=YEXT(JGFL)%LCDERS
           IEXT_MP(JGFL)=YEXT(JGFL)%MP
           IEXT_MPL(JGFL)=YEXT(JGFL)%MPL
           IEXT_MPM(JGFL)=YEXT(JGFL)%MPM
-        ENDDO
-      ENDIF
+      ENDDO
       CALL GSTATS(1435,0)
       IF (.NOT. LFPART2)   THEN
         CALL ALLOCUF
         CALL FPINVTRCUF
       ENDIF
+
+      LLUD=YUOM%LACTIVE.AND.YUAL%LACTIVE
+      LLDD=YDOM%LACTIVE.AND.YDAL%LACTIVE
+
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1)&
-!$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV,JI,ZGFL,ZGFLL,ZGFLM,ZAERO)
+!$OMP&PRIVATE(JKGLO,IBL,IOFF,IST1,IEND1,JGFL,JLEV,JI,ZGFL,ZGFLL,ZGFLM,ZAERO,ZGHG,ZTRAC,ZGRG)
       DO JKGLO=1,NGPTOT,NPROMA
         IBL=(JKGLO-1)/NPROMA+1
         IOFF=JKGLO
         IST1=1
         IEND1=MIN(NPROMA,NGPTOT-JKGLO+1)
+
+        DO JGFL=1,NGHG
+          DO JLEV=1,NFLEVG
+            DO JI=IST1,IEND1
+              ZGHG(JI,JLEV,JGFL)=GFL(JI,JLEV,YGHG(JGFL)%MP,IBL)
+            ENDDO 
+          ENDDO
+        ENDDO
+
+        DO JGFL=1,NTRAC
+          DO JLEV=1,NFLEVG
+            DO JI=IST1,IEND1
+              ZTRAC(JI,JLEV,JGFL)=GFL(JI,JLEV,YTRAC(JGFL)%MP,IBL)
+            ENDDO
+          ENDDO
+        ENDDO
 
         DO JGFL=1,NAERO
           DO JLEV=1,NFLEVG
@@ -620,6 +643,15 @@ IF (CDCONF(5:5) /= '0') THEN
             ENDDO 
           ENDDO
         ENDDO
+
+        DO JGFL=1,NGRG
+          DO JLEV=1,NFLEVG
+            DO JI=IST1,IEND1
+              ZGRG(JI,JLEV,JGFL)=GFL(JI,JLEV,YGRG(JGFL)%MP,IBL)
+            ENDDO 
+          ENDDO
+        ENDDO
+        
         IF (NGFL_EXT > 0) THEN
           DO JGFL=1,NGFL_EXT
             DO JLEV=1,NFLEVG
@@ -637,6 +669,7 @@ IF (CDCONF(5:5) /= '0') THEN
             ENDIF
           ENDDO
         ENDIF
+
         CALL VPOS(CDCONF(5:5),IST1,IEND1,IOFF,                                &
          & GMV(1,1,YT0%MU  ,IBL),GMV(1,1,YT0%MUL ,IBL),GMV(1,1,YT0%MDIV,IBL), &
          & GMV(1,1,YT0%MV  ,IBL),GMV(1,1,YT0%MVL ,IBL),GMV(1,1,YT0%MVOR,IBL), &
@@ -661,8 +694,16 @@ IF (CDCONF(5:5) /= '0') THEN
          & YTKE%LCDERS, GFL(1,1,YTKE%MPL,IBL),GFL(1,1,YTKE%MPM,IBL),          &
          & YO3%LACTIVE, GFL(1,1,YO3%MP  ,IBL),                                &
          & YO3%LCDERS,  GFL(1,1,YO3%MPL ,IBL),GFL(1,1,YO3%MPM,IBL),           &
-         & LLAERO_ACTIVE,ZAERO,LLEXT_ACTIVE,ZGFL,LLEXT_CDERS,ZGFLL,ZGFLM,     &
+         & LLUD      ,  GFL(1,1,YUAL%MP,IBL),GFL(1,1,YUOM%MP,IBL),            &
+         & LLDD      ,  GFL(1,1,YDAL%MP,IBL),GFL(1,1,YDOM%MP,IBL),            &
+         & YUEN%LACTIVE, GFL(1,1,YUEN%MP,IBL),                                &
+         & YUNEBH%LACTIVE, GFL(1,1,YUNEBH%MP,IBL),                            &
+         & LLAERO_ACTIVE,ZAERO,&
+         & LLGRG_ACTIVE,ZGRG,&
+         & LLGHG_ACTIVE,ZGHG,LLTRAC_ACTIVE,ZTRAC,&
+         & LLEXT_ACTIVE,ZGFL,LLEXT_CDERS,ZGFLL,ZGFLM,     &
          & OROG(IOFF),RCORI(IOFF),GM(IOFF),OROGL(IOFF),OROGM(IOFF))  
+
       ENDDO
 !$OMP END PARALLEL DO
       IF (LFPART2) CALL DEALLOCUF
@@ -759,6 +800,7 @@ IF (LLJGNR) THEN
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
+
     IOFF=JKGLO
     IF (CDCONF(6:6) == 'H') THEN
       CALL SUJBVCOORD (ICEND,JKGLO,&
@@ -792,8 +834,14 @@ IF (CDCONF(6:6) == '1') THEN
   ALLOCATE(ZRT(NPROMA,NFLEVG))
   ALLOCATE(ZST(NPROMA,NFLEVG))
   ALLOCATE(ZPS(NPROMA))
-  ALLOCATE(ZGPD(NPROMA,NGP))
-  ALLOCATE(ZZGPD(NPROMA,NGP))
+  ALLOCATE(ZSP_SB(NPROMA,YSP_SBD%NLEVS,YSP_SBD%NDIM))
+  ALLOCATE(ZSP_SG(NPROMA,YSP_SGD%NDIM))
+  ALLOCATE(ZSP_RR(NPROMA,YSP_RRD%NDIM))
+  ALLOCATE(ZSP_CI(NPROMA,YSP_CID%NDIM))
+  ALLOCATE(ZSP_X2(NPROMA,YSP_X2D%NDIM))
+  ALLOCATE(ZSD_VF(NPROMA,YSD_VFD%NDIM))
+  ALLOCATE(ZSD_VV(NPROMA,YSD_VVD%NDIM))
+  ALLOCATE(ZSD_VX(NPROMA,YSD_VXD%NDIM))
   ALLOCATE(ZRCORI(NPROMA))
   ALLOCATE(ZGM(NPROMA))
   ALLOCATE(ZGELAT(NPROMA))
@@ -810,15 +858,12 @@ IF (CDCONF(6:6) == '1') THEN
     IBL=(JKGLO-1)/NPROMA+1
     IST=1
     IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
-    CALL SC2RDG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
-
 ! packing analysis points according to the required domain mask
-    IMBUF=MCANRI0+2
     INDEX=0
     IOFF=JKGLO-1
     DO JROF = 1 , IEND
       IOFF=IOFF+1
-      IF (ZGPD(JROF,IMBUF) > 0.5_JPRB) THEN
+      IF (SP_CI(JROF,YSP_CI%YCI(3)%MP0,IBL) > 0.5_JPRB) THEN
         INDEX=INDEX+1
         ZUT(INDEX,1:NFLEVG)=GMV(JROF,:,YT0%MU,IBL)
         ZVT(INDEX,1:NFLEVG)=GMV(JROF,:,YT0%MV,IBL)
@@ -845,7 +890,14 @@ IF (CDCONF(6:6) == '1') THEN
            ZST(INDEX,1:NFLEVG)=0.0_JPRB
         ENDIF
         ZPS(INDEX)=GMVS(JROF,YT0%MSP,IBL)
-        ZZGPD(INDEX,:)=ZGPD(JROF,:)
+        ZSP_SB(INDEX,:,:) = SP_SB(JROF,:,:,IBL)
+        ZSP_SG(INDEX,:) = SP_SG(JROF,:,IBL)
+        ZSP_RR(INDEX,:) = SP_RR(JROF,:,IBL)
+        ZSP_CI(INDEX,:) = SP_CI(JROF,:,IBL)
+        ZSP_X2(INDEX,:) = SP_X2(JROF,:,IBL)
+        ZSD_VF(INDEX,:) = SD_VF(JROF,:,IBL)
+        ZSD_VV(INDEX,:) = SD_VV(JROF,:,IBL)
+        ZSD_VX(INDEX,:) = SD_VX(JROF,:,IBL)
         ZGM(INDEX)=GM(IOFF)
         ZGELAT(INDEX)=GELAT(IOFF)
         ZGELAM(INDEX)=GELAM(IOFF)
@@ -862,7 +914,8 @@ IF (CDCONF(6:6) == '1') THEN
     INBPT=INDEX
     IF (INBPT > 0) THEN
 ! analysis
-      CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZRT,ZST,ZPS,ZZGPD,&
+      CALL CAPOTX(ITASK,INBPT,ZUT,ZVT,ZTT,ZQT,ZLT,ZIT,ZRT,ZST,ZPS,&
+       & ZSP_SB,ZSP_SG,ZSP_RR,ZSP_CI,ZSP_X2,ZSD_VF,ZSD_VV,ZSD_VX,&
        & ZGM,ZGELAT,ZGELAM,ZGNORDL,ZGNORDM,ZRCORI,&
        & ZGEMU,ZCAGUE,ZESIG,ZSGPHI,ZSGHUM)  
 ! results saving
@@ -870,7 +923,7 @@ IF (CDCONF(6:6) == '1') THEN
       INDEX=0
       DO JROF = 1 , IEND
         IOFF=IOFF+1
-        IF (ZGPD(JROF,IMBUF) > 0.5_JPRB) THEN
+        IF (SP_CI(JROF,YSP_CI%YCI(3)%MP0,IBL) > 0.5_JPRB) THEN
           INDEX=INDEX+1
           GMV(JROF,:,YT0%MU,IBL)=ZUT(INDEX,1:NFLEVG)
           GMV(JROF,:,YT0%MV,IBL)=ZVT(INDEX,1:NFLEVG)
@@ -879,12 +932,18 @@ IF (CDCONF(6:6) == '1') THEN
           IF (YL%LACTIVE) GFL(JROF,1:NFLEVG,YL%MP,IBL)=ZLT(INDEX,1:NFLEVG)
           IF (YI%LACTIVE) GFL(JROF,1:NFLEVG,YI%MP,IBL)=ZIT(INDEX,1:NFLEVG)
           GMVS(JROF,YT0%MSP,IBL)=ZPS(INDEX)
-          ZGPD(JROF,:)=ZZGPD(INDEX,:)
+          SP_SB(JROF,:,:,IBL)=ZSP_SB(INDEX,:,:)
+          SP_SG(JROF,:,IBL)=ZSP_SG(INDEX,:)
+          SP_RR(JROF,:,IBL)=ZSP_RR(INDEX,:)
+          SP_CI(JROF,:,IBL)=ZSP_CI(INDEX,:)
+          SP_X2(JROF,:,IBL)=ZSP_X2(INDEX,:)
+          SD_VF(JROF,:,IBL)=ZSD_VF(INDEX,:)
+          SD_VV(JROF,:,IBL)=ZSD_VV(INDEX,:)
+          SD_VX(JROF,:,IBL)=ZSD_VX(INDEX,:)
           RSGPHI(:,IOFF)=ZSGPHI(:,INDEX)
           RSGHUM(:,IOFF)=ZSGHUM(:,INDEX)
         ENDIF
       ENDDO
-      CALL SC2WRG(GPPBUF,IPCT,JKGLO,IST,IEND,ZGPD)
     ENDIF
   ENDDO
 
@@ -898,9 +957,17 @@ IF (CDCONF(6:6) == '1') THEN
   IF (ALLOCATED(ZQT)) DEALLOCATE(ZQT)
   IF (ALLOCATED(ZLT)) DEALLOCATE(ZLT)
   IF (ALLOCATED(ZIT)) DEALLOCATE(ZIT)
+  IF (ALLOCATED(ZRT)) DEALLOCATE(ZRT)
+  IF (ALLOCATED(ZST)) DEALLOCATE(ZST)
   IF (ALLOCATED(ZPS)) DEALLOCATE(ZPS)
-  IF (ALLOCATED(ZGPD)) DEALLOCATE(ZGPD)
-  IF (ALLOCATED(ZZGPD)) DEALLOCATE(ZZGPD)
+  IF (ALLOCATED(ZSP_SB)) DEALLOCATE(ZSP_SB)
+  IF (ALLOCATED(ZSP_SG)) DEALLOCATE(ZSP_SG)
+  IF (ALLOCATED(ZSP_RR)) DEALLOCATE(ZSP_RR)
+  IF (ALLOCATED(ZSP_CI)) DEALLOCATE(ZSP_CI)
+  IF (ALLOCATED(ZSP_X2)) DEALLOCATE(ZSP_X2)
+  IF (ALLOCATED(ZSD_VF)) DEALLOCATE(ZSD_VF)
+  IF (ALLOCATED(ZSD_VV)) DEALLOCATE(ZSD_VV)
+  IF (ALLOCATED(ZSD_VX)) DEALLOCATE(ZSD_VX)
   IF (ALLOCATED(ZRCORI)) DEALLOCATE(ZRCORI)
   IF (ALLOCATED(ZGM)) DEALLOCATE(ZGM)
   IF (ALLOCATED(ZGELAT)) DEALLOCATE(ZGELAT)

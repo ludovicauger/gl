@@ -55,6 +55,14 @@ TYPE(FAD) :: YFACVGQ ! CVGQ for French physics
 TYPE(FAD) :: YFASDSAT ! Standard deviation of the Saturation Depression
 TYPE(FAD) :: YFACVV  ! Convective Vertical Velocity
 
+! Pronostic convection variables
+TYPE(FAD) :: YFAUOM  ! Updraught vertic velocity
+TYPE(FAD) :: YFAUAL  ! Updraught mesh fraction
+TYPE(FAD) :: YFADOM  ! Downdraught vertic velocity
+TYPE(FAD) :: YFADAL  ! Downdraught mesh fraction
+TYPE(FAD) :: YFAUEN  ! Updraught entrainment
+TYPE(FAD) :: YFAUNEBH! Pseudo Hist Conv cloud fraction
+
 ! Filtered surface ln Ps for monitoring coupling updates:
 TYPE(FAD) :: YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  ,YFAFSP5
 TYPE(FAD) :: YFASRC  ! Second order flux for Arome Turb. Scheme

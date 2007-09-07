@@ -1,14 +1,24 @@
 #include "iostuff.h"
 
 char *
-IOstrdup(const char *str)
+IOstrdup(const char *str, const int *len_str)
 {
-  char *salloc = STRDUP(str);
-  char *s = salloc;
-  char *p;
-  char *invalid_filename = "<invalid_filename>";
+  char *salloc, *s;
+  char *p = NULL;
+  const char *invalid_filename = ":invalid_filename:";
 
-  while (s) { /* Strip off any leading blanks */
+  if (len_str) {
+    int len = *len_str;
+    ALLOC(salloc, len + 1);
+    strncpy(salloc,str,len);
+    salloc[len] = '\0';
+  }
+  else {
+    salloc = STRDUP(str);
+  }
+
+  s = salloc;
+  while (*s) { /* Strip off any leading blanks */
     if (*s != ' ') break;
     s++;
   }
@@ -16,13 +26,14 @@ IOstrdup(const char *str)
   /* Strip off any trailing blanks */
   p = strchr(s,' ');
   if (p) *p = '\0';
-
-  if (s) {
+  
+  if (*s) {
     p = (strlen(s) > 0) ? STRDUP(s) : STRDUP(invalid_filename);
   }
   else {
     p = STRDUP(invalid_filename);
   }
+
   FREE(salloc);
 
   return p;
@@ -32,7 +43,7 @@ char *
 IOstrdup_int(const char *str, int binno)
 {
   char *p = NULL;
-  char *salloc = IOstrdup(str);
+  char *salloc = IOstrdup(str,NULL);
   int len = strlen(salloc) + 20;
 
   ALLOC(p, len);
@@ -63,10 +74,10 @@ IOstrequ(const char *fmt,
 {
   /* New version as of 12-Dec-2005 by SS */
   /* This version does not use maxproc, but figures out
-     the no. of proc (nproc) automatically, if fotmat (fmt) contains
+     the no. of proc (nproc) automatically, if format (fmt) contains
      '%....d', like '%d', '%4d' or '%3.3d' (treated as %3d, though) */
   /* After this mod we do not have to worry about the last element (=maxproc)
-     of every row of the IOASSIGN-file being too small */
+     of every row in the IOASSIGN-file being too small !! */
 
   int match = 0;
   const char *p = strchr(fmt,'%');

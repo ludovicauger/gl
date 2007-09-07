@@ -88,10 +88,11 @@ REAL (KIND=JPRB), DIMENSION (KLON,KLEV) :: ZTENT55D, ZTENQ55D, ZTENU55D, ZTENV55
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV) :: ZTENT55E, ZTENQ55E 
 REAL (KIND=JPRB), DIMENSION (KLON,KLEV) :: ZTENT55F, ZTENQ55F, ZTENU55F, ZTENV55F
 REAL (KIND=JPRB), DIMENSION (KLON)      :: ZFACT5, ZFACT25, ZDPH5, ZFACT35
+REAL (KIND=JPRB), DIMENSION (:,:,:), ALLOCATABLE :: ZCEN, ZTENC
 
 INTEGER (KIND=JPIM), DIMENSION (KLON) :: IBASC, ITOPC, JTOPC, JBASEC, JBOTSC, JTYPE
 INTEGER (KIND=JPIM) :: ISTEP, ISTART, IIDIA, IFDIA, ITDIA
-INTEGER (KIND=JPIM) :: JL, JK 
+INTEGER (KIND=JPIM) :: JL, JK , ITRAC
      
 LOGICAL, DIMENSION (KLON) :: LLLAND, LLCUM, LLSC 
 LOGICAL :: LLSLPHY, LLRAIN
@@ -155,6 +156,7 @@ ZTENU55D(:,:)=ZTENU5(:,:)
 ZTENV55D(:,:)=ZTENV5(:,:)
 
 !* Simplified convection scheme
+ITRAC=0
 CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , ITDIA , KLEV             , &
             &  ISTEP   , ISTART , LLLAND , LLSLPHY, LLRAIN          , &
             &  ZTSPHY                                               , &
@@ -167,7 +169,8 @@ CALL CUCALLN2 (IIDIA   , IFDIA  , KLON   , ITDIA , KLEV             , &
             &  ZLU5    , ZLUDE5 , ZMFU5  , ZMFD5                    , &
             &  ZDIFCQ5 , ZDIFCS5, ZFHPCL5, ZFHPCN5                  , &
             &  ZFPLCL5 , ZFPLCN5, ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
-            &  ZMFUDE_RATE5, ZMFDDE_RATE5, ZCAPE5)
+            &  ZMFUDE_RATE5, ZMFDDE_RATE5, ZCAPE5                   , &
+            &  ITRAC   , ZCEN   , ZTENC)
 
 ZTENT55E(:,:)=PTENT5(:,:)
 ZTENQ55E(:,:)=PTENQ5(:,:)
@@ -177,7 +180,7 @@ ZTENQ55F(:,:)=PTENQ5(:,:)
 ZTENU55F(:,:)=ZTENU5(:,:)
 ZTENV55F(:,:)=ZTENV5(:,:)
 
-!* Simplified clouds scheme
+!* Simplified cloud scheme
 CALL CLOUDST (IIDIA  , IFDIA  , KLON   , ITDIA,  KLEV, &
             & LLSLPHY, LLRAIN , ZTSPHY               , &
             & PPH5   , PP5    , PQ5    , ZQSAT5, PT5 , &
@@ -286,13 +289,15 @@ CALL CUCALLN2AD (IIDIA   , IFDIA   , KLON   , ITDIA  , KLEV            , &
               &  ZLU5    , ZLUDE5  , ZMFU5  , ZMFD5                    , &
               &  ZDIFCQ5 , ZDIFCS5 , ZFHPCL5, ZFHPCN5                  , &
               &  ZFPLCL5 , ZFPLCN5 , ZSTRCU5, ZSTRCV5, ZFCCQL5, ZFCCQN5, &
+              &  ITRAC   , ZCEN    , ZTENC                             , &
               &  PT      , PQ      , ZU ,     ZV                       , &
               &  ZW      , ZDIFTQ  , ZDIFTS , PSTRTU , PSTRTV          , & 
               &  PPH     , PP      , PPH    , ZGEOM1 , ZGEOMH          , &
               &  PTENT   , PTENQ   , ZTENU  , ZTENV  , ZARPRC          , &
               &  ZLU     , ZLUDE   , ZMFU   , ZMFD                     , &
               &  ZDIFCQ  , ZDIFCS  , ZFHPCL , ZFHPCN                   , &
-              &  ZFPLCL  , ZFPLCN  , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN  )
+              &  ZFPLCL  , ZFPLCN  , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
+              &  ZCEN    , ZTENC )
 
 CALL SATURAD (IIDIA,IFDIA,KLON,ITDIA,KLEV,PP5, PT5, ZQSAT5, &
                                        &  PP , PT , ZQSAT )

@@ -30,7 +30,6 @@ SUBROUTINE CPOZO ( KPROMA, KSTART , KPROF, KFLEV, PDT,&
 !        ----------------------
 !       UNITE NULOUT (/YOMLUN/)
 !       CONSTANTES UNIVERSELLES, COMMON /YOMCST/
-!       INDICATEURS LOGIQUES, COMMON /YOMPHY/: NDPSFI
 !       Appele par / Called by CPG.
 
 !     Methode.

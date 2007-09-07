@@ -4,8 +4,7 @@ SUBROUTINE IDISGPF(PGLOBAL,PLOCAL)
 
 !     Purpose.
 !     --------
-! distribute an input global grid point field to the current processor, 
-! as per the NPRGPNS/NPRGPEW distribution.
+! distribute an input global grid point field to the current processor 
 
 !**   Interface.
 !     ----------
@@ -44,7 +43,7 @@ SUBROUTINE IDISGPF(PGLOBAL,PLOCAL)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETA   ,MYSETB   ,NSTA     ,NONL     ,&
+USE YOMMP    , ONLY : MY_REGION_NS   ,MY_REGION_EW   ,NSTA     ,NONL     ,&
  & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTG
 
@@ -57,8 +56,8 @@ INTEGER(KIND=JPIM) :: IA, IB, IGL1, IGL2, IGLOFF, ILAST, ILEN,&
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IDISGPF',0,ZHOOK_HANDLE)
-IA=MYSETA
-IB=MYSETB
+IA=MY_REGION_NS
+IB=MY_REGION_EW
 
 IGLOFF=NPTRFRSTLAT(IA)
 IGL1 = NFRSTLAT(IA)

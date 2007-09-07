@@ -73,7 +73,7 @@ C
 C
       IF(KSIZE.GT.KBPW) THEN
          KERR=13
-         WRITE(KNTN,*)' BUUNP :'
+         WRITE(0,*)' BUUNP :'
          CALL BUERR(KERR)
          IF (LHOOK) CALL DR_HOOK('BUUNP',1,ZHOOK_HANDLE)
          RETURN

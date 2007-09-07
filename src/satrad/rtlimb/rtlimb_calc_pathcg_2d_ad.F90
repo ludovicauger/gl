@@ -110,7 +110,6 @@ Real(Kind=jprb) :: rad_hat
 Real(Kind=jprb) :: sinthi(nlev-1),rad_over_sinthi(nlev-1)
 Real(Kind=jprb) :: sinthi_hat,rad_over_sinthi_hat
 
-Real(Kind=jprb) :: xx
 Real(Kind=jprb) :: xup(nlev-1,msplit),xlow(nlev-1,msplit),xmid(nlev-1,msplit),dx
 Real(Kind=jprb) :: xup_hat,xlow_hat,xmid_hat,dx_hat
 Real(Kind=jprb) :: hwt1,hwt2
@@ -941,29 +940,26 @@ DO n=1,nobs
             thi_up_hat = 0.0_jprb
 
             nr_low_hat = nr_low_hat + xmid_hat
-            xx = xmid(i,m) ! bugfix VPP5000
-            dx_hat = dx_hat + (REAL(m,KIND(xx))-0.5_jprb)*xmid_hat
-	    xmid_hat = 0.0_jprb
+            dx_hat = dx_hat + (REAL(m,KIND(dx_hat))-0.5_jprb)*xmid_hat
+            xmid_hat = 0.0_jprb
 	    
-	    nr_low_hat = nr_low_hat + xup_hat
-            xx = xup(i,m) ! bugfix VPP5000
-	    dx_hat = dx_hat + REAL(m,KIND(xx))*xup_hat
-	    xup_hat = 0.0_jprb	    
+            nr_low_hat = nr_low_hat + xup_hat
+            dx_hat = dx_hat + REAL(m,KIND(dx_hat))*xup_hat
+            xup_hat = 0.0_jprb	    
 	     
-	    nr_low_hat = nr_low_hat + xlow_hat
-            xx = xlow(i,m) ! bugfix VPP5000
-	    dx_hat = dx_hat + REAL(m-1,KIND(xx))*xlow_hat
-	    xlow_hat = 0.0_jprb 
-	     
-	    nr_up_hat  = nr_up_hat + dx_hat/REAL(msplit, KIND(dx))
-	    nr_low_hat = nr_low_hat-dx_hat/REAL(msplit, KIND(dx))
-	    dx_hat = 0.0_jprb 
+            nr_low_hat = nr_low_hat + xlow_hat
+	        dx_hat = dx_hat + REAL(m-1,KIND(dx_hat))*xlow_hat
+            xlow_hat = 0.0_jprb 
+     
+            nr_up_hat  = nr_up_hat + dx_hat/REAL(msplit, KIND(dx))
+            nr_low_hat = nr_low_hat-dx_hat/REAL(msplit, KIND(dx))
+            dx_hat = 0.0_jprb 
 
             IF ( kval(i,m) > 1.0E-6_jprb) Then 
-	      nr_low_hat = nr_low_hat + kval(i,m)/(nr_up(i,m)-nr_low(i,m))*kval_hat
-	      nr_up_hat = nr_up_hat - kval(i,m)/(nr_up(i,m)-nr_low(i,m))*kval_hat 
+              nr_low_hat = nr_low_hat + kval(i,m)/(nr_up(i,m)-nr_low(i,m))*kval_hat
+              nr_up_hat = nr_up_hat - kval(i,m)/(nr_up(i,m)-nr_low(i,m))*kval_hat 
               ref_low_hat = ref_low_hat + kval_hat/(ref_low(i,m)*(nr_up(i,m)-nr_low(i,m)))
-	      ref_up_hat = ref_up_hat - kval_hat/(ref_up(i,m)*(nr_up(i,m)-nr_low(i,m)))
+              ref_up_hat = ref_up_hat - kval_hat/(ref_up(i,m)*(nr_up(i,m)-nr_low(i,m)))
             End If
 	    kval_hat = 0.0_jprb
 

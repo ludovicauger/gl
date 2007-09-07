@@ -1,4 +1,4 @@
-SUBROUTINE CHAVARIN (YDVAZX,LDJBTOMODEL)
+SUBROUTINE CHAVARIN (YDVAZX)
 
 !**** *CHAVARIN*    - Change of Variable
 
@@ -15,7 +15,6 @@ SUBROUTINE CHAVARIN (YDVAZX,LDJBTOMODEL)
 !        *CALL* *CHAVARIN*
 
 !        INPUT: YDVAZX
-!               LDJBTOMODEL - Controls if SPAxJB s filled from SPx (opti onal)
 
 !     METHOD.
 !     -------
@@ -51,43 +50,29 @@ USE CONTROL_VECTORS
 
 IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(INOUT) :: YDVAZX 
-LOGICAL,OPTIONAL,INTENT(IN)    :: LDJBTOMODEL
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-LOGICAL :: LLJBTOMODEL
 
 #include "abor1.intfb.h"
 #include "cain.intfb.h"
 #include "cvar2in.intfb.h"
-#include "jbtomodel.intfb.h"
 #include "addbgs.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CHAVARIN',0,ZHOOK_HANDLE)
-IF(PRESENT(LDJBTOMODEL)) THEN
-  LLJBTOMODEL=LDJBTOMODEL
-ELSE
-  LLJBTOMODEL=.TRUE.
-ENDIF
+
 IF     (NCNTVAR == 1)THEN
   CALL CAIN(YDVAZX)
 ELSEIF (NCNTVAR == 2)THEN
-
-  ! YDVAZX input;   SPA3JB,SPA2JB,SPA1JB output
   CALL CVAR2IN(YDVAZX)
-  ! Transfer from SPA3JB,SPA2JB,SPA1JB to SPA3,SPA2,SPA1 and possibly GFL
-  IF (LLJBTOMODEL) THEN
-    CALL JBTOMODEL
-  ENDIF
 
 !     1.    Convert X into X+Xb : add background
 !           -------------------------------------
 
-CALL GSTATS(1844,0)
-IF (LSUBBG) CALL ADDBGS
-CALL GSTATS(1844,1)
-
+  CALL GSTATS(1844,0)
+  IF (LSUBBG) CALL ADDBGS
+  CALL GSTATS(1844,1)
 
 ELSE
   CALL ABOR1(' BAD LUCK, ERROR NCNTVAR IN CHAVARIN')

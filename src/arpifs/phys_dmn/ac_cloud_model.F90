@@ -1,7 +1,7 @@
 SUBROUTINE AC_CLOUD_MODEL(                            &
  & KIDIA    ,KFDIA    ,KLON     ,KTDIA    ,KLEV     , &
  & PEPSNEB  ,PDELP    ,PNEB     ,PQI      ,PQL      , &
- & PR       ,PRES     ,PT       ,PBSFSI   ,PBSFSL   , &
+ & PR       ,PAPRSF   ,PT       ,PBSFSI   ,PBSFSL   , &
  & PBSFTI   ,PBSFTL   ,PEOASI   ,PEOASL   ,PEOATI   , &
  & PEOATL   ,PEODSI   ,PEODSL   ,PEODTI   ,PEODTL   , &
  & PUSAI    ,PUSAL    ,PUSBI    ,PUSBL    ,CDLOCK     &
@@ -27,7 +27,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 !   PQI     - specific mass of ice INSIDE CLOUD
 !   PQL     - specific mass of liquid water INSIDE CLOUD
 !   PR      - gas constant of air
-!   PRES    - full level pressure
+!   PAPRSF  - full level pressure
 !   PT      - temperature
 !   CDLOCK  - lock argument
 !
@@ -61,6 +61,7 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 
 ! Modifications:
 ! --------------
+!   28-Jun-2006 R. Brozkova     code optimization
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -75,12 +76,11 @@ USE YOMPHY   , ONLY: LRNUMX   ,LCLSATUR
 USE YOMPHY3  , ONLY: BSFSI    ,BSFSN    ,BSFTI    ,BSFTN    ,EOASI    , &
  &                   EOASN    ,EOATI    ,EOATN    ,EODSI    ,EODSN    , &
  &                   EODTI    ,EODTN    ,FCM_DEL_A,FCM_DEL_D,FCM_MU_A , &
- &                   FCM_MU_D ,FCM_N_AI ,FCM_N_AL ,FCM_N_DI ,FCM_N_DL , &
- &                   FCM_N_GI ,FCM_N_GL ,FCM_P_AI ,FCM_P_AL ,FCM_P_DI , &
- &                   FCM_P_DL ,FCM_P_GI ,FCM_P_GL ,FCM_Q_AI ,FCM_Q_AL , &
- &                   FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL ,N_SPBAND , &
- &                   REXP_NEB ,USAI     ,USAN     , &
- &                   USBI     ,USBN
+ &                   FCM_MU_D ,FCM_N_I  ,FCM_N_L  ,FCM_P_AI ,FCM_P_AL , &
+ &                   FCM_P_DI ,FCM_P_DL ,FCM_P_GI ,FCM_P_GL ,FCM_Q_AI , &
+ &                   FCM_Q_AL ,FCM_Q_DI ,FCM_Q_DL ,FCM_Q_GI ,FCM_Q_GL , &
+ &                   N_SPBAND ,REXP_NEB ,USAI     ,USAN     ,USBI     , &
+ &                   USBN
                    
 IMPLICIT NONE
 
@@ -96,7 +96,7 @@ REAL   (KIND = JPRB), INTENT(IN)  :: PNEB   (KLON, KLEV)
 REAL   (KIND = JPRB), INTENT(IN)  :: PQI    (KLON, KLEV)
 REAL   (KIND = JPRB), INTENT(IN)  :: PQL    (KLON, KLEV)
 REAL   (KIND = JPRB), INTENT(IN)  :: PR     (KLON, KLEV)
-REAL   (KIND = JPRB), INTENT(IN)  :: PRES   (KLON, KLEV)
+REAL   (KIND = JPRB), INTENT(IN)  :: PAPRSF (KLON, KLEV)
 REAL   (KIND = JPRB), INTENT(IN)  :: PT     (KLON, KLEV)
 
 REAL   (KIND = JPRB), INTENT(OUT) :: PBSFSI (KLON, KLEV)
@@ -118,27 +118,35 @@ REAL   (KIND = JPRB), INTENT(OUT) :: PUSBL  (KLON, KLEV)
 
 CHARACTER(LEN = *)  , INTENT(IN)  :: CDLOCK
 
-INTEGER(KIND = JPIM) :: ILEV_LAST
 INTEGER(KIND = JPIM) :: JB, JLEV, JLEV2, JLON
 
-REAL   (KIND = JPRB) :: ZCA, ZCD
-REAL   (KIND = JPRB) :: ZEPSNEB1
+REAL   (KIND = JPRB) :: ZARG, ZARG2
+REAL   (KIND = JPRB) :: ZCA, ZCD, ZDELA, ZDELD
+REAL   (KIND = JPRB) :: ZDRYEOAI, ZDRYEOAL
+REAL   (KIND = JPRB) :: ZDRYEODI, ZDRYEODL
+REAL   (KIND = JPRB) :: ZDRYGI, ZDRYGL
+REAL   (KIND = JPRB) :: ZEPS, ZEPSNEB1
 REAL   (KIND = JPRB) :: ZHOOK_HANDLE
-REAL   (KIND = JPRB) :: ZRHO
+REAL   (KIND = JPRB) :: ZMUA, ZMUD
+REAL   (KIND = JPRB) :: ZRHO, ZRRG
 
-REAL   (KIND = JPRB) :: ZDEL0    (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZDEL0_EFF(KLON, KLEV)
-REAL   (KIND = JPRB) :: ZEOAI    (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZEOAL    (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZEODI    (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZEODL    (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZGI      (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZGL      (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZIWC     (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZLWC     (KLON, KLEV)
-REAL   (KIND = JPRB) :: ZNEB1    (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZRNEB1    (KLON)
+REAL   (KIND = JPRB) :: ZDEL0     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZDEL0_EFF (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZDEL0_EFF2(KLON, KLEV)
+REAL   (KIND = JPRB) :: ZEOAI     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZEOAL     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZEODI     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZEODL     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZGI       (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZGL       (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZIWC1     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZLWC1     (KLON, KLEV)
+REAL   (KIND = JPRB) :: ZNEB1     (KLON, KLEV)
 
 REAL   (KIND = JPRB) :: ZGEOM    (KLON, KLEV, KLEV)
+ 
+LOGICAL :: LLQI(KLON, KLEV), LLQL(KLON, KLEV)
 
 #include "abor1.intfb.h"
 
@@ -152,6 +160,10 @@ IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',0,ZHOOK_HANDLE)
 IF (CDLOCK /= 'AC_CLOUD_MODEL') THEN
   CALL ABOR1('AC_CLOUD_MODEL: WRONG NUMBER OF ARGUMENTS!')
 ENDIF
+
+! logical keys for skipping points without cloud liquid/ice
+LLQI(:, :) = PQI(:, :) > 0._JPRB
+LLQL(:, :) = PQL(:, :) > 0._JPRB
 
 ! 2. Computation of cloud optical properties
 ! ------------------------------------------
@@ -202,8 +214,12 @@ ELSE
   ! New scheme assumes dependency of cloud optical coefficients on
   ! liquid/ice water content. Saturation effect depends on cloud
   ! layers above and below.
+  ! It ovewrites the results only in presence of cloud water or ice
 
+  ! auxiliary parameters
+  ZEPS     = 1.0E-12_JPRB
   ZEPSNEB1 = PEPSNEB**REXP_NEB
+  ZRRG     = 1.0_JPRB/RG
 
   ! 2.2.1 Geometry factors
   ! ----------------------
@@ -217,10 +233,13 @@ ELSE
   IF ( LRNUMX ) THEN
 
     DO JLEV = KTDIA, KLEV
+      DO JLON = KIDIA, KFDIA
+        ZRNEB1(JLON) = 1.0_JPRB/MAX(ZNEB1(JLON, JLEV), ZEPSNEB1)
+      ENDDO
       DO JLEV2 = KTDIA, KLEV
         DO JLON = KIDIA, KFDIA
           ZGEOM(JLON, JLEV, JLEV2) = MIN( 1.0_JPRB, &
-           & ZNEB1(JLON, JLEV2)/MAX(ZNEB1(JLON, JLEV), ZEPSNEB1) )
+           & ZNEB1(JLON, JLEV2)*ZRNEB1(JLON) )
         ENDDO
       ENDDO
     ENDDO
@@ -249,40 +268,83 @@ ELSE
 
   DO JLEV = KTDIA, KLEV
     DO JLON = KIDIA, KFDIA
-      ZRHO             = PRES(JLON, JLEV)/(PR(JLON, JLEV)*PT(JLON, JLEV))
-      ZIWC(JLON, JLEV) = ZRHO*PQI(JLON, JLEV)  ! cloud ice water content
-      ZLWC(JLON, JLEV) = ZRHO*PQL(JLON, JLEV)  ! cloud liquid water content
+      ZRHO = PAPRSF(JLON, JLEV)/(PR(JLON, JLEV)*PT(JLON, JLEV))
+
+      ! cloud ice water content
+      IF ( LLQI(JLON, JLEV) ) THEN
+        ZIWC1(JLON, JLEV) = (ZRHO*PQI(JLON, JLEV))**FCM_N_I
+      ELSE
+        ZIWC1(JLON, JLEV) = 0._JPRB
+      ENDIF
+
+      ! cloud liquid water content
+      IF ( LLQL(JLON, JLEV) ) THEN
+        ZLWC1(JLON, JLEV) = (ZRHO*PQL(JLON, JLEV))**FCM_N_L
+      ELSE
+        ZLWC1(JLON, JLEV) = 0._JPRB
+      ENDIF
+
     ENDDO
   ENDDO
 
   ! loop through spectral bands
   DO JB = 1, N_SPBAND
 
+    ZMUA  = FCM_MU_A(JB)
+    ZMUD  = FCM_MU_D(JB)
+    ZDELA = ZMUA*LOG(FCM_DEL_A(JB))
+    ZDELD = ZMUD*LOG(FCM_DEL_D(JB))
+
+    ! when no ice and no liquid
+    ZDRYEOAI = EXP(FCM_P_AI(JB, 0))*ZRRG
+    ZDRYEOAL = EXP(FCM_P_AL(JB, 0))*ZRRG
+    ZDRYEODI = EXP(FCM_P_DI(JB, 0))*ZRRG
+    ZDRYEODL = EXP(FCM_P_DL(JB, 0))*ZRRG
+    ZDRYGI = &
+      & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*FCM_P_GI(JB, 0)) )
+    ZDRYGL = &
+      & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*FCM_P_GL(JB, 0)) )
+
+
     ! 2.2.3 Pade approximants for k_abs, k_scat and g
     ! -----------------------------------------------
 
-    CALL FIT1(ZIWC, FCM_N_AI(JB), FCM_P_AI(JB, :), FCM_Q_AI(JB, :), ZEOAI)
-    CALL FIT1(ZLWC, FCM_N_AL(JB), FCM_P_AL(JB, :), FCM_Q_AL(JB, :), ZEOAL)
-    CALL FIT1(ZIWC, FCM_N_DI(JB), FCM_P_DI(JB, :), FCM_Q_DI(JB, :), ZEODI)
-    CALL FIT1(ZLWC, FCM_N_DL(JB), FCM_P_DL(JB, :), FCM_Q_DL(JB, :), ZEODL)
-    CALL FIT1(ZIWC, FCM_N_GI(JB), FCM_P_GI(JB, :), FCM_Q_GI(JB, :), ZGI  )
-    CALL FIT1(ZLWC, FCM_N_GL(JB), FCM_P_GL(JB, :), FCM_Q_GL(JB, :), ZGL  )
+    CALL FIT1(ZIWC1, FCM_P_AI(JB, :), FCM_Q_AI(JB, :), ZEOAI)
+    CALL FIT1(ZLWC1, FCM_P_AL(JB, :), FCM_Q_AL(JB, :), ZEOAL)
+    CALL FIT1(ZIWC1, FCM_P_DI(JB, :), FCM_Q_DI(JB, :), ZEODI)
+    CALL FIT1(ZLWC1, FCM_P_DL(JB, :), FCM_Q_DL(JB, :), ZEODL)
+    CALL FIT1(ZIWC1, FCM_P_GI(JB, :), FCM_Q_GI(JB, :), ZGI  )
+    CALL FIT1(ZLWC1, FCM_P_GL(JB, :), FCM_Q_GL(JB, :), ZGL  )
 
     DO JLEV = KTDIA, KLEV
       DO JLON = KIDIA, KFDIA
 
-        ! temporary step (division by gravity acceleration), will be
-        ! removed when the new fits are introduced
-        ZEOAI(JLON, JLEV) = ZEOAI(JLON, JLEV)/RG
-        ZEOAL(JLON, JLEV) = ZEOAL(JLON, JLEV)/RG
-        ZEODI(JLON, JLEV) = ZEODI(JLON, JLEV)/RG
-        ZEODL(JLON, JLEV) = ZEODL(JLON, JLEV)/RG
+        ! 2.2.4 Unscaling of k_abs, k_scat and g
+        ! --------------------------------------
 
-        ! 2.2.4 Truncation of asymmetry factor
-        ! ------------------------------------
+        ! unscale k_abs, k_scat, convert units to [1/Pa],
+        ! unscale asymmetry factor
+        IF ( LLQI(JLON, JLEV) ) THEN
+          ZEOAI(JLON, JLEV) = EXP(ZEOAI(JLON, JLEV))*ZRRG
+          ZEODI(JLON, JLEV) = EXP(ZEODI(JLON, JLEV))*ZRRG
+          ZGI  (JLON, JLEV) = &
+            & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*ZGI(JLON, JLEV)) )
+        ELSE
+          ZEOAI(JLON, JLEV) = ZDRYEOAI
+          ZEODI(JLON, JLEV) = ZDRYEODI
+          ZGI  (JLON, JLEV) = ZDRYGI
+        ENDIF
+        IF ( LLQL(JLON, JLEV) ) THEN
+          ZEOAL(JLON, JLEV) = EXP(ZEOAL(JLON, JLEV))*ZRRG
+          ZEODL(JLON, JLEV) = EXP(ZEODL(JLON, JLEV))*ZRRG
+          ZGL  (JLON, JLEV) = &
+            & 1.0_JPRB/( 1.0_JPRB + EXP(-2.0_JPRB*ZGL(JLON, JLEV)) )
+        ELSE
+          ZEOAL(JLON, JLEV) = ZDRYEOAL
+          ZEODL(JLON, JLEV) = ZDRYEODL
+          ZGL  (JLON, JLEV) = ZDRYGL
+        ENDIF
 
-        ZGI(JLON, JLEV) = MIN(ZGI(JLON, JLEV), 1.0_JPRB)
-        ZGL(JLON, JLEV) = MIN(ZGL(JLON, JLEV), 1.0_JPRB)
 
         ! 2.2.5 Unsaturated optical depth delta0
         ! --------------------------------------
@@ -303,17 +365,24 @@ ELSE
       ! 2.2.6 Effective optical depth delta0_eff
       ! ----------------------------------------
 
-      ! JB = 1 (solar band)   => ILEV_LAST = JLEV (current layer)
-      ! JB = 2 (thermal band) => ILEV_LAST = KLEV (bottom layer)
-      ILEV_LAST = JLEV*(2 - JB) + KLEV*(JB - 1)
-
+      ! sum effective optical depth: 1, ..., JLEV
       DO JLON = KIDIA, KFDIA
         ZDEL0_EFF(JLON, JLEV) = 0.0_JPRB
       ENDDO
-
-      DO JLEV2 = KTDIA, ILEV_LAST
+      DO JLEV2 = KTDIA, JLEV
         DO JLON = KIDIA, KFDIA
           ZDEL0_EFF(JLON, JLEV) = ZDEL0_EFF(JLON, JLEV) + &
+           & ZGEOM(JLON, JLEV, JLEV2)*ZDEL0(JLON, JLEV2)
+        ENDDO
+      ENDDO
+
+      ! sum effective optical depth: 1, ..., KLEV
+      DO JLON = KIDIA, KFDIA
+        ZDEL0_EFF2(JLON, JLEV) = ZDEL0_EFF(JLON, JLEV)
+      ENDDO
+      DO JLEV2 = JLEV + 1, KLEV
+        DO JLON = KIDIA, KFDIA
+          ZDEL0_EFF2(JLON, JLEV) = ZDEL0_EFF2(JLON, JLEV) + &
            & ZGEOM(JLON, JLEV, JLEV2)*ZDEL0(JLON, JLEV2)
         ENDDO
       ENDDO
@@ -324,10 +393,22 @@ ELSE
       DO JLON = KIDIA, KFDIA
 
         ! saturation factors c_abs, c_scat
-        ZCA = 1.0_JPRB/( 1.0_JPRB + &
-         & (ZDEL0_EFF(JLON, JLEV)/FCM_DEL_A(JB))**FCM_MU_A(JB) )
-        ZCD = 1.0_JPRB/( 1.0_JPRB + &
-         & (ZDEL0_EFF(JLON, JLEV)/FCM_DEL_D(JB))**FCM_MU_D(JB) )
+        ZARG2 = LOG(MAX(ZDEL0_EFF2(JLON, JLEV), ZEPS))
+        IF ( JB == 1 ) THEN
+
+          ! solar band
+          ZARG = LOG(MAX(ZDEL0_EFF(JLON, JLEV), ZEPS))
+          ZCA = 1.0_JPRB/(1.0_JPRB + EXP(ZMUA*ZARG  - ZDELA))
+          ZCA = ZCA*(ZMUA*ZCA + 1.0_JPRB - ZMUA)
+          ZCD = 1.0_JPRB/(1.0_JPRB + EXP(ZMUD*ZARG2 - ZDELD))
+
+        ELSE
+
+          ! thermal band
+          ZCA = 1.0_JPRB/(1.0_JPRB + EXP(ZMUA*ZARG2 - ZDELA))
+          ZCD = 1.0_JPRB/(1.0_JPRB + EXP(ZMUD*ZARG2 - ZDELD))
+
+        ENDIF
 
         ! saturated absorption coefficient k_abs
         ZEOAI(JLON, JLEV) = ZCA*ZEOAI(JLON, JLEV)
@@ -338,7 +419,6 @@ ELSE
         ZEODL(JLON, JLEV) = ZCD*ZEODL(JLON, JLEV)
 
       ENDDO
-
     ! end of loop through levels
     ENDDO
 
@@ -358,6 +438,12 @@ ELSE
            & (8.0_JPRB + 8.0_JPRB*ZGI(JLON, JLEV))
           PBSFSL(JLON, JLEV) = (4.0_JPRB + ZGL(JLON, JLEV))/ &
            & (8.0_JPRB + 8.0_JPRB*ZGL(JLON, JLEV))
+
+          ! coefficients for computation of upscatter fraction
+          PUSAI(JLON, JLEV) = 2.0_JPRB*PBSFSI(JLON, JLEV) - 1.0_JPRB
+          PUSAL(JLON, JLEV) = 2.0_JPRB*PBSFSL(JLON, JLEV) - 1.0_JPRB
+          PUSBI(JLON, JLEV) = 0.0_JPRB
+          PUSBL(JLON, JLEV) = 0.0_JPRB
         ENDDO
       ENDDO
 
@@ -382,16 +468,6 @@ ELSE
   ! end of loop through spectral bands
   ENDDO
 
-  ! coefficients for computation of upscatter fraction (solar band)
-  DO JLEV = KTDIA, KLEV
-    DO JLON = KIDIA, KFDIA
-      PUSAI(JLON, JLEV) = 2.0_JPRB*PBSFSI(JLON, JLEV) - 1.0_JPRB
-      PUSAL(JLON, JLEV) = 2.0_JPRB*PBSFSL(JLON, JLEV) - 1.0_JPRB
-      PUSBI(JLON, JLEV) = 0.0_JPRB
-      PUSBL(JLON, JLEV) = 0.0_JPRB
-    ENDDO
-  ENDDO
-
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL',1,ZHOOK_HANDLE)
@@ -406,21 +482,19 @@ CONTAINS
 ! P.1 Subroutine for evaluating Pade approximants
 ! -----------------------------------------------
 
-SUBROUTINE FIT1(PCWC, PN, PP, PQ, POUT)
+SUBROUTINE FIT1(PCWC1, PP, PQ, POUT)
 
 ! Interface:
 ! ----------
 ! INPUT:
-!   PCWC - liquid or ice water content
-!   PN   - scaling exponent
-!   PP   - Pade coefficients in numerator
-!   PQ   - Pade coefficients in denominator
+!   PCWC1 - scaled liquid or ice water content
+!   PP    - Pade coefficients in numerator
+!   PQ    - Pade coefficients in denominator
 !
 ! OUTPUT:
-!   POUT - fitted quantity
+!   POUT - scaled fitted quantity
 
-REAL(KIND = JPRB), INTENT(IN)  :: PCWC(KLON, KLEV)
-REAL(KIND = JPRB), INTENT(IN)  :: PN
+REAL(KIND = JPRB), INTENT(IN)  :: PCWC1(KLON, KLEV)
 REAL(KIND = JPRB), INTENT(IN)  :: PP(0:3)
 REAL(KIND = JPRB), INTENT(IN)  :: PQ(1:3)
 
@@ -437,12 +511,12 @@ IF (LHOOK) CALL DR_HOOK('AC_CLOUD_MODEL:FIT1',0,ZHOOK_HANDLE)
 DO JLEV = KTDIA, KLEV
   DO JLON = KIDIA, KFDIA
 
-    ZCWC1 = PCWC(JLON, JLEV)**PN
+    ZCWC1 = PCWC1(JLON, JLEV)
 
     ZP = PP(0)    + ZCWC1*( PP(1) + ZCWC1*( PP(2) + ZCWC1*PP(3) ) )
     ZQ = 1.0_JPRB + ZCWC1*( PQ(1) + ZCWC1*( PQ(2) + ZCWC1*PQ(3) ) )
 
-    POUT(JLON, JLEV) = EXP(ZP/ZQ)
+    POUT(JLON, JLEV) = ZP/ZQ
 
   ENDDO
 ENDDO

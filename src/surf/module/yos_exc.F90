@@ -11,6 +11,13 @@ SAVE
 !     ------------------------------------------------------------------
 
 LOGICAL :: LELWDD           ! TRUE when longwave downward derivative is used for skin temperature
+LOGICAL :: LEOCWA           ! TRUE if WARM OCEAN LAYER PARAMETRIZATION active
+LOGICAL :: LEOCCO           ! TRUE if COOL OCEAN SKIN PARAMETRIZATION active
+LOGICAL :: LEOCSA           ! TRUE if SALINTY EFFECT ON SATURATION AT OCEAN SURFACE active
+LOGICAL :: LSCMEC           ! TRUE if ECMWF Single Column Model
+LOGICAL :: LROUGH           ! TRUE if externally specified roughness lengths
+REAL(KIND=JPRB) :: REXTZ0M  ! roughness length for momentum (if LROUGH)
+REAL(KIND=JPRB) :: REXTZ0H  ! roughness length for heat and moisture (if LROUGH)
 REAL(KIND=JPRB) :: RKAP     ! VONKARMAN CONSTANT
 REAL(KIND=JPRB) :: REPDU2   ! MINIMUM VELOCITY DIFFERENCE IN RI-NUMBER
 REAL(KIND=JPRB) :: RPARZI   ! ANSATZ FOR PBL-H IN W* COMPUTATION

@@ -29,12 +29,12 @@ static char program[]="mr2d_split";
 #define FLAGS "e:hi:o:p:r:vVw:"
 
 
-#define CHECK_ERROR(f,n) if (rc != (n)) { perror(f); exit(1); }
+#define CHECK_ERROR(f,n) if (rc != (n)) { perror(f); return(1); }
 
 
 #define mr2d_split main
 
-mr2d_split(int argc, char *argv[])
+int mr2d_split(int argc, char *argv[])
 {
   int rc, fs;
   FILE *fp_in;
@@ -112,7 +112,7 @@ mr2d_split(int argc, char *argv[])
 
   if (errflg) {
     fprintf(stderr,"%s\n",USAGE);
-    exit(errflg);
+    return(errflg);
   }
 
   /* Process the input file */
@@ -121,13 +121,13 @@ mr2d_split(int argc, char *argv[])
 
   if (!fp_in) {
     perror(infile);
-    exit(1);
+    return(1);
   }
 
   fs = filesize_by_fp(fp_in, infile);
   if (fs < 8) {
     fprintf(stderr,"%s: Invalid file length %d bytes\n",infile,fs);
-    exit(1);
+    return(1);
   }
 
   if (readbufsize == -1) readbufsize = fs;
@@ -145,7 +145,7 @@ mr2d_split(int argc, char *argv[])
 
   if (mr2dword != MR2D) {
     fprintf(stderr,"%s: File is not an MR2D-file\n",infile);
-    exit(1);
+    return(1);
   }
 
   rc = fread(&numchunks, sizeof(unsigned int), 1, fp_in);
@@ -198,7 +198,7 @@ mr2d_split(int argc, char *argv[])
     if (sum != fs) {
       fprintf(stderr,"%s: Chunksize(s) mismatch with filesize (=%d)\n",
 	      infile,fs);
-      exit(1);
+      return(1);
     }
 
     if (has_no_percent_sign(outfile)) {
@@ -230,7 +230,7 @@ mr2d_split(int argc, char *argv[])
       fp_out = fopen_prealloc(file,"w",prealloc,extent);
       if (!fp_out) {
 	perror(file);
-	exit(1);
+	return(1);
       }
 
       if (writebufsize > 0 || writebufsize == -1) {
@@ -267,6 +267,6 @@ mr2d_split(int argc, char *argv[])
 
   FREEIOBUF(in);
 
-  exit(0);
+  return(0);
 }
 

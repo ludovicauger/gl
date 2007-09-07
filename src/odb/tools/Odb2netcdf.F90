@@ -1,6 +1,7 @@
 PROGRAM Odb2netcdf
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 use odb_module
+use mpl_module
 implicit none
 INTEGER(KIND=JPIM) :: myproc, nproc, jp, h, npools, narg, rc, j
 INTEGER(KIND=JPIM) :: ipoolno, nviews, poolmask_set
@@ -9,7 +10,6 @@ logical, allocatable :: LL_poolmask(:)
 character(len=256) dbname, jobid
 character(len=256), allocatable :: viewname(:)
 character(len=256), allocatable :: carg(:)
-INTEGER(KIND=JPIM), external :: iargc
 logical LLerror, LLmerge
 INTEGER(KIND=JPIM) :: jstart,jend,jinc
 
@@ -21,10 +21,10 @@ if (rc == 0) then
   goto 999
 endif
 
-narg = iargc()
+narg = MPL_iargc()
 allocate(carg(0:narg))
 do j=0,narg
-  call getarg(j, carg(j))
+  call MPL_getarg(j, carg(j))
 enddo
 allocate(viewname(narg))  ! theoretically can't have more than this many views !
 

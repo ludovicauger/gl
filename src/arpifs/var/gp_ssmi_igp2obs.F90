@@ -1,4 +1,4 @@
-SUBROUTINE GP_SSMI_IGP2OBS(KFIELD_GP,KFIELD)
+SUBROUTINE GP_SSMI_IGP2OBS(KFIELD_GP,KFIELD)        
 
 !**** *GP_SSMI_IGP2OBS* - RAIN ASSIMILATION
 !     1D-Var in clouds/precipitation for SSM/I radiances
@@ -7,7 +7,14 @@ SUBROUTINE GP_SSMI_IGP2OBS(KFIELD_GP,KFIELD)
 
 !     PURPOSE.
 !     -------
-!     SEND SSMI OBS FROM GRID-POINT SPACE TO OBS PROCESSORS
+!     MAP SSMI OBS FROM GRID-POINT SPACE TO OBS PROCESSORS
+!
+!     Copies input integer array (KFIELD_GP) in grid-point
+!     space to output integer array (KFIELD) in obs space.
+!     Obs space output integer value for obs with no matching
+!     grid point is -1.
+!
+!     GP_SSMI_GP2OBS does similar but for arrays of reals. 
 
 !**   INTERFACE.
 !**   ---------
@@ -20,7 +27,8 @@ SUBROUTINE GP_SSMI_IGP2OBS(KFIELD_GP,KFIELD)
 !     DATE  : 02-04-2004
 
 !     Modifications :
-!     D.Salmond     : 1-Jul-2005 Bit reproducible OBS/GP matching
+!     D.Salmond     :  1-Jul-2005 Bit reproducible OBS/GP matching
+!     A.Geer        : 30-Mar-2006 Changed 1D-Var failure codes
 !     ------------------------------------------------------------------
 
 
@@ -65,61 +73,55 @@ DO II=1,GP_COUNT(MYPROC)
   IBUF(II)=KFIELD_GP(OB_JROF_GP(II,MYPROC))
 ENDDO
 
-
 ! Send back to MYPROC=1 and copy back to OBS addressing
-
-  IF(MYPROC /=1)THEN
-    IF(GP_COUNT(MYPROC) /= 0)THEN
-      CALL MPL_SEND(IBUF(1:GP_COUNT(MYPROC)),&
-       & KDEST=1,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
-    ENDIF
+IF(MYPROC /=1)THEN
+  IF(GP_COUNT(MYPROC) /= 0)THEN
+    CALL MPL_SEND(IBUF(1:GP_COUNT(MYPROC)),&
+      & KDEST=1,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
+  ENDIF
   
-  ELSE
+ELSE
   
-    IBUF_GP(1:GP_COUNT(1),1)= &
+  IBUF_GP(1:GP_COUNT(1),1)= &
             &      IBUF(1:GP_COUNT(1))
   
-    DO IPROC=2,NPROC
-      IF(GP_COUNT(IPROC) /= 0)THEN
-        CALL MPL_RECV(IBUF_GP(1:GP_COUNT(IPROC),IPROC),&
+  DO IPROC=2,NPROC
+    IF(GP_COUNT(IPROC) /= 0)THEN
+      CALL MPL_RECV(IBUF_GP(1:GP_COUNT(IPROC),IPROC),&
          & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
-      ENDIF
-    ENDDO
-  
-    DO IPROC=1,NPROC
-      DO II=1,GP_COUNT(IPROC)
-        IBUF_OBS(OB_JOBS(II,IPROC),OB_FROM(II,IPROC))= &
-           &                 IBUF_GP(II,IPROC)
-      ENDDO
-    ENDDO
-  
-  ENDIF
-  
-  
-! Send back to PE that owns OB
-  
-  IF(MYPROC == 1)THEN
-  
-    DO IPROC=2,NPROC
-      IF(OB_COUNT(IPROC) /= 0)THEN
-        CALL MPL_SEND(IBUF_OBS(1:OB_COUNT(IPROC),IPROC),&
-         & KDEST=IPROC,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
-      ENDIF
-    ENDDO
-  
-    KFIELD(1:OB_COUNT(1)) = &
-            &    IBUF_OBS(1:OB_COUNT(1),1)
-  
-  ELSE
-  
-    IF(OB_COUNT(MYPROC) /= 0)THEN
-      CALL MPL_RECV(KFIELD(1:OB_COUNT(MYPROC)),&
-       & KSOURCE=1,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
     ENDIF
+  ENDDO
   
+  DO IPROC=1,NPROC
+    DO II=1,GP_COUNT(IPROC)
+      IBUF_OBS(OB_JOBS(II,IPROC),OB_FROM(II,IPROC))= &
+           &                 IBUF_GP(II,IPROC)
+    ENDDO
+  ENDDO
   
+ENDIF
+   
+! Send back to PE that owns OB  
+IF(MYPROC == 1)THEN
+  
+  DO IPROC=2,NPROC
+    IF(OB_COUNT(IPROC) /= 0)THEN
+      CALL MPL_SEND(IBUF_OBS(1:OB_COUNT(IPROC),IPROC),&
+        & KDEST=IPROC,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
+    ENDIF
+  ENDDO
+  
+  KFIELD(1:OB_COUNT(1)) = &
+          &    IBUF_OBS(1:OB_COUNT(1),1)
+  
+ELSE
+  
+  IF(OB_COUNT(MYPROC) /= 0)THEN
+    CALL MPL_RECV(KFIELD(1:OB_COUNT(MYPROC)),&
+     & KSOURCE=1,KTAG=ITAG,CDSTRING='GP_SSMI_IGP2OBS' )
   ENDIF
-
+   
+ENDIF
 
 IF(MYPROC == 1)THEN
   DEALLOCATE(IBUF_GP)

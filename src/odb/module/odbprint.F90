@@ -12,6 +12,7 @@ USE odbmp
 USE odbutil
 USE odb
 USE odbgetput
+USE odbstat
 
 #ifdef NAG
 use f90_unix_io, only: flush
@@ -35,34 +36,45 @@ FUNCTION ODB_print(handle, dtname, &
      &PEvar, replicate_PE,&
      &show_DB_index, inform_progress, &
      &open_file, close_file, append_mode, &
-     &latitude, longitude, color, llc_idx) RESULT(rc)
+     &select_query, cancel_query, &
+     &latitude, longitude, color, llc_idx, &
+     &start, limit, got, print_title, print_timingstat, print_summary, stat) RESULT(rc)
 INTEGER(KIND=JPIM), intent(in)           :: handle
 character(len=*), intent(in)  :: dtname
 character(len=*), intent(in), optional :: file
 character(len=*), intent(in), optional :: setvars(:)
-REAL(KIND=JPRB)            , intent(in), optional :: values(:)
+REAL(KIND=JPRB) , intent(in), optional :: values(:)
+REAL(KIND=JPRB) , intent(inout), optional :: stat(:,:) ! size= (>=6 x ncols) to be meaningful
 INTEGER(KIND=JPIM), intent(in), optional :: poolno, replicate_PE, maxpoolno
+INTEGER(KIND=JPIM), intent(out), optional :: got
 logical, intent(in), optional :: show_DB_index, inform_progress
 logical, intent(in), optional :: open_file, close_file, append_mode
+logical, intent(in), optional :: select_query, cancel_query
+logical, intent(in), optional :: print_title, print_timingstat, print_summary
 REAL(KIND=JPRB), POINTER, optional :: latitude(:), longitude(:), color(:)
-INTEGER(KIND=JPIM), intent(in), optional :: llc_idx(:)
+INTEGER(KIND=JPIM), intent(in), optional :: llc_idx(:), start, limit
 character(len=*), intent(in), optional :: PEvar
+
 character(len=1), parameter :: cr = char(13)
-INTEGER(KIND=JPIM) :: nrows, ncols, nalloc, ilow
+INTEGER(KIND=JPIM) :: nrows, ncols, nalloc, ilow, istart, ilimit, nn, jc
 INTEGER(KIND=JPIM), save :: ilen = 0
 INTEGER(KIND=JPIM) :: iret, j, pe, ipoolno, inc, icol
 INTEGER(KIND=JPIM) :: rc, pemin, pemax
 INTEGER(KIND=JPIM) :: nglb_rows(ODBMP_nproc)
-logical is_table, LLopen_file, LLclose_file, LLappend_mode
+logical is_table, LLopen_file, LLclose_file, LLappend_mode, LLstdout
+logical LLselect, LLcancel, LLprthdr, LLprttimingstat, LLprtsummary, LLprtunderline
+logical LLinform_progress
 REAL(KIND=JPRB), allocatable :: d(:,:)
 INTEGER(KIND=JPIM), allocatable, save :: itype(:), inclen(:)
 character(len=maxvarlen), allocatable, save :: names(:)
 character(len=maxvarlen), allocatable :: types(:), ftntypes(:)
 character(len=maxstrlen)     CL_file
-INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), nrows_global, imode
+INTEGER(KIND=JPIM) :: idummy, idummy_arr(0), nrows_global, imode, inilen, istatlen
 INTEGER(KIND=JPIM), save :: nrows_total
-character(len=80) :: clprtfmt
-INTEGER(KIND=JPIM) iprtfmt_len, iprtfmt, iat
+character(len=80) :: clprtfmt, clprtfile
+INTEGER(KIND=JPIM) iprtfmt_len, iprtfmt, iat, iprtfile_len
+INTEGER(KIND=JPIM) :: icache, imaxpoolno
+INTEGER(KIND=JPIM), parameter :: allowed_cache_size_in_bytes = 262144 ! bytes
 REAL(KIND=JPRB) :: zwall(2)
 REAL(KIND=JPRB), external :: util_walltime  ! from ifsaux/support/drhook.c
 REAL(KIND=JPRB) :: RAD2DEG, x
@@ -98,72 +110,159 @@ if (present(close_file)) LLclose_file = close_file
 LLappend_mode = .FALSE.
 if (present(append_mode)) LLappend_mode = append_mode
 
+LLselect = .TRUE.
+if (present(select_query)) LLselect = select_query
+
+LLcancel = .TRUE.
+if (present(cancel_query)) LLcancel = cancel_query
+
 if (present(show_DB_index)) then
-  if (show_DB_index) ilow = 0
+  if (show_DB_index) then
+    ilow = 0
+  else
+    ilow = 1
+  endif
 endif
+
+if (present(got)) got = 0
+
+LLprthdr = .TRUE.
+if (present(print_title)) LLprthdr = print_title
+
+LLprttimingstat = .TRUE.
+if (present(print_timingstat)) LLprttimingstat = print_timingstat
+
+inilen = 0
+if (present(stat)) then
+  if (size(stat) > 0) inilen = odb_statcharlen
+endif
+
+LLprtunderline = .FALSE.
+LLprtsummary = .FALSE.
+if (present(print_summary)) LLprtsummary = print_summary
+if (LLprtsummary .and. inilen == 0) LLprtsummary = .FALSE.
+if (LLprtsummary) then
+  LLprthdr = .FALSE.
+  LLprttimingstat = .FALSE.
+  LLselect = .FALSE.
+  LLcancel = .FALSE.
+  istatlen = odb_statlen
+else
+  istatlen = 0
+endif
+
+LLinform_progress=.FALSE.
 
 rc = 0
 nrows_global = 0
 
 if (present(file)) then
-  CALL cODB_envtransf(trim(file),CL_file, iret)
+  CALL cODB_envtransf(trim(file), CL_file, iret)
 else
   CL_file = trim(dtname)//'.rpt'
 endif
 
-if (check(handle, 'ODB_print')) then
+LLstdout = .FALSE.
+CALL util_cgetenv('ODB_REPORTER', 'stdout', clprtfile, iprtfile_len)
+if (clprtfile == 'stdout' .or. clprtfile == 'stderr') then
+  LLstdout = .TRUE.
+  CL_file = clprtfile
+endif
+
+if (odbHcheck(handle, 'ODB_print')) then
   ipoolno = get_poolno(handle, poolno)
 
   if (LLopen_file) then
+    if (allocated(itype)) deallocate(itype)
+    if (allocated(inclen)) deallocate(inclen)
+    if (allocated(names)) deallocate(names)
+
     nrows_total = 0
     nrows_global = 0
     zwall(:) = 0
 
     if (ODBMP_myproc == 1.and.present(inform_progress)&
      &   .and.present(maxpoolno)) then
-       if (inform_progress) then
+       if (inform_progress .and. .not.LLstdout) then
+          imaxpoolno = maxpoolno
+          if (imaxpoolno <= 0) imaxpoolno = db(handle)%glbNpools
+          call codb_set_progress_bar("iounit", 0)
+          call codb_set_progress_bar("maxpool", imaxpoolno)
+          call codb_set_progress_bar("totalrows", 0)
           call codb_progress_bar(0, trim(dtname), &
-          & 0, maxpoolno, nrows_global, nrows_total, &
+          & 0, imaxpoolno, nrows_global, nrows_total, &
           & zwall(2) - zwall(1), 0)
+          LLinform_progress = .TRUE.
        endif
     endif
   endif
 
-
   zwall(1) = util_walltime()
-  iret = ODB_select(handle, dtname, nrows, ncols,&
-   &poolno=ipoolno, nra=nalloc,&
-   &setvars=setvars, values=values,&
-   &PEvar=PEvar, replicate_PE=replicate_PE)
+  if (LLselect) then
+    iret = ODB_select(handle, dtname, nrows, ncols,&
+         & poolno=ipoolno, nra=nalloc,&
+         & setvars=setvars, values=values,&
+         & PEvar=PEvar, replicate_PE=replicate_PE, inform_progress=LLinform_progress)
+  else
+    iret = ODB_getsize(handle, dtname, nrows, ncols,&
+         & poolno=ipoolno, nra=nalloc)
+  endif
+
+  if (LLprtsummary) then
+    if (size(stat,dim=2) >= ncols) then
+      nrows = odb_statlen
+    else
+      nrows = 0
+    endif
+  endif
 
   rc = nrows
 
-  if (nrows > 0) then
+  if (LLprtsummary .and. nrows > 0) then
+    nalloc = ODB_lda(nrows)
     allocate(d(nalloc, 0:ncols))
-    iret = ODB_get(handle, dtname, d, nrows, poolno=ipoolno)
+    d(:,0) = 0 ! dummy; not used; only here for consistency
+    call ODB_makestat(d(:,1:),nrows,ncols,stat)
+    LLprtunderline = .TRUE.
+  else if (nrows > 0) then
+    istart = 1
+    if (present(start)) istart = max(1,start)
+    ilimit = nrows
+    if (present(limit)) ilimit = max(0,min(nrows,limit))
+    nalloc = ODB_lda(ilimit)
+
+    allocate(d(nalloc, 0:ncols))
+    nrows = ilimit
+    rc = ODB_get(handle, dtname, d, nrows, ncols=ncols, &
+         &       poolno=ipoolno, start=istart, limit=ilimit, inform_progress=LLinform_progress)
+    if (present(got)) got = nrows
     if (present(llc_idx)) then
-      if (size(llc_idx) >= 2 .and. present(latitude) .and. present(longitude)) then
+      if (size(llc_idx) >= 2) then
         icol = abs(llc_idx(1))
         if (icol >= 1 .and. icol <= ncols) then
-          if (associated(latitude)) deallocate(latitude)
-          allocate(latitude(nrows))
-          if (llc_idx(1) == -icol) then ! convert radians to degrees first
+          if (llc_idx(1) == -icol) then ! convert radians to degrees
             do j=1,nrows
               d(j,icol) = rad2deg(d(j,icol))
             enddo
           endif
-          latitude(1:nrows) = d(1:nrows,icol)
+          if (present(latitude)) then
+            if (associated(latitude)) deallocate(latitude)
+            allocate(latitude(nrows))
+            latitude(1:nrows) = d(1:nrows,icol)
+          endif
         endif
         icol = abs(llc_idx(2))
         if (icol >= 1 .and. icol <= ncols) then
-          if (associated(longitude)) deallocate(longitude)
-          allocate(longitude(nrows))
-          if (llc_idx(2) == -icol) then ! convert radians to degrees first
+          if (llc_idx(2) == -icol) then ! convert radians to degrees
             do j=1,nrows
               d(j,icol) = rad2deg(d(j,icol))
             enddo
           endif
-          longitude(1:nrows) = d(1:nrows,icol)
+          if (present(longitude)) then
+            if (associated(longitude)) deallocate(longitude)
+            allocate(longitude(nrows))
+            longitude(1:nrows) = d(1:nrows,icol)
+          endif
         endif
       endif
       if (size(llc_idx) >= 3 .and. present(color)) then
@@ -174,10 +273,13 @@ if (check(handle, 'ODB_print')) then
           color(1:nrows) = d(1:nrows,icol)
         endif
       endif
-    endif
+    endif ! if (present(llc_idx)) then
+    call ODB_collectstat(handle,dtname,d(:,1:),nrows,ncols,stat)
   endif
 
-  iret = ODB_cancel(handle, dtname, poolno=ipoolno)
+  if (LLcancel) then
+    iret = ODB_cancel(handle, dtname, poolno=ipoolno)
+  endif
 
   nglb_rows(:) = 0
   nglb_rows(ODBMP_myproc) = nrows
@@ -189,9 +291,11 @@ if (check(handle, 'ODB_print')) then
 
   if (ODBMP_myproc == 1.and.present(inform_progress)&
      &.and.present(maxpoolno)) then
-    if (inform_progress) then
+    if (inform_progress .and. .not.LLstdout) then
+      imaxpoolno = maxpoolno
+      if (imaxpoolno <= 0) imaxpoolno = db(handle)%glbNpools
       call codb_progress_bar(0, trim(dtname), &
-         & ipoolno, maxpoolno, nrows_global, nrows_total, &
+         & ipoolno, imaxpoolno, nrows_global, nrows_total, &
          & zwall(2) - zwall(1), 0)
     endif
   endif
@@ -237,6 +341,7 @@ if (check(handle, 'ODB_print')) then
   endif
 
   ilen = 1 ! Space for initial blank (or colon)
+  ilen = ilen + inilen ! from existence of stat --> odb_statcharlen, if present(stat) & size(stat) > 0
   ilen = ilen + ncols ! Space for "ncols"-newlines (just if wrapcol = 1)
   if (ilow == 0) then
     itype(ilow) = pdbidx%id
@@ -245,12 +350,17 @@ if (check(handle, 'ODB_print')) then
     else
       names(ilow) = 'DB-index@V='//trim(dtname(1:))
     endif
-    types(ilow) = 'int'
-    ftntypes(ilow) = 'INTEGER(4)'
-    inc = pint%len
+    types(ilow) = 'long long int'
+    ftntypes(ilow) = 'INTEGER(8)'
+    inc = pdbidx%len
     inc = max(inc-1,len_trim('DB-index'))
+    if (is_table) then
+      inc = max(inc,len_trim('@T='//trim(dtname(2:))))
+    else
+      inc = max(inc,len_trim('@V='//trim(dtname(1:))))
+    endif
     inclen(ilow) = inc+1 ! +1 for delimiter
-    ilen = ilen + inc
+    ilen = ilen + inc+1
   endif
 
   iret = ODB_getnames(handle, dtname,'name', names(1:ncols))
@@ -258,13 +368,25 @@ if (check(handle, 'ODB_print')) then
   iret = ODB_getnames(handle, dtname,'ftntype', ftntypes(1:ncols))
 
   do j=1,ncols
-    iat = index(names(j),'@')
+    iat = scan(names(j),'@',back=.TRUE.)
     if (iat > 0) then
       inclen(j) = max(iat-1,len_trim(names(j)(iat:)))
     else
       inclen(j) = len_trim(names(j))
     endif
-    if ( ftntypes(j)(1:7) == 'REAL(8)' .and.&
+    if (ftntypes(j)(1:8) == 'INTEGER(' .and.&
+     &types(j)(1:8) == 'Bitfield' ) then
+      if (index(names(j),'.') == 0 .and. iprtfmt == 0) then
+        itype(j) = pbitf%id
+        inc = pbitf%len
+      else
+        itype(j) = puint%id
+        inc = puint%len
+      endif
+    else if (types(j)(1:8) == 'Bitfield' ) then ! A result of nickname fugding : x as "Bitfield:x@table"
+      itype(j) = pbitf%id
+      inc = pbitf%len
+    else if ( ftntypes(j)(1:7) == 'REAL(8)' .and.&
      &types(j)(1:7) == 'string ') then
       itype(j) = pstring%id
       inc = pstring%len
@@ -286,15 +408,6 @@ if (check(handle, 'ODB_print')) then
      &types(j)(1:8) == 'hhmmss') then
       itype(j) = phhmmss%id
       inc = phhmmss%len
-    else if (ftntypes(j)(1:8) == 'INTEGER(' .and.&
-     &types(j)(1:8) == 'Bitfield' ) then
-      if (index(names(j),'.') == 0 .and. iprtfmt == 0) then
-        itype(j) = pbitf%id
-        inc = pbitf%len
-      else
-        itype(j) = puint%id
-        inc = puint%len
-      endif
     else if (ftntypes(j)(1:8) == 'INTEGER(') then
       itype(j) = pint%id
       inc = pint%len
@@ -302,19 +415,31 @@ if (check(handle, 'ODB_print')) then
       itype(j) = punknown%id
       inc = punknown%len
     endif
+    if (LLprtsummary .and. nrows > 0) itype(j) = pvarprec%id
+!    write(0,*)'LLprtsummary, nrows, j, itype(j), ilen=',LLprtsummary, nrows, j, itype(j), ilen
 !    write(0,*) inclen(j),inc-1,iat,j,', names(j)="'//names(j)//'"'
     inc = max(inc-1,inclen(j))
     inclen(j) = inc+1 ! +1 for delimiter
     ilen = ilen + inc
   enddo
 
-  ilen = max(80,ilen)
+  ilen = max(3*len_trim(dtname),132,ilen)
   ilen = ilen + mod(ilen+1,2)
 
   deallocate(types)
   deallocate(ftntypes)
 
  110  continue
+
+! Cache size: (for sizing dtmp(:,:) in prtdata)
+! ==========
+!
+! (ncols - ilow + 1) * ODB_SIZEOF_REAL8 * icache  < allowed_cache_size_in_bytes
+!
+! --> icache = max(1,allowed_cache_size_in_bytes/((ncols - ilow + 1) * ODB_SIZEOF_REAL8))
+!
+
+  icache = max(1,allowed_cache_size_in_bytes/((ncols - ilow + 1) * ODB_SIZEOF_REAL8))
 
   if (ODBMP_myproc == 1) then
     if (.not.present(replicate_PE)) then
@@ -333,9 +458,10 @@ if (check(handle, 'ODB_print')) then
        &handle, ipoolno, &
        &dtname, pe, &
        &trim(CL_file), itype, inclen, names, d, &
-       &ilow, nglb_rows(pe), ncols, ilen,&
+       &ilow, nglb_rows(pe), ncols, ilen, inilen, &
        &nglb_rows, zwall(2) - zwall(1),&
-       &iprtfmt)
+       &iprtfmt, LLprthdr, LLprttimingstat, &
+       &LLprtsummary, LLprtunderline, istatlen, icache)
     enddo
   else
     pe = 0
@@ -351,9 +477,10 @@ if (check(handle, 'ODB_print')) then
        &handle, ipoolno, &
        &dtname, pe,&
        &trim(CL_file), itype, inclen, names, d, &
-       &ilow, nglb_rows(pe), ncols, ilen,&
+       &ilow, nglb_rows(pe), ncols, ilen, inilen, &
        &nglb_rows, zwall(2) - zwall(1),&
-       &iprtfmt)
+       &iprtfmt, LLprthdr, LLprttimingstat, &
+       &LLprtsummary, LLprtunderline, istatlen, icache)
     endif
   endif
 
@@ -367,11 +494,15 @@ if (check(handle, 'ODB_print')) then
     ilen = 0
   endif
 
-  if (ODBMP_myproc == 1 .and. LLclose_file) then
-    CALL cODB_closeprt(iret)
+  if (ODBMP_myproc == 1) then
+    if (LLclose_file) then
+      CALL cODB_closeprt(iret)
+    else
+      CALL cODB_flushprt(iret)
+    endif
   endif
 
-  if (ODBMP_myproc == 1.and. .not.present(file)) then
+  if (.not.LLstdout .and. ODBMP_myproc == 1.and. .not.present(file)) then
     call flush(0)
     call flush(6)
     call codb_system('cat '//trim(CL_file))
@@ -390,23 +521,26 @@ SUBROUTINE prtdata(&
      &handle, poolno, &
      &dtname, target,&
      &filename, itype, kinc, names, d, &
-     &ilow, nrows, ncols, ilen,&
-     &nglb_rows, deltaw, iprtfmt)
+     &ilow, nrows, ncols, ilen, inilen, &
+     &nglb_rows, deltaw, iprtfmt, print_title, print_timingstat, &
+     &print_summary, print_underline, istatlen, ncache)
 implicit none
-INTEGER(KIND=JPIM), intent(in)          :: handle, nrows, ncols, ilow
-INTEGER(KIND=JPIM), intent(in)          :: ilen, poolno, iprtfmt
+INTEGER(KIND=JPIM), intent(in)          :: handle, nrows, ncols, ilow, inilen
+INTEGER(KIND=JPIM), intent(in)          :: ilen, poolno, iprtfmt, ncache
 INTEGER(KIND=JPIM), intent(in)          :: itype(ilow:), kinc(ilow:), target
 character(len=*), intent(in) :: dtname, filename, names(ilow:)
 REAL(KIND=JPRB), intent(in)             :: d(:,0:), deltaw
-INTEGER(KIND=JPIM), intent(in)          :: nglb_rows(:)
-character(len=40) buf
-REAL(KIND=JPRB) :: dtmp(ncols)
+INTEGER(KIND=JPIM), intent(in)          :: nglb_rows(:), istatlen
+logical, intent(in)                     :: print_title, print_timingstat, print_summary, print_underline
+
+character(len=maxvarlen) buf
+REAL(KIND=JPRB) :: dtmp(ilow:ncols, ncache), dd
 INTEGER(KIND=JPIM), parameter :: idata_col_def = 7 ! Bits == 111
 INTEGER(KIND=JPIM) :: idata_col
 INTEGER(KIND=JPIM), parameter :: rootPE = 1
 INTEGER(KIND=JPIM) :: i, j, jj, idot, iret, iexp, ipar, iat, itmp
 INTEGER(KIND=JPIM) :: jc, jsta, jend, recip
-INTEGER(KIND=JPIM) :: k, ib, ich, iline
+INTEGER(KIND=JPIM) :: k, ib, ich, iline, j1, j2
 INTEGER(KIND=JPIM) :: idate, itime
 logical is_table, has_members, ok
 logical LLsend, LLrecv, LLfill, LLio
@@ -417,20 +551,25 @@ character(len=10) ctime
 character(len= 5) clabel
 character(len=20) crows, ccols, ctmp
 character(len=maxstrlen) cinfo
+character(len=*), parameter :: hash    = '#'
 character(len=*), parameter :: colon   = ':'
 character(len=*), parameter :: space   = ' '
 character(len=*), parameter :: comma   = ','
 character(len=*), parameter :: null    = char(0)
 character(len=*), parameter :: tab     = char(9)
 character(len=*), parameter :: newline = char(10)
+character(len=1) colon_char
+INTEGER(KIND=JPIM) :: icolon_len
 INTEGER(KIND=JPIM), parameter :: jpfirst = 6
-character(len=ilen) cline(jpfirst+nrows+1)
-INTEGER(KIND=JPIM) :: nlines, trace_info(6)
+!!character(len=ilen) cline(jpfirst+nrows+1)
+character(len=ilen), allocatable :: cline(:)
+INTEGER(KIND=JPIM) :: nlines, trace_info(6), len_statbuf, size_statbuf
 logical, allocatable :: LLskip_this(:)
-INTEGER(KIND=JPIB), allocatable :: ctrlw(:)
-INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 1 ! print NULL=1, print value=0
-INTEGER(KIND=JPIM) iprint_mdi, iprtimm
-logical LLprint_mdi, LLprint_imm
+INTEGER(KIND=JPIM), parameter :: iprint_mdi_def = 1 ! print NULL=1 (def), print the value itself=0
+INTEGER(KIND=JPIM), parameter :: iprint_pdt_def = 0 ! pretty date/time=1, the usual=0 (def)
+INTEGER(KIND=JPIM) iprint_mdi, iprint_pdt, iprtimm, imod, ilim
+INTEGER(KIND=JPIM), allocatable :: poolnos(:), rownums(:)
+logical LLprint_mdi, LLprint_pdt, LLprint_imm
 REAL(KIND=JPRB) ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ODBPRINT:PRTDATA',0,ZHOOK_HANDLE)
@@ -473,7 +612,27 @@ else
   recip = -rootPE
 endif
 
+iprtimm = 0
+if (ODBMP_nproc == 1) iprtimm = 1
+LLprint_imm = (iprtimm == 1)
+
+if (LLprint_imm) then
+  allocate(cline(jpfirst+1))
+else
+  allocate(cline(jpfirst+nrows+1))
+endif
+
 if (.not. LLfill) goto 9999
+
+len_statbuf = 0
+size_statbuf = istatlen
+if (size_statbuf > 0) len_statbuf = min(inilen,odb_statcharlen)
+if (len_statbuf <= 0) size_statbuf = 0 ! disabled again
+!  write(0,*)'statbuf: size_statbuf, len_statbuf=',size_statbuf, len_statbuf
+!  write(0,*)'odb_statbuf(:)='
+!  do i=1,size_statbuf
+!    write(0,*) i, '"'//odb_statbuf(i)//'"'
+!  enddo
 
 !write(cmyproc,'(i6)') ODBMP_myproc
 write(cmyproc,'(i6)') poolno
@@ -489,8 +648,10 @@ is_table = (dtname(1:1) == '@')
 clabel = 'VIEW'
 if (is_table) clabel = 'TABLE'
 
-write(crows,*) nrows
-write(ccols,*) ncols
+write(crows,'(i20)') nrows
+write(ccols,'(i20)') ncols
+
+CALL util_cgetenv('ODB_PRINT_COLON', colon, colon_char, icolon_len)
 
 if (iprtfmt == 2) then ! simulated obs
   iline=1
@@ -499,7 +660,7 @@ if (iprtfmt == 2) then ! simulated obs
       & '#/nrows='//trimadjL(crows)//newline//&
       & '#/ncols='//trimadjL(ccols)
   iline=2
-  write(ctmp,*) ilen
+  write(ctmp,'(i20)') ilen
   write(cline(iline),'(a)') &
       & '#/poolno='//trimadjL(cmyproc)//newline//&
       & '#/width='//trimadjL(ctmp)//newline//&
@@ -507,13 +668,13 @@ if (iprtfmt == 2) then ! simulated obs
 else
   iline = 1
   write(cline(iline),'(a)')&
-       &colon//space//trim(clabel)//'="'//&
+       &colon_char//space//trim(clabel)//'="'//&
        &trimadjL(dtname)//&
        &'" on '//trim(cdate)//' at '//trim(ctime(1:6))
 
   iline = 2
   write(cline(iline),'(a)')&
-       &colon//' Pool#'//trim(cmyproc)//': no. of rows x cols = '//&
+       &colon_char//' Pool#'//trim(cmyproc)//': no. of rows x cols = '//&
        &trimadjL(crows)//&
        &' x '//&
        &trimadjL(ccols)
@@ -525,8 +686,10 @@ if (ilow == 0) then
   jsta = 1
   jend = ncols + 1
   if (nrows > 0) then
-    allocate(ctrlw(nrows))
-    CALL cODB_get_control_word(d(1,ilow),0,nrows,0,ctrlw)
+    allocate(poolnos(nrows))
+    iret = odb_control_word_info(d(:,0),poolnos=poolnos) ! testing the vector-version
+    allocate(rownums(nrows))
+    iret = odb_control_word_info(d,rownums=rownums) ! this is the matrix-version
   endif
 else
   jsta = 1
@@ -540,42 +703,20 @@ LLskip_this(jsta:jend) = .FALSE.
 CALL util_igetenv('ODB_PRINT_MDI', iprint_mdi_def , iprint_mdi)
 LLprint_mdi = (iprint_mdi /= 0)
 
+CALL util_igetenv('ODB_PRINT_PRETTY_DATE_TIME', iprint_pdt_def , iprint_pdt)
+LLprint_pdt = (iprint_pdt /= 0)
+
 !--   Print variable names (w/o member names, though)
 iline = 3
 if (iprtfmt == 2) then ! simulated obs
   cline(iline) = space
 else
-  cline(iline) = colon
+  cline(iline) = colon_char
 endif
-k = 1
+k = 1 + inilen
 do jc=jsta,jend
   j = jc
   if (jc > ncols) j = ilow
-!  if (itype(j) == pdbidx%id) then
-!    kinc(j) = pdbidx%len
-!  else if (itype(j) == pint%id) then
-!    kinc(j) = pint%len
-!  else if (itype(j) == puint%id) then
-!    kinc(j) = puint%len
-!  else if (itype(j) == preal%id) then
-!    kinc(j) = preal%len
-!  else if (itype(j) == pstring%id) then
-!    kinc(j) = pstring%len
-!  else if (itype(j) == pbitf%id) then
-!    kinc(j) = pbitf%len
-!    if (IAND(idata_col,8) /= 8) then ! Check for 4th bit = 1 ?
-!      LLskip_this(jc) = .TRUE.
-!      cycle
-!    endif
-!  else if (itype(j) == phex%id) then
-!    kinc(j) = phex%len
-!  else if (itype(j) == pyyyymmdd%id) then
-!    kinc(j) = pyyyymmdd%len
-!  else if (itype(j) == phhmmss%id) then
-!    kinc(j) = phhmmss%len
-!  else
-!    kinc(j) = punknown%len
-!  endif
   if (itype(j) == pbitf%id) then
     if (IAND(idata_col,8) /= 8) then ! Check for 4th bit = 1 ?
       LLskip_this(jc) = .TRUE.
@@ -583,17 +724,8 @@ do jc=jsta,jend
     endif
   endif
   buf = trimadjL(names(j))
-  iat = index(buf,'@')
+  iat = scan(buf,'@',back=.TRUE.)
   if (iat > 0) buf(iat:) = space
-!  if (itype(j) == puint%id) then
-!    if (iprtfmt == 2) then ! simulated obs
-!      idot = 0
-!    else
-!      idot = index(buf,'.')
-!    endif
-!    if (idot > 0) buf(idot:) = space
-!    has_members = has_members .or. (idot > 0)
-!  endif
   if (buf(1:11) == 'LINKOFFSET(') then
     if (IAND(idata_col,4) /= 4) then ! Check for 3rd bit = 1 ?
       LLskip_this(jc) = .TRUE.
@@ -602,11 +734,7 @@ do jc=jsta,jend
     buf(1:11) = space
     ipar = index(buf,')')
     if (ipar > 0) buf(ipar:) = space
-!    if (iprtfmt == 2) then ! simulated obs
-      buf = trimadjL(buf)//'.offset'
-!    else
-!      buf = 'OFF_'//trimadjL(buf)
-!    endif
+    buf = trimadjL(buf)//'.offset'
   else if (buf(1:8) == 'LINKLEN(') then
     if (IAND(idata_col,2) /= 2) then ! Check for 2nd bit = 1 ?
       LLskip_this(jc) = .TRUE.
@@ -615,11 +743,7 @@ do jc=jsta,jend
     buf(1:8) = space
     ipar = index(buf,')')
     if (ipar > 0) buf(ipar:) = space
-!    if (iprtfmt == 2) then ! simulated obs
-      buf = trimadjL(buf)//'.len'
-!    else
-!      buf = 'LEN_'//trimadjL(buf)
-!    endif
+    buf = trimadjL(buf)//'.len'
   endif
   if (IAND(idata_col,1) /= 1) then ! Check for 1st bit = 1 ?
     LLskip_this(jc) = .TRUE.
@@ -633,8 +757,8 @@ enddo
 iline = 4
 if (has_members) then
 !--   Bitfield members present ==> print member names
-  cline(iline) = colon
-  k = 1
+  cline(iline) = colon_char
+  k = 1 + inilen
   do jc=jsta,jend
     if (LLskip_this(jc)) cycle
     j = jc
@@ -645,7 +769,7 @@ if (has_members) then
       if (idot > 0) then
         buf(:idot) = space
         buf = '.'//trimadjL(buf)
-        iat = index(buf,'@')
+        iat = scan(buf,'@',back=.TRUE.)
         if (iat > 0) buf(iat:) = space
       else
         buf = space
@@ -663,14 +787,14 @@ endif
 
 !--   Print TABLE names the variables belong to
 iline = 5
-cline(iline) = colon
-k = 1
+cline(iline) = colon_char
+k = 1 + inilen
 do jc=jsta,jend
   if (LLskip_this(jc)) cycle
   j = jc
   if (jc > ncols) j = ilow
   buf = trimadjL(names(j))
-  iat = index(buf,'@')
+  iat = scan(buf,'@',back=.TRUE.)
   if (iat > 0) then
     buf(:iat) = space
     buf = '@'//trimadjL(buf)
@@ -691,19 +815,26 @@ do j=2,ilen
   if (cline(iline)(j:j) /= space) cline(iline)(j:j) = '='
 enddo
 
-if (LLio) then
-  if (target == rootPE .and. iprtfmt == 0) then
-    write(ccols,*) count(.not.LLskip_this(:))
-    write(ctmp,*) size(nglb_rows)
-    cinfo = colon//space//trimadjL(ccols)//space//trimadjL(ctmp)
-    do j=1,size(nglb_rows)
-      write(ctmp,*) nglb_rows(j)
-      cinfo = trimadjL(cinfo)//space//trimadjL(ctmp)
-    enddo
-    CALL cODB_lineprt(trim(cinfo)//newline, iret)
+if (LLio .and. (print_title .or. print_underline)) then
+  if (print_title) then
+    if (target == rootPE .and. iprtfmt == 0) then
+      write(ccols,'(i20)') count(.not.LLskip_this(:))
+      write(ctmp,'(i20)') size(nglb_rows)
+      cinfo = colon_char//space//trimadjL(ccols)//space//trimadjL(ctmp)
+      do j=1,size(nglb_rows)
+        write(ctmp,'(i20)') nglb_rows(j)
+        cinfo = trimadjL(cinfo)//space//trimadjL(ctmp)
+      enddo
+      CALL cODB_lineprt(trim(cinfo)//newline, iret)
+    endif
+    j1 = 1
+    j2 = jpfirst
+  else if (print_underline) then
+    j1 = jpfirst
+    j2 = j1
   endif
   nlines = 0
-  do iline=1,jpfirst
+  do iline=j1,j2
     if (cline(iline)(1:1) /= null) then
       CALL cODB_lineprt(trim(cline(iline))//newline, iret)
       nlines = nlines + 1
@@ -711,19 +842,31 @@ if (LLio) then
   enddo
 endif
 
-iprtimm = 0
-if (ODBMP_nproc == 1) iprtimm = 1
-LLprint_imm = (iprtimm == 1)
-
 do i=1,nrows
-  iline = jpfirst + i
-  k = 1
-  if (LLprint_imm) then
-    CALL cODB_lineprt(space, iret)
-  else
-    cline(iline)(k:k) = space
+  imod = mod(i-1,ncache) + 1
+  if (imod == 1) then
+     ilim = min(ncache,nrows-i+1)
+     do j=ilow,ncols
+        do k=1,ilim
+           dtmp(j,k) = d(i+k-1,j)
+        enddo
+     enddo
   endif
-  dtmp(1:ncols) = d(i,1:ncols)
+
+  if (LLprint_imm) then
+    iline = jpfirst + 1
+  else
+    iline = jpfirst + i
+  endif
+
+  k = 1 + inilen
+  cline(iline)(1:k) = space
+  if (size_statbuf > 0 .and. i <= size_statbuf) then
+    cline(iline)(1:k) = colon_char//odb_statbuf(i)(1:len_statbuf)
+!    write(0,*) i,iline,k,'"'//cline(iline)(1:k)//'"'
+  endif
+  if (LLprint_imm) CALL cODB_lineprt(cline(iline)(1:k), iret)
+
 !  if (iprtfmt == 0) then
 !    cdelim = space//null
 !  else
@@ -733,49 +876,64 @@ do i=1,nrows
     if (LLskip_this(jc)) cycle
     j = jc
     if (jc > ncols) j = ilow
+    dd = dtmp(j,imod)
     if (itype(j) == pdbidx%id) then
-       CALL cODB_fill_longlongint(iprtimm,cdelim,pdbidx%cfmt,ctrlw(i),cline(iline)(k+1:k+kinc(j)),iret)
+      CALL cODB_fill_ctrlw(iprtimm,cdelim,pdbidx%cfmt,poolnos(i),rownums(i),cline(iline)(k+1:k+kinc(j)),iret)
     else if (itype(j) == pint%id) then
-      if (LLprint_mdi .and. abs(dtmp(j)) == ODB_NMDI) then
+      if (LLprint_mdi .and. abs(dd) == ODB_NMDI) then
         CALL cODB_fill_NULL(iprtimm,cdelim,pint%len,cline(iline)(k+1:k+kinc(j)),iret)
       else
-        CALL cODB_fill_longlongint(iprtimm,cdelim,pint%cfmt,dtmp(j),cline(iline)(k+1:k+kinc(j)),iret)
+        CALL cODB_fill_longlongint(iprtimm,cdelim,pint%cfmt,dd,cline(iline)(k+1:k+kinc(j)),iret)
       endif
     else if (itype(j) == puint%id) then
-      if (LLprint_mdi .and. abs(dtmp(j)) == ODB_NMDI) then
+      if (LLprint_mdi .and. abs(dd) == ODB_NMDI) then
         CALL cODB_fill_NULL(iprtimm,cdelim,puint%len,cline(iline)(k+1:k+kinc(j)),iret)
       else
-        CALL cODB_fill_ulonglongint(iprtimm,cdelim,puint%cfmt,dtmp(j),cline(iline)(k+1:k+kinc(j)),iret)
+        CALL cODB_fill_ulonglongint(iprtimm,cdelim,puint%cfmt,dd,cline(iline)(k+1:k+kinc(j)),iret)
       endif
     else if (itype(j) == preal%id) then
-      if (LLprint_mdi .and. abs(dtmp(j)) == ODB_NMDI) then
+      if (LLprint_mdi .and. abs(dd) == ODB_NMDI) then
         CALL cODB_fill_NULL(iprtimm,cdelim,preal%len,cline(iline)(k+1:k+kinc(j)),iret)
       else
-        CALL cODB_fill_dble(iprtimm,cdelim,preal%cfmt,dtmp(j),cline(iline)(k+1:k+kinc(j)),iret)
+        CALL cODB_fill_dble(iprtimm,cdelim,preal%cfmt,dd,cline(iline)(k+1:k+kinc(j)),iret)
+      endif
+    else if (itype(j) == pvarprec%id) then
+      if (LLprint_mdi .and. abs(dd) == ODB_NMDI) then
+        CALL cODB_fill_NULL(iprtimm,cdelim,kinc(j),cline(iline)(k+1:k+kinc(j)),iret)
+      else
+        CALL cODB_fill_varprec(iprtimm,cdelim,pvarprec%cfmt,dd,cline(iline)(k+1:k+kinc(j)),iret)
       endif
     else if (itype(j) == pstring%id) then
-      CALL cODB_fill_string(iprtimm,cdelim,pstring%cfmt,dtmp(j),cline(iline)(k+1:k+kinc(j)),iret)
+      CALL cODB_fill_string(iprtimm,cdelim,pstring%cfmt,dd,cline(iline)(k+1:k+kinc(j)),iret)
     else if (itype(j) == pbitf%id) then
-      CALL cODB_d2u(dtmp(j), itmp)
-!x      write(cline(iline)(k+1:k+kinc(j)), fmt=pbitf%fmt) itmp
-!x      if (LLprint_imm) CALL cODB_lineprt(cline(iline)(k+1:k+kinc(j)), iret)
+      CALL cODB_d2u(dd, itmp)
       CALL cODB_fill_bitfield(iprtimm,cdelim,pbitf%len,itmp,cline(iline)(k+1:k+kinc(j)),iret)
     else if (itype(j) == phex%id) then
-      CALL cODB_d2u(dtmp(j), itmp)
+      CALL cODB_d2u(dd, itmp)
       CALL cODB_fill_truehex(iprtimm,cdelim,phex%cfmt,itmp,cline(iline)(k+1:k+kinc(j)),iret)
     else if (itype(j) == pyyyymmdd%id) then
-      if (LLprint_mdi .and. abs(dtmp(j)) == ODB_NMDI) then
+      if (LLprint_mdi .and. abs(dd) == ODB_NMDI) then
          CALL cODB_fill_NULL(iprtimm,cdelim,pyyyymmdd%len,cline(iline)(k+1:k+kinc(j)),iret)
       else
-         itmp = int(dtmp(j))
-         CALL cODB_fill_trueint(iprtimm,cdelim,pyyyymmdd%cfmt,itmp,cline(iline)(k+1:k+kinc(j)),iret)
+         itmp = int(dd)
+         if (LLprint_pdt) then
+           CALL cODB_fill_yyyymmdd(iprtimm,cdelim,pyyyymmdd_pdt%cfmt,itmp,&
+                & cline(iline)(k+1:k+kinc(j)),iret)
+         else
+           CALL cODB_fill_trueint(iprtimm,cdelim,pyyyymmdd%cfmt,itmp,cline(iline)(k+1:k+kinc(j)),iret)
+         endif
       endif
     else if (itype(j) == phhmmss%id) then
-      if (LLprint_mdi .and. abs(dtmp(j)) == ODB_NMDI) then
+      if (LLprint_mdi .and. abs(dd) == ODB_NMDI) then
          CALL cODB_fill_NULL(iprtimm,cdelim,phhmmss%len,cline(iline)(k+1:k+kinc(j)),iret)
       else
-         itmp = int(dtmp(j))
-         CALL cODB_fill_trueint(iprtimm,cdelim,phhmmss%cfmt,itmp,cline(iline)(k+1:k+kinc(j)),iret)
+         itmp = int(dd)
+         if (LLprint_pdt) then
+           CALL cODB_fill_hhmmss(iprtimm,cdelim,phhmmss_pdt%cfmt,itmp,&
+                & cline(iline)(k+1:k+kinc(j)),iret)
+         else
+           CALL cODB_fill_trueint(iprtimm,cdelim,phhmmss%cfmt,itmp,cline(iline)(k+1:k+kinc(j)),iret)
+         endif
       endif
     else
        CALL cODB_fill_UNKNOWN(iprtimm,cdelim,punknown%len,cline(iline)(k+1:k+kinc(j)),iret)
@@ -797,17 +955,19 @@ do i=1,nrows
   if (LLprint_imm) CALL cODB_lineprt(newline, iret)
 enddo ! do i=1,nrows
 
+if (print_timingstat) then
 !-- The last line
-iline = size(cline)
-if (iprtfmt == 2) then
-  cline(iline) = space
-else
-  write(cline(iline),'(a,i12,a,f7.3,a)')&
-     &colon//space//trim(clabel)//'="'//&
-     &trimadjL(dtname)//&
-     &'" : ',nrows,' row(s) in ',deltaw,' secs (pool#'//trim(cmyproc)//')'
+  iline = size(cline)
+  if (iprtfmt == 2) then
+    cline(iline) = space
+  else
+    write(cline(iline),'(a,i12,a,f7.3,a)')&
+       &colon_char//space//trim(clabel)//'="'//&
+       &trimadjL(dtname)//&
+       &'" : ',nrows,' row(s) in ',deltaw,' secs (pool#'//trim(cmyproc)//')'
+  endif
+  if (LLprint_imm) CALL cODB_lineprt(trim(cline(iline))//newline, iret)
 endif
-if (LLprint_imm) CALL cODB_lineprt(trim(cline(iline))//newline, iret)
 
 9999 continue
 
@@ -829,7 +989,9 @@ if (LLio .and. .not.LLprint_imm) then
 endif
 
 if (allocated(LLskip_this)) deallocate(LLskip_this)
-if (allocated(ctrlw))       deallocate(ctrlw)
+if (allocated(cline)) deallocate(cline)
+if (allocated(poolnos)) deallocate(poolnos)
+if (allocated(rownums)) deallocate(rownums)
 
 if (db_trace) then
   trace_info(:) = (/target, ilow, nrows, ncols, ilen, nlines/)

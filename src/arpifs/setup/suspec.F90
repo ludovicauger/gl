@@ -1,10 +1,10 @@
-SUBROUTINE SUSPEC(PSPA3,PSPA2,PSPA1,CDPATH,KFILE,LDINOR,LDSPOR)  
+SUBROUTINE SUSPEC(PSPA3,PSPA2,PSPA1,CDPATH,KFILE,LDRDGRIDSP,LDINOR,LDSPOR)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : NCONF    ,LARPEGEF ,&
- &  N3DINI   ,LRETCFOU  
+ &  N3DINI   ,LRETCFOU ,NPRINTLEV 
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVL   ,NSPEC2
 USE YOMSP_PTRS , ONLY : MSPTR_VOR, MSPTR_DIV, MSPTR_T, MSPTR_SPD,&
@@ -32,6 +32,8 @@ USE YOM_YGFL , ONLY : YGFL
 !               KFILE = 3 the CFNBS file is read (bias, for recursive dfi)
 !               KFILE = 5 the CFNPL  file is read
 !               PSPVOR etc. - spectral fields
+!               LDRDGRIDSP: T (resp. F): GMV, GMVS and spectral GFL read as
+!                g.p. fields (resp. spectral fields) on files.
 !               LDINOR - switch for initializing the orography
 !               LDSPOR - switch indicating whether spectral orography
 !                        field has been read
@@ -46,8 +48,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        See documentation
 
 !     Externals.  SUSPECB - initialize 2D model
-!     ----------  SUSPECADM - initialize from ARPEGE file
-!                 SUSPECG - initilaize from GRIB file
+!     ----------  SUSPECA/SUGRIDSPA - initialize from ARPEGE file
+!                 SUSPECG/SUSPECG1 - initilaize from GRIB file
 !                 SUOROG  - initialize gridpoint orography
 !                 SUSPECTCFOU- initialize Fou.transmis.coef.for simpl.rad.scheme
 
@@ -99,6 +101,7 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !     ------------------------------------------------------------------
 #endif
 
@@ -109,12 +112,19 @@ REAL(KIND=JPRB),TARGET     ,INTENT(OUT)   :: PSPA2(:,:)
 REAL(KIND=JPRB),TARGET     ,INTENT(OUT)   :: PSPA1(:,:)
 CHARACTER(LEN=*)  ,OPTIONAL,INTENT(IN)    :: CDPATH
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KFILE 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDRDGRIDSP
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDINOR 
 LOGICAL           ,OPTIONAL,INTENT(INOUT) :: LDSPOR 
 
-LOGICAL :: LLDATA,LLINOR,LLSPOR
+!     ------------------------------------------------------------------
+
+LOGICAL :: LLDATA,LLINOR,LLSPOR,LLRDGRIDSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+#include "sugridspa.intfb.h"
 #include "suorog.intfb.h"
 #include "suspectcfou.intfb.h"
 #include "suspeca.intfb.h"
@@ -125,9 +135,26 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUSPEC',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 CALL GSTATS(19,0)
+
+IF (NPRINTLEV >=2) THEN
+  WRITE(NULOUT,'(A,I3)') ' ENTERING SUSPEC WITH KFILE= ',KFILE
+  CALL FLUSH(NULOUT)
+ENDIF
+
 LLINOR=.FALSE.
 IF(PRESENT(LDINOR)) LLINOR = LDINOR
+
+IF (PRESENT(LDRDGRIDSP)) THEN
+  LLRDGRIDSP=LDRDGRIDSP
+ELSE
+  LLRDGRIDSP=.FALSE.
+ENDIF
+
+!     ------------------------------------------------------------------
 
 !*       1.    INITIALIZE SPECTRAL FIELDS FOR BAROTROPIC MODELS.
 !              -------------------------------------------------
@@ -150,28 +177,57 @@ ELSE
 
 !*       2.1   INITIALIZE SPECTRAL FIELDS FROM *FA* FILE.
 
-    CALL SUSPECA(KFILE,LLDATA,&
-     & PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
-     & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
-     & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
-     & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),&
-     & PSPA1(:,MSPTR_UB),PSPA1(:,MSPTR_VB),LLINOR)  
+    IF(LLRDGRIDSP) THEN
+      ! fields are stored in grid-point on files.
+      CALL SUGRIDSPA(LLINOR,KFILE,LLDATA,&
+       & PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
+       & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
+       & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
+       & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),&
+       & PSPA1(:,MSPTR_UB),PSPA1(:,MSPTR_VB))  
+      IF (NPRINTLEV >=2) THEN
+        WRITE(NULOUT,*) ' SUSPEC: SUGRIDSPA called '
+        CALL FLUSH(NULOUT)
+      ENDIF
+    ELSE
+      ! fields are stored in spectral on files.
+      CALL SUSPECA(KFILE,LLDATA,&
+       & PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
+       & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
+       & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
+       & PSPA3(:,:,MSPTR_SPD),PSPA3(:,:,MSPTR_SVD),&
+       & PSPA1(:,MSPTR_UB),PSPA1(:,MSPTR_VB),LLINOR)  
+      IF (NPRINTLEV >=2) THEN
+        WRITE(NULOUT,*) ' SUSPEC: SUSPECA called '
+        CALL FLUSH(NULOUT)
+      ENDIF
+    ENDIF
     IF(PRESENT(LDSPOR))LDSPOR=.TRUE.
 
   ELSEIF ( N3DINI == 0 ) THEN
 
 !*       2.2   INITIALIZE SPECTRAL FIELDS FROM GRIB FILES
 
-    CALL SUSPECG(PSPA3,PSPA2,CDPATH,KFILE,LLINOR,LLSPOR)  
+    IF(LLRDGRIDSP) THEN
+      CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
+      ! future CALL SUGRIDSPG.
+    ELSE
+      CALL SUSPECG(PSPA3,PSPA2,CDPATH,KFILE,LLINOR,LLSPOR)  
+    ENDIF
 
   ELSE
 
 !*       2.2   INITIALIZE SPECTRAL FIELDS FROM ARTIFICIAL DATA
 
-    CALL SUSPECG1(PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
-     & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
-     & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
-     & LLINOR,LDSPOR)  
+    IF(LLRDGRIDSP) THEN
+      CALL ABOR1('SUSPEC: option LLRDGRIDSP not yet implemented for GRIB')
+      ! future CALL SUGRIDSPG1.
+    ELSE
+      CALL SUSPECG1(PSPA3(:,:,MSPTR_VOR),PSPA3(:,:,MSPTR_DIV),&
+       & PSPA3(:,:,MSPTR_T),PSPA3(:,:,MSPTR_GFL:MSPTR_GFL+YGFL%NUMSPFLDS-1),&
+       & PSPA2(:,MSPTR_SP),PSPA2(:,MSPTR_OR),&
+       & LLINOR,LDSPOR)  
+    ENDIF
 
   ENDIF
 

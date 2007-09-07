@@ -1,4 +1,4 @@
-SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
+SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM,LDEVI,LDEVN,LDEVZ)
 
 !**** *EIGENMD*   - Computes eigenvalues and eigenvectors
 
@@ -26,6 +26,9 @@ SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 !                   PMODES   -  Matrix of normalized eigenvectors of the
 !                               matrix PMATRIX
 !                   PEIGENV  -  Vector of eigenvalues of the matrix PMATRIX
+!                   LDEVI    -  At least one of the eigenvalues is not real
+!                   LDEVN    -  At least one of the eigenvalues is negative real
+!                   LDEVZ    -  At least one of the eigenvalues is zero
 
 !        Implicit arguments :
 !        --------------------
@@ -54,18 +57,28 @@ SUBROUTINE EIGENMD(PMATRIX,PMODES,PEIGENV,KDIM)
 !        None
 !        2000-09-13 M.Fisher: don't square-root the eigenvalues
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Nov 2006): add output logical variables saying
+!         if the matrix to be diagonalised has real negative or
+!         imaginary eigenvalues.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDIM 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMATRIX(KDIM,KDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMODES(KDIM,KDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEIGENV(KDIM) 
+LOGICAL           ,INTENT(OUT)   :: LDEVI
+LOGICAL           ,INTENT(OUT)   :: LDEVN
+LOGICAL           ,INTENT(OUT)   :: LDEVZ
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISAMAX
 
 INTEGER(KIND=JPIM) :: IWO(KDIM)
@@ -78,15 +91,20 @@ INTEGER(KIND=JPIM) :: IER, ISIGN, J, JI, JJ, JL1, JL2
 REAL(KIND=JPRB) :: ZSUM, ZSUMI, ZTES
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "eigsol.intfb.h"
 #include "scordo.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('EIGENMD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.   SOLVE EIGEN PROBLEM
 !             -------------------
-IF (LHOOK) CALL DR_HOOK('EIGENMD',0,ZHOOK_HANDLE)
 DO JL1=1,KDIM
   DO JL2=1,KDIM
     ZA(JL1,JL2) = PMATRIX(JL1,JL2)
@@ -112,6 +130,15 @@ DO JL1=1,KDIM
   PEIGENV(KDIM+1-JL1) = ZFR(JL1)
 ENDDO
 ZTES = ZFI(ISAMAX(KDIM,ZFI,1))
+
+! * Is there at least one eigenvalue which is not real?
+LDEVI=(ZTES /= 0.0_JPRB)
+
+! * Is there at least one eigenvalue which is real negative?
+LDEVN=(MINVAL(ZFR) < 0.0_JPRB)
+
+! * Is there at least one eigenvalue which is equal to 0?
+LDEVZ=(MINVAL(ABS(ZFR)) == 0.0_JPRB)
 
 !     ------------------------------------------------------------------
 

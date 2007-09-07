@@ -12,10 +12,17 @@
      +                   prosca, ctonb_1dv, ctcab_1dv , 
      /                   n,x,f,g,dxmin,df1,
      /                   epsg,impres,io,mode,niter,nsim,inmemo,m,jmin,
-     /                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ld_inc)
+     /                   jmax,d,gg,diag,aux,alpha,ybar,sbar, ifail)
 c----
 c
 c     Code d'optimisation proprement dit.
+c
+c----
+c
+c     Modifications
+c
+c                                Modified for 1Dvar rain assimilation
+c     A. Geer      4-Apr-2006    Change failure codes (ifail) 
 c
 c----
 c
@@ -36,8 +43,8 @@ c23456789012345678901234567890123456789012345678901234567890123456789012
       real    xj_o (0:n_max), xj_b (0:n_max)
  
  
-      logical inmemo, ld_inc
-      integer n,impres,io,mode,niter,nsim,m,jmin,jmax        
+      logical inmemo
+      integer n,impres,io,mode,niter,nsim,m,jmin,jmax,ifail        
       real    x(n),f,g(n),dxmin,df1,epsg,d(n),gg(n),
      /     diag(n),aux(n),
      /     alpha(m),ybar(n,1),sbar(n,1)        
@@ -110,6 +117,7 @@ c
    10     continue
           if (impres.ge.5) write(io,902) precos
   902     format (/" m1qn3a: descent direction -g: precon = ",e10.3)
+	  
       else
 c
 c         --- use the matrix stored in [diag and] the (y,s) pairs
@@ -192,8 +200,8 @@ c
      +                            xj_o               , 
      +                            xj_b               , 
      +                            g                  ,
-     +                            ld_inc)
-              if (ld_inc) return
+     +                            ifail)
+              if (ifail /= 0) return
      
               f=xj_b(niter)+xj_o(niter)
               goto 100
@@ -238,8 +246,8 @@ c
      +                prosca             , 
      +                n,x,f,r1,t,tmin,tmax,d,g,rm2,rm1,
      +                impres,io,moderl,isim,nsim,aux,niter, 
-     +                ld_inc)
-      if (ld_inc) return
+     +                ifail)
+      if (ifail /= 0) return
 c
 c         --- mlis0 renvoie les nouvelles valeurs de x, f et g
 c

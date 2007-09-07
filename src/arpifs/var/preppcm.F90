@@ -116,7 +116,13 @@ do jvec=1,NPCVECS
     endif
   endif
 
-  ylcglwk(jvec)%data = ylcglwk(jvec)%data * YSCALPSQRT%data
+  call GSTATS(1235,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
+  do jk=1,ylcglwk(jvec)%nsizel
+    ylcglwk(jvec)%data(jk) = ylcglwk(jvec)%data(jk) * YSCALPSQRT%data(jk)
+  enddo
+!$OMP END PARALLEL DO
+  call GSTATS(1235,1)
 ENDDO
 
 LSUBBG = .true.
@@ -147,7 +153,13 @@ do jj=1,NPCVECS
   zzz(jj)=zq(jj)
   CALL SET_CVSECTION(zzz(1:jj),ylcglwk(jj),1,jj)
 
-  ylcglwk(jj)%data = ylcglwk(jj)%data * sqrt(2.0_JPRB/zps)
+  call GSTATS(1235,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
+  do jk=1,ylcglwk(jj)%nsizel
+    ylcglwk(jj)%data(jk) = ylcglwk(jj)%data(jk) * sqrt(2.0_JPRB/zps)
+  enddo
+!$OMP END PARALLEL DO
+  call GSTATS(1235,1)
 
 !--- we now have the Householder vector in ylcglwk(jj), and the non-zero
 !--- elements of the transformed vector in ZU. Now apply the Householder
@@ -155,7 +167,13 @@ do jj=1,NPCVECS
 
   do ji=jj+1,NPCVECS
     zps = DOT_PRODUCT (ylcglwk(jj),ylcglwk(ji))
-    ylcglwk(ji)%data = ylcglwk(ji)%data - zps*ylcglwk(jj)%data
+    call GSTATS(1235,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
+    do jk=1,ylcglwk(ji)%nsizel
+      ylcglwk(ji)%data(jk) = ylcglwk(ji)%data(jk) - zps*ylcglwk(jj)%data(jk)
+    enddo
+!$OMP END PARALLEL DO
+    call GSTATS(1235,1)
   ENDDO
 ENDDO
 
@@ -177,6 +195,7 @@ do jj=1,NPCVECS
   ENDDO
 ENDDO
 
+call GSTATS(1959,0)
 if (JPRB == N_DEFAULT_REAL_KIND) then
   call SSYEV ('V','L',NPCVECS,zUUT,NPCVECS,zlam,zwork,SIZE(zwork),info)
 ELSEIF (JPRB == N_DOUBLE_KIND) then
@@ -184,6 +203,7 @@ ELSEIF (JPRB == N_DOUBLE_KIND) then
 else
   call ABOR1 ('REAL(KIND=JPRB) is neither default real nor double precision')
 endif
+call GSTATS(1959,1)
 
 if (info /= 0) then
   write (NULOUT,*) 'preppcm: SSYEV/DSYEV returned with info=',info
@@ -264,7 +284,13 @@ IF (inpcv>0) THEN
 
     do ji=NPCVECS,1,-1
       zps = DOT_PRODUCT (ylcglwk(ji),YVCGLPC(jj))
-      YVCGLPC(jj)%data = YVCGLPC(jj)%data - zps*ylcglwk(ji)%data
+      call GSTATS(1235,0)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(jk)
+      do jk=1,YVCGLPC(jj)%nsizel
+        YVCGLPC(jj)%data(jk) = YVCGLPC(jj)%data(jk) - zps*ylcglwk(ji)%data(jk)
+      enddo
+!$OMP END PARALLEL DO 
+      call GSTATS(1235,1)
     ENDDO
   ENDDO
 

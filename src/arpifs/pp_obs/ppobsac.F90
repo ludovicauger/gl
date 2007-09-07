@@ -60,6 +60,7 @@ SUBROUTINE PPOBSAC(KDLEN,KLEN,KDCOUNT,CDPAR,PINTH,KSET,KOBSTYPE,KCOUNT,&
 !     M. Bellus  2003-04-24 : Change of arguments in ACHMT calling
 !                             + removing LSOLV and some cleaning
 !     M. Tudor   2003-10-21 : Change args in ACHMT, reintroduce LSOLV
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !****-------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,8 +75,8 @@ USE YOMOBS   , ONLY : LSLREJ
 USE YOMANCS  , ONLY : RMDI
 USE YOMPHY1  , ONLY : EWFC     ,GWFC
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
+USE SURFACE_FIELDS, ONLY : YSD_VVD
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
-USE YOMDPHY  , ONLY : NVCLIV
 USE YOMCOCTP , ONLY : NSYNOP   ,NSCATT
 USE YOMDB
 USE GOMS     , ONLY : YGOMEC, LGOMUA, YGOMV
@@ -196,7 +197,7 @@ IF ( LSOLV ) THEN
     IPOSM = ROBHDR(JROF,MDB_MAPOMM_AT_INDEX)
     ZARG(JROF) = YGOMEC(IPOSM)%ECARG
     ZHV(JROF)  = YGOMEC(IPOSM)%ECHV
-    IF ((NVCLIV >= 8).AND.LSOLV) ZZ0H(JROF) = YGOMEC(IPOSM)%ECZ0H
+    IF ((YSD_VVD%NUMFLDS >= 8).AND.LSOLV) ZZ0H(JROF) = YGOMEC(IPOSM)%ECZ0H
     IF (LFGEL) ZWSI(JROF) = YGOMEC(IPOSM)%ECSAB
     IF ( PSLM5(JROF) <= 0.5_JPRB ) THEN
       ZWFC(JROF) = 1.0_JPRB
@@ -223,7 +224,7 @@ ENDIF
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
 
-CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,NVCLIV,&
+CALL ACHMT(1,ILEN,KDLEN,0,NFLEVG,YSD_VVD%NUMFLDS,&
  & PGEOPH5,PGEOPF5,PRESH5,PRESF5,PCP5,PQF5(1,1),PRF5,PTF5(1,1),&
  & PUF5(1,1),PVF5(1,1),ZFPLSH,ZFPLCH,ZDPHIT,ZDPHIV,PZ05,ZZ0H,ZGZ0R,&
  & ZHV,PSLM5,ZNEIJG,ZNEIJV,PSN5,PTS5,PVEG5,ZWFC,PWS5,ZWSI,&

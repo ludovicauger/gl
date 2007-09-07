@@ -48,11 +48,15 @@
 #define IOINDEX(u)  ((u)%IOBINFACTOR)
 #define IOBIN(u)    ((u)/IOBINFACTOR)
 
+/* The following MUST BE numeric; sizeof(type) does not do, since used in preprocessing macros */
 #define byte_1      1
 #define integer_4   4
 #define real_8      8
 
-typedef enum { none=0, internal=1, external=2 } Compression;
+typedef enum { 
+  none=0x1, internal=0x2, external=0x4, 
+  Zlib=0x8, Mmap=0xF /* these 2 are not implemented yet */
+} Compression;
 
 typedef struct iobuf_t {
   int   len;
@@ -103,7 +107,9 @@ typedef struct iobin_t {
   /* For external, popen()-based compression schemes only */
   char *pipecmd;      /* Unix command to perform packing/unpacking via popen() */
   char *cmd;          /* Fully blown packcmd with filename etc. substituted into it */
+
 } IObin;
+
 
 typedef struct iostuff_t {
   char *logical_name; /* File name as given in the open statement */
@@ -116,7 +122,7 @@ typedef struct iostuff_t {
   Boolean is_mrfs2disk;/* true if file is MR2D-type i.e. created with 'mrfs2disk' or similar */
   Boolean req_byteswap;/* true if data requires byteswap */
 
-  Compression scheme; /* 0=none, 1=internal, 2=external */
+  unsigned char scheme; /* An OR'red list of Compression enum's; see above */
 
   /* For internal, non-popen(), compression schemes only */
   int packmethod;     /* Packing method for internal compression scheme */
@@ -130,7 +136,7 @@ typedef struct iostuff_t {
 } IOstuff;
 
 extern int IOgetattr(IOstuff *iostuff);
-extern char *IOtruename(const char *name);
+extern char *IOtruename(const char *name, const int *len_str);
 extern int IOgetsize(const char *path, int *filesize, int *blksize);
 extern void IOstuff_init(IOstuff *p);
 extern void IOstuff_bin_init(IObin *pbin);
@@ -138,7 +144,7 @@ extern void IOstuff_reset(IOstuff *p);
 extern Boolean IOstuff_byteswap(IOstuff *p, Boolean value);
 extern void IOstuff_bin_reset(IObin *pbin);
 extern void IOtimes(IOtime *p);
-extern char *IOstrdup(const char *str);
+extern char *IOstrdup(const char *str, const int *len_str);
 extern char *IOstrdup_int(const char *str, int binno);
 extern char *IOstrdup_fmt(const char *fmt, int nproc);
 extern int  IOstrequ(const char *fmt, int maxproc, const char *str, int *nproc);
@@ -148,7 +154,7 @@ extern void IOircopy(integer4 out[], const real8 in[], int len);
 extern void IOricopy(real8 out[], const integer4 in[], int len);
 extern void IOrucopy(real8 out[], const unsigned int in[], int len);
 extern void IOicopy(integer4 out[], const integer4 in[], int len);
-extern char *IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suffix);
+extern char *IOknowncmd(const char *label, Boolean read_only, Boolean *has_incore, char **suffix, const IObuf *iobuf);
 extern int  IOsetbuf(FILE *fp, 
 		     const char *filename, 
 		     Boolean read_only, 

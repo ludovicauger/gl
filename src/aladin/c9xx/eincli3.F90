@@ -13,7 +13,7 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NDGLG    ,NDLON  
-USE YOMDPHY  , ONLY : NCSS
+USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL
@@ -97,7 +97,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     --------------
 !     D. Giard 97-11-07 : call to EGEO923
 !                         call to EINTER6 and mask interpolation modified
-!     D. Giard 97-12-09 : NCSS=1 for ISBA
+!     D. Giard 97-12-09 : YSP_SBD%NLEVS=1 for ISBA
 !     P. LeMoigne 98-04-24 : calling sequence of FANION corrected.
 !     D. Iorgulescu 98-10-07 : EBICLI replace EBIEN, the fields are passed to
 !                     the new EBICLI subroutine for biperiodicisation & writing
@@ -110,6 +110,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     M.Hamrud 03-10-01 : CY28 Cleaning
 !     D. Giard 04-09-15 : cosmetic changes after automatic ones 
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
+!     A.Bogatchev 05-10-13 : replace YOMDPHY,NCSS, with SURFACE_FIELDS, YSP_SBD 
 
 #endif
 
@@ -147,8 +148,8 @@ REAL(KIND=JPRB) ,ALLOCATABLE :: ZALB(:), ZEMI(:), ZGZ0(:), &
  & ZGEO(:), ZLSM(:), ZITP(:)  
 REAL(KIND=JPRB) ,ALLOCATABLE :: ZCMP(:,:), ZRES(:,:)
 ! Writing
-REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,0:NCSS+JPNC)
-REAL(KIND=JPRB) :: ZTSHT(NCSS+1)
+REAL(KIND=JPRB) :: ZEXT(NDLON*NDGLG,0:YSP_SBD%NLEVS+JPNC)
+REAL(KIND=JPRB) :: ZTSHT(YSP_SBD%NLEVS+1)
 
 REAL(KIND=JPRB) :: FOHU
 REAL(KIND=JPRB) :: FOSN
@@ -158,16 +159,16 @@ REAL(KIND=JPRB) :: PHUARG, PTDARG, PXARG, PYARG, ZEPS, ZGST, ZHU, &
  & ZNEI1, ZNEI2, ZNEI3, ZNEI4, ZNEI5, ZTD, ZTS, ZWR, ZWSHT, ZXSN, ZYSN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:NCSS+JPNC)
+INTEGER(KIND=JPIM) :: IDATEF(11),INIVL(0:YSP_SBD%NLEVS+JPNC)
 INTEGER(KIND=JPIM) :: IARI, IARP, IBIT, ICO, ICS, IDATX, IDATY,&
  & IFL, IFLD, IGRB, IINF, ILAP, ILEN2, IMD, IMES, IMF, INFL, &
  & INIV, INUM, IPNF, IREP, ISN, ITFING, ITRN, IWR, IXFING, IYFING, &
  & J, JC, JCS, JF, JJ, JM  
 
-CHARACTER :: CLPREF(0:NCSS+JPNC)*8,CLSUFF(0:NCSS+JPNC)*12
+CHARACTER :: CLPREF(0:YSP_SBD%NLEVS+JPNC)*8,CLSUFF(0:YSP_SBD%NLEVS+JPNC)*12
 CHARACTER :: CLNOMC*16,CLNOMF*16,CLSHELL*64,CLFORM*12
 
-LOGICAL :: LLBIP(0:NCSS+JPNC),LLWRI(0:NCSS+JPNC),LLPAC(0:NCSS+JPNC)
+LOGICAL :: LLBIP(0:YSP_SBD%NLEVS+JPNC),LLWRI(0:YSP_SBD%NLEVS+JPNC),LLPAC(0:YSP_SBD%NLEVS+JPNC)
 LOGICAL :: LLCOSP, LLIMST, LLNEW, LLTYP
 
 
@@ -207,25 +208,25 @@ IF (LHOOK) CALL DR_HOOK('EINCLI3',0,ZHOOK_HANDLE)
 !  ICS = Number of soil layers for temperature
 !  IWR = Position of moisture fields
 !  ISN = Position of snow fields
-LLNEW= NCSS > 1.OR. LSOLV
-IPNF=JPNC+NCSS
+LLNEW= YSP_SBD%NLEVS > 1.OR. LSOLV
+IPNF=JPNC+YSP_SBD%NLEVS
 IF (LLNEW) THEN
 !  ISBA or several layers in soil
 !  Relaxation fields are usually useless -> copy of the first layer in soil
-!  Standard version of ISBA : NCSS=1
+!  Standard version of ISBA : YSP_SBD%NLEVS=1
 !   1 -> ICS     : surface and deep soil temperature
 !   ICS+1, ICS+2 : surface and deep soil moisture
 !   ICS+3        : snow
 !   ICS+4, ICS+5 : relaxation temperature and moisture (usually unused)
-! ICS=NCSS+1 IWR=ICS+1 ISN=IWR+2
-  ICS=NCSS+1
+! ICS=YSP_SBD%NLEVS+1 IWR=ICS+1 ISN=IWR+2
+  ICS=YSP_SBD%NLEVS+1
   IWR=ICS+1
   ISN=ICS+3
   DO J=1,ICS-1
     ZTSHT(J)=(SODELX(J-1)+SODELX(J))/(2.0_JPRB*SQRT(365._JPRB))
   ENDDO
 ELSE
-!  Old surface scheme : NCSS=1
+!  Old surface scheme : YSP_SBD%NLEVS=1
 !   1 -> 3 : surface, deep, relaxation soil temperature
 !   4 -> 7 : surface, deep, relaxation soil moisture, snow
 !  ICS=2  IWR=4=ICS+2  ISN=7=IWR+3
@@ -303,7 +304,7 @@ CALL EGEO923
 
 !     1.6 Final biperiodization and writing
 
-DO J=0,NCSS+JPNC
+DO J=0,YSP_SBD%NLEVS+JPNC
   LLBIP(J)=.TRUE.
   LLWRI(J)=.TRUE.
   LLPAC(J)=.TRUE.
@@ -313,7 +314,7 @@ LLBIP(0)=.FALSE.
 LLWRI(0)=.FALSE.
 INIVL(0)=0
 
-DO JC=0,NCSS+JPNC
+DO JC=0,YSP_SBD%NLEVS+JPNC
   DO J=1,NDGLG*NDLON
     ZEXT(J,JC)=0.0_JPRB
   ENDDO
@@ -450,7 +451,7 @@ DEALLOCATE ( ZFLD )
 
 !     4.1 Allocate array for final fields (C+I zone)
 
-ALLOCATE ( ZRES(ITFING,(NCSS+JPNC)*12) )
+ALLOCATE ( ZRES(ITFING,(YSP_SBD%NLEVS+JPNC)*12) )
 
 !     4.2 Surface fields
 

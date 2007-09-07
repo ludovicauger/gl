@@ -25,7 +25,7 @@ SUBROUTINE prvarbc (kversion)
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPRED
+USE yomvarbc, ONLY : YVARBC, NOBGROUP, JPMXNPRED, LCS
 USE yomancs , ONLY : rmdi
 USE yomlun  , ONLY : nulout
 
@@ -68,12 +68,14 @@ CASE (1) ! parameter values
     clpred(0:JPMXNPRED) = '   --   '
     DO jp = 1, inparam
       ip = YVARBC(jg)%NPREDCS(jp)
-      IF (YVARBC(jg)%APARAMS(jp)/=rmdi) THEN
-        WRITE(clpred(ip),'(f8.3)') YVARBC(jg)%APARAMS(jp)
+      IF (LCS(jg)) THEN
+              clpred(ip) = '   TBD  '
+      ELSEIF (YVARBC(jg)%APARAMS(jp)==rmdi) THEN
+              clpred(ip) = '  RMDI  '
       ELSE
-        clpred(ip) = '   TBD  '
+        WRITE(clpred(ip),'(f8.3)') YVARBC(jg)%APARAMS(jp)
       ENDIF
-    ENDDO
+   ENDDO
     WRITE(nulout,'(i4,1x,3(i6,1x),2x,i8,4x,99a8)') &
      &    jg, ibufrid, isensor, ichannl, incount, clpred     
   ENDDO

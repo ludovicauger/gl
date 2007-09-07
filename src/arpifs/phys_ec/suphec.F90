@@ -26,7 +26,7 @@ SUBROUTINE SUPHEC(KULOUT)
 !     EXTERNALS.
 !     ----------
 
-!          *SUECRAD*, *SUCUMF*, *SUVDFS*, *SUSURF*
+!          *SUECRAD*, *SUCUMF*, *SUCUMF2*,*SUVDFS*, *SUSURF*
 !          *SUECRAD15*, *SUCLOP15*
 !          *SUGWD*, *SUCLD*, *SUCOND*, *SUPHLI*, *SUMETHOX*
 
@@ -51,16 +51,20 @@ SUBROUTINE SUPHEC(KULOUT)
 !        P.Viterbo     10-Jun-2005 Externalise surf
 !        R. El Khatib & J-F Estrade  20-Jan-2005 Default PRSUN for FMR15
 !        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
+!        P. Lopez      21-Aug-2006 Added call to SUCUMF2 
+!                                 (new linearized convec)
+!        JJMorcrette   20060525    MODIS albedo
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDPHY  , ONLY : NCSS     ,NTILES 
+USE YOMDPHY  , ONLY : NTILES 
+USE SURFACE_FIELDS, ONLY : YSP_SBD
 USE YOELW    , ONLY : NSIL     ,TSTAND   ,XP
 USE YOESW    , ONLY : RSUN
 USE YOMSW15  , ONLY : RSUN15
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
+USE YOMDIM   , ONLY : NFLEVG   ,NSMAX, NGPBLKS, NPROMA
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VP00
 USE YOMCST   , ONLY : RD       ,RV       ,RCPD     ,&
  & RLVTT    ,RLSTT    ,RLMLT    ,RTT      ,RATM 
@@ -71,12 +75,15 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,&
  & RKOOP1   ,RKOOP2 
 USE YOMPHY   , ONLY : LRAYFM15
-USE YOERAD   , ONLY : NSW      ,NTSW     ,LCCNL    ,LCCNO    ,&
+USE YOERAD   , ONLY : NSW      ,NTSW     ,&
+ & LCCNL    ,LCCNO    ,&
  & RCCNSEA  ,RCCNLND
-USE YOEPHY   , ONLY : RTHRFRTI
+USE YOE_TILE_PROP, ONLY : RUSTRTI, RVSTRTI, RAHFSTI, REVAPTI, RTSKTI
+USE YOEPHY   , ONLY : RTHRFRTI ,LEOCWA   ,LEOCCO   ,LEOCSA, LE4ALB
 USE YOEVDF   , ONLY : NVTYPES
 USE YOMCOAPHY   , ONLY : NPHYINT
 USE YOM_PHYS_GRID ,ONLY : PHYS_GRID
+USE YOMCT0  , ONLY  : LSCMEC   ,LROUGH   ,REXTZ0M  ,REXTZ0H
 
 IMPLICIT NONE
 
@@ -93,6 +100,7 @@ END INTERFACE
 #include "suclop15.intfb.h"
 #include "sucond.intfb.h"
 #include "sucumf.intfb.h"
+#include "sucumf2.intfb.h"
 #include "suecrad.intfb.h"
 #include "suecrad15.intfb.h"
 #include "sugwd.intfb.h"
@@ -186,6 +194,12 @@ CALL SUCUMF(ISMAX)
 
 !     ------------------------------------------------------------------
 
+!*         3.     SETTING CONSTANTS FOR NEW LINEARIZED CONVECTION SCHEME
+!                 ------------------------------------------------------
+
+CALL SUCUMF2(ISMAX)
+
+!     ------------------------------------------------------------------
 !*         4.     SETTING CONSTANTS FOR GRAVITY WAVE DRAG SCHEME
 !                 ----------------------------------------------
 
@@ -218,19 +232,36 @@ ENDIF
 !                 ------------------------------------
 
 IF (LRAYFM15) THEN
-   CALL SUSURF(KSW=NSW,KCSS=NCSS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
+   CALL SUSURF(KSW=NSW,KCSS=YSP_SBD%NLEVS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
     & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,&
+    & LD_LEOCWA=LEOCWA,LD_LEOCCO=LEOCCO,LD_LEOCSA=LEOCSA,LD_LLE4ALB=LE4ALB,&
+    & LD_LSCMEC=LSCMEC,LD_LROUGH=LROUGH,PEXTZ0M=REXTZ0M,PEXTZ0H=REXTZ0H,&
     & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
     & PRSUN=RSUN15)
 ELSE
-   CALL SUSURF(KSW=NSW,KCSS=NCSS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
+   CALL SUSURF(KSW=NSW,KCSS=YSP_SBD%NLEVS,KSIL=NSIL,KTILES=NTILES,KTSW=NTSW,&
     & LD_LLCCNL=LCCNL,LD_LLCCNO=LCCNO,&
+    & LD_LEOCWA=LEOCWA,LD_LEOCCO=LEOCCO,LD_LEOCSA=LEOCSA,LD_LLE4ALB=LE4ALB,&
+    & LD_LSCMEC=LSCMEC,LD_LROUGH=LROUGH,PEXTZ0M=REXTZ0M,PEXTZ0H=REXTZ0H,&
     & PTHRFRTI=RTHRFRTI,PTSTAND=TSTAND,PXP=XP,PRCCNSEA=RCCNSEA,PRCCNLND=RCCNLND,&
     & PRSUN=RSUN)
 ENDIF
 
+
 CALL SURF_INQ(KNVTYPES=NVTYPES)
 
+
+!          7.1    Allocate working arrays
+ALLOCATE(RUSTRTI(NPROMA,NTILES,NGPBLKS))
+ALLOCATE(RVSTRTI(NPROMA,NTILES,NGPBLKS))
+ALLOCATE(RAHFSTI(NPROMA,NTILES,NGPBLKS))
+ALLOCATE(REVAPTI(NPROMA,NTILES,NGPBLKS))
+ALLOCATE(RTSKTI (NPROMA,NTILES,NGPBLKS))
+RUSTRTI(:,:,:) = 0.0_JPRB
+RVSTRTI(:,:,:) = 0.0_JPRB
+RAHFSTI(:,:,:) = 0.0_JPRB
+REVAPTI(:,:,:) = 0.0_JPRB
+RTSKTI (:,:,:) = 0.0_JPRB
 CALL GSTATS(1811,1)
 
 !     ------------------------------------------------------------------

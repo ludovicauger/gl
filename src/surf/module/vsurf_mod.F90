@@ -17,6 +17,7 @@ USE YOS_THF   ,ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES &
                   &  ,R5LES    ,R5IES    ,RVTMP2
 USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  ,RTF1     ,RTF2 &
                   &  ,RTF3     ,RTF4
+USE YOS_EXC   ,ONLY : LEOCSA
 
 #ifdef DOC
 !     ------------------------------------------------------------------
@@ -122,7 +123,8 @@ REAL(KIND=JPRB) ::   &
  & ZF3H, ZF3L, ZHSTRH, ZHSTRL, ZLAIH, ZLAIL, &
  & ZQSAIR, ZROOT1H, ZROOT1L, ZROOT2H, ZROOT2L, &
  & ZROOT3H, ZROOT3L, ZROOT4H, ZROOT4L, ZRSMINH, &
- & ZRSMINL, ZRSMINB, ZRVA, ZRVB, ZSRFL, ZWROOTH, ZWROOTL
+ & ZRSMINL, ZRSMINB, ZRVA, ZRVB, ZSRFL, ZWROOTH, ZWROOTL, &
+ & ZSALIN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -152,9 +154,15 @@ ZRSMINB=50._JPRB  ! bare soil minimum resistance
 
 !*         2.2   SATURATION PARAMETERS,
 
+IF (LEOCSA .AND. KTILE  ==  1) THEN
+  ZSALIN=0.98_JPRB
+ELSE
+  ZSALIN=1.0_JPRB
+ENDIF
+
 DO JL=KIDIA,KFDIA
   PQS(JL)=FOEEW(PTSKM1M(JL))/PAPHMS(JL)
-  ZCOR=1.0_JPRB/(1.0_JPRB-RETV  *PQS(JL))
+  ZCOR=ZSALIN/(1.0_JPRB-RETV  *PQS(JL))
   PQS(JL)=PQS(JL)*ZCOR
   PDQS(JL)=PQS(JL)*ZCOR*FOEDESU(PTSKM1M(JL))
 ENDDO

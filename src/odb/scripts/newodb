@@ -2,9 +2,9 @@
 #
 # Introduces new database(s) and creates static linking "glue" for use by 
 #
-# Usage: newodb [dbname1] [dbname2] ... [dbnameN] 
+# Usage: newodb [-z] [dbname1] [dbname2] ... [dbnameN] 
 #
-# Author: Sami Saarinen, ECMWF, 2003-04
+# Author: Sami Saarinen, ECMWF, 2003-2006
 #
 #
 
@@ -15,19 +15,26 @@ if [[ $# -lt 1 ]] ; then
   exit 1
 fi
 
-set -e
+set -eu
+
+empty_tables=""
+
+if [[ "$1" = "-z" ]] ; then
+  empty_tables="-z"
+  shift
+fi
 
 errflg=0
 for arg in $*
 do
-  db=$(basename $arg | perl -pe 's/\..*$//; s/_//g; tr/a-z/A-Z/')
+  db=$(basename $arg | perl -pe 's/\s+//g; s/\..*$//; s/[_-]//g; tr/a-z/A-Z/')
   if [[ ! -f $db.ddl && ! -f $db.sch ]] ; then
     echo "***Error: Unable to locate data layout or schema file ($db.ddl/$db.sch) for db=$db"
     errflg=1
   elif [[ -f $db.ddl ]] ; then
-    odbcomp -l $db $db.ddl
+    odbcomp $empty_tables -l $db $db.ddl
   elif [[ -f $db.sch ]] ; then
-    odbcomp -l $db $db.sch
+    odbcomp $empty_tables -l $db $db.sch
   fi
 done
 

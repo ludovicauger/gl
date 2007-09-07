@@ -4,9 +4,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC   ,NSTA     ,NONL     ,&
- & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT  
+ & NPTRFRSTLAT,NFRSTLAT ,NLSTLAT ,NGPSET2PE
 USE YOMGEM   , ONLY : NLOENG   ,NGPTOT   ,NGPTOTMX
-USE YOMCT0   , ONLY :     NPRGPNS  ,NPRGPEW
+USE YOMCT0   , ONLY : N_REGIONS ,N_REGIONS_NS
 
 #ifdef DOC
 
@@ -65,7 +65,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "set2pe.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -73,9 +72,9 @@ IF (LHOOK) CALL DR_HOOK('DISGRID_SURF_EXT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-DO JB=1,NPRGPEW
-  DO JA=1,NPRGPNS
-    CALL SET2PE(ISND,JA,JB,0,0)
+DO JA=1,N_REGIONS_NS
+  DO JB=1,N_REGIONS(JA)
+    ISND=NGPSET2PE(JA,JB)
     IPROC=NPRCIDS(ISND)
 
     IF(IPROC == MYPROC) THEN

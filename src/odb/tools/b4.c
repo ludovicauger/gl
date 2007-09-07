@@ -1,11 +1,17 @@
 #include <stdio.h>
 #include <string.h>
-#include <signal.h>
+#include <stdlib.h>
+#include <unistd.h>
 
 #ifdef HAS_XMOTIF
+
+#include <signal.h>
+
 #include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+
+#include "memmap.h"
 
 #include <Xm/Xm.h>
 #include <Xm/Text.h>
@@ -74,11 +80,11 @@ char *search_ptr = NULL;
 #undef MAX
 #define MAX(a,b) ( ((a) > (b)) ? (a) : (b) )
 
-static int 
+static size_t 
 filesize(FILE *fp)
 {
   struct stat buf;
-  int file_size = 0;
+  size_t file_size = 0;
   if (fstat(fileno(fp),&buf) != 0) {
     file_size = -1;
   }
@@ -94,15 +100,20 @@ pass_input()
 {
   if (filename) {
     FILE *fp = fopen(filename,"r");
-    int lenp = 0;
+    size_t lenp = 0;
     char *p = NULL;
     int len_iobuf = 1048576;
     char *iobuf = NULL;
     char *env = getenv("ODB_REPORTER_MAXBYTES");
     int maxbytes = 100000000; /* Read max this many bytes from file to avoid paging */
     const char trunc_msg[] = "\n\n\n\n.....(this file has been truncated; Increase max. size via ODB_REPORTER_MAXBYTES).....\n";
+    char *env_mmap = getenv("ODB_REPORTER_MMAP");
+    int use_mmap = env_mmap ? atoi(env_mmap) : 1;
     int trunc_len = 0;
-    
+    static memmap_t *m = NULL;
+    static FILE *oldfp = NULL;
+    int fd = 0;
+
     if (!fp) {
       perror(filename);
       exit(1);
@@ -116,11 +127,23 @@ pass_input()
       }
     }
 
-    if (file_contents) {
+    if (m) {
+#if 0
+      fprintf(stderr,"Closing memory mapped file: 0x%x %d\n",m->buf,m->len);
+#endif
+      (void) memmap_close(m);
+      m = NULL;
+      if (oldfp) {
+	fclose(oldfp);
+	oldfp = NULL;
+      }
+      file_contents = NULL;
+    }
+    else if (file_contents) {
       FREE(file_contents);
       search_ptr = NULL;
     }
-    
+
     lenp = filesize(fp);
     if (lenp > maxbytes) {
       fprintf(stderr,
@@ -131,18 +154,39 @@ pass_input()
       lenp = maxbytes;
       trunc_len = strlen(trunc_msg);
     }
-    ALLOC(p, lenp + trunc_len + 1);
-    
-    len_iobuf = MIN(len_iobuf, lenp);
-    ALLOC(iobuf, len_iobuf);
-    setvbuf(fp, iobuf, _IOFBF, len_iobuf);
-    
-    fread(p, sizeof(*p), lenp, fp);
-    if (trunc_len > 0) memcpy(&p[lenp],trunc_msg,trunc_len);
-    p[lenp+trunc_len] = '\0';
-    fclose(fp);
 
-    FREE(iobuf);
+    fd = fileno(fp);
+
+    if (use_mmap) {
+      m = memmap_open_read(fd, NULL, &lenp);
+    }
+    else { /* Don't want memory mapped I/O */
+      m = NULL;
+    }
+
+    if (m) {
+      oldfp = fp;
+      p = (char *)m->buf;
+      lenp = m->len;
+#if 0
+      fprintf(stderr,"Using memory mapped file: 0x%x %d\n",p,lenp);
+#endif
+      /* We leave the file open */
+    }
+    else {
+      ALLOC(p, lenp + trunc_len + 1);
+      
+      len_iobuf = MIN(len_iobuf, lenp);
+      ALLOC(iobuf, len_iobuf);
+      setvbuf(fp, iobuf, _IOFBF, len_iobuf);
+    
+      fread(p, sizeof(*p), lenp, fp);
+      if (trunc_len > 0) memcpy(&p[lenp],trunc_msg,trunc_len);
+      p[lenp+trunc_len] = '\0';
+      fclose(fp);
+
+      FREE(iobuf);
+    }
     
     XmTextSetString(text, p);
 
@@ -281,7 +325,7 @@ xyplotCB(Widget w,
     int len = 50;
     char *cmd;
     char *prog;
-    char *cx, *cy, *ct;
+    char *cx, *cy, *ct, *dev;
     char *env = getenv("ODB_XY_PLOTTER");
 
     prog = env ? strdup(env) : strdup("odbxyplot");
@@ -298,14 +342,19 @@ xyplotCB(Widget w,
     env = getenv("ODB_XY_COL_T");
     ct = env ? strdup(env) : strdup("0");
 
-    len += strlen(cx) + strlen(cy) + strlen(ct);
+    env = getenv("ODB_XY_DEVICE");
+    dev = env ? strdup(env) : strdup("x11");
+
+    len += strlen(cx) + strlen(cy) + strlen(ct) + strlen(dev);
 
     ALLOC(cmd, len);
-    sprintf(cmd, "%s -x%s -y%s -t%s -dps %s &",prog, cx, cy, ct, filename);
+    sprintf(cmd, "%s -x%s -y%s -t%s -d%s %s &", prog, cx, cy, ct, dev, filename);
     FREE(prog);
     FREE(cx); 
     FREE(cy);
     FREE(ct);
+    FREE(dev);
+    /* fprintf(stderr,"Running: %s\n",cmd); */
     system(cmd);
     FREE(cmd);
   }
@@ -621,17 +670,50 @@ main(int argc, char *argv[])
   XtAppMainLoop(context);
 }
 
-/* cc -o b4 b4.c -lXm -lXt -lX11 */
+/* For example: cc -o b4 b4.c -lXm -lXt -lX11 */
 
 #else
 /* no XMOTIF */
 
+#if !defined(HEAD)
+#define HEAD "/usr/bin/head"
+#endif /* if !defined(HEAD) */
+
 int
 main(int argc, char *argv[])
 {
-  fprintf(stderr,
-	  "***Error: You are probably running unintentionally a wrong executable\n");
-  exit(1);
+  int rc = 0;
+  if (argc > 1 && (access(HEAD,X_OK) == 0)) { 
+    /* Display up to the first 10 lines of the files using head-command */
+    int j;
+    const int n = 10;
+    for (j=1; j<argc; j++) {
+      if (access(argv[j],R_OK) == 0) {
+	/* char cmd[sizeof(HEAD) + strlen(argv[j]) + 20]; */
+	int len = sizeof(HEAD) + strlen(argv[j]) + 20;
+	char *cmd = malloc(len);
+	snprintf(cmd,len,"%s -%d %s",HEAD,n,argv[j]);
+	printf("\n\tThe first %d lines of the file '%s' :\n\n",n,argv[j]);
+	fflush(stdout);
+	system(cmd);
+	fflush(stdout);
+	printf("\n\n\tWant to see the full output ? Please look at the file '%s'\n\n",argv[j]);
+	fflush(stdout);
+	free(cmd);
+      }
+      else {
+	fprintf(stderr,
+		"***Error: File '%s' is not accessible for reading!!\n",argv[j]);
+	rc++;
+      }
+    }
+  }
+  else {
+    fprintf(stderr,
+	    "***Error: Executable %s was build with X-Motif disabled\n",argv[0]);
+    rc = 1;
+  }
+  return rc;
 }
 
 #endif

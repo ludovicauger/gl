@@ -15,19 +15,14 @@ cma_attach_(integer4       *unit,
   Boolean read_only = false;
   int maxcmaio = CMA_get_MAXCMAIO();
   int i, index = -1;
-  char *tmp_filename, *s;    
+  char *sname;    
   char Mode;
   int tid = get_thread_id_();
 
-  ALLOC(tmp_filename, len_filename+1);
-  strncpy(tmp_filename, filename, len_filename);
-  tmp_filename[len_filename] = '\0';
-  s = IOstrdup(tmp_filename);
-  FREE(tmp_filename);
-  tmp_filename = s; /* Now refers to the mallocated (strdup'ped) area */
+  sname = IOstrdup(filename, &len_filename); /* sname now STRDUP'ed */
 
   if (iostuff_debug) {
-    fprintf(stderr,"cma_attach('%s') :\n",tmp_filename);
+    fprintf(stderr,"cma_attach('%s') :\n",sname);
   }
 
   if (!mode) {
@@ -53,7 +48,7 @@ cma_attach_(integer4       *unit,
 	/* The following test prevents from (accidental) attaching to 
 	   a file with conflicting open mode */
 	(pcmaio->io.read_only == read_only)) {
-      if (strequ(pcmaio->io.logical_name, tmp_filename)) {
+      if (strequ(pcmaio->io.logical_name, sname)) {
 	found = true;
 	index = i;
 	break;
@@ -61,7 +56,7 @@ cma_attach_(integer4       *unit,
     }
   }
 
-  FREE(tmp_filename);
+  FREE(sname);
 
   if (!found) {
     re_open = true;

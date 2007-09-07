@@ -76,13 +76,13 @@ codefile="bufrodbcodes.cfg"   # def of BUFR codes
 auxlibs=
 if [[ $ARCH = linux ]] ; then
   loader="env LD_LIBRARY_PATH=/usr/local/apps/newgnu/lib pgf90"
-  auxlibs="-lec -lemos -lmpi_serial -ldl"
+  auxlibs="-lodbec -lodbemos -lmpi_serial -ldl"
 elif [[ $ARCH = rs6000 ]] ; then
   loader="xlC_r -bmaxdata:0x70000000 -qsmp=noauto"
-  auxlibs="-lec -lemos -lessl -lmpi_serial"
+  auxlibs="-lodbec -lodbemos -lessl -lmpi_serial"
 elif [[ $ARCH = sgimips ]] ; then
   loader="f90 -n32 -Wl,-woff,15 -Wl,-woff,171 -Wl,-woff,84"
-  auxlibs="-lec -lemos -lmpi_serial -lgen"
+  auxlibs="-lodbec -lodbemos -lmpi_serial -lgen"
 else
   echo "$0: Unsupported architecture"
   exit 1
@@ -93,7 +93,7 @@ rm -f obstat_calc.x obstat_plot.x
 ar xv $OBSTAT_LIB obstat.o
 $loader obstat.o \
         $OBSTAT_LIB -L$ODB_LIBPATH -lodb \
-        -lifsaux -ldrhook -lodb $auxlibs $MAGLIB -lemos -lodbdummy \
+        -lifsaux -lodb $auxlibs $MAGLIB -lodbemos -lodbdummy \
         -o $EXEDIR/obstat_plot.x
 
 #rm -rf obstat.o
@@ -217,7 +217,7 @@ EOF
   odbcomp -l ${ODBFILETYPE} obstat.sql
   odbf90  obstat.o \
           $OBSTAT_LIB -L$ODB_LIBPATH -lodb -l$ODBFILETYPE \
-          -lifsaux -ldrhook -lodb $auxlibs -lodbdummy \
+          -lifsaux -lodb $auxlibs -lodbdummy \
           -o $EXEDIR/obstat_calc.x
    rm -f obstat.o
    cd $thisdir

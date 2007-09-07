@@ -3,6 +3,7 @@
 #endif
 
 #include "swapbytes.h"
+#include "cdrhook.h"
 
 FORTRAN_CALL void 
 FUNC_NAME(const integer4 *unit,
@@ -13,6 +14,8 @@ FUNC_NAME(const integer4 *unit,
   int rc = 0;
   int index = IOINDEX(*unit);
   int bin = IOBIN(*unit);
+  int sz = 0;
+  DRHOOK_START_BY_STRING(FUNC_STR);
 
   if (iostuff_debug) 
     fprintf(stderr,"%s(%d,w=%d) ", FUNC_STR, *unit, *kbufsize);
@@ -36,7 +39,7 @@ FUNC_NAME(const integer4 *unit,
 	/* fread() */
 	if (iostuff_stat) IOtimes(NULL);
 #if TYPE_ID == real_8
-	if (pcmaio->io.scheme == internal) {
+	if ((pcmaio->io.scheme & internal) == internal) {
 	  int can_swp_data = pcmaio->io.req_byteswap; /* in absence any better information ;-( */
 
 	  if (bufsize == 1 && pcmaio->chunk == 0) {
@@ -67,13 +70,15 @@ FUNC_NAME(const integer4 *unit,
 	    real8 *tmpbuf = NULL;
 
 	    ALLOC(tmpbuf, chunk);
-	    cma_set_lock_();
+	    cma_set_lock(1);
 	    rc = upcma(can_swp_data, fp, NULL,
 		       NULL, 0, 1,
 		       tmpbuf, chunk,
 		       pcmaio->hdr,
+		       NULL,
 		       &bytes_in, &bytes_out);
-	    cma_unset_lock_();
+	    cma_unset_lock(1);
+	    sz += bytes_in;
 	    if (rc >= 0) {
 	      rc = MIN(chunk - 1, bufsize);
 	      IOrcopy(pbuf, &tmpbuf[1], rc);
@@ -84,11 +89,15 @@ FUNC_NAME(const integer4 *unit,
 	  }
 	  else {
 	    int bytes_in, bytes_out;
+	    cma_set_lock(1);
 	    rc = upcma(can_swp_data, fp, NULL,
 		       NULL, 0, 1,
 		       pbuf, bufsize,
 		       NULL,
+		       NULL,
 		       &bytes_in, &bytes_out);
+	    cma_unset_lock(1);
+	    sz += bytes_in;
 	    if (rc >= 0) {
 	      rc = bytes_out/sizeof(DATA_TYPE);
 	    }
@@ -97,9 +106,11 @@ FUNC_NAME(const integer4 *unit,
 	else {
 	  rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
 	  if (rc > 0 && pcmaio->io.req_byteswap) swap8bytes_(pbuf, &rc); /* double */
+	  if (rc > 0) sz += rc * sizeof(DATA_TYPE);
 	}
 #else
 	rc = fread(pbuf, sizeof(DATA_TYPE), bufsize, fp);
+	if (rc > 0) sz += rc * sizeof(DATA_TYPE);
 #endif
 #if TYPE_ID == integer_4
 	if (rc > 0 && pcmaio->io.req_byteswap) swap4bytes_(pbuf, &rc); /* int */
@@ -129,7 +140,7 @@ FUNC_NAME(const integer4 *unit,
 #if TYPE_ID == real_8
 	{
 	  static volatile Boolean check_it = true;
-	  cma_set_lock_();
+	  cma_set_lock(1);
 	  if (check_it) {
 	    Boolean tsek = true;
 	    char *filename = pbin->true_name;
@@ -138,7 +149,7 @@ FUNC_NAME(const integer4 *unit,
 			   &tsek);
 	    check_it = tsek;
 	  }
-	  cma_unset_lock_();
+	  cma_unset_lock(1);
 	}
 #endif
       }
@@ -162,4 +173,5 @@ FUNC_NAME(const integer4 *unit,
   if (iostuff_debug) fprintf(stderr," : rc=%d\n",rc);
 
   *retcode = rc;
+  DRHOOK_END(sz);
 }

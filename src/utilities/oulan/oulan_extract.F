@@ -3,7 +3,10 @@
 !  SP OULAN_EXTRACT : extractions successives, par types de messages
 !  ----------------
 !  Auteur        : Ph. Caille                                    11/94
-!  Modifications :
+!  Modifications : F. Guillaume (10/2006)
+!                :- changement dans les extractions par morceaux pour le
+!                   type TOVSHIRS uniquement.
+!                 - si longitude_W > longitude_E alors on passe par 180
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
       PARAMETER ( JP_MAX_MES = 50   , JP_MAX_NB_SAT = 4  )
@@ -19,6 +22,11 @@
       CHARACTER   CLNOEC(JP_MAX_MES)*6,CLNBSAT(JP_MAX_NB_SAT)*8
       INTEGER     IPLEIN(JP_MAX_MES),INBSATEL(JP_MAX_NB_SAT)
       INTEGER     I_LISTE_SAT(JPNMXSTO),IG,IB200
+      
+      LOGICAL   :: LMERIDIAN
+      REAL      :: ZLATBN,ZLATBS,ZLONBO,ZLONBE
+      INTEGER   :: ITERLAT,ITERLON,IPASLAT,IPASLON
+      INTEGER   :: JLAT,JLON
 
       INTEGER,    ALLOCATABLE :: M_NO_BBDL  (:,:)
       REAL,       ALLOCATABLE :: A_LLBOX    (:,:)
@@ -77,6 +85,8 @@
       IPLEIN        = 0
       INBSATEL      = 0
       I_LISTE_SAT   = 0
+      
+      LMERIDIAN     = .FALSE.
 
       CLTYPGEN(:)=''
 !-----------------------------------------------------------------------
@@ -119,8 +129,9 @@
           CYCLE BOUCLE_ZONE_GEO
         ENDIF
 
-        IF ( ZLATN.GT.90. .OR. ZLATS.LT.-90. .OR.
-     &       ZLONO.GT.ZLONE                       ) THEN
+        IF ( ZLATN.GT.90. .OR. ZLATS.LT.-90. .OR. ZLATN.LT.ZLATS .OR.
+     &       ZLONO.GT.180. .OR. ZLONO.LT.-180. .OR.
+     &       ZLONE.GT.180. .OR. ZLONE.LT.-180.                 ) THEN
           WRITE (NULOUT,102) ZLATN,ZLONO,ZLATS,ZLONE
  102      FORMAT(//,' A T T E N T I O N :  les latitudes doivent',
      &           ' etre comprises entre -90. et +90. ',/,' -----',
@@ -536,13 +547,13 @@
 
             IF ( LSSMI .AND. NBSSMI.GT.0 ) THEN
               CLTYPM   = 'SSMI      '
-              INBT     = ( ZLATN - ZLATS ) / 90 + 1
+              INBT     = ( ZLATN - ZLATS ) / 45 + 1
               INBSSMIE = MIN( NBSSMI , 500000 )
               INBSSMIP = 0
               DO JSSMI=1,INBT
                 IF ( INBSSMI.GE.NBSSMI ) CYCLE
-                ZLATNP = ZLATN - (JSSMI-1)*90.
-                ZLATSP = ZLATNP - 89.999999
+                ZLATNP = ZLATN - (JSSMI-1)*45.
+                ZLATSP = ZLATNP - 44.99999
                 IF ( ZLATNP.LE.-90. .OR. ZLATSP.GE.90. ) CYCLE
                 IF ( NINIT.EQ.0 )
      &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
@@ -563,8 +574,9 @@
               WRITE (NULOUT,103) CLNBSAT
  103          FORMAT(//,' extraction des donnees SSMI ',/,1X,27('-'),
      &               //,'   numeros des satellites  :',9X,'F13/246 ',
-     &               '   F14/247    F15/247    autres',//,'   nombr',
-     &               'es de messages extraits  : ',4(A8,3X),/)
+     &               '   F14/247    F15/247    autres',//,
+     &               '   nombres de messages extraits  : ',
+     &               4(A8,3X),/)
             ENDIF
 
 !  Extraction des AIRSBT
@@ -711,54 +723,93 @@
 
               IF ( L_THIRS_BRACK ) THEN
                 CL_CODPRO  = ' 74'
-                ZLATNP     = ZLATN
-                ZLATSP     = ZLATS
+
+! definition de l'extraction par morceaux
+		IPASLON    = 180
+		IPASLAT    = 0
+		
+		IF (ZLATN < ZLATS) THEN
+		   ZLATNP = MIN(ZLATS,90.)
+		   ZLATSP = MAX(ZLATN,-90.)
+		ELSE
+                   ZLATNP = MIN(ZLATN,90.)
+                   ZLATSP = MAX(ZLATS,-90.)
+		ENDIF
+                IF (IPASLAT == 0) THEN
+		   ITERLAT = 1
+		ELSE
+		   ITERLAT = CEILING((ZLATN-ZLATS)/IPASLAT)
+		ENDIF
+
                 ZLONOP     = ZLONO
                 ZLONEP     = ZLONE
-                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
-                  INBT      = NINT( ( ZLONE - ZLONO ) / 180. )
-                  INBTHIRSE = MIN( NBTOVSHIRS , 500000 )
-                  DO JHIRS=1,INBT
-                     IF ( INBTHIRS.GT.NBTOVSHIRS ) CYCLE
-                     ZLONOP  = ZLONO + (JHIRS-1)*180.
-                     ZLONEP  = ZLONOP + 179.999999
-                     ZLONEP  = MIN( MIN( ZLONEP , ZLONE ) , 180. )
-                     IF ( ZLONOP.GE.180. ) CYCLE
-                     IF ( NINIT.EQ.0 )
-     &               OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                     POSITION='APPEND',STATUS='UNKNOWN')
-                     CALL EXT_TOVSHIRS_ECH
-     &                    (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                    CLTYPM,INBWAG,ZLATN,ZLATS,ZLONOP,ZLONEP,
-     &                    N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
-     &                    IPLEIN(N_TOVSHIRS))
-                     IF ( INBTHIRSP.GT.0 ) THEN
-                        INBTHIRS = INBTHIRS + INBTHIRSP
-                        INBOBS   = INBOBS + INBTHIRSP
-                     ENDIF
-                     IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
-                  ENDDO
+
+                IF (ZLONOP > ZLONEP) THEN
+                  IF (IPASLON == 0) THEN
+		    ITERLON = 1
+		  ELSE
+		    ITERLON = CEILING((360.-(ZLONOP-ZLONEP))/IPASLON)
+		  ENDIF
+		  LMERIDIAN = .TRUE.
                 ELSE
-                  INBT      = ( ZLONE - ZLONO ) / 72
+                  IF (IPASLON == 0) THEN
+		    ITERLON = 1
+		  ELSE
+		    ITERLON = CEILING(ABS(ZLONOP-ZLONEP)/IPASLON)
+		  ENDIF
+		  LMERIDIAN = .FALSE.
+		ENDIF
+
+                IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
                   INBTHIRSE = MIN( NBTOVSHIRS , 500000 )
-                  DO JHIRS=1,INBT
-                    IF ( INBTHIRS.GE.NBTOVSHIRS ) CYCLE
-                    ZLONOP  = ZLONO + (JHIRS-1)*72.
-                    ZLONEP  = ZLONOP + 71.999999
-                    ZLONEP  = MIN( MIN( ZLONEP , ZLONE ) , 180. )
-                    IF ( ZLONOP.GE.180. ) CYCLE
-                    IF ( NINIT.EQ.0 )
+                  DO JLON=1,ITERLON
+                    DO JLAT=1,ITERLAT
+                      IF ( INBTHIRS.GT.NBTOVSHIRS ) CYCLE
+
+                      CALL DECOUP_ZONE(ZLATNP, ZLATSP, IPASLAT, JLAT,
+     &                                 ZLONOP, ZLONEP, IPASLON, JLON,
+     &                                 ZLATBN, ZLATBS, ZLONBO , ZLONBE,
+     &                                 LMERIDIAN)
+
+                      IF ( NINIT.EQ.0 )
      &                OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
      &                      POSITION='APPEND',STATUS='UNKNOWN')
-                    CALL EXT_TOVSHIRS
-     &                   (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                   CLTYPM,INBWAG,ZLATN,ZLATS,ZLONOP,ZLONEP,
-     &                   IPLEIN(N_TOVSHIRS))
-                    IF ( INBTHIRSP.GT.0 ) THEN
-                      INBTHIRS = INBTHIRS + INBTHIRSP
-                      INBOBS   = INBOBS + INBTHIRSP
-                    ENDIF
-                    IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                      CALL EXT_TOVSHIRS_ECH
+     &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                     CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
+     &                     N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &                     IPLEIN(N_TOVSHIRS))
+                      IF ( INBTHIRSP.GT.0 ) THEN
+                         INBTHIRS = INBTHIRS + INBTHIRSP
+                         INBOBS   = INBOBS + INBTHIRSP
+                      ENDIF
+                      IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                    ENDDO
+                  ENDDO
+                ELSE
+                  INBTHIRSE = MIN( NBTOVSHIRS , 500000 )
+                  DO JLON=1,ITERLON
+                    DO JLAT=1,ITERLAT
+                      IF ( INBTHIRS.GE.NBTOVSHIRS ) CYCLE
+
+                      CALL DECOUP_ZONE(ZLATNP, ZLATSP, IPASLAT, JLAT,
+     &                                 ZLONOP, ZLONEP, IPASLON, JLON,
+     &                                 ZLATBN, ZLATBS, ZLONBO , ZLONBE,
+     &                                 LMERIDIAN)
+
+                      IF ( NINIT.EQ.0 )
+     &                   OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                         POSITION='APPEND',STATUS='UNKNOWN')
+                      CALL EXT_TOVSHIRS
+     &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                     CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
+     &                     IPLEIN(N_TOVSHIRS))
+                      IF ( INBTHIRSP.GT.0 ) THEN
+                         INBTHIRS = INBTHIRS + INBTHIRSP
+                         INBOBS   = INBOBS + INBTHIRSP
+                      ENDIF
+                      IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                    ENDDO
                   ENDDO
                 ENDIF
               ENDIF
@@ -774,8 +825,8 @@
                 INBTHIRSE  = MIN( NBTOVSHIRS , 500000 )
                 IF ( ZLATNP.LE.0. .OR. ZLATSP.GE.90. ) CYCLE
                 IF ( ZLATSP.LT.  0.   ) ZLATSP = 0.
-                IF ( ZLONOP.LT.-70.   ) ZLONOP = -70.
-                IF ( ZLONEP.GT. 50.   ) ZLONEP =  50.
+!                IF ( ZLONOP.LT.-70.   ) ZLONOP = -70.
+!                IF ( ZLONEP.GT. 50.   ) ZLONEP =  50.
                 IF ( ZLONOP.GT.ZLONEP ) ZLONOP = ZLONEP
                 IF ( NINIT.EQ.0 )
      &            OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
@@ -803,36 +854,75 @@
 
               IF ( L_THIRS_EUMETSAT ) THEN
                 CL_CODPRO  = '254'
-                ZLATSP     = ZLATS
-                INBT       = NINT( ( ZLONE - ZLONO ) / 180. )
+
+! definition de l'extraction par morceaux
+		IPASLON    = 180
+		IPASLAT    = 0
+		
+		IF (ZLATN < ZLATS) THEN
+		   ZLATNP = MIN(ZLATS,90.)
+		   ZLATSP = MAX(ZLATN,-90.)
+		ELSE
+                   ZLATNP = MIN(ZLATN,90.)
+                   ZLATSP = MAX(ZLATS,-90.)
+		ENDIF
+                IF (IPASLAT == 0) THEN
+		   ITERLAT = 1
+		ELSE
+		   ITERLAT = CEILING((ZLATN-ZLATS)/IPASLAT)
+		ENDIF
+
+                ZLONOP     = ZLONO
+                ZLONEP     = ZLONE
+
+                IF (ZLONOP > ZLONEP) THEN
+                  IF (IPASLON == 0) THEN
+		    ITERLON = 1
+		  ELSE
+		    ITERLON = CEILING((360.-(ZLONOP-ZLONEP))/IPASLON)
+		  ENDIF
+		  LMERIDIAN = .TRUE.
+                ELSE
+                  IF (IPASLON == 0) THEN
+		    ITERLON = 1
+		  ELSE
+		    ITERLON = CEILING(ABS(ZLONOP-ZLONEP)/IPASLON)
+		  ENDIF
+		  LMERIDIAN = .FALSE.
+		ENDIF
+
                 INBTHIRSE  = MIN( NBTOVSHIRS , 500000 )
-                DO JHIRS=1,INBT
-                   IF ( INBTHIRS.GT.NBTOVSHIRS ) CYCLE
-                   ZLONOP  = ZLONO + (JHIRS-1)*180.
-                   ZLONEP  = ZLONOP + 179.999999
-                   ZLONEP  = MIN( MIN( ZLONEP , ZLONE ) , 180. )
-                   IF ( ZLONOP.GE.180. ) CYCLE
-                   IF ( NINIT.EQ.0 )
-     &             OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                   POSITION='APPEND',STATUS='UNKNOWN')
-                   IF ( ZLATS.LT.0. ) ZLATSP = 0.
-                   IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
-                      CALL EXT_TOVSHIRS_ECH
-     &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                     CLTYPM,INBWAG,ZLATN,ZLATSP,ZLONOP,ZLONEP,
-     &                     N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
-     &                     IPLEIN(N_TOVSHIRS))
-                   ELSE
-                      CALL EXT_TOVSHIRS
-     &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                     CLTYPM,INBWAG,ZLATN,ZLATSP,ZLONOP,ZLONEP,
-     &                     IPLEIN(N_TOVSHIRS))
-                   ENDIF
-                   IF ( INBTHIRSP.GT.0 ) THEN
-                      INBTHIRS = INBTHIRS + INBTHIRSP
-                      INBOBS   = INBOBS + INBTHIRSP
-                   ENDIF
-                   IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                  DO JLON=1,ITERLON
+                    DO JLAT=1,ITERLAT
+                      IF ( INBTHIRS.GT.NBTOVSHIRS ) CYCLE
+
+                      CALL DECOUP_ZONE(ZLATNP, ZLATSP, IPASLAT, JLAT,
+     &                                 ZLONOP, ZLONEP, IPASLON, JLON,
+     &                                 ZLATBN, ZLATBS, ZLONBO , ZLONBE,
+     &                                 LMERIDIAN)
+
+                      IF ( NINIT.EQ.0 )
+     &                OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                      POSITION='APPEND',STATUS='UNKNOWN')
+                      IF ( ZLATS.LT.0. ) ZLATSP = 0.
+                      IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                         CALL EXT_TOVSHIRS_ECH(CL_CODPRO,
+     &                        INBTHIRSE,INBTHIRSP,CLTYPM,INBWAG,ZLATBN,
+     &                        ZLATBS,ZLONBO,ZLONBE,N_NB_BOITES,
+     &                        N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &                        IPLEIN(N_TOVSHIRS))
+                      ELSE
+                         CALL EXT_TOVSHIRS
+     &                        (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                        CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
+     &                        IPLEIN(N_TOVSHIRS))
+                      ENDIF
+                      IF ( INBTHIRSP.GT.0 ) THEN
+                         INBTHIRS = INBTHIRS + INBTHIRSP
+                         INBOBS   = INBOBS + INBTHIRSP
+                      ENDIF
+                      IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                   ENDDO
                 ENDDO
               ENDIF
 
@@ -840,34 +930,74 @@
 
               IF ( L_THIRS_CEP ) THEN
                 CL_CODPRO  = ' 98'
-                INBT       = NINT( ( ZLONE - ZLONO ) / 180. )
+
+! definition de l'extraction par morceaux
+		IPASLON    = 180
+		IPASLAT    = 0
+		
+		IF (ZLATN < ZLATS) THEN
+		   ZLATNP = MIN(ZLATS,90.)
+		   ZLATSP = MAX(ZLATN,-90.)
+		ELSE
+                   ZLATNP = MIN(ZLATN,90.)
+                   ZLATSP = MAX(ZLATS,-90.)
+		ENDIF
+                IF (IPASLAT == 0) THEN
+		   ITERLAT = 1
+		ELSE
+		   ITERLAT = CEILING((ZLATN-ZLATS)/IPASLAT)
+		ENDIF
+
+                ZLONOP     = ZLONO
+                ZLONEP     = ZLONE
+
+                IF (ZLONOP > ZLONEP) THEN
+                  IF (IPASLON == 0) THEN
+		    ITERLON = 1
+		  ELSE
+		    ITERLON = CEILING((360.-(ZLONOP-ZLONEP))/IPASLON)
+		  ENDIF
+		  LMERIDIAN = .TRUE.
+                ELSE
+                  IF (IPASLON == 0) THEN
+		    ITERLON = 1
+		  ELSE
+		    ITERLON = CEILING(ABS(ZLONOP-ZLONEP)/IPASLON)
+		  ENDIF
+		  LMERIDIAN = .FALSE.
+		ENDIF
+
                 INBTHIRSE  = MIN( NBTOVSHIRS , 500000 )
-                DO JHIRS=1,INBT
-                   IF ( INBTHIRS.GT.NBTOVSHIRS ) CYCLE
-                   ZLONOP  = ZLONO + (JHIRS-1)*180.
-                   ZLONEP  = ZLONOP + 179.999999
-                   ZLONEP  = MIN( MIN( ZLONEP , ZLONE ) , 180. )
-                   IF ( ZLONOP.GE.180. ) CYCLE
-                   IF ( NINIT.EQ.0 )
-     &             OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
-     &                   POSITION='APPEND',STATUS='UNKNOWN')
-                   IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
-                      CALL EXT_TOVSHIRS_ECH
-     &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                     CLTYPM,INBWAG,ZLATN,ZLATS,ZLONOP,ZLONEP,
-     &                     N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
-     &                     IPLEIN(N_TOVSHIRS))
-                   ELSE
-                      CALL EXT_TOVSHIRS
-     &                     (CL_CODPRO,INBTHIRSE,INBTHIRSP,
-     &                     CLTYPM,INBWAG,ZLATN,ZLATS,ZLONOP,ZLONEP,
-     &                     IPLEIN(N_TOVSHIRS))
-                  ENDIF
-                  IF ( INBTHIRSP.GT.0 ) THEN
-                     INBTHIRS = INBTHIRS + INBTHIRSP
-                     INBOBS   = INBOBS + INBTHIRSP
-                  ENDIF
-                  IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                DO JLON=1,ITERLON
+                  DO JLAT=1,ITERLAT
+                    IF ( INBTHIRS.GT.NBTOVSHIRS ) CYCLE
+
+                    CALL DECOUP_ZONE(ZLATNP, ZLATSP, IPASLAT, JLAT,
+     &                                 ZLONOP, ZLONEP, IPASLON, JLON,
+     &                                 ZLATBN, ZLATBS, ZLONBO , ZLONBE,
+     &                                 LMERIDIAN)
+
+                    IF ( NINIT.EQ.0 )
+     &              OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                    POSITION='APPEND',STATUS='UNKNOWN')
+                    IF ( LHIRSECH .AND. NHIRSSAUT.LE.0 ) THEN
+                       CALL EXT_TOVSHIRS_ECH
+     &                      (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                      CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
+     &                      N_NB_BOITES,N_NB_BDL,A_LLBOX(1,1),M_NO_BBDL,
+     &                      IPLEIN(N_TOVSHIRS))
+                    ELSE
+                       CALL EXT_TOVSHIRS
+     &                      (CL_CODPRO,INBTHIRSE,INBTHIRSP,
+     &                      CLTYPM,INBWAG,ZLATBN,ZLATBS,ZLONBO,ZLONBE,
+     &                      IPLEIN(N_TOVSHIRS))
+                    ENDIF
+                    IF ( INBTHIRSP.GT.0 ) THEN
+                       INBTHIRS = INBTHIRS + INBTHIRSP
+                       INBOBS   = INBOBS + INBTHIRSP
+                    ENDIF
+                    IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+                  ENDDO
                 ENDDO
               ENDIF
             ENDIF
@@ -1251,8 +1381,9 @@
      &       INBTEMPDROP + INBPILOT + INBPILOTSHIP + INBPILOTMOBIL +
      &       INBEUROPROFIL + INBPROFILER + INBERS1UWI + INBCYCLONE ) 
       INB1 = MIN ( 1 , INBSSMICE )
-      INB2 = MIN ( 1 , INBSSMI )
-      INB3 = MIN ( 1 , INBTAMSUA + INBTAMSUB + INBTHIRS + INBAIRSBT )
+      INB2 = MIN ( 1 , 0 )
+      INB3 = MIN ( 1 , INBTAMSUA + INBTAMSUB + INBTHIRS + INBAIRSBT +
+     &             INBSSMI )
       IF ( ( INB0 + INB1 + INB2 + INB3 ) .GT. 1 ) THEN
         IB200=-999 
       ELSE

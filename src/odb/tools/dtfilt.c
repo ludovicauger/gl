@@ -4,7 +4,7 @@
 
 #define MAXLINE 512
 
-main()
+int main()
 {
   FILE *fp = stdin;
   char line[MAXLINE];
@@ -25,4 +25,5 @@ main()
     x = d + sec/86400.0;
     printf("%.12g %.12g\n",x,v);
   }
+  return 0;
 }

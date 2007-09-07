@@ -11,15 +11,17 @@ SET $kset = 0;
 
 CREATE VIEW robhdr AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
-         abnob, mapomm,                       // r/o
+         tbflag,                       // MDBTB_FLAG hdr
+         ifovnumb,                     // MDB_IFOV_NUMB hdr
+         abnob, mapomm,                // r/o
          sensor,                       // r/o
          body.len,                     // r/o
-	     obstype,                      // r/o
-         codetype,                    // r/o
-         insttype,              // r/o
-         retrtype,               // r/o
-         areatype,                    // r/o
-	     date, time,                   // r/o
+	 obstype,                      // r/o
+         codetype,                     // r/o
+         insttype,                     // r/o
+         retrtype,                     // r/o
+         areatype,                     // r/o
+	 date, time,                   // r/o
          instspec,                     // r/o
          stalt  UPDATED,               // possibly updated (in ECMA)
          statid,                       // r/o
@@ -29,6 +31,7 @@ CREATE VIEW robhdr AS
          lat, lon,                     // r/o
 	 radcurv,                      // r/o
 	 limb_azimuth,                 // r/o
+	 undulation,                   // r/o 
   FROM   timeslot_index, index, hdr
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
     AND  kset = $kset

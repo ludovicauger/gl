@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <limits.h>
 #include <signal.h>
+#include "raise.h"
 
 /* rsort32_() : 32-bit Fortran-callable RADIX-sort */
 
@@ -86,7 +87,7 @@ extern void __free(void *vptr);   /* getcurheap.c */
    x = malloc(bytes); \
    if (!x) { fprintf(stderr, \
 		     "malloc() of %s (%d bytes) failed in file=%s, line=%d\n", \
-		     #x, bytes, __FILE__, __LINE__); raise(SIGABRT); } }
+		     #x, bytes, __FILE__, __LINE__); RAISE(SIGABRT); } }
 
 #define FREE(x)           if (x) { free(x); x = NULL; }
 
@@ -147,8 +148,8 @@ rsort32_(const    int *Mode,
   }
 
   { /* Little/big-endian selection */
-    extern int is_little_endian();
-    int i_am_little = is_little_endian();
+    extern int ec_is_little_endian();
+    int i_am_little = ec_is_little_endian();
 
     if (i_am_little) { 
       /* We are on little-endian machine */
@@ -184,6 +185,9 @@ rsort32_(const    int *Mode,
 
   if (method == SORT_R32) {
     j = addr;
+#ifdef NECSX
+#pragma cdir nodep
+#endif
     for (i=0; i<n; i++) {
       Uint32 mask = CVMGM(MASKALL32, SIGNBIT32, Data[j]);
       data[i] = Data[j] ^ mask;
@@ -202,6 +206,9 @@ rsort32_(const    int *Mode,
     /* Least significant word */
     j  = addr + lsw;
     jj = addr + msw;
+#ifdef NECSX
+#pragma cdir nodep
+#endif
     for (i=0; i<n; i++) {
       Uint32 mask = CVMGM(MASKALL32, ZEROALL32, Data[jj]);
       data[i] = Data[j] ^ mask;
@@ -215,6 +222,9 @@ rsort32_(const    int *Mode,
 
     /* Most significant word */
     jj = addr + msw;
+#ifdef NECSX
+#pragma cdir nodep
+#endif
     for (i=0; i<n; i++) {
       Uint32 mask = CVMGM(MASKALL32, SIGNBIT32, Data[jj]);
       data[i] = Data[jj] ^ mask;
@@ -261,6 +271,9 @@ rsort32_(const    int *Mode,
   }
   else if (inc > 1) {
     j = addr;
+#ifdef NECSX
+#pragma cdir nodep
+#endif
     for (i=0; i<n; i++) {
       data[i] = Data[j];
       j += inc;
@@ -313,15 +326,24 @@ rsort32_(const    int *Mode,
       
       if (SpeedUp == 0) {
 	int k = 0;
+#ifdef NECSX
+#pragma cdir nodep
+#endif
 	for (i=0; i<n; i++) /* Gather zero bits */
 	  if ( (data[i1[i]-index_adj] & mask) ==    0 ) i2[k++] = i1[i];
 	
+#ifdef NECSX
+#pragma cdir nodep
+#endif
 	for (i=0; i<n; i++) /* Gather one bits */
 	  if ( (data[i1[i]-index_adj] & mask) == mask ) i2[k++] = i1[i];
       }
       else
       {
 	int k1 = 0, k2 = n-sum;
+#ifdef NECSX
+#pragma cdir nodep
+#endif
 	for (i=0; i<n; i++) { /* Gather zero & one bits in a single sweep */
 	  Uint32 value = data[i1[i]-index_adj] & mask;
 	  i2[value == 0 ? k1++ : k2++] = i1[i];
@@ -330,7 +352,7 @@ rsort32_(const    int *Mode,
 	  fprintf(stderr,
 		  "***Programming error in rsort32_(): k1 + sum != n || k2 != n; k1=%d,k2=%d,sum=%d,n=%d\n",
 		  k1,k2,sum,n);
-	  raise(SIGABRT);
+	  RAISE(SIGABRT);
 	}
       }
       
@@ -338,7 +360,12 @@ rsort32_(const    int *Mode,
     }
   }
 
-  if (copytmp) for (i=0; i<n; i++) index[i] = tmp[i];
+  if (copytmp) {
+#ifdef NECSX
+#pragma cdir nodep
+#endif
+	for (i=0; i<n; i++) index[i] = tmp[i];
+  }
 
   FREE(tmp);
 

@@ -11,8 +11,8 @@ USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
- & YFAFSP5  ,YFASRC   ,YFACVGQ  ,YFASDSAT ,YFACVV , &
- & YFACVGQ  ,YFAQVA
+ & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
+ & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH
 USE YOMARG   , ONLY : NARGS    ,CUNMEXP
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
@@ -75,6 +75,8 @@ USE TYPE_FADS, ONLY : YSUFAD
 !      F. Bouyssel 05-11-09 Change second descriptor of YSUFAD
 !      B. Sass 01-06-06 Define YFAQVA used with HIRLAM
 !      A. Alias 06-04-03 SDSAT and CVV added
+!      M. Bellus 29-Sep-2006 add prognostic convection
+!           and MAC scheme (coded by L. Gerard 09-Mar-2005)
 !     ------------------------------------------------------------------
 #endif
 
@@ -168,6 +170,12 @@ CASE DEFAULT
   YFAQVA  =YSUFAD('QVA_AMPLITUDE   ',-1)
   YFASDSAT=YSUFAD('SDSAT           ',-1)
   YFACVV  =YSUFAD('CVV             ',-1)
+  YFAUOM  =YSUFAD('UD_OMEGA        ',-1)
+  YFAUAL  =YSUFAD('UD_MESH_FRAC    ',-1)
+  YFADOM  =YSUFAD('DD_OMEGA        ',-1)
+  YFADAL  =YSUFAD('DD_MESH_FRAC    ',-1)
+  YFAUEN  =YSUFAD('UD_ENTRAINMENT  ',-1)
+  YFAUNEBH=YSUFAD('PSHI_CONV_CLOUD ',-1)
 END SELECT
 IF (LAROME) THEN
   YFAQ    =YSUFAD('HUMI.SPECIFI    ',-1)
@@ -177,7 +185,7 @@ IF (LAROME) THEN
   YFAR    =YSUFAD('RAIN            ',-1)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
-  YFACLF  =YSUFAD(' CLOUD FRACTION ',-1)
+  YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
 ENDIF
 !     ------------------------------------------------------------------
@@ -239,7 +247,8 @@ WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
  & YFAR     ,YFAS     ,YFAG     ,YFATKE   ,YFASRC   , & 
  & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ  , &
- & YFASDSAT ,YFACVV   ,YFAQVA
+ & YFASDSAT ,YFACVV   ,YFAQVA   , &
+ & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUFA',1,ZHOOK_HANDLE)

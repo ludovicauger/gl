@@ -79,14 +79,14 @@ DO I_LAY = 1, K_LAYTROP
   Z_SPECMULT = 8._JPRB*(Z_SPECPARM)
   JS = 1 + INT(Z_SPECMULT)
   Z_FS = MOD(Z_SPECMULT, 1.0_JPRB )
-  Z_FAC000 = (1.0_JPRB - Z_FS) * P_FAC00(I_LAY)
-  Z_FAC010 = (1.0_JPRB - Z_FS) * P_FAC10(I_LAY)
-  Z_FAC100 = Z_FS * P_FAC00(I_LAY)
-  Z_FAC110 = Z_FS * P_FAC10(I_LAY)
-  Z_FAC001 = (1.0_JPRB - Z_FS) * P_FAC01(I_LAY)
-  Z_FAC011 = (1.0_JPRB - Z_FS) * P_FAC11(I_LAY)
-  Z_FAC101 = Z_FS * P_FAC01(I_LAY)
-  Z_FAC111 = Z_FS * P_FAC11(I_LAY)
+! Z_FAC000 = (1.0_JPRB - Z_FS) * P_FAC00(I_LAY)
+! Z_FAC010 = (1.0_JPRB - Z_FS) * P_FAC10(I_LAY)
+! Z_FAC100 = Z_FS * P_FAC00(I_LAY)
+! Z_FAC110 = Z_FS * P_FAC10(I_LAY)
+! Z_FAC001 = (1.0_JPRB - Z_FS) * P_FAC01(I_LAY)
+! Z_FAC011 = (1.0_JPRB - Z_FS) * P_FAC11(I_LAY)
+! Z_FAC101 = Z_FS * P_FAC01(I_LAY)
+! Z_FAC111 = Z_FS * P_FAC11(I_LAY)
   IND0 = ((K_JP(I_LAY)-1)*5+(K_JT(I_LAY)-1))*NSPA(16) + JS
   IND1 = (K_JP(I_LAY)*5+(K_JT1(I_LAY)-1))*NSPA(16) + JS
   INDS = K_INDSELF(I_LAY)
@@ -100,14 +100,24 @@ DO I_LAY = 1, K_LAYTROP
 !  DO IG = 1, NG(16)
   DO IG = 1, NG16
     P_TAUG(I_LAY,IG) = Z_SPECCOMB * &
-     & (Z_FAC000 * ABSA(IND0   ,IG) + &
-     & Z_FAC100 * ABSA(IND0 +1,IG) + &
-     & Z_FAC010 * ABSA(IND0 +9,IG) + &
-     & Z_FAC110 * ABSA(IND0+10,IG) + &
-     & Z_FAC001 * ABSA(IND1   ,IG) + &
-     & Z_FAC101 * ABSA(IND1 +1,IG) + &
-     & Z_FAC011 * ABSA(IND1 +9,IG) + &
-     & Z_FAC111 * ABSA(IND1+10,IG)) + &
+!    & (Z_FAC000 * ABSA(IND0   ,IG) + &
+!    & Z_FAC100 * ABSA(IND0 +1,IG) + &
+!    & Z_FAC010 * ABSA(IND0 +9,IG) + &
+!    & Z_FAC110 * ABSA(IND0+10,IG) + &
+!    & Z_FAC001 * ABSA(IND1   ,IG) + &
+!    & Z_FAC101 * ABSA(IND1 +1,IG) + &
+!    & Z_FAC011 * ABSA(IND1 +9,IG) + &
+!    & Z_FAC111 * ABSA(IND1+10,IG)) + &
+     & (&
+     & (1. - Z_FS) * ( ABSA(IND0,IG) * P_FAC00(I_LAY) + &
+     &                 ABSA(IND0+9,IG) * P_FAC10(I_LAY) + &
+     &                 ABSA(IND1,IG) * P_FAC01(I_LAY) + &
+     &                 ABSA(IND1+9,IG) * P_FAC11(I_LAY) ) + &
+     & Z_FS        * ( ABSA(IND0+1,IG) * P_FAC00(I_LAY) + &
+     &                 ABSA(IND0+10,IG) * P_FAC10(I_LAY) + &
+     &                 ABSA(IND1+1,IG) * P_FAC01(I_LAY) + &
+     &                 ABSA(IND1+10,IG) * P_FAC11(I_LAY) ) &
+     & ) + &
      & P_COLH2O(I_LAY) * &
      & (P_SELFFAC(I_LAY) * (SELFREFC(INDS,IG) + &
      & P_SELFFRAC(I_LAY) * &

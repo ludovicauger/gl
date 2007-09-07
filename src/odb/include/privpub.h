@@ -4,7 +4,24 @@
 #ifndef _PRIVPUB_H_
 #define _PRIVPUB_H_
 
+#include <stdio.h>
+#include <string.h>
+#include <signal.h>
+#include <unistd.h>
 #include <sys/types.h>
+
+#if defined(VPP5000) || defined(VPP)
+/* Fujitsu VPP doesn't have snprintf, so we created one in file ifsaux/support/endian.c */
+/* For ODB/SQL compiler the same code sits in odb/compiler/odb98.c */
+extern int snprintf(char *str, size_t size, const char *format, ...);
+#endif
+
+#if defined(NO_TRUNC) || defined(VPP) || defined(NECSX)
+/* For systems without trunc() -function [an extension of ANSI-C, but usually available] */
+#define trunc(x) ((x) - fmod((x),1))
+#else
+extern double trunc(double d);
+#endif
 
 #define PRIVATE static
 #define PUBLIC
@@ -20,14 +37,47 @@
 #undef ABS
 #define ABS(x)   ( ((x) >= 0)  ? (x) : -(x) )
 
-#undef RNDUP
-#define RNDUP(i,n) (( ( (i) + (n) - 1 ) / (n) ) * (n))
+#undef RNDUP_DIV
+#define RNDUP_DIV(i,n) (( (i) + (n) - 1 ) / (n))
 
-#ifdef RS6K
-#define RAISE(sig) { xl__trbk_(); raise(sig); }
-#else
-#define RAISE raise
+#undef RNDUP
+#define RNDUP(i,n) ( RNDUP_DIV(i,n) * (n))
+
+#ifndef RS6K
+#define xl__trbk_()
 #endif
+
+extern void abor1fl_(const char *filename, const int *linenum, 
+		     const char *s, 
+		     int filenamelen, int slen);
+extern void abor1_(const char *s, int slen);
+
+#define ABOR1(txt) xl__trbk_(); abor1_(txt ? txt : "",txt ? strlen(txt) : 0)
+
+#define ABOR1FL(txt) { int linenum=__LINE__; \
+                       abor1fl_(__FILE__, &linenum, \
+				txt ? txt : "", \
+				strlen(__FILE__), \
+				txt ? strlen(txt) : 0); \
+		       _exit(1); /* Should never end up here */ }
+
+#define RAISE(x) { \
+  xl__trbk_(); \
+  if ((x) == SIGABRT) { \
+    const char *txt = "*** Fatal error; aborting (SIGABRT) ..."; \
+    ABOR1FL(txt); \
+    _exit(1); /* Should never end up here */ \
+  } \
+  else raise(x); \
+}
+
+#define NIL "(nil)"
+
+/* No. of bits for "int" */
+#define MAXBITS 32
+
+/* No. of bits per 1-byte */
+#define BITS_PER_BYTE 8
 
 #ifndef O_LOCK_DONE
 #define O_LOCK_DONE
@@ -38,8 +88,13 @@
 
 typedef long long int o_lock_t; /* i.e. 64-bit integer */
 
+#define INIT_LOCKID_WITH_NAME(mylock, lockname) \
+  coml_init_lockid_with_name_(mylock, lockname, strlen(lockname))
+
+extern void coml_set_debug_(const int *konoff, int *kret);
 extern void coml_init_lock_();
 extern void coml_init_lockid_(o_lock_t *mylock);
+extern void coml_init_lockid_with_name_(o_lock_t *mylock, const char *name, int name_len);
 extern void coml_set_lock_();
 extern void coml_set_lockid_(o_lock_t *mylock);
 extern void coml_unset_lock_();
@@ -49,6 +104,72 @@ extern void coml_test_lockid_(int *is_set, o_lock_t *mylock);
 extern void coml_in_parallel_(int *is_parallel_region);
 
 #endif
+
+/* OpenMP-stuff */
+
+/* My thread-id [1 .. $OMP_NUM_THREADS] as in ifsaux/module/yomoml.F90 */
+extern int
+get_thread_id_(); /* From "ifsaux/utilities/get_thread_id.F90" */
+
+/* Static number of threads allocated i.e. $OMP_NUM_THREADS */
+extern int
+get_max_threads_(); /* From "ifsaux/utilities/get_max_threads.F90" */
+
+/* 0 (zero) Celsius in Kelvin */
+
+#define ZERO_POINT (273.15e0)
+
+/* Aggregate function flags */
+
+#define ODB_AGGR_NONE            0x0000000
+
+#define ODB_AGGRMASK_DISTINCT    0x0100000
+#define ODB_AGGRMASK_BOOLEAN     0x1000000
+
+#define ODB_AGGR_COUNT           0x0000001
+#define ODB_AGGR_COUNT_DISTINCT  (ODB_AGGRMASK_DISTINCT | ODB_AGGR_COUNT)
+
+#define ODB_AGGR_BCOUNT          (ODB_AGGRMASK_BOOLEAN | ODB_AGGR_COUNT)
+#define ODB_AGGR_BCOUNT_DISTINCT (ODB_AGGRMASK_BOOLEAN | ODB_AGGR_COUNT_DISTINCT)
+
+#define ODB_AGGR_MIN             0x0000002
+#define ODB_AGGR_MAX             0x0000004
+
+#define ODB_AGGR_SUM             0x0000008
+#define ODB_AGGR_SUM_DISTINCT    (ODB_AGGRMASK_DISTINCT | ODB_AGGR_SUM)
+
+#define ODB_AGGR_AVG             0x0000010
+#define ODB_AGGR_AVG_DISTINCT    (ODB_AGGRMASK_DISTINCT | ODB_AGGR_AVG)
+
+#define ODB_AGGR_STDEV           0x0000020
+#define ODB_AGGR_STDEV_DISTINCT  (ODB_AGGRMASK_DISTINCT | ODB_AGGR_STDEV)
+
+#define ODB_AGGR_RMS             0x0000040
+#define ODB_AGGR_RMS_DISTINCT    (ODB_AGGRMASK_DISTINCT | ODB_AGGR_RMS)
+
+#define ODB_AGGR_DOTP            0x0000080
+#define ODB_AGGR_DOTP_DISTINCT   (ODB_AGGRMASK_DISTINCT | ODB_AGGR_DOTP)
+
+#define ODB_AGGR_NORM            0x0000100
+#define ODB_AGGR_NORM_DISTINCT   (ODB_AGGRMASK_DISTINCT | ODB_AGGR_NORM)
+
+#define ODB_AGGR_VAR             0x0000200
+#define ODB_AGGR_VAR_DISTINCT    (ODB_AGGRMASK_DISTINCT | ODB_AGGR_VAR)
+
+#define ODB_AGGR_COVAR           0x0000400
+#define ODB_AGGR_CORR            0x0000800
+
+#define ODB_AGGR_LINREGR_A       0x0001000
+#define ODB_AGGR_LINREGR_B       0x0002000
+
+#define ODB_AGGR_AUTOCOVAR       0x0004000
+#define ODB_AGGR_AUTOCORR        0x0008000
+
+#define ODB_AGGR_MINLOC          0x0020000
+#define ODB_AGGR_MAXLOC          0x0040000
+
+/* ODB_tag_delim : Be consistent with ODB_tag_delim in module/odbshared.F90 */
+#define ODB_tag_delim ";"
 
 typedef enum { false=0, true=1 } Bool;
 
@@ -69,7 +190,7 @@ typedef unsigned char  uinteger1;
 /* short : Normally occupies 2 bytes */
 
 typedef short           integer2;
-#if !defined(RS6K) && !defined(LINUX) && !defined(HPPA) && !defined(VPP)
+#if !defined(RS6K) && !defined(LINUX) && !defined(HPPA) && !defined(VPP) && !defined(SUN4) && !defined(NECSX)
 typedef unsigned short int ushort;
 #endif
 typedef unsigned short uinteger2;
@@ -98,6 +219,10 @@ typedef float           real4;
 /* double : 64-bit flp (normally IEEE-754), 8 bytes */
 
 typedef double          real8;
+
+/* Formula alias double : For use by SELECT-expressions (29-Jun-2006/SS) */
+
+typedef double          Formula;
 
 /* Supported data types */
 /* Moved here from odb.h on 7-Jan-2004/SS */
@@ -173,6 +298,16 @@ typedef double pk26real;
 typedef double pk27real;
 typedef double pk28real;
 typedef double pk29real;
+
+typedef double pk31real;
+typedef double pk32real;
+typedef double pk33real;
+typedef double pk34real;
+typedef double pk35real;
+typedef double pk36real;
+typedef double pk37real;
+typedef double pk38real;
+typedef double pk39real;
 
 typedef real8 real;
 

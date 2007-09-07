@@ -1,4 +1,4 @@
-SUBROUTINE HIRS_CLD(PBT_FG,KCHC,KCHL)
+SUBROUTINE HIRS_CLD(KMXBDY,PBT_FG,KCHL)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -15,13 +15,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !**   INTERFACE
 !     ---------
 
-!     ***CALL*HIRS_CLD(PBT_FG,KCHC,KCHL)
+!     ***CALL*HIRS_CLD(KMXBDY,PBT_FG,KCHL)
 
-!     WHERE PBT_FG      = first guess departures          
-!           KCHC       = cloud begins in this channel
+!     WHERE KMXBDY     = Maximum number of channels
+!           PBT_FG      = first guess departures          
 !           KCHL       = array of hirs cloud flags
        
-!        HIRS_CLD IS CALLED BY SUBROUTINE THINNER
+!        HIRS_CLD IS CALLED BY SUBROUTINE HRETR
 
 !*    METHOD
 
@@ -31,20 +31,27 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !*    EXTERNALS
 !     ---------
 !     none
+!
+!     MODIFICATIONS
+!     -------------
+!
+!     14/07/2006    Niels Bormann         Move to HRETR, KMXBDY argument
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBT_FG(20) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCHC 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KCHL(20) 
-REAL(KIND=JPRB) ,DIMENSION(20) :: Z_PBT_CD
-REAL(KIND=JPRB)                :: ZSIGLIM
-REAL(KIND=JPRB) ,DIMENSION(20) :: ZZSIG                         
-REAL(KIND=JPRB)    ,DIMENSION(20) :: ZSIG                          
+INTEGER(KIND=JPIM),INTENT(IN)      :: KMXBDY
+REAL(KIND=JPRB)   ,INTENT(IN)      :: PBT_FG(KMXBDY) 
+INTEGER(KIND=JPIM),INTENT(OUT)     :: KCHL(KMXBDY) 
+
+REAL(KIND=JPRB) ,DIMENSION(KMXBDY) :: Z_PBT_CD
+REAL(KIND=JPRB)                    :: ZSIGLIM
+REAL(KIND=JPRB) ,DIMENSION(KMXBDY) :: ZZSIG                         
+REAL(KIND=JPRB)    ,DIMENSION(KMXBDY):: ZSIG                          
 REAL(KIND=JPRB)    ,DIMENSION(15) :: ZSIGX = (/   1.39,  0.25,  0.26,  0.26,  0.29,  0.38, &
  & 0.50,  0.84, 1.13,   0.79,   1.18,   1.52 , 0.60,   0.33,   0.34 /)   
 INTEGER(KIND=JPIM)                :: JJ
+INTEGER(KIND=JPIM)                :: ICHC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   error of radS
@@ -60,7 +67,7 @@ ZZSIG=-ZSIG
 
 ! normalize departures
 
-DO JJ=1,20
+DO JJ=1,KMXBDY
 
   KCHL(JJ)=0
   IF( JJ > 1 .AND. JJ <= 15) &
@@ -70,39 +77,39 @@ ENDDO
 
 ! determine cloud channel clear               
 
-KCHC = 3
+ICHC = 3
 
 IF(PBT_FG(2) > ZZSIG(2)    .AND. PBT_FG(2) < ZSIG(2) .AND.  &
  & Z_PBT_CD(3) > -1.5       .AND. Z_PBT_CD(3) < 1.5    .AND.  &
- & PBT_FG(3) > ZZSIG(3)    .AND. PBT_FG(3) < ZSIG(3)  ) KCHC = 4  
+ & PBT_FG(3) > ZZSIG(3)    .AND. PBT_FG(3) < ZSIG(3)  ) ICHC = 4  
 
 IF(PBT_FG(2) > ZZSIG(2) .AND. PBT_FG(2) < ZSIG(2) .AND.  &
  & PBT_FG(3) > ZZSIG(3) .AND. PBT_FG(3) < ZSIG(3) .AND. &
  & Z_PBT_CD(4) > -1.5    .AND. Z_PBT_CD(4) < 1.5    .AND.  &
- & PBT_FG(4) > ZZSIG(4) .AND. PBT_FG(4) < ZSIG(4)  ) KCHC  = 5  
+ & PBT_FG(4) > ZZSIG(4) .AND. PBT_FG(4) < ZSIG(4)  ) ICHC  = 5  
 
 IF(PBT_FG(3) > ZZSIG(3) .AND. PBT_FG(3) < ZSIG(3) .AND. &
  & PBT_FG(4) > ZZSIG(4) .AND. PBT_FG(4) < ZSIG(4) .AND. &
  & Z_PBT_CD(5) > -1.5    .AND. Z_PBT_CD(5) < 1.5    .AND.  &
- & PBT_FG(5) > ZZSIG(5) .AND. PBT_FG(5) < ZSIG(5)  ) KCHC  = 6  
+ & PBT_FG(5) > ZZSIG(5) .AND. PBT_FG(5) < ZSIG(5)  ) ICHC  = 6  
 
 IF(PBT_FG(4) > ZZSIG(4) .AND. PBT_FG(4) < ZSIG(4) .AND. &
  & PBT_FG(5) > ZZSIG(5) .AND. PBT_FG(5) < ZSIG(5) .AND. &
  & Z_PBT_CD(6) > -1.5    .AND. Z_PBT_CD(6) < 1.5    .AND.  &
- & PBT_FG(6) > ZZSIG(6) .AND. PBT_FG(6) < ZSIG(6)  ) KCHC  = 7  
+ & PBT_FG(6) > ZZSIG(6) .AND. PBT_FG(6) < ZSIG(6)  ) ICHC  = 7  
 
 IF(PBT_FG(5) > ZZSIG(5) .AND. PBT_FG(5) < ZSIG(5) .AND. &
  & PBT_FG(6) > ZZSIG(6) .AND. PBT_FG(6) < ZSIG(6) .AND. &
  & Z_PBT_CD(7) > -1.5    .AND. Z_PBT_CD(7) < 1.5    .AND.  &
- & PBT_FG(7) > ZZSIG(7) .AND. PBT_FG(7) < ZSIG(7)  ) KCHC  = 8   
+ & PBT_FG(7) > ZZSIG(7) .AND. PBT_FG(7) < ZSIG(7)  ) ICHC  = 8   
 
 IF(PBT_FG(6) > ZZSIG(6) .AND. PBT_FG(6) < ZSIG(6) .AND. &
  & PBT_FG(7) > ZZSIG(7) .AND. PBT_FG(7) < ZSIG(7) .AND. &
  & Z_PBT_CD(8) > -1.5    .AND. Z_PBT_CD(8) < 1.5    .AND.  &
- & PBT_FG(8) > ZZSIG(8) .AND. PBT_FG(8) < ZSIG(8)  ) KCHC  = 9   
+ & PBT_FG(8) > ZZSIG(8) .AND. PBT_FG(8) < ZSIG(8)  ) ICHC  = 9   
 
 DO JJ=1,8 
-  IF(JJ >=   KCHC )KCHL(JJ)=1
+  IF(JJ >=   ICHC )KCHL(JJ)=1
 ENDDO 
 ! cloud settings for non 15 micron channels other than surface channel
 

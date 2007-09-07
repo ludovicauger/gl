@@ -1,0 +1,166 @@
+      PROGRAM BUFR_SCREEN_TMI   
+      
+      USE PARKIND1  ,ONLY : JPIM     ,JPRB
+!     USE YOMLUN    ,ONLY : NULOUT, NULERR
+      USE BUFR_MODULE
+
+      IMPLICIT NONE
+
+!
+!**** *BUFR*
+!
+!     PURPOSE.
+!     --------
+!     Pre-screen input TMI satellite data 
+!
+!     METHOD
+!     ------
+!     Decode input bufr file - screen/thin data and output bufr file
+!
+!     EXTERNALS.
+!     ----------
+!         CALL BUSEL
+!         CALL BUFREX
+!         CALL BUFREN
+!         CALL BUPRS0
+!         CALL BUPRS1
+!         CALL BUPRS2
+!         CALL BUPRS3
+!         CALL BUPRT
+!         CALL BUUKEY
+!
+!     AUTHOR.
+!     -------
+!      
+
+      REAL    (KIND=JPRB), DIMENSION (KVALS)  :: ZVALUES (KVALS)         
+      
+      REAL    (KIND=JPRB) :: ZLAT, ZLON, ZDUM
+      INTEGER (KIND=JPIM) :: I_LINE_THIN, I_FOV_THIN
+      INTEGER (KIND=JPIM) :: IUNIT, IOUNIT, I_MESSAGE, I_SUBSET, J_SUBSET, IEL, IK, IC, IE
+      INTEGER (KIND=JPIM) :: IRET, IERR, JERR, KDLEN, IFOV, ISCAN, ISFC, ISAT, ICHAN, II, JJ
+      INTEGER (KIND=JPIM) :: NCHAN, ISENS, IOFF, IHOUR, IORB
+      LOGICAL             :: LREJECT    
+
+!*  set parameters for pre-screening
+      IUNIT  = 1
+      IOUNIT = 2
+
+      I_LINE_THIN = 5
+      I_FOV_THIN  = 6
+      
+      NCHAN = 12
+      KDLEN = 3
+      
+      READ (5,*) I_LINE_THIN, I_FOV_THIN
+
+      ! Even TMI FOVs contain missing data in all but channels 8 & 9,
+      ! so thinning is done on odd FOVs only. Therefore need even
+      ! thinning parameter.
+      IF(MOD(I_FOV_THIN,2)==1)THEN
+        I_FOV_THIN = I_FOV_THIN + 1
+        PRINT*, 'WARNING: Resetting FOV thinning to ',I_FOV_THIN
+      ENDIF
+      PRINT*, 'TMI thinning parameters used:',I_LINE_THIN, I_FOV_THIN
+
+!* open file containing original bufr data.
+      IRET = 0 
+      CALL PBOPEN (IOUNIT,'tmi_bufr.psc', 'W',IRET)
+      CALL PBOPEN (IUNIT ,'tmi_bufr.full','R',IRET)
+
+      IF(IRET == -1) STOP 'OPEN FAILED'
+      IF(IRET == -2) STOP 'Invalid file name'
+      IF(IRET == -3) STOP 'Invalid open mode specified'
+      
+      I_MESSAGE = 0
+      J_SUBSET  = 0
+      IRET      = 0
+      
+      DO WHILE (IRET /= -1) 
+          KBUFL = 0
+          CALL PBBUFR (IUNIT, KBUFF, JBYTE, KBUFL, IRET) 
+ 
+          IF (IRET == 0) THEN
+!* expand bufr message
+              JERR = 0
+              CALL BUS012 (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, JERR)
+
+              I_MESSAGE = I_MESSAGE + 1
+              
+              IF (JERR == 0) THEN
+                 IF (KSUP(6) > 1) THEN
+                     IEL = JWORK / KSUP (6)
+                 ELSE 
+                     IEL = KELEM
+                 ENDIF
+                     
+                 CALL BUFREX (KBUFL, KBUFF, KSUP, KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
+                            & IEL, CNAMES, CUNITS, KVALS, VALUES, CVALS, IERR)
+
+                 CALL BUSEL (KTDLEN, KTDLST, KTDEXL, KTDEXP, JERR)
+                 IF (JERR /= 0) CALL EXIT (2)
+
+                 I_SUBSET = 0
+
+                 DO IK = 1, KSUP (6)
+		    IOFF = (IK-1)*IEL
+		 	 
+                    ISAT  = VALUES (IOFF+ 1)
+                    IORB  = VALUES (IOFF+ 2)
+                    IHOUR = VALUES (IOFF+ 8)
+                    IFOV  = VALUES (IOFF+ 4)
+                    ISCAN = VALUES (IOFF+ 3)
+      
+                    ZLAT  = VALUES (IOFF+11)
+                    ZLON  = VALUES (IOFF+12)
+      
+!* Map rogue satellite ID to WMO standard
+                    IF( ISAT == 1022 ) VALUES (IOFF+ 1) = 282
+!* Check for sensible brightness temperatures
+                    IF( ANY( VALUES(IOFF+20:IOFF+52:4) > 350. .OR.  &
+                    &        VALUES(IOFF+20:IOFF+52:4) <  50. )  .AND. &
+                    &   MOD (IFOV ,2 )          == 1 ) THEN
+                      LREJECT=.TRUE.
+                      PRINT*, 'Bad TMI radiance(s):',VALUES(IOFF+20:IOFF+52:4)
+                    ELSE
+                      LREJECT=.FALSE.
+                    END IF     
+!* Check for sensible lat/lon, thinning, and reject data          
+! Even TMI FOVs contain missing data in all but channels 8 & 9,
+! so thinning is done on odd FOVs only.
+                    IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
+                    &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
+                    &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
+                    &   MOD (IFOV+1, I_FOV_THIN ) == 0        .AND. &
+                    &   MOD (IFOV ,2 )          == 1          .AND. &
+                    &   .NOT. LREJECT  ) THEN   
+		          
+                        DO IE = 1, IEL
+                           ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)
+                        ENDDO
+                        I_SUBSET = I_SUBSET + 1                    
+                    ENDIF
+                ENDDO   
+
+                IF (I_SUBSET > 0) THEN
+                   KSEC3 (3) = I_SUBSET
+                   CALL BUFREN  (KSEC0, KSEC1, KSEC2, KSEC3, KSEC4,&
+                              &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
+                              &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
+                   CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
+		ELSE
+		   J_SUBSET = J_SUBSET + 1
+                ENDIF
+             ELSE
+                WRITE (*,*) 'Error in BUS012: ', JERR
+                WRITE (*,*) 'BUFR message number ', I_MESSAGE, ' corrupted'
+             ENDIF
+          ENDIF
+      ENDDO
+      WRITE (*,*) 'End of TMI pre-screening:', I_MESSAGE, '. Omitted sets: ', J_SUBSET
+
+      CALL PBCLOSE(IUNIT ,IRET)
+      CALL PBCLOSE(IOUNIT,IRET)
+     
+      STOP
+      END PROGRAM BUFR_SCREEN_TMI

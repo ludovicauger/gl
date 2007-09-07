@@ -8,12 +8,11 @@ USE YOMGRB   , ONLY : NGRBVO, NGRBD, NGRBT, NGRBQ, NGRBLNSP
 USE YEMGEO   , ONLY : EDELX
 USE YEMLAP   , ONLY : NCPLM    ,RLEPDIN  ,NPNE
 USE YOMGEM   , ONLY :    NGPTOT
-USE YOMLUN   , ONLY : NULOUT   ,NULTMP
+USE YOMLUN   , ONLY : NULOUT   ,NULTMP   ,NULERR
 USE YOMMP    , ONLY : MYPROC   ,MYSETW
 USE YEMMP    , ONLY : NUEMP    ,NEPROCN
 USE YOMCST   , ONLY : RPI 
 
-#ifdef DOC
 !**** *SUEJBCOR* - Prepare spectral correlations for background constraint Jb
 
 !     Purpose. Prepare the error covariance model.
@@ -54,8 +53,9 @@ USE YOMCST   , ONLY : RPI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci     07-Oct-2004 CY29 cleaning
 !      A.Trojakova  22-Jun-2006 phasing CY31T1
+!     K.Yessad   : Nov 2006  Check that the matrix entering EIGENMD is positive
+!       definite.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -67,7 +67,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVTPS(KLEV+1,KLEV+1,0:KNUMB-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVP(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOVD(KLEV,KLEV,0:KNUMB-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOVQ(KLEV,KLEV,0:KNUMB-1) 
-!        Arguments
+
+!     ------------------------------------------------------------------
+
 LOGICAL         ::LL2D
 REAL(KIND=JPRB) :: ZCORTPS(NFLEVG+1,NFLEVG+1),&
  & ZCORP(KLEV,KLEV),&
@@ -97,9 +99,11 @@ INTEGER(KIND=JPIM) :: IFIL, IFLEV, IK,&
  & INLOC , JFIELD, IPTJB 
 
 REAL(KIND=JPRB) :: ZPOLE, ZSUM, ZX, ZZZ, ZMOVERN, ZWEIGHT
+LOGICAL :: LLEVI,LLEVN,LLEVZ
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
+
 #include "fkstar.h"
 #include "abor1.intfb.h"
 #include "efill_isotropic.intfb.h"
@@ -107,18 +111,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eigenmd.intfb.h"
 #include "esperee.intfb.h"
 
-IF (LHOOK) CALL DR_HOOK('SUEJBCOR',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUEJBCOR',0,ZHOOK_HANDLE)
+
+!     -----------------------------------------------------------------
 
 !        0. Preliminary processing
 
 WRITE(NULOUT,*) 'SUEJBCOR: Initializing Jb correlations, ','config=',CDJBTYPE
 IF (CDJBTYPE=='STABAL96') THEN
   IF((KLEV /= NFLEVG).OR.(KNUMB-1 /= NSMAX))&
-   & CALL ABOR1('BAD INTERFACE TO SUEJBCOR')  
+   & CALL ABOR1('SUEJBCOR: BAD INTERFACE TO SUEJBCOR')  
 ELSE
-  CALL ABOR1('Unknown Jb correlation config')
+  CALL ABOR1('SUEJBCOR: Unknown Jb correlation config')
 ENDIF
 
 !    ------------------------------------------------------------------
@@ -185,13 +191,72 @@ DO JN=0,KNUMB-1
 !          1.2  Load Eigenvalues and eigenvectors of inverse correl matrices
 !               into Jb work arrays
 
-  CALL EIGENMD(ZCORP,ZFGEDVNS(1,1,INLOC),ZEIGVAL,NFLEVG)
+  CALL EIGENMD(ZCORP,ZFGEDVNS(1,1,INLOC),ZEIGVAL,NFLEVG,LLEVI,LLEVN,LLEVZ)
+  IF (LLEVI) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORP has at least one not real eigenvalue.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVN) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORP has at least one real eigenvalue < 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVZ) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORP has at least one real eigenvalue = 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL FLUSH(NULERR)
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL ABOR1(' SUEJBCOR: ABOR1 nr 1.2a')
   ZFGEGVNS(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
-  CALL EIGENMD(ZCORD,ZFGEDVND(1,1,INLOC),ZEIGVAL,NFLEVG)
+
+  CALL EIGENMD(ZCORD,ZFGEDVND(1,1,INLOC),ZEIGVAL,NFLEVG,LLEVI,LLEVN,LLEVZ)
+  IF (LLEVI) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORD has at least one not real eigenvalue.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVN) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORD has at least one real eigenvalue < 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVZ) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORD has at least one real eigenvalue = 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL FLUSH(NULERR)
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL ABOR1(' SUEJBCOR: ABOR1 nr 1.2b')
   ZFGEGVND(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
-  CALL EIGENMD(ZCORQ,ZFGEDVNQ(1,1,INLOC),ZEIGVAL,NFLEVG)
+
+  CALL EIGENMD(ZCORQ,ZFGEDVNQ(1,1,INLOC),ZEIGVAL,NFLEVG,LLEVI,LLEVN,LLEVZ)
+  IF (LLEVI) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORQ has at least one not real eigenvalue.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVN) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORQ has at least one real eigenvalue < 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVZ) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORQ has at least one real eigenvalue = 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL FLUSH(NULERR)
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL ABOR1(' SUEJBCOR: ABOR1 nr 1.2c')
   ZFGEGVNQ(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL(:))
-  CALL EIGENMD(ZCORTPS,ZFGEDVNU(1,1,INLOC),ZEIGVAL2,NFLEVG+1)
+
+  CALL EIGENMD(ZCORTPS,ZFGEDVNU(1,1,INLOC),ZEIGVAL2,NFLEVG+1,LLEVI,LLEVN,LLEVZ)
+  IF (LLEVI) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORTPS has at least one not real eigenvalue.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVN) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORTPS has at least one real eigenvalue < 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVZ) THEN
+    WRITE(NULERR,*) ' SUEJBCOR: ZCORTPS has at least one real eigenvalue = 0.'
+    WRITE(NULERR,*) ' for total wavenumber =',JN
+  ENDIF
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL FLUSH(NULERR)
+  IF (LLEVI.OR.LLEVN.OR.LLEVZ) CALL ABOR1(' SUEJBCOR: ABOR1 nr 1.2d')
   ZFGEGVNU(:,INLOC)=1.0_JPRB/SQRT(ZEIGVAL2(:))
 
 ENDDO
@@ -341,7 +406,7 @@ IVARMAX=6
    ENDDO
   IF (IPTJB==HUGE(IPTJB)) THEN
     WRITE (NULOUT,*) 'FAILED TO MATCH JFIL=',JFIL,' WITH IPTJB'
-    CALL ABOR1 ('FAILED TO MATCH JFIL WITH IPTJB')
+    CALL ABOR1 ('SUEJBCOR: FAILED TO MATCH JFIL WITH IPTJB')
   ENDIF
 
   DO JN=0,NSMAX
@@ -469,7 +534,7 @@ WRITE(NULOUT,*) ' Diagnostics of the horizontal correlations :'
 
   IF (IPTJB==HUGE(IPTJB)) THEN
     WRITE (NULOUT,*) 'FAILED TO MATCH JFIL=',JFIL,' WITH IPTJB'
-    CALL ABOR1 ('FAILED TO MATCH JFIL WITH IPTJB')
+    CALL ABOR1 ('SUEJBCOR: FAILED TO MATCH JFIL WITH IPTJB')
   ENDIF
 
 

@@ -1,5 +1,5 @@
 #!/bin/ksh
-#simulobs2odb       version:  20050909
+#simulobs2odb       version:  20060301
 set -euxv
 
 #=======================================================================
@@ -18,12 +18,13 @@ set -euxv
 #                   -n npools  - number of pools to be created
 #                   -c         - clean start (removes *.a,*.x,*.o files)
 #                   -h         - copy *.h -files to database directory
-#                   -x alternate perl executable (default=perl5 or if not available perl)
+#                   -x alternate perl executable (default=perl5 or if not available, then just perl)
 #
 #=======================================================================
 set +xv 
 
-WDIR=${WDIR:=.}
+thisdir=$(pwd)
+export WDIR=${WDIR:=$thisdir}
 
 export PBIO_BUFSIZE=4000000
 
@@ -56,8 +57,7 @@ do
   esac
 done
 
-if [[ "$input" = "" ]] && \
-   [[ "$rptinput" = "" ]] ; then
+if [[ "$input" = ""  &&  "$rptinput" = "" ]] ; then
   echo "***Error: No input files supplied"
   errflg=1
 fi
@@ -67,7 +67,10 @@ if [[ "$dbname" = "" ]] ; then
   errflg=1
 fi
 
-perl=$((whence "$perl" 2>/dev/null || echo "perl") | tail -1)
+perl=$(whence "$perl" 2>/dev/null || echo "")
+if [[ "$perl" = "" ]] || [[ ! -x "$perl" ]] ; then
+  perl=perl
+fi
 
 #=======================================================================
 #   Check parameters
@@ -124,8 +127,6 @@ function print_output {
 #=======================================================================
 
 [[ $npools -lt $NPES ]] && npools=$NPES
-
-thisdir=$(pwd)
 
 dbdir=$WDIR/$(basename $dbname)
 dbname=$(basename $dbname | $perl -pe 's/\..*//')
@@ -282,7 +283,7 @@ fi
 if [[ -f $dbname.setup ]] ; then
   $perl -pe "s/-n\s*\d+\s*/-n $npools /" < $dbname.setup > $dbname.setup.$$
   chmod u+x $dbname.setup.$$
-  $dbname.setup.$$ > $dbname.IOASSIGN
+  ./$dbname.setup.$$ > $dbname.IOASSIGN
   rm -f $dbname.setup.$$
   # for compatibility & convenience
   rm -f IOASSIGN.$dbname IOASSIGN
@@ -330,6 +331,8 @@ fi
 print_output $stdout
 
 dcagen -F -n 2>/dev/null || :
+
+odbclean -f
 
 rm -f $tmp_filelist
 

@@ -1,6 +1,18 @@
-subroutine onedvar_screen (  &       
+!**** 1D-Var in clouds/precipitation for SSM/I radiances
+
+!     P. Bauer, P. Lopez, E. Moreau, D. Salmond   ECMWF    May 2004
+
+!     Screening of observations prior to 1DVar retrieval.
+
+!     Modifications:
+!
+!     A. Geer     4-Apr-2006   New bitwise failure codes (ifail)
+
+subroutine onedvar_screen (  &        
  &      kstart, kend, knumb, kproma, &
  &      k1d_x, k1d_y, k1d_z, &
+ &      ksat_obs   , &   ! in:  2-d satellite ID
+ &      kfov_obs   , &   ! in:  2-d IFOV number
  &      pt         , &   ! in:  3-d temperature
  &      pq         , &   ! in:  3-d spec. humidity
  &      pten_t     , &   ! in:  3-d temperature tendency 
@@ -51,8 +63,8 @@ use yomdim       , only: nflevg
 use yomgem       , only: vah, vbh
 use yomcst       , only: rg
       
-use paronedvar, only: nchan_obs, rt_min, rt_max, rq_min, rq_max
-use yomonedvar, only: rlimit_dtb, rlimit_dep, rlimit_lat
+use paronedvar, only: nchan_obs, npred_bias, rt_min, rt_max, rq_min, rq_max
+use yomonedvar, only: rlimit_dep, rlimit_lat, rlimit_sf
       
 implicit none                         
 
@@ -95,6 +107,7 @@ real (kind=jprb), intent (out), dimension (kproma)            ::   ptcwv_fg   , 
                                                                  & prco_fg  
 real (kind=jprb), intent (out), dimension (kproma,nchan_obs)  ::   ptb_bi     , &
                                                                  & ptb_fg    
+integer (kind=jpim), intent   ( in), dimension (kproma)       ::   ksat_obs, kfov_obs
 integer (kind=jpim), intent   ( in), dimension (nchan_obs)    ::   kchan_act 
 integer (kind=jpim), intent   (out)                           ::   knprof_act
 integer (kind=jpim), intent   (out), dimension (kproma)       ::   kprof_act
@@ -105,8 +118,11 @@ real (kind=jprb), dimension (knumb,k1d_x) :: z1d_x
 real (kind=jprb), dimension (knumb,k1d_y) :: z1d_y
 real (kind=jprb), dimension (knumb,k1d_z) :: z1d_x_xt 
 
+real (kind=jprb), dimension (npred_bias) :: zbias_pred
+
+real    (kind=jprb) :: zrwp, zswp
 integer (kind=jpim) :: i_prof, i_chan, i_lev, iy, jy
-logical :: ll_prof1, ll_prof2, ll_prof3(kend), ll_prof4(kend), ll_prof5
+logical :: ll_prof1 (kend), ll_prof2 (kend)
 
 real (kind=jprb) :: zhook_handle
 
@@ -138,21 +154,18 @@ kprof_act (:) = 0
 
 !* Loop over active profiles
 
-call onedvar_fstscrn(kstart,kend,kproma,ptb_obs,ll_prof3,ll_prof4)
+!* Exclude profiles with no significant rain or cloud
+call onedvar_fstscrn(kstart,kend,kproma,ptb_obs,ll_prof1,ll_prof2)
 
 do i_prof = kstart, kend
-   ll_prof1 = .true.
-   ll_prof2 = .true.
-!  ll_prof3 = .false.
-!  ll_prof4 = .false.
-   ll_prof5 = .true.
+ 
+   if (.not. (ll_prof1(i_prof) .or. ll_prof2(i_prof))) kid_dv(i_prof) = ibset(kid_dv(i_prof), 1)
  
    do i_chan = 1, nchan_obs
       if (ptb_obs   (i_prof,i_chan) <  50.0_JPRB .or. ptb_obs  (i_prof,i_chan) > 350.0_JPRB .or. &
        &  pland_sea (i_prof)        /=  0.0_JPRB .or. psea_ice (i_prof)        /=  0.0_JPRB .or. &
        &  pt_sfc    (i_prof)        < 275.0_JPRB                                            .or. &     
-       &  pt_sfc    (i_prof)       < 275.0_JPRB .or. &
-       &  abs (pslat_obs (i_prof)) > rlimit_lat) ll_prof1 = .false.
+       &  abs (pslat_obs (i_prof)) > rlimit_lat) kid_dv (i_prof) = ibset (kid_dv (i_prof), 2)
    enddo
    
    ph_fg (i_prof,1:nflevg+1) = vbh (0:nflevg) * p_sfc (i_prof) + vah (0:nflevg)
@@ -162,41 +175,30 @@ do i_prof = kstart, kend
       ptcwv_fg (i_prof) = ptcwv_fg (i_prof) + pq (i_prof,i_lev) &
          &              * (ph_fg (i_prof,i_lev+1) - ph_fg (i_prof,i_lev)) / rg
         
-      if (pt (i_prof,i_lev) < rt_min) ll_prof2 = .false.
-      if (pt (i_prof,i_lev) > rt_max) ll_prof2 = .false.
-      if (pq (i_prof,i_lev) < rq_min) ll_prof2 = .false.
-      if (pq (i_prof,i_lev) > rq_max) ll_prof2 = .false.
+      if (pt (i_prof,i_lev) < rt_min) kid_dv (i_prof) = ibset(kid_dv (i_prof), 3)
+      if (pt (i_prof,i_lev) > rt_max) kid_dv (i_prof) = ibset(kid_dv (i_prof), 3)
+      if (pq (i_prof,i_lev) < rq_min) kid_dv (i_prof) = ibset(kid_dv (i_prof), 3)
+      if (pq (i_prof,i_lev) > rq_max) kid_dv (i_prof) = ibset(kid_dv (i_prof), 3)
    enddo
-   
-!  zlwp = 0.0_JPRB
-!  if (ptb_obs (i_prof,3) < 280.0_jprb .and. ptb_obs (i_prof,4) < 280.0_jprb) &
-!  &   zlwp = 4.2993 + 0.399635 * log(280.0 - ptb_obs (i_prof,3)) - 1.406920 * log(280.0 - ptb_obs (i_prof,4))
-!  if (zlwp > 0.01) ll_prof3 = .true.
-
-!  if (ptb_obs (i_prof,nchan_obs-3) - ptb_obs (i_prof,nchan_obs-2) < rlimit_dtb) ll_prof4 = .true.  
-   
-!  if (ll_prof1 .and. ll_prof2 .and. (ll_prof3 .or. ll_prof4)) then          
-   if (ll_prof1 .and. ll_prof2 .and. (ll_prof3(i_prof) .or. ll_prof4(i_prof))) then          
+           
+   if (kid_dv (i_prof) == 0) then          
       z1d_x    (knumb,         1:  nflevg) = pt        (i_prof,1:nflevg)
       z1d_x    (knumb,  nflevg+1:2*nflevg) = pq        (i_prof,1:nflevg)
-  
+      z1d_x    (knumb,         2*nflevg+1) = pu_10m    (i_prof)
+      z1d_x    (knumb,         2*nflevg+2) = pv_10m    (i_prof)
+       
       z1d_x_xt (knumb,         1:  nflevg) = pten_t    (i_prof,1:nflevg)
       z1d_x_xt (knumb,  nflevg+1:2*nflevg) = pten_q    (i_prof,1:nflevg)
       z1d_x_xt (knumb,7*nflevg+1         ) = pt_2m     (i_prof)
       z1d_x_xt (knumb,7*nflevg+2         ) = pq_2m     (i_prof)
       z1d_x_xt (knumb,7*nflevg+3         ) = ptd_2m    (i_prof)
-      z1d_x_xt (knumb,7*nflevg+4         ) = pu_10m    (i_prof)
-      z1d_x_xt (knumb,7*nflevg+5         ) = pv_10m    (i_prof)
-      z1d_x_xt (knumb,7*nflevg+6         ) = pu_star   (i_prof)
-      z1d_x_xt (knumb,7*nflevg+7         ) = pv_star   (i_prof)
-      z1d_x_xt (knumb,7*nflevg+8         ) = psh_sfc   (i_prof)
-      z1d_x_xt (knumb,7*nflevg+9         ) = plh_sfc   (i_prof)
-      z1d_x_xt (knumb,7*nflevg+10        ) = pland_sea (i_prof)
-      z1d_x_xt (knumb,7*nflevg+11        ) = p_sfc     (i_prof)
-      z1d_x_xt (knumb,7*nflevg+12        ) = pt_sfc    (i_prof)
-                         
-!* TB-Bias 
-      call onedvar_get_bias (ptcwv_fg (i_prof), ptb_bi (i_prof,1:nchan_obs))    
+      z1d_x_xt (knumb,7*nflevg+4         ) = pu_star   (i_prof)
+      z1d_x_xt (knumb,7*nflevg+5         ) = pv_star   (i_prof)
+      z1d_x_xt (knumb,7*nflevg+6         ) = psh_sfc   (i_prof)
+      z1d_x_xt (knumb,7*nflevg+7         ) = plh_sfc   (i_prof)
+      z1d_x_xt (knumb,7*nflevg+8         ) = pland_sea (i_prof)
+      z1d_x_xt (knumb,7*nflevg+9         ) = p_sfc     (i_prof)
+      z1d_x_xt (knumb,7*nflevg+10        ) = pt_sfc    (i_prof)
       
 !* FG-TB 
       call onedvar_obsop (knumb, k1d_x, k1d_y, k1d_z, z1d_x, z1d_x_xt, z1d_y)
@@ -208,27 +210,42 @@ do i_prof = kstart, kend
       pri_fg (i_prof,1:nflevg) = z1d_x_xt (knumb,5*nflevg+1:6*nflevg)
       prc_fg (i_prof,1:nflevg) = z1d_x_xt (knumb,6*nflevg+1:7*nflevg)
     
-      prst_fg (i_prof) = z1d_x_xt (knumb,7*nflevg+13)
-      prco_fg (i_prof) = z1d_x_xt (knumb,7*nflevg+14)
+      prst_fg (i_prof) = z1d_x_xt (knumb,7*nflevg+11)
+      prco_fg (i_prof) = z1d_x_xt (knumb,7*nflevg+12)
+      
+!* TB-Bias
+      zbias_pred (1) = ptcwv_fg (i_prof)                                                            ! FG TCWV
+      zbias_pred (2) = sqrt (pu_10m (i_prof) * pu_10m (i_prof) + pv_10m (i_prof) * pv_10m (i_prof)) ! FG SWS
+      zbias_pred (3) = (pt_sfc (i_prof) - 273.2) * 6.0 * (prst_fg (i_prof) + prco_fg (i_prof))      ! FG rain column
 
-!* Screening checks
+      call onedvar_get_bias (ksat_obs (i_prof), kfov_obs (i_prof), zbias_pred, ptb_bi (i_prof,1:nchan_obs))    
+      
+!* Screening excessive snow
+      zrwp = 0.0_jprb
+      zswp = 0.0_jprb
+      
+      do i_lev = 1, nflevg
+         zrwp = zrwp + prr_fg (i_prof,i_lev) * (ph_fg (i_prof,i_lev+1) - ph_fg (i_prof,i_lev))
+         zswp = zswp + prs_fg (i_prof,i_lev) * (ph_fg (i_prof,i_lev+1) - ph_fg (i_prof,i_lev))
+      enddo
+      if (zswp >= rlimit_sf * zrwp) kid_dv (i_prof) = ibset (kid_dv (i_prof), 14)
+      
+!* Screening excessive dTB FG
       do jy = 1, k1d_y
          iy = kchan_act (jy)
          ptb_fg (i_prof,iy) = z1d_y (knumb,jy)
-         if (abs (ptb_obs (i_prof,iy) - ptb_bi (i_prof,iy) &
-        &       - ptb_fg  (i_prof,iy)) > rlimit_dep) ll_prof5 = .false.
+         if (abs (ptb_obs (i_prof,iy) - ptb_bi (i_prof,iy) - &
+        &    ptb_fg  (i_prof,iy)) > rlimit_dep) &
+        &        kid_dv (i_prof) = ibset (kid_dv (i_prof), 4)
       enddo
 
-      if (ll_prof5) then
-          knprof_act = knprof_act + 1
-          kprof_act (knprof_act) = i_prof                    
+      if (kid_dv (i_prof) == 0) then
+        knprof_act = knprof_act + 1
+        kprof_act (knprof_act) = i_prof     
       endif
+
    endif
-   if (.not. ll_prof1) kid_dv (i_prof) = 1
-   if (.not. ll_prof2) kid_dv (i_prof) = 2
-   if (.not. ll_prof3(i_prof)) kid_dv (i_prof) = 3
-   if (.not. ll_prof4(i_prof)) kid_dv (i_prof) = 4
-   if (.not. ll_prof5) kid_dv (i_prof) = 5
+
 enddo
 
 if (lhook) call dr_hook ('ONEDVAR_SCREEN',1,zhook_handle)

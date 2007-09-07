@@ -96,7 +96,7 @@ Z0_EROD_DST(1) = 30.d-6    !m (30 um)
 Z0_EROD_DST(2) = 200.d-6   !m (200 um) 
 
 !Allocate memory for dust emitter surface vectors in patch vectors
-ALLOCATE(NSIZE_PATCH_DST(NVEGNO_DST,NPATCH))
+IF (.NOT.ASSOCIATED(NSIZE_PATCH_DST)) ALLOCATE(NSIZE_PATCH_DST(NVEGNO_DST,NPATCH))
 
 DO JPATCH = 1,NPATCH
    DO JVEG = 1,NVEGNO_DST

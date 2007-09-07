@@ -29,9 +29,12 @@ SUBROUTINE HVNMTLT(KMXVAR,CDLV,KVARL,PLAYL)
 !     Erik Andersson  01/04/99 : Original
 !     P. Moll         99/10/15 : Put Apache and ACHMT in cy22 (for MF)
 !     S. Healy        04/10/27 : Introduce GPSRO information
+!     D. Tan/
+!     A. Benedetti    14-Mar-05: Introduce Aeolus and aerosol information
 !     N. Bormann      04/12/23 : Introduce limb radiances
 !     D. Tan          14-Mar-05: Introduce Aeolus information
 !     A. Benedetti    14-Mar-05: Introduce aerosol information
+!     A. Dethof       12-May-05: Introduce GRG information
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -41,14 +44,17 @@ USE YOMCOSJO , ONLY : NVAR_T,NVAR_Z,NVAR_U,NVAR_DZ,NVAR_H,&
  & NVAR_PWC,NVAR_H2,NVAR_T2,NVAR_TS,NVAR_RR,NVAR_SN,&
  & NVAR_PS,NVAR_DD,NVAR_FF,NVAR_RAD,NVAR_CC,NVAR_U10,NVAR_LH,&
  & NVAR_TCW,NVAR_Q,NVAR_TO3,NVAR_FFS,NVAR_APD,NVAR_RO,&
- & NVAR_HLS,NVAR_AEROD,&
- & NVAR_LRA,NVAR_RFL
+ & NVAR_HLS,NVAR_AOD,&
+ & NVAR_LRA,NVAR_GRG,CVAR_GRG,NVAR_RFL,&
+ & NVAR_COD,NVAR_RAO,NVAR_RFA,NVAR_ODA
+USE YOM_YGFL , ONLY : JPGRG
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXVAR 
 CHARACTER(LEN=3)  ,INTENT(OUT)   :: CDLV(KMXVAR) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KVARL(KMXVAR) 
+INTEGER(KIND=JPIM) :: JGRG
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAYL(KMXVAR,2) 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -158,10 +164,26 @@ CDLV(77)='HLS'
 KVARL(77)=NVAR_HLS
 
 CDLV(78)='AOD'
-KVARL(78)=NVAR_AEROD
+KVARL(78)=NVAR_AOD
 
 CDLV(79)='LRA'      
 KVARL(79)=NVAR_LRA  
+
+! GRG variables
+DO JGRG=1,JPGRG
+  CDLV(79+JGRG)=CVAR_GRG(JGRG)
+  KVARL(79+JGRG)=NVAR_GRG(JGRG)
+  PLAYL(79+JGRG,1:2)=(/-1.0_JPRB,1.0_JPRB/)
+ENDDO
+
+CDLV(85)='COD'
+KVARL(85)=NVAR_COD
+CDLV(86)='RAO'
+KVARL(86)=NVAR_RAO
+CDLV(87)='RFA'
+KVARL(87)=NVAR_RFA
+CDLV(88)='ODA'
+KVARL(88)=NVAR_ODA
 
 IF (LHOOK) CALL DR_HOOK('HVNMTLT',1,ZHOOK_HANDLE)
 END SUBROUTINE HVNMTLT

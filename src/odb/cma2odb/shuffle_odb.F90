@@ -70,6 +70,7 @@ INTEGER(KIND=JPIM) :: i_yyyy_new, i_mm_new, i_day_new
 INTEGER(KIND=JPIM) :: ihandle, imxupd_db, inumtsl
 INTEGER(KIND=JPIM) :: init_ref_time, ioffset, i_end_time, i_end_date, iend_ref_time  !XXXX
 logical :: opened_here, is_writable, LLtransform, LLshuffle, LLddr_init, LLmake_tslotindex
+logical :: LLfeedback
 REAL(KIND=JPRB) :: ZINFO(0)
 character(len=30) :: cltransmode
 character(len=64) ::  cdname
@@ -157,7 +158,7 @@ CALL obsproc_init(log_io)
 
 !== Set virtual no. of procs
 
-write(0,*)'SHUFFLE/DEBUG: kprocA,kprocB=',kprocA,kprocB
+!!write(0,*)'SHUFFLE/DEBUG: kprocA,kprocB=',kprocA,kprocB
 
 vnprocA = kprocA
 if (kprocB /= 0) then
@@ -171,7 +172,7 @@ else
 endif
 ipes = vnproc
 
-write(0,*)'SHUFFLE/DEBUG: vnprocA,vnprocB,vnproc,ipes=',vnprocA,vnprocB,vnproc,ipes
+!!write(0,*)'SHUFFLE/DEBUG: vnprocA,vnprocB,vnproc,ipes=',vnprocA,vnprocB,vnproc,ipes
 
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0
@@ -312,6 +313,12 @@ endif
 
 call gen_timeslot_data(log_io)
 
+!== Has this been a database created from feedback BUFR ?
+
+LLfeedback=.false.
+call codb_getenv("FEEDBACK_INPUT",env)
+LLfeedback = (env=="yes" .or. env=="YES")
+
 !== Weighting parameters (now hardcoded to avoid unexpected results)
 
 DUPLICATE_CHECK = .true. 
@@ -337,7 +344,7 @@ LLtransform = .FALSE.
 if ((dbase_in == 'ECMASCR' .or. dbase_in == 'ECMA') .AND. &
    & (dbase_out == dbase_in)) then 
   CALL update_obsdb(log_io, dbase_in, dbase_out, LLtransform, &
-   & kandat, kantim, imxupd, npools, abs(num_time_slots)) 
+   & kandat, kantim, imxupd, npools, abs(num_time_slots), LLfeedback) 
 endif
 
 !== Perform OBS_SORT if applicable
@@ -372,10 +379,10 @@ endif
 ! *** A puzzle: What if vnproc < ODBMP_nproc ? 
 !     The answer: ODB now allocates more pools (up to ODBMP_nproc) automatically !!
 
-write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
+!!write(0,*)'SHUFFLE/DEBUG: vnproc=',vnproc
 info(1) = vnproc 
 CALL OPENDB(dbase_out, 'NEW', info, 1)
-write(0,*)'SHUFFLE/DEBUG: info(1)=',info(1)
+!!write(0,*)'SHUFFLE/DEBUG: info(1)=',info(1)
 
 !== Do the actual shuffle
 !   Here we need the *TRUE* '$NMXUPD' as defined in data layout

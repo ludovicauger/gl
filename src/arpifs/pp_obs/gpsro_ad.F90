@@ -131,7 +131,7 @@ DO i = 1, klen
 ! lat and radius of curvature at each location
 
   Z_LAT = ROBHDR(i,MDBLAT)*rdegrees
-  Z_ROC = ROBHDR(i,MDBRADCURV)
+  Z_ROC = ROBHDR(i,MDBRADCURV) + ROBHDR(i,MDB_UNDULATION)
    
 ! extract the impact parameters from ROBODY
 
@@ -144,7 +144,7 @@ DO i = 1, klen
            
     IF (K_IVNMRQ(i,I_L) == nvnumb(76)) THEN
       
-      Z_A(j) = ROBODY(I_K,MDB_AUX_AT_BODY(1)) 
+      Z_A(j) = ROBODY(I_K,MDBPPP) 
       
       j=j+1
       

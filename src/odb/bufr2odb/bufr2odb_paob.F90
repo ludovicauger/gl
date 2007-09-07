@@ -66,6 +66,7 @@ REAL(KIND=JPRB), allocatable :: body(:,:)
 REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: errstat(:,:)
+REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
@@ -73,6 +74,8 @@ INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 
+INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
+INTEGER(KIND=JPIM), dimension(:), allocatable :: ncols_update
 
 
 !   Local variable
@@ -93,6 +96,52 @@ INTEGER(KIND=JPIM)                 :: nbytpw
 INTEGER(KIND=JPIM)                 :: iret
 INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
+INTEGER(KIND=JPIM)                 :: iqcv, iqc
+INTEGER(KIND=JPIM)                 :: izz, iz, ios
+CHARACTER(LEN=4)                   :: c_up_no
+
+! used for analysis variables
+
+INTEGER(KIND=JPIM)                 :: i_operator
+INTEGER(KIND=JPIM)                 :: f_001032,  f_010195, f_010051
+
+! used for departures
+
+INTEGER(KIND=JPIM)                 :: i_033211h, i_033210h, i_008024h, i_008023h
+INTEGER(KIND=JPIM)                 :: f_obs_fg
+INTEGER(KIND=JPIM)                 :: f_obs_an
+
+INTEGER(KIND=JPIM), dimension(:,:), allocatable    :: f_update
+
+! Used in errstat table
+
+INTEGER(KIND=JPIM)                 :: f_final_obs_error, f_obs_error
+INTEGER(KIND=JPIM)                 :: f_repres_error, f_pers_error, f_fg_error
+
+! Used in summary quality control
+
+INTEGER(KIND=JPIM)                 :: f_033220 ! report event1
+INTEGER(KIND=JPIM)                 :: f_033232 ! report blacklist event
+INTEGER(KIND=JPIM)                 :: f_033222 ! analysis airep event2
+INTEGER(KIND=JPIM)                 :: f_033233 ! analysis report status
+
+! Used in quality control
+
+INTEGER(KIND=JPIM)                 :: f_033209 ! variational analysis final flag
+INTEGER(KIND=JPIM)                 :: f_033208 ! variational analysis first guess check flag
+INTEGER(KIND=JPIM)                 :: f_033207 ! variational analysis departure flag
+INTEGER(KIND=JPIM)                 :: f_033206 ! variational analysis qc flag
+INTEGER(KIND=JPIM)                 :: f_033205 ! variational analysis blacklist flag
+INTEGER(KIND=JPIM)                 :: f_033236 ! variational analysis datum event1
+INTEGER(KIND=JPIM)                 :: f_033249 ! datum blacklist events
+INTEGER(KIND=JPIM)                 :: f_033246 ! variational analysis paob datum events(2)
+INTEGER(KIND=JPIM)                 :: f_033234 ! variational analysis datum status
+INTEGER(KIND=JPIM)                 :: f_033250 ! probability gross error
+INTEGER(KIND=JPIM)                 :: f_033251 ! range of possible values
+INTEGER(KIND=JPIM)                 :: f_001032h
+
+!-------------------------------------------------------------------------------------------------
+
 
 
 INTEGER(KIND=JPIM)                                :: val
@@ -115,6 +164,8 @@ INTEGER(KIND=JPIM), dimension( 2)                 :: B_list=(/ 010051, 012007 /)
 INTEGER(KIND=JPIM)                                :: br
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval
 INTEGER(KIND=JPIM)                                :: body_offset, bufr_offset, length, errstat_offset
+
+INTEGER(KIND=JPIM), dimension(:), allocatable     :: update_offset
 
 INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
@@ -147,6 +198,25 @@ iword=kbufl/nbytpw+1
 call bus012(iword,kbuff,ksup,ksec0,ksec1,ksec2,ierr)
 if(ierr /= 0) then
   print*,'bus012 : ierr=',ierr
+  call bexit(2)
+ENDIF
+
+! Set partial expansion
+
+! Set partial expansion
+
+
+if(feedback) then
+   kreq(1)=0
+   kreq(2)=0
+else
+   kreq(1)=2
+   kreq(2)=0
+end if
+
+call busrq(kreq,krql,krq,rqv,ierr)
+if(ierr /= 0) then
+  print*,'busrq : ierr=',ierr
   call bexit(2)
 ENDIF
 
@@ -234,6 +304,26 @@ rc = ODB_getsize(h, '@bufr', nrows_bufr, ncols_bufr,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr"-table: ',ncols_bufr
 !   write(0,*) 'No. of rows    in "bufr"-table: ',nrows_bufr
 
+if(feedback) then
+
+  if(.not.allocated(nrows_update)) allocate(nrows_update(number_of_updates))
+  if(.not.allocated(ncols_update)) allocate(ncols_update(number_of_updates))
+  if(.not.allocated(update_offset)) allocate(update_offset(number_of_updates))
+  if(.not.allocated(f_update)) allocate(f_update(4,number_of_updates))
+
+  do i=1,number_of_updates
+  c_up_no=' '
+  write(c_up_no,'(i4)') i
+  rc = ODB_getsize(h, '@update_'//trim(adjustl(c_up_no)),  nrows_update(i),ncols_update(i),poolno=pool_number)
+!        write(0,*) 'No. of columns in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
+!        write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
+  end do
+
+  do i=1,number_of_updates
+   update_offset(i)=nrows_update(i)
+  end do
+
+end if
 
 body_offset=nrows_body
 bufr_offset=nrows_bufr
@@ -270,6 +360,19 @@ body=0
 nrows_errstat=number_of_variables*number_of_subsets
 if(.not. allocated(errstat)) allocate(errstat(nrows_errstat,0:ncols_errstat))
 errstat=0
+
+if(feedback) then
+  do i=1,number_of_updates
+      c_up_no=' ' 
+      write(c_up_no,'(i4)') i
+      nrows_update(i)=number_of_variables*number_of_subsets
+      if(.not. allocated(update)) allocate(update(nrows_update(i),0:ncols_update(i),number_of_updates))
+!     write(0,*) 'No. of rows    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',nrows_update(i)
+!     write(0,*) 'No. of cols    in ','@update_'//trim(adjustl(c_up_no)),'-table: ',ncols_update(i)
+   end do
+
+   if(allocated(update)) update=0
+end if
 
 nrows_bufr=iword
 if(.not.allocated(bufr)) allocate(bufr(nrows_bufr, 0:ncols_bufr))
@@ -324,6 +427,49 @@ do i=1,ksec3(3)   !  1 to number of subsets
     i_007004=0
     i_010004=0
 
+    f_001032=0
+    f_010195=0
+    f_010051=0
+    i_008024h=0
+    i_008023h=0
+    i_033210h=0
+    i_033211h=0
+
+    f_obs_fg=0
+    f_obs_an=0
+    if(allocated(f_update)) f_update=0      ! is array
+
+    f_final_obs_error=0
+    f_obs_error=0
+    f_repres_error=0
+    f_pers_error=0
+    f_fg_error=0
+
+    f_033220=0
+    f_033232=0
+    f_033222=0
+    f_033233=0
+
+    f_033209=0
+    f_033208=0
+    f_033207=0
+    f_033206=0
+    f_033205=0
+    f_033236=0
+    f_033249=0
+    f_033246=0
+    f_033234=0
+    f_033250=0
+    f_033251=0
+    f_001032h=0
+
+    do ix=1,kbox
+      if(kboxr(ix) ==001032) then
+         ik=ix
+         exit
+      end if
+    ENDDO
+
 
     do ix=1,size(B_header_idx)
 
@@ -353,6 +499,113 @@ do i=1,ksec3(3)   !  1 to number of subsets
         ENDIF
       ENDDO
     ENDDO
+
+    if(feedback) then
+
+!      find indices for summary quality control
+!      ----------------------------------------
+       do ix=ik,kbox
+         if(kboxr(ix) == 001032 .and. nint(vals(ix)) == 64) f_001032=ix
+         if(f_001032 /= 0) then
+            if(kboxr(ix) == 033220) f_033220=ix
+            if(kboxr(ix) == 033232) f_033232=ix
+            if(kboxr(ix) == 033222) f_033222=ix
+            if(kboxr(ix) == 033233) f_033233=ix
+         end if
+       ENDDO
+
+
+!      find indices for feedback elements
+
+       f_001032=0
+       do ix=ik,kbox
+         if(kboxr(ix) == 001032 .and. nint(vals(ix)) == 65) f_001032=ix
+         if(f_001032 /= 0) then
+            if(kboxr(ix) == 010051) f_010051=ix
+            if(kboxr(ix) == 010195) f_010195=ix
+         end if
+       ENDDO
+
+
+!      find quality control indices
+!      ----------------------------
+
+       do ix=2,kapp
+
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 222000) then
+            k=(ix-1)*klen
+            f_001032h=3+k
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_010195+k) == 033209 ) f_033209=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_010195+k) == 033208 ) f_033208=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_010195+k) == 033207 ) f_033207=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_010195+k) == 033206 ) f_033206=ix
+            if(nint(vals(f_001032h)) == 66 .and. kboxr(f_010195+k) == 033205 ) f_033205=ix
+
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_010195+k) == 033236 ) f_033236=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_010195+k) == 033249 ) f_033249=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_010195+k) == 033246 ) f_033246=ix
+            if(nint(vals(f_001032h)) == 67 .and. kboxr(f_010195+k) == 033234 ) f_033234=ix
+
+            if(nint(vals(f_001032h)) == 65 .and. kboxr(f_010195+k) == 033250 ) f_033250=ix
+            if(nint(vals(f_001032h)) == 65 .and. kboxr(f_010195+k) == 033251 ) f_033251=ix
+         endif
+
+       ENDDO
+
+
+!      find departures indices
+!      -----------------------
+
+       do ix=2,kapp
+
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 225000) then
+            k=(ix-1)*klen
+            i_008024h=4+k
+            i_033210h=5+k                      ! IV analysis update number
+            i_033211h=6+k                      ! minimization simulation number
+
+            if(nint(vals(i_008024h)) == 32 ) f_obs_fg=ix
+
+            do iz=1,number_of_updates
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 0) f_update(1,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 1001) f_update(2,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 1002) f_update(3,iz)=ix
+              if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == iz .and. &
+                 nint(vals(i_033211h)) == 999) f_update(4,iz)=ix
+            end do
+
+            if(nint(vals(i_008024h)) == 33 .and. nint(vals(i_033210h)) == 9 .and. &
+               nint(vals(i_033211h)) == 999) f_obs_an=ix
+         endif
+
+       ENDDO
+
+
+
+!      find first order statistics indices
+!      -----------------------------------
+
+       do ix=2,kapp
+         i_operator=1+(ix-1)*klen
+         if(kboxr(i_operator) == 224000) then
+            k=(ix-1)*klen
+            i_008023h=4+k
+            if(nint(vals(i_008023h)) == 32 ) f_fg_error=ix
+            if(nint(vals(i_008023h)) == 33 ) f_obs_error=ix
+            if(nint(vals(i_008023h)) == 34 ) f_pers_error=ix
+            if(nint(vals(i_008023h)) == 35 ) f_final_obs_error=ix
+            if(nint(vals(i_008023h)) == 36 ) f_repres_error=ix
+         endif
+       ENDDO
+
+
+
+    end if
 
     B_index = 0
 
@@ -469,6 +722,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_subsetno)= 0
   ENDIF
 
+  if(feedback) then
+     hdr(iobs,i_event1)=ishft(nint(vals(f_033220)),-1)
+     hdr(iobs,i_blacklist)=ishft(nint(vals(f_033232)),-1)
+     hdr(iobs,i_event2)=ishft(nint(vals(f_033222)),-1)
+     hdr(iobs,i_status)=ishft(nint(vals(f_033233)),-1)
+  end if
+
 
   entry_number=0
 
@@ -513,8 +773,83 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
+      if(feedback) then
 
-!          add reserved geopotential
+!        departures
+!        ----------
+
+         body(jobs,j_an_depar)= vals(f_010051+(f_obs_an-1)*klen)
+
+         do izz=1,number_of_updates
+            update(jobs, m_update(1,izz),izz)= vals(f_010051+(f_update(1,izz)-1)*klen)
+            update(jobs, m_update(2,izz),izz)= vals(f_010051+(f_update(2,izz)-1)*klen)
+            update(jobs, m_update(3,izz),izz)= vals(f_010051+(f_update(3,izz)-1)*klen)
+            update(jobs, m_update(4,izz),izz)= vals(f_010051+(f_update(4,izz)-1)*klen)
+         end do
+
+
+         body(jobs,j_fg_depar)= vals(f_010051+(f_obs_fg-1)*klen)
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(vals(f_010051) /= rvind) then
+            iqc=nint(vals(f_010051+(f_033209 -1)*klen))
+            call sbyte(iqcv,iqc,28,4)
+            iqc=nint(vals(f_010051+(f_033208 -1)*klen))
+            call sbyte(iqcv,iqc,24,4)
+            iqc=nint(vals(f_010051+(f_033207 -1)*klen))
+            call sbyte(iqcv,iqc,20,4)
+            iqc=nint(vals(f_010051+(f_033206 -1)*klen))
+            call sbyte(iqcv,iqc,16,4)
+            iqc=nint(vals(f_010051+(f_033205 -1)*klen))
+            call sbyte(iqcv,iqc,12,4)
+            body(jobs,j_anflag)    =iqcv
+            body(jobs,j_event1)    =ishft(nint(vals(f_010051+(f_033236 -1)*klen)),-1)
+            body(jobs,j_blacklist) =ishft(nint(vals(f_010051+(f_033249 -1)*klen)),-1)
+            body(jobs,j_event2)    =ishft(nint(vals(f_010051+(f_033246 -1)*klen)),-1)
+         else
+            body(jobs,j_anflag)    =-nvind
+            body(jobs,j_event1)    = -nvind
+            body(jobs,j_blacklist) = -nvind
+            body(jobs,j_event2)    = -nvind
+         end if
+
+         if(vals(f_010051+(f_033234 -1)*klen) /= rvind) then
+            iqcv=0
+            iqc=nint(vals(f_010051+(f_033234 -1)*klen))
+            call sbyte(iqcv,iqc,28,4)
+
+            body(jobs,j_status)    =ishft(iqcv,-1)
+         else
+            body(jobs,j_status)    =-nvind
+         end if
+
+         if(vals(f_010051+(f_033250 -1)*klen) /= rvind) then
+            body(jobs,j_fg_check_1)=vals(f_010051+(f_033250 -1)*klen)
+         else
+            body(jobs,j_fg_check_1)=-nvind
+         end if
+
+         if(vals(f_010051+(f_033251 -1)*klen) /= rvind) then
+            body(jobs,j_fg_check_2)=vals(f_010051+(f_033251 -1)*klen)
+         else
+            body(jobs,j_fg_check_2)=-nvind
+         end if
+
+!        first order statistics
+!        ----------------------
+
+         errstat(jobs, m_final_obs_error)   = vals(f_010051+(f_final_obs_error -1)*klen)
+         errstat(jobs, m_obs_error        ) = vals(f_010051+(f_obs_error -1)*klen)
+         errstat(jobs, m_repres_error     ) = vals(f_010051+(f_repres_error -1)*klen)
+         errstat(jobs, m_pers_error       ) = vals(f_010051+(f_pers_error -1)*klen)
+         errstat(jobs, m_fg_error         ) = vals(f_010051+(f_fg_error -1)*klen)
+
+      end if
+
+!     add reserved geopotential
 
       jobs=jobs+1
       entry_number=entry_number+1
@@ -544,6 +879,85 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_repres_error   ) = -nvind
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
+
+      if(feedback) then
+
+!        departures
+!        ----------
+
+         body(jobs,j_an_depar)= vals(f_010195+(f_obs_an-1)*klen)
+
+         do izz=1,number_of_updates
+            update(jobs, m_update(1,izz),izz)= vals(f_010195+(f_update(1,izz)-1)*klen)
+            update(jobs, m_update(2,izz),izz)= vals(f_010195+(f_update(2,izz)-1)*klen)
+            update(jobs, m_update(3,izz),izz)= vals(f_010195+(f_update(3,izz)-1)*klen)
+            update(jobs, m_update(4,izz),izz)= vals(f_010195+(f_update(4,izz)-1)*klen)
+         end do
+
+
+         body(jobs,j_fg_depar)= vals(f_010195+(f_obs_fg-1)*klen)
+
+!        quality control
+!        ---------------
+
+         iqcv=0
+         if(vals(f_010195) /= rvind) then
+            iqc=nint(vals(f_010195+(f_033209 -1)*klen))
+            call sbyte(iqcv,iqc,28,4)
+            iqc=nint(vals(f_010195+(f_033208 -1)*klen))
+            call sbyte(iqcv,iqc,24,4)
+            iqc=nint(vals(f_010195+(f_033207 -1)*klen))
+            call sbyte(iqcv,iqc,20,4)
+            iqc=nint(vals(f_010195+(f_033206 -1)*klen))
+            call sbyte(iqcv,iqc,16,4)
+            iqc=nint(vals(f_010195+(f_033205 -1)*klen))
+            call sbyte(iqcv,iqc,12,4)
+            body(jobs,j_anflag)    =iqcv
+            body(jobs,j_event1)    =ishft(nint(vals(f_010195+(f_033236 -1)*klen)),-1)
+            body(jobs,j_blacklist) =ishft(nint(vals(f_010195+(f_033249 -1)*klen)),-1)
+            body(jobs,j_event2)    =ishft(nint(vals(f_010195+(f_033246 -1)*klen)),-1)
+         else
+            body(jobs,j_anflag)    =-nvind
+            body(jobs,j_event1)    = -nvind
+            body(jobs,j_blacklist) = -nvind
+            body(jobs,j_event2)    = -nvind
+         end if
+
+
+         if(vals(f_010195+(f_033234 -1)*klen) /= rvind) then
+            iqcv=0
+            iqc=nint(vals(f_010195+(f_033234 -1)*klen))
+            call sbyte(iqcv,iqc,28,4)
+
+            body(jobs,j_status)    =ishft(iqcv,-1)
+         else
+            body(jobs,j_status)    =-nvind
+         end if
+
+         if(vals(f_010195+(f_033250 -1)*klen) /= rvind) then
+            body(jobs,j_fg_check_1)=vals(f_010195+(f_033250 -1)*klen)
+         else
+            body(jobs,j_fg_check_1)=-nvind
+         end if
+
+         if(vals(f_010195+(f_033251 -1)*klen) /= rvind) then
+            body(jobs,j_fg_check_2)=vals(f_010195+(f_033251 -1)*klen)
+         else
+            body(jobs,j_fg_check_2)=-nvind
+         end if
+
+!        first order statistics
+!        ----------------------
+
+         errstat(jobs, m_final_obs_error)   = vals(f_010195+(f_final_obs_error -1)*klen)
+         errstat(jobs, m_obs_error        ) = vals(f_010195+(f_obs_error -1)*klen)
+         errstat(jobs, m_repres_error     ) = vals(f_010195+(f_repres_error -1)*klen)
+         errstat(jobs, m_pers_error       ) = vals(f_010195+(f_pers_error -1)*klen)
+         errstat(jobs, m_fg_error         ) = vals(f_010195+(f_fg_error -1)*klen)
+
+      end if
+
+
 
     case( 012007)
 
@@ -595,7 +1009,15 @@ do i=1,ksec3(3)   !  1 to number of subsets
       errstat(jobs, m_pers_error     ) = -nvind
       errstat(jobs, m_fg_error       ) = -nvind
 
-  
+      if(feedback) then
+        do izz=1,number_of_updates
+           update(jobs, m_update(1,izz),izz)= -NVIND    ! initial
+           update(jobs, m_update(2,izz),izz)= -NVIND    ! hires
+           update(jobs, m_update(3,izz),izz)= -NVIND    ! lores
+           update(jobs, m_update(4,izz),izz)= -NVIND    ! final
+        end do
+      end if
+
     case default
 
 
@@ -622,6 +1044,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
 
+    if(feedback) then
+       do izz=1,number_of_updates
+          hdr(iobs,im_update(izz))=update_offset(izz)
+          hdr(iobs,im_update(izz)+1)=length
+       end do
+    end if
+
   else
     length=number_of_variables
     body_offset=body_offset+length
@@ -636,6 +1065,13 @@ do i=1,ksec3(3)   !  1 to number of subsets
 
     hdr(iobs,i_errstat  )=errstat_offset
     hdr(iobs,i_errstat+1)=length
+
+    if(feedback) then
+       do izz=1,number_of_updates
+          hdr(iobs,im_update(izz))=update_offset(izz)
+          hdr(iobs,im_update(izz)+1)=length
+       end do
+    end if
 
   ENDIF
 
@@ -685,7 +1121,27 @@ deallocate(bufr)
 !   rc = ODB_put(h, '@bufr_tables', bufr_tables, nrows_bufr_tables, poolno=pool_number)
 !    deallocate(bufr_tables)
 
+if(feedback) then
+   do i=1,number_of_updates
+    where( update(1:nrows_update(i),0:ncols_update(i),i) == rvind)
+     update(1:nrows_update(i),0:ncols_update(i),i) = -nvind
+    ENDWHERE
+   end do
 
+   do i=1,number_of_updates
+    c_up_no=' '
+    write(c_up_no,'(i4)') i
+    rc = ODB_put(h, '@update_'//trim(adjustl(c_up_no)),update(1:,0:,i),nrows_update(i),poolno=pool_number)
+   end do
+
+   if(allocated(update)) deallocate(update)
+end if
+
+if(allocated(nrows_update)) deallocate(nrows_update)
+if(allocated(ncols_update)) deallocate(ncols_update)
+if(allocated(update_offset))deallocate(update_offset)
+if(allocated(f_update)) deallocate(f_update)
+if(allocated(csgn)) deallocate(csgn)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_PAOB',1,ZHOOK_HANDLE)
 

@@ -1,4 +1,5 @@
-SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,PGP)
+SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,&
+ & PSP_SG,PSP_RR,PSD_VF,PSD_VV,PSP_CI)
 
 !****-------------------------------------------------------------------
 !****   CACLSI : ROUTINE EFFECTUANT L'INITIALISATION DE TABLEAUX
@@ -12,6 +13,7 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,PGP)
 !        Y. Bouteloup : 2005-01-19 add PLT and PIT in input to initialise ZQL and ZQI
 !        Modified 04-02-06: Y. Seity : new arguments to GPRCP
 !        Y. Bouteloup : 2005-12-25 add PRT and PST in input to initialise ZQR and ZQS
+!        M.Hamrud      01-Jul-2006 Revised surface fields
 !****-------------------------------------------------------------------
 !*** Arguments d'entree :
 !*** ------------------
@@ -20,7 +22,7 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,PGP)
 !               PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT : 
 !                  parties des champs u,v,t,qv,ql,qi,qr,qs,ps
 !               PGM : partie du champ GM (facteur d'echelle)
-!               PGP : tableau global pour les champs en points de grille
+!               
 
 !*** Sous-programme amont :  CAPOTX
 !*** --------------------
@@ -43,8 +45,6 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,PGP)
 !              - YOMPHY2- DEFINITION DES HAUTEURS METEO.
 !              - YOMGEM - DEFINITION DE LA GEOMETRIE DU MODELE.
 !              - YOMSC2 - DEFINITION DES BUFFERS.
-!              - PTRGP0 - CHAMPS 2D.
-!              - PTRGPD - CONSTANTES 2D.
 
 !*** Algorithme :
 !*** ----------
@@ -57,14 +57,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY :    NFLEVG
-USE YOMDPHY  , ONLY : NGP      ,NVCLIV
 USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
 USE YOMGEM   , ONLY :        VBH      ,VAH      ,VC       ,VDELB
-USE PTRGP0   , ONLY : MFSNNU0  ,MTRENU0  ,MWRENU0  ,MCANRI0
-USE PTRGPD   , ONLY : MVFZ0F   ,MVFITM   ,MVFVEG   ,MVVARG   ,MVVHV    ,MVVZ0H
-
+USE SURFACE_FIELDS, ONLY : YSP_SGD, YSP_SG,YSP_RRD, YSP_RR,YSD_VVD, YSD_VV,&
+ & YSD_VFD, YSD_VF, YSP_CID, YSP_CI
 !**---------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -81,7 +79,11 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRT(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PST(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KNBPT) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGP(KPROMA,NGP) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_SG(KPROMA,YSP_SGD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP_RR(KPROMA,YSP_RRD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VF(KPROMA,YSD_VFD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VV(KPROMA,YSD_VVD%NDIM)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP_CI(KPROMA,YSP_CID%NDIM)
 
 !**---------------------------------------------------------------------
 
@@ -201,12 +203,12 @@ DO JROF = 1 , KNBPT
   ZDPHIT(JROF) = RG*HTCLS
   ZDPHIV(JROF) = RG*HVCLS
   ZPHIH(JROF,NFLEVG) = 0.0_JPRB
-  ZSNS (JROF) = PGP(JROF,MFSNNU0)
-  ZTS  (JROF) = PGP(JROF,MTRENU0)
-  ZWS  (JROF) = PGP(JROF,MWRENU0)
-  ZVEG (JROF) = PGP(JROF,MVFVEG)
-  ZZ0F (JROF) = PGP(JROF,MVFZ0F)
-  ZFITM(JROF) = PGP(JROF,MVFITM)
+  ZSNS (JROF) = PSP_SG(JROF,YSP_SG%YF%MP0)
+  ZTS  (JROF) = PSP_RR(JROF,YSP_RR%YT%MP0)
+  ZWS  (JROF) = PSP_RR(JROF,YSP_RR%YW%MP0)
+  ZVEG (JROF) = PSD_VF(JROF,YSD_VF%YVEG%MP)
+  ZZ0F (JROF) = PSD_VF(JROF,YSD_VF%YZ0F%MP)
+  ZFITM(JROF) = PSD_VF(JROF,YSD_VF%YITM%MP)
 ENDDO
 
 ! Calcul de R, CP et KAPPA.
@@ -223,13 +225,13 @@ LLDHMT = .TRUE.
 ! Calculs preliminaires pour le schema sol-vegetation (WFC,HV)
 IF ( LSOLV ) THEN
   DO JROF = 1 , KNBPT
-    ZHV   (JROF) = PGP(JROF,MVVHV)
-    ZARG  (JROF) = PGP(JROF,MVVARG)
+    ZHV   (JROF) = PSD_VV(JROF,YSD_VV%YHV%MP)
+    ZARG  (JROF) = PSD_VV(JROF,YSD_VV%YARG%MP)
 !          ZD2   (JROF) = 1.
 !          ZIVEG (JROF) = 0.
-!          ZSAB  (JROF) = PGP(JROF,MVVSAB)
-    IF ((NVCLIV >= 8).AND.LSOLV) ZZ0H(JROF) = PGP(JROF,MVVZ0H)
-    IF (LFGEL) ZWSI(JROF) = PGP(JROF,MWRENU0+2)
+!          ZSAB  (JROF) = PSD_VV(JROF,YSD_VV%YSAB%MP)
+    IF ((YSD_VVD%NUMFLDS >= 8).AND.LSOLV) ZZ0H(JROF) = PSD_VV(JROF,YSD_VV%YZ0H%MP)
+    IF (LFGEL) ZWSI(JROF) = PSP_RR(JROF,YSP_RR%YRR(4)%MP0)
   ENDDO
   CALL ACSOLW(1,KNBPT,KPROMA,ZARG,ZD2,ZFITM,ZIVEG,ZSAB,LLDHMT,&
    & ZWFC,ZWPMX,ZWSAT,ZWSMX,ZWWILT,'ACSOLW ')  
@@ -239,7 +241,7 @@ ENDIF
 !**  - 2 - Appel pour le calcul des parametres aux hauteurs meteo.
 !**        ------------------------------------------------------
 
-CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,NVCLIV,&
+CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,YSD_VVD%NUMFLDS,&
  & ZPHIH,ZPHIF,ZPRESH,ZPRESF,ZCP,ZQ,ZR,ZT,ZU,ZV,ZFPLSH,ZFPLCH,&
  & ZDPHIT,ZDPHIV,ZZ0F,ZZ0H,ZGZ0R,ZHV,ZFITM,ZNEIJG,ZNEIJV,ZSNS,&
  & ZTS,ZVEG,ZWFC,ZWS,ZWSI,LLDCLS,LLDHMT,ZNBVNO,&
@@ -253,10 +255,10 @@ CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,NVCLIV,&
 ZRHMAX = 1.0_JPRB
 ZRHMIN = 0.0_JPRB
 DO JROF = 1 , KNBPT
-  PGP(JROF,MCANRI0+4) = MAX(ZRHMIN,MIN(ZRHMAX,ZRHCLS(JROF)))
-  PGP(JROF,MCANRI0+3) = ZTCLS(JROF)
-  PGP(JROF,MCANRI0+5) = ZUCLS(JROF) / PGM(JROF)
-  PGP(JROF,MCANRI0+6) = ZVCLS(JROF) / PGM(JROF)
+  PSP_CI(JROF,YSP_CI%YCI(5)%MP0) = MAX(ZRHMIN,MIN(ZRHMAX,ZRHCLS(JROF)))
+  PSP_CI(JROF,YSP_CI%YCI(4)%MP0) = ZTCLS(JROF)
+  PSP_CI(JROF,YSP_CI%YCI(6)%MP0) = ZUCLS(JROF) / PGM(JROF)
+  PSP_CI(JROF,YSP_CI%YCI(7)%MP0) = ZVCLS(JROF) / PGM(JROF)
 ENDDO
 
 !**---------------------------------------------------------------------

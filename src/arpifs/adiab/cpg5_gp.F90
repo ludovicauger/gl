@@ -32,7 +32,7 @@ SUBROUTINE CPG5_GP( &
  & PHI95,PHIF95,PCP95,PR95, &
  & PGPNH5,&
  & PQS,PQS1,PTS,PTS1,PSNS, &
- & PGP5CST, &
+ & PSD_VF5, &
  & PQCHA5L,PQCHA5M, &
  & PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,PLNPR5L,PLNPR5M, &
  & PRNHPPI5,PHI5FL,PHI5FM, &
@@ -61,7 +61,8 @@ USE YOPHLC   , ONLY : LSPHLC
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMGMV   , ONLY : YT5
 USE PTRGPNH  , ONLY : MGPNH_Y5 ,MGPNH_GL5,MGPNH_GM5,MGPNH_RR5,MGPNH_WW5
-USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
+USE SURFACE_FIELDS, ONLY : YSD_VFD
+USE TRAJECTORY, ONLY: GET_TRAJ_SFC
 
 !**** *CPG5_GP* - Grid point calculations:
 !                initial part of not lagged grid-point calculations
@@ -192,7 +193,7 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC, NGP5, NTRAJ_CST
 !        PTS       : surface temperature at t or t-dt accord. to ltwotl.
 !        PTS1      : surface temperature at t+dt.
 !        PSNS      : mass of snow per unit surf at t or t-dt accord. to ltwotl.
-!        PGP5CST   : surface fields (recovered by GET_TRAJ_SFC).
+!        PSD_VF5   : surface fields(recovered by GET_TRAJ_SFC).
 !        PQCHA5L   : zonal comp grad(log(pre/prehyd)).
 !        PQCHA5M   : merid comp grad(log(pre/prehyd)).
 !        PALPH5L   : cf. PALPHL in GPGRXYB (time t).
@@ -328,7 +329,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS1(NPROMM)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS1(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSNS(NPROMM) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGP5CST(NPROMA,NTRAJ_CST)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSD_VF5(NPROMA,YSD_VFD%NDIM5)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA5L(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQCHA5M(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPH5L(NPROMA,NFLEVG)
@@ -360,7 +361,6 @@ REAL(KIND=JPRB) :: ZRTGR95(NPROMT,NFLEVG)     ! cf. PRTGR in GPXYB (time t-dt).
 REAL(KIND=JPRB) :: ZSNS1(NPROMM)              ! cf. PSNS but at time t+dt.
 REAL(KIND=JPRB) :: ZEVT0(NPROMA)
 REAL(KIND=JPRB) :: ZDIVP5(NPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZGP5(NPROMA,NGP5)
 REAL(KIND=JPRB) :: ZPSPT95(NPROMT)
 REAL(KIND=JPRB) :: ZDELNHPRE5(NPROMNH,NFLEVG)! "Delta pre" on layers (time t).
 REAL(KIND=JPRB) :: ZLNNHPREF5L(NPROMNH,NFLEVG)! zon cmp grad(PNHPRE5F)/PNHPRE5F
@@ -489,7 +489,7 @@ ENDIF
 IBLK=(KSTGLO-1)/NPROMA+1
 IF (((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) &
  & .AND.(LSIMPH.OR.LSPHLC)) THEN
-  CALL GET_TRAJ_SFC(ZGP5,PGP5CST,NSTEP,IBLK,KST,KEND)
+  CALL GET_TRAJ_SFC(NSTEP,IBLK,KST,KEND,PSD_VF=PSD_VF5)
 ENDIF
 
 !*       1.4    Map factor
