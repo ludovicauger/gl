@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script readpack
@@ -19,7 +19,11 @@
 #
 ########################################################################
 #
-if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+# When called from inside a compilation script TARGET_PACK will be initialized
+# Otherwise users will get the "default" arch file.
+if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+  GMKFILEPATH=$TARGET_PACK/.gmkfile
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
   GMKFILEPATH=$HOME/.gmkpack/arch
 else
   GMKFILEPATH=$GMKROOT/arch

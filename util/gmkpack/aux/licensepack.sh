@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script licensepack
@@ -31,7 +31,9 @@ if [ "$ENVIRONMENT" = "INTERACTIVE" ] || [ "$ENVIRONMENT" != "BATCH" ] ; then
     fi
   fi
 fi
-if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+  GMKFILEPATH=$TARGET_PACK/.gmkfile
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
   GMKFILEPATH=$HOME/.gmkpack/arch
 else
   GMKFILEPATH=$GMKROOT/arch

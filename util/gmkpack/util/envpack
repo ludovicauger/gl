@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script envpack
@@ -16,12 +16,6 @@ echo "GMKROOT  = $GMKROOT"
 echo "ROOTPACK = $ROOTPACK"
 echo "HOMEPACK = $HOMEPACK"
 echo "HOMEBIN  = $HOMEBIN"
-echo "GMKFILE  = $GMKFILE"
-if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
-  echo "Path for GMKFILE : \$HOME/.gmkpack/arch"
-else
-  echo "Path for GMKFILE : \$GMKROOT/arch"
-fi
 echo "GMKTMP   = $GMKTMP"
 type gmkpack
 grep ^THIS_GMKPACK $GMKROOT/util/gmkpack | sed "s/THIS_GMKPACK=/registered as : /"

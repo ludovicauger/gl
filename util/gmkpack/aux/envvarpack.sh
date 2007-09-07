@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script envvarpack
@@ -14,7 +14,9 @@
 #
 ########################################################################
 
-if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+  GMKFILEPATH=$TARGET_PACK/.gmkfile
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
   GMKFILEPATH=$HOME/.gmkpack/arch
 else
   GMKFILEPATH=$GMKROOT/arch

@@ -87,6 +87,30 @@
    future usage. This should be the sign that your main pack is "good for
    publication".
 
+Changes in version 6.2.3 :
+------------------------
+- enable option -o of gmkpack. The argument could be any alphanumeric string
+- enable the following arguments for -o :
+  -o g : debug (for SX8R.MF)
+  -o NaN : preinitialization to Not a Number (for SX8R.MF)
+  -o xQuad : quadruple precision effective (for SX8R.MF)
+  -o bC : debug + bound checking (for SX8R.MF and PGI.LXGMAP)
+- new arch file for Intel, including ODB, thanks to Ulf Andrea
+- new executable RGRID for making gaussian reduced grids (needs cycle 32T2 or 
+  later, and compilation in quadruple precision)
+- now gmkpack creates a script file for compiling and archiving libraries when
+  option -p is not specified
+- new command "idotpack" to recursively list the files prefixed with "i." and 
+  not suffixed with ".L" (for NEC deboggers !)
+- new command "showpack" to recursively find the last two files given in
+  arguments of the command (extension of source file included or not in the
+  arguments). If the argument(s) is (are) not in the local pack, thenonly one
+  file is shown (the last one from the reference pack).
+  Example : %showpack cnt0
+  local/arp/control/cnt0.F90
+  inter.2/arp/control/cnt0.F90
+- minor bugfix since odbglue in lnkpack.sh
+
 Changes in version 6.2.2 :
 ------------------------
 - change the linker for pregpssol

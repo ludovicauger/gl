@@ -84,7 +84,7 @@ LIST_EXTENSION = L
 MACROS_FRT = -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP
 MACROS_CC = -DCANARI -DNECSX -DSX4 -DSTATIC_LINKING -DXPRIVATE=PRIVATE
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
-MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
+MACROS_BL95 = -O3 -DIS_MAIN_PROG
 
 # Fortran (cross-)linker
 # ----------------------
@@ -233,7 +233,7 @@ GGET = $GGETPATH/gget
 # Epilog of script
 # ----------------
 
-EPILOG = echo termine
+EPILOG = /cnrm/gp/mrpm/mrpm602/public/bin/ja
 
 # Prefix of user's $(SHELL)rc file
 # --------------------------------
@@ -305,21 +305,6 @@ GMKUNSX_VERBOOSE = verbose
 
 GMKSYS = sys
 
-# Optimal compilation options family name
-# ---------------------------------------
-
-GMK_OPTIM = x
-
-# Debugging compilation options family name
-# -----------------------------------------
-
-GMK_DEBUG = g
-
-# Bound checking compilation options family name
-# ----------------------------------------------
-
-GMK_BOUND = b
-
 # Genesis file name
 # -----------------
 
@@ -348,12 +333,12 @@ GMK_NQS_NODES =
 # Submission cards : small memory
 # -------------------------------
 
-GMK_NQS_SMALL = #PBS -l memsz_job=512mb
+GMK_NQS_SMALL = #PBS -l memsz_job=1024mb
 
 # Submission cards : large memory
 # -------------------------------
 
-GMK_NQS_LARGE = #PBS -l memsz_job=512mb
+GMK_NQS_LARGE = #PBS -l memsz_job=1024mb
 
 # Submission cards : time limit
 # -----------------------------

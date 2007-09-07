@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script syspack.sh
@@ -21,10 +21,8 @@
 #           CCNATIVE
 #           MACROS_ODB98
 #           MODINC
-#           LIST_VCCFLAGS
 #           ICS_LIST
 #           LIST_EXTENSION
-#           VCCFLAGS 
 #
 ########################################################################
 #
@@ -170,15 +168,7 @@ else
        [ "$(find $srcdir_aux $SYSDIR -name "$file" -newer "$object" -print 2>/dev/null)" ] \
      ; then
       unset listing
-      if [ "$ICS_LIST" = "yes" ] ; then
-        if [ $(echo $LIST_VCCFLAGS | grep -c .) -ne 0 ] ; then
-          listing="$LIST_VCCFLAGS"
-#         if present, substitute "$*.$LIST_EXTENSION" by $list
-          list=$(basename $object .o).$LIST_EXTENSION
-          listing=$(echo $listing | sed "s/\$\*\.$LIST_EXTENSION/$list/")
-        fi
-      fi
-      c_command="$CCNATIVE $VCCFLAGS $CPPMACROS $INCLUDE $listing $file"
+      c_command="$CCNATIVE -c $CPPMACROS $INCLUDE $listing $file"
       echo $c_command
       $c_command
       \cp -p $(basename $object) $list $(dirname $object) 2> /dev/null

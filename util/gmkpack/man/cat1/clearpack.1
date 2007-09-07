@@ -1,0 +1,41 @@
+clearpack(1)					     clearpack(1)
+
+
+
+NNAAMMEE
+       clearpack  −  remove all files but source and object files
+       within a pack.
+
+SSYYNNOOPPSSIISS
+       cclleeaarrppaacckk
+
+DDEESSCCRRIIPPTTIIOONN
+       _c_l_e_a_r_p_a_c_k recursively removes all the files which are  not
+       compilable  source  files nor object files, as interpreted
+       by _g_m_k_p_a_c_k : in other words, files with any of the follow­
+       ing  extensions : "F90", "F", "f90", "f", "h", "sql", "c",
+       "o", "ok", "mod" will not be removed.  Hidden  files  will
+       not be removed neither.
+       The  working directory can be $HOMEPACK or any of its sub­
+       directory.
+
+WWAARRNNIINNGGSS
+       If the working directory is lower than  the  local  source
+       directory then the pack will not be fully cleared.
+
+DDIIAAGGNNOOSSTTIICCSS
+       If  the	working directory is higher than the local source
+       directory then the pack will not be cleared and	the  fol­
+       lowing message will be displayed on the standard output :
+       "The  working  directory is not the local source directory
+       of a pack. No clear"
+
+AAUUTTHHOORR
+       Ryad El Khatib
+
+SSEEEE AALLSSOO
+       resetpack(1), flushpack(1).
+
+
+
+						     clearpack(1)

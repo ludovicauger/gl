@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script mkcplpack
@@ -125,7 +125,9 @@ fi
 
 # For gmak:
 export MKTMP=$MyTmp
-if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+  export GMKFILEPATH=$TARGET_PACK/.gmkfile
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
   export GMKFILEPATH=$HOME/.gmkpack/arch
 else
   export GMKFILEPATH=$GMKROOT/arch

@@ -1,0 +1,49 @@
+#!/bin/ksh
+########################################################################
+#
+#    Script showpack
+#    ---------------
+#
+#    Purpose : In the framework of a pack : to recursively find the last two
+#    -------   files given in argument (extension of source file
+#              included or not in the arguments)
+#
+#    Usage :  showpack $*
+#    -----
+#
+########################################################################
+#
+# Position myself in the src directory of this pack
+SRC=$($GMKROOT/util/readpack GMKSRC | cut -d '"' -f2)
+GMKVIEW=$($GMKROOT/util/readpack GMK_VIEW | cut -d '"' -f2)
+LOCAL=$($GMKROOT/util/readpack GMKLOCAL | cut -d '"' -f2)
+# This is not a user pack. Try to find out GMKVIEW somewhere
+# search down:
+FOUNDDIR=$(find . -name "$GMKVIEW" -type f -print)
+if [ "$FOUNDDIR" ] ; then
+  SRCDIR=$(dirname $FOUNDDIR)/$SRC
+else
+#   search up:
+  while [ "$(pwd)" != "/" ] ; do
+    cd ..
+    if [ -s $GMKVIEW ] ; then
+      SRCDIR=$(pwd)/$SRC
+      break
+    fi 
+  done
+fi
+
+# 
+if [ "$SRCDIR" ] ; then
+  cd $SRCDIR
+  if [ $(grep -c "^$LOCAL$" ../$GMKVIEW) -eq 0 ] ; then
+    NLINE=-1
+  else
+    NLINE=-2
+  fi
+  for arg in $* ; do
+    find $(cat ../$GMKVIEW) -type f \( -name "$arg.F90" -o -name "$arg.F" -o -name "$arg.f90" -o -name "$arg.f" -o -name "$arg.sql" -o -name "$arg.c" -o -name "$arg.ddl" -o -name "$arg.mnh" -o -name "$arg.b" -o -name "$arg" \) \( ! -type d \) -follow -depth -print 2> /dev/null | egrep -v "(^i\..*\.|/i\..*\.)" | head $NLINE
+  done
+else
+  echo "You are not inside a pack."
+fi

@@ -305,21 +305,6 @@ GMKUNSX_VERBOOSE = verbose
 
 GMKSYS = sys
 
-# Optimal compilation options family name
-# ---------------------------------------
-
-GMK_OPTIM = x
-
-# Debugging compilation options family name
-# -----------------------------------------
-
-GMK_DEBUG = g
-
-# Bound checking compilation options family name
-# ----------------------------------------------
-
-GMK_BOUND = b
-
 # Genesis file name
 # -----------------
 

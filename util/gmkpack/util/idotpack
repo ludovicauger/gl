@@ -1,0 +1,15 @@
+#!/bin/ksh
+########################################################################
+#
+#    Script idotpack
+#    ---------------
+#
+#    Purpose : In the framework of a pack : to recursively list all files 
+#    -------   with prefix "i." and suffix not ".L"
+#
+#    Usage :  idotpack
+#    -----
+#
+########################################################################
+#
+find * -name "i.*" | grep -v "\.L$"

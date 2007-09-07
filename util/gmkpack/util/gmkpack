@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script gmkpack
@@ -33,7 +33,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.2.2/util/gmkpack
+THIS_GMKPACK=/cnrm/gp/mrpm/mrpm602/public/bin/gmkpack.6.2.3/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 #-----------------------------------------------------------------------
@@ -91,11 +91,7 @@ if [ $ierr_env -eq 1 ] ; then
 fi
 #
 ierr_env=0
-if [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
-  GMKFILEPATH=$HOME/.gmkpack/arch
-elif [ -f $GMKROOT/arch/$GMKFILE ] ; then
-  GMKFILEPATH=$GMKROOT/arch
-else
+if [ ! -f $HOME/.gmkpack/arch/$GMKFILE ] && [ ! -f $GMKROOT/arch/$GMKFILE ] ; then
   ierr_env=1
   echo "file $GMKFILE is neither in \$HOME/.gmkpack/arch nor in \$GMKROOT/arch"
 fi
@@ -134,7 +130,7 @@ RELATIVE_TARGET_PACK=
 BRANCH=${GMKMAIN}
 VERSION=
 LIBFRT=$LIBFRT_DF
-LIBOPT=$GMK_OPTIM
+LIBOPT=x
 FROM=$ROOTPACK
 PROGRAMS=
 MODE=normal
@@ -146,7 +142,7 @@ USAGE_r=" -r = reference release label"
 USAGE_b=" -b = reference branch name (optional, default is \"${GMKMAIN}\")"
 USAGE_v=" -v = reference pack version number (optional, default is the latest)"
 USAGE_l=" -l = reference compiler version (optional, default is \"$LIBFRT_DF\")"
-USAGE_o=" -o = compiler options family, (optional, \"$GMK_OPTIM\" : optimal [default], \"$GMK_DEBUG\" : debug, \"$GMK_BOUND\" : bound checking)"
+USAGE_o=" -o = compiler options family, (optional, default is \"x\")"
 USAGE_f=" -f = alternative rootpack directory (optional)"
 USAGE_a=" -a = To create a main pack (optional)"
 USAGE_n=" -n = local pack version number (optional, default is the latest existing one)"
@@ -231,6 +227,10 @@ for var in $RELEASE $BRANCH $LIBFRT $LIBOPT ; do
     errflg=1
   fi
 done
+if [ ! -s $HOME/.gmkpack/arch/${GMKFILE}.${LIBOPT} ] && [ ! -s $GMKROOT/arch/${GMKFILE}.${LIBOPT} ] ; then
+  echo "Value ${LIBOPT} of option -o has not been defined" >&2
+  errflg=1
+fi
 if [ "$MAINPACK" ] && [ "$RELATIVE_TARGET_PACK" ] ; then
   echo "Options -a and -u are exclusive" >&2
   errflg=1
@@ -464,6 +464,30 @@ if [ "$MODE" = "normal" ] ; then
       fi
       echo "Creating pack ${TARGET_PACK} upon ${SOURCE_PACK} ..." | tee -a $GMK_LOG
     fi
+#   Local arch file business
+				echo Architecture file directory : | tee -a $GMK_LOG
+    mkdir -p $TARGET_PACK/.gmkfile
+    echo .gmkfile/ | tee -a $GMK_LOG
+    if [ -f $SOURCE_PACK/.gmkfile/$GMKFILE ] ; then
+#     Always false if main pack
+      GMKFILEPATH=$SOURCE_PACK/.gmkfile
+      FLAVOUR=${GMKFILE}
+    elif [ -f $HOME/.gmkpack/arch/${GMKFILE}.${LIBOPT} ] ; then
+      GMKFILEPATH=$HOME/.gmkpack/arch
+      FLAVOUR=${GMKFILE}.${LIBOPT}
+    elif [ -f $GMKROOT/arch/${GMKFILE}.${LIBOPT} ] ; then
+      GMKFILEPATH=$GMKROOT/arch
+      FLAVOUR=${GMKFILE}.${LIBOPT}
+    elif [ -f $HOME/.gmkpack/arch/${GMKFILE} ] ; then
+      GMKFILEPATH=$HOME/.gmkpack/arch
+      FLAVOUR=${GMKFILE}
+    else
+      GMKFILEPATH=$GMKROOT/arch
+      FLAVOUR=${GMKFILE}
+    fi
+    echo copy $FLAVOUR from directory $GMKFILEPATH | tee -a $GMK_LOG
+    \cp $GMKFILEPATH/$FLAVOUR $TARGET_PACK/.gmkfile/$GMKFILE
+    GMKFILEPATH=$TARGET_PACK/.gmkfile
     if [ "$GMKSYS" ] ; then
       echo Programs system directories : | tee -a $GMK_LOG
       mkdir -p $TARGET_PACK/$GMKSYS
@@ -713,12 +737,12 @@ echo
 if [ "$PROGRAMS" ] || [ "$PROGSYS" ] ; then
   echo "Prepare script(s) ..."
 else
-  echo "Use option -p to generate a script for compiling, archiving or linking libraries."
-  echo "$THIS_GMKPACK ends."
-  \rm -rf $GMKWRKDIR
-  exit 1
+  echo "Use option -p to generate a script to link programs."
+  echo "Prepare script for compiling and archiving libraries ..."
 fi
-
+# Update configuration file :
+export TARGET_PACK
+$GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
 #
 #-----------------------------------------------------------------------
 #
@@ -742,7 +766,7 @@ if [ "$PROGRAMS" = "?" ] ; then
   for dir in  $GMKROOT/link $HOME/.gmkpack/link ; do
     \ls -1 $dir 2>/dev/null 1>>$GMKWRKDIR/binary_list
   done
-else
+elif [ "$PROGRAMS" ] ; then
 # "PROGRAMS" can be a list of binary names :
   echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" > $GMKWRKDIR/binary_list
   unset BINARY_ERROR
@@ -797,6 +821,8 @@ else
     else
       ICS=$GMKWRKDIR/${GMK_ICS}$(echo $PROGRAMS | cut -d"/" -f1)_etc
     fi
+		else
+    ICS=$GMKWRKDIR/${GMK_ICS}
   fi
 fi
 ICS_TMP=${ICS}.tmp
@@ -893,6 +919,13 @@ if [ "$Var" ] ; then
   fi
 fi
 #
+if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+  GMKFILEPATH=$TARGET_PACK/.gmkfile
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  GMKFILEPATH=$HOME/.gmkpack/arch
+else
+  GMKFILEPATH=$GMKROOT/arch
+fi
 grep GMK_NQS_OTHER $GMKFILEPATH/$GMKFILE | cut -d"=" -f2- | sed "s/^ //" | grep -v ^$ | tee -a $ICS_SYS >> $ICS
 #
 /bin/cat <<SUBMISSION_CARDS | tee -a $ICS_SYS >> $ICS
@@ -1393,16 +1426,14 @@ if [ "$PROGSYS" ] ; then
   \rm -f $ICS_SYS
 fi
 
-if [ "$PROGRAMS" ] ; then
-  chmod 755 $ICS
-  Script=$(basename $ICS)
-  if [ -d ${TARGET_PACK} ] && [ "$MODE" = "normal" ] ; then
-    \echo ">  copy compilation and load script on ${TARGET_PACK}/${Script} ..." >&2
-    \mv -i $ICS ${TARGET_PACK}/${Script}
-  else
-    \echo ">  copy compilation and load script on ./${Script} ..." >&2
-    \mv -i $ICS ./${Script}
-  fi
+chmod 755 $ICS
+Script=$(basename $ICS)
+if [ -d ${TARGET_PACK} ] && [ "$MODE" = "normal" ] ; then
+  \echo ">  copy compilation and load script on ${TARGET_PACK}/${Script} ..." >&2
+  \mv -i $ICS ${TARGET_PACK}/${Script}
+else
+  \echo ">  copy compilation and load script on ./${Script} ..." >&2
+  \mv -i $ICS ./${Script}
 fi
 #
 \rm -rf $GMKWRKDIR

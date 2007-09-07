@@ -1,0 +1,42 @@
+Psystem.exe(1)					   Psystem.exe(1)
+
+
+
+NNAAMMEE
+       Psystem.exe − Emulates a distributed shell command
+
+SSYYNNOOPPSSIISS
+       PPssyysstteemm..eexxee _c_o_m_m_a_n_d _[_a_r_g_1_] _[_a_r_g_2_]  _._._.
+
+DDEESSCCRRIIPPTTIIOONN
+       _P_s_y_s_t_e_m_._e_x_e  executes  on  each processor the operation	:
+       "command" with the arguments arg1, arg2, ... and so on, so
+       that  if	 $MYPROC  is the processor number then the actual
+       operation executed by the processor $MYPROC will be :
+       command arg1.$MYPROC arg2.$MYPROC ... argN.$MYPROC
+
+EEXXAAMMPPLLEESS
+       On 1 processor  : %touch Node
+			 %\ls ‐l
+			 > Node
+
+       On 3 processors : %Psystem touch Node
+			 %\ls ‐l
+			 > Node.1
+			 > Node.3
+			 > Node.2
+
+BBUUGGSS
+       Things seem not to work quite properly when the output  of
+       the command is implicitely stdout or stderr, or anyhow re‐
+       directed in a shared file. Looks as if the synchronization
+       fails,  so  some	 outputs  are lost or at least the output
+       format is odd. It is recommended to make	 separate  output
+       files for each processor, then one can possibly fuse them.
+
+AAUUTTHHOORR
+       Ryad El Khatib
+
+
+
+						   Psystem.exe(1)

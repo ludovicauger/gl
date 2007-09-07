@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script odbstuffpack
@@ -330,7 +330,7 @@ if [ -s sql_requests ] ; then
       \ln -s $ddl_file label/${label}.ddl_
       stubb_file=${label}_Sstatic.c
     fi
-    if [ -f $MKTOP/*/$db/$stubb_file ] ; then
+    if [ $(\ls -1 $MKTOP/*/$db/$stubb_file | wc -l) -ne 0 ] ; then
       last_stubb_file=$(\ls -1t $MKTOP/*/$db/$stubb_file | head -1)
       find $MKTOP/$GMKLOCAL/$db -name "*.sql" -newer $last_stubb_file -print 2>/dev/null 1> sql_newer_list
       if [ -s sql_newer_list ] ; then

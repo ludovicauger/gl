@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/ksh
 ########################################################################
 #
 #    Script lnkpack
@@ -149,7 +149,7 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
 #       $4 : ordered list of system libraries
 #       $5 : loader name and loading options
 #       $6 : "ODBGLUE" if needed
-        if [ $(grep -c odb $GMKROOT/link/$binary/projlist) -eq 0 ] ; then
+        if [ $(grep -ch odb $GMKROOT/link/$binary/projlist $HOME/.gmkpack/link/$binary/projlist 2>/dev/null) -eq 0 ] ; then
           $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load "NOGLUE"
         else
           $GMKROOT/aux/loadpack.sh "$entry_point" $MyTmp/all_libs.list $MKLINK/$executable $MyTmp/MySysLibs $GMKWRKDIR/.${binary}_load "ODBGLUE"
