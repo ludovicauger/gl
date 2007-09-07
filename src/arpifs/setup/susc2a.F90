@@ -130,6 +130,7 @@ USE YEMCT0   , ONLY : NECOAD   ,NECOTL
 !        Y.Tremolet : 01-02-28 cleaning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        S.Ivatek-S.   10-Apr-2007 NEC
 !     ------------------------------------------------------------------
 #endif
 
@@ -204,6 +205,7 @@ DO JGL = ISTA,IEND
     NCIST  (ISP)=ISTABUF + 1
     NCIEND (ISP)=ISTABUF + NLOEN(ISP)
     IGLLEN = IGLLEN + NLOEN(IGLEND) + 3
+    IF (IGLEND == IEN) EXIT
   ENDDO
 
   IF (IGLEND == IEN) EXIT

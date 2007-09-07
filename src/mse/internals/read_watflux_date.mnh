@@ -67,11 +67,9 @@ INTEGER,           INTENT(IN)  :: KLUOUT      ! logical unit of output listing
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-CHARACTER(LEN=16)              :: YRECFM         ! Name of the article to be read
 CHARACTER(LEN=28)              :: YFILE       ! file name
 CHARACTER(LEN=6)               :: YFILETYPE   ! file type
 !
-INTEGER                        :: IRESP       ! Error code after redding
 LOGICAL                        :: GUNIF       ! flag for prescribed uniform field
 !
 !-------------------------------------------------------------------------------

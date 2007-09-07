@@ -19,6 +19,10 @@ SAVE
 !            Variables for Analysis Ensembles
 !        CHRIS PAYAN       MF        ??/04/2005
 !            addition of NICESEAMASK integer key
+!        CHRIS PAYAN       MF        ??/04/2007
+!            addition of NSCAT5_RQC integer key
+!        PAUL POLI         MF        06/03/2007
+!            addition of thinning parameters for GPSRO
 
 !     NAME      TYPE                  MEANING
 !     ----      ----                  -------
@@ -45,8 +49,13 @@ SAVE
 !     RFIND_AIREP - Average distance (degrees) between AIREP obs
 !     RMIND_SCATT_ERS - Minimum distance (degrees) between SCAT obs
 !     RFIND_SCATT_ERS - Average distance (degrees) between SCAT obs
+!     RMIND_GPSRO - Minimum distance (degrees) between GPSRO obs
+!     RFIND_GPSRO - Average distance (degrees) between GPSRO obs
+!     RMIND_RADAR - Minimum distance (degrees) between RADAR obs
+!     RFIND_RADAR - Average distance (degrees) between RADAR obs
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
 !     NICESEAMASK - /1/2/ ice-sea mask based on /SST/ice cc/
+!     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)
 !     SELAIREPPRE - Pressure levels used for aircraft thinning
@@ -79,6 +88,10 @@ REAL(KIND=JPRB) :: RFIND_SATAM
 REAL(KIND=JPRB) :: RFIND_AIREP
 REAL(KIND=JPRB) :: RMIND_SCATT_ERS
 REAL(KIND=JPRB) :: RFIND_SCATT_ERS
+REAL(KIND=JPRB) :: RMIND_GPSRO
+REAL(KIND=JPRB) :: RFIND_GPSRO
+REAL(KIND=JPRB) :: RMIND_RADAR
+REAL(KIND=JPRB) :: RFIND_RADAR
 REAL(KIND=JPRB) :: FL_MAXSPEED
 REAL(KIND=JPRB), ALLOCATABLE :: SELAIREPPRE(:)
 REAL(KIND=JPRB) :: RAIREPTHIN
@@ -86,7 +99,7 @@ REAL(KIND=JPRB) :: RAIREPPCENTTHIN
 REAL(KIND=JPRB) :: RAIREPTOPPRES
 
 INTEGER(KIND=JPIM) :: NTHINSCA
-INTEGER(KIND=JPIM) :: NICESEAMASK
+INTEGER(KIND=JPIM) :: NICESEAMASK, NSCAT5_RQC
 INTEGER(KIND=JPIM) :: NAENSEMBLE, NAEMEMBER
 
 !-----------------------------------------------------------------------

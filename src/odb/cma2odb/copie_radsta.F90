@@ -33,6 +33,7 @@ call getatdb('@SATHDR',-1,info,3)  ! allocate SATHDR
 allocate (radsta(ubound(SATHDR,1),ubound(SATHDR,2)+1))
 nbrad=info(1)
 radsta=SATHDR
+info(1)=-1
 call putatdb('@SATHDR',-1,info,3)
 
 CALL setactivedb(cdname_out)

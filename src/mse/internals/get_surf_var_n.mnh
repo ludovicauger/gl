@@ -1,8 +1,8 @@
 !     ######spl
       SUBROUTINE GET_SURF_VAR_n(HPROGRAM, KI, PSEA, PWATER, PNATURE, PTOWN, &
-                                PT2M, PQ2M, PZ0, PZ0H,                      &
+                                PT2M, PQ2M, PZ0, PZ0H, PZ0EFF,              &
                                 PQS_SEA, PQS_WATER, PQS_NATURE, PQS_TOWN,   &
-                                PPSNG, PPSNV                                )
+                                PPSNG, PPSNV, PZS                           )
 !     #######################################################################
 !
 !!****  *GET_SURF_VAR_n* - gets some surface fields on atmospheric grid
@@ -62,6 +62,7 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQ2M       ! Air humidity at 2 mete
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0        ! surface roughness length            (m)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0H       ! surface roughness length for heat   (m)
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZ0EFF     ! effective roughness length for heat (m)
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_SEA    ! surface humidity over sea           (kg/kg)
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_WATER  ! surface humidity over water         (kg/kg)
@@ -70,6 +71,8 @@ REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PQS_TOWN   ! surface humidity over 
 !
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNG      ! snow fraction over ground           (-)        
 REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PPSNV      ! snow fraction over vegetation       (-)
+!
+REAL, DIMENSION(:), INTENT(OUT), OPTIONAL :: PZS        ! surface orography                   (m)    
 !
 !-------------------------------------------------------------------------------
 !
@@ -100,6 +103,8 @@ REAL, DIMENSION(:),   ALLOCATABLE  :: ZZ0H    ! roughness length for heat
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZPSNG 
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZPSNV 
 !
+REAL, DIMENSION(:),   ALLOCATABLE  :: ZZS 
+!
 !  Arrays defined for each tile
 !
 INTEGER :: KI_SEA    ! dimension of sea tile
@@ -116,6 +121,8 @@ REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_SEA      ! surface humidity over sea
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_WATER    ! surface humidity over water
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_NATURE   ! surface humidity over nature
 REAL, DIMENSION(:),   ALLOCATABLE  :: ZQS_TOWN     ! surface humidity over town
+!
+REAL, DIMENSION(:),   ALLOCATABLE  :: ZZ0EFF  ! effective roughness length (z0v+z0rel)
 !
 INTEGER                            :: JI           ! loop index over tiles
 INTEGER                            :: ILUOUT       ! unit number
@@ -269,7 +276,7 @@ ENDIF
    !
    !-------------------------------------------------------------------------------
    !
-IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) ) THEN
+IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(PZ0EFF) ) THEN
    !
    ! Get parameters over nature tile
    !
@@ -287,10 +294,11 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) ) THEN
    ALLOCATE( ZQS_NATURE  ( KI_NATURE ))
    ALLOCATE( ZPSNG       ( KI_NATURE ))
    ALLOCATE( ZPSNV       ( KI_NATURE ))
+   ALLOCATE( ZZ0EFF      ( KI_NATURE ))
    !
    CALL GET_1D_MASK(KI_NATURE,KI, PNATURE, KMASK_NATURE)
    !
-   CALL GET_VAR_NATURE_n('ASCII ', KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV)
+   CALL GET_VAR_NATURE_n('ASCII ', KI_NATURE, ZQS_NATURE, ZPSNG, ZPSNV, ZZ0EFF)
    !
    IF ( PRESENT(PQS_NATURE) ) THEN
    !
@@ -307,7 +315,7 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) ) THEN
    !
       PPSNG      (:) = XUNDEF
       DO JI = 1, KI_NATURE
-         PPSNG     (KMASK_NATURE(JI)) = PPSNG     (JI)
+         PPSNG     (KMASK_NATURE(JI)) = ZPSNG     (JI)
       END DO
    !
    ENDIF
@@ -316,13 +324,24 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) ) THEN
    !
       PPSNV      (:) = XUNDEF
       DO JI = 1, KI_NATURE
-         PPSNV     (KMASK_NATURE(JI)) = PPSNV     (JI)
+         PPSNV     (KMASK_NATURE(JI)) = ZPSNV     (JI)
       END DO
    !
    ENDIF
    !
    DEALLOCATE( ZPSNG         )
    DEALLOCATE( ZPSNV         )
+   !
+   IF ( PRESENT(PZ0EFF) ) THEN
+   !
+      PZ0EFF     (:) = XUNDEF
+      DO JI = 1, KI_NATURE
+         PZ0EFF    (KMASK_NATURE(JI)) = ZZ0EFF    (JI)
+      END DO
+   !
+   ENDIF
+   !
+   DEALLOCATE( ZZ0EFF        )
    DEALLOCATE( KMASK_NATURE  )
    !
 ENDIF
@@ -360,6 +379,19 @@ IF ( PRESENT(PQS_TOWN) ) THEN
    !
 END IF
 !
+!*   5. Orography
+!
+IF (PRESENT(PZS)) THEN
+   !
+   ALLOCATE( ZZS     ( KI ))
+   !
+   CALL GET_ZS_n('ASCII ', KI, ZZS)
+   !
+   IF (PRESENT(PZS)    ) PZS     = ZZS
+   !
+   DEALLOCATE( ZZS     )
+   !
+END IF
 !==============================================================================
 !
 CONTAINS

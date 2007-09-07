@@ -9,7 +9,7 @@ SUBROUTINE CPNUDG ( KPROMA, KSTART, KPROF, KFNUDG, KLEV, KBLK,&
  & PWP1,  PSNS1,&
  & PTG1,  PQG1,  PUG1,  PVG1,&
  & PPG1,&
- & PTG0,  PQG0,  PUG0,  PVG0, PPG0)  
+ & PTG0,  PQG0,  PUG0,  PVG0, PPG0, PGM, PITM)
 !****
 !     ------------------------------------------------------------------
 
@@ -34,6 +34,8 @@ SUBROUTINE CPNUDG ( KPROMA, KSTART, KPROF, KFNUDG, KLEV, KBLK,&
 !       PUG0(KPROMA,KLEV) : VENT.ZONAL AU DEBUT DU PAS DE TEMPS
 !       PVG0(KPROMA,KLEV) : VENT.MERIDIE AU DEBUT DU PAS DE TEMPS
 !       PPG0(KPROMA) : SURF.PRESSURE AU DEBUT DU PAS DE TEMPS
+!       PGM(KPROMA)  : FACTEUR D'ECHELLE
+!       PITM(KPROMA) : MASQUE TERRE-MER
 
 !     ARGUMENTS IMPLICITES
 !     --------------------
@@ -59,6 +61,8 @@ SUBROUTINE CPNUDG ( KPROMA, KSTART, KPROF, KFNUDG, KLEV, KBLK,&
 !       2005-06-20: Michel Deque: grid point nudging                
 !       2006-10-25: A. Alias : Use of XV* fields introduced when surface fields
 !                              were introduced (CY31R2)
+!       2007-03-07: A. Alias : grid point nudging in stretched mode (M.Deque)
+!       2006-10-15: A. Alias : Ts nudging with land-sea mask (M. Deque)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,6 +100,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PQG0(KPROMA,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUG0(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVG0(KPROMA,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PPG0(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KPROMA)
+
 REAL(KIND=JPRB) :: ZREF(KPROMA)
 
 INTEGER(KIND=JPIM) :: JROF, JSTEP, JLEV
@@ -136,8 +143,12 @@ IF(LNUDST) THEN
   ELSE
     ZUSNUD2=XNUDST*XWNUDG
     DO JROF = KSTART,KPROF
+      IF(PITM(JROF).GT.0.5) THEN
       PTS1(JROF)=(PTS1(JROF)+ZUSNUD2*ZREF(JROF)*ZMASK(JROF))&
        & /(1.0_JPRB+ZUSNUD2*ZMASK(JROF))  
+      ELSE
+	PTS1(JROF)=ZREF(JROF)
+      ENDIF
     ENDDO
   ENDIF
 ENDIF
@@ -269,7 +280,8 @@ IF(LNUDUG) THEN
     ENDDO
     DO JSTEP=1,KFNUDG
       DO JROF = KSTART,KPROF
-        ZREF(JROF)=ZREF(JROF)+XVUUG(JROF,JSTEP,JLEV,KBLK)*PPNUDG(JSTEP)
+        ZREF(JROF)=ZREF(JROF)+XVUUG(JROF,JSTEP,JLEV,KBLK)*PPNUDG(JSTEP)*&
+                  &PGM(JROF)
       ENDDO
     ENDDO
     IF(XNUDUG <= 0) THEN
@@ -294,7 +306,8 @@ IF(LNUDVG) THEN
     ENDDO
     DO JSTEP=1,KFNUDG
       DO JROF = KSTART,KPROF
-        ZREF(JROF)=ZREF(JROF)+XVUVG(JROF,JSTEP,JLEV,KBLK)*PPNUDG(JSTEP)
+        ZREF(JROF)=ZREF(JROF)+XVUVG(JROF,JSTEP,JLEV,KBLK)*PPNUDG(JSTEP)*&
+                  &PGM(JROF)
       ENDDO
     ENDDO
     IF(XNUDVG <= 0) THEN

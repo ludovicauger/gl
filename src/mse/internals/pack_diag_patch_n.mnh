@@ -51,7 +51,7 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
                                 XP_T2M, XP_Q2M, XP_HU2M,                      &
                                 XP_ZON10M, XP_MER10M, XP_HV,                  &
-                                XP_SNOWFREE_ALB_VEG,                          &
+                                XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
                                 XP_SWI, XP_QS, XP_CE,                         &
                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
                                 XP_LWD, XP_LWU, XP_FMU, XP_FMV
@@ -160,9 +160,11 @@ ALLOCATE(XP_FMV         (KSIZE))
 !
 IF(TSNOW%SCHEME=='EBA') THEN
   ALLOCATE(XP_SNOWFREE_ALB_VEG(KSIZE))
+  ALLOCATE(XP_SNOWFREE_ALB_SOIL(KSIZE))
   ALLOCATE(XP_PSNV_A(KSIZE))
 ELSE
   ALLOCATE(XP_SNOWFREE_ALB_VEG(0))
+  ALLOCATE(XP_SNOWFREE_ALB_SOIL(0))
   ALLOCATE(XP_PSNV_A(0))
 ENDIF
 ALLOCATE(XP_Z0_WITH_SNOW (KSIZE))

@@ -42,6 +42,7 @@ USE MODE_WRITE_COVER_TEX
 
 USE MODI_CONVERT_COVER_ISBA
 
+USE MODD_TYPE_DATE_SURF
 USE MODD_WRITE_COVER_TEX,ONLY : NTEX, CNAME, CLANG, NPAGES, NLINES
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_CSTS,           ONLY : XDAY
@@ -64,7 +65,6 @@ CHARACTER(LEN=*), INTENT(IN) :: HPHOTO! type of photosynthesis
 !
 INTEGER :: I,J
 !
-CHARACTER(LEN=4), DIMENSION(NVEGTYPE) :: YDATA_VEGTYPE ! vegetation type
 CHARACTER(LEN=6), DIMENSION(12      ) :: YDATA_VEGPARAM! vegetation parameters
 CHARACTER(LEN=6)                      :: YSTRING6
 CHARACTER(LEN=24)                     :: YDATA_CV      ! Cv
@@ -73,14 +73,10 @@ CHARACTER(LEN=4)                      :: YDATA_STRESS  ! Stress def.
 CHARACTER(LEN=6), DIMENSION(12      ) :: YDATA_MONTH   ! monthly veg. parameters
 CHARACTER(LEN=6), DIMENSION(10      ) :: YDATA_LAYER   ! soil layer parameters
 !
-CHARACTER(LEN=40),DIMENSION(2)        :: YPATCH        ! titles for each vegtype
-!
 CHARACTER(LEN=20) :: YFMT  ! fortran format
 !
 INTEGER           :: JPAGE ! current page when the number of classes
                            ! is too long to stand on one page only
-INTEGER           :: IP    ! number of cover types on the current page
-INTEGER           :: JVEGTYPE ! loop counter
 INTEGER           :: JPATCH   ! loop counter
 !
 !
@@ -93,7 +89,9 @@ REAL, DIMENSION(JPCOVER,KPATCH      ) :: ZRSMIN,ZGAMMA,ZRGL,ZCV,             &
                                          ZGMES,ZBSLAI,ZLAIMIN,ZSEFOLD,       &
                                          ZH_TREE, ZGC, ZZ0_O_Z0H,            &
                                          ZWRMAX_CF, ZDMAX, ZRE25,            &
-                                         ZCE_NITRO, ZCF_NITRO, ZCNA_NITRO
+                                         ZCE_NITRO, ZCF_NITRO, ZCNA_NITRO,   &
+                                         ZWATSUP, ZIRRIG
+TYPE(DATE_TIME), DIMENSION(JPCOVER,KPATCH)  :: TZSEED, TZREAP                                         
 REAL, DIMENSION(JPCOVER,NVEGTYPE    ) :: ZVEGTYPE
 REAL, DIMENSION(JPCOVER,KLAYER,KPATCH):: ZDG, ZROOTFRAC
 LOGICAL, DIMENSION(JPCOVER,KPATCH, 12   ) :: GSTRESS
@@ -120,7 +118,8 @@ DO J=1,12
                           ZVEGTYPE,ZROOTFRAC,                              &
                           ZGMES,ZBSLAI,ZLAIMIN,ZSEFOLD,ZGC,ZDMAX,          &
                           ZF2I(:,:,J), GSTRESS(:,:,J),                     &
-                          ZH_TREE, ZRE25, ZCE_NITRO, ZCF_NITRO, ZCNA_NITRO )
+                          ZH_TREE, ZRE25, ZCE_NITRO, ZCF_NITRO, ZCNA_NITRO,&
+                          TZSEED, TZREAP, ZWATSUP, ZIRRIG                  )
 END DO
 !
 !-------------------------------------------------------------------------------
@@ -136,15 +135,15 @@ DO JPATCH=1,KPATCH
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf averaged leaf area index} (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf averaged leaf area index} (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf indice foliaire moyenn\'e} (partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf indice foliaire moyenn\'e} (partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||c|c||c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||c|c||c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12&$d_2$&$d_3$&$h$\\'
+  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12&$d_2$&$d_3$&$h$\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -183,7 +182,7 @@ DO JPATCH=1,KPATCH
           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-          YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ',YDATA_VEGPARAM(3),' \\'
+          YDATA_MONTH(12),' & ',YDATA_VEGPARAM(1),' & ',YDATA_VEGPARAM(2),' & ',YDATA_VEGPARAM(3),' \\\\'
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -202,15 +201,15 @@ DO JPATCH=1,KPATCH
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf ground layer depth} (from surface, patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf ground layer depth} (from surface, patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf profondeur des couche de sol} (depuis la surface, partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf profondeur des couche de sol} (depuis la surface, partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10\\'
+  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -226,7 +225,7 @@ DO JPATCH=1,KPATCH
         I,' & ',CNAME(I),' & ',YDATA_LAYER(1), ' & ',YDATA_LAYER(2), ' & ', &
           YDATA_LAYER(3),' & ',YDATA_LAYER(4), ' & ',YDATA_LAYER(5), ' & ', &
           YDATA_LAYER(6),' & ',YDATA_LAYER(7), ' & ',YDATA_LAYER(8), ' & ', &
-          YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\'
+          YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\\\'
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -246,15 +245,15 @@ IF (HISBA=='DIF') THEN
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf cumulative root fraction} (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf cumulative root fraction} (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf fraction de racines cumul\'ee} (partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf fraction de racines cumul\'ee} (partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10\\'
+  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -270,7 +269,7 @@ IF (HISBA=='DIF') THEN
         I,' & ',CNAME(I),' & ',YDATA_LAYER(1), ' & ',YDATA_LAYER(2), ' & ', &
           YDATA_LAYER(3),' & ',YDATA_LAYER(4), ' & ',YDATA_LAYER(5), ' & ', &
           YDATA_LAYER(6),' & ',YDATA_LAYER(7), ' & ',YDATA_LAYER(8), ' & ', &
-          YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\'
+          YDATA_LAYER(9),' & ',YDATA_LAYER(10),' \\\\'
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -289,16 +288,16 @@ END IF
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf vegetation fraction (over natural or agricultural areas)} (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf vegetation fraction (over natural or agricultural areas)} (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf fraction de v\'eg\'etation (sur les surfaces naturelles ou cultiv\'ees)} (partition ", &
-JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf fraction de v\'eg\'etation (sur les surfaces naturelles ou cultiv\'ees)} (partition ", &
+JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12\\'
+  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -319,7 +318,7 @@ JPATCH,'/',KPATCH,') \\'
           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-          YDATA_MONTH(12),' \\'
+          YDATA_MONTH(12),' \\\\'
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -339,15 +338,15 @@ JPATCH,'/',KPATCH,') \\'
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf surface roughness length for momentum: $z_{0}$} (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf surface roughness length for momentum: $z_{0}$} (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf longueur de rugosit\'e de la surface (qdm): $z_{0}$} (partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf longueur de rugosit\'e de la surface (qdm): $z_{0}$} (partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12\\'
+  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -363,7 +362,7 @@ JPATCH,'/',KPATCH,') \\'
           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-          YDATA_MONTH(12),' \\'
+          YDATA_MONTH(12),' \\\\'
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -383,15 +382,15 @@ JPATCH,'/',KPATCH,') \\'
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf emissivity of natural continental surfaces} (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf emissivity of natural continental surfaces} (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf \'emissivit\'e des surfaces continentales naturelles} (partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf \'emissivit\'e des surfaces continentales naturelles} (partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12\\'
+  WRITE(NTEX,*) '&&01&02&03&04&05&06&07&08&09&10&11&12\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -410,7 +409,7 @@ JPATCH,'/',KPATCH,') \\'
           YDATA_MONTH(3),' & ',YDATA_MONTH(4), ' & ',YDATA_MONTH(5), ' & ', &
           YDATA_MONTH(6),' & ',YDATA_MONTH(7), ' & ',YDATA_MONTH(8), ' & ', &
           YDATA_MONTH(9),' & ',YDATA_MONTH(10),' & ',YDATA_MONTH(11),' & ', &
-          YDATA_MONTH(12),' \\'
+          YDATA_MONTH(12),' \\\\'
 
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
@@ -429,16 +428,16 @@ JPATCH,'/',KPATCH,') \\'
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf other vegetation parameters} (1) (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf other vegetation parameters} (1) (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf autres param\`etres de v\'eg\'etation} (1) (partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf autres param\`etres de v\'eg\'etation} (1) (partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) &
-  '&&$\alpha_{nir}$&$\alpha_{vis}$&$\alpha_{UV}$&$r_{s_{min}}$&$\gamma$&$rgl$&$C_{w_{r_{max}}}$&$z_0$/$z_{0_h}$&$C_v$\\'
+  '&&$\\alpha_{nir}$&$\\alpha_{vis}$&$\\alpha_{UV}$&$r_{s_{min}}$&$\gamma$&$rgl$&$C_{w_{r_{max}}}$&$z_0$/$z_{0_h}$&$C_v$\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -475,7 +474,7 @@ JPATCH,'/',KPATCH,') \\'
                    YDATA_VEGPARAM(6),' & ',YDATA_VEGPARAM(7),' & ', &
                    YDATA_VEGPARAM(8),' & ',YDATA_VEGPARAM(9),' & ', &
                    YDATA_VEGPARAM(10),' & ',YDATA_VEGPARAM(11),' & ', &
-                   YDATA_CV,' \\'
+                   YDATA_CV,' \\\\'
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF
@@ -493,15 +492,15 @@ JPATCH,'/',KPATCH,') \\'
  DO JPAGE=1,NPAGES
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf other vegetation parameters} (2) (patch ',JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) '{\\bf other vegetation parameters} (2) (patch ',JPATCH,'/',KPATCH,') \\\\'
   ELSE
-    WRITE(NTEX,*) "{\bf autres param\`etres de v\'eg\'etation} (2) (partition ",JPATCH,'/',KPATCH,') \\'
+    WRITE(NTEX,*) "{\\bf autres param\`etres de v\'eg\'etation} (2) (partition ",JPATCH,'/',KPATCH,') \\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c|c|c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&$gm$&$B/lai$&$lai_{_{m}}$&$e_{_{fold}}$&$G_c$&$D_{max}$&$f_{2i}$&stress&Re$_{25}$\\'
+  WRITE(NTEX,*) '&&$gm$&$B/lai$&$lai_{_{m}}$&$e_{_{fold}}$&$G_c$&$D_{max}$&$f_{2i}$&stress&Re$_{25}$\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1+(JPAGE-1)*NLINES,NLINES+(JPAGE-1)*NLINES
@@ -543,7 +542,7 @@ JPATCH,'/',KPATCH,') \\'
                    YDATA_VEGPARAM(3),' & ',YDATA_VEGPARAM(4),' & ', &
                    YDATA_CV,         ' & ',YDATA_VEGPARAM(5),' & ', &
                    YDATA_VEGPARAM(6),' & ',                         &
-                   YDATA_STRESS ,' & ',YDATA_RE25,' \\'
+                   YDATA_STRESS ,' & ',YDATA_RE25,' \\\\'
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF

@@ -33,7 +33,6 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_CSTS,      ONLY : XPI
 !
 USE MODE_GRIDTYPE_LONLAT_REG
 !
@@ -51,33 +50,13 @@ REAL, DIMENSION(KL),        INTENT(OUT) :: PY         ! Y (m)
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
-REAL, DIMENSION(KL) :: ZLAT     ! latitude
-REAL, DIMENSION(KL) :: ZLON     ! longitude
-REAL    :: ZLONMIN ! minimum longitude (degrees)
-REAL    :: ZLONMAX ! maximum longitude (degrees)
-REAL    :: ZLATMIN ! minimum latitude  (degrees)
-REAL    :: ZLATMAX ! maximum latitude  (degrees)
-INTEGER :: ILON    ! number of points in longitude
-INTEGER :: ILAT    ! number of points in latitude
-LOGICAL, DIMENSION(:), ALLOCATABLE :: GMASK
-!
 !---------------------------------------------------------------------------
 !
 !*       1.    Grid parameters
 !              ---------------
 !
-CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                             ZLATMIN,ZLATMAX,ILON,ILAT  )
+CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,PLON=PX,PLAT=PY)
 !
-ALLOCATE(GMASK(ILON*ILAT))
-CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,OMASK=GMASK)
-!
-CALL LATLON_LONLAT_REG(ZLONMIN,ZLONMAX,ZLATMIN,ZLATMAX,ILON,ILAT,GMASK,ZLAT,ZLON)
-!
-PX(:) = ZLON(:)
-PY(:) = ZLAT(:)
-!
-DEALLOCATE(GMASK)
 !---------------------------------------------------------------------------
 !
 END SUBROUTINE GET_GRID_COORD_LONLAT_REG

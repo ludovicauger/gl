@@ -118,7 +118,6 @@ REAL, DIMENSION(:), INTENT(OUT) :: PFMV     ! meridian friction
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                            :: JSV   ! scalar loop counter
 INTEGER                            :: JSWB  ! band loop counter
 INTEGER                            :: JTILE ! tile loop counter
 LOGICAL, DIMENSION(:), ALLOCATABLE :: GMASK
@@ -342,22 +341,22 @@ IF (OCOEF) THEN
   DO JTILE=1,SIZE(PZ0_TILE,2)
     ZWORK(:) = ZWORK(:) + PFRAC_TILE(:,JTILE) *  1./(LOG(PUREF(:)/PZ0_TILE(:,JTILE)))**2
   END DO
-  WHERE(ZWORK(:) == 0.) 
+  WHERE (ZWORK(:) == 0.)
     PZ0(:) = XUNDEF
   ELSEWHERE
     PZ0(:) = PUREF(:) * EXP( - SQRT(1./ZWORK(:)) )
-  END WHERE
+  ENDWHERE
   WHERE(.NOT. GMASK(:)) PZ0(:) = XUNDEF
 !
   ZWORK(:) = 0.
   DO JTILE=1,SIZE(PZ0H_TILE,2)
     ZWORK(:) = ZWORK(:) + PFRAC_TILE(:,JTILE) *  1./(LOG(PZREF(:)/PZ0H_TILE(:,JTILE)))**2
   END DO
-  WHERE(ZWORK(:) == 0.)
+  WHERE (ZWORK(:) == 0.)
     PZ0H(:) = XUNDEF
   ELSEWHERE
     PZ0H(:) = PZREF(:) * EXP( - SQRT(1./ZWORK(:)) )
-  END WHERE
+  ENDWHERE
   WHERE(.NOT. GMASK(:)) PZ0H(:) = XUNDEF
 !
   DEALLOCATE(GMASK)

@@ -37,6 +37,7 @@
 !        Original : DECEMBER 2004.
 !        Janvier 2007 : C. Labadie - redefinition des types selon ARPEGE
 !                                    passage en implicit none
+!                                    rajout de l'appel a ABOR1
 !  ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !  ------------------------------------------------------------------

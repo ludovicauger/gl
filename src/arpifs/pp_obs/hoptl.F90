@@ -103,6 +103,7 @@ SUBROUTINE HOPTL(KDLEN,KDBDY,KSET,KHORIZ)
 !     S.Saarinen      16/08/06 : More vectorization by use of MBODYJOBS
 !     D. Salmond      06/01/08 : 4D-Var rain assimilation
 !     R. El Khatib & NEC 01-Aug-2006 Vectorization
+!     C. Payan        2006/03/23 : status passive for bodies not used (if .not.lecmwf)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -237,7 +238,8 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
 REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) ::&
  & ZUF_2D ,ZVF_2D ,ZTF_2D ,ZQF_2D ,ZO3F_2D ,ZCLWF_2D ,ZCIWF_2D ,ZCCF_2D 
 REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) ::&
- & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D
+ & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,&
+ & ZCSWF5_2D,ZCRWF5_2D,ZCGWF5_2D
 
 
 !   Cp  R and  Kappa, at observation points
@@ -359,6 +361,7 @@ END INTERFACE
 #include "rtl_hop_1d_tl.intfb.h"
 #include "rtl_hop_2d_tl.intfb.h"
 #include "setran.intfb.h"
+#include "dopplsim_tl.intfb.h"
 
 #include "fcobs.h"
 
@@ -470,6 +473,7 @@ IF (KHORIZ > 1) THEN
    & ZPRESH5_2D,ZPRESF5_2D,ZGEOPH5_2D,ZGEOPF5_2D,&
    & ZPXP5_2D,ZPXPD5_2D,ZPXZ5_2D,ZPXZD5_2D,ZCP5_2D,ZRF5_2D,ZKAP5_2D,&
    & ZUF5_2D,ZVF5_2D,ZTF5_2D,ZQF5_2D,ZO3F5_2D,ZCLWF5_2D,ZCIWF5_2D,ZCCF5_2D,&
+   & ZCSWF5_2D,ZCRWF5_2D,ZCGWF5_2D,&
    & ZTSTAR5_2D,ZT05_2D,ZDELP5_2D,ZRDELP5_2D,ZLNPR5_2D,ZALPH5_2D,ZRTGR5_2D,&
    & ZRPRE5_2D,ZRPP5_2D)  
 
@@ -640,7 +644,9 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
   IF(NOTVAR(IVARL(JVNM),IOBSTYPE) == -1) then
     if (.NOT.LECMWF) then
       do IBODY=1,MLNKH2B(ILEN+1)-1
-        ROBODY(IBODY,MDBDSTA) = ZCHSTAT_PASSIVE(ROBODY(IBODY,MDBDSTA))
+        IF (ROBODY(IBODY,MDBVNM) == IIVNM) THEN
+          ROBODY(IBODY,MDBDSTA) = ZCHSTAT_PASSIVE(ROBODY(IBODY,MDBDSTA))
+        ENDIF
       enddo
     endif
     CYCLE VNM_LOOP
@@ -1098,6 +1104,11 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
     &                   ZPRESH,ZGEOPH,ZTF,ZQF,ZOROGOB,ZVPOBS5,&
     &                   IDF,ZXPP,&
     &                   ZPRESH5,ZGEOPH5,ZTF5,ZQF5,ZVPOBS)
+
+!*           4.5.10 Radar doppler wind
+  ELSEIF(CLV(JVNM) == 'DOW') THEN
+    CALL DOPPLSIM_TL(KDLEN,KDBDY,ILEN,IMXCOUNT,ICOUNT,IPNLV,ZUF,ZVF,&
+    &   ZGEOPH5,IDF,ZXPP)
 
   ENDIF
 

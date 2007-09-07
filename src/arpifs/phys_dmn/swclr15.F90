@@ -47,6 +47,8 @@ SUBROUTINE SWCLR15 ( KIDIA , KFDIA , KLON , KLEV, KAER, KNU,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       19-12-2005 Sulfate aerosols (Hu Rong Ming)
+!        A.Alias       08-01-2007 A.Grini,O.Thouron (JFGueremy) optical parameters
+!                      for aerosols and Rayleigh, aerosols overlapping
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -95,6 +97,7 @@ REAL(KIND=JPRB) :: ZC0I(KLON,KLEV+1)&
  & , ZTR(KLON,2,KLEV+1)  
 
 INTEGER(KIND=JPIM) :: IKL, JA, JAE, JAJ, JK, JKL, JKLP1, JKM1, JL
+INTEGER(KIND=JPIM) :: INOVLP15
 
 REAL(KIND=JPRB) :: ZBMU0, ZBMU1, ZCORAE, ZDEN, ZDEN1, ZFACOA,&
  & ZFF, ZGAP, ZGAR, ZMU1, ZMUE, ZRATIO, ZRE11, &
@@ -107,6 +110,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                --------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SWCLR15',0,ZHOOK_HANDLE)
+! Bug fix INOVLP15=3 random overlapping for aerosols
+INOVLP15=3
 DO JK = 1 , KLEV+1
   DO JA = 1 , 6
     DO JL = KIDIA,KFDIA
@@ -138,7 +143,8 @@ DO JK = 1 , KLEV
       PCGAZ(JL,JK)=PCGAZ(JL,JK)/PPIZAZ(JL,JK)
       PPIZAZ(JL,JK)=PPIZAZ(JL,JK)/PTAUAZ(JL,JK)
       ZTRAY = PRAYL(JL) * PDSIG(JL,JK)
-      ZRATIO = ZTRAY / (ZTRAY + PTAUAZ(JL,JK))
+      !-- bug-fix: ZRATIO must be defined from the transformed value of optical thickness
+      ZRATIO=ZTRAY/(ZTRAY + PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF))
       ZGAR = PCGAZ(JL,JK)
       ZFF = ZGAR * ZGAR
       PTAUAZ(JL,JK)=ZTRAY+PTAUAZ(JL,JK)*(1.0_JPRB-PPIZAZ(JL,JK)*ZFF)
@@ -174,18 +180,18 @@ DO JL = KIDIA,KFDIA
   ZR21(JL) = EXP(-ZCORAE   )
   ZSS0(JL) = 1.0_JPRB-ZR21(JL)
 
-  IF (NOVLP15 == 1) THEN
+  IF (INOVLP15 == 1) THEN
 !* maximum-random      
     ZCLEAR(JL) = ZCLEAR(JL)&
      & *(1.0_JPRB-MAX(ZSS0(JL),ZSCAT(JL)))&
      & /(1.0_JPRB-MIN(ZSCAT(JL),1.0_JPRB-REPSEC15))  
     ZC0I(JL,JKL) = 1.0_JPRB - ZCLEAR(JL)
     ZSCAT(JL) = ZSS0(JL)
-  ELSEIF (NOVLP15 == 2) THEN
+  ELSEIF (INOVLP15 == 2) THEN
 !* maximum
     ZSCAT(JL) = MAX( ZSS0(JL) , ZSCAT(JL) )
     ZC0I(JL,JKL) = ZSCAT(JL)
-  ELSEIF (NOVLP15 == 3) THEN
+  ELSEIF (INOVLP15 == 3) THEN
 !* random
     ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-ZSS0(JL))
     ZSCAT(JL) = 1.0_JPRB - ZCLEAR(JL)
@@ -202,18 +208,18 @@ DO JK = 2 , KLEV
     ZR21(JL) = EXP(-ZCORAE   )
     ZSS0(JL) = 1.0_JPRB-ZR21(JL)
 
-    IF (NOVLP15 == 1) THEN
+    IF (INOVLP15 == 1) THEN
 !* maximum-random      
       ZCLEAR(JL) = ZCLEAR(JL)&
        & *(1.0_JPRB-MAX(ZSS0(JL),ZSCAT(JL)))&
        & /(1.0_JPRB-MIN(ZSCAT(JL),1.0_JPRB-REPSEC15))  
       ZC0I(JL,JKL) = 1.0_JPRB - ZCLEAR(JL)
       ZSCAT(JL) = ZSS0(JL)
-    ELSEIF (NOVLP15 == 2) THEN
+    ELSEIF (INOVLP15 == 2) THEN
 !* maximum
       ZSCAT(JL) = MAX( ZSS0(JL) , ZSCAT(JL) )
       ZC0I(JL,JKL) = ZSCAT(JL)
-    ELSEIF (NOVLP15 == 3) THEN
+    ELSEIF (INOVLP15 == 3) THEN
 !* random
       ZCLEAR(JL)=ZCLEAR(JL)*(1.0_JPRB-ZSS0(JL))
       ZSCAT(JL) = 1.0_JPRB - ZCLEAR(JL)

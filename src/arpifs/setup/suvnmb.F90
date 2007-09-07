@@ -27,10 +27,12 @@ SUBROUTINE SUVNMB(KOUT)
 !     See also : ifs/module/pardimo.F90 for JPNUMV (defines JPMXVAR)
 !          and   odb/ddl/varno.h for variable numbering in ECMA/CCMA-ODB
 !     Modified : Eric Wattrelot 04/09/27 Add variable VARNO for reflectivity
-!                David Tan    14-Mar-05    Add HLS wind (Doppler wind lidar)
-!                A. Benedetti 14-Mar-05    Add aerosol optical depth
-!                Antje Dethof 09-May-05 Add GRG variables
-!                A. Benedetti 06-Sep-06    Add other aerosol-related observations
+!                David Tan    14-Mar-05  Add HLS wind (Doppler wind lidar)
+!                A. Benedetti 14-Mar-05  Add aerosol optical depth
+!                Antje Dethof 09-May-05  Add GRG variables
+!                A. Benedetti 06-Sep-06  Add other aerosol-related observations
+!                H. Hersbach  08-Dec-06  Add soil moisture
+!                Frank GUILLAUME 18/01/07  Add radar radial velocity
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
-NOVARIB     =  84
+NOVARIB     =  89
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -373,7 +375,7 @@ NVNUMB( 76) = 162
 
 NVNUMB( 77) = 187
 
-!*          1.77 Aerosol optical depth at 0.55 microns (AOD)
+!*          1.78 Aerosol optical depth at 0.55 microns (AOD)
 
 NVNUMB( 78) = 174 
 
@@ -400,10 +402,21 @@ NVNUMB( 86) = 176
 
 NVNUMB( 87) = 177
 
-!*          1.87 Aerosol optical depth multi-channel (ODA)
+!*          1.88 Aerosol optical depth multi-channel (ODA)
 
 NVNUMB( 88) = 178
 
+!*          1.89  Radar doppler wind
+
+NVNUMB( 89) = 195
+
+!*          1.90 Normalized Soil Moisture (1-100%)
+
+NVNUMB( 90) = 179
+
+!*          1.91 Soil Moisture
+
+NVNUMB( 91) = 180
 
 !*
 !-----------------------------------------------------------------------

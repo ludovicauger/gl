@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV)
+      SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF)
 !     ######################################################
 !
 !!****  *GET_VAR_NATURE_n* - routine to get variables defined only over nature
@@ -36,7 +36,7 @@
 USE MODI_GET_LUOUT
 USE MODD_SURF_PAR,    ONLY   : XUNDEF
 !
-USE MODD_DIAG_ISBA_n,      ONLY   : XAVG_QS, LSURF_VARS
+USE MODD_DIAG_ISBA_n,      ONLY   : XAVG_QS, LSURF_VARS, XAVG_Z0EFF, LCOEF
 USE MODD_DIAG_MISC_ISBA_n, ONLY   : XAVG_PSNG, XAVG_PSNV, LSURF_MISC_BUDGET
 !
 IMPLICIT NONE
@@ -49,6 +49,7 @@ INTEGER,              INTENT(IN)     :: KI      ! Number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNG    ! snow fraction over ground
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PSNV    ! snow fraction over vegetation
+REAL, DIMENSION(KI),  INTENT(OUT)    :: PZ0EFF  ! effective roughness length (z0v+z0rel)
 !
 !
 !*       0.2   Declarations of local variables
@@ -73,6 +74,12 @@ IF (LSURF_MISC_BUDGET) THEN
         PSNG     = XUNDEF      
         PSNV     = XUNDEF      
 ENDIF           
+!
+IF (LCOEF) THEN
+   PZ0EFF   = XAVG_Z0EFF
+ELSE
+   PZ0EFF   = XUNDEF
+ENDIF
 !
 !==============================================================================
 !

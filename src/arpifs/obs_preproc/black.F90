@@ -50,6 +50,7 @@ SUBROUTINE BLACK(KSET,KLEN)
 !     05/03/23  M. Szyndel: Add MTSAT and FY-2
 !     06/04/06  S.Healy: Changes for GPSRO blacklisting
 !     06/08/21  S.Healy: use of retrtype for screening rising occs and "non-nominal" data 
+!     07/03/07  P.Poli: blacklisting for GPSRO at MF uses RETRTYPE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,6 +75,7 @@ USE YOMTVRAD , ONLY : MXSENSOR ,MSENSOR_HIRS,MSENSOR_MSU,&
  & MSENSOR_MSG,MSENSOR_MTSATIMG,MSENSOR_VISSR
 USE YOMDB
 USE GOMS , ONLY : YGOMS,YGOMEC
+USE YOMOBS, ONLY : LSLRW10
 
 IMPLICIT NONE
 
@@ -244,14 +246,18 @@ REPORT_LOOP: DO JOBS = 1,KLEN
   IF(IOBTYP == NSATOB) THEN
     IRETRT = SATHDR(JOBS,MDBSBCMM)
   ELSEIF (IOBTYP == NLIMB .AND. ICDTYP == NGPSRO) THEN  
-! gpsro retrieval type
-    IRETRT_TMP = ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR)
-! default    
-    IRETRT = 0
-! if rising occ set IRETRT=1
-    IF (BTEST(IRETRT_TMP,13)) IRETRT=1
-! "non-nominal" bending angle or phase data        
-    IF (BTEST(IRETRT_TMP,11) .OR. BTEST(IRETRT_TMP,12)) IRETRT=2        
+    IF (LECMWF) THEN
+    ! gpsro retrieval type
+       IRETRT_TMP = ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR)
+    ! default    
+       IRETRT = 0
+    ! if rising occ set IRETRT=1
+       IF (BTEST(IRETRT_TMP,13)) IRETRT=1
+    ! "non-nominal" bending angle or phase data        
+       IF (BTEST(IRETRT_TMP,11) .OR. BTEST(IRETRT_TMP,12)) IRETRT=2        
+    ELSE
+       IRETRT = ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR)
+    ENDIF
   ELSE 
     IRETRT = NMDI
   ENDIF
@@ -397,6 +403,15 @@ REPORT_LOOP: DO JOBS = 1,KLEN
       ZDATA(33) = ROBHDR(JOBS,MDB1BCP3A) - Z_PRED_SST
     ENDIF
   ENDIF
+!           10m winds rejections
+  IF ((.NOT.LECMWF).AND.(IOBTYP == NSYNOP)) THEN
+      IF (LSLRW10) THEN
+        ZDATA(33) = 1.0_JPRB
+      ELSE
+        ZDATA(33) = 0.0_JPRB
+      END IF
+  ENDIF
+
 
 !           3.15  MODEL OROGRAPHY
 
@@ -539,7 +554,7 @@ REPORT_LOOP: DO JOBS = 1,KLEN
     ZPRL = ROBODY(JBODY,MDBPRL)
     IF(IVCO == 1) ZPRL = 0.01_JPRB*ZPRL
     IF(IVCO == 2) THEN
-      IF(ZPRL /= 0) ZPRL = ZPRL/RG
+      IF(ZPRL /= 0 .AND. IOBTYP /= NLIMB .AND. ICDTYP /= NGPSRO) ZPRL = ZPRL/RG
     ENDIF
     ZDATA(NBHEAD+ 4) = ZPRL
 

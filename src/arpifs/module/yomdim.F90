@@ -49,8 +49,6 @@ SAVE
 ! NPROME : working dimension for ECMWF physics computations
 ! NPROMM : working dimension for DMN   physics computations
 ! NPROMNH: working dimension for non hydrostatic
-! NPROMNH_GWADV: working dimension for non hydrostatic (arrays used only
-!          when LGWADV=T)
 ! NPROMP : working dimension for physics computations
 ! NPROMV : working dimension for variational gridpoint fields
 ! NPROMVC: working dimension for some additional grid-point arrays
@@ -90,7 +88,6 @@ INTEGER(KIND=JPIM) :: NPROMC
 INTEGER(KIND=JPIM) :: NPROME
 INTEGER(KIND=JPIM) :: NPROMM
 INTEGER(KIND=JPIM) :: NPROMNH
-INTEGER(KIND=JPIM) :: NPROMNH_GWADV 
 INTEGER(KIND=JPIM) :: NPROMP
 INTEGER(KIND=JPIM) :: NPROMV
 INTEGER(KIND=JPIM) :: NPROMVC

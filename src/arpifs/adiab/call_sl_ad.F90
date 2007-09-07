@@ -38,7 +38,6 @@ USE YOMGMV   , ONLY : YT1
 
 USE YOMOML 
 
-#ifdef DOC
 !**** *CALL_SL_AD* - Semi-Lagrangian Interpolation AD
 
 !     Purpose.
@@ -81,9 +80,8 @@ USE YOMOML
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 05-02-02 by C. Temperton: streamlining.
 !        D.Salmond     08-Feb-2005 New versions of LAPINEAAD+LAPINEBAD
-!        F.Vana        02-Jun-2006 ZOUT5 field for plane geometry
+!        F.Vana        08-Jan-2007 plane geometry extension
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -132,6 +130,7 @@ REAL(KIND=JPRB) :: ZLAT5 (NPROMA,NFLEVG,NITMP,KGPBLKS)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IL0(:,:,:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILH0(:,:,:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDEP(:,:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZDLO(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZDLAT(:,:,:)
@@ -187,6 +186,7 @@ IF (LHOOK) CALL DR_HOOK('CALL_SL_AD',0,ZHOOK_HANDLE)
 
 ALLOCATE(IL0(NPROMA,NFLEVG,0:3,NITMP,KGPBLKS))
 ALLOCATE(ILH0(NPROMA,NFLEVG,0:3,KGPBLKS))
+ALLOCATE(IDEP(NPROMA,NFLEVG,NITMP,KGPBLKS))
 
 ALLOCATE(ZDLO(NPROMA,NFLEVG,0:3,KGPBLKS))
 ALLOCATE(ZDLAT(NPROMA,NFLEVG,KGPBLKS))
@@ -307,7 +307,7 @@ DO ISTGLO=1,KGPTOT,NPROMA
    & ZDVER5(1,1,1,IBL),ZVINTW5(1,1,2,IBL),&
    & ZCOSCO5(1,1,1,IBL),ZSINCO5(1,1,1,IBL),&
    & ZCOPHI5(1,1,1,IBL),ZSINLA5(1,1,1,IBL),&
-   & ZLEV5(1,1,1,IBL),ZOUT5(1,1,1,IBL),&
+   & ZLEV5(1,1,1,IBL),ZOUT5(1,1,1,IBL),IDEP(1,1,1,IBL),&
    & .TRUE.,&
    & 'LAPINEA5')  
 ENDDO
@@ -393,7 +393,7 @@ DO ISTGLO=1,KGPTOT,NPROMA
    & ZLEV(1,1,IBL),&
 ! -----------------------------------------------------------------------
    & ZDLO5(1,1,0,NITMP,IBL),ZDLAT5(1,1,NITMP,IBL),ZCLA5(1,1,2,IBL),&
-   & ZDVER5(1,1,NITMP,IBL),ZVINTW5(1,1,2,IBL),&
+   & ZDVER5(1,1,NITMP,IBL),ZVINTW5(1,1,2,IBL),IDEP(1,1,NITMP,IBL),&
 ! -----------------------------------------------------------------------
    & ILOCK,&
    & 'LAPINEBAD')  
@@ -442,9 +442,9 @@ DO ISTGLO=1,KGPTOT,NPROMA
    & ZDLO5(1,1,0,1,IBL),ZDLAT5(1,1,1,IBL),ZDVER5(1,1,1,IBL),&
    & ZCOSCO5(1,1,1,IBL),ZSINCO5(1,1,1,IBL),&
    & ZCOPHI5(1,1,1,IBL),ZSINLA5(1,1,1,IBL),&
-   & ZLEV5(1,1,1,IBL),&
+   & ZLEV5(1,1,1,IBL),ZOUT5(1,1,1,IBL),&
 ! -----------------------------------------------------------------------
-   & ZUF5(1,1,1,IBL),ZVF5(1,1,1,IBL),ZWF5(1,1,1,IBL),&
+   & ZUF5(1,1,1,IBL),ZVF5(1,1,1,IBL),ZWF5(1,1,1,IBL),IDEP(1,1,1,IBL),&
    & ILOCK,&
    & 'LAPINEAAD')  
 
@@ -501,6 +501,7 @@ ENDIF
 DEALLOCATE(ZDLO)
 DEALLOCATE(IL0)
 DEALLOCATE(ILH0)
+DEALLOCATE(IDEP)
 DEALLOCATE(ZDLAT)
 DEALLOCATE(ZCLA)
 DEALLOCATE(ZDVER)

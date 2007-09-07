@@ -39,7 +39,9 @@ SUBROUTINE COUPLING_DST_n(  &
 
   !AUTHOR
   !-------
-  !ALF GRINI <alf.grini@cnrm.meteo.fr> Spring 2005
+  !ALF GRINI <alf.grini@cnrm.meteo.fr>  2005
+  ! Modification P. Tulet introduce friction velocity for mode repartition upon 
+  ! Alfaro et al, 1998 (Geo. Res. Lett.)
 
   USE MODD_CSTS, ONLY :            &
        XRD                    ![J/K/kg] The universal gas constant
@@ -145,6 +147,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_ZREF(:)       ![m] reference height for wind
   REAL, ALLOCATABLE   :: ZP_Z0_EROD(:)    ![m] roughness length for erodible surface
   REAL, ALLOCATABLE   :: ZP_Z0H_WITH_SNOW(:) ![frc] Z0 heat with snow
+  REAL, ALLOCATABLE   :: ZP_MSS_FRC_SRC(:,:)![%] dust mode fraction of emitted mass 
 
   INTEGER             :: JMODE            !Counter for dust modes
 
@@ -281,10 +284,77 @@ SUBROUTINE COUPLING_DST_n(  &
           ,NSIZE_PATCH_DST(JVEG,KPATCH)   & !I [nbr] number of points for which we do calculation
           )
 
+    IF (CEMISPARAM == 'EXPLI') THEN
+     ! Compute modes mass fraction of emitted dust upon Alfaro et al. 1998
+      ZP_MSS_FRC_SRC(:,:) = 0.
+
+      ! Case of u* < 35E-2 m/s
+      ! only coarse mode is activated 
+      ! mode 1 = 0
+      ! mode 2 = 0
+      ! mode 3 = 100
+      WHERE (ZP_USTAR(:) < 35E-2)
+        ZP_MSS_FRC_SRC(:,3) = 1.
+      ENDWHERE
+      ! Case of  35E-2 m/s < u* < 42E-2 m/s
+      !  0 % < mode 1 < 1 %
+      !  0 % < mode 2 < 36 %
+      !  63 % < mode 3 < 100 %
+      WHERE ((ZP_USTAR(:) >= 35E-2).AND.(ZP_USTAR(:) < 42E-2))
+          ZP_MSS_FRC_SRC(:,1)  = &
+          0.01 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+          ZP_MSS_FRC_SRC(:,2)  = &
+          0.36 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+          ZP_MSS_FRC_SRC(:,3)  = &
+          1. - (1. - 0.63) * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+      ENDWHERE
+      ! Case of  42E-2 m/s < u* < 50E-2 m/s
+      !  1 % < mode 1 < 8 %
+      !  36 % < mode 2 < 43 %
+      !  49 % < mode 3 < 63 %
+      WHERE ((ZP_USTAR(:) >= 42E-2).AND.(ZP_USTAR(:) < 50E-2))
+          ZP_MSS_FRC_SRC(:,1)  = &
+          0.01 + (0.08 - 0.01) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+          ZP_MSS_FRC_SRC(:,2)  = &
+          0.36 + (0.43 - 0.36) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+          ZP_MSS_FRC_SRC(:,3)  = &
+          0.63 - (0.63 - 0.49) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+      ENDWHERE
+      ! Case of  50E-2 m/s < u* < 66E-2 m/s
+      !  8 % < mode 1 < 15 %
+      !  43 % < mode 2 < 76 %
+      !  9  % < mode 3 < 49 %
+      WHERE ((ZP_USTAR(:) >= 50E-2).AND.(ZP_USTAR(:) < 66E-2))
+          ZP_MSS_FRC_SRC(:,1)  = &
+          0.08 + (0.15 - 0.08) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+          ZP_MSS_FRC_SRC(:,2)  = &
+          0.43 + (0.76 - 0.43) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+          ZP_MSS_FRC_SRC(:,3)  = &
+          0.49 - (0.49 - 0.09) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+      ENDWHERE
+      ! Case of  u* > 66E-2 m/s 
+      !   mode 1 = 15 %
+      !   mode 2 = 76 %
+      !   mode 3 = 9 %
+      WHERE (ZP_USTAR(:) >= 66E-2)
+          ZP_MSS_FRC_SRC(:,1)  = 0.15
+          ZP_MSS_FRC_SRC(:,2)  = 0.76
+          ZP_MSS_FRC_SRC(:,3)  = 0.09
+      ENDWHERE
+
+    
+     DO JMODE=1,NDSTMDE
+       ! New from Alfaro
+        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
+           *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode
+     ENDDO
+    ELSE
+       ! Alf parameterization
      DO JMODE=1,NDSTMDE
         ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
-             *XMSS_FRC_SRC(JMODE)             !Fraction of dust going to each mode
+           *XMSS_FRC_SRC(JMODE)             !Fraction of dust going to each mode
      ENDDO
+    END IF
 
      !Transfer the fluxes to each tile
      CALL UNPACK_ISBA_DST(                   &
@@ -364,6 +434,7 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_ZREF(KSIZE))         ! [m] reference height for wind
       ALLOCATE (ZP_Z0_EROD(KSIZE))      ! [m] roughness length of erodible surface
       ALLOCATE (ZP_Z0H_WITH_SNOW(KSIZE))! [-] roughness length for heat with snow
+      ALLOCATE (ZP_MSS_FRC_SRC((KSIZE),NDSTMDE))  ! [%] dust mode mass fraction
 
       DO JJ=1,KSIZE
          !ZP_CD        =             !Don't assign, output from DRAG
@@ -491,6 +562,7 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_ZREF)         ! [m] reference height for wind
       DEALLOCATE (ZP_Z0_EROD)      ! [m] roughness length of erodible surface
       DEALLOCATE (ZP_Z0H_WITH_SNOW)! [-] roughness length for heat with snow
+      DEALLOCATE (ZP_MSS_FRC_SRC)! [-] roughness length for heat with snow
 
     END SUBROUTINE UNPACK_ISBA_DST
 

@@ -27,6 +27,11 @@ C                                    de GRIBEX, partie reelle;
 C                KSEC4  (Sortie) ==> Image des parametres de la section 4
 C                                    de GRIBEX, partie entiere;
 C*
+C     Modifications
+C     -------------
+C        R. El Ouaraini: 03-Oct-06 introduction du new EGGX pour tester ERPK
+C
+C
 C
       USE FAMODU   , ONLY : LISEC1   ,LISEC2   ,LISC2F   ,NCOGRIF
      S                     ,NSEC1    ,NSEC2SP  ,NSEC2GG  ,NSEC2LL
@@ -60,6 +65,8 @@ C     0.  -  CONTROLES ET INITIALISATIONS PREALABLES
 C-----------------------------------------------------------------------
 C
 C  Controle de la bonne initialisation de la date
+C
+C
       IF (LCREAF(KRANG)) THEN
         KREP=-85
         GOTO 1001
@@ -98,7 +105,7 @@ C  Element 1: version number of code table 2
       KSEC1(1) = INIPAR(1)
 C  Element 6: parameter indicator
       KSEC1(6) = INIPAR(2)
-      IF (INIPAR(2).LT.0.OR.INIPAR(2).GT.254) THEN
+      IF (INIPAR(2).LT.0.OR.INIPAR(2).GT.254.AND.LFAMOP) THEN
         PRINT *,'----------------------------------------------------'
         PRINT *,'    FAINIG: warning, parameter indicator not defined'
         PRINT *,'for: ',CDPREF,'  ',CDSUFF,'. Set to 255, by default'
@@ -157,6 +164,8 @@ C  n'est pas pris en compte dans GRIBEX.
           KSEC2(1:22)=NSEC2AL(1:22,IRANGC)
           KSEC2(23:21+MTRONC(IRANGC))=NSC2ALF(1:MTRONC(IRANGC)-1,KRANG)
         ELSE
+        IF (SINLAT(1,IRANGC) .GE. 0) THEN
+C Old EGGX
           IF (SINLAT(10,IRANGC).LT.0) THEN
 C  Parametre de projection negatif, donc pas de projection
 C  La grille de ce cadre est une grille lat-lon reguliere
@@ -167,6 +176,14 @@ C  La grille de ce cadre est donc du type Lambert conforme
 C  (cas general de la grille Aladin)
             KSEC2(1:22)=NSEC2LA(1:22,IRANGC)
           ENDIF
+      ELSE
+C New EGGX
+          IF (SINLAT(2,IRANGC).LT.0) THEN
+            KSEC2(1:22)=NSEC2LL(1:22,IRANGC)
+          ELSE
+            KSEC2(1:22)=NSEC2LA(1:22,IRANGC)
+          ENDIF
+        ENDIF
         ENDIF
       ELSE
         IF (LDCOSP) THEN

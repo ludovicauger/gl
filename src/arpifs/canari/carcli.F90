@@ -16,22 +16,22 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : CNMEXP
 USE YOMCST   , ONLY : RDAY
+USE YOMDIM   , ONLY : NDGLG
 USE YOMPHY   , ONLY : LSOLV
 USE YOMRIP   , ONLY : NINDAT
-USE YOMSP    , ONLY : SPOR
 
 IMPLICIT NONE
 
 CHARACTER (LEN = 13) ::  CLCLIM
 
-INTEGER(KIND=JPIM) :: IJOUR
+INTEGER(KIND=JPIM) :: IJOUR,IDEB,IFIN
 
-LOGICAL :: LLEX, LLFIRST, LLINOR, LLSPOR
+LOGICAL :: LLEX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcttim.h"
 
-#include "sugridf.intfb.h"
+#include "sugridvadm.intfb.h"
 
 !****-------------------------------------------------------------------
 
@@ -67,10 +67,9 @@ ENDIF
 WRITE(UNIT=NULOUT,FMT='(&
  & '' MISE A JOUR DES CHAMPS DESCRIPTIFS DE LA VEGETATION'',/,&
  & '' ---------------------------------------------------'')')  
-LLFIRST=.FALSE.
-LLINOR=.FALSE.
-LLSPOR=.FALSE.
-CALL SUGRIDF(LLFIRST,6,SPOR,LLINOR,LLSPOR)
+IDEB=1
+IFIN=NDGLG
+CALL SUGRIDVADM(IDEB,IFIN)
 WRITE(UNIT=NULOUT,FMT='('' Mise a jour terminee '',/)')
 
 !****-------------------------------------------------------------------

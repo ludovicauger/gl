@@ -137,7 +137,7 @@ END INTERFACE
 #include "sugridu.intfb.h"
 #include "suspec.intfb.h"
 #include "specrtdm.intfb.h"
-
+#include "especrt.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECGES',0,ZHOOK_HANDLE)
@@ -234,8 +234,13 @@ IF (.NOT. LTRAJHR_ALTI ) THEN
         ENDIF
       ENDIF
     ENDDO
-    CALL SPECRTDM(KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q, &
-     & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=ZGP7Q,PGP7I=ZGP7I,PGP7L=ZGP7L)
+    IF (LELAM) THEN
+        CALL ESPECRT(KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q, &
+         & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=ZGP7Q,PGP7I=ZGP7I,PGP7L=ZGP7L)
+    ELSE
+        CALL SPECRTDM(KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q, &
+         & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=ZGP7Q,PGP7I=ZGP7I,PGP7L=ZGP7L)
+    ENDIF
      DEALLOCATE(ZSP7Q)
      DEALLOCATE(ZSP7I)
      DEALLOCATE(ZSP7L)

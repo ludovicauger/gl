@@ -4,7 +4,7 @@
                       PTHLM,PRM,PTHVREF,                            &
                       PLOCPEXNM,PATHETA,PAMOIST,PSRCM,PPHI3,PPSI3,  &
                       PWM,PSVM,                                     &
-                      PTKEM,PLM,PLEPS,PPSI_SV,PFRAC_ICE             )
+                      PTKEM,PLM,PLEPS,PPSI_SV                       )
 !     ###############################################################
 !
 !
@@ -91,7 +91,6 @@ REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLM          ! Turb. mixing length
 REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PLEPS        ! dissipative length   
 REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PPSI_SV      ! Inv.Turb.Sch.for scalars
                             ! cumulated sources for the prognostic variables
-REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PFRAC_ICE    ! ri fraction of rc+ri
 !
 !
 !
@@ -130,12 +129,7 @@ DO JSV=1,NSV
   !
   IF (LLES_CALL) THEN
     ! approximation: diagnosed explicitely (without implicit term)
-    IF (KRRL>=1 .AND. KRRI>=1) THEN
-      ZA(:,:,:)   =  ETHETA(KRR,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM,PFRAC_ICE)
-    ELSE
-      ZA(:,:,:)   =  ETHETA(KRR,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM)
-    END IF
-    ZA(:,:,:)   =  ETHETA(KRR,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM)
+    ZA(:,:,:)   =  ETHETA(KRR,KRRI,PTHLM,PRM,PLOCPEXNM,PATHETA,PSRCM)
     ZFLXZ(:,:,:)= ( XCSHF * PPHI3 + XCHF * PPSI_SV(:,:,:,JSV) )              &
                   *  GZ_M_W(PTHLM,PDZZ) * GZ_M_W(PSVM(:,:,:,JSV),PDZZ)
     ZFLXZ(:,:,:)= PLM * PLEPS / (2.*ZCTSVD) * MZF(ZFLXZ)
@@ -143,11 +137,7 @@ DO JSV=1,NSV
     CALL LES_MEAN_SUBGRID( -XG/PTHVREF/3.*ZA*ZFLXZ, X_LES_SUBGRID_SvPz(:,:,:,JSV), .TRUE.)
     !
     IF (KRR>=1) THEN
-      IF (KRRL>=1 .AND. KRRI>=1) THEN
-        ZA(:,:,:)   =  EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM,PFRAC_ICE)
-      ELSE
-        ZA(:,:,:)   =  EMOIST(KRR,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM)
-      END IF
+      ZA(:,:,:)   =  EMOIST(KRR,KRRI,PTHLM,PRM,PLOCPEXNM,PAMOIST,PSRCM)
       ZFLXZ(:,:,:)= ( XCHF * PPSI3 + XCHF * PPSI_SV(:,:,:,JSV) )             &
                     *  GZ_M_W(PRM(:,:,:,1),PDZZ) * GZ_M_W(PSVM(:,:,:,JSV),PDZZ)
       ZFLXZ(:,:,:)= PLM * PLEPS / (2.*ZCQSVD) * MZF(ZFLXZ)

@@ -46,6 +46,29 @@ END
 
 !=====================================================================
 
+SUBROUTINE UVCOM(zdd,zff,zuu,zvv)
+
+USE PARKIND1  ,ONLY : JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE ,ONLY : RADIANS
+
+implicit none
+
+REAL(KIND=JPRB), INTENT(IN) :: zdd,zff
+REAL(KIND=JPRB), INTENT(OUT) :: zuu,zvv
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+IF (LHOOK) CALL DR_HOOK('UVCOM',0,ZHOOK_HANDLE)
+
+zuu = -zff * sin(zdd*RADIANS)
+zvv = -zff * cos(zdd*RADIANS)
+
+IF (LHOOK) CALL DR_HOOK('UVCOM',1,ZHOOK_HANDLE)
+RETURN
+END
+
+!=====================================================================
+
 SUBROUTINE bator_verifdate(kdate,kerr)
 
 USE BATOR_MODULE
@@ -97,6 +120,38 @@ ktdate(6)=mod(kheure,100)          ! secondes
 
 IF (LHOOK) CALL DR_HOOK('BATOR_FORMDATE',1,ZHOOK_HANDLE)
 END SUBROUTINE bator_formdate
+
+!=====================================================================
+
+SUBROUTINE bator_ctrltab(ktabref,ktabverif,kerr)
+
+USE PARKIND1  ,ONLY : JPIM ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK ,DR_HOOK
+USE BATOR_MODULE
+ 
+implicit none
+INTEGER(KIND=JPIM) ,DIMENSION(:) ,INTENT(IN) :: ktabref ,ktabverif
+INTEGER(KIND=JPIM) ,INTENT(OUT) :: kerr
+INTEGER(KIND=JPIM) :: j
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+IF (LHOOK) CALL DR_HOOK('BATOR_CTRLTAB',0,ZHOOK_HANDLE)
+
+kerr=1
+
+! test taille ktabverif
+if ( size(ktabverif) < size(ktabref) ) goto 111
+
+! test valeurs ktilst
+verif_valeurs : do j=1,size(ktabref)  ! controle du type de codage
+      if (ktabverif(j) /= ktabref(j)) goto 111
+enddo verif_valeurs
+! ok pas d'erreur
+kerr=0
+
+111 continue
+IF (LHOOK) CALL DR_HOOK('BATOR_CTRLTAB',1,ZHOOK_HANDLE)
+RETURN
+END SUBROUTINE bator_ctrltab
 
 !=================================================================
 !**** *BATOR_LAMFLAG* - Select C+I observations and flag them

@@ -60,6 +60,8 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_cpt
  INTEGER(KIND=JPIM)   :: g_tsts
  INTEGER(KIND=JPIM)   :: g_bend_angle
+ INTEGER(KIND=JPIM)   :: g_nsoilm
+ INTEGER(KIND=JPIM)   :: g_soilm
 
 contains 
 
@@ -124,6 +126,8 @@ g_tsts=ODB_getval(h,'$tsts')
 g_vv=ODB_getval(h,'$vv')
 g_apdss=ODB_getval(h,'$apdss')
 g_bend_angle=ODB_getval(h,'$bend_angle')
+g_nsoilm=ODB_getval(h,'$nsoilm')
+g_soilm=ODB_getval(h,'$soilm')
 
 return
 

@@ -39,6 +39,7 @@ SUBROUTINE SUNUD(KULOUT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        A.Alias       31-Oct-2006 Modified setup of LNUDST(=LNUDG, even if XNUDST=0.0)
+!        A.Alias       07-Mar-2007 nudging with wavenumber-variable coefficients(M.Deque)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +54,8 @@ USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,NTOTFNUDG,LNUDG    ,LNUDDI   ,&
  & XNUDST   ,XNUDSV   ,XNUDTE   ,XNUDVO   ,&
  & LNDRIV   ,LWNUDG   ,&
  & LNUDTG   ,LNUDQG   ,LNUDUG   ,LNUDVG   ,LNUDPG   ,&
- & XNUDTG   ,XNUDQG   ,XNUDUG   ,XNUDVG   ,XNUDPG   ,XNUVERT  
+ & XNUDTG   ,XNUDQG   ,XNUDUG   ,XNUDVG   ,XNUDPG   ,XNUVERT,&
+ & NSPNU1, NSPNU2
 
 !      ----------------------------------------------------------------
 
@@ -91,6 +93,8 @@ LWNUDG =.FALSE.
 LNDRIV =.FALSE.
 NFNUDG=0
 NTNUDG=1
+NSPNU1=998
+NSPNU2=999
 XNUDTE =0._JPRB
 XNUDSH =0._JPRB
 XNUDDI =0._JPRB
@@ -191,6 +195,7 @@ WRITE(UNIT=KULOUT,FMT='(&
  & LNUDTG,LNUDQG,LNUDUG,LNUDVG,LNUDPG  
 WRITE(UNIT=KULOUT,FMT='('' XNUVERT ='')')
 WRITE(UNIT=KULOUT,FMT='(4(1X,E19.12))') XNUVERT
+WRITE(UNIT=KULOUT,FMT='(" NSPNU1 =",I5," NSPNU2 =",I5)')NSPNU1,NSPNU2
 
 !      -----------------------------------------------------------
 

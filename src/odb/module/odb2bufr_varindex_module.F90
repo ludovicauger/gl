@@ -87,20 +87,21 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !   scatt_body table
 !   ----------------
 
-    INTEGER(KIND=JPIM), parameter ::  scatt_bodylen=9
+    INTEGER(KIND=JPIM), parameter ::  scatt_bodylen=13
     character(len=64) , dimension(scatt_bodylen) :: scatt_bodyname
     INTEGER(KIND=JPIM)         , dimension(scatt_bodylen) :: scatt_bodyidx
-    INTEGER(KIND=JPIM)                                    :: m_azimuth, m_incidence, m_Kp, m_invresid_1, m_invresid_2 
-    INTEGER(KIND=JPIM)                                    :: m_dirskill, m_mpc, m_wvc_qf, m_nretr_amb
+    INTEGER(KIND=JPIM)                                    :: m_azimuth, m_incidence, m_Kp, m_invresid
+    INTEGER(KIND=JPIM)                                    :: m_dirskill, m_mpc
+    INTEGER(KIND=JPIM)                                    :: m_kp_qf, m_sigma0_qf, m_sigma0_sm, m_soilmoist_sd
+    INTEGER(KIND=JPIM)                                    :: m_soilmoist_cf, m_soilmoist_pf, m_land_fraction
 
 !   scatt table
 !   -----------
 
-    INTEGER(KIND=JPIM), parameter :: scattlen=5
+    INTEGER(KIND=JPIM), parameter :: scattlen=4
     character(len=64) , dimension(scattlen) :: scattname
     INTEGER(KIND=JPIM)         , dimension(scattlen) :: scattidx
-    INTEGER(KIND=JPIM)                               :: l_track
-    INTEGER(KIND=JPIM)                               :: l_cellno, l_prodflag, l_uwi_esa_1, l_uwi_esa_2 
+    INTEGER(KIND=JPIM)                               :: l_cellno, l_nretr_amb, l_prodflag, l_wvc_qf
 
 
 END MODULE odb2bufr_varindex_module

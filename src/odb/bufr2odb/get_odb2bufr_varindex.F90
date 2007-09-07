@@ -268,19 +268,17 @@ i_skintemp     =atovs_predidx(17)
 !-- Get ODBtable components for scatt
 
 scattname=' '
-scattname( 1)='track@scatt'
-scattname( 2)='cellno@scatt'
+scattname( 1)='cellno@scatt'
+scattname( 2)='nretr_amb@scatt'
 scattname( 3)='prodflag@scatt'
-scattname( 4)='uwi_esa_1@scatt'
-scattname( 5)='uwi_esa_2@scatt'
+scattname( 4)='wvc_qf@scatt'
 
 rc = ODB_varindex(h, 'fb_getscatt', scattname(1:scattlen), scattidx(1:scattlen))
 
-l_track     = scattidx( 1)
-l_cellno    = scattidx( 2)
+l_cellno    = scattidx( 1)
+l_nretr_amb = scattidx( 2)
 l_prodflag  = scattidx( 3)
-l_uwi_esa_1 = scattidx( 4)
-l_uwi_esa_2 = scattidx( 5)
+l_wvc_qf    = scattidx( 4)
 
 !-- Get ODBtable components for scatt_body
 
@@ -288,24 +286,33 @@ scatt_bodyname=' '
 scatt_bodyname( 1)='azimuth@scatt_body'
 scatt_bodyname( 2)='incidence@scatt_body'
 scatt_bodyname( 3)='kp@scatt_body'
-scatt_bodyname( 4)='invresid_1@scatt_body'
-scatt_bodyname( 5)='invresid_2@scatt_body'
-scatt_bodyname( 6)='dirskill@scatt_body'
-scatt_bodyname( 7)='mpc@scatt_body'
-scatt_bodyname( 8)='wvc_qf@scatt_body'
-scatt_bodyname( 9)='nretr_amb@scatt_body'
+scatt_bodyname( 4)='invresid@scatt_body'
+scatt_bodyname( 5)='dirskill@scatt_body'
+scatt_bodyname( 6)='mpc@scatt_body'
+scatt_bodyname( 7)='kp_qf@scatt_body'
+scatt_bodyname( 8)='sigma0_qf@scatt_body'
+scatt_bodyname( 9)='sigma0_sm@scatt_body'
+scatt_bodyname(10)='soilmoist_sd@scatt_body'
+scatt_bodyname(11)='soilmoist_cf@scatt_body'
+scatt_bodyname(12)='soilmoist_pf@scatt_body'
+scatt_bodyname(13)='land_fraction@scatt_body'
 
 rc = ODB_varindex(h, 'fb_getscatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
 m_azimuth    = scatt_bodyidx( 1)
 m_incidence  = scatt_bodyidx( 2)
 m_kp         = scatt_bodyidx( 3)
-m_invresid_1 = scatt_bodyidx( 4)
-m_invresid_2 = scatt_bodyidx( 5)
-m_dirskill   = scatt_bodyidx( 6)
-m_mpc        = scatt_bodyidx( 7)
-m_wvc_qf     = scatt_bodyidx( 8)
-m_nretr_amb  = scatt_bodyidx( 9)
+m_invresid   = scatt_bodyidx( 4)
+m_dirskill   = scatt_bodyidx( 5)
+m_mpc        = scatt_bodyidx( 6)
+m_kp_qf      = scatt_bodyidx( 7)
+m_sigma0_qf  = scatt_bodyidx( 8)
+m_sigma0_sm  = scatt_bodyidx( 9)
+m_soilmoist_sd=scatt_bodyidx(10)
+m_soilmoist_cf=scatt_bodyidx(11)
+m_soilmoist_pf=scatt_bodyidx(12)
+m_land_fraction=scatt_bodyidx(13)
+
 IF (LHOOK) CALL DR_HOOK('GET_ODB2BUFR_VARINDEX',1,ZHOOK_HANDLE)
 
 

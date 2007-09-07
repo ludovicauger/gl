@@ -20,7 +20,6 @@ SUBROUTINE LAPINEA( &
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LAPINEA* - semi-LAgrangian scheme(Trajectory):
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -103,7 +102,7 @@ SUBROUTINE LAPINEA( &
 !          PVINTDS - Vertical distances for spline interpolation.
 !          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH:
 !                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS
-!                    but for interpolation of half-levels data.
+!                    but for interpolation of upper-air half-levels data.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
 !                    and latitude).
@@ -252,8 +251,10 @@ SUBROUTINE LAPINEA( &
 !        K. Yessad and J. Vivoda 22-Mar-2005: adapt LGWADV for spherical geom.
 !        O. Spaniel  05-2005: phasing al30
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINA and LARCINHA.
+!        F.Vana  09-Jan-2007 new argument to LARCINA
+!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!     End Modifications
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -328,13 +329,13 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMA,NFLEVG,1:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,NFLEVG,2:4)
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(KPROMA,0:NFLEVG,0:3) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:NFLEVG,2:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:NFLEVG,2:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDSH(KPROMA,0:NFLEVG,2:4)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(KPROMA,0:NFLEVG-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(KPROMA,0:NFLEVG-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:NFLEVG-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(KPROMA,0:NFLEVG-1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:NFLEVG-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDSH(KPROMA,0:NFLEVG-1,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(KPROMA,NFLEVG) 
@@ -354,6 +355,7 @@ INTEGER(KIND=JPIM) :: ITIP
 INTEGER(KIND=JPIM) :: JGL
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: JGFL
+INTEGER(KIND=JPIM) :: IDEP(KPROMA,NFLEVG)
 
 LOGICAL :: LLSETTLS
 LOGICAL :: LLINTV
@@ -518,7 +520,7 @@ CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
  & ZUF0,ZVF0,ZWF0,ZWFSM,&
  & KL0,KLH0,PDLO,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
- & PVDERW,PHVW,&
+ & PVDERW,PHVW,IDEP,&
  & 'LARCINA')
 
 IF (LRPLANE) THEN

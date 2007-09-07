@@ -1,15 +1,7 @@
 SUBROUTINE SUFPG
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : LFPOS    ,LELAM    
-USE YOMFPC   , ONLY :    NFPDOM   ,LTRACEFP
-USE YOMFPD   , ONLY :      NFPSIZEG
-USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
-#ifdef DOC
-
+USE YOMFPEZO , ONLY : NSTREFP  ,NFPROMEL ,NFPEL    ,NFPEX    ,NFPEG    , &
+ &                    NFPEBLKS
 !**** *SUFPG*  - INITIALIZE OUTPUT GEOMETRY (Full-POS)
 
 !     PURPOSE.
@@ -27,7 +19,7 @@ USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
-!        See modules above
+!        See modules below
 
 !     METHOD.
 !     -------
@@ -35,7 +27,7 @@ USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
 
 !     EXTERNALS.
 !     ----------
-!     Calls SUFPG1, SUFPG2, SUFPEZO, SUEFPG2.
+!     see includes below
 
 !     REFERENCE.
 !     ----------
@@ -66,8 +58,19 @@ USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF
 !        00-10-24  R. El Khatib (biperiodicisation of map factor if lelam+.not.lfposbuf)
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!        K. Yessad: 27-02-2007 Optimisation of distribution in FULL-POS
+!-----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : LFPOS    ,LELAM    ,NPROC
+USE YOMFPC   , ONLY : NFPDOM   ,LTRACEFP ,NFPSURFEX
+USE YOMFPD   , ONLY : NFPSIZEG
+USE YOMFPG   , ONLY : NFPRGPG  ,LFPOSHOR ,LFPEZO   ,LFPOSBUF ,LFPDISTRIB
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -84,18 +87,30 @@ INTEGER(KIND=JPIM) :: IFPRGP, IPTR, JDOM
 LOGICAL :: LLSAME, LLAMBUF, LLESAME
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 #include "suefpg3.intfb.h"
 #include "sufpezo.intfb.h"
 #include "sufpg1.intfb.h"
 #include "sufpg2.intfb.h"
 #include "sumpfpos.intfb.h"
+#include "sumpfpos_dep.intfb.h"
+
+!-----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUFPG',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
 
 !*       1. COMPUTE PARAMETERS OF OUTPUT GRID(S) (NAMELIST)
 !           -----------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPG',0,ZHOOK_HANDLE)
+
+! for the time being, default value of LFPDISTRIB is always .FALSE.
+LFPDISTRIB=.FALSE.
+!later LFPDISTRIB=(NFPSURFEX==1).AND.(NPROC > 1)
+
 CALL SUFPG1(IFPRGP,LLSAME,LFPEZO,LLESAME)
 
 IF (LFPOS.AND.IFPRGP > 0) THEN
@@ -132,11 +147,20 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
 !*       5. DECIDE ON THE SHAPE OF POST-PROCESSING BUFFERS
 !           ----------------------------------------------
 
-!       Use model-shaped buffer if input grid and output grid are exactly identical :
+  ! Use model-shaped buffer if input grid and output grid are exactly identical:
   IF (.NOT.LELAM) THEN
     LFPOSBUF=.NOT.LLSAME
   ELSE
     LFPOSBUF=.NOT.LLESAME
+  ENDIF
+
+  IF (LFPDISTRIB .AND. .NOT.((NPROC>1).AND.LFPOSBUF)) THEN
+    WRITE (NULOUT,*) ' LFPDISTRIB has been reset to F.'
+  ENDIF
+  LFPDISTRIB=LFPDISTRIB.AND.(NPROC>1).AND.LFPOSBUF 
+
+  IF ((NPROC>1).AND.(NFPSURFEX==1).AND.LFPOSBUF.AND.(.NOT.LFPDISTRIB)) THEN
+    CALL ABOR1(' SUFPG: (NFPSURFEX==1).AND.LFPOSBUF => LFPDISTRIB should be T')
   ENDIF
 
 !*       6. EXTENSION ZONE : SETUP & DISTRIBUTION
@@ -145,12 +169,20 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
   LLAMBUF=LELAM.AND..NOT.LFPOSBUF
   IF (LFPEZO.OR.LLAMBUF) THEN
     CALL SUFPEZO(LLAMBUF,ZFPGM,ZFPNORX,ZFPNORY)
+  ELSE
+    NSTREFP=1
+    NFPROMEL=0
+    NFPEL=0
+    NFPEX=0
+    NFPEG=0
+    NFPEBLKS=0
   ENDIF
 
 !*       7. CORE : DISTRIBUTION
 !           -------------------
 
-  CALL SUMPFPOS(LFPOSBUF,ZFPLA,ZFPLO,ZFPGM,ZFPNORX,ZFPNORY,IFPNUMD)
+  CALL SUMPFPOS_DEP(LFPOSBUF,ZFPLA,ZFPLO,IFPNUMD)
+  CALL SUMPFPOS(LFPOSBUF,ZFPLA,ZFPLO,ZFPGM,ZFPNORX,ZFPNORY)
 
 !*       8. FINAL PRINTS OUT
 !           ----------------
@@ -160,6 +192,7 @@ IF (LFPOS.AND.IFPRGP > 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' LFPOSHOR = '',L2,'' LFPEZO = '',L2,&
      & '' LLSAME = '',L2,'' LLESAME = '',L2,'' LFPOSBUF = '',L2)') LFPOSHOR,&
      & LFPEZO,LLSAME, LLESAME, LFPOSBUF  
+    WRITE(UNIT=NULOUT,FMT='('' LFPDISTRIB = '',L2)') LFPDISTRIB
     WRITE(UNIT=NULOUT,FMT='('' NFPRGPG = '',I6)') NFPRGPG
   ENDIF
 

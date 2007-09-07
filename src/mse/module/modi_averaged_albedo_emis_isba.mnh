@@ -4,7 +4,7 @@
 INTERFACE
       SUBROUTINE AVERAGED_ALBEDO_EMIS_ISBA(HALBEDO,       &
                                PVEG,PZ0,PTG1,             &
-                               PVEGTYPE,PPATCH,           &
+                               PPATCH,                    &
                                PSW_BANDS,                 &
                                PALBNIR_VEG,PALBVIS_VEG,   &
                                PALBUV_VEG,                &
@@ -29,7 +29,6 @@ CHARACTER(LEN=4),       INTENT(IN)   :: HALBEDO     ! albedo type
 REAL, DIMENSION(:,:),   INTENT(IN)   :: PVEG        ! vegetation fraction
 REAL, DIMENSION(:,:),   INTENT(IN)   :: PZ0         ! roughness length
 REAL, DIMENSION(:,:),   INTENT(IN)   :: PTG1        ! soil surface temperature
-REAL, DIMENSION(:,:),   INTENT(IN)   :: PVEGTYPE    ! vegetation type
 REAL, DIMENSION(:,:),   INTENT(IN)   :: PPATCH      ! tile fraction
 REAL, DIMENSION(:),     INTENT(IN)   :: PSW_BANDS   ! middle wavelength of each band
 

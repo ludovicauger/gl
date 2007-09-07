@@ -1,24 +1,18 @@
-SUBROUTINE SUMPFPOS(LDFPBUF,PLA,PLO,PGM,PNORX,PNORY,KNUMD)
-
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NPROC    ,LALLOPR
-USE YOMFPG   , ONLY : RFPLA    ,RFPLO    ,RFPGM    ,RFPNORX  ,&
- & RFPNORY  ,NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,NFPNUMD  
-USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND
-USE YOMMP    , ONLY : MYPROC   ,NUMPROCFP
-USE YOMFPC   , ONLY : LTRACEFP
-
-#ifdef DOC
+SUBROUTINE SUMPFPOS(LDFPBUF,PLA,PLO,PGM,PNORX,PNORY)
 
 !**** *SUMPFPOS*  - SET UP MESSAGE PASSINF FOR FULL-POS
 
 !     PURPOSE.
 !     --------
 !        To initialize control array for the distribution and 
-!        to distribute some global fields.
+!        to distribute some global fields (DM distribution linked
+!        to arrival geometry).
+
+!        Computes the following variables:
+!        RFPLA,RFPLO,RFPGM,RFPNORX,RFPNORY
+!        NFPRGPL,NFPRGPLX
+!        NFPRGPNUM,NFPRGPIND
+!        NUMPROCFP
 
 !**   INTERFACE.
 !     ----------
@@ -29,10 +23,8 @@ USE YOMFPC   , ONLY : LTRACEFP
 !         INPUT : 
 !         LDFPBUF      : .FALSE. if model and fullpos buffer have the same 
 !                        characteristics
-!         NFPRGPG      : global number of output points
 !         PLA, PLO, PGM: global latitudes, longitudes,map factor
 !         PNORX, PNORY : global compass
-!         KNUMD        : global domain index
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -61,10 +53,24 @@ USE YOMFPC   , ONLY : LTRACEFP
 !        R. El Khatib 99-02-05 Get rid of LMESSP ; KNUMD
 !        D.Dent       00-01-10 test on NPRTRV /= 1
 !        R. El Khatib 00-10-20 map factor distributed unconditionnaly for vertical calculations
-!    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
+!        R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!        K. Yessad: 27-Feb-2007 Move old code in SUMPFPOS_DEP,
+!         adapt to DM-arrival geometry.
+!-----------------------------------------------------------------------
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMLUN   , ONLY : NULOUT
+USE YOMCT0   , ONLY : NPROC    ,LALLOPR
+USE YOMFPG   , ONLY : RFPLA    ,RFPLO    ,RFPGM    ,RFPNORX  ,&
+ & RFPNORY  ,NFPRGPL  ,NFPRGPLX ,NFPRGPG  ,LFPDISTRIB
+USE YOMFPGIND, ONLY : NFPRGPNUM,NFPRGPIND,NFPRGPIND_DEP
+USE YOMMP    , ONLY : MYPROC   ,NUMPROCFP ,NUMPROCFP_DEP
+USE YOMFPC   , ONLY : LTRACEFP
+
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -74,18 +80,25 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLO(NFPRGPG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NFPRGPG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORX(NFPRGPG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNORY(NFPRGPG) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMD(NFPRGPG) 
+
+!-----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IPL, JJPG, JROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "suprocfp.intfb.h"
+
+!-----------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SUMPFPOS',0,ZHOOK_HANDLE)
 
 !-----------------------------------------------------------------------
 
 !*     0. WARNING
 !         -------
 
-IF (LHOOK) CALL DR_HOOK('SUMPFPOS',0,ZHOOK_HANDLE)
 IF(LTRACEFP) WRITE(NULOUT,'('' SUMPFPOS PRINTS OUT : '')')
 
 !*     1. COMPUTE CONTROL ARRAY FOR DISTRIBUTION
@@ -113,7 +126,11 @@ IF (NPROC == 1) THEN
 
 ELSE
 
-  CALL SUPROCFP(LDFPBUF,PLA,PLO,NUMPROCFP)
+  IF (LFPDISTRIB) THEN
+    CALL SUPROCFP(NUMPROCFP)
+  ELSE
+    NUMPROCFP(:)=NUMPROCFP_DEP(:)
+  ENDIF
 
   DO JROC=1,NPROC
     NFPRGPNUM(JROC)=COUNT(NUMPROCFP  ==  JROC)
@@ -135,20 +152,27 @@ IF (NFPRGPLX > 0) THEN
       NFPRGPIND(JJPG,:)=JJPG
     ENDDO
   ELSE
-    DO JROC=1,NPROC
-      IPL=0
-      DO JJPG=1,NFPRGPG
-        IF (NUMPROCFP(JJPG) == JROC) THEN
-          IPL=IPL+1
-          NFPRGPIND(IPL,JROC)=JJPG
-        ENDIF
+    IF (LFPDISTRIB) THEN
+      DO JROC=1,NPROC
+        IPL=0
+        DO JJPG=1,NFPRGPG
+          IF (NUMPROCFP(JJPG) == JROC) THEN
+            IPL=IPL+1
+            NFPRGPIND(IPL,JROC)=JJPG
+          ENDIF
+        ENDDO
       ENDDO
-    ENDDO
+    ELSE
+      NFPRGPIND(:,:)=NFPRGPIND_DEP(:,:)
+    ENDIF
   ENDIF
 ENDIF
 
 !*     2. DISTRIBUTE FIELDS
 !         -----------------
+
+! ky: if lfpdistrib=f, this calculation will automatically ensure
+!     that rfpla=rfpla_dep, rfplo=rfplo_dep.
 
 IF (LDFPBUF) THEN
   ALLOCATE(RFPLA(NFPRGPL))
@@ -157,7 +181,6 @@ IF (LDFPBUF) THEN
   ALLOCATE(RFPNORY(NFPRGPL))
 ENDIF
 ALLOCATE(RFPGM(NFPRGPL))
-ALLOCATE(NFPNUMD(NFPRGPL))
 IF (LALLOPR) THEN
   IF (LDFPBUF) THEN
     WRITE(NULOUT,9990) 'RFPLA   ',SIZE(RFPLA),SHAPE(RFPLA)
@@ -166,11 +189,10 @@ IF (LALLOPR) THEN
     WRITE(NULOUT,9990) 'RFPNORY ',SIZE(RFPNORY),SHAPE(RFPNORY)
   ENDIF
   WRITE(NULOUT,9990) 'RFPGM   ',SIZE(RFPGM),SHAPE(RFPGM)
-  WRITE(NULOUT,9990) 'NFPNUMD ',SIZE(NFPNUMD),SHAPE(NFPNUMD)
 ENDIF
 IF (NFPRGPL > 0) THEN
   IF (NFPRGPL == NFPRGPG) THEN
-!         All points are treated by the same processor           
+    ! All points are treated by the same processor           
     IF (LDFPBUF) THEN
       RFPLA  (:)=PLA  (:)
       RFPLO  (:)=PLO  (:)
@@ -178,9 +200,8 @@ IF (NFPRGPL > 0) THEN
       RFPNORY(:)=PNORY(:)
     ENDIF
     RFPGM  (:)=PGM  (:)
-    NFPNUMD(:)=KNUMD(:)
   ELSE
-!         Actual distribution
+    ! Actual distribution
     IPL=0
     DO JJPG=1,NFPRGPG
       IF (NUMPROCFP(JJPG) == MYPROC) THEN
@@ -192,7 +213,6 @@ IF (NFPRGPL > 0) THEN
           RFPNORY(IPL)=PNORY(JJPG)
         ENDIF
         RFPGM(IPL)=PGM(JJPG)
-        NFPNUMD(IPL)=KNUMD(JJPG)
       ENDIF
     ENDDO
   ENDIF

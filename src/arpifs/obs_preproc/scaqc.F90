@@ -29,6 +29,14 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !**   MODIFICATIONS
 !     -------------
 !     2005-05 C.Payan : Use of sea-ice cc field controlled by NUSE_ECCI
+!     2006-11 Hans Hersbach : add ASCAT
+!     2007-04 C.Payan : Use of YGOMS%TS (NICESEAMASK=1 case)
+!                 in the Non-Quikscat case
+!     2007-04 C.Payan : rain QC under NSCAT5_RQC control /1,2/=/rainc,dist2cone/
+!                         Qscatt flag is now in MDBSCPFL (like others Scatt data) 
+!     2007-04 C.Payan : control on number of "active" amb winds (exactly 2 sol)
+!                        plus v-comp just after u-comp, made for all Scatt data
+!                        (not only Qscatt data) 
 
 !     ------------------------------------------------------------------
 
@@ -38,13 +46,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RPI
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMANCS  , ONLY : RMDI     ,RADIANS
-USE YOMTHLIM , ONLY :   RSCAFAC  ,NSCADIS  ,NSCAMIN  ,&
- & RSCADIS  ,NNSCMLE  ,RNSCMLE  ,NQSCMLE    
+USE YOMTHLIM , ONLY :   NSCAMIN  ,NSCATWVC  ,NASCAWVC,  NNSCAWVC  ,NQSCAWVC,&
+ & RSCAFAC  ,RSCATDIS  ,RASCADIS ,RNSCADIS  ,RQSCADIS   
 USE YOMDB
-USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT4   ,NSCAT5
+USE YOMCOCTP , ONLY : NSCATT   ,NSCAT2   ,NSCAT3   ,NSCAT4   ,NSCAT5
 USE YOMNMEV  , ONLY : NR2EVENT ,ND1EVENT,NR1EVENT
-USE YOMSCC   , ONLY : NTHINSCA
-USE GOMS     , ONLY : YGOMEC   ,NUSE_ECCI
+USE YOMSCC   , ONLY : NTHINSCA ,NICESEAMASK ,NSCAT5_RQC
+USE YOMVNMB  , ONLY : NVNUMB
+USE GOMS     , ONLY : YGOMEC ,YGOMS  ,NUSE_ECCI
 USE MPL_MODULE
 
 IMPLICIT NONE
@@ -62,12 +71,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_MODE 
 INTEGER(KIND=JPIM) :: J,JOBS,JBODY,IDBREV2
 INTEGER(KIND=JPIM) :: ICELLN,INSTA,IPOSM,ICDTYPE(KLEN),INBINS,ISUM,ISUM_TOTAL,&
- & ICDSQNO,IOTSQNO,INBODY,IAMB,IBODY,IRSTA(4)  
+ & ICDSQNO,IOTSQNO,INBODY,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES  
 LOGICAL :: LLREJ,LL_TYPE(KLEN)
-REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZQSCATQC, ZDIR(2), ZSPD(2),ZDIF,ZU,ZV
+REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZSCATQC, ZDIR(2), ZSPD(2),ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
-REAL(KIND=JPRB) :: ZCI,ZRCIMIN
+REAL(KIND=JPRB) :: ZCI,ZRCIMIN,ZRTMELTSICE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "fcobs.h"
@@ -81,13 +90,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !           0.2   Initialize according to CD_MODE
 
 IF (LHOOK) CALL DR_HOOK('SCAQC',0,ZHOOK_HANDLE)
-CALL SURF_INQ(PRCIMIN=ZRCIMIN)
+CALL SURF_INQ(PRTMELTSICE=ZRTMELTSICE,PRCIMIN=ZRCIMIN)
 IF(CD_MODE == 'ERS' )THEN
-  INBINS=NSCADIS
+  INBINS=NSCATWVC
 ELSEIF(CD_MODE == 'NSCAT' )THEN
-  INBINS=NNSCMLE
+  INBINS=NNSCAWVC
 ELSEIF(CD_MODE == 'QSCAT' )THEN
-  INBINS=NQSCMLE
+  INBINS=NQSCAWVC
+ELSEIF(CD_MODE == 'ASCAT' )THEN
+  INBINS=NASCAWVC
 ELSE
   WRITE(NULERR,'(''BAD CD_MODE IN SCAQC '',A5)') CD_MODE
   CALL ABOR1('SCAQC: BAD CD_MODE')
@@ -96,10 +107,12 @@ ENDIF
 ALLOCATE(IGLNUM(INBINS))
 ALLOCATE(ZGLDIS(INBINS))
 ALLOCATE(ZLIMIT(INBINS))
-IGLNUM(:) = 0
-ZGLDIS(:) = 0
-IF(CD_MODE == 'ERS')   ZLIMIT(:)=RSCAFAC*RSCADIS(:)
-IF(CD_MODE == 'NSCAT') ZLIMIT(:)=RSCAFAC*RNSCMLE(:)
+IGLNUM(:) = 0_JPIM
+ZGLDIS(:) = 0._JPRB
+IF(CD_MODE == 'ERS')   ZLIMIT(:)=RSCAFAC*RSCATDIS(:)
+IF(CD_MODE == 'ASCAT') ZLIMIT(:)=RSCAFAC*RASCADIS(:)
+IF(CD_MODE == 'NSCAT') ZLIMIT(:)=RSCAFAC*RNSCADIS(:)
+IF(CD_MODE == 'QSCAT') ZLIMIT(:)=RSCAFAC*RQSCADIS(:)
 
 IF (KLEN == 0) GOTO 210
 
@@ -108,6 +121,9 @@ ICDTYPE(1:KLEN)   =  ROBHDR(1:KLEN,MDB_CODETYPE_AT_HDR)
 IF(CD_MODE == 'ERS' )THEN
   LL_TYPE(1:KLEN) = ICDTYPE(1:KLEN) == NSCAT2
   CALL CMOCTMAP('CODETOSQ',NULOUT,NSCATT,NSCAT2,IOTSQNO,ICDSQNO)
+ELSEIF(CD_MODE == 'ASCAT' )THEN
+  LL_TYPE(1:KLEN) = ICDTYPE(1:KLEN) == NSCAT3
+  CALL CMOCTMAP('CODETOSQ',NULOUT,NSCATT,NSCAT3,IOTSQNO,ICDSQNO)
 ELSEIF(CD_MODE == 'NSCAT' )THEN
   LL_TYPE(1:KLEN) = ICDTYPE(1:KLEN) == NSCAT4
   CALL CMOCTMAP('CODETOSQ',NULOUT,NSCATT,NSCAT4,IOTSQNO,ICDSQNO)
@@ -129,14 +145,43 @@ CALL FLUSH(NULOUT)
 OBS_LOOP1: DO JOBS = 1, KLEN
   IF(.NOT.LL_TYPE(JOBS)) CYCLE OBS_LOOP1
 
-!*          1.1   Find out observation pointers, cell number and Ts
+!*          1.1.1   Find out observation pointers, cell number and Home-Made ProductFlag
   IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   ICELLN = ROBHDR(JOBS,MDBSCCNO)
+  ZSCATQC= ROBHDR(JOBS,MDBSCPFL)
 
-!*          1.2   QuickScat section
+!*          1.1.2 Reject (u/v) bodies above 2, v must follow u
+  IUBODIES=0_JPIM
+  IVBODIES=0_JPIM
+  BODIES_LOOP: DO JBODY = MLNKH2B(JOBS), MLNKH2B(JOBS+1)-1
+     IBODY=JBODY
+     IF (ROBODY(IBODY,MDBVNM)==NVNUMB(62)) THEN
+       IUBODIES=IUBODIES+1
+       IF (IUBODIES>2) THEN
+          ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
+          ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(19))
+       ENDIF
+       IBODY=JBODY+1
+       IF (ROBODY(IBODY,MDBVNM)==NVNUMB(61)) THEN
+         IVBODIES=IVBODIES+1
+         IF (IVBODIES>2) THEN
+           ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
+           ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(19))
+         ENDIF
+       ENDIF
+     ENDIF
+  ENDDO BODIES_LOOP
+
+!*          1.1.3 Reject report if less than two ambiguous winds or one v-comp missing
+  IF (IUBODIES<2 .OR. IVBODIES<2 .OR. IUBODIES/=IVBODIES) THEN
+     ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
+     ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(3))
+     CYCLE OBS_LOOP1
+  ENDIF
+
+!*          1.2   QuikScat section
   IF(CD_MODE == 'QSCAT') THEN
     INBODY=MLNKH2B(JOBS+1)-MLNKH2B(JOBS)
-    ZQSCATQC=ROBHDR(JOBS,MDBSCSAT)
 
 !*          1.2.1 Reject QuickScat data at the swath edges
 !                 This should be taken care of by BLACKLIST!
@@ -151,14 +196,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ROBHDR(JOBS,MDBREV2) = IDBREV2
     ENDIF
 
-!*          1.2.2 Reject report if less than two ambiguous winds
-    IF(INBODY < 4) THEN
-      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-      ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(3))
-      GOTO 126
-    ENDIF
-
-!*          1.2.3 Reject QuikSCAT winds if the directions of the wind
+!*          1.2.2 Reject QuikSCAT winds if the directions of the wind
 !*                solutions are not sufficiently diverse
 
 !           This algorithm is designed for two winds only.
@@ -181,7 +219,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ENDIF
     ENDDO BODY_LOOP1
 
-!           1.2.4 Reject report if wind direction difference is less
+!           1.2.3 Reject report if wind direction difference is less
 !                 than +/- 135 degrees
 
     ZDIF = RPI - ABS(RPI - ABS(ZDIR(1) - ZDIR(2)))
@@ -192,65 +230,64 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ROBHDR(JOBS,MDBREV2) = IDBREV2
     ENDIF
 
-!*          1.2.5 Reject ambiguities 3 and 4, if present
-
-!                 Until a 4-wind cost function is developed,
-!                 the third and fourth ambiguities are more data
-!                 than are needed by the current scat cost function.
-
-    DO JBODY = 5, INBODY
-      IBODY = MLNKH2B(JOBS)+(JBODY-1)
-      ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-      ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(19))
-    ENDDO
-
-!*          1.2.6 Reject QuikSCAT data
+!*          1.2.4 Reject QuikSCAT data
 !*                when more than one 25km box is rain contaminated
 !*                do not discriminate on number of 25-cells that
 !*                were removed due to rain contamination
 
-    126 CONTINUE
-    IF(ZQSCATQC /= RMDI .AND. IBITS(NINT(ZQSCATQC),0,3) > 1) THEN
-      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-      IDBREV2 = ROBHDR(JOBS,MDBREV2)
-      CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(4,IOTSQNO),1)
-      ROBHDR(JOBS,MDBREV2) = IDBREV2
-    ENDIF
+    LLREJ = .FALSE.
+    IF(NSCAT5_RQC == 1) THEN
+      IF(ZSCATQC /= RMDI .AND. IBITS(NINT(ZSCATQC),0,3) > 1)  LLREJ=.TRUE.
 
-!*          1.2.7 Possibly for future cycles (presently commented out):
-!*                reject QuikSCAT data when for one or more 25-cells
+!*          1.2.5 Reject QuikSCAT data when for one or more 25-cells
 !*                the distance-to-cone flag is set.
 
-!   IF (ZQSCATQC /= RMDI .AND. IBITS(NINT(ZQSCATQC),3,3)/=0) THEN
-!     ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
-!     IDBREV2 = ROBHDR(JOBS,MDBREV2)
-!     CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(5,IOTSQNO),1)
-!     ROBHDR(JOBS,MDBREV2) = IDBREV2
-!   ENDIF
+    ELSEIF(NSCAT5_RQC == 2) THEN
+      IF (ZSCATQC /= RMDI .AND. IBITS(NINT(ZSCATQC),3,3)/=0) LLREJ=.TRUE.
+    ELSE
+      WRITE(NULOUT,'(''0WRONG NSCAT5_RQC specified''),I2')NSCAT5_RQC      
+      CALL ABOR1('ERROR IN SCATQC')      
+    ENDIF
+    IF(LLREJ) THEN
+         ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
+         IDBREV2 = ROBHDR(JOBS,MDBREV2)
+         CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(NSCAT5_RQC+3,IOTSQNO),1)
+         ROBHDR(JOBS,MDBREV2) = IDBREV2
+    ENDIF
 
-!*          1.2.8 Reject QuikSCAT data
+!*          1.2.6 Reject QuikSCAT data
 !*                when global instrument-performance flag is set
 
-    IF (ZQSCATQC /= RMDI .AND. IBITS(NINT(ZQSCATQC),6,1)==1) THEN
+    IF (ZSCATQC /= RMDI .AND. IBITS(NINT(ZSCATQC),6,1)==1) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
     ENDIF
 
   ELSE
-!*          1.3   Select the report - Non-QuickSCAT case
+!*          1.3   Select the report - Non-QuikSCAT case
 
-    IF (NUSE_ECCI == 1) THEN
-       ZCI = YGOMEC(IPOSM)%ECCI
+    IF ( NICESEAMASK == 1 ) THEN                  !TS mask
+       ZCI = ZRTMELTSICE - 1._JPRB
+       ZCI = YGOMS(IPOSM)%TS
+       IF (ZCI < ZRTMELTSICE) CYCLE OBS_LOOP1
+    ELSEIF (NICESEAMASK == 2) THEN                !ECCI mask 
+       ZCI = ZRCIMIN + 1._JPRB
+       IF (NUSE_ECCI == 1) ZCI = YGOMEC(IPOSM)%ECCI
+       IF (ZCI > ZRCIMIN)  CYCLE OBS_LOOP1
     ELSE
-       ZCI = 0.0_JPRB
+       CYCLE OBS_LOOP1
     ENDIF
-    IF(ZCI > ZRCIMIN) CYCLE OBS_LOOP1
     CALL NGERSTA(INT(ROBHDR(JOBS,MDBRST)),INSTA,IRSTA)
     IF(IRSTA(2) == 1.OR.IRSTA(3) == 1.OR.IRSTA(4) == 1) CYCLE OBS_LOOP1
   ENDIF
 
+!*          1.4  Across-wise Thinning
+
   IF(CD_MODE == 'ERS') THEN
-    IF(MOD(ICELLN,NTHINSCA) /= (NTHINSCA-1)) THEN
+! In case NTHINSCA=4:
+! 1 2 3 4 5 6 7 8 910111213141516171819
+!     x       x       x       x       x
+    IF(MOD(ICELLN-3,NTHINSCA) /= 0) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
       IDBREV2 = ROBHDR(JOBS,MDBREV2)
       CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(1,IOTSQNO),1)
@@ -258,15 +295,38 @@ OBS_LOOP1: DO JOBS = 1, KLEN
     ENDIF
   ENDIF
 
-!*          1.4   Pick up the first residual 
 
-  ZDISTF = ROBODY(MLNKH2B(JOBS),MDBSCIRF)
+  IF(CD_MODE == 'ASCAT') THEN
+! In case NTHINSCA=4:
+! 1 2 3 4 5 6 7 8 9101112131415161718192021 222324252627282930313233343536373839404142
+! x       x       x       x       x       x  x       x       x       x       x       x
+
+    IF(MOD(MIN(ICELLN-1,INBINS-ICELLN),NTHINSCA) /= 0) THEN
+      ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
+      IDBREV2 = ROBHDR(JOBS,MDBREV2)
+      CALL SRGEVENT('SET E',IDBREV2,NR2EVENT(1,IOTSQNO),1)
+      ROBHDR(JOBS,MDBREV2) = IDBREV2
+    ENDIF
+
+!   CHECK QUALITY FLAG DETERMINED BY IN-HOUSE WIND INVERSION (ASCATIF)
+!   To be possibly fine-tuned after more data has become available
+    IF( ZSCATQC /= 0._JPRB ) THEN
+       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
+       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
+    ENDIF
+
+  ENDIF
+
+
+!*          1.5   Pick up the first residual 
+
+  ZDISTF = ROBODY(MLNKH2B(JOBS),MDBSCRES)
   IF(ZDISTF == RMDI) CYCLE OBS_LOOP1
 
-!*          1.5   Add the distance
+!*          1.6   Add the distance
 
-  IF(CD_MODE == 'ERS') ZDISTF = SQRT(ZDISTF)
-  IGLNUM(ICELLN) = IGLNUM(ICELLN) + 1.0_JPRB
+  IF(CD_MODE == 'ERS' .OR. CD_MODE == 'ASCAT') ZDISTF = SQRT(ABS(ZDISTF))
+  IGLNUM(ICELLN) = IGLNUM(ICELLN) + 1_JPIM
   ZGLDIS(ICELLN) = ZGLDIS(ICELLN) + ZDISTF
 
 !*          1.6   Close the loop over observations
@@ -283,7 +343,7 @@ ENDDO OBS_LOOP1
 
 210  CONTINUE
 
-IF (CD_MODE == 'ERS' .OR. CD_MODE == 'NSCAT') THEN
+IF (CD_MODE == 'ERS' .OR. CD_MODE == 'ASCAT'  .OR. CD_MODE == 'NSCAT' ) THEN
   CALL MPL_ALLREDUCE(IGLNUM, 'SUM',CDSTRING='SCAQC:')
 
   ISUM_TOTAL=SUM(IGLNUM(1:INBINS))
@@ -299,7 +359,8 @@ IF (CD_MODE == 'ERS' .OR. CD_MODE == 'NSCAT') THEN
   ISUM  = 0
 
   DO J = 1, INBINS
-    IF(CD_MODE == 'ERS' .AND. MOD(J-3,4) /= 0) CYCLE
+    IF(CD_MODE == 'ERS' .AND. MOD(J-3,NTHINSCA) /= 0) CYCLE
+    IF(CD_MODE =='ASCAT'.AND. MOD(MIN(J-1,INBINS-J),NTHINSCA) /= 0) CYCLE
 
     ZAVD = 0.0_JPRB
     IF(IGLNUM(J) > 0) ZAVD = ZGLDIS(J)/IGLNUM(J)

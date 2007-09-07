@@ -59,10 +59,11 @@ SUBROUTINE PREPACKA(KDOM,PREAL,CDPREF,KLEV,CDSUFF,KFLDS,KDIMG,KMASK,LDCOSP, &
 !     Modifications.
 !     --------------
 !        ORIGINAL : 98-12-18 from wrpxfa
-!      R. El Khatib 99-12-23 Fix : no possible shift in start pointers
+!    R. El Khatib 99-12-23 Fix : no possible shift in start pointers
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!    M.Hamrud      01-Oct-2003 CY28 Cleaning
+!    D. Paradis & R. El Khatib : 04-07-22 GRIBEX
+!    R. El Ouaraini : 03-Oct-06 GRIBEX: INGRIG is computed from KGRIB(NFPGRIB) instead of INGRIB(NVGRIB)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -148,12 +149,11 @@ IF (KDOM > 1) THEN
 ENDIF
 
 DO JD=1,KDOM
-
   CALL FANOUV(IREP,IUNTIN,LLNOM,CLNAME,CLSTTU,LLERFA,LLIMST,INIMES,&
    & INBARP,INBARI,CDLEC(JD))  
   CALL FAVEUR(IREP,IUNTIN,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
 ! data should be reordered only if packing type is not -1 and not 3
-  IF (INGRIB==-1 .OR. INGRIB==3) THEN
+  IF (KGRIB==-1 .OR. KGRIB==3) THEN
     INGRIG=-1
   ELSE
     INGRIG=0

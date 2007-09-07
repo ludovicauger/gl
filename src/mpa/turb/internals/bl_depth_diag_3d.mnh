@@ -1,0 +1,78 @@
+!     ######spl
+FUNCTION BL_DEPTH_DIAG_3D(PSURF,PZS,PFLUX,PZZ,PFTOP_O_FSURF)
+!
+!
+!!****  *SBL_DEPTH* - computes SBL depth
+!!
+!!    PURPOSE
+!!    -------
+!
+!!**  METHOD
+!!    ------
+!!
+!!    SBL is defined as the layer where momentum flux is equal to XSBL_FRAC of its surface value
+!!    
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!      V. Masson * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original         nov. 2005
+!!
+!! --------------------------------------------------------------------------
+!       
+!*      0. DECLARATIONS
+!          ------------
+!
+!*      0.1  declarations of arguments
+!
+IMPLICIT NONE
+!
+REAL, DIMENSION(:,:),   INTENT(IN)           :: PSURF        ! surface flux
+REAL, DIMENSION(:,:),   INTENT(IN)           :: PZS          ! orography
+REAL, DIMENSION(:,:,:), INTENT(IN)           :: PFLUX        ! flux
+REAL, DIMENSION(:,:,:), INTENT(IN)           :: PZZ          ! altitude of flux points
+REAL,                   INTENT(IN)           :: PFTOP_O_FSURF! Flux at BL top / Surface flux
+REAL, DIMENSION(SIZE(PSURF,1),SIZE(PSURF,2)) :: BL_DEPTH_DIAG_3D
+!
+!
+!       0.2  declaration of local variables
+!
+INTEGER :: JI,JJ,JK ! loop counters
+REAL    :: ZFLX     ! flux at top of BL
+!
+!----------------------------------------------------------------------------
+!
+BL_DEPTH_DIAG_3D(:,:) = 0.
+!
+DO JJ=1,SIZE(PSURF,2)
+  DO JI=1,SIZE(PSURF,1)
+    IF (PSURF(JI,JJ)==0.) CYCLE
+    DO JK=2,SIZE(PZZ,3)
+      IF (PZZ(JI,JJ,JK-1)<=PZS(JI,JJ)) CYCLE
+      ZFLX = PSURF(JI,JJ) * PFTOP_O_FSURF
+      IF ( (PFLUX(JI,JJ,JK)-ZFLX)*(PFLUX(JI,JJ,JK-1)-ZFLX) <= 0. ) THEN
+        BL_DEPTH_DIAG_3D(JI,JJ) = (PZZ  (JI,JJ,JK-1) - PZS(JI,JJ))     &
+                         + (PZZ  (JI,JJ,JK) - PZZ  (JI,JJ,JK-1))    &
+                         * (ZFLX            - PFLUX(JI,JJ,JK-1)  )  &
+                         / (PFLUX(JI,JJ,JK) - PFLUX(JI,JJ,JK-1)   )
+        EXIT
+      END IF
+    END DO
+  END DO
+END DO
+!
+BL_DEPTH_DIAG_3D(:,:) = BL_DEPTH_DIAG_3D(:,:) / (1. - PFTOP_O_FSURF)
+!
+END FUNCTION BL_DEPTH_DIAG_3D

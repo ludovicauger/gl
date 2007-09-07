@@ -3,9 +3,9 @@ SUBROUTINE CPG_END_AD( &
  ! - INPUT in TL code.
  & KST,KEND,KSTC,KENDC,KPCT,KSTGLO, &
  & PGM, &
- & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT in TL code.
+ & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  & PGFL,PGPNH,PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
@@ -48,6 +48,9 @@ USE YOMGMV
 !        KPCT      : packet number.
 !        KSTGLO    : global offset.
 !        PGM       : mapping factor.
+
+!     INPUT/OUTPUT in TL code:
+!     ------------------------
 !        PD3Y0     : term 'Y' at t.
 !        PRRED0    : reduced gas constant by (1.+Prond) in NH at t.
 !        PGPHL     : semi-reduced zonal component of "gz" gradient
@@ -55,9 +58,6 @@ USE YOMGMV
 !        PGPHM     : semi-reduced meridian component of "gz" gradient
 !                    on interlayers.
 !        PWW0      : weights to compute (U,V) on interlayers.
-
-!     INPUT/OUTPUT in TL code:
-!     ------------------------
 !        PGFL      : GFL variables at time t-dt and t.
 !        PGPNH     : buffer containing some fields used only in the NH model.
 !        PGMV      : upper air GMV variables at time t and t-dt.
@@ -91,6 +91,8 @@ USE YOMGMV
 !   Original     : 12 Jul 2004.
 !   K. Yessad: 10-Apr-2006 Move some zeroing into CPG_ZERO_AD.
 !   K. Yessad: 10-Apr-2006 PGPHL,PGPHM also in hydrostatic model.
+!   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPNH to NFGPNH+1, boundary
+!                           checking problem if NFGPNH=0 bf
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -104,13 +106,13 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KENDC
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRRED0(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD3Y0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRRED0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPHL(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPHM(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK
@@ -159,7 +161,7 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 !   iteration, if needed.
 
 IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
-  CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
+  CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
   IF (.NOT.LSLAG) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND

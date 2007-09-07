@@ -138,9 +138,9 @@ END DO
 !
 !
 Stn(:,:) =0.
+ZVD(:,:) = 0.
+ZWORK(:,:) = 0.
   DO  JN=1,JPIN
-   ZVD(:,JN) = 0.
-   ZWORK(:,JN) = 0.
      Stn(:,JN)= zvsg(:,JN)*ZUSTAR(:)**2/(ZG*ZNU(:))
      ZRD(:,JN) = (Sc(:,JN)**(-2./3.)+ 10**(-3./Stn(:,JN)))&
          * (1 + 0.24 * WCn(:)**2 /ZUSTAR(:)**2) &
@@ -157,6 +157,7 @@ Stn(:,:) =0.
         !         ----------------------------------------
      ZVD(:,JN) = ZVD(:,JN) + ZWORK(:,JN)
   END DO
+
 
   M6I=0
   M6J=0

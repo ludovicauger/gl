@@ -8,9 +8,13 @@
 !            Variables for Analysis Ensembles
 !        CHRISTOPHE PAYAN    MF        ??/04/2005
 !            introduction of NICESEAMASK integer key
+!        PAUL POLI           MF        06/03/2007
+!            introduction of thinning parameters for GPSRO
 !                 =0 : default value
 !                 =1 : based on SST
 !                 =2 : based on ice-sea concentration
+!        CHRISTOPHE PAYAN    MF        ??/04/2007
+!            NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 
 
 NAMELIST/NAMSCC/&
@@ -20,7 +24,8 @@ NAMELIST/NAMSCC/&
 &RMIND_SATAM, RFIND_SATAM ,&
 &RMIND_SATOB, RFIND_SATOB, RFIND_AIREP ,&
 &RMIND_RAD1C, RFIND_RAD1C, FL_MAXSPEED ,&
-&RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NICESEAMASK,&
+&RMIND_GPSRO, RFIND_GPSRO, &
+&RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NICESEAMASK, NSCAT5_RQC,&
 &LPERTURB, NAENSEMBLE, NAEMEMBER, RAIREPTHIN, RAIREPPCENTTHIN,&
 &RAIREPTOPPRES
 

@@ -37,6 +37,9 @@ SAVE
 ! NFNUDG : number of analysis time steps in memory
 ! NTNUDG : first vertical level where nudging is active
 
+! NSPNU1 : wave number below which full nudging is applied
+! NSPNU2 : wave number beyond which no nudging is applied
+
 ! XNUDTE : nudging coefficient for temperature (altitude)
 ! XNUDSH : nudging coefficient for specific humidity (altitude)
 ! XNUDDI : nudging coefficient for divergence (altitude)
@@ -59,6 +62,8 @@ SAVE
 INTEGER(KIND=JPIM) :: NFNUDG
 INTEGER(KIND=JPIM) :: NTNUDG
 INTEGER(KIND=JPIM) :: NTOTFNUDG
+INTEGER(KIND=JPIM) :: NSPNU1 
+INTEGER(KIND=JPIM) :: NSPNU2
 LOGICAL :: LNUDG
 LOGICAL :: LNUDDI
 LOGICAL :: LNUDLP

@@ -4,19 +4,22 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
+USE YOMDIM   , ONLY : NMSMAX  ,NSMAX
+USE YOMMPG   , ONLY : NDIM0G 
+USE YEMDIM   , ONLY : NISNAX
+USE YEMLAP   , ONLY : NCPL4M
 USE YOMMP    , ONLY : NPRCIDS  ,MYPROC
-USE YOMCT0   , ONLY :     NPRINTLEV
+USE YOMCT0   , ONLY :     NPRINTLEV  , LELAM
 USE YOMTAG   , ONLY : MTAGDISTSP
 USE MPL_MODULE
 
-#ifdef DOC
 
 !**** *DIWRSPE0*  - DISTRIBUTION OF A SET OF GLOBAL SPECTRAL FIELDS          
 
 !     Purpose.
 !     --------
 !       To distribute a set of global spectral fields among processors. 
-!       N.B. : all fields in the set are expected to belong to the same V-set !  
+!       N.B. : all fields in the set are expected to belong to the same V-set   
 
 !**   Interface.
 !     ----------
@@ -55,8 +58,8 @@ USE MPL_MODULE
 !        Modified : 2001-03-19 by S. Ivatek-Sahdan : MPE to MPL conversion
 !        Modified : 2001-07-06 by R. El Khatib : Fix on MPE to MPL conversion
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Ouaraini & R. El Khatib : 03-Oct-2006 : The received global spectral array is ordered according to JM=0,1,2,3,4,...
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -69,11 +72,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KCH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIND 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPOSSP(KPRTRW+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPEC(KSPEC2,KFIELDS) 
+INTEGER(KIND=JPIM)               :: IDIM0GG1(0:NMSMAX)
+INTEGER(KIND=JPIM)               :: IDIM0GG2(0:NSMAX)
+REAL(KIND=JPRB)                  :: ZSPEC2(KSPEC2) 
 ! ISND    : processor receiving data
 ! ZBUF    : communication buffer
 ! IBUFLEN : lenght ofcommunication buffer
 
 INTEGER(KIND=JPIM) :: ILEN, ISENDER, ITAG, ITAGR, JSETW, IBUFLEN, JFLD, IP, ISND, ILENB
+INTEGER(KIND=JPIM) :: IPOS, JN, JM, ISP, ISPG
 REAL(KIND=JPRB), ALLOCATABLE :: ZBUF(:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -107,7 +114,20 @@ IF (KIND == 0) THEN
 ELSE
 
 !     Receive fields
-
+  IF (LELAM)  THEN
+    IPOS=1
+    DO JM=0,NMSMAX
+      IDIM0GG1(JM)=IPOS
+      IPOS=IPOS+NCPL4M(JM)
+    ENDDO
+  ELSE
+    IPOS=1
+    DO JM=0,NSMAX
+      IDIM0GG2(JM)=IPOS
+      IPOS=IPOS+(NSMAX+1-JM)*2
+    ENDDO
+  ENDIF
+!
   DO JSETW=1,KPRTRW
     CALL SET2PE(ISND,0,0,JSETW,KSETV)
     ILEN = KPOSSP(JSETW+1)-KPOSSP(JSETW)
@@ -136,6 +156,32 @@ ELSE
     ENDIF
   ENDDO
 
+  IF (LELAM)  THEN
+    DO JFLD=1,KFIELDS
+      ZSPEC2=0.0_JPRB   ! tableau intermediaire pour ne pas ecraser les valeurs de PSPEC
+      DO JM=0,NMSMAX
+          DO JN=0,NISNAX(JM)
+            ISP=NDIM0G(JM)+4*JN
+            ISPG=IDIM0GG1(JM)+4*JN
+            ZSPEC2(ISPG:ISPG+3)=PSPEC(ISP:ISP+3,JFLD)
+          ENDDO
+      ENDDO
+      PSPEC(:,JFLD)=ZSPEC2(:)
+    ENDDO
+  ELSE
+    DO JFLD=1,KFIELDS
+      ZSPEC2=0.0_JPRB   ! tableau intermediaire pour ne pas ecraser les valeurs de PSPEC
+      DO JM=0,NSMAX
+        DO JN=JM,NSMAX
+          ISP=NDIM0G(JM)+2*(JN-JM)
+          ISPG=IDIM0GG2(JM)+2*(JN-JM)
+          ZSPEC2(ISPG)=PSPEC(ISP,JFLD)
+          ZSPEC2(ISPG+1)=PSPEC(ISP+1,JFLD)
+        ENDDO
+      ENDDO
+      PSPEC(:,JFLD)=ZSPEC2(:)
+    ENDDO
+  ENDIF
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('DIWRSPE0',1,ZHOOK_HANDLE)

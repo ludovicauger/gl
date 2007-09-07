@@ -13,6 +13,9 @@ SAVE
 ! 03/10/31 M. Tudor   - add physics tendencies for predictor-corrector
 ! 20-Feb-2005 Vivoda  - 3TL Eul PC scheme,  GWADV scheme for PC_FULL
 ! 16-Jul-2005 R. Brozkova - Cleaning VDAUX; introducing "X" in NFTHER GMV
+! K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
+! K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+! End Modifications
 !--------------------------------------------------------------------
 
 TYPE TYPE_T0
@@ -102,9 +105,6 @@ INTEGER(KIND=JPIM) :: MCNHXNL
 INTEGER(KIND=JPIM) :: MSP
 INTEGER(KIND=JPIM) :: MSPL
 INTEGER(KIND=JPIM) :: MSPM
-INTEGER(KIND=JPIM) :: MVWVTOPNL
-INTEGER(KIND=JPIM) :: MCVWVTOPNL
-INTEGER(KIND=JPIM) :: MGWTOP
 INTEGER(KIND=JPIM) :: MCSPPT
 INTEGER(KIND=JPIM) :: MDBBC
 INTEGER(KIND=JPIM) :: MGWS

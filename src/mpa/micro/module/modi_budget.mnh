@@ -1,10 +1,10 @@
 !     ######spl
-      MODULE MODI_BUDGET
-!     ##################
+ MODULE MODI_BUDGET
+!##################
 !
 INTERFACE
 !
-      SUBROUTINE BUDGET(PVARS,KBUDN,HBUVAR)
+SUBROUTINE BUDGET(PVARS,KBUDN,HBUVAR)
 !
 !
 REAL, DIMENSION(:,:,:), INTENT(IN) :: PVARS    ! Source 

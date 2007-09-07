@@ -1,4 +1,7 @@
+!option! -Nv -NO
+#ifdef VPP
 !OCL SCALAR
+#endif
 #ifdef RS6K
 @PROCESS NOOPTIMIZE
 #endif 
@@ -5089,4 +5092,3 @@ END SUBROUTINE PART17
 
 
 END SUBROUTINE SRTM_KGB24
-

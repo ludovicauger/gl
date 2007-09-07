@@ -34,6 +34,7 @@
 !              ------------
 !
 USE MODN_SEAFLUX_n
+USE MODN_SLT
 !
 USE MODI_GET_DEFAULT_NAM_n
 !
@@ -63,6 +64,7 @@ CALL INIT_NAM_CH_SEAFLUXn
 !
 WRITE(UNIT=ILUDES,NML=NAM_SEAFLUXn)
 WRITE(UNIT=ILUDES,NML=NAM_CH_SEAFLUXn)
+WRITE(UNIT=ILUDES,NML=NAM_SURF_SLT)
 !
 !-------------------------------------------------------------------------------
 !

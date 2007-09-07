@@ -37,7 +37,6 @@ USE YOMDYN   , ONLY : NITMP
 
 !     ------------------------------------------------------------------
 
-#ifdef DOC
 !**** *CALL_SL_TL* - Semi-Lagrangian Interpolation TL
 
 !     Purpose.
@@ -81,9 +80,8 @@ USE YOMDYN   , ONLY : NITMP
 !        D.Salmond     22-Dec-2003 Karim's Larcin cleaning
 !     Modified 05-01-19 by C. Temperton: cleaning.
 !        D.Salmond     08-Feb-2005 Call to LAPINEA5 inserted as in CALL_SL_AD
-!        F.Vana        02-Jun-2006 ZOUT5 field for plane geometry
+!        F.Vana        08-Jan-2007 plane geometry extension
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -117,6 +115,7 @@ REAL(KIND=JPRB) :: ZLAT5 (NPROMA,NFLEVG,NITMP,NGPBLKS)
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: IL0(:,:,:,:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: ILH0(:,:,:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: IDEP(:,:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZDLO(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZDLAT(:,:,:)
@@ -168,6 +167,7 @@ IF (LHOOK) CALL DR_HOOK('CALL_SL_TL',0,ZHOOK_HANDLE)
 
 ALLOCATE(IL0(NPROMA,NFLEVG,0:3,NITMP,NGPBLKS))
 ALLOCATE(ILH0(NPROMA,NFLEVG,0:3,NGPBLKS))
+ALLOCATE(IDEP(NPROMA,NFLEVG,NITMP,NGPBLKS))
 
 ALLOCATE(ZDLO(NPROMA,NFLEVG,0:3,NGPBLKS))
 ALLOCATE(ZDLAT(NPROMA,NFLEVG,NGPBLKS))
@@ -327,7 +327,7 @@ DO ISTGLO=1,NGPTOT,NPROMA
    & ZVINTW5(1,1,2,IBL),&
    & ZCOSCO5(1,1,1,IBL),ZSINCO5(1,1,1,IBL),&
    & ZCOPHI5(1,1,1,IBL),ZSINLA5(1,1,1,IBL),&
-   & ZLEV5(1,1,1,IBL),ZOUT5(1,1,1,IBL),&
+   & ZLEV5(1,1,1,IBL),ZOUT5(1,1,1,IBL),IDEP(1,1,1,IBL),&
    & .FALSE.,&
    & 'LAPINEA5')
 
@@ -491,6 +491,7 @@ CALL GSTATS(1010,1)
 DEALLOCATE(ZDLO)
 DEALLOCATE(IL0)
 DEALLOCATE(ILH0)
+DEALLOCATE(IDEP)
 DEALLOCATE(ZDLAT)
 DEALLOCATE(ZCLA)
 DEALLOCATE(ZDVER)

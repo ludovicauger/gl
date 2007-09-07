@@ -41,7 +41,7 @@ subroutine suhloption(kulout)
 use parkind1  ,only : jpim    ,jprb
 use yomhook   ,only : lhook   ,dr_hook
 use yomlun    ,only : nulnam
-use yhloption ,only : lhl, lhltend, hlprt, jscheme, hloption 
+use yhloption ,only : lhl, lhlorig, lhltend, hlprt, jscheme, hloption 
 use yomphy    ,only : LPHSPSH
 
 implicit none
@@ -64,6 +64,7 @@ real(kind=jprb)                  :: zhook_handle
 if (lhook) call dr_hook('suhloption',0,zhook_handle)
 !
 lhl     = .false.
+lhlorig = .false. 
 lhltend = .false. 
 hlprt   = 0_jpim
 !
@@ -86,6 +87,7 @@ if( hlprt > 0_jpim) then
 !
   write (unit=kulout,fmt='('' yhloption '')')
   write (unit=kulout,fmt='('' lhl =     '',L2  )') lhl
+  write (unit=kulout,fmt='('' lhlorig = '',L2  )') lhlorig
   write (unit=kulout,fmt='('' lhltend = '',L2  )') lhltend
   write (unit=kulout,fmt='('' hlprt =   '',i3 )')  hlprt
 !

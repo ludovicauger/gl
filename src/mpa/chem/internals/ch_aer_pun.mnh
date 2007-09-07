@@ -13,7 +13,7 @@
 !!
 !!    AUTHOR
 !!    ------
-!!    P. Tulet  (GMEI)
+!!    A. Grini / P. Tulet  (GMEI)
 !!
 !!    MODIFICATIONS
 !!    -------------
@@ -23,6 +23,10 @@
 !!    None
 !!
 USE MODD_CH_AEROSOL
+!!
+!! ORGANIC AEROSOL MODULE
+USE MODD_GLO
+USE MODE_OAMAIN
 
 IMPLICIT NONE
 !!
@@ -36,33 +40,28 @@ REAL, DIMENSION(:,:),   INTENT(OUT)   :: PTOTNEW, PTOTGNEW
 !!
 !!  Declaration variables internes
 !! 
-INTEGER :: II,IJ, JJ
-INTEGER(KIND=4) :: IFLAG
-REAL(KIND=4), DIMENSION(SIZE(PTOT,1),0:10) :: ZAER
-REAL(KIND=4), DIMENSION(SIZE(PTOT,1),0:10) :: ZGAS
-REAL(KIND=4), DIMENSION(SIZE(PTOT,1),0:11) :: ZWORG
-REAL(KIND=4), DIMENSION(SIZE(PTOT,1)) :: ZLWC, ZRH, ZTEMP
-REAL(KIND=4), DIMENSION(SIZE(PTOT,1)) :: ZPROTON, ZORGANION, ZDELTALWC
+INTEGER :: IFLAG=1  !Flag to do iterations or not for type B aerosols
+REAL, DIMENSION(SIZE(PTOT,1), NBSPA+NBSPB)        :: ZAER
+REAL, DIMENSION(SIZE(PTOT,1),NBSPA+NBSPB)         :: ZGAS   
+REAL, DIMENSION(SIZE(PTOT,1),NBSPA+NBSPB)         :: ZWORG    ![ug/m3] total (gas+aerosol) SOA
+REAL, DIMENSION(SIZE(PTOT,1))                     :: ZPROTON  ![mole/kg_{water}] proton concentration
+!The only use of these variables which would make sense, would be
+!to have them as intent OUT and send them back to the inorganic module
+REAL, DIMENSION(SIZE(PTOT,1))                     :: ZORGANION
+REAL, DIMENSION(SIZE(PTOT,1))                     :: ZDELTALWC
+REAL, DIMENSION(SIZE(PTOT,1))                     :: ZPAOM
 
-! INPUTS
-! PCTOTG : array of gas phase in microgram / m3
-! PCTOTA : array of aerosol phase in microgram / m3 (last index represents
-! lognormal modes)
-! PCCTOT : percentage of aerosol mass composition 
-! For both PCTOTG, PCTOTA and PCCTOT : First dimension is the data of simulation domain
-!                                      Second dimension represent the aerosol species
-!                                      1 => NSP : mineral aerosol  species
-!                                      NSP+1 => NSP + NCARB : primary aerosol species
-!                                      NSP + NCARB +1 => NSP + NCARB + NSOA : secondary organic aerosol
+!Fraction of primary aerosol assumed to be butadionic acid
+REAL, PARAMETER                                   :: ZPOA_TO_BUTACID=0.01d0 !1%
+
+
+!  For all variables:
+!  First dimension is the data of simulation domain
+!  Second dimension represent the aerosol species
+!  1 => NSP : mineral aerosol  species
+!  NSP+1 => NSP + NCARB : primary aerosol species
+!  NSP + NCARB +1 => NSP + NCARB + NSOA : secondary organic aerosol
 !                                      Third dimension (only for PCTOTA and PCCTOT): lognormal mode
-! PRESSURE : pressure in hPa
-! PDENAIR  : air density
-! PTEMP    : air temperature in K
-! PRC      : cloud mixing ration in kg/kg (not use now)
-! PRV      : vapor mixing ration in kg/kg
-! PSIG0    : log(sigma) of the distribution 
-! PRG0     : Mean radius of the lognormal distribution in number of particles 
-! PDT      : Time step (in s)
 
 !*****************************************************************
 !*****************************************************************
@@ -72,124 +71,101 @@ REAL(KIND=4), DIMENSION(SIZE(PTOT,1)) :: ZPROTON, ZORGANION, ZDELTALWC
 ! Option  flag to turn on type B oa module if == 1
 !          (type a is iterated, but no need to rerun type b)
 
-IFLAG = 1
-PPROTON(:) = MAX(PPROTON(:), 0.)
-PLWC(:)    = MAX(PLWC(:), 0.)
-ZLWC(:)   = PLWC(:)
-ZRH(:)    = PRH(:)
-ZTEMP(:)  = PTEMP(:)
-ZPROTON(:)= PPROTON(:)
-ZORGANION(:) = 0.
-ZDELTALWC(:) = 0.
+!PPROTON(:) = MAX(PPROTON(:), 0.)
+!PLWC(:)    = MAX(PLWC(:), 0.)
+!ZLWC(:)   = PLWC(:)
+!ZRH(:)    = PRH(:)
+!ZTEMP(:)  = PTEMP(:)
 
-ZAER(:,0)=PTOT(:,JP_AER_SOA1)
-ZAER(:,1)=PTOT(:,JP_AER_SOA2)
-ZAER(:,2)=PTOT(:,JP_AER_SOA3)
-ZAER(:,3)=PTOT(:,JP_AER_SOA4)
-ZAER(:,4)=PTOT(:,JP_AER_SOA5)
-ZAER(:,5)=0.
-ZAER(:,6)=PTOT(:,JP_AER_SOA6)
-ZAER(:,7)=PTOT(:,JP_AER_SOA7)
-ZAER(:,8)=PTOT(:,JP_AER_SOA8)
-ZAER(:,9)=PTOT(:,JP_AER_SOA9)
-ZAER(:,10)=PTOT(:,JP_AER_SOA10)
+!Convert proton concentration to right units
+ZPROTON(:)= PPROTON(:)*1.d3  ![mol/g_{water}] ==> [mole/kg_{water}]
+!Initialize (don't think it is needed)
+!ZORGANION(:) = 0.
+!ZDELTALWC(:) = 0.
 
-ZGAS(:,0)=PTOTG(:,JP_AER_SOA1)
-ZGAS(:,1)=PTOTG(:,JP_AER_SOA2)
-ZGAS(:,2)=PTOTG(:,JP_AER_SOA3)
-ZGAS(:,3)=PTOTG(:,JP_AER_SOA4)
-ZGAS(:,4)=PTOTG(:,JP_AER_SOA5)
-ZGAS(:,5)=0.
-ZGAS(:,6)=PTOTG(:,JP_AER_SOA6)
-ZGAS(:,7)=PTOTG(:,JP_AER_SOA7)
-ZGAS(:,8)=PTOTG(:,JP_AER_SOA8)
-ZGAS(:,9)=PTOTG(:,JP_AER_SOA9)
-ZGAS(:,10)=PTOTG(:,JP_AER_SOA10)
+!Concentration of water soluble species (1-6)
+ZAER(:,1)=PTOT(:,JP_AER_SOA1)
+ZAER(:,2)=PTOT(:,JP_AER_SOA2)
+ZAER(:,3)=PTOT(:,JP_AER_SOA3)
+ZAER(:,4)=PTOT(:,JP_AER_SOA4)
+ZAER(:,5)=PTOT(:,JP_AER_SOA5)
+!assume butadionic acid is a fraction of primary
+ZAER(:,6)=ZPOA_TO_BUTACID*PTOT(:,JP_AER_OC)
+!Concentration of organic species (7-11)
+ZAER(:,7)=PTOT(:,JP_AER_SOA6)
+ZAER(:,8)=PTOT(:,JP_AER_SOA7)
+ZAER(:,9)=PTOT(:,JP_AER_SOA8)
+ZAER(:,10)=PTOT(:,JP_AER_SOA9)
+ZAER(:,11)=PTOT(:,JP_AER_SOA10)
 
-ZWORG(:,0:10) = ZGAS(:,0:10) + ZAER(:,0:10)
-ZWORG(:,11)   = 0. ! non volatil organic coupounds for absorbing medium (primary aerosol as butanedioic acid)
+ZGAS(:,1)=PTOTG(:,JP_AER_SOA1)
+ZGAS(:,2)=PTOTG(:,JP_AER_SOA2)
+ZGAS(:,3)=PTOTG(:,JP_AER_SOA3)
+ZGAS(:,4)=PTOTG(:,JP_AER_SOA4)
+ZGAS(:,5)=PTOTG(:,JP_AER_SOA5)
+ZGAS(:,6)=0.
 
+ZGAS(:,7)=PTOTG(:,JP_AER_SOA6)
+ZGAS(:,8)=PTOTG(:,JP_AER_SOA7)
+ZGAS(:,9)=PTOTG(:,JP_AER_SOA8)
+ZGAS(:,10)=PTOTG(:,JP_AER_SOA9)
+ZGAS(:,11)=PTOTG(:,JP_AER_SOA10)
 
-DO IJ =1, SIZE(ZAER,1)
-  IF (ANY(ZWORG(IJ,:) > 1E-15)) THEN
-  !print*,'************************************* '
-  !print*,'********** AVANT ********************* '
-  !print*,'************************************* '
-  !print*,'ZTEMP =',ZTEMP(IJ)
-  !print*,' '
-  !print*,'ZRH =', ZRH(IJ)
-  !print*,' '
-  !print*,'ZWORG(:) =', ZWORG(IJ,:)
-  !print*,' '
-  !print*,'ZGAS(:) =', ZGAS(IJ,:)
-  !print*,' '
-  !print*,'ZAER(:) =', ZAER(IJ,:)
-  !print*,' '
-  !print*,'ZLWC(:) =', ZLWC(IJ)
-  !print*,' '
-  !print*,'ZPROTON(:) =', ZPROTON(IJ)
-  !print*,' '
-  !print*,'IFLAG =', IFLAG
-  !print*,' '
-  CALL aec_soa(ZTEMP(IJ), ZRH(IJ), ZWORG(IJ,:), ZGAS(IJ,:), ZAER(IJ,:),&
-               ZLWC(IJ), ZPROTON(IJ), ZORGANION(IJ), ZDELTALWC(IJ), IFLAG)
-  !print*,'************************************* '
-  !print*,'********** APRES ********************* '
-  !print*,'************************************* '
-  !print*,'ZTEMP =',ZTEMP(IJ)
-  !print*,' '
-  !print*,'ZRH =', ZRH(IJ)
-  !print*,' '
-  !print*,'ZWORG(:) =', ZWORG(IJ,:)
-  !print*,' '
-  !print*,'ZGAS(:) =', ZGAS(IJ,:)
-  !print*,' '
-  !print*,'ZAER(:) =', ZAER(IJ,:)
-  !print*,' '
-  !print*,'ZLWC =', ZLWC(IJ)
-  !print*,' '
-  !print*,'ZORGANION =', ZORGANION(IJ)
-  !print*,' '
-  !print*,'ZDELTALWC =', ZDELTALWC(IJ)
-  !print*,' '
-  !print*,'ZPROTON =', ZPROTON(IJ)
-  !print*,' '
-  !print*,'IFLAG =', IFLAG
-  IF (ZDELTALWC(IJ) .GT. 2.*ZLWC(IJ)) THEN
-          !print*,' STOP '
-          STOP
-  END IF
-  !print*,'************************************* '
-  END IF
-END DO
-  !print*,'************************************* '
-  !print*,'************************************* '
-  !print*,'************************************* '
+!Get total organic aerosol
+ZWORG(:,:) = ZGAS(:,:) + ZAER(:,:)
 
 
-PTOTNEW(:,JP_AER_SOA1)=ZAER(:,0)
-PTOTNEW(:,JP_AER_SOA2)=ZAER(:,1)
-PTOTNEW(:,JP_AER_SOA3)=ZAER(:,2)
-PTOTNEW(:,JP_AER_SOA4)=ZAER(:,3)
-PTOTNEW(:,JP_AER_SOA5)=ZAER(:,4)
-PTOTNEW(:,JP_AER_SOA6)=ZAER(:,6)
-PTOTNEW(:,JP_AER_SOA7)=ZAER(:,7)
-PTOTNEW(:,JP_AER_SOA8)=ZAER(:,8)
-PTOTNEW(:,JP_AER_SOA9)=ZAER(:,9)
-PTOTNEW(:,JP_AER_SOA10)=ZAER(:,10)
+!ZWORG(:,11)   = 0. ! non volatil organic coupounds for absorbing medium (primary aerosol as butanedioic acid)
+!Get primary organic aerosol
+ZPAOM(:)=PTOT(:,JP_AER_OC)*(1.d0-ZPOA_TO_BUTACID)
 
-PTOTGNEW(:,JP_AER_SOA1)=ZGAS(:,0)
-PTOTGNEW(:,JP_AER_SOA2)=ZGAS(:,1)
-PTOTGNEW(:,JP_AER_SOA3)=ZGAS(:,2)
-PTOTGNEW(:,JP_AER_SOA4)=ZGAS(:,3)
-PTOTGNEW(:,JP_AER_SOA5)=ZGAS(:,4)
-PTOTGNEW(:,JP_AER_SOA6)=ZGAS(:,6)
-PTOTGNEW(:,JP_AER_SOA7)=ZGAS(:,7)
-PTOTGNEW(:,JP_AER_SOA8)=ZGAS(:,8)
-PTOTGNEW(:,JP_AER_SOA9)=ZGAS(:,9)
-PTOTGNEW(:,JP_AER_SOA10)=ZGAS(:,10)
+CALL PUN(              &
+     PTEMP             & !I [K] Temperature
+     ,PRH              & !I [-] Relative humidity
+     ,ZWORG            & !I [ug/m3] total (aerosol+gas) conc
+     ,ZGAS             & !O [ug/m3] gas phase concentrations
+     ,ZPAOM            & !I [ug/m3] Primary aerosol organic matter
+     ,ZAER             & !O [ug/m3] aerosol phase concentrations
+     ,PLWC             & !I [ug/m3] liquid water content
+     ,ZPROTON          & !I [mol/kg_{water}] H+ concentrations
+     ,ZDELTALWC        & !O [ug/m3] change in LWC
+     ,ZORGANION        & !O [mole//m3] anion charge
+     ,IFLAG            & !I [1/0] Flag for iteration or not
+     )
 
-PTOTNEW(:,JP_AER_H2O)=PTOT(:,JP_AER_H2O)+ZDELTALWC(:) 
-PPROTON(:)    = ZPROTON(:)
+!aerosol concentration of hydrophilic
+PTOTNEW(:,JP_AER_SOA1)=ZAER(:,1)
+PTOTNEW(:,JP_AER_SOA2)=ZAER(:,2)
+PTOTNEW(:,JP_AER_SOA3)=ZAER(:,3)
+PTOTNEW(:,JP_AER_SOA4)=ZAER(:,4)
+PTOTNEW(:,JP_AER_SOA5)=ZAER(:,5)
+
+!aerosol concentration of hydrophobic
+PTOTNEW(:,JP_AER_SOA6)=ZAER(:,7)
+PTOTNEW(:,JP_AER_SOA7)=ZAER(:,8)
+PTOTNEW(:,JP_AER_SOA8)=ZAER(:,9)
+PTOTNEW(:,JP_AER_SOA9)=ZAER(:,10)
+PTOTNEW(:,JP_AER_SOA10)=ZAER(:,11)
+
+!Gasesous concentration of hydrophilic
+PTOTGNEW(:,JP_AER_SOA1)=ZGAS(:,1)
+PTOTGNEW(:,JP_AER_SOA2)=ZGAS(:,2)
+PTOTGNEW(:,JP_AER_SOA3)=ZGAS(:,3)
+PTOTGNEW(:,JP_AER_SOA4)=ZGAS(:,4)
+PTOTGNEW(:,JP_AER_SOA5)=ZGAS(:,5)
+
+!Gasesous concentration of hydrophobic
+PTOTGNEW(:,JP_AER_SOA6)=ZGAS(:,7)
+PTOTGNEW(:,JP_AER_SOA7)=ZGAS(:,8)
+PTOTGNEW(:,JP_AER_SOA8)=ZGAS(:,9)
+PTOTGNEW(:,JP_AER_SOA9)=ZGAS(:,10)
+PTOTGNEW(:,JP_AER_SOA10)=ZGAS(:,11)
+
+!New water content
+PTOTNEW(:,JP_AER_H2O)=PTOT(:,JP_AER_H2O)+ZDELTALWC(:)
+
+!Convert back ZPROTON to right units
+!mole/kg ==> mole/g
+PPROTON(:)    = ZPROTON(:)*1.d-3
 
 END SUBROUTINE CH_AER_PUN

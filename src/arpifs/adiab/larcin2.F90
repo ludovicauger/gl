@@ -15,7 +15,6 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & PUFZ,PVFZ,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LARCIN2 -  semi-LAgrangian scheme:
 !                 Research of the Coordinates (of the medium or origin
 !                 point) and INterpolations (2-d model).
@@ -172,8 +171,8 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 2004-Nov by F. Vana: update of arguments for (E)LASCAW
+!        Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -259,6 +258,7 @@ REAL(KIND=JPRB) :: ZTF  (KPROMA)
 
 INTEGER(KIND=JPIM) :: IL0  (KPROMA,1,0:3)
 INTEGER(KIND=JPIM) :: ILH0 (KPROMA,1,0:3)
+INTEGER(KIND=JPIM) :: IDEP (KPROMA,1)
 
 INTEGER(KIND=JPIM) :: IHOR, ILEVUSELESS(1), IVAUTFUSELESS(1), &
  & IVLAG, IWIS, IWLAG, JROF  
@@ -346,7 +346,7 @@ IF (LDPLANE) THEN
    ! --- OUTPUT ---------------------------------------------------------------
    & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
    & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,ZVINTDSUSELESS,&
-   & ZVDERWUSELESS,ZHVWUSELESS,&
+   & ZVDERWUSELESS,ZHVWUSELESS,IDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 

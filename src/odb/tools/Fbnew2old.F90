@@ -517,6 +517,8 @@ CL_myproc = trim(adjustl(CL_myproc))
                 number_to_pack=100
              case (    137 )
                 number_to_pack=125
+             case (    139 )
+                number_to_pack=30
              case (    122 )
                 number_to_pack=125
              case ( 54:55  )

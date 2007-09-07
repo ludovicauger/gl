@@ -10,14 +10,13 @@ SUBROUTINE LARCINHB( &
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 ! LARCINHB - semi-LAgrangian scheme (Interpolation)
 
 ! Purpose
 ! -------
 !   Does the interpolations necessary in the semi-Lagrangian scheme
 !   for quantities situated at interface levels, ie. vertical wind.
-!   This subroutine is called only if LNHDYN=LGWADV=.TRUE.
+!   This subroutine is called only if LNHDYN=LGWADV=.TRUE., LVERTFE=F.
 
 !   Abbreviation "vwv" stands for "vertical wind variable".
 
@@ -66,8 +65,6 @@ SUBROUTINE LARCINHB( &
 
 ! Externals
 ! ---------
-!   Called by LAINORH.
-!   Calls LAITRI, LAITQMH, LAITQM, LAITLI.
 
 ! Method
 ! ------
@@ -84,10 +81,9 @@ SUBROUTINE LARCINHB( &
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   19-Nov-2004 F. Vana    introducing splines and LAITRE_GMV
+!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! End Modifications
 !------------------------------------------------------------------------------
-
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
@@ -108,22 +104,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSVDLAG
 LOGICAL           ,INTENT(IN)    :: LDQMVD 
 LOGICAL           ,INTENT(IN)    :: LDQMHVD 
 LOGICAL           ,INTENT(IN)    :: LDSPLINEVD 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(KPROMA,0:KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLOH(KPROMA,0:KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(KPROMA,0:KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(KPROMA,0:KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(KPROMA,0:KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDSH(KPROMA,0:KFLEV,2:4) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(KPROMA,0:KFLEV-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLOH(KPROMA,0:KFLEV-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(KPROMA,0:KFLEV-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(KPROMA,0:KFLEV-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(KPROMA,0:KFLEV-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(KPROMA,0:KFLEV-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDSH(KPROMA,0:KFLEV-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL2(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(KPROMA,1:KFLEV) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !------------------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZKAPPA(KPROMA,0:KFLEV)
-REAL(KIND=JPRB) :: ZGWF(KPROMA,0:KFLEV)
+REAL(KIND=JPRB) :: ZKAPPA(KPROMA,1:KFLEV)
+REAL(KIND=JPRB) :: ZGWF(KPROMA,1:KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
@@ -149,17 +145,17 @@ IF(CDLOCK /= 'LARCINHB') CALL ABOR1('LARCINHB: BAD NUMBER OF ARGUMENTS!')
 IF (KWISA == 3) THEN
 
   ! * Vertical divergence equation.
-  CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&
+  CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,.FALSE.,LDSPLINEVD,LDQMVD,LDQMHVD,&
    & KL0H(1,0,0),PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
    & ZKAPPA,PGWSL,PGWF,'LAITRE_GMV')
 
   IF (KSVDLAG == 3) THEN
-    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV+1,KFLDN,&
+    CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
      & KFLDX,PDLATH,PDLOH(1,0,1),KL0H(1,0,1),PDVERH,&
      & PGWSL2,ZGWF)  
-    PGWF(KSTART:KPROF,0:KFLEV)= &
-     & PGWF(KSTART:KPROF,0:KFLEV)+ZGWF(KSTART:KPROF,0:KFLEV)  
+    PGWF(KSTART:KPROF,1:KFLEV)= &
+     & PGWF(KSTART:KPROF,1:KFLEV)+ZGWF(KSTART:KPROF,1:KFLEV)  
   ENDIF
 
 ELSE

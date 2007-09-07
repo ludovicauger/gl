@@ -42,6 +42,7 @@ SUBROUTINE GP_MODEL_TL(CDCONF)
 !   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
 !   05-04-2002  M. Jidane  : CY31 Phasing
 !   01-08-2006  D. Salmond : 4D-Var rain assimilation
+!   04-Jun-2007 M. Jidane  : Fix NSLCORE bug
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -122,6 +123,9 @@ ENDIF
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
+
+! Changed NGPTOT into IGPCOMP in order to pass properly
+! the scan of NSLCORE values for the LAM models
 IF(.NOT.LELAM) THEN
   IGPCOMP=NGPTOT
 ELSE
@@ -215,7 +219,7 @@ ELSE
     !          move data from blocked form to latitude (NASLB1) form
     IF (LSLAG) THEN
       DO JFLD=1,NFLDSLB1
-        DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,NGPTOT)
+        DO JROF=JKGLO,MIN(JKGLO-1+NPROMA,IGPCOMP)
           ZSLBUF1(NSLCORE(JROF),JFLD)=ZSLBUF1AUX(JROF-JKGLO+1,JFLD)
         ENDDO
       ENDDO

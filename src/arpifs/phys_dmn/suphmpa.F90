@@ -39,6 +39,8 @@ SUBROUTINE SUPHMPA(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 28-Feb-2006
+!           E. BAZILE : 01-09-2006 : Modified for LCVPPKF.
+!        Y. Seity : 28-March-2007 Move chemistry setup under suphmse       
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -48,13 +50,11 @@ USE YOMDYN, ONLY : TSTEP
 USE YOMARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR
 
 USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LUSECHEM, LRDUST, LORILAM
-USE YOMPHY, ONLY :LPHCDPI
+USE YOMPHY, ONLY :LPHCDPI, LCVPPKF
 USE YOMLDDH   , ONLY : LSDDH, LONLYVAR
 USE YOMRIP, ONLY : NINDAT
 USE YOMCT0 ,ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
-USE YOMNSV   , ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
- &                    NSV_AERBEG, NSV_AEREND
 USE YOMDIM    ,ONLY : NPROMA   ,NFLEVG   
 
 
@@ -62,7 +62,6 @@ IMPLICIT NONE
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: KULOUT ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM) :: IDAY, IMONTH, IYEAR, IMYPROC
 INTEGER(KIND=JPIM)   :: ILON
 INTEGER(KIND=JPIM)   :: ILEV
 INTEGER(KIND=JPIM)   :: ISV
@@ -89,9 +88,6 @@ CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
 #include "aro_subudget.h"
 #include "aroini_budget.h"
 #include "aroini_turb.h"
-#include "aroini_mnhc.h"
-#include "aroini_nsv.h"
-#include "whichproc.intfb.h"
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMPA',0,ZHOOK_HANDLE)
@@ -123,7 +119,7 @@ CALL ARO_SUBUDGET(ILON,ILEV,ZTSTEP)
 CLUOUT     = 'AIBUO'
 CLRAD      = 'NONE'
 !
-IF(LKFBCONV) THEN
+IF(LKFBCONV.OR.LCVPPKF) THEN
   CLDCONV    = 'KAFR'
 ELSE
   CLDCONV    = 'NONE'
@@ -153,37 +149,9 @@ CALL ARO_INIAPFT(KULOUT,LAROBU_ENABLE)
 
 CALL AROINI_TURB
 
-!       5. initialisation of chemistry, aerosols and dust scheme
-!IF ((LUSECHEM).OR.(LORILAM).OR.(LRDUST)) THEN
-! ANNEE
-!
-WRITE(KULOUT,*)'NINDAT =',NINDAT
-IYEAR = NINDAT / 10000
-! MOIS
-!
-IMONTH = (NINDAT - 10000*IYEAR ) / 100
-! JOUR DU MOIS
-!
-IDAY = NINDAT - 10000*IYEAR - 100*IMONTH
+!       5. Initialisation of Convection scheme
 
- CALL WHICHPROC(IMYPROC)
- CALL AROINI_MNHC(LUSECHEM, LORILAM, LRDUST, IDAY, IMONTH,&
- &                   IYEAR, KULOUT,IMYPROC)
-
-
-
-!      6. initialisation nsv
-!
-  CALL AROINI_NSV(NSV_CHEMBEG, NSV_CHEMEND, NSV_AERBEG, NSV_AEREND, &
-   &               NSV_DSTBEG, NSV_DSTEND)
-   WRITE(UNIT=KULOUT,FMT='('' NSV_CHEMBEG = '',I3, &
- & '' NSV_CHEMEND = '',I3,'' NSV_AERBEG = '',I3,'' NSV_AEREND = '',I3,&
- & ''NSV_DSTBEG = '',I3,''NSV_DSTEND = '',I3)')&
- & NSV_CHEMBEG,NSV_CHEMEND,NSV_AERBEG,NSV_AEREND,NSV_DSTBEG,NSV_DSTEND 
-
-!ENDIF
-
-IF(LKFBCONV) THEN
+IF(LKFBCONV.OR.LCVPPKF) THEN
   CALL SUCVMNH(KULOUT)
 ENDIF
 

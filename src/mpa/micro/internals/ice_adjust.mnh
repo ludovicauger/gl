@@ -1,10 +1,10 @@
-!     ######spl
-      SUBROUTINE ICE_ADJUST (KRR, KTCOUNT, KMI, HFMFILE, HLUOUT, HRAD,         &
+!     ##########################################################################
+      SUBROUTINE ICE_ADJUST (KRR, KMI, HFMFILE, HLUOUT, HRAD,                  &
                              HTURBDIM, OCLOSE_OUT, OSUBG_COND, OSIGMAS, PTSTEP,&
                              PRHODJ, PEXNREF, PPABSM, PSIGS,PMFCONV,PPABST,PZZ,&
-                             PRVT, PRCT, PRRT, PRIT, PRST, PRGT, PRHT,         &
-                             PRVS, PRCS, PRRS, PRIS, PRSS, PRGS, PRHS,         &
-                             PTHS, PSRCS, PCLDFR                               )
+                             PRVT, PRCT, PRVS, PRCS, PTHS, PSRCS, PCLDFR ,     &
+                             PRRT, PRRS, PRIT, PRIS, PRST,PRSS, PRGT, PRGS,    &
+                             PRHT, PRHS                                        )
 !     #########################################################################
 !
 !!****  *ICE_ADJUST* -  compute the ajustment of water vapor in mixed-phase 
@@ -76,7 +76,6 @@
 !!      P Bechtold 12/02/02  change subgrid condensation
 !!      JP Pinty   29/11/02  add ICE2 and IC4 cases
 !!      (P. Jabouille) 27/05/04 safety test for case where esw/i(T)> pabs (~Z>40km)
-!!      2006-04-16 T. Kovacic: AROME DDH.
 !!
 !-------------------------------------------------------------------------------
 !
@@ -99,7 +98,6 @@ IMPLICIT NONE
 !
 !
 INTEGER,                  INTENT(IN)    :: KRR      ! Number of moist variables
-INTEGER,                  INTENT(IN)    :: KTCOUNT  !  Temporal loop counter
 INTEGER,                  INTENT(IN)    :: KMI      ! Model index 
 CHARACTER(LEN=*),         INTENT(IN)    :: HFMFILE  ! Name of the output FM-file
 CHARACTER(LEN=*),         INTENT(IN)    :: HLUOUT   ! Output-listing name for
@@ -114,7 +112,8 @@ LOGICAL,                  INTENT(IN)    :: OSUBG_COND ! Switch for Subgrid
 LOGICAL                                 :: OSIGMAS  ! Switch for Sigma_s: 
                                                     ! use values computed in CONDENSATION
                                                     ! or that from turbulence scheme
-REAL,                     INTENT(IN)    :: PTSTEP   ! Time step          
+REAL,                     INTENT(IN)   :: PTSTEP    ! Double Time step
+                                                    ! (single if cold start)
 !
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRHODJ  ! Dry density * Jacobian
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PEXNREF ! Reference Exner function
@@ -127,32 +126,29 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PPABST  ! Absolute Pressure at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PZZ     ! height of model layer
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRVT    ! Water vapor m.r. at t
 REAL, DIMENSION(:,:,:),   INTENT(IN)   ::  PRCT    ! Cloud water m.r. at t
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRRT ! Rain water m.r. at t
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRIT ! Cloud ice  m.r. at t
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRST ! Aggregate  m.r. at t
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRGT ! Graupel    m.r. at t
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHT ! Hail       m.r. at t
-!
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRVS    ! Water vapor m.r. source
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PRCS    ! Cloud water m.r. source
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRRS ! Rain water m.r. at t+1
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(INOUT)::  PRIS ! Cloud ice  m.r. at t+1
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRSS ! Aggregate  m.r. at t+1
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRGS ! Graupel    m.r. at t+1
-REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHS ! Hail       m.r. at t+1
-!
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PTHS    ! Theta source
 REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PSRCS   ! Second-order flux
                                                    ! s'rc'/2Sigma_s2 at time t+1
                                                    ! multiplied by Lambda_3
 REAL, DIMENSION(:,:,:),   INTENT(OUT)   :: PCLDFR  ! Cloud fraction          
 !
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRRS ! Rain water m.r. at t+1
+REAL, DIMENSION(:,:,:),  INTENT(INOUT)::  PRIS ! Cloud ice  m.r. at t+1
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRSS ! Aggregate  m.r. at t+1
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRGS ! Graupel    m.r. at t+1
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRRT ! Rain water m.r. at t
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRIT ! Cloud ice  m.r. at t
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRST ! Aggregate  m.r. at t
+REAL, DIMENSION(:,:,:),  INTENT(IN)   ::  PRGT ! Graupel    m.r. at t
+REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHT ! Hail       m.r. at t
+REAL, DIMENSION(:,:,:), OPTIONAL, INTENT(IN)   ::  PRHS ! Hail       m.r. at t+1
 !
 !*       0.2   Declarations of local variables :
 !
 !
 REAL  :: ZEPS  ! Mv/Md
-REAL  :: ZDT   ! Time increment  (2*Delta t or Delta t if cold start)
 REAL  :: ZT00,ZT0   ! Min and max temperature for the mixed phase liquid and solid water
                     ! for the coeff CND of the barycentric mixing ratio
 REAL, DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3)) &
@@ -199,11 +195,6 @@ ZEPS= XMV / XMD
 !
 ITERMAX=1
 !
-IF( KTCOUNT /= 1 .OR. CCONF /= 'START' ) THEN
-  ZDT = 2. * PTSTEP
-ELSE
-  ZDT = PTSTEP
-END IF
 LPRETREATMENT=.TRUE.     ! FALSE to retreive the previous MASDEV4_1 version
 LNEW_ADJUST  =.TRUE.     ! FALSE to retreive the previous MASDEV4_1 version
 ZT0  = XTT               ! Usefull if LPRETREATMENT=T or LNEW_ADJUST=T
@@ -224,7 +215,7 @@ DO JITER =1,ITERMAX
 !
 !*       2.2    compute the intermediate temperature at t+1, T*
 !  
-  ZT(:,:,:) = ( PTHS(:,:,:) * ZDT ) * ZEXNS(:,:,:)
+  ZT(:,:,:) = ( PTHS(:,:,:) * PTSTEP ) * ZEXNS(:,:,:)
 !
 !*       2.3    compute the latent heat of vaporization Lv(T*) at t+1
 !                   and the latent heat of sublimation  Ls(T*) at t+1
@@ -235,24 +226,24 @@ DO JITER =1,ITERMAX
 !*       2.4    compute the specific heat for moist air (Cph) at t+1
 !
 IF     ( KRR == 7 ) THEN
-  ZCPH(:,:,:) = XCPD + XCPV  *ZDT*   PRVS(:,:,:)                             &
-                     + XCL   *ZDT* ( PRCS(:,:,:) + PRRS(:,:,:) )             &
-                     + XCI   *ZDT* ( PRIS(:,:,:) + PRSS(:,:,:) + PRGS(:,:,:) &
+  ZCPH(:,:,:) = XCPD + XCPV  *PTSTEP*   PRVS(:,:,:)                             &
+                     + XCL   *PTSTEP* ( PRCS(:,:,:) + PRRS(:,:,:) )             &
+                     + XCI   *PTSTEP* ( PRIS(:,:,:) + PRSS(:,:,:) + PRGS(:,:,:) &
                                                                + PRHS(:,:,:) )
 ELSE IF( KRR == 6 ) THEN
-  ZCPH(:,:,:) = XCPD + XCPV  *ZDT*   PRVS(:,:,:)                             &
-                     + XCL   *ZDT* ( PRCS(:,:,:) + PRRS(:,:,:) )             &
-                     + XCI   *ZDT* ( PRIS(:,:,:) + PRSS(:,:,:) + PRGS(:,:,:) )
+  ZCPH(:,:,:) = XCPD + XCPV  *PTSTEP*   PRVS(:,:,:)                             &
+                     + XCL   *PTSTEP* ( PRCS(:,:,:) + PRRS(:,:,:) )             &
+                     + XCI   *PTSTEP* ( PRIS(:,:,:) + PRSS(:,:,:) + PRGS(:,:,:) )
 ELSE IF( KRR == 5 ) THEN
-  ZCPH(:,:,:) = XCPD + XCPV  *ZDT*   PRVS(:,:,:)                             &
-                     + XCL   *ZDT* ( PRCS(:,:,:) + PRRS(:,:,:) )             &
-                     + XCI   *ZDT* ( PRIS(:,:,:) + PRSS(:,:,:) )
+  ZCPH(:,:,:) = XCPD + XCPV  *PTSTEP*   PRVS(:,:,:)                             &
+                     + XCL   *PTSTEP* ( PRCS(:,:,:) + PRRS(:,:,:) )             &
+                     + XCI   *PTSTEP* ( PRIS(:,:,:) + PRSS(:,:,:) )
 ELSE IF( KRR == 3 ) THEN
-  ZCPH(:,:,:) = XCPD + XCPV  *ZDT*   PRVS(:,:,:)               &
-                     + XCL   *ZDT* ( PRCS(:,:,:) + PRRS(:,:,:) )
+  ZCPH(:,:,:) = XCPD + XCPV  *PTSTEP*   PRVS(:,:,:)               &
+                     + XCL   *PTSTEP* ( PRCS(:,:,:) + PRRS(:,:,:) )
 ELSE IF( KRR == 2 ) THEN
-  ZCPH(:,:,:) = XCPD + XCPV  *ZDT*   PRVS(:,:,:) &
-                     + XCL   *ZDT*   PRCS(:,:,:)
+  ZCPH(:,:,:) = XCPD + XCPV  *PTSTEP*   PRVS(:,:,:) &
+                     + XCL   *PTSTEP*   PRCS(:,:,:)
 END IF
 !
 !
@@ -266,7 +257,7 @@ END IF
 !
 
   !   ZW3=water vapor    ZW1=rc (INOUT)  ZW2=ri (INOUT)   PSRC= s'rci'/Sigma_s^2
-    ZW3= PRVS*ZDT;     ZW1=PRCS*ZDT;  ZW2=PRIS*ZDT
+    ZW3= PRVS*PTSTEP;     ZW1=PRCS*PTSTEP;  ZW2=PRIS*PTSTEP
 
     CALL CONDENSATION( IIU, IJU, IKU, IIB, IIE, IJB, IJE, IKB, IKE,                &
        PPABST, PZZ, ZT, ZW3, ZW1, ZW2, PSIGS, PMFCONV, PCLDFR, PSRCS, .TRUE., OSIGMAS )
@@ -274,10 +265,10 @@ END IF
 !*       3.2    compute the variation of mixing ratio
 !
                                                       !         Rc - Rc*
-    ZW1(:,:,:) = (ZW1(:,:,:)/ZDT) - PRCS(:,:,:)       ! Pcon = ----------
+    ZW1(:,:,:) = (ZW1(:,:,:)/PTSTEP) - PRCS(:,:,:)       ! Pcon = ----------
                                                       !         2 Delta t
 
-    ZW2(:,:,:) = (ZW2(:,:,:)/ZDT) - PRIS(:,:,:)       ! idem ZW1 but for Ri
+    ZW2(:,:,:) = (ZW2(:,:,:)/PTSTEP) - PRIS(:,:,:)       ! idem ZW1 but for Ri
 
   ELSE
 !
@@ -305,24 +296,24 @@ END IF
       ZW4(:,:,:) =  ZW2(:,:,:) * ZEPS     &
                  / ( 2. * PPABST(:,:,:) - PPABSM(:,:,:) - ZW2(:,:,:) )     ! r_si
 !
-      WHERE(PRVS(:,:,:)*ZDT.LT.ZW4(:,:,:).AND. PRCS(:,:,:).GT.0..AND. ZT(:,:,:).LT.XTT)
+      WHERE(PRVS(:,:,:)*PTSTEP.LT.ZW4(:,:,:).AND. PRCS(:,:,:).GT.0..AND. ZT(:,:,:).LT.XTT)
 !
 !       Subsaturation case with respect to rsi(T,P) (and case rv<0):
 !       Evaporation of rc>0 (while enough) to decrease the lack of vapor 
 !
-        ZW5 (:,:,:)= MIN( PRCS , ZW4(:,:,:)/ZDT - PRVS(:,:,:) )                ! RVCNDC
+        ZW5 (:,:,:)= MIN( PRCS , ZW4(:,:,:)/PTSTEP - PRVS(:,:,:) )                ! RVCNDC
         PRVS(:,:,:)= PRVS(:,:,:) + ZW5(:,:,:) 
         PRCS(:,:,:)= PRCS(:,:,:) - ZW5(:,:,:) 
         PTHS(:,:,:)= PTHS(:,:,:) - ZW5(:,:,:) * ZLV(:,:,:) /(ZCPH(:,:,:)*PEXNREF(:,:,:))
 !
       END WHERE
 !  
-      WHERE ( PRVS(:,:,:)*ZDT .GT. ZW3(:,:,:) )
+      WHERE ( PRVS(:,:,:)*PTSTEP .GT. ZW3(:,:,:) )
 !
 !       Supersaturation case with respect to rsw(T,P):
 !       Condensation of the vapor that is left 
 !
-        ZW5 (:,:,:)= PRVS(:,:,:) - ZW3(:,:,:)/ZDT 
+        ZW5 (:,:,:)= PRVS(:,:,:) - ZW3(:,:,:)/PTSTEP 
         PRVS(:,:,:)= PRVS(:,:,:) - ZW5(:,:,:)                                  ! RVCNDC 
         PRCS(:,:,:)= PRCS(:,:,:) + ZW5(:,:,:) 
         PTHS(:,:,:)= PTHS(:,:,:) + ZW5(:,:,:) * ZLV(:,:,:) /(ZCPH(:,:,:)*PEXNREF(:,:,:))
@@ -342,7 +333,7 @@ END IF
 !
 !*       4.2    compute the intermediate temperature at t+1, T*
 !  
-      ZT(:,:,:) = ( PTHS(:,:,:) * ZDT ) * ZEXNS(:,:,:)
+      ZT(:,:,:) = ( PTHS(:,:,:) * PTSTEP ) * ZEXNS(:,:,:)
 !
     END IF  !end PRETREATMENT 
 !
@@ -397,13 +388,13 @@ END IF
 !*       4.7    compute Delta 1
 !
       ZW6(:,:,:) = ZW5(:,:,:)*( PRCS(:,:,:)*ZW3(:,:,:) + PRIS(:,:,:)*ZW4(:,:,:)&
-                              - PRVS(:,:,:)*ZDT*(PRCS(:,:,:) + PRIS(:,:,:))    &
+                              - PRVS(:,:,:)*PTSTEP*(PRCS(:,:,:) + PRIS(:,:,:))    &
                               )/ZW6(:,:,:)
 !
 !*       4.8    compute the sources
 !
       ZW3(:,:,:) = (ZCPH(:,:,:)/ZW5(:,:,:)) *                               &
-                   (-ZW6(:,:,:) * ( 1.0 + 0.5*ZW6(:,:,:)*ZW7(:,:,:) )) / ZDT
+                   (-ZW6(:,:,:) * ( 1.0 + 0.5*ZW6(:,:,:)*ZW7(:,:,:) )) / PTSTEP
       ZW1(:,:,:) = ZW3(:,:,:)*ZCND(:,:,:)                               ! RVCNDC
       ZW2(:,:,:) = ZW3(:,:,:)*( 1 - ZCND(:,:,:) )                       ! RVDEPI
 !
@@ -416,9 +407,9 @@ END IF
                    ( ZW1(:,:,:) *                                              &
           ( (-2.*XBETAW+XGAMW*ZT(:,:,:)) / (XBETAW-XGAMW*ZT(:,:,:))            &
               + (XBETAW-XGAMW*ZT(:,:,:))*(1.0+2.0*ZW3(:,:,:)/ZEPS)/ZT(:,:,:) ) )
-      ZW6(:,:,:) = ZLV(:,:,:)*( ZW3(:,:,:)-PRVS(:,:,:)*ZDT )/ZW6(:,:,:)! Delta 1
+      ZW6(:,:,:) = ZLV(:,:,:)*( ZW3(:,:,:)-PRVS(:,:,:)*PTSTEP )/ZW6(:,:,:)! Delta 1
       ZW1(:,:,:) = (ZCPH(:,:,:)/ZLV(:,:,:)) *                          &! RVCNDC
-                   (-ZW6(:,:,:) * ( 1.0 + 0.5*ZW6(:,:,:)*ZW7(:,:,:) ))/ZDT
+                   (-ZW6(:,:,:) * ( 1.0 + 0.5*ZW6(:,:,:)*ZW7(:,:,:) ))/PTSTEP
       ZW2(:,:,:) = 0.0                                                  ! RVDEPI
 !
     END WHERE
@@ -460,7 +451,7 @@ END DO          ! end of the iterative loop
 !*       5.2    compute the cloud fraction PCLDFR
 !
 IF ( .NOT. OSUBG_COND ) THEN
-  WHERE (PRCS(:,:,:) + PRIS(:,:,:) > 1.E-12 / ZDT)
+  WHERE (PRCS(:,:,:) + PRIS(:,:,:) > 1.E-12 / PTSTEP)
     PCLDFR(:,:,:)  = 1.
   ELSEWHERE
     PCLDFR(:,:,:)  = 0. 
@@ -475,10 +466,10 @@ END IF
 !*       6.  STORE THE BUDGET TERMS
 !            ----------------------
 !
-IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:) * PRHODJ(:,:,:),6,'CDEPI_BU_RRV')
-IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:) * PRHODJ(:,:,:),7,'CDEPI_BU_RRC')
-IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:) * PRHODJ(:,:,:),9,'CDEPI_BU_RRI')
-IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:) * PRHODJ(:,:,:),4,'CDEPI_BU_RTH')
+IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:) * PRHODJ(:,:,:),6,'DEPI_BU_RRV')
+IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:) * PRHODJ(:,:,:),7,'DEPI_BU_RRC')
+IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:) * PRHODJ(:,:,:),9,'DEPI_BU_RRI')
+IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:) * PRHODJ(:,:,:),4,'DEPI_BU_RTH')
 !
 !------------------------------------------------------------------------------
 !

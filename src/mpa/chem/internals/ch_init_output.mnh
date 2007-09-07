@@ -40,6 +40,7 @@
 USE MODD_CH_MODEL0D,  ONLY: CRESULTFILE, CRUNID, CRESULTFORMAT, &
                             NRESULTIO, XTSIMUL
 USE MODD_CH_M9,       ONLY: NEQ, NREAC, NMETEOVARS, CNAMES, CREACS, METEOTRANSTYPE
+USE MODD_CH_AEROSOL
 !!
 !------------------------------------------------------------------------------
 !
@@ -56,6 +57,7 @@ TYPE(METEOTRANSTYPE), INTENT(IN) :: TPM  ! the meteo variables
 CHARACTER*8            :: YDATE  ! for retrieval of date and time
 CHARACTER*10           :: YTIME  ! dito
 INTEGER                :: JI     ! loop control
+INTEGER                :: NAERO
 !
 !------------------------------------------------------------------------------
 !
@@ -73,13 +75,19 @@ OPEN(UNIT   = NRESULTIO,   &
 !
 !*       2.1  write two lines of comment (date, time, runid)
 !
+IF (LORILAM) THEN
+NAERO=SIZE(CAERONAMES)
+ELSE
+NAERO=0
+END IF
+
 CALL DATE_AND_TIME(YDATE, YTIME)
 WRITE(NRESULTIO,'(4A)')'MODEL0D RESULTS VERSION 1.1 AT ',YDATE,":",YTIME
 WRITE(NRESULTIO,'(A)')  CRUNID
 !
 !*       2.2  write number of variables and their names
 !
-WRITE(NRESULTIO,'(4I6)') 1+NEQ+NREAC+NMETEOVARS, NEQ, NREAC, NMETEOVARS
+WRITE(NRESULTIO,'(4I6)') 1+NEQ+NAERO+NREAC+NMETEOVARS, NEQ, NREAC, NMETEOVARS
 !
 !*       2.3  write simulation time
 !
@@ -89,6 +97,9 @@ WRITE(NRESULTIO, '(A)') "XTSIMUL"
 !
 DO JI = 1, NEQ
   WRITE(NRESULTIO, '(A)') CNAMES(JI)
+ENDDO
+DO JI = 1, NAERO
+  WRITE(NRESULTIO, '(A)') CAERONAMES(JI)
 ENDDO
 !
 !*       2.5  write reaction and photolysis rates

@@ -65,7 +65,6 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
 !
 !
-INTEGER :: JLAYER  ! loop counter on layers
 INTEGER :: JCOVER  ! loop counter on cover types
 !-------------------------------------------------------------------------------
 !

@@ -4,10 +4,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NMSMAX    ,NSEFRE   ,NSPEC2G
-USE YOMMPG   , ONLY : NDIM0G
 USE YEMDIM   , ONLY : NISMAX
+USE YEMLAP   , ONLY : NCPL4M
 
-#ifdef DOC
+
 
 !**** *ESPAREORD*  - Reorder spectral data from old to new (grib-like) ordering
 !                  or the reverse.
@@ -57,18 +57,19 @@ USE YEMDIM   , ONLY : NISMAX
 !        K. YESSAD: 2003-02-20 : optimisations.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
-!     ------------------------------------------------------------------
-#endif
+!        R. El Ouaraini : 03-Oct-06 :use IDIM0GG instead of NDIM0G
+!       -----------------------------------------------------------------------
 
 IMPLICIT NONE
 
 ! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM)               :: IDIM0GG(0:NMSMAX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
 
-INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN
+INTEGER(KIND=JPIM) :: II, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -77,18 +78,25 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !             ---------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ESPAREORD',0,ZHOOK_HANDLE)
+
+IPOS=1
+DO JM=0,NMSMAX
+  IDIM0GG(JM)=IPOS
+  IPOS=IPOS+NCPL4M(JM)
+ENDDO
+
 DO JLEV=1,KFLEV
   II=0
   DO JN=0,NSMAX
     IF (LD_FILE_TO_MODEL) THEN
       DO JM=0,NISMAX(JN)
-        ISP=NDIM0G(JM)+4*JN
+        ISP=IDIM0GG(JM)+4*JN
         II=II+4
         PSPBUF(JLEV,ISP:ISP+3)=PSPFILE(JLEV,II-3:II)
       ENDDO
     ELSE
       DO JM=0,NISMAX(JN)
-        ISP=NDIM0G(JM)+4*JN
+        ISP=IDIM0GG(JM)+4*JN
         II=II+4
         PSPFILE(JLEV,II-3:II)=PSPBUF(JLEV,ISP:ISP+3)
       ENDDO

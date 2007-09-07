@@ -1,6 +1,6 @@
-!     ##############################################################
+!     ######spl
       SUBROUTINE RMC01(HTURBLEN, PZZ, PDXX, PDYY, PDZZ, PDIRCOSZW, &
-                       PLMO, PLK, PLEPS                            )
+                       PSBL_DEPTH, PLMO, PLK, PLEPS                )
 !     ##############################################################
 !
 !!****  *RMC01* -
@@ -56,7 +56,8 @@ REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PZZ   ! altitude of flux points
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDXX  ! width of grid mesh (X dir)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDYY  ! width of grid mesh (Y dir)
 REAL, DIMENSION(:,:,:),   INTENT(IN)    :: PDZZ  ! width of vert. layers
-REAL, DIMENSION(:,:),     INTENT(IN)    :: PDIRCOSZW !  Director Cosinus 
+REAL, DIMENSION(:,:),     INTENT(IN)    :: PDIRCOSZW ! Director Cosinus 
+REAL, DIMENSION(:,:),     INTENT(IN)    :: PSBL_DEPTH! SBL depth
 REAL, DIMENSION(:,:),     INTENT(IN)    :: PLMO  ! Monin Obuhkov length
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PLK   ! Mixing length
 REAL, DIMENSION(:,:,:),   INTENT(INOUT) :: PLEPS ! Dissipative length
@@ -132,11 +133,12 @@ ZPHIM(:,:,:) = BUSINGER_PHIM(ZZ_O_LMO)
 ZPHIE(:,:,:) = BUSINGER_PHIE(ZZ_O_LMO)
 !
 !-------------------------------------------------------------------------------
+SELECT CASE (HTURBLEN)
+!-------------------------------------------------------------------------------
 !
-!*     3. altitude where turbulence is isotropic inside a layer of given width
+!*     3. altitude where turbulence is isotropic inside a layer of given width (3D case)
 !         --------------------------------------------------------------------
 !
-SELECT CASE (HTURBLEN)
 !
 !* LES subgrid mixing (unresolved eddies all below mesh size)
 !  For stable cases, the vertical size of eddies is supposed to be given by the
@@ -151,28 +153,36 @@ SELECT CASE (HTURBLEN)
                      * MAX( PDZZ(:,:,JK)*PDIRCOSZW(:,:) , ZDH(:,:,JK)/PDIRCOSZW(:,:)/3. )
     END DO
 !
-!* vertical subgrid mixing (some unresolved eddies larger than mesh size)
-  CASE ('BLKR','BL89')
-    DO JK=1,IKU
-      ZZC(:,:,JK) = 2.*MIN(ZPHIM(:,:,JK),1.)/XKARMAN*PDZZ(:,:,JK)*PDIRCOSZW(:,:)
-    END DO
-!
-END SELECT
-!
-!-------------------------------------------------------------------------------
-!
-!*     4. factor controling the transition between SBL and free isotropic turb.
+!*     4. factor controling the transition between SBL and free isotropic turb. (3D case)
 !         --------------------------------------------------------------------
 !
-ZGAM(:,:,1) = 0.
-DO JK=2,IKU
-  ZGAM(:,:,JK) = 1.  - EXP( -3.*(ZZZ(:,:,JK)-ZZZ(:,:,IKB))/(ZZC(:,:,JK)) )
-  WHERE (ZGAM(:,:,JK-1)>0.99) ZGAM(:,:,JK) = 1.
-END DO
+    ZGAM(:,:,1) = 0.
+    DO JK=2,IKU
+      ZGAM(:,:,JK) = 1.  - EXP( -3.*(ZZZ(:,:,JK)-ZZZ(:,:,IKB))/(ZZC(:,:,JK)) )
+      WHERE (ZGAM(:,:,JK-1)>ZGAM(:,:,JK) .OR. ZGAM(:,:,JK-1)>0.99 ) ZGAM(:,:,JK) = 1.
+    END DO
+!
 !
 !-------------------------------------------------------------------------------
 !
-!*     5. Modification of the mixing length
+!*     5. factor controling the transition between SBL and free isotropic turb.(1D case)
+!         --------------------------------------------------------------------
+!
+  CASE DEFAULT
+!* SBL depth is used
+    ZGAM(:,:,:) = 1.
+    ZGAM(:,:,1) = 0.
+    DO JK=2,IKU
+      WHERE(PSBL_DEPTH>0.) &
+      ZGAM(:,:,JK) = TANH( (ZZZ(:,:,JK)-ZZZ(:,:,IKB))/PSBL_DEPTH(:,:) )
+      WHERE (ZGAM(:,:,JK-1)>0.99 ) ZGAM(:,:,JK) = 1.
+    END DO
+!
+!-------------------------------------------------------------------------------
+END SELECT
+!-------------------------------------------------------------------------------
+!
+!*     6. Modification of the mixing length
 !         ---------------------------------
 !
 DO JK=1,IKU
@@ -186,7 +196,7 @@ PLK(:,:,IKB-1) = PLK(:,:,IKB  )
 PLK(:,:,IKU  ) = PLK(:,:,IKU-1)
 !-------------------------------------------------------------------------------
 !
-!*     6. Modification of the dissipative length
+!*     7. Modification of the dissipative length
 !         --------------------------------------
 !
 ZL = ZL * (XALPSBL**(3./2.)*XKARMAN*XCED) &

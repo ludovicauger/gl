@@ -89,8 +89,6 @@
   ! stomatal surface  resistance	
   REAL             , DIMENSION(SIZE(PTRAD,1),size(HSV,1)) :: ZEXTRC   
   !  leaf uptake external surface  resistance
-  REAL             , DIMENSION(SIZE(PTRAD,1)):: ZEXTRC_O3  
-  !  leaf uptake external surface  resistance for ozone
   REAL             , DIMENSION(SIZE(PTRAD,1),size(HSV,1)) :: ZSOILRC 
   ! bare soil surface  resistance
   REAL             , DIMENSION(SIZE(PTRAD,1)) :: ZINCRC 
@@ -112,7 +110,6 @@
   REAL             , DIMENSION(SIZE(PTRAD,1),size(HSV,1)) :: ZRES_VEGTYPE
   REAL             , DIMENSION(SIZE(PTRAD,1),size(HSV,1)) :: ZRES_SNOWTYPE
   !  final nature resistance by vegtype
-  REAL             , DIMENSION(SIZE(PTRAD,1),size(HSV,1)) :: ZRES_NAT 
   REAL             , DIMENSION(SIZE(PTRAD,1),size(HSV,1)) :: ZHENRYVALCOR
   REAL             , DIMENSION(SIZE(PTRAD,1)) :: ZDIFFMOLH2O
   !  final nature resistance
@@ -129,7 +126,6 @@
   !Default values
   !--------------
   ZEXTRC(:,:) = 9999. 
-  ZEXTRC_O3(:) = 9999.
   ZINCRC(:) = 1E-4
   ZSOILRC(:,:) = 9999.
   ZNATRC (:,:) = 9999.

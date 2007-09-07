@@ -197,10 +197,21 @@
 
         IF ( Z_DONNEES(3,JO).NE.RABSI .AND. 
      &       Z_DONNEES(4,JO).NE.RABSI       ) THEN
-          IINDIC = NINT( Z_DONNEES(3,JO) ) * 1000000  +
-     &             NINT( Z_DONNEES(4,JO) )
-          WRITE (CLINDIC(3:10),'(I8.8)') IINDIC
+           IF (NINT(Z_DONNEES(3,JO))>=100) THEN
+	       IINDIC = NINT(Z_DONNEES(3,JO )) *  100000
+	   ELSE
+               IINDIC = NINT(Z_DONNEES(3,JO)) * 1000000
+	   ENDIF
+           IINDIC = IINDIC + NINT(Z_DONNEES(4,JO))
+           WRITE (CLINDIC(3:10),'(I8.8)') IINDIC
         ENDIF
+
+!        IF ( Z_DONNEES(3,JO).NE.RABSI .AND. 
+!     &       Z_DONNEES(4,JO).NE.RABSI       ) THEN
+!          IINDIC = NINT( Z_DONNEES(3,JO) ) * 1000000  +
+!     &             NINT( Z_DONNEES(4,JO) )
+!          WRITE (CLINDIC(3:10),'(I8.8)') IINDIC
+!        ENDIF
 
         IF ( Z_DONNEES(18,JO).NE.RABSI ) ZALT = Z_DONNEES(18,JO)
 

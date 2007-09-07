@@ -47,15 +47,18 @@ USE MODD_SNOW_PAR,       ONLY : XANSMAX, XEMISSN
 USE MODD_SEAFLUX_n,      ONLY : XCOVER, XDIR_ALB, XSCA_ALB,    &
                                 XEMIS, XSST, CSEA_FLUX,        &
                                 CSEA_ALB, LPWG,LPRECIP,LPWEBB, &
-                                XTSTEP, XOUT_TSTEP, TTIME
-USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, XDIAG_TSTEP
+                                XTSTEP, XOUT_TSTEP, TTIME,     &
+                                NGRVWAVES
+USE MODD_DIAG_SEAFLUX_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP
 USE MODD_CH_SEAFLUX_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
                                 NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
                                 NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
-                                NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES
+                                NSV_DSTBEG, NSV_DSTEND, NDSTEQ, CDSTNAMES,&
+                                NSV_SLTBEG, NSV_SLTEND, NSLTEQ, CSLTNAMES
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
 USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG 
+USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG 
 !
 USE MODI_ALBEDO_TA96
 USE MODI_INIT_IO_SURF_n
@@ -73,6 +76,8 @@ USE MODI_READ_SEAFLUX_DATE
 USE MODI_CH_INIT_NAMES
 USE MODI_DST_INIT_NAMES
 USE MODI_DST_INIT_MODES
+USE MODI_SLT_INIT_NAMES
+USE MODI_SLT_INIT_MODES
 
 !
 IMPLICIT NONE
@@ -145,8 +150,9 @@ CALL INI_DATA_COVER
 !
 !        0.1. Hard defaults
 !      
-CALL DEFAULT_SEAFLUX(XTSTEP,XOUT_TSTEP,CSEA_FLUX,CSEA_ALB,LPWG,LPRECIP,LPWEBB)
-CALL DEFAULT_DIAG_SEAFLUX(N2M,LSURF_BUDGET,XDIAG_TSTEP)
+CALL DEFAULT_SEAFLUX(XTSTEP,XOUT_TSTEP,CSEA_ALB,CSEA_FLUX,LPWG, &
+                     LPRECIP,LPWEBB,NGRVWAVES)
+CALL DEFAULT_DIAG_SEAFLUX(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP)
 !
 !        0.2. Defaults from file header
 !    
@@ -303,6 +309,29 @@ IF (KSV /= 0) THEN
      CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
     END IF
 
+
+   CALL SLT_INIT_NAMES(         &
+        ILUOUT                  & !I [idx] index of writing unit
+        ,HSV                    & !I [char] list of scalar variables
+        ,NSLTEQ                 & !O [nbr] number of sea salt related tracers
+        ,NSV_SLTBEG             & !O [idx] first sea salt related scalar variable
+        ,NSV_SLTEND             & !O [idx] last sea salt related scalar variable
+        ,LVARSIG_SLT            & !O type of standard deviation (fixed or variable)
+        ,CSLTYN                 & !O [char] Y/N, are sea salt related scalars present?
+        )
+
+    IF (NSLTEQ >=1) THEN
+   CALL SLT_INIT_MODES(         &
+        NSLTEQ                  & !I [nbr] number of sea salt related variables in scalar list
+        ,NSV_SLTBEG             & !I [idx] index of first sea salt related variable in scalar list
+        ,NSV_SLTEND             & !I [idx] index of last sea salt related variable in scalar list
+        ,LVARSIG_SLT            & !I type of standard deviation (fixed or variable)
+        ,NSLT_MDEBEG            & !O [idx] index of mass for first mode in scalar list
+        ,NSLTMDE                & !O [nbr] number of modes to be transported
+        )
+     IF(.NOT. ASSOCIATED(CSLTNAMES)) ALLOCATE (CSLTNAMES(NSLTEQ))
+     CSLTNAMES(:) = HSV(NSV_SLTBEG:NSV_SLTEND)
+    END IF
 ELSE
   ALLOCATE(CSV      (0))
 ENDIF

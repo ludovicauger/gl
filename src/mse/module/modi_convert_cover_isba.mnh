@@ -13,7 +13,9 @@ INTERFACE
                                        PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,   &
                                        PDMAX, PF2I, OSTRESS,               &
                                        PH_TREE, PRE25,                     &
-                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO    )
+                                       PCE_NITRO, PCF_NITRO, PCNA_NITRO,   &
+                                       TPSEED, TPREAP, PWATSUP, PIRRIG     )
+USE MODD_TYPE_DATE_SURF
 !
 CHARACTER(LEN=*),     INTENT(IN)    :: HISBA   ! type of soil (Force-Restore OR Diffusion)
 INTEGER,              INTENT(IN)    :: KDECADE
@@ -51,6 +53,12 @@ REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PH_TREE
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCE_NITRO
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCF_NITRO
 REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PCNA_NITRO
+!
+TYPE(DATE_TIME), DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: TPSEED
+TYPE(DATE_TIME), DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: TPREAP
+!
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PWATSUP
+REAL, DIMENSION(:,:),   OPTIONAL, INTENT(OUT)   :: PIRRIG
 !
 END SUBROUTINE CONVERT_COVER_ISBA
 !

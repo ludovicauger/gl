@@ -1,7 +1,10 @@
+!option! -Nv -NO
+#ifdef VPP
+!OCL SCALAR
+#endif
 #ifdef RS6K
 @PROCESS NOOPTIMIZE
 #endif
-!OCL SCALAR
 !pgi$r opt=0 
 SUBROUTINE RRTM_KGB2
 

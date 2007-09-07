@@ -3,11 +3,13 @@ SUBROUTINE FPMODXFU
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMAFN   , ONLY : GFP_XLSP ,GFP_XCP  ,GFP_XLSS ,GFP_XCSF
+USE YOMAFN   , ONLY : GFP_XLSP ,GFP_XCP  ,GFP_XLSS ,GFP_XCSF,&
+                    &  GFP_XLSG ,GFP_XCSG ,GFP_XLSH ,GFP_XCSH
 USE YOMFPC   , ONLY : C1FPXFU
 USE YOMXFU   , ONLY : NFDXFU
 USE YOMXFUB  , ONLY : XFUBUF
-USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN
+USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN,&
+                     &  MXPLCG   ,MXPLSG   ,MXPLCH   ,MXPLSH    
 
 #ifdef DOC
 
@@ -50,6 +52,7 @@ USE PTRXFU   , ONLY : MXPLCL   ,MXPLSL   ,MXPLCN   ,MXPLSN
 !        R. El Khatib : 01-08-07 Pruning options
 !    R. El Khatib : 03-04-17 Fullpos improvemnts
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity      15-Jan-2007 add Graupel and Hail
 !     ------------------------------------------------------------------
 #endif
 
@@ -82,6 +85,22 @@ ENDIF
 IF (INDEX(C1FPXFU,GFP_XCSF%CLNAME) /= 0) THEN   ! Convective  Snow fall
   IFLD=IFLD+1
   IFLDPTR(IFLD)=MXPLCN
+ENDIF
+IF (INDEX(C1FPXFU,GFP_XLSG%CLNAME) /= 0) THEN   ! Large Scale Graupel fall
+  IFLD=IFLD+1
+  IFLDPTR(IFLD)=MXPLSG
+ENDIF
+IF (INDEX(C1FPXFU,GFP_XCSG%CLNAME) /= 0) THEN   ! Convective  Graupel fall
+  IFLD=IFLD+1
+  IFLDPTR(IFLD)=MXPLCG
+ENDIF
+IF (INDEX(C1FPXFU,GFP_XLSH%CLNAME) /= 0) THEN   ! Large Scale Hail fall
+  IFLD=IFLD+1
+  IFLDPTR(IFLD)=MXPLSH
+ENDIF
+IF (INDEX(C1FPXFU,GFP_XCSH%CLNAME) /= 0) THEN   ! Convective  Hail fall
+  IFLD=IFLD+1
+  IFLDPTR(IFLD)=MXPLCH
 ENDIF
 
 !*    2. MODIFY FIELDS 

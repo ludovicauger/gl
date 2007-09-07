@@ -71,6 +71,7 @@ SUBROUTINE SUAFN3
 !        R. Engelen   : 02-Jun-06  CO2  replaced by generic GHG
 !      JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !      JJMorcrette 20060807 PP of vertically integerated mass divergence VIMD
+!        Y. Seity    : 07-03-06 Add Graupel and Hail
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -138,6 +139,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Equiv. pot. temperature..','TFP_ETH ',TFP_ETH )
   CALL PRINT_TFP('Virtual pot. temperature.','TFP_IET ',TFP_IET )
   CALL PRINT_TFP('Simulated reflectivity...','TFP_SRE ',TFP_SRE )
+  CALL PRINT_TFP('Virtual Theta............','TFP_THV ',TFP_THV )
   CALL PRINT_TFP('Absolute Vorticity.......','TFP_ABS ',TFP_ABS )
   CALL PRINT_TFP('Stretching Deformation...','TFP_STD ',TFP_STD )
   CALL PRINT_TFP('Potential Vorticity......','TFP_PV  ',TFP_PV  )
@@ -471,6 +473,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Convective precipitation..........','GFP_CCP  ',GFP_CCP  )
   CALL PRINT_GFP('Large Scale Snow fall.............','GFP_CLSS ',GFP_CLSS )
   CALL PRINT_GFP('Convective Snow Fall..............','GFP_CCSF ',GFP_CCSF )
+  CALL PRINT_GFP('Large Scale Graupel fall .........','GFP_CLSG ',GFP_CLSG )
+  CALL PRINT_GFP('Convective Graupel Fall...........','GFP_CCSG ',GFP_CCSG )
+  CALL PRINT_GFP('Large Scale Hail fall.............','GFP_CLSH ',GFP_CLSH )
+  CALL PRINT_GFP('Convective Hail Fall..............','GFP_CCSH ',GFP_CCSH )
   CALL PRINT_GFP('U-stress..........................','GFP_CUSS ',GFP_CUSS )
   CALL PRINT_GFP('V-stress..........................','GFP_CVSS ',GFP_CVSS )
   CALL PRINT_GFP('Surface Sensible Heat Flux........','GFP_CSSH ',GFP_CSSH )
@@ -556,6 +562,10 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_GFP('Convective precipitation..........','GFP_XCP  ',GFP_CCP  )
   CALL PRINT_GFP('Large Scale Snow fall.............','GFP_XLSS ',GFP_XLSS )
   CALL PRINT_GFP('Convective Snow Fall..............','GFP_XCSF ',GFP_XCSF )
+  CALL PRINT_GFP('Large Scale Graupel fall..........','GFP_XLSG ',GFP_XLSG )
+  CALL PRINT_GFP('Convective Graupel Fall...........','GFP_XCSG ',GFP_XCSG )
+  CALL PRINT_GFP('Large Scale Hail fall.............','GFP_XLSH ',GFP_XLSH )
+  CALL PRINT_GFP('Convective Hail Fall..............','GFP_XCSH ',GFP_XCSH )
   CALL PRINT_GFP('Surface solar radiation...........','GFP_XSSR ',GFP_XSSR )
   CALL PRINT_GFP('Surface Thermal radiation.........','GFP_XSTR ',GFP_XSTR )
   CALL PRINT_GFP('Top Solar radiation...............','GFP_XTSR ',GFP_XTSR )

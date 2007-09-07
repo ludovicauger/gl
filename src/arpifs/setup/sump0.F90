@@ -57,6 +57,7 @@ USE YOMCPG   , ONLY : LCPG_SPLIT
 !                                after G.R. b-level work
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
+!        R. El Khatib  11-May-2007 LSLONDEM=.T. as default
 
 !     ------------------------------------------------------------------
 
@@ -94,11 +95,7 @@ else
     LSPLIT=.TRUE.
   ENDIF
 endif
-if ( lecmwf ) then
-  lslondem=.true.
-else
-  lslondem=.false.
-endif
+LSLONDEM=.TRUE.
 lslondem_active=.false.
 lsplitout=.false.
 IF ( lecmwf ) THEN

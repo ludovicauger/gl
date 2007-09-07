@@ -32,21 +32,28 @@ SUBROUTINE MKCMARPL(KTSLOT, KPOOLNO)
 
 !**   MODIFICATIONS
 !     -------------
+!     2007/04/12 C. Payan Meteo-France : LMKCMARPL is now a 2D array, allowing
+!     a selective access to subroutines of mkcmarpl by codetype/obstype
 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCT0B   ,ONLY : LECMWF
 USE YOMDB
 USE YOMLUN    ,ONLY : NULOUT   
+USE YOMOBS    ,ONLY : LMKCMARPL
+USE YOMCOCTP  ,ONLY : NSYNOPSQ ,NAIREPSQ ,NSATOBSQ &
+                    &,NDRIBUSQ ,NTEMPSQ  ,NPILOTSQ &
+                    &,NSATEMSQ ,NSTMCDSQ ,NSTOVSSQ ,NGTHRBSQ ,NSTRO3SQ &
+                    &,NPAOBSQ  ,NSCATTSQ
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTSLOT 
-INTEGER(KIND=JPIM)               :: KPOOLNO ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(iN)    :: KPOOLNO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+LOGICAL         :: LLCONVOB
 
 #include "conventional_ob.intfb.h"
 #include "level1cgeos_ob.intfb.h"
@@ -71,57 +78,68 @@ CALL FLUSH(NULOUT)
 !*       1.       CONVENTIONAL OBS (BUT NOT SATOB)
 !                 --------------------------------
 
-WRITE(NULOUT,'(''     GET CONVENTIONAL OBS'')')
-CALL FLUSH(NULOUT)
-CALL CONVENTIONAL_OB(KTSLOT, KPOOLNO)
-IF ( .NOT.LECMWF ) THEN
-  IF (LHOOK) CALL DR_HOOK('MKCMARPL',1,ZHOOK_HANDLE)
-  RETURN
+LLCONVOB=ANY((/LMKCMARPL(:,NSYNOPSQ),LMKCMARPL(:,NAIREPSQ),LMKCMARPL(:,NDRIBUSQ)&
+             &,LMKCMARPL(:,NTEMPSQ) ,LMKCMARPL(:,NPILOTSQ)                      &
+             &,LMKCMARPL(NSTMCDSQ,NSATEMSQ),LMKCMARPL(NSTOVSSQ,NSATEMSQ)        &
+             &,LMKCMARPL(:,NPAOBSQ)/))
+IF (LLCONVOB) THEN
+        WRITE(NULOUT,'(''     GET CONVENTIONAL OBS'')')
+        CALL FLUSH(NULOUT)
+        CALL CONVENTIONAL_OB(KTSLOT, KPOOLNO)
 ENDIF
 !     ------------------------------------------------------------------
 
 !*       2.       SATOB OBS
 !                 ---------
 
-WRITE(NULOUT,'(''     GET SATOB OBS'')')
-CALL FLUSH(NULOUT)
-CALL SATOB_OB       (KTSLOT, KPOOLNO)
+IF (ANY(LMKCMARPL(:,NSATOBSQ))) THEN
+        WRITE(NULOUT,'(''     GET SATOB OBS'')')
+        CALL FLUSH(NULOUT)
+        CALL SATOB_OB       (KTSLOT, KPOOLNO)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       3.       TOVS/RTOVS OBS
 !                 --------------
 
-!!WRITE(NULOUT,'(''     GET TOVS/RTOVS OBS'')')
-!!CALL FLUSH(NULOUT)
-!!CALL TOVSRTOVS_OB   (KTSLOT, KPOOLNO)
+!if part active again, control by LMKCMARPL(?,satemsq) (like the other obstypes)
+        !!WRITE(NULOUT,'(''     GET TOVS/RTOVS OBS'')')
+        !!CALL FLUSH(NULOUT)
+        !!CALL TOVSRTOVS_OB   (KTSLOT, KPOOLNO)
 
 !     ------------------------------------------------------------------
 
 !*       4.       LEVEL 1C/GEOS OBS
 !                 -----------------
 
-WRITE(NULOUT,'(''     GET LEVEL 1C/GEOS OBS'')')
-CALL FLUSH(NULOUT)
-CALL LEVEL1CGEOS_OB (KTSLOT, KPOOLNO)
+IF (LMKCMARPL(NGTHRBSQ,NSATEMSQ)) THEN
+        WRITE(NULOUT,'(''     GET LEVEL 1C/GEOS OBS'')')
+        CALL FLUSH(NULOUT)
+        CALL LEVEL1CGEOS_OB (KTSLOT, KPOOLNO)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       5.       OZONE OBS
 !                 ---------
 
-WRITE(NULOUT,'(''     GET OZONE OBS'')')
-CALL FLUSH(NULOUT)
-CALL OZONE_OB       (KTSLOT, KPOOLNO)
+IF (LMKCMARPL(NSTRO3SQ,NSATEMSQ)) THEN
+        WRITE(NULOUT,'(''     GET OZONE OBS'')')
+        CALL FLUSH(NULOUT)
+        CALL OZONE_OB       (KTSLOT, KPOOLNO)
+ENDIF
 
 !     ------------------------------------------------------------------
 
 !*       6.       SCAT OBS
 !                 --------
 
-WRITE(NULOUT,'(''     GET SCAT OBS'')')
-CALL FLUSH(NULOUT)
-CALL SCAT_OB        (KTSLOT, KPOOLNO)
+IF (ANY(LMKCMARPL(:,NSCATTSQ))) THEN
+        WRITE(NULOUT,'(''     GET SCAT OBS'')')
+        CALL FLUSH(NULOUT)
+        CALL SCAT_OB        (KTSLOT, KPOOLNO)
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -132,6 +150,7 @@ CALL SCAT_OB        (KTSLOT, KPOOLNO)
 #ifdef OLD_SSMI_IMPLEMENTATION
 WRITE(NULOUT,'(''     GET SSMI/TRMM OBS'')')
 CALL FLUSH(NULOUT)
+!if part active again, control by LMKCMARPL(?,?) (like the other obstypes)
 !--CALL SSMITRMM_OB    (KTSLOT, KPOOLNO)
 #endif
 

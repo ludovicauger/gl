@@ -20,7 +20,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PEXTRA,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LARMES - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere.
 
@@ -282,8 +281,8 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        F. Vana  2004-Nov: New argument to larcina
 !        O. Spaniel  05-2005: phasing 2005
 !        M.Hortal    22-Nov-2005  Write to NULERR if Max wind too big
+!        F.Vana   09-Jan-2007 New argument to LARCINA
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
@@ -401,6 +400,7 @@ INTEGER(KIND=JPIM) :: JITER
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: IL0A (KPROMA,KFLEV,0:3)
+INTEGER(KIND=JPIM) :: IDEP (KPROMA,KFLEV)
 
 LOGICAL :: LLINTV
 LOGICAL :: LLO
@@ -572,7 +572,7 @@ IF(LSVTSM) THEN
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,&
    & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
-   & ZUSELESS1,ZUSELESS2,&
+   & ZUSELESS1,ZUSELESS2,IDEP,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLO,IL0A,PDVER,PWRLA,ZWFASM)  
@@ -733,7 +733,7 @@ DO JITER=1,KITER
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,&
      & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
-     & ZUSELESS1,ZUSELESS2,&
+     & ZUSELESS1,ZUSELESS2,IDEP,&
      & 'LARCINA')  
 
   ELSE

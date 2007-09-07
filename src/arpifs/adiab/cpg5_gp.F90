@@ -240,6 +240,9 @@ USE TRAJECTORY, ONLY: GET_TRAJ_SFC
 !   06-Jan-2005 K. Yessad: old GPGRP renamed into GPGRP_OLD.
 !   31-Mar-2005 K. Yessad: new GPGRP.
 !        M.Hamrud  15-Jan-2006  Revised GPRCP
+!    S. Ivatek-S.  10-Apr-2007  Initialisation NEC
+!    S. Ivatek-S.  17-Apr-2007  Over dimensioning of PGPNH5 to NFGPNH+1,
+!                          boundary checking problem if NFGPNH=0 bf
 !------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -323,7 +326,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHI95(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHIF95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCP95(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR95(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH5(NPROMA,NFGPNH) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH5(NPROMA,NFGPNH+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQS1(NPROMM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTS(NPROMM) 
@@ -411,6 +414,8 @@ IF(CDLOCK /= 'CPG5_GP') CALL ABOR1('CPG5_GP: BAD NUMBER OF ARGUMENTS!')
 
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
+ZDUM(:,:)=0.0_JPRB
+ZDUMSPT(:)=0.0_JPRB
 
 ! --- Relaxation of thin layer hypothesis not yet coded ----------------------
 LLVERCOR=.FALSE.

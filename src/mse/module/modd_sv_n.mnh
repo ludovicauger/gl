@@ -36,6 +36,8 @@ TYPE SV_t
   INTEGER    :: NBEQ                      ! number of chemical gas species in the surface scheme
   INTEGER    :: NSV_DSTBEG, NSV_DSTEND    ! index of first and last dust related scalar variable
   INTEGER    :: NDSTEQ                    ! number of dust related species in scalar variables list
+  INTEGER    :: NSV_SLTBEG, NSV_SLTEND    ! index of first and last sea salt related scalar variable
+  INTEGER    :: NSLTEQ                    ! number of sea salt related species in scalar variables list
   INTEGER    :: NSV_AERBEG, NSV_AEREND    ! index of first and last aerosol related scalar variabl
   INTEGER    :: NAEREQ                    ! number of aerosols variables
 
@@ -50,6 +52,8 @@ INTEGER, POINTER :: NSV_CHSBEG=>NULL(), NSV_CHSEND=>NULL()
 INTEGER, POINTER :: NBEQ=>NULL()
 INTEGER, POINTER :: NSV_DSTBEG=>NULL(), NSV_DSTEND=>NULL()
 INTEGER, POINTER :: NDSTEQ=>NULL()
+INTEGER, POINTER :: NSV_SLTBEG=>NULL(), NSV_SLTEND=>NULL()
+INTEGER, POINTER :: NSLTEQ=>NULL()
 INTEGER, POINTER :: NSV_AERBEG=>NULL(), NSV_AEREND=>NULL()
 INTEGER, POINTER :: NAEREQ=>NULL()
 
@@ -69,6 +73,9 @@ NBEQ=>SV_MODEL(KTO)%NBEQ
 NSV_DSTBEG=>SV_MODEL(KTO)%NSV_DSTBEG
 NSV_DSTEND=>SV_MODEL(KTO)%NSV_DSTEND
 NDSTEQ=>SV_MODEL(KTO)%NDSTEQ
+NSV_SLTBEG=>SV_MODEL(KTO)%NSV_SLTBEG
+NSV_SLTEND=>SV_MODEL(KTO)%NSV_SLTEND
+NSLTEQ=>SV_MODEL(KTO)%NSLTEQ
 NSV_AERBEG=>SV_MODEL(KTO)%NSV_AERBEG
 NSV_AEREND=>SV_MODEL(KTO)%NSV_AEREND
 NAEREQ=>SV_MODEL(KTO)%NAEREQ

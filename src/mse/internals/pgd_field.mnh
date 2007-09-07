@@ -38,13 +38,14 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_PGD_GRID,       ONLY : NL
 USE MODD_PGDWORK,        ONLY : XSUMVAL, NSIZE
-USE MODD_SURF_ATM_n,      ONLY : XNATURE, XSEA, XTOWN, XWATER
+USE MODD_SURF_ATM_n,     ONLY : XNATURE, XSEA, XTOWN, XWATER
 !
 USE MODI_GET_LUOUT
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_TREAT_FIELD
 USE MODI_INTERPOL_FIELD
+USE MODI_PACK_SAME_RANK
 !
 IMPLICIT NONE
 !
@@ -68,15 +69,21 @@ REAL, DIMENSION(:),INTENT(OUT):: PFIELD    ! physiographic field
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER :: ILUOUT    ! output listing logical unit
+INTEGER                        :: ILU    ! expected physical size of full surface array
+INTEGER                        :: ILUOUT ! output listing logical unit
+INTEGER, DIMENSION(:), POINTER :: IMASK  ! mask for packing from complete field to nature field
+INTEGER                        :: IDIM   !
+
 !
-CHARACTER(LEN=20) :: YFIELD
+CHARACTER(LEN=20)   :: YFIELD
+CHARACTER(LEN=6)    :: YMASK
+REAL, DIMENSION(NL) :: ZFIELD    ! physiographic field on full grid
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
 !             ---------------
 !
-PFIELD(:) = XUNDEF
+ZFIELD(:) = XUNDEF
 !-------------------------------------------------------------------------------
 !
 !*    2.      Output listing logical unit
@@ -95,7 +102,7 @@ IF (PUNIF/=XUNDEF) THEN
 !*    3.1     Use of the presribed field
 !             --------------------------
 !
-  PFIELD(:) = PUNIF
+  ZFIELD(:) = PUNIF
 !
 !*    3.2     No data
 !             -------
@@ -125,7 +132,7 @@ ELSE
   YFIELD = HFIELD(1:MIN(LEN(HFIELD),20))
 !
   CALL TREAT_FIELD(HPROGRAM,'SURF  ',HFILETYPE,'A_MESH',HFILE,   &
-                   YFIELD,PFIELD,HAREA                           )
+                   YFIELD,ZFIELD,HAREA                           )
 !
 !-------------------------------------------------------------------------------
 !
@@ -151,7 +158,7 @@ ELSE
 !*    5.      Interpolation if some points are not initialized (no data for these points)
 !             ------------------------------------------------
 !
-  CALL INTERPOL_FIELD(ILUOUT,NSIZE,PFIELD(:),HFIELD)
+  CALL INTERPOL_FIELD(ILUOUT,NSIZE,ZFIELD(:),HFIELD)
 !
   DEALLOCATE(NSIZE    )
   DEALLOCATE(XSUMVAL  )
@@ -163,18 +170,31 @@ END IF
 !             ------------------
 !
 SELECT CASE (HAREA)
-  CASE ('LAN')
-    WHERE (XTOWN(:)+XNATURE(:)==0.) PFIELD(:) = XUNDEF
   CASE ('TWN')
-    WHERE (XTOWN  (:)==0.) PFIELD(:) = XUNDEF
+          YMASK = 'TOWN  '
   CASE ('NAT')
-    WHERE (XNATURE(:)==0.) PFIELD(:) = XUNDEF
+          YMASK = 'NATURE'
   CASE ('SEA')
-    WHERE (XSEA   (:)==0.) PFIELD(:) = XUNDEF
+          YMASK = 'SEA   '
   CASE ('WAT')
-    WHERE (XWATER (:)==0.) PFIELD(:) = XUNDEF
-
+          YMASK = 'WATER '
+  CASE DEFAULT
+          PFIELD(:) = ZFIELD(:)
+          RETURN
 END SELECT
+
+CALL GET_TYPE_DIM_n(YMASK,IDIM)
+IF (IDIM/=SIZE(PFIELD)) THEN
+   WRITE(ILUOUT,*)'Wrong dimension of MASK: ',IDIM,SIZE(PFIELD)
+   STOP
+ENDIF
+
+ALLOCATE(IMASK(IDIM))
+ILU=0
+CALL GET_SURF_MASK_n(YMASK,IDIM,IMASK,ILU,ILUOUT)
+CALL PACK_SAME_RANK(IMASK,ZFIELD(:),PFIELD(:))
+DEALLOCATE(IMASK)
+
 !
 !-------------------------------------------------------------------------------
 !

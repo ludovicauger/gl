@@ -185,6 +185,7 @@ REAL, DIMENSION(size(PRHODJ,1),1)     ::  PSINSLOPE       ! sinus of the angle
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZCEI
 REAL                                  :: ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT
 REAL, DIMENSION(size(PSFSV,1),size(PSFSV,2),size(PSFSV,3))   :: ZSFSV
+REAL, DIMENSION(size(PSFSV,1),size(PSFSV,2))   :: ZBL_DEPTH, ZSBL_DEPTH
 !
 !  
 !------------------------------------------------------------------------------
@@ -308,15 +309,16 @@ ZCOEF_AMPL_SAT=0.0
  
 CALL TURB (KMI, KRR, KRRL, KRRI, HLBCX, HLBCY, KSPLIT,KMI, &
      OCLOSE_OUT,OTURB_FLX,OTURB_DIAG,OSUBG_COND,ORMC01,    &
-     HTURBDIM,HTURBLEN,'NONE',HINST_SFU,PIMPL,                    &
-     KTCOUNT, PTSTEP, HFMFILE,HLUOUT,                      &
+     HTURBDIM,HTURBLEN,'NONE','NONE', HINST_SFU,PIMPL,                    &
+     PTSTEP, HFMFILE,HLUOUT,                      &
      PDXX,PDYY,PDZZ,PDZX,PDZY,PZZ,                         &
      PDIRCOSXW,PDIRCOSYW,PDIRCOSZW,PCOSSLOPE,PSINSLOPE,    &
      PRHODJ,PTHVREF,PRHODREF,                              &
      PSFTH,PSFRV,PSFSV,PSFU,PSFV,                          &
-     PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
+     PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,            &
+     ZBL_DEPTH,ZSBL_DEPTH,                                 &
      PUT,PVT,PWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,PTHM,PRM, &
-     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PREPSS,PSIGS  )
+     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS  )
 
 !
 !  

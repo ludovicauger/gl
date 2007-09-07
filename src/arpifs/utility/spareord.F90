@@ -4,9 +4,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NSMAX    ,NSEFRE   ,NSPEC2G
-USE YOMMPG   , ONLY : NDIM0G
 
-#ifdef DOC
 
 !**** *SPAREORD*  - Reorder spectral data from old to new (grib-like) ordering
 !                  or the reverse.
@@ -54,16 +52,17 @@ USE YOMMPG   , ONLY : NDIM0G
 !        R. El Khatib : 98-02-13 : direct and reverse order ; DM aspect.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib : 04-04-14 : optimization
+!        R. El Ouaraini : 03-Oct-2006 : use IDIM0GG instead of NDIM0G !
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
+INTEGER(KIND=JPIM)               :: IDIM0GG(0:NSMAX)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPFILE(KFLEV,NSEFRE) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPBUF(KFLEV,NSPEC2G) 
 LOGICAL           ,INTENT(IN)    :: LD_FILE_TO_MODEL 
-INTEGER(KIND=JPIM) :: II, IM, ISP, JLEV, JM, JN
+INTEGER(KIND=JPIM) :: II, IM, ISP, JLEV, JM, JN, IPOS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -72,21 +71,28 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !             ---------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SPAREORD',0,ZHOOK_HANDLE)
+
+IPOS=1
+DO JN=0,NSMAX
+   IDIM0GG(JN)=IPOS
+   IPOS=IPOS+(NSMAX+1-JN)*2
+ENDDO
+
 DO JLEV=1,KFLEV
   II=0
   DO JN=0,NSMAX
     IF (LD_FILE_TO_MODEL) THEN
       DO JM=-JN,-1
-        ISP=NDIM0G(-JM)+(JN+JM)*2 +1
+        ISP=IDIM0GG(-JM)+(JN+JM)*2 +1
         II = II + 1
         PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
       ENDDO
-      ISP=NDIM0G(0)+JN*2
+      ISP=IDIM0GG(0)+JN*2
       II = II + 1
       PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
       PSPBUF(JLEV,ISP+1)=0.0_JPRB
       DO JM=1,JN
-        ISP=NDIM0G(JM)+(JN-JM)*2
+        ISP=IDIM0GG(JM)+(JN-JM)*2
         II = II + 1
         PSPBUF(JLEV,ISP)=PSPFILE(JLEV,II)
       ENDDO
@@ -94,9 +100,9 @@ DO JLEV=1,KFLEV
       DO JM=-JN,JN
         IM=ABS(JM)
         IF (JM < 0) THEN
-          ISP=NDIM0G(IM)+(JN-IM)*2 +1
+          ISP=IDIM0GG(IM)+(JN-IM)*2 +1
         ELSE
-          ISP=NDIM0G(IM)+(JN-IM)*2
+          ISP=IDIM0GG(IM)+(JN-IM)*2
         ENDIF
         II = II + 1
         PSPFILE(JLEV,II)=PSPBUF(JLEV,ISP)

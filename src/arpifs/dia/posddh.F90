@@ -64,6 +64,7 @@ SUBROUTINE POSDDH
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !   2006-08-22, J.M. Piriou: write DDH on LFA files.
+!   2007-03-01, J.M. Piriou: correction de bug suggeree par Mats Hamrud le 19.2.2007.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -567,7 +568,7 @@ IF ( LLPODO ) THEN
       WRITE(NULOUT,'("POSDDH:  DOMAIN CONTAINS NO POINTS")')
       CYCLE
     ENDIF
-    CALL PPSYDH (IDOM,NURDDH(1,IDOM,IMASK),NUXDDH(IDOM,IMASK),HDSFDU(IDOM,IMASK), &
+    CALL PPSYDH (JBOX,NURDDH(1,IDOM,IMASK),NUXDDH(IDOM,IMASK),HDSFDU(IDOM,IMASK), &
      & ZDDHCV,ZDDHCV_TOT,IDIMDOM,ZDDHCS,ZDDHCS_TOT,ITID,JBOX)
 
 !fw

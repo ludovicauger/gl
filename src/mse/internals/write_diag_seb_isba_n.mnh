@@ -28,7 +28,7 @@
 !              ------------
 !
 USE MODD_ISBA_n,     ONLY : NPATCH, XLE
-USE MODD_DIAG_ISBA_n,ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,             & 
+USE MODD_DIAG_ISBA_n,ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, LCOEF, LSURF_VARS,             & 
                             XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,             &
                             XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,               &
                             XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                    &
@@ -61,6 +61,8 @@ USE MODD_CH_ISBA_n,    ONLY : XDEP, CCH_DRY_DEP, LCH_BIO_FLUX, CCH_NAMES, NBEQ
 USE MODD_GR_BIOG_n,    ONLY : XFISO,XFMONO
 USE MODD_DST_n
 USE MODD_DST_SURF
+USE MODD_SLT_n
+USE MODD_SLT_SURF
 
 !
 !
@@ -147,20 +149,24 @@ YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LWU(:),IRESP,HCOMMENT=YCOMMENT)
 !
-DO JSW=1, SIZE(XSWBD,2)
-   YNUM=ACHAR(48+JSW)
-   !
-   YRECFM='SWD_ISBA_'//YNUM
-   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-   !
-   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBD(:,JSW),IRESP,HCOMMENT=YCOMMENT)
-   !
-   YRECFM='SWU_ISBA_'//YNUM
-   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-   !
-   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBU(:,JSW),IRESP,HCOMMENT=YCOMMENT)
-   !
-ENDDO
+IF (LRAD_BUDGET) THEN
+        !
+   DO JSW=1, SIZE(XSWBD,2)
+      YNUM=ACHAR(48+JSW)
+      !
+      YRECFM='SWD_ISBA_'//YNUM
+      YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+      !
+      CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBD(:,JSW),IRESP,HCOMMENT=YCOMMENT)
+      !
+      YRECFM='SWU_ISBA_'//YNUM
+      YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+      !
+      CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBU(:,JSW),IRESP,HCOMMENT=YCOMMENT)
+      !
+   ENDDO
+!
+ENDIF
 !
 YRECFM='FMU_ISBA'
 YCOMMENT='X_Y_'//YRECFM//' (kg/ms2)'
@@ -523,7 +529,38 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XRUNOFF(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 ENDIF
 !
-!*       12.    Cumulated Energy fluxes :(for each patch)
+!*       12.     parameters at 2 and 10 meters (for each patch):
+!               -----------------------------
+!
+IF (N2M>=1) THEN
+!
+YRECFM='T2M_PATCH'
+YCOMMENT='X_Y_'//YRECFM//' (K)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XT2M(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='Q2M_PATCH'
+YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XQ2M(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='ZON10M_PATCH'
+YCOMMENT='X_Y_'//YRECFM//' (M/S)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XZON10M(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+YRECFM='MER10M_PATCH'
+YCOMMENT='X_Y_'//YRECFM//' (M/S)'
+!
+CALL WRITE_SURF(HPROGRAM,YRECFM,XMER10M(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+END IF
+!
+!----------------------------------------------------------------------------
+END IF
+!----------------------------------------------------------------------------
+!
+!*       13.    Cumulated Energy fluxes :(for each patch)
 !               -----------------------------------------
 !
 IF (LSURF_BUDGETC) THEN
@@ -595,37 +632,6 @@ CALL WRITE_SURF(HPROGRAM,YRECFM,XGFLUXC(:,:),IRESP,HCOMMENT=YCOMMENT)
 !
 ENDIF
 !
-!*       13.     parameters at 2 and 10 meters (for each patch):
-!               -----------------------------
-!
-IF (N2M>=1) THEN
-!
-YRECFM='T2M_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (K)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XT2M(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='Q2M_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XQ2M(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='ZON10M_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (M/S)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XZON10M(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-YRECFM='MER10M_PATCH'
-YCOMMENT='X_Y_'//YRECFM//' (M/S)'
-!
-CALL WRITE_SURF(HPROGRAM,YRECFM,XMER10M(:,:),IRESP,HCOMMENT=YCOMMENT)
-!
-END IF
-!
-!----------------------------------------------------------------------------
-END IF
-!----------------------------------------------------------------------------
-!
 !*       14.     chemical diagnostics:
 !               --------------------
 !
@@ -662,6 +668,19 @@ IF (CDSTYN=='Y')THEN
     YCOMMENT='X_Y_'//YRECFM//' (M/S)'
     DO JPATCH=1,NPATCH
       ZWORK(:,JPATCH) = XSFDST(:,JSV,JPATCH)
+    END DO
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  DEALLOCATE(ZWORK)
+ENDIF
+!    
+IF (CSLTYN=='Y')THEN
+  ALLOCATE(ZWORK(SIZE(XSFSLT,1),SIZE(XSFSLT,3)))
+  DO JSV = 1,NSLTMDE ! for all dust modes
+    YRECFM="FLX_SLT_SRF"
+    YCOMMENT='X_Y_'//YRECFM//' (M/S)'
+    DO JPATCH=1,NPATCH
+      ZWORK(:,JPATCH) = XSFSLT(:,JSV,JPATCH)
     END DO
     CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
   END DO

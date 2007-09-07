@@ -109,6 +109,18 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
 END SUBROUTINE WRITE_SURFT0
 !
+      SUBROUTINE WRITE_SURFT2(HPROGRAM,HREC,TFIELD,KRESP,HCOMMENT)
+!
+USE MODD_TYPE_DATE_SURF
+!
+CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be read
+TYPE (DATE_TIME), DIMENSION(:,:), INTENT(IN)  :: TFIELD   ! array containing the data field
+INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
+CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
+!
+END SUBROUTINE WRITE_SURFT2
+!
 END INTERFACE
 !
 END MODULE MODI_WRITE_SURF

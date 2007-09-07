@@ -20,7 +20,6 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,POUT,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *ELARMES - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere.
 
@@ -225,8 +224,8 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        F. Vana      : Nov-2004 one more field for spline + cleaning
 !        O. Spaniel   : 05-2005 phasing al30
 !        A. Bogatchev : 21-Feb-2006 Phasing to CY30R2
+!        F. Vana      : 08-Jan-2007 IDEP array (used in adjoint only)
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
 USE YOMHOOK   , ONLY : LHOOK,   DR_HOOK
@@ -339,6 +338,7 @@ INTEGER(KIND=JPIM) :: JITER
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: IL0A (KPROMA,KFLEV,0:3)
+INTEGER(KIND=JPIM) :: IDEP (KPROMA,KFLEV)
 
 LOGICAL :: LLINTV
 LOGICAL :: LLO
@@ -513,7 +513,7 @@ IF(LSVTSM) THEN
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,&
    & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
-   & ZUSELESS1,ZUSELESS2,&
+   & ZUSELESS1,ZUSELESS2,IDEP,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
    & KFLDX,PDLO,IL0A,PDVER,PWRLA,ZWFASM)  
@@ -724,7 +724,7 @@ DO JITER=1,KITER
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,&
      & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
-     & ZUSELESS1,ZUSELESS2,&
+     & ZUSELESS1,ZUSELESS2,IDEP,&
      & 'LARCINA')  
 
   ELSE

@@ -88,6 +88,7 @@ REAL     :: ZTIME2  ! CPU time counter
 !
 !-------------------------------------------------------------------------------
 !
+ILUOUT0=20
 !* call to LES budgets
 !
 !IF (LLES_CALL) CALL LES_BUDGET(PVARS,KBUDN,HBUVAR)

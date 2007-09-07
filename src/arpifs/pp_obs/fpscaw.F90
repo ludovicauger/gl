@@ -58,9 +58,7 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 
 !     Externals.
 !     ----------
-
 !        No external.
-!        Called by FPOSHOR, CPCLIMI, CPCLIMO.
 
 !     Reference.
 !     ----------
@@ -81,6 +79,7 @@ SUBROUTINE FPSCAW(KLEN,KSTART,KEND,KL0,KBLOCK)
 !        Modified : 2000-03-01 by  Jaouad Boutahar (bilinear interpolation)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib 28-Jul-2006 Porting to NEC
+!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -90,7 +89,9 @@ USE YOMMP     ,ONLY : NFRSTLOFF,NFPEXT   ,NFPOFF
 USE YOMDIM    ,ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG
 USE YOMWFPB   ,ONLY : MLAT     ,MLON     ,MLOS     ,MLONN    ,MLOSS
 USE YOMWFPDS  ,ONLY : NFPWIDE
-USE YOMFPSC2  ,ONLY : NFPBLOFF
+USE YOMFPSC2  ,ONLY : NFPBLOFF_DEP
+
+!     ----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -100,58 +101,64 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0(KLEN,NFPWIDE+1) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
 
+!     ----------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILA0, ILA1, ILA1G, ILA2, ILA2G, ILA3, ILA3G, ILAG, ILO
 INTEGER(KIND=JPIM) :: ILO1, ILO2, ILO3, JLEN,ILOC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ----------------------------------------------------------------------
+
 !CDIR DUPLICATE(NFPOFF,32)
 !CDIR DUPLICATE(NFPEXT,32)
 
+!     ----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
-
-!*       1.    PRELIMINARY INITIALISATIONS.
-!              ----------------------------
+!     ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPSCAW',0,ZHOOK_HANDLE)
+
+!     ----------------------------------------------------------------------
 
 !*       2.    COMPUTE ADRESSES
 !              ----------------
 
 IF (NFPWIDE  == 0) THEN
 
-!        2.1  Pointer for  buffer transfer
+  !      2.1  Pointer for  buffer transfer
 
   DO JLEN=KSTART,KEND
 
-!         * Block offset :
-    KL0(JLEN,1)=NFPBLOFF(KBLOCK) + JLEN
+    ! * Block offset :
+    KL0(JLEN,1)=NFPBLOFF_DEP(KBLOCK) + JLEN
 
   ENDDO
 
 ELSEIF (NFPWIDE  == 3) THEN
 
-!        2.2  Pointer for 12 points interpolations and bilinear interpolation.
+  !      2.2  Pointer for 12 points interpolations and bilinear interpolation.
 
   DO JLEN=KSTART,KEND
 
-!         * Block offset :
-    ILOC=NFPBLOFF(KBLOCK) + JLEN
+    ! * Block offset :
+    ILOC=NFPBLOFF_DEP(KBLOCK) + JLEN
 
-!         * Latitude of point 1:
+    ! * Latitude of point 1:
     ILA1G=MLAT(ILOC)+NFRSTLOFF
     ILA1=MIN(MAX(ILA1G,NDGUNG),NDGUXG)-NFRSTLOFF
 
-!         * Latitude of point 3:
+    ! * Latitude of point 3:
     ILA2G =ILA1G+1
     ILA2=MIN(MAX(ILA2G,NDGUNG),NDGUXG)-NFRSTLOFF
 
-!         * Latitude of point 5:
+    ! * Latitude of point 5:
     ILAG  =ILA1G-1
     ILA0=MIN(MAX(ILAG,NDGUNG),NDGUXG)-NFRSTLOFF
 
-!         * Latitude of point 11:
+    ! * Latitude of point 11:
     ILA3G =ILA2G+1
     ILA3=MIN(MAX(ILA3G,NDGUNG),NDGUXG)-NFRSTLOFF
 
@@ -173,6 +180,7 @@ ELSE
 
 ENDIF
 
+!     ----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('FPSCAW',1,ZHOOK_HANDLE)
 

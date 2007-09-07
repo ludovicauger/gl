@@ -52,6 +52,7 @@ SUBROUTINE SUXFU(KULOUT)
 !        R. El Khatib : 05-02-21 specific frequency array to reset extreme
 !                                T2m and HU2m
 !        F.Bouyssel   : 05-11-10 Introduction of  QICE and QLI
+!        Y.Seity      : 07-01-15  add Graupel and Hail in XFU
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,14 +63,16 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMPHY   , ONLY : LMPHYS, LNEIGE   ,LSOLV
 USE YOMXFU    , ONLY : JPFUXT   ,NXFUTS   ,NFRXFU   ,TYPE_XFU ,NTYPXFU  ,&
  & NFDXFU   ,LXFU     ,LREAXFU  ,LXTRD    ,LXTRC    ,LXTRT    ,NRAZTS   ,&
- & LXPLC    ,LXPLS    ,LXR      ,LXNEBTT  ,LXSOIL   ,LXNEBPA  ,NFRRAZ   ,&
+ & LXPLC    ,LXPLCG   ,LXPLCH   ,LXPLS    ,LXPLSG   ,LXPLSH   ,LXR      ,&
+ & LXNEBTT  ,LXSOIL   ,LXNEBPA  ,NFRRAZ   ,&
  & LTXTRD   ,LTXTRC   ,LTXTRT   ,LXICV    ,LTXR     ,LTXNEB   ,N1RAZ    ,&
  & LXCLS    ,LXCLP    ,LXTGST   ,LXTTCLS  ,LXHHCLS  ,LXQCLS   ,LXMTS    ,&
  & LXMTSCL  ,LTXQICE  ,LTXQLI
 USE YOMMTS   , ONLY : LMTS     ,LMTSCL
 USE PTRXFU   , ONLY : MXTRDU   ,MXTRDV   ,MXTRCU   ,MXTRCV   ,MXDICQ   ,&
  & MXDICS   ,MXTRTU   ,MXTRTV   ,MXDITQ   ,MXDITS   ,MXPLCL   ,&
- & MXPLSL   ,MXPLCN   ,MXPLSN   ,MXRSO    ,MXRTH    ,MXNEB    ,&
+ & MXPLSL   ,MXPLCN   ,MXPLSN   ,MXPLCG   ,MXPLSG   ,MXPLCH   ,&
+ & MXPLSH   ,MXRSO    ,MXRTH    ,MXNEB    ,&
  & MXNEBT   ,MXFEVL   ,MXFONTE  ,MXFCHSP  ,MXFEVV   ,MXFLWSP  ,&
  & MXFTR    ,MXRUISL  ,MXRUISP  ,MXRUISS  ,MXNBCON  ,MXNBHAU  ,&
  & MXNBMOY  ,MXCAPE   ,MXMOCON  ,MXNBBAS  ,MXCLPH   ,&
@@ -82,7 +85,8 @@ USE YOMSTA   , ONLY : STPRE
 USE YOMAFN   , ONLY : GFP_X10U ,GFP_X10V ,GFP_X2RH ,GFP_X2SH ,GFP_X2T  , &
  & GFP_XCAPE,GFP_XCCC ,GFP_XCLPH,GFP_XCP  ,GFP_XCSF ,GFP_XN2HU, &
  & GFP_XCVQ ,GFP_XCVS ,GFP_XCVU ,GFP_XCVV ,GFP_XGDU ,GFP_XGDV , &
- & GFP_XHCC ,GFP_XLCC ,GFP_XLSP ,GFP_XLSS ,GFP_XMCC ,GFP_XX2HU, &
+ & GFP_XHCC ,GFP_XLCC ,GFP_XLSP ,GFP_XLSS ,GFP_XLSG ,GFP_XCSG , &
+ & GFP_XLSH ,GFP_XCSH ,GFP_XMCC ,GFP_XX2HU, &
  & GFP_XMOCO,GFP_XN2T ,GFP_XSSR ,GFP_XSTR ,GFP_XTCC ,GFP_XTUQ , &
  & GFP_XTUS ,GFP_XTUU ,GFP_XTUV ,GFP_XUGST,GFP_XVGST,GFP_XX2T , &
  & GFP_XIRCD,GFP_XIRCL,GFP_XWVCD,GFP_XWVCL
@@ -123,7 +127,11 @@ LTXTRC = .FALSE.
 LXTRT  = .FALSE.
 LTXTRT = .FALSE.
 LXPLC  = .FALSE.
+LXPLCH = .FALSE.
+LXPLCG = .FALSE.
 LXPLS  = .FALSE.
+LXPLSH = .FALSE.
+LXPLSG = .FALSE.
 LXR    = .FALSE.
 LTXR   = .FALSE.
 LTXNEB = .FALSE.
@@ -361,10 +369,13 @@ IF (LXTRT) THEN
   ENDIF
 ENDIF
 
-!        3.2.4 Flux de PLuie et neige Convective (Convective rain and snow)
+!        3.2.4 Flux de PLuie  neige graupel et grele Convective 
+!          (Convective rain snow graupel and hail) 
 
 MXPLCL=0
 MXPLCN=0
+MXPLCG=0
+MXPLCH=0
 IF (LXPLC) THEN
   IK=2
   CLSU=GFP_XCP%CLNAME(5:)
@@ -373,12 +384,23 @@ IF (LXPLC) THEN
     CLSU=GFP_XCSF%CLNAME(5:)
     CALL NEXTYPE3(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0,MXPLCN)
   ENDIF
+  IF (LXPLCG) THEN
+    CLSU=GFP_XCSG%CLNAME(5:)
+    CALL NEXTYPE3(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0,MXPLCG)
+  ENDIF
+  IF (LXPLCH) THEN
+    CLSU=GFP_XCSH%CLNAME(5:)
+    CALL NEXTYPE3(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0,MXPLCH)
+  ENDIF
 ENDIF
 
-!        3.2.5 Flux de PLuie et neige Stratiforme (Stratiform rain and snow)
+!        3.2.5 Flux de PLuie et neige graupel et grele Stratiforme
+!               (Stratiform rain snow graupel and hail)
 
 MXPLSL=0
 MXPLSN=0
+MXPLSG=0
+MXPLSH=0
 IF (LXPLS) THEN
   IK=2
   CLSU=GFP_XLSP%CLNAME(5:)
@@ -386,6 +408,14 @@ IF (LXPLS) THEN
   IF (LNEIGE) THEN
     CLSU=GFP_XLSS%CLNAME(5:)
     CALL NEXTYPE3(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0,MXPLSN)
+  ENDIF
+  IF (LXPLSG) THEN
+    CLSU=GFP_XLSG%CLNAME(5:)
+    CALL NEXTYPE3(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0,MXPLSG)
+  ENDIF
+  IF (LXPLSH) THEN
+    CLSU=GFP_XLSH%CLNAME(5:)
+    CALL NEXTYPE3(CLPRE(1,IK),CLSU,INLEV(1,IK),ILEV(IK),0,MXPLSH)
   ENDIF
 ENDIF
 
@@ -570,15 +600,16 @@ WRITE(UNIT=KULOUT,FMT='('' NFRRAZ = '',I6,'' N1RAZ = '',I6)') NFRRAZ, N1RAZ
 WRITE(KULOUT,*) ' NRAZTS =  ',NRAZTS(0),(NRAZTS(J),J=1,ABS(NRAZTS(0)))
 IF (LXFU) THEN
   WRITE(UNIT=KULOUT,FMT='('' LXTRD  = '',L2,'' LXTRC  = '',L2 &
-   & ,'' LXTRT  = '',L2,'' LXPLC  = '',L2,'' LXPLS  = '',L2 &
-   & ,'' LXR    = '',L2,'' LXSOIL = '',L2 &
+   & ,'' LXTRT  = '',L2,'' LXPLC  = '',L2,'' LXPLSG = '',L2 &
+   & ,'' LXTRCH = '',L2,'' LXPLS  = '',L2,'' LXPLSG = '',L2 &
+   & ,'' LXPLSH = '',L2,'' LXR    = '',L2,'' LXSOIL = '',L2 &
    & ,'' LXNEBTT= '',L2,'' LXNEBPA= '',L2,'' LXICV  = '',L2 &
    & ,'' LXCLS  = '',L2,'' LXCLP  = '',L2 &
    & ,'' LXTGST = '',L2,'' LXTTCLS= '',L2,'' LXHHCLS= '',L2 &
    & ,'' LXQCLS = '',L2,'' LXMTS  = '',L2 &
    & )')&
-   & LXTRD,LXTRC,LXTRT,LXPLC,LXPLS,LXR,LXSOIL,LXNEBTT,LXNEBPA,LXICV,&
-   & LXCLS,LXCLP,LXTGST,LXTTCLS,LXHHCLS,LXQCLS,LXMTS
+   & LXTRD,LXTRC,LXTRT,LXPLC,LXPLCG,LXPLCH,LXPLS,LXPLSG,LXPLSH,LXR,LXSOIL,&
+   & LXNEBTT,LXNEBPA,LXICV,LXCLS,LXCLP,LXTGST,LXTTCLS,LXHHCLS,LXQCLS,LXMTS
   WRITE(UNIT=KULOUT,FMT='('' LTXTRD  = '',L2,'' LTXTRC  = '',L2 &
    & ,'' LTXTRT  = '',L2,'' LTXR    = '',L2,'' LTXNEB  = '',L2 &
    & ,'' LTXQICE = '',L2,'' LTXQLI  = '',L2)')&

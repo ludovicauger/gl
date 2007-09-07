@@ -21,6 +21,12 @@ C*
 C       En mode multi-taches, il doit y avoir verrouillage du fichier
 C     concerne avant l'appel au sous-programme.
 C
+C      Modifications
+C      -------------
+C         R. El Ouaraini : 03-Oct-06, introduire la nouvelle geometrie pour tester ERPK
+C
+C         JM AUDOIN  :  15 mai 2007 partie 5 changement unite 
+C
       USE FAMODU   , ONLY : NCOGRIF  ,JPSEC1  ,JPSEC2  ,JPSEC4, NOMPAR
 C
 #include "precision.h"
@@ -48,7 +54,7 @@ C
       INTEGER ILCHAM, JN, IDECAL, ICPACK
       INTEGER ITRONC, ILOW, IHIGH, IDIMNC, INBITS
       INTEGER IL, IADD, IRANGC, IILCHAM, INIMES
-      INTEGER INUMER, IAUXIL, INDEX, JLAT, JLON, IDECOPT
+      INTEGER INUMER,  INDEX, JLAT, JLON, IDECOPT
       INTEGER IFAORI, IFAMOD, INBIMO
 C
       LOGICAL LLMLAM
@@ -178,6 +184,8 @@ C    tableau local de maniere a eviter son ecrasement par "GRIBEX".
 C
 C
         IDIMNC=0
+C Tester si Nouvelle ou ancienne geometrie Aladin
+      IF (SINLAT(1,IRANGC) .GE. 0) THEN
         IF (LLMLAM .AND. SINLAT(10,IRANGC).LT.0) THEN
 C  Parametre de projection negatif, donc pas de projection:
 C  Il s'agit d'une grille lat-lon reguliere du type Full-Pos
@@ -200,13 +208,32 @@ C
         ELSE
           ZSEC4(1:IILCHAM) = PSEC4(1:IILCHAM)
         ENDIF
+      ELSE
+        IF (LLMLAM .AND. SINLAT(2,IRANGC).LT.0) THEN
+          IF (LFAMOP) THEN
+            PRINT *,' FACODX: Grille LAT-LON pour BDAP -> ',
+     S              ' renversement des valeurs pour etre rangees NS'
+          ENDIF
+          DO JLAT=1,NLATIT(IRANGC)
+          DO JLON=1,NXLOPA(IRANGC)
+            JN=JLON+NXLOPA(IRANGC)*(JLAT-1)
+            INDEX=JLON+NXLOPA(IRANGC)*(NLATIT(IRANGC)-JLAT)
+            ZSEC4(INDEX) = PSEC4(JN)
+          ENDDO
+          ENDDO
+        ELSE
+          ZSEC4(1:IILCHAM) = PSEC4(1:IILCHAM)
+        ENDIF
+      ENDIF
 C Recherche de l'amplitude et du min du champ
         ZMIN = MINVAL(ZSEC4(1:IILCHAM))
         ZA   = MAXVAL(ZSEC4(1:IILCHAM)) - ZMIN
 C Recherche du facteur decimal optimal pour utiliser
 C au mieux les INBITS dans le codage de ce champ
+        IF (LFAMOP) THEN 
         PRINT *,'FACODX: traitement du champ: ',
      S          CDPREF,KNIVAU,CDSUFF
+        ENDIF
         CALL FACDEC (KREP, ZA, ZMIN, INBITS, IDECOPT)
         IF (KREP.NE.0) THEN
           IDECOPT = 0
@@ -261,6 +288,10 @@ CDP
         PRINT *,'       * JPSEC4 ! ISEC4 = ',JPSEC4,' ! ',ISEC4
         PRINT *,'       * ZSEC4(1:20) = ',ZSEC4(1:20)
       ENDIF
+C     WARNING GRIBEX ENLEVE 
+      CALL GRSDBG(0)
+      CALL GRSVCK(0)
+
       CALL GRIBEX(ISEC0,ISEC1,ISEC2,ZSEC2,ISEC3,ZSEC3,ISEC4,
      S            ZSEC4,IILCHAM,KVALCO(IDECAL+1),ILENG,IWORD,
      S            CLOPER,IRET)
@@ -321,13 +352,15 @@ C
      S      CDSUFF=='PROP.VEGETAT' ) THEN
           INDEX = 1
         ENDIF
-      ELSEIF (CDPREF=='CLS') THEN
-        IF (CDSUFF=='HUMI.RELATIVE' .OR. CDSUFF=='MAXI.HUMI.REL' .OR.
-     S      CDSUFF=='MINI.HUMI.REL' ) THEN
+      ELSEIF (CDPREF(1:3)=='CLS') THEN
+C        en raison mauvaise concatenation on coupe
+        IF (CDSUFF=='UMI.RELATIVE' .OR. CDSUFF=='AXI.HUMI.REL' .OR.
+     S      CDSUFF=='INI.HUMI.REL' ) THEN
           INDEX = 1
         ENDIF
-      ELSEIF (CDPREF=='P'.OR.CDPREF=='H') THEN
-        IF (CDSUFF=='HUMI_RELAT') THEN
+      ELSEIF (CDPREF(1:1)=='P'.OR.CDPREF(1:1)=='H') THEN
+C         blindage 
+        IF (CDSUFF(1:10)=='HUMI_RELAT') THEN
           INDEX = 1
         ENDIF
       ENDIF

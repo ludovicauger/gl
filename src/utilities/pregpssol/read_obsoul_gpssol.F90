@@ -51,6 +51,10 @@ SUBROUTINE READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
         ZOBSTYPE, dt1, obserr0, obsvalue1
       IF (ZNCINLV .ne. 1 .or. ZNCIRFL .ne. 11111 .or. &
         & ZNCISTD .ne. 0 .or. ZOBSTYPE .ne. 128) cycle readloop
+      IF (n >= nmax) THEN
+         print *,'read_obsoul_gpssol: WARNING: nmax should be increased:',nmax
+         cycle readloop
+      ENDIF
       n=n+1
       statid(n)=statid1
       lat(n)=lat1

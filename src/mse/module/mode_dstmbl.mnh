@@ -58,7 +58,8 @@ contains
 !    real,parameter::flx_mss_fdg_fct=28. ! [frc] Global mass flux tuning factor (a posteriori)
 !#else
 !    real,parameter::flx_mss_fdg_fct=7.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
-    real,parameter::flx_mss_fdg_fct=21.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
+!    real,parameter::flx_mss_fdg_fct=21.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
+    real,parameter::flx_mss_fdg_fct=18.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
 !#endif
     real,parameter::hgt_rfr=10.0 ! [m] Reference height for mobilization processes
     real,parameter::hgt_zpd_mbl=0.0 ! [m] Zero plane displacement for erodible surfaces

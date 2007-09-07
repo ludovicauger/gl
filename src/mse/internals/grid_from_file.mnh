@@ -64,7 +64,6 @@ INTEGER,           INTENT(OUT)  :: KL         ! number of points
 !
 INTEGER           :: ILUOUT ! listing  file  logical unit
 INTEGER           :: ILUNAM ! namelist file  logical unit
-LOGICAL           :: GFOUND ! Flag true if namelist is present
 INTEGER           :: IRESP  ! return code
 INTEGER           :: IDIM_FULL
 !

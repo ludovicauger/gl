@@ -48,6 +48,8 @@ character(len=*), parameter ::    obsortca_ = 'OBSORTCA_'
 character(len=4) ssa_case(2)
 character(len=5) ssa_retr(2)
 logical ssa_putdb(size(ssa_retr))
+
+CHARACTER(len=4) :: strj
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "inumtdef.h"
@@ -113,7 +115,7 @@ tables( 9) = nameid_t('SATHDR', JPCASE_SATHDR,  NSSMI*IMULT + NSATEM, 'ssmi', .T
 
 tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar_station', .TRUE., ' ')
 
-tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE., 'hdr2radar_body ')
+tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE., 'hdr2radar_body')
 
 tables(12) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE., ' ')
 
@@ -1116,10 +1118,10 @@ INTEGER(KIND=JPIM), save :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), save :: sufger_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: pertobs_uncorr_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: pertobs_corr_nviews(1) = (/2/)
-INTEGER(KIND=JPIM), save :: thinn_nviews(8) = (/2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: pre_thinn_nviews(8) = (/2,2,2,2,2,2,2,2/)
-INTEGER(KIND=JPIM), save :: new_thinn_nviews(8) = (/1,1,1,2,2,1,1,1/)
-INTEGER(KIND=JPIM), save :: post_thinn_nviews(8) = (/2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: pre_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
+INTEGER(KIND=JPIM), save :: new_thinn_nviews(10) = (/1,1,1,2,2,1,1,1,1,2/)
+INTEGER(KIND=JPIM), save :: post_thinn_nviews(9) = (/2,2,2,2,2,2,2,2,2/)
 INTEGER(KIND=JPIM), save :: conventional_nviews(1) = (/2/)
 INTEGER(KIND=JPIM), save :: satem_nviews(1) = (/3/)
 INTEGER(KIND=JPIM), save :: satob_nviews(1) = (/3/)
@@ -1229,16 +1231,17 @@ else if (cdretr == 'BLACK') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(black_nviews)
+      write (strj,'(I4)') j
       if (j == 5) cycle ! we don't have rtovs anymore
       CALL next_context('BLACK', version=j, nviews=black_nviews(j))
       do it=1,inumt
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'black_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'black_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'black_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'black_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'black_atovs'
@@ -1255,13 +1258,14 @@ else if (cdretr == 'SCREEN') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(screen_nviews)
+      write (strj,'(I4)') j
       CALL next_context('SCREEN', version=j, nviews=screen_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'screen_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'screen_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'screen_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'screen_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1273,17 +1277,18 @@ else if (cdretr == 'DECIS') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(decis_nviews)
+      write (strj,'(I4)') j
       CALL next_context('DECIS', version=j, nviews=decis_nviews(j))
       do it=1,inumt
         if (j == 3) then
           ctx(idctx,it)%replicate_PE = -1
           ctx(idctx,it)%needs_poolmask = .TRUE.
         endif
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'decis_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'decis_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'decis_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'decis_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1327,6 +1332,7 @@ else if (cdretr == 'REDUN') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(redun_nviews)
+      write (strj,'(I4)') j
       CALL next_context('REDUN', version=j, nviews=redun_nviews(j))
       do it=1,inumt
         if (j == 1 .or. &
@@ -1337,11 +1343,11 @@ else if (cdretr == 'REDUN') then
            &j == 7       ) then
           ctx(idctx,it)%replicate_PE = -1
         endif
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'redun_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'redun_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'redun_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'redun_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1353,13 +1359,14 @@ else if (cdretr == 'SUFGER') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(sufger_nviews)
+      write (strj,'(I4)') j
       CALL next_context('SUFGER', version=j, nviews=sufger_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'sufger_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'sufger_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'sufger_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'sufger_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1371,17 +1378,18 @@ else if (cdretr == 'THINN') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(thinn_nviews)
+      write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('THINN', version=j, nviews=thinn_nviews(j))
       do it=1,inumt
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
         ctx(idctx,it)%replicate_PE = -1
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'thinn_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'thinn_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'thinn_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1393,17 +1401,18 @@ else if (cdretr == 'PRE_THINN') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(pre_thinn_nviews)
+      write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('PRE_THINN', version=j, nviews=pre_thinn_nviews(j))
       do it=1,inumt
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
 !       ctx(idctx,it)%replicate_PE = -1
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'pre_thinn_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'pre_thinn_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'pre_thinn_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'pre_thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1415,19 +1424,20 @@ else if (cdretr == 'NEW_THINN') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(new_thinn_nviews)
+      write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('NEW_THINN', version=j, nviews=new_thinn_nviews(j))
       do it=1,inumt
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
         ctx(idctx,it)%replicate_PE = -1
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'new_thinn_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'new_thinn_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
        
-        if(j==4 .or. j==5) then                    ! ROBODY,ROBODY for SATOB,SATAM
+        if(j==4 .or. j==5 .or. j==10) then                    ! ROBODY,ROBODY for SATOB,SATAM, RADAR
            ctx(idctx,it)%view(1)%mlnkh2b = 2 ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-           write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'new_thinn_robody_',j
+           write(ctx(idctx,it)%view(2)%name,'(a,a)') 'new_thinn_robody_',adjustl(strj)
            ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
         endif
       enddo ! do it=1,inumt
@@ -1440,17 +1450,18 @@ else if (cdretr == 'POST_THINN') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(post_thinn_nviews)
+      write (strj,'(I4)') j
       if (j == 1) cycle ! we don't have rtovs anymore
       CALL next_context('POST_THINN', version=j, nviews=post_thinn_nviews(j))
       do it=1,inumt
         ctx(idctx,it)%needs_poolmask = .TRUE.
 
 !       ctx(idctx,it)%replicate_PE = -1
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'post_thinn_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'post_thinn_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'post_thinn_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'post_thinn_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1486,13 +1497,14 @@ else if (cdretr == 'CONVENTIONAL') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(conventional_nviews)
+      write (strj,'(I4)') j
       CALL next_context('CONVENTIONAL', version=j, nviews=conventional_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'conventional_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'conventional_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'conventional_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'conventional_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
       enddo ! do it=1,inumt
     enddo
@@ -1504,13 +1516,14 @@ else if (cdretr == 'SATEM') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(satem_nviews)
+      write (strj,'(I4)') j
       CALL next_context('SATEM', version=j, nviews=satem_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'satem_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'satem_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'satem_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'satem_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'sathdr_satem'
@@ -1525,13 +1538,14 @@ else if (cdretr == 'SATOB') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(satob_nviews)
+      write (strj,'(I4)') j
       CALL next_context('SATOB', version=j, nviews=satob_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'satob_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'satob_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'satob_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'satob_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'sathdr_satob'
@@ -1546,13 +1560,14 @@ else if (cdretr == 'SSMITRMM') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(ssmitrmm_nviews)
+      write (strj,'(I4)') j
       CALL next_context('SSMITRMM', version=j, nviews=ssmitrmm_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'ssmitrmm_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'ssmitrmm_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'ssmitrmm_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'ssmitrmm_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'sathdr_ssmitrmm'
@@ -1570,13 +1585,14 @@ else if (cdretr == 'LEVEL1CGEOS') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(level1cgeos_nviews)
+      write (strj,'(I4)') j
       CALL next_context('LEVEL1CGEOS', version=j, nviews=level1cgeos_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'level1cgeos_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'level1cgeos_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'level1cgeos_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'level1cgeos_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'sathdr_level1cgeos'
@@ -1594,13 +1610,14 @@ else if (cdretr == 'SCAT') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(scat_nviews)
+      write (strj,'(I4)') j
       CALL next_context('SCAT', version=j, nviews=scat_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'scat_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'scat_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'scat_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'scat_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'sathdr_scat'
@@ -1618,13 +1635,14 @@ else if (cdretr == 'OZONE') then
 
   if (LSCREEN .and. LLECMA) then
     do j=1,size(ozone_nviews)
+      write (strj,'(I4)') j
       CALL next_context('OZONE', version=j, nviews=ozone_nviews(j))
       do it=1,inumt
-        write(ctx(idctx,it)%view(1)%name,'(a,i1)') 'ozone_robhdr_',j
+        write(ctx(idctx,it)%view(1)%name,'(a,a)') 'ozone_robhdr_',adjustl(strj)
         ctx(idctx,it)%view(1)%ncase = JPCASE_ROBHDR
         ctx(idctx,it)%view(1)%mlnkh2b = 2           ! MLNKH2B-creation: Refers to view#2, where ROBODY exists
 
-        write(ctx(idctx,it)%view(2)%name,'(a,i1)') 'ozone_robody_',j
+        write(ctx(idctx,it)%view(2)%name,'(a,a)') 'ozone_robody_',adjustl(strj)
         ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
 
         ctx(idctx,it)%view(3)%name = 'sathdr_ozone'

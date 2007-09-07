@@ -1,6 +1,5 @@
 !     ######spl
       SUBROUTINE CH_SOLVER_n(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT)
-
 !!    ######################################################################### 
 !!
 !!*** *CH_SOLVER_n*
@@ -41,7 +40,7 @@ USE MODI_CH_CRANCK
 !USE MODI_CH_SVODE
 USE MODI_CH_QSSA
 USE MODI_CH_EXQSSA
-!USE MODE_MODELN_HANDLER
+USE MODE_MODELN_HANDLER
 !@USE MODI_CH_D02EAF
 !@USE MODI_CH_D02EBF
 !@USE MODI_CH_D02NBF
@@ -68,8 +67,7 @@ INTEGER :: IMI
 !
 !------------------------------------------------------------------------------
 !
-!IMI=GET_CURRENT_MODEL_INDEX()
-IMI=1
+IMI=GET_CURRENT_MODEL_INDEX()
 !
 !*       1.   CALL THE SOLVERS
 !        ---------------------
@@ -111,11 +109,13 @@ CASE ('D02NBF')
   !@CALL CH_D02NBF(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, IMI)
   STOP 'CH_SOLVER_n SORRY: requested solver currently not supported (CSOLVER)'
 !
-!CASE ('SVODE')
+CASE ('SVODE')
 !
-! ! call SVODE solver
-!  CALL CH_SVODE(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, &
-!                XRTOL, XATOL, NPED)
+  ! call SVODE solver
+
+ ! CALL CH_SVODE(PTSIMUL, PDTACT, PCONC, PNEWCONC, KEQ, KVECNPT, IMI, &
+ !               XRTOL, XATOL, NPED)
+  STOP 'CH_SOLVER_n SORRY: requested solver currently not supported (CSOLVER) until Masdev47'
 !
 CASE ('QSSA')
 !
@@ -138,5 +138,4 @@ CASE DEFAULT
   STOP 'CH_SOLVER_n ERROR: requested solver not supported (CSOLVER)'
 END SELECT
 !
-
 END SUBROUTINE CH_SOLVER_n

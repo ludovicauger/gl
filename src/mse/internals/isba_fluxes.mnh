@@ -70,8 +70,8 @@
 !!                           and introduction of snow melt timescale to 'DEF' snow option
 !!      (P.LeMoigne) 01/07/05 expression of latent heat flux as a function of
 !!                            w'theta' instead of w'T' (divison by surface exner)
-!!      (A. Bogatchev) 09/2005 EBA snow option
 !!      (P.LeMoigne) 28/07/05 dependence on qs for cp
+!!      (A. Dziedzic and PLM) 10/2006 EBA snow option
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -276,15 +276,9 @@ REAL, DIMENSION(SIZE(PLAI)) ::  ZCONDAVG, ZWSAT_AVGZ
 !
 !*      0.2    local arrays for EBA scheme
 !
-REAL, ALLOCATABLE           :: ZNSP(:), ZTSP(:), ZZK(:), ZWSAT(:), ZPWSMX(:), ZWSP(:), ZFGELS(:)
+REAL, ALLOCATABLE           :: ZNSP(:)
 !
-REAL, ALLOCATABLE           :: ZFONTES(:), ZTPP(:), ZWPP(:), ZPWMX(:), ZFGEL(:), ZFONTE(:)
-!
-REAL                        :: ZITSP, GCGELS, GLAIMXS, GNEIMXS, GVEGMXS, RCTGLA, RLMLT, GCGEL, GVEGMX, GLAIMX
-!
-REAL                        :: GNEIMX, GWPIMX, SODELX0, SODELX1, ZEPS1
-!
-INTEGER                     :: IALEBA
+REAL                        :: ZEPS1
 !
 !*      0.3    declarations of local parameters
 !
@@ -303,33 +297,7 @@ REAL, PARAMETER             :: ZTAU_SNOWMELT = 300.  ! (s)       Snow Melt times
 !*       0.     Initialization
 !               --------------
 IF (HSNOW_ISBA == 'EBA') THEN
- IALEBA=SIZE(PLAI)
- ALLOCATE(ZNSP(IALEBA))
- ALLOCATE(ZTSP(IALEBA))
- ALLOCATE(ZZK(IALEBA))
- ALLOCATE(ZWSAT(IALEBA))
- ALLOCATE(ZPWSMX(IALEBA))
- ALLOCATE(ZWSP(IALEBA))
- ALLOCATE(ZFGELS(IALEBA))
- ALLOCATE(ZFONTES(IALEBA))
- ALLOCATE(ZTPP(IALEBA))
- ALLOCATE(ZWPP(IALEBA))
- ALLOCATE(ZPWMX(IALEBA))
- ALLOCATE(ZFGEL(IALEBA))
- ALLOCATE(ZFONTE(IALEBA))
- GCGELS=5.0E-5
- GVEGMXS=5.0
- GLAIMXS=10.0
- GNEIMXS=1.8
- GCGEL=3.0E-5
- GVEGMX=5.0
- GLAIMX=30.0
- GNEIMX=1.8
- GWPIMX=150.0
- SODELX0=1.0/SQRT(1.0+2*XPI)
- SODELX1=SODELX0*2.0*XPI
- RCTGLA=5.5E-6
- RLMLT=2.8345E+6-2.5008E+6
+ ALLOCATE(ZNSP(SIZE(PLAI)))
  ZEPS1=1.0E-8
 ENDIF
 !
@@ -367,6 +335,7 @@ ELSE
    ZPSNG(:)     = PPSNG(:)
    ZPSNV(:)     = PPSNV(:)
 ENDIF
+!
 !
 !-------------------------------------------------------------------------------
 !*       1.     FLUX CALCULATIONS
@@ -472,23 +441,22 @@ PUSTAR(:) = SQRT( PCD(:) * PVMOD(:) * PVMODP(:) )
 IF( (HSNOW_ISBA == 'D95' .OR. HSNOW_ISBA == 'EBA') .AND. HISBA /= 'DIF' )THEN
 !                                            temperature tn
 !
-   ZTN(:) = (1.-PVEG(:))*PTG(:,1) + PVEG(:)*PT2M(:)
+   IF (HSNOW_ISBA == 'D95') THEN
+      ZTN(:) = (1.-PVEG(:))*PTG(:,1) + PVEG(:)*PT2M(:)
 !
 !
 !                                            melting rate
 !                                            there is melting only if T > T0 and
 !                                            of course when SNOWSWE > 0.
 !
-   WHERE ( ZTN(:) > XTT .AND. PSNOWSWE(:) > 0.0 )
-     PMELT(:) = ZPSN(:)*(ZTN(:)-XTT) / (PCS(:)*XLMTT*ZTAU_SNOWMELT)
-   END WHERE
+      WHERE ( ZTN(:) > XTT .AND. PSNOWSWE(:) > 0.0 )
+        PMELT(:) = ZPSN(:)*(ZTN(:)-XTT) / (PCS(:)*XLMTT*ZTAU_SNOWMELT)
+      END WHERE
+   ENDIF
 !
    IF (HSNOW_ISBA == 'EBA') THEN
-      ZITSP=1.0/PTSTEP
-      ZTSP(:)=PTSM(:) + PCT(:)*PTSTEP*(PRN(:) + PH(:) + PLE(:) - PGFLUX(:))
-      ZNSP(:)= PSNOWSWE(:)*ZITSP + (PSNOW(:)*PTSTEP + PLES(:)/XLSTT - PLEGI(:)/XLSTT)
-      PMELT(:)=MIN(ZNSP(:),MAX(0.0,(ZTSP(:)-XTT)))/(MAX(ZEPS1,PCT*PTSTEP)*RLMLT)
-      PMELT(:)=PMELT(:)/PTSTEP
+      ZNSP(:)= PSNOWSWE(:)/PTSTEP + PSNOW(:) - PLES(:)/XLSTT
+      PMELT(:)=MIN( ZNSP(:) , MAX(0.0,(PTG(:,1)-XTT))  / MAX(ZEPS1,PCT*PTSTEP) / XLMTT )
    ENDIF
 !
 !                                            new temperature Ts(t) after melting
@@ -569,24 +537,6 @@ IF (HISBA == 'DIF') THEN
       ZWGMIN(:)    = XWGMIN
       ZTGMAX(:)    = XTT
    ENDIF
-!
-!ab   IF(HSNOW_ISBA == 'EBA') THEN
-! surface ice
-!ab    ZTSP(:)=ZTSP(:)-PCT(:)*PTSTEP*RLMLT*PMELT(:)
-!ab    ZZK(:)=GCGELS*MAX(0.0,1.0-PVEG(:)/GVEGMXS)* &
-!ab           MAX(0.0,1.0-PLAI(:)/GLAIMXS)* &
-!ab           MAX(0.0,1.0-PPSNG(:)/GNEIMXS)
-!ab    ZZK(:)=ZZK(:)*(XTT-ZTSP(:))/(RCTGLA*RLMLT)
-!ab    ZWSAT(:)=WSAT_FUNC(XSAND(:,1))
-!ab    ZPWSMX(:)=ZWSAT(:)*1.0E-2*1.0E3
-!ab    ZWSP(:)=MAX(0.0,PWG(:,1)*0.01) ! PWG is volumetric water content
-!ab    ZFGELS(:)=ZWSP(:)/ZPWSMX(:)*(MAX(0.0,ZZK(:)))
-!ab    ZFGELS(:)=MAX(0.0,MIN(ZFGELS(:),ZWSP(:)*ZITSP))
-!ab    ZFONTES(:)=MIN(0.0,ZZK(:))
-!ab    ZFONTES(:)=-MAX(0.0,MIN(-ZFONTES(:),PWGI(:,1)*0.01*ZITSP))
-!ab    PDWGI1(:)=(ZFGELS(:)+ZFONTES(:)-PLEGI(:)/XLSTT)/0.01 
-!ab    write(*,*) ' PDWGI1,ZFONTES,ZFGELS,PLEGI ',PDWGI1(:),ZFONTES(:),ZFGELS,PLEGI(:)
-!ab   ELSE
 !
    ZEFFIC(:)    = (PWG(:,1)-XWGMIN)/ZWSAT_AVGZ(:)
    ZFREEZING(:) = MIN( MAX(0.0,PWG(:,1)-ZWGMIN(:))*XRHOLW*PD_G(:,1),    &  
@@ -683,29 +633,6 @@ IF (HISBA == 'DIF') THEN
 ! T2 energy can not be used to freeze soil water
 ! at levels sufficiently deep in the soil.
 !
-!ab>>
-!ab   IF (HSNOW_ISBA == 'EBA') THEN
-! deep  soil ice
-!ab    ZZK(:)=GCGEL*MAX(0.0,1.0-PVEG(:)/GVEGMX)* &
-!ab           MAX(0.0,1.0-PLAI(:)/GLAIMX)* &
-!ab           MAX(0.0,1.0-PPSN(:)/GNEIMX)
-!ab    ZTPP(:)=PTG(:,2) + PCT(:)*PTSTEP*(SODELX0/SODELX1)*PGFLUX(:)
-!ab    ZZK(:)=ZZK(:)*(XTT-ZTPP(:))/(RCTGLA*RLMLT)
-!ab    ZWPP(:)=MAX(0.0,PWG(:,2)*PD_G(:,2)-PWG(:,1)*0.01-PWGI(:,1)*0.01)
-!ab    ZPWMX(:)=ZWSAT(:)*PD_G(:,2)*1.0E3
-!ab    ZFGEL(:)=ZWPP(:)/ZPWMX(:)*MAX(0.0,ZZK(:))
-!ab    ZFGEL(:)=MAX(0.0,MIN(ZFGEL(:),ZWPP(:)*ZITSP))
-!ab    ZWPP(:)=MIN(GWPIMX,ZPWMX(:))
-!ab    ZWSP(:)=MAX(0.0,(PWGI(:,2)*PD_G(:,2)-PWGI(:,1)*0.01))
-!ab    ZFGEL(:)=MAX(0.0,MIN((ZWPP(:)-ZWSP(:))*ZITSP,ZFGEL(:)))
-!ab    ZFONTE(:)=MIN(0.0,ZZK(:))
-!ab    ZFONTE(:)=-MAX(0.0,MIN(-1.0*ZFONTE(:),ZWSP(:)*ZITSP))
-!ab    PDWGI2(:)=(ZFGELS(:)+ZFONTES(:)+ZFGEL(:)+ZFONTE(:)-PLEGI(:)/XLSTT)/PD_G(:,2)
-!ab    write(*,*) 'Deep Soil'
-!ab    write(*,*) ' PDWGI2,ZFONTE,ZFGEL,PLEGI ', PDWGI2(:),ZFONTE(:),ZFGEL(:),PLEGI(:)
-!ab<<
-!ab   ELSE
-!
    ZFREEZING(:) = 0.0
    WHERE(ZICEEFF <= ZTDIURN)
 !
@@ -750,18 +677,6 @@ ENDIF
 !
 IF (HSNOW_ISBA == 'EBA') THEN
    DEALLOCATE(ZNSP)
-   DEALLOCATE(ZTSP)
-   DEALLOCATE(ZZK)
-   DEALLOCATE(ZWSAT)
-   DEALLOCATE(ZPWSMX)
-   DEALLOCATE(ZWSP)
-   DEALLOCATE(ZFGELS)
-   DEALLOCATE(ZFONTES)
-   DEALLOCATE(ZTPP)
-   DEALLOCATE(ZWPP)
-   DEALLOCATE(ZPWMX)
-   DEALLOCATE(ZFGEL)
-   DEALLOCATE(ZFONTE)
 ENDIF
 !
 !-------------------------------------------------------------------------------

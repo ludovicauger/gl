@@ -1,10 +1,10 @@
+! Library:phys $Id: yhlconst.F90 4917 2007-02-07 13:05:42Z towil $
+!
 module yhlconst
 
 use parkind1,  only : jprb
 
 implicit none
-
-save
 
 !*
 !     ------------------------------------------------------------------

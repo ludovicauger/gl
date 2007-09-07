@@ -60,7 +60,7 @@ IMPLICIT NONE
 !
 !
 !
-INTEGER :: I,J
+INTEGER :: I
 !
 CHARACTER(LEN=6)  :: YSTRING6
 !
@@ -76,15 +76,15 @@ REAL,             DIMENSION(1) :: ZALBEDO       ! direct albedo
 IF (NTEX==0) RETURN
 !
   IF (CLANG=='EN') THEN
-    WRITE(NTEX,*) '{\bf water parameters}\\'
+    WRITE(NTEX,*) '{\\bf water parameters}\\\\'
   ELSE
-    WRITE(NTEX,*) '{\bf param\`etres aquatiques}\\'
+    WRITE(NTEX,*) '{\\bf param\`etres aquatiques}\\\\'
   END IF
   WRITE(NTEX,*) '\medskip\\'
-  WRITE(NTEX,*) '\begin{tabular}{||r|l||c|c|c|c||}'
+  WRITE(NTEX,*) '\\begin{tabular}{||r|l||c|c|c|c||}'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
-  WRITE(NTEX,*) '&&$\alpha$&$\alpha_{dir}$&$\alpha_{sca}$&$\epsilon$\\'
+  WRITE(NTEX,*) '&&$\\alpha$&$\\alpha_{dir}$&$\\alpha_{sca}$&$\epsilon$\\\\'
   WRITE(NTEX,*) '\hline'
   WRITE(NTEX,*) '\hline'
   DO I=1,JPCOVER
@@ -113,7 +113,7 @@ IF (NTEX==0) RETURN
         I,' & ',CNAME(I),' & ',YDATA_WATER(1),' & ', &
           YDATA_WATER(2),'-',YDATA_WATER(3),' & ', &
           YDATA_WATER(4),' & ', &
-          YDATA_WATER(5),' \\'
+          YDATA_WATER(5),' \\\\'
       WRITE(NTEX,*) '\hline'
       GLINE=.TRUE.
     END IF

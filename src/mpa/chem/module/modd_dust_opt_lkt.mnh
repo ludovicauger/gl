@@ -1,15 +1,40 @@
 !     ######spl
-MODULE MODD_DUST_OPT_LKT
-
-  !Purpose: Contains look up tables for dust optical properties
-  !The parameters to be looked up are: 
-  !1) Single scattering albedo (fraction scattered) 
-  !2) Assymetry factor (=1 for all scattered forward, =-1 for all scattered backwards)
-  !3) extinction coefficient (m2/g) = surface seen by radiation per gram of dust
- 
-  !All values are pre-calculated from the SHDOM mie code compiled with pgf90 fortran compiler
-  !and run on on a linux pc (SHDOM home page==>http://nit.colorado.edu/~evans/shdom.html)
-  !
+       MODULE MODD_DUST_OPT_LKT
+!!     ########################
+!!
+!!     PURPOSE
+!!     -------
+!!
+!! Purpose: Contains look up tables for dust optical properties
+!! The parameters to be looked up are: 
+!! 1) Single scattering albedo (fraction scattered) 
+!! 2) Assymetry factor (=1 for all scattered forward, =-1 for all scattered backwards)
+!! 3) extinction coefficient (m2/g) = surface seen by radiation per gram of dust
+!! 
+!! All values are pre-calculated from the SHDOM mie code compiled with pgf90 fortran compiler
+!! and run on on a linux pc (SHDOM home page==>http://nit.colorado.edu/~evans/shdom.html)
+!! 
+!!
+!!     METHOD
+!!     ------
+!!
+!!
+!!     REFERENCE
+!!     ---------
+!!     none
+!!
+!!
+!!     AUTHOR
+!!     ------
+!!     Pierre Tulet (CNRM)
+!!
+!!
+!!     MODIFICATIONS
+!!     -------------
+!!
+!!--------------------------------------------------------------------
+!!     DECLARATIONS
+!!     ------------
 
   IMPLICIT NONE
   PUBLIC

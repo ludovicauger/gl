@@ -78,8 +78,6 @@ INTEGER            :: JCOVER                     ! class loop counter
 !
 INTEGER            :: JMONTH                     ! month loop counter
 !
-INTEGER            :: JVEG                       ! vegtype loop counter
-!
 ! 
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------

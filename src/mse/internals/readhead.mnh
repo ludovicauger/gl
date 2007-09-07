@@ -70,7 +70,6 @@ INTEGER,           INTENT(OUT) :: KERR        ! return code
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER                    :: IRESP      ! return code
 INTEGER                    :: JLAT       ! loop control
 INTEGER                    :: JLON       ! loop control
 INTEGER                    :: JHEAD      ! loop control

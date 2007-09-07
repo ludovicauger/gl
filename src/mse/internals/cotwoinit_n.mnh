@@ -145,7 +145,6 @@ REAL, DIMENSION(SIZE(PANMAX))     :: ZCO2INIT3, ZCO2INIT4, ZCO2INIT5
 REAL, DIMENSION(SIZE(PDMAX))      :: ZDMAX
 !                                    Local variable in order to initialise DMAX
 !                                    following Calvet, 2000 (AST or LST cases)
-REAL, DIMENSION(SIZE(PCO2))       :: ZCO2
 !-------------------------------------------------------------------------------
 !
 ZTOPT  (:) = 0.

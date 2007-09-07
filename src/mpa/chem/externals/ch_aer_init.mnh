@@ -98,7 +98,7 @@ ENDWHERE
 END DO
 ZPM(:,:,:,5) = ZPM(:,:,:,4) * (ZINIRADIUSJ**3)*EXP(4.5 * LOG(XINISIGJ)**2) 
 !ZPM(:,:,:,6) = ZPM(:,:,:,4) * (ZINIRADIUSJ**6)*EXP(18. * LOG(XINISIGJ)**2)
-ZDEN2MOL = 1E-6 * XAVOGADROA / XMDA
+ZDEN2MOL = 1E-6 * XAVOGADRO / XMD
 
 ! Default values of molar mass
 

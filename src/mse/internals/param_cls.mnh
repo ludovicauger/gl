@@ -39,6 +39,7 @@
 !!      Original    26/10/98
 !!                  06/2003  (V. Masson) use of Paulson functions and
 !!                                       atmospheric level only
+!!                  11/2006  (P. LeMoigne) min value for LMO for unstable case
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -78,7 +79,6 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PMER10M! meridian wind component at 10 m
 !
 !*      0.2    declarations of local variables
 !
-REAL, DIMENSION(SIZE(PTA)) :: ZWIND      ! wind
 REAL, DIMENSION(SIZE(PTA)) :: ZUSTAR     ! friction
 REAL, DIMENSION(SIZE(PTA)) :: ZTH        ! potential temperature
 REAL, DIMENSION(SIZE(PTA)) :: ZRV        ! H2O mixing ratio
@@ -91,12 +91,15 @@ REAL, DIMENSION(SIZE(PTA)) :: ZQSTAR     ! Scale of humidity
 REAL, DIMENSION(SIZE(PTA)) :: ZTH2M      ! Potential temperature at 2m
 REAL, DIMENSION(SIZE(PTA)) :: ZP2M       ! Pressure at 2m
 REAL, DIMENSION(SIZE(PTA)) :: ZT2M       ! Temperature at 2m obtained linearly between Ts and Ta
+REAL, DIMENSION(SIZE(PTA)) :: ZZT2M      ! Temperature at 2m obtained by Businger
+REAL                       :: ZPDS       ! Weight for 2m temperature
 REAL, DIMENSION(SIZE(PTA)) :: ZQSAT2M    ! saturation specific humidity at 2m
 REAL                       :: Z10M       ! 10m
 REAL                       :: Z2M        ! 2m
 REAL, DIMENSION(SIZE(PTA)) :: ZWT        ! potential temperature flux (Km/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZWQ        ! water vapor flux           (kg/kg*m/s)
 REAL, DIMENSION(SIZE(PTA)) :: ZEXN       ! Exner function
+REAL                       :: ZLMOMIN    ! Minimum value of ZLMO for unstable cases
 !-------------------------------------------------------------------------------
 !
 Z10M = 10.
@@ -131,6 +134,11 @@ ZWQ(:) = PSFTQ(:) /  PRHOA(:)
 !* Monin Obhukov length
 !
 ZLMO = LMO(ZUSTAR,ZTH,ZRV,ZWT,ZWQ)
+!
+! min value of 1 meter for ZLMO for unstable case
+!
+ZLMOMIN = 1.
+ZLMO    = ZLMO * (1.-SIGN(1.,ZLMO))/2. + MAX(ZLMOMIN,ZLMO) * (1.+SIGN(1.,ZLMO))/2.
 !
 !* h/LMO; 10m/LMO; 2m/LMO
 !
@@ -207,6 +215,8 @@ ZP2M(:) = PPA(:) - XG * PRHOA(:) * (Z2M-PH(:))
 !
 !* Temperature at 2m
 !
+ZPDS=0.5
+!
 WHERE (ZWT(:) > 0. .OR. PTS(:) == XUNDEF)
   ! Businger formulation in unstable case
   PT2M(:) = ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD)
@@ -214,7 +224,9 @@ ELSEWHERE
   ! Businger formulation in stable case limited by the 2m temperature obtained
   ! by linear interpolation between Ts and Ta
   ZT2M(:) = PTS(:) + (PTA(:)-PTS(:))*Z2M/PH(:)
-  PT2M(:) = MAX(ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD),ZT2M)
+  ZZT2M(:)= ZTH2M(:) * (ZP2M(:)/XP00)**(XRD/XCPD)
+  !PT2M(:) = ZPDS*ZT2M(:)+(1.-ZPDS)*ZZT2M(:)
+  PT2M(:) = MAX(ZT2M(:),ZZT2M(:))
 END WHERE
 !
 !-------------------------------------------------------------------------------

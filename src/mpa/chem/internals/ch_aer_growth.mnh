@@ -67,8 +67,10 @@ USE MODD_CH_AEROSOL
 USE MODI_CH_AER_NUCL
 !!
 IMPLICIT NONE
-
-!!  Declaration arguments
+!
+!
+!*       0.1   Declarations of arguments
+!
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PM
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PDMCOND, POM
 REAL, DIMENSION(:),   INTENT(IN)    :: PDENAIR,PPGAS,PTGAS
@@ -76,8 +78,10 @@ REAL, DIMENSION(:),   INTENT(INOUT) :: PRH, PSO4RAT
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PSIG0, PRG0
 REAL, INTENT(INOUT) :: PGASMW
 REAL, INTENT(IN)    :: PDT
-!!  Declaration variables internes
-INTEGER :: II,IJ
+!
+!*       0.2   Declarations of local variables
+!
+INTEGER :: JI,JJ
 
 REAL, DIMENSION(SIZE(PM,1),JPMODE,2) :: ZRIK
 REAL, DIMENSION(SIZE(PM,1)) :: ZRG,ZLN2S
@@ -94,14 +98,14 @@ REAL, DIMENSION(SIZE(PM,1)) :: ZAL, ZJA, ZSULF
 
 REAL :: ZDV,ZALPHA
 
-REAL :: ZPI, ZMSO4
+REAL :: ZMSO4
 
-ZPI = 2.*ASIN(1.)
 ZALPHA=0.05
-PDMCOND(:,:)=0.d0
 ZMSO4 = 98.
-
-
+PDMCOND(:,:)=0.d0
+!
+!-------------------------------------------------------------------------------
+!
 ! Pour l'instant seul H2SO4 peut nucleer, d'une part
 ! de facon homogene (creation de nouvelles particules)
 ! d'autre part de facon heterogene (sur les particules
@@ -110,50 +114,50 @@ ZMSO4 = 98.
 !*******************************************************
 ! Compute the binary diffusivity of the gaseous species
 !*******************************************************
-  ZSIGAIR(:)=(PGASMW/1000.*3./(6.023e23*4.*ZPI*PDENAIR(:)))**(1./3.)
+ZSIGAIR(:)=(PGASMW/1000.*3./(6.023e23*4.*XPI*PDENAIR(:)))**(1./3.)
 
-  ZSIGGAS(:)=(ZMSO4/1000.*3./(6.023e23*4.*ZPI*XRHOI(2)))**(1./3.)
-  ZSIG(:)=(ZSIGGAS(:)+ZSIGAIR(:))/2.
-  ZCBAR(:)=SQRT(8.*PTGAS(:)*8.31441/(ZPI*ZMSO4*1.e-3))
-  ZDV=0.08e-4
+ZSIGGAS(:)=(ZMSO4/1000.*3./(6.023e23*4.*XPI*XRHOI(2)))**(1./3.)
+ZSIG(:)=(ZSIGGAS(:)+ZSIGAIR(:))/2.
+ZCBAR(:)=SQRT(8.*PTGAS(:)*8.31441/(XPI*ZMSO4*1.e-3))
+ZDV=0.08e-4
 
 !*************************
 ! Compute the Omega terms
 !*************************
 
-  do II=1,JPMODE
-       
-    ZRG(:)=PRG0(:,II)*1.e-6
-    ZLN2S(:)=PSIG0(:,II)**2
+DO JI=1,JPMODE
+     
+  ZRG(:)=PRG0(:,JI)*1.e-6
+  ZLN2S(:)=PSIG0(:,JI)**2
 
-    do IJ=1,6
+  DO JJ=1,6
 
-      ZMOM(:,IJ)=PM(:,NM0(II))*ZRG(:)**IJ*exp(real(IJ)**2*ZLN2S(:)/2.)
+    ZMOM(:,JJ)=PM(:,NM0(JI))*ZRG(:)**JJ*exp(real(JJ)**2*ZLN2S(:)/2.)
 
-    enddo
+  ENDDO
   
 
-    ZRIKFM(:)=ZPI*ZALPHA*ZCBAR(:)/8.*ZMOM(:,2)
-    ZRIKNC(:)=ZPI*ZDV/2.*ZMOM(:,1)
+  ZRIKFM(:)=XPI*ZALPHA*ZCBAR(:)/8.*ZMOM(:,2)
+  ZRIKNC(:)=XPI*ZDV/2.*ZMOM(:,1)
 
-    ZRIK(:,II,1)=ZRIKFM(:)*(ZRIKNC(:)/(ZRIKFM(:)+ZRIKNC(:)))
+  ZRIK(:,JI,1)=ZRIKFM(:)*(ZRIKNC(:)/(ZRIKFM(:)+ZRIKNC(:)))
      
-    ZRIKFM(:)=ZPI*ZALPHA*ZCBAR(:)/8.*ZMOM(:,5)
-    ZRIKNC(:)=ZPI*ZDV/2.*ZMOM(:,4)
+  ZRIKFM(:)=XPI*ZALPHA*ZCBAR(:)/8.*ZMOM(:,5)
+  ZRIKNC(:)=XPI*ZDV/2.*ZMOM(:,4)
 
-    ZRIK(:,II,2)=ZRIKFM(:)*(ZRIKNC(:)/(ZRIKFM(:)+ZRIKNC(:)))
+  ZRIK(:,JI,2)=ZRIKFM(:)*(ZRIKNC(:)/(ZRIKFM(:)+ZRIKNC(:)))
 
-  enddo
-  POM(:,1)=(ZRIK(:,1,1)/(ZRIK(:,1,1)+ZRIK(:,2,1)))
-  POM(:,2)=(ZRIK(:,2,1)/(ZRIK(:,1,1)+ZRIK(:,2,1)))
-
+ENDDO
+POM(:,1)=(ZRIK(:,1,1)/(ZRIK(:,1,1)+ZRIK(:,2,1)))
+POM(:,2)=(ZRIK(:,2,1)/(ZRIK(:,1,1)+ZRIK(:,2,1)))
+!
 IF (CNUCLEATION=='KERMINEN') THEN
 !******************************************************************
 ! Debut de la partie nucleation homogene en utilisant l'approche de
 ! Kerminen et Wexler (1994)
 !******************************************************************
 
- ZCCRIT(:)=0.16*exp(0.1*PTGAS(:)-3.5*PRH(:)-27.7)
+  ZCCRIT(:)=0.16*exp(0.1*PTGAS(:)-3.5*PRH(:)-27.7)
 !KS: suppress nucleation
 !  ZCCRIT(:)=1E20
   
@@ -166,84 +170,73 @@ IF (CNUCLEATION=='KERMINEN') THEN
 
    ZCSO4SS(:)=PSO4RAT(:)*(ZMSO4/6.0221367E+11)*ZTINF(:)
 
-!   write(*,*) 'ZCCRIT= ',ZCCRIT
-!   write(*,*) 'ZCSO4SS= ',ZCSO4SS
-!   write(*,*)
+  DO JI = 1,SIZE(PM,1)
 
-DO II = 1,SIZE(PM,1)
-
-! write(*,*) 'Nucleation si ',ZCSO4SS(II),'>', ZCCRIT(II)
-   IF (ZCSO4SS(II) <= ZCCRIT(II))  THEN  !No nucleation
-
-     ZDNDT(II)=0.
-     ZDMDT(II)=0.
-     ZDM6DT(II)=0.
-
-  ELSE                        !Calculate nucleation
+    IF (ZCSO4SS(JI) <= ZCCRIT(JI))  THEN  !No nucleation
+      ZDNDT(JI)=0.
+      ZDMDT(JI)=0.
+      ZDM6DT(JI)=0.
+    ELSE                        !Calculate nucleation
 
 !  Nucleation of particles from excess mass concentration of sulfuric acid
 !  above critical mass concentration of sulfuric acid
 !  and condensation of the remaining mass
  
-     ZDMDT(II)=ZDTD(II)*(ZCSO4SS(II)-ZCCRIT(II))
+     ZDMDT(JI)=ZDTD(JI)*(ZCSO4SS(JI)-ZCCRIT(JI))
 ! Les nouvelles particules fraichement crees sont inclues dans le mode
 ! d'aitken avec les parametres d'initialisation au niveau de la distribution
-     ZDNDT(II)=ZDMDT(II)*1.e-18/XFAC(JP_AER_SO4)/((0.0025e-6)**3*exp(9./2.*log(1.5)**2))
-     ZDM6DT(II)=ZDNDT(II)*(0.0025)**6*exp(18.*log(1.5)**2)
+     ZDNDT(JI)=ZDMDT(JI)*1.e-18/XFAC(JP_AER_SO4)/((0.0025e-6)**3*exp(9./2.*log(1.5)**2))
+     ZDM6DT(JI)=ZDNDT(JI)*(0.0025)**6*exp(18.*log(1.5)**2)
 !   write(*,*) 'Nucleation: ','DNDT= ',ZDNDT,' DM6DT= ',ZDM6DT
 
-  ENDIF
+    ENDIF
 
-ENDDO
+  ENDDO
 ELSE
      ZDNDT(:)=0.
      ZDMDT(:)=0.
      ZDM6DT(:)=0.
 ENDIF
+!
 IF (CNUCLEATION=='KULMALA') THEN
-
 ! compute nucleation rate
 !
-ZSULF(:) = PSO4RAT(:) * PDT
+  ZSULF(:) = PSO4RAT(:) * PDT
 !
-
-
   CALL CH_AER_NUCL(PRH,PTGAS,ZSULF,ZJA,ZAL,SIZE(PSO4RAT,1))
 !
 ! new mass in molec.cm-3.s-1
   ZDMDT(:)= ZAL(:)*ZJA(:) 
 ! convert into microgram.m-3.s-1
   ZDMDT(:)= ZDMDT(:) * ZMSO4/6.0221367E+11
-
 !
 ! Les nouvelles particules fraichement crees sont inclues dans le mode
 ! d'aitken avec les parametres d'initialisation au niveau de la distribution
 !
-     ZDNDT(:)  = ZDMDT(:)/(XFAC(JP_AER_SO4)*(PRG0(:,1)**3)*EXP(4.5 * PSIG0(:,1)**2))
-     ZDM6DT(:) = ZDNDT(:)*(PRG0(:,1)**6*EXP(18.*PSIG0(:,1)**2))
+  ZDNDT(:)  = ZDMDT(:)/(XFAC(JP_AER_SO4)*(PRG0(:,1)**3)*EXP(4.5 * PSIG0(:,1)**2))
+  ZDM6DT(:) = ZDNDT(:)*(PRG0(:,1)**6*EXP(18.*PSIG0(:,1)**2))
 
 ELSE
-     ZDNDT(:)=0.
-     ZDMDT(:)=0.
-     ZDM6DT(:)=0.
+  ZDNDT(:)=0.
+  ZDMDT(:)=0.
+  ZDM6DT(:)=0.
 ENDIF
-  ! condensation des sulfates
-  ZDM3DT(:)=PSO4RAT(:)*(ZMSO4/6.0221367E+11)/XFAC(JP_AER_SO4)*1.e-18
-
-! Enlever la quantite de 3eme moment deja consommee pour la nucleation
-! homogene
-
-   ZDM3DT(:)=ZDM3DT(:)-ZDMDT(:)/XFAC(JP_AER_SO4)*1.e-18
-
-  PDMCOND(:,1)=ZDNDT(:)
-  PDMCOND(:,2)=ZDMDT(:)/XFAC(JP_AER_SO4)
-  PDMCOND(:,3)=ZDM6DT(:)
-
-  do II=1,JPMODE
-
-    PDMCOND(:,NM3(II))=PDMCOND(:,NM3(II))+ZDM3DT(:)*POM(:,II)*1.e18
-    PDMCOND(:,NM6(II))=PDMCOND(:,NM6(II))+ZDM3DT(:)*POM(:,II)*ZRIK(:,II,2)/ZRIK(:,II,1)*1.e36
+!
+! condensation des sulfates
+ZDM3DT(:)=PSO4RAT(:)*(ZMSO4/6.0221367E+11)/XFAC(JP_AER_SO4)*1.e-18
+!
+! Enlever la quantite de 3e moment deja consommee pour la nucleation homogene
+ZDM3DT(:)=ZDM3DT(:)-ZDMDT(:)/XFAC(JP_AER_SO4)*1.e-18
+!
+!
+PDMCOND(:,1)=ZDNDT(:)
+PDMCOND(:,2)=ZDMDT(:)/XFAC(JP_AER_SO4)
+PDMCOND(:,3)=ZDM6DT(:)
+!
+DO JI=1,JPMODE
+  PDMCOND(:,NM3(JI))=PDMCOND(:,NM3(JI))+ZDM3DT(:)*POM(:,JI)*1.e18
+  PDMCOND(:,NM6(JI))=PDMCOND(:,NM6(JI))+ZDM3DT(:)*POM(:,JI)*ZRIK(:,JI,2)/ZRIK(:,JI,1)*1.e36
     
-  enddo
-
+ENDDO
+!
 END SUBROUTINE CH_AER_GROWTH

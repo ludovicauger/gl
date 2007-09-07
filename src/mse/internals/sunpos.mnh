@@ -68,7 +68,6 @@ REAL, DIMENSION(:),           INTENT(OUT)  :: PTSUN      ! Solar time
 !*       0.2   declarations of local variables
 !
 !
-REAL                                       :: ZTIME      ! Centered current time for radiation calculations
 REAL                                       :: ZUT        ! Universal time
 !
 REAL, DIMENSION(SIZE(PLON))                :: ZTUT    ,&! True (absolute) Universal Time
@@ -79,7 +78,6 @@ REAL, DIMENSION(SIZE(PLON))                :: ZTUT    ,&! True (absolute) Univer
                                               ZLON,    &! Array of latitudes and longitudes
                                               ZSINZEN, &!Sine of zenithal angle
                                               ZCOSZEN, &!Cosine of zenithal angle
-                                              ZAZIMSOL,&!azimuthal angle
                                               ZTSIDER, &!
                                               ZSINDEL, &!azimuthal angle
                                               ZCOSDEL  !azimuthal angle

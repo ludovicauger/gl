@@ -35,6 +35,7 @@ SUBROUTINE FPTSA_DIR(PSCA,PVOR,PDIV,PUMEAN,PVMEAN)
 !     --------------
 !        Original : 03-02-11 From TRANSDIR_FP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib  20-Apr-2007 Optimisation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -55,6 +56,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(:,:)
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PUMEAN(:) 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(IN)    :: PVMEAN(:) 
 INTEGER(KIND=JPIM) :: J, JF, INC, JLEV, IJ, JS
+INTEGER(KIND=JPIM) :: IFLD(NFPSPB), IARR(NFPSPB)
 
 INTEGER(KIND=JPIM) :: IVOR     ! last pointer of vorticity fields in PVOR
 INTEGER(KIND=JPIM) :: IDIV     ! last pointer of divergence fields in PDIV
@@ -94,7 +96,7 @@ IF (LLAM) THEN
   ENDIF
 ENDIF
 
-!      3. Fill spectral post-processing arrays
+!      3. Set fields correspondences
 
 IVOR=1
 IDIV=1
@@ -112,9 +114,8 @@ DO J=1,NFPOSDYN
         IF (QFPTYPE%ISET(JLEV,IJ)==MYSFSET) THEN
           INC=QFPTYPE%ISPD(JLEV,IJ)
           DO JF=1,INC
-            DO JS=1,NSPEC2
-              SPBFP(ISPB,JS)=PSCA(ISCA,JS)
-            ENDDO
+            IFLD(ISPB)=ISCA
+            IARR(ISPB)=0
             ISPB=ISPB+1
           ENDDO
           ISCA=ISCA+1
@@ -126,9 +127,8 @@ DO J=1,NFPOSDYN
         IF (QFPTYPE%ISET(JLEV,IJ)==MYSFSET) THEN
           INC=QFPTYPE%ISPD(JLEV,IJ)
           DO JF=1,INC
-            DO JS=1,NSPEC2
-              SPBFP(ISPB,JS)=PVOR(IVOR,JS)
-            ENDDO
+            IFLD(ISPB)=IVOR
+            IARR(ISPB)=1
             ISPB=ISPB+1
           ENDDO
 !           Mean U wind if U and lam
@@ -147,9 +147,8 @@ DO J=1,NFPOSDYN
         IF (QFPTYPE%ISET(JLEV,IJ)==MYSFSET) THEN
           INC=QFPTYPE%ISPD(JLEV,IJ)
           DO JF=1,INC
-            DO JS=1,NSPEC2
-              SPBFP(ISPB,JS)=PDIV(IDIV,JS)
-            ENDDO
+            IFLD(ISPB)=IDIV
+            IARR(ISPB)=-1
             ISPB=ISPB+1
           ENDDO 
 !           Mean V wind if V and lam
@@ -171,6 +170,44 @@ IF (LLAM) THEN
   IF (IMNU+IMNV-2 /= 2*NFPUVMN) CALL ABOR1 &
    & ('FPTSA_DIR : INTERNAL ERROR IMNU/IMNV')  
 ENDIF
+
+!      4. Fill spectral post-processing arrays
+
+DO JF=1,NFPSCA
+  DO J=1,NFPSPB
+    IF (IARR(J)==0) THEN
+      IF (JF==IFLD(J)) THEN
+        DO JS=1,NSPEC2
+          SPBFP(J,JS)=PSCA(JF,JS)
+        ENDDO
+      ENDIF
+    ENDIF 
+  ENDDO
+ENDDO
+
+DO JF=1,NFPVEC
+  DO J=1,NFPSPB
+    IF (IARR(J)==1) THEN
+      IF (JF==IFLD(J)) THEN
+        DO JS=1,NSPEC2
+          SPBFP(J,JS)=PVOR(JF,JS)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
+
+DO JF=1,NFPVEC
+  DO J=1,NFPSPB
+    IF (IARR(J)==-1) THEN
+      IF (JF==IFLD(J)) THEN
+        DO JS=1,NSPEC2
+          SPBFP(J,JS)=PDIV(JF,JS)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+ENDDO
 
 !     ------------------------------------------------------------------
 

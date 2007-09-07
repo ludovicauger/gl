@@ -10,6 +10,8 @@ SET $kset = 0;
 CREATE VIEW sathdr_radar AS
   SELECT seqno  READONLY,         // r/o; MUST BECOME FIRST
       satid,
+      lat@radar_station, // r/o
+      lon@radar_station, // r/o
       stalt@radar_station, // r/o
       antenht@radar_station, // r/o
   FROM   timeslot_index, index, hdr, sat, radar, radar_station

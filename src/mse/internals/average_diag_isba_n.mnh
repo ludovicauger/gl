@@ -46,12 +46,12 @@ USE MODD_DIAG_ISBA_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,          &
                              XAVG_CD, XAVG_CH, XAVG_CE,                     &
                              XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                 &
                              XAVG_ZON10M, XAVG_MER10M,                      &
-                             XAVG_Z0, XAVG_Z0H, XAVG_QS,                    &
+                             XAVG_Z0, XAVG_Z0H, XAVG_Z0EFF, XAVG_QS,        &
                              XAVG_SWBD, XAVG_SWBU, XAVG_SWD, XAVG_SWU,      &
                              XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV,        &
                              XRN, XH, XGFLUX, XRI, XCD, XCH, XCE,           &
                              XT2M, XQ2M, XHU2M, XZON10M, XMER10M,           &
-                             XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XQS,            &
+                             XZ0_WITH_SNOW, XZ0H_WITH_SNOW, XZ0EFF, XQS,    &
                              XSWBD, XSWBU, XSWD, XSWU, XLWD, XLWU,          &
                              XFMU, XFMV
 !
@@ -209,14 +209,15 @@ END IF
 !
 IF (LCOEF) THEN
   !
-  ALLOCATE(ZWORK(SIZE(XAVG_Z0),2))
+  ALLOCATE(ZWORK(SIZE(XAVG_Z0),3))
   !
-  XAVG_CD (:) = 0.
-  XAVG_CH (:) = 0.
-  XAVG_CE (:) = 0.
-  XAVG_Z0 (:) = 0.
-  XAVG_Z0H(:) = 0.
-  ZWORK (:,:) = 0.
+  XAVG_CD   (:) = 0.
+  XAVG_CH   (:) = 0.
+  XAVG_CE   (:) = 0.
+  XAVG_Z0   (:) = 0.
+  XAVG_Z0H  (:) = 0.
+  XAVG_Z0EFF(:) = 0.
+  ZWORK   (:,:) = 0.
   !
   DO JPATCH=1,SIZE(XPATCH,2)
     WHERE (ZSUMPATCH(:) > 0.)
@@ -228,16 +229,20 @@ IF (LCOEF) THEN
       XAVG_CE(:)  = XAVG_CE(:) + XPATCH(:,JPATCH) * XCE(:,JPATCH)
 !
              
-      ZWORK(:,1)  = ZWORK(:,1) + XPATCH(:,JPATCH) * 1./(LOG(PHW(:)/XZ0_WITH_SNOW(:,JPATCH)))**2
+      ZWORK(:,1)  = ZWORK(:,1) + XPATCH(:,JPATCH) * 1./(LOG(PHW(:)/XZ0_WITH_SNOW (:,JPATCH)))**2
 !      
       ZWORK(:,2)  = ZWORK(:,2) + XPATCH(:,JPATCH) * 1./(LOG(PHT(:)/XZ0H_WITH_SNOW(:,JPATCH)))**2
+!      
+      ZWORK(:,3)  = ZWORK(:,3) + XPATCH(:,JPATCH) * 1./(LOG(PHW(:)/XZ0EFF        (:,JPATCH)))**2
 !      
     END WHERE
   END DO
   !
-  XAVG_Z0(:)  = PHW(:) *  EXP( - SQRT(1./ZWORK(:,1)) )
+  XAVG_Z0(:)    = PHW(:) *  EXP( - SQRT(1./ZWORK(:,1)) )
   !
-  XAVG_Z0H(:) = PHT(:) *  EXP( - SQRT(1./ZWORK(:,2)) )
+  XAVG_Z0H(:)   = PHT(:) *  EXP( - SQRT(1./ZWORK(:,2)) )
+  !
+  XAVG_Z0EFF(:) = PHW(:) *  EXP( - SQRT(1./ZWORK(:,3)) )
   !
   DEALLOCATE(ZWORK)
 END IF

@@ -44,7 +44,9 @@
                        PTG, PWG, PWGI,                                         &
                        PWFC, PWWILT, PWSAT, PBCOEF, PCONDSAT, PMPOTSAT,        &
                        PHCAPSOIL, PCONDDRY, PCONDSLD, PEMIST, PALBT, PIACAN,   &
-                       PRE25, PHV, PSNOWFREE_ALB_VEG, PPSNV_A, PQS )
+                       PRE25, PHV, PSNOWFREE_ALB_VEG, PSNOWFREE_ALB_SOIL,      &
+                       PPSNV_A, PQS,                                           &
+                       PIRRIG, PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY        )
 !     ##########################################################################
 !
 !
@@ -361,8 +363,14 @@ REAL, DIMENSION(:), INTENT(IN)  :: PPSNV      ! fraction of the the veg.
 !                                             ! covered by snow
 REAL, DIMENSION(:), INTENT(IN)  :: PPSNV_A    ! snow free albedo of vegetation 
                                               ! for EBA
-REAL, DIMENSION(:), INTENT(IN)  :: PSNOWFREE_ALB_VEG ! snow free albedo of vegetation 
-                                                     ! for EBA
+REAL, DIMENSION(:), INTENT(IN)  :: PSNOWFREE_ALB_VEG  ! snow free albedo of vegetation 
+REAL, DIMENSION(:), INTENT(IN)  :: PSNOWFREE_ALB_SOIL ! snow free albedo of soil 
+!
+REAL   ,DIMENSION(:),INTENT(IN)    :: PIRRIG
+REAL   ,DIMENSION(:),INTENT(IN)    :: PWATSUP
+REAL   ,DIMENSION(:),INTENT(IN)    :: PTHRESHOLD
+LOGICAL,DIMENSION(:),INTENT(INOUT) :: LIRRIDAY
+LOGICAL,DIMENSION(:),INTENT(IN)    :: LIRRIGATE
 !
 !
 !* ISBA-SNOW3L variables/parameters:
@@ -708,7 +716,7 @@ CALL E_BUDGET(HISBA, HSNOW_ISBA,                                                
               PD_G, ZSOILCONDZ, ZSOILHCAPZ,                                           &
               PALBT, PEMIST, ZQSAT, ZDQSAT,                                           &
               ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC, ZVMOD_IC,                    &
-              PSNOWFREE_ALB_VEG, PPSNV_A                                              )
+              PSNOWFREE_ALB_VEG, PPSNV_A, PSNOWFREE_ALB_SOIL                          )
 !
 !
 !
@@ -767,7 +775,8 @@ CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF,                                          
            PBCOEF, PWSAT, PCONDSAT, PMPOTSAT, PWFC,                                   &
            PWWILT, ZF2WGHT, ZF2, PD_G, PPS,                                           &
            PWG, PWGI, PTG,                                                            &
-           PDRAIN, PRUNOFF                                                            )
+           PDRAIN, PRUNOFF,                                                           &
+           PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE                           )
 !
 !-------------------------------------------------------------------------------
 !

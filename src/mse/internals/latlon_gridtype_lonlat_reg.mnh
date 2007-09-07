@@ -60,37 +60,27 @@ REAL    :: ZLATMIN ! minimum latitude  (degrees)
 REAL    :: ZLATMAX ! maximum latitude  (degrees)
 INTEGER :: ILON    ! number of points in longitude
 INTEGER :: ILAT    ! number of points in latitude
-LOGICAL, DIMENSION(:), ALLOCATABLE :: GMASK
 !
+REAL    :: ZDLAT   ! grid size in latitude  unit
+REAL    :: ZDLON   ! grid size in longitude unit
 !---------------------------------------------------------------------------
 !
 !*       1.    Grid parameters
 !              ---------------
 !
-CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX, &
-                             ZLATMIN,ZLATMAX,ILON,ILAT  )
-!
-ALLOCATE(GMASK(ILON*ILAT))
-CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,OMASK=GMASK)
-!
-!---------------------------------------------------------------------------
-!
-!*       2.    Computation of latitude and longitude
-!              -------------------------------------
-!
-CALL LATLON_LONLAT_REG(ZLONMIN,ZLONMAX,ZLATMIN,ZLATMAX,ILON,ILAT,GMASK,PLAT,PLON)
+CALL GET_GRIDTYPE_LONLAT_REG(PGRID_PAR,ZLONMIN,ZLONMAX,                    &
+                             ZLATMIN,ZLATMAX,ILON,ILAT,PLON=PLON,PLAT=PLAT )
 !
 !-----------------------------------------------------------------------------
 !
-!*       3.    Compute grid size
+!*       2.    Compute grid size
 !              -----------------
 !
-PMESH_SIZE(:) =  (ZLONMAX-ZLONMIN)/FLOAT(ILON) &
-               * (ZLATMAX-ZLATMIN)/FLOAT(ILAT) &
-               * (XPI / 180.)**2               &
-               * XRADIUS**2                    &
-               * COS(PLAT*XPI/180.)
-
+ZDLAT = (ZLATMAX-ZLATMIN)/FLOAT(ILAT)
+ZDLON = (ZLONMAX-ZLONMIN)/FLOAT(ILON)
+!
+PMESH_SIZE(:) = XRADIUS**2 * XPI/180.*(ZDLON)              &
+     * (SIN((PLAT(:)+ZDLAT/2.)*XPI/180.)-SIN((PLAT(:)-ZDLAT/2.)*XPI/180.))
 !
 !-----------------------------------------------------------------------------
 !
@@ -99,8 +89,6 @@ PMESH_SIZE(:) =  (ZLONMAX-ZLONMIN)/FLOAT(ILON) &
 !
 PDIR(:) = 0.
 !
-!---------------------------------------------------------------------------
-DEALLOCATE(GMASK)
 !---------------------------------------------------------------------------
 !
 END SUBROUTINE LATLON_GRIDTYPE_LONLAT_REG

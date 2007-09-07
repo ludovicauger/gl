@@ -41,6 +41,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
+!     10/05/2007   C. Payan *MF*: vals(i_021109) is put in prodflag@hdr
+!                         (instead of wvc_qf@hdr before)
 
 !          NONE.
 !---------------------------------------------------------------------------
@@ -401,7 +403,6 @@ rc = ODB_getsize(h, '@scatt_body', nrows_scatt_body, ncols_scatt_body,poolno=poo
 !   write(0,*) 'No. of columns in "scatt_body"-table: ',ncols_scatt_body
 !   write(0,*) 'No. of rows    in "scatt_body"-table: ',nrows_scatt_body
 
-
 !   rc = ODB_getsize(h, '@bufr_tables', nrows_bufr_tables, ncols_bufr_tables,poolno=pool_number)
 !   write(0,*) 'No. of columns in "bufr_tables"-table: ',ncols_bufr_tables
 !   write(0,*) 'No. of rows    in "bufr_tables"-table: ',nrows_bufr_tables
@@ -532,7 +533,6 @@ jobsu=0
 jobsv=0
 
 do i=1,ksec3(3),thinning   !  1 to number of subsets
-
 
   ierr=0
   call bubox(i,ksup,kel,ktdexp,cnames,cunits,kvals,values, &
@@ -951,8 +951,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_fg_error       ) = -nvind
 
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
 
 
       case( 011012 )
@@ -987,8 +986,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_fg_error       ) = -nvind
 
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
 
 
 
@@ -1025,8 +1023,85 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+
+        if(feedback) then
+
+!          departures
+!          ----------
+
+           body(jobs,j_obsvalue)=vals(f_011192)
+
+           body(jobs,j_an_depar)= vals(f_011192+(f_obs_an -1)*klen)
+           body(jobs,j_fg_depar)= vals(f_011192+(f_obs_fg -1)*klen)
+
+           do izz=1,number_of_updates
+              update(jobs, m_update(1,izz),izz)= vals(f_011192+(f_update(1,izz)-1)*klen)
+              update(jobs, m_update(2,izz),izz)= vals(f_011192+(f_update(2,izz)-1)*klen)
+              update(jobs, m_update(3,izz),izz)= vals(f_011192+(f_update(3,izz)-1)*klen)
+              update(jobs, m_update(4,izz),izz)= vals(f_011192+(f_update(4,izz)-1)*klen)
+           ENDDO
+
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(abs(vals(f_011192) - rvind) > eps) then
+             iqc=nint(vals(f_011192+(f_033209 -1)*klen))
+             call sbyte(iqcv,iqc,28,4)
+             iqc=nint(vals(f_011192+(f_033208 -1)*klen))
+             call sbyte(iqcv,iqc,24,4)
+             iqc=nint(vals(f_011192+(f_033207 -1)*klen))
+             call sbyte(iqcv,iqc,20,4)
+             iqc=nint(vals(f_011192+(f_033206 -1)*klen))
+             call sbyte(iqcv,iqc,16,4)
+             iqc=nint(vals(f_011192+(f_033205 -1)*klen))
+             call sbyte(iqcv,iqc,12,4)
+             body(jobs,j_anflag)    =iqcv
+             body(jobs,j_event1)    =ishft(nint(vals(f_011192+(f_033236 -1)*klen)),-1)
+             body(jobs,j_blacklist) =ishft(nint(vals(f_011192+(f_033249 -1)*klen)),-1)
+             body(jobs,j_event2)    =ishft(nint(vals(f_011192+(f_033247 -1)*klen)),-1)
+           else
+             body(jobs,j_anflag)    = 0
+             body(jobs,j_event1)    = 0
+             body(jobs,j_blacklist) = 0
+             body(jobs,j_event2)    = 0
+           end if
+
+
+           if(abs(vals(f_011192)-rvind) > eps ) then
+              iqcv=0
+              iqc=ishft(nint(vals(f_011192+(f_033234 -1)*klen)),-1)
+              call sbyte(iqcv,iqc,28,4)
+              body(jobs,j_status)    =iqcv
+           else
+              body(jobs,j_status)    =0
+           end if
+
+           if(abs(vals(f_011192+(f_033250 -1)*klen)-rvind) > eps ) then
+              body(jobs,j_fg_check_1)=vals(f_011192+(f_033250 -1)*klen)
+           else
+              body(jobs,j_fg_check_1)=0
+           end if
+           if(abs(vals(f_011192+(f_033251 -1)*klen)-rvind) > eps ) then
+              body(jobs,j_fg_check_2)=vals(f_011192+(f_033251 -1)*klen)
+           else
+              body(jobs,j_fg_check_2)=0
+           end if
+
+
+!          first order statistics
+!          ----------------------
+
+           errstat(jobs, m_final_obs_error) = vals(f_011192+(f_final_obs_error -1)*klen)
+           errstat(jobs, m_obs_error      ) = vals(f_011192+(f_obs_error -1)*klen)
+           errstat(jobs, m_repres_error   ) = vals(f_011192+(f_repres_error -1)*klen)
+           errstat(jobs, m_pers_error     ) = vals(f_011192+(f_pers_error -1)*klen)
+           errstat(jobs, m_fg_error       ) = vals(f_011192+(f_fg_error -1)*klen)
+
+        end if
+
 
         if(feedback) then
 
@@ -1136,8 +1211,84 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
         errstat(jobs, m_pers_error     ) = -nvind
         errstat(jobs, m_fg_error       ) = -nvind
 
-        scatt_body(jobs,idx_scatt_body%m_invresid_1)  =vals(i_021104)
-        scatt_body(jobs,idx_scatt_body%m_nretr_amb)   =nint(vals(i_021101))
+        scatt_body(jobs,idx_scatt_body%m_invresid)  =vals(i_021104)
+
+        if(feedback) then
+
+           body(jobs,j_obsvalue)=vals(f_011193)
+
+!          departures
+!          ----------
+
+           body(jobs,j_an_depar)= vals(f_011193+(f_obs_an-1)*klen)
+
+           do izz=1,number_of_updates
+              update(jobs, m_update(1,izz),izz)= vals(f_011193+(f_update(1,izz)-1)*klen)
+              update(jobs, m_update(2,izz),izz)= vals(f_011193+(f_update(2,izz)-1)*klen)
+              update(jobs, m_update(3,izz),izz)= vals(f_011193+(f_update(3,izz)-1)*klen)
+              update(jobs, m_update(4,izz),izz)= vals(f_011193+(f_update(4,izz)-1)*klen)
+           end do
+
+
+           body(jobs,j_fg_depar)= vals(f_011193+(f_obs_fg-1)*klen)
+
+!          quality control
+!          ---------------
+
+           iqcv=0
+           if(abs(vals(f_011193) - rvind) > eps) then
+             iqc=nint(vals(f_011193+(f_033209 -1)*klen))
+             call sbyte(iqcv,iqc,28,4)
+             iqc=nint(vals(f_011193+(f_033208 -1)*klen))
+             call sbyte(iqcv,iqc,24,4)
+             iqc=nint(vals(f_011193+(f_033207 -1)*klen))
+             call sbyte(iqcv,iqc,20,4)
+             iqc=nint(vals(f_011193+(f_033206 -1)*klen))
+             call sbyte(iqcv,iqc,16,4)
+             iqc=nint(vals(f_011193+(f_033205 -1)*klen))
+             call sbyte(iqcv,iqc,12,4)
+             body(jobs,j_anflag)    =iqcv
+             body(jobs,j_event1)    =ishft(nint(vals(f_011193+(f_033236 -1)*klen)),-1)
+             body(jobs,j_blacklist) =ishft(nint(vals(f_011193+(f_033249 -1)*klen)),-1)
+             body(jobs,j_event2)    =ishft(nint(vals(f_011193+(f_033247 -1)*klen)),-1)
+           else
+             body(jobs,j_anflag)    = 0
+             body(jobs,j_event1)    = 0
+             body(jobs,j_blacklist) = 0
+             body(jobs,j_event2)    = 0
+           end if
+
+
+           if(abs(vals(f_011193)-rvind) > eps) then
+              iqcv=0
+              iqc=ishft(nint(vals(f_011193+(f_033234 -1)*klen)),-1)
+              call sbyte(iqcv,iqc,28,4)
+              body(jobs,j_status)    =iqcv
+           else
+              body(jobs,j_status)    =0
+           end if
+
+           if(abs(vals(f_011193+(f_033250 -1)*klen)-rvind) > eps ) then
+              body(jobs,j_fg_check_1)=vals(f_011193+(f_033250 -1)*klen)
+           else
+              body(jobs,j_fg_check_1)=0
+           end if
+           if(abs(vals(f_011193+(f_033251 -1)*klen)-rvind) > eps ) then
+              body(jobs,j_fg_check_2)=vals(f_011193+(f_033251 -1)*klen)
+           else
+              body(jobs,j_fg_check_2)=0
+           end if
+
+!          first order statistics
+!          ----------------------
+
+           errstat(jobs, m_final_obs_error  ) = vals(f_011193+(f_final_obs_error -1)*klen)
+           errstat(jobs, m_obs_error        ) = vals(f_011193+(f_obs_error -1)*klen)
+           errstat(jobs, m_repres_error     ) = vals(f_011193+(f_repres_error -1)*klen)
+           errstat(jobs, m_pers_error       ) = vals(f_011193+(f_pers_error -1)*klen)
+           errstat(jobs, m_fg_error         ) = vals(f_011193+(f_fg_error -1)*klen)
+
+        end if
 
         if(feedback) then
 
@@ -1312,9 +1463,9 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 !     SCATT table
 
 
-  scatt(iobs,idx_scatt%l_track)        =vals(i_021109)
   scatt(iobs,idx_scatt%l_cellno)       =vals(i_006034)
-  scatt(iobs,idx_scatt%l_prodflag)     =0.0_JPRB
+  scatt(iobs,idx_scatt%l_nretr_amb)    =nint(vals(i_021101))
+  scatt(iobs,idx_scatt%l_prodflag)     =vals(i_021109)
   scatt(iobs,idx_scatt%l_scatt_body)   = scatt_body_offset
   scatt(iobs,idx_scatt%l_scatt_body+1) = 1
 
@@ -1392,14 +1543,10 @@ where (scatt_body(1:nrows_scatt_body,1:ncols_scatt_body) == rvind)
 ENDWHERE
 
 !if(jobsdd /=0 ) then
-!  print*,'scatt body m_invresid_1', scatt_body(jobsdd,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_invresid_1', scatt_body(jobsff,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_invresid_1', scatt_body(jobsu,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_invresid_1', scatt_body(jobsv,idx_scatt_body%m_invresid_1)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsdd,idx_scatt_body%m_nretr_amb)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsff,idx_scatt_body%m_nretr_amb)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsu,idx_scatt_body%m_nretr_amb)
-!  print*,'scatt body m_nretr_amb', scatt_body(jobsv,idx_scatt_body%m_nretr_amb)
+!  print*,'scatt body m_invresid', scatt_body(jobsdd,idx_scatt_body%m_invresid)
+!  print*,'scatt body m_invresid', scatt_body(jobsff,idx_scatt_body%m_invresid)
+!  print*,'scatt body m_invresid', scatt_body(jobsu,idx_scatt_body%m_invresid)
+!  print*,'scatt body m_invresid', scatt_body(jobsv,idx_scatt_body%m_invresid)
 !ENDIF
 
 rc = ODB_put(h, '@scatt_body', scatt_body, nrows_scatt_body, poolno=pool_number)

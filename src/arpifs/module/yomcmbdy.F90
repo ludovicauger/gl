@@ -310,8 +310,7 @@ INTEGER(KIND=JPIM) :: NCMRBOE           ! ROBODY pk9real:mf_stddev@update
 !               NCMSCBAA     R     BEAM AZIMUTH ANGLE
 !               NCMSCBIA     R     BEAM INCIDENCE ANGLE
 !               NCMSCKP      R     Kp (INSTRUMENT NOISE)
-!               NCMSCIRF     R     INVERSION RESID. OF FIRST SOLUTION
-!               NCMSCIRS     R     INVERSION RESID. OF SECOND SOLUTION
+!               NCMSCRES     R     INVERSION RESIDUAL
 !               NCMSCDIS     R     DIRECTIONAL SKILL  
 
 INTEGER(KIND=JPIM) :: NCMTBLN(JPMXOCT,JPMXOTP)  ! LENGTH ignore:this@please
@@ -342,8 +341,7 @@ INTEGER(KIND=JPIM) :: NCMSSANP          ! SATBODY pk9real:polarisation@ssmi_body
 INTEGER(KIND=JPIM) :: NCMSCBAA          ! SATBODY pk9real:azimuth@scatt_body
 INTEGER(KIND=JPIM) :: NCMSCBIA          ! SATBODY pk9real:incidence@scatt_body
 INTEGER(KIND=JPIM) :: NCMSCKP           ! SATBODY pk9real:Kp@scatt_body
-INTEGER(KIND=JPIM) :: NCMSCIRF          ! SATBODY pk9real:invresid_1@scatt_body
-INTEGER(KIND=JPIM) :: NCMSCIRS          ! SATBODY pk9real:invresid_2@scatt_body
+INTEGER(KIND=JPIM) :: NCMSCRES          ! SATBODY pk9real:invresid@scatt_body
 INTEGER(KIND=JPIM) :: NCMSCDIS          ! SATBODY pk9real:dirskill@scatt_body
 INTEGER(KIND=JPIM) :: NCMRO3HEI         ! ROBODY  pk9real:aux1@body
 

@@ -1,3 +1,5 @@
+! Library:phys $Id: yhloption.F90 4917 2007-02-07 13:05:42Z towil $
+!
 module yhloption
 
 !  Initialize basic logical switches for using HIRLAM physics.
@@ -6,20 +8,21 @@ use parkind1, only :  jpim
 
 implicit none
 
-save
-
-
 !     ------------------------------------------------------------
 !        LHL          : CLE ACTIVANT LA PHYSIQUE HIRLAM
 !                     : KEY ACTIVATING THE HIRLAM PHYSICS
 !
+!        LHLORIG      : CLE ACTIVANT ORIGINAL HIRLAM METHODE
+!                       KEY ACTIVATING ORIGINAL HIRLAM METHOD
+!
 !        LHLTEND      : CLE ACTIVANT HIRLAM TENDANCE ACCUMULATION 
 !                       POUR LES PROCESSES RADIATIVE, TURBULENCE ET 
 !                       CONDENSATION/CONVECTION AU LIEU DE ACCUMULA-
-!                       ION DE FLUX.
+!                       ION DE FLUX (IMPLEMENTATION ALADIN).
 !                       KEY ACTIVATING ACCULATION OF TENDENCIES 
 !                       FOR THE PROCESSES OF RADIATION, TURBULENCE,
-!                       AND CONDENSATION/CONVECTION.
+!                       AND CONDENSATION/CONVECTION 
+!                       (IMPLEMENTATION IN ALADIN).
 !                        
 !        HLPRT        : KEY ACTIVATING HIRLAM DIAGNOSTIC PRINTING
 !
@@ -34,9 +37,9 @@ save
 !                       ARE GIVEN BY THE PARAMETER DIMENSION 
 !                       JSCHEME.         
 !                  
-!       *               GROUPE DES INDICES DE CALCUL.
 
 logical                        :: lhl
+logical                        :: lhlorig
 logical                        :: lhltend
 integer(kind=jpim)             :: hlprt
 integer(kind=jpim), parameter  :: jscheme = 20

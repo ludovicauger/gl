@@ -23,7 +23,6 @@ USE YOMGEM   , ONLY : RSTRET
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV
 
-#ifdef DOC
 !**** *CPG_END_TL* - Grid point calculations: end of non lagged part, TL code.
 
 !     Purpose.
@@ -89,9 +88,10 @@ USE YOMGMV
 ! Modifications
 ! -------------
 !   Original     : 12 Jul 2004.
+!   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPNH to NFGPNH+1, boundary
+!                           checking problem if NFGPNH=0 bf
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -108,7 +108,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK
@@ -211,7 +211,7 @@ IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
       PGPNH(JROF,MGPNH_WW+JLEV-1)=PWW0  (JROF,JLEV  )
     ENDDO
   ENDDO
-  CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH)
+  CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
 ENDIF
 
 !     ------------------------------------------------------------------

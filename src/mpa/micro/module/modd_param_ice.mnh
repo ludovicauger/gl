@@ -1,4 +1,11 @@
-!     ######spl
+!-----------------------------------------------------------------
+!--------------- special set of characters for RCS information
+!-----------------------------------------------------------------
+! $Source$ $Revision$ $Date$
+!-----------------------------------------------------------------
+!-----------------------------------------------------------------
+!-----------------------------------------------------------------
+!     #####################
       MODULE MODD_PARAM_ICE
 !     #####################
 !
@@ -36,9 +43,9 @@ IMPLICIT NONE
 !
 LOGICAL, SAVE :: LWARM       ! When .TRUE. activates the formation of rain by
                              ! the warm microphysical processes
+LOGICAL, SAVE :: LSEDIC                 ! TRUE to enable the droplet sedimentation
 !
 CHARACTER(LEN=4), SAVE :: CPRISTINE_ICE ! Pristine ice type PLAT, COLU or BURO
-CHARACTER(LEN=4), SAVE :: CHEVRIMED_ICE ! Heavily rimed ice type GRAU or HAIL
 !
 !-------------------------------------------------------------------------------
 !

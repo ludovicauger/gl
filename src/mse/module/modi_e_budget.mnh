@@ -22,7 +22,7 @@ INTERFACE
                           PALBT, PEMIST, PQSAT, PDQSAT,                        &
                           PFROZEN1, PTDEEP, PGAMMAT,                           &
                           PTA_IC, PQA_IC, PVMOD_IC,                            &
-                          PSNOWFREE_ALB_VEG, PPSNV_A                           )
+                          PSNOWFREE_ALB_VEG, PPSNV_A,PSNOWFREE_ALB_SOIL)
 !
 !
 !*      0.1    declarations of arguments
@@ -111,8 +111,9 @@ REAL, DIMENSION(:,:), INTENT(IN)    :: PD_G, PSOILCONDZ, PSOILHCAPZ
 !				       PSOILCONDZ= ISBA-DF Soil conductivity profile  [W/(m K)]
 !				       PSOILHCAPZ=ISBA-DF Soil heat capacity profile [J/(m3 K)]
 
-REAL, DIMENSION(:),  INTENT(IN)     :: PSNOWFREE_ALB_VEG !snow free albedo of vegetation for EBA option
-REAL, DIMENSION(:),  INTENT(IN)     :: PPSNV_A           !vegetation covered by snow for EBA option
+REAL, DIMENSION(:),  INTENT(IN)     :: PSNOWFREE_ALB_VEG  !snow free albedo of vegetation for EBA option
+REAL, DIMENSION(:),  INTENT(IN)     :: PSNOWFREE_ALB_SOIL !snow free albedo of soil for EBA option
+REAL, DIMENSION(:),  INTENT(IN)     :: PPSNV_A            !fraction of the the vegetation covered by snow for EBA scheme
 !
 REAL, DIMENSION(:), INTENT (OUT)   :: PQA_IC, PTA_IC, PVMOD_IC
 !                                     PTA_IC = near-ground air temperature

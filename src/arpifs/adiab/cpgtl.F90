@@ -171,6 +171,8 @@ USE YOMOML
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   06-Jul-2004 K. Yessad  Pointers of PTRGPNH are now computed in SUDIM2.
 !      Jul-2004 K. Yessad  Modularization of CPGTL according to CPG.
+!   17-Apr-2007 S. Ivatek-S Over dimensioning of ZGPNH and ZGPNH5 to NFGPNH+1,
+!                          boundary checking problem if NFGPNH=0 bf
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -554,12 +556,10 @@ ENDIF
 
 ! * Allocate some other arrays.
 
-IF (LNHDYN) THEN
-  IF (.NOT.ALLOCATED(ZGPNH)) ALLOCATE(ZGPNH(NPROMA,NFGPNH))
-  IF (LALLOPR) WRITE(NULOUT,9990) 'ZGPNH    ',SIZE(ZGPNH),SHAPE(ZGPNH)
-  IF (.NOT.ALLOCATED(ZGPNH5)) ALLOCATE(ZGPNH5(NPROMA,NFGPNH))
-  IF (LALLOPR) WRITE(NULOUT,9990) 'ZGPNH5   ',SIZE(ZGPNH5),SHAPE(ZGPNH5)
-ENDIF
+IF (.NOT.ALLOCATED(ZGPNH)) ALLOCATE(ZGPNH(NPROMA,NFGPNH+1))
+IF (LALLOPR) WRITE(NULOUT,9990) 'ZGPNH    ',SIZE(ZGPNH),SHAPE(ZGPNH)
+IF (.NOT.ALLOCATED(ZGPNH5)) ALLOCATE(ZGPNH5(NPROMA,NFGPNH+1))
+IF (LALLOPR) WRITE(NULOUT,9990) 'ZGPNH5   ',SIZE(ZGPNH5),SHAPE(ZGPNH5)
 
 IF (.NOT.ALLOCATED(ZSLBUF1AU)) ALLOCATE(ZSLBUF1AU(NPROMA,NFLDSLB1))
 IF (LALLOPR) WRITE(NULOUT,9990) 'ZSLBUF1AU',SIZE(ZSLBUF1AU),SHAPE(ZSLBUF1AU)
@@ -568,6 +568,8 @@ IF (LALLOPR) WRITE(NULOUT,9990) 'ZSLBUF1AU5',SIZE(ZSLBUF1AU5),SHAPE(ZSLBUF1AU5)
 
 ZDUM(:,:)=0.0_JPRB
 ZDUMSPT(:)=0.0_JPRB
+ZGPNH(:,:)=0.0_JPRB
+ZGPNH5(:,:)=0.0_JPRB
 
 !     ------------------------------------------------------------------
 !     BEGIN LOOP ON JKGLO
@@ -803,6 +805,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
    ! - INPUT .
    & IST,IEND,ISTC,IENDC,IPCT,ISTGLO, &
    & GM(IOFF), &
+!sis ZD3Y is not initalised !!!!!
    & ZD3Y,ZRRED0,ZGPHL,ZGPHM,ZWW0, &
    !---------------------------------------------------------------------
    ! - INPUT/OUTPUT .

@@ -19,7 +19,8 @@ INTERFACE
                      PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,           &
                      HALBEDO, PALBNIR_VEG, PALBVIS_VEG, PALBUV_VEG, &
                      PALBNIR_SOIL, PALBVIS_SOIL, PALBUV_SOIL,PRE25, &
-                     PCE_NITRO, PCF_NITRO, PCNA_NITRO               )
+                     PCE_NITRO, PCF_NITRO, PCNA_NITRO,              &
+                     TPSEED, TPREAP, PWATSUP, PIRRIG                )
 !
 USE MODD_TYPE_DATE_SURF
 !
@@ -89,6 +90,11 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFIM! roughness length for decreasing
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFJP! roughness length for increasing y
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFJM! roughness length for decreasing y
 !
+TYPE(DATE_TIME), DIMENSION(:,:), INTENT(IN) :: TPSEED   ! seeding date
+TYPE(DATE_TIME), DIMENSION(:,:), INTENT(IN) :: TPREAP   ! seeding date
+!
+REAL, DIMENSION(:,:), INTENT(IN) :: PWATSUP  ! water supply during irrigation
+REAL, DIMENSION(:,:), INTENT(IN) :: PIRRIG   ! irrigated fraction
 !
 END SUBROUTINE VEGETATION_UPDATE
 !

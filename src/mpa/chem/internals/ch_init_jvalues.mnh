@@ -1,4 +1,4 @@
-!      ##################################
+!     ######spl
        SUBROUTINE CH_INIT_JVALUES(KDAY, KMONTH, KYEAR, KLUOUT)
 !      ###################################
 !!
@@ -102,12 +102,12 @@ IF (.NOT.ALLOCATED(XJDATA)) ALLOCATE(XJDATA(NSZA_INCR,NZZ_JVAL,JPJVMAX,NBALB))
   !
   !* Date
   !
-  IDATE=MOD(KYEAR,100) *10000 + KMONTH * 100 + KDAY
+  IDATE= MOD(KYEAR,100) *10000 + KMONTH * 100 + KDAY
   !
   !* Vertical Levels
   !
   ZDZ = ZMAX / FLOAT(NZZ_JVAL - 1)
-  ALLOCATE(XZZ_JVAL(NZZ_JVAL))
+  IF(.NOT.ALLOCATED(XZZ_JVAL))  ALLOCATE(XZZ_JVAL(NZZ_JVAL))
   DO JKLEV = 1, NZZ_JVAL
     XZZ_JVAL(JKLEV) = FLOAT(JKLEV-1) * ZDZ
     ZLWC(JKLEV)= 0.0

@@ -34,6 +34,7 @@ SUBROUTINE FPTSA_INV(PSCA,PVOR,PDIV,PUMEAN,PVMEAN)
 !     --------------
 !        Original : 03-02-11 From TRANSINV_FP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R. El Khatib  20-Apr-2007 Optimisation.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -42,7 +43,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN ,NFPTRDYN ,MYSFSET
 USE YOMFPSP  , ONLY : SPBFP    ,UMEAN    ,VMEAN
 USE YOMDIM   , ONLY : NSPEC2
-USE YOMFPDIM , ONLY : NFPISCA  ,NFPIVEC  ,NFPUVMN
+USE YOMFPDIM , ONLY : NFPISCA  ,NFPIVEC  ,NFPUVMN  ,NFPSPB
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 
@@ -54,6 +55,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDIV(:,:)
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PUMEAN(:) 
 REAL(KIND=JPRB)   ,OPTIONAL,INTENT(INOUT) :: PVMEAN(:) 
 INTEGER(KIND=JPIM) :: J, INC, IJ, JLEV, JS, JF
+INTEGER(KIND=JPIM) :: IARR(NFPSPB)
+INTEGER(KIND=JPIM) :: IFLDVOR(NFPIVEC), IFLDDIV(NFPIVEC), IFLDSCA(NFPISCA)
 
 INTEGER(KIND=JPIM) :: IVOR     ! last pointer of vorticity fields in PVOR
 INTEGER(KIND=JPIM) :: IDIV     ! last pointer of divergence fields in PDIV
@@ -76,7 +79,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('FPTSA_INV',0,ZHOOK_HANDLE)
 LLAM=PRESENT(PUMEAN).AND.PRESENT(PVMEAN)
 
-!      2. Fill from spectral post-processing arrays
+!      2. Set fields correspondences
 
 IVOR=1
 IDIV=1
@@ -94,9 +97,8 @@ DO J=1,NFPOSDYN
         IF (QFPTYPE%ISET(JLEV,IJ)==MYSFSET) THEN
           INC=QFPTYPE%ISPD(JLEV,IJ)
           DO JF=0,INC-1
-            DO JS=1,NSPEC2 
-              PVOR(IVOR+JF,JS)=SPBFP(ISPB+JF,JS)
-            ENDDO
+            IFLDVOR(IVOR+JF)=ISPB+JF
+            IARR(ISPB+JF)=1
           ENDDO
           ISPB=ISPB+INC
           IF (LLAM) THEN
@@ -112,9 +114,8 @@ DO J=1,NFPOSDYN
         IF (QFPTYPE%ISET(JLEV,IJ)==MYSFSET) THEN
           INC=QFPTYPE%ISPD(JLEV,IJ)
           DO JF=0,INC-1
-            DO JS=1,NSPEC2
-              PDIV(IDIV+JF,JS)=SPBFP(ISPB+JF,JS)
-            ENDDO
+            IFLDDIV(IDIV+JF)=ISPB+JF
+            IARR(ISPB+JF)=-1
           ENDDO
           ISPB=ISPB+INC
           IF (LLAM) THEN
@@ -130,9 +131,8 @@ DO J=1,NFPOSDYN
         IF (QFPTYPE%ISET(JLEV,IJ)==MYSFSET) THEN
           INC=QFPTYPE%ISPD(JLEV,IJ)
           DO JF=0,INC-1
-            DO JS=1,NSPEC2
-              PSCA(ISCA+JF,JS)=SPBFP(ISPB+JF,JS)
-            ENDDO
+            IFLDSCA(ISCA+JF)=ISPB+JF
+            IARR(ISPB+JF)=0
           ENDDO 
           ISPB=ISPB+INC
           ISCA=ISCA+INC
@@ -149,7 +149,37 @@ IF (LLAM) THEN
    & ('FPTSA_INV : INTERNAL ERROR IMNU/IMNV')  
 ENDIF
 
-!      3. Deallocate spectral post-processing arrays
+!      3. Fill spectral post-processing arrays
+
+DO J=1,NFPSPB
+  IF (IARR(J)==1) THEN
+    DO JF=1,NFPIVEC
+      IF (J==IFLDVOR(JF)) THEN
+        DO JS=1,NSPEC2
+          PVOR(JF,JS)=SPBFP(J,JS)
+        ENDDO
+      ENDIF
+    ENDDO
+  ELSEIF (IARR(J)==-1) THEN
+    DO JF=1,NFPIVEC
+      IF (J==IFLDDIV(JF)) THEN
+        DO JS=1,NSPEC2
+          PDIV(JF,JS)=SPBFP(J,JS)
+        ENDDO
+      ENDIF
+    ENDDO
+  ELSEIF (IARR(J)==0) THEN
+    DO JF=1,NFPISCA
+      IF (J==IFLDSCA(JF)) THEN
+        DO JS=1,NSPEC2
+          PSCA(JF,JS)=SPBFP(J,JS)
+        ENDDO
+      ENDIF
+    ENDDO
+  ENDIF
+ENDDO
+
+!      4. Deallocate spectral post-processing arrays
 
 DEALLOCATE(SPBFP)
 IF (LALLOPR) WRITE(NULOUT,CLFMT) 'SPBFP    '

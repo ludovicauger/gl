@@ -28,14 +28,27 @@
 !!--------------------------------------------------------------------
 !!     DECLARATIONS
 !!     ------------
+USE MODD_CST, ONLY :    &
+       XPI              & !Definition of pi
+      ,XBOLTZ           & ! Boltzman constant 
+      ,XAVOGADRO        & ![molec/mol] avogadros number
+      ,XG               & ! Gravity constant
+      ,XP00             & ! Reference pressure
+      ,XMD              & ![kg/mol] molar weight of air
+      ,XRD              & ! Gaz constant for dry air
+      ,XCPD               !  Cpd (dry air)
+!
 IMPLICIT NONE
 !
 ! aerosol mode parameters
 !
 LOGICAL      :: LORILAM     = .FALSE.       ! switch to active aerosols fluxes
+LOGICAL      :: LINITPM     = .TRUE.        ! switch to initialize BC
+LOGICAL      :: LAERINIT    = .FALSE.       ! switch to initialize aerosols
+
+                                            ! and OC from CO concentration (real_case)
 INTEGER, PARAMETER         :: JPMODE=2      ! number of modes
 INTEGER, PARAMETER         :: JPIN=JPMODE*3 ! number of differential equations
-
 INTEGER, SAVE, DIMENSION(JPMODE) :: NM0,NM3,NM6   ! index of the moments in arrays
 !
 !* indices of Aerosol chemical parameters
@@ -122,7 +135,8 @@ INTEGER :: JP_CH_HNO3,  JP_CH_H2SO4, JP_CH_NH3, JP_CH_O3, JP_CH_CO,  &
            JP_CH_RPR9, JP_CH_RP12, JP_CH_UR3, JP_CH_UR23, JP_CH_UR31, JP_CH_AP1, &
            JP_CH_AP6, JP_CH_ADAC, JP_CH_UR2, JP_CH_UR14, JP_CH_UR27, JP_CH_RP14, &
            JP_CH_RP19, JP_CH_UR11, JP_CH_UR15, JP_CH_AP10, JP_CH_UR20, JP_CH_UR34, &
-           JP_CH_AP11, JP_CH_AP12, JP_CH_UR5, JP_CH_UR6, JP_CH_AP8
+           JP_CH_AP11, JP_CH_AP12, JP_CH_UR5, JP_CH_UR6, JP_CH_AP8, JP_CH_RP17,&
+           JP_CH_RP13
 
 INTEGER :: JP_CH_H2O2,  JP_CH_SO2, JP_CH_SO42M
 !
@@ -147,6 +161,7 @@ REAL, PARAMETER :: XAP7 =2.33000E+02
 REAL, PARAMETER :: XURG6=1.89153E+02
 REAL, PARAMETER :: XUR22=2.12000E+02
 REAL, PARAMETER :: XURG7=1.56781E+02
+REAL, PARAMETER :: XADAC=1.56781E+02
 REAL, PARAMETER :: XRPR4=1.67000E+02
 REAL, PARAMETER :: XRPR7=1.50000E+02
 REAL, PARAMETER :: XRPG7=1.96059E+02
@@ -157,16 +172,39 @@ REAL, PARAMETER :: XURG10=2.14834E+02
 REAL, PARAMETER :: XUR7=1.68000E+02
 REAL, PARAMETER :: XUR8=1.84000E+02
 REAL, PARAMETER :: XPAN8=2.63000E+02
-REAL, PARAMETER :: XARAC=1.32000E+02
+REAL, PARAMETER :: XARAC=1.66000E+02
 REAL, PARAMETER :: XUR19=1.70000E+02
-!----------------------------------------------------------------------------
-!
-!*  constants
-!
-REAL, PARAMETER :: XPBOLTZA=1.380658e-23    ! Boltzmann constant (J/K)
-REAL, PARAMETER :: XAVOGADROA=6.0221367E+23 ! Avogadro constant
-REAL, PARAMETER :: XMDA    = 28.9644E-3     ! Air mass molarity
+REAL, PARAMETER :: XUR21=88.
+REAL, PARAMETER :: XUR28=90.
+REAL, PARAMETER :: XUR29=186.0
+REAL, PARAMETER :: XUR30=200.0 
+REAL, PARAMETER :: XRP13=168.
+REAL, PARAMETER :: XRP17=170.0
+REAL, PARAMETER :: XRPR9=154.0
+REAL, PARAMETER :: XRP12=152.0
+REAL, PARAMETER :: XUR3=202.0
+REAL, PARAMETER :: XUR23=144.0
+REAL, PARAMETER :: XUR31=220.0
+REAL, PARAMETER :: XAP1=183.0
+REAL, PARAMETER :: XAP6=197.0
+REAL, PARAMETER :: XRP14=188.0
+REAL, PARAMETER :: XRP19=204.0
+REAL, PARAMETER :: XUR2=152.0
+REAL, PARAMETER :: XUR14=181.0
+REAL, PARAMETER :: XUR27=164.0
+REAL, PARAMETER :: XUR11=172.0
+REAL, PARAMETER :: XUR15=201.0
+REAL, PARAMETER :: XAP10=217.0
+REAL, PARAMETER :: XUR20=256.0
+REAL, PARAMETER :: XUR34=240.0
+REAL, PARAMETER :: XAP11=287.0
+REAL, PARAMETER :: XAP12=303.0
+REAL, PARAMETER :: XUR5=170.0
+REAL, PARAMETER :: XUR6=170.0
+REAL, PARAMETER :: XAP8=215.0
 
+
+!----------------------------------------------------------------------------
 !
 REAL, SAVE, DIMENSION(:,:), ALLOCATABLE :: XSURF
 REAL, SAVE, DIMENSION(:,:), ALLOCATABLE :: XDP
@@ -194,17 +232,18 @@ INTEGER, SAVE :: I1IC,J1JC,K1KC,I2IC,J2JC,K2KC
 
 !----------------------------------------------------------------------------
 ! aerosol lognormal parameterization
-CHARACTER*4  :: CRGUNIT   = 'MASS'    ! type of log-normal geometric mean radius given
-!                                     ! in nameliste (mass on number)
+CHARACTER(LEN=4)  :: CRGUNIT   = 'MASS'    ! type of log-normal geometric mean radius
+!                                     !given in namelist (mass on number)
 
 LOGICAL      :: LVARSIGI  = .FALSE.   ! switch to active pronostic dispersion for I mode
 LOGICAL      :: LVARSIGJ  = .FALSE.   ! switch to active pronostic dispersion for J mode
 LOGICAL      :: LVARSIGK  = .FALSE.   ! switch to active pronostic dispersion for J mode
 LOGICAL      :: LHETEROSO4 = .FALSE.   ! switch to active sulfates heteronegeous
                                        ! production
+LOGICAL      :: LRGFIX    = .FALSE.    ! switch to active aerosol sedimentation
 LOGICAL      :: LSEDIMAERO = .FALSE.   ! switch to active aerosol sedimentation
 LOGICAL      :: LTHERMIJ   = .FALSE.   ! switch to active thermodynamics
-                                       ! mineral equilibrium for each mode
+                                       !mineral equilibrium for each mode
 REAL         :: XN0IMIN    = 10.       ! minimum particule number value for I mode
 REAL         :: XN0JMIN    = 1.        ! minimum particule number value for J mode
 REAL         :: XINIRADIUSI= 0.01      ! mean radius initialization for I mode (um)
@@ -219,10 +258,9 @@ REAL         :: XCOEFRADIMAX  = 10.    ! maximum increasement for Rg mode I
 REAL         :: XCOEFRADIMIN  = 0.1    ! maximum decreasement for Rg mode I
 REAL         :: XCOEFRADJMAX  = 10.    ! maximum increasement for Rg mode J
 REAL         :: XCOEFRADJMIN  = 0.1    ! maximum decreasement for Rg mode J
-CHARACTER*5  :: CMINERAL      = "NONE"   ! mineral equilibrium scheme
-CHARACTER*5  :: CORGANIC      = "NONE"   ! organic equilibrium scheme
-CHARACTER*80 :: CNUCLEATION   = "NONE" ! sulfates nucleation scheme
-
-
+CHARACTER(LEN=5)  :: CMINERAL      = "NONE"   ! mineral equilibrium scheme
+CHARACTER(LEN=5)  :: CORGANIC      = "NONE"   ! organic equilibrium scheme
+CHARACTER(LEN=80) :: CNUCLEATION   = "NONE"   ! sulfates nucleation scheme
+!
 !
 END MODULE MODD_CH_AEROSOL

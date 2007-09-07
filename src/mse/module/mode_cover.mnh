@@ -2,6 +2,8 @@
 MODULE MODE_COVER
 !################
 !
+USE MODD_TYPE_DATE_SURF
+!
 USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER, &
                                 XDATA_LAI, XDATA_VEGTYPE, XDATA_H_TREE,           &
                                 XDATA_GROUND_DEPTH, XDATA_ROOT_DEPTH,             &
@@ -13,7 +15,9 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
                                 XDATA_TC_WALL, XDATA_D_WALL, XDATA_BLD_HEIGHT,    &
                                 XDATA_WALL_O_HOR, XDATA_BLD, XDATA_CAN_HW_RATIO,  &
                                 XDATA_H_TRAFFIC, XDATA_LE_TRAFFIC,                &
-                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY
+                                XDATA_H_INDUSTRY, XDATA_LE_INDUSTRY,              &
+                                TDATA_SEED, TDATA_REAP, XDATA_WATSUP, XDATA_IRRIG
+
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_PARK, &
                                 NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
                                 NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
@@ -19676,6 +19680,20 @@ INTEGER, PARAMETER :: ICOVER = 165               ! class index
   XDATA_GROUND_DEPTH(ICOVER,NVT_C4  ) = 2.
 !
 !-------------------------------------------------------------------------------
+!
+!*    2.5    agricultural practices
+!            ----------------------
+!
+  TDATA_SEED   (ICOVER,NVT_C4  )%TDATE%MONTH = 5
+  TDATA_SEED   (ICOVER,NVT_C4  )%TDATE%DAY   = 10
+!
+  TDATA_REAP   (ICOVER,NVT_C4  )%TDATE%MONTH = 8
+  TDATA_REAP   (ICOVER,NVT_C4  )%TDATE%DAY   = 1
+!
+  XDATA_WATSUP (ICOVER,NVT_C4  )       = 30.
+  XDATA_IRRIG  (ICOVER,NVT_C4  )       = 1.
+!
+!-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE COVER165_ATLANTIC_CROPS
@@ -20021,6 +20039,20 @@ INTEGER, PARAMETER :: ICOVER = 168               ! class index
   XDATA_ROOT_DEPTH  (ICOVER,NVT_C4  ) = 1.5
 !
   XDATA_GROUND_DEPTH(ICOVER,NVT_C4  ) = 2.
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.5    agricultural practices
+!            ----------------------
+!
+  TDATA_SEED   (ICOVER,NVT_C4  )%TDATE%MONTH = 5
+  TDATA_SEED   (ICOVER,NVT_C4  )%TDATE%DAY   = 10
+!
+  TDATA_REAP   (ICOVER,NVT_C4  )%TDATE%MONTH = 8
+  TDATA_REAP   (ICOVER,NVT_C4  )%TDATE%DAY   = 1
+!
+  XDATA_WATSUP (ICOVER,NVT_C4  )       = 30.
+  XDATA_IRRIG  (ICOVER,NVT_C4  )       = 1.
 !
 !-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------

@@ -1,0 +1,186 @@
+!     ######spl
+      SUBROUTINE LATLON_GRIDTYPE_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,PDIR)
+!     #########################################################################
+!
+!!****  *LATLON_GRIDTYPE_GAUSS* - routine to compute the horizontal geographic fields
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	V. Masson   *Meteo France*	
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/2004 
+!-------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+USE MODE_GRIDTYPE_GAUSS
+!
+USE MODD_CSTS, ONLY : XRADIUS, XPI
+!
+IMPLICIT NONE
+!
+!*       0.1   Declarations of arguments
+!              -------------------------
+!
+INTEGER,                    INTENT(IN)  :: KGRID_PAR  ! size of PGRID_PAR
+INTEGER,                    INTENT(IN)  :: KL         ! number of points
+REAL, DIMENSION(KGRID_PAR), INTENT(IN)  :: PGRID_PAR  ! parameters defining this grid
+REAL, DIMENSION(KL),        INTENT(OUT) :: PLAT       ! latitude  (degrees)
+REAL, DIMENSION(KL),        INTENT(OUT) :: PLON       ! longitude (degrees)
+REAL, DIMENSION(KL),        INTENT(OUT) :: PMESH_SIZE ! mesh size (m2)
+REAL, DIMENSION(KL),        INTENT(OUT) :: PDIR ! direction of main grid Y axis (deg. from N, clockwise)
+!
+!*       0.2   Declarations of local variables
+!              -------------------------------
+!
+INTEGER :: INLATI    ! number of pseudo-latitudes
+REAL    :: ZLAPO     ! latitude  of the rotated pole (deg)
+REAL    :: ZLOPO     ! longitude of the rotated pole (deg)
+REAL    :: ZCODIL    ! stretching factor (must be greater than or equal to 1)
+INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
+                                             ! pseudo-latitude circle
+
+INTEGER :: IL       ! number of points
+INTEGER :: ILTOT    ! total number of points
+INTEGER :: JL       ! loop counter on number of points
+INTEGER :: JLTOT    ! loop counter on total number of points
+INTEGER :: IERR
+!
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZXI   ! minimum pseudo longitude of all grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZXS   ! maximum pseudo longitude of all grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZYI   ! minimum pseudo latitude  of all grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZYS   ! maximum pseudo latitude  of all grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZXINF ! minimum pseudo longitude of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZXSUP ! maximum pseudo longitude of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZYINF ! minimum pseudo latitude  of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZYSUP ! maximum pseudo latitude  of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZX    ! longitude of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZY    ! longitude of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZMAP  ! map factor
+!
+!---------------------------------------------------------------------------
+!
+!*       1.    Projection and 2D grid parameters
+!              ---------------------------------
+!
+CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,KL=IL)
+!
+ALLOCATE(INLOPA(INLATI))
+ALLOCATE(ZX(IL))
+ALLOCATE(ZY(IL))
+!
+CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,PLAT,PLON,ZY,ZX)
+!
+!-----------------------------------------------------------------------------
+!
+!*       3.    Compute grid size (square meters)
+!              -----------------
+!
+!        3.1   Limits in latitude and longitude of the total grid
+!              --------------------------------------------------
+!
+ILTOT = SUM(INLOPA(:))
+!
+ALLOCATE(ZXI(ILTOT))
+ALLOCATE(ZXS(ILTOT))
+ALLOCATE(ZYI(ILTOT))
+ALLOCATE(ZYS(ILTOT))
+!
+CALL GAUSS_GRID_LIMITS(INLATI,INLOPA,ZXI,ZXS,ZYI,ZYS)
+!
+!
+!        3.2   Limits in latitude and longitude of the input grid
+!              --------------------------------------------------
+!
+ALLOCATE(ZXINF(IL))
+ALLOCATE(ZXSUP(IL))
+ALLOCATE(ZYINF(IL))
+ALLOCATE(ZYSUP(IL))
+JLTOT = 1
+IERR  = 0
+! loop on input grid (which is a subgrid of the total grid)
+DO JL=1,IL
+  DO
+    IF (ZXI(JLTOT)<=ZX(JL) .AND. ZX(JL)<ZXS(JLTOT) .AND. &
+        ZYI(JLTOT)<=ZY(JL) .AND. ZY(JL)<ZYS(JLTOT)) THEN
+      ZXINF(JL) = ZXI(JLTOT)
+      ZXSUP(JL) = ZXS(JLTOT)
+      ZYINF(JL) = ZYI(JLTOT)
+      ZYSUP(JL) = ZYS(JLTOT)
+      JLTOT = JLTOT+1
+      IF (JLTOT==ILTOT+1) THEN
+        JLTOT=1
+        IERR = IERR + 1
+        IF (IERR==2) STOP
+      END IF
+      EXIT
+    ELSE
+      JLTOT = JLTOT +1
+      IF (JLTOT==ILTOT+1) THEN
+        JLTOT=1
+        IERR = IERR + 1
+        IF (IERR==2) STOP
+      END IF
+    END IF
+  END DO
+END DO
+DEALLOCATE(ZXI)
+DEALLOCATE(ZXS)
+DEALLOCATE(ZYI)
+DEALLOCATE(ZYS)
+DEALLOCATE(ZX)
+DEALLOCATE(ZY)
+!
+!
+!        3.3   grid mesh
+!              ---------
+!
+ALLOCATE(ZMAP (IL))
+CALL MAP_FACTOR_GAUSS(ZLAPO,ZLOPO,ZCODIL,PLAT,PLON,ZMAP)
+!
+PMESH_SIZE(:) = XRADIUS**2 * XPI/180.*(ZXSUP(:)-ZXINF(:))              &
+                      * (SIN(ZYSUP(:)*XPI/180.)-SIN(ZYINF(:)*XPI/180.))&
+                      * ZMAP(:)**2
+!
+DEALLOCATE(ZXINF)
+DEALLOCATE(ZXSUP)
+DEALLOCATE(ZYINF)
+DEALLOCATE(ZYSUP)
+DEALLOCATE(ZMAP )
+!-----------------------------------------------------------------------------
+!
+!*       4.    Direction of Y axis (from North) for each grid point (degrees)
+!              ----------------------------------------------------
+!
+!* the following formulae is given for clockwise angles.
+!
+!A COMPLETER
+!
+PDIR(:) = 0.
+!
+WHERE (PDIR(:) <0.)    PDIR = PDIR + 360.
+WHERE (PDIR(:) >=360.) PDIR = PDIR - 360.
+!
+!---------------------------------------------------------------------------
+!
+END SUBROUTINE LATLON_GRIDTYPE_GAUSS

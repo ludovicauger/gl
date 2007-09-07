@@ -23,14 +23,14 @@ SUBROUTINE LACDYN( &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PGWS,&
  & PEDOTT9, PVCASRS9F, PUNLT9, PVNLT9, PTNLT9, PSPNLT9,&
- & PVWVNLT9,PVWVTOPNLT9,PSPDNLT9,PYNLT9,PGMVNHXT9,&
+ & PVWVNLT9,PSPDNLT9,PYNLT9,PGMVNHXT9,&
  & PDBBCT9,PRDPHIT9,PGWST9,PCDBBCT9,PCRDPHIT9,&
  !--- iterative schemes arrays ( jv, 03/2002)----
- & PCUNLT9   ,PCVNLT9   ,PCTNLT9   ,PCSPDNLT9  ,PCVWVNLT9,PCVWVTOPNLT9,&
+ & PCUNLT9   ,PCVNLT9   ,PCTNLT9   ,PCSPDNLT9  ,PCVWVNLT9,&
  & PCSPNLT9,&
- & PCGWT9 ,PCGWTOPT9,&
+ & PCGWT9 ,&
  & PCUNLT99  ,PCVNLT99  ,PCTNLT99,&
- & PCSPDNLT99 ,PCVWVNLT99,PCVWVTOPNLT99,PCSPNLT99,&
+ & PCSPDNLT99 ,PCVWVNLT99,PCSPNLT99,&
  !-----------------------------------------------
  & PVCRSSAL9,&
  & PUL9  ,PVL9  ,PTL9 , PGFLL9,&
@@ -40,7 +40,7 @@ SUBROUTINE LACDYN( &
  & PVWVL0,PSPDL0,PYL9,&
  & PULP9 ,PVLP9 ,PTLP9 ,PGFLLP9,&
  & PUT1  ,PVT1  ,PTT1 ,PSPT1,&
- & PVWVT1,PVWVTOPT1,PNHXT1,PSPDT1,PYT1,&
+ & PVWVT1,PNHXT1,PSPDT1,PYT1,&
  & PB2VCVWEI,&
  ! --- OUTPUT -----------------------------------------------------------------
  & PURL0 ,PVRL0 ,PWRL0 ,PWRLA ,PURL9 ,PVRL9,&
@@ -51,7 +51,6 @@ SUBROUTINE LACDYN( &
  ! --- INPUT-TEST -------------------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LACDYN*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
 !                 at grid-points.
@@ -73,14 +72,18 @@ SUBROUTINE LACDYN( &
 !          - notation "prehyds" is for hydrostatic surface pressure.
 !          - for input and output upper air variables, values are on layers
 !            if no other information is provided.
-!          - NH variables: "P-hat" is the reduced pressure departure;
-!            "d-hat" is the reduced pseudo-vertical divergence;
+!          - NH variables: "P variable" is the pressure departure variable
+!            (pressure departure equation), i.e. ln(pre/prehyd) if npdvar=2;
 !            abbreviation "vwv" stands for "vertical wind variable".
 !          - for PC schemes:
 !            * this routine is called for nsiter=0.
 !            * this routine is called for the predictor of lpc_old.
 !            * this routine is called for the predictor of lpc_full.
 !            * this routine is called for the corrector of lpc_full.
+!          - NH+LGWADV=T:
+!            * valid for lvertfe=f only, lvertfe=t not yet coded.
+!            * calculations about (gw)_surf are useless, a specific cleaning
+!              is planned after CY33.
 
 !          This subroutine fills the semi-Lagrangian buffers to be
 !          interpolated.
@@ -110,8 +113,8 @@ SUBROUTINE LACDYN( &
 !          PSPT9       - ln(prehyds) at t-dt.
 !          PTT9L       - semi-reduced zonal derivative of the t-dt temperature.
 !          PTT9M       - semi-reduced merid derivative of the t-dt temperature.
-!          PSPDT9L     - semi-reduced zonal derivative of the t-dt "P-hat".
-!          PSPDT9M     - semi-reduced merid derivative of the t-dt "P-hat".
+!          PSPDT9L     - semi-reduced zonal derivative of the t-dt "P variable".
+!          PSPDT9M     - semi-reduced merid derivative of the t-dt "P variable".
 !          PSPT9L      - semi-reduced zonal derivative of "ln(prehyds)" at t-dt
 !          PSPT9M      - semi-reduced merid derivative of "ln(prehyds)" at t-dt
 !          PVCRSSA0F   - "rs/a" on layers at t.
@@ -129,12 +132,12 @@ SUBROUTINE LACDYN( &
 !          PUT0L       - semi-reduced zonal derivative of U-wind at t.
 !          PVT0L       - semi-reduced zonal derivative of V-wind at t.
 !          PTT0L       - semi-reduced zonal derivative of T at t.
-!          PSPDT0L     - semi-reduced zonal derivative of "P-hat" at t.
+!          PSPDT0L     - semi-reduced zonal derivative of "P variable" at t.
 !          PSPT0L      - semi-reduced zonal derivative of "ln(prehyds)" at t.
 !          PDIVT0      - semi-reduced divergence "(M**2 D')" on layers at t.
 !          PVORT0      - semi-reduced vorticity "(M**2 zeta')" on layers at t.
 !          PTT0M       - semi-reduced meridian derivative of T at t.
-!          PSPDT0M     - semi-reduced meridian derivative of "P-hat" at t.
+!          PSPDT0M     - semi-reduced meridian derivative of "P variable" at t.
 !          PSPT0M      - semi-reduced merid derivative of "ln(prehyds)" at t.
 !          PRES0       - hydrostatic pressure "prehyd" on interlayers at t.
 !          PKAP        - "R/cp" on layers at t.
@@ -183,8 +186,7 @@ SUBROUTINE LACDYN( &
 !          PTNLT9      - nonlinear term in T-equn at t-dt. (predictor)
 !          PSPNLT9     - nonlinear term in continuity equn at t-dt. (predictor)
 !          PVWVNLT9    - nonlinear term in "vwv"-equn at t-dt. (predictor)
-!          PVWVTOPNLT9 - top nonlinear term in "vwv"-equn at t-dt. (predictor)
-!          PSPDNLT9    - nonlinear term in "P-hat"-equn at t-dt. (predictor)
+!          PSPDNLT9    - nonlinear term in "P variable"-equn at t-dt. (predictor)
 !          PYNLT9      - nonlinear term in Y-corr. s.-i. at t-dt. (predictor)
 !          PGMVNHXT9   - "X" from the starting time-level stored at GMV
 !                        T9 between predictor and corrector steps. 
@@ -199,19 +201,16 @@ SUBROUTINE LACDYN( &
 !          PCUNLT9     - nonlinear term in U-equn at t. (corrector)
 !          PCVNLT9     - nonlinear term in V-equn at t. (corrector)
 !          PCTNLT9     - nonlinear term in T-equn at t. (corrector)
-!          PCSPDNLT9   - nonlinear term in "P-hat"-equn at t. (corrector)
+!          PCSPDNLT9   - nonlinear term in "P variable"-equn at t. (corrector)
 !          PCVWVNLT9   - nonlinear term in "vwv"-equn at t. (corrector)
-!          PCVWVTOPNLT9- top nonlinear term in "vwv"-equn at t. (corrector)
 !          PCSPNLT9    - nonlinear term in continuity-equn at t (corrector)
 !          PCGWT9      - storage for gw(t) for GWADV scheme (corrector)
-!          PCGWTOPT9   - storage for gw(t)_top for GWADV scheme (corrector)
 
 !          PCUNLT99    - nonlinear term in U-equn at t+dt/2. (corrector)
 !          PCVNLT99    - nonlinear term in V-equn at t+dt/2. (corrector)
 !          PCTNLT99    - nonlinear term in T-equn at t+dt/2. (corrector)
-!          PCSPDNLT99  - nonlinear term in "P-hat"-equn at t+dt/2. (corrector)
+!          PCSPDNLT99  - nonlinear term in "P variable"-equn at t+dt/2. (corrector)
 !          PCVWVNLT99  - nonlinear term in "vwv"-equn at t+dt/2. (corrector)
-!          PCVWVTOPNLT99 top nonlinear term in "vwv"-eqn at t+dt/2 (corrector)
 !          PCSPNLT99   - nonlinear term in continuity-eqn at t+dt/2 (corrector)
 
 !          PVCRSSAL9   - "rs/a" at t-dt (3TL) ot t (2TL) to be interpolat. at O
@@ -238,7 +237,7 @@ SUBROUTINE LACDYN( &
 !                        O for the continuity equation.
 !          PSPDL0      - second SL quantity to be
 !                        interpolated (linearly) at O if NSPDLAG=3,
-!                        for the "P-hat" equation.
+!                        for the "P variable" equation.
 !          PVWVL0      - second SL quantity to be
 !                        interpolated (linearly) at O if NSVDLAG=3,
 !                        for the "vwv" equation.
@@ -257,7 +256,6 @@ SUBROUTINE LACDYN( &
 !          PTT1        - t+dt term and other final point terms for "T" eqn.
 !          PSPT1       - t+dt term and other final point terms for contin. eqn.
 !          PVWVT1      - t+dt term and other final point terms for "vwv" eqn.
-!          PVWVTOPT1   - top t+dt term and other final pt terms for "vwv" eqn.
 !          PNHXT1      - t+dt term and other final point terms for "X" eqn.
 !          PSPDT1      - t+dt term and other final point terms for "P" eqn.
 !          PYT1        - t+dt term and other final point terms
@@ -453,9 +451,11 @@ SUBROUTINE LACDYN( &
 !   15-Jan-2005 M.Hamrud   Revised GPRCP
 !   11-Jul-2005 R. Brozkova cleaning d4 subvariants
 !   08-Jun-2006 F. Vana two new arguments to LATTE_KAPPA
+!   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
+!   K. Yessad 07-02-2007: Update some comments.
+!   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! End Modifications
 !------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -465,7 +465,7 @@ USE YOMCT0   , ONLY : LTWOTL   ,LSPRT    ,LNHDYN   , &
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NPROMVC  ,NFLEVG   ,NFLSA    , &
- &                    NFLEN    ,NPROMNH_GWADV
+ &                    NFLEN
 USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMDYNA  , ONLY : LGWADV   ,LRDBBC   ,LSLHD
 USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,LSIDG    , &
@@ -547,14 +547,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDPD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDVD(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTNDGW(NPROMNH,0:NFLEVG-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P3DIVG(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PD3Y9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT0(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT9(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT0(NPROMA,0:NFLEVG-1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWT9(NPROMA,0:NFLEVG-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCASRS9F(NPROMVC,NFLEVG) 
@@ -563,7 +563,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVNLT9(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPNLT9(NPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDNLT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYNLT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHXT9(NPROMNH,NFLEVG) 
@@ -577,16 +576,13 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVNLT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTNLT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDNLT9(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVNLT9(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVTOPNLT9(NPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPNLT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCGWT9(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCGWTOPT9(NPROMNH_GWADV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCUNLT99(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVNLT99(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCTNLT99(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPDNLT99(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVNLT99(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVWVTOPNLT99(NPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCSPNLT99(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAL9(NPROMVC,NFLSA:NFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(NPROMA,NFLSA:NFLEN) 
@@ -614,7 +610,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVT1(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVTOPT1(NPROMNH_GWADV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNHXT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDT1(NPROMNH,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYT1(NPROMNH,NFLEVG) 
@@ -657,7 +652,6 @@ REAL(KIND=JPRB) :: ZGAGT9L(NPROMA,NFLEVG),ZGAGT9M(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZLPD0(NPROMNH,NFLEVG),ZLPD9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB),ALLOCATABLE :: ZDPD0(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: ZDPD9(:,:)
-REAL(KIND=JPRB),ALLOCATABLE :: ZVWVTOPSI(:) 
 REAL(KIND=JPRB) :: ZSDIV0(NPROMA),ZSDIV9(NPROMA)
 REAL(KIND=JPRB) :: ZSPDS0 (NPROMNH,NFLEVG),ZSPDS9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZTOD0(NPROMA,NFLEVG),ZTOD9(NPROMA,NFLEVG)
@@ -668,7 +662,6 @@ REAL(KIND=JPRB) :: ZMOY1T(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZMOY1SP(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZMOY1SPD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZMOY1VWV(NPROMNH,NFLEVG)
-REAL(KIND=JPRB),ALLOCATABLE :: ZMOY1VWVTOP(:)
 
 LOGICAL :: LL2TLFF1,  LLSETTLS, LLGWADV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -706,11 +699,9 @@ IF(CDLOCK /= 'LACDYN') CALL ABOR1('LACDYN: BAD NUMBER OF ARGUMENTS!')
 IF( LNHDYN )THEN
   IF ( LGWADV ) THEN
     IF(.NOT.LTWOTL)THEN
-      ALLOCATE( ZDPD9(NPROMNH,0:NFLEVG) )
+      ALLOCATE( ZDPD9(NPROMNH,0:NFLEVG-1) )
     ENDIF
-    ALLOCATE( ZDPD0(NPROMNH,0:NFLEVG) )
-    ALLOCATE( ZMOY1VWVTOP(NPROMNH) )
-    ALLOCATE( ZVWVTOPSI(NPROMNH) )
+    ALLOCATE( ZDPD0(NPROMNH,0:NFLEVG-1) )
   ENDIF
 ENDIF
 
@@ -729,10 +720,6 @@ CALL LASURE(CDCONF,BETADT,LSIDG,&
  & )  
 
 ZUSA=1.0_JPRB/RA
-
-IF( LGWADV )THEN
-  PVWVTOPT1(1:NPROMA) = 0.0_JPRB
-ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -806,7 +793,7 @@ ENDIF
 
 CALL LATTEX(&
  ! --- INPUT ---------------------------------------------------------
- & NPROMA,NPROMVC,NPROMNH,NPROMNH_GWADV,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
+ & NPROMA,NPROMVC,NPROMNH,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
  & NWLAG,NTLAG,NSPDLAG,NSVDLAG,&
  & LNHDYN,&
  & LVERTFE,LVERCOR,&
@@ -826,17 +813,17 @@ CALL LATTEX(&
  & PSPDT9,PSVDT9,PNHXT9,PGWT9,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & PGMVNHXT9,&
- & PUNLT9  ,PVNLT9  ,PTNLT9  ,PSPDNLT9  ,PVWVNLT9,PVWVTOPNLT9,&
- & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPDNLT9 ,PCVWVNLT9,PCVWVTOPNLT9,&
- & PCGWT9 ,PCGWTOPT9,&
- & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,PCVWVTOPNLT99,&
+ & PUNLT9  ,PVNLT9  ,PTNLT9  ,PSPDNLT9  ,PVWVNLT9,&
+ & PCUNLT9 ,PCVNLT9 ,PCTNLT9 ,PCSPDNLT9 ,PCVWVNLT9,&
+ & PCGWT9 ,&
+ & PCUNLT99,PCVNLT99,PCTNLT99,PCSPDNLT99,PCVWVNLT99,&
  & PUL0,PVL0,PTL0,PSPDL0,PVWVL0,&
  & PUL9,PVL9,PTL9,PGFLL9,PGFLSPL9,&
  & PSPDL9,PVWVL9,PNHXL9,PVCRSSAL9,&
- & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PVWVTOPT1,PNHXT1,&
+ & PUT1,PVT1,PTT1,PSPDT1,PVWVT1,PNHXT1,&
  ! --- OUTPUT --------------------------------------------------------
- & PUSI,PVSI,PTSI,PSPDSI,PVWVSI,ZVWVTOPSI,&
- & ZMOY1U,ZMOY1V,ZMOY1T,ZMOY1SPD,ZMOY1VWV,ZMOY1VWVTOP,PEXTRA,&
+ & PUSI,PVSI,PTSI,PSPDSI,PVWVSI,&
+ & ZMOY1U,ZMOY1V,ZMOY1T,ZMOY1SPD,ZMOY1VWV,PEXTRA,&
  ! --- INPUT-TEST ----------------------------------------------------
  & 'LATTEX')  
 
@@ -986,8 +973,6 @@ IF( LNHDYN )THEN
   IF ( LGWADV ) THEN
     IF (ALLOCATED(ZDPD0)) DEALLOCATE(ZDPD0)
     IF (ALLOCATED(ZDPD9)) DEALLOCATE(ZDPD9)
-    IF (ALLOCATED(ZMOY1VWVTOP)) DEALLOCATE(ZMOY1VWVTOP)
-    IF (ALLOCATED(ZVWVTOPSI)) DEALLOCATE(ZVWVTOPSI)
   ENDIF
 ENDIF
 

@@ -59,6 +59,7 @@ SUBROUTINE GRIDFPOS(LDCFU,LDXFU,LDLAG)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 05-03-23 Option to subcontract surface field transformation
 !                            to SURFEX
+!       K. Yessad : 28-02-2007 DM-features optimisations in FULL-POS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,8 +75,8 @@ USE YOMPFPB  , ONLY : NLENGFPB ,GFPBUF   ,NSTAGFPB ,NELENGFP ,GEFPBUF  , &
  & NESTAGFP  
 USE YOMPHY   , ONLY : LMPHYS
 USE SURFACE_FIELDS  , ONLY : SP_SB, YSP_SB, SP_RR, YSP_RR
-USE YOMFPG   , ONLY : NFPRGPL  ,LFPOSHOR ,LFPEZO   ,RFPLA    ,RFPLO    , &
- & LFPOSBUF
+USE YOMFPG   , ONLY : NFPRGPL_DEP,LFPOSHOR ,LFPEZO   ,RFPLA    ,RFPLO    , &
+ & RFPLA_DEP,RFPLO_DEP,LFPOSBUF
 USE YOMFPEZO , ONLY : NFPROMEL ,NFPEBLKS
 USE PTRFP4   , ONLY : YRQGFP
 USE TYPE_FPRQPHYS, ONLY : ALLOCATE_FPRQPHY,INQUIRE_FPRQPHY
@@ -90,11 +91,16 @@ USE YOMWFPB  , ONLY : WLAN04   ,WLAN12   ,WSEA04   ,WSEA12
 USE YOMWFPDS , ONLY : LWLAN12  ,LWLAN04  ,LWSEA12  ,LWSEA04
 USE YOMFPCT0 , ONLY : NFPCT0
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 LOGICAL           ,INTENT(IN)    :: LDCFU 
 LOGICAL           ,INTENT(IN)    :: LDXFU 
 LOGICAL           ,INTENT(IN)    :: LDLAG 
+
+!-----------------------------------------------------------------------------
+
 CHARACTER (LEN = 9) ::  CLCONF
 CHARACTER (LEN = 1) ::  CLIOCONF
 
@@ -105,6 +111,8 @@ LOGICAL :: LLBEFORE              ! =.T. before in-line post-processing
 LOGICAL :: LLXFU, LLPHY          ! To save model data before post-processing
 LOGICAL :: LLTRAJSAVE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------------
 
 #include "fpezo2h.intfb.h"
 #include "fpmodcfu.intfb.h"
@@ -122,6 +130,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !-----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GRIDFPOS',0,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------------
+
 LLTRAJSAVE=LTRAJSAVE
 IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 
@@ -165,30 +176,30 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
   WSXO=WSXI
   WDXO=WDXI
 
-!*       0. SETUP SURFACE-DEPENDENT WEIGHTS-RELATED ARRAYS
+!*       4. SETUP SURFACE-DEPENDENT WEIGHTS-RELATED ARRAYS
 !           ----------------------------------------------
 
   IF ((NSTOP == 0 .AND. NFPCT0 /= -1) .OR. LLALLOC) THEN
     IF (LWLAN12) THEN
-      ALLOCATE(WLAN12(NFPRGPL,12))
+      ALLOCATE(WLAN12(NFPRGPL_DEP,12))
       IF (LALLOPR) THEN
         WRITE(NULOUT,9990) 'WLAN12   ',SIZE(WLAN12),SHAPE(WLAN12)
       ENDIF
     ENDIF
     IF (LWLAN04) THEN
-      ALLOCATE(WLAN04(NFPRGPL,4))
+      ALLOCATE(WLAN04(NFPRGPL_DEP,4))
       IF (LALLOPR) THEN
         WRITE(NULOUT,9990) 'WLAN04   ',SIZE(WLAN04),SHAPE(WLAN04)
       ENDIF
     ENDIF
     IF (LWSEA12) THEN
-      ALLOCATE(WSEA12(NFPRGPL,12))
+      ALLOCATE(WSEA12(NFPRGPL_DEP,12))
       IF (LALLOPR) THEN
         WRITE(NULOUT,9990) 'WSEA12   ',SIZE(WSEA12),SHAPE(WSEA12)
       ENDIF
     ENDIF
     IF (LWSEA04) THEN
-      ALLOCATE(WSEA04(NFPRGPL,4))
+      ALLOCATE(WSEA04(NFPRGPL_DEP,4))
       IF (LALLOPR) THEN
         WRITE(NULOUT,9990) 'WSEA04   ',SIZE(WSEA04),SHAPE(WSEA04)
       ENDIF
@@ -199,19 +210,22 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
   IF (NSTOP == 0 .AND. NFPCT0 >= -1) THEN
     IF (LFPOSBUF) THEN
       DEALLOCATE(RFPLA,RFPLO)
+      DEALLOCATE(RFPLA_DEP,RFPLO_DEP)
       IF (LALLOPR) THEN
         WRITE(NULOUT,9991) 'RFPLA     '
         WRITE(NULOUT,9991) 'RFPLO     '
+        WRITE(NULOUT,9991) 'RFPLA_DEP '
+        WRITE(NULOUT,9991) 'RFPLO_DEP '
       ENDIF
     ENDIF
   ENDIF
 
-!*       4. PERFORM POST-PROCESSING ON AUXILARY FIELDS
+!*       5. PERFORM POST-PROCESSING ON AUXILARY FIELDS
 !           ------------------------------------------
 
   IF (NFPVT0 > 0) THEN
 
-!*       4.1 Setup request
+!*       5.1 Setup request
 
     NFPBFIN =NFPVT0
     NFPBFOUT=NFPVT0
@@ -234,7 +248,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     DO JV=1,NFPBFOUT
       IVCOD=YRQGFP%ICOD(JV)
       IF (GFP_PHYDS(IVCOD)%IORDR < 0) THEN
-!       V => find U :
+        ! V => find U :
         DO JU=1,NFPBFOUT
           IUCOD=YRQGFP%ICOD(JU)
           IF (GFP_PHYDS(IUCOD)%IORDR > 0) THEN
@@ -249,7 +263,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 
     CLCONF(1:9)='0000G0000'
 
- !*       4.2 Interpolations
+ !*      5.2 Interpolations
 
     ALLOCATE(NSTAGFPB(NFPBLOCS))
     CALL SUFPSC2B(NFPBFOUT,NSTAGFPB,NLENGFPB,NFPROMA,NFPBLOCS)
@@ -261,7 +275,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2H  '',A5)') NSTEP,CLCONF(3:7)
     CALL SCAN2H(CLCONF)
 
-!*       4.3 Biperiodicizations
+!*       5.3 Biperiodicizations
 
     IF (LFPEZO) THEN
       ALLOCATE(NESTAGFP(NFPEBLKS))
@@ -276,19 +290,19 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     ENDIF
 
     IF (NFPSURFEX > 0) THEN
-!     Subcontract some surface fields
+      ! Subcontract some surface fields
       IF (.NOT.LFPART2) CALL FP2SX1
     ENDIF
 
   ENDIF
 
 
-!*       5. PERFORM POST-PROCESSING ON MAIN FIELDS
+!*       6. PERFORM POST-PROCESSING ON MAIN FIELDS
 !           --------------------------------------
 
   IF (NFPOSPHY > 0) THEN
 
-!*       5.1 Setup request
+!*       6.1 Setup request
 
     NFPBFIN =NFPOSPHY
     NFPBFOUT=NFPOSPHY
@@ -311,7 +325,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     DO JV=1,NFPBFOUT
       IVCOD=YRQGFP%ICOD(JV)
       IF (GFP_PHYDS(IVCOD)%IORDR < 0) THEN
-!       V => find U :
+        ! V => find U :
         DO JU=1,NFPBFOUT
           IUCOD=YRQGFP%ICOD(JU)
           IF (GFP_PHYDS(IUCOD)%IORDR > 0) THEN
@@ -326,7 +340,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 
     CLCONF(1:9)='0000P0000'
 
-!*       5.2 Interpolations
+!*       6.2 Interpolations
 
     ALLOCATE(NSTAHFPB(NFPBLOCS))
     CALL SUFPSC2B(NFPBFOUT,NSTAHFPB,NLENHFPB,NFPROMA,NFPBLOCS)
@@ -338,7 +352,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     WRITE(NULOUT,'('' NSTEP ='',I6,'' SCAN2H  '',A5)') NSTEP,CLCONF(3:7)
     CALL SCAN2H(CLCONF)
   
-!*       5.3 Biperiodicization
+!*       6.3 Biperiodicization
 
     IF (LFPEZO) THEN
       ALLOCATE(NESTAHFP(NFPEBLKS))
@@ -354,7 +368,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
 
   ENDIF
 
-!*       0. RELEASE SURFACE-DEPENDENT WEIGHTS-RELATED ARRAYS
+!*       7. RELEASE SURFACE-DEPENDENT WEIGHTS-RELATED ARRAYS
 !           ------------------------------------------------
 
   IF (NSTOP == 0 .AND. NFPCT0 >= -1) THEN
@@ -385,12 +399,12 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
   ENDIF
 
 
-!*       6. OUTPUT
+!*       8. OUTPUT
 !           ------
 
   IF (NFPOSPHY > 0) THEN
 
-!*       5.3 Write out
+!*       8.1 Write out
 
     CLIOCONF='I'
     IF (LARPEGEF) THEN
@@ -403,15 +417,15 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
       ENDIF
     ENDIF
 
-!*       5.4 Release buffers
+!*       8.2 Release buffers
 
     DEALLOCATE(HFPBUF,NSTAHFPB)
     IF (LALLOPR) THEN
       WRITE(NULOUT,9991) 'HFPBUF   '
       WRITE(NULOUT,9991) 'NSTAHFPB '
     ENDIF
-!   GFPBUF will be deallocated at the end of dynfpos 
-!   because it may be used in the dynamic part
+    ! GFPBUF will be deallocated at the end of dynfpos 
+    ! because it may be used in the dynamic part
     IF (LFPEZO) THEN
       DEALLOCATE(HEFPBUF,NESTAHFP)
       IF (LALLOPR) THEN
@@ -428,7 +442,7 @@ IF (NFPOSPHY > 0 .OR. NFPVT0 > 0) THEN
     ENDIF
   ENDIF
 
-!*       7. RECOVER MODEL GRID-POINT DATA
+!*       9. RECOVER MODEL GRID-POINT DATA
 !           -----------------------------
 
   IF (LARPEGEF.AND.NSTOP > 0.AND..NOT.LFPART2) THEN

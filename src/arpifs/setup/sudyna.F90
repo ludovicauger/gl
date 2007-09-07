@@ -1,4 +1,6 @@
-!OCL  SCALAR
+#ifdef VPP
+!OCL SCALAR
+#endif
 SUBROUTINE SUDYNA(KULOUT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -10,8 +12,6 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
  & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD
-
-#ifdef DOC
 
 !**** *SUDYNA*   - Initialize constants and control for the dynamics: part A
 
@@ -74,8 +74,6 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !   14-Feb-2005 K. Yessad  Update the aborts.
 ! End Modifications
 !------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 

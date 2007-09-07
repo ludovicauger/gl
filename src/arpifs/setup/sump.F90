@@ -57,6 +57,8 @@ SUBROUTINE SUMP
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        20-Feb-2005 J. Vivoda  GWADV scheme for PC_FULL (d3,d4)
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!     End Modifications
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -85,7 +87,7 @@ USE YOMDIM   , ONLY :       NDGLG    ,&
  & NDGUNL   ,NDGUXL   ,NDGUXG   ,NCPEC    ,NCPEC2   ,NXMAX    ,NTMAX    ,&
  & NTPEC2   ,NUMP     ,NUMCP    ,NUMTP    ,NGPBLKS  ,&
  & NXPEC    ,NUMXP    ,NPROMVC  ,NDLON    ,&
- & LOPTPROMA,NMSMAX   ,NPROMNH_GWADV  
+ & LOPTPROMA,NMSMAX
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMLAP   , ONLY : NASM0    ,NACM0    ,NATM0    ,MYMS
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -501,11 +503,6 @@ IF (LOPTPROMA) THEN
   IF( NPROMNH > 1)THEN
     NPROMNH=NPROMA
     IF (LOUTPUT) WRITE(NULOUT,'("SUMP: NPROMNH OPTIMISED =",I6)') NPROMNH
-  ENDIF
-  IF( NPROMNH_GWADV > 1)THEN
-    NPROMNH_GWADV=NPROMA
-    IF (LOUTPUT) &
-     & WRITE(NULOUT,'("SUMP: NPROMNH_GWADV OPTIMISED =",I6)') NPROMNH_GWADV
   ENDIF
   IF( NPROMVC > 1)THEN
     NPROMVC=NPROMA

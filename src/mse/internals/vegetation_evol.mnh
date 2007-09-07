@@ -12,7 +12,8 @@
                      PCE_NITRO, PCF_NITRO, PCNA_NITRO,              &
                      PBSLAI_NITRO, PGMES, PLAT, PTG, PTIME,         &
                      PBIOMASSTR2_LAST, PRESPBSTR, PRESPBSTR2,       &
-                     PBIOMASS_LAST, PBIOMASSTR_LAST)
+                     PBIOMASS_LAST, PBIOMASSTR_LAST, TPSEED, TPREAP,&
+                     HAGRIP, KMONTH, KDAY                           )
 !   ###############################################################
 !!****  *VEGETATION EVOL*
 !!
@@ -64,6 +65,8 @@ USE MODI_VEG_FROM_LAI
 USE MODI_Z0V_FROM_LAI
 USE MODI_SUBSCALE_Z0EFF
 USE MODD_CSTS, ONLY : XDAY
+USE MODD_TYPE_DATE_SURF
+USE MODD_SURF_PAR
 !
 IMPLICIT NONE
 !
@@ -83,6 +86,7 @@ REAL,   DIMENSION(:), INTENT(INOUT) :: PALBVIS ! snow-free visible albedo
 REAL,   DIMENSION(:), INTENT(INOUT) :: PALBUV  ! snow-free UV albedo
 REAL,   DIMENSION(:), INTENT(INOUT) :: PEMIS   ! snow-free emissivity
 !
+LOGICAL                             :: HAGRIP  ! agricultural practices
 CHARACTER(LEN=3),     INTENT(IN)    :: HPHOTO  ! type of photosynthesis
 !                                              ! 'NON'
 !                                              ! 'AGS'
@@ -110,7 +114,11 @@ REAL,   DIMENSION(:), INTENT(INOUT) :: PRESPBSTR ! respiration of above-ground s
 REAL,   DIMENSION(:), INTENT(INOUT) :: PRESPBSTR2 ! respiration of deep structural biomass
 REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASS_LAST ! biomass of day-1
 REAL,   DIMENSION(:), INTENT(INOUT) :: PBIOMASSTR_LAST ! total dry above-ground structural biomass of day-1
-
+!
+TYPE (DATE_TIME),   DIMENSION(:), INTENT(IN) :: TPSEED ! seeding date
+TYPE (DATE_TIME),   DIMENSION(:), INTENT(IN) :: TPREAP ! reaping date
+INTEGER, INTENT(IN)                 :: KMONTH  ! current month
+INTEGER, INTENT(IN)                 :: KDAY    ! current day
 !
 CHARACTER(LEN=4),     INTENT(IN)    :: HALBEDO ! albedo type
 !                                              ! 'DRY ' 
@@ -172,6 +180,47 @@ ELSE
    CALL LAIGAIN(GMASK,ZBIOMASS,PLAI,PBSLAI_NITRO,PLAIMIN,PANDAY, PVEG)
 
 ENDIF
+!
+IF (HAGRIP) THEN
+   IF (HPHOTO == 'NIT') THEN
+      WHERE ( TPSEED(:)%TDATE%MONTH /= NUNDEF .AND.                               &
+                 ( KMONTH < TPSEED(:)%TDATE%MONTH .OR.                            & 
+                   (KMONTH == TPSEED(:)%TDATE%MONTH .AND. KDAY < TPSEED(:)%TDATE%DAY) ) )
+            PLAI(:)             = PLAIMIN
+            ZBIOMASS(:)         = PLAI(:)*PBSLAI_NITRO(:)  
+            PBIOMASSTR2_LAST(:) = 0.0
+            PRESPBSTR(:)        = 0.0
+            PRESPBSTR2(:)       = 0.0
+            PBIOMASS_LAST(:)    = 0.0
+            PBIOMASSTR_LAST(:)  = 0.0
+      END WHERE
+      WHERE ( TPREAP(:)%TDATE%MONTH /= NUNDEF .AND.                               &
+                 ( KMONTH > TPREAP(:)%TDATE%MONTH .OR.                            & 
+                   (KMONTH == TPREAP(:)%TDATE%MONTH .AND. KDAY >= TPREAP(:)%TDATE%DAY) ) )
+            PLAI(:)             = PLAIMIN
+            ZBIOMASS(:)         = PLAI(:)*PBSLAI_NITRO(:)  
+            PBIOMASSTR2_LAST(:) = 0.0
+            PRESPBSTR(:)        = 0.0
+            PRESPBSTR2(:)       = 0.0
+            PBIOMASS_LAST(:)    = 0.0
+            PBIOMASSTR_LAST(:)  = 0.0
+      END WHERE
+   ELSE
+      WHERE ( TPSEED(:)%TDATE%MONTH /= NUNDEF .AND.                               &
+                 ( KMONTH < TPSEED(:)%TDATE%MONTH .OR.                            & 
+                   (KMONTH == TPSEED(:)%TDATE%MONTH .AND. KDAY < TPSEED(:)%TDATE%DAY) ) )
+            PLAI(:)             = PLAIMIN
+            ZBIOMASS(:)         = PLAI(:)*PBSLAI
+      END WHERE
+      WHERE ( TPREAP(:)%TDATE%MONTH /= NUNDEF .AND.                               &
+                 ( KMONTH > TPREAP(:)%TDATE%MONTH .OR.                            & 
+                   (KMONTH == TPREAP(:)%TDATE%MONTH .AND. KDAY >= TPREAP(:)%TDATE%DAY) ) )
+            PLAI(:)             = PLAIMIN
+            ZBIOMASS(:)         = PLAI(:)*PBSLAI
+      END WHERE
+   ENDIF
+
+END IF
 !
 ! Evolution of vegetation fraction and roughness length due to LAI change
 WHERE( GMASK(:) .AND. PVEG(:) > 0. )

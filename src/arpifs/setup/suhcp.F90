@@ -1,4 +1,6 @@
+#ifdef VPP
 !OCL SCALAR
+#endif
 SUBROUTINE SUHCP(KULOUT)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -7,8 +9,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMHCP   , ONLY : NHECP, AVAS, AVAN, AVAW, AVAE, LAVALOC,&
 &                     AVASL, AVANL, AVAWL, AVAEL
 USE YOMLUN   , ONLY :    NULNAM
-
-#ifdef DOC
 
 !**** *SUHCP*   - initialize common yomhcp with avarc events
 
@@ -47,9 +47,9 @@ USE YOMLUN   , ONLY :    NULNAM
 !     Modifications.
 !     --------------
 !        Original : 01-04-26
-#endif
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R.Brozkova    06-Aug-2004 Local mask in AVARC
+!      ----------------------------------------------------------------
 
 IMPLICIT NONE
 

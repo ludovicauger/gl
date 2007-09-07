@@ -39,6 +39,7 @@ SUBROUTINE SUPHMSE(KULOUT)
 !     Modifications.
 !     --------------
 !        Original : 28-Feb-2006
+!        Y. Seity : 28-March-2007 Move chemistry setup from suphmpa
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -50,7 +51,7 @@ USE YOMARAR, ONLY : NSV,NSWB_MNH,NGPAR,&
 
 USE YOMCST,ONLY : RMD,RDAY,REA,REPSM 
 USE YOMDIM,ONLY : NPROMA,NDGLG,NDGUXG,NDLON,NDLUXG
-USE YOMARPHY, ONLY :  LMSE, LMPA
+USE YOMARPHY, ONLY :  LMSE, LMPA,LUSECHEM, LRDUST, LORILAM 
 USE YOMGPPB, ONLY : GPARBUF
 USE YOMRIP, ONLY : RSOVR, RSIDEC, RCODEC,NINDAT,RTIMST,RHGMT,NSSSSS,RDECLI,&
                 &  REQTIM
@@ -61,6 +62,8 @@ USE YOM_YGFL, ONLY : NGFL_EXT
 USE YOMCT0, ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
 USE YOMPHY, ONLY : LRAYFM15
+USE YOMNSV   , ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
+ &                    NSV_AERBEG, NSV_AEREND
 
 IMPLICIT NONE
 !     ------------------------------------------------------------------
@@ -71,11 +74,16 @@ REAL(KIND=JPRB) :: ZCO2 ,ZTETA
 REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR   
 REAL(KIND=JPRB), DIMENSION (:,:),ALLOCATABLE :: ZGPAR2   
 INTEGER(KIND=JPIM) :: IIEXT,IJEXT,IENDC,JKGLO,JF,JLON
+INTEGER(KIND=JPIM) :: IDAY, IMONTH, IYEAR, IMYPROC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "sc2wrg.intfb.h"
 #include "abor1.intfb.h"
 #include "fctast.h"
+#include "aroini_mnhc.h"
+#include "aroini_nsv.h"
+#include "whichproc.intfb.h"
+
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUPHMSE',0,ZHOOK_HANDLE)
 IF (LRAYFM15) CALL ABOR1('SUPHMSE: FM15 NOT SUPPORTED WITH SURFEX!')
@@ -85,6 +93,33 @@ IF (LRAYFM15) CALL ABOR1('SUPHMSE: FM15 NOT SUPPORTED WITH SURFEX!')
 IF (.NOT.LMPA) THEN
   CALL AROINI_CSTMNH(KULOUT,LTWOTL,.NOT.LMAP)
 ENDIF
+
+
+!     initialisation of chemistry, aerosols and dust scheme
+! ANNEE
+!
+WRITE(KULOUT,*)'NINDAT =',NINDAT
+IYEAR = NINDAT / 10000
+! MOIS
+!
+IMONTH = (NINDAT - 10000*IYEAR ) / 100
+! JOUR DU MOIS
+!
+IDAY = NINDAT - 10000*IYEAR - 100*IMONTH
+
+ CALL WHICHPROC(IMYPROC)
+ CALL AROINI_MNHC(LUSECHEM, LORILAM, LRDUST, IDAY, IMONTH,&
+ &                   IYEAR, KULOUT,IMYPROC)
+
+
+
+!       initialisation nsv
+ CALL AROINI_NSV(NSV_CHEMBEG, NSV_CHEMEND, NSV_AERBEG, NSV_AEREND, &
+   &               NSV_DSTBEG, NSV_DSTEND)
+   WRITE(UNIT=KULOUT,FMT='('' NSV_CHEMBEG = '',I3, &
+ & '' NSV_CHEMEND = '',I3,'' NSV_AERBEG = '',I3,'' NSV_AEREND = '',I3,&
+ & ''NSV_DSTBEG = '',I3,''NSV_DSTEND = '',I3)')&
+ & NSV_CHEMBEG,NSV_CHEMEND,NSV_AERBEG,NSV_AEREND,NSV_DSTBEG,NSV_DSTEND
 
 !
 !

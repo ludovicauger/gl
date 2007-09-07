@@ -14,10 +14,6 @@ REAL, DIMENSION(KVECTN) :: X1,X2
 REAL, DIMENSION(KVECTN) :: A1,A2,B2,C1,C2
 REAL,DIMENSION(KVECTN,100) :: XIN,YOUT 
 
-INTEGER :: I, J, K
-INTEGER :: NRESP                   ! return code in FM routines
-INTEGER :: NLUOUT     ! unit for output listing count
-
 
 X(:)=MAX(0.1,X(:))
 X(:)=MIN(3.999,X(:))

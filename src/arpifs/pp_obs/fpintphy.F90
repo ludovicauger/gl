@@ -24,7 +24,7 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 !         KFLDBUF  : number of fields in input buffer
 !         LDCLI    : .T. if the field is overwritten by the climatology
 !         LDNIL    : .T. if the field is not interpolatable
-!         KBLOCK   : current NFPROMA-sized block
+!         KBLOCK   : current NFPROMA_DEP-sized block
 
 !        OUTPUT:
 !         LDONE    : .T. if the field has been interpolated
@@ -40,7 +40,7 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 
 !     EXTERNALS.
 !     ----------
-!       Calls FPINT12
+!       See below
 
 !     REFERENCE.
 !     ----------
@@ -79,6 +79,7 @@ SUBROUTINE FPINTPHY(KFIELDS,KGPST,KGPEND,PROW,PBUF,KL0, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        R. El Khatib  10-May-2005 %LLLSM replaced by mask index.
 !        R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!        K. Yessad: 28-02-2007 DM-features optimisations in FULL-POS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -92,7 +93,9 @@ USE YOMFPC   , ONLY : NFPINPHY ,NFPMASK
 USE YOMMP    , ONLY : NAFPB1
 USE YOMWFPB  , ONLY : WSTD12   ,WSTD04   ,WLAN12   ,WLAN04   ,WSEA12   , &
  & WSEA04
-USE YOMFPSC2 , ONLY : NFPBLOFF
+USE YOMFPSC2 , ONLY : NFPBLOFF_DEP
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -108,6 +111,8 @@ LOGICAL           ,INTENT(IN)    :: LDCLI(KFIELDS)
 LOGICAL           ,INTENT(IN)    :: LDNIL(KFIELDS) 
 LOGICAL           ,INTENT(OUT)   :: LDONE(KFIELDS) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCK
+
+!     ------------------------------------------------------------------
 
 !     IDER   : Number of "boxes"  for each field (for "horizontal derivative")
 !     LLMONO : .TRUE. for monotonic interpolations
@@ -129,16 +134,20 @@ INTEGER(KIND=JPIM) :: ISTB, IENB
 INTEGER(KIND=JPIM) :: JF, ICOD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fpint12.intfb.h"
 #include "fpint4.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('FPINTPHY',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1. PREPARATIONS
 !           ------------
-
-IF (LHOOK) CALL DR_HOOK('FPINTPHY',0,ZHOOK_HANDLE)
 
 DO JF=1,KFIELDS
   ICOD=YRQGFP%ICOD(JF)
@@ -152,8 +161,8 @@ ENDDO
 
 IDMP(:)=0
 
-ISTB=NFPBLOFF(KBLOCK)+1
-IENB=NFPBLOFF(KBLOCK)+KGPEND-KGPST+1
+ISTB=NFPBLOFF_DEP(KBLOCK)+1
+IENB=NFPBLOFF_DEP(KBLOCK)+KGPEND-KGPST+1
 
 
 !*       2. INTERPOLATIONS WITHOUT MASK

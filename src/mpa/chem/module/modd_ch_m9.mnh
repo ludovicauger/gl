@@ -42,9 +42,9 @@ INTEGER :: NREAC         ! number of chemical reactions
 INTEGER :: NMETEOVARS    ! number of meteorological variables
 INTEGER :: NNONZEROTERMS ! number of non-zero terms returned by CH_TERMS
 !
-CHARACTER(LEN=32),  DIMENSION(:), POINTER  :: CNAMES ! names of the species
-CHARACTER(LEN=32),  DIMENSION(:), POINTER  :: CREACS ! the reaction rate names
-CHARACTER(LEN=256), DIMENSION(:), POINTER  :: CFULLREACS ! the full reactions
+CHARACTER(LEN=32),  DIMENSION(:), POINTER  :: CNAMES=>NULL() ! names of the species
+CHARACTER(LEN=32),  DIMENSION(:), POINTER  :: CREACS=>NULL() ! the reaction rate names
+CHARACTER(LEN=256), DIMENSION(:), POINTER  :: CFULLREACS=>NULL() ! the full reactions
 !
 TYPE METEOTRANSTYPE ! variables from the meteorological part
   REAL,              DIMENSION(20) :: XMETEOVAR  ! the meteorological variables

@@ -56,7 +56,6 @@ REAL,DIMENSION(0:SIZE(PZS,1)+1,0:SIZE(PZS,2)+1) :: ZZS   ! modified
 REAL,DIMENSION(0:SIZE(PZS,1)+1,0:SIZE(PZS,2)+1) :: ZMASK ! modified 
                                                          ! orography
 INTEGER :: JI,JJ,JITER,IIU,IJU
-REAL    :: ZEPS               ! a small number
 REAL    :: ZK                 ! filter efficiency coefficient (0.=< ZK =<1.)
 !----------------------------------------------------------------------------
 !
@@ -65,7 +64,6 @@ REAL    :: ZK                 ! filter efficiency coefficient (0.=< ZK =<1.)
 !
 IIU=SIZE(PZS,1)
 IJU=SIZE(PZS,2)
-ZEPS=1.E-6
 ZK=1.
 ZZS(:,:)=0.
 ZZS(1:IIU,1:IJU)=PZS(:,:)

@@ -362,7 +362,7 @@ ENDIF
 ! Inline diagnostics for full surface
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF)
+CALL DIAG_INLINE_SURF_ATM_n(PUREF, PZREF, PPS, PRHOA)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 ! Grid box average fluxes/properties:

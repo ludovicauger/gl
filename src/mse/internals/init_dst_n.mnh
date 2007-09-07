@@ -53,10 +53,14 @@ ELSEIF(CEMISPARAM.eq."PaG77")THEN
    XMSS_FRC_SRC_INI(:)=(/0.036,0.957,0.007/)              ! [frc] Mass fraction BSM96 p. 73 Table 2 (ad hoc)
    XEMISRADIUS_INI(:) = 0.5d6*(/ 0.27e-6  ,  5.6e-6  ,  57.6e-6 /)   ! [um] Mass median radius PaG77 p. 2080 Table 1 
    XEMISSIG_INI(:) = (/ 1.88     ,  2.2     ,  1.62    /)          ! [frc] Geometric standard deviation PaG77 p. 2080 Table 1
-ELSE !USE D'Almeida, 1987 as default
+ELSEIF(CEMISPARAM.eq."Dal87") THEN !USE D'Almeida, 1987 as default
    XMSS_FRC_SRC_INI(:)=(/0.036,0.957,0.007/)              ! [frc] Mass fraction BSM96 p. 73 Table 2
    XEMISRADIUS_INI(:)=0.5d6*(/ 0.832e-6 ,  4.82e-6 , 19.38e-6 /)     ! [um] Mass median radius BSM96 p. 73 Table 2
    XEMISSIG_INI(:)=(/ 2.10     ,  1.90    ,  1.60    /)            ! [frc] Geometric standard deviation BSM96 p. 73 Table 2
+ELSE  ! use Alfaro, 1998
+  XMSS_FRC_SRC_INI(:)=(/0.09, 0.45, 0.46/) ! [frc] Mass fraction            
+  XEMISRADIUS_INI(:)=0.5*(/1.5, 6.7, 14.2/)! [um] Mass median radius
+  XEMISSIG_INI(:) =   (/1.70, 1.60, 1.50/) ! [frc] Geometric standard deviation
 ENDIF
 
 

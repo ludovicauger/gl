@@ -30,12 +30,21 @@
 !!                           1D for surface fields of ISBA
 !!      V. Masson   01/2004  surface externalization
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      P Le Moigne 06/2006 seeding and irrigation
 !!----------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
 !             ------------
 !
+USE MODD_TYPE_DATE_SURF      
+!
 IMPLICIT NONE
+!
+TYPE (DATE_TIME), POINTER, DIMENSION(:,:)   :: TDATA_SEED     ! seeding date      
+TYPE (DATE_TIME), POINTER, DIMENSION(:,:)   :: TDATA_REAP     ! reaping date      
+!      
+REAL, DIMENSION(:,:), ALLOCATABLE :: XDATA_WATSUP   ! water supply quantity
+REAL, DIMENSION(:,:), ALLOCATABLE :: XDATA_IRRIG    ! flag for irrigation
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: XDATA_TOWN   ! artificial surfaces fraction
 REAL, DIMENSION(:),   ALLOCATABLE :: XDATA_NATURE ! natural and cul. fraction

@@ -329,21 +329,19 @@ idx_satob%l_chan_freq     = satobidx(11)
 !-- Get ODBtable components for scatt
 
 scattname=' '
-scattname( 1)='track'
-scattname( 2)='cellno'
+scattname( 1)='cellno'
+scattname( 2)='nretr_amb'
 scattname( 3)='prodflag'
 scattname( 4)='linkoffset(scatt_body)'
-scattname( 5)='uwi_esa_1'
-scattname( 6)='uwi_esa_2'
+scattname( 5)='wvc_qf'
 
 rc = ODB_varindex(h, '@scatt', scattname(1:scattlen), scattidx(1:scattlen))
 
-idx_scatt%l_track      = scattidx( 1)
-idx_scatt%l_cellno     = scattidx( 2)
+idx_scatt%l_cellno     = scattidx( 1)
+idx_scatt%l_nretr_amb  = scattidx( 2)
 idx_scatt%l_prodflag   = scattidx( 3)
 idx_scatt%l_scatt_body = scattidx( 4)
-idx_scatt%l_uwi_esa_1  = scattidx( 5)
-idx_scatt%l_uwi_esa_2  = scattidx( 6)
+idx_scatt%l_wvc_qf     = scattidx( 5)
 
 !-- Get ODBtable components for scatt_body
 
@@ -351,24 +349,32 @@ scatt_bodyname=' '
 scatt_bodyname( 1)='azimuth'
 scatt_bodyname( 2)='incidence'
 scatt_bodyname( 3)='kp'
-scatt_bodyname( 4)='invresid_1'
-scatt_bodyname( 5)='invresid_2'
-scatt_bodyname( 6)='dirskill'
-scatt_bodyname( 7)='mpc'
-scatt_bodyname( 8)='wvc_qf'
-scatt_bodyname( 9)='nretr_amb'
+scatt_bodyname( 4)='invresid'
+scatt_bodyname( 5)='dirskill'
+scatt_bodyname( 6)='mpc'
+scatt_bodyname( 7)='kp_qf'
+scatt_bodyname( 8)='sigma0_qf'
+scatt_bodyname( 9)='sigma0_sm'
+scatt_bodyname(10)='soilmoist_sd'
+scatt_bodyname(11)='soilmoist_cf'
+scatt_bodyname(12)='soilmoist_pf'
+scatt_bodyname(13)='land_fraction'
 
 rc = ODB_varindex(h, '@scatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
 idx_scatt_body%m_azimuth    = scatt_bodyidx( 1)
 idx_scatt_body%m_incidence  = scatt_bodyidx( 2)
 idx_scatt_body%m_kp         = scatt_bodyidx( 3)
-idx_scatt_body%m_invresid_1 = scatt_bodyidx( 4)
-idx_scatt_body%m_invresid_2 = scatt_bodyidx( 5)
-idx_scatt_body%m_dirskill   = scatt_bodyidx( 6)
-idx_scatt_body%m_mpc        = scatt_bodyidx( 7)
-idx_scatt_body%m_wvc_qf     = scatt_bodyidx( 8)
-idx_scatt_body%m_nretr_amb  = scatt_bodyidx( 9)
+idx_scatt_body%m_invresid   = scatt_bodyidx( 4)
+idx_scatt_body%m_dirskill   = scatt_bodyidx( 5)
+idx_scatt_body%m_mpc        = scatt_bodyidx( 6)
+idx_scatt_body%m_kp_qf      = scatt_bodyidx( 7)
+idx_scatt_body%m_sigma0_qf  = scatt_bodyidx( 8)
+idx_scatt_body%m_sigma0_sm  = scatt_bodyidx( 9)
+idx_scatt_body%m_soilmoist_sd=scatt_bodyidx(10)
+idx_scatt_body%m_soilmoist_cf=scatt_bodyidx(11)
+idx_scatt_body%m_soilmoist_pf=scatt_bodyidx(12)
+idx_scatt_body%m_land_fraction=scatt_bodyidx(13)
 
 !-- Get ODBtable components for reo3
 

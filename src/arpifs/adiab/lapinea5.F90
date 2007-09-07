@@ -8,11 +8,10 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
  & KL0,KLH0,PDLO5,&
  & PDLAT5,PCLA5,PDVER5,PVINTW5,&
  & PCOSCO5,PSINCO5,PCOPHI5,PSINLA5,&
- & PLEV5,POUT5,&
+ & PLEV5,POUT5,KDEP,&
  & LD_AD,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LAPINEA5* - semi-LAgrangian scheme:(Trajectory)
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -90,6 +89,8 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !          POUT5   - equal to 0 if O lays inside the computational area,
 !                    otherwise contains sum of increments for each
 !                    direction for which it is out of domain.
+!          KDEP    - indication of the interpolation stencil latitudial
+!                    dependences (used for LVECADIN=.T. option in adjoint)
 ! -----------------------------------------------------------------------
 
 !        INPUT:
@@ -140,8 +141,8 @@ SUBROUTINE LAPINEA5(KSTART,KPROF,KSTGLO,KASLB1,KPROMA,KFLDN,KFLDX,&
 !        F. Vana       Nov-2004  one more dummy to LAIDEP
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINA.
 !        F. Vana       01-Jun-2006 LRPLANE=.T.
+!        F. Vana       08-Jan-2007  fix + vectorization in LAM adjoint 
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -213,6 +214,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI5(KPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINLA5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLEV5(KPROMA,NFLEVG,NITMP) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT5(KPROMA,NFLEVG,NITMP)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,NFLEVG,NITMP)
 LOGICAL           ,INTENT(IN)    :: LD_AD
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
@@ -306,7 +308,7 @@ IF(LRPLANE) THEN
    & PR5,PS5,&
    & PUF5,PVF5,&
    & KL0,KLH0,PDLO5,&
-   & PDLAT5,ILEV,PDVER5,POUT5,&
+   & PDLAT5,ILEV,PDVER5,POUT5,KDEP,&
    & 'ELARMES5')  
 
 ELSE
@@ -339,6 +341,13 @@ IF(LD_AD)THEN
   ALLOCATE(ZUSELESS1(KPROMA,NFLEVG,2*IHVIO,2*IHVIO))
   ALLOCATE(ZUSELESS2(KPROMA,NFLEVG,4*IHVIO))
 
+  IF (LRPLANE.AND.LADVF) THEN
+  !*Use PSINLA and PCOPHI to transfer origin point coordinates to LAPINEAAD
+  ! before they are recalculated by "2 Omega vectorial a k" recalculation.
+    PSINLA5(KSTART:KPROF,1:NFLEVG,NITMP)=PLON5(KSTART:KPROF,1:NFLEVG,NITMP)
+    PCOPHI5(KSTART:KPROF,1:NFLEVG,NITMP)=PLAT5(KSTART:KPROF,1:NFLEVG,NITMP)
+  ENDIF
+
   IROT=1
   ITIP=3
 
@@ -365,7 +374,7 @@ IF(LD_AD)THEN
    & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO5(1,1,0,NITMP),&
    & PDLAT5(1,1,NITMP),PCLA5,ILEV,&
    & PDVER5(1,1,NITMP),PVINTW5,ZVINTWS5,ZVINTDS5,&
-   & ZUSELESS1,ZUSELESS2,&
+   & ZUSELESS1,ZUSELESS2,KDEP(1,1,NITMP),&
    & 'LARCINA')
 
   DEALLOCATE(ZUSELESS1)

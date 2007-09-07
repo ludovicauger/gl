@@ -52,6 +52,7 @@ SUBROUTINE DUPLI_NO_SQ(KLEN)
 !**   MODIFICATIONS
 !     -------------
 !     Sami Saarinen 980224 - Calls to the new (multi-)keysort added
+!     Christophe Payan 061127 - Change from I3 to F5.1 for printing ROBODY
 
 !     ------------------------------------------------------------------
 
@@ -451,7 +452,7 @@ OUTER_LOOP2: DO JOUT = 1, IGNUM-1
 !              5.10.1  REJECT IN THE GLOBAL ARRAY
 
       IF(LSCDPR) THEN
-        WRITE(NULOUT,'('' DUPLIC_NO_SQ - VARIABLE '',I3,'' WITH DEPARTURE '',&
+        WRITE(NULOUT,'('' DUPLIC_NO_SQ - VARIABLE '',F5.1,'' WITH DEPARTURE '',&
          & E12.5,'' AT PRESSURE '',F9.2)')&
          & ROBODY(ILEV,MDBVNM),ROBODY(ILEV,MDBOMF),&
          & ROBODY(ILEV,MDBPPP)  

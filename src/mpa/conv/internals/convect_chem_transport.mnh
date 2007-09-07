@@ -110,9 +110,9 @@ REAL, DIMENSION(KLON,KCH)      :: ZWORK1, ZWORK2, ZWORK3
 !
 INCH1  = KCH
 IIE    = KLON
-IKB    = 1 + JCVEXB 
+IKB    = 1 + JCVEXB
 IKS    = KLEV
-IKE    = KLEV - JCVEXT 
+IKE    = KLEV - JCVEXT
 JKMAX  = MAXVAL( KCTL(:) )
 !
 !
@@ -142,12 +142,12 @@ JKP = JK + 1
             ZUCH1(JI,JK,JN) = ZWORK1(JI,JN)
 !
        IF ( KLCL(JI) - 1 <= JK .AND. KCTL(JI) > JK ) THEN
-           ZUCH1(JI,JKP,JN) = ZUCH1(JI,JK,JN) 
+           ZUCH1(JI,JKP,JN) = ZUCH1(JI,JK,JN)
                             !if you have reactive i.e. non-passive tracers
                             ! update their values here and add the corresponding
                             ! sink term in the following equation
            ZUCH1(JI,JKP,JN) = ( PUMF(JI,JK) * ZUCH1(JI,JK,JN) +              &
-                                PUER(JI,JKP) * PCH1(JI,JK,JN) )  /           & 
+                                PUER(JI,JKP) * PCH1(JI,JK,JN) )  /           &
                               ( PUMF(JI,JKP) + PUDR(JI,JKP) + 1.E-7 )
        END IF
      END DO
@@ -180,13 +180,13 @@ JKP = JK - 1
       IF ( JK <= KLFS(JI) .AND. JKP >= KDBL(JI) ) THEN
        ZDCH1(JI,JKP,JN) = ( ZDCH1(JI,JK,JN) * PDMF(JI,JK) -              &
                             PCH1(JI,JK,JN) *  PDER(JI,JKP) ) /           &
-                          ( PDMF(JI,JKP) - PDDR(JI,JKP) - 1.E-7 ) 
+                          ( PDMF(JI,JKP) - PDDR(JI,JKP) - 1.E-7 )
       END IF
     END DO
     END DO
 END DO
 !
-!							   
+!
 !*      4.      Final closure (environmental) computations
 !               ------------------------------------------
 !
@@ -208,7 +208,7 @@ DO JSTEP = 1, KFTSTEPS ! Enter the fractional time step loop
 !
       DO JK = IKB + 1, JKMAX
           JKP = MAX( IKB + 1, JK - 1 )
-	  ZWORK3(:,:) = SPREAD( ZOMG(:,JK), DIM=2, NCOPIES=INCH1 )
+          ZWORK3(:,:) = SPREAD( ZOMG(:,JK), DIM=2, NCOPIES=INCH1 )
           ZWORK1(:,:) = SIGN( 1., ZWORK3(:,:) )
           ZWORK2(:,:) = 0.5 * ( 1. + ZWORK1(:,:) )
           ZWORK1(:,:) = 0.5 * ( 1. - ZWORK1(:,:) )
@@ -224,7 +224,12 @@ DO JSTEP = 1, KFTSTEPS ! Enter the fractional time step loop
                       ZCH1MFIN(:,JK,JN) + PUDR(:,JK) * ZUCH1(:,JK,JN) +       &
                       PDDR(:,JK) * ZDCH1(:,JK,JN) - ZCH1MFOUT(:,JK,JN) -      &
                       ( PUER(:,JK) + PDER(:,JK) ) * PCH1(:,JK,JN)    )
-         IF(JN < NSV_LGBEG .OR. JN>NSV_LGEND-1) PCH1C(:,JK,JN) = MAX( 0., PCH1C(:,JK,JN) )
+         IF(JN < NSV_LGBEG .OR. JN>NSV_LGEND-1) THEN
+           PCH1C(:,JK,JN) = MAX( 0., PCH1C(:,JK,JN) )
+         ELSE
+           ! no tendency for horizontal Lagrangian variables
+           PCH1C(:,JK,JN) = PCH1(:,JK,JN)
+         END IF
        END DO
       END DO
 !

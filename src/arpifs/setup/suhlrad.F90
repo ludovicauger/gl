@@ -1,3 +1,5 @@
+! Library:phys $Id: suhlrad.F90 5126 2007-05-11 16:21:54Z towil $
+!
 !options xopt(noeval)
 subroutine suhlrad
 
@@ -27,10 +29,10 @@ subroutine suhlrad
 !     Modifications:
 !     --------------
 !     Feb-1994 Modified by Laura Rontu and Bent H.Sass
-!lrcf Aug-1998 Modified by Carl Fortelius and Laura Rontu
-!lrkw Dec-1998 Modified by Laura Rontu and Klaus Wyser
-!lrpr Oct-2000 Modified by Laura Rontu and Petri Raisanen
-!gklr Jun-2002 Modified by Colin Jones and Laura Rontu
+!     Aug-1998 Modified by Carl Fortelius and Laura Rontu
+!     Dec-1998 Modified by Laura Rontu and Klaus Wyser
+!     Oct-2000 Modified by Laura Rontu and Petri Raisanen
+!     Jun-2002 Modified by Colin Jones and Laura Rontu
 
 !     02-Jun-2005 S.Niemela     Original version for ARPEGE/IFS/ALADIN.      
 !                            a) minc,secc not used --> removed
@@ -44,7 +46,7 @@ subroutine suhlrad
 !                              are moved to HLRADIA. 
 
 !     03-Oct-2005 S.Niemela a) Initialization of "sa", "cosd" and 
-!                              "sind" removed. In HIRLAM, use SOLAR.
+!                              "sind" removed. In HIRLAM, use HLSOLAR.
 !                              In Aladin, take from YOMRIP,YOMPHYS3. 
 !                              monthc, dayc and ceqt removed.
 !                           b) Some parameters not used by HLRADIA.
@@ -79,8 +81,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     Declaration of working variables
 !
 
-REAL(KIND=JPRB) :: zgravi,zpref,zincr,&
- &                 x,zco2
+REAL(KIND=JPRB) :: zgravi,zpref,zincr,x,zco2
 
 INTEGER(KIND=JPIM), PARAMETER :: mtabm = 5000
 INTEGER(KIND=JPIM) :: j
@@ -89,15 +90,16 @@ INTEGER(KIND=JPIM) :: j
 !sn NAMELIST NOT YET IMPLEMENTED!
 !
 
-if (lhook) call dr_hook('suhlrad',0,zhook_handle)
-
+      if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 
 !     Constants used in longwave radiation.
 !     =====================================
 !
+!     -------------------------------------------------------
 !     Minimum water path length "cqpmin"
 !     -------------------------------------------------------
       cqpmin=2.E-5_JPRB
+
 !     -------------------------------------------------------
 !     Scaling factor "cpat" involved in calculating water
 !     path in cm of precipitable water.
@@ -105,13 +107,12 @@ if (lhook) call dr_hook('suhlrad',0,zhook_handle)
       zgravi=gravit
       zpref=101300._JPRB
       cpat=1._JPRB/( zgravi*zpref*10._JPRB )
-!     -------------------------------------------------------
 
+!     -------------------------------------------------------
 !     emissivity constants
 !     -------------------------------------------------------
       cfrac1=1.0_JPRB
       cfrac2=2.0E4_JPRB
-!     -------------------------------------------------------
 
 !     -------------------------------------------------------
 !     Emission constants "csur1,csur2,csur3" for surface flux
@@ -119,12 +120,10 @@ if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 !     tuned by B.H.Sass 30/3 1993 to produce improved downward
 !     radiative flux in the atmosphere.
 !     "csur2" not use anymore.
-
-!      csur1 = 13._JPRB
-!MtR991203 (pr)
-!lrtest      csur1 = 15._JPRB
+!     -------------------------------------------------------
       csur1 = 8._JPRB
       csur3=1.00_JPRB
+
 !     -------------------------------------------------------
 !     conversion factor "ckilgr" from kilo to gram.
 !     -------------------------------------------------------
@@ -135,7 +134,7 @@ if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 !     =======================================================
 
       csac=1.E-9_JPRB
-!
+
       cosmin=0.00001_JPRB
       cpatsh=0.05_JPRB
 
@@ -153,37 +152,33 @@ if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 
       ntabm=mtabm
       zincr=0.01_JPRB
-!
 
       IF (.NOT. ALLOCATED(shtab)) ALLOCATE(shtab(ntabm))
 
       DO j=1,ntabm
-!
         shtab(j)=( REAL(j)*0.5_JPRB*zincr )**(-cbbhum)
-!
       ENDDO
-!
+
       caak=1.20_JPRB
       cask=1.25_JPRB
       cpf=2500._JPRB
-!bhs990521-b
+
 !     correct coefficient associated with cooling
 !     rate below clouds, to get better agreement
 !     with reference comparisons for thick cirrus clouds.
-!     cpc=4.0E4
-!
+
       cpc=7.0E4_JPRB
-!bhs990521-e
       cpsref=100000._JPRB
       cdpsur=2500._JPRB
       crefrad=1.66_JPRB
-!     ---------------------------------------------------------
-!lrpr990328-begin Constants and coefficients for the modified
-!lrpr             computation of longwave clear-sky emissivities
 
-!    -------------------------------------------
-!    Carbon dioxide volume and mass mixing ratio
-!    -------------------------------------------
+!     ---------------------------------------------------------
+!     Constants and coefficients for the modified
+!     computation of longwave clear-sky emissivities
+
+!     -------------------------------------------
+!     Carbon dioxide volume and mass mixing ratio
+!     -------------------------------------------
 !      zco2 = 882.5e-6_JPRB   ! CO2 Hadley fakt=2.5
 !      zco2 = 706.e-6_JPRB ! CO2 ECHAM, ERA  fakt=2.0
       zco2 = 353.e-6_JPRB ! cntr Hadley, ECHAM, ERA
@@ -251,28 +246,23 @@ if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 !     ---------------------------------------------------------------
       cemadd = 0.12_JPRB
 
-!lrpr990328-end
-! lrkw
 !     ---------------------------------------------------------
-!  definitions needed for effective radius parameterization
-!
-        cmmy=1.0E+06_JPRB
-        remn=4._JPRB
-        creland=9.528e-5_JPRB
-        cresea= 1.434e-4_JPRB
-        b10a = 1.55e-4_JPRB
-        b10b = 8.18e-3_JPRB
-        b11 = 1.29_JPRB
-        b12 = 0.545_JPRB
-        b13a = 7.00_JPRB
-        b13b = -4.75_JPRB
-        b14 = 8.30e-2_JPRB
-        a1=0.522_JPRB
-        a2=-4.551_JPRB
-        a3=4.115_JPRB
-!
-!**********************************************************************
-! lrkw
-!
-if (lhook) call dr_hook('suhlrad',1,zhook_handle)
+!     Definitions needed for effective radius parameterization
+!     ---------------------------------------------------------
+      cmmy=1.0E+06_JPRB
+      remn=4._JPRB
+      creland=9.528e-5_JPRB
+      cresea= 1.434e-4_JPRB
+      b10a = 1.55e-4_JPRB
+      b10b = 8.18e-3_JPRB
+      b11 = 1.29_JPRB
+      b12 = 0.545_JPRB
+      b13a = 7.00_JPRB
+      b13b = -4.75_JPRB
+      b14 = 8.30e-2_JPRB
+      a1=0.522_JPRB
+      a2=-4.551_JPRB
+      a3=4.115_JPRB
+
+      if (lhook) call dr_hook('suhlrad',1,zhook_handle)
 end subroutine suhlrad

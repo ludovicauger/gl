@@ -576,12 +576,12 @@ NSCAT2SQ =   2
 MSQBYCTP(NSCAT2)=NSCAT2SQ
 CCMOCTP(NSCAT2)='ERS Scatterometer               '
 
-!*          1.9.3  SCATTEROMETER 3 (Obsolete)
+!*          1.9.3  SCATTEROMETER 3
 
-NSCAT3   = 511
+NSCAT3   = 139
 NSCAT3SQ =   3
 MSQBYCTP(NSCAT3)=NSCAT3SQ
-CCMOCTP(NSCAT3)='Scatterometer 3 (old)           '
+CCMOCTP(NSCAT3)='ASCAT Scatterometer             '
 
 !*          1.9.4  SCATTEROMETER 4
 

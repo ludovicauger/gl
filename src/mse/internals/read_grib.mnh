@@ -92,7 +92,7 @@ REAL,    DIMENSION (2)             :: ZSEC3     !  | real values of section 3
 INTEGER, DIMENSION (512)           :: ISEC4     ! Grib section 4 : field datas
 REAL,    DIMENSION (JPACK*4)       :: ZSEC4     !  | real values of section 4
 INTEGER                            :: IRET      ! Return code from subroutines
-INTEGER                            :: IUNIT     ! Unit number attached to the file
+INTEGER,DIMENSION(8)               :: IUNIT     ! Unit number attached to the file
 INTEGER,DIMENSION(JPACK)           :: IBUFFER   ! Input buffer
 INTEGER                            :: IDUMMY    ! Dummy variable (not used)
 !
@@ -129,6 +129,8 @@ IFOUND = 0
 ISEC1(:) = 0
 ISEC2(:) = 0
 ZSEC2(:) = 0.
+ISEC3(:) = 0
+ZSEC3(:) = 0.
 DO WHILE (IFOUND < 4)
   IFOUND = 0
   ! GRIBEX library function - read grib data from a file

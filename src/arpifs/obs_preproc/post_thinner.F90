@@ -57,6 +57,7 @@ SUBROUTINE POST_THINNER(KLEN,CD_MODE,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Dethof      05-Aug-2004 CY28 introduce thinning for REO3 data
 !     14/07/2006  Niels Bormann   ECMWF   Move HIRS cloud detection to HRETR 
+!     06/03/2007  Paul Poli         MF    introduce thinning for GPSRO
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -127,6 +128,8 @@ ELSEIF(CD_MODE == 'SATAM') THEN
 ELSEIF(CD_MODE == 'SCATT') THEN
 ! Do nothing
 ELSEIF(CD_MODE == 'REO3') THEN
+! Do nothing
+ELSEIF(CD_MODE == 'GPSRO') THEN
 ! Do nothing
 ELSE
   WRITE(NULERR,'(''BAD THINNING MODE IN POST_THINNER '',A5)') CD_MODE

@@ -75,17 +75,8 @@ LOGICAL,              INTENT(IN)  :: OECOCLIMAP  ! flag to use ecoclimap
 !
 INTEGER :: IRESP
 INTEGER :: ILUOUT
-INTEGER :: INI     ! total 1D dimension (input grid)
 INTEGER :: IL      ! total 1D dimension (output grid, total surface)
 INTEGER :: ILU     ! total 1D dimension (output grid, ISBA points only)
-INTEGER :: JLAYER  ! loop counter on soil layers
-INTEGER :: IGRID_PAR
-CHARACTER(LEN=10)           :: YGRID
-REAL, DIMENSION(:), POINTER :: ZGRID_PAR
-CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
-REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOVER    ! cover  on all surface points
-LOGICAL, DIMENSION(:),ALLOCATABLE :: GCOVER    ! list of existing cover
-REAL, DIMENSION(:), ALLOCATABLE   :: ZZS       ! zs     on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZAOSIP    ! A/S i+ on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZAOSIM    ! A/S i- on all surface points
 REAL, DIMENSION(:), ALLOCATABLE   :: ZAOSJP    ! A/S j+ on all surface points

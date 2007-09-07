@@ -29,11 +29,13 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, LSURF_BUDGET, LCOEF,                      &
+USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, L2M_MIN_ZS, LSURF_BUDGET,                 &
+                                LRAD_BUDGET, LCOEF,                            &
                                 XAVG_RN, XAVG_H, XAVG_LE, XAVG_GFLUX,          &
                                 XAVG_RI, XAVG_CD, XAVG_CH, XAVG_CE,            &
                                 XAVG_T2M, XAVG_Q2M, XAVG_HU2M,                 &
                                 XAVG_ZON10M, XAVG_MER10M, XAVG_Z0, XAVG_Z0H,   &
+                                XAVG_T2M_MIN_ZS,XAVG_Q2M_MIN_ZS,XAVG_HU2M_MIN_ZS, &
                                 XDIAG_UREF, XDIAG_ZREF,                        &
                                 XAVG_SWD, XAVG_SWU, XAVG_SWBD, XAVG_SWBU,      &
                                 XAVG_LWD, XAVG_LWU, XAVG_FMU, XAVG_FMV
@@ -105,6 +107,23 @@ YCOMMENT='X_Y_'//YRECFM//' (M/S)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_MER10M(:),IRESP,HCOMMENT=YCOMMENT)
 !
+IF (L2M_MIN_ZS) THEN
+  YRECFM='T2M_MIN_ZS'
+  YCOMMENT='X_Y_'//YRECFM//' (K)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_T2M_MIN_ZS(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  YRECFM='Q2M_MIN_ZS'
+  YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_Q2M_MIN_ZS(:),IRESP,HCOMMENT=YCOMMENT)
+  !
+  YRECFM='HU2M_MIN_ZS'
+  YCOMMENT='X_Y_'//YRECFM//' (KG/KG)'
+  !
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_HU2M_MIN_ZS(:),IRESP,HCOMMENT=YCOMMENT)
+END IF
+!
 END IF
 !
 !*       3.     Energy fluxes :
@@ -152,20 +171,24 @@ YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
 !
 CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_LWU(:),IRESP,HCOMMENT=YCOMMENT)
 !
-DO JSW=1, SIZE(XAVG_SWBD,2)
-   YNUM=ACHAR(48+JSW)
-   !
-   YRECFM='SWD_'//YNUM
-   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-   !
-   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBD(:,JSW),IRESP,HCOMMENT=YCOMMENT)
-   !
-   YRECFM='SWU_'//YNUM
-   YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
-   !
-   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBU(:,JSW),IRESP,HCOMMENT=YCOMMENT)
-   !
-ENDDO
+IF (LRAD_BUDGET) THEN
+!        
+   DO JSW=1, SIZE(XAVG_SWBD,2)
+      YNUM=ACHAR(48+JSW)
+      !
+      YRECFM='SWD_'//YNUM
+      YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+      !
+      CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBD(:,JSW),IRESP,HCOMMENT=YCOMMENT)
+      !
+      YRECFM='SWU_'//YNUM
+      YCOMMENT='X_Y_'//YRECFM//' (W/m2)'
+      !
+      CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWBU(:,JSW),IRESP,HCOMMENT=YCOMMENT)
+      !
+   ENDDO
+!
+ENDIF
 !
 YRECFM='FMU'
 YCOMMENT='X_Y_'//YRECFM//' (kg/ms2)'

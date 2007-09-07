@@ -644,7 +644,7 @@ END INTERFACE
 
     end if
 
-    if( subtype == 122 ) then
+    if( subtype == 122 .or. subtype == 139 ) then
 
 !-- Get scatt
 !   --------------
@@ -1100,10 +1100,10 @@ END INTERFACE
 
            case(  122 )
 
-!            wind scatterometer
+!            ERS scatterometer
 !            ------------------
 
-             print*,'Wind scat processing ------> ', subtype
+             print*,'ERS scat processing ------> ', subtype
 
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
@@ -1124,10 +1124,10 @@ END INTERFACE
 
            case(  137 )
 
-!            qscat
-!            ------------------
+!            QuikSCAT scatterometer
+!            ----------------------
 
-             print*,'QSCA processing ------> ', subtype
+             print*,'QSCAT processing ------> ', subtype
 
              if(summary) then
                 call odb2bufr_summary(iunit1,ierr)
@@ -1144,6 +1144,30 @@ END INTERFACE
              if(dep) then
                 call odb2bufr_dep_137(iunit4,ierr)
              end if
+
+           case(  139 )
+
+!            ASCAT scatterometer
+!            -------------------
+
+             print*,'ASCAT processing ------> ', subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_139(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_139(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_139(iunit4,ierr)
+             end if
+
 
            case(  250 )
 
@@ -1201,7 +1225,7 @@ END INTERFACE
         if (allocated(atovs_pred)) deallocate(atovs_pred)
     end if
 
-    if( subtype == 122 ) then
+    if( subtype == 122 .or. subtype == 139 ) then
         if (allocated(scatt)) deallocate(scatt)
         if (allocated(scatt_body)) deallocate(scatt_body)
     end if

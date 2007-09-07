@@ -8,7 +8,8 @@
                                 KCLTOP, KCLBAS, PPRLFLX, PPRSFLX,              &
                                 PUMF, PDMF, PCAPE,                             &
                                 OCH1CONV, KCH1, PCH1, PCH1TEN,                 &
-                                OUSECHEM, OCH_CONV_SCAV, PRHODREF              )
+                                OUSECHEM, OCH_CONV_SCAV, OCH_CONV_LINOX,       &
+                                ODUST, OSALT, PRHODREF, PIC_RATE, PCG_RATE     )
 !   ############################################################################
 !
 !!**** Monitor routine to compute all convective tendencies by calls
@@ -92,6 +93,7 @@
 !!         "        12/12/00 add conservation correction
 !!      C. Mari     13/02/01 add scavenging of chemical species in updraft
 !!     P. Jabouille 02/07/01 case of lagragian variables
+!!     P. Tulet     02/03/05 update for dust
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -100,7 +102,11 @@
 USE MODD_CST
 USE MODD_CONVPAREXT
 USE MODD_CONVPAR
-USE MODD_NSV,       ONLY : NSV_LGBEG,NSV_LGEND
+USE MODD_NSV,       ONLY : NSV_LGBEG,NSV_LGEND, &
+                           NSV_CHEMBEG,NSV_CHEMEND, &
+                           NSV_LNOXBEG
+USE MODD_CH_M9,           ONLY : CNAMES
+USE MODI_CH_CONVECT_LINOX
 !
 !
 IMPLICIT NONE
@@ -145,7 +151,7 @@ REAL, DIMENSION(KLON),      INTENT(IN) :: PTIMEC   ! value of convective adjustm
 INTEGER, DIMENSION(KLON),   INTENT(INOUT):: KCOUNT ! convective counter (recompute
                                                    ! tendency or keep it)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PTTEN  ! convective temperature
-						   ! tendency (K/s)
+                                                   ! tendency (K/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PRVTEN ! convective r_v tendency (1/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PRCTEN ! convective r_c tendency (1/s)
 REAL, DIMENSION(KLON,KLEV), INTENT(INOUT):: PRITEN ! convective r_i tendency (1/s)
@@ -169,7 +175,12 @@ REAL, DIMENSION(KLON,KLEV,KCH1), INTENT(IN) :: PCH1! grid scale chemical species
 REAL, DIMENSION(KLON,KLEV,KCH1), INTENT(INOUT):: PCH1TEN! species conv. tendency (1/s)
 LOGICAL,                    INTENT(IN) :: OUSECHEM      ! flag for chemistry 
 LOGICAL,                    INTENT(IN) :: OCH_CONV_SCAV !  & scavenging
+LOGICAL,                    INTENT(IN) :: OCH_CONV_LINOX ! & LiNOx
+LOGICAL,                    INTENT(IN) :: ODUST         ! flag for dust
+LOGICAL,                    INTENT(IN) :: OSALT         ! flag for sea salt
 REAL, DIMENSION(KLON,KLEV), INTENT(IN) :: PRHODREF      ! grid scale density
+REAL, DIMENSION(KLON), INTENT(INOUT) :: PIC_RATE ! IC lightning frequency
+REAL, DIMENSION(KLON), INTENT(INOUT) :: PCG_RATE ! CG lightning frequency
 !
 !
 !*       0.2   Declarations of local fixed memory variables :
@@ -300,6 +311,11 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE:: ZCH1    ! grid scale chemical specy (kg/kg
 REAL, DIMENSION(:,:,:), ALLOCATABLE:: ZCH1C   ! conv. adjust. chemical specy 1
 REAL, DIMENSION(:,:),   ALLOCATABLE:: ZWORK3  ! work array 
 LOGICAL, DIMENSION(:,:,:),ALLOCATABLE::GTRIG4 ! logical mask
+INTEGER                            :: JN_NO   ! index of NO compound in PCH1
+REAL, DIMENSION(:,:),ALLOCATABLE   :: ZWORK4, ZWORK4C
+                                         ! LiNOx conc. and tendency
+REAL, DIMENSION(:,:),ALLOCATABLE   :: ZZZ, ZRHODREF
+REAL, DIMENSION(:),ALLOCATABLE     :: ZIC_RATE,ZCG_RATE
 !
 !-------------------------------------------------------------------------------
 !
@@ -961,30 +977,87 @@ IF ( ICONV1 > 0 )  THEN
     ALLOCATE( ZCH1C(ICONV,IKS,KCH1) )   ; ZCH1C = 0.0
     ALLOCATE( ZWORK3(ICONV,KCH1) )
 !
+    ALLOCATE( ZRHODREF(ICONV,IKS) )
+    ZRHODREF=0.
+    IF ( OCH_CONV_LINOX ) THEN
+      ALLOCATE( ZZZ(ICONV,IKS) )
+      ALLOCATE( ZIC_RATE(ICONV) )
+      ALLOCATE( ZCG_RATE(ICONV) )
+      ALLOCATE( ZWORK4(ICONV,IKS) )
+      ALLOCATE( ZWORK4C(ICONV,IKS) )
+      ZZZ=0.
+      ZIC_RATE=0.
+      ZCG_RATE=0.
+      ZWORK4=0.
+      ZWORK4C=0.
+    END IF
+!
     DO JK = IKB, IKE
     DO JI = 1, ICONV
       JL = IJINDEX(JI)
       ZCH1(JI,JK,:) = PCH1(JL,JK,:)
+      ZRHODREF(JI,JK)=PRHODREF(JL,JK)
     END DO
     END DO
 !
-    IF (OUSECHEM .AND. OCH_CONV_SCAV) THEN
+    JN_NO = 0
+    IF ( OCH_CONV_LINOX ) THEN
+      DO JK = IKB, IKE
+      DO JI = 1, ICONV
+        JL = IJINDEX(JI)
+        ZZZ(JI,JK)=PZZ(JL,JK)
+        ZIC_RATE(JI)=PIC_RATE(JL)
+        ZCG_RATE(JI)=PCG_RATE(JL)
+      END DO
+      END DO
+      IF (OUSECHEM) THEN
+        DO JN = NSV_CHEMBEG,NSV_CHEMEND
+          IF (CNAMES(JN-NSV_CHEMBEG+1)=='NO') JN_NO = JN
+        END DO
+      ELSE
+        JN_NO = NSV_LNOXBEG
+      ENDIF
+      ZWORK4(:,:) = ZCH1(:,:,JN_NO)
+! ***  for AROME *****
+!      CALL CH_CONVECT_LINOX( ICONV, KLEV, ZWORK4, ZWORK4C,        &
+!                             IDPL, IPBL, ILCL, ICTL, ILFS, IDBL,  &
+!                             ZUMF, ZUER, ZUDR, ZDMF, ZDER, ZDDR,  &
+!                             ZTIMEC, ZDXDY, ZMIXF, ZLMASS, ZWSUB, &
+!                             IFTSTEPS, ZUTT, ZRHODREF,            &
+!                             OUSECHEM, ZZZ, ZIC_RATE, ZCG_RATE    )
+      DO JI = 1, ICONV
+        JL = IJINDEX(JI)
+        PIC_RATE(JL)=ZIC_RATE(JI)
+        PCG_RATE(JL)=ZCG_RATE(JI)
+      ENDDO
+    ENDIF
 !
+    IF ((OUSECHEM .AND. OCH_CONV_SCAV).OR.(ODUST .AND.  OCH_CONV_SCAV).OR.&
+        (OSALT .AND.  OCH_CONV_SCAV)  ) THEN
+! 
       CALL CH_CONVECT_SCAVENGING( ICONV, KLEV, KCH1, ZCH1, ZCH1C,      &
                                   IDPL, IPBL, ILCL, ICTL, ILFS, IDBL,  &
                                   ZUMF, ZUER, ZUDR, ZDMF, ZDER, ZDDR,  &
                                   ZTIMEC, ZDXDY, ZMIXF, ZLMASS, ZWSUB, &
                                   IFTSTEPS,                            &
                                   ZURC, ZURR, ZURI, ZURS, ZUTT, ZPRES, &
-                                  PRHODREF                             )
+                                  ZRHODREF                             )
+!
+      IF (OCH_CONV_LINOX) THEN
+        ZCH1C(:,:,JN_NO) = ZWORK4C(:,:)
+      ENDIF
 !    no conservation correction for scavenging
-      DO JN = 1, KCH1
-      DO JK = IKB, IKE
-      DO JI = 1, ICONV
+     DO JI = 1, ICONV
         JL = IJINDEX(JI)
-        PCH1TEN(JL,JK,JN) = ( ZCH1C(JI,JK,JN)- ZCH1(JI,JK,JN) ) / ZTIMEC(JI)
-      END DO
-      END DO
+        IF ( ZTPR(JI) > 0. ) THEN
+          DO JK = IKB, IKE
+            PCH1TEN(JL,JK,:) = (ZCH1C(JI,JK,:)- ZCH1(JI,JK,:)) /ZTIMEC(JI)
+          END DO
+        ELSE
+          DO JK = IKB, IKE
+            PCH1TEN(JL,JK,:) = 0.
+          END DO
+        ENDIF
       END DO
 
 !
@@ -996,6 +1069,10 @@ IF ( ICONV1 > 0 )  THEN
                                    ZTIMEC, ZDXDY, ZMIXF, ZLMASS, ZWSUB, &
                                    IFTSTEPS )
 !
+      IF (OCH_CONV_LINOX) THEN
+        ZCH1C(:,:,JN_NO) = ZWORK4C(:,:)
+      ENDIF
+!
 !*           8.8    Apply conservation correction
 !                   -----------------------------
 !
@@ -1003,7 +1080,8 @@ IF ( ICONV1 > 0 )  THEN
 !
       JKM = MAXVAL( ICTL(:) )
       DO JN = 1, KCH1
-        IF(JN < NSV_LGBEG .OR. JN>NSV_LGEND-1) THEN ! no correction for lagrangian variables
+        IF((JN < NSV_LGBEG .OR. JN>NSV_LGEND-1) .AND. JN .NE. JN_NO ) THEN 
+          ! no correction for Lagrangian and LiNOx variables
           ZWORK3(:,JN) = 0.
           ZWORK2(:)    = 0.
           DO JK = IKB+1, JKM
@@ -1021,18 +1099,24 @@ IF ( ICONV1 > 0 )  THEN
           DO JI = 1, ICONV
             IF ( ZTPR(JI) > 0. .AND. JK <= ICTL(JI) ) THEN
               ZCH1C(JI,JK,JN) = ZCH1C(JI,JK,JN) -       &
-	            ZWORK3(JI,JN)*ABS(ZCH1C(JI,JK,JN))/MAX(1.E-30,ZWORK2(JI))
+              ZWORK3(JI,JN)*ABS(ZCH1C(JI,JK,JN))/MAX(1.E-30,ZWORK2(JI))
                 ! ZCH1C(JI,JK,JN) = MAX( ZCH1C(JI,JK,JN), -ZCH1(JI,JK,JN)/ZTIMEC(JI) )
             END IF
           END DO
           END DO
         END IF
 !
-        DO JK = IKB, IKE
         DO JI = 1, ICONV
           JL = IJINDEX(JI)
-          PCH1TEN(JL,JK,JN) = (ZCH1C(JI,JK,JN)-ZCH1(JI,JK,JN) ) / ZTIMEC(JI)
-        END DO
+          IF ( ZTPR(JI) > 0. ) THEN
+            DO JK = IKB, IKE
+              PCH1TEN(JL,JK,JN) = (ZCH1C(JI,JK,JN)-ZCH1(JI,JK,JN) ) /ZTIMEC(JI)
+            END DO
+          ELSE
+            DO JK = IKB, IKE
+              PCH1TEN(JL,JK,JN) = 0.
+            END DO
+          ENDIF
         END DO
       END DO
     END IF
@@ -1096,6 +1180,14 @@ IF ( ICONV1 > 0 )  THEN
     DEALLOCATE( ZCH1 )
     DEALLOCATE( ZCH1C )
     DEALLOCATE( ZWORK3 )
+    DEALLOCATE( ZRHODREF )
+    IF ( OCH_CONV_LINOX ) THEN
+      DEALLOCATE( ZZZ )
+      DEALLOCATE( ZIC_RATE )
+      DEALLOCATE( ZCG_RATE )
+      DEALLOCATE( ZWORK4 )
+      DEALLOCATE( ZWORK4C )
+    END IF
   END IF
 !
 ENDIF

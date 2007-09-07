@@ -1,70 +1,20 @@
-!c Library:phys $RCSfile: RADIA.f,v $, $Revision: 1.15 $
-!c checked in by $Author: LauraRontu $ at $Date: 2004/09/20 07:15:04 $
-!c $State: Exp $, $Locker:  $
-!c $Log: RADIA.f,v $
-!c Revision 1.15  2004/09/20 07:15:04  LauraRontu
-!c (HIRLAM version 6.3.4)
-!c fice definition back to COMCONDS.inc prbice
-!c
-!c Revision 1.14  2004/06/28 07:33:10  ColinJones
-!c (HIRLAM version 6.3.3)
-!c fice now calculated as a quadratic function of temperature
-!c
-!c Revision 1.13  2004/03/29 08:18:48  LauraRontu
-!c (HIRLAM version 6.2.4)
-!c Parameter list and several modifications of physical processes
-!c
-!c Revision 1.12  2002/01/14 08:10:53  BNavascues
-!c (HIRLAM version 5.1.3)
-!c Mod to the averaged skin temperature for ISBA implementation
-!c
-!c Revision 1.11  2001/09/24 10:29:33  CFortelius
-!c (HIRLAM version 5.0.6)
-!c correction to long-wave fluxes slwnet and tlwnet, no impact on temp
-!c
-!c Revision 1.10  2000/11/13 08:40:00  RayMcGrath
-!c Delete redundant zabs1 calculations
-!c
-!c Revision 1.9  2000/05/22 07:04:04  LauraRontu
-!c Including the effective droplet radius and ice phase into radiation
-!c
-!c Revision 1.8  1999/12/06 09:14:11  GerardCats
-!c remove tabs
-!c
-!c Revision 1.7  1999/11/15 08:24:13  XiaohuaYang
-!c Remove unbelievable optimalisation
-!c
-!c Revision 1.6  1999/09/13 10:11:38  LauraRontu
-!c initialization of fluxes (missing loops added)
-!c
-!c Revision 1.5  1999/08/30 12:15:31  LauraRontu
-!c calculation and output of radiation fluxes at sfc and TOA from RADIA
-!c
-!c Revision 1.4  1998/12/03 10:45:05  rontu
-!c Diagnostic variables calculation by Carl Fortelius and Laura Rontu,
-!c Oct 1998.
-!c
-!c Revision 1.3  1998/06/25 07:55:03  GerardCats
-!c Replace the logical `lsund' by `locw' for naming consistency
-!c
-!c Revision 1.2  1997/04/07 10:17:35  GerardCats
-!c Remove Convex options: Now in makefile.CONVEX
-!c
-!c Revision 1.1  1996/10/16 15:08:33  GCats
-!c Created from phys.apl, HIRLAM version 2.5.8, by Gerard Cats
-!c
+! Library:phys $Id: hlradia.F90 5126 2007-05-11 16:21:54Z towil $
+!
 #ifdef CRAY
 !FPP$ NOCONCUR R
 !FPP$ NOVECTOR R
 #endif
-!OPTIONS XOPT(NOEVAL)
+!options xopt(noeval)
+!
 SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
-     &               hybh   , scos   , albedo , emsurf , frland , &
-     &               tsk    , t      , q      , clq    , cice   , &
-     &               pf     , ph     , dpf    , totcov , lstat  , &
+     &               hybh   , sa     , scos   , albedo , emsurf , &
+     &               frland , tsk    , t      , q      , clq    , &
+     &               cice   , pf     , ph     , dpf    , totcov , &
+     &               lstat  , &
 !    -- INPUT/OUTPUT --
      &               strad  , stdrad , stclo  , stdclo , slwdn  ,  &
 !    -- OUTPUT --
+     &               sswdf,                                        & 
      &               sswdn  , slwnet , sswnet , tswdn  , tlwnet ,  &
      &               tswnet , lwnet  , swnet  , dtdt   , salbcor)
 
@@ -106,6 +56,8 @@ SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
 !                                  half levels.
 !     totcov          input        Fractional cloud cover for each
 !                                  model layer
+!     sa              input        Solar radiative flux on top of the atmosphere
+!                                  as a funtion of day of the year (Wm-2)
 !     scos            input        Cosine of solar zenith angle.
 
 !     ----------------------------------------------------------------
@@ -125,6 +77,7 @@ SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
 !     sswnet          output       Net surface shortwave radiation
 !     slwnet          output       Net surface longwave radiation
 !     sswdn           output       Downwelling sfc shortwave radiation
+!     sswdf           output       Downwelling sfc shortwave diffuse radiation
 !     slwdn           in-/output   Downwelling sfc longwave radiation
 !     tswnet          output       Net t.o.a shortwave radiation
 !     tlwnet          output       Net t.o.a longwave radiation
@@ -196,11 +149,9 @@ SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
 !pr   eco2   work array   Emissivity for carbon dioxide
 !gjlr lwdncl work array   LW flux below cloud
 
-!sn-b 28-Sep-2005
 !     fabso3(1:NLEV) work Prescribe the vertical distribution 
 !                         of ozone shortwave absorption
 !     cadd(1:NLEV)   work Tuning factor for longwave cooling.
-!sn-e 28-Sep-2005
 
 !     Externals:
 !     ----------
@@ -278,7 +229,7 @@ SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
 !     -----------------------------------------------------------------------------
 
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM , JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YHLCONST  ,ONLY : RAIR, CPAIR, GRAVIT, STEBOL
@@ -294,7 +245,7 @@ USE YHLRAD    ,ONLY : NTABM, CQPMIN, CPAT, CKILGR,     &
  &             CA1, CA2, CA3, CA4, CA5, CB1, CB2, CB3, &
  &             CB4, CB5, CEMADD, CMMY, REMN, CRELAND,  &
  &             CRESEA, B10A, B10B, B11, B12, B13A,     &
- &             B13B, B14, A1, A2, A3, SA
+ &             B13B, B14, A1, A2, A3, CDEGR
 
 IMPLICIT NONE
 
@@ -307,6 +258,7 @@ INTEGER(KIND=JPIM), INTENT(IN)    :: kstop
 
 REAL(KIND=JPRB),    INTENT(IN)    :: hybf(nlev)
 REAL(KIND=JPRB),    INTENT(IN)    :: hybh(nlev+1)
+REAL(KIND=JPRB),    INTENT(IN)    :: sa
 REAL(KIND=JPRB),    INTENT(IN)    :: scos(nhor)
 REAL(KIND=JPRB),    INTENT(IN)    :: albedo(nhor)
 REAL(KIND=JPRB),    INTENT(IN)    :: emsurf(nhor)
@@ -329,6 +281,7 @@ REAL(KIND=JPRB),    INTENT(INOUT) :: stclo(nlev)
 REAL(KIND=JPRB),    INTENT(INOUT) :: stdclo(nlev)
 REAL(KIND=JPRB),    INTENT(INOUT) :: slwdn(nhor)
 REAL(KIND=JPRB),    INTENT(OUT)   :: sswdn(nhor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: sswdf(nhor)
 REAL(KIND=JPRB),    INTENT(OUT)   :: slwnet(nhor)
 REAL(KIND=JPRB),    INTENT(OUT)   :: sswnet(nhor)
 REAL(KIND=JPRB),    INTENT(OUT)   :: tswdn(nhor)
@@ -394,38 +347,27 @@ REAL(KIND=JPRB)    :: zgrrcp,zrgrav,zcdpr,zemc,zeps,zeps2,         &
      &     zusq,zrads,ztrad,ztdrad,ztclo,ztdclo,zdtdt,zcl,zt,zabc, &
      &     zefcov,zw1,zw2,zw3,zw4,zw5,zw6,zw7,zfls,zq,zabs2,       &
      &     zq1,zq2,zq3,zq4,zf1,zf2,zf3,zf4,zdif1,zdif3,zdif4,      &
-     &     zdtcle,ztrs,zrad,zsur,ztran,zcw1
+     &     zdtcle,ztrs,zrad,zsur,ztran,zcw1,zdf
 
 REAL(KIND=JPRB)    :: zrpath,zrbpath,zw8,zw9,zetmax,               &
      &                eline,eh2o,a,b,x,x0,cx,t3,u,ue,uc,           &
      &                zalbr,ztrf,zabf,zapr,zfl,zarfl,zden1,zden2
 
-!gj040203
 REAL(KIND=JPRB)    :: csur1_mod,csur1_coeff,csur1_wv(nhor),        &
      &                zzq(nhor,nlev)
-!gj040203
-!     ---------------------------------------------------------
+
 REAL(KIND=JPRB)    :: emice,emwat,frmod,tc,                        &
      &                wei, weisum, reqsum, rewsum
 
-
-!sn20050606-b
 REAL(KIND=JPRB)    :: zscos(nhor)
-!sn20050606-e
+REAL(KIND=JPRB)    :: fabso3(nlev)
+REAL(KIND=JPRB)    :: cadd(nlev)
+REAL(KIND=JPRB)    :: zcabs1
+REAL(KIND=JPRB)    :: zcabs2
 
-!sn-b 28-Sep-2005
-REAL(KIND=JPRB) :: fabso3(nlev)
-REAL(KIND=JPRB) :: cadd(nlev)
-REAL(KIND=JPRB) :: zcabs1
-REAL(KIND=JPRB) :: zcabs2
-!sn-e 28-Sep-2005
 !     =========================================================
-!
 
-!
 IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
-!
-
 
 !     ------------------------------
 !     definition of local constants.
@@ -444,16 +386,14 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
       nlevp1=nlev+1_JPIM
       nlevm1=nlev-1_JPIM
 
-!sn-b 28-Sep-2005
       zcabs1 = 0._JPRB
+
       DO jk=1,nlev
         jkp1=jk+1
+
 !       ------------------------------------------------------------------
 !       Tuning factor for longwave cooling (now vertically non-constant)
 !       ------------------------------------------------------------------
-
-!PR/MtR, 991012
-!        cadd(jk)=1.16E-6_JPRB*(6._JPRB*hybf(jk)-2._JPRB)
 
         cadd(jk)=1.5E-6_JPRB*(3._JPRB*hybf(jk)-1._JPRB)
 
@@ -468,7 +408,6 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zcabs1 = zcabs2
 
       ENDDO
-!sn-e 28-Sep-2005
 
 !     ==================
 !     Longwave radiation
@@ -498,40 +437,38 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 ! mid-point temperature is. The semi-empirical approxmn below is based
 ! on an assumption of a logarithmic temperature profile in the lowest
 ! half-layer with a roughness length of a few cm.
-!
+
         zt= (2._JPRB*t(jl,nlev) + tsk(jl))/3._JPRB
         bb(jl,nlevp1)=stebol*zt*zt*zt*zt
       ENDDO
-!
+
 !     -----------------------------------------------------------------
 !     Security check for negative humidity.
 !     -----------------------------------------------------------------
-!
+
       DO jk=1,nlev
         DO jl=kstart,kstop
-!
           zzq(jl,jk)=MAX(q(jl,jk),0._JPRB)
-!
         ENDDO
       ENDDO
+
 !     -----------------------------------------------------------------
 !     Atmospheric blackbody radiation "bb(jl,jk)" at model half levels.
 !     -----------------------------------------------------------------
+
       DO jk=2,nlev
         jkm1=jk-1
           DO jl=kstart,kstop
-!
             zt=t(jl,jkm1) +(t(jl,jk)-t(jl,jkm1))* &
      &                     dpf(jl,jkm1)/(dpf(jl,jk)+dpf(jl,jkm1)+zeps)
             bb(jl,jk)=stebol*zt*zt*zt*zt
-!
           ENDDO
       ENDDO
-!     ------------------------------------------------------------------
-!pr  The modification of LW clear-sky emisvities starts here (PR 990329)
-!pr ********************************************************************
 
-!pr Initializations
+!     ------------------------------------------------------------------
+!     The modification of LW clear-sky emisvities starts here
+!     ------------------------------------------------------------------
+
       DO jl=kstart,kstop
         qpath(jl,1) = 0._JPRB
         qepath(jl,1) = 0._JPRB
@@ -545,8 +482,8 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         jkm1=jk-1
         DO jl=kstart,kstop
 
-!pr Compute effective absorber amounts from the TOA downwards
-!pr qpath(jl,jk), qepath(jl,jk), and qcpath(jl.jk) are the path lengths
+! Compute effective absorber amounts from the TOA downwards
+! qpath(jl,jk), qepath(jl,jk), and qcpath(jl.jk) are the path lengths
 ! for H2O line absorption, H2O e-type continuum absorption and CO2
 ! absorption from the top of the atmosphere to the top of layer 'jk'.
 
@@ -559,26 +496,24 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &      *6.0202E+14_JPRB/(t3*t3+zeps)
           qcpath(jl,jk)= qcpath(jl,jkm1)+ cqco2* cx *t3/1.3824e+7_JPRB
 
-!pr Computation of individual layer emissivity for the the calculation
-!pr of 'dfrac(jl,jkm1)'.
+! Computation of individual layer emissivity for the the calculation
+! of 'dfrac(jl,jkm1)'.
 
           x = SQRT(SQRT(SQRT(zpath)))
           zemc=(x*x*x*x*(ceml1+x*(ceml2+x*(ceml3+x*ceml4))) &
      &          +cemadd) / (dpf(jl,jkm1)+zeps)
 
           dfrac(jl,jkm1) = cfrac1 / (cfrac1 +cfrac2*zemc)
-! cbhs050822-b
           zpath = max( zpath, cqpmin )
-! cbhs050822-e 
           qpath(jl,jk) = qpath(jl,jkm1) + zpath
         ENDDO
 
-!pr ********************************************************************
-!pr Computation of upward clear air emissivities (emiqu) from level JK
-! to TOA
-!pr ********************************************************************
+!     -----------------------------------------------------------------
+!     Computation of upward clear air emissivities (emiqu)
+!     from level JK to TOA
+!     -----------------------------------------------------------------
 
-!PR H2O e-type continuum
+! H2O e-type continuum
         DO jl=kstart,kstop
           ue= qepath(jl,jk)
           IF (ue < cpate) THEN
@@ -588,7 +523,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             econt(jl) = ceme1b+x*(ceme2b+x*(ceme3b+x*(ceme4b+x*ceme5b)))
           ENDIF
         ENDDO
-!PR CO2
+! CO2
         DO jl=kstart,kstop
           uc= qcpath(jl,jk)
           IF (uc < cpatc) THEN
@@ -601,31 +536,29 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         ENDDO
 
         DO JL=KSTART,KSTOP
-!PR H2O lines and p-type continuum
+! H2O lines and p-type continuum
           u = qpath(jl,jk)
           x0 = SQRT(SQRT(u))
           x = SQRT(x0)
           eline=x0*x0*(ceml1+x*(ceml2+x*(ceml3+x*ceml4)))
-!PR a and b are the "overlap factors" between water vapor line and
-!continuum
-!PR absorption, and between water vapor and CO2 absorption, respectively
+! a and b are the "overlap factors" between water vapor line and continuum
+! absorption, and between water vapor and CO2 absorption, respectively
           a=1._JPRB+x0*(ca1+x0*(ca2+x0*(ca3+x0*(ca4+x0*ca5))))
           b=1._JPRB+x0*(cb1+x0*(cb2+x0*(cb3+x0*(cb4+x0*cb5))))
-!PR Total emissivity for water vapor
+! Total emissivity for water vapor
           eh2o= eline +a*(1._JPRB-eline)*econt(jl)
-!PR Total clear air emissivity
+! Total clear air emissivity
           emiqu(jl,jk) = eh2o+b*(1._JPRB-eh2o)*eco2(jl)
         ENDDO
       ENDDO
 
-!************************************************************************
-!pr Computation of "downward" clear air emissivities (emiqb) between
-! level JK
-!pr and the surface
-!***********************************************************************
+!     -----------------------------------------------------------------
+!     Computation of "downward" clear air emissivities (emiqb) between
+!     level JK  and the surface
+!     -----------------------------------------------------------------
 
       DO jk=1,nlev
-!pr H2O e-type continuum
+! H2O e-type continuum
         DO jl=kstart,kstop
           ue= qepath(jl,nlevp1)-qepath(jl,jk)
           IF (ue < cpate) THEN
@@ -635,7 +568,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             econt(jl) = ceme1b+x*(ceme2b+x*(ceme3b+x*(ceme4b+x*ceme5b)))
           ENDIF
         ENDDO
-!pr CO2
+! CO2
         DO jl=kstart,kstop
           uc= qcpath(jl,nlevp1)-qcpath(jl,jk)
           IF (uc < cpatc) THEN
@@ -646,46 +579,42 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             eco2(jl) = cemc1b+x*(cemc2b+x*(cemc3b+x*cemc4b))
           ENDIF
         ENDDO
-!pr H2O lines and p-type continuum
+! H2O lines and p-type continuum
         DO jl = kstart,kstop
           u = qpath(jl,nlevp1)-qpath(jl,jk)
-!pr qbpath (the water vapor path length from the sfc upwards) is still
-!pr needed for shortwave calculations
+! qbpath (the water vapor path length from the sfc upwards) is still
+! needed for shortwave calculations
           qbpath(jl,jk) = u
           x0= SQRT(SQRT(u))
           x = SQRT(x0)
           eline=x0*x0*(ceml1+x*(ceml2+x*(ceml3+x*ceml4)))
-!PR a and b are the "overlap factors" between water vapor line and
-!continuum
-!PR absorption, and between water vapor and CO2 absorption, respectively
+! a and b are the "overlap factors" between water vapor line and continuum
+! absorption, and between water vapor and CO2 absorption, respectively
           a=1._JPRB+x0*(ca1+x0*(ca2+x0*(ca3+x0*(ca4+x0*ca5))))
           b=1._JPRB+x0*(cb1+x0*(cb2+x0*(cb3+x0*(cb4+x0*cb5))))
-!PR Total emissivity for water vapor
+! Total emissivity for water vapor
           eh2o= eline +a*(1._JPRB-eline)*econt(jl)
-!PR Total clear air emissivity
+! Total clear air emissivity
           emiqb(jl,jk) = eh2o+b*(1._JPRB-eh2o)*eco2(jl)
         ENDDO
       ENDDO
 
-!pr  *******************************************************************
-!pr  The modification of LW clear-sky emissivities ends here (PR 990329)
-!pr  *******************************************************************
 !     ------------------------------------------------------------------
 !     Estimate vertically integrated cloud water content "cwin(jl,jk)"
 !     ( g/m**2 ), the integral inside clouds, not grid box value. .
 !     Compute emissivity "zemc" of clouds and a reduced effective
 !     fractional cloud cover "efcov(jl,jk)"
 !     ------------------------------------------------------------------
-!
-!  initialize for layer 1, assuming there are no clouds
-!
-        DO jl=kstart,kstop
-           re(jl,1)=0._JPRB
-           resw(jl,1)=0._JPRB
-           cwin(jl,1)=0._JPRB
-           efcov(jl,1)=0._JPRB
-        ENDDO
-!
+
+!  Initialize for layer 1, assuming there are no clouds
+
+      DO jl=kstart,kstop
+         re(jl,1)=0._JPRB
+         resw(jl,1)=0._JPRB
+         cwin(jl,1)=0._JPRB
+         efcov(jl,1)=0._JPRB
+      ENDDO
+
       DO jk=1,nlev
         DO jl=kstart,kstop
           IF (totcov(jl,jk) > zeps) THEN
@@ -694,12 +623,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             zcw1=0._JPRB
           ENDIF
           cwin(jl,jk)=zrgrav*ckilgr*dpf(jl,jk)*zcw1
-!
-!  calculate the effective radius for water and ice
+
+!  Calculate the effective radius for water and ice
 !  relax the droplet number towards the background value at
 !  sigma=0.7, the background value is identical with the sea value
 !--------------------------------------------
-!
         frmod=frland(jl)*MAX(0._JPRB,(hybf(jk)-.7_JPRB)/.3_JPRB)
         rewat(jl,jk)=MAX(remn, cmmy*(creland*frmod+cresea*(1._JPRB-frmod)) &
      &                  *(zcw1*pf(jl,jk)/(rair*t(jl,jk)))**.33333333_JPRB)
@@ -712,15 +640,15 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         tc=MIN(-20._JPRB,t(jl,jk)-273._JPRB)
         reice(jl,jk)=.5_JPRB*(((.0012_JPRB*tc+.197_JPRB)*tc  &
      &               +12.42_JPRB)*tc+326.3_JPRB)
-!
+
 !  Emissivity is a function of effective radius, different for
 !  water and ice.
-!
+
         emwat=.0255_JPRB+.2855_JPRB*EXP(-.0890_JPRB*rewat(jl,jk))
         emice=.0202_JPRB+.2059_JPRB*EXP(-.0676_JPRB*reice(jl,jk))
         emc1(jl,jk)=(1._JPRB-fice(jl,jk))*emwat+fice(jl,jk)*emice
         zw1=emc1(jl,jk)*cwin(jl,jk)
-!
+
           IF (zw1 < 0.5_JPRB) THEN
              zemc=zw1
 !1.-MAX(1.-zw1,0.)
@@ -729,31 +657,27 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           ELSE
              zemc=1._JPRB
           ENDIF
-!
+
           efcov(jl,jk)=zemc*totcov(jl,jk)
-!
         ENDDO
       ENDDO
-!
+
 !     ---------------------------------------------------------------
 !     Determine maximum effective cloud cover "efcovu(jl,jk)"
 !     valid for layers above "jk" , and the associated layer
 !     number "icovu(jl,jk)".
 !     ---------------------------------------------------------------
-!
+
       DO jl=kstart,kstop
-!
         imau(jl)=1_JPIM
         sumemi(jl)=0._JPRB
         tmpcov(jl)=0._JPRB
-!
       ENDDO
-!
+
       DO jk=1,nlev
         DO jl=kstart,kstop
-!
           sumemi(jl)=sumemi(jl) + totcov(jl,jk)*cwin(jl,jk)
-!
+
           zw1=emc1(jl,jk)*sumemi(jl)
           IF (zw1 < 0.5_JPRB) THEN
              emtotu(jl,jk)=zw1
@@ -763,17 +687,16 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           ELSE
              emtotu(jl,jk)=1._JPRB
           ENDIF
-!
+
           efcovu(jl,jk)=efcov(jl,1)
           icovu(jl,jk)=imau(jl)
-!
+
         ENDDO
       ENDDO
-!
+
       DO jk=2,nlev
         jkm1=jk-1
           DO jl=kstart,kstop
-!
             efcovu(jl,jk)=tmpcov(jl)
             icovu(jl,jk)=imau(jl)
             zemi=MAX( totcov(jl,jkm1)*emtotu(jl,jkm1),  &
@@ -784,12 +707,10 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
                tmpcov(jl)=zemi
                imau(jl)=jkm1
             ENDIF
-!
           ENDDO
       ENDDO
-!
+
       DO jl=kstart,kstop
-!
         efcovu(jl,nlevp1)=tmpcov(jl)
         icovu(jl,nlevp1)=imau(jl)
         zemi=MAX( totcov(jl,nlev)*emtotu(jl,nlev),  &
@@ -798,25 +719,21 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           efcovu(jl,nlevp1)=zemi
           icovu(jl,nlevp1)=nlev
         ENDIF
-!
       ENDDO
-!
+
 !     --------------------------------------------------------------
 !     Estimate a total cloud emissivity "emtotb" from the bottom of
 !     the atmosphere to the top of layer "jk"
 !     ---------------------------------------------------------------
-!
+
       DO jl=kstart,kstop
-!
         sumemi(jl)=0._JPRB
         ima(jl)=nlev
         tmpcov(jl)=0._JPRB
-!
       ENDDO
-!
+
       DO jk=nlev,1,-1
         DO jl=kstart,kstop
-!
           sumemi(jl)=sumemi(jl) + totcov(jl,jk)*cwin(jl,jk)
           zw1=emc1(jl,jk)*sumemi(jl)
           IF (zw1 < 0.5_JPRB) THEN
@@ -827,26 +744,24 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           ELSE
              emtotb(jl,jk)=1._JPRB
           ENDIF
-!
         ENDDO
       ENDDO
-!
+
 ! initialize longwave fluxes
 !---------------------------
       DO jl=kstart,kstop
-        slwdn(jl)=0._JPRB
-        slwnet(jl)=0._JPRB
-        tlwnet(jl)=0._JPRB
+         slwdn(jl)=0._JPRB
+         slwnet(jl)=0._JPRB
+         tlwnet(jl)=0._JPRB
       ENDDO
 
       DO jk=1,nlev+1
       DO jl=kstart,kstop
-           dtlw(jl,jk)=0._JPRB
-           lwnet(jl,jk)=0._JPRB
+         dtlw(jl,jk)=0._JPRB
+         lwnet(jl,jk)=0._JPRB
       ENDDO
       ENDDO
 
-!gj040203
 !gj040203 Moved calculation of clear sky surface radiation flux to here
 !gj040203 as we wish to use radf (integrated water vapour emission) to
 !gj040203 determine a correction that should be applied to clear sky
@@ -856,7 +771,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !gj040203 and to account for know deficiencies in the water vapour
 !gj040203 emission at low WV concentrations...we make csur1 afunction
 !gj040203 of the water vapour emission radf.
-!gj040203
+!
 !     ---------------------------------------------------------------
 !     Determination of sfc downwelling longwave radiation "slwdn(jl)"
 !     At first a cloud free contribution is calculated
@@ -868,52 +783,44 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
       DO jl=kstart,kstop
         lwdncl(jl)=0._JPRB
       ENDDO
-!
-!pr990410-begin
-!       To be consistent with the computation of "heating from ground"
-!       in the lowest layer, compute the contribution of the lowest
-!       layer to the downward flux at the surface separately
+
+!     To be consistent with the computation of "heating from ground"
+!     in the lowest layer, compute the contribution of the lowest
+!     layer to the downward flux at the surface separately
 
       DO jl=kstart,kstop
         slwdn(jl) = bb(jl,nlevp1)*(emiqb(jl,nlev)-emiqb(jl,nlevp1))
         lwdncl(jl) = slwdn(jl)
       ENDDO
-!pr990410-end
-!pr990410 'nlev' changed to 'nlev-1'
+
       DO jk=nlev-1,1,-1
-        jkp1=jk+1
-          DO jl=kstart,kstop
-!
+         jkp1=jk+1
+         DO jl=kstart,kstop
             slwdn(jl)=slwdn(jl) + 0.5_JPRB*( bb(jl,jk)+bb(jl,jkp1) )  &
      &               *( emiqb(jl,jk) - emiqb(jl,jkp1) )
-!
-!gjlr------------------------------
-!gjlr calculate clear sky emission below cloud base
-!gjlr
+
+!------------------------------
+! calculate clear sky emission below cloud base
+
            IF(jk >= (icovu(jl,nlevp1)))THEN
             lwdncl(jl)=lwdncl(jl)+0.5_JPRB*( bb(jl,jk)+bb(jl,jkp1) )  &
      &               *( emiqb(jl,jk) - emiqb(jl,jkp1) )
            ENDIF
-!gjlr------------------------------
+!------------------------------
           ENDDO
       ENDDO
-!gj040203
+
 !lr test:cold temperature increase of SLWDN not applied 30.9.2003
       csur1_coeff=6.92e-4_JPRB
       csur1_mod=0._JPRB
       DO jl=kstart,kstop
        csur1_wv(jl)= csur1+csur1_mod
       ENDDO
-!gj040203
-!
+
       DO jl=kstart,kstop
-!
-!pr990329: The empirical correction for e-type continuum is no longer
-! needed!
-!pr   slwdn(jl)=slwdn(jl) + csur1_wv(jl) + zcsur4*SQRT( zzq(jl,nlev) ) +
-!pr     +                       csur2*zzq(jl,nlev)
-!gjlr        slwdn(jl)=slwdn(jl) + csur1_wv(jl)
-!
+
+! The empirical correction for e-type continuum is no longer needed!
+
 !gjlr------------------------------
 !gjlr Caluclate clear sky contribution to LW flux at surface
 !gjlr it is a combination of clear sky flux form
@@ -945,21 +852,18 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !lrtest the form without emsurf is identical to this in case
 !lrtest slwup(jl)=stebol*emsurf(jl)*zt+(1.-emsurf(jl))*slwdn(jl)
 !lrtest both forms correspond the definitions of subroutine RAD2SURF
-!
+
       ENDDO
-!     ======================================================
-!gj040203
-!
+
 !     Compute infrared heating effect of all layers except the upper-
 !     most and the lowest one. The heating rate consists of the fol-
 !     lowing terms "zq1,zq2,zq3,zq4" described below.
 !     ---------------------------------------------------------------
-!
+
       DO jk=nlevm1,2,-1
         jkm1=jk-1
         jkp1=jk+1
-          DO jl=kstart,kstop
-!
+        DO jl=kstart,kstop
             zefcov=tmpcov(jl)
             zemi=MAX( totcov(jl,jkp1)*emtotb(jl,jkp1),  &
      &           efcov(jl,jkp1) )
@@ -968,7 +872,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
               zefcov=zemi
               tmpcov(jl)=zemi
             ENDIF
-!
+
 !           ------------------------------------------------------------
 !           "zq1" is the flux difference across the clear fraction of
 !           the layer with no overlying clouds.
@@ -997,18 +901,13 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             zw6=MAX( zw5-efcovu(jl,jk), 0._JPRB )
             zw7=MIN( zefcov,efcov(jl,jk) )
             zw8=MAX( zw7-efcovu(jl,jk),0._JPRB )
-!
+
             zf3=MIN( cpf/(ph(jl,ima(jl))-ph(jl,jkp1)+zeps),1._JPRB )
             zdif3=bb(jl,ima(jl)) -bb(jl,jkp1)
             zf4=MIN( cpf/(ph(jl,nlevp1)-ph(jl,jkp1)+zeps),1._JPRB )
             zdif4=slwup(jl) -bb(jl,jkp1)
-!
-!pr990329: The empirical correction for e-type continuum is no longer
-! needed!
-!pr            zq3=zw4*( -bb(jl,jk) +0.5*(bb(jl,jk) +bb(jl,jkm1))*
-!pr + emiqu(jl,jk) +csur1_wv(jl) +zcsur4*SQRT( zzq(jl,jkm1) ) +
-!pr     +                               csur2*zzq(jl,jkm1) -
-!pr     +          zcs1*MIN( (1.-hybh(jk))/(1.-chybcr) ,1. ) )
+
+! The empirical correction for e-type continuum is no longer needed!
             zq3=zw4*( -bb(jl,jk) +0.5_JPRB*(bb(jl,jk) +bb(jl,jkm1))  &
      &          *emiqu(jl,jk) +csur1_wv(jl)*hybh(jk))
             zq3=zq3 + (zw8-zw6)*zdif3*(zf3+dfrac(jl,jkp1)*(1.-zf3))
@@ -1023,31 +922,29 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             zw9=MAX( zw7 -efcov(jl,jkp1), 0._JPRB )
             zf1=MIN( cpf/(ph(jl,jk)-ph(jl,icovu(jl,jk)+1)+zeps),1._JPRB )
             zdif1=bb(jl,icovu(jl,jk)+1) -bb(jl,jk)
-!
+
             zq4=zw8*zdif1*( zf1 +dfrac(jl,jkm1)*(1._JPRB-zf1) )
             zq4=zq4 + zw9*zdif3*( zf3 +dfrac(jl,jkp1)*(1._JPRB-zf3) )
             zq4=zq4 + (zw6-zw7)*zdif4*( zf4+dfrac(jl,jkp1)*(1._JPRB-zf4) )
-!
+
 !           -----------------------------------------------------------
 !           Infrared heating rate "dtlw(jl,jk) in layer "jk" due to
 !           all terms zq1, zq2, zq3 and zq4
 !           ---------------------------------------------------------
-!
+
             dtlw(jl,jk)=zgrrcp*( zq1 +zq2 + zq3 + zq4 )/dpf(jl,jk)
-!
         ENDDO
       ENDDO
-!
+
 !     ---------------------------------------------------------------
 !     Temperature tendencies of uppermost layer and of lowest model
 !     layer.
 !     ---------------------------------------------------------------
-!
+
       DO jl=kstart,kstop
-!
-!pr990329 Assume pure "cooling to space" in the uppermost layer,
+
+! Assume pure "cooling to space" in the uppermost layer,
 ! instead of setting the temperature tendency to zero
-!pr     dtdt(jl,1)=0.
         dtlw(jl,1)=0.5_JPRB*(bb(jl,1)+bb(jl,2))*(emiqu(jl,1)-emiqu(jl,2))  &
      &                *zgrrcp/(dpf(jl,1)+zeps)
 !       -------------------------------------------------------------
@@ -1064,9 +961,8 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zq2=zw2*( zq*zf2 + zfls )
 !       -------------------------------------------------------------
         zw4=MAX( efcov(jl,nlev) -efcovu(jl,nlev), 0._JPRB )
-!
-!pr990329: The empirical correction for e-type continuum is no longer
-! needed!
+
+! The empirical correction for e-type continuum is no longer needed!
         zq3=zw4*( -bb(jl,nlev) +0.5_JPRB*( bb(jl,nlev) +bb(jl,nlevm1)) &
      &       *emiqu(jl,nlev) + csur1_wv(jl)*hybh(nlev) - bb(jl,nlevp1) &
      &       +slwup(jl))
@@ -1077,27 +973,23 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zw9=MAX( zw6 -efcov(jl,nlevm1), 0._JPRB )
         zf1=MIN( cpf/(ph(jl,nlev)-ph(jl,icovu(jl,nlev)+1)+zeps),1._JPRB )
         zdif1=bb(jl,icovu(jl,nlev)+1) -bb(jl,nlev)
-!
+
         zq4=zw9*zdif1*(zf1 +dfrac(jl,nlevm1)*(1._JPRB-zf1))
         zq4= zq4 + zw6*( slwup(jl) -bb(jl,nlevp1) )
-!
+
 !       -------------------------------------------------------------
-!
+
         dtlw(jl,nlev)=zgrrcp*( zq1 + zq2 + zq3 + zq4 )/dpf(jl,nlev)
-!
       ENDDO
-!
+
 !     ======================================================
-!
+
 !     ===================
 !     Shortwave radiation
 !     ===================
-!
 
-
-!     local solar zenith angle:
+!     Local solar zenith angle:
 !     -------------------------
-
       DO jl=kstart,kstop
         zcos=scos(jl)
         scosre(jl) = zcos
@@ -1105,12 +997,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zscos(jl)=zcos
         scos03(jl)=zcos**0.3_JPRB
       ENDDO
-!
 
       DO jl=kstart,kstop
-
         fstopc(jl)=0._JPRB
         sswdn(jl)=0._JPRB
+        sswdf(jl)=0._JPRB
         sswnet(jl)=0._JPRB
         tswnet(jl)=0._JPRB
         tswdn(jl)=0._JPRB
@@ -1118,42 +1009,35 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
            swnet(jl,jk)=0._JPRB
            dtsw(jl,jk)=0._JPRB
         ENDDO
-
       ENDDO
-!
+
 !     Initialize horizontal arrays
 !     ----------------------------
-!
       DO jl=kstart,kstop
-!
         covmax(jl)=0._JPRB
         sumcwi(jl)=0._JPRB
         trans(jl)=1._JPRB
         cloabs(jl)=0._JPRB
         ima(jl)=nlev+1
         ibot(jl)=nlev
-!
       ENDDO
-!
+
 ! Solar angle correction to surface alb (slightly modified by PR 990327)
 ! ----------------------------------------------------------------------
       DO jl = kstart,kstop
         salbcor(jl)=0.2_JPRB/(1._JPRB+zscos(jl)) - 0.12_JPRB
-        salbcor(jl)=MAX(salbcor(jl),0._JPRB)
-        wsalb(jl)=albedo(jl)+salbcor(jl)
+        wsalb(jl)=albedo(jl)+salbcor(jl) 
       ENDDO
 !     ------------------------------------------------------
 !     Determine maximum cloud cover "covmax" in the vertical
 !     column.
 !     ------------------------------------------------------
-!
       DO jk=1,nlev
         DO jl=kstart,kstop
-!
           IF( totcov(jl,jk) > covmax(jl) ) THEN
             covmax(jl)=totcov(jl,jk)
           ENDIF
-!
+
           IF( (totcov(jl,jk) > zeps).AND.(ima(jl) > nlev) ) THEN
             ima(jl)=jk
           ENDIF
@@ -1161,14 +1045,12 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           IF ( (totcov(jl,jk) < zeps).AND.(totcov(jl,jkm1) > zeps) ) THEN
              ibot(jl)=jk-1
           ENDIF
-!
         ENDDO
       ENDDO
-!
+
 !     ------------------------------------------------------
 !     Define effective radius resw for SW calculations
 !     ------------------------------------------------------
-!
         DO jl=kstart,kstop
            rewsum=0._JPRB
            reqsum=0._JPRB
@@ -1192,22 +1074,18 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
               ELSE
                  resw(jl,jk)=resw(jl,jkm1)
               ENDIF
-!
            ENDDO
         ENDDO
-!
-!
+
 !     Compute downward solar flux "fstopc(jl)" at the top of
 !     the uppermost cloud layer.
 !     ------------------------------------------------------
-!
       DO jl=kstart,kstop
-!
         IF( ima(jl) <= nlev ) THEN
-!
+
 !lrkw Define zalbr from cloud properties
 !lrkw Calculation copied here from trans/abs calculations below
-!lrkw
+
           DO jk=ima(jl),ibot(jl)
              sumcwi(jl)=sumcwi(jl)+cwin(jl,jk)
           ENDDO
@@ -1228,36 +1106,29 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           fstopc(jl)=sa*scosre(jl)
         ENDIF
         fstopc(jl)=MAX(0._JPRB,fstopc(jl))
-!
       ENDDO
-!
-!     solar radiative heating by H2O-absorption
-!     (gas+cloud droplets);
+
+!     Solar radiative heating by H2O-absorption (gas+cloud droplets);
 !     start main loops:
 !     ------------------------------------------------------
-!
       DO jk=1,nlev
         jkp1=jk+1
           DO jl=kstart,kstop
-!
 !           ----------------------------------------------------------
 !           Clear sky part as in Savijaervi (J. Appl. Meteor. 1990)
 !           ( correction by BHS,i.e. multiplication of "dtcle"
 !           by zscos(jl) to produce correct effect per unit area.
 !           ----------------------------------------------------------
             zpath=0.5_JPRB*( qpath(jl,jkp1) + qpath(jl,jk) )
-!lr
             zrbpath=qpath(jl,nlevp1)/zscos(jl)
             zrpath=0.5_JPRB*crefrad*( qbpath(jl,jkp1) + qbpath(jl,jk) ) &
      &             +zrbpath
-!lr
-!
+
             IF ( zpath < cpatsh ) THEN
 !           --------------------------
-!lr
 !lr In dry case exponents for incoming radiation and 'shtab' for
 !lr reflected radiation
-!lr
+
                zw1=caadry*(zpath/zscos(jl))**(-cbbdry)
                itabr=NINT( 200._JPRB*zrpath )
                itabr=MAX0( MIN0(itabr,ntabm),1 )
@@ -1268,9 +1139,9 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &              )                                                 &
      &              +1.7E-06_JPRB*scos03(jl)
             ELSE
-!lr
+
 !lr In humid case 'shtab' for incoming and reflected radiation
-!lr
+
               itab=NINT( 200._JPRB*zpath/zscos(jl) )
               itab=MAX0(MIN0( itab,ntabm ),1 )
               itabr=NINT( 200._JPRB*zrpath )
@@ -1283,15 +1154,14 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &             +1.7E-06_JPRB*scos03(jl)
             ENDIF
 !
-!pr990329 Add stratospheric ozone absorption to clear-sky SW heating
+! Add stratospheric ozone absorption to clear-sky SW heating
             dtcle = dtcle+0.024_JPRB*sa*SQRT(zscos(jl))*zgrrcp  &
      &           *fabso3(jk)/(dpf(jl,jk)+zeps)
-!
+
 !           ----------------------------------------------------------
 !           Determine shortwave radiative temperature tendency "dtsw".
 !           Cloud transmission and absorbtion from Slingo, Liou, et al.
 !           ----------------------------------------------------------
-!
             zabc=zabf*(1.4_JPRB +zscos(jl))
             ztrc=ztrf*(0.5_JPRB +zscos(jl))
 !
@@ -1303,17 +1173,17 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
             ELSE
               ztran=1.0_JPRB
             ENDIF
+
 !----------------------------------------------------------------------
 ! An incredible experiment based on an ECMWF idea: multiply cwin by 0.8
 ! to simulate the effect of cloud horizontal inhomogeneity, but do not
 ! touch effective radius calculated above. This probably depends on grid
 ! size, as does totcov already ... Multiplying here only affects SW
 ! calculations.
-!
+
             cwin(jl,jk)=0.8_JPRB*cwin(jl,jk)
 !----------------------------------------------------------------------
 !lrkw: make absorption depend on re
-!aslr-07042003: bug in cloud absorption corrected
 !----------------------------------------------------------------------
 
             cloabs(jl)=(b10a*resw(jl,jk)+b10b)*(zscos(jl)+b11) &
@@ -1324,10 +1194,8 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &           *LOG(1._JPRB+b12*sumcwi(jl))
             zw1=MAX(0._JPRB,zabs2-cloabs(jl))
 
-!----------------------------------------------------------------------
-
             zdtcle=dtcle*covmax(jl)*ztran
-!
+
             IF (scosre(jl) <= 0) THEN
                dtsw(jl,jk)=0._JPRB
             ELSE
@@ -1335,14 +1203,14 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &              *covmax(jl)*fstopc(jl)*zw1           &
      &              +zdtcle + dtcle*(1._JPRB-covmax(jl))
             ENDIF
-!
+
             trans(jl)=ztrc/(ztrc +sumcwi(jl))
             zabc=ztran -trans(jl)
             zabc=MAX( zabc, ztran*dtcle*dpf(jl,jk)/      &
      &           (zgrrcp*fstopc(jl)+zeps) )
             trans(jl)=MIN( 1.0_JPRB, MAX( ztran-zabc, 0.0_JPRB ) )
             trans(jl)=MIN(trans(jl),ztran)
-!
+
 !           ----------------------------------------------------------
 !           Net surface shortwave radiative flux density at the ground
 !           ----------------------------------------------------------
@@ -1353,31 +1221,37 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &             -0.11_JPRB*caak*zusq -zcdpr*pf(jl,nlev)            &
      &             *( 0.28_JPRB/(1._JPRB +6.43_JPRB*zscos(jl))        &
      &             -0.07_JPRB*wsalb(jl) ) )
-!
-              zrads=ztrs*(1._JPRB-covmax(jl))                     &
-     &              + fstopc(jl)*covmax(jl)*trans(jl)/            &
-!bhs940411 local variable 'zapr' introduced instead of '0.8'
+
+              zdf=  fstopc(jl)*covmax(jl)*trans(jl)/            &
      &              (1._JPRB -wsalb(jl)*(1._JPRB-trans(jl))*zapr)
-!pr940411 For computational reasons, a minimum value 'scosmin' has been
-!  assumed above for the cosine of solar zenith angle. However, if the
-!  sun is really below the horizon, 'zrads' should be set to zero
-!              if(scosre(jl) <= 0.) zrads=0.
+              zdf=MAX(0._JPRB,zdf)
+              zrads=ztrs*(1._JPRB-covmax(jl))+zdf                     
+
               zrads=MAX(0._JPRB,zrads)
               sswdn(jl)=zrads
               sswnet(jl)=(1._JPRB-wsalb(jl))*sswdn(jl)
-!
+
+!ns Diffuse radiation as a sum of cloudy and clear air contributions,
+!ns clear air according to Paltridge-Platt-Savijarvi
+
+              if (scos(jl) > cosmin) then
+                 sswdf(jl) = zdf + &
+     &           100._JPRB*(1._JPRB-exp(-2.865_JPRB*asin(scos(jl))))
+              else 
+                 sswdf(jl) = zdf
+              endif
+              sswdf(jl)=min(sswdn(jl),sswdf(jl))
             ENDIF
-!
           ENDDO
       ENDDO
+
 !     ----------------------------------------------------------------
-!bhs940411-begin
 !     Include absorption of radiation from reflected beams
 !     in cloudy part of grid box.
 !     ----------------------------------------------------------------
+
       DO jk=1,nlev
         DO jl=kstart,kstop
-!
           zfl=fstopc(jl)*covmax(jl)*trans(jl)
           zden1=wsalb(jl)*(1._JPRB-trans(jl))
           zden2=zden1*zapr
@@ -1389,46 +1263,33 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
               zarfl=0.0_JPRB
           ENDIF
 
-!pr 990327 The absorption of reflected radiation should also be
-!pr 990327 accounted for in shortwave heating.
-!pr940411 For computational reasons, a minimum value 'scosmin' has been
+! The absorption of reflected radiation should also be
+! accounted for in shortwave heating.
+! For computational reasons, a minimum value 'scosmin' has been
 ! assumed above for the cosine of solar zenith angle. However, if the
 ! sun is  really below the horizon, 'zarfl' should be set to zero
 
           IF (scosre(jl) <= 0.) zarfl=0._JPRB
           dtsw(jl,jk)=dtsw(jl,jk) + zarfl
 
-!lr ---------------------------------------------------
-!lr Total radiative heating as a sum of LW and SW parts
-!lr ---------------------------------------------------
+! ---------------------------------------------------
+! Total radiative heating as a sum of LW and SW parts
+! ---------------------------------------------------
 
             dtdt(jl,jk)=dtlw(jl,jk)+dtsw(jl,jk)
-
         ENDDO
       ENDDO
-!
+
 !     ----------------------------------------------------------
 !     Predicted temperature changes in the uppermost stra-
 !     tosphere ( for "hybf(j) < hybcr" ) are neglected.
-!lrpr now hybcr = 0, thus these lines do not have any effect
 !     ----------------------------------------------------------
-!
-!lr      DO jk=1,nlev
-!lr        DO jl=kstart,kstop
-!lr
-!lr          if( hybf(jk) < chybcr ) THEN
-!lr             dtdt(jl,jk)=0.0
-!lr             dtsw(jl,jk)=0.0
-!lr          ENDIF
-!lr
-!lr        ENDDO
-!lr      ENDDO
-!
+
 !     ----------------------------------------------------------------
 !     Determine SW and LW net radiative flux densities (W/m2)
 !     between layers.
 !     ----------------------------------------------------------------
-!
+
       DO jl=kstart,kstop
          swnet(jl,nlevp1)=sswnet(jl)
          lwnet(jl,nlevp1)=slwnet(jl)
@@ -1443,48 +1304,42 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &      + dtlw(jl,jk)*dpf(jl,jk)/zgrrcp
           ENDDO
       ENDDO
-!
+
       DO jl=kstart,kstop
          tswnet(jl)=swnet(jl,1)
          tswdn(jl)=MAX(0._JPRB,sa*scosre(jl))
          tlwnet(jl)=lwnet(jl,1)
       ENDDO
-!
+
 !     -----------------------------------------------------------
-!l    Do statistics of clouds and radiation
+!     Do statistics of clouds and radiation
 !     -----------------------------------------------------------
-!
+
       DO jk=1,nlev
-!
         ztrad=strad(jk)
         ztdrad=stdrad(jk)
         ztclo=stclo(jk)
         ztdclo=stdclo(jk)
-!
+
         DO jl=kstart,kstop
-!
           zcl=totcov(jl,jk)
           zdtdt=dtdt(jl,jk)
           ztrad=ztrad + zdtdt
           ztdrad=ztdrad + zdtdt*zdtdt
           ztclo=ztclo + zcl
           ztdclo=ztdclo + zcl*zcl
-!
         ENDDO
-!
+
         IF (lstat) THEN
 !       ------------------------------------------------------
-!l      update strad(jk),stdrad(jk),stclo(jk) and stdclo(jk)
+!       update strad(jk),stdrad(jk),stclo(jk) and stdclo(jk)
 !       ------------------------------------------------------
           strad(jk)=ztrad
           stdrad(jk)=ztdrad
           stclo(jk)=ztclo
           stdclo(jk)=ztdclo
         ENDIF
-!       -----
-!
       ENDDO
-!
 
 IF (LHOOK) CALL DR_HOOK('HLRADIA',1,ZHOOK_HANDLE)
 END SUBROUTINE HLRADIA

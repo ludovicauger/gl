@@ -162,6 +162,8 @@ SUBROUTINE ACTURB  ( KIDIA,  KFDIA,  KLON,   KTDIAT, KTDIAN, KLEV,&
 !                  the ideas tested in ACCOFGY (H. Grenier, F. Gueremy)
 !      2005-02-18, P. Marquet : ZECTBLK in limited by PECTCLS.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      2007-05-09, E. Bazile : ZEPSIG and no cloud with PSTAB=0 at the surface.
+!      2007-05-09, Y. Bouteloup : AGRE2 for LPBLE.
 
 !-----------------------------------------------------------------------
 
@@ -178,7 +180,7 @@ USE YOMPHY0  , ONLY :  ALMAV    ,USURIC   ,VKARMN   ,&
  & AECLS3   ,AECLS4   ,AKN      ,ALPHAT   ,ECTMIN   ,&
  & UCWSTAR  ,UDECT    ,USHEARM  ,STTBMIN  ,UPRETMIN ,&
  & UPRETMAX ,ARSC1    ,ARSB2    ,RICRET   ,AGRE1    ,&
- & AGRERICR ,AJBUMIN  ,RCOFLM
+ & AGRERICR ,AJBUMIN  ,RCOFLM   ,AGRE2    ,AGREF
 
 USE YOMPHY   , ONLY : LNEIGE    ,LPBLE
 
@@ -227,6 +229,7 @@ REAL(KIND=JPRB) :: ZTESTH0 (KLON,KLEV),ZRTV   (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGDZF   (KLON,KLEV),ZZ     (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETA  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETALF(KLON,KLEV),ZLOCPEXF(KLON,KLEV)
+REAL(KIND=JPRB) :: ZTHETAVL(KLON,KLEV),ZLAMBDA(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZLMECTF(KLON,KLEV),ZECTF  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZGKTF  (KLON,KLEV)
@@ -253,7 +256,7 @@ INTEGER(KIND=JPIM) :: IHCLPMAX, IHCLPMIN, IJLEVM1, IJLEVP1,&
 
 LOGICAL :: LLIMQ1
 
-REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
+REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZA, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
  & ZDD, ZDECT, ZDELTQF, ZDELTQF1, ZDELTQF2, ZDELTQH, &
  & ZDI, ZDIFFC, ZDIFFH, ZDLEWF, ZDLEWF1, ZDLEWF2, &
  & ZDPHI, ZDPHI0, ZDQLST, ZDQW, ZDS, &
@@ -277,13 +280,8 @@ REAL(KIND=JPRB) ::  Z2B, Z3B, Z3BCF, ZAA, ZC, ZCE1, ZCIS, ZCK, ZCTO, &
  & ZTLF, ZTLF1, ZTLF2, ZU, ZUSTAR2, &
  & ZWDIFF, ZWQW, ZWTL, ZZETF, ZZF0, ZZF1, &
  & ZZH0, ZZKTH, ZZLMF, ZZN1D, &
- & ZZQC, ZZRT, ZZT, ZZTST0, ZL3F2, ZILIMQ1  
-REAL(KIND=JPRB) ::  ZPLS, ZDELTA, ZGAUSS
-
-!REAL_B :: ZZTL, ZZQSAT, ZZH, ZZESAT
-
-!REAL_B :: ZQCH, ZQV
-
+ & ZZQC, ZZRT, ZZT, ZZTST0, ZL3F2, ZILIMQ1, ZEPSIG 
+REAL(KIND=JPRB) ::  ZPLS, ZDELTA, ZGAUSS,ZQV
 REAL(KIND=JPRB) :: ZGKUH(KLON,KLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -367,6 +365,7 @@ ZEPSQ   = 1.E-10_JPRB
 ZEPNEBS = 1.E-12_JPRB
 ZEPDELT = 1.E-12_JPRB
 ZEPSV   = 1.E-10_JPRB
+ZEPSIG  = 1.E-12_JPRB
 
 ZMAXQ1  = 20._JPRB
 ZEPSQ1  = 1.E-6_JPRB
@@ -602,6 +601,7 @@ DO JLEV=KTDIAN,KLEV
     ZTHETAOT            = ZTHETA(JLON,JLEV)/ZZT
     ZLOCPEXF(JLON,JLEV) = PLSCPE(JLON,JLEV)*ZTHETAOT
     ZTHETALF(JLON,JLEV) = ZTHETA(JLON,JLEV)-ZQC*ZLOCPEXF(JLON,JLEV)
+    ZLAMBDA(JLON,JLEV)  = PLSCPE(JLON,JLEV)/ZTHETAOT
 !    ZTEMPLF (JLON,JLEV) = ZTHETALF(JLON,JLEV)/ZTHETAOT
 !    ZPREF               = PAPRSF (JLON,JLEV)
 !    ZZTL                = ZTEMPLF(JLON,JLEV)
@@ -617,13 +617,14 @@ ENDDO
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! CALCUL DE (THETA)vl = THETA * ( 1 + RETV*Qv - (Ql+Qi) )
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-!DO JLEV=KTDIAN,KLEV
-!  DO JLON=KIDIA,KFDIA
-!    ZQV               =   PQV (JLON,JLEV)
-!    ZQC               =   PQLI(JLON,JLEV)+PQICE(JLON,JLEV)
-!    ZTHETA(JLON,JLEV) = ZTHETA(JLON,JLEV)*(_ONE_+RETV*ZQV-ZQC)
-!  ENDDO
-!ENDDO
+DO JLEV=KTDIAN,KLEV
+  DO JLON=KIDIA,KFDIA
+    ZQV               =   PQV (JLON,JLEV)
+    ZQC               =   PQLI(JLON,JLEV)+PQICE(JLON,JLEV)
+    ZTHETAVL(JLON,JLEV) = ZTHETA(JLON,JLEV)*(1.0_JPRB+RETV*ZQV-ZQC)
+    ZLAMBDA(JLON,JLEV)= ZLAMBDA(JLON,JLEV)*ZQC        
+  ENDDO
+ENDDO
 
 !*
 !     ------------------------------------------------------------------
@@ -808,7 +809,7 @@ DO JLEV=KTDIAN,KLEV-1
 !         VIII.4 - CALCUL DE SIGMA_S, PUIS DE Q11 :
 !         - - - - - - - - - - - - - - - - - - - - - -
     ZIGMAS2 = -ZAA*ZAA*ARSB2*ZLMECT/4._JPRB/SQRT(ZECTH)*ZWDIFF*ZDIFFC/ZDPHI
-    ZIGMAS  = MAX(ZEPNEBS,SQRT(ABS(ZIGMAS2)))
+    ZIGMAS  = MAX(ZEPSIG,SQRT(ABS(ZIGMAS2)))
     ZQ11    = ZAA*ZDELTQH/(2*ZIGMAS)
 
 !         - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -848,7 +849,7 @@ DO JLEV=KTDIAN,KLEV-1
 !         - - - - - - - - - - - - - - - - - - -
 
     ZIGMAS = ZAA*ZDELTQH/(2.0_JPRB*ZQ11)
-    ZIGMAS = MAX(ZEPNEBS,ZIGMAS)
+    ZIGMAS = MAX(ZEPSIG,ZIGMAS)
 
 !         - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !         VIII.9 - CALCUL DE ZPRODH, ZPRODC, PUIS DE LA PRODUCTION
@@ -1030,7 +1031,9 @@ ENDDO   !  JLEV=KTDIAN,KLEV-1
       ! g*Kinv = A *(e)**3/2 *g/(L_inv*ZBI)
       !- - - - - - - - - - - - - - - - - - -
       !
-      ZGKENT = MAX( AGRE1*ZECTBLK*SQRT(ZECTBLK)*RG/ZLINV/ZBI , &
+      ZA = AGRE1*(1._JPRB + AGRE2*AGREF/ &
+           & (ZTHETAVL(JLON,ILEVT)-ZTHETAVL(JLON,ILEVT+1)))
+      ZGKENT = MAX( ZA*ZECTBLK*SQRT(ZECTBLK)*RG/ZLINV/ZBI , &
      &              ZGKTH(JLON,ILEVT))
       !
       !
@@ -1141,7 +1144,7 @@ DO JLEV=KLEV,KTDIAN,-1
 !         - - - - - - - - - - - - - - - - - -
 
     ZSIGMAS2 = -ZAA*ZAA*ARSB2*ZZLMF/4._JPRB/SQRT(ZZETF)*ZWDIFF*ZDIFFC/ZDPHI
-    ZSIGMAS  = MAX(ZEPNEBS,SQRT(ABS(ZSIGMAS2)))
+    ZSIGMAS  = MAX(ZEPSIG,SQRT(ABS(ZSIGMAS2)))
     ZQ11     = ZAA*ZDELTQF/(2*ZSIGMAS)
 
 !         - - - - - - - - - - - - - - - - - -
@@ -1268,15 +1271,15 @@ DO JLEV=KLEV,KTDIAN,-1
 ENDDO
 
 !         - - - - - - - - - - - - - - - - - - - - -
-!          Annulation de PQCS et PNEBS si PSTAB=0
+!          Annulation de PQCS et PNEBS si PSTAB=0 (instable en surface)
 !           pour le dernier niveau (le plus bas)
 !         - - - - - - - - - - - - - - - - - - - - -
 
-!DO JLON=KIDIA,KFDIA
-!   PQCS (JLON,KLEV) = PQCS (JLON,KLEV)*(_ONE_-PSTAB(JLON))
-!   PNEBS(JLON,KLEV) = PNEBS(JLON,KLEV)*(_ONE_-PSTAB(JLON)) 
-!   PNEBS(JLON,KLEV) = MAX( ZEPNEBS ,MIN(PNEBS(JLON,KLEV), _ONE_-ZEPNEBS) )
-!ENDDO
+DO JLON=KIDIA,KFDIA
+   PQCS (JLON,KLEV) = PQCS (JLON,KLEV)*PSTAB(JLON)
+   PNEBS(JLON,KLEV) = PNEBS(JLON,KLEV)*PSTAB(JLON) 
+   PNEBS(JLON,KLEV) = MAX( ZEPNEBS ,MIN(PNEBS(JLON,KLEV), 1.0_JPRB-ZEPNEBS) )
+ENDDO
 
 !         - - - - - - - - - - - - - - - - - - - -
 !         * VARIABLES AUXILIAIRES ET DE TRAVAIL.

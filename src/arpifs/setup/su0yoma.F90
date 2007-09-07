@@ -64,6 +64,7 @@ USE MPL_MODULE,ONLY : MPL_BARRIER
 !      SUECHK - INITIALIZE GRIDPOINT EVOLUTION DIAGNOSTICS
 !      SUJB   - INITIALIZE Jb parameters
 !      SU0PHY - INITIALIZE Physics switches
+!      SUHLOPTION - INITIALIZE Physics switches
 !      SUGPPRP- INITIALIZE Relative pointers
 !      SUALLO - ALLOCATE SPACE FOR ARRAYS
 !      SUECT0   INITIALIZE CONTROL COMMON BLOCK OF LEVEL 0 FOR ALADIN
@@ -118,7 +119,10 @@ IMPLICIT NONE
 CHARACTER (LEN = 35) ::  CLINE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "su0phy.intfb.h"
+#include "suhloption.intfb.h"
 #include "suafn.intfb.h"
 #include "suallo.intfb.h"
 #include "suarg.intfb.h"
@@ -155,7 +159,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "su_surf_flds.intfb.h"
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SU0YOMA',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 CLINE='----------------------------------'
 
 !*    Determine if message passing or shared memory version is used
@@ -223,6 +231,10 @@ CALL SUCST(NULOUT,NINDAT,NSSSSS,NPRINTLEV)
 WRITE(NULOUT,*) '-- Set up physical parameterizations ',CLINE
 CALL SU0PHY(NULOUT)
 
+!*    Initialize control of Hirlam physical parameterizations
+WRITE(NULOUT,*) '-- Set up Hirlam physical parameterizations ',CLINE
+CALL SUHLOPTION(NULOUT)
+
 !*    Initialize control of the adjoint physics
 WRITE(NULOUT,*) '------ Set up adjoint physics -------',CLINE
 CALL SUTRAJP
@@ -244,10 +256,17 @@ CALL SUNUD(NULOUT)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
 
-CALL SU_SURF_FLDS
+!*    Set up for surface grid-point fields
+WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
+IF (NCONF /= 911 .AND. NCONF /= 912) THEN
+  CALL SU_SURF_FLDS
+ENDIF
 
+! ky: this call to GSTATS is suspicious, to be checked by ECMWF people!!!
 CALL GSTATS(1934,0)
-WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields'
+
+!*    Set up unified_treatment grid-point fields
+WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
 CALL SUGFL
 
 !*    Initialize Arpege field names and descriptors

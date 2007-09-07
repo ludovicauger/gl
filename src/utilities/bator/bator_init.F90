@@ -25,13 +25,17 @@ SUBROUTINE bator_initloc
 ! Modifications  ODB
 !  18/01/2000 : Puech D. : utilisation des yom arpege
 !         -> bator_init, bator_initarp
+!  10/04/2007 : Trojakova A. : initialization of NLON_GRIB,NLAT_GRIB
+!                              and case sevb 
 !-------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
-USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NRADAR
+USE YOMCOCTP, ONLY : NSYNOP, NDRIBU, NSATOB, NAIREP, NTEMP, NPILOT, NPAOB, NSCATTSQ, NSCAT2SQ, NSCAT3SQ, NRADAR
 USE YOMCMA, ONLY : NO1DVLV, NO1DVVA, NO1DVSLV, NO1DVLVS, NO1DVVAS, NO1DSLVS
+USE YOMERSCA, ONLY : ASCAT_RESOL
+USE YOMOBS, ONLY : LMKCMARPL
 USE YOMVNMB, ONLY : NVNUMB
 USE YOMCST, ONLY : RPI, RD, RG
 
@@ -262,6 +266,7 @@ ECTERO(NPAOB,1,1,4) = 40.0 * RG
 
 ! RADAR : 
 ECTERO(NRADAR,1,192,:) = 1.5_JPRB
+ECTERO(NRADAR,1,195,:) = 1.5_JPRB
 
 ! init des tableaux pointeurs, compteurs de donnees
 !-------------------------------------------------------------------
@@ -271,6 +276,10 @@ INBOTP(:) = 0    ! nb d'obs par type d'obs
 !--------------------
 ITNBSAUT(:)=1 ; ITNBSAUT(11)=1
 
+! init du nombre de stations radar
+!---------------------------------
+JPXRADS = 0
+
 !--------NAMELIST ----------------------------------
 ! initialisation namelist
 
@@ -278,6 +287,37 @@ ITNBSAUT(:)=1 ; ITNBSAUT(11)=1
 LLPRINT=.false.
 NBSAUT=0
 NFREQ_SEV=5
+NLON_GRIB=1150
+NLAT_GRIB=700
+AQUA_FOV_SAUT  = 0; AQUA_SCL_SAUT  =   0; AQUA_FOV_BEGI  =   1
+AQUA_SCL_BEGI  = 1; AQUA_FOV_END   = 999; AQUA_SCL_END   = 999
+AIRS_FOV_SAUT  = 0; AIRS_SCL_SAUT  =   0; AIRS_FOV_BEGI  =   1
+AIRS_SCL_BEGI  = 1; AIRS_FOV_END   = 999; AIRS_SCL_END   = 999
+AMSUA_FOV_SAUT = 0; AMSUA_SCL_SAUT =   0; AMSUA_FOV_BEGI =   1
+AMSUA_SCL_BEGI = 1; AMSUA_FOV_END  = 999; AMSUA_SCL_END  = 999
+AMSUB_FOV_SAUT = 0; AMSUB_SCL_SAUT =   0; AMSUB_FOV_BEGI =   1
+AMSUB_SCL_BEGI = 1; AMSUB_FOV_END  = 999; AMSUB_SCL_END  = 999
+HIRS_FOV_SAUT  = 0; HIRS_SCL_SAUT  =   0; HIRS_FOV_BEGI  =   1
+HIRS_SCL_BEGI  = 1; HIRS_FOV_END   = 999; HIRS_SCL_END   = 999
+SSMI_FOV_SAUT  = 0; SSMI_SCL_SAUT  =   0; SSMI_FOV_BEGI  =   1
+SSMI_SCL_BEGI  = 1; SSMI_FOV_END   = 999; SSMI_SCL_END   = 999
+
+LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
+LMKCMARPL(2,9)=.TRUE.
+AQUA_FOV_SAUT  = 0; AQUA_SCL_SAUT  =   0; AQUA_FOV_BEGI  =   1
+AQUA_SCL_BEGI  = 1; AQUA_FOV_END   = 999; AQUA_SCL_END   = 999
+AIRS_FOV_SAUT  = 0; AIRS_SCL_SAUT  =   0; AIRS_FOV_BEGI  =   1
+AIRS_SCL_BEGI  = 1; AIRS_FOV_END   = 999; AIRS_SCL_END   = 999
+AMSUA_FOV_SAUT = 0; AMSUA_SCL_SAUT =   0; AMSUA_FOV_BEGI =   1
+AMSUA_SCL_BEGI = 1; AMSUA_FOV_END  = 999; AMSUA_SCL_END  = 999
+AMSUB_FOV_SAUT = 0; AMSUB_SCL_SAUT =   0; AMSUB_FOV_BEGI =   1
+AMSUB_SCL_BEGI = 1; AMSUB_FOV_END  = 999; AMSUB_SCL_END  = 999
+HIRS_FOV_SAUT  = 0; HIRS_SCL_SAUT  =   0; HIRS_FOV_BEGI  =   1
+HIRS_SCL_BEGI  = 1; HIRS_FOV_END   = 999; HIRS_SCL_END   = 999
+SSMI_FOV_SAUT  = 0; SSMI_SCL_SAUT  =   0; SSMI_FOV_BEGI  =   1
+SSMI_SCL_BEGI  = 1; SSMI_FOV_END   = 999; SSMI_SCL_END   = 999
+ASCAT_RESOL=25000._JPRB
+
 open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=901)
 read (NULNAM,NADIRS,ERR=902,END=903)
 901 continue
@@ -317,7 +357,8 @@ SUBROUTINE bator_initgene
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BATOR_MODULE
-USE YOMCOCTP, ONLY : NGTHRB, NSRSCD, NATSCD, NTEMP, NSHTCD, NROCSH  
+USE YOMCOCTP, ONLY : NGTHRB, NSRSCD, NATSCD, NTEMP, &
+              NSHTCD, NROCSH, NSCATT
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
 
@@ -346,7 +387,7 @@ do jobs=1,INBOBS
     iovnm = int(ZWAGON(jwagon+jw,NCIVNM))
     if ( icodmes /= NGTHRB ) THEN  
       if ( iovnm == NVNUMB( 1) .or. iovnm == NVNUMB( 2) .or. &
-       & iovnm == NVNUMB(56) ) &
+       &  (iovnm == NVNUMB(56) .and. iotp /= NSCATT) ) &
        & inws = inws + 1  
     endif
   enddo
@@ -488,21 +529,31 @@ elseif (trim(kcdata) == 'BUFR') then
       knbw=15 ; kilsup=10
     case ('amsub')
       knbw=5 ; kilsup=10
+    case ('ascat')
+      knbw=8 ;kilw=14 ; kilsup=5
+    case ('ersuwi')
+      knbw=11 ;kilw=11 ; kilsup=5
     case ('hirs')
       knbw=19 ; kilsup=10
     case ('geowind')
       knbw=2 ; kilsup=8
     case ('sev')
-      knbw=8 ; kilsup=7
+      knbw=8 ; kilsup=9
     case ('qscat')
-      knbw=8 ; kilsup=4
+      knbw=16 ; kilsup=5
     case ('gpsro') ! Allow for a maximum of 300 levels per profile.
-      knbw=1; kilw=7; kilsup=4; kcoobs=300
+      knbw=1; kilw=9; kilsup=5; kcoobs=300
+    case ('ssmi')
+      knbw=7 ; kilsup=10
+    case ('radarv')
+      knbw=2; kilw=12; kilsup=0; kcoobs=262144
   end select
 elseif(trim(kcdata) == 'GRIB') then  
   kilsup=0
   select case (kctype)
     case ('sev')
+      knbw=8 ; kilsup=12
+    case ('sevb')
       knbw=8 ; kilsup=12
   end select
 endif

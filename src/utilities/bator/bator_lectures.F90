@@ -77,7 +77,7 @@ if ( ilnsup == 0 )  then
       ierr=ierr+1 ;cycle
     endif
     do jw=1,int(ZENT(kobs+1,NCINLV))
-      ZWAGON (kw+jw,:)=ztempo(jw,:)
+      ZWAGON (kw+jw,1:ilw)=ztempo(jw,1:ilw)
     enddo
     kw=kw+int(ZENT(kobs+1,NCINLV))
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
@@ -110,7 +110,7 @@ else if ( ilnsup == -999 ) then
         ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-1
       else
         kw=kw+1
-        ZWAGON (kw,:)=ztempo(jw,:)
+        ZWAGON (kw,1:ilw)=ztempo(jw,1:ilw)
       endif
     enddo
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag ) go to 903
@@ -141,7 +141,7 @@ else if ( ilnsup < 0 ) then
     isup = ((iabs(ilnsup)-1)/(ilw-1)) + 1
     ZENT(kobs+1,NCINLV)=ZENT(kobs+1,NCINLV)-isup
     do jw=1,int(ZENT(kobs+1,NCINLV))
-      ZWAGON (kw+jw,:)=ztempo(jw+isup,:)
+      ZWAGON (kw+jw,1:ilw)=ztempo(jw+isup,1:ilw)
     enddo
     kw=kw+int(ZENT(kobs+1,NCINLV))
     if (kw-kw0 > TREF_FICOBS(kfic)%nbwag) go to 903
@@ -336,6 +336,7 @@ USE bufr_module
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic    
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM)                :: nobs,nelev
 CHARACTER(len=13) nomfic
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -357,8 +358,12 @@ case ('amsua')
   call bator_lbufr_amsua(nomfic,kobs,kw)
 case ('amsub')
   call bator_lbufr_amsub(nomfic,kobs,kw)
-!x case ('hirs')
-!x   call bator_lbufr_hirs(nomfic,kobs,kw)
+case ('hirs')
+  call bator_lbufr_hirs(nomfic,kobs,kw)
+case ('ascat')
+  call bator_lbufr_ascat(nomfic,kobs,kw)
+case ('ersuwi')
+  call bator_lbufr_ersuwi(nomfic,kobs,kw)
 case ('geowind')
   call bator_lbufr_geowind(nomfic,kobs,kw)
 case ('sev')
@@ -367,10 +372,23 @@ case ('qscat')
   call bator_lbufr_qscat(nomfic,kobs,kw)
 case ('gpsro')
   call bator_lbufr_gpsro(nomfic,kobs,kw)
+case ('ssmi')
+  call bator_lbufr_ssmi(nomfic,kobs,kw)
+case ('radarv')
+  nobs = TREF_FICOBS(kfic)%coobs
+  nelev = TREF_FICOBS(kfic)%nbsubset
+  call bator_lbufr_radar(nomfic,kobs,kw,nobs,nelev)
+case default
+  write(NULOUT,701) TREF_FICOBS(kfic)%type
+  stop 1
 end select
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 RETURN
+
+! formats
+!---------------------------------
+701 format(/,'ERR : type bufr inconnu ds lecbufr  cf refdata : ',a8,/)
 
 END SUBROUTINE bator_lecbufr
 
@@ -428,6 +446,7 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR0',0,ZHOOK_HANDLE)
     write(NULOUT,701) TREF_FICOBS(kfic)%type
     stop 1
   endif
+  TREF_FICOBS(kfic)%nbsubset = inbloc
   inbloc=inbloc*TREF_FICOBS(kfic)%coobs
   INBOBS=INBOBS+inbloc
   INBWAG=INBWAG+inbloc*TREF_FICOBS(kfic)%nbwag
@@ -471,6 +490,8 @@ IF (LHOOK) CALL DR_HOOK('BATOR_LECGRIB',0,ZHOOK_HANDLE)
 select case (TREF_FICOBS(kfic)%type)
 case ('sev')
   call bator_lgrib_sev(kobs,kw)
+case ('sevb')
+  call bator_lgrib_sevb(kobs,kw)
 case default
   write(NULOUT,701) TREF_FICOBS(kfic)%type
   stop 1
@@ -516,22 +537,26 @@ select case (TREF_FICOBS(kfic)%type)
 case ('sev')
   cgrid = 'SPACEMS08'
   i1=2 ; i2=3 ; inbsaut=NFREQ_SEV
-end select
 
-call rgb_init(iret)
-if (iret < 0) then
-  write(NULOUT,801) iret; STOP 1
-endif
-call rgb_getparam(cgrid,i1,nb1,iret)
-nb1=int(nb1/inbsaut)
-if (iret < 0) then
-  write(NULOUT,802) iret,i1; STOP 1
-endif
-call rgb_getparam(cgrid,i2,nb2,iret)
-nb2=int(nb2/inbsaut)
-if (iret < 0) then
-  write(NULOUT,803) iret,i2; STOP 1
-endif
+  call rgb_init(iret)
+  if (iret < 0) then
+    write(NULOUT,801) iret; STOP 1
+  endif
+  call rgb_getparam(cgrid,i1,nb1,iret)
+    nb1=int(nb1/inbsaut)
+  if (iret < 0) then
+    write(NULOUT,802) iret,i1; STOP 1
+  endif
+  call rgb_getparam(cgrid,i2,nb2,iret)
+  nb2=int(nb2/inbsaut)
+  if (iret < 0) then
+    write(NULOUT,803) iret,i2; STOP 1
+  endif
+case ('sevb')
+  cgrid = 'GRIBEX read'
+  nb1=NLON_GRIB/NFREQ_SEV
+  nb2=NLAT_GRIB/NFREQ_SEV
+end select
  
 inbloc=nb1*nb2*TREF_FICOBS(kfic)%coobs
 INBOBS=INBOBS+inbloc

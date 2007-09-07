@@ -1,0 +1,19 @@
+!     ######spl
+SUBROUTINE ERROR_WRITE_SURF_TXT(HREC,KRESP)
+!
+!USE MODD_IO_SURF_TXT, ONLY : NLUOUT
+!
+CHARACTER(LEN=*), INTENT(IN) :: HREC
+INTEGER,          INTENT(OUT):: KRESP
+
+KRESP = -1
+!
+WRITE(NLUOUT,*) ' '
+WRITE(NLUOUT,*) 'WARNING'
+WRITE(NLUOUT,*) '-------'
+WRITE(NLUOUT,*) ' '
+WRITE(NLUOUT,*) 'error when writing article', HREC
+WRITE(NLUOUT,*) 'default value may be used, who knows???'
+WRITE(NLUOUT,*) ' '
+
+END SUBROUTINE ERROR_WRITE_SURF_TXT

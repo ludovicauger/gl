@@ -1,4 +1,7 @@
+!option! -Nv -NO
+#ifdef VPP
 !OCL SCALAR
+#endif
 #ifdef RS6K
 @PROCESS NOOPTIMIZE
 #endif 
@@ -556,4 +559,3 @@ SELFREF(:,16) = (/ &
 !     -----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SRTM_KGB23',1,ZHOOK_HANDLE)
 END SUBROUTINE SRTM_KGB23
-

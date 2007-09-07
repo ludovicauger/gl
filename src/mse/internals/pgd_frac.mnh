@@ -74,6 +74,8 @@ LOGICAL               :: GFOUND    ! true if namelist is found
 !
 INTEGER               :: JCOVER    ! loop counter on covers
 !
+REAL, DIMENSION(NL)   :: ZSUM      ! sum of 4 tiles fractions
+!
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
@@ -97,7 +99,6 @@ CHARACTER(LEN=6)      :: CFTYP_WATER  ! type of water  file
 CHARACTER(LEN=6)      :: CFTYP_NATURE ! type of nature file
 CHARACTER(LEN=6)      :: CFTYP_TOWN   ! type of town   file
 !
-logical :: lplm=.false.
 !
 NAMELIST/NAM_FRAC/ LECOCLIMAP,                                       &
                    XUNIF_SEA, XUNIF_WATER, XUNIF_NATURE, XUNIF_TOWN, &
@@ -188,40 +189,37 @@ ELSE
 
   CATYPE = 'ARI'
   IF (XUNIF_SEA==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XSEA: sea fraction      ','SEA', CFNAM_SEA   , &
+     CALL PGD_FIELD(HPROGRAM,'XSEA: sea fraction      ','ALL', CFNAM_SEA   , &
                     CFTYP_SEA   , XUNIF_SEA   , XSEA(:)   )
   ELSE                    
      XSEA(:) = XUNIF_SEA
   ENDIF
   IF (XUNIF_WATER==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XWATER: water fraction  ','WAT', CFNAM_WATER , &
+     CALL PGD_FIELD(HPROGRAM,'XWATER: water fraction  ','ALL', CFNAM_WATER , &
                     CFTYP_WATER , XUNIF_WATER , XWATER(:) )
   ELSE                    
      XWATER(:) = XUNIF_WATER
   ENDIF
   IF (XUNIF_NATURE==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XNATURE: nature fraction','NAT', CFNAM_NATURE, &
+     CALL PGD_FIELD(HPROGRAM,'XNATURE: nature fraction','ALL', CFNAM_NATURE, &
                     CFTYP_NATURE, XUNIF_NATURE, XNATURE(:))
   ELSE                    
      XNATURE(:) = XUNIF_NATURE
   ENDIF
   IF (XUNIF_TOWN==XUNDEF) THEN
-     CALL PGD_FIELD(HPROGRAM,'XTOWN: town fraction    ','TWN', CFNAM_TOWN  , &
+     CALL PGD_FIELD(HPROGRAM,'XTOWN: town fraction    ','ALL', CFNAM_TOWN  , &
                     CFTYP_TOWN  , XUNIF_TOWN  , XTOWN(:)  )
   ELSE                    
      XTOWN(:) = XUNIF_TOWN
   ENDIF
 
-  IF (ABS(MAXVAL(XSEA(:)+XWATER(:)+XNATURE(:)+XTOWN(:))-1.)>1.E-6) THEN
-     WRITE(ILUOUT,*) ' '
-     WRITE(ILUOUT,*) '*********************************************************'
-     WRITE(ILUOUT,*) '* Error in fractions preparation                        *'
-     WRITE(ILUOUT,*) '* The prescribed or read fractions do not fit           *'
-     WRITE(ILUOUT,*) '* The sum of all 4 fractions must be equal to 1 exactly *'
-     WRITE(ILUOUT,*) '*********************************************************'
-     WRITE(ILUOUT,*) ' '
-     STOP
-  ENDIF
+
+  ZSUM(:) = XSEA(:) + XNATURE(:) + XWATER(:) + XTOWN(:)
+
+  XSEA(:)    = XSEA(:)    / ZSUM(:)
+  XNATURE(:) = XNATURE(:) / ZSUM(:)
+  XWATER(:)  = XWATER(:)  / ZSUM(:)
+  XTOWN(:)   = XTOWN(:)   / ZSUM(:)
 !
 !-------------------------------------------------------------------------------
 END IF

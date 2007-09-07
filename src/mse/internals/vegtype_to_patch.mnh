@@ -48,8 +48,6 @@ INTEGER                    :: IPATCH_NB! PATCH index corresponding to the vegtyp
 !
 !*      0.2    declarations of local variables
 !
-INTEGER                    :: ILUOUT, IRESP
-!
 !-----------------------------------------------------------------
 
 IF (INPATCH==1) THEN

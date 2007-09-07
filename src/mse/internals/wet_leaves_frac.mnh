@@ -97,7 +97,7 @@ PWRMAX(:) = PWRMAX_CF(:) * PVEG(:) * PLAI(:)
 !
 ZWR(:) = MIN(PWRM(:),PWRMAX(:))
 !
-WHERE (PVEG(:)>0.)
+WHERE (PVEG(:)>0. .AND. PWRMAX>0.)
 !*                                        calculate 'DELTA'
 !
 !*       2.1    Low vegetation, Deardorff (1978) formulmation:

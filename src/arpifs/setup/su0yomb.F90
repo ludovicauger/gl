@@ -17,12 +17,10 @@ USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMJQ    , ONLY : LSTATMERR, LQEQB
 USE YOMWAVELET , ONLY : LJBWAVELET
 USE YOMSIMPHL, ONLY : LRAYSP
-USE YOMLCZ   , ONLY : L_SUBSPACE_SVS
+USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
 USE TRAJECTORY, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory
 USE YEMJK    , ONLY : LEJK
 USE YOMCOAPHY  , ONLY  : NPHYINT
-
-#ifdef DOC
 
 !**** *SU0YOMB*  - INITIALIZE LEVEL 0 COMMONS AND SOME HIGHER (PART 2)
 
@@ -197,7 +195,6 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !        C. Temperton  : 06-02-07  SUALCTV avoided for shallow water model
 !        S. Malardel   : 06-06-06 Add call to SULSFORC
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -366,6 +363,8 @@ ENDIF
 IF (LELAM.AND.(ICONF == 1)) THEN
   WRITE(NULOUT,*) '---- Set up Aladin Jk handling -',CLINE
   CALL SUEJK
+ELSE
+  LEJK=.FALSE.
 ENDIF
 
 
@@ -605,8 +604,9 @@ IF(.NOT.(ICONF == 7.OR.ICONF == 9)) THEN
 ENDIF
 
 !*    Initialize control of the Lanczos algorithm
+WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
+LFORCEWR=.FALSE.
 IF(.NOT.(ICONF == 0.OR.ICONF == 2)) THEN
-  WRITE(NULOUT,*) '---- Set up Lanczos algorithm -------',CLINE
   IF (LELAM) THEN
     CALL SUELCZ
   ELSE
@@ -675,15 +675,11 @@ IF (LBACKG) THEN
     IF(.NOT.LELAM) CALL SUINFCE
   ENDIF
 
-  IF (LMODERR) THEN
-    WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
-    IF (LQEQB) THEN
-      WRITE(NULOUT,*)'Q=B, skip SUJQ'
-    ELSE
-      CALL SUJQ
-    ENDIF
-  ENDIF
 ENDIF
+
+!*    Initialize Jq error covariances
+WRITE(NULOUT,*) '---- Set up Jq error covariances --',CLINE
+CALL SUJQ
    
 !*    Initialize scalar product
 IF(.NOT.(NCONF == 1.OR.ICONF == 2.OR.ICONF == 9.OR.ICONF == 7 )) THEN

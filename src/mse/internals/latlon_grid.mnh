@@ -67,8 +67,8 @@ SELECT CASE (HGRID)
     ! initialization of continents)
     !
 
-!*    2.      Other cases
-!             -----------
+!*    2.      latitude/longitude grid
+!             -----------------------
 !
   CASE ('LONLAT REG')
     CALL LATLON_GRIDTYPE_LONLAT_REG(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,ZDIR)
@@ -85,6 +85,15 @@ SELECT CASE (HGRID)
     ! type under consideration (e.g. sea points will be kept even for
     ! initialization of continents)
     !
+!*    4.      gaussian grid
+!             -------------
+!
+  CASE ('GAUSS     ')
+    CALL LATLON_GRIDTYPE_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,ZDIR)
+    IF (PRESENT(PDIR)) PDIR = ZDIR
+
+
+
   CASE DEFAULT
     WRITE(KLUOUT,*) 'Error in LATLON_GRID'
     WRITE(KLUOUT,*) 'Grid type not supported, HGRID=', HGRID

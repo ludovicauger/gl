@@ -255,6 +255,18 @@ case ('@REO3_BODY')
   NROWS_ROBODY = 0
   NCOLS_ROBODY = 0
 
+case ('@RADAR_BODY')
+  cltable = '@radar_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+  endif
+  if (associated(ROBODY)) then
+    deallocate(ROBODY)
+    nullify(ROBODY)
+  endif
+  NROWS_ROBODY = 0
+  NCOLS_ROBODY = 0
+
 case ('@UPDATE')
   if (llput) then
     CALL append_num(cltable, '@update_', kset)

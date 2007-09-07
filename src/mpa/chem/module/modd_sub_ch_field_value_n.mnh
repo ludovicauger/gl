@@ -12,12 +12,12 @@ TYPE SUB_CH_FIELD_VALUE_t
   INTEGER :: ISLEVEL              ! # of levels in norm-profiles
   INTEGER :: ISINIT               ! # of variable associations
   INTEGER :: ISASSO               ! # of variable associations
-  REAL, DIMENSION(:,:), POINTER :: ZSNORMPROF ! norm-profiles
-  REAL, DIMENSION(:)  , POINTER :: ZSZPROF    ! z-level for norm-profile
-  CHARACTER(LEN=40), DIMENSION(:), POINTER :: YSASSONAME ! asso species
-  INTEGER          , DIMENSION(:), POINTER :: ISASSOPROF ! profile index
-  CHARACTER(LEN=40), DIMENSION(:), POINTER :: YSINITNAME ! init species
-  REAL             , DIMENSION(:), POINTER :: ZSINITVAL  ! initial val.
+  REAL, DIMENSION(:,:), POINTER :: ZSNORMPROF=>NULL() ! norm-profiles
+  REAL, DIMENSION(:)  , POINTER :: ZSZPROF=>NULL()    ! z-level for norm-profile
+  CHARACTER(LEN=40), DIMENSION(:), POINTER :: YSASSONAME=>NULL() ! asso species
+  INTEGER          , DIMENSION(:), POINTER :: ISASSOPROF=>NULL() ! profile index
+  CHARACTER(LEN=40), DIMENSION(:), POINTER :: YSINITNAME=>NULL() ! init species
+  REAL             , DIMENSION(:), POINTER :: ZSINITVAL=>NULL()  ! initial val.
                                                          ! in molec./cm3
 END TYPE SUB_CH_FIELD_VALUE_t
 

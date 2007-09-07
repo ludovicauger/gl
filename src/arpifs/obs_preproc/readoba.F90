@@ -30,6 +30,7 @@ SUBROUTINE READOBA
 !        S. Saarinen   14/11/97 : Support for the new CMA I/O-library
 !        S. Saarinen    4/11/98 : Explicit CMA flp validity check added
 !        D.Dent        00-09-01 : convert from MPE to MPL
+!        C. Payan      13/04/07 : LMKCMARPL becomes a 2D array
 
 !     ------------------------------------------------------------------
 
@@ -97,7 +98,7 @@ if (CL_dbname /= ' ') then
   CALL getenv('ODB_CMA_MODE', CL_dbmode)
   if (CL_dbmode == ' ') CL_dbmode = 'OLD' ! Could be 'READONLY', too; for testing etc. purposes
 
-  if (LMKCMARPL .and. LRPLSWAPOUT .and. &
+  if (ANY(LMKCMARPL) .and. LRPLSWAPOUT .and. &
      & (CL_dbmode == 'READONLY' .or. CL_dbmode == 'readonly')) then  
     LRPLSWAPOUT = .false.
   endif

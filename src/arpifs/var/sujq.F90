@@ -3,11 +3,11 @@ SUBROUTINE SUJQ
 !     Purpose.
 !     --------
 !       Setup model error covariances
-!
+
 !     Author.
 !     -------
 !       Yannick Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original  : 30-01-03
@@ -18,13 +18,13 @@ SUBROUTINE SUJQ
 
 USE PARKIND1, ONLY: JPIM, JPRB
 USE YOMHOOK , ONLY: LHOOK, DR_HOOK
-USE YOMVAR  , ONLY: NUPTRA
+USE YOMVAR  , ONLY: NUPTRA, LMODERR
 USE YOMDIM  , ONLY: NFLEVG, NFLEVL
 USE YOMLUN  , ONLY: NULOUT
 USE YOMMP   , ONLY: MYLEVS
 USE YOMLAP  , ONLY: MYMS
 USE YOMJQ   , ONLY: LJQHCOR, LJQVCOR, ERRMODMN, ERRHCOR, ERRVCOR, ERRVCORIN, &
-                  & NVALERR, SPJQMODERR, SPJQMODER5
+                  & NVALERR, SPJQMODERR, SPJQMODER5 ,LQEQB
 USE MODEL_ERROR, ONLY: NVE2D, NVE3D, NSERR, SPCTLMODERR, NTYPE_MODERR, &
                      & NDIM_MODERR, NGRBMERRCTL, LOVERLAPPING4D
 USE SPECTRAL_FIELDS
@@ -42,6 +42,8 @@ INTEGER(KIND=JPIM) :: jl,il,ii,im,jm,jn,jc
 CHARACTER(LEN=14) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL :: LL_FIRST_CALL=.TRUE.
+
 #include "abor1.intfb.h"
 #include "sujqdata.intfb.h"
 #include "sujqcor.intfb.h"
@@ -51,6 +53,33 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! -----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUJQ',0,ZHOOK_HANDLE)
+
+! Nullify the pointers the first time for a proper deallocation
+! at the end of the program
+IF (LL_FIRST_CALL) THEN
+  NULLIFY(ERRMODMN%V2D)
+  NULLIFY(ERRHCOR%SP2D)
+  NULLIFY(ERRVCOR%VOR)
+  NULLIFY(ERRVCORIN%VOR)
+  NULLIFY(ERRMODMN%V3D)
+  NULLIFY(ERRHCOR%SP3D)
+  NULLIFY(ERRVCOR%DIV)
+  NULLIFY(ERRVCORIN%DIV)
+  LL_FIRST_CALL=.FALSE.
+ENDIF
+
+IF (LMODERR) THEN
+  IF (LQEQB) THEN
+    WRITE(NULOUT,*)'Q=B, skip SUJQ'
+!   Sorry Norms checker
+    IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
+    RETURN 
+  ENDIF
+ELSE
+! Sorry again Norms checker
+  IF (LHOOK) CALL DR_HOOK('SUJQ',1,ZHOOK_HANDLE)
+  RETURN
+ENDIF
 
 IF (ASSOCIATED(ERRMODMN%V2D).OR.ASSOCIATED(ERRMODMN%V3D)) &
  & CALL ABOR1('SUJQ: ERRMODMN already allocated')

@@ -3,7 +3,7 @@ SUBROUTINE SUESCAL
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NUMP     ,NFLEVL
+USE YOMDIM   , ONLY : NUMP     ,NFLEVL
 USE YOMDYN   , ONLY : SIDELP   ,REFGEO   ,SITR     ,&
  & SIRPRG   ,SIRPRN   ,SITLAF  
 USE YOMLUN   , ONLY : NULOUT   ,NULUSR3
@@ -83,6 +83,7 @@ USE YOMTS    , ONLY : TSCVX
 !        A.Bogatchev   08-Oct-2004 rm call to SCALMERR
 !        M.Janousek    30-May-2005 Introduction of YOMSPJB
 !        K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
+!        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -277,7 +278,7 @@ IF(NCONF == 601 .AND. NLANNORM == 3) THEN
   SPJB%SP1D=0.0_JPRB
 ELSEIF((NCONF == 131.AND..NOT.LGUESS).OR.&
    & ANY(SPREAD(NCONF,1,5) == (/1,401,501,601,801/))) THEN  
-  DO JLEV=1,NFLEVG
+  DO JLEV=1,NFLEVL
     SPJB%SP1D(JLEV,:)=SIDELP(JLEV)/2.0_JPRB
   ENDDO
 ENDIF

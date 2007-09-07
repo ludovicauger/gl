@@ -258,7 +258,9 @@ ENDDO
 !-- DS_000515
 
 !-- DS_000515
+#ifdef VPP
 !OCL SCALAR
+#endif
 
 DO I_LEV = 1, KLEV
   IF (K_ICLDLYR(I_LEV) == 1) THEN
@@ -352,7 +354,9 @@ Z_RAT2 = 0.0_JPRB
 !_end_jjm 991209
 
 !-- DS_000515
+#ifdef VPP
 !OCL SCALAR
+#endif
 
 DO I_LEV = KLEV, 1, -1
   IF (K_ICLDLYR(I_LEV) == 1) THEN

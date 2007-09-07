@@ -14,6 +14,7 @@ MODULE YOMPHFT
 !     --------------
 !      Original : 2006-03-23
 !      Modifications:
+!      2007-03-16 T.Kovacic APFT four dimensinal
 !-------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -37,10 +38,12 @@ INTEGER(KIND=JPIM)              :: NAPHFT  !number of fluxes/tendencies in APFT
 INTEGER(KIND=JPIM)              :: NDDHFT  !number of fluxes/tendencies in YAPFT
 
 TYPE(TYPE_APFT),    ALLOCATABLE :: YAPFT(:)!descriptions of fluxes & tendencies
-REAL(KIND=JPRB),    ALLOCATABLE :: APFT(:,:,:) ! array with fluxes & tendencies
+
+REAL(KIND=JPRB), ALLOCATABLE :: APFT(:,:,:,:)  ! array with fluxes & tendencies 
                                                !1. dimension: horisontal extend
                                                !2. dimansion: vertical extend
                                                !3. dimension: NAPHFT
+                                               !4. dimension: thread
 
 !  Positions of momentum turbulent fluxes
 INTEGER(KIND=JPIM)  :: NUUTURFT ! third index in APFT for U turb. flux

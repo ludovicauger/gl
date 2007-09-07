@@ -1,4 +1,4 @@
-!     ##########################
+!     ######spl
       SUBROUTINE WRITE_COVER_TEX_END(HPROGRAM)
 !     ##########################
 !
@@ -63,7 +63,6 @@ WRITE(NTEX,*) '\end{document}'
 IF (HPROGRAM=='MESONH') THEN
   CALL MNHCLOSE_WRITE_COVER_TEX
 ELSEIF (HPROGRAM=='AROME') THEN
-  CALL AROCLOSE_WRITE_COVER_TEX(NTEX)
   CALL AROCLOSE_WRITE_COVER_TEX(NTEX)
 ELSE
   CLOSE(NTEX)

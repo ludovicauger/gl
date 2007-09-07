@@ -173,7 +173,10 @@ DO JN=0,KNUMB-1
 !         1.1 Normalize covariances
 
   DO J1=1,NFLEVG
+#ifdef VPP
+! Is the next directive really relevent ?? REK
 !OCL SCALAR
+#endif
     DO J2=1,NFLEVG
       ZCORP(J1,J2) = PCOVP (J1,J2,JN)/SQRT(PCOVP(J1,J1,JN)*PCOVP(J2,J2,JN))
       ZCORD(J1,J2) = PCOVD (J1,J2,JN)/SQRT(PCOVD(J1,J1,JN)*PCOVD(J2,J2,JN))
@@ -181,7 +184,10 @@ DO JN=0,KNUMB-1
     ENDDO
   ENDDO
   DO J1=1,NFLEVG+1
+#ifdef VPP
+! Is the next directive really relevent ?? REK
 !OCL SCALAR
+#endif
     DO J2=1,NFLEVG+1
       ZCORTPS(J1,J2) = PCOVTPS(J1,J2,JN)&
        & /SQRT(PCOVTPS(J1,J1,JN)*PCOVTPS(J2,J2,JN))  

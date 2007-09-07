@@ -1,13 +1,2 @@
-!     ######spl
-      MODULE MODI_CLOSE_FILE_OL
-!     #############################
-INTERFACE
-      SUBROUTINE CLOSE_FILE_OL(HPROGRAM,KUNIT )
-!
-CHARACTER(LEN=6),  INTENT(IN)  :: HPROGRAM ! main program
-INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
-!
-END SUBROUTINE CLOSE_FILE_OL
-!
-END INTERFACE
-END MODULE MODI_CLOSE_FILE_OL
+SUBROUTINE modi_close_file_ol
+END SUBROUTINE modi_close_file_ol

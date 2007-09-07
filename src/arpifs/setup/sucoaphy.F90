@@ -1,4 +1,6 @@
+#ifdef VPP
 !OCL SCALAR
+#endif
 SUBROUTINE SUCOAPHY
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -14,8 +16,6 @@ USE YOMLEG   , ONLY : RMU, RLATI
 USE YOMCST   , ONLY : RPI
 USE YOMMP    , ONLY : NFRSTLOFF, NSLOFF
 USE YOMLUN   , ONLY : NULERR
-
-#ifdef DOC
 
 !**** *SUCOAPHY*  - Initialize the coarse grid for the physics
 
@@ -33,7 +33,7 @@ USE YOMLUN   , ONLY : NULERR
 
 !        Implicit arguments :
 !        --------------------
-!        
+        
 
 !     Method.
 !     -------
@@ -55,7 +55,6 @@ USE YOMLUN   , ONLY : NULERR
 !     --------------
 !        Original : 2005-03-01
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

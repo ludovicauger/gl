@@ -28,6 +28,7 @@ SUBROUTINE gpsro_oberror(klen)
 !     -------------
 !     Sean Healy      2004/10/26 : Original
 !     Paul Poli       2006/08/28 : Added writing of MDBOER for MF
+!     Paul Poli       2007/03/06 : Added a stratospheric obs error estimate
 !     -------------------------------------------------------------------------
 
 
@@ -45,7 +46,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
            
 INTEGER(KIND=JPIM) :: i,I_K                  ! loops
 REAL(KIND=JPRB) :: Z_ROC                     ! radius of curvature
-REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2    ! fractional errors
+REAL(KIND=JPRB) :: Z_FRAC,Z_FRAC1,Z_FRAC2,Z_FRAC3    ! fractional errors
 REAL(KIND=JPRB) :: zed                       ! impact height
 REAL(KIND=JPRB) :: Z_OBERROR                 ! ob error value
 REAL(KIND=JPRB) :: Z_ALPHA,Z_A               ! observed bending angle and impact parameter
@@ -58,6 +59,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('GPSRO_OBERROR',0,ZHOOK_HANDLE)
 Z_FRAC1 = 0.2_JPRB
 Z_FRAC2 = 0.01_JPRB
+IF (.NOT.(LECMWF)) THEN
+   ! for MF:
+   ! use 6% near the surface
+   ! use 2% above 10km
+   ! use 3% above 15km
+   Z_FRAC1 = 0.06_JPRB
+   Z_FRAC2 = 0.02_JPRB
+   Z_FRAC3 = 0.03_JPRB
+ENDIF
 
 DO i = 1, klen
 
@@ -94,9 +104,17 @@ DO i = 1, klen
       
       IF ( zed > 1.0E4_JPRB) THEN
  
-! 1% error above 10 km 
+         IF ( .NOT.(LECMWF) .AND. zed > 1.5E4_JPRB ) THEN
+
+         ! 4% error above 15 km
+            Z_FRAC = Z_FRAC3
+
+         ELSE
       
-        Z_FRAC = Z_FRAC2
+! 1% error above 10 km
+            Z_FRAC = Z_FRAC2
+
+         ENDIF
      
       ELSE
  

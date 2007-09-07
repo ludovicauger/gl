@@ -4,9 +4,10 @@ MODULE MODI_DIAG_MISC_ISBA_n
 !
 INTERFACE
 !
-       SUBROUTINE DIAG_MISC_ISBA_n (PWG, PWFC, PWWILT, PTSTEP,KMASK,KSIZE,KPATCH)
+       SUBROUTINE DIAG_MISC_ISBA_n (PWG, PWFC, PWWILT, PSEUIL,OAGRIP,KMASK,KSIZE,KPATCH)
 !
-       REAL,    INTENT(IN)               :: PTSTEP        ! time step
+       REAL, DIMENSION(:), INTENT(IN)    :: PSEUIL
+       LOGICAL, INTENT(IN)               :: OAGRIP
        INTEGER, INTENT(IN)               :: KSIZE, KPATCH
        INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
        REAL, DIMENSION(:,:),  INTENT(IN) :: PWG           ! soil water content profile (m3/m3)

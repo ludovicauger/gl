@@ -1,3 +1,4 @@
+!option! -Nv -NO
 #ifdef VPP
 !OCL SCALAR
 #endif

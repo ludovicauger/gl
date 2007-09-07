@@ -61,7 +61,6 @@ REAL, DIMENSION(:), INTENT(IN) :: PCO2 ! air CO2 concentration (kg/kg)
 !
 INTEGER :: ILU   ! size of arrays
 INTEGER :: JP    ! loop on tiles
-INTEGER :: JVEG  ! loop on vegtypes
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZP_VEGTYPE_PATCH  ! vegtypes present for each tile
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GMES           ! 

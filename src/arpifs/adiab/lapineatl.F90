@@ -43,7 +43,6 @@ USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 
-#ifdef DOC
 !**** *LAPINEATL* - semi-LAgrangian scheme:(Trajectory)
 !                                         (tangent-linear version)
 !                Interface subroutine for interpolations and lagrangian
@@ -191,7 +190,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINATL.
 !        F. Vana       01-Jun-2006 LRPLANE=.T.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -1,4 +1,10 @@
-!     ######spl
+!-----------------------------------------------------------------
+!--------------- special set of characters for RCS information
+!-----------------------------------------------------------------
+! $Source: /sxturb1/data1/mesonh/sources/modd/modd_les.f90,v $ $Revision: 1.14 $ $Date: 2005/01/25 15:12:47 $
+!-----------------------------------------------------------------
+!-----------------------------------------------------------------
+!     ############### 
       MODULE MODD_LES
 !     ###############
 !
@@ -32,6 +38,7 @@
 !!       J. Cuxart  Oct.   4, 1996  New time series
 !!       V. Masson  Jan.  20, 2000  New LES routines variables & //
 !!       V. Masson  Nov.   6, 2002  LES budgets
+!!       F. Couvreux Oct   1, 2006  LES PDF
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -51,6 +58,7 @@ LOGICAL :: LLES_SUBGRID   ! flag to activate the subgrid var.  computations
 LOGICAL :: LLES_UPDRAFT   ! flag to activate the computations in updrafts
 LOGICAL :: LLES_DOWNDRAFT ! flag to activate the computations in downdrafts
 LOGICAL :: LLES_SPECTRA   ! flag to activate the spectra computations
+LOGICAL :: LLES_PDF      ! flag to activate the pdf computations
 !
 INTEGER, DIMENSION(200) :: NLES_LEVELS         ! model levels for LES comp.
 REAL,    DIMENSION(200) :: XLES_ALTITUDES      ! alt.  levels for LES comp.
@@ -67,15 +75,17 @@ CHARACTER(LEN=3) :: CBL_HEIGHT_DEF ! definition of the boundary layer height
 REAL :: XLES_TEMP_SAMPLING    ! temporal sampling between each computation
 REAL :: XLES_TEMP_MEAN_START  ! time (in s) from the beginning of the simulation
 REAL :: XLES_TEMP_MEAN_END    ! for start and end of the temporal averaged comp.
+REAL :: XLES_TEMP_MEAN_STEP   ! time step for each averaging
 
 LOGICAL :: LLES_CART_MASK     ! flag to use a cartesian mask
 INTEGER :: NLES_IINF          ! definition of the cartesians mask
 INTEGER :: NLES_ISUP          !     for NLES_CART_MODNBR model
 INTEGER :: NLES_JINF          !               "
 INTEGER :: NLES_JSUP          !               "
-LOGICAL :: LLES_NEB_MASK      ! flag to use a 2D nebulosity mask
-LOGICAL :: LLES_PRECIP_MASK   ! flag to use a 2D precipitations mask
+LOGICAL :: LLES_NEB_MASK      ! flag to use a 3D nebulosity mask
+LOGICAL :: LLES_CORE_MASK     ! flag to use a 3D cloud core mask
 LOGICAL :: LLES_MY_MASK       ! flag to use its own mask (must be coded by user)
+INTEGER :: NPDF         ! number of pdf intervals
 !
 !-------------------------------------------------------------------------------
 !
@@ -98,17 +108,17 @@ LOGICAL :: LLES_CALL          ! flag to compute the LES diagnostics at current
 !                             ! time step
 !
 !
-LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LLES_CURRENT_CART_MASK
-! 2D cartesian mask of the current model
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CART_MASK
+! 3D cartesian mask of the current model
 !
-LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LLES_CURRENT_NEB_MASK
-! 2D nebulosity mask of the current model
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_NEB_MASK
+! 3D nebulosity mask of the current model
 !
-LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LLES_CURRENT_PRECIP_MASK
-! 2D surface precipitations mask of the current model
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_CORE_MASK
+! 3D surface cloud core mask of the current model
 !
-LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LLES_CURRENT_MY_MASK
-! 2D owner mask of the current model
+LOGICAL, DIMENSION(:,:,:), ALLOCATABLE :: LLES_CURRENT_MY_MASK
+! 3D owner mask of the current model
 !
 INTEGER :: NLES_CURRENT_TCOUNT
 ! current model LES time counter
@@ -212,7 +222,11 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_RES_W_SBG_ThlRt!  <w'Thl'Rt'>
 REAL, DIMENSION(:,:,:,:),ALLOCATABLE:: X_LES_RES_W_SBG_WSv  !  <w'w'Sv'>
 !                                                                ____
 REAL, DIMENSION(:,:,:,:),ALLOCATABLE:: X_LES_RES_W_SBG_Sv2 !  <w'Sv'2>
-!                                                                            _____
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: XLES_SUBGRID_RCSIGS ! rc sigmas
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: XLES_SUBGRID_RCSIGC ! rc sigmac
+!_____
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_RES_ddxa_U_SBG_UaU   !  <du'/dxa ua'u'>
 !                                                                            _____
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_RES_ddxa_V_SBG_UaV   !  <dv'/dxa ua'v'>
@@ -344,6 +358,18 @@ REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_RtPz   ! <Rt'dp'/dz>
 !
 REAL, DIMENSION(:,:,:,:),ALLOCATABLE:: X_LES_SUBGRID_SvPz   ! <Sv'dp'/dz>
 !
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_PHI3   ! phi3
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_PSI3   ! psi3
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_LMix   ! mixing length
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_LDiss  ! dissipative length
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_Km     ! eddy diffusivity for momentum
+!
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: X_LES_SUBGRID_Kh     ! eddy diffusivity for heat
+!
 !* surface variables
 !
 REAL, DIMENSION(:), ALLOCATABLE :: X_LES_USTAR     ! local u* temporal series
@@ -352,6 +378,45 @@ REAL, DIMENSION(:), ALLOCATABLE :: X_LES_VW0       ! vw temporal series
 REAL, DIMENSION(:), ALLOCATABLE :: X_LES_Q0        ! Qo temporal series
 REAL, DIMENSION(:), ALLOCATABLE :: X_LES_E0        ! Eo temporal series
 REAL, DIMENSION(:,:), ALLOCATABLE :: X_LES_SV0     ! scalar surface fluxes
+!
+!* pdf variables
+REAL                              :: XRV_PDF_MIN       ! min of rv pdf
+REAL                              :: XRV_PDF_MAX       ! max of rv pdf
+REAL                              :: XTH_PDF_MIN       ! min of theta pdf
+REAL                              :: XTH_PDF_MAX       ! max of theta pdf
+REAL                              :: XW_PDF_MIN       ! min of w pdf
+REAL                              :: XW_PDF_MAX       ! max of w pdf
+REAL                              :: XTHV_PDF_MIN       ! min of thetav pdf
+REAL                              :: XTHV_PDF_MAX       ! max of thetav pdf
+REAL                              :: XRC_PDF_MIN       ! min of rc pdf
+REAL                              :: XRC_PDF_MAX       ! max of rc pdf
+REAL                              :: XRR_PDF_MIN       ! min of rr pdf
+REAL                              :: XRR_PDF_MAX       ! max of rr pdf
+REAL                              :: XRI_PDF_MIN       ! min of ri pdf
+REAL                              :: XRI_PDF_MAX       ! max of ri pdf
+REAL                              :: XRS_PDF_MIN       ! min of rs pdf
+REAL                              :: XRS_PDF_MAX       ! max of rs pdf
+REAL                              :: XRG_PDF_MIN       ! min of rg pdf
+REAL                              :: XRG_PDF_MAX       ! max of rg pdf
+REAL                              :: XRT_PDF_MIN       ! min of rt pdf
+REAL                              :: XRT_PDF_MAX       ! max of rt pdf
+REAL                              :: XTHL_PDF_MIN       ! min of thetal pdf
+REAL                              :: XTHL_PDF_MAX       ! max of thetal pdf
+!-------------------------------------------------------------------------------
+!* pdf distribution
+!
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RV   ! rv  pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_TH   ! theta pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_W    ! w  pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_THV  ! thetav pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RC   ! rc  pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RR   ! rr pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RI   ! ri  pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RS   ! rs pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RG   ! rg pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_RT   ! rt  pdf
+REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: XLES_PDF_THL  ! thetal pdf
+!
 !
 !-------------------------------------------------------------------------------
 !

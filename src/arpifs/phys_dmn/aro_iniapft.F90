@@ -26,6 +26,7 @@ SUBROUTINE ARO_INIAPFT(KLUNOUT,LDENABLE)
 !     --------------
 !      Original : 2006-03-23
 !      Modifications:
+!      2007-03-16  T.Koacic  Removed allocation of APFT
 !-------------------------------------------------------------------------
   
 USE PARKIND1, ONLY  : JPIM     ,JPRB
@@ -40,6 +41,7 @@ USE YOMPHFT,  ONLY  : NPROGVAR,  NDDHFT, NAPHFT,  YAPFT, APFT,   MJJ1,  MJJ2, &
                       & NQVQL1,  NQVQI1, NQLQR2, NQIQS2, NQRQV3, NQSQV3, &
                       & NQGQV3,  NQR0,   NQI0,   NQS0,   NQG0, &
                       & NQLCONV, NQNCONV,NCDPIPHFT, NUUTURFT, NVVTURFT
+!USE YOMOML   , ONLY : OML_MAX_THREADS
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 
@@ -48,6 +50,7 @@ LOGICAL,            INTENT(IN) :: LDENABLE
 
 CHARACTER(LEN=1)   :: CLAROFT
 INTEGER(KIND=JPIM) :: IPHFT, JI, JJ
+!INTEGER(KIND=JPIM) :: ITHRMAX
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
@@ -142,7 +145,9 @@ ENDIF
 
 ALLOCATE(MJJ1(NPROGVAR))
 ALLOCATE(MJJ2(NPROGVAR))
-ALLOCATE(APFT(NPROMA,0:NFLEVG,NAPHFT))
+!ITHRMAX=OML_MAX_THREADS()
+!ALLOCATE(APFT(NPROMA,0:NFLEVG,NAPHFT,ITHRMAX))
+!APFT(:,:,:,:)=0.0_JPRB
 
 WRITE(KLUNOUT,'(" Dimensions of APFT : ",I6, "0:",I6, I6)')NPROMA,NFLEVG,NAPHFT 
 

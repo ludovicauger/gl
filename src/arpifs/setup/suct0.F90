@@ -1,4 +1,6 @@
+#ifdef VPP
 !OCL SCALAR
+#endif
 SUBROUTINE SUCT0(KULOUT)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -45,8 +47,6 @@ USE YOMOP    , ONLY : CFPATH
 USE YOMPLDSW , ONLY : LOPT_SCALAR,LOPT_RS6K
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
-
-#ifdef DOC
 
 !**** *SUCT0*   - Routine to initialize level 0 control common
 
@@ -164,7 +164,6 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 ! End Modifications
 !------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -205,10 +204,10 @@ LSLAG=.TRUE.
 LPC_FULL=.FALSE.
 LPC_NESC=.FALSE.
 LPC_OLD =.FALSE.
-!
+
 !     Forcing
 LSFORC=.FALSE.
-!
+
 !     Model
 IF (LFPART2) THEN
   LELAM=(CFPFMT == 'LELAM').OR.(CFPFMT == 'LALON')

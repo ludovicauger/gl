@@ -346,7 +346,6 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PRSNOW_ROAD ! snow layers density
 REAL, DIMENSION(:),   INTENT(INOUT) :: PASNOW_ROAD ! snow albedo
 REAL, DIMENSION(:),   INTENT(INOUT) :: PESNOW_ROAD ! snow emissivity
 REAL, DIMENSION(:),   INTENT(INOUT) :: PTSSNOW_ROAD! snow surface temperature
-
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_A_COEF   ! implicit coefficients
 REAL, DIMENSION(:), INTENT(IN)    :: PPEW_B_COEF   ! for wind coupling
 REAL, DIMENSION(:), INTENT(IN)    :: PPS           ! pressure at the surface
@@ -755,7 +754,7 @@ CALL URBAN_FLUXES   (PTS_TOWN, PEMIS_TOWN,                                    &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
                      PBLD,                                                    &
                      PEMIS_ROOF,                                              &
-                     ZESNOW_ROOF,                                             & 
+                     ZESNOW_ROOF,                                             &
                      PLW_RAD, ZLW_S_TO_R, ZLW_S_TO_W, ZLW_S_TO_N,             &
                      ZABS_SW_ROOF, ZABS_LW_ROOF, ZABS_SW_WALL, ZABS_LW_WALL,  &
                      ZABS_SW_ROAD, ZABS_LW_ROAD,                              &

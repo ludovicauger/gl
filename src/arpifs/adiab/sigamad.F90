@@ -50,6 +50,7 @@ SUBROUTINE SIGAMAD(KLEV,KLON,PD,PT,PSP,KNLON)
 !     E.Andersson 96-07-10 Fujitsu vectorisation
 !     A. Untch    2000-12  Vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     S. Ivatek-S. 10-Apr-2007 Initialisation NEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -82,6 +83,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ----------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIGAMAD',0,ZHOOK_HANDLE)
+ZSPHI(:,:)=0.0_JPRB
 IF(LVERTFE) THEN
   ZOUT(:,:)=0.0_JPRB
   DO JLEV=1,NFLEVG

@@ -62,8 +62,6 @@ CHARACTER(LEN=100):: YCOMMENT       ! Comment string
 !
 INTEGER :: JLAYER ! loop on surface layers
 !
-INTEGER           :: JCOVER         ! loop index
-!
 !-------------------------------------------------------------------------------
 !
 !

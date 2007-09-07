@@ -61,11 +61,6 @@ REAL(KIND=JPRB) :: REPSP1
 ! RDAMPPD  : local enhancing coefficient for diffusion of pressure departure.
 ! RDAMPVD  : local enhancing coefficient for diffusion of vertical divergence.
 ! RDAMPSP  : local enhancing coefficient for diffusion of surface pressure.
-! LREPHD   : key to reproduce HD consistency:
-!            if TRUE the consistency of HDIR[x] is ensured, while namelist
-!                    values of RRDAMP[x] can be slightly modified;
-!            if FALSE the HD is driven exactly by RRDXTAU and RRDAMP[x]
-!                     but consistency of HDIR[x] is not guarranted
 ! LNEWHD   : only for ECMWF: "new" or "historical" values of HD set-up
 
 ! REXPDH   : order of the diffusion 
@@ -119,7 +114,6 @@ REAL(KIND=JPRB) :: RDAMPO3
 REAL(KIND=JPRB) :: RDAMPPD
 REAL(KIND=JPRB) :: RDAMPVD
 REAL(KIND=JPRB) :: RDAMPSP
-LOGICAL :: LREPHD
 LOGICAL :: LNEWHD
 REAL(KIND=JPRB) :: REXPDH
 REAL(KIND=JPRB) :: FRANDH
@@ -269,14 +263,11 @@ REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:)
 ! REPSVFVO: coefficient for 2-del-eta vertical filter on vorticity
 ! REPSVFDI: coefficient for 2-del-eta vertical filter on divergence
 ! NLEVVF  : vertical filter applied for levs 1 to NLEVVF
-! LVERAVE_HLUV: switch to filter (vertically) the half-level wind
-!               which is computed in routine GPHLUV.
 
 LOGICAL :: LVERFLT
 REAL(KIND=JPRB) :: REPSVFVO
 REAL(KIND=JPRB) :: REPSVFDI
 INTEGER(KIND=JPIM) :: NLEVVF
-LOGICAL :: LVERAVE_HLUV
 
 !==== UPPER RADIATIVE BOUNDARY CONDITION ======================================
 

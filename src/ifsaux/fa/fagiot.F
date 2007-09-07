@@ -26,6 +26,8 @@ C     Remarque:  KSTRON egal a -1 est accepte, et dans ce cas
 C                on indexera (a chaque ouverture de fichier) la sous-
 C                troncature effective sur la troncature.
 C
+C      MODIF 30/03/2007 JM AUDOIN LFAMOP pour limiter IMPRESSION
+C
 #include "precision.h"
 C
 #include "facomp.h"
@@ -100,14 +102,14 @@ C**
 C     2.  -  STOCKAGE DES NOUVEAUX PARAMETRES.
 C-----------------------------------------------------------------------
 C
-      IF ((NIGRIB.EQ.-1.OR.NIGRIB.EQ.3).AND.
+      IF (LFAMOP.AND.(NIGRIB.EQ.-1.OR.NIGRIB.EQ.3).AND.
      S    (KNGRIB.GT.-1.AND.KNGRIB.LT.3))     THEN
         PRINT *,'-----------------'
         PRINT *,'FAGIOT: CAUTION!! Les champs spectraux ARPEGE ne',
      S          ' devront pas etre ranges comme dans le modele ARPEGE'
         PRINT *,'-----------------'
       ENDIF
-      IF ((KNGRIB.EQ.-1.OR.KNGRIB.EQ.3).AND.
+      IF (LFAMOP.AND.(KNGRIB.EQ.-1.OR.KNGRIB.EQ.3).AND.
      S    (NIGRIB.GT.-1.AND.NIGRIB.LT.3))     THEN
         PRINT *,'-----------------'
         PRINT *,'FAGIOT: CAUTION!! Les champs spectraux ARPEGE devront',

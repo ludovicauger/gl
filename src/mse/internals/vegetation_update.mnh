@@ -14,7 +14,8 @@
                      PZ0EFFIP,PZ0EFFIM,PZ0EFFJP,PZ0EFFJM,           &
                      HALBEDO, PALBNIR_VEG, PALBVIS_VEG, PALBUV_VEG, &
                      PALBNIR_SOIL, PALBVIS_SOIL, PALBUV_SOIL, PRE25,&
-                     PCE_NITRO, PCF_NITRO, PCNA_NITRO               )
+                     PCE_NITRO, PCF_NITRO, PCNA_NITRO,              &
+                     TPSEED, TPREAP, PWATSUP, PIRRIG                )
 !   ###############################################################
 !!****  *VEGETATION EVOL*
 !!
@@ -132,6 +133,12 @@ REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFIM! roughness length for decreasing
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFJP! roughness length for increasing y
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PZ0EFFJM! roughness length for decreasing y
 !
+TYPE(DATE_TIME), DIMENSION(:,:), INTENT(INOUT) :: TPSEED   ! seeding date
+TYPE(DATE_TIME), DIMENSION(:,:), INTENT(INOUT) :: TPREAP   ! seeding date
+!
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PWATSUP  ! water supply during irrigation
+REAL, DIMENSION(:,:), INTENT(INOUT) :: PIRRIG   ! irrigated fraction
+!
 !*      0.2    declarations of local variables
 !
 INTEGER                                  :: IDECADE  ! decade of simulation
@@ -161,7 +168,8 @@ IDECADE = 3 * ( TTIME%TDATE%MONTH - 1 ) + MIN(TTIME%TDATE%DAY-1,29) / 10 + 1
                          PVEGTYPE,PROOTFRAC,                 &
                          PGMES,PBSLAI,PLAIMIN,PSEFOLD,PGC,   &
                          PDMAX,PF2I,OSTRESS,PH_TREE, PRE25,  &
-                         PCE_NITRO, PCF_NITRO, PCNA_NITRO    )
+                         PCE_NITRO, PCF_NITRO, PCNA_NITRO,   &
+                         TPSEED, TPREAP, PWATSUP, PIRRIG     )
     ELSE
       CALL INIT_FROM_DATA_ISBA_n(IDECADE,HPHOTO,             &
                          PVEG,                               &

@@ -33,6 +33,7 @@ SUBROUTINE ELSCOT1AD(PGM,PALFA,PGT1GMV,PGT1GMVS,PGT1GFL)
 !   07-Oct-2003 G. Radnoti    adaptation to GMV/GFL
 !   01-Oct-2003 M. Hamrud     CY28 Cleaning
 !   10-Jun-2004 J. Masek      NH cleaning (LPC_NOTR)
+!   10-Apr-2007 S. Ivatek-S.  Initialisation for NEC
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -77,6 +78,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('ELSCOT1AD',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
+
+!      1. INITIALISATION
+!         --------------
+
+ZGT3GMV(:,:,:)=0.0_JPRB
+ZGT3GMVS(:,:)=0.0_JPRB
+ZGT3GFL(:,:,:)=0.0_JPRB
 
 !      4. RELAXATION 
 !         ---------- 

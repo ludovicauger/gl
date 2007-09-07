@@ -1,4 +1,6 @@
-!OCL  SCALAR
+#ifdef VPP
+!OCL SCALAR
+#endif
 SUBROUTINE SUALLO
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,9 +62,6 @@ USE YOMOML
 USE YOMDYNA  , ONLY : LGWADV
 USE YOM_YGFL , ONLY : NGFL_EXT
 !----------------------------------  
-
-
-#ifdef DOC
 
 !**** *SUALLO * - Routine to allocate space for global variables
 
@@ -199,8 +198,6 @@ USE YOM_YGFL , ONLY : NGFL_EXT
 !     K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     M. Bellus 28-Sep-2006: ALARO-0 phasing (Smith RH for Lopez scheme)
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 

@@ -22,6 +22,8 @@
 !!    --------
 !!    None
 !!
+!-------------------------------------------------------------------------------
+!
 USE MODD_CH_AEROSOL
 USE MODI_CH_NNARES
 USE MODI_CH_ARES
@@ -31,25 +33,23 @@ USE MODI_CH_AER_EQSAM
 !USE MODI_CH_AER_DIFF
 !!
 IMPLICIT NONE
-!!
-!!  Declaration arguments
+!
+!*       0.1   Declarations of arguments
+!
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: PCTOTG, POM
 REAL, DIMENSION(:,:,:), INTENT(INOUT) :: PCTOTA, PCCTOT 
 REAL, DIMENSION(:),     INTENT(IN)    :: PRV, PDENAIR, PPRESSURE, PTEMP, PRC
 REAL, DIMENSION(:,:),   INTENT(INOUT) :: PSIG0, PRG0
 REAL,                   INTENT(IN)    :: PDT
-
-
-!!
-!!  Declaration variables internes
-!! 
-INTEGER :: II,IJ, JJ
+!
+!*       0.2   Declarations of local variables
+!
+INTEGER :: JI,JJ
 REAL, DIMENSION(SIZE(PCTOTA,1),NSP,JPMODE) :: ZFRAC
 REAL, DIMENSION(SIZE(PCTOTA,1),NSP) :: ZTOT,ZTOTNEW, ZTOTGNEW 
 REAL, DIMENSION(SIZE(PCTOTA,1),NSP+NCARB+NSOA) :: ZDEL
 REAL, DIMENSION(SIZE(PCTOTA,1),6) :: ZAER
-REAL, DIMENSION(SIZE(PCTOTA,1))   :: ZPKM, ZPKH2O, ZL3DIFF, ZSAT, ZRH
-REAL, DIMENSION(SIZE(PCTOTA,1),NSP) :: ZDIFF
+REAL, DIMENSION(SIZE(PCTOTA,1))   :: ZPKM, ZPKH2O, ZSAT, ZRH
 
 !*****************************************************************
 !*****************************************************************
@@ -59,146 +59,33 @@ REAL, DIMENSION(SIZE(PCTOTA,1),NSP) :: ZDIFF
 
 ZPKM(:) = 1E-3*PDENAIR(:) * 6.0221367E+23 / 28.9644
 ZPKH2O(:) = ZPKM(:)*1.6077*PRV(:)
-
+!
 ! compute relative humidity
 ZSAT(:)=0.611*EXP(17.2694*(PTEMP(:)-273.16)/(PTEMP(:)-35.86))
 ZSAT(:)=ZSAT(:)*1000.
 ZRH(:)=(ZPKH2O(:)/(ZPKM(:)*1.6077))*PPRESSURE(:)/&
        &(0.622+(ZPKH2O(:)/(ZPKM(:)*1.6077)))/ZSAT(:)
 ZRH(:) = MIN(0.95, MAX(ZRH(:), .1)) ! until 0.95 thermodynamic code is not valid
-
-
+!
 ! Mass need to be positive
- PCTOTA(:,:,:)= MAX (PCTOTA(:,:,:),0.)
- PCTOTG(:,:)= MAX (PCTOTG(:,:),0.)
- ZTOTGNEW(:,:)= 0.
-
-IF (LTHERMIJ) THEN  
-!******************************************************************
-! Calcul de  l'equilibre chimique par mode; attention ce choix peut
-! poser des problèmes de stabilité au niveau du solveur
-!******************************************************************
-
-DO JJ=1,JPMODE
-DO II=1,NSP
-  ZTOTNEW(:,II)=0.
-  ZTOT(:,II)=PCTOTA(:,II,JJ)
-  ZTOT(:,II) = MAX(ZTOT(:,II),1.E-40)
-ENDDO
-  ZTOTNEW(:,:) = ZTOT(:,:)
-
-
-ZAER(:,1)=ZTOT(:,JP_AER_SO4)
-ZAER(:,2)=PCTOTG(:,JP_AER_NH3g)
-ZAER(:,3)=PCTOTG(:,JP_AER_NO3g)
-ZAER(:,4)=ZTOT(:,JP_AER_H2O) !non utilisé car calcul via RV
-!ZAER(:,4)=0.
-ZAER(:,5)=ZTOT(:,JP_AER_NO3)
-ZAER(:,6)=ZTOT(:,JP_AER_NH3)
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-! switch here for  ARES (ARES), Neuronal ARES (NARES), ISOROPIA (ISPIA)
-IF (CMINERAL == 'NARES') THEN
-  CALL CH_NNARES(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
-
-ELSE IF (CMINERAL == 'ARES') THEN
- CALL CH_ARES(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-ZAER(:,:) = MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
-
-ELSE IF (CMINERAL == 'ISPIA') THEN
-
-CALL CH_ISOROPIA(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
+PCTOTA(:,:,:)= MAX (PCTOTA(:,:,:),0.)
+PCTOTG(:,:)= MAX (PCTOTG(:,:),0.)
+ZTOTGNEW(:,:)= 0.
 !
-
-ELSE IF (CMINERAL == 'TABUL') THEN
-
-
-CALL CH_AER_THERMO(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
-
-ELSE IF (CMINERAL == 'EQSAM') THEN
-
-CALL CH_AER_EQSAM(ZAER,ZRH, PPRESSURE, PTEMP)
-
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
-!
-
-
-ELSE
-
-ZTOTNEW(:,:) = MAX(0.,ZTOT(:,:))
-
-ENDIF
-! Especes phase gazeuse
-  PCTOTG(:,JP_AER_SO4g)=0.         !H2SO4(g)
-  ZTOTNEW(:,:) = MAX(0.,ZTOTNEW(:,:))
-
-! Concentration des especes 'totales' presentes dans l'aerosol
-! utilisation de diffusion brownienne si t << temps equilibre
-
-!  CALL CH_AER_DIFF(PSIG0(:,JJ), PRG0(:,JJ), PTEMP(:), ZL3DIFF(:))
-!  IF (PDT > 0. ) ZL3DIFF(:) = MIN(ZL3DIFF(:),1./PDT)
-  
-!  DO IJ=1,NSP
-!  ZDIFF(:,IJ) =  ZL3DIFF(:)*PCCTOT(:,IJ,JJ)*PDT*XFAC(IJ)
-!  END DO
-   ZDIFF(:,:) = 1.
-
-  PCTOTA(:,1:NSP,JJ)=MAX(0.,PCTOTA(:,1:NSP,JJ)+ZDIFF(:,1:NSP)*(ZTOTNEW(:,1:NSP)-ZTOT(:,1:NSP)))
-  PCTOTG(:,1:NSP)   =MAX(0.,PCTOTG(:,1:NSP)   -ZDIFF(:,1:NSP)*(ZTOTNEW(:,1:NSP)-ZTOT(:,1:NSP)))
-ENDDO
-
-PCTOTA(:,:,:) = MAX(PCTOTA(:,:,:),1E-60)
-
-ELSE !! repartition des mineraux fixe entre les modes
 !******************************************************************
 ! Calcul de la repartition des differentes especes entre les modes
 ! pour pouvoir conserver celle ci apres l'equilibre chimique
 !******************************************************************
-
-DO II=1,NSP
-  ZTOTNEW(:,II)=0.
-  ZTOT(:,II)=PCTOTA(:,II,1)+PCTOTA(:,II,2)
-  ZTOT(:,II) = MAX(ZTOT(:,II),1.E-40)
-  ZFRAC(:,II,1)=PCTOTA(:,II,1)/(ZTOT(:,II)+1E-25)
-  ZFRAC(:,II,2)=1.-ZFRAC(:,II,1)
+DO JI=1,NSP
+  ZTOTNEW(:,JI)=0.
+  ZTOT(:,JI)=PCTOTA(:,JI,1)+PCTOTA(:,JI,2)
+  ZTOT(:,JI) = MAX(ZTOT(:,JI),1.E-40)
+  ZFRAC(:,JI,1)=PCTOTA(:,JI,1)/(ZTOT(:,JI)+1E-25)
+  ZFRAC(:,JI,2)=1.-ZFRAC(:,JI,1)
 ENDDO
-
-  ZTOTNEW(:,:) = ZTOT(:,:)
-
+!
+ZTOTNEW(:,:) = ZTOT(:,:)
+!
 ZAER(:,1)=ZTOT(:,JP_AER_SO4)
 ZAER(:,2)=PCTOTG(:,JP_AER_NH3g)
 ZAER(:,3)=PCTOTG(:,JP_AER_NO3g)
@@ -211,101 +98,97 @@ ZAER(:,:)=MAX(ZAER(:,:),0.)
 ! switch here for  ARES (ARES), Neuronal ARES (NARES), ISOROPIA (ISPIA)
 IF (CMINERAL == 'NARES') THEN
   CALL CH_NNARES(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
+  ZAER(:,:)=MAX(ZAER(:,:),0.)
+  ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
+  ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
+  ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
+  ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
+  ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
+  ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
 
 ! Especes phase gazeuse
 !PCTOTG(:,JP_AER_SO4g)=0.         !H2SO4(g)
 ELSE IF (CMINERAL == 'ARES') THEN
 ! test of stability
 !DO III=1, 5
- CALL CH_ARES(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-ZAER(:,:) = MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
+  CALL CH_ARES(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
+  ZAER(:,:) = MAX(ZAER(:,:),0.)
+  ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
+  ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
+  ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
+  ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
+  ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
+  ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
 !ENDDO
-
+!
 ELSE IF (CMINERAL == 'ISPIA') THEN
+!
+  CALL CH_ISOROPIA(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
 
-CALL CH_ISOROPIA(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
+  ZAER(:,:)=MAX(ZAER(:,:),0.)
+  ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
+  ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
+  ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
+  ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
+  ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
+  ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
 !
 
 ELSE IF (CMINERAL == 'TABUL') THEN
 
+  CALL CH_AER_THERMO(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
 
-CALL CH_AER_THERMO(ZAER,ZRH, PDENAIR, PPRESSURE, PTEMP, PRC)
-
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
+  ZAER(:,:)=MAX(ZAER(:,:),0.)
+  ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
+  ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
+  ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
+  ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
+  ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
+  ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
 
 ELSE IF (CMINERAL == 'EQSAM') THEN
 
-CALL CH_AER_EQSAM(ZAER,ZRH, PPRESSURE, PTEMP)
+  CALL CH_AER_EQSAM(ZAER,ZRH, PPRESSURE, PTEMP)
 
-ZAER(:,:)=MAX(ZAER(:,:),0.)
-ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
-ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
-ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
-ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
-ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
-ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
+  ZAER(:,:)=MAX(ZAER(:,:),0.)
+  ZTOTNEW(:,JP_AER_SO4)=ZAER(:,1)
+  ZTOTGNEW(:,JP_AER_NH3g)=ZAER(:,2)
+  ZTOTGNEW(:,JP_AER_NO3g)=ZAER(:,3)
+  ZTOTNEW(:,JP_AER_H2O)=ZAER(:,4)
+  ZTOTNEW(:,JP_AER_NO3)=ZAER(:,5)
+  ZTOTNEW(:,JP_AER_NH3)=ZAER(:,6)
 !
-
-
 ELSE
 
-
-ZTOTNEW(:,:) = MAX(0.,ZTOT(:,:))
+PRINT *,' WARNING WARNING WARNING WARNING WARNING WARNING'
+PRINT *,' PAS D EQUILIBRE THERMODYNAMIQUE ENTRE LES MINERAUX'
+PRINT *,' WARNING WARNING WARNING WARNING WARNING WARNING'
+  ZTOTNEW(:,:) = MAX(0.,ZTOT(:,:))
 
 ENDIF
 ! Especes phase gazeuse
-  ZTOTGNEW(:,JP_AER_SO4g)=0.         !H2SO4(g)
-  ZTOTNEW(:,:) = MAX(0.,ZTOTNEW(:,:))
-
+ZTOTGNEW(:,JP_AER_SO4g)=0.         !H2SO4(g)
+ZTOTNEW(:,:) = MAX(0.,ZTOTNEW(:,:))
+!
 ZDEL(:,:)=0.
 ! Concentration des especes 'totales' presentes dans l'aerosol
-  ZDEL(:,1:NSP)=ZTOTNEW(:,1:NSP)-ZTOT(:,1:NSP)
-
+ZDEL(:,1:NSP)=ZTOTNEW(:,1:NSP)-ZTOT(:,1:NSP)
+!
 ! Calcul de la nouvelle composition chimique
 ! de chacun des modes apres equilibre chimique
-!---------------------------------------------
+DO JI=1,JPMODE
+  DO JJ=1,NSP
 
-DO II=1,JPMODE
- DO IJ=1,NSP
-
-  !PCTOTA(:,IJ,II)=MAX(1.E-60,PCTOTA(:,IJ,II)+ZFRAC(:,IJ,II)*ZDEL(:,IJ))
+  !PCTOTA(:,JJ,JI)=MAX(1.E-60,PCTOTA(:,JJ,JI)+ZFRAC(:,JJ,JI)*ZDEL(:,JJ))
   ! répartition entre les modes en fonction de la surface des aerosols (facteur
   ! omega)
-!  PCTOTA(:,IJ,II)=MAX(1.E-60,PCTOTA(:,IJ,II)+ZDEL(:,IJ)*POM(:,II)) 
-PCTOTA(:,IJ,II)=MAX(1.E-60,ZTOTNEW(:,IJ)*POM(:,II))
+  !  PCTOTA(:,JJ,JI)=MAX(1.E-60,PCTOTA(:,JJ,JI)+ZDEL(:,JJ)*POM(:,JI)) 
+   PCTOTA(:,JJ,JI)=MAX(1.E-60,ZTOTNEW(:,JJ)*POM(:,JI))
  ENDDO
 ENDDO
-
-DO IJ=1,NSP
-  PCTOTG(:,IJ)=MAX(1.E-60,PCTOTG(:,IJ)-ZDEL(:,IJ)) 
+!
+DO JJ=1,NSP
+  PCTOTG(:,JJ)=MAX(1.E-60,PCTOTG(:,JJ)-ZDEL(:,JJ)) 
 ENDDO
-ENDIF
-
+!
 END SUBROUTINE CH_AER_MINERAL
