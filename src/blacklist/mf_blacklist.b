@@ -8,6 +8,7 @@
 !
 !	 09/07/2006  A. Trojakova : bf for msg_hr,amsua(chanel 13) and synop rh2m check
 !        07/03/2007  P. Poli : added blacklisting capability for GPSRO
+!        17/07/2007  P. Poli : blacklisting GPSRO data below 6km in NH
 !
 !
 
@@ -618,6 +619,10 @@ if (OBSTYP = limb) and (CODTYP = pgpsro) then
             if (PRESS_RL < 6000.) then fail(EXPERIMENTAL); endif;
          endif;
       endif;
+   endif;
+
+   if (LAT > 0.) and (PRESS_RL < 6000.) then
+       fail(EXPERIMENTAL);
    endif;
 
 endif;  ! GPSRO

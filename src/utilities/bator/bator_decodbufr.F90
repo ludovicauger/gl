@@ -13,7 +13,7 @@
 !     bator_lbufr_ssmi
 !     bator_lbufr_ersuwi
 !     bator_lbufr_ascat
-!     bator_lbufr_radar decodage des RADAR 
+!     bator_lbufr_radar decodage provisoire des RADAR 
 !========================================================================
 
 
@@ -1740,6 +1740,8 @@ iret=0
     ! new sounding
     isoundingid = isoundingid + 1
 
+    if ( allocated(jc_pointer_obs) ) deallocate(jc_pointer_obs)
+    if ( allocated(jc_pointer_wagon) ) deallocate(jc_pointer_wagon)
     allocate(jc_pointer_obs(nblevels_bending), &
            & jc_pointer_wagon(nblevels_bending))
     levels : do jc=1,nblevels_bending
@@ -2123,7 +2125,7 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM)                :: i_fov,i_scn,num_sat
-INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(7)
+INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(8)
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
@@ -2184,7 +2186,13 @@ endif
   end select
     
 ! recuperation du scanline number
-  i_scn = values((j-1)*kel+3)
+  if ( values((j-1)*kel+3) .eq. RABSI ) then
+     iterr(8) = iterr(8) + 1
+     cycle subset
+  else
+     i_scn = nint(values((j-1)*kel+3))
+  endif
+
 
 ! selection des observations en FOV et SCANLINE
   if ((i_fov < SSMI_FOV_BEGI .or. i_fov > SSMI_FOV_END) .or. &
@@ -2234,7 +2242,6 @@ endif
     ZENT(kobs,NCIRFL)=11111
     ZENT(kobs,NCIOCH)=210
     write(CLSID(kobs),'(5x,i3.3)') num_sat ! identite satellite
-!    ZENT(kobs,NCIALT)=values((j-1)*kel+24) ! hauteur station
     ZENT(kobs,NCIDAT)=values((j-1)*kel+5)*10000+values((j-1)*kel+6)*100+values((j-1)*kel+7)
     ZENT(kobs,NCIETM)=values((j-1)*kel+8)*10000+values((j-1)*kel+9)*100+values((j-1)*kel+10)
     ZENT(kobs,NCILAT)=vlat
@@ -2247,7 +2254,6 @@ endif
     ZENTSUP(kobs,3)= i_fov                      ! fov
     ZENTSUP(kobs,4)= nint(values((j-1)*kel+13)) ! type de surface
     ZENTSUP(kobs,5)= nint(values((j-1)*kel+14)) ! signification verticale
-!    ZENTSUP(kobs,6)=values((j-1)*kel+25)       ! sat. zenith angle
 
     kw0 = 0
     wagons : do jc=1,nbchannels
@@ -2286,7 +2292,7 @@ if(iterr(4)>0) write(NULOUT,'(a33,i8)') 'WARNING - Pb de date : ',iterr(4)
 if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Satid incorrect : ',iterr(5)
 if(iterr(7)>0) write(NULOUT,'(a33,i8)') 'WARNING - type surf. <> 5 : ',iterr(7)
 if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Nbre levels = 0 : ',iterr(6)
-
+if(iterr(8)>0) write(NULOUT,'(a33,i8)') 'WARNING - Fov/Scl errones : ',iterr(8)
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_SSMI',1,ZHOOK_HANDLE)
 
 RETURN

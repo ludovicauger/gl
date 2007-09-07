@@ -94,7 +94,7 @@ INTEGER            :: IDLUXG        ! lon dimension in buffer
 INTEGER            :: IDGUXG        ! lat dimension in buffer
 !
 INTEGER            :: IYEAR, IMONTH, IDAY
-REAL               :: ZTIME, ZLON0, ZLAT0, ZRPK, ZDELX, ZDELY
+REAL               :: ZTIME, ZLON0, ZLAT0, ZRPK, ZDELX, ZDELY, ZEPS, ZDIF
 REAL, DIMENSION(:), ALLOCATABLE :: ZX, ZY
 !
 CHARACTER(LEN=28) :: HPGDFILE     ! name of the physiographic data file
@@ -329,24 +329,33 @@ CALL INIT_PGD_SURF_ATM('AROME ','PRE',YATMFILE,YATMFILETYPE, &
 
 !Verification de la compatibilte des LATITUDES et grilles
 !
-IF (PLAT0 /= ZLAT0) THEN
+ZEPS=1.E-12
+ZDIF=ABS( PLAT0 - ZLAT0)
+IF (ZDIF > ZEPS ) THEN
   WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LAT0 are different - abort'
 STOP
 END IF
-IF (PLON0 /= ZLON0) THEN
+
+ZDIF= ABS(PLON0-ZLON0)
+IF (ZDIF > ZEPS) THEN
   WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique LON0 are different - abort'
 STOP
 END IF
+
 ZDELX=ZX(2)-ZX(1)
-IF (PDELX /= ZDELX) THEN
+ZDIF=ABS(PDELX-ZDELX)
+IF (ZDIF > ZEPS) THEN
   WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELX are different - abort'
 STOP
 END IF
+
 ZDELY=ZY(2)-ZY(1)
-IF (PDELY /= ZDELY) THEN
+ZDIF=ABS(PDELY-ZDELY)
+IF (ZDIF > ZEPS) THEN
   WRITE (NLUOUT,'(A)') ' -> Surface and atmospherique PDELY are different - abort'
 STOP
 END IF
+
 !
 !-------------------------------------------------------------------------------
 !

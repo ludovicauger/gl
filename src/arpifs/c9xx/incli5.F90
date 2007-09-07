@@ -84,10 +84,10 @@ USE YOMCLI   , ONLY : LIEEE    ,NDATX    ,NDATY    ,NGLOBX   ,&
 !     -maximum vegetation cover        (unit 17,file vgx_HR)
 !     -current vegetation cover        (unit 18,file veg_HR)
 !     -leaf area index                 (unit 19,file lai_HR)
-!     -miminum surface resistance      (unit 20,file rsm_HR)
-!     -roughness length of vegetation  (unit 21,file z0v_HR)
-!     -albedo of vegetation            (unit 22,file alv_HR)
-!     -root depth                      (unit 23,file dpr_HR)
+!     -miminum surface resistance      (unit 21,file rsm_HR)
+!     -roughness length of vegetation  (unit 22,file z0v_HR)
+!     -albedo of vegetation            (unit 23,file alv_HR)
+!     -root depth                      (unit 24,file dpr_HR)
 !     Coherence between fields computed in INCLI1,INCLI2,INCLI3 and INCLI4 is
 !     checked. The output fields are added to or modified in the ARPEGE file.
 
@@ -316,9 +316,15 @@ IF (LLVEG .AND. .NOT. LLVEGC) THEN
   WRITE(NULERR,'('' CAUTION :'',&
    & '' IF VEGETATION FRACTION IS MODIFIED BY INCLI5,'',&
    & '' ALL VEGETATION CHARACTERISTICS SHOULD BE MODIFIED !'')')  
+  WRITE(NULOUT,'('' CAUTION :'',&
+   & '' IF VEGETATION FRACTION IS MODIFIED BY INCLI5,'',&
+   & '' ALL VEGETATION CHARACTERISTICS SHOULD BE MODIFIED !'')')  
 ENDIF
 IF (LLITP .AND. .NOT. LLVEGC) THEN
   WRITE(NULERR,'('' CAUTION :'',&
+   & '' IF LAND USE TYPE IS MODIFIED BY INCLI5,'',&
+   & '' ALL VEGETATION CHARACTERISTICS SHOULD BE MODIFIED !'')')  
+  WRITE(NULOUT,'('' CAUTION :'',&
    & '' IF LAND USE TYPE IS MODIFIED BY INCLI5,'',&
    & '' ALL VEGETATION CHARACTERISTICS SHOULD BE MODIFIED !'')')  
 ENDIF
@@ -326,9 +332,13 @@ ENDIF
 IF ((LLDPS.OR.LLDPR).AND..NOT.LLARG) THEN
   WRITE(NULERR,'('' CAUTION :'',&
    & '' SOIL DEPTH MODIFIED BY INCLI5 BUT NOT SOIL TEXTURE'')')  
+  WRITE(NULOUT,'('' CAUTION :'',&
+   & '' SOIL DEPTH MODIFIED BY INCLI5 BUT NOT SOIL TEXTURE'')')  
 ENDIF
 IF (LLARG.AND..NOT.(LLDPS.OR.LLDPR)) THEN
   WRITE(NULERR,'('' CAUTION :'',&
+   & '' SOIL TEXTURE MODIFIED BY INCLI5 BUT NOT SOIL DEPTH'')')  
+  WRITE(NULOUT,'('' CAUTION :'',&
    & '' SOIL TEXTURE MODIFIED BY INCLI5 BUT NOT SOIL DEPTH'')')  
 ENDIF
 
@@ -495,10 +505,10 @@ ENDIF
 !  Leaf area index and miminum surface resistance
 IF (LLLAI) THEN
   OPEN(UNIT=19,FILE='lai_HR',FORM=CLFORM)
-  OPEN(UNIT=20,FILE='rsm_HR',FORM=CLFORM)
+  OPEN(UNIT=21,FILE='rsm_HR',FORM=CLFORM)
   IF (LIEEE) THEN
     READ(19)ZAUX1
-    READ(20)ZAUX2
+    READ(21)ZAUX2
     DO JJ=1,NDATY
       DO J=1,NDATX
         IZ=J+(JJ-1)*NDATX
@@ -508,18 +518,18 @@ IF (LLLAI) THEN
     ENDDO
   ELSE
     READ(19,*) ((ZLAI0(J,JJ),J=1,NDATX),JJ=1,NDATY)
-    READ(20,*) ((ZRSM0(J,JJ),J=1,NDATX),JJ=1,NDATY)
+    READ(21,*) ((ZRSM0(J,JJ),J=1,NDATX),JJ=1,NDATY)
   ENDIF
   CLOSE(19)
-  CLOSE(20)
+  CLOSE(21)
   ILAI= 1
   IRSM= 1
 ENDIF
 !  Roughness length of vegetation
 IF (LLZ0V) THEN
-  OPEN(UNIT=21,FILE='z0v_HR',FORM=CLFORM)
+  OPEN(UNIT=22,FILE='z0v_HR',FORM=CLFORM)
   IF (LIEEE) THEN
-    READ(21)ZAUX1
+    READ(22)ZAUX1
     DO JJ=1,NDATY
       DO J=1,NDATX
         IZ=J+(JJ-1)*NDATX
@@ -527,16 +537,16 @@ IF (LLZ0V) THEN
       ENDDO
     ENDDO
   ELSE
-    READ(21,*) ((ZZ0V0(J,JJ),J=1,NDATX),JJ=1,NDATY)
+    READ(22,*) ((ZZ0V0(J,JJ),J=1,NDATX),JJ=1,NDATY)
   ENDIF
-  CLOSE(21)
+  CLOSE(22)
   IZ0V= 1
 ENDIF
 !  Albedo of vegetation
 IF (LLALV) THEN
-  OPEN(UNIT=22,FILE='alv_HR',FORM=CLFORM)
+  OPEN(UNIT=23,FILE='alv_HR',FORM=CLFORM)
   IF (LIEEE) THEN
-    READ(22)ZAUX1
+    READ(23)ZAUX1
     DO JJ=1,NDATY
       DO J=1,NDATX
         IZ=J+(JJ-1)*NDATX
@@ -544,16 +554,16 @@ IF (LLALV) THEN
       ENDDO
     ENDDO
   ELSE
-    READ(22,*) ((ZALV0(J,JJ),J=1,NDATX),JJ=1,NDATY)
+    READ(23,*) ((ZALV0(J,JJ),J=1,NDATX),JJ=1,NDATY)
   ENDIF
-  CLOSE(22)
+  CLOSE(23)
   IALV= 1
 ENDIF
 !  Root depth
 IF (LLDPR) THEN
-  OPEN(UNIT=23,FILE='dpr_HR',FORM=CLFORM)
+  OPEN(UNIT=24,FILE='dpr_HR',FORM=CLFORM)
   IF (LIEEE) THEN
-    READ(23)ZAUX1
+    READ(24)ZAUX1
     DO JJ=1,NDATY
       DO J=1,NDATX
         IZ=J+(JJ-1)*NDATX
@@ -561,9 +571,9 @@ IF (LLDPR) THEN
       ENDDO
     ENDDO
   ELSE
-    READ(23,*) ((ZDPR0(J,JJ),J=1,NDATX),JJ=1,NDATY)
+    READ(24,*) ((ZDPR0(J,JJ),J=1,NDATX),JJ=1,NDATY)
   ENDIF
-  CLOSE(23)
+  CLOSE(24)
   IDPR= 1
 ENDIF
 

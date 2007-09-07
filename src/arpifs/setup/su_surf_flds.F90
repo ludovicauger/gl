@@ -40,6 +40,7 @@ SUBROUTINE SU_SURF_FLDS
 !          A. Alias  : 30-Nov-2006 Corrections to have several vertical layers in
 !                                  deep SOIL (LTPROF)
 !          R. El Khatib 09-Feb-2007 backfixing
+!          A. Trojakova 27-Jun-2007 backfixing number of EXTRP
 !          A. Alias  : 22-Mar-2007 Corrections Pour SURFEX 
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -423,7 +424,7 @@ IF (LL_FIRST_CALL) NULLIFY(YSP_X2%YX2)
 IF(ASSOCIATED(YSP_X2%YX2)) DEALLOCATE(YSP_X2%YX2)
 ALLOCATE(YSP_X2%YX2(JPMAXSFLDS))
 CALL INI_SFLP2(YSP_X2D,YSP_X2%YX2,NVXP2,.TRUE.,'XTRP2 - SP_X2   ')
-IF (YSP_EPD%NUMFLDS > 0) THEN
+IF (YSP_X2D%NUMFLDS > 0) THEN
   DO JFLD=1,YSP_X2D%NUMFLDS
     CALL SETUP_SFLP2(YSP_X2D,YSP_X2%YX2(JFLD),&
      &KGRIB=NXTRP2GB(JFLD),CDNAME=CXTRP2(JFLD),PDEFAULT=XTRP2DF(JFLD))

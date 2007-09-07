@@ -24,24 +24,24 @@ implicit none
 ! definitions odb
   character(len=4) :: nombase = 'ECMA'
   character clig*100, cprod*3, ccodmes*3
-  character*15 cmess(50),cmess0,nomfic
-  character*1 cpr(50,4),cpr0(4)
+  character*15 cmess(2000),cmess0,nomfic
+  character*1 cpr(2000,4),cpr0(4)
   INTEGER(KIND=JPIM) :: info(32), ligne, k, ierr, indic, iprod
-  INTEGER(KIND=JPIM) :: ji, lmax, jerr, iterr(0:50,2), nberr, i0, ipb
+  INTEGER(KIND=JPIM) :: ji, lmax, jerr, iterr(0:2000,2), nberr, i0, ipb
   INTEGER(KIND=JPIM) :: nbobs, NULOUT, jobs, icdt, idate, iheure
-  INTEGER(KIND=JPIM) :: nbv0(4), nbval(50,4), inbobs(50)
-  INTEGER(KIND=JPIM) :: iobstype, itsum(50,3), NSATEM, NSATOB
+  INTEGER(KIND=JPIM) :: nbv0(4), nbval(2000,4), inbobs(2000)
+  INTEGER(KIND=JPIM) :: iobstype, itsum(2000,3)
+  INTEGER(KIND=JPIM),PARAMETER :: NSATEM=7, NSATOB=3, NSCATT=9
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "openmp_obs.h"
 
 !  - 1 - initialisations
 !-----------------------------------
-  IF (LHOOK) CALL DR_HOOK('CONTRODB',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('CONTRODB',0,ZHOOK_HANDLE)
   NULOUT=6
   ierr=0; lmax=0; iterr(:,:)=0; nberr=0
   inbobs(:)=0; nbval(:,:)=0; cmess(:)=''; cpr(:,:)='';  itsum(:,:)=0
-  NSATOB=3; NSATEM=7
 
   nomfic='fic_nbobs'
   open(11,FILE=nomfic,FORM='FORMATTED',STATUS='OLD',ERR=901)
@@ -90,10 +90,16 @@ implicit none
     if ( (icdt >= 21).and.(icdt <= 24) ) icdt=21
     iprod=0; indic=0
     iobstype=int(ROBHDR(jobs,MDBOTP))
-    if ( (iobstype == NSATOB).or.(iobstype == NSATEM) ) then
+    select case (iobstype)
+    case (NSATOB)
       iprod=int(ROBHDR(jobs,MDB_INSTTYPE_AT_HDR))
       indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
-    endif
+    case (NSATEM)
+      iprod=int(ROBHDR(jobs,MDB_INSTTYPE_AT_HDR))
+      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+    case (NSCATT)
+      indic=int(ROBHDR(jobs,MDB_IDENT_AT_HDR))
+    end select
     ipb=1
     do ji=1,lmax
       if (itsum(ji,1) == icdt) then 
@@ -212,7 +218,7 @@ implicit none
   character*15 nomfic
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-  IF (LHOOK) CALL DR_HOOK('OPEN_CTR',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('OPEN_CTR',0,ZHOOK_HANDLE)
   nomfic='CTR_O_MESS'
   open(11,FILE=nomfic,FORM='FORMATTED',STATUS='NEW',ERR=901)
   write(11,111) mod(kdate,100),mod(kdate/100,100),kdate/10000,kheure
