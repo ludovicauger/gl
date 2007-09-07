@@ -1,0 +1,597 @@
+#!/bin/ksh
+set -ex
+# DOMAGDATE = time series plot     FBouttier ECMWF Mar 99
+#
+TMP=$SCRATCH     # where the temporary files go
+USAGE="Usage error: $0 [-b] [-l] [-p] [-P] [-r reffile] datafile\n"
+USAGE=${USAGE}"    -b = make a bar chart\n"
+USAGE=${USAGE}"   -l = y-axis is logarithmic\n"
+USAGE=${USAGE}"   -p = first item is population histogram\n"
+USAGE=${USAGE}"   -P = make big A3 pages   \n"
+USAGE=${USAGE}"   -f datafile = file to plot\n"
+USAGE=${USAGE}"   -r reffile = file to overlay in cyan\n" 
+USAGE=${USAGE}" datafile format: expver=...\n" 
+USAGE=${USAGE}"                  date        item1name item2name ...\n" 
+USAGE=${USAGE}"                  yyyymmddhh  item1val item2val...\n"
+A3=false
+BARS=false
+LOGAXIS=false
+POPHIS=false
+REFFILE=none
+while getopts blpPf:r: option
+do
+  case $option in
+    b) BARS=true ;;
+    l) LOGAXIS=true ;;
+    p) POPHIS=true ;;
+    P) A3=true ;;
+    f) DATAFILE=$OPTARG ;;
+    r) REFFILE=$OPTARG ;;
+  esac
+done
+echo "A3="$A3
+shift `expr $OPTIND - 1`
+DATAFILE=$1
+echo "DATAFILE="$DATAFILE
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+[[ -f $DATAFILE ]] || { echo "ERROR - file $DATAFILE does not exist" ; exit 1 ;}
+if [[ $REFFILE != "none" ]] ; then
+  [[ -f $REFFILE ]] || { echo "ERROR - file $REFFILE does not exist" ; exit 1 ;}
+fi
+#
+########### source program & MAGICS compilation ########
+#rm -f $TMP/magdate
+if [[ ! -s $TMP/magdate ]] ; then
+  echo "I did not find the magdate binary in directory $TMP, I will remake it."
+  cat <<EOF90 >$TMP/magdate.f90
+program magdate
+!
+implicit none
+character(len=80) cfic
+character(len=80) cref
+character(len=200) cline
+character(len=80) ccomment,ccomref,ckey,cnextcom,cnextcomref
+character(len=40), dimension(20) :: citem
+character (len=2) :: cleg        ! Magics param name for legend text
+character (len=10) :: cdat    ! yyyymmddhh date string
+integer, dimension(1000) :: idate
+real,    dimension(1000) :: zref
+character (len=20), dimension(1000) :: cdate ! x-coords  of magics graph
+real, dimension(10000,20) :: zval
+real, dimension(10000,20) :: zvalref
+real, dimension(20) :: zv    ! intermediate storage
+integer :: nbitem,minitem,nbdate,nbdatref,inb,jj,jk,idx,idat,nplots,ij
+real zmin,zmax,zint,zmaxnref,xsize
+logical lbars,logaxis,la3,lpophis
+
+!       1. Read data
+
+read*,lbars  ! switch to have a bar-graph
+read*,logaxis  ! switch to have a logarithmic y-axis
+read*,lpophis  ! switch to plot 1st item as pop histogram
+read*,la3  ! switch to stuff plots on A3 pages
+read*,cfic   ! filename provided by stdin
+read*,cref   ! filename provided by stdin
+print*,'arguments: lbars=',lbars,' logaxis=',logaxis,' la3=',la3
+print*,'lpophis=',lpophis,' cfic=',cfic,'    reference=',cref
+
+!   Initializations
+
+ccomment='nil' ; ccomref='nil'
+cnextcom='nil' ; cnextcomref='nil'
+open(67,file=cfic,err=991)                         ! open main file
+if (cref/='none') open(68,file=cref,err=891)  ! open ref file
+call popen
+call psetc('PAGE_FRAME','ON')
+call psetc('PAGE_ID_LINE','OFF')
+call psetc('PLOT_LAYOUT','POSITIONAL')
+call psetc('PLOT_START','TOP')
+call psetc('PLOT_DIRECTION','HORIZONTAL')
+if (.not.la3) then
+  xsize=12.
+  call psetc('WORKSTATION_1','PS_COL')
+  call psetr('PAGE_X_LENGTH',19.)
+  call psetr('PAGE_Y_LENGTH',19.)
+  call psetr('SUBPAGE_X_LENGTH',xsize)
+  call psetr('SUBPAGE_X_POSITION',3.)
+  call psetr('SUBPAGE_Y_LENGTH',14.)
+  call psetr('SUBPAGE_Y_POSITION',3.)
+else
+  xsize=10.
+  call psetc('WORKSTATION_1','PS_COL_A3')
+  call psetr('SUPER_PAGE_X_LENGTH',41.)
+  call psetr('PAGE_X_LENGTH',13.6)
+  call psetr('SUBPAGE_X_LENGTH',xsize)
+  call psetr('SUBPAGE_X_POSITION',1.5)
+  call psetr('SUPER_PAGE_Y_LENGTH',28.)
+  call psetr('PAGE_Y_LENGTH',6.9)
+  call psetr('SUBPAGE_Y_LENGTH',4.)
+  call psetr('SUBPAGE_Y_POSITION',1.3)
+endif
+nplots=0
+looplots : do
+  print*,'--------- scanning data for plot no.',nplots+1
+
+  !  If there is a ref file, we use it to set the date list and item names.
+
+  if (cref/='none') then
+    jj=0
+    if (cnextcomref/='nil') ccomref=cnextcomref
+    readref : do
+      read(68,fmt='(a200)',end=801,err=892) cline
+      if ((cline=='').or.(cline(1:1)=='#')) cycle readref  ! skip comments
+      if (cline(1:8)=='comment=') then
+        if (ccomref=='nil') then
+          ccomref=cline(9:)       ! first comment
+        else
+          cnextcomref=cline(9:)
+          exit readref            ! next comment, time to start another plot
+        endif
+      elseif (cline(1:4)=='date') then
+        call countlist(cline,nbitem)
+        nbitem=nbitem-1
+        print*,'There are a date and ',nbitem,' items in this list.'
+        read(cline,end=893,err=893,fmt=*) ckey,(citem(jk),jk=1,nbitem)
+        do jk=1,nbitem
+          print*,'nb=',jk,' itemname=',citem(jk)(1:len_trim(citem(jk)))
+        enddo
+      elseif ((cline(1:1)=='1').or.(cline(1:1)=='2')) then !must be a date line
+        jj=jj+1
+        read(cline,end=893,err=893,fmt=*) &
+                                 idate(jj),(zvalref(jj,jk),jk=1,nbitem)
+      endif
+    enddo readref
+801 print*,'reached end of date list in ref file.'
+    nbdate=jj
+    print*,' total reference dates read=',nbdate
+    do jj=1,nbdate
+      print*,'refdate=',idate(jj),' refvals=',(zvalref(jj,jk),jk=1,nbitem)
+    enddo
+    zval(:,:)=-huge(zmax)
+  endif
+  !
+  jj=0
+  idx=1
+  if (cnextcom/='nil') ccomment=cnextcom
+  readfile : do
+    read(67,fmt='(a200)',end=901,err=992) cline
+    if ((cline=='').or.(cline(1:1)=='#')) then
+      cycle readfile  ! skip comments
+    elseif (cline(1:8)=='comment=') then
+      if (ccomment=='nil') then
+        ccomment=cline(9:)       ! record first comment
+      else
+        cnextcom=cline(9:)       ! record first comment
+        exit readfile            ! new comment, time to start another plot
+      endif
+    elseif (cline(1:4)=='date') then
+      call countlist(cline,nbitem)
+      nbitem=nbitem-1
+      print*,'There are a date and ',nbitem,' items in this list.'
+      read(cline,end=993,err=993,fmt=*) ckey,(citem(jk),jk=1,nbitem)
+      do jk=1,nbitem
+        print*,'nb=',jk,' itemname=',citem(jk)(1:len_trim(citem(jk)))
+      enddo
+    elseif ((cline(1:1)=='1').or.(cline(1:1)=='2')) then  !must be a date line
+      jj=jj+1
+      if (cref=='none') then
+        read(cline,end=993,err=993,fmt=*) idate(jj),(zval(jj,jk),jk=1,nbitem)
+  
+      ! If a reference is in use, each date must be matched in the ref list.
+  
+      else
+        read(cline,end=993,err=993,fmt=*) idat,(zv(jk),jk=1,nbitem)
+        print*,'matching date=',idat
+        if ((idat<idate(1)).or.(idat>idate(nbdate))) then
+          print*,'minrefdate=',idate(1),' maxrefdate=',idate(nbdate)
+          call abor1('Error: date out of bounds of reference dataset.')
+        endif
+        do jj=idx,nbdate
+          if (idat==idate(jj)) exit
+        enddo
+        if (idat/=idate(jj)) call abor1('Error: could not match date')
+        idx=jj
+        do jk=1,nbitem
+          zval(jj,jk)=zv(jk)
+        enddo
+      endif
+    endif
+  enddo readfile
+  goto 902
+901 print*,'EOF reached on input file.'
+902 continue
+  print*,'comment=',trim(ccomment)
+  if (trim(ccomment)=='pagebreak 7') cycle looplots
+  print*,' total dates read=',jj
+  if (cref=='none') then
+    nbdate=jj
+  else
+    print*,' total ref dates=',nbdate
+  endif
+  !
+  do jj=1,nbdate
+    print*,'date=',idate(jj),' vals=',(zval(jj,jk),jk=1,nbitem)
+  enddo
+  
+  !        Preprocess data :
+  !
+  ! special treatment if -p option : use 1st item as population
+  if (lpophis) then ! if lpophis, 1st item has a special treatment.
+    minitem=2
+    if(nbitem<2) call abor1('error - at least 2 items needed with -p option')
+  else
+    minitem=1
+  endif
+
+  ! determine min,max and y-axis interval
+  if (cref=='none') then
+    zmin=minval(zval(1:nbdate,minitem:nbitem))
+    zmax=maxval(zval(1:nbdate,minitem:nbitem))
+  else
+    zmin=minval(zvalref(1:nbdate,minitem:nbitem))
+    zmax=maxval(zvalref(1:nbdate,minitem:nbitem))
+    zmaxnref=maxval(zval(1:nbdate,minitem:nbitem))
+    zmax=max(zmax,zmaxnref)
+    do jj=1,nbdate    !for the min we need to trap the missing data indicator
+      do jk=minitem,nbitem
+        if (zval(jj,jk)/=-huge(zmax)) zmin=min(zmin,zval(jj,jk))
+      enddo
+    enddo
+  endif
+  print*,' min=',zmin,' max=',zmax
+  !
+  if (logaxis) then
+    if ((zmin<0.).or.(zmax<0.))call abor1('error, log of negative yaxis tick.')
+    zmin=10.**(floor( log(zmin) / log(10.) -1.))
+    zmax=10.**(floor( log(zmax) / log(10.) +1.))
+    zmin=max(zmin,0.0001*zmax)   ! MAGICS cannot do more than this
+    zint=1.
+  else
+    call defaxis(zmin,zmax,zint)    ! compute y-axis interval
+  endif
+  ! if item 2 is a %, force y-axis to [0..100], tick every 10
+  if (lpophis.and.(nbitem>=2).and.(citem(2)(1:1)=='%')) then
+    zmin=-1. ; zmax=101. ; zint=10.
+  endif
+  print*,' y-axis interval=',zint,'  min=',zmin,'  max=',zmax
+
+  ! with -p option, trap small pops to avoid plotting meaningless values.
+  if (lpophis) then
+    do jj=1,nbdate
+      do jk=minitem,nbitem
+        if (zval(jj,1)<=1.) zval(jj,jk)=huge(zmax) !will be missing data
+        if (zvalref(jj,1)<=1.) zvalref(jj,jk)=huge(zmax) !will be missing data
+      enddo
+    enddo
+  endif
+  
+  ! prepare the date list in magics format
+  do jj=1,nbdate
+    write(cdat,'(i10)') idate(jj)
+    cdate(jj)= &
+      cdat(1:4)//'-'//cdat(5:6)//'-'//cdat(7:8)//' '//cdat(9:10)//':00:00'
+  !      print*,'#DBUG# cdate=',cdate(jj)
+  enddo
+  ! add 1/4 dummy day to extend x-axis
+  !write(cdat,'(i10)') idate(nbdate)+5
+  !cdate(nbdate+1)=cdat(1:4)//'-'//cdat(5:6)//'-'//cdat(7:8)//' '//cdat(9:10)//':00:00'
+  
+  !       Set up MAGICS
+  
+  nplots=nplots+1
+  print*,'--------- generating plot panel no.',nplots
+  call psetc('SUBPAGE_MAP_PROJECTION','NONE')
+  ! x-axis=date
+  call psetc('AXIS_ORIENTATION','HORIZONTAL')
+  call psetc('AXIS_POSITION','BOTTOM')
+  call psetc('AXIS_TYPE','DATE')
+  call psetc('AXIS_DAYS_LABEL','NUMBER')
+  call psetr('AXIS_DAYS_LABEL_HEIGHT',0.4)
+  call psetr('AXIS_YEARS_LABEL_HEIGHT',0.4)
+  call psetc('AXIS_DATE_MIN_VALUE', cdate(1) )
+  call psetc('AXIS_DATE_MAX_VALUE', cdate(nbdate) )
+  call psetr('AXIS_TICK_INTERVAL',1.)
+  call psetc('AXIS_MINOR_TICK','ON')
+  call pseti('AXIS_MINOR_TICK_COUNT',3)
+  call psetc('AXIS_TITLE','OFF')
+  call paxis
+  
+  ! y-axis=values
+  call psetc('AXIS_ORIENTATION','VERTICAL')
+  call psetc('AXIS_POSITION','LEFT')
+  if (logaxis) then
+    call psetc('AXIS_TYPE','LOGARITHMIC')
+    !call psetc('AXIS_TICK_LABEL_FORMAT','(f15.0)')
+  else
+    call psetc('AXIS_TYPE','REGULAR')
+    if (zint<5.) call psetc('AXIS_TICK_LABEL_FORMAT','(f8.1)')
+    if (zint<0.5) call psetc('AXIS_TICK_LABEL_FORMAT','(f8.2)')
+    if (zint<0.005) call psetc('AXIS_TICK_LABEL_FORMAT','(g11.3)')
+  endif
+  call psetc('AXIS_TITLE','ON')
+  call psetc('AXIS_TITLE_TEXT','value')
+  call psetc('AXIS_LINE', 'ON')
+  call psetc('AXIS_TICK', 'ON')
+  call psetc('AXIS_TICK_LABEL','ON')
+  call psetc('AXIS_MINOR_TICK','OFF')
+  call psetr('AXIS_MIN_VALUE',zmin )
+  call psetr('AXIS_MAX_VALUE',zmax )
+  call psetr('AXIS_TICK_INTERVAL',zint )
+  call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
+  call psetr('AXIS_TICK_LABEL_HEIGHT',0.3 )
+  call paxis
+  
+  !
+  call psetc('LEGEND','ON')
+  call psetc('LEGEND_TEXT_COLOUR','BLACK')
+  call psetc('GRAPH_MISSING_DATA_MODE','JOIN')
+  do jj=minitem,nbitem
+    ij=jj-minitem+1
+    if (ij<10)  write(cleg,'(i1)') ij
+    if (ij>=10) write(cleg,'(i2)') ij
+    call psetc('LEGEND_USER_TEXT_'//cleg,citem(jj)(1:len_trim(citem(jj))) )
+  enddo
+  
+  do jj=minitem,nbitem
+  
+      ! bar chart
+  
+    if (lbars) then
+      call psetc('GRAPH_TYPE','BAR')
+      call psetr('GRAPH_BAR_WIDTH',xsize/real(nbdate+.001))
+      call psetc('GRAPH_SHADE','ON')
+      call pset1c('GRAPH_BAR_DATE_X_VALUES',cdate(1:nbdate),nbdate)
+      call psetc('GRAPH_SHADE_STYLE','AREA_FILL')
+      if (cref/='none') then
+        call psetc('GRAPH_BAR_COLOUR','CYAN')
+        call psetc('GRAPH_SHADE_COLOUR','BACKGROUND')
+        call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvalref(1:nbdate,jj),nbdate)
+        call psetc('LEGEND','OFF')
+        call pgraph
+        call psetc('LEGEND','ON')
+      endif
+      ij=jj-minitem+1
+      select case(ij)
+        ! note that the bars hide each other so the last should be smallest !
+        case(1) ;      call psetc('GRAPH_SHADE_COLOUR','BACKGROUND')
+        case(2) ;      call psetc('GRAPH_SHADE_COLOUR','CYAN')
+        case default ; call psetc('GRAPH_SHADE_COLOUR','BLACK')
+      end select
+      call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zval(1:nbdate,jj),nbdate)
+      call psetc('GRAPH_BAR_COLOUR','BLACK')
+  
+      ! curve chart
+  
+    else
+      call psetc('GRAPH_TYPE','CURVE')
+      call pseti('GRAPH_LINE_THICKNESS',4)
+      call psetc('GRAPH_SYMBOL','OFF')
+      call pseti('GRAPH_SYMBOL_MARKER_INDEX',jj)
+      call pset1c('GRAPH_CURVE_DATE_X_VALUES',cdate(1:nbdate),nbdate)
+      ij=jj-minitem+1
+      select case(ij)
+        case(1) ;      call psetc('GRAPH_LINE_STYLE','SOLID')
+        case(2) ;      call psetc('GRAPH_LINE_STYLE','DASH')
+        case(3) ;      call psetc('GRAPH_LINE_STYLE','CHAIN_DASH')
+        case default ; call psetc('GRAPH_LINE_STYLE','DOT')
+      end select
+      if (cref/='none') then
+        call pset1r('GRAPH_CURVE_Y_VALUES',zvalref(1:nbdate,jj),nbdate)
+        call psetc('GRAPH_LINE_COLOUR','CYAN')
+        call psetc('LEGEND','OFF')
+        call pgraph
+        call psetc('LEGEND','ON')
+      endif
+      call pset1r('GRAPH_CURVE_Y_VALUES',zval(1:nbdate,jj),nbdate)
+      call psetc('GRAPH_LINE_COLOUR','BLACK')
+  
+    endif
+    call pgraph
+
+  enddo
+
+  ! special population histogram if -p option is specified
+  if (lpophis) then
+    ! right y-axis=population histogram values
+    call psetc('AXIS_ORIENTATION','VERTICAL')
+    call psetc('AXIS_POSITION','RIGHT')
+    call psetc('AXIS_TYPE','LOGARITHMIC')
+    call psetc('AXIS_TITLE','ON')
+    call psetr('AXIS_TITLE_HEIGHT',xsize/30.)
+    call psetc('AXIS_TITLE_TEXT','population')
+    call psetc('AXIS_LINE', 'ON')
+    call psetc('AXIS_TICK', 'ON')
+    call psetc('AXIS_TICK_LABEL','ON')
+    call psetc('AXIS_MINOR_TICK','OFF')
+    call psetr('AXIS_MIN_VALUE',5. )
+    call psetr('AXIS_MAX_VALUE',1.e6 )
+    call psetc('AXIS_TICK_LABEL_TYPE','NUMBER')
+    call psetc('AXIS_TICK_LABEL_FORMAT','(f11.0)')
+    call psetr('AXIS_TICK_LABEL_HEIGHT',xsize/50. )
+    call paxis
+
+    call psetc('LEGEND','OFF')
+    call psetc('GRAPH_TYPE','BAR')
+    call psetr('GRAPH_BAR_WIDTH',xsize/real(nbdate*3))
+    call pset1c('GRAPH_BAR_DATE_X_VALUES',cdate(1:nbdate),nbdate)
+    call psetc('GRAPH_SHADE_STYLE','AREA_FILL')
+    zref(:)=5.
+    if (cref/='none') then
+      call psetc('GRAPH_SHADE','ON')
+      call psetc('GRAPH_BAR_COLOUR','CYAN')
+      call psetc('GRAPH_SHADE_COLOUR','CYAN')
+      call pset1r('GRAPH_BAR_Y_LOWER_VALUES',zref(1:nbdate),nbdate)
+      call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zvalref(1:nbdate,1),nbdate)
+      call pgraph
+      call psetc('GRAPH_SHADE','OFF')
+    else
+      call psetc('GRAPH_SHADE','ON')
+      call psetc('GRAPH_SHADE_COLOUR','GREY')
+    endif
+    call psetc('GRAPH_BAR_COLOUR','BLACK')
+    call pset1r('GRAPH_BAR_Y_LOWER_VALUES',zref(1:nbdate),nbdate)
+    call pset1r('GRAPH_BAR_Y_UPPER_VALUES',zval(1:nbdate,1),nbdate)
+    call pgraph
+    call psetc('LEGEND','ON')
+  endif
+  
+  ! Text
+  
+  call psetc('TEXT_QUALITY','MEDIUM')
+  call psetc('TEXT_COLOUR','BLACK')
+  call psetc('TEXT_LOWER_SHIFT_CHARACTER','{')
+  call psetc('TEXT_UPPER_SHIFT_CHARACTER','}')
+  call pseti('TEXT_LINE_COUNT',1)
+  call psetc('TEXT_LINE_1',ccomment(1:len_trim(ccomment)) )
+  call ptext
+  
+  !     loop to next panel if applicable
+  
+  nplots=nplots+1
+  if (cline(1:8)/='comment=') exit looplots
+  call pnew('PAGE')
+enddo looplots
+
+  ! wrap up the plot
+
+call pclose
+print*,nplots,' plots have been created.'
+close(67)
+close(68)
+stop
+891 call abor1('error when opening ref file')
+892 call abor1('error when reading ref file')
+893 call abor1('error when parsing ref cline')
+991 call abor1('error when opening file')
+992 call abor1('error when reading file')
+993 call abor1('error when parsing cline')
+end
+!------------------------------------------------------
+subroutine defaxis(xmin,xmax,xint)
+  
+   ! given min and max of a dataset, find nice values for min,max & interval.
+
+implicit none
+real,intent(inout) :: xmin,xmax
+real,intent(out) :: xint
+real, parameter :: epsilon=1.e-6   ! smallest interval diameter allowed
+real zlog,zunit,zamp
+
+if (abs(xmin-xmax)<epsilon) xmax=xmin+epsilon
+if (xmin>xmax) call abor1('Error defaxis: min greater than max')
+
+    ! Enlarge bounds to nice numbers:
+    !  If bounds of same sign and diff is larger than their average, 
+    !    round them off using order of magnitude of their average.
+    !  Otherwise, round off using order of mag of their difference.
+
+if ((xmax*xmin>0).and.(abs(xmax-xmin)>abs(xmax+xmin)/2.)) then
+  zlog=float(floor(log10(abs(xmin+xmax)/2.) ))
+  zunit=10.**(zlog)
+else
+  zamp=abs(xmax-xmin)
+  zlog=float(floor(log10(zamp)))
+  zunit=10.**(zlog)
+endif
+if (xmin>0.) xmin=zunit*(int(xmin/zunit)-0)
+if (xmin<0.) xmin=zunit*(int(xmin/zunit)-1)
+if (xmax>0.) xmax=zunit*(int(xmax/zunit)+1)
+if (xmax<0.) xmax=zunit*(int(xmax/zunit)+0)
+
+   ! Set interval to a nice value:
+   ! One fifth of interval if same sign, One tenth otherwise.
+
+if (xmin*xmax>=0.) then
+  xint=abs(xmax-xmin)/5.
+else
+  xint=abs(xmax-xmin)/10.
+endif
+
+return
+end
+!---------------------------------------------------------
+subroutine countlist(cline,inb)
+
+! precount the number of items to expect in a list-directed input
+! from a string (ref=Fortran 90 ANSI specs, parag. 10.10)
+!  * separators= commas or space or slashes
+!  * quotes or double quotes must delimit strings with spaces in them
+!  * empty values or repeats (*) are not recognized
+!---------------------------------------------------------
+character(len=*), intent(in) :: cline   ! input string to parse
+integer, intent(out) :: inb   ! output number of fields to expect
+logical instring,indelim      ! true if we are inside a string, in a delimiter
+character(len=1) :: cbuf     ! character
+
+inb=0
+instring=.false.
+indelim=.true.
+idx=0
+scanloop : do
+  idx=idx+1
+  if (idx>len_trim(cline)) exit scanloop
+  cbuf=cline(idx:idx)
+!      print*,'#DBUG# cbuf=',cbuf,'##'
+  if ((cbuf=='''').or.(cbuf=='"')) instring=.not.instring
+  if (((cbuf==' ').or.(cbuf=='/').or.(cbuf==',')).and..not.(instring)) then
+    ! this is a delimiter char. Is it a new delimiter group ? If not, advance:
+    if (indelim) cycle scanloop
+    ! otherwise, start a new delimiter group
+!      print*,'#DBUG# start delim group'
+    indelim=.true.
+  else
+    ! this is not a delimiter. Is it a new non-delim group ?  If not, advance:
+    if (.not.indelim) cycle scanloop
+    ! otherwise, acknowledge new list item.
+    indelim=.false.
+    inb=inb+1
+!      print*,'#DBUG# start new list item, inb=',inb
+  endif
+enddo scanloop
+return
+end
+!---------------------------------------------------------
+subroutine abor1(cdmess)
+  implicit none
+  ! abort execution
+  character(len=*) :: cdmess
+  print*,cdmess
+stop
+end
+
+EOF90
+#
+#    Remake binary if it is not there
+#
+  set -x
+#  use doublemagics
+  f90 -o $TMP/magdate $TMP/magdate.f90 $MAGLIB $EMOSLIB
+  set +x
+fi
+#
+#    Execute MAGICS program
+#
+rm -f ps
+echo "BEGIN program execution"
+$TMP/magdate <<EOF
+.${BARS}.
+.${LOGAXIS}.
+.${POPHIS}.
+.${A3}.
+'${DATAFILE}'
+'${REFFILE}'
+EOF
+echo "END program execution"
+#
+mv ps magdate.ps || exit 1
+#
+#    Visualize on X screen
+if [[ $A3 != true ]] ; then
+  ghostview -a4 magdate.ps
+else
+  ghostview -a3 -magstep -1 magdate.ps
+fi
+echo "Terminated. Postscript file is in magdate.ps."

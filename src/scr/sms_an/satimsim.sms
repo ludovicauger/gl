@@ -1,0 +1,39 @@
+%manual
+DESCRIPTION
+
+Simulate satellite images from model data (forecast)
+Author : F. Chevallier 11/02
+
+Output :  Fields written to ECFS
+
+CONSOLE
+
+  Set task complete. Inform analyst next working day.
+
+%end
+%include <qsub.h>
+# QSUB -lT 1500
+# QSUB -lM 1500mb
+
+%include <step1.h>
+%include <config.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/gaussgr  <<\_eof_gaussgr
+%include <gaussgr>
+_eof_gaussgr
+
+cat  >$TMPDIR/satimsim  <<\_eof_satimsim
+%include <satimsim>
+_eof_satimsim
+
+chmod u+x $TMPDIR/*
+
+satimsim
+
+%include <endt.h>

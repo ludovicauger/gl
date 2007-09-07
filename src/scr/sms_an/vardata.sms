@@ -1,0 +1,113 @@
+%manual
+DESCRIPTION
+
+  vardata - Interpolate the high resolution data to lower
+            resolution for variational analysis
+
+            This runs immediately after the previous FC+6H
+            is done. (does not need the observations)
+
+DEPENDS ON
+
+  Previous forecast step 6 (fdblinks)
+
+CONSOLE
+
+  Call METAPPS immediately
+     
+METAPS 
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/blcomp  <<\_eof_blcomp
+%include <blcomp>
+_eof_blcomp
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/get_ds_black  <<\_eof_get_ds_black
+%include <get_ds_black>
+_eof_get_ds_black
+
+cat  >$TMPDIR/get_mm_black  <<\_eof_get_mm_black
+%include <get_mm_black>
+_eof_get_mm_black
+
+cat  >$TMPDIR/getgrb  <<\_eof_getgrb
+%include <getgrb>
+_eof_getgrb
+
+cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
+%include <mkabs_an>
+_eof_mkabs_an
+
+cat  >$TMPDIR/mkabs_black    <<\_eof_mkabs_black
+%include <mkabs_black>
+_eof_mkabs_black
+
+cat  >$TMPDIR/mkabs_ssa  <<\_eof_mkabs_ssa
+%include <mkabs_ssa>
+_eof_mkabs_ssa
+
+cat  >$TMPDIR/vardata  <<\_eof_vardata
+%include <vardata>
+_eof_vardata
+
+cat  >$TMPDIR/wave_getalt  <<\_eof_wave_getalt
+%include <wave_getalt>
+_eof_wave_getalt
+
+cat  >$TMPDIR/wave_getgrb  <<\_eof_wave_getgrb
+%include <wave_getgrb>
+_eof_wave_getgrb
+
+cat  >$TMPDIR/wave_getrst  <<\_eof_wave_getrst
+%include <wave_getrst>
+_eof_wave_getrst
+
+cat  >$TMPDIR/fast_sgint  <<\_eof_fast_sgint
+%include <fast_sgint>
+_eof_fast_sgint
+
+chmod u+x $TMPDIR/*
+
+set -a
+REINITIALIZE=%REINITIALIZE:false%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+if [[ $REINITIALIZE = false ]] ; then
+  PERIOD_4D=%PERIOD_4D%
+  WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+fi
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Prepare data for assimilation cycle
+#========================================================================
+
+vardata
+
+ls -l
+
+%include <endt.h>
+%include <step2.h>

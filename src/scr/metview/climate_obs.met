@@ -1,0 +1,2841 @@
+#
+# metview script to plot top radiation, precip and cloudiness
+# compared to observations for 4 month climate runs.
+#
+# updated script -
+# run as:
+# metview -b test_clim e9va 20010501 3 5 3 6 3
+#
+# these are now used as inputs.
+#
+# EXPID=ehh2
+# FLEN=4416
+# INITIME="2000101312/2000101412"
+#
+# attention: requires global environment variable DATA (dir)
+#
+# Original Vesion:  Christian Jakob
+#
+# Modified by:      Martin Koehler
+#                   added argument lists and setup branch 
+#                   to run under SMS to automatically get plots
+#
+# Version 2:        Adrian Tompkins
+#                   collected completely new datasets
+#                   plot program rewritten from scratch to make 
+#                   flexible for period
+#                   dateset contributions from: JJ. Morcrette
+#                                               P.  Lopez
+#						A.  Beljaars
+#                                               
+#--------------------------------------------------------------#
+# argument list processing:
+interactive=0
+
+if (interactive=0) then
+	args = arguments()
+	expid   = args[1]  # experiment ID (e.g. e9va)
+	initime = args[2]  # start time of ensemble fc
+        yymm    = args[3]  # yymm of averaging perdiod
+        nmon    = args[4]  # nmonths in av period
+        nlev    = args[5]  # set nlev=1 to use surface field
+else
+#
+# test
+#
+end if
+
+# output format (ps or png or screen)
+#output = "screen"
+output = "ps"
+
+# directory
+dir = getenv("PLOTDATA") 
+if (dir="") then
+  dir="."
+end if 
+dir=dir&"/"
+filestr='clim_' # defn of start of file
+
+#-----------------------------------------------
+
+# select which vars to verify
+
+lprecip	=1     # precipitation
+lradn	=1     # radiation fluxes
+ltcwv	=1     # total column water vapour
+ltclw	=1     # total column liquid water (LWP)
+ltciw	=0     # total column ice water (IWP)
+lcc	=1     # cloud cover
+lwinds	=1     # surface winds
+lsflux  =1     # surface fluxes
+
+
+#
+# seasons are JJA,MAM,JJA,SON
+#
+season=[3,6,9,12] # index of start month for 3 month season
+nseason=count(season)
+
+#-----------------------------------------------
+
+
+isccp_par=["tcc","lcc","mcc","hcc"]
+isccp_code=[8,32,35,38]
+isccp_name=["Total Cloud Cover","Low Cloud Cover",
+            "Middle Cloud Cover","High Cloud Cover"]
+nisccp=count(isccp_par)
+nisccp=1 # just tcc for now
+
+ceres_par=["lw","sw","swcf","lwcf"]
+nceres=count(ceres_par)
+
+sfluxlist=["SSH","SLH","SSR","STR","SNET"]
+nsflux=count(sfluxlist)
+
+# resolution
+res=2.5
+
+#
+# average model file:
+#
+source_file_sfc=dir&"mmean_"&expid&"_sfc_alldates.grb"
+source_file_ml =dir&"mmean_"&expid&"_ml_alldates.grb"
+
+
+#
+# list of dates that instruments are available
+#
+gpcp_date1=197901
+gpcp_date2=200210
+
+xiearkin_date1=197901
+xiearkin_date2=199912
+
+tmi_date1=199801
+tmi_date2=200309
+
+tmi_date1_nasda1=199801
+tmi_date2_nasda1=200107
+
+tmi_date1_nasda2=200201
+tmi_date2_nasda2=200309
+
+ceres_date1=200003
+ceres_date2=200306
+
+isccp_date1=198307
+isccp_date2=200109
+
+ssmi_date1=198707
+ssmi_date2=200310
+
+coastlines = pcoast(
+		map_coastline_colour		:	"black",
+		map_grid_colour			:	"black",
+		map_label_colour		:	"black",
+		map_grid_latitude_increment	:	30,
+		map_grid_longitude_increment	:	45
+		)
+
+map_view = mapview(
+		map_projection  : "cylindrical",
+		page_frame	: "off",
+		coastlines	: coastlines
+		)
+map_view_40 = mapview(
+		map_projection  : "cylindrical",
+		area	:	[-40,-180,40,180],
+		page_frame	: "off",
+		coastlines	: coastlines
+		)
+########################################################################
+page_1 = plot_page(
+		bottom	:	33.3333333333,
+		view	:	map_view
+		)
+page_2 = plot_page(
+		top	:	33.3333333333,
+		bottom	:	66.6666666667,
+		view	:	map_view
+		)
+page_3 = plot_page(
+		top	:	66.6666666667,
+		view	:	map_view
+		)
+
+page_1_40 = plot_page(
+		bottom	:	33.3333333333,
+		view	:	map_view_40
+		)
+page_2_40 = plot_page(
+		top	:	33.3333333333,
+		bottom	:	66.6666666667,
+		view	:	map_view_40
+		)
+page_3_40 = plot_page(
+		top	:	66.6666666667,
+		view	:	map_view_40
+		)
+
+pages  = [page_1,page_2,page_3]
+pages_40  = [page_1_40,page_2_40,page_3_40]
+
+
+##########################################################################
+#
+# define the year arrays depending on whether list or index
+#
+	dates=(parse(string(initime),"/"))
+	ndates=count(dates)
+        datelist=nil
+        for i=1 to ndates do 
+	    datelist=datelist&list(date(dates[i]))
+        end for
+        dates=datelist
+        yy_start=int(yymm/100)
+        mm_start=yymm-(yy_start*100)
+        mm_len=nmon
+
+	for imon = 1 to 1 do
+		datenum1=yymm
+		datenum2=100*(yymm+nmon-1)+01
+		datex=date(datenum2)
+		datenum2=100*year(datex)+month(datex)
+		datestr=string(datenum1)
+
+		#
+		# TMI RSS
+		#
+		if datenum1 >= tmi_date1 and datenum2 <= tmi_date2 then
+			if ltclw = 1 then
+				outfile(dir,'tclw_trmm_rss_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation:
+					"landscape",pages: pages_40,
+                                        layout_size: "a4")
+				tclw(expid,yy_start[imon],mm_start[imon],
+					mm_len[imon],source_file_sfc,
+                                        source_file_ml,ndates,res,display,
+					"TRMM_TMI_RSS/GRIB/tmi_RSS.rain.",".grb",5,
+					"TRMM/TMI (RSS) ",nlev)
+			end if
+
+			if lprecip = 1 then
+				outfile(dir,'precip_trmm_rss_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "landscape",
+					pages: pages_40,layout_size: "a4")
+				precip(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"TRMM_TMI_RSS/GRIB/tmi_RSS.rain.",".grb",6,"TRMM/TMI (RSS) ")
+			end if
+
+			if ltcwv = 1 then
+				outfile(dir,'tcwv_trmm_rss_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "landscape",
+					pages: pages_40,layout_size: "a4")
+				tcwv(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"TRMM_TMI_RSS/GRIB/tmi_RSS.rain.",".grb",4,"TRMM/TMI (RSS) ")
+			end if
+		end if
+
+		#
+		# TMI NASDA
+	
+		if datenum1 >= tmi_date1_nasda1 and datenum2 <= tmi_date2_nasda1 then
+			if lprecip = 1 then
+				outfile(dir,'precip_trmm_nasda_3b43_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "landscape",
+					pages: pages_40,layout_size: "a4")
+				precip(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"TRMM_TMI_NASDA/3B43/GRIB/tmi_3B43.rain.",".5.grb",
+					1,"TRMM/TMI (3B43 NASDA)")
+			end if
+
+		end if
+
+		if datenum1 >= tmi_date1_nasda2 and datenum2 <= tmi_date2_nasda2 then
+			if lprecip = 1 then
+				outfile(dir,'precip_trmm_nasda_3b43_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "landscape",
+					pages: pages_40,layout_size: "a4")
+				precip(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"TRMM_TMI_NASDA/3B43/GRIB/tmi_3B43.rain.",".5A.grb",
+					1,"TRMM/TMI (3B43 NASDA)")
+			end if
+		end if
+
+		#
+		# GPCP
+		#
+		if datenum1 >= gpcp_date1 and datenum2 <= gpcp_date2 then
+			if lprecip = 1 then
+				outfile(dir,'precip_gpcp_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				precip(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"GPCP/V2/GPCPsgobs","",1,"GPCP")
+			end if
+		end if
+
+		#
+		# XIE ARKIN
+		#
+		if datenum1 >= xiearkin_date1 and datenum2 <= xiearkin_date2 then
+			if lprecip = 1 then
+				outfile(dir,'precip_xiearkin_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				precip(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"XIEARKIN/GRIB/MM_xiar_","_228",1,"XIE ARKIN")
+			end if
+		end if
+
+
+		#
+		# ISCCP
+		#
+		if lcc = 1 then
+			if datenum1 >= isccp_date1 and datenum2 <= isccp_date2 then
+				for iisccp=1 to nisccp do
+					outfile(dir,'tcc_isccp_'&isccp_par[iisccp]&'_'&
+						
+						'nens'&string(ndates)&'_'&
+						datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+					display=plot_superpage(layout_orientation: "portrait",
+						pages: pages,layout_size: "a4")
+					isccp(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+						source_file_sfc,ndates,res,display,isccp_par[iisccp],
+						isccp_code[iisccp],isccp_name[iisccp])
+				end for
+			end if
+		end if
+
+		#
+		# CERES
+		#
+		if datenum1 >= ceres_date1 and datenum2 <= ceres_date2 then
+			if lradn = 1 then
+				for iceres=1 to nceres do
+					outfile(dir,ceres_par[iceres]&'_ceres_'&
+						'nens'&string(ndates)&'_'&
+						datestr&'_nmon'&string(mm_len[imon]),
+						filestr&expid,output)
+					display=plot_superpage(layout_orientation: "portrait",
+						pages: pages,layout_size: "a4")
+					ceres(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+						ceres_par[iceres],source_file_sfc,ndates,res,display)
+				end for 
+			end if
+		end if
+		#
+		# SSM/I
+		#
+		if datenum1 >= ssmi_date1 and datenum2 <= ssmi_date2 then
+			if lprecip = 1 then
+				outfile(dir,'precip_ssmi_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				precip(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,
+					"SSMI/WENTZ_V5/GRIB/ssmi_v5_",".grb",4,"SSMI")
+			end if
+
+			if ltcwv = 1 then
+				outfile(dir,'tcwv_ssmi_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				tcwv(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display,"SSMI/WENTZ_V5/GRIB/ssmi_v5_",
+					".grb",2,"SSMI")
+			end if
+
+			if ltclw = 1 then
+				outfile(dir,'tclw_ssmi_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				tclw(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,source_file_ml,
+                                        ndates,res,display,"SSMI/WENTZ_V5/GRIB/ssmi_v5_",
+					".grb",3,"SSMI Wentz V5",nlev)
+			end if
+
+			if lwinds = 1 then
+				outfile(dir,'10wind_ssmi_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				winds(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,display)
+			end if
+		end if
+
+		#
+		# NOAA
+		#
+		if ltciw = 1 then
+			outfile(dir,'iwp_noaa_'&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+			display=plot_superpage(layout_orientation:"portrait",pages: pages,
+				layout_size: "a4")
+			noaa(expid,yy_start[imon],mm_start[imon],mm_len[imon],ndates,
+				dates,res,display,nlev)
+		end if
+
+		#
+		# SFLUX - DS
+		#
+		if lsflux = 1 then
+			for isflux=1 to nsflux do 
+			        outfile(dir,'sflux_ds_'&sfluxlist[isflux]&"_"&
+					'nens'&string(ndates)&'_'&
+					datestr&'_nmon'&string(mm_len[imon]),
+					filestr&expid,output)
+				display=plot_superpage(layout_orientation: "portrait",
+					pages: pages,layout_size: "a4")
+				surf_flux(expid,yy_start[imon],mm_start[imon],mm_len[imon],
+					source_file_sfc,ndates,res,sfluxlist[isflux],display)
+			end for
+		end if
+
+	end for
+
+#######################################################################
+
+function outfile(dir,title,expid,output)
+	if output = "png" or output = "ps" then
+		filen=dir&expid&"_"&title&"."&output
+		print ("writing to file: ", filen)
+		if output = "png" then
+			format = "png"
+		else
+			format = "postscript"
+		end if
+		ps_file = output(
+				format          : format,
+				destination     : "file",
+				file_name       : filen,
+				printer         : "ps_floor1"
+				)
+		setoutput(ps_file)
+	end if
+end outfile
+
+
+#############################################################
+#  Precipitation against GPCP
+#############################################################
+
+function precip(expid,yys,mms,nm,source_file_sfc,ndates,res,display_window,file1,file2,obsindex,obsname)
+
+	# define contours
+
+	prec_neg = pcont(
+			legend	:	"on",
+			contour_max_level	:	-0.5,
+			contour_min_level	:	-16,
+			contour_level_selection_type	:	"level_list",
+			contour_level_list	:[ -32, -16,-8,-2,-0.5],
+			contour_reference_level	:	-16,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	-0.5,
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_min_level	:	-16,
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	prec_pos = pcont(
+			legend	:	"on",
+			contour_max_level	:	16,
+			contour_min_level	:	0.5,
+			contour_level_selection_type	:	"level_list",
+			contour_level_list	:[0.5,2,8,16,32],
+			contour_reference_level	:	0.5,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	16,
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_min_level	:	0.5,
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"black",
+			contour_line_thickness  :       2,
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	prec_mmday = pcont(
+			legend	:	"on",
+			contour_max_level	:	32,
+			contour_min_level	:	0.1,
+			contour_level_selection_type	:	"level_list",
+			contour_level_list	:	[0.101,1,2,3,5,8,16,32],
+			contour_reference_level	:	0.1,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	32,
+			contour_shade_min_level	:	0.1,
+			contour_shade_method	:	"area_fill",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off",
+			input_field_suppress_above	:	1e+21
+			)
+
+	prec_mod_tot=0.
+	prec_obs_tot=0.
+	###        prec_tot=0.
+	my_grid = [res,res]
+	my_area = [90,0,-90,360]
+
+        yy=yys
+        mm=mms
+
+	for im=1 to nm do
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)
+		prec_modm=0.
+
+		fname="/paw/DATA/"&file1&string(yy*100+mm)&file2
+#		print("reading: ",fname)
+		prec_obs = ecfs(file_name:fname)
+		prec_obs = prec_obs[obsindex]
+#		prec_obs = bitmap(prec_obs,-999)
+#		prec_obs = nobitmap(prec_obs,-999)
+
+		geo_aux = grib_to_geo( data : prec_obs)
+		geo_aux = filter( geo_aux, geo_aux > 0 )
+		geo_aux = filter( geo_aux, geo_aux < 200 )
+		prec_obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+		if im > 1 then
+			prec_obs_tot=prec_obs_tot+prec_obs
+		else
+			prec_obs_tot=prec_obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+#
+# data
+#
+
+	prec_mod1 = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	["lsp"],
+                                        source  : source_file_sfc
+					)
+
+        prec_mod1=mean(prec_mod1)
+        prec_mod2 = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	["cp"],
+                                        source  : source_file_sfc
+					)
+
+        prec_mod2=mean(prec_mod2)
+      
+
+#plot(prec_mod)
+        prec_mod=prec_mod1+prec_mod2
+        prec_mod=prec_mod*1000*86400.
+
+	# average over month string:
+
+	prec_obs= prec_obs_tot /nm
+	prec_mod=bitmap(prec_mod,prec_obs)
+
+	prec_diff=prec_mod-prec_obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(prec_mod)
+	mn_obs = integrate(prec_obs)
+	###	mn_obs = prec_tot
+	err = integrate(prec_diff)
+	rms = sqrt(integrate(prec_diff*prec_diff))
+
+	# define text
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text1 = "Total Precipitation "&expid&"  "&datestr
+	&" nens="&string(ndates)&"   Global Mean: "&mn_mod
+
+	text2 = "Total Precipitation  "&
+	obsname&"  "&
+	datestr&"   Global Mean: "&mn_obs
+	text3 = "Difference  "&
+	expid&" - "&obsname&
+	"  error "&err&" RMS "&rms
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[mm/day]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[mm/day]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[mm/day]",
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],prec_mod,prec_mmday,ptext1)
+	plot(display_window[2],prec_obs,prec_mmday,ptext2)
+	plot(display_window[3],prec_diff,prec_neg,prec_pos,ptext3)
+
+end precip
+
+################################################################
+# ISCCP total cloud cover
+################################################################
+function isccp(expid,yys,mms,nm,source_file_sfc,ndates,res,display_window,par,code,parname)
+
+	cc_cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	5,
+			contour_max_level	:	105,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	15,
+			contour_reference_level	:	5,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	5,
+			contour_shade_max_level	:	105,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	cc_diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	10,
+			contour_max_level	:	60,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_reference_level	:	10,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	10,
+			contour_shade_max_level	:	60,
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	cc_diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-60,
+			contour_max_level	:	-9.999,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_reference_level	:	-60,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-60,
+			contour_shade_max_level	:	-10,
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,-180,-90,180-res]
+	my_area = [90,0,-90,360]
+
+        mm=mms
+        yy=yys
+
+	for im=1 to nm do
+
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)
+
+		modm=0.
+
+		fname="/paw/DATA/ISCCP/D2/GRIB/d2_"&string(yy*100+mm)&"_0003060912151821_"&string(code)&".grb"
+		###	fname="/paa/verif_dbase/isccpcc_"&fileext&"_grb"
+#		print("reading: ",fname)
+
+		obs = ecfs(file_name	:	fname)
+		obs = nobitmap(obs,-999)
+
+		geo_aux = grib_to_geo( data : obs)
+		geo_aux = filter( geo_aux, geo_aux > 0 )
+		geo_aux = filter( geo_aux, geo_aux < 100 )
+		obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	164,
+				grib_table2_version	:	128
+				)
+#		obs  = read(
+#			read_data_from	:	"metview_icon",
+#			grid	:	my_grid,
+#			data	:	obs
+#			)
+
+		if im > 1 then
+			obs_tot=obs_tot+obs
+		else
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+        mod = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	[par],
+                                        source  : source_file_sfc
+					)
+
+        mod=100.*mean(mod)
+	obs=obs_tot/nm
+        mod=bitmap(mod,obs)
+	diff=mod-obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	mn_mod_50 = integrate(mod,[50,-180,-50,180])
+	mn_obs_50 = integrate(obs,[50,-180,-50,180])
+	err_50 = integrate(diff,[50,-180,-50,180])
+	rms_50 = sqrt(integrate(diff*diff,[50,-180,-50,180]))
+
+	# define text
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text1 = parname&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"  Global Mean: "&mn_mod&"  50N-S Mean: "&mn_mod_50
+
+	text2 = parname&"  "&
+	"ISCCP D2  "&
+	datestr&
+	"  50N-S Mean:  "&mn_obs_50
+
+	text3 = "Difference  "&
+	expid&" - ISCCP  "&
+	"50N-S Mean err " & err_50 & " 50N-S rms " & rms_50
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[percent]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[percent]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[percent]",
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],mod,cc_cont,ptext1)
+	plot(display_window[2],obs,cc_cont,ptext2)
+	plot(display_window[3],diff,cc_diff_cont_neg,cc_diff_cont_pos,ptext3)
+
+
+end isccp
+
+#############################################################
+#  Cloud Top Pressure
+#############################################################
+function isccp_ctp(expid,yys,mms,nm,ndates,dates,res,display_window)
+
+	cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	5,
+			contour_max_level	:	1005,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	15,
+			contour_reference_level	:	5,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	5,
+			contour_shade_max_level	:	1005,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	10,
+			contour_max_level	:	600,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_reference_level	:	10,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	10,
+			contour_shade_max_level	:	600,
+			#			contour_shade_min_level_colour	:	"orange_yellow",
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-600,
+			contour_max_level	:	-9.999,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	10,
+			contour_reference_level	:	-600,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-600,
+			contour_shade_max_level	:	-10,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"yellow_green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,-180,-90,180-res]
+
+        mm=mms
+        yy=yys
+
+	for im=1 to nm do
+
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)
+
+		modm=0.
+
+		for nd=1 to ndates do
+
+			# find steps according to initial date and period
+
+			indat=dates[nd]
+
+			ndays1=vdat1-indat
+			ndays2=vdat2-indat
+			step1=ndays1*24
+			step2=ndays2*24
+
+			# define steps
+
+			if step1=0 then
+				step1=step1+24
+			end if
+			steplist=[]
+			numsteps=((step2-step1)/24.)+1
+			for ns=1 to numsteps do
+				steplist=steplist&list(step1+(ns-1)*24)
+			end for
+
+			### override
+			steplist=720
+			# get data
+
+			liq = retrieve(
+					class	:	"rd",
+					type	:	"fc",
+					expver	:	expid,
+					area	: my_area,
+					grid	: my_grid,
+					levtype	:	"ml",
+					level   : [1,"to",60],
+					repres	:	"gg",
+					param	:	["clwc"],
+					date	:	dates[nd],
+					step	:	steplist
+					)
+
+			ice = retrieve(
+					class	:	"rd",
+					type	:	"fc",
+					expver	:	expid,
+					area	: my_area,
+					grid	: my_grid,
+					levtype	:	"ml",
+					level   : [1,"to",60],
+					repres	:	"gg",
+					param	:	["ciwc"],
+					date	:	dates[nd],
+					step	:	steplist
+					)
+
+			lnsp = retrieve(
+					class	:	"rd",
+					type	:	"fc",
+					expver	:	expid,
+					area	: my_area,
+					grid	: my_grid,
+					levtype	:	"ml",
+					level   : [1],
+					repres	:	"gg",
+					param	:	["lnsp"],
+					date	:	dates[nd],
+					step	:	steplist
+					)
+
+			ice=max(ice,1.0e-6)-1.0e6
+			liq=max(liq,1.0e-6)-1.0e6
+			mask=ice or liq
+			mask=(1-mask)*1e6
+			press=pressure(lnsp,ice)+mask
+			mod=press[1]
+			for ilev=1 to 60 do
+				mod=min(mod,press[ilev])
+			end for
+
+			modm=modm+mod
+		end for
+
+		mod=modm/ndates
+
+		fname="/paw/DATA/ISCCP/D2/GRIB/d2_"&string(yy*100+mm)&"_0003060912151821_20.grb"
+		###	fname="/paa/verif_dbase/isccpcc_"&fileext&"_grb"
+#		print("reading: ",fname)
+
+		obs = ecfs(file_name	:	fname)
+		obs=nobitmap(obs,-999)
+		geo_aux = grib_to_geo( data : obs)
+		obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+		#-
+		# calculate
+
+		# process field
+
+		if im > 1 then
+			mod_tot=mod_tot+mod
+			obs_tot=obs_tot+obs
+		else
+			mod_tot=mod
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+	mod=mod_tot / nm
+	obs=obs_tot / nm
+	diff=mod-obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	mn_mod_50 = integrate(mod,[50,-180,-50,180])
+	mn_obs_50 = integrate(obs,[50,-180,-50,180])
+	err_50 = integrate(diff,[50,-180,-50,180])
+	rms_50 = sqrt(integrate(diff*diff,[50,-180,-50,180]))
+
+	# define text
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text1 = "ctp"&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"  Global Mean: "&mn_mod&"  50N-S Mean: "&mn_mod_50
+
+	text2 = "cpt"&"  "&
+	"ISCCP D2  "&
+	datestr&
+	"  50N-S Mean:  "&mn_obs_50
+
+	text3 = "Difference  "&
+	expid&" - ISCCP  "&
+	"50N-S Mean err " & err_50 & " 50N-S rms " & rms_50
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[percent]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[percent]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[percent]",
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],mod,cont,ptext1)
+	plot(display_window[2],obs,cont,ptext2)
+	plot(display_window[3],diff,diff_cont_neg,diff_cont_pos,ptext3)
+
+
+
+
+end isccp_ctp
+
+
+
+#############################################################
+#  SSMI LWP
+#############################################################
+function tclw(expid,yys,mms,nm,source_file_sfc,source_file_ml,ndates,res,display_window,file1,file2,obsindex,obsname,nlev)
+
+	cmin=25
+	cmax=300
+	cint=25
+
+	cdmin=25
+	cdmax=200
+	cdint=25
+
+	cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	cmin,
+			contour_max_level	:	cmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cint,
+			contour_reference_level	:	cmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cmin,
+			contour_shade_max_level	:	cmax,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	cdmin,
+			contour_max_level	:	cdmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	cdmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cdmin,
+			contour_shade_max_level	:	cdmax,
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-cdmax,
+			contour_max_level	:	-cdmin,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	-cdmax,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-cdmax,
+			contour_shade_max_level	:	-cdmin,
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,-180,-90,180-res]
+	#        lwp_tot=0.
+        mm=mms
+        yy=yys
+
+	for im=1 to nm do
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)
+
+		fname="/paw/DATA/"&file1&string(yy*100+mm)&file2
+#		print("reading: ",fname)
+
+		obs = ecfs(file_name	:	fname)
+		obs = obs[obsindex]
+
+		obs = bitmap(obs,-999)
+		obs = nobitmap(obs,-999)
+
+		geo_aux = grib_to_geo( data : obs)
+		geo_aux = filter( geo_aux, geo_aux > 0 )
+		geo_aux = filter( geo_aux, geo_aux < 1 )
+		obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+		obs=obs*1000.
+
+		#-
+		# calculate
+
+		# process field
+
+		if im > 1 then
+			obs_tot=obs_tot+obs
+		else
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+	if nlev=1 then
+       		fld = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					area	: 	my_area,
+					param	:	["tclw"],
+					source  : 	source_file_sfc
+					)
+		mod=mean(fld)
+        else
+       		fld = read(
+					type	:	"fc",
+					expver	:	expid,
+					grid	:	my_grid,
+					levtype	:	"ml",
+					level   : [1,"to",nlev],
+					area	: 	my_area,
+					param	:	["clwc"],
+					source  : 	source_file_ml
+					)
+       		lnsp = read(
+					type	:	"fc",
+					expver	:	expid,
+					grid	:	my_grid,
+					levtype	:	"ml",
+					level   :	[1],
+					area	: 	my_area,
+					param	:	["lnsp"],
+					source  : 	source_file_ml
+					)
+		numsteps=count(lnsp)
+		mod=0.
+		for ns=1 to numsteps do
+		    mod=mod+vertint(lnsp[ns],fld[(ns-1)*nlev+1,(ns-1)*nlev+nlev])
+		end for
+		mod=mod/numsteps
+	end if
+
+	mod=1000.*mod
+	obs=obs_tot/nm
+	mod=bitmap(mod,obs)
+	diff=mod-obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	err = integrate(diff)
+	rms = sqrt(integrate(diff*diff))
+	#	mn_mod_50 = integrate(mod,[50,-180,-50,180])
+	#	mn_obs_50 = integrate(obs,[50,-180,-50,180])
+	#	err_50 = integrate(diff,[50,-180,-50,180])
+	#	rms_50 = sqrt(integrate(diff*diff,[50,-180,-50,180]))
+
+	# define text
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text1 = "Liquid Water Path"&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"  Global Mean: "&mn_mod
+
+	text2 = "Liquid Water Path"&"  "&
+	#	"SSMI Wentz V5  "&
+	obsname&"  "&
+	datestr&
+	"  Global Mean:  "&mn_obs
+
+	text3 = "Difference  "&
+	expid&" - "&obsname&
+	"  Global Mean err " & err & " RMS " & rms
+
+	units="[g/m**2]"
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],mod,cont,ptext1)
+	plot(display_window[2],obs,cont,ptext2)
+	plot(display_window[3],diff,diff_cont_neg,diff_cont_pos,ptext3)
+
+end tclw
+
+
+#############################################################
+#  WINDS
+#############################################################
+function winds(expid,yys,mms,nm,source_file,ndates,res,display_window)
+
+	cmin=-5
+	cmax=10
+	cint=1
+
+	cdmin=0.5
+	cdmax=5
+	cdint=0.5
+
+	cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	cmin,
+			contour_max_level	:	cmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cint,
+			contour_reference_level	:	cmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cmin,
+			contour_shade_max_level	:	cmax,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.15,
+			grib_missing_value_indicator	:	-999,
+			contour_hilo	:	"off"
+			)
+
+	cont_nodata = pcont(
+			legend	:	"on",
+			contour_min_level	:	-1000,
+			contour_max_level	:	-900,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	100,
+			contour_reference_level	:	-1000,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-cdmax,
+			contour_shade_max_level	:	-cdmin,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"yellow_green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	cdmin,
+			contour_max_level	:	cdmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	cdmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cdmin,
+			contour_shade_max_level	:	cdmax,
+			#			contour_shade_min_level_colour	:	"orange_yellow",
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-cdmax,
+			contour_max_level	:	-cdmin,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	-cdmax,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-cdmax,
+			contour_shade_max_level	:	-cdmin,
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,-180,-90,180-res]
+
+        mm=mms
+        yy=yys
+
+	for im=1 to nm do
+
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)
+
+		fname="/paw/DATA/SSMI/WENTZ_V5/GRIB/ssmi_v5_"&string(yy*100+mm)&".grb"
+		###	fname="/paa/verif_dbase/isccpcc_"&fileext&"_grb"
+#		print("reading: ",fname)
+
+		obs = ecfs(file_name	:	fname)
+		obs = obs[1]
+
+		geo_aux = grib_to_geo( data : obs)
+		geo_aux = filter( geo_aux, geo_aux > -1 )
+		geo_aux = filter( geo_aux, geo_aux < 500 )
+		obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+#		obs = bitmap(obs,-999)
+#		obs = nobitmap(obs,-999)
+
+		#-
+		# calculate
+
+		# process field
+
+		if im > 1 then
+			obs_tot=obs_tot+obs
+		else
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+	mod = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					area	:	my_area,
+					grid	:	my_grid,
+					param	:	["10SI"],
+                                        source  : source_file
+					)
+
+        mod=mean(mod)
+	mod=bitmap(mod,obs)
+	obs=obs_tot/nm
+	diff=mod-obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	mn_mod_50 = integrate(mod,[50,-180,-50,180])
+	mn_obs_50 = integrate(obs,[50,-180,-50,180])
+	err_50 = integrate(diff,[50,-180,-50,180])
+	rms_50 = sqrt(integrate(diff*diff,[50,-180,-50,180]))
+
+	# define text
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	parname="Surface Winds"
+	parunits="m/s"
+
+	text1 = parname&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"  Global Mean: "&mn_mod&"  50N-S Mean: "&mn_mod_50
+
+	text2 = parname&"  "&
+	"SSMI Wentz V5  "&
+	datestr&
+	"  50N-S Mean:  "&mn_obs_50
+
+	text3 = "Difference  "&
+	expid&" - SSMI  "&
+	"50N-S Mean err " & err_50 & " 50N-S rms " & rms_50
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	parunits,
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	parunits,
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	parunits,
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],mod,cont,ptext1)
+	plot(display_window[2],obs,cont,ptext2)
+	plot(display_window[3],diff,diff_cont_neg,diff_cont_pos,ptext3)
+
+end winds
+
+
+#############################################################
+#  tcwv
+#############################################################
+function tcwv(expid,yys,mms,nm,source_file_sfc,ndates,res,display_window,file1,file2,obsindex,obsname)
+
+	cmin=10
+	cmax=80
+	cint=10
+
+	cdmin=2
+	cdmax=20
+	cdint=2
+
+	cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	cmin,
+			contour_max_level	:	cmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cint,
+			contour_reference_level	:	cmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cmin,
+			contour_shade_max_level	:	cmax,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	cdmin,
+			contour_max_level	:	cdmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	cdmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cdmin,
+			contour_shade_max_level	:	cdmax,
+			#			contour_shade_min_level_colour	:	"orange_yellow",
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-cdmax,
+			contour_max_level	:	-cdmin,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	-cdmax,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-cdmax,
+			contour_shade_max_level	:	-cdmin,
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,0,-90,360-res]
+	mn_obs = 0.
+
+#
+# initialise
+#
+        yy=yys
+        mm=mms
+
+	for im=1 to nm do        
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)-1
+
+		fname="/paw/DATA/"&file1&string(yy*100+mm)&file2
+
+		###	fname="/paa/verif_dbase/isccpcc_"&fileext&"_grb"
+#		print("reading: ",fname)
+
+		obs = ecfs(file_name	:	fname)
+		obs = obs[obsindex]
+
+		obs = bitmap(obs,-999)
+		obs = nobitmap(obs,-999)
+
+		geo_aux = grib_to_geo( data : obs)
+		geo_aux = filter( geo_aux, geo_aux > 0 )
+		geo_aux = filter( geo_aux, geo_aux < 120 )
+		obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+		#-
+		# calculate
+
+		if im > 1 then
+			obs_tot=obs_tot+obs
+		else
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  yy=yy+1
+                  mm=1
+                end if
+	end for
+
+
+        mod = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	["tcwv"],
+                                        source  : source_file_sfc
+					)
+   
+	obs=obs_tot/nm
+	mod=mean(mod)
+        mod=bitmap(mod,obs)
+	diff=mod-obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	err    = integrate(diff)
+	rms    = sqrt(integrate(diff*diff))
+
+	#	mn_mod_50 = integrate(mod,[50,-180,-50,180])
+	#	mn_obs_50 = integrate(obs,[50,-180,-50,180])
+	#	err_50 = integrate(diff,[50,-180,-50,180])
+	#	rms_50 = sqrt(integrate(diff*diff,[50,-180,-50,180]))
+
+	# define text
+
+	datever1=yys*10000+mms*100+01
+
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	parname="Total Column Water Vapour"
+	units="kg/m**2"
+
+	text1 = parname&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"  Global Mean: "&mn_mod
+
+	text2 = parname&"  "&
+	obsname&"  "&
+	datestr&
+	"  Global Mean:  "&mn_obs
+
+	text3 = "Difference  "&
+	expid&" - "&obsname&
+	"  Global Mean err " & err & " RMS " & rms
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],mod,cont,ptext1)
+	plot(display_window[2],obs,cont,ptext2)
+	plot(display_window[3],diff,diff_cont_neg,diff_cont_pos,ptext3)
+
+end tcwv
+
+#############################################################
+#  NOAA ice
+#############################################################
+function noaa(expid,yys,mms,nm,ndates,dates,res,display_window,nlev)
+
+#	nlev=60 # vertical grid of data
+
+	cmin=10
+	cmax=150
+	cint=10
+
+	cdmin=10
+	cdmax=100
+	cdint=10
+
+	cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	cmin,
+			contour_max_level	:	cmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cint,
+			contour_reference_level	:	cmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cmin,
+			contour_shade_max_level	:	cmax,
+			contour_shade_min_level_colour	:	"blue",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	cdmin,
+			contour_max_level	:	cdmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	cdmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cdmin,
+			contour_shade_max_level	:	cdmax,
+			contour_shade_min_level_colour	:	"orange_yellow",
+			#			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-cdmax,
+			contour_max_level	:	-cdmin,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	-cdmax,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-cdmax,
+			contour_shade_max_level	:	-cdmin,
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.15,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,-180,-90,180-res]
+
+        mm=mms
+        yy=yys
+
+	for im=1 to nm do
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)-1
+
+		modm=0.
+
+		for nd=1 to ndates do
+
+			# find steps according to initial date and period
+
+			indat=dates[nd]
+
+			ndays1=vdat1-indat
+			ndays2=vdat2-indat
+			step1=ndays1*24
+			step2=ndays2*24
+
+			# define steps
+
+			if step1=0 then
+				step1=step1+24
+			end if
+			steplist=[]
+			numsteps=((step2-step1)/24.)+1
+			for ns=1 to numsteps do
+				steplist=steplist&list(step1+(ns-1)*24)
+			end for
+
+			# get data
+
+			fld = retrieve(
+					class	:	"rd",
+					type	:	"fc",
+					expver	:	expid,
+					area	: my_area,
+					grid	: my_grid,
+					levtype	:	"ml",
+					level   : [1,"to",nlev],
+					repres	:	"gg",
+					param	:	["ciwc"],
+					date	:	dates[nd],
+					step	:	steplist
+					)
+
+			lnsp = retrieve(
+					class	:	"rd",
+					type	:	"fc",
+					expver	:	expid,
+					area	: my_area,
+					grid	: my_grid,
+					levtype	:	"ml",
+					level   : [1],
+					repres	:	"gg",
+					param	:	["lnsp"],
+					date	:	dates[nd],
+					step	:	steplist
+					)
+			mod=0.
+			for ns=1 to numsteps do
+				mod=mod+vertint(lnsp[ns],fld[(ns-1)*nlev+1,(ns-1)*nlev+nlev])
+			end for
+			mod=1000.*mod/numsteps
+			modm=modm+mod
+		end for
+
+		mod=modm/ndates
+
+		fname="/paw/DATA/NOAA10_IWP/GRIB/NOAA10_8791_"&string(mm)&"_iwp.grb"
+		missing=-777
+#		print("reading: ",fname)
+
+		obs = ecfs(file_name	:	fname)
+
+		obs = bitmap(obs,missing)
+		obs = nobitmap(obs,missing)
+
+		geo_aux = grib_to_geo( data : obs)
+		geo_aux = filter( geo_aux, geo_aux > missing+1 )
+		obs = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+
+		mod_aux = grib_to_geo( data : mod)
+		mod_aux = filter( mod_aux, mod_aux < 60)
+		mod_aux = filter( mod_aux, mod_aux > 0.5)
+		mod = geo_to_grib(
+				geopoints  :	mod_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+		mod = bitmap(mod,obs)
+
+
+		# process field
+
+		if im > 1 then
+			mod_tot=mod_tot+mod
+			obs_tot=obs_tot+obs
+		else
+			mod_tot=mod
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+	mod=mod_tot / nm
+	obs=obs_tot / nm
+	diff=mod-obs
+
+	# global integrals
+
+	precision(3)
+
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	err = integrate(diff)
+	rms = sqrt(integrate(diff*diff))
+
+	# define text
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text1 = "Ice Water Path"&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"  Global Mean: "&mn_mod
+
+	text2 = "Ice Water Path"&"  "&
+	"NOAA 7/11-microns 87-91 climate  "&
+	datestr&
+	"  Global Mean:  "&mn_obs
+
+	text3 = "Difference  "&
+	expid&" - NOAA  "&
+	" Global Mean err " & err & " RMS " & rms
+
+	units="[g/m**2]"
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	units,
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+
+	plot(display_window[1],mod,cont,ptext1)
+	plot(display_window[2],obs,cont,ptext2)
+	plot(display_window[3],diff,diff_cont_neg,diff_cont_pos,ptext3)
+
+end noaa
+
+
+#############################################################
+#  Radiation against CERES
+#############################################################
+function ceres(expid,yys,mms,nm,par,source_file_sfc,ndates,res,display_window)
+
+
+        case par of 
+	'swcf':
+          lcf=1
+          ceres_fac=1
+          par1="tsr"
+          par2="tsrc"
+          file1='TSRFlxT'
+          file2='TSRFlxC'
+
+	  cmin=-160
+	  cmax=-15
+	  cint=15
+
+	  cdmin=15
+	  cdmax=130
+	  cdint=15
+
+	  mincol="yellow"
+          maxcol="blue"
+          
+	  end
+	'sw':
+          lcf=0
+          ceres_fac=1
+          par1="tsr"
+          file1='TSRFlxT'
+
+	  cmin=50
+	  cmax=450
+	  cint=50
+
+	  cdmin=15
+	  cdmax=130
+	  cdint=15
+
+	  mincol="yellow"
+          maxcol="blue"
+
+          end
+        'lwcf': 
+          lcf=1
+          ceres_fac=-1
+          par1='ttr'
+          par2='ttrc'
+          file1='OLRFlxT'
+          file2='OLRFlxC'
+
+	  cmin=15
+	  cmax=100
+	  cint=15
+
+	  cdmin=10
+	  cdmax=80
+	  cdint=10
+
+	  mincol="yellow"
+          maxcol="blue"
+
+	  end 
+        'lw': 
+          lcf=0
+          ceres_fac=-1
+          par1='ttr'
+          file1='OLRFlxT'
+
+	  cmin=-300
+	  cmax=-120
+	  cint=30
+
+	  cdmin=10
+	  cdmax=80
+	  cdint=10
+
+	  mincol="blue"
+          maxcol="yellow"
+
+          end
+        otherwise:
+          print('bas ceres option chosen')
+          end
+        end case
+ 
+	cont = pcont(
+			legend	:	"on",
+			contour_min_level	:	cmin,
+			contour_max_level	:	cmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cint,
+			contour_reference_level	:	cmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cmin,
+			contour_shade_max_level	:	cmax,
+			contour_shade_min_level_colour	:	mincol,
+			contour_shade_max_level_colour	:	maxcol,
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"on",
+			contour_line_colour	:	"background",
+			contour_highlight	:	"off",
+			contour_label_height:	0.155,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_pos = pcont(
+			legend	:	"on",
+			contour_min_level	:	cdmin,
+			contour_max_level	:	cdmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	cdmin,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	cdmin,
+			contour_shade_max_level	:	cdmax,
+			contour_shade_min_level_colour	:	"yellow",
+			#			contour_shade_min_level_colour	:	"orange_yellow",
+			contour_shade_max_level_colour	:	"red",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.155,
+			contour_hilo	:	"off"
+			)
+
+
+	diff_cont_neg = pcont(
+			legend	:	"on",
+			contour_min_level	:	-cdmax,
+			contour_max_level	:	-cdmin,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cdint,
+			contour_reference_level	:	-cdmax,
+			contour_shade	:	"on",
+			contour_shade_min_level	:	-cdmax,
+			contour_shade_max_level	:	-cdmin,
+			#			contour_shade_min_level_colour	:	"blue",
+			#			contour_shade_max_level_colour	:	"yellow_green",
+			contour_shade_min_level_colour	:	"magenta",
+			contour_shade_max_level_colour	:	"green",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_highlight	:	"off",
+			contour_label	:	"on",
+			contour_label_height:	0.155,
+			contour_hilo	:	"off"
+			)
+
+	my_grid = [res,res]
+	my_area = [90,0,-90,360-res]
+
+        mm=mms
+        yy=yys
+	for im=1 to nm do
+
+		datever1=yy*10000+(mm)*100+01
+		datever2=yy*10000+(mm+1)*100+01
+		vdat1=date(datever1)
+		vdat2=date(datever2)-1
+
+		# get data
+
+		missing=-9999
+		fname1="/paw/DATA/CERES/GRIB/"&file1&"_"&string(yy*100+mm)&"99_144x72.grb"
+#		print("reading: ",fname1)
+		obs = ecfs(file_name	:	fname1)
+
+		if lcf then
+		   fname2="/paw/DATA/CERES/GRIB/"&file2&"_"&string(yy*100+mm)&"99_144x72.grb"
+#		   print("reading: ",fname2)
+		   obsc = ecfs(file_name	:	fname2)
+		   obs=obs-obsc # derive the cloud forcing
+		end if
+
+                obs=ceres_fac*obs
+		obs=nobitmap(obs,missing)
+		geo_aux = grib_to_geo( data : obs)
+		geo_aux = filter( geo_aux, geo_aux > missing+1 )
+		obs  = geo_to_grib(
+				geopoints  :	geo_aux,
+				area	:	my_area,
+				grid	:	my_grid,
+				tolerance	:	res,
+				parameter	:	255,
+				grib_table2_version	:	128
+				)
+
+		if im > 1 then
+			obs_tot=obs_tot+obs
+		else
+			obs_tot=obs
+		end if
+
+                mm=mm+1
+                if (mm>12) then
+                  mm=1
+                  yy=yy+1
+                end if
+	end for
+
+	mod = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	[par1],
+                                        source  : source_file_sfc
+					)
+
+	mod=mean(mod)
+
+	if lcf then 
+	   mod2 = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	[par2],
+                                        source  : source_file_sfc
+					)
+          mod=mod-mean(mod2)
+	end if
+
+#
+# means
+#
+	obs=obs_tot/nm
+        mod=bitmap(mod,obs)
+
+	diff=mod-obs
+
+	# global integrals
+	precision(3)
+	mn_mod = integrate(mod)
+	mn_obs = integrate(obs)
+	mn_mod_50 = integrate(mod,[50,-180,-50,180])
+	mn_obs_50 = integrate(obs,[50,-180,-50,180])
+
+	# RMS errors
+	rms_50=sqrt(integrate(diff*diff,[50,-180,-50,180]))
+	err_50=mn_mod_50-mn_obs_50
+
+	# define text
+
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text1 = "TOA "&par&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"   Global Mean: "&mn_mod&"  50S-50N Mean: "&mn_mod_50
+
+	text2 = "TOA "&par&"  "&
+	"CERES  "&
+	datestr&"  "&
+	"   Global Mean: "&mn_obs&"  50S-50N Mean: "&mn_obs_50
+
+	text3 = "Difference "&
+	expid&" - CERES  "&
+	"50N-S Mean err " & err_50 & " 50N-S rms " & rms_50
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text1,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[W/m2]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text2,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[W/m2]",
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text3,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"[W/m2]",
+			legend_text_colour	:	"black"
+			)
+
+	# plot
+#	plot(display_window[1],mod,ptext1)
+	plot(display_window[1],mod,cont,ptext1)
+	plot(display_window[2],obs,cont,ptext2)
+	#	plot(display_window[1],mod,diff_cont_pos,diff_cont_neg,ptext1)
+	#	plot(display_window[2],obs,diff_cont_pos,diff_cont_neg,ptext2)
+	plot(display_window[3],diff,diff_cont_pos,diff_cont_neg,ptext3)
+
+end ceres
+
+#############################################################
+#  Surface flux again DS climatology
+#############################################################
+function surf_flux(expid,yys,mms,nm,source_file_sfc,ndates,res,param,display_window)
+
+        fldnam=["sshf","slhf","ssr","str"]
+        nfldnam=count(fldnam)
+
+	correct="Yes"                 # Apply corrections (Yes/No)
+	text="dt=-10_pr"                   # User text
+
+
+	diff=nil
+	fields1=nil
+	#
+	#  Contour intervals
+	#
+	cnt=40
+	if param="SSH" then
+		cnt=20
+	end if
+	if param="SNET" then
+		cnt=20
+	end if
+	if param="STR" then
+		cnt=20
+	end if
+	#
+	#
+	#       Sort out dates
+	#       ==============
+	#
+
+	monthf=mms
+	monthl=mod(mms+nm-1,12)
+	cntmax=cnt*10
+	cnt2=cnt/2
+	cntmax2=cnt2*10
+
+	neg_wm = pcont(
+			legend	:	"on",
+			contour_max_level	:	-cnt,
+			contour_min_level	:	-cntmax,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cnt,
+			contour_reference_level	:	-cntmax,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	-cnt,
+			contour_shade_max_level_colour	:	"turquoise",
+			contour_shade_min_level	:	-cntmax,
+			contour_shade_min_level_colour	:	"purplish_blue",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"off",
+			contour_line_colour	:	"red",
+			contour_highlight	:	"off",
+			contour_hilo	:	"off",
+			input_field_suppress_above	:	1000,
+			input_field_suppress_below	:	-1000,
+			grib_scaling_of_retrieved_fields	:	"off"
+			)
+
+	pos_wm = pcont(
+			legend	:	"on",
+			contour_max_level	:	cntmax,
+			contour_min_level	:	cnt,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cnt,
+			contour_reference_level	:	0,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	cntmax,
+			contour_shade_max_level_colour	:	"orange",
+			contour_shade_min_level	:	cnt,
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_line_thickness   :       2,
+			contour_shade_label_blanking	:	"off",
+			contour_highlight	:	"off",
+			contour_hilo	:	"off",
+			input_field_suppress_above	:	1000,
+			input_field_suppress_below	:	-1000,
+			grib_scaling_of_retrieved_fields	:	"off"
+			)
+
+	neg_wm2 = pcont(
+			legend	:	"on",
+			contour_max_level	:	-cnt2,
+			contour_min_level	:	-cntmax2,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cnt2,
+			contour_reference_level	:	-cntmax2,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	-cnt2,
+			contour_shade_max_level_colour	:	"turquoise",
+			contour_shade_min_level	:	-cntmax2,
+			contour_shade_min_level_colour	:	"purplish_blue",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_shade_label_blanking	:	"off",
+			contour_line_colour	:	"red",
+			contour_highlight	:	"off",
+			contour_hilo	:	"off",
+			input_field_suppress_above	:	1000,
+			input_field_suppress_below	:	-1000,
+			grib_scaling_of_retrieved_fields	:	"off"
+			)
+
+	pos_wm2 = pcont(
+			legend	:	"on",
+			contour_max_level	:	cntmax2,
+			contour_min_level	:	cnt2,
+			contour_level_selection_type	:	"interval",
+			contour_interval	:	cnt2,
+			contour_reference_level	:	0,
+			contour_shade	:	"on",
+			contour_shade_max_level	:	cntmax2,
+			contour_shade_max_level_colour	:	"orange",
+			contour_shade_min_level	:	cnt2,
+			contour_shade_min_level_colour	:	"yellow",
+			contour_shade_method	:	"area_fill",
+			contour_shade_colour_direction	:	"clockwise",
+			contour_line_colour	:	"black",
+			contour_line_thickness   :       2,
+			contour_shade_label_blanking	:	"off",
+			contour_highlight	:	"off",
+			contour_hilo	:	"off",
+			input_field_suppress_above	:	1000,
+			input_field_suppress_below	:	-1000,
+			grib_scaling_of_retrieved_fields	:	"off"
+			)
+	#
+
+
+	my_grid = [res,res]
+#	my_area = [90,-180,-90,180-res]
+	datever1=yys*10000+(mms)*100+01
+	datever2=(yys+int((mms+nm-1)/12))*10000+(mod(mms+nm-1,12)+1)*100+01
+
+	vdat1=date(datever1)
+	vdat2=date(datever2)-1
+
+        fieldlist=nil
+
+        for i=1 to nfldnam do 
+	    fld = read(
+					type	:	"fc",
+					expver	:	expid,
+					levtype	:	"sfc",
+					grid	:	my_grid,
+					param	:	fldnam[i],
+                                        source  : source_file_sfc
+					)
+            fld=mean(fld)
+            fieldlist=fieldlist&list(fld)
+        end for
+
+	if param="SSH" then
+		fieldm=fieldlist[1]
+	end if
+	if param="SLH" then
+		fieldm=fieldlist[2]
+	end if
+	if param="SSR" then
+		fieldm=fieldlist[3]
+	end if
+	if param="STR" then
+		fieldm=fieldlist[4]
+	end if
+	if param="SNET" then
+		fieldm=fieldlist[1]+fieldlist[2]+fieldlist[3]+fieldlist[4]
+	end if
+
+	# get dasilva fields and correct
+	#
+	if correct="Yes" then
+		ptr=0.93
+		pc=1.04
+		pe=1.02
+		pchi=0.99
+		ple=1.14
+		ps=1.01
+	end if
+
+	if param="SSH" then
+		dasilvaec=ecfs(file_name:"/paa/climate/dasilva/sensib3_00")
+		if correct="Yes" then
+			dasilvaec=ps*dasilvaec
+		end if
+	end if
+	if param="SLH" then
+		dasilvaec=ecfs(file_name:"/paa/climate/dasilva/latent3_00")
+		if correct="Yes" then
+			dasilvaec=ple*dasilvaec
+		end if
+	end if
+	if param="SSR" then
+		dasilvaec=ecfs(file_name:"/paa/climate/dasilva/shortrad_00")
+		if correct="Yes" then
+			da_AC=ecfs(file_name:"/paa/climate/dasilva/ac_00")
+			dasilvaec=ptr*dasilvaec+(pc-1)*da_AC
+		end if
+	end if
+	if param="STR" then
+		dasilvaec=ecfs(file_name:"/paa/climate/dasilva/longrad_00")
+		if correct="Yes" then
+			da_ACHI=ecfs(file_name:"/paa/climate/dasilva/achi_00")
+			da_AE  =ecfs(file_name:"/paa/climate/dasilva/ae_00")
+			dasilvaec=dasilvaec-(pe-1)*da_AE-(pchi-1)*da_ACHI
+		end if
+	end if
+	if param="SNET" then
+		dasilvaec=ecfs(file_name:"/paa/climate/dasilva/netheat_00")
+	end if
+
+	dasilva  = read(
+			read_data_from	:	"metview_icon",
+			grid	:	[2.5,2.5],
+			data	:	dasilvaec
+			)
+	lsm=dasilva[monthf] > -1000.
+	#
+
+	if monthf < monthl then
+		dasaver=0.
+		for i=monthf to monthl do
+			dasaver=dasaver+dasilva[i]
+		end for
+		dasaver=dasaver/(monthl-monthf+1)
+	else
+		dasaver=0.
+		for i=monthf to 12 do
+			dasaver=dasaver+dasilva[i]
+#			print("climate month: ",i)
+		end for
+		for i=1 to monthl do
+			dasaver=dasaver+dasilva[i]
+#			print("climate month: ",i)
+		end for
+		dasaver=dasaver/(monthl+12-monthf+1)
+	end if
+
+
+	#
+	fieldc=dasaver
+	#
+	diff=fieldm-fieldc
+	gmeanm=integrate(fieldm,lsm)
+	gmeanc=integrate(fieldc,lsm)
+	gmeandiff=integrate(diff,lsm)
+	#       rounding to 0.1 W/m2
+	gm=parse(10*gmeanm,".")
+	gc=parse(10*gmeanc,".")
+	gd=parse(10*gmeandiff,".")
+	gmeanm=gm[1]/10
+	gmeanc=gc[1]/10
+	gmeandiff=gd[1]/10
+
+	datever1=yys*10000+mms*100+01
+	vdat1=date(datever1)
+	datestr=string(vdat1,"mmmm yyyy")&" nmonth="&nm
+
+	text11 = "Surface "&param&"  "&
+	expid&"  "&
+	datestr&" nens="&string(ndates)&
+	"   Global Mean: "&gmeanm&" W/m2"
+
+#	txtmo=expid&",N="&","&text
+#	text11= param&" "&txtmo&", "&date1&": "&stepf&"-"&stepl&"; Ocm:"&gmeanm&" W/m2"
+	text12=" "
+
+	txtda="Dasilva clim."
+	if correct="Yes" then
+		; txtda=txtda&"+corr."
+	; end if
+
+	text21= param&" ("&txtda&"), "&monthf&"-"&monthl&", Ocm:"&gmeanc&" W/m2"
+	text22=" "
+
+	text31=param&" (model)-("&txtda&"), "&monthf&"-"&monthl&", Ocm: "&gmeandiff&" W/m2"
+	text32=" "
+
+	ptext1 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text11,
+			text_line_2	:	text12,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"W/m2",
+			legend_text_colour	:	"black"
+			)
+
+	ptext2 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text21,
+			text_line_2	:	text22,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"W/m2",
+			legend_text_colour	:	"black"
+			)
+
+	ptext3 = ptext(
+			text_automatic	:	"no",
+			text_user	:	"yes",
+			text_colour	:	"black",
+			text_line_count	:	1,
+			text_line_1	:	text31,
+			text_line_2	:	text32,
+			text_reference_character_height	:	3,
+			legend_title	:	"on",
+			legend_title_text	:	"W/m2",
+			legend_text_colour	:	"black"
+			)
+
+	fieldm=fieldm*lsm
+	fieldc=fieldc*lsm
+	diff=diff*lsm
+	plot(display_window[1],fieldm,neg_wm,pos_wm,ptext1)
+	plot(display_window[2],fieldc,neg_wm,pos_wm,ptext2)
+	plot(display_window[3],diff,neg_wm2,pos_wm2,ptext3)
+
+end surf_flux
+

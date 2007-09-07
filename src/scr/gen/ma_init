@@ -1,0 +1,466 @@
+:
+set  -euxv
+
+#multi_ana_init      version:  20030318
+#================================================================
+#                                                                     
+#                                                                      
+#    Script multi_ana_init                                                 
+#    ---------------------                                                    
+#                                                                      
+#    Purpose:   Create multi-analysis initial conditions
+#    -------     
+#                                                                      
+#    Usage  :   multi_ana_init -c ana_centres [-C consensus] [-d ana_date] 
+#    -----              [-i indir] [-l levels] [-r res] [-y cycle]      
+#
+#    Parameters: -c: ANA_CENTRES - which centre(s) (ncep_mfr_ukm_dwd)
+#                                  separate with underscore
+#    ----------  -d: ANA_DATE - date (yyymmddhh - default $BASETIME) 
+#    ----------  -C: INIMACONS - set consensus on (1) or off (0 - default)     
+#                            if not set (or 0) then depends on no. centres
+#                -i: INDIR - input directory (default $WDIR)
+#                -l: levels - number of EC model levels (default $LEVELS)
+#                -r: RES - resolution of EC data (default $RESOL)
+#                -y: cycle - IFS cycle (default $IFS_CYCLE)
+#===================================================================
+set +v
+
+echo "files on $(pwd)"
+ls -l
+
+ln -s _outshml_1 ma_init_ecmlsh
+ln -s _outggml_1 ma_init_ecmlgg
+
+echo "========================================"
+echo "startup $0"
+
+# set defaults
+ANA_CENTRES=none
+ANA_DATE=$BASETIME
+INIMACONS=0
+ECMLSHFILE=ma_init_ecmlsh
+ECMLGGFILE=ma_init_ecmlgg
+MAMLSHFILE=ma_init_mamlsh
+MAMLGGFILE=ma_init_mamlgg
+MADIRIN=$WDIR
+RES=$RESOL
+levels=$LEVELS
+cycle=$IFS_CYCLE
+
+# EC pressure level data and data from other centres expected in 
+# directory $MADIRIN
+# ecplsh_ana_${ANA_DATE}
+# ecplgg_ana_${ANA_DATE}
+# ${ANA_CENTRE}_ana_${ANA_DATE}
+#
+USAGE="USAGE: $0 -c ana_centre [-C consensus] [-d ana_date] [-i indir]"
+USAGE="$USAGE [-l levels] [-r res] [-y cycle] "
+
+while getopts c:d:C:i:l:r:y: arg
+      do
+           case $arg in           
+           c)    ANA_CENTRES=$OPTARG;;
+           C)    INIMACONS=$OPTARG;;
+           d)    ANA_DATE=$OPTARG;;
+           i)    MADIRIN=$OPTARG;;
+           l)    levels=$OPTARG;;
+           r)    RES=$OPTARG;;
+           y)    cycle=$OPTARG;;
+           \?)   echo $USAGE
+             exit 2;;
+           esac
+      done
+
+if [ "$ANA_CENTRES" = "none" ] 
+then
+  echo $USAGE
+  echo "Input parameter ANA_CENTRES (-c) not given. STOP"
+  exit 3
+fi
+
+if [ $INIMACONS -eq 1 ] 
+then
+  echo "INIMACONS requested"
+fi
+
+if [ ! "$ANA_DATE" ] 
+then
+  echo $USAGE
+  echo "Input parameter ANA_DATE (-d) not given. STOP"
+  exit 1
+fi
+if [ ! "$MADIRIN" ] 
+then
+  echo $USAGE
+  echo "Input parameter INDIR (-i) not given. STOP"
+  exit 1
+fi
+if [ ! "$levels" ] 
+then
+  echo $USAGE
+  echo "Input parameter levels (-l) not given. STOP"
+  exit 1
+fi
+if [ ! "$RES" ] 
+then
+  echo $USAGE
+  echo "Input parameter RES (-r) not given. STOP"
+  exit 1
+fi
+if [ ! "$cycle" ] 
+then
+  echo $USAGE
+  echo "Input parameter cycle (-y) not given. STOP"
+  exit 1
+fi
+
+
+echo "ANA_CENTRES=$ANA_CENTRES"
+
+# find which analyses needed
+CENTRES="$ANA_CENTRES"
+
+echo CENTRES = $CENTRES
+
+header_opt=""
+if [[ $STREAM = MAED ]] ; then
+  header_opt="-h"
+fi
+
+gptosp4=""
+if [[ $ARCH = ibm_power4 ]] ; then
+  gptosp4="-P 4"
+    export MPL_MBX_SIZE=200000000
+    export MP_WAIT_MODE=poll
+    export MP_LABELIO=yes
+    export MP_SHARED_MEMORY=yes
+    export MP_ADAPTER_USE=shared
+    export MP_PROCS=4
+    export MP_HOSTFILE=$XDATA/hosts.getgrb
+    export LOADLBATCH=no
+    export MP_EUILIB=ip
+fi
+
+# loop over all analyses
+NANAML=0
+NANAPL=0
+LEVLISTQ=0
+LEVLISTT=0
+for ANA_CENTRE in $CENTRES 
+do
+  echo "CENTRE = $ANA_CENTRE"
+
+  if [ "${ANA_CENTRE}" = "ncep" ] ; then
+    NANAPL=`expr $NANAPL + 1`
+    LEVLISTT="1000/925/850/700/500/400/300/250/200/150/100/70/50/30/10"
+    LEVLISTQ="1000/850/700/500/400/300/250/200/150/100"
+  elif [ "${ANA_CENTRE}" = "dwd" ] ; then
+    NANAPL=`expr $NANAPL + 1`
+    LEVLISTT="1000/850/700/500/400/300/250/200/100/50"
+    LEVLISTQ="1000/850/700/500/400/300/250/200/100/50"
+  elif [ "${ANA_CENTRE}" = "ukm" ] ; then
+    NANAPL=`expr $NANAPL + 1`
+    LEVLISTT="1000/925/850/700/500/400/300/250/200/150/100/70/50/30/10"
+    LEVLISTQ="1000/925/850/700/500/400/300/250/200/150/100/70/50/30/10"
+  elif [ "${ANA_CENTRE}" = "mfr" ] ; then
+    NANAML=`expr $NANAML + 1`
+  else
+    echo "Unknown analysis centre: ${ANA_CENTRE}"
+    exit 3
+  fi
+done
+
+NANA=`expr $NANAML + $NANAPL`
+if [ $NANA -gt 1 ] ; then
+  INIMACONS=1
+  LEVLISTT="1000/850/700/500/400/300/250/200/100/50"
+  LEVLISTQ="1000/850/700/500/400/300/250/200/100"
+fi
+
+if [ $INIMACONS -eq 1 ] ; then
+  SCALE_FACTOR=`expr $NANA + 1`
+else
+  SCALE_FACTOR=1
+fi
+
+echo "date = $ANA_DATE"
+echo "number of other centres analyses = $NANA"
+echo "number on pressure levels = $NANAPL"
+echo "number on model levels = $NANAML"
+echo "levels for T: $LEVLISTT"
+echo "levels for Q: $LEVLISTQ"
+echo "INIMACONS = $INIMACONS"
+echo "SCALE_FACTOR = $SCALE_FACTOR"
+
+# get output land-sea mask (defines output Gaussian grid)
+#
+lsmout=$XDATA/${IFS_CYCLE}/climate/${RESOL}l_2/lsmoro
+cp $lsmout lsmask_out
+
+#===================================================
+# if pressure level data then create PL perturbation
+#===================================================
+if [ $NANAPL -gt 0 ] ; then
+
+#=====================================
+# extract EC pressure level data 
+#=====================================
+  ECPLSHFILE=$MADIRIN/ecplsh_ana_${ANA_DATE}
+  ECPLGGFILE=$MADIRIN/ecplgg_ana_${ANA_DATE}
+  /bin/rm -f ma_datains ma_dataing
+# interpolate spectral fields to output gaussian grid
+#  sptogp -s $ECPLSHFILE -G ma_datains -l $gptosp4
+# interpolate gaussian fields to output grid
+  ln -s $ECPLSHFILE ma_datains
+  interpo -i $ECPLGGFILE -o ma_dataing -L lsmask_out
+  ECPLFILE=ma_ecpl_ana
+  /bin/rm -f $ECPLFILE
+#
+  cat > dirsma << EOF1
+    READ,SOURCE="ma_datains",PARAM=T,LEVEL=$LEVLISTT,TARGET="${ECPLFILE}_T"
+    READ,SOURCE="ma_datains",PARAM=U,LEVEL=$LEVLISTT,TARGET="${ECPLFILE}_U"
+    READ,SOURCE="ma_datains",PARAM=V,LEVEL=$LEVLISTT,TARGET="${ECPLFILE}_V"
+    READ,SOURCE="ma_dataing",PARAM=Q,LEVEL=$LEVLISTQ,TARGET="${ECPLFILE}_Q"
+EOF1
+  mars dirsma
+  /bin/rm -f ma_datains ma_dataing
+
+#=========================================
+# extract other centre pressure level data 
+#=========================================
+
+# set namelist for modify_grib (section 3 off)
+cat  >nam_chheamdi  <<EOFMDI
+&USHEAD
+  IUSEC1(5)=128
+/
+EOFMDI
+
+# loop over all analyses
+  for ANA_CENTRE in $CENTRES 
+  do
+    if [ "${ANA_CENTRE}" != "mfr" ] ; then
+      echo "CENTRE = $ANA_CENTRE"
+      MAFILEIN=$MADIRIN/${ANA_CENTRE}_ana_${ANA_DATE}
+      MA_FILE=ma_${ANA_CENTRE}_ana
+      echo "MAFILEIN = $MAFILEIN"
+      ls -al $MAFILEIN
+
+      modify_grib -i $MAFILEIN -o ${MAFILEIN}mdi -n nam_chheamdi -d
+      MAFILEIN=${MAFILEIN}mdi
+      echo "MAFILEIN = $MAFILEIN"
+      ls -al $MAFILEIN
+      
+      /bin/rm -f madatain_T madatain_U madatain_V madatain_R
+      cat > dirs1 << EOF1
+       READ,SOURCE="$MAFILEIN",PARAM=T,LEVEL=$LEVLISTT,TARGET="madatain_T"
+       READ,SOURCE="$MAFILEIN",PARAM=U,LEVEL=$LEVLISTT,TARGET="madatain_U"
+       READ,SOURCE="$MAFILEIN",PARAM=V,LEVEL=$LEVLISTT,TARGET="madatain_V"
+       READ,SOURCE="$MAFILEIN",PARAM=R,LEVEL=$LEVLISTQ,TARGET="madatain_R"
+EOF1
+      mars dirs1
+
+      for PARAM in T U V R
+      do
+        interpo -i madatain_$PARAM -o ${MA_FILE}_${PARAM} -L lsmask_out
+        /bin/rm -f madatain_$PARAM
+      done 
+#   convert RH to Q
+      ma_rhtoq -r ${MA_FILE}_R -t ${MA_FILE}_T -q ${MA_FILE}_Q
+      /bin/rm -f ${MA_FILE}_R
+    fi
+  done
+  ls -al
+
+#=====================================
+# create pressure level differences 
+#=====================================
+#
+# read ECMWF surface pressure ready for vertical interpolation 
+  sptogp -s $ECMLSHFILE -G ma_eclnsp_gg -l -f 152 $gptosp4
+  /bin/rm -f fort.10
+# 
+  for PARAM in T U V Q
+  do
+    cat > dirs1 << EOF1
+     READ,SOURCE="${ECPLFILE}_$PARAM",PARAM=$PARAM,FIELDSET=ecana
+EOF1
+# loop over all centres
+    NANA=0
+    for ANA_CENTRE in $CENTRES 
+    do
+      if [ "${ANA_CENTRE}" != "mfr" ] ; then
+        NANA=`expr $NANA + 1`
+        MA_FILE=ma_${ANA_CENTRE}_ana_${PARAM}
+        cat >> dirs1 << EOF1
+         READ,SOURCE="$MA_FILE",PARAM=$PARAM,FIELDSET=${ANA_CENTRE}
+         COMPUTE,FIELDSET=diff_${ANA_CENTRE},FORMULA="ecana-${ANA_CENTRE}"
+EOF1
+        if [ $NANA -eq 1 ] 
+        then
+          cat >> dirs1 << EOF1
+         COMPUTE,FIELDSET=sum_diff,FORMULA="diff_${ANA_CENTRE}"
+EOF1
+        else
+          cat >> dirs1 << EOF1
+          COMPUTE,FIELDSET=sum_diff,FORMULA="sum_diff+diff_${ANA_CENTRE}"
+EOF1
+        fi
+      fi # test of PL centre
+    done # end of loop over centres
+    cat >> dirs1 << EOF1
+      COMPUTE,FIELDSET=sum_diff,FORMULA="-1.0*sum_diff/$SCALE_FACTOR"
+      WRITE,FIELDSET=sum_diff,TARGET="ma_diff_$PARAM"
+EOF1
+    /bin/rm -f ma_diff_$PARAM  
+    mars dirs1
+#
+# interpolate pressure level differences to model levels
+    /bin/rm -f ma_diff_ml_$PARAM 
+    ma_vinterp -i ma_diff_$PARAM -o ma_diff_ml_$PARAM -p ma_eclnsp_gg 
+#    /bin/rm -f ma_diff_$PARAM 
+#
+  done # end of loop over parameters
+
+# interpolate model level perturbation to spectral grid
+    gptosp -g ma_diff_ml_T -S ma_diff_sp_T -l -f 0 $gptosp4
+#    /bin/rm -f ma_diff_ml_T
+    cat ma_diff_ml_U ma_diff_ml_V > ma_diff_ml_UV
+#    /bin/rm -f ma_diff_ml_U ma_diff_ml_V 
+    uvtovod -i ma_diff_ml_UV -o ma_diff_sp_VOD -l
+#    /bin/rm -f ma_diff_ml_UV
+
+fi # end of pressure level perturbation 
+
+#===================================================
+# add multi-analysis perturbation to EC ML analysis
+#===================================================
+if [ $NANAML -eq 0 ] ; then
+LEVLISTML="1/TO/$levels"
+cat > dirs1 << EOF1
+ READ,SOURCE="$ECMLSHFILE",PARAM=T,LEVEL=$LEVLISTML,FIELDSET=ectemp
+ READ,SOURCE="ma_diff_sp_T",PARAM=T,LEVEL=$LEVLISTML,FIELDSET=pertemp
+ COMPUTE,FIELDSET=sumt,FORMULA="ectemp+pertemp"
+ WRITE,FIELDSET=sumt,TARGET="ma_ana_new_mlsp"
+ READ,SOURCE="$ECMLSHFILE",PARAM=VO,LEVEL=$LEVLISTML,FIELDSET=ecvort
+ READ,SOURCE="ma_diff_sp_VOD",PARAM=VO,LEVEL=$LEVLISTML,FIELDSET=pervort
+ COMPUTE,FIELDSET=sumvo,FORMULA="ecvort+pervort"
+ WRITE,FIELDSET=sumvo,TARGET="ma_ana_new_mlsp"
+ READ,SOURCE="$ECMLSHFILE",PARAM=D,LEVEL=$LEVLISTML,FIELDSET=ecdiv
+ READ,SOURCE="ma_diff_sp_VOD",PARAM=D,LEVEL=$LEVLISTML,FIELDSET=perdiv
+ COMPUTE,FIELDSET=sumd,FORMULA="ecdiv+perdiv"
+ WRITE,FIELDSET=sumd,TARGET="ma_ana_new_mlsp"
+ READ,SOURCE="$ECMLGGFILE",PARAM=Q,LEVEL=$LEVLISTML,FIELDSET=ecq
+ READ,SOURCE="ma_diff_ml_Q",PARAM=Q,LEVEL=$LEVLISTML,FIELDSET=perq
+ COMPUTE,FIELDSET=sumq,FORMULA="max(0.0,ecq+perq)"
+ WRITE,FIELDSET=sumq,TARGET="ma_ana_new_mlgg"
+EOF1
+  mars dirs1
+
+  ma_replacefields -i $ECMLSHFILE -r ma_ana_new_mlsp -o $MAMLSHFILE -c "$CENTRES" -C $INIMACONS $header_opt
+#  /bin/rm -f ma_ana_new_mlsp
+
+  ma_replacefields -i $ECMLGGFILE -r ma_ana_new_mlgg -o $MAMLGGFILE -fQ -c "$CENTRES" -C $INIMACONS $header_opt
+#  /bin/rm -f ma_ana_new_mlgg
+
+elif [ $NANAPL -eq 0 ] ; then
+#===================================================
+# Read and replace Meteo-France analysis (already on EC ML)
+#===================================================
+  MAFILEIN=$MADIRIN/mfr_ana_${ANA_DATE}
+# replace spectral fields (T,VO,D,LNSP)
+  ma_replacefields -i $ECMLSHFILE -r $MAFILEIN -o $MAMLSHFILE -fTVODP -c "$CENTRES" -C $INIMACONS $header_opt
+# MF Q is spectral, so convert to GG
+  MA_FILEQ=ma_mfr_ana_Q
+  sptogp -s $MAFILEIN -G $MA_FILEQ -l -f 133 $gptosp4
+  ma_replacefields -i $ECMLGGFILE -r $MA_FILEQ -o $MAMLGGFILE -fQ -c "$CENTRES" -C $INIMACONS $header_opt
+
+else
+#===================================================
+# Combination of PL increment and M-F (ML) analysis
+#===================================================
+  MFFILEIN=$MADIRIN/mfr_ana_${ANA_DATE}
+# MF Q is spectral, so convert to GG
+  MFFILEQ=ma_mfr_ana_Q
+  sptogp -s $MFFILEIN -G $MFFILEQ -l -f 133 $gptosp4
+#
+  LEVLISTML="1/TO/$levels"
+cat > dirs1 << EOF1
+ READ,SOURCE="$ECMLSHFILE",PARAM=T,LEVEL=$LEVLISTML,FIELDSET=ectemp
+ READ,SOURCE="$MFFILEIN",PARAM=T,LEVEL=$LEVLISTML,FIELDSET=mftemp
+ READ,SOURCE="ma_diff_sp_T",PARAM=T,LEVEL=$LEVLISTML,FIELDSET=pertemp
+ COMPUTE,FIELDSET=sumt,FORMULA="ectemp+pertemp-(ectemp-mftemp)/$SCALE_FACTOR"
+ WRITE,FIELDSET=sumt,TARGET="ma_ana_new_mlsp"
+ READ,SOURCE="$ECMLSHFILE",PARAM=VO,LEVEL=$LEVLISTML,FIELDSET=ecvort
+ READ,SOURCE="$MFFILEIN",PARAM=VO,LEVEL=$LEVLISTML,FIELDSET=mfvort
+ READ,SOURCE="ma_diff_sp_VOD",PARAM=VO,LEVEL=$LEVLISTML,FIELDSET=pervort
+ COMPUTE,FIELDSET=sumvo,FORMULA="ecvort+pervort-(ecvort-mfvort)/$SCALE_FACTOR"
+ WRITE,FIELDSET=sumvo,TARGET="ma_ana_new_mlsp"
+ READ,SOURCE="$ECMLSHFILE",PARAM=D,LEVEL=$LEVLISTML,FIELDSET=ecdiv
+ READ,SOURCE="$MFFILEIN",PARAM=D,LEVEL=$LEVLISTML,FIELDSET=mfdiv
+ READ,SOURCE="ma_diff_sp_VOD",PARAM=D,LEVEL=$LEVLISTML,FIELDSET=perdiv
+ COMPUTE,FIELDSET=sumd,FORMULA="ecdiv+perdiv-(ecdiv-mfdiv)/$SCALE_FACTOR"
+ WRITE,FIELDSET=sumd,TARGET="ma_ana_new_mlsp"
+ READ,SOURCE="$ECMLGGFILE",PARAM=Q,LEVEL=$LEVLISTML,FIELDSET=ecq
+ READ,SOURCE="$MFFILEQ",PARAM=Q,LEVEL=$LEVLISTML,FIELDSET=mfq
+ READ,SOURCE="ma_diff_ml_Q",PARAM=Q,LEVEL=$LEVLISTML,FIELDSET=perq
+ COMPUTE,FIELDSET=sumq,FORMULA="max(0.0,ecq+perq-(ecq-mfq)/$SCALE_FACTOR)"
+ WRITE,FIELDSET=sumq,TARGET="ma_ana_new_mlgg"
+EOF1
+  mars dirs1
+
+  ma_replacefields -i $ECMLSHFILE -r ma_ana_new_mlsp -o $MAMLSHFILE -c "$CENTRES" -C $INIMACONS $header_opt
+#  /bin/rm -f ma_ana_new_mlsp
+
+  ma_replacefields -i $ECMLGGFILE -r ma_ana_new_mlgg -o $MAMLGGFILE -fQ -c "$CENTRES" -C $INIMACONS $header_opt
+#  /bin/rm -f ma_ana_new_mlgg
+
+fi
+
+# Put back into normal place, change GRIB headers.
+cp _outshml_1 _outshml_noma
+cp _outggml_1 _outggml_noma
+/bin/rm -f _outshml_1 
+/bin/rm -f _outggml_1
+
+
+# Do the surface also, even if it's not touched.
+origin=0
+if [[ $STREAM = MAED ]] ; then
+# Find WMO centre number. Do this more cleverly
+  if [[ $INIMACONS -eq 1 ]] ; then 
+    origin=255
+  elif [[ $INIMA = mfr ]] ; then
+    origin=85
+  elif [[ $INIMA = ncep ]] ; then
+    origin=7
+  elif [[ $INIMA = ukm ]] ; then
+    origin=74
+  elif [[ $INIMA = dwd ]] ; then
+    origin=78
+  fi
+
+  cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(37)=18,
+   IUSEC1(44)=$origin,
+ /
+EOF
+
+  modify_grib -i _outggsfc_2 -o grib_out -n nam_chhea -d
+  mv grib_out _outggsfc_2
+fi
+
+mv ma_init_mamlsh _outshml_1
+mv ma_init_mamlgg _outggml_1
+
+#  /bin/rm -f ma_init*
+ 
+echo "finished $0"
+echo "========================================"
+ls -l
+#
+# end of script
+#
+###################################################################################

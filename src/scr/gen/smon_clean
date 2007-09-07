@@ -1,0 +1,135 @@
+:
+#smon_clean        Version : 20040819
+set -eux
+set -v
+#===============================================================================
+#
+#  Script smon_clean
+#  ------------------
+#
+#  Purpose : Clean up after satellite monitoring
+#  -------- 
+#
+#  Usage   : smon_clean
+#  -------
+#
+#  Parameters : none, but needs several environment and prepIFS variables
+#  ----------
+#
+#  Method:  Calls satmon_getdat with parameter realtidy
+#
+#  Author:  stc Christina Koepken
+#
+#  History: 20011210   stc   Initial version
+#           20020710   std   Include new modes TEMP and PWC
+#           20020830   str   Standard options files for MODIS AMVs
+#           20030507   sts   Standard options files for AIRS
+#           20040729   Gerald van der Grijn: Standard options files EARS
+#           20040729   Antje Dethof: Standard options files mode o3knmi
+#
+#===============================================================================
+set +v
+# 1. List / definitions of needed Environment variables
+#-------------------------------------------------------------------------------------------
+RECIPIENT=${OWNER}; export RECIPIENT # Email adress of person to notify in case of failure
+
+if [[ $PERIOD_4D -gt $PERIOD ]] ; then
+  hinc=$(( PERIOD_4D - PERIOD ))
+  firsttime=$( newdate  $BASETIME  -$hinc )
+else
+  firsttime=$BASETIME
+fi
+lasttime=$BASETIME
+
+#-------------------------------------------------------------------------------------------
+# Some shared setups for satmon
+#-------------------------------------------------------------------------------------------
+
+cd $TMPDIR
+
+. smon_def
+
+#----------------------------------------------------------------------------------
+# Build list of all current options
+#----------------------------------------------------------------------------------
+
+monitor_options_ops=""
+monitor_options_ecfs=""
+
+if [[ ${SMON_OPT_GEOS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_geos_ops"
+elif [[ ${SMON_OPT_GEOS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_GEOS}"
+fi
+if [[ ${SMON_OPT_NOAA} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_noaa_ops"
+elif [[ ${SMON_OPT_NOAA} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_NOAA}"
+fi
+if [[ ${SMON_OPT_DMSP} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_dmsp_ops"
+elif [[ ${SMON_OPT_DMSP} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_DMSP}"
+fi
+if [[ ${SMON_OPT_O3} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_o3_ops"
+elif [[ ${SMON_OPT_O3} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3}"
+fi
+if [[ ${SMON_OPT_O3KNMI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_o3knmi_ops"
+elif [[ ${SMON_OPT_O3KNMI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3KNMI}"
+fi
+if [[ ${SMON_OPT_TEMP} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_temp_ops"
+elif [[ ${SMON_OPT_TEMP} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_TEMP}"
+fi
+if [[ ${SMON_OPT_PWC} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_pwc_ops"
+elif [[ ${SMON_OPT_PWC} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_PWC}"
+fi
+if [[ ${SMON_OPT_AMV} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_amv_ops"
+elif [[ ${SMON_OPT_AMV} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AMV}"
+fi
+if [[ ${SMON_OPT_AIRS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_airs_ops"
+elif [[ ${SMON_OPT_AIRS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AIRS}"
+fi
+if [[ ${SMON_OPT_EARS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} $mon_opt_ears_ops"
+elif [[ ${SMON_OPT_EARS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_EARS}"
+fi
+
+MONITOR_OPTIONS="$monitor_options_ops $monitor_options_ecfs"
+MONITOR_OPTIONS=`echo ${MONITOR_OPTIONS} | nawk '{print $0}'`
+MONITOR_OPTIONS=`echo ${MONITOR_OPTIONS} | sed "s/,/ /g"`
+
+echo "Satellite monitoring : full options list used "
+echo $MONITOR_OPTIONS
+export MONITOR_OPTIONS
+
+#----------------------------------------------------------------------------------
+# Clean up
+#----------------------------------------------------------------------------------
+
+cd $TMPDIR
+
+CALLTIME=$firsttime  ; export CALLTIME     # Time of current $PERIOD-h - cycle
+while (( $CALLTIME <= $lasttime )) ; do
+
+  satmon_getdat realtidy
+
+  CALLTIME=$(newdate $CALLTIME $PERIOD )
+done
+
+exit 
+
+#==========================================================================
+

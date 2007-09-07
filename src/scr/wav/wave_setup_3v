@@ -1,0 +1,258 @@
+:
+#wave_setup_3v    version:  20031202
+set -exuv
+########################################################################
+#                                                                      #
+#     Script wave_setup_3v                                             #
+#     -------------------                                              #
+#                                                                      #
+#     Purpose     : Setup of the wave model grid and input files       #
+#     -------       for a stand alone analysis run as required         #
+#                   when running 3dvar                                 #
+#                                                                      #
+#     Usage       : wave_setup_3v                                      #
+#     -----                                                            #
+#                                                                      #
+#     Parameters  : None                                               #
+#     ----------                                                       #
+#                                                                      #
+########################################################################
+set +v
+pwd
+
+#======================================================================
+#   1.  Define control variables (some are used in the input namelist)
+#======================================================================
+
+xidw=$EXPVER
+period=${PERIOD:=6}
+typeset -Z7 idelres=6
+begindate=${BASETIME}00
+enddate=$begindate
+cdatef=$begindate
+cdater=$begindate
+cdates=$begindate
+
+rm -f fort.3 fort.7 fort.8
+rm -f sfctempin sfcwindin cdwavein uwavein specwavein 
+
+#======================================================================
+#
+#   2.  Get sstdata file.
+#
+#======================================================================
+
+ln -sf ${ADIR}/SSTDATA${BASETIME} sfctempin 
+
+#
+#======================================================================
+#
+#   3.  Get Altimeter data file.
+#
+#======================================================================
+
+if [[ "$WAMALT" = "yes" ]] ; then
+  if [[ $PWD != $WDIR ]] ; then
+    rm -f RFL*
+  fi
+  analysis_date=${enddate}
+  if [[ !  -r ${WDIR}/RFL${analysis_date} ]] ; then
+    set +xv
+    echo ' '
+    echo '!!!!! no altimeter wave data were provided !!!!!'
+    echo '!!!!! the wave model analysis will be carried out !!!!'
+    echo '!!!!! without it. !!!!'
+    echo ' '
+    set -vx
+  else
+    if [[ $PWD != $WDIR ]] ; then
+      ln -sf ${WDIR}/RFL${analysis_date} RFL${analysis_date}
+    fi
+  fi
+fi
+
+#======================================================================
+#
+#   4.  Get SAR data file.
+#
+#======================================================================
+
+if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "true" ]] ; then
+
+# parameter for SAR inversion
+  cat > ${ADIR}/SARINPUT <<EOF
+%include <sar_input>
+EOF
+  chmod g+w ${ADIR}/SARINPUT || true
+  rm -f  sarpar
+  ln -s  ${ADIR}/SARINPUT sarpar
+  analysis_date=${obstime}00
+
+  if [[ !  -r ${WDIR}/SMC${analysis_date} ]] ; then
+    set +vx
+    echo ' '
+    echo '!!!!! no SAR wave data were provided !!!!!'
+    echo '!!!!! the wave model analysis will be carried out !!!!'
+    echo '!!!!! without it. !!!!'
+    echo ' '
+    set -xv
+  else
+    if [[ $PWD != $WDIR ]] ; then
+      rm -f SMC${analysis_date}
+      ln -sf ${WDIR}/SMC${analysis_date} SMC${analysis_date}
+    fi
+  fi
+
+fi
+
+#======================================================================
+#
+#   5.  Create WAMINPUT file for coupled run.
+#
+#======================================================================
+%include <wave_setgflag>
+typeset -fx wave_setgflag
+
+idelpro=900
+idelt=900
+idelwo=21600
+idelwi=21600
+ppfreq=$PERIOD
+lwcou=F
+nensfnb=0
+ntotens=0
+irest=1
+lfdbioout=T
+itest=0
+lnocdin=F
+l4vtype=F
+lfrstfld=F
+storage_path=$WDIR
+
+param=${WAMANPARAM}
+typeset -i iflg
+iflg=0
+set +x
+for ldum in $(wave_setgflag $param)
+do
+  ((iflg=iflg+1))
+  gflag[iflg]=$ldum
+done
+set -x
+
+nsysnb=-1
+nmetnb=-1
+iassi=1
+
+# Flags for Gustiness and Air Density
+lgust=T
+laden=T
+
+# number of chunks for the grid point index or number of threads if openMP
+nwam_blks=32
+
+# model decomposition
+if [[ $iassi -eq 1 ]] ; then
+  ll1d=T
+else
+  ll1d=F
+fi
+
+
+
+manncep=0
+manmfr=0
+mandwd=0
+manukm=0
+inimacons=0
+nlocgrb=1
+if [[ "$STREAM" = "MAED" || "$STREAM" = "MAWV" ]] ; then
+  manncep=$MANNCEP
+  manmfr=$MANMFR
+  mandwd=$MANDWD
+  manukm=$MANUKM
+  inimacons=$INIMACONS
+  nlocgrb=18
+fi
+
+if [[ "$WAMALT" = "yes" ]] ; then
+  laltas=T
+else
+  laltas=F
+fi
+
+if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "true" ]] ; then
+  lsarinv=T
+else
+  lsarinv=F
+fi
+
+if [[ "$WAMSARASS" = "true" ]] ; then
+  lsaras=T
+else
+  lsaras=F
+fi
+
+
+if [[ $WAMRESOL = global36 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global50 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global100 ]] ; then
+  ishallow=0
+elif [[ $WAMRESOL = global150 ]] ; then
+  ishallow=1
+elif [[ $WAMRESOL = global300 ]] ; then
+  ishallow=1
+elif [[ $WAMRESOL = global511 ]] ; then
+  ishallow=0
+else
+    print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+    print - "$0: ERROR -  EXIT"
+    exit 1
+fi
+
+cfdbsf=$FDB_ROOT
+cfdb2dsp=$FDB_ROOT
+
+cat > ${ADIR}/WAMINPUT_ANALYSIS <<EOF
+%include <wam_input>
+EOF
+
+chmod g+w ${ADIR}/WAMINPUT_ANALYSIS || true
+ln -s  ${ADIR}/WAMINPUT_ANALYSIS fort.3
+
+#======================================================================
+#
+#  6.  General grid information and model constants.
+#
+#======================================================================
+
+ln -s $DATA/$WAMRESOL/gridglou fort.7
+
+#======================================================================
+#
+#  7.  Common UBUF.
+#
+#======================================================================
+
+ln -s $DATA/$WAMRESOL/ubufglou fort.8
+
+#======================================================================
+#
+#  8.  Get restart files.
+#
+#======================================================================
+
+ln -s ${WDIR}/SGS${BASETIME} specwavein
+ln -s $ADIR/CD${BASETIME} cdwavein
+if [[ -r $ADIR/UWAVE${BASETIME} ]] ; then
+  ln -s $ADIR/UWAVE${BASETIME} uwavein
+fi
+ln -s $ADIR/WIND${BASETIME} sfcwindin
+
+#======================================================================
+#
+#  End of Wave_setup_3v.
+#
+#======================================================================

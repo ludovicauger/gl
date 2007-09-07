@@ -1,0 +1,383 @@
+:
+#wave_getalt version:  20040812
+set -euxv
+########################################################################
+#                                                                      #
+#     Script wave_getalt                                               #
+#     ------------------                                               #
+#                                                                      #
+#     Purpose     : preprocess altimeter data for the wave model       #
+#     -------       analysis                                           #
+#                                                                      #
+#     Usage       : wave_getalt -t begindate [-w]                      #
+#     -----                                                            #
+#                                                                      #
+#     Parameters  : -t date of the altimeter data assimilation         #
+#     ----------       format: YYYYMMDDHH                              #
+#                   -w the raw altimeter data are located in $WDIR     #
+#                                                                      #
+#     Environment :                                                    #
+#                                                                      #
+#                                                                      #
+#  JEAN  BIDLOT      ECMWF            AUG  1997                        #
+#  BJORN HANSEN      ECMWF            JAN  1998                        #
+########################################################################
+#wave_getalt
+set +v
+
+USAGE="$0  -t begindate [-w]"
+
+errflg=0
+begindate=
+lspeciwdir=no
+
+while getopts t:w option
+do
+  case $option in
+    t) begindate=$OPTARG;;
+    w) lspeciwdir=yes;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$begindate" = "" ]] ; then
+  echo $USAGE >&2
+  echo "-t begindate, begin date must be supplied"
+  exit 2
+fi
+
+period=${PERIOD:=6}
+oroot=${OROOT:=/hpcb/emos_data}
+fsoroot=${FSOROOT:=/emos}
+basever=${BASEVER:=0001}
+
+anadate=${begindate}00
+
+if [[ $lspeciwdir = yes ]] ; then
+  wdir=$WDIR
+elif [[ $begindate -eq $BASETIME ]] ; then
+  wdir=$WDIR
+else
+  hinc=$(datediff  -h  $begindate  $BASETIME)
+  wdir=$(NEWWDIR  $hinc)
+fi
+
+#======================================================================
+#  Local definitions of some control flags.
+#======================================================================
+
+laltsuperobs=false  # Use of Altimeter super-observations for assim.
+laltbiascorr=false  # Apply Altimeter bias correction to data
+
+#======================================================================
+#  General grid information.
+#======================================================================
+
+rm -f GRID fort.7
+ln -s $DATA/$WAMRESOL/gridglou GRID
+ln -s $DATA/$WAMRESOL/gridglou fort.7
+
+#======================================================================
+#  Grid point dependent constants.
+#======================================================================
+
+rm -f UBUF fort.8 PARWAM
+ln -s $DATA/$WAMRESOL/ubufglou UBUF
+ln -s $DATA/$WAMRESOL/ubufglou fort.8
+ln -s $DATA/$WAMRESOL/PARWAM   PARWAM
+
+#=======================================================================
+#    GET STATISTICS FILE.  (If not available we will create it)
+#=======================================================================
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+# coupled run
+  if [[ $BASETIME -gt $INITIME ]] ; then
+    [[ -f $WDIR/ESF ]] || cp $(NEWWDIR -$PERIOD_4D)/ESF $WDIR/ESF || :
+
+    if [[ $CLASS = od ]] ; then
+      if [[ ! -f $WDIR/ESF ]] ; then
+        ecp ec:$DHSWAVE/ESF $WDIR/ESF || true
+      fi
+    fi
+    rm -f ESF
+    ln -s $WDIR/ESF .
+  fi
+fi
+
+#=======================================================================
+# PROCESS ALTIMETER DATA
+#=======================================================================
+
+# file needed for the bufr coding of the RAV files
+cat > nl_mvn <<- EOF
+ &nl_mvn idm=4, cld='19970514000000', in_mvn=203, 106, 161, 99, 106, 161 /
+ &nl_mvn idm=4, cld='19970513180000', in_mvn=203, 106, 152, 99, 106, 152 /
+ &nl_mvn idm=4, cld='19961205180000', in_mvn=203, 105, 152, 99, 105, 152 /
+ &nl_mvn idm=4, cld='19960101180000', in_mvn=203, 104, 152, 99, 104, 152 /
+EOF
+
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - ERS 1&2
+#
+[[ -f PARQC ]] && \rm PARQC
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (ERS-1/2).
+C     -------------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  20.0,
+    ztp      = 200.0,
+    inmax    =  30,
+    imin     =  20,
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+# ERS-1
+if [[ -f $wdir/ralt1 ]] ; then
+  # link to raw altimeter data
+  rm -f URA${anadate}
+  ln -s $wdir/ralt1 URA${anadate}
+
+  urapre  -a uraqwf -f URA$anadate
+
+  if [[ $CLASS = od ]] ; then
+    enderac -i RFL${anadate} -b BFL${anadate}
+    mv BFL${anadate} BFL${anadate}_1
+
+    enderac -i RAV${anadate} -b BAV${anadate}
+    mv BAV${anadate} BAV${anadate}_1
+  fi
+  \rm -f RAV${anadate}
+  mv RFL${anadate} RFL${anadate}_1
+  mv QCP${anadate} QCP${anadate}_1
+  mv AFA${anadate} AFA${anadate}_1
+fi
+touch RFL${anadate}_1
+touch QCP${anadate}_1
+touch AFA${anadate}_1
+touch BFL${anadate}_1
+touch BAV${anadate}_1
+
+# ERS-2
+touch $wdir/ralt2
+# link to raw altimeter data
+rm -f URA${anadate}
+ln -s $wdir/ralt2 URA${anadate}
+
+urapre  -a uraqwf -f URA$anadate
+
+if [[ $CLASS = od ]] ; then
+  enderac -i RFL${anadate} -b BFL${anadate}
+  mv BFL${anadate} BFL${anadate}_2
+
+  enderac -i RAV${anadate} -b BAV${anadate}
+  mv BAV${anadate} BAV${anadate}_2
+fi
+\rm -f RAV${anadate}
+mv RFL${anadate} RFL${anadate}_2
+mv QCP${anadate} QCP${anadate}_2
+mv AFA${anadate} AFA${anadate}_2
+
+# ENVISAT
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - ENVISAT
+#
+[[ -f PARQC ]] && \rm PARQC
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (ENVISAT).
+C     -------------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  19.0,
+    ztp      =   0.2,
+    inmax    =  11,
+    imin     =   7,
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C Note that zhsmax, ztp, inmax, imin are changed for ENVISAT.
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed / or max. SD of 18Hz range
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+touch $wdir/WWV
+# link to raw altimeter data
+rm -f WWV${anadate}
+ln -s $wdir/WWV WWV${anadate}
+urapre  -a uraqwf -f WWV${anadate}
+\rm -f RAV${anadate}
+mv RFL${anadate} RFL${anadate}_3
+mv QCP${anadate} QCP${anadate}_3
+mv AFA${anadate} AFA${anadate}_3
+
+
+# JASON
+#========================================================================
+#  COPY PARAMETER NAMELIST FOR PREURA TO 'PARQC' - JASON
+#
+[[ -f PARQC ]] && \rm PARQC
+cat > PARQC <<- EOF
+C ----------------------------------------------------------------------
+C
+C     Quality control parameters (JASON).
+C     -----------------------------------
+C
+  &parqc
+    zroz     =   0.5,
+    zspi     =   3.0,
+    zrmsf    =   2.0,
+    zrmsm    =   0.5,
+    zhsdifm  =   2.0,
+    ztmax    =   3.0,
+    zhsmin   =   0.1,
+    zhsmax   =  19.0,
+    ztp      =   0.2,
+    inmax    =  13,
+    imin     =   8,
+    zlamin   = -90.0,
+    zlamax   =  90.0
+  /
+C
+C ----------------------------------------------------------------------
+C Note that Jason values for inmax and imin are different than ENVISAT.
+C ----------------------------------------------------------------------
+C       zroz      :  factor for variance test
+C       zspi      :  factor for spike test
+C       zrmsf     :  factor for rmsh
+C       zrmsm     :  maximum value for rms of hs
+C       zhsdifm   :  maximum difference between two wave
+C                 :     heights before and behind a gap
+C       ztmax     :  maximum time difference in seconds.
+C       zhsmin    :  minimum waveheight
+C       zhsmax    :  maximum waveheight
+C       ztp       :  maximum peakiness allowed / or max. SD of 18Hz range
+C       inmax     :  maximum number of records taken for
+C                 :     averaging
+C       imin      :  minimum number of records taken for
+C                 :     averaging
+C       zlamin    :  southern boundary
+C       zlamax    :  northern boundary
+C ----------------------------------------------------------------------
+EOF
+
+if [[ -s $wdir/JAS ]] ; then
+  # link to raw altimeter data
+  rm -f JAS${anadate}
+  ln -s $wdir/JAS JAS${anadate}
+  urapre  -a uraqwf -f JAS${anadate}
+  \rm -f RAV${anadate}
+  mv RFL${anadate} RFL${anadate}_4
+  mv QCP${anadate} QCP${anadate}_4
+  mv AFA${anadate} AFA${anadate}_4
+fi
+touch RFL${anadate}_4
+touch QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4
+touch AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4
+
+
+cat QCP${anadate}_1 QCP${anadate}_2 QCP${anadate}_3 QCP${anadate}_4 > QCP${anadate}
+cat AFA${anadate}_1 AFA${anadate}_2 AFA${anadate}_3 AFA${anadate}_4 > AFA${anadate}
+if [[ $CLASS = od ]] ; then
+  cat BFL${anadate}_1 BFL${anadate}_2 > BFL${anadate}
+  mv BFL${anadate} $WDIR
+  cat BAV${anadate}_1 BAV${anadate}_2 > BAV${anadate}
+  mv BAV${anadate} $WDIR
+fi
+
+rm  -f wave_data_blacklist
+ln  -s $XDATA/wave/blackwave  wave_data_blacklist
+[[ -f wave_data_blacklist ]]  ||  exit 1
+
+rm  -f biascorrection.swh
+if [[ $laltbiascorr = "true" ]] ; then
+  if [[ -f $DATA/wave/biascorrection.swh ]] ; then
+    ln -s $DATA/wave/biascorrection.swh biascorrection.swh
+  else
+    echo " The biascorrection option was selected but no file was found !!!"
+    echo " the program will stop "
+    exit 2
+  fi
+fi
+
+if [[ $laltsuperobs = "true" ]] ; then
+  rfl4wam -d ${anadate} -t a
+else
+  rfl4wam -d ${anadate}
+fi
+mv rfl${anadate} $WDIR/RFL${anadate}
+
+#======================================================================
+#
+#  End of Wave_getalt.
+#
+#======================================================================

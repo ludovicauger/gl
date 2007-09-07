@@ -1,0 +1,50 @@
+%manual
+NAME
+
+  satrad   - Build absolutes from satrad clearcase library
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the absolutes from the satrad clearcase library
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mkabs_satrad    <<\_eof_mkabs_satrad
+%include <mkabs_satrad>
+_eof_mkabs_satrad
+
+chmod u+x $TMPDIR/mkabs_satrad
+
+
+#========================================================================
+#  Link the absolute for prescreening ATOVS level 1c radiances
+#========================================================================
+
+mkabs_satrad
+
+%include <endt.h>

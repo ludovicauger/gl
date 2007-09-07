@@ -463,9 +463,6 @@ ENDDO
 
 IF (.NOT.(LDSETTLS.OR.LDELTRA)) THEN
 
-  ! K.Y.: code for ldplane=T must go in elarmes5.F90
-  !       (currently not yet coded).
-
   ZVETAON=(1.0_JPRB-PVETAON)*PVETAH(0)+PVETAON*PVETAF(1)
   ZVETAOX=(1.0_JPRB-PVETAOX)*PVETAH(KFLEV)+PVETAOX*PVETAF(KFLEV)
 

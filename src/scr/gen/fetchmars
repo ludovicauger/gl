@@ -1,0 +1,141 @@
+:
+#fetchmars        version:  20030507
+set -euxv
+
+#=======================================================================
+#
+#     Script fetchmars
+#     ---------------
+#
+#     Purpose     : Prefetch from MARS external fields, eg NCEP SST
+#     -------
+#
+#     Usage       : fetchmars
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : newdate   - calculate new date $2 hours
+#     ---------                 before/after $1
+#
+#=======================================================================
+set +v
+
+date_sst_05=2001050918
+date_sstp5=1996031300
+date_sst2x2=1997040800
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+yyyymmdd=$( substring  $yyyymmddhh  1  8 )
+hh=$( substring  $yyyymmddhh  9  10 )
+
+i=1
+while [[ $i -le $no6htsl ]]
+do
+  wdir=`NEWWDIR  $hinc`
+  sst_wdir=$( dirname $wdir )/sst
+  CHECK_DIR $sst_wdir
+
+#=======================================================================
+#  Fetch NCEP 0.5x0.5 SST and sea ice fields for later dates; OR
+#     homemade 0.5x0.5 NCEP SST since 13/3/96; AND
+#        NCEP 2x2 field for really ancient dates
+#=======================================================================
+
+  if [[ $OBPATH != era40 ]] ; then
+    xdat=$yyyymmdd
+    if [[ $yyyymmddhh -ge $date_sst_05 ]] ; then
+
+      mars  <<EOF
+        retrieve,
+          date=$xdat,type=an,level=off,levt=sfc,repres=ll,param=st,
+          expver=1,origin=kwbc,time=$hh,step=0,stream=sd,
+          target="$sst_wdir/cfnmc".
+        retrieve,
+          date=$xdat,type=an,level=off,levt=sfc,repres=ll,param=ci,
+          expver=1,origin=kwbc,time=$hh,step=0,stream=sd,
+          target="$sst_wdir/icenmc".
+EOF
+    elif [[ $yyyymmddhh -ge $date_sstp5 ]] ; then
+
+      mars  <<EOF
+        retrieve,
+          date=$xdat,type=an,level=off,levt=sfc,repres=ll,param=st,
+          expver=1,origin=kwbc,time=$hh,step=0,stream=sd,grid=0.5/0.5,
+          target="$sst_wdir/cfnmc",area=89.5/0./-89.5/359.5,
+          expect=any.
+EOF
+    fi
+
+#=======================================================================
+#   Fetch NCEP 2x2 SST field. This is not available after 8/4/97.
+#=======================================================================
+
+    if [[ $yyyymmddhh -lt $date_sst2x2 ]] ; then
+      mars  <<EOF
+        retrieve,
+          date=$yyyymmdd,time=$hh,levtype=sfc,param=st,
+          stream=sd,type=an,expver=1,origin=kwbc,grid=2/2,
+          target="$sst_wdir/cfsst",repres=ll.
+EOF
+    fi
+
+#=======================================================================
+#   ERA40 sea ice and sea surface temperature
+#=======================================================================
+
+  else
+    mars  <<EOF
+      retrieve,
+        param=31,
+        class=e4,expver=12,type=an,
+        levtype=sfc,stream=supd,
+        date=$yyyymmdd,time=00,
+        target="$sst_wdir/icenmc"
+      retrieve,
+        param=139,
+        target="$sst_wdir/cfnmc"
+EOF
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=$( newdate  $yyyymmddhh  $PERIOD )
+  yyyymmdd=$( substring  $yyyymmddhh  1  8 )
+  hh=$( substring  $yyyymmddhh  9  10 )
+  hinc=$(( hinc + PERIOD ))
+done
+
+exit

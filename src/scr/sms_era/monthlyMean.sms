@@ -1,0 +1,35 @@
+%manual
+
+  monthlyMean_$mode - Calculate monthly mean fields
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/monthlyMean  <<\_eof_monthlyMean
+%include <monthlyMean>
+_eof_monthlyMean
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Calculate monthly mean fields
+#            mode = ml  - model level fields
+#            mode = pl  - pressure level fields
+#            mode = sfc - surface fields
+#            mode = is  - isentropic level fields
+#========================================================================
+
+monthlyMean -m %mode%
+
+%include <endt.h>

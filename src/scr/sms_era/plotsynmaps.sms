@@ -1,0 +1,30 @@
+%manual
+
+Description:  Plot ERA40 synoptic maps and screening statistics
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#============================================================
+# Define scripts
+#============================================================
+
+cat >$TMPDIR/monitor_increments <<\_eof_monitor_increments
+%include <monitor_increments>
+_eof_monitor_increments
+
+chmod u+x $TMPDIR/*
+
+#============================================================
+# calculate and plot timeseries of the latest analysis increments
+#============================================================
+
+monitor_increments
+
+%include <endt.h>

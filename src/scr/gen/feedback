@@ -1,0 +1,524 @@
+:
+#feedback            version:  20030411
+set  -euxv
+
+#=======================================================================
+#
+#     Script feedback
+#     ---------------
+#
+#     Purpose     : Make feedback files
+#     -------
+#
+#     Usage       : feedback  [-c compress]  [-s]
+#     -----
+#
+#     Parameters  : -c  'int'  - compress BUFR records internally (default)
+#     ----------        'ext'  - compress BUFR records externally
+#                       'none' - no compression
+#                   -s  scatter single cma to make multiple feedback
+#                       files
+#
+#=======================================================================
+set  +v
+
+export PBIO_BUFSIZE=4000000
+
+USAGE="$0    [-c compress]    [-s]"
+
+errflg=0
+compress=int
+lspread=.false.
+
+while getopts c:s  option
+do
+  case $option in
+    c) compress=$OPTARG;;
+    s) lspread=.true.;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$compress" != "int"   &&   "$compress" != "ext" ]] ; then
+  echo $USAGE >&2
+  echo "-c compress = $compress, which is an invalid value"
+  echo "Valid values are 'ext' or 'int'"
+  exit 2
+fi
+
+#=======================================================================
+#   Virtual PE settings (inherited from makecma)
+#=======================================================================
+
+if [[ -f $WDIR/is_virtual ]] ; then
+  . $WDIR/is_virtual
+else
+  IS_VIRTUAL=0
+fi
+
+if [[ $IS_VIRTUAL = 1 ]] ; then
+  set -a
+  NPROCA=$NPES
+  NPROCB=1
+  NPROC=$((NPROCA * NPROCB))
+  set +a
+  lvmatchup=.true.
+else
+  lvmatchup=.false.
+fi
+
+#=======================================================================
+# Turn on I/O-locking for ODB database table files
+#=======================================================================
+
+export ODB_IO_LOCK=1	# Turned on for r/w
+
+#=======================================================================
+# Matchup CCMA --> ECMA (must turn MATCHUP in the actual FEEDBACK off)
+#=======================================================================
+
+if [[ $LVERIFY_SCREEN = true ]] ; then
+  fintraj=ECMA
+else
+  fintraj=CCMA
+fi
+
+#-- Make the following as a global variable in config*.h -- later
+#   Perform matchup followed by internal odb2ecma while ECMA is still in-memory
+export ODB_ECMAFILE_CREATE_DIRECT=1
+#export ODB_ECMAFILE_CREATE_DIRECT=0 # Don't create ECMA-file directly (results more I/O)
+
+rm -f $WDIR/ecma_cat.fb || :
+rm -f $WDIR/ecma.* || :
+
+if [[ $ODB_ECMAFILE_CREATE_DIRECT -eq 1 ]] ; then
+  odbshuffle -iCCMA -oECMA -F$fintraj -P || {
+	  echo "*** ERROR: odbshuffle failed while matching up CCMA to ECMA"
+	  exit 1
+  }
+else
+  odbshuffle -iCCMA -oECMA -F$fintraj || {
+	  echo "*** ERROR: odbshuffle failed while matching up CCMA to ECMA"
+	  exit 1
+  }
+
+  #-- Create ecma_cat from ODB/ECMA (separately)
+
+  odb2ecma -m ECMA || {
+	  echo "*** ERROR: odb2ecma failed for database ECMA"
+	  exit 1
+  }
+fi
+
+ls -ltr $WDIR/*_cat*
+
+#=======================================================================
+#  Input files:   auxiliary BUFR file
+#                 compressed CMA
+#                 extended CMA
+#========================================================================
+
+export IOASSIGN=IOASSIGN.feedback
+rm  -f $IOASSIGN
+
+iodef="-r 4m -w 4m -p 4m -e 4m"
+
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  iolock="-L"
+  mkdir scr.$$
+  iodir=$(pwd)/scr.$$
+  echo "*NOT* running in MRFS"
+else
+  iolock=" "
+  iodir=${MRFSDIR}
+  echo "Running in MRFS"
+  df -k ${MRFSDIR}
+fi
+
+# Split concatenated files {bufr_cat, ecma_cat.fb} if necessary
+
+dirfile=$iodir/dirfile
+
+if [[ -f $WDIR/bufr_cat ]] ; then
+  echo "$iodef $iolock -i $WDIR/bufr_cat -o $iodir/bufr.%%d" >> $dirfile
+  ioassign -v -link -a $iodir/bufr.%%d FBBOI01.%%d
+else
+  ioassign -v -link -a $WDIR/bufr.%%d  FBBOI01.%%d
+fi
+
+if [[ -f $WDIR/ecma_cat.fb ]] ; then
+  echo "$iodef $iolock -i $WDIR/ecma_cat.fb -o $iodir/ecma.%%d -n $VNPROC" >> $dirfile
+  ioassign $iodef   -a $iodir/ecma.%%d  -n $VNPROC CMA01.%%d
+elif [[ -f $iodir/ecma.1 ]] ; then
+  ioassign $iodef   -a $iodir/ecma.%%d  -n $VNPROC CMA01.%%d
+else
+  ioassign $iodef   -a $WDIR/ecma.%%d   -n $VNPROC CMA01.%%d
+fi
+
+# true ECMA (after the virtual MATCHUP; try to overwrite the existing "ecma.%%d" in the $iodir)
+ioassign $iodef -m$PMETHOD -a $iodir/ecma.%%d           TCMA01.%%d
+
+# Switch off I/O-locking in case of $MRFSDIR exist and ECMA-file is concatenated
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  :
+else
+  if [[ -f $WDIR/ecma_cat.fb ]] || [[ -f $iodir/ecma.1 ]] ; then
+    export PARALLEL_SYNCREAD=0
+    export PARALLEL_SYNCWRITE=0
+  fi
+fi
+
+# OBSMAP-file (if present)
+if [[ -f $WDIR/OBSMAP ]] ; then
+  if [[ $ARCH = rs6000 ]] ; then
+  # -- due to a bug write_obsmap (to be fixed), first 4 bytes "OMAP" were set to zero bytes 
+    filesize=$(echo $WDIR/OBSMAP | perl -ne 'chomp; $a=(-s $_); $a=0 if (!$a); print $a;')
+    ((filesize-=4))
+    dd if=$WDIR/OBSMAP of=$WDIR/OBSMAP.tmp skip=1 ibs=4 obs=$filesize
+    (perl -e 'print "OMAP"' ; cat $WDIR/OBSMAP.tmp) > $WDIR/OBSMAP
+    rm -f $WDIR/OBSMAP.tmp
+  fi
+  ioassign $iodef -a $WDIR/OBSMAP OBSMAP_INPUT
+fi
+
+[[ -s $dirfile ]] && run_parallel disk2mrfs  -D $dirfile
+
+rm -f $WDIR/ecma_cat.fb || :
+
+#=======================================================================
+#  Generate namelist input
+#========================================================================
+
+if [[ $IFSMODE = 3d_inc ]] || [[ $IFSMODE = 3d_skf ]] ; then
+  l3dvar=.true. 
+else
+  l3dvar=.false.
+fi
+
+if [[ $compress = "int" ]] ; then
+  lbufrcom=.true.
+else
+  lbufrcom=.false.
+fi
+
+date=`echo  $BASETIME  |  cut  -c1-8`
+time=`echo  $BASETIME  |  cut  -c9-10`
+
+
+cat  >NAMLIS  <<EOF
+ &NAMBUFR
+   NMXGIBUL=3000000,
+   LBIGVALU=.true.,
+   LHATBUEN=.true.,
+   LBSCOMPR=.false.,
+   NBUFCELM(82)=1750,NBUFCPKT(82)=200,NBUFCPFM(82)=11,
+   NBUFCELM(87)=1750,NBUFCPKT(87)=200,NBUFCPFM(87)= 4,
+ /
+ &NAMCMA
+   NMXGRCML=200000,
+   NODEPT=0,
+ /
+ &NAMDIA
+ /
+ &NAMERR
+ /
+ &NAMFDBAC
+   LPRESSFB=.true.,
+   LBUFRCOM=$lbufrcom,
+   LSATOBSQ=.true.,
+ /
+ &NAMGLP
+   L3DVAR=$l3dvar,
+   NANDAT=$date,
+   NANTIM=${time}0000,
+   LCD215=.true.,
+ /
+ &NAMIO
+ /
+ &NAMLVLY
+ /
+ &NAMMKCMA
+ /
+ &NAMNUMC
+   NOBITS=32,
+   NOBYTES=4,
+ /
+ &NAMOCMA
+ /
+ &NAMRUN
+   LMPP=.true.,
+   LCOLLECT=.true.,
+   LSPREAD=$lspread,
+   LVMATCHUP=$lvmatchup,
+   LMATCHUP=.false.,
+   LMKCMA=.false.,
+   LTOOLS=.false.,
+   LFEEDBAC=.true.,
+   LCFDBACK=.false.,
+   LBFDBACK=.true.,
+   LECMAFINT=$LVERIFY_SCREEN,
+ /
+ &NAMSIM
+ /
+ &NAMTOOLS
+ /
+EOF
+
+#=======================================================================
+#  Make feedback file
+#========================================================================
+
+export PARALLEL_LOGFILE=-
+if [[ ${SMSTRYNO:-0} -gt 1  &&  $CLASS = @(od|e4) ]] ; then
+  export PARALLEL_LOGFILE=logfile.%%p
+fi
+# Uncomment the following line to get logfiles from every PE
+#export PARALLEL_LOGFILE=logfile.%%p
+
+#-- CMA floating point checks (from cy19r2)
+export CMAFLP_CHECK=1             # Check CMA, but only when reading in
+export CMAFLP_CHECK_TINY=1
+export CMAFLP_CHECK_NAN=1
+export CMAFLP_CHECK_INF=1
+
+export CMAFLP_IOUNIT=9            # Output goes to $PARALLEL_LOGFILE on every PE
+export CMAFLP_IGNORE_ERROR=0      # Ignore (=1) / don't ignore (=0) CMA flp. errors
+export CMAFLP_DUMP_MAX=-1         # Dump all elements/lines (= -1) and N lines
+export CMAFLP_DUMP_ONLY_INVALID=0 # Dump invalid only (=1) or also valids (=0)
+
+abort=no
+run_parallel ${BINS}/an/abobsproc 2\>stderr.lst \>stdo.lst ||  abort=yes
+
+[ -f stderr.lst ] && cat stderr.lst
+[ -f stdo.lst ] && cat stdo.lst
+
+procid=1
+while [[ $procid -le $NPES ]]
+do
+  [[ -f logfile.$procid ]] && cat  logfile.$procid
+
+  if [[ $abort = yes ]] ; then
+    mv  BUGEN.$procid  $WDIR/bugen.$procid  ||  :
+    mv  BUGDE.$procid  $WDIR/bugde.$procid  ||  :
+    mv  BUGRE.$procid  $WDIR/bugre.$procid  ||  :
+  fi
+
+  procid=$(( procid + 1 ))
+done
+
+[[ $abort = yes ]]  &&  exit 1
+
+#=======================================================================
+#  Namelist for external compression of BUFR files
+#========================================================================
+
+if [[ $compress = ext ]] ; then
+  cat  >BUNMLIST  <<EOF
+ &COMPRESS
+   CFNAME=
+   'st000','st001','st002','st003','st004','st005','st006','st007','st008',
+   'st009','st010','st011','st012','st013','st014','st015','st016','st017',
+   'st018','st019','st020','st021','st022','st023','st024','st025','st026',
+   'st027','st028','st029','st030','st031','st032','st033','st034','st035',
+   'st036','st037','st038','st039','st040','st041','st042','st043','st044',
+   'st045','st046','st047','st048','st049','st050','st051','st052','st053',
+   'st054','st055','st056','st057','st058','st059','st060','st061','st062',
+   'st063','st064','st065','st066','st067','st068','st069','st070','st071',
+   'st072','st073','st074','st075','st076','st077','st078','st079','st080',
+   'st081','st082','st083','st084','st085','st086','st087','st088','st089',
+   'st090','st091','st092','st093','st094','st095','st096','st097','st098',
+   'st099','st100','st101','st102','st103','st104','st105','st106','st107',
+   'st108','st109','st110','st111','st112','st113','st114','st115','st116',
+   'st117','st118','st119','st120','st121','st122','st123','st124','st125',
+   'st126','st127','st128','st129','st130','st131','st132','st133','st134',
+   'st135','st136','st137','st138','st139','st140','st141','st142','st143',
+   'st144','st145','st146','st147','st148','st149','st150','st151','st152',
+   'st153','st154','st155','st156','st157','st158','st159','st160','st161',
+   'st162','st163','st164','st165','st166','st167','st168','st169','st170',
+   'st171','st172','st173','st174','st175','st176','st177','st178','st179',
+   'st180','st181','st182','st183','st184','st185','st186','st187','st188',
+   'st189','st190','st191','st192','st193','st194','st195','st196','st197',
+   'st198','st199','st200','st201','st202','st203','st204','st205','st206',
+   'st207','st208','st209','st210','st211','st212','st213','st214','st215',
+   'st216','st217','st218','st219','st220','st221','st222','st223','st224',
+   'st225','st226','st227','st228','st229','st230','st231','st232','st233',
+   'st234','st235','st236','st237','st238','st239','st240','st241','st242',
+   'st243','st244','st245','st246','st247','st248','st249','st250','st251',
+   'st252','st253','st254','st255',
+   ICOMP =
+       -1 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,    -1 ,   001 ,    -1 ,
+       -1 ,    -1 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,    -1 ,   001 ,   001 ,   001 ,   001 ,    -1 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,    -1 ,   001 ,   001 ,   001 ,
+      001 ,    -1 ,   001 ,    -1 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,   001 ,
+      001 ,   001 ,   001 ,   001 ,
+ /
+EOF
+fi
+
+#=======================================================================
+#  Loop over 6-hour time slots
+#========================================================================
+
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+i=1
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+while [[ $i -le $no6htsl ]] ; do
+  if [[ $hinc -eq 0 ]] ; then
+    wdir=$WDIR
+  else
+    wdir=$( NEWWDIR $hinc )
+  fi
+
+#=======================================================================
+#  Output conventional feedback file
+#========================================================================
+
+  mv   CONVIO0$i.1  $wdir/fbconv
+
+#=======================================================================
+#  Output TOVS feedback file
+#========================================================================
+
+  if [[ -f TOVSIO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i TOVSIO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbtovs
+      rm  st*
+    else
+      mv   TOVSIO0$i.1  $wdir/fbtovs
+    fi
+  fi
+
+#=======================================================================
+#  Output LEVEL-1C feedback file
+#========================================================================
+
+  if [[ -f ATOVIO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i ATOVIO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbrad1c
+      rm  st*
+    else
+      mv   ATOVIO0$i.1  $wdir/fbrad1c
+    fi
+  fi
+
+#=======================================================================
+#  Output Meteosat radiance feedback file
+#========================================================================
+
+  if [[ -f GEOSIO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i GEOSIO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbgeos
+      rm  st*
+    else
+      mv   GEOSIO0$i.1  $wdir/fbgeos
+    fi
+  fi
+
+#=======================================================================
+#  Output scatterometer feedback file
+#========================================================================
+
+  if [[ -f SCATIO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i SCATIO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbscat
+    else
+      mv   SCATIO0$i.1  $wdir/fbscat
+    fi
+  fi
+
+#=======================================================================
+#  Output SSMI feedback file
+#========================================================================
+
+  if [[ -f SSMIIO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i SSMIIO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbssmi
+    else
+      mv   SSMIIO0$i.1  $wdir/fbssmi
+    fi
+  fi
+
+#=======================================================================
+#  Output REO3 feedback file
+#========================================================================
+
+  if [[ -f REO3IO0$i.1 ]] ; then
+    if [[ $compress = ext ]] ; then
+      bufr_split  -i REO3IO0$i.1
+      bufr_compress  -i BUNMLIST  -o $wdir/fbreo3
+    else
+      mv   REO3IO0$i.1  $wdir/fbreo3
+    fi
+  fi
+
+  i=$(( i + 1 ))
+  hinc=$(( hinc + PERIOD ))
+done
+
+ls -l
+
+[[ -f $IOASSIGN ]] && mv $IOASSIGN $WDIR/.
+
+exit

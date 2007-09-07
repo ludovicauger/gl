@@ -1,0 +1,104 @@
+%manual
+DESCRIPTION
+
+  Get the mars data into cache for adjoint sensitivity IFS runs
+  Three different configurations in the same script
+  as defined by task name:
+    J1=(fc48 - an)^2     2 days later
+    J3=(fc48 - fc24)^2   1 day later
+    J5=(fc48 - fc36)^2   on same day
+    J7=(fc48 - an)^2     2 days later
+    J9=(fc48 - an)^2     2 days later
+
+METAPS
+
+m1 is used for J1, J7 and J9
+
+NOTICE
+
+  task name is used
+%end
+%include <qsub.h>
+#  QSUB -lT  1000
+#  QSUB -lM  600Mb
+#  QSUB -lV  100Mb
+#  QSUB -ls  100Mb
+#  QSUB -lP  1
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#=======================================================================
+
+fcstep=%SENSFCSTEP%
+rftype=%RFTYPE%
+rfstep=%RFSTEP%
+
+#=======================================================================
+# Get the initialisations files
+#=======================================================================
+
+hour=$(substring $BASETIME 9 10)
+date=$(substring $BASETIME 1 8)
+
+rfdate=$(newdate $BASETIME $fcstep)
+rfhour=$(substring $rfdate 9 10)
+rfdate=$(substring $rfdate 1 8)
+
+# get the actual forecast state (always an fc starting today):
+
+fnameu=$WDIR/adj${SENSADJRES}h%SENSADJSTEP%
+
+mars <<EOF
+  retrieve,type=fc,levtype=ml,
+  levelist=1/to/$INILEVELS,
+  date=$date,time=$hour,
+  step=%SENSADJSTEP%,param=lnsp/vo/d/t,resol=$SENSADJRES,target="$fnameu",
+  expver=$INIEXPVER,class=$INICLASS
+  end
+EOF
+
+cat $WDIR/shmlq$SENSADJRES >> $fnameu
+
+# get the reference state to verify the above forecast
+# (a more recent forecast or an analysis)
+# we pretend there is no humidity forecast error
+
+fnameu=$WDIR/adj${SENSADJRES}h${rfstep}
+expver=$INIEXPVER
+
+mars <<EOF
+  retrieve,type=$rftype,levtype=ml,
+  levelist=1/to/$INILEVELS,
+  date=$rfdate,time=$rfhour,
+  step=$rfstep,param=lnsp/vo/d/t,resol=$SENSADJRES,target="$fnameu",
+  expver=$expver,class=$INICLASS
+  end
+EOF
+
+cat $WDIR/shmlq$SENSADJRES >> $fnameu 
+
+# consistent with mklinks
+rm -f $WDIR/stabal96.cv
+rm -f $WDIR/stabal96.bal
+if [[ $SENSADJRES -eq 21 ]] ; then
+  ln  -s $XDATA/an/staban_T21_l$LEVELS.cv    $WDIR/stabal96.cv
+  ln  -s $XDATA/an/staban_T21_l$LEVELS.bal   $WDIR/stabal96.bal
+elif [[ $SENSADJRES -le 255 ]] ; then
+  ln  -s $XDATA/an/staban_4dens_T255_L60.cv  $WDIR/stabal96.cv
+  ln  -s $XDATA/an/staban_4dens_T255_L60.bal $WDIR/stabal96.bal
+else
+  echo "Error: No background error statistics for SENSADJRES > 255"
+  echo "Please ask Mike Fisher for advice"
+  exit 1
+fi
+
+ls -la
+df -k .
+
+%include <endt.h>
+%include <step2.h>

@@ -1,0 +1,140 @@
+%manual
+  get the analysis error estimate
+%end
+
+%include <qsub.h>
+# QSUB -lt 1000
+# QSUB -lM 200Mb
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    05/05/96
+#=========================================================================
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat > getdata << \_eof_getdata
+%include <getdata>
+_eof_getdata
+
+chmod u+x getdata
+
+cd $WDIR
+
+inidate=`echo $BASETIME | cut -c 1-8`
+if [ ${inidate} -ge 19971125 ] && [ $INICLASS = od ] && [ $INIPERIOD_4D = 6 ] ; then
+  inidate=`newdate $BASETIME -3 | cut -c 1-8`
+  inihour=`newdate $BASETIME -3 | cut -c 9-10`
+elif [ $INICLASS = e4 ] ; then
+  inidate=`newdate $BASETIME -3 | cut -c 1-8`
+  inihour=`newdate $BASETIME -3 | cut -c 9-10`
+elif [ $INIPERIOD_4D = 12 ] ; then
+  inidate=`newdate $BASETIME -9 | cut -c 1-8`
+  inihour=`newdate $BASETIME -9 | cut -c 9-10`
+else
+  inihour=`echo $BASETIME | cut -c 9-10`
+fi
+
+#================================================================
+# 1. Get analysis error estimate
+#================================================================
+
+[ -f marsaner ] && /bin/rm marsaner || true
+
+if [ ! -n "$EPSROTPATH" ] ; then
+
+  if [ ${inidate} -le 19960917 ] && [ $INICLASS = od ] ; then
+
+mars << EOF
+  RETRIEVE, TARGET="marsaner",
+    TYPE     = EA,
+    LEVTYPE  = PL,
+    LEVELIST = 1000/500/200,
+    REPRES   = LL,
+    DATE     = ${inidate},
+    TIME     = ${inihour},
+    PARAM    = U/V/GH,
+    AREA     = G,
+    GRID     = AV.
+EOF
+
+  else
+ 
+    if [ $INICLASS = rd ] ; then
+      expver=\"$INIEXPVER\"
+    else
+      expver=$INIEXPVER
+    fi
+
+    if [ $INILEVELS = 60 ] ; then
+mars << EOF
+  RETRIEVE, TARGET="marsaner",
+    CLASS    = $INICLASS,
+    TYPE     = EA,
+    LEVTYPE  = ML,
+    LEVELIST = 30/34/39/44/49,
+    REPRES   = GG,
+    DATE     = ${inidate},
+    TIME     = ${inihour},
+    EXPVER   = ${expver},
+    PARAM    = 130/131/132,
+    AREA     = G,
+    GRID     = 6/6.
+EOF
+    fi
+    if [ $INILEVELS = 50 ] ; then
+mars << EOF
+  RETRIEVE, TARGET="marsaner",
+    CLASS    = $INICLASS,
+    TYPE     = EA,
+    LEVTYPE  = ML,
+    LEVELIST = 29/33/37/41/45,
+    REPRES   = GG,
+    DATE     = ${inidate},
+    TIME     = ${inihour},
+    EXPVER   = ${expver},
+    PARAM    = 130/131/132,
+    AREA     = G,
+    GRID     = 6/6.
+EOF
+    fi
+    if [ $INILEVELS = 31 ] ; then
+mars << EOF
+  RETRIEVE, TARGET="marsaner",
+    CLASS    = $INICLASS,
+    TYPE     = EA,
+    LEVTYPE  = ML,
+    LEVELIST = 10/14/18/22/26,
+    REPRES   = GG,
+    DATE     = ${inidate},
+    TIME     = ${inihour},
+    EXPVER   = ${expver},
+    PARAM    = 130/131/132,
+    AREA     = G,
+    GRID     = 6/6.
+EOF
+    fi
+    if [ ! -f marsaner ] ; then
+      echo "Could not find valid set of analysis error data."
+      echo "Check initial data specifications."
+      exit 1
+    fi
+  fi
+fi
+
+sv_opt=
+rt_opt=
+if [ -n "$EPSSVPATH" ] ; then
+  sv_opt="-s $EPSSVPATH"
+else
+  sv_opt="-s default"
+fi
+[ -n "$EPSROTPATH" ] && rt_opt="-m $EPSROTPATH"
+getdata $sv_opt $rt_opt
+
+%include <endt.h>
+%include <step2.h>

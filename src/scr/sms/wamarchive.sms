@@ -1,0 +1,80 @@
+%manual
+  archive wave model data from stand alone runs
+%end
+
+%include <qsub.h>
+# QSUB -lt 9000
+# QSUB -lM %MEM_ARCH%Mb
+#=========================================================================
+#=========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
+
+#========================================================================= 
+# Do the archiving in MARS
+#========================================================================= 
+
+cat > archive_wave << \++end++
+%include <archive_wave>
+++end++
+chmod u+x archive_wave
+
+
+  # Archiving of wave parameters
+  ###############################
+
+  end_an_date=$BASETIME
+  start_date=$(newdate $end_an_date -$WAMANLEN)
+  end_date=$(newdate $end_an_date +$WAMFCLEN)
+
+  stream=wave
+
+  if [[ $WAMRESOL = medite25 ]] ; then
+    domain=m
+  else
+    domain=g
+  fi
+
+# initial analysis fields
+  type=an
+  yyyymmddhh=$start_date
+  yyyymmdd=$(substring $start_date 1 8)
+  hh=$(substring $start_date 9 10)
+
+  if [[ $end_an_date -gt $start_date ]] ; then
+    archive_wave -t $type -s $stream -d $yyyymmddhh
+  fi
+
+# subsequent analysis and first guess
+  yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
+  until [ $yyyymmddhh -gt $end_an_date ]
+  do
+    type=an
+    archive_wave -t $type -s $stream -d $yyyymmddhh
+
+    if [[ "$WAMALT" = "yes" || "$WAMSARASS" = "true" ]] ; then
+      type=fg
+      archive_wave -t $type -s $stream -d $yyyymmddhh
+    fi
+
+    yyyymmddhh=$(newdate $yyyymmddhh +$PPFRQ)
+  done
+
+# forecast
+  if [[ $end_an_date -lt $end_date ]] ; then
+    type=fc
+    yyyymmddhh=$end_an_date
+    archive_wave -t $type -s $stream -d $yyyymmddhh
+  fi
+
+
+%include <endt.h>

@@ -1,0 +1,56 @@
+%manual
+
+  libsws - Expand the clearcase libraries for duplicate workstation
+           binaries
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+FRT=f90
+CC=cc
+
+%include <setup.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+view=
+fslibpath=
+fssrcpath=
+debug=
+
+cat  > makelib << \++end++
+%include <makelib>
+++end++
+
+cat  > mklib << \++end++
+%include <mklib>
+++end++
+
+chmod u+x ./makelib ./mklib
+
+[ -n "$GETLIB" ] && fslibpath="-l $GETLIB"
+[ $IFRF = yes ] && fslibpath="-l $FSDIR/indata_r3"
+[ -n "$F90_DEBUG" ] && debug="-g $F90_DEBUG"
+postfix="-p ws"
+
+makelib $view $fslibpath $debug $postfix
+
+if [ -n "$SAVLIB" ] ; then
+  ecp -o $SCRATCH/libifs${EXPVER}ws.tar ec:$SAVLIB
+fi
+
+cd $TROOT
+/bin/rm -rf $TMPDIR
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

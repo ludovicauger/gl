@@ -1,0 +1,121 @@
+:
+#lowres_fp            version:  20021204
+set  -euxv
+
+#=======================================================================
+#
+#     Script lowres_fp
+#     ----------------
+#
+#     Purpose     : Use fullpos to prepare the low resolution background
+#     -------       fields for the minimization and the error processing
+#
+#     Usage       : lowres_fp
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Fix grib header with modify_grib (fullpos resets the time range to
+#   zero)
+#=======================================================================
+
+if [[ $IFSMODE = 4d_inc  ||  $IFSMODE = 4d_skf || $IFSMODE = 3d_fgat ]] ; then
+  bgdate=$(newdate $BASETIME -$WINDOW_OFFSET_4D)
+else
+  bgdate=$BASETIME
+fi
+
+year=$( echo $bgdate | cut  -c3-4)
+month=$(echo $bgdate | cut  -c5-6)
+day=$(  echo $bgdate | cut  -c7-8)
+hour=$( echo $bgdate | cut  -c9-10)
+cent=$( echo $bgdate | cut  -c1-2)
+
+if [[ $year -eq 0 ]] ; then
+  year=100
+else
+  cent=$((cent+1))
+fi
+
+cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(16)=0,
+   IUSEC1(21)=$cent
+ /
+EOF
+
+#=======================================================================
+#   Prepare the low resolution background fields for the minimization
+#   and the error processing.  NB q is needed as a spectral field.
+#   
+#   Because there is no adjoint of the semi-Lagrangian scheme, an
+#   Eulerian scheme is used for the trajectory. So the low resolution
+#   fields have to be on a quadratic grid, even if the high resolution
+#   fields are on a linear grid.
+#=======================================================================
+
+if [[ $NPES -gt 1 ]] ; then
+  pe_flag="-p $NPES"
+else
+  pe_flag=
+fi
+
+cp ${XDATA}/ifs/rtable* .
+
+# the -v argument to inter_fp means that we require spectral q and o3
+# on input and output, for variational runs.
+
+if [[ $FSFAMILY = "/sv" ]] ; then
+  list="$RESOLSV"
+else
+  uptraj=0
+  list=$(while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+           eval echo '$'RESOLINC_$uptraj
+           uptraj=$((uptraj + 1))
+           [[ $uptraj -eq $MXUP_TRAJ  &&  $IFSMODE = 3d_fgat ]] && \
+             echo $RESOLFCE
+         done | sort -n | uniq)
+fi
+
+for resjob in $list ; do
+  gtype="_2"
+  [[ $resjob = @(95|159|255) ]] && gtype="l_2"
+  [[ $resjob = 21 ]] && gtype="_full"
+  if [[ $FPOSINC = true ]] ; then
+    inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
+             -t $GTYPE -q -v $pe_flag  -T $gtype \
+             -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc \
+             -u $WDIR/reftrajggml \
+             -S grib_in  -G $WDIR/backgroundggsfc_$resjob \
+             -U $WDIR/backgroundggml_$resjob
+    if [[ -f no_inter_required ]] ; then
+      rm -f grib_in $WDIR/backgroundggsfc_$resjob $WDIR/backgroundggml_$resjob
+      ln -s $WDIR/reftrajshml  grib_in
+      ln -s $WDIR/reftrajggsfc $WDIR/backgroundggsfc_$resjob
+      ln -s $WDIR/reftrajggml  $WDIR/backgroundggml_$resjob
+    fi
+    modify_grib -n nam_chhea -i grib_in -o $WDIR/backgroundshml_$resjob
+  else
+    if [[ $FPOSCLD = true ]] ; then
+      inter_fp -r $RESOL -R $resjob -l $LEVELS -L $LEVELS \
+               -t $GTYPE -q -v $pe_flag -T $gtype \
+               -s $WDIR/reftrajshml -g $WDIR/reftrajggsfc \
+               -u $WDIR/reftrajggml -U $WDIR/backgroundggml_$resjob
+      if [[ -f no_inter_required ]] ; then
+        rm -f $WDIR/backgroundggml_$resjob
+        ln -s $WDIR/reftrajggml $WDIR/backgroundggml_$resjob
+      fi
+    fi
+  fi
+done
+
+exit

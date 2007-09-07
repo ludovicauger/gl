@@ -386,5 +386,3 @@ CALL DIAG_INLINE_TEB_n(PTA, PTRAD, PQA, PPA, PPS, PRHOA, PU, PV, PZREF, PUREF, &
 !-------------------------------------------------------------------------------------
 !
 END SUBROUTINE COUPLING_TEB_n
-
-

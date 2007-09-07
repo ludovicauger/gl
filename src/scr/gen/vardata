@@ -1,0 +1,207 @@
+:
+#vardata              version:  20040816
+set  -euxv
+
+#=======================================================================
+#
+#     Script vardata
+#     --------------
+#
+#     Purpose     : Fetch data for variational analysis
+#     -------
+#
+#     Usage       : vardata
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   If the blacklist has changed since the previous cycle, the IFS
+#   absolute binary must be remade
+#=======================================================================
+
+bl_changed=no
+prevtime=$(newdate  $BASETIME  -$PERIOD_4D)
+oldwdir=$(NEWWDIR -$PERIOD_4D)
+CHECK_DIR $oldwdir
+
+if [[ ${BLACK_DS} = ops ]] ; then
+  [[ -f $oldwdir/bl_data_sel ]]  ||  \
+               get_ds_black  -d $prevtime  -f $oldwdir/bl_data_sel
+  [[ -f $WDIR/bl_data_sel ]]     ||  \
+               get_ds_black  -d $BASETIME  -f $WDIR/bl_data_sel
+
+  diff  $WDIR/bl_data_sel  $oldwdir/bl_data_sel  ||  bl_changed=yes
+fi
+
+if [[ ${BLACK_MM} = ops ]] ; then
+  [[ -f $oldwdir/monthly_bl_mon_monit.b ]]  ||  \
+               get_mm_black  -d $prevtime  -f $oldwdir/monthly_bl_mon_monit.b
+  [[ -f $WDIR/monthly_bl_mon_monit.b ]]     ||  \
+               get_mm_black  -d $BASETIME  -f $WDIR/monthly_bl_mon_monit.b
+
+  diff  $WDIR/monthly_bl_mon_monit.b  $oldwdir/monthly_bl_mon_monit.b  || \
+        bl_changed=yes
+fi
+
+if [[ $FSFAMILY != "/sv" ]] ; then
+  if [[ ${bl_changed} = yes ]] ; then
+    echo "Blacklist changed"
+    mkabs_black
+    mkabs_an
+    mkabs_ssa
+  else
+    cp $oldwdir/Blacklist $WDIR/Blacklist || :
+  fi
+fi
+
+#=======================================================================
+#   Prepare the high resolution input fields. Define the date, hour, 
+#   step and type of the input data.
+#=======================================================================
+
+type=fc
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  if [[ $REINITIALIZE = true  &&  $REINI_NOT_ED = true ]] ; then
+    hinc=$REINIOFFSET
+    step=$(( hinc - WINDOW_OFFSET_4D ))
+  else
+    hinc=$PERIOD_4D
+    step=$(( hinc - WINDOW_OFFSET_4D ))
+    while [[ $step -gt $PERIOD ]] ; do
+      hinc=$(( hinc - PERIOD ))
+      step=$(( step - PERIOD ))
+    done
+  fi
+
+  # If the start of the 4d window is before the initial step of the forecast
+  # then use the appropriate "an" or "4v" fields from the preceding analysis.
+  # Type "an" will be available at the start of the 4d window if
+  # WINDOW_OFFSET_4D is a multiple of PERIOD, and will have been produced by
+  # the preceding cycle (rather than an earlier one) if $WINDOW_LENGTH_4D is
+  # less than or equal to 2*PERIOD_4D.
+
+  if [[ $step -lt 0 ]] ; then
+    type=4v
+    step=$PERIOD_4D
+    hinc=$(( PERIOD_4D + WINDOW_OFFSET_4D ))
+
+    if [[ $(( WINDOW_OFFSET_4D %% PERIOD)) -eq 0 && \
+          $WINDOW_LENGTH_4D -le $(( 2 * PERIOD_4D)) ]] ; then
+      type=an
+      hinc=$(( hinc - step ))
+      step=0
+    fi
+  fi
+else
+  hinc=$PERIOD
+  step=$PERIOD
+fi
+
+if [[ $LOZONE = true ]] ; then
+  o3type="both"
+  o3ml="/o3"
+else
+  o3type="none"
+  o3ml=""
+fi
+
+startdate=$( newdate  $BASETIME  -$hinc )
+date=$( echo $startdate | cut -c1-8 )
+hour=$( echo $startdate | cut -c9-10 )
+
+getgrb  -t $type  -d $date  -h $hour  -p $step  \
+        -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
+        -u $WDIR/reftrajggml  -q both -o ${o3type}
+
+if [[ $IFSMODE = 3d_fgat ]] ; then
+  step_fgat=$(( step + WINDOW_OFFSET_4D ))
+  getgrb  -t $type  -d $date  -h $hour  -p $step_fgat  \
+          -s $WDIR/reftrajshml_fgat  -g $WDIR/reftrajggsfc_fgat  \
+          -u $WDIR/reftrajggml_fgat  -q both -o ${o3type}
+fi
+
+#==================================================
+#    Retrieve initial data for ocean waves and sst 
+#==================================================
+
+if [[ "$WAVE" = "yes" ]] ; then
+  wave_getgrb -t $type  -d $date  -h $hour  -p $step  
+fi
+
+#=======================================================================
+#   Prepare the low resolution background fields for the minimization
+#   and the error processing.  NB q is needed as a spectral field.
+#
+#   If fullpos is used, interpolate in a separate multi-processed task.
+#=======================================================================
+
+if [[ $FPOSINC = false ]] ; then
+
+  # use fast_sgint for interpolation. Set flags for full or linear grid.
+  gflag=""
+  [[ $GTYPE = "_full" ]] && gflag="-t f"
+
+  if [[ $FSFAMILY = "/sv" ]] ; then
+    list="$RESOLSV"
+  else
+    uptraj=0
+    list=$(while [[ $uptraj -lt $MXUP_TRAJ ]] ; do
+             eval echo '$'RESOLINC_$uptraj
+             uptraj=$((uptraj + 1))
+             [[ $uptraj -eq $MXUP_TRAJ  &&  $IFSMODE = 3d_fgat ]] && \
+                echo $RESOLFCE
+           done | sort -n | uniq)
+  fi
+
+  for resol in $list ; do
+    if [[ $resol -eq $RESOL ]] ; then
+      cp  $WDIR/reftrajshml  $WDIR/backgroundshml_$resol
+      cp  $WDIR/reftrajggsfc $WDIR/backgroundggsfc_$resol
+    else
+      fast_sgint  -s $WDIR/reftrajshml  -g $WDIR/reftrajggsfc  \
+                  -S $WDIR/backgroundshml_$resol         \
+                  -G $WDIR/backgroundggsfc_$resol        \
+                  -r $resol  $gflag
+
+#=======================================================================
+#  For coupled wave model, add a charnock field to backgroundggsfc and
+#  backgroundggsfc_fce, if fast_sgint was used
+#=======================================================================
+
+      if [[ $WAVE = yes ]] ; then
+        export MARS_PACK_BITS=16
+
+        mars  <<EOFF
+          read,
+            source="$WDIR/backgroundggsfc_$resol",
+            param=stl1,
+            fieldset=f1
+          compute,
+            fieldset=f2,
+            FORMULA="0*f1+0.018"
+          write,
+            fieldset=f2,
+            target="_charnock"
+EOFF
+  
+        cat >nam_chhea <<EOF
+ &USHEAD
+          IUSEC1(6)=148
+ /
+EOF
+
+        modify_grib  -n nam_chhea  -i _charnock  -o grib_out
+        cat grib_out $WDIR/backgroundggsfc_$resol > tempfile
+        mv tempfile $WDIR/backgroundggsfc_$resol
+        rm _charnock grib_out
+      fi
+    fi
+  done
+fi
+
+exit

@@ -1,0 +1,392 @@
+:
+#getmars        version:  20040602
+#=====================================================
+#                                                                     
+#    Script getmars                                                    
+#    --------------                                                    
+#                                                                      
+#      To retrieve initial data from MARS                             
+#                                                                     
+#    Usage  :        getmars -c class -t type [-x expver] [-s outspec] 
+#    -----                   [-g outsfc] [-u outupp] [-l] [-S step]
+#                            [-v input_levels] [-r stream]
+#                                                                      
+#    Externals:                                                       
+#    ---------     mars                                               
+#                  read_ifsnam ... read namelist in given path
+#                                                                      
+#=====================================================
+set -eux
+
+USAGE1="$0 -c class [-t type] [-x expver] [-s outspec] [-g outsfc] [-u outupp]"
+USAGE2="  [-l] [-S step] [-v input_levels] [-r stream]"
+errflg=0
+stream=DA
+class=none
+type=none
+expver=none
+clouds=false
+outspec=SPECGRIB
+outsfc=SFCGRIB
+outupp=UPPGRIB
+step=0
+levels=$LEVELS
+INIOFFSET=${INIOFFSET:=0}
+INIPERIOD_4D=${INIPERIOD_4D:=6}
+
+date4v12h=20000912
+dateIFS=19940301
+datesp=19940823
+date48=19930804
+date3D=19960130
+dateqq=19950403
+
+if [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
+  echo "Changing the BASETIME back in time..."
+  BASETIME=$(newdate $BASETIME -$INIOFFSET)
+fi
+
+inidate=$(echo $BASETIME | cut -c 1-8)
+inihour=$(echo $BASETIME | cut -c 9-10)
+
+while getopts c:x:t:s:g:u:S:v:r:l option
+do
+   case $option in
+    S) step=$OPTARG;;
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    t) type=$OPTARG;;
+    s) outspec=$OPTARG;;
+    g) outsfc=$OPTARG;;
+    u) outupp=$OPTARG;;
+    v) levels=$OPTARG;;
+    l) clouds=true;;
+    r) stream=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+#=====================================================
+# Check parameters
+#=====================================================
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  exit 1
+fi
+
+if [ $class = none ] ; then
+  echo "CLASS not specified "
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  exit 2
+fi
+
+if [[ $type = none ]] ; then
+  echo "TYPE not specified"
+  [[ $class = @(od|rd|e4|er) ]] && type=an
+  echo "TYPE set to $type"
+fi
+
+if [[ $expver = none ]] ; then
+  echo "EXPVER not specified"
+  [[ $class = @(od|e4|er) ]] && expver=1
+  if [ $class = rd ] ; then 
+    echo $USAGE1 >&2
+    exit 3
+  fi
+fi
+
+#=====================================================
+
+if [[ $class = od  &&  $expver -eq 1 ]] ; then
+  [[ $inidate -ge $date4v12h ]] && INIPERIOD_4D=12
+fi
+
+if [[ $type = fc ]] ; then
+  fcstep=$step
+else
+  fcstep=$INIPERIOD_4D
+fi
+
+fcdate=$(newdate $BASETIME -$fcstep | cut -c 1-8)
+fchour=$(newdate $BASETIME -$fcstep | cut -c 9-10)
+
+if [[ $type = fc ]] ; then
+  inidate=$fcdate
+  inihour=$fchour
+fi
+
+date13=10101010
+if [ $class = od ] && [ $inidate -lt $dateqq ] ; then
+  date13=$dateqq
+  echo "!!! WARNING: you should consider retrieving era40 (class=e4) initial-data instead !!!!"
+  echo "!!! Only spectral INITIAL DATA and spectral q ,with NO cloud fields available !!!!"
+fi
+
+if [ $class = rd ] ; then
+  expver=\"$expver\"
+fi
+
+if [[ $INIOZONE = true ]] ; then
+  o3ml="/o3"
+  o3sfc="/206"
+else
+  o3ml=""
+  o3sfc=""
+fi
+
+set -v
+#=====================================================
+#
+#        2.1  Retrieve sfc data from MARS
+#
+#=====================================================
+set +v
+
+if [ $inidate -lt $dateIFS ] && [ $class = od ] ; then 
+
+  echo "THIS OPTION IS NOT SUPPORTED ANYMORE .... "
+  echo "GET YOUR DATA FROM THE RE-ANALYSIS"
+  exit 1
+
+else 
+#=======================================================================
+# retrieve variable sfc fields 
+#=======================================================================
+
+  if [[ "$INIWAVE" = "yes" && "$WAVE" = "yes" ]] ; then
+    charnock="/chnk"
+  else
+    charnock=""
+  fi
+
+#=======================================================================
+# There was a bug in the operational analysis ci and sst fields between
+# the dates of datebugci_start and datebugci_end. The longitude of the
+# last grid point was not encoded as it is commonly done at ECMWF. In order
+# to prevent the spreading of this bug into a research experiment, some
+# MARS data manipulation and GRIB header changes will be done to restore
+# the data to the usual definition. It is essential to modify the GRIB
+# header of the first sst input field, since its headers are used to 
+# define the headers of the following sst and ci analyses. The header
+# for ci should also be changed, since ci is used for the wave model
+# ice-sea mask in the forecast runs.
+#=======================================================================
+
+  bug_ci=false
+  if [[ $INITILES = true ]] ; then
+    datebugci_start=20000627
+    datebugci_end=20000726
+    if [[ $class = od && $type = an && $inidate -ge $datebugci_start && \
+          $inidate -le $datebugci_end ]] ; then
+      bug_ci=true
+      tilsfc="/tsn/asn/rsn/istl1/istl2/istl3/istl4/swvl1/swvl2/swvl3/swvl4"
+    else
+      tilsfc="/ci/tsn/asn/rsn/sst/istl1/istl2/istl3/istl4/swvl1/swvl2/swvl3/swvl4"
+    fi
+  else
+    tilsfc="/swl1/swl2/swl3/swl4/asq"
+  fi
+
+  cat  >dirmars  << **EOF**
+    retrieve,type=$type,levtype=sfc,levelist=off,repres=gg,date=$inidate,
+      resol=av,class=$class,stream=$stream,area=g,time=$inihour,step=$step,
+      expver=$expver,target="${outsfc}",
+      param=stl1/sd/stl2/stl3/src/
+            stl4/skt${charnock}${o3sfc}${tilsfc}
+**EOF**
+
+fi
+
+set -v
+#=====================================================
+#
+#        2.2  Retrieve upper air data from MARS
+#
+#=====================================================
+set +v
+
+if [ $inidate -ge $date13 ] ; then 
+  echo "GET spectral INITIAL DATA and gridpoint q (and o3) .... "
+  ret_oro=""
+  if [ $type != fg ] ; then
+    echo "GET the spectral orography in INPUT resolution from mars ..."
+    echo "type=an, step=0 irrespective of type , step "
+    ret_oro="retrieve, type=an,levelist=1,step=0,param=z,resol=av,target=\"${outspec}\",repres=sh"
+  fi
+
+  cat >> dirmars << **EOF**
+    retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
+    step=$step,param=lnsp/t/vo/d,resol=av,target="${outspec}",repres=sh, 
+    expver=$expver,class=$class
+    ${ret_oro}
+    retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
+    step=$step,param=q${o3ml},resol=av,target="${outupp}",repres=gg, 
+    expver=$expver,class=$class,stream=$stream
+**EOF**
+
+  if [[ $clouds = true ]] ; then
+    clouddate=$inidate
+    cloudhour=$inihour
+    cloudstep=$step
+    cloudtype=$type
+    if [[ $type = an  &&  $INICLOUDAN = false ]] ; then
+      if [[ $class = er  ||  $INIPERIOD_4D -gt 6 ]] ; then
+        clouddate=$fcdate
+        cloudhour=$fchour
+        cloudstep=$fcstep
+        cloudtype=fc
+      else
+        cloudtype=fg
+        cloudstep=$PERIOD
+      fi
+    fi
+
+    echo "GET INITIAL gridpoint CLOUD FIELDS" 
+    cat >> dirmars << **EOF**
+      retrieve,
+       type=$cloudtype,levtype=ml,levelist=1/TO/$levels,
+       date=$clouddate,time=$cloudhour,step=$cloudstep,
+       param=clwc/ciwc/cc,resol=av,target="uppcld",repres=gg, 
+       expver=$expver,class=$class,stream=$stream
+**EOF**
+  fi
+else    
+  if [ $inidate -ge $datesp ] && [ $type != fg ] ; then
+    echo "GET spectral INITIAL DATA and spectral q ,no cloud fields !!"
+    cat >> dirmars << **EOF**
+      retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
+      step=$step,param=z/lnsp/t/q/vo/d,resol=av,target="${outspec}",repres=sh, 
+      expver=$expver,class=$class,stream=$stream
+**EOF**
+  else
+    echo "GET spectral INITIAL DATA and spectral q, no clouds, no sporog !!"
+    cat >> dirmars << **EOF**
+      retrieve,type=$type,levtype=ml,levelist=1/TO/$levels,date=$inidate,time=$inihour,
+      step=$step,param=lnsp/t/q/vo/d,resol=av,target="${outspec}",repres=sh,
+      expver=$expver,class=$class,stream=$stream
+**EOF**
+  fi 
+fi
+
+
+cat >> dirmars << **EOF**
+  end
+**EOF**
+
+#=======================================================================
+#   3.  Actual MARS request
+#=======================================================================
+
+mars dirmars
+
+[ -f uppcld ] && cat uppcld >> ${outupp}
+
+/bin/rm -f dirmars uppcld || true
+
+#=======================================================================
+# For bad ci and sst GRIB headers, take the header from the sd field
+#=======================================================================
+
+if [[ $bug_ci = true ]] ; then
+  mars  <<EOF
+    retrieve,
+      class=$class,expver=$expver,stream=$stream,resol=av,area=g,
+      date=$inidate,time=$inihour,step=$step,type=$type,
+      levtype=sfc,levelist=off,repres=gg,
+      param=sst,fieldset=sst
+    retrieve,
+      param=ci,fieldset=ci
+    retrieve,
+      param=sd,fieldset=sd
+    compute,
+      fieldset=sst_fudge,formula="0*sd+sst"
+    write,
+      fieldset=sst_fudge,target="sst_fudge"
+    compute,
+      fieldset=ci_fudge,formula="0*sd+ci"
+    write,
+      fieldset=ci_fudge,target="ci_fudge"
+EOF
+
+  cat >nam_chhea <<EOF
+    &USHEAD
+      IUSEC1(6)=031,
+    /
+EOF
+
+  modify_grib  -n nam_chhea  -i ci_fudge -o ci_corrected
+
+  cat >nam_chhea <<EOF
+    &USHEAD
+      IUSEC1(6)=034,
+    /
+EOF
+
+  modify_grib  -n nam_chhea  -i sst_fudge -o sst_corrected
+
+  cat ci_corrected  sst_corrected ${outsfc} > _outsfc
+  mv _outsfc ${outsfc}
+  rm -f ci_fudge ci_corrected sst_fudge sst_corrected
+fi
+
+#=======================================================================
+#   Change the date in the GRIB headers
+#=======================================================================
+
+if [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
+  echo "Changing the grib header..."
+  BASETIME=$(newdate $BASETIME $INIOFFSET)
+fi
+
+if [[ $type = @(fg|fc) ]] || \
+   [[ $FAMILY = *make* && $INIOFFSET -ne 0 ]] ; then
+  year=`echo  $BASETIME  |  cut  -c3-4`
+  cent=`echo  $BASETIME  |  cut  -c1-2`
+  month=`echo  $BASETIME  |  cut  -c5-6`
+  day=`echo  $BASETIME  |  cut  -c7-8`
+  hour=`echo  $BASETIME  |  cut  -c9-10`
+
+  if [[ $year -eq 0 ]] ; then
+    year=100
+  else
+    cent=$((cent+1))
+  fi
+
+  if [[ $type = @(fg|fc) ]] ; then
+    iusec16="IUSEC1(16)=0,"
+    iusec17="IUSEC1(17)=0,"
+  else
+    iusec16=""
+    iusec17=""
+  fi
+
+  cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(21)=$cent,
+   $iusec16
+   $iusec17
+ /
+EOF
+
+  mv $outsfc $outsfc.tmp
+  modify_grib  -n nam_chhea  -i $outsfc.tmp  -o $outsfc
+  rm -f $outsfc.tmp
+
+  mv $outspec $outspec.tmp
+  modify_grib  -n nam_chhea  -i $outspec.tmp  -o $outspec
+  rm -f $outspec.tmp
+
+  if [ -f $outupp ] ; then
+    mv $outupp $outupp.tmp
+    modify_grib  -n nam_chhea  -i $outupp.tmp  -o $outupp
+    rm -f $outupp.tmp
+  fi
+fi
+
+echo "finished getmars"

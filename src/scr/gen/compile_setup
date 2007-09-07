@@ -1,0 +1,190 @@
+#!/bin/ksh
+#compile_setup              version:  20030317
+set  -exv
+#=======================================================================
+#
+#     Script compile_setup
+#     --------------------
+#
+#     Purpose     : Create compile "infrastructure"
+#     -------
+#
+#     Usage       : compile_setup
+#     -----
+#
+#     Parameters  : 
+#     ----------
+#                  -v view
+#                  -b branch
+#                  -f config_path
+#                  -r cycle
+#                  -t task(list)
+#
+#    History:
+#               20020101 Nils Wedi
+#=======================================================================
+set  +v
+
+. includes.h
+
+USAGE1="$0 -v view -b branch -r cycle -f config_file [-d] [-c] [-t task] [proj1 proj2 ...]"
+errflg=0
+view=none
+branch=none
+cycle=`echo $IFS_CYCLE | cut -c3- | awk '{print tolower($0)}'`
+fpath=none
+clean=no
+create_diff=no
+host=$SCHOST
+task=""
+
+count=0
+
+while getopts v:b:r:f:h:t:dc option
+do
+   case $option in
+   d)  count=$((count+1));create_diff=yes;;
+   c)  count=$((count+1));clean=yes;;
+   h)  count=$((count+2));buildarch=$OPTARG;;
+   v)  count=$((count+2));view=$OPTARG;;
+   b)  count=$((count+2));branch=$OPTARG;;
+   f)  count=$((count+2));fpath=$OPTARG;;
+   r)  count=$((count+2));cycle=$OPTARG;;
+   t)  count=$((count+2));task=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+shift $count
+if [ "$*" = "all" ] ; then
+  projects=$PROJECTS
+else
+  projects="`echo $* | sed -e 's/\// /g'`"
+fi
+
+if [ $NEWSTREAM != none ] ; then
+  ifs_cycle=$NEWSTREAM
+else
+  ifs_cycle="CY`echo $cycle| awk '{print toupper($0)}'`"
+fi
+
+if [ $create_diff = yes ] ; then
+  i=0
+  while [ $i -le 5 ] ; do
+    check=`cleartool lsview -s ${view} || echo "no_view"`
+    if [ "$check" = "no_view" ] ; then
+      sleep 20
+      i=$((i+1))
+    else 
+      i=6
+    fi
+  done
+#=============================================
+# create differences list
+#=============================================
+  if [ "$check" = "no_view" ] ; then
+    echo "Create/set a view first, view ${view} does not exist!"
+    #-- to be removed: The job submitter & Luca Romita (sdl) will get a message
+    recipient="$OWNER sdl"
+    mailx -s "ClearCase_failure" $recipient <<EOF
+    Create/set a view first, view ${view} does not exist : $SMSNAME
+EOF
+    exit 1
+  fi
+  difflist=$SCRATCH/diff_${OWNER}_${EXPVER}_listing_${branch}.$$
+  diff_branch -t ${view} -l $difflist -r $ifs_cycle all
+  cat $difflist
+  exit 0
+fi
+
+make_view -v $view -b $branch -r $cycle
+
+if [ $fpath != none ] ; then
+  cleartool setcs -tag $view $fpath
+fi
+
+echo "=== ClearCase configuration for $EXPVER ==="
+cleartool catcs -tag $view
+
+#=============================================
+# create setup for compilation
+#=============================================
+path=`pwd`
+
+#=============================================
+# users can add any additions + overrides here 
+# gmake syntax
+#=============================================
+cat > $SCRATCH/$EXPVER/Makefile.setup.${EXPVER} <<EOF++
+# add your settings here ...
+EOF++
+#=============================================
+
+cat > $path/local_setup <<EOF
+#!/bin/ksh
+set -ex
+#[[ $clean = yes ]] || /bin/rm -f ./Makefile
+loc=\`pwd\`
+proj=\`basename \$loc\`
+tasklist=$task
+echo "CYCLE    := $cycle" >> $SCRATCH/$EXPVER/Makefile.setup.$buildarch
+
+#if [[ ! -f $SCRATCH/$EXPVER/make.tar ]] || \
+#   [[ ../scripts/build -nt $SCRATCH/$EXPVER/make.tar ]] ; then
+  \rm -f $SCRATCH/$EXPVER/make.tar || true
+  tar -cvf $SCRATCH/$EXPVER/make.tar ../scripts/build/*
+#fi
+
+if [[ "\$tasklist" = "" ]] ; then
+  tasklist=\`env -i PATH=$PATH EXPVER=$EXPVER SCRATCH=$SCRATCH TMP=$SCRATCH/$EXPVER gmake -f ${CCSHARE}/scripts/build/Makefile BUILDARCH=$buildarch PROJECT=\$proj tasklist\`
+  if [[ "\$tasklist" = "" ]] ; then
+    tasklist=\$proj
+  fi
+fi
+
+if [[ "\$proj" = odb ]] ; then
+  if [[ "\$MKCMARPL" = true ]] ; then
+    tasklist=\`echo \$tasklist | perl -pe 's/\bECMASCR\b//'\`
+  fi
+  if [[ "\$ERAFS" = false ]] ; then
+    tasklist=\`echo \$tasklist | perl -pe 's/\bPREODB\b//'\`
+  fi
+fi
+
+aproject=\$proj
+
+for proj in \$tasklist
+do
+  ln -s $SCRATCH/$EXPVER/Makefile.setup.${buildarch} $SCRATCH/$EXPVER/Makefile.setup.${buildarch}.\$proj || true
+  echo "\`date\`: Processing task=\$proj of project=\$aproject ..."
+  if [ $clean = yes ] ; then
+    env -i PATH=$PATH EXPVER=$EXPVER SCRATCH=$SCRATCH TMP=$SCRATCH/$EXPVER gmake BUILDARCH=$buildarch PROJECT=\$proj clean-r
+    /bin/rm -f $SCRATCH/$EXPVER/lib\${proj}.tar
+  else
+    env -i PATH=$PATH EXPVER=$EXPVER SCRATCH=$SCRATCH TMP=$SCRATCH/$EXPVER gmake -f ${CCSHARE}/scripts/build/Makefile BUILDARCH=$buildarch PROJECT=\$proj make-r
+#    env -i PATH=$PATH EXPVER=$EXPVER SCRATCH=$SCRATCH TMP=$SCRATCH/$EXPVER gmake BUILDARCH=$buildarch PROJECT=\$proj make-src-r
+#    env -i PATH=$PATH EXPVER=$EXPVER SCRATCH=$SCRATCH TMP=$SCRATCH/$EXPVER gmake BUILDARCH=$buildarch PROJECT=\$proj depend
+  fi
+  echo "\`date\`: Processing task=\$proj of project=\$aproject completed."
+done
+#[[ $clean = no ]] || /bin/rm -f ./Makefile
+EOF
+
+chmod u+x $path/local_setup
+#=============================================
+cat $path/local_setup
+#=============================================
+
+for name in $projects
+do
+  ccrd=${CCRD}/${name}
+  if [ ! -d $ccrd ] ; then
+    ccrd=${CCSHARE}/${name}
+  fi
+  cleartool setview -log -exec "cd $ccrd ; $path/local_setup" ${view}
+done

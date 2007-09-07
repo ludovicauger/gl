@@ -1,0 +1,186 @@
+# family eps_sv
+
+#========================================================================
+#  Define aliases for general data handling
+#========================================================================
+if(MAKE_IDATA) then
+  alias DATAOK defstatus queued
+else
+  alias DATAOK defstatus complete
+endif
+
+if( IFRF ) then
+  alias IFRFOK defstatus complete
+else
+  alias IFRFOK defstatus queued
+endif
+
+if( EPSFC ) then
+  alias EPSFCOK defstatus complete
+else
+  alias EPSFCOK defstatus queued
+endif
+
+if( LMA ) then
+  alias MAOK defstatus queued
+else
+  alias MAOK defstatus complete
+endif
+
+#========================================================================
+#  Settings and derived variables
+#========================================================================
+
+set fetch_priority 40
+set store_priority 45
+
+#========================================================================
+#  Define aliases for the initial data and archive tasks
+#========================================================================
+
+        extern /$OWNER/$EXPVER/main:YMD
+        extern /$OWNER/$EXPVER/main
+        extern /$OWNER/$EXPVER/eps_fc/fc:YMD
+        extern /$OWNER/$EXPVER/eps_fc/fc
+        extern /$OWNER/$EXPVER/eps_fc/make
+
+        alias PARALLEL  edit QUEUE $QUEUE
+        alias QDEFAULT  edit QUEUE $DEFQUEUE
+        alias IOPED     edit QUEUE $IOPE
+
+        edit FSFAMILY mc
+        edit ARCHTYPE mc
+        edit HOUR     ""
+        edit NPROCA   $NPROCA
+        edit NPROCB   $NPROCB    
+        edit EPSSVOP  $EPSSVOP
+ 
+        define joblimsv {          
+          edit MEM $MEM_SV
+          edit MRF $MRF_SV
+          edit NPES $NPES_SV
+          edit THREADS $THREADS_SV
+          edit CPUTIME $CPUTIME_SV
+          edit STACK $STACK_SV
+          PARALLEL
+        }
+
+   onsc $LOGROOT
+
+   family make
+      trigger ../make == complete
+      task setup  ; QDEFAULT
+      task datalinks
+        trigger ../../make/links==complete and setup==complete
+      family bins
+        trigger datalinks==complete
+        task ifs ; EPSFCOK
+        task ma_tools ; EPSFCOK ; MAOK
+        task mc_tools ; EPSFCOK
+      endfamily
+      task logfiles ; onlog
+         trigger bins == complete and datalinks == complete
+    endfamily
+
+    family sv
+      edit EPSSVTCSUB $EPSSVTCSUB
+      family inigroup
+        define rcmd { repeat string YMD \$DATES1 }
+        rcmd
+        trigger (inigroup:YMD lt ( main:YMD + 3 ))
+
+        task getini ; trigger ../../make/datalinks==complete ; DATAOK ; QNORM
+          edit PRIORITY $fetch_priority
+          if( EPSTRIG ) then
+            time $EPSTRIGTIME
+          endif
+        task inidata_sv ; trigger ../../make/bins/ifs==complete and getini==complete and \
+                                  (/$OWNER/$EXPVER/eps_fc/make == complete or \
+                                   /$OWNER/$EXPVER/eps_fc/make == unknown ) ; DATAOK ; IFRFOK
+          interpol
+        task logfiles ; onlog
+          trigger getini == complete and inidata_sv == complete
+      endfamily
+
+      if ( EPSSVOP ) then
+	family main
+	  define rcmd { repeat string YMD \$DATES1 }
+	  rcmd
+	  trigger (( inigroup:YMD gt main:YMD ) or \
+		  ( inigroup == complete or inigroup == unknown ))
+	    task svnh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+              edit EPSTROP 0
+	      joblimsv
+	    task svsh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+              edit EPSTROP 0
+	      joblimsv
+	    task targets
+              trigger ../../make/bins/mc_tools == complete
+            task subspace
+              trigger svnh == complete and svsh == complete and targets == complete
+            loop itc ( 1 2 3 4 5 6 ) do
+	      task sv$itc
+  	        edit FCLENGTH $FCLENGTH
+	        edit MEMBER $itc
+                edit EPSTROP 1
+	        joblimsv
+	        trigger targets==complete and subspace == complete
+            endloop
+
+	  task logfiles ; onlog
+	    trigger svnh == complete and svsh == complete and sv1 == complete and sv2 == complete and sv3 == complete and sv4 == complete and sv5 == complete and sv6 == complete
+
+	endfamily
+      else  
+	family main
+	  define rcmd { repeat string YMD \$DATES1 }
+	  rcmd
+	  trigger (( inigroup:YMD gt main:YMD ) or \
+		  ( inigroup == complete or inigroup == unknown ))
+	  if ( EPSTROP ) then
+	    task svnh
+	    defstatus complete
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+	      joblimsv
+	    task targets
+              trigger ../../make/bins/mc_tools == complete
+            loop itc ( 1 2 3 4 5 6 ) do
+	      task sv$itc
+		edit FCLENGTH $FCLENGTH
+		edit MEMBER $itc
+		joblimsv
+		trigger targets==complete
+            endloop
+	  else
+	    task svnh
+	      edit FCLENGTH $FCLENGTH
+	      edit MEMBER 0
+	      joblimsv
+	  endif
+	  task logfiles ; onlog
+	    if ( EPSTROP ) then
+	      trigger svnh == complete and sv1==complete and sv2==complete and sv3==complete and sv4==complete and sv5 == complete and sv6 == complete
+	    else
+	      trigger svnh == complete
+	    endif
+ 	endfamily
+      endif
+
+      family lag
+        define rcmd { repeat string YMD \$DATES1 }
+        rcmd
+        trigger (( main:YMD gt lag:YMD ) or \
+                ( main == complete or main == unknown ))
+        task svsave
+        task clean ; IOPED
+          trigger ./svsave == complete
+        task logfiles ; onlog
+         trigger clean == complete
+      endfamily
+    endfamily
+endfamily

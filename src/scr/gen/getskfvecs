@@ -1,0 +1,86 @@
+:
+#getskfvecs    version:  20001117
+set -euxv
+
+#=======================================================================
+#
+#     Script getskfvecs
+#     -----------------
+#
+#     Purpose     : Retrieve vectors for the simplified Kalman filter
+#     -------
+#
+#     Usage       : getskfvecs  [-c class]  [-x expver]
+#     -----                     [-d date]   [-h hour] [-s step]
+#                               [-o outdir] 
+#
+#     Parameters  : -c class   - default $CLASS
+#     ----------    -x expver  - default $EXPVER
+#                   -d date    - initial time for the singular vectors
+#                   -s step    - step for partially evolved vectors
+#                   -o outdir  - output directory
+#
+#=======================================================================
+set +v
+
+USAGE1="$0  [-c class]  [-x expver]  [-d date]  [-s step]"
+USAGE2="    [-o outdir]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+date=$( newdate $BASETIME -$PERIOD_4D)
+step=$PERIOD_4D
+outdir=$WDIR/skf_vectors
+ 
+while getopts c:x:d:s:o: option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    d) date=$OPTARG;;
+    s) step=$OPTARG;;
+    o) outdir=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  exit 1
+fi
+
+#=======================================================================
+#   Create the directory
+#=======================================================================
+
+if [[ -d $outdir ]] ; then
+  rm $outdir/* || true
+else
+  CHECK_DIR $outdir
+fi
+
+#=======================================================================
+#   Link vectors from the previous cycle, or fetch them from ecfs
+#=======================================================================
+
+if [[ -f $WORK/${date}/sv/skf_vectors.ar ]] ; then
+  ln -s $WORK/${date}/sv/skf_vectors.ar .
+else
+  set +e
+  Ecp ec:$FSROOT/${expver}/${date}/skf_vectors.ar .
+  set -e
+fi
+
+if [[ -f skf_vectors.ar ]] ; then
+  ar -xv skf_vectors.ar
+  rm skf_vectors.ar
+  [[ $(pwd) -ef $outdir ]] || mv M[YZ]VA00??? $outdir
+fi
+
+exit

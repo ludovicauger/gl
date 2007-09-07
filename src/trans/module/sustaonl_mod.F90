@@ -198,7 +198,6 @@ DO JB=1,N_REGIONS(MY_REGION_NS)
         ENDIF
       ENDDO
     ELSE
-!cdir novector
       DO JGL=1,ILEN
         IF (IXPTLAT(JGL)  <=  ILSTPTLAT(JGL)) THEN
           ZLAT1 = (ZXPTLAT(JGL)-1.0_JPRB)/ZDIVID(JGL)

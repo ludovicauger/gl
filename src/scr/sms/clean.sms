@@ -1,0 +1,202 @@
+%manual
+DESCRIPTION
+
+  delete - Delete files used by experiment on SCHOST
+
+  Clean ADIR and WDIR
+  Clean LOGS
+
+DEPENDENT ON
+
+  Experiment being complete
+
+CONSOLE
+
+  Leave as is.
+     
+METAPS / RDX
+
+  ?
+
+%end
+%include <qsub.h>
+# QSUB -lT 500
+# QSUB -lM 100Mb
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+exp_part=`echo %FAMILY% | cut -d"/" -f2`
+
+#=======================================================================
+# Delete contents of WDIR if possible
+#=======================================================================
+fcwdir=$(dirname $WDIR)/fc
+if [ -d $fcwdir ] ; then
+  cd $fcwdir
+else
+  cd $WDIR
+fi
+
+[ -f DHFGL${EXPVER} ] && PUT DHFGL${EXPVER}
+[ -f DHFZO${EXPVER} ] && PUT DHFZO${EXPVER}
+[ -f DHFDL${EXPVER} ] && PUT DHFDL${EXPVER}
+
+[ -f DHFGL${EXPVER} ] && /bin/rm -f DHFGL${EXPVER}
+[ -f DHFZO${EXPVER} ] && /bin/rm -f DHFZO${EXPVER}
+[ -f DHFDL${EXPVER} ] && /bin/rm -f DHFDL${EXPVER}
+
+cd $WDIR
+if [ $F90_DEBUG != 0 ] ; then
+  echo "DEBUG RUN .... NOTHING REMOVED from $ADIR AND $WDIR "
+  echo "please remove after debugging finished .... "
+else
+  if [ $FSFAMILY = "/mc" ] ; then
+    /bin/rm -f ICMSH${EXPVER}IMIN ICMGG${EXPVER}IMIN ICMRF${EXPVER}0000
+    /bin/rm -f lczwrk*
+  fi
+
+  cd $TROOT
+  /bin/rm -rf $ADIR
+  cd $WROOT
+  /bin/rm -rf $WDIR
+ 
+  cd $LOGS
+  /bin/rm -rf $LOGS/`echo %FAMILY% | cut -d"/" -f1,2`
+
+fi
+
+#=======================================================================
+#  clean the $FDBDIR directory, if it exists
+#=======================================================================
+if [[ -d $FDBDIR ]] ; then
+  timex /bin/rm -rf $FDBDIR || true
+fi
+
+#=======================================================================
+# delete experiment data base :
+#=======================================================================
+if [ $exp_part != eps_sv ] && [ $exp_part != an ] && [ $exp_part != wam ] ; then
+  wr=`dirname $WDIR`
+  if [ "$wr" != "" ] ; then
+    /bin/rm -rf $wr
+  fi
+
+cd ${FDB_ROOT}
+str=oper
+
+CLASS=${CLASS:-rd}
+
+#-----------------------------------------------------------------------
+#  clean the $FDBDIR directory, if it exists
+#-----------------------------------------------------------------------
+if [[ $FDB_ROOT != NULL ]] ; then
+  if [ $ARCHIVE_ALL = yes ] ; then
+
+    if [[ $ARCH = ibm_power4 ]] ; then
+
+      if [ $FSFAMILY = "/gfc" ] ; then
+        rmfdb -R $FDB_ROOT -c $CLASS -s oper -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s wave -v ${EXPVER} -D ${inidate} -t fc -T ${inihour}00 -f 0
+      elif [ $FSFAMILY = "/sens" ] ; then
+	rmfdb -R $FDB_ROOT -c $CLASS -s sens -v ${EXPVER} -D ${inidate} -t sf -T ${inihour}00 -f 0
+      elif [ $FSFAMILY = "/mc" ] ; then
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t pf -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t pf -N "*" -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s enfo -v ${EXPVER} -D ${inidate} -t cf -N 0 -T ${inihour}00 -f 0
+        rmfdb -R $FDB_ROOT -c $CLASS -s waef -v ${EXPVER} -D ${inidate} -t cf -N 0 -T ${inihour}00 -f 0
+      fi
+
+    else
+
+    if [ $FSFAMILY = "/gfc" ] ; then
+      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*
+      do 
+        /bin/rm -f $name 
+      done
+
+      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*.
+      do 
+        /bin/rm -f $name 
+      done
+
+      if [ "$WAVE" = "yes" ] ; then 
+        str=wave
+        for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*
+        do 
+          /bin/rm -f $name 
+        done
+        for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/fc${inihour}*.
+        do 
+          /bin/rm -f $name 
+        done
+      fi
+    fi
+
+    if [ $FSFAMILY = "/sens" ] ; then
+      str="sens"
+      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/sf${inihour}*
+      do 
+        /bin/rm -f $name 
+      done
+
+      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/sf${inihour}*.
+      do 
+        /bin/rm -f $name 
+      done
+    fi
+
+    if [ $FSFAMILY = "/mc" ] ; then 
+      str=enfo
+      for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
+      do 
+        /bin/rm -f $name 
+      done
+      for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
+      do 
+        /bin/rm -f $name 
+      done
+
+      if [ "$WAVE" = "yes" ] ; then 
+        str=waef
+        for name in ${FDB_ROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*
+        do 
+          /bin/rm -f $name 
+        done
+        for name in ${FDB_IROOT}/$CLASS${str}g${EXPVER}${inidate}/+(p|c)f${inihour}*.
+        do 
+          /bin/rm -f $name 
+        done
+      fi
+    fi
+  
+  fi
+
+  fi
+fi
+
+fi
+
+if [ $FSFAMILY != "/sens" ] ; then
+
+INIBY=${INIBY:-0}
+if [ $INIBY -ge 24 ] ; then
+  if [ $FSFAMILY = "/mc" ] ; then
+    incr=$((-1*%DELTA_DAY%*24))
+  else
+    incr=$((-1*%DELTA_DAY%*24-INIBY))
+  fi
+  xx=`newdate $BASETIME $incr | cut -c1-8`
+  /bin/rm -rf ${FDB_ROOT}/:${CLASS}????????${EXPVER}:${xx}*
+fi
+
+fi
+
+%include <endt.h>
+%include <step2.h>

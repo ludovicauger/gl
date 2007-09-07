@@ -1,0 +1,160 @@
+%manual
+Surface
+
+Seasonal suite, including new land surface scheme variables
+Acts on all forecasts in the local group.
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 6000
+# QSUB -lM 500Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+%include <setup_oc.h>
+
+%include <mars.h>
+
+if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  fdbtempdir=${FDBDIR}_$OCMETHOD/${TASK}_${OCFCPERT}
+  [ -d $fdbtempdir ] || (umask 022 ; mkdir -p -m 755 $fdbtempdir )
+  cd $fdbtempdir
+fi
+
+# Create list of forecasts to be archived by this task
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+#if (( fcnum != 0 )) ; then
+#  echo "Archiving now only done by fc0"
+#  echo "This task should not have been executed"
+#  exit 1
+#fi
+
+fccount=0
+fcpertlist=""
+while (( fccount < FCTOTAL )) ; do
+  fcpert=$(( fccount * OCTOTAL + ocnum ))
+  fcpertlist="${fcpertlist}/$fcpert"
+  ((fccount = fccount+1))
+done
+fcpertlist=${fcpertlist#/}
+echo $fcpertlist
+
+
+export MARS_LABEL_DHS=files
+
+fclength=%FCLENGTH%
+days=$((fclength / 24))
+
+steps24="24"
+day=1
+
+while [[ $day -lt $days ]] ; do
+  day=$((day + 1))
+  step=$((day * 24))
+  steps24="$steps24/$step"
+done
+
+# Step list for 6 and 12 h output
+
+outtimes=$((fclength / 6))
+
+steps6="6"
+steps12=""
+outt=1
+s12=no
+
+set +x
+while [[ $outt -lt $outtimes ]] ; do
+  outt=$((outt + 1))
+  step=$((outt * 6))
+  if [ $s12 = "no" ] ; then
+    s12=yes
+  else
+    s12=no
+  fi
+  steps6="$steps6/$step"
+  [[ $s12 = "yes" ]] && steps12="$steps12/$step"
+done
+steps12=${steps12#/}
+echo $steps6
+echo $steps12
+set -x
+
+marsgen $mars_check << EOF > marsshell
+
+verb,
+  archive@database      = %MARS_DB%,
+  ibm_retrieve@database = %MARS_DB%,
+  stream  = seas,
+  system  = $OCSYSTEM,
+  method  = $OCMETHOD,
+  number  = $fcpertlist,
+  step      = $steps24,
+  class     = $CLASS,
+  type      = forecast,
+  repres    = gg,
+  levtype   = surface,
+  expver    = $EXPVER,
+  time      = 00,
+  date      = $MARS_DATE,
+  level     = off,
+  param     = 39/40/41/42/49/139/141/142/143/144/146/147/169/
+              170/175/176/177/178/179/180/181/182/189/201/202,
+  pass      ="runda"
+verb,
+  step      = $steps6,
+  param     = 164/165/166/167/168
+verb,
+  step     = $steps12,
+  param    = 151
+EOF
+
+. marsshell
+
+
+# archiving of wave model fields
+
+if [[ "$WAVE" = "yes" ]] ; then
+  marsgen $mars_check << EOF > marsshell
+
+  verb,
+    archive@database      = %MARS_DB%,
+    ibm_retrieve@database = %MARS_DB%,
+    stream  = WASF,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = $fcpertlist,
+    step      = $steps24,
+    class     = $CLASS,
+    type      = forecast,
+    repres    = ll,
+    levtype   = surface,
+    expver    = $EXPVER,
+    time      = 00,
+    date      = $MARS_DATE,
+    level     = off,
+    param     = 229/230/231/232/233/245,
+    pass      ="runda"
+EOF
+
+  . marsshell
+
+fi
+
+
+pwd
+ls -l
+
+if [[ `hostname|cut -c1-3` = vpp ]] ; then
+  cd ${FDBDIR}_$OCMETHOD
+  /bin/rm -rf $fdbtempdir || true
+fi
+
+%include <endt.h>

@@ -1,0 +1,40 @@
+%manual
+  get data from wave model cold start
+
+  executing binaries:
+   mars
+
+%end
+
+%include <qsub.h>
+# QSUB -lT 1000 -lt 950 
+# QSUB -lM 300Mb
+#=========================================================================
+##.AUTHOR  J BIDLOT
+##.DATE    24/04/98
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat  >wave_getrst <<\_eof_wave_getrst
+%include <wave_getrst>
+_eof_wave_getrst
+chmod u+x wave_getrst
+
+if [[ $INIWAVE = "no" ]] ; then
+  cd $WDIR
+  wave_getrst -c $CLASS -x $EXPVER
+fi
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+ 
+

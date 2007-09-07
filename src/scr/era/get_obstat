@@ -1,0 +1,40 @@
+:
+set -ex
+# Get obstat files from ECFS for timeserie plotting
+
+DATE=$1
+
+while [ $DATE -le $2 ] ; do
+
+   FILE=$EXPVER${DATE}DAobstat.txt
+ 
+ # first check
+   if [ ! -s $OBTIMEDIR/$FILE ] ; then
+
+      if [ -s $WROOT/ps/$FILE ] ; then
+        cp $WROOT/ps/$FILE $OBTIMEDIR/$FILE
+      else
+        D=$( echo $DATE | cut -c1-8 )
+        ecp ec:$FSROOT/$EXPVER/ps/an/$D.tar.Z .  || exit
+        uncompress $D.tar.Z
+        tar xvf $D.tar
+        cp $EXPVER${D}*obstat.txt $OBTIMEDIR/.
+        rm -f $D.tar $EXPVER${D}*obstat.ps  $EXPVER${D}*obstat.txt
+      fi
+   fi
+
+   DATE=$( newdate  $DATE +6 )
+
+done
+
+
+echo Clean files older than $1
+
+# Clean old .txt files
+
+for HH in 06 12 18 24 ; do
+   DATE=$( newdate $1 -$HH)
+   [[ -s $OBTIMEDIR/$EXPVER${DATE}DAobstat.txt ]] && rm -f $OBTIMEDIR/$EXPVER${DATE}Daobstat.txt
+done
+
+exit 0

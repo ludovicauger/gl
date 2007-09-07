@@ -1,0 +1,53 @@
+%manual
+
+  anil - Isentropic level analysis archiving
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 520
+# QSUB -lt 500
+# QSUB -lM 200Mb
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/anil  <<\_eof_anil
+%include <anil>
+_eof_anil
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Archive isentropic level fields
+#========================================================================
+
+anil
+
+ls -l
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

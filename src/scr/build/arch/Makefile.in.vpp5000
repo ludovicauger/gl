@@ -1,0 +1,30 @@
+FC    := frtpx
+CC    := vccpx
+LD    := frt
+
+ifndef F90_DEBUG
+  F90_DEBUG=0
+endif
+
+F90FLAGS = -V -Karraystack1 -AoQm -Oe,-e,-u,-p -Pstao -Wv,-m3 -Eupeil -X9 -c -v9 -I$(TMPMOD) -M$(TMPMOD)
+ifeq ($(F90_DEBUG),1)
+  F90FLAGS = -V -Karraystack1 -AoQm -Oe -Pstao -Wv,-m3 -X9 -c -v9 -g2 -I$(TMPMOD) -M$(TMPMOD) 
+endif
+ifeq ($(F90_DEBUG),2)
+  F90FLAGS = -V -Karraystack1 -AoQm -On -Pstao -Wv,-m3 -X9 -c -v9 -sc -g0 -I$(TMPMOD) -M$(TMPMOD) 
+endif
+
+F90AUTO  = -Ad
+F90FIXED = -Fixed
+F90FREE  = -AD -Free
+
+CCFLAGS  = 
+
+FMODINC  = -I
+FMODEXT  = mod
+FMODUP   = no
+FMODROOT = /vol/rdx_dir/fujitsu/module/frtpx.vpp5000
+
+CPPFLAGS = -Wp,-DVPP -Wp,-DADDRESS64 -Wp,-DVPP5000
+CPPCLAGS = -DVPP -DADDRESS64 -DVPP5000
+CPPDEFPROJ = -Wp,-DFUJITSU -Wp,-DF90 -Wp,-DPARAL -Wp,-DNONCRAYF -Wp,-D__COMPILED_ON__=\'${COMPILE_TIME}\'

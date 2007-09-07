@@ -1,0 +1,176 @@
+:
+#odb2ecma                version:  20040401
+set  -euxv
+
+#=======================================================================
+#
+#     Script odb2ecma (batch version)
+#     ----------------
+#
+#     Purpose     : Convert ECMA or ECMASCR ODB-database to 
+#                   ECMA or ECMASCR files, one per pool
+#     -------
+#
+#     Usage       : odb2ecma [-m mode] 
+#                            [-d dbdir] 
+#                            [-c]
+#                            [cma-file_output_prefix]
+#
+#     Parameters  : -m - mode = 'ECMA' (default)
+#     ----------         mode = 'ECMASCR' 
+#                   -d - database directory (default: $WDIR/$mode)
+#                   -c - Output CMA-file type will be concatenated
+#
+#=======================================================================
+
+set +v
+
+USAGE="$0 [-m mode] [-d dbdir] [-c] [cma-file_output_prefix]"
+
+errflg=0
+mode=ECMA
+dbdir=
+concat=0
+npools=$NPES
+
+while getopts cd:m: option
+do
+  case $option in
+    c) concat=1;;
+    d) dbdir=$OPTARG;;
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+shift `expr $OPTIND - 1`
+
+[[ "$dbdir" = "" ]] && dbdir=$WDIR/$mode
+
+[[ $# -gt 1 ]] && errflg=2
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$mode" != "ECMA"  &&  "$mode" != "ECMASCR" ]] ; then
+  echo "***Error:"
+  echo "-m mode = $mode, which is an invalid value"
+  echo "Valid values are 'ECMA' or 'ECMASCR'"
+  echo $USAGE
+  exit 2
+fi
+
+#=======================================================================
+#   Prepare IOASSIGN-file
+#=======================================================================
+
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  iodir=$dbdir
+else
+  iodir=$MRFSDIR
+fi
+iodef="-r 4m -w 4m -p 4m -e 4m"
+
+export OMP_NUM_THREADS=1
+export ODB_CATCH_SIGNALS=1
+export ODB_STATIC_LINKING=1
+
+#-- Want ODB-tracing ?
+tracefile_prefix=$WDIR/trace.odb2ecma
+rm -f $tracefile_prefix.* || :
+#export ODB_TRACE_FILE=$tracefile_prefix.%%d
+#export ODB_TRACE_FLUSH_FREQ=1
+
+export ODB_CMA=$mode
+export ODB_SRCPATH_$mode=$dbdir
+export ODB_DATAPATH_$mode=$dbdir
+
+#[[ -d $dbdir ]] || mkdir -p $dbdir
+cd $dbdir
+
+[[ -s $mode.dd ]] && npools=$(head -5 $mode.dd | tail -1)
+
+#if [[ $NPES -gt $npools ]] ; then
+#  echo "***Error: No. of pools less than the available PEs"
+#  echo "          Reduce no. of PEs to no. of pools (or below) in order to run"
+#  exit 3
+#fi
+
+#=======================================================================
+#   The exec statement allows all the ioassign output to be redirected
+#   with one command.
+#=======================================================================
+
+create_ioassign -l $mode -d $dbdir -n $npools
+export IOASSIGN=$dbdir/$mode.IOASSIGN
+
+if [[ $# -eq 1 ]] ; then
+  cma=`echo $1 | sed 's/\(.*\)_cat.*$/\1/' | tr '[A-Z]' '[a-z]'`
+else
+  cma=$(echo $mode | tr '[A-Z]' '[a-z]')
+fi
+cma=$(basename $cma)
+
+if [[ $concat -eq 1 ]] || [[ ${MRFSDIR:-no} = no ]] ; then
+  cma=$WDIR/$cma
+else
+  cma=$MRFSDIR/$cma
+fi
+
+#ioassign -s $iodef -n $npools -m $PMETHOD -a $cma.%%d $cma.%%d >> $IOASSIGN
+#-- packing method = 0 in the following
+ioassign -s $iodef -n $npools -m 0 -a $cma.%%d $cma.%%d >> $IOASSIGN
+
+cat $IOASSIGN
+
+#=======================================================================
+# In case of $ODB_IO_METHOD=4, consider only non-BUFR related tables
+#=======================================================================
+
+tables="* except /bufr/"
+export ODB_CONSIDER_TABLES="$tables"
+
+#=======================================================================
+#   Run ODB to ECMA/ECMASCR conversion
+#=======================================================================
+
+pwd
+ls -ltr
+
+rc=0
+run_parallel ${BINS}/to_ecma.x $cma || rc=$?
+
+[[ $rc -eq 0 ]] || exit $rc
+
+pwd
+ls -ltr ${cma}.*
+
+#=======================================================================
+#   Get them back into concatenated file and/or into $WDIR directory
+#=======================================================================
+
+if [[ $concat -eq 1 ]] ; then
+  n=0
+  for f in ${cma}.*
+  do
+    n=$((n+=1))
+  done  
+  file=$WDIR/${cma}_cat.fb
+  echo "Creating '$file' ..."
+  mr2d_create -v $iodef -i $cma -o $file -n $n
+  rm -f ${cma}.*
+fi
+
+cd $WDIR
+pwd
+ls -ltr ${cma}*
+
+cat $tracefile_prefix.* 2>/dev/null || true
+
+exit $rc

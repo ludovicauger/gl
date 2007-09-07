@@ -1,0 +1,11 @@
+F90=xlf90_r
+LOADER=xlC_r
+F90FLAGS= -O3 -qstrict -g -qnolm -qarch=pwr3 -qmaxmem=8192 -qflttrap=overflow:zerodivide:invalid:enable -qsuffix=cpp=F90
+F90FLAGS=  -WF,-DRS6K -qextname -qsuffix=cpp=F90 -qarch=pwr3 -g
+##EMOSLIB=/home/ma/emos/lib/rs6000/${EMOS_CYCLE}/libemos.R32.D64.I32.a
+IBMLIB= -L /vol/rdx_dir/rs6000/lib/25r3  -lessl
+MAGLIB=-L/usr/local/apps/Magics/exp/lib -lmagics -lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90
+MAGLIB= -L/usr/local/apps/Magics/exp/lib -lmagics -lMvDevices -lgd -lpng -ljpeg -lz -lfreetype -lxlf90 -L/home/ma/emos/lib/rs6000/000160 -lemos_underscore.R32.D64.I32
+
+ECLIB= -L/usr/local/lib/eclib -lec_FORTRAN_WITH_UNDERSCORE.R64.D64.I32
+EMOSLIB=-L/home/ma/emos/lib/rs6000/000160 -lemos_underscore.R64.D64.I32

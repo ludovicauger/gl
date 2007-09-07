@@ -1,0 +1,109 @@
+:
+#packodb        version:  20040107
+set -euxv
+
+#=======================================================================
+#
+#     Script packodb
+#     --------------    
+#                         
+#     Purpose     : Packs (gzips) given ODB datafiles to save space
+#     -------       There is NO loss in accuracy
+#                               
+#     Usage       : packodb -i dbname
+#     -----                    
+#                                            
+#     Parameters  : -i dbname - packs database <dbname> ; no defaults
+#     ----------    
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  -i dbname"
+
+dbname=""
+errflg=0
+
+while getopts i:  option
+do
+  case $option in
+    i) dbname=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+[[ "$dbname" != "" ]] || errflg=2
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+#=======================================================================
+# Begin processing ...
+#=======================================================================
+
+cd $WDIR || exit 1
+
+dbdirs=$(ls -pd -C1 ${dbname} | grep '/' || :)
+dbname=$(echo "$dbname" | perl -pe 's/\..*//')
+
+set +xv
+
+for d in $dbdirs
+do
+  cd $WDIR/$d
+
+  ddfile=$dbname.dd
+  if [[ -s $ddfile ]] ; then
+    #-- total no. of pools from DD-file
+    npools=$(head -5 $ddfile | tail -1)
+
+    echo "$(date): Packing $dbname under $(pwd) ..."
+
+    #-- Remove empty dirs (due to $ODB_IO_METHOD=4)
+    find . -name '[0-9]*' -type d -print | xargs rmdir 2>/dev/null || :
+
+    subdirs=$(find . -name '[0-9]*' -type d -print | awk -F/ '{print $2}' | sort -nu)
+    for s in $subdirs
+    do
+      cd $WDIR/$d/$s
+      echo "  $(date): Processing poolno#$s out of $npools pools..."
+      tables=$(find . -name '[a-z]*' -type f -print | awk -F/ '{print $2}' | sort -u |\
+               egrep -v '\.gz$' || :)
+      if [[ "$tables" != "" ]] ; then
+        [[ $s -ne 1 ]] || {
+          echo "=== File sizes before packing: (poolno#$s)"
+          pwd; ls -l $tables 2>/dev/null || :
+        }
+        if [[ $s -eq 1 ]] ; then
+          verb=-v
+        else
+          verb=""
+        fi
+        gzip -f -1 $verb $tables || exit 1
+      fi
+      [[ $s -ne 1 ]] || {
+        echo "=== File sizes after packing: (poolno#$s)"
+        pwd; ls -l *.gz 2>/dev/null || :
+      }
+      cd $WDIR/$d
+    done
+   
+    #-- Now re-create IOASSIGN file(s) that are up to date with gzipped files
+    create_ioassign -l $dbname -d $WDIR/$d -n $npools
+
+    #-- Re-create $WDIR/$d/$dbname.flist -file
+    create_flist -l $dbname -d $WDIR/$d &
+  fi # if [[ -s $ddfile ]]
+done
+wait
+date
+
+#=======================================================================
+
+exit

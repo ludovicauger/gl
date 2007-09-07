@@ -426,10 +426,6 @@ NUNDEFLD=-99999999
 
 CALL SUDEFO_GFLATTR
 
-! k.y.: end of parts 1.1.2a and 1.1.2b which should pe put in a specific routine
-!        (SUDEFO_GFLATTR) in the future (planned for CY32T1).
-! =============================================================================
-
 !        1.1.3 Read NAMFPC.
 
 NFPCLI=0
@@ -593,22 +589,6 @@ READ(NULNAM,NAMGFL)
 !        1.2.2  Some consistency checks for GFL attributes.
 
 CALL SUCTRL_GFLATTR
-
-!        1.2.3  Some consistency checks and resettings for dimensioning variables.
-
-! * Attribute LGP for CPF and SPF:
-
-IF (.NOT.LECMWF .AND. (NCONF == 1 .OR. NCONF == 801 .OR. NCONF == 701 &
-   & .OR. NCONF == 401 .OR. NCONF == 501 &
-   & .OR. NCONF == 601 .OR. NCONF == 131) .AND. LMPHYS) THEN
-
-  IF(LRRGUST) THEN
-    YCPF_NL%LGP=.TRUE.
-    YSPF_NL%LGP=.TRUE.
-  ELSEIF((LNEBN.OR.LNEBR).AND.(.NOT.LRRGUST)) THEN
-    YCPF_NL%LGP=.TRUE.
-  ENDIF
-ENDIF
 
 !        1.2.3  Some consistency checks and resettings for dimensioning variables.
 
@@ -1082,9 +1062,6 @@ ENDIF
 
 NGEMS=NGHG+NGRG+NAERO+NTRAC
 
-! k.y.: does the calculation of NGEMS require the inclusion of NGFL_FORC
-!       and NGFL_EZDIAG?
-NGEMS=NGHG+NGRG+NAERO+NTRAC
 CALL GSTATS(1934,1)
 
 !     ------------------------------------------------------------------

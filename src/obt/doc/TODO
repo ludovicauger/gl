@@ -1,0 +1,20 @@
+
+ Here are things that still need to be implemented in obstat, roughly in
+decreasing order of importance. See also Roger Saunders' wish-list.
+
+                           Francois Bouttier ECMWF Aug 98 - updated Mar 99
+--------------------------------------------------------------------------
+ * support OI feedback files, notably ERA-15
+ * implement timeseries plots
+ * move BUFR code dependencies to external tables
+ * clean pressure fudging previously used to reproduce rmsstat (loldrms)
+ * clean treatment of wind as a vector
+ * speed-up using obs type exclusion from bufr parsing
+ * speed-up array searches using hash-tables esp. updhard, updsoft, buxtract
+ * specific stats for booleans
+ * logarithmic obs number plot
+ * replace Magics by direct Postscript generation
+ * replace BUFR calls by interface with CMA/ODB/obsproc
+ * implement wave & surface analysis obs
+ * implement Hollingsworth-Loennberg diagnostics
+ * plot on common data from 2 expvers (hard !)

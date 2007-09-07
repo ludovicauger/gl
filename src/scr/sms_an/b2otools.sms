@@ -1,0 +1,80 @@
+%manual
+NAME
+
+  b2otools - Build bufr2odb/odb2bufr tools
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Build bufr2odb/odb2bufr tools
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+
+# On ERA40 second workstation run, reset compiler variables
+
+if [[ $HOST = $WSHOST ]] ; then
+  FRT=f90
+  CC=cc
+fi
+
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/create_static_stubb  <<\_eof_create_static_stubb
+%include <create_static_stubb>
+_eof_create_static_stubb
+
+cat  >$TMPDIR/mkabs_b2otools  <<\_eof_mkabs_b2otools
+%include <mkabs_b2otools>
+_eof_mkabs_b2otools
+
+cat  >$TMPDIR/newodb  <<\_eof_newodb
+%include <newodb>
+_eof_newodb
+
+cat  >$TMPDIR/odbcomp  <<\_eof_odbcomp
+%include <odbcomp>
+_eof_odbcomp
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Build ODB tools
+#========================================================================
+
+mkabs_b2otools
+
+%include <endt.h>
+%include <step2.h>

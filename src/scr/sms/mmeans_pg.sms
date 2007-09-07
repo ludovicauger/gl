@@ -1,0 +1,45 @@
+%manual
+  - produces monthly means of the current experiment 
+  - saves the results to FSMOM/${EXPVER}${BASETIME}_${MONTH}
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR  Nils Wedi 20/03/97
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#==========================================================================
+
+cat > ./mmeans_pg << \++end++
+%include <mmeans_pg>
+++end++
+
+cat > ./ifsnam << \++end++
+%include <ifsnam>
+++end++
+
+chmod u+x mmeans_pg
+
+ropt=
+[ $IFRF = yes ] && ropt="-r $BRF"
+if [ $SNUM = s4 ] ; then 
+  ens_opt="-e $EPSNENS"
+  stream=ef
+else
+  stream=da
+fi
+
+if [ "$LRPLP" != "no" ] ; then
+  mmeans_pg -t $ARCHTYPE -s $stream -d %FCLENGTH% \
+            -f $PPFRQ $ropt $ens_opt
+fi
+
+%include <endt.h>

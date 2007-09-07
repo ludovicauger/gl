@@ -1,0 +1,103 @@
+:
+#change_iomap       version:  20030930
+set -euxv
+
+#=======================================================================
+#
+#     Script change_iomap
+#     -------------------
+#                         
+#     Purpose     : To change I/O-method from 4 to 1 for easier
+#     -------       (less memory demanding) postprocessing
+#                               
+#     Usage       : change_iomap
+#     -----                    
+#                                            
+#     Parameters  : none at the moment
+#     ----------    
+#
+#     Externals :  hcat command (an ODB tool)
+#     ---------
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0"
+
+#=======================================================================
+# change_iomap
+#=======================================================================
+
+set +x
+
+cd $WDIR
+
+db=ECMA
+
+export ODB_WRITE_EMPTY_FILES=${ODB_WRITE_EMPTY_FILES:=0}
+if [[ $ODB_WRITE_EMPTY_FILES -eq 0 ]] ; then
+  zopt="-Z"
+else
+  zopt="-z"
+fi
+
+thisdir=$(pwd)
+for d in CCMA $db $db.*
+do
+  cd $thisdir
+
+  dbname=$(echo $d | sed 's/\..*//')
+  ddfile=$d/$dbname.dd
+
+  # Check that current I/O-method is still 4
+  io_method=$ODB_IO_METHOD
+  if [[ -s $ddfile ]] ; then
+    iom=$(head -1 $ddfile | awk 'BEGIN {n=0;} {if (NF >= 3) n=$3;} END {print $n;}')
+    [[ $iom -eq 0 ]] || io_method=$iom
+  fi
+
+  if [[ -s $ddfile ]] && [[ $io_method -eq 4 ]] ; then
+    cd $d
+    ddfile=$dbname.dd
+    echo "Processing database '$dbname' under $(pwd) ..."
+
+    # Get number of pools
+    npools=$(head -5 $ddfile | tail -1)
+
+    # Change I/O-method to #1 in DD-file
+    awk '{if (NR==1) { $3=1; } print $0; }' $ddfile > $ddfile.new
+    cp $ddfile $ddfile.old
+    mv $ddfile.new $ddfile
+
+    # Scan through all the data files and re-create them in I/O-method#1 -space
+    newdir=tmpdir.$$
+    rm -rf $newdir
+    if [[ -s IOASSIGN ]] ; then
+      export IOASSIGN=$(pwd)/IOASSIGN
+    else
+      export IOASSIGN=/dev/null
+    fi
+    tables=$(find [0-9]* -type f -print | xargs -n1 basename | sort -u | egrep -v '\.')
+    for ff in $tables
+    do
+      tbl=$(echo $ff | sed 's/\..*//')
+      if [[ "$IOASSIGN" = "/dev/null" ]] ; then
+        echo "Processing file(s) %%d/$ff ..."
+        $BINS/hcat -s -v -i %%d/$ff -o $newdir/%%d/$tbl -n $npools $zopt
+      else
+        echo "Processing file(s) $dbname.$tbl.%%d ..."
+        export ODB_DATAPATH_$dbname=$(pwd)
+        $BINS/hcat -s -v -i $dbname.$tbl.%%d -o $newdir/%%d/$tbl -n $npools $zopt
+      fi
+      rm -f [0-9]*/$ff [0-9]*/$tbl
+      unset ODB_DATAPATH_$dbname
+    done
+    rmdir [0-9]* 2>/dev/null || :
+    if [[ -d $newdir ]] ; then
+      mv $newdir/* . || :
+    fi
+    rm -rf $newdir
+  fi
+done
+
+exit 0

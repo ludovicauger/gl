@@ -1,0 +1,115 @@
+:
+set -aex
+
+##########################################
+#
+# Plot obstat timeseries
+#
+##########################################
+
+function plot {
+
+set -aex
+
+# Loop over what we found
+
+for FILE in $( cat found_list ) ; do
+
+   PARM=$( echo $FILE | sed 's/:/ /g' )
+
+    if [ $4 = T ] ; then
+       OBS=$( echo $PARM | awk '{print $1}' )
+       LEV=$( echo $PARM | awk '{print $2}' )
+      AREA=$( echo $PARM | awk '{print $3}' )
+    else
+       OBS=$( echo $PARM | awk '{print $1}' )
+       LEV=""
+      AREA=$( echo $PARM | awk '{print $2}' )
+    fi
+
+cat > timeseries.nam << EOF
+&namtsplot
+DATADIR='.',
+obstype='$OBS',
+plev='$LEV',
+reg='$AREA',
+idate='$1',
+fdate='$2',
+lsat=$3,
+screen_stat=$5,
+/
+EOF
+
+
+   obstat_timeseries || exit
+
+done
+
+}
+
+##########################################
+
+
+if [ $3 = air ] ; then
+
+   #
+   # UPPER AIR
+   #
+
+   OBTIME_CONV=$ERAPRODUCTS/$EXPVER/obtime_conv
+   CHECK_DIR $OBTIME_CONV
+
+   rm -f found_list
+   obstat2timeplot.pl -p TEMP:PILOT:AIREP:SATOB -s 1 -e $EXPVER -d $OBTIMEDIR -f 5 -l 850.0:500.0:400.0:200.0:50.0
+   plot $1 $2 F T F
+   mv *.ps  $OBTIME_CONV/.
+
+elif [ $3 = surf ] ; then
+
+   #
+   # Surface
+   #
+
+   OBTIME_CONV=$ERAPRODUCTS/$EXPVER/obtime_conv
+   CHECK_DIR $OBTIME_CONV
+
+   rm -f found_list
+   obstat2timeplot.pl -p SYNO:DRIBU -s 2 -e $EXPVER -d $OBTIMEDIR -u total 
+   plot $1 $2 F F F
+   mv *.ps  $OBTIME_CONV/.
+
+elif [ $3 = sat ] ; then
+
+   #
+   # Satellite
+   #
+
+   OBTIME_SAT=$ERAPRODUCTS/$EXPVER/obtime_sat
+   CHECK_DIR $OBTIME_SAT
+   
+   rm -f found_list $OBTIME_SAT/found_list_tovs
+   obstat2timeplot.pl -p TOVS:SSMI -s 1 -e $EXPVER -d $OBTIMEDIR -f 5 
+   if [ -s found_list ] ; then
+      cp found_list $OBTIME_SAT/found_list_tovs 
+      plot $1 $2 T T F
+      mv *.ps  $OBTIME_SAT/.
+   fi
+
+elif [ $3 = usage ] ; then
+
+   #
+   # observation usage
+   #
+
+   OBTIME_USAGE=$ERAPRODUCTS/$EXPVER/obtime_usage
+   CHECK_DIR $OBTIME_USAGE
+
+   rm -f found_list $OBTIME_USAGE/found_list_usage
+   obstat2timeplot.pl -s 3 -e $EXPVER -d $OBTIMEDIR -f 2 -u number -h sep
+   cp found_list $OBTIME_USAGE/found_list_usage 
+   plot $1 $2 F F T
+   mv *.ps  $OBTIME_USAGE/.
+
+else 
+   echo No such option $3
+fi

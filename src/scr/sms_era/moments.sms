@@ -1,0 +1,39 @@
+%manual
+DESCRIPTION
+
+  moments_$mode - Calculate moments
+
+DEPENDS ON
+
+  monthly_mean/monthlyMean_$mode
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/moments  <<\_eof_moments
+%include <moments>
+_eof_moments
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Calculate moments
+#            mode = ml  - model level fields
+#            mode = pl  - pressure level fields
+#            mode = sfc - surface fields
+#========================================================================
+
+#moments -m %mode%
+
+%include <endt.h>

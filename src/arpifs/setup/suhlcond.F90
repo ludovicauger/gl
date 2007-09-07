@@ -172,15 +172,15 @@ implicit none
 !     ----------------------------------------------------------------
 !     Do print-out
 !
-!       write(KULOUT,600)
-!       write(KULOUT,605) topeq0,tphalf,podpmx,todpmx
+!    	write(KULOUT,600)
+!   	write(KULOUT,605) topeq0,tphalf,podpmx,todpmx
 !       write(KULOUT,615)
 
        	do 60 i10 = 1,47,3
           it = 1 - i10
           i = 1 + (i10-1) * 10
-          xpt1mp = prbice(i)*(1._JPRB -prbice(i))
-!         write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
+      	  xpt1mp = prbice(i)*(1._JPRB -prbice(i))
+!    	  write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
 !    &    hmroft(i),xpt1mp
    60 	continue
 

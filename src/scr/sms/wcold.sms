@@ -1,0 +1,63 @@
+%manual
+NAME
+
+ wcold - run a wave model cold start to create inital data
+         for the first analysis cycle
+
+DEPENDS ON
+
+  inidata (or any future task which will solely prepare the wave model run) 
+
+DESCRIPTION
+
+  run wave_clsta
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  Under construction
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >run_parallel <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x run_parallel
+
+cat  >$TMPDIR/wave_cldsta <<\_eof_wave_cldsta
+%include <wave_cldsta>
+_eof_wave_cldsta
+
+cat  >$TMPDIR/wave_runcold <<\_eof_wave_runcold
+%include <wave_runcold>
+_eof_wave_runcold
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+# start wave model cold start
+#========================================================================
+
+cd $WDIR
+
+if [ "$INIWAVE" = "yes" ] ; then
+  echo "!!! wave model restart files should already be online !!!"
+else
+  wave_cldsta
+fi
+
+
+%include <endt.h>

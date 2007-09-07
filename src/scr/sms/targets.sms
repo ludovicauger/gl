@@ -1,0 +1,189 @@
+%manual
+
+  targets - create target areas for SV targeting
+
+%end
+
+%include <qsub.h>
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+cat  > $TMPDIR/tctrackbb  <<\_eof_tctrackbb
+%include <tctrackbb>
+_eof_tctrackbb
+
+chmod u+x $TMPDIR/*
+
+#
+# get bounding boxes from previous ensemble
+#
+if [[ ${EPSTCBB:=0} -eq 1 ]]; then
+  tctrackbb
+  [[ $CLASS != od ]]  &&  PUT tc_bb
+fi
+
+YYYYMM=`echo ${BASETIME} | cut -c 1-6`
+DDHH=`echo ${BASETIME} | cut -c 7-10`
+
+BASETIME_M6=$(newdate $BASETIME -6)
+YYYYMM_M6=`echo ${BASETIME_M6} | cut -c 1-6`
+DDHH_M6=`  echo ${BASETIME_M6} | cut -c 7-10`
+
+#
+# OD assumes Early Delivery Suite
+#
+if [[ $CLASS = od ]] ; then
+  DA_STORMDIR=$TROOT/$EXPVER/$BASETIME/an
+  DCDA_STORMDIR=$TROOT/DCDA/$EXPVER/$BASETIME_M6/an
+  #
+  #  DA storm file, nominal time -3h to +3h
+  #
+  if [[ -r ${DA_STORMDIR}/storm ]] ; then
+    cp ${DA_STORMDIR}/storm BUFRFILE1
+  else
+    # try backup machine, then ECFS
+    ecrcp $SCHOST_BKUP:${DA_STORMDIR}/storm BUFRFILE1  || \
+    ecp -o ec:$FSOROOT/0001/$YYYYMM/$DDHH/storm BUFRFILE1 || \
+    exit 1
+  fi
+  #
+  #  DCDA storm file, nominal time -9h to -3h
+  #
+  if [[ -r ${DCDA_STORMDIR}/storm ]] ; then
+    cp ${DCDA_STORMDIR}/storm BUFRFILE2
+  else
+    # try backup machine, then ECFS
+    ecrcp $SCHOST_BKUP:${DCDA_STORMDIR}/storm BUFRFILE2  || \
+    ecp -o ec:$FSOROOT/DCDA/0001/${YYYYMM_M6}/${DDHH_M6}/storm BUFRFILE2  || \
+    exit 1
+  fi
+  cat BUFRFILE1 BUFRFILE2 > BUFRFILE  
+  #
+  # save BUFRFILE somewhere for TC tracking, TBD
+  #
+  cp BUFRFILE $WDIR/sv_storm.bufr
+fi
+
+
+if [[ $CLASS = rd ]] ; then
+  #
+  # 1) Early Delivery Suite
+  #
+  if [[  $BASETIME -ge 2004062912 ]] ; then
+    #
+    #  DA storm file, nominal time -3h to +3h
+    #
+    ecp -o ec:$FSOROOT/0001/$YYYYMM/$DDHH/storm BUFRFILE1
+    #
+    #  DCDA storm file, nominal time -9h to -3h
+    #
+    ecp -o ec:$FSOROOT/DCDA/0001/${YYYYMM_M6}/${DDHH_M6}/storm BUFRFILE2
+    cat BUFRFILE1 BUFRFILE2 > BUFRFILE
+    ecp -o BUFRFILE ec:$FSDIR/sv_storm.bufr || exit 1
+
+  #
+  # 2) storm messages in BUFR available
+  #
+  elif [[ $BASETIME -gt 2001070300 ]] ; then
+    ecp -o ec:$FSOROOT/0001/$YYYYMM/$DDHH/storm BUFRFILE
+    ecp -o BUFRFILE ec:$FSDIR/sv_storm.bufr || exit 1
+
+  #
+  # 3) ASCII storm messages since 1980
+  #
+  else
+    ecp -o ec:/nec/TSTORM/storm_list.${YYYYMM} storm_list.${YYYYMM}
+    tar xvf storm_list.${YYYYMM}
+    cp storm_list.${YYYYMM}${DDHH} ts_list
+    \rm storm_list*
+    if [ -s ts_list ] ; then
+      numrep=1
+    else
+      numrep=0
+    fi
+  fi
+fi
+
+if [[ -s BUFRFILE ]] ; then
+  bufr_nt1 -i BUFRFILE -o BUFRFILE_SPLIT
+  # creates ts_list
+  bufrpr.exe
+  numrep=1
+  [[ $CLASS != od ]]  &&  PUT ts_list
+else
+  numrep=0
+fi
+
+#
+# creates target_areas, uses file ts_list
+#
+if [[ $EPSTCBB -eq 1 ]]; then
+  find_target_area -i $numrep -b tc_bb \
+    -c ${SVTCCAT:-1} -l ${SVTCLATLIMIT:-40} -n ${SVTCNREG:-6} -x
+else
+  find_target_area -i $numrep
+fi
+
+[[ $CLASS != od ]]  &&  PUT target_areas
+
+split -1 target_areas target
+arealist=`cat target_areas`
+jsv=0
+
+#clean up old data
+/bin/rm -f $WDIR/target${EXPVER}${BASETIME}?
+
+set -A letters a b c d e f g h i
+
+for TARGET in $arealist; do
+  jj=$jsv
+  jsv=$((jsv + 1))
+  mv targeta${letters[$jj]} $WDIR/target${EXPVER}${BASETIME}$jsv
+done
+
+#signal missing target areas to sms
+missing=""
+while [[ $jsv -lt 6 ]] ; do 
+  jsv=$((jsv + 1))
+  missing="$missing $jsv"
+done
+
+sms_prog=%SMS_PROG%
+
+cdp << EOF
+
+define ERROR {
+  if(rc==0) then exit 1
+  endif
+}
+
+set SMS_PROG $sms_prog
+login %SMSNODE% %USER% 1 ; ERROR
+suites -s %SUITE%
+loop task ( $missing ) do
+  force complete /%SUITE%/%FAMILY%/sv\$task ; ERROR
+endloop
+exit
+
+EOF
+
+if [[ $CLASS = od ]] ; then
+  smsevent sv
+  if [[ "%SAVE_ECFS:true%" = "true" ]] ; then
+    ecp BUFRFILE  ec:$FSBASE/$DHSTIME/sv_storm.bufr
+    if [[ -s BUFRFILE ]] ; then
+      ecp ts_list ec:$FSBASE/$DHSTIME/ts_list
+    fi
+    ecp target_areas ec:$FSBASE/$DHSTIME/target_areas
+    if [[ $EPSTCBB -eq 1 ]]; then
+      ecp tc_bb ec:$FSBASE/$DHSTIME/tc_bb
+    fi
+  fi
+fi
+
+%include <endt.h>
+%include <step2.h>

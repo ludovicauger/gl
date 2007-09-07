@@ -1,0 +1,49 @@
+%manual
+Operational Daily Analysis and First Guess Archiving.
+Model levels
+
+%include <marsman.h>
+%end
+%include <qsub.h>
+# QSUB -lT 320
+# QSUB -lt 300
+# QSUB -lM 200Mb
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <mars.h>
+%include <tmpdir.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/anwave  <<\_eof_anwave
+%include <anwave>
+_eof_anwave
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Archive wave fields
+#========================================================================
+
+anwave
+
+%include <endt.h>
+%include <step2.h>

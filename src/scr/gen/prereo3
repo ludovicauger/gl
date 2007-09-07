@@ -1,0 +1,193 @@
+:
+#prereo3        version:  20040715
+set -euxv
+
+#=======================================================================
+#
+#     Script prereo3
+#     --------------    
+#                         
+#     Purpose     : Preprocess ozone satellite data 
+#     -------              
+#                               
+#     Usage       : prereo3
+#     -----                    
+#                                            
+#     Parameters  : none
+#     ---------- 
+#
+#     Externals   : reo3_prescreen : do basic screening and thinning of
+#     ---------                      ozone satellite data
+#                                                                
+#=======================================================================
+set +v 
+
+#=======================================================================
+#   Remove any files left by a previous run
+#=======================================================================
+
+rm  -f  $WDIR/REO3IO*
+
+
+#=======================================================================
+# pre-screening control parameters
+# --------------------------------
+#
+# The following parameters control the pre-screening of ozone        
+# satellite data. Checks on location (lat/lon) and time (hour/min/sec)
+# of observation are done. Optionally,
+# a thinning is performed (selection of one valid data point per thinning box).
+#
+# INPUT file :            example
+#   file_in              BUFR input file
+#   file_out             BUFR output file (screened observations)
+#   nsat                 Number of satellites in input file
+#   isat(1:nsat)         Satellites identifications in input file
+#   isensor(1:nsat)      Sensor identifications in input file
+#   thinbox(1:nsat)      > 0.  : thinning box size in degrees
+#                        = -1. : no thinning, keep all valid data
+#                        = -9. : delete all data from this satellite
+#=======================================================================
+
+#=======================================================================
+# Define possible satellite and sensor IDs
+#=======================================================================
+
+#Satellite IDs
+#-------------
+adeos=120
+ep=782
+envisat=060
+ers2=002
+meteor3=321
+nimbus7=767
+noaa9=201
+noaa11=203
+noaa14=205
+noaa16=207
+noaa17=208
+
+#Sensor IDs
+#----------
+gome=170
+gomos=172
+mipas=161
+mls=386
+sbuv=624
+scia=175
+toms=431
+
+#=======================================================================
+# Preparations
+#=======================================================================
+
+#grids for thinning
+#-----------------
+thinscia=1.
+thinsbuv=-1.
+thinmipas=-1.
+thingomos=-1.
+thingome=-1.
+
+cat  > reo3_prescreen_input  <<EOF
+bufr_reo3.full
+bufr_reo3.screened
+8
+$ers2     $envisat  $envisat   $envisat   $noaa11   $noaa14   $noaa16   $noaa17
+$gome     $scia     $mipas     $gomos     $sbuv     $sbuv     $sbuv     $sbuv
+$thingome $thinscia $thinmipas $thingomos $thinsbuv $thinsbuv $thinsbuv $thinsbuv
+EOF
+
+#=======================================================================
+#   Loop over 6 hour time slots
+#=======================================================================
+
+obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+obs_start=$(( obs_end-PERIOD_4D ))
+
+half_period=$(( PERIOD / 2 ))
+slots_end=$half_period
+slots_start=$(( -half_period ))
+
+no6htsl=1
+while [[ $obs_end -gt $slots_end ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_end=$(( slots_end + PERIOD ))
+done
+
+while [[ $obs_start -lt $slots_start ]] ; do
+  no6htsl=$(( no6htsl + 1 ))
+  slots_start=$(( slots_start - PERIOD ))
+done
+
+if [[ $no6htsl = 1 ]] ; then
+  hinc=0
+  yyyymmddhh=$BASETIME
+else
+  yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+  hinc=$(datediff -h $yyyymmddhh $BASETIME)
+fi
+
+i=1
+while [[ $i -le $no6htsl ]]
+do
+  wdir=$( NEWWDIR  $hinc )
+
+#=======================================================================
+#  Ozone BUFR Data
+#=======================================================================
+
+  if [[ -s $wdir/reo3 ]] ; then
+    if [[ $OBPATH = era40 ]] ; then         # No thinning for ERA-40 yet.
+      cp  $wdir/reo3  $WDIR/REO3IO0${i}
+    else
+ 
+# filter out KNMI SCIAMACHY data, so they can be thinned separately from 
+# ESA SCIAMACHY data
+
+      cat > filter_knmi <<EOF
+IDEN    1 60
+PRTP    1             11              1
+EOF
+
+#!!TEMPORARY  Take bufr_filter from $XBINS/filter instead of 
+#             ~emos/bin/${EMOS_CYCLE}/$ARCH
+#
+#     bufr_filter -r filter_knmi -i $wdir/reo3 -o reo3_scia11 -t reo3_rest
+      $XBINS/filter/bufr_filter -r filter_knmi -i $wdir/reo3  \
+                                -o reo3_scia11 -t reo3_rest
+
+# Thin KNMI SCIAMACHY data
+      cp  reo3_scia11  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_knmi 
+
+# Thin all other ozone data
+      cp  reo3_rest  bufr_reo3.full
+      run_parallel reo3_prescreen < reo3_prescreen_input
+      cp  bufr_reo3.screened bufr_reo3.screened_rest 
+
+# Cat screened ozone data together
+      cat bufr_reo3.screened_knmi bufr_reo3.screened_rest > $WDIR/REO3IO0${i}
+      rm -f bufr_reo3.* reo3_scia11 reo3_rest
+    fi
+  else
+    set +x
+    echo  '******************************************'
+    echo  '***                                    ***'
+    echo  '***     NO INPUT REO3 DATA             ***'
+    echo  '***                                    ***'
+    echo  '******************************************'
+    set -x
+  fi
+
+#=======================================================================
+#   End of loop over time slots
+#=======================================================================
+
+  i=$(( i+1 ))
+  yyyymmddhh=`newdate  $yyyymmddhh  $PERIOD`
+  hinc=$(( hinc + PERIOD ))
+done
+
+exit

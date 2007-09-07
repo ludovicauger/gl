@@ -1,0 +1,60 @@
+%manual
+DESCRIPTION
+
+  oasis - Build the absolutes for controlling coupled model run
+
+DEPENDS ON
+
+  setup
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+NOTE
+
+  At the moment we set up the libraries in this task, as well as build
+  the absolute.  One day OASIS will be in clearcase, in which case the
+  creation of the library might be moved to libsgi and links, to be
+  more compatible with the other IFS related projects.
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 200Mb 
+# QSUB -lV 50Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <ocean.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/mklib_cp  <<\_eof_mklib_cp
+%include <mklib_cp>
+_eof_mklib_cp
+
+cat  >$TMPDIR/mkabs_cp  <<\_eof_mkabs_cp
+%include <mkabs_cp>
+_eof_mkabs_cp
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Create the libraries and absolute for OASIS
+#========================================================================
+
+[[ $ARCH = FUJITSU ]]  &&  TMPDIR=$MRFSDIR
+cd $TMPDIR
+
+mklib_cp -c $OCCPVER
+
+mkabs_cp
+
+ls -l 
+
+%include <endt.h>

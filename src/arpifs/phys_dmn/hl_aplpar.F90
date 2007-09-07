@@ -1079,12 +1079,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON)
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
-REAL(KIND=JPRB) :: ZQI(KLON,KLEV)    ! corrected (for negative values) cloud ice
-REAL(KIND=JPRB) :: ZQL(KLON,KLEV)    ! corrected (for negative values) cloud liquid
-REAL(KIND=JPRB) :: ZMAN(0:KLEV), ZMAK(0:KLEV)
-REAL(KIND=JPRB) :: PFHPS(KLON)
-REAL(KIND=JPRB) :: PTENDPTKE(KLON,KLEV)
-
 !     ------------------------------------------------------------------
 
 !        ATTENTION SI KVCLIG < 7 LES CHAMPS SUIVANTS NE SONT

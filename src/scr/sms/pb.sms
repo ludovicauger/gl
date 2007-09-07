@@ -1,0 +1,303 @@
+%manual
+
+Description:  Met. Ops. Room Charts - Forecast Probabilities
+
+Related tasks:  mc/prob/rain, mc/prob/temp, mc/prob/wind
+
+Synopsis:
+
+  Use mars and magics program to produce plotfiles.
+  Script loops over forecast steps.
+
+CONSOLE
+
+  If no clue, call METAPS during morning.
+
+METAPS
+
+  Source - included in script
+ 
+  Output:      Plots
+  
+%end
+%include <qsub.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#==========================================================================
+#     Plot Forecast Probabilities
+#==========================================================================
+
+export YYYYMMDD=$(substring $BASETIME 1 8)
+
+cat > probpl.f << \EOF
+      PROGRAM PROBPL
+C
+C      PROGRAM TO PLOT FORECAST PROBABILITIES
+C
+      parameter(nlon=240,nlat=121,nlen=nlon*nlat)
+      parameter(ngrib=nlen,nbytes=4,ngbytes=ngrib*nbytes)
+      dimension field(nlon,nlat)
+      dimension ksec0(2),ksec1(100),ksec2(400),psec2(100),
+     1  ksec3(2),psec3(2),ksec4(50),kgrib(ngrib)
+      dimension rlist(5)
+      character*130 cline1
+      character*16  yfile
+      logical ltext
+      data ltext/.TRUE./
+      data rlist/5.0,35.0,65.0,95.0,125.0/
+      data yfile/'probs'/
+c
+c  -------------------------------------------------------------------
+c
+c            1.  Initialisation
+c           --------------------
+c
+  100 continue
+c
+c       1.1  Unit numbers
+c
+      call pbopen (iunm,yfile,'r',iret)
+      if(iret.ne.0) then
+           write (*,'("  unable to open file ",a," error= ",i5)')
+     x                   yfile,iret
+           call abort
+      endif
+c
+      dlon = 360./float(nlon)
+      dlat = 180./float(nlat-1)
+c
+c   ----------------------------------------------------------------
+c
+c                    2.  Plot fields
+c                   -----------------
+c
+  200 continue
+c
+c           2.1  Open MAGICS
+c
+      CALL POPEN
+C
+C           2.2  DEFINE PAGE SIZE, MAPPING PARAMETERS
+C
+      CALL PSETC('WORKSTATION_1','PS_COL_A3')
+      CALL PSETR('SUPER_PAGE_X_LENGTH',42.0)
+      CALL PSETR('SUPER_PAGE_Y_LENGTH',29.7)
+      CALL PSETC('PLOT_START','TOP')
+      CALL PSETC('PLOT_DIRECTION','HORIZONTAL')
+      CALL PSETR('PAGE_X_LENGTH',21.0)
+      CALL PSETR('PAGE_Y_LENGTH',9.9)
+      CALL PSETC('PAGE_FRAME','ON')
+      CALL PSETC('PAGE_ID_LINE','OFF')
+      CALL PSETC('SUBPAGE_MAP_PROJECTION','POLAR_STEREOGRAPHIC')
+      CALL PSETR('SUBPAGE_MAP_VERTICAL_LONGITUDE',0.0)
+      CALL PSETC('SUBPAGE_MAP_HEMISPHERE','NORTH')
+      CALL PSETR('SUBPAGE_LOWER_LEFT_LATITUDE',35.0)
+      CALL PSETR('SUBPAGE_LOWER_LEFT_LONGITUDE',-12.0)
+      CALL PSETR('SUBPAGE_UPPER_RIGHT_LATITUDE',52.0)
+      CALL PSETR('SUBPAGE_UPPER_RIGHT_LONGITUDE',67.0)
+      CALL PSETC('MAP_GRID_LINE_STYLE','DOT')
+      CALL PSETR('MAP_GRID_LATITUDE_INCREMENT',20.0)
+      CALL PSETR('MAP_GRID_LONGITUDE_INCREMENT',20.0)
+      CALL PSETC('MAP_LABEL','OFF')
+      CALL PSETC('MAP_GRID_COLOUR','BLACK')
+      CALL PSETC('MAP_COASTLINE_COLOUR','BLACK')
+      CALL PSETI('MAP_COASTLINE_THICKNESS',3)
+      CALL PSETC('TEXT_QUALITY','HIGH')
+      CALL PSETC('TEXT_COLOUR','BLACK')
+      CALL PSETC('TEXT_JUSTIFICATION','LEFT')
+C
+C          2.3  READ FIELDS
+C
+  230 continue
+      call pbgrib (iunm,kgrib,ngbytes,koutlen,iret)
+      if(iret.eq.-1) then
+           go to 270
+      elseif(iret.ne.0) then
+           go to 310
+      endif 
+      iflen=((koutlen-1)/nbytes)+1
+      call gribex (ksec0,ksec1,ksec2,psec2,ksec3,psec3,ksec4,
+     1             field,nlen,kgrib,iflen,kword,'D',iret)
+      if(iret.ne.0) then
+           write (*,'("  GRIBEX error ",i5)') iret
+           call abort
+      endif
+C
+C            2.4  PLOT BANNER TEXT AND SET CONTOURING OPTIONS
+C
+      IF(LTEXT) THEN
+         CALL PSETC ('GRIB_INPUT_TYPE','FILE')
+         CALL PSETC ('GRIB_INPUT_FILE_NAME','ops')
+         CALL PSETI ('GRIB_FIELD_POSITION',1)
+         CALL PGRIB
+         CALL PENQC ('TEXT_LINE_1',cline1)
+         CALL PSETC ('SUBPAGE_FRAME','OFF')
+         CALL PSETC ('TEXT_MODE','POSITIONAL')
+         CALL PSETC ('TEXT_BORDER','OFF')
+         CALL PSETR ('TEXT_BOX_X_POSITION',0.5)
+         CALL PSETR ('TEXT_BOX_Y_POSITION',3.5)
+         CALL PSETR ('TEXT_BOX_X_LENGTH',20.0)
+         CALL PSETR ('TEXT_BOX_Y_LENGTH',3.0)
+         CALL PSETI ('TEXT_LINE_COUNT',3)
+         CALL PSETC ('TEXT_LINE_1','ECMWF FORECAST PROBABILITIES')
+         CALL PSETC ('TEXT_LINE_2',cline1)
+         CALL PSETC ('TEXT_LINE_3',
+     X       'Contours at 5%%, 35%%, 65%%, 95%%')    
+         CALL PTEXT
+         CALL PNEW('PAGE')
+         CALL PRESET('TEXT_MODE')
+         CALL PSETC ('SUBPAGE_FRAME','ON')
+         CALL PSETR('PAGE_X_LENGTH',10.5)
+         LTEXT=.FALSE.
+      ENDIF   
+      CALL PSETC('CONTOUR_HILO','ON')
+      CALL PSETC('CONTOUR_HILO_TYPE','TEXT')
+      CALL PSETC('CONTOUR_HILO_QUALITY','HIGH')
+      CALL PSETR('CONTOUR_HILO_HEIGHT',0.2)
+      CALL PSETC('CONTOUR_HI_COLOUR','BLACK')
+      CALL PSETC('CONTOUR_LO_COLOUR','BLACK')
+      CALL PSETR('CONTOUR_HILO_MIN_VALUE',RLIST(1))
+      CALL PSETR('CONTOUR_LABEL_HEIGHT',0.15)
+      CALL PSETC('CONTOUR_LABEL_COLOUR','BLACK')
+      CALL PSETI('CONTOUR_LABEL_FREQUENCY',1)
+      CALL PSETC('CONTOUR_LABEL_QUALITY','HIGH')
+      CALL PSETC('CONTOUR_HIGHLIGHT','OFF')
+      CALL PSETC('CONTOUR_LINE_STYLE','SOLID')
+      CALL PSETC('CONTOUR_LINE_COLOUR','BLACK')
+      CALL PSETC('CONTOUR_LEVEL_SELECTION_TYPE','LEVEL_LIST')
+      CALL PSET1R('CONTOUR_LEVEL_LIST',RLIST,5)
+      CALL PSETR('CONTOUR_REFERENCE_LEVEL',RLIST(1))
+      CALL PSETC('CONTOUR_SHADE','ON')
+      CALL PSETR('CONTOUR_SHADE_MIN_LEVEL',RLIST(1))
+      CALL PSETR('CONTOUR_SHADE_MAX_LEVEL',RLIST(5))
+      CALL PSETR('CONTOUR_SHADE_MIN_LEVEL_DENSITY',200.0)
+      CALL PSETR('CONTOUR_SHADE_MAX_LEVEL_DENSITY',550.0)
+      CALL PSETC('CONTOUR_SHADE_METHOD','AREA_FILL')
+      call psetc('input_field_organization','REGULAR')
+      call psetr('input_field_initial_longitude',0.)
+      call psetr('input_field_initial_latitude',90.)
+      call psetr('input_field_longitude_step',dlon)
+      call psetr('input_field_latitude_step',-dlat)
+      call pset2r('input_field',field,nlon,nlat)
+C
+C           2.5  GENERATE SHADING
+C      
+      ipar=ksec1(6)
+      itind=ksec1(45)
+      ilt=ksec1(46)
+      iut=ksec1(47)
+      if(ipar.eq.228) then
+           CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','YELLOW')
+           CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','BLUE_GREEN')
+           CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','ANTI_CLOCKWISE')
+      elseif(itind.eq.1) then
+           CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','YELLOW')
+           CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','RED')
+           CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','CLOCKWISE')
+      else     
+           CALL PSETC('CONTOUR_SHADE_MIN_LEVEL_COLOUR','CYAN')
+           CALL PSETC('CONTOUR_SHADE_MAX_LEVEL_COLOUR','BLUE_PURPLE')
+           CALL PSETC('CONTOUR_SHADE_COLOUR_DIRECTION','ANTI_CLOCKWISE')
+      endif     
+      CALL PCONT
+C
+C           2.6  GENERATE TEXT 
+C
+      if(ipar.eq.130) then
+           CALL PSETC('TEXT_CHARACTER_1','850hPa Temperature Anomaly')
+           CALL PSETC('TEXT_CHARACTER_3',' K')
+      elseif(ipar.eq.165) then
+           CALL PSETC('TEXT_CHARACTER_1','10m Wind Speed')
+           CALL PSETC('TEXT_CHARACTER_3',' m/s')
+      elseif(ipar.eq.228) then
+           CALL PSETC('TEXT_CHARACTER_1','24hr Total Precipitation')
+           CALL PSETC('TEXT_CHARACTER_3',' mm')
+      endif
+      if(itind.eq.1) then
+           CALL PSETC('TEXT_CHARACTER_2',' greater than ')
+           CALL PSETI('TEXT_INTEGER_1',ilt)
+      elseif(itind.eq.2) then
+           CALL PSETC('TEXT_CHARACTER_2',' less than ')
+           CALL PSETI('TEXT_INTEGER_1',iut)
+      endif     
+      CALL PSETC('TEXT_MODE','TITLE')
+      CALL PSETC('TEXT_BORDER','OFF')
+      CALL PSETI('TEXT_LINE_COUNT',1)
+      CALL PSETC('TEXT_LINE_1',
+     X '@TEXT_CHARACTER_1@ @TEXT_CHARACTER_2@ @TEXT_INTEGER_1@ @TEXT_CHA
+     XRACTER_3@') 
+      CALL PTEXT
+      CALL PCOAST
+      CALL PNEW('PAGE')
+      GO TO 230
+C
+C          2.7  Close MAGICS
+C
+  270 CONTINUE    
+      CALL PCLOSE
+      call pbclose (iunm,iret)
+      go to 320
+c
+c   -------------------------------------------------------------------
+c
+c                 3.  Errors and Exit
+c                ---------------------
+c
+  300 continue
+c
+c          3.1  error conditions
+c
+  310 continue
+      write (*,'("  pbgrib error ",i5," on file ",a)') iret,yfile
+      call abort
+  320 continue
+      STOP
+      END
+EOF
+
+f90 -o probpl probpl.f $EMOSLIB $ECLIB $MAGLIB
+
+for step in 120 144 168 192 ; do
+  mars << EOF
+    RETRIEVE,
+      PARAM=T,LEVTYPE=PL,LEVELIST=850,REPRES=SH,
+      DATE=$YYYYMMDD,TIME=12,STEP=$step,
+      CLASS=OD,TYPE=FC,STREAM=DA,EXPVER=01,
+      TARGET="ops"
+    END
+EOF
+ 
+  mars << EOF
+    RETRIEVE,
+      PARAM=10SP,LEVTYPE=SFC,LEVELIST=OFF,REPRES=LL,
+      DATE=$YYYYMMDD,TIME=12,STEP=$step,PROBABILITY=1/2,
+      CLASS=$CLASS,TYPE=FP,STREAM=EF,EXPVER=$EXPVER,
+      FIELDSET="prob1",GRID=1.5/1.5
+    RETRIEVE,
+      PARAM=TPP,PROBABILITY=1/2/3/4,FIELDSET="prob2"
+    RETRIEVE,
+      PARAM=TAP,LEVTYPE=PL,LEVELIST=850,FIELDSET="prob3" 
+    WRITE,
+      FIELDSET="prob1",TARGET="probs"
+    WRITE,
+      FIELDSET="prob2",TARGET="probs"
+    WRITE,
+      FIELDSET="prob3",TARGET="probs"
+    END
+EOF
+
+  ./probpl > probpl.l || { cat probpl.l ; exit 1 ; }
+  cat probpl.l || true
+
+  mv ps pb${step}.ps
+  PUT pb${step}.ps
+  gksplot -f ps -c -d ps -p a3 -n -j ${EXPVER}${step} -u ${OWNER} pb${step}.ps
+  /bin/rm -f pb${step}.ps
+done
+
+%include <endt.h>

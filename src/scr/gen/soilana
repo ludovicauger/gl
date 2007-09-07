@@ -1,0 +1,313 @@
+:
+#soilana             version:  20040817
+set  -exv
+
+#=======================================================================
+#
+#     Script soilana
+#     --------------
+#
+#     Purpose     : Soil moisture analysis
+#     -------      
+#
+#     Usage       : soilana
+#     -----               
+#
+#     Parameters  : None
+#     ----------   
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#  Re Initialization needed for BC-project
+#=======================================================================
+
+if [[ $REINITIALIZE = true ]] ; then
+  expver=$REINIEXPVER
+  class=$REINICLASS
+  stream=$REINISTREAM
+  fclength=$REINIOFFSET
+else
+  expver=$EXPVER
+  class=$CLASS
+  stream=$STREAM
+  if [[ $(( PERIOD_4D - WINDOW_OFFSET_4D )) -gt $PERIOD ]] ; then
+    fclength=$PERIOD
+  else
+    fclength=$PERIOD_4D
+  fi
+fi
+
+if [[ $CLASS = od ]] ; then
+  cltype=1
+elif [[ $CLASS = e4 ]]; then
+  cltype=5
+else
+  cltype=$GRIBCLASS
+fi
+
+if [[ $STREAM = SCDA ]] ; then
+  nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
+else
+  nstream=1025
+fi
+
+#=======================================================================
+#   Fetch data for soil moisture analysis
+#=======================================================================
+
+start_fc=$( newdate $BASETIME -$fclength )
+datefc=$( echo $start_fc | cut -c1-8 )
+hourfc=$( echo $start_fc | cut -c9-10 )
+
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  time_slots=0
+  first_step=$((fclength+PERIOD))
+  hh=0
+  while [[ $hh -lt $((PERIOD_4D - WINDOW_LENGTH_4D + WINDOW_OFFSET_4D)) ]] ; do
+    time_slots=$((time_slots+1))
+    first_step=$((first_step-PERIOD))
+    hh=$((hh+PERIOD))
+  done
+
+  hh=$PERIOD
+  while [[ $hh -le $((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D)) ]] ; do
+    hh=$((hh+PERIOD))
+    time_slots=$((time_slots+1))
+  done
+else
+  time_slots=1
+  first_step=$PERIOD
+fi
+
+if [[ $REINITIALIZE = true ]] ; then
+  first_step=$(( first_step + REINIOFFSET - PERIOD_4D ))
+fi
+
+typeset -Z2 jj=01
+while [[ $jj -le $time_slots ]] ; do
+  stepfc=$(( first_step + PERIOD*(jj-1) ))
+  slot_time=$( newdate  $start_fc $stepfc )
+  datean=$( echo $slot_time | cut -c1-8 )
+  houran=$( echo $slot_time | cut -c9-10 )
+
+  mars  <<EOF
+    retrieve,
+      class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      type=fc,step=$stepfc,
+      repres=gg,levtype=ml,level=$LEVELS,
+      param=q,target="s_bgq${jj}".
+    retrieve,
+      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,
+      time=$houran,param=q,target="s_anq${jj}".
+    retrieve,
+      class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      type=fc,step=$stepfc,
+      repres=gg,levtype=sfc,level=off,
+      param=2t/2d,target="s_bg2${jj}".
+    retrieve,
+      type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,step=0,date=$datean,
+      time=$houran,param=2t/2d,target="s_an2${jj}".
+    retrieve,
+      levtype=sfc,level=off,
+      param=cvl/cvh/tvl/tvh/lsm/sd/z/2t/10u/10v/al,target="s_ana${jj}".
+    retrieve,
+      class=$class,expver=$expver,stream=$stream,date=$datefc,time=$hourfc,
+      type=fc,step=$stepfc,levtype=sfc,level=off,
+      param=lsp/cp/ssr,target="s_ana${jj}".
+    retrieve,
+      levtype=sfc,level=off,date=$datefc,time=$hourfc,
+      type=fc,step=$stepfc,
+      param=swvl1/swvl2/swvl3,target="s_bgw${jj}".
+    retrieve,
+      param=stl1/stl2/stl3/tsn,target="s_bgt${jj}".
+EOF
+
+  jj=$(( jj + 1 ))
+done
+
+#=======================================================================
+#   Construct namelist
+#
+#   NB  The namelist contains two parameters:
+#
+#             DCOE  - For a given 6 hour analysis cycle, the soil
+#                     water increments are, for each layer,
+#                     and for a snow-free veg=1 area
+#
+#                           swi=dcoe*(qan-qfg)
+#
+#                           [swi]=m3/m3  ;  [qan]=[qfg]=kg/kg
+#
+#                     A time scale of nudging can be derived, given
+#                     that we are applying a correction every analysis
+#                     cycle. If we integrate the root zone increments,
+#
+#                            SWI=swi*(d1+d2+d3)
+#
+#                            [SWI]=m of water in the root zone
+#
+#                     A 1 g/kg specific humidity increment will cause
+#                     dcoe/1000 m of water in an analysis cycle, and
+#                     and 4*dcoe/1000=dcoe/250 m of water per day.
+#                     So, with dcoe=2.77, a constant 1g/kg per analysis
+#                     cycle increment will give 0.0111 m of water in
+#                     one day, 33 cm of water in one month
+#
+#
+#             NTSL -  Number of time slots to deal with
+#
+#=======================================================================
+
+cat  >nam_sinc  <<EOF
+ &USOPT
+   DCOE=2.77,
+   NTSL=${time_slots},
+   L_OI=.true.,
+   L_ST=.true.,
+ /
+EOF
+
+#=======================================================================
+#   Soil moisture analysis
+#=======================================================================
+
+${BINS}/an/soilinc
+rm  -f  s_bgq* s_anq* s_bg2* s_an2* s_bgw* s_bgt* s_ana*
+
+#=======================================================================
+#   Write updated surface fields to fdb, but first tamper with the headers
+#=======================================================================
+
+jj=01
+while [[ $jj -le $time_slots ]] ; do
+  stepfc=$(( first_step + PERIOD*(jj-1) ))
+  slot_time=$( newdate  $start_fc $stepfc )
+  date=$( echo $slot_time | cut -c1-8 )
+  cent=$( echo $slot_time | cut -c1-2 )
+  year=$( echo $slot_time | cut -c3-4 )
+  month=$( echo $slot_time | cut -c5-6 )
+  day=$( echo $slot_time | cut -c7-8 )
+  hour=$( echo $slot_time | cut -c9-10 )
+
+  if [[ $year -eq 0 ]] ; then
+    year=100
+  else
+    cent=$((cent+1))
+  fi
+
+  cat >nam_chhea <<EOF
+ &USHEAD
+    IUSEC1(10)=$year,
+    IUSEC1(11)=$month,
+    IUSEC1(12)=$day,
+    IUSEC1(13)=$hour,
+    IUSEC1(16)=0,
+    IUSEC1(21)=$cent,
+    IUSEC1(38)=$cltype,
+    IUSEC1(39)=2,
+    IUSEC1(40)=$nstream,
+    IUSEC4(2)=16,
+    CNMEXP='$EXPVER',
+/
+EOF
+
+  modify_grib -i s_anw${jj} -o grib_out -n nam_chhea
+  makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
+  rm  -f grib_out
+
+  sstdir=$( dirname $WDIR )/an
+# put istl1 onto a target file first (otherwise short cutoff AN fails)
+
+  mars <<EOF
+   retrieve,
+    date=$datefc,time=$hourfc,param=istl1,
+    repres=gg,levtyp=sfc,level=off,
+    type=fc,step=$stepfc,class=$class,expver=$expver,stream=$stream,
+    target="istl1_sea"
+EOF
+
+  mars <<EOF
+   read,source="s_ant${jj}",param=stl2/stl3,
+    fieldset=stldeep
+   read,source="s_ant${jj}",param=stl1,fieldset=stl1_land  
+   read,source="s_ant${jj}",param=tsn,fieldset=tsn_land
+
+   retrieve,
+    date=$date,time=$hour,param=sst,
+    repres=gg,levtyp=sfc,level=off,
+    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,
+    fieldset=sst_sea_bm
+   retrieve,
+    date=$date,time=$hour,param=ci,
+    repres=gg,levtyp=sfc,level=off,
+    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,
+    fieldset=ci_sea_bm
+   compute,
+    fieldset=sst_sea,
+    formula="nobitmap(sst_sea_bm,273.16)"
+   compute,
+    fieldset=ci_sea,
+    formula="nobitmap(ci_sea_bm,0.0)"
+   read,
+    source="istl1_sea",
+    param=istl1,
+    fieldset=istl1_sea
+   compute,
+    fieldset=stl1_sea,
+    formula="sst_sea*(1.-ci_sea) + istl1_sea*(ci_sea)"
+
+   retrieve,
+    date=$date,time=$hour,step=0,param=lsm,
+    repres=gg,levtyp=sfc,level=off,
+    type=an,class=$CLASS,expver=$EXPVER,stream=$STREAM,
+    fieldset=lsm
+   compute,
+    fieldset=stl1,
+    formula="stl1_land*(lsm > 0.5) + stl1_sea*(lsm <= 0.5)"
+   write,fieldset=stl1,
+    target="grib_in"
+   write,fieldset=stldeep,
+    target="grib_in"
+   compute,
+    fieldset=tsn,
+    formula="tsn_land*(lsm > 0.5) + stl1_sea*(lsm <= 0.5)"
+   write,fieldset=tsn,
+    target="grib_in"
+EOF
+  modify_grib -i grib_in -o grib_out -n nam_chhea
+  makedb  -t an  -v $EXPVER  -c $CLASS  grib_out
+  rm  -f grib_out
+  
+#=======================================================================
+#   Force invariant fields back to climatology. Take the GRIB headers
+#   from the experiment data, which have the correct date and local
+#   definitions, but take the data values from climatology. Interpolate
+#   the monthly climatological albedo to the experiment time.
+#=======================================================================
+
+  mars  <<EOF
+    retrieve,
+      class=$CLASS,expver=$EXPVER,stream=$STREAM,
+      date=$date,time=$hour,step=0,
+      type=an,repres=gg,levtype=sfc,level=off,
+      param=z/lsm/sr/alb/sdor/isor/anor/slor/cvl/cvh/tvl/tvh/lsrh,
+      target="_inv_in".
+EOF
+
+  timeint  -d $slot_time  -c 174  -o alb_int  \
+           -i $DATA/climate/${RESOL}${GTYPE}/month_alb
+  cat  $DATA/climate/${RESOL}${GTYPE}/sfc  \
+       $DATA/climate/${RESOL}${GTYPE}/lsmoro  alb_int  > _climate
+
+  ${BINS}/an/forceinv
+
+  makedb  -t an  -v $EXPVER  -c $CLASS  _inv_out
+
+  jj=$(( jj + 1 ))
+done
+
+exit

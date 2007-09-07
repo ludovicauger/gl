@@ -1,0 +1,45 @@
+:
+#run_fp         version:  20000503
+#=============================================
+#     Script run_fp  
+#     -------------  
+#                    
+#     Run IFS in CONF 927( FULLPOS )
+#                           
+#     Usage       : run_fp  
+#     -----                 
+#=============================================
+set -ex
+date
+
+cat fort.4
+
+run_parallel ${BINS}/ifsMASTER -v ecmwf -e $EXPVER -t1. -ft0 -aeul \
+                        2>stderr.lst >stdo.lst || \
+  {
+  cat NODE.001_01 || true
+  cat stdo.lst || true
+  cat stderr.lst || true
+  cat ifs.stat || true
+  ls -al
+  ls -al $WDIR
+  /bin/rm stdo.lst stderr.lst ifs.stat ifs.disp NODE.001_01 fort.* ncf927 core || true
+  exit 1
+  }
+  cat NODE.001_01 || true
+  cat stdo.lst || true
+  cat stderr.lst || true
+  cat ifs.stat || true
+  ls -al
+  ls -al $WDIR
+  /bin/rm stdo.lst stderr.lst ifs.stat ifs.disp NODE.001_01 fort.* ncf927 core || true
+
+set -xv
+#=============================================
+#
+#  RUN FULLPOS FINISHED
+#
+#=============================================
+set +v
+pwd
+ls -al

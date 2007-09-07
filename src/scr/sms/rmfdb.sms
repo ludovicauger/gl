@@ -1,0 +1,56 @@
+%manual
+DESCRIPTION
+
+  rmfdb - remove old FDB files
+
+  Currently keeping 7 days in the FDB
+
+%end
+%include <qsub.h>
+# QSUB -lT 220
+# QSUB -lt 200
+# QSUB -lM 50Mb
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#=======================================================================
+#  Remove old FDB directories, unless archiving has been switched off
+#=======================================================================
+
+if [[ $DO_ARCHIVE = yes ]] ; then
+  old=$(newdate $BASETIME -42)
+  old=$(substring $old 1 8)
+  back_4v=$(( PERIOD_4D + 23 ))
+  old_4v=$(newdate $BASETIME -$back_4v)
+  old_4v=$(substring $old_4v 1 8)
+
+  if [[ $ARCH = ibm_power4 ]] ; then
+    rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old  || :
+    rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_WSTREAM -d g -v $EXPVER -D $old  || :
+    rmfdb -R $FDB_ROOT -c $CLASS -s $FDB_STREAM -d g -v $EXPVER -D $old_4v  || :
+  else
+    rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old}
+    rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old}
+    if [[ "$WAVE" = "yes" ]] ; then
+      rm -rf ${FDB_ROOT}/${CLASS}waveg${EXPVER}${old}
+      rm -rf ${FDB_IROOT}/${CLASS}waveg${EXPVER}${old}
+    fi
+    rm -rf ${FDB_ROOT}/${CLASS}operg${EXPVER}${old_4v}/4v*
+    rm -rf ${FDB_IROOT}/${CLASS}operg${EXPVER}${old_4v}/4v*
+  fi
+fi
+
+#=======================================================================
+#  Remove mars directory from $WDIR
+#=======================================================================
+
+marsdir=$WDIR
+wbase=`dirname $WDIR`
+cd $wbase
+rm  -rf mars
+touch archive_complete
+
+%include <endt.h>

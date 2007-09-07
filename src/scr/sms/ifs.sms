@@ -1,0 +1,73 @@
+%manual
+NAME
+
+  ifs - Build the absolute for IFS model
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the ifs
+
+%end
+%include <qsub.h>
+# QSUB -lT 300
+# QSUB -lM 200Mb 
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_odbglue  <<\_eof_create_odbglue
+%include <create_odbglue>
+_eof_create_odbglue
+
+cat  >$TMPDIR/mkabs_an  <<\_eof_mkabs_an
+%include <mkabs_an>
+_eof_mkabs_an
+
+cat  > $TMPDIR/mkabs_fc << \_eof_mkabs_fc
+%include <mkabs_fc>
+_eof_mkabs_fc
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+if [[ $FSFAMILY = "/an" ]] ; then
+  mkabs_an
+  if [[ $IFSMODE = early_delivery ]] ; then
+    STREAM=DA
+    mkabs_an
+  fi
+else
+  p_opt=""
+  if [[ $FSFAMILY = "/ocean" ]] ; then
+    if [[ "$OCPATM" = no ]] ; then
+      p_opt="-n"
+    fi
+  fi
+  mkabs_fc $p_opt
+fi
+
+ls -l 
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

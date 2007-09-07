@@ -1,0 +1,233 @@
+:
+#moments                version:  20010917
+set  -euxv
+
+#=======================================================================
+#
+#     Script moments    
+#     --------------    
+#                         
+#     Purpose     : monthly moments (variances & covariances)
+#     -------              
+#                               
+#     Usage       : moments  [-m mode]
+#                 
+#                                            
+#     Parameters  : -m mode   - can be 'ml', 'pl', or 'sfc'
+#                                                                
+#=======================================================================
+set +v 
+
+USAGE="$0  [-m mode]"
+
+errflg=0
+
+while getopts m:  option
+do
+  case $option in
+    m) mode=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ $mode != ml  &&  $mode != pl &&  $mode != sfc ]] ; then
+  echo $USAGE >&2
+  echo "Invalid value for parameter 'mode'"
+  echo "Valid values are 'ml', 'pl' or 'sfc'"
+  exit 2
+fi
+
+#======================================================================
+#   Some directories and environment variables
+#======================================================================
+
+MoS=/era/data/bin/MonthlySuite
+DaD=$ERAPRODUCTS/$EXPVER/endmonth/da
+
+export CONFIG_INTERP=FILEIO
+export PPDIR=/var/tmp/mars/ppdir/sgimips6
+
+
+#=======================================================================
+#   Define year, month and forecast length
+#=======================================================================
+
+YYYY=$( substring  $BASETIME  1  4 )
+  MM=$( substring  $BASETIME  5  6 )
+DAY1=01
+
+echo "YYYY and MM will be:" $YYYY $MM
+
+
+#=======================================================================
+#   Model levels:
+#=======================================================================
+
+if   [[ $mode = ml ]] ; then
+   LL=00
+   LT=anml
+   TP=02
+   NL=60
+
+   D00=${EXPVER}_${LT}_${YYYY}${MM}_00Z+${LL}
+   D06=${EXPVER}_${LT}_${YYYY}${MM}_06Z+${LL}
+   D12=${EXPVER}_${LT}_${YYYY}${MM}_12Z+${LL}
+   D18=${EXPVER}_${LT}_${YYYY}${MM}_18Z+${LL}
+   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
+   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
+   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
+   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
+ 
+cat > namvaco << End_of_Input
+ &namvaco 
+        logfile='${MoS}/moments_${YYYY}${MM}.log',
+        lulog=6,print=.t.,
+        monfile43 ='${DaD}/${M43}',
+        monfile71 ='${DaD}/${M71}',
+        dayfile(1)='${DaD}/${D00}',
+        dayfile(2)='${DaD}/${D06}',
+        dayfile(3)='${DaD}/${D12}',
+        dayfile(4)='${DaD}/${D18}',
+        nlev=${NL},lev_type='${LT}',
+        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1},       
+        stream=1025,type=${TP},
+        vacofile70='${DaD}/${V70}',
+        vacofile72='${DaD}/${V72}',
+ &end
+End_of_Input
+
+   cat namvaco
+
+   time ${MoS}/moments_ml.x < namvaco
+
+   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
+   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
+   rm namvaco
+
+#=======================================================================
+#   Pressure levels:
+#=======================================================================
+
+elif [[ $mode = pl ]] ; then
+   LL=00
+   LT=anpl
+   TP=02
+
+   D00=${EXPVER}_${LT}_${YYYY}${MM}+${LL}
+   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
+   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
+   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
+   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
+   cat > namvaco << End_of_Input
+ &namvaco 
+        logfile='${MoS}/vc_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        dayfile(1)='${DaD}/${D00}',
+        monfile43 ='${DaD}/${M43}',
+        monfile71 ='${DaD}/${M71}',
+        nlev=23,lev_type='${LT}',
+        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1},       
+        stream=1025,type=${TP},
+        vacofile70='${DaD}/${V70}',
+        vacofile72='${DaD}/${V72}',
+ &end
+End_of_Input
+   cat namvaco
+   time ${MoS}/moments_pl.x < namvaco
+   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
+   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
+   rm namvaco
+
+#=======================================================================
+#   Surface levels:
+#=======================================================================
+
+elif [[ $mode = sfc ]] ; then
+
+#  first the analyses
+   LL=00
+   LT=ansf
+   TP=02
+
+   D00=${EXPVER}_${LT}_${YYYY}${MM}+${LL}
+   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
+   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
+   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
+   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
+   cat > namvaco << End_of_Input
+ &namvaco 
+        logfile='${MoS}/vc_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        dayfile   ='${DaD}/${D00}',
+        monfile43 ='${DaD}/${M43}',
+        monfile71 ='${DaD}/${M71}',
+        npar=22,lev_type='${LT}',
+        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1}, 
+        npar=47,
+        params= 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 
+                37, 38, 39, 40, 41, 42,128,129,136,137,
+               139,141,148,151,160,161,162,163,164,165,
+               166,167,168,170,172,173,174,183,186,187,
+               188,198,206,234,235,236,238,
+        stream=1025,type=${TP},
+        vacofile70='${DaD}/${V70}',
+        vacofile72='${DaD}/${V72}',
+ &end
+End_of_Input
+   cat namvaco
+   time ${MoS}/moments_sfc.x < namvaco
+   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
+   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
+   rm namvaco
+
+#  and then the background
+   LL=06
+   LT=fcsf
+   TP=09
+
+   D00=${EXPVER}_${LT}_${YYYY}${MM}+${LL}
+   M43=${EXPVER}_${LT}_mm43_${YYYY}${MM}+${LL}
+   M71=${EXPVER}_${LT}_mm71_${YYYY}${MM}+${LL}
+   V70=${EXPVER}_${LT}_vc70_${YYYY}${MM}+${LL}
+   V72=${EXPVER}_${LT}_vc72_${YYYY}${MM}+${LL}
+   cat > namvaco << End_of_Input
+ &namvaco 
+        logfile='${MoS}/vc_${YYYY}${MM}.log',
+        lulog=6,print=.f.,
+        dayfile   ='${DaD}/${D00}',
+        monfile43 ='${DaD}/${M43}',
+        monfile71 ='${DaD}/${M71}',
+        npar=22,lev_type='${LT}',
+        year=${YYYY},month=${MM},fclen=${LL},day=${DAY1}, 
+        npar=74,
+        params= 31, 32, 33, 34, 35, 36, 37, 38, 39, 40,
+                41, 42, 44, 45, 49, 50,136,137,139,141,
+               142,143,144,145,146,147,148,151,159,164,
+               165,166,167,168,169,170,172,175,176,177,
+               178,179,180,181,182,183,186,187,188,189,
+               195,196,197,198,201,202,205,206,208,209,
+               210,211,229,230,231,232,235,236,238,239,
+               240,243,244,245,
+        stream=1025,type=${TP},
+        vacofile70='${DaD}/${V70}',
+        vacofile72='${DaD}/${V72}',
+ &end
+End_of_Input
+   cat namvaco
+   time ${MoS}/moments_sfc.x < namvaco
+   ecp -o ${DaD}/${V70} ec:$FDBASE/clim/monthly/${YYYY}/${V70}
+   ecp -o ${DaD}/${V72} ec:$FDBASE/clim/monthly/${YYYY}/${V72}
+   rm namvaco
+
+fi
+
+exit

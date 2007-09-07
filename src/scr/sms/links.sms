@@ -1,0 +1,50 @@
+%manual
+NAME
+
+  links - Create links in libs
+
+DESCRIPTION
+
+  Create the link "jungle" in libs and bins
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lM 300Mb
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat > libsgen <<\++end++
+%include <libsgen>
+++end++
+
+cat  > mkgenlinks <<\++end++
+%include <mkgenlinks>
+++end++
+chmod u+x mkgenlinks libsgen
+
+#========================================================================
+#  Define links
+#========================================================================
+
+libsgen
+
+mkgenlinks
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

@@ -1,0 +1,18 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHOBSORT  := $(CCRD)/obsort
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+CCPATHTRANS   := $(CCRD)/trans
+CCPATHODB     := $(CCRD)/odb
+
+CCEXCLUDE     := obsolete pointer support wave
+
+VPATH := $(CCPATHIFS)/module $(CCPATHIFSAUX)/module $(CCPATHIFS)/common \
+$(CCPATHIFS)/function $(CCPATHIFS)/interface $(CCPATHIFS)/namelist \
+$(CCPATHIFS)/parameter $(CCPATHIFS)/pointer $(CCPATHIFS)/canari_common \
+$(CCPATHIFS)/ald_inc/function $(CCPATHIFS)/ald_inc/interface \
+$(CCPATHIFS)/ald_inc/namelist $(CCPATHOBSORT)/common $(CCPATHOBSORT)/interface \
+$(CCPATHIFSAUX)/include $(CCPATHTRANS)/module $(CCPATHTRANS)/interface \
+$(CCPATHODB)/interface
+
+PRECOMVPATH = $(INCLROOT)/$(CYCLE)/ifs $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs
+

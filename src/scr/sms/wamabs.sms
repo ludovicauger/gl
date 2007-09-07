@@ -1,0 +1,50 @@
+%manual
+NAME
+
+  wamabs - Build the absolutes needed for the wave model 
+
+DEPENDS ON
+
+  links
+
+DESCRIPTION
+
+  Make the wave stuff
+
+%end
+%include <qsub.h>
+# QSUB -lT 400
+# QSUB -lM 200Mb 
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  > mkabs_wam << \++end++
+%include <mkabs_wam>
+++end++
+
+chmod u+x ./mkabs_wam
+
+#========================================================================
+#  Link the absolutes for the wave model
+#========================================================================
+
+mkabs_wam
+
+ls -l 
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>
+%include <step2.h>

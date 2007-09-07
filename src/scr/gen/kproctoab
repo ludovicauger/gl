@@ -1,0 +1,32 @@
+set -v
+#=======================================================================
+# 
+# kproctoab - execute this code in the current shell to calculate
+#             ka and kb from $kproc, where
+#             kproc = ka x kb
+#             and ka and kb are as close to sqrt(kproc) as possible
+#
+#=======================================================================
+set +v
+
+if [[ $kproc -eq 1 ]] ; then
+  ka=1
+  kb=1
+else
+  isqr=$( echo "scale=0 \n  sqrt($kproc)" | bc)
+  ja=$isqr
+  while [[ $ja -le $kproc ]] ; do
+    jb=$(( kproc / ja ))
+    if [[ $(( ja * jb )) -eq $kproc ]] ; then
+      if [[ $ja -ge $jb ]] ; then
+        ka=$ja
+        kb=$jb
+      else
+        ka=$jb
+        kb=$ja
+      fi
+      break
+    fi
+    ja=$(( ja + 1 ))
+  done
+fi

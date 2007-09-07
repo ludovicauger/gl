@@ -1,0 +1,75 @@
+%manual
+DESCRIPTION
+
+  pre1crad_screen - Preprocess level 1C radiances per given instrument
+
+DEPENDS ON
+
+  family obs
+
+CONSOLE
+
+  Do NOT set the task complete.
+  This requires analyst call-out.
+   
+METAPS 
+
+  To run without various observation types, do the following in XCdp:
+
+    Edit the task with Pre-process switch on in order to get the
+    script included.
+
+    LGEOS=false
+    LATOVS=false
+    LSSMI=.false.
+    LSCAT=.false.
+    LTOVS=.false.
+
+    Submit the jobs. (This will not change the script for other cycles)
+
+%end
+%include <qsub.h>
+# QSUB -lT %CPUTIME%
+# QSUB -lt %CPUTIME%
+# QSUB -lM 800Mb 
+# QSUB -lPv 1
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/pre1crad_screen  <<\_eof_pre1crad_screen
+%include <pre1crad_screen>
+_eof_pre1crad_screen
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Single processor part of observation preparation, level 1c
+#  -- for MKCMARPL true/1 only
+#========================================================================
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+instr=$(echo %TASK% | perl -pe 's/^pre1crad_//;')
+
+# Don't want Dr.Hook to interfere
+export DR_HOOK=false
+
+pre1crad_screen -i $instr
+
+%include <endt.h>
+%include <step2.h>

@@ -1,0 +1,249 @@
+:
+#mkidta               version:  20040331
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkidta
+#     -------------
+#
+#     Purpose     : Prepare data for first data assimilation cycle
+#     -------
+#
+#     Usage       : mkidta
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : getres   - determine resolution of GRIB data
+#     ---------     inter_fp - interpolate using FULL-POS
+#                   makedb   - write GRIB data to FDB
+#
+#=======================================================================
+set  +v
+
+clmsst=${CLMSST:-no}
+iniorig=${INIORIG:-mars}
+#=======================================================================
+#   Define dates
+#   date_3dvar - operational introduction of 3DVAR
+#   date_13r4  - operational introduction of mean orography
+#   date_fj    - operations on Fujitsu (ie model level errors available)
+#   date_48    - operational implementation of cycle 48
+#=======================================================================
+
+date_3dvar=1996013000
+date_13r4=1995040300
+date_fj=1996091800
+date_48=1993080400
+
+#=======================================================================
+#   Find resolution of input data
+#=======================================================================
+
+getres  -s $WDIR/inishml  -g $WDIR/iniggsfc  -p $XDATA/ifs  \
+        -o _set_input_resol
+
+. ./_set_input_resol
+inigtype=$INPUT_GTYPE
+inilevels=$INPUT_LEVELS
+iniresol=`expr  $INPUT_RESOL \+ 0`
+
+#=======================================================================
+#   If input and output resolution, number of levels, grid type or
+#   orography differ, call FULL-POS to interpolate to the output grid.
+#   The envelope orography was used operationally until IFS cycle 13r4.
+#
+#   If FORCE_FP=yes, ie the climatology for the IFS cycle and the
+#   climatology of the initial data are different, force FULL-POS, even
+#   if the input and output resolutions are the same.
+#=======================================================================
+
+env_flag=""
+if [[ $INICLASS = od && $iniorig = mars ]] && \
+   [[ $BASETIME -lt $date_13r4 ]] && [[ $BASETIME -ge $date_48 ]] ; then
+  env_flag="-e"
+fi
+
+force_flag=""
+if [[ $FORCE_FP = yes ]] ; then
+  force_flag="-f"
+fi
+
+
+cloud_flag=""
+gpq_flag=""
+if [[ ! -f $WDIR/iniggml ]] ; then
+  cloud_flag="-w"
+  gpq_flag="-q"
+fi
+
+f_opt=""
+if [[ "$FORCE_FP" = "yes" ]] ; then
+  f_opt="-f"
+fi
+
+pe_flag=""
+if [[ $NPES -gt 1 ]] ; then
+  pe_flag="-p $NPES"
+fi
+
+ln -s $DATA/ifs/rtable* .
+
+inter_fp  -r $iniresol  -l $inilevels  -R $RESOL  -L $LEVELS  \
+          -t $inigtype  -T $GTYPE  $env_flag  $gpq_flag  $cloud_flag  \
+          -s $WDIR/inishml  -g $WDIR/iniggsfc  -u $WDIR/iniggml  \
+          -S _outshml_1 -G _outggsfc_1  -U _outggml_1  $force_flag  \
+          $pe_flag $f_opt
+
+if [[ -f no_inter_required ]] ; then
+  ln  -s $WDIR/inishml   _outshml_1
+  ln  -s $WDIR/iniggsfc  _outggsfc_2
+  [[ -f $WDIR/iniggml ]] && ln  -s $WDIR/iniggml   _outggml_1
+else
+  if [[ $FSFAMILY = "/fc" ]] && [[ $LEVELS -lt 45 ]] ; then
+    touch  $WDIR/nmi_required
+  fi
+
+# Force data to be encoded with 16 bits, in case it comes with 24 bits from
+#  inter_fp; needed for the make family of data assimilation
+  cat >nam_chhea <<EOF
+ &USHEAD
+    IUSEC4(2)=16,
+/
+EOF
+
+  modify_grib -i _outggsfc_1 -o _outggsfc_1a -n nam_chhea
+  mv _outggsfc_1a _outggsfc_1
+
+#=======================================================================
+#   Copy surface orography from climate file
+#=======================================================================
+  cat _outggsfc_1  $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/lsmoro > _outggsfc_2
+fi
+
+#=======================================================================
+#  SST data requested
+#=======================================================================
+
+if [ "$clmsst" = "yes" ] ; then 
+  if [[ $INICI = true ]] ; then
+    iceflag="-i use"
+  else
+    iceflag="-i create"
+  fi
+
+  intsst -s $DATA/sstgrib -z $DATA/zlsmgrib \
+    -g _outggsfc_2 \
+    -a $XDATA/$IFS_CYCLE/climate/${RESOL}${GTYPE}/month_alb \
+    -o $WDIR/ICMCL${EXPVER}INIT  $iceflag
+fi
+
+#=======================================================================
+#   Change the date in the GRIB headers of the invariant fields
+#=======================================================================
+
+if [[ $STREAM = SCDA ]] ; then
+  nstream=1026
+elif [[ $STREAM = DCDA ]] ; then
+  nstream=1028
+elif [[ $STREAM = MAED ]] ; then
+  nstream=1037
+else
+  nstream=1025
+fi
+
+year=`echo  $BASETIME  |  cut  -c3-4`
+cent=`echo  $BASETIME  |  cut  -c1-2`
+month=`echo  $BASETIME  |  cut  -c5-6`
+day=`echo  $BASETIME  |  cut  -c7-8`
+hour=`echo  $BASETIME  |  cut  -c9-10`
+
+if [[ $CLASS = od ]] ; then
+  cltype=1
+elif [[ $CLASS = e4 ]]; then
+  cltype=5
+else
+  cltype=$GRIBCLASS
+fi
+
+if [[ $year -eq 0 ]] ; then
+  year=100
+else
+  cent=$((cent+1))
+fi
+
+#=======================================================================
+#   Analysis from other centre
+#=======================================================================
+if [ "$INIMA" != "ecmwf" ] ; then
+  echo "INIMA = $INIMA"
+  ma_init -c "$INIMA" -d $BASETIME
+fi
+
+cat  >nam_chhea  <<EOF
+ &USHEAD
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(16)=0,
+   IUSEC1(21)=$cent,
+   IUSEC1(38)=$cltype,
+   IUSEC1(39)=2,
+   IUSEC1(40)=$nstream,
+   CNMEXP='$EXPVER',
+ /
+EOF
+
+modify_grib -i _outggsfc_2 -o _outggsfc -n nam_chhea -d
+
+#=======================================================================
+#   Change class and EXPVER in the GRIB headers of the model level
+#   fields.
+#=======================================================================
+
+cat > nam_chhea <<EOF
+ &USHEAD
+   IUSEC1(10)=$year,
+   IUSEC1(11)=$month,
+   IUSEC1(12)=$day,
+   IUSEC1(13)=$hour,
+   IUSEC1(16)=0,
+   IUSEC1(21)=$cent,
+   IUSEC1(38)=$cltype,
+   IUSEC1(39)=2,
+   IUSEC1(40)=$nstream,
+   CNMEXP="$EXPVER",
+ /
+EOF
+
+modify_grib  -n nam_chhea  -i _outshml_1  -o _outshml
+modify_grib  -n nam_chhea  -i _outggml_1  -o _outggml
+
+#=======================================================================
+#   Create initial state for ozone from climatology.
+#=======================================================================
+
+if [[ $LOZONE = true && $INIOZONE = false ]] ; then
+  ln -s _outshml file_sh_o3
+  ln -s _outggsfc file_sfc_o3
+
+# Ask Elias and Agathe to make a version of getino3 which works with
+# ${EMOS_CYCLE} >= 000100, ie supporting 'stream'
+
+  getino3
+  makedb  -t an  -v $EXPVER  -c $CLASS  initial_o3
+fi
+
+#=======================================================================
+#   Store output data in fields data base. 
+#   save data to ecfs (if requested)
+#=======================================================================
+
+makedb  -t an  -v $EXPVER  -c $CLASS  _outshml
+makedb  -t an  -v $EXPVER  -c $CLASS  _outggsfc
+makedb  -t an  -v $EXPVER  -c $CLASS  _outggml
+
+exit

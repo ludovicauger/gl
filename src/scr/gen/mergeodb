@@ -1,0 +1,277 @@
+:
+#mergeodb       version:  20040401
+set -euxv
+
+#=======================================================================
+#
+#     Script mergeodb   
+#     ---------------    
+#                         
+#     Purpose     : Merge multiple ODB databases into one database
+#     -------       and updates sequence numbers and other stuff
+#                   in preparation for IFS analysis run
+#                               
+#     Usage       : mergeodb  [-l dbname] [-t task1] ... [-t taskN] 
+#     -----                    
+#                                            
+#     Parameters  : -l dbname - database name (default = 'ECMA')
+#     ----------    -t task   - database task(s) to be merged.
+#                               normally supplied multiple times.
+#                               refers to all $WDIR/$dbname.$task dirs
+#                               If no tasks were given, script will
+#                               automatically scan for tasks from
+#                               directory names $WDIR/$dbname.*
+#
+#
+#     Example     : mergeodb -l ECMA -t CONV -t ATOV
+#     -------                 
+#                            - merges conventional & level-1c databases
+#                              into a single database
+#                            - assumed to be located under
+#                              $WDIR/$dbname.CONV & $WDIR/$dbname.ATOV
+#                              respectively
+#                                                                
+#=======================================================================
+set +v 
+
+[[ $MKCMARPL = true ]] || exit 0
+
+if [[ -f $WDIR/mergeodb_done ]] ; then
+  exit 0
+fi
+
+thisdir=$(pwd)
+
+USAGE="$0 [-l dbname] [-t task1] ... [-t taskN]"
+
+errflg=0
+dbname=ECMA
+tasks=
+
+while getopts l:t:  option
+do
+  case $option in
+    l) dbname=$OPTARG;;
+    t) tasks="$tasks $OPTARG";;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+#=======================================================================
+# mergeodb : glue (partial) databases into one 'massive' database
+#=======================================================================
+
+set +x
+
+subproc="&"
+
+cd $WDIR
+
+#-- Need auto-detection ?
+if [[ "$tasks" = "" ]] ; then
+  tasks=$(ls -1d * | perl -ne 'if (m/^'"$dbname"'\.(\w+)$/) { s/^'"$dbname"'\.(\w+)$/\1/g; print; }')
+fi
+
+tasks=$(echo $tasks | perl -pe 's/(\S+)\s+/\1 /g;')
+
+[[ -d $dbname ]] && rm -rf $dbname
+mkdir $dbname
+
+cd $dbname
+
+echo "*** Starting mergeodb: dbname=$dbname, tasks='$tasks'"
+pwd
+
+typeset n
+typeset npools=0
+typeset ntables=0
+typeset ntask=0
+
+typeset ddfile=$dbname.dd
+typeset schema_file=$dbname.sch
+typeset iomap_file=$WDIR/$dbname/$dbname.iomap
+
+typeset ddfile_task=/dev/null
+typeset schema_file_task=/dev/null
+
+typeset taskdir
+typeset task
+
+typeset errfile=$WDIR/mergeodb.in_error
+rm -f $errfile
+
+#-- Start (virtual) I/O-map file (format=2)
+echo "2" > $iomap_file
+
+echo "$(date): Start symbolic linking"
+# create symbolic links to the original taskdir's pools
+last_ddfile=""
+
+typeset alltasks="-x"
+
+for task in $tasks
+do
+  taskdir=../$dbname.$task
+  [[ -d $taskdir ]] || continue
+
+  alltasks="$alltasks -t $task"
+
+  ddfile_task=$taskdir/$ddfile
+  [[ -f $ddfile_task ]] || {
+    echo "***Error: Unable to locate data dictionary-file ($ddfile_task) for component database '$task'"
+    exit 1
+  }
+
+  #-- when effective I/O-method is 4 (horizontally concatenated table-files), 
+  #   we also need I/O-map files, in order to retrieve offset-information for partial extraction
+  typeset eff_io_method=$(head -1 $ddfile_task | awk '{print $3}' | sed 's/ //g')
+  if [[ "$eff_io_method" = 4 ]] ; then
+    typeset iomap_file_task=$WDIR/$dbname.$task/$dbname.iomap
+    [[ -f $iomap_file_task ]] || {
+      echo "***Error: Unable to locate I/O-map file ($iomap_file_task) for component database '$task'"
+      exit 1
+    }
+    #-- debug (should go away one bright day ...) --
+    cp $WDIR/$dbname.$task/$dbname.iomap $WDIR/$dbname.$task/$dbname.iomap.b2o
+    #-- end debug
+    iomap_file_task="\$WDIR/$dbname.$task/$dbname.iomap"
+    echo "$iomap_file_task" >> $iomap_file
+  fi
+
+  schema_file_task=$taskdir/$schema_file
+  [[ -f $schema_file ]] || {
+    cp $schema_file_task $schema_file || {
+      echo "***Error: Unable to copy SCHEMA-file from '$schema_file_task' to '$schema_file'"
+      exit 1
+    }
+  }
+
+  last_ddfile=$ddfile_task
+
+  typeset ncount=$(head -5 $ddfile_task | tail -1)
+
+  ((ntask+=1))
+  [[ $((ntask%%$PARALLEL)) -eq 0 ]] && wait
+
+  ((npools+=$ncount))
+done
+wait
+
+#--- Warning !!
+# - Analysis will currently fail if no. of pools is less than $NPES_AN -- a very rare situation ;
+# - Until we fix readoba.F90 & writeoba.F90 in IFS-vob, we need a workaround ;
+# - Lets extend no. of pools present in the LAST taskdir to fill the gap between $NPES_AN minus $npools ;
+# - This technique works ONLY if ODB_WRITE_EMPTY_FILES is set to 0 -- the default ;
+
+export ODB_WRITE_EMPTY_FILES=${ODB_WRITE_EMPTY_FILES:=0}
+
+if [[ $npools -lt $NPES_AN ]] ; then
+  if [[ $ODB_WRITE_EMPTY_FILES -eq 0 && "$last_ddfile" != "" ]] ; then
+    taskdir=$(dirname $last_ddfile)
+    old_ddfile=$last_ddfile
+    nlines=$(wc -l $old_ddfile | sed 's/ //g')
+    old_count=$(head -5 $old_ddfile | tail -1)
+    ((addmore = $NPES_AN - $npools))
+    ((new_count = old_count + addmore))
+    echo "***WARNING: Adding $addmore (empty) pools to $taskdir; had=$old_count, has now=$new_count"
+    n=$old_count
+    while [[ $n -lt $new_count ]]
+    do
+      ((n+=1))
+##      [[ -d $taskdir/$n ]] || mkdir -p $taskdir/$n || {
+##        set +x
+##        echo "***Error: Unable to create $taskdir/$n"
+##        exit 1
+##        set -x
+##      }
+      ((npools+=1))
+##      ln -s $taskdir/$n $npools
+    done
+    new_ddfile=$last_ddfile.new
+  # Records #1..4
+    head -4 $old_ddfile > $new_ddfile
+  # Record #5 : new, extended no. of pools for this obs.group
+    echo "$new_count"  >> $new_ddfile
+  # Record #6 onwards : the rest of the metadata
+    awk '{if (NR > 5) print;}' $old_ddfile >> $new_ddfile
+    cp $old_ddfile $last_ddfile.old
+    mv $new_ddfile $last_ddfile
+  else
+    set +x
+    echo "***Error: No. of pools is less than NPES_AN=$NPES_AN and ODB_WRITE_EMPTY_FILES is not 0"
+    echo "          Subsequent analysis will fail, until fixes to readoba.F90 & writeoba.F90 are provided"
+    echo "          Either set ODB_WRITE_EMPTY_FILES=0 and/or make sure you have at least NPES_AN pools"
+    exit 1
+  fi
+fi
+
+if [[ -f $errfile ]] ; then
+  echo "***Error has occurred while trying to create symbolic links to component databases"
+  set -x
+  cat $errfile
+  exit 1
+fi
+
+# reconstruct dd-file for merged case
+[[ -f $ddfile ]] || {
+  [[ -f $ddfile_task ]] || {
+    echo "***Error: Cannot locate any task specific DD-files; tried='$ddfile_task'"
+    exit 1
+  }
+  # Records #1..4
+  head -4 $ddfile_task > $ddfile
+  # Record #5 : no. of pools in the merged case
+  echo $npools >> $ddfile
+  # Record #6 : no. of tables
+  ntables=$(head -6 $ddfile_task | tail -1)
+  echo $ntables >> $ddfile
+  # Records #6+1..6+$ntables (i.e. table names)
+  perl -ne 'if (/^\d+ @/) { s/^(\d+ @\w+\b).*/\1 -1/; print;}' $ddfile_task >> $ddfile
+  # The rest of the file after record #6+$ntables
+  typeset skip_rec=$((6+ntables))
+  perl -ne '$nr++; print if ($nr>'"$skip_rec"');' $ddfile_task >> $ddfile
+}
+
+echo "mergeodb: Total number of pools       : $npools"
+
+# Create IOASSIGN file(s) under $WDIR/$dbname
+
+create_ioassign -l $dbname -n $npools $alltasks
+
+echo "mergeodb: Total number of obs. groups : $ntask"
+echo "$(date): End symbolic linking"
+
+# We will exit, if MERGEODB is meant to be run from within ifstraj_0
+
+export ODB_MERGEODB_DIRECT=${ODB_MERGEODB_DIRECT:=0}
+[[ $ODB_MERGEODB_DIRECT -eq 0 ]] || exit 0
+
+# An important thing for reproducible results when changing no. of PEs (the default is 2)
+export ODB_REPRODUCIBLE_SEQNO=2
+
+if [[ -f $WDIR/$dbname.simulobs/$dbname.dd ]] ; then
+  export SIMULOBS=1
+else
+  export SIMULOBS=0
+fi
+
+odbshuffle -i$dbname -o$dbname || {
+  echo "***Error: ODBSHUFFLE/update for database '$dbname' has failed"
+  exit 1
+}
+
+cd $thisdir
+
+echo "MERGEODB finished at $(date)" > $WDIR/mergeodb_done
+
+exit
+

@@ -1,0 +1,155 @@
+%manual
+DESCRIPTION
+
+  makeodb - Create ODB database ECMA from BUFR-files
+
+DEPENDS ON
+
+  cmaobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/cleanodb  <<\_eof_cleanodb
+%include <cleanodb>
+_eof_cleanodb
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/bufr2odb  <<\_eof_bufr2odb
+%include <bufr2odb>
+_eof_bufr2odb
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+CHECK_DIR $DATA/an
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+
+cleanodb
+
+dbname=ECMA
+
+npools=%NPOOLS%
+thinfac=%THINFAC%
+rebalance=%REBALANCE%
+
+#-- All in one go, uh ?
+all=%SINGLE_POOL%
+
+if [[ $all -eq 1 ]] ; then
+  task=all
+  sensor=-1
+  bufr2odb -l $dbname -t $task -s $npools -d $thinfac -S $sensor -r $rebalance
+else
+  tasklist=""
+  [[ %LCONV%  -eq 1 ]] && tasklist="$tasklist conv"
+  [[ %LSATOB% -eq 1 ]] && tasklist="$tasklist satob"
+  [[ %LREO3%  -eq 1 ]] && tasklist="$tasklist reo3"
+  [[ %LSSMI%  -eq 1 ]] && tasklist="$tasklist ssmi"
+  [[ %LHIRS%  -eq 1 ]] && tasklist="$tasklist hirs"
+  [[ %LMSU%   -eq 1 ]] && tasklist="$tasklist msu"
+  [[ %LSSU%   -eq 1 ]] && tasklist="$tasklist ssu"
+  [[ %LAMSUA% -eq 1 ]] && tasklist="$tasklist amsua"
+  [[ %LAMSUB% -eq 1 ]] && tasklist="$tasklist amsub"
+  [[ %LGEOS%  -eq 1 ]] && tasklist="$tasklist geos"
+  [[ %LSCAT%  -eq 1 ]] && tasklist="$tasklist scatt"
+  [[ %LAIRS%  -eq 1 ]] && tasklist="$tasklist airs"
+  [[ %LVTPR1% -eq 1 ]] && tasklist="$tasklist vtpr1"
+  [[ %LVTPR2% -eq 1 ]] && tasklist="$tasklist vtpr2"
+
+  excl_satob="-E 82 -E 83 -E 87"
+  incl_satob="-I 82 -I 83 -I 87"
+  atovs="-I 54 -I 55"
+  scatt="-I 122 -I 137"
+  airs="-I 57"
+  reo3="-I 206"
+  geos="-I 89 -I 189"
+  ssmi_rad1c="-I 55"
+
+  for task in $tasklist
+  do
+    sensor=-1; subtypes=""; except=""
+
+    if [[ $task = hirs  ]] ; then
+      sensor=0 ; subtypes="$atovs"
+    elif [[ $task = msu   ]] ; then
+      sensor=1 ; subtypes="$atovs"
+    elif [[ $task = ssu   ]] ; then
+      sensor=2 ; subtypes="$atovs"
+    elif [[ $task = amsua ]] ; then
+      sensor=3 ; subtypes="$atovs"
+    elif [[ $task = amsub ]] ; then
+      sensor=4 ; subtypes="$atovs"
+    elif [[ $task = vtpr1 ]] ; then
+      sensor=7 ; subtypes="$atovs"
+    elif [[ $task = vtpr2 ]] ; then
+      sensor=8 ; subtypes="$atovs"
+    elif [[ $task = ssmi  ]] ; then
+      sensor=6 ; subtypes="$ssmi_rad1c";
+    elif [[ $task = airs  ]] ; then
+      sensor=11 ; subtypes="$airs"
+    elif [[ $task = reo3 ]] ; then
+                  subtypes="$reo3"
+    elif [[ $task = satob ]] ; then
+                  subtypes="$incl_satob"
+    elif [[ $task = geos ]] ; then
+                  subtypes="$geos"
+    elif [[ $task = scatt ]] ; then
+                  subtypes="$scatt"
+    elif [[ $task = conv ]] ; then
+                                         except="$excl_satob"
+    fi
+
+    bufr2odb -l $dbname -t $task -s $npools -d $thinfac -S $sensor -r $rebalance $subtypes $except
+  done
+fi
+
+mergeodb
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

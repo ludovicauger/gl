@@ -1,0 +1,109 @@
+:
+#mkgenlinks        version:   20040120
+#=======================================================================
+#
+#    Script mkgenlinks                                                     
+#    -----------------                                                     
+#    creates necessary links
+#                                                                
+#    Usage  :   mkgenlinks [-g if debug]
+#    -----                                                             
+#                                                                      
+#    Parameters:                                                  
+#    ----------                                                        
+#  
+#=======================================================================
+set -eux
+
+echo start $0
+
+set -v
+#=======================================================================
+#
+#  1.0 setup
+#
+#=======================================================================
+set +v
+
+USAGE1="$0 [-g]"
+errflg=0
+debug=no
+
+while getopts g option
+do
+   case $option in
+   g)  debug=yes;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+set -v
+#=======================================================================
+#
+# 1. setup links to library pathnames and select libraries
+#
+#=======================================================================
+set +v
+
+lib_opt=
+[ "$debug" = "yes" ] && lib_opt="_g"
+
+rm -f $LIBS/libdummy.a $LIBS/libmpi_serial.a
+ln -s $XLIB/libdummy.a    $LIBS/libdummy.a
+ln -s $XLIB/libmpi_serial.a    $LIBS/libmpi_serial.a
+[[ -f $LIBS/libdummy.a ]] ||  exit 1
+
+rm -f $LIBS/libemos.a  $LIBS/libec.a   $LIBS/libnag.a
+rm -f $LIBS/libifsio.a $LIBS/libblas.a $LIBS/liblapack.a
+rm -f $LIBS/libnetcdf.a $LIBS/libnetcdf32.a
+rm -f $LIBS/libemos32.a $LIBS/libec32.a
+
+if [[ $ARCH = ibm_power4 ]] ; then
+  ln -s $ELIB/libemos${LIBRESOL}.a  $LIBS/libemos.a
+  ln -s $ELIB/libemos.R32.D64.I32.a $LIBS/libemos32.a
+  ln -s $SLIB/eclib/libec.LP64.R64.D64.I32._.a $LIBS/libec.a
+  ln -s $SLIB/eclib/libec.LP64.R32.D64.I32._.a $LIBS/libec32.a
+  ln -s $SLIB/nag/libnagp690_.a     $LIBS/libnag.a
+  ln -s $SLIB/libifsio.a            $LIBS/libifsio.a
+  ln -s $SLIB/lapack/libblas64_.a   $LIBS/libblas.a
+  ln -s $SLIB/lapack/liblapack64_.a $LIBS/liblapack.a
+  ln -s $SLIB/netcdf-3.5.0/LP64/lib/libnetcdf.a $LIBS/libnetcdf32.a
+  [[ -f $LIBS/liblapack.a  ]]    ||  exit 1
+  [[ -f $LIBS/libnetcdf32.a  ]]  ||  exit 1
+  [[ -f $LIBS/libec32.a  ]]      ||  exit 1
+  [[ -f $LIBS/libemos32.a  ]]    ||  exit 1
+
+elif [[ $ARCH = rs6000 ]] ; then
+  rm -f $LIBS/libfdb.a $LIBS/liblapack.a  $LIBS/libnetcdf.a
+  rm -f $LIBS/libnetcdf32.a $LIBS/libemos32.a $LIBS/libec32.a
+  ln -s /usr/local/lib/metaps/lib/libifsio.a $LIBS/libifsio.a
+  ln -s /usr/local/lib/metaps/lib/libfdb.a $LIBS/libfdb.a
+  ln -s /usr/local/lib/lapack/liblapack.a  $LIBS/liblapack.a
+  ln -s /usr/local/lib/lapack/libblas_.a   $LIBS/libblas.a
+  ln -s $XLIB/libnag.a                     $LIBS/libnag.a
+  ln -s $ELIB/libemos.R64.D64.I32.a        $LIBS/libemos.a
+  ln -s $ELIB/libemos.R32.D64.I32.a        $LIBS/libemos32.a
+  ln -s $SLIB/eclib/libec_FORTRAN_WITH_UNDERSCORE.R64.D64.I32.a  $LIBS/libec.a
+  ln -s $SLIB/eclib/libec_FORTRAN_WITH_UNDERSCORE.R32.D64.I32.a  $LIBS/libec32.a
+  ln -s /usr/local/apps/netcdf-3.5.0_ILP32_underscore/lib/libnetcdf.a  \
+                                           $LIBS/libnetcdf32.a
+  [[ -f $LIBS/libnetcdf32.a  ]]  ||  exit 1
+fi
+
+[[ -f $LIBS/libemos.a ]]   ||  exit 1
+[[ -f $LIBS/libec.a   ]]   ||  exit 1
+[[ -f $LIBS/libifsio.a ]]  ||  exit 1
+[[ -f $LIBS/libnag.a   ]]  ||  exit 1
+[[ -f $LIBS/libblas.a  ]]  ||  exit 1
+
+echo "list following links ..."
+ls -Lltr $LIBS
+echo "ordinary list of $LIBS ..."
+ls -ltr $LIBS
+
+exit

@@ -1,0 +1,28 @@
+%manual
+Title:          Collocate buoy wave and wind observations
+                with model wave and wind data
+%end
+
+%include <qsub.h>
+#=========================================================================
+##.AUTHOR J. Bidlot  23/04/1998 : adaptation from ifsverify
+#=========================================================================
+#  Define environment variables and export them.
+#==========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+%include <tmpdir.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+#==========================================================================
+
+echo 'obviously not ready yet !!!!'
+
+%include <endt.h>
+

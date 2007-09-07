@@ -77,6 +77,7 @@ SELECT CASE(HSURF)
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD1D(:)
         DEALLOCATE(ZFIELD1D)
+print*,'apres lecture ZS dans TEB'
     END SELECT
 !
 !*      3.     Profile of temperatures in roads
@@ -87,6 +88,7 @@ SELECT CASE(HSURF)
      SELECT CASE(YINMODEL)
        CASE('ALADIN')
          CALL READ_BUFFER_TG(KLUOUT,YINMODEL,ZFIELD,ZD)
+print*,'apres lecture TG dans TEB'
      END SELECT
      !* if deep road temperature is prescribed
      IF (XTI_ROAD/=XUNDEF) THEN
@@ -99,6 +101,7 @@ SELECT CASE(HSURF)
 
   CASE('T_WALL')
      CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,XTI_BLD,ZFIELD,ZD)
+print*,'apres lecture T_TEB dans TEB'
      CALL TEB_PROFILE_BUFFER(XGRID_WALL)
 
 
@@ -107,6 +110,7 @@ SELECT CASE(HSURF)
 
   CASE('T_ROOF')    
      CALL READ_BUFFER_T_TEB(KLUOUT,YINMODEL,XTI_BLD,ZFIELD,ZD)
+print*,'apres lecture T_TEB dans TEB'
      CALL TEB_PROFILE_BUFFER(XGRID_ROOF)
 
 !
@@ -117,6 +121,7 @@ SELECT CASE(HSURF)
     SELECT CASE (YINMODEL)
       CASE ('ALADIN')
         CALL READ_BUFFER_T2(KLUOUT,YINMODEL,ZFIELD1D)
+print*,'apres lecture T2 dans TEB'
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD1D(:)
         DEALLOCATE(ZFIELD1D)
@@ -139,6 +144,7 @@ SELECT CASE(HSURF)
   CASE('TI_ROAD')    
      IF (XTI_ROAD==XUNDEF) THEN
        CALL READ_BUFFER_T2(KLUOUT,YINMODEL,ZFIELD1D)
+print*,'apres lecture T2 dans TEB'
        ALLOCATE(PFIELD(NNI,1))
        PFIELD(:,1) = ZFIELD1D(:)
        DEALLOCATE(ZFIELD1D)

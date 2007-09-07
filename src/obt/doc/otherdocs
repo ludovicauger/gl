@@ -1,0 +1,21 @@
+  Other important docs not in this directory:
+
+    * the self-explanatory comments in the data/*.cfg files
+
+    * the syntax of ANSI Fortran 90 language
+
+    * 'Accessing GRIB and BUFR data' by J. Chambers, ECMWF Meteorological
+      Bulletin, 1994. (for pbopen, pbbufr etc. routines)
+     Available inside ECMWF as http://w3ec/~emos/doc/gribex/m194_v2_index.html
+
+    * 'BUFR user guide and reference manual' by Milan Dragosavac, ECMWF
+      Meteorological Bulletin, 1994. (for bufrex, bubox etc. subroutines)
+     Available inside ECMWF as http://w3ec/~maa/test/bufrdc.docTOC.doc.html
+
+    * The OBSPROC documentation by Drasko Vasiljevic, ECMWF IFS software
+      documentation (not yet released in Aug 1998), notably the chapter
+      on BUFR feedback format.
+     Available inside ECMWF as file:/home/rd/daf/library/obsproc.ps.gz
+
+    * The MAGICS reference manual (ECMWF), at least version 5.3
+     (not yet available in electronic form in Aug 1998)

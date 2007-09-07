@@ -1,0 +1,226 @@
+:
+#4dlinks             version:  20010522
+set  -exuv
+
+#=======================================================================
+#
+#     Script 4dlinks
+#     --------------
+#
+#     Purpose     : For 4DVAR, make fdb type 'an' from type '4v' at
+#     -------       the analysis time
+#
+#     Usage       : 4dlinks
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+#=======================================================================
+#   Retrieve type '4v' data from FDB. Do not convert stl1 (surface
+#   temperature, code 139) or sd (snow depth, code 141) which have 
+#   already been made as type 'an' by the snow and sst analyses.
+#=======================================================================
+
+charnock=""
+if [[ $WAVE = yes ]] ; then
+  charnock="/148"
+fi
+
+o3pl=""
+if [[ $LOZONE = true ]] ; then
+  o3sfc="/206"
+  o3="/203"
+  if [[ $CLASS = od ]] ; then
+    o3pl="/203"
+  fi
+else
+  o3sfc=""
+  o3=""
+fi
+
+if [[ $LEVELS = 19 || $LEVELS = 31 || $LEVELS = 40 ]] ; then
+  stratlevpl=""
+else
+  stratlevpl="/7/5/3/2/1"
+fi
+
+if [[ $IFSMODE = 4d_inc ]] || [[ $IFSMODE = 4d_skf ]] ; then
+  hinc=$(( PERIOD_4D - PERIOD / 2 ))
+  stepslot=$(( PERIOD /2 ))
+  while [[ $stepslot -le $hinc ]] ; do
+
+    if [[ $LATE4DSTART = true ]] ; then
+      # late 4dvar restart uses the 3d-fgat output to define the analysis.
+      startdate=`newdate  $BASETIME  -$hinc`
+      startdate=`newdate  $startdate +$stepslot`
+      date4v=`echo  $startdate  |  cut  -c1-8`
+      hour4v=`echo  $startdate  |  cut  -c9-10`
+      step4v=0
+    else
+      # otherwise, analyses are defined using 4v trajectory.
+      startdate=`newdate  $BASETIME  -$hinc`
+      date4v=`echo  $startdate  |  cut  -c1-8`
+      hour4v=`echo  $startdate  |  cut  -c9-10`
+      step4v=$stepslot
+    fi
+
+    mars  <<EOF
+      retrieve,
+        class=$CLASS,expver=$EXPVER,type=4v,
+        date=$date4v,time=$hour4v,step=$step4v,
+        repres=sh,levtype=ml,
+        levelist=1/to/$LEVELS,
+        param=129/152/130/135/138/155,
+        target="_shml4v".
+
+      retrieve,
+        repres=gg,
+        param=133${o3}/246/247/248,
+        target="_ggml4v".
+
+      retrieve,
+        repres=sh,levtype=pl,
+        levelist=1000/925/850/700/500/400/300/250/200/150/100/70/50/
+                 30/20/10${stratlevpl},
+        param=129/130/135/138/155/157,
+        target="_shpl4v".
+
+      retrieve,
+        levelist=1000,
+        param=151,
+        target="_shpl4v".
+
+      retrieve,
+        repres=gg,levtype=sfc,levelist=off,
+        param= 27/ 28/ 29/ 30/ 32/ 35/
+               36/ 37/ 38/ 42/129/136/137${charnock}/
+              151/160/161/162/163/164/165/166/
+              172/173/174/186/187/188/
+              198${o3sfc}/234/235/236/238,
+        target="_ggsfc4v".
+
+      retrieve,
+        param=128,
+        target="_budg4v".
+EOF
+
+#=======================================================================
+#   Post-processing on isentropic and constant potential vorticity
+#   surfaces
+#=======================================================================
+
+    if [[ $LISENTRPP = true ]] ; then
+      mars  <<EOF
+        retrieve,
+          class=$CLASS,expver=$EXPVER,type=4v,
+          date=$date4v,time=$hour4v,step=$step4v,
+          levtype=pt,repres=sh,
+          level=265/275/285/300/315/330/350/370/395/430/475/530/600/700/850,
+          param=53/54/138/155,
+          target="_shil4v".
+
+        retrieve,
+          repres=gg,
+          param=60/133${o3},
+          target="_ggil4v".
+
+        retrieve,
+          levtype=pv,level=2000,repres=gg,
+          param=3/54/129/131/132,
+          target="_shpv4v".
+
+        retrieve,
+          repres=gg,
+          param=133${o3},
+          target="_ggpv4v".
+EOF
+    fi
+
+    if [[ $CLASS = od ]] ; then
+      mars  <<EOF
+        retrieve,
+          class=$CLASS,expver=$EXPVER,type=4v,
+          date=$date4v,time=$hour4v,step=$step4v,
+          repres=gg,levtype=pl,
+          levelist=1000/925/850/700/500/400/300/250/200/150/100/70/50/
+                   30/20/10${stratlevpl},
+          param=060/133${o3pl},
+          target="_ggpl4v".
+EOF
+    fi
+
+#=======================================================================
+#   Change grib headers from type '4v' to type 'an'
+#=======================================================================
+
+    andate=`newdate  ${date4v}${hour4v}  +$step4v`
+    year=`echo   $andate  |  cut  -c3-4`
+    cent=`echo   $andate  |  cut  -c1-2`
+    month=`echo  $andate  |  cut  -c5-6`
+    day=`echo    $andate  |  cut  -c7-8`
+    hour=`echo   $andate  |  cut  -c9-10`
+
+    if [[ $year -eq 0 ]] ; then
+      year=100
+    else
+      cent=$((cent+1))
+    fi
+
+    cat  >nam_chhea  <<EOF
+  &USHEAD
+    IUSEC1(10)=$year,
+    IUSEC1(11)=$month,
+    IUSEC1(12)=$day,
+    IUSEC1(13)=$hour,
+    IUSEC1(21)=$cent,
+    IUSEC1(16)=0,
+    IUSEC1(39)=2,
+ /
+EOF
+
+    changeGrib  nam_chhea  _shml4v  _shmlan
+    changeGrib  nam_chhea  _ggml4v  _ggmlan
+    changeGrib  nam_chhea  _shpl4v  _shplan
+    changeGrib  nam_chhea  _ggsfc4v _ggsfcan1
+
+    gcat -u $andate -f _budg4v -t _budgan
+    fcat  _ggsfcan1  _budgan  _ggsfcan2
+
+    if [[ $LISENTRPP = true ]] ; then
+      changeGrib  nam_chhea  _shil4v  _shilan
+      changeGrib  nam_chhea  _shpv4v  _shpvan
+      changeGrib  nam_chhea  _ggil4v  _ggilan
+      changeGrib  nam_chhea  _ggpv4v  _ggpvan
+    fi
+
+    if [[ $CLASS = od ]] ; then
+      changeGrib  nam_chhea  _ggpl4v  _ggplan
+      makedb  -t an  -v $EXPVER  -c $CLASS  _ggplan
+    fi
+
+#=======================================================================
+#   Store type 'an' data in fields data base
+#=======================================================================
+
+    makedb  -t an  -v $EXPVER  -c $CLASS  _shmlan
+    makedb  -t an  -v $EXPVER  -c $CLASS  _ggmlan
+    makedb  -t an  -v $EXPVER  -c $CLASS  _shplan
+    makedb  -t an  -v $EXPVER  -c $CLASS  _ggsfcan2
+
+    if [[ $LISENTRPP = true ]] ; then
+      makedb  -t an  -v $EXPVER  -c $CLASS  _shilan
+      makedb  -t an  -v $EXPVER  -c $CLASS  _shpvan
+      makedb  -t an  -v $EXPVER  -c $CLASS  _ggilan
+      makedb  -t an  -v $EXPVER  -c $CLASS  _ggpvan
+    fi
+
+    stepslot=$(( stepslot + PERIOD ))
+  done
+fi
+
+
+exit

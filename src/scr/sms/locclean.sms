@@ -1,0 +1,39 @@
+%manual
+
+  libs - Expand the clearcase libraries
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+
+projects="%PROJECTS%"
+
+if [ $NATIVE = true ] ; then
+
+  if [ "$projects" = "all" ] ; then
+    /bin/rm -rf $LIBS
+  else
+    /bin/rm -rf $LIBS/scripts
+    /bin/rm -rf $LIBS/$SCHOST
+    for name in $projects ; do
+      /bin/rm -rf $LIBS/$name
+      /bin/rm -rf $LIBS/lib${name}.a
+    done
+  fi
+
+fi
+
+cd $TROOT
+/bin/rm -rf $TMPDIR
+
+#=======================================================================
+#  End task.
+#=======================================================================
+
+%include <endt.h>

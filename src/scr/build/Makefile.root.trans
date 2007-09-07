@@ -1,0 +1,9 @@
+CCPATHTRANS   := $(CCRD)/trans
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+VPATH         := $(CCPATHTRANS)/module $(CCPATHTRANS)/interface \
+$(CCPATHIFSAUX)/module $(CCPATHIFSAUX)/include
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/trans
+
+

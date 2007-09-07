@@ -1,0 +1,100 @@
+#!/bin/ksh
+#alter_config              version:  20040820
+set  -exv
+#=======================================================================
+#
+#     Script alter_config
+#     -------------------
+#
+#     Purpose     : To alter existing ClearCase config of a view
+#     -------       to add $CCSHARE/scripts/build/ directory stuff
+#
+#     Usage       : alter_config
+#     -----
+#
+#     Parameters  : 
+#     ----------
+#                  -v target_view_name ($view)
+#                  -b branch
+#                  -r cycle
+#                  -f config_file
+#                  -V source_view_name ($VIEW)
+#
+#    History:
+#               20021003 Sami Saarinen
+#=======================================================================
+set  +v
+
+. includes.h
+
+USAGE1="$0 -v target_view -b branch -r cycle -f config_file -V source_view"
+errflg=0
+view=none
+branch=none
+cycle=`echo $IFS_CYCLE | cut -c3- | awk '{print tolower($0)}'`
+config_file=""
+srcview=$VIEW
+
+count=0
+
+while getopts v:b:r:f:V: option
+do
+   case $option in
+   v)  count=$((count+2));view=$OPTARG;;
+   b)  count=$((count+2));branch=$OPTARG;;
+   r)  count=$((count+2));cycle=$OPTARG;;
+   f)  count=$((count+2));config_file=$OPTARG;;
+   V)  count=$((count+2));srcview=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [[ "$config_file" = "" ]] ; then
+  echo "***Error: Config file not supplied" >&2
+  errflg=1
+fi
+
+if [[ "$srcview" = "" ]] ; then
+  echo "***Error: Source view (via -V) not supplied of \$VIEW is empty" >&2
+  errflg=1
+fi
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+srcv=$(echo "$srcview" | perl -pe 's/^view_//')
+
+#-- current config
+cleartool catcs -tag $view > config.$$
+
+#-- add build/ stuff
+cat > $config_file <<EOF
+element * CHECKEDOUT
+
+#select build/-stuff from $srcv branch 
+
+element $CCSHARE/scripts/build /main/$srcv/LATEST
+element $CCSHARE/scripts/build/* /main/$srcv/LATEST
+element $CCSHARE/scripts/build/arch /main/$srcv/LATEST
+element $CCSHARE/scripts/build/arch/* /main/$srcv/LATEST
+element $CCSHARE/scripts/build/perl /main/$srcv/LATEST
+element $CCSHARE/scripts/build/perl/* /main/$srcv/LATEST
+EOF
+
+#-- add the rest, but lines containing CHECKEDOUT and /scripts/build
+egrep -v "(CHECKEDOUT|/scripts/build)" config.$$ >> $config_file
+
+cat  $config_file | sed -e 's#/main/0#/main/LATEST#g' > xx.config
+mv xx.config $config_file || true
+
+#-- reconfigure
+cleartool setcs -tag $view $config_file
+
+#-- list
+cleartool catcs -tag $view
+
+rm -f config.$$
+
+exit 0

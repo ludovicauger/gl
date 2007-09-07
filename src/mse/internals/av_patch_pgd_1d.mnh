@@ -53,7 +53,7 @@
 USE MODD_SURF_PAR,       ONLY : XUNDEF
 USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_SEA, XDATA_WATER, XDATA_TOWN, &
                                 XDATA_BLD, XDATA_VEGTYPE, XDATA_VEG, XDATA_LAI
-USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE,XCDREF
+USE MODD_DATA_COVER_PAR, ONLY : NVT_TREE, NVT_CONI, NVT_EVER, NVEGTYPE, XCDREF
 !
 USE MODI_VEGTYPE_TO_PATCH 
 !
@@ -178,8 +178,6 @@ END SELECT
 DO JCOVER=1,ICOVER
 !-------------------------------------------------------------------------------
 !
-
-DO JCOVER=1,ICOVER
 !*    3.     Averaging
 !            ---------
 !

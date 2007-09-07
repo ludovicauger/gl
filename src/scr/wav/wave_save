@@ -1,0 +1,97 @@
+:
+#wave_save              version:  20040826
+set  -euxv
+
+#=======================================================================
+#
+#     Script wave_save
+#     ----------------
+#
+#     Purpose     : Save wave files to ECFS
+#     -------
+#
+#     Usage       : wave_save
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+cd $WDIR
+
+if [[ $CLASS = od ]] ; then
+  for i in ESF performance ; do
+    if [[ -f $i ]] ; then
+      ecp -o $i ec:${DHSWAVE}/$i
+    fi
+  done
+fi
+
+if [[ $CLASS = od ]] ; then
+  list="BNV BAV BFL BOS SAR"
+else
+  list="BNV"
+fi
+
+wamanlen=${WAMANLEN:=-1}
+wamfclen=${WAMFCLEN:=-1}
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat|early_delivery) ]] ; then
+    type=4V
+  else
+    type=FG
+  fi
+else
+  type=FG
+fi
+
+data_period=6
+
+if [[ $wamanlen -eq -1 || $wamfclen -eq -1 ]] ; then
+  half_period=$((data_period/2))
+  start_dtg=$(newdate  $BASETIME  -$WINDOW_OFFSET_4D)
+  current_date=$(newdate $start_dtg  +$half_period)
+  lastdate=$(newdate $start_dtg  $PERIOD_4D)
+  lastdate=$(newdate $lastdate  -$half_period)
+else
+  current_date=$(newdate $BASETIME -$WAMANLEN)
+  current_date=$(newdate $current_date  +$data_period)
+  lastdate=$BASETIME
+fi
+
+while [ $current_date -le $lastdate ] ; do
+
+  filedate=${current_date}00
+  dhsyyyymm=$(substring $current_date 1 6)
+  dhsddhh=$(substring $current_date 7 10)
+  dhswave=${DHSWAVE}/${dhsyyyymm}/${dhsddhh}
+
+  if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+    if [[ -f INV${filedate} ]] ; then
+      \rm -f BNV${filedate}
+      run_parallel endeinv -i INV${filedate} -b BNV${filedate}
+      mv BNV${filedate} BNV${filedate}${type}
+    fi
+  fi
+
+  for i in $list ; do
+    if [[ $i = BOS || $i = BNV ]] ; then
+      for ext in $type AN ; do
+        if [[ -f ${i}${filedate}${ext} ]] ; then
+          ecp -o $i${filedate}${ext} ec:$dhswave/$i$ext
+        fi
+      done
+    else
+      if [[ -f ${i}${filedate} ]] ; then
+        ecp -o $i${filedate} ec:$dhswave/$i
+      fi
+    fi
+  done
+
+  current_date=$(newdate $current_date  +$data_period)
+done
+
+exit

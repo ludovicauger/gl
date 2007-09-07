@@ -1,0 +1,360 @@
+:
+#em_create             version: 20030604
+set -euxv
+
+#=======================================================================
+#
+#     Script em_create
+#     -------------------
+#
+#     Purpose     : create forecast ensemble means
+#     -------       and write them into MARS.
+#                   Acts on a selected set of forecasts (same
+#                   as in EPS)
+#
+#     Usage       : em_create
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#     Externals   : none
+#     ---------
+#
+#=======================================================================
+set  +v
+
+if [[ "%USE_FDB_RETRIEVE:true%" = true ]] ; then
+  database="%SCHOST% FDB seasonal"
+else
+  database="%MARS_DB%"
+fi
+
+#
+#   0. Set up the housekeeping details
+#   ----------------------------------
+#
+
+[[ -n $FCGROUP ]] && fcnum=${FCGROUP#fc}
+[[ -n $OCGROUP ]] && ocnum=${OCGROUP#an}
+
+#if (( fcnum != 0 )) ; then
+#  echo "Monthly means are created by fc0"
+#  echo "This task should not have been executed"
+#  exit 1
+#fi
+
+numiter=1
+stepcount=0
+steplist="0"
+steplist1="0"
+while (( stepcount < $FCLENGTH )) ; do
+  ((numiter = numiter+1))
+  ((stepcount = stepcount+12))
+  steplist="${steplist},$stepcount"
+  steplist1="${steplist1} $stepcount"
+done
+
+ ((fccount = FCTOTAL-1))
+
+
+hour=$(substring $BASETIME 9 10)
+if (( hour != 0 )) ; then
+  echo "Monthly means only available for forecasts starting at 0z"
+  exit 1
+fi
+
+year=$(substring $BASETIME 1 4)
+month=$(substring $BASETIME 5 6)
+day=$(substring $BASETIME 7 8)
+endtime=$(newdate $BASETIME $FCLENGTH)
+endmonth=$(substring $endtime 5 6)
+endyear=$(substring $endtime 1 4)
+
+
+monlist=1
+echo "monlist is " $monlist
+
+
+#     1.  Pressure level fields (SH and GG)
+#     -------------------------------------
+
+
+if [[ "$OCEPS" = "no" ]] ; then
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=FC, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    level   = 1000,
+    PARAM   = Z,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    TARGET="control",ACC=24
+    RETRIEVE,
+      PARAM=Z,LEVELIST=500,ACC=24
+    RETRIEVE,
+      PARAM=T,LEVELIST=850,ACC=16
+    RETRIEVE,
+      PARAM=T,LEVELIST=500,ACC=16
+    RETRIEVE,
+      PARAM=Z,LEVTYPE=PL,LEVELIST=1000,
+      number  = 1/to/$fccount,
+      TYPE=FC,
+      TARGET="ensemble0",ACC=24
+    RETRIEVE,
+      PARAM=Z,LEVELIST=500,ACC=24
+    RETRIEVE,
+      PARAM=T,LEVELIST=850,ACC=16
+    RETRIEVE,
+      PARAM=T,LEVELIST=500,ACC=16
+    END
+EOF
+fi
+
+if [[ "$OCEPS" = "yes" ]] ; then
+#    database=%MARS_DB%,
+mars << EOF
+  RETRIEVE,
+    CLASS=$CLASS, TYPE=CF, EXPVER=$EXPVER, LEVTYPE=PL, REPRES=GG,
+    stream  = $OC_STREAM,
+    system  = $OCSYSTEM,
+    method  = $OCMETHOD,
+    number  = 0,
+    level   = 1000,
+    PARAM   = Z,
+    DATE=${year}${month}${day}, TIME=00,
+    STEP=0/TO/$FCLENGTH/BY/12, GRID=AV,GRID=80,
+    TARGET="control",ACC=24
+    RETRIEVE,
+      PARAM=Z,LEVELIST=500,ACC=24
+    RETRIEVE,
+      PARAM=T,LEVELIST=850,ACC=16
+    RETRIEVE,
+      PARAM=T,LEVELIST=500,ACC=16
+    RETRIEVE,
+      PARAM=Z,LEVTYPE=PL,LEVELIST=1000,
+      number  = 1/to/$fccount,
+      TYPE=FC,
+      TARGET="[STEP].ensemble0.Z1000",ACC=24
+    RETRIEVE,
+      PARAM=Z,LEVELIST=500,ACC=24,
+      TARGET="[STEP].ensemble0.Z500"
+    RETRIEVE,
+      PARAM=T,LEVELIST=850,ACC=16,
+      TARGET="[STEP].ensemble0.T850"
+    RETRIEVE,
+      PARAM=T,LEVELIST=500,ACC=16,
+      TARGET="[STEP].ensemble0.T500"
+    END
+EOF
+
+fi
+
+cat `ls -1 *.ensemble0.Z1000| sort -n` > all.ensemble.Z1000
+rm -f *ensemble0.Z1000
+cat `ls -1 *.ensemble0.Z500| sort -n` > all.ensemble.Z500
+rm -f *ensemble0.Z500
+cat `ls -1 *.ensemble0.T850| sort -n` > all.ensemble.T850
+rm -f *ensemble0.T850
+cat `ls -1 *.ensemble0.T500| sort -n` > all.ensemble.T500
+rm -f *ensemble0.T500
+rm -f *ensemble0*
+
+cat all.ensemble.Z1000 all.ensemble.Z500 > ensemble.1
+rm  -f all.ensemble.Z1000 all.ensemble.Z500
+cat  ensemble.1 all.ensemble.T850 > ensemble.2
+rm -f ensemble.1 all.ensemble.T850
+cat  ensemble.2 all.ensemble.T500 > ensemble
+rm -f ensemble.2 all.ensemble.T500
+
+
+cat > dirs << EOF
+ &CLIN
+  nens=$fccount,
+  ntim=$numiter
+  istout=$steplist,
+  iparam=129,130,
+  ilevlst(1,1)=1000,
+  ilevlst(2,1)=500,
+  ilevlst(1,2)=850,
+  ilevlst(2,2)=500 /
+EOF
+
+$OCUTILS/ensms < dirs
+
+rm -f ensemble
+rm -f  control
+
+pwd
+ls -la
+
+mars << EOF
+RETRIEVE,
+    class= $CLASS,
+    type       = em,
+    stream     = $OC_STREAM,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 1000,
+    param      = Z,
+    number     = 0,
+    source     = "means",
+    TARGET     = "means.0"
+RETRIEVE,
+    level      = 850,
+    param      = t,
+    TARGET     = "means.1"
+RETRIEVE,
+    level      = 500,
+    param      = z/t,
+    TARGET     = "means.2"
+EOF
+
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = em,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 1000,
+    param      = Z,
+    number     = 0,
+    source     = "means.0"
+EOF
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = em,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 850,
+    param      = T,
+    number     = 0,
+    source     = "means.1"
+EOF
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = em,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 500,
+    param      = Z/T,
+    number     = 0,
+    source     = "means.2"
+EOF
+
+
+mars << EOF
+RETRIEVE,
+    class      = $CLASS,
+    type       = es,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 1000,
+    param      = Z,
+    number     = 0,
+    source     = "sdevs",
+    TARGET     = "sdevs.0"
+RETRIEVE,
+    level      = 850,
+    param      = t,
+    TARGET     = "sdevs.1"
+RETRIEVE,
+    level      = 500,
+    param      = z/t,
+    TARGET     = "sdevs.2"
+EOF
+
+mars << EOF
+
+ARCHIVE,
+    class      = $CLASS,
+    type       = es,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 1000,
+    param      = Z,
+    number     = 0,
+    source     = "sdevs.0"
+EOF
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = es,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 850,
+    param      = T,
+    number     = 0,
+    source     = "sdevs.1"
+EOF
+mars << EOF
+ARCHIVE,
+    class      = $CLASS,
+    type       = es,
+    stream     = $OC_STREAM,
+    system     = $OCSYSTEM,
+    method     = $OCMETHOD,
+    step       = 0/TO/$FCLENGTH,
+    repres     = ll,
+    levtype    = pl,
+    expver     = $EXPVER,
+    time       = 00,
+    date       = ${year}${month}${day},
+    level      = 500,
+    param      = Z/T,
+    number     = 0,
+    source     = "sdevs.2"
+EOF

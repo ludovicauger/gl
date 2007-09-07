@@ -1,0 +1,64 @@
+%manual
+DESCRIPTION
+
+  slwet - Run the soil wetness analysis
+
+DEPENDS ON
+
+  ifsvar and snow
+
+CONSOLE
+
+  Do NOT set the task complete.
+  But try ONCE to requeue the entire 'an'-family at this time.
+  This helps in most cases.
+
+METAPPS
+
+  ?
+
+%end
+%include <qsub.h>
+# QSUB -lT 200
+# QSUB -lt 200
+# QSUB -lM 400mb
+
+%include <step1.h>
+
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/soilana  <<\_eof_soilana
+%include <soilana>
+_eof_soilana
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Run the script to execute soil-wetness analysis
+#========================================================================
+
+soilana
+
+ls -l 
+
+%include <endt.h>
+%include <step2.h>

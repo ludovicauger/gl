@@ -1,0 +1,87 @@
+%manual
+ cancel a research experiment , cleaning up the remaining directories
+ cancel family in SMS
+%end
+
+#=========================================================================
+##.AUTHOR  N WEDI
+##.DATE modified 01/02/99
+#=========================================================================
+%include <qsub_admin.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+#==========================================================================
+#     Remove working directory on SCHOST
+#==========================================================================
+%include <config.sc.h>
+
+troot=${TROOT:-nothing}
+wroot=${WROOT:-nothing}
+if [[ $CLASS != @(rd|od|er|e4) ]] ; then
+  troot=${troot}/%SUITE%
+  wroot=${wroot}/%SUITE%
+fi
+[[ -n $troot ]] && [[ -n $wroot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/%FAMILY% ${wroot}/%FAMILY%"
+[[ -n $LOGROOT ]] && rsh $SCHOST -n "/bin/rm -rf $LOGROOT/%SUITE%/%FAMILY%"
+[[ -n $troot ]] && rsh $SCHOST -n "/bin/rm -rf ${troot}/log/%SUITE%/%FAMILY%"
+
+%include <config.h>
+
+#==========================================================================
+#    Clean up clearcase if necessary
+#==========================================================================
+cleartool lsview -s ${USER}_BUILD_${EXPVER} 1>/dev/null 2>&1 && {
+  cleartool endview -server ${USER}_BUILD_${EXPVER} || true
+  sleep 10
+  cleartool rmview -tag ${USER}_BUILD_${EXPVER}
+} || true
+cleartool lsview -s ${USER}_BUILD_${EXPVER}ws 1>/dev/null 2>&1 && {
+  cleartool endview -server ${USER}_BUILD_${EXPVER}ws || true
+  sleep 10
+  cleartool rmview -tag ${USER}_BUILD_${EXPVER}ws
+} || true
+#==========================================================================
+#    Clean up directory of scripts etc. in workstation/server
+#==========================================================================
+/bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%
+/bin/rm -rf %SMSHOME%/%SUITE%/%FAMILY%_setup
+/bin/rm -rf %SMSOUT%/%SUITE%/%FAMILY%
+/bin/rm -rf %LOGDIR%/%SUITE%/%FAMILY%
+/bin/rm -rf $BASE $WORK
+/bin/rm -rf $PSDIR/$EXPVER"*"
+
+SATROOT=${SATROOT:=$WORK}
+/bin/rm -rf $SATROOT/$EXPVER
+
+if [[ $CLASS = e4 ]] ; then
+  /bin/rm -rf $LOGS
+fi
+
+#==========================================================================
+#  Cancel the family corresponding to this experiment:
+#==========================================================================
+sms_prog=%SMS_PROG%
+
+echo "cancelling experiment $SMSHOME/$SUITE/$FAMILY from SMS ...: finished" | mail $OWNER
+
+cdp << EOF
+
+define ERROR {
+  if(rc==0) then exit 1
+  endif
+}
+
+set SMS_PROG $sms_prog
+login %SMSNODE% %USER% 1 ; ERROR
+suites -s %SUITE%
+NO_UPDATE=1
+cancel -y -f /%SUITE%/%FAMILY%
+exit
+
+EOF
+
+trap 0 ; exit
+

@@ -1,0 +1,60 @@
+#
+#               configuration file for ibm_power4 native compiler
+#
+FC        = xlf_omp
+CC        = xlc_r
+
+LEX      := flex -l -v
+
+ifndef F90_DEBUG
+  F90_DEBUG=0
+endif
+
+F90FLAGS    = -c -qextname -q64=largetype -qarch=pwr4 -g -O3 -qstrict -qsource -NS32648 -qmoddir=$(TMPMOD)
+ifeq ($(F90_DEBUG),1)
+  F90FLAGS  = -c -qextname -q64=largetype -qarch=pwr4 -g -qstrict -qsource -NS32648 -qmoddir=$(TMPMOD)
+endif
+ifeq ($(F90_DEBUG),2)
+  F90FLAGS    = -c -qextname -q64=largetype -qarch=pwr4 -g -qstrict -qsource -NS32648 -qmoddir=$(TMPMOD) 
+endif
+
+
+F90AUTO  = -qautodbl=dbl4 -qdpc=e
+F90FIXED = -qfixed
+F90FREE  = -qfree=F90
+
+FF90SUFFIX = -qsuffix=cpp=F90
+FFSUFFIX   = -qsuffix=cpp=F
+
+F90FFLAGS =  
+
+FMODINC  = -I
+FMODEXT  = mod
+FMODUP   = no
+
+FMODROOT = /home/rd/rdx/module/xlf90
+INCLROOT = /home/rd/rdx/include
+
+ADDVPATH = /usr/local/lib/netcdf-3.5.0/LP64/include $(TMPMOD)
+
+CCFLAGS = -O2 -qarch=pwr3 -g -q64 -qmaxmem=-1
+
+CPPFLAGS = -WF,-DRS6K -WF,-DBLAS
+
+ifndef YACCLEX
+  YACCLEX=no
+endif
+
+ifeq ($(YACCLEX),no)
+CPPCLAGS = -DRS6K -DBLAS -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
+else
+CPPCLAGS = -DRS6K -DBLAS -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
+endif
+CPPDEFPROJ    := -WF,-DF90 -WF,-DPARAL -WF,-DNONCRAYF -WF,-D__COMPILED_ON__=\\\'${COMPILE_TIME}\\\'
+
+AR = ar -X64
+
+# Make sure we ONLY allow 64-ptr objects
+OBJECT_MODE=64
+export OBJECT_MODE
+

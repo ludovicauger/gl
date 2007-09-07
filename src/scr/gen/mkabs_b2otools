@@ -1,0 +1,137 @@
+:
+#mkabs_b2otools        version:  20040527
+set  -euxv
+
+#=======================================================================
+#
+#     Script mkabs_b2otools
+#     ---------------------
+#
+#     Purpose     : Build bufr2odb/odb2bufr tools
+#     -------
+#
+#     Usage       : mkabs_b2otools
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+[[ $MKCMARPL = false ]] && exit 0
+
+CHECK_DIR $LOGS
+
+#-- Create b2otools-executables (bufr2odb.x, split_bufr_data.x, ...)
+
+ar -xv $LIBS/libodbmain.a Bufr2odb.o Odb2bufr.o Split_bufr_data.o \
+                          Simulobs2odb.o \
+                          Split_timeslot_bufr_data.o Fbnew2old.o \
+                          Mpi_scheduler.o || exit 1
+#-dv-                     Ps_bias_correction.o
+#-dv-# dRASKO vASILJEVIC
+#-dv-#-- Bring PSBIAS ODB-database in "on-the-fly"
+#-dv-
+#-dv-PSBIAS_ROOT=$TROOT/$EXPVER/data/an/PSBIAS
+#-dv-if [[ -f $PSBIAS_ROOT/PSBIAS.dd ]] ; then
+#-dv-  thisdir=$(pwd)
+#-dv-  cd $PSBIAS_ROOT
+#-dv-  newodb PSBIAS            # create libPSBIAS.a
+#-dv-  odbcomp -lPSBIAS *.sql   # update libPSBIAS.a with online SQL request(s)
+#-dv-  cd $thisdir
+#-dv-else
+#-dv-  echo "***Error: Bad PSBIAS-database. Check directory '$PSBIAS_ROOT'"
+#-dv-  exit 1
+#-dv-fi
+
+#-dv-odbglue_psbias=_odb_glue_psbias.o
+odbglue=_odb_glue.o
+
+#-dv-#-- ECMA with PSBIAS "glue"-code (leads to _odb_glue_psbias.o)
+#-dv-create_odbglue ECMA PSBIAS
+#-dv-mv $odbglue $odbglue_psbias
+
+#-- ECMA-only "glue"-code (i.e. the _odb_glue.o proper)
+create_odbglue ECMA
+
+if [[ $ARCH = @(ibm_power4|rs6000) ]] ; then
+  if [[ $ARCH = ibm_power4 ]] ; then
+    LDRFLG="-b64 -bmaxstack:0x8000000000 -qsmp=omp"
+  else
+    LDRFLG="-bmaxdata:0x70000000 -qsmp=noauto"
+#    LDRFLG="-L/usr/vac/lib -lhmd_r -bmaxdata:0x70000000 -qsmp=noauto"  if -qheapdebug employed in xlc
+  fi
+
+  #-- singleproc executable(s)
+  ld=${LD#mp}
+
+#-dv-  $ld $LDRFLG -o ${BINS}/ps_bias_correction.x Ps_bias_correction.o $odbglue_psbias \
+#-dv-      -L$LIBS -lodb -lECMA -L$PSBIAS_ROOT -lPSBIAS -lifsaux -lodb \
+#-dv-              -lec -lemos -lessl -lmpi_serial -ldummy $LIBHPM -lodbdummy \
+#-dv-      -bloadmap:${LOGS}/load.map.ps_bias_correction \
+#-dv-      -bmap:${LOGS}/load.map.ps_bias_correction || exit 1
+
+  $ld $LDRFLG -o ${BINS}/split_bufr_data.x Split_bufr_data.o \
+      -L$LIBS -lodbport -lodb -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -lmpi_serial -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.split_bufr_data \
+      -bmap:${LOGS}/load.map.split_bufr_data || exit 1
+
+  $ld $LDRFLG -o ${BINS}/split_timeslot_bufr_data.x Split_timeslot_bufr_data.o \
+      -L$LIBS -lodbport -lodb -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -lmpi_serial -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.split_timeslot_bufr_data \
+      -bmap:${LOGS}/load.map.split_timeslot_bufr_data || exit 1
+
+  #-- multiproc executable(s)
+  $LD $LDRFLG -o ${BINS}/fbnew2old.x Fbnew2old.o \
+      -L$LIBS -lodbport -lodb -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.fbnew2old \
+      -bmap:${LOGS}/load.map.fbnew2old || exit 1
+
+  $LD $LDRFLG -o ${BINS}/bufr2odb.x Bufr2odb.o $odbglue \
+      -L$LIBS -lodbport -lodb -lECMA  \
+              -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.bufr2odb \
+      -bmap:${LOGS}/load.map.bufr2odb || exit 1
+
+  $LD $LDRFLG -o ${BINS}/odb2bufr.x Odb2bufr.o $odbglue \
+      -L$LIBS -lodbport -lodb -lECMA  \
+              -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.odb2bufr \
+      -bmap:${LOGS}/load.map.odb2bufr || exit 1
+
+  $LD $LDRFLG -o ${BINS}/simulobs2odb.x Simulobs2odb.o $odbglue \
+      -L$LIBS -lodbport -lodb -lECMA \
+              -lobsort -lobsproc -lifs -lifsaux \
+              -lodb -lec -lemos -lessl -ldummy $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.simulobs2odb \
+      -bmap:${LOGS}/load.map.simulobs2odb || exit 1
+
+  $LD $LDRFLG -o ${BINS}/mpi_scheduler.x Mpi_scheduler.o \
+      -L$LIBS -lodb -lifs -lifsaux -lodb -lec -lessl $LIBHPM -lodbdummy \
+      -bloadmap:${LOGS}/load.map.mpi_scheduler \
+      -bmap:${LOGS}/load.map.mpi_scheduler || exit 1
+
+else
+  echo "invalid architecture $ARCH"
+  exit 1
+fi
+
+#-dv-cat ${LOGS}/load.map.ps_bias_correction
+cat ${LOGS}/load.map.split_bufr_data
+cat ${LOGS}/load.map.split_timeslot_bufr_data
+cat ${LOGS}/load.map.fbnew2old
+cat ${LOGS}/load.map.bufr2odb
+cat ${LOGS}/load.map.odb2bufr
+cat ${LOGS}/load.map.simulobs2odb
+cat ${LOGS}/load.map.mpi_scheduler
+
+cd ${BINS}
+ls  -ltr
+
+exit

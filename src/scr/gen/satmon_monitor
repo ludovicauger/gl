@@ -1,0 +1,612 @@
+:           
+#satmon_monitor     version:  20040827
+set -eux
+set -v
+#===============================================================================
+#
+#  Script satmon_monitor
+#  ---------------------
+#
+#  Purpose : Monitor satellite data according to given options.
+#
+#  Usage   : satmon_monitor
+#  -------
+#
+#  Parameters : none, but needs several environment variables,
+#  ----------   particularly the list of files with monitoring options in
+#               MONITOR_OPTIONS
+#
+#  Method:  
+#  -------  The script monitors satellite data from IFS output by looping 
+#           through a number of satellites and sensors specified in the 
+#           "$MONITOR_OPTION" file and accumulating statistics in 
+#           netCDF files. The script determines which (new) netcdf files 
+#           are needed and creates them if necessary. It then performs the 
+#           monitoring for a specified time-interval. The script assumes that ODB 
+#           files or feedback files are already avaliable at the appropriate place
+#           (WORKDIR, see satmon_getdat).
+#
+#  Output:  A bunch of netCDF and ascii files containing monitoring statistics.
+#  -------
+#===============================================================================
+#  Authors: Christina K"opken (stc)
+#           Antje Dethof      (std)
+#           Niels Bormann     (str)
+#           Sami Saarinen     (mps)
+#===============================================================================
+#  Modifications:
+#
+#  20001208  stc   Initial version : sat_monitor.sh
+#  20011018  str   Revision
+#  20011120  stc   Some more revision
+#  20011210  stc   Introduction to sms (renamed from sat_monitor.sh),
+#                  adaptions to allow parallel running for differennt modes
+#  20020520  stc/str Introduce PERMDIR, ODB-based binary files for AMVs
+#  20020703  std   Introduction of mode pwc and temp to account for new reo3
+#                  data, which include ozone layers, water vapour layers
+#                  and layer mean temperature
+#  20030109  mps   Make sure IOASSIGN gets created
+#                  Handling of component databases (from bufr2odb-way)
+#  20030224  std   Change names of netcdf and ascii templates to include mode
+#  20030408  sts-Jonathan Smith   Add in data file name for AIRS mode
+#  20040723  Gerald van der Grijn   Add in data file name for EARS mode
+#  20040729  Antje Dethof:   Add data file name for mode o3knmi
+#
+#===============================================================================
+set +v
+
+#-----------------------------------------------------------------------------
+#  Directory variables:
+#
+#  WORKDIR   -  Directory where work is done and files are kept 
+#
+#  Time variables:
+# 
+#  CALLTIME  -  Mid-time (yyyymmddhh) of current PERIOD-h time interval
+#-----------------------------------------------------------------------------
+
+
+##############################################################################
+# 
+#   0   Set up ksh-function(s)
+#
+##############################################################################
+
+. smon_funcs
+
+##############################################################################
+# 
+#   1   Set up options for current monitoring
+#
+##############################################################################
+
+. $MONITOR_OPTION
+
+# More preparations
+ISELCH=`echo $ISEL_CHAN | sed "s/,/ /g"`  # Some editing 
+L_BCOR_EXT=${L_BCOR_EXT:=false}
+
+[[ ${LGEO_MONTHLY} = false && ${LGEO_WEEKLY} = false ]] && L_GEO=false
+if [[ ${L_GEO} = false ]] ; then
+   LGEO_MONTHLY=false
+   LGEO_WEEKLY=false
+fi
+
+case "${SCAT_PERIOD}" in
+  weekly|monthly|daily)
+    L_SCAT=true;;
+  none)
+    L_SCAT=false;;
+  *)
+   echo "Only scatterplot files for SCAT_PERIOD=monthly/weekly/daily/none implemented"
+   echo "Feel free to add you prefered time interval in satmon_monitor !"
+   exit 1;;
+esac
+
+if [[ ${DATA_SOURCE} = ECMA ]] ; then
+  L_ODB=true
+fi
+
+#------------------------------------------------
+#  Time interval
+#------------------------------------------------
+
+TSLOT_H=${TSLOT_H:-6}                           # Length of monitoring interval
+ENDTIME_C=$( newdate $CALLTIME +$(($PERIOD /2)) )
+ENDTIME_C=$( newdate $ENDTIME_C -$((${TSLOT_H} /2)) )
+STARTTIME_C=$( newdate $ENDTIME_C -$(($PERIOD - ${TSLOT_H})) )
+
+#######################################################################
+#
+#  2  DO work ...
+#
+#######################################################################
+
+cd $WORKDIR
+
+#----------------------------------------------------------------------------
+#   2.1  Some special requirements
+#---------------------------------------------------------------------------
+
+if [[ ${DATA_SOURCE} = @(ECMA|CCMA) ]] ; then
+  dbname=$(ksh_get_dbname ${DATA_SOURCE})
+  cd $dbname
+  export ODB_STATIC_LINKING=1
+  export ODB_SRCPATH_${DATA_SOURCE}=$(pwd)
+  export ODB_DATAPATH_${DATA_SOURCE}=$(pwd)
+  export IOASSIGN=$(ksh_get_ioassign $(pwd) ${DATA_SOURCE})
+fi
+
+if [[ $MODE = airs ]] ; then
+  rm -f airs_ch
+  ln -s $XDATA/sat/airs_ch  airs_ch
+fi
+
+#----------------------------------------------------------------------------
+#   2.2 Loop over satellites & sensors
+#----------------------------------------------------------------------------
+
+COUNT=0
+typeset -RZ3 SATID SENSOR
+typeset -RZ2 ISEL
+
+while (( $COUNT < ${#SATIDS[*]} )) ; do
+
+  SATID=${SATIDS[$COUNT]}
+  SENSOR=${SENSORS[$COUNT]}
+  ID=${SATID}_${SENSOR}
+  IDTMP=${MODE}_${SATID}_${SENSOR}
+  IDNC=${MODE}_${SATID}_${SENSOR}_${EXPVER}
+
+  print "Monitoring loop for satellite number/id/sensor : " \
+    $COUNT, $SATID, $SENSOR
+
+  # Loop through (hourly) times, to set up input namelists
+  #--------------------------------------------------------
+  MIDTIME=$STARTTIME_C
+  while (( $MIDTIME <= $ENDTIME_C  )) ; do
+
+    # Data file name
+    #----------------
+    case "$MODE" in
+      geos|noaa|dmsp|ears)   if [[ ${TSLOT_H} = 1 ]] ; then
+                          FILE_INPUT=biasprep_${MODE}_${ID}.$MIDTIME.d
+                        else
+                          FILE_INPUT=biasprep_${MODE}_${ID}.${CALLTIME}_all.d
+                        fi;;
+      o3|pwc|temp)      FILE_INPUT=fbreo3${CALLTIME}_o3_temp_pwc;;
+      o3knmi)           FILE_INPUT=fbreo3${CALLTIME}_o3knmi;;
+      amv_speed|amv_vd|amv_u|amv_v|amv_dir) 
+                        if [[ ${DATA_SOURCE} = cracked_fb ]] ; then
+                          FILE_INPUT=${WORKDIR}/PVfbstats_bin_${SATIDS[$COUNT]}
+                        else
+                          FILE_INPUT=${WORKDIR}/amv_data_${SATID}_${EXPVER}_${BASETIME}.dat
+                        fi;;  
+      airs) 	        FILE_INPUT=${WORKDIR}/airs_data_${EXPVER}_${BASETIME}.dat;;
+    esac
+
+    # Prepare namelist entry for pressure levels (if required)
+    #---------------------------------------------------------
+    if [[ ${PRES_T:-none} = none || ${PRES_B:-none} = none ]] ; then
+      PRESSURE_B=''
+      PRESSURE_T=''
+    else
+      PRESSURE_B="pres_b=${PRES_B}"
+      PRESSURE_T="pres_t=${PRES_T}"
+    fi 
+
+    #------------------------------------------------------------------------
+    # 2.2.1   Create namelist for each time slot  
+    #------------------------------------------------------------------------
+    cat > sat_monitor.$MODE.$MIDTIME.inp << END_INPUT
+&input
+ satellite=${SATID}
+ sensor=${SENSOR}
+ file_in='${FILE_INPUT}'
+ expver='${EXPVER}'
+ class_sat='${CLASS_SATNAMES}'
+ mode='${MODE}'
+ l_bcor_ext=.${L_BCOR_EXT}.
+ l_odb=.${L_ODB:-false}.
+/
+&sel_lev
+ nselect=${NSELECT}
+ isel_chan=${ISEL_CHAN}
+ l_inter=.${L_INTER:-false}. 
+ ${PRESSURE_T}
+ ${PRESSURE_B}
+/
+&time_average
+ lgeo_weekly=.${LGEO_WEEKLY:-false}.
+ lgeo_monthly=.${LGEO_MONTHLY:-true}.
+ lgeo_tslot=.${LGEO_TSLOT:-false}.
+ tslot_h=${TSLOT_H}
+ midtime=${MIDTIME}
+/
+&output_type
+ l_history=.${L_HIST:-true}.
+ l_hov=.${L_HOV:-true}.
+ l_geomean=.${L_GEO:-true}.
+ l_scatter=.${L_SCAT:-true}.
+/
+&history_type
+ lh_fg_dep=.${LH_FG_DEP:-true}.
+ lh_an_dep=.${LH_AN_DEP:-true}.
+/
+&history_area
+ narea=${NAREA:-6}
+ lon_west=${LON_WEST:-    0.,  0.,  0.,  0.,  0.,  0.,}
+ lon_east=${LON_EAST:-  360.,360.,360.,360.,360.,360.,}
+ lat_north=${LAT_NORTH:- 90., 90., 60., 20.,-20.,-60.,}
+ lat_south=${LAT_SOUTH:--90., 60., 20.,-20.,-60.,-90.,}
+/
+&surface_type
+ nsurf=${NSURF:-3}
+ isel_surf=${ISEL_SURF:-1,2,3}
+/
+&sel_flag
+ nflag=${NFLAG:-8}
+ isel_flag=${ISEL_FLAG:-1,2,3,4,5,6,7,8}
+/
+&sel_satqc
+ isel_satqc=${ISEL_SATQC:-0}
+/
+&geo_means
+ lgeo_obs=.${LGEO_OBS:-true}.
+ lgeo_fg_dep=.${LGEO_FG_DEP:-true}.
+ lgeo_an_dep=.${LGEO_AN_DEP:-true}.
+ lgeo_bcor=.${LGEO_BCOR:-false}.
+ lgeo_obs_rms=.${LGEO_OBS_RMS:-true}.
+ lgeo_fg_rms=.${LGEO_FG_RMS:-true}.
+ lgeo_an_rms=.${LGEO_AN_RMS:-true}.
+ lgeo_bcor_rms=.${LGEO_BCOR_RMS:-false}.
+/
+&hov_lat
+ lhov_obs=.${LHOV_OBS:-true}.
+ lhov_fg_dep=.${LHOV_FG_DEP:-true}.
+ lhov_an_dep=.${LHOV_AN_DEP:-true}.
+ lhov_bcor=.${LHOV_BCOR:-false}.
+/
+END_INPUT
+
+    MIDTIME=$( newdate $MIDTIME +${TSLOT_H} )
+  done
+
+  #---------------------------------------------------------------------------
+  # 2.2.2   Check if new netCDF file templates are needed
+  #            - start of monitoring
+  #            - defined max. time span for history, hovmoeller, geo-files
+  #              is complete, new files are started
+  #            - rerun with new options (in this case old files are not
+  #              copied from PERMDIR/ECFS
+  #---------------------------------------------------------------------------
+
+  print "Check if/which new netCDF files are needed"
+  print "=========================================="
+
+  # check if new file for history is needed
+  NEW_NETCDF_HIST=false
+  if [[ ${L_HIST} = true ]] ; then
+     FILE=`ls -t -1 ${WORKDIR}/hist_${IDNC}.*.nc` || FILE=dummy.1900010100.nc 
+     STARTDATE_HIST=`echo $FILE | cut -f2 -d .`
+     YY_START=$(echo ${STARTDATE_HIST} | cut -c1-4)
+     YY_NOW=$(echo $BASETIME | cut -c1-4)
+     [[ ${YY_NOW} > ${YY_START} ]] && {
+        # in case of new files: delete old files in permdir/workdir
+        [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/hist_${IDNC}.${STARTDATE_HIST}.nc
+        if [[ $PERMDIR != "" ]] ; then
+          \rm -f $WORKDIR/hist_${IDNC}.${STARTDATE_HIST}.nc
+          \rm -f $PERMDIR/hist_${IDNC}.${STARTDATE_HIST}.nc
+        fi
+        NEW_NETCDF_HIST=true
+        STARTDATE_HIST=${BASETIME}
+     }
+  fi
+
+  # check if new file for hovmoeller is needed
+  NEW_NETCDF_HOV=false
+  if [[ ${L_HOV} = true ]] ; then
+     FILE=`ls -t -1 ${WORKDIR}/hov_${IDNC}.*.nc`  || FILE=dummy.1900010100.nc
+     STARTDATE_HOV=`echo $FILE | cut -f2 -d .`
+     YY_START=$(echo ${STARTDATE_HOV} | cut -c1-4)
+     YY_NOW=$(echo $BASETIME | cut -c1-4)
+     [[ ${YY_NOW} > ${YY_START} ]] && {
+        # in case of new files: delete old files in permdir/workdir
+        [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/hov_${IDNC}.${STARTDATE_HOV}.nc
+        if [[ $PERMDIR != "" ]] ; then
+          \rm -f $WORKDIR/hov_${IDNC}.${STARTDATE_HOV}.nc
+          \rm -f $PERMDIR/hov_${IDNC}.${STARTDATE_HOV}.nc
+        fi
+        NEW_NETCDF_HOV=true
+        STARTDATE_HOV=${BASETIME}
+     }
+  fi
+
+  # check if new monthly mean file for geo means is needed
+  #  or   if new weekly mean file for geo means is needed
+  NEW_NETCDF_MONTH=false
+  NEW_NETCDF_WEEK=false
+  STARTDAY_GEO_MONTH=undef
+  STARTDAY_GEO_WEEK=undef
+
+  MIDTIME=$STARTTIME_C
+  while (( $MIDTIME <= $ENDTIME_C  )) ; do
+
+    HH=$(echo $MIDTIME | cut -c9-10)
+    if [[ ${LGEO_MONTHLY} = true ]] ; then
+      if [[ ${LGEO_TSLOT} = true ]] ; then
+        FILE=`ls -t -1 ${WORKDIR}/geo_month_${IDNC}.*.${HH}.nc` \
+          || FILE=dummy.19000101.nc 
+      else
+        FILE=`ls -t -1 ${WORKDIR}/geo_month_${IDNC}.????????.nc` \
+          || FILE=dummy.19000101.nc 
+      fi
+      STARTDAY_GEO_MONTH=`echo $FILE | cut -f2 -d .`
+      YYMM_START=$(echo ${STARTDAY_GEO_MONTH} | cut -c1-6)
+      YYMM_NOW=$(echo $BASETIME | cut -c1-6)
+      if [[ ${YYMM_NOW} > ${YYMM_START} ]] ; then
+         # Delete old files in workdir and possibly permdir
+         # (otherwise archived tar-files get twice as big since old+new files are tared up)
+         if [[ ${LGEO_TSLOT} = true ]] ; then
+            [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/geo_month_${IDNC}.${STARTDAY_GEO_MONTH}.${HH}.nc
+            if [[ $PERMDIR != "" ]] ; then
+               \rm -f $WORKDIR/geo_month_${IDNC}.${STARTDAY_GEO_MONTH}.${HH}.nc
+               \rm -f $PERMDIR/geo_month_${IDNC}.${STARTDAY_GEO_MONTH}.${HH}.nc
+            fi
+         else
+            [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/geo_month_${IDNC}.${STARTDAY_GEO_MONTH}.nc
+            if [[ $PERMDIR != "" ]] ; then
+               \rm -f $WORKDIR/geo_month_${IDNC}.${STARTDAY_GEO_MONTH}.nc
+               \rm -f $PERMDIR/geo_month_${IDNC}.${STARTDAY_GEO_MONTH}.nc
+            fi
+         fi
+         NEW_NETCDF_MONTH=true
+         STARTDAY_GEO_MONTH=$(echo $BASETIME | cut -c1-8)
+      fi
+    fi
+
+    # check if new weekly mean file for geo means is needed
+    if [[ ${LGEO_WEEKLY} = true ]] ; then
+      [[ ${LGEO_TSLOT} = true ]] && {
+        FILE=`ls -t -1 ${WORKDIR}/geo_week_${IDNC}.*.${HH}.nc` \
+          || FILE=dummy.19000101.nc 
+      }
+      [[ ${LGEO_TSLOT} = false ]] && {
+        FILE=`ls -t -1 ${WORKDIR}/geo_week_${IDNC}.????????.nc` \
+          || FILE=dummy.19000101.nc 
+      }
+      STARTDAY_GEO_WEEK=`echo $FILE | cut -f2 -d .`
+      NEWDATE_GEO_WEEK=$( newdate ${STARTDAY_GEO_WEEK}00 +168 )
+
+      if [[ ${BASETIME} > ${NEWDATE_GEO_WEEK} ]] ; then
+         # Delete old files in workdir and possibly permdir
+         # (otherwise archived tar-files get twice as big since old+new files are tared up)
+         if [[ ${LGEO_TSLOT} = true ]] ; then
+            [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/geo_week_${IDNC}.${STARTDAY_GEO_WEEK}.${HH}.nc
+            if [[ $PERMDIR != "" ]] ; then
+               \rm -f $WORKDIR/geo_week_${IDNC}.${STARTDAY_GEO_WEEK}.${HH}.nc
+               \rm -f $PERMDIR/geo_week_${IDNC}.${STARTDAY_GEO_WEEK}.${HH}.nc
+            fi
+         else
+            [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/geo_week_${IDNC}.${STARTDAY_GEO_WEEK}.nc
+            if [[ $PERMDIR != "" ]] ; then
+               \rm -f $WORKDIR/geo_week_${IDNC}.${STARTDAY_GEO_WEEK}.nc
+               \rm -f $PERMDIR/geo_week_${IDNC}.${STARTDAY_GEO_WEEK}.nc
+            fi
+         fi
+         NEW_NETCDF_WEEK=true
+         STARTDAY_GEO_WEEK=$(echo $BASETIME | cut -c1-8)
+      fi
+
+    fi
+
+    MIDTIME=$( newdate $MIDTIME +${TSLOT_H} )
+  done
+  
+  # check if new monthly/weekly/daily scatterplot file is needed
+  if [[ ${L_SCAT} = true ]] ; then
+    FILE=`ls -t -1 ${WORKDIR}/scat_${IDNC}_??.????????.asc` \
+          || FILE=dummy.19000101.asc
+    STARTDATE_SCAT=`echo $FILE | cut -f2 -d .`
+
+    case "${SCAT_PERIOD}" in 
+    monthly) YYMM_START=$(echo ${STARTDATE_SCAT} | cut -c1-6)
+             YYMM_NOW=$(echo $BASETIME | cut -c1-6)
+             if [[ ${YYMM_NOW} > ${YYMM_START} ]] ; then
+                # in case of new files: delete old files in permdir/workdir
+                [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                if [[ $PERMDIR != "" ]] ; then
+                  \rm -f $PERMDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                  \rm -f $WORKDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                fi
+                STARTDATE_SCAT=$(echo $BASETIME | cut -c1-8) 
+             fi;;
+    weekly)  NEWDATE_SCAT=$( newdate ${STARTDATE_SCAT}00 +168 )
+             if [[ ${BASETIME} -ge ${NEWDATE_SCAT} ]] ; then
+                # in case of new files: delete old files in permdir/workdir
+                [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                if [[ $PERMDIR != "" ]] ; then
+                  \rm -f $PERMDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                  \rm -f $WORKDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                fi
+                STARTDATE_SCAT=$(echo $BASETIME | cut -c1-8) 
+             fi;;
+    daily)   NEWDATE_SCAT=$( newdate ${STARTDATE_SCAT}00 +24 )
+             if [[ ${BASETIME} -ge ${NEWDATE_SCAT} ]] ; then
+                # in case of new files: delete old files in permdir/workdir
+                [[ ${SMSNAME} != "" ]] && \rm -f $WORKDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                if [[ $PERMDIR != "" ]] ; then
+                  \rm -f $PERMDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                  \rm -f $WORKDIR/scat_${IDNC}_??.${STARTDATE_SCAT}.asc
+                fi
+                STARTDATE_SCAT=$(echo $BASETIME | cut -c1-8) 
+             fi
+             ;;
+    esac
+  fi
+
+  # determine if any new netCDF files are needed at all and set switch
+  NEW_NETCDF=false
+  [[ ${NEW_NETCDF_HIST} = true || ${NEW_NETCDF_HOV} = true ]] && \
+     NEW_NETCDF=true
+  [[ ${NEW_NETCDF_MONTH} = true || ${NEW_NETCDF_WEEK} = true ]] && \
+     NEW_NETCDF=true
+
+  #---------------------------------------------------------------------------
+  # 2.2.3   Create new files (netCDF templates) if necessary
+  # more intelligent approach : run once with normal namelist and save all
+  #                             needed files, then with namelist modified to
+  #                             l_geomean=true only in the time loop to create
+  #                             the hourly files
+  #---------------------------------------------------------------------------
+  if [[ ${NEW_NETCDF} = true ]] ; then
+    print "Create new netCDF files"
+    print "======================="
+
+    MIDTIME=$STARTTIME_C
+    while (( $MIDTIME <= $ENDTIME_C  )) ; do
+
+      IERR=0
+      sat_create_netcdf < sat_monitor.$MODE.$MIDTIME.inp  \
+        || { echo "ERROR - sat_create_netcdf failed " ; IERR=$(($IERR+1)) ; } 
+ 
+      # send mail and abort in case of error  
+      if [[ $IERR -ne 0 ]] ; then
+        echo "ERROR: sat_create_netcdf failed for EXPVER $EXPVER, TIME $CALLTIME, $MODE, $SATID, $SENSOR" | mail $RECIPIENT
+        exit 1
+      fi   
+      
+      # rename the new files needed : history, hovmoeller
+      if [[ $MIDTIME = $STARTTIME_C ]] ; then
+        [[ ${NEW_NETCDF_HIST} = true ]] && \
+           mv hist_${IDTMP}.nc ${WORKDIR}/hist_${IDNC}.${STARTDATE_HIST}.nc
+        [[ ${NEW_NETCDF_HOV} = true ]] && \
+           mv hov_${IDTMP}.nc ${WORKDIR}/hov_${IDNC}.${STARTDATE_HOV}.nc
+      fi
+
+      # rename the new files needed : geo means
+      if [[ $LGEO_TSLOT = true ]] ; then
+        HH=$(echo $MIDTIME | cut -c9-10)
+        [[ ${NEW_NETCDF_MONTH} = true ]] && \
+           mv geo_month_${IDTMP}.nc ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.${HH}.nc
+        [[ ${NEW_NETCDF_WEEK} = true ]] && \
+           mv geo_week_${IDTMP}.nc ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.${HH}.nc
+        MIDTIME=$( newdate $MIDTIME +${TSLOT_H} )
+      else
+        [[ ${NEW_NETCDF_MONTH} = true ]] && \
+           mv geo_month_${IDTMP}.nc ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.nc
+        [[ ${NEW_NETCDF_WEEK} = true ]] && \
+           mv geo_week_${IDTMP}.nc ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.nc
+        MIDTIME=$( newdate $ENDTIME_C +${TSLOT_H} )
+      fi
+
+      # rm *.nc files which are not needed anymore
+      rm -f *${IDTMP}.nc
+   
+    done
+  fi
+
+  #-----------------------------------------------------------------
+  # 2.2.4   Do the actual monitoring
+  #-----------------------------------------------------------------
+
+  print "Do the monitoring for " $ID
+  print "=================================="
+
+  # Check if input file is there. Exit if it isn't.
+  #------------------------------------------------
+  filethere=`ls -t -1 ${FILE_INPUT}/` || filethere=no
+  if [[ $filethere = no ]] ; then
+     print "WARNING: No input file for MODE=$MODE, SATID=${SATID}, BASETIME=${BASETIME}!!!"
+     exit 0
+  fi
+
+  # copy the required files to the standard input filenames
+  [[ ${L_HIST} = true ]] && cp ${WORKDIR}/hist_${IDNC}.${STARTDATE_HIST}.nc \
+                                           hist_${IDTMP}.nc
+  [[ ${L_HOV}  = true ]] && cp ${WORKDIR}/hov_${IDNC}.${STARTDATE_HOV}.nc  \
+                                           hov_${IDTMP}.nc
+
+  # create empty file for ACSII scatterplot output
+  if [[ ${L_SCAT} = true ]] ;then
+    for ISEL in ${ISELCH} ; do
+        rm -f scat_${IDTMP}_${ISEL}.asc
+        touch scat_${IDTMP}_${ISEL}.asc
+    done
+  fi
+
+  MIDTIME=$STARTTIME_C
+  while (( $MIDTIME <= $ENDTIME_C  )) ; do
+
+    if [[ ${LGEO_MONTHLY} = true ]] ; then
+      if [[ $LGEO_TSLOT = true ]] ; then
+        HH=$(echo $MIDTIME | cut -c9-10)
+        cp ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.${HH}.nc  geo_month_${IDTMP}.nc
+      else
+        cp ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.nc        geo_month_${IDTMP}.nc
+      fi
+    fi
+    if [[ ${LGEO_WEEKLY} = true ]] ; then
+      if [[ $LGEO_TSLOT = true ]] ; then
+        HH=$(echo $MIDTIME | cut -c9-10)
+        cp ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.${HH}.nc  geo_week_${IDTMP}.nc
+      else
+        cp ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.nc        geo_week_${IDTMP}.nc
+        ls -la 
+      fi
+    fi
+
+    # copy the external bias correction file
+    [[ ${L_BCOR_EXT} = true ]] && cp ${FILE_BCOR}_${ID} bcor_ext
+
+    # Do the MONITORING 
+    IERR=0
+    sat_monitor < sat_monitor.$MODE.$MIDTIME.inp  || \
+      { echo "ERROR - sat_monitor failed " ; IERR=$(($IERR+1)) ; }
+
+    # send mail and abort in case of error  
+    if [[ $IERR -ne 0 ]] ; then
+      echo "ERROR: sat_monitor failed for EXPVER $EXPVER, TIME $CALLTIME, $MODE, $SATID, $SENSOR" | mail $RECIPIENT
+      exit 1
+    fi   
+   
+
+    if [[ ${LGEO_MONTHLY} = true ]] ; then
+      if [[ $LGEO_TSLOT = true ]] ; then
+        HH=$(echo $MIDTIME | cut -c9-10)
+        mv geo_month_${IDTMP}.nc ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.${HH}.nc
+      else
+        ls -la 
+        mv geo_month_${IDTMP}.nc ${WORKDIR}/geo_month_$IDNC.${STARTDAY_GEO_MONTH}.nc
+      fi
+    fi
+    if [[ ${LGEO_WEEKLY} = true ]] ; then
+      if [[ $LGEO_TSLOT = true ]] ; then
+        HH=$(echo $MIDTIME | cut -c9-10)
+        mv geo_week_${IDTMP}.nc ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.${HH}.nc
+      else
+        mv geo_week_${IDTMP}.nc ${WORKDIR}/geo_week_$IDNC.${STARTDAY_GEO_WEEK}.nc
+      fi
+    fi
+
+    MIDTIME=$( newdate $MIDTIME +${TSLOT_H} )
+  done
+
+  # move the standard input files back to files with date qualifier
+  [[ ${L_HIST} = true ]] && mv hist_${IDTMP}.nc ${WORKDIR}/hist_${IDNC}.${STARTDATE_HIST}.nc
+  [[ ${L_HOV}  = true ]] && mv hov_${IDTMP}.nc  ${WORKDIR}/hov_${IDNC}.${STARTDATE_HOV}.nc
+  if [[ ${L_SCAT} = true ]] ;then
+    for ISEL in ${ISELCH} ; do
+      cat scat_${IDTMP}_${ISEL}.asc >> ${WORKDIR}/scat_${IDNC}_${ISEL}.${STARTDATE_SCAT}.asc
+      rm -f scat_${IDTMP}_${ISEL}.asc
+    done
+  fi
+
+  # loop over satellites finished
+  #----------------------------------------------------------------------------
+  COUNT=$(($COUNT + 1))
+done
+
+rm -f sat_monitor.$MODE.*.inp
+
+exit

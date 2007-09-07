@@ -1,0 +1,70 @@
+%manual
+
+Description:  Plot ERA40 synoptic maps and screening statistics
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <tmpdir.h>
+
+#============================================================
+# Define scripts
+#============================================================
+
+chmod u+x $TMPDIR/* || true
+
+#============================================================
+# Obstat time series
+#============================================================
+
+if [ $( echo $BASETIME | cut -c 9-10 ) -eq 18 ] ; then
+
+   # Show the last two months
+   STARTTIME=$( newdate $BASETIME -1464 ) 
+   [[ $STARTTIME -lt $INITIME ]] && STARTTIME=$INITIME
+
+   OBTIMEDIR=$ERAPRODUCTS/$EXPVER/obtime ; export OBTIMEDIR
+   CHECK_DIR $OBTIMEDIR
+
+   DATE=$STARTTIME
+
+   while [ $DATE -le $BASETIME ] ; do
+
+      FILE=$EXPVER${DATE}DAobstat.txt
+ 
+      # First check
+      if [ ! -s $OBTIMEDIR/$FILE ] ; then
+
+         if [ -s $WROOT/ps/$FILE ] ; then
+           cp $WROOT/ps/$FILE $OBTIMEDIR/$FILE
+         else
+           D=$( echo $DATE | cut -c1-8 )
+           ecp ec:$FSROOT/$EXPVER/ps/an/$D.tar.Z .  || exit
+           uncompress $D.tar.Z
+           tar xvf $D.tar
+           cp $EXPVER${D}*obstat.txt $OBTIMEDIR/.
+           rm -f $D.tar $EXPVER${D}*obstat.ps  $EXPVER${D}*obstat.txt
+         fi
+      fi
+   
+      DATE=$( newdate  $DATE +6 )
+
+   done
+
+
+   echo Clean files older than $STARTTIME
+
+   # Clean old .txt files
+
+   for HH in 06 12 18 24 ; do
+      DATE=$( newdate $STARTTIME -$HH)
+      [[ -s $OBTIMEDIR/$EXPVER${DATE}DAobstat.txt ]] && rm -f $OBTIMEDIR/$EXPVER${DATE}Daobstat.txt || true
+   done
+
+fi
+
+%include <endt.h>

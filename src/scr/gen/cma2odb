@@ -1,0 +1,158 @@
+:
+#cma2odb                version:  20030411
+set  -euxv
+
+#=======================================================================
+#
+#     Script cma2odb
+#     --------------
+#
+#     Purpose     : Convert ECMA/CCMA file(s) to ODB-database
+#                   using data layout of ECMASCR, ECMA or CCMA 
+#     -------
+#
+#     Usage       : cma2odb  [-m mode] [-d dbdir] [-c] [-n npools] [-p prefix]
+#     -----
+#
+#     Parameters  : -m - mode = 'ECMA' for Screening
+#     ----------         mode = 'CCMA' for Minimization (default)
+#                        mode = 'ECMASCR' after MakECMA
+#                   -d - database directory (default: $WDIR/$mode)
+#                   -c - CMA-file type is concatenated one (like *_cat)
+#                   -n - npools = No. of pools (default=$NPES)
+#                   -p - prefix for input CMA-files (default=$WDIR/$cma.%%d)
+#
+#=======================================================================
+set  +v
+
+USAGE="$0  [-m mode]  [-d dbdir] [-c]"
+
+errflg=0
+mode=CCMA
+dbdir=
+concat=0
+npools=$NPES
+prefix=
+
+while getopts cd:m:n:p: option
+do
+  case $option in
+    c) concat=1;;
+    d) dbdir=$OPTARG;;
+    m) mode=$OPTARG;;
+    n) npools=$OPTARG;;
+    p) prefix=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+[[ "$dbdir" = "" ]] && dbdir=$WDIR/$mode
+
+shift `expr $OPTIND - 1`
+
+[[ $# -ne 0 ]] && errflg=1
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+if [[ "$mode" != "ECMA"  &&  "$mode" != "CCMA" &&  "$mode" != "ECMASCR" ]] ; then
+  echo $USAGE >&2
+  echo "-m mode = $mode, which is an invalid value"
+  echo "Valid values are 'ECMA', 'CCMA' or 'ECMASCR'"
+  exit 2
+fi
+
+#=======================================================================
+#   Prepare IOASSIGN-file
+#=======================================================================
+
+if [[ ${MRFSDIR:-no} = no ]] ; then
+  iodir=$dbdir
+else
+  iodir=$MRFSDIR
+fi
+iodef="-r 4m -w 4m -p 4m -e 4m"
+
+export OMP_NUM_THREADS=1
+export ODB_CATCH_SIGNALS=1
+
+#-- a bit more debugging from ODB's getdb/putdb ...
+#   the value if > 0 indicates proc id [1..$NPES]
+#   if == -1, then all procs output
+#export ODB_CTX_DEBUG=1
+
+export ODB_STATIC_LINKING=1
+
+#-- Want ODB-tracing ?
+tracefile_prefix=$WDIR/trace.cma2odb
+rm -f $tracefile_prefix.* || : 
+#export ODB_TRACE_FILE=$tracefile_prefix.%%d
+#export ODB_TRACE_FLUSH_FREQ=1
+#-- all procs
+#export ODB_TRACE_PROC=-1
+#-- PE#1 (f.ex.)
+#export ODB_TRACE_PROC=1
+#-- none of the PEs (the default)
+#export ODB_TRACE_PROC=0
+
+export ODB_CMA=$mode
+export ODB_SRCPATH_$mode=$dbdir
+export ODB_DATAPATH_$mode=$dbdir
+
+#-- Remove existing database & files underneath
+[[ -d $dbdir ]] && rm -rf $dbdir
+mkdir -p $dbdir
+cd $dbdir
+
+#=======================================================================
+# Create IOASSIGN
+#=======================================================================
+
+create_ioassign -l $mode -d $dbdir -n $npools
+export IOASSIGN=$dbdir/$mode.IOASSIGN
+
+cma=$(echo $mode | tr '[A-Z]' '[a-z]' | cut -c1-4)
+
+if [[ "$prefix" = "" ]] ; then
+  prefix=$WDIR/$cma.%%d
+fi
+
+if [[ $concat -eq 1 ]] ; then
+#-- Split concatenated CMA-file up into PE-wise chunks
+  rm -f _$mode.[1-9]* || :
+  mr2d_split $iodef -i $WDIR/${cma}_cat -o _$mode.%%d
+  npools=`ls -C1 _$mode.[1-9]* | wc -l`
+  ioassign -s -n $npools $iodef -a _$mode.%%d _$mode.%%d >> $IOASSIGN
+  purge=1
+else
+  ioassign -s -n $npools $iodef -a $prefix _$mode.%%d >> $IOASSIGN
+  purge=0
+fi
+
+cat $IOASSIGN
+
+#=======================================================================
+#   Run CMA to ODB conversion
+#=======================================================================
+
+pwd
+ls -ltr
+
+rc=0
+run_parallel ${BINS}/to_odb.x -n$npools _$mode.%%d || rc=$?
+
+[[ $purge -eq 1 ]] && rm -f _$mode.[1-9]*
+
+pwd
+ls -ltr
+ls -ltrLR 1
+
+cat $tracefile_prefix.* 2>/dev/null || true
+
+exit $rc

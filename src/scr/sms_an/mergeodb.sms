@@ -1,0 +1,78 @@
+%manual
+DESCRIPTION
+
+  mergeodb - Merge ODB separate ECMA databases into one large
+
+  The memory resident space needed is data dependent.
+  It is NPES * QSUB-value.
+
+DEPENDS ON
+
+  cmaobs
+
+CONSOLE
+
+  Do NOT set the task complete.
+     
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+
+%include <step1.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Link the absolute for model (IFS configuration 1)
+#========================================================================
+
+CHECK_DIR $DATA/an
+
+%include <tmpdir.h>
+
+ln -s $WDIR/* .
+
+export NPES=%NPES%
+
+#-- Force *standalone* MERGEODB 
+export ODB_MERGEODB_DIRECT=0
+
+#-- Force to run
+rm -f $WDIR/mergeodb_done || :
+
+#-- Run
+mergeodb
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>
+%include <step2.h>

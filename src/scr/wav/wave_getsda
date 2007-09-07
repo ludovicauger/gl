@@ -1,0 +1,560 @@
+:
+#wave_getsda      version:  20040812
+set -euxv
+#======================================================================
+#                                                                   
+#     Script wave_getsda 
+#     ------------------                                            
+#                                                                   
+#     Purpose     : produces all initial data files for a stand alone
+#     -------       wave model. The wave model data are retrieved
+#                   for the start of the run. The SST is retrieved at
+#                   the end of the analysis. The wind forcing is
+#                   obtained for the whole period at specified intervals.
+#                   The total length of the run is given by analen+fclen,
+#                   starting from datehour.
+#                                                                   
+#     Usage       : wave_getsda  [-c class]  [-x expver]
+#                                [-k wclass] [-q wexpver]  [-p step]
+#     -----                      [-d datehour] [-a analen] [-f fclen]
+#
+#     Parameters  : -c class   - default $CLASS - wave model class
+#     ----------    -x expver  - default $EXPVER - wave model expver
+#                   -k wclass  - default $INICLASS - wind and sst class 
+#                   -q wexpver - default $INIEXPVER - wind and sst expver
+#                   -p step    - default 6 hrs - wind input step 
+#                   -d datehour- yyyymmddhh (default $BASETIME)
+#                   -a analen  - default 6 hrs - wave model analysis length
+#                   -f fclen   - default 0 hrs - wave model forcast length
+#
+#     Environment :
+#                                                                   
+#     Jean Bidlot    ECMWF  July 1998    
+#======================================================================
+#wave_getsda
+set +v
+
+USAGE1="$0  [-c class]  [-x expver] [-k wclass]  [-q wexpver]"
+USAGE2="    [-p step] [-d date] [-a analen] [-f fclen]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+wclass=$INICLASS
+wexpver=$INIEXPVER
+step=6
+datehour=$BASETIME
+analen=6
+fclen=0
+
+
+while getopts c:x:k:q:d:p:a:f: option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    k) wclass=$OPTARG;;
+    q) wexpver=$OPTARG;;
+    d) datehour=$OPTARG;;
+    p) step=$OPTARG;;
+    a) analen=$OPTARG;; 
+    f) fclen=$OPTARG;; 
+   \?) errflg=1;;
+  esac
+done
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [[ $errflg -ne 0 ]] ; then
+  echo $USAGE1 >&2
+  echo $USAGE2 >&2
+  exit 1
+fi
+
+
+#======================================================================
+# 1.  Define experiment number and begin and enddate of the run 
+#======================================================================
+
+analysis_length=$analen
+forecast_length=$fclen
+
+start_date=$(newdate $datehour -$analysis_length)
+begindate=$(substring $start_date 1 10)00
+fnamedate=${begindate}00
+
+end_an_date=$datehour
+
+end_date=$(newdate $end_an_date +$forecast_length)
+enddate=$(substring $end_date 1 10)00
+
+#======================================================================
+#
+# 2. Define resolution 
+#
+#======================================================================
+
+nang=$WAMNANG
+nfre=$WAMNFRE
+
+if [[ $WAMRESOL = global36 ]] ; then
+  grid='0.36/0.36'
+  area=' 80.4/ 0./ -78./359.64'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global50 ]] ; then
+  grid='0.5/0.5'
+  area=' 81./ 0./ -81./359.5'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global100 ]] ; then
+  grid='1.0/1.0'
+  area=' 81./ 0./ -78./359.0'
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = global150 ]] ; then
+  grid='1.5/1.5'
+  area=' 81./ 0./ -81./358.5'
+  domain=G
+  grid_par="GRID=${grid},"
+  ar_par="AR=${area},"
+elif [[ $WAMRESOL = global300 ]] ; then
+  grid='3.0/3.0'
+  area=' 81./ 0./ -78./357.0'
+  domain=G
+  grid_par="GRID=${grid},"
+  ar_par="AR=${area},"
+elif [[ $WAMRESOL = global511 ]] ; then
+  domain=G
+  grid_par=""
+  ar_par=""
+elif [[ $WAMRESOL = medite25 ]] ; then
+  grid='0.25/0.25'
+  area=' 81./ -98.0/ 9.0/42.0'
+  domain=M
+  grid_par=""
+  ar_par=""
+else
+  print - "$0: ERROR -  WAMRESOL=$WAMRESOL.  Invalid resolution."
+  print - "$0: ERROR -  EXIT"
+  exit 1
+fi
+  
+#======================================================================
+#
+#   3. Get initial data
+#
+#======================================================================
+
+#======================================================================
+#   a. Read SST or sea ice fraction file.
+#======================================================================
+
+icedate=$(substring $end_an_date 1 8)
+icehour=$(substring $end_an_date 9 10)
+sstdate=$(substring  $end_an_date  1 10)00
+
+if [[ $INICI = true ]] ; then
+  iceparam=CI
+else
+  iceparam=ST
+fi
+
+mars <<-EOF
+	RETRIEVE,LEVTYPE=SFC,TYPE=AN,
+	CLASS=${wclass},
+	EXPVER=${wexpver},
+	LEVEL=OFF,
+	PARAM=${iceparam},
+	REPRES=GG,
+	STEP=0,
+	TIME=${icehour},
+	DATE=${icedate},
+	TARGET="${ADIR}/SSTDATA${sstdate}"
+	EOF
+
+rm -f sfctempin
+ln -s ${ADIR}/SSTDATA${sstdate} sfctempin
+
+#======================================================================
+#   b. get restart files for the wave model 
+#======================================================================
+
+wave_marsdate=$(substring $start_date 1 8)
+wave_marshour=$(substring $start_date 9 10)
+
+sfilename=SGS${fnamedate}
+
+# get wave spectra
+#=================
+
+mars <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=AN,
+    STREAM=WAVE,
+    CLASS=${class},
+    EXPVER=${expver},
+    LEVEL=OFF,
+    PARAM=251,
+    DIRECTION=1/to/${nang},
+    FREQUENCY=1/to/${nfre},
+    REPRES=LL,
+    STEP=0,
+    TIME=${wave_marshour},
+    DATE=${wave_marsdate},
+    DOMAIN=${domain},
+    $grid_par
+    TARGET="$WDIR/${sfilename}"
+EOF
+
+#
+# Get drag coefficient with waves
+# ===============================
+
+cdfilename=CD${fnamedate}
+
+mars <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=AN,
+    STREAM=WAVE,
+    CLASS=${class},
+    EXPVER=${expver},
+    LEVEL=OFF,
+    PARAM=233,
+    REPRES=LL,
+    STEP=0,
+    TIME=${wave_marshour},
+    DATE=${wave_marsdate},
+    DOMAIN=${domain},
+    $grid_par
+    $ar_par
+    TARGET="${ADIR}/${cdfilename}"
+EOF
+
+#
+# initial wind speed as modified by the previous wave model analysis
+# ===================================================================
+#
+ufilename=UWAVE${fnamedate}
+mars <<EOF
+  RETRIEVE,
+    LEVTYPE=SFC,
+    TYPE=AN,
+    STREAM=WAVE,
+    CLASS=${class},
+    EXPVER=${expver},
+    LEVEL=OFF,
+    PARAM=245,
+    REPRES=LL,
+    STEP=0,
+    TIME=${wave_marshour},
+    DATE=${wave_marsdate},
+    DOMAIN=${domain},
+    $grid_par
+    $ar_par
+    TARGET="${ADIR}/${ufilename}"
+EOF
+
+#======================================================================
+#   c. get forcing winds 
+#======================================================================
+
+  #   create WAMINFO file.
+
+  typeset -Z7 anal_period
+  ((anal_period = analysis_length * 3600 ))
+  typeset -Z10 fcst_period
+  ((fcst_period = forecast_length * 3600 ))
+  typeset -Z6 wind_step 
+  ((wind_step = step * 3600 ))
+
+
+  cat > ${ADIR}/WAMINFO <<-EOF
+	RUN MODEL FROM $begindate TO $enddate
+	PARAM=10U/10V, CLASS=${wclass},EXPVER=${wexpver},
+	REPRES=GG,
+	ANALYSIS PERIOD = ${anal_period}
+	FORECAST PERIOD = ${fcst_period} 
+	WIND TIME STEP IN SECONDS = ${wind_step} 
+	PLOT FROM 8612141200 TO 8612141200
+	ASSIMILATION NO
+	NEW FORECAST YES
+	STATUS STORM1= UNFINISHED
+	STATUS STORM2= UNFINISHED
+	STATUS STORM3= UNFINISHED
+	DATE FOR OUTPUT OF BOTH RESTART FILES = 000000000000
+	LAST DATE FOR SPECTRA FILE OUTPUT = 000000000000
+	EOF
+
+  rm  -f  fort.4
+  ln -s ${ADIR}/WAMINFO  fort.4
+  #=====================================================================
+  #   3.b.4.a Initial surface winds. GETINPTB creates appropriate mars cards
+  #=====================================================================
+
+    rm -f fort.7
+    ln -s $DATA/$WAMRESOL/gridglou fort.7
+
+    getinptb || {
+      ls -lsa
+      echo "\n\n\t\tGETINPT FAILED\n\n"
+      echo "\n\n\t\t$0  ABORTS\n\n"
+      exit 6
+    }
+
+    echo "\n\n\t\tSTART MARS\n\n"
+
+  #=====================================================================
+  #   3.b.4.b MARS retrieval.
+  #=====================================================================
+
+    rm  -f fort.80
+
+    mars fort.22 || {
+      ls -lsa
+      echo "\n\n\t\tMARS FAILED\n\n"
+      echo "\n\n\t\t$0 ABORTS\n\n"
+      exit 7
+    }
+
+    mv fort.80 ${ADIR}/WINDS${fnamedate}
+    rm -f fort.22
+    rm  -f fort.4
+
+#=====================================================================
+# SATELLITE DATA
+#=====================================================================
+
+#=======================================================================
+#   Define dates when observation types can be used
+#=======================================================================
+
+date_ers1_alt_start=1994012500
+date_ers1_alt_end=1996060306
+date_ers2_alt_start=1995050312
+
+date_ers1_sar=2999999999
+date_ers2_sar=1998070100
+
+date_envi_emos=2003072118
+date_envi_ralt=2003100618  # date after which ENVISAT alt data are in ralt
+
+date_jaso_emos=2003102018
+date_jaso_ralt=2003112018         # date from when Jason alt data are in ralt
+
+# date of availability of unblocked bufr files for altimeter data
+date_block_wave=1996090100
+
+# from which data are available as stream dcda 
+# (they are still available as stream da but only for 00 and 12Z)
+date_dcda=2004062900
+
+oroot=${OROOT:=/hpcb/emos_data}
+fsoroot=${FSOROOT:=/emos}
+basever=${BASEVER:=0001}
+
+#=======================================================================
+#   Define dates when observation types become available as type=ai
+#   files in MARS.
+#=======================================================================
+
+dateai_ralt=1998080400
+dateai_wavescat=1998080400
+
+#=====================================================================
+#   d. Get altimeter data
+#=====================================================================
+
+if [[ "$WAMALT" = "yes" ]] ; then
+
+  alt_period=6
+
+
+  if [[ $start_date -eq $end_an_date && $start_date -lt $end_date ]] ; then
+#   it is effectively a forecast. Set the date to avoid alt data retrieval
+    current_date=$end_date
+  elif [[ $start_date -eq $end_an_date ]] ; then
+#   it is an analysis with no forward time integration.
+    current_date=$start_date
+  else
+    current_date=$(newdate $start_date $alt_period )
+  fi
+
+  until [ $current_date -gt $end_an_date ]
+  do
+    yyyymm=$(substring $current_date 1 6)
+    ddhh=$(substring $current_date 7 10)
+
+#   we will take the data from dcda if possible
+    if [[ $current_date -ge $date_dcda ]] ; then
+#     when running in operations dcda data are not yet available for date=end_an_date
+      if [[ $wclass = od && $current_date -ge $end_an_date ]] ; then
+        sdstream=da
+      else
+        sdstream=dcda
+      fi
+    else
+      sdstream=da
+    fi
+
+#   Operational directories and paths
+    opath=$fsoroot/$basever/$yyyymm/$ddhh
+
+#   Fetch wave ERS1 altimeter data
+    if [[ $current_date -ge $date_ers1_alt_start && \
+          $current_date -le $date_ers1_alt_end ]] ; then
+      ecp -o ec:$opath/ralt1  $WDIR/ralt1 || :
+      if [[ -s $WDIR/ralt1 ]] ; then
+        if [[ $current_date -lt $date_block_wave ]] ; then
+          unblock $WDIR/ralt1 unblocked_ralt1
+          mv unblocked_ralt1 $WDIR/ralt1
+        fi
+      fi
+    fi
+
+#   Fetch wave ERS2 altimeter data and ENVISAT altimeter data (if available)
+    if [[ $current_date -ge $dateai_ralt ]] ; then
+      yyyymmdd=$(substring $current_date 1 8)
+      hh=$(substring $current_date 9 10)
+      mars  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,
+          obstype=ralt,expver=0001,stream=$sdstream,target="$WDIR/ralt".
+EOF
+    elif [[ $current_date -ge $date_ers2_alt_start ]] ; then
+      ecp -o ec:$opath/ralt  $WDIR/ralt || :
+    else
+      touch $WDIR/ralt
+    fi
+
+    if [[ $current_date -lt $date_block_wave ]] ; then
+      if [[ -s $WDIR/ralt ]] ; then
+        unblock $WDIR/ralt unblocked_ralt
+        mv unblocked_ralt $WDIR/ralt
+      fi
+    fi
+
+#   separate ERS-2 and ENVISAT altimeter data
+
+    if [[ $current_date -ge $date_envi_ralt ]] ; then
+      cat > request <<EOF
+STYP    1            213
+EOF
+      bufr_filter -r request -i $WDIR/ralt -o $WDIR/WWV -t $WDIR/raltr
+
+      if [[ $current_date -ge $date_jaso_ralt ]] ; then
+        cat > request <<EOF
+STYP    1            214
+EOF
+        bufr_filter -r request -i $WDIR/raltr -o $WDIR/JAS -t $WDIR/ralt2
+      else
+        mv $WDIR/raltr $WDIR/ralt2
+      fi
+
+    else
+      cp $WDIR/ralt $WDIR/ralt2
+
+#   Fetch wave ENVISAT radar altimeter data (if they are not in ralt)
+      rm  -f $WDIR/WWV
+      if [[ $current_date -ge $date_envi_emos ]] ; then
+       ecp -o ec:/emos/ERA2/$yyyymm/$ddhh/ERA20001${yyyymm}${ddhh}.DAT $WDIR/WWV
+      fi
+
+    fi
+
+    if [[ $current_date -ge $date_jaso_emos && $current_date -lt $date_jaso_ralt ]] ; then
+      # Fetch wave Jason radar altimeter data (if they are not in ralt)
+      rm  -f $WDIR/JAS
+      ecp -o ec:/emos/JASO/$yyyymm/$ddhh/JASO0001${yyyymm}${ddhh}.DAT $WDIR/JAS
+    fi
+
+    touch $WDIR/WWV
+    touch $WDIR/JAS
+
+
+#   preprocess altimeter (all of them) data
+    wave_getalt -t $current_date -w
+
+    rm -f $WDIR/ralt1 $WDIR/ralt $WDIR/WWV $WDIR/JAS
+    current_date=$(newdate $current_date $alt_period )
+  done
+fi
+
+ls -lsa
+
+#=====================================================================
+#   e. Get SAR data
+#=====================================================================
+
+
+if [[ "$WAMSAR" = "yes" || "$WAMSARASS" = "true" ]] ; then
+
+  sar_period=6
+
+  if [[ $start_date -eq $end_an_date && $start_date -lt $end_date ]] ; then
+#   it is effectively a forecast. Set the date to avoid sar data retrieval
+    current_date=$end_date
+  elif [[ $start_date -eq $end_an_date ]] ; then
+#   it is an analysis with no forward time integration.
+    current_date=$start_date
+  else
+    current_date=$(newdate $start_date $sar_period )
+  fi
+
+  until [ $current_date -gt $end_an_date ]
+  do
+    yyyymm=$(substring $current_date 1 6)
+    ddhh=$(substring $current_date 7 10)
+
+#   we will take the data from dcda if possible
+    if [[ $current_date -ge $date_dcda ]] ; then
+#     when running in operations dcda data are not yet available for date=end_an_date
+      if [[ $wclass = od && $current_date -ge $end_an_date ]] ; then
+        sdstream=da
+      else
+        sdstream=dcda
+      fi
+    else
+      sdstream=da
+    fi
+
+#   Operational directories and paths
+    opath=$fsoroot/$basever/$yyyymm/$ddhh
+
+#   Fetch SAR data
+    if [[ $current_date -ge $dateai_wavescat ]] ; then
+      yyyymmdd=$(substring $current_date 1 8)
+      hh=$(substring $current_date 9 10)
+      mars  <<EOF
+        retrieve,
+          type=ai,date=$yyyymmdd,time=$hh,expect=any,
+          obstype=wavescat,expver=0001,stream=$sdstream,target="$WDIR/wavescat".
+EOF
+    elif [[ $current_date -ge $date_ers2_sar ]] ; then
+      ecp  ec:$opath/wavescat  $WDIR/wavescat || :
+    elif [[ $current_date -ge $date_ers1_sar ]] ; then
+      ecp  ec:$opath/wavescat1  $WDIR/wavescat || :
+    else
+      touch $WDIR/wavescat
+    fi
+
+#   preprocess SAR data
+    wave_getsar -t $current_date -w
+
+    rm -f $WDIR/wavescat
+    current_date=$(newdate $current_date $sar_period )
+  done
+fi
+
+ls -lsa
+
+#=====================================================================
+#======================================================================
+#   END OF GETSDA 
+#======================================================================

@@ -1,0 +1,99 @@
+%manual
+DESCRIPTION
+
+  ifssvtraj - Run trajectory for the singular vector calculation.
+
+DEPENDS ON
+
+  makecma
+
+CONSOLE
+
+  Do NOT set the task complete.
+
+%end
+%include <qsub.h>
+%include <qsub_job.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_audit  <<\_eof_create_audit
+%include <create_audit>
+_eof_create_audit
+
+cat  >$TMPDIR/create_ccma  <<\_eof_create_ccma
+%include <create_ccma>
+_eof_create_ccma
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/getbias  <<\_eof_getbias
+%include <getbias>
+_eof_getbias
+
+cat  >$TMPDIR/ifssvtraj  <<\_eof_ifssvtraj
+%include <ifssvtraj>
+_eof_ifssvtraj
+
+cat  >$TMPDIR/ifstraj  <<\_eof_ifstraj
+%include <ifstraj>
+_eof_ifstraj
+
+cat  >$TMPDIR/kproctoab  <<\_eof_kproctoab
+%include <kproctoab>
+_eof_kproctoab
+
+cat  >$TMPDIR/mergeodb  <<\_eof_mergeodb
+%include <mergeodb>
+_eof_mergeodb
+
+cat  >$TMPDIR/odbshuffle  <<\_eof_odbshuffle
+%include <odbshuffle>
+_eof_odbshuffle
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+cat  >$TMPDIR/varconsts  <<\_eof_varconsts
+%include <varconsts>
+_eof_varconsts
+
+cat  >$TMPDIR/wave_setup_4v  <<\_eof_wave_setup_4v
+%include <wave_setup_4v>
+_eof_wave_setup_4v
+
+chmod u+x $TMPDIR/*
+
+CHECK_DIR $DATA/an
+CHECK_DIR $DATA/sat
+CHECK_DIR $DATA/ifs
+CHECK_DIR $ADIR
+CHECK_DIR $OLDADIR
+
+rm -f $DATA/ifs/*
+ln -sf $XDATA/ifs/*  $DATA/ifs
+
+%include <tmpdir.h>
+
+#========================================================================
+#  Trajectory for the singular vector calculation
+#========================================================================
+
+export NPES=%NPES%
+
+ifssvtraj
+
+ls -l 
+cd ..
+rm -r $TMPDIR
+
+%include <endt.h>

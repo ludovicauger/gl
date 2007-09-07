@@ -1,0 +1,143 @@
+%manual
+
+ Title:      Retrieve ocean wave spectra from SAR wave mode spectra  
+
+ Date:       15-MAY-1998
+
+ Author:     Bjorn Hansen / OP
+
+ Machine:    hpc
+
+ Synopsis:   This task needs file SAR${DATE} (produced by uwapre) and COS${DATE}$TYPE
+             (produced by wam). If those files are not online taks tries to get them
+             from ecfile. Static executable sarinv retrieves ocean wave spectra and
+             saves them in file INV${DATE}, the output of this binary is written on
+             disk (output) which is also saved in ecfile.
+             Then static executable endeinv converts data to BUFR format.
+             A short performance statistic is produced.
+
+ Programs:   sarinvm endeinv (from make/wamabs)
+
+ Input:      SAR{YYMMDDHHMM} COS${yymmddhhmm}{type}
+
+ Output:     BNV{yymmddhhmm}{type}  performance
+
+ Actions:
+
+   NO CALLOUT !!!
+
+   Operator: Set to complete and inform  METAPPS analyst next working day
+
+   Analyst:  -       
+  
+   Files:
+     SMS-Logfile: /vol/emos/output/log/%SUITE%/%FAMILY%/%TASK%
+     Datafiles  : BNV$DATE
+
+
+%end
+
+%include <qsub.h>
+# QSUB -lT 1700
+# QSUB -lt 1700
+# QSUB -lM 700Mb
+# QSUB -lPv 1
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/run_parallel  <<\_eof_run_parallel
+%include <run_parallel>
+_eof_run_parallel
+
+chmod u+x $TMPDIR/*
+
+export NPES=%NPES%
+
+#======================================================================
+# Extract and build programs for the preprocessing of the altimeter data
+#======================================================================
+
+cd $WDIR
+/bin/rm -rf $TASK.$(( i = $SMSTRYNO - 1 ))
+mkdir $TASK.$SMSTRYNO
+cd $TASK.$SMSTRYNO
+
+cat > asspar << _eof_asspar
+%include <sar_input>
+_eof_asspar
+
+xidw=$EXPVER$BASETIME
+
+if [[ $IFSMODE = @(4d_inc|4d_skf|3d_fgat) ]] ; then
+  type=4V
+else
+  type=FG
+fi
+typeset -l ltype=$type
+
+#=======================================================================
+#    GET STATISTICS FILE.  (If not available we will create it)
+#=======================================================================
+
+[[ -f $WDIR/performance ]] || \
+  cp $(NEWWDIR -6)/performance $WDIR/performance || :
+
+if [[ ! -f $WDIR/performance ]] ; then
+  ecp ec:$FSROOT/$EXPVER/wave/performance $WDIR/performance || :
+fi
+ln -s $WDIR/performance .
+
+#=======================================================================
+#  Link preprocessed satellite data
+#=======================================================================
+if [[ "$WAMSAR" = "yes" && "$WAMSARASS" = "false" ]] ; then
+  end_dtg=$BASETIME
+  ini_dtg=$(newdate $end_dtg  -$PERIOD_4D)
+  ini_dtg=$(newdate $ini_dtg  +6)
+
+  current_dtg=$ini_dtg
+  while [ $current_dtg -le $end_dtg ] ; do
+
+    date=$(substring ${current_dtg} 1 10)00
+    if [ ! -s $WDIR/SAR${date} ] ; then
+      ecp ec:${FSROOT}/${EXPVER}/wave/${DHSTIME}/SAR $WDIR/SAR${date}
+    fi
+  
+    if [[ -f $WDIR/COS${date}${ltype} ]] ; then
+      rm -f COS${date} BOS${date}
+      ln -s $WDIR/COS${date}${ltype} COS${date}
+      run_parallel endeinv -i COS${date} -b BOS${date}
+      mv BOS${date} $WDIR/BOS${date}${type}
+  
+      rm -f SAR${date} BNV${date}
+      ln -s $WDIR/SAR${date}        .               # input
+      run_parallel sarinvm -f INV$date
+  
+      run_parallel endeinv -i INV${date} -b BNV${date}
+      mv BNV${date} $WDIR/BNV${date}${type}
+    fi
+
+    if [[ -f $WDIR/COS${date}AN ]] ; then
+      rm -f COS${date} BOS${date}
+      ln -s $WDIR/COS${date}AN COS${date}
+      run_parallel endeinv -i COS${date} -b BOS${date}
+      mv BOS${date} $WDIR/BOS${date}AN
+    fi
+  
+    current_dtg=$(newdate $current_dtg  +6)
+  done
+
+fi
+
+%include <endt.h>
+ 

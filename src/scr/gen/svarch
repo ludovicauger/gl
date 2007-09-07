@@ -1,0 +1,68 @@
+:
+#svarch        version:  980122
+set -euxv
+
+#=======================================================================
+#
+#     Script svarch
+#     -------------
+#
+#     Purpose     : Archive vectors for the simplified Kalman filter
+#     -------
+#
+#     Usage       : svarch  [-c class]  [-x expver]
+#     -----                 [-d date]   [-h hour] [-s step]
+#
+#     Parameters  : -c class   - default $CLASS
+#     ----------    -x expver  - default $EXPVER
+#                   -d date    - initial time for the singular vectors
+#                   -s step    - step for partially evolved vectors
+#
+#=======================================================================
+set +v
+
+USAGE="$0  [-c class]  [-x expver]  [-d date]  [-s step]"
+
+errflg=0
+class=$CLASS
+expver=$EXPVER
+date=$BASETIME
+step=$PERIOD_4D
+ 
+while getopts c:x:d:s: option
+do
+  case $option in
+    c) class=$OPTARG;;
+    x) expver=$OPTARG;;
+    d) date=$OPTARG;;
+    s) step=$OPTARG;;
+   \?) errflg=1;;
+  esac
+done
+
+#=======================================================================
+#   Check parameters
+#=======================================================================
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE >&2
+  exit 1
+fi
+
+#=======================================================================
+#   Save vectors to ecfs
+#=======================================================================
+
+locdir=$WORK/$BASETIME/sv
+cfsdir=$FSROOT/${expver}/${date}
+
+if [[ -f $locdir/skf_vectors.ar ]] ; then
+  Ecp -o $locdir/skf_vectors.ar ec:$cfsdir/skf_vectors.ar
+fi
+
+if [[ -f $locdir/singular_vectors.ar ]] ; then
+  Ecp -o $locdir/singular_vectors.ar ec:$cfsdir/singular_vectors.ar
+  rm $locdir/singular_vectors.ar
+fi
+
+exit

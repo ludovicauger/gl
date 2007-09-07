@@ -1,0 +1,66 @@
+%manual
+DESCRIPTION
+
+  af - Archive feedback files to MARS
+
+DEPENDS ON
+
+  feedback
+
+CONSOLE
+
+  Do NOT set the task complete.
+  Check if the IBM is ok, if no clue, leave until next morning,
+  Then call the analyst.
+ 
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 100
+# QSUB -lM 250Mb 
+# @ user_priority = %PRIORITY%
+
+%include <step1.h>
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/archive_obs  <<\_eof_archive_obs
+%include <archive_obs>
+_eof_archive_obs
+
+chmod u+x $TMPDIR/*
+
+set -a
+PERIOD_4D=%PERIOD_4D%
+WINDOW_LENGTH_4D=%WINDOW_LENGTH_4D%
+WINDOW_OFFSET_4D=%WINDOW_OFFSET_4D%
+set +a
+
+if [[ $IFSMODE = early_delivery ]] ; then
+  IFSMODE=4d_inc
+fi
+
+#========================================================================
+#  Save feedback files in MARS
+#========================================================================
+
+export MARS_FROM_FDB=cat
+export FDB_COMPLETE=
+
+archive_obs  -t af
+
+%include <endt.h>
+%include <step2.h>

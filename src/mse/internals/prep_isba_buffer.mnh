@@ -79,6 +79,7 @@ SELECT CASE(HSURF)
      SELECT CASE(YINMODEL)
      CASE('ALADIN')
         CALL READ_BUFFER_TG(KLUOUT,YINMODEL,ZFIELD,ZD)
+print*,'apres lecture buffer TG dans isba'
      END SELECT
      
      CALL SOIL_PROFILE_BUFFER
@@ -88,6 +89,7 @@ SELECT CASE(HSURF)
      SELECT CASE(YINMODEL)
      CASE('ARPEGE','ALADIN','MOCAGE')
         CALL READ_BUFFER_WG(KLUOUT,YINMODEL,ZFIELD,ZD)
+print*,'apres lecture buffer WG dans isba'
      END SELECT
      CALL SOIL_PROFILE_BUFFER
 
@@ -99,6 +101,7 @@ SELECT CASE(HSURF)
      SELECT CASE(YINMODEL)
        CASE('ALADIN')
          CALL READ_BUFFER_WGI(KLUOUT,YINMODEL,ZFIELD,ZD)
+print*,'apres lecture buffer WGI dans isba'
      END SELECT
      CALL SOIL_PROFILE_BUFFER
 !
@@ -123,6 +126,7 @@ SELECT CASE(HSURF)
      ALLOCATE(PFIELD(SIZE(ZFIELD1D,1),1,1))
      PFIELD(:,1,1)=ZFIELD1D(:)
      DEALLOCATE(ZFIELD1D)
+print*,'apres lecture buffer ZS dans isba'
 END SELECT
 !
 !*      4.     Interpolation method

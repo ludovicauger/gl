@@ -1,0 +1,123 @@
+:
+#get_ds_black        version:  20010817
+ 
+#=======================================================================
+#
+#     Script get_ds_black
+#     -------------------
+#
+#     Purpose     : Fetch data selection blacklist file
+#     -------       Get the right monthly mean blacklist file for a given 
+#                   assimilation cycle
+#
+#     Usage       : get_ds_black  [-d $BASETIME]  -f filename
+#     ----- 
+#
+#     Parameters  : -d - date and time in form yyyymmddhh
+#     ----------    -f - output file name
+#
+#     Globals:  $XDATA
+#               $BASETIME
+#
+#  Origin:   get_mm_black / Otto Pesonen
+#=======================================================================
+
+usage() {
+  echo "usage: $0 [-d $BASETIME] -f localname"
+}
+
+first=1943010100                    # First data selection file available
+
+time=""
+outname=""
+
+set -eux
+
+#-----------------------------------------------------------------------
+#  Parse the options
+#-----------------------------------------------------------------------
+
+while getopts f:d: option ; do
+  case $option in
+    f)  if [ "$outname" != "" ] ; then
+          echo "$0: error: only one output name may be given"
+          usage
+          exit 1
+        fi
+
+        outname=$OPTARG
+        ;;
+
+    d)  if [ "$time" != "" ] ; then
+          echo "$0: error: only one timestamp may be given"
+          usage
+          exit 1
+        fi
+
+        time=$OPTARG
+        ;;
+
+    \?) usage
+        exit 1
+        ;;
+  esac
+done
+
+shift `expr $OPTIND - 1`
+
+#-----------------------------------------------------------------------
+#  Default time is the global BASETIME
+#-----------------------------------------------------------------------
+
+if [[ "$time" = "" ]] ; then
+  time=$BASETIME
+fi
+
+#-----------------------------------------------------------------------
+#  Check the time
+#-----------------------------------------------------------------------
+
+if [[ $time -lt $first ]] ; then
+  echo "$0: no data selection files before date $first"
+  time=$first
+fi
+
+#-----------------------------------------------------------------------
+#  Ok get the right file
+#-----------------------------------------------------------------------
+
+set +x
+last=$first
+
+prefix=black_ds
+if [[ $OBPATH = era40 ]] ; then
+  base=$XDATA/era40/blackds
+else
+  base=$XDATA/$IFS_CYCLE/an
+fi
+
+for i in $( ls -1 $base | grep $prefix ) ; do
+  if [[ $i = $prefix$time ]] ; then
+    set -x
+    cp $base/$i $outname
+    chmod u+w $outname
+    exit 0
+  fi
+
+  if [[ $i > $prefix$time ]] ; then
+    set -x
+    cp $base/$last $outname
+    chmod u+w $outname
+    exit 0
+  fi
+
+  last=$i
+done
+
+echo "Using latest file: $last"
+
+set -x
+cp $base/$last $outname
+chmod u+w $outname
+
+exit 0

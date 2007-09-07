@@ -1,0 +1,59 @@
+%manual
+DESCRIPTION
+
+  sms_clean - Clean up after satellite monitoring
+
+DEPENDS ON
+
+  smon_geos, smon_noaa, smon_dmsp, smon_o3, smon_amv, smon_airs
+
+%end
+
+%include <qsub.h>
+
+# QSUB -lT 1000
+# QSUB -lM 200Mb
+
+%include <step1.h>
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/create_ioassign  <<\_eof_create_ioassign
+%include <create_ioassign>
+_eof_create_ioassign
+
+cat  >$TMPDIR/satmon_getdat <<\_eof_satmon_getdat
+%include <satmon_getdat>
+_eof_satmon_getdat
+
+cat  >$TMPDIR/smon_clean  <<\_eof_smon_clean
+%include <smon_clean>
+_eof_smon_clean
+
+cat  >$TMPDIR/smon_def  <<\_eof_smon_def
+%include <smon_def>
+_eof_smon_def
+
+cat  >$TMPDIR/smon_funcs  <<\_eof_smon_funcs
+%include <smon_funcs>
+_eof_smon_funcs
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Clean up after satellite monitoring
+#========================================================================
+
+smon_clean
+
+%include <endt.h>
+%include <step2.h>

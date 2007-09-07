@@ -1,0 +1,36 @@
+%manual
+DESCRIPTION
+
+  plotSurf - Plot monthly mean and departure from ERA15 surface fields
+
+DEPENDS ON
+
+  monthlyMean/monthlyPlots/maps/plotPlev
+
+%end
+
+%include <qsub.h>
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+cd $TMPDIR
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/plotSurf  <<\_eof_plotSurf
+%include <plotSurf>
+_eof_plotSurf
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Plot monthly mean and departure from ERA15 surface fields
+#========================================================================
+
+plotSurf
+
+%include <endt.h>

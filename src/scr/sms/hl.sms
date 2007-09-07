@@ -1,0 +1,159 @@
+%manual
+
+archive height levels
+
+%include <marsman.h>
+%end
+
+%include <qsub.h>
+# QSUB -lt %CPUTIME_ARCH%
+# QSUB -lM %MEM_ARCH%Mb
+# @ user_priority = %PRIORITY%
+#=========================================================================
+##.AUTHOR  N. Wedi 
+##.DATE    21/11/98
+#=========================================================================
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+%include <mars.h>
+
+inidate=`echo $BASETIME | cut -c 1-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+type=%ARCHTYPE%
+
+stream=${STREAM:=da}
+ensemble=""
+diag=""
+iter=""
+if [ $type = cf ] ; then
+  ensemble="ensemble=0,"
+  stream=enfo
+elif [ $type = pf ] ; then 
+  ensemble="ensemble=1/TO/${EPSNENS},"
+  stream=enfo
+elif [ $type = sf ] ; then
+  stream=sf
+  iter="iter=$SENSITER,"
+  diag="diag="
+
+  if [[ $SENSTOTALE = true ]] ; then
+    diag=${diag}1
+    if [[ $SENSBMATRIX = true || $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSBMATRIX = true ]] ; then
+    diag=${diag}7
+    if [[ $SENSFORCE = true ]] ; then
+      diag=${diag}/
+    fi
+  fi
+
+  if [[ $SENSFORCE = true ]] ; then
+    diag=${diag}9
+  fi
+
+  diag=${diag},
+fi
+
+#========================================================================= 
+# Do the archiving in MARS
+#========================================================================= 
+
+[ -d $FDBDIR/$TASK ] || (umask 022 ; mkdir -p -m 755 $FDBDIR/$TASK)
+cd $FDBDIR/$TASK
+
+#========================================================================= 
+
+extr1=""
+[ "$D3GGEXTRAPP" != "0" ] &&  extr1="/$D3GGEXTRAPP"
+ggparam="${D3GGFIELDS}$extr1"
+extr1=""
+extr2=""
+[ "$D2SHEXTRAPP" != "0" ] &&  extr1="/$D2SHEXTRAPP"
+[ "$D3SHEXTRAPP" != "0" ] &&  extr2="/$D3SHEXTRAPP"
+
+d2shfields=""
+d3shfields=`echo $D3SHFIELDS | sed -e 's/129\///'`
+shparam="${d2shfields}$extr1/$d3shfields$extr2"
+
+ggparam=`echo $ggparam | sed -e 's/^\///g'`
+shparam=`echo $shparam | sed -e 's/^\///g'`
+
+if [[ $ARCH = rs6000 ]] ; then
+  fdbprefix="$SCHOST"
+else
+  fdbprefix=""
+fi
+
+i=1
+begin=$BRF
+while [ $begin -le $ERF ]
+do
+
+  if [ "$PPSTEPS" != "0" ] ; then
+    steps=`echo $PPSTEPS | sed -e 's/-//g' | cut -d"/" -f2-`
+    begin=$((ERF + 1))
+  else
+    steps=`echo "$begin $PPFRQ $CHUNKS $ERF" | nawk '{ for( i=0;i<=$3;i++ ) { if( ($1+i*$2) > $4 ) break; printf("%%d/",$1+i*$2); } }'`
+    steps=`echo $steps | sed -e 's/\/$//'`
+    begin=$((begin + PPFRQ*(CHUNKS+1) ))
+  fi
+
+
+  marsgen << EOF > marsshell${i}
+
+verb,
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $ensemble
+        repres  = sh,
+        levtype = zl,
+        step    = ${steps},
+        expver  = "${EXPVER}",
+        time    = ${inihour},
+        date    = ${inidate},
+        level   = ${HEIGHT},
+        param   = ${shparam},
+        resol   = ${RESOL},
+        fdb_retrieve@database=$fdbprefix fdb,
+        archive@disp    = old,
+        pass    = "${USER}xxx"
+verb,
+        class   = ${CLASS},
+        type    = ${type},
+        stream  = ${stream},
+        $ensemble
+        repres  = gg,
+        levtype = zl,
+        step    = ${steps},
+        expver  = "${EXPVER}",
+        time    = ${inihour},
+        date    = ${inidate},
+        level   = ${HEIGHT},
+        param   = ${ggparam},
+        fdb_retrieve@database=$fdbprefix fdb,
+        archive@disp    = old,
+        pass    = "${USER}xxx"
+
+EOF
+
+  . marsshell${i}
+
+  i=$((i+1))
+
+done
+
+smsevent fdb
+
+#========================================================================= 
+
+cd $FDB_ROOT
+/bin/rm -rf $FDBDIR/$TASK || true
+
+%include <endt.h>

@@ -1,0 +1,199 @@
+:
+#anpl                 version:  20040826
+set  -euxv
+
+#=======================================================================
+#
+#     Script anpl
+#     -----------
+#
+#     Purpose     : Pressure level analysis archiving
+#     -------
+#
+#     Usage       : anpl
+#     -----
+#
+#     Parameters  : none
+#     ----------
+#
+#=======================================================================
+set  +v
+
+LANONLY=${LANONLY:=false}
+LAR_4V_EF=${LAR_4V_EF:=true}
+ifstype=$( substring $IFSMODE 1 2 )
+archive_period=$(( PERIOD/2 ))
+
+#=======================================================================
+# Forecast pressure level spectral fields
+#=======================================================================
+
+if [[ $LEVELS = 19 || $LEVELS = 31 || $LEVELS = 40 ]] ; then
+  stratlevpl=""
+else
+  stratlevpl="/7/5/3/2/1"
+fi
+
+if [[ $CLASS = e4  ||  $LMAPSOP = true ]] ; then
+  p76list="/775/700/600"
+else
+  p76list="/700"
+fi
+
+if [[ ($CLASS = @(od|e4) || $LMAPSOP = true)  &&  $LOZONE = true ]] ; then
+  o3pl="/203"
+else
+  o3pl=""
+fi
+
+if [[ $LANONLY != true ]] ; then
+  analincr=0
+  length2end=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+
+  while [[ $length2end -gt $PERIOD ]] ; do
+    analincr=$(( analincr + PERIOD ))
+    length2end=$(( length2end - PERIOD ))
+  done
+
+  fcdate=$(newdate $BASETIME $analincr)
+  datefc=$( substring  $fcdate  1  8 )
+  timefc=$( substring  $fcdate  9 10 )
+
+  fstep=$archive_period
+  step=$archive_period
+  while [[ $step -lt $PERIOD_4D ]] ; do
+    step=$(( step + archive_period ))
+    fstep=$fstep/$step
+  done
+
+  if [[ $CLASS = @(od|e4) || $LMAPSOP = true || $FAMILY = */make/* || \
+        $FCLENGTH -le $PERIOD_4D ]] ; then
+    cat  > gen_file  << EOF
+      verb,
+        $MARS_DIRECTIVES
+        archive@disp=$MARS_DISP,
+        archive@resol=$RESOL,
+        class=$CLASS,
+        stream=$STREAM,
+        repres=sh,
+        levtype=pressure levels,
+        expver=$EXPVER,
+        level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
+              20/10${stratlevpl},
+        param=129/130/135/138/155/157,
+        pass="runda",
+        type=forecast,
+        date=$datefc,
+        time=$timefc,
+        step=$fstep
+EOF
+
+    if [[ $CLASS = @(od|e4) || $LMAPSOP = true ]] ; then
+      cat >>gen_file  << EOF
+        verb,
+          param=060/133${o3pl},
+          repres=gg
+EOF
+    fi
+  fi
+fi
+
+#========================================================================
+# Type = analysis
+#========================================================================
+
+if [[ $FAMILY != */make/* ]] ; then
+  window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+  hour_inc=0
+  while [[ $((hour_inc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+      hour_inc=$((hour_inc-PERIOD))
+  done
+
+
+  while [[ $hour_inc -lt $window_end_4d ]] ; do
+    an_cycle=$( newdate $BASETIME $hour_inc )
+    an_date=$( substring $an_cycle 1 8 )
+    an_time=$( substring $an_cycle 9 10 )
+
+    cat  >> gen_file  << EOF
+*
+*     Analysis
+*
+      verb,
+        $MARS_DIRECTIVES
+        archive@disp=$MARS_DISP,
+        archive@resol=$RESOL,
+        class=$CLASS,
+        expver=$EXPVER,
+        stream=$STREAM,
+        levtype=pressure levels,
+        level=1000/925/850${p76list}/500/400/300/250/200/150/100/70/50/30/
+              20/10${stratlevpl},
+        param=129/130/135/138/155/157,
+        pass="runda",
+        repres=sh,
+        type=analysis,
+        date=$an_date,
+        time=$an_time,
+        step=00
+EOF
+
+    if [[ $CLASS = @(od|e4) || $LMAPSOP = true ]] ; then
+      cat >>gen_file  << EOF
+        verb,
+          param=060/133${o3pl},
+          repres=gg
+EOF
+    fi
+
+    hour_inc=$(( hour_inc + PERIOD ))
+  done
+fi
+
+#========================================================================
+# Type = 4v, OD: every PERIOD/2 hours, RD: only archive step 0
+#========================================================================
+
+if [[ $LAR_4V_EF = true ]] ; then
+  if [[ $ifstype = @(4d|ea)  &&  $FAMILY != */make/* ]] ; then
+    base_4v=$( newdate $BASETIME -$WINDOW_OFFSET_4D )
+    date_4v=$( substring $base_4v 1 8 )
+    time_4v=$( substring $base_4v 9 10 )
+    step_4v=0
+
+    if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
+      half_period=$(( PERIOD /2 ))
+      step_slot=$half_period
+      while [[ $step_slot -lt $WINDOW_LENGTH_4D ]] ; do
+        step_4v=${step_4v}/${step_slot}
+        step_slot=$(( step_slot + half_period ))
+      done
+    fi
+  
+    cat  >>gen_file  << EOF
+*
+*    4v
+*
+      verb,
+        type=4v,
+        repres=sh,
+        param=129/130/135/138/155/157,
+        date=$date_4v,
+        time=$time_4v,
+        step=$step_4v
+EOF
+
+    if [[ $CLASS = od  ||  $LMAPSOP = true ]] ; then
+      cat  >>gen_file  << EOF
+        verb,
+          repres=gg,
+          param=133${o3pl}
+EOF
+    fi
+  fi
+fi
+
+marsgen  $MARS_CHECK  <gen_file  >marsshell
+. marsshell
+
+exit

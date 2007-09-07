@@ -1,0 +1,58 @@
+#!/bin/ksh
+#getdata_oc       version:   961114
+#=============================================
+#
+#    Script getdata_oc
+#    -----------------
+#    setup ocean data for specified experiment
+#    if start from restart or specific additional data needed
+#
+#    Usage  :  getdata_oc [-r]
+#    -----
+#    Parameters:
+#    ----------
+#
+#    [-r] : start from restart files
+#
+#    Author: Tim Stockdale
+#=============================================
+set -ex
+
+USAGE1="$0 [-r]"
+errflg=0
+ifrf=no
+
+inidate=`echo $BASETIME | cut -c 3-8`
+inihour=`echo $BASETIME | cut -c 9-10`
+
+while getopts r option
+do
+   case $option in
+   r)  ifrf=yes;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+set -v
+#=============================================
+#
+#  2.0   Retrieve restart files saved by save_oc
+#
+#=============================================
+set +v
+
+if [ $ifrf = yes ] ; then
+
+   ecp ec:$FSDATA/${EXPVER}${inidate}${inihour}r3 inidata_r3
+   vfl_cpio -iduv < inidata_r3
+   /bin/rm -f inidata_r3 || true
+
+   chmod g+w sstocean RESTART*
+   chown rdx sstocean RESTART*
+
+fi

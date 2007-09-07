@@ -191,8 +191,6 @@ read(kulnam,namct0)
 call posnam(kulnam,'NAM_DISTRIBUTED_VECTORS')
 read(kulnam,nam_distributed_vectors)
 
-! write(0,*) "GSTATS_SETUP 2: NPRNT_STATS=", NPRNT_STATS
-
 IF (.not.lstats) ldetailed_stats=.false.
 IF (.not.lstats) lbarrier_stats=.false.
 
@@ -288,8 +286,6 @@ if (.not.lmpoff) then
 endif
 
 call sutag
-
-! write(0,*) "GSTATS_SETUP 3: NPRNT_STATS=", NPRNT_STATS
 
 call gstats_setup(nproc,myproc,nprcids,&
  & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,&

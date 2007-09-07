@@ -1,0 +1,10 @@
+#!/bin/ksh
+#         run this to update the Postscript and HTML versions of the doc
+use latex
+latex docobstat
+latex docobstat
+dvips docobstat
+latex2html -no_navigation -split 0 docobstat.tex
+mv docobstat/docobstat.html docobstat.html
+rm -r docobstat 
+rm -f docobstat.toc docobstat.log docobstat.log docobstat.dvi

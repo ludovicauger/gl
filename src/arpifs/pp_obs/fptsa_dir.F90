@@ -1,4 +1,3 @@
-!OPTION! -Nv
 SUBROUTINE FPTSA_DIR(PSCA,PVOR,PDIV,PUMEAN,PVMEAN)
 
 !**** *FPTSA_DIR * - Full-Pos Transfer Spectral Array - Direct

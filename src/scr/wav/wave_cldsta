@@ -1,0 +1,71 @@
+:
+#wave_cldsta    version:  990720
+set -eux
+set -v
+#======================================================================
+#                                                             
+#     Script wave_cldsta                                      
+#     ------------------                                      
+#                                                             
+#     Purpose     : Run cold start of the wave model and more.
+#     -------                                                 
+#                                                             
+#     Usage       : wave_cldsta                               
+#     -----                                                   
+#                                                             
+#     Parameters  : None                                      
+#     ----------                                              
+#                                                             
+#  J. Doyle and P. Viterbo            OCT  1996               
+#  Peter Janssen                      FEB  1997               
+#  Bjorn Hansen                       May  1997               
+#  Nils Wedi                          Jun  1997 cleaning
+#  Jean Bidlot                        Jul  1997 run for both prepifs and
+#                                               prepan
+#======================================================================
+set +v
+pwd
+#======================================================================
+# 1.  Define experiment number and enddate of the coldstart
+#======================================================================
+
+xidw=$EXPVER$BASETIME
+enddate=${BASETIME}0000
+
+#======================================================================
+# 2. Start coldstart job, (if needed; without begging)
+#======================================================================
+if [[ -r ${WDIR}/SGS${enddate} ]] ; then
+   lruncold=no
+   ls -l ${WDIR}/SGS${enddate}
+else
+   lruncold=yes
+fi
+
+ls -lsa ${WDIR}
+
+if [[ $lruncold = yes ]] ; then
+   print - "start files not found"
+   wave_runcold || {
+      ls -lsa
+      print - "\n\n\t\t $0 FAILED  \n\n"
+      print - "\n\n\t\t JOB ABORTS \n\n"
+      exit 2
+   }
+   ls -lsa
+fi
+
+#======================================================================
+#   END OF START COLDSTART
+#======================================================================
+
+x__i__d___w=$xidw
+set +xv
+print - '          ******************************************* '
+print - '          *                                         * '
+print - "          *   WAVE COLD START FOR ${x__i__d___w}    * "
+print - '          *                                         * '
+print - '          *         SUCCESSFULLY COMPLETED          * '
+print - '          *                                         * '
+print - '          ******************************************* '
+

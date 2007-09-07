@@ -83,9 +83,6 @@ ENDIF
   ILUOUT0     = KULOUT
 
 !        1.4 Set implicit default values for MODD_LUNIT
-  ILUOUT0     = KULOUT
-
-!        1.4 Set implicit default values for MODD_LUNIT
 !     ILUOUT0     = KULOUT
 
 !*      2.    Print final values.

@@ -1,0 +1,190 @@
+:
+#getsmon                 Version : 20040819
+set -eux
+set -v
+#===============================================================================
+#
+#  Script getsmon
+#  ---------------
+#
+#  Purpose : interface to script satmon_getdat preparing the data for satellite
+#  --------                      monitoring for one PERIOD_4D
+#
+#  Usage   : getsmon
+#  -------
+#
+#  Parameters : none, but needs several environment and prepIFS variables
+#  ----------   
+#
+#  Method:  Setup of directories, determine full current list of options files 
+#           and call satmon_getdat for each 6h period within PERIOD_4D.
+#
+#
+#  Author:  stc Christina Koepken   
+#
+#  History: 20011210   stc   Initial version
+#           20020711   std   Introduce mode TEMP and PWC
+#           20020830   str   Standard options files for MODIS AMVs
+#           20030507   sts   Standard options files for AIRS
+#           20040729   Gerald van der Grijn: Standard options files for EARS
+#           20040729   Antje Dethof: Standard options files for mode o3knmi
+#===============================================================================
+set +v
+#-------------------------------------------------------------------------------------------
+# 1. List / definitions of needed Environment variables
+#-------------------------------------------------------------------------------------------
+RECIPIENT=${OWNER}; export RECIPIENT # Email adress of person to notify in case of failure
+
+window_end_4d=$((WINDOW_LENGTH_4D - WINDOW_OFFSET_4D))
+hinc=0
+while [[ $((hinc-PERIOD)) -ge $((window_end_4d-PERIOD_4D)) ]] ; do
+  hinc=$((hinc-PERIOD))
+done
+firsttime=$( newdate  $BASETIME  $hinc )
+
+while [[ $hinc -lt $window_end_4d ]] ; do
+  lasttime=$( newdate  $BASETIME  $hinc )
+  hinc=$((hinc+PERIOD))
+done
+
+# List of monitoring options to perform (i.a. data types to treat)  : used below
+# SMON_OPT_DIR,SMON_OPT_GEOS,SMON_OPT_NOAA,SMON_OPT_DMSP,SMON_OPT_O3,SMON_OPT_O3KNMI,
+# SMON_OPT_TEMP,SMON_OPT_PWC,SMON_OPT_AMV,SMON_OPT_AIRS,SMON_OPT_EARS
+
+#-------------------------------------------------------------------------------------------
+# Some shared setups for satmon
+#-------------------------------------------------------------------------------------------
+
+cd $TMPDIR
+
+. smon_def
+
+#-------------------------------------------------------------------------------------------
+# Fetch all options files, put together current options list
+#-------------------------------------------------------------------------------------------
+
+monitor_options_ops=""
+monitor_options_ecfs=""
+
+if [[ ${SMON_OPT_GEOS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_geos_ops}"
+elif [[ ${SMON_OPT_GEOS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_GEOS}"
+fi
+if [[ ${SMON_OPT_NOAA} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_noaa_ops}"
+elif [[ ${SMON_OPT_NOAA} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_NOAA}"
+fi
+if [[ ${SMON_OPT_DMSP} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_dmsp_ops}"
+elif [[ ${SMON_OPT_DMSP} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_DMSP}"
+fi
+if [[ ${SMON_OPT_O3} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_o3_ops}"
+elif [[ ${SMON_OPT_O3} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3}"
+fi
+if [[ ${SMON_OPT_O3KNMI} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_o3knmi_ops}"
+elif [[ ${SMON_OPT_O3KNMI} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_O3KNMI}"
+fi
+if [[ ${SMON_OPT_TEMP} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_temp_ops}"
+elif [[ ${SMON_OPT_TEMP} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_TEMP}"
+fi
+if [[ ${SMON_OPT_PWC} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_pwc_ops}"
+elif [[ ${SMON_OPT_PWC} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_PWC}"
+fi
+if [[ ${SMON_OPT_AMV} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_amv_ops}"
+elif [[ ${SMON_OPT_AMV} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AMV}"
+fi
+if [[ ${SMON_OPT_AIRS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_airs_ops}"
+elif [[ ${SMON_OPT_AIRS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_AIRS}"
+fi
+if [[ ${SMON_OPT_EARS} = "ops" ]] ; then
+   monitor_options_ops="${monitor_options_ops} ${mon_opt_ears_ops}"
+elif [[ ${SMON_OPT_EARS} != "none" ]] ; then
+   monitor_options_ecfs="${monitor_options_ecfs} ${SMON_OPT_EARS}"
+fi
+#===============================================================================
+# Collect options files in OPTIONSDIR.  For "ops" options files, the filenames
+# are expected to be of the form:
+#   ${prefix}YYYYMMDDHH.opt  or ${prefix}.opt  (eg noaa_msu2003040200.opt)
+#
+# The script will select the file whose YYYYMMDDHH is the latest before (or
+# the same as) BASETIME. If no matching file with YYYYMMDDHH <= BASETIME is
+# available, then the file ${prefix}.opt is selected.
+#===============================================================================
+
+optdir=$XDATA/${IFS_CYCLE}/satmon
+for option in $monitor_options_ops ; do
+  prefix=${option%%.opt}
+  last=""
+  for i in $( ls -1 $optdir | grep "${prefix}[0-9]\{0,10\}\.opt\$" ) ; do
+    if [[ $i < ${prefix}${BASETIME}.opt  ||  \
+          $i = ${prefix}${BASETIME}.opt  ||  \
+          $i = ${prefix}.opt             ]] ; then
+      last=$i
+    fi
+  done
+
+  if [[ -s $XDATA/${IFS_CYCLE}/satmon/${last} ]] ; then
+    cp $XDATA/${IFS_CYCLE}/satmon/${last} $OPTIONSDIR/${option}
+    echo "Using option file $XDATA/${IFS_CYCLE}/satmon/${last}"
+  else
+    echo "ERROR: No matching options file found for ${option}"
+    exit 1
+  fi
+done
+
+for option in $monitor_options_ecfs ; do
+  ecp -o ec:${SMON_OPT_DIR}/$option $OPTIONSDIR
+done
+
+MONITOR_OPTIONS="$monitor_options_ops $monitor_options_ecfs"
+MONITOR_OPTIONS=`echo ${MONITOR_OPTIONS} | nawk '{print $0}'`
+MONITOR_OPTIONS=`echo ${MONITOR_OPTIONS} | sed "s/,/ /g"`
+
+echo "Satellite monitoring : full options list used "
+echo $MONITOR_OPTIONS
+export MONITOR_OPTIONS
+
+
+#-------------------------------------------------------------------------------------------
+# Loop through times and get the needed data (ODB or FB-files)
+#-------------------------------------------------------------------------------------------
+
+CALLTIME=$firsttime  ; export CALLTIME # Time of current $PERIOD-h - cycle
+while (( $CALLTIME <= $lasttime )) ; do
+
+  # Get data first (for all chosen options, i.e. data types)
+  #---------------------------------------------------------
+
+  satmon_getdat 
+  # send mail and abort in case of error  
+  if [[ $? -ne 0 ]] ; then
+    echo "ERROR: satmon_getdat failed for $EXPVER, $CALLTIME, $MONITOR_OPTIONS" \
+      | mail $RECIPIENT
+    exit 1
+  fi   
+
+  # Increment time
+  #----------------
+
+  CALLTIME=$(newdate $CALLTIME $PERIOD )
+done
+
+exit 
+
+#==========================================================================
+

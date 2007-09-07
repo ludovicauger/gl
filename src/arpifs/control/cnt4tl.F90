@@ -531,16 +531,6 @@ IF (LFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
     ENDIF
   ENDIF
 
-!*       3.X  Weak Constraints 4D-Var
-
-  IF (LMODERR) THEN
-    iweak=MSTEPERR(NSTEP)
-    IF (NTYPE_MODERR==1.AND.iweak>0) CALL WEAK_CONSTRAINT_TL
-    IF (NTYPE_MODERR==4.AND.iweak>0) THEN
-      CALL ADD_MODERR_TL(SPMODERR(iweak),GPMODERR(iweak))
-    ENDIF
-  ENDIF
-
 !*       3.9  Post-processing time step
 
   IF (LLPLPP .AND. (LTLEVOL .OR. NSIM4D==NSIM4DL &
@@ -731,7 +721,7 @@ IF (LFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
       CALL PPFLUSH
       IF( LPPTSF )THEN
         CALL PPCLOSE
-      ENDIF 
+      ENDIF
     ENDIF
   ENDIF
 

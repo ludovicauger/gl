@@ -21,7 +21,6 @@
 CONTAINS
   
   !****************************************************
-!option! -Nv -NO
   SUBROUTINE DUSTOPT_GET(     &
        PSVT                   & !I [moments/molec_{air}] Transported moments of dust
        ,PZZ                   & !I [m] height of layers
@@ -169,7 +168,6 @@ CONTAINS
 
   !*****************************************************************
 
-!option! -Nv -NO
   SUBROUTINE DUSTOPT_LKT(              &
         PRG                            & !I [um] number median radius of aerosol mode
        ,PSIGMA                         & !I [-] lognormal dispersion coefficient
@@ -295,7 +293,6 @@ CONTAINS
   END SUBROUTINE DUSTOPT_LKT
 
   !***************************************************************************
-!option! -Nv -NO
   SUBROUTINE DUST_OPT_LKT_SET1()
 
     !Purpose: Read the look up tables for dust optical properties
@@ -1310,7 +1307,6 @@ END SUBROUTINE DUST_OPT_LKT_SET1
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET2()
 
   USE MODD_DUST_OPT_LKT
@@ -2321,7 +2317,6 @@ END SUBROUTINE DUST_OPT_LKT_SET2
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET3()
 
   USE MODD_DUST_OPT_LKT
@@ -3332,7 +3327,6 @@ END SUBROUTINE DUST_OPT_LKT_SET3
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET4()
 
   USE MODD_DUST_OPT_LKT
@@ -4344,7 +4338,6 @@ END SUBROUTINE DUST_OPT_LKT_SET4
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET5()
 
   USE MODD_DUST_OPT_LKT
@@ -5355,7 +5348,6 @@ END SUBROUTINE DUST_OPT_LKT_SET5
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET6()
 
   USE MODD_DUST_OPT_LKT
@@ -6366,7 +6358,6 @@ END SUBROUTINE DUST_OPT_LKT_SET6
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET7()
 
   USE MODD_DUST_OPT_LKT
@@ -7377,7 +7368,6 @@ XEXT_COEFF_550_LKT(70,20)=12.598000 !rg=2.60978 sigma=2.95 wvl=0.55
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET8()
 
   USE MODD_DUST_OPT_LKT
@@ -8388,7 +8378,6 @@ END SUBROUTINE DUST_OPT_LKT_SET8
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET9()
 
   USE MODD_DUST_OPT_LKT
@@ -9399,7 +9388,6 @@ END SUBROUTINE DUST_OPT_LKT_SET9
 
 !%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-!option! -Nv -NO
 SUBROUTINE DUST_OPT_LKT_SET10()
 
   USE MODD_DUST_OPT_LKT

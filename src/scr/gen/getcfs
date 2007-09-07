@@ -1,0 +1,86 @@
+:
+#getcfs         version:  20031105
+#=============================================
+#    Script getcfs:                                   
+#    -------------                                    
+#    get exp inidata from FS
+#                           
+#    Usage  :   getcfs -i ipath 
+#    -----            
+#    Parameter: 
+#    ---------
+#    [-i] ipath  : Pathname of user supplied 
+#                  inidata
+# 		
+#    delivers files: gg_sfc, sh_ml , ( if exists: gg_ml, ICMCL$expverINIT )
+#=============================================
+set -ex
+
+USAGE1="$0 -i ipath"
+errflg=0
+ipath=none
+outspec=./SPECGRIB
+outsfc=./SFCGRIB
+outupp=./UPPGRIB
+
+while getopts i:s:g:u: option
+do
+   case $option in
+   i)  ipath=$OPTARG;;
+   s)  outspec=$OPTARG;;
+   g)  outsfc=$OPTARG;;
+   u)  outupp=$OPTARG;;
+   \?) errflg=1;;
+   esac
+done
+
+if [ $errflg -ne 0 ] ; then
+  echo $USAGE1 >&2
+  exit 1
+fi
+
+if [ $ipath = none ] ; then
+  echo $USAGE1 >&2
+  exit 2
+fi
+
+#=============================================
+
+/bin/rm -f inidata
+ecp -n ec:$ipath inidata
+
+/bin/rm -f ICMSH* ICMGG* ICMCL*
+info=`file inidata | awk '{print $2}'`
+if [[  "$info" = "tar" ]] ; then
+  tar -xvf inidata
+else
+  cpio -icduv < inidata || true
+fi
+
+NOSH=`ls ICMSH* | wc -w`
+NOGG=`ls ICMGG* | wc -w`
+NOCL=`ls ICMCL* | wc -w`
+if [ $NOSH -eq 1 ] ; then 
+ mv ICMSH* $outspec
+else
+ echo "AMBIGOUS NUMBER OF ICMSH* FILES"
+ exit 1
+fi
+if [ $NOGG -eq 1 ] ; then
+ mv ICMGG* $outsfc
+else
+  if [ $NOGG -eq 2 ] ; then 
+    mv ICMGG*INIUA $outupp
+    mv ICMGG*INIT $outsfc
+  else
+    echo "AMBIGOUS NUMBER OF ICMGG* FILES"
+    exit 1
+  fi  
+fi
+if [ $NOCL -eq 1 ] ; then 
+  mv ICMCL* `dirname $outspec`/ICMCL${EXPVER}INIT || true
+fi
+
+chmod 664 `dirname $outspec`/ICMCL${EXPVER}INIT \
+          $outupp $outsfc $outspec || true
+ls -ltr

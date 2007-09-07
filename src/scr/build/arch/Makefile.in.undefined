@@ -1,0 +1,12 @@
+
+FC       := f90
+CC       := cc
+LD       := ld
+
+FMODINC  = -I
+FMODEXT  = mod
+FMODUP   = no
+
+FMODROOT =
+INCLROOT = /vol/rdx_dir/include
+ADDVPATH = /tmp/makebin/dummies /usr/local/apps/netcdf-3.4/include

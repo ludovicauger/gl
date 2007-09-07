@@ -122,7 +122,7 @@ integer(kind=jpim)   ::   jl,  jk
         do jl=kstart,kstop
           zvlow = zsigvlow*phalf(jl,knlev)
           zlow  = zsiglow *phalf(jl,knlev)
-          zmed  = zsigmed *phalf(jl,knlev)
+	  zmed  = zsigmed *phalf(jl,knlev)
           zhig  = zsighig *phalf(jl,knlev)
 
           if( (pf(jl,jk) < zvlow).and. (indexvl(jl) ==0) ) then 

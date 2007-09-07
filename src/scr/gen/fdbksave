@@ -1,0 +1,259 @@
+:
+#fdbksave            version:  20040614
+set  -euxv
+
+#=======================================================================
+#
+#     Script fdbksave
+#     ---------------
+#
+#     Purpose     : Save feedback files and ODB to ECFS
+#     -------
+#
+#     Usage       : fdbksave
+#     -----
+#
+#     Parameters  : None
+#     ----------
+#
+#=======================================================================
+set  +v
+
+FDBKECFS=${FDBKECFS:=false}
+ODB_PACK=${ODB_PACK:=false}
+
+if [[ $MKCMARPL = true ]] ; then
+  for i in conv satob geos reo3 scatt ssmi \
+           airs hirs msu ssu amsua amsub vtpr1 vtpr2 simulobs
+  do
+    export ODBSAVE_ECMA_${i}=$ODBSAVE_ECMA
+    var=ODBSAVE_ECMA_${i}
+    value=$(eval echo \$$var 2>/dev/null || :)
+    echo "$var=$value"
+  done
+fi
+
+
+#=======================================================================
+#  Save feedback files to ECFS if $FDBKECFS = true (default = false,
+#  ie feedback files are only saved in MARS)
+#=======================================================================
+
+if [[ $FDBKECFS = true ]] ; then
+
+  obs_end=$(( WINDOW_LENGTH_4D - WINDOW_OFFSET_4D ))
+  obs_start=$(( obs_end-PERIOD_4D ))
+
+  half_period=$(( PERIOD / 2 ))
+  slots_end=$half_period
+  slots_start=$(( -half_period ))
+
+  no6htsl=1
+  while [[ $obs_end -gt $slots_end ]] ; do
+    no6htsl=$(( no6htsl + 1 ))
+    slots_end=$(( slots_end + PERIOD ))
+  done
+
+  while [[ $obs_start -lt $slots_start ]] ; do
+    no6htsl=$(( no6htsl + 1 ))
+    slots_start=$(( slots_start - PERIOD ))
+  done
+
+  if [[ $no6htsl = 1 ]] ; then
+    hinc=0
+    yyyymmddhh=$BASETIME
+  else
+    yyyymmddhh=`newdate $BASETIME $((slots_start + half_period ))`
+    hinc=$(datediff -h $yyyymmddhh $BASETIME)
+  fi
+
+  while [[ $hinc -le 0 ]] ; do
+    if [[ $hinc -eq 0 ]] ; then
+      wdir=$WDIR
+    else
+      wdir=$( NEWWDIR $hinc )
+    fi
+    save_FSDIR=$FSDIR
+    FSDIR=$( NEWFDIR $hinc )
+
+    cd $wdir
+    flist="fbconv fbscat fbtovs fbssmi fbrad1c fbgeos fbreo3 fbairs"
+    if [[ $LATOVS = true ]] ; then
+      flist="$flist atov_prescreen"
+      if [[ $MKCMARPL = true ]] ; then
+        cat atov_prescreen.* > atov_prescreen
+      fi
+    fi
+    for i in $flist ; do
+      [[ -s $i ]]  &&  PUT $i
+    done
+
+    hinc=$(( hinc + PERIOD ))
+    #-- restore FSDIR, since overwritten by FSDIR=$( NEWFDIR $hinc )
+    FSDIR=$save_FSDIR
+  done
+fi
+
+#=======================================================================
+# Remember the current dir before starting to save CCMA & ECMA databases
+#=======================================================================
+
+thisdir=$(pwd)
+
+cd $WDIR
+
+#-- Make sure any symbolic links are followed in tarfile creation
+if [[ "$ARCH" = "sgimips" ]] ; then
+  TARC="tar -cvLf"
+else
+  TARC="tar -cvhf"
+fi
+
+errfile=$WDIR/error_in_create_ODB_tar
+rm -f $errfile
+
+function create_ODB_tar {
+  [[ $# -lt 1 ]] && return 
+  set -x
+  typeset d=$1
+  [[ -d $d ]] || return
+  [[ -f $errfile ]] && return
+  if [[ $ODB_PACK = true ]] ; then
+    packodb -i $d || {
+      echo "***Error in packodb for database '$d'" | tee -a $errfile
+      exit 1
+    }
+  fi
+  typeset tarfile=$d.tar
+  rm -f $tarfile $tarfile.*
+  $TARC $tarfile $d || {
+    echo "***Error in tarfile '$tarfile' creation" | tee -a $errfile
+    exit 1
+  }
+  typeset maxsize=2146435072 # 2 * 1024 mb - 1 mb in bytes
+  typeset maxsize_mega=2047 # maxsize in mb
+  typeset fs=$( lfsize_mega $tarfile )
+  if [[ $fs -gt $maxsize_mega ]] ; then #split the file into chunks
+    # Shouldn't emos_split be replaced with a loop over dd-command for a better portability ?
+    emos_split -b $maxsize $tarfile $tarfile. || {
+      echo "***Error in emos_split of '$tarfile'" | tee -a $errfile
+      exit 1
+    }
+    rm -f $tarfile
+  fi
+  typeset i
+  for i in $(ls $tarfile $tarfile.* 2>/dev/null || :)
+  do
+    if [[ -f $i ]] ; then
+      wait
+      (emv -o $i ec:$FODBDIR/$i || echo "***Error in emv of file '$i'" | tee -a $errfile) &
+      if [[ $CLASS = e4 ]] ; then
+        wait
+        echmod 644 ec:$FODBDIR/$i || {
+          echo "***Error in echmod 644 of file '$i'" | tee -a $errfile
+          exit 1
+        }
+      fi
+    fi
+  done
+}
+
+#=======================================================================
+#  Save tarfile of CCMA ODB to ectmp if $ODBSAVE_CCMA = true (default false)
+#  Save ERA40 data to ec:
+#=======================================================================
+
+if [[ $ODBSAVE_CCMA = true ]] ; then
+  if [[ -d CCMA ]] ; then
+    create_ODB_tar CCMA
+  fi
+fi
+
+#=======================================================================
+#  Save tarfile of ECMA ODB to ectmp if $ODBSAVE_ECMA = true (default false)
+#  Save ERA40 data to ec:
+#=======================================================================
+
+if [[ $ODBSAVE_ECMA = true ]] ; then
+  if [[ $MKCMARPL = false ]] ; then # old style
+    old_style=1
+  else # new style : MKCMARPL = true
+    dirs=$(ls -d ECMA.* 2>/dev/null || :)
+    if [[ "$dirs" = "" ]] ; then
+      old_style=1
+    else
+      old_style=0
+      for d in $dirs
+      do
+        if [[ -d $d ]] ; then
+          i=$(echo $d | perl -pe 's/ECMA\.//')
+          var=ODBSAVE_ECMA_${i}
+          value=$(eval echo \$$var 2>/dev/null || :)
+          if [[ "$value" = true ]] ; then
+            create_ODB_tar $d
+          fi
+        fi
+      done
+    fi
+  fi
+  if [[ -d ECMA && old_style -eq 1 ]] ; then
+    create_ODB_tar ECMA
+  fi
+fi
+
+if [[ -f $errfile ]] ; then
+  echo "***Error has occurred while trying to create ODB tarfile(s)"
+  cat $errfile
+  exit 1
+fi
+
+#=======================================================================
+# Update observational audit information & place it in ECFS
+#=======================================================================
+
+tmpfile=tmpaudit.$$
+if [[ $ODBSAVE_ECMA = true ]] ; then
+  dbname=ECMA
+  els ec:$FODBDIR/${dbname}* > $tmpfile || :
+  create_audit -f $WDIR/$dbname/$dbname.audit \
+               -n "$dbname:${IFSMODE}:fdbksave:-1" \
+               -t ECFSSTAT \
+               -c "cat $tmpfile"
+  ecp -o $WDIR/$dbname/$dbname.audit ec:$FODBDIR/ || :
+fi
+
+if [[ $ODBSAVE_CCMA = true ]] ; then
+  dbname=CCMA
+  els ec:$FODBDIR/${dbname}* > $tmpfile || :
+  create_audit -f $WDIR/$dbname/$dbname.audit \
+               -n "$dbname:${IFSMODE}:fdbksave:-1" \
+               -t ECFSSTAT \
+               -c "cat $tmpfile"
+  ecp -o $WDIR/$dbname/$dbname.audit ec:$FODBDIR/ || :
+fi
+rm -f $tmpfile || :
+
+#=======================================================================
+# Go back to the original dir
+#=======================================================================
+
+cd $thisdir
+
+#=======================================================================
+#  Tarfile from final 2 trajectories and last minimization (Yannick).
+#  Model error.
+#=======================================================================
+
+if [[ $LTESTINC = true ]] ; then
+  wait
+  emv  $WDIR/test4dinc.tar  ec:$FSDIR/test4dinc.tar  ||  :
+fi
+
+if [[ $LMODERR = true ]] ; then
+  wait
+  emv  $WDIR/moderr.tar  ec:$FSDIR/moderr.tar  ||  :
+fi
+
+wait
+
+exit

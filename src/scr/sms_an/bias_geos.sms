@@ -1,0 +1,52 @@
+%manual
+DESCRIPTION
+
+  bias_geos - Calculate cycling bias correction, monitoring, save to ECFS
+              for geostationary satellites
+
+DEPENDS ON
+
+  fdbksave
+
+CONSOLE
+
+  ?
+ 
+METAPS 
+
+  ?
+%end
+%include <qsub.h>
+# QSUB -lT 1000
+# QSUB -lM 200Mb 
+
+[[ $ARCH = rs6000 ]]   &&  TMPDIR=$SCRATCHDIR
+cd $TMPDIR
+
+%include <config.h>
+%include <rcp.h>
+%include <trap.h>
+%include <setup.h>
+
+#========================================================================
+#  Define scripts
+#========================================================================
+
+cat  >$TMPDIR/bias_calc  <<\_eof_bias_calc
+%include <bias_calc>
+_eof_bias_calc
+
+cat  >$TMPDIR/bias_geos  <<\_eof_bias_geos
+%include <bias_geos>
+_eof_bias_geos
+
+chmod u+x $TMPDIR/*
+
+#========================================================================
+#  Calculate cycling bias correction files, do monitoring, save results
+#========================================================================
+
+export SATSYSTEM=geos
+bias_geos
+
+%include <endt.h>

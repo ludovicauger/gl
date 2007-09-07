@@ -1,0 +1,11 @@
+CCPATHIFS     := $(CCRD)/ifs
+CCPATHSATRAD  := $(CCRD)/satrad
+CCPATHIFSAUX  := $(CCRD)/ifsaux
+
+VPATH         := $(CCPATHSATRAD)/module $(CCPATHIFS)/module $(CCPATHIFSAUX)/module \
+$(CCPATHIFSAUX)/include
+
+PRECOMVPATH = $(FMODROOT)/$(CYCLE)/ifsaux $(FMODROOT)/$(CYCLE)/ifs \
+$(FMODROOT)/$(CYCLE)/satrad
+
+CCEXCLUDE_FILES := yomlun.F90
