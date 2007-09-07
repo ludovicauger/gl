@@ -110,19 +110,21 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
           k%mm = lfimm
           k%dd = lfidd
          ENDIF
-         !
-         ! Initial time of forecast is not in the 
-         ! lfi file format at the moment
-         !
-         k%hh = lfihh
-         k%mn = 0
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',zz(ii:ii+2)
    CASE('DTCUR%TIME')
          IF (lfiyy == 1111) THEN
-          k%ff = CEILING(TRANSFER(zz(ii),1.0_JPRB)/3600.)
+          !
+          ! Only valid time is stored in lfi files
+          ! not the forecast lenght
+          ! Use namelist variables to set correct time
+          !
+          k%hh = NINT(TRANSFER(zz(ii),1.0_JPRB)/3600.)
+          k%ff = 0
          ELSE
+          k%hh = lfihh
           k%ff = lfill
          ENDIF
+         k%mn = 0
          IF (lgribinfo) WRITE(6,*)TRIM(cname),' ',TRANSFER(zz(ii),1.0_JPRB)
    CASE('IMAX')
          glist%geo%nlon = zz(ii)
