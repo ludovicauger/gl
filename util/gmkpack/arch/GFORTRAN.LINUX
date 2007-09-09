@@ -22,7 +22,7 @@ LNK_MPCCNATIVE = gcc
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo 420
+LIBFRT = echo 430
 
 # Basic compilation flags
 # -----------------------
@@ -53,13 +53,13 @@ FIXED_FRTFLAG = -ffixed-form
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O0
+OPT_FRTFLAGS = -g -O2 -fbacktrace
 OPT_VCCFLAGS = -g -O0
 
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -g -O0
+DBG_FRTFLAGS = -g -O2 -fbacktrace
 
 # Bound checking compilation flag
 # -------------------------------
@@ -103,7 +103,7 @@ LNK_CC = gcc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS =
+LNK_FLAGS = -g -fbacktrace
 
 # Fortran Flag for start/end group libraries 
 # ------------------------------------------
