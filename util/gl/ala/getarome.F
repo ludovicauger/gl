@@ -155,7 +155,7 @@ C
       ENDDO
 
       ! Total cloud cover
-      key%name = 'ATMONEBUL.TOTALE'
+      key%name = 'SURFNEBUL.TOTALE'
       fldwrk   = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
