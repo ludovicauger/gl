@@ -6,8 +6,8 @@ DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # **** General paths ****
-CY=31t1                                 # Cycle
-EXP=test_31t1                           # Experiment/pack name
+CY=32t1                                 # Cycle
+EXP=test_32t1                           # Experiment/pack name
 HOMEPACK=${HOMEPACK}
 SCRDIR=$HOMEPACK/${EXP}/scr           # Script directory
 NAMDIR=$HOMEPACK/${EXP}/nam           # Namelist directory
@@ -68,6 +68,8 @@ TRGT_MODEL="ald"                        # Target model, could be ald,aro
 # where a-f are integers >= 0 (a can be only 0 or 1).
 # Choose a domain from the list or add your own
 #
+BDNLON=0
+BDNLAT=0
 DOMAIN=TEST_11
 
 case $DOMAIN in
@@ -185,8 +187,6 @@ case $DOMAIN in
    ;;
 esac
 
-BDNLON=0
-BDNLAT=0
 
 # Defining the truncation and C+I zone
 # C+I

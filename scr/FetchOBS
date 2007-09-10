@@ -30,6 +30,16 @@ ln -fs $SCRDIR/temp.list .
 # 3. TIME LINE
 
 DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
+  MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+
+export SOUTHEC WESTEC NORTHEC EASTEC
+
+$BINDIR/get_max_ext $CLIMDIR/m$MM -f > foo
+ EASTEC=$( tail -1 foo | head -1 | sed 's/ //g' )
+NORTHEC=$( tail -2 foo | head -1 | sed 's/ //g' )
+ WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
+SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
+
 ODTG=${DATE}00
 LDTG=`newdate $ODTG +23`  # ODTG of last observation
 
@@ -150,5 +160,7 @@ chmod 777 vobs${DATE}.tar.gz
 [[ -s $EXTRARCH ]] || mkdir $EXTRARCH 
 
 mv vobs${DATE}.tar.gz $EXTRARCH/
+
+rm -f vobs${DATE}*
 
         

@@ -17,7 +17,7 @@
 set -ax
 
 #
-SCRDIR=$HOMEPACK/test_31t1/scr
+SCRDIR=$HOMEPACK/test_32t1/scr
 
 #
 # Loop over last and current cycle
@@ -78,8 +78,15 @@ EOF
 
    cd $SCRDIR
    llsubmit $SCRDIR/Prepare_harmonie
-
+   else
+      # Fetch observations for the last 24hours
+      DTG=$( $SCRDIR/mandtg $STARTDTG + $FCINT )
+      $SCRDIR/FetchOBS || exit
    fi
 
+else
+   # Fetch observations for the last 24hours
+   DTG=$( $SCRDIR/mandtg $STARTDTG + $FCINT )
+   $SCRDIR/FetchOBS || exit
 fi
 

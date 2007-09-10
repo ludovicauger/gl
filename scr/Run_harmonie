@@ -1,13 +1,13 @@
 #!/bin/ksh
 # @ node             = 1
-# @ resources        = ConsumableCPUs(1) ConsumableMemory(512 MB)
-# @ wall_clock_limit = 04:40:00
+# @ resources        = ConsumableCPUs(1) ConsumableMemory(700 MB)
+# @ wall_clock_limit = 08:40:00
 # @ output = Run_harmonie.$(jobid)
 # @ error  = Run_harmonie.$(jobid)
 # @ job_type         = parallel
 # @ input            = /dev/null
 # @ class            = np
-# @ tasks_per_node   = 12
+# @ tasks_per_node   = 32
 # @ network.MPI      = css0,,us
 # @ notification     = never
 # @ environment      = OMP_NUM_THREADS = 1
@@ -17,7 +17,7 @@
 set -ax
 
 #
-SCRDIR=$HOMEPACK/test_31t1/scr
+SCRDIR=$HOMEPACK/test_32t1/scr
 
 cd $SCRDIR || exit
 
