@@ -21,7 +21,7 @@ USE YOMPHY   , ONLY : NBITER   ,NOIR, NDPSFI, NPHYREP ,LMPHYS   ,LREASUR  ,&
  & LCVPGY   ,LPROCLD  ,LEVAPP   ,LCOLLEC  ,LPTKE    ,L3MT     ,&
  & LCVPRO   ,LCDDPRO  ,LENTCH   ,LCDDEVPRO,LUDEN    ,&
  & LSCMF    ,LVOIGT   ,LVFULL   ,LNSMLIS  ,LPHCDPI   ,&
- & NPHY     ,JPHYEC   ,JPHYMF   ,JPHYARO  , & 
+ & NPHY     ,JPHYEC   ,JPHYMF   ,JPHYARO  ,JPBP002  ,& 
  & LAJUCV   ,LPBLE    ,LNEBGR   ,LNEBGY   ,&
  & LBCCOND  ,LCVRAV3  ,LZ0HSREL ,LBLVAR   ,&
  & LADJCLD  ,LAUTONEB ,LSSD     ,LCVPPKF  ,LECTFL ,&
@@ -623,6 +623,7 @@ ELSE
     LTHERMO=.TRUE.
     LVDIF=.TRUE.
     NPHY = JPHYMF
+    IF ( L3MT.OR.LSTRAPRO ) NPHY = JPBP002
     IF(LAROME.AND..NOT.LFPOS) THEN
       !extinction of MF phsic's keys for arome's run
       !lfpos is added for 927 confs for example.
