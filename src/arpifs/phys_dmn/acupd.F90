@@ -2,18 +2,12 @@
 SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! ----------------------------------------------------------------------
 ! - INPUT  2D .
-                &PAPRSF,PCP,PLHS,PLHV,PR,&
-                &PIPOI,PPOID,PFALLR,PFALLS,PUDAL,&
-! - INPUT/OUTPUT  1D .
+                &PAPRSF,PCP, PLHS, PLHV, PR,&
+                &PIPOI, PPOID, PFALLR, PFALLS, &
+                &PQU, PTU, PUDAL,&
 ! - INPUT/OUTPUT  2D .
-                &PQV,PQI,PQL,PQR,PQS,PT,PU,PV,&
-                &PDIFCQ,PDIFCQL,PDIFCQI,PDIFCS,&
-                &PFCCQL,PFCCQN, PFCSQL,PFCSQN,&
-                &PFPFPL,PFPFPN,&
-                &PFPLSL,PFPLSN,PFPEVPSL,PFPEVPSN,&
-                &PFPEVPCL,PFPEVPCN,PSTRCU,PSTRCV,&
-                &PFCQVNG,PFCQING,PFCQLNG,&
-                &PFCQRNG,PFCQSNG,&
+                &PQV,PT, &
+                &PFPLSL, PFPLSN, PFPEVPCL,PFPEVPCN,&
 ! - LOCK ARGUMENTS .
                 &CDLOCK)
 ! **** *ACUPD * - UPDATE INTERNAL STATE AFTER DOWNDRAUGHT
@@ -47,6 +41,8 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PFALLR    : Rain fall velocity
 ! PFALLS    : Snow fall velocity
 ! PUDAL     : Updraught mesh fraction
+! PQU       : Updraught water vapour
+! PTU       : Updraught temperature
 ! 
 ! - 2D FLUXES (0:KLEV) .
 !
@@ -59,50 +55,28 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     ----------------------
 ! - 2D (1:KLEV)
 ! PQV Water vapour specific content
-! PQI Cloud ice 
-! PQL Cloud droplets
-! PQR Rain drops
-! PQS Snow
 ! PT  Temperature
-! PU  Zonal wind
-! PV  Meridian wind
 ! 
 ! - 2D FLUXES (0:KLEV)
-! PDIFCQ Water vapour convective transport
-! PDIFCS Dry static heat convective transport
-! PDIFCQI Cloud ice convective transport
-! PDIFCQL Cloud droplets convective transport
-! PSTRCU Zonal momentum convective transport
-! PSTRCV Meridian momentum convective transport
-! PFCCQL Convective condensation flux
-! PFCCQN Convective condensation flux
-! PFCSQL Stratiform condensation flux
-! PFCSQN Stratiform condensation flux
-! PFPFPL Solid precipitation generation
-! PFPFPN Liquid precipitation generation
 ! PFPLSL Total liquid precipitation
 ! PFPLSN Total solid precipitation
-! PFPEVPSL Liquid resolved precipitation evaporation
-! PFPEVPSN Solid resolved precipitation evaporation
-! PFPEVPCL Liquid convective precipitation evaporation
-! PFPEVPCN Solid convective precipitation evaporation
-! PFCQVNG Negative vapour correction flux
-! PFCQING Negative ice correction flux
-! PFCQLNG Negative cloud droplets correction flux
-! PFCQRNG Negative rain drops correction flux
-! PFCQSNG Negative snow correction flux
+! PFPEVPCL Liquid precipitation evaporation in DD
+! PFPEVPCN Solid precipitation evaporation in DD
 ! ----------------------------------------------------------------------
 !     Author.
 !     -------
-!     01-2006, L. Gerard 
+!     01-2007, L. Gerard 
 
 !     Modifications.
 !     --------------
+!        2007  J.F. Geleyn, A posteriori Sedimentation
+!     04-2007, L. Gerard , revision of LUDEN concept
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMPHY   , ONLY : LUDEN
+USE YOMPHY0  , ONLY : GCVALMX
 USE YOMPHY2  , ONLY : TSPHY
 
 IMPLICIT NONE
@@ -126,48 +100,24 @@ REAL(KIND=JPRB) ,INTENT(IN) :: PIPOI(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PPOID(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFALLR(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFALLS(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PQU(KLON,KLEV)
+REAL(KIND=JPRB) ,INTENT(IN) :: PTU(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
-! - INPUT/OUTPUT  1D .
-! - INPUT/OUTPUT  2D .
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PQV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQI(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQL(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQR(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PQS(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PT(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PU(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PV(KLON,KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCQ(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCQI(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PDIFCS(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCCQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCCQN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCSQL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCSQN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPFPL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPFPN(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPLSL(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPLSN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPEVPSL(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPEVPSN(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPEVPCL(KLON,0:KLEV)
 REAL(KIND=JPRB) ,INTENT(INOUT) :: PFPEVPCN(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PSTRCU(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PSTRCV(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQVNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQING(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQLNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQRNG(KLON,0:KLEV)
-REAL(KIND=JPRB) ,INTENT(INOUT) :: PFCQSNG(KLON,0:KLEV)
 
 ! ----------------------------------------------------------------------
 ! LOCALS
 INTEGER (KIND=JPIM) :: JLEV, JLON
-REAL(KIND=JPRB) :: ZZ, ZRHOAIR, ZZSLS, ZZSNS, ZSTAL0, ZSTAL1, ZSTAL2, &
- ZSTAN0, ZSTAN1, ZSTAN2, ZEPS1
-REAL(KIND=JPRB) :: ZFPLSL(KLON,0:KLEV), ZFPLSN(KLON,0:KLEV), ZSTAL3(KLON),&
- ZSTAN3(KLON)
+REAL(KIND=JPRB) :: ZEPS1, ZRHOAIR, ZSTAL0, ZSTAL1, ZSTAL2,&
+                &  ZSTAN0, ZSTAN1, ZSTAN2, &
+                &  ZUDAL, ZZ, ZZSLS, ZZSNS
+REAL(KIND=JPRB) :: ZFPLSL(KLON,0:KLEV), ZFPLSN(KLON,0:KLEV), &
+                &  ZSTAL3(KLON), ZSTAN3(KLON)
 LOGICAL :: LLSTASED, LLLAGSED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! ----------------------------------------------------------------------
@@ -185,7 +135,6 @@ ENDIF
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
 !
-
 LLSTASED=.TRUE.
 LLLAGSED=.FALSE.
 ZEPS1=1.E-10_JPRB
@@ -193,36 +142,13 @@ ZEPS1=1.E-10_JPRB
 ! ------------------------------------------------------------------
 !    II - CALCULATIONS
 IF (LUDEN) THEN
-!
-! BRING BACK ALL FLUXES FROM UD ENVT TO MEAN GRID BOX
-!
  DO JLEV=KTDIA,KLEV
-  DO JLON=KIDIA,KFDIA
-    ZZ=1.0_JPRB-PUDAL(JLON,JLEV)
-    PDIFCS(JLON,JLEV)=PDIFCS(JLON,JLEV)*ZZ
-    PDIFCQ(JLON,JLEV)=PDIFCQ(JLON,JLEV)*ZZ
-    PDIFCQI(JLON,JLEV)=PDIFCQI(JLON,JLEV)*ZZ
-    PDIFCQL(JLON,JLEV)=PDIFCQL(JLON,JLEV)*ZZ
-    PSTRCU(JLON,JLEV)=PSTRCU(JLON,JLEV)*ZZ
-    PSTRCV(JLON,JLEV)=PSTRCV(JLON,JLEV)*ZZ
-    PFCCQL(JLON,JLEV)=PFCCQL(JLON,JLEV)*ZZ
-    PFCCQN(JLON,JLEV)=PFCCQN(JLON,JLEV)*ZZ
-    PFCSQL(JLON,JLEV)=PFCSQL(JLON,JLEV)*ZZ
-    PFCSQN(JLON,JLEV)=PFCSQN(JLON,JLEV)*ZZ
-    PFPFPL(JLON,JLEV)=PFPFPL(JLON,JLEV)*ZZ
-    PFPFPN(JLON,JLEV)=PFPFPN(JLON,JLEV)*ZZ
-    PFPLSL(JLON,JLEV)=PFPLSL(JLON,JLEV)*ZZ
-    PFPLSN(JLON,JLEV)=PFPLSN(JLON,JLEV)*ZZ
-    PFPEVPSL(JLON,JLEV)=PFPEVPSL(JLON,JLEV)*ZZ
-    PFPEVPSN(JLON,JLEV)=PFPEVPSN(JLON,JLEV)*ZZ
-    PFPEVPCL(JLON,JLEV)=PFPEVPCL(JLON,JLEV)*ZZ
-    PFPEVPCN(JLON,JLEV)=PFPEVPCN(JLON,JLEV)*ZZ
-    PFCQVNG(JLON,JLEV)=PFCQVNG(JLON,JLEV)*ZZ
-    PFCQING(JLON,JLEV)=PFCQING(JLON,JLEV)*ZZ
-    PFCQLNG(JLON,JLEV)=PFCQLNG(JLON,JLEV)*ZZ
-    PFCQRNG(JLON,JLEV)=PFCQRNG(JLON,JLEV)*ZZ
-    PFCQSNG(JLON,JLEV)=PFCQSNG(JLON,JLEV)*ZZ
-  ENDDO
+ DO JLON=KIDIA,KFDIA
+    ZUDAL=MIN(PUDAL(JLON,JLEV),GCVALMX)
+    ZZ=1.0_JPRB-ZUDAL
+    PQV(JLON,JLEV)=ZUDAL*PQU(JLON,JLEV)+ZZ*PQV(JLON,JLEV)
+    PT(JLON,JLEV)=ZUDAL*PTU(JLON,JLEV)+ZZ*PT(JLON,JLEV)
+ ENDDO
  ENDDO
 ENDIF
 
@@ -254,7 +180,7 @@ DO JLEV=KTDIA,KLEV
        &**2+4._JPRB*ZZSNS)-(1._JPRB+ZZSNS)))
       ZSTAN3(JLON)=0.5_JPRB*(ZSTAN1+ZSTAN2)
     ENDIF
-
+    
     IF (LLLAGSED) THEN
       ZSTAL0=MAX(0.0_JPRB,SIGN(1.0_JPRB,1.0_JPRB-ZZSLS))
       ZSTAL1=MIN(1.0_JPRB,1.0_JPRB/ZZSLS)
