@@ -17,7 +17,7 @@ LIBSGL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSACAD := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK_ACADFA))
 
 ifeq ($(ALADINFLAG),-DALADIN)
-   default: gl fldextr obsextr promelange
+   default: gl fldextr obsextr promelange get_max_ext
 else
    default: gl fldextr obsextr
 endif
