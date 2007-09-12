@@ -1,0 +1,25 @@
+#!/bin/ksh
+
+#
+# Extract one domain from a DDH file by
+# ddh/ddht -cEXTRAIT_DOMAIN -1$F -s${F}_dom1 -E1
+#
+
+export PATH=${SOME_PATH}/ddh/:$PATH
+
+[[ -s wrk ]] || mkdir wrk
+
+F=DHFDLALAD+0006
+for B in \
+ddhbt \
+ddhbqs \
+ddhbqr \
+ddhbqi \
+ddhbql \
+ddhbqv2
+do
+  rm -f wrk/*
+  $B $F wrk || exit
+  Plot_budget.pl wrk || exit
+  mv  wrk/*.ps .
+done

@@ -1,0 +1,345 @@
+#!/bin/ksh
+# --------------------------------------------------------------
+# Bilan d'eau condensée (liquide+solide) d'un fichier de DDH.
+# --------------------------------------------------------------
+# Sujet:
+# Arguments explicites:
+# Arguments implicites:
+# Methode:
+# Externes:
+# Auteur:   97-01, J.M. Piriou.
+# Modifications:
+# --------------------------------------------------------------
+# En entree:
+# En sortie:
+# --------------------------------------------------------------
+typb='qr' # type de variable dont le bilan est à exécuter.
+if [ $# -eq 4 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=$2   # répertoire de sortie.
+	ligcad=$3  # ligne de commande additionnelle à ddhi.
+	niv_bil=$4 # niveau de bilan à traiter (argument optionnel).
+elif [ $# -eq 2 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=$2   # répertoire de sortie.
+	ligcad=" "  # ligne de commande additionnelle à ddhi.
+	niv_bil="b1" # niveau de bilan à traiter (argument optionnel).
+elif [ $# -eq 1 ]
+then
+	fd=$1     # fichier de DDH.
+	reps=`ddhr -i $fd`.tmp.ddhbqr # répertoire de sortie.
+	ligcad=""  # ligne de commande additionnelle à ddhi.
+	niv_bil="b1" # niveau de bilan à traiter (argument optionnel).
+else
+	echo " "
+	echo "Bilan d'eau condensée d'un fichier de DDH."
+	echo " "
+	echo "Utilisation: ddhbqr fic_ddh [rep_sor]"
+	echo " "
+	echo "avec"
+	echo "	fic_ddh fichier de ddh d'entrée."
+	echo "	rep_sor répertoire des fichiers de sortie; défaut: \$fic_ddh.bilan.tmp"
+	echo " "
+	exit
+fi
+ent=`basename $fd` # mnémonique du fichier d'entrée.
+#
+#-----------------------------------------------
+# On crée un répertoire vide.
+#-----------------------------------------------
+#
+rm -rf $reps ; mkdir $reps
+#
+#-----------------------------------------------
+# Copie de sécurité.
+#-----------------------------------------------
+#
+cp $fd $reps/$ent
+cd $reps
+#
+# Provisoire: "FQR   TUR" devient "FQRTUR", etc...
+#
+#sedp $MSED/qrn $ent
+#
+# L'unité utilisée en sortie dépend
+# du nombre de niveaux verticaux du fichier de DDH.
+#
+niv=`ddhr -n $fd` 
+if [ "$niv" = "1" ] 
+then
+	#
+	# Un seul niveau dans le fichier DDH.
+	#
+	coef='-m10060.' # mm/jour.
+else
+	#
+	# n niveaux dans le fichier DDH.
+	#
+	coef='-m1000.' ; unite='g/kg/jour'   # g/kg/jour.
+fi
+#
+# Afin de savoir quel type de tracé effectuer,
+# et quelles sont les légendes des axes X et Y,
+# on fait une interprétation d'un champ,
+# et on porte cette information
+# sur des variables UNIX locales.
+#
+cat <<EOF > lc
+VUU0
+EOF
+ddhi $coef $ligcad -e$ent -stmp
+format=`grep FORMAT tmp.VUU0.doc`
+legendex=`grep LEGENDE_X tmp.VUU0.doc`
+legendey=`grep LEGENDE_Y tmp.VUU0.doc`
+rm *VUU0*
+base=`ddhr -be $ent`
+grille=`ddhr -g $ent`
+if [ "$niv_bil" = "b1" -o "$niv_bil" = "" ]
+then
+	#
+	# Bilan b1 somme des tendances.
+	#
+	bilan=b1.$typb.$ent
+	sbil=sumtend
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQRPEVC  +         # evaporation, convective
+FQRPEVS  +         # evaporation, resolved
+FQRNG    +         # correction of negative values 
+FQRPLC   +         # precipitation, convective 
+FQRPLS   +         # precipitation, resolved
+FQLPFPS  -         # autoconversion/collection of cloud water to rain, resolved
+FQLPFPC  -         # autoconversion/collection of cloud water to rain, convect
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: sum of tendencies
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 evaporation, convective.
+	#
+	bilan=b1.$typb.$ent
+	sbil=evapc
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQRPEVC  +
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: evaporation, convect.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 evaporation, resolved.
+	#
+	bilan=b1.$typb.$ent
+	sbil=evaps
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQRPEVS  +
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: evaporation, strat.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	#
+	# Bilan b1 negative value correction
+	#
+	bilan=b1.$typb.$ent
+	sbil=neg
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQRNG  +
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: negative value correct.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	#
+	# Bilan b1 precipitation, convective.
+	#
+	bilan=b1.$typb.$ent
+	sbil=precc
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQRPLC  +
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: precipitation, convect.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 precipitation, resolved.
+	#
+	bilan=b1.$typb.$ent
+	sbil=precs
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQRPLS  +
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain:  precipitation, strat.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 autoconversion, convective.
+	#
+	bilan=b1.$typb.$ent
+	sbil=autocc
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQLPFPC -
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: autoconversion, convect.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 autoconversion, resolved.
+	#
+	bilan=b1.$typb.$ent
+	sbil=autocs
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQLPFPS -
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCPRINCIPAL/Rain: autoconversion, strat.
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQCPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 résidu.
+	#
+	bilan=b1.$typb.$ent
+	sbil=residu
+	cat <<EOF > lc.$bilan.$sbil
+# Initial et final.
+VQR0 ECR"VQR0"
+ECR"VQRT0"
+VQR1 ECR"VQR1"
+ECR"VQRT1"
+# Cumul du terme principal.
+0
+FQRPEVC
+FQRPEVS
+FQRNG
+FQRPLC
+FQRPLS
+FQLPFPS  -
+FQLPFPC  -
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQCPRINCIPAL" 
+# Terme complement.
+COMPLEMENT 
+# Ecriture sur fichier.
+ECR"TQCTCOMPLEMENT"
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQCTCOMPLEMENT/Rain: residu
+VQRT0
+VQRT1
+VQTM
+EOF
+	echo "ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s"
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQCTCOMPLEMENT.dta $bilan.$sbil.dta
+	mv $ent.s.TQCTCOMPLEMENT.doc $bilan.$sbil.doc
+	#
+	# On crée un fichier ".doc" en vue du tracé documenté.
+	#
+	origine=`ddhr -i $ent`" - "$ent
+	cat <<EOF > z$bilan.doc
+${format}I
+#TITRE=Bilan d'eau condensée ($typb)
+#DATE=$base
+#UNITE=$unite
+#ORIGINE=$origine
+#GRILLE=$grille
+$legendex
+$legendey
+#MIN=
+#MAX=
+#MOY=
+#ECT=
+#RCM=
+#VREF=0.
+EOF
+	for dta in $bilan.*.dta
+	do
+	nom_en_clair=`mot 7 -2 $dta`
+	cat <<EOF >> z$bilan.doc
+#CHAMP=$nom_en_clair
+#FICHIER=$dta
+EOF
+	done
+fi

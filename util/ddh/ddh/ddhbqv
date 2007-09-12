@@ -68,13 +68,14 @@ then
 	#
 	# Un seul niveau dans le fichier DDH.
 	#
-	coef='-m10060.e-3' ; unite='mm/jour' # ps/g global: passage g/kg/jour > mm/jour.
+	coef='-m10060.' ; unite='mm/jour' # ps/g global: passage /jour > mm/jour.
 else
 	#
 	# n niveaux dans le fichier DDH.
 	#
-	coef='-m-2.48907927' ; unite='K/jour' # 2.48907927 = 2.5e6 / 1004. / 1000., convertit des g/kg/jour en K/jour.
-	coef=' ' ; unite='g/kg/jour'
+	coef=' ' ; unite='/jour'             # /jour.
+	coef='-m2489.07927' ; unite='K/jour' # K/jour.
+	coef='-m1000.' ; unite='g/kg/jour'   # g/kg/jour.
 fi
 #
 #-----------------------------------------------
@@ -119,42 +120,50 @@ then
 	bilan=b0.$typb.$ent
 	sbil=dyn
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-TQVDIVFLUHOR  # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
-FQVFLUVERTDYN # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
-$TxxDELTAP
-FQVTURQNEGAT  # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+# Cumul du terme principal.
+0
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+FQVNG +         # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+        ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
 TQVPRINCIPAL/EAU VAPEUR : DYNAMIQUE
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVPRINCIPAL.dta $bilan.$sbil.dta
-	mv tmp.TQVPRINCIPAL.doc $bilan.$sbil.doc
-	#
+        ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+        mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+        mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
+        #
 	# Bilan b0 physique.
 	#
 	bilan=b0.$typb.$ent
 	sbil=phys
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-FQTCONDECOL   # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
-FQTCONDECON   # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
-FQTCONDESTL   # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
-FQTCONDESTN   # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
-FQVTUR        # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
-FQVTURCONV    # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+# Cumul du terme principal.
+0
+FQLCS   +     # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
+FQNCS   +     # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+FQLCC   +     # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
+FQNCC   +     # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
+FQRPEVS - 
+FQSPEVS - 
+FQRPEVC - 
+FQSPEVC - 
+FQVDIFT +     # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+FQVDIFC +     # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+        ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
 TQVPRINCIPAL/EAU VAPEUR : PHYSIQUE
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVPRINCIPAL.dta $bilan.$sbil.dta
-	mv tmp.TQVPRINCIPAL.doc $bilan.$sbil.doc
+        ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+        mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+        mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
 	#
 	# Bilan b0 VQVM.
 	#
@@ -172,26 +181,44 @@ EOF
 	bilan=b0.$typb.$ent
 	sbil=residu
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-FQVFLUVERTDYN # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
-FQVTURQNEGAT  # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
-TQVDIVFLUHOR  # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
-$TxxDELTAP
-FQTCONDECOL   # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
-FQTCONDECON   # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
-FQTCONDESTL   # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
-FQTCONDESTN   # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
-FQVTUR        # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
-FQVTURCONV    # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+# Initial et final.
+VQV0 ECR"VQV0"
+ECR"VQV0"
+VQV1 ECR"VQV1"  
+ECR"VQV1"
+# Cumul du terme principal.
+0
+FQLCC   +     # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
+FQNCC   +     # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
+FQLCS   +     # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
+FQNCS   +     # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+FQVDIFT +     # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+FQVDIFC +     # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQVNG   +     # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQRPEVC -
+FQRPEVS -
+FQSPEVC -
+FQSPEVS -
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
+# Terme complement.
+COMPLEMENT 
+# Ecriture sur fichier.
+ECR"TQVCOMPLEMENT"
 EOF
 	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
 	cat <<EOF > lc
 TQVCOMPLEMENT/EAU VAPEUR : RESIDU
+VQV0
+VQV1
+VQVM
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVCOMPLEMENT.dta $bilan.$sbil.dta
-	mv tmp.TQVCOMPLEMENT.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQVCOMPLEMENT.dta $bilan.$sbil.dta
+	mv $ent.s.TQVCOMPLEMENT.doc $bilan.$sbil.doc
 	#
 	# On crée un fichier ".doc" en vue du tracé documenté.
 	#
@@ -229,74 +256,107 @@ then
 	bilan=b1.$typb.$ent
 	sbil=dyn
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-TQVDIVFLUHOR  # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
-FQVFLUVERTDYN # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
-$TxxDELTAP
-FQVTURQNEGAT  # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+# Cumul du terme principal.
+0
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
-TQVPRINCIPAL/EAU VAPEUR : DYNAMIQUE
+TQVPRINCIPAL/EAU VAPEUR: DYNAMIQUE
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVPRINCIPAL.dta $bilan.$sbil.dta
-	mv tmp.TQVPRINCIPAL.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
 	#
-	# Bilan b1 prec.
+	# Bilan b1 cond. convective
 	#
 	bilan=b1.$typb.$ent
-	sbil=prec
+	sbil=condevapc
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-FQTCONDECOL   # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
-FQTCONDECON   # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
-FQTCONDESTL   # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
-FQTCONDESTN   # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+# Cumul du terme principal.
+0
+FQLCC +       # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
+FQNCC +       # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
+FQRPEVC - 
+FQSPEVC - 
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
-TQVPRINCIPAL/EAU VAPEUR : PRECIPITATIONS
+TQVPRINCIPAL/EAU VAPEUR: COND. EVAP. CONVECT.
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVPRINCIPAL.dta $bilan.$sbil.dta
-	mv tmp.TQVPRINCIPAL.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
+	#
+	# Bilan b1 cond. resolved
+	#
+	bilan=b1.$typb.$ent
+	sbil=condevaps
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQLCS +       # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
+FQNCS +       # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+FQRPEVS - 
+FQSPEVS - 
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQVPRINCIPAL/EAU VAPEUR: COND. EVAP. STRAT.
+EOF
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
 	#
 	# Bilan b1 tur.
 	#
 	bilan=b1.$typb.$ent
 	sbil=tur
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-FQVTUR        # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+# Cumul du terme principal.
+0
+FQVDIFT +     # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
-TQVPRINCIPAL/EAU VAPEUR : TURBULENCE
+TQVPRINCIPAL/EAU VAPEUR: TURBULENCE
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVPRINCIPAL.dta $bilan.$sbil.dta
-	mv tmp.TQVPRINCIPAL.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
 	#
 	# Bilan b1 turconv.
 	#
 	bilan=b1.$typb.$ent
 	sbil=turconv
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-FQVTURCONV    # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+# Cumul du terme principal.
+0
+FQVDIFC +     # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
-TQVPRINCIPAL/EAU VAPEUR : CONVECTION TURB.
+TQVPRINCIPAL/EAU VAPEUR: CONVECTION TURB.
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVPRINCIPAL.dta $bilan.$sbil.dta
-	mv tmp.TQVPRINCIPAL.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
 	#
 	# Bilan b1 VQVM.
 	#
@@ -309,31 +369,69 @@ EOF
 	mv $ent.tmp.VQVM.dta $bilan.$sbil.dta
 	mv $ent.tmp.VQVM.doc $bilan.$sbil.doc
 	#
+	# Bilan b1 correction of negative values.
+	#
+	bilan=b1.$typb.$ent
+	sbil=neg
+	cat <<EOF > lc.$bilan.$sbil
+# Cumul du terme principal.
+0
+FQVNG +         # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+F>V # Conversion flux > tendance.
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
+EOF
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
+	cat <<EOF > lc
+TQVPRINCIPAL/EAU VAPEUR: Negative value correct.
+EOF
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s 
+	mv $ent.s.TQVPRINCIPAL.dta $bilan.$sbil.dta
+	mv $ent.s.TQVPRINCIPAL.doc $bilan.$sbil.doc
+	#
 	# Bilan b1 résidu.
 	#
 	bilan=b1.$typb.$ent
 	sbil=residu
 	cat <<EOF > lc.$bilan.$sbil
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-TQVDIVFLUHOR  # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
-FQVFLUVERTDYN # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
-$TxxDELTAP
-FQTCONDECOL   # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
-FQTCONDECON   # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
-FQTCONDESTL   # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
-FQTCONDESTN   # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
-FQVTUR        # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
-FQVTURCONV    # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
-FQVTURQNEGAT  # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+# Initial et final.
+VQV0 ECR"VQV0"
+ECR"VQV0"
+VQV1 ECR"VQV1"  
+ECR"VQV1"
+# Cumul du terme principal.
+0
+FQLCC   +     # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
+FQNCC   +     # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
+FQLCS   +     # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
+FQNCS   +     # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+FQVDIFT +     # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+FQVDIFC +     # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQVNG   +     # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQRPEVC -
+FQRPEVS -
+FQSPEVC -
+FQSPEVS -
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
+# Terme complement.
+COMPLEMENT 
+# Ecriture sur fichier.
+ECR"TQVCOMPLEMENT"
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc.$bilan.$sbil
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
-TQVCOMPLEMENT/EAU VAPEUR : RESIDU
+TQVCOMPLEMENT/EAU VAPEUR: RESIDU
+VQV0
+VQV1
+VQVM
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVCOMPLEMENT.dta $bilan.$sbil.dta
-	mv tmp.TQVCOMPLEMENT.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQVCOMPLEMENT.dta $bilan.$sbil.dta
+	mv $ent.s.TQVCOMPLEMENT.doc $bilan.$sbil.doc
 	#
 	# On crée un fichier ".doc" en vue du tracé documenté.
 	#
@@ -356,7 +454,7 @@ $legendey
 EOF
 	for dta in $bilan.*.dta
 	do
-	nom_en_clair=`mot 7 -2 $dta`
+#        nom_en_clair=`mot 7 -2 $dta`
 	cat <<EOF >> z$bilan.doc
 #CHAMP=$nom_en_clair
 #FICHIER=$dta
@@ -370,17 +468,25 @@ then
 	#
 	bilan=b2.$typb.$ent
 	cat <<EOF > lc
-VQVM
-TQVDIVFLUHOR  # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
-FQVFLUVERTDYN # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
-$TxxDELTAP
-FQTCONDECOL   # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
-FQTCONDECON   # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
-FQTCONDESTL   # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
-FQTCONDESTN   # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
-FQVTUR        # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
-FQVTURCONV    # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
-FQVTURQNEGAT  # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+# Cumul du terme principal.
+0
+FQLCS   +     # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
+FQNCS   +     # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+FQLCC   +     # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
+FQNCC   +     # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
+FQRPEVS - 
+FQSPEVS - 
+FQRPEVC - 
+FQSPEVC - 
+FQVDIFT +     # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+FQVDIFC +     # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQVNG   +     # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+VQVM    +
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
 EOF
 	ddhi $coef $ligcad -e$ent -s$bilan
 	#
@@ -389,33 +495,51 @@ EOF
 	bilan=b2.$typb.$ent
 	sbil=residu
 	cat <<EOF > lc
-VQV0          # EAU VAPEUR  : DIAGNOSTIC INITIAL                            SANS
-VQV1          # EAU VAPEUR  : DIAGNOSTIC FINAL                              SANS
-TQVDIVFLUHOR  # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
-FQVFLUVERTDYN # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
-$TxxDELTAP
-FQTCONDECOL   # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
-FQTCONDECON   # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
-FQTCONDESTL   # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
-FQTCONDESTN   # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
-FQVTUR        # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
-FQVTURCONV    # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
-FQVTURQNEGAT  # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+# Initial et final.
+VQV0 ECR"VQV0"
+ECR"VQV0"
+VQV1 ECR"VQV1"  
+ECR"VQV1"
+# Cumul du terme principal.
+0
+FQLCC   +     # EAU         : CONDENSATION CONVECTIVE LIQUIDE               /JOUR
+FQNCC   +     # EAU         : CONDENSATION CONVECTIVE NEIGEUSE              /JOUR
+FQLCS   +     # EAU         : CONDENSATION STRATIFORME LIQUIDE              /JOUR
+FQNCS   +     # EAU         : CONDENSATION STRATIFORME NEIGEUSE             /JOUR
+FQVDIFT +     # EAU VAPEUR  : DIFFUSION VERTICALE                           /JOUR
+FQVDIFC +     # EAU VAPEUR  : PROCESSUS CONVECTIFS TURBULENTS               /JOUR
+FQVNG   +     # EAU VAPEUR  : CORRECTION DES HUMIDITES NEGATIVES            /JOUR
+FQRPEVC -
+FQRPEVS -
+FQSPEVC -
+FQSPEVS -
+FQVFLUVERTDYN + # EAU VAPEUR  : FLUX VERTICAL DYNAMIQUE                       /JOUR
+F>V # Conversion flux > tendance.
+TQVDIVFLUHOR  + # EAU VAPEUR  : DIVERGENCE DES FLUX HORIZONTAUX               /JOUR
+# Ecriture sur fichier.
+ECR"TQVPRINCIPAL" 
+# Terme complement.
+COMPLEMENT 
+# Ecriture sur fichier.
+ECR"TQVCOMPLEMENT"
 EOF
-	ddht -cSEPAR_PR_COMPL -1$ent -s$ent.s -llc
+	ddht -cCALC -1$ent -s$bilan.$sbil.lfp -llc.$bilan.$sbil
 	cat <<EOF > lc
 TQVCOMPLEMENT/EAU VAPEUR : RESIDU
+VQV0
+VQV1
+VQVM
 EOF
-	ddhi $coef $ligcad -e$ent.s -stmp
-	mv tmp.TQVCOMPLEMENT.dta $bilan.$sbil.dta
-	mv tmp.TQVCOMPLEMENT.doc $bilan.$sbil.doc
+	ddhi $coef $ligcad -e$bilan.$sbil.lfp -s$ent.s
+	mv $ent.s.TQVCOMPLEMENT.dta $bilan.$sbil.dta
+	mv $ent.s.TQVCOMPLEMENT.doc $bilan.$sbil.doc
 	#
 	# On crée un fichier ".doc" en vue du tracé documenté.
 	#
 	origine=`ddhr -i $ent`" - "$ent
 	cat <<EOF > z$bilan.doc
 ${format}I
-#TITRE=Bilan de vapeur d'eau
+#TITRE=Bilan de vapeur d'eau ($typb)
 #DATE=$base
 #UNITE=$unite
 #ORIGINE=$origine
@@ -438,4 +562,4 @@ EOF
 EOF
 	done
 fi
-cd .. ; ls -lrt
+#cd .. ; ls -lrt
