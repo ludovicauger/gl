@@ -53,7 +53,7 @@ SUBROUTINE scum_2_ascii(inkey,         &
                   readkey(k)%ppp,     &
                   readkey(k)%lll,     &
                   readkey(k)%ttt,     &
-                  allfld(i,j,k)
+                  allfld(1,1,k)
 
  ENDDO
 
