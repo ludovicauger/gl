@@ -56,7 +56,7 @@ SUBROUTINE any2any(infile,outfile)
  REAL    :: insize,outsize
 
  REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:),                &
-                         allfld(:,:,:)
+                         allfld(:,:,:),tmpfld(:,:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
@@ -68,7 +68,8 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL :: same_geo
  
- LOGICAL :: lmakemean_local
+ LOGICAL :: lmakemean_local,     &
+            lwrite_scum=.FALSE.
 
  ! ----------------------------------------------------------------
 
@@ -426,7 +427,48 @@ SUBROUTINE any2any(infile,outfile)
  !
 
 #ifdef ALADIN
- IF (ingeo%nlon == 1) THEN
+ IF (ingeo%nlon == 1 .AND. ingeo%nlat == 4 .AND. ingeo%projection == 1) THEN
+
+    !
+    ! This is a SCUM input
+    ! Prescribe geographical values
+    ! 
+
+    nreadkey = nreadkey + npppkey
+
+    outgeo = ingeo
+
+    outgeo%nlat       = 1
+    outgeo%projection = 0
+    outgeo%south      = 0.
+    outgeo%north      = 0.
+    outgeo%east       = 0.
+    outgeo%west       = 0.
+    outgeo%dlon       = ingeo%dlon / degm
+    outgeo%dlat       = ingeo%dlat / degm
+    outgeo%polat      = -90.
+    outgeo%polon      = 0.
+
+    !
+    ! We only need to ouput one gridpoint
+    !
+
+    IF ( ALLOCATED(tmpfld) ) DEALLOCATE(tmpfld)
+    ALLOCATE(tmpfld(1,1,nreadkey))
+    tmpfld(1,1,1:nreadkey)  = allfld(1,1,1:nreadkey)
+
+    DEALLOCATE(allfld)
+    ALLOCATE(allfld(1,1,nreadkey))
+
+    allfld = tmpfld
+
+    DEALLOCATE(tmpfld)
+  
+    lwrite_scum  = .TRUE.
+    lwrite_grib  = .FALSE.
+    lwrite_ascii = .FALSE.
+   
+ ELSEIF (ingeo%nlon == 1) THEN
 
     !
     ! This is a 2D input from ALADIN 
@@ -474,6 +516,13 @@ SUBROUTINE any2any(infile,outfile)
                          nreadkey,      &
                          outfile,       &
                          allfld)
+    ELSEIF (lwrite_scum) THEN
+
+    CALL  scum_2_ascii(inkey,         &
+                       nreadkey,      &
+                       outfile,       &
+                       allfld)
+
     ELSE
 
 #ifdef ALADIN

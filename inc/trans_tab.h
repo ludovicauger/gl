@@ -231,6 +231,8 @@ i = i + 1
 trans_tab( i ) = trans('SURFC.OF.OZONE','SURF','C.OF.OZONE',1,1 , 250,0,105,'SURFC OZONE')
 i = i + 1
 trans_tab( i ) = trans('SEASURFTEMPERATU','SEA','SURFTEMPERATU',1,1 , 011,0,102,'SST')
+i = i + 1
+trans_tab( i ) = trans('TOPRAYT DIR SOM' ,'TOP','RAYT DIR SOM' ,1,1,055,999,105,'UNKNOWN')
 
 !
 ! Screen level parameters
