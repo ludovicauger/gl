@@ -458,6 +458,7 @@ ZLEPS=ZLM
 !*      2.8 Correction in the Surface Boundary Layer (Redelsperger 2001)
 !           ----------------------------------------
 !
+ZLMO=0.0
 IF (ORMC01) THEN
   ZUSTAR=(PSFU**2+PSFV**2)**(0.25)
   IF (KRR>0) THEN
