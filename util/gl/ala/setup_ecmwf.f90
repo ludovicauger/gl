@@ -8,7 +8,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  USE types
  USE namelist_control
- USE griblist, ONLY : check_geo,glist,print_allkeys
+ USE griblist, ONLY : check_geo,glist,print_allkeys,soft_check_key
 
  IMPLICIT NONE
 
@@ -311,8 +311,12 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
    readkey(i)%f0 = glist%key(2)%f0
  ENDDO
 
- ! ECMWF orography is from an analysis
- readkey(ii_geo)%ff = 0
+ !
+ ! ECMWF orography may have any timestamp
+ ! Copy the time information from the file
+ !
+
+ CALL soft_check_key(readkey(ii_geo),glist%key,glist%nkey)
 
  ! Print a list 
  IF (printlev > 1 ) CALL print_allkeys(readkey,nreadkey)
