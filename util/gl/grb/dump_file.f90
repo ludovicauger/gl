@@ -9,10 +9,7 @@ SUBROUTINE dump_file(id)
  ! Modules
 
  USE types,     ONLY : geometry,gribkey
-
  USE griblist,  ONLY : glist,lgribinfo,lmakemean,lgribprint
- USE namelist_control, ONLY : lread_grib,lread_fa,lread_lfi
-
  USE filedump
  IMPLICIT NONE
 

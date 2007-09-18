@@ -50,7 +50,7 @@ SUBROUTINE adjust_area(ingeo)
 
     ENDIF
 
-    IF( lphys_area .AND. lread_fa ) THEN
+    IF( lphys_area .AND. TRIM(input_format) == 'FA' ) THEN
 
        ! Remove extension zone from the output file
 
