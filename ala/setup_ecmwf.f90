@@ -283,9 +283,8 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  nreadkey = iie
 
- lwrite_grib = .FALSE.
- order       = 1
-
+ output_format    = 'FA'
+ order            = 1
  outgeo%center    = 96
  outgeo%subcenter = 99
  outgeo%process   = 01

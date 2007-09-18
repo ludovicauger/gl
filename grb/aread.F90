@@ -9,7 +9,7 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
  ! Modules
 
  USE types,            ONLY : gribkey
- USE namelist_control, ONLY : lread_grib,lread_fa,lread_lfi
+ USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE
 
@@ -21,18 +21,19 @@ SUBROUTINE aread(lunit,nlon,nlat,key,fld)
 
  !-----------------------------------------------------
 
-    IF (lread_grib) THEN
+ SELECT CASE(TRIM(input_format))
+    CASE('GRIB')
        CALL gread(lunit,nlon,nlat,key,fld)
-    ELSEIF(lread_fa) THEN
 #ifdef ALADIN
+    CASE('FA')
        CALL fread(lunit,nlon,nlat,key,fld)
-    ELSEIF(lread_lfi) THEN
+    CASE('LFI')
        CALL lfiread(lunit,nlon,nlat,key,fld)
 #endif
-    ELSE
+    CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in aread'
        CALL abort
-    ENDIF
+ END SELECT 
 
  RETURN
 

@@ -52,17 +52,11 @@ PROGRAM get_max_ext
 
  SELECT CASE(flag)
     CASE('-f')
-       lread_grib = .FALSE.
-       lread_fa   = .TRUE.
-       lread_lfi  = .FALSE.
+       input_format = 'FA'
     CASE('-l')
-       lread_grib = .FALSE.
-       lread_fa   = .FALSE.
-       lread_lfi  = .TRUE.
+       input_format = 'LFI'
     CASE DEFAULT
-       lread_grib = .TRUE.
-       lread_fa   = .FALSE.
-       lread_lfi  = .FALSE.
+       input_format = 'GRIB'
  END SELECT
 
  ! Open GRIB/FA/lfi file

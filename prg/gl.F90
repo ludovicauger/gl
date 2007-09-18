@@ -85,6 +85,13 @@ PROGRAM gl
 
     SELECT CASE(arg)
 
+#ifdef ALADIN
+    CASE('-scum')
+       output_format = 'SCUM'
+       found_namelist = .TRUE.
+       input_format = 'FA'
+#endif ALADIN
+
     CASE('-i')
        WRITE(6,naminterp)
        STOP
@@ -98,15 +105,13 @@ PROGRAM gl
        write_gmt      = .TRUE.
        lpp_2D         = .TRUE.
        found_namelist = .TRUE.
-       lread_grib     = .FALSE.
-       lread_fa       = .TRUE.
+       input_format = 'FA'
 
     CASE('-w')
        write_gmt      = .FALSE.
        lpp_2D         = .TRUE.
        found_namelist = .TRUE.
-       lread_grib     = .FALSE.
-       lread_fa       = .TRUE.
+       input_format = 'FA'
 
     CASE('-e')
        lecmwf  = .TRUE.
@@ -121,27 +126,19 @@ PROGRAM gl
 
     CASE('-p')
        found_namelist = .TRUE.
-       lread_grib     = .FALSE.
        lphys_area     = .TRUE.
-       lread_fa       = .TRUE.
-       lread_lfi      = .FALSE.
+       input_format = 'FA'
 
     CASE('-c')
 
        found_namelist = .TRUE.
-       lread_grib     = .FALSE.
-       lread_fa       = .TRUE.
-       lread_lfi      = .FALSE.
+       input_format = 'FA'
 
     CASE('-f')
-       lread_grib = .FALSE.
-       lread_fa   = .TRUE.
-       lread_lfi  = .FALSE.
+       input_format = 'FA'
 
     CASE('-l')
-       lread_grib = .FALSE.
-       lread_fa   = .FALSE.
-       lread_lfi  = .TRUE.
+       input_format = 'LFI'
 
 #else
     CASE('-e','-d','-p','-a','-c','-f','l','w')
@@ -234,28 +231,34 @@ PROGRAM gl
 
        WRITE(6,*)
        WRITE(6,*)'gl [-f] file, list the content of a file, -f for FA/lfi files  '
-       WRITE(6,*)'-c : Convert a FA/lfi file to grib ( -f implicit )          '
-       WRITE(6,*)'-p : Convert a FA file to grib output without extension zone'
-       WRITE(6,*)'     (-c and -f implicit )                                  '
-       WRITE(6,*)'-a : Convert a HIRLAM file to ALADIN input                  '
-       WRITE(6,*)'     climate_aladin assumed available                       '
-       WRITE(6,*)'-d : Together with -a it gives a (bogus) NH boundary file   '
-       WRITE(6,*)'-e : Convert a ECMWF file to ALADIN input                   '
-       WRITE(6,*)'     climate_aladin assumed available                       '
+       WRITE(6,*)'-c    : Convert a FA/lfi file to grib ( -f implicit )          '
+       WRITE(6,*)'-p    : Convert a FA file to grib output without extension zone'
+       WRITE(6,*)'        (-c and -f implicit )                                  '
+       WRITE(6,*)'-scum : Convert a SCUM FA file ASCII ( -c implicit )           '
+       WRITE(6,*)'-a    : Convert a HIRLAM file to ALADIN input                  '
+       WRITE(6,*)'        climate_aladin assumed available                       '
+       WRITE(6,*)'-d    : Together with -a it gives a (bogus) NH boundary file   '
+       WRITE(6,*)'-e    : Convert a ECMWF file to ALADIN input                   '
+       WRITE(6,*)'        climate_aladin assumed available                       '
 #else
        WRITE(6,*)'USAGE: gl file [-n namelist_file] [-o output_file] -[migs]'
 #endif
 
-       WRITE(6,*)'gl file -n namelist_file : interpolates file according to   '
-       WRITE(6,*)'                           namelist_file                    '
-       WRITE(6,*)'gl -n namelist_file : creates an empty domain according to  '
-       WRITE(6,*)'                      specifications in namelist_file       '
-       WRITE(6,*)'-s : Work as silent as possible                             '
-       WRITE(6,*)'-g : Prints ksec info                                       '
-       WRITE(6,*)'-m : Prints min,mean,max of the fields                      '
-       WRITE(6,*)'-i : Prints the namelist options (useless)                  '
-       WRITE(6,*)'-t : Prints the FA/lfi/GRIB table (useful)                  '
-       WRITE(6,*)'-q : Cross check the FA/lfi/GRIB table (try)                '
+       WRITE(6,*)'-s    : Work as silent as possible                             '
+#ifdef ALADIN
+       WRITE(6,*)'-g    : Prints ksec/cadre/lfi info                             '
+#else
+       WRITE(6,*)'-g    : Prints ksec info                                       '
+#endif
+       WRITE(6,*)'-m    : Prints min,mean,max of the fields                      '
+       WRITE(6,*)'-i    : Prints the namelist options (useless)                  '
+       WRITE(6,*)'-t    : Prints the FA/lfi/GRIB table (useful)                  '
+       WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try)                '
+       WRITE(6,*)
+       WRITE(6,*)'gl file -n namelist_file : interpolates file according to      '
+       WRITE(6,*)'                           namelist_file                       '
+       WRITE(6,*)'gl -n namelist_file : creates an empty domain according to     '
+       WRITE(6,*)'                      specifications in namelist_file          '
        WRITE(6,*)
 
        STOP
@@ -269,11 +272,11 @@ PROGRAM gl
     !
 
     IF ( .NOT. found_namelist .AND. .NOT. ( laladin .OR. lecmwf )) THEN
-       IF (lread_grib) THEN
+       IF (TRIM(input_format)=='GRIB') THEN
           CALL gropen(lunit,infile)
           CALL pbclose(lunit,iret)
 #ifdef ALADIN
-       ELSEIF(lread_fa .OR. lread_lfi) THEN
+       ELSEIF(TRIM(input_format) == 'FA' .OR. TRIM(input_format) == 'LFI' ) THEN
           CALL fa_or_lfi(infile,lunit)
           CALL lfifer(iret,lunit,' ')
           CALL clear_cadre
@@ -312,7 +315,8 @@ PROGRAM gl
 #endif
 
  ELSE
-    IF (lread_grib .AND. .NOT. (lwrite_grib .OR. lwrite_ascii)) THEN
+
+    IF (TRIM(input_format) == 'GRIB' .AND. .NOT. TRIM(output_format)=='FA') THEN
        WRITE(6,*)
        WRITE(6,*)'Conversion from GRIB to FA is not straightforward'
        WRITE(6,*)
@@ -322,10 +326,6 @@ PROGRAM gl
     !
     ! Make interpolation/copy according to namelist
     !
-
-#ifndef ALADIN
-  lwrite_grib = .TRUE.
-#endif
 
     CALL check_namelist
     CALL any2any(infile,outfile)

@@ -4,7 +4,7 @@ SUBROUTINE scum_2_ascii(inkey,         &
                         allfld)
  
  !
- ! Output to ASCII
+ ! Output to ASCII from a SCUM FA file
  !
  ! Ulf Andrae, 2007, SMHI
  !
@@ -13,8 +13,6 @@ SUBROUTINE scum_2_ascii(inkey,         &
 
  USE types,            ONLY : geometry,gribkey
  USE namelist_control, ONLY : readkey,outgeo,printlev
- USE griblist,         ONLY : do_set_ksec,print_gribkey
- USE interpol,         ONLY : lat,lon,clear_interpol,setup_interpol
 
  IMPLICIT NONE
 
@@ -27,39 +25,51 @@ SUBROUTINE scum_2_ascii(inkey,         &
  ! Local
 
  INTEGER,PARAMETER  :: ounit = 31
- INTEGER :: i,j,k
+ INTEGER            :: i,j,k
+
+ CHARACTER(LEN=200) :: ctmp
+ CHARACTER(LEN=003) :: cnum
  
  ! ----------------------------------------------------------------
-
- !        
- ! Create an ascii file
- !
 
  IF ( ALL(readkey(1:nreadkey)%pos == -1 )) THEN
     WRITE(6,*)'No fields found, no output file written'
     RETURN 
  ENDIF
 
- OPEN(ounit,FILE=outfile)
 
- IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(outfile)
+ DO j=1,outgeo%nlat
+ DO i=1,outgeo%nlon
 
- DO k=1,nreadkey
+    IF ( outgeo%nlon == 1 .AND. outgeo%nlat == 1 ) THEN
+       ctmp = TRIM(outfile)
+    ELSE
+       WRITE(cnum,'(I3.3)')i
+       ctmp = TRIM(outfile)//'_'//cnum
+    ENDIF
 
-    IF ( .NOT. readkey(k)%lwrite ) CYCLE
-    IF ( readkey(k)%ppp    == 0  ) CYCLE
+    OPEN(ounit,FILE=ctmp)
 
-    WRITE(ounit,*)readkey(k)%name,    &
-                  readkey(k)%ppp,     &
-                  readkey(k)%lll,     &
-                  readkey(k)%ttt,     &
-                  allfld(1,1,k)
+    IF (printlev > 0 ) WRITE(6,*)'Writing to:',TRIM(ctmp)
 
+    DO k=1,nreadkey
+
+       ! Cycle if parameters are empty
+       IF ( .NOT. readkey(k)%lwrite ) CYCLE
+       IF ( readkey(k)%ppp    == 0  ) CYCLE
+   
+     
+       WRITE(ounit,*)readkey(k)%name,    &
+                     readkey(k)%ppp,     &
+                     readkey(k)%lll,     &
+                     readkey(k)%ttt,     &
+                     allfld(i,j,k)
+
+    ENDDO
+    CLOSE(ounit)
+ ENDDO
  ENDDO
 
- CLOSE(ounit)
-
- CALL clear_interpol
 
  RETURN
 

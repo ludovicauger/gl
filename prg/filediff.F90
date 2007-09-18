@@ -12,7 +12,7 @@ PROGRAM filediff
  USE filedump
  USE griblist,         ONLY : print_allkeys,print_gribkey,full_check_key, print_geo
  USE fa_and_grib,      ONLY : grib_text
- USE namelist_control, ONLY : lread_grib,lread_fa,lread_lfi
+ USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE
 
@@ -44,11 +44,6 @@ PROGRAM filediff
     STOP
  ENDIF
 
- ! Init options
- lread_grib = .TRUE.
- lread_fa   = .FALSE.
- lread_lfi  = .FALSE.
-
  ! Read filenames
  CALL getarg(1,dump(1)%file)
  CALL getarg(2,dump(2)%file)
@@ -57,14 +52,11 @@ PROGRAM filediff
 
  SELECT CASE(flag)
     CASE('-f')
-       lread_grib = .FALSE.
-       lread_fa   = .TRUE.
-       lread_lfi  = .FALSE.
-
+       input_format = 'FA'
     CASE('-l')
-       lread_grib = .FALSE.
-       lread_fa   = .FALSE.
-       lread_lfi  = .TRUE.
+       input_format = 'LFI'
+    CASE DEFAULT
+       input_format = 'GRIB'
  END SELECT
 
  ! Dump both files

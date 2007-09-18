@@ -14,6 +14,7 @@
 ! END TYPE trans 
 !
 ! NB Grib definitions may be duplicated !
+! Use 'gl -q to check'
 ! For  FA conversion search from top
 ! For lfi conversion search from bottom
 !
@@ -33,24 +34,40 @@ trans_tab( i ) = trans('','','',0,0,0,0,0,'Unknown')
 ! Surface
 !
 
+! INT
+
 i = i + 1
 trans_tab( i ) = trans('INTSURFGEOPOTENT','INT' ,'SURFGEOPOTENT',1,1,6,0,105,'Geo hgt.') 
+
+! SPEC
+
 i = i + 1
 trans_tab( i ) = trans('SPECSURFGEOPOTEN','SPEC','SURFGEOPOTEN' ,1,1,6,0,105,'Geo hgt.') 
+
+! CUF1
+
+i = i + 1
+trans_tab( i ) = trans('CUF1PRESSURE','CUF1','PRESSURE',1,1,1,0,106,'Some pressure') 
+
+! PROF
+
+i = i + 1
+trans_tab( i ) = trans('PROFTEMPERATURE','PROF','TEMPERATURE'   ,1,1,11,999,105,'Temp.   ') 
+i = i + 1
+trans_tab( i ) = trans('PROFRESERV.EAU' ,'PROF','RESERV.EAU'    ,1,1,086,999,105,'SoilWet.') 
+i = i + 1
+trans_tab( i ) = trans('PROFRESERV.GLACE','PROF','RESERV.GLACE' ,1,1,193 ,999,105,'Soil ice') 
+i = i + 1
+trans_tab( i ) = trans('PROFPROP.RMAX.EA','PROF','PROP.RMAX.EA' ,1,1,238 ,0,112,'Deep soil wetness') 
+
+! SURF
+
 i = i + 1
 trans_tab( i ) = trans('SURFGEOPOTENTIEL','SURF','GEOPOTENTIEL' ,1,1,6,0,105,'Geo.Pot.') 
 i = i + 1
-trans_tab( i ) = trans('PROFTEMPERATURE','PROF','TEMPERATURE',1,1,11,999,105,'Temp.   ') 
+trans_tab( i ) = trans('SURFRESERV.NEIGE','SURF','RESERV.NEIGE' ,1,1,66,0,105,'SnowCov.') 
 i = i + 1
-trans_tab( i ) = trans('PROFRESERV.EAU','PROF','RESERV.EAU',1,1,086,999,105,'SoilWet.') 
-i = i + 1
-trans_tab( i ) = trans('PROFRESERV.GLACE','PROF','RESERV.GLACE',1,1,193 ,999,105,'Soil ice') 
-i = i + 1
-trans_tab( i ) = trans('PROFPROP.RMAX.EA','PROF','PROP.RMAX.EA',1,1,238 ,0,112,'Deep soil wetness') 
-i = i + 1
-trans_tab( i ) = trans('SURFRESERV.NEIGE','SURF','RESERV.NEIGE',1,1,66,0,105,'SnowCov.') 
-i = i + 1
-trans_tab( i ) = trans('SURFRESERV.EAU','SURF','RESERV.EAU',1,1,086,0,105,'SoilWet.') 
+trans_tab( i ) = trans('SURFRESERV.EAU',  'SURF','RESERV.EAU',1,1,086,0,105,'SoilWet.') 
 i = i + 1
 trans_tab( i ) = trans('SURFRESERV.INTER','SURF','RESERV.INTER',1,1,192 ,0,105,'Water on canopy') 
 i = i + 1
@@ -60,7 +77,7 @@ trans_tab( i ) = trans('SURFALBEDO NEIGE','SURF','ALBEDO NEIGE',1,1,190,000,105,
 i = i + 1
 trans_tab( i ) = trans('SURFIND.TERREMER','SURF','IND.TERREMER',1,1,81,0,105,'Fr. Land') 
 i = i + 1
-trans_tab( i ) = trans('SURFZ0.FOIS.G','SURF','Z0.FOIS.G',1,1,83,0,105,'Rough.  ') 
+trans_tab( i ) = trans('SURFZ0.FOIS.G'   ,'SURF','Z0.FOIS.G',1,1,83,0,105,'Rough.  ') 
 i = i + 1
 trans_tab( i ) = trans('SURFALBEDO','SURF','ALBEDO',1,1,84,0,105,'Albedo  ') 
 i = i + 1
@@ -68,9 +85,7 @@ trans_tab( i ) = trans('SURFPROP.VEGETAT','SURF','PROP.VEGETAT',1,1,87,0,105,'Fr
 i = i + 1
 trans_tab( i ) = trans('SURFTEMPERATURE','SURF','TEMPERATURE',1,1,11,0,105,'Temp.   ') 
 i = i + 1
-trans_tab( i ) = trans('CUF1PRESSURE','CUF1','PRESSURE',1,1,1,0,106,'Some pressure') 
-i = i + 1
-trans_tab( i ) = trans('SURFPRESSION','SURF','PRESSION',1,1,1,0,105,'Pressure') 
+trans_tab( i ) = trans('SURFPRESSION','SURF','PRESSION',1,1,1,0,105,'Surface pressure') 
 i = i + 1
 trans_tab( i ) = trans('SURFISOT0.MALTIT','SURF','ISOT0.MALTIT',1,128,8,27315,115,'SURFISOT') 
 i = i + 1
@@ -97,6 +112,18 @@ i = i + 1
 trans_tab( i ) = trans('SURFPREC.GRE.CON','SURF','PREC.GRE.CON',1,1,206,0,105,'Conv. Hail') 
 i = i + 1
 trans_tab( i ) = trans('SURFPREC.EAU.GEC','SURF','PREC.EAU.GEC',1,1,062,0,105,'Str.Prec') 
+i = i + 1
+trans_tab( i ) = trans('SURFINSPLUIE'    ,'SURF','INSPLUIE'    ,1,1,061,456,105,'Inst. rain') 
+i = i + 1
+trans_tab( i ) = trans('SURFINSNEIGE'    ,'SURF','INSNEIGE'    ,1,1,062,456,105,'Inst. snow') 
+i = i + 1
+trans_tab( i ) = trans('SURFINSGRAUPEL'  ,'SURF','INSGRAUPEL'  ,1,1,063,456,105,'Inst. graupel') 
+i = i + 1
+trans_tab( i ) = trans('SURFACCPLUIE'    ,'SURF','ACCPLUIE'    ,1,1,061,457,105,'Inst. rain') 
+i = i + 1
+trans_tab( i ) = trans('SURFACCNEIGE'    ,'SURF','ACCNEIGE'    ,1,1,062,457,105,'Inst. snow') 
+i = i + 1
+trans_tab( i ) = trans('SURFACCGRAUPEL'  ,'SURF','ACCGRAUPEL'  ,1,1,063,457,105,'Inst. graupel') 
 i = i + 1
 trans_tab( i ) = trans('#'  ,' ',' '  ,1,1,061,0,105,'Total Precip.')
 i = i + 1
@@ -131,6 +158,12 @@ i = i + 1
 trans_tab( i ) = trans('SURFRAYT SOLA DE','SURF','RAYT SOLA DE',1,1,117,0,105,'Surface SW down radiation')
 i = i + 1
 trans_tab( i ) = trans('SURFRAYT.LUNE.DE','SURF','RAYT.LUNE.DE',1,1,158,0,1,'Surface downward moon radiation') 
+i = i + 1
+trans_tab( i ) = trans('SURFRAYT DIR SUR','SURF','RAYT DIR SUR',1,1,117,667,105,'Surf direct solar flux')
+i = i + 1
+trans_tab( i ) = trans('SURFRAYT.SOLAIRE','SURF','RAYT.SOLAIRE',1,1,117,666,105,'Surf inst. solar radiation')
+i = i + 1
+trans_tab( i ) = trans('SURFRAYT.TERREST','SURF','RAYT.TERREST',1,1,118,666,105,'Surf inst. termal radiation')
 i = i + 1
 trans_tab( i ) = trans('SURFETA.GEOPOTEN','SURF','ETA.GEOPOTEN',1,1,128,0,1,'Momentum') 
 i = i + 1
@@ -194,8 +227,6 @@ trans_tab( i ) = trans('SURFIND.VEG.DOMI','SURF','IND.VEG.DOMI',1,1,231,0,105,'S
 i = i + 1
 trans_tab( i ) = trans('SURFIND.FOLIAIRE','SURF','IND.FOLIAIRE',1,1,232,0,105,'Leaf area index') 
 i = i + 1
-trans_tab( i ) = trans('SURFPROP.VEGETAT','SURF','PROP.VEGETAT',1,1,233,0,105,'Percentage of vegetation') 
-i = i + 1
 trans_tab( i ) = trans('SURFRESI.STO.MIN','SURF','RESI.STO.MIN',1,1,234,0,105,'Stomata minimal resistance') 
 i = i + 1
 trans_tab( i ) = trans('SURFEMISSIVITE','SURF','EMISSIVITE',1,1,235,0,105,'Surface emissivity') 
@@ -232,7 +263,7 @@ trans_tab( i ) = trans('SURFC.OF.OZONE','SURF','C.OF.OZONE',1,1 , 250,0,105,'SUR
 i = i + 1
 trans_tab( i ) = trans('SEASURFTEMPERATU','SEA','SURFTEMPERATU',1,1 , 011,0,102,'SST')
 i = i + 1
-trans_tab( i ) = trans('TOPRAYT DIR SOM' ,'TOP','RAYT DIR SOM' ,1,1,055,999,105,'UNKNOWN')
+trans_tab( i ) = trans('TOPRAYT DIR SOM' ,'TOP','RAYT DIR SOM' ,1,1,117,666,008,'TOA direct solar radiation')
 
 !
 ! Screen level parameters
@@ -273,9 +304,13 @@ trans_tab( i ) = trans('CLSWIND.VELOCITY','CLS','WIND.VELOCITY',1,1,32,10,105,'W
 !
 
 i = i + 1
-trans_tab( i ) = trans('SOMMFLU.RAY.SOLA','SOMM','FLU.RAY.SOLA',1,1,113,0,8,'TOA SW net radiation') 
+trans_tab( i ) = trans('SOMMFLU.RAY.SOLA','SOMM','FLU.RAY.SOLA',1,1,113,0,008,'TOA SW net radiation') 
 i = i + 1
-trans_tab( i ) = trans('SOMMFLU.RAY.THER','SOMM','FLU.RAY.THER',1,1,114,0,8,'TOA LW net radiation') 
+trans_tab( i ) = trans('SOMMFLU.RAY.THER','SOMM','FLU.RAY.THER',1,1,114,0,008,'TOA LW net radiation') 
+i = i + 1
+trans_tab( i ) = trans('SOMMRAYT.SOLAIRE','SOMM','RAYT.SOLAIRE',1,1,117,667,8,'TOA inst. SW radiation') 
+i = i + 1
+trans_tab( i ) = trans('SOMMRAYT.TERREST','SOMM','RAYT.TERREST',1,1,118,667,8,'TOA inst. LW radiation') 
 i = i + 1
 trans_tab( i ) = trans('SOMMTB_OZ_CLEAR' ,'SOMM','TB_OZ_CLEAR' ,1,1,170,0,8,'') 
 i = i + 1
@@ -1528,7 +1563,7 @@ trans_tab( i ) = trans('SWU_ISBA_6      ',' ',' ',1,001,119,t%lev+6,105,'SW up b
 ! Town Energy Balance model
 !
 
- t%lev = 750 
+ t%lev = 950 
  i = i + 1
 trans_tab( i ) = trans('T_ROOF1         ',' ',' ',1,001,017,t%lev,105,'T_ROOF1')
  i = i + 1
@@ -1784,4 +1819,3 @@ i = i + 1
 trans_tab( i ) = trans('ALBUV_ISBA        ',' ',' ',1,001,031,300,105,'UNKNOWN')
 
 !------------------
-

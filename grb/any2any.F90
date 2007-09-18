@@ -24,17 +24,16 @@ SUBROUTINE any2any(infile,outfile)
  USE fa_and_grib,  ONLY : find_fa
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
-                       interpolate,resample, is_a_field,demand_inside,            &
+                       interpolate,resample, is_a_field,demand_inside,  &
                        gp_lat,gp_lon,lat_ind,lon_ind
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon
 
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
-                              order,lwrite_grib,                        &
-                              lwrite_ascii,                             &
-                              lread_grib,lread_fa,lread_lfi,            &
+                              order,                                    &
+                              input_format,output_format,               &
                               gplat,gplon,linterp_field,                &
-                              lphys_area,printlev,lacademic,lpp_2d,     &
+                              lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample
 
  IMPLICIT NONE
@@ -68,8 +67,7 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL :: same_geo
  
- LOGICAL :: lmakemean_local,     &
-            lwrite_scum=.FALSE.
+ LOGICAL :: lmakemean_local
 
  ! ----------------------------------------------------------------
 
@@ -85,16 +83,18 @@ SUBROUTINE any2any(infile,outfile)
  lmakemean_local = lmakemean
 
  lmakemean = .FALSE.
- IF (lread_grib) THEN
+ SELECT CASE(TRIM(input_format))
+
+ CASE('GRIB','grib')
     CALL gropen(lunit,infile)
 #ifdef ALADIN
- ELSEIF(lread_fa .OR. lread_lfi) THEN
+ CASE('FA','fa','LFI','lfi')
     CALL fa_or_lfi(infile,lunit)
 #endif
- ELSE
+ CASE DEFAULT
     WRITE(6,*)'This should not happen in any2any'
     CALL abort
- ENDIF
+ END SELECT 
 
  lmakemean = lmakemean_local
 
@@ -132,11 +132,20 @@ SUBROUTINE any2any(infile,outfile)
     ltmp = .TRUE.
 
     IF (.NOT. linterp_field) THEN
+
        ! This is gridpoint interpolations
        is_a_field = linterp_field
        ALLOCATE(gp_lat(outgeo%nlon),gp_lon(outgeo%nlon))
        gp_lat = gplat(1:outgeo%nlon)
        gp_lon = gplon(1:outgeo%nlon)
+
+       !
+       ! Unless user has selected else force output to GP_ASCII
+       ! GRIB is not an option for geo point output (yet)
+       !
+
+       IF ( TRIM(output_format) == 'GRIB' ) output_format = 'GP_ASCII'
+
     ENDIF
 
     IF ( lresample ) THEN
@@ -210,10 +219,12 @@ SUBROUTINE any2any(infile,outfile)
     inkey%lll  = readkey(j)%lll
     inkey%name = readkey(j)%name
 
-    IF (lread_grib) THEN
+    SELECT CASE(TRIM(input_format))
+
+    CASE('GRIB')
        CALL gread(lunit,ingeo%nlon,ingeo%nlat,inkey,infld)
-    ELSEIF(lread_fa) THEN
 #ifdef ALADIN
+    CASE('FA')
        CALL fread(lunit,ingeo%nlon,ingeo%nlat,inkey,infld)
 
        IF (inkey%ppp == 001 .AND.      &
@@ -221,13 +232,13 @@ SUBROUTINE any2any(infile,outfile)
            inkey%ttt == 105 ) THEN
            IF ( MAXVAL(infld) < 100. ) infld = EXP(infld)
        ENDIF
-    ELSEIF(lread_lfi) THEN
+    CASE('LFI')
        CALL lfiread(lunit,ingeo%nlon,ingeo%nlat,inkey,infld)
 #endif
-    ELSE
+    CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in any2any'
        CALL abort
-    ENDIF
+    END SELECT 
 
 !   IF (inkey%pos < 0 ) CALL abort
 
@@ -273,26 +284,29 @@ SUBROUTINE any2any(infile,outfile)
  ! Do not deallocate interpolation data yet 
  ! if we are dealing with geopoint output
  !
+
  IF (linterp_field) CALL clear_interpol
 
 
  !
  ! Close GRIB/FA/lfi files
  !
- IF (lread_grib) THEN
+ SELECT CASE(TRIM(input_format))
+  CASE('GRIB','grib')
     CALL pbclose(lunit,iret)
- ELSE
 #ifdef ALADIN
+  CASE('FA','LFI')
     CALL lfifer(iret,lunit,' ')
 #endif
- ENDIF
+  CASE DEFAULT
+ END SELECT
 
 #ifdef ALADIN
 
  !
  ! First rotate SURFEX surface winds from geographical grid to model grid
  !
- IF ( lread_lfi ) CALL rotate_surfex_winds(nreadkey,outgeo,readkey,allfld(:,:,1:nreadkey))
+ IF ( TRIM(input_format) == 'LFI' ) CALL rotate_surfex_winds(nreadkey,outgeo,readkey,allfld(:,:,1:nreadkey))
 
 #endif
 
@@ -372,7 +386,7 @@ SUBROUTINE any2any(infile,outfile)
      CASE(61)
 
 #ifdef ALADIN
-        IF ( lread_lfi ) THEN
+        IF ( TRIM(input_format) == 'LFI' ) THEN
       
         ! - AROME -
         ! Calculate total precipitation from 
@@ -464,10 +478,6 @@ SUBROUTINE any2any(infile,outfile)
 
     DEALLOCATE(tmpfld)
   
-    lwrite_scum  = .TRUE.
-    lwrite_grib  = .FALSE.
-    lwrite_ascii = .FALSE.
-   
  ELSEIF (ingeo%nlon == 1) THEN
 
     !
@@ -499,46 +509,56 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 #endif
 
- IF (linterp_field) THEN
+ IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.new'
 
-    IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.new'
+ SELECT CASE(TRIM(output_format))
 
-    IF (lwrite_grib) THEN
+    CASE('GRIB')
 
-    CALL  output_2_grib(inkey,         &
-                        nreadkey,      &
-                        outfile,       &
-                        allfld)
+       CALL  output_2_grib(inkey,         &
+                           nreadkey,      &
+                           outfile,       &
+                           allfld)
  
-    ELSEIF (lwrite_ascii) THEN
+    CASE('SCUM')
 
-    CALL  output_2_ascii(inkey,         &
-                         nreadkey,      &
-                         outfile,       &
-                         allfld)
-    ELSEIF (lwrite_scum) THEN
+       !
+       ! SCUM output
+       !
 
-    CALL  scum_2_ascii(inkey,         &
-                       nreadkey,      &
-                       outfile,       &
-                       allfld)
+       CALL  scum_2_ascii(inkey,         &
+                          nreadkey,      &
+                          outfile,       &
+                          allfld)
 
-    ELSE
+    CASE('ASCII')
+
+       !
+       ! General ASCII output
+       !
+
+       CALL  output_2_ascii(inkey,         &
+                            nreadkey,      &
+                            outfile,       &
+                            allfld)
 
 #ifdef ALADIN
+    CASE('FA')
     CALL  output_2_fa(inkey,         &
                       nreadkey,      &
                       outfile,       &
                       allfld)
 #endif
+    CASE('GP_ASCII')
 
-    ENDIF ! lwrite_grib
+       CALL output_2_gp(allfld,nreadkey)
 
- ELSE
+    CASE DEFAULT
 
-    CALL output_2_gp(allfld,nreadkey)
+       WRITE(6,*)'Can not handle output format ',TRIM(output_format)
+       CALL abort
 
- ENDIF
+    END SELECT
 
  CALL clear_interpol
  IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)

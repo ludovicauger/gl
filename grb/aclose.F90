@@ -6,24 +6,28 @@ SUBROUTINE aclose(lunit,ierr)
  ! Ulf Andrae, SMHI 2006
  !
 
- USE namelist_control, ONLY : lread_grib,lread_fa,lread_lfi
+ USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE
 
  INTEGER :: lunit,ierr
 
- IF (lread_grib) THEN
-     CALL pbclose(lunit,ierr)
+ SELECT CASE(TRIM(input_format))
+ 
+    CASE('GRIB')
+        CALL pbclose(lunit,ierr)
 #ifdef ALADIN
-  ELSEIF(lread_fa) THEN
-     CALL fairme(ierr,lunit,'CLOSE')
-  ELSEIF(lread_lfi) THEN
-     CALL lfifer(ierr,lunit,'CLOSE')
+    CASE('FA')
+        CALL fairme(ierr,lunit,'CLOSE')
+    CASE('LFI')
+        CALL lfifer(ierr,lunit,'CLOSE')
 #endif
-  ELSE
-     WRITE(6,*)'This should not happen in aclose'
-     CALL abort
-  ENDIF
+    CASE DEFAULT
+        WRITE(6,*)'This should not happen in aclose'
+        CALL abort
+
+ END SELECT
  
  RETURN
+
 END SUBROUTINE aclose

@@ -4,7 +4,7 @@ SUBROUTINE fa_or_lfi(infile,klun)
  ! Examine if a file is a fa or lfi file
  !
 
- USE namelist_control, ONLY : lread_lfi,lread_fa
+ USE namelist_control, ONLY : input_format
 
  IMPLICIT NONE
 
@@ -23,12 +23,10 @@ SUBROUTINE fa_or_lfi(infile,klun)
  CALL lfifer(iret,klun,' ')
 
  IF ( ilen > 0 ) THEN
-         lread_lfi = .TRUE.
-         lread_fa  = .FALSE.
+         input_format = 'LFI'
          CALL ll(infile,klun)
  ELSE
-         lread_fa  = .TRUE.
-         lread_lfi = .FALSE.
+         input_format = 'FA'
          CALL fl(infile,klun)
  ENDIF
 
