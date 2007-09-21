@@ -316,7 +316,7 @@ PROGRAM gl
 
  ELSE
 
-    IF (TRIM(input_format) == 'GRIB' .AND. .NOT. TRIM(output_format)=='FA') THEN
+    IF (TRIM(input_format) == 'GRIB' .AND. TRIM(output_format)=='FA') THEN
        WRITE(6,*)
        WRITE(6,*)'Conversion from GRIB to FA is not straightforward'
        WRITE(6,*)
