@@ -81,7 +81,7 @@ $(ROOTDIR)/$(ARCH)/bin/filediff: $(ARCH) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/filediff.o $(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(MPILIB) $(EMOSLIB) $(LDFLAGS) -o $@
 
 $(ROOTDIR)/$(ARCH)/bin/get_max_ext: $(ARCH) $(GLLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/get_max_ext.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
+	$(LD) $(ROOTDIR)/$(ARCH)/prg/get_max_ext.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) $(FALIB) $(LIBSGL) $(EMOSLIB) -o $@
 
 $(ROOTDIR)/$(ARCH)/bin/dumpfld: $(ARCH) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/dumpfld.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
