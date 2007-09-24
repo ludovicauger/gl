@@ -16,7 +16,8 @@ LLL=`perl -e "printf('%3.3i', '$1')"`
 
 A=ICMSHALAD+$LLLL             # Atmospheric file
 S=AROMOUT_.$LLL.lfi           # Surfex file
-G=fc${DTG}+${LLL}grib         # GRIB file
+G=fc${DTG}+${LLL}grib         # Atmospheric GRIB file
+GSFX=fc${DTG}+${LLL}grib_sfx  # Surfex GRIB file
 
 #
 # Convert the atmospheric file
@@ -45,9 +46,8 @@ cat > namppsurfex << EOF
 /
 EOF
 
-   $BINDIR/gl -p $S -o foo -s -n namppsurfex  || exit
-   cat foo >> $G
-   rm -f namppsurfex foo
+   $BINDIR/gl -p $S -o $GSFX -s -n namppsurfex  || exit
+   rm -f namppsurfex
 
 fi
 
