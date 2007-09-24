@@ -845,7 +845,7 @@ MODULE griblist
     CALL grib_text(key,txt)
 
     ! Write the basic information
-    WRITE(wrk,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,I2.2,3(I2.2,A),I3.3)')     &
+    WRITE(wrk,'(1X,2(I3.3,A1),I5.5,A1,I3.3,A1,I4,I2.2,3(I2.2,A),I4.4)')     &
     key%GGG,':', &
     key%PPP,'-', &
     key%LLL,'-', &
