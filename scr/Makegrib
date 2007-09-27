@@ -14,23 +14,30 @@ cd $ARCHIVE || exit
 LLLL=`perl -e "printf('%4.4i', '$1')"` 
 LLL=`perl -e "printf('%3.3i', '$1')"` 
 
-A=ICMSHALAD+$LLLL             # Atmospheric file
-S=AROMOUT_.$LLL.lfi           # Surfex file
-G=fc${DTG}+${LLL}grib         # Atmospheric GRIB file
-GSFX=fc${DTG}+${LLL}grib_sfx  # Surfex GRIB file
+for GTYPE in $TOGRIB ; do
+
+ if [ $GTYPE = "his" ] ; then
+   A=ICMSHALAD+$LLLL               # Atmospheric file
+   S=AROMOUT_.$LLL.lfi             # Surfex file
+   G=fc${DTG}+${LLL}grib           # Atmospheric GRIB file
+   GSFX=fc${DTG}+${LLL}grib_sfx    # Surfex GRIB file
+ else
+   A=PFALADALADIN+${LLLL}${GTYPE}  # Atmospheric file
+   G=fc${DTG}+${LLL}grib_${GTYPE}  # Atmospheric GRIB file
+ fi
 
 #
 # Convert the atmospheric file
 #
 
-$BINDIR/gl -p $A -o $G -s  || exit
+ $BINDIR/gl -p $A -o $G -s  || exit
 
-YY=$( $SCRDIR/mandtg -year  $DTG )
-MM=$( $SCRDIR/mandtg -month $DTG )
-DD=$( $SCRDIR/mandtg -day   $DTG )
-HH=$( $SCRDIR/mandtg -hour  $DTG )
+ YY=$( $SCRDIR/mandtg -year  $DTG )
+ MM=$( $SCRDIR/mandtg -month $DTG )
+ DD=$( $SCRDIR/mandtg -day   $DTG )
+ HH=$( $SCRDIR/mandtg -hour  $DTG )
 
-if [ -s $S ] ; then
+ if [ -s $S ] && [ $GTYPE = "his" ] ; then
 
 #
 # Convert the SURFEX file if available
@@ -49,6 +56,8 @@ EOF
    $BINDIR/gl -p $S -o $GSFX -s -n namppsurfex  || exit
    rm -f namppsurfex
 
-fi
+ fi
+
+done
 
 exit

@@ -46,6 +46,15 @@ MODEL=AROMODB                           # Forecast model to execute
 
 POSTP="yes"                             # Postprocessing by Fullpos
                                         # ( yes | no )
+PPTYPE="pp"                             # Postprocessing type, space separated list
+                                        # pp = pressure levels
+                                        # md = model level diagnostics
+                                        # zz = height levels
+TOGRIB="his "$PPTYPE                    # Conversion to GRIB files, space separated list
+                                        # his = history (+ surfex) files
+                                        # pp = pressure levels
+                                        # md = model level diagnostics
+                                        # zz = height levels
 
 FLAG="ald_h"                            # Model/NH flag for finding right namelist etc
                                         # ald_h        Hydrostatic aladin
@@ -208,7 +217,7 @@ TMPVAR=`expr $NLAT - 2`
 NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 
 
-export ARCHIVE EXTRARCH HOMEPACK CY BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP
+export ARCHIVE EXTRARCH HOMEPACK CY BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP PPTYPE TOGRIB
 export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 

@@ -49,25 +49,23 @@ if [ $FLAG = "arome" ] ; then
 
 fi
 
+# Loop over postprocess types
+for TYPE in $PPTYPE ; do
 
-# Update namelist
-sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_pp${FLAG}_default > namprov || exit
+  # Update namelist
+  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_pp${FLAG}_default > namprov || exit
 
 
-# NAMFPC settings
-# This is where you control the output
+  # NAMFPC settings
+  # This is where you control the output
 
-if [ $FLAG = "arome" ] ; then
-cat << EOF >> namprov
- &NAMFPC
-   LFPSPEC = F,
-   CFPFMT='LELAM',
-   NFPCLI=3,
-   NFPGRIB=1,
-   CFPDOM(1)='ALADIN',
+  # AROME
+  if [ $FLAG = "arome" ] ; then
+    if [ $TYPE = "pp" ] ; then
+cat << EOF > variables
    CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
    'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
-   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'CLOUD_WATER', 'ICE_CRYSTAL',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'GRAUPEL', 'SNOW', 'CLOUD_WATER', 'ICE_CRYSTAL',
    'VERT.VELOCIT', 'DIVERGENCE', 'HUMI.SPECIFI',
    CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOT0.MALTIT',
    'SURFISOTPW0.MALT', 'SURFISOTM10.MALT',
@@ -77,21 +75,39 @@ cat << EOF >> namprov
    RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
    50000., 60000., 70000., 80000., 85000., 90000.,
    92500., 95000., 100000.,
- /
 EOF
-fi
+    elif [ $TYPE = "md" ] ; then
+cat << EOF > variables
+   CFP3DF='PRESSURE','VERT.VELOCIT',
+   NRFP3S=01,02,03,04,05,06,07,08,09,10,
+          11,12,13,14,15,16,17,18,19,20,
+          21,22,23,24,25,26,27,28,29,30,
+          31,32,33,34,35,36,37,38,39,40,
+EOF
+    elif [ $TYPE = "zz" ] ; then
+cat << EOF > variables
+   CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
+   'THETA_PRIM_W', 'TEMPE_POTENT', 'SIM_REFLECTI', 'RAIN', 'CLOUD_WATER', 'ICE_CRYSTAL',
+   'GRAUPEL', 'VERT.VELOCIT', 'DIVERGENCE', 'HUMI.SPECIFI',
+   CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SPECSURFGEOPOTEN',
+   CFPXFU='CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN',
+   RFP3H=30.,   50.,  100.,  150.,  200.,  300.,
+        400.,  500.,  600.,  800., 1000., 1250.,
+       1500., 1750., 2000., 2500., 3000., 3500., 4000.,
+EOF
+    else
+      echo "Postprocessing option "$TYPE" for "$FLAG" not available. Exit"
+      exit
+    fi
+  fi
 
-if [ $FLAG = "ald_h" ] ; then
-cat << EOF >> namprov
- &NAMFPC
-   LFPSPEC = F,
-   CFPFMT='LELAM',
-   NFPCLI=3,
-   NFPGRIB=1,
-   CFPDOM(1)='ALADIN',
+  # ALADIN-H
+  if [ $FLAG = "ald_h" ] ; then
+    if [ $TYPE = "pp" ] ; then
+cat << EOF > variables
    CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
    'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
-   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SOLID_WATER', 'LIQUID_WATER',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SNOW', 'SOLID_WATER', 'LIQUID_WATER',
    'DIVERGENCE', 'HUMI.SPECIFI',
    CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOT0.MALTIT',
    'SURFISOTPW0.MALT', 'SURFISOTM10.MALT',
@@ -101,21 +117,40 @@ cat << EOF >> namprov
    RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
    50000., 60000., 70000., 80000., 85000., 90000.,
    92500., 95000., 100000.,
- /
 EOF
-fi
-
-if [ $FLAG = "ald_nh" ] ; then
-cat << EOF >> namprov
- &NAMFPC
-   LFPSPEC = F,
-   CFPFMT='LELAM',
-   NFPCLI=3,
-   NFPGRIB=1,
-   CFPDOM(1)='ALADIN',
+    elif [ $TYPE = "md" ] ; then
+cat << EOF > variables
+   CFP3DF='PRESSURE','VITESSE_VERTICALE',
+   NRFP3S=01,02,03,04,05,06,07,08,09,10,
+          11,12,13,14,15,16,17,18,19,20,
+          21,22,23,24,25,26,27,28,29,30,
+          31,32,33,34,35,36,37,38,39,40,
+EOF
+    elif [ $TYPE = "zz" ] ; then
+cat << EOF > variables
    CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
    'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
-   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SOLID_WATER', 'LIQUID_WATER',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SNOW', 'SOLID_WATER', 'LIQUID_WATER',
+   'DIVERGENCE', 'HUMI.SPECIFI',
+   CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SPECSURFGEOPOTEN',
+   CFPXFU='CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN',
+   RFP3H=30.,   50.,  100.,  150.,  200.,  300.,
+        400.,  500.,  600.,  800., 1000., 1250.,
+       1500., 1750., 2000., 2500., 3000., 3500., 4000.,
+EOF
+    else
+      echo "Postprocessing option "$TYPE" for "$FLAG" not available. Exit"
+      exit
+    fi
+  fi
+
+  # ALADIN-NH
+  if [ $FLAG = "ald_nh" ] ; then
+    if [ $TYPE = "pp" ] ; then
+cat << EOF > variables
+   CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
+   'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SNOW', 'SOLID_WATER', 'LIQUID_WATER',
    'VERT.VELOCIT', 'DIVERGENCE', 'HUMI.SPECIFI',
    CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SURFTOT.WAT.VAPO', 'SURFISOT0.MALTIT',
    'SURFISOTPW0.MALT', 'SURFISOTM10.MALT',
@@ -125,52 +160,82 @@ cat << EOF >> namprov
    RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
    50000., 60000., 70000., 80000., 85000., 90000.,
    92500., 95000., 100000.,
+EOF
+    elif [ $TYPE = "md" ] ; then
+cat << EOF > variables
+   CFP3DF='PRESSURE','VERT.VELOCIT',
+   NRFP3S=01,02,03,04,05,06,07,08,09,10,
+          11,12,13,14,15,16,17,18,19,20,
+          21,22,23,24,25,26,27,28,29,30,
+          31,32,33,34,35,36,37,38,39,40,
+EOF
+    elif [ $TYPE = "zz" ] ; then
+cat << EOF > variables
+   CFP3DF='GEOPOTENTIEL','TEMPERATURE', 'VENT_ZONAL', 'VENT_MERIDIEN', 'HUMI_RELATIVE',
+   'THETA_PRIM_W', 'PRESSURE', 'ABS_VORTICITY', 'VITESSE_VERTICALE', 'TEMPE_POTENT',
+   'POT_VORTICIT', 'SIM_REFLECTI', 'RAIN', 'SNOW', 'SOLID_WATER', 'LIQUID_WATER',
+   'VERT.VELOCIT', 'DIVERGENCE', 'HUMI.SPECIFI',
+   CFP2DF='SURFPRESSION', 'MSLPRESSURE', 'SPECSURFGEOPOTEN',
+   CFPXFU='CLSTEMPERATURE', 'CLSHUMI.RELATIVE', 'CLSVENT.ZONAL', 'CLSVENT.MERIDIEN',
+   RFP3H=30.,   50.,  100.,  150.,  200.,  300.,
+        400.,  500.,  600.,  800., 1000., 1250.,
+       1500., 1750., 2000., 2500., 3000., 3500., 4000.,
+EOF
+    else
+      echo "Postprocessing option "$TYPE" for "$FLAG" not available. Exit"
+      exit
+    fi
+  fi
+
+# Finalize NAMFPC
+cat << EOF >> namprov
+ &NAMFPC
+   LFPSPEC = F,
+   CFPFMT='LELAM',
+   NFPCLI=3,
+   NFPGRIB=1,
+   CFPDOM(1)='ALADIN',
+EOF
+cat variables >> namprov
+cat << EOF >> namprov
  /
 EOF
-fi
 
-# NH-DYN only, not activated
-#  NRFP3S=01,02,03,04,05,06,07,08,09,10,
-#         11,12,13,14,15,16,17,18,19,20,
-#         21,22,23,24,25,26,27,28,29,30,
-#         31,32,33,34,35,36,37,38,39,40,
-#  CFP3DF='PRESSURE','VERT.VELOCIT',
+  cp namprov fort.4
 
-#
+  # Input geometry
+  ln -sf  $CLIMDIR/m$CM Const.Clim
 
-cp namprov fort.4
-
-# Input geometry
-ln -sf  $CLIMDIR/m$CM Const.Clim
-
-# Output geometry
-ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
+  # Output geometry
+  ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
 
 
-rm -f PXALAD* PFALAD* ncf927
-cp fort.4 namelist_$MLL
+  rm -f PXALAD* PFALAD* ncf927 variables
+  cp fort.4 namelist_$MLL
 
-ln -sf $BINDIR/$MODEL $MODEL
+  ln -sf $BINDIR/$MODEL $MODEL
 
-export DR_HOOK=1
+  export DR_HOOK=1
 
-$MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+  $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
 
-N=`expr $MLL / $BDINT `
+  N=`expr $MLL / $BDINT `
 
-N=`perl -e "printf('%3.3i', '$N')"` 
+  N=`perl -e "printf('%3.3i', '$N')"` 
 
-cp PFALADALADIN+0000 $ARCHIVE/PFALADALADIN+0$MLL
+  cp PFALADALADIN+0000 $ARCHIVE/PFALADALADIN+0${MLL}${TYPE}
 
-mv NODE.001_01 PP_NODE.001_01_$MLL
-mv lola pp_lola_$MLL
+  mv NODE.001_01 PP_NODE.001_01_$MLL_$TYPE
+  mv lola pp_lola_$MLL_$TYPE
 
-gzip PP_NODE*
-gzip pp_lola_*
+  gzip PP_NODE*
+  gzip pp_lola_*
 
-cp PP_NODE* pp_lola_* $ARCHIVE || exit
+  cp PP_NODE* pp_lola_* $ARCHIVE || exit
 
-rm -f PXALAD* ncf927  PP_NODE* pp_lola_*
+  rm -f PXALAD* ncf927  PP_NODE* pp_lola_*
+
+done # pptype-loop
 
 exit
 
