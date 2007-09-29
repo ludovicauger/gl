@@ -37,7 +37,7 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
-version := `cd $(ROOTPACK); ls -1`
+version := `cd $(ROOTPACK); echo *main*`
 FAPATH  := $(ROOTPACK)/$(version)
 
 FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
