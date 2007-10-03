@@ -76,6 +76,13 @@ NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 ###############################################
 ###############################################
 
+if [ "${SPSMORO-no}" = "yes" ]; then
+   LSPSMORO=".TRUE."
+   NSMAX=$NSMAX_LINE
+else
+   LSPSMORO=".FALSE."
+   NSMAX=$NSMAX_QUAD
+fi
 
 #      ***************
 #      *  NAMELISTS  *
@@ -88,15 +95,16 @@ cat << EOF > nam923_quad_description
    LNEWORO=.TRUE.,
    LNEWORO2=.FALSE.,
    LNORO=.FALSE.,
+   LSPSMORO=$LSPSMORO,
  /
  &NAMDIM
    NDGLG=$LNLAT,
    NDGUXG=$NDGUXG,
-   NSMAX=$NSMAX_QUAD
+   NSMAX=$NSMAX,
    NDLON=$LNLON,
    NDLUXG=$NDLUXG,
    NFLEVG=1,
-   NMSMAX=$NMSMAX_QUAD
+   NMSMAX=$NMSMAX_QUAD,
  /
  &NAMGEM
    NHTYP=0,
