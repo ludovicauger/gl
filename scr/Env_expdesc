@@ -6,8 +6,7 @@ DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # **** General paths ****
-CY=32t1                                 # Cycle
-EXP=test_32t1                           # Experiment/pack name
+EXP=test_32h2                           # Experiment/pack name
 HOMEPACK=${HOMEPACK}
 SCRDIR=$HOMEPACK/${EXP}/scr           # Script directory
 NAMDIR=$HOMEPACK/${EXP}/nam           # Namelist directory
@@ -79,7 +78,7 @@ TRGT_MODEL="ald"                        # Target model, could be ald,aro
 #
 BDNLON=0
 BDNLAT=0
-DOMAIN=TEST_11
+DOMAIN=SCANDINAVIA
 
 case $DOMAIN in
    TEST_11)
@@ -217,7 +216,7 @@ TMPVAR=`expr $NLAT - 2`
 NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 
 
-export ARCHIVE EXTRARCH HOMEPACK CY BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP PPTYPE TOGRIB
+export ARCHIVE EXTRARCH HOMEPACK BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP PPTYPE TOGRIB
 export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 

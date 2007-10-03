@@ -94,7 +94,7 @@ ADVEC=eul
 
 # Update namelist
 
-sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_ald2${FLAG}_N_default > namprov
+sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_ald2${FLAG}_N_default > namprov
 
 # NAMFPD
 sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
@@ -143,7 +143,7 @@ rm -f PXALAD* ncf927  BD_NODE* lola_*
 
 if [[ $MLL -eq 0 ]] ; then
 
-  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_ald2${FLAG}_0_default > namprov
+  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_ald2${FLAG}_0_default > namprov
 
 # NAMFPD
   sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2

@@ -2,10 +2,10 @@
 
 set -ax 
 
-# Change NEWEXP to you new experiment name
+# Change NEWEXP to your new experiment name
 
-NEWEXP=test_32t1
-OLDEXP=test_32t1
+NEWEXP=test_32h2
+OLDEXP=test_32h2
 
 for F in Env_expdesc Prepare_harmonie Run_harmonie Postp_harmonie ; do
 sed "s/$OLDEXP/$NEWEXP/g" $F > wrk

@@ -27,7 +27,7 @@ set -ax
 #
 
 #
-SCRDIR=$HOMEPACK/test_32t1/scr
+SCRDIR=$HOMEPACK/test_32h2/scr
 
 cd $SCRDIR || exit
 

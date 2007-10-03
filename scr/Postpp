@@ -53,7 +53,7 @@ fi
 for TYPE in $PPTYPE ; do
 
   # Update namelist
-  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_${CY}_pp${FLAG}_default > namprov || exit
+  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_pp${FLAG}_default > namprov || exit
 
 
   # NAMFPC settings
