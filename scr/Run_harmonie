@@ -1,13 +1,12 @@
 #!/bin/ksh
 # @ node             = 1
-# @ resources        = ConsumableCPUs(1) ConsumableMemory(700 MB)
-# @ wall_clock_limit = 08:40:00
+# @ resources        = ConsumableCPUs(1) ConsumableMemory(768 MB)
 # @ output = Run_harmonie.$(jobid)
 # @ error  = Run_harmonie.$(jobid)
 # @ job_type         = parallel
 # @ input            = /dev/null
 # @ class            = np
-# @ tasks_per_node   = 32
+# @ tasks_per_node   = 31
 # @ network.MPI      = css0,,us
 # @ notification     = never
 # @ environment      = OMP_NUM_THREADS = 1
