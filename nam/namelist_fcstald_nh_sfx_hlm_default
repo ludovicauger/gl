@@ -30,7 +30,7 @@
  /
  &NAMARPHY
    LMSE=.TRUE.,
-   CCOUPLING='I',
+   CCOUPLING='E',
  /
  &NAM_CANAPE
  /
