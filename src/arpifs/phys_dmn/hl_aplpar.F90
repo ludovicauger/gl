@@ -1354,8 +1354,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acveg.intfb.h"
 #include "mts_phys.intfb.h"
 #include "suozon.intfb.h"
-#include "acdifv1.intfb.h"
-#include "acdifv2.intfb.h"
 #include "achmtls.intfb.h"
 #include "aro_ground_param.h"
 #include "aro_ground_diag.h"
@@ -2094,20 +2092,17 @@ IF(LMPHYS) THEN
 
     IF (LMSE) THEN
 
-      CALL ACDIFV1 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-       & PAPHIF,PAPRSF,PCP,PDELP,ZKTROV,ZKUROV,&
-       & ZQV,ZQL,ZQI,PRDELP,PT,PU,PV,ZXTROV,ZXUROV,&
-       & ZXDROV,ZXHROV,&
-       & ZCFAQ,ZCFAS,ZCFATH,ZCFAU,&
-       & ZCFBQ,ZCFBS,ZCFBTH,ZCFBU,ZCFBV,&
-       & ZDSE,ZQCOR,PFCQVNG,&
-       & 'ACDIFV1' )
 
       IF (LHL) THEN
         ZCARDI=QCO2
         DO JLON=KIDIA,KFDIA
           ZSFSWDIF(JLON,1) = ZFRSOFS(JLON)
           ZSFSWDIR(JLON,1) = PFRSODS(JLON) - ZFRSOFS(JLON)
+
+          ZFEV  (JLON) =0.0_JPRB 
+          ZFMDU (JLON) =0.0_JPRB 
+          ZFMDV (JLON) =0.0_JPRB
+
         ENDDO
       ENDIF
 
@@ -2117,6 +2112,22 @@ IF(LMPHYS) THEN
         ZZS(JLON)=PAPHI(JLON,KLEV)/RG
       ENDDO
 
+!     The "ZCF"-arrays not used in explicit call to 
+!     externalised surface scheme and are initialized to zero.
+
+      DO JLEV=KTDIA,KLEV
+        DO JLON=KIDIA,KFDIA      
+          ZCFAQ(JLON,JLEV)  = 0.0_JPRB  
+          ZCFATH(JLON,JLEV) = 0.0_JPRB
+          ZCFAU(JLON,JLEV)  = 0.0_JPRB 
+          ZCFBQ(JLON,JLEV)  = 0.0_JPRB 
+          ZCFBTH(JLON,JLEV) = 0.0_JPRB
+          ZCFBU(JLON,JLEV)  = 0.0_JPRB
+    	  ZCFBV(JLON,JLEV)  = 0.0_JPRB
+
+        ENDDO
+      ENDDO
+ 
       IRR=2
       LLD_NBLOCKTOT=.FALSE.
 
@@ -2156,13 +2167,6 @@ IF(LMPHYS) THEN
        & PUCLS(KIDIA:KFDIA), PVCLS(KIDIA:KFDIA), &
        & PFCLL(KIDIA:KFDIA,1), PFCLN(KIDIA:KFDIA,1))
  
-      CALL ACDIFV2 ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-       & PAPRS,ZCFAQ,ZCFAS,ZCFAU,ZCFBQ,ZCFBS,ZCFBU,ZCFBV,&
-       & ZKTROV,ZKUROV,PFCQVNG,PT,&
-       & PFCS,ZFEV,ZFMDU,ZFMDV,ZTSN,ZXDROV,ZXHROV,&
-       & PDIFTQ,PDIFTS,PSTRTU,PSTRTV,&
-       & 'ACDIFV2' )
-     
       DO JLON=KIDIA,KFDIA
         PGPAR(JLON,MGZ0)   = PGZ0 (JLON)
         PGPAR(JLON,MGZ0H)  = PGZ0H(JLON)
@@ -2277,6 +2281,7 @@ IF(LMPHYS) THEN
 
 !   ----------------------------------------------
      CALL HLTURB( KSTEP  ,                      &
+    &             LMSE   ,                      &
     &             KLON   ,  KLEV  ,   KIDIA   , &
     &             KFDIA  ,  TSPHY ,   PT      , &
     &             PQ     ,  PU    ,   PV      , &
@@ -2287,6 +2292,7 @@ IF(LMPHYS) THEN
     &             PA     ,  PDIFTS,   PDIFTQ  , &
     &             PDIFTQL,  PDIFTQI,  PFTKE   , &
     &             PSTRTU ,  PSTRTV,   PFCS    , &
+    &             ZFEV   ,  ZFMDU ,   ZFMDV   , &
     &             PTENDU ,  PTENDV,   PTENDT  , &
     &             PTENDTKE, PTENDQ,   PTENDQL , &
     &             PTENDQI,                      &
