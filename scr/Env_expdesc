@@ -32,6 +32,7 @@ BDCLIM=$TEMP/HARMONIE/${BDLIB}/climate    # Boundary climate files (ald2ald,ald2
                                         # climate file in case of hir2aro,ifs2aro processes.
 
 CLIMDATA="ec:/rmt/clim_database"        # Location of the climate database
+SPSMORO="no"                            # High order spectral smoothing
 
 # **** General settings ****
 TSTEP=300                               # Time step
@@ -217,7 +218,7 @@ NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 
 
 export ARCHIVE EXTRARCH HOMEPACK BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP PPTYPE TOGRIB
-export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT
+export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT SPSMORO
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 
 export DR_HOOK_NOT_MPI=""
