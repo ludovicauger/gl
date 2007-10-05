@@ -1,6 +1,6 @@
 !options xopt(noeval)
 subroutine hlturb(  kstep  ,                      &
-     &              jlmse  ,                      & 
+     &              ldmse  ,                      & 
      &              knhor  ,  knlev ,   kstart  , &
      &              kstop  ,  pdtime,   pt      , &
      &              pq     ,  pu    ,   pv      , &
@@ -101,7 +101,7 @@ integer(kind=jpim),  intent(in)           ::   knlev
 integer(kind=jpim),  intent(in)           ::   kstart
 integer(kind=jpim),  intent(in)           ::   kstop
 
-logical,             intent(in)           ::   jlmse
+logical,             intent(in)           ::   ldmse
 
 real(kind=jprb)   ,  intent(in)           ::   pdtime
 
@@ -203,7 +203,7 @@ IF(CDLOCK /= 'HLTURB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
           zps(jl)   = pph(jl,knlev)
         enddo        
 
-      if( jlmse ) then   
+      if( ldmse ) then   
 
         do jl=kstart,kstop 
           ztau(jl)  = sqrt( pfmdu(jl)*pfmdu(jl) + &
@@ -228,7 +228,7 @@ IF(CDLOCK /= 'HLTURB') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
         enddo 
 
-      if( jlmse ) then   
+      if( ldmse ) then   
 
         do jl=kstart,kstop 
           if( pts(jl) >= tmelt ) then 
