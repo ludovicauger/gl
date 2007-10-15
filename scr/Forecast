@@ -16,12 +16,43 @@ ADVEC=sli		# Advection
 #
 #
 LBDINT=$( expr $BDINT \* 3600)
+
+if [ $TFLAG = "min" ] ; then
+  LLINC=".FALSE."
+  NNDIAGFR=$( expr $OUTINT \* 60 \/ $TSTEP )
+  FF=0
+  II=0
+  LLTSTEP=$( expr $LL \* 3600 \/ $TSTEP )
+  WRITELIST=""  
+  while [ $FF -le $LLTSTEP  ] ; do
+    WRITELIST=${WRITELIST}$FF","
+    FF=$( expr $FF + $NNDIAGFR )
+    II=$( expr $II + 1 )
+  done
+  WRITELIST=$II","$WRITELIST
+else
+  LLINC=".TRUE."
+  NNDIAGFR=$( expr 3600 \/ $TSTEP )
+  FF=0
+  WRITELIST=""
+  while [ $FF -le $LL ] ; do
+    WRITELIST=${WRITELIST}"-"$FF","
+    FF=$( expr $FF + 1 )
+  done
+  WRITELIST="-"$FF","$WRITELIST
+fi
+
 if [ "$PHFLAG" = hlm ] ; then
    sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_fcst${FLAG}_${PHFLAG}_default > namprov
 else
    sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_fcst${FLAG}_default > namprov
 fi
-sed "s/BDINT/$LBDINT/g" namprov > fort.4
+sed "s/BDINT/$LBDINT/g"        namprov > namtmp
+sed "s/LLINC/$LLINC/g"         namtmp  > namtmp2
+sed "s/NNDIAGFR/$NNDIAGFR/g"   namtmp2 > namtmp3
+sed "s/WRITELIST/$WRITELIST/g" namtmp3 > fort.4
+
+rm -f namtmp*
 
 if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
    cp $NAMDIR/TEST.des    TEST.des

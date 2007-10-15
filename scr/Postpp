@@ -1,7 +1,7 @@
 #!/bin/ksh
 
 #
-# Postprocess output from ALADIN to ALADIN
+# Postprocess output by using FULLPOS
 #
 #
 # $1 = Forecast hour to be given as parameter.
@@ -12,6 +12,7 @@ set -ax
 [[ -s $WRK/bd$1 ]] || mkdir $WRK/bd$1
 cd $WRK/bd$1 || exit
 
+[[ $TFLAG != "min" ]] && OUTINT=60 
 
 #
 # Local settings
@@ -20,7 +21,6 @@ cd $WRK/bd$1 || exit
 NCONF=001
 VERSION=meteo
 CNMEXP=ALAD
-TSTEP=1800.
 NSTOP=t0
 ADVEC=eul
 MLL=`perl -e "printf('%3.3i', '$1')"` 
@@ -30,26 +30,55 @@ CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 # Clean
 rm -f fort.1[123] ICMSH${CNMEXP}INIT
 
+#
+# First run fullmix in case of arome
+#
+
+set +e
+FULLMIN=$( expr $1 \* 60 )
+MAXMIN=$( expr $FULLMIN + 60 )
+LLMIN=$( expr $LL \* 60 )
+set -e
+
+[[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
+
+while [ $FULLMIN -lt $MAXMIN ] ; do
+
+  set +e
+  TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+  NUM=$( expr $FULLMIN \/ $OUTINT )
+  N=`perl -e "printf('%3.3i', '$NUM')"`
+  set -e
+
+  if [ $TFLAG = "min" ] ; then
+    M=`perl -e "printf('%4.4i', '$TNUM')"`
+  else
+    M=`perl -e "printf('%4.4i', '$1')"`
+  fi
+
 # Copy the host forecast
-cp $ARCHIVE/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
+  cp $WRK/ICMSHALAD+$M ICMSH${CNMEXP}INIT 
 
-if [ $FLAG = "arome" ] ; then
+  if [ $FLAG = "arome" ] ; then
 
-   #
-   # First run fullmix in case of arome
-   #
-
-   ln -sf ICMSH${CNMEXP}INIT          fort.11
-   ln -sf $CLIMDIR/m$CM               fort.12
-   ln -sf $ARCHIVE/AROMOUT_.$MLL.lfi  fort.13
+    ln -sf ICMSH${CNMEXP}INIT          fort.11
+    ln -sf $CLIMDIR/m$CM               fort.12
+    ln -sf $WRK/AROMOUT_.$N.lfi        fort.13
    
-   $BINDIR/promelange || exit
+    $BINDIR/promelange || exit
 
-   rm -f fort.1[123] 
+    rm -f fort.1[123] 
+  fi
 
-fi
+  mv ICMSH${CNMEXP}INIT ICMSH${CNMEXP}INIT${FULLMIN}
+  FULLMIN=$( expr $FULLMIN + $OUTINT )
 
+done
+
+#
 # Loop over postprocess types
+#
+
 for TYPE in $PPTYPE ; do
 
   # Update namelist
@@ -212,33 +241,58 @@ EOF
   # Output geometry
   ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
 
-
-  rm -f PXALAD* PFALAD* ncf927 variables
   cp fort.4 namelist_$MLL
 
   ln -sf $BINDIR/$MODEL $MODEL
-
   export DR_HOOK=1
 
-  $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+  set +e
+  FULLMIN=$( expr $1 \* 60 )
+  MAXMIN=$( expr $FULLMIN + 60 )
+  LLMIN=$( expr $LL \* 60 )
+  set -e
 
-  N=`expr $MLL / $BDINT `
+  [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
 
-  N=`perl -e "printf('%3.3i', '$N')"` 
+  while [ $FULLMIN -lt $MAXMIN ] ; do
 
-  cp PFALADALADIN+0000 $ARCHIVE/PFALADALADIN+0${MLL}${TYPE}
+    rm -f PXALAD* PFALAD* ncf927 variables
+    ln -sf ICMSH${CNMEXP}INIT${FULLMIN} ICMSH${CNMEXP}INIT 
 
-  mv NODE.001_01 PP_NODE.001_01_$MLL_$TYPE
-  mv lola pp_lola_$MLL_$TYPE
+    $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+    if [ $TFLAG = "min" ] ; then
+      set +e
+      TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+      NUM=$( expr $FULLMIN \/ $OUTINT )
+      set -e
+      M=`perl -e "printf('%4.4i', '$TNUM')"`
+    else
+      M=`perl -e "printf('%4.4i', '$1')"`
+    fi
+    
+    cp PFALADALADIN+0000 $WRK/PFALADALADIN+${M}${TYPE}
+
+    cat NODE.001_01 >> PP_NODE.001_01_$MLL_$TYPE
+    cat lola >> pp_lola_$MLL_$TYPE
+
+    rm -f ICMSH${CNMEXP}INIT
+    rm -f PXALAD* ncf927 NODE.001_01 lola
+
+    FULLMIN=$( expr $FULLMIN + $OUTINT )
+
+  done
 
   gzip PP_NODE*
   gzip pp_lola_*
 
   cp PP_NODE* pp_lola_* $ARCHIVE || exit
 
-  rm -f PXALAD* ncf927  PP_NODE* pp_lola_*
+  rm -f PP_NODE* pp_lola_*
 
 done # pptype-loop
+
+rm -f ICMSH${CNMEXP}INIT* 
 
 exit
 

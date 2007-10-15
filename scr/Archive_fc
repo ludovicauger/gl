@@ -7,41 +7,36 @@ set -e
 set -ax
 
 cd $WRK || exit
+
+[[ $TFLAG != "min" ]] && OUTINT=60 
  
 cp NODE.001_01 $ARCHIVE/.
 
-if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
-   MLL=0
-   while [ $MLL -le $LL ] ; do
+MLL=0
+while [ $MLL -le $LL ] ; do
 
-      set +e
-      MMIN=$( expr $MLL \* 60 )
-      MNUM=$( expr $MLL \* 4 )
-      set -e
+  set +e
+  TNUM=$( expr $MLL \* 3600 \/ $TSTEP )
+  N=$( expr 60 \/ $OUTINT )
+  MNUM=$( expr $MLL \* $N )
+  set -e
 
-      MLL3=`perl -e "printf('%3.3i', '$MLL')"` 
-      MLL4=`perl -e "printf('%4.4i', '$MLL')"` 
-      MMIN=`perl -e "printf('%4.4i', '$MMIN')"` 
-      MNUM=`perl -e "printf('%3.3i', '$MNUM')"` 
+  MLL3=`perl -e "printf('%3.3i', '$MLL')"` 
+  MLL4=`perl -e "printf('%4.4i', '$MLL')"`   
+  TNUM=`perl -e "printf('%4.4i', '$TNUM')"` 
+  MNUM=`perl -e "printf('%3.3i', '$MNUM')"` 
 
-# Hourly data
-      cp ICMSHALAD+$MLL4    $ARCHIVE/
-      [[ -s  AROMOUT_.$MLL3.lfi ]] && cp AROMOUT_.$MLL3.lfi $ARCHIVE/
+  if [ $TFLAG = "min" ] ; then
+    FF=$TNUM
+  else
+    FF=$MLL4
+  fi
 
-# Minute data
-#      cp ICMSHALAD+$MMIN    $ARCHIVE/ICMSHALAD+${MLL4}
-#      [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/AROMOUT_.${MLL3}.lfi
+  cp ICMSHALAD+$FF $ARCHIVE/ICMSHALAD+${MLL4}
+  [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/AROMOUT_.${MLL3}.lfi
 
-      MLL=$( expr $MLL + $ARCHINT )
+  MLL=$( expr $MLL + $ARCHINT )
 
-   done
-else
-   MLL=0
-   while [ $MLL -le $LL ] ; do
-      MLL=`perl -e "printf('%4.4i', '$MLL')"` 
-      cp ICMSHALAD+$MLL $ARCHIVE/.
-      MLL=$( expr $MLL + $ARCHINT )
-   done
-fi
+  done
 
 exit

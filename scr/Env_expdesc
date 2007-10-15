@@ -8,10 +8,10 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 # **** General paths ****
 EXP=test_32h2                           # Experiment/pack name
 HOMEPACK=${HOMEPACK}
-SCRDIR=$HOMEPACK/${EXP}/scr           # Script directory
-NAMDIR=$HOMEPACK/${EXP}/nam           # Namelist directory
+SCRDIR=$HOMEPACK/${EXP}/scr             # Script directory
+NAMDIR=$HOMEPACK/${EXP}/nam             # Namelist directory
 BINDIR=$TEMP/HARMONIE/${EXP}/bin        # Executable directory
-WRK=$TEMP/HARMONIE/${EXP}/wrk/$DTG        # Work directory
+WRK=$TEMP/HARMONIE/${EXP}/wrk/$DTG      # Work directory
 
 # **** Paths to archive ****
 ARCHIVE=$TEMP/HARMONIE/$EXP/archive/$DTG                   # Archive
@@ -26,23 +26,29 @@ BDLIB=RCRa                              # Boundary experiment, set:
 BDDIR=$TEMP/HARMONIE/${BDLIB}/archive/$DTG # Boundary file directory
 
 # **** Paths to climate files **** 
-CLIMDIR=$TEMP/HARMONIE/${EXP}/climate     # Climate files directory
-BDCLIM=$TEMP/HARMONIE/${BDLIB}/climate    # Boundary climate files (ald2ald,ald2aro)
-                                        # This should point to intermediate aladin  
-                                        # climate file in case of hir2aro,ifs2aro processes.
+CLIMDIR=$TEMP/HARMONIE/${EXP}/climate    # Climate files directory
+BDCLIM=$TEMP/HARMONIE/${BDLIB}/climate   # Boundary climate files (ald2ald,ald2aro)
+                                         # This should point to intermediate aladin  
+                                         # climate file in case of hir2aro,ifs2aro processes.
 
 CLIMDATA="ec:/rmt/clim_database"        # Location of the climate database
 SPSMORO="no"                            # High order spectral smoothing
 
 # **** General settings ****
-TSTEP=300                               # Time step
-LL=24                                   # Forecast length
-BDINT=03                                # Boundary interval
-ARCHINT=01                              # Archive interval
+TSTEP=300                               # Time step [s]
+LL=24                                   # Forecast length [h]
+BDINT=03                                # Boundary interval [h]
+ARCHINT=01                              # Archive interval [h]
 NPROC=$($GMKROOT/util/Psize)            # Number of processors
 MPPEXEC=                                # Command to run an executable
 MODEL=AROMODB                           # Forecast model to execute
                                         # ALADIN,AROME,ALDODB,AROMODB
+
+TFLAG="h"                               # Time flag for model output.
+                                        # h   = hourly output
+                                        # min = specified minute output
+OUTINT=""                               # Output interval in minutes.
+                                        # Used only if TFLAG="min".
 
 POSTP="yes"                             # Postprocessing by Fullpos
                                         # ( yes | no )
@@ -217,7 +223,7 @@ TMPVAR=`expr $NLAT - 2`
 NSMAX_QUAD=`expr ${TMPVAR} / 3 `
 
 
-export ARCHIVE EXTRARCH HOMEPACK BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC POSTP PPTYPE TOGRIB
+export ARCHIVE EXTRARCH HOMEPACK BDLIB BINDIR BDDIR LL BDINT NPROC DTG SCRDIR WRK CLIMDIR CLIMDATA NPROC MODEL TSTEP FLAG EXP NAMDIR ARCHINT MPPEXEC TFLAG OUTINT POSTP PPTYPE TOGRIB
 export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT SPSMORO
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 

@@ -9,55 +9,119 @@ set -ax
 ulimit -s unlimited
 export DR_HOOK_NOT_MPI=1
 
-cd $ARCHIVE || exit
+cd $WRK || exit
+
+[[ $TFLAG != "min" ]] && OUTINT=60 
+
+YY=$( $SCRDIR/mandtg -year  $DTG )
+MM=$( $SCRDIR/mandtg -month $DTG )
+DD=$( $SCRDIR/mandtg -day   $DTG )
+HH=$( $SCRDIR/mandtg -hour  $DTG )
 
 LLLL=`perl -e "printf('%4.4i', '$1')"` 
 LLL=`perl -e "printf('%3.3i', '$1')"` 
 
-for GTYPE in $TOGRIB ; do
+# 
+# Prepare namelists for grib conversion
+# 
 
- if [ $GTYPE = "his" ] ; then
-   A=ICMSHALAD+$LLLL               # Atmospheric file
-   S=AROMOUT_.$LLL.lfi             # Surfex file
-   G=fc${DTG}+${LLL}grib           # Atmospheric GRIB file
-   GSFX=fc${DTG}+${LLL}grib_sfx    # Surfex GRIB file
- else
-   A=PFALADALADIN+${LLLL}${GTYPE}  # Atmospheric file
-   G=fc${DTG}+${LLL}grib_${GTYPE}  # Atmospheric GRIB file
- fi
+set +e
+FULLMIN=$( expr $1 \* 60 )
+MAXMIN=$( expr $FULLMIN + 60 )
+set -e
 
-#
-# Convert the atmospheric file
-#
+if [ $TFLAG = "min" ] ; then
+  USEMIN=".TRUE."  
+else
+  USEMIN=".FALSE."
+fi
 
- $BINDIR/gl -p $A -o $G -s  || exit
+FF=$LLL
+NAMSUFFIX=$1
 
- YY=$( $SCRDIR/mandtg -year  $DTG )
- MM=$( $SCRDIR/mandtg -month $DTG )
- DD=$( $SCRDIR/mandtg -day   $DTG )
- HH=$( $SCRDIR/mandtg -hour  $DTG )
+while [ $FULLMIN -lt $MAXMIN ] ; do
 
- if [ -s $S ] && [ $GTYPE = "his" ] ; then
+  [[ $TFLAG = "min" ]] && FF=$FULLMIN ; NAMSUFFIX=$FULLMIN
 
-#
-# Convert the SURFEX file if available
-#
-
-cat > namppsurfex << EOF
+cat > namelist_makegrib${NAMSUFFIX} << EOF
 &naminterp
  lfiyy=$YY,
  lfimm=$MM,
  lfidd=$DD,
  lfihh=$HH,
- lfill=$LLL
+ lfill=$FF,
+ lffmin=$USEMIN,
+ ffmin=$FF,
 /
 EOF
 
-   $BINDIR/gl -p $S -o $GSFX -s -n namppsurfex  || exit
-   rm -f namppsurfex
-
- fi
+  FULLMIN=$( expr $FULLMIN + $OUTINT )
 
 done
+
+#
+# Start file conversion
+#
+
+set +e
+FULLMIN=$( expr $1 \* 60 )
+MAXMIN=$( expr $FULLMIN + 60 )
+LLMIN=$( expr $LL \* 60 )
+set -e
+
+[[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
+
+while [ $FULLMIN -lt $MAXMIN ] ; do
+
+  [[ $TFLAG = "min" ]] && NAMSUFFIX=$FULLMIN
+
+  if [ $TFLAG = "min" ] ; then
+    set +e
+    TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+    FF=`perl -e "printf('%4.4i', '$TNUM')"`
+    FG=`perl -e "printf('%4.4i', '$FULLMIN')"`
+    NUM=$( expr $FULLMIN \/ $OUTINT )
+    N=`perl -e "printf('%3.3i', '$NUM')"`
+    set -e
+  else
+    FF=$LLLL
+    FG=$LLL
+    N=$LLL
+  fi
+
+  for GTYPE in $TOGRIB ; do
+
+
+    if [ $GTYPE = "his" ] ; then
+      A=ICMSHALAD+$FF                # Atmospheric file
+      S=AROMOUT_.$N.lfi              # Surfex file
+      G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
+      GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
+    else
+      A=PFALADALADIN+${FF}${GTYPE}   # Atmospheric file
+      G=fc${DTG}+${FG}grib_${GTYPE}  # Atmospheric GRIB file
+    fi
+
+#
+# Convert the atmospheric file
+#
+
+    $BINDIR/gl -p $A -o $G -s -n namelist_makegrib${NAMSUFFIX} || exit
+
+#
+# Convert the SURFEX file if available
+#
+    if [ -s $S ] && [ $GTYPE = "his" ] ; then
+      $BINDIR/gl -p $S -o $GSFX -s -n namelist_makegrib${NAMSUFFIX}  || exit
+    fi
+
+ done
+
+ rm -f namelist_makegrib${NAMSUFFIX}
+ FULLMIN=$( expr $FULLMIN + $OUTINT )
+
+done
+
+rm -f namelist_makegrib*
 
 exit
