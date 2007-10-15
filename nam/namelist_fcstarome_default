@@ -77,32 +77,7 @@
    NFRHIS=1,
    NFRISP=2,
    NFRSDI=15,
-   NHISTS(0)=-25,
-   NHISTS(1)=-0,
-   NHISTS(2)=-1,
-   NHISTS(3)=-2,
-   NHISTS(4)=-3,
-   NHISTS(5)=-4,
-   NHISTS(6)=-5,
-   NHISTS(7)=-6,
-   NHISTS(8)=-7,
-   NHISTS(9)=-8,
-   NHISTS(10)=-9,
-   NHISTS(11)=-10,
-   NHISTS(12)=-11,
-   NHISTS(13)=-12,
-   NHISTS(14)=-13,
-   NHISTS(15)=-14,
-   NHISTS(16)=-15,
-   NHISTS(17)=-16,
-   NHISTS(18)=-17,
-   NHISTS(19)=-18,
-   NHISTS(20)=-19,
-   NHISTS(21)=-20,
-   NHISTS(22)=-21,
-   NHISTS(23)=-22,
-   NHISTS(24)=-23,
-   NHISTS(25)=-24,
+   NHISTS=WRITELIST
    NPISPS(0)=0,
    LNHDYN=.TRUE.,
    LPC_OLD=.FALSE.,
@@ -299,7 +274,7 @@
  /
  &NAMOPH
    CFNHWF='ECHIS',
-   LINC=.TRUE.,
+   LINC=LLINC,
  /
  &NAMPAR0
    MP_TYPE=2,
@@ -323,7 +298,7 @@
  /
  &NAMPARAR
    NPTP=1,
-   NDIAGFR=60,
+   NDIAGFR=NNDIAGFR,
    NPRINTFR=10000,
    LOSUBG_COND=.TRUE.,
    LOSIGMAS=.TRUE.,
