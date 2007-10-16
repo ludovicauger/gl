@@ -12,8 +12,8 @@ SUBROUTINE hl2ald(infile,outfile)
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        lmakemean,check_key
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print
- USE rotations, ONLY : rotate_winds
+ USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print,clear_interpol
+ USE rotations, ONLY : rotate_winds,clear_rotation
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,ahalf,bhalf,afull,bfull,printlev,atmkey
  USE constants, ONLY : gconv,rd1
  USE yhlcond,   ONLY : ht273,prbice,dttabl
@@ -131,8 +131,9 @@ SUBROUTINE hl2ald(infile,outfile)
 
 
  ! Allocate fields
- ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),		&
+ ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),            & 
           fullfld(ingeo%nlon, ingeo%nlat,nreadkey))
+
 
   allfld = 0.
  fullfld = 0.
@@ -493,9 +494,12 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ENDDO
 
+ ! Close the gribfile
  CALL pbclose(lunit,iret)
 
+ ! Clear working memory
  DEALLOCATE(fullfld)
+ CALL clear_interpol
 
  !
  ! Find corresponding u and v and rotate them 
@@ -537,7 +541,9 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ENDDO J_LOOP
 
+ ! Clear working memory
  DEALLOCATE(uout,vout)
+ CALL clear_rotation
 
  IF ( read_external_surface ) THEN
 
@@ -616,6 +622,8 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,allfld,		&
       inlev%af,inlev%bf,climoro)
 
+ DEALLOCATE(inlev%af,inlev%bf)
+
  !
  ! Adjust the number of fields if output levels are less then input levels
  !
@@ -656,8 +664,9 @@ SUBROUTINE hl2ald(infile,outfile)
                    outfile,       &
                    allfld(:,:,1:nreadkey))
 
- RETURN
-
+ ! Clear memory
  DEALLOCATE(allfld,climoro,ltmp)
+
+ RETURN
 
 END SUBROUTINE hl2ald

@@ -68,16 +68,60 @@ C*  WORK SPACE
 
 C
       INTEGER JPHOR,JSCA
-      PARAMETER (JPHOR=25000)
+      PARAMETER (JPHOR=2500)
 C
-      REAL ETAEC(NLEVEC),   AHEC(NLEVEC+1),   BHEC(NLEVEC+1),
-     X       ETA(NLEV),       AH(NLEV+1),       BH(NLEV+1)
+      REAL, ALLOCATABLE ::
+     X       ETAEC(:),   AHEC(:),   BHEC(:),
+     X       ETA(:),       AH(:),       BH(:),
+     X       PSU(:),    PSV(:),
+     X     PSUEC(:),  PSVEC(:),    DTETA(:),
+     X       DFI(:),
+     X       LNPEC(:,:),    TVEC(:,:),
+     X         PEC(:,:),    PUEC(:,:),
+     X        PVEC(:,:),    PTEC(:,:),
+     X        RHEC(:,:),    PHEC(:,:),
+     X        FIEC(:,:), PTPBL(:,:),
+     X       SCAPBL(:,:,:),
+     X       RHPBL(:,:),    UPBL(:,:),
+     X        VPBL(:,:),    PETA(:,:),
+     X       PUETA(:,:),   PVETA(:,:),
+     X         PEH(:,:),  PEHL(:,:),
+     X          RH(:,:),      FI(:,:)
 C
-      REAL   PSU(JPHOR),    PSV(JPHOR),
+      INTEGER,ALLOCATABLE :: JBLTXX(:)
+C
+C<A NAME="n10">
+C     USE DOUBLE PRECISION IN CASE OF 32 BITS ONLY
+C
+      DOUBLE PRECISION ZSUMP,ZSUMT,ZSUMPP,ZSUMTP,ZB,ZC,ZLPSLS
+C
+      INTEGER JLEV,JBLTEC,JPSCEC,JBLT,NHOR,JHOR,JHORP,JX,JY,
+     X        JL1,NOVBLT,JSBLT,JBLTX,JLEVEC,JSTART,JSTOP,JSUB,
+     X        IERR
+      REAL QSAT,ETAPBL,ETAPSC,EPSM1I,W1,W2,ZTV
+      REAL    ZMDI
+
+      real ztvsec,ztvs,zps,zp
+
+
+C
+C-----------------------------------------------------------------------
+C*    STATURATION VAPOUR PRESSURE TABLES AND FUNCTIONS
+C
+#include "ESCOM.inc"
+#include "ESAT.inc"
+C
+C
+C***********************************************************************
+C***********************************************************************
+C*    ALLOCATE WORK SPACE
+      ALLOCATE(
+     X     ETAEC(NLEVEC),   AHEC(NLEVEC+1),   BHEC(NLEVEC+1),
+     X       ETA(NLEV),       AH(NLEV+1),       BH(NLEV+1),
+     X       PSU(JPHOR),    PSV(JPHOR),
      X     PSUEC(JPHOR),  PSVEC(JPHOR),    DTETA(JPHOR),
-     X       DFI(JPHOR)
-C
-      REAL   LNPEC(JPHOR,NLEVEC),    TVEC(JPHOR,NLEVEC),
+     X       DFI(JPHOR),
+     X       LNPEC(JPHOR,NLEVEC),    TVEC(JPHOR,NLEVEC),
      X         PEC(JPHOR,NLEVEC),    PUEC(JPHOR,NLEVEC),
      X        PVEC(JPHOR,NLEVEC),    PTEC(JPHOR,NLEVEC),
      X        RHEC(JPHOR,NLEVEC),    PHEC(JPHOR,NLEVEC+1),
@@ -87,31 +131,14 @@ C
      X        VPBL(JPHOR,NLEV),    PETA(JPHOR,NLEV),
      X       PUETA(JPHOR,NLEV),   PVETA(JPHOR,NLEV),
      X         PEH(JPHOR,NLEV+1),  PEHL(JPHOR,NLEV+1),
-     X          RH(JPHOR,NLEV),      FI(JPHOR,NLEV+1)
+     X          RH(JPHOR,NLEV),      FI(JPHOR,NLEV+1),
+     X        JBLTXX(JPHOR),STAT=IERR)
 C
-      INTEGER JBLTXX(JPHOR)
-C
-C<A NAME="n10">
-C     USE DOUBLE PRECISION IN CASE OF 32 BITS ONLY
-C
-      DOUBLE PRECISION ZSUMP,ZSUMT,ZSUMPP,ZSUMTP,ZB,ZC,ZLPSLS
-C
-      INTEGER JLEV,JBLTEC,JPSCEC,JBLT,NHOR,JHOR,JHORP,JX,JY,
-     X        JL1,NOVBLT,JSBLT,JBLTX,JLEVEC,JSTART,JSTOP,JSUB
-      REAL QSAT,ETAPBL,ETAPSC,EPSM1I,W1,W2,ZTV
-      REAL    ZMDI
-
-      real ztvsec,ztvs,zps,zp
-
-
-C
-C-----------------------------------------------------------------------
-C*   STATURATION VAPOUR PRESSURE TABLES AND FUNCTIONS
-C
-#include "ESCOM.inc"
-#include "ESAT.inc"
-C
-C
+      IF ( IERR /= 0 ) THEN
+         WRITE(6,*)'Could not allocate workspace in etaeta'
+         CALL ABORT
+      ENDIF
+C***********************************************************************
 C***********************************************************************
 C
       ZMDI = -99.
@@ -821,7 +848,25 @@ C
 C***********************************************************************
 C***********************************************************************
 C
-c      write(6,*) ' FINISHING ETAETA '
+      DEALLOCATE(
+     X     ETAEC,   AHEC,   BHEC,
+     X       ETA,       AH,       BH,
+     X       PSU,    PSV,
+     X     PSUEC,  PSVEC,    DTETA,
+     X       DFI,
+     X       LNPEC,    TVEC,
+     X         PEC,    PUEC,
+     X        PVEC,    PTEC,
+     X        RHEC,    PHEC,
+     X        FIEC, PTPBL,
+     X       SCAPBL,
+     X       RHPBL,    UPBL,
+     X        VPBL,    PETA,
+     X       PUETA,   PVETA,
+     X         PEH,  PEHL,
+     X          RH,      FI,
+     X        JBLTXX)
+
       RETURN
 C
       END

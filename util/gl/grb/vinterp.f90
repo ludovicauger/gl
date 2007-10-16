@@ -21,30 +21,51 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  REAL,          INTENT(INOUT) :: fiout(outgeo%nlon,outgeo%nlat)
 
  ! Local
- INTEGER :: i,ii
+ INTEGER :: i,ii,ierr
 
- REAL ::  fiin(outgeo%nlon,outgeo%nlat),		&
+ REAL, ALLOCATABLE ::           &
+          fiin(:,:),		&
+          psin(:,:),		&
+           tin(:,:,:),		&
+           qin(:,:,:),		&
+           uin(:,:,:),		&
+           vin(:,:,:),		&
+    mlev_scain(:,:,:,:),        &
+!
+          psout(:,:),		&
+           tout(:,:,:),	        &
+           uout(:,:,:),	        &
+           vout(:,:,:),	        &
+           qout(:,:,:),	        &
+    mlev_scaout(:,:,:,:),       &
+!
+         psprel(:,:),		&
+          fi500(:,:)
+
+ TYPE(geometry) :: climgeo
+ TYPE(gribkey)  :: key
+
+ ! ---------------------------------------------------------------------------
+ ALLOCATE(fiin(outgeo%nlon,outgeo%nlat),		&
           psin(outgeo%nlon,outgeo%nlat),		&
            tin(outgeo%nlon,outgeo%nlat,nlevin),		&
            qin(outgeo%nlon,outgeo%nlat,nlevin),		&
            uin(outgeo%nlon,outgeo%nlat,nlevin),		&
            vin(outgeo%nlon,outgeo%nlat,nlevin),		&
     mlev_scain(outgeo%nlon,outgeo%nlat,nlevin,npar_mlev - 4),   &
-!
-          psout(outgeo%nlon,outgeo%nlat),		&
-           tout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-           uout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-           vout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-           qout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-    mlev_scaout(outgeo%nlon,outgeo%nlat,outgeo%nlev,npar_mlev - 4),     &
-!
-         psprel(outgeo%nlon,outgeo%nlat),		&
-          fi500(outgeo%nlon,outgeo%nlat)
+         psout(outgeo%nlon,outgeo%nlat),		&
+          tout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
+          uout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
+          vout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
+          qout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
+   mlev_scaout(outgeo%nlon,outgeo%nlat,outgeo%nlev,npar_mlev - 4),     &
+        psprel(outgeo%nlon,outgeo%nlat),		&
+         fi500(outgeo%nlon,outgeo%nlat),STAT=ierr)
 
- TYPE(geometry) :: climgeo
- TYPE(gribkey)  :: key
-
- ! ---------------------------------------------------------------------------
+ IF ( ierr /= 0 ) THEN
+    WRITE(6,*)'Could no allocate enough memory in vinterp'
+    CALL abort
+ ENDIF
 
  !
  ! Copy model level fields
@@ -248,6 +269,23 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  ENDIF
  IF (key%pos == -1 ) CALL ABORT
  allfld(:,:,key%pos) = fiout
+
+ ! Clear memory
+ DEALLOCATE(fiin,      &
+            psin,      &
+             tin,      &
+             qin,      &
+             uin,      &
+             vin,      &
+      mlev_scain,      &
+           psout,      &
+            tout,      &
+            uout,      &
+            vout,      &
+            qout,      &
+     mlev_scaout,      &
+          psprel,      &
+           fi500)
 
 RETURN
 
