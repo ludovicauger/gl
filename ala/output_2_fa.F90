@@ -30,7 +30,7 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
 
  INTEGER :: j,lev,iret,ounit
 
- REAL,             ALLOCATABLE :: spfld(:,:),spout(:)
+ REAL,             ALLOCATABLE :: spfld(:),spout(:)
  REAL(KIND=jprb),  ALLOCATABLE :: spout_b(:),gpout_b(:,:)
 
  ! This kind should be the same as in the lfi libraries
@@ -54,35 +54,17 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
 
     IF (do_spectral) CALL setup_spectral(outgeo)
 
-    ALLOCATE(spfld(nspec,nreadkey))
+    ALLOCATE(spfld(nspec))
     spfld = 0.
-
-    DO j=1,nreadkey
-
-       ! nnn == 1 is spectral
-       ! nnn == 0 is gridpoint
-       IF ( readkey(j)%nnn == 0    ) CYCLE
-
-       !
-       ! ALADIN expects the logarithm of pressure
-       !
-       IF ( readkey(j)%ppp == 001 ) allfld(:,:,j) = LOG(allfld(:,:,j))
-
-       CALL biper(allfld(:,:,j),outgeo%nlon,outgeo%nlat,outgeo%nlon_e,outgeo%nlat_e)
-       IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
-       CALL gps(spfld(:,j),nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
-       IF (printlev > 1 ) CALL print_gribkey('Transform:',readkey(j))
-
-    ENDDO
 
     ! If we have any spectral fields 
     ! the flag for spectral fields in FA fields should be set
-    IF (ANY(readkey%nnn == 1 )) outgeo%cie = 1
+    outgeo%cie = 1
 
  ENDIF
 
  !        
- ! Create a FA gridpoint file
+ ! Create a FA gridpoint/spectral file
  !
 
 
@@ -130,8 +112,14 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
        !
        ! This is a spectral field
        !
+       IF ( readkey(j)%ppp == 001 ) allfld(:,:,j) = LOG(allfld(:,:,j))
 
-       CALL espareord(1,nspec,spout,spfld(:,j),.FALSE.)     
+       CALL biper(allfld(:,:,j),outgeo%nlon,outgeo%nlat,outgeo%nlon_e,outgeo%nlat_e)
+       IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
+       CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
+       IF (printlev > 1 ) CALL print_gribkey('Transform:',readkey(j))
+
+       CALL espareord(1,nspec,spout,spfld,.FALSE.)     
        spout_b = spout
 
        IF (( readkey(j)%ppp == 006 .OR. readkey(j)%ppp == 129) 	&
@@ -157,6 +145,7 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
  DEALLOCATE(spout)
  DEALLOCATE(spout_b)
  DEALLOCATE(gpout_b)
+ DEALLOCATE(spfld)
 
  ! Close fa file
  CALL lfifer(iret,ounit,'keep')
