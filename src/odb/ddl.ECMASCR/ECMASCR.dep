@@ -68,9 +68,9 @@ VIEWS=\
 	obsort_hdr2body \
 	obsort_index \
 	obsort_limb \
-	obsort_radar.sql \
-	obsort_radar_body.sql \
-	obsort_radar_station.sql \
+	obsort_radar \
+	obsort_radar_body \
+	obsort_radar_station \
 	obsort_reo3 \
 	obsort_rtovs \
 	obsort_rtovs_body \
@@ -91,13 +91,15 @@ VIEWS=\
 	ssa_robhdr_snow \
 	ssa_robody_2m \
 	ssa_robody_snow
-        mobhdrca_obsort \
-        obsortca_body \
-        obsortca_errstat \
-        obsortca_hdr2body \
-        obsortca_hdr \
-        obsortca_index \
-        obsortca_update \
-        robhdrca_obsort \
-	obsort_hdr2radar_body
+	mobhdrca_obsort \
+	obsortca_body \
+	obsortca_errstat \
+	obsortca_hdr2body \
+	obsortca_hdr \
+	obsortca_index \
+	obsortca_update \
+	robhdrca_obsort \
+	obsort_hdr2radar_body \
+	pre_thinn_robhdr_10 \
+	pre_thinn_robody_10
 

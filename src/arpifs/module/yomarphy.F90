@@ -24,6 +24,7 @@ SAVE
 !    LUSECHEM: Contol key for calling the Gas Chemistry scheme
 !    LORILAM : Contol key for calling the Aerosol Chemistry scheme
 !    LRDUST   : Contol key for calling the desertic aerosols
+!    LRCO2    : Contol key for calling the CO2 gas concentration
 !    LBUFLUX  : If TRUE fluxes are calculated in AROEND_BUDGET,
 !               if FALSE, tendencies remain 
 !   CCOUPLING : Type of SURFEX coupling. E - explicit, I - implicit 
@@ -37,6 +38,7 @@ LOGICAL :: LKFBD,LKFBS
 LOGICAL :: LUSECHEM
 LOGICAL :: LORILAM
 LOGICAL :: LRDUST
+LOGICAL :: LRCO2
 LOGICAL :: LBUFLUX
 CHARACTER(LEN=1) :: CCOUPLING
 !    -------------------------------------------------------------------

@@ -223,6 +223,7 @@ INTEGER(KIND=JPIM) :: mlnk_sat2ssmi(2)
 INTEGER(KIND=JPIM) :: mlnk_sat2scatt(2) 
 INTEGER(KIND=JPIM) :: mlnk_sat2satob(2) 
 INTEGER(KIND=JPIM) :: mlnk_atovs2atovs_pred(2) 
+INTEGER(KIND=JPIM) :: mlnk_atovs2atovs_body(2) 
 INTEGER(KIND=JPIM) :: mlnk_ssmi2ssmi_body(2) 
 INTEGER(KIND=JPIM) :: mlnk_scatt2scatt_body(2) 
 INTEGER(KIND=JPIM) :: mdbvnm ! 'varno@body'
@@ -505,7 +506,7 @@ INTEGER(KIND=JPIM) :: mdb_nak_at_reo3_body ! 'nak@reo3_body'
 INTEGER(KIND=JPIM) :: mdb_pak_at_reo3_body(jpmx_ak) ! 'pak@reo3_body'
 INTEGER(KIND=JPIM) :: mdb_wak_at_reo3_body(jpmx_ak) ! 'wak@reo3_body'
 INTEGER(KIND=JPIM) :: mlnk_reo32reo3_body(2)
-!*** New @atovs entry proposed by Fatima Karbou [16/04/2007]
+!*** New @atovs_body entry proposed by Fatima Karbou [16/04/2007]
 INTEGER(KIND=JPIM) :: mdb_mwemis_atlas1
 INTEGER(KIND=JPIM) :: mdb_mwemis_atlas2
 INTEGER(KIND=JPIM) :: mdb_mwemis_atlas3

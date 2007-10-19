@@ -368,8 +368,8 @@ IF (CCH_DRY_DEP == "WES89") THEN
                             ZUSTAR,ZRESA_TOWN,PTA,PRHOA)   
    ENDIF
 ELSE
-   PSFTS(:,NSV_DSTBEG:NSV_DSTEND) =0.
-   PSFTS(:,NSV_SLTBEG:NSV_SLTEND) =0.
+   IF (NDSTEQ>0) PSFTS(:,NSV_DSTBEG:NSV_DSTEND) =0.
+   IF (NSLTEQ>0) PSFTS(:,NSV_SLTBEG:NSV_SLTEND) =0.
 ENDIF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

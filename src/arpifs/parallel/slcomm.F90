@@ -102,13 +102,14 @@ SUBROUTINE SLCOMM(KSLWIDE,KASLB1,KSLPROCS,KSLMPBUFSZ,KSLRPT,&
 !         03-01-07  Deborah Salmond  Tidy up
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        G.Mozdzynski  10-Nov-2005 Optimised OpenMP parallelisation
+!        Y. Seity  : add barrier under LSYNC_SLCOM key
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMLUN   , ONLY : NULOUT
-USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN, LIMP, LIMP_NOOLAP
+USE YOMMP    , ONLY : NPRCIDS  ,NCOMBFLEN, LIMP, LIMP_NOOLAP, LSYNC_SLCOM
 USE YOMTAG   , ONLY : MTAGSLAG
 USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_WAIT, MPL_BARRIER, &
  & JP_BLOCKING_STANDARD, JP_NON_BLOCKING_STANDARD
@@ -264,6 +265,9 @@ IF(LIMP_NOOLAP)THEN
 
 !       Send loop.............................................................
   CALL GSTATS(509,0)
+  IF (LSYNC_SLCOM) THEN
+    CALL MPL_BARRIER(CDSTRING='SLCOMM')
+  ENDIF
   JS=0
   DO J=1,KSLPROCS
     IF( ISENDTOT(J) > 0 )THEN

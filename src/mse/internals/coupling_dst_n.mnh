@@ -61,9 +61,12 @@ SUBROUTINE COUPLING_DST_n(  &
   IMPLICIT NONE
 
   !INPUT
-  CHARACTER*(*)                      :: HPROGRAM       !I Name of program
-  CHARACTER*(*)                      :: HSNOW_ISBA     !I Name of snow scheme
-  CHARACTER*(*)                      :: HCPSURF        !I Name of option for Cp
+  !CHARACTER*(*)                      :: HPROGRAM       !I Name of program
+  !CHARACTER*(*)                      :: HSNOW_ISBA     !I Name of snow scheme
+  !CHARACTER*(*)                      :: HCPSURF        !I Name of option for Cp
+  CHARACTER(LEN=*), INTENT(IN)       :: HPROGRAM       !I Name of program
+  CHARACTER(LEN=*), INTENT(IN)       :: HSNOW_ISBA     !I Name of snow scheme
+  CHARACTER(LEN=*), INTENT(IN)       :: HCPSURF        !I Name of option for Cp
   INTEGER, INTENT(IN)                :: KI             !I Number of points in patch
   INTEGER, INTENT(IN)                :: KDST           !I Number of dust emission variables
   INTEGER, INTENT(IN)                :: KPATCH         !I Number of patch we are working on 

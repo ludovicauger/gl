@@ -17,7 +17,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PEXTRA,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
  & CDLOCK)  
 
 !**** *LARMES - semi-LAgrangian scheme:
@@ -161,7 +161,6 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
-!          PVINTDS - Vertical interpolation distances for spline.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -282,6 +281,7 @@ SUBROUTINE LARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        O. Spaniel  05-2005: phasing 2005
 !        M.Hortal    22-Nov-2005  Write to NULERR if Max wind too big
 !        F.Vana   09-Jan-2007 New argument to LARCINA
+!        F. Vana  28-Aug-2007: One less dummy array to LARCINA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -383,7 +383,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(KPROMA,KFLEV,NVEXTRDYN)
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
@@ -571,7 +570,7 @@ IF(LSVTSM) THEN
    & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
    & ZUSELESS1,ZUSELESS2,IDEP,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
@@ -732,7 +731,7 @@ DO JITER=1,KITER
      & PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,&
-     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
      & ZUSELESS1,ZUSELESS2,IDEP,&
      & 'LARCINA')  
 

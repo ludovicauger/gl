@@ -64,6 +64,8 @@ SAVE
 !  limp        :  true: immediate message passing in transposition routines
 !  limp_noolap :  true: isend/irecv with no overlap of message passing and 
 !                       packing of buffers
+!  lsync_slcom : true: activate a barrier in SL communications
+!  lsync_trans : true: activate a barrier in spectral transforms
 
 INTEGER(KIND=JPIM),ALLOCATABLE:: NPRCIDS(:)
 INTEGER(KIND=JPIM),ALLOCATABLE:: NGPSET2PE(:,:)
@@ -73,6 +75,8 @@ LOGICAL :: LSPLITOUT
 LOGICAL :: LOCKIO
 LOGICAL :: LIMP
 LOGICAL :: LIMP_NOOLAP
+LOGICAL :: LSYNC_SLCOM
+LOGICAL :: LSYNC_TRANS
 
 INTEGER(KIND=JPIM) :: MP_TYPE
 INTEGER(KIND=JPIM) :: MBX_SIZE
@@ -95,6 +99,7 @@ INTEGER(KIND=JPIM) :: NOUTTYPE
 INTEGER(KIND=JPIM) :: NGATHOUT
 INTEGER(KIND=JPIM) :: NWRTOUT
 INTEGER(KIND=JPIM) :: NBLKOUT
+
 
 ! ----------------------------------------------------------------------
 

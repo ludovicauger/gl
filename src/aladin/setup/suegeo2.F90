@@ -71,6 +71,7 @@ SUBROUTINE SUEGEO2
 !        R. El Khatib 04-07-22 Remove erroneous OMP directives
 !        A. Bogatchev 06-10-18 Replace MYSETB wtih MY_REGION_EW
 !        S. Ivatek-S. 07-04-10 Initialisation for NEC
+!        01-Aug-2007 J. Masek  Fix for SLHD in vertical plane 2D model.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -114,6 +115,10 @@ INTEGER(KIND=JPIM) :: IENDL, IENDLAT, IENDLON, IEROF, IGLG, IGLGLO,&
  & IROF, IROFT,  ISTAL, ISTALAT, ISTLAT, &
  & ISTLON, JGL, JGLGLO, JLON  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -399,8 +404,16 @@ ENDIF
 !            ------------------------------
 
 IF (LSLHD) THEN
-  SLHDP= SQRT(ELX*ELX/(REAL(NMSMAX)*REAL(NMSMAX)) + &
-   & ELY*ELY/(REAL(NSMAX) *REAL(NSMAX) ) )   
+  IF ( (NMSMAX == 0) .AND. (NSMAX > 0) ) THEN
+    SLHDP=ELY/REAL(NSMAX)
+  ELSEIF ( (NMSMAX > 0) .AND. (NSMAX == 0) ) THEN
+    SLHDP=ELX/REAL(NMSMAX)
+  ELSEIF ( (NMSMAX > 0) .AND. (NSMAX > 0) ) THEN
+    SLHDP=SQRT( ELX*ELX/(REAL(NMSMAX)*REAL(NMSMAX)) + &
+     & ELY*ELY/(REAL(NSMAX)*REAL(NSMAX)) )
+  ELSE
+    CALL ABOR1(' SUEGEO2: SLHD setup works just for NSMAX>0 .or. NMSMAX>0')
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

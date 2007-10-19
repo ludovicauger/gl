@@ -73,7 +73,7 @@ NMXOTP  =  JPMXOTP
 
 !*          1.6   MAX. NO. OF OBS. CODE TYPES
 
-NMXOCT  =       12
+NMXOCT  =       13
 
 !*          1.7   MAX. NO. TOVS/ATOVS(LEVEL 1C/GEOS)/SSMI/TRMM CHANNELS
 

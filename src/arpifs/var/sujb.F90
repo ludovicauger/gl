@@ -55,6 +55,7 @@ SUBROUTINE SUJB
 !        Y.Tremolet    10-Jun-2004 Initial condition optional in control variable
 !        C. Fischer    21-May-2005 Aladin mean (U,V) components std dev (2 profiles)
 !                      come in sujb just as spa1 now is in yomsp (so arp/ifs do see it)
+!     R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -577,9 +578,8 @@ ENDIF
 ! Set up for variational bias correction. For now, do not allow
 ! any other parameters to be part of the control vector.
 
+NVAPARAM=0
 IF (LOBS .AND. LVARBC) THEN
-  IF (NVAPARAM/=0) &
-   & CALL ABOR1('SUDIM2: Only bias parameters allowed for now..')
   CALL SUVARBC
   NVAPARAM = NOBPARAM
   IF (NOBPARAM==0) LVARBC = .false.

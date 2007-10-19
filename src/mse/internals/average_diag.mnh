@@ -42,6 +42,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    06/2003
+!     08/2007 - A.Alias Non calcul de PCE : pb de Nan sur nec (pour l'instant)
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -332,10 +333,11 @@ IF (OCOEF) THEN
   WHERE(.NOT. GMASK(:)) PCH(:) = XUNDEF
 !
   PCE(:) = 0.
-  DO JTILE=1,SIZE(PCE_TILE,2)
-    PCE(:) = PCE(:) + PFRAC_TILE(:,JTILE) * PCE_TILE(:,JTILE)
-  END DO
-  WHERE(.NOT. GMASK(:)) PCE(:) = XUNDEF
+! Non calcul de PCE : pb de Nan sur nec
+!  DO JTILE=1,SIZE(PCE_TILE,2)
+!    PCE(:) = PCE(:) + PFRAC_TILE(:,JTILE) * PCE_TILE(:,JTILE)
+!  END DO
+! WHERE(.NOT. GMASK(:)) PCE(:) = XUNDEF
 !
   ZWORK(:) = 0.
   DO JTILE=1,SIZE(PZ0_TILE,2)

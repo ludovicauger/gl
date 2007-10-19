@@ -2,9 +2,9 @@ SUBROUTINE LAITRE_GMV(&
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,&
  & KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
- & LDSLHD, LDSPLINE, LDQM, LDQMH,&
+ & LDSLHD, LDQM, LDQMH,&
  & KL0,PDLO,&
- & PDLAT,PCLA,PDVER,PVINTW,PVINTDS,&
+ & PDLAT,PCLA,PDVER,PVINTW,&
  & PKAPPA,PXSL,&
  ! --- OUTPUT --------------------------------------------------------
  & POUT,&
@@ -38,9 +38,6 @@ SUBROUTINE LAITRE_GMV(&
 !          KFLDX       - number of the last field.
 !          LDSLHD      - switch: .T. = diffusive interpolation;
 !                                .F. = normal interpolation.
-!          LDSPLINE    - use splines for 32 points interpolation
-!                        (otherwise just Lagrangian cubic interpolations
-!                         are used)
 !          LDQM        - use three-dimensional quasi-monotone interpolation
 !          LDQMH       - use quasi-monotone interpolation in the horizontal
 !          KL0         - index of the four western points
@@ -54,7 +51,6 @@ SUBROUTINE LAITRE_GMV(&
 !          PDVER       - weights (distances) for vertical linear interpolation
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
-!          PVINTDS     - Vertical distances for spline interpolation.
 !          PKAPPA      - kappa function controlling mergence in the SLHD scheme
 !          PXSL        - Quantity to interpolate at O.
 
@@ -77,9 +73,7 @@ SUBROUTINE LAITRE_GMV(&
 
 !        Called by LARCINB
 !        Calls LAITRI, LAITQMH, LAITQM,
-!              LAITSP, LAITSPQMH, LAITSPQM,
 !              LAITSLD, LAITSLDQMH, LAITSLDQM,
-!              LAITSLDSP, LAITSLDSPQMH, LAITSLDSPQM.
 
 !     Reference.
 !     ----------
@@ -93,6 +87,7 @@ SUBROUTINE LAITRE_GMV(&
 ! -------------
 !   Original : NOVEMBER 2004
 !   Modifications:
+!    28-Aug-2007  F. Vana  cleaning out the 4-points splines
 !------------------------------------------------------------------------------
 #endif
 
@@ -111,7 +106,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
-LOGICAL           ,INTENT(IN)    :: LDSPLINE
 LOGICAL           ,INTENT(IN)    :: LDQM
 LOGICAL           ,INTENT(IN)    :: LDQMH
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
@@ -120,7 +114,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDS(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
@@ -133,15 +126,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "laitsldspqm.intfb.h"
-#include "laitsldspqmh.intfb.h"
-#include "laitsldsp.intfb.h"
 #include "laitsldqm.intfb.h"
 #include "laitsldqmh.intfb.h"
 #include "laitsld.intfb.h"
-#include "laitspqm.intfb.h"
-#include "laitspqmh.intfb.h"
-#include "laitsp.intfb.h"
 #include "laitqm.intfb.h"
 #include "laitqmh.intfb.h"
 #include "laitri.intfb.h"
@@ -164,111 +151,56 @@ IF(CDLOCK /= 'LAITRE_GMV') CALL ABOR1('LAITRE_GMV: BAD NUMBER OF ARGUMENTS!')
 
 ! * The interpolations are tri-dimensional ones.
 !   Remark: the available "high order" interpolators are
-!   either LAITSLDQM,LAITSLDQMH and LAITSLD if SLHD diffusion,
-!   LAITQM,LAITQMH and LAITRI otherwise for the lagrangian
-!   cubic interpolatores or LAITSLDSPQM,LAITSLDSPQMH and
-!   LAITSLDSP if SLHD diffusion, LAITSPQM,LAITSPQMH and
-!   LAITSP otherwise for 4-points natural spline interpolatores;
+!        LAITSLDQM,LAITSLDQMH and LAITSLD if SLHD diffusion,
+!        or LAITQM,LAITQMH and LAITRI when SLHD is not requested;
 !   the trilinear interpolator is LAITLI.
 !   For each quantity which has to be interpolated by a
 !   "high order" interpolation, the code is generally written as follows:
 !     IF (LDSLHD) THEN
-!       IF(LDSPLINE) THEN
-!         IF(LDQM) THEN
-!           CALL LAITSLDSPQM
-!         ELSEIF(LDQMH) THEN
-!           CALL LAITSLDSPQMH
-!         ELSE
-!           CALL LAITSLDSP
-!         ENDIF
+!       IF(LDQM) THEN
+!         CALL LAITSLDQM
+!       ELSEIF(LDQMH) THEN
+!         CALL LAITSLDQMH
 !       ELSE
-!         IF(LDQM) THEN
-!           CALL LAITSLDQM
-!         ELSEIF(LDQMH) THEN
-!           CALL LAITSLDQMH
-!         ELSE
-!           CALL LAITSLD
-!         ENDIF
+!         CALL LAITSLD
 !       ENDIF
 !     ELSE
-!       IF(LDSPLINE) THEN
-!         IF(LDQM) THEN
-!           CALL LAITSPQM
-!         ELSEIF(LDQMH) THEN
-!           CALL LAITSPQMH
-!         ELSE
-!           CALL LAITSP
-!         ENDIF
+!       IF(LDQM) THEN
+!         CALL LAITQM
+!       ELSEIF(LDQMH) THEN
+!         CALL LAITQMH
 !       ELSE
-!         IF(LDQM) THEN
-!           CALL LAITQM
-!         ELSEIF(LDQMH) THEN
-!           CALL LAITQMH
-!         ELSE
-!           CALL LAITRI
-!         ENDIF
+!         CALL LAITRI
 !       ENDIF
 !     ENDIF
 
 IF(LDSLHD) THEN
-  IF(LDSPLINE) THEN
-    IF(LDQM) THEN
-      CALL LAITSLDSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-       & PKAPPA,PXSL,POUT)  
-    ELSEIF(LDQMH) THEN
-      CALL LAITSLDSPQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-       & PKAPPA,PXSL,POUT)  
-    ELSE
-      CALL LAITSLDSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-       & PKAPPA,PXSL,POUT)  
-    ENDIF
+  IF(LDQM) THEN
+    CALL LAITSLDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
+     & PKAPPA,PXSL,POUT)  
+  ELSEIF(LDQMH) THEN
+    CALL LAITSLDQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
+     & PKAPPA,PXSL,POUT)  
   ELSE
-    IF(LDQM) THEN
-      CALL LAITSLDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-       & PKAPPA,PXSL,POUT)  
-    ELSEIF(LDQMH) THEN
-      CALL LAITSLDQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-       & PKAPPA,PXSL,POUT)  
-    ELSE
-      CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-       & PKAPPA,PXSL,POUT)  
-    ENDIF
+    CALL LAITSLD(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
+     & PKAPPA,PXSL,POUT)  
   ENDIF
 ELSE
-  IF(LDSPLINE) THEN
-    IF(LDQM) THEN
-      CALL LAITSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-       & PXSL,POUT)  
-    ELSEIF(LDQMH) THEN
-      CALL LAITSPQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-       & PXSL,POUT)  
-    ELSE
-      CALL LAITSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-       & PXSL,POUT)  
-    ENDIF
+  IF(LDQM) THEN
+    CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
+     & PXSL,POUT)  
+  ELSEIF(LDQMH) THEN
+    CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
+     & PXSL,POUT)  
   ELSE
-    IF(LDQM) THEN
-      CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-       & PXSL,POUT)  
-    ELSEIF(LDQMH) THEN
-      CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-       & PXSL,POUT)  
-    ELSE
-      CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-       & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
-       & PXSL,POUT)  
-    ENDIF
+    CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
+     & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
+     & PXSL,POUT)  
   ENDIF
 ENDIF
 

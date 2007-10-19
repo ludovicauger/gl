@@ -533,7 +533,6 @@ IF (LELAM) THEN
   CALL gaussian_distribution (ztmp,yl_random_stream(1))
   kseed=kseed+1
 
-  allocate (ztmp(spec%nflevg*spec%ns1d))
   DO jf=1,spec%ns1d
     DO jl=1,spec%nflevl
       il=MYLEVS(jl)

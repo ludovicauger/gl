@@ -221,6 +221,7 @@ SUBROUTINE LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !                                          of 3-D adjoint.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified 28-Aug-2007 by F. Vana: update of arguments for LASCAW
 !     ------------------------------------------------------------------
 #endif
 
@@ -354,7 +355,7 @@ INTEGER(KIND=JPIM) :: IHOR, ILEVUSELESS(1), IVAUTFUSELESS(1),&
 REAL(KIND=JPRB) :: ZDVERUSELESS(1), &
  & ZLEV(1), ZLEV5USELESS(1), ZLEVUSELESS(1), ZVCUICOUSELESS(1), &
  & ZVETAFUSELESS(1), ZVETAHUSELESS(1), &
- & ZVINTWUSELESS(1), ZVINTDSUSELESS(1), &
+ & ZVINTWUSELESS(1), &
  & ZVDERWUSELESS(1), ZHVWUSELESS(1), ZD1, ZD2  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -471,7 +472,7 @@ ELSE
    & IVAUTFUSELESS,ZVCUICOUSELESS,1,1.0_JPRB,&
    & ZDLAT5,ZCLA5(1,1,2),ZDLO5(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
    & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWUSELESS,&
-   & ZVINTDSUSELESS,ZVDERWUSELESS,ZHVWUSELESS)  
+   & ZVDERWUSELESS,ZHVWUSELESS)  
 
 ENDIF
 

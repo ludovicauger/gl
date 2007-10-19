@@ -1,6 +1,6 @@
 SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
- & P_ZUF5,P_ZVF5,P_ZLS5,P_ZTS5,P_ZCI5,P_ZSN5,P_ZWS5,LDRADPP,K_ISUR_M)  
-
+ & P_ZUF5,P_ZVF5,P_ZLS5,P_ZTS5,P_ZCI5,P_ZSN5,P_ZWS5,&
+ & P_ZLAT,P_ZLON,K_IFOV,LDRADPP,K_ISUR_M,PBATS_VEG)
 ! ROUTINE.
 ! --------
 !    RAD1CEMIS
@@ -25,10 +25,14 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 !     PSN - input model snow cover
 !     PWS - input model soil moisture
 !     CI5 - input model ice fraction
+!     P_ZLAT - observation latitude
+!     P_ZLON - observation longitude
+!     K_IFOV - field of view number
 
 ! OUTPUT.
 ! -------
 !     ISUR_M- surface type     
+!     PBATS_VEG-BATS vegetation type (only if emissivity atlases available)
 
 ! EXTERNALS.
 ! ----------
@@ -50,6 +54,7 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 ! N Bormann      17/02/06 : METOP
 ! N Bormann      15/08/06 : Update LWP regressions for TMI, AMSRE, SSMIS
 !                           use bias corrected radiances in these regressions
+! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies        
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -64,6 +69,9 @@ USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
  & MSENSOR_GOESIMG,MSENSOR_SSMI,MSENSOR_SSMIS,MSENSOR_AIRS, MEMIS_SW, &
  & MSENSOR_MTSATIMG, MSENSOR_VISSR, MSENSOR_AMSRE, MSENSOR_TMI, &
  & MSENSOR_MSG,MSENSOR_CHANCOUNT,MSENSOR_MSG_HR
+USE YOMEMIS , ONLY : LATLAS_AMSU, LDYN_AMSU, LSKIN_AMSU     ,&
+ & LATLAS_SSMIS, LDYN_SSMIS, LSKIN_SSMIS,&
+ & LATLAS_SSMI, LDYN_SSMI, LSKIN_SSMI
 
 IMPLICIT NONE
 
@@ -80,8 +88,12 @@ REAL(KIND=JPRB)                  :: P_ZTS5 ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: P_ZCI5 ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: P_ZSN5 ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: P_ZWS5 ! UNDETERMINED INTENT
+REAL(KIND=JPRB), INTENT(IN)      :: P_ZLAT
+REAL(KIND=JPRB), INTENT(IN)      :: P_ZLON
+INTEGER(KIND=JPIM), INTENT(IN)   :: K_IFOV
 LOGICAL           ,INTENT(IN)    :: LDRADPP 
 INTEGER(KIND=JPIM)               :: K_ISUR_M ! UNDETERMINED INTENT
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBATS_VEG
 REAL(KIND=JPRB), DIMENSION ( 7) :: ZTB_SSMI
 REAL(KIND=JPRB), DIMENSION (24) :: ZTB_SSMIS
 REAL(KIND=JPRB), DIMENSION (12) :: ZTB_AMSRE
@@ -89,6 +101,8 @@ REAL(KIND=JPRB), DIMENSION (9)  :: ZTB_TMI
 REAL(KIND=JPRB) :: Z23R,Z31R,Z50R,Z89R,ZLWP
 
 REAL(KIND=JPRB) :: ZEMIS(NMXTCH)
+REAL(KIND=JPRB) :: ZZEMIS(NMXTCH)
+INTEGER(KIND=JPIM)   :: PFOV
 
 INTEGER(KIND=JPIM) :: ICHAN, INN, JBODY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -97,6 +111,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "emis_ir.intfb.h"
 #include "emis_mw.intfb.h"
 #include "emis_mw_n.intfb.h"
+#include "emis_mw_atlas.intfb.h"
 
 #include "fcobs.h"
 #include "openmp_obs.h"
@@ -104,6 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RAD1CEMIS',0,ZHOOK_HANDLE)
 K_ISUR_M = 0
 ZLWP   = 0.0_JPRB
+PFOV=K_IFOV
 
 IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
    & .OR. K_ISENSOR == MSENSOR_SSMI .OR. K_ISENSOR == MSENSOR_SSMIS &
@@ -131,6 +147,18 @@ IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
 
     CALL EMIS_MW_N (K_ISENSOR,PANGL,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,&
                   & Z23R,Z31R,Z50R,Z89R,K_ISUR_M,ZEMIS)  
+   IF (      ( ( K_ISENSOR == MSENSOR_AMSUA .OR. K_ISENSOR == MSENSOR_AMSUB  &
+     &                                       .OR. K_ISENSOR == MSENSOR_MHS   )&
+     &         .AND.( LDYN_AMSU .OR. LATLAS_AMSU .OR. LSKIN_AMSU ) )          &
+     &   .OR. ( ( K_ISENSOR == MSENSOR_SSMI )                                &
+     &         .AND.( LDYN_SSMI .OR. LATLAS_SSMI .OR. LSKIN_SSMI ) )  ) THEN
+      ! get emissivity from an atlas
+      CALL EMIS_MW_ATLAS (K_ISENSOR,P_ZLS5,P_ZCI5,P_ZLAT,P_ZLON,P_ZANGL,&
+       & PFOV,ZZEMIS,PBATS_VEG) 
+    ELSE
+      ZZEMIS = 0.0_JPRB
+    ENDIF
+
 
 !* SSM/I Cloud and Rain detection     
     IF(K_ISENSOR == MSENSOR_SSMI) THEN
@@ -282,7 +310,6 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
         ROBODY(JBODY,MDBPER) = ZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
       ENDIF
     ENDDO
-
   ELSEIF(K_ISENSOR == MSENSOR_AIRS) THEN
 
     ROBODY(JBODY,MDBPER) = 0.0_JPRB  ! should activate ISEM in RTTOV
@@ -291,11 +318,27 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
 
     DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
       IF(INN == ICHAN) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDBPER) = 1.0_JPRB        
+        ROBODY(JBODY,MDBPER) = 1.0_JPRB   
       ENDIF
     ENDDO
 
   ENDIF
+
+  IF (      ( ( K_ISENSOR == MSENSOR_AMSUA .OR. K_ISENSOR == MSENSOR_AMSUB  &
+     &                                       .OR. K_ISENSOR == MSENSOR_MHS   )&
+     &         .AND.( LDYN_AMSU .OR. LATLAS_AMSU .OR. LSKIN_AMSU ) )          &
+     &   .OR. ( ( K_ISENSOR == MSENSOR_SSMI )                                &
+     &         .AND.( LDYN_SSMI .OR. LATLAS_SSMI .OR. LSKIN_SSMI ) )  ) THEN
+      ! save emissivity from an atlas
+    DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
+        ROBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
+         &                    ZZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
+      ENDIF
+    ENDDO
+ ENDIF
+
+
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('RAD1CEMIS',1,ZHOOK_HANDLE)

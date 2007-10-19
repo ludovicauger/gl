@@ -1,4 +1,4 @@
-SUBROUTINE SUCSLINT(LDSLHD,LDRSPLINE,LDVSPLIP,LDHV,LDQM,LDQMH,&
+SUBROUTINE SUCSLINT(LDSLHD,LDVSPLIP,LDHV,LDQM,LDQMH,&
   & CDSLINT)
 
 #ifdef DOC
@@ -18,8 +18,6 @@ SUBROUTINE SUCSLINT(LDSLHD,LDRSPLINE,LDVSPLIP,LDHV,LDQM,LDQMH,&
 !        --------------------
 !       Input:
 !        LDSLHD    -  key to activate SLHD. 
-!        LDRSPLINE -  key to use 4-points splines for the high order
-!                     interpolation in SL.
 !        LDVSPLIP  -  key to use vertical monotonic spline for the
 !                     high order SL interpolation.
 !        LDHV      -  key to use vertical hermite cubic interpolation
@@ -55,6 +53,7 @@ SUBROUTINE SUCSLINT(LDSLHD,LDRSPLINE,LDVSPLIP,LDHV,LDQM,LDQMH,&
 ! Modifications
 ! -------------
 !   Original : NOVEMBER 2004
+!   28-Aug-2007 F. Vana: removing LRSPLINE attribute
 !------------------------------------------------------------------------------
 #endif
 
@@ -66,7 +65,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 IMPLICIT NONE
 
 LOGICAL,INTENT(IN)            :: LDSLHD
-LOGICAL,INTENT(IN)            :: LDRSPLINE
 LOGICAL,INTENT(IN)            :: LDVSPLIP
 LOGICAL,INTENT(IN)            :: LDHV
 LOGICAL,INTENT(IN)            :: LDQM
@@ -90,37 +88,19 @@ IF(LDSLHD) THEN
 
 !* SLHD interpolations
 
-  IF(LDRSPLINE) THEN
-    IF(LDQM) THEN
-      CDSLINT='LAITSLDSPQM '
-    ELSEIF(LDQMH) THEN
-      CDSLINT='LAITSLDSPQMH'
-    ELSE
-      CDSLINT='LAITSLDSP   '
-    ENDIF
+  IF(LDQM) THEN
+    CDSLINT='LAITSLDQM   '
+  ELSEIF(LDQMH) THEN
+    CDSLINT='LAITSLDQMH  '
   ELSE
-    IF(LDQM) THEN
-      CDSLINT='LAITSLDQM   '
-    ELSEIF(LDQMH) THEN
-      CDSLINT='LAITSLDQMH  '
-    ELSE
-      CDSLINT='LAITSLD     '
-    ENDIF
+    CDSLINT='LAITSLD     '
   ENDIF
 
 ELSE
 
 !*  non SLHD interpolations
 
-  IF(LDRSPLINE) THEN
-    IF(LDQM) THEN
-      CDSLINT='LAITSPQM    '
-    ELSEIF(LDQMH) THEN
-      CDSLINT='LAITSPQMH   '
-    ELSE
-      CDSLINT='LAITSP      '
-    ENDIF
-  ELSEIF(LDVSPLIP) THEN
+  IF(LDVSPLIP) THEN
       CDSLINT='LAITVSPCQM  '
   ELSEIF(LDHV) THEN
     IF(LDQM) THEN

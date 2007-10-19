@@ -108,7 +108,7 @@ TYPE(FULLPOS_TYPE) :: TFP_HT0B  ! altitude of iso-T=0 Kelvin, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HTPW  ! altitude of iso-T'w=0 Kelvin, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HUX   ! Recomputed maximum relative moisture at 2 meters
 TYPE(FULLPOS_TYPE) :: TFP_HUN   ! Recomputed minimum relative moisture at 2 meters
-TYPE(FULLPOS_TYPE) :: TFP_IET   ! Virtual potential temperature
+TYPE(FULLPOS_TYPE) :: TFP_IET   ! Isobaric equivalent temperature (for ALARO)
 TYPE(FULLPOS_TYPE) :: TFP_PT1B  ! Pressure of iso-T=-10 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_HT1B  ! Altitude of iso-T=-10 Celsius, from bottom
 TYPE(FULLPOS_TYPE) :: TFP_SMC   ! Surface moisture convergence

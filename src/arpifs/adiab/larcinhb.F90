@@ -2,8 +2,8 @@ SUBROUTINE LARCINHB( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & KWISA,KSVDLAG,&
- & LDQMVD,LDQMHVD,LDSPLINEVD,&
- & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+ & LDQMVD,LDQMHVD,&
+ & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
  & PGWSL,PGWSL2,&
  ! --- OUTPUT --------------------------------------------------------
  & PGWF,&
@@ -39,8 +39,6 @@ SUBROUTINE LARCINHB( &
 !     LDQMH[X]    - Use quasi-monotone interpolation in the horizontal
 !                   for field X (Wind,Temp,Pressure,Q,passive Variables,
 !                   NH variables).
-!     LDSPLINEVD  - Spline three-dimensional interpolation of vertical
-!                   divergence (NH).
 !     KL0H        - index of the four western points
 !                   of the 16 points interpolation grid.
 !     PDLOH       - weights (distances) for horizontal interpolation
@@ -52,7 +50,6 @@ SUBROUTINE LARCINHB( &
 !     PDVERH      - weights (distances) for vertical linear interpolation
 !                   on a same vertical.
 !     PVINTWH     - Vertical cubic interpolation weights.
-!     PVINTDSH    - Vertical distances for splines.
 !     PGWSL       - 3D quantity to interpolate at O in "gw" eqn.
 !     PGWSL2      - Second quantity to interpolate at O in the "gw" eqn.
 
@@ -82,6 +79,7 @@ SUBROUTINE LARCINHB( &
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   19-Nov-2004 F. Vana    introducing splines and LAITRE_GMV
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+!   28-Aug-2007 F. Vana    removing splines
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -103,14 +101,12 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSVDLAG 
 LOGICAL           ,INTENT(IN)    :: LDQMVD 
 LOGICAL           ,INTENT(IN)    :: LDQMHVD 
-LOGICAL           ,INTENT(IN)    :: LDSPLINEVD 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(KPROMA,0:KFLEV-1,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLOH(KPROMA,0:KFLEV-1,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(KPROMA,0:KFLEV-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(KPROMA,0:KFLEV-1,2:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDSH(KPROMA,0:KFLEV-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGWSL2(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWF(KPROMA,1:KFLEV) 
@@ -146,8 +142,8 @@ IF (KWISA == 3) THEN
 
   ! * Vertical divergence equation.
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,.FALSE.,LDSPLINEVD,LDQMVD,LDQMHVD,&
-   & KL0H(1,0,0),PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+   & KFLDX,.FALSE.,LDQMVD,LDQMHVD,&
+   & KL0H(1,0,0),PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
    & ZKAPPA,PGWSL,PGWF,'LAITRE_GMV')
 
   IF (KSVDLAG == 3) THEN

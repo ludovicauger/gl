@@ -7,7 +7,7 @@ MODULE BATOR_MODULE
 !  10/04/2007 : Trojakova A. : adding of NLON_GRIB,NLAT_GRIB
 !-------------------------------------------------------------
 
-USE PARKIND1 ,ONLY : JPIM     ,JPRB
+USE PARKIND1 ,ONLY : JPIM     ,JPRB    , JPIB
 USE PARDIMO  ,ONLY : JPNOTP
 
 implicit none
@@ -18,7 +18,6 @@ INTEGER(KIND=JPIM) :: iaction,iotp,icodmes,iprod,ivarno
 character :: cident*8, code*4
 REAL(KIND=JPRB) :: vref(20)
 END TYPE TAB_LN
-INTEGER(KIND=JPIM), PARAMETER :: NBLLOC=100  ! nb ligne listeloc 
 
 ! definition reference radar
 TYPE REF_RADAR
@@ -99,20 +98,21 @@ REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATALOC  ! tableaux de
 REAL(KIND=JPRB)      , dimension(:,:) ,  allocatable ::  ZDATAWAG
 
 ! pointeurs, compteurs de donnees
-INTEGER(KIND=JPIM) :: INBOBS, INBSLOT, INBPOOL, INBWAG
+INTEGER(KIND=JPIM) :: INBOBS, INBSLOT, INBPOOL, IPOOL0
+INTEGER(KIND=JPIB) :: INBWAG
 INTEGER(KIND=JPIM), allocatable :: ITNBOPO(:)
 INTEGER(KIND=JPIM), allocatable :: IT_DATE_SLOT(:,:) 
 INTEGER(KIND=JPIM) :: IDATDEB, IDATFIN
 INTEGER(KIND=JPIM) :: INBOTP(JPNOTP)        ! nb d'obs par type d'obs
 
 ! listes noires - lamflag
-INTEGER(KIND=JPIM) :: INBLNDIAP(JPNOTP), INBLNLOC
-TYPE(TAB_LN) :: LN_DIAP(5000), LN_LOC(100)
+INTEGER(KIND=JPIM) :: NBLNDIAP(JPNOTP), NBLNLOC(3), NBLOCMAX
+TYPE(TAB_LN) :: LN_DIAP(5000), LN_LOC(1000)
 LOGICAL :: LELIM, LAMFLAG
 
 ! decodage 
-TYPE(REF_RADAR) :: TREF_RADAR(10)
-TYPE(REF_FICOBS) :: TREF_FICOBS(10)
+TYPE(REF_RADAR) :: TREF_RADAR(30)
+TYPE(REF_FICOBS) :: TREF_FICOBS(30)
 INTEGER(KIND=JPIM) :: ITNBSAUT(40)  ! num sensor
 
 END MODULE BATOR_MODULE

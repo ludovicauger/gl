@@ -24,6 +24,7 @@ INTEGER(KIND=JPIM) :: NSV_AERBEG
 INTEGER(KIND=JPIM) :: NSV_AEREND
 INTEGER(KIND=JPIM) :: NSV_DSTBEG
 INTEGER(KIND=JPIM) :: NSV_DSTEND
+INTEGER(KIND=JPIM) :: NSV_CO2
 
 !    -------------------------------------------------------------------
 END MODULE YOMNSV

@@ -355,7 +355,7 @@ REAL(KIND=JPRB) :: ZVAH(0:KOPLEV), ZVBH(0:KOPLEV) ! Useless once LLNIVP=.T.
 
 LOGICAL :: LL_CLF   ! Cloud fraction
 LOGICAL :: LL_ETH   ! equivalent potential temperature
-LOGICAL :: LL_IET   ! virtual potential temperature
+LOGICAL :: LL_IET   ! isobaric equivalent temperature
 LOGICAL :: LL_SRE   ! simulated reflectivities
 LOGICAL :: LL_THV   ! virtual theta
 LOGICAL :: LL_O3MX  ! Ozone mixing ratio
@@ -1042,7 +1042,7 @@ IF (KOPLEV > 0) THEN
   ENDIF
 
 !        4.3.2 Potential and equivalent potential temperatures
-!              and virtual potential temperature
+!              and isobaric equivalent temperature.
 
   IF (LL_TH .OR. LL_ETH .OR. LL_IET) THEN
     CALL GPRCP(KPROMA,KST,KND,KOPLEV,PQ=ZQPP,PQI=ZIPP,PQL=ZLPP,&

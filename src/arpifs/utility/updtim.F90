@@ -143,7 +143,7 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "suecozo.intfb.h"
 #include "updclidm.intfb.h"
 #include "updclie.intfb.h"
-#include "updclie_CO2.intfb.h"
+#include "updclie_co2.intfb.h"
 #include "updcpl.intfb.h"
 #include "updmoon.intfb.h"
 #include "updnuddm.intfb.h"

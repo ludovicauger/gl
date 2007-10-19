@@ -17,7 +17,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
  & PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,POUT,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT,&
  & CDLOCK)  
 
 !**** *ELARMES - semi-LAgrangian scheme:
@@ -157,7 +157,6 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
-!          PVINTDS - Vertical interpolation distances for spline.
 !          POUT    - equal to 1 if O is out of the C+I zone, zero elsewhere.
 
 !        INPUT-TEST:
@@ -225,6 +224,7 @@ SUBROUTINE ELARMES(KASLB1,KPROMA,KSTART,KPROF,&
 !        O. Spaniel   : 05-2005 phasing al30
 !        A. Bogatchev : 21-Feb-2006 Phasing to CY30R2
 !        F. Vana      : 08-Jan-2007 IDEP array (used in adjoint only)
+!        F. Vana      : 28-Aug-2007 removing 3D splines
 !     ------------------------------------------------------------------
 
 USE PARKIND1  , ONLY : JPIM     ,JPRB
@@ -322,7 +322,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 !     ------------------------------------------------------------------
@@ -512,7 +511,7 @@ IF(LSVTSM) THEN
    & PLON,PLAT,PR,PS,&
    & PUF,PVF,ZWF,ZWFASM,&
    & IL0A,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
    & ZUSELESS1,ZUSELESS2,IDEP,&
    & 'LARCINA')  
   CALL LAISMOA(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
@@ -723,7 +722,7 @@ DO JITER=1,KITER
      & PR,PS,&
      & PUF,PVF,ZWF,ZWFSM,&
      & KL0,KLH0,PDLO,&
-     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+     & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
      & ZUSELESS1,ZUSELESS2,IDEP,&
      & 'LARCINA')  
 

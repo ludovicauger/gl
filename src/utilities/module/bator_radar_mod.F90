@@ -1,5 +1,161 @@
+MODULE BATOR_RADAR_MOD
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+
+CONTAINS
+
+!=====================================================================
+! BATOR_FILTER_RADAR
+! BATOR_RADAR_WIND_CLEANER
+!=====================================================================
+
+SUBROUTINE BATOR_FILTER_RADAR(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL)
 !#############################################################
-SUBROUTINE RADAR_WIND_CLEANER(cvar,kobs,kw,i_elev,nb_elev,NLIN,NCOL,filter,EMPTY)
+!
+! Routine effectuant le filtrage median de la vitesse radiale Doppler
+!
+! NLIN,NCOL : nombre delignes et de colonnes du tableau (en general 512 x 512)
+! DX,DY: demie-largeur de la fenetre de filtrage
+!   (2*DX+1)*(2*DY+1) donne le nombre total maximal de points dans la fenetre de filtrage
+! COEFMEDIAN=% du nomre de pixels non manquants necessaires pour
+!   le calcul de la mediane
+!
+!  Th. Montmerle (CNRM/GMAP) : fevrier 2007
+
+IMPLICIT NONE
+
+! Declarations
+!--------------
+INTEGER(KIND=JPIM), INTENT(IN) :: kbw,klw,i_elev,nb_elev
+INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
+REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
+REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
+CHARACTER(len=4), INTENT(IN)   :: cvar
+
+REAL(KIND=JPRB), PARAMETER :: ZVRMAX=200.
+INTEGER(KIND=JPIM), PARAMETER :: DX=2
+INTEGER(KIND=JPIM), PARAMETER :: DY=2
+INTEGER(KIND=JPIM), PARAMETER :: COEFMEDIAN=50
+REAL(KIND=JPRB)   ,ALLOCATABLE   :: PTAB_FILTRE(:,:)
+REAL(KIND=JPRB)   ,ALLOCATABLE   :: PTAB_LOC(:),PSORT_TAB_LOC(:)
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
+INTEGER(KIND=JPIM) ::  NELT,II,JJ,KI,KJ,KK,IMIN,IMAX,JMIN,JMAX
+INTEGER(KIND=JPIM) ::  ICOUNT,iobs,iw,ioff, iret
+!-----------------------------------------
+IF (LHOOK) CALL DR_HOOK('BATOR_FILTER_RADAR',0,ZHOOK_HANDLE)
+
+WRITE(NULOUT,*) '===>> MEDIAN FILTER'
+WRITE(NULOUT,*) '  Variable traitee:',cvar
+WRITE(NULOUT,*) '  Nb de pixels :',NLIN,'x',NCOL
+! nombre d elements du sous-tableau:
+NELT=(2*DX+1)*(2*DY+1)
+WRITE(NULOUT,*) '  Filtre median applique a ',NELT,' pixels'
+
+ALLOCATE(PTAB_FILTRE(NLIN,NCOL))
+ALLOCATE(NBWAG(NLIN,NCOL))
+NBWAG(:,:) = 0
+
+select case (cvar)
+case ('REFL')
+  ioff=0
+case ('DOPW')
+  ioff=1
+case default
+  iret=1
+end select
+
+DO JJ=1,NLIN
+   DO II=1,NCOL
+      iobs = II + (JJ-1)*NCOL
+      iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+      IF (ztwag(iw+ioff,4) /= RABSO) NBWAG(II,JJ)=1
+      PTAB_FILTRE(II,JJ)=ztwag(iw+ioff,4)
+   ENDDO
+ENDDO
+
+DO JJ=1,NLIN
+   JMIN=JJ-DY
+   JMAX=JJ+DY
+   IF (JMIN < 1) JMIN=1
+   IF (JMAX > NLIN) JMAX=NLIN
+   DO II=1,NCOL
+      IMIN=II-DX
+      IMAX=II+DX
+      IF (IMIN < 1) IMIN=1
+      IF (IMAX > NCOL) IMAX=NCOL
+
+      ICOUNT=0
+      DO KI=IMIN,IMAX
+        DO KJ=JMIN,JMAX
+          iobs = KI + (KJ-1)*NCOL
+          iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+          IF (ABS(ztwag(iw+ioff,4)) < ZVRMAX) ICOUNT=ICOUNT+1
+        ENDDO
+      ENDDO
+      IF (FLOAT(ICOUNT)*100. > (NELT*COEFMEDIAN)) THEN
+        ALLOCATE(PTAB_LOC(ICOUNT))
+        ALLOCATE(PSORT_TAB_LOC(ICOUNT))
+        KK=0
+        DO KI=IMIN,IMAX
+          DO KJ=JMIN,JMAX
+          iobs = KI + (KJ-1)*NCOL
+            iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+            IF (ABS(ztwag(iw+ioff,4)) < ZVRMAX) THEN
+              KK=KK+1
+              PTAB_LOC(KK) = ztwag(iw+ioff,4)
+            ENDIF
+          ENDDO
+        ENDDO
+
+        !* Classement des valeurs du tableau
+        PSORT_TAB_LOC = PTAB_LOC
+        DO KK=2,ICOUNT
+          DO KI=1,KK-1
+            IF (PSORT_TAB_LOC(KK) < PSORT_TAB_LOC(KI)) THEN
+               DO KJ=KK-1,KI,-1
+                 PSORT_TAB_LOC(KJ+1)=PSORT_TAB_LOC(KJ)
+               ENDDO
+               PSORT_TAB_LOC(KI)=PTAB_LOC(KK)
+            ENDIF
+          ENDDO
+        ENDDO
+
+        !* Median value
+        PTAB_FILTRE(II,JJ) = PSORT_TAB_LOC(ICOUNT/2+1)
+        DEALLOCATE(PTAB_LOC)
+        DEALLOCATE(PSORT_TAB_LOC)
+      ELSE
+        PTAB_FILTRE(II,JJ) = RABSO
+      ENDIF
+   ENDDO
+ENDDO
+
+DO JJ=1,NLIN
+   DO II=1,NCOL
+      iobs = II + (JJ-1)*NCOL
+      iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+      IF (PTAB_FILTRE(II,JJ) == RABSO) THEN
+        IF (NBWAG(II,JJ) == 1) ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
+      else
+        if (NBWAG(II,JJ) == 0) ztent(iobs,NCINLV) = ztent(iobs,NCINLV) + 1
+      ENDIF
+      ztwag(iw+ioff,4) = PTAB_FILTRE(II,JJ)
+   ENDDO
+ENDDO
+
+deallocate(NBWAG)
+
+IF (LHOOK) CALL DR_HOOK('BATOR_FILTER_RADAR',1,ZHOOK_HANDLE)
+
+RETURN
+END SUBROUTINE BATOR_FILTER_RADAR
+
+!=============================================================
+
+SUBROUTINE BATOR_RADAR_WIND_CLEANER(cvar,ztent,ztwag,kbw,klw,i_elev,nb_elev,NLIN,NCOL,filter,EMPTY)
 !#############################################################
 !
 ! Routine effectuant l'elimination des pixels mauvais 
@@ -16,10 +172,6 @@ SUBROUTINE RADAR_WIND_CLEANER(cvar,kobs,kw,i_elev,nb_elev,NLIN,NCOL,filter,EMPTY
 !  C. Faccani (CNRM/GMAP) : Mars 2007
 ! -------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-
 IMPLICIT NONE
 
 ! Declarations
@@ -32,8 +184,10 @@ END TYPE error
 TYPE(error), ALLOCATABLE    :: LINE(:)
 TYPE(error)                 :: TEMP
 
-INTEGER(KIND=JPIM), INTENT(IN) :: kobs,kw,i_elev,nb_elev
+INTEGER(KIND=JPIM), INTENT(IN) :: kbw,klw,i_elev,nb_elev
 INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
+REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
+REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
 INTEGER(KIND=JPIM)   :: DX, DY
 CHARACTER(len=4), INTENT(IN)   :: cvar
 LOGICAL :: filter        ! .TRUE. analyse des elevations  --> DX=DY=2, MEAN_VAL=5
@@ -46,11 +200,10 @@ REAL(KIND=JPRB) ::  MEAN_ERR , MEAN_VAL, THRESHOLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM),ALLOCATABLE   :: NBWAG(:,:)
 INTEGER(KIND=JPIM) ::  II,JJ,KI,KJ,KK
-INTEGER(KIND=JPIM) ::  iobs0,kw0
 INTEGER(KIND=JPIM) ::  ptab_obs_init, ptab_obs_final
-INTEGER(KIND=JPIM) ::  icount
+INTEGER(KIND=JPIM) ::  icount, iobs, iw, ioff
 !-----------------------------------------
-IF (LHOOK) CALL DR_HOOK('FILTER_RADAR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',0,ZHOOK_HANDLE)
 
 IF (filter) THEN
    WRITE(NULOUT,*)' '
@@ -64,7 +217,7 @@ ENDIF
 
 WRITE(NULOUT,*) '  Variable traitee:',cvar
 WRITE(NULOUT,*) '  Nb d elevations totales :',nb_elev,' Elevation #',i_elev
-WRITE(NULOUT,*) '  Nb de wagons traites:',kw
+!w WRITE(NULOUT,*) '  Nb de wagons traites:',kw
 WRITE(NULOUT,*) '  Nb de pixels :',NLIN,'x',NCOL
   !    write(NULOUT,*) "kobs:",kobs,"  kw:",kw
 
@@ -88,17 +241,17 @@ NBWAG(:,:) = 0
 
   write(NULOUT,*)' Cleaner. NLIN,NCOL: ',NLIN,NCOL
 
+IF (cvar /= 'DOPW') THEN
+  WRITE(NULOUT,*)"BATOR_RADAR_WIND_CLEANER: BAD ARGUMENT!!"
+  STOP
+endif
+
 DO JJ=1,NLIN
    DO II=1,NCOL
-      iobs0 = II + (JJ-1)*NCOL
-      kw0 = 2 * ((i_elev-1) + nb_elev * (iobs0-1)) + 1
-      IF (cvar == 'DOPW') THEN
-        PTAB(II,JJ) = ZWAGON((kw0+kw+1),4)
-      ELSE
-        WRITE(NULOUT,*)"FILTER_RADAR: BAD ARGUMENT!!"
-        STOP
-      ENDIF
-      IF (PTAB(II,JJ) /= RABSO) NBWAG(II,JJ)=1
+      iobs = II + (JJ-1)*NCOL
+      iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+      if(ztwag(iw+1,4) /= RABSO) NBWAG(II,JJ)=1
+      PTAB(II,JJ) = ztwag(iw+1,4)
    ENDDO
 ENDDO
 
@@ -269,14 +422,12 @@ IF ( filter ) THEN       ! elevation check
   icount =0
        DO JJ=1,NLIN
           DO II=1,NCOL
-             iobs0 = II + (JJ-1)*NCOL
-             kw0 = 2 * ((i_elev-1) + nb_elev * (iobs0-1)) + 1
-             IF (cvar == 'DOPW') THEN
-               ZWAGON((kw0+kw+1),4) = RABSO 
-               IF ( NBWAG(II,JJ) == 1) then
-                   ZENT(iobs0+kobs,NCINLV) = ZENT(iobs0+kobs,NCINLV) - 1
-                  icount = icount + 1
-               ENDIF
+             iobs = II + (JJ-1)*NCOL
+             iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+             ztwag((iw+1),4) = RABSO 
+             IF ( NBWAG(II,JJ) == 1) then
+                ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
+                icount = icount + 1
              ENDIF
           ENDDO
        ENDDO
@@ -288,20 +439,21 @@ ELSE            ! pixel check
    
   DO JJ=1,NLIN
    DO II=1,NCOL
-      iobs0 = II + (JJ-1)*NCOL
-      kw0 = 2 * ((i_elev-1) + nb_elev * (iobs0-1)) + 1
-      IF (cvar == 'DOPW') THEN
-        ZWAGON((kw0+kw+1),4) = PTAB(II,JJ)
-        IF (PTAB(II,JJ) == RABSO .AND. NBWAG(II,JJ) == 1) &  ! value changed to RABSO by cleaner
-          &  ZENT(iobs0+kobs,NCINLV) = ZENT(iobs0+kobs,NCINLV) - 1
-      ENDIF
+      iobs = II + (JJ-1)*NCOL
+      iw = 2 * ((i_elev-1) + nb_elev * (iobs-1)) + 1
+      ztwag((iw+1),4) = PTAB(II,JJ)
+      IF (PTAB(II,JJ) == RABSO .AND. NBWAG(II,JJ) == 1) &  ! value changed to RABSO by cleaner
+        &  ztent(iobs,NCINLV) = ztent(iobs,NCINLV) - 1
    ENDDO
   ENDDO
 
-WRITE(NULOUT,*) '  kw0', kw0, ' iops0 ', iobs0
+deallocate (NBWAG)
+!wWRITE(NULOUT,*) '  kw0', kw0, ' iops0 ', iobs0
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('FILTER_RADAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BATOR_RADAR_WIND_CLEANER',1,ZHOOK_HANDLE)
 
 RETURN
-END SUBROUTINE RADAR_WIND_CLEANER
+END SUBROUTINE BATOR_RADAR_WIND_CLEANER
+
+END MODULE BATOR_RADAR_MOD

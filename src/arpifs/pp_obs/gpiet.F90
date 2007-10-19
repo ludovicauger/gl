@@ -11,11 +11,11 @@ USE YOMPHY   , ONLY : LNEIGE
 
 #ifdef DOC
 
-!**** *GPIET*    Compute the virtual potential temperature on model levels
+!**** *GPIET*    Compute the isobaric equivalent temperature on model levels
 
 !      PURPOSE.
 !      --------
-!           Computes the virtual potential temperature on model levels
+!           Computes the isobaric equivalent temperature on model levels
 
 !**    INTERFACE.
 !      ----------
@@ -71,8 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!*       1.COMPUTE VIRTUAL POTENTIAL TEMPERATURE ON MODEL LEVELS
-!          --------------------------------------------------------
+!*       1.COMPUTE ISOBARIC EQUIVALENT POT TEMPERATURE ON MODEL LEVELS
+!          -----------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPIET',0,ZHOOK_HANDLE)
 ZUSRATM=1.0_JPRB/RATM

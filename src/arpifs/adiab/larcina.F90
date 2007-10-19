@@ -16,7 +16,7 @@ SUBROUTINE LARCINA( &
  & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,PWF0,PWFSM,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,KDEP,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
@@ -151,7 +151,6 @@ SUBROUTINE LARCINA( &
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
-!          PVINTDS - Vertical interpolation distances for spline.
 !          PVDERW  - weights to compute vertical derivatives necessary for
 !                    Hermite cubic vertical interpolation.
 !          PHVW    - Hermite vertical cubic interpolation weights.
@@ -287,6 +286,7 @@ SUBROUTINE LARCINA( &
 !        Modified 05-01-11 by C. Temperton: streamlining.
 !        F. Vana   2004-Nov: new arguments PVINTDS for (E)LASCAW
 !        F. Vana 08-Jan-2007 new argument KDEP for LAM adjoint
+!        F. Vana 28-Aug-2007 cleaning of PVINTDS for (E)LASCAW
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -370,7 +370,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,KFLEV,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,KFLEV,4*KHVI) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,KFLEV)
@@ -456,7 +455,7 @@ IF (LDPLANE) THEN
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&
-   & KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PVDERW,PHVW,KDEP,&
+   & KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW,KDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -475,7 +474,7 @@ ELSE
    & PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,&
    & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
    & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&
-   & KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PVDERW,PHVW)  
+   & KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW)  
 
 ENDIF
 

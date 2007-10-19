@@ -86,6 +86,7 @@ subroutine congrad (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher     17-Mar-2004 Optimizations (OpenMP and loop unrolling)
 !        M.Fisher     04-Mar-2005 Added L_CHECK_GRADIENT
+!       R. El Khatib  19-Sep-2007 Add a missing PARALLEL directive for OMP
 !
 !-----------------------------------------------------------------------
 
@@ -432,11 +433,11 @@ Lanczos_loop : DO
     if (ld_info_convergence) then
       CALL GSTATS(1233,0)
 !     YD_PX%data = 0.0
-!$OMP DO SCHEDULE(STATIC) PRIVATE(ji)
+!$OMP PARALLEL DO SCHEDULE(STATIC) PRIVATE(ji)
       do ji=1,YD_PX%nsizel
         YD_PX%data(ji) = 0.0
       enddo
-!$OMP END DO
+!$OMP END PARALLEL  DO
       CALL GSTATS(1233,1)
       CALL GSTATS(1231,0)
 !$OMP PARALLEL PRIVATE(j,ji) IF(L_OPENMP_CV)

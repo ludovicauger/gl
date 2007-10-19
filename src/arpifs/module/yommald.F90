@@ -8,7 +8,9 @@ SAVE
 
 !     ------------------------------------------------------------
 
-! XMALD
+! Variables for mass corrector in ALADIN.
+
+! * XMALD:  imposed dry air mass for mass corrector in ALADIN
 
 REAL(KIND=JPRB) :: XMALD 
 

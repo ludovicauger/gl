@@ -11,9 +11,9 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
  & SIPR     ,SITR     ,SITIME   ,TDT      ,&
- & VNORM    ,LSIDG    ,LIMPF    
+ & VNORM    ,LSIDG    ,LIMPF    ,NDLNPR
 USE YOMCT0   , ONLY : LSITRIC
-USE YOMCST   , ONLY : RD       
+USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
 USE YOMJG    , ONLY : SIBI
 
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
@@ -88,12 +88,16 @@ REAL(KIND=JPRB) :: ZALPH(JPLL,NFLEVG),ZRTGR(JPLL,NFLEVG)
 REAL(KIND=JPRB) :: ZWORK(2*NFLEVG)
 REAL(KIND=JPRB) :: ZWO(NFLEVG+1),ZA(NFLEVG,NFLEVG),ZFR(NFLEVG)
 REAL(KIND=JPRB) :: ZFI(NFLEVG),ZMO(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZFN(NFLEVG)
+REAL(KIND=JPRB) :: ZIN(NFLEVG,NFLEVG),ZOU(NFLEVG,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IWO(NFLEVG+1)
 INTEGER(KIND=JPIM) :: IER, ISIGN, JL1, JL2, JLEV, JLON, J
 
 REAL(KIND=JPRB) :: ZDET, ZEPS, ZSUM, ZTES
 REAL(KIND=JPRB) :: ZDIAG_AVG
+
+LOGICAL :: LLNH_NOC1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -105,6 +109,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gppreh.intfb.h"
 #include "gpxyb.intfb.h"
 #include "scordo.intfb.h"
+#include "si_cccor.intfb.h"
 #include "sunhbmat.intfb.h"
 #include "sunhheg.intfb.h"
 
@@ -155,7 +160,42 @@ IF (LDEB) THEN
   SITIME=-1.0_JPRB
 
   IF (LSITRIC) CALL ABOR1(' SUNHSI: LSITRIC=T not coded in NH model')
-  IF (LIMPF) CALL ABOR1(' SUNHSI: LIMPF=T not coded in NH model')
+
+  ! * Case where the C1 constraint is not matched.
+  LLNH_NOC1=.NOT.(NDLNPR == 1)
+  IF (LLNH_NOC1) THEN
+
+    ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
+    DO JLEV=1,NFLEVG
+      DO JLON=1,NFLEVG
+        ZIN(JLON,JLEV)=1.0_JPRB-MIN(ABS(REAL(JLON-JLEV,JPRB)),1.0_JPRB)
+        ZIN(JLON,JLEV)=ZIN(JLON,JLEV)*RCVD/(RD*RCPD*SITR)
+      ENDDO
+    ENDDO
+    CALL SI_CCCOR(1,NFLEVG,NFLEVG,ZIN,ZOU)
+
+    !! WRITE(KULOUT,'(A)') ''
+    !! WRITE(KULOUT,'(A)') ' SUNHSI: Content of COR:'
+    !! DO JLEV=1,NFLEVG
+    !!   DO JLON=1,NFLEVG
+    !!     WRITE(KULOUT,'(A,I3,A,I3,A,E10.4)') &
+    !!      & ' COR(',JLON,',',JLEV,') = ',ZOU(JLON,JLEV)
+    !!   ENDDO
+    !!   WRITE(KULOUT,'(A)') ''
+    !! ENDDO
+
+    ! * Compute the eigenvalues of COR.
+    CALL EIGSOL(NFLEVG,NFLEVG,ZOU,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
+
+    DO JLEV=1,NFLEVG
+      ZFN(JLEV)=SQRT(ZFR(JLEV)*ZFR(JLEV)+ZFI(JLEV)*ZFI(JLEV))
+    ENDDO
+
+    WRITE(KULOUT,'(A)') ''
+    WRITE(KULOUT,'(A,E10.4)') ' SUNHSI: Highest eigenvalue module of COR:', &
+     & MAXVAL(ZFN)
+
+  ENDIF
 
 ENDIF
 

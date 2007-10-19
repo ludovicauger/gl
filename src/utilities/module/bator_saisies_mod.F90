@@ -1,3 +1,9 @@
+MODULE BATOR_SAISIES_MOD
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE BATOR_MODULE
+
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
@@ -10,6 +16,8 @@
 !     bator_saisielnloc, bator_saisielnlocw
 !=============================================================
 
+CONTAINS
+
 SUBROUTINE bator_saisieloco
 
 !-------------------------------------------------------------
@@ -21,9 +29,6 @@ SUBROUTINE bator_saisieloco
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 USE YOMCOCTP, ONLY : NGTHRB, NSYNOP, NAIREP, NSATOB, &
  & NDRIBU, NTEMP, NPILOT, NSATEM, NSTB87, NTYPHO, NSCATT, &
  & NLIMB, NGPSRO
@@ -60,6 +65,7 @@ boucle_obs : do jobs=1,INBOBS
   elseif (iotp == NSATEM ) then
     ZDATALOC(jobs,8) = ZENTSUP(jobs,1) ! sensor
     if (CLSID(jobs)(6:8) == '784') ZDATALOC(jobs,8) = 11
+    if (CLSID(jobs)(6:8) == '004' .and. nint(ZENT(jobs,NCIOCH)) == 160210) ZDATALOC(jobs,8) = 16
     ZDATALOC(jobs,3) = itypspe     ! code producteur
   elseif ( icodmes == NTYPHO) then     ! (paob)
     ZDATALOC(jobs,3) = itypspe     ! code producteur
@@ -85,9 +91,7 @@ SUBROUTINE bator_saisieddr(KTNBDATA)
 !  arguments
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
+USE BATOR_IMPR_MOD
 USE YOMCOCTP, ONLY : NSYNOP, NAIREP, NSATOB, NDRIBU,  NTEMP, NPILOT, &
  & NSATEM,  NPAOB, NSCATT, NSRSCD, NATSCD, NSHSCD, NABSCD, NSHRED,   &
  & NATSHS, NSYRCD, NAIRCD, NAMDAR, NACARS, NSTBCD, NSTB86, NDRBCD,   &
@@ -310,9 +314,6 @@ SUBROUTINE bator_saisielndiap(kobs,kotp,kcodmes,klndiap)
 !  arguments
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
 USE YOMCOCTP, ONLY : NSYNOP, NTEMP
 USE YOMVNMB, ONLY : NVNUMB
 implicit none
@@ -337,8 +338,8 @@ klndiap(:) = 0
 ! - I.2.2.8 -  gestion liste noire
 !.................................
 
-if ( INBLNDIAP(kotp) > 0 ) then
-  do jst=1,sum(INBLNDIAP(:))
+if ( NBLNDIAP(kotp) > 0 ) then
+  do jst=1,sum(NBLNDIAP(:))
     select case (kcodmes)
     case (14)    ; icmd=11    ! anciennes LN   SYNOP=11 ou 14
     case (24)    ; icmd=21    ! anciennes LN   SHIP =21 ou 24
@@ -392,10 +393,7 @@ SUBROUTINE bator_saisielndiapw(klndiap,kw,klndiapw)
 
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
-USE BATOR_MODULE
 
 implicit none
 
@@ -430,7 +428,7 @@ END SUBROUTINE bator_saisielndiapw
 
 !=====================================================================
 
-SUBROUTINE bator_saisielnloc(kotp,kcodmes,kcsid,kprod,ktlnloc)
+SUBROUTINE bator_saisielnloc(kaction,kotp,kcodmes,kcsid,kprod,ktlnloc)
 
 !-------------------------------------------------------------
 !  D. Puech   CNRM/GMAP/AAD    11/2001
@@ -441,14 +439,10 @@ SUBROUTINE bator_saisielnloc(kotp,kcodmes,kcsid,kprod,ktlnloc)
 !    ktlnloc(:) numero ligne correspondant a l'obs
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(NBLLOC) 
-INTEGER(KIND=JPIM), INTENT(IN) :: kotp, kcodmes, kprod
+INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(NBLOCMAX) 
+INTEGER(KIND=JPIM), INTENT(IN) :: kaction, kotp, kcodmes, kprod
 CHARACTER (LEN = 8), INTENT(IN) :: kcsid
 
 INTEGER(KIND=JPIM) :: jst,il
@@ -457,8 +451,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOC',0,ZHOOK_HANDLE)
 ktlnloc(:)=0
 il=1
-if ( INBLNLOC > 0 ) then
-  blln : do jst=1,INBLNLOC
+if ( NBLNLOC(kaction+2)  > 0 ) then
+  blln : do jst=1,sum(NBLNLOC)
     if (LN_LOC(jst)%iotp == kotp) then
       if ((LN_LOC(jst)%icodmes == 0).or.(LN_LOC(jst)%icodmes == kcodmes)) then
         if ((LN_LOC(jst)%cident == '').or.(adjustl(LN_LOC(jst)%cident) == adjustl(kcsid))) then
@@ -496,16 +490,13 @@ SUBROUTINE bator_saisielnlocw(ktlnloc,kvnm,kobs,vppp,klnlocw)
 !     klnpos
 !-------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDB
-USE BATOR_MODULE
 
 implicit none
 
 INTEGER(KIND=JPIM), INTENT(OUT) :: klnlocw
 REAL(KIND=JPRB), INTENT(IN) :: vppp
-INTEGER(KIND=JPIM), INTENT(IN) :: ktlnloc(NBLLOC), kvnm, kobs
+INTEGER(KIND=JPIM), INTENT(IN) :: ktlnloc(NBLOCMAX), kvnm, kobs
 INTEGER(KIND=JPIM) :: j, iln, ilnpos, inb, jl, ilnw
 REAL(KIND=JPRB) :: zlat, zlon
 LOGICAL, SAVE :: print=.true.
@@ -515,7 +506,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',0,ZHOOK_HANDLE)
 klnlocw=-999
-do jl=1,NBLLOC
+do jl=1,NBLOCMAX
   if (ktlnloc(jl) == 0) then
     if(LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOCW',1,ZHOOK_HANDLE)
     RETURN
@@ -624,36 +615,43 @@ SUBROUTINE bator_saisieradsta
 !  D. Puech   CNRM/GMAP/AAD    11/2004
 !--------------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE BATOR_MODULE
-
-INTEGER(KIND=JPIM) :: ival
+implicit none
+INTEGER(KIND=JPIM) :: ival, j, jj, ind, ios
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',0,ZHOOK_HANDLE)
 
-open (NULOBI,FILE='radar_station',FORM='FORMATTED',STATUS='OLD',ERR=901)
-read (NULOBI,*,ERR=902) ival,ival
-j=1
-100 continue
-  read (NULOBI,*,ERR=902,END=200)                                   &
-    TREF_RADAR(j)%ident, TREF_RADAR(j)%type, TREF_RADAR(j)%lat,     &
-    TREF_RADAR(j)%lon,  TREF_RADAR(j)%stalt, TREF_RADAR(j)%antenht, &
-    TREF_RADAR(j)%beamwidth, TREF_RADAR(j)%frequency
-  j=j+1
-  go to 100
-200 continue
-close(NULOBI)
-JPXRADS=j-1
+open (NULOBI,FILE='radar_station',FORM='FORMATTED',STATUS='OLD',IOSTAT=ios)
+if (ios == 0) then
+  read (NULOBI,*,ERR=902) ival,ival
+  JPXRADS=JPXRADS+1
+  100 continue
+    read (NULOBI,*,ERR=902,END=200)                          &
+      TREF_RADAR(JPXRADS)%ident,TREF_RADAR(JPXRADS)%type,    &
+      TREF_RADAR(JPXRADS)%lat,TREF_RADAR(JPXRADS)%lon,       &
+      TREF_RADAR(JPXRADS)%stalt,TREF_RADAR(JPXRADS)%antenht, &
+      TREF_RADAR(JPXRADS)%beamwidth, TREF_RADAR(JPXRADS)%frequency
+    JPXRADS=JPXRADS+1
+    go to 100
+  200 continue
+  close(NULOBI)
+  JPXRADS=JPXRADS-1
+else
+  write(NULOUT,'(''bator_saisieradsta : pas de fichier radar_station '')')
+endif
+
+! gestion de l'unicité 
+ind=1 
+do j=2,JPXRADS
+  do jj=1,ind
+    if (int(TREF_RADAR(j)%ident) == int(TREF_RADAR(jj)%ident)) cycle
+  enddo    
+  ind=ind+1
+  TREF_RADAR(ind) = TREF_RADAR(jj)
+enddo
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIERADSTA',1,ZHOOK_HANDLE)
 RETURN
-
-!---------- Gestion des erreurs -------------------------------
-901  continue
-write(NULOUT,'(''bator_saisieradsta : erreur ouverture radar_station '')')
-STOP 1
 
 902  continue
 write(NULOUT,*) 'bator_saisieradsta : erreur lecture radar_station '
@@ -661,4 +659,7 @@ STOP 1
 
 END SUBROUTINE bator_saisieradsta
 
+!===============================================================================
+
+END MODULE BATOR_SAISIES_MOD
 !===============================================================================

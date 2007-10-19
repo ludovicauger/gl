@@ -104,9 +104,9 @@ VIEWS=\
 	obsort_hdr \
 	obsort_hdr2body \
 	obsort_index \
-	obsort_radar.sql \
-	obsort_radar_body.sql \
-	obsort_radar_station.sql \
+	obsort_radar \
+	obsort_radar_body \
+	obsort_radar_station \
 	obsort_reo3 \
 	obsort_rtovs \
 	obsort_rtovs_body \
@@ -162,7 +162,7 @@ VIEWS=\
 	sathdr_screen_atovs \
 	sathdr_screen_rtovs \
 	sathdr_screen_ssmi \
-        sathdr_screen_satob \
+	sathdr_screen_satob \
 	satmlev_screen_rtovs \
 	satmlev_screen_ssmi \
 	screen_robhdr_1 \
@@ -198,22 +198,22 @@ VIEWS=\
 	prtdpst_robody \
 	matchup_rtovs_pred \
 	caifc1 \
-        camelo_robhdr \
-        camelo_robody \
-        canaco_robhdr \
-        canaco_robody \
-        cancer_robhdr \
-        cancer_robody \
-        cantik_robhdr \
-        cantik_robody \
-        carcfo \
-        castor \
-        caviso_robhdr \
-        caviso_robody \
-        cavodk_robhdr \
-        cavodk_robody \
-        hop_canari_robhdr \
-        hop_canari_robody \
+	camelo_robhdr \
+	camelo_robody \
+	canaco_robhdr \
+	canaco_robody \
+	cancer_robhdr \
+	cancer_robody \
+	cantik_robhdr \
+	cantik_robody \
+	carcfo \
+	castor \
+	caviso_robhdr \
+	caviso_robody \
+	cavodk_robhdr \
+	cavodk_robody \
+	hop_canari_robhdr \
+	hop_canari_robody \
 	mobhdrca_obsort \
 	obsortca_body \
 	obsortca_errstat \
@@ -224,5 +224,15 @@ VIEWS=\
 	robhdrca_obsort \
 	satbody_radar \
 	sathdr_radar \
-	obsort_hdr2radar_body
+	obsort_hdr2radar_body \
+	new_thinn_robody_9 \
+	new_thinn_robhdr_9 \
+	post_thinn_robhdr_9 \
+	post_thinn_robody_9 \
+	pre_thinn_robhdr_9 \
+	pre_thinn_robody_9 \
+	new_thinn_robhdr_10 \
+	new_thinn_robody_10 \
+	pre_thinn_robody_10 \
+	pre_thinn_robhdr_10
 

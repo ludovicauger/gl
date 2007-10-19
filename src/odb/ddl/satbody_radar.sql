@@ -12,6 +12,7 @@ CREATE VIEW satbody_radar AS
          flgdyn,           // r/o; MUST BECOME FIRS
          distance,        // r/o 
          elevation,     // r/o 
+         q[1]           UPDATED, //
     FROM timeslot_index, index, hdr, sat, radar, radar_body
    WHERE (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
      AND kset = $kset

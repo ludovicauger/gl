@@ -391,6 +391,8 @@ ZEXPL = 1.- PIMPL
 ZRVORD= XRV / XRD
 !
 ILENCH=10   !! provisory
+! initialisation of ZLMO (cf bug Hirlam)
+ZLMO=0.
 !
 !        1.2 division of the time step to treat the first timestep in 
 !            case of cold start

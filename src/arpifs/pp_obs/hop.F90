@@ -130,7 +130,7 @@ USE YOMCOSJO , ONLY : LQSCATT  ,NOTVAR
 USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,&
  & NSSMI    ,NGTHRB   ,&
  & NSCATT   ,NSYNOP   ,NDRIBU   ,NPAOB    ,&
- & NSTRO3   ,NSATEM   ,NLIMB
+ & NSTRO3   ,NSATEM   ,NLIMB, NRADAR
 USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,NMDI     ,RDEGREES
 USE YOMCT0B  , ONLY : LECMWF
@@ -202,7 +202,7 @@ REAL(KIND=JPRB), DIMENSION(KDLEN,NFLEVG,KHORIZ) ::&
 !   ZLS5    :   Land/sea
 !   ZCI5    :   Sea-ice fraction
 !   ZAL5    :   Albedo
-REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5,ZSST5
+REAL(KIND=JPRB), DIMENSION(KDLEN) :: ZT05,ZTSTAR5,ZTS5,ZOROG5,ZLS5,ZCI5,ZAL5,ZSST5,ZTCLS5,ZHUCLS5
 
 !   ZT05_2D    :   Surface temperature (see CTSTAR)
 !   ZTSTAR5_2D :   Surface temperature (see CTSTAR)
@@ -278,6 +278,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZOMF(:,:)
 !   ZORDIF  : Difference (orography model) minus (orography observation)
 REAL(KIND=JPRB), ALLOCATABLE :: ZORDIF(:)
 REAL(KIND=JPRB)              :: ZOBALT
+REAL(KIND=JPRB)              :: ZRHMIN, ZRHMAX
+REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG,KHORIZ) :: ZPRH,ZPES
 
 !   ZUV  : U and V on model or RTTOV pressure levels
 !   ZW   : Weights used for mean layer winds
@@ -509,7 +511,7 @@ IF(LL_SFC_OP) CALL PREINTS(KDLEN,ILEN,KSET,&
  & ZSN5,ZSLM5,ZZ05,&
  & ZES5,ZCPTGZ5,ZWET5,ZQS5,ZCPTS5,ZAPHI5,&
  & ZRI5,ZBN5,ZBM5,ZBH5,&
- & ZLNPR5,ZALPH5)
+ & ZLNPR5,ZALPH5,ZTCLS5,ZHUCLS5)
 
 !       fill in the TSCVX5 arrays (contains the TS at observation points)
 IF (.NOT.LSCREEN) THEN
@@ -795,6 +797,35 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
      & CLV(JVNM) == 'Z'  .OR. CLV(JVNM) == 'DZ' .OR. CLV(JVNM) == 'TO3'.OR.&
      & CLV(JVNM) == 'CLW'.OR. CLV(JVNM) == 'CIW'.OR. CLV(JVNM) == 'CC' ) THEN
 
+! fill 1D-arrays with GOM_2D in radar case for relative humidity
+    IF (CLV(JVNM) == 'H' .AND. IOBSTYPE == NRADAR .AND. KHORIZ > 1 ) THEN
+     ZOROG5(:) = ZOROG5_2D(:,1)
+     ZPRESH5(:,:) = ZPRESH5_2D(:,:,1)
+     ZPRESF5(:,:) = ZPRESF5_2D(:,:,1)
+     ZGEOPH5(:,:) = ZGEOPH5_2D(:,:,1)
+     ZGEOPF5(:,:) = ZGEOPF5_2D(:,:,1)
+     ZPXP5(:,:,:) = ZPXP5_2D(:,:,:,1)
+     ZPXPD5(:,:,:) = ZPXPD5_2D(:,:,:,1)
+     ZPXZ5(:,:,:) = ZPXZ5_2D(:,:,:,1)
+     ZPXZD5(:,:,:) = ZPXZD5_2D(:,:,:,1)
+     ZUF5(:,:) = ZUF5_2D(:,:,1)
+     ZVF5(:,:) = ZVF5_2D(:,:,1)
+     ZTF5(:,:) = ZTF5_2D(:,:,1)
+     ZQF5(:,:) = ZQF5_2D(:,:,1)
+     ZO3F5(:,:) = ZO3F5_2D(:,:,1)
+     ZCLWF5(:,:) = ZCLWF5_2D(:,:,1)
+     ZCIWF5(:,:) = ZCIWF5_2D(:,:,1)
+     ZCCF5(:,:) = ZCCF5_2D(:,:,1)
+     ZTSTAR5(:) = ZTSTAR5_2D(:,1)
+     ZT05(:) = ZT05_2D(:,1)
+     ZDELP5(:,:) =  ZDELP5_2D(:,:,1)
+     ZRDELP5(:,:) = ZRDELP5_2D(:,:,1)
+     ZLNPR5(:,:) = ZLNPR5_2D(:,:,1)
+     ZALPH5(:,:) = ZALPH5_2D(:,:,1)
+     ZRTGR5(:,:) = ZRTGR5_2D(:,:,1)
+   ENDIF
+! end of filling the 1D arrays fields to compute fg of relative humidity
+
     IF (.NOT.LLAPACH) THEN
       CALL PPOBSA(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),IOBSTYPE,ICOUNT,ZVPOBS,ZOROG5,&
        & ZPRESH5,ZPRESF5,ZPXP5,ZPXPD5,ZUF5,ZVF5,ZTF5,ZQF5,ZO3F5,&
@@ -834,7 +865,7 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       CALL PPOBSAC(KDLEN,ILEN,IMXCOUNT,CLV(JVNM),ZINTH,KSET,IOBSTYPE,ICOUNT,ZZ0SCAT,&
        & ZOROGOB,ZOROG5,ZPRESH5,ZPRESF5,ZGEOPH5,ZGEOPF5,&
        & ZCP5,ZRF5,ZUF5,ZVF5,ZTF5,ZQF5,&
-       & ZTS5,ZSST5,ZWS5,ZVEG5,ZSN5,ZSLM5,ZZ05,IDF,ZXPP)
+       & ZTS5,ZSST5,ZWS5,ZVEG5,ZSN5,ZSLM5,ZZ05,IDF,ZXPP,ZTCLS5,ZHUCLS5)
     ENDIF
 
 !*          4.5.2.2 Surface operators CANARI

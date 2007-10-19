@@ -87,7 +87,7 @@ if (len(cdretr) >= 4) then
       if (icdt == 0) then
         cltable = '@radar_station'
       ELSE
-	cltable = '@radar'
+        cltable = '@radar'
       ENDIF
     else if (iobt == NLIMB) then
       cltable = '@limb'
@@ -243,8 +243,8 @@ case ('@ERRSTAT')
   NROWS_ROBODY = 0
   NCOLS_ROBODY = 0
 
-case ('@REO3_BODY')
-  cltable = '@reo3_body'
+case ('@ATOVS_BODY')
+  cltable = '@atovs_body'
   if (llput) then
     iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
   endif
@@ -257,6 +257,18 @@ case ('@REO3_BODY')
 
 case ('@RADAR_BODY')
   cltable = '@radar_body'
+  if (llput) then
+    iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
+  endif
+  if (associated(ROBODY)) then
+    deallocate(ROBODY)
+    nullify(ROBODY)
+  endif
+  NROWS_ROBODY = 0
+  NCOLS_ROBODY = 0
+
+case ('@REO3_BODY')
+  cltable = '@reo3_body'
   if (llput) then
     iret = ODB_put(ihandle, cltable, ROBODY, inrow, poolno=ipool)
   endif
@@ -303,6 +315,7 @@ if (llput) then
   if (LLECMA .or. LLCCMA) then
     if (cltable == '@atovs') then
       CALL rlinks('atovs_pred', MLNK_ATOVS2ATOVS_PRED, SATHDR)
+      CALL rlinks('atovs_body', MLNK_ATOVS2ATOVS_BODY, SATHDR)
     else if (cltable == '@satob') then
       continue
     else if (cltable == '@limb') then

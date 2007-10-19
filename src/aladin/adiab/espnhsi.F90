@@ -12,11 +12,27 @@ SUBROUTINE ESPNHSI(&
 !    * use of RLEPINM instead of RLAPIN.
 !    * for geometries with significant variations of the mapping factor M,
 !      use the ALADIN designed option LESIDG instead of LSIDG.
+!    * LIMPF not coded in ALADIN for the time being.
 
 !     Purpose.
 !     --------
-!       Compute the celebrated spectral part of the equations:
-!        semi-implicit correction for NH model
+
+!     Semi-implicit scheme in the NH model with (Qcha, dver or d4) as
+!     NH prognostic variables, in ALADIN.
+
+!     When the constraint C1 is matched, I_NITERHELM=0; if not matched
+!     I_NITERHELM>0.
+!     The predictor has dver(t+dt) (or d4(t+dt)), D'(t+dt), zeta'(t+dt),
+!     Qcha(t+dt), T(t+dt), log(prehyds)(t+dt) as unknown.
+!     The corrector steps (JITER>0) work in an incremental manner,
+!     the unknowns are (delta X) = X(jiter) - X(iter=0), where
+!     X=dver(t+dt), D'(t+dt), etc...
+!     The incremental method makes the calculation of the RHS simpler
+!     in the corrector steps; this is equivalent to replace:
+!      * zeta_star by 0.
+!      * Dcha_star_star by 0.
+!      * Dprim_star_star by
+!        beta**2 (Delta t)**2 vnabla'**2 * C**2 * COR * Mbar**2 D'(t+dt,jiter-1)
 
 !**   Interface.
 !     ----------
@@ -56,6 +72,9 @@ SUBROUTINE ESPNHSI(&
 !     Modifications.
 !     --------------
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
+!        K. Yessad Aug-2007: update comments and LIMPF markers according
+!            to what is done in SPNHSI.
+!        K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
 
 !     ------------------------------------------------------------------
 
@@ -68,8 +87,8 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LSITRIC
 USE YOMDYN   , ONLY : SIMO     ,SIMI     ,SIFACI   ,&
  & SITR     ,SITRA    ,SIVP     ,&
- & TDT      ,BETADT   ,VESL     ,XIDT     ,&
- & LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF
+ & TDT      ,BETADT   ,VESL     ,XIDT     ,NITERHELM,&
+ & LIMPF    ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF   ,NDLNPR
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : RLEPDIM  ,NPME     ,MVALUE
 USE YOMGEM   , ONLY : RSTRET
@@ -99,6 +118,12 @@ REAL(KIND=JPRB) :: ZZSPSPG(KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPSPDG(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZZSPSVDG(NFLEVG,KSTA:KEND)
 
+REAL(KIND=JPRB),ALLOCATABLE :: ZZSPGDIVG(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZZSPDIV0G(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZZSPGDIV0G(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZZSPVOR0G(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: ZZSPSVD0G(:,:)
+
 REAL(KIND=JPRB) :: ZSDIV(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZST(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSP(KSTA:KEND)
@@ -113,10 +138,12 @@ REAL(KIND=JPRB) :: ZSRHS2(NFLEVG,KSTA:KEND)
 REAL(KIND=JPRB) :: ZSNHP(NFLEVG,KSTA:KEND)
 
 INTEGER(KIND=JPIM) :: IM, IN, IOFF, ISP, ISPCOL, JLEV, JSP
+INTEGER(KIND=JPIM) :: I_NITERHELM,JITER
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2, ZRRT, ZCC, ZBTCM, ZBTCMH
                                                                                 
 LOGICAL :: LL3D,LLDOSI,LLDOVERFLT,LLESIDG
+LOGICAL :: LLNH_NOC1
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -129,6 +156,7 @@ END INTERFACE
 
 #include "abor1.intfb.h"
 #include "seve.intfb.h"
+#include "si_cccor.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
 #include "siptp.intfb.h"
@@ -145,6 +173,14 @@ LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 401 &
 LLDOSI=LL3D.AND.(CDCONF == 'A'.OR.CDCONF == 'I'.OR.&
  & CDCONF == 'S' .OR. CDCONF == 'T')
 LLDOVERFLT=LL3D.AND.LVERFLT.AND.CDCONF == 'A'
+
+! * Case where the C1 constraint is not matched.
+LLNH_NOC1=.NOT.(NDLNPR == 1)
+IF (LLNH_NOC1) THEN
+  I_NITERHELM=NITERHELM
+ELSE
+  I_NITERHELM=0
+ENDIF
 
 ! future LESIDG: like LSIDG but for ALADIN in the case where:
 !  - large domain where the variations of the mapping factor M are large.
@@ -201,222 +237,337 @@ IF (LLDOSI) THEN
   ZBTCM=  ZBDT*ZBDT*RD*SITR*ZCC*RSTRET*RSTRET
   ZBTCMH= ZBTCM*RG*RG*ZRRT*ZRRT
 
+  IF (I_NITERHELM > 0) THEN
+    ALLOCATE(ZZSPGDIVG(1:NFLEVG,KSTA:KEND))
+    ALLOCATE(ZZSPDIV0G(1:NFLEVG,KSTA:KEND))
+    ALLOCATE(ZZSPGDIV0G(1:NFLEVG,KSTA:KEND))
+    ALLOCATE(ZZSPVOR0G(1:NFLEVG,KSTA:KEND))
+    ALLOCATE(ZZSPSVD0G(1:NFLEVG,KSTA:KEND))
+  ENDIF
+
   !*        2.2  Set up helper arrays for implicit Coriolis case.
 
   ! IF (LIMPF) THEN
-  !   LIMPF not coded in the NH model.
+  !   LIMPF not coded for ALADIN-NH.
   ! ENDIF
 
-  !*        2.3  Computes right-hand side of Helmholtz equation.
+  DO JITER=0,I_NITERHELM
 
-  ! * Provides:
-  !   a/ - [ gamma [SITR Qcha_rhs - T_rhs] - (Rd SITR)/(SIPR) logprehyd_rhs ]
-  !      in array ZSDIV.
-  !   b/ (g TRSI)/(H TARSI) LLstar Qcha_rhs in array ZSVED.
-  CALL SIDD(1,NFLEVG,ZSDIV,ZSVED,ZZSPSPDG,ZZSPTG,ZZSPSPG,ISPCOL)
+    !*        2.3  Computes right-hand side of Helmholtz equation.
 
-  ! * Provides Dprim_star_star in ZSDIV.
-  DO JLEV=1,NFLEVG
+    IF (JITER == 0) THEN
+
+      ! * Provides:
+      !   a/ - [ gamma [SITR Qcha_rhs - T_rhs] - (Rd SITR)/(SIPR) logprehyd_rhs ]
+      !      in array ZSDIV.
+      !   b/ (g TRSI)/(H TARSI) LLstar Qcha_rhs in array ZSVED.
+      CALL SIDD(1,NFLEVG,ZSDIV,ZSVED,ZZSPSPDG,ZZSPTG,ZZSPSPG,ISPCOL)
+
+      ! * Provides Dprim_star_star in ZSDIV.
+      DO JLEV=1,NFLEVG
 !cdir nodep
-    DO JSP=KSTA,KEND
-      IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
-      ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
-    ENDDO
-  ENDDO
-
-  ! * Provides Dprim_star_star in ZR1D.
-  !   and Dcha_star_star in ZR2D.
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZR2D(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)-ZBDT*ZSVED(JLEV,JSP)
-      ZR1D(JLEV,JSP)=ZSDIV(JLEV,JSP)
-    ENDDO
-  ENDDO
-
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Multiply ZR1D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
-    !  then divide it by RSTRET**2.
-  ENDIF
-
-  ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
-  !   in ZSRHS.
-  CALL SEVE(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
-
-  ! * Provides "Tau Dprim_star_star" (mult by a constant coefficient) in ZST.
-  CALL SITNU(1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
-
-  ! * Provides "LLstar Tau Dprim_star_star" (mult by a constant coefficient)
-  !   in ZWORK.
-  CALL SEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
-  DO JLEV=1,NFLEVG
-!cdir nodep
-    DO JSP=KSTA,KEND
-      ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)*RCVD*ZRRT
-    ENDDO
-  ENDDO
-
-  ! * Provides
-  !   "[I - beta**2 (Delta t)**2 C**2 Mbar**2 vnabla'**2] Dcha_star_star"
-  !   in ZSVED.
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! First compute ZR3D=ZR2D*RLEPDIM.
-    ! Multiply ZR3D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
-    !  put the result in a separate array ZR4D.
-    ! Compute ZSVED using ZR2D and ZR4D:
-    !  ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
-  ELSE
-    DO JLEV=1,NFLEVG
-!cdir nodep
-      DO JSP=KSTA,KEND
-        IN=NVALUE(JSP+IOFF)
-        IM=MVALUE(JSP+IOFF)
-        ISP=NPME(IM)+IN
-        ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)*(1.0_JPRB-ZBTCM*RLEPDIM(ISP))
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSDIV(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)-ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        ENDDO
       ENDDO
-    ENDDO
-  ENDIF
 
-  ! * Provides "SIFAC * RHS of the Helmholtz eqn" in ZSRHS2.
-  DO JLEV=1,NFLEVG
+    ELSE
+
+      ! * Compute C**2 * COR * Mbar**2 D'(t+dt,jiter-1)
+      CALL SI_CCCOR(1,NFLEVG,ISPCOL,ZZSPGDIVG,ZSDIV)
+
+      ! * Multiply by beta**2 (Delta t)**2 vnabla'**2
+      DO JLEV=1,NFLEVG
 !cdir nodep
-    DO JSP=KSTA,KEND
-      ZSRHS2(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
-       & (ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
-       & ZSVED(JLEV,JSP)  
-    ENDDO
-  ENDDO
+        DO JSP=KSTA,KEND
+          IN=NVALUE(JSP+IOFF)
+          IM=MVALUE(JSP+IOFF)
+          ISP=NPME(IM)+IN
+          ZSDIV(JLEV,JSP)=ZBDT*ZBDT*RLEPDIM(ISP)*ZSDIV(JLEV,JSP)
+        ENDDO
+      ENDDO
 
-  ! * Multiply by array SIFACI to obtain the RHS of the Helmholtz eqn,
-  !   stored in ZSRHS.
-  CALL MXMAOP(SIFACI,1,NFLEVG,ZSRHS2,1,NFLEVG,ZSRHS,1,NFLEVG,&
-   & NFLEVG,NFLEVG,ISPCOL)
+    ENDIF
 
-  !        Particular treatment for LIMPF=T.
-  !        Careful : LIMPF assumes all n-values are available !
-                                                                                
-  ! IF (LIMPF) THEN
-  !   LIMPF not yet coded in ALADIN.
-  ! ENDIF
+    ! * Provides Dprim_star_star_star (in ZSDIV) from Dprim_star_star (in ZSDIV)
+    ! IF (LIMPF) THEN
+    !   LIMPF not coded for ALADIN-NH.
+    ! ENDIF
 
-  !*        2.4  Solve Helmholtz equation
-
-  IF (LSITRIC) THEN
-    ! LSITRIC not yet coded in ALADIN.
-  ELSE
-
-    !           Current space --> vertical eigenmodes space.
-
-    CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
-     & NFLEVG,NFLEVG,ISPCOL)
-
-    !           Inversion of Helmholtz equation itself.
+    ! * Provides Dprim_star_star in ZR1D.
+    !   and Dcha_star_star in ZR2D.
+    IF (JITER == 0) THEN
+      DO JLEV=1,NFLEVG
+!cdir nodep
+        DO JSP=KSTA,KEND
+          ZR2D(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)-ZBDT*ZSVED(JLEV,JSP)
+        ENDDO
+      ENDDO
+    ELSE
+      ! Dcha_star_star is replaced by zero.
+      ZR2D(1:NFLEVG,KSTA:KEND)=0.0_JPRB
+    ENDIF
+    ZR1D(1:NFLEVG,KSTA:KEND)=ZSDIV(1:NFLEVG,KSTA:KEND)
 
     IF (LLESIDG) THEN
       ! LESIDG not yet coded.
-      ! - memory transfer zsdivp -> zsdivpl
-      ! - km such as "n always >0": call to MXTURS, result in zspdivpl
-      ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
-      ! - memory transfer zspdivpl -> zzspsvdg
-    ELSE
+      ! Multiply ZR1D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
+      !  then divide it by RSTRET**2.
+    ENDIF
 
-      !             Case with NO Stretching :
+    ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
+    !   in ZSRHS.
+    CALL SEVE(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
 
-      IF (LIMPF) THEN
-        ! LIMPF not yet coded in ALADIN.
+    ! * Provides "Tau Dprim_star_star" (mult by a constant coefficient) in ZST.
+    CALL SITNU(1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
+
+    ! * Provides "LLstar Tau Dprim_star_star" (mult by a constant coefficient)
+    !   in ZWORK.
+    CALL SEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
+    DO JLEV=1,NFLEVG
+!cdir nodep
+      DO JSP=KSTA,KEND
+        ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)*RCVD*ZRRT
+      ENDDO
+    ENDDO
+
+    ! * Provides
+    !   "[I - beta**2 (Delta t)**2 C**2 Mbar**2 vnabla'**2] Dcha_star_star"
+    !   in ZSVED.
+    IF (JITER == 0) THEN
+      IF (LLESIDG) THEN
+        ! LESIDG not yet coded.
+        ! First compute ZR3D=ZR2D*RLEPDIM.
+        ! Multiply ZR3D by M**2 (CALL MXPTMA using SCGMAP, see SPCSI),
+        !  put the result in a separate array ZR4D.
+        ! Compute ZSVED using ZR2D and ZR4D:
+        !  ZSVED=ZR2D-(ZBTCM/(RSTRET*RSTRET))*ZR4D.
       ELSE
-
-        !                 Inversion of a diagonal system (Helmholtz equation)
-        !                 --> (SIMI*DIVprim(t+dt)).
-
         DO JLEV=1,NFLEVG
 !cdir nodep
           DO JSP=KSTA,KEND
             IN=NVALUE(JSP+IOFF)
             IM=MVALUE(JSP+IOFF)
             ISP=NPME(IM)+IN
-            ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
-             & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+            ZSVED(JLEV,JSP)=ZR2D(JLEV,JSP)*(1.0_JPRB-ZBTCM*RLEPDIM(ISP))
           ENDDO
         ENDDO
       ENDIF
+    ELSE
+      ! ZSVED is simply 0 in this case.
+      ZSVED(1:NFLEVG,KSTA:KEND)=0.0_JPRB
     ENDIF
 
-    !           Vertical eigenmodes space --> current space.
-
-    CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
-     & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
-
-  ENDIF
-
-  !*        2.5  Recover the other prognostic variables
-  !              (successively D, T, "spd" and log(prehyds)).
-
-  DO JSP=KSTA,KEND
-    ZSP(JSP) = 0.0_JPRB
-  ENDDO
-
-  ! * Provides "Gamma d(t+dt)" in array ZWORK.
-  CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL)
-
-  ! * Provides
-  !   " beta**2 (Delta t)**2 vnabla'**2 (- SITR Gamma + C**2) d(t+dt)
-  !   + Dprim_star_star "
-  !   in array ZSRHS.
-  DO JLEV=1,NFLEVG
+    ! * Provides "SIFAC * RHS of the Helmholtz eqn" in ZSRHS2.
+    DO JLEV=1,NFLEVG
 !cdir nodep
-    DO JSP=KSTA,KEND
-      IN=NVALUE(JSP+IOFF)
-      IM=MVALUE(JSP+IOFF)
-      ISP=NPME(IM)+IN
-      ZSRHS(JLEV,JSP)=(ZZSPSVDG(JLEV,JSP)*RD*ZCC &
-       & -ZWORK(JLEV,JSP))*SITR*ZBDT*ZBDT*&
-       & RLEPDIM(ISP)+ZR1D(JLEV,JSP)  
+      DO JSP=KSTA,KEND
+        ZSRHS2(JLEV,JSP)=ZBTCMH*(SITR/SITRA)*&
+         & (ZSRHS(JLEV,JSP)-ZWORK(JLEV,JSP))+&
+         & ZSVED(JLEV,JSP)  
+      ENDDO
     ENDDO
-  ENDDO
 
-  ! * Provides D'(t+dt).
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Divide by the pentadiagonal operator
-    ! [I - beta**2 (Delta t)**2 vnabla'**2 C**2 M**2]
-    ! (LU decomposition to be done in SUNHHEG,
-    ! calls to MXTURS or MXTURE according to KM to be done).
-    ! For the KM where "RLEPDIM" is never 0
-    ! it is desirable to work with the symmetric
-    ! operator [vnabla'**(-2) - beta**2 (Delta t)**2 C**2 M**2]
-    ! after having multiplied the RHS "ZSRHS" by "RLEPINM".
-  ELSE
-    ! * Division by the diagonal operator
-    !   [I - beta**2 (Delta t)**2 vnabla'**2 C**2 RSTRET**2].
+    ! * Case LIMPF: add terms containing Dcha_star_star(m,n),
+    !   Dcha_star_star(m,n-2), Dcha_star_star(m,n+2) in the RHS.
+    ! IF (LIMPF .AND. (JITER == 0)) THEN
+    !   LIMPF not coded for ALADIN-NH.
+    ! ENDIF
+
+    ! * Multiply by array SIFACI to obtain the RHS of the Helmholtz eqn,
+    !   stored in ZSRHS.
+    CALL MXMAOP(SIFACI,1,NFLEVG,ZSRHS2,1,NFLEVG,ZSRHS,1,NFLEVG,&
+     & NFLEVG,NFLEVG,ISPCOL)
+
+    !*        2.4  Solve Helmholtz equation (compute dver(t+dt))
+
+    IF (LSITRIC) THEN
+      ! LSITRIC not yet coded in ALADIN.
+    ELSE
+
+      ! Current space --> vertical eigenmodes space
+      ! (multiply by matrix Q stored in SIMI).
+
+      CALL MXMAOP(SIMI,1,NFLEVG,ZSRHS,1,NFLEVG,ZSDIVP,1,NFLEVG,&
+       & NFLEVG,NFLEVG,ISPCOL)
+
+      ! Inversion of Helmholtz equation itself.
+
+      IF (LLESIDG) THEN
+        ! LESIDG not yet coded.
+        ! - memory transfer zsdivp -> zsdivpl
+        ! - km such as "n always >0": call to MXTURS, result in zspdivpl
+        ! - km such as "n can be 0": two calls to MXTURE, result in zspdivpl
+        ! - memory transfer zspdivpl -> zzspsvdg
+      ELSE
+
+        ! Case designed when no stretching:
+
+        IF (LIMPF) THEN
+          ! LIMPF not coded for ALADIN-NH.
+        ELSE
+
+          ! Inversion of a diagonal matrix, provides Q*dver(t+dt).
+          DO JLEV=1,NFLEVG
+!cdir nodep
+            DO JSP=KSTA,KEND
+              IN=NVALUE(JSP+IOFF)
+              IM=MVALUE(JSP+IOFF)
+              ISP=NPME(IM)+IN
+              ZSPDIVP(JLEV,JSP)=ZSDIVP(JLEV,JSP)&
+               & /(1.0_JPRB-ZBDT2*SIVP(JLEV)*RLEPDIM(ISP))
+            ENDDO
+          ENDDO
+        ENDIF
+      ENDIF
+
+      ! Vertical eigenmodes space --> current space.
+      ! (multiply by matrix Q**(-1) stored in SIMO).
+      ! Provides dver(t+dt).
+      CALL MXMAOP(SIMO,1,NFLEVG,ZSPDIVP,1,NFLEVG,ZZSPSVDG,1,&
+       & NFLEVG,NFLEVG,NFLEVG,ISPCOL)
+
+    ENDIF
+
+    !*        2.5  Recover the other prognostic variables
+    !              (successively D, T, "spd" and log(prehyds)).
+
+    DO JSP=KSTA,KEND
+      ZSP(JSP) = 0.0_JPRB
+    ENDDO
+
+    ! * Provides "Gamma d(t+dt)" in array ZWORK.
+    CALL SIGAM(1,NFLEVG,ZWORK,ZZSPSVDG,ZSP,ISPCOL)
+
+    ! * Provides
+    !   " beta**2 (Delta t)**2 vnabla'**2 (- SITR Gamma + C**2) d(t+dt)
+    !   + Dprim_star_star "
+    !   in array ZSRHS.
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)
         IM=MVALUE(JSP+IOFF)
         ISP=NPME(IM)+IN
-        ZZSPDIVG(JLEV,JSP)=ZSRHS(JLEV,JSP)/(1.0_JPRB-ZBTCM*RLEPDIM(ISP))
+        ZSRHS(JLEV,JSP)=(ZZSPSVDG(JLEV,JSP)*RD*ZCC &
+         & -ZWORK(JLEV,JSP))*SITR*ZBDT*ZBDT*&
+         & RLEPDIM(ISP)+ZR1D(JLEV,JSP)  
       ENDDO
     ENDDO
-  ENDIF
 
-  ! * Provides Mbar**2 D'(t+dt).
-  IF (LLESIDG) THEN
-    ! LESIDG not yet coded.
-    ! Apply a spectral multiplication by M**2
-    ! (CALL MXPTMA using SCGMAP, see SPCSI).
-  ELSE
+    ! * Provides D'(t+dt).
+    IF (LLESIDG) THEN
+      ! LESIDG not yet coded.
+      ! Divide by the pentadiagonal operator
+      ! [I - beta**2 (Delta t)**2 vnabla'**2 C**2 M**2]
+      ! (LU decomposition to be done in SUNHHEG,
+      ! calls to MXTURS or MXTURE according to KM to be done).
+      ! For the KM where "RLEPDIM" is never 0
+      ! it is desirable to work with the symmetric
+      ! operator [vnabla'**(-2) - beta**2 (Delta t)**2 C**2 M**2]
+      ! after having multiplied the RHS "ZSRHS" by "RLEPINM".
+    ELSE
+
+      ! * Retrieve D'(t+dt).
+
+      IF (LIMPF) THEN
+        ! LIMPF not coded for ALADIN-NH.
+      ELSE
+        ! * Division by the diagonal operator
+        !   [I - beta**2 (Delta t)**2 vnabla'**2 C**2 RSTRET**2].
+        DO JLEV=1,NFLEVG
+!cdir nodep
+          DO JSP=KSTA,KEND
+            IN=NVALUE(JSP+IOFF)
+            IM=MVALUE(JSP+IOFF)
+            ISP=NPME(IM)+IN
+            ZZSPDIVG(JLEV,JSP)=ZSRHS(JLEV,JSP)/(1.0_JPRB-ZBTCM*RLEPDIM(ISP))
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDIF
+
+    ! * Provides Mbar**2 D'(t+dt).
+    IF (LLESIDG) THEN
+      ! LESIDG not yet coded.
+      ! Apply a spectral multiplication by M**2
+      ! (CALL MXPTMA using SCGMAP, see SPCSI).
+    ELSE
+      DO JLEV=1,NFLEVG
+!cdir nodep
+        DO JSP=KSTA,KEND
+          ZWORK(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
+        ENDDO
+      ENDDO
+    ENDIF
+
+    !*       2.6  Increment vorticity for case LIMPF=T
+
+    ! IF (LIMPF) THEN
+    !   LIMPF not coded for ALADIN-NH.
+    ! ENDIF
+
+    !*       2.7  Savings.
+
+    IF (I_NITERHELM > 0) THEN
+      IF (JITER == 0) THEN
+        ! Save D'(t+dt,iter=0), Mbar**2 D'(t+dt,iter=0),
+        !  zeta'(t+dt,iter=0), dver(t+dt,iter=0).
+        ZZSPDIV0G(1:NFLEVG,KSTA:KEND)=ZZSPDIVG(1:NFLEVG,KSTA:KEND)
+        ZZSPGDIV0G(1:NFLEVG,KSTA:KEND)=ZWORK(1:NFLEVG,KSTA:KEND)
+        IF (LIMPF) ZZSPVOR0G(1:NFLEVG,KSTA:KEND)=ZZSPVORG(1:NFLEVG,KSTA:KEND)
+        ZZSPSVD0G(1:NFLEVG,KSTA:KEND)=ZZSPSVDG(1:NFLEVG,KSTA:KEND)
+      ENDIF
+
+      ! Save Mbar**2 D'(t+dt,jiter) in ZZSPGDIVG
+      IF (JITER == 0) THEN
+        ZZSPGDIVG(1:NFLEVG,KSTA:KEND)=ZWORK(1:NFLEVG,KSTA:KEND)
+      ELSE
+        DO JLEV=1,NFLEVG
+          DO JSP=KSTA,KEND
+            ZZSPGDIVG(JLEV,JSP)=ZWORK(JLEV,JSP)+ZZSPGDIV0G(JLEV,JSP)
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDIF
+
+  ENDDO ! End loop on JITER
+
+  !*       2.8  Add the increment and recover X(t+dt)
+  !             for X=D',Mbar**2 D',zeta',dver, and deallocate.
+
+  IF (I_NITERHELM > 0) THEN
+
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND
-        ZWORK(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)*RSTRET*RSTRET
+        ZZSPDIVG(JLEV,JSP)=ZZSPDIVG(JLEV,JSP)+ZZSPDIV0G(JLEV,JSP)
+        ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)+ZZSPGDIV0G(JLEV,JSP)
+        ZZSPSVDG(JLEV,JSP)=ZZSPSVDG(JLEV,JSP)+ZZSPSVD0G(JLEV,JSP)
       ENDDO
     ENDDO
+    IF (LIMPF) THEN
+      DO JLEV=1,NFLEVG
+!cdir nodep
+        DO JSP=KSTA,KEND
+          ZZSPVORG(JLEV,JSP)=ZZSPVORG(JLEV,JSP)+ZZSPVOR0G(JLEV,JSP)
+        ENDDO
+      ENDDO
+    ENDIF
+
+    DEALLOCATE(ZZSPGDIVG)
+    DEALLOCATE(ZZSPDIV0G)
+    DEALLOCATE(ZZSPGDIV0G)
+    DEALLOCATE(ZZSPVOR0G)
+    DEALLOCATE(ZZSPSVD0G)
+
   ENDIF
+
+  !*       2.9  Increment T, log(prehyds) and spd.
 
   ! * Provides some intermediate quantities allowing to compute
   !   T(t+dt) (in ZST), log(prehyds)(t+dt) (in ZSP), spd(t+dt) (in ZSNHP).
@@ -436,12 +587,6 @@ IF (LLDOSI) THEN
   DO JSP=KSTA,KEND
     ZZSPSPG(JSP)=ZZSPSPG(JSP)-ZBDT*ZSP(JSP)
   ENDDO
-
-  !*       2.6  Increment vorticity for case LIMPF=T
-
-  ! IF (LIMPF) THEN
-  !   LIMPF not yet coded in ALADIN.
-  ! ENDIF
 
 ENDIF
 

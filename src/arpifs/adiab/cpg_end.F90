@@ -31,7 +31,7 @@ USE YOMSIMPHL, ONLY : LTRAJPS
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
 USE YOMARAR  , ONLY : NGPAR
-USE YOMARPHY , ONLY : LMPA, LMSE
+USE YOMARPHY , ONLY : LMSE
 USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
  & SP_RR, YSP_RR, SP_SG, YSP_SG
 
@@ -130,6 +130,7 @@ USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
 !   06-Mar-2006 R. Zaaboul  Add LMSE when saving PGPAR for AROME
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1 and PGPNH to
 !                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
+!   31-08-2007 Y.Seity : remove LMPA key for GPARBUF reading 
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -281,7 +282,7 @@ ENDIF
 
 ! save Arome surface fields in GPARBUF
 IF(NCURRENT_ITER == 0)THEN
-  IF ((LMPA.OR.LMSE).AND.NGPAR/=0) THEN
+  IF (LMSE.AND.NGPAR/=0) THEN
     CALL SC2WRG(GPARBUF,1,KSTGLO,KSTC,KENDC,PGPAR(1:NPROMA,1:NGPAR))
   ENDIF
 ENDIF

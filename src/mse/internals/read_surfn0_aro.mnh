@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  06/2007  add reading dimensions for a Gaussian Grid (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -41,7 +42,8 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, NMASDEV, CFILETYPE
+USE MODD_IO_SURF_ARO,     ONLY : COUT, CFILE , NLUOUT, NMASK, NMASDEV, CFILETYPE, &
+                               & LGAUSS
 !
 !
 !
@@ -67,7 +69,11 @@ IF (((HREC=='DIM_FULL').OR.(HREC=='DIM_SEA').OR.(HREC=='DIM_WATER').OR. &
      (HREC=='DIM_NATURE').OR.(HREC=='DIM_TOWN'))                        &
      .AND. NMASDEV<=46                                                  )  THEN
 
-  CALL OLD_NDIM(HREC,KFIELD,KRESP)
+  IF (LGAUSS) THEN
+    CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  ELSE
+    CALL OLD_NDIM(HREC,KFIELD,KRESP)
+  ENDIF
   CALL ERROR_READ(NLUOUT,HREC,KRESP)
   RETURN
 END IF

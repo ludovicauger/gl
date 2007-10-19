@@ -1,7 +1,7 @@
 !     ######spl
-      SUBROUTINE AROINI_SURF(KDIM,KGPTOT_CAP,KPROMA,KSV,KSWB,KEXTI,KEXTJ,PCO2,&
+      SUBROUTINE AROINI_SURF(KULOUT,KDIM,KGPTOT_CAP,KPROMA,KSV,KSWB,KEXTI,KEXTJ,PCO2,&
                           PGEMU, PGELAM, PSOVR, PSINDEL, PCOSDEL,         &
-                          PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS         )
+                          PDIR_ALB,PSCA_ALB,PEMIS,PTSRAD,PSW_BANDS,KGPGLO,PLOCEN,PSTRET )
 !     #######################################################
 !
 !!****  *INI_SURF* - routine to initialize externalised surface things for AROME
@@ -30,10 +30,13 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/2004
+!!      A.Alias     06/2007 - setup for ARPEGE (Gaussian Grid)
+!!      A.Alias     09/2007 - arguments added to AROINI_SURF (KULOUT/PLOCEN/PSTRET)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
 !
 !
 !
@@ -43,6 +46,7 @@ USE MODD_NSV,        ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND
 USE MODD_IO_SURF_ARO, ONLY :  COUT, NLUOUT, &
                               CFILE, COUTFILE, &
                               CMODE,                &
+                              LGAUSS, NGPTOTG,      &
                               NIU, NJU, NIB, NJB, NIE, NJE, NI, NJ,&
                               NEXTI, NEXTJ, NGPTOT, NPROMA, NBLOCK,&
                               NBLOCKTOT, NINDX1, NINDX2, NKPROMA,  &
@@ -52,7 +56,7 @@ USE MODD_IO_SURF_ARO, ONLY :  COUT, NLUOUT, &
                               NGPTOT_CAP
 USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND, &
                             NSV_AERBEG, NSV_AEREND, &
-                            NSV_DSTBEG, NSV_DSTEND
+                            NSV_DSTBEG, NSV_DSTEND, NSV_CO2
 
 !
 USE MODI_FMREAD
@@ -66,6 +70,7 @@ IMPLICIT NONE
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
+INTEGER,  INTENT(IN)    :: KULOUT     ! Logical unit for the output
 INTEGER,  INTENT(IN)    :: KDIM       ! DIM of array
 INTEGER,  INTENT(IN)    :: KGPTOT_CAP ! DIM of array excepted upper E aladin zone
 INTEGER,  INTENT(IN)    :: KPROMA     ! NPROMA
@@ -87,6 +92,9 @@ REAL,             DIMENSION(KDIM,KSWB),INTENT(OUT) :: PSCA_ALB  ! diffuse albedo
 REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PEMIS     ! emissivity
 REAL,             DIMENSION(KDIM),  INTENT(OUT) :: PTSRAD    ! radiative temperature
 REAL,             DIMENSION(KSWB),  INTENT(IN)  :: PSW_BANDS ! centers of spectral bands
+INTEGER,  OPTIONAL, INTENT(IN)                  :: KGPGLO    ! DIM of array excepted for Gaussian grid
+REAL,     OPTIONAL, INTENT(IN)                  :: PLOCEN    ! Longitude of the pole of stretching
+REAL,     OPTIONAL, INTENT(IN)                  :: PSTRET    ! Stretching factor
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -110,15 +118,23 @@ REAL, DIMENSION(:), ALLOCATABLE  :: ZZENITH
 REAL, DIMENSION(:), ALLOCATABLE  :: ZAZIM
 CHARACTER(LEN=6), DIMENSION(:) , ALLOCATABLE  :: YSV
 INTEGER :: JLAYER,IYPROC
+INTEGER :: IGPTOTG
+REAL    :: ZLOPO,ZLAPO,ZCODIL
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZW1, ZW2
 REAL, DIMENSION(:),   ALLOCATABLE :: ZW3, ZW4
+!
 !-------------------------------------------------------------------------------
 
 !
 ! ** IO initialisation
 !
 CMODE='RUN   '
+!
+IF( PRESENT(KGPGLO) ) THEN
+  LGAUSS=.TRUE.
+  NGPTOTG=KGPGLO
+ENDIF
 !
 !    Ouverture fichier listing
 !
@@ -133,10 +149,12 @@ CALL FMOPEN('TEST','OLD',COUT,0,2,1,ININAR,IRESP)
 !
 !    Lecture dimensions dans fichier FM-initial
 !
-YRECFM='IMAX'
-CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
-YRECFM='JMAX'
-CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+IF(.NOT.LGAUSS) THEN
+  YRECFM='IMAX'
+  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NIMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+  YRECFM='JMAX'
+  CALL FMREAD(CFILE,YRECFM,COUT,ILEN,NJMAX_ll,IGRID,ILENCH,YCOMMENT,IRESP)
+ENDIF
 !
 !
 !    Lecture de la date
@@ -150,21 +168,80 @@ CALL FMREAD(CFILE,YRECFM,COUT,ILEN,ZTIME,IGRID,ILENCH,YCOMMENT,IRESP)
 !    Lecture de parametres de projection
 !
 !
-CALL FMREAD(CFILE,'LON0',COUT,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
-CALL FMREAD(CFILE,'RPK',COUT,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
-CALL FMREAD(CFILE,'BETA',COUT,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
+IF(LGAUSS) THEN
+  IF( PRESENT(KGPGLO) ) THEN
+   CALL FMREAD(CFILE,'NGPGLO',COUT,ILEN,IGPTOTG,IGRID,ILENCH,YCOMMENT,IRESP)
+   IF(IGPTOTG/=NGPTOTG) THEN
+    WRITE(KULOUT,*) '     ---- FMREAD(IGPTOTG) IRESP=',IRESP
+    WRITE(KULOUT,*) '     ---- NGPTOTG(surfex)=',IGPTOTG,' NGPTOTG(atm)=',NGPTOTG
+    WRITE(KULOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different'
+    STOP
+   ENDIF
+  ELSE
+   WRITE(KULOUT,*) 'AROINI_SURF : Missing NGPTOTG in call to AROINI_SURF'
+   STOP
+  ENDIF
+  IF( PRESENT(PLOCEN) ) THEN
+   CALL FMREAD(CFILE,'LOPO',COUT,ILEN,ZLOPO,IGRID,ILENCH,YCOMMENT,IRESP)
+   IF(IRESP/=0) THEN
+     WRITE(KULOUT,*) 'AROINI_SURF : Missing Longitude of rotate pole in SURFEX file'
+     STOP
+   ELSE
+     IF(ZLOPO/=PLOCEN) THEN
+       WRITE(KULOUT,*) '     ---- LOPO(surfex)=',ZLOPO,' RLOCEN(atm)=',PLOCEN
+       WRITE(KULOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different - Long. Pole'
+       STOP
+     ENDIF
+   ENDIF
+  ELSE
+   WRITE(KULOUT,*) 'AROINI_SURF : Missing RLOCEN in call to AROINI_SURF'
+   STOP
+  ENDIF
+!  CALL FMREAD(CFILE,'LAPO',COUT,ILEN,ZLAPO,IGRID,ILENCH,YCOMMENT,IRESP)
+!  IF(IRESP/=0) THEN
+!    WRITE(KULOUT,*) 'AROINI_SURF : Missing Latitude of rotate pole in SURFEX file'
+!    STOP
+!  ELSE
+!    ZLAPO=COS(ZLAPO)
+!    IF(ZLAPO/=RMUCEN) THEN
+!      WRITE(KULOUT,*) '     ---- cos(LAPO(surfex))=',ZLAPO,' RMUCEN(atm)=',RMUCEN
+!      WRITE(KULOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different -Lat. Pole'
+!      STOP
+!    ENDIF
+!  ENDIF
+  IF( PRESENT(PSTRET) ) THEN
+   CALL FMREAD(CFILE,'CODIL',COUT,ILEN,ZCODIL,IGRID,ILENCH,YCOMMENT,IRESP)
+   IF(IRESP/=0) THEN
+     WRITE(KULOUT,*) 'AROINI_SURF : Missing Stretching factor pole in SURFEX file'
+     STOP
+   ELSE
+     IF(ZCODIL/=PSTRET) THEN
+       WRITE(KULOUT,*) '     ---- CODIL(surfex)=',ZCODIL,' RSTRET(atm)=',PSTRET
+       WRITE(KULOUT,*) 'AROINI_SURF : SURFEX grid and ATMOspheric grid different -stretching'
+       STOP
+     ENDIF
+   ENDIF
+  ELSE
+   WRITE(KULOUT,*) 'AROINI_SURF : Missing RSTRET in call to AROINI_SURF'
+   STOP
+  ENDIF
+ELSE
+  CALL FMREAD(CFILE,'LON0',COUT,ILEN,XLON0,IGRID,ILENCH,YCOMMENT,IRESP)
+  CALL FMREAD(CFILE,'RPK',COUT,ILEN,XRPK,IGRID,ILENCH,YCOMMENT,IRESP)
+  CALL FMREAD(CFILE,'BETA',COUT,ILEN,XBETA,IGRID,ILENCH,YCOMMENT,IRESP)
 !
 !
-NI=NIMAX_ll
-NJ=NJMAX_ll
-NIU=NIMAX_ll+2
-NJU=NJMAX_ll+2
-NIB=2
-NJB=2
-NIE=NIMAX_ll+1
-NJE=NJMAX_ll+1
-NEXTI=KEXTI
-NEXTJ=KEXTJ
+  NI=NIMAX_ll
+  NJ=NJMAX_ll
+  NIU=NIMAX_ll+2
+  NJU=NJMAX_ll+2
+  NIB=2
+  NJB=2
+  NIE=NIMAX_ll+1
+  NJE=NJMAX_ll+1
+  NEXTI=KEXTI
+  NEXTJ=KEXTJ
+ENDIF
 NGPTOT=KDIM
 NGPTOT_CAP=KGPTOT_CAP
 NPROMA=KPROMA
@@ -231,6 +308,7 @@ IF (KSV > 0) THEN
   DO JLAYER=NSV_AERBEG,NSV_AEREND
     YSV(JLAYER) = '@'//TRIM(CSV(JLAYER))
   END DO
+  IF (NSV_CO2 > 0) YSV(NSV_CO2) = TRIM(CSV(NSV_CO2))
   print*,'initialisation de YSV sous aro_ini_surf'
   DO JLAYER=1,SIZE(CSV,1)
     print*,JLAYER,YSV(JLAYER)

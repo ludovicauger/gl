@@ -441,7 +441,7 @@ IF (HISBA=='2-L' .OR. HISBA=='3-L') THEN
      PRUNOFF(:) = PRUNOFF(:) + MAX( 0., ZWG(:)-ZWSAT_AVG(:) )*   &
                  (PD_G(:,3)-PD_G(:,2)) * XRHOLW / PTSTEP
      PWG(:,3) = MIN( ZWG(:), ZWSAT_AVG(:)           )
-     PWG(:,3) = MAX( ZWG(:), XWGMIN                 )
+     PWG(:,3) = MAX( PWG(:,3), XWGMIN               )
    END IF
 ENDIF
 !

@@ -11,7 +11,7 @@ SUBROUTINE LARCINHA( &
  & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
  ! --- OUTPUT --------------------------------------------------------
  & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
@@ -129,7 +129,6 @@ SUBROUTINE LARCINHA( &
 !          PDVERH  - weights (distances) for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTWH - Vertical cubic interpolation weights.
-!          PVINTDSH- Vertical distances for 4-p. spline interpolation.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -169,6 +168,7 @@ SUBROUTINE LARCINHA( &
 !         for spherical geometry also.
 !        F.Vana  09-Jan-2007 new argument to ELASCAW
 !        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!        F. Vana 28-Aug-2007 removing argument PVINTDSH
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -237,7 +237,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLATH(KPROMA,0:KFLEV-1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLAH(KPROMA,0:KFLEV-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVERH(KPROMA,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWH(KPROMA,0:KFLEV-1,2:4) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTDSH(KPROMA,0:KFLEV-1,2:4) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -381,7 +380,7 @@ IF (LDPLANE) THEN
    & PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0),&
-   & ILEVH,PDVERH,PVINTWH,ZVINTWS,PVINTDSH,ZVDERWH,ZPHVWH,IDEP,&
+   & ILEVH,PDVERH,PVINTWH,ZVINTWS,ZVDERWH,ZPHVWH,IDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -455,7 +454,7 @@ ELSE
    & PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0),&
-   & ILEVH,PDVERH,PVINTWH,ZVINTWS,PVINTDSH,ZVDERWH,ZPHVWH)
+   & ILEVH,PDVERH,PVINTWH,ZVINTWS,ZVDERWH,ZPHVWH)
 
 ENDIF
 

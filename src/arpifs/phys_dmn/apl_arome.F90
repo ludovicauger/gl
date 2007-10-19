@@ -223,7 +223,7 @@ USE YOMARAR   ,ONLY : NGPAR    ,NRR      ,NSV      ,MINPRR   ,MINPRS   , &
    &        NRRI     ,NRRL     ,LOWARM   ,NSPLITR  ,NREFROI2 ,NREFROI1 , &
    &        NDTCHEM  ,JPAROBUD ,NJBUDG1  ,NJBUDG2  ,XSW_BANDS
 USE YOMARPHY  ,ONLY : LMICRO   ,LTURB    ,LMSE     ,LKFBCONV ,LUSECHEM , &
-   &        LRDUST   ,LBUFLUX  ,LMPA     ,CCOUPLING
+   &        LRDUST   ,LBUFLUX  ,LMPA     ,CCOUPLING, LRCO2
 
 ! OTHERS
 USE YOMCST   , ONLY : RG       ,RCPD     ,RD       ,RATM     ,RTT      , &
@@ -240,10 +240,10 @@ USE YOMTOPH  , ONLY : NTQSAT
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMGEM   , ONLY : NGPTOT 
-USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSTATI   ,RSOVR    ,RCODEC   , &
+USE YOMRIP   , ONLY : NINDAT   ,RHGMT   ,RSTATI   ,RSOVR    ,RCODEC   , &
    &        RSIDEC
 USE YOM_YGFL , ONLY : NGFL_EXT ,NGFL_EZDIAG
-USE YOMNSV   , ONLY : NSV_DSTBEG         ,NSV_DSTEND
+USE YOMNSV   , ONLY : NSV_DSTBEG         ,NSV_DSTEND, NSV_CO2
 USE YOMDIM   , ONLY : NPROMA
 USE YOMPHFT  , ONLY : NAPHFT   ,APFT     ,NQVQL1   ,NQVQI1   ,NQLQR2   , &
    &        NQIQS2   ,NQRQV3   ,NQSQV3   ,NQGQV3   ,NQR0     ,NQI0     , &
@@ -399,8 +399,7 @@ REAL(KIND=JPRB) :: ZDEPTH_HEIGHT_LOW(KLON,KLEV)
 
 ! AJOUT POUR TURB
 !    4D arrays
-REAL(KIND=JPRB), DIMENSION (:,:,:,:), ALLOCATABLE  :: ZZI_SVM
-REAL(KIND=JPRB), DIMENSION (:,:,:,:), ALLOCATABLE  :: ZZI_SVS
+REAL(KIND=JPRB),  DIMENSION(KLON,1,KLEV+2,NGFL_EXT):: ZZI_SVS, ZZI_SVM
 
 !    3D arrays
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZTHVREFM  ! thetav de l etat 
@@ -491,8 +490,6 @@ ALLOCATE(ZCFBU(KLON))
 ALLOCATE(ZCFBV(KLON))
 NSV=0
 IPOS=1
-ALLOCATE(ZZI_SVM  (KLON,1,KLEV+2,NGFL_EXT)) 
-ALLOCATE(ZZI_SVS  (KLON,1,KLEV+2,NGFL_EXT))
 
 ! case  CTURBLEN =/ KEPS (anyway, option KEPS does not work well in MNH)
 ALLOCATE(ZEPSM (0,0,0))
@@ -862,11 +859,15 @@ IF (LMICRO.OR.LTURB.OR.LMSE.OR.LKFBCONV) THEN
 
   !initialisation des scalaires passifs
   IF (NGFL_EXT/=0) THEN
+   DO JGFL=1,NGFL_EXT
     DO JLON=1,ILONMNH
-      DO JLEV=1,KLEV+1
-        ZZI_SVM(JLON,1,KLEV+2-JLEV,:)=PSVM(JLON,JLEV,:)
+      DO JLEV=1,KLEV
+        ZZI_SVM(JLON,1,KLEV+2-JLEV,JGFL)=PSVM(JLON,JLEV,JGFL)
       ENDDO
     ENDDO
+   ENDDO
+
+
     DO JLON=1,ILONMNH
       ZZI_SVM(JLON,1,KLEV+2,:)=ZZI_SVM(JLON,1,KLEV+1,:)
       ZZI_SVM(JLON,1,1,:)=ZZI_SVM(JLON,1,2,:)
@@ -939,13 +940,14 @@ IF (LMICRO.OR.LTURB.OR.LMSE.OR.LKFBCONV) THEN
   ENDIF
   !initialisation des scalaires passifs
   IF (NGFL_EXT/=0) THEN
+   DO JGFL=1,NGFL_EXT
     DO JLEV = 1, KLEV+2
       DO JLON=KIDIA,KFDIA
-        ZZI_SVS(JLON,1,JLEV,:)=ZZI_SVM(JLON,1,JLEV,:)*ZINVDT
+        ZZI_SVS(JLON,1,JLEV,JGFL)=ZZI_SVM(JLON,1,JLEV,JGFL)*ZINVDT
       ENDDO
     ENDDO
+   ENDDO
   ENDIF
-
 
 ENDIF
 
@@ -1129,14 +1131,14 @@ ENDDO
 IF (LRDUST) THEN
   ZZI_SVSAVE=ZZI_SVM
 ! input dust scalar concentration in ppp from
- CALL ARO_MNHDUST (ZZI_SVM(KIDIA:KFDIA,:,:,NSV_DSTBEG:NSV_DSTEND), &
-        &            ZZZ(KIDIA:KFDIA,:,:),                         &
-        &            ZZI_PABSM(KIDIA:KFDIA,:,:),ZZI_THM(KIDIA:KFDIA,:,:), &
-        &            ZZI_RHODREFM(KIDIA:KFDIA,:,:),           &
-        &            ZPIZA_DST(KIDIA:KFDIA,:,:), ZCGA_DST(KIDIA:KFDIA,:,:),&
-        &            ZTAUREL_DST(KIDIA:KFDIA,:,:),    &
-        &            NSWB_MNH,                          &
-        &            PDT, KSTEP+1)
+ CALL ARO_MNHDUST (ILONMNH,KLEV,NGFL_EXT,                                &
+        &          ZZI_SVM(KIDIA:KFDIA,:,:,NSV_DSTBEG:NSV_DSTEND),       &
+        &          ZZZ(KIDIA:KFDIA,:,:), ZZI_RHODJM(KIDIA:KFDIA,:,:),    &
+        &          ZZI_PABSM(KIDIA:KFDIA,:,:),ZZI_THM(KIDIA:KFDIA,:,:),  &
+        &          ZPIZA_DST(KIDIA:KFDIA,:,:), ZCGA_DST(KIDIA:KFDIA,:,:),&
+        &          ZTAUREL_DST(KIDIA:KFDIA,:,:),                         &
+        &          NSWB_MNH,                                             &
+        &          PDT, KSTEP+1)
 ! return to tendency
      DO JLEV = 1 ,KLEV
        DO JLON = KIDIA,KFDIA
@@ -1466,7 +1468,7 @@ IF (LMSE) THEN
   CALL ARO_GROUND_PARAM( KBL,KGPCOMP,LLD_NBLOCKTOT, &
    & ILONMNH,KIDIA,KFDIA,   &
    & NRR,NSW,NGFL_EXT,LMPA,CCOUPLING,&
-   & NINDAT,REAL(NSSSSS,JPRB),RSOVR,RCODEC,RSIDEC, &
+   & NINDAT,REAL(RHGMT,JPRB),RSOVR,RCODEC,RSIDEC, &
    & ZZI_UM(KIDIA:KFDIA,1:1,ILEVFX:ILEVFX), &
    & ZZI_VM(KIDIA:KFDIA,1:1,ILEVFX:ILEVFX), &
    & ZTM(KIDIA:KFDIA,KLEV),ZZI_RM(KIDIA:KFDIA,1:1,ILEVFX:ILEVFX,1:1),&
@@ -1487,6 +1489,12 @@ IF (LMSE) THEN
    & ZSFU(KIDIA:KFDIA,1:1),ZSFV(KIDIA:KFDIA,1:1), &
    & ZALBP(KIDIA:KFDIA,1:NSW),ZALBD(KIDIA:KFDIA,1:NSW), &
    & ZEMIS(KIDIA:KFDIA),ZTSURF(KIDIA:KFDIA))
+   IF (LRCO2) THEN
+     ZSFSV(KIDIA:KFDIA,1:1,NSV_CO2)= ZSFCO2(KIDIA:KFDIA,1:1)
+!print*,' FLUX CO2 =', MINVAL(ZSFSV(KIDIA:KFDIA,1:1,NSV_CO2)),&
+!                      MAXVAL(ZSFSV(KIDIA:KFDIA,1:1,NSV_CO2))
+   ENDIF
+
 
   CALL ARO_GROUND_DIAG( KBL, KGPCOMP, LLD_NBLOCKTOT , &
    & ILONMNH,KIDIA,KFDIA,  &
@@ -1826,18 +1834,30 @@ IF (LUSECHEM) THEN
   ENDDO
 
   IF ( (INT(MOD(KSTEP+1, NDTCHEM)) == 0) .OR. ((KSTEP+1) == 1) ) THEN
-    ZDTCHEM = PDT * REAL(NDTCHEM,JPRB)
-    ZZI_SVS    = ZZI_SVS / REAL(NDTCHEM,JPRB)
+    !ZDTCHEM = PDT * REAL(NDTCHEM,JPRB)
+    !ZZI_SVS    = ZZI_SVS / REAL(NDTCHEM,JPRB)
+    ZDTCHEM = PDT
+    DO JGFL=1,NGFL_EXT
+    DO JLON=1,ILONMNH
+        DO JLEV=1,KLEV
+             ZZI_SVS(JLON,1,JLEV, JGFL)=MAX(0.0_JPRB, ZZI_SVS(JLON,1,JLEV, JGFL))
+        ENDDO
+   ENDDO
+   ENDDO 
     CALL ARO_MNHC(ZZI_SVS(KIDIA:KFDIA,:,:,:),ZZI_RHODREFM(KIDIA:KFDIA,:,:),&
              & ZDTCHEM,ZZI_THM(KIDIA:KFDIA,:,:),ZZI_PABSM(KIDIA:KFDIA,:,:),&
-             & ZZI_RHODJM(KIDIA:KFDIA,:,:),ZZI_RM(KIDIA:KFDIA,:,:,:),&
-             & ZLAT(KIDIA:KFDIA,1:1), &
-             & ZLON(KIDIA:KFDIA,1:1),ZALB_UV(KIDIA:KFDIA,1:1),&
-             & ZZS(KIDIA:KFDIA,1:1),ZZENITH(KIDIA:KFDIA,1:1), &
-             & ZZZ(KIDIA:KFDIA,:,:),IYEAR,IMONTH,IDAY, &
-             & REAL(NSSSSS,JPRB)+RSTATI,ILONMNH,KLEV,NGFL_EXT, NRR, &
+             & ZZI_RHODJM(KIDIA:KFDIA,:,:),ZZI_RM(KIDIA:KFDIA,:,:,:),      &
+             & ZLAT(KIDIA:KFDIA,1:1),                                      &
+             & ZLON(KIDIA:KFDIA,1:1),ZALB_UV(KIDIA:KFDIA,1:1),             &
+             & ZZS(KIDIA:KFDIA,1:1),ZZENITH(KIDIA:KFDIA,1:1),              &
+             & ZZZ(KIDIA:KFDIA,:,:),IYEAR,IMONTH,IDAY,                     &
+             & REAL(RHGMT,JPRB),ILONMNH,KLEV,NGFL_EXT, NRR,                &
              & KSTEP+1, NULOUT )
-    ZZI_SVS    = ZZI_SVS * REAL(NDTCHEM,JPRB)
+    !
+    ! Remarque : avant sur tora on avait REAL(RHGMT,JPRB)+RSTATI ?
+    ! voir avec Yann si le temps en sec depuis 00 UTC est bien REAL(RHGMT,JPRB) ?
+    !
+    !ZZI_SVS    = ZZI_SVS * REAL(NDTCHEM,JPRB)
   ENDIF
   !inversion niveau de la tendance des scalaires passifs
   DO JGFL=1,NGFL_EXT
@@ -2013,12 +2033,6 @@ DO JLON = KIDIA,KFDIA
   PFCS(JLON,:)=-ZSFTH(JLON,1)*ZZI_RHODREFM(JLON,1,ILEVFX)*RCPD
 ENDDO
   
-
-! necessary desallocations
-
-! necessary if fourth dim = 0
-DEALLOCATE(ZZI_SVM ) 
-DEALLOCATE(ZZI_SVS )
 
 ! case  CTURBLEN =/ KEPS (anyway, option KEPS does not work well in MNH)
 DEALLOCATE(ZEPSM )

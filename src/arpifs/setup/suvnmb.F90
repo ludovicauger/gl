@@ -57,7 +57,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
-NOVARIB     =  89
+NOVARIB     =  91
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -408,7 +408,7 @@ NVNUMB( 88) = 178
 
 !*          1.89  Radar doppler wind
 
-NVNUMB( 89) = 195
+NVNUMB( 91) = 195
 
 !*          1.90 Normalized Soil Moisture (1-100%)
 
@@ -416,7 +416,7 @@ NVNUMB( 90) = 179
 
 !*          1.91 Soil Moisture
 
-NVNUMB( 91) = 180
+NVNUMB( 89) = 180
 
 !*
 !-----------------------------------------------------------------------

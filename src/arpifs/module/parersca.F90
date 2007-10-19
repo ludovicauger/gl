@@ -9,7 +9,6 @@ SAVE
 !*** BLOCK PARERSCA 
 !     parameters needed for dimensioning arrays of common block yomersca
 !     JPSAT       NUMBER OF ERS SATELLITES (2 FOR ERS-1/ERS-2)
-!     JPCELL      NUMBER OF ERS WAVE VECTOR CELLS
 !     JPERS1      SATID  OF AMI SCAT ON ERS-1: 1
 !     JPERS2      SATID  OF AMI SCAT ON ERS-2: 2
 !     JPCELL      NUMBER OF ERS WAVE VECTOR CELLS

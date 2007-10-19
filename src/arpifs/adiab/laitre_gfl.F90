@@ -4,7 +4,7 @@ SUBROUTINE LAITRE_GFL(&
  & KHVI,&
  & CDINT,LDSLHD,&
  & KL0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,&
  & PKAPPA,PXSL,PXSPSL,&
  ! --- OUTPUT --------------------------------------------------------
@@ -57,7 +57,6 @@ SUBROUTINE LAITRE_GFL(&
 !                        on a same vertical.
 !          PVINTW      - Vertical cubic interpolation weights.
 !          PVINTWS     - Vertical spline interpolation weights.
-!          PVINTDS     - Vertical distances for spline.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
@@ -83,11 +82,9 @@ SUBROUTINE LAITRE_GFL(&
 !     ----------
 
 !        Called by LARCINB.
-!        Calls  LAITSP,LAITSPQM,LAITSPQMH,
-!               LAIHVT,LAIHVTQM,LAIHVTQMH,
+!        Calls  LAIHVT,LAIHVTQM,LAIHVTQMH,
 !               LAITVSPCQM,
 !               LAITRI,LAITQM,LAITQMH,
-!               LAITSLDSP,LAITSLDSPQM,LAITSLDSPQMH,
 !               LAITSLD,LAITSLDQM,LAITSLDQMH
 
 !     Reference.
@@ -101,6 +98,7 @@ SUBROUTINE LAITRE_GFL(&
 ! Modifications
 ! -------------
 !   Original : NOVEMBER 2004.
+!   28-Aug-2007 F. Vana removing the 4-points splines
 !
 !------------------------------------------------------------------------------
 #endif
@@ -130,7 +128,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTDS(KPROMA,KFLEV,2:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,KFLEV,4*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV) 
@@ -150,15 +147,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "laitsldspqm.intfb.h"
-#include "laitsldspqmh.intfb.h"
-#include "laitsldsp.intfb.h"
 #include "laitsldqm.intfb.h"
 #include "laitsldqmh.intfb.h"
 #include "laitsld.intfb.h"
-#include "laitspqm.intfb.h"
-#include "laitspqmh.intfb.h"
-#include "laitsp.intfb.h"
 #include "laihvtqm.intfb.h"
 #include "laihvtqmh.intfb.h"
 #include "laihvt.intfb.h"
@@ -184,12 +175,10 @@ IF(CDLOCK /= 'LAITRE_GFL') CALL ABOR1('LAITRE_GFL: BAD NUMBER OF ARGUMENTS!')
 
 ! * The interpolations are tri-dimensional ones.
 !   Remark: the available "high order" interpolators are
-!   LAITSP,LAITSPQM,LAITSPQMH,
 !   LAIHVT,LAIHVTQM,LAIHVTQMH,
 !   LAITVSPCQM,
 !   LAITRI,LAITQM,LAITQMH,
 !   and their diffusive counterparts:
-!   LAITSLDSP,LAITSLDSPQM,LAITSLDSPQMH,
 !   (LAITSLDHVT,LAITSLDHVTQM,LAITSLDHVTQMH,
 !    LAITSLDVSPCQM are not coded yet)
 !   LAITSLD,LAITSLDQM,LAITSLDQMH
@@ -200,46 +189,6 @@ INDEX=0
 ! * SLHD INTERPOLATIONS *
 !  Needs to be confirmed by the LDSLHD switch. Otherwise
 !  interpolation is performed by their non-diffusive counterparts.
-
-!  *** Spline "SP"
-
-IF(CDINT == 'LAITSLDSPQM ') THEN
-  INDEX=INDEX+1
-  IF(LDSLHD) THEN
-    CALL LAITSLDSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-      & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-      & PKAPPA,PXSL,POUT)
-  ELSE
-    CALL LAITSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-      & KFLDN,KFLDX,&
-      & PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-      & PXSL,POUT)
-  ENDIF
-ELSEIF(CDINT == 'LAITSLDSPQMH') THEN
-  INDEX=INDEX+1
-  IF(LDSLHD) THEN
-    CALL LAITSLDSPQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-      & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-      & PKAPPA,PXSL,POUT)
-  ELSE
-    CALL LAITSPQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-      & KFLDN,KFLDX,&
-      & PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-      & PXSL,POUT)
-  ENDIF
-ELSEIF(CDINT == 'LAITSLDSP   ') THEN
-  INDEX=INDEX+1
-  IF(LDSLHD) THEN
-    CALL LAITSLDSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-      & KFLDX,PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-      & PKAPPA,PXSL,POUT)
-  ELSE
-    CALL LAITSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-      & KFLDN,KFLDX,&
-      & PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-      & PXSL,POUT)
-  ENDIF
-ENDIF
 
 !  NOTE: The SLHD versions of the LAIHVT* and LAITVSPCQM 
 !        interpolations are currently not coded.
@@ -285,28 +234,6 @@ ELSEIF(CDINT == 'LAITSLD     ') THEN
 ENDIF
 
 ! * NO SLHD INTERPOLATION *
-
-!  *** Spline "SP"
-
-IF(CDINT == 'LAITSPQM    ') THEN
-  INDEX=INDEX+1
-  CALL LAITSPQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-    & KFLDN,KFLDX,&
-    & PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-    & PXSL,POUT)
-ELSEIF(CDINT == 'LAITSPQMH   ') THEN
-  INDEX=INDEX+1
-  CALL LAITSPQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-    & KFLDN,KFLDX,&
-    & PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-    & PXSL,POUT)
-ELSEIF(CDINT == 'LAITSP      ') THEN
-  INDEX=INDEX+1
-  CALL LAITSP(KASLB1,KPROMA,KSTART,KPROF,KFLEV,&
-    & KFLDN,KFLDX,&
-    & PDLAT,PDLO,KL0(1,1,0),PDVER,PVINTDS,&
-    & PXSL,POUT)
-ENDIF
 
 !  *** Hermite cubic on the vertical "HVT"
 

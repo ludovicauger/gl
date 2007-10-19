@@ -37,6 +37,8 @@ SUBROUTINE SCAQC(KLEN,CD_MODE)
 !     2007-04 C.Payan : control on number of "active" amb winds (exactly 2 sol)
 !                        plus v-comp just after u-comp, made for all Scatt data
 !                        (not only Qscatt data) 
+!     2007-06 C.Payan : changes in Quality Flags. Check of L2 Ascat data from
+!                        KNMI added
 
 !     ------------------------------------------------------------------
 
@@ -71,9 +73,10 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN
 CHARACTER(LEN=*)  ,INTENT(IN)    :: CD_MODE 
 INTEGER(KIND=JPIM) :: J,JOBS,JBODY,IDBREV2
 INTEGER(KIND=JPIM) :: ICELLN,INSTA,IPOSM,ICDTYPE(KLEN),INBINS,ISUM,ISUM_TOTAL,&
- & ICDSQNO,IOTSQNO,INBODY,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES  
+ & ICDSQNO,IOTSQNO,INBODY,IAMB,IBODY,IRSTA(4),IUBODIES,IVBODIES,IPRODCD,      &
+ & ISCATQC,IWVC_QC,IPROD_KNMI  
 LOGICAL :: LLREJ,LL_TYPE(KLEN)
-REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZSCATQC, ZDIR(2), ZSPD(2),ZDIF,ZU,ZV
+REAL(KIND=JPRB) :: ZAVD, ZDISTF, ZDIR(2), ZSPD(2),ZDIF,ZU,ZV
 INTEGER(KIND=JPIM), ALLOCATABLE :: IGLNUM(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGLDIS(:), ZLIMIT(:)
 REAL(KIND=JPRB) :: ZCI,ZRCIMIN,ZRTMELTSICE
@@ -104,6 +107,7 @@ ELSE
   CALL ABOR1('SCAQC: BAD CD_MODE')
 ENDIF
 
+IPROD_KNMI=99
 ALLOCATE(IGLNUM(INBINS))
 ALLOCATE(ZGLDIS(INBINS))
 ALLOCATE(ZLIMIT(INBINS))
@@ -145,10 +149,14 @@ CALL FLUSH(NULOUT)
 OBS_LOOP1: DO JOBS = 1, KLEN
   IF(.NOT.LL_TYPE(JOBS)) CYCLE OBS_LOOP1
 
-!*          1.1.1   Find out observation pointers, cell number and Home-Made ProductFlag
+!*          1.1.1   Find out producer code, observation pointers, cell number,
+!                   Home-Made ProductFlag and ProducerFlag
+  IPRODCD= ROBHDR(JOBS,MDB_INSTTYPE_AT_HDR)
   IPOSM  = ROBHDR(JOBS,MDB_MAPOMM_AT_INDEX)
   ICELLN = ROBHDR(JOBS,MDBSCCNO)
-  ZSCATQC= ROBHDR(JOBS,MDBSCPFL)
+!ABS function allows to resolve the RMDI=-NMDI case, with the rejection of data
+  ISCATQC= ABS(NINT(ROBHDR(JOBS,MDBSCPFL)  ))
+  IWVC_QC= ABS(NINT(ROBHDR(JOBS,MDB_WVC_QF)))
 
 !*          1.1.2 Reject (u/v) bodies above 2, v must follow u
   IUBODIES=0_JPIM
@@ -237,13 +245,13 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
     LLREJ = .FALSE.
     IF(NSCAT5_RQC == 1) THEN
-      IF(ZSCATQC /= RMDI .AND. IBITS(NINT(ZSCATQC),0,3) > 1)  LLREJ=.TRUE.
+      IF(IBITS(ISCATQC,0,3) > 1_JPIM)  LLREJ=.TRUE.
 
 !*          1.2.5 Reject QuikSCAT data when for one or more 25-cells
 !*                the distance-to-cone flag is set.
 
     ELSEIF(NSCAT5_RQC == 2) THEN
-      IF (ZSCATQC /= RMDI .AND. IBITS(NINT(ZSCATQC),3,3)/=0) LLREJ=.TRUE.
+      IF (IBITS(ISCATQC,3,3)/=0_JPIM) LLREJ=.TRUE.
     ELSE
       WRITE(NULOUT,'(''0WRONG NSCAT5_RQC specified''),I2')NSCAT5_RQC      
       CALL ABOR1('ERROR IN SCATQC')      
@@ -258,7 +266,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 !*          1.2.6 Reject QuikSCAT data
 !*                when global instrument-performance flag is set
 
-    IF (ZSCATQC /= RMDI .AND. IBITS(NINT(ZSCATQC),6,1)==1) THEN
+    IF (IBITS(ISCATQC,6,1)==1_JPIM) THEN
       ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
       ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
     ENDIF
@@ -308,11 +316,23 @@ OBS_LOOP1: DO JOBS = 1, KLEN
       ROBHDR(JOBS,MDBREV2) = IDBREV2
     ENDIF
 
+    LLREJ=.FALSE.
 !   CHECK QUALITY FLAG DETERMINED BY IN-HOUSE WIND INVERSION (ASCATIF)
+!   Determined in BATOR for the French part, without Eumetsat QF (not tuned yet)
 !   To be possibly fine-tuned after more data has become available
-    IF( ZSCATQC /= 0._JPRB ) THEN
+!   IF( ISCATQC /= 0._JPIM ) LLREJ=.TRUE.
+!   CHECK QUALITY FLAG from KNMI (according to Ascat Wind Product Manual, Sea
+!   Ice SAF, Version 1.0, March 2007) + Land presence (replace land test of
+!   in-house QF (test recommended by ECMWF), made in ASCATIF (not amb winds produced)
+!   and excluded with the KNMI data)
+!   /18,17,16,15/=/Product Monitoring Flag, KNMI QC, Var QC/
+    IF( IPRODCD == IPROD_KNMI ) THEN
+       LLREJ=BTEST(IWVC_QC,18).OR.BTEST(IWVC_QC,17).OR.BTEST(IWVC_QC,16).OR.(ISCATQC /= 0_JPIM)
+    ENDIF
+    IF (LLREJ) THEN
        ROBHDR(JOBS,MDBRST)  = ZCHSTAT_REJECT( ROBHDR(JOBS,MDBRST))
        ROBHDR(JOBS,MDBREV1) = ZCHEV1( ROBHDR(JOBS,MDBREV1),NR1EVENT(16))
+       CYCLE OBS_LOOP1
     ENDIF
 
   ENDIF
@@ -325,6 +345,7 @@ OBS_LOOP1: DO JOBS = 1, KLEN
 
 !*          1.6   Add the distance
 
+! ZDISTF<=0 in ASCAT L2 format (as Quikscat)
   IF(CD_MODE == 'ERS' .OR. CD_MODE == 'ASCAT') ZDISTF = SQRT(ABS(ZDISTF))
   IGLNUM(ICELLN) = IGLNUM(ICELLN) + 1_JPIM
   ZGLDIS(ICELLN) = ZGLDIS(ICELLN) + ZDISTF

@@ -730,6 +730,7 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON   ,&
 !     2007-03-21 A. Alias   : Modifications for SURFEX (IGFL_EXT)
 !     2007-05-07 F. Bouyssel: Several modifications for SURFEX
 !     2007-05-07 F. Bouyssel: New argument in ACCOEFK
+!     2007-06-27 A. Alias   : Use NGFL_EXT instead of IGFL_EXT
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -804,6 +805,7 @@ USE YOMARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
  &         MALBDIR   ,MALBSCA  ,XSW_BANDS,NSWB_MNH ,&
  &         MSWDIR    ,MSWDIF
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS   ,RSOVR    ,RCODEC   ,RSIDEC
+USE YOM_YGFL  , ONLY : NGFL_EXT
 
 !     ------------------------------------------------------------------
 
@@ -1340,7 +1342,7 @@ INTEGER(KIND=JPIM) :: ICIS(KLON,KLEV)
 !           ----------------------------
 
 ! Implicit coupling coefficients
-INTEGER(KIND=JPIM) :: IRR, IGFL_EXT
+INTEGER(KIND=JPIM) :: IRR
 LOGICAL :: LLD_NBLOCKTOT
 REAL(KIND=JPRB) :: ZCFAQ(KLON,KLEV),ZCFAS(KLON,KLEV),&
  & ZCFATH(KLON,KLEV),ZCFAU(KLON,KLEV),ZCFBQ(KLON,KLEV),&
@@ -1442,9 +1444,8 @@ IF (LHOOK) CALL DR_HOOK('APLPAR',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'APLPAR') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 
 ! SURFEX  and passive scalar
-IGFL_EXT=0
-ALLOCATE(ZSVM  (KLON,IGFL_EXT))
-ALLOCATE(ZSFSV (KLON,IGFL_EXT))
+ALLOCATE(ZSVM  (KLON,NGFL_EXT))
+ALLOCATE(ZSFSV (KLON,NGFL_EXT))
 
 !     ------------------------------------------------------------------
 
@@ -1928,7 +1929,6 @@ IF(LMPHYS) THEN
         ZALBD(JLON,JSG) = PGPAR(JLON,MALBSCA-1+JSG)
       ENDDO
     ENDDO
-    PALB(JLON)=0._JPRB
     DO JLON=KIDIA,KFDIA
       DO JSG=1,NSW
         PALB(JLON)=PALB(JLON)+0.5*(ZALBP(JLON,JSG)+ZALBD(JLON,JSG))
@@ -2582,11 +2582,11 @@ IF(LMPHYS) THEN
 
       CALL ARO_GROUND_PARAM( KBL, KGPCOMP, LLD_NBLOCKTOT, &
        & KFDIA-KIDIA+1, KIDIA, KFDIA, &
-       & IRR, NSW, IGFL_EXT, LMPA, CCOUPLING, &
+       & IRR, NSW, NGFL_EXT, LMPA, CCOUPLING, &
        & NINDAT, REAL(NSSSSS,JPRB), RSOVR, RCODEC, RSIDEC, &
        & PU(KIDIA:KFDIA,KLEV:KLEV),PV(KIDIA:KFDIA,KLEV:KLEV), &
        & PT(KIDIA:KFDIA,KLEV:KLEV),PQ(KIDIA:KFDIA,KLEV:KLEV),&
-       & ZSVM(KIDIA:KFDIA,1:IGFL_EXT), &
+       & ZSVM(KIDIA:KFDIA,1:NGFL_EXT), &
        & ZCARDI, &
        & ZRHODREFM(KIDIA:KFDIA), &
        & PAPRSF(KIDIA:KFDIA,KLEV:KLEV),PAPRS(KIDIA:KFDIA,KLEV:KLEV), &
@@ -2602,7 +2602,7 @@ IF(LMPHYS) THEN
        & ZCFBU(KIDIA:KFDIA,KLEV:KLEV), & 
        & ZCFBV(KIDIA:KFDIA,KLEV:KLEV), &
        & PFCS(KIDIA:KFDIA,1),ZFEV(KIDIA:KFDIA), &
-       & ZSFSV(KIDIA:KFDIA,1:IGFL_EXT),ZSFCO2(KIDIA:KFDIA), &
+       & ZSFSV(KIDIA:KFDIA,1:NGFL_EXT),ZSFCO2(KIDIA:KFDIA), &
        & ZFMDU(KIDIA:KFDIA),ZFMDV(KIDIA:KFDIA), &
        & ZALBP(KIDIA:KFDIA,1:NSW),ZALBD(KIDIA:KFDIA,1:NSW), &
        & PEMIS(KIDIA:KFDIA),ZTSN(KIDIA:KFDIA))

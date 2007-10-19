@@ -26,7 +26,7 @@ MODULE MODD_DST_SURF
   CHARACTER(LEN=6), DIMENSION(:), ALLOCATABLE         :: CDSTNAMES         !Names of dust related scalars
     !Set emission related parameters
   INTEGER, PARAMETER  :: NEMISMODES_MAX=3
-  INTEGER, DIMENSION(NEMISMODES_MAX), PARAMETER :: JORDER=(/2,3,1/) !Dust modes in order of importance
+  INTEGER, DIMENSION(NEMISMODES_MAX), PARAMETER :: JORDER=(/3,2,1/) !Dust modes in order of importance
   CHARACTER(LEN=5)    :: CEMISPARAM='Alf98'        ! Reference to paper where emission parameterization is proposed
   REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI= 0.5*(/1.5, 6.7, 14.2/)  ! mass madian radius initialization for dust mode (um)
   REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI   =  (/1.70, 1.60, 1.50/)   ! dispersion initialization for dust mode

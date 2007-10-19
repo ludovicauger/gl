@@ -90,7 +90,7 @@ REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZLW_N_TO_R
 REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZLW_R_TO_R
 REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZLW_W_TO_R
 !
-REAL                              :: ZLW_RAD     ! incoming LW to mimic
+REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZLW_RAD     ! incoming LW to mimic
 !                                                ! radiation behaviour of town
 REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZABS_LW_WALL! longwave absorbed by walls
 REAL, DIMENSION(SIZE(PEMIS_ROOF)) :: ZABS_LW_ROAD! longwave absorbed by roads
@@ -133,35 +133,36 @@ PEMIS(:) =   PBLD(:)     *ZDF_ROOF(:)*PEMIS_ROOF(:)                     &
 !  ----------------------------------
 !
 ! fixed incoming LW (W/m2)
-ZLW_RAD=600.
+ZLW_RAD(:)= XSTEFAN * (PTS_ROAD(:) ** 4)
+
 !
 ! LW absorbed by roofs
-ZABS_LW_ROOF(:) = PEMIS_ROOF(:) * (ZLW_RAD - XSTEFAN * PTS_ROOF(:)** 4)
+ZABS_LW_ROOF(:) = PEMIS_ROOF(:) * (ZLW_RAD(:) - XSTEFAN * PTS_ROOF(:)** 4)
 !
 ! LW absorbed by roads
-ZABS_LW_ROAD(:) =  ZLW_S_TO_R(:)*ZLW_RAD                     &
+ZABS_LW_ROAD(:) =  ZLW_S_TO_R(:)*ZLW_RAD(:)               &
                  + ZLW_R_TO_R(:)*PTS_ROAD     (:)  **4       &
                  + ZLW_W_TO_R(:)*PTS_WALL     (:)  **4       &
                  + ZLW_N_TO_R(:)*TSNOW_ROAD%TS(:,1)**4
 !
 ! LW absorbed by walls
-ZABS_LW_WALL(:) =  ZLW_S_TO_W(:)*ZLW_RAD                     &
+ZABS_LW_WALL(:) =  ZLW_S_TO_W(:)*ZLW_RAD(:)               &
                  + ZLW_W_TO_W(:)*PTS_WALL     (:)  **4       &
                  + ZLW_R_TO_W(:)*PTS_ROAD     (:)  **4       &
                  + ZLW_N_TO_W(:)*TSNOW_ROAD%TS(:,1)**4
 !
 !* LW absorbed by snow on roof
-ZABS_LW_SNOW_ROOF(:) = TSNOW_ROOF%EMIS(:,1)*ZLW_RAD                       &
-                     + TSNOW_ROOF%EMIS(:,1)*XSTEFAN*TSNOW_ROOF%TS(:,1)**4 
+ZABS_LW_SNOW_ROOF(:) = TSNOW_ROOF%EMIS(:,1)*ZLW_RAD(:)                 &
+                     - TSNOW_ROOF%EMIS(:,1)*XSTEFAN*TSNOW_ROOF%TS(:,1)**4 
 !
 !* LW absorbed by snow on road
-ZABS_LW_SNOW_ROAD(:) =  ZLW_S_TO_N(:)*ZLW_RAD                      &
+ZABS_LW_SNOW_ROAD(:) =  ZLW_S_TO_N(:)*ZLW_RAD(:)                &
                       + ZLW_N_TO_N(:)*TSNOW_ROAD%TS(:,1)**4        &
                       + ZLW_W_TO_N(:)*PTS_WALL     (:)  **4        &
                       + ZLW_R_TO_N(:)*PTS_ROAD     (:)  **4
 !
 !* outgoing longwave radiation
-ZLW_UP(:) = ZLW_RAD                                                         &
+ZLW_UP(:) = ZLW_RAD(:)                                                      &
           - (     PBLD(:)    *ZDF_ROOF(:)*ZABS_LW_ROOF     (:) &
              +    PBLD(:)    *ZDN_ROOF(:)*ZABS_LW_SNOW_ROOF(:) &
              +(1.-PBLD(:))   *ZDF_ROAD(:)*ZABS_LW_ROAD     (:) &
@@ -170,7 +171,7 @@ ZLW_UP(:) = ZLW_RAD                                                         &
 !
 !* town radiative surface temperature
 !
-PTSRAD(:)   = ((ZLW_UP(:) - ZLW_RAD*(1.-PEMIS(:))) /PEMIS(:)/XSTEFAN)**0.25
+PTSRAD(:)   = ((ZLW_UP(:) - ZLW_RAD(:)*(1.-PEMIS(:))) /PEMIS(:)/XSTEFAN)**0.25
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE AVERAGED_TSRAD_TEB

@@ -40,6 +40,9 @@ SUBROUTINE SUPHMSE(KULOUT)
 !     --------------
 !        Original : 28-Feb-2006
 !        Y. Seity : 28-March-2007 Move chemistry setup from suphmpa
+!        A. Alias : 13-June-2007 Set IIEXT and IJEXT for LELAM=.F. and 
+!                                new call to aroini_surf when ARPEGE
+!        A. Alias : 26-Sept-2007 Call to aroini_surf modified
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,14 +59,14 @@ USE YOMGPPB, ONLY : GPARBUF
 USE YOMRIP, ONLY : RSOVR, RSIDEC, RCODEC,NINDAT,RTIMST,RHGMT,NSSSSS,RDECLI,&
                 &  REQTIM
 USE YOMGC, ONLY : GELAM, GEMU
-USE YOMGEM, ONLY : NGPTOT, NGPTOT_CAP
+USE YOMGEM, ONLY : NGPTOT, NGPTOT_CAP, NGPTOTG, RLOCEN, RSTRET
 USE YOMCT0 ,ONLY : LELAM
 USE YOM_YGFL, ONLY : NGFL_EXT
 USE YOMCT0, ONLY : LTWOTL
 USE YEMGEO, ONLY : LMAP
 USE YOMPHY, ONLY : LRAYFM15
 USE YOMNSV   , ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
- &                    NSV_AERBEG, NSV_AEREND
+ &                    NSV_AERBEG, NSV_AEREND, NSV_CO2
 
 IMPLICIT NONE
 !     ------------------------------------------------------------------
@@ -82,6 +85,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctast.h"
 #include "aroini_mnhc.h"
 #include "aroini_nsv.h"
+#include "aroini_surf.h"
 #include "whichproc.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -115,11 +119,11 @@ IDAY = NINDAT - 10000*IYEAR - 100*IMONTH
 
 !       initialisation nsv
  CALL AROINI_NSV(NSV_CHEMBEG, NSV_CHEMEND, NSV_AERBEG, NSV_AEREND, &
-   &               NSV_DSTBEG, NSV_DSTEND)
+   &               NSV_DSTBEG, NSV_DSTEND, NSV_CO2)
    WRITE(UNIT=KULOUT,FMT='('' NSV_CHEMBEG = '',I3, &
  & '' NSV_CHEMEND = '',I3,'' NSV_AERBEG = '',I3,'' NSV_AEREND = '',I3,&
- & ''NSV_DSTBEG = '',I3,''NSV_DSTEND = '',I3)')&
- & NSV_CHEMBEG,NSV_CHEMEND,NSV_AERBEG,NSV_AEREND,NSV_DSTBEG,NSV_DSTEND
+ & ''NSV_DSTBEG = '',I3,''NSV_DSTEND = '',I3,''NSV_CO2 = '',I3)')&
+ & NSV_CHEMBEG,NSV_CHEMEND,NSV_AERBEG,NSV_AEREND,NSV_DSTBEG,NSV_DSTEND,NSV_CO2
 
 !
 !
@@ -179,7 +183,8 @@ IF (LELAM) THEN
    IJEXT=NDGLG-NDGUXG
    IIEXT=NDLON-NDLUXG
 ELSE
-   CALL ABOR1('SUPHMSE: IIEXT and IJEXT not coded for LELAM=.F.')
+   IJEXT=0
+   IIEXT=0
 ENDIF
 
 ! allocation du buffer
@@ -189,11 +194,20 @@ IF (NGPAR /= 0) THEN
    ZGPAR=0.0_JPRB
    ZGPAR2=0.0_JPRB
 ENDIF
-CALL AROINI_SURF (NGPTOT,NGPTOT_CAP,NPROMA,NGFL_EXT,NSWB_MNH,IIEXT,&
+IF(LELAM) THEN
+  CALL AROINI_SURF (KULOUT,NGPTOT,NGPTOT_CAP,NPROMA,NGFL_EXT,NSWB_MNH,IIEXT,&
  & IJEXT,ZCO2,GEMU,GELAM,RSOVR,RSIDEC,RCODEC,&
  & ZGPAR(:,MALBDIR:MALBDIR+NSWB_MNH-1),&
  & ZGPAR(:,MALBSCA:MALBSCA+NSWB_MNH-1),&
  & ZGPAR(:,MVEMIS),ZGPAR(:,MVTS),XSW_BANDS)  
+ELSE
+! ARPEGE (gaussian Grid)
+  CALL AROINI_SURF (KULOUT,NGPTOT,NGPTOT_CAP,NPROMA,NGFL_EXT,NSWB_MNH,IIEXT,&
+ & IJEXT,ZCO2,GEMU,GELAM,RSOVR,RSIDEC,RCODEC,&
+ & ZGPAR(:,MALBDIR:MALBDIR+NSWB_MNH-1),&
+ & ZGPAR(:,MALBSCA:MALBSCA+NSWB_MNH-1),&
+ & ZGPAR(:,MVEMIS),ZGPAR(:,MVTS),XSW_BANDS,KGPGLO=NGPTOTG,PLOCEN=RLOCEN,PSTRET=RSTRET)  
+ENDIF
 
 DO JKGLO=1,NGPTOT,NPROMA
   IENDC=MIN(NPROMA,NGPTOT-JKGLO+1)

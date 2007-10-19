@@ -41,6 +41,7 @@
 !                                      en cas de plantage FACILE)
 !                         JMA Aout 2002 Forcage totale du grib par Full_pos
 !                         JMA jan 2006  Ajout parametre KHCTPI
+!                         JMA aout 2007 augmentation taille Zchamp pour cas KNBITS=0
 !---------------------------------------------------------------------------
 !--
 	IMPLICIT NONE
@@ -71,7 +72,7 @@
 	CHARACTER (LEN=4)  :: CDPREF
 	CHARACTER (LEN=16)  :: CDSUFF
 	LOGICAL :: LDF,LDAVAN,LDEXIS
-	INTEGER :: IC,ILONG
+	INTEGER :: IC,ILONG,ILONGA
 	INTEGER :: KPOSEX,KNIV,J
 	INTEGER :: KNGRIB,KNBITS,KSTRON,KPUILA
 	INTEGER :: IREP,IINDIP
@@ -84,7 +85,7 @@
 	REAL,DIMENSION(KLON,KLAT,NINDIP) ::  ZTAMP
 !
 !       CHAMP LU ET ECRIT peut etre
-        REAL,DIMENSION(KLON*KLAT) ::  ZCHAMP
+        REAL, ALLOCATABLE,DIMENSION(:) ::  ZCHAMP
 !
 !      0.0/ INITIALISATION
 !
@@ -118,6 +119,10 @@
           WRITE(KULOUT,*) '* ',CDNOMA,' : ',
      &   	  (KSEC1(J),J=6,20),KFCC
           ENDIF
+!                  Allocation taille ZCHAMP pour FACILE et LFILAS
+           ILONGA=KLON*KLAT
+          IF(ILONGA.LT.ILONG) ILONGA=ILONG
+           ALLOCATE (ZCHAMP(ILONGA))
 !
 	  IF (KSEC1(6).NE.-999 ) THEN
 !
@@ -150,7 +155,7 @@
 	  IF(IREP.NE.0.OR.LDF) THEN
 	   WRITE(KULOUT,*) ' PROB FACILE ',IREP,CDPREF,' ',KNIV,' ',
      &                  CDSUFF,' ',CDNOMA,' LDF Spectral ',LDF
-!          avanc≈e d'un article pour ne pas boucler     
+!          avancee d'un article pour ne pas boucler     
             IF(IREP.NE.0) CALL LFILAS(IREP,KULA,CDNOMA,ZCHAMP,ILONG)
            ELSE
 !
@@ -172,8 +177,10 @@
 	  ENDIF
 !
 	ENDIF
+        IF(ALLOCATED(ZCHAMP)) DEALLOCATE(ZCHAMP)
 !
         ENDDO
+        IF(ALLOCATED(ZCHAMP)) DEALLOCATE(ZCHAMP)
 !
 	RETURN
 1001    CONTINUE

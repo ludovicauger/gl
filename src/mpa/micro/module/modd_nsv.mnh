@@ -79,6 +79,10 @@ INTEGER,DIMENSION(JPMODELMAX)::NSV_AER_A = 0    ! number of aerosol scalar
 INTEGER,DIMENSION(JPMODELMAX)::NSV_AERBEG_A = 0 ! with indices in the range :
 INTEGER,DIMENSION(JPMODELMAX)::NSV_AEREND_A = 0 ! NSV_AERBEG_A...NSV_AEREND_A
 
+! Specific declaration for AROME / CO2 runs.....
+! to be keep, and next to be introduced in MesoNH
+INTEGER,DIMENSION(JPMODELMAX)::NSV_CO2_A = 0    ! index for CO2
+
 !
 !###############################################################################
 !
@@ -124,5 +128,10 @@ INTEGER :: NSV_SLTEND  = 0 ! NSV_SLTBEG...NSV_SLTEND
 INTEGER :: NSV_AER     = 0 ! number of aerosol scalar variables
 INTEGER :: NSV_AERBEG  = 0 ! with indices in the range :
 INTEGER :: NSV_AEREND  = 0 ! NSV_AERBEG...NSV_AEREND
+
+! Specific declaration for AROME / CO2 runs.....
+! to be keep, and next to be introduced in MesoNH
+INTEGER :: NSV_CO2     = 0 ! index for CO2
+
 
 END MODULE MODD_NSV

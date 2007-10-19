@@ -15,7 +15,7 @@ USE YOMLDDH  , ONLY : LSDDH
 USE YOMVAR   , ONLY : LMODERR
 USE YOMJG    , ONLY : NJBVERB  ,LJBENER
 USE YOMJQ    , ONLY : LSTATMERR
-USE YOMWAVELET , ONLY : LJBWAVELET
+USE YOMWAVELET , ONLY : LJBWAVELET, N_WAVELET_SCALES
 USE YOMSIMPHL, ONLY : LRAYSP
 USE YOMLCZ   , ONLY : L_SUBSPACE_SVS, LFORCEWR
 USE TRAJECTORY, ONLY : LTRAJRESET, LTRAJHR, allocate_trajectory
@@ -194,6 +194,7 @@ USE YOMCOAPHY  , ONLY  : NPHYINT
 !        R. Buizza     : 09-03-05 Add call to SUVAREPS to initialize VAREPS
 !        C. Temperton  : 06-02-07  SUALCTV avoided for shallow water model
 !        S. Malardel   : 06-06-06 Add call to SULSFORC
+!        R. El Khatib  : 31-Aug-2007 Initialise uninitialised variable
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -405,6 +406,8 @@ IF (LJBWAVELET) THEN
   CALL SUJBWAVELET0
   WRITE(NULOUT,*) '-- Define multiple-resolution transforms for wavelet Jb'
   CALL SUJBWAVTRANS
+ELSE
+  N_WAVELET_SCALES=0
 ENDIF
 
 !     Allocate Fourier arrays containing transmission coefficients.

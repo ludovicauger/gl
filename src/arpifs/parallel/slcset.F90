@@ -167,6 +167,7 @@ USE YOMSLREP , ONLY : NSLMAP   ,RSASIGN
 !        G. Mozdzynski (Dec 2001): support radiation grid
 !        A. Bogatchev (April 2002): fixed bug for IALFGLO in LELAM case
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        F. Vana  (August 2007): optimized size of SL buffer for NEC SX
 
 !     ------------------------------------------------------------------
 #endif
@@ -556,10 +557,12 @@ IF (LOUTPUT.AND.LMPDIAG) CALL FLUSH(NULOUT)
 KASLB1=IPTSET
 !     Modify KASLB1 to avoid bad values for bank conflicts
 !     choice of '27' is empirical(good for both vpp700 and vpp5000).
-IF(MOD(KASLB1,512) == 0) THEN
-  KASLB1=KASLB1+27
+!     Similar tests repeated for NEC SX platform peaks for (1024,29).
+!     Logically the original (512,27) is replaced by the new couple.
+IF(MOD(KASLB1,1024) == 0) THEN
+  KASLB1=KASLB1+29
 ELSE
-  KASLB1=((KASLB1-1)/512 +1 ) * 512 +27
+  KASLB1=((KASLB1-1)/1024 +1 ) * 1024 +29
 ENDIF
 IF(LLP) WRITE(NULOUT,'(" NA",A2,"B1 = ",I7)') CDSL,KASLB1
 

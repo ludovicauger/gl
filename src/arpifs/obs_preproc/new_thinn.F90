@@ -8,7 +8,7 @@
 !*    PURPOSE
 !     -------
 
-!        REDUCE THE NUMBER OF SATELLITE REPORTS (TOVS/SATEM-SSMI/SATOB/GPSRO)
+!        REDUCE THE NUMBER OF SATELLITE REPORTS (TOVS/SATEM-SSMI/SATOB/GPSRO/RADAR)
 !     TO AN AFFORDABLE LEVEL. ADVAR QUALITY CONTROL HAS ALREADY BEEN
 
 !**** SUBROUTINE NEW_THINN - CONTROL OF THINNING OF SATELLITE DATA
@@ -155,7 +155,8 @@ END INTERFACE
 #include "new_thinner_no_sq.intfb.h"
 #include "post_thinner.intfb.h"
 #include "pre_thinner.intfb.h"
-#include "thinn_radar.intfb.h"
+#include "pre_thinn_radar.intfb.h"
+#include "new_thinn_radar.intfb.h"
 
 !*
 !     ------------------------------------------------------------------
@@ -227,7 +228,7 @@ LL_GPSRO_THINNING_PRE         = .TRUE.
 LL_GPSRO_THINNING_THIN        = .TRUE.
 LL_GPSRO_THINNING_POST        = .TRUE.
 
-LL_RADAR_THINNING            = .FALSE.
+LL_RADAR_THINNING            = .TRUE.
 
 !*
 !     ------------------------------------------------------------------
@@ -1580,6 +1581,20 @@ TWO_GPSRO_THINNING_BOXES: DO JBOX = 1 , 2
   CALL FLUSH(NULOUT)
 ENDDO TWO_GPSRO_THINNING_BOXES
 
+!*
+!     ------------------------------------------------------------------
+
+!       12.       THINNING OF ACTIVE RADAR DATA
+!                 -----------------------------
+
+12 CONTINUE
+IF(.NOT.LMFSCREEN) GO TO 13
+IF(LL_RADAR_THINNING) THEN
+  WRITE(NULOUT,'(''     THINN_10; THINNING RADAR DATA '')')
+  CALL FLUSH(NULOUT)
+ELSE
+  GO TO 13
+ENDIF
 
 !          12.0       LOOP OVER 2 THINNING BOXES:
 
@@ -1598,25 +1613,51 @@ TWO_RADAR_THINNING_BOXES: DO JBOX = 1 , 2
 
 !          12.1.1     GET DATA
 
-  CALL GETDB('NEW_THINN',10,ILEN,INFO,0,ZINFO,0,&
+  CALL GETDB('PRE_THINN',10,ILEN,INFO,0,ZINFO,0,&
    & -1, KTSLOT, -1, NRADAR, -1, -1)
-  WRITE(NULOUT,'(''     NEW_THINN_10; (GETDB) RADAR REPORTS FOUND: '',I10)') ILEN
+  WRITE(NULOUT,'(''     PRE_THINN_10; (GETDB) RADAR REPORTS FOUND: '',I10)') ILEN
   CALL FLUSH(NULOUT)
   IF(ILEN == 0) GO TO 2120
 
 !          12.1.2     PREPARE
 
   IF(ZBOX > 0.0_JPRB) THEN
-    CALL THINN_RADAR(ILEN,IBOX,ZBOX,NRADAR)
+    CALL PRE_THINN_RADAR(ILEN,IBOX,ZBOX,NRADAR)
   ENDIF
 
 !          12.1.3     PUT THE DB AWAY
+
+  CALL PUTDB('PRE_THINN',10,ILEN,INFO,0,ZINFO,0)
+  WRITE(NULOUT,'(''     PRE_THINN_10; (PUTDB) RADAR REPORTS: '',I10)') ILEN
+  CALL FLUSH(NULOUT)
+
+  2120 CONTINUE
+
+!          12.2       THINN DATA GLOBALY
+
+  ILEN = 0
+
+!          12.2.1     GET DATA
+
+  CALL GETDB('NEW_THINN',10,ILEN,INFO,0,ZINFO,0,&
+   & -1, KTSLOT, -1, NRADAR, -1, -1)
+  WRITE(NULOUT,'(''     NEW_THINN_10; (GETDB) RADAR REPORTS FOUND: '',I10)') ILEN
+  CALL FLUSH(NULOUT)
+  IF(ILEN == 0) GO TO 2125
+
+!          12.2.2     PREPARE
+
+  IF(ZBOX > 0.0_JPRB) THEN
+    CALL NEW_THINN_RADAR(ILEN,IBOX,ZBOX,NRADAR)
+  ENDIF
+
+!          12.2.3     PUT THE DB AWAY
 
   CALL PUTDB('NEW_THINN',10,ILEN,INFO,0,ZINFO,0)
   WRITE(NULOUT,'(''     NEW_THINN_10; (PUTDB) RADAR REPORTS: '',I10)') ILEN
   CALL FLUSH(NULOUT)
 
-  2120 CONTINUE
+  2125 CONTINUE
 
 !          12.3       CLOSE TWO BOX LOOP
 
@@ -1627,6 +1668,6 @@ ENDDO TWO_RADAR_THINNING_BOXES
 !------------------------------------------------------------------------------------------------
 
 !                 ------
-12 CONTINUE
+13 CONTINUE
 IF (LHOOK) CALL DR_HOOK('NEW_THINN',1,ZHOOK_HANDLE)
 END SUBROUTINE NEW_THINN

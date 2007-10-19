@@ -27,6 +27,7 @@ SUBROUTINE SUEVENTS(KOUT)
 !     ---------
 
 !       CMOCTMAP - MAP OBS. CODE TYPES
+!     R. El Khatib: 31-Aug-2007 Initialise uninitialised variable
 
 !-----------------------------------------------------------------------
 
@@ -187,6 +188,7 @@ DO JTYP = 1 , NMXOTP
     CR2EVENT(JSET,JTYP) = '  '
   ENDDO
 ENDDO
+NOREV2(:)=0
 
 !*          2.1     SYNOP EVENTS (NO. OF DEFINED EVENTS)
 
@@ -480,6 +482,7 @@ DO JTYP = 1 , NMXOTP
     CH2EVENT(JSET,JTYP) = '  '
   ENDDO
 ENDDO
+NODEV2(:)=0
 
 !*          4.1     SYNOP EVENTS (NO. OF DEFINED EVENTS)
 

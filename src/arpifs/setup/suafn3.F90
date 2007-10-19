@@ -137,7 +137,7 @@ IF (NPRINTLEV >=1) THEN
   CALL PRINT_TFP('Ozone....................','TFP_O3MX',TFP_O3MX)
   CALL PRINT_TFP('Wind velocity............','TFP_WND ',TFP_WND )
   CALL PRINT_TFP('Equiv. pot. temperature..','TFP_ETH ',TFP_ETH )
-  CALL PRINT_TFP('Virtual pot. temperature.','TFP_IET ',TFP_IET )
+  CALL PRINT_TFP('Isobaric equivalent tempe','TFP_IET ',TFP_IET )
   CALL PRINT_TFP('Simulated reflectivity...','TFP_SRE ',TFP_SRE )
   CALL PRINT_TFP('Virtual Theta............','TFP_THV ',TFP_THV )
   CALL PRINT_TFP('Absolute Vorticity.......','TFP_ABS ',TFP_ABS )

@@ -329,6 +329,8 @@ SUBROUTINE LATTEX( &
 !   14-Oct-2005 Y. Bouteloup SL computation of CVGQ for French physics
 !   K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
+!   K. Yessad 22-08-2007: Simplify data flux for NVDVAR=4
+!   K. Yessad 22-08-2007: Bug correction (NH, NVDVAR=4, LSETTLS, corrector).
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -485,9 +487,6 @@ REAL(KIND=JPRB) , ALLOCATABLE ::  ZVSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZTSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZSPDSI9(:,:)
 REAL(KIND=JPRB) , ALLOCATABLE ::  ZVWVSI9(:,:)
-! * Used for NVDVAR=4 in NH
-REAL(KIND=JPRB) , ALLOCATABLE ::  ZXM(:,:) ! "X" on layers at t+dt/2 for 2tl.
-REAL(KIND=JPRB) , ALLOCATABLE ::  ZX0(:,:) ! "X" on layers at t for 2tl.
 
 INTEGER(KIND=JPIM) :: JLEV, JGFL, JROF
 INTEGER(KIND=JPIM) :: ISHI, ISTA
@@ -549,41 +548,6 @@ IF (KSTEP <= 0) THEN
 ELSE
   ZXIGM=(1.0_JPRB+PXI)
   ZXIGP=(1.0_JPRB+PXI)
-ENDIF
-
-!       1.3  Specific calculations when using d4
-!            in the vertical divergence equation.
-
-IF(LDNHDYN.AND.(NVDVAR==4)) THEN
-
-  ! * Compute ZXM, ZX0, and also PGMVNHXT9 when we are not treating the
-  !   corrector step of LPC_FULL.
-  !   Currently not yet coded for SL3TL if LPC_FULL=T.
-
-  IF (LDTWOTL) THEN
-    ALLOCATE( ZXM(KPROMNH,KFLEV) )
-    ALLOCATE( ZX0(KPROMNH,KFLEV) )
-    IF (.NOT.LLCT) THEN
-      ! * predictor step for LPC_FULL or normal SI step.
-      IF((LPC_FULL.AND.LPC_NESC).OR.(NSTEP <= 0)) THEN
-        ZXM(KSTART:KPROF,1:KFLEV)=PNHXT0(KSTART:KPROF,1:KFLEV)
-      ELSEIF (.NOT.(LPC_FULL.AND.LPC_NESC).AND.(NSTEP > 0).AND.LDSETTLS) THEN
-        ZXM(KSTART:KPROF,1:KFLEV)=2.0_JPRB*PNHXT0(KSTART:KPROF,1:KFLEV) &
-         & -PGMVNHXT9(KSTART:KPROF,1:KFLEV)
-      ELSE
-        ! * case (LPC_FULL.AND.LPC_NESC)=F, NSTEP>0, LDSETTLS=F.
-        ZXM(KSTART:KPROF,1:KFLEV)=1.5_JPRB*PNHXT0(KSTART:KPROF,1:KFLEV) &
-         & -0.5_JPRB*PGMVNHXT9(KSTART:KPROF,1:KFLEV)
-      ENDIF
-      ZX0(KSTART:KPROF,1:KFLEV)=PNHXT0(KSTART:KPROF,1:KFLEV)
-      PGMVNHXT9(KSTART:KPROF,1:KFLEV)=PNHXT0(KSTART:KPROF,1:KFLEV)
-    ELSE
-      ! * corrector step for LPC_FULL.
-      ZXM(KSTART:KPROF,1:KFLEV)=PNHXT0(KSTART:KPROF,1:KFLEV)
-      ZX0(KSTART:KPROF,1:KFLEV)=PGMVNHXT9(KSTART:KPROF,1:KFLEV)
-    ENDIF
-  ENDIF
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -931,36 +895,56 @@ IF (LDNHDYN.AND.(.NOT.LGWADV)) THEN
      & )
 
     IF (NVDVAR==4) THEN
-      IF (LDSETTLS) THEN
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+ZX0(JROF,JLEV)
-            PGMVNHXT1(JROF,JLEV)=ZX0(JROF,JLEV)
+
+      IF (.NOT.LLCT) THEN
+        ! * predictor step for LPC_FULL or normal SI step.
+        IF((LPC_FULL.AND.LPC_NESC).OR.(NSTEP <= 0)) THEN
+          ! * LPC_NESC=T predictor or NSTEP<=0.
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+              PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PNHXT0(JROF,JLEV)
+              PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
+              PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-PNHXT0(JROF,JLEV)
+              PNHXL9(JROF,JLEV)=0.0_JPRB
+            ENDDO
           ENDDO
-        ENDDO
+        ELSEIF (.NOT.(LPC_FULL.AND.LPC_NESC).AND.(NSTEP > 0).AND.LDSETTLS) THEN
+          ! * LSETTLS=T predictor if NSTEP>0.
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+              PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PNHXT0(JROF,JLEV)
+              PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
+              PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-PGMVNHXT9(JROF,JLEV)
+              PNHXL9(JROF,JLEV)=PNHXT0(JROF,JLEV)-PGMVNHXT9(JROF,JLEV)
+            ENDDO
+          ENDDO
+        ELSE
+          ! * predictor (LPC_FULL.AND.LPC_NESC)=F, NSTEP>0, LDSETTLS=F.
+          DO JLEV=1,KFLEV
+            DO JROF=KSTART,KPROF
+              PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV) &
+               & +1.5_JPRB*PNHXT0(JROF,JLEV)-0.5_JPRB*PGMVNHXT9(JROF,JLEV)
+              PGMVNHXT1(JROF,JLEV)= &
+               & 1.5_JPRB*PNHXT0(JROF,JLEV)-0.5_JPRB*PGMVNHXT9(JROF,JLEV)
+              PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV) &
+               & -0.5_JPRB*PNHXT0(JROF,JLEV)-0.5_JPRB*PGMVNHXT9(JROF,JLEV)
+              PNHXL9(JROF,JLEV)=0.5_JPRB*(PNHXT0(JROF,JLEV)-PGMVNHXT9(JROF,JLEV))
+            ENDDO
+          ENDDO
+        ENDIF
+        PGMVNHXT9(KSTART:KPROF,1:KFLEV)=PNHXT0(KSTART:KPROF,1:KFLEV)
       ELSE
+        ! * corrector step for LPC_FULL.
         DO JLEV=1,KFLEV
           DO JROF=KSTART,KPROF
-            PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+ZXM(JROF,JLEV)
-            PGMVNHXT1(JROF,JLEV)=ZXM(JROF,JLEV)
+            PVWVT1(JROF,JLEV)=PVWVT1(JROF,JLEV)+PNHXT0(JROF,JLEV)
+            PGMVNHXT1(JROF,JLEV)=PNHXT0(JROF,JLEV)
+            PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-PGMVNHXT9(JROF,JLEV)
+            PNHXL9(JROF,JLEV)=0.0_JPRB
           ENDDO
         ENDDO
       ENDIF
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)-ZX0(JROF,JLEV)
-          PNHXL9(JROF,JLEV)=0.0_JPRB
-        ENDDO
-      ENDDO
-      IF (.NOT.LPC_NESC.AND..NOT.LLCT) THEN
-        DO JLEV=1,KFLEV
-          DO JROF=KSTART,KPROF
-            PVWVL9(JROF,JLEV)=PVWVL9(JROF,JLEV)+ZXM(JROF,JLEV)-ZX0(JROF,JLEV)
-            PNHXL9(JROF,JLEV)=PNHXL9(JROF,JLEV) &
-            & +ZXM(JROF,JLEV)-ZX0(JROF,JLEV)
-          ENDDO
-        ENDDO
-      ENDIF
+
     ENDIF
 
   ELSE
@@ -1163,12 +1147,6 @@ IF(.NOT.LDTWOTL)THEN
     IF( ALLOCATED( ZVWVSI9 ) ) DEALLOCATE( ZVWVSI9 )
     IF( ALLOCATED( ZSPDSI9 ) ) DEALLOCATE( ZSPDSI9 )
   ENDIF
-ENDIF
-
-!  Deallocate aux.array for d4 variable in NH
-IF(LDNHDYN.AND.(NVDVAR==4)) THEN
-  IF( ALLOCATED( ZXM   ) ) DEALLOCATE( ZXM )
-  IF( ALLOCATED( ZX0   ) ) DEALLOCATE( ZX0 )
 ENDIF
 
 !     ------------------------------------------------------------------

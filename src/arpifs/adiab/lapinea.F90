@@ -12,9 +12,9 @@ SUBROUTINE LAPINEA( &
  & PQX,PQY,PR,PS,&
  & PUF,PVF,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+ & PDLATH,PCLAH,PDVERH,PVINTWH,&
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
  & PVDERW,PHVW,POUT,PEXTRA,&
  ! --- INPUT-TEST -------------------------------------------------------------
@@ -99,9 +99,8 @@ SUBROUTINE LAPINEA( &
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
 !          PVINTWS - Vertical spline interpolation weights.
-!          PVINTDS - Vertical distances for spline interpolation.
-!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH:
-!                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW,PVINTDS
+!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
+!                  - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW
 !                    but for interpolation of upper-air half-levels data.
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
@@ -253,6 +252,7 @@ SUBROUTINE LAPINEA( &
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINA and LARCINHA.
 !        F.Vana  09-Jan-2007 new argument to LARCINA
 !        K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
+!        F. Vana   28-Aug-2007: removing 3D spline interpolation
 !     End Modifications
 !     ------------------------------------------------------------------
 
@@ -328,14 +328,12 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KLEV(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW(KPROMA,NFLEVG,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMA,NFLEVG,1:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDS(KPROMA,NFLEVG,2:4)
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(KPROMA,0:NFLEVG-1,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(KPROMA,0:NFLEVG-1,0:3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(KPROMA,0:NFLEVG-1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:NFLEVG-1,2:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(KPROMA,0:NFLEVG-1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:NFLEVG-1,2:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTDSH(KPROMA,0:NFLEVG-1,2:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOSCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSINCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOPHI(KPROMA,NFLEVG) 
@@ -456,7 +454,7 @@ IF (LRPLANE) THEN
    & PR,PS,&
    & PUF,PVF,&
    & KL0,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,POUT,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,POUT,&
    & 'ELARMES')  
 
 ELSE
@@ -482,7 +480,7 @@ ELSE
    & PR,PS,&
    & PUF,PVF,&
    & KL0,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,PEXTRA,&
+   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PEXTRA,&
    & 'LARMES')  
 
 ENDIF
@@ -519,7 +517,7 @@ CALL LARCINA(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,&
  & PLON,PLAT,PQX,PQY,&
  & ZUF0,ZVF0,ZWF0,ZWFSM,&
  & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVINTDS,&
+ & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
  & PVDERW,PHVW,IDEP,&
  & 'LARCINA')
 
@@ -551,7 +549,7 @@ IF (LNHDYN.AND.LGWADV) THEN
    & PCOSCO,PSINCO,PSINLA,PCOPHI,ZLEV,&
    & VETAF,VETAH,NRLEVX,NVAUTH,VCUICOH,VRLEVX,&
    & KL0H,PDLOH,&
-   & PDLATH,PCLAH,PDVERH,PVINTWH,PVINTDSH,&
+   & PDLATH,PCLAH,PDVERH,PVINTWH,&
    & 'LARCINHA')
 
 ENDIF

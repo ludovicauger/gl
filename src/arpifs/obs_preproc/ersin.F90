@@ -38,7 +38,7 @@ SUBROUTINE ERSIN  (KSCATP,&
 !        FILFBDE  - UPDATE  BODY ENTRY
 !        ERRSTAT  - OBS. ERROR
 !        PPVAFL   - PRESSURE/VARIABLE FLAG RESET
-!        OBINSTP  - INTSTRUMENT TYPE
+!        OBINSTP  - INSTRUMENT TYPE
 !        OBSCHAR  - OBS. CHARACTERISTICS
 
 !     MODIFICATIONS
@@ -46,6 +46,8 @@ SUBROUTINE ERSIN  (KSCATP,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        H.Hersbach    20-Dec-2006 complete revision
+!        C. Payan      18-Jun-2007 CY32T0 MDB_INSTTYPE_AT_HDR (producter
+!        code at Meteo-France), set to NMDI (in OBINSTP) only if initial value is 0
 
 !-----------------------------------------------------------------------
 
@@ -181,7 +183,7 @@ CALL OBINSTP(ZLAT,ZLON,ISTID,&
 !*          2.3         SET INSTRUMENT TYPE INTO OBSERVATION
 !                       CHARACTERISTICS
 
-ROBHDR(KSCATP,MDB_INSTTYPE_AT_HDR) = INSTYP
+IF (ROBHDR(KSCATP,MDB_INSTTYPE_AT_HDR) == 0._JPRB) ROBHDR(KSCATP,MDB_INSTTYPE_AT_HDR) = INSTYP
 
 !*
 !-----------------------------------------------------------------------
