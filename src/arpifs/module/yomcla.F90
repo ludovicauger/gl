@@ -14,12 +14,14 @@ SAVE
 ! LNLSM    : land-sea mask read from an external file, possible only if LNORO=T.
 ! LNEWORO  : use Bouteloup orography optimisation cost function.
 ! LNEWORO2 : use Jerczynski orography optimisation cost function.
+! LSPSMORO : use spectral smoothing of orography by a diffusion operator.
 ! LKEYF    : spectral orography calculation.
 
 LOGICAL :: LNORO
 LOGICAL :: LNLSM
 LOGICAL :: LNEWORO
 LOGICAL :: LNEWORO2
+LOGICAL :: LSPSMORO
 LOGICAL :: LKEYF
 
 ! NLISSZ: smoothing number of iterations (contribution from the orography to
