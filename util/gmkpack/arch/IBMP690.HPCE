@@ -332,12 +332,12 @@ GMK_NQS_NODES = # @ node             = 1
 # Submission cards : small memory
 # -------------------------------
 
-GMK_NQS_SMALL = # @ resources        = ConsumableCPUs(1) ConsumableMemory(32 MB)
+GMK_NQS_SMALL = # @ resources        = ConsumableCPUs(1) ConsumableMemory(1024 MB)
 
 # Submission cards : large memory
 # -------------------------------
 
-GMK_NQS_LARGE = # @ resources        = ConsumableCPUs(1) ConsumableMemory(768 MB)
+GMK_NQS_LARGE = # @ resources        = ConsumableCPUs(1) ConsumableMemory(1024 MB)
 
 # Submission cards : time limit
 # -----------------------------

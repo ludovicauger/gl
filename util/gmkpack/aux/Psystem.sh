@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 
 # A quick&dirty wrapper for mpsh.
 

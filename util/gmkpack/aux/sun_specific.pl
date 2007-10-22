@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/cnrm/gp/mrpm/mrpm602/public/bin/gmkpack.6.2.3/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.2.4/aux
 #
 
 sub mk_comp {

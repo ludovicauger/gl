@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ########################################################################
 #
 #    Script rmpack
@@ -34,8 +34,10 @@ done
 
 GMKUSERFILE=$(readpack GMKUSERFILE | cut -d '"' -f2)
 
-if [ ! -f $HOME/.${GMKUSERFILE}$(basename $SHELL)rc.old ] ; then
-  \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.$(basename $SHELL)rc.old
+if [ "$GMK_ALIASES" ] ; then
+  if [ ! -f $HOME/.${GMKUSERFILE}$(basename $SHELL)rc.old ] ; then
+    \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.$(basename $SHELL)rc.old
+  fi
 fi
 for target in $*; do
   if [ -d $HOMEPACK/$target ]; then
@@ -60,8 +62,10 @@ for target in $*; do
       fi
       \rm -rf $target
       if [ $(echo $target | grep -c "/") -eq 0 ] ; then
-        \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.gmkpack/$(basename $SHELL)rc
-        grep -v "alias $1='cd \$HOMEPACK/$1" $HOME/.gmkpack/$(basename $SHELL)rc > $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
+        if [ "$GMK_ALIASES" ] ; then
+          \cp $HOME/.${GMKUSERFILE}$(basename $SHELL)rc $HOME/.gmkpack/$(basename $SHELL)rc
+          grep -v "alias $1='cd \$HOMEPACK/$1" $HOME/.gmkpack/$(basename $SHELL)rc > $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
+        fi
       fi
     else
      \echo "pack $target not removed."

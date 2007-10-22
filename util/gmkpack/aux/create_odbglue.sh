@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 #
 # Usage: create_odbglue [dbname(s)]
 #

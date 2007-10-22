@@ -7,7 +7,7 @@ FRTNAME = sxmpif90
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = sxmpic++
+VCCNAME = $GMKROOT/wrapper/sxmpic++
 
 # Native C compiler
 # -----------------
@@ -27,7 +27,7 @@ LIBFRT = echo SX8RV$(sxf90 -V 2>&1 | fgrep Version | cut -d " " -f3 | sed "s/\./
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -clear -c -dw -dW -Pstack -Wf,-pvctl,nomsg,loopcnt=1000000,vl=fix256,vwork=stack,-P,nh,-ptr,byte -sx8r -Popenmp
+FRTFLAGS = -clear -c -dw -dW -Wf,-pvctl,nomsg,loopcnt=1000000,vl=fix256,vwork=stack,-P,nh,-ptr,byte -sx8r -Popenmp
 VCCFLAGS = -c
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -59,7 +59,7 @@ OPT_VCCFLAGS = -C vopt -pvctl loopcnt=1000000
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -C debug -EP
+DBG_FRTFLAGS = -gv -EP
 
 # Bound checking compilation flag
 # -------------------------------
@@ -81,7 +81,7 @@ LIST_EXTENSION = L
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP
+MACROS_FRT = -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP -DMATHKEISAN
 MACROS_CC = -DCANARI -DNECSX -DSX4 -DSTATIC_LINKING -DXPRIVATE=PRIVATE
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -O3 -DIS_MAIN_PROG
@@ -104,7 +104,7 @@ LNK_CC = sxmpic++
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -Wl,-Z,5G -Pstack -Wl,-h,fentry,MAIN__ -Popenmp
+LNK_FLAGS = -Wl,-Z,5G -Wl,-h,fentry,MAIN__ -Popenmp
 
 # Fortran Flag for start/end group libraries 
 # ------------------------------------------
@@ -156,7 +156,7 @@ LD_LANG02 = /usr/local/lib/MathKeisan/lib/libblas.a
 # ------------------------------------------------------------------------------
 
 LD_SYS01 = $DUMMYLIBPATH/libibmdummy.a
-LD_SYS02 =
+LD_SYS02 = /usr/local/lib/MathKeisan/lib/libfft.a
 LD_SYS03 =
 LD_SYS04 =
 LD_SYS05 =

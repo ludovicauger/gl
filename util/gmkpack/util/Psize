@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 # Get how many processors are available
 n=$($GMKROOT/mpsh/bin/mpnpes 2> /dev/null | fgrep -v -i recorded)
 if [ "$n" = "" ] ; then

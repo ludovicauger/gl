@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ########################################################################
 #
 #    Script lnkpack
@@ -68,7 +68,7 @@ for binary in $(\ls -a $GMKWRKDIR 2> /dev/null | grep ^[.] | grep _link$ | cut -
 #     Blacklist runtime librarie
       BL95NAME=$TARGET_PACK/$GMKSYS/bl95.x
       if [ -s $BL95NAME ] ; then
-        BLACKLIST_CODE=$(cat $GMKROOT/link/${binary}/blacklist)
+        BLACKLIST_CODE=$(cat $HOME/.gmkpack/link/${binary}/blacklist $GMKROOT/link/${binary}/blacklist 2>/dev/null | head -1)
         if [ "$BLACKLIST_CODE" ] ; then
           echo Blacklist runtime library:
           NEWEST_BLACKLIST=$(\ls -1t $MKTOP/*/$BLACKLIST_CODE 2>/dev/null | head -1)

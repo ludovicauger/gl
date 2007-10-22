@@ -7,7 +7,7 @@ FRTNAME = sxmpif90
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = sxmpic++
+VCCNAME = $GMKROOT/wrapper/sxmpic++
 
 # Native C compiler
 # -----------------
@@ -59,7 +59,7 @@ OPT_VCCFLAGS = -C vopt -pvctl loopcnt=1000000
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -C debug -EP
+DBG_FRTFLAGS = -gv -EP
 
 # Bound checking compilation flag
 # -------------------------------

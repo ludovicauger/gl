@@ -87,6 +87,28 @@
    future usage. This should be the sign that your main pack is "good for
    publication".
 
+Changes in version 6.2.4 :
+------------------------
+- Support for the ASCII2BIN rtcoef converter
+- Use a wrapper for mpisxc++ so that compilation directives can be interpreted
+  even if not on top of the source code (by courtesy of Sami Saarinen)
+- Replace debug option "-Cdebug" by "-gv" in SX8R.MF architecture files
+- fix a bug in lnkpack.sh to enable new executables to use a blacklist file
+- configuration stuff for making the generic executable PINUTS (for cycle 32T3 and next)
+- invoke odb98.x in odbstuffpack.sh with -o to ensure compatibility with ODB_cy32r2
+- fix a bug which caused the user pack name incorrect when -u is not specified
+  and -v is specified to a version which is not the last existing one
+- new architecture file SX8R.MF.xompft for Open-MP and flowtrace
+- SX8R.MF architecture files now links MathKeisan FFT library and define 
+  MATHKEISAN as a supplementary cpp macro
+- new environment variable GMK_ALIASES : to be set to anything in order to
+  have aliases of the packs inside the file $(SHELL)rc. The default is from now
+  NOT to set any aliases.
+- new environment variable ROOTBIN for an easy switch toward ROOTPACK and 
+  backward to HOMEPACK. If ROOTBIN is not set it will be assumed as $ROOTPACK. 
+- cleanings
+- miscellaneous fixes in configuration files
+
 Changes in version 6.2.3 :
 ------------------------
 - enable option -o of gmkpack. The argument could be any alphanumeric string

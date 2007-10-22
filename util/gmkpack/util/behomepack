@@ -1,2 +1,9 @@
-export HOMEPACK=$HOME/pack
+if [ -s $HOME/.gmkpack/env_homepack ] ; then
+  export HOMEPACK=$(cat $HOME/.gmkpack/env_homepack)
+  \rm $HOME/.gmkpack/env_homepack
+fi
+if [ -s $HOME/.gmkpack/env_homebin ] ; then
+  export HOMEBIN=$(cat $HOME/.gmkpack/env_homebin)
+  \rm $HOME/.gmkpack/env_homebin
+fi
 envpack

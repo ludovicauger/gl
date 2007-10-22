@@ -7,7 +7,7 @@ FRTNAME = sxmpif90
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = sxmpic++
+VCCNAME = $GMKROOT/wrapper/sxmpic++
 
 # Native C compiler
 # -----------------
@@ -53,10 +53,10 @@ FIXED_FRTFLAG =
 # Bound checking compilation flag
 # -------------------------------
 
-OPT_FRTFLAGS = -C debug -EP -eC
-OPT_VCCFLAGS = -C debug -pvctl loopcnt=1000000
+OPT_FRTFLAGS = -gv -EP -eC
+OPT_VCCFLAGS = -gv -pvctl loopcnt=1000000
 
-DBG_FRTFLAGS = -C debug -EP
+DBG_FRTFLAGS = -gv -EP
 BCD_FRTFLAGS = -eC
 
 # Listing compilation flag
@@ -74,7 +74,7 @@ LIST_EXTENSION = L
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP
+MACROS_FRT = -DADDRESS64 -DHIGHRES -DNECSX -DSX4 -DBLAS -DVOCL=CDIR -DOCL=CDIR -DNOVREC=NODEP -DMATHKEISAN
 MACROS_CC = -DCANARI -DNECSX -DSX4 -DSTATIC_LINKING -DXPRIVATE=PRIVATE
 MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -O3 -DIS_MAIN_PROG
@@ -149,7 +149,7 @@ LD_LANG02 = /usr/local/lib/MathKeisan/lib/libblas.a
 # ------------------------------------------------------------------------------
 
 LD_SYS01 = $DUMMYLIBPATH/libibmdummy.a
-LD_SYS02 =
+LD_SYS02 = /usr/local/lib/MathKeisan/lib/libfft.a
 LD_SYS03 =
 LD_SYS04 =
 LD_SYS05 =

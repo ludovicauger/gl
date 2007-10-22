@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ########################################################################
 #
 #    Script odbstuffpack
@@ -280,16 +280,16 @@ if [ -s ddlfiles.list ] ; then
         ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/odb/*/odb98.flags 2>/dev/null | head -1)
       fi
       if [  "$ODB_COMPILER_FLAGS" ] ; then
-	echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
+	       echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
         export ODB_COMPILER_FLAGS
       else
         cd $GMKWRKDIR
         \rm -rf odbstuffpack
         exit 1
       fi
-      odb_command="$(echo $(basename $ODB98NAME)) $ODBFLAGS $element"
+      odb_command="$(echo $(basename $ODB98NAME)) $ODBFLAGS -o \$PWD $element"
       echo $odb_command
-      $ODB98NAME $ODBFLAGS $MyTmp/$file 2>/dev/null
+      $ODB98NAME $ODBFLAGS $MyTmp/$file -o $PWD 2>/dev/null
 #     fetch back what has been created and update pack content :
       echo Add or update source files :
       for newfile in $(\ls *.ddl_ *.h *.c 2>/dev/null) ; do
@@ -392,13 +392,13 @@ if [ -s sql_requests ] ; then
         fi
         sql_list=$(\ls *.sql)
         if [ "$sql_list" ] ; then
-          echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label $sql_list"
+          echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label -o \$PWD $sql_list"
           for file in $sql_list ; do
             if [ $ICS_ECHO -le 2 ] ; then
               echo $file ...
-              $ODB98NAME $ODBFLAGS -i -s -S -w -l $label $file 1>/dev/null
+              $ODB98NAME $ODBFLAGS -i -s -S -w -l $label -o $PWD $file 1>/dev/null
             else
-              $ODB98NAME $ODBFLAGS -i -s -S -w -l $label $file
+              $ODB98NAME $ODBFLAGS -i -s -S -w -l $label -o $PWD $file
               if [ -s $(basename $file .sql).lst ] ; then
                 cat $(basename $file .sql).lst
               elif [ -f $(basename $file .sql).lst ] ; then
@@ -442,19 +442,19 @@ if [ -s sql_requests ] ; then
         ODB_COMPILER_FLAGS=$(\ls -1t $MKTOP/*/odb/*/odb98.flags 2>/dev/null | head -1)
       fi
       if [  "$ODB_COMPILER_FLAGS" ] ; then
-	echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
+       	echo ODB_COMPILER_FLAGS is $ODB_COMPILER_FLAGS
         export ODB_COMPILER_FLAGS
       else
         cd $GMKWRKDIR
         \rm -rf odbstuffpack
         exit 1
       fi
-      echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label *.sql"
+      echo "$(basename $ODB98NAME) $ODBFLAGS -i -s -S -w -l $label -o \$PWD *.sql"
       for file in *.sql ; do
         if [ $ICS_ECHO -le 2 ] ; then
-          $ODB98NAME $ODBFLAGS -i -s -S -w -l $label $file 1>/dev/null
+          $ODB98NAME $ODBFLAGS -i -s -S -w -l $label -o $PWD $file 1>/dev/null
         else
-          $ODB98NAME $ODBFLAGS -i -s -S -w -l $label $file
+          $ODB98NAME $ODBFLAGS -i -s -S -w -l $label -o $PWD $file
           if [ -s $(basename $file .sql).lst ] ; then
             cat $(basename $file .sql).lst
           elif [ -f $(basename $file .sql).lst ] ; then

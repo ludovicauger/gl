@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/bash
 ########################################################################
 #
 #    Script gmkpack
@@ -33,7 +33,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/cnrm/gp/mrpm/mrpm602/public/bin/gmkpack.6.2.3/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.2.4/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 #-----------------------------------------------------------------------
@@ -137,20 +137,19 @@ MODE=normal
 MAINPACK=
 NEXT=
 PROGSYS=
-USAGE1="Usage: gmkpack -r release [-b branch ] [-n local-pack-version ] [-a -s | -u target-pack [-v reference-pack-version ]] [-l compiler-label ] [-o compiling-flag ] [-f rootpack-directory ] [-p program ] [-O] [-m]"
+USAGE1="Usage: gmkpack -r release [-b branch ] [-n local-pack-version ] [-a -s | -u target-pack [-v reference-pack-version ]] [-l compiler-label ] [-o compiling-flag ] [-f rootpack-directory ] [-p program ] [-m]"
 USAGE_r=" -r = reference release label"
+USAGE_a=" -a = To create a main pack"
 USAGE_b=" -b = reference branch name (optional, default is \"${GMKMAIN}\")"
+USAGE_u=" -u = target pack name"
 USAGE_v=" -v = reference pack version number (optional, default is the latest)"
+USAGE_n=" -n = local pack version number (optional, default is the latest existing one)"
+USAGE_p=" -p = program name for the compilation script"
+USAGE_s=" -s = To create the scripts to compile the system programs"
+USAGE_f=" -f = alternative rootpack directory (optional)"
 USAGE_l=" -l = reference compiler version (optional, default is \"$LIBFRT_DF\")"
 USAGE_o=" -o = compiler options family, (optional, default is \"x\")"
-USAGE_f=" -f = alternative rootpack directory (optional)"
-USAGE_a=" -a = To create a main pack (optional)"
-USAGE_n=" -n = local pack version number (optional, default is the latest existing one)"
-USAGE_u=" -u = target pack name"
-USAGE_p=" -p = program name for the compilation script"
-USAGE_O=" -O = Observations handling libraries (optional)"
 USAGE_m=" -m = quiet mode (optional ; to make the compilation script only)"
-USAGE_s=" -s = To create the scripts to compile the system programs"
 #
 #
 #-----------------------------------------------------------------------
@@ -205,17 +204,17 @@ if [ $errflg -ne 0 ] ; then
      echo Parameters :
      echo ----------
      echo "$USAGE_r" >&2
-     echo "$USAGE_u" >&2
+     echo "$USAGE_a" >&2
      echo "$USAGE_b" >&2
+     echo "$USAGE_u" >&2
      echo "$USAGE_v" >&2
+     echo "$USAGE_n" >&2
+     echo "$USAGE_p" >&2
+     echo "$USAGE_s" >&2
+     echo "$USAGE_f" >&2
      echo "$USAGE_l" >&2
      echo "$USAGE_o" >&2
-     echo "$USAGE_f" >&2
-     echo "$USAGE_p" >&2
      echo "$USAGE_m" >&2
-     echo "$USAGE_a" >&2
-     echo "$USAGE_n" >&2
-     echo "$USAGE_s" >&2
      \rm -rf $GMKWRKDIR
      \exit 1
 fi
@@ -311,11 +310,7 @@ else
 #   Find the last existing version
     if [ $(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | wc -l) -eq 0 ] ; then
 #     No existing version, this one is the first :
-      if [ "$VERSION" = "  " ] ; then
-        VERSUS=01
-      else
-        VERSUS=$VERSION
-      fi
+      VERSUS=01
     else
       VERSUS=$(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | cut -d"." -f2 | tail -1)
       if [ "$NEXT" = "0+" ] ; then
@@ -330,6 +325,10 @@ else
   else
     VERSUS=$NEXT
   fi
+# Force the use of VERSION if specified
+  if [ "$VERSION" != "  " ] ; then
+    VERSUS=$VERSION
+		fi
   if [ $(echo $VERSUS | wc -c ) -eq 1 ] ; then
     VERSUS="0$VERSUS"
   fi
@@ -701,18 +700,20 @@ if [ "$MODE" = "normal" ] ; then
     echo $Text > $GMK_GENESIS
     cat $GMK_GENESIS | tee -a $GMK_LOG
     chmod 444 $GMK_GENESIS
-#   Alias to reach user's pack, if allowed 
-    shell_rc=yes
-    if [ -f $HOME/.${GMKUSERFILE}$(basename $SHELL)rc ] ; then
-      if [ "$(\ls -l $HOME/.${GMKUSERFILE}$(basename $SHELL)rc | $AWK '{print $3}')" != "$LOGNAME" ] ; then
-        unset shell_rc
+#   Alias to reach user's pack, if allowed and required
+    if [ "$GMK_ALIASES" ] ; then
+      shell_rc=yes
+      if [ -f $HOME/.${GMKUSERFILE}$(basename $SHELL)rc ] ; then
+        if [ "$(\ls -l $HOME/.${GMKUSERFILE}$(basename $SHELL)rc | $AWK '{print $3}')" != "$LOGNAME" ] ; then
+          unset shell_rc
+        fi
       fi
-    fi
-    if [ "$shell_rc" ] && [ $(echo $LOCAL_TARGET_PACK | grep -c "/") -eq 0 ] ; then
-      echo "alias $LOCAL_TARGET_PACK='cd \$HOMEPACK/$LOCAL_TARGET_PACK;ls -l'" >> $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
-      . $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
-      echo " The following line has been appended to your file ~/.${GMKUSERFILE}$(basename $SHELL)rc : " | tee -a $GMK_LOG
-      tail -1 $HOME/.${GMKUSERFILE}$(basename $SHELL)rc | tee -a $GMK_LOG
+      if [ "$shell_rc" ] && [ $(echo $LOCAL_TARGET_PACK | grep -c "/") -eq 0 ] ; then
+        echo "alias $LOCAL_TARGET_PACK='cd \$HOMEPACK/$LOCAL_TARGET_PACK;ls -l'" >> $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
+        . $HOME/.${GMKUSERFILE}$(basename $SHELL)rc
+        echo " The following line has been appended to your file ~/.${GMKUSERFILE}$(basename $SHELL)rc : " | tee -a $GMK_LOG
+        tail -1 $HOME/.${GMKUSERFILE}$(basename $SHELL)rc | tee -a $GMK_LOG
+      fi
     fi
     chmod 444 $GMK_LOG
   fi

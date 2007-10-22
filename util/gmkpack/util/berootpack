@@ -1,2 +1,16 @@
-export HOMEPACK=$ROOTPACK
+if [ "$HOMEPACK" != "$ROOTPACK" ] ; then
+  if [ ! -d $HOME/.gmkpack ] ; then
+    mkdir $HOME/.gmkpack
+  fi
+
+  echo $HOMEPACK > $HOME/.gmkpack/env_homepack
+  echo $HOMEBIN  > $HOME/.gmkpack/env_homebin
+
+  export HOMEPACK=$ROOTPACK
+  if [ "$ROOTBIN" ] ; then
+    export HOMEBIN=$ROOTBIN
+  else
+    export HOMEBIN=$ROOTPACK
+  fi
+fi
 envpack
