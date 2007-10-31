@@ -208,7 +208,7 @@ MODULE interpol
  IF ( int_print > 0 ) WRITE(6,*)'From output to latlon',outgeo%projection
 
  ELSE
-         lat(1:outgeo%nlat,1) = gp_lat(1:outgeo%nlat)
+         lat(1:outgeo%nlon,1) = gp_lat(1:outgeo%nlon)
          lon(1:outgeo%nlon,1) = gp_lon(1:outgeo%nlon)
  ENDIF
 
