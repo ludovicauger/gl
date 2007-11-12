@@ -1,4 +1,4 @@
-ARCH   := ibmecmwf
+#ARCH   := ibmecmwf
 
 .DELETE_ON_ERROR:
 

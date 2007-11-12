@@ -1,4 +1,4 @@
-ARCH=linuxifort
+ARCH=dunder
 
 
 # CPP
@@ -37,7 +37,7 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH  := /home/sm_uandr/ALADIN/pack/32t2_bf.01.INTEL_9_1_039_EM64T.x
+FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).01.$(HARMONIE_CONFIG).x
 
 FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
                                 -I$(FAPATH)/src/local/arp/module \
@@ -62,7 +62,7 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L/home/sm_uandr/emoslib/emos_000310 -lemosR64
+EMOSLIB := $(EMOSLIB)
 
 # MPI
 
