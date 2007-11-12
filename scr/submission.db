@@ -1,0 +1,236 @@
+# $Id: submission.db 5251 2007-08-08 12:53:28Z ksa $
+# define the  jobs and their submission sequences
+#------------------------------------------------
+# Gerard Cats, July 2004
+
+push @INC, split(":",$ENV{PATH});
+eval 'require "Env_submit"' ;
+if ( $@ ) { print STDERR "$@\n"; }
+
+$instructions = <<EOI;
+This file is the data file to be used by "Submit.pl".
+A job file will be constructed and this job file will be submitted
+with the string $submit (in which the title of the job file to be
+submitted must be $jobfile-q).
+Both the job file title and $submit will be edited according to
+the hash in %edit (strings of the form %$key% will be replaced by
+$value. This currently will not be done recursively).
+The constructed job file will look like:
+
+headers
+input job file (with substituted export variables)
+trailers
+
+headers and trailers are given below. They are also edited according
+to %edit.
+headers and trailers are constructed by a subroutine because
+they are multi-line and perhaps multi-complex.
+
+You are allowed to change the environment variables. E.g. if COFLAGS
+is exported in the input job file by a line exactly matching:
+COFLAGS="-d 2004/12/31" export COFLAGS
+then assigning $COFLAGS = "\"-d 2004/12/30\""  will result in the line
+COFLAGS="-d 2004/12/30" export COFLAGS
+in the $jobfile-q file. Note that you have to explicitly set the surrounding
+quotes by including quoted quotes (\") when you set $COFLAGS. This, of
+course, is needed for all environment variables of which the value contains
+shell metacharacters.
+
+First a set of defaults for $submit, %edit, etc. will be given,
+then overrides per job are allowed. For this, jobs are identified by
+$SMSNAME.
+
+EOI
+
+# the following jobs can be skipped
+
+# Task Execute with empty SCRIPT:
+if ( $SMSNAME =~ m~/Execute$~ && $SCRIPT =~ m~/^\s*$~ ) {
+   $complete = 1; exit;
+}
+
+# replace a directory structure by a long title, separated by % - signs:
+$smsname = $SMSNAME; $smsname =~ s~/~%~g;
+
+# defaults:
+
+$host = 0;	# run on this host ($host is the host number)
+
+# The following jobs are not submitted through (mini-)SMS:
+if ( $SMSNAME =~ m~BoundariesChild~ ) {
+   $__mSMS__ = 0;
+   $__SMS__  = 0;
+}
+
+# default jobout title
+unless ( defined $jobout ) {
+   $jobout = "$smsname.$SMSTRYNO";
+}
+
+
+   ($submit_commands,$bckgrd) = &get_job($SMSNAME) ;
+
+
+# several jobs have deviating properties:
+
+# InitRun and LogProgress must be run on the local host, in the background
+if ( $SMSNAME =~ m~InitRun|MakeVerif|LogProgress~ ) {
+   $bckgrd = 1;
+}
+
+if ( $bckgrd ) {
+   $SMSHOST     = $SMSNODE;
+   $submit = "$jobfile-q > $jobout 2>&1 &";
+   $host = 0;
+}
+
+#
+# Create jobout directories
+#
+
+if ( $host == 0 ) {
+   @joboutdir=split('/', $jobout);
+   $#joboutdir -= 1;	# last element in path is the filename, not a directory
+   foreach ( @joboutdir ) {
+      $j_h .= $_ . '/';
+      unless ( -d $j_h ) {
+         undef $!;
+         mkdir $j_h, 0755; if ( $! ) {print STDERR "Could not mkdir $j_h: $!\n"; exit 1}
+      }
+   }
+}
+
+# Env_system and PseudoEnvironment for this host
+$Env_system = ${"HM_LIB$host"} . "/Env_system";
+$SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
+
+# create headers
+
+$headers	= &Headers ( $SMSNAME,$submit_commands );
+
+# Add command line arguments to header
+$headers.= 'LL='.$ENV{LL};
+
+# create trailers
+
+$trailers	= &Trailers( $SMSNAME );
+
+1;	# to succeed do file
+
+# ------------------------------------------------------------------------------
+sub Headers{
+# Headers: template for headers
+# synopsis: $jobheaders = Headers( $JOB )
+# author: Gerard Cats, 15 April 2004
+   my $job = shift;
+   my $submit_command = shift;
+   my $HH=sprintf "%2.2d", $HH;
+   my $lines = "";
+   $lines .= <<EOH;
+#!/bin/sh
+EOH
+
+   unless ( $bckgrd ) { $lines.= $submit_command ; }
+
+# include the mini-SMS headers
+   if ( $__mSMS__ ) {
+      if ( $SMSHOST eq $SMSNODE ) {	# runs on the local node
+         $lines .= <<EOH;
+smsinit()
+{ echo > $SMSHOME/$smsname.active; }
+smsabort()
+{ echo > $SMSHOME/$smsname.aborted;  echo 'SMS-> aborted';  }
+smscomplete()
+{ echo > $SMSHOME/$smsname.complete; echo 'SMS-> complete'; }
+EOH
+      } else {				# on a remote host: rcp to SMSNODE:SMSHOME
+      $lines .= <<EOH;
+smsinit()
+{ echo > $smsname.active;   $RCP $smsname.active   $SMSNODE:$SMSHOME; rm -f $smsname.active;   }
+smsabort()
+{ echo > $smsname.aborted;  $RCP $smsname.aborted  $SMSNODE:$SMSHOME; rm -f $smsname.aborted
+  echo 'SMS-> aborted'; }
+smscomplete()
+{ echo > $smsname.complete; $RCP $smsname.complete $SMSNODE:$SMSHOME; rm -f $smsname.complete
+  echo 'SMS-> complete'; }
+EOH
+      }
+   }
+   $lines .= <<EOH;
+ulimit -S -s unlimited || ulimit -s
+ulimit -S -m unlimited || ulimit -m
+ulimit -S -d unlimited || ulimit -d
+
+ulimit -a
+EOH
+
+   return $lines;
+}
+# ------------------------------------------------------------------------------
+sub Trailers{
+# Trailers: template for trailers
+# synopsis: $jobheaders = Trailers( $JOB )
+# author: Gerard Cats, 15 April 2004
+   my $job = shift;
+   my $lines = "";
+# code to wait for completion - but under (mini-)SMS, (mini-)SMS will do it
+   unless ( $__mSMS__ or $__SMS__ ) {
+      if ( $LOADLEVELER eq 'yes' ) {		# LoadLeveler ---------------------
+         $lines .= <<\EOH;			# LoadLeveler needs a list in JOBID
+MAXWAIT=${MAXWAIT-10800}
+for job in $JOBID; do
+   maxwait=0
+   [ $maxwait -ge $MAXWAIT ] && { llcancel $job; continue; }
+
+   while [ 1 ]; do
+      llq "$job" -r %%st %%c >job_ll || { llcancel $job; break; }
+      [ `egrep -c "\!" job_ll` -le 0 ] && break
+      sleep 10
+      maxwait=`expr $maxwait + 10`
+      [ $maxwait -ge $MAXWAIT ] && { break; }
+   done
+
+   rm -f job_ll
+done
+EOH
+      } else {		# non-LoadLeveler: wait for the background jobs
+         $lines .= <<EOH;
+wait
+EOH
+}
+
+   } else {	# (mini-)SMS code
+      $lines .= <<EOH;
+smscomplete
+trap - 0
+EOH
+   }
+   return $lines;
+}
+# ------------------------------------------------------------------------------
+sub return_job
+{
+    my $tmp ;
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         $tmp.= "$job_list{$family}{$role} \n";
+    } ;
+    if ( $tmp ) { return ($tmp,0) ; }
+           else { return (""  ,1) ; }
+}
+# ------------------------------------------------------------------------------
+sub build_list
+{
+foreach ( @scalar_list ) {
+for my $key ( keys %par_job ) {
+   $job_list{$_}{$key} = $scalar_job{$key} ;
+   } ;
+} ;
+
+foreach ( @par_list ) {
+for my $key ( keys %par_job ) {
+   $job_list{$_}{$key} = $par_job{$key} ;
+   } ;
+} ;
+
+} ;

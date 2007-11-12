@@ -51,7 +51,7 @@ echo "variabler=$OB  $DATE1 $DATE2 $TIME1 $TIME2 $TIME3  $TIME4  $testvar"
 RETRIEVE,
       REPRES   = BUFR,
       TYPE     = OB,
-      OBSTYPE  = ALL,
+      OBSTYPE=CONVENTIONAL,
       DATE     = $DATE1,
       TIME     = $time,
       AREA     = $NORTHEC/$WESTEC/$SOUTHEC/$EASTEC,
@@ -64,7 +64,7 @@ end-of-retrin
 RETRIEVE,
       REPRES   = BUFR,
       TYPE     = OB,
-      OBSTYPE  = ALL,
+      OBSTYPE=CONVENTIONAL,
       DATE     = $DATE2,
       TIME     = $time,
       AREA     = $NORTHEC/$WESTEC/$SOUTHEC/$EASTEC,
@@ -77,15 +77,3 @@ end-of-retrin
                TIME2=$TIME2 DATE2=$DATE2 TIME3=$TIME3 TIME4=$TIME4 failed"; \
 		exit; }
       rm retrin
-
-
-
-
-
-
-
-
-
-
-
-

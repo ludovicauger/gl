@@ -354,7 +354,7 @@ trans_tab( i ) = trans('SNNNGRAUPEL','S','GRAUPEL',1,1,201,1,109,'Graupel')
 i = i + 1
 trans_tab( i ) = trans('SNNNRAIN','S','RAIN',1,1,62,1,109,'Rain') 
 i = i + 1
-trans_tab( i ) = trans('SNNNSNOW','S','SNOW',1,1,79,1,109,'Snow') 
+trans_tab( i ) = trans('SNNNSNOW'        ,'S','SNOW',       1,1,79,1,109,'Snow') 
 i = i + 1
 trans_tab( i ) = trans('SNNNNEBULOSI.TOT','S','NEBULOSI.TOT',1,1,71,1,109,'Cloud fraction') 
 i = i + 1
@@ -455,6 +455,16 @@ i = i + 1
 trans_tab( i ) = trans('SNNNCLOUD_WATER' ,'S','CLOUD_WATER' ,1,1 ,076,1,109,'Cloud water')
 i = i + 1
 trans_tab( i ) = trans('SNNNLIQUID_WATER','S','LIQUID_WATER',1,1 ,076,1,109,'Cloud water')
+i = i + 1
+trans_tab( i ) = trans('SNNNUD_OMEGA'    ,'S','UD_OMEGA'    ,1,401,001,1,109,'Updraft omega')
+i = i + 1
+trans_tab( i ) = trans('SNNNDD_OMEGA'    ,'S','DD_OMEGA'    ,1,401,002,1,109,'Downdraft omega')
+i = i + 1
+trans_tab( i ) = trans('SNNNUD_MESH_FRAC','S','UD_MESH_FRAC',1,401,003,1,109,'Updraft frac')
+i = i + 1
+trans_tab( i ) = trans('SNNNDD_MESH_FRAC','S','DD_MESH_FRAC',1,401,004,1,109,'Updraft frac')
+i = i + 1
+trans_tab( i ) = trans('SNNNPSHI_CONV_CL','S','PSHI_CONV_CL',1,401,005,1,109,'PSHI_CONV_CL frac')
 
 !
 ! Semi model levels

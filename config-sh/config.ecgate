@@ -1,0 +1,223 @@
+#<title>config-sh.ecgate: Describe hard/software system at ECMWF</title>
+
+# 1.  Identify and describe your system
+
+export COMPCENTRE
+COMPCENTRE=ECMWF		# computer centre
+
+# 1.0 define hosts and the location of this file on each host
+
+# lvfs: large volatile file system, should be fast
+if [ "$COMPCENTRE" = ECMWF ]; then
+   HOST0=ecgate export HOST0
+
+# at ECMWF, define second, compute host:
+   hostc=hpce			# compute host
+   HOST1=$hostc-batch export HOST1
+   HOST_INSTALL=0:1		# : separated list of hosts where the system will be needed
+
+# lvfs on the different hosts: replace 'home' in $HOME by ... see also below
+   lvfshost0=`echo $HOME | sed "s.home.scratch."`
+   lvfshost1=`echo $HOME | sed "s.home.$hostc/tmp."`
+else
+   HOST0=void export HOST0
+   HOST_INSTALL=0		# : separated list of hosts where the system will be needed
+   lvfshost0=$SCRATCH		# name of a large, possibly volatile, file system oh HOST 0
+   lvfshost1=$SCRATCH		# name of a large, possibly volatile, file system oh HOST 1
+fi
+export HOST_INSTALL
+
+SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
+
+# 1.1 Set system hard/software
+
+export LSERIAL NHORPH NAMLIS_E MAXFACT235711
+
+if [ $COMPCENTRE = ECMWF ]; then
+   LSERIAL=.false.		# this is not a vector machine
+   NHORPH=	     		# vector length
+   NAMLIS_E='/'			# string to end a namelist
+   MAXFACT235711="99,2,1,0,0"	# Use ESSL - but do not use factors 7 or 11 for compatibility
+else	# some defaults for other installations than ECMWF
+   LSERIAL=.false.		# .false. for non-vector machines, .true. for vector
+   NHORPH=			# vectorlength, don't use on non-vector machines
+   NAMLIS_E='&end'		# string to end a namelist
+   MAXFACT235711="99,99,99,0,0"	# maximum number of factors in FFT factorization
+fi
+
+# 1.3 Root directories of HIRLAM experiments
+
+export HM_ARC		# mass storage system. Access by script Access_lpfs
+if [ $COMPCENTRE = ECMWF ]; then
+#  HM_ARC=/$USER/hirlam		# USER=ecauth if on ssh; hence:
+   HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
+else
+   HM_ARC=		# Archive root, in LPFS
+fi
+home=$HOME		# home of experiments runs, in FPFS
+
+# 2.  Set HIRLAM variables, and, if for installation, extract export system
+
+# 2.1 HIRLAM system location
+
+export HM_REF_FS HL_SDOC HL_DOC HL_HTML
+export HIRLAM_CONFIG
+
+if [ $COMPCENTRE = ECMWF ]; then
+   HIRLAM_CONFIG=ibmecmwf			# GNU-make (FFLAGS, etc)
+   HM_REF_FS=/hirlam				# location of climate files directories
+   HL_SDOC=/home/ms/dk/nhz/HM_resources/doc	# directory with (support) information
+   HL_DOC=/home/ms/dk/nhz			# HIRLAM documentation
+else
+   HIRLAM_CONFIG=				# GNU-make (FFLAGS, etc)
+   HM_REF_FS=					# location of climate files directories
+   HL_SDOC=					# directory with (support) information
+   HL_DOC=https://hirlam.org/UG/HM_Documentation # HIRLAM documentation
+   HM_CLDATA=					# climate data directory
+   HM_CLDATA_MODE=a+rx				# mode of the that directory
+fi
+
+HL_HTML=$HM_home/hirlam-doc	# directory for html documentation
+
+# 2.3 Experiment identifier and directories
+
+export HM_DATA HM_EXP HM_LIB
+
+EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
+if [ $SMSHOST = $HOST0 ]; then
+   HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HIRLAM host
+   HOMEPACK=$HOME/hm_home
+elif [ $SMSHOST = "$HOST1" ]; then
+   HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
+   HOMEPACK=$lvfshost1/hm_home
+elif [ $SMSHOST = "$HOST2" ]; then
+   HOMEPACK=$lvfshost2/hm_home
+   HM_DATA=$lvfshost2/hm_home/$EXP	# HM_DATA on host HOST2
+fi
+
+HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
+export BUFRTAB_DIR
+BUFRTAB_DIR=$HM_LIB/data/bufrtables	# directory with BUFR tables
+
+HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
+hm_CMODS=$home/HM_common_mods	# user modifications to all experiments, in FPFS
+
+# 3.  Path
+
+export PATH
+
+# add HIRLAM to the path
+
+PATH=$PATH:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB
+
+# 4. Utilities
+
+# 4.1 for the main unix platform
+
+export MAKE MKDIR WHENCE
+MAKE=gmake
+MKDIR="mkdir -p"
+WHENCE=whence
+
+# 4.2 For (mini-)SMS
+
+export FULLSMS
+FULLSMS=no
+
+export SMSMETER CDP SUBMISSION
+SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
+CDP=${CDP-$HM_LIB/msms/sms_cdp}
+SUBMISSION=$HM_LIB/scr/submission.db
+
+export PERL_TK		# Perl with Tk
+if [ $COMPCENTRE = ECMWF ]; then
+   PERL_TK=/usr/local/bin/perl56
+else
+   PERL_TK=perl
+fi
+
+# 5.  Preparative actions
+
+# 6.  Operating system dependants
+
+# 6.1 To run scripts
+
+
+# 6.2 System libraries
+
+export ECLIB SCILIB
+ECLIB= # ${EMOSLIB-~emos/lib/libemos.R32.D64.I32.a} # probably never used!
+SCILIB= # /usr/lib/libveclib.a  # libs with BLAS/EISPACK, white space separated
+				# only used if relevant cpp define options are set
+
+# 6.3 HDF
+
+export HDFINCLUDE HDFLIBS
+if [ $COMPCENTRE = ECMWF ]; then
+# done in config.ibmecmwf
+#  export _HDF_=_HDF_		# need an underscore when invoking HDF routines
+#  ilp=LP64
+#  hdf=/usr/local/lib/hdf/HDF4.1r5_${ilp}_extname
+   : continue
+else
+# better be done in the appropriate configuration file
+   hdf=
+   HDFINCLUDE=-I$hdf/include
+   HDFLIBS="-L $hdf/lib -lmfhdf -ldf -ljpeg -lz"
+   export HDFINCLUDE HDFLIBS
+fi
+
+# 6.4 MPI
+
+# export LAMHOME LAMHOSTS
+# LAMHOME=${LAMHOME-/usr/people/moene/lammpi}
+# PATH=$PATH:$LAMHOME/bin
+# LAMHOSTS=${LAMHOSTS-$LAMHOME/boot/bhost.def}
+
+# export MPILIB MPIINC  # this line required for MPI
+if [ $COMPCENTRE = ECMWF ]; then
+#  MPILIB="-Wl,-P -L/usr/lang/mpi/lib -lmpi -L/opt/tools/lib -lmp2x"
+   export MPILIB
+fi
+
+# 6.5 mini-SMS
+
+export PERLTKDIR		# the directory of the Perl-Tk toolkit
+PERLTKDIR=
+export JOBOUTDIR		# directory of job stdout/stderr files
+JOBOUTDIR=$HM_DATA
+
+# 6.6 Asynchronous I/O (HIRLAM Gribfile Server)
+
+export HGS_TYPE
+HGS_TYPE=MPI		# NONE,IPC,MPI
+
+# 8.  Derived environment variables
+
+# 9.  Obsolescing
+
+export HM_COMDAT
+HM_COMDAT=$HM_DATA/..
+
+# 10. At ECMWF some things for the ever varying environment of compilers etc.
+
+if [ $COMPCENTRE = ECMWF ]; then
+
+# 10.1 compiler
+
+#     [ -r /usr/local/share/sh.xlf_9100 ] && . /usr/local/share/sh.xlf_9100
+#     [ -r /usr/local/share/sh.vac_7000 ] && . /usr/local/share/sh.vac_7000
+
+# 10.2 MPI/HGS
+
+   if [ "$HGS_TYPE" = MPI ]; then
+      MP_BUFFER_MEM=128M export MP_BUFFER_MEM
+   fi
+   MP_SHARED_MEMORY=yes export MP_SHARED_MEMORY
+
+# 10.3 Directories
+
+# JOBOUTDIR, as known on ecgate
+   JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/ms_dir/"`
+
+fi

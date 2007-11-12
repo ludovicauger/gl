@@ -1,0 +1,389 @@
+#!/bin/sh
+trap 'exit 159' 0
+set -k
+joblist=$HOME/.harmoniejobs
+Start=${Start-Start}
+
+timestamp=
+if tty -s
+then
+    : nix
+else
+    timestamp=`date +"%y-%m-%d %T"`
+fi
+
+say ()   { echo "$timestamp Harmonie:" $* ; }
+abort () { echo "$timestamp Harmonie:" $* ; exit ; }
+
+#  Computer dependent quantities
+#           quit:         QUIT signal to qdel
+#           qstat_reqid:  position of request_id in 'qstat -a' output
+
+if [ "$OS" = CONVEX ]
+then
+   quit=QUIT
+   qstat_reqid=3
+elif [ "$OS" = FUJITSU ]
+then
+   quit=3
+   qstat_reqid=3
+else
+   quit=3
+   qstat_reqid=1
+fi
+
+# =====================================export variables
+export DTG DTGBEG DTGEND LL LLMAIN FGAT OBSCUT
+
+case ${1?"no action specified"} in
+   start|Start|resume|continue)
+      resume=
+      [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
+      if [ $1 = continue ]; then
+         [ -r $HM_WD/progress.log ] || abort '"continue"' needs but cannot read $HM_WD/progress.log.
+         . $HM_WD/progress.log
+         CLEAN=false; export CLEAN
+      fi
+      start=$Start
+      Start=`$WHENCE $Start`
+      [ -x "$Start" ] || abort no $start in $PATH.
+      say using $Start to start an experiment.
+      if [ "$2" ]
+      then
+         length=`echo $2|awk '{print length($1)}'`
+         if [ $length -eq 1 -o $length -eq 2 ]
+         then
+            $Start resume=$resume HLUTC=$2 || exit
+         elif [ $length -eq 8 ]
+         then
+            $Start NOW=$2 HLUTC=`echo $2|awk '{print substr($1,length($1)-1,2)}'` resume=$resume || exit
+         else
+            abort cannot start. invalid DTG or HLUTC specified.
+         fi
+      else
+
+         [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
+         DTG=${DTG?"Give date/time group DTG in environment before Harmonie start"} # yymmddhh
+         [ `expr $DTG : '.*'` -lt 10 ] && { echo wrong DTG: $DTG '- no century?'; exit; }
+         [ $EXP = ref ] && DTGEND=${DTGEND-1995070306} # default end date/time
+
+         $Start resume=$resume || exit
+      fi
+      ;;
+   stop)
+      njobs=`awk 'END{print NR}' $joblist 2>/dev/null || echo 0`
+      if [ "$2" ]
+      then
+	 j=$2
+      elif [ $njobs -gt 1 ]
+      then
+         say multiple HARMONIE jobs are listed'!'
+	 {
+           for jobid
+	   in `awk '{print $1}' $joblist`
+	   do
+              qstat -a|\
+	      {
+	         grep $jobid ||\
+	         say $jobid has no running image. Suspected rogue process.
+              }
+           done
+         } |\
+         awk '{print " job " NR ": " $0}'
+         echo Type number of the job you want to abort' (0 if none)>>' \\c
+         read j
+         if [ $j -eq 0 ]
+         then
+            exit
+         fi
+      else
+         j=1
+      fi
+      if [ $njobs -eq 0 ]
+      then
+         say no running jobs
+      elif [ $j -gt $njobs ]
+      then
+	 abort job number $j exceeds number of running jobs $njobs
+      else
+         jobid=`tail +$j $joblist|awk '{print $1;exit}'`
+         if qstat -a|grep $jobid
+         then
+	    qsub_reqid=`qstat -a | awk "/$jobid/"'{print $'$qstat_reqid'}'`
+            qdel -$quit $qsub_reqid || abort QUIT signal not acknowledged
+         else
+            say suspected rogue process listed. trying to recover...
+            environ=`grep $jobid $joblist|awk '{print $2}'|head -1`
+            if [ -r $environ ]
+            then
+	       SETENV=$environ
+               . $environ
+            {
+	       Wrapup failed Run cycle Main &&\
+               {
+	          grep -v $jobid $joblist >$joblist$$
+	          mv $joblist$$ $joblist
+               }
+            } || abort recover failed
+            else
+	       abort $jobid, environment $environ not found. recover failed.
+            fi
+         fi
+      fi
+      ;;
+   info)
+      njobs=`awk 'END{print NR}' $joblist 2>/dev/null || echo 0`
+      if [ $njobs -eq 0 ]
+      then
+         say no running jobs
+      else
+         say running HARMONIE jobs':'
+         {
+	   for jobid
+	   in `awk '{print $1}' $joblist`
+	   do
+              qstat -a|\
+	      {
+	         grep $jobid ||\
+	         say $jobid has no running image. Suspected rogue process.
+              }
+           done
+         } |\
+	 awk '{print " job " NR ": " $0}'
+
+      fi
+      ;;
+   ps)
+      ps -wwx  2>/dev/null || ps -fle | awk '$3=="'$USER'"'
+      ;;
+   help)
+      if [ "$2" ]
+      then
+          Whatis `type $2|awk -F/ '/ is /{print $NF;exit};{exit 1}'| tr -d '()'`||abort no $2 in $PATH
+      else
+          Whatis `type Harmonie|awk -F/ '/ is /{print $NF;exit};{exit 1}'| tr -d '()'`||abort no Harmonie in $PATH
+      fi
+      ;;
+   prod_old)
+      exp=${EXP-OPR}
+      hm_wd=${HM_WD-$HOME/$exp}
+      progress=${PROGRESS-$hm_wd/progress.log}
+      environment=${SETENV-$hm_wd/ENVIRONMENT}
+      collect=${COLLECT-2:30}
+
+      say prodding experiment $exp.
+      j=0
+      njobs=`awk 'END{print NR}' $joblist 2>/dev/null || echo 0`
+      while [ $j -lt $njobs ]
+      do
+	 j=`expr $j + 1`
+	 eval `tail +$j $joblist|head -1|awk '{print "jobid=" $1 " environ=" $2}'`
+	 if qstat -a | grep $jobid >/dev/null 2>&1
+	 then
+	    trap 0
+	    exit
+         else
+	    abort failed experiment $exp was not recovered. I suggest manual intervention.
+         fi
+      done
+
+      if [ -r $progress ]
+      then
+         . $progress
+      else
+	 abort cannot prod a non-started experiment.
+      fi
+      if [ -r $environment ]
+      then
+         . $environment
+      else
+	 abort cannot prod a non-started experiment.
+      fi
+
+      export NOW ECUTC HLUTC FCINT
+      export SETENV BATCHOUT LOCKLIST
+      export HM_WD HM_DATA
+      export USER LATEST EXP PROGRESS QUEUE
+
+      fcint=${FCINT-06}
+#     ll=${LL-$fcint}		# Determined below
+      maxback=`expr 4 \* $fcint`
+      maxback=${MAXBACK-$maxback}
+      dtg=$DTG
+      latest=$LATEST
+      hm_data=${HM_DATA-$hm_wd}
+
+      curdate=`date +%Y%m%d%H%M`
+      mm=`echo $curdate | awk '{print substr($1,11,2)}'`
+      curdtg=`echo $curdate | awk '{print substr($1,1,10)}'`  # note: DTG format yyyymmddhh
+
+      eval `echo $collect|awk -F: '{printf("hc=%02d mc=%02d",$1,$2)}'`
+      if [ ! $mc -le $mm ]
+      then
+	 hc=`expr $hc + 1`
+      fi
+      dtglast=`mandtg $curdtg + -$hc`
+#  At ECMWF, observations are available with a delay of 4 days
+      if [ "$COMPCENTRE" = ECMWF ]
+      then
+         dtg=`mandtg $dtg + -96`
+         dtglast=`mandtg $dtglast + -96`
+      fi
+      hlutc=`mandtg -hour $dtglast`
+      hlutc=`expr $hlutc / $fcint \* $fcint| awk '{printf("%02d",$1)}'`
+      dtglast=`mandtg -date $dtglast`$hlutc                   # note: DTG format yyyymmddhh
+      if [ ! "$dtg" ]
+      then
+	 dtg=$dtglast
+      fi
+      if mandtg $dtg -gt $dtglast
+      then
+	 trap 0
+	 exit
+      fi
+
+      hlutc=`mandtg -hour $dtg`
+      if mandtg $dtg -lt $dtglast
+      then
+	 ll=$fcint			# Catch up forecasts
+      elif [ `expr $hlutc % 12` -eq 0 ] # Full forecasts at 0 and 12
+      then
+	 ll=$LL 			# Full forecast
+      else
+	 ll=$fcint                      # Short forecast, at least $fcint
+      fi
+
+      dtgbeg=$dtg
+      if mandtg $dtg -lt $dtglast
+      then
+	 dtgend=`mandtg $dtglast + -$fcint`
+      else
+	 dtgend=$dtglast
+      fi
+      if [ `mandtg $dtgend - $dtgbeg ` -gt `expr $maxback \* 3600` ]
+      then
+	 dtgbeg=`mandtg $dtgend + -$maxback`
+	 dtg=$dtgbeg
+	 cat <<end-of-progresslog >$progress
+	    DTG=$dtg export DTG
+	    LATEST= export LATEST
+end-of-progresslog
+      fi
+
+      request=HM_`echo $EXP|awk '{print substr($1,1,3)}'``date +%d%H%M%S`
+      batchout=${OUTDIR-$hm_data}/$request
+      queue=${QUEUE-"-q dqlong"}
+      BATCHOUT=$batchout QUEUE=$queue NOW=$dtg
+      EXP=$exp HM_WD=$hm_wd PROGRESS=$progress SETENV=$environment LL=$ll
+      FCINT=$fcint DTG=$dtg DTGBEG=$dtgbeg DTGEND=$dtgend
+
+      Lock test $environment && Lock off $environment
+      Lock test $bdstrategy  && Lock off $bdstrategy
+      Lock on $environment
+      say submitting experiment $exp. begin dtg is $dtgbeg, end dtg is $dtgend.
+      {
+         qsub -nr -o $batchout -r $request -s /bin/sh -x \
+	      $queue -eo $OPTION `$WHENCE Main` && \
+         echo $request $environment >> $joblist
+      } || \
+      Lock off $environment
+      ;;
+   sh)
+      if [ $# -lt 2 ]
+      then
+         abort sh requires argument'(s)'
+      fi
+      shift
+      eval $*
+      ;;
+   stat*)
+      exp=${EXP-OPR}
+      hm_wd=${HM_WD-$HOME/$exp}
+      progress=${PROGRESS-$hm_wd/progress.log}
+      environment=${SETENV-$hm_wd/ENVIRONMENT}
+      if [ $COMPCENTRE = ECMWF ]
+      then
+         scan='Scan_ecfile -nopw'
+         frmt='sort'
+      else
+         scan='ls -lt'
+         frmt='head -20'
+      fi
+      if [ -r $environment ]
+      then
+         . $environment
+      else
+	 abort cannot status a non-started experiment.
+      fi
+
+      case ${2?"status requires argument"} in
+	 compl* )
+		  say checking data base for completed experiments
+		  Completed MODEL=HARMONIE SETENV=$environment | awk '{print "   " $0}';;
+         wa*|ob*)
+                  say observations for experiment $exp in ${OBDIR?"no observation directory"}.
+                  echo `eval $scan $OBDIR | grep 'ob' | eval $frmt` ;;
+         ra*|bo*)
+                  say boundaries for experiment $exp in ${BDDIR?"no boundary directory"}.
+                  echo `eval $scan $BDDIR | egrep 'm[fia]' | eval $frmt` ;;
+         cl*    )
+                  say climate files for experiment $exp in ${CLDIR?"no climate files directory"}.
+                  echo `eval $scan $CLDIR | egrep 'cl|[cf]c' | eval $frmt` ;;
+         ve*|fi*)
+                  say GRIB field output for experiment $exp in ${GVDB?"no GRIB field database"}.
+                  echo `eval $scan $GVDB | grep 'LAMH_FMT_.*_AB' | eval $frmt` ;;
+         ti*    )
+                  say time series output for experiment $exp in ${TRDB?"no time series database"}.
+                  echo `eval $scan $TRDB | grep 'LAMH_T.A_.*_TW' | eval $frmt` ;;
+         pr*    )
+                  if [ -r $progress -a -s $progress ]
+                  then
+                     say progress for experiment $exp.
+                     cat $progress | awk '{print "   " $0}'
+                  else
+                     abort no progress for a non-started experiment.
+                  fi;;
+      esac
+      ;;
+   cm)
+      cat << EOD
+      Action cm has been disabled. Instead, use 'Harmonie co dir1/file1 dir2/file2 ....'.
+      Provide your user name and a short description in a separate file, e.g. 'Gerard Cats: disable action cm'
+      See also the release notes for HARMONIE version 6.4.1.
+EOD
+      exit 1
+      ;;
+   verify|Verify)
+      shift; Verify
+      ;;
+   [Pp]ar[Ee]xp)
+      shift; ParExp $*
+      ;;
+   [Pp]rint[Vv]ar)
+      shift
+      environment=${SETENV-$HM_WD/ENVIRONMENT}
+      [ -r $environment ] && . $environment
+      for arg
+      in $*
+      do
+         argval=`eval echo \\\$$arg`
+         echo "$arg="$argval
+      done
+      ;;
+   m[Xx][Cc][Dd][Pp])
+      cd $HM_DATA
+      if [ -f .xmon.OK ]; then
+         echo "DISPLAY=$DISPLAY" > .xmon.requested
+      else
+         echo "mini-SMS is either not active or it has disabled monitoring."
+         echo "Look in $HM_DATA/mSMS.log for the reason."
+      fi
+      ;;
+   *)
+      echo $*
+      set -f; perl -S Actions.pl $*
+      ;;
+esac
+
+trap 0
+exit

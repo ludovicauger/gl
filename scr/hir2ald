@@ -1,35 +1,43 @@
 #!/bin/ksh
 
 #
-# Prepare boundaries from HIRLAM to ALADIN
-#
-#
-# $1 = Forecast hour to be given as parameter.
+# Prepare boundaries from HIRLAM/ECMWF to ALADIN
 #
 
-set -e
-set -ax
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#
+
 export DR_HOOK_NOT_MPI=1
-
-cd $WRK/bd$1 || exit
 
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
+# Parameters list depends on the model version!
 
 # Parameters list depends on the model version!
-if [[ $FLAG = "ald_h" ]] ; then
+if [[ $HOST_MODEL = "ifs" ]] ; then
+   PARAMETERS="246,247,062,079,"
+   GLFLAG="-e"
+elif [[ $HOST_MODEL = "hir" ]] ; then
    PARAMETERS="076,058,062,079,"
    GLFLAG="-a"
-elif [[ $FLAG = "ald_nh" ]] ; then
-   PARAMETERS="076,058,062,079,"
-   GLFLAG="-a -d"
 else
    echo "No such flag here"
    exit 0
 fi
+if [[ $FLAG = "ald_nh" ]] ; then
+   GLFLAG="$GLFLAG -d"
+fi
+
 
 #
 # Namelist
@@ -66,20 +74,25 @@ cat << EOF > naminterp
 EOF
 #
 
-MLL=`perl -e "printf('%3.3i', '$1')"` 
+MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+MLL=`perl -e "printf('%3.3i', '$MLL')"`
 FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
 
-CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
+CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMDIR/m$CM climate_aladin
 
 set +e
 N=`expr $MLL / $BDINT `
 set -e
-
-N=`perl -e "printf('%3.3i', '$N')"` 
+N=`perl -e "printf('%3.3i', '$N')"`
 
 $BINDIR/gl $FILE -o ELSCFALADALBC${N} $GLFLAG -s -n naminterp || exit
 mv ELSCF* $WRK/.
 
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
 exit
+

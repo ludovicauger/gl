@@ -1,0 +1,16 @@
+#!/bin/sh
+
+. header.sh
+
+cd $WRK
+
+rm -f vfld$EXP$YMD$HH.tar*
+tar cvf vfld$EXP$YMD$HH.tar vfld*
+gzip vfld$EXP$YMD$HH.tar 
+cp vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
+if [ $OBSEXTR = yes ] ; then
+cp vobs*.tar.gz $EXTRARCH/.
+fi
+
+trap 0
+exit

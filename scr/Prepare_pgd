@@ -1,12 +1,16 @@
-#!/bin/ksh
+#!/bin/sh
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
 
 #  Building of the surfex climate file for 
 #  the requested domain
 #
-
-set -ax
-
-cd $WRK/cli || exit
 
 ######################################
 # Check if the climate file(s) exist #
@@ -15,6 +19,7 @@ cd $WRK/cli || exit
 if [[ -s ${CLIMDIR}/PGD.lfi ]]
 then
  echo "Surfex climate file found... exit Prepare_pgd"
+ trap - 0
  exit
 fi 
 
@@ -26,7 +31,7 @@ fi
 
 # Create a script needed for PGD generation.
 
-cp $SCRDIR/outprep_pgd pgd_gen_tmp
+cp $HM_LIB/scr/outprep_pgd pgd_gen_tmp
 
 sed "s/DOMAIN/$DOMAIN/g"              pgd_gen_tmp   > pgd_gen_tmp2
 sed "s/XLAT0=LAT0/XLAT0=$LAT0/g"      pgd_gen_tmp2  > pgd_gen_tmp3
@@ -56,5 +61,7 @@ mv ${DATADIR}/${DOMAIN}.lfi ${CLIMDIR}/PGD.lfi
 
 rm -f pgd_gen
 
+cd ..
+rm -fr $WDIR
+trap - 0
 exit
-

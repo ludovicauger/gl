@@ -1,7 +1,16 @@
-#!/bin/ksh
+#!/bin/sh
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
 
 #
-# Prepare boundaries from HIRLAM to AROME
+# Prepare boundaries from HIRLAM/ECMWF to AROME
 #
 # At the moment the prodcedure work via ALADIN FA-file
 #
@@ -11,11 +20,7 @@
 # $1 = Forecast hour to be given as parameter.
 #
 
-set -e
-set -ax
 export DR_HOOK_NOT_MPI=1
-
-cd $WRK/bd$1 || exit
 
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
@@ -23,8 +28,17 @@ DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 
-# Parameters list depends on the model version!
-PARAMETERS="076,058,062,079,"
+if [[ $HOST_MODEL = "ifs" ]] ; then
+   PARAMETERS="246,247,062,079,"
+   GLFLAG="-e"
+elif [[ $HOST_MODEL = "hir" ]] ; then
+   PARAMETERS="076,058,062,079,"
+   GLFLAG="-a"
+else
+   echo "No such flag here"
+   exit 0
+fi
+
 
 #
 # Namelist for gl
@@ -62,14 +76,15 @@ EOF
 
 #### First GRIB to ALADIN/FA by gl
 
-MLL=`perl -e "printf('%3.3i', '$1')"` 
+MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+MLL=`perl -e "printf('%3.3i', '$MLL')"` 
 FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
 
-CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
+CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $BDCLIM/m$CM climate_aladin
 
-$BINDIR/gl $FILE -o ICMSHALADINIT -a -s -n naminterp || exit
+$BINDIR/gl $FILE -o ICMSHALADINIT $GLFLAG -s -n naminterp || exit
 
 #### Second ALADIN/FA to AROME/FA+LFI by Fullpos
 
@@ -81,7 +96,7 @@ ln -sf  $BDCLIM/m$CM Const.Clim
 # Output geometry
 ln -sf  $CLIMDIR/m$CM const.clim.AROME
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
-cp $NAMDIR/PRE_REAL1.nam PRE_REAL1.nam
+cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 
 
 # Define configuration
@@ -94,7 +109,7 @@ ADVEC=eul
 
 # Update namelist
 
-sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_ald2${FLAG}_N_default > namprov
+cp $HM_LIB/nam/namelist_ald2${FLAG}_N_default namprov
 
 # NAMFPD
 sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
@@ -109,10 +124,10 @@ sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
 sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
 sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
 sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+# NAMPAR
+sed "s/NBPROC/$NPROC/g"       namprov12  > namprov13
 
-mv namprov12 fort.4
-
-rm -f namprov*
+mv namprov13 fort.4
 
 rm -f PXALAD* PFALAD* ncf927
 cp fort.4 namelist_$MLL
@@ -143,7 +158,7 @@ rm -f PXALAD* ncf927  BD_NODE* lola_*
 
 if [[ $MLL -eq 0 ]] ; then
 
-  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_ald2${FLAG}_0_default > namprov
+  cp $HM_LIB/nam/namelist_ald2${FLAG}_0_default namprov
 
 # NAMFPD
   sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
@@ -158,17 +173,20 @@ if [[ $MLL -eq 0 ]] ; then
   sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
   sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
   sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+# NAMPAR
+  sed "s/NBPROC/$NPROC/g"       namprov12  > namprov13
 
-  mv namprov12 fort.4
+  mv namprov13 fort.4
 
-  rm -f namprov*
+  export DR_HOOK_NOT_MPI=0
 
   $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
 
   mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
 
-  rm -f PXALAD* PFALAD* ncf927 NODE* lola*
-
 fi
 
+cd ..
+rm -fr $WDIR
+trap - 0
 exit

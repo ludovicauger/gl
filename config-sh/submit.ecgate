@@ -1,0 +1,119 @@
+sub get_job
+{
+
+@tmp = split('/',shift) or die "No argument given to get_job \n" ;
+$job = pop @tmp ;
+
+# Define submission type
+
+$submit_type ='# @ ' ;
+$submit      = "$RSH $SMSHOST '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q";
+$SMSHOST     = $ENV{ "HOST$host" };
+$TARGETNODE  = $SMSHOST;
+$host        = 1;
+
+# Create jobout directories
+   $joboutdir = $jobout;
+   $joboutdir =~ s~/[^/]+$~~;
+   system( "$RSH $SMSHOST mkdir -p $joboutdir" ) &&
+          ( print STDERR "Could not mkdir $joboutdir: $!\n", exit 1 );
+
+
+# Create default job with keywords
+%scalar_job = (
+'NODE'          => $submit_type.'node             = 1',
+'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory(3000 MB)',
+'JOB_TYPE'      => $submit_type.'job_type         = parallel',
+'INPUT'         => $submit_type.'input            = /dev/null',
+'CLASS'         => $submit_type.'class            = ns',
+'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
+'NETWORK'       => $submit_type.'network.MPI      = css0,,us',
+'NOTIFICATION'  => $submit_type.'notification     = never',
+'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
+'OUTPUT'        => $submit_type.'output           = '.$jobout,
+'ERROE'         => $submit_type.'error            = '.$jobout,
+'ZA_QUEUE'      => $submit_type.'queue',
+'ZNPROC '       => 'export NPROC=1' ,
+'ZMPPEXEC '     => 'export MPPEXEC=""' ,
+'ZEMPTY'        => ''
+    );
+
+
+#
+# Parallell job
+#
+%par_job = %scalar_job ;
+$par_job{'CLASS'}         => $submit_type.'class            = np' ;
+$par_job{'TASK_PER_NODE'} => $submit_type.'tasks_per_node   = 12' ;
+$par_job{'RESOURCES'}     => $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(700 MB)' ;
+$par_job{'ZNPROC'}        => 'export NPROC=12' ;
+
+
+#
+# Build list of jobs
+#
+
+@scalar_list = ('PrepareCycle','hir2ald','ClimateInter','Climate','ExtractBD');
+@par_list    = ('Forecast','Postpp');
+
+%job_list    = () ;
+&build_list() ;
+
+#
+# Make local changes
+#
+
+
+###########################
+# End of user definitions #
+###########################
+
+ return &return_job($job) or return "# This is a background job";
+
+} ;
+########################################
+########################################
+########################################
+sub print_job
+{
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         print "$submit_type $job_list{$family}{$role} \n";
+    } ;
+};
+########################################
+########################################
+########################################
+sub return_job
+{
+    my $tmp ;
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         unless ( $role =~ HOST ) {
+         $tmp.= "$job_list{$family}{$role} \n";
+         } ;
+    } ;
+    if ( $tmp ) {
+       return ($tmp,0) ;
+    } else {
+       return ("",1);
+    }
+};
+########################################
+########################################
+########################################
+sub build_list
+{
+foreach ( @scalar_list ) {
+for my $key ( keys %par_job ) {
+   $job_list{$_}{$key} = $scalar_job{$key} ;
+} ;
+} ;
+
+foreach ( @par_list ) {
+for my $key ( keys %par_job ) {
+   $job_list{$_}{$key} = $par_job{$key} ;
+} ;
+} ;
+
+} ;

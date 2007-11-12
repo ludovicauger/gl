@@ -1,17 +1,21 @@
-#!/bin/ksh
+#!/bin/sh
+
+. header.sh
 
 
 cd $ARCHIVE
 
 # Archive forecasts
-ecp -o ICMSHALAD+* ec:/$USER/HARMONIE/$EXP/$DTG/.
+ecp -o ICMSHALAD+* ec:/$USER/HARMONIE/$EXP/$YY/$MM/$DD/$HH/.
 
 if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
    ecp -o AROMOUT_.*  ec:/$USER/HARMONIE/$EXP/$DTG/.
 fi
 
-# Archive logfile
-ecp -o NODE*.gz ec:/$USER/HARMONIE/$EXP/$DTG/.
+# Archive logfiles
+tar cvf all_logs.tar  *NODE* log*.tar.gz *lola*
+
+ecp -o all_logs.tar ec:/$USER/HARMONIE/$EXP/$DTG/.
 
 # Archive verification files
 if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
@@ -23,3 +27,5 @@ if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
    ecp -o $EXTRARCH/vobs${DATE}.tar.gz ec:/$USER/HARMONIE/$EXP/vobs/. 
 fi
 
+trap 0 
+exit

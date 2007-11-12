@@ -1,29 +1,19 @@
-#!/bin/ksh
+#!/bin/sh
 
-#@ shell           = /bin/ksh
-#@ class           = normal
-#@ job_name        = extrobs
-#@ output          = $(job_name).$(host).$(jobid).out
-#@ error           = $(job_name).$(host).$(jobid).out
-#@ environment     = COPY_ALL
-#@ notification    = error 
-#@ job_cpu_limit   = 00:30:00,00:29:55
-#@ wall_clock_limit= 00:30:00,00:29:50
-#@ queue 
-
+. header.sh
 
 cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
 
-set -axk
-
-VERINT=01
+trap "Trapbody $WDIR ; exit 1" 0
 
 # 2. DIRECTORIES
 
 
 # Get station list
-ln -fs $SCRDIR/synop.list ewglam.list
-ln -fs $SCRDIR/temp.list .
+ln -fs $HM_LIB/scr/synop.list ewglam.list
+ln -fs $HM_LIB/scr/temp.list .
 
 
 
@@ -34,36 +24,42 @@ DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
 
 export SOUTHEC WESTEC NORTHEC EASTEC
 
+export DR_HOOK_NOT_MPI=1
 $BINDIR/get_max_ext $CLIMDIR/m$MM -f > foo
+
  EASTEC=$( tail -1 foo | head -1 | sed 's/ //g' )
 NORTHEC=$( tail -2 foo | head -1 | sed 's/ //g' )
  WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
 SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
 
 ODTG=${DATE}00
-LDTG=`newdate $ODTG +23`  # ODTG of last observation
+LDTG=`newdate $ODTG +$LL`  # ODTG of last observation
 
-while [ $ODTG -le $LDTG ]
+CDTG=${ODTG}
+while [ $CDTG -le $LDTG ]
+do
+   DATE=`echo $CDTG | awk '{print substr($1,1,8)}'`
+   [[ -s $EXTRACH/vfld$EXP}$DATE.tar.gz ]] && gzip -cd | tar xvf -
+   CDTG=`newdate $CDTG +24`  # ODTG of last observation
+done
+
+CDTG=${ODTG}
+while [ $CDTG -le $LDTG ]
 do
  
-   DATE=`echo $ODTG | awk '{print substr($1,1,8)}'`
-     YY=`echo $ODTG | awk '{print substr($1,1,4)}'`
-     MM=`echo $ODTG | awk '{print substr($1,5,2)}'`
-     DD=`echo $ODTG | awk '{print substr($1,7,2)}'`
-     HH=`echo $ODTG | awk '{print substr($1,9,2)}'`
+     YY=`echo $CDTG | awk '{print substr($1,1,4)}'`
+     MM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+     DD=`echo $CDTG | awk '{print substr($1,7,2)}'`
+     HH=`echo $CDTG | awk '{print substr($1,9,2)}'`
 
-   DATE=`echo $ODTG | awk '{print substr($1,1,8)}'`
+   DATE=`echo $CDTG | awk '{print substr($1,1,8)}'`
 
-   # Search in $EXP directory
-
-         # Still no file ?
-
-            # Extract SYNOP and temp
+   # Extract SYNOP and temp
 
          case $VERINT in
          01)
             if [ $HH -eq  00 ] ; then
-                cday=`newdate $ODTG -24 | awk '{print substr($1,1,8)}'`
+                cday=`newdate $CDTG -24 | awk '{print substr($1,1,8)}'`
                 date1=$cday
                 date2=$DATE
                 time1=2331
@@ -71,7 +67,9 @@ do
                 time3=0001
                 time4=0030
             else
+                set +e
                 PH=$( expr $HH - 1 )
+                set -e
                 date1=$DATE
                 date2=$DATE
                 time1=${PH}31
@@ -82,7 +80,7 @@ do
           ;;
          03)
             if [ $HH -eq  00 ] ; then
-                cday=`newdate $ODTG -24 | awk '{print substr($1,1,8)}'`
+                cday=`newdate $CDTG -24 | awk '{print substr($1,1,8)}'`
                 date1=$cday
                 date2=$DATE
                 time1=2231
@@ -90,9 +88,11 @@ do
                 time3=0001
                 time4=0130
             else
+                set +e
                 H1=$( expr $HH - 2 )
                 H2=$( expr $HH - 1 )
                 H3=$( expr $HH + 1 )
+                set -e
                 date1=$DATE
                 date2=$DATE
                 time1=${H1}31
@@ -103,7 +103,7 @@ do
           ;;
           06)
             if [ $HH -eq  00 ] ; then
-                cday=`newdate $ODTG -24 | awk '{print substr($1,1,8)}'`
+                cday=`newdate $CDTG -24 | awk '{print substr($1,1,8)}'`
                 date1=$cday
                 date2=$DATE
                 time1=2101
@@ -111,9 +111,11 @@ do
                 time3=0001
                 time4=0300
             else
+                set +e
                 H1=$( expr $HH - 3 )
                 H2=$( expr $HH - 2 )
                 H3=$( expr $HH + 3 )
+                set -e
                 date1=$DATE
                 date2=$DATE
                 time1=${H1}01
@@ -124,9 +126,11 @@ do
           ;;
           esac
 
-            ob=ob$ODTG
+            ob=ob$CDTG
 
-            $SCRDIR/ExtractVEROBSfromMARS $ob $date1 $time1 $time2 $date2 $time3 $time4 || exit
+            
+if [[ ! -s vobs$CDTG ]] ; then
+            ExtractVEROBSfromMARS $ob $date1 $time1 $time2 $date2 $time3 $time4 || exit
 
 
 cat << EOF > oextr.dat
@@ -142,25 +146,35 @@ cat << EOF > oextr.dat
 EOF
 #
 
-              $BINDIR/obsextr < oextr.dat || exit
+   $BINDIR/obsextr < oextr.dat || exit
 
    rm -f $ob
-   ODTG=`newdate $ODTG +${VERINT}`
+fi 
+
+   CDTG=`newdate $CDTG +${VERINT}`
    
 
 done 
 
+if [ $USE_STNLIST = no ] ; then
+   obslist.pl .
+   mv found_list_synop $EXTRACH/.
+   mv found_list_temp  $EXTRACH/.
+fi
 
-tar cvf vobs${DATE}.tar vobs${DATE}??
+CDTG=${ODTG}
+while [ $CDTG -le $LDTG ]
+do
+   DATE=`echo $CDTG | awk '{print substr($1,1,8)}'`
+   tar cvf vobs${DATE}.tar vobs${DATE}??
+   gzip -f vobs${DATE}.tar
+   mv vobs${DATE}.tar.gz ../.
+   rm -f vobs${DATE}*
+   CDTG=`newdate $CDTG +24`  # ODTG of last observation
+done
 
-gzip vobs${DATE}.tar
-
-chmod 777 vobs${DATE}.tar.gz
-
-[[ -s $EXTRARCH ]] || mkdir $EXTRARCH 
-
-mv vobs${DATE}.tar.gz $EXTRARCH/
-
-rm -f vobs${DATE}*
-
-        
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

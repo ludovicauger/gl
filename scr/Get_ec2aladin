@@ -1,13 +1,10 @@
-#!/bin/ksh
+#!/bin/sh
+. header.sh
+
 #
 #-------------------------------
 # commands to be executed
 #-------------------------------
-set -x
-
-[[ -s $BDDIR ]] || mkdir -p $BDDIR
-
-cd $BDDIR || exit
 
 #
 #------------------------------
@@ -22,15 +19,12 @@ YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
+LLL=$1
 
 #
 #-------------------------------
 #loop over days for one term
 
-ML=0
-
-while [ $ML -le $LL ] ; do
-   LLL=`perl -e "printf('%3.3i', '$ML')"`
 #-------------------------------
 #
 file=fc$YY$MM${DD}_${HH}+$LLL
@@ -76,13 +70,8 @@ EOF
 #-------------------------------
 # do the mars retrieval
 #-------------------------------
-   if [ ! -s $file ] ; then
-      mars marsdir$$ || exit
-   fi 
+mars marsdir$$ || exit
 #
-   rm marsdir$$ 
-   ML=$( expr $ML + $BDINT )
-
-done
+rm marsdir$$ 
 #
 #

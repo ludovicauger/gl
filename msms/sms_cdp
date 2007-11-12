@@ -1,0 +1,53 @@
+#!/bin/sh
+set -e
+#|====================================================================|#
+#|                                                                    |#
+#|  script:                                                           |#
+#|           sms_cdp                                                  |#
+#|  purpose:                                                          |#
+#|           connect to mini-SMS                                      |#
+#|  method:                                                           |#
+#|           echo stdin to the file with                              |#
+#|           name SMSNAME.cdp (where SMSNAME is in the                |#
+#|           environment; and in it, / is replaced by %)              |#
+#|           The file is saved in SMSHOME on SMSNODE, if              |#
+#|           necessary by rcp from the current host SMSHOST           |#
+#|           Require write permission in cwd                          |#
+#|  variables:                                                        |#
+#|           none                                                     |#
+#|  environment variables:                                            |#
+#|           SMSNAME, SMSNODE, SMSHOST, SMSHOME                       |#
+#|  author:                                                           |#
+#|           Gerard Cats, KNMI, 1 June 2002                           |#
+#|  changes:                                                          |#
+#|                                                                    |#
+#|====================================================================|#
+
+# check environment
+smsname=${SMSNAME?}
+smsnode=${SMSNODE?}
+smshost=${SMSHOST?}
+smshome=${SMSHOME?}
+file=`echo $SMSNAME | sed 's/\//%/g'`
+
+# file name
+file="$file.cdp"
+
+trap 'echo could not create $file on $SMSNODE >&2; exit' 0
+# if on smsnode
+if [ "$SMSNODE" = "$SMSHOST" ]; then
+   cat > $smshome/$file
+# if on different host
+else
+   tmp=$file$$
+   cat > $tmp; rcp $tmp $smsnode:$smshome/$file
+   rm $tmp
+fi
+trap 0
+# ----------------------------------------------------rcs stuff
+# $Revision: 3453 $, checked in by $Author: GerardCats $ at $Date: 2003-06-23 08:59:01 +0200 (Mon, 23 Jun 2003) $
+# $Log$
+# Revision 1.2  2003/06/23 06:59:01  GerardCats
+# (HIRLAM version 6.1.2)
+# Swap SMSNODE and SMSHOST
+#

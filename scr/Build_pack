@@ -1,0 +1,56 @@
+#!/bin/ksh
+
+#
+# Build IFS binary with gmkpack
+#
+
+set -x
+
+. header.sh
+
+# Build your gmkpack
+
+cd $GMKROOT
+
+Build_gmkpack || exit
+
+#
+# Create your own pack with gmkpack only if the ics-file 
+# does not exist
+#
+
+for PROG in $PROGRAM $OTHER_PROGRAMS ; do
+
+if [ ! -s $HOMEPACK/gmkpack_build/ics_$PROG ] ; then
+   gmkpack -r $REVISION -b $BRANCH -o $OPTION -p $PROG -u gmkpack_build || exit
+fi
+
+done
+
+# Sync possible changed sources
+if [[ -s $HM_WD/src ]] ; then
+   cd $HOMEPACK/gmkpack_build/src/local || exit
+   for PROJ in $( ls $HM_WD/src ) ; do
+      rsync -au --exclude=.svn $HM_WD/src/$PROJ . || exit 
+   done
+fi
+
+cd $HOMEPACK/gmkpack_build/
+
+./ics_$PROGRAM || exit
+
+for PROG in $OTHER_PROGRAMS ; do
+
+   # Just link the other binares, no compilation needed
+   sed "s/ICS_ICFMODE=full/ICS_ICFMODE=off/g"  ics_$PROG   > ics_run
+   chmod +x ics_run
+   ics_run || exit
+   
+done
+
+mv $HOMEBIN/gmkpack_build/bin/* $HOMEBIN/. || exit
+
+# Normal exit
+trap - 0
+exit
+

@@ -4,15 +4,6 @@ set -ax
 
 # Extract BD from BDLIB
 
-[[ -s $BDDIR ]] || mkdir -p $BDDIR
-
-cd $BDDIR || exit
-
-YY=`echo $DTG | awk '{print substr($1,1,4)}'`
-MM=`echo $DTG | awk '{print substr($1,5,2)}'`
-DD=`echo $DTG | awk '{print substr($1,7,2)}'`
-HH=`echo $DTG | awk '{print substr($1,9,2)}'`
-
 ML=0
 
 while [ $ML -le $LL ] ; do
@@ -22,22 +13,37 @@ while [ $ML -le $LL ] ; do
    if [ ${HOST_MODEL} =  "hir" ] ; then
       # This is a HIRLAM file
       FILE=fc${YY}${MM}${DD}_${HH}+$LLL
-      if [ ! -s $FILE ]  ; then
+      if [ ! -s $BDDIR/$FILE ]  ; then
+         echo Could not find $BDDIR/$FILE
+         [[ -s $BDDIR ]] || mkdir -p $BDDIR
+         cd $BDDIR || exit
          if [ $YY -le 2005 ] ; then
-            ecp -o ec:/rui/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+             Access_lpfs -from ec:/rui/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
          else
-            ecp -o ec:/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+             Access_lpfs -from ec:/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
          fi 
+      fi
+   elif [ ${HOST_MODEL} =  "ifs" ] ; then
+      # This is an ECMWF file
+      FILE=fc${YY}${MM}${DD}_${HH}+$LLL
+      if [ ! -s $BDDIR/$FILE ]  ; then
+         echo Could not find $BDDIR/$FILE
+         [[ -s $BDDIR ]] || mkdir -p $BDDIR
+         cd $BDDIR || exit
+         Get_ec2aladin $LLL
       fi
    else
       # This is an ALADIN file
       FILE=ICMSHALAD+0$LLL
-      if [ ! -s $FILE ]  ; then
-         ecp -o ec:/$USER/HARMONIE/$BDLIB/$YY$MM$DD$HH/$FILE .
+      if [ ! -s $BDDIR/$FILE ]  ; then
+         [[ -s $BDDIR ]] || mkdir -p $BDDIR
+         cd $BDDIR || exit
+         echo Could not find $BDDIR/$FILE
+         Access_lpfs -from ec:/$USER/HARMONIE/$BDLIB/$YY$MM$DD$HH/$FILE .
       fi
    fi 
 
-   [[ -s $FILE ]] || exit
+   [[ -s $BDDIR/$FILE ]] || exit
 
    ML=$( expr $ML + $BDINT )
 

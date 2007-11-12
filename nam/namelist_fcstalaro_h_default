@@ -145,7 +145,6 @@
  &NAMDPHY
  /
  &NAMDYN
-   LREPHD=.FALSE.,
    NITMP=2,
    LRSPLINE_W=.F.,
    LRSPLINE_P=.F.,

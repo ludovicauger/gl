@@ -1,16 +1,15 @@
-#!/bin/ksh
-
+#!/bin/sh
 #
 # Postprocess output by using FULLPOS
 #
-#
-# $1 = Forecast hour to be given as parameter.
-#
 
-set -ax
+. header.sh
 
-[[ -s $WRK/bd$1 ]] || mkdir $WRK/bd$1
-cd $WRK/bd$1 || exit
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
 
 [[ $TFLAG != "min" ]] && OUTINT=60 
 
@@ -23,8 +22,9 @@ VERSION=meteo
 CNMEXP=ALAD
 NSTOP=t0
 ADVEC=eul
-MLL=`perl -e "printf('%3.3i', '$1')"` 
-CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
+N=`echo $SMSPARENT | awk '{print substr($1,6,8)}'`
+MLL=`perl -e "printf('%3.3i', '$N')"`
+CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 # Clean
@@ -35,7 +35,7 @@ rm -f fort.1[123] ICMSH${CNMEXP}INIT
 #
 
 set +e
-FULLMIN=$( expr $1 \* 60 )
+FULLMIN=$( expr $N \* 60 )
 MAXMIN=$( expr $FULLMIN + 60 )
 LLMIN=$( expr $LL \* 60 )
 set -e
@@ -47,13 +47,13 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
   set +e
   TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
   NUM=$( expr $FULLMIN \/ $OUTINT )
-  N=`perl -e "printf('%3.3i', '$NUM')"`
+  NUM=`perl -e "printf('%3.3i', '$NUM')"`
   set -e
 
   if [ $TFLAG = "min" ] ; then
     M=`perl -e "printf('%4.4i', '$TNUM')"`
   else
-    M=`perl -e "printf('%4.4i', '$1')"`
+    M=`perl -e "printf('%4.4i', '$N')"`
   fi
 
 # Copy the host forecast
@@ -63,7 +63,7 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
 
     ln -sf ICMSH${CNMEXP}INIT          fort.11
     ln -sf $CLIMDIR/m$CM               fort.12
-    ln -sf $WRK/AROMOUT_.$N.lfi        fort.13
+    ln -sf $WRK/AROMOUT_.$NUM.lfi      fort.13
    
     $BINDIR/promelange || exit
 
@@ -82,7 +82,7 @@ done
 for TYPE in $PPTYPE ; do
 
   # Update namelist
-  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_pp${FLAG}_default > namprov || exit
+  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_pp${FLAG}_default > namprov || exit
 
 
   # NAMFPC settings
@@ -244,10 +244,11 @@ EOF
   cp fort.4 namelist_$MLL
 
   ln -sf $BINDIR/$MODEL $MODEL
+
   export DR_HOOK=1
 
   set +e
-  FULLMIN=$( expr $1 \* 60 )
+  FULLMIN=$( expr $N \* 60 )
   MAXMIN=$( expr $FULLMIN + 60 )
   LLMIN=$( expr $LL \* 60 )
   set -e
@@ -268,10 +269,10 @@ EOF
       set -e
       M=`perl -e "printf('%4.4i', '$TNUM')"`
     else
-      M=`perl -e "printf('%4.4i', '$1')"`
+      M=`perl -e "printf('%4.4i', '$N')"`
     fi
-    
-    cp PFALADALADIN+0000 $WRK/PFALADALADIN+${M}${TYPE}
+
+    cp PFALADALADIN+0000 $ARCHIVE/PFALADALADIN+${M}${TYPE}
 
     cat NODE.001_01 >> PP_NODE.001_01_$MLL_$TYPE
     cat lola >> pp_lola_$MLL_$TYPE
@@ -288,11 +289,11 @@ EOF
 
   cp PP_NODE* pp_lola_* $ARCHIVE || exit
 
-  rm -f PP_NODE* pp_lola_*
+  rm -f PXALAD* ncf927  PP_NODE* pp_lola_*
 
 done # pptype-loop
 
-rm -f ICMSH${CNMEXP}INIT* 
-
+cd ..
+rm -fr $WDIR
+trap - 0
 exit
-

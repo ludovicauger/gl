@@ -1,0 +1,55 @@
+! $Id$
+<PRE>
+
+edit SMSINCLUDE $ENV{HM_LIB}/sms
+edit SMSFILES   $ENV{HM_LIB}/sms
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit TARGETNODE %SMSHOST%            # default is to compile native
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit R_HOST ""		             # remote host (for file copies etc)
+edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit SMSTRIES 1
+
+edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
+
+suite $ENV{EXP}
+   task InitRun
+   family Build
+      family Rootpack_family
+ifeq($ENV{BUILD_ROOTPACK},yes)
+      trigger ( ../InitRun == complete )
+      task Build_gmkpack
+
+      task Build_rootpack
+      trigger ( Build_gmkpack == complete )
+else
+ifeq($ENV{FULLSMS},yes)
+      task Empty
+endif
+endif
+      endfamily # Rootpack_family
+
+      task Build_pack
+      trigger ( Rootpack_family == complete )
+
+      family Utilities
+         trigger ( Rootpack_family == complete )
+         task Make_gl
+         task Make_monitor
+      endfamily # Utilities
+
+      task Archive_log
+      trigger ( Utilities == complete && Build_pack == complete )
+
+   endfamily # Build
+enddsuite
+
+</PRE>

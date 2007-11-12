@@ -1,0 +1,39 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Archive log files
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+if [ $FULLSMS == "no" ] ; then
+
+  if [ $SMSGRANDPARENT = $EXP ] ; then
+    LOGARCHIVE=$SMSPARENT
+  else
+    LOGARCHIVE=$SMSGRANDPARENT
+  fi
+  
+  if [ "$YMD" ] ; then
+   LARCHIVE=$ARCHIVE
+  else
+   LARCHIVE=$HM_DATA/archive
+  fi
+
+  [[ -s $LARCHIVE ]] || mkdir -p $LARCHIVE
+
+  cd $JOBOUTDIR/%EXP%
+
+  for FAMILY in `find * -type d -prune` ; do
+    tar cvf $LARCHIVE/log_$LOGARCHIVE.tar $LOGARCHIVE
+    gzip -f $LARCHIVE/log_$LOGARCHIVE.tar
+  done
+
+fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

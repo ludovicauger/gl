@@ -1,0 +1,196 @@
+! $Id$
+<PRE>
+
+suite $ENV{EXP}
+
+edit USER $ENV{USER}
+set OWNER $ENV{USER}
+
+edit SMSINCLUDE $ENV{HM_LIB}/sms
+edit SMSFILES   $ENV{HM_LIB}/sms
+edit EXP $ENV{EXP}
+edit ARGS ""		             # default arguments to a script
+edit ENVT ""		             # default environment to a script
+edit YMD ""		             # YMD not yet set
+edit HH "0"		             # hour not yet set, assume 0
+edit Env_system $ENV{ENV_SYSTEM}     # default
+edit TARGETNODE %SMSHOST%            # default is to compile native
+edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
+edit R_HOST ""		             # remote host (for file copies etc)
+edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
+edit SMSTRIES 2
+ifeq($ENV{FULLSMS},yes)
+edit _mSMS_DocURL ""
+endif
+
+edit SMSJOBOUT $ENV{JOBOUTDIR}%SMSNAME%.%SMSTRYNO%
+edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
+edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
+
+   task InitRun
+   family Build
+      trigger ( InitRun == complete )
+ifeq($ENV{BUILD},yes)
+      task Build_pack
+      family Utilities
+         task Make_gl
+         task Make_monitor
+      endfamily # Utilities
+      task Archive_log
+      trigger (Build_pack == complete && Utilities == complete )
+else
+ifeq($ENV{FULLSMS},yes)
+      task Empty
+endif
+endif
+   endfamily # Build
+
+   family MakeCycleInput
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete && ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 )))
+
+      family Climate
+ifeq($ENV{CREATE_CLIMATE},yes)
+         task Climate
+         task ClimateInter
+ifeq($ENV{FLAG},arome)
+         task Prepare_pgd
+endif
+else
+ifeq($ENV{FULLSMS},yes)
+         task Empty
+endif
+endif
+      endfamily # Climate
+
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         trigger ( ../InitRun == complete )
+         complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) && \
+                            ( Hour:HH < $ENV{StartHour} ) ) || \
+                    ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) && \
+                           ( Hour:HH > $ENV{EndHour}   ) ) )
+
+         task Prepare_cycle
+
+         task ExtractBD
+         trigger ( Prepare_cycle == complete )
+         family Boundaries
+            trigger ( ExtractBD == complete && ../Climate == complete  )
+loop(N,0,$ENV{LL},$ENV{BDINT})
+            family LBC@N@
+               task $ENV{HOST_MODEL}2$ENV{TRGT_MODEL}
+            endfamily # LBC@N@
+endloop
+         endfamily # Boundaries
+         task Archive_log
+         trigger ( Boundaries == complete )
+      endfamily # Hour
+   endfamily # MakeCycleInput
+
+   family MakeForecast
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) && \
+                            ( Hour:HH < $ENV{StartHour} ) ) || \
+                    ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) && \
+                           ( Hour:HH > $ENV{EndHour}   ) ) )
+      task Forecast
+      trigger ( ( ../../MakeCycleInput == complete ) || \
+                ( ../../MakeCycleInput:YMD >  ../../MakeForecast:YMD ) || \
+              ( ( ../../MakeCycleInput:YMD == ../../MakeForecast:YMD ) && \
+                ( ../../MakeCycleInput/Hour:HH > ../Hour:HH ) ) || \
+              ( ( ../../MakeCycleInput:YMD == ../../MakeForecast:YMD ) && \
+                ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) && \
+                ( ../../MakeCycleInput/Hour/Boundaries == complete ) ) )
+      task Archive_fc
+      trigger ( Forecast == complete )
+      task Archive_log
+      trigger ( Archive_fc == complete )
+      endfamily # Hour
+   endfamily # MakeForecast
+   family Postprocessing
+      repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      family Hour
+         repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
+         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDate} ) && \
+                                    ( Hour:HH < $ENV{StartHour} ) ) || \
+                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}   ) && \
+                                   ( Hour:HH > $ENV{EndHour}   ) ) )
+         trigger ( ( ../MakeForecast == complete ) || \
+                   ( ../MakeForecast:YMD >  ../Postprocessing:YMD ) || \
+                 ( ( ../MakeForecast:YMD == ../Postprocessing:YMD ) && \
+                   ( ../MakeForecast/Hour:HH > Hour:HH ) ) )
+         family Extract4ver
+ifeq($ENV{OBSEXTR},yes)
+            task FetchOBS
+endif
+loop(N,0,$ENV{LL})
+            family fldextr@N@
+ifeq($ENV{USE_STNLIST},no)
+ifeq($ENV{OBSEXTR},yes)
+               trigger ( ../FetchOBS == complete )
+endif
+endif
+               task Run_fldver
+            endfamily # fldextr
+endloop
+         endfamily # Extract4ver
+         task Gather_extract
+         trigger ( Extract4ver == complete )
+ifeq($ENV{VERIFY},yes)
+         task Verify
+         trigger( Gather_extract == complete )
+endif
+         family Postp_family
+         trigger ( Extract4ver == complete )
+ifeq($ENV{POSTP},yes)
+loop(N,0,$ENV{LL})
+            family Postp@N@
+               task Postpp
+            endfamily # Postp
+endloop
+else
+ifeq($ENV{FULLSMS},yes)
+            task Empty
+endif
+endif
+         endfamily # Postp_family
+
+         family Grib_family
+            trigger ( Postp_family == complete )
+ifeq($ENV{MAKEGRIB},yes)
+loop(N,0,$ENV{LL})
+            family Grib@N@
+               task Makegrib
+            endfamily # Grib@N@
+endloop
+else
+ifeq($ENV{FULLSMS},yes)
+            task Empty
+endif
+endif
+         endfamily # Grib_family
+         task Cleancycle
+         trigger ( Postp_family == complete  && \
+                   Gather_extract == complete && \
+                   Grib_family == complete )
+         family ECMWF
+ifeq($ENV{COMPCENTRE},ECMWF)
+            task Archive_ECMWF
+            trigger ( ../Cleancycle == complete )
+else
+ifeq($ENV{FULLSMS},yes)
+            task Empty
+endif
+endif
+         endfamily # ECMWF
+         task Archive_log
+         trigger ( ECMWF == complete && Cleancycle == complete )
+      endfamily # Hour
+   endfamily # Postprocessing
+endsuite
+
+</PRE>

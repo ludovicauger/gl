@@ -1,0 +1,31 @@
+#!/bin/ksh
+
+#
+# Build gmkpack and create a mainpack
+#
+
+
+. header.sh
+
+set -x
+
+# Redefine PACK
+export HOMEPACK=$ROOTPACK
+export HOMEBIN=$ROOTPACK/bin
+export SHELL=/bin/ksh
+
+PROGRAM=`printf "%s\n" "$MODEL" | tr '[A-Z]' '[a-z]'`
+
+cd $GMKROOT
+
+./build_gmkpack || exit
+
+echo PROGRAM is $PROGRAM
+# Create build script for PROGRAM
+if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.01.$HARMONIE_CONFIG.$OPTION/ics_$PROGRAM ] ; then
+   gmkpack -r $REVISION -b $BRANCH -o $OPTION -a -s -p $PROGRAM || exit
+fi
+
+# Normal exit
+trap - 0
+exit

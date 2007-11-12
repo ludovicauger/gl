@@ -1,0 +1,236 @@
+#!/bin/sh
+# $Id: Main 5002 2007-03-13 16:01:29Z towil $
+
+trap 'echo $0 failed; exit 159' 0
+
+# -------------------------------------------------------------------------
+[ -x Env_system ] ||
+{ echo 'cannot find Env_system - did you run "Harmonie setup" before?'; exit 1; }
+
+ENV_SYSTEM=`pwd`/Env_system
+export ENV_SYSTEM
+
+#|===================================================================|#
+#|                                                                   |#
+#| script:                                                           |#
+#|          Harmonie                                                 |#
+#| purpose:                                                          |#
+#|          user interface to facilitate the running of the Harmonie |#
+#|          analysis and forecast system                             |#
+#| method:                                                           |#
+#|          Harmonie will execute the action specified on the command|#
+#|          line. alternatively, when no action is specified it will |#
+#|          enter its interactive mode. in this mode the same actions|#
+#|          may be specified interactively by the operator.          |#
+#|          valid actions are:                                       |#
+#|          - start [$DATE]$HLUTC                                    |#
+#|            to start a new experiment                              |#
+#|          - prod                                                   |#
+#|            to check and continue or recover a production run      |#
+#|          - continue                                               |#
+#|            to start with DTG as given in progress.log             |#
+#|          - resume                                                 |#
+#|            to resume an interrupted experiment at check point     |#
+#|          - stop [$job]                                            |#
+#|            to stop a running process                              |#
+#|          - mXCdp                                                  |#
+#|            to start graphical monitoring when mini-SMS is running |#
+#|          - info                                                   |#
+#|            to obtain information on running HARMONIE jobs           |#
+#|          - showqueue                                              |#
+#|            to list all jobs in the relevant queues                |#
+#|          - ps                                                     |#
+#|            to list all running processes of the operator          |#
+#|          - sh command [arguments]                                 |#
+#|            to run a simple shell command (no meta-characters etc) |#
+#|          - status obs|boundries|climat|fields|timeseries|progress |#
+#|            to list respective files for the production run        |#
+#|          - BootLib, CheckIn, Co                                   |#
+#|            to invoke HARMONIE system scripts                        |#
+#|          - help [script]                                          |#
+#|            to display the description built into each script      |#
+#|          - name=value                                             |#
+#|            to set a variable (sh syntax!)                         |#
+#|          - . $file                                                |#
+#|            to source a command file (only when used interactively)|#
+#|          valid command line OPTIONS (as opposed to actions) are:  |#
+#|          -q quick start (enforces interactive mode, actions on    |#
+#|             the command line are ignored), must be 1st option     |#
+#|                                                                   |#
+#|===================================================================|#
+
+timestamp()
+{
+    date +"%y-%m-%d %T Harmonie: $*"
+}
+
+#================================================== function of actions
+perform () {
+   if echo $* | grep '=' >/dev/null
+   then
+      eval $*
+      export `echo $*|awk -F= '{print $1}'`
+   elif echo $* | egrep '^[qQ][uU]*[iI]*[tT]*|^[eE][xX][i]*[t]*' >/dev/null
+   then
+      echo ${prompt}bye for now!
+      trap - 0
+      exit
+   else
+##OV      sh `csh -f -c 'which Actions'` $*
+      Actions $*
+   fi
+}
+
+#================ analyse command line into env HM_CLA and var $command
+
+      while [ $# -gt 0 ]
+      do
+         if echo $1 |grep '=' >/dev/null
+         then
+            if echo $1 | grep '^DTG=' >/dev/null; then 	# skip DTG
+               : nothing
+            else
+               HM_CLA="$HM_CLA $1"
+            fi
+	    perform $1
+         else
+	    command=$command' '$1
+         fi
+         shift
+      done
+
+#============================================ experiment name and HM_WD
+HM_HOME=${HM_HOME-$HOME/hm_home}
+if [ ! "$EXP" ]
+then
+      timestamp EXP not set, trying to derive it from cwd
+      cwd=`pwd`
+      EXP=`basename $cwd`
+      if [ $HM_HOME/$EXP = $cwd ]; then
+         timestamp I think EXP is $EXP
+         export EXP
+      else
+         timestamp "EXP not set, and cwd not of the form 'HM_HOME/exp'"
+         timestamp "cwd='`pwd`'; HM_HOME='$HM_HOME'; Harmonie failed"
+         exit 1
+      fi
+fi
+[ -d "$HM_HOME" ] || { timestamp "HM_HOME ($HM_HOME) is not a directory"; exit 1; }
+HM_WD=$HM_HOME/$EXP
+[ -d "$HM_WD" ] || { timestamp "HM_WD ($HM_WD) is not a directory"; exit 1; }
+export HM_WD
+cd $HM_WD
+
+#====================================================== set environment
+. $ENV_SYSTEM
+
+#======================================================= version number
+
+[ "$HM_REV" ] || {
+   [ -s config-sh/hm_rev ] ||
+   { timestamp 'cannot find config-sh/hm_rev - did you run "Harmonie setup" before?'; exit 1; }
+   HM_REV=`cat config-sh/hm_rev`
+   timestamp this is  $HM_REV
+}
+[ "$HM_REV" ] || { timestamp "HM_REV must be a string, in config-sh/hm_rev"; exit 1; }
+export HM_REV
+
+#======================= essential working directories: HM_DATA, HM_LIB
+[ -d $HM_DATA ] || $MKDIR $HM_DATA
+[ -d $HM_DATA -a -x $HM_DATA -a -w $HM_DATA ] ||
+   { timestamp "HM_DATA ($HM_DATA) is not a write and execute enabled directory"; exit 1; }
+[ -d $HM_LIB  ] || $MKDIR $HM_LIB
+[ -d $HM_LIB -a -x $HM_LIB -a -w $HM_LIB ] ||
+   { timestamp "HM_LIB ($HM_LIB) is not a write and execute enabled directory"; exit 1; }
+
+#========================================================= Boot scripts
+( cd $HM_LIB 			# order in PATH is HM_WD:hm_CMODS:refscripts
+
+  $MKDIR scr
+  rsync -au --exclude=.svn $HM_REV/scr/ scr || exit 1
+  $MKDIR sms
+  rsync -au --exclude=.svn $HM_REV/sms/ sms || exit 1
+  $MKDIR msms
+  rsync -au --exclude=.svn $HM_REV/msms/ msms || exit 1
+  $MKDIR nam
+  rsync -au --exclude=.svn $HM_REV/nam/ nam || exit 1
+
+  chmod u+w scr/*
+  if [ -d "$hm_CMODS/scr" ]; then
+     rsync -au --exclude=.svn $hm_CMODS/scr/ scr || exit 1
+  fi
+  if [ -d "$hm_CMODS/config-sh" ]; then
+     rsync -au --exclude=.svn $hm_CMODS/config-sh/ config-sh || exit 1
+  fi
+  if [ -d "$HM_WD/scr" ]; then
+     rsync -a --exclude=.svn $HM_WD/scr/ scr || exit
+  fi
+  if [ -d "$HM_WD/sms" ]; then
+     rsync -a --exclude=.svn $HM_WD/sms/ sms || exit
+  fi
+  if [ -d "$HM_WD/msms" ]; then
+     rsync -a --exclude=.svn $HM_WD/msms/ msms || exit
+  fi
+  if [ -d "$HM_WD/nam" ]; then
+     rsync -a --exclude=.svn $HM_WD/nam/ nam || exit
+  fi
+  rsync -a --exclude=.svn $HM_WD/config-sh/ config-sh || exit
+  rsync -a                $HM_WD/Env_submit Env_submit || exit
+
+) || { timestamp failed; exit 1; }
+export HM_CLA
+HM_CLA="HM_REV=$HM_REV HM_WD=$HM_WD $HM_CLA"		# HM_REV HM_WD needed further down
+
+#=============================== non-interactive when options are given
+[ "$command" ] && {
+   if [ "$1" = "-q" ]
+   then
+      quickstart=1
+   else
+      perform $command || exit
+      trap - 0
+      exit
+   fi
+}
+
+#====================================================== welcome message
+if tty >/dev/null 2>&1
+then
+   if [ ! "$quickstart" = 1 ]
+   then Whatis `basename $0` 2>/dev/null
+   fi
+   prompt='[1mharmonie> [m'
+   echo $prompt|awk '{printf("%s",$0)}'
+fi
+
+#=============================================== take action on command
+while read command
+do
+   if [ ! x"$command" = x ]
+   then
+      [ x"$command" = xquit ] && { trap - 0; exit; }
+      if [ `echo "x$command"|awk '{print $1}'` = 'x.' ]
+      then
+         file=`echo $command|awk '{print $2}'`
+         lines=0
+         if [ "$file" ]
+         then
+            lines=`awk 'END{print NR}' $file 2>/dev/null ||\
+               {
+                  timestamp cannot open $file
+                  echo 0
+               }`
+         fi
+         j=0
+         while [ $j -lt $lines ]
+         do
+            j=`expr $j + 1`
+            line=`tail +j|head -1`
+            perform $line
+         done
+      else
+         perform $command
+      fi
+   fi
+   echo $prompt|awk '{printf("%s",$0)}'
+done

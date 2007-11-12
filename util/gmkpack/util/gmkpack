@@ -1377,25 +1377,33 @@ export ICS_NPROC=\$(\$GMKROOT/util/Psize)
 # Compilation :
 # -----------
 \$GMKROOT/aux/mkcplpack.sh
-if [ \$? -ne 0 ] ; then
+signal=\$?
+if [ \$signal -ne 0 ] ; then
   echo
   $EPILOG
-  exit
+  exit \$signal
 fi
 #
 # Libraries :
 # ---------
 \$GMKROOT/aux/libspack.sh
-if [ \$? -ne 0 ] ; then
+signal=\$?
+if [ \$signal -ne 0 ] ; then
   echo
   $EPILOG
-  exit
+  exit \$signal
 fi
 #
 # Binaries :
 # --------
 if [ "\$Load" = "yes" ] ; then
   \$GMKROOT/aux/lnkpack.sh
+  signal=\$?
+  if [ \$signal -ne 0 ] ; then
+    echo
+    $EPILOG
+    exit \$signal
+  fi
 fi
 #
 #

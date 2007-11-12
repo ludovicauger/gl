@@ -1,0 +1,18 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+ClimateInter.sms:  create intermediate climate file(s) if needed
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+  Climate $BDCLIM $BDNLON $BDNLAT
+fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

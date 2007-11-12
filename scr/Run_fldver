@@ -1,18 +1,32 @@
-#!/bin/ksh
+#!/bin/sh
 
+. header.sh
 
-set -ax
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+set -x
+
+[[ $TFLAG != "min" ]] && OUTINT=60 
+
 export DR_HOOK_NOT_MPI=1
 
 # Spec
 
-cd $WRK || exit
-
-rm -f fort.*
-
+N=`echo $SMSPARENT | awk '{print substr($1,8,10)}'`
 if [[ $FLAG = "arome" ]] ; then
+   if [[ N -eq 0 ]] ; then
+      echo "No verification extract for AROME at +00H"
+      cd ..
+      rm -fr $WDIR
+      trap 0
+      exit
+   fi
    MYMODEL=3
-elif [[ $FLAG = "ald_h" || $FLAG = "ald_nh" ]] ; then
+elif [[ $FLAG = "ald_h" || $FLAG = "ald_nh" || $FLAG = "alaro_h" || $FLAG = "ald_nh_sfx" ]] ; then
    MYMODEL=1
 else
    echo "no such flag"
@@ -28,39 +42,41 @@ cat > fldextr.dat << EOF
  /
 EOF
 
-ln -fs $SCRDIR/synop.list ewglam.list
-ln -fs $SCRDIR/temp.list .
+if [ $USE_STNLIST = yes ] ; then
+   ln -fs $HM_LIB/scr/synop.list ewglam.list
+   ln -fs $HM_LIB/scr/temp.list .
+else
+   ln -fs $EXTRARCH/found_list_synop ewglam.list
+   ln -fs $EXTRARCH/found_list_temp  temp.list
+fi
 
-HH=`echo $DTG | awk '{print substr($1,10,2)}'`
+if [ $TFLAG = "min" ] ; then
+  set +e
+  TNUM=$( expr $N \* 3600 \/ $TSTEP )
+  set -e
+  II=`perl -e "printf('%4.4i', '$TNUM')"`
+else
+  II=`perl -e "printf('%4.4i', '$N')"`
+fi
 
-I=1
-while [ $I -le $LL ] ; do
-   II=`perl -e "printf('%2.2i', '$I')"`
+F=$ARCHIVE/ICMSHALAD+$II
+ln -sf $F fort.10
 
-   if [ $FLAG = "arome" ] ; then
-      F=$ARCHIVE/ICMSHALAD+00$II
-      G=$ARCHIVE/AROMOUT_.0$II.lfi
-      ln -sf $F fort.10
-      ln -sf $G fort.11
-   else 
-      F=$ARCHIVE/ICMSHALAD+00$II
-      ln -sf $F fort.10
-   fi
+if [ $FLAG = "arome" ] ; then
+   set +e
+   NUM=$( expr $N \* 60 \/ $OUTINT )
+   set -e
+   NUM=`perl -e "printf('%3.3i', '$NUM')"`
+   G=$ARCHIVE/AROMOUT_.$NUM.lfi
+   ln -sf $G fort.11
+fi
 
-   $BINDIR/fldextr || exit
+$BINDIR/fldextr || exit
 
-   I=$( expr $I + 1 )
 
-done
+mv vfld* ../.
 
-VFLD=vfld${EXP}${DTG}
-
-[[ -s $EXTRARCH ]] || mkdir $EXTRARCH 
-        
-tar cvf ${VFLD}.tar ${VFLD}*
-gzip ${VFLD}.tar
-cp   ${VFLD}.tar.gz $EXTRARCH/
-
-rm -f ${VFLD}*
-
+cd ..
+rm -fr $WDIR
+trap - 0
 exit

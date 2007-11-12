@@ -289,7 +289,7 @@ if [ -s ddlfiles.list ] ; then
       fi
       odb_command="$(echo $(basename $ODB98NAME)) $ODBFLAGS -o \$PWD $element"
       echo $odb_command
-      $ODB98NAME $ODBFLAGS $MyTmp/$file -o $PWD 2>/dev/null
+      $ODB98NAME $ODBFLAGS -o $PWD $MyTmp/$file 2>/dev/null 
 #     fetch back what has been created and update pack content :
       echo Add or update source files :
       for newfile in $(\ls *.ddl_ *.h *.c 2>/dev/null) ; do

@@ -1,34 +1,40 @@
-#!/bin/ksh
+#!/bin/sh
 #
 # Convert FA/lfi files to GRIB
 #
-# $1 = Forecast hour to be given as parameter.
-#
 
-set -ax
-ulimit -s unlimited
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
 export DR_HOOK_NOT_MPI=1
-
-cd $WRK || exit
 
 [[ $TFLAG != "min" ]] && OUTINT=60 
 
-YY=$( $SCRDIR/mandtg -year  $DTG )
-MM=$( $SCRDIR/mandtg -month $DTG )
-DD=$( $SCRDIR/mandtg -day   $DTG )
-HH=$( $SCRDIR/mandtg -hour  $DTG )
+YY=$( mandtg -year  $DTG )
+MM=$( mandtg -month $DTG )
+DD=$( mandtg -day   $DTG )
+HH=$( mandtg -hour  $DTG )
 
-LLLL=`perl -e "printf('%4.4i', '$1')"` 
-LLL=`perl -e "printf('%3.3i', '$1')"` 
+N=`echo $SMSPARENT | awk '{print substr($1,5,7)}'`
+LLLL=`perl -e "printf('%4.4i', '$N')"` 
+LLL=`perl -e "printf('%3.3i', '$N')"` 
 
 # 
 # Prepare namelists for grib conversion
 # 
 
 set +e
-FULLMIN=$( expr $1 \* 60 )
+FULLMIN=$( expr $N \* 60 )
 MAXMIN=$( expr $FULLMIN + 60 )
+LLMIN=$( expr $LL \* 60 )
 set -e
+
+[[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
 
 if [ $TFLAG = "min" ] ; then
   USEMIN=".TRUE."  
@@ -37,7 +43,7 @@ else
 fi
 
 FF=$LLL
-NAMSUFFIX=$1
+NAMSUFFIX=$N
 
 while [ $FULLMIN -lt $MAXMIN ] ; do
 
@@ -64,7 +70,7 @@ done
 #
 
 set +e
-FULLMIN=$( expr $1 \* 60 )
+FULLMIN=$( expr $N \* 60 )
 MAXMIN=$( expr $FULLMIN + 60 )
 LLMIN=$( expr $LL \* 60 )
 set -e
@@ -81,20 +87,19 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
     FF=`perl -e "printf('%4.4i', '$TNUM')"`
     FG=`perl -e "printf('%4.4i', '$FULLMIN')"`
     NUM=$( expr $FULLMIN \/ $OUTINT )
-    N=`perl -e "printf('%3.3i', '$NUM')"`
+    NUM=`perl -e "printf('%3.3i', '$NUM')"`
     set -e
   else
     FF=$LLLL
     FG=$LLL
-    N=$LLL
+    NUM=$LLL
   fi
 
   for GTYPE in $TOGRIB ; do
 
-
     if [ $GTYPE = "his" ] ; then
       A=ICMSHALAD+$FF                # Atmospheric file
-      S=AROMOUT_.$N.lfi              # Surfex file
+      S=AROMOUT_.$NUM.lfi            # Surfex file
       G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
       GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
     else
@@ -106,13 +111,13 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
 # Convert the atmospheric file
 #
 
-    $BINDIR/gl -p $A -o $G -s -n namelist_makegrib${NAMSUFFIX} || exit
+    $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${NAMSUFFIX} || exit
 
 #
 # Convert the SURFEX file if available
 #
-    if [ -s $S ] && [ $GTYPE = "his" ] ; then
-      $BINDIR/gl -p $S -o $GSFX -s -n namelist_makegrib${NAMSUFFIX}  || exit
+    if [ -s $ARCHIVE/$S ] && [ $GTYPE = "his" ] ; then
+      $BINDIR/gl -p $ARCHIVE/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${NAMSUFFIX}  || exit
     fi
 
  done
@@ -122,6 +127,7 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
 
 done
 
-rm -f namelist_makegrib*
-
+cd ..
+rm -fr $WDIR
+trap - 0
 exit

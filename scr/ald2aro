@@ -1,16 +1,16 @@
-#!/bin/ksh
+#!/bin/sh
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
 
 #
 # Prepare boundaries from ALADIN to AROME
 #
-#
-# $1 = Forecast hour to be given as parameter.
-#
-
-set -e
-set -ax
-
-cd $WRK/bd$1 || exit
 
 #
 #
@@ -21,11 +21,20 @@ TSTEP=450.
 NSTOP=t0
 ADVEC=eul
 
-MLL=`perl -e "printf('%3.3i', '$1')"` 
+
+MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+MLL=`perl -e "printf('%3.3i', '$MLL')"` 
 
 # Update namelist
 
-sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_ald2${FLAG}_N_default > namprov
+if [ "$PHFLAG" = hlm ]; then
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_${PHFLAG}_default namprov
+elif [ "$TRGT_MODEL" = aro ]; then
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_N_default namprov
+else
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_default namprov
+fi
+
 
 # NAMFPD
 sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
@@ -36,25 +45,33 @@ sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
 sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
 sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
 # NAMFPG
-sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
-sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
+sed "s/NMSMAX/$NMSMAX_LINE/g"      namprov8  > namprov9
+sed "s/NSMAX/$NSMAX_LINE/g"        namprov9  > namprov10
 sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
 sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+# NAMPAR
+sed "s/NBPROC/$NPROC/g"            namprov12  > namprov13
 
-mv namprov12 fort.4
 
-rm -f namprov*
+mv namprov13 fort.4
 
-CDTG=$( $SCRDIR/mandtg $DTG + $MLL )
+
+CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
 # Input geometry
 ln -sf  $BDCLIM/m$CM Const.Clim
 
 # Output geometry
-ln -sf  $CLIMDIR/m$CM const.clim.AROME
-ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
-cp $NAMDIR/PRE_REAL1.nam PRE_REAL1.nam
+if [ "$TRGT_MODEL" = aro ]; then
+   ln -sf  $CLIMDIR/m$CM const.clim.AROME
+   ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+   cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
+   TARGET=AROME
+else
+   ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
+   TARGET=ALADIN
+fi
 
 # Get the host forecast
 ln -sf  $BDDIR/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
@@ -69,10 +86,9 @@ $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC 
 set +e
 N=`expr $MLL / $BDINT `
 set -e
-
 N=`perl -e "printf('%3.3i', '$N')"` 
 
-mv PFALADAROME+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
+mv PFALAD${TARGET}+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
 
 mv NODE.001_01 BD_NODE.001_01_$MLL
 mv lola lola_$MLL
@@ -87,35 +103,43 @@ rm -f PXALAD* ncf927  BD_NODE* lola_* fort.4
 
 # When preparing the initial file, fullpos must be called the 
 # second time in order to get the Surfex file. 
+if [[ $FLAG = arome ]] || [[ $FLAG = ald_nh_sfx ]] ; then  
+  if [[ $MLL -eq 0 ]] ; then
 
-if [[ $MLL -eq 0 ]] ; then
+# Surfex geometry
+    ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
+    cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 
-  sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_ald2${FLAG}_0_default > namprov
+    cp $HM_LIB/nam/namelist_ald2${FLAG}_0_default namprov
 
 # NAMFPD
-  sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
-  sed "s/NLAT=NLAT/NLAT=$NLAT/g"     namprov2  > namprov3
-  sed "s/GSIZE/$GSIZE/g"             namprov3  > namprov4
-  sed "s/NDLUXG/$NDLUXG/g"           namprov4  > namprov5
-  sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
-  sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
-  sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
+    sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
+    sed "s/NLAT=NLAT/NLAT=$NLAT/g"     namprov2  > namprov3
+    sed "s/GSIZE/$GSIZE/g"             namprov3  > namprov4
+    sed "s/NDLUXG/$NDLUXG/g"           namprov4  > namprov5
+    sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
+    sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
+    sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
 # NAMFPG
-  sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
-  sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
-  sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
-  sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+    sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
+    sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
+    sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
+    sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
+# NAMPAR
+    sed "s/NBPROC/$NPROC/g"            namprov12  > namprov13
 
-  mv namprov12 fort.4
+    mv namprov13 fort.4
 
-  rm -f namprov*
+    rm -f namprov*
 
-  $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+    $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
 
-  mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
+    mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
 
-  rm -f PXALAD* PFALAD* ncf927 NODE* lola*
-
+  fi
 fi
 
+cd ..
+rm -fr $WDIR
+trap - 0
 exit

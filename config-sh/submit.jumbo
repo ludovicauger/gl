@@ -1,0 +1,94 @@
+sub get_job
+{
+
+# Input
+@tmp = split('/',shift) or die "No argument given to get_job \n" ;
+$job = pop @tmp ;
+
+# Define submission type
+
+$submit_type ='#BSUB ' ;
+$submit      = "bsub < $jobfile-q";
+$SMSHOST     = $ENV{ "HOST$host" };
+$TARGETNODE  = $SMSHOST;
+$host        = 0;
+
+#
+# Create default job with keywords
+# Environment variables to be exported should be
+# named with a beginning Z
+#
+
+%scalar_job = (
+'JOB_TYPE'      => $submit_type.'-a poe',
+'NODES'         => $submit_type.'-n 1',
+'WALLTIME'      => $submit_type.'-W  4:00',
+'OUTPUT'        => $submit_type.'-oo '.$jobout,
+'ERROR'         => $submit_type.'-eo '.$jobout,
+'NAME'          => $submit_type.'-J '.$job,
+'CLASS'         => $submit_type.'-q normal',
+'HOSTNAME'      => $submit_type.'-m jumbo.fmi.fi',
+'NOTIFICATION'  => $submit_type.'-u never',
+'ZNPROC'        => 'export NPROC=1' ,
+'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"' ,
+'ZEMPTY'        => ''
+    );
+
+
+#
+# Define the default parallell job
+#
+
+%par_job = %scalar_job ;
+
+$par_job{'NODES'}         = $submit_type.'-n 64' ;
+$par_job{'WALLTIME'}      = $submit_type.'-W  8:00' ;
+$par_job{'ZNPROC'}        = 'export NPROC=64' ;
+$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np 64"' ;
+
+
+#
+# Build list of jobs
+#
+
+@scalar_list = ('Make_gl','Make_monitor','Gmkpack_build',
+                'ald2aro','ifs2aro','ifs2ald',
+                'hir2ald','hir2aro','ald2ald',
+                'Prepare_pgd','ClimateInter','Climate',
+                'Verify','FetchOBS','Run_fldver',
+                'Makegrib','Archive_ECMWF','Cleancycle','Archive_log',
+                'Prepare_cycle','Gather_extract','ExtractBD',
+                'Build_rootpack','Build_pack','Build_gmkpack',
+                'Archive_fc','InitRun','Empty');
+
+@par_list    = ('Forecast','Postpp');
+
+%job_list    = () ;
+&build_list() ;
+
+#
+# Make task specific changes
+#
+$job_list{'Postpp'}{'WALLTIME'} =  $submit_type.'-W 4:00';
+$job_list{'Postpp'}{'NODES'}    =  $submit_type.'-n 8';
+$job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC=8'; 
+$job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 8"'; 
+
+$job_list{'ald2aro'}{'NODES'}    =  $submit_type.'-n 3';
+$job_list{'ald2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
+$job_list{'ald2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
+$job_list{'ald2ald'}{'NODES'}    =  $submit_type.'-n 3';
+$job_list{'ald2ald'}{'ZNPROC'}   =  'export NPROC=1'; 
+$job_list{'ald2ald'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
+$job_list{'hir2aro'}{'NODES'}    =  $submit_type.'-n 3';
+$job_list{'hir2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
+$job_list{'hir2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
+$job_list{'ifs2aro'}{'NODES'}    =  $submit_type.'-n 3';
+$job_list{'ifs2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
+$job_list{'ifs2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
+
+# Return the job commands
+
+ return &return_job($job) or return "# This is a background job";
+
+} ;

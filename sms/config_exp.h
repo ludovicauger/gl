@@ -1,0 +1,273 @@
+#
+# HARMONIE experiment configuration file
+#
+
+# **** General paths ****
+BINDIR=$HM_DATA/bin                     # Binary directory
+WRK=$HM_DATA/$CYCLEDIR                  # Work directory
+
+# ROOTPACK definitions, should fit with hm_rev
+BUILD_ROOTPACK=no                       # Only active for the Install_rootpack playfile,
+BUILD=yes                               # Turn on or off the compilation and binary build
+REVISION=32t3                           # Revision ( or cycle ) number, has to be set even for the trunk!
+BRANCH=harmonie-mSMS                    # Rootpack branch
+OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
+PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
+OTHER_PROGRAMS="aladin ddhc ddhr ddht pinuts" # Other things to compile with gmkpack
+
+MODEL=`printf "%s\n" "$PROGRAM" | tr '[a-z]' '[A-Z]'`
+                                        # Forecast model to execute
+                                        # Should be uppercase of PROGRAM
+
+# **** Paths to archive ****
+ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
+ECFSLOC=ectmp                                # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
+ECFSGROUP=default                            # Group in which to chgrp the ECMWF archive, "default" or "hirlam"
+EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
+
+# **** Path to boundary files ****
+BDLIB=RCRa                              # Boundary experiment, set:
+                                        # ECMWF to use MARS data
+                                        # RCRa  to use RCRa data from ECFS
+                                        # Other HARMONIE/HIRLAM experiment
+
+BDDIR=$HM_COMDAT/${BDLIB}/archive/$YY/$MM/$DD/$HH/ # Boundary file directory 
+
+# **** Nesting settings ****
+HOST_MODEL="hir"                        # Host model,   could be hir,ifs,ald
+TRGT_MODEL="ald"                        # Target model, could be ald,aro
+
+
+# **** Climate files **** 
+CREATE_CLIMATE=yes                      # Run climate generation
+CLIMDIR=$HM_DATA/climate                # Climate files directory 
+BDCLIM=$HM_COMDAT/${BDLIB}/climate      # Boundary climate files (ald2ald,ald2aro)
+                                        # This should point to intermediate aladin  
+                                        # climate file in case of hir2aro,ifs2aro processes.
+SPSMORO="no"                            # High order spectral smoothing for orography
+
+
+# **** General settings ****
+LL=${LL-06}                             # Forecast length   [h]
+FCINT=24                                # Forecast interval [h]
+BDINT=03                                # Boundary interval [h]
+ARCHINT=01                              # Archive interval  [h]
+
+TFLAG="h"                               # Time flag for model output.
+                                        # h   = hourly output
+                                        # min = specified minute output
+OUTINT=""                               # Output interval in minutes.
+                                        # Used only if TFLAG="min".
+
+# **** Postprocessing ****
+POSTP="yes"                             # Postprocessing by Fullpos
+                                        # ( yes | no )
+PPTYPE="pp"                             # Postprocessing type, space separated list
+                                        # pp = pressure levels
+                                        # md = model level diagnostics
+                                        # zz = height levels
+
+# **** GRIB ****
+MAKEGRIB="yes"                          # Conversion to GRIB
+TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space separated list
+                                        # his = history (+ surfex) files
+                                        # pp = pressure levels
+                                        # md = model level diagnostics
+                                        # zz = height levels
+
+# **** Verification ****
+VERIFY=no                               # Run verification
+OBSEXTR=no                              # Extract observations from BUFR
+USE_STNLIST=yes                         # Use predefined station list (yes) or use what is
+                                        # in the BUFR files
+VERINT=01                               # Verification interval in hours ( 01/03/06/ )
+
+
+# **** Namelist options ****
+FLAG="ald_h"                            # Model/NH flag for finding right namelist etc
+                                        # ald_h        Hydrostatic aladin
+                                        # ald_nh       NON-Hydrostatic aladin
+                                        # ald_nh_sfx   NON-Hydrostatic aladin 
+                                        #              + surfex (cy32t2 and higher) 
+                                        # arome        Arome
+                                        # alaro_h      ALARO Hydrostatic
+PHFLAG=""                               # flag for physics switch
+                                        # "hlm" for hirlam
+                                        # "" for default or AROME
+
+# **** Model domain ****
+
+# NLON and NLAT should satisfy 8**a * 6**b * 5**c * 4**d * 3**e * 2**f,
+# where a-f are integers >= 0 (a can be only 0 or 1).
+# Choose a domain from the list or add your own
+#
+BDNLON=0
+BDNLAT=0
+DOMAIN=TEST_11
+
+case $DOMAIN in
+   TEST_11)
+      TSTEP=300                               # Time step
+      NLON=50                                 # Number of points (x)
+      NLAT=50                                 # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=14.0                               # Longitude of domain centre (degrees)
+      LATC=59.2                               # Latitude of domain center (degrees)
+      LON0=-10.0                              # Reference longitude of the projection (degrees)
+      LAT0=59.2                               # Reference latitude of the projection (degrees)
+      GSIZE=11000.                            # Grid size in meters (x,y)
+      SINLAT0=0.85896                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   TEST_2.5)
+      TSTEP=60                                # Time step
+      NLON=50                                 # Number of points (x)
+      NLAT=50                                 # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=14.0                               # Longitude of domain centre (degrees)
+      LATC=59.2                               # Latitude of domain center (degrees)
+      LON0=-10.0                              # Reference longitude of the projection (degrees)
+      LAT0=59.2                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.85896                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   SCANDINAVIA)
+      TSTEP=300                               # Time step
+      NLON=256                                # Number of points (x)
+      NLAT=288                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=14.0                               # Longitude of domain centre (degrees)
+      LATC=59.2                               # Latitude of domain center (degrees)
+      LON0=-10.0                              # Reference longitude of the projection (degrees)
+      LAT0=59.2                               # Reference latitude of the projection (degrees)
+      GSIZE=11000.                            # Grid size in meters (x,y)
+      SINLAT0=0.85896                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   SWEDEN_NORTH)
+      TSTEP=60                                # Time step
+      NLAT=270                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=19.0                               # Longitude of domain centre (degrees)
+      LATC=66.9                               # Latitude of domain center (degrees)
+      LON0=-13.0                              # Reference longitude of the projection (degrees)
+      LAT0=67.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.92050                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   SWEDEN_SOUTH)
+      TSTEP=60                                # Time step
+      NLON=270                                # Number of points (x)
+      NLAT=288                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=15.0                               # Longitude of domain centre (degrees)
+      LATC=58.9                               # Latitude of domain center (degrees)
+      LON0=15.0                               # Reference longitude of the projection (degrees)
+      LAT0=58.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.84805                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   SWEDEN_5.5)
+      TSTEP=120                               # Time step
+      NLON=300                                # Number of points (x)
+      NLAT=450                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=17.4                               # Longitude of domain centre (degrees)
+      LATC=61.0                               # Latitude of domain center (degrees)
+      LON0=-10.0                              # Reference longitude of the projection (degrees)
+      LAT0=60.0                               # Reference latitude of the projection (degrees)
+      GSIZE=5500.                             # Grid size in meters (x,y)
+      SINLAT0=0.86603
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   FINLAND_SOUTH)
+      TSTEP=60                                # Time step
+      NLON=300                                # Number of points (x)
+      NLAT=300                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=25.0                               # Longitude of domain centre (degrees)
+      LATC=60.0                               # Latitude of domain center (degrees)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
+      LAT0=60.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.86603                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   NORWAY)
+      TSTEP=300                               # Time step
+      NLON=270                                # Number of points (x)
+      NLAT=405                                # Number of points (y)
+      EZONE=11                                # Number of points over
+      LONC=14.0                               # Longitude of domain centre
+      LATC=66.2                               # Latitude of domain center
+      LON0=-40.0                              # Reference longitude of the
+      LAT0=66.2                               # Reference latitude of the
+      GSIZE=11000. 
+      SINLAT0=0.91496                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   DENMARK)
+      TSTEP=60                                # Time step
+      NLON=384                                # Number of points (x)
+      NLAT=400                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=9.9                                # Longitude of domain centre (degrees)
+      LATC=56.3                               # Latitude of domain center (degrees)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
+      LAT0=56.3                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.83195                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   ICELAND)
+      TSTEP=60                                # Time step
+      NLON=288                                # Number of points (x)
+      NLAT=288                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=-18.0                              # Longitude of domain centre (degrees)
+      LATC=64.0                               # Latitude of domain center (degrees)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
+      LAT0=64.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.89879                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   *)
+      echo " Please set a domain "
+      exit
+   ;;
+esac
+
+
+# Defining the truncation and C+I zone
+# C+I
+NDLUXG=`expr $NLON - $EZONE`
+NDGUXG=`expr $NLAT - $EZONE`
+
+# Truncation for linear grid 
+TMPVAR=`expr $NLON - 2`
+NMSMAX_LINE=`expr ${TMPVAR} / 2 `
+
+TMPVAR=`expr $NLAT - 2`
+NSMAX_LINE=`expr ${TMPVAR} / 2 `
+
+#Truncation for quadratic grid
+TMPVAR=`expr $NLON - 2`
+NMSMAX_QUAD=`expr ${TMPVAR} / 3 `
+
+TMPVAR=`expr $NLAT - 2`
+NSMAX_QUAD=`expr ${TMPVAR} / 3 `
+
+NLBC=`expr $LL / $BDINT `
+
+export ARCHIVE EXTRARCH BDLIB BINDIR BDDIR LL BDINT WRK CLIMDIR MODEL TSTEP FLAG ARCHINT
+export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT TFLAG OUTINT POSTP PPTYPE MAKEGRIB TOGRIB
+export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
+export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
+export VERINT OBSEXTR FLDEXTR USE_STNLIST
+export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK
+
+export DR_HOOK_NOT_MPI=""

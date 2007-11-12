@@ -1,4 +1,4 @@
-#!/bin/ksh
+#!/bin/sh
 
 set -ax
 
@@ -10,6 +10,7 @@ set -ax
 # Check directories
 #
 
+[[ -s $EXTRARCH ]] || mkdir -p $EXTRARCH
 [[ -s $ARCHIVE ]] || mkdir -p $ARCHIVE
 [[ -s $WRK ]] || mkdir -p $WRK
 
@@ -28,23 +29,4 @@ rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF*
 
 cd $ARCHIVE || exit
 rm -f *
-
-#
-# Create directory for climate file generation
-#
-
-[[ -s $WRK/cli ]] || mkdir -p $WRK/cli
-
-
-#
-# (Re)create boundary directories
-#
-
-MLL=0
-while [ MLL -le $LL ] ; do
-
-  [[ -s $WRK/bd${MLL} ]] || mkdir -p $WRK/bd${MLL}
-  MLL=$( expr $MLL + $BDINT )
-
-done
 

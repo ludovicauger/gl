@@ -1,42 +1,53 @@
-#!/bin/ksh
+#!/bin/sh
 # 
 # Archive output
 #
 
-set -e
-set -ax
+. header.sh
 
 cd $WRK || exit
 
 [[ $TFLAG != "min" ]] && OUTINT=60 
  
-cp NODE.001_01 $ARCHIVE/.
+for F in $( NODE.001_01 lola ) ; do
+   cp NODE.001_01 $ARCHIVE/.
+   gzip -f $ARCVHIE/NODE.001_01 
+done
 
-MLL=0
-while [ $MLL -le $LL ] ; do
+FULLMIN=0
+MAXMIN=$( expr $LL \* 60 )
+while [ $FULLMIN -le $MAXMIN ] ; do
 
   set +e
-  TNUM=$( expr $MLL \* 3600 \/ $TSTEP )
-  N=$( expr 60 \/ $OUTINT )
-  MNUM=$( expr $MLL \* $N )
+  TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+  MNUM=$( expr $FULLMIN \/ $OUTINT )
   set -e
-
-  MLL3=`perl -e "printf('%3.3i', '$MLL')"` 
-  MLL4=`perl -e "printf('%4.4i', '$MLL')"`   
+   
   TNUM=`perl -e "printf('%4.4i', '$TNUM')"` 
   MNUM=`perl -e "printf('%3.3i', '$MNUM')"` 
 
   if [ $TFLAG = "min" ] ; then
     FF=$TNUM
   else
-    FF=$MLL4
+    set +e
+    MLL=$( expr $FULLMIN \/ 60 )
+    set -e
+    FF=`perl -e "printf('%4.4i', '$MLL')"`
   fi
 
-  cp ICMSHALAD+$FF $ARCHIVE/ICMSHALAD+${MLL4}
-  [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/AROMOUT_.${MLL3}.lfi
+  cp ICMSHALAD+$FF $ARCHIVE/
+  [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/
 
-  MLL=$( expr $MLL + $ARCHINT )
+  if [ $TFLAG = "min" ] ; then
+    STEP=$OUTINT
+  else
+    STEP=$( expr 60 \* $ARCHINT )
+  fi
 
-  done
+  FULLMIN=$( expr $FULLMIN + $STEP )
 
+done
+
+trap 0
 exit
+

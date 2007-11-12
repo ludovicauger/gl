@@ -1,11 +1,12 @@
-#!/bin/ksh
+#!/bin/sh
 
-set -ax 
+. header.sh
 
-cd $WRK || exit
+cd $WRK
+
+rm -f fort.* *ICMSH* NODE*
+
 #
-rm -f fort.* ICMSH* NODE*
-
 
 NCONF=001		# IFS configuration
 VERSION=meteo		# Version
@@ -43,9 +44,9 @@ else
 fi
 
 if [ "$PHFLAG" = hlm ] ; then
-   sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_fcst${FLAG}_${PHFLAG}_default > namprov
+   sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_fcst${FLAG}_${PHFLAG}_default > namprov
 else
-   sed "s/NBPROC/$NPROC/g" $NAMDIR/namelist_fcst${FLAG}_default > namprov
+   sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_fcst${FLAG}_default > namprov
 fi
 sed "s/BDINT/$LBDINT/g"        namprov > namtmp
 sed "s/LLINC/$LLINC/g"         namtmp  > namtmp2
@@ -55,8 +56,8 @@ sed "s/WRITELIST/$WRITELIST/g" namtmp3 > fort.4
 rm -f namtmp*
 
 if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
-   cp $NAMDIR/TEST.des    TEST.des
-   cp $NAMDIR/EXSEG1.nam  EXSEG1.nam
+   cp $HM_LIB/nam/TEST.des    TEST.des
+   cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
    # Link surfex file
 
    ln -sf SURFXINI.lfi TEST.lfi
@@ -79,6 +80,8 @@ export DR_HOOK=1
 
 ln -sf $BINDIR/$MODEL $MODEL
 #
-$MPPEXEC ./$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola  || exit
+$MPPEXEC ./$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola || exit 
 
+# Normal exit
+trap 0
 exit
