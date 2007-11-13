@@ -10,9 +10,9 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 BUILD_ROOTPACK=no                       # Only active for the Install_rootpack playfile,
 BUILD=yes                               # Turn on or off the compilation and binary build
 REVISION=32t3                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=harmonie-mSMS                    # Rootpack branch
+BRANCH=trunk                            # Rootpack branch
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
-PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
+PROGRAM=arome                           # Main MODEL Program to compile gmkpack
 OTHER_PROGRAMS="aladin ddhc ddhr ddht pinuts" # Other things to compile with gmkpack
 
 MODEL=`printf "%s\n" "$PROGRAM" | tr '[a-z]' '[A-Z]'`
