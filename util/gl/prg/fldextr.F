@@ -51,7 +51,7 @@ c
       integer lunarc,lun
 c
       integer n_dim_s,n_s,n_s_inside
-      parameter (n_dim_s=2000)
+      parameter (n_dim_s=7500)
       character*40 nam_s(n_dim_s)
       integer     stnr_s(n_dim_s)
       real         lat_s(n_dim_s),
@@ -60,7 +60,7 @@ c
       logical   inside_s(n_dim_s)
 c
       integer n_dim_t,n_t,n_t_inside
-      parameter (n_dim_t=200)
+      parameter (n_dim_t=650)
       character*20 nam_t(n_dim_t)
       integer     stnr_t(n_dim_t)
       real         lat_t(n_dim_t),
@@ -404,7 +404,8 @@ c
      x            qs,sn,pmsl,ntotal,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
-
+       accprl(:,:) = accprl(:,:)*1000.
+       accprc(:,:) = accprc(:,:)*1000.
       END SELECT
 
       WRITE(6,*)'DONE READING'
