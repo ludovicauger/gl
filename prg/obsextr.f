@@ -46,7 +46,7 @@ c
 c     arrays for SYNOP data
 c
       integer n_dim_s,n_s,n_s_useful
-      parameter (n_dim_s=5000)
+      parameter (n_dim_s=7500)
       character*40 nam_s(n_dim_s)
       integer stnr_s(n_dim_s)
 
@@ -65,7 +65,7 @@ c
 c     arrays for radiosonde (TEMP) data
 c
       integer n_dim_t,n_t,n_t_useful
-      parameter (n_dim_t=500)
+      parameter (n_dim_t=650)
       character*20 nam_t(n_dim_t)
       integer stnr_t(n_dim_t)
       real lat_t(n_dim_t),lon_t(n_dim_t)
