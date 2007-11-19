@@ -118,18 +118,18 @@ c
 c-------------------------------------------------------------------------------
       if (luse_list) then
 c
-c     read station-list SYNOP (=EWGLAM)
+c     read station-list SYNOP (synop.list)
 c
       unit = 20
-      call rdewglam(unit,n_dim_s,n_s,
+      call rdsynoplist(unit,n_dim_s,n_s,
      x              nam_s,stnr_s,lat_s,lon_s,height_s)
 c
 c-------------------------------------------------------------------------------
 c
-c     read station-list TEMP
+c     read station-list TEMP (temp.list)
 c
       unit = 20
-      call rdtemp(unit,n_dim_t,n_t,
+      call rdtemplist(unit,n_dim_t,n_t,
      x            nam_t,stnr_t,lat_t,lon_t)
 c
       else

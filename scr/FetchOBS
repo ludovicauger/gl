@@ -12,8 +12,8 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 
 # Get station list
-ln -fs $HM_LIB/scr/synop.list ewglam.list
-ln -fs $HM_LIB/scr/temp.list .
+ln -fs $HM_LIB/scr/allsynop.list synop.list
+ln -fs $HM_LIB/scr/alltemp.list   temp.list
 
 
 

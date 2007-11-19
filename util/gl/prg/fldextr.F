@@ -413,11 +413,11 @@ c
 c
 c-------------------------------------------------------------------------------
 c
-c read SYNOP (EWGLAM) station list
+c read SYNOP station list (synop.list)
 c
       lun = 20
 c
-      call rdewglam(lun,n_dim_s,n_s,
+      call rdsynoplist(lun,n_dim_s,n_s,
      x              nam_s,stnr_s,lat_s,lon_s,height_s)
 
       syngeo%projection = 0
@@ -425,15 +425,15 @@ c
       syngeo%nlat       = 1
       syngeo%arakawa    = 'A'
 
-      WRITE(6,*)'DONE READING EWGLAM'
+      WRITE(6,*)'DONE READING SURFACE STATION LIST'
 c
 c-------------------------------------------------------------------------------
 c
-c read TEMP station list
+c read TEMP station list (temp.list)
 c
       lun = 20
 c
-      call rdtemp(lun,n_dim_t,n_t,
+      call rdtemplist(lun,n_dim_t,n_t,
      x            nam_t,stnr_t,lat_t,lon_t)
 
       temgeo%projection = 0
@@ -441,7 +441,7 @@ c
       temgeo%nlat       = 1
       temgeo%arakawa    = 'A'
 
-      WRITE(6,*)'DONE READING RDTEMP'
+      WRITE(6,*)'DONE READING TEMP STATION LIST'
 c
 c-------------------------------------------------------------------------------
 c

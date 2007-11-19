@@ -1,16 +1,6 @@
-c Library:ver $RCSfile: rdtemp.F,v $, $Revision: 3.2 $ 
-c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: rdtemp.F,v $
-c Revision 3.2  2000/02/24 09:46:42  ksm
-c ""
-c
-c Revision 3.1  1999/09/21 12:38:02  hirvda
-c RCS introduced in hirvda.
-c 
+c Library:xtr $Id$ 
 
-C<A NAME="header"> 
-      subroutine rdtemp(unit,n_dim,n_l,
+      subroutine rdtemplist(unit,n_dim,n_l,
      x                  nam_l,stnr_l,lat_l,lon_l)
 c
       implicit none
@@ -31,9 +21,20 @@ c
   500 format(1x,i5,15x,2i7,2x,A20)
       lat_l(n_l) = 0.001*float(jlat)
       lon_l(n_l) = 0.001*float(jlon)
+
       if(lon_l(n_l).gt.180.0)lon_l(n_l)=lon_l(n_l)-360.
+
       n_l = n_l + 1
+
+      if ( n_l > n_dim ) then
+         write(6,*)'Increase n_dim for temp.list > ',n_l
+         call abort
+      endif
+
       goto 100
  1000 n_l = n_l - 1
+
+      call cross_check_station_id(n_l,stnr_l(1:n_l))
+
       return
       end

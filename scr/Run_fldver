@@ -43,11 +43,11 @@ cat > fldextr.dat << EOF
 EOF
 
 if [ $USE_STNLIST = yes ] ; then
-   ln -fs $HM_LIB/scr/synop.list ewglam.list
-   ln -fs $HM_LIB/scr/temp.list .
+   ln -fs $HM_LIB/scr/allsynop.list synop.list
+   ln -fs $HM_LIB/scr/alltemp.list   temp.list 
 else
-   ln -fs $EXTRARCH/found_list_synop ewglam.list
-   ln -fs $EXTRARCH/found_list_temp  temp.list
+   ln -fs $EXTRARCH/found_list_synop synop.list
+   ln -fs $EXTRARCH/found_list_temp   temp.list
 fi
 
 if [ $TFLAG = "min" ] ; then
