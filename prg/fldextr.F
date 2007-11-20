@@ -761,7 +761,7 @@ c
       close(16)
 c
   998 format(1x,2i6)
-  999 format(1x,i5.5,2F8.3,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f6.1,en13.3e2)
+  999 format(1x,i5.5,2F8.3,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f8.2,en13.3e2)
  1000 format(1x,i5.5,2F8.3)
  1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
 c
