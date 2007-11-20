@@ -469,10 +469,18 @@ MODULE interpol
          wx  = lon_ind(i,j) - FLOAT(ii(i,j))
          wy  = lat_ind(i,j) - FLOAT(jj(i,j))
 
+         IF ( int_print > 1 ) WRITE(6,*)'wx,wy',wx,wy
+
          w00(i,j) = (1.-wx)*(1.-wy)
          w01(i,j) = (1.-wx)*    wy
          w10(i,j) =     wx *(1.-wy)
          w11(i,j) =     wx *    wy
+         
+         IF ( int_print > 1 ) THEN
+            WRITE(6,*)'Weights before mask check',i,j
+            WRITE(6,*)w00(i,j),w01(i,j),w10(i,j),w11(i,j)
+            WRITE(6,*)'MASK',mask(k,l),mask(k,l+1),mask(k+1,l),mask(k+1,l+1)
+         ENDIF
 
          IF ( ANY(mask(k:k+1,l:l+1))) THEN
 
@@ -488,10 +496,35 @@ MODULE interpol
             wsum = w00(i,j) + w01(i,j) + &
                    w10(i,j) + w11(i,j)
 
-            w00(i,j) = w00(i,j) / wsum
-            w01(i,j) = w01(i,j) / wsum
-            w10(i,j) = w10(i,j) / wsum
-            w11(i,j) = w11(i,j) / wsum
+            IF ( wsum > 1.e-9 ) THEN
+               w00(i,j) = w00(i,j) / wsum
+               w01(i,j) = w01(i,j) / wsum
+               w10(i,j) = w10(i,j) / wsum
+               w11(i,j) = w11(i,j) / wsum
+
+               IF ( int_print > 1 ) THEN
+                 WRITE(6,*)'Weights',i,j
+                 WRITE(6,*)w00(i,j),w01(i,j),w10(i,j),w11(i,j)
+                 WRITE(6,*)'MASK',mask(k,l),mask(k,l+1),mask(k+1,l),mask(k+1,l+1)
+                 WRITE(6,*)wsum
+               ENDIF
+            ELSE
+               
+               !
+               ! The combination of weights and mask does not give 
+               ! any points to use.
+               !
+
+               inside(i,j) = .FALSE.
+
+               IF ( int_print > 1 ) THEN
+                 WRITE(6,*)'Weights',i,j
+                 WRITE(6,*)w00(i,j),w01(i,j),w10(i,j),w11(i,j)
+                 WRITE(6,*)'MASK',mask(k,l),mask(k,l+1),mask(k+1,l),mask(k+1,l+1)
+                 WRITE(6,*)wsum
+               ENDIF
+
+            ENDIF
 
          ELSE
 
