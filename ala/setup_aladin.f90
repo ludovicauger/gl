@@ -23,8 +23,6 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  INTEGER :: i,j,iis,iie,iret,knrec,nlev
 
  CHARACTER(LEN=3) :: ci =''
-
- TYPE(gribkey)    :: mlevkey(max_atmkey) 
  !--------------------------------------------------------------------------------
 
 
@@ -184,10 +182,9 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! Basic model level fields
  !
  ! Remember that :
- mlevkey(1:4)%nnn = (/001,001,001,001/)
+ ! nnn = 1 means spectral  field
  ! nnn = 0 means gridpoint field
 
- mlevkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
 
  !
  ! 033 U
@@ -196,8 +193,9 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! 051 q
  !
 
- mlevkey(1:4)%ppp = (/033,034,011,051/)
- mlevkey(1:4)%nnn = (/001,001,001,001/)
+ mlevkey(1:4)%ppp   = (/033,034,011,051/)
+ mlevkey(1:4)%nnn   = (/001,001,001,001/)
+ mlevkey(1:4)%intpm = (/000,000,001,001/)
  npar_mlev = 4
 
  ! 
@@ -212,8 +210,9 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ! 213 vertical divergence
     !
 
-    mlevkey(npar_mlev+1:npar_mlev+2)%ppp = (/212,213/)
-    mlevkey(npar_mlev+1:npar_mlev+2)%nnn = (/001,001/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%ppp   = (/212,213/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%nnn   = (/001,001/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%intpm = (/000,000/)
     npar_mlev = npar_mlev + 2
 
  ENDIF
@@ -236,7 +235,8 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ELSE
        mlevkey(npar_mlev)%nnn = 0
     ENDIF
-    mlevkey(npar_mlev)%name = atmkey(j)%name 
+    mlevkey(npar_mlev)%intpm = atmkey(j)%intpm 
+    mlevkey(npar_mlev)%name  = atmkey(j)%name 
     
  ENDDO
 
