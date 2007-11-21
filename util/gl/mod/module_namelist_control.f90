@@ -58,7 +58,8 @@ MODULE namelist_control
 
  TYPE (gribkey)  :: readkey(maxkey)     ; SAVE readkey
  TYPE (gribkey)  ::  pppkey(maxkey)     ; SAVE pppkey
- TYPE (gribkey)  ::  atmkey(max_atmkey) ; SAVE atmkey
+ TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
+ TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
 
 
  namelist /naminterp/outgeo,order,                 &
@@ -122,7 +123,8 @@ MODULE namelist_control
 
   readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
    pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
-   atmkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
+   atmkey = shortkey(-1,-1,0,'#')
+  mlevkey = shortkey(-1,-1,0,'#')
 
   laladin        = .FALSE.
   lecmwf         = .FALSE.

@@ -60,6 +60,19 @@ MODULE types
 
  END TYPE geometry
 
+ TYPE shortkey
+
+    !
+    ! Very short version of gribkey
+    ! used for namelist options
+    !
+
+    INTEGER           :: PPP !  2. Parameter
+    INTEGER           :: NNN ! 12. Gridpoint or spectral field 0 = gridpoint, 1 = spectral
+    INTEGER           :: INTPM
+    CHARACTER(LEN=16) :: name
+
+ END TYPE shortkey
 
  TYPE gribkey
 

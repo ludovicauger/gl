@@ -29,8 +29,6 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  CHARACTER(LEN=03) :: ci = ''
 
- TYPE(gribkey)    :: mlevkey(max_atmkey)
-
  !--------------------------------------------------------------------------------
 
 
@@ -200,8 +198,6 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! nnn = 1 means spectral  field
  ! nnn = 0 means gridpoint field
 
- mlevkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
-
  !
  ! 131 U
  ! 132 V
@@ -209,8 +205,9 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! 133 q
  ! 
 
- mlevkey(1:4)%ppp = (/131,132,130,133/)
- mlevkey(1:4)%nnn = (/001,001,001,001/)
+ mlevkey(1:4)%ppp   = (/131,132,130,133/)
+ mlevkey(1:4)%nnn   = (/001,001,001,001/)
+ mlevkey(1:4)%intpm = (/000,000,001,001/)
  npar_mlev = 4
 
  !
@@ -225,8 +222,9 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     ! 213 vertical divergence
     !
 
-    mlevkey(npar_mlev+1:npar_mlev+2)%ppp = (/212,213/)
-    mlevkey(npar_mlev+1:npar_mlev+2)%nnn = (/001,001/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%ppp   = (/212,213/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%nnn   = (/001,001/)
+    mlevkey(npar_mlev+1:npar_mlev+2)%intpm = (/000,000/)
     npar_mlev = npar_mlev + 2
 
  ENDIF
@@ -244,13 +242,14 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
     IF ( atmkey(j)%ppp == -1) CYCLE
     npar_mlev = npar_mlev + 1
 
-    mlevkey(npar_mlev)%ppp  = atmkey(j)%ppp
+    mlevkey(npar_mlev)%ppp    = atmkey(j)%ppp
     IF (atmkey(j)%nnn /= -1) THEN
        mlevkey(npar_mlev)%nnn = atmkey(j)%nnn
     ELSE
        mlevkey(npar_mlev)%nnn = 0
     ENDIF
-    mlevkey(npar_mlev)%name = atmkey(j)%name
+    mlevkey(npar_mlev)%intpm  = atmkey(j)%intpm
+    mlevkey(npar_mlev)%name   = atmkey(j)%name
 
  ENDDO
 

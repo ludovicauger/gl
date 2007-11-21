@@ -7,7 +7,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  !
 
  USE types
- USE namelist_control, ONLY : outgeo,afull,bfull,lecmwf,laladin,lnew_vint
+ USE namelist_control, ONLY : outgeo,afull,bfull,lecmwf,laladin,lnew_vint,mlevkey
  USE griblist,         ONLY : soft_check_key
  USE constants,        ONLY : refpres
 
@@ -21,7 +21,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  REAL,          INTENT(INOUT) :: fiout(outgeo%nlon,outgeo%nlat)
 
  ! Local
- INTEGER :: i,ii,ierr
+ INTEGER :: i,ii,ierr,intpm(npar_mlev-4)
 
  REAL, ALLOCATABLE ::           &
           fiin(:,:),		&
@@ -123,6 +123,22 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
    
  ENDDO
 
+ IF ( lnew_vint ) THEN
+    intpm = mlevkey(4:npar_mlev-4)%intpm
+    WRITE(6,*)'Vertical interpolation methods'
+    DO ii=1,npar_mlev
+      SELECT CASE(mlevkey(ii)%intpm)
+      CASE(0)
+        WRITE(6,*)'   Interpolate par',mlevkey(ii)%ppp
+      CASE(1)
+        WRITE(6,*)'   Integrate   par',mlevkey(ii)%ppp
+      CASE DEFAULT
+        WRITE(6,*)'No such vertical interpolation option',mlevkey(ii)%intpm
+        CALL abort
+      END SELECT
+    ENDDO
+ ENDIF
+
  !
  ! Copy surface pressure and orography
  !
@@ -167,10 +183,21 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  WRITE(6,*)'Interpolate between:',nlevin,'and',outgeo%nlev,'levels'
 
  IF ( lnew_vint ) THEN
-    WRITE(6,*)'Using the new interpolation does not work yet'
-    CALL abort
+    WRITE(6,*)'Using the new interpolation'
+    CALL etaeta_new(outgeo%nlon*outgeo%nlat,                            &
+             outgeo%nlon,outgeo%nlat,npar_mlev -4,                      &
+             'A',refpres,.TRUE.,		                        &
+             nlevin,inafull,inbfull,fiin,psin,	                        &
+             tin,uin,vin,qin,	                                        &
+             mlev_scain,	                                        &
+             outgeo%nlev,afull(1:outgeo%nlev),bfull(1:outgeo%nlev),	&
+             fiout,psout,	                                        &
+             tout,uout,vout,qout,	                                &
+             mlev_scaout,		                                &
+             psprel,fi500,.FALSE.,1,1,6,                                &
+             intpm)
  ELSE
-    WRITE(6,*)'Using the old interpolation '
+    WRITE(6,*)'Using the old interpolation'
     CALL etaeta(outgeo%nlon,outgeo%nlat,           		&
              outgeo%nlon,outgeo%nlat,npar_mlev -4,		&
              'A',refpres,.TRUE.,		&
