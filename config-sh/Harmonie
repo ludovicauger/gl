@@ -3,7 +3,7 @@
 
 # Set default HARMONIE release
 
-$Default_release = "/ws/scratch/ms/se/snh/harmonie-mSMS" ;
+$Default_release = "/ms_perm/hirlam/harmonie_release/trunk" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
