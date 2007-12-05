@@ -11,11 +11,13 @@ BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack p
 BUILD=yes                               # Turn on or off the compilation and binary build
 REVISION=32t3                           # Revision ( or cycle ) number, has to be set even for the trunk!
 BRANCH=trunk                            # Rootpack branch
+VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="aladin ddhc ddhr ddht pinuts" # Other things to compile with gmkpack
+OTHER_PROGRAMS="ddhc ddhr ddht"         # Other things to compile with gmkpack
 
-MODEL=`printf "%s\n" "$PROGRAM" | tr '[a-z]' '[A-Z]'`
+MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
+
                                         # Forecast model to execute
                                         # Should be uppercase of PROGRAM
 
@@ -268,6 +270,6 @@ export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT TFLAG OUTINT POSTP PPTYPE MAKE
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERINT OBSEXTR FLDEXTR USE_STNLIST
-export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK
+export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 
 export DR_HOOK_NOT_MPI=""

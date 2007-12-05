@@ -59,7 +59,7 @@ OPT_VCCFLAGS =
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -g -O0
+DBG_FRTFLAGS = -g -O0 -traceback
 
 # Bound checking compilation flag
 # -------------------------------

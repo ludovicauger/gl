@@ -97,7 +97,7 @@ export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IBMP690.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$PATH:$GMKROOT/util
-
+export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf90_r -qversion 2>&1)'); "$"T=pop(@A); "$"T=~s/(V|\.)//g;print "$"T"`
 
 # 8.  Derived environment variables
 

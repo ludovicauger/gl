@@ -931,6 +931,9 @@ grep GMK_NQS_OTHER $GMKFILEPATH/$GMKFILE | cut -d"=" -f2- | sed "s/^ //" | grep 
 #
 /bin/cat <<SUBMISSION_CARDS | tee -a $ICS_SYS >> $ICS
 export GMK_THREADS=1
+export GMKTMP=$GMKTMP
+export GMKROOT=$GMKROOT
+export GMKFILE=$GMKFILE.$LIBOPT
 . \$GMKROOT/aux/wrkpack.sh
 #
 # ------ Main settings --------------------------------------

@@ -22,7 +22,7 @@ LNK_MPCCNATIVE = /opt/intel_cc_91_046/bin/icc
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo ia64Jumbo
+LIBFRT = echo $LIBFRT
 
 # Basic compilation flags
 # -----------------------

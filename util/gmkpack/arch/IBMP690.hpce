@@ -22,13 +22,13 @@ LNK_MPCCNATIVE = mpcc_r
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo hpce
+LIBFRT = echo $LIBFRT
 
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -qarch=pwr4 -q64=largetype -qextname -qspillsize=65536
-VCCFLAGS = -c -qarch=pwr3 -q64
+FRTFLAGS = -c -qarch=auto -q64=largetype -qextname
+VCCFLAGS = -c -qarch=auto -q64
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
