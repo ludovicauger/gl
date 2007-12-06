@@ -2,7 +2,7 @@
 # Fortran (cross-)compiler
 # ------------------------
 
-FRTNAME = mpxlf90_r
+FRTNAME = $GMKROOT/wrapper/mpxlf90_r
 
 # C (cross-)compiler
 # ------------------
@@ -27,8 +27,9 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -qarch=auto -q64=largetype -qextname
+FRTFLAGS = -c -qarch=auto -q64=largetype -qextname -qspillsize=65536
 VCCFLAGS = -c -qarch=auto -q64
+
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
 # -O3 optimization level must be activated.
