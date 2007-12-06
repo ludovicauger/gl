@@ -168,8 +168,10 @@ c Read BUFR record, return if end of file or reading error
             else
                ierror = 0
             end if
-            n_s = n_s_found
-            n_t = n_t_found
+            if ( .not. luse_list ) then
+               n_s = n_s_found
+               n_t = n_t_found
+            endif
             WRITE(6,*)'n_s,n_t',n_s_found,n_t_found
             return
          else if( ierr.ne.0 ) then
