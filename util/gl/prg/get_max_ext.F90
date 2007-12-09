@@ -21,8 +21,7 @@ PROGRAM get_max_ext
  IMPLICIT NONE
 
  ! External
- EXTERNAL getarg
- INTEGER, EXTERNAL :: iargc
+ INTEGER :: iargc
 
  ! Local
 

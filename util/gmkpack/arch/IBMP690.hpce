@@ -2,7 +2,7 @@
 # Fortran (cross-)compiler
 # ------------------------
 
-FRTNAME = $GMKROOT/wrapper/mpxlf90_r
+FRTNAME = mpxlf90_r
 
 # C (cross-)compiler
 # ------------------

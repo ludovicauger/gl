@@ -12,8 +12,7 @@ PROGRAM dumpfld
  IMPLICIT NONE
 
  ! External
- EXTERNAL getarg
- INTEGER, EXTERNAL :: iargc
+ INTEGER :: iargc
 
  ! Local
 
@@ -49,9 +48,9 @@ PROGRAM dumpfld
  geo = glist%geo
  key = glist%key(2)
 
- READ(cpar,'(I)')key%ppp
- READ(ctyp,'(I)')key%ttt
- READ(clev,'(I)')key%lll
+ READ(cpar,'(I3)')key%ppp
+ READ(ctyp,'(I3)')key%ttt
+ READ(clev,'(I3)')key%lll
 
  ALLOCATE(fld(glist%geo%nlon,glist%geo%nlat))
  CALL gread(klun,glist%geo%nlon,glist%geo%nlat,key,fld)
