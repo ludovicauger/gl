@@ -29,8 +29,7 @@ PROGRAM gl
  ! External 
  !
 
- EXTERNAL getarg
- INTEGER, EXTERNAL :: iargc
+ INTEGER :: iargc
 
  !
  ! Local

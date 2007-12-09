@@ -17,8 +17,7 @@ PROGRAM filediff
  IMPLICIT NONE
 
  ! External
- EXTERNAL getarg
- INTEGER, EXTERNAL :: iargc
+ INTEGER :: iargc
 
 
  ! Local
