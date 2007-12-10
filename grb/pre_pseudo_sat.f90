@@ -20,6 +20,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
 
  ! Local
  INTEGER :: i,ii
+ LOGICAL :: lci, lsnow
 
  REAL    ::  ps(geo%nlon,geo%nlat),              &
             t0m(geo%nlon,geo%nlat),              &
@@ -62,15 +63,20 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        ci(:,:,i) = 0.
+       lci = .false.
     ELSE
        ci(:,:,i) = allfld(:,:,key%pos)
+       lci = .true.
     ENDIF
+
     key%ppp = 079
     CALL soft_check_key(key,readkey,nreadkey)
     IF ( key%pos == -1 ) THEN
        snow(:,:,i) = 0.
+       lsnow = .false.
     ELSE
        snow(:,:,i) = allfld(:,:,key%pos)
+       lsnow = .true.
     ENDIF
 
  ENDDO
@@ -125,7 +131,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     coast = allfld(:,:,key%pos)
  ENDIF
 
- CALL pseudo_sat(geo%nlev,geo%nlon,geo%nlat,              &
+ CALL pseudo_sat(lci,lsnow,geo%nlev,geo%nlon,geo%nlat,    &
                  ci,cw,snow,q,t,ps,t0m,coast,             &
                  allfld(:,:,par_ind),                     &
                  glist%ahalf,glist%bhalf,                 &
