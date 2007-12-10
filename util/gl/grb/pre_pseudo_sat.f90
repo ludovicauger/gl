@@ -4,7 +4,8 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  ! Prepare for pseudo satellite calculations
  !
  ! Ulf Andrae, SMHI, 2007
- !
+ ! Karl-Ivar Ivarsson, SMHI, 2007 add surface temperature
+ ! Lisa Bengtsson, SMHI dec 2007 add snow 
 
  USE types,            ONLY : geometry,gribkey
  USE griblist,         ONLY : glist,soft_check_key,maxkey
@@ -21,12 +22,13 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  INTEGER :: i,ii
 
  REAL    ::  ps(geo%nlon,geo%nlat),              &
-            t2m(geo%nlon,geo%nlat),              &
+            t0m(geo%nlon,geo%nlat),              &
           coast(geo%nlon,geo%nlat),              &
               t(geo%nlon,geo%nlat,geo%nlev),     &
               q(geo%nlon,geo%nlat,geo%nlev),     &
              cw(geo%nlon,geo%nlat,geo%nlev),     &
-             ci(geo%nlon,geo%nlat,geo%nlev)
+             ci(geo%nlon,geo%nlat,geo%nlev),     &
+           snow(geo%nlon,geo%nlat,geo%nlev)
 
  TYPE(gribkey)  :: key
 
@@ -63,12 +65,19 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
     ELSE
        ci(:,:,i) = allfld(:,:,key%pos)
     ENDIF
+    key%ppp = 079
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF ( key%pos == -1 ) THEN
+       snow(:,:,i) = 0.
+    ELSE
+       snow(:,:,i) = allfld(:,:,key%pos)
+    ENDIF
 
  ENDDO
 
- ci = 0.
+
  !
- ! Copy surface pressure and t2m
+ ! Copy surface pressure and t0m
  !
 
  key%ppp = 001
@@ -79,15 +88,15 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  ps = allfld(:,:,key%pos)
 
  key%ppp = 011
- key%lll = 002
+ key%lll = 000
  key%ttt = 105
   
  CALL soft_check_key(key,readkey,nreadkey)
  IF ( key%pos == -1 ) THEN
-    WRITE(6,*)'T2M not found in pre_pseudo_sat'
+    WRITE(6,*)'surf temp not found in pre_pseudo_sat'
     CALL abort
  ELSE
-    t2m = allfld(:,:,key%pos)
+    t0m = allfld(:,:,key%pos)
  ENDIF
 
  ! fraction of land in hirlam and aladin
@@ -117,7 +126,7 @@ SUBROUTINE pre_pseudo_sat(par_ind,nreadkey,readkey,geo,allfld)
  ENDIF
 
  CALL pseudo_sat(geo%nlev,geo%nlon,geo%nlat,              &
-                 ci,cw,q,t,ps,t2m,coast,                  &
+                 ci,cw,snow,q,t,ps,t0m,coast,             &
                  allfld(:,:,par_ind),                     &
                  glist%ahalf,glist%bhalf,                 &
                  glist%afull,glist%bfull,                 &
