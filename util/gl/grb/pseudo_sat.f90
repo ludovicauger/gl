@@ -1,19 +1,19 @@
-SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
-                      CI,CW,SNOW,Q,T,PS,T0M,  &
-                      COAST,FSTOR2,           &
+SUBROUTINE pseudo_sat(LCI,LSNOW,NLEV,NLON,NLAT,  &
+                      CI,CW,SNOW,Q,T,PS,T0M,     &
+                      COAST,FSTOR2,              &
 	              AH,BH,AF,BF,PARAMKEY)
  
  
  ! Compute cloud properties used for pseudo satellite images 
- ! 
+ !
  ! 
  ! Lisa Bengtsson 2007-05-22 
- ! Karl-Ivar Ivarsson 2007-10 Add surface temp
- ! Lisa Bengtsson 2007-12 Add snow
+ !
 
   IMPLICIT NONE
 
 ! Input
+  LOGICAL, INTENT(IN ) :: LCI, LSNOW
   INTEGER, INTENT(IN ) :: NLEV,NLON,NLAT,PARAMKEY
   REAL,    INTENT(IN ) :: CW(NLON*NLAT,NLEV), T0M(NLON*NLAT), &
                           CI(NLON*NLAT,NLEV), SNOW(NLON*NLAT,NLEV), &
@@ -21,17 +21,19 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
                           T(NLON*NLAT,NLEV), AH(NLEV+1), &
                           BH(NLEV+1), AF(NLEV), BF(NLEV), &
                           PS(NLON*NLAT), Q(NLON*NLAT,NLEV)
+  
 
 ! Output
   REAL,     INTENT(OUT ) :: FSTOR2(NLON*NLAT)
 
 ! Local
+!  LOGICAL ::  LCI,LSNOW
   INTEGER :: JHOR, KHOR, JK
   REAL :: ZDP, PRETAH(NLON*NLAT,NLEV+1), PRETAF(NLON*NLAT,NLEV+1) 
 !-----------------------------------------------------------------------
 ! Parameters for the pseudo satellite images
 !
-      REAL ZIRCST,ZWVCST,ZVSCST,NEWCW(NLON*NLAT,NLEV)
+      REAL ZIRCST,ZWVCST,ZVSCST,ZFICE,NEWCW(NLON*NLAT,NLEV)
       REAL ZSATVAR
       INTEGER COUNTER
 !
@@ -69,7 +71,7 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
 ! 133 105 0 = water vapour br. temp. + correction for clouds
 ! 134 105 0 = cloud water reflectivity (visible)
 !
-! See Tijm Hirlam newsletter 46 for the recipe that is used in the
+! See Hirlam newsletter 46 for the recipe that is used in the
 ! calculation of the pseudo satellite images
 !
           IF( PARAMKEY.EQ.131) THEN
@@ -77,7 +79,7 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
 !                    temperature of clouds)
 !
             DO JHOR=1,KHOR
-               FSTOR2(JHOR) = T0M(JHOR) ! - 100*COAST(JHOR)*(1.-COAST(JHOR))
+               FSTOR2(JHOR) = T0M(JHOR)  
             END DO
 
             DO JK=NLEV,1,-1
@@ -88,6 +90,7 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
                  ZDP/ZIRCST)))+ &
                  T(JHOR,JK)*(min(1.,(CW(JHOR,JK)+CI(JHOR,JK)+SNOW(JHOR,JK))* &
                  ZDP/ZIRCST))
+               FSTOR2(JHOR) = FSTOR2(JHOR) + 3*(COAST(JHOR)*(1.-COAST(JHOR)))**2
             END DO
             END DO
 
@@ -148,40 +151,41 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
 !                    (reflectivity of cloud water)
 !           
             DO JHOR=1,KHOR
-                FSTOR2(JHOR) = COAST(JHOR)*0.1 ! + COAST(JHOR)*(1.-COAST(JHOR)) ! (0.7 orig)
+                FSTOR2(JHOR) = COAST(JHOR)*0.1 ! + 3*(COAST(JHOR)*(1.-COAST(JHOR)))**2 ! (0.7 orig)
 !                FSTOR2(JHOR) = 10.*COAST(JHOR)*(1.-COAST(JHOR))
             END DO
 
             DO JK=NLEV,1,-1
             DO JHOR=1,KHOR
+
+
               ZSATVAR = 0.5
 ! camtest              IF (T(JHOR,JK).LT.237.16) THEN
-              IF (T(JHOR,JK).LT.233.16) THEN
-! oper 635              IF (T(JHOR,JK).LT.233.16) THEN
-                ZSATVAR=2.*ZVSCST
-              ENDIF
+              IF(LCI)THEN
+                 ZFICE=0.
+                 IF(CW(JHOR,JK)+CI(JHOR,JK).GT.0)THEN
+                    ZFICE=MAX(0.,MIN(1.,CI(JHOR,JK)/(  CW(JHOR,JK)+CI(JHOR,JK)) ))
+                 ENDIF
+                 ZSATVAR=0.5*ZVSCST+1.5*ZFICE
 
-!       orig gl:
-!              IF (T(JHOR,JK).GE.250.AND.T(JHOR,JK).LT.273.16) THEN
-!                ZSATVAR=0.5*ZVSCST+1.5*(273.16-T(JHOR,JK))/(23.16)
-!              ENDIF
+              ELSE
+
+                 IF (T(JHOR,JK).LT.233.16) THEN
+                    ZSATVAR=2.*ZVSCST
+                 ENDIF
+
 !        currently transitition from -4 to -36
 !cam3 test              IF (T(JHOR,JK).GE.237.16.AND.T(JHOR,JK).LT.269.16) THEN
 !cam3 test                ZSATVAR=0.5*ZVSCST+1.5*(269.16-T(JHOR,JK))/32.
-              IF (T(JHOR,JK).GE.233.16.AND.T(JHOR,JK).LT.273.16) THEN
-                ZSATVAR=0.5*ZVSCST+1.5*(273.16-T(JHOR,JK))/40.
-! oper 635             IF (T(JHOR,JK).GE.233.16.AND.T(JHOR,JK).LT.273.16) THEN
-! oper 635                ZSATVAR=0.5*ZVSCST+1.5*(273.16-T(JHOR,JK))/40.
+                 IF (T(JHOR,JK).GE.233.16.AND.T(JHOR,JK).LT.273.16) THEN
+                    ZSATVAR=0.5*ZVSCST+1.5*(273.16-T(JHOR,JK))/40.
+
+                 ENDIF
               ENDIF
-!              ZSATVAR=ZSATVAR*5.
-!             CAM3 orig :
-!              IF (T(JHOR,JK).GE.233.16.AND.T(JHOR,JK).LT.263.16) THEN
-!                ZSATVAR=0.5*ZVSCST+1.5*(263.16-T(JHOR,JK))/30.
-!              ENDIF
 
               ZDP=(PRETAH(JHOR,JK+1)-PRETAH(JHOR,JK))
               FSTOR2(JHOR) = FSTOR2(JHOR) + (CW(JHOR,JK)+ & 
-                 CI(JHOR,JK)+SNOW(JHOR,JK))*ZDP*ZSATVAR
+                 CI(JHOR,JK))*ZDP*ZSATVAR
               IF (JK.EQ.1) THEN
                 ZDP=0.-FSTOR2(JHOR)
                 FSTOR2(JHOR)=1.-2.7**(ZDP)
@@ -196,3 +200,5 @@ SUBROUTINE pseudo_sat(NLEV,NLON,NLAT,         &
           END IF
 
 END SUBROUTINE pseudo_sat
+
+! LocalWords:  NLEV
