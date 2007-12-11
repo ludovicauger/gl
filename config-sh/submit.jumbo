@@ -87,6 +87,8 @@ $job_list{'ifs2aro'}{'NODES'}    =  $submit_type.'-n 3';
 $job_list{'ifs2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
 $job_list{'ifs2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
 
+$job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.'-W 24:00';
+
 # Return the job commands
 
  return &return_job($job) or return "# This is a background job";

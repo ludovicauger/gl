@@ -12,7 +12,7 @@ set -x
 
 cd $GMKROOT
 
-Build_gmkpack || exit
+./build_gmkpack || exit
 
 #
 # Create your own pack with gmkpack only if the ics-file 
