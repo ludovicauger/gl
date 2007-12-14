@@ -728,7 +728,7 @@ MODULE griblist
   ! Set staggering depending on Centre
   SELECT CASE(isec1(2))
 
-    CASE(82,94,86,196)
+    CASE(82,94,96,196)
 
        IF (isec1(22) == 99 ) THEN
 
