@@ -217,7 +217,7 @@ trans_tab( i ) = trans('SURFPROP.SABLE','SURF','PROP.SABLE',1,1,226,0,105,'Fract
 i = i + 1
 trans_tab( i ) = trans('SURFPROP.VEG.MAX','SURF','PROP.VEG.MAX',1,1,227,0,105,'Maximum proportion of vegetation') 
 i = i + 1
-trans_tab( i ) = trans('SURFALBEDO.COMPL','SURF','ALBEDO.COMPL',1,1,228,0,105,'Surface albedo for non snow covered areas') 
+trans_tab( i ) = trans('SURFALBEDO.COMPL','SURF','ALBEDO.COMPL',1,1,219,0,105,'Surface albedo for non snow covered areas') 
 i = i + 1
 trans_tab( i ) = trans('SURFALBEDO.SOLNU','SURF','ALBEDO.SOLNU',1,1,229,0,105,'Albedo of bare ground') 
 i = i + 1
@@ -264,6 +264,8 @@ i = i + 1
 trans_tab( i ) = trans('SEASURFTEMPERATU','SEA','SURFTEMPERATU',1,1 , 011,0,102,'SST')
 i = i + 1
 trans_tab( i ) = trans('TOPRAYT DIR SOM' ,'TOP','RAYT DIR SOM' ,1,1,117,666,008,'TOA direct solar radiation')
+i = i + 1
+trans_tab( i ) = trans('MSLPRESSURE','MSL','PRESSURE',1,1 , 001,0,103,'MSLP')
 
 !
 ! Screen level parameters
@@ -280,7 +282,7 @@ trans_tab( i ) = trans('CLSU.RAF.MOD.XFU','CLS','U.RAF.MOD.XFU',1,1,163,10,105,'
 i = i + 1
 trans_tab( i ) = trans('CLSV.RAF.MOD.XFU','CLS','V.RAF.MOD.XFU',1,1,164,10,105,'V-momentum of gusts out of the model') 
 i = i + 1
-trans_tab( i ) = trans('CLSRAFALES.POS','CLS','RAFALES.POS',1,1,168,10,105,'gust wind speed') 
+trans_tab( i ) = trans('CLSRAFALES.POS','CLS','RAFALES.POS',1,1,228,10,105,'gust wind speed') 
 i = i + 1
 trans_tab( i ) = trans('CLSMINI.TEMPERAT','CLS','MINI.TEMPERAT',1,1,16,2,105,'Min Temp') 
 i = i + 1
@@ -500,9 +502,6 @@ trans_tab( i ) = trans('JETVENT_ZONAL','JET','VENT_ZONAL',1,1,33,0,6,'U-comp. ')
 i = i + 1
 trans_tab( i ) = trans('JETVENT_MERIDIEN','JET','VENT_MERIDIEN',1,1,34,0,6,'V-comp. ') 
 
-i = i + 1
-trans_tab( i ) = trans('MSLPRESSURE','MSL','PRESSURE',1,1,2,0,102,'MSLP') 
-
 
 !
 ! Temperature  levels
@@ -543,8 +542,6 @@ i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1 , 071,1,109,'Total cloud cover')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1 , 072,1,109,'Conv cloud cover')
-i = i + 1
-trans_tab( i ) = trans('#',' ',' ',1,1 , 001,0,103,'MSLP')
 i = i + 1
 trans_tab( i ) = trans('#',' ',' ',1,1 , 091,0,102,'Ice concentration')
 i = i + 1
