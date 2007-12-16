@@ -22,8 +22,7 @@ LNK_MPCCNATIVE = icc
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-#LIBFRT = echo INTEL_9_1_039_EM64T
-LIBFRT = echo dunder
+LIBFRT = echo $LIBFRT
 
 # Basic compilation flags
 # -----------------------

@@ -92,6 +92,7 @@ export HOMEBIN=$HM_DATA/bin
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$PATH:$GMKROOT/util
+export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 # 9.  Obsolescing
 
