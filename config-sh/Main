@@ -146,6 +146,7 @@ export HM_REV
 #========================================================= Boot scripts
 ( cd $HM_LIB 			# order in PATH is HM_WD:hm_CMODS:refscripts
 
+  # HM_REV
   $MKDIR scr
   rsync -au --exclude=.svn $HM_REV/scr/ scr || exit 1
   $MKDIR sms
@@ -155,6 +156,7 @@ export HM_REV
   $MKDIR nam
   rsync -au --exclude=.svn $HM_REV/nam/ nam || exit 1
 
+  # HM_CMODS
   chmod u+w scr/*
   if [ -d "$hm_CMODS/scr" ]; then
      rsync -au --exclude=.svn $hm_CMODS/scr/ scr || exit 1
@@ -162,6 +164,14 @@ export HM_REV
   if [ -d "$hm_CMODS/config-sh" ]; then
      rsync -au --exclude=.svn $hm_CMODS/config-sh/ config-sh || exit 1
   fi
+  if [ -d "$hm_CMODS/sms" ]; then
+     rsync -a --exclude=.svn $HM_CMODS/sms/ sms || exit
+  fi
+  if [ -d "$hm_CMODS/msms" ]; then
+     rsync -a --exclude=.svn $HM_CMODS/msms/ msms || exit
+  fi
+
+  # HM_WD
   if [ -d "$HM_WD/scr" ]; then
      rsync -a --exclude=.svn $HM_WD/scr/ scr || exit
   fi

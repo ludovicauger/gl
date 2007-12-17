@@ -45,6 +45,7 @@ for PROG in $OTHER_PROGRAMS ; do
    sed "s/ICS_ICFMODE=full/ICS_ICFMODE=off/g"  ics_$PROG   > ics_run
    chmod +x ics_run
    ./ics_run || exit
+   rm -f ics_run
    
 done
 

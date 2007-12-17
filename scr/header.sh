@@ -17,8 +17,8 @@ Trapbody () {
    ls -l
    if [ "$1" ]; then
       cd ..
-      rm -rf Failed_$_this_
-      mv $1 Failed_$_this_
+      rm -rf Failed_${SMSPARENT}_$_this_
+      mv $1 Failed_${SMSPARENT}_$_this_
       echo "$0: moved working directory to `pwd`/Failed_$_this_"
    fi
 }
