@@ -55,6 +55,7 @@ $par_job{'ZNPROC'}        = 'export NPROC=12' ;
 
 @scalar_list = ('ald2aro','ifs2aro','ifs2ald','hir2ald','hir2aro',
                 'Build_gmkpack','Build_pack','Build_rootpack',
+                'Make_gl','Make_monitor',
                 'Prepare_pgd','ClimateInter','Climate',
                 'Verify','FetchOBS','Run_fldver',
                 'Makegrib','Archive_ECMWF','ExtractBD');
