@@ -22,7 +22,7 @@ LNK_MPCCNATIVE = gcc
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo linuxgfortran
+LIBFRT = echo $LIBFRT
 
 # Basic compilation flags
 # -----------------------
