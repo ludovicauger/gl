@@ -37,10 +37,10 @@ home=$HOME		# home of experiments runs, in FPFS
 # 2.1 HIRLAM system location
 
 export HM_REF_FS HL_SDOC HL_DOC HL_HTML
-export HIRLAM_CONFIG
+export HARMONIE_CONFIG
 export HM_CLDATA HM_CLDATA_MODE
 
-HIRLAM_CONFIG=local			# GNU-make (FFLAGS, etc)
+HARMONIE_CONFIG=linuxgfortran		# GNU-make (FFLAGS, etc)
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HIRLAM documentation
@@ -51,10 +51,9 @@ HM_CLDATA_MODE=a+rx			# mode of the that directory
 
 # 2.3 Experiment identifier and directories
 
-export HOMEPACK HM_DATA HM_EXP HM_LIB
+export HM_DATA HM_EXP HM_LIB
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
-HOMEPACK=$HOME/hm_home
 HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HIRLAM host
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
@@ -70,7 +69,7 @@ export PATH
 
 # add HIRLAM to the path
 
-PATH=$PATH:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB
+PATH=$PATH:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util
 
 # 4. Utilities
 
@@ -146,7 +145,15 @@ JOBOUTDIR=$HM_DATA
 export HGS_TYPE
 HGS_TYPE=NONE		# NONE,IPC,MPI
 
-# 8.  Derived environment variables
+# 6.7 GMKPACK
+
+export ROOTPACK HOMEPACK HOMEBIN GMKROOT GMKFILE GMKTMP
+ROOTPACK=$HM_DATA/pack
+HOMEPACK=$HM_DATA
+HOMEBIN=$HM_DATA/bin
+GMKROOT=$HM_LIB/util/gmkpack
+GMKFILE=GFORTRAN.LINUX
+GMKTMP=/tmp
 
 # 9.  Obsolescing
 

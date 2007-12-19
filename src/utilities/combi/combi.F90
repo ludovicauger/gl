@@ -44,6 +44,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !Ajout
       REAL(KIND=JPRB)    :: ZMUL(32,8)
 !AJout
+ EXTERNAL STAT
 !
 !     Lecture du mode d'execution
 !

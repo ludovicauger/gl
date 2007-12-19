@@ -22,7 +22,7 @@ LNK_MPCCNATIVE = gcc
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo 430
+LIBFRT = echo linuxgfortran
 
 # Basic compilation flags
 # -----------------------
@@ -53,8 +53,8 @@ FIXED_FRTFLAG = -ffixed-form
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -fbacktrace
-OPT_VCCFLAGS = -g -O0
+OPT_FRTFLAGS = -g -O3 -ffpe-trap=invalid,zero,overflow -fbacktrace
+OPT_VCCFLAGS = -g -O3
 
 # Debugging compilation flag
 # --------------------------

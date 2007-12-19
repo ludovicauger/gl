@@ -14,7 +14,7 @@ MYTASK=`echo $TASK | awk '{print substr($1,6,20)}'`
 
 cd $HM_DATA/lib/util/$MYTASK/ || exit
 
-gmake ARCH=$HARMONIE_CONFIG || exit 1
+$MAKE ARCH=$HARMONIE_CONFIG || exit 1
 
 [[ -s $HM_DATA/bin ]] || mkdir -p $HM_DATA/bin
 

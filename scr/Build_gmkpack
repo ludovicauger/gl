@@ -23,7 +23,7 @@ cd $GMKROOT
 echo PROGRAM is $PROGRAM
 # Create build script for PROGRAM
 if [ "$BUILD_ROOTPACK" = 'yes' ] ; then
- if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ics_$PROGRAM ] ; then
+ if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$HARMONIE_CONFIG.$OPTION/ics_$PROGRAM ] ; then
    gmkpack -r $REVISION -b $BRANCH -o $OPTION -v $VERSION -a -s -p $PROGRAM || exit
  fi
 fi

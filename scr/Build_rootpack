@@ -14,20 +14,20 @@ export HOMEPACK=$ROOTPACK
 export HOMEBIN=$ROOTPACK/bin
 
 # Sync hm_rev sources
-   cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
+   cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$HARMONIE_CONFIG.$OPTION/src/local || exit
    for PROJ in $( ls $HM_REV/src ) ; do
        rsync -au --exclude=.svn $HM_REV/src/$PROJ . || exit 1
    done
 
 # Sync your local sources
 if [[ -s $HM_WD/src ]] ; then
-   cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
+   cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$HARMONIE_CONFIG.$OPTION/src/local || exit
    for PROJ in $( ls $HM_WD/src ) ; do
        rsync -au --exclude=.svn $HM_WD/src/$PROJ . || exit 
    done
 fi
 
-cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ || exit
+cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$HARMONIE_CONFIG.$OPTION/ || exit
 
 # Compile precompilers
 
