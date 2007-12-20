@@ -13,28 +13,26 @@ set -x
 export HOMEPACK=$ROOTPACK
 export HOMEBIN=$ROOTPACK/bin
 
-# Sync hm_rev sources
-   cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
-   for PROJ in $( ls $HM_REV/src ) ; do
-       rsync -au --exclude=.svn $HM_REV/src/$PROJ . || exit 1
-   done
+cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
 
-# Sync your local sources
-if [[ -s $HM_WD/src ]] ; then
-   cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
-   for PROJ in $( ls $HM_WD/src ) ; do
-       rsync -au --exclude=.svn $HM_WD/src/$PROJ . || exit 
+# Sync sources from HM_REV, HM_CMODS and HM_WD
+for SYNC_DIR in $HM_REV $HM_CMODS $HM_WD ; do
+  if [[ -s $SYNC_DIR/src ]] ; then
+   for PROJ in $( ls $SYNC_DIR/src ) ; do
+       rsync -au --exclude=.svn $SYNC_DIR/src/$PROJ . || exit
    done
-fi
+  fi
+done
 
-cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ || exit
+# Run the compilation
+cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
 # Compile precompilers
 
- ./ics_precompilers || exit
+./ics_precompilers || exit
 
 # Compile IFS
- ./ics_$PROGRAM || exit
+./ics_$PROGRAM || exit
 
 # Normal exit
 trap - 0
