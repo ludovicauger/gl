@@ -154,7 +154,7 @@ HOMEBIN=$HM_DATA/bin
 GMKROOT=$HM_LIB/util/gmkpack
 GMKFILE=GFORTRAN.LINUX
 GMKTMP=/tmp
-LIBFRT=GFORTRAN`gfortran --version | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
+LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if ($2=="") print $1""; else print $1"-"$2}'`
 
 # 9.  Obsolescing
 
