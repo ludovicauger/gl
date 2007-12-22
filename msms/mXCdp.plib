@@ -574,11 +574,14 @@ sub Xinit {
    $xselNode -> Label( -textvariable => \$xSelectedNode ) -> pack ( -side => 'top' );
    $xtree->pack(-side=>'top', -expand=>1, -fill=>'both', -padx=>5, -pady=>5);
    $xtree->autosetmode();
-#another try on width   $xtree->columnWidth(0,'');
 
-   ## Give the main window a reasonable size
-   my $width = $xtree->columnWidth(0) + 100;
-   $XMW->geometry("${width}x900-50+50");
+# Give the main window a size relative to the screensize
+
+   my $height = $XMW->screenheight * 0.90;
+   my $width  = $XMW->screenwidth  * 0.25;
+   my $xoff   = $XMW->screenwidth  * 0.05;
+   my $yoff   = $XMW->screenheight * 0.05;
+   $XMW->geometry("${width}x${height}-${xoff}+${yoff}");
    $XMW->OnDestroy(sub { $xmon = 0; }); # if killed via window manager
 
    XcloseSTF();                 # single-task families are closed by default
