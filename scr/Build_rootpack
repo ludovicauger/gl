@@ -19,7 +19,7 @@ cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
 for SYNC_DIR in $HM_REV $HM_CMODS $HM_WD ; do
   if [[ -s $SYNC_DIR/src ]] ; then
    for PROJ in $( ls $SYNC_DIR/src ) ; do
-       rsync -au --exclude=.svn $SYNC_DIR/src/$PROJ . || exit
+       rsync -au --exclude=.svn $SYNC_DIR/src/$PROJ/ $PROJ || exit
    done
   fi
 done

@@ -577,10 +577,16 @@ sub Xinit {
 
 # Give the main window a size relative to the screensize
 
-   my $height = $XMW->screenheight * 0.90;
-   my $width  = $XMW->screenwidth  * 0.25;
-   my $xoff   = $XMW->screenwidth  * 0.05;
-   my $yoff   = $XMW->screenheight * 0.05;
+   my $height = $XMW->screenheight * 0.90 ;
+   my $width  = $XMW->screenwidth  * 0.25 ;
+   my $xoff   = $XMW->screenwidth  * 0.05 ;
+   my $yoff   = $XMW->screenheight * 0.05 ;
+
+   $width     = int $width ;
+   $height    = int $height ;
+   $xoff      = int $xoff ;
+   $yoff      = int $yoff ;
+
    $XMW->geometry("${width}x${height}-${xoff}+${yoff}");
    $XMW->OnDestroy(sub { $xmon = 0; }); # if killed via window manager
 
