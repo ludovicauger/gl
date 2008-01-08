@@ -2,7 +2,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
                       fis,ps,pmsl,                         &
                       ts,t2m,q2m,rh2m,                     &
                       u10m,v10m,                           &
-                      accprt,ntotal,                       &
+                      accprt,ntotal,vis,                   &
                       mask,land_limit,                     &
                       t,q,u,v,                             &
                       fip,tp,qp,rhp,up,vp,                 &
@@ -38,6 +38,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
                              u10m(nlon,nlat),     &
                              v10m(nlon,nlat),     &
                            accprt(nlon,nlat),     &
+                              vis(nlon,nlat),     &
                            ntotal(nlon,nlat),     &
  ! 3D
                                 t(nlon,nlat,nlev),&
@@ -333,6 +334,16 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  key%lll = 000
  CALL gread(lunarc,nlon,nlat,key,ntotal)
  IF ( key%pos == -1 ) ntotal = err_ind
+
+ !
+ ! Visibility
+ !
+
+ key%ttt = 105
+ key%ppp = 020
+ key%lll = 000
+ CALL gread(lunarc,nlon,nlat,key,vis)
+ IF ( key%pos == -1 ) vis = err_ind
 
  !
  ! LSM

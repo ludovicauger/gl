@@ -28,6 +28,7 @@ c
      x      q2m(:,:),
      x     u10m(:,:),
      x     v10m(:,:),
+     x      vis(:,:),
      x   accprt(:,:),
      x   accprl(:,:),
      x   accprc(:,:),
@@ -106,6 +107,7 @@ c
      x       ntotal_s(n_dim_s),
      x       accprl_s(n_dim_s),
      x       accprc_s(n_dim_s),
+     x          vis_s(n_dim_s),
      x     u10m_reg_s(n_dim_s),
      x     v10m_reg_s(n_dim_s)
 c
@@ -293,6 +295,7 @@ c
      x   accprl(modgeo%nlon,modgeo%nlat),
      x   accprc(modgeo%nlon,modgeo%nlat),
      x     pmsl(modgeo%nlon,modgeo%nlat),
+     x      vis(modgeo%nlon,modgeo%nlat),
      x   ntotal(modgeo%nlon,modgeo%nlat),
      x     rh2m(modgeo%nlon,modgeo%nlat),
      x       qs(modgeo%nlon,modgeo%nlat),
@@ -313,6 +316,7 @@ c
       pmsl = err_ind
        q2m = err_ind
       rh2m = err_ind
+       vis = err_ind
       mask = .TRUE.
 
       !
@@ -327,7 +331,7 @@ c
      x                   fis,ps,pmsl,
      x                   ts,t2m,q2m,rh2m,
      x                   u10m,v10m,           
-     x                   accprt,ntotal,
+     x                   accprt,ntotal,vis,
      x                   mask,land_limit,
      x                   t,q,u,v,           
      x                   fip,ttp,qqp,rhp,uup,vvp,  
@@ -351,7 +355,7 @@ c
          call getgrb(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,q2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,z0,ntotal,
+     x            qs,sn,z0,ntotal,vis,
      x            mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
@@ -392,7 +396,7 @@ c
          call getgrbno(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,pmsl,ntotal,mask,land_limit,
+     x            qs,sn,pmsl,ntotal,vis,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
 
@@ -455,6 +459,7 @@ c
          rh_s = err_ind
          pp_s = err_ind
          rr_s = err_ind
+         vis_s = err_ind
 c
       ALLOCATE(fi_t(n_dim_t,nlev_t),
      x         tt_t(n_dim_t,nlev_t),
@@ -530,13 +535,13 @@ c
 c horizontal interpolation for SYNOP stations
 c
       call horint_s(modgeo%nlon,modgeo%nlat,modgeo%nlev,
-     x              pmsl,ntotal,q2m,
+     x              pmsl,ntotal,vis,q2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
      x              mask,
      x              n_dim_s,n_s,
      x              lat_s,lon_s,
      x              inside_s,
-     x              pmsl_s,ntotal_s,q2m_s,
+     x              pmsl_s,ntotal_s,vis_s,q2m_s,
      x              t2m_s,rh2m_s,u10m_s,v10m_s,
      x              accprl_s,accprc_s,
      x              modgeo,syngeo,iexclude)
@@ -742,6 +747,7 @@ c
          write(16,999)stnr_s(j),lat_s(j),lon_s(j),
      x                nn_s(j),dd_s(j),ff_s(j),tt_s(j),
      x                rh_s(j),pp_s(j),rr_s(j),qq_s(j)
+     x                ,vis_s(j)
          
       end do
 c
@@ -761,7 +767,8 @@ c
       close(16)
 c
   998 format(1x,2i6)
-  999 format(1x,i5.5,2F8.3,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f8.2,en13.3e2)
+  999 format(1x,i5.5,2F8.3,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,
+     x   f8.2,en13.3e2,f8.0)
  1000 format(1x,i5.5,2F8.3)
  1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
 c

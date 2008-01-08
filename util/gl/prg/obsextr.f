@@ -56,6 +56,7 @@ c
      x         FF_s(n_dim_s),TT_s(n_dim_s),
      x         TD_s(n_dim_s),RH_s(n_dim_s),
      x         PP_s(n_dim_s),RR_s(n_dim_s),
+     x         VIS_s(n_dim_s),
      x         QQ_s(n_dim_s),PS_s(n_dim_s)
 
       logical useless_s(n_dim_s) 
@@ -152,6 +153,7 @@ c
          pp_s(j) = -99.
          ps_s(j) = -99.
          rr_s(j) = -99.
+         vis_s(j) = -99.
       end do
 c
       do j=1,n_t
@@ -173,7 +175,7 @@ c
       call verobs(lvarqc,luse_list,year,month,day,hour,
      x            n_dim_s,n_s,stnr_s,
      x            ntotal_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
-     x            rr_s,lat_s,lon_s,height_s,
+     x            rr_s,vis_s,lat_s,lon_s,height_s,
      x            n_dim_t,n_t,nlev_t_max,nlev_t,
      x            stnr_t,lat_t,lon_t,
      x            pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
@@ -244,6 +246,7 @@ c
      +        abs(     qq_s(j)  + 99.) < 1.e-6   .AND.
      +        abs(     pp_s(j)  + 99.) < 1.e-6   .AND.
      +        abs(     ps_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     vis_s(j) + 99.) < 1.e-6   .AND.
      +        abs(     rr_s(j)  + 99.) < 1.e-6 )  then
             useless_s(j) = .true.
          else 
@@ -276,7 +279,7 @@ c     write output ascii file
 c
   998 format(1x,2i6)
   999 format(1x,i5.5,2F8.3,f10.0,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f6.1,
-     x       en13.3e2)
+     x       en13.3e2,f8.0)
  1000 format(1x,i5.5,2F8.3)
  1001 format(1x,f5.0,f6.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
 c
@@ -292,7 +295,7 @@ c
      x                height_s(j),
      x                Ntotal_s(j),
      x                dd_s(j),ff_s(j),tt_s(j),rh_s(j),
-     x                pp_s(j),rr_s(j),qq_s(j)
+     x                pp_s(j),rr_s(j),qq_s(j),vis_s(j)
       end do
 c
       do j=1,n_t

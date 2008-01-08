@@ -13,7 +13,7 @@ C<A NAME="header">
       subroutine verobs(lvarqc,luse_list,year,month,day,hour,
      x                  n_dim_s,n_s,stnr_s,
      x                  nn_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
-     x                  rr_s,lat_s,lon_s,height_s,
+     x                  rr_s,vis_s,lat_s,lon_s,height_s,
      x                  n_dim_t,n_t,nlev_t_max,nlev_t,
      x                  stnr_t,lat_t,lon_t,
      x                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
@@ -37,6 +37,7 @@ c Input and output parameters
      x          pp_s(n_dim_s),
      x          ps_s(n_dim_s),
      x          rr_s(n_dim_s),
+     x         vis_s(n_dim_s),
      x         lat_s(n_dim_s),
      x         lon_s(n_dim_s),
      x      height_s(n_dim_s)
@@ -62,7 +63,7 @@ c Local declarations
 
       integer stnr
 
-      real Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,PRES
+      real Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,VIS,PRES
 
       character*16 filnam
 
@@ -352,6 +353,7 @@ c Extract reported values from SYNOP report
 		PP=-99
 		PS=-99.
 		RR=-99
+                VIS=-99
 
 		found_any = .false.
 		do j=12,ksup(5)
@@ -393,6 +395,11 @@ c Extract reported values from SYNOP report
 				 Ntotal = values(j)/12.5
 			  endif
 
+			  if( ntdexp(j).eq.20001 ) then
+				 found_any = .true.
+				 VIS = values(j)
+			  endif
+
 			  if( ntdexp(j).eq.13022 .and.
      x                mod(hour,12).eq.6        ) then
 				 found_any = .true.
@@ -427,6 +434,7 @@ c Extract reported values from SYNOP report
             if( PP.ne.-99 .and. lactsyn ) pp_s(j_stn) = PP
             if( PS.ne.-99 .and. lactsyn ) ps_s(j_stn) = PS
             if( RR.ne.-99 ) rr_s(j_stn) = RR
+            if( VIS.ne.-99 ) vis_s(j_stn) = VIS
             n_s_found = n_s_found + 1
             endif
        
