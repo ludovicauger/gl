@@ -12,7 +12,7 @@ c
 C<A NAME="header"> 
       SUBROUTINE GETGRB(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                  t2m,q2m,u10m,v10m,accprl,accprc,
-     x                  qs,sn,z0,ntotal,mask,land_limit,
+     x                  qs,sn,z0,ntotal,vis,mask,land_limit,
      X                  AFULL,BFULL,AHALF,BHALF,
      X                  LUNARC)
 C
@@ -36,7 +36,7 @@ C
      x     t2m(nx*ny),        q2m(nx*ny),
      x    u10m(nx*ny),       v10m(nx*ny),
      x  accprl(nx*ny),     accprc(nx*ny),
-     x      qs(nx*ny),         sn(nx*ny),
+     x      qs(nx*ny),         sn(nx*ny),vis(nx*ny),
      x      z0(nx*ny),     ntotal(nx*ny),fmask(nx*ny),
      x  twork(nx*ny,ntyp),fwork(nx*ny,ntyp),work(nx*ny)
       REAL    AFULL(NLEV),BFULL(NLEV),
@@ -236,6 +236,14 @@ C     Total cloud cover
       key%ppp = 071
       key%lll = 000
       CALL GREAD(LUNARC,NX,NY,KEY,NTOTAL)
+
+C     Visibility
+
+      key%TTT = 105
+      key%ppp = 020
+      key%lll = 000
+      CALL GREAD(LUNARC,NX,NY,KEY,vis)
+      IF (key%pos == -1 ) vis=-99.
 
 C     READ LSM
       key%TTT = 105

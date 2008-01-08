@@ -11,13 +11,13 @@ c
 
 C<A NAME="header"> 
       subroutine horint_s(nx,ny,nlev,
-     x                    pmsl,ntotal,q2m,
+     x                    pmsl,ntotal,vis,q2m,
      x                    t2m,rh2m,u10m,v10m,accprl,accprc,
      x                    mask,
      x                    maxobs,nobs,
      x                    llat,llon,
      x                    inside_obs,
-     x                    pmsl_obs,ntotal_obs,q2m_obs,
+     x                    pmsl_obs,ntotal_obs,vis_obs,q2m_obs,
      x                    t2m_obs,rh2m_obs,
      x                    u10m_obs,v10m_obs,
      x                    accprl_obs,accprc_obs,
@@ -40,6 +40,7 @@ c
      x     v10m(nx,ny),
      x   accprl(nx,ny),
      x   accprc(nx,ny),
+     x      vis(nx,ny),
      x   ntotal(nx,ny)
       logical mask(nx,ny)
       integer maxobs,nobs
@@ -53,6 +54,7 @@ c
      x     v10m_obs(maxobs),
      x   accprl_obs(maxobs),
      x   accprc_obs(maxobs),
+     x      vis_obs(maxobs),
      x   ntotal_obs(maxobs)
 
       type(geometry) :: modgeo,obsgeo
@@ -121,6 +123,9 @@ c     Horizontal interpolation to observation positions
      +     modgeo%nlon,modgeo%nlat,ntotal,    
      +     nobs,1,ntotal_obs(1:nobs))
 
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,vis,    
+     +     nobs,1,vis_obs(1:nobs))
       inside_obs = .FALSE.
       inside_obs(1:nobs)  = inside(:,1)
       do kobs=1,nobs
