@@ -35,7 +35,8 @@ SUBROUTINE ec2ald(infile,outfile)
             nreadkey_input,                &
             npar_surf,                     &
             npar_surf_clim,                &
-            npar_mlev
+            npar_mlev,                     &
+            klsm,kst,ksst
 
 
  REAL,    ALLOCATABLE ::    uout(:,:),                           &
@@ -74,7 +75,7 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Open infile in order to get geometry and fill file index
  !
 
- lgribprint = .TRUE.
+ lgribprint = .FALSE.
  lgribinfo  = .FALSE.
 
  CALL gropen(lunit,infile)
@@ -161,14 +162,15 @@ SUBROUTINE ec2ald(infile,outfile)
     ! when we have read the climate fields
     !
    
-    ! 1 SURFTEMPERATURE  Surface temperature  
-    ! 2 SURFRESERV.EAU   Surface soil wetness  - Weight between tiles
-    ! 3 SURFRESERV.GLACE Frozen superficial soil wetness 
-    ! 4 PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
-    ! 5 PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
-    ! 6 PROFRESERV.GLACE Frozen deep soil wetness
-    ! 7 SURFRESERV.INTER Interception content
-    ! 8 SURFRESERV.NEIGE Snow depth
+    ! 1 -                SST
+    ! 2 SURFTEMPERATURE  Surface temperature  
+    ! 3 SURFRESERV.EAU   Surface soil wetness  - Weight between tiles
+    ! 4 SURFRESERV.GLACE Frozen superficial soil wetness 
+    ! 5 PROFTEMPERATURE  Deep soil temperature  - Weight between tiles
+    ! 6 PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
+    ! 7 PROFRESERV.GLACE Frozen deep soil wetness
+    ! 8 SURFRESERV.INTER Interception content
+    ! 9 SURFRESERV.NEIGE Snow depth
 
     DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
        CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(:,:,j))
@@ -300,93 +302,89 @@ SUBROUTINE ec2ald(infile,outfile)
 
  IF ( read_external_surface ) THEN
 
+    ! ------------------------------------------
+    ! ------- BEGINNING OF CONSTANT SETTINGS ---
+    ! ------------------------------------------
 
- ! ------------------------------------------
- ! ------- BEGINNING OF HARD SETTINGS -------
- ! ------------------------------------------
+    !
+    !11 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
+    !
+    surfkey%ppp = 240
+    surfkey%lll = 000
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
+    allfld(:,:,surfkey%pos ) = 0.1
 
- !
- !11 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
- !
- surfkey%ppp = 240
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
- allfld(:,:,surfkey%pos ) = 0.1
+    !
+    ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
+    !
+    surfkey%ppp = 193
+    surfkey%lll = 000
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
+    allfld(:,:,surfkey%pos ) = 0.0
 
- !
- ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
- !
- surfkey%ppp = 193
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
- allfld(:,:,surfkey%pos ) = 0.0
+    !
+    !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
+    !
+    surfkey%ppp = 193
+    surfkey%lll = 999
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
+    allfld(:,:,surfkey%pos ) = 0.0
 
- !
- !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
- !
- surfkey%ppp = 193
- surfkey%lll = 999
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
- allfld(:,:,surfkey%pos ) = 0.0
+    ! ------------------------------------------
+    ! ---------- END OF CONSTANT SETTINGS ------
+    ! ------------------------------------------
 
- ! ------------------------------------------
- ! ---------- END OF HARD SETTINGS ----------
- ! ------------------------------------------
+    ! 
+    ! Mix SST and surface temperature
+    ! 
 
- IF ( .FALSE. ) THEN
- !
- ! Now we can rescale the surface soil wetness and ice
- ! Scale m3/m3 -> kg/m2
- !
- !
+    ! Save LandSeaMask key
+    surfkey%ppp = 081
+    surfkey%lll = 000
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    klsm = surfkey%pos
 
- ! First find the soil depth
- climkey%ppp = 237
- climkey%lll = 000
- climkey%ttt = 105
- CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
+    ! Save Surf. Temp. key
+    surfkey%ppp = 235
+    surfkey%lll = 000
+    surfkey%ttt = 001
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kst  = surfkey%pos
 
- !
- ! Upper layer water and ice
- !
- surfkey%ppp = 086
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos)  * rd1 * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
+    ! Save SST key
+    surfkey%ppp = 034
+    surfkey%lll = 000
+    surfkey%ttt = 001
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    ksst = surfkey%pos
+ 
+    WRITE(6,*)
+    IF ( readkey(ksst)%pos == -1 ) THEN
 
- surfkey%ppp = 193
- surfkey%lll = 000
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos)  * rd1 * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
+       WRITE(6,*)'No ECMWF SST is found'
 
- !
- ! Bottom layer water and ice
- !
- surfkey%ppp = 086
- surfkey%lll = 999
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos)  * allfld(:,:,climkey%pos)  * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
+    ELSE
 
- surfkey%ppp = 193
- surfkey%lll = 999
- surfkey%ttt = 105
- CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos)  * allfld(:,:,climkey%pos)  * gconv
- IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
+       ! Use surface temperature at land points and SST elsewhere
+       WHERE(allfld(:,:,klsm) < 0.1)
+          allfld(:,:,kst)=allfld(:,:,ksst)
+       END WHERE
 
- ENDIF
+       ! Do not write the SST field, has no meaning in ALADIN
+       readkey(ksst)%lwrite = .FALSE.
+ 
+       WRITE(6,*)'Mix ECMWF SST and surface temperature'
+
+    ENDIF
+    WRITE(6,*)
+
  ENDIF
 
  !        
@@ -471,8 +469,6 @@ SUBROUTINE ec2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
-
- !
 
 
  ! 
