@@ -25,10 +25,10 @@ if [ $FULLSMS == "no" ] ; then
 
   cd $JOBOUTDIR/%EXP%
 
-  for FAMILY in `find * -type d -prune` ; do
-    tar cvf $LARCHIVE/log_$LOGARCHIVE.tar $LOGARCHIVE
-    gzip -f $LARCHIVE/log_$LOGARCHIVE.tar
-  done
+  find $LOGARCHIVE -name "Archive_log*" > $HM_DATA/log_exclude.$$
+  tar cvf $LARCHIVE/log_$LOGARCHIVE.tar $LOGARCHIVE -X $HM_DATA/log_exclude.$$
+  gzip -f $LARCHIVE/log_$LOGARCHIVE.tar
+  rm -f $HM_DATA/log_exclude.$$
 
 fi
 

@@ -165,7 +165,7 @@ case $DOMAIN in
       NLAT=288                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
       LONC=15.0                               # Longitude of domain centre (degrees)
-      LATC=58.9                               # Latitude of domain center (degrees)
+      LATC=58.0                               # Latitude of domain center (degrees)
       LON0=15.0                               # Reference longitude of the projection (degrees)
       LAT0=58.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)

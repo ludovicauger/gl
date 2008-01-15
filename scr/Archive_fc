@@ -11,7 +11,7 @@ cd $WRK || exit
  
 for F in $( NODE.001_01 lola ) ; do
    cp NODE.001_01 $ARCHIVE/.
-   gzip -f $ARCVHIE/NODE.001_01 
+   gzip -f $ARCHIVE/NODE.001_01 
 done
 
 FULLMIN=0
