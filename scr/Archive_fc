@@ -9,9 +9,9 @@ cd $WRK || exit
 
 [[ $TFLAG != "min" ]] && OUTINT=60 
  
-for F in $( NODE.001_01 lola ) ; do
-   cp NODE.001_01 $ARCHIVE/.
-   gzip -f $ARCHIVE/NODE.001_01 
+for F in NODE.001_01 lola ; do
+   gzip -f $F
+   cp $F.gz $ARCHIVE/.
 done
 
 FULLMIN=0
