@@ -23,12 +23,6 @@ SUBROUTINE set_cadre(geo,key)
   ! Consistency checks
   !
 
-  ! Only Lambert projection allowed ( for the time beeing )
-  IF (geo%projection /= 3 ) THEN
-     WRITE(6,*)'Can not handle projection in set_cadre ',geo%projection
-     CALL abort
-  ENDIF
-
   ! Cadre 1 Dimensions
 
   IF (.NOT. ALLOCATED(icad1)) ALLOCATE(icad1(5))
@@ -80,57 +74,69 @@ SUBROUTINE set_cadre(geo,key)
   
   ELSE
 
-  IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
-  ! Find upper right corner
+     SELECT CASE(geo%projection) 
 
-  CALL reglambert2(geo%west,geo%south,	        &
-     wx,wy,1,1,					&
-     geo%projlon,				&
-     geo%projlat,				&
-     geo%projlat2,				&
-     1)
+     CASE(3)
+     IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
+     ! Find upper right corner
 
-  wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
-  wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
+     CALL reglambert2(geo%west,geo%south,       &
+        wx,wy,1,1,				&
+        geo%projlon,				&
+        geo%projlat,				&
+        geo%projlat2,				&
+        1)
+
+     wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
+     wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
       
-  CALL reglambert2(geo%east,geo%north,	        &
-     wxi,wyi,1,1,					&
-     geo%projlon,				&
-     geo%projlat,				&
-     geo%projlat2,				&
-     -1)
+     CALL reglambert2(geo%east,geo%north,       &
+        wxi,wyi,1,1,				&
+        geo%projlon,				&
+        geo%projlat,				&
+        geo%projlat2,				&
+        -1)
 
-  ii = CEILING((geo%nlon-geo%nlon_e) / 2.)
-  jj = CEILING((geo%nlat-geo%nlat_e) / 2.)
+     ii = CEILING((geo%nlon-geo%nlon_e) / 2.)
+     jj = CEILING((geo%nlat-geo%nlat_e) / 2.)
 
-  wxi = wx + (ii-1) * geo%dlon
-  wyi = wy + (jj-1) * geo%dlat
+     wxi = wx + (ii-1) * geo%dlon
+     wyi = wy + (jj-1) * geo%dlat
 
-  CALL reglambert2(lonc,latc,	                &
-     wxi,wyi,1,1,				&
-     geo%projlon,				&
-     geo%projlat,				&
-     geo%projlat2,				&
-     -1)
+     CALL reglambert2(lonc,latc,	        &
+        wxi,wyi,1,1,				&
+        geo%projlon,				&
+        geo%projlat,				&
+        geo%projlat2,				&
+        -1)
 
-  zcad4 = 0.
+     zcad4 = 0.
 
-  zcad4(01) = -1.
-  zcad4(02) = SIN( geo%projlat * radi )
-  zcad4(03) = geo%projlon * radi
-  zcad4(04) = geo%projlat * radi
-  zcad4(05) = lonc * radi 
-  zcad4(06) = latc * radi
-  zcad4(07) = geo%dlat
-  zcad4(08) = geo%dlon
-  zcad4(09) = geo%nlat * geo%dlat
-  zcad4(10) = geo%nlon * geo%dlon
-  zcad4(11) = 2.* pi / geo%dlat / REAL(geo%nlat)
-  zcad4(12) = 2.* pi / geo%dlon / REAL(geo%nlon)
-  zcad4(13) = geo%west  * radi
-  zcad4(14) = geo%south * radi
-  zcad4(15) = geo%east  * radi
-  zcad4(16) = geo%north * radi
+     zcad4(01) = -1.
+     zcad4(02) = SIN( geo%projlat * radi )
+     zcad4(03) = geo%projlon * radi
+     zcad4(04) = geo%projlat * radi
+     zcad4(05) = lonc * radi 
+     zcad4(06) = latc * radi
+     zcad4(07) = geo%dlat
+     zcad4(08) = geo%dlon
+     zcad4(09) = geo%nlat * geo%dlat
+     zcad4(10) = geo%nlon * geo%dlon
+     zcad4(11) = 2.* pi / geo%dlat / REAL(geo%nlat)
+     zcad4(12) = 2.* pi / geo%dlon / REAL(geo%nlon)
+     zcad4(13) = geo%west  * radi
+     zcad4(14) = geo%south * radi
+     zcad4(15) = geo%east  * radi
+     zcad4(16) = geo%north * radi
+
+     CASE DEFAULT
+        ! Only Lambert projection allowed ( for the time beeing )
+        IF (geo%projection /= 3 ) THEN
+           WRITE(6,*)'Can not handle projection in set_cadre ',geo%projection
+           CALL abort
+        ENDIF
+
+     END SELECT
 
   ENDIF
 

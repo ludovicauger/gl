@@ -4,6 +4,7 @@ MODULE rotations
  ! Module for rotation of winds between
  !  0 Lat/lon projection
  !  3 Lambert projection
+ !  5 Polar stereographic projection
  ! 10 Rotated lat/lon projection
  !
  ! Ulf Andrae, SMHI, 2005
@@ -86,7 +87,7 @@ MODULE rotations
  ! Local
 
  INTEGER :: i,j
- REAL    :: x0,y0,rad,radi,n,phi,rho,           &
+ REAL    :: x0,y0,n,phi,rho,                    &
             tang,sind,cosd,                     &
             ron(outgeo%nlon,outgeo%nlat),       &
             rat(outgeo%nlon,outgeo%nlat),       &
@@ -96,13 +97,9 @@ MODULE rotations
  ! ------------------------------------------------------
 
  ! Functions
- tang(phi)=tan(rad*(45.+phi/2.))
- sind(phi)=sin(rad*phi)
- cosd(phi)=cos(rad*phi)
-
- ! Degress to radian
- rad  = pi/180. 
- radi = 1./rad 
+ tang(phi)=tan(radi*(45.+phi/2.))
+ sind(phi)=sin(radi*phi)
+ cosd(phi)=cos(radi*phi)
 
  IF (ALLOCATED(lat)) DEALLOCATE(lat)
  IF (ALLOCATED(lon)) DEALLOCATE(lon)
@@ -154,6 +151,24 @@ MODULE rotations
          outgeo%nlon,outgeo%nlat,            &
          outgeo%projlon,outgeo%projlat,      &
          outgeo%projlat2,-1)
+
+ CASE(5)
+
+    !
+    ! Polar stereographic
+    !
+
+    DO j=1,outgeo%nlat
+       DO i=1,outgeo%nlon
+          rat(i,j) = j
+          ron(i,j) = i
+       ENDDO
+    ENDDO
+
+    CALL regpol(.TRUE.,lon,lat,ron,rat,                  &
+               outgeo%nlon,outgeo%nlat,                  &
+               outgeo%dlon,outgeo%south,outgeo%west,     &
+               outgeo%projlat,outgeo%projlon)
 
  CASE(10)
 
@@ -220,7 +235,27 @@ MODULE rotations
     WHERE ( diff >  180. ) diff = diff - 360.
     WHERE ( diff < -180. ) diff = diff + 360.
 
-    in_alpha = diff * n * rad * SIGN(1.,ingeo%projlat)
+    in_alpha = diff * n * radi * SIGN(1.,ingeo%projlat)
+
+ CASE(5)
+
+    !
+    ! Polar stereographic projection
+    !
+
+    IF (ALLOCATED(in_alpha)) DEALLOCATE(in_alpha)
+    ALLOCATE(in_alpha(outgeo%nlon,outgeo%nlat))
+
+    !
+    ! Find rotation angle
+    !
+
+    diff = ( lon - ingeo%projlon ) 
+    
+    WHERE ( diff >  180. ) diff = diff - 360.
+    WHERE ( diff < -180. ) diff = diff + 360.
+
+    in_alpha = diff * radi * SIGN(1.,ingeo%projlat)
 
  CASE(10)
 
@@ -270,6 +305,7 @@ MODULE rotations
     ! Calculate cone factor
     !
 
+    IF (ALLOCATED(out_alpha)) DEALLOCATE(out_alpha)
     ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
 
     IF(ABS(outgeo%projlat-outgeo%projlat2) < 1.e-6)THEN
@@ -288,7 +324,24 @@ MODULE rotations
     WHERE ( diff >  180. ) diff = diff - 360.
     WHERE ( diff < -180. ) diff = diff + 360.
 
-    out_alpha = diff * n * rad * SIGN(1.,outgeo%projlat)
+    out_alpha = diff * n * radi * SIGN(1.,outgeo%projlat)
+
+ CASE(5)
+
+    !
+    ! Polar Stereographic
+    ! As Lambert but without cone factor(?)
+    !
+
+    IF (ALLOCATED(out_alpha)) DEALLOCATE(out_alpha)
+    ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
+
+    diff = ( outgeo%projlon - lon )
+
+    WHERE ( diff >  180. ) diff = diff - 360.
+    WHERE ( diff < -180. ) diff = diff + 360.
+
+    out_alpha = diff * radi * SIGN(1.,outgeo%projlat)
 
  CASE(10)
 
@@ -378,10 +431,10 @@ MODULE rotations
     uwrk = uin
     vwrk = vin
 
- CASE(3)
+ CASE(3,5)
 
     !
-    ! Lambert projection
+    ! Lambert and polar stereograpic projection
     !
 
     uwrk = vin * SIN(in_alpha) + uin * COS(in_alpha)
@@ -410,17 +463,17 @@ MODULE rotations
 
  CASE(0)
     !
-    ! Lat long projection
+    ! Lat lon projection
     ! Do nothing
     !
 
     uout = uwrk
     vout = vwrk
 
- CASE(3)
+ CASE(3,5)
 
     !
-    ! Lambert projection
+    ! Lambert and Polar stereographic projection
     !
 
     uout = vwrk * SIN(out_alpha) + uwrk * COS(out_alpha)

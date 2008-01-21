@@ -117,17 +117,21 @@ SUBROUTINE get_cadre(geo,key)
         CALL abort
      ENDIF
 
-     IF (geo%west >    180. ) geo%west    = geo%west - 360.
-     IF (geo%east >    180. ) geo%east    = geo%east - 360.
+     IF (geo%west >    180. ) geo%west    = geo%west    - 360.
+     IF (geo%east >    180. ) geo%east    = geo%east    - 360.
      IF (geo%projlon > 180. ) geo%projlon = geo%projlon - 360.
 
      ! 
-     ! In aladin the geographical boundaries defines
-     ! only the C+I point. 
+     ! In aladin the geographical boundaries defines only the C+I point. 
      ! Here we recalculate (east,north) to reflect the C+I+E point
-     ! Else we will have an inconsistency when in adjust_area when
+     ! else we will have an inconsistency in adjust_area when
      ! converting to GRIB
      ! 
+
+     SELECT CASE(geo%projection)
+
+     CASE(3)
+
 
      CALL reglambert2(geo%west,geo%south,     &
           wx,wy,1,1,			      &
@@ -145,6 +149,22 @@ SUBROUTINE get_cadre(geo,key)
           geo%projlat,                        &
           geo%projlat2,                       &
           -1)
+
+     CASE(5)
+
+          wx = geo%nlon
+          wy = geo%nlat
+
+          CALL regpol(.TRUE.,geo%east,geo%north,   &
+                   wx,wy,1,1,                      &
+                   geo%dlon,geo%south,geo%west,    &
+                   geo%projlat,geo%projlon)
+
+     CASE DEFAULT
+    
+        WRITE(6,*)'Cannot handle this projection in get_cadre ',geo%projection
+
+     END SELECT
 
   ELSE
      WRITE(6,*)'Sinlatitude not set'
