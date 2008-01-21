@@ -38,6 +38,7 @@ SUBROUTINE ec2ald(infile,outfile)
             npar_mlev,                     &
             klsm,kst,ksst
 
+ REAL   :: wx,wy
 
  REAL,    ALLOCATABLE ::    uout(:,:),                           &
                             vout(:,:),                           &
@@ -49,10 +50,11 @@ SUBROUTINE ec2ald(infile,outfile)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
- LOGICAL :: read_external_surface = .FALSE.
+ LOGICAL :: read_external_surface = .FALSE.,                     &
+                            lwrap = .FALSE.
 
  TYPE (gribkey)  :: inkey,surfkey,climkey
- TYPE (geometry) :: ingeo,climgeo
+ TYPE (geometry) :: ingeo,climgeo,filegeo
  TYPE (levels)   :: inlev
 
  ! ----------------------------------------------------------------
@@ -80,8 +82,47 @@ SUBROUTINE ec2ald(infile,outfile)
 
  CALL gropen(lunit,infile)
 
- ingeo = glist%geo
+ ! Copy geometric information
+ ingeo   = glist%geo
+ filegeo = glist%geo
 
+ IF ( ingeo%projection == 0 ) THEN
+
+    !
+    ! Check if this is an wrap around field
+    !
+    ! make it between [-180,180]
+
+    wx = ingeo%west - ingeo%dlon
+    IF ( wx >  180. ) wx = wx - 360.
+    IF ( wx < -180. ) wx = wx + 360.
+    wy = ingeo%east
+    IF ( wy >  180. ) wy = wy - 360.
+    IF ( wy < -180. ) wy = wy + 360.
+
+    IF ( ABS(wx-wy) < 1.e-6 ) THEN
+
+       !
+       ! Add one column at each end 
+       !
+
+       WRITE(6,*)'This is a wrap around field'
+       WRITE(6,*)'Old geometry'
+       CALL print_geo(ingeo)
+
+       lwrap      = .TRUE.
+       ingeo%nlon = ingeo%nlon+2
+       ingeo%east = ingeo%east + ingeo%dlon
+       ingeo%west = ingeo%west - ingeo%dlon
+
+       WRITE(6,*)'New geometry'
+       CALL print_geo(ingeo)
+       WRITE(6,*)
+
+    ENDIF
+
+ ENDIF
+ 
  !
  ! Setup output geometry and namelist
  !
@@ -173,7 +214,15 @@ SUBROUTINE ec2ald(infile,outfile)
     ! 9 SURFRESERV.NEIGE Snow depth
 
     DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
-       CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(:,:,j))
+
+       CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+
+       IF ( lwrap ) THEN
+           fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon,:,j)
+           fullfld(1,:,j)                = fullfld(filegeo%nlon,:,j)
+           fullfld(ingeo%nlon,:,j)       = fullfld(2,:,j)
+       ENDIF
+
        IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
        CALL interpolate(order,                      &
              ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &

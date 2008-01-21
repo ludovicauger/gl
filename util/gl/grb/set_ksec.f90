@@ -173,14 +173,6 @@ SUBROUTINE set_ksec(inkey,ingeo)
      !  Set later
      !  KSEC2(13) : Projection centre flag
      isec2(13) = 0
-     !  KSEC2(14) : Latitude intersection 1 - Latin 1 -.         
-     isec2(14) = NINT( ingeo%projlat  * 1000. )
-     !  KSEC2(15) : 'Latitude intersection 2 - Latin 2 -.       
-     isec2(15) = NINT( ingeo%projlat  * 1000. )
-     !  KSEC2(20) : latitude of southern pole projection
-     isec2(20) = NINT( ingeo%polat * 1000. )
-     !  KSEC2(21) : longitude of southern pole of projection
-     isec2(21) = NINT( ingeo%polon * 1000. )
 
   CASE(0,10)
 

@@ -1,4 +1,4 @@
-SUBROUTINE adjust_area(ingeo)
+SUBROUTINE adjust_area(ingeo,lwrap)
 
  !
  ! Adjust output area according to namelist choices
@@ -15,11 +15,53 @@ SUBROUTINE adjust_area(ingeo)
 
  IMPLICIT NONE
 
- TYPE(geometry), INTENT(IN) :: ingeo
+ TYPE(geometry), INTENT(INOUT) :: ingeo
+ LOGICAL,        INTENT(OUT  ) :: lwrap
 
  REAL :: wx,wy
 
  !-----------------------------------------------
+
+ !
+ ! Adjust input geo
+ !
+
+ IF ( ingeo%projection == 0 ) THEN
+
+    !
+    ! Check if this is an wrap around field
+    !
+    ! make it between [-180,180]
+
+    wx = ingeo%west - ingeo%dlon
+    IF ( wx >  180. ) wx = wx - 360.
+    IF ( wx < -180. ) wx = wx + 360.
+    wy = ingeo%east
+    IF ( wy >  180. ) wy = wy - 360.
+    IF ( wy < -180. ) wy = wy + 360.
+
+    IF ( ABS(wx-wy) < 1.e-6 ) THEN
+
+       !
+       ! Add one column at each end 
+       !
+
+       WRITE(6,*)'This is a wrap around field'
+       WRITE(6,*)'Old geometry'
+       CALL print_geo(ingeo)
+
+       lwrap      = .TRUE.
+       ingeo%nlon = ingeo%nlon+2
+       ingeo%east = ingeo%east + ingeo%dlon
+       ingeo%west = ingeo%west - ingeo%dlon
+
+       WRITE(6,*)'New geometry'
+       CALL print_geo(ingeo)
+       WRITE(6,*)
+
+    ENDIF
+
+ ENDIF
 
  !
  ! Setup output geometry

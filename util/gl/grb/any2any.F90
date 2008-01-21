@@ -4,7 +4,7 @@ SUBROUTINE any2any(infile,outfile)
  ! This subroutine can:
  !
  ! Interpolate from projection (0,3,5,10) to (0,3,5,10)
- ! Rotate winds from projection (0,3,10) to (0,3,10)
+ ! Rotate winds from projection (0,3,5,10) to (0,3,5,10)
  ! Project on spectral space
  ! Output as GRIB, FA, lfi or single ascii grindpoint file
  !
@@ -25,7 +25,7 @@ SUBROUTINE any2any(infile,outfile)
 
  USE interpol,  ONLY : clear_interpol,setup_interpol,setup_weights,     &
                        interpolate,resample, is_a_field,demand_inside,  &
-                       gp_lat,gp_lon,lat_ind,lon_ind
+                       gp_lat,gp_lon,lat_ind,lon_ind,int_print
 
  USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon
 
@@ -60,14 +60,14 @@ SUBROUTINE any2any(infile,outfile)
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  TYPE (gribkey)  :: inkey
- TYPE (geometry) :: ingeo
+ TYPE (geometry) :: ingeo,filegeo
  TYPE (trans)    :: t
 
  ! Function
 
  LOGICAL :: same_geo
  
- LOGICAL :: lmakemean_local
+ LOGICAL :: lmakemean_local,lwrap
 
  ! ----------------------------------------------------------------
 
@@ -98,13 +98,15 @@ SUBROUTINE any2any(infile,outfile)
 
  lmakemean = lmakemean_local
 
- ingeo = glist%geo
+ ingeo   = glist%geo
+ filegeo = glist%geo
 
  !
  ! Adjust output domain according to namelist choices
  !
 
- CALL adjust_area(ingeo)
+ lwrap = .FALSE.
+ CALL adjust_area(ingeo,lwrap)
 
  !
  ! Setup read list according to readkey
@@ -121,6 +123,7 @@ SUBROUTINE any2any(infile,outfile)
 
  IF (.NOT. same_geo(ingeo,outgeo)) THEN
 
+    int_print = printlev
     WRITE(6,*)
     WRITE(6,*)'Prepare for interpolation'
     WRITE(6,*)
@@ -208,10 +211,6 @@ SUBROUTINE any2any(infile,outfile)
  DO j=1,nreadkey
 
     infld = 0.
- !  IF (readkey(j)%pos == -1 ) THEN
- !     allfld(:,:,j) = 0.
- !     CYCLE
- !  ENDIF
 
     inkey%pos  = 0
     inkey%ppp  = readkey(j)%ppp
@@ -222,10 +221,10 @@ SUBROUTINE any2any(infile,outfile)
     SELECT CASE(TRIM(input_format))
 
     CASE('GRIB')
-       CALL gread(lunit,ingeo%nlon,ingeo%nlat,inkey,infld)
+       CALL gread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
 #ifdef ALADIN
     CASE('FA')
-       CALL fread(lunit,ingeo%nlon,ingeo%nlat,inkey,infld)
+       CALL fread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
 
        IF (inkey%ppp == 001 .AND.      &
            inkey%lll == 000 .AND.      &
@@ -233,15 +232,24 @@ SUBROUTINE any2any(infile,outfile)
            IF ( MAXVAL(infld) < 100. ) infld = EXP(infld)
        ENDIF
     CASE('LFI')
-       CALL lfiread(lunit,ingeo%nlon,ingeo%nlat,inkey,infld)
+       CALL lfiread(lunit,filegeo%nlon,filegeo%nlat,inkey,infld(1:filegeo%nlon,:))
 #endif
     CASE DEFAULT
        WRITE(6,*)'This should not happen when reading in any2any'
        CALL abort
     END SELECT 
 
-!   IF (inkey%pos < 0 ) CALL abort
+    !
+    ! Wrap around field, ie add one exta column at both ends
+    ! see adjust_geo.f90 for details
+    !
 
+    IF ( lwrap ) THEN
+        infld(2:filegeo%nlon+1,:) = infld(1:filegeo%nlon,:)
+        infld(1,:)                = infld(filegeo%nlon,:)
+        infld(ingeo%nlon,:)       = infld(2,:)
+    ENDIF
+    
        !
        ! Destag wind components if needed
        !

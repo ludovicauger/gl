@@ -205,6 +205,11 @@ MODULE interpol
 
  END SELECT
 
+ ! Make sure lon is inside [-180.,180.]
+
+ WHERE(lon <-180.) lon = lon + 360.
+ WHERE(lon > 180.) lon = lon - 360.
+
  IF ( int_print > 0 ) WRITE(6,*)'From output to latlon',outgeo%projection
 
  ELSE
@@ -225,6 +230,10 @@ MODULE interpol
  SELECT CASE(ingeo%projection)
 
  CASE(0)
+ 
+    ! To avoid singularities around the pole shift the position sligthly
+    WHERE ( ABS( lat -  90.0 ) < 1.e-9 ) lat = lat - 1.e-9
+    WHERE ( ABS( lat - -90.0 ) < 1.e-9 ) lat = lat + 1.e-9
 
     ! Pure Lat/Lon grid
 
@@ -306,9 +315,10 @@ MODULE interpol
     WRITE(6,*)'Your points'
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          WRITE(6,*)i,j,lat_ind(i,j),lon_ind(i,j),         &
-                    NINT(lat_ind(i,j)),NINT(lon_ind(i,j)), &
-                    lat(i,j),lon(i,j)
+          WRITE(6,*)i,j,NINT(lat_ind(i,j)),NINT(lon_ind(i,j)),   &
+                    lat(i,j),lon(i,j),lat_ind(i,j),lon_ind(i,j), &
+                    lat_ind(i,j) - FLOAT(INT(lat_ind(i,j))),     &
+                    lon_ind(i,j) - FLOAT(INT(lon_ind(i,j)))
        ENDDO
     ENDDO
 
@@ -342,11 +352,11 @@ MODULE interpol
 
  ! Local
 
- INTEGER :: i,j,k,l,                    &
+ INTEGER :: i,j,k,l
+
+ REAL    :: wx,wy,wsum,                 &
             lat_ind_min,lat_ind_max,    &
             lon_ind_min,lon_ind_max
-
- REAL    :: wx,wy,wsum
 
  !-----------------------------------------
 
@@ -358,16 +368,11 @@ MODULE interpol
 
  ! Check that we are inside the grid
  SELECT CASE(order)
- CASE(0)
+ CASE(0,1)
     lat_ind_min = 1              + iex
     lat_ind_max = ingeo%nlat     - iex
     lon_ind_min = 1              + iex
     lon_ind_max = ingeo%nlon     - iex
- CASE(1)
-    lat_ind_min = 2              + iex
-    lat_ind_max = ingeo%nlat - 1 - iex
-    lon_ind_min = 2              + iex
-    lon_ind_max = ingeo%nlon - 1 - iex
  END SELECT
 
  ALLOCATE( inside(outgeo%nlon,outgeo%nlat))
@@ -395,9 +400,9 @@ MODULE interpol
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
        inside(i,j) = (lat_ind(i,j) >= lat_ind_min .AND.         &
-                      lat_ind(i,j) <= lat_ind_max .AND.         &
+                      lat_ind(i,j) <  lat_ind_max .AND.         &
                       lon_ind(i,j) >= lon_ind_min .AND.         &
-                      lon_ind(i,j) <= lon_ind_max       )
+                      lon_ind(i,j) <  lon_ind_max       )
     ENDDO
  ENDDO
 
@@ -411,10 +416,22 @@ MODULE interpol
 
     WRITE(6,*)'You have points outside your input domain'
     WRITE(6,*)'Interpolation order is ',order
-    WRITE(6,*)'IN  LAT (min,max)',1,ingeo%nlat
-    WRITE(6,*)'IN  LON (min,max)',1,ingeo%nlon
-    WRITE(6,*)'OUT LAT (min,max)',MINVAL(lon_ind),MAXVAL(lat_ind)
-    WRITE(6,*)'OUT LON (min,max)',MINVAL(lat_ind),MAXVAL(lon_ind)
+    WRITE(6,*)'IN  NLAT  (min,max)',1,ingeo%nlat
+    WRITE(6,*)'IN  NLON (min,max)',1,ingeo%nlon
+    WRITE(6,*)'OUT NLAT (min,max)',MINVAL(lat_ind),MAXVAL(lat_ind)
+    WRITE(6,*)'OUT NLON (min,max)',MINVAL(lon_ind),MAXVAL(lon_ind)
+
+    IF ( int_print > 1 ) THEN
+       DO j=1,outgeo%nlat
+          DO i=1,outgeo%nlon
+             IF ( .NOT. inside(i,j) ) THEN
+                WRITE(6,*)i,j
+                WRITE(6,*)lat_ind_min,lat_ind(i,j),lat_ind_max
+                WRITE(6,*)lon_ind_min,lon_ind(i,j),lon_ind_max
+             ENDIF 
+          ENDDO
+       ENDDO
+    ENDIF
 
     CALL abort
 
