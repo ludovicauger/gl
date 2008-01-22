@@ -232,8 +232,8 @@ MODULE interpol
  CASE(0)
  
     ! To avoid singularities around the pole shift the position sligthly
-    WHERE ( ABS( lat -  90.0 ) < 1.e-9 ) lat = lat - 1.e-9
-    WHERE ( ABS( lat - -90.0 ) < 1.e-9 ) lat = lat + 1.e-9
+    WHERE ( ABS( lat - 90.0 ) < 1.e-9 ) lat = lat - 1.e-9
+    WHERE ( ABS( lat + 90.0 ) < 1.e-9 ) lat = lat + 1.e-9
 
     ! Pure Lat/Lon grid
 
