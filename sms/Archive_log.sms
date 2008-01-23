@@ -25,9 +25,12 @@ if [ $FULLSMS == "no" ] ; then
 
   cd $JOBOUTDIR/%EXP%
 
-  find $LOGARCHIVE -name "Archive_log*" > $HM_DATA/log_exclude.$$
-  tar cvf $LARCHIVE/log_$LOGARCHIVE.tar $LOGARCHIVE -X $HM_DATA/log_exclude.$$
-  gzip -f $LARCHIVE/log_$LOGARCHIVE.tar
+  # Archive all log files and job files except the Archive_log.* file
+
+  find $LOGARCHIVE -name "Archive_log.*" > $HM_DATA/log_exclude.$$
+  tar -cvf log_$LOGARCHIVE.tar -X $HM_DATA/log_exclude.$$ $LOGARCHIVE
+  gzip -f log_$LOGARCHIVE.tar
+  mv log_$LOGARCHIVE.tar.gz $LARCHIVE/.
   rm -f $HM_DATA/log_exclude.$$
 
 fi

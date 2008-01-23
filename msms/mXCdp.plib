@@ -1,3 +1,4 @@
+# $Id$
 # mXCdp.plib,  Ole Vignes,  November 2000.      -*- perl -*-
 # A collection of routines for graphical monitoring of mini-SMS.
 # The file is supposed to be "require'd" from inside mSMS.pl
@@ -577,16 +578,10 @@ sub Xinit {
 
 # Give the main window a size relative to the screensize
 
-   my $height = $XMW->screenheight * 0.90 ;
-   my $width  = $XMW->screenwidth  * 0.25 ;
-   my $xoff   = $XMW->screenwidth  * 0.05 ;
-   my $yoff   = $XMW->screenheight * 0.05 ;
-
-   $width     = int $width ;
-   $height    = int $height ;
-   $xoff      = int $xoff ;
-   $yoff      = int $yoff ;
-
+   my $height = int $XMW->screenheight * 0.90;
+   my $width  = int $XMW->screenwidth  * 0.40;
+   my $xoff   = int $XMW->screenwidth  * 0.05;
+   my $yoff   = int $XMW->screenheight * 0.05;
    $XMW->geometry("${width}x${height}-${xoff}+${yoff}");
    $XMW->OnDestroy(sub { $xmon = 0; }); # if killed via window manager
 
@@ -2219,6 +2214,11 @@ TRY:  while ( s/[2-9]$/$& - 1/e ) {
       }
    }
    my $tl = $XMW->Toplevel();
+   my $gheight = int $XMW->screenheight * 0.90;
+   my $gwidth  = int $XMW->screenwidth  * 0.45;
+   my $gxoff   = int $XMW->screenwidth  * 0.05;
+   my $gyoff   = int $XMW->screenheight * 0.05;
+   $tl->geometry("${gwidth}x${gheight}+${gxoff}+${gyoff}");
    $tl->title("$SuiteList: $title");
    $tl->iconname("mXCdp file");
    $tl->OnDestroy( sub {
@@ -2491,35 +2491,3 @@ sub Xquit {
 }
 #-----------------------------------------------------------------------
 1;  # so that 'require mXCdp.plib' succeeds
-# ----------------------------------------------------rcs stuff
-# $Revision: 4811 $, checked in by $Author: ovignes $ at $Date: 2006-12-04 15:31:56 +0100 (Mon, 04 Dec 2006) $
-# $Log$
-# Revision 1.8  2005/11/11 11:19:50  cats
-# Modern Perl/Tk do not need double labels on nodes. Then dependency graph is now neater.
-#
-# Revision 1.7  2003/03/10 07:46:43  GerardCats
-# (HIRLAM version 6.0.0)
-# Inform the user if there are still running processes while aborting
-#
-# Revision 1.6  2002/07/01 06:47:30  GerardCats
-# (HIRLAM version 5.2.1)
-# Avoid stacks of notification windows
-#
-# Revision 1.5  2002/03/11 07:49:18  GerardCats
-# (HIRLAM version 5.1.4)
-# Nicer Info...
-#
-# Revision 1.4  2002/01/14 07:53:27  GerardCats
-# (HIRLAM version 5.1.3)
-# Continue submission of freed jobs, even if aborted
-#
-# Revision 1.3  2001/11/26 07:42:53  GerardCats
-# (HIRLAM version 5.1.2)
-# Exit after $Exitafter seconds after completion
-#
-# Revision 1.2  2001/07/02 07:06:25  GerardCats
-# Add colour scheme to View button
-#
-# Revision 1.1  2001/05/28 07:55:09  OleVignes
-# mini-XCdp, to add graphics to mini-SMS
-#
