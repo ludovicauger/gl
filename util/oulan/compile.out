@@ -1,0 +1,195 @@
+TIME:(13:46) ls ./ext_amsua_aapp.o ./ext_amsub_aapp.o ./ext_buoy_bufr.o ./ext_hirs_aapp.o ./ext_lam_airep.o ./ext_lam_buoy.o ./ext_lam_europrofil.o ./ext_lam_geowind.o ./ext_lam_pilot.o ./ext_lam_satob.o ./ext_lam_synop.o ./ext_lam_temp.o ./ext_lam_tovsamsua.o ./ext_lam_tovsamsubn.o ./ext_lam_tovshirs.o ./ext_pilot_bufr.o ./ext_synop_bufr.o ./ext_synop_netcdf.o ./ext_temp_bufr.o ./ext_temp_netcdf.o ./oulan.o ./oulan_carobs.o ./oulan_carobs_new.o ./oulan_erreur.o ./oulan_four.o ./oulan_init.o ./oulan_lam_elev.o ./oulan_lam_extract.o ./oulan_namelist.o ./sign_level.o
+TIME:(13:46) 2> /dev/null
+./ext_amsua_aapp.o
+./ext_amsub_aapp.o
+./ext_buoy_bufr.o
+./ext_hirs_aapp.o
+./ext_lam_airep.o
+./ext_lam_buoy.o
+./ext_lam_europrofil.o
+./ext_lam_geowind.o
+./ext_lam_pilot.o
+./ext_lam_satob.o
+./ext_lam_synop.o
+./ext_lam_temp.o
+./ext_lam_tovsamsua.o
+./ext_lam_tovsamsubn.o
+./ext_lam_tovshirs.o
+./ext_pilot_bufr.o
+./ext_synop_bufr.o
+./ext_synop_netcdf.o
+./ext_temp_bufr.o
+./ext_temp_netcdf.o
+./oulan.o
+./oulan_carobs.o
+./oulan_carobs_new.o
+./oulan_erreur.o
+./oulan_four.o
+./oulan_init.o
+./oulan_lam_elev.o
+./oulan_lam_extract.o
+./oulan_namelist.o
+./sign_level.o
+TIME:(13:46) rm -f ext_amsua_aapp.o ext_amsub_aapp.o ext_buoy_bufr.o ext_hirs_aapp.o ext_lam_airep.o ext_lam_buoy.o ext_lam_europrofil.o ext_lam_geowind.o ext_lam_pilot.o ext_lam_satob.o ext_lam_synop.o ext_lam_temp.o ext_lam_tovsamsua.o ext_lam_tovsamsubn.o ext_lam_tovshirs.o ext_pilot_bufr.o ext_synop_bufr.o ext_synop_netcdf.o ext_temp_bufr.o ext_temp_netcdf.o oulan.o oulan_carobs.o oulan_carobs_new.o oulan_erreur.o oulan_four.o oulan_init.o oulan_lam_elev.o oulan_lam_extract.o oulan_namelist.o sign_level.o
+TIME:(13:46) [[ ! -x OULAN ]]
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_temp.F
+** ext_lam_temp   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_temp.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_synop.F
+** ext_lam_synop   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_synop.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_amsua_aapp.F
+"ext_amsua_aapp.F", line 5.21: 1506-234 (W) Expecting a new-line character on #include directive.
+** ext_amsua_aapp   === End of Compilation 1 ===
+** convday   === End of Compilation 2 ===
+1501-510  Compilation successful for file ext_amsua_aapp.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan.F
+** oulan   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_tovshirs.F
+** ext_lam_tovshirs   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_tovshirs.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_tovsamsua.F
+"ext_lam_tovsamsua.F", line 47.35: 1514-071 (W) Identifier i_nb_mess was previously defined with same type.
+** ext_lam_tovsamsua   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_tovsamsua.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_init.F
+** oulan_init   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_init.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_four.F
+** oulan_four   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_four.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_erreur.F
+** oulan_erreur   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_erreur.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_carobs.F
+** oulan_carobs   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_carobs.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_namelist.F
+** oulan_namelist   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_namelist.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_lam_extract.F
+** oulan_lam_extract   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_lam_extract.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_tovshirs.F
+** ext_lam_tovshirs   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_tovshirs.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_hirs_aapp.F
+"ext_hirs_aapp.F", line 6.21: 1506-234 (W) Expecting a new-line character on #include directive.
+** ext_hirs_aapp   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_hirs_aapp.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_lam_elev.F
+** read_elev   === End of Compilation 1 ===
+** elevation   === End of Compilation 2 ===
+** elevationde   === End of Compilation 3 ===
+1501-510  Compilation successful for file oulan_lam_elev.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_airep.F
+** ext_airep   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_airep.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_amsub_aapp.F
+"ext_amsub_aapp.F", line 5.21: 1506-234 (W) Expecting a new-line character on #include directive.
+"ext_amsub_aapp.F", line 20.21: 1514-071 (W) Identifier ibnfovs was previously defined with same type.
+"ext_amsub_aapp.F", line 20.29: 1514-071 (W) Identifier ibnchan was previously defined with same type.
+** ext_amsub_aapp   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_amsub_aapp.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_tovsamsubn.F
+"ext_lam_tovsamsubn.F", line 50.35: 1514-071 (W) Identifier i_nb_mess was previously defined with same type.
+** ext_lam_tovsamsub   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_tovsamsubn.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_airep.F
+** ext_airep   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_airep.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_europrofil.F
+** ext_europrofil   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_europrofil.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_geowind.F
+** ext_geowind   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_geowind.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict oulan_carobs_new.F
+** oulan_carobs_new   === End of Compilation 1 ===
+1501-510  Compilation successful for file oulan_carobs_new.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_satob.F
+** ext_satob   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_satob.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_pilot.F
+** ext_lam_pilot   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_pilot.F.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_lam_buoy.F
+"ext_lam_buoy.F", line 150.8: 1506-234 (W) Expecting a new-line character on #endif directive.
+** ext_lam_buoy   === End of Compilation 1 ===
+1501-510  Compilation successful for file ext_lam_buoy.F.
+TIME:(13:46) xlf90 -qsuffix=cpp=F90 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_synop_bufr.F90
+** ext_synop_bufr   === End of Compilation 1 ===
+** synop_report   === End of Compilation 2 ===
+1501-510  Compilation successful for file ext_synop_bufr.F90.
+TIME:(13:46) xlf90 -qsuffix=cpp=F90 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_temp_bufr.F90
+** ext_temp_bufr   === End of Compilation 1 ===
+** temp_report   === End of Compilation 2 ===
+1501-510  Compilation successful for file ext_temp_bufr.F90.
+TIME:(13:46) xlf90 -qsuffix=cpp=F90 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_pilot_bufr.F90
+** ext_pilot_bufr   === End of Compilation 1 ===
+** pilot_report   === End of Compilation 2 ===
+1501-510  Compilation successful for file ext_pilot_bufr.F90.
+TIME:(13:46) xlf90 -qsuffix=cpp=F90 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_buoy_bufr.F90
+** ext_buoy_bufr   === End of Compilation 1 ===
+** buoy_report   === End of Compilation 2 ===
+1501-510  Compilation successful for file ext_buoy_bufr.F90.
+TIME:(13:46) xlf90 -qsuffix=cpp=F90 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict sign_level.F90
+** sign_level   === End of Compilation 1 ===
+1501-510  Compilation successful for file sign_level.F90.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_synop_netcdf.f
+** ext_synop_netcdf   === End of Compilation 1 ===
+** octa2percent   === End of Compilation 2 ===
+** netopens   === End of Compilation 3 ===
+** netcloses   === End of Compilation 4 ===
+** netreads   === End of Compilation 5 ===
+** netireads   === End of Compilation 6 ===
+** netcreads   === End of Compilation 7 ===
+1501-510  Compilation successful for file ext_synop_netcdf.f.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -c -g -O3 -qstrict ext_temp_netcdf.f
+** ext_temp_netcdf   === End of Compilation 1 ===
+** netopent   === End of Compilation 2 ===
+** netcloset   === End of Compilation 3 ===
+** netreadt   === End of Compilation 4 ===
+** netireadt   === End of Compilation 5 ===
+** netcreadt   === End of Compilation 6 ===
+1501-510  Compilation successful for file ext_temp_netcdf.f.
+TIME:(13:46) f77 -qfixed=132 -qarch=pwr4 -q64=largetype -o OULAN -g -O3 -qstrict ./ext_amsua_aapp.o ./ext_amsub_aapp.o ./ext_buoy_bufr.o ./ext_hirs_aapp.o ./ext_lam_airep.o ./ext_lam_buoy.o ./ext_lam_europrofil.o ./ext_lam_geowind.o ./ext_lam_pilot.o ./ext_lam_satob.o ./ext_lam_synop.o ./ext_lam_temp.o ./ext_lam_tovsamsua.o ./ext_lam_tovsamsubn.o ./ext_lam_tovshirs.o ./ext_pilot_bufr.o ./ext_synop_bufr.o ./ext_synop_netcdf.o ./ext_temp_bufr.o ./ext_temp_netcdf.o ./oulan.o ./oulan_carobs.o ./oulan_carobs_new.o ./oulan_erreur.o ./oulan_four.o ./oulan_init.o ./oulan_lam_elev.o ./oulan_lam_extract.o ./oulan_namelist.o ./sign_level.o /usr/local/lib/netcdf/current/lib/libnetcdf.a -L/usr/local/lib -lemos.R64.D64.I32
+TIME:(13:46) IERR=0
+TIME:(13:46) ls ./ext_amsua_aapp.o ./ext_amsub_aapp.o ./ext_buoy_bufr.o ./ext_hirs_aapp.o ./ext_lam_airep.o ./ext_lam_buoy.o ./ext_lam_europrofil.o ./ext_lam_geowind.o ./ext_lam_pilot.o ./ext_lam_satob.o ./ext_lam_synop.o ./ext_lam_temp.o ./ext_lam_tovsamsua.o ./ext_lam_tovsamsubn.o ./ext_lam_tovshirs.o ./ext_pilot_bufr.o ./ext_synop_bufr.o ./ext_synop_netcdf.o ./ext_temp_bufr.o ./ext_temp_netcdf.o ./oulan.o ./oulan_carobs.o ./oulan_carobs_new.o ./oulan_erreur.o ./oulan_four.o ./oulan_init.o ./oulan_lam_elev.o ./oulan_lam_extract.o ./oulan_namelist.o ./sign_level.o
+TIME:(13:46) 2> /dev/null
+./ext_amsua_aapp.o
+./ext_amsub_aapp.o
+./ext_buoy_bufr.o
+./ext_hirs_aapp.o
+./ext_lam_airep.o
+./ext_lam_buoy.o
+./ext_lam_europrofil.o
+./ext_lam_geowind.o
+./ext_lam_pilot.o
+./ext_lam_satob.o
+./ext_lam_synop.o
+./ext_lam_temp.o
+./ext_lam_tovsamsua.o
+./ext_lam_tovsamsubn.o
+./ext_lam_tovshirs.o
+./ext_pilot_bufr.o
+./ext_synop_bufr.o
+./ext_synop_netcdf.o
+./ext_temp_bufr.o
+./ext_temp_netcdf.o
+./oulan.o
+./oulan_carobs.o
+./oulan_carobs_new.o
+./oulan_erreur.o
+./oulan_four.o
+./oulan_init.o
+./oulan_lam_elev.o
+./oulan_lam_extract.o
+./oulan_namelist.o
+./sign_level.o
+TIME:(13:46) rm -f ext_amsua_aapp.o ext_amsub_aapp.o ext_buoy_bufr.o ext_hirs_aapp.o ext_lam_airep.o ext_lam_buoy.o ext_lam_europrofil.o ext_lam_geowind.o ext_lam_pilot.o ext_lam_satob.o ext_lam_synop.o ext_lam_temp.o ext_lam_tovsamsua.o ext_lam_tovsamsubn.o ext_lam_tovshirs.o ext_pilot_bufr.o ext_synop_bufr.o ext_synop_netcdf.o ext_temp_bufr.o ext_temp_netcdf.o oulan.o oulan_carobs.o oulan_carobs_new.o oulan_erreur.o oulan_four.o oulan_init.o oulan_lam_elev.o oulan_lam_extract.o oulan_namelist.o sign_level.o
+ 
+==================================
+OULAN succesfully compiled!
+==================================

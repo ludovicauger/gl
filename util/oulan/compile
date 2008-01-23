@@ -1,0 +1,93 @@
+#!/bin/ksh
+#
+# Compile OULAN
+#
+# Specify conventional obs format [NETCDF/BUFR]
+# Specify architecture [LNXP/IBM]
+#         where LNXP: Linux-pgf90
+#               IBM : IBM-xlf
+#
+# AS_Feb07
+#
+
+#================== Configuration ===================
+
+FORMAT=BUFR
+ARCH=HPCE
+
+#--- Libraries
+
+#--- LIBNETCDF required if $FORMAT=NETCDF
+# LIBNETCD="/usr/local/netcdfPGI-3.5.1/lib/libnetcdf.a" 
+LIBNETCD="/usr/local/lib/netcdf/current/lib/libnetcdf.a" 
+
+#--- EMOSLIB required if $FORMAT=BUFR
+# EMOSLIB="-L/disk1/software/emos_000310_64 -lemosR64"
+
+#=============== End Configuration ==================
+
+if [ $ARCH == "LNXP" ]; then
+  F77="pgf90 -Mfixed -Mextend"
+  F90="pgf90 -Mfree"
+  F_OPT="-g -O3"
+  F_DIM1="-byteswapio"
+  F_DIM2=" "
+elif [ $ARCH == "HPCE" ];then
+  F77="xlf -qfixed=132 -qarch=pwr4 -q64=largetype"
+  F90="xlf90 -qsuffix=cpp=F90 -qarch=pwr4 -q64=largetype"
+  F_OPT="-g -O3 -qstrict"
+  F_DIM1=" "
+  F_DIM2=" "
+else
+     echo "ARCHITECTURE TO SPECIFY!!!!"
+     exit 1
+fi 
+
+set -x
+
+ls ./*.o 2>/dev/null && rm -f *.o
+## [[ ! -x OULAN ]] || rm -f OULAN
+
+for ii in ext_lam_temp ext_lam_synop ext_amsua_aapp oulan ext_lam_tovshirs \
+ext_lam_tovsamsua oulan_init oulan_four oulan_erreur oulan_carobs oulan_namelist \
+oulan_lam_extract ext_lam_tovshirs ext_hirs_aapp oulan_lam_elev ext_lam_airep \
+ext_amsub_aapp ext_lam_tovsamsubn ext_lam_airep ext_lam_europrofil ext_lam_geowind \
+oulan_carobs_new ext_lam_satob
+ do
+
+	$F77 -c $F_DIM1 $F_OPT ${ii}.F
+
+ done
+
+ $F77 -c $F_DIM1 $F_OPT ext_lam_pilot.F
+ $F77 -c $F_DIM1 $F_OPT ext_lam_buoy.F
+ $F90 -c $F_DIM1 $F_OPT ext_synop_bufr.F90 
+ $F90 -c $F_DIM1 $F_OPT ext_temp_bufr.F90 
+ $F90 -c $F_DIM1 $F_OPT ext_pilot_bufr.F90 
+ $F90 -c $F_DIM1 $F_OPT ext_buoy_bufr.F90 
+ $F90 -c $F_DIM1 $F_OPT ext_airep_bufr.F90 
+ $F90 -c $F_DIM1 $F_OPT ext_europrofil_bufr.F90 
+ $F90 -c $F_DIM1 $F_OPT sign_level.F90 
+  $F77 -c $F_DIM1 $F_OPT ext_synop_netcdf.F $LIBNETCDF
+  $F77 -c $F_DIM1 $F_OPT ext_temp_netcdf.F $LIBNETCDF
+
+ $F77  -o OULAN $F_DIM2 $F_OPT \
+ ./*.o $LIBNETCD $EMOSLIB 
+ IERR=$?
+
+ls ./*.o 2>/dev/null && rm -f *.o
+
+ set +x
+
+   echo " "
+   echo "=================================="
+
+ if [ $IERR -eq 0 ] ;then
+        echo "OULAN succesfully compiled!"
+ else
+        echo "OULAN compilation has not been succesful!"
+ fi
+
+   echo "=================================="
+
+exit $IERR

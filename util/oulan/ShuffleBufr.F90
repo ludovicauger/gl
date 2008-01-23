@@ -1,0 +1,819 @@
+      PROGRAM SHUFFLEBUFR
+
+!     PROGRAM SHUFFLEBUFR
+!     Split and shuffle BUFR file into specific BUFR files for OULAN/BATOR
+!
+!     Usage: SHUFFLEBUFR -i <bufr_file> [-s1|-s2|-s3] [-a] [-r]
+!
+!     Author: Andrea Storto, Feb.2007
+!
+!     Modifications
+!     ---------------
+!     05.03.07 -- A.Storto: Extraction of ship data
+!     06.03.07 -- A.Storto: Cleaning and improved subtypes handling
+!     24.04.07 -- A.Storto: Extraction of europrofilers
+!     27.04.07 -- A.Storto: Extraction of aircraft data
+!     23.05.07 -- A.Storto: Extraction of SATOB/AMV 
+!     25.05.07 -- A.Storto: Extraction of ATOVS/AMSU-A and AMSU-B
+!     29.05.07 -- A.Storto: Modifications of BUFR arrays dimensions
+!     17.07.07 -- A.Storto: Support to METOP and improved ATOVS selection
+!     08.11.07 -- A.Storto: Support to IASI data
+!
+!
+!     SYNOP (land/auto)      -> synop
+!     TEMP  (land)           -> temp
+!     TEMP  (ship)           -> temps
+!     TEMP  (drop/mobile)    -> tempo
+!     PILOT (land/ship)      -> pilo
+!     EUROPR(land/ship)      -> europ
+!     BUOY  (dribu)	     -> buoy
+!     AIREP        	     -> airep
+!     AMDAR                  -> amdar
+!     ACARS                  -> acars
+!     SATOB/AMV		     -> satob2,3,4,5,6,7  
+!     ATOVS		     -> amsua, amsub
+!
+!
+
+      IMPLICIT NONE 
+
+      INTEGER,PARAMETER :: IBLEN=300000
+      INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
+      INTEGER,PARAMETER :: IBFLEN=300000, MAXT=20
+      INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
+      INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
+      CHARACTER(len=200) :: CNINPUT, YARG, YARG2
+      CHARACTER(len=200) :: COUTFILE(MAXT)
+      LOGICAL :: LFILE,LEXIST, SKIPTHISMES,LINP,LRECORD,LSHIP,LAMSU
+      INTEGER,EXTERNAL :: IARGC
+      INTEGER :: ISENSOR,ISATID
+!--- Bufr specifics
+      INTEGER :: JSUP,JSEC0,JSEC1,JSEC2,JSEC3,JSEC4
+      PARAMETER (JSUP=9,JSEC0=3,JSEC1=40,JSEC2=64,JSEC3=4,JSEC4=2)
+      INTEGER ::  KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC2(JSEC2),&
+      &           KSEC3(JSEC3),KSEC4(JSEC4)
+      INTEGER,PARAMETER :: KELEM=80000
+      INTEGER :: KEL
+      CHARACTER(len=24) :: CUNITS(KELEM)
+      INTEGER,PARAMETER :: KVALS=360000
+      INTEGER,PARAMETER :: JWORK=360000
+      CHARACTER(len=80) :: CVALS(KVALS)
+      REAL*8 :: VALUES(KVALS)
+      CHARACTER(len=64) :: CNAMES(KELEM)
+      INTEGER,PARAMETER :: JPELEM=80000
+      INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
+!--- Counters
+      INTEGER :: KSHIP,KTYPE,NSUBTYPE,IERRAMSUB,INAQUA
+      INTEGER :: NSYN,NSYNLAND,NSYNAUTO,NSYNREC,NSYNAUREC,NTEM,NTELAND,&
+    & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
+    & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
+    & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
+    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI
+!--- Verbose ATOVS
+      INTEGER, PARAMETER :: MAX_NOAA=12, MAX_METOP=3
+      INTEGER :: NOAA_COUNT(MAX_NOAA), METOP_COUNT(MAX_METOP)
+      INTEGER :: INOAA, IMETOP
+      CHARACTER(len=7) :: CNOAA(MAX_NOAA), CMETOP(MAX_METOP)
+
+!========================================================================
+
+
+!---- INIT 
+   
+      IERRAMSUB = 0
+      INAQUA    = 0
+
+      NSYN=0  
+      NSYNLAND=0 
+      NSYNAUTO=0 
+      NSYNREC=0 
+      NSYNAUREC=0 
+      NTEM=0 
+      NTELAND=0 
+      NTESHIP=0 
+      NTEDROP=0 
+      NTEMOBI=0 
+      NPIL=0 
+      NPILAND=0 
+      NPISHIP=0 
+      NBUOY=0 
+      NDRIBU=0
+      NSHIP=0 
+      NSA=0 
+      NSS=0 
+      NAS=0 
+      NSSR=0 
+      NSR=0 
+      NSAR=0
+      NOTHER=0
+
+      NAIRCRAFT=0
+      NAIR=0
+      NEUROP=0
+      NAMD=0
+      NACAR=0
+
+      NSATOB=0
+      NSATO2=0
+      NSATO3=0
+      NSATO4=0
+      NSATO5=0
+      NSATO6=0
+      NSATO7=0
+
+      NATOVS=0
+      NAMSUA=0
+      NAMSUB=0
+      NMHS=0
+      NIASI=0
+      NATOTHER=0
+
+      NOAA_COUNT=0
+      METOP_COUNT=0
+
+      CNOAA(1) ='NOAA-8 '
+      CNOAA(2) ='NOAA-9 '
+      CNOAA(3) ='NOAA-10'
+      CNOAA(4) ='NOAA-11'
+      CNOAA(5) ='NOAA-12'
+      CNOAA(6) ='NOAA-14'
+      CNOAA(7) ='NOAA-15'
+      CNOAA(8) ='NOAA-16'
+      CNOAA(9) ='NOAA-17'
+      CNOAA(10)='NOAA-18'
+      CNOAA(11)='NOAA-19'
+      CNOAA(12)='NOAA-20'
+
+      CMETOP(1)='METOP-A'
+      CMETOP(2)='METOP-B'
+      CMETOP(3)='METOP-C'
+
+
+!---- GET INPUT FILE
+
+      LRECORD=.FALSE.
+      LAMSU = .FALSE.
+      NTOTF=0
+      NSOPT=0
+      NTOTARGS=IARGC()
+      IF ( NTOTARGS .LT. 2 ) CALL USAGE()
+ 
+      DO II=1,NTOTARGS
+           
+           CALL GETARG (II,YARG)
+
+           IF (YARG(1:1).EQ.'-') THEN
+               
+               IF (YARG(2:2).EQ.'i') THEN
+                  
+                  CALL GETARG (II+1,CNINPUT)
+                  LINP=.TRUE.
+               
+               ELSEIF (YARG(2:2).EQ.'s') THEN
+                      IF (YARG(3:3).EQ.'1') THEN
+                         NSOPT=1
+                      ELSEIF (YARG(3:3).EQ.'2') THEN
+                         NSOPT=2 
+                      ELSEIF (YARG(3:3).EQ.'3') THEN
+                         NSOPT=3
+                      ELSE
+                        WRITE(*,*) 'Not Valid option for writing ship reports'
+                        CALL USAGE()
+                      ENDIF
+               
+               ELSEIF (YARG(2:2).EQ.'r') THEN
+                    LRECORD=.TRUE.
+               ELSEIF (YARG(2:2).EQ.'a') THEN
+                    LAMSU=.TRUE.
+               ELSE
+                    WRITE(*,*) 'INVALID OPTION', YARG(2:2)
+                    CALL USAGE()
+               ENDIF
+
+            ELSE
+               IF(.NOT.LINP) THEN
+                    WRITE(*,*) 'MISSING INPUT FILE'
+                    CALL USAGE()
+               END IF
+            END IF 
+         
+         END DO
+
+
+         IF(NSOPT.GT.0) THEN 
+            LSHIP=.TRUE.
+         ELSE
+            LSHIP=.FALSE.
+         ENDIF
+       
+!---- PRINT INPUT/OUTPUT FILES
+
+      WRITE(*,*) ' '
+      WRITE(*,*) ' PROGRAM SHUFFLEBUFR '
+      WRITE(*,*) ' '
+      WRITE(*,*) '----------------------------'
+      WRITE(*,*) 'INPUT'
+      WRITE(*,*) trim(CNINPUT)
+      WRITE(*,*) ' '
+
+!---- DEFINE AND OPEN OUTPUT FILES
+!---- NTOTF is the actual number of output files
+
+      NTOTF=19  
+      COUTFILE(1)='synop'
+      COUTFILE(2)='pilo'
+      COUTFILE(3)='temp'
+      COUTFILE(4)='buoy'
+      COUTFILE(5)='airep'
+      COUTFILE(6)='amdar'
+      COUTFILE(7)='acars'
+      COUTFILE(8)='europ'
+      COUTFILE(9)='temps'
+      COUTFILE(10)='tempo'
+      COUTFILE(11)='sato2'
+      COUTFILE(12)='sato3'
+      COUTFILE(13)='sato4'
+      COUTFILE(14)='sato5'
+      COUTFILE(15)='sato6'
+      COUTFILE(16)='sato7'
+      COUTFILE(17)='amsua'
+      COUTFILE(18)='amsub'
+      COUTFILE(19)='iasi'
+
+    IF(LSHIP) THEN
+      IF (NSOPT.EQ.3) THEN
+         NTOTF=NTOTF+1
+         KSHIP=NTOTF
+         COUTFILE(KSHIP)='ship'  
+      ELSE IF (NSOPT.EQ.1) THEN
+         KSHIP=1
+      ELSE IF (NSOPT.EQ.2) THEN
+         KSHIP=4
+      END IF
+    END IF
+
+      DO II=1,NTOTF
+
+       CALL PBOPEN(IUNIT2(II),COUTFILE(II),'w',IRET)
+       IF( IRET.NE.0 ) THEN
+        WRITE(*,*) 'Problem opening output file no ', II ,', IRET = ',&
+      &  IRET
+        STOP 'Pbopen Error'
+       ENDIF
+      
+      END DO
+
+
+!---- OPEN FILE FOR READING
+
+      INQUIRE(file=CNINPUT,EXIST=LEXIST)
+      IF(LEXIST) THEN
+       CALL PBOPEN(IUNIT1,CNINPUT,'r',IRET)
+       IF( IRET.NE.0 ) THEN
+        WRITE(*,*) 'Problem opening input file, IRET = ', IRET
+        CALL USAGE()
+       ENDIF
+      ELSE
+       WRITE(*,*) 'FILE ', trim(CNINPUT), 'NOT FOUND!'
+       CALL USAGE()
+      END IF
+
+
+!---- READ AND WRITE, FOR EVERY INPUT BUFR
+
+  NMESSIN=0
+  NMESSOUT=0
+
+       DO 
+        CALL PBBUFR(IUNIT1, IBUFF, IBFLEN, ILEN, IRET)
+
+        IF( IRET.EQ.-1 ) THEN
+          WRITE (*,*) 'End-of-file on input', II
+          EXIT
+        ELSEIF ( IRET.EQ.0) THEN
+          SKIPTHISMES=.FALSE.
+          NMESSIN=NMESSIN+1
+        ELSE   
+          WRITE (*,*) 'PBBUFR returned', IRET, ' while reading'
+          IF( IRET.EQ.-2 ) WRITE (*,*) 'File reading problem'
+          IF( IRET.EQ.-3 ) WRITE (*,*) 'Input array too small'
+          SKIPTHISMES=.TRUE.
+        ENDIF
+
+        IF (.NOT. SKIPTHISMES ) THEN
+
+         CALL BUS012(ILEN,IBUFF,KSUP,KSEC0,KSEC1,KSEC2,IRET)
+         IF( IRET.NE.0) THEN 
+           SKIPTHISMES=.TRUE.
+         ELSE
+    
+         NSUBTYPE=KSEC1(7)
+
+!--- HERE INFORMATION ABOUT OBS SUBTYPE IS COLLECETD
+!    AND USED TO ADDRESS THE MESSAGE TO THE RIGHT 
+!    OUTPUT FILE
+
+         SELECT CASE (NSUBTYPE)
+         
+           CASE(1)   !--- SYNOP LAND
+           
+            NSYNLAND=NSYNLAND+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(2)   !--- SYNOP RECORD
+           
+           IF(LRECORD) THEN
+            NSYNREC=NSYNREC+1
+            NSYN=NSYN+1
+            KTYPE=1  
+           ELSE 
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+
+           CASE(3)   !--- SYNOP AUTO
+           
+            NSYNAUTO=NSYNAUTO+1
+            NSYN=NSYN+1
+            KTYPE=1
+
+           CASE(4)   !--- SYNOP AUTO RECORD
+           
+           IF(LRECORD) THEN
+            NSYNAUREC=NSYNAUREC+1
+            NSYN=NSYN+1
+            KTYPE=1
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+
+           CASE(91)   !--- PILOT LAND
+           
+            NPILAND=NPILAND+1
+            NPIL=NPIL+1
+            KTYPE=2
+
+           CASE(92)   !--- PILOT SHIP - useless ;-) 
+           
+            NPISHIP=NPISHIP+1
+            NPIL=NPIL+1
+            KTYPE=2
+
+           CASE(96)   !--- EUROPROFILER
+
+            NEUROP=NEUROP+1
+            NPIL=NPIL+1
+            KTYPE=8
+ 
+           CASE(101)   !--- TEMP LAND
+           
+            NTELAND=NTELAND+1
+            NTEM=NTEM+1
+            KTYPE=3
+
+           CASE(102)   !--- TEMP SHIP
+           
+            NTESHIP=NTESHIP+1
+            NTEM=NTEM+1
+            KTYPE=9
+
+           CASE(103)   !--- TEMP DROP
+           
+            NTEDROP=NTEDROP+1
+            NTEM=NTEM+1
+            KTYPE=10
+
+            CASE(106)   !--- TEMP MOBILE
+           
+            NTEMOBI=NTEMOBI+1
+            NTEM=NTEM+1
+            KTYPE=10
+
+            CASE(142)   !--- AIREP
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NAIR=NAIR+1
+            KTYPE=5
+
+            CASE(144)   !--- AMDAR
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NAMD=NAMD+1
+            KTYPE=6
+
+            CASE(145)   !--- ACAR
+
+            NAIRCRAFT=NAIRCRAFT+1
+            NACAR=NACAR + 1
+            KTYPE=7
+
+ 
+            CASE(9)     !--- SYNOP SHIP ABBREV.
+             
+           IF (LSHIP) THEN
+            NSA=NSA+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+
+
+            CASE(11)    !--- SYNOP SHIP
+
+           IF (LSHIP) THEN
+            NSS=NSS+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(12)    !--- SYNOP SHIP RECORD
+
+           IF (LSHIP.AND.LRECORD) THEN
+            NSR=NSR+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(13)    !--- SYNOP AUTO SHIP
+
+           IF (LSHIP) THEN
+            NAS=NAS+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(14)    !--- SYNOP SHIP AUTO RECORD
+
+           IF (LSHIP.AND.LRECORD) THEN
+            NSAR=NSAR+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(19)    !--- SYNOP SHIP REDUCED
+
+           IF (LSHIP) THEN
+            NSSR=NSSR+1
+            NSHIP=NSHIP+1
+            KTYPE=KSHIP
+           ELSE
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+           END IF
+ 
+            CASE(21)    !--- DRIBU SURFACE
+
+            NDRIBU=NDRIBU+1
+            KTYPE=4
+
+            CASE(82)    !--- SATOB2
+
+            NSATOB=NSATOB+1
+            NSATO2=NSATO2+1
+            KTYPE=11
+ 
+            CASE(83)    !--- SATOB3
+
+            NSATOB=NSATOB+1
+            NSATO3=NSATO3+1
+            KTYPE=12
+ 
+            CASE(84)    !--- SATOB4
+
+            NSATOB=NSATOB+1
+            NSATO4=NSATO4+1
+            KTYPE=13
+ 
+            CASE(85)    !--- SATOB5
+
+            NSATOB=NSATOB+1
+            NSATO5=NSATO5+1
+            KTYPE=14
+ 
+            CASE(86)    !--- High resolution winds
+
+            NSATOB=NSATOB+1
+            NSATO6=NSATO6+1
+            KTYPE=15
+ 
+            CASE(87)    !--- High density unified format satwind
+
+            NSATOB=NSATOB+1
+            NSATO7=NSATO7+1
+            KTYPE=16
+
+            CASE(55)	!--- ATOVS data
+
+	    NATOVS=NATOVS+1
+
+	    IF (.NOT.LAMSU) THEN
+		NOTHER = NOTHER + 1
+            	SKIPTHISMES=.TRUE.
+	    ELSE
+                KEL=JWORK/KSUP(6)
+		IF (KEL > KELEM) KEL=KELEM
+ 		CALL BUFREX(ILEN,IBUFF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
+     &                  KEL,CNAMES,CUNITS,JWORK,VALUES,CVALS,IRET)
+         	IF( IRET.NE.0 ) THEN
+               	   WRITE(*,*)'WARNING: ERROR IN BUFREX IERR=',IRET
+                   SKIPTHISMES=.TRUE.
+                END IF
+
+		IF (.NOT. SKIPTHISMES) THEN
+            	   CALL BUSEL(NTDLEN,NTDLST,NTDEXL,NTDEXP,IRET)
+                   IF( IRET.NE.0 ) THEN
+               		WRITE(*,*)'WARNING: ERROR IN BUSEL IERR=',IRET
+               		SKIPTHISMES = .TRUE.
+                   END IF
+                END IF
+
+                IF (.NOT. SKIPTHISMES) THEN
+
+		    ISENSOR = 15
+		    ISATID  = 1023
+                    DO JJ=1,21
+                       IF( VALUES(JJ).LT.1.E+38 ) THEN
+                          IF( NTDEXP(JJ).EQ.2048) ISENSOR=NINT(VALUES(JJ))
+                          IF( NTDEXP(JJ).EQ.1007) ISATID =NINT(VALUES(JJ))
+                       END IF
+                    END DO
+
+		END IF
+
+		IF (ISENSOR .eq. 3 ) THEN 			! AMSU-A
+			KTYPE=17	
+			NAMSUA=NAMSUA+1
+		ELSEIF (ISENSOR .eq. 4 ) THEN			! AMSU-B
+			KTYPE=18	
+			NAMSUB=NAMSUB+1
+		ELSEIF (ISENSOR .eq. 11 .and. ISATID .ge. 3 & 	! METOP-MHS
+		& .and. ISATID .le.10 ) THEN
+			KTYPE=18	
+			NMHS=NMHS+1
+		ELSE				! SKIP
+			NATOTHER=NATOTHER+1
+            	        SKIPTHISMES=.TRUE.
+		END IF
+
+!		IF (	(ISATID .ne.200) .and. &	! NOAA-8
+		IF ( 	(ISATID .ne. 3 ) .and. &	! METOP-A
+		& 	(ISATID .ne. 4 ) .and. &	! METOP-B
+		& 	(ISATID .ne. 5 ) .and. &	! METOP-C
+		& 	(ISATID .ne.200) .and. &	! NOAA-8
+		& 	(ISATID .ne.201) .and. &        ! NOAA-9
+		& 	(ISATID .ne.202) .and. &        ! NOAA-10
+		& 	(ISATID .ne.203) .and. &        ! NOAA-11
+		& 	(ISATID .ne.204) .and. &        ! NOAA-12
+		& 	(ISATID .ne.205) .and. &        ! NOAA-14
+		& 	(ISATID .ne.206) .and. &        ! NOAA-15
+		& 	(ISATID .ne.207) .and. &        ! NOAA-16
+		& 	(ISATID .ne.208) .and. &        ! NOAA-17
+		& 	(ISATID .ne.209) .and. &        ! NOAA-18
+		& 	(ISATID .ne.210) ) then		! NOAA-19 (?)
+	   		INAQUA = INAQUA + 1
+			SKIPTHISMES=.TRUE.
+		ELSE
+			IF (ISATID .ge. 200) THEN
+				INOAA=(	ISATID - 200) + 1
+				NOAA_COUNT(INOAA) = NOAA_COUNT(INOAA) + 1
+			ELSE
+				IMETOP=( ISATID - 4 ) + 1
+				METOP_COUNT(IMETOP) = METOP_COUNT(IMETOP) + 1
+			END IF
+		END IF
+
+
+            END IF
+
+           CASE(240)    !--- IASI
+
+            NIASI=NIASI+1
+            KTYPE=19
+
+ 
+           CASE DEFAULT !--- OTHER TYPES
+ 
+            NOTHER = NOTHER + 1
+            SKIPTHISMES=.TRUE.
+
+
+       END SELECT
+       
+       END IF
+
+      END IF
+
+         IF (.NOT. SKIPTHISMES) THEN
+
+         CALL PBWRITE(IUNIT2(KTYPE),IBUFF,ILEN,IRET)
+
+         IF( IRET.LT.0 ) THEN
+          WRITE (*,*) 'Error writing to file'
+          STOP 'PBWRITE ERROR'
+         ELSE
+          NMESSOUT=NMESSOUT+1
+         ENDIF
+
+         IF( IRET.LT.ILEN ) THEN
+          WRITE (*,*) 'Error writing to file'
+          WRITE (*,*) 'Only ',IRET,' bytes written out of ',ILEN
+         ENDIF
+
+        ENDIF
+ 
+       END DO
+
+      CALL PBCLOSE(IUNIT1,IRET)
+      IF( IRET.NE.0 ) WRITE (*,*) 'Close of input file failed'
+
+     DO II=1,NTOTF
+      CALL PBCLOSE(IUNIT2(II),IRET)
+      IF( IRET.NE.0 ) WRITE (*,*) 'Close of output file failed'
+     END DO
+
+     NBUOY=NDRIBU
+
+    IF(LSHIP) THEN
+      IF (NSOPT.EQ.1) THEN
+         NSYN=NSYN+NSHIP
+      ELSE IF (NSOPT.EQ.2) THEN
+         NBUOY=NBUOY+NSHIP
+      END IF
+    END IF
+
+
+
+!----- PRINT REPORTS
+
+      WRITE(*,*) ' '
+      WRITE(*,*) ' '
+      WRITE(*,*) '=================================================='
+      WRITE(*,*) ' '
+      WRITE(*,*) 'SYNOP: ', NSYN, ' reports:'
+      WRITE(*,*) '      SYNOP LAND              :',  NSYNLAND
+      WRITE(*,*) '      SYNOP AUTO LAND         :',  NSYNAUTO
+  IF(LRECORD) THEN
+      WRITE(*,*) '      SYNOP LAND RECORD       :',  NSYNREC
+      WRITE(*,*) '      SYNOP AUTO LAND RECORD  :',  NSYNAUREC
+  END IF
+  IF (LSHIP.AND.NSOPT.EQ.1) THEN
+      WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
+      WRITE(*,*) '      SYNOP SHIP              :',  NSS
+      WRITE(*,*) '      SYNOP AUTO SHIP         :',  NAS
+      WRITE(*,*) '      SYNOP SHIP REDUCED      :',  NSSR
+    IF(LRECORD) THEN
+      WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
+      WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
+    END IF
+  END IF
+
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'TEMP : ', NTEM, ' reports:'
+      WRITE(*,*) '      TEMP LAND               :',  NTELAND
+      WRITE(*,*) '      TEMP SHIP               :',  NTESHIP
+      WRITE(*,*) '      TEMP DROP               :',  NTEDROP
+      WRITE(*,*) '      TEMP MOBILE             :',  NTEMOBI
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'PILOT: ', NPIL, ' reports:'
+      WRITE(*,*) '      PILOT LAND              :',  NPILAND
+      WRITE(*,*) '      PILOT SHIP              :',  NPISHIP
+      WRITE(*,*) '      EUROPROFILER            :',  NEUROP
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'AIRCR: ', NAIRCRAFT, ' reports:'
+      WRITE(*,*) '      AIREP                   :',  NAIR
+      WRITE(*,*) '      AMDAR                   :',  NAMD
+      WRITE(*,*) '      ACAR                    :',  NACAR
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'SATOB: ', NSATOB   , ' reports:'
+      WRITE(*,*) '      SATOB sec.2             :',  NSATO2
+      WRITE(*,*) '      SATOB sec.3             :',  NSATO3
+      WRITE(*,*) '      SATOB sec.4             :',  NSATO4
+      WRITE(*,*) '      SATOB sec.5             :',  NSATO5
+      WRITE(*,*) '      HIGH RES. WIND          :',  NSATO6
+      WRITE(*,*) '      HIGH DENS. UNIF. SATWIND:',  NSATO7
+      WRITE(*,*) ' '
+  IF (LAMSU) THEN
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'ATOVS: ', NATOVS   , ' reports:'
+      WRITE(*,*) '      AMSU-A                  :',  NAMSUA
+      WRITE(*,*) '      AMSU-B                  :',  NAMSUB
+      WRITE(*,*) '      MHS                     :',  NMHS
+      WRITE(*,*) '      UNSUPPORTED SENSORS     :',  NATOTHER
+      WRITE(*,*) ' '
+      WRITE(*,*) '      ** Satellites inventory ** '    
+
+	DO II=1,MAX_NOAA
+		IF (NOAA_COUNT(II) .gt. 0) &
+	& WRITE(*,*) '      ',CNOAA(II),'                 :', NOAA_COUNT(II)
+	END DO
+
+	DO II=1,MAX_METOP	
+		IF (METOP_COUNT(II) .gt. 0) &
+	& WRITE(*,*) '      ',CMETOP(II),'                 :', METOP_COUNT(II)
+
+	END DO
+
+      WRITE(*,*) '      UNSUPPORTED SATELLITES  :',  INAQUA
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'IASI : ', NIASI, ' reports:'
+
+      WRITE(*,*) ' '
+  END IF
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'BUOY : ', NBUOY, ' reports:'
+      WRITE(*,*) '      DRIBU SURFACE           :',  NDRIBU
+  IF (LSHIP.AND.NSOPT.EQ.2) THEN
+      WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
+      WRITE(*,*) '      SYNOP SHIP              :',  NSS
+      WRITE(*,*) '      SYNOP AUTO SHIP         :',  NAS
+      WRITE(*,*) '      SYNOP SHIP REDUCED      :',  NSSR
+    IF(LRECORD) THEN
+      WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
+      WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
+    END IF
+  END IF
+
+  IF (LSHIP.AND.NSOPT.EQ.3) THEN
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'SHIP : ', NSHIP, ' reports:'
+      WRITE(*,*) '      SYNOP SHIP ABBREVIATED  :',  NSA
+      WRITE(*,*) '      SYNOP SHIP              :',  NSS
+      WRITE(*,*) '      SYNOP AUTO SHIP         :',  NAS
+      WRITE(*,*) '      SYNOP SHIP REDUCED      :',  NSSR
+    IF(LRECORD) THEN
+      WRITE(*,*) '      SYNOP RECORD SHIP       :',  NSR
+      WRITE(*,*) '      SYNOP AUTO RECORD SHIP  :',  NSAR
+    END IF
+  END IF
+
+      WRITE(*,*) ' '
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'OTHERS TYPES, NOT EXTRACTED: ', NOTHER 
+      WRITE(*,*) ' '
+      WRITE(*,*) '=================================================='
+      WRITE(*,*) ' '
+      WRITE(*,*) 'TOT REPORTS READ   ' , NMESSIN
+      WRITE(*,*) 'TOT REPORTS WRITTEN' , NMESSOUT
+      WRITE(*,*) ' '
+
+       STOP
+   
+ END PROGRAM SHUFFLEBUFR
+
+!===================================================================
+
+ SUBROUTINE USAGE()
+
+     WRITE(*,*) ' '
+     WRITE(*,*) '   PROGRAM SHUFFLEBUFR'
+     WRITE(*,*) '   Split and shuffle BUFR file into &
+   & specific BUFR files for OULAN'
+     WRITE(*,*) ' '
+     WRITE(*,*) '   Usage: SHUFFLEBUFR -i <bufr_file> [-s1|-s2|-s3]  [-a] [-r]'
+     WRITE(*,*) ' '
+     WRITE(*,*) '          -s1 : Synop ship will be extracted in <synop>'
+     WRITE(*,*) '          -s2 : Synop ship will be extracted in <buoy>'
+     WRITE(*,*) '          -s3 : Synop ship will be extracted in <ship>'
+     WRITE(*,*) ' '
+     WRITE(*,*) '          Nota Bene: If -s1,-s2 or -s3 are not specified'
+     WRITE(*,*) '                     synop_ship will not be extracted'
+     WRITE(*,*) ' '
+     WRITE(*,*) '          -a  : Extracts ATOVS in files \'amsua\' and \'amsub\''
+     WRITE(*,*) ' '
+     WRITE(*,*) '          -r  : Extracts also record messages (synop)'
+     WRITE(*,*) ' '
+
+     STOP
+ END SUBROUTINE USAGE

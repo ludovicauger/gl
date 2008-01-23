@@ -1,0 +1,693 @@
+      SUBROUTINE EXT_SYNOP_BUFR(LAT_S,LON_S,CSTNR_S,ITYPE_S,&
+                 &       IGEO_S,HEIGHT_S,PP_S,PS_S,TT_S,TD_S,&
+                 &       DD_S,FF_S,NN_S,RR_S,ITOTNUM,IDATE,&
+                 &       CSYNOP_BUFR,IERROR,CLDATE,&
+                 &       ZLATN,ZLATS,ZLONW,ZLONE)
+
+!
+!     EXT_SYNOP_BUFR
+!
+!     Extraction of SYNOP DATA in BUFR FORMAT
+!
+!     Called by: EXT_LAM_SYNOP
+!
+!     Externals: 
+!
+!	PBOPEN
+!	PBBUFR
+!	PBCLOSE
+!	BUS012
+! 	BUFREX
+! 	BUSEL
+! 	BUPRS0
+! 	BUPRS1
+! 	BUPRS3
+! 	BUPRT
+!
+!      Environment:
+!	     
+!
+!      Author: Andrea Storto, Jan 2007
+!
+!      Modifications:
+!      -------------------------------------------------
+!      Andrea Storto, May 2007 - Use of global variables
+!                                Support for ship
+!       
+!
+
+      IMPLICIT NONE
+
+! INPUT AND OUTPUT PARAMETERS
+
+      INTEGER, PARAMETER :: N_DIM_S=20000
+
+      INTEGER :: IDATE(N_DIM_S,6)
+
+      INTEGER :: STNR_S,N_TOT_MESS,IGEO_S(N_DIM_S),ITYPE_S(N_DIM_S)
+
+      REAL :: NN_S(N_DIM_S),DD_S(N_DIM_S),FF_S(N_DIM_S),&
+      &       TT_S(N_DIM_S),TD_S(N_DIM_S),PP_S(N_DIM_S),&
+      &       PS_S(N_DIM_S),RR_S(N_DIM_S),LAT_S(N_DIM_S),&
+      &       LON_S(N_DIM_S),HEIGHT_S(N_DIM_S)
+      CHARACTER(len=5) :: CSTNR_S(N_DIM_S),CSTNR
+
+      INTEGER :: IERROR, ITOTNUM
+      CHARACTER(len=5) :: CSYNOP_BUFR
+
+
+!-----------------------------------------------------------------------
+
+! LOCAL DECLARATIONS
+
+      INTEGER :: YEAR,MONTH,DAY,HOUR
+      CHARACTER(len=10) :: CLDATE
+
+      INTEGER :: STNR,NBSYNOP,N_MESS,NBSHIP,NSUBMESS(19),NOK(19)
+
+      CHARACTER(len=1) :: CMODE
+
+      INTEGER :: IPOINT,II,IZALT
+
+      LOGICAL :: LREADNEXT,LVERBOSE
+
+      INTEGER,PARAMETER :: IDIM=200000
+      INTEGER :: IDIMC,ILEN
+      INTEGER :: IBUF(IDIM)
+
+      INTEGER :: JSUP,JSEC0,JSEC1,JSEC2,JSEC3,JSEC4
+      PARAMETER (JSUP=9,JSEC0=3,JSEC1=40,JSEC2=64,JSEC3=4,JSEC4=2)
+      INTEGER ::  KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC2(JSEC2),&
+      &           KSEC3(JSEC3),KSEC4(JSEC4)
+      INTEGER,PARAMETER :: KELEM=80000
+      CHARACTER(len=24) :: CUNITS(KELEM)
+      INTEGER,PARAMETER :: KVALS=80000
+      CHARACTER(len=80) ::  CVALS(KVALS)
+
+!--- BUFR VALUES ARE 8-BITS REAL
+      REAL*8 :: VALUES(KVALS)
+      REAL*8 :: NTOTAL,DD,FF,TT,TD,PP,PS,RR,FI,PRES,NTYPE
+!--- 
+     
+      CHARACTER(len=64) :: CNAMES(KELEM)
+
+      INTEGER :: IQCFIS
+      INTEGER,PARAMETER :: JPELEM=20000
+      INTEGER :: NTDLST(JPELEM),NTDLEN,NTDEXP(JPELEM),NTDEXL
+      LOGICAL :: LACTSYN,L3DVAR
+
+      INTEGER :: I_BL,I_NR,IJK
+
+      LOGICAL :: SKIPTHIS
+      INTEGER :: NSKIPPED(10)
+
+      INTEGER :: J,J_STN,J_L,IERR,JLEV,NLEV_OBS
+      INTEGER :: IZTYPE
+
+      LOGICAL :: LSYNOP,LTEMP,FOUND_ANY,LBUFRVERBOSE,LSHIP
+
+      REAL :: ZALAT,ZALON,ZHEIGHT
+
+      INTEGER :: AYEAR,AMONTH,ADAY,AHOUR,AMIN
+ 
+      INTEGER :: NULOUT
+      LOGICAL :: LIERR,LDEBUG
+ 
+      REAL :: ZVERR
+      INTEGER :: IVERR
+      INTEGER :: NCONFIG 
+
+      REAL :: ZALTLIMIT
+
+      INTEGER :: NULVERBOSE
+      CHARACTER(LEN=5) :: clatlon
+      LOGICAL :: LDOMAINCHECK
+      REAL :: ZLATS,ZLATN, ZLONW, ZLONE
+
+      INTEGER :: NREC
+      CHARACTER(len=6) :: YARG1,YARG2
+
+!--------------------------------------------------------------------------
+
+! INITIALIZE CONSTANTS
+
+#ifdef  LITTLE_ENDIAN
+     IDIMC = 4*IDIM
+#else
+     IDIMC = 8*IDIM
+#endif
+
+      NULOUT=6
+
+
+      J_STN   = 0
+      NBSYNOP = 0
+      NBSHIP = 0
+      N_MESS  = 0
+      
+      NSUBMESS = 0
+      NOK=0
+      NSKIPPED=0
+     
+      ZALTLIMIT=1.0E+06
+    
+
+      ZVERR=999999.0
+      IVERR=INT(ZVERR)
+
+      CALL GETENV('LBUFRDEBUGSYNOP',YARG1)
+      LDEBUG = ( YARG1  == '1' )
+
+      CALL GETENV('DEBUGMESS',YARG2)
+      READ(YARG2,*) NREC
+
+      LVERBOSE=.FALSE.
+      
+      NULVERBOSE=28
+      IF (LVERBOSE) OPEN(NULVERBOSE,file='VERBOSE.OUT')
+
+
+      LDOMAINCHECK = .TRUE.
+
+        WRITE(NULOUT,*) '#---------------------------------------------#'
+        WRITE(NULOUT,*) 'DOMAIN CHECK FOR ',CSYNOP_BUFR
+        WRITE(NULOUT,*) 'MINLAT: ', ZLATS,'MAXLAT: ',ZLATN
+        WRITE(NULOUT,*) 'MINLON: ', ZLONW,'MAXLON: ',ZLONE
+        WRITE(NULOUT,*) '#---------------------------------------------#'
+
+        IF ( (ZLATN-ZLATS .LT. 0.0 ) .OR. (ZLONE - ZLONW .LT. 0.0) .OR. &
+        &  (ZLATN.GT.90.) .OR. (ZLATS.LT.-90.) .OR. &
+        &  (ZLONW.LT.-180.) .OR. (ZLONE .GT. 180.) ) THEN
+
+               WRITE(NULOUT,*) 'DOMAIN CHECK SKIPPED: NOT VALID PARAMETERS'
+               LDOMAINCHECK = .FALSE.
+
+        END IF
+
+      IF ( LEN(trim(CLDATE)).LT.10 ) THEN
+         STOP 'SYNOPTIC_DATE not set'
+      END IF
+      READ(CLDATE,'(I4)') YEAR
+      READ(CLDATE,'(4X,I2)') MONTH
+      READ(CLDATE,'(6X,I2)') DAY
+      READ(CLDATE,'(8X,I2)') HOUR
+      
+      WRITE(NULOUT,*) 'READING SYNOP BUFR FILE FOR DATE:'
+      WRITE(NULOUT,'(X,A,I4,A,I2.2,A,I2.2,A,I2.2)') &
+    & 'YEAR: ', YEAR, ' - MONTH: ',&
+    & MONTH, ' - DAY: ',DAY, ' - HOUR: ',HOUR
+
+      IF ( (YEAR.EQ.0).OR.(MONTH.EQ.0).OR.(DAY.EQ.0) ) THEN
+         STOP 'SYNOPTIC_DATE not valid'
+      END IF
+
+DO IJK=1,N_DIM_S
+      IDATE(IJK,1) = YEAR
+      IDATE(IJK,2) = MONTH
+      IDATE(IJK,3) = DAY
+      IDATE(IJK,4) = HOUR
+      IDATE(IJK,5) = 0
+      IDATE(IJK,6) = 0
+END DO
+
+!--------------------------------------------------------------------------
+
+! OPEN THE BUFR FILE
+
+      INQUIRE(file=CSYNOP_BUFR,EXIST=LIERR)
+      IF (.NOT.LIERR) THEN
+          WRITE(NULOUT,'(3A)') 'BUFR INPUT', CSYNOP_BUFR, 'NOT FOUND'
+          STOP 'BUFR INPUT FILE NOT FOUND' 
+      END IF
+
+      IF (  trim(CSYNOP_BUFR) .eq. 'synop') then
+         NCONFIG=1
+      ELSE IF ( trim(CSYNOP_BUFR) .eq. 'ship') then
+         NCONFIG=2
+      ELSE
+         WRITE(NULOUT,*) 'NCONFIG: ',NCONFIG
+         STOP 'ERROR IN EXT_SYNOP_BUFR: NCONFIG'
+      ENDIF
+         
+         
+      CMODE = 'R'
+
+      WRITE(NULOUT,*)'OPEN:',CSYNOP_BUFR
+
+      CALL PBOPEN(IPOINT,CSYNOP_BUFR,CMODE,IERR)
+      IF( IERR.NE.0 ) THEN
+         WRITE(NULOUT,*) 'PBOPEN ERROR IERR=',IERR
+         STOP 'PBOPEN ERROR'
+      END IF
+
+!-------------------------------------------------------------------------
+
+! START LOOP OVER ALL BUFR FILE RECORDS
+
+      LREADNEXT = .TRUE.
+
+      DO WHILE ( LREADNEXT )
+
+!------------------------------------------------------------------------
+
+! READ BUFR RECORD, RETURN IF END OF FILE OR READING ERROR
+
+         LSYNOP = .FALSE.
+         LSHIP = .FALSE.
+
+         CALL PBBUFR(IPOINT,IBUF,IDIMC,ILEN,IERR)
+
+#ifdef LITTLE_ENDIAN
+        CALL SWAB(IBUF,ILEN)
+#endif
+
+         IF( IERR.EQ.-1 ) THEN
+            CALL PBCLOSE(IPOINT,IERR)
+            IF( IERR.NE.0 ) THEN
+               WRITE(NULOUT,*)' ERROR IN PBCLOSE IERR=',IERR
+               STOP 'PBCLOSE ERROR'
+            END IF
+
+            ITOTNUM = J_STN
+            CALL SYNOP_REPORT(N_MESS,NBSYNOP,NBSHIP,ITOTNUM,NSKIPPED,&
+          & NSUBMESS,NOK,NULOUT,CSYNOP_BUFR,NCONFIG)
+            RETURN
+
+         ELSE IF( IERR.NE.0 ) THEN
+            WRITE(NULOUT,*)' ERROR IN PBBUFR IERR=',IERR
+            IERROR = -1
+            RETURN
+         END IF
+            
+            N_MESS=N_MESS + 1
+
+! print verbose output for message number 2 and 200
+           LBUFRVERBOSE = (N_MESS == NREC .AND. LDEBUG )  
+
+!--------------------------------------------------------------------------
+
+! DECODE BUFR SECTION 0-2 AND CHECK OBSERVATION TYPE
+
+         CALL BUS012(ILEN,IBUF,KSUP,KSEC0,KSEC1,KSEC2,IERR)
+
+         SKIPTHIS = .FALSE.
+
+         IF( IERR.NE.0 ) THEN
+            WRITE(NULOUT,*)' ERROR IN BUS012 IERR=',IERR
+            SKIPTHIS = .TRUE.
+            NSKIPPED(1) = NSKIPPED(1) + 1
+         ELSE IF( KSEC1(6).EQ.0 ) THEN
+            LSYNOP = .TRUE.
+
+            IF ( KSEC1(7) .NE. 1 .AND. KSEC1(7) .NE. 3) THEN
+               LSYNOP=.FALSE.
+            ELSE
+               NBSYNOP = NBSYNOP + 1
+            ENDIF
+
+         ELSE IF( KSEC1(6).EQ.1 ) THEN
+            LSHIP=.TRUE.
+
+            IF ( (KSEC1(7) .NE. 9) .AND. (KSEC1(7) .NE. 11) .AND. &
+               & (KSEC1(7) .NE. 13) .AND. (KSEC1(7) .NE. 19) ) THEN       
+               LSHIP =.FALSE.
+            ELSE
+               NBSHIP=NBSHIP+1
+            ENDIF
+
+        END IF
+
+
+
+! CHECK IF SYNOP/SHIP
+
+         IF (.NOT.LSYNOP .AND. NCONFIG .EQ. 1) THEN
+           SKIPTHIS = .TRUE.
+           NSKIPPED(2) = NSKIPPED(2) + 1
+         END IF
+
+         IF (.NOT.LSHIP .AND. NCONFIG .EQ. 2) THEN
+           SKIPTHIS = .TRUE.
+           NSKIPPED(2) = NSKIPPED(2) + 1
+         END  IF
+
+         IF( .NOT.SKIPTHIS ) NSUBMESS(KSEC1(7))= NSUBMESS(KSEC1(7))+1
+
+!--------------------------------------------------------------------------
+
+! DECODE COMPLETE BUFR REPORT
+
+         IF( .NOT.SKIPTHIS ) THEN
+     
+            CALL BUFREX(ILEN,IBUF,KSUP,KSEC0,KSEC1,KSEC2,KSEC3,KSEC4,&
+     &                  KELEM,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+            IF( IERR.NE.0 ) THEN
+               WRITE(NULOUT,*)' ERROR IN BUFREX IERR=',IERR
+               SKIPTHIS = .TRUE.
+               NSKIPPED(3) = NSKIPPED(3) + 1
+            END IF
+
+         END IF
+!-------------------------------------------------------------------------
+
+! CREATE EXPANDED DESCRIPTORS LIST
+
+         IF( .NOT.SKIPTHIS ) THEN
+
+            CALL BUSEL(NTDLEN,NTDLST,NTDEXL,NTDEXP,IERR)
+            IF( IERR.NE.0 ) THEN
+               WRITE(NULOUT,*)' ERROR IN BUSEL IERR=',IERR
+               SKIPTHIS = .TRUE.
+               NSKIPPED(4) = NSKIPPED(4) + 1
+            END IF
+
+         END IF
+
+!-------------------------------------------------------------------------
+
+! VERBOSE_OUTPUT
+ 
+             IF (LVERBOSE) THEN
+               WRITE(NULVERBOSE,'(A,I4,A,I1,A,5I4,A,2F7.2)')'WMO:',&
+               & 1000*nint(VALUES(1))+nint(VALUES(2)),&
+               & 'TYPE:',nint(VALUES(3)),'DATE:',nint(VALUES(4:8)),&
+               & 'LAT,LON:',VALUES(9:10)
+             END IF
+
+             IF(LBUFRVERBOSE) THEN
+               CALL BUPRS0(KSEC0)
+               CALL BUPRS1(KSEC1)
+               CALL BUPRS3(KSEC3,NTDLEN,NTDLST,NTDEXL,NTDEXP,KELEM,CNAMES)
+               CALL BUPRT(0,1,1000000,KELEM,CNAMES,CUNITS,CVALS,&
+               & KVALS,VALUES,KSUP,KSEC1,IERR)
+                  WRITE(NULOUT,*) '---------------------------'
+               DO II=1,13
+                  WRITE(NULOUT,'(A,I2.2,A,E12.6)') 'VALUES(',II,')=',VALUES(II)
+               END DO
+                  WRITE(NULOUT,*) '---------------------------'
+             ENDIF
+
+
+!--------------------------------------------------------------------------
+
+     IF (.NOT.SKIPTHIS) THEN
+         DO J=1,21
+
+              IF( VALUES(J).LT.1.E+38 ) THEN
+                          IF( NTDEXP(J).EQ.4001) AYEAR=NINT(VALUES(J))
+                          IF( NTDEXP(J).EQ.4002) AMONTH=NINT(VALUES(J))
+                          IF( NTDEXP(J).EQ.4003) ADAY=NINT(VALUES(J))
+                          IF( NTDEXP(J).EQ.4004) AHOUR=NINT(VALUES(J))
+                          IF( NTDEXP(J).EQ.4005) AMIN =NINT(VALUES(J))
+              END IF
+          END DO
+
+      END IF
+
+! CHECK HEIGHT VALUE
+
+     IF (.NOT.SKIPTHIS .AND. NCONFIG .EQ. 1) THEN
+            ZHEIGHT=VALUES(11)
+         IF ( ZHEIGHT > ZALTLIMIT ) THEN
+            SKIPTHIS = .TRUE.
+            NSKIPPED(6) = NSKIPPED(6) + 1
+         END IF
+     END IF
+
+     IF (.NOT.SKIPTHIS .AND. NCONFIG .EQ. 2) THEN
+          ZHEIGHT=0.0E+00
+     END IF
+
+!-------------------------------------------------------------------------
+
+! CHECK IF SYNOP REPORT FROM BUFR FEEDBACK 3DVAR FILE
+
+          IF( .NOT.SKIPTHIS ) THEN
+
+            DO J=12,KSUP(5)
+               IF( NTDEXP(J).EQ.235000 .AND.&
+     &             NTDEXP(J+1).EQ.001031       ) THEN
+                 SKIPTHIS=.TRUE.
+                 NSKIPPED(7) = NSKIPPED(7) + 1
+               END IF
+            ENDDO  
+          END IF
+
+!-------------------------------------------------------------------------
+
+! RUDE DOMAIN CHECK
+
+IF(LDOMAINCHECK) THEN
+     IF (.NOT.SKIPTHIS) THEN
+
+    !--- First, look for Coarse accuracy coordinates
+          DO J=1,21
+              IF( VALUES(J).LT.1.E+38 ) THEN
+                          IF( NTDEXP(J).EQ.5002) ZALAT=VALUES(J)
+                          IF( NTDEXP(J).EQ.6002) ZALON=VALUES(J)
+              END IF
+          END DO
+    !--- But we prefer High accuracy coordinates ;-)
+          DO J=1,21
+              IF( VALUES(J).LT.1.E+38 ) THEN
+                          IF( NTDEXP(J).EQ.5001) ZALAT=VALUES(J)
+                          IF( NTDEXP(J).EQ.6001) ZALON=VALUES(J)
+              END IF
+          END DO
+
+IF ( (ZALAT .LT. ZLATS) .OR. (ZALAT .GT.ZLATN) .OR. &
+  & (ZALON .LT. ZLONW) .OR. (ZALON .GT. ZLONE) ) THEN
+      SKIPTHIS=.TRUE.
+      NSKIPPED(8) = NSKIPPED(8) + 1
+      END IF
+     END IF
+END IF 
+
+
+!-------------------------------------------------------------------------
+
+! EXTRACT REPORTED VALUES FROM SYNOP REPORT
+
+	 IF( .NOT.SKIPTHIS ) THEN
+
+		NTOTAL=ZVERR ! TOTAL CLOUD COVER
+		DD=ZVERR     ! WIND DIRECTION AT 10 m
+		FF=ZVERR     ! WIND SPEED AT 10 m
+		TT=ZVERR     ! TEMP AT 2 m
+		TD=ZVERR     ! DEWPOINT TEMP AT 2m
+		PP=ZVERR     ! PRESSURE REDUCED MSL
+		PS=ZVERR     ! PRESSURE
+		RR=ZVERR     ! TOTAL PRECIP PAST 12H
+
+		FOUND_ANY = .FALSE.
+		DO J=12,KSUP(5)
+
+		   IF( VALUES(J).LT.1.E+38 ) THEN
+
+			  IF( NTDEXP(J).EQ.11011 ) THEN
+				 FOUND_ANY = .TRUE.
+				 DD = VALUES(J)
+			  ENDIF
+
+			  IF( NTDEXP(J).EQ.11012 ) THEN
+				 FOUND_ANY = .TRUE.
+				 FF = VALUES(J)
+			  ENDIF
+
+			  IF( NTDEXP(J).EQ.12004.AND.VALUES(J).GT.0.1E+00)THEN
+				 FOUND_ANY = .TRUE.
+				 TT = VALUES(J)
+			  ENDIF
+
+			  IF( NTDEXP(J).EQ.12006.AND.VALUES(J).GT.0.1E+00) THEN
+				 FOUND_ANY = .TRUE.
+				 TD = VALUES(J)
+			  ENDIF
+
+			  IF( NTDEXP(J).EQ.10051.AND.VALUES(J).GT.0.1E+00) THEN
+				 FOUND_ANY = .TRUE.
+				 PP = VALUES(J)/100.
+			  ENDIF
+
+			  IF( NTDEXP(J).EQ.10004.AND.VALUES(J).GT.0.1E+00) THEN
+				 FOUND_ANY = .TRUE.
+				 PS = VALUES(J)/100.
+			  ENDIF
+
+			  IF( NTDEXP(J).EQ.20010 ) THEN
+				 FOUND_ANY = .TRUE.
+				 NTOTAL = VALUES(J)
+			  ENDIF
+
+! For consistency, acc.rain past 12 hours is keeped...
+! By the way standard BUFR-SYNOP contain acc.rain past 24 hours
+
+			  IF( NTDEXP(J).EQ.13022 ) THEN
+				 FOUND_ANY = .TRUE.
+				 RR = VALUES(J)
+			  END IF
+
+		   END IF
+
+		END DO
+
+            IF ( FOUND_ANY ) THEN
+                
+                J_STN=J_STN+1
+                NOK(KSEC1(7))=NOK(KSEC1(7))+1
+                 
+                 IDATE(J_STN,1) = AYEAR
+                 IDATE(J_STN,2) = AMONTH
+                 IDATE(J_STN,3) = ADAY
+                 IDATE(J_STN,4) = AHOUR
+                 IDATE(J_STN,5) = AMIN
+                 IDATE(J_STN,6) = 0
+
+                I_BL = NINT(VALUES(1))
+
+                IF (NCONFIG.eq.1) THEN
+                  I_NR = NINT(VALUES(2))
+                  STNR_S = 1000*I_BL + I_NR
+                  WRITE(CSTNR,'(I5.5)') STNR_S
+                  CSTNR_S(J_STN) = CSTNR
+                ELSE IF (NCONFIG.eq.2) THEN
+                  CSTNR_S(J_STN) = CVALS(1)
+                END IF
+
+                LAT_S(J_STN) = ZALAT
+                LON_S(J_STN) = ZALON
+                IGEO_S(J_STN) = IVERR
+                NN_S(J_STN) = NTOTAL
+                DD_S(J_STN) = DD
+                FF_S(J_STN) = FF
+                TT_S(J_STN) = TT - 273.16
+                TD_S(J_STN) = TD - 273.16
+                PP_S(J_STN) = PP
+                PS_S(J_STN) = PS
+                RR_S(J_STN) = RR
+
+                DO J=1,21
+                  IF( VALUES(J).LT.1.E+38 ) THEN
+                          IF( NTDEXP(J).EQ.2001) IZTYPE=NINT(VALUES(J))
+                  END IF
+                END DO
+
+
+                IF ( IZTYPE .GE. 0 .AND. IZTYPE .LE. 3) THEN
+                   ITYPE_S(J_STN) = IZTYPE
+                ELSE
+                   ITYPE_S(J_STN) = 3
+                END IF
+
+                HEIGHT_S(J_STN)=ZHEIGHT
+                                          
+                
+            ELSE
+ 
+                NSKIPPED(9)=NSKIPPED(9)+1
+
+                WRITE(NULOUT,*) '****************WARNING***************'
+                WRITE(NULOUT,*) 'NO VALID DATA FOR MESG:', N_MESS
+                IF (NCONFIG.EQ.1) THEN
+                  WRITE(NULOUT,*) 'CORRESPONDING TO STATION:', &
+                  & 1000*NINT(VALUES(1))+NINT(VALUES(2))
+                ELSE IF (NCONFIG.EQ.2) THEN
+                  WRITE(NULOUT,*) 'CORRESPONDING TO PLATFORM:', CVALS(1)
+                END IF
+                WRITE(NULOUT,*) '**************************************'
+
+            END IF
+            
+         END IF
+
+
+!--------------------------------------------------------------------------
+
+! END LOOP OVER BUFR RECORDS
+
+	IF (J_STN.EQ.N_DIM_S) THEN
+            WRITE(NULOUT,*) 'MAXIMUM NUMBER OF STATIONS IS &
+            &     TOO LITTLE'
+            STOP 'ERROR IN MAX_NUMBER_STATIONS'
+        END IF
+
+      END DO
+
+      IF(LVERBOSE) CLOSE(NULVERBOSE)
+
+      END SUBROUTINE EXT_SYNOP_BUFR
+
+!-------------------------------------------------------------------------
+
+!===========================================
+
+      SUBROUTINE SYNOP_REPORT(NTOT,NSYN,NSHIP,NVAL,NSKIP,NSTYPE,NYES,&
+      & NOUT,CSYNOP,NCONF)
+
+! REPORT NUMBER OF MESSAGES
+
+           IMPLICIT NONE
+           INTEGER :: NTOT,NSYN,NVAL,NOUT,NSKIP(10),NSTYPE(19),NYES(19)
+           INTEGER :: NCONF,NSHIP
+           CHARACTER(len=5) :: CSYNOP
+
+           INTEGER :: SKIPTOT,II
+
+
+           SKIPTOT=0
+           DO II=1,10
+              SKIPTOT=SKIPTOT + NSKIP(II)
+           END DO
+
+
+           WRITE (NOUT,*) ' '
+           WRITE (NOUT,*) '--------------------------------------'
+           WRITE (NOUT,*) 'BUFR FILE: ',csynop
+           WRITE (NOUT,*) ' '
+           WRITE (NOUT,*)  'NUMBER OF TOTAL MESSAGES      : ', NTOT
+           IF (NCONF.EQ.1) THEN
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP         : ', NSYN
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP         : ', NVAL
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP LAND    : ', NSTYPE(1)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP LAND    : ', NYES(1)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP AUTO    : ', NSTYPE(3)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP AUTO    : ', NYES(3)
+           ELSE IF (NCONF.eq.2) THEN
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP          : ', NSHIP
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP          : ', NVAL
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP ABBR.    : ', NSTYPE(9)
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP ABBR.    : ', NYES(9)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SYNOP SHIP    : ', NSTYPE(11)
+            WRITE (NOUT,*) 'NUMBER OF VALID SYNOP SHIP    : ', NYES(11)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL AUTO SHIP     : ', NSTYPE(13)
+            WRITE (NOUT,*) 'NUMBER OF VALID AUTO SHIP     : ', NYES(13)
+            WRITE (NOUT,*) 'NUMBER OF TOTAL SHIP REDUCED  : ', NSTYPE(19)
+            WRITE (NOUT,*) 'NUMBER OF VALID SHIP REDUCED  : ', NYES(19)
+           END IF
+           WRITE (NOUT,*) '--------------------------------------'
+           WRITE (NOUT,*) ' '
+
+           WRITE (NOUT,*) ' '
+           WRITE (NOUT,*) '++++++++++++++++++++++++++++++++++++++ '
+           WRITE (NOUT,*) '   SKIPPED OBSERVATIONS REPORT    '
+           WRITE (NOUT,*) ' '
+           WRITE (NOUT,*) ' '
+           WRITE (NOUT,*) 'ERROR IN BUS012   = ', NSKIP(1)
+           WRITE (NOUT,*) 'NOT TEMP OBS      = ', NSKIP(2)
+           WRITE (NOUT,*) 'ERROR IN BUFREX   = ', NSKIP(3)
+           WRITE (NOUT,*) 'ERROR IN BUSEL    = ', NSKIP(4)
+           WRITE (NOUT,*) 'DATE/TIME CHECK   = ', NSKIP(5)
+           WRITE (NOUT,*) 'HEIGHT CHECK      = ', NSKIP(6)
+           WRITE (NOUT,*) '3DVAR FEEDBACK    = ', NSKIP(7)
+           WRITE (NOUT,*) 'DOMAIN CHECK      = ', NSKIP(8)
+           WRITE (NOUT,*) 'NO VALID DATA     = ', NSKIP(9)
+           WRITE (NOUT,*) '--------------------------------- '
+           WRITE (NOUT,*) 'TOTAL SKIPPED     = ', SKIPTOT
+           WRITE (NOUT,*) ' '
+           WRITE (NOUT,*) '++++++++++++++++++++++++++++++++++++++ '
+           WRITE (NOUT,*) ' '
+
+      END SUBROUTINE SYNOP_REPORT
+
+
+!-------------------------------------------------------------------------
