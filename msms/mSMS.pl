@@ -42,6 +42,11 @@ while ( $#ARGV >=0 )  {
       elsif ( /^pl/     ) { $play  = 1; }
       elsif ( /^pr/     ) { $prep  = 1; }
       elsif ( /^sl/     ) { $SLEEP = $ARGV[1]; shift; }
+      elsif ( /^taskmax/) { ( $Taskmax = $ARGV[1], shift ) if ( defined($ARGV[1]));
+                            unless ( $Taskmax =~ /^[0-9]+$/ ) {
+                              die "ERROR, non-numeric argument to option --taskmax (probably wrong SMSTASKMASK setting)\n";
+                            }
+                          }
    } else {
       $msms = $_;
    }
@@ -119,6 +124,9 @@ usage: $0 [--help] [--halted] \
                         if --lead is followed by an integer, it is the number
                         of seconds between two checkpoint file sends
         --clockspeed n  make the internal clock run n times faster
+        --taskmax n     limitation of number of tasks to have submitted at a time,
+                        default is n=0, which means unlimited
+
 suite_definition is the file name without the extension (.def. or .tdf),
 default is `msms'.
 EOH
@@ -218,6 +226,7 @@ sub DefaultCLA{
    $SendCKPint  = 300;
    $TouchCKPint = 120;
    $clockspeed = 0;     # same as 1
+   $Taskmax = 0;
 }
 # ------------------------------------------------------------------------------
 sub ErrMsg{
@@ -561,6 +570,7 @@ sub Init{
 
 # administation
    &settimes;
+   $taskcounter = $Taskmax > 0 ? 0 : -1;
 }
 # ------------------------------------------------------------------------------
 sub InitCKP{
@@ -981,13 +991,15 @@ sub Jsubmit{
    Jsms2job($Task);
    $smscmd{$Task}=JeditString($ecm{"%SMSCMD%"});
 
-# 6.  debug results
-   if ( $DEBUG > 4 ) {print DBFILE "edit commands for task $Task:\n";
+# 6.  debug messages
+   if ( $DEBUG > 4 ) {
+      print DBFILE "edit commands for task $Task:\n";
       while (($key,$val) = each %ecm) {print DBFILE "\t".$key, ":\t", $val,"\n";}
       print DBFILE "\tSMSINCLUDE:\t$SMSINCLUDE\n\tSMSFILES:\t$SMSFILES\n";
       print DBFILE "submitting\t$Task\n\tcontainer file:\t$container\n\tjobfile:\t$ecm{\"%SMSJOB%\"}\n";
       print DBFILE "\tsubmit with:\t$smscmd{$Task}\n";
    }
+
 # 7. errors occurred
    if ( $ERRCOUNT ) { $ERRCOUNT=0; return 0;}
 
@@ -1000,9 +1012,13 @@ sub Jsubmit{
 
 # 8.2 submit unless debugging level is very high or task to be skipped
    $SKIP{$Task} = $ecm{'%_mSMS_skip%'} if (exists $ecm{'%_mSMS_skip%'});
-   unless ($DEBUG > 9 || $SKIP{$Task}) {
+   unless ( $DEBUG > 9 || $SKIP{$Task} ) {
      local $SIG{CHLD} = '';     # submitted jobs must not ignore their child signals
      system $smscmd{$Task} || return 0;
+   }
+   if ($Taskmax > 0 && ! $SKIP{$Task}) {
+     $taskcounter++;
+     print DBFILE "Jsubmit: number of running tasks increased to $taskcounter\n" if ( $DEBUG > 4 );
    }
 
 # 8.3 status changed
@@ -1658,8 +1674,8 @@ sub PrepDef{
          if ( /^\s*family/ )    { $nt=0; }
          if ( /^\s*suite/ )     { $nf=0; $nt=0; }
          $indent = '<FONT COLOR="#00E0FF">' . '|  ' x ($ns+$nf+$nt) . '</FONT>' . $indent;
-         $indent = "" if ( /^if(eq|ne|lt|gt|le|ge|like|notlike)/ ||
-                           /^elsif(eq|ne|lt|gt|le|ge|like|notlike)/ ||
+         $indent = "" if ( /^if(eq|ne|lt|gt|le|ge|like|notlike|\b)/ ||
+                           /^elsif(eq|ne|lt|gt|le|ge|like|notlike|\b)/ ||
                            /^else/ ||
                            /^endif/ ||
                            /^\s*[!#]/ || ! $ns );
@@ -1677,7 +1693,7 @@ sub PrepDef{
 # print a line number line to OUT if not between <PRE>'s
       if ( /^<PRE>$/ ) {
          $pre=1;
-         print OUT "#lines $LNc - $LNr: comment\n" unless $loop;
+         print OUT "#line $LNc - $LNr: comment\n" unless $loop;
          push @{$LoopBody[$loop][$count]}, $_ if $loop; # add to loop body for correct line count
          next LINE;
       }
@@ -1869,6 +1885,12 @@ sub PrepDef{
             $activeblock[$iflevel] = -1;
             next LINE;
          }
+         if ( /^if\s*\((.+)\)\s*$/ ) {
+            $iflevel++;
+            print OUT "#line $LNr inactive if '$1' ($iflevel)\n";
+            $activeblock[$iflevel] = -1;
+            next LINE;
+         }
          if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
@@ -1876,6 +1898,19 @@ sub PrepDef{
                $activeblock[$iflevel] = 1 if (eval "\"$2\" $1 \"$3\"" ? 1 : 0);
             } else {
                print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
+            }
+            next LINE;
+         }
+         if ( /^elsif\s*\((.+)\)\s*$/ ) {
+            die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
+            if ($activeblock[$iflevel] == 0) {
+               print OUT "#line $LNr elsif '$1' ($iflevel)\n";
+	       my $test = $1;
+	       my $ret = eval $test;
+               print STDERR "elsif: '$test': $@" if($@);
+               $activeblock[$iflevel] = 1 if ($ret);
+            } else {
+               print OUT "#line $LNr inactive elsif '$1' ($iflevel)\n";
             }
             next LINE;
          }
@@ -1914,6 +1949,15 @@ sub PrepDef{
          }
          next LINE;
       }
+      if ( /^if\s*\((.+)\)\s*$/ ) {
+         $iflevel++;
+         print OUT "#line $LNr if '$1' ($iflevel)\n";
+	 my $test = $1;
+	 my $ret = eval $test ? 1 : 0;
+	 print STDERR "if: '$test': $@" if($@);
+	 $activeblock[$iflevel] = $ret;
+         next LINE;
+      }
       if ( /^if(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
          $iflevel++;
          print OUT "#line $LNr if $3 $1 $2 ($iflevel)\n";
@@ -1941,8 +1985,9 @@ sub PrepDef{
 
 # test alternatives to if-test; can only come here if
 # the previous branch was the true branch; so skip the rest
-      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ||
-           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
+      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^\)]*)\)/ ||
+           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
+           /^elsif\s*\((.+)\)\s*$/ ) {
          die "FATAL ERROR, cannot associate elsif to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
          print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
          $activeblock[$iflevel] = -1;
@@ -2422,6 +2467,14 @@ sub Stask{
                SCDPfile( "$wait.cdp" ) if -r "$wait.cdp";
             }
 
+# reduce task counter if task status was active, or if in dry run mode
+            if ( $STSGNF[$status] eq "active" ) {
+              if ($Taskmax > 0) {
+                $taskcounter--;
+                print DBFILE "Stask: number of running tasks decreased to $taskcounter\n" if ( $DEBUG > 4 );
+              }
+            }
+
 # change the status
             SnodeStC($Path,$test);
             select(undef,undef,undef,0.2);    #sleep 0.2 seconds
@@ -2429,9 +2482,16 @@ sub Stask{
          } elsif ( $SKIP{$Path} and $test ne 'aborted' ) {
             SnodeStC($Path,$test);
          } else {
-            if ( $DEBUG > 5 ) { print DBFILE "waiting for $waitfor\n";}
-            if ( $DEBUG > 8 ) { print "waiting for $waitfor\n";}
-            if ( $DEBUG > 9 ) {SnodeStC($Path,$test)};
+            if ( $DEBUG > 5 ) { print DBFILE "waiting for $waitfor\n"; }
+            if ( $DEBUG > 8 ) { print "waiting for $waitfor\n"; }
+            if ( $DEBUG > 9 ) {
+              SnodeStC($Path,$test);
+              if ($Taskmax > 0 && $test eq "complete") {
+                $taskcounter--;
+                print DBFILE "Stask: number of running tasks decreased to $taskcounter\n";
+              }
+              sleep 1;
+            }
          }
       }
 
@@ -2441,8 +2501,8 @@ sub Stask{
    if ( $xmon && $VAR_V{$Path} == $STSGNF{aborted} ) {
       XselectNode($Path) unless $xSelectedNode;
    }
-# queued? -> submit unless to shutdown
-   if ( $VAR_V{"/"} != $STSGNF{"shutdown"} ) {
+# queued? -> submit unless to shutdown or task number limit is reached
+   if ( $VAR_V{"/"} != $STSGNF{"shutdown"} && $taskcounter < $Taskmax ) {
       $test = "submitted";
       if ( ($status       == $STSGNF{$SEQST{$test}}) ||
 # also retry aborted tasks (Jsubmit will fail after SMSTRIES; it may modify $VAR_V{$Path})
@@ -2454,6 +2514,9 @@ sub Stask{
       }
 # complete? -> reset SMSTRYNO
       $SMSTRYNO{$Path} = 0 if ( $VAR_V{$Path} == $STSGNF{"complete"} );
+   }
+   elsif ( $taskcounter >= $Taskmax ) {
+      print DBFILE "Stask: number of task number maximum reached, waiting to submit $Path\n" if ( $DEBUG > 6 );
    }
 }
 # ------------------------------------------------------------------------------
