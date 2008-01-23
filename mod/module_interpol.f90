@@ -597,7 +597,8 @@ MODULE interpol
                         ilon,ilat,      &
                         olon,olat
 
- REAL, INTENT(INOUT) :: ifld(ilon,ilat),ofld(olon,olat)
+ REAL, INTENT(IN ) :: ifld(ilon,ilat)
+ REAL, INTENT(OUT) :: ofld(olon,olat)
 
  ! Local
 

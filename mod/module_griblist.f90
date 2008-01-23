@@ -265,7 +265,7 @@ MODULE griblist
        glist%geo%dlon       = FLOAT(isec2( 9))*.001
        glist%geo%dlat       = FLOAT(isec2(10))*.001
 
-       IF ( isec2(13) == 0 .AND. isec2(14) == 0 ) THEN
+       IF ( isec2(1) == 0 .AND. isec2(13) == 0 .AND. isec2(14) == 0 ) THEN
           glist%geo%polat = -90.
           glist%geo%polon =   0.
        ELSE
