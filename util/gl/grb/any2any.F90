@@ -67,12 +67,14 @@ SUBROUTINE any2any(infile,outfile)
 
  LOGICAL :: same_geo
  
- LOGICAL :: lmakemean_local,lwrap
+ LOGICAL :: lmakemean_local,lwrap,do_plev
 
  ! ----------------------------------------------------------------
 
  lunit = 30
  ounit = 31
+
+ do_plev = .TRUE.
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -432,11 +434,27 @@ SUBROUTINE any2any(infile,outfile)
         !
         ! Create pseudo satellite variables
         !
-        CALL pre_pseudo_sat(j,nreadkey,readkey,outgeo,allfld)
+
+        CALL pre_pseudo_sat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE DEFAULT
    
      END SELECT
+
+      !
+      ! Interpolate to pressure levels
+      !
+
+      IF ( readkey(j)%lll == 100 .AND. do_plev ) THEN
+
+         CALL postp_pressure_level(nreadkey,readkey(1:nreadkey),   &
+                                   outgeo,                         &
+                                   glist%ahalf,glist%bhalf,        &
+                                   glist%afull,glist%bfull,        &
+                                   allfld)
+         do_plev = .FALSE.
+
+      ENDIF
 
      ENDIF
 
