@@ -318,11 +318,12 @@ IF(NARGS > 0.OR.NFPCT0==0) THEN
 !      Wait until all nodes gives the same answer
 
        CHECK_EXIST : DO
+         IEXIST = 0
          INQUIRE(FILE=CLFNISH,EXIST=LLEXIST)
-         IEXIST = LLEXIST
+         IF ( LLEXIST ) IEXIST=1
          CALL MPL_ALLGATHERV(IEXIST,IIEXIST,CDSTRING='SUARG:')
-         IF ( ALL(IIEXIST==.TRUE.) .OR. ALL(IIEXIST==.FALSE.) ) THEN
-            LLEXIST = IIEXIST(1) 
+         IF ( ALL(IIEXIST==1) .OR. ALL(IIEXIST==0) ) THEN
+            LLEXIST = ( IIEXIST(1) == 1 )
             EXIT CHECK_EXIST
          ENDIF
        ENDDO CHECK_EXIST
