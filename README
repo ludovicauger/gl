@@ -2,7 +2,7 @@
 
 This is the HARMONIE grib/fa/lfi utility gl
 
-Ulf Andrae, SMHI,  February 2007
+Ulf Andrae, SMHI,  February 2008
 
 ###### ###### ###### ###### ###### ###### ###### ###### ###### ######
 
@@ -30,7 +30,7 @@ gl FILE [-m -f -l ]
 -m gives field min,mean,max
 -f indicates FA  file
 -l indicates lfi file
--g gives you the ksec/cadre info
+-g gives you the ksec/cadre/lfi header info
 
 
 - FA/lfi 2 GRIB converter
@@ -80,7 +80,7 @@ gl [ -f ] ANYFILE -n NAMELISTFILE [ -o OUTPUTFILENAME ]
  READKEY(N+1)%name= 'SPECSURFGEO' ! You may give the FA/lfi name instead of GRIB parameter
  LALADIN = F,                   ! Make aladin LBC
  CLIMATE_FILE ='#'		! Input climate file name, only used when creating LBC for ALADIN
- LWRITE_GRIB = T                ! Output to a grib or FA file
+ OUTPUT_FORMAT = 'GRIB'         ! Output to a grib or FA file
  /
 
 - LBC creator
@@ -122,7 +122,9 @@ Same as above but use -e instead of -a
 - The LBC for ECMWF data is basically controlled by setup_ecmwf.f90 and ec2ald.f90
 
 
+#######################################################################
 # Extraction of geographical points
+#######################################################################
 
  &NAMINTERP
  OUTGEO%NLON       =   3 ,               ! Number of points
@@ -149,6 +151,26 @@ This will create an ascii file gpYYYYMMDDHH+LLL
 To extract data for a certain point from many gp files there is a script getgp.pl
 Usage: getgp.pl point_number [ variable ]
 
+#######################################################################
+# Postprocessing of variables
+#######################################################################
+
+Some postprocessing is available. For variabes availabe for postprocessing
+examine grb/any2any.F90. Postprocessing may be combined with file conversion
+and/or interpolation.
+
+Exmaple namelist:
+
+ &NAMINTERP
+ PPPKEY%ppp    = 006,011,001
+ PPPKEY%lll    = 500,300,000,034,      
+ PPPKEY%ttt    = 100,100,103
+ LWRITE_PPONLY = T,
+ /
+EOF
+
+LWRITE_PPONLY = T means only postprocessed fields will be 
+written to the output file. The default value of LWRITE_PPONLY is F.
 
 #######################################################################
 # About FA/lfi name and GRIB parameter convention
@@ -161,6 +183,7 @@ For the most common variables the HIRLAM standard have been used but for the
 more exotic parameters a pragmatic ad hoc approach is used.
 
 All connections can be easily viewed by running "gl -t"
+Duplicated definitions can be examined by running "gl -q"
 
 #######################################################################
 # The extract library
@@ -176,6 +199,7 @@ cat > fldextr.dat << EOF
   iexcluce = 0                 ! Number of points to exclude around the boundaries
   pres_t = 500.00,300.,200.,
   nlev_t = 3,
+  land_limit = .75             ! Exclude points with < 75 % of land
  /
 EOF
 
@@ -193,7 +217,7 @@ EOF
   fldextr
         
   This creates an vfldEXPYYYYMMDDHHLLL file which can be used by the verobs verification
-  A synop station list ( gl/scr/ewglam.list ) and a temp station list ( gl/scr/temp.list )
+  A synop station list ( gl/scr/allsynop.list ) and a temp station list ( gl/scr/alltemp.list )
   is needed for specification of which stations to extract.
 
 #######################################################################
@@ -201,7 +225,7 @@ EOF
 #######################################################################
 
  obsextr : Read synop and temp data from a BUFR file and write to a similar files as
-           the vfld files. This also needs ewglam.list and temp.list
+           the vfld files. This also needs allsynop.list and alltemp.list
 
  acadfa : Prepare initial data for academic cases
 
@@ -213,5 +237,6 @@ EOF
  htbextr : As fldextr but for Helsinki testbed data, ask Sami Niemela
             use -f for FA/lfi files
 
+ get_max_ext : Get max geograpical extension of your domain
 
  Good Luck !

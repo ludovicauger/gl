@@ -445,7 +445,11 @@ SUBROUTINE any2any(infile,outfile)
       ! Interpolate to pressure levels
       !
 
-      IF ( readkey(j)%lll == 100 .AND. do_plev ) THEN
+      IF (  do_plev                .AND.     &
+          (  readkey(j)%ttt == 100 .OR.      &
+           ( readkey(j)%ppp == 001 .AND.     &  
+             readkey(j)%lll == 000 .AND.     &  
+             readkey(j)%ttt == 103 ))) THEN
 
          CALL postp_pressure_level(nreadkey,readkey(1:nreadkey),   &
                                    outgeo,                         &
