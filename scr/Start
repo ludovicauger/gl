@@ -140,11 +140,13 @@ export ENSLAST
 
 # start miniSMS, default for harmonie.tdf
 [ "$PLAYFILE" ] || PLAYFILE=harmonie
-[ "$DEBUG" ] && DEBUG="--debug $DEBUG"
-[ "$HALTED" ] && DEBUG="$DEBUG --halted"
-[ "$LEAD" ] && DEBUG="$DEBUG --lead"
-[ "$PROD" ] && DEBUG="$DEBUG --autoexit"
-[ "$AUTOEXIT" ] && DEBUG="$DEBUG --autoexit $AUTOEXIT"
+[ "$DEBUG" ] && SMSOPTS="--debug $DEBUG"
+[ "$HALTED" ] && SMSOPTS="$SMSOPTS --halted"
+[ "$LEAD" ] && SMSOPTS="$SMSOPTS --lead"
+[ "$PROD" ] && SMSOPTS="$SMSOPTS --autoexit"
+[ "$AUTOEXIT" ] && SMSOPTS="$SMSOPTS --autoexit $AUTOEXIT"
+[ "$SMSTASKMAX" ] && SMSOPTS="$SMSOPTS --taskmax $SMSTASKMAX"
+
 
 #Start starts completely anew:
 if [ ! "$resume" ]; then
@@ -176,10 +178,10 @@ if [ "$QSUB" ]; then
         echo "FULLSMS required in Env_system!"
         echo "Prepare the playfile for FullSMS and exit..." 
         echo "Check the playfile (harmonie.def) at "$HM_DATA 
-        ${PERL_TK-perl} -S mSMS.pl $DEBUG --prepare $PLAYFILE
+        ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE
         exit
       fi
-      ${PERL_TK-perl} -S mSMS.pl $DEBUG --prepare --play $PLAYFILE
+      ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE
 
 EOD
    echo mSMS.pl submitted with '"'$QSUB'"', loggings and error messages go to $HM_DATA:
@@ -188,10 +190,10 @@ else
      echo "FULLSMS required in Env_system!"
      echo "Prepare the playfile for FullSMS and exit..." 
      echo "Check the playfile (harmonie.def) at "$HM_DATA 
-     ${PERL_TK-perl} -S mSMS.pl $DEBUG --prepare $PLAYFILE > mSMS.log 2>&1
+     ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare $PLAYFILE > mSMS.log 2>&1
      exit
    fi
-   ${PERL_TK-perl} -S mSMS.pl $DEBUG --prepare --play $PLAYFILE > mSMS.log 2>&1 &
+   ${PERL_TK-perl} -S mSMS.pl $SMSOPTS --prepare --play $PLAYFILE > mSMS.log 2>&1 &
    echo mSMS.pl started in the background, loggings and error messages go to $HM_DATA:
 fi
 # nohup perl -S mSMS.pl --prepare $PLAYFILE  > mSMS.log2 2>&1 &
