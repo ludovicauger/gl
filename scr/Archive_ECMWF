@@ -6,25 +6,31 @@
 cd $ARCHIVE
 
 # Archive forecasts
-ecp -o ICMSHALAD+* ec:/$USER/HARMONIE/$EXP/$YY/$MM/$DD/$HH/.
-
+FCFILES=`ls -1 ICMSHALAD+*`
 if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
-   ecp -o AROMOUT_.*  ec:/$USER/HARMONIE/$EXP/$DTG/.
+   FCFILES=`ls -1 $FCFILES AROMOUT_.*`
 fi
+
+Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH
+for F in $FCFILES ; do
+  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+done
 
 # Archive logfiles
 tar cvf all_logs.tar  *NODE* log*.tar.gz *lola*
 
-ecp -o all_logs.tar ec:/$USER/HARMONIE/$EXP/$DTG/.
+Access_lpfs -to all_logs.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_logs.tar
 
 # Archive verification files
 if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
-   ecp -o $EXTRARCH/vfld${EXP}${DTG}.tar.gz ec:/$USER/HARMONIE/$EXP/vfld/.
+   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vfld
+   Access_lpfs -to $EXTRARCH/vfld${EXP}${DTG}.tar.gz ${ECFSLOC}:${HM_EXP}/vfld/vfld${EXP}${DTG}.tar.gz
 fi
 
 DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
 if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
-   ecp -o $EXTRARCH/vobs${DATE}.tar.gz ec:/$USER/HARMONIE/$EXP/vobs/. 
+   Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/vobs
+   Access_lpfs -to $EXTRARCH/vobs${DATE}.tar.gz ${ECFSLOC}:${HM_EXP}/vobs/vobs${DATE}.tar.gz
 fi
 
 trap 0 
