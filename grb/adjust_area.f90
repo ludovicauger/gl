@@ -18,7 +18,7 @@ SUBROUTINE adjust_area(ingeo,lwrap)
  TYPE(geometry), INTENT(INOUT) :: ingeo
  LOGICAL,        INTENT(OUT  ) :: lwrap
 
- REAL :: wx,wy
+ REAL :: wx,wy,west,south
 
  !-----------------------------------------------
 
@@ -154,6 +154,35 @@ SUBROUTINE adjust_area(ingeo,lwrap)
          outgeo%projlat,			&
          outgeo%projlat2,			&
          -1)
+
+    CASE(5)
+
+
+       IF ( istart > 1 .OR. jstart > 1 ) THEN
+
+          ! Adjust lower left corner
+
+          wx = istart
+          wy = jstart
+
+          CALL regpol(.TRUE.,west,south,wx,wy,1,1,             &
+                      outgeo%dlon,outgeo%south,outgeo%west,    &
+                      outgeo%projlat,outgeo%projlon)
+   
+          outgeo%west  = west
+          outgeo%south = south
+      
+       ENDIF
+
+       ! Adjust upper right corner
+
+       wx = outgeo%nlon
+       wy = outgeo%nlat
+
+       CALL regpol(.TRUE.,outgeo%east,outgeo%north,         &
+                   wx,wy,1,1,                               &
+                   outgeo%dlon,outgeo%south,outgeo%west,    &
+                   outgeo%projlat,outgeo%projlon)
 
     CASE DEFAULT
 

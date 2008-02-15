@@ -1,17 +1,14 @@
       subroutine regpol(lfindll,lon,lat,x,y,nx,ny,
-     x                  dsm,south,west,projlat,projlon)
+     x                  dsm,lato,lono,latm,lonm)
 
 C     Calculate gridpoint index or lat/lon in polarstereographic
-C     projections. This is a special MM5 version
+C     projections.
 
 C     lfindll     : flag for finding lat/lon
 C     lon,lat     : Lon/Lat for gridpoint
 C                   Input if lfindll=FALSE else output
 C     lonm,latm   : Projection lon and lat
 C     lono,lato   : Lon/Lat of origo (usally lower left)
-C     xo,yo       : Gridpoint of origo
-C                   0,0 if south-west corner given
-C                   other if e.g. midpoint given
 C     x,y         : Gridpoint index 
 C                   Input if lfindll=TRUE else output
 C     dsm         : Model resolution in meters
@@ -21,72 +18,53 @@ C
 
 C     Modules
 
-      use constants
+      use constants, only : rearth,radi
 
       implicit none
 
 C     Input
 
-      integer i,j,nx,ny
+      integer, intent(in   ) ::  nx,ny
 
-      real lon(nx,ny),lat(nx,ny),
-     +     lonm ,latm ,
-     +     lono,lato,
-     +     x(nx,ny),y(nx,ny),xo,yo,dsm,
-     +     xl,yl
+      real,    intent(in   ) :: lonm ,latm ,
+     +                       lono,lato,dsm
+      real,    intent(inout) :: lon(nx,ny),lat(nx,ny),
+     +                            x(nx,ny),  y(nx,ny)
 
-      logical lfindll
-      real south,west,projlat,projlon
+      logical lfindll,lindex
 
 C     Local
 
-      real sinlat  ,sinlat1,
-     +     sinlatm ,sinlatm1,
-     +     sinlato,sinlato1,
+      integer i,j
+
+      real sinlat1,
+     +     sinlatm1,
+     +     sinlato1,
      +     sinlswlm,coslswlm,
      +     sinllm  ,cosllm,
      +     coslat  ,coslato,
      +     xmij,ymij,
      +     xpolm,ypolm,
      +     dxp,dyp,wrk,
-     +     zradi ,offset
+     +     r2
 
 C ------------------------------------------
 
 C     Preparations
-!     lato = center_latitude
-!     lono = center_longitude
-!     latm = true_latitude_1
-!     lonm = center_longitude
-      lato = south
-      lono = west
-      latm = projlat
-      lonm = projlon
-      xo   = 0.
-      yo   = 0.
-      zradi = radi
-!     xo   = float(npx_coarse) / 2.
-!     yo   = float(npy_coarse) / 2.
+      lindex = .true.
 
-!     offset = 0.
-!     if (grid_ratio.ne.1) offset = 1./float(grid_ratio)
-
-
-      sinlatm  = sin(latm*zradi)
-      sinlato  = sin(lato*zradi)
-      sinlatm1 = sin(latm*zradi) + 1.
-      sinlato1 = sin(lato*zradi) + 1.
-      coslato  = cos(lato*zradi)
-      sinlswlm = sin(lono*zradi-lonm*zradi)
-      coslswlm = cos(lono*zradi-lonm*zradi)
+      sinlatm1 = sin(latm*radi) + 1.
+      sinlato1 = sin(lato*radi) + 1.
+      coslato  = cos(lato*radi)
+      sinlswlm = sin(lono*radi-lonm*radi)
+      coslswlm = cos(lono*radi-lonm*radi)
 
 
 C     Find coordinates of Pole
 
-      wrk = - rearth * sinlatm1 * coslato / sinlato1
-      xpolm = wrk * sinlswlm
-      ypolm = wrk * coslswlm
-
+      wrk   = - rearth * sinlatm1 * coslato / sinlato1
+      xpolm =  wrk * sinlswlm
+      ypolm = -wrk * coslswlm
 
 C     Coordinates of any gridpoint
 
@@ -94,43 +72,57 @@ C     Coordinates of any gridpoint
 
 C        Find lat,lon as function of gridpoint
 
-      do j=1,ny
-      do i=1,nx
+       do j=1,ny
+       do i=1,nx
 
-         dxp =  (x(i,j)-1.) * dsm - xpolm
-         dyp = -(y(i,j)-1.) * dsm - ypolm
+         if ( lindex ) then
+            dxp =   (x(i,j)-1.) * dsm - xpolm
+            dyp = -((y(i,j)-1.) * dsm - ypolm)
+         else
+            dxp =   x(i,j) - xpolm
+            dyp = -(y(i,j) - ypolm)
+         endif
 
-         wrk = 1/(rearth * sinlatm1)**2
-         wrk = (dxp**2 + dyp**2) * wrk
+         r2  = (dxp**2 + dyp**2)
+         wrk = 1/(rearth * sinlatm1)**2 * r2
 
-         lon(i,j) = lonm + atan(dxp/dyp)/zradi
-         lat(i,j) = asin((1.-wrk)/(1.+wrk)) / zradi
+         if ( dxp > 0 ) then
+            lon(i,j) = lonm + acos(dyp/sqrt(r2))/radi
+         else 
+            lon(i,j) = lonm - acos(dyp/sqrt(r2))/radi
+         endif
+         lat(i,j) = asin((1.-wrk)/(1.+wrk)) / radi
 
-      enddo
-      enddo
+       enddo
+       enddo
       
       else
 
 C        Find gridpoint as function of lat,lon
 
-      do j=1,ny
-      do i=1,nx
+       do j=1,ny
+       do i=1,nx
 
-         sinlat    = sin(lat(i,j)*zradi)
-         sinlat1   = sin(lat(i,j)*zradi) + 1.
-         coslat    = cos(lat(i,j)*zradi)
-         sinllm    = sin(lon(i,j)*zradi-lonm*zradi)
-         cosllm    = cos(lon(i,j)*zradi-lonm*zradi)
+         sinlat1 = sin(lat(i,j)*radi) + 1.
+         coslat  = cos(lat(i,j)*radi)
+         sinllm  = sin(lon(i,j)*radi-lonm*radi)
+         cosllm  = cos(lon(i,j)*radi-lonm*radi)
 
-         wrk = rearth * sinlatm1 * coslat / sinlat1
+         wrk  = rearth * sinlatm1 * coslat / sinlat1
+
          xmij = xpolm + wrk * sinllm
-         ymij = ypolm + wrk * cosllm
+         ymij = ypolm - wrk * cosllm
 
-         x(i,j) =   xmij / dsm + 1.
-         y(i,j) = - ymij / dsm + 1.
+         if ( lindex ) then
+            x(i,j) = xmij / dsm + 1.
+            y(i,j) = ymij / dsm + 1.
+         else
+            x(i,j) = xmij 
+            y(i,j) = ymij 
+         endif
 
-      enddo
-      enddo
+       enddo
+       enddo
 
       endif ! lfindll
 
