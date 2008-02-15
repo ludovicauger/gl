@@ -43,7 +43,7 @@ PROGRAM gl
  INTEGER, PARAMETER :: npar  = 1
 
  INTEGER :: i,j,k,kk,iret,              &
-            numarg,                     &
+            numarg,ierr,                &
             lunit = 30,			&
             ounit = 31
 
@@ -122,6 +122,15 @@ PROGRAM gl
     CASE('-a')
        laladin = .TRUE.
        lecmwf  = .FALSE.
+
+    CASE('-pl')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg,*,IOSTAT=ierr)polster_projlat
+       IF ( ierr /= 0 ) THEN
+          WRITE(6,*)'Could not read -pl argument:',TRIM(arg)
+          CALL abort
+       ENDIF
 
     CASE('-p')
        found_namelist = .TRUE.
@@ -253,6 +262,7 @@ PROGRAM gl
        WRITE(6,*)'-i    : Prints the namelist options (useless)                  '
        WRITE(6,*)'-t    : Prints the FA/lfi/GRIB table (useful)                  '
        WRITE(6,*)'-q    : Cross check the FA/lfi/GRIB table (try)                '
+       WRITE(6,*)'-pl X : Give polster_projlat in degrees                         '
        WRITE(6,*)
        WRITE(6,*)'gl file -n namelist_file : interpolates file according to      '
        WRITE(6,*)'                           namelist_file                       '
