@@ -30,7 +30,8 @@ MODULE namelist_control
 
  REAL    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),    &
-            gplat(maxp),gplon(maxp)
+            gplat(maxp),gplon(maxp),    &
+            polster_projlat
 
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
@@ -80,7 +81,8 @@ MODULE namelist_control
            readkey,pppkey,atmkey,                  &
            lfihh,lfimn,                            &
            lfiyy,lfimm,lfidd,lfill,                &
-           lffmin,ffmin
+           lffmin,ffmin,                           &
+           polster_projlat
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -115,6 +117,8 @@ MODULE namelist_control
 
   lffmin       = .FALSE.
   ffmin        = 0
+
+  polster_projlat = 60.
 
   afull = 0.
   bfull = 0.
