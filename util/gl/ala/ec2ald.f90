@@ -100,7 +100,7 @@ SUBROUTINE ec2ald(infile,outfile)
     IF ( wy >  180. ) wy = wy - 360.
     IF ( wy < -180. ) wy = wy + 360.
 
-    IF ( ABS(wx-wy) < 1.e-6 ) THEN
+    IF ( ABS(wx-wy) < 1.e-3 ) THEN
 
        !
        ! Add one column at each end 
@@ -215,7 +215,8 @@ SUBROUTINE ec2ald(infile,outfile)
 
     DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
 
-       CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+       IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
+       CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
 
        IF ( lwrap ) THEN
            fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon,:,j)
@@ -227,6 +228,7 @@ SUBROUTINE ec2ald(infile,outfile)
        CALL interpolate(order,                      &
              ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
             outgeo%nlon,outgeo%nlat, allfld(:,:,j))
+
     ENDDO
     
  ENDIF  ! Read_external_surface
@@ -252,7 +254,16 @@ SUBROUTINE ec2ald(infile,outfile)
  ENDIF
 
  DO j=jj,nreadkey_input
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(:,:,j))
+
+    CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
+               fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+
+    IF ( lwrap ) THEN
+       fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon,:,j)
+       fullfld(1,:,j)                = fullfld(filegeo%nlon,:,j)
+       fullfld(ingeo%nlon,:,j)       = fullfld(2,:,j)
+    ENDIF
+
  ENDDO
 
  !
