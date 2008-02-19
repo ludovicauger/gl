@@ -39,7 +39,7 @@ while [ $ML -le $LL ] ; do
          [[ -s $BDDIR ]] || mkdir -p $BDDIR
          cd $BDDIR || exit
          echo Could not find $BDDIR/$FILE
-         Access_lpfs -from ec:/$USER/HARMONIE/$BDLIB/$YY$MM$DD$HH/$FILE .
+         Access_lpfs -from ec:/$USER/harmonie/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
       fi
    fi 
 
