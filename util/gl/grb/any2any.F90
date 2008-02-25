@@ -395,40 +395,69 @@ SUBROUTINE any2any(infile,outfile)
 
      CASE(61)
 
-#ifdef ALADIN
-        IF ( TRIM(input_format) == 'LFI' ) THEN
-      
-        ! - AROME -
+        !
+        ! AROME and ALARO
         ! Calculate total precipitation from 
-        ! rain + snow + graupel
+        ! rain + snow + graupel + hail
+        ! We add both convective and stratiform since ALARO
+        ! splits the output
+        !
 
         inkey%ppp = 061
         inkey%lll = 000
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
         ikey = inkey%pos
+        allfld(:,:,ikey)=0.
 
         inkey%ppp = 062
-        inkey%lll = 755
+        inkey%lll = 000
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
-        allfld(:,:,ikey) = allfld(:,:,inkey%pos) 
-   
-        inkey%ppp = 079
-        inkey%lll = 755
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
-   
-        inkey%ppp = 201
-        inkey%lll = 755
-        inkey%ttt = 105
-        CALL soft_check_key(inkey,readkey,nreadkey)
-        allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos) 
-   
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,inkey%pos) 
         ENDIF
+	
+	inkey%ppp = 063
+        inkey%lll = 000
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+        ENDIF	
 
-#endif
+        inkey%ppp = 079
+        inkey%lll = 000
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+        ENDIF	
+
+        inkey%ppp = 078
+        inkey%lll = 000
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+        ENDIF	
+
+        inkey%ppp = 201
+        inkey%lll = 000
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+        ENDIF	
+
+        inkey%ppp = 204
+        inkey%lll = 000
+        inkey%ttt = 105
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 ) THEN
+           allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
+        ENDIF	
+   
      CASE(131:134)
 
         !
