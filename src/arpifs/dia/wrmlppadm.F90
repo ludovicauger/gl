@@ -663,7 +663,13 @@ IF (MYPROC == 1) THEN
      & ILONGD(IFL),JDIM,IFL+3000,NBGOUT)  
     CLLNOM=CLNOMA(IFL)
     ZZVALCO=0.0_JPRB
-    ZZVALCO(1:ILONGD(IFL))=ZVALCO(1:ILONGD(IFL),IFL)
+ 
+    ! ZVALCO may carry non representable reals wich causes
+    ! problems for some compilers, therefore make a clean
+    ! memcopy
+    CALL ECMWF_TRANSFER(ZZVALCO(1:ILONGD(IFL))    ,JPRB*ILONGD(IFL),   &
+                       & ZVALCO(1:ILONGD(IFL),IFL),JPRB*ILONGD(IFL))
+
     CALL FAISAN (IREP,NTRJSH,CLLNOM(1:ILNOMA(IFL)),ZZVALCO,ILONGD(IFL))
   ENDDO
 ENDIF
