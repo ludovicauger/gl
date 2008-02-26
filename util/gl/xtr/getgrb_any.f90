@@ -241,9 +241,15 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  ! 
 
  key%ttt = 105
+ key%ppp = 140
+ key%lll = 002
+ CALL gread(lunarc,nlon,nlat,key,t2m)
+ IF ( key%pos == -1 ) then
+ key%ttt = 105
  key%ppp = 011
  key%lll = 002
  CALL gread(lunarc,nlon,nlat,key,t2m)
+ endif
  IF ( key%pos == -1 ) t2m = err_ind
 
  !
@@ -251,9 +257,15 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
  ! 
 
  key%ttt = 105
+ key%ppp = 141
+ key%lll = 002
+ CALL gread(lunarc,nlon,nlat,key,q2m)
+ IF ( key%pos == -1 ) then
+ key%ttt = 105
  key%ppp = 051
  key%lll = 002
  CALL gread(lunarc,nlon,nlat,key,q2m)
+ endif
  IF ( key%pos == -1 ) q2m = err_ind
 
  !
@@ -394,7 +406,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
         ENDDO
 
         IF ( key%pos /= -1 ) THEN
-           CALL grweight(nlon,nlat,ntyp,1,1,1,1,1,99.,     &
+           CALL grweight(nlon,nlat,ntyp,0,0,1,1,1,99.,     &
                 twork,ts,fwork,work)
         ELSE
            ts = err_ind

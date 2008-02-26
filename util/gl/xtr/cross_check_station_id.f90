@@ -11,6 +11,9 @@ SUBROUTINE cross_check_station_id(n,id)
 
  ierr = 0
  DO i=1,n
+
+    IF ( id(i) == 0 ) CYCLE
+
     DO j=i+1,n
        IF ( id(i) == id(j) ) THEN
          WRITE(6,*)' Duplicated stations'

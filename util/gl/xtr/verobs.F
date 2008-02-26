@@ -1,21 +1,9 @@
-c Library:ver $RCSfile: verobs.F,v $, $Revision: 3.2 $ 
-c checked in by $Author: ksm $ at $Date: 1999/11/03 12:10:18 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: verobs.F,v $
-c Revision 3.2  1999/11/03 12:10:18  ksm
-c KSM: LITTLE_ENDIAN define inserted. Filename length increased.
-c
-c Revision 3.1  1999/09/21 12:38:07  hirvda
-c RCS introduced in hirvda.
-c 
-
-C<A NAME="header"> 
-      subroutine verobs(lvarqc,luse_list,year,month,day,hour,
+      subroutine verobs(luse_list,year,month,day,hour,
      x                  n_dim_s,n_s,stnr_s,
      x                  nn_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
      x                  rr_s,vis_s,lat_s,lon_s,height_s,
      x                  n_dim_t,n_t,nlev_t_max,nlev_t,
-     x                  stnr_t,lat_t,lon_t,
+     x                  stnr_t,lat_t,lon_t,height_t,
      x                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
      x                  ierror)
  
@@ -23,7 +11,7 @@ C<A NAME="header">
 
 c Input and output parameters
 
-      logical lvarqc,luse_list 
+      logical luse_list 
       integer year,month,day,hour
       integer    n_dim_s,
      x               n_s,
@@ -49,7 +37,9 @@ c Input and output parameters
      x        stnr_t(n_dim_t)
       real     pres_t(nlev_t_max),
      x         lat_t(n_dim_t),
-     x         lon_t(n_dim_t)
+     x         lon_t(n_dim_t),
+     x      height_t(n_dim_t)
+
       real       fi_t(nlev_t_max,n_dim_t),
      x           tt_t(nlev_t_max,n_dim_t),
      x           td_t(nlev_t_max,n_dim_t),
@@ -71,8 +61,6 @@ c Local declarations
 
       integer ipoint
 
-      logical readnext
-
       integer idim,idimc,ilen
       parameter (idim=200000)
       integer ibuf(idim)
@@ -93,24 +81,21 @@ c Local declarations
       integer jpelem,iqcfis
       parameter (jpelem=20000)
       integer ntdlst(jpelem),ntdlen,ntdexp(jpelem),ntdexl
-      logical lactsyn,l3dvar
 
-      integer i_bl,i_nr,i_hh
+      integer i_bl,i_nr,i_hh,stn_s_ind(1000000)
 
-      logical skipthis
+      integer j,jj,j_stn,j_l,ierr,jlev,nlev_obs
 
-      integer j,j_stn,j_l,ierr,jlev,nlev_obs
+      integer difftime_s(n_dim_s),difftime,
+     x        odate,otime,cdate,ctime
+
 
       real zeps,gravit
 
-      logical lsynop,ltemp,found_any
-c                                 0 1 2 3 4 5 6 7 8  9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24
-      integer :: timeslot(0:24)=
-     x         (/ 0, 0, 0,
-     x            6, 6, 6, 6, 6, 6, 
-     x           12,12,12,12,12,12, 
-     x           18,18,18,18,18,18,
-     x                  0, 0, 0, 0/)
+
+      logical lsynop,ltemp,found_any,skipthis,is_an_update
+
+      integer difdtg
 
 c-------------------------------------------------------------------------------
 
@@ -122,10 +107,16 @@ c#else
       idimc = 8*idim
 c#endif
 
-      zeps = 0.001
+      zeps   = 0.001
       gravit = 9.80665
+
       n_s_found = 0
       n_t_found = 0
+       stn_s_ind(:) = 0
+      difftime_s(:) = 7200
+
+      cdate = year * 10000 + month * 100 + day
+      ctime = hour * 10000
 
 c-------------------------------------------------------------------------------
 
@@ -149,9 +140,7 @@ c-------------------------------------------------------------------------------
 
 c Start Loop over all BUFR file records
 
-      readnext = .true.
-
-      do while ( readnext )
+      read_loop : do 
 
 c-------------------------------------------------------------------------------
 
@@ -162,6 +151,7 @@ c Read BUFR record, return if end of file or reading error
          call swab(ibuf,ilen)
 #endif
          if( ierr.eq.-1 ) then
+
             call pbclose(ipoint,ierr)
             if( ierr.ne.0 ) then
                write(6,*)' Error in pbclose ierr=',ierr
@@ -173,8 +163,10 @@ c Read BUFR record, return if end of file or reading error
                n_s = n_s_found
                n_t = n_t_found
             endif
+
             WRITE(6,*)'n_s,n_t',n_s_found,n_t_found
             return
+
          else if( ierr.ne.0 ) then
             write(6,*)' Error in pbbufr ierr=',ierr
             ierror = -1
@@ -187,11 +179,9 @@ c Decode BUFR section 0-2 and check observation type
 
          call bus012(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ierr)
 
-         skipthis = .false.
-
          if( ierr.ne.0 ) then
             write(6,*)' Error in bus012 ierr=',ierr
-            skipthis = .true.
+            cycle read_loop
          else if( ksec1(6).eq.0 ) then
             lsynop = .true.
             ltemp  = .false.
@@ -199,87 +189,124 @@ c Decode BUFR section 0-2 and check observation type
             lsynop = .false.
             ltemp  = .true.
          else
-            skipthis = .true.
+            cycle read_loop
          end if
 
 c-------------------------------------------------------------------------------
 
 c Decode complete BUFR report
 
-         if( .not.skipthis ) then
-     
             call bufrex(ilen,ibuf,ksup,ksec0,ksec1,ksec2,ksec3,ksec4,
      x                  kelem,cnames,cunits,kvals,values,cvals,ierr)
             if( ierr.ne.0 ) then
                write(6,*)' Error in bufrex ierr=',ierr
-               skipthis = .true.
+               cycle read_loop
             end if
 
-         end if
 c-------------------------------------------------------------------------------
 
 c Create expanded descriptors list
 
-         if( .not.skipthis ) then
-
             call busel(ntdlen,ntdlst,ntdexl,ntdexp,ierr)
             if( ierr.ne.0 ) then
                write(6,*)' Error in busel ierr=',ierr
-               skipthis = .true.
+               cycle read_loop
             end if
-
-         end if
 
 c-------------------------------------------------------------------------------
 
 c Check station-number and reporting time
 
-         if( .not.skipthis ) then
-
             i_bl = nint(values(1))
             i_nr = nint(values(2))
-            i_hh = nint(values(7))
 
             stnr = 1000*i_bl + i_nr
 
+            if ( stnr > 1000000 ) cycle read_loop
+
+            if ( lsynop ) then
+
+            odate = nint(values(4))*10000+
+     x              nint(values(5))*100  +
+     x              nint(values(6))
+            otime = nint(values(7))*10000+
+     x              nint(values(8))*100
+
+            elseif ( ltemp ) then
+
+            odate = nint(values(5))*10000+
+     x              nint(values(6))*100  +
+     x              nint(values(7))
+            otime = nint(values(8))*10000+
+     x              nint(values(9))*100
+
+            endif
+
+            difftime =difdtg(odate,otime,cdate,ctime)
+                   
             skipthis = .true.
             j_stn = 0
 
 c Create a list of stations found in file
 c           if (ltemp ) write(6,*)'TEMP  ',
-c    x                  stnr,values(09),values(10),values(11),i_hh
+c    x                  stnr,odate,otime,difftime
 c           if (lsynop) write(6,*)'SYNOP ',
-c    x                  stnr,values(09),values(10),values(11),i_hh
+c    x                  stnr,values(09),values(10),values(11),difftime
  
-            if( lsynop .and. i_hh.eq.hour ) then
+         if( lsynop .AND. ABS(difftime) < 3600 ) then
 
-               if (luse_list) then
-                  do j_l=1,n_s
-                     if( stnr.eq.stnr_s(j_l) ) then
-                        j_stn = j_l
-                        skipthis=.false.
-                     end if
-                  end do
+            jj=stn_s_ind(stnr)
+            is_an_update = .false.
+            if ( jj /= 0 ) then
+               if(ABS(difftime_s(jj)) < ABS(difftime)) then
+                  cycle read_loop
                else
+                  is_an_update = .true.
+               endif
+            endif
+
+            if (luse_list) then
+               do j_l=1,n_s
+                  if( stnr.eq.stnr_s(j_l) ) then
+                     j_stn = j_l
+                     skipthis=.false.
+                  end if
+               end do
+            else
+              if ( is_an_update ) then
+                 j_stn = jj
+              else
                  j_stn = n_s_found + 1
-                 skipthis = .false.
-               endif
+              endif
+              skipthis = .false.
+            endif
 
-            else if( ltemp ) then
-               if (luse_list) then
-                  do j_l=1,n_t
-                     if( stnr.eq.stnr_t(j_l) ) then
-                        j_stn = j_l
-                        skipthis=.false.
-                     end if
-                  end do
-               else
-                  j_stn = n_t_found + 1
-                  skipthis = .false.
-               endif
-            end if
+         else if( ltemp .AND. ABS(difftime) < 21600 ) then
 
+            if (luse_list) then
+               do j_l=1,n_t
+                  if( stnr.eq.stnr_t(j_l) ) then
+                     j_stn = j_l
+                     skipthis=.false.
+                  end if
+               end do
+            else
+               j_stn = n_t_found + 1
+               skipthis = .false.
+            endif
+
+         else if( ltemp .AND. ABS(difftime) > 21600 ) then
+            WRITE(6,*)'Skip temp',stnr,difftime
+               write(6,*)'WMO:',values(1),values(2)
+               write(6,*)'TYPE:',values(3)
+               write(6,*)'DATE:',values(4:6)
+               write(6,*)'TIME:',values(7:8)
+               write(6,*)'LAT,LON:',values(9:10)
+               write(6,*)'HEIGHT',values(11)
+         
          end if
+
+         if ( skipthis ) cycle read_loop
 
          if ( .false. ) then
                write(6,*)'WMO:',values(1),values(2)
@@ -290,60 +317,13 @@ c    x                  stnr,values(09),values(10),values(11),i_hh
                write(6,*)'HEIGHT',values(11)
          endif
 
-
 c-------------------------------------------------------------------------------
-         if ( ( year  .ne. NINT(values(4)) .OR.
-     &          month .ne. NINT(values(5)) .OR.
-     &          day   .ne. NINT(values(6)) ).AND.
-     &          lsynop     ) skipthis = .true.
-         if ( lsynop .AND. values(11) > 1.0e+6 ) skipthis = .true.
-c-------------------------------------------------------------------------------
-c Check if SYNOP report from BUFR feedback 3dvar file
-c
-         if( lvarqc ) then
-          if( .not.skipthis .and. lsynop ) then
-
-            lactsyn=.true.
-            l3dvar=.false.
-
-            do j=12,ksup(5)
-               if( ntdexp(j).eq.235000 .and.
-     x             ntdexp(j+1).eq.001031       ) l3dvar=.true.
-            enddo    
-
-c Check variational quality control flag for BUFR feedback 3dvar SYNOP
-c      ntdexp code 001032 - Generating application
-c      values code 62 - 3dvar quality control
-c      ntdexp code 33206 - variational quality control weight
-
-            if (l3dvar) then
-               iqcfis=0
-               do j=1,ksup(5)
-                  if ( ntdexp(j).eq.001032 .and.
-     x                 values(j).eq.62.          ) then
-                     if(ntdexp(j+2).eq.033206.) then
-                        iqcfis=nint(values(j+2))
-                     endif
-                  endif
-               enddo
-c   
-               if (iqcfis.eq.1.or.iqcfis.eq.2) then
-                  lactsyn=.true.
-               else
-                  lactsyn=.false.
-               endif
-            endif  
-
-          end if
-         else
-          lactsyn = .true.
-         end if
-
+         if ( lsynop .AND. values(11) > 1.0e+6 ) cycle read_loop
 c-------------------------------------------------------------------------------
 
 c Extract reported values from SYNOP report
 
-	 if( .not.skipthis .and. lsynop ) then
+	 if( lsynop ) then
 
 		Ntotal=-99
 		DD=-99
@@ -351,9 +331,9 @@ c Extract reported values from SYNOP report
 		TT=-99
 		TD=-99
 		PP=-99
-		PS=-99.
+		PS=-99
 		RR=-99
-                VIS=-99
+        VIS=-99
 
 		found_any = .false.
 		do j=12,ksup(5)
@@ -411,45 +391,55 @@ c Extract reported values from SYNOP report
 		end do
 
 		if ( found_any ) then
-		i_bl = nint(values(1))
-		i_nr = nint(values(2))
-		  stnr_s(j_stn) = 1000*i_bl + i_nr
-		   lat_s(j_stn) = values(9) 
-		   lon_s(j_stn) = values(10) 
-		height_s(j_stn) = values(11) 
 
-	    if ( .false. ) then
-		   write(6,*)'WMO:',stnr_s(j_stn)
+		   i_bl = nint(values(1))
+		   i_nr = nint(values(2))
+		     stnr_s(j_stn) = 1000*i_bl + i_nr
+		      lat_s(j_stn) = values(9) 
+		      lon_s(j_stn) = values(10) 
+		   height_s(j_stn) = values(11) 
+
+	       if ( .false. ) then
+    		   write(6,*)'SECOND WMO:',stnr_s(j_stn)
                write(6,*)'DATE:',values(4:6)
                write(6,*)'TIME:',values(7:8)
                write(6,*)'LAT,LON:',values(9:10)
                write(6,*)'HEIGHT',values(11)
-         endif
+               write(6,*)'VAL',TT,TD,FF
+            endif
+
+                  difftime_s(j_stn)  = difftime
+            stn_s_ind(stnr_s(j_stn)) = j_stn
 
             if( Ntotal.ne.-99 ) nn_s(j_stn) = Ntotal
-            if( DD.ne.-99 ) dd_s(j_stn) = DD
-            if( FF.ne.-99 ) ff_s(j_stn) = FF
-            if( TT.ne.-99 ) tt_s(j_stn) = TT
-            if( TD.ne.-99 ) td_s(j_stn) = TD
-            if( PP.ne.-99 .and. lactsyn ) pp_s(j_stn) = PP
-            if( PS.ne.-99 .and. lactsyn ) ps_s(j_stn) = PS
-            if( RR.ne.-99 ) rr_s(j_stn) = RR
+            if( DD.ne.-99  ) dd_s(j_stn) = DD
+            if( FF.ne.-99  ) ff_s(j_stn) = FF
+            if( TT.ne.-99  ) tt_s(j_stn) = TT
+            if( TD.ne.-99  ) td_s(j_stn) = TD
+            if( PP.ne.-99  ) pp_s(j_stn) = PP
+            if( PS.ne.-99  ) ps_s(j_stn) = PS
+            if( RR.ne.-99  ) rr_s(j_stn) = RR
             if( VIS.ne.-99 ) vis_s(j_stn) = VIS
-            n_s_found = n_s_found + 1
-            endif
-       
-         end if
 
-c-------------------------------------------------------------------------------
+            if ( .not. is_an_update ) then
+               n_s_found = n_s_found + 1
+            endif
+
+        endif
+       
+      endif
+
+c-------------------------------------2-----------------------------------------
 c Extract reported values from TEMP report
 
-         if( .not.skipthis .and. ltemp ) then
+         if( ltemp ) then
             n_t_found = n_t_found + 1
             i_bl = nint(values(1))
             i_nr = nint(values(2))
               stnr_t(j_stn) = 1000*i_bl + i_nr
                lat_t(j_stn) = values(10) 
                lon_t(j_stn) = values(11) 
+            height_t(j_stn) = values(12) 
 
                nlev_obs = values(20)
                
@@ -481,15 +471,13 @@ c Extract reported values from TEMP report
 
                end do
 
-c           end if
-
          end if
 
 c-------------------------------------------------------------------------------
 
 c End loop over BUFR records
 
-      end do
+      end do read_loop
 
 c-------------------------------------------------------------------------------
 

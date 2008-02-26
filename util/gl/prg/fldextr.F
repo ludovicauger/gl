@@ -18,6 +18,7 @@ c
       implicit none
 
       real, parameter :: err_ind = -99.
+      integer, parameter :: version_flag = 1
 c
       real, allocatable ::
      x      fis(:,:),
@@ -28,18 +29,20 @@ c
      x      q2m(:,:),
      x     u10m(:,:),
      x     v10m(:,:),
-     x      vis(:,:),
      x   accprt(:,:),
      x   accprl(:,:),
      x   accprc(:,:),
      x     pmsl(:,:),
      x   ntotal(:,:),
+     x      vis(:,:),
      x     rh2m(:,:),
      x       qs(:,:),
      x       sn(:,:),
      x       z0(:,:),
      x        t(:,:,:),
+     x       td(:,:,:),
      x        q(:,:,:),
+     x       rh(:,:,:),
      x        u(:,:,:),
      x        v(:,:,:),
      x       ph(:,:,:),
@@ -50,9 +53,10 @@ c
      x                     ahalf(:),bhalf(:)
 c
       integer lunarc,lun
+      logical lhave_rh
 c
       integer n_dim_s,n_s,n_s_inside
-      parameter (n_dim_s=7500)
+      parameter (n_dim_s=8500)
       character*40 nam_s(n_dim_s)
       integer     stnr_s(n_dim_s)
       real         lat_s(n_dim_s),
@@ -61,7 +65,7 @@ c
       logical   inside_s(n_dim_s)
 c
       integer n_dim_t,n_t,n_t_inside
-      parameter (n_dim_t=650)
+      parameter (n_dim_t=750)
       character*20 nam_t(n_dim_t)
       integer     stnr_t(n_dim_t)
       real         lat_t(n_dim_t),
@@ -75,6 +79,8 @@ c
      x         RH_s(n_dim_s),
      x         QQ_s(n_dim_s),
      x         PP_s(n_dim_s),
+     x         FI_s(n_dim_s),
+     x         TD_s(n_dim_s),
      x         RR_s(n_dim_s)
 c
       integer, parameter :: nlev_t_max = 15
@@ -83,12 +89,14 @@ c
       real, ALLOCATABLE ::
      x     fip(:,:,:),
      x     ttp(:,:,:),
+     x     tdp(:,:,:),
      x     qqp(:,:,:),
      x     rhp(:,:,:),
      x     uup(:,:,:),
      x     vvp(:,:,:),
      x     fi_t(:,:),
      x     tt_t(:,:),
+     x     td_t(:,:),
      x     rh_t(:,:),
      x     qq_t(:,:),
      x     uu_t(:,:),
@@ -96,18 +104,20 @@ c
      x     dd_t(:,:),
      x     ff_t(:,:),
      x  u_reg_t(:,:),
-     x  v_reg_t(:,:)
+     x  v_reg_t(:,:),
+     x    fis_t(:)
 c
       real     pmsl_s(n_dim_s),
      x          t2m_s(n_dim_s),
+     x         td2m_s(n_dim_s),
      x          q2m_s(n_dim_s),
      x         rh2m_s(n_dim_s),
      x         u10m_s(n_dim_s),
      x         v10m_s(n_dim_s),
      x       ntotal_s(n_dim_s),
+     x          vis_s(n_dim_s),
      x       accprl_s(n_dim_s),
      x       accprc_s(n_dim_s),
-     x          vis_s(n_dim_s),
      x     u10m_reg_s(n_dim_s),
      x     v10m_reg_s(n_dim_s)
 c
@@ -154,10 +164,12 @@ c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit
 
+      lhave_rh=.false.
 c-------------------------------------------------------------------------------
 c
 c     Define default output pressure levels
 c
+
       nlev_t = 5
       pres_t(1) = 850.
       pres_t(2) = 700.
@@ -165,7 +177,7 @@ c
       pres_t(4) = 300.
       pres_t(5) = 200.
 
-      land_limit = .75
+      land_limit = 0.01
 
       model     = 0
       iexclude  = 10
@@ -276,11 +288,14 @@ c
      x      fis(modgeo%nlon,modgeo%nlat),
      x       ps(modgeo%nlon,modgeo%nlat),
      x        t(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x       td(modgeo%nlon,modgeo%nlat,modgeo%nlev),
      x        q(modgeo%nlon,modgeo%nlat,modgeo%nlev),
+     x       rh(modgeo%nlon,modgeo%nlat,modgeo%nlev),
      x        u(modgeo%nlon,modgeo%nlat,modgeo%nlev),
      x        v(modgeo%nlon,modgeo%nlat,modgeo%nlev),
      x      fip(modgeo%nlon,modgeo%nlat,nlev_t),
      x      ttp(modgeo%nlon,modgeo%nlat,nlev_t),
+     x      tdp(modgeo%nlon,modgeo%nlat,nlev_t),
      x      rhp(modgeo%nlon,modgeo%nlat,nlev_t),
      x      uup(modgeo%nlon,modgeo%nlat,nlev_t),
      x      vvp(modgeo%nlon,modgeo%nlat,nlev_t),
@@ -295,8 +310,8 @@ c
      x   accprl(modgeo%nlon,modgeo%nlat),
      x   accprc(modgeo%nlon,modgeo%nlat),
      x     pmsl(modgeo%nlon,modgeo%nlat),
-     x      vis(modgeo%nlon,modgeo%nlat),
      x   ntotal(modgeo%nlon,modgeo%nlat),
+     x      vis(modgeo%nlon,modgeo%nlat),
      x     rh2m(modgeo%nlon,modgeo%nlat),
      x       qs(modgeo%nlon,modgeo%nlat),
      x       sn(modgeo%nlon,modgeo%nlat),
@@ -316,7 +331,12 @@ c
       pmsl = err_ind
        q2m = err_ind
       rh2m = err_ind
+       t2m = err_ind
+      td2m = err_ind
+       fis = err_ind
        vis = err_ind
+        rh = err_ind
+         q = err_ind
       mask = .TRUE.
 
       !
@@ -349,6 +369,25 @@ c
        ENDIF
        accprl = accprt
        accprc = 0.
+       IF ( found_any_plev ) THEN
+          IF(ALL( ABS( rh2m - err_ind) < 1.e-6) ) THEN
+             write(6,*)'p-file does not have rh2m!!!'
+          endif
+          IF(ALL( ABS( rhp - err_ind) < 1.e-6) ) THEN
+             write(6,*)'p-file does not have rhp!!!'
+          endif
+          IF(ALL( ABS( t2m - err_ind) < 1.e-6) ) THEN
+             write(6,*)'p-file does not have t2m!!!'
+          endif
+          call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,nlev_t,found_any_plev)
+       else
+          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+       endif
+       lhave_rh=.true.
 
       CASE(0)
  
@@ -359,6 +398,9 @@ c
      x            mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
+         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+         lhave_rh=.true.
 
 #ifdef ALADIN
       CASE(1)
@@ -370,6 +412,7 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
+
 #endif
 
       CASE(2)
@@ -388,6 +431,10 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc,err_ind)
+         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+         lhave_rh=.true.
 
 #endif
 
@@ -399,20 +446,25 @@ c
      x            qs,sn,pmsl,ntotal,vis,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
-
+         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+         lhave_rh=.true.
       CASE(5)
  
          call getgrbec(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
-     x            t2m,rh2m,u10m,v10m,accprl,accprc,
+     x            t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
      x            qs,sn,pmsl,ntotal,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
+        WRITE(6,*)'read data from ec'
        accprl(:,:) = accprl(:,:)*1000.
        accprc(:,:) = accprc(:,:)*1000.
-      END SELECT
+         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+         lhave_rh=.true.
 
-      WRITE(6,*)'DONE READING'
+      END SELECT
 
 c
 c-------------------------------------------------------------------------------
@@ -429,7 +481,6 @@ c
       syngeo%nlat       = 1
       syngeo%arakawa    = 'A'
 
-      WRITE(6,*)'DONE READING SURFACE STATION LIST'
 c
 c-------------------------------------------------------------------------------
 c
@@ -445,7 +496,6 @@ c
       temgeo%nlat       = 1
       temgeo%arakawa    = 'A'
 
-      WRITE(6,*)'DONE READING TEMP STATION LIST'
 c
 c-------------------------------------------------------------------------------
 c
@@ -455,14 +505,18 @@ c
          dd_s = err_ind
          ff_s = err_ind
          tt_s = err_ind
+         td_s = err_ind
          qq_s = err_ind
          rh_s = err_ind
          pp_s = err_ind
          rr_s = err_ind
-         vis_s = err_ind
+         fi_s = err_ind
+        vis_s = err_ind
 c
-      ALLOCATE(fi_t(n_dim_t,nlev_t),
+      ALLOCATE(fis_t(n_dim_t),
+     x         fi_t(n_dim_t,nlev_t),
      x         tt_t(n_dim_t,nlev_t),
+     x         td_t(n_dim_t,nlev_t),
      x         qq_t(n_dim_t,nlev_t),
      x         rh_t(n_dim_t,nlev_t),
      x         dd_t(n_dim_t,nlev_t),
@@ -473,7 +527,9 @@ c
      x      v_reg_t(n_dim_t,nlev_t))
 
       fi_t = err_ind 
+      fis_t = err_ind 
       tt_t = err_ind 
+      td_t = err_ind 
       qq_t = err_ind 
       rh_t = err_ind 
       uu_t = err_ind 
@@ -521,13 +577,15 @@ c
       ENDIF
 
       IF ( ALL( ABS( q2m - err_ind) < 1.e-6) .AND.
-     +     ALL( ABS( ps  - err_ind) > 1.e-6)      ) 
-     +  call rh2m_to_q2m(t2m,q2m,ps,rh2m,
+     +     ALL( ABS( ps  - err_ind) > 1.e-6)      )then 
+        call rh2m_to_q2m(t2m,q2m,ps,rh2m,
      +                 modgeo%nlon,modgeo%nlat)
+      endif
 
-      IF ( ALL( ABS( rh2m - err_ind) < 1.e-6) )
-     +  call relhum2m(ts,t2m,q2m,ps,rh2m,
+      IF ( ALL( ABS( rh2m - err_ind) < 1.e-6) )then
+        call relhum2m(ts,t2m,q2m,ps,rh2m,
      x                modgeo%nlon,modgeo%nlat)
+      endif
 
 c 
 c-------------------------------------------------------------------------------
@@ -535,18 +593,18 @@ c
 c horizontal interpolation for SYNOP stations
 c
       call horint_s(modgeo%nlon,modgeo%nlat,modgeo%nlev,
-     x              pmsl,ntotal,vis,q2m,
+     x              pmsl,ntotal,vis,q2m,td2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
-     x              mask,
+     x              fis,mask,
      x              n_dim_s,n_s,
      x              lat_s,lon_s,
      x              inside_s,
-     x              pmsl_s,ntotal_s,vis_s,q2m_s,
+     x              pmsl_s,ntotal_s,vis_s,q2m_s,td2m_s,
      x              t2m_s,rh2m_s,u10m_s,v10m_s,
-     x              accprl_s,accprc_s,
+     x              accprl_s,accprc_s,fi_s,
      x              modgeo,syngeo,iexclude)
 
-      DEALLOCATE(t2m,rh2m,q2m,u10m,v10m,accprl,accprc)
+      DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprl,accprc)
 
       IF ( do_temp ) then
 c
@@ -573,21 +631,19 @@ c        c
      x           ALL( ABS( rhp(:,:,j) - err_ind) > 1.e-6)  ) THEN
               CALL rhtoq(ttp(:,:,j),qqp(:,:,j),pres_t(j),
      x                   rhp(:,:,j),modgeo%nlon,modgeo%nlat)
-            ELSE
-              qqp(:,:,j) = err_ind
             ENDIF
          ENDDO
       
       ELSE
 
       call precal(modgeo%nlon,modgeo%nlat,modgeo%nlev,
-     x            fis,ps,ts,t,q,u,v,
+     x            fis,ps,ts,t,td,q,u,v,rh,lhave_rh,
      x            afull,bfull,ahalf,bhalf,
      x            nlev_t,pres_t(1:nlev_t),
-     x            fip,ttp,rhp,uup,vvp,qqp)
+     x            fip,ttp,tdp,rhp,uup,vvp,qqp)
       ENDIF
 c
-      DEALLOCATE(fis,ps,ts,t,q,u,v,
+      DEALLOCATE(ps,ts,t,q,u,v,
      x           afull,bfull,ahalf,bhalf)
 c-------------------------------------------------------------------------------
 c
@@ -597,18 +653,20 @@ c     Do not use the land sea mask for upper air fields
 c
       mask = .TRUE.
       call horint_t(modgeo%nlon,modgeo%nlat,nlev_t,
-     x              fip,ttp,rhp,uup,vvp,qqp,
-     x              mask,
+     x              fip,ttp,tdp,rhp,uup,vvp,qqp,
+     x              fis,mask,
      x              n_dim_t,n_t,
      x              lat_t,lon_t,
      x              inside_t,
      x              fi_t,tt_t,rh_t,uu_t,vv_t,qq_t,
+     x              fis_t,td_t,
      x              modgeo,temgeo,iexclude)
 
-      DEALLOCATE(fip,ttp,rhp,uup,vvp,qqp)
+      DEALLOCATE(fip,ttp,tdp,rhp,uup,vvp,qqp)
 
 
       ENDIF ! do_temp
+
 c
 c-------------------------------------------------------------------------------
 c
@@ -639,6 +697,7 @@ c
      +      nn_s(j) = float(nint(ntotal_s(j)*8.))
 
             tt_s(j) = t2m_s(j)
+            td_s(j) = td2m_s(j)
             pp_s(j) = pmsl_s(j)*0.01
             qq_s(j) = q2m_s(j)
             rr_s(j) = accprl_s(j) + accprc_s(j)
@@ -651,6 +710,7 @@ c
      x                      v10m_reg_s(j)**2   )
             zdd     = atan2(u10m_reg_s(j),v10m_reg_s(j))
             dd_s(j) = zdd*180./pi + 180.
+            fi_s(j) = fi_s(j) / gravit 
 c
          end if
 c
@@ -705,6 +765,8 @@ c
 c
          end if
 c
+         fis_t(j) = fis_t(j) / gravit
+c
       end do
 
       endif ! do_temp
@@ -738,16 +800,17 @@ c
 c
       open(16,file=filnam,form='formatted',status='unknown')
 c
-      write(16,998)n_s_inside,n_t_inside,nlev_t
+      write(16,998)n_s_inside,n_t_inside,version_flag
+      write(16,*)nlev_t
 c
       do j=1,n_s
    
          if ( .not. inside_s(j)) cycle
 
-         write(16,999)stnr_s(j),lat_s(j),lon_s(j),
+         write(16,999)stnr_s(j),lat_s(j),lon_s(j),fi_s(j),
      x                nn_s(j),dd_s(j),ff_s(j),tt_s(j),
-     x                rh_s(j),pp_s(j),rr_s(j),qq_s(j)
-     x                ,vis_s(j)
+     x                rh_s(j),pp_s(j),rr_s(j),qq_s(j),
+     x                vis_s(j),td_s(j)
          
       end do
 c
@@ -755,21 +818,21 @@ c
 
          if ( .not. inside_t(j)) cycle
 
-         write(16,1000)stnr_t(j),lat_t(j),lon_t(j)
+         write(16,1000)stnr_t(j),lat_t(j),lon_t(j),fis_t(j)
          do jlev=1,nlev_t
             write(16,1001)pres_t(jlev),fi_t(j,jlev),
      x                    tt_t(j,jlev),rh_t(j,jlev),
      x                    dd_t(j,jlev),ff_t(j,jlev),
-     x                    qq_t(j,jlev)
+     x                    qq_t(j,jlev),td_t(j,jlev)
          end do
       end do
 c
       close(16)
 c
-  998 format(1x,2i6)
-  999 format(1x,i5.5,2F8.3,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,
-     x   f8.2,en13.3e2,f8.0)
- 1000 format(1x,i5.5,2F8.3)
- 1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
+  998 format(1x,3i6)
+  999 format(1x,i5.5,2F8.3,F8.1,f5.0,f5.0,f6.1,
+     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1)
+ 1000 format(1x,i5.5,2F9.3,F9.1)
+ 1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
 c
       end

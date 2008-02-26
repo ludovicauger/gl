@@ -1,11 +1,13 @@
       subroutine horint_t(nx,ny,nlev_t,
-     x                    fip,ttp,rhp,ddp,ffp,qqp,
-     x                    mask,
+     x                    fip,ttp,tdp,rhp,
+     x                    ddp,ffp,qqp,
+     x                    fis,mask,
      x                    maxobs,nobs,
      x                    llat,llon,
      x                    inside_obs,
      x                    fip_obs,ttp_obs,rhp_obs,
      x                    ddp_obs,ffp_obs,qqp_obs,
+     x                    fis_obs,tdp_obs,
      x                    modgeo,obsgeo,iexclude)
 c
       use types, only : geometry
@@ -16,8 +18,10 @@ c
 c     Input and output parameters
 c
       integer nx,ny,nlev_t,iexclude
-      real  fip(nx,ny,nlev_t),
+      real  fis(nx,ny),
+     x      fip(nx,ny,nlev_t),
      x      ttp(nx,ny,nlev_t),
+     x      tdp(nx,ny,nlev_t),
      x      qqp(nx,ny,nlev_t),
      x      rhp(nx,ny,nlev_t),
      x      ddp(nx,ny,nlev_t),
@@ -26,8 +30,10 @@ c
       integer maxobs,nobs
       logical inside_obs(maxobs)
       real  llat(maxobs),llon(maxobs)
-      real  fip_obs(maxobs,nlev_t),
+      real  fis_obs(maxobs),
+     x      fip_obs(maxobs,nlev_t),
      x      ttp_obs(maxobs,nlev_t),
+     x      tdp_obs(maxobs,nlev_t),
      x      qqp_obs(maxobs,nlev_t),
      x      rhp_obs(maxobs,nlev_t),
      x      ddp_obs(maxobs,nlev_t),
@@ -63,6 +69,10 @@ c
      +     nobs,1,ttp_obs(1:nobs,klev))
 
          CALL interpolate(order,
+     +     modgeo%nlon,modgeo%nlat,tdp(:,:,klev),
+     +     nobs,1,tdp_obs(1:nobs,klev))
+
+         CALL interpolate(order,
      +     modgeo%nlon,modgeo%nlat,qqp(:,:,klev),
      +     nobs,1,qqp_obs(1:nobs,klev))
 
@@ -79,6 +89,10 @@ c
      +     nobs,1,ffp_obs(1:nobs,klev))
 
       end do
+
+      CALL interpolate(order,
+     +     modgeo%nlon,modgeo%nlat,fis,
+     +     nobs,1,fis_obs(1:nobs))
 
       inside_obs = .false.
       inside_obs(1:nobs) = inside(:,1)

@@ -9,6 +9,8 @@ c     Nils Gustafsson, SMHI
 c     19 February 1999
 c
 c-------------------------------------------------------------------------------
+
+      integer, parameter :: version_flag = 1
 c
 c     Look-up tables for water vapour satuartion pressure
 c
@@ -37,9 +39,9 @@ c
       real pres_t(nlev_t_max)
       integer nlev_t
       integer year,month,day,hour
-      logical lvarqc,lonlywater,luse_list
+      logical lonlywater,luse_list
       namelist/oextr/year,month,day,hour,nlev_t,pres_t,
-     x               lvarqc,lonlywater,luse_list
+     x               lonlywater,luse_list
 c
 c-------------------------------------------------------------------------------
 c
@@ -69,7 +71,7 @@ c
       parameter (n_dim_t=650)
       character*20 nam_t(n_dim_t)
       integer stnr_t(n_dim_t)
-      real lat_t(n_dim_t),lon_t(n_dim_t)
+      real lat_t(n_dim_t),lon_t(n_dim_t),height_t(n_dim_t)
       real fi_t(nlev_t_max,n_dim_t),
      x     tt_t(nlev_t_max,n_dim_t),
      x     td_t(nlev_t_max,n_dim_t),
@@ -109,7 +111,6 @@ c
       pres_t(5) = 200.
 c
       luse_list  = .false.
-      lvarqc     = .false.
       lonlywater = .true.
       filnam     = ''
 c
@@ -142,7 +143,7 @@ c-------------------------------------------------------------------------------
 c
 c     Set output array to missing value indicator
 c
-      do j=1,n_s
+      do j=1,n_dim_s
          ntotal_s(j) = -99.
          dd_s(j) = -99.
          ff_s(j) = -99.
@@ -156,8 +157,8 @@ c
          vis_s(j) = -99.
       end do
 c
-      do j=1,n_t
-         do jlev=1,nlev_t
+      do j=1,n_dim_t
+         do jlev=1,nlev_t_max
             fi_t(jlev,j) = -99.
             tt_t(jlev,j) = -99.
             td_t(jlev,j) = -99.
@@ -172,12 +173,12 @@ c-------------------------------------------------------------------------------
 c
 c     Read BUFR data file
 c
-      call verobs(lvarqc,luse_list,year,month,day,hour,
+      call verobs(luse_list,year,month,day,hour,
      x            n_dim_s,n_s,stnr_s,
      x            ntotal_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
      x            rr_s,vis_s,lat_s,lon_s,height_s,
      x            n_dim_t,n_t,nlev_t_max,nlev_t,
-     x            stnr_t,lat_t,lon_t,
+     x            stnr_t,lat_t,lon_t,height_t,
      x            pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
      x            ierr)
 c
@@ -185,6 +186,11 @@ c
          write(6,*)' verobs error ierr=',ierr
          stop
       end if
+
+      if ( .not. luse_list ) then
+         call cross_check_station_id(n_s,stnr_s(1:n_s))
+         call cross_check_station_id(n_t,stnr_s(1:n_t))
+      endif
 c
 c-------------------------------------------------------------------------------
 c
@@ -257,14 +263,10 @@ c
       useless_t  = .false.
       n_t_useful = 0
       do j=1,n_t
-         if (
-     +   abs( sum(fi_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
-     +   abs( sum(tt_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
-     +   abs( sum(td_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
-     +   abs( sum(qq_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
-     +   abs( sum(rh_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
-     +   abs( sum(dd_t(:,j)) + 99.*nlev_t ) < 1.e-6 .AND.
-     +   abs( sum(ff_t(:,j)) + 99.*nlev_t ) < 1.e-6 ) then
+         if (ALL(ABS(fi_t(:,j)+99.) < 1.e-6) .AND.
+     +       ALL(ABS(td_t(:,j)+99.) < 1.e-6) .AND.
+     +       ALL(ABS(ff_t(:,j)+99.) < 1.e-6) .AND.
+     +       ALL(ABS(tt_t(:,j)+99.) < 1.e-6)      ) then
             useless_t(j) = .true.
          else 
             n_t_useful = n_t_useful + 1
@@ -277,17 +279,18 @@ c-------------------------------------------------------------------------------
 c
 c     write output ascii file
 c
-  998 format(1x,2i6)
-  999 format(1x,i5.5,2F8.3,f10.0,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f6.1,
-     x       en13.3e2,f8.0)
- 1000 format(1x,i5.5,2F8.3)
- 1001 format(1x,f5.0,f6.0,f6.1,f6.1,f5.0,f5.0,en13.3e2)
+  998 format(1x,3i6)
+  999 format(1x,i5.5,2F8.3,F8.1,f5.0,f5.0,f6.1,
+     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1)
+ 1000 format(1x,i5.5,2F9.3,F8.1)
+ 1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
 c
       write(filnam,'(a4,i4,3i2.2)')'vobs',year,month,day,hour
 c
       open(16,file=filnam,form='formatted',status='unknown')
 c
-      write(16,998)n_s_useful,n_t_useful,nlev_t
+      write(16,998)n_s_useful,n_t_useful,version_flag
+      write(16,*)nlev_t
 c
       do j=1,n_s
          if ( useless_s(j)) cycle
@@ -295,17 +298,19 @@ c
      x                height_s(j),
      x                Ntotal_s(j),
      x                dd_s(j),ff_s(j),tt_s(j),rh_s(j),
-     x                pp_s(j),rr_s(j),qq_s(j),vis_s(j)
+     x                pp_s(j),rr_s(j),qq_s(j),vis_s(j),
+     x                td_s(j)
       end do
 c
       do j=1,n_t
          if ( useless_t(j)) cycle
-         write(16,1000)stnr_t(j),lat_t(j),lon_t(j)
+         write(16,1000)stnr_t(j),lat_t(j),lon_t(j),
+     x                 height_t(j)
          do jlev=1,nlev_t
             write(16,1001)pres_t(jlev),fi_t(jlev,j),
      x                    tt_t(jlev,j),rh_t(jlev,j),
      x                    dd_t(jlev,j),ff_t(jlev,j),
-     x                    qq_t(jlev,j)
+     x                    qq_t(jlev,j),td_t(jlev,j)
          end do
       end do
 c
