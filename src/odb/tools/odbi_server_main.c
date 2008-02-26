@@ -17,6 +17,8 @@
 #define MIN_PORT 10000
 #define MAX_PORT 20000
 
+extern const char *odb_resource_stamp_(const char *label); /* from ../lib.codb.c */
+
 int 
 main(int argc, char *argv[])
 {
@@ -27,11 +29,14 @@ main(int argc, char *argv[])
   int                  listenfd, connfd;
   int                  timeout = 600;
   int                  verbose = 0;
-  pid_t                childpid;
+  pid_t                childpid, pid = getpid();
   socklen_t            clilen;
   struct sockaddr_in   cliaddr, servaddr;
+  char hashspid[80];
   int c, errflg = 0;
 
+  snprintf(hashspid,sizeof(hashspid),"#s[%d]",pid);
+  
   while ((c = getopt(argc, argv, SERVER_FLAGS)) != -1) {
     switch (c) {
     case 'i': /* ignore SIGCHLD */
@@ -56,19 +61,19 @@ main(int argc, char *argv[])
   }
 
   if (serv_port < MIN_PORT || serv_port > MAX_PORT) {
-    fprintf(stderr,"***Error: Port number (%d) must be between %d and %d, inclusive\n",
-	    serv_port, MIN_PORT, MAX_PORT);
+    fprintf(stderr,"%s: ***Error: Port number (%d) must be between %d and %d, inclusive\n",
+	    hashspid, serv_port, MIN_PORT, MAX_PORT);
     errflg++;
   }
 
   if (errflg) {
-    fprintf(stderr,"***Error: Unable to start ODBI-server '%s'\n",cmd);
-    fprintf(stderr,"Usage: %s [-i] [-n backlog] [-p port] [-t timeout] [-v]\n",cmd);
+    fprintf(stderr,"%s: ***Error: Unable to start ODBI-server '%s'\n",hashspid,cmd);
+    fprintf(stderr,"%s: Usage: %s [-i] [-n backlog] [-p port] [-t timeout] [-v]\n",hashspid,cmd);
     return errflg;
   }
 
-  fprintf(stdout, "#s[%d]%s : %s %s-n %d -p %d -t %d%s\n",
-	  getpid(),odb_resource_stamp_(""),
+  fprintf(stdout, "%s: %s %s-n %d -p %d -t %d%s\n",
+	  odb_resource_stamp_(hashspid),
 	  cmd, 
 	  ignore_sig_chld ? "-i " : "", 
 	  listenq, 
@@ -79,10 +84,10 @@ main(int argc, char *argv[])
   {
     char *env = getenv("ODB_BINPATH");
     if (env) {
-      fprintf(stdout,"#s[%d]%s : $ODB_BINPATH is '%s'\n",getpid(),odb_resource_stamp_(""),env);
+      fprintf(stdout,"%s: $ODB_BINPATH is '%s'\n",odb_resource_stamp_(hashspid),env);
     }
     else {
-      fprintf(stdout,"#s[%d]%s : Unable to resolve $ODB_BINPATH\n",getpid(),odb_resource_stamp_(""));
+      fprintf(stdout,"%s: Unable to resolve $ODB_BINPATH\n",odb_resource_stamp_(hashspid));
       exit(1);
     }
   }
@@ -99,7 +104,7 @@ main(int argc, char *argv[])
 
   Listen(listenfd, listenq);
 
-  setup_sig("#s",timeout, verbose); /* For use by signal handlers */
+  setup_sig(hashspid, timeout, verbose); /* For use by signal handlers */
 
   Signal(SIGTERM, sig_term);      /* Catch SIGTERM and perform a graceful exit */
   Signal(SIGINT , sig_int);       /* Catch SIGINT and perform a graceful exit */
@@ -125,8 +130,8 @@ main(int argc, char *argv[])
       return odbi_server(connfd, timeout, verbose);   /* invoke the real server */
     }
 
-    if (verbose) fprintf(stderr,"server[%d]: child process %d has started\n",
-			 getpid(),childpid);
+    if (verbose) fprintf(stderr,"%s: child process %d has started\n",
+			 odb_resource_stamp_(hashspid),childpid);
 
     Close(connfd);           /* parent closes connected socket */
   } /* for ( ; ; ) */
@@ -142,7 +147,7 @@ int
 main(int argc, char *argv[])
 {
   fprintf(stderr,
-	  "***Error: odbi_server has not been compiled for this machine. Check your #define ODBCS.\n");
+	  "***Error: odbi_server has not been compiled for this machine. Check your #define ODBCS in source code.\n");
   return 1;
 }
 

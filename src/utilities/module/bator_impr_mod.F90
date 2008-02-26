@@ -135,7 +135,7 @@ do jaction=-1,0
     write(NULOUT,102)
   endif     
   write(NULOUT,10)
-  do jl=1,INBLNLOC
+  do jl=1,sum(NBLNLOC)
     if (LN_LOC(jl)%iaction /= jaction) cycle
     iecr=1 ; chprod='' ; chvarno=''
     if (LN_LOC(jl)%iprod > 0) write(chprod,'(i3)') LN_LOC(jl)%iprod 

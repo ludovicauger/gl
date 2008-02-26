@@ -39,7 +39,7 @@ USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI       ,YCPF     , &
  &          YSPF     ,YS       ,YR       ,YG       ,YA       ,YSRC     , &
- &          YTKE     ,YEXT     ,YCVGQ    ,YCVGQ    ,YQVA     ,YSDSAT   , &
+ &          YTKE     ,YEXT     ,YCVGQ    ,YQVA     ,YSDSAT   , &
  &          YCVV     ,YFORC    ,YEZDIAG  ,YDAL     ,YDOM     ,YUEN     , &
  &          YUAL     ,YUOM     ,YUNEBH
 USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
@@ -65,7 +65,6 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,NDIMGMV  ,NDIMGMVS
 USE YOMOML   , ONLY : OML_MY_THREAD
 USE YOMARPHY , ONLY : LMPA
 USE YOMARAR  , ONLY : NGPAR
-USE YOMCVER  , ONLY : LVERTFE
 USE YOMCOAPHY   , ONLY : NPHYINT
 
 !**** *CPG* - Grid point calculations.
@@ -669,14 +668,6 @@ ZUSG=1.0_JPRB/RG
 
 IGPCOMP=KGPCOMP
 
-IF (LMPA.AND.LVERTFE) THEN
-  ! * case LVERTFE not yet coded for LMPA.
-  !   For lvertfe=true, the NH pressure "pre" must be used only
-  !   at full levels, and the calculation of (gw) done under
-  !   CPG_GP (arrays ZGWFT0 and ZGWFT9) is not yet completely coded.
-  CALL ABOR1(' CPG: case LVERTFE not yet coded if LMPA=T!')
-ENDIF
-
 !     ------------------------------------------------------------------
 
 !*       2.    PRELIMINARY ALLOCATIONS AND MEMORY TRANSFERS.
@@ -1084,7 +1075,7 @@ DO JSPLIT=1,ILP
 
 
       ENDIF
-!
+
 !     ------------------------------------------------------------------
 
 !*       4.5    DIAGNOSTICS.

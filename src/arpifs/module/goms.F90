@@ -14,6 +14,7 @@ MODULE GOMS
 !           ??-05-2005 C. Payan adds integer key NUSE_ECCI
 !           ??-06-2006 E.Wattrelot adds three GOMGFL variables for rain
 !                      snow and graupel (for AROME)
+!           20070226   consistent codes for ECMWF prognostic aerosols 
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -202,10 +203,10 @@ INTEGER(KIND=JPIM) :: MCIW=7
 INTEGER(KIND=JPIM) :: MCC=8
 INTEGER(KIND=JPIM), DIMENSION(JPGHG) :: MGHG=(/9,10,11/)
 INTEGER(KIND=JPIM), DIMENSION(JPGRG) :: MGRG=(/12,13,14,15,16/)
-INTEGER(KIND=JPIM), DIMENSION(JPAERO) :: MAERO=(/17,18,19,20,21,22,23/)
-INTEGER(KIND=JPIM) :: MS=24
-INTEGER(KIND=JPIM) :: MR=25
-INTEGER(KIND=JPIM) :: MG=26
+INTEGER(KIND=JPIM), DIMENSION(JPAERO) :: MAERO=(/17,18,19,20,21,22,23,24,25,26,27,28,29,30,31/)
+INTEGER(KIND=JPIM) :: MS=32
+INTEGER(KIND=JPIM) :: MR=33
+INTEGER(KIND=JPIM) :: MG=34
 END TYPE TYPE_YGOMV
 
 ! == Arrays of data structures containing observation equivalents ==

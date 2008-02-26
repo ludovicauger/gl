@@ -88,10 +88,11 @@ SUBROUTINE CUDTDQN2TL &
 !----------------------------------------------------------------------
 
 !               MODIFICATIONS
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!          M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-!               96-09-20        : changed so can be used with diagnostic 
+!          96-09-20        : changed so can be used with diagnostic 
 !                                         cloud scheme      D.GREGORY
+!          P. Lopez     11-01-2007 Removed LPHYLIN switch
 
 !----------------------------------------------------------------------
 
@@ -104,7 +105,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : RLPTRC   ,RLPAL1
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -151,7 +152,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDPMEL(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENT(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTENQ(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PENTH(KLON,KLEV) 
-INTEGER(KIND=JPIM) ::  JK, jl
+INTEGER(KIND=JPIM) ::  JK, JL
 
 REAL(KIND=JPRB) :: ZALV5, ZDQDT5, ZDTDT5, ZOEALFA5, ZTARG5
 REAL(KIND=JPRB) :: ZALV, ZDQDT, ZDTDT, ZOEALFA, ZTARG
@@ -159,9 +160,6 @@ REAL(KIND=JPRB) :: ZFACT1, ZFACT2, ZGDP
 
 LOGICAL :: LLTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
-#include "fcttre.h"
-#include "fcttretl.h"
 
 !----------------------------------------------------------------------
 
@@ -185,9 +183,9 @@ ENDDO
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+LLTEST = .NOT.LENCLD2.AND..NOT.LDRAIN
 
-IF (LLTEST .AND..NOT. LDRAIN) THEN
+IF (LLTEST) THEN
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE5(JL,JK)=0.0_JPRB
@@ -201,18 +199,13 @@ DO JK=KTOPM2,KLEV
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZTARG=PTEN(JL,JK)
-          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
-          ZOEALFA=0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
-           & *RLPAL1*ZTARG  
-          ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
-          ZALV =ZOEALFA *RLVTT-ZOEALFA*RLSTT
-        ELSE
-          ZALV5=FOELHMCU(PTEN5(JL,JK))
-          ZALV=FOELHMCUTL(PTEN(JL,JK),PTEN5(JL,JK))
-        ENDIF
+        ZTARG5=PTEN5(JL,JK)
+        ZTARG=PTEN(JL,JK)
+        ZOEALFA5=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG5-RLPTRC))+1.0_JPRB)
+        ZOEALFA=0.545_JPRB*(1.0_JPRB-TANH(0.17_JPRB*(ZTARG5-RLPTRC))**2) &
+         & *0.17_JPRB*ZTARG  
+        ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
+        ZALV =ZOEALFA *RLVTT-ZOEALFA*RLSTT
 
         ZGDP=RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
         ZDTDT5=ZGDP/RCPD &
@@ -271,18 +264,13 @@ DO JK=KTOPM2,KLEV
   ELSE
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
-          ZTARG5=PTEN5(JL,JK)
-          ZTARG =PTEN (JL,JK)
-          ZOEALFA5=0.5_JPRB*(TANH(RLPAL1*(ZTARG5-RLPTRC))+1.0_JPRB)
-          ZOEALFA=0.5_JPRB*(1.0_JPRB-TANH(RLPAL1*(ZTARG5-RLPTRC))**2) &
-           & *RLPAL1*ZTARG  
-          ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
-          ZALV =ZOEALFA *RLVTT-ZOEALFA*RLSTT
-        ELSE
-          ZALV5=FOELHMCU(PTEN5(JL,JK))
-          ZALV=FOELHMCUTL(PTEN(JL,JK),PTEN5(JL,JK))
-        ENDIF
+        ZTARG5=PTEN5(JL,JK)
+        ZTARG =PTEN (JL,JK)
+        ZOEALFA5=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG5-RLPTRC))+1.0_JPRB)
+        ZOEALFA=0.545_JPRB*(1.0_JPRB-TANH(0.17_JPRB*(ZTARG5-RLPTRC))**2) &
+         & *0.17_JPRB*ZTARG  
+        ZALV5=ZOEALFA5*RLVTT+(1.0_JPRB-ZOEALFA5)*RLSTT
+        ZALV =ZOEALFA *RLVTT-ZOEALFA*RLSTT
 
         ZGDP=RG/(PAPH5(JL,JK+1)-PAPH5(JL,JK))
         ZDTDT5=-ZGDP/RCPD*&

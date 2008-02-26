@@ -6,17 +6,28 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 # odb4to1 : converts database's I/O-method#1 to #4
 #           using hcat-utility
 #
-# Usage : odb1to4
+# Usage : odb1to4 [dbdir]
 #
 #
 #end
 
 set -eu
 
+if [[ $# -eq 1 ]] ; then
+  dbdir=$1
+  shift
+  if [[ ! -d $dbdir ]] ; then
+    echo "***Error: Unable to locate database directory '$dbdir'"
+    exit 1
+  else
+    \cd $dbdir
+  fi
+fi
+
 dbname=$(basename "$(\ls -C1 *.dd 2>/dev/null | head -1)" .dd)
 if [[ "$dbname" = "" ]] ; then
   echo "***Error: Unable to determine database name"
-  exit 1
+  exit 2
 fi
 
 ddfile=$dbname.dd
@@ -63,9 +74,12 @@ for (<>) { next if (m/^\s*$/); s/^\s+//; s|\s+\d+/| |;
 foreach $key (keys(%cnt)) { $size = $cnt{$key}; print "$size $key\n"; }
 EOF
 
+#-- AIX doesn't seem to support 'xargs -r', but its 'xargs' by default implies -r ...
+xargs_r=$(echo "" | xargs -r 2>/dev/null && echo "xargs -r" || echo "xargs")
+
 tables=$(\
     (echo "$tables" | perl -pe 's/\s*(\w+)/0 $1\n/g;' ; \
-    find [0-9]* -type f -follow | xargs ls -C1s) | \
+    find [0-9]* -type f -follow | $xargs_r ls -C1s) | \
     perl -w $sizes | sort -nr +0 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
 
 \rm -f $sizes
@@ -78,7 +92,7 @@ filesize=${ODB_IO_FILESIZE}
 
 for t in $tables
 do
-  echo "hcat -14 -l $dbname -t $t -n $npools -L $filesize -G $grpsize > iomap.$t || touch $in_error" >> $cmdfile
+  echo "$ODB_FEBINPATH/hcat -14 -l $dbname -t $t -n $npools -L $filesize -G $grpsize > iomap.$t || touch $in_error" >> $cmdfile
 done
 
 export ODB_DATAPATH_$dbname=.
@@ -89,7 +103,7 @@ if [[ $paral -eq 1 ]] ; then
   $cmdfile
 else
   nmaxcmd=$(wc -l $cmdfile)
-  env ODB_PARAL=$paral $ODB_BINPATH/fscheduler.x $nmaxcmd $cmdfile
+  env ODB_PARAL=$paral $ODB_FEBINPATH/fscheduler.x $nmaxcmd $cmdfile
 fi
 \rm -f $cmdfile
 
@@ -144,7 +158,8 @@ echo "$eor" | awk '{printf("%15d%15d EOF\n",-$1,-$1);}' >> $dbname.iomap
 
 #-- Re-generate DCAs
 \rm -rf dca
-dcagen -F -n -z
+dcagen -z -F -n -q 2>/dev/null || :
+dcafix -q
 
 #-- Clean-up
 odbclean -f

@@ -57,13 +57,12 @@ implicit none
 !-- ODB variable
 
 character(len=10) :: dbase = 'ECMA'
-INTEGER(KIND=JPIM) :: rc, npools, poolno
+INTEGER(KIND=JPIM) :: rc, poolno
 REAL(KIND=JPRB) :: str_real8
 
 
 REAL(KIND=JPRB), allocatable :: hdr(:,:)
 REAL(KIND=JPRB), allocatable :: body(:,:)
-REAL(KIND=JPRB), allocatable :: bufr_tables(:,:)
 REAL(KIND=JPRB), allocatable :: bufr(:,:)
 REAL(KIND=JPRB), allocatable :: sat(:,:)
 REAL(KIND=JPRB), allocatable :: atovs(:,:)
@@ -72,7 +71,6 @@ REAL(KIND=JPRB), allocatable :: update(:,:,:)
 
 INTEGER(KIND=JPIM) :: nrows_hdr, ncols_hdr
 INTEGER(KIND=JPIM) :: nrows_body, ncols_body
-INTEGER(KIND=JPIM) :: nrows_bufr_tables, ncols_bufr_tables
 INTEGER(KIND=JPIM) :: nrows_bufr, ncols_bufr
 INTEGER(KIND=JPIM) :: nrows_sat, ncols_sat
 INTEGER(KIND=JPIM) :: nrows_atovs, ncols_atovs
@@ -81,21 +79,28 @@ INTEGER(KIND=JPIM) :: nrows_errstat, ncols_errstat
 INTEGER(KIND=JPIM), dimension(:), allocatable :: nrows_update
 INTEGER(KIND=JPIM), dimension(:), allocatable :: ncols_update
 
-INTEGER(KIND=JPIM) , parameter:: size_of_csf=10
-INTEGER(KIND=JPIM) , dimension( size_of_csf) :: start_channel
-INTEGER(KIND=JPIM) , dimension( size_of_csf) :: end_channel
-INTEGER(KIND=JPIM) , dimension( size_of_csf) :: channel_scale_factor
+INTEGER(KIND=JPIM), parameter:: Max_size_of_csf=10
+INTEGER(KIND=JPIM)  :: size_of_csf 
+INTEGER(KIND=JPIM)  :: start_channel(Max_size_of_csf)
+INTEGER(KIND=JPIM)  :: end_channel(Max_size_of_csf)
+INTEGER(KIND=JPIM)  :: channel_scale_factor(Max_size_of_csf)
+
 
 !   Local variable
 
+INTEGER(KIND=JPIM), PARAMETER      :: MaxChans = 8461
 
 REAL(KIND=JPRB), parameter         :: eps=1.0E-6_JPRB
-INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,n,j,k,iy,iz
-INTEGER(KIND=JPIM)                 :: narg
-INTEGER(KIND=JPIM)                 :: ic
-INTEGER(KIND=JPIM)                 :: ir
-INTEGER(KIND=JPIM)                 :: iunit
-INTEGER(KIND=JPIM)                 :: ierr
+
+! The following come from mod_cparam in RTTOV:
+! first plank constant W/(m^2.ster.m^-2)
+REAL(KIND=JPRB), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
+! second plank constant K/cm^-1
+REAL(Kind=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB         
+
+
+INTEGER(KIND=JPIM)                 :: i,ix,ii,iii,j,k,iy,iz,ichan
+INTEGER(KIND=JPIM)                 :: ierr, ios
 INTEGER(KIND=JPIM)                 :: ibst
 INTEGER(KIND=JPIM)                 :: ik
 INTEGER(KIND=JPIM)                 :: iword
@@ -103,14 +108,19 @@ INTEGER(KIND=JPIM)                 :: kel
 INTEGER(KIND=JPIM)                 :: ist
 INTEGER(KIND=JPIM)                 :: iend
 INTEGER(KIND=JPIM)                 :: nbytpw
-INTEGER(KIND=JPIM)                 :: iret
 INTEGER(KIND=JPIM)                 :: idate
 INTEGER(KIND=JPIM)                 :: itime
 INTEGER(KIND=JPIM)                 :: iqcv, iqc
 INTEGER(KIND=JPIM)                 :: izz, last, f_start, f_inc
 CHARACTER(LEN=4)                   :: c_up_no
+INTEGER(KIND=JPIM)                 :: chan
+INTEGER(KIND=JPIM)                 :: I__number_of_channels
+INTEGER(KIND=JPIM)                 :: I__channels(MaxChans)
+REAL(KIND=JPRB)                    :: Wavenumber
+REAL(KIND=JPRB)                    :: Planck_Coeffs_1(MaxChans)
+REAL(KIND=JPRB)                    :: Planck_Coeffs_2(MaxChans)
+REAL(KIND=JPRB)                    :: Radiance
 
-INTEGER(KIND=JPIM)                 :: ikk
 INTEGER(KIND=JPIM)                 :: ikel
 INTEGER(KIND=JPIM)                 :: iikel
 INTEGER(KIND=JPIM)                 :: ijj
@@ -130,9 +140,11 @@ INTEGER(KIND=JPIM)                                :: i_007024
 INTEGER(KIND=JPIM)                                :: i_005042   ! CHANNEL NUMBER
 INTEGER(KIND=JPIM)                                :: i_014046   ! SCALED IASI RADIANCE
 INTEGER(KIND=JPIM)                                :: i_025140   ! START CHANNEL
-INTEGER(KIND=JPIM)                                :: i_025141   ! END CHANNEL
-INTEGER(KIND=JPIM)                                :: i_025142   ! CHANNEL SCALE FACTOR
+
+INTEGER(KIND=JPIM)                                :: i_033060   ! QC Flag
     
+NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
+
 !------------------------------------------------------------------------------------------------
 ! used for analysis variables
 
@@ -174,7 +186,6 @@ INTEGER(KIND=JPIM)                 :: f_033250 ! probability gross error
 INTEGER(KIND=JPIM)                 :: f_033251 ! range of possible values
 INTEGER(KIND=JPIM)                 :: f_001032h
 
-
 !----------------------------------------------------------------------------------------------
 
 
@@ -196,10 +207,10 @@ INTEGER(KIND=JPIM)                                :: iobs, jobs, ibufr
 INTEGER(KIND=JPIM)                                :: number_of_subsets
 INTEGER(KIND=JPIM)                                :: number_of_levels
 INTEGER(KIND=JPIM)                                :: sequence_number, entry_number
-INTEGER(KIND=JPIM)                                :: total_bufr_size
-INTEGER(KIND=JPIM)                                :: offset,start,inc
+INTEGER(KIND=JPIM)                                :: start,inc
 
 character(len=256), dimension(:), allocatable :: csgn
+LOGICAL                                           :: found
 
 ! subroutine arguments
 
@@ -209,11 +220,42 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+SAVE I__channels, I__number_of_channels
 
 !--------------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('BUFR2ODB_iasi',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('BUFR2ODB_IASI',0,ZHOOK_HANDLE)
 nbytpw=jbpw/8
+
+! READ in namelist of channels to load
+
+
+if(read_channels) then
+
+  ! DEFAULT VALUES
+  I__number_of_channels = MaxChans
+  DO IChan = 1, I__number_of_channels
+     I__channels(IChan) = IChan
+  END DO
+
+  open(unit=88,file='iasichannels',status='old')
+  read(88,NML=CHANNELS2LOAD,IOSTAT=ios)
+  if (ios /= 0) THEN
+       WRITE(0,*)'Corrupt iasichans namelist file?'           
+       call bexit(2)
+  endif
+  close(88)
+
+  read_channels=.false.
+end if
+
+! Calculate constants required for radiance to BT conversion.
+
+DO IChan = 1,MaxChans 
+   Wavenumber = 645. + 0.25*(IChan-1)
+   Planck_Coeffs_1(IChan) = plcon1 * Wavenumber**3
+   Planck_Coeffs_2(IChan) = plcon2 * Wavenumber
+END DO
 
 iobs=0
 jobs=0
@@ -444,9 +486,9 @@ if(ksec1(7) == 240) then
   select case ( my_nint(values(3)))
   case( 221 )
 !             iasi
-    number_of_levels=8461
-    if(number_of_levels /= 8461 ) then
-      print*,'The iasi data does not contain 8461 channels. Message skipped.'
+    number_of_levels=I__number_of_channels
+    if(number_of_levels > MaxChans ) then
+      print*,'The iasi data contain more than MaxChans channels. Message skipped.'
       IF (LHOOK) CALL DR_HOOK('BUFR2ODB_iasi',1,ZHOOK_HANDLE)
       return
     ENDIF
@@ -578,6 +620,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_005022=0
     i_014046=0
     i_025140=0
+    i_033060=0
       
     f_001032=0
     f_012063=0
@@ -644,6 +687,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 007025) i_007025=ix
       if(kboxr(ix) == 005022) i_005022=ix
       if(kboxr(ix) == 025140 .AND. i_025140 ==0) i_025140=ix
+      if(kboxr(ix) == 033060) i_033060=ix
 
 !       verical coordinates
 
@@ -842,6 +886,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     print*,'Latitude/Longitude not found'
     call bexit(2)
   ENDIF
+
   hdr(iobs,i_stalt) = vals(i_007001)    ! station height
   hdr(iobs,i_varno_presence)=3072          ! presence of variables
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
@@ -852,7 +897,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     hdr(iobs,i_subsetno)= 0
   ENDIF
   hdr(iobs,i_satinst)= my_nint(vals(i_002019))
-  hdr(iobs,i_sensor )= 221
+  hdr(iobs,i_sensor )= 16
 
   if(feedback) then
 !    Add summary quality control
@@ -864,12 +909,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
       
   ii=i_025140
-  do iy=1,size_of_csf
+  size_of_csf = 0
+  Channel_Scaling_Loop: do iy=1,Max_size_of_csf
+     if (vals(ii) > MaxChans) EXIT Channel_Scaling_Loop
+     size_of_csf = size_of_csf + 1
      start_channel(iy)=vals(ii)
      end_channel(iy)=vals(ii+1)
      channel_scale_factor(iy)=vals(ii+2)
      ii=ii+3
-  end do
+  end do Channel_Scaling_Loop
       
   if( ksec1(7) == 240 )then
     select case( my_nint(vals(i_002019)))
@@ -889,7 +937,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 !     ------------------------
 
   entry_number=0
-  do k=1,number_of_levels
+  do k=1,MaxChans !number_of_levels
 
     if( ksec1(7) == 240 )then
 
@@ -919,6 +967,20 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       ENDDO
     ENDDO
 
+!   Check if channel number requested
+
+    found=.false.
+    do ix=1,I__number_of_channels
+       
+       if(nint(vals(i_005042)) == I__channels(ix)) then
+          found=.true.
+!         print*,'channel=',nint(vals(i_005042))
+          exit
+       end if
+    end do
+
+    if(.not. found) cycle
+
     if(feedback) then
        f_012063=0
        do iy=f_start,f_start+f_inc
@@ -942,8 +1004,10 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         jobs=jobs+1
         entry_number=entry_number+1
 
-        val= g_rawra
-        body(jobs,j_varno)  = val
+!        val= g_rawra
+        val= g_rawbt   ! Changed to BT as we are converting
+
+       body(jobs,j_varno)  = val
         if(i_005042  /= 0) then
           body(jobs,j_vertco_type) = g_cha_number
         else
@@ -971,9 +1035,13 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
         body(jobs,j_obsvalue)=-nvind
         do iy=1,size_of_csf
            if(vals(i_005042) /= rvind) then
-           if(my_nint(vals(i_005042)) >= start_channel(iy) .AND. nint(vals(i_005042)) <= end_channel(iy)) then
-              if(abs(vals(i_014046)-rvind) > eps) then
-                 body(jobs,j_obsvalue)=vals(i_014046)/10**(channel_scale_factor(iy))
+           chan = my_nint(vals(i_005042))
+           if(chan >= start_channel(iy) .AND. &
+                chan <= end_channel(iy)) then
+              if(abs(vals(i_014046)-rvind) > eps .AND. vals(i_014046) > 0.) then
+                 Radiance = vals(i_014046)/10**(channel_scale_factor(iy))
+                 body(jobs,j_obsvalue) = Planck_Coeffs_2(chan) / &
+                      (LOG(Planck_Coeffs_1(chan)/Radiance + 1._JPRB))
               end if
               exit
            end if
@@ -1166,6 +1234,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
   atovs(iobs,idx_atovs%l_solar_zenith)   =vals(i_007025)
   atovs(iobs,idx_atovs%l_solar_azimuth)  =vals(i_005022)
+  atovs(iobs,idx_atovs%l_provider_qc)    =vals(i_033060)
   atovs(iobs,idx_atovs%l_cldcover)       =-nvind
 
 ENDDO   ! 1 to number of subsets
@@ -1179,6 +1248,11 @@ do iii=1,iword
   bufr(ibufr,1)=kbuff(iii)
 ENDDO
 
+!   Thinning and QC
+!   -------------------
+
+
+
 
 
 !   Write data into ODB
@@ -1191,6 +1265,8 @@ if( iobs /=0 ) then
   where(hdr(1:nrows_hdr,1:ncols_hdr) == rvind)
     hdr(1:nrows_hdr,1:ncols_hdr)=-nvind
   ENDWHERE
+
+  if (pool_number == 10) write(50,*) hdr
 
   rc = ODB_put(h, '@hdr', hdr, nrows_hdr, poolno=pool_number)
   deallocate(hdr)
@@ -1253,6 +1329,9 @@ else
   deallocate(bufr)
 !    deallocate(bufr_tables)
 ENDIF
+
+close(50)
+close(51)
 
 IF (LHOOK) CALL DR_HOOK('BUFR2ODB_iasi',1,ZHOOK_HANDLE)
 

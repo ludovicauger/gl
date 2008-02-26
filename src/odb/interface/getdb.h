@@ -1,6 +1,7 @@
 SUBROUTINE getdb(cdretr, kversion, kret, &
                  kinfo, kinfolen, pinfo, kpinfolen, &
-                 kset, ktslot, kpoolno, kobstype, kcodetype, ksensor)
+                 kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
+                 kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
@@ -13,4 +14,5 @@ INTEGER(KIND=JPIM)         , intent(in) :: kinfolen, kpinfolen
 INTEGER(KIND=JPIM)      , intent(inout) :: kinfo(kinfolen)
 REAL(KIND=JPRB)         , intent(inout) :: pinfo(kpinfolen)
 INTEGER(KIND=JPIM)         , intent(in) :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
+INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 END SUBROUTINE getdb

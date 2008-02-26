@@ -38,8 +38,13 @@ SUBROUTINE SUCTRL_GFLATTR
 
 !     Modifications.
 !     --------------
-!        Original : 31-01-2007
-!        28-Aug-2007 F. Vana: removing LRSPLINE attribute
+!      Original : 31-01-2007
+!      28-Aug-2007 F. Vana: removing LRSPLINE attribute
+!      J.Haseler     27-Feb-2007 Modify defaults for LTRAJIO and LGPINGP
+!      JJMorcrette   20060925    DU, BC, OM, SO2, VOL, SOA climatological flds
+!      JJMorcrette   20061020    diagnostic of aerosol physical fluxes
+!      22-Mar-2007 S.Serrar  : defaults for ERA40 GFL fields
+!      27-Jun-2007 E.Holm    : default option for GFL SL TL/AD LADV5 attribute
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,10 +64,11 @@ USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & YG_NL    ,YTKE_NL  ,YA_NL    ,YO3_NL   ,YEXT_NL  ,YCPF_NL  ,YSPF_NL  , &
  & YSRC_NL  ,YCVGQ_NL ,YAERO_NL ,YGHG_NL  ,YGRG_NL  ,YTRAC_NL ,YSDSAT_NL, &
- & YCVV_NL  ,YFORC_NL ,YQVA_NL  ,YEZDIAG_NL, &
+ & YCVV_NL  ,YFORC_NL ,YQVA_NL  ,YERA40_NL,YEZDIAG_NL, &
  & YUOM_NL  ,YUAL_NL  ,YDOM_NL  ,YDAL_NL  ,YUEN_NL  ,YUNEBH_NL, &
- & JPAERO   ,JPGHG    ,JPGRG    ,JPTRAC   ,JPFORC   ,JPEZDIAG , &
- & NGFL_EXT ,NAERO    ,NGHG     ,NGRG     ,NTRAC    ,NGFL_FORC,NGFL_EZDIAG
+ & JPAERO   ,JPGHG    ,JPGRG    ,JPTRAC   ,JPFORC   ,JPEZDIAG ,JPERA40  , &
+ & NGFL_EXT ,NAERO    ,NGHG     ,NGRG     ,NTRAC    ,NERA40   ,NGFL_FORC, &
+ & NGFL_EZDIAG
 
 !     ------------------------------------------------------------------
 
@@ -107,6 +113,7 @@ IF (YQ_NL%LVSPLIP &
  & .OR. ANY(YTRAC_NL(:)%LVSPLIP) &
  & .OR. ANY(YGRG_NL(:)%LVSPLIP) &
  & .OR. ANY(YAERO_NL(:)%LVSPLIP) &
+ & .OR. ANY(YERA40_NL(:)%LVSPLIP) &
  & .OR. ANY(YFORC_NL(:)%LVSPLIP) &
  & .OR. ANY(YEZDIAG_NL(:)%LVSPLIP) &
  & .OR. ANY(YEXT_NL(:)%LVSPLIP) &
@@ -158,6 +165,10 @@ DO JGFL=1,JPAERO
   LVSPLIP = LVSPLIP.OR.(YAERO_NL(JGFL)%LVSPLIP)
 ENDDO
 
+DO JGFL=1,JPERA40
+  LVSPLIP = LVSPLIP.OR.(YERA40_NL(JGFL)%LVSPLIP)
+ENDDO
+
 DO JGFL=1,JPFORC
   LVSPLIP = LVSPLIP.OR.(YFORC_NL(JGFL)%LVSPLIP)
 ENDDO
@@ -188,6 +199,7 @@ IF (YQ_NL%LHV .OR. YA_NL%LHV .OR. YI_NL%LHV .OR. YL_NL%LHV &
  & .OR. ANY(YTRAC_NL(:)%LHV) &
  & .OR. ANY(YGRG_NL(:)%LHV) &
  & .OR. ANY(YAERO_NL(:)%LHV) &
+ & .OR. ANY(YERA40_NL(:)%LHV) &
  & .OR. ANY(YFORC_NL(:)%LHV) &
  & .OR. ANY(YEZDIAG_NL(:)%LHV) &
  & .OR. ANY(YEXT_NL(:)%LHV) &
@@ -248,6 +260,10 @@ DO JGFL=1,JPAERO
   LSLHD = LSLHD.OR.(YAERO_NL(JGFL)%LSLHD) 
 ENDDO
 
+DO JGFL=1,JPERA40
+  LSLHD = LSLHD.OR.(YERA40_NL(JGFL)%LSLHD) 
+ENDDO
+
 DO JGFL=1,JPFORC
   LSLHD = LSLHD.OR.(YFORC_NL(JGFL)%LSLHD)
 ENDDO
@@ -265,7 +281,7 @@ ENDDO
 ! * Attribute LGP should be reset to .T. for CPF and SPF in some cases:
 IF (.NOT.LECMWF .AND. (NCONF == 1 .OR. NCONF == 801 .OR. NCONF == 701 &
    & .OR. NCONF == 401 .OR. NCONF == 501 &
-   & .OR. NCONF == 601 .OR. NCONF == 131) .AND. LMPHYS) THEN
+   & .OR. NCONF == 601 .OR. NCONF == 131 .OR. NCONF == 302) .AND. LMPHYS) THEN
 
   IF(LRRGUST) THEN
     YCPF_NL%LGP=.TRUE.
@@ -416,6 +432,7 @@ IF(ANY(SPREAD(NCONF,1,11) ==&
   YTRAC_NL(:)%LSP= .FALSE.
   YGRG_NL(:)%LSP= .FALSE.
   YAERO_NL(:)%LSP= .FALSE.
+  YERA40_NL(:)%LSP= .FALSE.
   YFORC_NL(:)%LSP= .FALSE.
   YEZDIAG_NL(:)%LSP= .FALSE.
   YEXT_NL(:)%LSP= .FALSE.
@@ -447,6 +464,7 @@ IF(ANY(SPREAD(NCONF,1,11) ==&
   YTRAC_NL(:)%LGP= .FALSE.
   YGRG_NL(:)%LGP= .FALSE.
   YAERO_NL(:)%LGP= .FALSE.
+  YERA40_NL(:)%LGP= .FALSE.
   YFORC_NL(:)%LGP= .FALSE.
   YEZDIAG_NL(:)%LGP= .FALSE.
   YEXT_NL(:)%LGP= .FALSE.
@@ -577,6 +595,14 @@ DO JGFL=1,JPAERO
     WRITE(NULERR,'(A,I3)') ' For aerosol number',JGFL
     WRITE(NULERR,'(''BOTH YAERO_NL%LGP AND YAERO_NL%LSP TRUE'')')
     CALL ABOR1(' SUCTRL_GFLATTR 4.1_AERO')
+  ENDIF
+ENDDO
+
+DO JGFL=1,JPERA40
+  IF(YERA40_NL(JGFL)%LGP.AND.YERA40_NL(JGFL)%LSP) THEN
+    WRITE(NULERR,'(A,I3)') ' For ERA40 field number',JGFL
+    WRITE(NULERR,'(''BOTH YERA40_NL%LGP AND YERA40_NL%LSP TRUE'')')
+    CALL ABOR1(' SUCTRL_GFLATTR 4.1_ERA40')
   ENDIF
 ENDDO
 
@@ -810,6 +836,15 @@ IF(NGFL_EZDIAG > JPEZDIAG) THEN
    &' Increase parameter JPEZDIAG in yom_ygfl.F90',&
    &' and JPOSEZDIAG in parfpos.F90 to at least NGFL_EZDIAG.'
   CALL ABOR1('SUCTRL_GFLATTR 5.6')
+ENDIF
+
+!*       5.7    Check ERA40 fields.
+
+IF(NERA40 > JPERA40) THEN
+  WRITE(NULERR,*)' Too many ERA40 GFL fields have been asked for!',&
+   &' Increase parameter JPERA40 in yom_ygfl.F90',&
+   &' and JPOSERA40 in parfpos.F90 to at least NERA40.'
+  CALL ABOR1('SUCTRL_GFLATTR 5.7')
 ENDIF
 
 !     ------------------------------------------------------------------

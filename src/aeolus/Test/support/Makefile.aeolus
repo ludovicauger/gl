@@ -1,0 +1,306 @@
+#------------------------------------------------------#
+#    makefile to run the tests on the support modules  #
+#    for the ADM L2B processor                         #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan                #
+#    created:     28-Jul-2005                          #
+#    last change: 23-Mar-2007                          #
+#------------------------------------------------------#
+
+# implemented tests:
+# run the test executables in this directory
+
+# remark: the @ makes the commands silent
+#         the - makes the makefile continue, also in case of errors
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# Settings for the Tests (defines the OSTYPE variable)
+include  ../TestMakeoptions
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../support/
+
+# executables to be used for testing
+EXECUTABLE1 = TestDateTimeMod
+EXECUTABLE2 = TestErrorHandler
+EXECUTABLE3 = TestLunManager
+EXECUTABLE4 = TestNumerics
+EXECUTABLE5 = TestVerbosityControl
+EXECUTABLE6 = test_c_support
+EXECUTABLE7 = TestAeolusConstants
+EXECUTABLE8 = TestArraytools
+EXECUTABLE9 = TestInterp1
+EXECUTABLE10= TestCompiler_Features
+EXECUTABLE11= TestStringTools
+EXECUTABLE12= TestLogging
+EXECUTABLE13= TestProfileInterpolate
+EXECUTABLE14= TestLatLonHandling
+
+TESTNAME12 = $(EXECUTABLE12)
+TESTNAME13 = $(EXECUTABLE13)
+TESTNAME14 = $(EXECUTABLE14)
+
+# data files to be used for testing
+# (the c-support module uses its own source code files as test inputfiles,
+#  and the TestLunManager uses the same trick,
+#  so we need a symlink of these files here as well)
+DATAFILE6a   = f90_c_support.c
+DATAFILE6b   = c_support.F90
+DATAFILE3a   = TestLunManager.F90
+
+TESTOUTPUT1         = testoutput.$(EXECUTABLE1)
+TESTOUTPUT2         = testoutput.$(EXECUTABLE2)
+TESTOUTPUT3         = testoutput.$(EXECUTABLE3)
+TESTOUTPUT4         = testoutput.$(EXECUTABLE4)
+TESTOUTPUT5         = testoutput.$(EXECUTABLE5)
+TESTOUTPUT6         = testoutput.$(EXECUTABLE6)
+TESTOUTPUT7         = testoutput.$(EXECUTABLE7)
+TESTOUTPUT8         = testoutput.$(EXECUTABLE8)
+TESTOUTPUT9         = testoutput.$(EXECUTABLE9)
+TESTOUTPUT10        = testoutput.$(EXECUTABLE10)
+TESTOUTPUT11        = testoutput.$(EXECUTABLE11)
+# these definitions are not needed here, they are handled by
+# the ../Makefile.TestOneExecutable script
+#TESTOUTPUT12        = testoutput.$(EXECUTABLE12)
+#TESTOUTPUT13        = testoutput.$(EXECUTABLE13)
+#TESTOUTPUT14        = testoutput.$(EXECUTABLE14)
+
+TESTINPUT10         = testinput.$(EXECUTABLE10)
+
+EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
+EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
+EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
+EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
+EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
+EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
+EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
+EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
+EXPECTEDTESTOUTPUT10= $(TESTOUTPUT10).expected
+EXPECTEDTESTOUTPUT11= $(TESTOUTPUT11).expected
+#EXPECTEDTESTOUTPUT12= $(TESTOUTPUT12).expected
+#EXPECTEDTESTOUTPUT13= $(TESTOUTPUT13).expected
+#EXPECTEDTESTOUTPUT14= $(TESTOUTPUT14).expected
+
+TEST1 = test1.done
+TEST2 = test2.done
+TEST3 = test3.done
+TEST4 = test4.done
+TEST5 = test5.done
+TEST6 = test6.done
+TEST7 = test7.done
+TEST8 = test8.done
+TEST9 = test9.done
+TEST10= test10.done
+TEST11= test11.done
+TEST12= test12.done
+TEST13= test13.done
+TEST14= test14.done
+
+all: $(TEST1) $(TEST2) $(TEST3) $(TEST4)  $(TEST5)  $(TEST6) \
+     $(TEST7)  $(TEST8)  $(TEST9) $(TEST10) $(TEST11) $(TEST12) \
+     $(TEST13) $(TEST14)
+
+#--------------------------------------------------------------------
+# compare the new testresult with the expected testresult
+#--------------------------------------------------------------------
+$(TEST1): $(TESTOUTPUT1)
+	@-../compare_result $(TESTOUTPUT1) $(EXPECTEDTESTOUTPUT1) 1; \
+              touch $(TEST1)
+$(TEST2): $(TESTOUTPUT2)
+	@-../compare_result $(TESTOUTPUT2) $(EXPECTEDTESTOUTPUT2) 2; \
+              touch $(TEST2)
+# a special trick with sed is needed for ifort, since the device
+# numbers seem to change after every compilation, which makes
+# comparing a bit awkward. (also sometimes this numbers seems to have
+# 2 digits, and sometimes 3 digits.
+$(TEST3): $(TESTOUTPUT3)
+	@-cat $(TESTOUTPUT3) | sed "s/dev\/pts\/.../dev\/pts\/xx/g" \
+                             | sed "s/dev\/pts\/../dev\/pts\/xx/g"  \
+                             | sed "s/dev\/pts\/./dev\/pts\/xx/g" > \
+            $(TESTOUTPUT3).tmp
+	@-../compare_result $(TESTOUTPUT3).tmp \
+               $(EXPECTEDTESTOUTPUT3).$(OSNAME)_$(F90) 3; touch $(TEST3)
+$(TEST4): $(TESTOUTPUT4)
+	@-../compare_result_reals $(TESTOUTPUT4) $(EXPECTEDTESTOUTPUT4) 4; \
+              touch $(TEST4)
+# I use our own difftool in test5 because the ifort compiler introduces
+# unexpected linebreak, which the normal diff command cannot handle
+$(TEST5): $(TESTOUTPUT5)
+	@-../compare_result_reals $(TESTOUTPUT5) $(EXPECTEDTESTOUTPUT5) 5; \
+              touch $(TEST5)
+$(TEST6): $(TESTOUTPUT6)
+	@cat $(TESTOUTPUT6)         | \
+             grep -v pid | grep -v hostname > $(TESTOUTPUT6).tmp
+	@../check_datafile_exists $(EXPECTEDTESTOUTPUT6)
+	@cat $(EXPECTEDTESTOUTPUT6) | \
+             grep -v pid | grep -v hostname > $(EXPECTEDTESTOUTPUT6).tmp
+
+	@-../compare_result $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp 6; \
+              touch $(TEST6)
+$(TEST7): $(TESTOUTPUT7)
+	@-../compare_result_reals $(TESTOUTPUT7) $(EXPECTEDTESTOUTPUT7) 7; \
+              touch $(TEST7)
+$(TEST8): $(TESTOUTPUT8)
+	@-../compare_result_reals $(TESTOUTPUT8) $(EXPECTEDTESTOUTPUT8) 8; \
+              touch $(TEST8)
+$(TEST9): $(TESTOUTPUT9)
+	@-../compare_result_reals $(TESTOUTPUT9) $(EXPECTEDTESTOUTPUT9) 9; \
+              touch $(TEST9)
+$(TEST10): $(TESTOUTPUT10)
+	@-../compare_result $(TESTOUTPUT10) $(EXPECTEDTESTOUTPUT10) 10; \
+              touch $(TEST10)
+$(TEST11): $(TESTOUTPUT11)
+	@-../compare_result $(TESTOUTPUT11) $(EXPECTEDTESTOUTPUT11) 11; \
+              touch $(TEST11)
+
+# for test 12 I switched to using the Makefile.TestOneExecutable script
+# (this will enable looping as is used in DataStructures lateron,
+#  implements handling of stderr/stdout/exit_status checking, and
+#  simplifies/shortens the makescript)
+$(TEST12):
+	@-make -k -f ../Makefile.TestOneExecutable \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE12) \
+              TESTNAME=$(TESTNAME12)   COUNT=12 > /dev/null
+	@-cat $(TEST12);
+
+$(TEST13):
+	@-make -k -f ../Makefile.TestOneExecutable \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE13) \
+              TESTNAME=$(TESTNAME13)   COUNT=13 > /dev/null
+	@-cat $(TEST13);
+
+$(TEST14):
+	@-make -k -f ../Makefile.TestOneExecutable \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE14) \
+              TESTNAME=$(TESTNAME14)   COUNT=14 > /dev/null
+	@-cat $(TEST14);
+
+#--------------------------------------------------------------------
+# execute the executables to be tested
+#--------------------------------------------------------------------
+# executable 2 is supposed to end with an error (fortran "stop 1" command)
+#
+# the testoutput of the EXECUTABLE1 testprogram contains the current data 
+# and time which ofcourse will be different for every call! Therefore we 
+# have to delete the bottom 5 lines of the output before comparing with 
+# the stored expected test result
+# ==>nlines = 47, but only upper 42 lines are to be compared
+#
+$(TESTOUTPUT1): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT1).tmp
+	@head -42 $(TESTOUTPUT1).tmp > $(TESTOUTPUT1)
+$(TESTOUTPUT2): $(EXECUTABLE2)
+	@echo "==>an error is expected at this position"
+	@-./$(EXECUTABLE2) > $(TESTOUTPUT2)
+$(TESTOUTPUT3): $(EXECUTABLE3)
+	@-./$(EXECUTABLE3) > $(TESTOUTPUT3)
+$(TESTOUTPUT4): $(EXECUTABLE4)
+	@-./$(EXECUTABLE4) > $(TESTOUTPUT4)
+$(TESTOUTPUT5): $(EXECUTABLE5)
+	@-./$(EXECUTABLE5) > $(TESTOUTPUT5)
+$(TESTOUTPUT6): $(EXECUTABLE6)
+	@-./$(EXECUTABLE6) > $(TESTOUTPUT6)
+$(TESTOUTPUT7): $(EXECUTABLE7)
+	@-./$(EXECUTABLE7) > $(TESTOUTPUT7)
+$(TESTOUTPUT8): $(EXECUTABLE8)
+	@-./$(EXECUTABLE8) > $(TESTOUTPUT8)
+$(TESTOUTPUT9): $(EXECUTABLE9)
+	@-./$(EXECUTABLE9) > $(TESTOUTPUT9)
+$(TESTOUTPUT10): $(EXECUTABLE10)
+	@-../check_datafile_exists $(TESTINPUT10)
+	@-./$(EXECUTABLE10) `cat ${TESTINPUT10}` > $(TESTOUTPUT10)
+$(TESTOUTPUT11): $(EXECUTABLE11)
+	@-./$(EXECUTABLE11) > $(TESTOUTPUT11)
+
+#--------------------------------------------------------------------
+# make symlinks to the executables
+#--------------------------------------------------------------------
+$(EXECUTABLE1):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
+$(EXECUTABLE2):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
+$(EXECUTABLE3): $(DATAFILE3a)
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE3)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE3) $(EXECUTABLE3)
+$(EXECUTABLE4):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE4)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE4) $(EXECUTABLE4)
+$(EXECUTABLE5):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE5)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE5) $(EXECUTABLE5)
+$(EXECUTABLE6): $(DATAFILE6a) $(DATAFILE6b)
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE6)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE6) $(EXECUTABLE6)
+$(EXECUTABLE7):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE7)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE7) $(EXECUTABLE7)
+$(EXECUTABLE8):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE8)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE8) $(EXECUTABLE8)
+$(EXECUTABLE9):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE9)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE9) $(EXECUTABLE9)
+$(EXECUTABLE10):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE10)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE10) $(EXECUTABLE10)
+$(EXECUTABLE11):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE11)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE11) $(EXECUTABLE11)
+
+#--------------------------------------------------------------------
+# make symlinks to the datafiles
+#--------------------------------------------------------------------
+$(DATAFILE3a):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE3a)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE3a) $(DATAFILE3a)
+$(DATAFILE6a):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6a)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6a) $(DATAFILE6a)
+$(DATAFILE6b):
+	@-../check_datafile_exists $(TESTINGDIR)$(DATAFILE6b)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(DATAFILE6b) $(DATAFILE6b)
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1).tmp
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2)  $(TESTOUTPUT3)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT3).tmp
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT4)  $(TESTOUTPUT5)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT6)  $(TESTOUTPUT7)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT8)  $(TESTOUTPUT9)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT10) $(TESTOUTPUT11)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6).tmp
+	@$(RM) $(RMFLAGS) $(TEST1)  $(TEST2)  $(TEST3)
+	@$(RM) $(RMFLAGS) $(TEST4)  $(TEST5)  $(TEST6)
+	@$(RM) $(RMFLAGS) $(TEST7)  $(TEST8)  $(TEST9)
+	@$(RM) $(RMFLAGS) $(TEST10) $(TEST11)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE3)  $(EXECUTABLE4)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE5)  $(EXECUTABLE6)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE7)  $(EXECUTABLE8)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE9)  $(EXECUTABLE10)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE11)
+	@$(RM) $(RMFLAGS) $(DATAFILE6a)
+	@$(RM) $(RMFLAGS) $(DATAFILE6b)
+	@$(RM) $(RMFLAGS) $(DATAFILE3a)
+	@$(RM) $(RMFLAGS) *.tmp
+# for test 12-14 I switched to using the Makefile.TestOneExecutable script
+	@-make -k -f ../Makefile.TestOneExecutable clean \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE12) \
+              TESTNAME=$(TESTNAME12)    COUNT=12 > /dev/null
+	@-make -k -f ../Makefile.TestOneExecutable clean \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE13) \
+              TESTNAME=$(TESTNAME13)    COUNT=13 > /dev/null
+	@-make -k -f ../Makefile.TestOneExecutable clean \
+              TESTINGDIR=$(TESTINGDIR) EXECUTABLE=$(EXECUTABLE14) \
+              TESTNAME=$(TESTNAME14)    COUNT=14 > /dev/null
+#--------------------------------------------------------------------

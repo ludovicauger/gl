@@ -1,0 +1,68 @@
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Starting L2B-Processor
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Get_JobOrderName_from_CmdLine: using JobOrder file: JobOrder.test13.xml
+ Reading JobOrder file: JobOrder.test13.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: loading JobOrder xml file: JobOrder.test13.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_Global_Configuration(): this JobOrder requests a Stderr_Log_Level of: [NOOP] which is not one of the allowed types, according to the Generic Interface Guidelines. Allowing this for now, since L1BP also uses this
+ test: this JobOrder file calls proc_count =             2  programs (or Tasks)
+ Task_Name = [IPF2B_L1B_L2B]
+ Task_Name = [IPF2B_REP_GEN]
+ loading settings for task nr.             1  named: IPF2B_L1B_L2B
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] Joborder file: JobOrder.test13.xml loaded
+JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
+JobOrderData%Global_Configuration%Version             = 01.31
+JobOrderData%Global_Configuration%Order_Type          = Backlog_Processing
+JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
+JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
+JobOrderData%Global_Configuration%Test                = false
+JobOrderData%Global_Configuration%Breakpoint_Enable   = false
+JobOrderData%Global_Configuration%Acquisition_Station = Kiruna
+JobOrderData%Global_Configuration%Processing_Station  = Esrin
+JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
+JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
+JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
+JobOrderData%Proc_Instructions(1)%Task_Version      = 01.31
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = test1
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Start     = 20071002_000000000000
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%Stop      = 20071002_235959000000
+JobOrderData%Proc_Instructions(1)%Input(01)%Time_Interval(01)%File_Name = test1
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Type      = AUX_PAR_2B
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Name_Type = Physical
+JobOrderData%Proc_Instructions(1)%Input(02)%File_Name(01)  = AE_TEST_AUX_PAR_2B_20050113T000000_20110113T000000_0013.EEF
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Start     = 20040704_000000000000
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%Stop      = 20040704_235959000000
+JobOrderData%Proc_Instructions(1)%Input(02)%Time_Interval(01)%File_Name = AE_TEST_AUX_PAR_2B_20050113T000000_20110113T000000_0013.EEF
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Type      = AUX_MET_12
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(03)%File_Name(01)  = test2
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Start     = 20040704_000000000000
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%Stop      = 20090704_235959000000
+JobOrderData%Proc_Instructions(1)%Input(03)%Time_Interval(01)%File_Name = test2
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Type      = AUX_RBC_L2
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(04)%File_Name(01)  = test3
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%Start     = 20040704_000000000000
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%Stop      = 20040704_235959000000
+JobOrderData%Proc_Instructions(1)%Input(04)%Time_Interval(01)%File_Name = test3
+JobOrderData%Proc_Instructions(1)%Input(05)%File_Type      = AUX_CLM_L2
+JobOrderData%Proc_Instructions(1)%Input(05)%File_Name_Type = Stem
+JobOrderData%Proc_Instructions(1)%Input(05)%File_Name(01)  = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000
+JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%Start     = 20040704_154927000000
+JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%Stop      = 20040704_155100000000
+JobOrderData%Proc_Instructions(1)%Input(05)%Time_Interval(01)%File_Name = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000
+JobOrderData%Proc_Instructions(1)%Output(01)%File_Type      = ALD_U_N_2B
+JobOrderData%Proc_Instructions(1)%Output(01)%File_Name_Type = Directory
+JobOrderData%Proc_Instructions(1)%Output(01)%File_Name      = ./test_dir/
+JobOrderData%Special_Settings%File_Name = ./etc/Processor_Configuration_AE_L1B_L2B_REPROC.xml
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Input file: test1.HDR not found !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Input file: test1.DBL not found !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Input file: test2.HDR not found !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Input file: test2.DBL not found !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Input file: test3.HDR not found !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] Input file: test3.DBL not found !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] ERROR in Copy_JobOrderData_Items: one of the input files specified in the joborder is not present, or has size zero !
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] aborted aeolus_l2bp_setup
+ an error was reported from within subroutine: aeolus_l2bp_setup
+ error while reading data from a file

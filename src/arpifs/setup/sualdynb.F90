@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV,LNHDYN   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NF3D     ,NSPEC
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_W  ,LSLHD_SVD,LNHX
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,GMR      ,RDHI     ,&
  & SCGMAP   ,SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,&
@@ -14,8 +14,6 @@ USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     ,SLHDA    ,SLHDD0
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGEM   , ONLY : NGPTOT
-
-#ifdef DOC
 
 !**** *SUALDYNB* - Routine to allocate space for dynamics:
 !                  part called under SUDYN.
@@ -57,8 +55,6 @@ USE YOMGEM   , ONLY : NGPTOT
 !        F. Vana 08-Jun-2006 : Two new arrays for SLHD
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !     ------------------------------------------------------------------
-
-#endif
 
 IMPLICIT NONE
 
@@ -108,7 +104,7 @@ IF (LSTRHD) THEN
   IVTHS=0
   IF (LSLHD_W) IVTHS=IVTHS+2
   IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
-  IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) IVTHS=IVTHS+1
+  IF (LNHX.AND.LSLHD_SVD) IVTHS=IVTHS+1
   IL=IVTHS*NFLEVL
   IF(IVTHS>0) THEN
     ALLOCATE(RDHS  (IL,NSPEC,3))

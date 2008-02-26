@@ -88,7 +88,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG
 USE YOMCT0   , ONLY : LNHDYN   ,NPROC    ,NPRTRV   ,NPRTRN   ,NPRTRW
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LNHX
 USE YOMMP    , ONLY : NPRCIDS  ,NPTRSV   ,NCOMBFLEN, &
  & MYSETV   ,MYSETN   ,NPTRSVF  ,NPTRLL   ,&
  & NPSURF   ,NPSP     ,NSPEC2V  ,NSPEC2VF ,&
@@ -230,8 +230,8 @@ ENDIF
 ! * For the NH variable 'SNHX' we keep this test inside TRMTOS
 !   to allow to call TRMTOS with these optional arguments even in the
 !   hydrostatic model (that avoids to duplicate all the CALL TRMTOS according
-!   to the value of "LNHDYN.AND.(NVDVAR==4.AND. .NOT.LGWADV)" in the callers).
-IF (LNHDYN.AND.(NVDVAR==4) .AND. .NOT.LGWADV) THEN
+!   to the value of "LNHX" in the callers).
+IF (LNHX) THEN
   IF(PRESENT(PSPSNHX)) THEN
     IF(PRESENT(PSPSNHXG)) THEN
       LLSNHX=.TRUE.

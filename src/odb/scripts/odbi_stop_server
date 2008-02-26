@@ -1,0 +1,69 @@
+#!/bin/ksh
+#begin
+#
+# Stop odbi_server.x's started by the username
+#
+# Usage: odbi_stop_server [-a] [-9] [-u username] [-x server_exe] [-p process_id] [process_id(s)]
+#
+#end
+#
+# Author: Sami Saarinen, ECMWF, 02-May-2007
+#
+
+set -eu
+
+cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
+
+all=0
+user=$(whoami 2>/dev/null || echo "unknown")
+export USER=${USER:=$user}
+user=$USER
+exe=odbi_server.x
+pids=""
+nine=""
+
+FLAGS=ap:x:u:9
+
+abort=no
+
+while getopts ${FLAGS} i
+do
+  case $i in
+	a)	all=1;;
+	p)	pids="$pids $OPTARG";;
+	x)	exe="$OPTARG";;
+	u)	user="$OPTARG";;
+	9)	nine="-9";;
+	*) 	abort=yes; break;;
+	\?)     abort=yes; break;;
+  esac
+done
+
+shift $(expr $OPTIND - 1)
+
+if [[ $# -gt 0 ]] ; then
+  pids=$*
+fi
+
+#-- Abort, if necessary
+
+if [[ $abort = yes ]] ; then
+  awk '/#begin/,/#end/' $cmd | egrep -v '#(begin|end)' | sed 's/^#//'
+  exit 1
+fi
+
+pid_list=$(ps -u $user | fgrep "$exe" | awk '{print $1}')
+
+if [[ $all -eq 1 ]] ; then
+  kill $nine $pid_list 2>/dev/null || :
+else
+  for p in $pids
+  do
+    for tp in $pid_list
+    do
+      [[ $tp -ne $p ]] || kill $nine $p 2>/dev/null || :
+    done
+  done
+fi
+
+exit 0

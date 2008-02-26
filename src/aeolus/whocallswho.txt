@@ -1,0 +1,369 @@
+directory structure describing for modules in a given directory
+which module-directory they depend on:
+(each directory still may contain more than 1 module, 
+ which may be depending on each other or not)
+---------------------
+main
+  |
+  +-->L1B_file_handling 
+  +-->L2B_file_handling
+  |     |   (depending code to be moved from L1/2_file_handling to DataStr.)
+  |     |
+  +---->+-->DataStructures
+  |     |     |
+  |     +---->+-->DirectBinaryIO 
+  |     |     |
+  |     +-----+-->KVT_module
+  |     |     |
+  |     +---->+-->xml_module (may depend on ee_cfi_software)
+  |
+  +-->Classification (to be reorganised)
+  |     |
+  |     +-->DataStructures
+  |     |
+  +---->+-->RayleighBrillouinProcessing
+  |
+  +-->src_ecmwf
+  |     |
+  +---->+-->auxiliary
+        |     | (depending code to be moved from auxiliary to DataStr.)
+        |     |
+        +---->+-->DataStructures
+              |     |
+              +---->+-->DirectBinaryIO 
+              |     |
+              +-----+-->KVT_module
+              |     |
+              +---->+-->xml_module (may depend on ee_cfi_software)
+
+all module-directories depend on support
+
+---------------------
+then the dependencies within each directory:
+---------------------
+directory support:
+
+AeolusConstants.F90
+  |
+  +-->Numerics.F90 (no further dependencies)
+
+Arraytools.F90
+  |
+  +-->Numerics.F90 (no further dependencies)
+
+Interp1.F90
+  |
+  +-->Numerics.F90 (no further dependencies)
+
+c_support.F90
+  |
+  +-->F90_c_support.c (no further dependencies)
+  |
+  +-->Numerics.F90 (no further dependencies)
+
+DateTimeMod.F90
+  |
+  +-->Numerics.F90 (no further dependencies)
+  |
+  +-->ErrorHandler.F90 (no further dependencies)
+
+LunManager.F90 (no further dependencies)
+
+VerbosityControl.F90 (no further dependencies)
+
+---------------------
+directory: DirectBinaryIO
+
+DirectBinaryIO.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager)
+---------------------
+directory: KVT_module
+
+KVT_module.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager)
+---------------------
+directory: xml_module
+  |
+  [is a symlink to either]
+  |
+  +-->ee_cfi_wrapper_module (depends on ee_cfi_software)
+  |
+  [or]
+  |
+  +-->simple_xml
+---------------------
+directory ee_cfi_wrapper_module:
+
+ee_xml.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager)
+  |
+  +-->ee_xml_wrapper.c
+        |
+        +-->libxml2.a (from on ee_cfi_software)
+        | 
+        +-->libexplorer_file_handling.a (from on ee_cfi_software)
+---------------------
+directory simple_xml:
+
+SimpleXML.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager, c_support)
+---------------------
+directory DataStructures:
+
+L1B_DataStructure.F90
+  |
+  +-->support(Numerics, ErrorHandler, DateTimeMod)
+  |
+  +-->FixedHeader.F90
+  |
+  +-->MainProductHeader.F90
+  |
+  +-->L1B_SPH.F90
+  |
+  +-->DataSetDescriptor.F90
+  |
+  +-->L1B_Geoloc_ADS.F90
+  |
+  +-->L1B_PCD_ADS.F90
+  |
+  +-->L1B_GWD_ADS.F90
+  |
+  +-->L1B_US_MDS.F90
+  |
+  +-->L1B_WV_MDS.F90
+
+L1B_SPH.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+  |
+  +-->not yet: xml_module(ee_xml/Simple_XML)
+  |
+  +-->DataSetDescriptor.F90
+  |
+  +-->EE_CFI_Datatypes.F90
+
+L1B_Geoloc_ADS.F90
+  |
+  +-->support(Numerics, DateTimeMod, ErrorHandler)
+
+
+L1B_PCD_ADS.F90
+  |
+  +-->support(Numerics, DateTimeMod, ErrorHandler)
+
+L1B_GWD_ADS.F90
+  |
+  +-->support(Numerics, DateTimeMod, ErrorHandler)
+
+L1B_US_MDS.F90
+  |
+  +-->support(Numerics, DateTimeMod, ErrorHandler)
+
+L1B_WV_MDS.F90
+  |
+  +-->support(Numerics, DateTimeMod, ErrorHandler)
+
+L2B_DataStructure.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+  |
+  +-->FixedHeader.F90
+  |
+  +-->MainProductHeader.F90
+  |
+  +-->L2B_SPH.F90
+  |
+  +-->DataSetDescriptor.F90
+  |
+  +-->L2B_Rayleigh_MDS.F90
+
+L2B_SPH.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->DataSetDescriptor.F90
+  |
+  +-->EE_CFI_Datatypes.F90
+
+L2B_Rayleigh_MDS.F90
+  |
+  +-->support(Numerics, DateTimeMod, ErrorHandler)
+  |
+  +-->EE_CFI_Datatypes.F90
+
+L2B_AMD_SPH.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->not yet: EE_CFI_Datatypes.F90
+
+FixedHeader.F90
+  |
+  +-->support(Numerics, ErrorHandler, DateTimeMod, AeolusConstants)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+
+MainProductHeader.F90
+  |
+  +-->support(Numerics, ErrorHandler, AeolusConstants)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->EE_CFI_Datatypes.F90
+
+DataSetDescriptor.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->EE_CFI_Datatypes.F90
+
+EE_CFI_Datatypes.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+
+---------------------
+directory main:
+
+L2B_processor.F90
+  |
+  +-->support(Numerics, ErrorHandler)
+  |
+  +-->L2BP_module.F90
+
+L2BP_module.F90
+  |
+  +-->support(Numerics, DateTimeMod, VerbosityControl, ErrorHandler, LunManager)
+  |
+  +-->L1B_file_handling(ReadL1Bdata)
+  |
+  +-->L2B_file_handling()
+  |
+  +-->Classification(Classification)
+  |
+  +-->RayleighBrillouinProcessing()
+  |
+  +-->src_ecmwf(AuxPreproc_ecmwf_Module)
+  |
+  +-->auxiliary(AuxiliaryModule)
+  |
+  +-->DataStructures(L1B_DataStructure,L2B_DataStructure)
+
+---------------------
+directory L1B_file_handling:
+
+ReadL1Bdata.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager, c_support,
+  |           DateTimeMod)
+  |
+  +-->DataStructures(L1B_DataStructure,DataSetDescriptor,L1B_Geoloc_ADS,
+  |                  L1B_PCD_ADS, L1B_GWD_ADS, L1B_US_MDS, L1B_WV_MDS,
+  |                  FixedHeader, MainProductHeader, EE_CFI_Datatypes)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->KVT_module(KVT_module)
+  |
+  +-->DirectBinaryIO(DirectBinaryIO)
+---------------------
+directory L2B_file_handling:
+
+ReadL2Bdata.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager,
+  |           not yet:  c_support, DateTimeMod)
+  |
+  +-->DataStructures(L2B_DataStructure,DataSetDescriptor,
+  |                  FixedHeader, MainProductHeader, EE_CFI_Datatypes)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->KVT_module(KVT_module)
+  |
+  +-->DirectBinaryIO(DirectBinaryIO)
+
+WriteL2Bdata.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager,
+  |           not yet:  c_support, DateTimeMod)
+  |
+  +-->DataStructures(L2B_DataStructure, L2B_SPH,
+  |                  FixedHeader, MainProductHeader, EE_CFI_Datatypes)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->KVT_module(KVT_module)
+  |
+  +-->DirectBinaryIO(DirectBinaryIO)
+---------------------
+directory Classification:
+
+Classification.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager,
+  |           ArrayTools, Interp1, AeolusConstants)
+  |
+  +-->DataStructures(L1B_DataStructure, L2B_DataStructure)
+  |
+  +-->RayleighBrillouinProcessing(not yet modules: READ_TENTISPECTRUM,
+                                  READ_TRANS, READ_GRID, CORRECTION) 
+
+---------------------
+directory RayleighBrillouinProcessing:
+
+these are just subroutines, not (yet) modules:
+
+READ_TENTISPECTRUM() (from: read_TentiSpectrum.F90)
+  |
+  +-->support(Numerics, LunManager)
+
+READ_TRANS()         (from: read_trans.F90)
+  |
+  +-->support(Numerics, LunManager)
+
+READ_GRID()          (from: read_grid.F90)
+  |
+  +-->support(Numerics, LunManager)
+
+CORRECTION()         (from: correction.F90)
+  |
+  +-->support(Numerics, LunManager, Arraytools, Interp1, AeolusConstants)
+
+---------------------
+directory src_ecmwf:
+
+AuxPreproc_ecmwf_Module.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager, DateTimeMod)
+  |
+  +-->auxiliary(AuxiliaryModule)
+  |
+  +-->DataStructures(L1B_DataStructure, L2B_DataStructure)
+
+
+---------------------
+directory auxiliary:
+
+AuxiliaryModule.F90
+  |
+  +-->support(Numerics, ErrorHandler, VerbosityControl, LunManager, DateTimeMod)
+  |
+  +-->xml_module(ee_xml/Simple_XML)
+  |
+  +-->KVT_module(KVT_module)
+  |
+  +-->DirectBinaryIO(DirectBinaryIO)
+  |
+  +-->DataStructures(FixedHeader, MainProductHeader, L2B_AMD_SPH)
+
+---------------------

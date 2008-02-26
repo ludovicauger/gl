@@ -11,7 +11,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter :: jsec21=  64
     INTEGER(KIND=JPIM), parameter :: jsec31=   4
     INTEGER(KIND=JPIM), parameter :: jsec41=   2
-    INTEGER(KIND=JPIM), parameter :: kelem1=80000
+    INTEGER(KIND=JPIM), parameter :: kelem1=160000
 
 
     INTEGER(KIND=JPIM), parameter :: kvals1=4096000

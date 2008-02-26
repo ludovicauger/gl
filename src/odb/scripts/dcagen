@@ -14,7 +14,7 @@ set -eu
 #                               
 #     Usage       : dcagen [-l dbname] [-t table] [-f] [-d] [-n] [-u] [-i dbdir] [-v] [-N cpus]
 #                          [-F] [-b] [-B bufsiz] [-z] [-g] [-c colname@table] [-C colname@table]
-#                          [-x] [-Q] [-m] [-o output_file_prefix] [-D cache_disk] [-a] [-A]
+#                          [-x] [-Q] [-m] [-o output_file_prefix] [-D cache_disk] [-a] [-A] [-I] [-P]
 #                                            
 #     Parameters  : -l dbname - database name (default: from *.dd file name)
 #     ----------    -t table  - table name (can be supplied multiple times)
@@ -41,6 +41,8 @@ set -eu
 #                   -D cachedisk - root-path for cache-disk i.e. ODB_CACHE_DISK (default=cache)
 #                   -a        - cache all encountered columns. Do NOT unpack them (-C colname and -A override)
 #                   -A        - cache all encountered columns. Unpack them before caching
+#                   -I        - Do *NOT* (re-)create $dbname.IOASSIGN-file (even if it did not exist)
+#                   -P        - Prevent from running odbprune recursively (f.ex. when dcagen is called from odbprune)
 #
 #=======================================================================
 #end
@@ -49,15 +51,15 @@ cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 thisdir=$(pwd)
 
 if [[ $# -gt 0 ]] ; then
-  echo "$0 $*" >&2
+  ARGS="${cmd} $*"
 else
-  echo "$0" >&2
+  ARGS="${cmd}"
 fi
 
 USAGE="Usage: $0 [-l dbname] [-t table] [-f] [-F] [-d] [-u] [-n]"
 USAGE="$USAGE [-i dbdir] [-v] [-N cpus] [-b] [-B bufsiz] [-z] [-g]"
 USAGE="$USAGE [-c col@table] [-C col@table] [-q] [-x] [-m] [-Q] [-o output_file_prefix]"
-USAGE="$USAGE [-D cache_disk] [-a] [-A]"
+USAGE="$USAGE [-D cache_disk] [-a] [-A] [-I] [-P]"
 
 dbname=""
 tables=""
@@ -89,8 +91,10 @@ export ODB_CACHE_DISK=${ODB_CACHE_DISK:="cache"} # could be f.ex. "/fast/disk"
 cachedisk=${ODB_CACHE_DISK}
 allcached=""
 ALLcached=""
+create_Ioassign=1 # ... but only when $dbname.IOASSIGN was not found
+prune=1
 
-while getopts aAbB:c:C:dD:fFgi:l:mnN:o:qQt:uvxz  option
+while getopts aAbB:c:C:dD:fFgi:Il:mnN:o:PqQt:uvxz  option
 do
   case $option in
     a) allcached="-a"; cacheit=1;;
@@ -105,11 +109,13 @@ do
     F) force2create=1;;
     g) dogzip=1;;
     i) dbdir=$OPTARG;;
+    I) create_Ioassign=0;;
     l) dbname=$OPTARG;;
     m) minmax=1; extract=1;;
     n) update="-n";;
     N) paral=$OPTARG;;
     o) oprefix="-o $(basename $OPTARG)"; oprefix_given=1;;
+    P) prune=0;;
     q) quiet=1;;
     Q) extract=1; quick=1;;
     t) tables="$tables$OPTARG ";;
@@ -133,25 +139,28 @@ if [[ $extract -eq 1 ]] ; then
   force2create=1
 fi
 
+if [[ $quiet -eq 0 ]] ; then
+  echo "$ARGS" >&2
+fi
+
 if [[ $cacheit -eq 1 && $oprefix_given -eq 1 ]] ; then
   paral=1
 fi
 
-if [[ "$dbname" = "" ]] ; then
-  dbname=$(\ls -C1 *.dd 2>/dev/null | head -1)
-  dbname=$(basename $dbname .dd)
+if [[ ! -d $dbdir ]] ; then
+  echo "***Error: Given database directory does not exist. Check your '-i dbdir'" >&2
+  errflg=2
+else
+  dbdir=$(\cd $dbdir>/dev/null 2>&1; pwd)
+  if [[ "$dbname" = "" ]] ; then
+    dbname=$(\cd $dbdir>/dev/null 2>&1; \ls -C1 *.dd 2>/dev/null | head -1)
+    dbname=$(basename $dbname .dd)
+  fi
 fi
 
 if [[ "$dbname" = "" ]] ; then
   echo "***Error: Unable to determine the database name. Check your '-l dbname'" >&2
-  errflg=2
-fi
-
-if [[ ! -d $dbdir ]] ; then
-  echo "***Error: Given database directory does not exist. Check your '-i dbdir'" >&2
   errflg=3
-else
-  dbdir=$(\cd $dbdir>/dev/null 2>&1; pwd)
 fi
 
 dbname=$(echo "$dbname" | perl -pe 's/\..*//')
@@ -177,8 +186,27 @@ fi
 # Begin processing ...
 #=======================================================================
 
+if [[ $prune -eq 1 ]] ; then
+  prunecmd="odbprune -i $dbdir"
+  if [[ $quiet -eq 1 ]] ; then
+    prunecmd="$prunecmd -q"
+  fi
+  $prunecmd || {
+    rc=$?
+    echo "***Error in $0: '$prunecmd' has failed" >&2
+    exit $rc
+  }
+fi
+
 dcadir_in=$dbdir/dca
-dcadir_out=./dca
+dcadir_out=$dbdir/dca
+
+if [[ $create_Ioassign -eq 1 && ! -f $dbdir/$dbname.IOASSIGN ]] ; then
+  #-- Make sure $dbdir/$dbname.IOASSIGN exists
+  \cd $dbdir
+  create_ioassign -l $dbname
+  \cd $thisdir
+fi
 
 if [[ "$(echo "$cachedisk" | cut -c1)" != "/" ]] ; then
   cachedisk=./$cachedisk
@@ -221,9 +249,12 @@ for (<>) { next if (m/^\s*$/); s/^\s+//; s|\s+\d+/| |; ($size,$key) = split/\s+/
 foreach $key (keys(%cnt)) { $size = $cnt{$key}; print "$size $key\n"; }
 EOF
 
+  #-- AIX doesn't seem to support 'xargs -r', but its 'xargs' by default implies -r ...
+  xargs_r=$(echo "" | xargs -r 2>/dev/null && echo "xargs -r" || echo "xargs")
+
   tables=$(\cd $dbdir >/dev/null 2>&1; \
           (echo "$tables" | perl -pe 's/\s*(\w+)/0 $1\n/g;' ; \
-           find [0-9]* -type f -follow | xargs ls -C1s) | \
+           find [0-9]* -type f -follow 2>/dev/null | $xargs_r ls -C1s) | \
            perl -w $sizes | sort -nr +0 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
 
   rm -f $sizes
@@ -236,7 +267,7 @@ fi
 [[ $verbose -eq 0 ]] || echo "dcagen: $(pwd) ..."
 [[ -d $dcadir_out ]] || mkdir $dcadir_out
 
-in_error=$dcadir_out/in_error
+in_error=$thisdir/in_error
 rm -f $in_error
 
 function dcagen_parallel {
@@ -282,7 +313,7 @@ function dcagen_parallel {
      f=$poolno/$t
      if [[ -r $dbdir/$f ]] ; then
       typeset cmd
-      cmd=$(echo "$ODB_BINPATH/dcagen.x $debug $update -f $ddfile -l $dbname \
+      cmd=$(echo "$ODB_FEBINPATH/dcagen.x $debug $update -f $ddfile -l $dbname \
             -t $t $cachearg -p $poolno $binary $bufsiz $nohdr $extract_arg $f")
       cmd=$(echo "$cmd" | perl -pe 's/\s+/ /g')
 
@@ -377,8 +408,10 @@ done
 wait
 
 if [[ $extract -eq 0 ]] ; then
-  [[ $verbose -eq 1 ]] || echo " "
-  [[ $verbose -eq 0 ]] || date
+  if [[ $quiet -eq 0 ]] ; then
+    [[ $verbose -eq 1 ]] || echo " "
+    [[ $verbose -eq 0 ]] || date
+  fi
 fi
 
 if [[ -f $in_error ]] ; then

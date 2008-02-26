@@ -24,8 +24,10 @@
 #define  ALGN 1095518030U /* 'ALGN' */
 #define  MMRY 1296912985U /* 'MMRY' */
 #define  IDXB 1229215810U /* 'IDXB' */
+#define  IDXT 1229215828U /* 'IDXT' */
 #define  DCA2 1145258290U /* 'DCA2' */
 #define  OCAC 1329807683U /* 'OCAC' */
+#define  ODBX 1329873496U /* 'ODBX' */
 
 /* 
    In reverse, to obtain unsigned int values, use f.ex. commands like:
@@ -45,8 +47,10 @@
 #define  NGLA 1313295425U /* 'ALGN' , in reverse */
 #define  YRMM 1498565965U /* 'MMRY' , in reverse */
 #define  BXDI 1113080905U /* 'IDXB' , in reverse */
+#define  TXDI 1415070793U /* 'IDXT' , in reverse */
 #define _2ACD  843137860U /* 'DCA2' , in reverse */
 #define  CACO 1128350543U /* 'OCAC' , in reverse */
+#define  XBDO 1480737871U /* 'ODBX' , in reverse */
 
 /* Access functions; also Fortran-callable */
 
@@ -58,10 +62,15 @@ extern void get_magic_hc32_(const int *reversed, unsigned int *value);
 extern void get_magic_algn_(const int *reversed, unsigned int *value);
 extern void get_magic_mmry_(const int *reversed, unsigned int *value);
 extern void get_magic_idxb_(const int *reversed, unsigned int *value);
+extern void get_magic_idxt_(const int *reversed, unsigned int *value);
 extern void get_magic_dca2_(const int *reversed, unsigned int *value);
 extern void get_magic_ocac_(const int *reversed, unsigned int *value);
+extern void get_magic_obdx_(const int *reversed, unsigned int *value);
 
 /* Compressed file auto-detection (see aux/cma_open.c) */
+
+extern const char *
+Compression_Suffix_Check(const char *filename);
 
 extern const char *
 Compression_Magic_Check(FILE *fp, unsigned int *first_word, int close_fp);
@@ -74,6 +83,6 @@ extern void codb_maxcols_(int *maxcols);
 /* ODB version ; shared with the odb98-compiler */
 
 extern const char *
-codb_versions_(double *major, double *minor);
+codb_versions_(double *major, double *minor, int *numeric);
 
 #endif /* _MAGICWORDS_H_ */

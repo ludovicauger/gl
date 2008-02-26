@@ -92,6 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       0.    READ NAMELIST
 !              -------------
 
+
 IF (LHOOK) CALL DR_HOOK('SUGRIB',0,ZHOOK_HANDLE)
 NLOCGRB=1
 NENSFNB=0
@@ -142,7 +143,11 @@ IF(NSTREAM == 0) THEN
       NSTREAM=1039 ! Ensemble forecast hindcasts
     ENDIF
   ELSEIF ( NLOCGRB == 27 .OR. NLOCGRB == 30 ) THEN !VarEPS
-    NSTREAM=1035 ! Ensemble prediction system
+    IF(NREFERENCE > 0 ) THEN
+       NSTREAM=1033 ! Ensemble prediction system hindcast
+    ELSE
+       NSTREAM=1035 ! Ensemble prediction system
+    ENDIF
   ELSEIF ( NLOCGRB == 18) THEN ! Multi-analysis ensemble data
     NSTREAM = 1037 ! Multianalysis ensemble data
   ELSE
@@ -181,8 +186,8 @@ IF(CTYPE == 'fc'.AND.LOBSC1) THEN
     IM1=IMM
     ID1=IDD
   ENDIF
-  WRITE(NULOUT,FMT='(''SUGRIB DATE:'',I6,2I3)') IYYYY1,IM1,ID1
-  WRITE(NULOUT,FMT='(''SUGRIB HOUR:'',I3)') IHOUR1
+  WRITE(NULOUT,FMT='(''SUGRIB DATE: '',I6,2I3)') IYYYY1,IM1,ID1
+  WRITE(NULOUT,FMT='(''SUGRIB HOUR: '',I3)') IHOUR1
   IINDAT=IYYYY1*10000+IM1*100+ID1
   ISSSSS=IHOUR1*ISHOUR
 ELSE
@@ -354,7 +359,6 @@ IF(NLOCGRB > 0) THEN
 ! MARS labelling or ensemble forecast data (with hindcast support)
   ELSEIF (NLOCGRB == 26) THEN
     NSEC1(44)=NREFERENCE
-! VarEPS ?
   ELSEIF (NLOCGRB == 27 .OR. NLOCGRB == 30 ) THEN
 ! Date and time of current leg for VAREPS
     IDD    = NDD(NINDAT)

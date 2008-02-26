@@ -48,7 +48,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !         CALL BUSEL
 !         CALL BUFREX
 !         CALL BUFREN
-!         CALL BUPRS0
+!         CALL BUPRS0errorerror
 !         CALL BUPRS1
 !         CALL BUPRS2
 !         CALL BUPRS3
@@ -109,23 +109,24 @@ CHARACTER(LEN=24) :: CLUNITS(IELEM)
 CHARACTER(LEN=80) :: CLVALS(IVALS)
 ! 2. Variables and arrays for thinning/QC
 !----------------------------------------
-INTEGER(KIND=JPIM), PARAMETER :: idatsat=75000,imaxsat=22,idat=idatsat*imaxsat*24
+
+INTEGER(KIND=JPIM), PARAMETER :: idatsat=150000,imaxsat=23,idat=idatsat*imaxsat*24
 INTEGER(KIND=JPIM) :: &
- & insat=imaxsat     ,&                  ! default : 22 satellites to treat
- & inumsat(1:imaxsat)=(/2,55,56,60,60,60,120,200,201,202,203,204,205,206,207,208,209,321,767,781,782,785/)  ,&
+ & insat=imaxsat     ,&                  ! default : 23 satellites to treat
+ & inumsat(1:imaxsat)=(/2,55,56,60,60,60,120,200,201,202,203,204,205,206,207,208,209,321,767,781,782,785,785/)  ,&
  ! index for satellites to treat
- & inumsens(1:imaxsat)=(/170,206,207,161,172,175,431,624,624,624,624,624,624,624,624,624,624,431,431,386,431,386/)    
+ & inumsens(1:imaxsat)=(/170,207,207,161,172,175,431,624,624,624,624,624,624,624,624,624,624,431,431,386,431,386,394/)    
                                   ! index for satellites to treat
 
 CHARACTER(LEN=80)  :: clbufr_input,clbufr_output    ! input/output files
 
 REAL(KIND=JPRB)     ::  &
- & zthinbox(imaxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
+ & zthinbox(imaxsat)=(/0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8,0.8/)     
                                   ! size of thinning box
 REAL(KIND=JPRB)     ::  &
- & ZERR_O3(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./) ,   &
- & zerr_t(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)  ,   &
- & zerr_pwc(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)     
+ & ZERR_O3(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./) ,   &
+ & zerr_t(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)  ,   &
+ & zerr_pwc(imaxsat)=(/-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1.,-1./)     
 
 INTEGER(KIND=JPIM) :: &
  & IUNIT=10        ,& ! input unit
@@ -140,6 +141,7 @@ INTEGER(KIND=JPIM) :: &
  & IN,IGOOD        ,& ! total/accepted number of messages
  & IPASS           ,& ! number of data that pass, ok-flag
  & imaxbox         ,& ! maximal number of boxes
+ & indboxmax       ,& ! maximal number of boxes 
  & ind,ialloc,ibox ,& !
  & IVARS,IDLRF  
     
@@ -155,7 +157,8 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: &
  & indinp(:,:,:)     ,& ! index of input (per data,hour,satellite)
  & indbox(:,:,:)     ,& ! index for sorting box (per data,hour,satellite)
  & imark(:,:,:)      ,& ! dummy array with 1s to count observations
- & indatsat(:,:)         ! number of obs per satellite, hour
+ & indatsat(:,:)     ,& ! number of obs per satellite, hour
+ & imark1(:,:)          ! dummy array with 1s to count observations  for OMI TCO
 
 REAL(KIND=JPRB), ALLOCATABLE    :: & ! arrays for keeping selected info of each data point
  & zolat(:,:,:)       ,& ! lat of all obs
@@ -210,9 +213,11 @@ indatsat=0
 ALLOCATE ( indinp(idatsat,0:23,insat) , STAT=ialloc )  ; ierr=ierr + ialloc
 ALLOCATE ( indbox(idatsat,0:23,insat) , STAT=ialloc )  ; ierr=ierr + ialloc
 ALLOCATE ( imark(idatsat,0:23,insat)  , STAT=ialloc )  ; ierr=ierr + ialloc
+
 imark=1
 ALLOCATE ( zolat(idatsat,0:23,insat)   , STAT=ialloc )  ; ierr=ierr + ialloc
 ALLOCATE ( zolon(idatsat,0:23,insat)   , STAT=ialloc )  ; ierr=ierr + ialloc
+
 ALLOCATE ( llkeep(idat)               , STAT=ialloc )  ; ierr=ierr + ialloc
 llkeep = .true.
 ALLOCATE ( llsel(idatsat,0:23,insat)  , STAT=ialloc )  ; ierr=ierr + ialloc
@@ -363,13 +368,14 @@ read_loop : DO WHILE (IRET == 0)
     indatsat(itime,ind)=indatsat(itime,ind) + 1
 
     IF (indatsat(itime,ind) > idatsat) THEN
-       WRITE(0,*) 'Too many data points for sat/sensor ',inumsat(ind),inumsens(ind)
-       WRITE(0,*) indatsat(itime,ind), ' data found at time ',itime
-       WRITE(0,'(A40)') 'Check that data has not been duplicated!'
-       WRITE(0,'(A46)') 'Increase idatsat in REO3__PRESCREEN and rerun !'
-       WRITE(0,*)'Recompilation will be necessary!'
-       CALL ABOR1('REO3__PRESCREEN: Too many data points')
+          WRITE(0,*) 'Too many data points for sat/sensor ',inumsat(ind),inumsens(ind)
+          WRITE(0,*) indatsat(itime,ind), ' data found at time ',itime
+          WRITE(0,'(A40)') 'Check that data has not been duplicated!'
+          WRITE(0,'(A46)') 'Increase idatsat in REO3__PRESCREEN and rerun !'
+          WRITE(0,*)'Recompilation will be necessary!'
+          CALL ABOR1('REO3__PRESCREEN: Too many data points')
     ENDIF
+
     indinp(indatsat(itime,ind),itime,ind) = ict
     zolat  (indatsat(itime,ind),itime,ind)   = ZLAT
     zolon  (indatsat(itime,ind),itime,ind)   = ZLON
@@ -389,9 +395,8 @@ PRINT *,'Total number of input messages/data( = all subsets) :',IN,ICT
 
 indbox = 0
 DO isat=1,insat
-
-  IF (zthinbox(isat) > 0.) THEN
-    DO itime=0,23
+    IF (zthinbox(isat) > 0.) THEN
+      DO itime=0,23
        indata=indatsat(itime,isat)
        IF (indata > 0) THEN
           CALL GEOBOX(indata,zolat(1:indata,itime,isat), &
@@ -406,12 +411,11 @@ DO isat=1,insat
 !           PRINT *,'NO data            for sat/sensor/hour/indata : ',inumsat(isat),inumsens(isat),itime,indata
          ENDIF
       ENDDO
-    ELSE
+     ELSE
        PRINT *,'NO sorting requested for sat/sensor/indata : ',inumsat(isat),inumsens(isat),SUM(indatsat(:,isat))
-    ENDIF
+     ENDIF
 
-  PRINT *
-
+   PRINT *
 ENDDO
 
 !--------------------------------------------------------------------------------
@@ -424,6 +428,7 @@ ENDDO
 !--------------------------------------------------------------------------------
 
 imaxbox=MAX(1,MAXVAL(indbox(:,:,:)))
+
 ialloc = 0
 ALLOCATE ( llboxfull(imaxbox,0:23) , STAT=ialloc ) 
 IF (ialloc /= 0) THEN
@@ -431,8 +436,7 @@ IF (ialloc /= 0) THEN
 ENDIF
 
 DO isat=1,insat
-   llboxfull=.false.
-
+  llboxfull=.false.
    IF (zthinbox(isat) > 0.) THEN
 
       PRINT *,'Thinning result for sat/sensor  :',inumsat(isat),inumsens(isat),'  thinning box size :',zthinbox(isat)
@@ -468,6 +472,7 @@ DO isat=1,insat
      PRINT *,'         number of excluded data :',SUM(INDATSAT(:,isat))
      llsel(:,:,isat) = .false.
   ENDIF
+
 ENDDO
 PRINT*
 
@@ -726,7 +731,7 @@ read_loop2 : DO WHILE (IRET == 0)
   IBUFL=JBUFL
   IWLEN=4
 
-!   print*,'OUTPUT pack contains:',IPASS,' subsets ; len=',IEL
+!   print*,'OUTPUT pack contains:',IPASS,' subsets ; len=',IEL,' SENSOR = ',isensor
 !   print*,' total input count  ',ict
 !   print*,' total output count ',IGOOD
 

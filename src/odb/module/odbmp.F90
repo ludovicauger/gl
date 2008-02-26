@@ -238,11 +238,12 @@ if (first_time) then
   ODBMP_myproc = MPL_MYRANK()
   first_time = .FALSE.
   CALL cODB_init(ODBMP_myproc, ODBMP_nproc)
-  if (ODBMP_nproc > 1) then
-    ienforce = 0
-    iverbose = 0
-    CALL fODB_propagate_env(ienforce, iverbose)
-  endif
+!-- Not needed since MPL-library has already taken care of this shitoger
+!  if (ODBMP_nproc > 1) then
+!    ienforce = 0
+!    iverbose = 0
+!    CALL fODB_propagate_env(ienforce, iverbose)
+!  endif
   if (present(LDsync)) then
     if (LDsync) CALL ODBMP_sync()
   else

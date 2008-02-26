@@ -530,18 +530,18 @@ do jhdr=1,nrows_hdr
           qc_val=ishft(qcv,1)
         ENDIF
       case ( 7 )
-!                      033237 event2
-        qc_val=rvind
-        if(body(jbody,j_event2) /= rvind) then
-          qcv=body(jbody,j_event2)
-          qc_val=ishft(qcv,1)
-        ENDIF
-      case ( 8 )
 !                      033249 blacklist
         qc_val=rvind
         if(body(jbody,j_blacklist) /= rvind) then
           qcv=body(jbody,j_blacklist)
           qc_val=ishft(qcv,1)  ! to make right most bit as in bufr
+        ENDIF
+      case ( 8 )
+!                      033247 scatt event2
+        qc_val=rvind
+        if(body(jbody,j_event2) /= rvind) then
+          qcv=body(jbody,j_event2)
+          qc_val=ishft(qcv,1)
         ENDIF
       case ( 9 )
 !                      033234  status

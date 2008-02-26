@@ -5,7 +5,6 @@ SUBROUTINE GNHGW2SVD( &
  & PSVD &
  & )
 
-#ifdef DOC
 !* GNHGW2SVD - Conversion gw ---> svd.
 
 ! Purpose
@@ -42,15 +41,15 @@ SUBROUTINE GNHGW2SVD( &
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
 !   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
+!   09-Oct-2007 J. Vivoda and K. Yessad  VFE in NH model
 ! End Modifications
 !------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
-USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB    ,VRDETAH
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -87,28 +86,21 @@ REAL(KIND=JPRB) :: ZRNHPPI(NPROMA,  NFLEVG)
 REAL(KIND=JPRB) :: ZPDEP (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZGDW  (NPROMA,   NFLEVG)
 REAL(KIND=JPRB) :: ZPREH (NPROMA, 0:NFLEVG)
+REAL(KIND=JPRB) :: ZGWF  (NPROMA,   NFLEVG)
 
 ! -----------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gnhpre.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gpxyb.intfb.h"
+#include "verder.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHGW2SVD',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
-
-IF (LVERTFE) THEN
-  ! * case LVERTFE not yet coded.
-  !   For lvertfe=true, input data [gw] contained in PGW is at full levels
-  !    and "d[gw]/d eta" must be computed at full levels by a specific
-  !    derivation operator.
-  CALL ABOR1(' GNHGW2SVD: case LVERTFE not yet coded!')
-ENDIF
 
 ! -----
 ! compute pressures
@@ -133,11 +125,25 @@ CALL GNHPRE(NPROMA,NFLEVG,KST,KEND,PSPD,ZPREF,ZNHPREF,ZNHPPI,ZRNHPPI,ZPDEP)
 ! -----
 
 ! transform into gw into -g.dw (valid for lvertfe=f only)
-DO JLEV=1,NFLEVG
-  DO JROF=KST,KEND
-    ZGDW(JROF,JLEV)=PGW(JROF,JLEV-1)-PGW(JROF,JLEV)
+IF( LVERTFE.AND.LVFE_GW )THEN
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZGWF(JROF,JLEV)=-PGW(JROF,JLEV)
+    ENDDO
   ENDDO
-ENDDO
+  CALL VERDER(NPROMA,KST,KEND,NFLEVG,ZGWF,ZGDW)
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZGDW(JROF,JLEV)=ZGDW(JROF,JLEV)/VRDETAH(JLEV)
+    ENDDO
+  ENDDO
+ELSE
+  DO JLEV=1,NFLEVG
+    DO JROF=KST,KEND
+      ZGDW(JROF,JLEV)=PGW(JROF,JLEV-1)-PGW(JROF,JLEV)
+    ENDDO
+  ENDDO
+ENDIF
 
 ! transform "-g.dw" into "dver"
 DO JLEV=1,NFLEVG

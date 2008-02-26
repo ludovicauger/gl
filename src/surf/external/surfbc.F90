@@ -1,8 +1,8 @@
 SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES,&
- & PTVL   ,PTVH   ,PCVLC  ,PCVHC,&
+ & PTVL   ,PTVH   ,PSOTY  ,PCVLC  ,PCVHC,&
  & PLSM   ,PCI    ,PGEMU  ,PSNM1M ,PWLM1M,&
  & LDLAND ,LDSICE ,LDNH,&
- & KTVL   ,KTVH,&
+ & KTVL   ,KTVH   ,KSOTY,&
  & PCVL   ,PCVH   ,PWLMX  ,PFRTI)  
 
 !     ------------------------------------------------------------------
@@ -23,6 +23,7 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES,&
 !     *KTILES*       TILE INDEX
 !     *PTVL*         LOW VEGETATION TYPE (REAL)
 !     *PTVH*         HIGH VEGETATION TYPE (REAL)
+!     *PSOTY*        SOIL TYPE (REAL)                               (1-6)
 
 !     INPUT PARAMETERS (REAL):
 !     *PCVLC*        LOW VEGETATION COVER  (CLIMATE)                (0-1)
@@ -49,8 +50,9 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES,&
 !            4 : DRY SNOW-FREE LOW-VEG  8 : BARE SOIL
 
 !     OUTPUT PARAMETERS (INTEGER):
-!     *KTVL*         LOW VEGETATION COVER
-!     *KTVH*         HIGH VEGETATION COVER
+!     *KTVL*         LOW VEGETATION TYPE
+!     *KTVH*         HIGH VEGETATION TYPE
+!     *KSOTY*        SOIL TYPE                                      (1-6)
 
 !     METHOD
 !     ------
@@ -61,6 +63,7 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES,&
 !     J.F. Estrade *ECMWF* 03-10-01 move in surf vob
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     P. Viterbo       24-05-2004       Change surface units         
+!     G. Balsamo       15-01-2007       Add soil type
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -83,6 +86,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLON
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILES 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTVH(:) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVLC(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVHC(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSM(:) 
@@ -95,6 +99,7 @@ LOGICAL           ,INTENT(OUT)   :: LDSICE(:)
 LOGICAL           ,INTENT(OUT)   :: LDNH(:) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWLMX(:) 
@@ -110,6 +115,10 @@ ENDIF
 
 IF(UBOUND(PTVH,1) < KLON) THEN
   CALL ABORT_SURF('SURFBC: PTVH TOO SHORT!')
+ENDIF
+
+IF(UBOUND(PSOTY,1) < KLON) THEN
+  CALL ABORT_SURF('SURFBC: PSOTY TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PCVLC,1) < KLON) THEN
@@ -160,6 +169,10 @@ IF(UBOUND(KTVH,1) < KLON) THEN
   CALL ABORT_SURF('SURFBC: KTVH TOO SHORT!')
 ENDIF
 
+IF(UBOUND(KSOTY,1) < KLON) THEN
+  CALL ABORT_SURF('SURFBC: KSOTY TOO SHORT!')
+ENDIF
+
 IF(UBOUND(PCVL,1) < KLON) THEN
   CALL ABORT_SURF('SURFBC: PCVL TOO SHORT!')
 ENDIF
@@ -181,10 +194,10 @@ IF(UBOUND(PFRTI,2) < KTILES) THEN
 ENDIF
 
 CALL SURFBC_CTL   (KIDIA,KFDIA,KLON,KTILES,&
- & PTVL   ,PTVH   ,PCVLC  ,PCVHC,&
+ & PTVL   ,PTVH   ,PSOTY  ,PCVLC  ,PCVHC,&
  & PLSM   ,PCI    ,PGEMU  ,PSNM1M ,PWLM1M,&
  & LDLAND ,LDSICE ,LDNH,&
- & KTVL   ,KTVH,&
+ & KTVL   ,KTVH   ,KSOTY,&
  & PCVL   ,PCVH   ,PWLMX  ,PFRTI)  
 IF (LHOOK) CALL DR_HOOK('SURFBC',1,ZHOOK_HANDLE)
 

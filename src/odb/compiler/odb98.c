@@ -2,11 +2,11 @@
 #include "magicwords.h"
 #include "cdrhook.h"
 
-static char vers[] = "v1.14Sep2006";
-static char date_str[] = __DATE__;
-static char time_str[] = __TIME__;
+PRIVATE const char vers[] = "v1.20-Sep-2007";
+PRIVATE const char date_str[] = __DATE__;
+PRIVATE const char time_str[] = __TIME__;
 
-static char *main_prog = NULL;
+PRIVATE char *main_prog = NULL;
 
 #if !defined(SERIOUS)
 #define SERIOUS 1
@@ -47,6 +47,8 @@ static char *main_prog = NULL;
 #define SYSTEM_NAME "(WINDOWS/CYGWIN)"
 #elif defined(SUN4)
 #define SYSTEM_NAME "(Sun/Linux)"
+#elif defined(CRAYXT)
+#define SYSTEM_NAME "(Cray XT)"
 #else
 #define SYSTEM_NAME "(LINUX)"
 #endif
@@ -64,7 +66,7 @@ static char *main_prog = NULL;
 #define SYSTEM_NAME "(Unknown system)"
 #endif
 
-static char system_name[] = SYSTEM_NAME; 
+PRIVATE char system_name[] = SYSTEM_NAME; 
 
 int pcma_blocksize = 256;
 int pcma_restore_packed = 0;
@@ -72,18 +74,25 @@ int pcma_restore_packed = 0;
 #define DEVNULL "/dev/null"
 FILE *fpdevnull = NULL;
 
-static char *original_name = NULL;
-static Boolean print_help = 0;
-static Boolean views_only = 0;
-static Boolean create_so = 1;
-static Boolean check_syntax_only = 0;
+PRIVATE Boolean traceback_done = 0;
+
+int filtered_info = 0;
+int ddl_piped = 0;
+PRIVATE char *tmp_file = NULL;
+
+PRIVATE char *original_name = NULL;
+PRIVATE Boolean print_help = 0;
+PRIVATE Boolean views_only = 0;
+PRIVATE Boolean create_so = 1;
+PRIVATE Boolean check_syntax_only = 0;
 Boolean debug = 0;
 Boolean verbose = 0;
-static Boolean print_version = 0;
+PRIVATE Boolean print_version = 0;
 int optlevel = 3; /* this used to be 2 until 2-Mar-2006/SS; now we don't need to specify -O3 anymore */
 int genstatic = 0;
 int incremental = 0;
 int merge_table_indices = 0;
+int use_indices = 1; /* the default can be overridden via 'export ODB_USE_INDICES=0' in ksh */
 int reorder_tables = 1; /* the default can be overridden via 'export ODB_REORDER_TABLES=0' in ksh */
 int insert_tables = 1;  /* the default can be overridden via 'export ODB_INSERT_TABLES=0' in ksh */
 int Ccompile_Sstatic_stubb = 1;
@@ -105,12 +114,36 @@ int latlon_rad = -1; /*
 			 Instead of _radians/_degrees you can use _deg2rad/_rad2deg, too
 		     */
 
+char *bailout_string = NULL;
+int bailout_level = 0; /*
+			 -b               (bailout_level == -1)
+			 -B bailout_level
+
+			 To bail out from incorrect column or table names in SQL
+			 When set to -1 (via use of -B flag or export ODB_BAILOUT=-1, 
+			 bailout ([no]bailout) keyword in SQL), it means that :
+			 (1) Spelling mistakes in SELECT columns result 
+			     in substitution of a column into a formula zero ("0")
+			 (2) Spelling mistakes in formulas in SELECT columns
+			     lead to substitution of (formula) 0 (zero) inplace of a column
+			 (3) Incorrect table name in FROM statement lead to ignore 
+			     that table
+			 (4) Columns in UNIQUEBY are simply ignored
+			 (5) Columns in ORDERBY are ignored as in UNIQUEBY
+			 (6) Column variables in WHERE condition are substituted with zero.
+
+			 If you want other than "0", f.ex. NULL, set also the environment variable
+			 export ODB_BAILOUT_STRING='$mdi' for instance
+
+		       */
+
 PRIVATE Boolean empty_tables = 0;
 PRIVATE char *table_list = NULL;
 PRIVATE int n_table_list = 0;
 PRIVATE char delim_table_list = 0;
+PRIVATE char *sql_query = NULL;
 
-char ARGH[65536];
+char *ARGH = NULL;
 
 FILE *fpsrc = NULL;
 int include_nesting = 0;
@@ -127,6 +160,11 @@ char *odb_label = NULL;
 #ifndef ODB_SYSPATH
 #define ODB_SYSPATH "."
 #endif
+
+PRIVATE void rm()
+{
+  if (tmp_file && is_regular_file_(tmp_file)) remove_file_(tmp_file);
+}
 
 PRIVATE void
 set_signals()
@@ -151,6 +189,7 @@ set_signals()
     signal(SIGABRT, ODB_sigexit);
     signal(SIGXCPU, ODB_sigexit);
     /* signal(SIGCHLD, SIG_IGN); */
+    atexit(rm);
     done = 1;
   }
 }
@@ -179,7 +218,11 @@ mapfp2unit(FILE *fp, int unit, const char *file)
     int fno = fileno(fp);
     if (!unit4fp) {
       int j;
+#ifdef CRAYXT
+      unit4fp_len = sysconf(_SC_OPEN_MAX);
+#else
       unit4fp_len = getdtablesize();
+#endif
       ALLOC(unit4fp, unit4fp_len);
       ALLOC(unit4fp_str, unit4fp_len);
       for (j=0; j<unit4fp_len; j++) {
@@ -237,7 +280,7 @@ Dr_Hook(const char *name, int option, double *handle,
 }
 
 #ifdef RS6K
-PUBLIC void /* Just a dummy ; due to the new RAISE(sig)-macro in alloc.h */
+PUBLIC void /* Just a dummy ; due to the new RAISE(sig)-macro in privpub.h */
 xl__trbk_() { }
 #endif
 
@@ -296,6 +339,7 @@ ODB_trace_fp(void)
 }
 
 /* More dummies to patch gaps due to thread safe implementation of CMA I/O */
+PUBLIC void coml_in_parallel_(int *kispar_region) { if (kispar_region) *kispar_region = 0; }
 PUBLIC void coml_init_lockid_with_name_(o_lock_t *mylock, const char *name, int name_len) { }
 PUBLIC void coml_init_lockid_(o_lock_t *mylock) { }
 PUBLIC void coml_set_lockid_(o_lock_t *mylock)  { }
@@ -308,7 +352,16 @@ PUBLIC int
 ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 {
   int rc = 0;
-  if (fp) {
+  if (fp && fp == stdin) {
+    /* do nothing */
+  }
+  else if (fp && fp == stdout) {
+    fflush(fp);
+  }
+  else if (fp && fp == stderr) {
+    fflush(fp);
+  }
+  else if (fp) {
     extern void cma_close_(const int *unit, 
 			   int *retcode);
     char *str = NULL;
@@ -339,7 +392,7 @@ ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 	      "***Error in ODB_fclose(%s:%d): Unable to close file '%s' (fp=0x%x, fno=%d, unit=%d) : rc=%d\n",
 	      srcfile, srcline,
 	      str?str:"<UNDEFINED>", fp, fno, unit, rc);
-      ODB_exit(1);
+      exit(1);
     }
 
     FREE(str);
@@ -356,63 +409,78 @@ ODB_fclose(FILE *fp, const char *srcfile, int srcline)
 PUBLIC FILE *
 ODB_fopen(const char *file, const char *mode, const char *srcfile, int srcline)
 {
-  /* Benefit implicitly from ioassign */
-
-  extern void cma_open_(int *unit,
-			const char *filename,
-			const char *mode,
-			int *retcode,
-			/* Hidden arguments to Fortran-program */
-			int len_filename,
-			int len_mode);
-  extern FILE *CMA_get_fp(const int *unit);
-
-  int unit;
-  int rc;
   FILE *fp = NULL;
 
-  cma_open_(&unit, file, mode, &rc, strlen(file), strlen(mode));
-  if (rc == 1) fp = CMA_get_fp(&unit);
-
-  if (!fp) {
-    fprintf(stderr,
-	    "***Error in ODB_fopen(%s:%d): Unable to open '%s', mode='%s' : rc=%d\n",
-	    srcfile, srcline,
-	    file, mode, rc);
-    ODB_exit(1);
+  if (strequ(file, "stdin")) {
+    fp = stdin;
   }
+  else if (strequ(file, "stdout")) {
+    fp = stdout;
+  }
+  else if (strequ(file, "stderr")) {
+    fp = stderr;
+  }
+  else {
 
-  mapfp2unit(fp, unit, file);
+    /* Benefit implicitly from ioassign */
 
-  if (verbose) {
-    char *str = NULL;
-    int fno = fileno(fp);
-    if (fno >= 0 && fno < unit4fp_len) {
-      unit = unit4fp[fno];
-      str = STRDUP(unit4fp_str[fno]);
+    extern void cma_open_(int *unit,
+			  const char *filename,
+			  const char *mode,
+			  int *retcode,
+			  /* Hidden arguments to Fortran-program */
+			  int len_filename,
+			  int len_mode);
+    extern FILE *CMA_get_fp(const int *unit);
+    
+    int unit;
+    int rc;
+    
+    cma_open_(&unit, file, mode, &rc, strlen(file), strlen(mode));
+    if (rc == 1) fp = CMA_get_fp(&unit);
+    
+    if (!fp) {
+      fprintf(stderr,
+	      "***Error in ODB_fopen(%s:%d): Unable to open '%s', mode='%s' : rc=%d\n",
+	      srcfile, srcline,
+	      file, mode, rc);
+      exit(1);
     }
-    if (str) fprintf(stderr,
-		     "***Opened file '%s' at (fp=0x%x, fno=%d, unit=%d, mode='%s') [%s:%d]\n", 
-		     str, fp, fno, unit, mode,
-		     srcfile, srcline);
-    FREE(str);
+    
+    mapfp2unit(fp, unit, file);
+    
+    if (verbose) {
+      char *str = NULL;
+      int fno = fileno(fp);
+      if (fno >= 0 && fno < unit4fp_len) {
+	unit = unit4fp[fno];
+	str = STRDUP(unit4fp_str[fno]);
+      }
+      if (str) fprintf(stderr,
+		       "***Opened file '%s' at (fp=0x%x, fno=%d, unit=%d, mode='%s') [%s:%d]\n", 
+		       str, fp, fno, unit, mode,
+		       srcfile, srcline);
+      FREE(str);
+    }
+    
   }
-
   return fp;
 }
 
 PRIVATE void
 write_symbol_map()
 {
-  FILE *fpmap;
-  char *map;
-  ALLOC(map, strlen(odb_outpath) + strlen(original_name) + 20);
-  sprintf(map,"%s/%s.lst",odb_outpath,original_name);
-  if (verbose) fprintf(stderr,"Symbol output goes to file '%s'\n",map);
-  fpmap = FOPEN(map, "w");
-  ODB_print_symbols(fpmap);
-  FCLOSE(fpmap);
-  FREE(map);
+  if (!ddl_piped) {
+    FILE *fpmap;
+    char *map;
+    ALLOC(map, strlen(odb_outpath) + strlen(original_name) + 20);
+    sprintf(map,"%s/%s.lst",odb_outpath,original_name);
+    if (verbose) fprintf(stderr,"Symbol output goes to file '%s'\n",map);
+    fpmap = FOPEN(map, "w");
+    ODB_print_symbols(fpmap);
+    FCLOSE(fpmap);
+    FREE(map);
+  }
 }
 
 PRIVATE void
@@ -556,6 +624,9 @@ ODB_getenv()
 	latlon_rad !=  1) latlon_rad = -1; /* i.e. as if undefined */
   }
 
+  p = getenv("ODB_USE_INDICES");
+  if (p) use_indices = atoi(p);
+
   p = getenv("ODB_REORDER_TABLES");
   if (p) reorder_tables = atoi(p);
 
@@ -564,6 +635,13 @@ ODB_getenv()
 
   p = getenv("ODB_SAFEGUARD");
   if (p) safeGuard = atoi(p);
+
+  p = getenv("ODB_BAILOUT");
+  if (p) bailout_level = atoi(p);
+
+  p = getenv("ODB_BAILOUT_STRING");
+  if (p) bailout_string = STRDUP(p);
+  else bailout_string = STRDUP("0");
 }
 
 
@@ -639,9 +717,10 @@ ODB_hash(int kind, const char *s) /* taken from ioassign_hash.c */
   return hashval%hashsize;
 }
 
-PRIVATE void
-Check_Env(const char *prefix, const char *dbname)
+PRIVATE char *
+Check_Env(int fixtoo, const char *prefix, const char *dbname, const char *idx)
 {
+  char *env = NULL;
   if (prefix && dbname) {
     char *long_env, *short_env;
     char *long_name = NULL;
@@ -653,22 +732,31 @@ Check_Env(const char *prefix, const char *dbname)
     sprintf(long_name,"%s_%s", prefix, dbname);
     long_env = getenv(long_name);
 
-    short_env = getenv(short_name);
-    
-    if (long_env) {
-      if (!short_env) fixenv(short_name, long_env);
-    }
-    else if (short_env) {
-      fixenv(long_name, short_env);
-    }
+    if (fixtoo || !long_env) {
+      short_env = getenv(short_name);
+      
+      if (long_env) {
+	if (!short_env) fixenv(short_name, long_env);
+      }
+      else if (short_env) {
+	fixenv(long_name, short_env);
+      }
+      
+      short_env = getenv(short_name);
+      if (!short_env) fixenv(short_name, idx ? idx : ".");
 
-    long_env = getenv(long_name);
-    if (!long_env) fixenv(long_name, ".");
-    FREE(long_name);
+      long_env = getenv(long_name);
+      if (!long_env) fixenv(long_name, idx ? idx : ".");
 
-    short_env = getenv(short_name);
-    if (!short_env) fixenv(short_name, ".");
+      env = getenv(long_name);
+      
+      FREE(long_name);
+    }
+    else {
+      env = long_env;
+    }
   }
+  return env;
 }
 
 PRIVATE void
@@ -682,7 +770,7 @@ Check_Empty_Tables(const char *dbname)
     int len = strlen(dbname) + strlen(".dd") + 1;
     ALLOC(ddfile,len);
     snprintf(ddfile,len,"%s.dd",dbname);
-    if (!file_exist_(ddfile)) {
+    if (!is_regular_file_(ddfile)) {
       /* This was completely fresh database w/o any data ==> compile all tables */
       empty_tables = 0;
       goto finish;
@@ -745,7 +833,7 @@ is_dummy_table(const char *name)
 }
 
 
-#define FLAGS "1:A:cCdD:f:GhHiI:l:mO:o:rRsSU:vVwz"
+#define FLAGS "1:A:bB:cCdD:f:F:GhHiI:l:mO:o:q:rRsSU:uvVwz"
 #define USAGE \
   "Usage: %s\n" \
   "       [-c (compile_only)]\n" \
@@ -756,7 +844,7 @@ is_dummy_table(const char *name)
   "       [-I system_data_path]\n" \
   "       [-v(erbose)]\n" \
   "       [-V(ersion)]\n" \
-  "       [-O[0|1|2|3]]\n" \
+  "       [-O{0|1|2|3}]\n" \
   "       [-s] [-i]\n" \
   "       [-R] [-S]\n" \
   "       [-D define_string]\n" \
@@ -768,7 +856,12 @@ is_dummy_table(const char *name)
   "       [-r (generate read/only-code)]\n" \
   "       [-H (do *NOT* insert Dr.Hook-calls)] \n" \
   "       [-z (dummy code for empty tables)]\n" \
-  "       DDL-file | SQL-file(s)\n"
+  "       [-F[-]{0|1|2|3}]\n" \
+  "       [-q 'sql_query']\n" \
+  "       [-b (to bailout from column/table name spelling mistakes in SQLs)]\n" \
+  "       [-B bailout_level_bitmap]\n" \
+  "       [-u (do not use CREATE INDEX-indices)]\n" \
+  "       {DDL-file | SQL-file(s)}\n"
 
 /* Supported flags:
 
@@ -784,7 +877,7 @@ is_dummy_table(const char *name)
    -I system_path   ! Location of the ODB system files, like "odb.h" etc.
    -v               ! More verbose output
    -V               ! Print version number of the compiler
-   -O [0|1|2|3]     ! Generate optimized C-code
+   -O [0|1|2|3]     ! Generate optimized C-code (-O3 is the default)
    -s               ! Generate static stubb (xxx_Sstatic.c)
    -i               ! Enable incremental update of static stubb (if applicable via -s)
    -D def_string    ! Define preprocessing key, say -DMETEO_FRANCE in layout/sql
@@ -805,6 +898,21 @@ is_dummy_table(const char *name)
                     ! "Emptyness" is checked by the odb98.x compile by help of command
                     ! 'find [0-9]* -type f -follow -print | xargs -n1 basename | sort -u'
                     ! (However we are using substantially faster perl-version instead of xargs)
+   -F[-][0|1|2|3]   ! Provides filtered compilation information for use by generic select 
+                    ! (goes to file <dbname>_<viewname>.info)
+                    ! Level 0 : No info created at all (the default)
+                    ! Level 1 : Standard info created (implemented)
+                    ! Level 2 : As Level 1, but no C-code is created (<dbname>.ddl_ will be created)
+                    ! Level 3 : As Level 2, but more extensive information about layout is also written
+                    ! Level >= 2 implies also -O3 -C i.e. optlevel=3 and no compilation of non-existent C-code
+                    ! If you DO NOT employ the negative (-) sign, then the I/O is ...
+                    !    ... to/from stdout/stdin i.e. unix pipes are ok
+   -q 'sql_query'   ! Supply SQL-query via command line string; only one query possible
+                    ! View name by default "myview", but an attempt to search 'create view' is also made
+                    ! Implies -w. Useful when "piping" the .ddl_ i.e. with -F2 option
+   -b               ! See discussion above ; search backwards for "bailout_level"
+   -B bailout_level ! To supply specific OR'red bitmap as bailout_level
+   -u               ! Opt out from using CREATE INDEX-indices (same as export ODB_USE_INDICES=0)
 
   Typically for tables :  odb98.x dbase.ddl
             for view(s):  odb98.x -w -l dbase myview.sql
@@ -1007,6 +1115,20 @@ PRIVATE void Compile(const char *cmd, int retry)
 }
 
 
+PRIVATE void WriteQuery(FILE *fp, const char *s)
+{
+  if (fp && s) {
+    while (*s) {
+      char ch = *s++;
+      if (isprint(ch)) {
+	ODB_fprintf(fp, "%c", ch);
+	if (ch == ';') ODB_fprintf(fp,"\n");
+      }
+    }
+    ODB_fprintf(fp, " ;\n");
+  }
+}
+
 int
 main(int cmdline_argc, char *cmdline_argv[])
 {
@@ -1024,7 +1146,6 @@ main(int cmdline_argc, char *cmdline_argv[])
   int def_argc = 0;
   char **def_argv = NULL;
   int k,j;
-  char *tmpfile = NULL;
 
   main_prog = cmdline_argv[0];
 
@@ -1034,6 +1155,12 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   fixenv("IOASSIGN_INCORE","0"); /* Make sure no incore IOASSIGN gets used */
 
+  {
+    int argh_len = 1 + cmdline_argc;
+    for (j=0; j<cmdline_argc; j++) argh_len += STRLEN(cmdline_argv[j]) + 10;
+    argh_len *= 2;
+    ALLOC(ARGH, argh_len);
+  }
   ARGH[0] = '\0';
 
   set_signals();
@@ -1117,6 +1244,15 @@ main(int cmdline_argc, char *cmdline_argv[])
       strcat(ARGH,p);
       */
       break;
+    case 'b':
+      bailout_level = -1;
+      strcat(ARGH,"\n\t -b");
+      break;
+    case 'B':
+      bailout_level = atoi(optarg);
+      strcat(ARGH,"\n\t -B");
+      strcat(ARGH,optarg);
+      break;
     case 'c':
       create_so = 0;
       strcat(ARGH,"\n\t -c");
@@ -1135,6 +1271,28 @@ main(int cmdline_argc, char *cmdline_argv[])
       strcat(ARGH,"\n\t -f");
       strcat(ARGH,filter_cmd);
       break;
+    case 'F':
+      filtered_info = atoi(optarg);
+      {
+	const char *p = strchr(optarg,'.');
+	if (ABS(filtered_info) <= 3 && !p) {
+	  strcat(ARGH,"\n\t -F");
+	  if (ABS(filtered_info) >= 2) {
+	    strcat(ARGH,optarg);
+	    optlevel = 3;
+	    strcat(ARGH,"\n\t -O3");
+	    genstatic = -1; /* prevents "-s" having any effect */
+	    create_so = 0;
+	    check_syntax_only = 1;
+	    strcat(ARGH,"\n\t -C");
+	  }
+	  ddl_piped = (filtered_info > 0) ? 1 : 0;
+	}
+	else { /* Not a valid level */
+	  filtered_info = 0;
+	}
+      }
+      break;
     case 'G':
       safeGuard = 1;
       strcat(ARGH,"\n\t -G");
@@ -1144,7 +1302,7 @@ main(int cmdline_argc, char *cmdline_argv[])
       print_help = 1;
       break;
     case 'H':
-      insert_drhook = 0; /* Note: changed meaning (04-Feb-2006) */
+      insert_drhook = 0; /* Note the reversed meaning (04-Feb-2006) */
       strcat(ARGH,"\n\t -H");
       break;
     case 'i':
@@ -1194,6 +1352,15 @@ main(int cmdline_argc, char *cmdline_argv[])
       strcat(ARGH,"\n\t -o");
       strcat(ARGH,odb_outpath);
       break;
+    case 'q':
+      views_only = 1;
+      strcat(ARGH,"\n\t -w");
+      FREE(sql_query);
+      sql_query = STRDUP(optarg);
+      strcat(ARGH,"\n\t -q'");
+      strcat(ARGH,sql_query);
+      strcat(ARGH,"'");
+      break;
     case 'r':
       readonly_mode = 1;
       strcat(ARGH,"\n\t -r");
@@ -1203,12 +1370,18 @@ main(int cmdline_argc, char *cmdline_argv[])
       strcat(ARGH,"\n\t -R");
       break;
     case 's':
-      genstatic = 1;
-      strcat(ARGH,"\n\t -s");
+      if (genstatic == 0) {
+	genstatic = 1;
+	strcat(ARGH,"\n\t -s");
+      }
       break;
     case 'S':
       Ccompile_Sstatic_stubb = 0;
       strcat(ARGH,"\n\t -S");
+      break;
+    case 'u':
+      use_indices = 0;
+      strcat(ARGH,"\n\t -u");
       break;
     case 'v':
       verbose = 1;
@@ -1249,14 +1422,14 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   if (print_version) {
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s [%s], %s, %s   %s\n",
-	    vers, codb_versions_(NULL, NULL),
+	    vers, codb_versions_(NULL, NULL, NULL),
 	    date_str, time_str,
 	    system_name);
 #ifdef SERIOUS
-    fprintf(stderr,"Copyright (c) 1998-2006 ECMWF. All Rights Reserved. ");
+    fprintf(stderr,"Copyright (c) 1998-2007 ECMWF. All Rights Reserved. ");
     fprintf(stderr,"Contact author: sami.saarinen@ecmwf.int\n");
 #else
-    fprintf(stderr,"Copyleft (l) 1998-2006 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
+    fprintf(stderr,"Copyleft (l) 1998-2007 Early Closing Monday-Wednesday-Friday (0xECMWF). ");
     fprintf(stderr,"Ghost author: Les Moore.\n");
 #endif
   }
@@ -1267,28 +1440,90 @@ main(int cmdline_argc, char *cmdline_argv[])
   }
 
   if (argc - 1 == optind) {
-    odb_source = STRDUP(argv[argc-1]);
-  }
-  else if (argc > optind) {
-    /* More than one file supplied */
-    FILE *fp_out = NULL;
-    const char ODBSQL_tmpfile[] = "_ODBSQL_tmpfile_";
-    ALLOC(tmpfile,strlen(ODBSQL_tmpfile) + 20);
-    sprintf(tmpfile,"%s%d",ODBSQL_tmpfile,getpid());
-    fp_out = FOPEN(tmpfile,"w");
-    for ( ; optind < argc; optind++) {
-      char *sqlfile = argv[optind];
-      /* fprintf(fp_out,"#include \"%s\"\n",sqlfile); */
-      if (ODB_copyfile(fp_out, sqlfile, NULL, NULL, 0) <= 0) {
-	fprintf(stderr,
-		"***Error: Problems including SQL-file='%s' into tmpfile='%s'\n", 
-		sqlfile, tmpfile);
-	exit(1);
+    char *arg = STRDUP(argv[argc-1]);
+    char *pslash = strrchr(arg, '/');
+    char *dir = NULL;
+    if (pslash) {
+      *pslash = '\0';
+      dir = arg;
+      if (verbose) fprintf(stderr,"*** Changing dir to '%s'\n", dir);
+      if (chdir(dir) != 0) { /* Error */
+	PERROR(dir);
+	errflg++;
+      }
+      odb_source = STRDUP(pslash+1);
+    }
+    else {
+      odb_source = STRDUP(arg);
+    }
+    if (!errflg && sql_query) {
+      /* Ignore IOASSIGN, even if available */
+      fixenv("IOASSIGN","/dev/null");
+    }
+    if (!errflg && sql_query) {
+      FILE *fp_in = NULL;
+      FILE *fp_out = NULL;
+      char *env = getenv("TMPDIR");
+      char *ODBSQL_tmp_file = 
+	env ? "$TMPDIR/myview_%d.sql" : "./myview_%d.sql";
+      int len = strlen(ODBSQL_tmp_file) + 20;
+      int pid = (int)getpid();
+      ALLOC(tmp_file,len);
+      snprintf(tmp_file,len,ODBSQL_tmp_file,pid);
+      fp_out = FOPEN(tmp_file,"w");
+      WriteQuery(fp_out, sql_query);
+      FCLOSE(fp_out);
+      if (verbose) fprintf(stderr,"*** tmp_file='%s' created\n", tmp_file);
+      if (verbose) fprintf(stderr,"*** Treating file '%s' as stdin\n", odb_source);
+      /* if (stdin) fclose(stdin); */
+      /* stdin = FOPEN(odb_source, "r"); */
+      fp_in = freopen(odb_source, "r", stdin);
+      if (!fp_in || fp_in != stdin) {
+	PERROR(odb_source);
+	errflg++;
+      }
+      else {
+	ddl_piped++;
+	if (!odb_label) {
+	  char *pdot = strchr(odb_source,'.');
+	  if (pdot) *pdot = '\0';
+	  odb_label = transform_label(odb_source);
+	}
+	FREE(odb_source);
+	odb_source = STRDUP(tmp_file);
       }
     }
+    FREE(arg);
+  }
+  else if (argc > optind || sql_query) {
+    /* More than one file supplied or -q -option to supply the query was given */
+    FILE *fp_out = NULL;
+    char *env = getenv("TMPDIR");
+    char *ODBSQL_tmp_file = 
+      env ? "$TMPDIR/myview_%d.sql" : "./myview_%d.sql";
+    int len = strlen(ODBSQL_tmp_file) + 20;
+    int pid = (int)getpid();
+    ALLOC(tmp_file,len);
+    snprintf(tmp_file,len,ODBSQL_tmp_file,pid);
+    fp_out = FOPEN(tmp_file,"w");
+    if (sql_query) {
+      WriteQuery(fp_out, sql_query);
+    }
+    else {
+      for ( ; optind < argc; optind++) {
+	char *sqlfile = argv[optind];
+	/* fprintf(fp_out,"#include \"%s\"\n",sqlfile); */
+	if (ODB_copyfile(fp_out, sqlfile, NULL, NULL, 0) <= 0) {
+	  fprintf(stderr,
+		  "***Error: Problems including SQL-file='%s' into tmp_file='%s'\n", 
+		  sqlfile, tmp_file);
+	  exit(1);
+	}
+      } /* for ( ; optind < argc; optind++) */
+    }
     FCLOSE(fp_out);
-    if (verbose) fprintf(stderr,"*** tmpfile='%s' created\n", tmpfile);
-    odb_source = STRDUP(tmpfile);
+    if (verbose) fprintf(stderr,"*** tmp_file='%s' created\n", tmp_file);
+    odb_source = STRDUP(tmp_file);
   }
 
   if (filter_cmd) { /* Not tested */
@@ -1301,11 +1536,11 @@ main(int cmdline_argc, char *cmdline_argv[])
     ALLOC(cmd,strlen(filter_cmd) + strlen(odb_source) + strlen(newfile) + 10);
     sprintf(cmd,"%s < %s > %s", filter_cmd, odb_source, newfile);
     system(cmd);
-    if (tmpfile) remove_file_(tmpfile);
-    tmpfile = STRDUP(newfile);
+    if (tmp_file) remove_file_(tmp_file);
+    tmp_file = STRDUP(newfile);
     FREE(newfile);
     FREE(odb_source);
-    odb_source = STRDUP(tmpfile);
+    odb_source = STRDUP(tmp_file);
   }
 
   if (odb_source) {
@@ -1360,20 +1595,30 @@ main(int cmdline_argc, char *cmdline_argv[])
   sprintf(p, "%s.c", odb_label);
 
   /* Make sure env-variable ODB_SRCPATH_<dbname>/ODB_SRCPATH is available */
-  Check_Env("ODB_SRCPATH", odb_label);
+  Check_Env(1, "ODB_SRCPATH", odb_label, NULL);
 
   /* Make sure env-variable ODB_DATAPATH_<dbname>/ODB_DATAPATH is available */
-  Check_Env("ODB_DATAPATH", odb_label);
+  Check_Env(1, "ODB_DATAPATH", odb_label, NULL);
+
+  /* Make sure env-variable ODB_IDXPATH_<dbname>/ODB_IDXPATH is available */
+  Check_Env(1, "ODB_IDXPATH", odb_label, "./idx");
 
   Check_Empty_Tables(odb_label); /* Only applicable, if "-z" option was supplied */
 
   /* fpdevnull = FOPEN(DEVNULL, "w"); */
-  fpdevnull = NULL; /* NULL accepted, since we use our own ODB_fprintf(), not fprinf() */
+  fpdevnull = NULL; /* NULL is accepted, since we use our own ODB_fprintf(), not fprinf() */
 
   if (verbose) fprintf(stderr,"*** Output source path = '%s'\n",odb_outpath);
 
-  ALLOC(fpsrc_file, strlen(odb_outpath) + strlen(odb_label) + 7);
-  sprintf(fpsrc_file, "%s/%s.ddl_", odb_outpath, odb_label);
+  if (ddl_piped) {
+    /* .ddl_ -file read/written from/to stdin/stdout */
+    fpsrc_file = views_only ? STRDUP("stdin") : STRDUP("stdout");
+  }
+  else {
+    int len = strlen(odb_outpath) + strlen(odb_label) + 7 + 1;
+    ALLOC(fpsrc_file, len);
+    snprintf(fpsrc_file, len, "%s/%s.ddl_", odb_outpath, odb_label);
+  }
 
   yyin = FOPEN(odb_source,"r");
 
@@ -1382,10 +1627,14 @@ main(int cmdline_argc, char *cmdline_argv[])
     if (!scan_include(yyin, odb_label)) {
       extern FILE *LEX_open_include(const char *filename);
 
-      if (!file_exist_(fpsrc_file)) {
-	FREE(fpsrc_file);
-	ALLOC(fpsrc_file, strlen(odb_syspath) + strlen(odb_label) + 7);
-	sprintf(fpsrc_file, "%s/%s.ddl_", odb_syspath, odb_label);
+      if (!ddl_piped) {
+	if (!is_regular_file_(fpsrc_file)) {
+	  /* Trying "odb_syspath" instead of "odb_outpath" */
+	  int len = strlen(odb_syspath) + strlen(odb_label) + 7 + 1;
+	  FREE(fpsrc_file);
+	  ALLOC(fpsrc_file, len);
+	  snprintf(fpsrc_file, len, "%s/%s.ddl_", odb_syspath, odb_label);
+	}
       }
 
       (void) LEX_open_include(fpsrc_file);
@@ -1393,6 +1642,31 @@ main(int cmdline_argc, char *cmdline_argv[])
   }
   else {
     fpsrc = FOPEN(fpsrc_file, "w");
+  }
+
+  { /* Set defaults */
+    /* from yacc.y */
+    extern char *YACC_current_dbname;
+    extern char *YACC_current_srcpath;
+    extern char *YACC_current_datapath;
+    extern char *YACC_current_idxpath;
+    extern char *YACC_current_poolmask;
+    char *env;
+
+    YACC_current_dbname = STRDUP(odb_label);
+
+    env = Check_Env(0, "ODB_SRCPATH", odb_label, NULL);
+    YACC_current_srcpath = STRDUP(env);
+
+    env = Check_Env(0, "ODB_DATAPATH", odb_label, NULL);
+    YACC_current_datapath = STRDUP(env);
+
+    env = Check_Env(0, "ODB_IDXPATH", odb_label, "./idx");
+    YACC_current_idxpath = STRDUP(env);
+
+    env = getenv("ODB_PERMANENT_POOLMASK");
+    if (!env) env = "-1";
+    YACC_current_poolmask = STRDUP(env);
   }
 
   if (yyin) { 
@@ -1405,7 +1679,7 @@ main(int cmdline_argc, char *cmdline_argv[])
     FCLOSE(yyin);
   }
   else {
-    perror(odb_source);
+    PERROR(odb_source);
     errflg++;
   }
 
@@ -1423,18 +1697,19 @@ main(int cmdline_argc, char *cmdline_argv[])
   /* Change directory to ODB_OUTPATH for output files */
 
   if (!errflg) {
-    int len = 1024;
-    char *pold = getcwd(NULL, len);
+    char pold[4096]; 
+    getcwd(pold, sizeof(pold));
     if (chdir(odb_outpath) == -1) {
-      perror(odb_outpath);
+      PERROR(odb_outpath);
       errflg++;
     }
     else {
-      char *pnew = getcwd(NULL, len);
-      if (verbose) fprintf(stderr,"==> Working directory: '%s' --> '%s'\n",pold,pnew);
-      /* FREE(pnew); */
+      if (verbose) {
+	char pnew[4096];
+	getcwd(pnew, sizeof(pnew));
+	if (verbose) fprintf(stderr,"==> Working directory: '%s' --> '%s'\n",pold,pnew);
+      }
     }
-    /* FREE(pold); */
   }
 
   if (debug) {
@@ -1472,7 +1747,7 @@ main(int cmdline_argc, char *cmdline_argv[])
       Boolean found = 0;
       ALLOC(dbase_object, strlen(odb_label) + 4);
       sprintf(dbase_object,"%s.so",odb_label);
-      found = file_exist_(dbase_object);
+      found = is_regular_file_(dbase_object);
       if (!found) {
 	char *rldpath = getenv("ODB_RLDPATH");
 	if (verbose && create_so) {
@@ -1489,7 +1764,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 	    ALLOC(dso_file, strlen(t) + strlen(odb_label) + 5);
 	    sprintf(dso_file,"%s/%s.so",t,odb_label);
 	    FREE(t);
-	    found = file_exist_(dso_file);
+	    found = is_regular_file_(dso_file);
 	    if (!found) {
 	      if (verbose && create_so) {
 		fprintf(stderr,
@@ -1552,7 +1827,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 
       Compile(cmd,0);
 
-      if (!file_exist_(o_file)) {
+      if (!is_regular_file_(o_file)) {
 	Boolean problem = 1;
 	/* Try to recover from unknown problems (especially with VPP700 cross compilation) */
 	/* Re-try #1 */
@@ -1562,7 +1837,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 		odb_cc, odb_syspath, c_file);
 	Compile(cmd,1);
 
-	if (file_exist_(o_file)) 
+	if (is_regular_file_(o_file)) 
 	  problem = 0; /* Problem cleared */
 	else {
 	  /* Re-try #2 */
@@ -1571,13 +1846,13 @@ main(int cmdline_argc, char *cmdline_argv[])
 		  Pwd, o_file, 
 		  odb_cc, odb_syspath, c_file);
 	  Compile(cmd,2);
-	  if (file_exist_(o_file)) 
+	  if (is_regular_file_(o_file)) 
 	    problem = 0; /* Problem cleared */
 	}
 
 	if (problem) { /* A genuine problem ... sigh !! */
 	  fprintf(stderr,"***Error: C-compilation failed for '%s'\n",c_file);
-	  perror(o_file);
+	  PERROR(o_file);
 	  errflg++;
 	}
       }
@@ -1617,11 +1892,11 @@ main(int cmdline_argc, char *cmdline_argv[])
 	system(cmd);
 	FREE(cmd);
 	
-	if (!file_exist_(so_file)) {
+	if (!is_regular_file_(so_file)) {
 	  fprintf(stderr,
 		  "***Error: Unable to create shareable object from '%s'\n",
 		  o_file);
-	  perror(so_file);
+	  PERROR(so_file);
 	  errflg++;
 	}
       } /* if (create_so && flist->create_so) */
@@ -1662,7 +1937,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   FREE(original_name);
 
-  if (errflg == 0) remove_file_(tmpfile);
+  /* if (errflg == 0) remove_file_(tmp_file); */
   exit(errflg);
 
   return errflg;
@@ -1670,7 +1945,9 @@ main(int cmdline_argc, char *cmdline_argv[])
 
 /* Error trapping */
 
+/* Note: there was a #define exit ODB_exit in defs.h ; so all exit()'s call this */
 #undef exit
+/* Now reverted back to normal exit() */
 
 #if defined(SGI) || defined(VCCPX)
 PUBLIC void 
@@ -1694,12 +1971,25 @@ errtra_()
 
 PUBLIC void
 ODB_exit(int status)
-{
+{ 
 #if defined(SGI) || defined(VPPCX)
   if (status != 0) errtra_();
 #endif
   if (status != 0) fprintf(stderr,"***Error: Exiting with status = %d\n",status);
   /* else fprintf(stderr,"\nExiting with status = %d\n",status); */
+  if (status != 0) {
+    extern int gdb_trbk();
+    extern FILE *fpinf;
+    FILE *fp = NULL;
+    if (fpinf) fp = fpinf;
+    else if (ddl_piped || ABS(filtered_info) != 0) fp = stdout;
+    ODB_fprintf(fp, "\n/error_code=%d\n", status);
+    if (!traceback_done) {
+      if (!gdb_trbk()) { }
+      /* else if (!dbx_tbrk();) { } ... to-be-done */
+      traceback_done = 1;
+    }
+  }
   exit(status);
 }
 
@@ -1762,7 +2052,8 @@ ODB_sigexit(int signum)
 {
   fprintf(stderr,"***Error: Received signal#%d\n",signum);
   if (!gdb_trbk()) { }
-  /* else if (!dbx_tbrk();) { } */
+  /* else if (!dbx_tbrk();) { } ... to-be-done */
+  traceback_done = 1;
   ODB_exit(signum);
 }
 

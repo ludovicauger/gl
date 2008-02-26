@@ -20,15 +20,24 @@ do
   esac
 done
 
+if [[ -f $datapath/dca/.dcafixed ]] ; then
+#-- Already dcafix'ed --> do nothing
+  exit 0
+fi
+
 datapath_opt="-i $datapath $verbose_opt $quiet_opt"
 
 shift $(expr $OPTIND - 1)
 
 if [[ $# -gt 0 ]] ; then
   args=$*
+  all=0
 else
   args="dca/*.dca"
+  all=1
 fi
+
+\cd $datapath || exit 1
 
 for f in $args
 do
@@ -48,6 +57,9 @@ do
         env DATAPATH=$datapath perl -w $ODB_BINPATH/dcafix.pl < $f > $f.new
         mv $f $f.old
         mv $f.new $f
+      elif [[ $all -eq 1 ]] ; then
+        all=2
+        break # for f in $args
       else # Re-generate quickly ...
         table=$(basename $f | sed 's/\..*//')
         dcagen -z -F -n -t $table $datapath_opt 
@@ -55,4 +67,12 @@ do
     fi
   fi
 done
+
+if [[ $all -ge 1 ]] ; then
+  if [[ $all -eq 2 ]] ; then
+    #-- Uses multiple processes 
+    dcagen -z -F -n $datapath_opt
+  fi
+  cat /dev/null > dca/.dcafixed
+fi
 

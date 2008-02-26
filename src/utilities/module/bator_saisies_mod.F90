@@ -225,8 +225,6 @@ boucle_obs_1 : do jobs=1,INBOBS
       endif
     elseif ( icodmes == NSSMI ) then
       KTNBDATA(ipool,NSATEM,4) = KTNBDATA(ipool,NSATEM,4) + 1
-    else
-      write(NULOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
     endif
 
 ! - 1.8 - traitement des NPAOB
@@ -248,6 +246,9 @@ boucle_obs_1 : do jobs=1,INBOBS
 !.............................................................
   elseif (iotp == NLIMB) then
     KTNBDATA(ipool,NLIMB,1) = KTNBDATA(ipool,NLIMB,1) + 1
+
+  else
+    write(NULOUT,*)  'Decompte : donnee inconnue obstype-codetype',iotp,icodmes
 
   endif
 
@@ -445,22 +446,22 @@ INTEGER(KIND=JPIM), INTENT(OUT) :: ktlnloc(NBLOCMAX)
 INTEGER(KIND=JPIM), INTENT(IN) :: kaction, kotp, kcodmes, kprod
 CHARACTER (LEN = 8), INTENT(IN) :: kcsid
 
-INTEGER(KIND=JPIM) :: jst,il
+INTEGER(KIND=JPIM) :: jst,il ,i1,i2,i3
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_SAISIELNLOC',0,ZHOOK_HANDLE)
 ktlnloc(:)=0
 il=1
-if ( NBLNLOC(kaction+2)  > 0 ) then
-  blln : do jst=1,sum(NBLNLOC)
-    if (LN_LOC(jst)%iotp == kotp) then
-      if ((LN_LOC(jst)%icodmes == 0).or.(LN_LOC(jst)%icodmes == kcodmes)) then
-        if ((LN_LOC(jst)%cident == '').or.(adjustl(LN_LOC(jst)%cident) == adjustl(kcsid))) then
-          if ((LN_LOC(jst)%iprod == 0).or.(LN_LOC(jst)%iprod == kprod)) then
-            ktlnloc(il)=jst
-            if (LN_LOC(jst)%ivarno == -999) ktlnloc(il)=-jst ! tous les wagons
-            il=il+1 ! gestion lignes multiples
-          endif
+if ( NBLNLOC(kaction+2) > 0 ) then
+  blln : do jst=1,sum(NBLNLOC) 
+    i1=LN_LOC(jst)%iotp+LN_LOC(jst)%icodmes*100
+    i2=kotp+kcodmes*100 ; i3=kotp
+    if ((i1 == i2) .or. (i1==i3)) then
+      if ((LN_LOC(jst)%cident == '').or.(adjustl(LN_LOC(jst)%cident) == adjustl(kcsid))) then
+        if ((LN_LOC(jst)%iprod == 0).or.(LN_LOC(jst)%iprod == kprod)) then
+          ktlnloc(il)=jst
+          if (LN_LOC(jst)%ivarno == -999) ktlnloc(il)=-jst ! tous les wagons
+          il=il+1 ! gestion lignes multiples
         endif
       endif
     endif

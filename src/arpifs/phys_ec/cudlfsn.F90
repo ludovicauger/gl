@@ -5,7 +5,7 @@ SUBROUTINE CUDLFSN &
  & PTEN,     PQSEN,    PGEO,&
  & PGEOH,    PAPH,     PTU,      PQU,      PLU,&
  & PUU,      PVU,      PMFUB,    PRFL,&
- & PTD,      PQD,      PUD,      PVD,&
+ & PTD,      PQD,&
  & PMFD,     PMFDS,    PMFDQ,    PDMFDP,&
  & KDTOP,    LDDRAF)  
 
@@ -75,8 +75,6 @@ SUBROUTINE CUDLFSN &
 
 !    *PTD*          TEMPERATURE IN DOWNDRAFTS                      K
 !    *PQD*          SPEC. HUMIDITY IN DOWNDRAFTS                 KG/KG
-!    *PUD*          U-VELOCITY IN DOWNDRAFTS                      M/S
-!    *PVD*          V-VELOCITY IN DOWNDRAFTS                      M/S
 !    *PMFD*         MASSFLUX IN DOWNDRAFTS                       KG/(M2*S)
 !    *PMFDS*        FLUX OF DRY STATIC ENERGY IN DOWNDRAFTS       J/(M2*S)
 !    *PMFDQ*        FLUX OF SPEC. HUMIDITY IN DOWNDRAFTS         KG/(M2*S)
@@ -99,6 +97,8 @@ SUBROUTINE CUDLFSN &
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !             99-06-04 : Optimisation        D.SALMOND 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Lopez      20-Jun-2007 CY32R2 Bug correction in latent heat
+!                                         when LPHYLIN=T.
 
 !----------------------------------------------------------------------
 
@@ -110,8 +110,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & R4IES    ,R5LES    ,R5IES    ,R5ALVCP  ,R5ALSCP  ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD    ,LMFDUDV
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOECUMF  , ONLY : RMFDEPS  ,LMFDD
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 
 IMPLICIT NONE
 
@@ -142,8 +142,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFUB(KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRFL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQD(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUD(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFD(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDS(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFDQ(KLON,KLEV) 
@@ -158,7 +156,7 @@ LOGICAL ::  LLO2(KLON)
 
 INTEGER(KIND=JPIM) :: ICALL, IK, IKE, IS, JK, JL
 
-REAL(KIND=JPRB) :: ZBUO, ZFOEEWI, ZFOEEWL, ZHSK, ZMFTOP, ZOEALFA,&
+REAL(KIND=JPRB) :: ZBUO, ZHSK, ZMFTOP, ZOEALFA,&
  & ZOELHM, ZQTEST, ZTARG, ZTTEST  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -209,11 +207,9 @@ IF(LMFDD) THEN
 
       DO JL=KIDIA,KFDIA
         ZTARG=PTEN(JL,JK)
-        ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
-        ZFOEEWL=R2ES*EXP(R3LES*(ZTARG-RTT)/(ZTARG-R4LES))
-        ZFOEEWI=R2ES*EXP(R3IES*(ZTARG-RTT)/(ZTARG-R4IES))
-        ZOELHM =ZOEALFA*ZFOEEWL+(1.0_JPRB-ZOEALFA)*ZFOEEWI
-        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+ZOELHM             *PQSEN(JL,JK)
+        ZOEALFA=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB)
+        ZOELHM =ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
+        ZHSK=RCPD*PTEN(JL,JK)+PGEO(JL,JK)+ZOELHM*PQSEN(JL,JK)
         IF(ZHSK < ZHSMIN(JL)) THEN
           ZHSMIN(JL)=ZHSK
           IKHSMIN(JL)=JK
@@ -290,14 +286,6 @@ IF(LMFDD) THEN
         ENDIF
       ENDIF
     ENDDO
-    IF(LMFDUDV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(PMFD(JL,JK) < 0.0_JPRB) THEN
-          PUD(JL,JK)=0.5_JPRB*(PUU(JL,JK)+PUEN(JL,JK-1))
-          PVD(JL,JK)=0.5_JPRB*(PVU(JL,JK)+PVEN(JL,JK-1))
-        ENDIF
-      ENDDO
-    ENDIF
 
 ! 290   continue
   ENDDO

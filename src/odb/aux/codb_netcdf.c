@@ -276,7 +276,7 @@ void codb_begindef_netcdf_(const int *ncid,
     ALLOC(source,len);
     sprintf(source,
 	    "ODB2NETCDF (%s) on %s ; NetCDF %s",
-	    codb_versions_(NULL, NULL), 
+	    codb_versions_(NULL, NULL, NULL), 
 	    odb_datetime_(NULL, NULL), version);
     stat = nc_put_att_text(*ncid, NC_GLOBAL, "source", strlen(source), source);
     CHKERR(1);
@@ -523,11 +523,11 @@ static void pack4cdf_short(const int *ncid,
 
   stat = nc_get_att_double(*ncid, *colid, "scale_factor", &scale_factor);
   CHKERR(1);
-  if (debug_mode) fprintf(stderr,"\tscale_factor = %.15g\n", scale_factor);
+  if (debug_mode) fprintf(stderr,"\tscale_factor = %.14g\n", scale_factor);
 
   stat = nc_get_att_double(*ncid, *colid, "add_offset", &add_offset);
   CHKERR(1);
-  if (debug_mode) fprintf(stderr,"\tadd_offset = %.15g\n", add_offset);
+  if (debug_mode) fprintf(stderr,"\tadd_offset = %.14g\n", add_offset);
 
   ALLOC(pk, count);
   for (j=0; j<count; j++) {
@@ -566,11 +566,11 @@ static void pack4cdf_byte(const int *ncid,
 
   stat = nc_get_att_double(*ncid, *colid, "scale_factor", &scale_factor);
   CHKERR(1);
-  if (debug_mode) fprintf(stderr,"\tscale_factor = %.15g\n", scale_factor);
+  if (debug_mode) fprintf(stderr,"\tscale_factor = %.14g\n", scale_factor);
 
   stat = nc_get_att_double(*ncid, *colid, "add_offset", &add_offset);
   CHKERR(1);
-  if (debug_mode) fprintf(stderr,"\tadd_offset = %.15g\n", add_offset);
+  if (debug_mode) fprintf(stderr,"\tadd_offset = %.14g\n", add_offset);
 
   ALLOC(pk, count);
   for (j=0; j<count; j++) {
@@ -615,7 +615,7 @@ void codb_putdata_netcdf_(const int *ncid,
   if (coltype != NC_CHAR) {
     stat = nc_get_att_double(*ncid, *colid, "missing_value", &mdi);
     CHKERR(1);
-    if (debug_mode) fprintf(stderr,"\tmdi = %.15g\n", mdi);
+    if (debug_mode) fprintf(stderr,"\tmdi = %.14g\n", mdi);
   }
 
   if (*colpack == 2) {

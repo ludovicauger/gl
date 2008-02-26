@@ -1,62 +1,98 @@
-SUBROUTINE ONEDVAR_FSTSCRN(KSTART,KEND,KPROMA,PTB_OBS,LD_PROF3,LD_PROF4)
+subroutine onedvar_fstscrn(ksens_id, k1d_y, ptb_obs, pslat_obs, psea_ice, &
+  &  pland_sea, pt_sfc, kid_dv)
 
-!****-------------------------------------------------------------------
-!**** *ONEDVAR_FSTSCRN* - ONEDVAR FAST SCREENING CHECK
-!****-------------------------------------------------------------------
-!     PURPOSE.   ONEDVAR SCREENING
-!     --------
+! *ONEDVAR_FSTSCRN* - ONEDVAR FAST SCREENING CHECK
+!
+! PURPOSE.   ONEDVAR SCREENING
+! --------
+!
+! Performs a simple test on MW radiances over ocean to make a rough
+! estimate of the cloud liquid water path (LWP).  
+! LWP > 0.01 kg/m^2 is considered to be possibly rain-affected
+! and hence passes the LD_PROF3 test.  If the 37V channel is close
+! enough to the 37H channel, this is another possible
+! indicator of rain (this is the LD_PROF4 test).
+!          
+! Called by ONEDVAR_SCREEN and ONEDVAR_RAINTB_SET
 
-!**   INTERFACE.
-!     ----------
+! AUTHOR.
+! -------
+! Chris O'Dell   *ECMWF*  17-Jan-2006
 
-!        EXPLICIT ARGUMENTS :  KSTART,KEND,KPROMA,PTB_OBS,LD_PROF3,LD_PROF4
-!        --------------------
+! MODIFICATIONS.
+! --------------
+! None.
 
-!     METHOD.
-!     -------
+use parkind1  , only: jpim, jprb
+use yomhook   , only: lhook, dr_hook
+use yomonedvar, only: rlimit_lat, ifail_latitude, ifail_tsfc_ice, ifail_clear, &
+ & ifail_land, ifail_obs_tb_bounds
 
-!     EXTERNALS.
-!     ----------
-!        Called by ONEDVAR_SCREEN and ONEDVAR_RAINTB_SET
+implicit none
 
-!     AUTHOR.
-!     -------
-!        JOHN HAGUE   *ECMWF*  22-Nov-2005
+! Input/Output Parameters
+integer(kind=jpim), intent(in) :: ksens_id  ! The sensor ID number.  Eg, SSM/I=6, TMI=17.
+integer(kind=jpim), intent(in) :: k1d_y     ! Number of Channels for this sensor   
+real(kind=jprb), intent(in), dimension (k1d_y) :: ptb_obs ! Observed TBs for one profile.   
+real(kind=jprb), intent(in) :: pslat_obs    ! Sine of Latitude
+real(kind=jprb), intent(in) :: psea_ice     ! Sea-ice fraction (0=No Sea Ice)
+real(kind=jprb), intent(in) :: pland_sea    ! Land-sea fraction (1=Land)
+real(kind=jprb), intent(in) :: pt_sfc       ! Surface Temperature (Kelvin)
+integer(kind=jpim), intent(inout) :: kid_dv ! Failure code
 
-!     MODIFICATIONS.
-!     --------------
-!     ------------------------------------------------------------------
+! Local Variables
+real    (kind=jprb) :: zhook_handle
+logical             :: llcloud
+integer(kind=jpim)  :: i_chan
 
+!* INTERFACES
+#include "onedvar_cloudtest.intfb.h"
 
-USE PARKIND1     , ONLY: JPIM, JPRB
-USE YOMHOOK      , ONLY: LHOOK, DR_HOOK
-USE PARONEDVAR   , ONLY: NCHAN_OBS
-USE YOMONEDVAR   , ONLY: RLIMIT_DTB
+if (lhook) call dr_hook('onedvar_fstscrn',0,zhook_handle)
 
-IMPLICIT NONE
+! Latitude Test
+if (abs (pslat_obs) > rlimit_lat) then
+  kid_dv = ibset(kid_dv, ifail_latitude)     
+  if (lhook) call dr_hook('onedvar_fstscrn',1,zhook_handle)
+  return
+endif
 
-REAL(KIND=JPRB),    INTENT(IN), DIMENSION (KPROMA,NCHAN_OBS) :: PTB_OBS
-INTEGER(KIND=JPIM), INTENT(IN)                               :: KSTART, KEND, KPROMA
-LOGICAL,            INTENT(OUT), DIMENSION (KPROMA)          :: LD_PROF3, LD_PROF4
+if (pland_sea == 0.0_jprb) then  
 
-REAL    (KIND=JPRB) :: ZLWP
-INTEGER (KIND=JPIM) :: I_PROF
-REAL    (KIND=JPRB) :: ZHOOK_HANDLE
+  ! Ocean points
+  
+  ! Sea-ice test
+  if (psea_ice /=  0.0_jprb) then 
+    kid_dv = ibset(kid_dv, ifail_tsfc_ice)
+  endif
 
-IF (LHOOK) CALL DR_HOOK('ONEDVAR_FSTSCRN',0,ZHOOK_HANDLE)
+  ! Surface temperature test
+  if (pt_sfc < 275.0_JPRB) then 
+    kid_dv = ibset(kid_dv, ifail_tsfc_ice)
+  endif
 
-LD_PROF3(:) = .FALSE.
-LD_PROF4(:) = .FALSE.
+  ! LWP over-ocean test
+  call onedvar_cloudtest(ksens_id, k1d_y, ptb_obs, llcloud)
+  if (.not. llcloud) then
+    kid_dv = ibset(kid_dv, ifail_clear)
+  endif
 
-DO I_PROF = KSTART, KEND
-  ZLWP = 0.0_JPRB
-  IF (PTB_OBS (I_PROF,3) < 280.0_JPRB .AND. PTB_OBS (I_PROF,4) < 280.0_JPRB) &
-  &   ZLWP = 4.2993 + 0.399635 * LOG(280.0 - PTB_OBS (I_PROF,3)) - 1.406920 * LOG(280.0 - PTB_OBS (I_PROF,4))
-  IF (ZLWP > 0.01) LD_PROF3(I_PROF) = .TRUE.
-  IF (PTB_OBS (I_PROF,NCHAN_OBS-3) - PTB_OBS (I_PROF,NCHAN_OBS-2) < RLIMIT_DTB) LD_PROF4(I_PROF) = .TRUE.
-ENDDO
+else
+  
+  ! Land point
+  kid_dv = ibset (kid_dv, ifail_land)
 
-IF (LHOOK) CALL DR_HOOK('ONEDVAR_FSTSCRN',1,ZHOOK_HANDLE)
+endif
 
-END SUBROUTINE ONEDVAR_FSTSCRN
+! Test observation TBs for out-of-bounds
+do i_chan = 1, k1d_y
+  if (ptb_obs(i_chan) < 50.0_JPRB .or. ptb_obs(i_chan) > 350.0_JPRB) then
+    kid_dv  = ibset (kid_dv, ifail_obs_tb_bounds)
+    exit
+  endif
+enddo
+
+if (lhook) call dr_hook('onedvar_fstscrn',1,zhook_handle)
+
+end subroutine onedvar_fstscrn
 

@@ -112,6 +112,9 @@ if [[ -d "$input_db_dir" ]] ; then
   else
     if [[ -s $input_db_dir/$input_db.dd ]] ; then
       grpsize=$(head -5 $input_db_dir/$input_db.dd | tail -1)
+      yyyymmddhh=$(head -4 $input_db_dir/$input_db.dd | tail -1 | awk '{printf("%8.8d%2.2d\n",$1,$2/10000);}')
+      export ODB_ANALYSIS_DATE=$(echo $yyyymmddhh | cut -c1-8)
+      export ODB_ANALYSIS_TIME="$(echo $yyyymmddhh | cut -c9-10)0000"
     fi
     [[ $clean_build -eq 0 ]] || \rm -f  $input_db_dir/lib$input_db.a
     if [[ ! -f $input_db_dir/lib$input_db.a ]] ; then
@@ -138,17 +141,17 @@ else
   fi
 fi
 
-if [[ append -eq 0 && "$layout" != "" && ! -f "$layout" ]] ; then
+if [[ $append -eq 0 && "$layout" != "" && ! -f "$layout" ]] ; then
   echo "***Error: Unable to locate given data layout file '$layout'"
   abort=yes
 fi
 
-if [[ append -eq 0 && "$flagfile" != "" && ! -f "$flagfile" ]] ; then
+if [[ $append -eq 0 && "$flagfile" != "" && ! -f "$flagfile" ]] ; then
   echo "***Error: Unable to locate given flags-file '$flagfile'"
   abort=yes
 fi
 
-if [[ append -eq 0 && "$layout" = "" ]] ; then
+if [[ $append -eq 0 && "$layout" = "" ]] ; then
   echo "***Error: Data layout file for the *NEW* output database must be given (unless -a is also used)"
   abort=yes
 fi
@@ -165,7 +168,7 @@ fi
 
 output_db_dir="$output_db"
 
-if [[ append -eq 0 && -d "$output_db_dir" ]] ; then
+if [[ $append -eq 0 && -d "$output_db_dir" ]] ; then
   \rm -rf $output_db_dir
 fi
 
@@ -174,7 +177,7 @@ if [[ ! -d "$output_db_dir" ]] ; then
   append=0
 fi
 
-if [[ append -eq 0 ]] || [[ $clean_build -eq 1 ]] ; then
+if [[ $append -eq 0 ]] || [[ $clean_build -eq 1 ]] ; then
   if [[ "$layout" != "" && -f "$layout" ]] ; then
     output_db=$(echo "$layout" | perl -pe 's#^.*/##; s/\..*//')
     \cp $layout $output_db_dir/$output_db.ddl
@@ -238,7 +241,7 @@ fi
 obj=Odb_compress.o
 if [[ ! -f $obj ]] || \
    [[ $ODB_LIBPATH/libodbmain.a -nt $obj ]] ; then
-  ar xv $ODB_LIBPATH/libodbmain.a $obj
+  $ODB_AR xv $ODB_LIBPATH/libodbmain.a $obj
 fi
 
 create_odbglue ${input_db} ${output_db}
@@ -276,8 +279,13 @@ if [[ $trace -eq 1 ]] ; then # turn ODB-tracing on
 fi
 
 cmd="$thisdir/odb_compress.x -i ${input_db} -o ${output_db} -m $membytes $konvert $append_arg $verbose"
-echo "$cmd"
-      $cmd || exit $?
+
+if [[ "$ODB_ARCH" = "nectx" ]] ; then
+  echo "$cmd" | odbqsub -N odbcmprs$$ || exit $?
+else
+  echo "$cmd"
+        $cmd || exit $?
+fi
 
 echo "Creating direct column access indices (with $update) ..."
 cd $output_db_dir
@@ -291,11 +299,15 @@ if [[ $gzip -eq 1 ]] ; then
   if [[ $gzall -eq 1 ]] ; then
     gztables=$(egrep ^@ $ddfile | perl -ne 'print "$1\n" if (m/^\@(\S+)\s+\d+/)' | perl -pe 's/\n/ /g;')
   fi
+
+  #-- AIX doesn't seem to support 'xargs -r', but its 'xargs' by default implies -r ...
+  xargs_r=$(echo "" | xargs -r 2>/dev/null && echo "xargs -r" || echo "xargs")
+
   echo "odbgzip'ping table(s) $gztables ..."
   pwd
   for t in $gztables
   do
-    find . -name $t -type f -print 2>/dev/null | xargs -n$npools odbgzip -v
+    find . -name "$t" -type f -print 2>/dev/null | $xargs_r -n$npools odbgzip -v
   done
 fi
 

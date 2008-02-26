@@ -5,6 +5,7 @@
 //
 
 SET $tslot = -1;
+SET $kobstype_v = 0; // Must be initialized to zero; used by in_vector()-function
 
 CREATE VIEW conventional_robody_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
@@ -32,6 +33,7 @@ CREATE VIEW conventional_robody_1 AS
          an_depar,                     // possibly updated
          biascorr,                     // possibly updated
   FROM   timeslot_index, index, hdr, body, errstat
-  WHERE  obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+//  WHERE  obstype IN ($synop, $airep, $dribu, $temp, $pilot, $paob)
+  WHERE  in_vector(obstype, $kobstype_v)
     AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

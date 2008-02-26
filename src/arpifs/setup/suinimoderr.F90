@@ -39,7 +39,11 @@ IF (LIFSTRAJ) THEN
   IF (LFGMODERR.OR.NUPTRA>0) THEN
     DO jj=1,NDIM_MODERR
       clfile(1:14)='spmoderrfgXXYY'
-      WRITE(clfile(11:12),'(I2.2)')NUPTRA
+      IF (NTYPE_MODERR == 1) THEN
+        WRITE(clfile(11:12),'(I2.2)')NUPTRA-1
+      ELSE
+        WRITE(clfile(11:12),'(I2.2)')NUPTRA
+      ENDIF
       write(clfile(13:14),'(I2.2)')jj
       write(nulout,*)'SUINIMODERR: Reading model error from ',clfile
       CALL RDMODERR(clfile,SPMODERR(jj),GPMODERR(jj))

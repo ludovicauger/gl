@@ -188,8 +188,6 @@ REAL(KIND=JPRB) :: &
 !  large scale terms
  & ZLCOND1,     ZLCOND2,&
  & ZLEVAP,      ZLEROS,&
-! sedimentation terms
- & ZDASEDFLX, &
 ! autoconversion terms
  & ZRAINAUT(KLON), ZSNOWAUT(KLON), &
  & ZLIQCLD(KLON),  ZICECLD(KLON), &
@@ -201,7 +199,7 @@ REAL(KIND=JPRB) ::     ZQS(KLON,KLEV),         ZLCLD(KLON),&
  & ZACOND, &
  & ZAEROS, &
  & ZREVAP(KLON),           ZSEVAP(KLON),&
- & ZSMELT(KLON),&
+ & ZSMELT(KLON),           ZRFREEZE(KLON),&
  & ZPRCADJ(KLON),          ZDQSDT(KLON),&
  & ZTOLD(KLON),            ZQOLD(KLON),            ZPP(KLON),&
  & ZDTGDP(KLON),           ZTRPAUS(KLON),&
@@ -263,7 +261,7 @@ REAL(KIND=JPRB) ::  &
  & ZZCO, ZZDL, ZZRH, ZZZDT, ZQAD, &
  & ZQNEW, ZTNEW, &
  & ZRG_R,ZGDPH_R,ZCONS1,ZCOND,ZCONS1A, &
- & ZCDMAX, ZLFINAL, ZQTDNEW, ZTEMPC
+ & ZCDMAX, ZLFINAL, ZQTDNEW
 
 REAL(KIND=JPRB) :: Z_TMP1(KFDIA-KIDIA+1+N_VMASS)
 REAL(KIND=JPRB) :: Z_TMP2(KFDIA-KIDIA+1+N_VMASS)
@@ -468,6 +466,7 @@ DO JK=ICLDTOP,KLEV
     ZRAINAUT(JL)=0.0_JPRB
 
     ZSMELT(JL)=0.0_JPRB
+    ZRFREEZE(JL)=0.0_JPRB
     ZLDEFR(JL)=0.0_JPRB
     ZLCUST(JL)=0.0_JPRB
 
@@ -909,38 +908,25 @@ DO JK=ICLDTOP,KLEV
 !----------------------------------------------------------------------
   DO JL=KIDIA,KFDIA
     IF (JK>ICLDTOP) THEN
+!------------------
 ! source from above
-      ZDASEDFLX=ZSEDFLX(JL)*ZANEWM1(JL)     ! contribution to a
+!------------------
       ZSEDFLX(JL)=ZSEDFLX(JL)*ZLNEWM1(JL)   ! contribution to i
       ZSOLLS(JL)=ZSOLLS(JL)+ZSEDFLX(JL)*ZDTGDP(JL) 
-!      ZSOLAC(JL)=ZSOLAC(JL)+ZDASEDFLX*ZDTGDP(JL)
 
+!-------------------------------------------------------------
 ! must include latent heat when advection works in mixed phase
+!-------------------------------------------------------------
       ZALFA=FOEALFA(ZTP1(JL,JK-1))
       ZALFAW=FOEALFA(ZTP1(JL,JK))
       ZSMELT(JL)=ZSMELT(JL)+(ZALFAW-ZALFA)*ZSEDFLX(JL)*ZDTGDP(JL)
     ENDIF
 
+!-------------------
 ! sink to next layer
+!-------------------
     ZSEDFLX(JL)=0.0_JPRB
     ZRHO=PAP(JL,JK)/(RD*ZTP1(JL,JK))
-
-!-------------------------------------------------------
-!  calculate fall speed assuming large particles 
-!  fall with formulation of Heymsfield and Donner (1990)
-!-------------------------------------------------------
-!    ZVICE=0.2_JPRB+3.29_JPRB*(ZRHO*ZICECLD(JL))**0.16_JPRB
-
-!-------------------------------------------------------
-!   Used in radn scheme - this is the effective radius - 
-!-------------------------------------------------------
-!    ZTEMPC=ZTP1(JL,JK)-RTT
-!    ZVICE=326.3_JPRB+ZTEMPC*(12.42_JPRB + ZTEMPC*(0.197_JPRB + ZTEMPC*&
-!       & 0.0012_JPRB))  
-!    ZVICE=MAX(ZVICE,20.0_JPRB)
-
-!   The exponent value is from Morrison et al. JAS 2005 Appendix
-!    ZVICE=0.003*ZVICE**1.0_JPRB
 
 !-------------------------------
 !  constant fall speed of RVICE
@@ -956,7 +942,6 @@ DO JK=ICLDTOP,KLEV
     ZALFAW=1.0_JPRB-FOEALFA(ZTP1(JL,JK)+23.0_JPRB) !note 1- 
     ZSEDFLX(JL)=ZALFAW*ZVICE*ZRHO
     ZSOLLB(JL)=ZSOLLB(JL)+ZDTGDP(JL)*ZSEDFLX(JL)
-!    ZSOLAB(JL)=ZSOLAB(JL)+ZDTGDP(JL)*ZSEDFLX(JL)
   ENDDO
 
 !----------------------------------------------------------------------
@@ -1072,7 +1057,19 @@ DO JK=ICLDTOP,KLEV
 !######################################################################
 
 !----------------------------------------------------------------------
-! 6.1   MELTING OF SNOW 
+! 6.1a   FREEZING OF RAIN 
+!----------------------------------------------------------------------
+  DO JL=KIDIA,KFDIA
+    LLO1=PFPLSL(JL,JK+1) > 0.0_JPRB .AND. ZTP1(JL,JK) < RTT
+    IF(LLO1) THEN
+      ZRFREEZE(JL)=PFPLSL(JL,JK+1)*ZDTGDP(JL)
+      PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)+PFPLSL(JL,JK+1)
+      PFPLSL(JL,JK+1)=0.0_JPRB
+    ENDIF
+  ENDDO
+
+!----------------------------------------------------------------------
+! 6.1b   MELTING OF SNOW 
 !----------------------------------------------------------------------
   DO JL=KIDIA,KFDIA
     LLO1=PFPLSN(JL,JK+1) > 0.0_JPRB.AND.ZTP1(JL,JK) > RTT
@@ -1080,7 +1077,7 @@ DO JK=ICLDTOP,KLEV
       ZCONS1=ZCONS1A*(1.0_JPRB+0.5_JPRB*(ZTP1(JL,JK)-RTT))
       ZFAC=ZCONS1*(PAPH(JL,JK+1)-PAPH(JL,JK))*(ZCOVPCLD(JL)+ZCOVPCLR(JL))
       ZSNMLT=MIN(PFPLSN(JL,JK+1),ZFAC*(ZTP1(JL,JK)-RTT))
-      ZSMELT(JL)=ZSNMLT*ZDTGDP(JL)
+      ZSMELT(JL)=ZSMELT(JL)+ZSNMLT*ZDTGDP(JL)
       PFPLSN(JL,JK+1)=PFPLSN(JL,JK+1)-ZSNMLT
       PFPLSL(JL,JK+1)=PFPLSL(JL,JK+1)+ZSNMLT
     ENDIF
@@ -1179,6 +1176,7 @@ DO JK=ICLDTOP,KLEV
     ZDQ=ZSOLLQ(JL)-ZLADJ(JL,JK)-ZREVAP(JL)-ZSEVAP(JL)
     ZDT=FOELDCPM(ZTP1(JL,JK))*(ZSOLLQ(JL)-ZLADJ(JL,JK))&
      & -RALVDCP*ZREVAP(JL)-RALSDCP*ZSEVAP(JL)-RALFDCP*ZSMELT(JL)&
+     & +RALFDCP*ZRFREEZE(JL)&
      & +RALFDCP*ZLDEFR(JL)  
 
 !------------------

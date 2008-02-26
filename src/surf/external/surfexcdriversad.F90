@@ -7,7 +7,7 @@ SUBROUTINE SURFEXCDRIVERSAD  ( &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
 ! input data, soil - trajectory
- & , PTSAM1M5, PWSAM1M5 &
+ & , PTSAM1M5, PWSAM1M5, KSOTY &
 ! input data, tiled - trajectory
  & , PFRTI, PALBTI5 &
 ! updated data, tiled - trajectory
@@ -79,6 +79,7 @@ USE SURFEXCDRIVERSAD_CTL_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
+!      KSOTY    :    SOIL TYPE                                       (1-6)
 
 !  Reals (In):
 !      PTSTEP   :    Timestep
@@ -194,6 +195,7 @@ LOGICAL           ,INTENT(IN)    :: LDKPERT
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 
@@ -366,6 +368,10 @@ ENDIF
 
 IF(UBOUND(PWSAM1M5,2) < KLEVS) THEN
   CALL ABORT_SURF('SURFEXCDRIVERSAD:: SECOND DIMENSION OF PWSAM1M5 TOO SHORT!')
+ENDIF
+
+IF(UBOUND(KSOTY,1) < KLEVS) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERSAD:: SECOND DIMENSION OF KSOTY TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PFRTI,1) < KLON) THEN
@@ -739,7 +745,7 @@ CALL SURFEXCDRIVERSAD_CTL( &
  & , PUMLEV5  , PVMLEV5 , PTMLEV5, PQMLEV5 , PAPHMS5, PGEOMLEV5, PCPTGZLEV5 &
  & , PSST     , PTSKM1M5, PCHAR  , PSSRFL5 , PTICE5 , PTSNOW5  &
  & , PWLMX5   &
- & , PTSAM1M5 , PWSAM1M5 &
+ & , PTSAM1M5 , PWSAM1M5 , KSOTY &
  & , PFRTI    , PALBTI5  &
  & , PUSTRTI5 , PVSTRTI5, PAHFSTI5 , PEVAPTI5,PTSKTI5 &
  & , PZ0M5    , PZ0H5    &

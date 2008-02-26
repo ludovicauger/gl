@@ -19,14 +19,16 @@ SAVE
 ! JPGRG : Number of reactive gas fields
 ! JPAERO : Number of aerosol fields
 ! JPTRAC : Number of tracers for diagnostics
+! JPERA40 : Number of ERA40 diagnostic fields
 !-------------------------------------------------------------------------
 
-INTEGER(KIND=JPIM),PARAMETER :: JPGFL=211
+INTEGER(KIND=JPIM),PARAMETER :: JPGFL=225
 INTEGER(KIND=JPIM),PARAMETER :: JPNAMED_GFL=22
 INTEGER(KIND=JPIM),PARAMETER :: JPGHG=3
 INTEGER(KIND=JPIM),PARAMETER :: JPTRAC=2
 INTEGER(KIND=JPIM),PARAMETER :: JPGRG=5
-INTEGER(KIND=JPIM),PARAMETER :: JPAERO=7
+INTEGER(KIND=JPIM),PARAMETER :: JPAERO=15
+INTEGER(KIND=JPIM),PARAMETER :: JPERA40=14
 INTEGER(KIND=JPIM),PARAMETER :: JPFORC=25
 INTEGER(KIND=JPIM),PARAMETER :: JPEZDIAG=25
 INTEGER(KIND=JPIM) :: NGFL_EXT
@@ -35,9 +37,8 @@ INTEGER(KIND=JPIM) :: NGFL_EZDIAG
 INTEGER(KIND=JPIM) :: NGHG
 INTEGER(KIND=JPIM) :: NTRAC
 INTEGER(KIND=JPIM) :: NGRG
-INTEGER(KIND=JPIM) :: NAERO
-INTEGER(KIND=JPIM) :: NACTAERO
-LOGICAL ::            LGHGSFC, LAEROSFC , LSF6SFC
+INTEGER(KIND=JPIM) :: NAERO  , NACTAERO, NDDHAERO,NERA40
+LOGICAL ::            LGHGSFC, LAEROSFC, LSF6SFC , LFIRE, LAERODIU
 TYPE(TYPE_GFLD) :: YGFL
 TYPE(TYPE_GFL_COMP),TARGET  :: YGFLC(JPGFL)  ! General descriptor of all components
 
@@ -63,6 +64,7 @@ TYPE(TYPE_GFL_COMP),POINTER  :: YAERO(:)      ! Aerosols
 TYPE(TYPE_GFL_COMP),POINTER  :: YTRAC(:)      ! tracers for diagnostics
 TYPE(TYPE_GFL_COMP),POINTER  :: YFORC(:)      ! large scale forcing
 TYPE(TYPE_GFL_COMP),POINTER  :: YEZDIAG(:)    ! easy diagnostics
+TYPE(TYPE_GFL_COMP),POINTER  :: YERA40(:)      ! ERA40 diagnostic fields
 
 TYPE(TYPE_GFL_COMP),POINTER  :: YSDSAT        ! Standard Deviation of the
                                               ! SATuration Depression (Sigma_s) 
@@ -101,6 +103,7 @@ TYPE(TYPE_GFL_NAML)  :: YGHG_NL(JPGHG)   ! Greenhouse Gases
 TYPE(TYPE_GFL_NAML)  :: YGRG_NL(JPGRG)   ! Reactive Gases
 TYPE(TYPE_GFL_NAML)  :: YAERO_NL(JPAERO) ! Aerosol fields
 TYPE(TYPE_GFL_NAML)  :: YTRAC_NL(JPTRAC)   ! Tracers for diagnostics
+TYPE(TYPE_GFL_NAML)  :: YERA40_NL(JPERA40)      ! ERA40 diagnostic fields
 
 ! Extra fields 
 
@@ -109,7 +112,7 @@ TYPE(TYPE_GFL_NAML)  :: YSDSAT_NL        ! Standard Deviation of the
 TYPE(TYPE_GFL_NAML)  :: YCVV_NL          ! Convective Vertical Velocity 
 TYPE(TYPE_GFL_NAML)  :: YFORC_NL(JPFORC) ! Forcing precursor
 TYPE(TYPE_GFL_NAML)  :: YEZDIAG_NL(JPEZDIAG) ! Easy diagnostics
-TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC) ! Extra fields
+TYPE(TYPE_GFL_NAML)  :: YEXT_NL(JPGFL-JPNAMED_GFL-JPGHG-JPGRG-JPFORC-JPEZDIAG-JPAERO-JPTRAC-JPERA40) ! Extra fields
 
 ! Prognostic convection variables: 6 more namelist components
 TYPE(TYPE_GFL_NAML)  :: YUOM_NL          ! Updraught vert velocity

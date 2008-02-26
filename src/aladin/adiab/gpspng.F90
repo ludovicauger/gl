@@ -92,6 +92,7 @@ SUBROUTINE GPSPNG( &
 !   20-Feb-2005 J. Vivoda     3TL Eul PC scheme, GWADV scheme for PC_FULL 
 !   25-Nov-2004 Y. Seity      new arguments to GNHX to compute R and Cp
 !   18-Jul-2005 R. Brozkova   VDAUX => "X" term cleaning.
+!   03-Dec-2007 K. Yessad     ND4SYS=2
 ! End Modifications
 ! -----------------------------------------------------------------------------
 
@@ -99,10 +100,10 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA   ,LUVDER   , &
  &                    LVOR     ,NSPEC2
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : NVDVAR   ,ND4SYS   ,LNHX     ,LNHXDER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPONG  , ONLY : REPONGF  ,REPONGH  ,RT_SPNG  ,RU_SPNG  ,RV_SPNG
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI       ,YO3      ,YA
 
 ! -----------------------------------------------------------------------------
@@ -155,6 +156,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVNHX0M(NPROMA,NFLEVG)
 ! -----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+LOGICAL :: LLVFE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -181,6 +183,10 @@ IF (LHOOK) CALL DR_HOOK('GPSPNG',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
 
+LLVFE=LVERTFE.AND.LVFE_GW
+
+! -----------------------------------------------------------------------------
+
 ! -----
 ! transform vd ---> gw (g times vertical velocity w)
 ! -----
@@ -190,16 +196,20 @@ IF ( LNHDYN ) THEN
   ! compute X-term (needed for d_4)
   IF ( NVDVAR == 4 ) THEN
 
-    CALL GNHX( &
-     & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
-     & PSPT0    ,PSPT0L   , &
-     & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
-     & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    , &
-     & PIT0     ,PIT0L    ,PIT0M    ,PRT0     ,PST0     , &
-     & PGT0     ,PUT0     ,PVT0     , &
-     & PSPD0    ,PSPD0L   ,PSPD0M   , &
-     & ZNHX                                               &
-     & )  
+    IF (ND4SYS == 1) THEN
+      CALL GNHX( &
+       & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
+       & PSPT0    ,PSPT0L   , &
+       & PSPT0M   ,PTT0     ,PTT0L    ,PTT0M    ,PQT0     , &
+       & PQT0L    ,PQT0M    ,PLT0     ,PLT0L    ,PLT0M    , &
+       & PIT0     ,PIT0L    ,PIT0M    ,PRT0     ,PST0     , &
+       & PGT0     ,PUT0     ,PVT0     , &
+       & PSPD0    ,PSPD0L   ,PSPD0M   , &
+       & ZNHX                                               &
+       & )  
+    ELSEIF (ND4SYS == 2) THEN
+      ZNHX(KSTART:KEND,1:NFLEVG)=PGMVNHX0(KSTART:KEND,1:NFLEVG)
+    ENDIF
 
   ELSE
 
@@ -226,7 +236,7 @@ ENDIF
 ! -----
 
 ! top level for vertical velocity
-IF ( LNHDYN.AND.(.NOT.LVERTFE) ) THEN
+IF ( LNHDYN.AND.(.NOT.LLVFE) ) THEN
 
   DO JROF = KSTART, KEND
     ZGW(JROF, 0) = REPONGH(0)*ZGW(JROF, 0)
@@ -292,7 +302,7 @@ DO JLEV = 1, NFLEVG
     ENDDO
 
     ! gw (g times vertical velocity w)
-    IF (LVERTFE) THEN
+    IF (LLVFE) THEN
       DO JROF = KSTART, KEND
         ZGW(JROF, JLEV) = REPONGF(JLEV)*ZGW(JROF, JLEV)
       ENDDO
@@ -409,7 +419,7 @@ ENDDO
 IF ( LNHDYN ) THEN
 
   ! compute X-term (needed for d_4)
-  IF ( NVDVAR == 4 ) THEN
+  IF ( NVDVAR == 4 .AND. ND4SYS == 1 ) THEN
 
     CALL GNHX( &
      & NPROMA   ,KSTART   ,KEND     ,POROGL   ,POROGM   , &
@@ -449,7 +459,7 @@ IF ( LNHDYN ) THEN
   ENDDO
 
   ! compute grad(X) (continuation of dirty staff) 
-  IF(NVDVAR==4.AND. .NOT.LGWADV)THEN
+  IF(LNHX .AND. ND4SYS == 1)THEN
 
     DO JLEV = 1, NFLEVG
 
@@ -459,14 +469,15 @@ IF ( LNHDYN ) THEN
 
       CALL EDIR_TRANS(PGP = ZRM   , PSPSCALAR = ZSPM, KPROMA = NPROMA)
       CALL EINV_TRANS(PGP = ZRMOUT, PSPSCALAR = ZSPM, KPROMA = NPROMA, &
-       & LDSCDERS = .TRUE.)  
+       & LDSCDERS = LNHXDER)  
 
-      PGMVNHX0L(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,3,1)
-      PGMVNHX0M(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,2,1)
+      IF (LNHXDER) THEN
+        PGMVNHX0L(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,3,1)
+        PGMVNHX0M(1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,2,1)
+      ENDIF
 
       ! this is for consistency between vd and grad(vd)
 !     PGMVNHX0 (1:NPROMA,JLEV)=ZRMOUT(1:NPROMA,1,1)
-!     Only derivatives of PGMVNHX0 are used in the following.
 
     ENDDO
 

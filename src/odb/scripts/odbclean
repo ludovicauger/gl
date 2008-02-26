@@ -6,7 +6,7 @@
 # odbclean [-f]   : force to clean objects, .c, .h-files etc., but retain .sql
 #          [-F]   ; the same as -f
 #          [-i]   : ask before removing anything (the default)
-#          [-c]   : retain other files like .c, .h, .jpg, .rptetc. (by default: also removed)
+#          [-c]   : retain other files like .c, .h, .jpg, .rpt, .ddl_, .info etc. (by default: also removed)
 #          [file(s)]
 #
 # Author: Sami Saarinen, ECMWF, 03-Jan-2006 : Initial version
@@ -54,15 +54,15 @@ else
   alias rmfile='\rm -i'
 fi
 
-for f in $(ls -C1 *.o *.ddl_ *.a *.so *.x *.lst fort.0 *~ core core.* */core */core.* $files 2>/dev/null || :)
+for f in $(ls -C1 *.o *.a *.so *.x *.lst fort.0 *~ core core.* */core */core.* $files 2>/dev/null || :)
 do
-  rmfile $f || :
+  rmfile $f 2>/dev/null </dev/null || :
 done
 
 if [[ $retain -eq 0 ]] ; then
-  for f in $(ls -C1 *.h *.c *.rpt *.jpg *.png *.obs *.ps 2>/dev/null || :)
+  for f in $(ls -C1 *.h *.c *.rpt *.jpg *.png *.obs *.obs.gz *.ps *.ddl_ *.info 2>/dev/null || :)
   do
-    rmfile $f || :
+    rmfile $f 2>/dev/null </dev/null || :
   done
 fi
 

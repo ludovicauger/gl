@@ -158,7 +158,10 @@ CALL obsproc_init(log_io)
 
 !== Set virtual no. of procs
 
-!!write(0,*)'SHUFFLE/DEBUG: kprocA,kprocB=',kprocA,kprocB
+if (MYPROC == 1) then
+  write(0,'(1x,a,5i12)')'SHUFFLE_ODB: KWTMETHOD,kprocA,kprocB=',&
+       &                              KWTMETHOD,kprocA,kprocB
+endif
 
 vnprocA = kprocA
 if (kprocB /= 0) then
@@ -170,9 +173,13 @@ else
   vnproc  = 1
   COLLECT_NODE = 1
 endif
+
 ipes = vnproc
 
-!!write(0,*)'SHUFFLE/DEBUG: vnprocA,vnprocB,vnproc,ipes=',vnprocA,vnprocB,vnproc,ipes
+if (MYPROC == 1) then
+  write(0,'(1x,a,5i12)')'SHUFFLE_ODB: vnprocA,vnprocB,vnproc,ipes,COLLECT_NODE=',&
+       &                              vnprocA,vnprocB,vnproc,ipes,COLLECT_NODE
+endif
 
 NULOUT = log_io
 PRINT_NFIRST_OBS = 0
@@ -324,7 +331,7 @@ LLfeedback = (env=="yes" .or. env=="YES")
 DUPLICATE_CHECK = .true. 
 
 !!NWTMETHOD = 107      ! Special handling for obstypes #7
-!!LWTINDEP  = .true.   ! Every obstype treated separately (needed for #107) ?
+!!LWTINDEP  = .true.   ! Every obstype treated separately (needed for #107 & #207) ?
 !!LWTREMAP  = .true.   ! Remap (Randomize) obs. after logical partitioning ?
 
 NWTMETHOD = KWTMETHOD

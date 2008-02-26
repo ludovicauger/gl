@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- edited with emacs by J. de Kloe, KNMI -->
+<!--=========================================================================
+    A schema to define the structure of the generic DataSetDescriptor
+
+    Modifications:
+    J. de Kloe  26-Apr-2007 initial version
+==========================================================================-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+            elementFormDefault="qualified">
+
+<!-- include the schema definition for the standard Earth Explorer types -->
+<xs:include schemaLocation="EE_DataTypes.xsd"/>
+
+<!-- the byteorder is fixed to "3210" for the Earth Explorer format -->
+<xs:simpleType name="ByteOrderType">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="3210"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:element name="Dsd">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="Ds_Name"    type="String"       />
+      <xs:element name="Ds_Type"    type="Enum"         />
+      <xs:element name="Filename"   type="StringOrEmpty"/>
+      <xs:element name="Ds_Offset"  type="IntAd"        />
+      <xs:element name="Ds_Size"    type="IntAl"        />
+      <xs:element name="Num_Dsr"    type="IntAl"        />
+      <xs:element name="Dsr_Size"   type="IntAl"        />
+      <xs:element name="Byte_Order" type="ByteOrderType"/>
+      <xs:element name="Spare_1"    type="Spare"        />
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+</xs:schema>

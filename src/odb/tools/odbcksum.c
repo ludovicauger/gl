@@ -1,21 +1,14 @@
-#include <stdio.h>
-#include <string.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <sys/types.h>
+#include "odb.h"
 #include <sys/stat.h>
 #include <fcntl.h>
-#include "crc.h"
+#include "odbcrc.h"
 #include "memmap.h"
 
 /* odbcksum file(s) */
 /* should give identical results to Unix utility cksum */
 /* provided for testing purposes of ifsaux/support/crc.c */
+/* note: this utility uses odb/aux/odbcrc.c */
 /* checks also read-errors */
-
-#ifndef NMYIOBUF
-#define NMYIOBUF 1048576
-#endif
 
 int
 main(int argc, char *argv[])
@@ -48,14 +41,14 @@ main(int argc, char *argv[])
     if (m) { /* mmap() succeeded */
       char *mmbuf = m->buf;
       bytes = n = m->len;
-      filecrc = cksum32(mmbuf, n, filecrc);
+      filecrc = ODB_cksum32(mmbuf, n, filecrc);
       memmap_close(m);
     }
     else { /* No mmap() ? */
-      char buf[NMYIOBUF];
+      char buf[IO_BUFSIZE_DEFAULT];
       while ((n = read(fd, buf, sizeof(buf))) > 0) {
 	bytes += n;
-	filecrc = cksum32(buf, n, filecrc);
+	filecrc = ODB_cksum32(buf, n, filecrc);
       }
     }
 
@@ -67,7 +60,7 @@ main(int argc, char *argv[])
       goto eol;
     }
 
-    filecrc = pp_cksum32but64len(bytes, filecrc);
+    filecrc = ODB_pp_cksum32but64len(bytes, filecrc);
     close(fd);
     
     printf("%u %lld",filecrc,bytes);

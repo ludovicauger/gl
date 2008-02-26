@@ -35,6 +35,7 @@ SUBROUTINE bator_initloc
 !         -> bator_init, bator_initarp
 !  10/04/2007 : Trojakova A. : initialization of NLON_GRIB,NLAT_GRIB
 !                              and case sevb 
+!  04/10/2007 : Samuel Westrelin : ajout ECTERO(NPAOB,vent surface et altitude)
 !-------------------------------------------------------------
 
 USE BATOR_IMPR_MOD
@@ -264,11 +265,16 @@ ECTERO(NPILOT,1,4,:) = ECTERO(NPILOT,1,3,:)
 ECTERO(NPILOT,1,41,:) = ECTERO(NTEMP,1,3,:)   
 ECTERO(NPILOT,1,42,:) = ECTERO(NTEMP,1,3,:)   
 
-! PAOB : variable initialisee 1
+! PAOB : variables initialisees 1, 3, 4, 41, 42
 ECTERO(NPAOB,1,1,1) = 12.0 * RG   ! cyclone sur NPABCD
 ECTERO(NPAOB,1,1,2) = 20.0 * RG
 ECTERO(NPAOB,1,1,3) = 32.0 * RG
 ECTERO(NPAOB,1,1,4) = 40.0 * RG
+ECTERO(NPAOB,1,3,:) = ECTERO(NTEMP,1,3,:)     ! vents
+ECTERO(NPAOB,1,4,:) = ECTERO(NTEMP,1,4,:)
+ECTERO(NPAOB,1,41,:) = ECTERO(NTEMP,1,41,:)
+ECTERO(NPAOB,1,42,:) = ECTERO(NTEMP,1,42,:)
+
 
 ! RADAR : 
 ECTERO(NRADAR,1,192,:) = 1.5_JPRB
@@ -486,13 +492,14 @@ SUBROUTINE bator_initlong(kcdata,kctype,kcoobs,knbw,kilw,kilsup)
 
 ! kcoobs   1 bloc bufr -> kcoobs observations
 ! knbw = BUFR/GRIB : nb de wagon / observations
-!        OBSOUL : nb total de wagons -> -9 = pas défini 
+!        OBSOUL : nb total de wagons -> -9 = pas defini
 ! kilw = longueur d'un wagon
-! kilsup = longueur des infos complémentaires 
+! kilsup = longueur des infos complementaires 
 
 CHARACTER(len=8), INTENT(IN) :: kcdata
 CHARACTER(len=16),  INTENT(IN) :: kctype
-INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,knbw,kilw,kilsup
+INTEGER(KIND=JPIM), INTENT(OUT) :: kcoobs,kilw,kilsup
+INTEGER(KIND=JPIB) :: knbw
 
 kcoobs=1 
 knbw=-9 ; kilw=5 

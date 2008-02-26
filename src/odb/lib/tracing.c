@@ -344,11 +344,12 @@ static int PBAR_maxpool = 0;
 static int PBAR_totalrows = 0;
 static double PBAR_totwtime = 0;
 
-void init_PBAR_lock()
+PUBLIC void init_PBAR_lock()
 {
   INIT_LOCKID_WITH_NAME(&PBAR_mylock,"tracing.c:PBAR_mylock");
   PBAR_totwtime = util_walltime_(); /* Initialize wall clock timer */
 }
+
 
 PUBLIC void
 codb_set_progress_bar_(const char *param,
@@ -395,6 +396,18 @@ codb_get_progress_bar_(const char *param,
 }
 
 PUBLIC void
+codb_progress_nl_(const int *iounit)
+{
+  FILE *fp = stderr;
+  int Iounit = iounit ? *iounit : PBAR_iounit;
+  if (Iounit == 6) fp = stdout;
+  if (fp) {
+    fprintf(fp, "\n");
+    fflush(fp);
+  }
+}
+
+PUBLIC void
 codb_progress_bar_(const int *iounit,
 		   const char *dtname,
 		   const int *curpool,
@@ -421,8 +434,9 @@ codb_progress_bar_(const int *iounit,
     int j, ipc;
     static const int maxipc = 20;
     static const char propel[4] = { '-', '\\', '|', '/' };
-    static const char blanks[] = " \t";
     static int npropel = 0;
+    static int maxchar = 0;
+    int nchar = 0;
     if (Iounit == 6) fp = stdout;
     if (hwm > maxhwm) maxhwm = hwm;
     /* if (tid != 1) fp = NULL; */
@@ -433,19 +447,26 @@ codb_progress_bar_(const int *iounit,
     ipc = MIN(ipc,maxipc);
     pc = MIN(pc,100);
     if (fp) {
-      fprintf(fp,"%*.*s #%d: %8d/%8d rows, %6d/%6d pools : %c",
-	      dtname_len, dtname_len, dtname,
-	      tid,
-	      *currows, Totalrows, *curpool, Maxpool, 
-	      ((ipc == maxipc) || (newline && *newline)) ? '+'  : propel[npropel]);
+      nchar += fprintf(fp,"%*.*s #%d: %d/%d rows, %d/%d pools : %c",
+		       dtname_len, dtname_len, dtname,
+		       tid,
+		       *currows, Totalrows, *curpool, Maxpool, 
+		       ((ipc == maxipc) || (newline && *newline)) ? '+'  : propel[npropel]);
       if (++npropel >= 4) npropel = 0;
-      for (j=0; j<ipc; j++) fprintf(fp,"#");
-      for (j=ipc; j<maxipc; j++) fprintf(fp," ");
+      for (j=0; j<ipc; j++) nchar += fprintf(fp,"#");
+      for (j=ipc; j<maxipc; j++) nchar += fprintf(fp," ");
     }
     totwtime = util_walltime_() - PBAR_totwtime;
     if (fp) {
-      fprintf(fp,": %5.1f%% (%.3f/%.3fs,%.0f/%.0fMB)%s",
-	      pc,*wtime,totwtime,hwm/MEGA,maxhwm/MEGA,blanks);
+      nchar += fprintf(fp,": %5.1f%% (%.3f/%.3fs,%.0f/%.0fMB)",
+		       pc,*wtime,totwtime,hwm/MEGA,maxhwm/MEGA);
+      if (maxchar > nchar) {
+	int nblanks = maxchar - nchar;
+	for (j=0; j<nblanks; j++) fprintf(fp," ");
+      }
+      else {
+	maxchar = nchar;
+      }
       fprintf(fp,"%c",(newline && *newline) ? '\n' : '\r');
       fflush(fp);
     }

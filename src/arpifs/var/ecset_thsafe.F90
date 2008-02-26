@@ -41,6 +41,7 @@ SUBROUTINE ECSET_THSAFE(KTSLOTNO,KOBTOT,KOFFTOT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        S. Saarinen   : 15-Dec-2004 initial version hacked from ecset.F90
 !        N.Bormann     01-Mar-2005 RARAD becomes LIMB; NLIMBGRP sets for LIMB
+!        D.Tan         20-Mar-2007 Increase INGRP(7) for Aeolus
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,7 +54,7 @@ USE YOMCT0   , ONLY : LELAM
 USE YOMOBSET_THSAFE
 USE YOMCOCTP , ONLY : NSYNOP   ,NAIREP   ,NSATOB   ,NDRIBU   ,&
  & NTEMP    ,NPILOT   ,NSATEM   ,NPAOB    ,&
- & NSCATT   ,NLIMB  
+ & NSCATT   ,NRADAR, NLIMB  
 USE YOMANCS  , ONLY : RMDI
 USE YOMDB
 USE YOMTVRAD , ONLY : NSATGRP  ,NSATOBGRP
@@ -180,11 +181,12 @@ ITYPLIST( 3)=NDRIBU   ; INGRP( 3)=1
 ITYPLIST( 4)=NPAOB    ; INGRP( 4)=1
 ITYPLIST( 5)=NSYNOP   ; INGRP( 5)=1
 ITYPLIST( 6)=NSATOB   ; INGRP( 6)=NSATOBGRP
-ITYPLIST( 7)=NPILOT   ; INGRP( 7)=1
+ITYPLIST( 7)=NPILOT   ; INGRP( 7)=1+1 ! Increase for Aeolus
 ITYPLIST( 8)=NTEMP    ; INGRP( 8)=1
-ITYPLIST( 9)=NSATEM   ; INGRP( 9)=NSATGRP
-ITYPLIST(10)=NLIMB    ; INGRP(10)=NLIMBGRP
-ILISTLEN=10
+ITYPLIST( 9)=NLIMB    ; INGRP( 9)=NLIMBGRP
+ITYPLIST(10)=NRADAR   ; INGRP(10)=1
+ITYPLIST(11)=NSATEM   ; INGRP(11)=NSATGRP
+ILISTLEN=11
 
 !*          1.3   The bins are charaterized by their ObsType/Group combination
 !                 These will be called BinTags in the following

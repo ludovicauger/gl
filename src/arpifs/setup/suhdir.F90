@@ -53,6 +53,7 @@ SUBROUTINE SUHDIR
 !        F. Vana (15-Feb-2005): Split of the global LSLHD key.
 !        F. Vana (September 2005): more freedom to SLHD sup. diff.
 !        K. Yessad (07-Mar-2007): remove LREPHD.
+!        O.Spaniel, F.Vana (04-Nov-2007): bug fixed in SLHD.
 !     ------------------------------------------------------------------
 
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -258,6 +259,8 @@ ELSE
     ENDIF
 
   ELSE
+    ZHDIR   = 0.0_JPRB
+    ZRHDIR  = 0.0_JPRB
     HDIRVOR = 0.0_JPRB
     HRDIRVOR= 0.0_JPRB
     HDIRDIV = 0.0_JPRB
@@ -286,7 +289,7 @@ ENDIF
 !        This diffusion is available just in the modern
 !        spectral diffusion set-up form
 
-IF (LSLHD_W .OR. LSLHD_SVD) THEN
+IF ((LSLHD_W .OR. LSLHD_SVD).AND.(RRDXTAU /= 0.0_JPRB)) THEN
   ZRHDSR = RDAMPHDS * ZRHDIR
   ZHDSR = 1._JPRB/ZRHDSR
 

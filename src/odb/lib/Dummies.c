@@ -135,7 +135,9 @@ codb_putenv_(const char *s,
 void
 codb_pause_() 
 { 
+#if !defined(CRAYXT)
   (void) pause(); 
+#endif
 }
 
 void 
@@ -161,12 +163,16 @@ codb_wait_(const int *pid, const int *nohang, int *rc)
    or 0 if no-hang was used but process has not yet finished
   */
   int status;
+#ifdef CRAYXT
+  *rc = -1;
+#else
   if (*nohang) {
     *rc = waitpid(*pid, &status, WNOHANG);
   }
   else {
     *rc = waitpid(*pid, &status, 0);
   }
+#endif
   if (*rc < 0) {
     fprintf(stderr,
 	    "***Error in codb_wait_(pid=%d, nohang=%d) --> retcode = %d\n",
@@ -180,6 +186,9 @@ codb_subshell_(const char *cmd, int *pid
 	       /* Hidden argument */
 	       ,int cmdlen) 
 {
+#ifdef CRAYXT
+  *pid = -1;
+#else
   *pid = fork();
   if (*pid == 0) { /* slave process */
     char *s = malloc(cmdlen+1);
@@ -192,7 +201,8 @@ codb_subshell_(const char *cmd, int *pid
     free(s);
     _exit(rc);
   }
-  else if (*pid < 0) {
+#endif
+  if (*pid < 0) {
     fprintf(stderr,
 	    "***Error in codb_subshell_('%*.*s'): Unable to fork --> retcode = %d\n",
 	    cmdlen,cmdlen,cmd,*pid);
@@ -212,7 +222,11 @@ codb_system_(const char *s
   }
   memcpy(p,s,slen); 
   p[slen]='\0';
+#ifdef CRAYXT
+  fprintf(stderr,"codb_system_(): Not implemented system(%s)\n",p);
+#else
   (void) system(p); 
+#endif
   free(p);
 }
 
@@ -280,7 +294,7 @@ int      pm_get_data_mythread(void *data) { return 0; }
 
 #endif /* RS6K */
 
-#ifndef HAS_LAPACK
+#if !defined(HAS_LAPACK)
 
 /* 
    Unless you have LAPACK, use these second() and secondr() functions --
@@ -296,16 +310,21 @@ int      pm_get_data_mythread(void *data) { return 0; }
 #undef MIN
 #undef MAX
 #include <sys/param.h>
-
 #include <time.h>
 
-extern clock_t times (struct tms *buffer);
+#ifdef CRAYXT
+/* Cray XT3/XT4 with catamount microkernel */
+#include <catamount/dclock.h>
+#endif
 
 double second_()
 {
+  double res = 0;
+#if !defined(CRAYXT)
+  extern clock_t times (struct tms *buffer);
   struct tms tbuf;
-  static int first_time = 1;
   static double clock_ticks = 0;
+  static int first_time = 1;
 
   (void) times(&tbuf);
 
@@ -314,8 +333,12 @@ double second_()
     first_time = 0;
   }
 
-  return (tbuf.tms_utime + tbuf.tms_stime +
-          tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks; 
+  res = (tbuf.tms_utime + tbuf.tms_stime +
+	 tbuf.tms_cutime + tbuf.tms_cstime) / clock_ticks;
+#else
+  res = dclock();
+#endif
+  return res;
 }
 
 double second() { return second_(); }

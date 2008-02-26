@@ -6,6 +6,8 @@
 #include "cdrhook.h"
 #include "pcma_extern.h"
 
+static const double mdi = ABS(RMDI);
+
 #define NAME_FLAG(x) #x, x
 
 typedef struct {
@@ -26,6 +28,8 @@ name_flag[] = {
   NAME_FLAG(ODB_AGGR_SUM_DISTINCT   ),
   NAME_FLAG(ODB_AGGR_AVG            ),
   NAME_FLAG(ODB_AGGR_AVG_DISTINCT   ),
+  NAME_FLAG(ODB_AGGR_MEDIAN         ),
+  NAME_FLAG(ODB_AGGR_MEDIAN_DISTINCT),
   NAME_FLAG(ODB_AGGR_STDEV          ),
   NAME_FLAG(ODB_AGGR_STDEV_DISTINCT ),
   NAME_FLAG(ODB_AGGR_RMS            ),
@@ -40,10 +44,9 @@ name_flag[] = {
   NAME_FLAG(ODB_AGGR_CORR           ),
   NAME_FLAG(ODB_AGGR_LINREGR_A      ),
   NAME_FLAG(ODB_AGGR_LINREGR_B      ),
-  NAME_FLAG(ODB_AGGR_AUTOCOVAR      ),
-  NAME_FLAG(ODB_AGGR_AUTOCORR       ),
   NAME_FLAG(ODB_AGGR_MINLOC         ),
   NAME_FLAG(ODB_AGGR_MAXLOC         ),
+  NAME_FLAG(ODB_AGGR_DENSITY        ),
   NULL,
 };
 
@@ -65,7 +68,7 @@ typedef struct {
   uint aggr_func_flag;
   int num; /* No. of d[N_AUX] entries that will be filled : 0 or 1 or 2 or ... */
   int nd; /* Number of values accumulated in d[]'s */
-  double d[N_AUX]; /* partial sums and/or sum-squares so far */
+  double d[N_AUX]; /* partial sums and/or sum-squares etc. so far */
   double *uniq; /* A copy of "nd" unique values so far (for xxx_DISTINCT) */
 } Aggr_aux;
 
@@ -76,6 +79,15 @@ typedef union {
 } Aggr_address_fudge;
 
 
+PRIVATE int cmp(const void *A, const void *B) {
+  const double *a = A;
+  const double *b = B;
+  if      ( *a < *b ) return -1;
+  else if ( *a > *b ) return  1;
+  else		      return  0;
+}
+
+#define MEDIAN(x,n) ( ((n)%2 == 0) ? (((x)[(n)/2] + (x)[(n)/2 + 1])/2) : (x)[(n)/2] )
 
 PRIVATE void
 CalcAggr0(const int    *aggr_func_flag,
@@ -95,7 +107,7 @@ CalcAggr0(const int    *aggr_func_flag,
       CALLOC(aux,1);
       aux->aggr_func_flag = flag;
       if ((flag & ODB_AGGRMASK_DISTINCT) == ODB_AGGRMASK_DISTINCT) {
-	/* {COUNT|SUM|AVG|STDEV|RMS|DOTP|NORM|VAR}(DISTINCT arg) */
+	/* {COUNT|SUM|AVG|MEDIAN|STDEV|RMS|DOTP|NORM|VAR}(DISTINCT arg) */
 	int ncard = 0;
 	int *unique_idx = NULL;
 
@@ -109,9 +121,7 @@ CalcAggr0(const int    *aggr_func_flag,
 			    d, &ncard,
 			    unique_idx,
 			    &nrows,
-			    &bailout,
-			    codb_hash_set_lock_,
-			    codb_hash_unset_lock_);
+			    &bailout);
 	}
 	else
 	  ncard = 0;
@@ -126,7 +136,7 @@ CalcAggr0(const int    *aggr_func_flag,
 	FREE(unique_idx);
       }
       else {
-	/* Just {COUNT|SUM|AVG|STDEV|RMS|MIN|MAX|DOTP|NORM|VAR}(arg) */
+	/* Just {COUNT|SUM|AVG|MEDIAN|STDEV|RMS|MIN|MAX|DOTP|NORM|VAR}(arg) */
 	switch (flag) {
 	case ODB_AGGR_COUNT:
 	  aux->num = 0;
@@ -143,112 +153,178 @@ CalcAggr0(const int    *aggr_func_flag,
 	  }
 	  break;
 	case ODB_AGGR_RMS:
-	  value = 0;
-	  for (j=0; j<Nd; j++) value += d[j] * d[j];
-	  aux->num = 1;
+	  {
+	    int iNd = 0;
+	    value = 0;
+	    for (j=0; j<Nd; j++) {
+	      if (ABS(d[j]) != mdi) {
+		value += d[j] * d[j];
+		iNd++;
+	      }
+	    }
+	    aux->num = 1;
+	    aux->nd = iNd;
+	    aux->d[0] = (iNd > 0) ? value : RMDI;
+	  }
+	  break;
+	case ODB_AGGR_MEDIAN:
+	  aux->num = 0;
 	  aux->nd = Nd;
-	  aux->d[0] = value;
+	  ALLOC(aux->uniq, Nd);
+	  for (j=0; j<Nd; j++) aux->uniq[j] = d[j];
 	  break;
 	case ODB_AGGR_AVG:
 	case ODB_AGGR_SUM:
+	case ODB_AGGR_DENSITY:
 	case ODB_AGGR_DOTP:
 	case ODB_AGGR_NORM:
-	  value = 0;
-	  for (j=0; j<Nd; j++) value += d[j];
-	  aux->num = 1;
-	  aux->nd = Nd;
-	  aux->d[0] = value;
+	  {
+	    int iNd = 0;
+	    value = 0;
+	    if (flag == ODB_AGGR_DENSITY) {
+	      double min_resol = ODB_eq_min_resol();
+	      for (j=0; j<Nd; j++) {
+		if (ABS(d[j]) != mdi) {
+		  value += MAX(d[j],min_resol);
+		  iNd++;
+		}
+	      }
+	    }
+	    else {
+	      for (j=0; j<Nd; j++) {
+		if (ABS(d[j]) != mdi) {
+		  value += d[j];
+		  iNd++;
+		}
+	      }
+	    }
+	    aux->num = 1;
+	    aux->nd = iNd;
+	    aux->d[0] = (iNd > 0) ? value : RMDI;
+	  }
 	  break;
 	case ODB_AGGR_STDEV:
 	case ODB_AGGR_VAR:
 	  {
+	    int iNd = 0;
 	    double sum = 0;
-	    for (j=0; j<Nd; j++) sum += d[j];
 	    value = 0;
-	    for (j=0; j<Nd; j++) value += d[j] * d[j];
+	    for (j=0; j<Nd; j++) {
+	      if (ABS(d[j]) != mdi) {
+		sum += d[j];
+		value += d[j] * d[j];
+		iNd++;
+	      }
+	    }
 	    aux->num = 2;
-	    aux->nd = Nd;
-	    aux->d[0] = sum;
-	    aux->d[1] = value;
+	    aux->nd = iNd;
+	    aux->d[0] = (iNd > 0) ? sum : RMDI;
+	    aux->d[1] = (iNd > 0) ? value : RMDI;
 	  }
 	  break;
 	case ODB_AGGR_MINLOC:
 	case ODB_AGGR_MAXLOC:
 	  {
+	    int iNd = 0;
 	    double loc;
 	    if (daux && Nd > 0) {
-	      loc = daux[0];
-	      value = d[0];
-	      if (flag == ODB_AGGR_MINLOC) {
-		for (j=1; j<Nd; j++) {
-		  if (value > d[j]) {
-		    value = d[j];
-		    loc = daux[j];
-		  }
+	      int jj = 0;
+	      /* In case the first one is missing data indicator */
+	      while (jj<Nd && ABS(d[jj]) == mdi) jj++;
+	      if (jj<Nd) {
+		j = jj;
+		loc = daux[j];
+		value = d[j];
+		iNd++;
+		if (flag == ODB_AGGR_MINLOC) {
+		  for (j=jj+1; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi) {
+		      if (value > d[j]) {
+			value = d[j];
+			loc = daux[j];
+		      }
+		      iNd++;
+		    }
+		  } /* for (j=jj+1; j<Nd; j++) */
 		}
-	      }
-	      else { /* ODB_AGGR_MAXLOC */
-		for (j=1; j<Nd; j++) {
-		  if (value < d[j]) {
-		    value = d[j];
-		    loc = daux[j];
-		  }
+		else { /* ODB_AGGR_MAXLOC */
+		  for (j=jj+1; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi) {
+		      if (value < d[j]) {
+			value = d[j];
+			loc = daux[j];
+		      }
+		      iNd++;
+		    }
+		  } /* for (j=jj+1; j<Nd; j++) */
 		}
-	      }
-	    }
-	    else {
-	      value = RMDI;
-	      loc = RMDI;
-	      Nd = 0;
-	    }
+	      } /* if (jj<Nd) */
+	    } /* if (daux && Nd > 0) */
+
 	    aux->num = 2;
-	    aux->nd = Nd;
-	    aux->d[0] = value;
-	    aux->d[1] = loc;
+	    aux->nd = iNd;
+	    aux->d[0] = (iNd > 0) ? value : RMDI;
+	    aux->d[1] = (iNd > 0) ? loc : RMDI;
 	  }
 	  break;
 	case ODB_AGGR_MIN:
 	case ODB_AGGR_MAX:
-	  if (Nd > 0) {
-	    value = d[0];
-	    if (flag == ODB_AGGR_MIN) {
-	      for (j=1; j<Nd; j++) if (value > d[j]) value = d[j];
-	    }
-	    else { /* ODB_AGGR_MAX */
-	      for (j=1; j<Nd; j++) if (value < d[j]) value = d[j];
-	    }
+	  {
+	    int iNd = 0;
+	    if (Nd > 0) {
+	      int jj = 0;
+	      /* In case the first one is missing data indicator */
+	      while (jj<Nd && ABS(d[jj]) == mdi) jj++;
+	      if (jj<Nd) {
+		j = jj;
+		value = d[j];
+		iNd++;
+		if (flag == ODB_AGGR_MIN) {
+		  for (j=jj+1; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi) {
+		      if (value > d[j]) value = d[j];
+		      iNd++;
+		    }
+		  } /* for (j=jj+1; j<Nd; j++) */
+		}
+		else { /* ODB_AGGR_MAX */
+		  for (j=jj+1; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi) {
+		      if (value < d[j]) value = d[j];
+		      iNd++;
+		    }
+		  } /* for (j=jj+1; j<Nd; j++) */
+		}
+	      }
+	    } /* if (Nd > 0) */
+	    aux->num = 1;
+	    aux->nd = iNd;
+	    aux->d[0] = (iNd > 0) ? value : RMDI;
 	  }
-	  else {
-	    value = RMDI;
-	    Nd = 0;
-	  }
-	  aux->num = 1;
-	  aux->nd = Nd;
-	  aux->d[0] = value;
 	  break;
 	case ODB_AGGR_LINREGR_A:
 	case ODB_AGGR_LINREGR_B:
 	case ODB_AGGR_CORR:
 	case ODB_AGGR_COVAR:
-	  /* y = A + B * x */
-	  aux->num = 5;
-	  aux->nd = Nd;
-	  if (daux && Nd > 0) {
-	    value = 0;
-	    for (j=0; j<Nd; j++) value += d[j]; /* x := d[] , sum(x) */
-	    aux->d[0] = value;
-	    value = 0;
-	    for (j=0; j<Nd; j++) value += daux[j]; /* y := daux[] , sum(y)*/
-	    aux->d[1] = value;
-	    value = 0;
-	    for (j=0; j<Nd; j++) value += d[j] * d[j]; /* sum(x^2) */
-	    aux->d[2] = value;
-	    value = 0;
-	    for (j=0; j<Nd; j++) value += daux[j] * daux[j]; /* sum(y^2) */
-	    aux->d[3] = value;
-	    value = 0;
-	    for (j=0; j<Nd; j++) value += d[j] * daux[j]; /* sum(x * y) */
-	    aux->d[4] = value;
+	  {
+	    /* y = A + B * x */
+	    int iNd = 0;
+	    value = RMDI;
+	    aux->num = 5;
+	    if (daux && Nd > 0) {
+	      for (j=0; j<aux->num; j++) aux->d[j] = 0;
+	      for (j=0; j<Nd; j++) {
+		if (ABS(d[j]) != mdi && ABS(daux[j]) != mdi) {
+		  aux->d[0] += d[j]; /* x := d[] , sum(x) */
+		  aux->d[1] += daux[j]; /* y := daux[] , sum(y)*/
+		  aux->d[2] += d[j] * d[j]; /* sum(x^2) */
+		  aux->d[3] += daux[j] * daux[j]; /* sum(y^2) */
+		  aux->d[4] += d[j] * daux[j]; /* sum(x * y) */
+		  iNd++;
+		}
+	      } /* for (j=0; j<Nd; j++) */
+	    }
+	    aux->nd = iNd;
 	  }
 	  break;
 	}
@@ -257,9 +333,6 @@ CalcAggr0(const int    *aggr_func_flag,
 	Aggr_address_fudge afu;
 	afu.daddr = 0;
 	afu.addr = aux;
-#if 0
-	fprintf(stderr,"CalcAggr0(%s): aux=0x%x, value=%g\n",get_name_flag(flag),aux,value);
-#endif
 	value = afu.daddr;
       }
     }
@@ -345,9 +418,7 @@ CalcAggr1(const int    *aggr_func_flag,
 			    d, &ncard,
 			    unique_idx,
 			    &nrows,
-			    &bailout,
-			    codb_hash_set_lock_,
-			    codb_hash_unset_lock_);
+			    &bailout);
 	}
 	else
 	  ncard = 0;
@@ -359,40 +430,76 @@ CalcAggr1(const int    *aggr_func_flag,
 	case ODB_AGGR_BCOUNT_DISTINCT:
 	  {
 	    int ntrue = 0;
-	    for (j=0; j<ncard; j++) if (d[unique_idx[j]-1] != 0) ntrue++;
+	    for (j=0; j<ncard; j++) {
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      if (dd != 0) ntrue++;
+	    }
 	    value = ntrue;
 	  }
 	  break;
 	case ODB_AGGR_RMS_DISTINCT:
 	  value = 0;
 	  for (j=0; j<ncard; j++) {
-	    double dd = d[unique_idx[j]-1];
+	    double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
 	    value += dd * dd;
 	  }
-	  if (ncard > 0) value = (value > 0) ? sqrt(value/ncard) : (double)0;
+	  if (Nd > 0) 
+	    value = (value > 0) ? sqrt(value/Nd) : (double)0;
+	  else 
+	    value = RMDI;
+	  break;
+	case ODB_AGGR_MEDIAN_DISTINCT:
+	  value = RMDI;
+	  if (ncard > 0) {
+	    double *dtmp = NULL;
+	    ALLOC(dtmp, ncard);
+	    for (j=0; j<ncard; j++) dtmp[j] = d[unique_idx[j]-1];
+	    qsort(dtmp, ncard, sizeof(*dtmp), cmp);
+	    value = MEDIAN(dtmp,ncard); /* median */
+	    FREE(dtmp);
+	  }
 	  break;
 	case ODB_AGGR_AVG_DISTINCT:
 	case ODB_AGGR_SUM_DISTINCT:
 	case ODB_AGGR_NORM_DISTINCT:
 	case ODB_AGGR_DOTP_DISTINCT:
 	  value = 0;
-	  for (j=0; j<ncard; j++) value += d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
-	  if (flag == ODB_AGGR_AVG_DISTINCT && ncard > 0) value /= ncard;
-	  if (flag == ODB_AGGR_NORM_DISTINCT) value = (value > 0) ? sqrt(value) : (double)0;
+	  for (j=0; j<ncard; j++) {
+	    double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	    value += dd;
+	  }
+	  if (Nd > 0) {
+	    if (flag == ODB_AGGR_AVG_DISTINCT) value /= Nd;
+	    else if (flag == ODB_AGGR_NORM_DISTINCT) value = (value > 0) ? sqrt(value) : (double)0;
+	  }
+	  else
+	    value = RMDI;
 	  break;
 	case ODB_AGGR_STDEV_DISTINCT:
 	case ODB_AGGR_VAR_DISTINCT:
 	  {
 	    double avg = 0;
-	    for (j=0; j<ncard; j++) avg += d[unique_idx[j]-1];
-	    if (ncard > 0) avg /= ncard;
-	    value = 0;
 	    for (j=0; j<ncard; j++) {
-	      double dd = d[unique_idx[j]-1] - avg;
-	      value += dd * dd;
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      avg += dd;
 	    }
-	    value = (ncard > 1) ? (value/(ncard-1)) : (double)0;
-	    if (flag == ODB_AGGR_STDEV_DISTINCT) value = sqrt(value);
+	    if (ncard > 0) {
+	      avg /= ncard;
+	      value = 0;
+	      for (j=0; j<ncard; j++) {
+		double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+		dd -= avg;
+		value += dd * dd;
+	      }
+	    }
+	    if (ncard > 1) {
+	      value = value/(ncard-1);
+	      if (flag == ODB_AGGR_STDEV_DISTINCT) value = sqrt(value);
+	    }
+	    else if (ncard == 1)
+	      value = 0;
+	    else
+	      value = RMDI;
 	  }
 	  break;
 	}
@@ -400,7 +507,7 @@ CalcAggr1(const int    *aggr_func_flag,
 	FREE(d);
       }
       else {
-	/* Just {COUNT|SUM|AVG|STDEV|RMS|MIN|MAX|DOTP|NORM|VAR}(arg) */
+	/* Just {COUNT|SUM|AVG|MEDIAN|STDEV|RMS|MIN|MAX|DOTP|NORM|VAR}(arg) */
 	int Nd = 0;
 	int N[N_AUX];
 	double **d;
@@ -425,22 +532,39 @@ CalcAggr1(const int    *aggr_func_flag,
 	  } /* if (aux) */
 	} /* for (jf=0; jf<Ndaddr; jf++) */
 
-	for (j=0; j<N_AUX; j++) {
-	  if (N[j] > 0) {
-	    int jd = 0;
-	    ALLOC(d[j], N[j]);
-	    tmp = d[j];
-	    for (jf=0; jf<Ndaddr; jf++) {
-	      Aggr_aux *aux;
-	      Aggr_address_fudge afu;
-	      afu.daddr = daddr[jf];
-	      aux = afu.addr;
-	      if (aux && aux->num > 0) {
-		tmp[jd++] = aux->d[j];
+	if (flag != ODB_AGGR_MEDIAN) {
+	  for (j=0; j<N_AUX; j++) {
+	    if (N[j] > 0) {
+	      int jd = 0;
+	      ALLOC(d[j], N[j]);
+	      tmp = d[j];
+	      for (jf=0; jf<Ndaddr; jf++) {
+	        Aggr_aux *aux;
+		Aggr_address_fudge afu;
+		afu.daddr = daddr[jf];
+		aux = afu.addr;
+		if (aux && aux->num > 0) {
+		  tmp[jd++] = aux->d[j];
+		}
 	      }
-	    }
-	  } /* if (N[j] > 0) */
-	} /* for (j=0; j<N_AUX; j++) */
+	    } /* if (N[j] > 0) */
+	  } /* for (j=0; j<N_AUX; j++) */
+	}
+	else { /* flag == ODB_AGGR_MEDIAN */
+	  int jd = 0;
+	  ALLOC(tmp, Nd);
+	  for (jf=0; jf<Ndaddr; jf++) {
+	    Aggr_aux *aux;
+	    Aggr_address_fudge afu;
+	    afu.daddr = daddr[jf];
+	    aux = afu.addr;
+	    if (aux && aux->uniq && aux->nd > 0) {
+	      int nnd = aux->nd;
+	      for (j=0; j<nnd; j++) tmp[jd+j] = aux->uniq[j];
+	      jd += nnd;	
+	    } /* if (aux && aux->uniq && aux->num > 0) */
+	  } /* for (jf=0; jf<Ndaddr; jf++) */ 
+	}
 
 	/* Release aux-space */
 	for (jf=0; jf<Ndaddr; jf++) {
@@ -459,17 +583,38 @@ CalcAggr1(const int    *aggr_func_flag,
 	case ODB_AGGR_BCOUNT:
 	  value = Nd;
 	  break;
+	case ODB_AGGR_MEDIAN:
+	  value = RMDI;
+	  if (Nd > 0) {
+	    qsort(tmp, Nd, sizeof(*tmp), cmp);
+	    value = MEDIAN(tmp,Nd); /* median */
+	  }
+	  FREE(tmp);
+	  break;
 	case ODB_AGGR_RMS:
 	case ODB_AGGR_AVG:
 	case ODB_AGGR_SUM:
+	case ODB_AGGR_DENSITY:
 	case ODB_AGGR_DOTP:
 	case ODB_AGGR_NORM:
 	  value = 0;
 	  tmp = d[0];
-	  if (N[0] > 0) for (j=0; j<N[0]; j++) value += tmp[j];
-	  if (flag == ODB_AGGR_RMS && Nd > 0) value = (value > 0) ? sqrt(value/Nd) : (double)0;
-	  if (flag == ODB_AGGR_AVG && Nd > 0) value /= Nd;
-	  if (flag == ODB_AGGR_NORM) value = (value > 0) ? sqrt(value) : (double)0;
+	  if (N[0] > 0) {
+	    for (j=0; j<N[0]; j++) value += tmp[j];
+	  }
+	  if (Nd > 0) {
+	    if (flag == ODB_AGGR_RMS) value = (value > 0) ? sqrt(value/Nd) : (double)0;
+	    else if (flag == ODB_AGGR_AVG) value /= Nd;
+	    else if (flag == ODB_AGGR_NORM) value = (value > 0) ? sqrt(value) : (double)0;
+	    else if (flag == ODB_AGGR_DENSITY) {
+	      double resol = value/Nd; /* Average resolution, in degrees */
+	      /* Approximate area of a small spherical eq_region [in degrees^2] */
+	      double area  = resol * resol;
+	      value = Nd / area; /* Density = # of points divided by the approx. area  */
+	    }
+	  }
+	  else
+	    value = RMDI;
 	  break;
 	case ODB_AGGR_STDEV:
 	case ODB_AGGR_VAR:
@@ -485,22 +630,26 @@ CalcAggr1(const int    *aggr_func_flag,
 	    value = (value > 0) ? (value/(Nd-1)) : (double)0;
 	    if (flag == ODB_AGGR_STDEV) value = sqrt(value);
 	  }
-	  else
+	  else if (Nd == 1)
 	    value = 0;
+	  else
+	    value = RMDI;
 	  break;
 	case ODB_AGGR_MINLOC:
 	case ODB_AGGR_MAXLOC:
+	  value = RMDI;
 	  if (Nd > 0) {
-	    double loc = d[1][0];
+	    double loc;
 	    tmp = d[0];
 	    value = tmp[0];
+	    loc = d[1][0];
 	    if (flag == ODB_AGGR_MINLOC) {
 	      for (j=1; j<N[0]; j++) {
 		if (value > tmp[j]) {
 		  value = tmp[j];
 		  loc = d[1][j];
 		}
-	      }
+	      } /* for (j=1; j<N[0]; j++) */
 	    }
 	    else { /* ODB_AGGR_MAXLOC */
 	      for (j=1; j<N[0]; j++) {
@@ -508,21 +657,26 @@ CalcAggr1(const int    *aggr_func_flag,
 		  value = tmp[j];
 		  loc = d[1][j];
 		}
-	      }
+	      } /* for (j=1; j<N[0]; j++) */
 	    }
 	    value = loc;
 	  }
 	  break;
 	case ODB_AGGR_MIN:
 	case ODB_AGGR_MAX:
+	  value = RMDI;
 	  if (Nd > 0) {
 	    tmp = d[0];
 	    value = tmp[0];
 	    if (flag == ODB_AGGR_MIN) {
-	      for (j=1; j<N[0]; j++) if (value > tmp[j]) value = tmp[j];
+	      for (j=1; j<N[0]; j++) {
+		if (value > tmp[j]) value = tmp[j];
+	      }
 	    }
 	    else { /* ODB_AGGR_MAX */
-	      for (j=1; j<N[0]; j++) if (value < tmp[j]) value = tmp[j];
+	      for (j=1; j<N[0]; j++) {
+		if (value < tmp[j]) value = tmp[j];
+	      }
 	    }
 	  }
 	  break;
@@ -531,28 +685,39 @@ CalcAggr1(const int    *aggr_func_flag,
 	case ODB_AGGR_CORR:
 	case ODB_AGGR_COVAR:
 	  /* y = A + B * x */
+	  value = RMDI;
 	  if (Nd > 0) {
 	    double sxy, sxx, syy;
 	    double sumx = 0, sumy = 0, sumx2 = 0, sumy2 = 0, sumxy = 0;
 	    double xavg, yavg;
 	    tmp = d[0];
-	    for (j=0; j<N[0]; j++) sumx += tmp[j];
+	    for (j=0; j<N[0]; j++) {
+	      sumx += tmp[j];
+	    }
 	    xavg = sumx/Nd;
 	    tmp = d[1];
-	    for (j=0; j<N[1]; j++) sumy += tmp[j];
+	    for (j=0; j<N[1]; j++) {
+	      sumy += tmp[j];
+	    }
 	    yavg = sumy/Nd;
 	    tmp = d[2];
-	    for (j=0; j<N[2]; j++) sumx2 += tmp[j];
+	    for (j=0; j<N[2]; j++) {
+	      sumx2 += tmp[j];
+	    }
 	    tmp = d[3];
-	    for (j=0; j<N[3]; j++) sumy2 += tmp[j];
+	    for (j=0; j<N[3]; j++) {
+	      sumy2 += tmp[j];
+	    }
 	    tmp = d[4];
-	    for (j=0; j<N[4]; j++) sumxy += tmp[j];
+	    for (j=0; j<N[4]; j++) {
+	      sumxy += tmp[j];
+	    }
 	    sxy = sumxy - Nd * xavg * yavg; 
 	    sxx = sumx2 - Nd * xavg * xavg;
 	    syy = sumy2 - Nd * yavg * yavg;
 	    if (flag == ODB_AGGR_CORR) {
-	      value = (sxy * sxy)/(sxx * syy);
-	      value = (value > 0) ? sqrt(value) : 0;
+	      value = (sxx != 0 && syy != 0) ? (sxy * sxy)/(sxx * syy) : (double)0;
+	      value = (value > 0) ? sqrt(value) : (double)0;
 	    }
 	    else if (flag == ODB_AGGR_COVAR) {
 	      value = sxy/Nd;
@@ -597,7 +762,7 @@ CalcAggrAll(const int    *aggr_func_flag,
     if (Nd >= 0 && flag != ODB_AGGR_NONE) {
       int j;
       if ((flag & ODB_AGGRMASK_DISTINCT) == ODB_AGGRMASK_DISTINCT) {
-	/* {COUNT|SUM|AVG|STDEV|RMS|DOTP|NORM|VAR}(DISTINCT arg) */
+	/* {COUNT|SUM|AVG|MEDIAN|STDEV|RMS|DOTP|NORM|VAR}(DISTINCT arg) */
 	int ncard = 0;
 	int *unique_idx = NULL;
 
@@ -611,9 +776,7 @@ CalcAggrAll(const int    *aggr_func_flag,
 			    d, &ncard,
 			    unique_idx,
 			    &nrows,
-			    &bailout,
-			    codb_hash_set_lock_,
-			    codb_hash_unset_lock_);
+			    &bailout);
 	}
 	else
 	  ncard = 0;
@@ -625,40 +788,93 @@ CalcAggrAll(const int    *aggr_func_flag,
 	case ODB_AGGR_BCOUNT_DISTINCT:
 	  {
 	    int ntrue = 0;
-	    for (j=0; j<ncard; j++) if (d[unique_idx[j]-1] != 0) ntrue++;
+	    for (j=0; j<ncard; j++) {
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      if (dd != 0) ntrue++;
+	    }
 	    value = ntrue;
 	  }
 	  break;
 	case ODB_AGGR_RMS_DISTINCT:
-	  value = 0;
-	  for (j=0; j<ncard; j++) {
-	    double dd = d[unique_idx[j]-1];
-	    value += dd * dd;
+	  {
+	    int iNd = 0;
+	    value = 0;
+	    for (j=0; j<ncard; j++) {
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      if (ABS(dd) != mdi) {
+		value += dd * dd;
+		iNd++;
+	      }
+	    }
+	    if (iNd > 0) 
+	      value = (value > 0) ? sqrt(value/iNd) : (double)0;
+	    else 
+	      value = RMDI;
 	  }
-	  if (ncard > 0) value = (value > 0) ? sqrt(value/ncard) : (double)0;
+	  break;
+	case ODB_AGGR_MEDIAN_DISTINCT:
+	  value = RMDI;
+	  if (ncard > 0) {
+	    double *dtmp = NULL;
+	    ALLOC(dtmp, ncard);
+	    for (j=0; j<ncard; j++) 
+	      dtmp[j] = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	    qsort(dtmp, ncard, sizeof(*dtmp), cmp);
+	    value = MEDIAN(dtmp, ncard); /* median */
+	    FREE(dtmp);
+	  }
 	  break;
 	case ODB_AGGR_AVG_DISTINCT:
 	case ODB_AGGR_SUM_DISTINCT:
 	case ODB_AGGR_NORM_DISTINCT:
 	case ODB_AGGR_DOTP_DISTINCT:
-	  value = 0;
-	  for (j=0; j<ncard; j++) value += d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
-	  if (flag == ODB_AGGR_AVG_DISTINCT && ncard > 0) value /= ncard;
-	  if (flag == ODB_AGGR_NORM_DISTINCT) value = (value > 0) ? sqrt(value) : (double)0;
+	  {
+	    int iNd = 0;
+	    value = 0;
+	    for (j=0; j<ncard; j++) {
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      if (ABS(dd) != mdi) {
+		value += dd;
+		iNd++;
+	      }
+	    }
+	    if (iNd > 0) {
+	      if (flag == ODB_AGGR_AVG_DISTINCT) value /= iNd;
+	      else if (flag == ODB_AGGR_NORM_DISTINCT) value = (value > 0) ? sqrt(value) : (double)0;
+	    }
+	    else
+	      value = RMDI;
+	  }
 	  break;
 	case ODB_AGGR_STDEV_DISTINCT:
 	case ODB_AGGR_VAR_DISTINCT:
 	  {
+	    int iNd = 0;
 	    double avg = 0;
-	    for (j=0; j<ncard; j++) avg += d[unique_idx[j]-1];
-	    if (ncard > 0) avg /= ncard;
+	    for (j=0; j<ncard; j++) {
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      if (ABS(dd) != mdi) {
+		avg += dd;
+		iNd++;
+	      }
+	    }
+	    if (iNd > 0) avg /= iNd;
 	    value = 0;
 	    for (j=0; j<ncard; j++) {
-	      double dd = d[unique_idx[j]-1] - avg;
-	      value += dd * dd;
+	      double dd = d[unique_idx[j]-1]; /* -1 since unique_idx[] is Fortran-index >= 1 */
+	      if (ABS(dd) != mdi) {
+		dd -= avg;
+		value += dd * dd;
+	      }
 	    }
-	    value = (ncard > 1) ? (value/(ncard-1)) : (double)0;
-	    if (flag == ODB_AGGR_STDEV_DISTINCT) value = sqrt(value);
+	    if (iNd > 1) {
+	      value = value/(iNd-1);
+	      if (flag == ODB_AGGR_STDEV_DISTINCT) value = sqrt(value);
+	    }
+	    else if (iNd == 1)
+	      value = 0;
+	    else
+	      value = RMDI;
 	  }
 	  break;
 	}
@@ -673,73 +889,165 @@ CalcAggrAll(const int    *aggr_func_flag,
 	case ODB_AGGR_BCOUNT:
 	  {
 	    int ntrue = 0;
-	    for (j=0; j<Nd; j++) if (d[j] != 0) ntrue++;
+	    for (j=0; j<Nd; j++) {
+	      if (d[j] != 0) ntrue++;
+	    }
 	    value = ntrue;
 	  }
 	  break;
 	case ODB_AGGR_RMS:
-	  value = 0;
-	  for (j=0; j<Nd; j++) value += d[j] * d[j];
-	  if (Nd > 0) value = (value > 0) ? sqrt(value/Nd) : (double)0;
+	  {
+	    int iNd = 0;
+	    value = 0;
+	    for (j=0; j<Nd; j++) {
+	      if (ABS(d[j]) != mdi) {
+		value += d[j] * d[j];
+		iNd++;
+	      }
+	    }
+	    if (iNd > 0) 
+	      value = (value > 0) ? sqrt(value/iNd) : (double)0;
+	    else
+	      value = RMDI;
+	  }
+	  break;
+	case ODB_AGGR_MEDIAN:
+	  value = RMDI;
+	  if (Nd > 0) {
+	    double *dtmp = NULL;
+	    ALLOC(dtmp, Nd);
+	    for (j=0; j<Nd; j++) dtmp[j] = d[j];
+	    qsort(dtmp, Nd, sizeof(*dtmp), cmp);
+	    value = MEDIAN(dtmp, Nd); /* median */
+	    FREE(dtmp);
+	  }
 	  break;
 	case ODB_AGGR_AVG:
 	case ODB_AGGR_SUM:
+	case ODB_AGGR_DENSITY:
 	case ODB_AGGR_DOTP:
 	case ODB_AGGR_NORM:
-	  value = 0;
-	  for (j=0; j<Nd; j++) value += d[j];
-	  if (flag == ODB_AGGR_AVG && Nd > 0) value /= Nd;
-	  if (flag == ODB_AGGR_NORM) value = (value > 0) ? sqrt(value) : (double)0;
+	  {
+	    int iNd = 0;
+	    value = 0;
+	    for (j=0; j<Nd; j++) {
+	      if (ABS(d[j]) != mdi) {
+		value += d[j];
+		iNd++;
+	      }
+	    }
+	    if (iNd > 0) {
+	      if (flag == ODB_AGGR_AVG) value /= iNd;
+	      else if (flag == ODB_AGGR_NORM) value = (value > 0) ? sqrt(value) : (double)0;
+	      else if (flag == ODB_AGGR_DENSITY) {
+		double resol = value/iNd; /* Average resolution, in degrees */
+		/* Approximate area of a small spherical eq_region [in degrees^2] */
+		double area  = resol * resol;
+		value = iNd / area; /* Density = # of points divided by the approx. area  */
+	      }
+	    }
+	    else
+	      value = RMDI;
+	  }
 	  break;
 	case ODB_AGGR_STDEV:
 	case ODB_AGGR_VAR:
 	  {
+	    int iNd = 0;
 	    double avg = 0;
-	    for (j=0; j<Nd; j++) avg += d[j];
-	    if (Nd > 0) avg /= Nd;
+	    for (j=0; j<Nd; j++) {
+	      if (ABS(d[j]) != mdi) {
+		avg += d[j];
+		iNd++;
+	      }
+	    }
+	    if (iNd > 0) avg /= iNd;
 	    value = 0;
 	    for (j=0; j<Nd; j++) {
-	      double dd = d[j] - avg;
-	      value += dd * dd;
+	      double dd = d[j];
+	      if (ABS(d[j]) != mdi) {
+		dd -= avg;
+		value += dd * dd;
+	      }
 	    }
-	    value = (Nd > 1) ? (value/(Nd-1)) : (double)0;
-	    if (flag == ODB_AGGR_STDEV) value = sqrt(value);
+	    if (iNd > 1) {
+	      value = value/(iNd-1);
+	      if (flag == ODB_AGGR_STDEV) value = sqrt(value);
+	    }
+	    else if (iNd == 0)
+	      value = 0;
+	    else
+	      value = RMDI;
 	  }
 	  break;
 	case ODB_AGGR_MINLOC:
-	  if (daux && Nd > 0) {
-	    value_aux = d[0];
-	    value = daux[0];
-	    for (j=1; j<Nd; j++) {
-	      if (value_aux > d[j]) {
-		value_aux = d[j];
-		value = daux[j];
-	      }
-	    }
-	  }
-	  break;
 	case ODB_AGGR_MAXLOC:
 	  if (daux && Nd > 0) {
-	    value_aux = d[0];
-	    value = daux[0];
-	    for (j=1; j<Nd; j++) {
-	      if (value_aux < d[j]) {
-		value_aux = d[j];
-		value = daux[j];
+	    int iNd = 0;
+	    int jj = 0;
+	    /* In case the first one is missing data indicator */
+	    while (jj<Nd && ABS(d[jj]) == mdi) jj++;
+	    if (jj<Nd) {
+	      j = jj;
+	      value_aux = d[j];
+	      value = daux[j];
+	      iNd++;
+	      if (flag == ODB_AGGR_MAXLOC) {
+		for (j=jj+1; j<Nd; j++) {
+		  if (ABS(d[j]) != mdi) {
+		    if (value_aux > d[j]) {
+		      value_aux = d[j];
+		      value = daux[j];
+		      iNd++;
+		    }
+		  }
+		}
 	      }
+	      else { /* ODB_AGGR_MAXLOC */
+		for (j=jj+1; j<Nd; j++) {
+		  if (ABS(d[j]) != mdi) {
+		    if (value_aux < d[j]) {
+		      value_aux = d[j];
+		      value = daux[j];
+		      iNd++;
+		    }
+		  }
+		}
+	      }
+	    } /* if (jj<Nd) */
+	    if (iNd == 0) {
+	      value_aux = RMDI;
+	      value = RMDI;
 	    }
 	  }
 	  break;
 	case ODB_AGGR_MIN:
-	  if (Nd > 0) {
-	    value = d[0];
-	    for (j=1; j<Nd; j++) if (value > d[j]) value = d[j];
-	  }
-	  break;
 	case ODB_AGGR_MAX:
-	  if (Nd > 0) {
-	    value = d[0];
-	    for (j=1; j<Nd; j++) if (value < d[j]) value = d[j];
+	  {
+	    value = RMDI;
+	    if (Nd > 0) {
+	      int jj = 0;
+	      /* In case the first one is missing data indicator */
+	      while (jj<Nd && ABS(d[jj]) == mdi) jj++;
+	      if (jj<Nd) {
+		j = jj;
+		value = d[j];
+		if (flag == ODB_AGGR_MIN) {
+		  for (j=jj+1; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi) {
+		      if (value > d[j]) value = d[j];
+		    }
+		  }
+		}
+		else { /* ODB_AGGR_MAX */
+		  for (j=jj+1; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi) {
+		      if (value < d[j]) value = d[j];
+		    }
+		  }
+		}
+	      } /* if (jj<Nd) */
+	    }
 	  }
 	  break;
 	case ODB_AGGR_LINREGR_A:
@@ -747,61 +1055,76 @@ CalcAggrAll(const int    *aggr_func_flag,
 	case ODB_AGGR_CORR:
 	case ODB_AGGR_COVAR:
 	  /* y = A + B * x */
+	  value = RMDI;
 	  if (daux && Nd > 0) {
+	    int iNd = 0;
 	    double xavg = 0, yavg = 0; /* x := d[], y := daux[] */
 	    double top = 0, bot = 0;
 	    for (j=0; j<Nd; j++) {
-	      xavg += d[j];
-	      yavg += daux[j];
-	    }
-	    xavg /= Nd;
-	    yavg /= Nd;
-	    for (j=0; j<Nd; j++) {
-	      double dd = d[j] - xavg;
-	      top += (dd - xavg) * (daux[j] - yavg);
-	      bot += dd * dd;
-	    }
-	    if (bot == 0) bot = 1e-30;
-	    switch (flag) {
-	    case ODB_AGGR_LINREGR_A:
-	      value_aux = top/bot; /* B */
-	      value = yavg - value_aux * xavg; /* A */
-	      break;
-	    case ODB_AGGR_LINREGR_B:
-	      value = top/bot; /* B */
-	      value_aux = yavg - value * xavg; /* A */
-	      break;
-	    case ODB_AGGR_CORR:
-	      {
-		double sumx2 = 0, sumy2 = 0;
-		double sumxy = 0;
-		double sxy, sxx, syy;
-		for (j=0; j<Nd; j++) {
-		  sumxy += d[j] * daux[j];
-		  sumx2 += d[j] * d[j];
-		  sumy2 += daux[j] * daux[j];
-		}
-		sxy = sumxy - Nd * xavg * yavg;
-		sxx = sumx2 - Nd * xavg * xavg;
-		syy = sumy2 - Nd * yavg * yavg;
-		value = (sxy * sxy)/(sxx * syy);
-		value_aux = value;
-		value = (value > 0) ? sqrt(value) : 0;
+	      if (ABS(d[j]) != mdi && ABS(daux[j]) != mdi) {
+		xavg += d[j];
+		yavg += daux[j];
+		iNd++;
 	      }
-	      break;
-	    case ODB_AGGR_COVAR:
-	      {
-		double sumxy = 0;
-		double sxy;
-		for (j=0; j<Nd; j++) {
-		  sumxy += d[j] * daux[j];
-		}
-		sxy = sumxy - Nd * xavg * yavg;
-		value_aux = sxy;
-		value = sxy / Nd;
-	      }
-	      break;
 	    }
+	    if (iNd > 0) {
+	      xavg /= iNd;
+	      yavg /= iNd;
+	      for (j=0; j<Nd; j++) {
+		if (ABS(d[j]) != mdi && ABS(daux[j]) != mdi) {
+		  double dd = d[j] - xavg;
+		  top += (dd - xavg) * (daux[j] - yavg);
+		  bot += dd * dd;
+		}
+	      }
+	      if (bot == 0) bot = 1e-30;
+	      switch (flag) {
+	      case ODB_AGGR_LINREGR_A:
+		value_aux = top/bot; /* B */
+		value = yavg - value_aux * xavg; /* A */
+		break;
+	      case ODB_AGGR_LINREGR_B:
+		value = top/bot; /* B */
+		value_aux = yavg - value * xavg; /* A */
+		break;
+	      case ODB_AGGR_CORR:
+		{
+		  double sumx2 = 0, sumy2 = 0;
+		  double sumxy = 0;
+		  double sxy, sxx, syy;
+		  for (j=0; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi && ABS(daux[j]) != mdi) {
+		      sumxy += d[j] * daux[j];
+		      sumx2 += d[j] * d[j];
+		      sumy2 += daux[j] * daux[j];
+		    }
+		  }
+		  sxy = sumxy - iNd * xavg * yavg;
+		  sxx = sumx2 - iNd * xavg * xavg;
+		  syy = sumy2 - iNd * yavg * yavg;
+		  value = (sxx != 0 && syy != 0) ? (sxy * sxy)/(sxx * syy) : (double)0;
+		  value_aux = value;
+		  value = (value > 0) ? sqrt(value) : (double)0;
+		}
+		break;
+	      case ODB_AGGR_COVAR:
+		{
+		  double sumxy = 0;
+		  double sxy;
+		  for (j=0; j<Nd; j++) {
+		    if (ABS(d[j]) != mdi && ABS(daux[j]) != mdi) {
+		      sumxy += d[j] * daux[j];
+		    }
+		  }
+		  sxy = sumxy - iNd * xavg * yavg;
+		  value_aux = sxy;
+		  value = sxy / iNd;
+		}
+		break;
+	      }
+	    }
+	    else /* if (iNd > 0) ... */
+	      value = RMDI;
 	  }
 	  break;
 	}
@@ -831,7 +1154,7 @@ codb_calc_aggr_(const int    *phase_id,
     int Phase_id = *phase_id;
     int Nrc = *nrc;
     /* Note: Aggregate functions 
-       "covar", "corr", "linregr_a", "linregr_b", "autocovar", "autocorr"
+       "covar", "corr", "linregr_a", "linregr_b",
        are expected to have Nrc == 2 && daux[] specified */
 
     if (Phase_id == 0) {

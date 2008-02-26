@@ -8,7 +8,14 @@ SUBROUTINE ctxgetdb(khandle, kctxid, &
  & LDexecv, kexecv, &
  & kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
  & khdr_min, khdr_max, kall, kpes, &
- & kretcode) 
+ & kretcode, &
+ & kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v)
+
+!
+!--- Please note: The use of "kpoolno_v" is not yet implemented
+!                 When implemented, it should NOT be related to $kpoolno_v,
+!                 but to temporary set/reset of the poolmask (SS/23-Jan-2007)
+!
 
 #ifdef NAG
 use f90_unix_io, only: flush
@@ -39,11 +46,12 @@ INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
 INTEGER(KIND=JPIM), intent(in)  :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
 INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall, kpes
 INTEGER(KIND=JPIM), intent(out) :: kretcode
+INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 
 INTEGER(KIND=JPIM) :: j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
 INTEGER(KIND=JPIM) :: inumview, irows, icols,icase, ira, iret, ipa, istart_col
-INTEGER(KIND=JPIM), parameter :: jpnumvar = 8
-INTEGER(KIND=JPIM) :: inumvar
+INTEGER(KIND=JPIM), parameter :: jpnumvar = 8 + JPMAX_IN_VECTOR ! JPMAX_IN_VECTOR --> see module/context.F90
+INTEGER(KIND=JPIM) :: inumvar, ioff
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
 REAL(KIND=JPRB) :: zvalues(jpnumvar)
 INTEGER(KIND=JPIM) :: idxvar(jpnumvar)
@@ -122,6 +130,11 @@ if (first_time) then ! outer
   CL_setvars(6) = '$hdr_min'
   CL_setvars(7) = '$hdr_max'
   CL_setvars(8) = '$all'
+  CL_setvars(9) = '$kset_v'
+  CL_setvars(10) = '$ktslot_v'
+  CL_setvars(11) = '$kobstype_v'
+  CL_setvars(12) = '$kcodetype_v'
+  CL_setvars(13) = '$ksensor_v'
 
   first_time = .FALSE.
 !$OMP FLUSH(first_time)
@@ -282,6 +295,63 @@ if (kall /= MDIDB) then
   where (LDexecv(1:inumview))
     ctx(kctxid,it)%view(1:inumview)%all = kall
   ENDWHERE
+endif
+
+ioff = 0
+
+ioff = ioff + 1
+CALL fodb_unregister_in_vector(ctx(kctxid,it)%addr(ioff))
+if (present(kset_v)) then
+  if (size(kset_v) > 0) then
+    inumvar = inumvar + 1
+    idxvar(inumvar) = 8 + ioff ! Index to CL_setvars, where '$kset_v' is situated
+    CALL fodb_register_in_vector(kset_v, size(kset_v), 1, ctx(kctxid,it)%addr(ioff))
+    zvalues(inumvar) = ctx(kctxid,it)%addr(ioff)
+  endif
+endif
+
+ioff = ioff + 1
+CALL fodb_unregister_in_vector(ctx(kctxid,it)%addr(ioff))
+if (present(ktslot_v)) then
+  if (size(ktslot_v) > 0) then
+    inumvar = inumvar + 1
+    idxvar(inumvar) = 8 + ioff ! Index to CL_setvars, where '$ktslot_v' is situated
+    CALL fodb_register_in_vector(ktslot_v, size(ktslot_v), 1, ctx(kctxid,it)%addr(ioff))
+    zvalues(inumvar) = ctx(kctxid,it)%addr(ioff)
+  endif
+endif
+
+ioff = ioff + 1
+CALL fodb_unregister_in_vector(ctx(kctxid,it)%addr(ioff))
+if (present(kobstype_v)) then
+  if (size(kobstype_v) > 0) then
+    inumvar = inumvar + 1
+    idxvar(inumvar) = 8 + ioff ! Index to CL_setvars, where '$kobstype_v' is situated
+    CALL fodb_register_in_vector(kobstype_v, size(kobstype_v), 1, ctx(kctxid,it)%addr(ioff))
+    zvalues(inumvar) = ctx(kctxid,it)%addr(ioff)
+  endif
+endif
+
+ioff = ioff + 1
+CALL fodb_unregister_in_vector(ctx(kctxid,it)%addr(ioff))
+if (present(kcodetype_v)) then
+  if (size(kcodetype_v) > 0) then
+    inumvar = inumvar + 1
+    idxvar(inumvar) = 8 + ioff ! Index to CL_setvars, where '$kcodetype_v' is situated
+    CALL fodb_register_in_vector(kcodetype_v, size(kcodetype_v), 1, ctx(kctxid,it)%addr(ioff))
+    zvalues(inumvar) = ctx(kctxid,it)%addr(ioff)
+  endif
+endif
+
+ioff = ioff + 1
+CALL fodb_unregister_in_vector(ctx(kctxid,it)%addr(ioff))
+if (present(ksensor_v)) then
+  if (size(ksensor_v) > 0) then
+    inumvar = inumvar + 1
+    idxvar(inumvar) = 8 + ioff ! Index to CL_setvars, where '$ksensor_v' is situated
+    CALL fodb_register_in_vector(ksensor_v, size(ksensor_v), 1, ctx(kctxid,it)%addr(ioff))
+    zvalues(inumvar) = ctx(kctxid,it)%addr(ioff)
+  endif
 endif
 
 

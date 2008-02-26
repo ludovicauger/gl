@@ -375,20 +375,15 @@ codb_fill_string_(const int *print_immediately,
   int blen = buf_len - DELIMLEN - 10;
   DRHOOK_START(codb_fill_string_);
   {
-    const unsigned long long int all_blanks = 0x2020202020202020ull;
     int j;
     register char *c;
-    union {
-      char s[sizeof(double)+1];
-      double d;
-      unsigned long long int llu;
-    } u;
-    u.d = *d;
-    if (u.llu == all_blanks) {
-      c = &u.s[sizeof(double)];
+    S2D_Union u;
+    u.dval = *d;
+    if (u.llu == S2D_all_blanks) {
+      c = &u.str[sizeof(double)];
     }
     else {
-      c = u.s;
+      c = u.str;
       for (j=0; j<sizeof(double); j++) {
 	if (!isprint(*c)) *c = '?';
 	c++;
@@ -397,8 +392,8 @@ codb_fill_string_(const int *print_immediately,
     *c = 0;
     *retcode = 
       (*print_immediately && fpcached)
-      ? fprintf(fpcached,fmt,DELIMPRT,blen," ",u.s)
-      : snprintf(buf,buf_len,fmt,DELIMPRT,blen," ",u.s);
+      ? fprintf(fpcached,fmt,DELIMPRT,blen," ",u.str)
+      : snprintf(buf,buf_len,fmt,DELIMPRT,blen," ",u.str);
   }
   DRHOOK_END(0);
 }

@@ -72,7 +72,7 @@ INTEGER (KIND=JPIM) :: KGRIB(JPACK)
 !
 INTEGER (KIND=JPIM) :: FILE, JCOUNT, KLENG, LENOUT
 INTEGER (KIND=JPIM) :: KLENP, KRET, KWORD
-INTEGER (KIND=JPIM) :: I,J,K,II,KPARAM
+INTEGER (KIND=JPIM) :: I,J,II,KPARAM
 
 ! 17 products should be read from one GRIB file
 INTEGER, PARAMETER :: NPARAM=17
@@ -207,7 +207,8 @@ USE bator_module
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
 
 ! For grib decoding (using rgb lib)
@@ -372,7 +373,9 @@ subset : do jscan=1,nbscan
   enddo
 
   kobs = kobs +1
-  CLSID(kobs) = "     0"//trim(csatid)  ! 71:MSG1 - 72:MSG2
+
+  CLSID(kobs)(1:6) = "     0"               ! 71:MSG1 - 72:MSG2
+  CLSID(kobs)(7:8) = trim(adjustl(csatid))  ! 71:MSG1 - 72:MSG2
 
   ZENT(kobs,NCIOTP) = 7               ! Observation type (SATEM)
   ZENT(kobs,NCIRFL) = 11111
@@ -446,7 +449,8 @@ SUBROUTINE bator_lgrib_sevb(kobs,kw)
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 INTEGER, PARAMETER :: nbfic = 17          ! Number of SEVIRI fields to extract
 
 CHARACTER(LEN=13) :: nomfic             ! input grib file name
@@ -621,7 +625,7 @@ INTEGER (KIND=JPIM) :: KGRIB(JPACK)
 !
 INTEGER (KIND=JPIM) :: FILE, JCOUNT, KLENG, LENOUT
 INTEGER (KIND=JPIM) :: KLENP, KRET, KWORD
-INTEGER (KIND=JPIM) :: I,J,K,II,KPARAM
+INTEGER (KIND=JPIM) :: I,J,II,KPARAM
 
 ! 17 products should be read from one GRIB file
 INTEGER, PARAMETER :: NPARAM=17

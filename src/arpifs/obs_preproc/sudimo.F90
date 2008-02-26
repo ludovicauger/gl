@@ -24,6 +24,7 @@ SUBROUTINE SUDIMO(KULOUT)
 !        D.Dent        : 99-05-06  allow re-ALLOCATE
 !        V. Casse      : 99-08     Cleaning
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        S.Saarinen    04-Sep-2007 NMXLEN from namelist NAMDIMO
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -32,7 +33,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARCMA   , ONLY :  JPMXOTP  ,JPMXOCT
 USE PARDIMO  , ONLY :       JPXSOBT  ,JPXVAR   ,JPXAREA
 USE YOMDIMO  , ONLY : NOBTOT   ,NOBSLN   ,NACTIM   ,NMXSOBT  ,NMXAREA  ,&
- & NMXSET   ,NMXLEN   ,NMXTCH   ,&
+ & NMXSET   ,NMXLEN   ,L_SPAN_KSETS_ACROSS_TSLOTS, NMXTCH, &
  & NOBTOV   ,NOBSCA   ,NOBNTV   ,&
  & NOBTOVG  ,NOBTOVBP ,NOBTOVMX ,&
  & NOBNTVBP, NOBNTVG  
@@ -41,19 +42,26 @@ USE YOMCT0   , ONLY :     LCANARI  ,LOBS     ,LSIMOB   ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCMA   , ONLY : NMXNVO   ,NMXVAR   ,NMXOTP   ,&
  & NMXOCT   ,NMXDCL   ,NODEPT   ,NRESUPD  
+USE YOMLUN   , ONLY : NULNAM
+USE YOMPLDSW , ONLY : LOPT_SCALAR
+USE YOMOML   , ONLY : OML_MAX_THREADS
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-INTEGER(KIND=JPIM) :: imxlen
 
+INTEGER(KIND=JPIM) :: imxlen, INUMT
 character(len=20) ::  CL_ENV
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+#include "namdimo.h"
 
 #include "obadat.intfb.h"
 #include "sucmad1.intfb.h"
 #include "sucmad2.intfb.h"
 #include "sucmoctp.intfb.h"
+#include "posnam.intfb.h"
+
 !*    ------------------------------------------------------------------
 !        1. Set up the dimensions of the obs cost-function tables, i.e.
 !           number of obs types,sub-ob types,variable types, areas.
@@ -136,11 +144,25 @@ ENDIF
 !        3.        Set up the arrays organising the obs sets
 !                  -----------------------------------------
 
+INUMT = OML_MAX_THREADS()
+
+IF (LOPT_SCALAR) THEN
+  NMXLEN = 60 ! 20
+  NMXLEN = ((NMXLEN+INUMT-1)/INUMT)*INUMT ! NMXLEN is now the modulo of no. of OpenMP-threads
+  L_SPAN_KSETS_ACROSS_TSLOTS = .TRUE.
+ELSE
+  NMXLEN = 511
+  L_SPAN_KSETS_ACROSS_TSLOTS = .TRUE.
+ENDIF
+
 IF (LSIMOB .OR. .NOT.LOBS) THEN
   NMXLEN = 1
   NMXSET = 1
 ELSE
-  NMXLEN = 511
+!-- Override from namelist 'NAMDIMO'
+  CALL POSNAM(NULNAM,'NAMDIMO')
+  READ(NULNAM,NAMDIMO)
+!-- Override from export NMXLEN=<value>
   imxlen=0
   call getenv('NMXLEN',CL_ENV)
   if (CL_ENV /= ' ') then
@@ -148,8 +170,11 @@ ELSE
     if (imxlen > 0) NMXLEN = imxlen
   endif
   9999 continue
-  write(KULOUT,*)'SUDIMO: imxlen, NMXLEN = ',&
-   & imxlen, NMXLEN  
+!-- Keep within a sane interval [1..8191]
+  NMXLEN = MIN(MAX(NMXLEN, 1), 8191)
+  WRITE(KULOUT,'(1X,A,I6,A,L3)') &
+       & 'SUDIMO: NMXLEN = ',NMXLEN,&
+       & ', L_SPAN_KSETS_ACROSS_TSLOTS = ',L_SPAN_KSETS_ACROSS_TSLOTS
   NMXSET = NOBTOT/NMXLEN + 80*NACTIM
 ENDIF
 

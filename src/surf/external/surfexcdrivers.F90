@@ -7,7 +7,7 @@ SUBROUTINE SURFEXCDRIVERS    ( &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
 ! input data, soil
- & , PTSAM1M, PWSAM1M &
+ & , PTSAM1M, PWSAM1M, KSOTY &
 ! input data, tiled
  & , PFRTI, PALBTI &
 ! updated data, tiled
@@ -51,6 +51,7 @@ USE SURFEXCDRIVERS_CTL_MOD
 !  REVISION HISTORY:
 !    M. Janiskova     27/06/2005 removed option for MASS vector functions
 !                                not use in corresponding TL/AD
+!    G. Balsamo       03/07/2005 Add soil type
 
 !  INTERFACE: 
 
@@ -63,6 +64,7 @@ USE SURFEXCDRIVERS_CTL_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
+!      KSOTY    :    SOIL TYPE                                        (1-6)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
@@ -161,6 +163,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
@@ -296,6 +299,10 @@ ENDIF
 
 IF(UBOUND(PWSAM1M,2) < KLEVS) THEN
   CALL ABORT_SURF('SURFEXCDRIVERS:: SECOND DIMENSION OF PWSAM1M TOO SHORT!')
+ENDIF
+
+IF(UBOUND(KSOTY,1) < KLON) THEN
+  CALL ABORT_SURF('SURFEXCDRIVERS:: FIRST DIMENSION OF KSOTY TOO SHORT!')
 ENDIF
 
 IF(UBOUND(PFRTI,1) < KLON) THEN
@@ -465,7 +472,7 @@ CALL SURFEXCDRIVERS_CTL( &
  & , PUMLEV, PVMLEV, PTMLEV, PQMLEV, PAPHMS, PGEOMLEV, PCPTGZLEV &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PTICE, PTSNOW &
  & , PWLMX &
- & , PTSAM1M, PWSAM1M &
+ & , PTSAM1M, PWSAM1M, KSOTY &
  & , PFRTI, PALBTI &
  & , PUSTRTI, PVSTRTI, PAHFSTI, PEVAPTI, PTSKTI &
  & , PZ0M, PZ0H &

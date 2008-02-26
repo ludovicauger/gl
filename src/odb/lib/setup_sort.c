@@ -6,14 +6,12 @@
 
 #ifdef RS6K
 static int prev_fun = 4;
-#else
-#ifdef VPP
-/* .. or any vector machine */
+#elif defined(VPP) || defined(NECSX)
+/* .. or any other vector machine */
 static int prev_fun = 0;
 #else
 /* scalar prozezzorz */
 static int prev_fun = 1;
-#endif
 #endif
 
 /* From IFSAUX */

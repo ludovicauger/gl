@@ -1,6 +1,11 @@
 /*
 // pbio.c
 */
+
+#ifdef PTHREADS
+#include <pthread.h>
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/types.h>
@@ -8,10 +13,6 @@
 #include <fcntl.h>
 #include <ctype.h>
 #include <unistd.h>
-
-#ifdef PTHREADS
-#include <pthread.h>
-#endif
 
 #ifdef FOPEN64
 #define OFF_T off64_t
@@ -322,10 +323,10 @@ char * namebuff, * modebuff;
 
     if( fileBuffer[n] == NULL ) {
       fileBuffer[n] = (char *) malloc(size);
-      if( setvbuf(CURRENT_FILE, fileBuffer[*unit], _IOFBF, size) ) {
-        perror("setvbuf failed");
-        *iret = -1;
-      }
+    }
+    if( setvbuf(CURRENT_FILE, fileBuffer[*unit], _IOFBF, size) ) {
+      perror("setvbuf failed");
+      *iret = -1;
     }
 
 #ifdef PTHREADS

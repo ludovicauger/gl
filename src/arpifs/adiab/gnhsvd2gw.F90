@@ -5,7 +5,6 @@ SUBROUTINE GNHSVD2GW( &
  & PGW &
  & )
 
-#ifdef DOC
 ! GNHSVD2GW - Conversion svd ---> gw
 
 ! Purpose
@@ -47,12 +46,11 @@ SUBROUTINE GNHSVD2GW( &
 !   03-Jun-2004 J. Masek   NH cleaning (NPDVAR, NVDVAR)
 !   25-Jan-2005 K. Yessad  Cleanings, more modularisation.
 !------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! -----------------------------------------------------------------------------
@@ -140,7 +138,7 @@ CALL GPGW( &
  & )
 
 ! save full level or half level "gw" according to "lvertfe"
-IF (LVERTFE) THEN
+IF (LVERTFE.AND.LVFE_GW) THEN
   PGW(KST:KEND,1:NFLEVG)=ZGWF(KST:KEND,1:NFLEVG)
 ELSE
   PGW(KST:KEND,0:NFLEVG)=ZGWH(KST:KEND,0:NFLEVG)

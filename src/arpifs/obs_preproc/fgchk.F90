@@ -50,6 +50,8 @@ SUBROUTINE FGCHK(KOBS,KBODY,KGRP)
 !     22-08-06 S Healy Modify the fg error for GPSRO.  
 !     R. El Khatib & NEC 01-Aug-2006 Optimization (initialize a saved ZFGERR
 !       only at first call)
+!     16-08-07 V. Guidard - Add IASI (after A Collard)
+!     09-10-07 T. Montmerle - BgQC for Doppler winds
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,12 +67,13 @@ USE YOMNMEV  , ONLY : ND1EVENT
 USE YOMCOSJO , ONLY : RBGQC    ,RBGQC_RAD1C,NVAR_T,NVAR_Z    ,&
  & NVAR_PS  ,NVAR_DZ  ,NVAR_Q   ,NVAR_H   ,&
  & NVAR_RAD ,NVAR_PWC ,NVAR_TO3, NVAR_APD, NVAR_RO, NVAR_AOD, NVAR_LRA, NVAR_GRG, &
- & NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA, NVAR_RFL, NVAR_DOW
+ & NVAR_GHG,NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA, NVAR_RFL, NVAR_DOW, &
+ & NVAR_HLS, NHLSFGOPT, ZHLSFGOPT
 USE YOMDB
 USE YOMDIMO  , ONLY : NMXTCH
 USE YOMTVRAD , ONLY : MXSENSOR,MSENSOR_HIRS,MSENSOR_AMSUA,MSENSOR_AMSUB, &
                     & MSENSOR_MSG,MSENSOR_MSG_HR,MSENSOR_METEOSAT,MSENSOR_AIRS,&
-                    & MSENSOR_MHS
+                    & MSENSOR_MHS,MSENSOR_IASI
 USE YOM_YGFL , ONLY : JPGRG
 
 !     -------------------------------------------------------------------------
@@ -93,6 +96,7 @@ REAL(KIND=JPRB) :: Z, ZDEP, ZFAC, ZFG, ZFGE, ZFOE, ZLEFT, &
 REAL(KIND=JPRB),ALLOCATABLE,SAVE :: ZFGERR(:,:)
 LOGICAL :: LLFGERR_EMPTY=.TRUE.
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZFOELIM
 
 !     -------------------------------------------------------------------------
 
@@ -136,6 +140,7 @@ IF(ICDTYP == NGTHRB .AND..NOT.LECMWF) THEN
   ZFGERR(MSENSOR_AIRS,257:1500)   =1.0_JPRB
   ZFGERR(MSENSOR_AIRS,1501:1852)  =1.2_JPRB
   ZFGERR(MSENSOR_AIRS,1853:NMXTCH)=0.9_JPRB
+  ZFGERR(MSENSOR_IASI,1:NMXTCH) = 1.0_JPRB
   ZFGERR(MSENSOR_METEOSAT,1:2)=(/2.0_JPRB,1.0_JPRB /)
   ZFGERR(MSENSOR_MSG_HR,1:8)=(/0.25_JPRB,1.05_JPRB,1.05_JPRB,0.25_JPRB, &
                          &     0.25_JPRB,0.25_JPRB,0.25_JPRB,0.25_JPRB /)
@@ -174,6 +179,8 @@ ZFG  = Z - ZDEP                     ! FIRST GUESS VALUE
 IVCO = ROBODY(KBODY,MDBVCO)         ! VERTICAL COORDINATE TYPE
 ZPPP = ROBODY(KBODY,MDBPPP)         ! VERTICAL COORDINATE
 
+IF (ISENSOR == MSENSOR_IASI) ZFOE = 5.0_JPRB
+
 IF(ICDTYP == NGTHRB .AND. .NOT. LECMWF ) THEN
   IF(ZFGERR(ISENSOR,NINT(ZPPP)) /= RMDI) THEN
     ZFGE = ZFGERR(ISENSOR,NINT(ZPPP))
@@ -207,14 +214,22 @@ IF(ICMVNM == NVNUMB(74)) THEN
    ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
-!           2.2.8   FOR GRG variables set fg-error = MAX(5.0*obs-error,0.00015)
+!           2.2.8   FOR GRG variables set fg-error = 0.2*fgvalue
 DO JGRG=1,JPGRG
   IF(ICMVNM == NVNUMB(79+JGRG)) THEN
-   ZFGE = MAX(0.00015_JPRB,5.0_JPRB*ZFOE)   ! FIRST GUESS ERROR
+    ZFGE = 0.2_JPRB*ZFG            ! FIRST GUESS ERROR
 !    ZFGE = 2.0_JPRB*ZFOE            ! FIRST GUESS ERROR
     ROBODY(KBODY,MDBFGE) = ZFGE
   ENDIF
 ENDDO
+
+!           2.2.8   For reo3 GHG set fg-error = 0.50*ZFG
+IF(ICMVNM == NVNUMB(91)) THEN
+  ZFGE = 0.02_JPRB*ZFG            ! CO2 FIRST GUESS ERROR
+ENDIF
+IF(ICMVNM == NVNUMB(92)) THEN
+  ZFGE = 0.10_JPRB*ZFG            ! CH4 FIRST GUESS ERROR
+ENDIF
 
 !           2.2.9   For aerosol optical depth set fg-error = 2.0*obs-error
 IF(ICMVNM == NVNUMB(78)) THEN
@@ -222,8 +237,35 @@ IF(ICMVNM == NVNUMB(78)) THEN
   ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
 
-!           2.2.10  DOPPLER WIND
-IF(ICMVNM == NVNUMB(91)) THEN
+!           2.2.10   FOR HLoS, adjust obs error (ZFOE) via options
+IF(ICMVNM == NVNUMB(77)) THEN
+
+  ZFOELIM = ZFOE                    ! Max limit on OBS ERROR 
+
+!              2.2.10.1   Option 1 (default)
+  IF(NHLSFGOPT == 1) THEN
+!
+!    Default leaves ZFOEMAX unchanged
+!
+!              2.2.10.2   Option 2 (fixed value)
+  ELSEIF(NHLSFGOPT == 2) THEN
+     ZFOELIM = ZHLSFGOPT            ! Max limit on OBS ERROR 
+
+!              2.2.10.3   Option 3 (fixed multiple of fg-error)
+  ELSEIF(NHLSFGOPT == 3) THEN
+     ZFOELIM = ZHLSFGOPT * ZFGE     ! Max limit on OBS ERROR 
+
+!              2.2.10.4  Unknown option
+  ELSE
+    WRITE(NULOUT,'('' IN FGCHK: USING DEFAULT (1) SINCE NO LOS DEFINITION FOR '',I2)') NHLSFGOPT
+  ENDIF
+
+  ZFOE = MIN( ZFOE, ZFOELIM )       ! Max limit on OBS ERROR 
+ENDIF
+!*
+
+!           2.2.11  DOPPLER WIND
+IF(ICMVNM == NVNUMB(93)) THEN
    ZFGE = 3.0_JPRB
    ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
@@ -234,7 +276,7 @@ ENDIF
 IF(ZDEP == RMDI .OR.ZFOE == RMDI .OR.ZFGE == RMDI) GOTO 4
 
 !           2.5   CHECK THAT DIAGNOSED SIGMAB IS NOT TOO SMALL COMPARED TO SIGMAO
-IF((ZFGE < (0.10_JPRB*ZFOE)).AND..NOT.LECMWF.AND.(ICMVNM /= NVNUMB(91))) THEN
+IF((ZFGE < (0.10_JPRB*ZFOE)).AND..NOT.LECMWF.AND.(ICMVNM /= NVNUMB(93))) THEN
   ZFGE = 0.10_JPRB*ZFOE
   ROBODY(KBODY,MDBFGE) = ZFGE
 ENDIF
@@ -349,18 +391,28 @@ FLAG_LOOP: DO JFLAG = 1, 3
   ELSEIF(ICMVNM == NVNUMB(88)) THEN
     IVAR=NVAR_ODA
 
-!              3.2.23 REFLECTIVITY RADAR
+!              3.2.23   GHG1: CO2   
+  ELSEIF(ICMVNM == NVNUMB(91)) THEN
+    IVAR=NVAR_GHG(1)
+
+!              3.2.24   GHG2: CH4   
+  ELSEIF(ICMVNM == NVNUMB(92)) THEN
+    IVAR=NVAR_GHG(2)
+
+!              3.2.25  HLoS (LINE-OF-SIGHT) WIND COMPONENT
+  ELSEIF(ICMVNM == NVNUMB(77)) THEN
+    IVAR=NVAR_HLS
+
+!              3.2.26 REFLECTIVITY RADAR
   ELSEIF(ICMVNM == NVNUMB(74)) THEN
     IVAR=NVAR_RFL
 
-!              3.2.24 DOPPLER WIND
-  ELSEIF(ICMVNM == NVNUMB(91)) THEN
+!              3.2.27 DOPPLER WIND
+  ELSEIF(ICMVNM == NVNUMB(93)) THEN
     IVAR=NVAR_DOW
-      ! ZFAC = 36.0_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))   !  6 m/s
-        ZFAC = 225.0_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  ! 15 m/s
+    ZFAC = 400.0_JPRB/(ZRIGHT*RBGQC(IVAR,IOBTYP,JFLAG))  ! 20 m/s
 
-
-!              3.2.25  VARIABLE MISSING FROM F.G. TEST
+!              3.2.28  VARIABLE MISSING FROM F.G. TEST
 
   ELSE
     WRITE(NULOUT,'('' IN FGCHK: NO FG. DEFINITION FOR '',I2)') ICMVNM

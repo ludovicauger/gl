@@ -41,6 +41,7 @@ subroutine suhlconst(kulout,mype)
 !     Modifications.
 !     --------------
 !     HIRLAM version : September 2006 
+!     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 
 use parkind1  ,only : jpim    ,jprb
 
@@ -62,7 +63,7 @@ use yhloption   , only : hlprt
 implicit none
 
 integer(kind=jpim),intent(in)    :: kulout
-integer           ,intent(in)    :: mype
+integer(kind=jpim),intent(in)    :: mype
 
 real(kind=jprb) :: zhook_handle
 

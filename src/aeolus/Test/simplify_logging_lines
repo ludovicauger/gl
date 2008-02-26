@@ -1,0 +1,14 @@
+#!/bin/csh
+
+# a little script to automatically cut the date-time, PID and hostname
+# fields from the logging lines produced by the ThinLayer logging
+# routine, to allow doing a diff to compare test results
+#
+
+set PATTERN = "....-..-..T..:..:..\....... .* L2BP ..\... \[..........\]: "
+set RESULT  = "xxxx-xx-xxTxx:xx:xx\.xxxxxx nohost L2BP vv\.vv \[xxxxxxxxxx\]: "
+
+echo "simplify command: cat $1 | sed -e s/${PATTERN}/${RESULT}/g > $2"
+cat $1 | sed -e "s/${PATTERN}/${RESULT}/g" > $2
+
+

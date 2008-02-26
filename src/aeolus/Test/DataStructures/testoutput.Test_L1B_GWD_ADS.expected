@@ -1,0 +1,51 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing L1B_GWD_ADS
+ initialising
+ printing datastructure: 
+ GWD_ADS%...
+ ...%start_of_obs_datetime: [missing]                  
+ ...%Mie_ground_corr_velocity        = [missing]    
+ ...%Rayleigh_ground_corr_velocity   = [missing]    
+ ...%updated_Mie_ground_corr_vel     =   F
+ ...%updated_Rayleigh_grnd_corr_vel  =   F
+ ...%Mie_avg_grnd_wind_bin_alt       = [missing]    
+ ...%Rayleigh_avg_grnd_wind_bin_alt  = [missing]    
+ ...%Mie_avg_grnd_wind_bin_thick     = [missing]    
+ ...%Rayleigh_avg_grnd_wnd_bin_thick = [missing]    
+ GWD_ADS%Validation_Criteria%...
+ ...%min_n_Mie_grnd_echo_meas_bins   = [missing]    
+ ...%min_n_Rayl_grnd_echo_meas_bins  = [missing]    
+ ...%nr_of_Mie_ground_bins           = [missing]    
+ ...%nr_of_Rayleigh_ground_bins      = [missing]    
+==> size(GWD_ADS%Meas_GWD) = 67 [printing first and last one]
+ GWD_ADS%Meas_GWD(01)%...
+ ...%Mie_grnd_wind_detected          =   F
+ ...%Mie_grnd_bin_number             = [missing]    
+ ...%Mie_grnd_bin_thick_ab_DEM       = [missing]    
+ ...%Rayleigh_grnd_wind_detected     =   F
+ ...%Rayleigh_grnd_bin_number        = [missing]    
+ ...%Rayleigh_grnd_bin_thick_ab_DEM  = [missing]    
+ GWD_ADS%Meas_GWD(67)%...
+ ...%Mie_grnd_wind_detected          =   F
+ ...%Mie_grnd_bin_number             = [missing]    
+ ...%Mie_grnd_bin_thick_ab_DEM       = [missing]    
+ ...%Rayleigh_grnd_wind_detected     =   F
+ ...%Rayleigh_grnd_bin_number        = [missing]    
+ ...%Rayleigh_grnd_bin_thick_ab_DEM  = [missing]    
+ GWD_ADS%... (continued)
+ ...%Mie_grnd_corr_wght_factor       = [missing]    
+ ...%Rayleigh_grnd_corr_wght_factor  = [missing]    
+ ...%Mie_ch_tot_zero_wind_corr       = [missing]    
+ ...%Rayl_ch_tot_zero_wind_corr      = [missing]    
+ ...%HBE_Mie_grnd_corr_vel           = [missing]    
+ ...%HBE_Rayl_grnd_corr_vel          = [missing]    
+ deleting
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

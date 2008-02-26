@@ -13,6 +13,8 @@
 #include <stdlib.h>
 #include <signal.h>
 #include <stdarg.h>
+#include <sys/types.h>
+#include <sys/stat.h>
 
 int ec_is_little_endian()
 {
@@ -42,20 +44,25 @@ int ec_is_little_endian_() { return ec_is_little_endian(); }
 
 /* A routine to be called at the very end in case MPI wasn't finalized */
 /* Registered *only* by MPL_INIT */
+/* Disable this feature via : export EC_MPI_ATEXIT=0 */
 
 void ec_mpi_atexit_(void)
 {
+  char *env = getenv("EC_MPI_ATEXIT");
+  int do_it = env ? atoi(env) : 1;
   static int callnum = 0;
   ++callnum;
-  if (callnum == 1) {
-    /* register */
-    atexit(ec_mpi_atexit_);
-  }
-  else if (callnum == 2) {
-    /* action : finish MPI via F90 cmpl_end (in cmpl_binding.F90) */
-    extern void cmpl_end_(int *);
-    int ierr = 0;
-    cmpl_end_(&ierr);
+  if (do_it) {
+    if (callnum == 1) {
+      /* register */
+      atexit(ec_mpi_atexit_);
+    }
+    else if (callnum == 2) {
+      /* action : finish MPI via F90 cmpl_end (in cmpl_binding.F90) */
+      extern void cmpl_end_(int *);
+      int ierr = 0;
+      cmpl_end_(&ierr);
+    }
   }
 }
 
@@ -64,10 +71,33 @@ void ec_mpi_atexit(void)
   ec_mpi_atexit_();
 }
 
+void ec_set_umask_(void)
+{
+  char *env = getenv("EC_SET_UMASK");
+  if (env) {
+    int newmask;
+    int n = sscanf(env,"%o",&newmask);
+    if (n == 1) {
+      int oldmask = umask(newmask);
+      fprintf(stderr,
+	      "*** EC_SET_UMASK : new/old = %o/%o (oct), %d/%d (dec), %x/%x (hex)\n",
+	      newmask,oldmask,
+	      newmask,oldmask,
+	      newmask,oldmask);
+    } /* if (n == 1) */
+  } /* if (env) */
+}
+
+
 /* CALL ec_raise(6) == CALL abort() */
 
 void ec_raise_(const int *sig) { raise(*sig); }
 void ec_raise(const int *sig) { ec_raise_(sig); }
+
+/* CALL ec_exit(iexit_code) */
+
+void ec_exit_(const int *exit_code) { exit(exit_code ? *exit_code : 0); }
+void ec_exit(const int *exit_code) { ec_exit_(exit_code); }
 
 /* snprintf replacement for VPP/VPP5000's */
 

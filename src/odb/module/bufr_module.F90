@@ -9,20 +9,20 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     REAL(KIND=JPRB)   , parameter      :: rvind=1.7E38_JPRB
     INTEGER(KIND=JPIM), parameter      :: nvind=2147483647
 
-    INTEGER(KIND=JPIM), parameter :: jsup =        9
-    INTEGER(KIND=JPIM), parameter :: jsec0=        3
-    INTEGER(KIND=JPIM), parameter :: jsec1=       40
-    INTEGER(KIND=JPIM), parameter :: jsec2=       64
-    INTEGER(KIND=JPIM), parameter :: jsec3=        4
-    INTEGER(KIND=JPIM), parameter :: jsec4=        2
-    INTEGER(KIND=JPIM), parameter :: jelem=   800000
-    INTEGER(KIND=JPIM), parameter :: jbufl=   512000
-    INTEGER(KIND=JPIM), parameter :: jbpw =       32
-    INTEGER(KIND=JPIM), parameter :: jwork=  6656000
-    INTEGER(KIND=JPIM), parameter :: jkey=        46
-    INTEGER(KIND=JPIM), parameter :: jbyte=   800000
-    INTEGER(KIND=JPIM), parameter :: kelem=   800000
-    INTEGER(KIND=JPIM), parameter :: kvals=  6656000
+    INTEGER(KIND=JPIM), parameter :: jsup =   9
+    INTEGER(KIND=JPIM), parameter :: jsec0=   3
+    INTEGER(KIND=JPIM), parameter :: jsec1=  40
+    INTEGER(KIND=JPIM), parameter :: jsec2=  64
+    INTEGER(KIND=JPIM), parameter :: jsec3=   4
+    INTEGER(KIND=JPIM), parameter :: jsec4=   2
+    INTEGER(KIND=JPIM), parameter :: jelem=160000
+    INTEGER(KIND=JPIM), parameter :: jbufl=5000000
+    INTEGER(KIND=JPIM), parameter :: jbpw =  32
+    INTEGER(KIND=JPIM), parameter :: jwork=4096000
+    INTEGER(KIND=JPIM), parameter :: jkey=46
+    INTEGER(KIND=JPIM), parameter :: jbyte=2400000
+    INTEGER(KIND=JPIM), parameter :: kelem=160000
+    INTEGER(KIND=JPIM), parameter :: kvals=4096000
 
     INTEGER(KIND=JPIM), dimension(jbufl) :: kbuff, kbufr
     INTEGER(KIND=JPIM), dimension(jsup)  :: ksup
@@ -32,8 +32,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), dimension(jsec3) :: ksec3
     INTEGER(KIND=JPIM), dimension(jsec4) :: ksec4
     INTEGER(KIND=JPIM), dimension(jkey)  :: key
-    REAL(KIND=JPRB),    dimension(jwork) :: vals
-    REAL(KIND=JPRB),    dimension(kvals) :: values
+    REAL(KIND=JPRB),    dimension(kvals) :: values, vals
     INTEGER(KIND=JPIM), dimension(kelem) :: ktdlst
     INTEGER(KIND=JPIM), dimension(kelem) :: ktdexp
     INTEGER(KIND=JPIM), dimension(kelem) :: kdata
@@ -44,7 +43,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM)                   :: ktdexl
     INTEGER(KIND=JPIM)                   :: kapp
     INTEGER(KIND=JPIM)                   :: klen
-    INTEGER(KIND=JPIM), dimension(jwork) :: kboxr
+    INTEGER(KIND=JPIM), dimension(kvals) :: kboxr
     INTEGER(KIND=JPIM), dimension(kelem) :: krq
     INTEGER(KIND=JPIM), dimension(kelem) :: kreq
     INTEGER(KIND=JPIM)                   :: krql

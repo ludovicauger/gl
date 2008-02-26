@@ -31,15 +31,17 @@ SUBROUTINE FLGDMX(KOBS,KMXVAL,KFLAGS)
 !**   MODIFICATIONS
 !     -------------
 !        H. Jarvinen 12 Dec 1996 : A modified subroutine call
+!        F. Taillefer   Oct 2007 : possible different use of this BL flag between MF and ECMWF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCMBDY , ONLY : NCMAFFBP ,NCMAFFOC ,NCMAGFBP ,NCMAGFOC ,&
  & NCMADFBP ,NCMADFOC ,NCMAVFBP ,NCMAVFOC ,&
  & NCMABFBP ,NCMABFOC  
 USE YOMLUN   , ONLY : NULERR
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMSCREE , ONLY : NDFLMX   ,NDFLMN
 USE YOMDB
 
@@ -97,11 +99,13 @@ KFLAGS(4) = IBITS(ICMFLG, NCMAVFBP, NCMAVFOC)
 !*          2.5   BLACKLIST FLAG
 
 KFLAGS(5) = IBITS(ICMFLG, NCMABFBP, NCMABFOC)
-KFLAGS(5) = 0
+! this flag is really used as blacklist flag by CANARI
+IF (.NOT.LECMWF) KFLAGS(5) = 0
 
 !*          2.6   MAXIMUM FLAG VALUE
 
 !KMXVAL = MAXVAL(KFLAGS)
+IF(.NOT.LECMWF) KFLAGS(5) = 0
 KMXVAL = MAX(KFLAGS(1),KFLAGS(2),KFLAGS(3),KFLAGS(4),KFLAGS(5))
 
 !*          2.7   SOMETHING IS NOT QUITE RIGHT

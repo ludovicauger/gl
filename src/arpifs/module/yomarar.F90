@@ -49,7 +49,6 @@ INTEGER(KIND=JPIM) :: MFRTHDS     !pointer on IR downward surface flux
 INTEGER(KIND=JPIM) :: MUM         !pointer on U surface wind
 INTEGER(KIND=JPIM) :: MVM         !pointer on V surface wind
 INTEGER(KIND=JPIM) :: MTM         !pointer on T at first model layer
-INTEGER(KIND=JPIM) :: MQVM        !pointer on QV at first model layer
 INTEGER(KIND=JPIM) :: MPABSM      !pointer on Pressure at first model layer
 INTEGER(KIND=JPIM) :: MPSURF      !pointer on surface pressure
 INTEGER(KIND=JPIM) :: MZZ         !pointer on height of first model layer

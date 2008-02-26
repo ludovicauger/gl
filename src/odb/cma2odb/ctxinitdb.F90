@@ -89,6 +89,7 @@ if (.not.allocated(ctx)) then
       ctx(idctx,it)%poolno       = -1
       ctx(idctx,it)%replicate_PE =  0
       ctx(idctx,it)%numview      =  0
+      ctx(idctx,it)%addr         =  0
       nullify(ctx(idctx,it)%view)
     enddo
   enddo
@@ -1202,7 +1203,7 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 else if (cdretr == 'HRETR') then
 
   if (LLdbifs) then
-    CALL next_context(cdretr, version=kversion, nviews=8) ! *** Note: kversion means NUPTRA
+    CALL next_context(cdretr, version=kversion, nviews=9) ! *** Note: kversion means NUPTRA
     do it=1,inumt
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
@@ -1233,6 +1234,9 @@ else if (cdretr == 'HRETR') then
       ctx(idctx,it)%view(7)%ncase = JPCASE_SATHDR
       ctx(idctx,it)%view(8)%name = 'satbody_radar'
       ctx(idctx,it)%view(8)%ncase = JPCASE_SATBODY
+
+      ctx(idctx,it)%view(9)%name = 'sathdr_screen_aeolus_hdr'
+      ctx(idctx,it)%view(9)%ncase = JPCASE_SATHDR
 
     enddo ! do it=1,inumt
   endif

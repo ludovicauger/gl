@@ -23,11 +23,11 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #                  [-S]                      : do *not* suggest default SQL-file (default = suggest)
 #                  [-R]                      : set ODB_VIEWER_RAD2DEG=0 regardless of database name
 #                  [-T]                      : set ODB tracing on
-#                  [-I]                      : do *NOT* plot immediately (i.e. do not use plotobs.x -s option)
+#                  [-I]                      : do *NOT* plot immediately (i.e. do not use plotobs.x with -s option)
 #                  [-N]                      : turn ODB_REPORTER off i.e. no report-files (maybe only plots)
 #                  [-C color_map_file]       : supply marker colors via ODB_VIEWER_COLOR_MAP_FILE
-#                  [-A plot_area]            : plotting area; default = -90,-180,90,180
-#                  [-P projection]           : default = CYLINDRICAL (other: AITOFF & POLAR_STEREOGRAPHIC)
+#                  [-A plot_area]            : plotting area; default = -90,-180,90,180[,map_scale=50e6]
+#                  [-P projection]           : default = CYLINDRICAL (other: AITOFF, POLAR[_STEREOGRAPHIC], MERCATOR, LAMBERT)
 #                  [-O other_options]        : Passes on additional options for the plotobs.x
 #                  [-q 'select_data_query']  : Supply your data query straight here!
 #                  [-b]                      : Report-file is written in binary format
@@ -40,6 +40,10 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #                  [-h]                      : Print help/usage and abort
 #                  [-H dr_hook_opt]          : Enable Dr.Hook profiler and export DR_HOOK_OPT with dr_hook_opt
 #                  [-V virtual_poolmap_file] : Supply user pool-mapping
+#                  [-F]                      : Do *NOT* use the new, Fast odbsql and revert to slow compilations
+#                  [-B]                      : Turn blurps off (progress bar off); implied -B with -e pipe or -e batch
+#                  [-Z]                      : Do *NOT* produce gzip'ped plotfile's (default is to produce, unless -F is used)
+#                  [-w]                      : Produce wind-arrow plot
 #                  [database_name]           : If not given, try to figure out from *.dd file in the current dir
 #
 #end
@@ -48,7 +52,7 @@ export SHELL=/bin/ksh
 
 test_arch=$(test_arch 2>/dev/null || echo "unknown")
 
-FLAGS=aA:bcC:dD:e:f:hH:i:IkNn:Mo:O:p:P:q:rRs:St:Tv:V:x:y:015
+FLAGS=aA:bBcC:dD:e:f:FhH:i:IkNn:Mo:O:p:P:q:rRs:St:Tv:V:wx:y:Z015
 
 cmd=$(\cd $(dirname $0); echo $(pwd))/$(basename $0)
 
@@ -85,10 +89,25 @@ query=""
 query_given=0
 drhookopt=""
 poolmap="/dev/null"
+fast=1
+fastopt=""
+gz=".gz"
+gzopt=""
+bar_onoff="-b"
+warrow=""
 
 tty -s || {
   export ODB_EDITOR=pipe
+  export ODB_VIEWER_INFORM_PROGRESS=0
+  bar_onoff="-B"
 }
+
+#-- Disable progress bar ? Set the following to 0
+if [[ "$test_arch" = @(nectx) ]] ; then
+  export ODB_EDITOR=pipe
+  export ODB_VIEWER_INFORM_PROGRESS=0
+  bar_onoff="-B"
+fi
 
 export FIRST_TIME=${FIRST_TIME:=1}
 
@@ -99,12 +118,14 @@ do
   a)    append=1;;
   A)    plot_area="$OPTARG";;
   b)    binary=1;;
+  B)    bar_onoff="-B"; export ODB_VIEWER_INFORM_PROGRESS=0;;
   c)    clean=1;;
   C)    export ODB_VIEWER_COLOR_MAP_FILE="$OPTARG";;
   d)    dcagen=1;;
   D)	debugger=$OPTARG;;
   e)	export ODB_EDITOR="$OPTARG";;
   f)	layout="$OPTARG";;
+  F)	fast=0; fastopt="-F"; gz=""; gzopt="-Z";;
   h)    abort=yes; break;;
   H)    drhookopt="$OPTARG";;
   i)	dbdir="$OPTARG";;
@@ -115,9 +136,6 @@ do
   M)    export ODB_PLOTTER=0;;
   o)	outdir="$OPTARG";;
   O)    plot_opt="$plot_opt $OPTARG";;
-#  p)    poolmask="$poolmask $(echo "$OPTARG" |\
-#                  perl -pe 's/(\S+)\s*/$1\n/g;' |\
-#                  perl -ne 'if (/(\d+)[:-](\d+)/) {for ($1..$2) {print "$_ ";}} else {print;}')";;
   p)    poolmask="$poolmask $OPTARG";;
   P)    plot_proj=$(echo $OPTARG | perl -pe 'tr/a-z/A-Z/');;
   q)    suggest=0; query_given=1; query="$OPTARG";;
@@ -129,8 +147,10 @@ do
   T)    trace=1; trace_arg="-T";;
   v)	viewname="$OPTARG";;
   V)    poolmap="$OPTARG";;
+  w)    warrow="w";;
   x)	export ODB_XY_COL_X="$OPTARG";;
   y)	export ODB_XY_COL_Y="$OPTARG";;
+  Z)	gz=""; gzopt="-Z";;
   0)    export ODB_REPORTER=stderr;;
   1)    export ODB_REPORTER=stdout;;
   5)    io_method=-1;; # Setting this to a <=0 value will ensure I/O-method 5 will NOT be used
@@ -146,11 +166,26 @@ if [[ "$ODB_EDITOR" = "batch" ]] ; then
   export ODB_EDITOR=pipe
 fi
 
-if [[ "$ODB_EDITOR" != "pipe" ]] ; then
+if [[ X"${ODB_EDITOR:-}" != Xpipe ]] ; then
   odb_banner odbviewer 2>/dev/null || :
   echo "ODB_VERSION=$ODB_VERSION"
   echo "ODB_SYSPATH=$ODB_SYSPATH"
   echo "ODB_BINPATH=$ODB_BINPATH"
+  [[ "$ODB_FEBINPATH" = "$ODB_BINPATH" ]] || echo "ODB_FEBINPATH=$ODB_FEBINPATH"
+  [[ "$ODB_BEBINPATH" = "$ODB_BINPATH" ]] || echo "ODB_BEBINPATH=$ODB_BEBINPATH"
+else
+  bar_onoff="-B"
+  export ODB_VIEWER_INFORM_PROGRESS=0
+  plot_immed=0
+  # Avoid "pop-ups" of report window in batch/pipe-mode
+  export DISPLAY=nodisplay:0
+  unset DISPLAY
+fi
+
+if [[ "$bar_onoff" = "-B" ]] ; then
+  bar_onoff_opt="-B"
+else
+  bar_onoff_opt=""
 fi
 
 shift $(expr $OPTIND - 1)
@@ -214,6 +249,12 @@ else
   iom=1
 fi
 
+#-- Make sure the .odbprune_done file exists; if not, generate it (this should be very quick)
+
+if [[ ! -f $dbdir/.odbprune_done ]] ; then
+  odbprune -i $dbdir >/dev/null 2>&1 || :
+fi
+
 #-- remove possible file (not dir) $dbdir/dca, and if not successful then possible *empty* $dbdir/dca dir
 \rm $dbdir/dca 2>/dev/null || rmdir $dbdir/dca 2>/dev/null || :
 
@@ -257,21 +298,23 @@ rm -f $errfile
 if [[ ! -f lib$dbname.a ]] || \
    [[ ! -f $dbname.ddl_ ]] || \
    [[ ! -f ${dbname}.h  ]] || \
-   [[ $ODB_BINPATH/odb98.x -nt $dbname.ddl_ ]] || \
+   [[ $ODB_FEBINPATH/odb98.x -nt $dbname.ddl_ ]] || \
    [[ $dbname.ddl -nt $dbname.ddl_ ]] ; then
   if [[ ! -f $dbname.ddl ]] && [[ "$layout" != "$dbname.ddl" ]] ; then
     cp -p $layout $dbname.ddl
     chmod u+w $dbname.ddl
   fi
+  if [[ $fast -eq 0 ]] ; then
 #  odbcomp $dbname.ddl || exit 1
-  if [[ "$ODB_EDITOR" = "pipe" ]] || [[ "$viewname" = "" ]] ; then
-    subproc=""
-  else
-    subproc="&"
-  fi
-  eval "newodb -z $dbname || touch $errfile $subproc"
-  if [[ "$ODB_EDITOR" = "pipe" ]] || [[ "$viewname" = "" ]] ; then
-    [[ ! -f $errfile ]] || exit 1
+    if [[ "$ODB_EDITOR" = "pipe" ]] || [[ "$viewname" = "" ]] ; then
+      subproc=""
+    else
+      subproc="&"
+    fi
+    eval "newodb $dbname || touch $errfile $subproc"
+    if [[ "$ODB_EDITOR" = "pipe" ]] || [[ "$viewname" = "" ]] ; then
+      [[ ! -f $errfile ]] || exit 1
+    fi
   fi
   f_layout="-f $dbname.ddl"
   compiled=true
@@ -355,7 +398,7 @@ else
     export MPI_BUFS_PER_PROC=256
     export MPL_MBX_SIZE=$(((MPI_BUFS_PER_PROC+16)*16*1024))
     export MPI_NAP=yes
-  elif [[ "$test_arch" = @(linux|aix|solaris|cygwin|necsx) ]] ; then
+  elif [[ "$test_arch" = @(linux|aix|solaris|cygwin|nec*|cray_*) ]] ; then
     Exe=$outdir/user_viewer.x
     if [[ $NPES -gt 1 ]] ; then
       export MPL_MBX_SIZE=64000000
@@ -373,15 +416,17 @@ else
 #      cat $MP_HOSTFILE
     fi
     obj=Viewer.o
-    if [[ ! -f $obj ]] || [[ $ODB_LIBPATH/libodbmain.a -nt $obj ]] ; then
-      ar xv $ODB_LIBPATH/libodbmain.a $obj || {
-        obj=viewer.o
-        ar xv $ODB_LIBPATH/libodbmain.a $obj || {
-          echo "***Error: Unable to extract viewer's main object from $ODB_LIBPATH/libodbmain.a"
-	  wait
-          exit 1
+    if [[ $fast -eq 0 ]] ; then
+      if [[ ! -f $obj ]] || [[ $ODB_LIBPATH/libodbmain.a -nt $obj ]] ; then
+        $ODB_AR xv $ODB_LIBPATH/libodbmain.a $obj || {
+          obj=viewer.o
+          $ODB_AR xv $ODB_LIBPATH/libodbmain.a $obj || {
+            echo "***Error: Unable to extract viewer's main object from $ODB_LIBPATH/libodbmain.a"
+	    wait
+            exit 1
+          }
         }
-      }
+      fi
     fi
 #    if [[ $NPES -eq 1 ]] ; then
 #      ODB_F90=$(echo $ODB_F90 | sed 's/mpxlf/xlf/')
@@ -421,7 +466,7 @@ else
             pwd; ls -ltr *.sql
           elif [[ "$first" = '!' ]] ; then
             viewname=$(echo "$viewname" | cut -c2-)
-            [[ "$viewname" = "" ]] || eval $viewname
+            [[ "$viewname" = "" ]] || eval "echo $viewname"
           elif [[ "$first" = "\$" ]] || [[ "$eqs" = "=" ]] ; then
             echo "$viewname" >> __input__
           else
@@ -458,17 +503,25 @@ CREATE VIEW $viewname AS
 EOF
     fi
 
+    libfile=$(pwd)/lib$dbname.a
+
     if [[ "$suffix" != ".so" ]] || \
-       [[ $compiled = true    ]] || \
-       [[ ! -f ${dbname}_$viewname.o ]] ; then
+       [[ $compiled = true   ]] ; then
       was_so=0
+    else
+      was_so=1
+      testobj=$($ODB_AR t $libfile ${dbname}_$viewname.o 2>/dev/null || :)
+      if [[ "$testobj" != "${dbname}_$viewname.o" ]] ; then
+	was_so=0
+      fi
+    fi
+
+    if [[ $was_so -eq 0 ]] ; then
       if [[ $is_table -eq 0 && "$ODB_EDITOR" != "pipe" && $query_given -eq 0 ]] ; then
         $ODB_EDITOR $sqlfile
       elif [[ $query_given -eq 1 ]] ; then
-        echo "$query" > $sqlfile
+        echo "$query ;" > $sqlfile
       fi
-    else
-      was_so=1
     fi
 
     wait
@@ -477,15 +530,16 @@ EOF
       exit 1
     }
 
-    libfile=$(pwd)/lib$dbname.a
-    if [[ ! -f $libfile ]] ; then
+    if [[ $fast -eq 0 && ! -f $libfile ]] ; then
       echo "***Error: Unable to locate database library $libfile"
       wait
       exit 1
     fi
 
-    if [[ $is_table -eq 0 && $was_so -eq 0 ]] ; then
-      env ODB_PARAL=1 odbcomp -w -l $dbname $sqlfile || exit 1
+    if [[ $fast -eq 0 ]] ; then
+      if [[ $is_table -eq 0 && $was_so -eq 0 ]] ; then
+        odbcomp -w -l $dbname $sqlfile || exit 1
+      fi
     fi
 
     if [[ $is_table -eq 1 ]] ; then
@@ -497,7 +551,13 @@ EOF
       export ODB_CONSIDER_TABLES='*'
     fi
     ODB_CONSIDER_TABLES=$(echo "$ODB_CONSIDER_TABLES" | perl -pe 'tr/A-Z/a-z/')
-    echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
+    if [[ $fast -eq 0 ]] ; then
+      echo "==> ODB_CONSIDER_TABLES=$ODB_CONSIDER_TABLES"
+    fi
+
+    if [[ ! -d $dbdir/dca ]] ; then
+      dcagen=1
+    fi
 
     if [[ $dcagen -eq 1 ]] ; then
       if [[ "$ODB_CONSIDER_TABLES" = '*' ]] ; then
@@ -506,24 +566,42 @@ EOF
         tables=$(echo "$ODB_CONSIDER_TABLES" | perl -pe 's#/(\w+)# -t $1#g; s#/##g;')
       fi
       [[ ! -d $dbdir/dca ]] || mkdir $dbdir/dca
-      dcagen -q -l $dbname $tables -F -n &
-    fi
-
-    if [[ $ODB_IO_METHOD -eq 5 && -d $dbdir/dca ]] ; then 
+      # dcagen -q -l $dbname $tables -F -n &
+      #-- Make for all tables, otherwise next time could be a problem
+      thisdir=$(pwd)
+      cd $dbdir
+      echo "Generating direct column access -indices. This may take a while ..."
+      dcagen -q -z -l $dbname -F -n &
+      cd $thisdir
+    elif [[ $ODB_IO_METHOD -eq 5 && -d $dbdir/dca ]] ; then 
       # apply DCA-fix, if applicable
       # echo "***Warning: Fixing DCA (where applicable)"
       [[ $dcagen -ne 1 ]] || wait
       dcafix -q $dbdir/dca/*.dca 2>/dev/null &
     fi
 
-    if [[ ! -x $Exe ]] || [[ $libfile -nt $Exe ]] ; then
-      set -xv
-      if [[ $NPES -gt 1 ]] ; then
-        odbf90mp -o $Exe $obj -L $ODB_LIBPATH -lodb -L. -l$dbname || exit 1
-      else
-        odbf90 -o $Exe $obj -L $ODB_LIBPATH -lodb -L. -l$dbname || exit 1
+    if [[ $fast -eq 0 ]] ; then
+      if [[ ! -x $Exe ]] || [[ $libfile -nt $Exe ]] ; then
+        tmpExe="$Exe"
+        if [[ "$test_arch" = @(cray_*) ]] ; then
+          devshm=/dev/shm
+          if [[ -d $devshm ]] ; then
+            capakb=$(df -kl $devshm 2>/dev/null | tail -1 | awk '{print $4}')
+            if [[ $capakb -gt 40960 ]] ; then # more than 40MBytes
+              [[ -d $devshm/$USER ]] || mkdir -p $devshm/$USER
+              tmpExe=$devshm/$USER/$(basename $Exe)
+            fi
+          fi
+        fi
+        if [[ $NPES -gt 1 ]] ; then
+          odbf90mp -o $tmpExe $obj -L $ODB_LIBPATH -lodb -L. -l$dbname || exit 1
+        else
+          odbf90 -o $tmpExe $obj -L $ODB_LIBPATH -lodb -L. -l$dbname || exit 1
+        fi
+        if [[ "$tmpExe" != "$Exe" ]] ; then
+          \mv -f $tmpExe $Exe
+        fi
       fi
-      set +xv
     fi
 
     wait
@@ -540,16 +618,26 @@ EOF
 fi
 
 #-- Check the need for (lat,lon) radians->degrees conversion
-export ODB_LATLON_RAD=${ODB_LATLON_RAD:=$($ODB_BINPATH/latlon_rad || echo "-1")}
+kopt=""
+if [[ $fast -eq 0 ]] ; then
+  export ODB_LATLON_RAD=${ODB_LATLON_RAD:=$($ODB_FEBINPATH/latlon_rad || echo "-1")}
+else
+  export ODB_LATLON_RAD=${ODB_LATLON_RAD:="-1"}
+  if [[ $rad2deg -eq 2 ]] ; then
+    konvert_opt="-k"
+    kopt="-k"
+  fi
+fi
 
-if [[ "$ODB_LATLON_RAD" = 0 ]] ; then
+if [[ $ODB_LATLON_RAD -eq 0 ]] ; then
   # (lat,lon) appear already to be in degrees
   export ODB_VIEWER_RAD2DEG=0
-elif [[ "$ODB_LATLON_RAD" = 1 ]] ; then
+elif [[ $ODB_LATLON_RAD -eq 1 ]] ; then
   # (lat,lon) appear to be in radians
   if [[ $rad2deg -eq 2 ]] ; then # -k command line flag was used : plot & text (lat,lon) will be in degrees
     export ODB_VIEWER_RAD2DEG=2
     konvert_opt="-k"
+    kopt="-k"
   else
     export ODB_VIEWER_RAD2DEG=1
   fi
@@ -558,6 +646,7 @@ else # Anything else
   if [[ $rad2deg_zeroed -eq 1 ]] ; then # -R used ==> overrides everything in 1st place
     export ODB_VIEWER_RAD2DEG=0
     konvert_opt="-R"
+    kopt=""
   elif [[ $rad2deg -eq 0 ]] ; then
     if [[ "$ODB_VIEWER_RAD2DEG" = "" ]] ; then
       if [[ "$dbname" = "ECMA" || \
@@ -569,14 +658,13 @@ else # Anything else
   elif [[ $rad2deg -eq 2 ]] ; then # -k command line flag was used : plot & text (lat,lon) will be in degrees
     export ODB_VIEWER_RAD2DEG=2
     konvert_opt="-k"
+    kopt="-k"
   else # -r command line flag was used ==> overrides everything
     export ODB_VIEWER_RAD2DEG=1
     konvert_opt="-r"
+    kopt=""
   fi
 fi
-
-#-- Disable progress bar ? Set the following to 0
-#export ODB_VIEWER_INFORM_PROGRESS=0
 
 #-- Poolmask
 if [[ "$poolmask" != "" ]] ; then
@@ -602,7 +690,7 @@ if [[ "$ODB_EDITOR" = "pipe" ]] ; then # strip out the possible -s from pipe/bat
 fi
 
 if [[ "$plot_area" != "" ]] ; then
-  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ -a$plot_area -b/")
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ -a'$plot_area' -b/")
 fi
 
 if [[ "$plot_proj" != "" ]] ; then
@@ -611,6 +699,10 @@ fi
 
 if [[ "$plot_opt" != "" ]] ; then
   export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ $plot_opt -b/")
+fi
+
+if [[ "$warrow" = "w" ]] ; then
+  export ODB_PLOTTER=$(echo $ODB_PLOTTER | sed "s/ -b/ -W -b/")
 fi
 
 if [[ "$ODB_VIEWER_COLOR_MAP_FILE" != "" ]] ; then
@@ -637,14 +729,14 @@ fi
 
 size=$((memsize*1024))
 #echo "memsize=${memsize}MBytes, size=${size}KBytes"
-ulimit -c 0 || :
+ulimit -c 0 2>/dev/null || :
 #-- commented out since on some (linux) systems cause serious problems
 #ulimit -d $size || :
 #ulimit -s $size || :
 #ulimit -m $size || :
-[[ "$test_arch" = @(linux|aix|solaris|necsx) ]] || ulimit -v $size 2>/dev/null || :
-if [[ "$ODB_EDITOR" != "pipe" ]] ; then
-  if [[ "$test_arch" = @(linux|aix|solaris|cygwin) ]] ; then
+[[ "$test_arch" = @(linux|aix|solaris|nec*|cray_*) ]] || ulimit -v $size 2>/dev/null || :
+if [[ $fast -eq 0 && "$ODB_EDITOR" != "pipe" ]] ; then
+  if [[ "$test_arch" = @(linux|aix|solaris|cygwin|nectx|cray_*) ]] ; then
     ulimit -a 2>/dev/null || :
   else
     limit 2>/dev/null || :
@@ -674,11 +766,71 @@ cd $outdir || {
 	wait
 	exit 3
 }
+
 abort=no
-if [[ "$debugger" = "" ]] ; then
+if [[ $fast -eq 1 ]] ; then
+  #-- This uses the new fast odbsql for fetching data & doing the plotting
+
+  vw=$(echo $viewname | sed 's/\..*//')
+
+  #-- Generating report  
+  if [[ "$ODB_REPORTER" != "0" ]] ; then
+    add="$kopt $bar_onoff -o $vw.rpt"
+    if [[ X"${DISPLAY:-}" != X ]] ; then
+      add="$add -X" # Means here: report window will be created
+    fi
+    if [[ "$debugger" = "" ]] ; then
+      $ODB_BINPATH/odbsql -v $vw.sql -f odb -i $dbdir/$dbname.sch $poolmask_arg $add || touch $errfile &
+    else
+      $ODB_BINPATH/odbsql -v $vw.sql -f odb -i $dbdir/$dbname.sch $poolmask_arg $add -D $debugger
+      exit 1
+    fi
+  fi
+
+  #-- Generating plot
+  if [[ "$ODB_ARCH" = "nectx" ]] ; then
+    export ODB_PLOTTER=0 # for now
+  fi
+
+  if [[ "$ODB_PLOTTER" != "0" ]] ; then
+    add="$kopt -o $vw.obs$gz"
+    if [[ X"${ODB_VIEWER_COLOR_MAP_FILE:-}" != X ]] ; then
+      if [[ -f "${ODB_VIEWER_COLOR_MAP_FILE}" ]] ; then
+        add="$add -C ${ODB_VIEWER_COLOR_MAP_FILE}"
+      fi
+    fi
+    if [[ $plot_immed -eq 1 ]] ; then
+      add="$add -X"  # Means here: plot immediately --> $DISPLAY-screen
+    fi
+
+    if [[ "$ODB_REPORTER" != "0" ]] ; then
+      sleep 1 # Delay start i.e. favoring the report generator over plotting
+      add="$add -B"
+    else
+      add="$add $bar_onoff" # Enable progress bar, unless -B given (or -e batch|pipe)
+    fi
+    if [[ "$debugger" = "" ]] ; then
+      $ODB_BINPATH/odbsql -v $vw.sql -f ${warrow}plotobs -i $dbdir/$dbname.sch $poolmask_arg $add || touch $errfile &
+    else
+      $ODB_BINPATH/odbsql -v $vw.sql -f ${warrow}plotobs -i $dbdir/$dbname.sch $poolmask_arg $add -D $debugger
+      exit 2
+    fi
+  fi
+
+  wait 
+  if [[ ! -f $errfile && "$ODB_EDITOR" != "pipe" ]] ; then
+    exec $cmd -i $dbdir -o $outdir -v $vw.sql -n $NPES -s $memsize -V $poolmap \
+         $f_layout $poolmask_arg $suggest_arg $trace_arg $konvert_opt \
+         $fastopt $bar_onoff_opt $gzopt $dbname
+  fi
+elif [[ "$debugger" = "" ]] ; then
    export ODB_WILL_PAUSE=0
    if [[ $NPES -gt 1 ]] ; then
-     if [[ "$test_arch" = @(linux|solaris|cygwin) ]] ; then
+     if [[ "$test_arch" = @(linux|solaris|cygwin|nectx|cray_*) ]] ; then
+       Exe="mpirun.linux -np $NPES $Exe"
+     fi
+   else
+     if [[ "$test_arch" = @(cray_*) ]] ; then
        Exe="mpirun.linux -np $NPES $Exe"
      fi
    fi
@@ -689,20 +841,35 @@ if [[ "$debugger" = "" ]] ; then
      export DR_HOOK=true
      export DR_HOOK_OPT="$drhookopt"
    fi
-   env ODB_EDITOR=pipe $Exe $dbname . $PATH $viewname $poolmap < __real_input__ || touch $errfile
+   do_cmd="$Exe $dbname . $viewname $poolmap"
+   if [[ "$ODB_ARCH" = "nectx" ]] ; then
+     jobname=$(echo "$viewname" | sed 's|[./].*||')
+     cat <<EOF | odbqsub -N $jobname || touch $errfile
+export ODB_VIEWER_INFORM_PROGRESS=0
+export ODB_EDITOR=pipe
+rm -f $errfile
+$do_cmd < __real_input__ || touch $errfile
+[[ ! -f $errfile ]] || exit 1
+[[ __real_input__ -nt $jobname.rpt ]] || head -15 $jobname.rpt || :
+EOF
+   else  
+     env ODB_EDITOR=pipe $do_cmd < __real_input__ || touch $errfile
+   fi
 #   pid=$!
 #   trap "sleep 2; kill $pid" 1 2 3 15
 #   wait $pid   
-   rm -f $MP_HOSTFILE __real_input__ 2>/dev/null
+   rm -f $MP_HOSTFILE 2>/dev/null
    if [[ ! -f $errfile && "$ODB_EDITOR" != "pipe" ]] ; then
+     rm -f __real_input__
      if [[ $was_so -eq 0 ]] ; then
        viewname=$(echo $viewname | sed 's/\.so//')
      fi
      exec $cmd -i $dbdir -o $outdir -v $viewname -n $NPES -s $memsize -V $poolmap \
-          $f_layout $poolmask_arg $suggest_arg $trace_arg $konvert_opt $dbname
+          $f_layout $poolmask_arg $suggest_arg $trace_arg $konvert_opt \
+          $fastopt $bar_onoff_opt $gzopt $dbname
    fi
 # else
-#   $Exe $dbname . $PATH $viewname $poolmap || abort=yes
+#   $Exe $dbname . $viewname $poolmap || abort=yes
 # fi
 else
   export ODB_ERRTRA=0
@@ -719,7 +886,8 @@ if [[ "$abort" = "yes" ]] ; then
   if [[ -f RecoverY && "$ODB_EDITOR" != "pipe" ]] ; then
     viewname=$(head -1 RecoverY | sed 's/ //g')
     exec $cmd -i $dbdir -o $outdir -v $viewname -n $NPES -s $memsize -V $poolmap \
-         $f_layout $poolmask_arg $suggest_arg $trace_arg $dbname
+         $f_layout $poolmask_arg $suggest_arg $trace_arg \
+         $fastopt $bar_onoff_opt $gzopt $dbname
   else
     echo "***Error: Cannot automatically recover from error(s)"
     exit 1

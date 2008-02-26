@@ -57,6 +57,7 @@ SUBROUTINE radtrb (kset, kgrp, kmxcount, kcount, ppobs, kdlen, klen, &
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomhook,  ONLY : lhook, dr_hook
+USE YOMOML  , ONLY : OML_MY_THREAD
 USE yomtvrad, ONLY : satgrp_table
 USE YOMVARBC, ONLY : YVARBC, JPMXNPRED, AOMF, ZBIN, &
                    & MPREDXHST_COMP, NBINS
@@ -95,6 +96,7 @@ INTEGER(KIND=JPIM)             :: ipred(1:JPMXNPRED+1) ! predictor selection
 INTEGER(KIND=JPIM) :: ich, ichrt, ipf, ibd, ix
 INTEGER(KIND=JPIM) :: inparam, inpred
 INTEGER(KIND=JPIM) :: ibin
+INTEGER(KIND=JPIM) :: itid
 REAL(KIND=JPRB)    :: zhook_handle
 
 #include "biaspred.intfb.h"
@@ -102,7 +104,7 @@ REAL(KIND=JPRB)    :: zhook_handle
 !------------------------------------------------------------------------
 
 IF (lhook) CALL dr_hook('RADTRB',0,zhook_handle)
-pbias(1:kdlen,1:kmxcount) = 0.0_JPRB
+pbias(1:kdlen,1:kmxcount) = RMDI
 
 ! Check if there is anything to do
 ! --------------------------------
@@ -110,6 +112,7 @@ IF (ALL(satgrp_table(kgrp)%varbc_ix==0)) THEN
   IF (lhook) CALL dr_hook('RADTRB',1,zhook_handle)
   RETURN
 ENDIF
+ITID = OML_MY_THREAD()
 
 ! Precompute all predictors that may be needed
 ! -----------------------------
@@ -146,8 +149,8 @@ DO ich = 1, satgrp_table(kgrp)%nrtchannels
        ! ----------------------------------------------------------------
        IF (pomf(ipf,ibd)/=RMDI) THEN
           ibin = NINT((pomf(ipf,ibd)+aomf)/zbin)
-          IF ((ibin>0).AND.(ibin<=nbins)) MPREDXHST_COMP(ix,ibin,kset) = &
-                                        & MPREDXHST_COMP(ix,ibin,kset) + 1
+          IF ((ibin>0).AND.(ibin<=nbins)) MPREDXHST_COMP(ix,ibin,itid) = &
+                                        & MPREDXHST_COMP(ix,ibin,itid) + 1
         ENDIF  
       ENDIF
     ENDDO

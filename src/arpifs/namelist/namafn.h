@@ -3,7 +3,10 @@
 NAMELIST/NAMAFN/ &
 & GFP_VX2   ,GFP_FSU   ,GFP_10U   ,GFP_10V   ,GFP_2D    ,GFP_2T    , &
 & GFP_SUND  ,GFP_BLH   ,GFP_ACOT  ,GFP_AL    ,GFP_ALB   ,GFP_ALSN  , &
-& GFP_ALUVP ,GFP_ALUVD ,GFP_ALNIP ,GFP_ALNID , &
+& GFP_ALUVP ,GFP_ALUVD ,GFP_ALNIP ,GFP_ALNID                       , &
+& GFP_AERDEP,GFP_AERLTS,GFP_AERSCC                                 , &
+& GFP_BCBF  ,GFP_BCFF  ,GFP_OMBF  ,GFP_OMFF  ,GFP_SO2L  ,GFP_SO2H  , &
+& GFP_VOLC  ,GFP_VOLE  ,GFP_SOA   ,GFP_BCGF  ,GFP_OMGF  ,GFP_SOGF  , &  
 & GFP_ANOR  ,GFP_ARG   ,GFP_BAAL  ,GFP_BLD   ,GFP_BSR   ,GFP_CBLD  , &
 & GFP_CCC   ,GFP_CCCC  ,GFP_CCHS  ,GFP_CCP   ,GFP_CCSF  ,GFP_CCSG  , &
 & GFP_CCSH  ,GFP_CCVQ  ,GFP_CCVS  ,GFP_CCVU  , &
@@ -43,7 +46,7 @@ NAMELIST/NAMAFN/ &
 & GFP_ASEA  ,GFP_ALAN  ,GFP_ASOO  ,GFP_ADES  ,GFP_ASUL  ,GFP_AVOL  , &
 & GFP_O3A   ,GFP_O3B   ,GFP_O3C                                    , &
 & GFP_XIRCD ,GFP_XIRCL ,GFP_XWVCD ,GFP_XWVCL ,GFP_CO2OF ,GFP_CO2NBF, &
-& GFP_CO2APF,GFP_SDFOR                                             , &
+& GFP_CO2APF,GFP_CO2FIRE,GFP_SDFOR, GFP_SOTY                                 , &
 & TFP_Z     ,TFP_T     ,TFP_U     ,TFP_V     ,TFP_Q     ,TFP_HU    , &
 & TFP_VV    ,TFP_VOR   ,TFP_DIV   ,TFP_PSI   ,TFP_KHI   ,TFP_W     , &
 & TFP_S     ,TFP_SN    ,TFP_RR    ,TFP_GR    ,TFP_TKE              , &

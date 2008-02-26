@@ -102,7 +102,7 @@ int BL_install_builtin(char *name)
   return success;
 }
 
-#include "funcs.h"
+#include "funcs_bla.h"
 
 double BL_oneof(int numargs, const double *arg)
 {

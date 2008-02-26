@@ -92,6 +92,10 @@ SUBROUTINE O3CHEM ( KIDIA,KFDIA,KLON,KTDIA,KLEV,KVCLIS,PGEMU,PMU0,&
 !                             heterogeneous chemistry which is still only
 !                             used in sunlight.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!         2006-09-08, A. Untch: Changed solar elevation angle from 90deg to 87deg
+!                               in heterogeneous chemistry (recommended by D. Cariolle)
+!                               Scaling of het. chem. term by p/p0 (recommended 
+!                               by D. Cariolle)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,7 +104,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG,RPI
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMRIP   , ONLY : RDECLI
-USE YOMOZOSM , ONLY : PPEECL
+USE YOMOZOSM , ONLY : PPEECL2
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
@@ -123,7 +127,7 @@ REAL(KIND=JPRB) :: ZCO3(KLON,KLEV),ZANEX(KLON,KLEV),ZDELPS(KLON,KLEV)
 
 INTEGER(KIND=JPIM) :: JLEV, JLON
 
-REAL(KIND=JPRB) :: ZEPS, ZRAPP,ZLIGHT(KLON), ZTEMP, ZTANLAT
+REAL(KIND=JPRB) :: ZEPS, ZRAPP,ZLIGHT(KLON), ZTEMP, ZTANLAT, ZRPREF, ZCOSSOEL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*
@@ -133,6 +137,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('O3CHEM',0,ZHOOK_HANDLE)
 ZEPS=1.E-11_JPRB
+! ZCOSSOEL= cos(87deg) (recommended by D Cariolle)
+ZCOSSOEL=0.052336_JPRB
+
 
 !         CHEMISTRY PARAMETERS
 !         1. Use chemistry in daylight only and there scale relaxation 
@@ -143,9 +150,9 @@ ZEPS=1.E-11_JPRB
 DO JLON=KIDIA,KFDIA
   ZTANLAT=TAN(RDECLI)*PGEMU(JLON)/SQRT(ZEPS+1.0_JPRB-PGEMU(JLON)**2)
   IF(ABS(ZTANLAT) >= 1.0_JPRB)THEN
-    ZLIGHT(JLON)=0.5_JPRB+SIGN(0.5_JPRB,PMU0(JLON)-ZEPS)
+    ZLIGHT(JLON)=0.5_JPRB+SIGN(0.5_JPRB,PMU0(JLON)-ZCOSSOEL)
   ELSE
-    ZLIGHT(JLON)=(0.5_JPRB+SIGN(0.5_JPRB,PMU0(JLON)-ZEPS))&
+    ZLIGHT(JLON)=(0.5_JPRB+SIGN(0.5_JPRB,PMU0(JLON)-ZCOSSOEL))&
      & /MAX((1.0_JPRB-ACOS(ZTANLAT)/RPI),0.5_JPRB)  
   ENDIF
 ENDDO
@@ -159,6 +166,9 @@ DO JLEV=1,KLEV
     ZDELPS(JLON,JLEV)=PAPRSF(JLON,JLEV)-PAPRS (JLON,JLEV-1)
   ENDDO
 ENDDO
+
+! reference pressure 50hPa
+ZRPREF=1.0_JPRB/5000.0_JPRB
 
 !    INITIALIZATION TO ZERO
 
@@ -179,7 +189,8 @@ DO JLEV=KTDIA,KLEV
      & *( PKOZO(JLON,JLEV,3)&
      & +PKOZO(JLON,JLEV,7)*ZDELPS(JLON,JLEV)/RG&
      & - ZLIGHT(JLON)*(0.5_JPRB+SIGN(0.5_JPRB,ZTEMP-PT(JLON,JLEV)))&
-     & *PPEECL*PPEECL*PKOZO(JLON,JLEV,8) )  
+     & *PAPRSF(JLON,JLEV)*ZRPREF &
+     & *PPEECL2*PKOZO(JLON,JLEV,8) )  
     ZANEX(JLON,JLEV)=ZANEX(JLON,JLEV)/ZRAPP
     ZANEX(JLON,JLEV)=MAX(1.E-9_JPRB,ZANEX(JLON,JLEV))
     IF(JLEV < KLEV)&

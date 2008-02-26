@@ -13,7 +13,6 @@ SUBROUTINE LATTES(LDVERCOR,&
  & PSPT1,PB2VCVWEI,PSPSI,PMOY1SP,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LATTES*   Semi-Lagrangian scheme.
 !                Computation of the t and t-dt useful quantities
 !                 at grid-points. Equations for bi-dimensional
@@ -182,9 +181,9 @@ SUBROUTINE LATTES(LDVERCOR,&
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   23-Oct-2007 K. Yessad  Cleanings + (hidden) bugs corrections.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LPC_NESC ,LPC_FULL
@@ -296,9 +295,6 @@ ENDIF
 IF((KVLAG == 3.AND.LVERTFE).AND.LDVERCOR) THEN
   CALL ABOR1(' LATTES: LVERTFE not implemented for LDVERCOR and KVLAG = 3')
 ENDIF
-IF((KVLAG == 3.AND.LVERTFE).AND..NOT.LDSETTLS) THEN
-  CALL ABOR1(' LATTES: LVERTFE not implemented for .NOT.LSETTLS and KVLAG = 3')
-ENDIF
 IF((KVLAG == 3.AND.LVERTFE).AND.LLXIDT) THEN
   CALL ABOR1 &
    & (' LATTES: LVERTFE not implemented for XIDT > 0.0_JPRB and KVLAG = 3')
@@ -391,29 +387,20 @@ ENDDO
 ! nonlinear model at time t
 
 DO JLEV=1,KFLEV
-  IF( LVERTFE )THEN
+  DO JROF=KSTART,KPROF
+    PMOY1SP(JROF,JLEV)=PDTS2*&
+     & (PUT0(JROF,JLEV)*(PSPT0L(JROF)+ZCMSLP*POROGL(JROF))&
+     & +PVT0(JROF,JLEV)*(PSPT0M(JROF)+ZCMSLP*POROGM(JROF)))
+  ENDDO
+  IF (LDVERCOR) THEN
+    ! * multiply the semi-reduced derivatives by "a/rs".
     DO JROF=KSTART,KPROF
-      PMOY1SP(JROF,JLEV)=PDTS2*&
-       & (PUT0(JROF,JLEV)*(PSPT0L(JROF)+ZCMSLP*POROGL(JROF))&
-       & +PVT0(JROF,JLEV)*(PSPT0M(JROF)+ZCMSLP*POROGM(JROF)))&
-       & +ZSPTB(JROF)
-    ENDDO
-  ELSE
-    DO JROF=KSTART,KPROF
-      PMOY1SP(JROF,JLEV)=PDTS2*&
-       & (PUT0(JROF,JLEV)*(PSPT0L(JROF)+ZCMSLP*POROGL(JROF))&
-       & +PVT0(JROF,JLEV)*(PSPT0M(JROF)+ZCMSLP*POROGM(JROF)))
-    ENDDO
-    IF (LDVERCOR) THEN
-      ! * multiply the semi-reduced derivatives by "a/rs".
-      DO JROF=KSTART,KPROF
-        PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)*PVCASRS0F(JROF,JLEV)
-      ENDDO
-    ENDIF
-    DO JROF=KSTART,KPROF
-      PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)+ZSPTB(JROF)
+      PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)*PVCASRS0F(JROF,JLEV)
     ENDDO
   ENDIF
+  DO JROF=KSTART,KPROF
+    PMOY1SP(JROF,JLEV)=PMOY1SP(JROF,JLEV)+ZSPTB(JROF)
+  ENDDO
 ENDDO
 
 !*       *   Continuity equation.
@@ -516,37 +503,31 @@ IF (LDTWOTL) THEN
       IF (KVLAG == 2) THEN
  
         IF (LLXIDT) THEN
+          ! Valid for FD, VFE not coded.
           DO JROF=KSTART,KPROF
             PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)
             PSPT1(JROF)=PSPT1(JROF)+ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
           ENDDO
         ELSE
-          IF( LPC_FULL.AND.LPC_NESC )THEN
+          DO JROF=KSTART,KPROF
+            PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*ZMOYSPNL(JROF)
+          ENDDO
+          IF (LVERTFE) THEN
             DO JROF=KSTART,KPROF
-              PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*ZMOYSPNL(JROF)
+              ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
+               & *ZVWEI(JROF,JLEV)*VRDETAH(JLEV)*PESGP
             ENDDO
-            IF (LVERTFE) THEN
-              ! valid for ldvercor=false only.
-              DO JROF=KSTART,KPROF
-                ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
-                 & *PVDELB(JLEV)*VRDETAH(JLEV)*PESGP
-              ENDDO
-            ELSE
-              DO JROF=KSTART,KPROF
-                PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-              ENDDO
-            ENDIF
           ELSE
             DO JROF=KSTART,KPROF
-              PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+PESGM*ZMOYSPNL(JROF)
               PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-            ENDDO 
+            ENDDO
           ENDIF
         ENDIF
  
       ELSEIF (KVLAG == 3) THEN
  
         IF (LLXIDT) THEN
+          ! Valid for FD, VFE not coded.
           IF (LDSETTLS) THEN
             DO JROF=KSTART,KPROF
               PCL9(JROF,JLEV)=PCL9(JROF,JLEV)+ZMOYSPNL(JROF)-ZXIGM*PSPSI(JROF)
@@ -566,35 +547,28 @@ IF (LDTWOTL) THEN
             IF( LVERTFE )THEN
               DO JROF=KSTART,KPROF
                 ZSPNLT0FE(JROF,JLEV)=&
-                 & ZSPNLT0(JROF)*PESGP*PVDELB(JLEV)*VRDETAH(JLEV)
+                 & ZSPNLT0(JROF)*PESGP*ZVWEI(JROF,JLEV)*VRDETAH(JLEV)
               ENDDO
             ELSE
               DO JROF=KSTART,KPROF
                 PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZSPNLT0(JROF)
               ENDDO
             ENDIF
-          ELSEIF( .NOT.LDSETTLS .AND. LPC_FULL .AND. LPC_NESC )THEN
+          ELSE
             DO JROF=KSTART,KPROF
               PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
                & +PESGM*ZMOYSPNL(JROF)-PESGM*PSPSI(JROF)
             ENDDO 
             IF (LVERTFE) THEN
-              ! valid for ldvercor=false only.
               DO JROF=KSTART,KPROF
                 ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
-                 & *PVDELB(JLEV)*VRDETAH(JLEV)*PESGP
+                 & *ZVWEI(JROF,JLEV)*VRDETAH(JLEV)*PESGP
               ENDDO
             ELSE
               DO JROF=KSTART,KPROF
                 PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
               ENDDO
             ENDIF
-          ELSE
-            DO JROF=KSTART,KPROF
-              PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
-               & +PESGM*ZMOYSPNL(JROF)-PESGM*PSPSI(JROF)
-              PSPT1(JROF)=PSPT1(JROF)+PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
-            ENDDO
           ENDIF
         ENDIF
 
@@ -657,6 +631,7 @@ IF (LDTWOTL) THEN
       ENDDO
 
       IF (LLXIDT) THEN
+        ! Valid for FD, VFE not coded.
         DO JROF=KSTART,KPROF
           PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
            & +ZXIGM*PCSPNLT9(JROF,JLEV)-PCSPNLT99(JROF,JLEV)
@@ -671,7 +646,7 @@ IF (LDTWOTL) THEN
           ! valid for ldvercor=false only.
           DO JROF=KSTART,KPROF
             ZSPNLT0FE(JROF,JLEV)=ZMOYSPNL(JROF) &
-             & *PVDELB(JLEV)*VRDETAH(JLEV)*PESGP
+             & *ZVWEI(JROF,JLEV)*VRDETAH(JLEV)*PESGP
           ENDDO
         ELSE
           DO JROF=KSTART,KPROF
@@ -720,6 +695,7 @@ ELSE
 
   IF (KVLAG == 2) THEN
 
+    ! About calculation of PSPT1: valid for FD, VFE not coded.
     DO JLEV=1,KFLEV
       DO JROF=KSTART,KPROF
         ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)+PSPSI(JROF)
@@ -743,7 +719,7 @@ ELSE
           ZMOYSPNL(JROF)=PMOY1SP(JROF,JLEV)+PSPSI(JROF)
           PCL9(JROF,JLEV)=PCL9(JROF,JLEV)&
            & +PESGM*ZMOYSPNL(JROF)-PESGM*PBDT(JROF)*PSDIV9(JROF)
-          ZSPNLT0FE(JROF,JLEV)=PESGP*PVDELB(JLEV)*ZMOYSPNL(JROF)
+          ZSPNLT0FE(JROF,JLEV)=PESGP*ZVWEI(JROF,JLEV)*ZMOYSPNL(JROF)
         ENDDO
       ENDDO
       CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSPNLT0FE,ZSPT1,0)

@@ -107,12 +107,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR',0,ZHOOK_HANDLE)
         ! ISEM6 model
         !------------------------------------------------------------------
 
-        emissivity(j) =   coef % ssirem_a0  (chan) -  &
-                         & coef % ssirem_a1  (chan) *  &
-                                & geom % normzen ** coef % ssirem_xzn1(chan) - &
-                         & coef % ssirem_a2  (chan) *  &
-                                & geom % normzen ** coef % ssirem_xzn2(chan) 
-
+        IF (coef % ssirem_a0(chan) == 0. .AND. coef % ssirem_a1(chan) == 0. &
+             & .AND. coef % ssirem_a0(chan) == 0.) THEN
+           emissivity(j) = 0.98
+        ELSE
+           emissivity(j) =   coef % ssirem_a0  (chan) -  &
+                & coef % ssirem_a1  (chan) *  &
+                & geom % normzen ** coef % ssirem_xzn1(chan) - &
+                & coef % ssirem_a2  (chan) *  &
+                & geom % normzen ** coef % ssirem_xzn2(chan) 
+        END IF
      End If
   End Do
 IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_IR',1,ZHOOK_HANDLE)

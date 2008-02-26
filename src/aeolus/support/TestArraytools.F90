@@ -1,0 +1,145 @@
+program TestArraytools
+
+  ! a test program for the module Arraytools
+  ! written by: P. Poli
+  ! 
+  ! Modifications:
+  ! 12-May-2006 D. Tan      Null use of ParKind1 module
+  ! 08-Jun-2006 J. de Kloe  added use of the write_complex_number() function
+  ! 25-Jul-2006 J. de Kloe  removed bug in call to cmplx()
+
+  USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
+  Use Arraytools
+  USE StringTools, only: write_complex_number
+  Use Numerics, only: i_,r8_
+
+  implicit none
+
+  real(r8_), dimension(8) :: v1_r=(/1._r8_,-56._r8_,89.25_r8_,48.6_r8_, &
+                             & 45._r8_,-487.6_r8_,1.e-4_r8_,1.e2_r8_/), &
+                             v2_r
+  real(r8_)               :: angle=60._r8_/180._r8_*3.1416_r8_
+  real(r8_), dimension(3,3) :: matA
+  complex(r8_),dimension(8) :: v1_c, v1_c_cumprod
+  complex(r8_),dimension(7) :: v1_c_fdiff
+  integer(i_) :: size_v1_r=8, size_v1_c=8, i !,j ! not used
+  character(len=100) :: teststr
+  character(len=100), dimension(8) :: teststrarr_in
+  character(len=100), dimension(8) :: teststrarr_out
+
+  ! used for extra test:
+  real(r8_)    :: r1 = 48.6_r8_
+  real(r8_)    :: r2
+  complex(r8_) :: c1 = (48.6_r8_,48.1_r8_)
+
+  v2_r=v1_r-0.5_r8_
+  ! REMARK: the r8_ type in the cmplx() call is essential!
+  ! If this is not there, the program constructs a complex number
+  ! of default (i.e. r4_) type, even though it stores it in an r8_ 
+  ! complex variable ! (the only exception being the ifort compiler, which 
+  ! seems to have r8_ as default complex type, which is how I found this out
+  ! in the first place). JK, 25-7-2006
+  v1_c=cmplx(v1_r,v2_r,r8_)
+  matA(1,1:3)=(/1._r8_,0._r8_,0._r8_/)
+  matA(2,1:3)=(/0._r8_,cos(angle),sin(angle)/)
+  matA(3,1:3)=(/0._r8_,-sin(angle),cos(angle)/)
+
+  print *,'TestArraytools: Starting...'
+
+  print *,'TestArraytools: Testing fcalcn ========================='
+  print *,'REALACC(12)'
+  print *,'fcalcn(-1.,.1,1.1-1.e-6)  =',&
+       fcalcn(-1._r8_,.1_r8_,1.1_r8_-1.e-6_r8_)
+  ! this is asking for trouble. The result of the next statement depends
+  ! on the least significant bit of the 8byte reals used, so the result
+  ! may be 21 OR 22, depending on which compiler you use.
+  ! To enforce reproducability on different platforms I added the
+  ! +1.e-12_r8_  addition. JK. 8-6-2006
+  !print *,'fcalcn(-1.,.1,1.1)       =',&
+  !     fcalcn(-1._r8_,.1_r8_,1.1_r8_)
+  print *,'fcalcn(-1.,.1,1.1+1.e-12) =',&
+       fcalcn(-1._r8_,.1_r8_,1.1_r8_+1.e-12_r8_)
+  print *,'fcalcn(-1.,.1,1.1+1.e-6)  =',&
+       fcalcn(-1._r8_,.1_r8_,1.1_r8_+1.e-6_r8_)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing farray1 ========================'
+  print *,'REALACC(12)'  
+  print *,'farray1(-1.,.1,10) =',farray1(-1._r8_,.1_r8_,10_i_)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing fcumprod_r ====================='
+  print *,'REALACC(12)'
+  print *,'fcumprod_r(',size_v1_r,',',v1_r,') =',fcumprod_r(size_v1_r,v1_r)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing fcumprod_c ====================='
+  print *,'REALACC(12)'
+!  print *,'fcumprod_c(',size_v1_c,',',v1_c,') =',fcumprod_c(size_v1_c,v1_c)
+  ! to make this compatible with the gfortran compiler replaced this by (JK):
+  v1_c_cumprod = fcumprod_c(size_v1_c,v1_c)
+  DO i=1,size_v1_c
+     teststrarr_in(i)  = write_complex_number(v1_c(i)        )
+     teststrarr_out(i) = write_complex_number(v1_c_cumprod(i))
+  END DO
+  print *,'fcumprod_c( ',size_v1_c,' , ',&
+       (trim(teststrarr_in(i))//' ',i=1,size_v1_c),' ) = ',&
+       (trim(teststrarr_out(i))//' ',i=1,size_v1_c)
+       
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing fdiff_r ========================'
+  print *,'REALACC(12)'
+  print *,'fdiff_r(',size_v1_r-1,',',v1_r,') =',fdiff_r(size_v1_r-1,v1_r)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing fdiff_c ========================'
+  print *,'REALACC(12)'
+!  print *,'fdiff_c(',size_v1_c-1,',',v1_c,') =',fdiff_c(size_v1_c-1,v1_c)
+  ! to make this compatible with the gfortran compiler replaced this by (JK):
+  v1_c_fdiff = fdiff_c(size_v1_c-1,v1_c)
+  DO i=1,size_v1_c-1
+     teststrarr_out(i) = write_complex_number(v1_c_fdiff(i))
+  END DO
+  print *,'fdiff_c( ',size_v1_c-1,' , ',&
+       (trim(teststrarr_in(i) )//' ',i=1,size_v1_c  ),' ) = ',&
+       (trim(teststrarr_out(i))//' ',i=1,size_v1_c-1)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing finvert ========================'
+  print *,'REALACC(12)'
+  print *,'finvert(',matA,') =',finvert(matA)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: Testing fsign =========================='
+  print *,'REALACC(12)'
+  print *,'fsign( 0.) =',fsign( 0._r8_)
+  print *,'fsign(-1.) =',fsign(-1._r8_)
+  print *,'fsign( 1.) =',fsign( 1._r8_)
+  print *,'ENDREALACC'
+
+  print *,'TestArraytools: ...Finished.'
+
+  print *,"extra test"
+  print *,"REALACC(12)"
+  print *,"r1 = ",r1
+  teststr = write_complex_number(c1)
+  print *,"c1 = ",trim(teststr)
+  r2 = r1 - 0.5_r8_
+  c1=cmplx(r1,r2) ! this converts to default kind complex i.e. r4_ !!!
+                  ! even though the result is stored in a r8_ type complex
+  print *,"r2 = ",r2
+  print *,"ENDREALACC"
+  print *,"REALACC(6)"
+  teststr = write_complex_number(c1)
+  print *,"c1 = ",trim(teststr)
+  print *,"ENDREALACC"
+  c1=cmplx(r1,r2,r8_) ! this does the proper conversion
+  print *,"REALACC(12)"
+  print *,"r2 = ",r2
+  teststr = write_complex_number(c1)
+  print *,"c1 = ",trim(teststr)
+  print *,"ENDREALACC"
+  print *,"end of extra test"
+
+end program TestArraytools

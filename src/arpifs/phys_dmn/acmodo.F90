@@ -123,6 +123,7 @@ SUBROUTINE ACMODO( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !     04-2005 : DIRECT FLUXES CALCULATION  AND NEW FRAME AL28
+!     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 ! -----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
@@ -137,21 +138,21 @@ USE YOMCST   , ONLY : RG       ,RD       ,RV       ,RCPD     ,&
 
 USE YOMPHY0  , ONLY : GCVADS  , TDDGP, RDTFAC, TFVR, TFVS  ,&
             &TDDBU    ,TDDFR   ,GCVACHI ,GDDEVF  ,&
-            &GDDWPF   ,TENTRD  ,GDDBETA ,GDDDP   ,GDDFXM
+            &GDDWPF   ,TENTRD  ,GDDBETA ,GDDDP   ,GDDFXM, RCIN
 USE YOMPHY2  , ONLY : TSPHY
-USE YOMCT3  , ONLY : NSTEP
+
 
 IMPLICIT NONE
 
 
 !     DUMMY INTEGER SCALARS
-INTEGER(KIND=JPIM) :: KFDIA
-INTEGER(KIND=JPIM) :: KIDIA
-INTEGER(KIND=JPIM) :: KLEV
-INTEGER(KIND=JPIM) :: KLON
-INTEGER(KIND=JPIM) :: KTDIA
+INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
+INTEGER(KIND=JPIM),INTENT(IN) :: KLON
+INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA
 
-CHARACTER (LEN=6) :: CDLOCK
+CHARACTER (LEN=6),INTENT(IN) :: CDLOCK
 
 REAL(KIND=JPRB) ,INTENT(IN) :: PALPH(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PAPHI(KLON,0:KLEV)
@@ -234,12 +235,13 @@ REAL(KIND=JPRB) :: ZA, ZB, ZBAS, ZC, ZD, ZBU, ZCPVMD, ZCPVMS, ZCPVMW, &
           &ZEPSP, ZESP, ZEW, ZF, ZFPO, ZFFSLC, ZAUX, &
           &ZFB, ZFPB, ZHDMHE, ZIRHOGT2, &
           &ZIDT, ZGDT, ZGDT2, ZGDTI, ZGWP, ZKSG, ZKUO1, &
-          &ZMELTED, ZMIX, ZNBA, ZOMP, ZQC, ZQW, &
+          &ZMELTED, ZMIX, ZMIXCIN, ZNBA, ZOMP, ZQC, ZQW, &
           &ZRVMD,  ZRHO, ZTPHY, ZTV,ZTVN, &
           &ZCHI,ZZ, ZZ2, ZZB, ZZC, ZZDQR, ZZDQS, ZFMDQEL, &
           &ZINCRQ,ZDELTHW,ZLHTHW,ZCPHW
 LOGICAL :: LLBO ,LLNEWM 
 INTEGER(KIND=JPIM) :: IDIFCQCD
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ------------------------------------------------------------------
@@ -475,13 +477,15 @@ DO JLEV=KTDIA+1,KLEV
 
 !
 ! ZRMIX at half JLEV-1
-    ZRMIX(JLON,JLEV-1)=INAV(JLON)*ZENTRD(JLON)*&
+    ZMIX=INAV(JLON)*ZENTRD(JLON)*&
                    &   (PAPHIF(JLON,JLEV-1)-PAPHIF(JLON,JLEV))
-    ZMIX=ZRMIX(JLON,JLEV-1)/(1.0_JPRB+ZRMIX(JLON,JLEV-1))
+    ZMIX=ZMIX/(1.0_JPRB+ZMIX)
     ZTB(JLON)=ZTN(JLON)+ZMIX*(PTW(JLON,JLEV-1)-ZTN(JLON))
     ZQB(JLON)=ZQN(JLON)+ZMIX*(PQW(JLON,JLEV-1)-ZQN(JLON))
     ZQHW(JLON)=ZQB(JLON)
     ZTHW(JLON)=ZTB(JLON)
+! Store ZMIX for further use (momentum profile and RCIN)
+    ZRMIX(JLON,JLEV-1)=ZMIX
 
 !   ice fraction and latent heat for mixed air temperature
 
@@ -637,14 +641,20 @@ DO JLEV=KTDIA+1,KLEV
    & PDDOM(JLON,JLEV-1)-MAX(0.0_JPRB,POME(JLON,JLEV-1))-ZEPSDOM))))
     INACT(JLON,JLEV)=(1-II)*INAV(JLON)
  
-! IN CASE OF A "WARMER" DOWNDRAFT THAN THE ENVIRONMENT 
-! OR IF NOT ACTIVE, GO BACK TO THE BLUE POINT OF THE ENVIRONMENT
+! IF NOT ACTIVE, GO BACK TO THE BLUE POINT OF THE ENVIRONMENT
+! IN CASE OF A "WARMER" DOWNDRAFT THAN THE ENVIRONMENT,
+! go back to blue point (RCIN=0) or a mixture of it and dd (RCIN=1)
 ! ( should maybe set inact=0 then ?)
- 
-    ZQN(JLON)=INACT(JLON,JLEV)*MIN(ZQN(JLON),PQW(JLON,JLEV)) &
-            & + (1-INACT(JLON,JLEV))*PQW(JLON,JLEV)
-    ZTN(JLON)=INACT(JLON,JLEV)*MIN(ZTN(JLON),PTW(JLON,JLEV)) &
-            & + (1-INACT(JLON,JLEV))*PTW(JLON,JLEV)
+   ZMIXCIN=ZRMIX(JLON,JLEV-1)*RCIN
+   ZQN(JLON)=INACT(JLON,JLEV)* MIN(ZQN(JLON), &
+      & MAX(PQ(JLON,JLEV),PQW(JLON,JLEV))*(1.0_JPRB-ZMIXCIN)&
+      &     +ZMIXCIN*ZQN(JLON)) &
+      & +(1-INACT(JLON,JLEV))*PQW(JLON,JLEV)
+   ZTN(JLON)=INACT(JLON,JLEV)* MIN(ZTN(JLON), &
+      & MIN(PT(JLON,JLEV),PTW(JLON,JLEV))*(1.0_JPRB-ZMIXCIN)&
+      & +ZMIXCIN*ZTN(JLON)) &
+      & +(1-INACT(JLON,JLEV))*PTW(JLON,JLEV)
+
 !** Local Buoyancy for pronostic: Use only NEGATIVE values
 !** otherwise conditions are fuzzy.
 ! if returned to blue point, ZKUO1 will be zero
@@ -937,7 +947,7 @@ ZVM=0.0_JPRB
 ! ? Is this treatment of  ZMIX  Obsolete ?
 ! if zmix=0, ZBET stays 1 beyond the cloud base !
       ZMIX=MAX(ZEPSMIX,ZRMIX(JLON,JLEV-1))
-      ZMIX=ZMIX/(1.0_JPRB+ZMIX)
+!-  ZMIX=ZMIX/(1.0_JPRB+ZMIX) : done above
 !
       ZBET(JLON,JLEV)=ZBET(JLON,JLEV-1)*(1.0_JPRB-ZMIX)*ZNBA+ZBAS
 
@@ -988,7 +998,7 @@ ZVM=0.0_JPRB
 !     FINAL COMPUTATION OF FLUXES WITH SECURITY AGAINST NEGATIVE
 !     RESULTING WATER CONTENTS
 !
-!! New computation of the evaporation fluxes: the old one id comented
+!! New computation of the evaporation fluxes: the old one is comented
   PFESL(:,KLEV)=0._JPRB
   PFESN(:,KLEV)=0._JPRB
 

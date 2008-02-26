@@ -49,6 +49,7 @@ USE YOEPHLI  , ONLY : LPHYLIN  ,LEPPCFLS, &
 USE YOERAD   , ONLY : LRRTM     , NOVLP
 USE YOMLUN   , ONLY : NULNAM
 USE YOMTLEVOL, ONLY : LTLEVOL
+USE YOEPHY   , ONLY : LEMWAVE
 
 IMPLICIT NONE
 
@@ -73,6 +74,7 @@ READ(NULNAM,NAMTLEVOL)
 !          ------------------------------------------
 
 LEPPCFLS = .FALSE.
+IF (LEMWAVE) LEPPCFLS = .TRUE.   ! activate 10m/2m-surface field calculation in 4D-Var rain assimilation
 
 !*         2.     SET CONSTANTS RELATED TO WATER MIXED PHASE
 !                 ------------------------------------------
@@ -101,6 +103,8 @@ RLPBETA=0.2_JPRB
 !*         4.     SET CONSTANTS RELATED TO GRAVITY WAVE DRAG
 !                 ------------------------------------------
 
+!RLPDRAG=0.3_JPRB
+!effectively switches off TL of gwdrag, should be on but bug somewhere, Nils
 RLPDRAG=0._JPRB
 
 !*         5.     SET CONSTANTS RELATED TO RAINFALL EVAPORATION 

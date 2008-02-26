@@ -2,6 +2,7 @@
 /* dca.c */
 
 #include "odb.h"
+#include "odb_macros.h"
 #include "dca.h"
 #include "alloc.h"
 #include "cmaio.h"
@@ -82,7 +83,7 @@ DCA_Trace(int mode,
       TracE.numargs = 12; 
       TracE.mode = mode;
       sprintf(TracE.msg,
-	      "%s(%s)[it#%d]: %s:%s@%s, (min,max,avg,card)=(%.15g,%.15g,%.15g,%d)",
+	      "%s(%s)[it#%d]: %s:%s@%s, (min,max,avg,card)=(%.14g,%.14g,%.14g,%d)",
 	      name, pdca->filename, pchain->it,
 	      pdca->dtname, pdca->colname, pchain->tblname,
 	      pdca->min,pdca->max,pdca->avg,pdca->ncard);
@@ -1084,15 +1085,33 @@ DCA_fetch(int handle,
 	  const int idx[],
 	  int idxlen,
 	  int *nrows,
-	  int *nbytes)
+	  int *nbytes,
+	  uint *datatype,
+	  int *offset)
 {
   void *ptr = NULL;
   int Nrows = 0;
   int Nbytes = 0;
+  uint Datatype = 0;
+  int ioffset = 0;
   DRHOOK_START(DCA_fetch);
+  if (!tblname && colname) tblname = strchr(colname, '@');
   if (handle > 0 && dbname && tblname && colname) {
     int it = get_thread_id_();
     dca_chain_t *pchain = NULL;
+    char *p_colname = STRDUP(colname);
+    char *p_at = strchr(p_colname, '@');
+    char *poffset = GET_OFFSET(p_colname);
+    if (p_at) *p_at = '\0';
+    if (poffset) {
+      int sign = 1;
+      int inc = 0;
+      *poffset++ = '\0';
+      if (*poffset == '_' || *poffset == '-') { sign = -1; inc = 1; }
+      else if (*poffset == '+') { sign = 1; inc = 1; }
+      ioffset = sign * atoi(poffset+inc);
+    }
+    if (*tblname == '@') tblname++;
     coml_set_lockid_(&DCA_mylock);
     pchain = dca_chain;
     while (pchain) {
@@ -1108,7 +1127,7 @@ DCA_fetch(int handle,
     if (pchain && 
 	poolno >= pchain->min_poolno && 
 	poolno <= pchain->max_poolno) { /* poolno range found */
-      uint hash = HashIs(colname);
+      uint hash = HashIs(p_colname);
       if (pchain->dca && pchain->dcalen > 0 &&
 	  hash >= pchain->min_hash && hash <= pchain->max_hash) { /* even better! */
 	FILE *do_trace = ODB_trace_fp();
@@ -1118,19 +1137,20 @@ DCA_fetch(int handle,
 	for (j=0; j<pchain->dcalen; j++) {
 	  if (pdca->poolno == poolno &&
 	      pdca->hash == hash &&
-	      strequ(pdca->colname, colname)) { /* ... and this is the exact match */
+	      strequ(pdca->colname, p_colname)) { /* ... and this is the exact match */
 	    double value = 0;
 	    int is_const = IsConst(pdca, pchain, &value);
+	    Nrows = pdca->nrows;
+	    Datatype = pdca->dtnum;
 	    if (is_const) {
 	      /* Constant data is found based on DCA-record */
 	      Nbytes = 0; /* indicates that no I/O was performed */
-	      Nrows = pdca->nrows;
 	      ptr = Data_Conv(0,NULL,Nrows,pdca->dtnum,&value,idx,idxlen,
 			      pdca->dtname,pdca->colname,pchain->tblname);
 	      if (idx && idxlen > 0) Nrows = idxlen;
 	      if (DCA_DEBUG(0x2)) {
 		fprintf(stderr,
-			"IsConst[db=%s, var=%s:%s%s%s, pool#%d, value=%.15g, "
+			"IsConst[db=%s, var=%s:%s%s%s, pool#%d, value=%.14g, "
 			"nrows=%d, idx=0x%x, idxlen=%d] : ptr=0x%x (dtnum=0x%x)\n",
 			dbname,
 			pdca->dtname, pdca->colname,
@@ -1144,7 +1164,6 @@ DCA_fetch(int handle,
 	    else {
 	      char *chptr = NULL;
 	      ALLOC(chptr,pdca->length);
-	      Nrows = pdca->nrows;
 	      if (do_trace) DCA_Trace(1,"Fetch_Raw_Data",pdca,pchain,pdca->length);
 	      Nbytes = Fetch_Raw_Data(dbname,chptr,pdca,pchain);
 	      if (do_trace) DCA_Trace(0,"Fetch_Raw_Data",pdca,pchain,Nbytes);
@@ -1301,11 +1320,124 @@ DCA_fetch(int handle,
 	}
       } /* if (pchain->dca && pchain->dcalen > 0) */
     } /* if (pchain) */
-  }
+    FREE(p_colname);
+  } /* if (handle > 0 && dbname && tblname && colname) */
   if (nrows)  *nrows  = Nrows;
   if (nbytes) *nbytes = Nbytes;
+  if (datatype) *datatype = Datatype;
+  if (offset) *offset = ioffset;
   DRHOOK_END(Nbytes);
   return ptr;
+}
+
+
+PUBLIC double *
+DCA_fetch_double(int handle,
+		 const char *dbname,
+		 const char *tblname,
+		 const char *colname,
+		 int poolno,
+		 const int idx[],
+		 int idxlen,
+		 int *nrows)
+{
+  double *d = NULL;
+  int Nrows = 0;
+  DRHOOK_START(DCA_fetch_double);
+  {
+    const int unpack = 1;
+    uint datatype = 0;
+    int ioffset = 0;
+    void *ptr = DCA_fetch(handle,
+			  dbname,
+			  tblname,
+			  colname,
+			  poolno,
+			  unpack,
+			  idx,
+			  idxlen,
+			  &Nrows,
+			  NULL,
+			  &datatype,
+			  &ioffset);
+    if (ptr && Nrows > 0) {
+      const int flag = 1; /* i.e. FLAG_FETCH(flag) will be true */
+      const int row_offset = 0; /* Not parameterized -- not at least for now */
+      ALLOC(d, Nrows);
+      /* Convert "any" datatype to real*8 i.e. double */
+      Nrows = ODBCopyGetTable(flag, Nrows, d, ptr, datatype, row_offset);
+      FREE(ptr);
+      if (ioffset != 0) {
+	/* Need to "shift" data to left (ioffset < 0) or right (ioffset > 0)
+	   by ioffset positions. Underflow/overflow areas omitted
+	   and areas not filled, are set to "mdi" */
+	const double mdi = ABS(RMDI);
+	int j;
+	double *dcopy = NULL;
+	ALLOC(dcopy, Nrows);
+	if (ABS(ioffset) < Nrows) {
+	  /* Underflow/overflow less than Nrows */
+	  int len = Nrows - ABS(ioffset);
+	  if (ioffset > 0) {
+	    for (j=0; j<len; j++) dcopy[j] = d[j+ioffset];
+	    for (j=len; j<Nrows; j++) dcopy[j] = mdi;
+	  }
+	  else { /* ioffset < 0 */
+	    ioffset = -ioffset;
+	    for (j=0; j<len; j++) dcopy[j+ioffset] = d[j];
+	    for (j=0; j<ioffset; j++) dcopy[j] = mdi;
+	  }
+	}
+	else {
+	  for (j=0; j<Nrows; j++) dcopy[j] = mdi;
+	}
+	FREE(d);
+	d = dcopy;
+      } /* if (ioffset != 0) */
+    }
+    else {
+      Nrows = 0;
+    }
+  }
+  if (nrows) *nrows = Nrows;
+  DRHOOK_END(Nrows);
+  return d;
+}
+
+
+PUBLIC int *
+DCA_fetch_int(int handle,
+	      const char *dbname,
+	      const char *tblname,
+	      const char *colname,
+	      int poolno,
+	      const int idx[],
+	      int idxlen,
+	      int *nrows)
+{
+  int *i = NULL;
+  int Nrows = 0;
+  DRHOOK_START(DCA_fetch_int);
+  {
+    double *d = DCA_fetch_double(handle,
+				 dbname,
+				 tblname,
+				 colname,
+				 poolno,
+				 idx,
+				 idxlen,
+				 &Nrows);
+    if (Nrows > 0) {
+      int j;
+      ALLOC(i, Nrows);
+      /* No flp. or integer overflow checking below ;-( */
+      for (j=0; j<Nrows; j++) i[j] = (int)d[j];
+    }
+    if (nrows) *nrows = Nrows;
+    FREE(d);
+  }
+  DRHOOK_END(Nrows);
+  return i;
 }
 
 
@@ -1352,7 +1484,7 @@ DCA_debugprt(FILE *fp,
 		  pdca->pmethod, pdca->pmethod_actual,
 		  pdca->nrows, pdca->nmdis);
 	  fprintf(fp,
-		  "\t(avg,min,max,card)=(%.15g,%.15g,%.15g,%d), is little-endian ? %s\n",
+		  "\t(avg,min,max,card)=(%.14g,%.14g,%.14g,%d), is little-endian ? %s\n",
 		  pdca->avg, pdca->min, pdca->max, pdca->ncard, 
 		  pdca->is_little ? "yes" : "no");
 	}

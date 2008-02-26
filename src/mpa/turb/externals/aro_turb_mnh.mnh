@@ -185,7 +185,7 @@ REAL, DIMENSION(size(PRHODJ,1),1)     ::  PSINSLOPE       ! sinus of the angle
 REAL,DIMENSION(KLON,1,KLEV+2)         :: ZCEI
 REAL                                  :: ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT
 REAL, DIMENSION(size(PSFSV,1),size(PSFSV,2),size(PSFSV,3))   :: ZSFSV
-REAL, DIMENSION(size(PSFSV,1),size(PSFSV,2))   :: ZBL_DEPTH, ZSBL_DEPTH
+REAL, DIMENSION(:,:), ALLOCATABLE  :: ZBL_DEPTH, ZSBL_DEPTH
 !
 !  
 !------------------------------------------------------------------------------
@@ -228,6 +228,16 @@ OTURB_DIAG=.FALSE.
 
 ! a mettre en namelist
 ORMC01=.FALSE.
+
+
+IF (ORMC01) THEN
+  ALLOCATE(ZBL_DEPTH(size(PSFSV,1),size(PSFSV,2)) )
+  ALLOCATE(ZSBL_DEPTH(size(PSFSV,1),size(PSFSV,2)) )
+ELSE
+  ALLOCATE(ZBL_DEPTH(0,0) )
+  ALLOCATE(ZSBL_DEPTH(0,0))
+ENDIF
+
 
 HTURBDIM='1DIM'
 HTURBLEN='BL89'

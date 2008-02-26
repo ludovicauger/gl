@@ -27,13 +27,17 @@ double LEX_unconv_value = 0;
 int LEX_in_where = 0;
 int LEX_auto_usd_count = 0;
 
+int LEX_create_index = 0;
+Boolean LEX_binary_index = false;
+
 %}
 
-%p 15000
-%a 9000
-%n 4000
-%e 4000
+%p 30000
+%a 12000
+%n 5000
+%e 5000
 %o 8000
+%k 1500
 
 %s LEX_NORMAL
 %s LEX_INCLUDE
@@ -44,6 +48,8 @@ int LEX_auto_usd_count = 0;
 %s LEX_FROM
 %s LEX_ORDERBY
 %s LEX_EXCLUDED_BY_IFDEF
+%s LEX_ALIGN
+%s LEX_USING
 
 %{
 
@@ -223,11 +229,11 @@ int yywrap(void)
 
 %}
 
-Number	((([0-9]+)|([0-9]*\.[0-9]+))([eEdD][-+]?[0-9]+)?)
-Name	[_@A-Za-z][@\._A-Za-z0-9]*
-USDName	[$]([_A-Za-z0-9]*|[#])
+Number	((([0-9]+)|([0-9]*\.([0-9]+)?))([eEdD][-+]?[0-9]+)?)
+Name	[_@A-Za-z]([@\._A-Za-z0-9]*)([#][_]?[0-9]+)?
+USDName	[$](([_A-Za-z0-9]+\.[_A-Za-z0-9]+[#])|([_A-Za-z0-9]*([#])?))
 HASHName [#][_A-Za-z0-9]*
-String	(\"[^"\n]*\")|(\'[^'\n]*\')
+String	((\"[^"\n]*\")|(\'[^'\n]*\'))
 OptLevel [ \t]*[/][/][ \t]*[\@]OPT[ \t]*=[ \t]*[0-9]*[ \t]*[\n]
 Comment  (([/][/].*)|([-][-][ \t]).*)[\n]
 Define  [#][ \t]*define[ \t]+[_A-Za-z0-9]*[ \t]*[0-9]*[ \t]*[\n]
@@ -314,6 +320,8 @@ Include ([#][ \t]*include)|(INCLUDE)|(include)
 		      || *p_state == LEX_VIEW
 		      || *p_state == LEX_FROM
 		      || *p_state == LEX_ORDERBY
+		      || *p_state == LEX_ALIGN
+		      || *p_state == LEX_USING
 		      ) 
 		  { 
 			if (*p_state == LEX_SET) do_newline = 0;
@@ -366,8 +374,8 @@ readonly	{ ZSRC; return ODB_READONLY; }
 READ_ONLY	|
 read_only	{ ZSRC; return ODB_READONLY; }
 
-READ[ \t\n]*ONLY	|
-read[ \t\n]*only	{ ZSRC; return ODB_READONLY; }
+READ[ \t]*ONLY	|
+read[ \t]*only	{ ZSRC; return ODB_READONLY; }
 
 UPDATED		|
 updated		{ ZSRC; return ODB_UPDATED; }
@@ -375,123 +383,275 @@ updated		{ ZSRC; return ODB_UPDATED; }
 UPDATABLE	|
 updatable	{ ZSRC; return ODB_UPDATED; }
 
+<LEX_NORMAL>USING |
+<LEX_NORMAL>using |
+<LEX_NORMAL>USE   |
+<LEX_NORMAL>use   {
+  LEX_next_state(LEX_USING);
+  ZSRC; return ODB_USING; }
+
+<LEX_NORMAL>DATABASE |
+<LEX_NORMAL>database |
+<LEX_USING>DATABASE  |
+<LEX_USING>database  { ZSRC; return ODB_DATABASE; }
+
+<LEX_NORMAL>SRCPATH |
+<LEX_NORMAL>srcpath |
+<LEX_USING>SRCPATH  |
+<LEX_USING>srcpath  { ZSRC; return ODB_SRCPATH; }
+
+<LEX_NORMAL>DATAPATH |
+<LEX_NORMAL>datapath |
+<LEX_USING>DATAPATH  |
+<LEX_USING>datapath  { ZSRC; return ODB_DATAPATH; }
+
+<LEX_NORMAL>IDXPATH |
+<LEX_NORMAL>idxpath |
+<LEX_USING>IDXPATH  |
+<LEX_USING>idxpath  { ZSRC; return ODB_IDXPATH; }
+
+<LEX_NORMAL>POOLMASK |
+<LEX_NORMAL>poolmask |
+<LEX_USING>POOLMASK  |
+<LEX_USING>poolmask  { ZSRC; return ODB_POOLMASK; }
+
+<LEX_NORMAL>INDEX |
+<LEX_NORMAL>index |
+<LEX_USING>INDEX  |
+<LEX_USING>index  { ZSRC; LEX_binary_index = false; return ODB_INDEX; }
+
+<LEX_NORMAL>TEXT[ \t]*INDEX |
+<LEX_NORMAL>TEXT[ \t]*index |
+<LEX_NORMAL>text[ \t]*INDEX |
+<LEX_NORMAL>text[ \t]*index |
+<LEX_USING>TEXT[ \t]*INDEX  |
+<LEX_USING>TEXT[ \t]*index  |
+<LEX_USING>text[ \t]*INDEX  |
+<LEX_USING>text[ \t]*index  { ZSRC; LEX_binary_index = false; return ODB_INDEX; }
+
+<LEX_NORMAL>BINARY[ \t]*INDEX |
+<LEX_NORMAL>BINARY[ \t]*index |
+<LEX_NORMAL>binary[ \t]*INDEX |
+<LEX_NORMAL>binary[ \t]*index |
+<LEX_USING>BINARY[ \t]*INDEX  |
+<LEX_USING>BINARY[ \t]*index  |
+<LEX_USING>binary[ \t]*INDEX  |
+<LEX_USING>binary[ \t]*index  { ZSRC; LEX_binary_index = true; return ODB_INDEX; }
+
+<LEX_NORMAL>NO[ \t]*INDEX |
+<LEX_NORMAL>NO[ \t]*index |
+<LEX_NORMAL>no[ \t]*index |
+<LEX_NORMAL>no[ \t]*INDEX { ZSRC; return ODB_NOINDEX; }
+
 <LEX_NORMAL>REORDER |
 <LEX_NORMAL>reorder { ZSRC; return ODB_REORDER; }
 
-<LEX_NORMAL>NO[ \t\n]*REORDER |
-<LEX_NORMAL>NO[ \t\n]*reorder |
-<LEX_NORMAL>no[ \t\n]*reorder |
-<LEX_NORMAL>no[ \t\n]*REORDER { ZSRC; return ODB_NOREORDER; }
+<LEX_NORMAL>NO[ \t]*REORDER |
+<LEX_NORMAL>NO[ \t]*reorder |
+<LEX_NORMAL>no[ \t]*reorder |
+<LEX_NORMAL>no[ \t]*REORDER { ZSRC; return ODB_NOREORDER; }
 
 <LEX_NORMAL>INSERT |
 <LEX_NORMAL>insert { ZSRC; return ODB_INSERT; }
 
-<LEX_NORMAL>NO[ \t\n]*INSERT |
-<LEX_NORMAL>NO[ \t\n]*insert |
-<LEX_NORMAL>no[ \t\n]*insert |
-<LEX_NORMAL>no[ \t\n]*INSERT { ZSRC; return ODB_NOINSERT; }
+<LEX_NORMAL>NO[ \t]*INSERT |
+<LEX_NORMAL>NO[ \t]*insert |
+<LEX_NORMAL>no[ \t]*insert |
+<LEX_NORMAL>no[ \t]*INSERT { ZSRC; return ODB_NOINSERT; }
 
-<LEX_NORMAL>SAFE[ \t\n]*GUARD |
-<LEX_NORMAL>SAFE[ \t\n]*guard |
-<LEX_NORMAL>safe[ \t\n]*GUARD |
-<LEX_NORMAL>safe[ \t\n]*guard { ZSRC; return ODB_SAFEGUARD; }
+<LEX_NORMAL>SAFE[ \t]*GUARD |
+<LEX_NORMAL>SAFE[ \t]*guard |
+<LEX_NORMAL>safe[ \t]*GUARD |
+<LEX_NORMAL>safe[ \t]*guard { ZSRC; return ODB_SAFEGUARD; }
 
-<LEX_NORMAL>NO[ \t\n]*SAFE[ \t\n]*GUARD |
-<LEX_NORMAL>NO[ \t\n]*SAFE[ \t\n]*guard |
-<LEX_NORMAL>NO[ \t\n]*safe[ \t\n]*GUARD |
-<LEX_NORMAL>NO[ \t\n]*safe[ \t\n]*guard { ZSRC; return ODB_NOSAFEGUARD; }
+<LEX_NORMAL>NO[ \t]*SAFE[ \t]*GUARD |
+<LEX_NORMAL>NO[ \t]*SAFE[ \t]*guard |
+<LEX_NORMAL>NO[ \t]*safe[ \t]*GUARD |
+<LEX_NORMAL>NO[ \t]*safe[ \t]*guard { ZSRC; return ODB_NOSAFEGUARD; }
 
-<LEX_NORMAL>no[ \t\n]*SAFE[ \t\n]*GUARD |
-<LEX_NORMAL>no[ \t\n]*SAFE[ \t\n]*guard |
-<LEX_NORMAL>no[ \t\n]*safe[ \t\n]*GUARD |
-<LEX_NORMAL>no[ \t\n]*safe[ \t\n]*guard { ZSRC; return ODB_NOSAFEGUARD; }
+<LEX_NORMAL>no[ \t]*SAFE[ \t]*GUARD |
+<LEX_NORMAL>no[ \t]*SAFE[ \t]*guard |
+<LEX_NORMAL>no[ \t]*safe[ \t]*GUARD |
+<LEX_NORMAL>no[ \t]*safe[ \t]*guard { ZSRC; return ODB_NOSAFEGUARD; }
 
 <LEX_NORMAL>RESET	|
-<LEX_NORMAL>reset	{ ZSRC; return ODB_RESET; }
+<LEX_NORMAL>reset	{
+  LEX_next_state(LEX_ALIGN);
+  ZSRC; return ODB_RESET; }
 
 <LEX_NORMAL>ALIGN	|
-<LEX_NORMAL>align	{ ZSRC; return ODB_ALIGN; }
+<LEX_NORMAL>align	{ 
+  LEX_next_state(LEX_ALIGN);
+  ZSRC; return ODB_ALIGN; }
+
+<LEX_ALIGN>ALIGN	|
+<LEX_ALIGN>align	{ 
+  ZSRC; return ODB_ALIGN; }
 
 <LEX_NORMAL>ONELOOPER	|
-<LEX_NORMAL>onelooper	{ ZSRC; return ODB_ONELOOPER; }
+<LEX_NORMAL>onelooper	{ 
+  LEX_next_state(LEX_ALIGN);
+  ZSRC; return ODB_ONELOOPER; }
+
+<LEX_ALIGN>ONELOOPER	|
+<LEX_ALIGN>onelooper	{ 
+  ZSRC; return ODB_ONELOOPER; }
 
 <LEX_NORMAL>SHAREDLINK	|
-<LEX_NORMAL>sharedlink	{ ZSRC; return ODB_SHAREDLINK; }
+<LEX_NORMAL>sharedlink	{ 
+  LEX_next_state(LEX_ALIGN);
+  ZSRC; return ODB_SHAREDLINK; }
 
-<LEX_NORMAL>CREATE[ \t\n]*TYPE |
-<LEX_NORMAL>CREATE[ \t\n]*type |
-<LEX_NORMAL>create[ \t\n]*TYPE |
-<LEX_NORMAL>create[ \t\n]*type |
+<LEX_ALIGN>SHAREDLINK	|
+<LEX_ALIGN>sharedlink	{ 
+  ZSRC; return ODB_SHAREDLINK; }
+
+<LEX_NORMAL>CREATE[ \t]*TYPE |
+<LEX_NORMAL>CREATE[ \t]*type |
+<LEX_NORMAL>create[ \t]*TYPE |
+<LEX_NORMAL>create[ \t]*type |
 <LEX_NORMAL>typedef	       |
 <LEX_NORMAL>TYPEDEF	       {
 	LEX_next_state(LEX_TYPE);
 	ZSRC;
 	return ODB_TYPE; }
 
-<LEX_NORMAL>CREATE[ \t\n]*TABLE |
-<LEX_NORMAL>CREATE[ \t\n]*table |
-<LEX_NORMAL>create[ \t\n]*TABLE |
-<LEX_NORMAL>create[ \t\n]*table {
+<LEX_NORMAL>CREATE[ \t]*TABLE |
+<LEX_NORMAL>CREATE[ \t]*table |
+<LEX_NORMAL>create[ \t]*TABLE |
+<LEX_NORMAL>create[ \t]*table {
 	LEX_next_state(LEX_TABLE);
 	ZSRC;
 	return ODB_TABLE; }
 
-<LEX_TABLE>TYPE[ \t\n]*OF |
-<LEX_TABLE>TYPE[ \t\n]*of |
-<LEX_TABLE>type[ \t\n]*of |
-<LEX_TABLE>type[ \t\n]*OF { 
+<LEX_TABLE>TYPE[ \t]*OF |
+<LEX_TABLE>TYPE[ \t]*of |
+<LEX_TABLE>type[ \t]*of |
+<LEX_TABLE>type[ \t]*OF { 
 		 ZSRC;
 		 return ODB_TYPEOF;  }
 
-<LEX_NORMAL>CREATE[ \t\n]*VIEW |
-<LEX_NORMAL>CREATE[ \t\n]*view |
-<LEX_NORMAL>CREATE[ \t\n]*VIEW |
-<LEX_NORMAL>create[ \t\n]*view {
+<LEX_NORMAL>CREATE[ \t]*VIEW |
+<LEX_NORMAL>CREATE[ \t]*view |
+<LEX_NORMAL>create[ \t]*VIEW |
+<LEX_NORMAL>create[ \t]*view {
 	LEX_next_state(LEX_VIEW);
 	SRC(DBLSLASH);
 	in_comment = 1;
 	return ODB_VIEW; }
 
+<LEX_NORMAL>DROP[ \t]*INDEX |
+<LEX_NORMAL>DROP[ \t]*index |
+<LEX_NORMAL>drop[ \t]*INDEX |
+<LEX_NORMAL>drop[ \t]*index {
+	LEX_next_state(LEX_VIEW);
+	SRC(DBLSLASH);
+	in_comment = 1;
+	LEX_create_index = -1; /* DROP INDEX [a quick hack] */
+	return ODB_DROPINDEX; }
+
+<LEX_NORMAL>CREATE[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*index |
+<LEX_NORMAL>create[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*index {
+	LEX_next_state(LEX_VIEW);
+	SRC(DBLSLASH);
+	in_comment = 1;
+	LEX_create_index = 1; /* 0=Normal SELECT stmt, 1=CREATE UNIQUE INDEX, 2=CREATE BITMAP INDEX */
+	return ODB_CREATEINDEX; }
+
+<LEX_NORMAL>CREATE[ \t]*UNIQUE[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*UNIQUE[ \t]*index |
+<LEX_NORMAL>create[ \t]*UNIQUE[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*UNIQUE[ \t]*index |
+<LEX_NORMAL>CREATE[ \t]*unique[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*unique[ \t]*index |
+<LEX_NORMAL>create[ \t]*unique[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*unique[ \t]*index {
+	LEX_next_state(LEX_VIEW);
+	SRC(DBLSLASH);
+	in_comment = 1;
+	LEX_create_index = 1; /* 0=Normal SELECT stmt, 1=CREATE UNIQUE INDEX, 2=CREATE BITMAP INDEX */
+	return ODB_CREATEINDEX; }
+
+<LEX_NORMAL>CREATE[ \t]*DISTINCT[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*DISTINCT[ \t]*index |
+<LEX_NORMAL>create[ \t]*DISTINCT[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*DISTINCT[ \t]*index |
+<LEX_NORMAL>CREATE[ \t]*distinct[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*distinct[ \t]*index |
+<LEX_NORMAL>create[ \t]*distinct[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*distinct[ \t]*index {
+	LEX_next_state(LEX_VIEW);
+	SRC(DBLSLASH);
+	in_comment = 1;
+	LEX_create_index = 1; /* 0=Normal SELECT stmt, 1=CREATE UNIQUE INDEX, 2=CREATE BITMAP INDEX */
+	return ODB_CREATEINDEX; }
+
+<LEX_NORMAL>CREATE[ \t]*BITMAP[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*BITMAP[ \t]*index |
+<LEX_NORMAL>create[ \t]*BITMAP[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*BITMAP[ \t]*index |
+<LEX_NORMAL>CREATE[ \t]*bitmap[ \t]*INDEX |
+<LEX_NORMAL>CREATE[ \t]*bitmap[ \t]*index |
+<LEX_NORMAL>create[ \t]*bitmap[ \t]*INDEX |
+<LEX_NORMAL>create[ \t]*bitmap[ \t]*index {
+	LEX_next_state(LEX_VIEW);
+	SRC(DBLSLASH);
+	in_comment = 1;
+	LEX_create_index = 2; /* 0=Normal SELECT stmt, 1=CREATE UNIQUE INDEX, 2=CREATE BITMAP INDEX */
+	return ODB_CREATEINDEX; }
+
+<LEX_VIEW>"("[ \t]*SELECT |
+<LEX_VIEW>"("[ \t]*select { ZSRC; return ODB_SELECT; /* sub-query */ }
+
+<LEX_VIEW>QUERY[ \t]*"(" |
+<LEX_VIEW>query[ \t]*"(" { ZSRC; return ODB_QUERY; /* sub-query */ }
+
+<LEX_NORMAL>RETURN |
+<LEX_NORMAL>return |
+<LEX_NORMAL>QUIT |
+<LEX_NORMAL>quit |
 <LEX_NORMAL>EXIT |
 <LEX_NORMAL>exit { SRC(DBLSLASH); return ODB_EXIT; }
 
-<LEX_NORMAL>SELECT[ \t\n]*UNIQUE    |
-<LEX_NORMAL>SELECT[ \t\n]*unique    |
-<LEX_NORMAL>select[ \t\n]*unique    |
-<LEX_NORMAL>select[ \t\n]*UNIQUE    |
-<LEX_NORMAL>SELECT[ \t\n]*DISTINCT  |
-<LEX_NORMAL>SELECT[ \t\n]*distinct  |
-<LEX_NORMAL>select[ \t\n]*distinct  |
-<LEX_NORMAL>select[ \t\n]*DISTINCT  { 
+<LEX_NORMAL>SELECT[ \t]*UNIQUE    |
+<LEX_NORMAL>SELECT[ \t]*unique    |
+<LEX_NORMAL>select[ \t]*unique    |
+<LEX_NORMAL>select[ \t]*UNIQUE    |
+<LEX_NORMAL>SELECT[ \t]*DISTINCT  |
+<LEX_NORMAL>SELECT[ \t]*distinct  |
+<LEX_NORMAL>select[ \t]*distinct  |
+<LEX_NORMAL>select[ \t]*DISTINCT  { 
 	LEX_next_state(LEX_VIEW);			
 	ZSRC; 
 	return ODB_SELECT_DISTINCT; }
 
-<LEX_VIEW>SELECT[ \t\n]*UNIQUE	  |
-<LEX_VIEW>SELECT[ \t\n]*unique	  |
-<LEX_VIEW>select[ \t\n]*unique	  |
-<LEX_VIEW>select[ \t\n]*UNIQUE	  |
-<LEX_VIEW>SELECT[ \t\n]*DISTINCT  |
-<LEX_VIEW>SELECT[ \t\n]*distinct  |
-<LEX_VIEW>select[ \t\n]*distinct  |
-<LEX_VIEW>select[ \t\n]*DISTINCT  { 
+<LEX_VIEW>SELECT[ \t]*UNIQUE	  |
+<LEX_VIEW>SELECT[ \t]*unique	  |
+<LEX_VIEW>select[ \t]*unique	  |
+<LEX_VIEW>select[ \t]*UNIQUE	  |
+<LEX_VIEW>SELECT[ \t]*DISTINCT  |
+<LEX_VIEW>SELECT[ \t]*distinct  |
+<LEX_VIEW>select[ \t]*distinct  |
+<LEX_VIEW>select[ \t]*DISTINCT  { 
 	ZSRC; 
 	return ODB_SELECT_DISTINCT; }
 
-<LEX_NORMAL>SELECT[ \t\n]*ALL	|
-<LEX_NORMAL>select[ \t\n]*all	|
-<LEX_NORMAL>select[ \t\n]*ALL	|
-<LEX_NORMAL>SELECT[ \t\n]*all	|
+<LEX_NORMAL>SELECT[ \t]*ALL	|
+<LEX_NORMAL>select[ \t]*all	|
+<LEX_NORMAL>select[ \t]*ALL	|
+<LEX_NORMAL>SELECT[ \t]*all	|
 <LEX_NORMAL>SELECT		|
 <LEX_NORMAL>select		{
 	LEX_next_state(LEX_VIEW);			
 	ZSRC; 
 	return ODB_SELECT_ALL; }
 
-<LEX_VIEW>SELECT[ \t\n]*ALL	|
-<LEX_VIEW>select[ \t\n]*all	|
-<LEX_VIEW>select[ \t\n]*ALL	|
-<LEX_VIEW>SELECT[ \t\n]*all	|
+<LEX_VIEW>SELECT[ \t]*ALL	|
+<LEX_VIEW>select[ \t]*all	|
+<LEX_VIEW>select[ \t]*ALL	|
+<LEX_VIEW>SELECT[ \t]*all	|
 <LEX_VIEW>SELECT		|
 <LEX_VIEW>select		{
 	ZSRC; 
@@ -502,6 +662,13 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 	LEX_next_state(LEX_FROM);			
 	ZSRC;
 	return ODB_FROM; }
+
+<LEX_VIEW>ON			|
+<LEX_VIEW>on			{ 
+  /* Later: Build safeguards here against using 'ON table' elsewhere than with CREATE [UNIQUE|BITMAP] INDEX */
+	LEX_next_state(LEX_FROM);			
+	ZSRC;
+	return ODB_ON; }
 
 <LEX_FROM>WHERE			|
 <LEX_FROM>where			{ 
@@ -518,18 +685,15 @@ updatable	{ ZSRC; return ODB_UPDATED; }
         ZSRC; 
 	return ODB_WHERE; }
 
-<LEX_VIEW>OFFSET		|	
-<LEX_VIEW>offset		{ ZSRC; return ODB_OFFSET; }
+<LEX_VIEW>UNIQUE[ \t]*BY	|
+<LEX_VIEW>UNIQUE[ \t]*by	|
+<LEX_VIEW>unique[ \t]*by	|
+<LEX_VIEW>unique[ \t]*BY	{ ZSRC; return ODB_UNIQUEBY; }
 
-<LEX_VIEW>UNIQUE[ \t\n]*BY	|
-<LEX_VIEW>UNIQUE[ \t\n]*by	|
-<LEX_VIEW>unique[ \t\n]*by	|
-<LEX_VIEW>unique[ \t\n]*BY	{ ZSRC; return ODB_UNIQUEBY; }
-
-<LEX_VIEW>DISTINCT[ \t\n]*BY	|
-<LEX_VIEW>DISTINCT[ \t\n]*by	|
-<LEX_VIEW>distinct[ \t\n]*by	|
-<LEX_VIEW>distinct[ \t\n]*BY	{ ZSRC; return ODB_UNIQUEBY; }
+<LEX_VIEW>DISTINCT[ \t]*BY	|
+<LEX_VIEW>DISTINCT[ \t]*by	|
+<LEX_VIEW>distinct[ \t]*by	|
+<LEX_VIEW>distinct[ \t]*BY	{ ZSRC; return ODB_UNIQUEBY; }
 
 <LEX_VIEW>DISTINCT              |
 <LEX_VIEW>distinct              |
@@ -538,26 +702,26 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 	ZSRC; 
 	return ODB_DISTINCT;    }
 
-<LEX_VIEW>ORDER[ \t\n]*BY	|
-<LEX_VIEW>ORDER[ \t\n]*by	|
-<LEX_VIEW>order[ \t\n]*by	|
-<LEX_VIEW>order[ \t\n]*BY	|
-<LEX_VIEW>SORT[ \t\n]*BY	|
-<LEX_VIEW>SORT[ \t\n]*by	|
-<LEX_VIEW>sort[ \t\n]*by  	|
-<LEX_VIEW>sort[ \t\n]*BY  	{ 
+<LEX_VIEW>ORDER[ \t]*BY	|
+<LEX_VIEW>ORDER[ \t]*by	|
+<LEX_VIEW>order[ \t]*by	|
+<LEX_VIEW>order[ \t]*BY	|
+<LEX_VIEW>SORT[ \t]*BY	|
+<LEX_VIEW>SORT[ \t]*by	|
+<LEX_VIEW>sort[ \t]*by  	|
+<LEX_VIEW>sort[ \t]*BY  	{ 
 	LEX_next_state(LEX_ORDERBY);			
         ZSRC;
 	return ODB_ORDERBY; }
 
-<LEX_FROM>ORDER[ \t\n]*BY	|
-<LEX_FROM>ORDER[ \t\n]*by	|
-<LEX_FROM>order[ \t\n]*by	|
-<LEX_FROM>order[ \t\n]*BY	|
-<LEX_FROM>SORT[ \t\n]*BY	|
-<LEX_FROM>SORT[ \t\n]*by	|
-<LEX_FROM>sort[ \t\n]*by  	|
-<LEX_FROM>sort[ \t\n]*BY  	{ 
+<LEX_FROM>ORDER[ \t]*BY	|
+<LEX_FROM>ORDER[ \t]*by	|
+<LEX_FROM>order[ \t]*by	|
+<LEX_FROM>order[ \t]*BY	|
+<LEX_FROM>SORT[ \t]*BY	|
+<LEX_FROM>SORT[ \t]*by	|
+<LEX_FROM>sort[ \t]*by  	|
+<LEX_FROM>sort[ \t]*BY  	{ 
 	LEX_prev_state(); /* back to LEX_VIEW */
 	LEX_next_state(LEX_ORDERBY);			
         ZSRC;
@@ -576,21 +740,74 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>BETWEEN		|
 <LEX_VIEW>between		{ ZSRC; return ODB_BETWEEN; }
 
-<LEX_VIEW>NOT[ \t\n]*LIKE	|
-<LEX_VIEW>NOT[ \t\n]*like	|
-<LEX_VIEW>not[ \t\n]*LIKE	|
-<LEX_VIEW>not[ \t\n]*like	{ ZSRC; return ODB_NOTLIKE; }
+<LEX_VIEW>"!~"		|
+<LEX_VIEW>NOT[ \t]*LIKE	|
+<LEX_VIEW>NOT[ \t]*like	|
+<LEX_VIEW>not[ \t]*LIKE	|
+<LEX_VIEW>not[ \t]*like	{ ZSRC; return ODB_NOTLIKE; }
 
+<LEX_VIEW>"=~"			|
 <LEX_VIEW>LIKE			|
 <LEX_VIEW>like			{ ZSRC; return ODB_LIKE; }
 
-<LEX_VIEW>NOT[ \t\n]*RLIKE	|
-<LEX_VIEW>NOT[ \t\n]*rlike	|
-<LEX_VIEW>not[ \t\n]*RLIKE	|
-<LEX_VIEW>not[ \t\n]*rlike	{ ZSRC; return ODB_NOTLIKE; }
+<LEX_VIEW>NOT[ \t]*RLIKE	|
+<LEX_VIEW>NOT[ \t]*rlike	|
+<LEX_VIEW>not[ \t]*RLIKE	|
+<LEX_VIEW>not[ \t]*rlike	{ ZSRC; return ODB_NOTLIKE; }
 
 <LEX_VIEW>RLIKE			|
 <LEX_VIEW>rlike			{ ZSRC; return ODB_LIKE; }
+
+<LEX_VIEW>NEAR[ \t]*"("		|
+<LEX_VIEW>near[ \t]*"("		{ ZSRC; return ODB_NEAR; }
+
+<LEX_VIEW>INSIDE[ \t]*"("	|
+<LEX_VIEW>inside[ \t]*"("	{ ZSRC; return ODB_INSIDE; }
+
+<LEX_VIEW>NOT[ \t]*INSIDE[ \t]*"(" |
+<LEX_VIEW>not[ \t]*inside[ \t]*"(" |
+<LEX_VIEW>NOT[ \t]*inside[ \t]*"(" |
+<LEX_VIEW>not[ \t]*INSIDE[ \t]*"(" |
+<LEX_VIEW>OUTSIDE[ \t]*"("	   |
+<LEX_VIEW>outside[ \t]*"("	   { ZSRC; return ODB_OUTSIDE; }
+
+<LEX_VIEW>"<=>"			{ ZSRC; return ODB_CMP; }
+
+<LEX_VIEW>"="[ \t]*{String}  |
+<LEX_VIEW>"=="[ \t]*{String} |
+<LEX_VIEW>"<>"[ \t]*{String} |
+<LEX_VIEW>"!="[ \t]*{String} |
+<LEX_VIEW>"/="[ \t]*{String} {
+  /* Either "string" or 'string' */
+  char quote = 0;
+  char *p = yytext;
+  char *oper = NULL;
+  ZSRC; 
+  while (*p) {
+    if (*p == '"' || *p == '\'') {
+      quote = *p;
+      break;
+    }
+    ++p;
+  }
+  yylval.str = STRDUP(p); /* Open quote included; will be replaced with char '1' or '0' */
+  {
+    char *close_quote = strchr(yylval.str+1,quote);    
+    if (!close_quote) {
+      YYerror("Unterminated string");
+    } else {
+      *close_quote = '\0'; /* remove close quote */
+      *p = '\0';
+      oper = STRDUP(yytext);
+      p = strchr(oper,' ');
+      if (!p) p = strchr(oper,'\t');
+      if (p) *p = '\0';
+      if (strequ(oper,"==") || strequ(oper,"=")) *yylval.str = '1';
+      else *yylval.str = '0';
+    }
+  }
+  return ODB_EQNE_STRING;
+}
 
 <LEX_VIEW>"<>"		| 
 <LEX_VIEW>"!="		|
@@ -604,18 +821,18 @@ updatable	{ ZSRC; return ODB_UPDATED; }
 <LEX_VIEW>">="		{ ZSRC; return ODB_GE; }
 <LEX_VIEW>"<="		{ ZSRC; return ODB_LE; }
 
-<LEX_VIEW>NOT[ \t\n]*IN[ \t\n]*FILE	|
-<LEX_VIEW>not[ \t\n]*in[ \t\n]*file	|
-<LEX_VIEW>"!"[ \t\n]*IN[ \t\n]*FILE	|
-<LEX_VIEW>"!"[ \t\n]*in[ \t\n]*file	{ ZSRC; return ODB_NOTINFILE; }
+<LEX_VIEW>NOT[ \t]*IN[ \t]*FILE	|
+<LEX_VIEW>not[ \t]*in[ \t]*file	|
+<LEX_VIEW>"!"[ \t]*IN[ \t]*FILE	|
+<LEX_VIEW>"!"[ \t]*in[ \t]*file	{ ZSRC; return ODB_NOTINFILE; }
 
-<LEX_VIEW>NOT[ \t\n]*IN |
-<LEX_VIEW>not[ \t\n]*in |
-<LEX_VIEW>"!"[ \t\n]*IN	|
-<LEX_VIEW>"!"[ \t\n]*in	{ ZSRC; return ODB_NOTIN; }
+<LEX_VIEW>NOT[ \t]*IN |
+<LEX_VIEW>not[ \t]*in |
+<LEX_VIEW>"!"[ \t]*IN	|
+<LEX_VIEW>"!"[ \t]*in	{ ZSRC; return ODB_NOTIN; }
 
-<LEX_VIEW>IN[ \t\n]*FILE	|
-<LEX_VIEW>in[ \t\n]*file	{ ZSRC; return ODB_INFILE; }
+<LEX_VIEW>IN[ \t]*FILE	|
+<LEX_VIEW>in[ \t]*file	{ ZSRC; return ODB_INFILE; }
 
 <LEX_VIEW>IN		|
 <LEX_VIEW>in		{ ZSRC; return ODB_IN; }
@@ -723,7 +940,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_HASHNAME;
 		}
 
-{Number}[ \t\n]*[hH][pP][aA] { /* Hecto-Pascals to Pascals (hPa) (case doesn't matter) */
+{Number}([hH][pP][aA]|[ \t]+[hH][pP][aA][ \t\n]+) { /* Hecto-Pascals to Pascals (hPa) (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
 		  yylval.dval = 100*Atof(yytext);
@@ -733,7 +950,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER; 
 		}
 
-{Number}[ \t\n]*[mM][bB][aA][rR] { /* mbar's to Pascals (case doesn't matter) */
+{Number}([mM][bB][aA][rR]|[ \t]+[mM][bB][aA][rR][ \t\n]+) { /* mbar's to Pascals (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
 		  yylval.dval = 100*Atof(yytext);
@@ -743,7 +960,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER; 
 		}
 
-{Number}[ \t\n]*[wWsS]	{ /* longitude west or latitude south (case doesn't matter) */
+{Number}([wWsS]|[ \t]+[wWsS][ \t\n]+) { /* longitude west or latitude south (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
 		  yylval.dval = -Atof(yytext);
@@ -753,7 +970,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER; 
 		}
 
-{Number}[ \t\n]*[eEnN]	{ /* longitude east or latitude north (case doesn't matter) */
+{Number}([eEnN]|[ \t]+[eEnN][ \t\n]+) { /* longitude east or latitude north (case doesn't matter) */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
 		  yylval.dval = +Atof(yytext);
@@ -763,7 +980,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER; 
 		}
 
-{Number}[ \t\n]*C	{ /* Celsius (Capital "C" at the end) */
+{Number}(C|[ \t]+C[ \t\n]+)	{ /* Celsius (Capital "C" at the end) */
 		  double celsius;
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
@@ -775,7 +992,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER; 
 		}
 
-{Number}[ \t\n]*F { /* Fahrenheit (Capital "F" at the end) */
+{Number}(F|[ \t]+F[ \t\n]+) { /* Fahrenheit (Capital "F" at the end) */
 		  double fahrenheit, celsius;
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
@@ -788,7 +1005,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER; 
 		}
 
-{Number}[ \t\n]*K { /* Kelvin (Capital "K" at the end) ; 
+{Number}(K|[ \t]+K[ \t\n]+) { /* Kelvin (Capital "K" at the end) ; 
 		     just for convenience; no conversions performed */
 		  ZSRC; 
 		  yytext[strlen(yytext)-1] = '\0';
@@ -799,7 +1016,7 @@ as  { ZSRC; return ODB_AS; }
 		  return ODB_NUMBER;  /* Value is now in Kelvin */
 		}
 
-{Number}[ \t\n]*km { /* Kilometres (lowercase "km") */
+{Number}(km|[ \t]+km[ \t\n]+) { /* Kilometres (lowercase "km") */
 		     ZSRC; 
 		     yytext[strlen(yytext)-1] = '\0';
 		     yylval.dval = 1000 * Atof(yytext);
@@ -809,10 +1026,10 @@ as  { ZSRC; return ODB_AS; }
 		     return ODB_NUMBER;  /* Value is now in metres */
 		   }
 
-{Number}[ \t\n]*miles { /* Kilometres (lowercase word "miles") */
+{Number}(miles|[ \t]+miles[ \t\n]+) { /* Kilometres (lowercase word "miles") */
 		     ZSRC; 
 		     yytext[strlen(yytext)-1] = '\0';
-		     yylval.dval = 1609.34 * Atof(yytext);
+		     yylval.dval = ((double)1609.34e0) * Atof(yytext);
 		     /* Reset the latest conversion (in case of unary-minus) */
 		     LEX_convflag = 0;
 		     LEX_unconv_value = 0;

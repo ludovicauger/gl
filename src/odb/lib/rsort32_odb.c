@@ -50,9 +50,11 @@ typedef unsigned char Uchar;
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
 /* .. or any vector machine */
 PUBLIC int rsort32_odb_SpeedUp = 0;
 #else

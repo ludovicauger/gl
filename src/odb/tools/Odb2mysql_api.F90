@@ -204,7 +204,7 @@ do jtbl=ntables,1,-1
   write(0,*)'<<<table='//trim(tblname)//' total=',itotal,' rows'
 !  call codb_closeprt(rc)
 
-  call system('chmod a+r '//trim(filename))
+  call codb_system('chmod a+r '//trim(filename))
 
   call ODBMP_global('MIN', rmin, root=1)
   call ODBMP_global('MAX', rmax, root=1)

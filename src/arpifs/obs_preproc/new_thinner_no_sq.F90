@@ -23,7 +23,7 @@ SUBROUTINE NEW_THINNER_NO_SQ(KLEN,KBOXNO,CD_MODE,&
 !           CD_MODE    = Modus operandii
 !           KOBSTYPE_RQ= Observation type to process (-1 means ANY)
 !           KCDTYPE_RQ = Code type to process        (-1 means ANY)
-!           KSENSOR_RQ = Sensor type to process      (-1 means ANY)
+!           KSENSOR_RQ = Process like which sensor   (-1 means ANY)
 !           KVNM_RQ    = Variable number to process  (-1 means whole report)
 
 !        NEW_THINNER_NO_SQ IS CALLED BY SUBROUTINE NEW_THINN
@@ -58,6 +58,8 @@ SUBROUTINE NEW_THINNER_NO_SQ(KLEN,KBOXNO,CD_MODE,&
 !     05/08/2004  ANTJE DETHOF ECMWF introduce thinning criteria for REO3 data
 !     01/2/05     A Collard ECMWF Thin for AIRS based on number of used channels 
 !     06/03/2007  PAUL POLI         MF    introduce thinning for GPSRO
+!     30/03/07    N Bormann ECMWF Allow combined thinning for several sensors
+!     13/2/07     A Collard ECMWF IASI thinning as for AIRS
 !
 !     ------------------------------------------------------------------
 
@@ -69,7 +71,7 @@ USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMNMEV  , ONLY :  NR1EVENT
 USE YOMCT0   , ONLY : LALLOPR
 USE YOMTVRAD , ONLY : MSENSOR_HIRS,MSENSOR_MSU,MSENSOR_AMSUA,&
- & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_AIRS, &
+ & MSENSOR_VTPR1,MSENSOR_VTPR2,MSENSOR_AIRS,MSENSOR_IASI, &
  & MSENSOR_METEOSAT,MSENSOR_GOESIMG, &
  & MXSENSOR,CHSENSOR  
 USE YOMCOCTP , ONLY : NGTHRB, NSTRO3
@@ -140,6 +142,7 @@ ELSEIF(CD_MODE == 'RAD1C') THEN
   IWIN_CHAN(:)=0
   IWIN_CHAN(MSENSOR_HIRS)  = 8
   IWIN_CHAN(MSENSOR_AIRS)  = 787
+  IWIN_CHAN(MSENSOR_IASI)  = 2239
   IWIN_CHAN(MSENSOR_MSU)   = 1
   IWIN_CHAN(MSENSOR_AMSUA) = 4
   IWIN_CHAN(MSENSOR_VTPR1) = 8
@@ -198,8 +201,7 @@ DO JOBS = 1,ILEN
   ENDIF
 
   LL_TYPE(JOBS)=(IOBSTYPE == KOBSTYPE_RQ.OR. KOBSTYPE_RQ== -1) .AND. &
-   & (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1) .AND. &
-   & (ISENSOR  == KSENSOR_RQ .OR. KSENSOR_RQ == -1)  
+   & (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1) 
 
   IF(LL_TOSS254 .OR. LL_JUST254) THEN
       IDPTU  = ROBHDR(JOBS,MDBSBDPT)

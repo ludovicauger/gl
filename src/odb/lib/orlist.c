@@ -5,58 +5,30 @@
 #include "odbcrc.h"
 #include "pcma_extern.h"
 
-PUBLIC boolean
-odb_inlist_(const double target, const int n, ...)
-{
-  boolean found = 0;
-  int j;
-  double d;
-  va_list ap;
-  va_start(ap, n);
-  for (j=0; j<n; j++) {
-    d = va_arg(ap, double);
-    if (Func_uintequal(d, target)) {
-      found = 1;
-      break;
-    }
-  }
-  va_end(ap);
-  return found;
-}
-
-PUBLIC boolean
-odb_notinlist_(const double target, const int n, ...)
-{
-  boolean notfound = 1;
-  int j;
-  double d;
-  va_list ap;
-  va_start(ap, n);
-  for (j=0; j<n; j++) {
-    d = va_arg(ap, double);
-    if (Func_uintequal(d, target)) {
-      notfound = 0;
-      break;
-    }
-  }
-  va_end(ap);
-  return notfound;
-}
-
 PUBLIC double
 ODB_maxval(const int n, ...)
 {
-  double dmax = 0;
+  const double mdi = ABS(RMDI);
+  double dmax = mdi;
   va_list ap;
   va_start(ap, n);
   if (n > 0) { 
-    int j;
-    dmax = va_arg(ap, double);
-    for (j=1; j<n; j++) {
-      double d = va_arg(ap, double);
-      if (dmax < d) dmax = d;
+    double d = mdi;
+    int jj=0;
+    while (jj<n) {
+      d = va_arg(ap, double);
+      if (ABS(d) != mdi) break;
+      jj++;
     }
-  }
+    if (jj<n) {
+      int j;
+      dmax = d;
+      for (j=jj+1; j<n; j++) {
+	d = va_arg(ap, double);
+	if (ABS(d) != mdi && dmax < d) dmax = d;
+      }
+    }
+  } /* if (n > 0) */
   va_end(ap);
   return dmax;
 }
@@ -64,189 +36,48 @@ ODB_maxval(const int n, ...)
 PUBLIC double
 ODB_minval(const int n, ...)
 {
-  double dmin = 0;
+  const double mdi = ABS(RMDI);
+  double dmin = mdi;
   va_list ap;
   va_start(ap, n);
   if (n > 0) { 
-    int j;
-    dmin = va_arg(ap, double);
-    for (j=1; j<n; j++) {
-      double d = va_arg(ap, double);
-      if (dmin > d) dmin = d;
+    double d = mdi;
+    int jj=0;
+    while (jj<n) {
+      d = va_arg(ap, double);
+      if (ABS(d) != mdi) break;
+      jj++;
     }
-  }
+    if (jj<n) {
+      int j;
+      dmin = d;
+      for (j=jj+1; j<n; j++) {
+	d = va_arg(ap, double);
+	if (ABS(d) != mdi && dmin > d) dmin = d;
+      }
+    }
+  } /* if (n > 0) */
   va_end(ap);
   return dmin;
 }
 
-
-PRIVATE int latlon_rad = -2; /* Not initialized */
-PRIVATE double pi = 0;       /* Not initialized */
-
-PUBLIC void
-codb_init_latlon_rad_()
-{ /* Not thread safe, but done only once */
-  if (latlon_rad == -2) {
-    /* The same as is ../compiler/odb98.c */
-    char *p = getenv("ODB_LATLON_RAD");
-    if (p) {
-      latlon_rad = atoi(p);
-      if (latlon_rad != -1 &&
-	  latlon_rad !=  0 && 
-	  latlon_rad !=  1) latlon_rad = -1; /* i.e. as if undefined */
-    }
-    else
-      latlon_rad = -1; /* i.e. as if undefined */
-    /* define pi ~ 3.14 i.e. 180 degrees */
-    pi = 4 * atan(1);
-  }
-}
-
 PUBLIC double
-ODB_lldegrees(double d)
+ODB_Cksum32(const int n, ...)
 {
-  /* Convert argument 'd' to degrees, unless 
-     the environment variable $ODB_LATLON_RAD was set 0
-     indicating that no conversion is needed, since 'd' 
-     was already supplied in degrees */
-  if (latlon_rad != 0) d = R2D(d);
-  if (d > 180) d -= 360;
-  return d;
-}
-
-PUBLIC double
-ODB_llradians(double d)
-{
-  /* Convert argument 'd' to radians, unless 
-     the environment variable $ODB_LATLON_RAD was set 1
-     indicating that no conversion is needed, since 'd'
-     was already supplied in radians */
-  if (latlon_rad != 1) d = D2R(d);
-  if (d > pi) d -= 2*pi;
-  return d;
-}
-
-PUBLIC double
-ODB_timestamp(double indate, double intime)
-{ /* Merge "YYYYMMDD" and "HHMMSS" into "YYYYMMDDHHMMSS" */
-  double outstamp = RMDI; /* Initialized to missing data indicator ; indicates error */
-  if (indate >= 0 && indate <= INT_MAX &&
-      intime >= 0 && intime <= 240000) {
-    long long int lldate = (long long int)indate;
-    long long int lltime = (long long int)intime;
-    long long int tstamp = lldate * 1000000ll + lltime;
-    outstamp = tstamp;
-    outstamp = trunc(outstamp);
-  }
-  return outstamp;
-}
-
-PRIVATE
-int boxid(double x, double deltax, double xmin, double xmax,
-	  int wrap_around_ok)
-{
-  int id = NMDI;
-  if (deltax < 0) deltax = -deltax;
-  if (deltax != 0 && xmin < xmax) {
-    double xspan = xmax - xmin;
-    int n = (int)(xspan/deltax);
-    id = (int)((x - xmin)/deltax);
-    if (id < 0 || id >= n) {
-      if (wrap_around_ok) {
-	if (id < 0) id = n-1;
-	else if (id >= n) id = 0;
-      }
-      else {
-	if (id < 0) id = 0;
-	else if (id >= n) id = n-1;
-      }
+  unsigned int crc32 = 0;
+  int keylen = n * sizeof(double);
+  if (n > 0) {
+    int j;
+    va_list ap;
+    va_start(ap, n);
+    for (j=0; j<n; j++) {
+      double d = va_arg(ap, double);
+      crc32 = ODB_cksum32((const char *)&d, sizeof(double), crc32);
     }
-  }
-  return id;
-}
-
-PRIVATE
-double box(double x, double deltax, double xmin, double xmax,
-	   int wrap_around_ok)
-{
-  double value = RMDI;
-  if (deltax < 0) deltax = -deltax;
-  if (deltax != 0 && xmin < xmax) {
-    int id = boxid(x,deltax,xmin,xmax,wrap_around_ok);
-    value = xmin + id * deltax + 0.5 * deltax;
-  }
-  return value;
-}
-
-PUBLIC
-double ODB_boxid_lat(double lat, double deltalat)
-{
-  const double latmax = 90;
-  return boxid(lat,deltalat,-latmax,+latmax,0);
-}
-
-PUBLIC
-double ODB_boxlat(double lat, double deltalat)
-{
-  const double latmax = 90;
-  return box(lat,deltalat,-latmax,+latmax,0);
-}
-
-PUBLIC
-double ODB_boxid_lon(double lon, double deltalon)
-{
-  const double lonmax = 180;
-  return boxid(lon,deltalon,-lonmax,+lonmax,1);
-}
-
-PUBLIC
-double ODB_boxlon(double lon, double deltalon)
-{
-  const double lonmax = 180;
-  return box(lon,deltalon,-lonmax,+lonmax,1);
-}
-
-PUBLIC 
-double ODB_boxid_latlon(double lat, double lon, double deltalat, double deltalon)
-{
-  const double latmax = 90;
-  int nlat = ODB_boxid_lat(latmax,deltalat);
-  int idlat = ODB_boxid_lat(lat,deltalat);
-  int idlon = ODB_boxid_lon(lon,deltalon);
-  int id = idlon * nlat + idlat;
-  return id;
-}
-
-PUBLIC
-double ODB_binlo(double x, double deltax)
-{
-  double rc = RMDI;
-  if (deltax != 0) {
-    if (deltax < 0) deltax = -deltax;
-    if (x >= 0) {
-      rc = ((int)(x/deltax)) * deltax;
-    }
-    else {
-      rc = ((int)(x/deltax)) * deltax - deltax;
-    }
-  }
-  return rc;
-}
-
-PUBLIC
-double ODB_binhi(double x, double deltax)
-{
-  double rc = RMDI;
-  if (deltax != 0) {
-    if (deltax < 0) deltax = -deltax;
-    if (x >= 0) {
-      rc = ((int)(x/deltax)) * deltax + deltax;
-    }
-    else {
-      rc = ((int)(x/deltax)) * deltax;
-    }
-  }
-  return rc;
+    va_end(ap);
+  } /* if (n > 0) */
+  crc32 = ODB_pp_cksum32(keylen, crc32);
+  return (double)crc32;
 }
 
 typedef struct _thin_info_t {
@@ -308,12 +139,23 @@ find_thinfo(const double key, int it)
   return p;
 }
 
-PUBLIC boolean
-ODB_thin(const double key, const int n, const int every_nth, ...)
+PUBLIC double
+ODB_vthin(const int N, const double d[])
 {
-  boolean take_this = (n >= 0 && every_nth >= 1) ? 1 : 0;
+  boolean take_this;
+  int every_nth;
+  double key = 0;
+  double Every_nth = 0;
+  int n = N;
+  if (n >= 2) {
+    key = d[0];
+    Every_nth = d[1];
+  }
+  n -= 2;
+  every_nth = (n >= 0 && Every_nth >= 0 && Every_nth <= INT_MAX) ? (int)Every_nth : 0;
+  take_this = (n >= 0 && every_nth >= 1) ? 1 : 0;
   if (n >= 0 && every_nth > 1) {
-    int it = get_thread_id_();
+    DEF_IT;
     ThinInfo_t *th = find_thinfo(key, it);
     unsigned int datakey = n;
     double first_value = 0;
@@ -321,26 +163,23 @@ ODB_thin(const double key, const int n, const int every_nth, ...)
 
     if (n > 0) {
       int j, keylen = 0;
-      va_list ap;
-      va_start(ap, every_nth);
       if (n == 1) {
-	first_value = va_arg(ap, double);
+	first_value = d[2];
       }
       else if (n == 2) {
-	first_value = va_arg(ap, double);
-	second_value = va_arg(ap, double);
+	first_value = d[3];
+	second_value = d[4];
       }
       else { /* n > 2 */
 	for (j=0; j<n; j++) {
-	  double d = va_arg(ap, double);
-	  if (j==0) first_value = d;
-	  else if (j==1) second_value = d;
-	  datakey = ODB_cksum32((const char *)&d, sizeof(d), datakey);
-	  keylen += sizeof(d);
+	  double dd = d[2+j];
+	  if (j==0) first_value = dd;
+	  else if (j==1) second_value = dd;
+	  datakey = ODB_cksum32((const char *)&dd, sizeof(dd), datakey);
+	  keylen += sizeof(dd);
 	}
 	datakey = ODB_pp_cksum32(keylen, datakey);
       }
-      va_end(ap);
     }
 
     if (th->cnt == 0) { /* Start "recording" */
@@ -374,5 +213,112 @@ ODB_thin(const double key, const int n, const int every_nth, ...)
       }
     }
   }
+  return (double)take_this;
+}
+
+PUBLIC double
+ODB_thin(const int n, /* double key, double Every_nth, */...)
+{
+  double take_this = 0;
+  va_list ap;
+  va_start(ap, n);
+  if (n > 0) {
+    int j;
+    double *d = NULL;
+    ALLOCX(d,n);
+    for (j=0; j<n; j++) {
+      d[j] = va_arg(ap, double);
+    }
+    take_this = ODB_vthin(n, d);
+    FREEX(d);
+  }
+  va_end(ap);
   return take_this;
+}
+
+
+typedef struct _In_Vector_t {
+  double *d;
+  int *i;
+  int nd;
+} In_Vector_t;
+
+
+typedef union _Union_Vector_t {
+  double addr;
+  In_Vector_t *iv;
+} Union_Vector_t;
+
+
+void fodb_register_in_vector_(void *d, const int *nd, const int *is_int, double *addr)
+{
+  if (d && nd && *nd > 0 && is_int && addr) {
+    boolean IsInt = (*is_int != 0) ? 1 : 0;
+    Union_Vector_t uv;
+    In_Vector_t *iv = NULL;
+    CALLOC(iv, 1);
+    iv->nd = *nd;
+    if (IsInt) {
+      iv->d = NULL;
+      iv->i = d;
+    }
+    else {
+      iv->d = d;
+      iv->i = NULL;
+    }
+    uv.iv = iv;
+    *addr = uv.addr;
+  }
+  else if (addr) {
+    *addr = 0;
+  }
+}
+
+void fodb_unregister_in_vector_(double *addr)
+{
+  if (addr) {
+    Union_Vector_t uv;
+    uv.addr = *addr;
+    if ( uv.iv != (In_Vector_t *) NULL ) {
+      In_Vector_t *iv = NULL;
+      uv.addr = *addr;
+      iv = uv.iv;
+      FREE(iv);
+      *addr = 0;
+    }
+  }
+}
+
+double ODB_in_vector(double var, double addr)
+{
+  double rc = 0; /* false */
+  Union_Vector_t uv;
+  uv.addr = addr;
+  if (uv.iv != (In_Vector_t *) NULL) {
+    In_Vector_t *iv = NULL;
+    iv = uv.iv;
+    if (iv && (iv->d || iv->i) && iv->nd > 0) {
+      int j, nd = iv->nd;
+      double *d = iv->d;
+      int *i = iv->i;
+      if (d) {
+	for (j=0; j<nd; j++) {
+	  if (d[j] == var) {
+	    rc = 1; /* true */
+	    break;
+	  }
+	}
+      }
+      else {
+	int ivar = var;
+	for (j=0; j<nd; j++) {
+	  if (i[j] == ivar) {
+	    rc = 1; /* true */
+	    break;
+	  }
+	}
+      }
+    } /* if (iv && (iv->d || iv->i) && iv->nd > 0) */
+  }
+  return rc;
 }

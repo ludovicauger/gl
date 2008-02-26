@@ -1,0 +1,25 @@
+---------------------
+Output to stdout was:
+---------------------
+ test L1B_DataStructure
+ initialising L1B datastructure ...
+ (not using binary datasets)
+ (except for the Useful Signal Dataset, which is used)
+ structure is initialised
+ Geoloc_ADS [seems not associated]
+ PCD_ADS [seems not associated]
+ GWD_ADS [seems not associated]
+ US_MDS%...
+ ...%start_of_obs_datetime: [missing]                  
+ ...%Obs_US%...
+ US%Mie [seems not associated]
+ US%Rayleigh [seems not associated]
+ ...%Meas_US(:) = [NOT ASSOCIATED]
+ structure is deleted
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

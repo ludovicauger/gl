@@ -17,7 +17,7 @@
    TCP/IP & IPv4 communication exists.
    The new ARCH will then be automatically supported */
 
-#if defined(LINUX) || defined(RS6K) || defined(SUN4) || defined(HPPA) || defined(SGI)
+#if (defined(LINUX) && !defined(CRAYXT)) || defined(RS6K) || defined(SUN4) || defined(HPPA) || defined(SGI)
 #define TEST_ODBCS 1
 #else
 #define TEST_ODBCS 0

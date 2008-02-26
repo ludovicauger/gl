@@ -42,7 +42,7 @@ SUBROUTINE AOD_AD &
 !     - derive adjoint aerosol optical thickness from profiles of mass mixing ratio 
 !
 ! Optical properties in su_aerop.F90 avaliable at following wavelenghts
-!      WVAL=   1 (340),  2 (380),  3 (400),  4 (440),  5 (469),  6 (500),  7  (532),  8  (555),
+!         WVAL=   1 (340),  2 (380),  3 (400),  4 (440),  5 (469),  6 (500),  7  (532),  8  (555),
 !                 9 (645), 10 (670), 11 (800), 12 (858), 13 (865), 14 (1240), 16 (1640), 16 (2130)
 !     'MODIS Channels' (channels from other instruments can be added)
 !      -         470 nm, 550 nm, 660 nm, 870 nm, 1240 nm, 1630 nm, 2130 nm
@@ -59,8 +59,7 @@ USE YOMDIM, ONLY : NFLEVG
 USE YOMDB
 USE YOMCST    ,ONLY : RG
 USE YOMLUN    ,ONLY : NULERR
-USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC, &
-  & ALF_FA
+USE YOEAEROP  ,ONLY : ALF_SU, ALF_OM, ALF_DD, ALF_SS, ALF_BC
 USE YOEAERSNK ,ONLY : RRHTAB
 USE YOEAERSRC ,ONLY : NMAXTAER, NTYPAER, JKTYP, JKBIN
 
@@ -94,16 +93,15 @@ REAL(KIND=JPRB), INTENT(INOUT) :: PAEROD_HAT(KDLEN,KMXCOUNT) ! AEROSOL OPT DEPTH
 !              ---------------
 INTEGER(KIND=JPIM), PARAMETER :: IWAVLMX=7 ! Max number of MODIS channels
 INTEGER(KIND=JPIM), DIMENSION(IWAVLMX) :: IWAVL=(/5, 8, 10, 13, 14, 15, 16/) ! Index for MODIS channels
-INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, ISUM
-INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JLEV, JTAB, JWAVL
-
+INTEGER(KIND=JPIM) :: IAER, ITYP, IBIN, ISUM, IWAVLINDEX
+INTEGER(KIND=JPIM) :: JAER, JK, JL, JJ, JF, JP, JLEN, JLEV, JTAB
 INTEGER(KIND=JPIM) :: IFLAG 
 INTEGER(KIND=JPIM), PARAMETER  :: JTABMX=12
 INTEGER(KIND=JPIM), DIMENSION(NACTAERO) :: ITYPE !index to determine aerosol species
 INTEGER(KIND=JPIM), DIMENSION(KLEN,NFLEVG) :: IRH
 
 REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG)   :: ZQSAT5, ZT5, ZPF5
-REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG)   :: ZT, ZPF
+REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG)   :: ZQSAT, ZT, ZPF
 REAL(KIND=JPRB), DIMENSION(KLEN,NACTAERO)   :: ZAERTAU5
 REAL(KIND=JPRB), DIMENSION(KLEN,NACTAERO)   :: ZAERTAU
 REAL(KIND=JPRB), DIMENSION(KLEN,NFLEVG,NACTAERO) :: ZAERF5 ! aer mixing ratios from traj (interpolated to obs locations)
@@ -122,7 +120,6 @@ REAL(KIND=JPRB)   :: ZAEREXT, ZDP
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!#include "saturad.intfb.h"
 #include "satur.intfb.h"
 #include "abor1.intfb.h"
 !-----------------------------------------------------------------------
@@ -154,10 +151,11 @@ IF(NAERO > 0) THEN
       IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210004 .OR.  &
        &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210005 .OR.  &
        &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210006 ) JP=2 !DD 3 bins
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210007) JP=3 !CP
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210008) JP=4 !BC
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210009) JP=5 !SU
-      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210010) JP=6 !FA
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210007 .OR. & 
+       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210008) JP=3 ! ORGANIC MATTER - 2 bins
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210009 .OR. &
+       &   YDGEMSPROF5(JLEN,JF)%IGRIB == 210010) JP=4 ! Black Carbon - 2 bins
+      IF(YDGEMSPROF5(JLEN,JF)%IGRIB == 210011) JP=7 ! Stratospheric background
       IF(JP > 0) THEN
         IAER=IAER+1
         ZAERF5(JLEN,:,IAER)=YDGEMSPROF5(JLEN,JF)%MODELPROF(:)
@@ -193,6 +191,19 @@ DO JLEN=1,KLEN
   ENDDO
 ENDDO
 
+!! Compute fraction of given species (and bin) wrt total mass mixing ratio
+!
+!DO JLEN=1,KLEN
+!  DO JAER=1,NACTAERO
+!    DO JLEV=1,NFLEVG
+!      IF(ZAERTMR5(JLEN,JLEV) /= 0.0_JPRB) THEN
+!        ZFRACAER5(JLEN,JLEV,JAER) = ZAERF5(JLEN,JLEV,JAER)/ZAERTMR5(JLEN,JLEV)
+!      ELSE
+!        ZFRACAER5(JLEN,JLEV,JAER) = 0.0_JPRB
+!      ENDIF
+!    ENDDO
+!  ENDDO
+!ENDDO
 
 ! Compute relative humidity at observation points, on model levels
 ZT5(1:KLEN,:) = PTF5(1:KLEN,1:NFLEVG) ! trajectory
@@ -228,17 +239,16 @@ DO JK=1,NFLEVG
   ENDDO
 ENDDO
 
-
-IF(KMXCOUNT ==1) JWAVL=8   ! 550nm
+    IF(KMXCOUNT ==1) IWAVLINDEX=8   ! 550nm
 
  ZAEROD5(:,:)=0.0_JPRB
 ! Trajectory computations
  DO JJ=1,KMXCOUNT
 
-!   JWAVL is the wavelength index: for now the choice of channels is tailored to MODIS optical
+!   IWAVLINDEX is the wavelength index: for now the choice of channels is tailored to MODIS optical
 !         depth retrievals (Remer et al. 2005 and Benedetti, 2005, ECMWF Tech. Memo
 !                                 "Requirements for AEROSOL-related observations").
-!      JWAVL=IWAVL(JJ)
+!      IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
    DO JAER=1,NACTAERO
@@ -262,18 +272,16 @@ IF(KMXCOUNT ==1) JWAVL=8   ! 550nm
       DO JK=1,NFLEVG
       
          IF (ITYP == 1) THEN
-          ZALF5(JAER)=ALF_SS(IRH(JL,JK),JWAVL,IBIN)
+          ZALF5(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
          ELSEIF (ITYP == 2) THEN
-          ZALF5(JAER)=ALF_DD(IBIN,JWAVL)
+          ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
-          ZALF5(JAER)=ALF_OM(IRH(JL,JK),JWAVL)
-         ELSEIF (ITYP == 4) THEN
-          ZALF5(JAER)=ALF_BC(JWAVL)
-        ELSEIF (ITYP == 5) THEN
-          ZALF5(JAER)=ALF_SU(IRH(JL,JK),JWAVL)
-        ELSEIF (ITYP == 6) THEN
-          ZALF5(JAER)=ALF_FA(JWAVL)
-        ENDIF
+          ZALF5(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+          ZALF5(JAER)=ALF_BC(IWAVLINDEX)
+         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+          ZALF5(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+         ENDIF
 
 ! convert units from m^2/g to m^2/kg
          ZALF5(JAER)=ZALF5(JAER)*1000._JPRB
@@ -301,10 +309,10 @@ IF(KMXCOUNT ==1) JWAVL=8   ! 550nm
 !---------------------------------------------------------
 DO JJ=1,KMXCOUNT
 
-!   JWAVL is the wavelength index: for now the choice of channels is tailored to MODIS optical
+!   IWAVLINDEX is the wavelength index: for now the choice of channels is tailored to MODIS optical
 !         depth retrievals (Remer et al. 2005 and Benedetti, 2005, ECMWF Tech. Memo
 !                                 "Requirements for AEROSOL-related observations").
-!      JWAVL=IWAVL(JJ)
+!      IWAVLINDEX=IWAVL(JJ)
 
   DO JL=1,KLEN
     DO JAER=NACTAERO,1,-1
@@ -317,8 +325,8 @@ DO JJ=1,KMXCOUNT
       ZAERTAU(JL,JAER)= ZAERTAU(JL,JAER)+ PAEROD_HAT(JL,JJ)
 
 !-- ITYP is the aerosol type 1:SeaSalt,   2:DesertDust,   3:OrganicMatter, 4: BlackCarbon,
-!                            5:SUlphates, 6:FlyingAshes
-!   IBIN is the bin index: 1-3:SS, 1-3:DD, 1:OM, 1:BC, 1:SU, 1:FA
+!                            7:Strat background
+!   IBIN is the bin index: 1-3:SS, 1-3:DD, 1-2:OM, 1-2:BC, 1:STRAT BACKGROUND
 
       ITYP=JKTYP(JAER)
       IBIN=JKBIN(JAER)
@@ -336,16 +344,16 @@ DO JJ=1,KMXCOUNT
       DO JK=NFLEVG,1,-1
       
          IF (ITYP == 1) THEN
-          ZALF5(JAER)=ALF_SS(IRH(JL,JK),JWAVL,IBIN)
+          ZALF5(JAER)=ALF_SS(IRH(JL,JK),IWAVLINDEX,IBIN)
          ELSEIF (ITYP == 2) THEN
-          ZALF5(JAER)=ALF_DD(IBIN,JWAVL)
+          ZALF5(JAER)=ALF_DD(IBIN,IWAVLINDEX)
          ELSEIF (ITYP == 3) THEN
-          ZALF5(JAER)=ALF_OM(IRH(JL,JK),JWAVL)
-         ELSEIF (ITYP == 4) THEN
-          ZALF5(JAER)=ALF_BC(JWAVL)
-        ELSEIF (ITYP == 5) THEN
-          ZALF5(JAER)=ALF_FA(JWAVL)
-        ENDIF
+          ZALF5(JAER)=ALF_OM(IRH(JL,JK),IWAVLINDEX)
+         ELSEIF (ITYP == 4 .OR. ITYP == 6) THEN
+          ZALF5(JAER)=ALF_BC(IWAVLINDEX)
+         ELSEIF (ITYP == 5 .OR. ITYP == 7 .OR. ITYP == 8 .OR. ITYP == 9) THEN
+          ZALF5(JAER)=ALF_SU(IRH(JL,JK),IWAVLINDEX)
+         ENDIF
 
 ! convert units from m^2/g to m^2/kg
             ZALF5(JAER)=ZALF5(JAER)*1000._JPRB

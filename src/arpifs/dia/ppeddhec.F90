@@ -29,6 +29,7 @@ SUBROUTINE PPEDDHEC (PDHNOM,PDDHCV,PDDHCS,CDNAMX,KDATEF)
 !     MODIFICATIONS
 !     --------
 !     2006-09-07, S.Serrar, DDH prints for GHG and SF6
+!     JJMorcrette 20061002 DDH for aerosol physics
 
 !-----------------------------------------------------------------------
 
@@ -49,12 +50,12 @@ USE YOMMDDH  , ONLY : NDHCS    ,NDHCV    ,NDHCVSU  ,NDHCSSU  ,&
  & NDHVTLS  ,NDHFTLS  ,NDHVTSS  ,NDHFTSS  ,NDHVTTS  ,&
  & NDHFTTS  ,NDHVTIS  ,NDHFTIS  ,NDHVSSS  ,NDHFSSS  ,&
  & NDHVIIS  ,NDHFIIS  ,NDHVWLS  ,NDHFWLS  ,NDHFFS,&
- & NDHFSD   ,NDHFSP  
+ & NDHFSD   ,NDHFSP   ,NFSVAR_AERO ,NFSFLX_AERO  
 USE YOMTDDH  , ONLY : PDDHFSVI
 USE YOMSDDH  , ONLY : NHDQLNVA ,NHDPASVA ,LHDQLN   ,LHDADD   ,LHDPAS
 USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS  , ONLY : YSP_SBD
-USE YOM_YGFL, ONLY : NGHG, YGHG , NTRAC , YTRAC
+USE YOM_YGFL, ONLY : NGHG, YGHG, NTRAC, YTRAC, YAERO, NACTAERO
 
 IMPLICIT NONE
 
@@ -67,7 +68,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDATEF(11)
 CHARACTER :: CLDOM*20, CL24C*24, CL10C*10, CLOUT*10
 REAL(KIND=JPRB) :: ZDHIV (NDHCV+NDHVV)
 
-INTEGER(KIND=JPIM) :: IDHCS, IDHCV, ISEN, ISHK, ISMC, ITYPE, JCV, JJPASS, JLEV
+INTEGER(KIND=JPIM) :: IDHCS, IDHCV, ISAERO, ISEN, ISHK, ISMC, ITYPE, JCV, JJPASS, JLEV
 INTEGER(KIND=JPIM) :: JVAR, JFLX, JTILE
 
 !     --- NEW SURFACE FIELDS 
@@ -135,6 +136,7 @@ REAL(KIND=JPRB) :: ZA10, ZA11, ZA1AD, ZA1C0, ZA1CS, ZA1D0, ZA1DH,&
  & ZQVFTCS, ZQVFTS, ZQVSFON, &
  & ZSSS, ZUSSSS, ZLFRAC, &
  & ZIFRAC, ZSCALEL, ZSCALEI  
+REAL(KIND=JPRB) :: ZPHY1, ZPHY2, ZPHY3, ZPHY4, ZPHY5, ZPHY6, ZPHYT, ZTAUT 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('PPEDDHEC',0,ZHOOK_HANDLE)
@@ -1754,6 +1756,68 @@ IF ( LHDHKS ) THEN
 !*  Diagnostics for tracers
 !    -------------------------------------------------------
 
+! Aerosols
+  IF(NACTAERO > 0 ) THEN
+    WRITE(NULOUT,'(A)') ' '
+    WRITE(NULOUT,'(A,137(''-''),A)') 'DDH','I'
+    WRITE(NULOUT,'(A,139X,A)') 'I','I'
+    WRITE(NULOUT,'(A,F9.3,3A,1X,A)')&
+     & 'I TIME =',ZHEURE,'H '&
+     & ,'DDH * Prognostic Aerosols               AREA                    ',&
+     &CLDOM,'                                    I'
+    WRITE(NULOUT,'(A,139X,A)') 'I','I'
+    WRITE(NULOUT,'(A,139(''-''),A)') 'I','I'
+    WRITE(NULOUT,'(3A)')&
+     & 'I        VAR       I      INITIAL MASS (ATM)     I'&
+     & ,'      CURRENT MASS (ATM)      I     CURRENT - INITIAL       I'&
+     & ,'   INJECTED MASS (SURF)      I'
+    WRITE(NULOUT,'(A,139(''-''),A)') 'I','I'
+
+!-- mixing ratios
+    IDHCS=NDHVS + NDHVFS + NDHFSD + NDHFSP + NFSFLX_AERO - 1
+    DO JVAR=1,NACTAERO
+      ISAERO=NFSVAR_AERO -1+JVAR
+      ZNT0=PDDHFSVI(ISAERO)
+      ZNT1=PDDHCS(NDHVS + ISAERO)
+      WRITE(NULOUT,'(A,4(E18.10,A))')&
+       &'I  '//TRIM(YAERO(JVAR)%CNAME)//' (kg/m2) I     ',ZNT0,'      I      '&
+       & ,ZNT1,'      I     ',ZNT1-ZNT0,'      I     '&
+       & ,PDDHCS(IDHCS+1+(JVAR-1)*7),&
+       &'      I'
+
+    ENDDO
+    WRITE(NULOUT,'(A,139(''-''),A)') 'I','I'
+
+!-- fluxes
+    WRITE(NULOUT,'(A)') ' '
+    WRITE(NULOUT,'(A,188(''-''),A)') 'DDH','I'
+    WRITE(NULOUT,'(2A)')&
+     & 'I        VAR       I      SOURCE         I    DRY DEPOSITION   I    SEDIMENTATION   I'&
+     &,' WET DEPOSITION L.S. I WET DEPOSIT. CONV. I   NEGATIVE FIXER   I     TOTAL FLUX     I    OPTICAL DEPTH    I'
+    WRITE(NULOUT,'(A,188(''-''),A)') 'DDH','I'
+
+    DO JVAR=1,NACTAERO
+      ISAERO=IDHCS + (JVAR-1)*7
+      ZPHY1=PDDHCS(ISAERO+1)
+      ZPHY2=PDDHCS(ISAERO+2)
+      ZPHY3=PDDHCS(ISAERO+3)
+      ZPHY4=PDDHCS(ISAERO+4)
+      ZPHY5=PDDHCS(ISAERO+5)
+      ZPHY6=PDDHCS(ISAERO+6)
+      ZPHYT=ZPHY1+ZPHY2+ZPHY3+ZPHY4+ZPHY5+ZPHY6
+      ZTAUT=PDDHCS(ISAERO+7)
+      WRITE(NULOUT,'(A,8(E13.6,A))')&
+       &'I  '//TRIM(YAERO(JVAR)%CNAME)//' (kg/m2) I    ',ZPHY1,'    I    '&
+       & ,ZPHY2,'    I   ',ZPHY3,'    I    ',ZPHY4,'    I   ',ZPHY5,'    I   ',ZPHY6,'    I   ',ZPHYT,'    I'&
+       &'   ',ZTAUT,'    I'
+    ENDDO
+
+    WRITE(NULOUT,'(A,190(''-''),A)') 'I','I'
+
+
+  ENDIF
+
+! Greenhouse gases
   IF(NGHG > 0 ) THEN
    WRITE(NULOUT,'(A)') ' '
     WRITE(NULOUT,'(A,134(''-''))') 'DDH'

@@ -1,0 +1,305 @@
+#------------------------------------------#
+#    makefile for the support modules      #
+#    for the ADM L2B processor             #
+#                                          #
+#    Written by:  Jos de Kloe/David Tan    #
+#    created:     17-Feb-2005              #
+#    last change: 16-Feb-2007              #
+#------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# this Systemsettings file defines the pathnames
+# EE_DIR and EE_XML_INC
+include ../Systemsettings
+
+#OS         = LINUX
+#EE_XML_DIR = $(EE_DIR)explorer_file_handling/
+#EE_TOOLS   = $(EE_DIR)aux_tools/libxml/$(OS)/lib/
+#EE_LIB     = $(EE_DIR)lib/$(OS)/
+#EE_INC     = $(EE_DIR)include/
+#INC        = -I$(EE_INC) -I$(EE_XML_INC)
+#LIBS_DIR = -L$(EE_LIB) -L$(EE_TOOLS)
+#LIBS     = -lexplorer_lib \
+#           -lexplorer_data_handling \
+#           -lexplorer_file_handling \
+#           -lxml2 -lm -lc
+
+# REMARK: explorer_lib depends on explorer_data_handling
+#         explorer_data_handling depends on explorer_file_handling
+#         explorer_file_handling depends on the xml2 library,
+#         so all these libraries are needed to be able to use
+#         just one single distance calculation function.
+
+# replaced by this include file:
+include ../library_definition
+
+
+# this definition has become obsolete. 
+# It is also present in the explorer_file_handling.h header file
+# which is included in all c-code now. (see also p.5 of FileHandlingSUM.pdf)
+#MYCFLAGS = -DXF_EARTH_EXPLORER_HEADER
+
+# executables to be made by this script
+EXECUTABLE1 = TestNumerics
+EXECUTABLE2 = TestDateTimeMod
+EXECUTABLE3 = TestLunManager
+EXECUTABLE4 = TestVerbosityControl
+EXECUTABLE5 = TestErrorHandler
+EXECUTABLE6 = test_c_support
+EXECUTABLE7 = TestArraytools
+EXECUTABLE8 = TestInterp1
+EXECUTABLE9 = TestAeolusConstants
+EXECUTABLE10= TestCompiler_Features
+EXECUTABLE11= TestStringTools
+EXECUTABLE12= TestLogging
+EXECUTABLE13= TestProfileInterpolate
+EXECUTABLE14= TestLatLonHandling
+
+# objects needed by each executable
+OBJECTS_COMMON = parkind1.o
+OBJECTS1    = $(OBJECTS_COMMON) numerics.o
+OBJECTS2    = $(OBJECTS_COMMON) datetimemod.o numerics.o errorhandler.o
+OBJECTS3    = $(OBJECTS_COMMON) lunmanager.o stringtools.o \
+                                compiler_features.o numerics.o
+OBJECTS4    = $(OBJECTS_COMMON) verbositycontrol.o
+OBJECTS5    = $(OBJECTS_COMMON) errorhandler.o numerics.o
+OBJECTS6    = $(OBJECTS_COMMON) c_support.o f90_c_support.o \
+                                errorhandler.o numerics.o lunmanager.o \
+                                stringtools.o compiler_features.o
+OBJECTS7    = $(OBJECTS_COMMON) arraytools.o numerics.o stringtools.o \
+                                compiler_features.o
+OBJECTS8    = $(OBJECTS_COMMON) interp1.o numerics.o errorhandler.o
+OBJECTS9    = $(OBJECTS_COMMON) aeolusconstants.o numerics.o
+OBJECTS10   = $(OBJECTS_COMMON) compiler_features.o numerics.o
+OBJECTS11   = $(OBJECTS_COMMON) stringtools.o compiler_features.o numerics.o
+OBJECTS12   = $(OBJECTS_COMMON) logging.o numerics.o stringtools.o \
+              lunmanager.o datetimemod.o\
+              aeolusconstants.o compiler_features.o errorhandler.o \
+              c_support.o f90_c_support.o
+OBJECTS13   = $(OBJECTS_COMMON) profileinterpolate.o lunmanager.o \
+              interp1.o errorhandler.o numerics.o compiler_features.o \
+              stringtools.o
+OBJECTS14   = $(OBJECTS_COMMON) latlon_handling.o numerics.o errorhandler.o \
+              $(EELIBWRAPPER) stringtools.o c_support.o f90_c_support.o \
+              compiler_features.o
+
+# make all test programs when make is used without options
+all: $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)  \
+     $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6)  \
+     $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)  \
+     $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12) \
+     $(EXECUTABLE13) $(EXECUTABLE14)
+
+# link the first executable
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS1)
+
+# link the second executable
+$(EXECUTABLE2): $(EXECUTABLE2).o $(OBJECTS2)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) \
+                $(EXECUTABLE2).o $(OBJECTS2)
+
+# link the third executable
+$(EXECUTABLE3): $(EXECUTABLE3).o $(OBJECTS3)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE3) \
+                $(EXECUTABLE3).o $(OBJECTS3)
+
+# link the fourth executable
+$(EXECUTABLE4): $(EXECUTABLE4).o $(OBJECTS4)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE4) \
+                $(EXECUTABLE4).o $(OBJECTS4)
+
+# link the fifth executable
+$(EXECUTABLE5): $(EXECUTABLE5).o $(OBJECTS5)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE5) \
+                $(EXECUTABLE5).o $(OBJECTS5)
+
+# link the sixth executable
+$(EXECUTABLE6): $(EXECUTABLE6).o $(OBJECTS6)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE6) \
+                $(EXECUTABLE6).o $(OBJECTS6)
+
+# link the seventh executable
+$(EXECUTABLE7): $(EXECUTABLE7).o $(OBJECTS7)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE7) \
+                $(EXECUTABLE7).o $(OBJECTS7)
+
+# link the eight executable
+$(EXECUTABLE8): $(EXECUTABLE8).o $(OBJECTS8)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE8) \
+                $(EXECUTABLE8).o $(OBJECTS8)
+
+# link the nineth executable
+$(EXECUTABLE9): $(EXECUTABLE9).o $(OBJECTS9)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE9) \
+                $(EXECUTABLE9).o $(OBJECTS9)
+
+# link the tenth executable
+$(EXECUTABLE10): $(EXECUTABLE10).o $(OBJECTS10)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE10) \
+                $(EXECUTABLE10).o $(OBJECTS10)
+
+# link the eleventh executable
+$(EXECUTABLE11): $(EXECUTABLE11).o $(OBJECTS11)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE11) \
+                $(EXECUTABLE11).o $(OBJECTS11)
+
+# link the twelfth executable
+$(EXECUTABLE12): $(EXECUTABLE12).o $(OBJECTS12)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE12) \
+                $(EXECUTABLE12).o $(OBJECTS12)
+
+# link the thirtheenth executable
+$(EXECUTABLE13): $(EXECUTABLE13).o $(OBJECTS13)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE13) \
+                $(EXECUTABLE13).o $(OBJECTS13)
+
+# link the fourtheenth executable
+$(EXECUTABLE14): $(EXECUTABLE14).o $(OBJECTS14)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE14) \
+                $(EXECUTABLE14).o $(OBJECTS14) \
+                $(LIBS_DIR) $(LIBS)
+
+# make all needed object files
+$(EXECUTABLE0).o: $(EXECUTABLE0).F90 $(OBJECTS0)
+
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90 $(OBJECTS2)
+
+$(EXECUTABLE3).o: $(EXECUTABLE3).F90 $(OBJECTS3)
+
+$(EXECUTABLE4).o: $(EXECUTABLE4).F90 $(OBJECTS4)
+
+$(EXECUTABLE5).o: $(EXECUTABLE5).F90 $(OBJECTS5)
+
+$(EXECUTABLE6).o: $(EXECUTABLE6).F90 $(OBJECTS6)
+
+$(EXECUTABLE7).o: $(EXECUTABLE7).F90 $(OBJECTS7)
+
+$(EXECUTABLE8).o: $(EXECUTABLE8).F90 $(OBJECTS8)
+
+$(EXECUTABLE9).o: $(EXECUTABLE9).F90 $(OBJECTS9)
+
+$(EXECUTABLE10).o: $(EXECUTABLE10).F90 $(OBJECTS10)
+
+$(EXECUTABLE11).o: $(EXECUTABLE11).F90 $(OBJECTS11)
+
+$(EXECUTABLE12).o: $(EXECUTABLE12).F90 $(OBJECTS12)
+
+$(EXECUTABLE13).o: $(EXECUTABLE13).F90 $(OBJECTS13)
+
+$(EXECUTABLE14).o: $(EXECUTABLE14).F90 $(OBJECTS14)
+
+datetimemod.o: $(OBJECTS_COMMON) datetimemod.F90 numerics.o errorhandler.o
+
+numerics.o: $(OBJECTS_COMMON) numerics.F90
+
+lunmanager.o: $(OBJECTS_COMMON) lunmanager.F90 stringtools.o \
+                                compiler_features.o numerics.o
+
+verbositycontrol.o: $(OBJECTS_COMMON) verbositycontrol.F90
+
+errorhandler.o: $(OBJECTS_COMMON) errorhandler.F90
+
+c_support.o: $(OBJECTS_COMMON) c_support.F90 errorhandler.o numerics.o
+
+f90_c_support.o: f90_c_support.c
+
+interp1.o: $(OBJECTS_COMMON) numerics.o errorhandler.o
+
+arraytools.o: $(OBJECTS_COMMON) arraytools.F90 numerics.o
+
+compiler_features.o: $(OBJECTS_COMMON) compiler_features.F90 numerics.o
+
+aeolusconstants.o: $(OBJECTS_COMMON) numerics.o 
+
+#--------------------------------------------------------------------
+# create the symbolic link to the compiler_features compatibility code
+# the CMP_EXT variable is set by the Set_Makeoptions script
+#--------------------------------------------------------------------
+compiler_features.F90: compiler_features_$(CMP_EXT).F90
+	$(LN) $(LNFLAGS) compiler_features_$(CMP_EXT).F90 compiler_features.F90
+
+stringtools.o: $(OBJECTS_COMMON) stringtools.F90 compiler_features.o numerics.o
+
+logging.o: $(OBJECTS_COMMON) logging.F90 numerics.o stringtools.o \
+           lunmanager.o datetimemod.o aeolusconstants.o compiler_features.o \
+           c_support.o f90_c_support.o errorhandler.o
+
+profileinterpolate.o: $(OBJECTS_COMMON) interp1.o errorhandler.o numerics.o
+
+latlon_handling.o: $(OBJECTS_COMMON) numerics.o errorhandler.o \
+                   stringtools.o c_support.o f90_c_support.o
+
+#--------------------------------------------------------------------
+# create the symbolic link to the latlon_handling_simple.F90 compatibility code
+# by default. (this only happens if the use_ee_cfi_software was not used, 
+# since that one creates a symlink to latlon_handling_eecfi.F90)
+#--------------------------------------------------------------------
+latlon_handling.F90: latlon_handling_simple.F90
+	$(LN) $(LNFLAGS) latlon_handling_simple.F90 latlon_handling.F90
+
+ee_lib_wrapper.o: ee_lib_wrapper.c
+
+#--------------------------------------------------------------------
+# create the symbolic link to the parkind1_dummy code and compile it.
+# This applies for non-ECMWF versions (i.e. standalone builds).
+#--------------------------------------------------------------------
+parkind1.o: parkind1.F90
+
+parkind1.F90: parkind1_dummy.F90
+	$(LN) $(LNFLAGS) parkind1_dummy.F90 parkind1.F90
+
+#--------------------------------------------------------------------
+# a rule to create the Makeoptions file, in case it is missing
+#--------------------------------------------------------------------
+../Makeoptions:
+	cd ..; Set_Makeoptions
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@echo "cleaning the support directory"
+	$(RM) $(RMFLAGS) *.mod
+	$(RM) $(RMFLAGS) *.o
+	$(RM) $(RMFLAGS) *~
+	$(RM) $(RMFLAGS) testprofile*.dat
+	$(RM) $(RMFLAGS) $(EXECUTABLE0)
+	$(RM) $(RMFLAGS) $(EXECUTABLE1)  $(EXECUTABLE2)  $(EXECUTABLE3)
+	$(RM) $(RMFLAGS) $(EXECUTABLE4)  $(EXECUTABLE5)  $(EXECUTABLE6)
+	$(RM) $(RMFLAGS) $(EXECUTABLE7)  $(EXECUTABLE8)  $(EXECUTABLE9)
+	$(RM) $(RMFLAGS) $(EXECUTABLE10) $(EXECUTABLE11) $(EXECUTABLE12)
+	$(RM) $(RMFLAGS) $(EXECUTABLE13) $(EXECUTABLE14)
+# remove the symlinks only !
+# but don't remove the eecfi related symlink, since that one is 
+# not regenerated at this level
+	$(RM) $(RMFLAGS) compiler_features.F90
+	$(RM) $(RMFLAGS) parkind1.F90
+#--------------------------------------------------------------------

@@ -1,0 +1,54 @@
+#-------------------------------------------#
+#    makefile for the read_L1B_data module  #
+#    for the ADM L2B processor              #
+#                                           #
+#    Written by:  Jos de Kloe/David Tan/    #
+#                 Michael Rohn              #
+#    created:     22-Jun-2005               #
+#    last change: 05-Jan-2007               #
+#-------------------------------------------#
+
+#-------------------------------------------#
+# BUFR variables
+include ../Systemsettings
+
+# General settings and compiler options
+include  ../Makeoptions
+
+#-------------------------------------------#
+BUFR_DIR=$(BUFR_INSTALL_DIR)/bufr_$(BUFR_VERSION)
+BUFR_LIB=libbufr.a
+#-------------------------------------------#
+
+BUFR_TABLE_COMPILER = $(BUFR_DIR)/bufrtables/create_bufr_tables
+
+# tables to be compiled
+TABLES = B0000000000098015001 D0000000000098015001
+
+# make all tables when make is used without options
+all: $(TABLES)
+
+$(TABLES):
+	@for name in $(TABLES); do\
+        ( echo "*************************"; \
+          echo "*** compile table $$name ";       \
+          echo "*************************"; \
+        $(BUFR_TABLE_COMPILER) -o $$name ; ); \
+        done
+
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(TABLES)
+#--------------------------------------------------------------------
+

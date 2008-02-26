@@ -9,6 +9,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE MPL_MODULE, ONLY : MPL_GETARG, MPL_IARGC
 USE ODB_MODULE
 USE BUFR_MODULE, ONLY : RVIND, NVIND
+USE LOCAL_TRAFOS
 
 
 !!      IMPLICIT LOGICAL(L,O,G), CHARACTER*8(C,H,Y)
@@ -928,7 +929,8 @@ do il=1,iplevs2
          if (ws(1,il) /= -999) then ! Winds: first u, then v
             uu = u(2,il)
             vv = v(2,il)
-            CALL UV2SD(uu, vv, wind_speed, wind_dir)
+            wind_speed = UV2FF(uu, vv)
+            wind_dir   = UV2DD(uu, vv)
 !!            write(0,*) 'winds: ws(1,il), wind_speed=',ws(1,il), wind_speed
             wind_speed = ws(1,il) ! take wind speed from BUFR-value-data
 

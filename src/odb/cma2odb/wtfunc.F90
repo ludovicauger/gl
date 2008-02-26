@@ -80,6 +80,8 @@ case (0)
 case (100)
 case (107)
 case (207)
+case (307)
+case (407)
 NWT1 = 0
 case (1:5)
 NWT1 = 1

@@ -42,6 +42,7 @@
 !                      JMA 11/04/2005  chgt domaines pour Mocage
 !                      M   ...../2005  dom ATOURX05
 !                      JMA 06/08/2007 chgt domaine GLOB22 pour Mocage
+!                      JMA 08/11/2007 modif bug bizarre
 ! -----------------------------------------------------------------------------
 !
         IMPLICIT NONE
@@ -49,12 +50,11 @@
         INTEGER ::  KNXLON 
         REAL    ::  PGEOM4,PGEOM5,PGEOM6,PGEOM7
         LOGICAL ::  LLBAVE 
-	LOGICAL ::  LLDOM=.FALSE.
 	REAL    ::  PLONW,PLATS,PLONE,PLATN
 	CHARACTER (LEN=12) :: CDOMT
 !
         INTEGER ::  KULOUT=6
-	INTEGER ::  JD	
+	INTEGER ::  JD	, JDTROUVE
 	REAL    ::  ZPI
 !		
 	INTEGER,PARAMETER ::  JPDOM=30
@@ -156,6 +156,7 @@
 !           ce qui permet de faire une verification
 !
 !
+        JDTROUVE=999
         DO JD=1,JELIM
 	IF(KNLATI.EQ.KLAT(JD).AND.KNXLON.EQ.KLON(JD)
      &    .AND.(PLATN.GE.PRLATN(JD)-1.E-12   
@@ -163,19 +164,18 @@
      &    .AND.(PLATS.GE.PRLATS(JD)-1.E-12
      &    .AND.PLATS.LE.PRLATS(JD)+ 1.E-12)) THEN
 !                      Domaine trouve JD le numero en cours
-          LLDOM=.TRUE.
-          EXIT  
+          JDTROUVE=JD
           ENDIF
 !
         ENDDO
 !
-        IF (LLDOM) THEN 
+         IF (JDTROUVE.NE.999) THEN
 !                                     on met les vrais valeurs
-            PLATN=PRLATN(JD)
-            PLATS=PRLATS(JD)
-            PLONE=PRLONE(JD)
-            PLONW=PRLONW(JD)
-            CDOMT=CDOM(JD)
+            PLATN=PRLATN(JDTROUVE)
+            PLATS=PRLATS(JDTROUVE)
+            PLONE=PRLONE(JDTROUVE)
+            PLONW=PRLONW(JDTROUVE)
+            CDOMT=CDOM(JDTROUVE)
 	 ELSE    
            WRITE(KULOUT,*) ' DOMAINE NON REFERENCE POUR BDAP '
 !                           ON PEUT CONTINUER  SI ON VEUT ?????

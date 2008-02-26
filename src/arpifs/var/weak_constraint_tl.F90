@@ -43,7 +43,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "grid2spec.intfb.h"
 #include "spec_concat.intfb.h"
 #include "abor1.intfb.h"
-
+#include "model2moderr.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WEAK_CONSTRAINT_TL',0,ZHOOK_HANDLE)
@@ -51,76 +51,23 @@ IF (LHOOK) CALL DR_HOOK('WEAK_CONSTRAINT_TL',0,ZHOOK_HANDLE)
 IF (NTYPE_MODERR/=1) CALL ABOR1('WEAK_CONSTRAINT_TL: Error NTYPE_MODERR')
 
 ic=MSTEPERR(NSTEP)
+!
+!  SPJQMODERR<--SPA3-SPMODERR
+!  SPA3<--SPMODERR
+!
 
 IF (ic>0) THEN
-  CALL ABOR1('WEAK_CONSTRAINT_TL: Not ready for SPMODERR')
+!rg  CALL ABOR1('WEAK_CONSTRAINT_TL: Not ready for SPMODERR')
   CALL ALLOCATE_GRID(YLGRID,NVE3GP,NVE2GP,NGRBMERRGP)
   CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-
-  DO jf=1,SPMODERR(ic)%NS3D
-    jg=MERRSP3(jf)
-    DO jj=1,NSPEC2
-      DO jl=1,NFLEVL
-        YLSPEC%SP3D(jl,jj,jf) = SPA3(jl,jj,jg) &
-                     & - SPMODERR(ic)%SP3D(jl,jj,jf)
-        SPA3(jl,jj,jg) = SPMODERR(ic)%SP3D(jl,jj,jf)
-      ENDDO
-    ENDDO
-  ENDDO
-
-  DO jf=1,SPMODERR(ic)%NS2D
-    jg=MERRSP2(jf)
-    DO jj=1,NSPEC2
-      YLSPEC%SP2D(jj,jf) = SPA2(jj,jg) &
-                & - SPMODERR(ic)%SP2D(jj,jf)
-      SPA2(jj,jg) = SPMODERR(ic)%SP2D(jj,jf)
-    ENDDO
-  ENDDO
-
-  DO jb=1,NGPBLKS
-    ilen=MIN(NPROMA, NGPTOT-(jb-1)*NPROMA)
-
-    DO jf=1,GPMODERR(ic)%NG3D
-      IF (MERRGMV(jf)>0) THEN
-        jg=MERRGMV(jf)
-        DO jl=1,NFLEVG
-          DO jj=1,ilen
-            YLGRID%GP3D(jj,jl,jf,jb) = GMV(jj,jl,jg,jb) &
-                           & - GPMODERR(ic)%GP3D(jj,jl,jf,jb)
-            GMV(jj,jl,jg,jb) = GPMODERR(ic)%GP3D(jj,jl,jf,jb)
-          ENDDO
-        ENDDO
-      ELSEIF (MERRGFL(jf)>0) THEN
-        jg=MERRGFL(jf)
-        DO jl=1,NFLEVG
-          DO jj=1,ilen
-            YLGRID%GP3D(jj,jl,jf,jb) = GFL(jj,jl,jg,jb) &
-                           & - GPMODERR(ic)%GP3D(jj,jl,jf,jb)
-            GFL(jj,jl,jg,jb) = GPMODERR(ic)%GP3D(jj,jl,jf,jb)
-          ENDDO
-        ENDDO
-      ELSE
-        CALL ABOR1('WEAK_CONSTRAINT_TL: Field not found in GMV or GFL')
-      ENDIF
-    ENDDO
-
-    DO jf=1,GPMODERR(ic)%NG2D
-      IF (MERRGMVS(jf)>0) THEN
-        jg=MERRGMVS(jf)
-        DO jj=1,ilen
-          YLGRID%GP2D(jj,jf,jb) = GMVS(jj,jg,jb) &
-                       & - GPMODERR(ic)%GP2D(jj,jf,jb)
-          GMVS(jj,jg,jb) = GPMODERR(ic)%GP2D(jj,jf,jb)
-        ENDDO
-      ELSE
-        CALL ABOR1('WEAK_CONSTRAINT_TL: Field not found in GMVS')
-      ENDIF
-    ENDDO
-  ENDDO
-
+!          SPA3...==>YLSPEC...
+  CALL MODEL2MODERR(1,YLSPEC,YLGRID)
+  CALL SELF_SUB(YLSPEC,SPMODERR(ic))
+  CALL SELF_SUB(YLGRID,GPMODERR(ic))
+!          SPMODERR...===>SPA3...
+  CALL MODEL2MODERR(-1,SPMODERR(ic),GPMODERR(ic))
   CALL GRID2SPEC(YLGRID,SPGPMODERR)
   CALL SPEC_CONCAT(YLSPEC,SPGPMODERR,SPJQMODERR(ic))
-
   IF (NPRTMODERR>=1) &
     & WRITE(NULOUT,*)'WEAK_CONSTRAINT_TL applied, NSTEP, ic=',NSTEP,ic
 

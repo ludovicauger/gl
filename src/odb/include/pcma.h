@@ -115,7 +115,7 @@ static const int look_up[1+MAXPACKINGMETHOD /* packing_methods [1..255] ; includ
 #undef BAD_IDX
 #endif
 
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
 
 static const unsigned int pwr2[32+1] = 
 { 

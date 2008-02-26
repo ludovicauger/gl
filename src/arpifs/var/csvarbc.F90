@@ -1,31 +1,31 @@
 SUBROUTINE csvarbc
 !-----------------------------------------------------------------------
 !   CSVARBC - Cold start for variational bias correction
-!
+
 !   Purpose.
 !   --------
 !   This routine handles cold-start parameter initialization and if 
 !   needed deactivates the 'old' air-mass dependent bias correction.
-!
+
 !   Interface.
 !   ----------
 !   CALL csvarbc ()
-!
+
 !   Implicit input:
 !      YVARBC
 !      satgrp_table      
-!
+
 !   Implicit output:
 !      YVARBC
-!
+
 !   Externals.
 !   ----------
 !   GETBCCOEF - returns off-line bias coefficients and sets them to zero
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -37,6 +37,7 @@ USE yomhook , ONLY : lhook, dr_hook
 USE yomvarbc, ONLY : YVARBC, JPMXNPRED, PPREDNORM, NCS_CONFIG, LCS, &
                    & AOMF, ZBIN, MPREDXHST
 USE yomtvrad, ONLY : satgrp_table, nsatgrp, msensor_airs, airschan, &
+                   & MSENSOR_IASI, IASICHAN,                        &
                    & MSENSOR_CHANOFFL, CHSENSOR,                    &
                    & MSENSOR_AMSRE, MSENSOR_TMI, MSENSOR_SSMIS
 USE yomlun  , ONLY : nulout
@@ -51,17 +52,25 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 REAL(KIND=JPRB),    ALLOCATABLE :: zbccoef(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: iairsx(:)
+INTEGER(KIND=JPIM), ALLOCATABLE :: iiasix(:)
 
 #include "abor1.intfb.h"
 
 IF (lhook) CALL dr_hook('CSVARBC',0,zhook_handle)
 
-ALLOCATE(zbccoef(0:JPMXNPRED),iairsx(maxval(airschan)))
+ALLOCATE(zbccoef(0:JPMXNPRED),iairsx(maxval(airschan)), &
+  & iiasix(maxval(iasichan)))
 
 ! Get indices of AIRS channels
 
 DO ich = 1, SIZE(airschan)
   iairsx(airschan(ich)) = ich
+ENDDO
+
+! Get indices of IASI channels
+
+DO ich = 1, SIZE(iasichan)
+  iiasix(iasichan(ich)) = ich
 ENDDO
 
 DO j = 1, nsatgrp
@@ -74,11 +83,14 @@ DO j = 1, nsatgrp
     isatid   = satgrp_table(j)%rtid_ix
     isubtype = satgrp_table(j)%rtsubtype_ix
     jch      = satgrp_table(j)%rtchan_list(ich)
-    IF (isensor==MSENSOR_AIRS) THEN
-      ichindex = iairsx(jch)
-    ELSE
-      ichindex = jch
-    ENDIF    
+    SELECT CASE(isensor)
+      CASE (MSENSOR_AIRS)
+        ichindex = iairsx(jch)
+      CASE (MSENSOR_IASI)
+        ichindex = iiasix(jch)
+      CASE DEFAULT
+        ichindex = jch
+    END SELECT    
     ICHOFF=MSENSOR_CHANOFFL(ISENSOR)
 
 !   Get predictor coefficients loaded from file and replace them
@@ -86,7 +98,7 @@ DO j = 1, nsatgrp
 !   component of GETBIAS
 !   ------------------------------------------------------------ 
     IF(      isensor /= MSENSOR_AMSRE .AND. isensor /= MSENSOR_TMI &
-      & .AND. isensor /= MSENSOR_SSMIS)THEN
+      & .AND. isensor /= MSENSOR_SSMIS .AND. isensor /= MSENSOR_IASI)THEN
       CALL getbccoef(zbccoef,JPMXNPRED,iseries,isatid,isubtype,ichindex,ICHOFF)
       WRITE(nulout,'(a,i4)') &
        & 'CSVARBC: Zeroing GETBIAS predictor coefficients for group ', ix 
@@ -112,7 +124,8 @@ DO j = 1, nsatgrp
 !       Use predictor coefficients returned by GETBCCOEF 
 !       ------------------------------------------------
 
-        IF(isensor == MSENSOR_AMSRE .OR. isensor == MSENSOR_TMI)THEN
+        IF(isensor == MSENSOR_AMSRE .OR. isensor == MSENSOR_TMI .OR. &
+          & isensor == MSENSOR_IASI)THEN
           CALL ABOR1('CSVARBC: No old-style bias files available for '//  &
            & TRIM(CHSENSOR(isensor)))
         ENDIF
@@ -169,6 +182,8 @@ DO j = 1, nsatgrp
 
   ENDDO
 ENDDO
+
+DEALLOCATE(zbccoef,iairsx,iiasix)
 
 IF (lhook) CALL dr_hook('CSVARBC',1,zhook_handle)
 

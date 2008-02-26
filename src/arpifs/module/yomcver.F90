@@ -10,6 +10,20 @@ SAVE
 
 ! * Variables related to vertical discretisation in finite elements:
 ! LVERTFE : .T./.F. Finite element/conventional vertical discretisation.
+! LRNHC1  : .T.: in the NH model, ensure constraint C1 by using (FD,NDLNPR=1)
+!           in the linear terms (SI scheme) even if other vertical
+!           discretisations (ex VFE) are activated in the non-linear model.
+
+! LVFE_LAPL     : VFE for vertical Laplacian term (NH model)
+! LVFE_LAPL_BC  : VFE for boundary cond. in vertical Laplacian term (NH model)
+!               : if inner domain is purely in VFE manner
+! LVFE_X_TERM   : VFE X-term (NH model)
+! LVFE_Z_TERM   : VFE Z-term (w on full levels in NH model)
+! LVFE_GW       : VFE for vertical velocity (NH model); in this case
+!                 vertical velocity is at full levels.
+! LVFE_GWMPA    : VFE for AROME physics vertical velocity
+!                 (NH model with AROME physics)
+
 ! NVSCH   : type of basis if the finite element vertical discretisation is used.
 !           1: linear functions.
 !           3: Hermite cubic functions.
@@ -19,7 +33,16 @@ SAVE
 !           finite element vertical discretisation.
 ! RDDERI  : matricial operator for vertical second-order derivatives in the
 !           finite element vertical discretisation (NH model only).
+
 LOGICAL :: LVERTFE
+LOGICAL :: LRNHC1
+LOGICAL :: LVFE_LAPL
+LOGICAL :: LVFE_LAPL_BC
+LOGICAL :: LVFE_X_TERM
+LOGICAL :: LVFE_GW
+LOGICAL :: LVFE_Z_TERM
+LOGICAL :: LVFE_GWMPA
+
 INTEGER(KIND=JPIM) :: NVSCH
 REAL(KIND=JPRB),ALLOCATABLE :: RINTE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RDERI(:,:)

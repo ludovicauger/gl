@@ -1,33 +1,33 @@
 SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !-----------------------------------------------------------------------
 !   RDVARBC - Read file with variational bias parameter information
-!
+
 !   Purpose.
 !   --------
 !   Cycling of variational bias parameter information 
-!
+
 !   Interface.
 !   ----------
 !   CALL rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
-!
+
 !   Input arguments:
 !      cdfname   - file name
 !      kmxngroup - maximum number of parameter groups
-!
+
 !   Output arguments:
 !      ydvarbc   - variational bias parameter data table
 !      kngroup   - number of parameter groups
 !      knparam   - number of bias parameters
-!
+
 !   Implicit input:
 !      MPREDXCNT  - predictor sample counts
 !      APREDMEAN  - predictor means
 !      APREDXCOV  - predictor covariances
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -37,11 +37,11 @@ SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
+USE yomct0  , ONLY : nproc
 USE yomhook , ONLY : lhook, dr_hook
 USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, &
                      & MPREDXHST
 USE yomlun  , ONLY : nulout, nultmp
-USE yomct0  , ONLY : nproc,nconf
 USE mpl_module  , ONLY : MPL_BARRIER
 
 IMPLICIT NONE
@@ -53,6 +53,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: kngroup
 INTEGER(KIND=JPIM),INTENT(OUT)   :: knparam 
 
 INTEGER(KIND=JPIM) :: ios, jg, inpred, idate, itime,iversion
+INTEGER(KIND=JPIM) :: IPRED
 CHARACTER(LEN=4)   :: clexpid
 CHARACTER(LEN=80)  :: clheader
 LOGICAL            :: llexist
@@ -88,8 +89,8 @@ ELSE ! Read on all processors
   ENDIF
   WRITE(nulout,'(/,a,a4,a,i8,a,i6,a,i3)') & 
  & 'RDVARBC: expid = ', clexpid(1:4), &
- &          ' date = ', itime, &
- &          ' time = ', idate,&
+ &          ' date = ', idate, &
+ &          ' time = ', itime,&
  &          ' file version ',iversion
  
   READ(nultmp,*) kngroup, knparam
@@ -123,11 +124,14 @@ ELSE ! Read on all processors
 
 ! Predictor statistics
 
-IF (iabs(nconf/100)==0) THEN
-  READ(nultmp,*)
-ELSE
-  READ(nultmp,*) MPREDXCNT, APREDMEAN, APREDXCOV
+IF (iversion==0) THEN
+  IPRED = 10
+ELSEIF (iversion==1) THEN
+  IPRED = 11
+ELSEIF (iversion==2) THEN  
+  READ(nultmp,*) IPRED
 ENDIF
+READ(nultmp,*) MPREDXCNT(0:IPRED,0:IPRED), APREDMEAN(0:IPRED), APREDXCOV(0:IPRED,0:IPRED)
 
 ! FG departures histograms
 
@@ -164,3 +168,4 @@ WRITE(nulout,'(a)') &
 IF (lhook) CALL dr_hook('RDVARBC',1,zhook_handle)
 
 END SUBROUTINE rdvarbc
+

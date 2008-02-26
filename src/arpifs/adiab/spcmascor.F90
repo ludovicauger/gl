@@ -79,7 +79,7 @@ IF (LHOOK) CALL DR_HOOK('SPCMASCOR',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 
-LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 401 &
+LL3D=(NCONF == 1.OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
  & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)
 LLDO=((LDONEM.AND.KM == 0.AND.NPSP == 1).OR. &
  & (.NOT.LDONEM.AND.MYSETW == NPROCM(0).AND.NPSP == 1))

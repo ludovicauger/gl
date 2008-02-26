@@ -71,7 +71,7 @@ SUBROUTINE GPHLUV(&
 !------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_Z_TERM
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -111,12 +111,9 @@ IF(CDLOCK /= 'GPHLUV') CALL ABOR1('GPHLUV: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
-IF (LVERTFE) THEN
-  ! * case LVERTFE not yet coded.
-  !   For lvertfe=true no half level wind must be computed, the code must use
-  !    only full level winds and the proper discretisation of "dV/d eta"
-  !    has to be coded.
-  CALL ABOR1(' GPHLUV: case LVERTFE not yet coded!')
+IF (LVERTFE.AND.LVFE_X_TERM.AND.LVFE_Z_TERM) THEN
+  ! * GPHLUV should not be called in this case (half-level winds not required).
+  CALL ABOR1(' GPHLUV: should not be called if LVFE_X_TERM.AND.LVFE_Z_TERM=T!')
 ENDIF
 
 !     ------------------------------------------------------------------

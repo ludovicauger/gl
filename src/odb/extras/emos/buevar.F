@@ -213,17 +213,14 @@ C
       WRITE(KNTN,'(1H ,A)') 'Your path for bufr tables is :'
       WRITE(KNTN,'(1H ,A)')  CROOT(1:63)
 C
-      DO 101 I=1,JBPW-1
+      DO 101 I=1,JBPW-2
       NMASK(I)=2**I-1
  101  CONTINUE
-C
-C     FOR VAX MACHINE
-C
-C     DO 101 I=1,JBPW-2
-C     FOR VAX MACHINE
-C     NMASK(I)=2**I-1
-C101  CONTINUE
-C     NMASK(31)=2147483647
+#ifdef JBPW_64
+      NMASK(JBPW-1)=9223372036854775807 ! 2**63-1
+#else
+      NMASK(JBPW-1)=2147483647          ! 2**31-1
+#endif
 C
       IF(NPMISS.LT.0.AND.NPMISS.GT.1) NPMISS=0
       IF(NPRUS.LT.0.AND.NPRUS.GT.1)   NPRUS=0

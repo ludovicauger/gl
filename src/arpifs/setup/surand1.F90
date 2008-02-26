@@ -55,14 +55,14 @@ USE YOMGRB   , ONLY : NENSFNB
 USE YOMLUN   , ONLY : NULOUT, NULNAM
 USE YOMDIM   , ONLY : NPROMA,NFLEVG,NGPBLKS,NSMAX,NSPEC2,NFLSUR
 USE YOMDYN   , ONLY : TDT
-USE YOMSTOPH , ONLY : LSTOPH, NSTOCPHY, NFRSTOPH, AMAGSTOPH,&
+USE YOMSTOPH , ONLY : LSTOPH, NSTOCPHY, NFRSTOPH, NFRSTOPH_SPBS, NSTOCHOPT, AMAGSTOPH,&
  & ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT,&
  & RSTOPHQ,  LFORCENL, NFORCESTART, NFORCEEND, & 
  & LSTOPH_SPBS,LEXTRAFIELDS,&
- & SPSTREAM, SPG_AMP, PSMOOTH, ALPHA, NMINFORC, NMAXFORC, NSTOCHOPT, &
- & GPDIFF,  GPTOTDISS, GPSTREAM, &
+ & SPSTREAM, SPG_AMP, PSMOOTH, ALPHA, NMINFORC, NMAXFORC,  &
+ & GPDIFF,  GPTOTDISS, GPTOTDISS_SMOOTH, GPSTREAM, &
  & SLDISSFAC, ALPHA_DEEP_CONV,ALPHA_SHAL_CONV,RATIO_BACKSCAT,TOT_BACKSCAT, & 
- & LSTOPH_CASBS, RSTOPHCA, AMAGSTOPH_CASBS, ADLATSTOPH_CA, &
+ & LSTOPH_CASBS, RSTOPHCA, AMAGSTOPH_CASBS, ADLATSTOPH_CA, REXPONENT, &
  & ADLONSTOPH_CA,  PCELL, PWGHT, INITIALIZE_CELLS
 USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_CABS, & 
  & YD_RANDOM_STREAM_STOCHPHYS_SPBS
@@ -81,7 +81,7 @@ INTEGER(KIND=JPIM) :: IFIELDS,IN,IFILT,ICUTOFF,IIP,JJP
 INTEGER(KIND=JPIM) :: JN, I, IU, ISPINUP, ISTEP
 
 LOGICAL :: LLP
-REAL(KIND=JPRB) :: ZEXPONENT,ZGAMMAN,ZTAU,ZCONSTF0,ZSIGMA2_EPS
+REAL(KIND=JPRB) :: ZGAMMAN,ZTAU,ZCONSTF0,ZSIGMA2_EPS,ZFACT
 REAL(KIND=JPRB) :: Zafilt
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -141,15 +141,14 @@ NFORCEEND=240
 LSTOPH_SPBS=.FALSE.
 LEXTRAFIELDS=.FALSE.
 
-ZEXPONENT=-1.64_JPRB
+REXPONENT=-1.66_JPRB
 TOT_BACKSCAT = 1.E-04_JPRB 
-RATIO_BACKSCAT=1.E-02_JPRB 
-NMINFORC=20
-NMAXFORC=100
-NSTOCHOPT=1 
+RATIO_BACKSCAT=5.E-03_JPRB 
+NMINFORC=10
+NMAXFORC=NSMAX-10 
 ZTAU    =  2.E04_JPRB !decorrelation time scale !~6h => alpha=0.09
-ALPHA   =  TDT/ZTAU  
-ZSIGMA2_EPS=1._JPRB/12.0_JPRB  
+ALPHA   =  1._JPRB-TDT/ZTAU  
+ZSIGMA2_EPS=1._JPRB/(12.0_JPRB*ALPHA)
 ISPINUP=200
 
 !     -----------------------------------------------------------------
@@ -165,8 +164,8 @@ JJP= NINT(180._JPRB/ADLATSTOPH_CA)
 	!     -----------------------------------------------------------------
 !*    1.4 Set default values common to spectral backscatter and CASBS
 !     -----------------------------------------------------------------
-ALPHA_SHAL_CONV=4.0E-02_JPRB !changed from 2.2E-02_JPRB for CY31R1 
-ALPHA_DEEP_CONV=2.3E-03_JPRB 
+NFRSTOPH_SPBS=1
+NSTOCHOPT=2  !updraft -scheme
 SLDISSFAC= 3._JPRB
 
 !     -----------------------------------------------------------------
@@ -178,6 +177,15 @@ IU = NULOUT
 
 CALL POSNAM(NULNAM,'NAMSTOPH')
 READ(NULNAM,NAMSTOPH)
+
+IF (NSTOCHOPT==1) THEN
+  ALPHA_SHAL_CONV=2.6E-02_JPRB !changed from 2.2E-02_JPRB for CY31R1 
+  ALPHA_DEEP_CONV=2.1E-03_JPRB !changed from 2.1E-03_JPRB 1/11/06
+ELSEIF (NSTOCHOPT==2) THEN
+  ALPHA_SHAL_CONV=2.0_JPRB
+  ALPHA_DEEP_CONV=2.0_JPRB 
+ENDIF
+
 
 WRITE(NULOUT,'('' >> Sub SURAND1 ,,'')')
 
@@ -197,8 +205,7 @@ IF (LSTOPH) THEN
 
   WRITE(NULOUT,'('' >> Setup for stochastic physics '')')
   WRITE(NULOUT,'('' Variables in common YOMSTOPH'')')
-  WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH ='',&
-   & I10)')  NFRSTOPH  
+  WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH ='',I10)')  NFRSTOPH  
   WRITE(NULOUT,'(&
    & '' Magnitude of stochastic perturbation AMAGSTOPH ='',E12.5)')&
    & AMAGSTOPH  
@@ -278,6 +285,9 @@ ENDIF
 !     2.3  If LSTOPH_SPBS=.T. stochastic physics, option:  SPBS
 !     -----------------------------------------------------------------
 IF (LSTOPH_SPBS) THEN
+  IF (NMINFORC>NMAXFORC) then 
+    WRITE(NULOUT,'('' NMINFORC>NMAXFORC in surand1.F90'')')
+  ENDIF
 
   WRITE(NULOUT,'('' Logical to control new stochastic physics, LSTOPH_SPBS='',L1)') LSTOPH_SPBS
   WRITE(NULOUT,'('' >> initializing stochastic physics, option:  SPBS ,,'')')
@@ -286,11 +296,17 @@ IF (LSTOPH_SPBS) THEN
   WRITE(NULOUT,'('' Variables in common YOMSTOPH'')')
   WRITE(NULOUT,'('' Backscatter ratio, RATIO_BACKSCAT '',E12.5)') RATIO_BACKSCAT
   WRITE(NULOUT,'('' Total backscattered energy, TOT_BACKSCAT '',E12.5)') TOT_BACKSCAT
-  WRITE(NULOUT,'('' Exponent for energy spectra, ZEXPONENT ='',E12.5)') ZEXPONENT
+  WRITE(NULOUT,'('' Exponent for energy spectra, REXPONENT ='',E12.5)') REXPONENT
   WRITE(NULOUT,'('' Minimal wavenumber of streamfunction forcing, NMINFORC ='',I10)') NMINFORC
   WRITE(NULOUT,'('' Maximal wavenumber of streamfunction forcing, NMAXFORC ='',I10)') NMAXFORC
   WRITE(NULOUT,'('' Decorrelation time of noise, ZTAU ='',E12.5)') ZTAU
   WRITE(NULOUT,'('' Variance of noise, ZSIGMA2_EPS  ='',E12.5)') ZSIGMA2_EPS
+  IF (NSTOCHOPT==1) THEN
+    WRITE(NULOUT,'('' massflux-scheme for calculation of dissipation rates'')') 
+  ELSEif (NSTOCHOPT==2) THEN
+    WRITE(NULOUT,'('' updraft scheme for calculation of dissipation rates'')') 
+  ENDIF
+  WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH_SPBS ='',I10)')  NFRSTOPH  
 
 
 !*    2.3.1  Allocate SPBS only
@@ -305,15 +321,17 @@ IF (LSTOPH_SPBS) THEN
 !     ---------------------------------------------------------------------------
   ZCHI    =  0._JPRB
   do IN=NMINFORC,NMAXFORC !FORCE all wavenumber
-    ZCHI(IN)=IN**ZEXPONENT 
+    ZCHI(IN)=IN**REXPONENT 
   enddo
   
   ZGAMMAN  =  0._JPRB
   DO IN=NMINFORC,NMAXFORC
-    ZGAMMAN= ZGAMMAN + IN*(IN+1)**2*ZCHI(IN)**2
+    ZGAMMAN= ZGAMMAN + IN*(IN+1)*(2*IN+1)*ZCHI(IN)**2
   ENDDO
 
-  ZCONSTF0=RA*SQRT(2.0*RPI*(2.0-ALPHA)*TOT_BACKSCAT/(ALPHA*TDT*ZSIGMA2_EPS*ZGAMMAN))
+  ZFACT=ALPHA
+  ZCONSTF0=RA*SQRT(ZFACT*4._JPRB*RPI*TOT_BACKSCAT/(TDT*ZSIGMA2_EPS*ZGAMMAN))
+
 
   SPG_AMP(0) = 0.0
   DO JN=1,NSMAX
@@ -323,6 +341,7 @@ IF (LSTOPH_SPBS) THEN
       SPG_AMP(JN) = 0.0 !act here as initialisation
     ENDIF
   ENDDO   
+  
    
 
 !*   2.2.2  Seed for random number generation
@@ -349,6 +368,7 @@ IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
   IFIELDS= 2*NFLEVG  !  u and v 
   ALLOCATE( GPDIFF(NPROMA,IFIELDS,NGPBLKS) )
   ALLOCATE( GPTOTDISS(NPROMA,NFLEVG,NGPBLKS) )
+  ALLOCATE( GPTOTDISS_SMOOTH(NPROMA,NFLEVG,NGPBLKS) )
   ALLOCATE( GPSTREAM(NPROMA,NFLEVG,NGPBLKS) )
   ALLOCATE( PSMOOTH(0:NSMAX) )
   

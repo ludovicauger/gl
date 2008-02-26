@@ -54,7 +54,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM   ,NPROMVC  ,NPROMNH
 USE YOMLDDH  , ONLY : LSDDH, LONLYVAR
 USE YOMINI   , ONLY : LINITER
 USE YOMMDDH  , ONLY : NDHCSSU  ,NDHCVSUN
-USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LPROCLD, L3MT, LSTRAPRO, NDPSFI
+USE YOMPHY   , ONLY : LMPHYS   ,LCONDWT  ,LPROCLD, L3MT, LSTRAPRO
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
 USE YOMCFU   , ONLY : LCUMFU
 USE YOM_YGFL , ONLY : YGFL,YQ, YL, YI, YA, YO3
@@ -62,7 +62,7 @@ USE YOMPPC   , ONLY : LMOVPH
 USE YOMDPHY  , ONLY : NTSSG
 USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMXFU   , ONLY : LXFU
-USE YOMARAR  , ONLY : NGPAR, MQVM, MVTS, LAROBU_ENABLE
+USE YOMARAR  , ONLY : NGPAR, MVQS, MVTS, LAROBU_ENABLE
 USE YOMARPHY , ONLY : LMPA, LMICRO, LKFBCONV  
 USE YOMPHFT  , ONLY : APFT, NQR0,    NQI0,   NQS0,   NQG0, &
                       &     NQLCONV, NQNCONV
@@ -331,6 +331,8 @@ USE YOMOML   , ONLY : OML_MY_THREAD
 !   16-Mar-2007 T. Kovacic  DDH surface arrays to zero for AROME. 
 !   31-May-2007 T.Kovacic:  New arguments PFCQRNG, PFCQSNG, PFEPFP, PFCMPCQ, 
 !                           PFCMPSN, PFCMPSL.
+!   04-Dec-2007 F. Bouyssel Bug correction on PQICE,PQLI to have full (stra+conv)
+!                           3D radiative clouds in XFU and CFU diagnostics
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -698,7 +700,7 @@ IF ((NSTEP >= 0).AND.LSDDH.AND.(.NOT.LINITER).AND.(CDCONF /= 'X')) THEN
     ENDIF
 
     IF (LMPA) THEN
-      ZQS(1:NPROMA) =  PGPAR(1:NPROMA,MQVM)
+      ZQS(1:NPROMA) =  PGPAR(1:NPROMA,MVQS)
       ZTSOL(1:NPROMA) = PGPAR(1:NPROMA,MVTS)
     ELSE 
       ZQS(1:NPROMA) =  PQS(1:NPROMA)

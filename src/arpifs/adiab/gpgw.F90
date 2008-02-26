@@ -7,7 +7,6 @@ SUBROUTINE GPGW( &
  & PGWH,PGWF &
  & )
 
-#ifdef DOC
 ! GPGW - Diagnoses "gw" from the vertical divergence "dver".
 
 ! Purpose
@@ -65,11 +64,10 @@ SUBROUTINE GPGW( &
 ! Modifications
 ! -------------
 !------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCST   , ONLY : RD     
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GW
 USE YOMGEM   , ONLY : VRDETAH
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -124,12 +122,13 @@ DO JLEV=1,KFLEV
   ENDDO
 ENDDO
 
-! * Compute "gw" at the surface
+! * Compute "gw" at the surface (free slip boundary condition)
 DO JROF=KSTART,KEND
   ZGWS(JROF)=PUS(JROF)*POROGL(JROF)+PVS(JROF)*POROGM(JROF)
+  PGWH(JROF,KFLEV)=ZGWS(JROF)
 ENDDO
 
-IF (LVERTFE) THEN
+IF (LVERTFE.AND.LVFE_GW) THEN
 
   ! * Compute "gw" at full levels.
 
@@ -150,11 +149,6 @@ IF (LVERTFE) THEN
 ELSE
 
   ! * Compute "gw" at half levels.
-
-  ! determine gw at surface (free slip boundary condition)
-  DO JROF=KSTART,KEND
-    PGWH(JROF,KFLEV)=ZGWS(JROF)
-  ENDDO
 
   ! transform -g.dw into gw
   DO JLEV=KFLEV,1,-1

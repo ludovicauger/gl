@@ -1,34 +1,37 @@
 #
 # ODB init-file for C-shell (or T-shell)
 #
-# Usage: source /vol/odb/ODBDIR/use_odb
-#        or
-#        setenv ODB_DIR /your/odb/root/path
-#        source $ODB_DIR/use_odb
+# A preferable setup:
+#
+#        setenv ARCH your_computer_arch
+#        setenv ODB_DIR  /disk/ODBDIR
+#        setenv ODB_VERSION current
+#        setenv ODB_ROOT $ODB_DIR/$ARCH/$ODB_VERSION
+#        source $ODB_ROOT/bin/use_odb
 #
 
 if ( $?ARCH        == 0 ) setenv ARCH        unknown
 if ( $?ODB_VERSION == 0 ) setenv ODB_VERSION current
 
-if ( $?ODB_PLATFORM == 0) then
+if ( $?ODB_PLATFORM  == 0 ) then
   setenv ODB_PLATFORM $ARCH
   if ($?CPU_TYPE     != 0 ) then
     setenv ODB_PLATFORM "${ODB_PLATFORM}/${CPU_TYPE}"
   endif
-  if ($?OS_VERSION     != 0 ) then
+  if ($?OS_VERSION   != 0 ) then
     setenv ODB_PLATFORM "${ODB_PLATFORM}/${OS_VERSION}"
   endif
-  if ($?OBJECT_MODE     != 0 ) then
+  if ($?OBJECT_MODE  != 0 ) then
     setenv ODB_PLATFORM "${ODB_PLATFORM}/${OBJECT_MODE}"
   endif
 endif
-
-if ($?ODB_ARCH == 0) setenv ODB_ARCH "$ARCH"
 
 if ( $?ODB_DIR == 0 ) setenv ODB_DIR  /vol/odb/ODBDIR
 #if ( $?ODB_DIR == 0 || "$?ODB_DIR" == "" ) then
 
 if ( $?ODB_ROOT == 0 ) setenv ODB_ROOT $ODB_DIR/$ODB_PLATFORM/$ODB_VERSION
+
+if ($?ODB_ARCH == 0) setenv ODB_ARCH "$ARCH"
 
 if ( -d $ODB_ROOT ) then
 
@@ -47,13 +50,51 @@ endif
 
 setenv ODB_SQLPATH  $ODB_ROOT/sqldir
 setenv ODB_SYSPATH  $ODB_ROOT/include
+setenv ODB_SYSDBPATH  $ODB_ROOT/sysdb
 setenv ODB_LIBPATH  $ODB_ROOT/lib
 setenv ODB_MODPATH  $ODB_ROOT/module
 setenv ODB_BINPATH  $ODB_ROOT/bin
+setenv ODB_BEBINPATH $ODB_BINPATH
+setenv ODB_FEBINPATH $ODB_BINPATH
 setenv ODB_RLDPATH  .:${ODB_SYSPATH}:${ODB_LIBPATH}
-setenv PATH         ${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
 
-setenv PATH `echo $PATH | perl -w $ODB_BINPATH/uniquepath.pl`
+setenv ODB_COMPILER "$ODB_FEBINPATH/odb98.x -V -O3"
+setenv ODB_AR ar
+setenv ODB_GZIP gzip
+setenv ODB_GUNZIP gunzip
+
+if ( "$ODB_ARCH" == "necsx" ) then
+  setenv ODB_COMPILER "$ODB_BINPATH/run_fe odb98.x -V -O3"
+  setenv ODB_AR "$ODB_BINPATH/run_fe sxar"
+  setenv ODB_GZIP "$ODB_BINPATH/run_fe gzip"
+  setenv ODB_GUNZIP "$ODB_BINPATH/run_fe gunzip"
+  setenv ODB_PARAL 1
+else if ( "$ODB_ARCH" == "nectx" ) then
+  setenv ODB_AR sxar
+  setenv ODB_LIBPATH "`echo $ODB_LIBPATH | sed 's/nectx/necsx/'`"
+  setenv ODB_MODPATH $ODB_LIBPATH/../module
+  setenv ODB_SYSPATH $ODB_LIBPATH/../include
+  setenv ODB_BEBINPATH $ODB_LIBPATH/../bin
+else if ( "$ODB_ARCH" == "cray_amd" ) then
+  setenv ODB_LIBPATH "`echo $ODB_LIBPATH | sed 's/cray_amd/cray_xt4/'`"
+  setenv ODB_MODPATH $ODB_LIBPATH/../module
+  setenv ODB_SYSPATH $ODB_LIBPATH/../include
+  setenv ODB_BEBINPATH $ODB_LIBPATH/../bin
+else if ( "$ODB_ARCH" == "cray_xt4" ) then
+  setenv ODB_FEBINPATH "`echo $ODB_BINPATH | sed 's/cray_xt4/cray_amd/'`"
+  setenv ODB_COMPILER "$ODB_FEBINPATH/odb98.x -V -O3"
+endif
+
+if ( $?ODB_GISROOT == 0 ) then
+  if ( -d $ODB_DIR/gis ) then
+    setenv ODB_GISROOT $ODB_DIR/gis
+    if ( -d $ODB_GISROOT/WORLD ) setenv ODB_GISWORLD $ODB_GISROOT/WORLD
+    if ( -d $ODB_GISROOT/PLACE ) setenv ODB_GISPLACE $ODB_GISROOT/PLACE
+  endif
+endif
+
+setenv PATH ${ODB_BINPATH}:${ODB_BEBINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
+setenv PATH "`echo $PATH | perl -w $ODB_BINPATH/uniquepath.pl`"
 
 if ( -x $ODB_BINPATH/odb_version ) then
   setenv ODB_VERSION_ID "`$ODB_BINPATH/odb_version`"
@@ -61,14 +102,8 @@ if ( -x $ODB_BINPATH/odb_version ) then
   setenv ODB_MINORVN    "`$ODB_BINPATH/odb_version -minor`"
 else
   setenv ODB_VERSION_ID "$ODB_VERSION"
-  setenv ODB_MAJORVN    "31"
-  setenv ODB_MINORVN    "0.005"
-endif
-
-if ( "$ODB_ARCH" == "necsx" ) then
-  setenv ODB_COMPILER "$ODB_BINPATH/run_fe odb98.x -V -O3"
-else
-  setenv ODB_COMPILER "$ODB_BINPATH/odb98.x -V -O3"
+  setenv ODB_MAJORVN    "32"
+  setenv ODB_MINORVN    "2.108"
 endif
 
 if ( -f $ODB_ROOT/include/odb98.flags ) then
@@ -245,13 +280,33 @@ else if ( "$ODB_ARCH" == "cygwin" ) then
   setenv ODB_CPLUSPLUS   "g++ -g -O1 -DCYGWIN -DLINUX -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   setenv ODB_CATCH_SIGNALS 0
 else if ( "$ODB_ARCH" == "necsx" ) then
-  setenv ODB_F90 "$ODB_BINPATH/run_fe sxf90 -D$ODB_ARCH -DNEC -V -USX -ftrace"
-  setenv ODB_F90 "$ODB_F90 -Chopt -Popenmp -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  set add="-ftrace -acct"
+  setenv ODB_F90 "$ODB_BINPATH/run_fe sxf90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"
+  setenv ODB_F90 "$ODB_F90 -Cvsafe -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
   setenv ODB_F90 "$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  setenv ODB_CC  "$ODB_BINPATH/run_fe sxcc -woff=177:236:550 -O -D$ODB_ARCH -DNEC -ftrace"
-  setenv ODB_CC  "$ODB_CC -Chopt -pvctl,fullmsg,vwork=stack,nodep -I$ODB_SYSPATH"
-  setenv ODB_CPLUSPLUS "$ODB_BINPATH/run_fe sxc++ -woff=177:236:550 -O -D$ODB_ARCH -DNEC -ftrace"
-  setenv ODB_CPLUSPLUS "$ODB_CPLUSPLUS -Chopt -pvctl,fullmsg,vwork=stack,nodep"
+  setenv ODB_CC  "$ODB_BINPATH/run_fe sxcc_wrapper -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  setenv ODB_CC  "$ODB_CC -Cvsafe -pvctl,infomsg,vwork=stack -I$ODB_SYSPATH"
+  setenv ODB_CPLUSPLUS "$ODB_BINPATH/run_fe sxc++ -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  setenv ODB_CPLUSPLUS "$ODB_CPLUSPLUS -Cvsafe -pvctl,infomsg,vwork=stack"
+  unset add
+else if ( "$ODB_ARCH" == "nectx" ) then
+  set add="-ftrace -acct"
+  setenv ODB_F90 "sxf90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"
+  setenv ODB_F90 "$ODB_F90 -Cvsafe -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  setenv ODB_F90 "$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  setenv ODB_CC  "sxcc_wrapper -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  setenv ODB_CC  "$ODB_CC -Cvsafe -pvctl,infomsg,vwork=stack -I$ODB_SYSPATH"
+  setenv ODB_CPLUSPLUS "sxc++ -woff=177:236:550 -gv -traceback -D$ODB_ARCH -DNECSX $add"
+  setenv ODB_CPLUSPLUS "$ODB_CPLUSPLUS -Cvsafe -pvctl,infomsg,vwork=stack"
+  unset add
+else if ( "$ODB_ARCH" == "cray_amd" || "$ODB_ARCH" == "cray_xt4" ) then
+  set add="-D$ODB_ARCH -DCRAYXT -DLINUX -DLITTLE -D_ABI64"
+  setenv ODB_F90       "ftn -g $add -I$ODB_MODPATH -I$ODB_SYSPATH"
+  setenv ODB_CC        "cc -g $add -I$ODB_SYSPATH"
+  setenv ODB_CPLUSPLUS "CC -g $add -I$ODB_SYSPATH"
+  unset add
+  limit stack 128000
+  if ( $?ECYOD == 0 ) setenv ECYOD "yod -stack 128000 -SN"
 endif
 
 if ( -r $ODB_SYSPATH/ODB_FCLIBS ) then
@@ -298,11 +353,11 @@ endif
 # setenv ODB_PACK_PRTMSG 1
 
 # Plotting utility
-  if ( $?ODB_PLOTTER == 0 ) setenv ODB_PLOTTER  "plotobs.x -b"
+  if ( $?ODB_PLOTTER == 0 ) setenv ODB_PLOTTER  "$ODB_FEBINPATH/plotobs.x -b"
 
 # Reporting utility
 #  if ( $?ODB_REPORTER == 0 ) setenv ODB_REPORTER b3.x
-  if ( $?ODB_REPORTER == 0 ) setenv ODB_REPORTER b4.x
+  if ( $?ODB_REPORTER == 0 ) setenv ODB_REPORTER $ODB_FEBINPATH/b4.x
 #  setenv ODB_GHOSTVIEW "ghostview -land"
   setenv ODB_GHOSTVIEW "gv"
   setenv ODB_XY_PLOTTER "odbxyplot"

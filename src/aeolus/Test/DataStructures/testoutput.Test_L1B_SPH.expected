@@ -1,0 +1,75 @@
+---------------------
+Output to stdout was:
+---------------------
+ first try ...
+ ERROR in Init_L1B_SPH():
+ The pointer to this L1B_SPH seems not associated !!
+ [pointer to L1B_SPH is not associated so nothing to print]
+ second try ...
+ ...%SPH_Descriptor                  = [empty]
+ ...%Intersect_Start_Lat             = [empty]
+ ...%Intersect_Start_Long            = [empty]
+ ...%Intersect_Stop_Lat              = [empty]
+ ...%Intersect_Stop_Long             = [empty]
+ ...%Sat_Track                       = [empty]
+ ...%Base_Laser_Frequency            = [empty]
+ ...%N_Max                           = [empty]
+ ...%N_Max_Actual                    = [empty]
+ ...%Total_Num_of_Observations       = [empty]
+ ...%Total_Num_of_Measurements       = [empty]
+ ...%Total_Num_of_Reference_Pulses   = [empty]
+ ...%Num_of_Mie_Obs_Used             = [empty]
+ ...%Num_of_Rayleigh_Obs_Used        = [empty]
+ ...%Num_of_Mie_Meas_Used            = [empty]
+ ...%Num_of_Rayleigh_Meas_Used       = [empty]
+ ...%Num_of_Mie_Ref_Pulses_Used      = [empty]
+ ...%Num_of_Rayleigh_Ref_Pulses_Used = [empty]
+ ...%Num_of_Mie_Zero_Wind_Detected   = [empty]
+ ...%Num_of_Rayleigh_Zero_Wind_Det   = [empty]
+ ...%Num_of_Mie_Ground_Echo_Bins     = [empty]
+ ...%Num_of_Rayleigh_Grnd_Echo_Bins  = [empty]
+ ...%Tnum_of_Meas_Laser_Fr_Unlocked  = [empty]
+ ...%Tnum_of_Ref_Pls_Lsr_Fr_Unlocked  = [empty]
+ ...%Tnum_of_Sat_Not_on_Target_Meas   = [empty]
+ ...%Tnum_of_Corrupt_Mie_Meas         = [empty]
+ ...%Tnum_of_Corrupt_Rayleigh_Meas    = [empty]
+ ...%Tnum_of_Corrupt_Mie_Ref_Pulses   = [empty]
+ ...%Tnum_of_Corr_Rayleigh_Ref_Pulss  = [empty]
+ ...%NF_Order                         = [empty]
+ ...%DSDs_are_available =  F
+ L1B_SPH%Geolocation_DSD%...
+... [seems not associated]
+ L1B_SPH%Product_Conf_Data_DSD%...
+... [seems not associated]
+ L1B_SPH%Ground_Wind_Detection_DSD%...
+... [seems not associated]
+ L1B_SPH%Measurement_DSD%...
+... [seems not associated]
+ L1B_SPH%Cal_DSD%...
+... [seems not associated]
+ L1B_SPH%Useful_Signal_DSD%...
+... [seems not associated]
+ L1B_SPH%Wind_Velocity_DSD%...
+... [seems not associated]
+ L1B_SPH%Aeolus_L1A_Product_DSD%...
+... [seems not associated]
+ L1B_SPH%Aeolus_MRC_DSD%...
+... [seems not associated]
+ L1B_SPH%Aeolus_RRC_DSD%...
+... [seems not associated]
+ L1B_SPH%Aeolus_ZWC_DSD%...
+... [seems not associated]
+ L1B_SPH%L1B_Proc_Params_DSD%...
+... [seems not associated]
+ L1B_SPH%Sat_Characterisation_DSD%...
+... [seems not associated]
+ L1B_SPH%Orbit_Scenario_File_DSD%...
+... [seems not associated]
+ L1B_SPH%Geoid_Model_DSD%...
+... [seems not associated]
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

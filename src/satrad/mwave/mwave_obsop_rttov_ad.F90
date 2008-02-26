@@ -14,25 +14,24 @@
                                   &  phys_u10_fw , &                     ! in: 10m-u windspeed
                                   &  phys_v10_fw , &                     ! in: 10m-v windspeed
                                   &  phys_lsm_fw , &                     ! in: land fraction
-                                  &  phys_psfc_fw, &                     ! in: surface pressure
                                   &  phys_tsfc_fw, &                     ! in: skin temperature      
-                                  &  phys_p_ad   , &                     ! in: pressure, TL
-                                  &  phys_ph_ad  , &                     ! in: pressure half levels, TL
-                                  &  phys_t_ad   , &                     ! in: temperature, TL
-                                  &  phys_q_ad   , &                     ! in: spec. humidity, TL
-                                  &  phys_rfl_ad , &                     ! in: rain flux, TL 
-                                  &  phys_sfl_ad , &                     ! in: snow flux, TL
-                                  &  phys_cwc_ad , &                     ! in: cloud water content, TL 
-                                  &  phys_cic_ad , &                     ! in: cloud ice content, TL 
-                                  &  phys_cc_ad  , &                     ! in: cloud coverage, TL    
-                                  &  phys_t2m_ad , &                     ! in: 2m-temperature, TL
-                                  &  phys_q2m_ad , &                     ! in: 2m-spec. humdity, TL                            
-                                  &  phys_u10_ad , &                     ! in: 10m-u windspeed, TL
-                                  &  phys_v10_ad , &                     ! in: 10m-v windspeed, TL
-                                  &  phys_psfc_ad, &                     ! in: surface pressure, TL
-                                  &  phys_tsfc_ad, &                     ! in: skin temperature, TL      
+                                  &  phys_p_ad   , &                     ! in: pressure, AD
+                                  &  phys_ph_ad  , &                     ! in: pressure half levels, AD
+                                  &  phys_t_ad   , &                     ! in: temperature, AD
+                                  &  phys_q_ad   , &                     ! in: spec. humidity, AD
+                                  &  phys_rfl_ad , &                     ! in: rain flux, AD 
+                                  &  phys_sfl_ad , &                     ! in: snow flux, AD
+                                  &  phys_cwc_ad , &                     ! in: cloud water content, AD 
+                                  &  phys_cic_ad , &                     ! in: cloud ice content, AD 
+                                  &  phys_cc_ad  , &                     ! in: cloud coverage, AD    
+                                  &  phys_t2m_ad , &                     ! in: 2m-temperature, AD
+                                  &  phys_q2m_ad , &                     ! in: 2m-spec. humdity, AD                            
+                                  &  phys_u10_ad , &                     ! in: 10m-u windspeed, AD
+                                  &  phys_v10_ad , &                     ! in: 10m-v windspeed, AD
+                                  &  phys_lsm_ad , &                     ! in: land fraction, AD
+                                  &  phys_tsfc_ad, &                     ! in: skin temperature, AD      
                                   &  prad_tb_fw  , &                     ! out: TB's
-                                  &  prad_tb_ad)                         ! out: TB's, TL
+                                  &  prad_tb_ad)                         ! out: TB's, AD
 
 !**** Adjoint of observation operator for interface with RTTOV-8
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -82,19 +81,19 @@
     integer (kind=jpim), intent    (in), dimension (kproma) :: kchan
     
     real    (kind=jprb), intent    (in), dimension (kproma,kflevg+1)  :: phys_ph_fw
-    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw   , &
-                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw , &
+    real    (kind=jprb), intent    (in), dimension (kproma,kflevg)    :: phys_p_fw   , phys_t_fw  , phys_q_fw  , &
+                                                                      &  phys_sfl_fw , phys_rfl_fw, phys_cwc_fw, &
                                                                       &  phys_cic_fw , phys_cc_fw    
     real    (kind=jprb), intent    (in), dimension (kproma)           :: phys_t2m_fw , phys_q2m_fw, &
-                                                                      &  phys_u10_fw , phys_v10_fw, phys_lsm_fw , &
-                                                                      &  phys_psfc_fw, phys_tsfc_fw       
+                                                                      &  phys_u10_fw , phys_v10_fw, phys_lsm_fw, &
+                                                                      &  phys_tsfc_fw       
     real    (kind=jprb), intent (inout), dimension (kproma,kflevg+1)  :: phys_ph_ad
-    real    (kind=jprb), intent (inout), dimension (kproma,kflevg)    :: phys_p_ad   , phys_t_ad  , phys_q_ad   , &
-                                                                      &  phys_sfl_ad , phys_rfl_ad, phys_cwc_ad , &
+    real    (kind=jprb), intent (inout), dimension (kproma,kflevg)    :: phys_p_ad   , phys_t_ad  , phys_q_ad  , &
+                                                                      &  phys_sfl_ad , phys_rfl_ad, phys_cwc_ad, &
                                                                       &  phys_cic_ad , phys_cc_ad    
     real    (kind=jprb), intent (inout), dimension (kproma)           :: phys_t2m_ad , phys_q2m_ad, &
-                                                                      &  phys_u10_ad , phys_v10_ad, &
-                                                                      &  phys_psfc_ad, phys_tsfc_ad       
+                                                                      &  phys_u10_ad , phys_v10_ad, phys_lsm_ad, &
+                                                                      &  phys_tsfc_ad       
     real    (kind=jprb), intent   (out), dimension (kproma,kchannels) :: prad_tb_fw
     real    (kind=jprb), intent (inout), dimension (kproma,kchannels) :: prad_tb_ad 
    
@@ -185,7 +184,7 @@
     integer (kind=jpim) :: errorstatus (kproma)
     integer (kind=jpim) :: i_proma, i_chan, i_btout
               
-! adjustment variables
+!* Adjustment variables
     real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
@@ -292,12 +291,12 @@
        profiles_fw (i_proma) % clw (:) = 0.0_JPRB   
        profiles_fw (i_proma) % o3  (:) = 1.0e-7_JPRB   
        
-       profiles_fw (i_proma) % s2m % p = phys_psfc_fw (i_proma) / 100.0_JPRB
-       profiles_fw (i_proma) % s2m % q = phys_q2m_fw  (i_proma) * q_mixratio_to_ppmv
+       profiles_fw (i_proma) % s2m % p = phys_ph_fw  (i_proma,kflevg+1) / 100.0_JPRB
+       profiles_fw (i_proma) % s2m % q = phys_q2m_fw (i_proma) * q_mixratio_to_ppmv
        profiles_fw (i_proma) % s2m % o = 0.0_JPRB
-       profiles_fw (i_proma) % s2m % t = phys_t2m_fw  (i_proma) 
-       profiles_fw (i_proma) % s2m % u = phys_u10_fw  (i_proma) 
-       profiles_fw (i_proma) % s2m % v = phys_v10_fw  (i_proma)
+       profiles_fw (i_proma) % s2m % t = phys_t2m_fw (i_proma) 
+       profiles_fw (i_proma) % s2m % u = phys_u10_fw (i_proma) 
+       profiles_fw (i_proma) % s2m % v = phys_v10_fw (i_proma)
        
        profiles_fw (i_proma) % skin % surftype   = int (1.0_JPRB - phys_lsm_fw (i_proma))   
        profiles_fw (i_proma) % skin % t          = phys_tsfc_fw (i_proma) 
@@ -403,8 +402,8 @@
        profiles_ad (i_proma) % clw_Data   = .False.  ! no meaning 
        profiles_ad (i_proma) % zenangle   = 0.0_JPRB ! no meaning
        profiles_ad (i_proma) % azangle    = 0.0_JPRB ! no meaning
-       profiles_ad (i_proma) % p   (:)    = 0.0_JPRB ! no AD on pressure levels
        
+       profiles_ad (i_proma) % p   (:)    = 0.0_JPRB 
        profiles_ad (i_proma) % t   (:)    = 0.0_JPRB  
        profiles_ad (i_proma) % o3  (:)    = 0.0_JPRB 
        profiles_ad (i_proma) % clw (:)    = 0.0_JPRB  
@@ -419,7 +418,7 @@
        profiles_ad (i_proma) % s2m % v = 0.0_JPRB
 
 !* Initialize increments for skin variables
-       profiles_ad (i_proma) % skin % surftype   = -1  ! no meaning
+       profiles_ad (i_proma) % skin % surftype   = 0.0_JPRB
        profiles_ad (i_proma) % skin % t          = 0.0_JPRB
        profiles_ad (i_proma) % skin % fastem (:) = 0.0_JPRB
 
@@ -464,23 +463,14 @@
                        & radiance_fw,        &! inout
                        & radiance_ad )        ! inout 
 		          
+    emissivity_ad (1:nchannels) = 0.0_JPRB
+    
     do i_proma = 1, kproma
        if (errorstatus (i_proma) == errorstatus_fatal) then
            write (nulerr,*) 'MWAVE_OBSOP_RTTOV_AD: rttov_scatt_ad error for profile', i_proma
        endif	
 
 !* convert (T,q)-input RTTOV profiles to model levels             
-       call rttov_intex_ad (kflevg                         ,      & !in
-                         &  coef_rttov % nlevels           ,      & !in 
-                         &  cld_profiles_ad (i_proma) % p  ,      & !inout AD
-                         &  profiles_ad     (i_proma) % p  ,      & !inout AD
-                         &  cld_profiles_ad (i_proma) % t  ,      & !inout AD
-                         &  profiles_ad     (i_proma) % t  ,      & !inout AD
-                         &  cld_profiles_fw (i_proma) % p  ,      & !in
-                         &  profiles_fw     (i_proma) % p  ,      & !in
-                         &  cld_profiles_fw (i_proma) % t  ,      & !in
-                         &  profiles_fw     (i_proma) % t)          !out
-			 
        call rttov_intex_ad (kflevg                         ,      & !in
                          &  coef_rttov % nlevels           ,      & !in
                          &  cld_profiles_ad (i_proma) % p  ,      & !inout AD
@@ -491,6 +481,17 @@
                          &  profiles_fw     (i_proma) % p  ,      & !in
                          &  cld_profiles_fw (i_proma) % q  ,      & !in
                          &  profiles_fw     (i_proma) % q)          !out
+			 
+       call rttov_intex_ad (kflevg                         ,      & !in
+                         &  coef_rttov % nlevels           ,      & !in 
+                         &  cld_profiles_ad (i_proma) % p  ,      & !inout AD
+                         &  profiles_ad     (i_proma) % p  ,      & !inout AD
+                         &  cld_profiles_ad (i_proma) % t  ,      & !inout AD
+                         &  profiles_ad     (i_proma) % t  ,      & !inout AD
+                         &  cld_profiles_fw (i_proma) % p  ,      & !in
+                         &  profiles_fw     (i_proma) % p  ,      & !in
+                         &  cld_profiles_fw (i_proma) % t  ,      & !in
+                         &  profiles_fw     (i_proma) % t)          !out
 			 
        phys_ph_ad  (i_proma,1:kflevg+1) = & 
  &     phys_ph_ad  (i_proma,1:kflevg+1) + cld_profiles_ad (i_proma) % ph   (1:kflevg+1) / 100.0_JPRB	 
@@ -522,7 +523,10 @@
        phys_q2m_ad  (i_proma) = phys_q2m_ad  (i_proma) + profiles_ad (i_proma) % s2m  % q * q_mixratio_to_ppmv
        phys_u10_ad  (i_proma) = phys_u10_ad  (i_proma) + profiles_ad (i_proma) % s2m  % u
        phys_v10_ad  (i_proma) = phys_v10_ad  (i_proma) + profiles_ad (i_proma) % s2m  % v
-       phys_psfc_ad (i_proma) = phys_psfc_ad (i_proma) + profiles_ad (i_proma) % s2m  % p / 100.0_JPRB
+       
+       phys_ph_ad   (i_proma,kflevg+1) = phys_ph_ad  (i_proma,kflevg+1) + profiles_ad (i_proma) % s2m  % p / 100.0_JPRB             
+        
+       phys_lsm_ad  (i_proma) = phys_lsm_ad  (i_proma) - profiles_ad (i_proma) % skin % surftype
        phys_tsfc_ad (i_proma) = phys_tsfc_ad (i_proma) + profiles_ad (i_proma) % skin % t
        
        profiles_ad (i_proma) % s2m  % p = 0.0_JPRB
@@ -530,7 +534,9 @@
        profiles_ad (i_proma) % s2m  % t = 0.0_JPRB
        profiles_ad (i_proma) % s2m  % u = 0.0_JPRB
        profiles_ad (i_proma) % s2m  % v = 0.0_JPRB
-       profiles_ad (i_proma) % skin % t = 0.0_JPRB       
+       
+       profiles_ad (i_proma) % skin % t        = 0.0_JPRB 
+       profiles_ad (i_proma) % skin % surftype = 0.0_JPRB
     enddo
 
     if (lhook) call dr_hook ('MWAVE_OBSOP_RTTOV_AD',1,zhook_handle)        

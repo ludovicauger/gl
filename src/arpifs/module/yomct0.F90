@@ -18,8 +18,8 @@ SAVE
 !                0- 99 : 3-D integration job
 !              100-199 : variational job
 !              200-299 : 2-D integration job
-!              300-349 : KALMAN filter                    (currently obsolete)
-!              350-399 : predictability model             (currently obsolete)
+!              300-349 : KALMAN filter
+!              350-399 : predictability model             (currently unused)
 !              400-499 : test of the adjoint
 !              500-599 : test of the tangent linear model
 !              600-699 : eigenvalue/vector solvers
@@ -33,6 +33,8 @@ SAVE
 
 !                  201 : shallow-water model
 !                  202 : vorticity equation model
+
+!                  302 : simplified extended Kalman filter (SEKF)
 
 !                  401 : test of adjoint with 3-D P.E. model
 !                  421 : test of adjoint with shallow-water model
@@ -348,7 +350,7 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=128
+INTEGER(KIND=JPIM) :: NCYCLE=130
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE

@@ -171,6 +171,9 @@ IF(NCONF == 201.OR.NCONF == 421.OR.NCONF == 521.OR.&
 !*       2.    INITIALIZE SPECTRAL FIELDS (3D)
 !              -------------------------------
 
+!ELSEIF(NCONF == 1 .OR.NCONF == 302 &
+!   & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601 &
+!   & .OR.NCONF == 701.OR.NCONF == 131.OR.NCONF == 801) THEN  
 ELSE
 
   IF (LARPEGEF.AND.(N3DINI == 0)) THEN

@@ -1123,6 +1123,7 @@ REAL(KIND=JPRB) :: ZVU(KLON,KLEV) ! Updraught merid. wind
 
 REAL(KIND=JPRB) :: ZT(KLON,KLEV)     ! updated temperature T for cascading parameterization
 REAL(KIND=JPRB) :: ZTCORR(KLON,KLEV) ! temperature corr. for convective cloud
+REAL(KIND=JPRB) :: ZMELNET(KLON,KLEV) ! net melting (-freezing) rate
 REAL(KIND=JPRB) :: ZU(KLON,KLEV)     ! updated zonal velocity
 REAL(KIND=JPRB) :: ZV(KLON,KLEV)     ! updated meridional velocity
 
@@ -3061,6 +3062,7 @@ IF(LMPHYS) THEN
      & ZFCQL, ZFCQI,& 
      & ZFALLR, ZFALLS,& 
      & PFPFPSL,PFPFPSN, PFPEVPSL, PFPEVPSN, PFPLSL, PFPLSN,&
+     & ZMELNET,&
      & 'APLMPHYS') 
      
   ! ---------------------------------------------- 

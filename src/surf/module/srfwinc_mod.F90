@@ -147,7 +147,7 @@ ENDDO
 !              ---------------
 
 ! Ground water flux (positive downwards)
-DO JK=1,KLEVS-1
+DO JK=1,KLEVS
   DO JL=KIDIA,KFDIA
     PDHWLS(JL,JK,8)=PSAWGFL(JL,JK)
   ENDDO

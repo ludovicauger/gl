@@ -14,6 +14,8 @@
 #                               07-Nov-2005 : libcpp is now by default "/lib/cpp -P -C -DECMWF"; use -L opt. to override
 #                               20-Dec-2005 : Old default "/lib/cpp -P -C" re-instated
 #                               17-Mar-2006 : SQL-files go now under $ODB_SQLPATH/$dbname/
+#                               02-Mar-2007 : Flags "-b $(BACKENDTOO)" and "-x $(EXCLUDE_FROM_BACKEND)"
+#                               30-Jun-2007 : -D option -> files to $ODB_SYSDBPATH/$dbname/
 #
 
 set -eu
@@ -43,7 +45,10 @@ USAGE_8="             [-r rootdir] \\"
 USAGE_9="             [-L 'alternate_C_preprocessor_cmd'] \\"
 USAGE_A="             [-I target_to_C_preprocess_and_place_in_\$ODB_SQLPATH] \\" 
 USAGE_B="             [-g] \\"
-USAGE_C="             [-S shareable_lib_suffix_different_from_a]"
+USAGE_C="             [-S shareable_lib_suffix_different_from_a] \\"
+USAGE_D="             [-b backendtoo_yes_or_no] \\"
+USAGE_E="             [-x exclude_these_executables_from_backend]"
+USAGE_F="             [-D files_to_SYSDBPATH]"   
 
 install_dir="/dev/null"
 exes=""
@@ -61,13 +66,18 @@ libcpp="/lib/cpp -P -C"
 targets=""
 gzip=0
 shsfx=a
+backendtoo=no
+exes2x=""
+sysdb=""
 
 errflg=0
-while getopts c:d:e:gi:I:m:l:L:r:s:S:v  option
+while getopts b:c:d:D:e:gi:I:m:l:L:r:s:S:vx:  option
 do
   case $option in
+    b) backendtoo=$OPTARG;;
     c) cols="$cols$OPTARG ";;
     d) install_dir="$OPTARG";;
+    D) sysdb="$sysdb$OPTARG ";;
     e) exes="$exes$OPTARG ";;
     g) gzip=1;;
     i) incs="$incs$OPTARG ";;
@@ -79,6 +89,7 @@ do
     s) scri="$scri$OPTARG ";;
     S) shsfx="$OPTARG";;
     v) Verbose=v;;
+    x) exes2x="$exes2x$OPTARG ";;
    \?) errflg=1;;
   esac
 done
@@ -104,6 +115,7 @@ echo "make_install $saved_args"
 [[ -d "$install_dir/include" ]] ||  mkdir -p "$install_dir/include" || errflg=1
 [[ -d "$install_dir/module"  ]] ||  mkdir -p "$install_dir/module"  || errflg=1
 [[ -d "$install_dir/sqldir"  ]] ||  mkdir -p "$install_dir/sqldir"  || errflg=1
+[[ -d "$install_dir/sysdb"   ]] ||  mkdir -p "$install_dir/sysdb"   || errflg=1
 
 if [[ $errflg -ne 0 ]] ; then
   echo $USAGE_1 >&2
@@ -117,6 +129,10 @@ if [[ $errflg -ne 0 ]] ; then
   echo $USAGE_9 >&2
   echo $USAGE_A >&2
   echo $USAGE_B >&2
+  echo $USAGE_C >&2
+  echo $USAGE_D >&2
+  echo $USAGE_E >&2
+  echo $USAGE_F >&2
   exit 1
 fi
 
@@ -132,6 +148,27 @@ perl_exe=$(whence perl 2>/dev/null || echo "perl")
 
 cd $rootdir
 pwd
+
+#-- Files to ODB_SYSDBPATH/$dbname/
+destdir=$install_dir/sysdb
+echo "SYSDB-files ==> $destdir/\$dbname/"
+for f in $sysdb
+do
+  dbname=$(basename $f | $perl_exe -pe 's/^(.*)\..*/$1/')
+  if [[ -f $f ]] ; then
+    dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
+    base=$(basename $f)
+    dbdir=$destdir/$dbname
+    [[ -d $dbdir ]] || mkdir -p $dbdir
+    rm -f $dbdir/$base
+    (cd $dir; $tar_create - $base | (cd $dbdir; $tar_expand -))
+    echo "$f --> \$ODB_SYSDBPATH/$dbname/$base  ok."
+  else
+    echo "***Warning: Couldn't locate SYSDB-file $f for dbname=$dbname"
+  fi
+done
+(cd $destdir; find . -type f -print | xargs chmod u=rw,go=r)
+chmod u=rwx,go=rx $destdir
 
 #-- Target files to be preprocessed
 #   ... and gzip'ped, if -g options was supplied (i.e. $gzip = 1) 
@@ -188,9 +225,19 @@ do
   if [[ -f $f ]] ; then
     dir=$(\cd $(dirname $f) >/dev/null 2>&1; pwd)
     base=$(basename $f)
+    if [[ "$backendtoo" = "yes" ]] ; then
+      #-- Check that the executable is not in the exclusion list
+      xbase=$(echo "$exes2x" | perl -ne '{print $1 if (m/\b('"$base"')\b/)}')
+    else
+      xbase=""
+    fi
     rm -f $destdir/$base
-    (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
-    echo "$f ok."
+    if [[ "$xbase" = "$base" ]] ; then
+      echo "***Warning: Executable is $f excluded from backend"
+    else
+      (cd $dir; $tar_create - $base | (cd $destdir; $tar_expand -))
+      echo "$f ok."
+    fi
   else
     echo "***Warning: Couldn't locate executable $f"
   fi

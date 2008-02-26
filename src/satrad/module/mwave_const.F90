@@ -14,6 +14,8 @@ real    (kind=jprb), parameter :: fastem_ocean          = 0.0_JPRB
 
 integer (kind=jpim), parameter :: instrument (3) = (/ 2, 15, 6 /)
 
+logical, parameter :: ll_adtest = .false.
+
 type (rttov_coef)      , target :: coef_rttov                           ! absorption (only one instrument)  
 type (rttov_scatt_coef), target :: coef_scatt                           ! scattering
    

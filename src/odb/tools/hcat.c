@@ -296,6 +296,7 @@ concat_file()
   int first_time = 1;
   if (!strchr(input,'%')) npools = 1;
 
+  offset=0;
   for (jp=1; jp<=npools; jp++) {
     int filesize = 0;
     int In = -1;

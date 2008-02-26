@@ -58,6 +58,7 @@ SUBROUTINE EJGNRGGAD (LDTOUQ,KPROF,PVARGP,&
 !       A.Bogatchev: 03-10-06 remove LNOQ
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        B. Chapnik: 09-Mar-2006 phasing w/ CY30R2
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -93,7 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EJGNRGG',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('EJGNRGGAD',0,ZHOOK_HANDLE)
 IST=1
 IEND=KPROF
 

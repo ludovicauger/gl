@@ -127,7 +127,6 @@ LOGICAL           ,INTENT(IN)    :: LDNODECP(KLON)
 LOGICAL           ,INTENT(IN)    :: LDRUNDRY(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KPBLTYPE(KLON) 
 
-
 !*         0.2    LOCAL VARIABLES
 
 LOGICAL ::            LLDONE(KLON)       , LLDOIT(KLON)       , LLCLOUD(KLON)
@@ -181,7 +180,8 @@ END INTERFACE
 !                 --------------------
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',0,ZHOOK_HANDLE)
-ZCE         = 0.55_JPRB    ! prefactor of the entrainment function
+!ZCE         = 0.55_JPRB    ! prefactor of the entrainment function
+ZCE         = 0.4_JPRB    ! prefactor of the entrainment function
 ZCM         = 0.1_JPRB     ! prefactor of the mass flux initialization
                            ! (consistency with vdfexcu!)
 ZFACEXC     = 2.0_JPRB     ! prefactor of T, q and w,up excess values at L60
@@ -344,8 +344,10 @@ ENDDO
 !*         4.1  parcel entrainment
 
         ZWUH(JL,JK+1) = SQRT( MAX( ZWU2H(JL,JK+1), 0.01_JPRB) ) ! w,up > 0.1 m/s (safety)
-        ZEPS(JL,JK+1) = 1.0_JPRB / ( ZWUH(JL,JK+1) * ZTAUEPS ) &! eps=1/(w,up*tau)
-                    & + 0.55_JPRB / ( PGEOH(JL,JK+1)*ZRG )      !    +0.55/z     (Pier LES)  
+!       ZEPS(JL,JK+1) = 1.0_JPRB / ( ZWUH(JL,JK+1) * ZTAUEPS ) &! eps=1/(w,up*tau)
+!                   & + ZCE / ( PGEOH(JL,JK+1)*ZRG )            !    +0.55/z     (Pier LES)  
+        ZEPS(JL,JK+1) = 1.0_JPRB / ( ZWUH(JL,JK+1) * ZTAUEPS ) &
+                    & + ZCE / ( PGEOM1(JL,JK+1)*ZRG )
         ZDZ           = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
 
 
@@ -449,8 +451,8 @@ ENDDO
         ZQTUF         = 0.5_JPRB * ( PQTUH (JL,JK) + PQTUH (JL,JK+1) )
         ZQCUF         = 0.5_JPRB * ( ZQCUH (JL,JK) + ZQCUH (JL,JK+1) )
         IF ( JK == ICLDBASE(JL) ) THEN
-          ZQCUF = ZQCUF * ( PGEOH(JL,JK) - PZCLDBASE(JL)  ) &
-                &       / ( PGEOH(JL,JK) - PGEOH(JL,JK+1) )
+          ZQCUF = ZQCUF * ( PGEOH(JL,JK)*ZRG - PZCLDBASE(JL)      ) &
+                &       / ( PGEOH(JL,JK)*ZRG - PGEOH(JL,JK+1)*ZRG )
         ENDIF
         ZQUF          = ZQTUF - ZQCUF
         ZCPM          =  RCPD  * ( 1.0_JPRB + RVTMP2 * ZQUF )
@@ -571,6 +573,10 @@ ENDDO
     DO JL=KIDIA,KFDIA
       IF ( PGEOH(JL,JK-1)*ZRG < PZINV(JL) ) THEN
         ZMFMAX = (PAPM1(JL,JK+1)-PAPM1(JL,JK)) * ZCONS10
+!test!
+      ! ZMFMAX = 4.0_JPRB * ZMFMAX
+        zmfmax = 2.0_jprb * zmfmax
+!
         IF ( PMFLX(JL,JK) > ZMFMAX ) THEN
           ZMFS(JL) = MIN(ZMFS(JL),ZMFMAX/PMFLX(JL,JK))
         ENDIF
@@ -584,7 +590,6 @@ ENDDO
       ENDIF
     ENDDO
   ENDDO
-
 
 !*         6.5  scaling (see vdfexcu)
 
@@ -719,24 +724,24 @@ ENDDO
 !*         8.     MEAN PARCEL W (USED IN CLOUD VARIANCE DISSIPATION)
 !                 --------------------------------------------------
 
-!!$  DO JL=KIDIA,KFDIA
-!!$    ZTOTW2(JL) = 0.0_JPRB
-!!$    ZTOTP(JL)  = 0.0_JPRB
-!!$  ENDDO
-!!$  DO JK=1,KLEV-1
-!!$    DO JL=KIDIA,KFDIA
-!!$      IF ( JK >= KHPBL(JL) ) THEN   ! only up to PBL top (to cloud base if decoupled)
-!!$        ZTOTW2(JL) = ZTOTW2(JL) + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) ) * MAX(ZWU2H(JL,JK),0.0_JPRB)
-!!$        ZTOTP(JL)  = ZTOTP(JL)  + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) )
-!!$      ENDIF
-!!$    ENDDO
-!!$  ENDDO
   DO JL=KIDIA,KFDIA
-!!$    IF (ZTOTP(JL) > 0.0_JPRB) THEN  ! protect against single layer PBL
-!!$      PWUAVG(JL) = SQRT ( ZTOTW2(JL) / ZTOTP(JL)  )
-!!$    ELSE
-      PWUAVG(JL) = ZWU2H(JL,KLEV-1)
-!!$    ENDIF
+    ZTOTW2(JL) = 0.0_JPRB
+    ZTOTP(JL)  = 0.0_JPRB
+  ENDDO
+  DO JK=1,KLEV-1
+    DO JL=KIDIA,KFDIA
+      IF ( JK >= KHPBL(JL) ) THEN   ! only up to PBL top (to cloud base if decoupled)
+        ZTOTW2(JL) = ZTOTW2(JL) + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) ) * MAX(ZWU2H(JL,JK),0.0_JPRB)
+        ZTOTP(JL)  = ZTOTP(JL)  + ( PAPM1(JL,JK+1) - PAPM1(JL,JK) )
+      ENDIF
+    ENDDO
+  ENDDO
+  DO JL=KIDIA,KFDIA
+    IF (ZTOTP(JL) > 0.0_JPRB) THEN  ! protect against single layer PBL
+      PWUAVG(JL) = SQRT ( ZTOTW2(JL) / ZTOTP(JL)  )
+    ELSE
+      PWUAVG(JL) = SQRT ( MAX(ZWU2H(JL,KLEV-1),0.0_JPRB) )
+    ENDIF
   ENDDO
 
 
@@ -754,7 +759,6 @@ ENDDO
       ENDIF
     ENDDO
   ENDDO
-
 
 IF (LHOOK) CALL DR_HOOK('VDFHGHTN',1,ZHOOK_HANDLE)
 END SUBROUTINE VDFHGHTN

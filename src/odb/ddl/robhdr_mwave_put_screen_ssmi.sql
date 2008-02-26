@@ -13,6 +13,7 @@ CREATE VIEW robhdr_mwave_put_screen_ssmi AS
          status,            // MDBRST hdr
          event1,            // MDBREV1 hdr
          tbflag,            // MDBTB_FLAG hdr
+         tb_dist,           // MDB_TB_DIST hdr
          ifovnumb,          // MDB_IFOV_NUMB hdr
          scanpos@ssmi,      // MDBPNAS
 

@@ -44,7 +44,11 @@ PRIVATE int maxfdsize      = 0;
 PRIVATE void allocate_iobuf_data()
 {
   if (!iobuf_data) {
+#ifdef CRAYXT
+    maxfdsize = sysconf(_SC_OPEN_MAX);
+#else
     maxfdsize = getdtablesize();
+#endif
 #ifdef DEBUG
     fprintf(stderr,"allocate_iobuf_data: maxfdsize = %d\n",maxfdsize);
 #endif

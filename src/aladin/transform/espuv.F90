@@ -32,6 +32,7 @@ SUBROUTINE ESPUV(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PUVR)
 !     A. Bogatchev : 03-04-13 Initializiing IVSETUV and introducing it
 !                             to calling sequence of EINV_TRANS after G.R.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     A. Bogatchev : 25-Oct-2007 removing of sever breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,6 +41,9 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMDIM   , ONLY : NSPEC2
 USE YOMMP    , ONLY : MYSETV
 USE YOMCT0   , ONLY : NPRTRV
+
+IMPLICIT NONE
+
 REAL(KIND=JPRB)                  :: PSPVOR(1,NSPEC2) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSPDIV(1,NSPEC2) ! UNDETERMINED INTENT
 REAL(KIND=JPRB)                  :: PSPMEANU(1) ! UNDETERMINED INTENT

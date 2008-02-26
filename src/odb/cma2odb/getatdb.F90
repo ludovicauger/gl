@@ -104,6 +104,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
       ', obstype=',iobt,', codetype=',icdt, &
       ', sizes=',inrow,ildrow,incol,', llget=',llget, &
       ', cltable='//trim(cltable)//')'
+  call flush(6)
 endif
 
 if (LACTIVERETR) then
@@ -396,6 +397,7 @@ if (mctx_debug_proc == -1 .or. mctx_debug_proc == ODBMP_myproc) then
       ', obstype=',iobt,', codetype=',icdt, &
       ', sizes=',inrow,ildrow,incol,', llget=',llget, &
       ', cltable='//trim(cltable)//')'
+  call flush(6)
 endif
 
 if (incol <= 0) then

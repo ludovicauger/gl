@@ -27,6 +27,8 @@ typedef struct _ODBI_query_t {
   int maxrows;
   int is_table;
   int string_count;
+  /* For odbi_direct only */
+  void *info; /* see info_t */
 } ODBI_query_t;
 
 /* start client specific */
@@ -49,6 +51,8 @@ typedef struct _ODBI_db_cli_t {
   int   clean;
   int   keep;
   int   bufsize;
+  int   version;
+  int   odbsql;
 } ODBI_db_cli_t;
 /* end client specific */
 

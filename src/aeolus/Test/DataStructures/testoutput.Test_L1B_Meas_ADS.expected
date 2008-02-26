@@ -1,0 +1,74 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing L1B_Meas_ADS
+ initialising
+ printing Measurement_ADS:
+ Meas_ADS%...
+ ...%start_of_obs_datetime: [missing]                  
+ ...%Num_of_Reference_Pulses = [missing]    
+==> size(Meas_ADS%Mie_reference_pulses) =   67 [printing first and last one]
+ Meas_ADS%Mie_reference_pulses(0001)%...
+ ...%spectrometer_count(01) = [missing]    
+ ...%spectrometer_count(20) = [missing]    
+ Meas_ADS%Mie_reference_pulses(0067)%...
+ ...%spectrometer_count(01) = [missing]    
+ ...%spectrometer_count(20) = [missing]    
+==> size(Meas_ADS%Rayleigh_reference_pulses_A) =   67 [printing first and last one]
+ Meas_ADS%Rayleigh_reference_pulses_A(0001)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+ Meas_ADS%Rayleigh_reference_pulses_A(0067)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+==> size(Meas_ADS%Rayleigh_reference_pulses_B) =   67 [printing first and last one]
+ Meas_ADS%Rayleigh_reference_pulses_B(0001)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+ Meas_ADS%Rayleigh_reference_pulses_B(0067)%...
+  ...%Rayl_reference_pulses%spectrometer_count = [missing]    
+==> size(Meas_ADS%Mie_measurement_data) = 67 [printing first and last one]
+ Meas_ADS%Mie_measurement_data(01)%...
+==> size(...%Mie_spectra_alt_bin) = 25 [printing first and last one]
+ ...%Mie_spectra_alt_bin(01)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ ...%Mie_spectra_alt_bin(25)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ Meas_ADS%Mie_measurement_data(67)%...
+==> size(...%Mie_spectra_alt_bin) = 25 [printing first and last one]
+ ...%Mie_spectra_alt_bin(01)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ ...%Mie_spectra_alt_bin(25)%...
+   ...%spectrometer_count(01) = [missing]    
+   ...%spectrometer_count(20) = [missing]    
+ Meas_ADS%Mie_time_delays%...
+==> size(...%bin_layer_integration_time) = 24 [printing first and last one]
+ ...%bin_layer_integration_time(01) =    [missing]    
+ ...%bin_layer_integration_time(24) =    [missing]    
+ ...%background_integration_time    =    [missing]    
+ Meas_ADS%Rayleigh_time_delays%...
+==> size(...%bin_layer_integration_time) = 24 [printing first and last one]
+ ...%bin_layer_integration_time(01) =    [missing]    
+ ...%bin_layer_integration_time(24) =    [missing]    
+ ...%background_integration_time    =    [missing]    
+==> size(Meas_ADS%validity_indicators) = 67 [printing first and last one]
+ Meas_ADS%validity_indicators(01)%...
+ ...%measurement_data_present      =   F
+ ...%Mie_measurement_sp_valid      =   F
+ ...%Rayleigh_measurement_sp_valid =   F
+ ...%measurement_laser_freq_locked =   F
+ ...%spacecraft_attitude_on_target =   F
+ Meas_ADS%validity_indicators(67)%...
+ ...%measurement_data_present      =   F
+ ...%Mie_measurement_sp_valid      =   F
+ ...%Rayleigh_measurement_sp_valid =   F
+ ...%measurement_laser_freq_locked =   F
+ ...%spacecraft_attitude_on_target =   F
+ deleting
+ test ended succesful
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

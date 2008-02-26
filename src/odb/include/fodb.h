@@ -57,7 +57,7 @@ INTEGER(KIND=JPIM), allocatable :: index_aggr(:), grpsta(:)
 GEN_TYPE, allocatable :: dtmp(:,:), dtmpabs(:,:), zbuf(:)
 GEN_TYPE, allocatable :: tol(:)
 GEN_TYPE, allocatable :: dres(:,:)
-GEN_TYPE, allocatable :: tmpval(:)
+GEN_TYPE tmpval(2)
 INTEGER(KIND=JPIM), allocatable :: colidx(:), dupl_with(:), dupl_index(:), k(:)
 INTEGER(KIND=JPIM), allocatable :: iaggrfuncflag(:)
 INTEGER(KIND=JPIM) :: opponent(ODBMP_NPROC+1)
@@ -127,8 +127,15 @@ want_sorted = .TRUE.
 if (present(sorted)) want_sorted = sorted
 
 LLinform_progress=.FALSE.
-if (present(inform_progress)) LLinform_progress=inform_progress
-if (ODBMP_nproc > 1) LLinform_progress=.FALSE. ! Otherwise messy output
+i_inform_progress=0
+if (present(inform_progress)) then
+  LLinform_progress=inform_progress
+  if (LLinform_progress) i_inform_progress=1
+endif
+if (ODBMP_nproc > 1) then
+  LLinform_progress=.FALSE. ! Otherwise messy output
+  i_inform_progress=0
+endif
 
 using_it = 0
 if (present(using)) using_it = using
@@ -216,7 +223,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
             &ilimit, ncols_out, &
             &iflag, -1,&
             &istart, ilimit,&
-            &inform_progress, using_it, rc)
+            &i_inform_progress, using_it, rc)
 #if 0
       CALL cODB_ae_dump(handle, 1, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
                         ldimd, nrows_in, ncols_out, d(1,0))
@@ -276,7 +283,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
              &nrowvec(ODBMP_myproc), ncols_out, &
              &iflag, 1,&
              &istart, ilimit,&
-             &inform_progress, using_it, rc)
+             &i_inform_progress, using_it, rc)
 
 #if 0
         CALL cODB_ae_dump(handle, 2, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
@@ -354,7 +361,7 @@ if (odbHcheck(handle, GEN_GETNAME)) then
                  &nrowvec(j), ncols_out, &
                  &iflag, j,&
                  &istart, ilimit,&
-                 &inform_progress, using_it, rc)
+                 &i_inform_progress, using_it, rc)
 
 #if 0
                 CALL cODB_ae_dump(handle, 3, ipoolno, ctrim(dtname), GEN_AE_DUMP_DATATYPE, &
@@ -437,9 +444,11 @@ if (odbHcheck(handle, GEN_GETNAME)) then
     idummy = ODB_getsize(handle, dtname, idummy, icols, poolno=ipoolno, using=using, &
          & colaux=colidx, ncols_aux=icols_aux)
 
-!    write(0,'(1x,a,7i12)') &
-!         & 'fodb.h: ipoolno, nrows_out, ncols_out, iaggrcols, icols, icols_aux, iphase_id = ',&
-!         &          ipoolno, nrows_out, ncols_out, iaggrcols, icols, icols_aux, iphase_id
+#if 0
+    write(0,'(1x,a,7i12)') &
+         & 'fodb.h: ipoolno, nrows_out, ncols_out, iaggrcols, icols, icols_aux, iphase_id = ',&
+         &          ipoolno, nrows_out, ncols_out, iaggrcols, icols, icols_aux, iphase_id
+#endif
 
     if (ncols_out < icols) then
       CALL ODB_abort(&
@@ -451,8 +460,6 @@ if (odbHcheck(handle, GEN_GETNAME)) then
       goto 99999
     endif
 
-    allocate(tmpval(max(1,icols_aux)))
-
     if (LLall_aggr) then ! Every column is an aggregate function
       do j=1,icols-icols_aux
         if (iphase_id == 1 .or. colidx(j) == j) then
@@ -462,7 +469,9 @@ if (odbHcheck(handle, GEN_GETNAME)) then
           jj = colidx(j)
           i2nd = 2
         endif
-!        write(0,*) 'fodb.h: j, jj, i2nd, iphase_id =',j, jj, i2nd, iphase_id
+#if 0
+        write(0,*) 'fodb.h: j, jj, i2nd, iphase_id =',j, jj, i2nd, iphase_id
+#endif
         CALL cODB_calc_aggr(iphase_id, iaggrfuncflag(j), i2nd, tmpval(1), nrows_out, d(1,j), d(1,jj))
         jj = j
         do ii=1,i2nd
@@ -473,8 +482,10 @@ if (odbHcheck(handle, GEN_GETNAME)) then
       ngrp = 1
     else ! *not* all columns aggregate funcs --> f.ex. due to binning : SELECT obstype,codetype,avg(obsvalue)
       nkey = icols - icols_aux - iaggrcols
-!      write(0,'(1x,a,5i12)') 'fodb.h: nkey, ncols_out, iaggrcols, icols, icols_aux =',&
-!           &                          nkey, ncols_out, iaggrcols, icols, icols_aux
+#if 0
+      write(0,'(1x,a,5i12)') 'fodb.h: nkey, ncols_out, iaggrcols, icols, icols_aux =',&
+           &                          nkey, ncols_out, iaggrcols, icols, icols_aux
+#endif
       allocate(mkeys(nkey))
       mkeys(:) = 0
       jj = 0
@@ -484,7 +495,9 @@ if (odbHcheck(handle, GEN_GETNAME)) then
           mkeys(jj) = j + 1 ! +1 since array d(:,0:), not d(:,1:) passed to the keysort
         endif
       enddo
-!      write(0,*) 'fodb.h: jj, mkeys(:)=',jj, mkeys(:)
+#if 0
+      write(0,*) 'fodb.h: jj, mkeys(:)=',jj, mkeys(:)
+#endif
       allocate(index_aggr(nrows_out))
       CALL keysort(rc, d, nrows_out, &
            &multikey=mkeys(1:nkey), &
@@ -514,16 +527,20 @@ if (odbHcheck(handle, GEN_GETNAME)) then
       grpsta(ngrp+1) = nrows_out + 1
       deallocate(mkeys)
       maxlen = maxval(grpsta(2:ngrp+1) - grpsta(1:ngrp))
-!      write(0,*) 'fodb.h: ngrp, maxlen, nrows_out=',ngrp, maxlen,nrows_out
-!      write(0,*) 'fodb.h: grpsta(1:ngrp+1)=',grpsta(1:ngrp+1)
+#if 0
+      write(0,*) 'fodb.h: ngrp, maxlen, nrows_out=',ngrp, maxlen,nrows_out
+      write(0,*) 'fodb.h: grpsta(1:ngrp+1)=',grpsta(1:ngrp+1)
+#endif
       maxlen = ODB_lda(maxlen)
       if (iphase_id == 1 .or. icols_aux == 0) then
         i2nd = 1
       else
         i2nd = 2
       endif
-!      write(0,'(1x,a,5i12)') 'fodb.h> icols, icols_aux, i2nd, maxlen, iphase_id=',&
-!           &                          icols, icols_aux, i2nd, maxlen, iphase_id
+#if 0
+      write(0,'(1x,a,5i12)') 'fodb.h> icols, icols_aux, i2nd, maxlen, iphase_id=',&
+           &                          icols, icols_aux, i2nd, maxlen, iphase_id
+#endif
       allocate(dtmp(maxlen,i2nd))
       allocate(dres(ODB_lda(ngrp),icols))
       do i=1,ngrp
@@ -537,7 +554,9 @@ if (odbHcheck(handle, GEN_GETNAME)) then
               i2nd = 2
               dtmp(1:jj,i2nd) = d(index_aggr(grpsta(i):grpsta(i+1)),colidx(j))
             endif
-!            write(0,'(1x,a,4i12)') 'fodb.h: j, jj, i2nd, iphase_id =',j, jj, i2nd, iphase_id
+#if 0
+            write(0,'(1x,a,4i12)') 'fodb.h: j, jj, i2nd, iphase_id =',j, jj, i2nd, iphase_id
+#endif
             CALL cODB_calc_aggr(iphase_id, iaggrfuncflag(j), i2nd, tmpval(1), jj, dtmp(1,1), dtmp(1,i2nd))
             jj = j
             do ii=1,i2nd
@@ -560,7 +579,6 @@ if (odbHcheck(handle, GEN_GETNAME)) then
       deallocate(grpsta)
     endif
     deallocate(colidx)
-    deallocate(tmpval)
     if (iphase_id == 0) icols_aux = 0 ! To return correct "ncols", if (present(ncols)) [since still in preproc phase]
     rc = ngrp
     nrows_out = ngrp

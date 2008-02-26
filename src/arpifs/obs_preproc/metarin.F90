@@ -68,6 +68,7 @@ USE YOMOERR  , ONLY : RHERR1   ,RHERR2   ,RHERR3
 USE YOMERR   , ONLY : LRHERRMO
 USE YOMCST   , ONLY : RG
 USE YOMLUN   , ONLY : NULOUT   
+USE LOCAL_TRAFOS
 
 !-----------------------------------------------------------------------
 

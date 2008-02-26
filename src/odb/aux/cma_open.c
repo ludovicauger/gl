@@ -231,7 +231,26 @@ cma_open_(integer4       *unit,
       
       if (j == 0 && !pcmaio->io.read_only) (void) IOmkdir(pbin->true_name);
 
-      if ((pcmaio->io.scheme & none) == none || (pcmaio->io.scheme & internal) == internal) {
+      if (!pcmaio->io.read_only && !append_mode && 
+	  ((pcmaio->io.scheme & none) == none)) {
+	/* For write/only ("w", but not "a") files, check the file suffix,
+	   and if it something recognizable, like ".gz", ".Z", ".zip", then use
+	   corresponding external packing hack */
+	const char *scheme_change = Compression_Suffix_Check(pbin->true_name);
+	if (scheme_change) {
+	  if (iostuff_debug) {
+	    fprintf(stderr,
+		    "cma_open(%s,'w'): scheme_change triggered. Now '%s'\n",
+		    pbin->true_name, scheme_change);
+	  }
+	  FREE(pbin->pipecmd);
+	  pbin->pipecmd = STRDUP(scheme_change);
+	  pcmaio->io.scheme = external;
+	}
+      }
+
+      if (((pcmaio->io.scheme & none) == none) || 
+	  ((pcmaio->io.scheme & internal) == internal)) {
 	/* Regular file opening; valid for both none or internal compression */
 	
 	cma_set_lock(0);
@@ -258,12 +277,12 @@ cma_open_(integer4       *unit,
 	  fp = fopen(pbin->true_name, m);
 	}
 #endif
-	if (!fp && cma_perror_flag && cma_perror_flag[tid]) perror(pbin->true_name);
+	if (!fp && cma_perror_flag && cma_perror_flag[tid]) PERROR(pbin->true_name);
 	if (iostuff_stat) IOtimes(&pbin->stat.t);
 	cma_unset_lock(0);
       }
-      else if (pcmaio->io.scheme == external) {
-	/* Data to be accessed via pipe */
+      else if ((pcmaio->io.scheme & external) == external) {
+	/* Data to be accessed via Unix-pipe i.e. popen() */
 	int go_ahead = 0;
 
 	if (pcmaio->io.read_only) { 
@@ -286,10 +305,10 @@ cma_open_(integer4       *unit,
 	  ALLOC(cmd, len);
 	  sprintf(cmd, pipecmd, pbin->true_name);
 
-#if 0
-	  fprintf(stderr,"cma_open(truename='%s',mode='%s'): pipecmd='%s' --> cmd='%s'\n",
-		  pbin->true_name, m, pipecmd, cmd);
-#endif
+	  if (iostuff_debug) {
+	    fprintf(stderr,"cma_open(truename='%s',mode='%s'): pipecmd='%s' --> cmd='%s'\n",
+		    pbin->true_name, m, pipecmd, cmd);
+	  }
 	  
 	  FREE(pipecmd);
 	  
@@ -297,7 +316,7 @@ cma_open_(integer4       *unit,
 	  if (iostuff_stat) IOtimes(NULL);
 	  if (append_mode) m = "a";
 	  fp = popen(cmd, m);
-	  if (!fp && cma_perror_flag && cma_perror_flag[tid]) perror(pbin->true_name);
+	  if (!fp && cma_perror_flag && cma_perror_flag[tid]) PERROR(pbin->true_name);
 	  if (iostuff_stat) IOtimes(&pbin->stat.t);
 	  
 	  if (fp) pbin->cmd = STRDUP(cmd);
@@ -338,11 +357,11 @@ cma_open_(integer4       *unit,
 	    if (iostuff_stat) IOtimes(&pbin->stat.t);
 
 	    if (scheme_change) {
-#if 0
-	      fprintf(stderr,
-		      "cma_open(%s): scheme_change triggered. Now '%s'\n",
-		      pbin->true_name, scheme_change);
-#endif
+	      if (iostuff_debug) {
+		fprintf(stderr,
+			"cma_open(%s,'r'): scheme_change triggered. Now '%s'\n",
+			pbin->true_name, scheme_change);
+	      }
 	      FREE(pbin->pipecmd);
 	      pbin->pipecmd = STRDUP(scheme_change);
 	      pcmaio->io.scheme = external;
@@ -505,22 +524,34 @@ cma_set_perror_(const integer4 *onoff, integer4 *retcode)
 
 void
 cma_is_externally_compressed_(const char *filename,
+			      const char *mode,
 			      integer4 *retcode,
 			      /* Hidden argument to Fortran-program */
-			      int len_filename)
+			      int len_filename,
+			      int len_mode)
 { /* Called at least from lib/msgpass_obsdata.F90 */
-  cma_set_lock(0);
-  {
-    int rc = 0;
-    char *sname = IOtruename(filename, &len_filename);
-    FILE *fp = fopen(sname, "r");
-    if (fp) {
-      unsigned int first_word;
-      const char *scheme_change = Compression_Magic_Check(fp, &first_word, 1); /* magicwords.c */
-      rc = (scheme_change != NULL);
+  int rc = 0;
+  char *sname = IOtruename(filename, &len_filename);
+
+  if (sname) {
+    Boolean readonly = (mode && *mode == 'r') ? 1 : 0;
+    if (readonly) {
+      cma_set_lock(0);
+      {
+	FILE *fp = fopen(sname, "r");
+	if (fp) {
+	  unsigned int first_word;
+	  const char *scheme_change = Compression_Magic_Check(fp, &first_word, 1); /* magicwords.c */
+	  rc = (scheme_change != NULL);
+	}
+      }
+      cma_unset_lock(0);
+    }
+    else { /* write only files */
+      const char *scheme_change = Compression_Suffix_Check(sname);
     }
     FREE(sname);
-    *retcode = rc;
   }
-  cma_unset_lock(0);
+
+  *retcode = rc;
 }

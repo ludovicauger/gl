@@ -103,15 +103,15 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',0,ZHOOK_HANDLE)
   errorstatus     = errorstatus_success
   platform = coef_rttov % id_platform
   inst     = coef_rttov % id_inst
-  coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.dat'
 
+  coeffname = 'mietable_'//Trim(platform_name(platform))//'_'//Trim(inst_name(inst))//'.dat'
   Inquire( FILE = coeffname, EXIST = existence )
   If ( .Not. existence ) Then
         errorstatus = errorstatus_fatal
         Write( errMessage, '( "Coefficient file, ", a, " not found." )' ) &
              & Trim( coeffname ) 
         Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
+        IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         Return
   End If
 
@@ -127,7 +127,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
     errMessage = 'opening file '//coeffname
     Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
     errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
+    write(0,*) 'RTTOV_READSCATTCOEFFS: Error Opening File ' // coeffname
+    IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
     Return
   Endif
 
@@ -152,7 +153,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
      If(io_status /= 0) Then
            Call Rttov_ErrorReport (io_status, errMessage, NameOfRoutine)
            errorstatus = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
+           IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
            Return
      Endif
 
@@ -170,6 +171,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         endif
 
      Case( 'DIMENSIONS')
+
         if(imyproc == iioproc .or. inproc == 1)then
           Read(file_id,*)  coef_scatt%mfreqm,  coef_scatt%mtype,  coef_scatt%mtemp,  coef_scatt%mwc 
         endif
@@ -188,6 +190,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         coef_scatt % nhydro = coef_scatt%mtype + 1
 
      Case( 'FREQUENCIES')
+
         Allocate (coef_scatt % mie_freq(coef_scatt%mfreqm))
         if(imyproc == iioproc .or. inproc == 1)then
           Read(file_id,*)  coef_scatt%mie_freq (:)
@@ -199,11 +202,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         endif
 
      Case( 'HYDROMETEOR')
+
         if(imyproc == iioproc .or. inproc == 1)then
           Read(file_id,*)  
         endif
 
      Case( 'CONVERSIONS')
+
         if(imyproc == iioproc .or. inproc == 1)then
           Read(file_id,*) coef_scatt%conv_rain(:)
           Read(file_id,*) coef_scatt%conv_sp  (:)
@@ -238,6 +243,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         coef_scatt%from_scale_water = 10**( 1._JPRB / coef_scatt%scale_water )
         
      Case( 'EXTINCTION')
+
         Allocate (coef_scatt % ext(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
         ! The loops should be inverted for better efficiency, but generation program currently not appropriate
         if(imyproc == iioproc .or. inproc == 1)then
@@ -256,6 +262,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         endif
 
      Case( 'ALBEDO')
+
         Allocate (coef_scatt % ssa(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
         if(imyproc == iioproc .or. inproc == 1)then
           Do i = 1, coef_scatt%mfreqm
@@ -273,6 +280,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
         endif
 
      Case( 'ASYMMETRY')
+
         Allocate (coef_scatt % asp(coef_scatt%mfreqm, coef_scatt%mtype, coef_scatt%mtemp, coef_scatt%mwc))
         if(imyproc == iioproc .or. inproc == 1)then
           Do i = 1, coef_scatt%mfreqm
@@ -301,5 +309,5 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
     Close(file_id)
   endif
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_READSCATTCOEFFS',1,ZHOOK_HANDLE)
   End Subroutine rttov_readscattcoeffs

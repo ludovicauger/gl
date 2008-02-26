@@ -1,10 +1,11 @@
 ! Library:phys $Id: yhlrad.F90 4917 2007-02-07 13:05:42Z towil $
-!
+
 MODULE YHLRAD
 
 USE PARKIND1  ,ONLY : JPIM, JPRB 
 
 IMPLICIT NONE
+SAVE
 
 !     Purpose:
 !     --------
@@ -16,8 +17,8 @@ IMPLICIT NONE
 !        - COMRAD
 !        - COMRAD2
 !        - COMREFF
-!
-!
+
+
 !     Modifications:
 !     --------------
 !     02-Jun-2005 S.Niemela       Original version for ARPEGE/IFS/ALADIN.      
@@ -45,16 +46,16 @@ IMPLICIT NONE
 !                  path in cm of precipitable water.
 ! ckilgr        :  Conversion factor from kilo to gram.
 ! csur1,csur3   :  Emission constants for surface flux calculations. 
-! cosmin        :
-! cdegr         :
-! cpatsh        :
-! caadry        :
-! caahum        :
-! cbbdry        :
-! cbbhum        :
-! csac          :
-! cfrac1        :
-! cfrac2        :
+! cosmin        :  constant used in shortwave radiation
+! cdegr         :  constant used in shortwave radiation
+! cpatsh        :  constant used in shortwave radiation
+! caadry        :  constant used in shortwave radiation
+! caahum        :  constant used in shortwave radiation
+! cbbdry        :  constant used in shortwave radiation
+! cbbhum        :  constant used in shortwave radiation
+! csac          :  constant used in shortwave radiation.
+! cfrac1        :  emissivity constant
+! cfrac2        :  emissivity constant
 ! caak          :
 ! cask          :
 ! cpf           :
@@ -81,7 +82,7 @@ IMPLICIT NONE
 
 ! Following parameters are needed in definition of 
 ! the effective radius parameterization.
-!
+
 ! cmmy, remn, creland, cresea, b10a, b10b, b11, b12, b13a, b13b,
 ! b14, a1, a2, a3
 

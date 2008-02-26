@@ -1,0 +1,16 @@
+---------------------
+Output to stdout was:
+---------------------
+ test L2BC_DS_Settings
+    option -L2C
+ L2C_flag     =   T
+ ZeroObs_flag =   F
+ Empty_flag   =   F
+ BRC200_flag  =   F
+ L2BC_string set to [L2C]
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

@@ -14,14 +14,15 @@ USE YOMSTDIN , ONLY : DUPLICATE_CHECK,&
 USE YOMPARALLEL, ONLY : MYPROC
 USE YOMKEYS  , ONLY : JP_KEY_LAT,JP_KEY_LON,JP_KEY_SEQNO,&
  & JP_KEY_TIME,JP_KEY_OBSTYPE,JP_KEY_OBS_SUBTYPE,&
- & jp_key_dest_proc 
+ & jp_key_dest_proc, jp_key_wt
 USE YOMPER   , ONLY : TIME_SLOT_YYYYMMDD, TIME_SLOT_HHMMSS
-USE YOMWT    , ONLY : LWTINDEP, NWTMETHOD, LWTREMAP
-USE yomvirt  , ONLY : vnprocA, vnprocB
+USE YOMWT    , ONLY : NWTMETHOD, LWTINDEP, LWTREMAP
+USE yomvirt  , ONLY : vnprocA, vnprocB, vnproc
 USE odbsort   , ONLY : keysort
 USE PARCMA   , ONLY : JPMXOTP
 USE yomdb
 USE yomcoctp, only : NSATEM, NSCATT
+USE odbutil, only : ODB_binsearch
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM), intent(in)    :: log_io, knumtsl
@@ -60,14 +61,19 @@ CHARACTER (LEN = 11) ::  chnum
 INTEGER(KIND=JPIM) :: kk, obs_type, root
 INTEGER(KIND=JPIM) :: init_ref_time, obs_ref_time, tmp_time
 INTEGER(KIND=JPIM) :: mkey(2)
-INTEGER(KIND=JPIM) :: local_number_of_obs_per_box(vnprocA,vnprocB)
-REAL(KIND=JPRB) ::    local_box_weight(vnprocA,vnprocB)
+!--INTEGER(KIND=JPIM) :: local_number_of_obs_per_box(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps)
+INTEGER(KIND=JPIM), allocatable :: local_number_of_obs_per_box(:,:,:,:)
+!--REAL(KIND=JPRB) ::    local_box_weight(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps)
+REAL(KIND=JPRB), allocatable ::    local_box_weight(:,:,:,:)
 character(len=1) ::  CLobs_distribution_info
-logical :: LLprint_obs_distribution_info
+logical :: LLprint_obs_distribution_info, LLrememba
 INTEGER(KIND=JPIM) :: psj, psjj, ps_grps
 INTEGER(KIND=JPIM), allocatable :: ps_obstype(:), ps_len(:)
 INTEGER(KIND=JPIM), external :: get_thread_id
-INTEGER(KIND=JPIM) :: it
+INTEGER(KIND=JPIM) :: it, iwtmethod, ix, iy
+INTEGER(KIND=JPIM), allocatable :: unique_idx(:), thegrp(:)
+INTEGER(KIND=JPIM) :: igrps, jgrp, irefval
+INTEGER(KIND=JPIM) :: k1,k2,k3,k4,k5,k6,k7,k8
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "timerdefs.h"
@@ -75,9 +81,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('OBS_SORT_ODB',0,ZHOOK_HANDLE)
 it = get_thread_id()
 
-t1 = iusrcl()
+t1r = util_walltime()
 
-if (myproc == 1) write(log_io,*)'=== OBS_SORT_ODB ==='
+if (myproc == 1) then
+   write(log_io,*)'=== OBS_SORT_ODB ==='
+   write(log_io,*)'NWTMETHOD, LWTINDEP, LWTREMAP =',NWTMETHOD, LWTINDEP, LWTREMAP
+   write(log_io,*)'vnprocA, vnprocB, vnproc = ',vnprocA, vnprocB, vnproc
+endif
 
 call codb_getenv('OBS_DISTRIBUTION_INFO',CLobs_distribution_info)
 LLprint_obs_distribution_info = (CLobs_distribution_info == '1')
@@ -134,13 +144,40 @@ CALL print_obs_odb(&
 
 !-----------------------------------------------------------------------
 
+!* Actual weighting method & whether to remember number of obs per box
+!  from the previous timeslots
+
+iwtmethod = NWTMETHOD
+LLrememba = .FALSE.
+
+if (iwtmethod == 207) then
+  LLrememba = .TRUE.
+  iwtmethod = 107
+endif
+
+if (iwtmethod == 407) then
+  LLrememba = .TRUE.
+  iwtmethod = 307
+endif
+
+if (iwtmethod == 307) then
+  LWTINDEP = .TRUE.
+  LWTREMAP = .FALSE.
+endif
+
+if (myproc == 1) then
+   write(log_io,*)'iwtmethod, LWTINDEP, LWTREMAP =',iwtmethod, LWTINDEP, LWTREMAP
+endif
+
+!-----------------------------------------------------------------------
+
 !**   Sort OBS-table with respect to time, lat, lon and sequence number
 
 
 mkey(1) = jp_key_time  + 1
 mkey(2) = jp_key_seqno + 1
 CALL keysort(error_code, ROBSU, number_of_obs,&
- & multikey=mkey(1:2), transposed=.FALSE.) 
+ & multikey=mkey(1:2)) 
 
 CALL print_obs_odb(log_io,&
  & PRINT_NFIRST_OBS,&
@@ -258,6 +295,43 @@ CALL print_obs_odb(log_io, PRINT_NFIRST_OBS,&
  & ROBSU,number_of_obs,&
  & title) 
 
+!-- Find igrps > 0, if NWTMETHOD in (107,207,307,407)
+
+igrps = 0
+if ( (iwtmethod == 107 .or. iwtmethod == 307) .and. number_of_obs > 0 .and. &
+   & NSATEM >= 1 .and. NSATEM <= JPMXOTP ) then
+  if (sum(iper_tslot_obstype(NSATEM,1:knumtsl)) > 0) then ! Has any NSATEMs
+    allocate(unique_idx(number_of_obs))
+    !-- Find no. of unique jp_key_obs_subtype's as set up by sort_prepare_odb.F90
+    call codb_cardinality(1, number_of_obs, size(ROBSU,dim=1), & ! see ../aux/cardinality.c
+         & ROBSU(1,jp_key_obs_subtype), igrps, &
+         & unique_idx(1), number_of_obs, 0)
+    if (igrps > 0) then
+      !-- Take only those to the final group, which are > JPMXOTP
+      jj = 0
+      do jgrp=1,igrps
+        if (ROBSU(unique_idx(jgrp),jp_key_obs_subtype) > JPMXOTP) jj = jj + 1
+      enddo
+      allocate(thegrp(jj))
+      jj = 0
+      do jgrp=1,igrps
+        if (ROBSU(unique_idx(jgrp),jp_key_obs_subtype) > JPMXOTP) then
+          jj = jj + 1
+          thegrp(jj) = ROBSU(unique_idx(jgrp),jp_key_obs_subtype)
+        endif
+      enddo
+      igrps = jj
+      CALL keysort(error_code, thegrp, igrps)
+    endif
+    deallocate(unique_idx)
+  endif
+endif
+
+if (LWTINDEP) then
+   allocate(local_number_of_obs_per_box(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps))
+   allocate(local_box_weight(vnprocA,vnprocB,knumtsl,JPMXOTP+igrps))
+endif
+
 !************************************
 !***  Loop over the time slots#1  ***
 !************************************
@@ -288,8 +362,7 @@ do tslot = 1,knumtsl
 
 !         key = jp_key_seqno + 1
 !         CALL keysort(error_code, ROBSU(k:k+number_of_obs-1,:),
-!     $                number_of_obs, key=key,
-!     $                transposed=.FALSE.)
+!     $                number_of_obs, key=key)
 
 
 !**   Check duplicates if requested
@@ -322,11 +395,19 @@ do tslot = 1,knumtsl
 !***  Conventional case: All obs. types in one go based on their weights
 
     if (number_of_obs > 0) then
-      CALL globe_split_odb(log_io,&
+      if (tslot > 1) then
+        do iy=1,vnprocB
+          do ix=1,vnprocA
+            number_of_obs_per_box(ix,iy,tslot) = sum(number_of_obs_per_box(ix,iy,1:tslot-1))
+            box_weight(ix,iy,tslot) = sum(box_weight(ix,iy,1:tslot-1))
+          enddo
+        enddo
+      endif
+      CALL globe_split_odb(log_io, tslot, iwtmethod, LLprint_obs_distribution_info, &
        & 1,JPMXOTP,&
        & ROBSU(k:k+number_of_obs-1,:), number_of_obs,&
        & split_box(1,1,1,tslot), &
-       & number_of_obs_per_box(1,1,tslot),&
+       & number_of_obs_per_box(1,1,tslot), LLrememba,&
        & box_weight(1,1,tslot)) 
     endif
 
@@ -341,14 +422,16 @@ do tslot = 1,knumtsl
 
     CALL keysort(error_code,&
      & ROBSU(k:k+number_of_obs-1,:),number_of_obs,&
-     & multikey=mkey(1:2), transposed=.FALSE.) 
+     & multikey=mkey(1:2)) 
 
+    local_number_of_obs_per_box(:,:,tslot,:) = 0
+    local_box_weight(:,:,tslot,:) = 0
     jj = 0
     do j=1,JPMXOTP
       nn = iper_tslot_obstype(j,tslot)
 
       if (nn > 0) then
-        if (j == NSATEM .and. NWTMETHOD == 107) then
+        if (j == NSATEM .and. (iwtmethod == 107 .or. iwtmethod == 307)) then
 !     "ps" stands for "pseudo"
           allocate(ps_obstype(nn))
 
@@ -384,23 +467,41 @@ do tslot = 1,knumtsl
 !                         (psj,ps_len(psj),psj=1,ps_grps)
           psjj = 0
           do psj=1,ps_grps
+            irefval = ps_obstype(psjj+1)
+            jgrp = ODB_binsearch(irefval, thegrp, 1, igrps)
+            if (jgrp < 1 .or. jgrp > igrps) CALL abortdb('OBS_SORT_ODB',&
+                 & "Illegal jgrp from ODB_binsearch",jgrp) 
+
 !            if (myproc == 1) write(log_io,'(1x,a,i10,2x,a,2x,2i10)') &
 !                            'Group#',psj,', ps_len, psjj=', &
 !                            ps_len(psj),psjj
+
             iloc = k+jj+psjj
 
-            CALL globe_split_odb(log_io,&
-             & ps_obstype(psjj+1), ps_obstype(psjj+1),&
+            if (tslot > 1) then
+               do iy=1,vnprocB
+                 do ix=1,vnprocA
+                   local_number_of_obs_per_box(ix,iy,tslot,JPMXOTP+jgrp) = &
+                        & sum(local_number_of_obs_per_box(ix,iy,1:tslot-1,JPMXOTP+jgrp))
+                   local_box_weight(ix,iy,tslot,JPMXOTP+jgrp) = &
+                        & sum(local_box_weight(ix,iy,1:tslot-1,JPMXOTP+jgrp))
+                 enddo
+               enddo
+            endif
+
+            CALL globe_split_odb(log_io, tslot, iwtmethod, LLprint_obs_distribution_info, &
+             & irefval, irefval, &
              & ROBSU(iloc:iloc+ps_len(psj)-1,:), ps_len(psj),&
              & split_box(1,1,1,tslot), &
-             & local_number_of_obs_per_box,&
-             & local_box_weight) 
+             & local_number_of_obs_per_box(1,1,tslot,JPMXOTP+jgrp), LLrememba, &
+             & local_box_weight(1,1,tslot,JPMXOTP+jgrp))
 
             number_of_obs_per_box(:,:,tslot) =&
              & number_of_obs_per_box(:,:,tslot) + &
-             & local_number_of_obs_per_box(:,:) 
+             & local_number_of_obs_per_box(:,:,tslot,JPMXOTP+jgrp) 
             box_weight(:,:,tslot) =&
-             & box_weight(:,:,tslot) + local_box_weight(:,:) 
+             & box_weight(:,:,tslot) + &
+             & local_box_weight(:,:,tslot,JPMXOTP+jgrp)
 
             psjj = psjj + ps_len(psj)
           enddo
@@ -411,24 +512,36 @@ do tslot = 1,knumtsl
           deallocate(ps_len)
           deallocate(ps_obstype)
 
-        else ! if (j == NSATEM .and. NWTMETHOD == 107) then ...
+        else ! if (j == NSATEM .and. (iwtmethod == 107 .or. iwtmethod == 307)) then ...
 
           iloc = k + jj
 
-          CALL globe_split_odb(log_io,&
+          if (tslot > 1) then
+            do iy=1,vnprocB
+              do ix=1,vnprocA
+                local_number_of_obs_per_box(ix,iy,tslot,j) = &
+                     & sum(local_number_of_obs_per_box(ix,iy,1:tslot-1,j))
+                local_box_weight(ix,iy,tslot,j) = &
+                     & sum(local_box_weight(ix,iy,1:tslot-1,j))
+              enddo
+            enddo
+          endif
+
+          CALL globe_split_odb(log_io, tslot, iwtmethod, LLprint_obs_distribution_info, &
            & j,j,&
            & ROBSU(iloc:iloc+nn-1,:), nn,&
            & split_box(1,1,1,tslot), &
-           & local_number_of_obs_per_box,&
-           & local_box_weight) 
+           & local_number_of_obs_per_box(1,1,tslot,j), LLrememba,&
+           & local_box_weight(1,1,tslot,j))
 
           number_of_obs_per_box(:,:,tslot) =&
            & number_of_obs_per_box(:,:,tslot) + &
-           & local_number_of_obs_per_box(:,:) 
+           & local_number_of_obs_per_box(:,:,tslot,j) 
           box_weight(:,:,tslot) =&
-           & box_weight(:,:,tslot) + local_box_weight(:,:) 
+           & box_weight(:,:,tslot) + &
+           & local_box_weight(:,:,tslot,j)
 
-        endif ! if (j == NSATEM .and. NWTMETHOD == 107) then ... else ...
+        endif ! if (j == NSATEM .and. (iwtmethod == 107 .or. iwtmethod == 307)) then ... else ...
 
       endif ! if (nn > 0) then ...
 
@@ -449,18 +562,17 @@ do tslot = 1,knumtsl
 !*    Print obs headers per timeslot
 
   if (myproc == 1) then
-    if (LLprint_obs_distribution_info) then
-      CALL print_split_odb(log_io,&
-       & 'Splitting', tslot,&
-       & ROBSU(k:k+number_of_obs-1,:), number_of_obs,&
-       & split_box(1,1,1,tslot), &
-       & number_of_obs_per_box(1,1,tslot),&
-       & box_weight(1,1,tslot)) 
-    endif
+!    if (LLprint_obs_distribution_info) then
+!      CALL print_split_odb(log_io,&
+!       & 'Splitting', tslot,&
+!       & ROBSU(k:k+number_of_obs-1,:), number_of_obs,&
+!       & split_box(1,1,1,tslot), &
+!       & number_of_obs_per_box(1,1,tslot),&
+!       & box_weight(1,1,tslot)) 
+!    endif
 
     write(log_io,'(1x,a,i4)')'=== END Timeslot #',tslot
   endif
-
 
 !*    Move pointer to the next OBS-set
 
@@ -468,9 +580,16 @@ do tslot = 1,knumtsl
 
 enddo
 
-t2 = iusrcl()
+if (LWTINDEP) then
+   deallocate(local_number_of_obs_per_box)
+   deallocate(local_box_weight)
+endif
 
-if (myproc == 1) write(log_io,9000)'=== OBS_SORT_ODB', timediff(t1,t2)
+if (allocated(thegrp)) deallocate(thegrp)
+
+t2r = util_walltime()
+
+if (myproc == 1) write(log_io,9000)'=== OBS_SORT_ODB', t2r-t1r
 
 deallocate(title)
 IF (LHOOK) CALL DR_HOOK('OBS_SORT_ODB',1,ZHOOK_HANDLE)

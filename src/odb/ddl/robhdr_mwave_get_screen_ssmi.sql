@@ -12,6 +12,7 @@ CREATE VIEW robhdr_mwave_get_screen_ssmi AS
          lat,                    // MDBTLA
          lon,                    // MDBTLO
          tbflag,                 // MDBTB_FLAG hdr
+         tb_dist UPDATED,        // MDB_TB_DIST hdr
          satid,                  // MDB_satid_AT_hdr
          scanpos@ssmi,           // MDBPNAS
   FROM   timeslot_index, index, hdr, sat, ssmi

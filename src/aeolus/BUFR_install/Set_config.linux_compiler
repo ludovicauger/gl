@@ -1,0 +1,137 @@
+#!/bin/sh
+#-----------------------------------------------------------------------------#
+# Bourne shell script to choose the proper settings for the BUFR make system. #
+# The settings are written in configuration file config.linux_compiler.       #
+# Set default compiler names and properties. Use 8-byte reals.                #
+#                                                                             #
+# The reason for using this script is that we wish to circumvent the          #
+# config files delivered with the ECMWF BUFR software.                        #
+# Using our own config file allows copying the compiler name and options      #
+# given in our Makeoptions file, which gives the user more flexibility.       #
+# Also the default delivered config files do not handle all compilers that    #
+# we wish to use under linux very well. For example if you wish to use g95    #
+# then the config.linux_gnuA64 might look applicable, but this uses a         #
+# hard coded path, only valid for a particular ECMWF machine, and this is     #
+# certainly not a portable way of doing this...                               #
+# (same problem if you wish to use the ifort compiler, and would try to       #
+#  use config.itanium or config.itaniumR64.in)                                #
+#                                                                             #
+#-----------------------------------------------------------------------------#
+# Written by J. de Kloe, knmi, 03-Jan-2007                                    #
+# (this is an adapted version of a similar file in KNMI's genscat             #
+#  scatterometer software, written by J. de Kloe, created 04-Aug-2004)        #
+#                                                                             #
+# Modifications:                                                              #
+#                                                                             #
+#-----------------------------------------------------------------------------#
+echo "Script Set_config.linux_compiler started."
+
+# first assume some defaults
+LINK=f90
+F90=f90
+F77=f90
+CC=cc
+RM=rm
+AR=ar
+
+#-----------------------------------------------------------------------------#
+# Use non-default compilers when specified in ../Makeoptions.                 #
+#-----------------------------------------------------------------------------#
+MAKEOPTIONSFILE=../Makeoptions
+teststring=`grep '^LINK ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
+if test ${teststring} ; then
+  LINK=${teststring}
+  echo "  using ${LINK} as linker"
+fi
+
+teststring=`grep '^F90 ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
+if test ${teststring} ; then
+  F90=${teststring}
+  echo "  using ${F90} as f90 compiler"
+fi
+
+#-----------------------------------------------------------------------------#
+# Default compiler switches (e.g. for Portland/ifort).                        #
+#-----------------------------------------------------------------------------#
+FFLAGS="-O -DREAL_8 -DREAL_BIGGER_THAN_INTEGER -Dlinux -DFOPEN64"
+
+#-----------------------------------------------------------------------------#
+# Switches for GNU g95 and gfortran.                                          #
+# For coupling C and Fortran programs, GNU g95 uses double underscores by     #
+# default. gfortran behaves similarly.                                        #
+# This differs from what most other compilers use, so switch it off.          #
+#-----------------------------------------------------------------------------#
+if test $F90 = "g95" ; then
+  FFLAGS=${FFLAGS}" -fno-second-underscore"
+fi
+if test $F90 = "gfortran" ; then
+  FFLAGS=${FFLAGS}" -fno-second-underscore"
+fi
+# gfortran does not have the -r8 option, so only include it for other compilers
+if test $F90 != "gfortran" ; then
+  FFLAGS=${FFLAGS}" -r8"
+fi
+
+teststring=`grep '^F77 ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
+if test ${teststring} ; then
+  F77=${teststring}
+  echo "  using ${F77} as f77 compiler"
+fi
+
+teststring=`grep '^CC ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
+if test ${teststring} ; then
+  CC=${teststring}
+  echo "  using ${CC} as c compiler"
+fi
+
+teststring=`grep '^RM ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
+if test ${teststring} ; then
+  RM=${teststring}
+  echo "  using ${RM} as rm command"
+fi
+
+teststring=`grep '^AR ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
+if test ${teststring} ; then
+  AR=${teststring}
+  echo "  using ${AR} as ar command"
+fi
+#-----------------------------------------------------------------------------#
+# Build the config.linux_compiler file.                                       #
+#-----------------------------------------------------------------------------#
+file="config.linux_compiler"
+
+echo "#"                                                  > $file
+echo "#   Configuration file for linux (32-bit reals)."   >> $file
+echo "#"                                                  >> $file
+echo "AR         = ${AR}"                                 >> $file
+echo "ARFLAGS    = rv"                                    >> $file
+echo "#"                                                  >> $file
+echo "CC         = ${CC}"                                 >> $file
+echo "CFLAGS     = -O -DINTEGER_IS_INT -DREAL_8"          >> $file
+# Use single quotes to prevent the shell from interpreting the $ sign
+echo 'FASTCFLAGS = $(CFLAGS)'                             >> $file
+echo "#"                                                  >> $file
+echo "FC         =  ${F90}"                               >> $file
+echo "FFLAGS     =  ${FFLAGS}"                            >> $file
+# Use single quotes to prevent the shell from interpreting the $ sign
+echo 'VECTFFLAGS =  $(FFLAGS)'                            >> $file
+echo "#              |"                                   >> $file            
+echo "#              v"                                   >> $file
+echo "#          32-bit reals"                            >> $file
+echo "#"                                                  >> $file
+#-----------------------------------------------------------------------------#
+# For MinGW, ranlib is located in c:/MinGW/bin instead of /usr/bin            #
+#-----------------------------------------------------------------------------#
+OSNAME=`uname | tr '[a-z]' '[A-Z]' | tr -d " "`
+
+case $OSNAME in
+MINGW*)
+    echo "RANLIB  = c:MinGW/bin/ranlib"                   >> $file
+    ;;
+*)
+    echo "RANLIB  = /usr/bin/ranlib"                      >> $file
+    ;;
+esac
+
+echo "  File config.linux_compiler generated."
+echo "  Script Set_config.linux_compiler ended."

@@ -31,6 +31,10 @@
 #                               13-Jul-2006 : Run front-end (run_fe/runfe) added
 #                               07-Aug-2006 : Added John Hague's HPCE-mods + clock + cptime etc.
 #                               11-Sep-2006 : Removed John Hague's HPCE-mods
+#                               02-Feb-2007 : fnecsx.c memory intercepter added to libdrhook.a
+#                               07-Feb-2007 : intercept_alloc.h added
+#                               09-Feb-2007 : sxcc_wrapper & sxmpicc_wrapper
+#                               26-Sep-2007 : Added drhook_merge_walltime*.pl (3 scripts) into distribution
 #
 
 set -eu
@@ -244,6 +248,7 @@ function libdrhook {
                "ifsaux/include/dr_hook*.h" \
                "ifsaux/include/getstatm.h" \
                "ifsaux/include/crc.h" \
+               "ifsaux/include/intercept_alloc.h" \
                "ifsaux/include/cargs.h" \
                "ifsaux/support/cargs.c" \
                "ifsaux/support/crc.c" \
@@ -262,7 +267,8 @@ function libdrhook {
                "ifsaux/utilities/gentrbk.F90" \
                "ifsaux/utilities/get*.c" \
                "ifsaux/utilities/linuxtrbk.c" \
-               "ifsaux/utilities/addrdiff.c"
+               "ifsaux/utilities/addrdiff.c" \
+               "ifsaux/utilities/fnecsx.c"
   do
     tarpipe $f
   done
@@ -316,11 +322,14 @@ function libscripts {
                "odb/scripts/get_cycle" \
                "odb/scripts/test_arch" \
                "odb/scripts/xlf_omp" \
+               "odb/scripts/sxcc_wrapper" \
+               "odb/scripts/sxmpicc_wrapper" \
                "odb/scripts/F90hppa" \
                "odb/scripts/mpirun*" \
                "odb/scripts/notimestamp.x" \
                "odb/scripts/timestamp.c" \
                "odb/scripts/parse_log.pl" \
+               "odb/scripts/drhook_merge_walltime*.pl" \
                "odb/scripts/run*fe" \
                "odb/lib/version.c"
   do

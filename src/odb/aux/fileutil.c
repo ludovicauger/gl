@@ -21,6 +21,36 @@ file_exist_(const char *s)
 }
 
 int
+is_regular_file_(const char *s)
+{
+  int exist = 0;
+  if (s) {
+    struct stat buf;
+    int len = strlen(s);
+    char *file = IOtruename(s,&len);
+    exist = (stat(file, &buf) == -1) ? 0 : 1;
+    if (exist) exist = S_ISREG(buf.st_mode);
+    FREE(file);
+  } /* if (s) */
+  return exist;
+}
+
+int
+is_directory_(const char *s)
+{
+  int exist = 0;
+  if (s) {
+    struct stat buf;
+    int len = strlen(s);
+    char *file = IOtruename(s,&len);
+    exist = (stat(file, &buf) == -1) ? 0 : 1;
+    if (exist) exist = S_ISDIR(buf.st_mode);
+    FREE(file);
+  } /* if (s) */
+  return exist;
+}
+
+int
 rename_file_(const char *in, const char *out)
 {
   int rc = 0;
@@ -34,13 +64,13 @@ rename_file_(const char *in, const char *out)
       char *out_resolved = IOtruename(out,&stalin);
       if (exist_outfile) {
 	if (remove(out_resolved) != 0) {
-	  /* perror(out_resolved); */
+	  /* PERROR(out_resolved); */
 	  rc = 2;
 	}
       } /* if (exist_outfile) */
       if (rc == 0 && rename(in_resolved, out_resolved) != 0) {
 	/*
-	perror("rename_file: rename()");
+	PERROR("rename_file: rename()");
 	fprintf(stderr,"***Warning: Unable to rename '%s' to '%s'\n",
 		in_resolved, out_resolved);
 	*/

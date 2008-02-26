@@ -1,7 +1,7 @@
 /* dummy _TraceCalls */
 void _TraceCalls(char *nothing) { }
 
-#if defined(NEC)
+#if defined(NECSX)
 
 /* some dummies for NEC + libmpi_serial */
 

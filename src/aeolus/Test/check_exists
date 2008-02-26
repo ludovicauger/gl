@@ -1,0 +1,45 @@
+#!/bin/csh
+
+# This is a script to enable the test suite to check whether
+# a file exists or not, from within the Makefiles in the Test dir
+#
+# This script is intended to serve as a unit test, so it will
+# print a passed/failed message to stdout and to the resultfile
+
+#------------------------------------------#
+#    written by:  Jos de Kloe              #
+#    created:     28-Jul-2005              #
+#    last change: 23-Apr-2007              #
+#------------------------------------------#
+
+set resultfile = ../testresults.accumulated
+
+if ($#argv == 2) then
+    if (-e "$1") then
+	echo "TEST $2 passed in directory $PWD"
+	echo "TEST $2 passed in directory $PWD" >> $resultfile
+	exit
+    else
+	echo "==>TEST $2 FAILED, file $1 does not exist" >> $resultfile
+	echo "==>TEST $2 FAILED, file $1 does not exist"
+	exit
+    endif
+endif
+
+if ($#argv == 3) then
+    # try the alternative name that may have been specified
+    #echo "==>TEST $2 REMARK, file $1 does not exist, trying $3"
+    if (-e "$1" || -e "$3") then
+	echo "TEST $2 passed in directory $PWD"
+	echo "TEST $2 passed in directory $PWD" >> $resultfile
+	exit
+    else
+	echo "==>TEST $2 FAILED, files $1 and $3 do not exist" >> $resultfile
+	echo "==>TEST $2 FAILED, files $1 and $3 do not exist"
+	exit
+    endif
+endif
+
+echo "Syntax error in check_exists, usage: "
+echo "check_exists <file1> <testnr> <optional file2> "
+exit

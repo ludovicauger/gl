@@ -11,7 +11,7 @@ SUBROUTINE SURFEXCDRIVER_CTL(CDCONF &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
- & , PTSAM1M, PWSAM1M &
+ & , PTSAM1M, PWSAM1M, KSOTY &
 ! input data, tiled
  & , PFRTI, PALBTI &
 ! updated data, tiled
@@ -61,7 +61,8 @@ USE VSFLX_MOD
 !    P. Viterbo       ECMWF May 2005   
 
 !  REVISION HISTORY:
-     A. Beljaars      10/12/2005  TOFD
+!    A. Beljaars      10/12/2005  TOFD
+!    A. Beljaars      17/05/2007  clean-up of roughness length initialization
 
 !  INTERFACE: 
 
@@ -89,6 +90,7 @@ USE VSFLX_MOD
 !                     library. Set K_VMASS=0 to use standard functions
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
+!      KSOTY    :    SOIL TYPE                                        (1-6)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
@@ -220,6 +222,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 
@@ -318,86 +321,26 @@ ZRG         = 1.0_JPRB/RG        !     -"-
 
 IF ( KSTEP == 0 .AND. CDCONF /= 'T' ) THEN
   DO JTILE=1,KTILES
-    IF (JTILE == 1) THEN
-!       - Preliminatry value for water
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=1.E-4_JPRB
-      ENDDO
-    ELSEIF (JTILE == 2) THEN
-!       - Sea ice
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=RZ0ICE
-      ENDDO
-    ELSEIF (JTILE == 3) THEN
-!       - Wet skin
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=PCVL(JL)*RVZ0M(KTVL(JL))+PCVH(JL)*RVZ0M(KTVH(JL))&
-         & +(1.-PCVL(JL)-PCVH(JL))*RVZ0M(0)  
-      ENDDO
-    ELSEIF (JTILE == 4) THEN
-!       - Low Vegetation
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=RVZ0M(KTVL(JL))
-      ENDDO
-    ELSEIF (JTILE == 5) THEN
-!       - Exposed snow
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=RVZ0M(12)
-      ENDDO
-    ELSEIF (JTILE == 6) THEN
-!       - High vegetation
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=RVZ0M(KTVH(JL))
-      ENDDO
-    ELSEIF (JTILE == 7) THEN
-!       - Sheltered snow
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=RVZ0M(KTVH(JL))
-      ENDDO
-    ELSEIF (JTILE == 8) THEN
-!       - Bare soil
-      DO JL=KIDIA,KFDIA
-        PZ0M(JL)=RVZ0M(0)
-      ENDDO
-    ELSE
-      STOP "Wrong JTILE value in SURFEXCDRIVER_CTL_MOD"
-    ENDIF
-
     DO JL=KIDIA,KFDIA
-      ZDUA=SQRT(MAX(REPDU2,PUMLEV(JL)**2+PVMLEV(JL)**2))
-      ZRHO=PAPHMS(JL)/( RD*PTMLEV(JL)*(1.0_JPRB+RETV*PQMLEV(JL)) )
-      ZZCDN=(RKAP/LOG(1.0_JPRB+PGEOMLEV(JL)/(RG*PZ0M(JL))))**2
-      PUSTRTI(JL,JTILE)=ZRHO*PUMLEV(JL)*ZDUA*ZZCDN
-      PVSTRTI(JL,JTILE)=ZRHO*PVMLEV(JL)*ZDUA*ZZCDN
-      PAHFSTI(JL,JTILE)=0.0_JPRB
-      PEVAPTI(JL,JTILE)=0.0_JPRB
       PTSKTI(JL,JTILE)=PTSKM1M(JL)
     ENDDO
-    IF (JTILE == 1 .AND. (.NOT. LEOCWA) .AND. (.NOT. LEOCCO)) THEN
-      DO JL=KIDIA,KFDIA
-        PTSKTI(JL,JTILE)=PSST(JL)
-      ENDDO
-    ENDIF
   ENDDO
+  IF ((.NOT. LEOCWA) .AND. (.NOT. LEOCCO)) THEN
+    DO JL=KIDIA,KFDIA
+      PTSKTI(JL,1)=PSST(JL)
+    ENDDO
+  ENDIF
 ENDIF
 
 !*         1.2  UPDATE Z0
 
-DO JTILE=1,KTILES
-  ZZ0MTI(KIDIA:KFDIA,JTILE)=PZ0M(KIDIA:KFDIA)
-  ZZ0HTI(KIDIA:KFDIA,JTILE)=PZ0H(KIDIA:KFDIA)
-  CALL VUPDZ0(KIDIA,KFDIA,KLON,JTILE,&
+CALL VUPDZ0(KIDIA,KFDIA,KLON,KTILES,KSTEP,CDCONF,&
    & PRVDIFTS,&
-   & KTVL,KTVH,PCVL,PCVH,&
-   & PUMLEV,PVMLEV,&
+   & KTVL,KTVH,PCVL,PCVH,PUMLEV,PVMLEV,&
    & PTMLEV,PQMLEV,PAPHMS,PGEOMLEV,&
-   & PUSTRTI(:,JTILE),PVSTRTI(:,JTILE),&
-   & PAHFSTI(:,JTILE),PEVAPTI(:,JTILE),&
-   & PTSKTI(:,JTILE),PCHAR,PUCURR,PVCURR,&
-   & ZZ0MTI(:,JTILE),ZZ0HTI(:,JTILE),&
-   & ZZ0QTI(:,JTILE),ZBUOMTI(:,JTILE),&
-   & ZZDLTI(:,JTILE),ZRAQTI(:,JTILE))  
-ENDDO
+   & PUSTRTI,PVSTRTI,PAHFSTI,PEVAPTI,&
+   & PTSKTI,PCHAR,PUCURR,PVCURR,&
+   & ZZ0MTI,ZZ0HTI,ZZ0QTI,ZBUOMTI,ZZDLTI,ZRAQTI)  
 
 
 !*         1.3  FIND DOMINANT SURFACE TYPE parameters for postprocessing
@@ -474,7 +417,7 @@ DO JTILE=1,KTILES
   CALL VSURF(KIDIA,KFDIA,KLON,KLEVS,JTILE,&
    & KTVL,KTVH,&
    & PTMLEV  ,PQMLEV  ,PAPHMS,&
-   & PTSKTI(:,JTILE),PWSAM1M,PTSAM1M,&
+   & PTSKTI(:,JTILE),PWSAM1M,PTSAM1M,KSOTY,&
    & ZSRFD,ZRAQTI(:,JTILE),ZQSATI(:,JTILE),&
    & PQSTI(:,JTILE)  ,PDQSTI(:,JTILE)  ,&
    & ZWETB ,PCPTSTI(:,JTILE) ,ZWETL, ZWETH, ZWETHS )  

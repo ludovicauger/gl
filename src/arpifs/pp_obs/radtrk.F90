@@ -1,5 +1,5 @@
 
-SUBROUTINE RADTRK(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
+SUBROUTINE RADTRK(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
  & PTQOSAT ,PPSSAT ,PTSSAT ,        PT2SAT, &
  & PH2SAT  ,PUSSAT ,PVSSAT ,PEMIS,&
  & PTQOSAT5,PPSSAT5,PTSSAT5,PLSSAT5,PT2SAT5,&
@@ -22,6 +22,7 @@ SUBROUTINE RADTRK(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     WHERE PZENANG: Satellite Zenith Angle
 !           KTIMOB : Time (Not used)
 !           KSAT   : NOAA-sateliite id
+!           KSENSOR: Sensor id
 !           KNCH   : Number of channels to be computed
 !           PRCH   : List of channels to be computed
 !           KDPROF : First dimension of arrays
@@ -45,6 +46,7 @@ SUBROUTINE RADTRK(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     Roger Saunders : 980821 - Changes for RTTOV5 interface
 !*    ------------------------------------------------------------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        V.Guidard     23-Feb-2007 Add arg KSENSOR & add IASI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -54,7 +56,8 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPNSAV   ,NPNSSV   ,NPNCV        
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT,&
  & O3MINRT ,O3MAXRT ,CO2MINRT ,CO2MAXRT ,NJPPF ,NJPNSAT ,RADPRE,&
- & CO2BGE_T  
+ & CO2BGE_T , MSENSOR_AIRS, MSENSOR_IASI, AIRSCHAN_BACK, IASICHAN_BACK 
+USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOMDB
 IMPLICIT NONE
 
@@ -62,6 +65,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZENANG(KDPROF) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSAT 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR
 INTEGER(KIND=JPIM)               :: KMXCH ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCH(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCH(KDPROF,KMXCH) 
@@ -268,6 +272,17 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ALLOCATE(ZRADOV(ICHPF,2*NLSAT+2))
   ALLOCATE(ZTAU5(ICHPF,NLSAT))
   ALLOCATE(ZRADOV5(ICHPF,2*NLSAT+2))
+
+  ! Reset channel numbers to the values in the reduced set initialised in 
+  ! RTTVI
+  SELECT CASE (KSENSOR)
+     CASE (MSENSOR_AIRS)
+        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     !CASE (MSENSOR_IASI)
+     !  ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+  END SELECT
+  IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
+       & CALL ABOR1('Error in channel subsetting for RTTOV')
 
   ! Set up various channel numbers required by RTTOV-8
   CALL RTTOV_PARM(IEND, INCH, KSAT, IFREQUENCIES, &

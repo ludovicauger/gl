@@ -1,5 +1,5 @@
 SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
- & KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS)  
+ & KAPSETS,KTMAX,KRESOL,PEXWN,PEYWN,PTCDIS,LDGRIDONLY)  
 !**** *ESETUP_TRANS* - Setup transform package for specific resolution
 
 !     Purpose.
@@ -25,6 +25,8 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !     KRESOL - the resolution identifier
 !     KSMAX,KDGL,KTMAX and KLOEN are GLOBAL variables desribing the resolution
 !     in spectral and grid-point space
+!     LDGRIDONLY - true if only grid space is required
+
 
 !     LDSPLIT and KAPSETS describe the distribution among processors of
 !     grid-point data and has no relevance if you are using a single processor
@@ -51,6 +53,7 @@ SUBROUTINE ESETUP_TRANS(KMSMAX,KSMAX,KDGL,KDGUX,KLOEN,LDLINEAR_GRID,LDSPLIT,&
 !        02-04-11 A. Bogatchev: Passing of TCDIS
 !        02-11-14 C. Fischer: soften test on KDGL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Nmiri       15-Nov-2007 Phasing with TFL 32R3
 
 !     ------------------------------------------------------------------
 
@@ -87,7 +90,6 @@ USE ABORT_TRANS_MOD
 IMPLICIT NONE
 
 ! Dummy arguments
-
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGL 
@@ -95,6 +97,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLOEN(:) 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDLINEAR_GRID 
 LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDSPLIT 
+LOGICAL           ,OPTIONAL,INTENT(IN)    :: LDGRIDONLY
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KAPSETS 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(IN)    :: KTMAX 
 INTEGER(KIND=JPIM),OPTIONAL,INTENT(INOUT) :: KRESOL 
@@ -154,6 +157,7 @@ IF(LLP1) WRITE(NOUT,*) '=== DEFINING RESOLUTION ',NCUR_RESOL
 
 G%LREDUCED_GRID = .FALSE.
 G%LINEAR_GRID = .FALSE.
+D%LGRIDONLY = .FALSE.
 D%LSPLIT = .FALSE.
 D%NAPSETS = 0
 
@@ -203,6 +207,11 @@ IF(PRESENT(LDLINEAR_GRID)) THEN
 ELSEIF(RALD%NMSMAX > (R%NDLON+3)/3) THEN
   G%LINEAR_GRID = .TRUE.
 ENDIF
+
+IF(PRESENT(LDGRIDONLY)) THEN
+  D%LGRIDONLY=LDGRIDONLY
+ENDIF
+
 !     Setup resolution dependent structures
 !     -------------------------------------
 

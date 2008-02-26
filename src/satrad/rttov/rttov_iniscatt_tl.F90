@@ -1,5 +1,6 @@
 !
 Subroutine rttov_iniscatt_tl (&
+      & errorstatus,       &! out
       & nwp_levels,        &! in
       & nrt_levels,        &! in
       & nfrequencies,      &! in
@@ -9,6 +10,7 @@ Subroutine rttov_iniscatt_tl (&
       & channels,          &! in
       & frequencies,       &! in
       & lprofiles,         &! in
+      & lsprofiles,         &! in
       & profiles,          &! in  
       & profiles_tl,       &! in  
       & cld_profiles,      &! in 
@@ -47,8 +49,11 @@ Subroutine rttov_iniscatt_tl (&
   !   1.0    09/2002      Initial version     (F. Chevallier)
   !   1.1    05/2003      RTTOV7.3 compatible (F. Chevallier)
   !   1.2    03/2004      Added polarimetry   (R. Saunders)
-  !   1.3    08/2004      Polarimetry fixes   (U. O'Keefe)
+  !   1.3    08/2004      Polarimetry fixes   (U. O'Keeffe)
   !   1.4    11/2004      Clean-up            (P. Bauer)
+  !   1.5    10/2005      Fixes for rttov8 indexing   (U. O'Keeffe)
+  !   1.6    11/2005      Add errorstatus to arguments (J. Cameron)   
+  !   1.7    09/2006      Use zccmax_tl instead of iccmax index (A. Doherty)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -58,6 +63,7 @@ Subroutine rttov_iniscatt_tl (&
   ! Declaratiochannelsns:
   ! Modules used:
   ! Imported Type Definitions:
+  
   
   USE YOMLUN , ONLY: NULOUT, NULERR  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
@@ -72,6 +78,7 @@ Subroutine rttov_iniscatt_tl (&
        & profile_cloud_Type   
 
   Use rttov_const, Only:      &
+       & errorstatus_success, &
        & errorstatus_fatal,   &
        & gravity,             &
        & pressure_top,        &
@@ -86,15 +93,18 @@ Subroutine rttov_iniscatt_tl (&
   Implicit None
 
 !* Subroutine arguments:
+
   Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nrt_levels                              ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nfrequencies                            ! Number of frequencies  
   Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent(out) :: errorstatus(nprofiles)                  ! Error return code
   Integer (Kind=jpim), Intent (in) :: frequencies   (nchannels)               ! Frequency indices
   Integer (Kind=jpim), Intent (in) :: channels      (nfrequencies)            ! Channel indices
   Integer (Kind=jpim), Intent (in) :: polarisations (nchannels,3)             ! Polarisation indices
-  Integer (Kind=jpim), Intent (in) :: lprofiles     (nchannels)               ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: lprofiles     (nfrequencies)               ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: lsprofiles     (nchannels)               ! Profile indices
   Logical            , Intent (in) :: calcemiss     (nchannels)               ! Emissivity flags
 
   Type (profile_Type),        Intent (in)    :: profiles        (nprofiles)   ! Atmospheric profiles
@@ -111,9 +121,7 @@ Subroutine rttov_iniscatt_tl (&
 
 !* Local variables
   Integer (Kind=jpim) :: ilayer, iprof, ichan, iccmax
-  Real    (Kind=jprb) :: p1, p2, pm, p1_tl, p2_tl, pm_tl, dp2dz, de2mr, zccmax
-    
-  Integer (Kind=jpim), Dimension (nprofiles)              :: errorstatus
+  Real    (Kind=jprb) :: p1, p2, pm, p1_tl, p2_tl, pm_tl, dp2dz, de2mr, zccmax, zccmax_tl
 
   Real    (Kind=jprb), Dimension (nprofiles,nwp_levels)   :: presf            ! Pressure levels [hPa]
   Real    (Kind=jprb), Dimension (nprofiles,nwp_levels+1) :: presfh           ! Half-level NWP pressure levels [hPa]
@@ -136,17 +144,23 @@ Subroutine rttov_iniscatt_tl (&
 
   Character (len=80) :: errMessage
   Character (len=18) :: NameOfRoutine = 'rttov_iniscatt_tl '
-
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE        
-
-  !- End of header --------------------------------------------------------
+  
+  REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "rttov_mieproc_tl.h"
 #include "rttov_iniedd_tl.h"
 #include "rttov_calcemis_mw.h"
 #include "rttov_calcemis_mw_tl.h"
+#include "rttov_setgeometry.h"
+#include "rttov_errorreport.h"
+#include "rttov_intex_tl.h"
+
+
+  !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_INISCATT_TL',0,zhook_handle)
+
+  errorstatus(:) = errorstatus_success
 
   allocate (transmissioncld    % tau_surf (nchannels))
   allocate (transmissioncld_tl % tau_surf (nchannels))
@@ -204,22 +218,22 @@ Subroutine rttov_iniscatt_tl (&
         p2    = presf     (iprof,ilayer  )
         pm_tl = presfh_tl (iprof,ilayer+1)
         pm    = presfh    (iprof,ilayer+1)
-        
+
         scatt_aux_tl % tbd (iprof,ilayer+1) =  cld_profiles_tl (iprof) % t (ilayer+1)   &
                                           & + (cld_profiles_tl (iprof) % t (ilayer)     &
-                                           & -  cld_profiles_tl (iprof) % t (ilayer+1))  &
-                                           & / log(p2/p1) * log(pm/p1)                   &                                                            
-                                           & + (cld_profiles    (iprof) % t (ilayer)     &
-                                           & -  cld_profiles    (iprof) % t (ilayer+1))  &
+                                          & -  cld_profiles_tl (iprof) % t (ilayer+1))  &
+                                          & / log(p2/p1) * log(pm/p1)                   &                    
+                                          & + (cld_profiles    (iprof) % t (ilayer)     &
+                                          & -  cld_profiles    (iprof) % t (ilayer+1))  &
                                           & / (-1.0_JPRB *  log(p2/p1) * log(p2/p1) )   &
-                                          & * (p2_tl / p2 - p1_tl / p1) * log(pm/p1)    &                                          
+                                          & * (p2_tl / p2 - p1_tl / p1) * log(pm/p1)    &  
                                           & + (cld_profiles    (iprof) % t  (ilayer)    &
                                           & -  cld_profiles    (iprof) % t  (ilayer+1)) &
                                           & / log(p2/p1) * (pm_tl / pm - p1_tl / p1) 
         scatt_aux    % tbd (iprof,ilayer+1) =  cld_profiles    (iprof) % t  (ilayer+1)  &
                                           & + (cld_profiles    (iprof) % t  (ilayer)    &
                                           & -  cld_profiles    (iprof) % t  (ilayer+1)) &
-                                          & / log(p2/p1) * log(pm/p1)         
+                                          & / log(p2/p1) * log(pm/p1) 
      Enddo
   Enddo
 
@@ -238,38 +252,42 @@ Subroutine rttov_iniscatt_tl (&
   
   Do iprof = 1, nprofiles  
      zccmax = 0.0_JPRB
-     iccmax = 0
+     zccmax_tl = 0.0_JPRB
      
      Do ilayer = 1, nwp_levels
         if (cld_profiles (iprof) % cc (ilayer) > zccmax) then
             zccmax = cld_profiles (iprof) % cc (ilayer)
-            iccmax = ilayer
+            zccmax_tl = cld_profiles_tl (iprof) % cc (ilayer)
         endif
      end do
      scatt_aux    % ccmax (iprof) = zccmax
-     scatt_aux_tl % ccmax (iprof) = cld_profiles_tl (iprof) % cc (iccmax)
+     scatt_aux_tl % ccmax (iprof) = zccmax_tl
 
      If (scatt_aux % ccmax (iprof) > ccthres) Then
-         scatt_aux_tl % clw  (iprof,:) = (cld_profiles_tl (iprof) % clw  (:)  *  &
-          &scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                     & *  cld_profiles    (iprof) % clw  (:)) / &
-                                     &(scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-         scatt_aux    % clw  (iprof,:) =  cld_profiles    (iprof) % clw  (:)  /  scatt_aux % ccmax (iprof)
-         scatt_aux_tl % ciw  (iprof,:) = (cld_profiles_tl (iprof) % ciw  (:)  *  &
-          &scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                     & *  cld_profiles    (iprof) % ciw  (:)) / &
-                                     &(scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-         scatt_aux    % ciw  (iprof,:) =  cld_profiles    (iprof) % ciw  (:)  /  scatt_aux % ccmax (iprof)
-         scatt_aux_tl % rain (iprof,:) = (cld_profiles_tl (iprof) % rain (:)  *  &
-          &scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                     & *  cld_profiles    (iprof) % rain (:)) / &
-                                     &(scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-         scatt_aux    % rain (iprof,:) =  cld_profiles    (iprof) % rain (:)  /  scatt_aux % ccmax (iprof)
-         scatt_aux_tl % sp   (iprof,:) = (cld_profiles_tl (iprof) % sp   (:)  *  &
-          &scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
-                                     & *  cld_profiles    (iprof) % sp   (:)) / &
-                                     &(scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
-         scatt_aux    % sp   (iprof,:) =  cld_profiles    (iprof) % sp   (:)  /  scatt_aux % ccmax (iprof)
+         scatt_aux_tl % clw  (iprof,:) = (cld_profiles_tl (iprof) % clw  (:)  &
+                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
+                                      & *  cld_profiles    (iprof) % clw  (:)) &
+                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
+         scatt_aux    % clw  (iprof,:) =  cld_profiles    (iprof) % clw  (:)  &
+                                      & /  scatt_aux % ccmax (iprof)
+         scatt_aux_tl % ciw  (iprof,:) = (cld_profiles_tl (iprof) % ciw  (:)  &
+                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
+                                      & *  cld_profiles    (iprof) % ciw  (:)) &
+                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
+         scatt_aux    % ciw  (iprof,:) =  cld_profiles    (iprof) % ciw  (:)  &
+                                      & /  scatt_aux % ccmax (iprof)
+         scatt_aux_tl % rain (iprof,:) = (cld_profiles_tl (iprof) % rain (:)  &
+                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
+                                      & *  cld_profiles    (iprof) % rain (:)) &
+                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
+         scatt_aux    % rain (iprof,:) =  cld_profiles    (iprof) % rain (:)  &
+                                      & /  scatt_aux % ccmax (iprof)
+         scatt_aux_tl % sp   (iprof,:) = (cld_profiles_tl (iprof) % sp   (:)  &
+                                      & *  scatt_aux % ccmax (iprof) - scatt_aux_tl % ccmax (iprof) &
+                                      & *  cld_profiles    (iprof) % sp   (:)) &
+                                      & / (scatt_aux % ccmax (iprof) * scatt_aux    % ccmax (iprof)) 
+         scatt_aux    % sp   (iprof,:) =  cld_profiles    (iprof) % sp   (:)  &
+                                      & /  scatt_aux % ccmax (iprof)
      else
          scatt_aux_tl % clw  (iprof,:) = 0.0_JPRB
          scatt_aux    % clw  (iprof,:) = 0.0_JPRB
@@ -289,23 +307,23 @@ Subroutine rttov_iniscatt_tl (&
         p1    = presfh    (iprof,ilayer+1)
         p2_tl = presfh_tl (iprof,ilayer  )
         p2    = presfh    (iprof,ilayer  )
-        
+
         If (p1 <= p2) then
-           errorstatus (iprof) = errorstatus_fatal
+           errorstatus (:) = errorstatus_fatal
            Write( errMessage, '( "iniscatt : problem with user-defined pressure layering")' )
            Call Rttov_ErrorReport (errorstatus(iprof), errMessage, NameOfRoutine)
-           Stop
+           Return
         End If
-                
+
         scatt_aux_tl % dz (iprof,ilayer) = dp2dz * (Log(p2/p1) * cld_profiles_tl (iprof) % t (ilayer) &
-                                       & + (p2_tl / p2 - p1_tl / p1) * cld_profiles (iprof) % t (ilayer))                                
-        scatt_aux    % dz (iprof,ilayer) = dp2dz * Log(p2/p1) * cld_profiles (iprof) % t (ilayer)         
+                         & + (p2_tl / p2 - p1_tl / p1) * cld_profiles (iprof) % t (ilayer))        
+        scatt_aux    % dz (iprof,ilayer) = dp2dz * Log(p2/p1) * cld_profiles (iprof) % t (ilayer) 
      Enddo
   Enddo
  
 !* Interpolate optical depths (at nadir and in hPa-1) to model levels
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = lsprofiles (ichan)
       
      presi_tl (:) = 0.0_JPRB   
 
@@ -324,7 +342,7 @@ Subroutine rttov_iniscatt_tl (&
      Enddo
      Call rttov_intex_tl (nrt_levels, nwp_levels, &
                         & presi_tl, presf_tl (iprof,:), opd_nrt_tl (ichan,:), opd_nwp_tl (ichan,:), &
-                        & presi   , presf    (iprof,:), opd_nrt    (ichan,:), opd_nwp    (ichan,:))         
+                        & presi   , presf    (iprof,:), opd_nrt    (ichan,:), opd_nwp    (ichan,:)) 
   Enddo
 
 !* Change units
@@ -332,19 +350,18 @@ Subroutine rttov_iniscatt_tl (&
 
 !* Optical depths in km-1 and at nadir
      Do ichan = 1, nchannels
-        iprof = lprofiles (ichan)
+        iprof = lsprofiles (ichan)
      
-        scatt_aux_tl % ext (ichan,ilayer) = opd_nwp_tl (ichan,ilayer) * &
-         &(presfh    (iprof,ilayer+1) - presfh    (iprof,ilayer)) &
-         & / scatt_aux    % dz (iprof,ilayer) * angles (iprof) % coszen &
-         & + opd_nwp    (ichan,ilayer) * (presfh_tl (iprof,ilayer+1) - presfh_tl (iprof,ilayer)) &
-         & / scatt_aux    % dz (iprof,ilayer) * angles (iprof) % coszen &
-         & - opd_nwp    (ichan,ilayer) * (presfh    (iprof,ilayer+1) - presfh    (iprof,ilayer)) &
-         & * scatt_aux_tl % dz(iprof,ilayer) / (scatt_aux % dz (iprof,ilayer) * scatt_aux % dz (iprof,ilayer)) &
-         & * angles (iprof) % coszen 
-        scatt_aux    % ext (ichan,ilayer) = opd_nwp    (ichan,ilayer) * &
-         &(presfh     (iprof,ilayer+1) - presfh   (iprof,ilayer)) &
-         & / scatt_aux     % dz (iprof,ilayer) * angles (iprof) % coszen 
+        scatt_aux_tl % ext (ichan,ilayer) = opd_nwp_tl (ichan,ilayer) * (presfh    (iprof,ilayer+1) - presfh    (iprof,ilayer)) &
+                                        & / scatt_aux    % dz (iprof,ilayer) * angles (iprof) % coszen &
+                                        & + opd_nwp    (ichan,ilayer) * (presfh_tl (iprof,ilayer+1) - presfh_tl (iprof,ilayer)) &
+                                        & / scatt_aux    % dz (iprof,ilayer) * angles (iprof) % coszen &
+                                        & - opd_nwp    (ichan,ilayer) * (presfh    (iprof,ilayer+1) - presfh    (iprof,ilayer)) &
+                                        & * scatt_aux_tl % dz(iprof,ilayer) / (scatt_aux % dz (iprof,ilayer) &
+                                        & * scatt_aux % dz (iprof,ilayer)) &
+                                        & * angles (iprof) % coszen 
+        scatt_aux    % ext (ichan,ilayer) = opd_nwp    (ichan,ilayer) * (presfh     (iprof,ilayer+1) - presfh   (iprof,ilayer)) &
+                                       & / scatt_aux     % dz (iprof,ilayer) * angles (iprof) % coszen 
 
         If (scatt_aux    % ext (ichan,ilayer) < 1.0e-10_JPRB) Then
             scatt_aux_tl % ext (ichan,ilayer) = 0.0_JPRB
@@ -354,25 +371,27 @@ Subroutine rttov_iniscatt_tl (&
 
 !* Condensate from g/g to g/m^3
       Do iprof = 1, nprofiles
-         scatt_aux_tl % clw (iprof,ilayer) = (scatt_aux_tl % clw (iprof,ilayer) * presf    (iprof,ilayer) /&
-          & cld_profiles    (iprof) % t (ilayer) &
-          & +  scatt_aux    % clw (iprof,ilayer) * presf_tl (iprof,ilayer) / &
-          &cld_profiles    (iprof) % t (ilayer) &
-          & -  scatt_aux    % clw (iprof,ilayer) * presf    (iprof,ilayer) * &
-          &cld_profiles_tl (iprof) % t (ilayer) &
-          & / (cld_profiles (iprof) % t (ilayer) * cld_profiles (iprof) % t (ilayer))) * de2mr
+         scatt_aux_tl % clw (iprof,ilayer) = (scatt_aux_tl % clw (iprof,ilayer) * presf    (iprof,ilayer) &
+                                         & / cld_profiles    (iprof) % t (ilayer) &
+                                         & +  scatt_aux    % clw (iprof,ilayer) * presf_tl (iprof,ilayer) &
+                                         & / cld_profiles    (iprof) % t (ilayer) &
+                                         & -  scatt_aux    % clw (iprof,ilayer) * presf    (iprof,ilayer) &
+                                         & * cld_profiles_tl (iprof) % t (ilayer) &
+                                         & / (cld_profiles (iprof) % t (ilayer) * cld_profiles (iprof) % t (ilayer))) * de2mr
 
-         scatt_aux    % clw (iprof,ilayer) = scatt_aux % clw (iprof,ilayer) * &
-          & presf (iprof,ilayer) * de2mr / cld_profiles (iprof) % t (ilayer)
-             
-         scatt_aux_tl % ciw (iprof,ilayer) = (scatt_aux_tl % ciw (iprof,ilayer) * &
-          & presf    (iprof,ilayer) / cld_profiles    (iprof) % t (ilayer) &
-          & +  scatt_aux    % ciw (iprof,ilayer) * presf_tl (iprof,ilayer) / cld_profiles    (iprof) % t (ilayer) &
-          & -  scatt_aux    % ciw (iprof,ilayer) * presf    (iprof,ilayer) * cld_profiles_tl (iprof) % t (ilayer) &
-          & / (cld_profiles (iprof) % t (ilayer) * cld_profiles (iprof) % t (ilayer))) * de2mr
+         scatt_aux    % clw (iprof,ilayer) = scatt_aux % clw (iprof,ilayer) * presf (iprof,ilayer) * de2mr & 
+                                         & / cld_profiles (iprof) % t (ilayer)
+     
+         scatt_aux_tl % ciw (iprof,ilayer) = (scatt_aux_tl % ciw (iprof,ilayer) * presf    (iprof,ilayer) & 
+                                         & / cld_profiles    (iprof) % t (ilayer) &
+                                         & +  scatt_aux    % ciw (iprof,ilayer) * presf_tl (iprof,ilayer) &
+                                         & / cld_profiles    (iprof) % t (ilayer) &
+                                         & -  scatt_aux    % ciw (iprof,ilayer) * presf    (iprof,ilayer) &
+                                         & * cld_profiles_tl (iprof) % t (ilayer) &
+                                         & / (cld_profiles (iprof) % t (ilayer) * cld_profiles (iprof) % t (ilayer))) * de2mr
 
-         scatt_aux    % ciw (iprof,ilayer) = scatt_aux % ciw (iprof,ilayer) * presf (iprof,ilayer) * de2mr /&
-          & cld_profiles (iprof) % t (ilayer) 
+         scatt_aux    % ciw (iprof,ilayer) = scatt_aux % ciw (iprof,ilayer) * presf (iprof,ilayer) * de2mr & 
+                                         & / cld_profiles (iprof) % t (ilayer) 
      
 !* Rates from kg/m^2/s to g/m^3
          scatt_aux_tl % rain (iprof,ilayer) = scatt_aux_tl % rain (iprof,ilayer) / rho_rain
@@ -387,24 +406,22 @@ Subroutine rttov_iniscatt_tl (&
 
          if (scatt_aux    % rain (iprof,ilayer) > 0.0_JPRB) then
              scatt_aux_tl % rain (iprof,ilayer) =  scatt_aux_tl % rain (iprof,ilayer) &
-               & * (coef_scatt % conv_rain (2)) * &
-               &(scatt_aux % rain (iprof,ilayer)**(coef_scatt % conv_rain (2) - 1.0_JPRB)) &
+               & * (coef_scatt % conv_rain (2)) * (scatt_aux % rain (iprof,ilayer)**(coef_scatt % conv_rain (2) - 1.0_JPRB)) &
                & * (coef_scatt % conv_rain (1))**(coef_scatt % conv_rain (2)) 
              scatt_aux    % rain (iprof,ilayer) = (scatt_aux    % rain (iprof,ilayer) &
                                           & *  coef_scatt % conv_rain (1))**(coef_scatt % conv_rain (2)) 
          else
              scatt_aux_tl % rain (iprof,ilayer) = 0.0_JPRB
-         endif                     
+         endif     
          if (scatt_aux    % sp   (iprof,ilayer) > 0.0_JPRB) then
              scatt_aux_tl % sp   (iprof,ilayer) = scatt_aux_tl % sp    (iprof,ilayer) &
-              & * (coef_scatt % conv_sp   (2)) * &
-              & (scatt_aux % sp   (iprof,ilayer)**(coef_scatt % conv_sp   (2) - 1.0_JPRB)) &
+              & * (coef_scatt % conv_sp   (2)) * (scatt_aux % sp   (iprof,ilayer)**(coef_scatt % conv_sp   (2) - 1.0_JPRB)) &
               & * (coef_scatt % conv_sp   (1))**(coef_scatt % conv_sp   (2)) 
              scatt_aux    % sp   (iprof,ilayer) = (scatt_aux   % sp    (iprof,ilayer) &
               & *  coef_scatt % conv_sp   (1))**(coef_scatt%conv_sp     (2))
          else
              scatt_aux_tl % sp   (iprof,ilayer) = 0.0_JPRB
-         endif                     
+         endif     
      end do   
   Enddo
   
@@ -415,7 +432,7 @@ Subroutine rttov_iniscatt_tl (&
        & nchannels,         &! in
        & nprofiles,         &! in
        & frequencies,       &! in
-       & lprofiles,         &! in
+       & lsprofiles,         &! in
        & cld_profiles,      &! in
        & cld_profiles_tl,   &! in
        & coef_rttov,        &! in
@@ -428,7 +445,7 @@ Subroutine rttov_iniscatt_tl (&
        & nwp_levels,        &! in
        & nchannels ,        &! in
        & nprofiles ,        &! in
-       & lprofiles ,        &! in
+       & lsprofiles ,        &! in
        & angles    ,        &! in
        & coef_scatt,        &! in
        & scatt_aux ,        &! inout
@@ -439,7 +456,7 @@ Subroutine rttov_iniscatt_tl (&
   zod_up_cld    (:) = 0.0_JPRB
   
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = lsprofiles (ichan)
      
      Do ilayer = 1, nwp_levels     
         zod_up_cld_tl (ichan) = zod_up_cld_tl (ichan) &

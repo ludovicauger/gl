@@ -1,0 +1,187 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing L1B_PCD_ADS
+ initialising
+ printing ProdConfData_ADS:
+ PCD_ADS%...
+ ...%start_of_obs_datetime: [missing]                  
+ ...%nmeas   = [missing]    
+ ...%npulses = [missing]    
+ Observation_PCD%...
+ ...%nr_meas_laser_freq_unlocked    = [missing]    
+ ...%nr_ref_laser_freq_unlocked     = [missing]    
+ ...%nr_sat_not_on_target_meas      = [missing]    
+ ...%nr_corrupt_mie_meas            = [missing]    
+ ...%nr_corrupt_rayleigh_meas       = [missing]    
+ ...%nr_corrupt_mie_ref_pulses      = [missing]    
+ ...%nr_corrupt_rayleigh_ref_pulses = [missing]    
+ ...%avg_laser_freq_offset          = [missing]    
+ ...%avg_UV_energy                  = [missing]    
+ ...%laser_freq_offset_std_dev      = [missing]    
+ ...%UV_energy_std_dev              = [missing]    
+ ...%nr_invalid_mie_peak            = [missing]    
+==> size(Observation_PCD%Obs_Alt_Bin_PCD) = 25 [printing first and last one]
+ Observation_PCD%Obs_Alt_Bin_PCD(01)%...
+ ...%error_quantifier                : 
+ ...Error_Quantifier%error_quant_Mie                = [missing]    
+ ...Error_Quantifier%error_quant_Rayleigh           = [missing]    
+ ...Error_Quantifier%error_quant_Rayleigh_channel_A = [missing]    
+ ...Error_Quantifier%error_quant_Rayleigh_channel_B = [missing]    
+ ...%Mie_wind_velocity_std_dev      = [missing]    
+ ...%Rayleigh_wind_velocity_std_dev = [missing]    
+ ...%Mie_useful_signal_std_dev      = [missing]    
+ ...%Rayleigh_useful_signal_stdev_A = [missing]    
+ ...%Rayleigh_useful_signal_stdev_B = [missing]    
+ ...%Mie_Core_Char                  : 
+ ...%Peak_Position = [missing]    
+ ...%FWHM          = [missing]    
+ ...%Amplitude     = [missing]    
+ ...%Offset        = [missing]    
+ ...%Error_Flag    =   F
+ ...%Residual_Error= [missing]    
+ ...%Num_Iterations= [missing]    
+ ...%scattering_ratio               = [missing]    
+ ...%Mie_snr                        = [missing]    
+ ...%Rayleigh_snr_channel_A         = [missing]    
+ ...%Rayleigh_snr_channel_B         = [missing]    
+ Observation_PCD%Obs_Alt_Bin_PCD(25)%...
+ ...%error_quantifier                : 
+ ...Error_Quantifier%error_quant_Mie                = [missing]    
+ ...Error_Quantifier%error_quant_Rayleigh           = [missing]    
+ ...Error_Quantifier%error_quant_Rayleigh_channel_A = [missing]    
+ ...Error_Quantifier%error_quant_Rayleigh_channel_B = [missing]    
+ ...%Mie_wind_velocity_std_dev      = [missing]    
+ ...%Rayleigh_wind_velocity_std_dev = [missing]    
+ ...%Mie_useful_signal_std_dev      = [missing]    
+ ...%Rayleigh_useful_signal_stdev_A = [missing]    
+ ...%Rayleigh_useful_signal_stdev_B = [missing]    
+ ...%Mie_Core_Char                  : 
+ ...%Peak_Position = [missing]    
+ ...%FWHM          = [missing]    
+ ...%Amplitude     = [missing]    
+ ...%Offset        = [missing]    
+ ...%Error_Flag    =   F
+ ...%Residual_Error= [missing]    
+ ...%Num_Iterations= [missing]    
+ ...%scattering_ratio               = [missing]    
+ ...%Mie_snr                        = [missing]    
+ ...%Rayleigh_snr_channel_A         = [missing]    
+ ...%Rayleigh_snr_channel_B         = [missing]    
+ Observation_PCD%...(continued)
+ ...%nr_mie_invalid_meas            = [missing]    
+ ...%nr_mie_invalid_ref_pulses      = [missing]    
+ ...%nr_rayleigh_invalid_meas       = [missing]    
+ ...%nr_rayleigh_invalid_ref_pulses = [missing]    
+ ...%mie_mean_emitted_freq          = [missing]    
+ ...%mie_emitted_freq_std_dev       = [missing]    
+ ...%rayleigh_mean_emitted_freq     = [missing]    
+ ...%rayleigh_emitted_freq_std_dev  = [missing]    
+ ...%multimode_ratio_quality_flag   =   F
+==> size(PCD_ADS%Measurement_PCD) = 67 [printing first and last one]
+ PCD_ADS%Measurement_PCD(01)%...
+ Measurement_PCD%...
+ ...%num_mie_invalid_ref_pulses             = [missing]    
+ ...%num_rayleigh_invalid_ref_pulses        = [missing]    
+ ...%avg_laser_freq_offset                  = [missing]    
+ ...%avg_UV_energy                          = [missing]    
+ ...%laser_freq_offset_std_dev              = [missing]    
+ ...%UV_energy_std_dev                      = [missing]    
+==> size(Measurement_PCD%Meas_Alt_Bin_PCD) = 25 [printing first and last one]
+ Measurement_PCD%Meas_Alt_Bin_PCD(01)%...
+ ...%Mie_meas_invalid      =   F
+ ...%Rayleigh_meas_invalid =   F
+ ...%Invalid_Mie_peak      =   F
+ ...%Mie_Core_Char         : 
+ ...%Peak_Position = [missing]    
+ ...%FWHM          = [missing]    
+ ...%Amplitude     = [missing]    
+ ...%Offset        = [missing]    
+ ...%Error_Flag    =   F
+ ...%Residual_Error= [missing]    
+ ...%Num_Iterations= [missing]    
+ ...%scattering_ratio               = [missing]    
+ ...%Mie_snr                        = [missing]    
+ ...%Rayleigh_snr_channel_A         = [missing]    
+ ...%Rayleigh_snr_channel_B         = [missing]    
+ Measurement_PCD%Meas_Alt_Bin_PCD(25)%...
+ ...%Mie_meas_invalid      =   F
+ ...%Rayleigh_meas_invalid =   F
+ ...%Invalid_Mie_peak      =   F
+ ...%Mie_Core_Char         : 
+ ...%Peak_Position = [missing]    
+ ...%FWHM          = [missing]    
+ ...%Amplitude     = [missing]    
+ ...%Offset        = [missing]    
+ ...%Error_Flag    =   F
+ ...%Residual_Error= [missing]    
+ ...%Num_Iterations= [missing]    
+ ...%scattering_ratio               = [missing]    
+ ...%Mie_snr                        = [missing]    
+ ...%Rayleigh_snr_channel_A         = [missing]    
+ ...%Rayleigh_snr_channel_B         = [missing]    
+ Measurement_PCD%...(continued)
+ ...%vel_of_att_uncertainty_error   = [missing]    
+ ...%mie_mean_emitted_freq          = [missing]    
+ ...%mie_emitted_std_dev            = [missing]    
+ ...%reference_pulse_FWHM           = [missing]    
+ ...%rayleigh_mean_emitted_freq     = [missing]    
+ ...%rayleigh_emitted_freq_std_dev  = [missing]    
+ ...%uv_energy_quality_flag         =   F
+ PCD_ADS%Measurement_PCD(67)%...
+ Measurement_PCD%...
+ ...%num_mie_invalid_ref_pulses             = [missing]    
+ ...%num_rayleigh_invalid_ref_pulses        = [missing]    
+ ...%avg_laser_freq_offset                  = [missing]    
+ ...%avg_UV_energy                          = [missing]    
+ ...%laser_freq_offset_std_dev              = [missing]    
+ ...%UV_energy_std_dev                      = [missing]    
+==> size(Measurement_PCD%Meas_Alt_Bin_PCD) = 25 [printing first and last one]
+ Measurement_PCD%Meas_Alt_Bin_PCD(01)%...
+ ...%Mie_meas_invalid      =   F
+ ...%Rayleigh_meas_invalid =   F
+ ...%Invalid_Mie_peak      =   F
+ ...%Mie_Core_Char         : 
+ ...%Peak_Position = [missing]    
+ ...%FWHM          = [missing]    
+ ...%Amplitude     = [missing]    
+ ...%Offset        = [missing]    
+ ...%Error_Flag    =   F
+ ...%Residual_Error= [missing]    
+ ...%Num_Iterations= [missing]    
+ ...%scattering_ratio               = [missing]    
+ ...%Mie_snr                        = [missing]    
+ ...%Rayleigh_snr_channel_A         = [missing]    
+ ...%Rayleigh_snr_channel_B         = [missing]    
+ Measurement_PCD%Meas_Alt_Bin_PCD(25)%...
+ ...%Mie_meas_invalid      =   F
+ ...%Rayleigh_meas_invalid =   F
+ ...%Invalid_Mie_peak      =   F
+ ...%Mie_Core_Char         : 
+ ...%Peak_Position = [missing]    
+ ...%FWHM          = [missing]    
+ ...%Amplitude     = [missing]    
+ ...%Offset        = [missing]    
+ ...%Error_Flag    =   F
+ ...%Residual_Error= [missing]    
+ ...%Num_Iterations= [missing]    
+ ...%scattering_ratio               = [missing]    
+ ...%Mie_snr                        = [missing]    
+ ...%Rayleigh_snr_channel_A         = [missing]    
+ ...%Rayleigh_snr_channel_B         = [missing]    
+ Measurement_PCD%...(continued)
+ ...%vel_of_att_uncertainty_error   = [missing]    
+ ...%mie_mean_emitted_freq          = [missing]    
+ ...%mie_emitted_std_dev            = [missing]    
+ ...%reference_pulse_FWHM           = [missing]    
+ ...%rayleigh_mean_emitted_freq     = [missing]    
+ ...%rayleigh_emitted_freq_std_dev  = [missing]    
+ ...%uv_energy_quality_flag         =   F
+ deleting
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

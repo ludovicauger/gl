@@ -5,73 +5,64 @@
 
 #include "odb.h"
 
-PRIVATE boolean
-get_next(FILE *fp, double *d)
+#define GET_NEXT(d) (fscanf(fp, "%lf", &d) == 1)
+
+PUBLIC double
+ODB_InFile(const char *filename, double target)
 {
-  int n = fscanf(fp, "%lf", d);
-  return (n == 1);
+  /* Search from file/pipe and stop immediately when matched */
+  Boolean found = 0;
+  Boolean is_pipe = (filename && *filename == '|');
+  FILE *fp = is_pipe ? popen(++filename,"r") : fopen(filename,"r");
+  if (fp) {
+    double d;
+    while (GET_NEXT(d)) {
+      if (Func_uintequal(d, target)) {
+	found = 1;
+	break;
+      }
+    }
+    is_pipe ? pclose(fp) : fclose(fp);
+  }
+  return (double)found;
 }
 
-PUBLIC boolean
-ODB_infile(const char *filename, const double target)
+PUBLIC double
+ODBinfile(double filename, double target)
 {
-  FILE *fp = NULL;
-  boolean found = 0;
-  boolean is_pipe = (*filename == '|');
-  if (is_pipe) {
-    filename++;
-    fp = popen(filename,"r");
-  }
-  else {
-    fp = fopen(filename,"r");
-  }
-  while (fp) {
-    double d;
-    if (!get_next(fp, &d)) break;
-    if (Func_uintequal(d, target)) {
-      found = 1;
-      break;
-    }
-  }
-  if (fp) {
-    if (is_pipe) {
-      pclose(fp);
-    }
-    else {
-      fclose(fp);
-    }
-  }
-  return found;
+  /* Note: filename is interpreted as an address to a character string (saddr) */
+  S2D_Union u;
+  u.dval = filename;
+  return ODB_InFile(u.saddr, target);
 }
 
-PUBLIC boolean
-ODB_notinfile(const char *filename, const double target)
+
+PUBLIC double
+ODB_NotInFile(const char *filename, double target)
 {
-  FILE *fp = NULL;
-  boolean notfound = 1;
-  boolean is_pipe = (*filename == '|');
-  if (is_pipe) {
-    filename++;
-    fp = popen(filename,"r");
-  }
-  else {
-    fp = fopen(filename,"r");
-  }
-  while (fp) {
-    double d;
-    if (!get_next(fp, &d)) break;
-    if (Func_uintequal(d, target)) {
-      notfound = 0;
-      break;
-    }
-  }
+  /* Search from file/pipe and stop immediately when matched */
+  Boolean notfound = 1;
+  Boolean is_pipe = (filename && *filename == '|');
+  FILE *fp = is_pipe ? popen(++filename,"r") : fopen(filename,"r");
   if (fp) {
-    if (is_pipe) {
-      pclose(fp);
+    double d;
+    while (GET_NEXT(d)) {
+      if (Func_uintequal(d, target)) {
+	notfound = 0;
+	break;
+      }
     }
-    else {
-      fclose(fp);
-    }
+    is_pipe ? pclose(fp) : fclose(fp);
   }
-  return notfound;
+  return (double)notfound;
+}
+
+
+PUBLIC double
+ODBnotinfile(double filename, double target)
+{
+  /* Note: filename is interpreted as an address to a character string (saddr) */
+  S2D_Union u;
+  u.dval = filename;
+  return ODB_NotInFile(u.saddr, target);
 }

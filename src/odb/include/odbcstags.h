@@ -12,12 +12,10 @@
 #define ODBCS_TAG_EXECUTE_QUERY          2
 #define ODBCS_TAG_BIND_PARAM             3
 #define ODBCS_TAG_CONNECT                4
-
 #define ODBCS_TAG_BYEBYE                 5
-#define ODBCS_MAXTAGS            (ODBCS_TAG_BYEBYE+1)
 
-static char *
-odbcs_tagname[ODBCS_MAXTAGS] = {
+static const char *
+odbcs_tagname[] = {
   "DB_METADATA",
   "PREPARE_QUERY",
   "EXECUTE_QUERY",
@@ -25,6 +23,8 @@ odbcs_tagname[ODBCS_MAXTAGS] = {
   "CONNECT",
   "BYEBYE"
 };
+
+#define ODBCS_MAXTAGS (sizeof(odbcs_tagname)/sizeof(*odbcs_tagname))
 
 #endif
 

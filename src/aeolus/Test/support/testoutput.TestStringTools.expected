@@ -1,0 +1,34 @@
+ txt                   = [                                                  ]
+ string2chararray(txt) = [                                                  ]
+ trim(txt)             = [Hello world]
+ to_lowercase(txt)     = [hello world                                       ]
+ to_uppercase(txt)     = [HELLO WORLD                                       ]
+ string2chararray(txt) = [Hello world                                       ]
+ trim(txt)             = [dlrow olleH]
+ test string: [This is a test]
+ contains_spaces(txt) =   T
+ test string: [Thisisatestwithoutspaces]
+ contains_spaces(txt) =   F
+ Testing splitting of path-file strings
+ path_and_filename = [a_normal_dummy_dir/with_a_file.txt]
+ path     = [a_normal_dummy_dir/]
+ filename = [with_a_file.txt]
+ path_and_filename = [a_dir_without_file/]
+ path     = [a_dir_without_file/]
+ filename = []
+ path_and_filename = [a_file_without_dir.txt]
+ path     = []
+ filename = [a_file_without_dir.txt]
+ Testing joining of path-file strings
+ path     = []
+ filename = [dummyfilename]
+ path_and_filename = dummyfilename 
+ path     = [Test]
+ filename = [dummyfilename]
+ path_and_filename = Test/dummyfilename
+ path     = [Test/]
+ filename = [dummyfilename]
+ path_and_filename = Test/dummyfilename 
+ path     = [Test/]
+ filename = []
+ path_and_filename = Test/ 

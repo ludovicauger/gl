@@ -1,5 +1,5 @@
-SUBROUTINE INV_REFL1DSTAT(KDLEN,KDBDY,KLEN,KHORIZ,KDCOUNT,KCOUNT,KPNLV,PTF5,PQF5&
- & ,ZREFL2D,PGEOPF5,PPRESF5,KDPP)
+SUBROUTINE INV_REFL1DSTAT(KDLEN,KDBDY,KLEN,KHORIZ,KDCOUNT,KCOUNT,KPNLV,PTF5,PQF5,&
+ & ZREFL2D,PGEOPF5,PPRESF5,KDPP)
 
 ! SUBROUTINE INVERSION_REFL1D contains baysian inversion of reflectivities 
 ! by using model profiles in the neighboring of the obervation
@@ -33,7 +33,7 @@ INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JJCOUNT,JK,JPROF,JI
 INTEGER(KIND=JPIM) :: IBODY, IIBODY,ICOUNT
 
 #include "openmp_obs.h"
-IF (LHOOK) CALL DR_HOOK('INVERSION_REFL1D',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('INV_REFL1DSTAT',0,ZHOOK_HANDLE)
 
 !*********************************************************
 ! 0. Initialization                                      *
@@ -131,4 +131,6 @@ DO JLEN=1,KLEN ! loop over obs columns
          ENDIF
    ENDDO ! loop over elevations
 ENDDO ! loop over obs columns
+IF (LHOOK) CALL DR_HOOK('INV_REFL1DSTAT',1,ZHOOK_HANDLE)
+
 END SUBROUTINE INV_REFL1DSTAT

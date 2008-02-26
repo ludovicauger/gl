@@ -1,0 +1,27 @@
+---------------------
+Output to stdout was:
+---------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stdout log level set to: DEBUG
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] In Init_Logging(): Stderr log level set to: NOOP
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [D] This is a test debugging log message
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] This is a test informational log message
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] This is a test progress log message
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] This is a test warning log message
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This is a test error log message
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This triggers an error log message ERROR in logmsg(): msg_type [Q] is not one of the allowed types [DIPWE], this is a programming error ...
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This also triggers an error
+ due to the newline ERROR in logmsg(): msg_text contains one or more carriage-return or newline characters, this is not allowed !!!
+ FatalError =   F
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [E] This test signals a fatal error
+ FatalError =   T
+ a fatal error occurred, but don't call the abort statement
+ for now, because the result is not portable: 
+ some compilers print STOP, while others dont
+ and some compilers (pgf90) seem to have exit status 0
+ while others have exit status 1 (which I would have expected)
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

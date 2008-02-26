@@ -23,7 +23,7 @@ CC=sxcc -traceback
 CCFLAGS=\
 -woff=177:236:550 -O -D$(ARCH) \
 -DNEC -DSTATIC_LINKING -DODBCS=0 \
--UHAS_MOTIF \
+-UHAS_XMOTIF \
 -Chopt -pvctl,fullmsg,vwork=stack,nodep \
 -DDBXDEBUGGER=/bin/dbx
 

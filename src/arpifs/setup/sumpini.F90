@@ -183,6 +183,7 @@ mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
 limp=.false.
 nconf=1
+!nconf=302
 nprintlev=0
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
@@ -250,15 +251,27 @@ if(nprtrw > 0) then
    & 'sumpini: inconsistency between nprtrw, nprtrv, and nproc')  
 else
   if(LOPT_SCALAR) then
-    isqr=int(sqrt(real(nproc,JPRB)))
-    do ja=isqr,nproc
-      ib=nproc/ja
-      if (ja*ib == nproc) then
-        nprtrw=max(ja,ib)
-        nprtrv=min(ja,ib)
-        exit
+    nprtrv=4
+    nprtrw=nproc/nprtrv
+    if( nprtrv*nprtrw /= nproc )then
+      nprtrv=3
+      nprtrw=nproc/nprtrv
+      if( nprtrv*nprtrw /= nproc )then
+        nprtrv=5
+        nprtrw=nproc/nprtrv
+        if( nprtrv*nprtrw /= nproc )then
+          isqr=int(sqrt(real(nproc,JPRB)))
+          do ja=isqr,nproc
+            ib=nproc/ja
+            if (ja*ib == nproc) then
+              nprtrw=max(ja,ib)
+              nprtrv=min(ja,ib)
+              exit
+            endif
+          enddo
+        endif
       endif
-    enddo
+    endif
   else
 !   default choice for vector based hardware
     nprtrw=nproc

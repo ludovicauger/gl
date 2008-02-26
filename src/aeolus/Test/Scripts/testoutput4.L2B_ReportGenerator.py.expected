@@ -1,0 +1,10 @@
+Current settings for the ReportGenerator:
+ProductDir                =  ./
+LogFile                   =  testlog.log
+ListDir                   =  ./
+ProductListFileName       =  ./TestReportGenerator.LIST
+ProductReportFileName     =  ./AE_OPER_ALD_REP_2B_xxxxxxxxTxxxxxx_00000001_0001.EEF
+ProductReportFileBaseName =  AE_OPER_ALD_REP_2B_xxxxxxxxTxxxxxx_00000001_0001
+parsed:    17 lines
+discarded: 54 lines
+done

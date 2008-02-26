@@ -47,6 +47,7 @@ SUBROUTINE RTTOV_EC &
 !        01/12/2002  Keep compatibility with RTTOV8 (P Brunel)
 !        12/05/2004  Allocate arrays automatically - for perfomance (J Hague)
 !        17/05/2006  Fix bug in polarisation indexing (N Bormann)
+!        16/11/2006  Output surface emissivity (S Kobayashi)
 !        17/05/2006  Fix bug in polarisation indexing (N Bormann)
 !        25/08/2006  Extract test/loop for target assigment for NEC (E Sevault)
 !
@@ -399,6 +400,8 @@ SUBROUTINE RTTOV_EC &
         End Do
      End Do
   Endif
+
+  pemis(:)=emissivity(:)
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_EC',1,ZHOOK_HANDLE)
 

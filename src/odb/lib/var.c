@@ -160,13 +160,13 @@ ODB_add_var(const char *dbname,
       TracE.mode = -1;
       if (p->viewname) {
 	snprintf(TracE.msg, TracE.msglen,
-		"Added '%s', value=%.15g, db=%s, [%s], it=%d : hash#%d",
+		"Added '%s', value=%.14g, db=%s, [%s], it=%d : hash#%d",
 		p->symbol, p->value,
 		p->dbname, p->viewname, it, index);
       }
       else {
 	snprintf(TracE.msg, TracE.msglen,
-		"Added '%s', value=%.15g, db=%s, it=%d : hash#%d",
+		"Added '%s', value=%.14g, db=%s, it=%d : hash#%d",
 		p->symbol, p->value,
 		p->dbname, it, index);
       }
@@ -224,14 +224,14 @@ ODB_alter_var(const char   *dbname,
 	if (do_trace) {
 	  if (p->viewname) {
 	    snprintf(TracE.msg, TracE.msglen,
-		    "'%s', db=%s, (old,new)=(%.15g,%.15g) [%s] it=%d : hash#%d",
+		    "'%s', db=%s, (old,new)=(%.14g,%.14g) [%s] it=%d : hash#%d",
 		    p->symbol, p->dbname, 
 		    p->value, *newvalue,
 		    p->viewname, it, index);
 	  }
 	  else {
 	    snprintf(TracE.msg, TracE.msglen,
-		    "'%s', db=%s, (old,new)=(%.15g,%.15g) it=%d : hash#%d",
+		    "'%s', db=%s, (old,new)=(%.14g,%.14g) it=%d : hash#%d",
 		    p->symbol, p->dbname, 
 		    p->value, *newvalue,
 		    it, index);
@@ -408,7 +408,7 @@ codb_print_vars_(const int *enforce,
 	if (p->symbol) entries++;
 	while (p && p->symbol) {
 	  fprintf(stderr,
-		  "hash#%d [hit#%d] : db='%s', symbol='%s', view='%s', it=%d : value=%.15g (at 0x%x)\n",
+		  "hash#%d [hit#%d] : db='%s', symbol='%s', view='%s', it=%d : value=%.14g (at 0x%x)\n",
 		  j,k,
 		  p->dbname ? p->dbname : NIL, 
 		  p->symbol ? p->symbol : NIL, 

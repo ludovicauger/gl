@@ -181,6 +181,9 @@ elseif(subtype == 57) then
 elseif(subtype == 250) then
   kel=20000
   subsets_to_pack=1
+elseif(subtype == 240) then
+  kel=16384
+  subsets_to_pack=250
 else
   kel=720
   subsets_to_pack=250
@@ -239,12 +242,12 @@ do jhdr=1,nrows_hdr
     ENDIF
 
     if(subtype == 206 ) then
-      kel=kelem
-      if(ksup(6) > 1) then
-        kel=kvals/ksup(6)
-        if(kel > kelem) kel=kelem
-      ENDIF
-    ENDIF
+       kel=kelem
+       if(ksup(6) > 1) then
+          kel=kvals/ksup(6)
+          if(kel > kelem) kel=kelem
+       ENDIF
+    END IF
 
     ierr=0
 !         kpmiss=0   ! paks value as missing value

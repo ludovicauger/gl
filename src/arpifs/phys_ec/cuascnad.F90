@@ -7,16 +7,16 @@ SUBROUTINE CUASCNAD &
  & PGEO5,    PGEOH5,   PAP5,     PAPH5,&
  & PTENQ5,   PVERVEL5, pwubase5, KLWMIN,&
  & LDLAND,   LDCUM,    KTYPE,    KLAB,&
- & PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
+ & PTU5,     PQU5,     PLU5,&
  & PMFU5,    PMFUB5,   PENTR5,   PLGLAC5,&
  & PMFUS5,   PMFUQ5,   PMFUL5,   PLUDE5,   PDMFUP5,&
- & PDMFEN5,  PMFUDE_RATE5,&
+ & PDMFEN5,  PMFUDE_RATE5,       PKINEU5,  PWMEAN5,&
  & KCBOT,    KCTOP,    KCTOP0,   KDPL,&
  & PTENH,    PQENH,    PUEN,     PVEN,&
  & PTEN,     PQEN,     PQSEN,&
  & PGEO,     PGEOH,    PAP,      PAPH,&
  & PTENQ,    PVERVEL,  pwubase,&
- & PTU,      PQU,      PLU,      PUU,      PVU,&
+ & PTU,      PQU,      PLU,&
  & PMFU,     PMFUB,    PENTR,    PLGLAC,&
  & PMFUS,    PMFUQ,    PMFUL,    PLUDE,    PDMFUP )  
 
@@ -115,14 +115,10 @@ SUBROUTINE CUASCNAD &
 !    *PTU5*         TEMPERATURE IN UPDRAFTS                    (Trajectory) 
 !    *PQU5*         SPEC. HUMIDITY IN UPDRAFTS                 (Trajectory) 
 !    *PLU5*         LIQUID WATER CONTENT IN UPDRAFTS           (Trajectory) 
-!    *PUU5*         U-VELOCITY IN UPDRAFTS                     (Trajectory) 
-!    *PVU5*         V-VELOCITY IN UPDRAFTS                     (Trajectory) 
 
 !    *PTU*          TEMPERATURE IN UPDRAFTS                        K
 !    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                   KG/KG
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS             KG/KG
-!    *PUU*          U-VELOCITY IN UPDRAFTS                        M/S
-!    *PVU*          V-VELOCITY IN UPDRAFTS                        M/S
 
 !    OUTPUT PARAMETERS (INTEGER):
 
@@ -142,6 +138,7 @@ SUBROUTINE CUASCNAD &
 !    *PLGLAC5*      FROZEN CLOUD WATER CONTENT                 (Trajectory)
 !    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS     (Trajectory)
 !    *PMFUDE_RATE5* UPDRAFT DETRAINMENT RATE                   (Trajectory)
+!    *PWMEAN5*      MEAN UPDRAFT VELOCITY                      (Trajectory)
 
 !    *PMFU*         MASSFLUX IN UPDRAFTS                         KG/(M2*S)
 !    *PMFUB*        MASSFLUX IN UPDRAFTS AT CLOUD BASE           KG/(M2*S)
@@ -185,8 +182,8 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RALFDCP  ,RTWAT    ,RTBER    ,&
  & RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
-USE YOECUMF  , ONLY : RMFCMIN  ,RPRCON   ,LMFDUDV  ,RMFCFL   ,RMFLIC   ,RMFLIA
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOECUMF  , ONLY : ENTRORG  ,RMFCMIN  ,RPRCON   ,RMFCFL   ,RMFLIC   ,RMFLIA
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 USE YOECLDP  , ONLY : RLMIN
 
 IMPLICIT NONE
@@ -220,8 +217,6 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KLAB(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PLU5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUU5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PMFUB5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTR5(KLON) 
@@ -233,6 +228,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLUDE5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFUP5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFEN5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUDE_RATE5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKINEU5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWMEAN5(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCBOT(KLON) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KCTOP(KLON) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KCTOP0(KLON) 
@@ -254,8 +251,6 @@ REAL(KIND=JPRB)                  :: PWUBASE(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFUB(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PENTR(KLON) ! Argument NOT used
@@ -266,13 +261,12 @@ REAL(KIND=JPRB)                  :: PMFUL(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PLUDE(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PDMFUP(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB) ::     ZDMFEN5(KLON),          ZDMFDE5(KLON),&
- & ZMFUU5(KLON),           ZMFUV5(KLON),&
  & ZPBASE5(KLON),          ZQOLD5(KLON),&
- & ZLRAIN5(KLON,KLEV),     ZKINE5(KLON,KLEV),&
+ & ZLRAIN5(KLON,KLEV),&
  & ZBUO5(KLON,KLEV),       ZLUOLD5(KLON),&
  & ZPRECIP5(KLON)  
-REAL(KIND=JPRB) ::     ZDLAND5(KLON)
-REAL(KIND=JPRB) ::     ZPH5(KLON)
+REAL(KIND=JPRB) ::     ZDLAND5(KLON), ZDPMEAN5(KLON)
+REAL(KIND=JPRB) ::     ZOENTR5(KLON), ZPH5(KLON)
 
 LOGICAL ::  LLFLAG(KLON), LLFLAGUV(KLON), LLO1(KLON), LLO3, LLO4
 INTEGER(KIND=JPIM) :: JLL, JLM, JLX(KLON)
@@ -283,13 +277,13 @@ REAL(KIND=JPRB) :: Z_CLCRIT, Z_CLDMAX, Z_CPRC2, Z_CWDRAG, Z_CWIFRAC, &
  & Z10S5, Z2S5, Z3S5, Z4S5, Z6S5, Z7S5, &
  & Z8S5, Z9S5, ZALFAW5, ZBC5, ZBE5, ZBUOC5, &
  & ZC5, ZCBF5, ZCONS2, ZD5, ZDFI5, ZDKBUO5, &
- & ZDKEN5, ZDMFDU5, ZDMFEU5, ZDNOPRC5, ZDPHI5, &
+ & ZDKEN5, ZDNOPRC5, ZDPHI5, &
  & ZDT5, ZFAC5, ZFACBUO, ZINT5, ZKEDKE5, ZLCRIT5, &
  & ZLEEN5, ZLNEW5, ZMFMAX5, ZMFTEST5, ZMFULK5, &
  & ZMFUN5, ZMFUQK5, ZMFUSK5, ZOEALFA5, ZOEALFAP5, &
  & ZPRCDGW, ZPRCON5, ZQEEN5, ZQUDE5, ZRNEW5, &
  & ZROLD5, ZSCDE5, ZSEEN5, ZTGLACE, ZVI5, ZVV5, &
- & ZVW5, ZWU5, ZZ5, ZZCO5  
+ & ZVW5, ZWU5, ZZCO5  
 REAL(KIND=JPRB) ::  ZCHANGE5,ZXS5,ZXE5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -322,8 +316,6 @@ Z_CWDRAG=(3._JPRB/8._JPRB)*0.506_JPRB/0.2_JPRB/RG
 
 LLO3=.FALSE.
 DO JL=KIDIA,KFDIA
-  ZMFUU5(JL)=0.0_JPRB
-  ZMFUV5(JL)=0.0_JPRB
   ZLUOLD5(JL)=0.0_JPRB
   IF(.NOT.LDCUM(JL)) THEN
     KCBOT(JL)=-1
@@ -331,6 +323,9 @@ DO JL=KIDIA,KFDIA
     PQU5(JL,KLEV)=0.0_JPRB
     KTYPE(JL)=0
   ENDIF
+  ZOENTR5(JL)=0.0_JPRB
+  PWMEAN5(JL)=0.0_JPRB
+  ZDPMEAN5(JL)=0.0_JPRB
 ENDDO
 
 ! initalize various quantities
@@ -341,7 +336,7 @@ DO JK=1,KLEV
   DO JL=KIDIA,KFDIA
     IF (JK /= KCBOT(JL)) THEN 
       PLU5(JL,JK)=0.0_JPRB
-      ZKINE5(JL,JK)=0.0_JPRB
+      PKINEU5(JL,JK)=0.0_JPRB
     ENDIF
     PMFU5(JL,JK)=0.0_JPRB
     PMFUS5(JL,JK)=0.0_JPRB
@@ -392,18 +387,11 @@ DO JL=KIDIA,KFDIA
   KCTOP(JL)=kcbot(jl)
   IF(LDCUM(JL)) THEN
     IKB=KCBOT(JL)
-    ZKINE5(JL,ikb)=0.5*PWUBASE5(JL)**2
+    PKINEU5(JL,ikb)=0.5*PWUBASE5(JL)**2
     PMFU5(JL,IKB)=PMFUB5(JL)
     PMFUS5(JL,IKB)=PMFUB5(JL)*(RCPD*PTU5(JL,IKB)+PGEOH5(JL,IKB))
     PMFUQ5(JL,IKB)=PMFUB5(JL)*PQU5(JL,IKB)
     PMFUL5(JL,IKB)=PMFUB5(JL)*PLU5(JL,IKB)
-    IF(LMFDUDV) THEN
-    ! IKB=KLEV
-    ! ikb=kcbot(jl)
-      ikb=kdpl(jl)
-      ZMFUU5(JL)=PMFUB5(JL)*PUU5(JL,ikb)
-      ZMFUV5(JL)=PMFUB5(JL)*PVU5(JL,ikb)
-    ENDIF
   ENDIF
 ENDDO
 
@@ -428,8 +416,8 @@ DO JK=KLEV-1,3,-1
    & PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
    & PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,&
    & KCBOT,    PMFU5,    PMFUB5,   PENTR5,   ZLRAIN5,&
-   & PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
-   & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,  ZMFUU5,   ZMFUV5)  
+   & PTU5,     PQU5,     PLU5,&
+   & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5 )  
 
   IS=0
   JLM=0
@@ -442,6 +430,8 @@ DO JK=KLEV-1,3,-1
     IF((LDCUM(JL).AND.KLAB(JL,JK+1) == 2).OR.&
        & (KTYPE(JL) == 3 .and. KLAB(JL,JK+1) == 1)) THEN  
       LLFLAG(JL)=.TRUE.
+      JLM=JLM+1
+      JLX(JLM)=JL
     ENDIF
     IF(KLAB(JL,JK+1) > 0) THEN
       LLFLAGUV(JL)=.TRUE.
@@ -456,8 +446,6 @@ DO JK=KLEV-1,3,-1
         PMFU5(JL,JK+1)=PMFU5(JL,JK+1)*ZFAC5
         PMFUS5(JL,JK+1)=PMFUS5(JL,JK+1)*ZFAC5
         PMFUQ5(JL,JK+1)=PMFUQ5(JL,JK+1)*ZFAC5
-        ZMFUU5(JL)=ZMFUU5(JL)*ZFAC5
-        ZMFUV5(JL)=ZMFUV5(JL)*ZFAC5
         PMFUB5(JL)=ZMFMAX5
       ENDIF
     ENDIF
@@ -473,7 +461,7 @@ DO JK=KLEV-1,3,-1
    & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
    & IK,       KLWMIN,   KTYPE,    KCBOT,    KCTOP0,&
    & LDCUM,    LLO3,&
-   & PTENH5,   PQENH5,   PTENQ5,   PAPH5,    PAP5,&
+   & PTENH5,   PQENH5,   PQSEN5,   PAPH5,    PGEOH5,&
    & PMFU5,    PENTR5,&
    & ZPBASE5,  ZDMFEN5,  ZDMFDE5 )  
 
@@ -492,10 +480,19 @@ DO JK=KLEV-1,3,-1
         IF (ZDMFDE5(JL) > 0.75_JPRB*PMFU5(JL,JK+1)) THEN
           ZDMFDE5(JL) = 0.75_JPRB*PMFU5(JL,JK+1)
         ENDIF
+        IF(JK==KCBOT(JL)-1) THEN
+          ZOENTR5(JL)=-ENTRORG*(MIN(1.0_JPRB,PQEN5(JL,JK)/PQSEN5(JL,JK))-1.0_JPRB)*&
+          &(PGEOH5(JL,JK)-PGEOH5(JL,JK+1))
+          ZOENTR5(JL)=MIN(0.4_JPRB,ZOENTR5(JL))*PMFU5(JL,JK+1)
+        ENDIF
         IF(JK < KCBOT(JL)) THEN
           ZMFMAX5=(PAPH5(JL,JK)-PAPH5(JL,JK-1))*ZCONS2*RMFLIC+RMFLIA
           if(ktype(jl)==2.and.llo4) ZMFMAX5=ZMFMAX5*3._JPRB
           ZXS5=MAX(PMFU5(JL,JK+1)-ZMFMAX5,0.0_JPRB)
+          IF(KTYPE(JL)>=2)ZOENTR5(JL)=0.0_JPRB
+          ZDMFEN5(JL)=ZDMFEN5(JL)+ZOENTR5(JL)
+          PWMEAN5(JL)=PWMEAN5(JL)+PKINEU5(JL,JK+1)*(PAP5(JL,JK+1)-PAP5(JL,JK))
+          ZDPMEAN5(JL)=ZDPMEAN5(JL)+PAP5(JL,JK+1)-PAP5(JL,JK)
           ZMFTEST5=PMFU5(JL,JK+1)+ZDMFEN5(JL)-ZDMFDE5(JL)
           ZCHANGE5=MAX(ZMFTEST5-ZMFMAX5,0.0_JPRB)
           ZXE5=MAX(ZCHANGE5-ZXS5,0.0_JPRB)
@@ -574,8 +571,8 @@ DO JK=KLEV-1,3,-1
       DO JLL=1,JLM
         JL=JLX(JLL)
         IF(PQU5(JL,JK) /= ZQOLD5(JL)) THEN
-          ZOEALFA5  = 0.5_JPRB*(TANH(RLPAL1*(PTU5(JL,JK  )-RLPTRC))+1.0_JPRB)
-          ZOEALFAP5 = 0.5_JPRB*(TANH(RLPAL1*(PTU5(JL,JK+1)-RLPTRC))+1.0_JPRB)
+          ZOEALFA5  = 0.545_JPRB*(TANH(0.17_JPRB*(PTU5(JL,JK  )-RLPTRC))+1.0_JPRB)
+          ZOEALFAP5 = 0.545_JPRB*(TANH(0.17_JPRB*(PTU5(JL,JK+1)-RLPTRC))+1.0_JPRB)
           PLGLAC5(JL,JK)=PLU5(JL,JK)*((1.0_JPRB-ZOEALFA5)-(1.0_JPRB-ZOEALFAP5))
           PTU5(JL,JK)=PTU5(JL,JK)+RALFDCP*PLGLAC5(JL,JK)
         ENDIF
@@ -610,7 +607,7 @@ DO JK=KLEV-1,3,-1
           IF(ZBUO5(JL,JK) > -0.5_JPRB) THEN
             LDCUM(JL)=.TRUE.
             KCTOP(JL)=JK
-            ZKINE5(JL,JK)=0.5_JPRB
+            PKINEU5(JL,JK)=0.5_JPRB
           ELSE
             KLAB(JL,JK)=0
             PMFU5(JL,JK)=0.0_JPRB
@@ -657,16 +654,16 @@ DO JK=KLEV-1,3,-1
               ZDKEN5 = 1.0_JPRB
             ENDIF
           ENDIF           
-          ZKINE5(JL,JK)=(ZKINE5(JL,JK+1)*(1-ZDKEN5)+ZDKBUO5)/(1+ZDKEN5)
+          PKINEU5(JL,JK)=(PKINEU5(JL,JK+1)*(1-ZDKEN5)+ZDKBUO5)/(1+ZDKEN5)
           IF(ZBUO5(JL,JK) < 0.0_JPRB.AND.KLAB(JL,JK+1) == 2) THEN
-!jfm               ZKEDKE5=ZKINE5(JL,JK)/MAX(1.E-10,ZKINE5(JL,JK+1))
+!jfm               ZKEDKE5=PKINEU5(JL,JK)/MAX(1.E-10,PKINEU5(JL,JK+1))
 !jfm               ZKEDKE5=MAX(0.,MIN(1.,ZKEDKE5))
-            IF (ZKINE5(JL,JK+1) < 1.E-10_JPRB) THEN
+            IF (PKINEU5(JL,JK+1) < 1.E-10_JPRB) THEN
               Z4S5 = 1.E-10_JPRB
             ELSE
-              Z4S5 = ZKINE5(JL,JK+1)
+              Z4S5 = PKINEU5(JL,JK+1)
             ENDIF
-            ZKEDKE5= ZKINE5(JL,JK)/Z4S5
+            ZKEDKE5= PKINEU5(JL,JK)/Z4S5
             IF (ZKEDKE5 > 1.0_JPRB) THEN
               ZKEDKE5 = 1.0_JPRB
             ELSEIF (ZKEDKE5 < 0.0_JPRB) THEN
@@ -681,19 +678,28 @@ DO JK=KLEV-1,3,-1
             PMFU5(JL,JK)=PMFU5(JL,JK+1)+ZDMFEN5(JL)-ZDMFDE5(JL)
           ENDIF
 
+          IF(ZBUO5(JL,JK) > -0.2_JPRB.AND.KLAB(JL,JK+1) == 2) THEN
+            IKB=KCBOT(JL)
+            ZOENTR5(JL)=-ENTRORG*(MIN(1.0_JPRB,PQEN5(JL,JK-1)/PQSEN5(JL,JK-1))-1.0_JPRB)*&
+               &(PGEOH5(JL,JK-1)-PGEOH5(JL,JK))*MIN(1.0_JPRB,PQSEN5(JL,JK)/PQSEN5(JL,IKB))**3
+            ZOENTR5(JL)=MIN(0.4_JPRB,ZOENTR5(JL))*PMFU5(JL,JK)
+          ELSE
+            ZOENTR5(JL)=0.0_JPRB
+          ENDIF
+
            ! Erase values if below departure level
           IF ( JK > KDPL(JL) ) THEN
             PMFU5(JL,JK)=PMFU5(JL,JK+1)
-            ZKINE5(JL,JK)=0.5_JPRB
+            PKINEU5(JL,JK)=0.5_JPRB
           ENDIF
 
-          IF(ZKINE5(JL,JK) > 0.0_JPRB.AND.PMFU5(JL,JK) > 0.0_JPRB) THEN
+          IF(PKINEU5(JL,JK) > 0.0_JPRB.AND.PMFU5(JL,JK) > 0.0_JPRB) THEN
             KCTOP(JL)=JK
             LLO1(JL)=.TRUE.
           ELSE
             KLAB(JL,JK)=0
             PMFU5(JL,JK)=0.0_JPRB
-            ZKINE5(JL,JK)=0.0_JPRB
+            PKINEU5(JL,JK)=0.0_JPRB
             ZDMFDE5(JL)=PMFU5(JL,JK+1)
             PLUDE5(JL,JK)=PLU5(JL,JK+1)*ZDMFDE5(JL)
           ENDIF
@@ -709,7 +715,7 @@ DO JK=KLEV-1,3,-1
       ELSEIF(KTYPE(JL)==2.AND.PQU5(JL,JK) == ZQOLD5(JL)) THEN
         KLAB(JL,JK)=0
         PMFU5(JL,JK)=0.0_JPRB
-        ZKINE5(JL,JK)=0.0_JPRB
+        PKINEU5(JL,JK)=0.0_JPRB
         ZDMFDE5(JL)=PMFU5(JL,JK+1)
         PLUDE5(JL,JK)=PLU5(JL,JK+1)*ZDMFDE5(JL)
         PMFUDE_RATE5(JL,JK)=ZDMFDE5(JL)
@@ -722,23 +728,24 @@ DO JK=KLEV-1,3,-1
 
     DO JL=KIDIA,KFDIA
       IF(LLO1(JL)) THEN
-        IF(LDLAND(JL)) THEN
-          ZDNOPRC5=ZDLAND5(JL)
-        ELSE
-          ZDNOPRC5=1.5E4_JPRB
-        ENDIF
+      ! IF(LDLAND(JL)) THEN
+      !   ZDNOPRC5=ZDLAND5(JL)
+      ! ELSE
+      !   ZDNOPRC5=1.5E4_JPRB
+      ! ENDIF
         ZDNOPRC5=0.0_JPRB
-        IF(ZPBASE5(JL)-PAPH5(JL,JK) > ZDNOPRC5 .AND. PLU5(JL,JK) > 1.E-10_JPRB) THEN
-!jfm            ZWU5=MIN(10.,SQRT(2.*MAX(0.1,ZKINE5(JL,JK+1))))
-          IF (ZKINE5(JL,JK+1) < 0.1_JPRB) THEN
+      ! IF(ZPBASE5(JL)-PAPH5(JL,JK) > ZDNOPRC5 .AND. PLU5(JL,JK) > 1.E-10_JPRB) THEN
+        if(plu5(jl,jk) > 3.e-4_jprb) then
+!jfm            ZWU5=MIN(15.,SQRT(2.*MAX(0.1,PKINEU5(JL,JK+1))))
+          IF (PKINEU5(JL,JK+1) < 0.1_JPRB) THEN
             Z6S5 = SQRT(2.0_JPRB*0.1_JPRB)
           ELSE
-            Z6S5 = SQRT(2.0_JPRB*ZKINE5(JL,JK+1))
+            Z6S5 = SQRT(2.0_JPRB*PKINEU5(JL,JK+1))
           ENDIF
-          IF (Z6S5 < 10._JPRB) THEN
+          IF (Z6S5 < 15._JPRB) THEN
             ZWU5 = Z6S5
           ELSE
-            ZWU5 = 10._JPRB
+            ZWU5 = 15._JPRB
           ENDIF
           ZPRCON5=ZPRCDGW/(0.75_JPRB*ZWU5)
 
@@ -799,18 +806,18 @@ DO JK=KLEV-1,3,-1
           IF(ZLRAIN5(JL,JK) > 0.0_JPRB) THEN
             ZVW5=21.18_JPRB*ZLRAIN5(JL,JK)**0.2_JPRB
             ZVI5=Z_CWIFRAC*ZVW5
-            ZALFAW5=0.5_JPRB*(TANH(RLPAL1*(PTU5(JL,JK)-RLPTRC))+1.0_JPRB)
+            ZALFAW5=0.545_JPRB*(TANH(0.17_JPRB*(PTU5(JL,JK)-RLPTRC))+1.0_JPRB)
             ZVV5=ZALFAW5*ZVW5+(1.0_JPRB-ZALFAW5)*ZVI5
             ZROLD5=ZLRAIN5(JL,JK)-ZPRECIP5(JL)
             ZC5=ZPRECIP5(JL)
-!jfm            ZWU5=MIN(10.,SQRT(2.*MAX(0.1,ZKINE5(JL,JK))))
-            IF (ZKINE5(JL,JK) < 0.1_JPRB) THEN
+!jfm            ZWU5=MIN(15.,SQRT(2.*MAX(0.1,PKINEU5(JL,JK))))
+            IF (PKINEU5(JL,JK) < 0.1_JPRB) THEN
               Z9S5 = SQRT(2.0_JPRB*0.1_JPRB)
             ELSE
-              Z9S5 = SQRT(2.0_JPRB*ZKINE5(JL,JK))
+              Z9S5 = SQRT(2.0_JPRB*PKINEU5(JL,JK))
             ENDIF
-            IF (Z9S5 > 10._JPRB) THEN
-              ZWU5 = 10._JPRB
+            IF (Z9S5 > 15._JPRB) THEN
+              ZWU5 = 15._JPRB
             ELSE
               ZWU5 = Z9S5
             ENDIF
@@ -844,14 +851,14 @@ DO JK=KLEV-1,3,-1
             ZVV5=ZALFAW5*ZVW5+(1.0_JPRB-ZALFAW5)*ZVI5
             ZROLD5=ZLRAIN5(JL,JK)-ZPRECIP5(JL)
             ZC5=ZPRECIP5(JL)
-!jfm            ZWU5=MIN(10.,SQRT(2.*MAX(0.1,ZKINE5(JL,JK))))
-            IF (ZKINE5(JL,JK) < 0.1_JPRB) THEN
+!jfm            ZWU5=MIN(15.,SQRT(2.*MAX(0.1,PKINEU5(JL,JK))))
+            IF (PKINEU5(JL,JK) < 0.1_JPRB) THEN
               Z9S5 = SQRT(2.0_JPRB*0.1_JPRB)
             ELSE
-              Z9S5 = SQRT(2.0_JPRB*ZKINE5(JL,JK))
+              Z9S5 = SQRT(2.0_JPRB*PKINEU5(JL,JK))
             ENDIF
-            IF (Z9S5 > 10._JPRB) THEN
-              ZWU5 = 10._JPRB
+            IF (Z9S5 > 15._JPRB) THEN
+              ZWU5 = 15._JPRB
             ELSE
               ZWU5 = Z9S5
             ENDIF
@@ -882,40 +889,6 @@ DO JK=KLEV-1,3,-1
       PMFUS5(JL,JK)=(RCPD*PTU5(JL,JK)+PGEOH5(JL,JK))*PMFU5(JL,JK)
       PMFUQ5(JL,JK)=PQU5(JL,JK)*PMFU5(JL,JK)
     ENDDO
-    IF(LMFDUDV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LLFLAGUV(JL)) THEN
-          IF(KTYPE(JL) == 1.OR.KTYPE(JL) == 3) THEN
-            IF(ZDMFEN5(JL) == 0.0_JPRB) THEN
-              ZZ5=3._JPRB
-            ELSE
-              ZZ5=2.0_JPRB
-            ENDIF
-          ELSE
-            IF(ZDMFEN5(JL) == 0.0_JPRB) THEN
-              ZZ5=1.0_JPRB
-            ELSE
-              ZZ5=0.0_JPRB
-            ENDIF
-          ENDIF
-          ZDMFEU5=ZDMFEN5(JL)+ZZ5*ZDMFDE5(JL)
-          ZDMFDU5=ZDMFDE5(JL)+ZZ5*ZDMFDE5(JL)
-          ZMFUU5(JL)=ZMFUU5(JL)+ZDMFEU5*PUEN5(JL,JK)-ZDMFDU5*PUU5(JL,JK+1)
-          ZMFUV5(JL)=ZMFUV5(JL)+ZDMFEU5*PVEN5(JL,JK)-ZDMFDU5*PVU5(JL,JK+1)
-          IF(PMFU5(JL,JK) > 0.001_JPRB) THEN
-            PUU5(JL,JK)=ZMFUU5(JL)*(1.0_JPRB/PMFU5(JL,JK))
-            PVU5(JL,JK)=ZMFUV5(JL)*(1.0_JPRB/PMFU5(JL,JK))
-          ENDIF
-        ENDIF
-
-           ! Erase values if below departure level
-        IF ( JK > KDPL(JL) ) THEN
-          PUU5(JL,JK)=PUEN5(JL,JK-1)
-          PVU5(JL,JK)=PVEN5(JL,JK-1)
-        ENDIF
-
-      ENDDO
-    ENDIF
 
   ENDIF
 ENDDO
@@ -928,6 +901,10 @@ ENDDO
 DO JL=KIDIA,KFDIA
   IF(KCTOP(JL) == -1) LDCUM(JL)=.FALSE.
   KCBOT(JL)=MAX(KCBOT(JL),KCTOP(JL))
+  IF(LDCUM(JL)) THEN
+    PWMEAN5(JL)=MAX(1.E-2_JPRB,PWMEAN5(JL)/MAX(1.0_JPRB,ZDPMEAN5(JL)))
+    PWMEAN5(JL)=SQRT(2.0_JPRB*PWMEAN5(JL))
+  ENDIF
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('CUASCNAD',1,ZHOOK_HANDLE)

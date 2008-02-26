@@ -77,4 +77,20 @@ if [[ "$target" = "linux" && "$ODB_ARCH" = @(sun_linux*) ]] ; then
   target=solaris
 fi
 
+if [[ "$target" = "linux" && "$ODB_ARCH" = @(nectx*) ]] ; then
+#-- In essence: export ODB_ARCH=nectx and your target becomes "nectx" (NEC SX front-end)
+#   to be used by "odbf90" & "odbcc" scripts instead of "linux"
+#-- We could have checked presence of /SX -directory as well, but 
+#   then we would never have been able to run anything on NEC TX front-end as "linux"
+  target=nectx
+fi
+
+if [[ "$target" = "linux" && "$ODB_ARCH" = @(cray_amd|cray_xt*) ]] ; then
+#-- Check if Cray XT3/4 catamount
+  yod=$(whence yod 2>/dev/null || echo "")
+  if [[ "$yod" != "" && -x "$yod" ]] ; then
+    target=$(echo "$ODB_ARCH" | cut -c1-8)
+  fi
+fi
+
 echo "$target"

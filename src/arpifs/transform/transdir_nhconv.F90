@@ -1,7 +1,6 @@
 !OCL NOEVAL
 SUBROUTINE TRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 
-#ifdef DOC
 !* TRANSDIR_NHCONV - Conversion of NH variables (model to file and vice-versa)
 !                    Direct spectral transforms.
 
@@ -36,12 +35,11 @@ SUBROUTINE TRANSDIR_NHCONV(LDMODEL_TO_FILE,PSPD,PSVD,PSNHX)
 !   13-Oct-2005 K. Yessad  : B-level parallelisation.
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMDIM   , ONLY : NFLSUR   ,NFLEVG
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LNHX
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX
 
@@ -79,7 +77,7 @@ CALL REESPE(NFLSUR,NFLEVG,SPSVD,PSVD)
 
 ! * transform only if transformation
 !   from file to model (to initialize NHX variable)
-IF ( (NVDVAR == 4).AND.(.NOT.LGWADV).AND.(.NOT.LDMODEL_TO_FILE) ) THEN
+IF ( LNHX.AND.(.NOT.LDMODEL_TO_FILE) ) THEN
   ! "X" part of the total divergence
   CALL REESPE(NFLSUR,NFLEVG,SPNHX,PSNHX)
 ENDIF

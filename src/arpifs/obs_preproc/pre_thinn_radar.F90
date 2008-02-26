@@ -78,13 +78,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('PRE_THINN_RADAR',0,ZHOOK_HANDLE)
 WRITE(NULOUT,*) "====>> PRE_THINN_RADAR"
 
 !        0.       INITIALIZE
 !                 ----------
 !*
 !           1.1   LOCAL VARIABLES
-IF (LHOOK) CALL DR_HOOK('PRE_THINN_RADAR',0,ZHOOK_HANDLE)
 IF(KBOXNO /= 1 .AND. KBOXNO /= 2 ) THEN
   WRITE(NULERR,'(''BAD THINNING BOX NO. IN THINN_RADAR '',I10)') KBOXNO
   CALL ABOR1('PRE_THINN_RADAR: BAD THINNING MODE')

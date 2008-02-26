@@ -6,7 +6,7 @@ SUBROUTINE GPGRP( &
  & PRT,PRTL,PRTM,PRDELP,PREL,PREM,PRTGR, &
  & PLNPR,PLNPRL,PLNPRM,PALPH,PALPHPLL,PALPHPLM, &
  & PDELNHPRE,PLNNHPREFL,PLNNHPREFM, &
- & PRNHPPI,PQCHAL,PQCHAM, &
+ & PNHPPI,PRNHPPI,PQCHAL,PQCHAM, &
  & PHIHL,PHIHM,PHIFL,PHIFM, &
  & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM, &
  ! --- OUTPUT ----------------------------------------------------------------
@@ -23,7 +23,6 @@ USE YOMCST   , ONLY : RD
 USE YOMGEM   , ONLY : VRDETAH
 USE YOMCVER  , ONLY : LVERTFE
 
-#ifdef DOC
 !**** *GPGRP* - Computation of the pressure gradient force term used in the
 !               RHS of the horizontal wind equation in both NH and
 !               hydrostatic models.
@@ -93,6 +92,7 @@ USE YOMCVER  , ONLY : LVERTFE
 !           PDELNHPRE   : [Delta pre] on layers
 !           PLNNHPREFL  : zonal component of "[rssavnabla pre]/pre" on layers
 !           PLNNHPREFM  : merid component of "[rssavnabla pre]/pre" on layers
+!           PNHPPI      : (pre/prehyd) at full levels
 !           PRNHPPI     : (prehyd/pre) at full levels
 !           PQCHAL      : zonal comp of "grad (log(pre/prehyd))" at full levels
 !           PQCHAM      : merid comp of "grad (log(pre/prehyd))" at full levels
@@ -150,8 +150,8 @@ USE YOMCVER  , ONLY : LVERTFE
 !        00-12-18 C. Fischer : merge karim's ldvercor with ecmwf's lvertfe
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad         Dec-2004 Complete rewriting.
+!        J. Vovoda and K. Yessad (Oct 2007): VFE in NH model
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -178,6 +178,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPHPLM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELNHPRE(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFL(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNNHPREFM(KPROMNH,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAL(KPROMNH,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQCHAM(KPROMNH,KFLEV) 
@@ -205,6 +206,9 @@ REAL(KIND=JPRB) :: ZDPRESDPREHYD(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZLNPREFL(KPROMA,KFLEV),ZLNPREFM(KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZRNHPPI(KPROMA,KFLEV)
 
+REAL(KIND=JPRB) :: ZIN(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZDX(KPROMA,KFLEV)
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZVCRDMUSTSF, ZVCRDMUSTSFL, ZVCRDMUSTSFM
@@ -214,6 +218,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "verint.intfb.h"
+#include "verder.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -233,15 +238,40 @@ IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
 ! * SOME PRE-CALCULATIONS:
 
 IF (LNHDYN) THEN
-  ! * Calculation of "d pre / d prehyd" and "[rssavnabla pre]/pre" on layers:
+
+  ! * Calculation of "d pre / d prehyd" at full levels:
+  !   Calculation is done using:
+  !   d pre / d prehyd = pre/prehyd + d ((pre-prehyd)/prehyd)/ d (log(prehyd))
+  IF (LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZIN(JROF,JLEV)=PNHPPI(JROF,JLEV)-1.0_JPRB
+      ENDDO
+    ENDDO
+    CALL VERDER(KPROMA,KSTART,KPROF,KFLEV,ZIN,ZDX)
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZDPRESDPREHYD(JROF,JLEV)=PNHPPI(JROF,JLEV) &
+         & +ZDX(JROF,JLEV)/(PLNPR(JROF,JLEV)*VRDETAH(JLEV))
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JROF=KSTART,KPROF
+        ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PRDELP(JROF,JLEV)
+      ENDDO
+    ENDDO
+  ENDIF
+
+  ! * Calculation of "[rssavnabla pre]/pre" at full levels:
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      ZDPRESDPREHYD(JROF,JLEV)=PDELNHPRE(JROF,JLEV)*PRDELP(JROF,JLEV)
       ZLNPREFL(JROF,JLEV)=PLNNHPREFL(JROF,JLEV)
       ZLNPREFM(JROF,JLEV)=PLNNHPREFM(JROF,JLEV)
       ZRNHPPI(JROF,JLEV)=PRNHPPI(JROF,JLEV)
     ENDDO
   ENDDO
+
 ELSE
   ! * In this case:
   !   "d pre / d prehyd" is equal to 1.

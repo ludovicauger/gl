@@ -1158,7 +1158,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   ssmi(iobs,idx_ssmi%l_typesurf)     =vals(i_013202)
   ssmi(iobs,idx_ssmi%l_vertsign)     =vals(i_008003)
   ssmi(iobs,idx_ssmi%l_zenith)       =-nvind
-
+  ssmi(iobs,idx_ssmi%l_azimuth)      =-nvind
+  
 ENDDO   ! 1 to number of subsets
 
 

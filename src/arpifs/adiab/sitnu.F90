@@ -48,17 +48,22 @@ SUBROUTINE SITNU(KLEV,KLON,PD,PT,PSP,KNLON)
 !        Original : 87-10-15
 !        MPP group  95-10-01 Adapted for Message Passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                   value of LVERTFE in the SI NH linear model.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMCT0   , ONLY : LNHDYN
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RKAPPA
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
  & SITR     ,SIRPRN   ,SITLAF  
 USE YOMGEM   , ONLY : VRDETAH
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -68,21 +73,35 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP(KNLON) 
-REAL(KIND=JPRB) :: ZSDIV(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
 
+!     ------------------------------------------------------------------
+
+REAL(KIND=JPRB) :: ZSDIV(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
+LOGICAL :: LLVFE
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZREC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "verint.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SITNU',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    SUM DIVERGENCE AND COMPUTES TEMPERATURE.
 !              ----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SITNU',0,ZHOOK_HANDLE)
-IF(LVERTFE) THEN
+IF(LNHDYN.AND.LRNHC1) THEN
+  LLVFE=.FALSE.
+ELSE
+  LLVFE=LVERTFE
+ENDIF
+
+IF(LLVFE) THEN
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
@@ -117,7 +136,7 @@ ENDIF
 !              --------------------------
 
 DO JLON=1,KNLON
-  IF(LVERTFE) THEN
+  IF(LLVFE) THEN
     PSP(JLON)=ZOUT(JLON,NFLEVG)*SIRPRN
   ELSE
     PSP(JLON)=ZSDIV(JLON,NFLEVG)*SIRPRN

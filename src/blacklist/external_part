@@ -190,6 +190,11 @@ external nandat;       ! 25) = 'NANDAT'  ! analysis date
 external nantim;       ! 26) = 'NANTIM'  ! analysis time
 external soe;          ! 28) = 'SOE'     ! solar elevation
 external qr;           ! 29) = 'QR'      ! quality of retrieval
+external cp;           ! 30) = 'CP'      ! cloud top pressure  
+external pt;           ! 31) = 'PT'      ! product type
+external sonde_type;   ! 32) = 'SONDE_TYPE' ! sonde type
+external specific  ;   ! 33) = 'SPECIFIC' ! amsua=clwp sur mer
+external sea_ice   ;   ! 34) = 'SEA_ICE' ! sea-ice fraction
 
 
 ! External variables (SPECIAL, i.e. related to obs. body entry only)

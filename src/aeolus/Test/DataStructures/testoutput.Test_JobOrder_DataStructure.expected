@@ -1,0 +1,27 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing module joborder_datastructure:
+test_JobOrderData%Global_Configuration%Processor_Name      = [empty]
+test_JobOrderData%Global_Configuration%Version             = [empty]
+test_JobOrderData%Global_Configuration%Order_Type          = [empty]
+test_JobOrderData%Global_Configuration%Stdout_Log_Level    = [empty]
+test_JobOrderData%Global_Configuration%Stderr_Log_Level    = [empty]
+test_JobOrderData%Global_Configuration%Test                = [empty]
+test_JobOrderData%Global_Configuration%Breakpoint_Enable   = [empty]
+test_JobOrderData%Global_Configuration%Acquisition_Station = [empty]
+test_JobOrderData%Global_Configuration%Processing_Station  = [empty]
+test_JobOrderData%Global_Configuration%Sensing_Time_Start  = [empty]
+test_JobOrderData%Global_Configuration%Sensing_Time_Stop   = [empty]
+test_JobOrderData%Proc_Instructions(1)%Task_Name         = [empty]
+test_JobOrderData%Proc_Instructions(1)%Task_Version      = [empty]
+test_JobOrderData%Proc_Instructions(1)%Input(:) [seems not associated]
+test_JobOrderData%Proc_Instructions(1)%Outputs(:) [seems not associated]
+test_JobOrderData%Special_Settings%File_Name = [empty]
+ done
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

@@ -68,8 +68,10 @@ elif [[ "$test_arch" = linux ]] ; then
 elif [[ "$test_arch" = solaris ]] ; then
   I86PC_GCC=${I86PC_GCC:="-ldl -L/opt/sfw/lib/gcc-lib/i386-pc-solaris2.9/2.95.3 -lgcc"}
   dummylib="$dummylib -lmpi_serial -ldl ${I86PC_GCC}"
-elif [[ "$test_arch" = necsx ]] ; then
-  dummylib="$dummylib -lmpi_serial -lgen -lcpp"
+elif [[ "$test_arch" = @(nec*) ]] ; then
+  dummylib="$dummylib -lmpi_serial -lgen -lcpp -lpthread"
+elif [[ "$test_arch" = @(cray_amd|cray_xt*) ]] ; then
+  dummylib="$dummylib -ldl"
 else
   dummylib="$dummylib -lmpi_serial"
 fi

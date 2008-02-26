@@ -8,7 +8,7 @@
 READONLY;
 
 SET $tslot = -1;
-SET $sensor = -1;
+SET $ksensor_v = 0; // Must be initialized to zero
 
 CREATE VIEW pre_thinn_robhdr_2 AS
   SELECT seqno,                        // r/o; MUST BECOME FIRST
@@ -35,6 +35,6 @@ CREATE VIEW pre_thinn_robhdr_2 AS
     AND  (obstype = $satem)
     AND  ((codetype = $atovs)
      OR   (codetype = $atovs))
-    AND  ($sensor == -1 OR sensor == $sensor)
+    AND  (in_vector(sensor, $ksensor_v))
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

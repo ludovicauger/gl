@@ -172,14 +172,14 @@ ENDDO
 NSATOBGRP=ILEN
 
 WRITE(nulout,*) 'SUAMV: NSATOBGRP=',NSATOBGRP
-IF(NSATOBGRP >= 64)THEN
-  WRITE(nulout,'(A,I6,A,A)') &
-  & '***PROGRAMMING ERROR IN SUAMV: NSATOBGRP (=',NSATOBGRP,&
-  & ') exeeds what can be stored in 6 bit in obschar (ODB)!',&
-  & 'Reduce number of used Satob Groups to <= 64'
-  CALL ABORTDB('SURAD','NSATOBGRP > 64',NSATOBGRP)
-ENDIF
-
+!ss: The code below has not been true for ages ...
+!IF(NSATOBGRP >= 64)THEN
+!  WRITE(nulout,'(A,I6,A,A)') &
+!  & '***PROGRAMMING ERROR IN SUAMV: NSATOBGRP (=',NSATOBGRP,&
+!  & ') exceeds what can be stored in 6 bit in obschar (ODB)!',&
+!  & 'Reduce number of used Satob Groups to < 64'
+!  CALL ABORTDB('SURAD','NSATOBGRP >= 64',NSATOBGRP)
+!ENDIF
 
 ALLOCATE(SATOBGRP_TABLE(NSATOBGRP))
 ALLOCATE(JOT(NSATOB)%jost(NSATOBGRP))

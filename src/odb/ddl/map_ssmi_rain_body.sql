@@ -11,5 +11,5 @@ CREATE VIEW map_ssmi_rain_body AS
   FROM   hdr, body
   WHERE	 bufrtype = 12
     AND  subtype  = 127
-    AND  sensor   = 6
+    AND  (sensor = 6 OR sensor = 10 OR sensor = 9 OR sensor = 17)
 ;

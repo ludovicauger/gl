@@ -39,7 +39,7 @@ USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBCLWC, NGRBCIWC, NGRBCC, &
                     & NGRBGP2, NGRBGP3
 USE YOMCVER  , ONLY : LVSPLIP
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YL,YI,YA
-USE YOMDYNA  , ONLY : NVDVAR, LGWADV
+USE YOMDYNA  , ONLY : LNHX
 
 !**** *SUDIM2* - Setting up of the dimensioning of the model
 
@@ -242,6 +242,7 @@ USE YOMDYNA  , ONLY : NVDVAR, LGWADV
 !        Y.Tremolet    27-Jul-2004 Model error setup
 !        R.Engelen     20-Jul-2005 Add greenhouse gases
 !   20-Feb-2005 J. Vivoda     GWADV scheme for PC_FULL (d3,d4)
+!        M. Drusch     22-Jan-2007 introduce nconf 302
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! End Modifications
 !-------------------------------------------------------------------------------
@@ -280,7 +281,7 @@ ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
-IF(ANY(SPREAD(NCONF,1,14) == (/1,131,201,401,421,&
+IF(ANY(SPREAD(NCONF,1,15) == (/1,131,201,302,401,421,&
    & 501,521,601,701,801,901,903,940,951/))) THEN  
   IFD2DD=1
   IF(LRUBC) THEN
@@ -405,7 +406,7 @@ ENDIF
 !       Such a recommandation is valid for all configurations using
 !       an advection scheme, not only for configuration 1.
 IF(.NOT.LFPOS) THEN
-  IF ((NCONF == 1).AND.LLGRID.AND..NOT.LSLAG) THEN
+  IF ((NCONF == 1.OR.NCONF == 302).AND.LLGRID.AND..NOT.LSLAG) THEN
     WRITE(NULOUT,*) 'WARNING IN SUDIM2:SL SHOULD BE USED ON LINEAR GRID'
   ENDIF
 ENDIF
@@ -418,10 +419,8 @@ NFTHER=0
 IF(LSPT)  NFTHER=NFTHER+1
 IF(LNHDYN) THEN
   NFTHER=NFTHER+2
-! Add X term among NFTHER
-  IF(LNHDYN.AND.NVDVAR == 4 .AND. .NOT.LGWADV) THEN
-    NFTHER=NFTHER+1
-  ENDIF
+  ! Add X term among NFTHER
+  IF(LNHX) NFTHER=NFTHER+1
 ENDIF
 
 NF3D  =2*IWIND+NFTHER+YGFL%NUMSPFLDS

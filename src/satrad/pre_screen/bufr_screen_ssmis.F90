@@ -95,8 +95,8 @@
                  I_SUBSET = 0
 !        print * ,'  message packing ',I_MESSAGE ,KSUP (6)
                  DO IK = 1, KSUP (6)
-	        	    IOFF = (IK-1)*IEL
-		 	 
+                    IOFF = (IK-1)*IEL
+  
                     ISAT  = VALUES (IOFF+ 1)
                     ISENS = 10
                     IY   = VALUES (IOFF+ 3)
@@ -120,18 +120,20 @@
 !       print * ,ISAT,ISENS, IORB, IHOUR,  IFOV,   ISCAN,ZLAT , ZLON,   ZSURF,   ZRAIN 
 !* Check data validity                    
 
-
+! ZRAIN : Combination Flag for Rain or Solar Intrusions
+! ZRAIN = 1  :  either rain or solar intrusion or both
+! ZRAIN = 0  :  neither rain nor solar intrusion
 
                   IF (ZLAT  <=  90.0  .AND. ZLAT  >=  -90.0 .AND. &
                     &   ZLON  <= 180.0  .AND. ZLON  >= -180.0 .AND. &
                     &   ZRAIN                   == 0.         .AND. &
                     &   MOD (ISCAN,I_LINE_THIN) == 0          .AND. &
                     &   MOD (IFOV ,I_FOV_THIN ) == 0) THEN   
-		    
+    
                      IF( ZSURF  <  6.  )THEN
                         if(J_SUBSET .lt. 5 ) &
                           & write( 6,'(5i10,62f12.2)')J_SUBSET, isat,iday,ih,itime,iscan,ifov,zlat,zlon,zsurf,zrain
-		          
+          
                         DO IE = 1, IEL
                            ZVALUES (I_SUBSET*IEL+IE)=VALUES((IK-1)*IEL+IE)
                         ENDDO
@@ -149,8 +151,8 @@
                               &  KTDLEN, KTDLST, KDLEN, KDATA, IEL,&
                               &  KVALS, ZVALUES, CVALS, KBUFL, KBUFR, JERR) 
                    CALL PBWRITE (IOUNIT, KBUFR, KBUFL*4, IRET)
-		        ELSE
-		           J_SUBSET = J_SUBSET + 1
+                ELSE
+                   J_SUBSET = J_SUBSET + 1
                 ENDIF
              ELSE
                 WRITE (*,*) 'Error in BUS012: ', JERR

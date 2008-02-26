@@ -53,6 +53,7 @@ SUBROUTINE SULAP
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        R. El Khatib : 04-08-05 use YEMDIM instead of calling ellips
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!        0. Spaniel 15-Nov-2007: cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -100,9 +101,9 @@ IF (LHOOK) CALL DR_HOOK('SULAP',0,ZHOOK_HANDLE)
 !*       1.    Initialize Laplace space positioning.
 !              -------------------------------------
 
+IU = NULOUT
 ICONF=NCONF/100
 LLP = NPRINTLEV >= 1.OR. LALLOPR
-IU = NULOUT
 
 DO JM=0,NSMAX
   NLCM(JM)=NSMAX+1-JM
@@ -260,7 +261,7 @@ IF (.NOT.LELAM) THEN
     WRITE(UNIT=NULOUT,FMT='(14(1X,I6))')NASM0G
   ENDIF
 
-  IF (ICONF /= 0.AND.ICONF /= 2) THEN
+  IF (ICONF /= 0.AND.ICONF /= 2.AND.NCONF /= 302) THEN
     I=0
     DO JN=0,NSMAX
       DO JM=-JN,JN

@@ -1,5 +1,6 @@
 SUBROUTINE CUININ2 &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & LDRAIN,&
  & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
  & PVERVEL,  PGEO,     PAPH,     PAP,&
  & KLWMIN,   KLAB,&
@@ -82,6 +83,7 @@ SUBROUTINE CUININ2 &
 !          -------------
 !             92-09-21 : Update to Cy44      J.-J. MORCRETTE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        P. Lopez      11-Jan-2007 Added LDRAIN switch (1D-Var rain)
 
 !----------------------------------------------------------------------
 
@@ -99,6 +101,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDRAIN
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQEN(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN(KLON,KLEV) 
@@ -160,13 +163,13 @@ DO JK=2,KLEV
 !orig   IF(JK.GE.KLEV-1) GO TO 130
   IF(JK >= KLEV-1 .OR. JK < NJKT22) CYCLE
   IK=JK
-  if(lphylin)then
-    icall=0
+  IF(LPHYLIN .OR. LDRAIN) THEN
+    ICALL=0
     CALL CUADJTQS &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
      & IK,&
      & ZPH,      PTENH,    PQSENH,   LLFLAG,   ICALL)  
-  else
+  ELSE
     ICALL=3
     CALL CUADJTQ &
      & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&

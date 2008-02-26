@@ -1,0 +1,189 @@
+ starting test program
+ copying items to the FH datastructure
+ copying items to the MPH datastructure
+ copying items to the SPH datastructure
+ copying items to the Data datastructure
+==================================
+contents of the test_L2B_AuxPar datastructure:
+==================================
+test_L2B_AuxPar%FH%File_Name                      = AE_TEST_AUX_PAR_2B_20050331T000000_20111231T000000_0000
+test_L2B_AuxPar%FH%File_Description               = L2B Processing Parameters file
+test_L2B_AuxPar%FH%Notes                          = File used for L2B testing
+test_L2B_AuxPar%FH%Mission                        = Aeolus
+test_L2B_AuxPar%FH%File_Class                     = TEST
+test_L2B_AuxPar%FH%File_Type                      = AUX_PAR_2B
+test_L2B_AuxPar%FH%Validity_Period%Validity_Start = UTC=2005-03-31T00:00:00
+test_L2B_AuxPar%FH%Validity_Period%Validity_Stop  = UTC=2011-12-31T00:00:00
+test_L2B_AuxPar%FH%File_Version                   = 0001
+test_L2B_AuxPar%FH%Source%System                  = Aeolus L2BP
+test_L2B_AuxPar%FH%Source%Creator                 = Aeolus L2BP
+test_L2B_AuxPar%FH%Source%Creator_Version         = 01.00
+test_L2B_AuxPar%FH%Source%Creation_Date           = UTC=2005-03-25T11:15:00
+test_L2B_AuxPar%MPH%Product             = AE_TEST_ALD_U_N_2B_20071009T112132_005857200_003184054
+test_L2B_AuxPar%MPH%Proc_Stage          = N
+test_L2B_AuxPar%MPH%Ref_Doc             = REF_DOC_
+test_L2B_AuxPar%MPH%Acquisition_Station = Kiruna
+test_L2B_AuxPar%MPH%Proc_Center         = Esrin
+test_L2B_AuxPar%MPH%Proc_Time           = 09-OCT-2007 11:39:53.000000
+test_L2B_AuxPar%MPH%Software_Ver        = ADM_L2BP/1.00
+test_L2B_AuxPar%MPH%Sensing_Start       = 09-OCT-2007 11:21:32.000000
+test_L2B_AuxPar%MPH%Sensing_Stop        = 09-OCT-2007 12:59:08.000000
+test_L2B_AuxPar%MPH%Phase               = 1
+test_L2B_AuxPar%MPH%Cycle               = +001
+test_L2B_AuxPar%MPH%Rel_Orbit           = +00004
+test_L2B_AuxPar%MPH%Abs_Orbit           = +00004
+test_L2B_AuxPar%MPH%State_Vector_Time   = 09-OCT-2007 10:58:21.000000
+test_L2B_AuxPar%MPH%Delta_UT1           = +0.00000
+test_L2B_AuxPar%MPH%X_Position          = +1447391.437
+test_L2B_AuxPar%MPH%Y_Position          = -5122336.333
+test_L2B_AuxPar%MPH%Z_Position          = -4196827.744
+test_L2B_AuxPar%MPH%X_Velocity          = +0133.921642
+test_L2B_AuxPar%MPH%Y_Velocity          = -4830.254485
+test_L2B_AuxPar%MPH%Z_Velocity          = +5948.370843
+test_L2B_AuxPar%MPH%Vector_Source       = GP
+test_L2B_AuxPar%MPH%UTC_SBT_Time        = 09-OCT-2007 15:05:21.000000
+test_L2B_AuxPar%MPH%Sat_Binary_Time     = +0000000000
+test_L2B_AuxPar%MPH%Clock_Step          = +0000000000
+test_L2B_AuxPar%MPH%Leap_Utc            = 09-OCT-2007 15:05:21.000000
+test_L2B_AuxPar%MPH%Leap_Sign           = +001
+test_L2B_AuxPar%MPH%Leap_Err            = 1
+test_L2B_AuxPar%MPH%Product_Err         = 0
+test_L2B_AuxPar%MPH%Tot_Size            = +619001
+test_L2B_AuxPar%MPH%Sph_Size            = +5144
+test_L2B_AuxPar%MPH%Num_Dsd             = +1
+test_L2B_AuxPar%MPH%Dsd_Size            = +288
+test_L2B_AuxPar%MPH%Num_Data_Sets       = +1
+test_L2B_AuxPar%SPH%SPH_Descriptor = AUX_PAR_2B_SPECIFIC_HEADER
+call to AsciiWrite_DSD has been temporarily disabled until the
+branch is merged with a branch holding the AsciiWrite routines ...
+test_L2B_AuxPar%Data%FH_Default_Fields%File_Description = Level 2B Product
+test_L2B_AuxPar%Data%FH_Default_Fields%Notes            = File used for L2B testing
+test_L2B_AuxPar%Data%FH_Default_Fields%Mission          = Aeolus
+test_L2B_AuxPar%Data%FH_Default_Fields%File_Class       = TEST
+test_L2B_AuxPar%Data%FH_Default_Fields%File_Version     = 0001
+test_L2B_AuxPar%Data%FH_Default_Fields%System           = Aeolus L2BP
+test_L2B_AuxPar%Data%FH_Default_Fields%Creator          = Aeolus L2BP
+test_L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = 01.00
+test_L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = REF_DOC_
+test_L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver = AE_L2BP_V1.0
+test_L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = Met-PF
+REALACC(12)
+test_L2B_AuxPar%Data%WVM_Params%File_Type                       = ALD_U_N_2B
+test_L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = AEOLUS_WVM_SPECIFIC_HEADER
+test_L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height         = 0.000000000000000 [m]
+test_L2B_AuxPar%Data%WVM_Params%Rangebin_Mismatch_Tolerance     = 1.000000000000000 [m]
+test_L2B_AuxPar%Data%WVM_Params%Line_of_Sight_Wind_Flag         = true (so reporting LOS wind)
+test_L2B_AuxPar%Data%WVM_Params%Mie_GroundCorr_WeightingFactor  = 0.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Rayl_GroundCorr_WeightingFactor = 0.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%N_Obs_Mie_Max                   = +00005
+test_L2B_AuxPar%Data%WVM_Params%N_Obs_Rayleigh_Max              = +00005
+ENDREALACC
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Classification_Type_Mie      = Class_No_Clouds
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Classification_Type_Rayleigh = Class_No_Clouds
+REALACC(12)
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_BackscatterRatio(01)%Threshold_Value = 2.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_BackscatterRatio(01)%Altitude        = 0.000000000000000 [km]
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_BackscatterRatio(02)%Threshold_Value = 3.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_BackscatterRatio(02)%Altitude        = 30.00000000000000 [km]
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(01)%Threshold_Value = 0.1000000000000000 [m-1]
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(01)%Altitude        = 0.000000000000000 [km]
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(02)%Threshold_Value = 0.1100000000000000 [m-1]
+test_L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(02)%Altitude        = 30.00000000000000 [km]
+ENDREALACC
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method  = Scat_Ratio_from_L1B
+test_L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2 = Scat_Ratio_Dont_Use
+test_L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Mie       = ErrorQuantMethod_Mie_1Bweighted
+test_L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Rayleigh  = ErrorQuantMethod_Ray_1Bweighted
+REALACC(12)
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_PCD_Params%Alpha_Correction = 0.3700000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_PCD_Params%Summation_Index  = +00004
+ENDREALACC
+REALACC(12)
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%SNR_Threshold                   = 8.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Start_FWHM                      = 5.100000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Residual_Error_Threshold        = 1.0000000000000000E-003
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Max_Iterations_Lorentz_Fit      = +00030
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%FWHM_Upper_Threshold            = 2.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%FWHM_Lower_Threshold            = 1.700000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Peak_Height_Upper_Threshold     = 1.600000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Peak_Height_Lower_Threshold     = 0.9000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Peak_Location_Threshold         = 1.000000000000000
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Nonlinear_Optimization_Thresh   = 1.0000000000000000E-002
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Max_Iter_Nonlinear_Optimization = +00020
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Num_Spectral_Sub_Samples        = +00005
+ENDREALACC
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Max_Signal_Derivative      = +65534 [PixelLevel]
+test_L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Pixel_Saturation_Threshold = +65534 [PixelLevel]
+test_L2B_AuxPar%Data%WVM_Params%RBC_Algorithm_Params%Do_Mie_Decontamination = true
+test_L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Matchup_Method        = Nearest_Neighbour
+test_L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Time_Diff = +0315360000 [s]
+test_L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Distance  = +0000040000 [km]
+test_L2B_AuxPar%Data%WVM_Params%CLM_Matchup_Params%Matchup_Method        = Nearest_Neighbour
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh  = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Ref_Pulses_Unlocked_Thresh  = +0000000000
+REALACC(12)
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Offset_Thresh    = 0.1000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_UV_Energy_Thresh      = 200.0000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Offs_StdevThresh = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_UV_Energy_StdevThresh = 100.0000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Mean_Emit_Freq_Min      = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Mean_Emit_Freq_Max      = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Emit_Freq_Stdev_Thresh  = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayleigh_Mean_Emit_Freq_Min = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayleigh_Mean_Emit_Freq_Max = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_RayleighEmitFreqStdevThresh = 0.000000000000000 [GigaHertz]
+ENDREALACC
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Sat_Not_on_Target_Thresh    = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Corrupt_Thresh          = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayleigh_Corrupt_Thresh     = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Ref_PulsesCorruptThresh = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayl_RefPulsesCorruptThresh = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Invalid_Meas_Thresh     = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Invalid_RefPulsesThresh = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayl_Invalid_Meas_Thresh    = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayl_InvalidRefPulsesThresh = +0000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_MieMeasInvalidRefPlssThresh = +0000000000
+REALACC(12)
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Min   = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Max   = 0.1100000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_UV_Energy_Min           = 0.000000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_UV_Energy_Max           = 210.0000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Laser_FreqOffsetStdevThresh = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_UV_Energy_Stdev_Thresh      = 110.0000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMin = 0.000000000000000 [m/s]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMax = 50000.00000000000 [m/s]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Min   = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Max   = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Emitted_FreqStdevThresh = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min         = 1.000000000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max         = 100.0000000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_SNR_Thresh              = 0.000000000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Mie_Ground_Bin_Thickness_Thresh = 0.000000000000000 [m]
+ENDREALACC
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Max_Signal_Derivative           = +00000 [PixelLevel]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Pixel_Saturation_Thresh         = +00000 [PixelLevel]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_RayMeasInvalidRefPlssThresh = +0000000000
+REALACC(12)
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Min   = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Max   = 0.1200000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_UV_Energy_Min           = 0.000000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_UV_Energy_Max           = 220.0000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Laser_FreqOffsetStdevThresh = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_UV_Energy_Stdev_Thresh      = 120.0000000000000 [mJ]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMin = 0.000000000000000 [m/s]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMax = 50010.00000000000 [m/s]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayl_Mean_Emitted_Freq_Min  = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayl_Mean_Emitted_Freq_Max  = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayl_EmittedFreqStdevThresh = 0.000000000000000 [GigaHertz]
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayleigh_SNR_Min            = 0.000000000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayleigh_SNR_Max            = 400.0000000000000
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%Rayl_Ground_Bin_ThicknessThresh = 0.000000000000000 [m]
+ENDREALACC
+test_L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%Pixel_Saturation_Thresh         = +00000 [PixelLevel]
+REALACC(12)
+test_L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_p_min                  = 1.000000000000000 [Pa]
+test_L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_p_max                  = 1100.000000000000 [Pa]
+test_L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_T_min                  = 150.0000000000000 [K]
+test_L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_T_max                  = 400.0000000000000 [K]
+ENDREALACC
+ test program end successfull

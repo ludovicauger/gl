@@ -37,9 +37,7 @@ PRIVATE int io_openmp = 0;
  */
 
 PRIVATE int io_method = 1;
-#if !defined(IO_BUFSIZE_DEFAULT)
-#define IO_BUFSIZE_DEFAULT 1048576
-#endif
+
 PRIVATE int io_bufsize = IO_BUFSIZE_DEFAULT;
 PRIVATE int io_verbose = 0;
 PRIVATE int io_keep_incore = 1;
@@ -97,6 +95,9 @@ PRIVATE const int badnum = 2147483647;
 static o_lock_t NEWIO_mylock = 0; /* A specific OMP-lock; initialized only once in
 				     odb/lib/codb.c, routine codb_init_omp_locks_() */
 
+PRIVATE char *version_env = NULL; 
+PRIVATE char *version_sw = NULL; 
+
 PRIVATE void
 init_IOs()
 {
@@ -105,6 +106,14 @@ init_IOs()
     coml_set_lockid_(&NEWIO_mylock);
     if (first_time) { /* 2nd */
       char *env = NULL;
+      /* Get ODB_VERSION is effect */
+      env = getenv("ODB_VERSION");
+      if (env) version_env = STRDUP(env);
+      {
+	/* Get ODB_VERSION from function call codb_versions_() */
+	const char *vers_ptr = codb_versions_(NULL,NULL,NULL);
+	version_sw = STRDUP(vers_ptr);
+      }
       /* Get myproc */
       codb_procdata_(&newio_myproc, &newio_nproc, NULL, NULL, NULL);
       /* I/O locking to be used ? */
@@ -155,7 +164,7 @@ init_IOs()
       else     consider_tables = STRDUP("*"); /* i.e. all */
       env = getenv("ODB_IO_OPENMP");
       if (env) io_openmp = atoi(env);
-      if (io_openmp /= 1) io_openmp = 0;
+      if (io_openmp != 1) io_openmp = 0;
       
       if (io_profile) Profile_newio32_init(newio_myproc); 
 
@@ -171,6 +180,12 @@ init_IOs()
 	fprintf(stderr,"\t       ODB_IO_VERBOSE=%d\n",io_verbose);
 	fprintf(stderr,"\t        ODB_IO_METHOD=%d\n",io_method);
 	fprintf(stderr,"\t        ODB_IO_OPENMP=%d\n",io_openmp);
+	if (version_env) {
+	  fprintf(stderr,"\t          ODB_VERSION=%s (environment variable)\n",version_env);
+	}
+	if (version_sw) {
+	  fprintf(stderr,"\t          ODB_VERSION=%s (software release)\n",version_sw);
+	}
 	fprintf(stderr,"\t          ODB_IO_LOCK=%d\n",io_lock);
 	fprintf(stderr,"*********************\n");
       }

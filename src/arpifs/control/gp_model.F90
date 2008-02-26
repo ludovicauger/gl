@@ -70,17 +70,18 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   03-03-2006  R.Brozkova set T1 arrays to zero for security (extension zone problem)
 !   05-04-2006  M. Jidane : CY31 Phasing
 !   01-08-2006  D. Salmond : 4D-Var rain assimilation
+!   06-Feb-2007 A.Geer   Call 1DVAR rain during final analysis trajectory to get TBs
 !   04-Jun-2007 M. Jidane  : Fix NSLCORE bug
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
-USE YOMVAR , ONLY: NUPTRA
+USE YOMVAR , ONLY: NUPTRA, MUPTRA
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NGPBLKS  ,NDGENL   ,&
  & NDGLG    ,NDGSAG   ,NDGENG   ,NDGSAL  
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,NPROC    ,LRETCFOU ,LWRTCFOU ,&
- & NCONF    ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL
+ & NCONF    ,LELAM    ,LCANARI  ,LPC_FULL ,LTWOTL, LSCREEN
 USE YOMCT3   , ONLY : NSTEP
 USE YOMGEM   , ONLY : RCOLON   ,RSILON   ,RINDX    ,RINDY    ,NLOENG   ,&
  & RATATH   ,RATATX   ,NGPTOT   ,NGPTOT_CAP  
@@ -106,11 +107,12 @@ USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOM_YGFL , ONLY : YGFL
 USE YOMOML   , ONLY : OML_MAX_THREADS  
 USE YOMCPG   , ONLY : LCPG_SPLIT
-USE YOM_PTR_SSMI , ONLY : LERAIN_ACTIVE
+USE YOM_PTR_SSMI , ONLY : LERAIN_ACTIVE, M_TB_OB
 USE YOMMWAVE , ONLY : LEMWAVE_ACTIVE
 USE YOMPHY   , ONLY : LMPHYS
 USE YOM_SSMI , ONLY : RAIN_2DCHAN_GP
-USE YOMONEDVAR , ONLY : LERAIN_LEV, LERAIN_LB
+USE YOMONEDVAR , ONLY : LERAIN_LB, STREAM1D_NUM, STREAM1D_MODE, &
+  & STREAM1D_ACTIVE
 USE PARMWAVE , ONLY : NCHAN_SSMI
 USE MPL_MODULE , ONLY : MPL_BARRIER, MPL_ALLGATHERV
 
@@ -146,7 +148,7 @@ REAL(KIND=JPRB) :: TIMEF,ZT0,ZT1,ZT2
 !------ Timing and Printout Variables ----------------
 CHARACTER(LEN=1) :: CLCONF 
 INTEGER(KIND=JPIM) :: ICNTA(NPROC)
-INTEGER(KIND=JPIM) :: J,ICNT,ITIME,IFIRST=0
+INTEGER(KIND=JPIM) :: J,ICNT,ITIME,IFIRST=0,JSTREAM1D
 
 REAL(KIND=JPRB) :: ZMWAVE_OBS_BUF(NGPTOT,NCHAN_SSMI)
 REAL(KIND=JPRB) :: ZMWAVE_TB_BUF(NGPTOT,NCHAN_SSMI)
@@ -172,6 +174,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_ptr_ssmi.intfb.h"
 #include "mwave_get.intfb.h"
 #include "mwave_put.intfb.h"
+#include "mwave_get_tl.intfb.h"
 #include "onedvar_raintb_hlp.intfb.h"
 #include "ec_phys_drv.intfb.h"
 ! #include "surfext.intfb.h"
@@ -193,8 +196,6 @@ IF (LHOOK) CALL DR_HOOK('GP_MODEL',0,ZHOOK_HANDLE)
 
 ! Total number of grid points - ndglg*ndlon in global / ndguxg*ndlon in LAM
 ! used for model computations
-
-IF(LERAIN_LEV)LERAIN_LB=.FALSE.
 
 ! Changed NGPTOT into IGPCOMP in order to pass properly
 ! the scan of NSLCORE values for the LAM models
@@ -396,20 +397,38 @@ IF (.NOT.LL2D) THEN
 
 IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
   LEMWAVE_ACTIVE=.TRUE.
-  CALL MWAVE_GET(ZMWAVE_OBS_BUF,IMWAVE_SATID_BUF,IMWAVE_FOV_BUF)
-  IMWAVE_BUF=0
+  IF(LSCREEN)THEN
+    CALL MWAVE_GET(ZMWAVE_OBS_BUF,IMWAVE_SATID_BUF,IMWAVE_FOV_BUF)
+    IMWAVE_BUF=0
+  ELSE
+    CALL MWAVE_GET_TL(IMWAVE_BUF)
+  ENDIF
 ELSE
   LEMWAVE_ACTIVE=.FALSE.
 ENDIF
 
-IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
+IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. &
+     &   (NUPTRA == 0 .OR. NUPTRA == MUPTRA) ) THEN
+
   LERAIN_ACTIVE=.TRUE.
+
+  ! Prevent load balancing on final trajectory (no 
+  ! time-consuming 1D-Var retrievals are made.)
+  IF (NUPTRA == MUPTRA) LERAIN_LB=.FALSE. 
+
   CALL GP_PTR_SSMI
   CALL GP_SSMI
 
+  ! Count number of active observations
   ICNT=0
   DO J=1,NGPTOT
-    IF(RAIN_2DCHAN_GP(J,1,1) /= 0.0_JPRB) ICNT=ICNT+1
+    DO JSTREAM1D=1,STREAM1D_NUM
+      IF (STREAM1D_MODE(JSTREAM1D) == STREAM1D_ACTIVE ) THEN
+        IF(RAIN_2DCHAN_GP(J,JSTREAM1D,1,M_TB_OB) /= 0.0_JPRB) THEN
+          ICNT=ICNT+1
+        ENDIF
+      ENDIF
+    ENDDO
   ENDDO
   IFIRST=IFIRST+1
   CALL GSTATS(704,0)
@@ -471,10 +490,10 @@ ENDIF
   ENDIF
 
 IF(CDCONF(6:6) == 'V' .AND. LEMWAVE)THEN
-  CALL MWAVE_PUT(ZMWAVE_TB_BUF,ZMWAVE_OERR_BUF,ZMWAVE_BIAS_BUF,IMWAVE_BUF)
+    CALL MWAVE_PUT(ZMWAVE_TB_BUF,ZMWAVE_OERR_BUF,ZMWAVE_BIAS_BUF,IMWAVE_BUF)
 ENDIF
 
-IF(CDCONF(6:6) == 'V' .AND. LERAIN .AND. NUPTRA == 0)THEN
+IF(LERAIN_ACTIVE)THEN
   CALL GP_SSMI_INV
 ENDIF
 !     ------------------------------------------------------------------
@@ -492,7 +511,7 @@ ENDIF
     CALL CPGLAG(NCURRENT_ITER,CDCONF(4:4),&
      & ICEND,JKGLO,ICENDE,&
      & GMV(1,1,1,IBL),GMVS(1,1,IBL),&
-     & GM(IOFF),&
+     & GM(IOFF),OROGL(IOFF),OROGM(IOFF),&
      & ZSLBUF2(1,1,IBL),GFLT1(1,1,1,IBL),&
      & GMVT1(1,1,1,IBL),&
      & GMVT1S(1,1,IBL),&

@@ -121,7 +121,7 @@ do jp=myproc,npools,nproc
     allocate(unique_idx(nrows))
     unique_idx(:) = -1
     bailout = nint((ratio_limit * nrows)/100.0d0) + 10
-    call codb_cardinality(nc, nrows, nra, aa, nsets, unique_idx, nrows, bailout, 0, 0)
+    call codb_cardinality(nc, nrows, nra, aa, nsets, unique_idx, nrows, bailout)
     ratio = (nsets * 100.0d0)/nrows
     write(0,'(a,i10,a,i10,a,i10,a,f8.2,a)') &
          & ' > Cardinality: nsets=',nsets,' of nrows=',nrows,', bailout=',bailout,' : ratio=',ratio,'%'

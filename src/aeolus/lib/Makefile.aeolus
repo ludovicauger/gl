@@ -1,0 +1,199 @@
+#------------------------------------------------#
+#    makefile to create a library containing     #
+#    all objects needed by the ADM L2B processor #
+#                                                #
+#    Written by:  Jos de Kloe/David Tan          #
+#    created:     14-Sep-2005                    #
+#    last change: 10-Nov-2006                    #
+#------------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include all Objects.txt files, defining which objects to use
+# define: DEP_AUXILIARY  OBJECTS_AUXILIARY
+include ../auxiliary/Objects.txt
+# define: DEP_OPTICALPROPERTIES  OBJECTS_OPTICALPROPERTIES
+include ../OpticalProperties/Objects.txt
+# define: DEP_CLASSIFICATION  OBJECTS_CLASSIFICATION
+include ../Classification/Objects.txt
+# define: DEP_LITETESTDATA  OBJECTS_LITETESTDATA
+include ../LiteTestData/Objects.txt
+# define: DEP_DATASTRUCTURES  OBJECTS_DATASTRUCTURES
+include ../DataStructures/Objects.txt
+# define: DEP_MATCH_AMD OBJECTS_MATCH_AMD
+include ../Match_AMD/Objects.txt
+# define: DEP_DIRECTBINARYIO  OBJECTS_DIRECTBINARYIO
+include ../DirectBinaryIO/Objects.txt
+# define: DEP_HLOS_RETRIEVAL  OBJECTS_HLOS_RETRIEVAL
+include ../HLOS_retrieval/Objects.txt
+# define: DEP_KVT_MODULE  OBJECTS_KVT_MODULE
+include ../KVT_module/Objects.txt
+# define: DEP_L1B_FILE_HANDLING  OBJECTS_L1B_FILE_HANDLING
+include ../L1B_file_handling/Objects.txt
+# define: DEP_L2BC_FILE_HANDLING  OBJECTS_L2BC_FILE_HANDLING
+include ../L2BC_file_handling/Objects.txt
+# define: DEP_L2B_AUXPAR_FILE_HANDLING  OBJECTS_L2B_AUXPAR_FILE_HANDLING
+include ../L2B_AuxPar_file_handling/Objects.txt
+# define: DEP_PREPROC  OBJECTS_PREPROC
+include ../Preproc_module/Objects.txt
+# define: DEP_RAYLEIGHBRILLOUINPROCESSING  OBJECTS_RAYLEIGHBRILLOUINPROCESSING
+include ../RayleighBrillouinProcessing/Objects.txt
+# define: DEP_RBC_FILE_HANDLING  OBJECTS_RBC_FILE_HANDLING
+include ../RBC_FileHandling/Objects.txt
+# define: DEP_SUPPORT  OBJECTS_SUPPORT
+include ../support/Objects.txt
+# define: DEP_XML  OBJECTS_XML  XML_LIBS_DIR  XML_LIBS
+include ../xml_module/Objects.txt
+# Definition of the objects for AMD_FileHandling module
+include ../AMD_file_handling/Objects.txt
+# Definition of the objects for ThinLayer module
+include ../ThinLayer/Objects.txt
+# Definition of the objects for MolScat module
+include ../MolScat/Objects.txt
+# Definition of the objects for MieCoreProcessing module
+include ../MieCoreProcessing/Objects.txt
+# Definition of the objects for InputScreening module
+include ../InputScreening/Objects.txt
+
+# executables to be made by this script
+EXECUTABLE = L2B_processor
+
+# library name
+L2BPLIB = libL2BP.a
+
+# objects needed for building the library
+LIB_OBJECTS = $(OBJECTS_AUXILIARY) \
+              $(OBJECTS_LITETESTDATA) \
+              $(OBJECTS_OPTICALPROPERTIES) \
+              $(OBJECTS_MOLSCAT_MODULE) \
+              $(OBJECTS_CLASSIFICATION) \
+              $(OBJECTS_DATASTRUCTURES) \
+              $(OBJECTS_MATCH_AMD) \
+              $(OBJECTS_DIRECTBINARYIO) \
+              $(OBJECTS_HLOS_RETRIEVAL) \
+              $(OBJECTS_KVT_MODULE) \
+              $(OBJECTS_L1B_FILE_HANDLING) \
+              $(OBJECTS_L2BC_FILE_HANDLING) \
+              $(OBJECTS_L2B_AUXPAR_FILE_HANDLING) \
+              $(OBJECTS_PREPROC) \
+              $(OBJECTS_RAYLEIGHBRILLOUINPROCESSING) \
+              $(OBJECTS_RBC_FILE_HANDLING) \
+              $(OBJECTS_AMD_FILE_HANDLING) \
+              $(OBJECTS_SUPPORT) \
+              $(OBJECTS_XML) \
+              $(OBJECTS_THINLAYER) \
+              $(OBJECTS_MIECOREPROCESSING) \
+              $(OBJECTS_INPUT_SCREENING)
+# objects needed by the executable
+OBJECTS    =  l2bp_module.o
+
+# include the dependency to the needed modules 
+# in the compiler options using the MY* variables
+MYF90FLAGS  = $(MODINCFLAG)../main
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# make all test programs when make is used without options
+all: $(EXECUTABLE)
+
+# link the executable
+$(EXECUTABLE): $(EXECUTABLE).o $(OBJECTS) $(L2BPLIB)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE) \
+                $(EXECUTABLE).o $(OBJECTS) \
+                 -L./ -lL2BP $(XML_LIBS_DIR) $(XML_LIBS)
+
+# make all needed object files
+$(EXECUTABLE).o: ../main/$(EXECUTABLE).o
+	ln -fs ../main/$(EXECUTABLE).o $(EXECUTABLE).o
+
+$(L2BPLIB): $(LIB_OBJECTS)
+#	$(AR) $(ARFLAGS) $(L2BPLIB) $(LIB_OBJECTS)
+#-rlcs
+	$(AR) -rlcsv $(L2BPLIB) $(LIB_OBJECTS)
+#-rlcsv
+
+# make the main program module
+l2bp_module.o: ../main/l2bp_module.o
+	$(LN) $(LNFLAGS) ../main/l2bp_module.o l2bp_module.o
+
+../main/l2bp_module.o: ../main/l2bp_module.F90
+	cd ../main; $(MAKE) -f Makefile.aeolus
+
+../main/$(EXECUTABLE).o: ../main/$(EXECUTABLE).F90
+	cd ../main; $(MAKE) -f Makefile.aeolus
+
+# make the programs modules. if needed
+$(OBJECTS_AUXILIARY):
+	cd $(DEP_AUXILIARY); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_CLASSIFICATION):
+	cd $(DEP_CLASSIFICATION); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_DATASTRUCTURES):
+	cd $(DEP_DATASTRUCTURES); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_MATCH_AMD):
+	cd $(DEP_MATCH_AMD); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_DIRECTBINARYIO):
+	cd $(DEP_DIRECTBINARYIO); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_HLOS_RETRIEVAL):
+	cd $(DEP_HLOS_RETRIEVAL); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_KVT_MODULE):
+	cd $(DEP_KVT_MODULE); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_L1B_FILE_HANDLING):
+	cd $(DEP_L1B_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_L2BC_FILE_HANDLING):
+	cd $(DEP_L2BC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_L2B_AUXPAR_FILE_HANDLING):
+	cd $(DEP_L2B_AUXPAR_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_PREPROC):
+	cd $(DEP_PREPROC); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_RAYLEIGHBRILLOUINPROCESSING):
+	cd $(DEP_RAYLEIGHBRILLOUINPROCESSING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_RBC_FILE_HANDLING):
+	cd $(DEP_RBC_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_XML):
+	cd $(DEP_XML); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_AMD_FILE_HANDLING):
+	cd $(DEP_AMD_FILE_HANDLING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_THINLAYER):
+	cd $(DEP_THINLAYER); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_MOLSCAT):
+	cd $(DEP_MOLSCAT); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_MIECOREPROCESSING):
+	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_INPUT_SCREENING):
+	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# a line to create the symlink Preproc_module, in case it is missing
+#--------------------------------------------------------------------
+../Preproc_module/Objects.txt:
+	cd ..; $(MAKE) -f Makefile.aeolus Preproc_module
+
+#--------------------------------------------------------------------
+# a rule to create the Makeoptions file, in case it is missing
+#--------------------------------------------------------------------
+../Makeoptions:
+	cd ..; Set_Makeoptions
+
+
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS) *.mod
+	$(RM) $(RMFLAGS) *.o *.a
+	$(RM) $(RMFLAGS) *~
+	$(RM) $(RMFLAGS) $(EXECUTABLE)
+#--------------------------------------------------------------------
+

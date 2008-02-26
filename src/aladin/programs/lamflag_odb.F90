@@ -6,6 +6,7 @@ PROGRAM LAMFLAG_ODB
 !  Appels :
 
 !  Auteur : Sadiki W.  DMN/Maroc
+!  2007-Nov-04 O.Spaniel - removing of severe breaks of coding norms 
 !---------------------------------------------------------------------
 !  - 0 -  Declaration des variables
 !----------------------------------
@@ -39,5 +40,4 @@ CALL CLOSEDB(.TRUE.)
 
 IF (LHOOK) CALL DR_HOOK('LAMFLAG_ODB',1,ZHOOK_HANDLE)
 
-STOP
 END PROGRAM LAMFLAG_ODB

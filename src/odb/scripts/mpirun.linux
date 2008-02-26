@@ -15,6 +15,12 @@ fi
 
 if [[ $# -gt 0 ]] ; then
   args=$*
+  arg1=$(echo "$args" | awk '{print $1}')
+  arg1=$(whence "$arg1" 2>/dev/null || echo "")
+  if [[ "$arg1" != "" && -x "$arg1" ]] ; then
+    argN=$(echo "$args" | awk '{$1=""; print}')
+    args="$arg1 $(echo "$args" | awk '{$1=""; print}')"
+  fi
 else
   args=""
 fi
@@ -29,7 +35,12 @@ rc=0
 MPICH_ROOT=${MPICH_ROOT:=/not/available}
 mpargs="$MPICH_ROOT/bin/mpirun"
 
-if [[ $NPES -gt 1 && -d $MPICH_ROOT && -x $mpargs ]] ; then
+if [[ "$ODB_ARCH" = @(cray_*) && $NPES -ge 1 ]] ; then
+  export ECYOD=${ECYOD:="yod -stack 128000 -SN"}
+  cmd="$ECYOD -np $NPES $args"
+  echo "Running: $cmd"
+                 $cmd || rc=$?
+elif [[ $NPES -ge 1 && -d $MPICH_ROOT && -x $mpargs ]] ; then
   defhere=0
   if [[ "${MP_HOSTFILE:-/not/available}" = "/not/available" ]] ; then
     defhere=1
@@ -57,6 +68,7 @@ if [[ $NPES -gt 1 && -d $MPICH_ROOT && -x $mpargs ]] ; then
   echo "Running: env OMP_NUM_THREADS=${OMP_NUM_THREADS} $mpargs $args"
                  env OMP_NUM_THREADS=${OMP_NUM_THREADS} $mpargs $args || rc=$?
   [[ $defhere -eq 0 ]] || \rm -f $hostfile
+
 else # Try to run without MPI
   echo "Running: $args"
                  $args || rc=$?

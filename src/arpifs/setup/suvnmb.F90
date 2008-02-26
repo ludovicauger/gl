@@ -32,7 +32,7 @@ SUBROUTINE SUVNMB(KOUT)
 !                Antje Dethof 09-May-05  Add GRG variables
 !                A. Benedetti 06-Sep-06  Add other aerosol-related observations
 !                H. Hersbach  08-Dec-06  Add soil moisture
-!                Frank GUILLAUME 18/01/07  Add radar radial velocity
+!                T. Montmerle 09/08/07   Add radar radial velocity
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,7 +40,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE PARCMA   , ONLY : JPMXVAR
 USE YOMVNMB  , ONLY : NOVARIB  ,NVNUMB  ,NVNUMAX
-USE YOM_YGFL , ONLY : JPGRG
 
 !*       1.       CMA VARIABLE'S NUMBERING
 !                 ------------------------
@@ -50,14 +49,13 @@ USE YOM_YGFL , ONLY : JPGRG
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOUT 
-INTEGER(KIND=JPIM) :: JGRG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',0,ZHOOK_HANDLE)
 NVNUMB(:)=-1
-NOVARIB     =  91
+NOVARIB     =  93
 NVNUMAX     = 215
 IF(NOVARIB > JPMXVAR)        THEN
   WRITE(KOUT,'(''0ERROR IN SUBROUTINE SUVNMB'')')
@@ -384,11 +382,13 @@ NVNUMB( 78) = 174
 
 NVNUMB( 79) = 163 
 
-!*          1.80-1.84 GRG
+!*          1.80-1.84 GEMS reactive gases, GRG 
 
-DO JGRG=1,JPGRG
-  NVNUMB( 79+JGRG) = 180+JGRG
-ENDDO
+NVNUMB( 80) = 181   !NO2
+NVNUMB( 81) = 182   !SO2
+NVNUMB( 82) = 183   !CO
+NVNUMB( 83) = 184   !For
+NVNUMB( 84) = 185   !GO3
 
 !*          1.85 Cloud optical depth  (COD)
 
@@ -406,28 +406,25 @@ NVNUMB( 87) = 177
 
 NVNUMB( 88) = 178
 
-!*          1.89  Radar doppler wind
+!*          1.89 Normalized Soil Moisture (1-100%)
 
-NVNUMB( 91) = 195
+NVNUMB( 89) = 179
 
-!*          1.90 Normalized Soil Moisture (1-100%)
+!*          1.90 Soil Moisture
 
-NVNUMB( 90) = 179
+NVNUMB( 90) = 180
 
-!*          1.91 Soil Moisture
+!*          1.91-1.92 GHG
 
-NVNUMB( 89) = 180
+NVNUMB( 91) = 186
+NVNUMB( 92) = 188
+
+!*          1.93  Radar doppler wind
+
+NVNUMB( 93) = 195
 
 !*
 !-----------------------------------------------------------------------
-
-!        2.       SETUP DONE
-
-!     WRITE(KOUT,'(''0OBSERVATION VARIABLE NUMBERING SETUP'')')
-!*
-!-----------------------------------------------------------------------
-
-!        3.       RETURN
 
 IF (LHOOK) CALL DR_HOOK('SUVNMB',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVNMB

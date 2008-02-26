@@ -74,9 +74,7 @@ if (myproc == 1) then
 !  write(log_io,*) '*** jp_key_=',jp_key_
 endif
 
-do j=1,number_of_obs
-  ROBSU(j,jp_key_dest_proc) = 1
-enddo
+ROBSU(1:number_of_obs,jp_key_dest_proc) = 1
 
 !call dbg_print('At begin', NCOLS_ROBSU)
 
@@ -88,9 +86,10 @@ do j=1,number_of_obs
   ROBSU(j,jp_key_time)  = i_reftime
 enddo
 
-if (NWTMETHOD == 107) then
+!-- Note below: we do not allow sensors (isensor) to be >= 10000 or < 0
+if (NWTMETHOD == 107 .or. NWTMETHOD == 207 .or. NWTMETHOD == 307 .or. NWTMETHOD == 407) then
   itmp1 = MLNK_HDR2BODY(2)      ! body.len (total no. of bodies in ECMA; active/rejected/...)
-  itmp2 = MDB_NUMACTIVEB_AT_HDR ! active number of bodies (i.e those with status.active@body == 1)
+  itmp2 = MDB_NUMACTIVEB_AT_HDR ! no. of active number of bodies (i.e those with status.active@body == 1)
   do j=1,number_of_obs
     obs_type = ROBSU(j,jp_key_obstype)
     nbodies1 = ROBSU(j,itmp1)
@@ -100,7 +99,7 @@ if (NWTMETHOD == 107) then
     ROBSU(j,jp_key_wt) = weight
     code_type  = ROBSU(j, MDB_CODETYPE_AT_HDR)
     isensor = ROBSU(j, MDBSSIA)
-    isensor = max(0,min(10000,isensor))
+    isensor = max(0,min(9999,isensor))
     ROBSU(j,jp_key_obs_subtype) = code_type * 10000 + isensor
   enddo
 else
@@ -109,7 +108,7 @@ else
     ROBSU(j,jp_key_wt) = weight
     code_type  = ROBSU(j, MDB_CODETYPE_AT_HDR)
     isensor = ROBSU(j, MDBSSIA)
-    isensor = max(0,min(10000,isensor))
+    isensor = max(0,min(9999,isensor))
     ROBSU(j,jp_key_obs_subtype) = code_type * 10000 + isensor
   enddo
 endif

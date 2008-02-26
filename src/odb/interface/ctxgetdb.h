@@ -2,7 +2,8 @@ SUBROUTINE ctxgetdb(khandle, kctxid, &
                     LDexecv, kexecv, &
                     kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
                     khdr_min, khdr_max, kall, kpes, &
-                    kretcode)
+                    kretcode, &
+                    kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 implicit none
 INTEGER(KIND=JPIM), intent(in)  :: kexecv
@@ -11,4 +12,5 @@ INTEGER(KIND=JPIM), intent(in)  :: khandle, kctxid
 INTEGER(KIND=JPIM), intent(in)  :: kset, ktslot, kpoolno, kobstype, kcodetype, ksensor
 INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall, kpes
 INTEGER(KIND=JPIM), intent(out) :: kretcode
+INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
 END SUBROUTINE ctxgetdb

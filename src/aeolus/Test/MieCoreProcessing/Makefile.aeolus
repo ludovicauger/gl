@@ -1,0 +1,55 @@
+#--------------------------------------------------------#
+#    makefile to run the tests on the MieResponse module #
+#    for the ADM L2B processor                           #
+#                                                        #
+#    Written by:  David Tan                              #
+#    created:     22-May-2006                            #
+#    last change: 03-Jul-2006                            #
+#--------------------------------------------------------#
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../MieCoreProcessing/
+
+# executable to be used for testing
+EXECUTABLE1 = TestMieResponse
+
+TESTOUTPUT         = testoutput.$(EXECUTABLE1)
+EXPECTEDTESTOUTPUT = $(TESTOUTPUT).expected
+
+TEST1 = test1.done
+
+all: $(TEST1)
+
+#--------------------------------------------------------------------
+# compare the new testresult with the expected testresult
+# and compare the generated outputfile with the expected outputfile
+#--------------------------------------------------------------------
+$(TEST1): $(TESTOUTPUT)
+	@-../compare_result_reals $(TESTOUTPUT) $(EXPECTEDTESTOUTPUT) 1; \
+        touch $(TEST1)
+
+#--------------------------------------------------------------------
+# execute the executable to be tested
+#--------------------------------------------------------------------
+$(TESTOUTPUT) $(OUTPUTFILE): $(EXECUTABLE1)
+	@-./$(EXECUTABLE1) > $(TESTOUTPUT)
+
+#--------------------------------------------------------------------
+# make a symlink to the executable
+#--------------------------------------------------------------------
+$(EXECUTABLE1):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) $(TEST1)
+#--------------------------------------------------------------------

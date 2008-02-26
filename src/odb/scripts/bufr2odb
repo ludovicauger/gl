@@ -22,8 +22,8 @@ trap 'echo "Received signal, aborting ..."; wait; exit 1' 1 2 3 15
 #                                            
 #     Parameters  : -l dbname - database name (default = 'ECMA')
 #     ----------    -t task   - database task(s) to be merged.
-#                   -i file   - input BUFR-file
-#                   -s npools - number of pools to be created (default = 4)
+#                   -i file   - input BUFR-file (can now be supplied multiple times)
+#                   -s npools - number of pools to be created (default = 1)
 #                   -n npools - synonym to -s option
 #                   -N NPES   - Use $NPES (default=1) MPI-tasks (implies npools >= $NPES)
 #                   -d thinf  - thinning factor (for satellite data)
@@ -61,7 +61,7 @@ alias mv='\mv'
 
 test_arch=$(test_arch 2>/dev/null || echo "unknown")
 
-if [[ "$test_arch" = @(linux|solaris) ]] ; then
+if [[ "$test_arch" = @(linux|solaris|nectx|cray_amd) ]] ; then
   mpirun=mpirun.linux
 else
   mpirun=mpirun.ibm
@@ -97,7 +97,7 @@ export PBIO_BUFSIZE=4000000
 errflg=0
 dbname=ECMA
 task=default
-input=
+input=""
 npools=1
 thinning=1
 sensor=-1
@@ -118,6 +118,7 @@ export MXUP_TRAJ=${MXUP_TRAJ:=1}
 debugger=""
 drhookopt=""
 iom=1
+iom_given=0
 newdb=1
 stcache=0
 
@@ -127,7 +128,7 @@ do
     b) [[ ! -d "$OPTARG" ]] || export BUFR_TABLES="$(\cd ${OPTARG}; echo $(pwd))/";;
     d) thinning=$OPTARG;;
     E) except="$except $(echo $OPTARG|sed 's/-/:/g')";;
-    i) input=$OPTARG;;
+    i) input="${input}$(echo $OPTARG) ";;
     I) subtypes="$subtypes $(echo $OPTARG|sed 's/-/:/g')";;
     l) dbname=$OPTARG;;
     n|s) npools=$OPTARG;;
@@ -142,8 +143,8 @@ do
     u) MXUP_TRAJ=$OPTARG;;
     D) debugger="$OPTARG";;
     H) drhookopt="$OPTARG";;
-    1) iom=1;;
-    4) iom=4;;
+    1) iom=1; iom_given=1;;
+    4) iom=4; iom_given=1;;
     a) newdb=0;;
     C) stcache=1;;
     *) errflg=1;;
@@ -190,7 +191,9 @@ fi
 # Override I/O-method
 #=======================================================================
 
-export ODB_IO_METHOD=${ODB_IO_METHOD:=$iom}
+if [[ $iom_given -eq 1 ]] ; then
+  export ODB_IO_METHOD=$iom
+fi
 
 #=======================================================================
 # Prepare for concurrent split_bufr_data executions
@@ -242,7 +245,7 @@ function do_filter {
     typeset newfile=$file.new
     echo "do_filter: Request file = $request_file"
     cat $request_file
-    ${ODB_BINPATH}/bufr_obs_filter.x -r $request_file -i $file -o $newfile
+    $ODB_FEBINPATH/bufr_obs_filter.x -r $request_file -i $file -o $newfile
     ls -ltr $file $newfile
     mv $newfile $file
   fi
@@ -263,7 +266,7 @@ function split_bufr_data {
 
     if [[ -s $file ]] ; then
 
-#      ${ODB_BINPATH}/bufr_nt1.x -i $file -o nt1.$file
+#      $ODB_FEBINPATH/bufr_nt1.x -i $file -o nt1.$file
 #      ls -ltr $file nt1.$file
 #      mv nt1.$file $file
 
@@ -271,7 +274,7 @@ function split_bufr_data {
       typeset remfile=REM$file
       rc=0
       if [[ "$tslinp" != "/dev/null" && -s $tslinp ]] ; then
-        ${ODB_BINPATH}/split_timeslot_bufr_data.x -i $file -f $tslinp -o $outfile -t $remfile || rc=$?
+        $ODB_FEBINPATH/split_timeslot_bufr_data.x -i $file -f $tslinp -o $outfile -t $remfile || rc=$?
         remove_zerolen_files ${outfile}.*
         pwd; ls -ltr $remfile ${outfile}.* || :
         if [[ -s $remfile ]] ; then
@@ -292,9 +295,9 @@ function split_bufr_data {
       for f in ${outfile}.? ${outfile}.?? ${outfile}.??? ${outfile}.???? $remfile
       do
         if [[ -s $f ]] ; then
-          echo "${ODB_BINPATH}/split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile"
+          echo "$ODB_FEBINPATH/split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile"
           ls -ltr $commfile $f || :
-                ${ODB_BINPATH}/split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile || {
+                $ODB_FEBINPATH/split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile || {
             rc=$?
             echo "***Error: split_bufr_data.x -i $f -p $npools -o ../$file -a -c $commfile"
             touch ../split_bufr_data_in_error
@@ -424,7 +427,7 @@ function compile {
   elif [[ -f $thisdir/$dbname.sch ]] ; then
     cp $thisdir/$dbname.sch $dbname.ddl
   elif [[ -f $ODB_SQLPATH/$dbname.ddl.gz ]] ; then # an example gzipped DDL ?
-    gunzip -c $ODB_SQLPATH/$dbname.ddl.gz > $dbname.ddl
+    $ODB_GUNZIP -c $ODB_SQLPATH/$dbname.ddl.gz > $dbname.ddl
   elif [[ -f $ODB_SQLPATH/$dbname.ddl ]] ; then # an example DDL ?
     cp $ODB_SQLPATH/$dbname.ddl $dbname.ddl
   else
@@ -454,7 +457,7 @@ function compile {
     odbf90 -c Bufr2odb.F90
   elif [[ ! -f Bufr2odb.o ]] || \
      [[ $ODB_LIBPATH/libodbmain.a -nt Bufr2odb.o ]] ; then
-    ar -xv $ODB_LIBPATH/libodbmain.a Bufr2odb.o
+    $ODB_AR -xv $ODB_LIBPATH/libodbmain.a Bufr2odb.o
   fi
 
   odbf90mp Bufr2odb.o -l$dbname -o $bufr2odb_exec -lodbport -lodbemos || {
@@ -474,8 +477,24 @@ add_pool=1          # for now ...
 
 [[ $npools -ge $NPES ]] || npools=$NPES
 
+deltmp=0
+tmpbufr=/dev/null
+
 if [[ "$input" != "" ]] ; then
-  input=$(\cd $(dirname $input); echo $(pwd))/$(basename $input)
+  ninp=0
+  for f in $input
+  do
+     ((ninp+=1))
+  done
+  if [[ $ninp -gt 1 ]] ; then
+    tmpbufr=$(pwd)/tmpbufr_$$
+    echo "bufr2odb: Concatenating $ninp BUFR-files into $tmpbufr ..."
+    cat $input > $tmpbufr
+    input=$tmpbufr
+    deltmp=1
+  else
+    input=$(\cd $(dirname $input); echo $(pwd))/$(basename $input)
+  fi
 fi
 
 echo "bufr2odb dbname=$dbname task=$task input=$input npools=$npools thinning=$thinning sensor=$sensor"
@@ -526,10 +545,17 @@ BINS=$(pwd)
 
 bufr2odb_exec=$BINS/bufr2odb.x
 
+odb_binpath=$ODB_BEBINPATH
+if [[ ! -d $odb_binpath ]] ; then
+  echo "***Error: Unable to locate the effective ODB path for binaries '$odb_binpath'"
+  wait
+  exit 2
+fi
+
 if [[ $usestd -eq 1 ]] ; then
   if [[ ! -f $bufr2odb_exec ]] || \
-     [[ $ODB_BINPATH/bufr2odb.x.gz -nt $bufr2odb_exec ]] ; then
-    gunzip -c $ODB_BINPATH/bufr2odb.x.gz > $bufr2odb_exec &
+     [[ $odb_binpath/bufr2odb.x.gz -nt $bufr2odb_exec ]] ; then
+    $ODB_GUNZIP -c $odb_binpath/bufr2odb.x.gz > $bufr2odb_exec &
   fi
 fi
 
@@ -551,8 +577,8 @@ filter_latlon_area
 if [[ -f "$input" ]] ; then
   if [[ $repack -eq 1 ]] ; then
     output=./$(basename $input)_
-    echo "Running ${ODB_BINPATH}/bufr_repack.x now"
-    ${ODB_BINPATH}/bufr_repack.x -i $input -o $output || {
+    echo "Running $ODB_FEBINPATH/bufr_repack.x now"
+                  $ODB_FEBINPATH/bufr_repack.x -i $input -o $output || {
       rc=$?
       echo "***Error: bufr_repack failed"
       wait
@@ -561,25 +587,25 @@ if [[ -f "$input" ]] ; then
     input=$output
   fi
 
-  nprod=$($ODB_BINPATH/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
+  nprod=$($ODB_FEBINPATH/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
   run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
   echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
 
   if [[ $run_nt1 -eq 1 ]] ; then
     if [[ $stcache -eq 0 ]] ; then
-      echo "Running ${ODB_BINPATH}/bufr_nt1.x first"
-      ${ODB_BINPATH}/bufr_nt1.x -i $input -o $input.split
+      echo "Running $ODB_FEBINPATH/bufr_nt1.x first"
+                    $ODB_FEBINPATH/bufr_nt1.x -i $input -o $input.split
       ls -ltrL $input $input.split
-      echo "${ODB_BINPATH}/bufr_split.x -i $input.split"
-      ${ODB_BINPATH}/bufr_split.x -i $input.split 2>&1 | tail -10
+      echo "$ODB_FEBINPATH/bufr_split.x -i $input.split"
+            $ODB_FEBINPATH/bufr_split.x -i $input.split 2>&1 | tail -10
       rm -f $input.split
     else
       cp -p $stcachedir/st??? . || exit 1
     fi
   else
     if [[ $stcache -eq 0 ]] ; then
-      echo "${ODB_BINPATH}/bufr_split.x -i $input"
-      ${ODB_BINPATH}/bufr_split.x -i $input 2>&1 | tail -10
+      echo "$ODB_FEBINPATH/bufr_split.x -i $input"
+            $ODB_FEBINPATH/bufr_split.x -i $input 2>&1 | tail -10
     else
       cp -p $stcachedir/st??? . || exit 1
     fi
@@ -605,7 +631,7 @@ else
     files=$(ls -1d $WDIR/SSMIIO0? 2>/dev/null || true)
   elif [[ $task = satob ]] ; then
     files=$(ls -1d $WDIR/CONVIO0? 2>/dev/null || true)
-  elif [[ $task = @(airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2) ]] ; then
+  elif [[ $task = @(iasi|airs|hirs|msu|ssu|amsua|amsub|vtpr1|vtpr2) ]] ; then
     files=$(ls -1d $WDIR/ATOVIO0?.$task 2>/dev/null || true)
   elif [[ $task = reo3 ]] ; then
     files=$(ls -1d $WDIR/REO3IO0? 2>/dev/null || true)
@@ -647,8 +673,8 @@ else
 
   if [[ $repack -eq 1 ]] ; then
     output=./$(basename $input)_
-    echo "Running ${ODB_BINPATH}/bufr_repack.x now"
-    ${ODB_BINPATH}/bufr_repack.x -i $input -o $output || {
+    echo "Running $ODB_FEBINPATH/bufr_repack.x now"
+                  $ODB_FEBINPATH/bufr_repack.x -i $input -o $output || {
       rc=$?
       echo "***Error: bufr_repack failed"
       wait
@@ -660,25 +686,25 @@ else
 
   echo "The default bufr_split.x is run from the executable '$(whence bufr_split.x)'"
 
-  nprod=$($ODB_BINPATH/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
+  nprod=$($ODB_FEBINPATH/numproducts -p BUFR -d $leeway -i $input 2>&1 || echo 0)
   run_nt1=$([[ $nprod -lt $npools ]] && echo 1 || echo 0)
   echo "run_nt1=$run_nt1 ; nprod=$nprod ; leeway=$leeway ; npools=$npools"
 
   if [[ $run_nt1 -eq 1 ]] ; then
     if [[ $stcache -eq 0 ]] ; then
-      echo "Running ${ODB_BINPATH}/bufr_nt1.x first"
-      ${ODB_BINPATH}/bufr_nt1.x -i $input -o $input.split
+      echo "Running $ODB_FEBINPATH/bufr_nt1.x first"
+                    $ODB_FEBINPATH/bufr_nt1.x -i $input -o $input.split
       ls -ltrL $input $input.split
-      echo "${ODB_BINPATH}/bufr_split.x -i $input.split"
-      ${ODB_BINPATH}/bufr_split.x -i $input.split 2>&1 | tail -10
+      echo "$ODB_FEBINPATH/bufr_split.x -i $input.split"
+            $ODB_FEBINPATH/bufr_split.x -i $input.split 2>&1 | tail -10
       rm -f $input.split
     else
       cp -p $stcachedir/st??? . || exit 1
     fi
   else
     if [[ $stcache -eq 0 ]] ; then
-      echo "${ODB_BINPATH}/bufr_split.x -i $input"
-      ${ODB_BINPATH}/bufr_split.x -i $input 2>&1 | tail -10
+      echo "$ODB_FEBINPATH/bufr_split.x -i $input"
+            $ODB_FEBINPATH/bufr_split.x -i $input 2>&1 | tail -10
     else
       cp -p $stcachedir/st??? . || exit 1
     fi
@@ -687,6 +713,10 @@ else
 fi
 
 keep_stxxx "$subtypes" -- "$except"
+
+if [[ $deltmp -eq 1 ]] ; then
+  rm -f $tmpbufr || :
+fi
 
 # Now we are supposed to have only one file, called "stxxx" per pool
 
@@ -712,7 +742,7 @@ done
 
 #export NUM_MESS=-1
 #export NUM_MESS=1000000000
-if [[ "$task" = airs ]] ; then
+if [[ "$task" = airs || "$task" = iasi ]] ; then
   export ODB_MIN_ALLOC=${ODB_MIN_ALLOC:=100000}
   export ODB_INC_ALLOC=${ODB_MAX_ALLOC:=20000}
 else
@@ -812,17 +842,30 @@ do
 #  export ODB_TRACE_FLUSH_FREQ=1
   export DR_HOOK_PROFILE=$WDIR/bufr2odb.$task
   if [[ "$debugger" = "" ]] ; then
-    set -x
-    $mpirun -np $NPES \
-     $bufr2odb_exec -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new 2>&1 || {
-       rc=$?
-       set +x
+    # echo "ODB_IO_METHOD=$ODB_IO_METHOD"
+    do_cmd="$mpirun -np $NPES $bufr2odb_exec -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new"
+    rc=0
+    if [[ "$ODB_ARCH" = "nectx" ]] ; then
+      export ODB_PACKING_MAP_94=${ODB_PACKING_MAP_94:=2} # Ensures that vectorized packing is used for database
+      cat > bufr2odb.inp$$ <<EOF
+set -a
+$(printenv | egrep "^(FEEDBACK_INPUT|MXUP_TRAJ|LEVELS|NUM_MESS)" || :)
+$(printenv | egrep "^(PBIO_BUFSIZE|BUFR_TABLES)" || :)
+set +a
+$do_cmd || rc=\$?
+EOF
+      cat bufr2odb.inp$$
+      odbqsub -N bufr2odb < bufr2odb.inp$$ || rc=$?
+      rm -f bufr2odb.inp$$
+    else
+      echo "$do_cmd"
+            $do_cmd || rc=$?
+    fi
+    [[ $rc -eq 0 ]] || {
        echo "***Error: bufr2odb.x -i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new"
        #---remove_stxxx
-       set -x
        exit $rc
     }
-    set +x
   else
     cmdargs="-i $stxxx -s $((npools_old+npools)) -d $thinning -l $dbname $add $new"
     echo "Using debugger '$debugger'"
@@ -853,7 +896,7 @@ if [[ $mergeodb -eq 1 ]] ; then
     exit 1
   }
 else
-  dcagen -F -n
+  dcagen -F -n -z
 fi
 
 #--------------------------------------------------------------------

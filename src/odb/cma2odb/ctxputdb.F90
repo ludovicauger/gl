@@ -306,6 +306,11 @@ CALL unmapdb(it)
 ctx(kctxid,it)%view(1:imaxview)%processed = .FALSE.
 
 
+!== Unregister possible in_vector()-function related data
+do j=1,JPMAX_IN_VECTOR
+  CALL fodb_unregister_in_vector(ctx(kctxid,it)%addr(j))
+enddo
+
 !== Common exit path
 
 

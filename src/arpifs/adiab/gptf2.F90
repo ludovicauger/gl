@@ -71,6 +71,7 @@ SUBROUTINE GPTF2(&
 !   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
+!   Modified Nov 2007 N. Wedi: bug correction
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -78,6 +79,7 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LTWOTL   ,LNHDYN
 USE YOMDIM   , ONLY : NFLEVG   ,NFTHER   ,NPROMA
 USE YOMDYN   , ONLY : REPS2    ,REPSM2
+USE YOMDYNA  , ONLY : NVDVAR
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
@@ -173,6 +175,15 @@ ELSE
           PGMV(JL,JK,YT9%MSVDM) = PGMV(JL,JK,YT0%MSVDM)
         ENDDO
       ENDDO
+
+      IF( NVDVAR==4 ) THEN
+        DO JK=1,NFLEVG
+          DO JL=KST,KEN
+            PGMV(JL,JK,YT9%MNHX) = PGMV(JL,JK,YT0%MNHX)
+          ENDDO
+        ENDDO
+      ENDIF
+
     ENDIF
 
     DO JL=KST,KEN

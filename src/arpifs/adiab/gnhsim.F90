@@ -13,9 +13,10 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYN   , ONLY : TDT      ,BETADT   ,VESL     ,XIDT
 USE YOMDYNA  , ONLY : NVDVAR
+USE YOMCVER  , ONLY : LVERTFE
+USE YOMLUN   , ONLY : NULOUT
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-#ifdef DOC
 !**** *GNHSIM* - Prepare the "Y" non linear term of D3 in elastic dyn.
 
 !     Purpose.
@@ -89,7 +90,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !   20-Jan-2005 K. Yessad  Cleanings, use routine GNHXX to compute X.
 ! End Modifications
 ! ----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -115,6 +115,8 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB) :: ZGPHM(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB) :: ZGPFL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZGPFM(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZYY(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZUNITE(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZNHX1(NPROMA,NFLEVG)
@@ -124,10 +126,20 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "gpxx.intfb.h"
+#include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GNHSIM',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+IF( LVERTFE )THEN
+  WRITE(NULOUT,*) "(E) message from GNHSIM"
+  WRITE(NULOUT,*) "(E) LVERTFE not coded in GNHSIM"
+  WRITE(NULOUT,*) "(E) grad(phi) on full levels not availaible"
+  CALL ABOR1("(E) ABORT IN GNHSIM: LVERTFE not yet coded")
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -160,6 +172,11 @@ DO JLEV=1,NFLEVG
   ENDDO
 ENDDO
 
+IF( LVERTFE )THEN
+  ZGPFL = 0.0_JPRB
+  ZGPFM = 0.0_JPRB
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*          3.    X- term and Y- term
@@ -170,7 +187,7 @@ ENDDO
 ZUNITE(KSTART:KPROF,1:NFLEVG)=1.0_JPRB
 CALL GPXX( &
  ! --- INPUT -------------------------------------------------------------
- & NFLEVG,NPROMA,KSTART,KPROF,ZGPHL,ZGPHM, &
+ & NFLEVG,NPROMA,KSTART,KPROF,ZGPHL,ZGPHM,ZGPFL,ZGPFM, &
  & PLNPR,ZUNITE,PTT1,PERR, &
  & PUT1,PVT1,PLHU,PLHV, &
  ! --- OUTPUT ------------------------------------------------------------

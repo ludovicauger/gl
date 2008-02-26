@@ -21,7 +21,7 @@ USE BATOR_UTIL_MOD
 !     bator_lbufr_ssmi
 !     bator_lbufr_ersuwi
 !     bator_lbufr_ascat
-!     bator_lbufr_radar decodage provisoire des RADAR 
+!     bator_lbufr_radar decodage des RADAR 
 !     bator_lbufr_iasi
 !========================================================================
 
@@ -37,11 +37,13 @@ CONTAINS
 SUBROUTINE bator_lbufr_aqua(nomfic,kobs,kw)
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM)                :: i_fov,i_scl,isaut,nulbufr
-INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+INTEGER(KIND=JPIB)                :: kw0
+INTEGER(KIND=JPIM)                :: nbchannels, iterr(6)
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
@@ -233,10 +235,12 @@ SUBROUTINE bator_lbufr_airs_amsua(nomfic,kobs,kw)
  
 implicit none
  
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN)     :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, isaut, iobs0
-INTEGER(KIND=JPIM)                :: kw0, inbsaut, nbchannels, iterr(6)
+INTEGER(KIND=JPIM)                :: inbsaut, nbchannels, iterr(6)
+INTEGER(KIND=JPIB)                :: kw0
 INTEGER(KIND=JPIM)                :: inbkw,nulbufr
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
@@ -294,9 +298,14 @@ iret=0
       cycle subset
     endif
 ! controle date
-    call bator_verifdate(int(values((j-1)*kel+1369:(j-1)*kel+1374)),iret)
-    if (iret /= 0) then
-      iterr(1)=iterr(1)+1 ; isaut=isaut+1
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+1369:(j-1)*kel+1374)) == 0) then
+      call bator_verifdate(int(values((j-1)*kel+1369:(j-1)*kel+1374)),iret)
+      if (iret /= 0) then
+        iterr(1)=iterr(1)+1 ; isaut=isaut+1
+        cycle subset
+      endif
+    else
+      iterr(1)=iterr(1) + 1
       cycle subset
     endif
  
@@ -375,11 +384,13 @@ END SUBROUTINE bator_lbufr_airs_amsua
 SUBROUTINE bator_lbufr_hirs(nomfic,kobs,kw)
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM)                :: i_fov,i_scl,nulbufr
-INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+INTEGER(KIND=JPIM)                :: nbchannels, iterr(6)
+INTEGER(KIND=JPIB)                :: kw0
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
@@ -560,11 +571,13 @@ END SUBROUTINE bator_lbufr_hirs
 SUBROUTINE bator_lbufr_amsub(nomfic,kobs,kw)
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM)                :: i_fov,i_scn,nulbufr
-INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+INTEGER(KIND=JPIM)                :: nbchannels, iterr(6)
+INTEGER(KIND=JPIB)                :: kw0
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
@@ -744,11 +757,13 @@ END SUBROUTINE bator_lbufr_amsub
 SUBROUTINE bator_lbufr_amsua(nomfic,kobs,kw)
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM)                :: i_fov,i_scn,nulbufr
-INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(6)
+INTEGER(KIND=JPIM)                :: nbchannels, iterr(6)
+INTEGER(KIND=JPIB)                :: kw0
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
@@ -928,10 +943,12 @@ SUBROUTINE bator_lbufr_airs(nomfic,kobs,kw)
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc,  iobs0
-INTEGER(KIND=JPIM) :: iw0, nbchannels, iterr(6),nulbufr
+INTEGER(KIND=JPIM) :: nbchannels, iterr(6),nulbufr
+INTEGER(KIND=JPIB) :: iw0
 INTEGER(KIND=JPIM) :: iflag, imiss, ifl, jf, icq, ifov, iscn
 REAL(KIND=JPRB) :: cover, vlat, vlon
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -1007,10 +1024,10 @@ iret=0
 
 ! rejet si  5% < nebulosite < 100%
     cover=values((j-1)*kel+1367) ! cloud cover (total)
-    if ( (cover > 5).and.(cover < 100) ) then
-      iterr(3)=iterr(3)+1 
-      cycle subset
-    endif
+!   if ( (cover > 5).and.(cover < 100) ) then
+!     iterr(3)=iterr(3)+1 
+!     cycle subset
+!   endif
 
 ! ----->> recuperation et test du Field Of View
     if (values((j-1)*kel+37) /= RABSI ) then
@@ -1088,11 +1105,11 @@ iret=0
       endif
       ZWAGON(kw,5)=ifl
 ! rejet si  Tb(914) <= 270 K
-      if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
-        iterr(6)=iterr(6)+1 
-        kobs=kobs-1 ; kw=iw0
-        cycle subset
-      endif
+!     if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
+!       iterr(6)=iterr(6)+1 
+!       kobs=kobs-1 ; kw=iw0
+!       cycle subset
+!     endif
     enddo wagons
 
   enddo subset
@@ -1130,7 +1147,8 @@ SUBROUTINE bator_lbufr_geowind(nomfic,kobs,kw)
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM) :: nbchannels, iterr(4), nulbufr
@@ -1344,7 +1362,8 @@ implicit none
 
 ! Declarations
 !--------------
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM) :: nbchannels, iterr(1), nulbufr
@@ -1515,10 +1534,12 @@ USE YOMOBS    ,ONLY : LMKCMARPL
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, nmxwind ,inc
-INTEGER(KIND=JPIM) :: iw0, iterr(1), ilev, iflag, iobs0, iprod, nulbufr
+INTEGER(KIND=JPIM) :: iterr(1), ilev, iflag, iobs0, iprod, nulbufr
+INTEGER(KIND=JPIB) :: iw0
 REAL(KIND=JPRB) :: vlat, vlon, zff, zdd, zu, zv
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL         :: llmkcmarpl
@@ -1610,16 +1631,18 @@ iret=0
     ilev=0
 !Qscat bodies, in short:
 !(ddamb,ffamb)=(111,112) ,(uamb,vamb)=(125,124)
-!   if(llmkcmarpl), we need at the maximum 4*((111,112),(125,124))
+!   if(llmkcmarpl), we need exactly 4*((111,112),(125,124))
 !   else at the maximum 4*(125,124)
     inc=5
     wagons : do jc=1,nmxwind
       zu=RABSI ;zv=RABSI             ! reste a RABSI si llmkcmarpl ;initialisation dans screening
       zff=values((j-1)*kel+20+(jc*inc))
-      if((zff<0._jprb).or.(zff>200._jprb)) cycle wagons
       zdd=values((j-1)*kel+22+(jc*inc))
-      if((zdd<0._jprb).or.(zdd>360._jprb)) cycle wagons
-      if(.not.llmkcmarpl) call uvcom(zdd,zff,zu,zv)
+      if(.not.llmkcmarpl) then
+         if((zff<0._jprb).or.(zff>200._jprb)) cycle wagons
+         if((zdd<0._jprb).or.(zdd>360._jprb)) cycle wagons
+         call uvcom(zdd,zff,zu,zv)
+      endif
       if(llmkcmarpl) then
          kw=kw+1 ; ilev=ilev+2
          ZWAGON(kw,1)=111
@@ -1693,23 +1716,28 @@ END SUBROUTINE bator_lbufr_qscat
 ! Poli. Modified on 15/03/2007. Added QC checks on ref, hght, temp, geop hght
 ! Poli. Modified on 18/04/2007. Remove bending angle observations equal to 0.
 ! Poli. Modified on 18/04/2007. Removed print * instructions
+! Poli. Modified on 11/12/2007. Throw out profiles with confidence < 100%
 !========================================================================
 
 SUBROUTINE bator_lbufr_gpsro(nomfic,kobs,kw)
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, jg, jf, jd, je, &
                     & nblevels, nblevels_bending, nblevels_refrac, nbfreqs, &
                     & nblevels_temperature
 INTEGER(KIND=JPIM), PARAMETER :: nmxlevels=300 ! nb max de niveaux par obs
-INTEGER(KIND=JPIM) :: iw0, iw00, jw, j0, j1, jinc, iobs0, iobs00, iterr(22), &
-                    & isoundingid, jw0, nw0, j2, nulbufr
+INTEGER(KIND=JPIM) :: j0, j1, jinc, iobs0, iobs00, iterr(27), &
+                    & isoundingid, j2, nulbufr
+INTEGER(KIND=JPIB) :: iw0, iw00, jw, jw0, nw0
 INTEGER(KIND=JPIM), DIMENSION(:), ALLOCATABLE:: jc_pointer_obs,jc_pointer_wagon
 REAL(KIND=JPRB) :: vlat_prof, vlon_prof, vlat, vlon, fmean
 LOGICAL         :: llignore_tpd,ll_applyqc1,ll_applyqc2,ll_applyqc3
+LOGICAL         :: ll_bad_confidence, ll_bad_product, ll_bad_exph_proc, &
+                 & ll_bad_bend_proc, ll_bkg_product
 ! ll_applyqc1: if set, retains only data with z_start < 10 km
 ! ll_applyqc2: if set, retains only data with dn/dz_minabove > -50 km-1
 !                              and dn/dz < -0.001 and dn/dz/=0
@@ -1769,12 +1797,32 @@ iret=0
 
   subset : do j=1,ksup(6)
 
+    ! QC: remove the following:
+    ! - profiles with per cent confidence < 100%
+    ! - profiles marked as bad (either at top level, or during 
+    !   bending angle processing, or during excess phase processing)
+    ! - profiles which are in fact "background"
+    ll_bad_confidence=values((j-1)*kel+14) <= 99.9
+    ll_bad_product   =ibits(int(values((j-1)*kel+13)),15,1) == 1
+    ll_bad_exph_proc =ibits(int(values((j-1)*kel+13)),12,1) == 1
+    ll_bad_bend_proc =ibits(int(values((j-1)*kel+13)),11,1) == 1
+    ll_bkg_product   =ibits(int(values((j-1)*kel+13)), 1,1) == 1
+    IF (ll_bad_confidence) iterr(23)=iterr(23)+1
+    IF (ll_bad_product   ) iterr(24)=iterr(24)+1
+    IF (ll_bad_exph_proc ) iterr(25)=iterr(25)+1
+    IF (ll_bad_bend_proc ) iterr(26)=iterr(26)+1
+    IF (ll_bkg_product   ) iterr(27)=iterr(27)+1
+    IF (ll_bad_confidence .or. ll_bad_product .or. ll_bad_exph_proc .or. &
+      & ll_bad_bend_proc  .or. ll_bkg_product) THEN
+       cycle subset
+    ENDIF
+
     ! get and QC nblevels_bending
     nblevels_bending=INT(values((j-1)*kel+38))
     nblevels=MIN(nblevels_bending,nmxlevels)
-    if (nblevels .eq. nmxlevels) &
+    if (nblevels == nmxlevels) &
      & iterr(3)=iterr(3)+(nblevels_bending-nmxlevels)
-    if (nblevels .lt. 1) then
+    if (nblevels < 1) then
        iterr(10)=iterr(10)+1
        cycle subset
     endif
@@ -1820,7 +1868,7 @@ iret=0
       nbfreqs=INT(values((j-1)*kel+j0+42))
       jinc=nbfreqs*7+4
 
-      if (jc.gt.nblevels) then
+      if (jc > nblevels) then
          j0=j0+jinc
          cycle levels
       endif
@@ -1849,10 +1897,10 @@ iret=0
       ZENTSUP(kobs,1)=values((j-1)*kel+35)  ! rayon de courbure
       ZENTSUP(kobs,5)=values((j-1)*kel+37)  ! geoid height above
                                             ! WGS-84 ellipsoid
-      if (ZENTSUP(kobs,1) .lt.  6250.E3_JPRB .or. &
-        & ZENTSUP(kobs,1) .gt.  6450.E3_JPRB .or. &
-        & ZENTSUP(kobs,5) .lt. -200._JPRB    .or. &
-        & ZENTSUP(kobs,5) .gt.  200._JPRB) then
+      if (ZENTSUP(kobs,1) < 6250.E3_JPRB .or. &
+        & ZENTSUP(kobs,1) > 6450.E3_JPRB .or. &
+        & ZENTSUP(kobs,5) < -200._JPRB .or. &
+        & ZENTSUP(kobs,5) >  200._JPRB) then
         iterr(6)=iterr(6)+1
         kobs=kobs-1
         j0=j0+jinc
@@ -1881,7 +1929,7 @@ iret=0
       ZENTSUP(kobs,2)=values((j-1)*kel+41+j0)  ! azimuth
 
       ! QC nbfreqs
-      if (nbfreqs .lt. 1) then
+      if (nbfreqs < 1) then
          iterr(11)=iterr(11)+1
          kobs=kobs-1
          j0=j0+jinc
@@ -1933,17 +1981,17 @@ iret=0
     enddo levels
 
     ! get refractivity and height profiles
-    if (kw .gt. iw00) then
+    if (kw > iw00) then
 
        j1=38+j0
 
        ! get and QC nblevels_refrac
        nblevels_refrac=INT(values((j-1)*kel+j1+1))
-       if (nblevels_refrac .lt. 1) then
+       if (nblevels_refrac < 1) then
           iterr(12)=iterr(12)+1
           cycle subset
        endif
-       if (nblevels_refrac .ne. nblevels_bending) then
+       if (nblevels_refrac /= nblevels_bending) then
           iterr(13)=iterr(13)+1
           cycle subset
        endif
@@ -1954,7 +2002,7 @@ iret=0
           ! find level number for wagon number kw
           jd=jc_pointer_obs(jw-iw00)
           je=jc_pointer_wagon(jw-iw00)
-          if (jd .ne. je) then
+          if (jd /= je) then
              write (NULOUT,806) 'jc_pointer_obs and jc_pointer_wagon do not match -- check BUFR data'
              !print *,'jc_pointer_obs',jd
              !print *,'jc_pointer_wagon',je
@@ -2072,11 +2120,11 @@ iret=0
 
        ! get and QC nblevels_temperature
        nblevels_temperature=INT(values((j-1)*kel+j2+1))
-       if (nblevels_temperature .lt. 1) then
+       if (nblevels_temperature < 1) then
           iterr(18)=iterr(18)+1
           cycle subset
        endif
-       if (nblevels_temperature .ne. nblevels_bending) then
+       if (nblevels_temperature > nblevels_bending) then
           iterr(19)=iterr(19)+1
           cycle subset
        endif
@@ -2155,13 +2203,23 @@ if (iterr(17)>0) write(NULOUT,805) &
 if (iterr(18)>0) write(NULOUT,804) &
  & 'Profiles with nblevels_temp<1: ', iterr(18)
 if (iterr(19)>0) write(NULOUT,804) &
- & 'Profiles with nlev_b /= nlevt: ', iterr(19)
+ & 'Profiles with nlev_b <  nlevt: ', iterr(19)
 if (iterr(20)>0) write(NULOUT,805) &
  & 'Level with missing ref or hgt: ', iterr(20)
 if (iterr(21)>0) write(NULOUT,805) &
  & 'Level with missing temperatur: ', iterr(21)
 if (iterr(22)>0) write(NULOUT,805) &
  & 'Level with missing geopot hgt: ', iterr(22)
+if (iterr(23)>0) write(NULOUT,805) &
+ & 'Profiles with confidence<=99.9%', iterr(23)
+if (iterr(24)>0) write(NULOUT,805) &
+ & 'Profiles marked as bad product ', iterr(24)
+if (iterr(25)>0) write(NULOUT,805) &
+ & 'Profiles with bad excess. proc.', iterr(25)
+if (iterr(26)>0) write(NULOUT,805) &
+ & 'Profiles with bad bend ang proc', iterr(26)
+if (iterr(27)>0) write(NULOUT,805) &
+ & 'Profiles which are bkg product ', iterr(27)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GPSRO',1,ZHOOK_HANDLE)
@@ -2187,11 +2245,13 @@ END SUBROUTINE bator_lbufr_gpsro
 SUBROUTINE bator_lbufr_ssmi(nomfic,kobs,kw)
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, j, jc, iobs0
 INTEGER(KIND=JPIM)                :: i_fov,i_scn,num_sat, nulbufr
-INTEGER(KIND=JPIM)                :: kw0, nbchannels, iterr(8)
+INTEGER(KIND=JPIM)                :: nbchannels, iterr(8)
+INTEGER(KIND=JPIB)                :: kw0
 REAL(KIND=JPRB)                   :: vlat, vlon
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 
@@ -2373,7 +2433,6 @@ if(iterr(5)>0) write(NULOUT,'(a33,i8)') 'WARNING - Satid incorrect : ',iterr(5)
 if(iterr(7)>0) write(NULOUT,'(a33,i8)') 'WARNING - type surf. <> 5 : ',iterr(7)
 if(iterr(6)>0) write(NULOUT,'(a33,i8)') 'WARNING - Nbre levels = 0 : ',iterr(6)
 if(iterr(8)>0) write(NULOUT,'(a33,i8)') 'WARNING - Fov/Scl errones : ',iterr(8)
-if(iterr(8)>0) write(NULOUT,'(a33,i8)') 'WARNING - Fov/Scl errones : ',iterr(8)
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_SSMI',1,ZHOOK_HANDLE)
 
 RETURN
@@ -2402,11 +2461,13 @@ implicit none
 
 INTEGER(KIND=JPIM),PARAMETER :: jptdlst(5)=(/312021,102002,011012,011011,021225/)
 INTEGER(KIND=JPIM),PARAMETER :: jpmxbeam=JPANT ,jpmxwind=2 ,jpmxinvwind=2 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: isatid ,nbwsol ,inc, nulbufr
 INTEGER(KIND=JPIM) :: iret ,iword ,kel ,j ,j1 ,j2 ,jc ,jmxwind
-INTEGER(KIND=JPIM) :: iw0, iterr(1), ilev, iflag, iobs0 ,ICELL(JPANT)
+INTEGER(KIND=JPIM) :: iterr(1), ilev, iflag, iobs0 ,ICELL(JPANT)
+INTEGER(KIND=JPIB) :: iw0
 INTEGER(KIND=JPIM) :: NULL
 REAL(KIND=JPRB) :: vlat, vlon, zff, zdd, zu, zv ,zinc(jpmxbeam)
 REAL(KIND=JPRB) :: ZVALTT(2,JPCELL) ,ZHOOK_HANDLE
@@ -2525,7 +2586,7 @@ iret=0
       cycle subset
     endif
 ! controle date
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+19:(j-1)*kel+24)) == 0) then
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values(j*kel+19:j*kel+24)) == 0) then
       call bator_verifdate(int(values(j*kel+19:j*kel+24)),iret)
       if (iret /= 0) then
         iterr(1)=iterr(1)+1 
@@ -2698,12 +2759,14 @@ INTEGER(KIND=JPIM),PARAMETER :: jpmxbeam=JPANT ,jpmxwind=2 ,jpmxinvwind=2 ,jpmxw
 REAL(KIND=JPRB),PARAMETER    :: ppdpi=180._jprb
 
 CHARACTER(len=13), INTENT(IN) :: nomfic
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 
 INTEGER(KIND=JPIM) :: isatid ,kflag ,nbwsolbufr ,nbwsol ,icellmx
 INTEGER(KIND=JPIM) :: inc ,inbwbodies ,inbidx ,idxprob ,idxopp
 INTEGER(KIND=JPIM) :: iret, iword, kel, j ,jj ,jc ,jdx ,jmxwind, nulbufr
-INTEGER(KIND=JPIM) :: iw0, iterr(4), ilev, iflag, iobs0, iprod, icodmes, icell
+INTEGER(KIND=JPIM) :: iterr(4), ilev, iflag, iobs0, iprod, icodmes, icell
+INTEGER(KIND=JPIB) :: iw0
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE :: idxord ,idxvalid
 
 REAL(KIND=JPRB) :: vlat, vlon, zff, zdd, zwmle, zu, zv ,zdirprob ,zdif ,zdifmx
@@ -2770,7 +2833,7 @@ iret=0
       cycle subset
     endif
 ! controle date
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+7:(j-1)*kel+12)) == 0) then
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values(j*kel+7:j*kel+12)) == 0) then
       call bator_verifdate(int(values(j*kel+7:j*kel+12)),iret)
       if (iret /= 0) then
         iterr(1)=iterr(1)+1 
@@ -3013,6 +3076,7 @@ END SUBROUTINE bator_lbufr_ascat
 !               T. Montmerle 02/2007
 !   reecrit  05/2007 : D. Puech 
 !   correctif 07/2007 : F.Guillaume
+!   correctif 10/2007 : F.Guillaume prise en compte des nouvelles tables DSO
 !  arguments : jobs, jw = derniere obs et dernier wagon remplis
 !=============================================================
 
@@ -3021,17 +3085,19 @@ SUBROUTINE bator_lbufr_radar(nomfic,kobs,kw,kfic)
 USE YOMCST, ONLY : RPI, RA
 
 implicit none
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 INTEGER(KIND=JPIM), INTENT(IN)    :: kfic
 CHARACTER(len=13),  INTENT(IN)    :: nomfic
 INTEGER(KIND=JPIM)                :: iret, iword, kel, i, j, nb_obs, nb_elev, nulbufr
-INTEGER(KIND=JPIM)                :: i_elev,ifreq, i0, i1, ilw, nbw, kw0, kobs0
+INTEGER(KIND=JPIM)                :: i_elev,ifreq, i0, i1, ilw, kobs0
+INTEGER(KIND=JPIB)                :: kw0, nbw, iw
 INTEGER(KIND=JPIM)                :: i_indic, il_date, il_heure, il_heure_elev
 INTEGER(KIND=JPIM)                :: iterr(6),ioffset1,ioffset2,ioffset3
-INTEGER(KIND=JPIM)                :: dimhpix, hauteursta, hauteurant, iobs, iw, ioff
+INTEGER(KIND=JPIM)                :: dimhpix, hauteursta, hauteurant, iobs, ioff
 INTEGER(KIND=JPIM)                :: nx, ny, no_col, no_raw, jlev, jpac, inlv, nblev
 LOGICAL                           :: empty    ! .FALSE. = doppler radar --> wind available
-REAL(KIND=JPRB)                   :: vlat0, vlon0, vt ,vf, zlat, zlon, rae
+REAL(KIND=JPRB)                   :: vlat0, vlon0, vt ,vf, zlat, zlon, rae, zdoppler
 REAL(KIND=JPRB)                   :: zdistX, zdistY, zalpha, zalt
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 REAL(KIND=JPRB), allocatable :: ztent(:,:),ztwag(:,:),xelev(:),zdist(:)
@@ -3057,8 +3123,9 @@ nb_obs=TREF_FICOBS(kfic)%coobs
 nb_elev=TREF_FICOBS(kfic)%nbsubset
 ilw=TREF_FICOBS(kfic)%ilwag
 nbw=TREF_FICOBS(kfic)%nbwag
+
 allocate ( ztent(nb_obs,NCILET) )
-allocate ( ztwag(nb_obs*nbw*nb_elev,ilw) )
+allocate ( ztwag(nbw,ilw) )
 allocate ( xelev(nb_elev) )
 allocate ( zdist(nb_obs) )
 ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
@@ -3089,7 +3156,11 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
   if (ktdlst(6) .ne. 002205) go to 100      ! controle du type de codage
 
   ioffset1 = 60 + nint(values(60)) * 3
-  ioffset2 = ioffset1 + 26 + nint(values(ioffset1+26)) * 1
+  if (ksec1(8) >= 12) then
+    ioffset2 = ioffset1 + 24 + nint(values(ioffset1+24)) * 1
+  else
+    ioffset2 = ioffset1 + 26 + nint(values(ioffset1+26)) * 1
+  endif
   ioffset3 = ioffset2 + 10 + nint(values(ioffset2+10)) * 3
 
   i_elev=i_elev+1
@@ -3097,8 +3168,13 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
   ! get if this is a Doppler radar or not
   ! -------------------------------------
 
-  if (values(ioffset1+24) == RABSI) goto 100
-  select case (nint(values(ioffset1+24)))
+  if (ksec1(8) >= 12) then
+    zdoppler = values(ioffset1+23)
+  else
+    zdoppler = values(ioffset1+24)
+  endif
+  if (zdoppler == RABSI) goto 100
+  select case (nint(zdoppler))
   case(1)
     write(NULOUT,*) ' '
     write(NULOUT,*) 'DOPPLER RADAR'
@@ -3109,7 +3185,7 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
     write(NULOUT,*) ' '
   case default
     write(NULOUT,*) ' '
-    write(NULOUT,*) ' RADAR TYPE ', nint(values(ioffset1+24)), ' UNKNOWN. SKIPPING ELEV.'
+    write(NULOUT,*) ' RADAR TYPE ', nint(zdoppler), ' UNKNOWN. SKIPPING ELEV.'
     write(NULOUT,*) ' '
     goto 100
   end select
@@ -3139,7 +3215,6 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
   write(NULOUT,*) ' '
 
   if (i_elev == 1) then
-
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
     write(NULOUT,*) ' '
     write(NULOUT,*) 'RADAR STATION =  ', i_indic
@@ -3257,8 +3332,8 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
 ! Vitesse Doppler
     vt=values(ioff+3+(jlev-1)*3) 
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
-    if (nint(values(ioffset1+24)) == 1 .and. ((vt >= 0.) .and. (vt <= 199.)) .and. &
-                                           & ((vf < 1.) .or. (vf > 3.))) then
+    if (nint(zdoppler) == 1 .and. ((vt >= 0.) .and. (vt <= 199.)) .and. &
+                                & ((vf < 1.) .or. (vf > 3.))) then
       ztwag(iw,4) = vt * 0.7 - 69.65
       inlv=inlv+1
     endif
@@ -3276,7 +3351,7 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
 
 !* Filtrage des vitesses radiales par elevation si radar Doppler seulement
 !-------------------------------------------------------------------------
-  if (nint(values(ioffset1+24)) == 1 ) then
+  if (nint(zdoppler) == 1 ) then
     call bator_radar_wind_cleaner('DOPW',ztent,ztwag,nbw,ilw,i_elev,nb_elev,nx,ny,.TRUE.,empty) ! initialiser empty
     if (.not.empty) then
       call bator_filter_radar('DOPW',ztent,ztwag,nbw,ilw,i_elev,nb_elev,nx,ny)
@@ -3308,7 +3383,7 @@ do i= 1, nb_obs
      write(CLSID(kobs),'(3x,i5.5)') i_indic ! idicatif WMO
 
      inlv = 0
-     do j=1,nb_elev*nbw
+     do j=1,nb_elev*3
        iw = (j-1)+3*(nb_elev*(i-1))+1
        if ( ztwag(iw,4) /= RABSO ) then
          kw=kw+1
@@ -3361,11 +3436,13 @@ SUBROUTINE bator_lbufr_iasi(nomfic,kobs,kw)
 
 implicit none
 
-INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs,kw
+INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
+INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, isaut, iobs0
-INTEGER(KIND=JPIM) :: iw0, nbchannels, iterr(7), nulbufr
-INTEGER(KIND=JPIM) :: iflag, imiss, ifl, jf, icq, ifov, iscn
+INTEGER(KIND=JPIM) :: nbchannels, iterr(7), nulbufr
+INTEGER(KIND=JPIB) :: iw0
+INTEGER(KIND=JPIM) :: ifov, iscn, icurfov,icurscanline
 REAL(KIND=JPRB) :: cover, vlat, vlon
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 ! PLANCK
@@ -3393,10 +3470,10 @@ DO Itruc = 1,8461
 END DO
 
 isaut=1
-iterr(:)=0 
+iterr(:)=0
 iobs0=kobs
 
-! Read in bufr file 
+! Read in bufr file
 !-----------------
 iret=0
 call pbopen(nulbufr,trim(nomfic),'r',iret)
@@ -3420,7 +3497,7 @@ iret=0
   if(iret /= 0) then
     write(NULOUT,803); STOP 1
   endif
-  if(ksup(6) == 0) then 
+  if(ksup(6) == 0) then
     iterr(1)=iterr(1)+1
     go to 100
   endif
@@ -3439,24 +3516,25 @@ iret=0
 ! controle nbchannels
     nbchannels=values((j-1)*kel+58)
     if (nbchannels /= 314) then
-      iterr(2)=iterr(2)+1 
+      iterr(2)=iterr(2)+1
       cycle subset
     endif
 ! controle lat/lon
     vlat=values((j-1)*kel+11)
     vlon=values((j-1)*kel+12)
     if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
-      iterr(3)=iterr(3)+1 
+      iterr(3)=iterr(3)+1
       cycle subset
     endif
 ! controle dat
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/).eq. values((j-1)*kel+5:(j-1)*kel+10)) > 0) then
-      iterr(4)=iterr(4)+1
-      cycle subset
-    endif
-    call bator_verifdate(int(values((j-1)*kel+5:(j-1)*kel+10)),iret)
-    if (iret /= 0) then
-      iterr(4)=iterr(4)+1 
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+5:(j-1)*kel+10)) == 0) then
+      call bator_verifdate(int(values((j-1)*kel+5:(j-1)*kel+10)),iret)
+      if (iret /= 0) then
+        iterr(4)=iterr(4)+1
+        cycle subset
+      endif
+    else
+      iterr(4)=iterr(4) + 1
       cycle subset
     endif
 
@@ -3488,8 +3566,18 @@ iret=0
     ZENTSUP(kobs,9)=values((j-1)*kel+13)   ! satellite zenith angle
     ZENTSUP(kobs,10)=values((j-1)*kel+14)  ! azimuth (bearing)
     ZENTSUP(kobs,11)=values((j-1)*kel+17)+1  ! fov
-    IF (((NINT(ZENTSUP(kobs,11))-1)/4)*4 /= NINT(ZENTSUP(kobs,11))-1) THEN
-      ! we select only data from detector #1
+    icurfov=NINT(ZENTSUP(kobs,11))
+    icurscanline=NINT(ZENTSUP(kobs,3))
+    SELECT CASE (icurfov)
+      CASE (1,9,17,25,33,41,49,57,65,73,81,89,97,105,113)
+        ! we only select data from detector #1, 1 fov AMSU-A / 2
+      CASE DEFAULT
+        kobs=kobs-1
+        iterr(6)=iterr(6)+1
+        cycle subset
+    END SELECT
+    IF ((icurscanline/2)*2 /= icurscanline) THEN
+      ! we only select 1 scanline / 2 
       kobs=kobs-1
       iterr(6)=iterr(6)+1
       cycle subset
@@ -3519,7 +3607,7 @@ iret=0
         ZWAGON(kw,4)=Planck_Coeffs_2(FLOOR(ZWAGON(kw,2)+0.5)) / &
             & (LOG(Planck_Coeffs_1(FLOOR(ZWAGON(kw,2)+0.5))/Radiance + 1._JPRB))
         if ((ZWAGON(kw,4) < 150.).or.(ZWAGON(kw,4) > 350.)) then
-          iterr(5)=iterr(5)+1 
+          iterr(5)=iterr(5)+1
           kobs=kobs-1 ; kw=iw0
           cycle subset
         endif

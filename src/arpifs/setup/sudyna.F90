@@ -11,7 +11,8 @@ USE YOMCT0 , ONLY : LELAM    ,LRUBC    ,&
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMLUN , ONLY : NULNAM
 USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
- & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD
+ & LSLHD    ,LSLHD_W  ,LSLHD_T  ,LSLHD_SPD,LSLHD_SVD,ND4SYS   ,&
+ & LNHX     ,LNHXDER
 
 !**** *SUDYNA*   - Initialize constants and control for the dynamics: part A
 
@@ -72,6 +73,7 @@ USE YOMDYNA, ONLY : LGWADV   ,LRDBBC   ,NPDVAR   ,NVDVAR   ,&
 !   15-Feb-2005 F. Vana : Split of the global LSLHD key.
 !   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
 !   14-Feb-2005 K. Yessad  Update the aborts.
+!   N. Wedi and K. Yessad Nov-2007: ND4SYS=2 to stabilize NH model
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -102,13 +104,26 @@ IF (LHOOK) CALL DR_HOOK('SUDYNA',0,ZHOOK_HANDLE)
 LGWADV=.FALSE.
 LRDBBC=.FALSE.
 NPDVAR=2
-NVDVAR=3
+IF (LNHDYN) THEN
+  NVDVAR=4
+ELSE
+  NVDVAR=3
+ENDIF
 LSLHD_W   =.FALSE.
 LSLHD_T   =.FALSE.
 LSLHD_SPD =.FALSE.
 LSLHD_SVD =.FALSE.
-
 ! LSLHD defaults for GFLs are set in SUDIM1, before reading NAMGFL!!!
+
+IF (LECMWF) THEN
+  IF (LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) THEN
+    ND4SYS=2
+  ELSE
+    ND4SYS=1
+  ENDIF
+ELSE
+  ND4SYS=1
+ENDIF
 
 !     ------------------------------------------------------------------
 
@@ -139,6 +154,9 @@ IF(.NOT.LNHDYN) THEN
   ! * LSLHD_SPD = .T. and LSLHD_SVD = .T. has sense only in NH model.
   LSLHD_SPD = .FALSE.
   LSLHD_SVD = .FALSE.
+
+  ! * Reset ND4SYS to 1
+  ND4SYS=1
 ENDIF
 
 !*       2.3   Set up of the LSLHD (model internal) key
@@ -147,7 +165,16 @@ LSLHD=LSLHD_W .OR. LSLHD_T .OR. LSLHD_SPD .OR. LSLHD_SVD
 
 ! here we don't take into account LSLHD swithces for GFSs (to be read in SUDM1)
 
-!*       2.4   Some tests
+!*       2.4   Additional settings
+
+LNHX=LNHDYN.AND.(NVDVAR==4).AND.(.NOT.(LGWADV.AND.ND4SYS==1))
+! ky: ideally LNHXDER should be T only if the derivatives of NHX are used,
+!     but having a different value for LNHX and LNHXDER seems to be problematic
+!     for spectral transforms, so for the time being LNHXDER is set = LNHX.
+!!neu LNHXDER=LNHDYN.AND.(NVDVAR==4).AND.(.NOT.(LGWADV))
+LNHXDER=LNHX
+
+!*       2.5   Some tests
 
 IERR=0
 
@@ -259,12 +286,23 @@ IF (LSLHD_SVD.AND.LGWADV) THEN
    & ' In NH model, SLHD on vert. div. can be currently used for LGWADV=F only'
 ENDIF
 
+!* --- Tests on ND4SYS ---
+
+IF (.NOT.(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4)) .AND. (ND4SYS == 2)) THEN
+  IERR=IERR+1
+  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+  WRITE(KULOUT,*) '(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4))=F: use ND4SYS=1.'
+ENDIF
+
+WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
+
+
 IF (IERR >= 1) THEN
   CALL FLUSH(KULOUT)
   CALL ABOR1(' SUDYNA: ABOR1 CALLED')
 ENDIF
 
-!*       2.5   Some warnings
+!*       2.6   Some warnings
 
 !* --- Tests on LSLHD ---
 
@@ -289,6 +327,9 @@ WRITE(UNIT=KULOUT,FMT='('' LSLHD_T   = '',L2)') LSLHD_T
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SPD = '',L2)') LSLHD_SPD
 WRITE(UNIT=KULOUT,FMT='('' LSLHD_SVD = '',L2)') LSLHD_SVD
 WRITE(UNIT=KULOUT,FMT='('' ==> LSLHD = '',L2)') LSLHD
+WRITE(UNIT=KULOUT,FMT='('' ND4SYS = '',I1)') ND4SYS
+WRITE(UNIT=KULOUT,FMT='('' LNHX = '',L2)') LNHX
+WRITE(UNIT=KULOUT,FMT='('' LNHXDER = '',L2)') LNHXDER
 
 !     ------------------------------------------------------------------
 

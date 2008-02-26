@@ -1168,6 +1168,30 @@ END INTERFACE
                 call odb2bufr_dep_139(iunit4,ierr)
              end if
 
+           case(  240 )
+
+!            iasi
+!            ----
+
+             print*,'IASI processing ------> ', subtype
+
+             if(summary) then
+                call odb2bufr_summary(iunit1,ierr)
+             end if
+
+             if(qc) then
+                call odb2bufr_qc_240(iunit2,ierr)
+             end if
+
+             if(fos) then
+                call odb2bufr_fos_240(iunit3,ierr)
+             end if
+
+             if(dep) then
+                call odb2bufr_dep_240(iunit4,ierr)
+             end if
+
+
 
            case(  250 )
 

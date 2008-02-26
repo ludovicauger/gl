@@ -66,6 +66,7 @@ SUBROUTINE CUDTDQN2 &
 !       99-06-04       : Optimisation      D.SALMOND   
 !       03-10-21       : Duplication of CUDTDQN for simplified 
 !                        convection scheme    P. LOPEZ
+!       11-01-2007     : Modified use of LDRAIN switch (1D-Var rain)
 
 !----------------------------------------------------------------------
 
@@ -78,7 +79,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R  
 USE YOEPHY   , ONLY : LEPCLD
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -136,9 +137,10 @@ ENDDO
 ! cloud environment and not fed directly into a cloud liquid water 
 ! variable
 
-LLTEST = ((.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2))
+LLTEST = ((.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)) &
+       & .AND..NOT.LDRAIN
 
-IF (LLTEST .AND..NOT. LDRAIN) then
+IF (LLTEST) then
   DO JK=1,KLEV
     DO JL=KIDIA,KFDIA
       PLUDE(JL,JK)=0.0_JPRB
@@ -151,9 +153,9 @@ DO JK=KTOPM2,KLEV
   IF(JK < KLEV) THEN
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
+        IF (LPHYLIN .OR. LDRAIN) THEN
           ZTARG=PTEN(JL,JK)
-          ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
+          ZOEALFA=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB)
           ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
         ELSE
           ZALV=FOELHMCU(PTEN(JL,JK))
@@ -185,9 +187,9 @@ DO JK=KTOPM2,KLEV
   ELSE
     DO JL=KIDIA,KFDIA
       IF(LDCUM(JL)) THEN
-        IF (LPHYLIN) THEN
+        IF (LPHYLIN .OR. LDRAIN) THEN
           ZTARG=PTEN(JL,JK)
-          ZOEALFA=0.5_JPRB*(TANH(RLPAL1*(ZTARG-RLPTRC))+1.0_JPRB)
+          ZOEALFA=0.545_JPRB*(TANH(0.17_JPRB*(ZTARG-RLPTRC))+1.0_JPRB)
           ZALV=ZOEALFA*RLVTT+(1.0_JPRB-ZOEALFA)*RLSTT
         ELSE
           ZALV=FOELHMCU(PTEN(JL,JK))

@@ -7,7 +7,7 @@
 
 set -eu
 
-if [[ -x $ODB_BINPATH/odbi_server.x ]] ; then
+if [[ -x $ODB_FEBINPATH/odbi_server.x ]] ; then
   ulimit -c 0  # no core dumps
   [[ ! -f core ]] || chmod u+w core
   rm -f core
@@ -20,8 +20,8 @@ if [[ -x $ODB_BINPATH/odbi_server.x ]] ; then
   fi
   export DR_HOOK=0
   logfile=$(pwd)/log.$(hostname -s).$(date +%Y%d%m_%H%M%S)
-  echo "The logfile will be $logfile" >&2
-  nohup $ODB_BINPATH/odbi_server.x $args >$logfile 2>&1 &
+  echo "*** Get the server stats with tail -f $logfile" >&2
+  nohup $ODB_FEBINPATH/odbi_server.x $args >$logfile 2>&1 &
   sleep 2
   cat $logfile
 else

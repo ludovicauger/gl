@@ -59,6 +59,8 @@ SUBROUTINE RADTRCLD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,KSENSOR,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
 !        P.Poli        Oct-2004 cleaning call to RTTOV
+!        S.Kobayashi   Nov-2006 Output surface emissivity
+!        V.Guidard     23-Feb-2007 Add IASI (after A.Collard)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -71,10 +73,11 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT   ,&
  & O3MINRT  ,O3MAXRT  ,CO2MINRT  ,CO2MAXRT  ,NJPPF    ,NJPNSAT  ,RADPRE   ,&
  & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT   ,&
- & MSENSOR_HIRS,MSENSOR_AIRS, MSENSOR_VTPR1, MSENSOR_VTPR2  
+ & MSENSOR_HIRS,MSENSOR_AIRS, MSENSOR_IASI, MSENSOR_VTPR1, MSENSOR_VTPR2  ,&
+ & AIRSCHAN_BACK, IASICHAN_BACK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
-USE YOMANCS  , ONLY : RMDI
 USE YOM_YGFL , ONLY : NGHG
+USE YOMANCS  , ONLY : RMDI, NMDI
 USE GEMS_PROFILES
 
 IMPLICIT NONE
@@ -97,7 +100,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT2SAT(KDPROF)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PH2SAT(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSSAT(KDPROF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSSAT(KDPROF) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEMIS(KDPROF,KMXCH) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEMIS(KDPROF,KMXCH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POBSC(KDPROF,KMXCH) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTF(KDPROF,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLWF(KDPROF,0:NFLEVG) 
@@ -139,7 +142,7 @@ LOGICAL :: LL_LCLOUD
 
 !*         Local variables for CO2 slicing
 REAL(KIND=JPRB)    :: ZTOP
-REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)    :: ZOBS
+REAL(KIND=JPRB), ALLOCATABLE       :: ZOBS(:) 
 REAL(KIND=JPRB), DIMENSION(NFLEVG)           :: ZDP
 INTEGER(KIND=JPIM) :: IPFBG(NJPPF), JLEVC(1)
 
@@ -193,6 +196,7 @@ ZPPRES(:)=RADPRE(:)/100._JPRB
 !*    2.0  Make packets, Call RT-code.
 !*    ------------------------------------------------------------------
 
+ALLOCATE(ZOBS(NJPPF*NMXTCHU))
 IDONE=0
 PACKET_LOOP: DO JJPACK=1,IPACK
 
@@ -333,9 +337,20 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ENDIF
   ENDDO PF_LOOP_S
 
-!*   2.4   Perform radtiative transfer calculations
+!*   2.4   Perform radiative transfer calculations
 
   IF (LECMWF) THEN
+     ! Reset channel numbers to the values in the reduced set initialised in 
+     ! RTTVI
+     SELECT CASE (KSENSOR)
+     CASE (MSENSOR_AIRS)
+        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     CASE (MSENSOR_IASI)
+        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+     END SELECT
+     IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
+          & CALL ABOR1('Error in channel subsetting for RTTOV')
+
     CALL RTTOV_PARM(IEND, INCH, KSAT, IFREQUENCIES, &
      & ICHANNELS, IBTOUT)
 
@@ -346,6 +361,17 @@ PACKET_LOOP: DO JJPACK=1,IPACK
      & ZRADOV,ZCLDEMIS,ZAIT,ZAIS, &
      & IFREQUENCIES, ICHANNELS, IBTOUT)
   ELSE
+     ! Reset channel numbers to the values in the reduced set initialised in 
+     ! RTTVI
+     SELECT CASE (KSENSOR)
+     CASE (MSENSOR_AIRS)
+        ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     CASE (MSENSOR_IASI)
+        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+     END SELECT
+     IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
+          & CALL ABOR1('Error in channel subsetting for RTTOV')
+
     ! Set up various channel numbers required by RTTOV-8
     CALL RTTOV_PARM(IEND, INCH, KSAT, IFREQUENCIES, &
      & ICHANNELS, IBTOUT)
@@ -452,9 +478,9 @@ PACKET_LOOP: DO JJPACK=1,IPACK
         PRADM(JJPF+IDONE,JCH,1)=ZTB(ICHPF)
         PRADM(JJPF+IDONE,JCH,2)=ZTBCLD(ICHPF)        
   !-------------------------------------------------
-  !     Preparation for cloud detection (AIRS-only) 
+  !     Preparation for cloud detection (AIRS and IASI only) 
   !     Ranking a. level determination (All channels)
-        IF (KSENSOR == MSENSOR_AIRS) THEN
+        IF (KSENSOR == MSENSOR_AIRS .OR. KSENSOR == MSENSOR_IASI ) THEN
           IFOUND=0
           Z_XLEVSAVE=0.0_JPRB
           Z_XINC=0.0_JPRB
@@ -482,8 +508,18 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ENDIF
   ENDDO PF_LOOP_RO
 
+!*    2.7 Construct output array containing surface emissivity
 
-!*    2.7  Deallocate arrays
+  ICHPF=0
+  PF_LOOP_EMIS: DO JJPF=1,IEND
+    DO JCH=1,KNCH(JJPF+IDONE)   
+      ICHPF=ICHPF+1
+      PEMIS(JJPF+IDONE,JCH) = ZEM(ICHPF)
+    ENDDO
+  ENDDO PF_LOOP_EMIS
+
+
+!*    2.8  Deallocate arrays
 
   DEALLOCATE(ZCVM,ZRADOV,ZAIT,ZAIS,ZCLDEMIS,ZPAP,ZPAPH)
   DEALLOCATE(ZTAU,ZTBCLD,ZRADCLD)
@@ -491,6 +527,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   IDONE=IDONE+IEND
 
 ENDDO PACKET_LOOP
+
+DEALLOCATE(ZOBS)
 
 IF (LHOOK) CALL DR_HOOK('RADTRCLD',1,ZHOOK_HANDLE)
 END SUBROUTINE RADTRCLD

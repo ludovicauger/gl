@@ -52,6 +52,7 @@ SUBROUTINE GPRH_2D(LDWMORH,KHORIZ,KPROMA,KSTART,KPROF,KFLEV,&
 !     E. Andersson  99-08-17  and Pedro, WMO consider water phase only.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     E. Wattrelot 10-July-2007 Adapted from gprh.F90
+!     A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,7 +100,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    COMPUTES ES AND RH.
 !              -------------------
 
-IF (LHOOK) CALL DR_HOOK('GPRH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GPRH_2D',0,ZHOOK_HANDLE)
 DO JPROF = 1,KHORIZ
 DO JLEV=1,KFLEV
   IF(LECMWF) THEN
@@ -139,5 +140,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPRH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GPRH_2D',1,ZHOOK_HANDLE)
 END SUBROUTINE GPRH_2D

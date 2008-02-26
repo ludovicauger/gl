@@ -32,11 +32,11 @@ CREATE VIEW robody_gp_put_ssmi AS
          rad_an_depar@ssmi_body, //     MDB_RAD_AN_DEPAR_AT_SSMI_BODY
          rad_obs_err@ssmi_body,  //     MDB_RAD_OBS_ERR_AT_SSMI_BODY
          rad_bias@ssmi_body,     //     MDB_RAD_BIAS_AT_SSMI_BODY
-         rad_cost@ssmi_body,     //     MDB_RAD_COST_AT_SSMI_BODY
+         rad_fg_3d@ssmi_body,    //     MDB_RAD_FG_3D_AT_SSMI_BODY
+         rad_4dan@ssmi_body,     //     MDB_RAD_4DAN_AT_SSMI_BODY
          tcwv_fg@body,           //     MDB1BPWS
          tcwv_fg_err@ssmi_body,      //     MDB1DREP
 
   FROM   timeslot_index, index, hdr, body, errstat, sat, ssmi, ssmi_body
-
-  WHERE  timeslot == $tslot AND  sensor == 6 AND codetype == 215 AND obstype == 7
+  WHERE  timeslot == $tslot AND obstype == 7 AND codetype == 215 AND (sensor == 6 OR sensor == 9 OR sensor == 10 OR sensor == 17)
 ;

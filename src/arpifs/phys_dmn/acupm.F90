@@ -82,6 +82,7 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     Modifications.
 !     --------------
 !     04-2007, L. Gerard 
+!     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 ! ----------------------------------------------------------------------
 
 USE PARKIND1 , ONLY: JPIM, JPRB
@@ -93,13 +94,13 @@ IMPLICIT NONE
 
 ! ----------------------------------------------------------------------
 ! SUBROUTINE ARGUMENTS
-INTEGER(KIND=JPIM) :: KFDIA
-INTEGER(KIND=JPIM) :: KIDIA
-INTEGER(KIND=JPIM) :: KLEV
-INTEGER(KIND=JPIM) :: KLON
-INTEGER(KIND=JPIM) :: KTDIA
+INTEGER(KIND=JPIM),INTENT(IN) :: KFDIA
+INTEGER(KIND=JPIM),INTENT(IN) :: KIDIA
+INTEGER(KIND=JPIM),INTENT(IN) :: KLEV
+INTEGER(KIND=JPIM),INTENT(IN) :: KLON
+INTEGER(KIND=JPIM),INTENT(IN) :: KTDIA
 
-CHARACTER (LEN=5) :: CDLOCK
+CHARACTER (LEN=5),INTENT(IN) :: CDLOCK
 
 REAL(KIND=JPRB) ,INTENT(IN) :: PCP(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PLHS(KLON,KLEV)

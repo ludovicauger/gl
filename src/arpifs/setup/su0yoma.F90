@@ -256,11 +256,6 @@ CALL SUNUD(NULOUT)
 WRITE(NULOUT,*) '------ Set up array dimensions(part 1)  ------',CLINE
 CALL SUDIM1
 
-!*    Set up for surface grid-point fields
-WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
-IF (NCONF /= 911 .AND. NCONF /= 912) THEN
-  CALL SU_SURF_FLDS
-ENDIF
 
 ! ky: this call to GSTATS is suspicious, to be checked by ECMWF people!!!
 CALL GSTATS(1934,0)
@@ -268,6 +263,12 @@ CALL GSTATS(1934,0)
 !*    Set up unified_treatment grid-point fields
 WRITE(NULOUT,*) '---- Set up unified_treatment grid-point fields -',CLINE
 CALL SUGFL
+
+!*    Set up for surface grid-point fields
+WRITE(NULOUT,*) '---- Set up for surface grid-point fields ----',CLINE
+IF (NCONF /= 911 .AND. NCONF /= 912) THEN
+  CALL SU_SURF_FLDS
+ENDIF
 
 !*    Initialize Arpege field names and descriptors
 WRITE(NULOUT,*) '--- Set up Arpege file descriptors ',CLINE

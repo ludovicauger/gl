@@ -3,9 +3,9 @@ SUBROUTINE SPCHOR(CDCONF,KSTA,KEND, &
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 
-USE YOMCST   , ONLY : RPI, RA
+USE YOMCST   , ONLY : RA
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN
-USE YOMCT3   , ONLY : LSPC_FROM_DI
+USE YOMCT3   , ONLY : LSPC_FROM_DI, NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
  &                    NS3D     ,NPROMA   
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
@@ -13,13 +13,13 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS     , &
  &                    FLCCRI   ,RFREIN   ,LFREIN 
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,NVDVAR   ,LGWADV
+USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
  &                    RLAPIN
 USE YOMSTOPH , ONLY : LSTOPH_SPBS, LSTOPH_CASBS, GPSTREAM, & 
- &                    GPDIFF, GPTOTDISS, PSMOOTH, SLDISSFAC,&
- &                    SPSTREAM
+ &                    GPDIFF, GPTOTDISS, GPTOTDISS_SMOOTH, PSMOOTH, SLDISSFAC,&
+ &                    SPSTREAM, NFRSTOPH_SPBS
 USE YOMMP    , ONLY : MYSETV   ,NPTRLL   ,MYLEVS   ,NPSP     ,NBSETLEV
 USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG   ,LNUDG    ,LNUDDI   ,LNUDLP   , &
  &                    LNUDSH   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,XNUDLP   , &
@@ -28,8 +28,6 @@ USE YOMSNU   , ONLY : XPNUDG   ,TNUDTE   ,TNUDSH   ,TNUDDI   ,TNUDVO   , &
  &                    TNUDLP   ,XWNUDG
 USE YOMVX    , ONLY : VMAXBELOW
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
-
-#ifdef DOC
 
 !     ------------------------------------------------------------------
 
@@ -118,7 +116,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   A. Alias 05-11-20  M. Deque : Nudging with wave-variable coefficients
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -146,7 +143,7 @@ INTEGER(KIND=JPIM) :: IJSE, ILEV, ILEV0, ILEVG, IL, ILL, IM, IN, INUM_GFL0, &
  & INUM_THE0, IS0, IVTHS, JLEV, JMLOC, JN, JSP, JSTEP, JGFL  
 
 REAL(KIND=JPRB) :: ZCFL, ZDT, ZFACFR, ZLAPDI, ZLAPIN, ZVMAX
-REAL(KIND=JPRB) :: ZCON1,ZSUM
+REAL(KIND=JPRB) :: ZCON1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     local variables for stochastic backscatter------------------------
@@ -180,7 +177,7 @@ ILEV0=NPTRLL(MYSETV) - 1
 !     ------------------------------------------------------------------
 
 IF (NCONF == 1 &
-   & .OR.NCONF == 131.OR.NCONF == 401 &
+   & .OR.NCONF == 131.OR.NCONF == 302.OR.NCONF == 401 &
    & .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801)THEN  
 
   IF (CDCONF == 'A'.OR.CDCONF == 'I') THEN
@@ -221,7 +218,7 @@ IF (NCONF == 1 &
             PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)*ZFACFR
           ENDDO
         ENDIF
-        IF (LNHDYN.AND.(NVDVAR == 4) .AND. .NOT.LGWADV) THEN
+        IF (LNHX) THEN
 !OCL NOVREC
           DO JSP=KSTA,KEND
             ZCFL=ABS(TDT*0.5_JPRB)*SQRT(ABS(RLAPDI(NVALUE(JSP))))*ZVMAX  
@@ -251,7 +248,7 @@ IF (NCONF == 1 &
 !              -----------------------------------------------------------
 
     IF (CDCONF == 'A') THEN
-      IF (LSTOPH_SPBS.OR.LSTOPH_CASBS) THEN
+      IF (LSTOPH_SPBS.OR.LSTOPH_CASBS.AND.(MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
 
         ! k.y.: these direct spectral transforms should be moved under
         !       STEPO -> TRANSDIRH -> (new) TRANSDIR_STOPH in the future,
@@ -338,7 +335,7 @@ IF (NCONF == 1 &
               INUM_THE0=INUM_THE0+1
             ENDIF
             ! * NHX.
-            IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV)) THEN
+            IF (LNHX) THEN
               DO JLEV=1,NFLEVL
                 ZSPX(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
                 ZSPX(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
@@ -420,7 +417,7 @@ IF (NCONF == 1 &
               INUM_THE0=INUM_THE0+1
             ENDIF
             ! * NHX.
-            IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV)) THEN
+            IF (LNHX) THEN
               DO JLEV=1,NFLEVL
                 PSPSNHX(JLEV,IJSE  )=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,1)
                 PSPSNHX(JLEV,IJSE+1)=ZSPY(JLEV+INUM_THE0*NFLEVL,JN,2)
@@ -461,7 +458,7 @@ IF (NCONF == 1 &
           IVTHS=0
           IF (LSLHD_W) IVTHS=IVTHS+2
           IF (LNHDYN.AND.LSLHD_SVD) IVTHS=IVTHS+1
-          IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) IVTHS=IVTHS+1
+          IF (LNHX.AND.LSLHD_SVD) IVTHS=IVTHS+1
           IL=IVTHS*NFLEVL
 
           ! * Allocate ZSPX_HDS,ZSPY_HDS, then fill them with zeros.
@@ -497,7 +494,7 @@ IF (NCONF == 1 &
                 INUM_THE0=INUM_THE0+1
               ENDIF
               ! * NHX.
-              IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) THEN
+              IF (LNHX.AND.LSLHD_SVD) THEN
                 DO JLEV=1,NFLEVL
                   ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)=PSPSNHX(JLEV,IJSE  )
                   ZSPX_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)=PSPSNHX(JLEV,IJSE+1)
@@ -547,7 +544,7 @@ IF (NCONF == 1 &
                 INUM_THE0=INUM_THE0+1
               ENDIF
               ! * NHX.
-              IF (LNHDYN.AND.(NVDVAR == 4).AND.(.NOT.LGWADV).AND.LSLHD_SVD) THEN
+              IF (LNHX.AND.LSLHD_SVD) THEN
                 DO JLEV=1,NFLEVL
                   PSPSNHX(JLEV,IJSE  )=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,1)
                   PSPSNHX(JLEV,IJSE+1)=ZSPY_HDS(JLEV+INUM_THE0*NFLEVL,JN,2)
@@ -606,7 +603,7 @@ IF (NCONF == 1 &
               PSPSPD(JLEV,JSP)=PSPSPD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIPD(JLEV,IN))
               PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
             ENDDO
-            IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+            IF (LNHX) THEN
               DO JLEV=1,NFLEVL
                 PSPSNHX(JLEV,JSP)= &
                  & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
@@ -618,7 +615,7 @@ IF (NCONF == 1 &
               DO JLEV=1,NFLEVL
                 PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
               ENDDO
-              IF (NVDVAR == 4 .AND. .NOT.LGWADV) THEN
+              IF (LNHX) THEN
                 DO JLEV=1,NFLEVL
                   PSPSNHX(JLEV,JSP)= &
                    & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))
@@ -675,20 +672,6 @@ IF (NCONF == 1 &
       ENDDO
 
     ENDIF
-
-    ! k.y.: I think that this part is also under CDCONF == 'A'.
-    IF (LSTOPH_SPBS) THEN
-      DO ILEV=1,NFLEVL
-        ZSUM=0;
-        DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
-          IM=MYMS(JMLOC) !actual wave numbers handled by this processor (confiremd: goes from 1-NSMAX)
-          DO JN=IM,NSMAX
-            IJSE=NASM0(IM)+2*(JN-IM) ! NASM0(0:NSMAX)  : address in a spectral array of (m, n=m)
-            ZSUM=ZSUM+ (SPSTREAM(ILEV,IJSE)**2+ SPSTREAM(ILEV,IJSE+1)**2)*JN*(JN+1)/(4.0*RPI*RA**2) *TDT
-          ENDDO   
-        ENDDO
-      ENDDO
-    ENDIF !LSTOPH_SPBS
 
 !     ------------------------------------------------------------------
 
@@ -888,18 +871,18 @@ ENDIF
 !       SPCHOR is not the right place to put spectral transforms!
 
 ! Transform spectral fields to gridpoint fields
-IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS)) THEN
-
-  IF (LSTOPH_SPBS) THEN
+IF (CDCONF == 'A'.AND.LSTOPH_SPBS) THEN
     CALL INV_TRANS(PSPSCALAR=SPSTREAM,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPSTREAM)
-  ENDIF
+ENDIF
 
-  ! get the gridpoint increment fields of u and v due to horizontal diffusion
+! every NFRSTOPH_SPBS timestep
+! get the gridpoint increment fields of u and v due to horizontal diffusion
+IF (CDCONF == 'A'.AND.(LSTOPH_SPBS.OR.LSTOPH_CASBS).AND. (MOD(NSTEP,NFRSTOPH_SPBS) == 0)) THEN
   CALL INV_TRANS(PSPVOR=ZSPDELVOR,PSPDIV=ZSPDELDIV,KPROMA=NPROMA,&
                  &KVSETUV=NBSETLEV,PGP=GPDIFF)
 
   ! transform smoothed total dissipation field back to gridpoint space
-  CALL INV_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS)
+  CALL INV_TRANS(PSPSCALAR=ZSPTOTDISS,KPROMA=NPROMA,KVSETSC=NBSETLEV,PGP=GPTOTDISS_SMOOTH)
 
 ENDIF
 

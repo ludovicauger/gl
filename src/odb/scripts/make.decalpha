@@ -53,7 +53,7 @@ LEX=lex -v
 YACCLEX_LIBS=-ll -ly -lm
 
 #-- MPI
-MPILIB=$(MPI_SERIAL_LIB)
+MPILIB=$(MPILIB_SERIAL)
 
 #-- X-windows
 XWLIBS=

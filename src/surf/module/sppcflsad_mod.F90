@@ -87,6 +87,13 @@ USE YOS_EXC   , ONLY : RKAP     ,REPDU2   ,RPARZI
 !     REMARK : THE MAIN JUSTIFICATION OF THIS ROUTINE IS 
 !              FOR USE IN TL AND AD VERSIONS OF IFS
 !     ------------------------------------------------------------------
+!
+!     MODIFICATIONS
+!     -------------
+!
+!      P. Lopez, ECMWF, October 2006 : Corrected bug in exponential.
+!
+!-----------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -336,7 +343,7 @@ DO JL=KIDIA,KFDIA
       IF ((ZBN5(JL)-ZBD5(JL)) < 200.0_JPRB) THEN
         Z4EXP5(JL) = EXP(ZBN5(JL) -ZBD5(JL))
       ELSE
-        Z4EXP5(JL) = EXP(-200.0_JPRB)
+        Z4EXP5(JL) = EXP(200.0_JPRB)
       ENDIF
     ENDIF
 
@@ -347,7 +354,7 @@ DO JL=KIDIA,KFDIA
       IF ((ZBNH5(JL)-ZBH5(JL)) < 200.0_JPRB) THEN
         Z5EXP5(JL) = EXP(ZBNH5(JL)-ZBH5(JL))
       ELSE
-        Z5EXP5(JL) = EXP(-200.0_JPRB)
+        Z5EXP5(JL) = EXP(200.0_JPRB)
       ENDIF
     ENDIF
     ZCORS5(JL) = LOG(1.0_JPRB+ZRS5(JL)*(Z5EXP5(JL)-1.0_JPRB))
@@ -358,7 +365,7 @@ DO JL=KIDIA,KFDIA
       IF ((ZBNQ5(JL)-ZBQ5(JL)) < 200.0_JPRB) THEN
         Z6EXP5(JL) = EXP(ZBNQ5(JL)-ZBQ5(JL))
       ELSE
-        Z6EXP5(JL) = EXP(-200.0_JPRB)
+        Z6EXP5(JL) = EXP(200.0_JPRB)
       ENDIF
     ENDIF
     ZCORQ5(JL) = LOG(1.0_JPRB+ZRS5(JL)*(Z6EXP5(JL)-1.0_JPRB))

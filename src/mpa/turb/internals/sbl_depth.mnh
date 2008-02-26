@@ -66,6 +66,8 @@ REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZWU      ! surface friction u'w'
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZWV      ! surface friction v'w'
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZUSTAR2  ! surface friction
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZSBL_DYN ! SBL wih dynamical criteria
+REAL, DIMENSION(SIZE(PFLXU,1),SIZE(PFLXU,2),SIZE(PFLXU,3)) :: ZWIND
+                                         ! intermediate wind for SBL calculation
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZSBL_THER! SBL wih thermal   criteria
 REAL, DIMENSION(SIZE(PZZ,1),SIZE(PZZ,2)) :: ZA       ! ponderation coefficient
 !----------------------------------------------------------------------------
@@ -83,7 +85,8 @@ ZUSTAR2(:,:) = SQRT(ZWU**2+ZWV**2)
 !
 !* BL and SBL diagnosed with friction criteria
 !
-ZSBL_DYN = XSBL_O_BL * BL_DEPTH_DIAG(ZUSTAR2,PZZ(:,:,KKB),SQRT(PFLXU**2+PFLXV**2),PZZ,XFTOP_O_FSURF)
+ZWIND=SQRT(PFLXU**2+PFLXV**2)
+ZSBL_DYN = XSBL_O_BL * BL_DEPTH_DIAG(ZUSTAR2,PZZ(:,:,KKB),ZWIND,PZZ,XFTOP_O_FSURF) 
 !
 !----------------------------------------------------------------------------
 !

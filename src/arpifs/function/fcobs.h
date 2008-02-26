@@ -3,6 +3,10 @@
 
 !        D. VASILJEVIC    ECMWF    09/09/1991
 
+!**   MODIFICATIONS
+!     -------------
+!     2007-May-30   D. Tan         Unreject functions for Aeolus DWL
+!     ------------------------------------------------------------------
 #ifdef DOC
 
 !     IBITS (INVAR,IPOS,ICOVR)=AND(SHIFTR(INVAR,IPOS),ICOVR)
@@ -89,4 +93,12 @@ REAL(KIND=JPRB) :: ZCHEV1, ZCHEV2
 ZCHEV1(ZARG, IEVNT) = ZINSERT(ZARG, 1, IEVNT-1)
 ZCHEV2(ZARG, IEVNT) = ZINSERT(ZARG, 1, IEVNT-1)
 
+INTEGER(KIND=JPIM), PARAMETER :: IREJECTED         = 4
+INTEGER(KIND=JPIM), PARAMETER :: IREJECTED_REVERSE = IEOR(IREJECTED,-1)
+
+INTEGER(KIND=JPIM) :: ICHSTAT_UNREJECT
+ICHSTAT_UNREJECT(IARG) = IAND(IARG,IREJECTED_REVERSE)
+
+REAL(KIND=JPRB) :: ZCHSTAT_UNREJECT
+ZCHSTAT_UNREJECT(ZARG) = ICHSTAT_UNREJECT(INT(ZARG))
 !     ------------------------------------------------------------------

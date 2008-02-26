@@ -3,7 +3,7 @@ CONTAINS
 SUBROUTINE VSURFSTL(KIDIA,KFDIA,KLON,KLEVS,KTILE,&
  & KTVL,KTVH,&
  & PTMLEV5 ,PQMLEV5  ,PAPHMS5 ,&
- & PTSKM1M5,PWSAM1M5 ,PTSAM1M5,&
+ & PTSKM1M5,PWSAM1M5 ,PTSAM1M5,KSOTY,&
  & PSRFD5  ,PRAQ5    ,PQSAM5  ,&
  & PQS5    ,PDQS5    ,&
  & PWETB5  ,PCPTS5   ,PWETL5  , PWETH5, PWETHS5, &
@@ -20,8 +20,10 @@ USE YOS_VEG   ,ONLY : RCEPSW   ,RVROOTSA ,RVRSMIN  ,RVHSTR   ,RVLAI
 USE YOS_CST   ,ONLY : RCPD     ,RETV     ,RLVTT    ,RLSTT    ,RTT
 USE YOS_THF   ,ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,R4IES &
                   &  ,R5LES    ,R5IES    ,RVTMP2
-USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  ,RTF1     ,RTF2 &
-                  &  ,RTF3     ,RTF4
+USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  &
+                  &  ,RWCAPM   ,RWPWPM   ,RQWEVAPM , RWRESTM &
+                  &  ,RTF1     ,RTF2     ,RTF3     ,RTF4 &
+                  &  ,LEVGEN
 
 #ifdef DOC
 !     ------------------------------------------------------------------
@@ -31,6 +33,9 @@ USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  ,RTF1     ,RTF2 &
 
 !  AUTHOR:
 !    M. Janiskova       ECMWF   February 2006
+!  Modified:
+!    G. Balsamo         ECMWF   January 2007 Add soil type
+
 
 !     PURPOSE
 !     -------
@@ -54,6 +59,7 @@ USE YOS_SOIL  ,ONLY : RWCAP    ,RWPWP    ,RQWEVAP  ,RTF1     ,RTF2 &
 !     *KTILE*        TILE INDEX
 !     *KTVL*         VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !     *KTVH*         VEGETATION TYPE FOR HIGH VEGETATION FRACTION
+!     *KSOTY*        SOIL TYPE (1-6)
 
 !     INPUT PARAMETERS (REAL):
 !  Trajectory  Perturbation  Description                               Unit
@@ -99,6 +105,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTILE 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQMLEV5(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHMS5(:) 
@@ -138,7 +145,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWETHS(:)
 REAL(KIND=JPRB) :: ZLIQ(KLON,KLEVS)
 REAL(KIND=JPRB) :: ZLIQ5(KLON,KLEVS)
 
-INTEGER(KIND=JPIM) :: JK, JL
+INTEGER(KIND=JPIM) :: JK, JL, JS
 
 REAL(KIND=JPRB) ::   &
  & ZCOR, ZEPSF3, ZF, ZF1H, ZF1L, ZF2H, ZF2L, ZF2B, &
@@ -242,19 +249,37 @@ IF (KTILE  ==  4) THEN
       ENDIF
       ZLIQP1  = (1.0_JPRB-ZF5)*PWSAM1M(JL,JK)-PWSAM1M5(JL,JK)*ZF
       ZLIQP15 = PWSAM1M5(JL,JK)*(1.0_JPRB-ZF5)
-      IF (ZLIQP15 < RWCAP) THEN
-        ZLIQP2  = ZLIQP1
-        ZLIQP25 = ZLIQP15
+      IF (LEVGEN) THEN
+        JS=KSOTY(JL)
+        IF (ZLIQP15 < RWCAPM(JS)) THEN
+          ZLIQP2  = ZLIQP1
+          ZLIQP25 = ZLIQP15
+        ELSE
+          ZLIQP2  = 0.0_JPRB
+          ZLIQP25 = RWCAPM(JS)
+        ENDIF
+        IF (ZLIQP25 > RWPWPM(JS)) THEN
+          ZLIQ (JL,JK) = ZLIQP2
+          ZLIQ5(JL,JK) = ZLIQP25
+        ELSE
+          ZLIQ (JL,JK) = 0.0_JPRB
+          ZLIQ5(JL,JK) = RWPWPM(JS)
+        ENDIF
       ELSE
-        ZLIQP2  = 0.0_JPRB
-        ZLIQP25 = RWCAP
-      ENDIF
-      IF (ZLIQP25 > RWPWP) THEN
-        ZLIQ (JL,JK) = ZLIQP2
-        ZLIQ5(JL,JK) = ZLIQP25
-      ELSE
-        ZLIQ (JL,JK) = 0.0_JPRB
-        ZLIQ5(JL,JK) = RWPWP
+        IF (ZLIQP15 < RWCAP) THEN
+          ZLIQP2  = ZLIQP1
+          ZLIQP25 = ZLIQP15
+        ELSE
+          ZLIQP2  = 0.0_JPRB
+          ZLIQP25 = RWCAP
+        ENDIF
+        IF (ZLIQP25 > RWPWP) THEN
+          ZLIQ (JL,JK) = ZLIQP2
+          ZLIQ5(JL,JK) = ZLIQP25
+        ELSE
+          ZLIQ (JL,JK) = 0.0_JPRB
+          ZLIQ5(JL,JK) = RWPWP
+        ENDIF
       ENDIF
     ENDDO
   ENDDO
@@ -285,8 +310,14 @@ IF (KTILE  ==  4) THEN
      &       + ZLIQ (JL,3)*ZROOT3H+ZLIQ (JL,4)*ZROOT4H 
     ZWROOTH5 = ZLIQ5(JL,1)*ZROOT1H+ZLIQ5(JL,2)*ZROOT2H &
      &       + ZLIQ5(JL,3)*ZROOT3H+ZLIQ5(JL,4)*ZROOT4H 
-    ZF2LP1  =  RQWEVAP*ZWROOTL
-    ZF2LP15 = (ZWROOTL5-RWPWP)*RQWEVAP
+    IF (LEVGEN) THEN
+      JS=KSOTY(JL)
+      ZF2LP1  =  RQWEVAPM(JS)*ZWROOTL
+      ZF2LP15 = (ZWROOTL5-RWPWPM(JS))*RQWEVAPM(JS)
+    ELSE
+      ZF2LP1  =  RQWEVAP*ZWROOTL
+      ZF2LP15 = (ZWROOTL5-RWPWP)*RQWEVAP
+    ENDIF
     IF (ZF2LP15 < 1.0_JPRB) THEN
       ZF2LP2  = ZF2LP1
       ZF2LP25 = ZF2LP15
@@ -301,8 +332,13 @@ IF (KTILE  ==  4) THEN
       ZF2L  = 0.0_JPRB
       ZF2L5 = RCEPSW
     ENDIF
-    ZF2HP1  =  RQWEVAP*ZWROOTH
-    ZF2HP15 = (ZWROOTH5-RWPWP)*RQWEVAP
+    IF (LEVGEN) THEN
+      ZF2HP1  =  RQWEVAPM(JS)*ZWROOTH
+      ZF2HP15 = (ZWROOTH5-RWPWPM(JS))*RQWEVAPM(JS)
+    ELSE
+      ZF2HP1  =  RQWEVAP*ZWROOTH
+      ZF2HP15 = (ZWROOTH5-RWPWP)*RQWEVAP
+    ENDIF
     IF (ZF2HP15 < 1.0_JPRB) THEN
       ZF2HP2  = ZF2HP1
       ZF2HP25 = ZF2HP15
@@ -317,8 +353,16 @@ IF (KTILE  ==  4) THEN
       ZF2H  = 0.0_JPRB
       ZF2H5 = RCEPSW
     ENDIF
-    ZF2BP1  = ZLIQ(JL,1)*RQWEVAP
-    ZF2BP15 = (ZLIQ5(JL,1)-RWPWP)*RQWEVAP
+    IF (LEVGEN) THEN
+!      bare ground evaporation scales with residual moisture in VG
+!     ZF2BP1  = ZLIQ(JL,1)/(RWCAPM(JS)-RWRESTM(JS))
+!     ZF2BP15 = (ZLIQ5(JL,1)-RWRESTM(JS))/(RWCAPM(JS)-RWRESTM(JS))
+      ZF2BP1  = ZLIQ(JL,1)*RQWEVAPM(JS)
+      ZF2BP15 = (ZLIQ5(JL,1)-RWPWPM(JS))*RQWEVAPM(JS)
+    ELSE
+      ZF2BP1  = ZLIQ(JL,1)*RQWEVAP
+      ZF2BP15 = (ZLIQ5(JL,1)-RWPWP)*RQWEVAP
+    ENDIF
     IF (ZF2BP15 < 1.0_JPRB) THEN
       ZF2BP2  = ZF2BP1
       ZF2BP25 = ZF2BP15

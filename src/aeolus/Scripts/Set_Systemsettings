@@ -1,0 +1,221 @@
+#!/bin/csh
+
+# a script to choose some installation paths for components
+# needed by the L2BP that might differ from installation to installation
+
+# written by:  J. de Kloe, KNMI
+# Modifications: 
+# J. de Kloe, 27-Jun-2006 added commandline options in case uou want to 
+#                         run without user interaction
+# D. Tan,     08-Dec-2006 add some commented settings for BUFR compilation
+# D. Tan,     13-Dec-2006 Upgrade to Bufr edition 310
+# J. de Kloe, 13-Feb-2007 remove a csh incompatibility between linux/unix
+# J. de Kloe, 23-Apr-2007 remove interactive part in case simple_xml is 
+#                         selected for use.
+
+##############################################################
+# set the defaults
+##############################################################
+
+# directories may be absolute or relative to the ee_cfi_wrapper_module 
+set EE_DIR     = ../ee_cfi_software/
+set EE_XML_INC = ${EE_DIR}aux_tools/libxml/include/libxml2/
+set EE_XML_LIB = ${EE_DIR}aux_tools/libxml/LINUX/lib/
+
+# directories should be relative to the BUFR_file_handling 
+set BUFR_VERSION=000310
+set BUFR_INSTALL_DIR=../BUFR_install
+set BUFR_TABLE_DIR=../BUFR_tables
+
+# The following settings may need to be activated/modified for
+# compiling the ee2bufr convertor
+#set ARCH  = linux
+#set CNAME = # default for CNAME can be blank
+#TODO: scripting to change these settings interactively
+#      Should be set in build_L2BP.[*.]sc, then
+#      passed as arguments to this script, which
+#      should then write them to Systemsettings.
+
+##############################################################
+# ask the user which setting should be changed
+##############################################################
+
+set N_ARGS      = $#argv
+if ( ("${N_ARGS}" != "0") && ("${N_ARGS}" != "3")) then
+  echo "ERROR in usage of Set_Systemsettings script..."
+  echo "nr of commandline options should be either 0 or 3, but seems ${N_ARGS}"
+  echo "usage: (interactive)"
+  echo "   Set_Systemsettings"
+  echo "or: (non-interactive)"
+  echo "   Set_Systemsettings [EE_DIR] [EE_XML_INC] [EE_XML_LIB]"
+  exit 1
+endif
+
+# non-interactive part
+if ("${N_ARGS}" == "3") then
+  set EE_DIR     = $1
+  set EE_XML_INC = $2
+  set EE_XML_LIB = $3
+endif
+
+# if the library_definition exists, which means one of the scripts
+# use_ee_cfi_software or use_simple_xml was already applied, 
+# see which one is active
+set USE_EE_CFI = 1
+if (-e "library_definition") then
+  grep explorer_file_handling library_definition >& /dev/null
+  if ( $status != 0) then
+    # this means the word "explorer_file_handling" was not found in the
+    # library_definition file, so we are using simple_xml
+    set USE_EE_CFI = 0
+  endif
+endif
+
+# interactive part (can be skipped if we are not using the ee_cfi_software)
+
+# note: the spaces around the "==" seem essential to let the following work
+if ( "${N_ARGS}" == "0" && "${USE_EE_CFI}" == "1" )then
+echo "testjos b"
+echo "This script will ask you for some settings, needed to be able to build"
+echo "the L2B-processor software."
+echo ""
+echo "The next path settings may be given relative to"
+echo "the ee_cfi_wrapper_module source directory of the L2B software"
+echo "or as absolute paths."
+echo ""
+echo "The location of the Earth_Explorer ee_cfi_software is now:"
+echo "EE_DIR: $EE_DIR"
+echo "Would you like to change this setting ? [y/n]"
+set answer = `head -1`
+# remark: using "head" to get user input is a dirty trick, but the csh 
+#         way of using $< seems not completely portable....
+# (see p.373 of my unix book, chapter on csh)
+
+switch ($answer)
+case [yY]:
+  echo "Enter the pathname to be used for the ee_cfi_software:"
+  set answer = `head -1`
+  echo "Setting location of the Earth_Explorer ee_cfi_software to:"
+  echo "$answer"
+  set EE_DIR = $answer
+  breaksw
+case [nN]:
+  echo "no changes"
+  breaksw
+default:
+  echo "answer not recognised, taking this as a no..."
+  breaksw
+endsw
+
+##############################################################
+
+echo "The location of the libxml/globals.h include file is now:"
+echo "EE_XML_INC: $EE_XML_INC"
+echo "Would you like to change this setting ? [y/n]"
+set answer = `head -1`
+
+switch ($answer)
+case [yY]:
+  echo "[you can probably find the correct path by using the command:"
+  echo "         find | grep libxml/globals.h]"
+  echo "Enter the pathname to be used for the libxml include files:"
+  set answer = `head -1`
+  echo "Setting location of the libxml include files to:"
+  echo "$answer"
+  set EE_XML_INC = $answer
+  breaksw
+case [nN]:
+  echo "no changes"
+  breaksw
+default:
+  echo "answer not recognised, taking this as a no..."
+  breaksw
+endsw
+
+##############################################################
+
+echo "The location of the libxml2.a library file is now:"
+echo "EE_XML_LIB: $EE_XML_LIB"
+echo "Would you like to change this setting ? [y/n]"
+set answer = `head -1`
+
+switch ($answer)
+case [yY]:
+  echo "[you can probably find the correct path by using the command:"
+  echo "         find | grep libxml2.a]"
+  echo "Enter the pathname to be used for the libxml2.a library file:"
+  set answer = `head -1`
+  echo "Setting location of the libxml2.a library file to:"
+  echo "$answer"
+  set EE_XML_LIB = $answer
+  breaksw
+case [nN]:
+  echo "no changes"
+  breaksw
+default:
+  echo "answer not recognised, taking this as a no..."
+  breaksw
+endsw
+
+endif
+# end of the interactive part
+
+##############################################################
+# then build the Systemsettings file
+##############################################################
+
+set file = "Systemsettings"
+
+echo "#Some system path settings:"   >  ${file}
+echo "EE_DIR  = ${EE_DIR}"           >> ${file}
+echo "EE_XML_INC = ${EE_XML_INC}"    >> ${file}
+echo "EE_XML_LIB = ${EE_XML_LIB}"    >> ${file}
+
+echo "#     BUFR settings:"          >> ${file}
+echo "BUFR_VERSION     = ${BUFR_VERSION}"     >> ${file}
+echo "BUFR_INSTALL_DIR = ${BUFR_INSTALL_DIR}" >> ${file}
+echo "BUFR_TABLE_DIR   = ${BUFR_TABLE_DIR}"   >> ${file}
+
+#echo "using the following System settings:"
+#cat ${file}
+
+cd main
+
+# some extra sanity checks
+if (-e "${EE_DIR}") then
+  #echo "command: ls -l ${EE_DIR}"
+  #ls -l ${EE_DIR}
+
+  if (-e "${EE_XML_INC}libxml/globals.h") then
+    #echo "command: ls -l ${EE_XML_INC}libxml/globals.h"
+    #ls -l ${EE_XML_INC}libxml/globals.h
+  else
+    echo "ERROR: file ${EE_XML_INC}libxml/globals.h"
+    echo "seems not present on this system"
+    echo "value of the EE_XML_INC variable seems invalid"
+    echo "or the libxml include files are not yet installed"
+    echo "building of the ee_cfi_wrapper module will fail"
+    exit 1
+  endif
+
+  if (-e "${EE_XML_LIB}libxml2.a") then
+    #echo "command: ls -l ${EE_XML_LIB}libxml2.a"
+    #ls -l ${EE_XML_LIB}libxml2.a
+  else
+    echo "ERROR: file ${EE_XML_LIB}libxml2.a"
+    echo "seems not present on this system"
+    echo "value of the EE_XML_LIB variable seems invalid"
+    echo "or the libxml2 library is not yet installed"
+    echo "building of the ee_cfi_wrapper module will fail"
+    exit 1
+  endif
+else
+  echo "WARNING: directory ${EE_DIR}"
+  echo "seems not present on this system"
+  echo "value of the EE_DIR variable seems invalid"
+  echo "or the ee_cfi_software is not yet installed"
+  echo "building of the ee_cfi_wrapper module will fail"
+  echo "use the ./use_simple_xml script to tell the software"
+  echo "that it should build without ee_cfi_software"
+endif
+

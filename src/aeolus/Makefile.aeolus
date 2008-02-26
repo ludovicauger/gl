@@ -1,0 +1,132 @@
+#------------------------------------------#
+#    Makefile for the ADM L2B processor    #
+#                                          #
+#    written by:  Jos de Kloe/David Tan    #
+#    created:     17-Feb-2005              #
+#    last change: 08-May-2007              #
+#------------------------------------------#
+TARGETS = all clean test cleantest ee2bufr ee2bufrtest help
+SHELL   = /bin/sh
+MAKEFILE_NAME = Makefile.aeolus
+
+# list dirs with extension "/" (using -F option), 
+# then grep all results having "/" as last character, 
+# then delete this "/" character to obtain the clean folder names
+# also exclude the "CVS", "lost+found", "input_data" and "input_rpt" directories.
+# also exclude the Test directory, since testing is a different (next) step
+# also exclude the ee_cfi_software, Scripts,
+# Matlab_Tools and TempObjectsDir directories, 
+# which need no compilation (for now).
+# also exclude the support and main directories
+# and manually place them first and last in the list
+# because all modules should be independant, and may only depend on the
+# modules in support (untill we decide otherwise),
+#  except for "main" which may depend and everything.
+
+#SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v BUFR_install | grep -v BUFR_file_handling | grep -v BUFR_tables | grep -v Matlab_Tools | cut -d/ -f1`
+#
+# no longer excluded: BUFR_install, BUFR_file_handling, BUFR_tables
+# Potential TODO: shell variable to control exclusion of BUFR_* directories
+#
+SUBDIRS1 = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_data | grep -v input_rpt | grep -v "Test/" | grep -v support | grep -v ee_cfi_software | grep -v main | grep -v TempObjectsDir | grep -v Scripts | grep -v Matlab_Tools | grep -v schemas | cut -d/ -f1`
+
+
+SUBDIRS2 = support $(SUBDIRS1) main
+
+all: Makeoptions Systemsettings xml_module Preproc_module
+	@chmod a+x ./Scripts/Set_Permissions
+	@./Scripts/Set_Permissions
+	@./Scripts/RemoveObsoleteDirs
+	@for name in $(SUBDIRS2); do\
+        ( echo "*************************"; \
+          echo "*** Make in $$name ";       \
+          echo "*************************"; \
+        cd $$name ; make -f $(MAKEFILE_NAME) ; ); \
+        done
+
+ee2bufr: Makeoptions Systemsettings xml_module
+	@chmod a+x ./Scripts/Set_Permissions
+	@./Scripts/Set_Permissions
+	@cd Tools; make -f $(MAKEFILE_NAME)
+	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME)
+
+help: Set_Makeoptions
+	@chmod a+x ./Set_Makeoptions
+	./Set_Makeoptions -h
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+clean: Preproc_module xml_module Makeoptions
+	@-for name in $(SUBDIRS2); do\
+        ( echo "*************************"; \
+          echo "*** Clean in $$name ";      \
+          echo "*************************"; \
+        cd $$name ; make -f $(MAKEFILE_NAME) clean ; ); \
+        done 
+	@-\rm -f Preproc_module
+
+cleanmakeoptions:
+	@-\rm -f Makeoptions
+
+cleansystemsettings:
+	@-\rm -f Systemsettings
+
+cleanall: clean cleanmakeoptions cleansystemsettings
+	@-\rm -f xml_module 
+	@-\rm -f library_definition
+
+#--------------------------------------------------------------------
+# execute all available tests
+#--------------------------------------------------------------------
+test:
+	cd Test; make -f $(MAKEFILE_NAME)
+
+#--------------------------------------------------------------------
+# execute the tests related to the ee2bufr tool
+#--------------------------------------------------------------------
+ee2bufrtest:
+	@cd BUFR_file_handling; make -f $(MAKEFILE_NAME) test
+
+#--------------------------------------------------------------------
+# clean all available test directories
+#--------------------------------------------------------------------
+cleantest: Makeoptions
+	cd Test; make -f $(MAKEFILE_NAME) clean
+
+#--------------------------------------------------------------------
+# below this point are targets used by the targets above
+# and not ment to be used directly by the user
+#--------------------------------------------------------------------
+
+# autmatically create a Makeoptions file to enhance portability of 
+# the code 
+Makeoptions: Set_Makeoptions
+	@chmod a+x ./Set_Makeoptions
+	./Set_Makeoptions
+
+# run a script to ask the user to enter some pathnames that
+# may be different for each system
+# REMARK: the created file Systemsettings will not be removed by
+# the make clean command. If you need to change the settings
+# just edit it by hand, or run the ./Scripts/Set_Systemsettings
+# manually.
+Systemsettings: ./Scripts/Set_Systemsettings
+	@chmod a+x ./Scripts/Set_Systemsettings
+	./Scripts/Set_Systemsettings
+
+# take the simple_xml module as default for handling xml
+# (this can be changed by executing the little scrips
+#  use_simple_xml/use_ee_cfi_software)
+xml_module:
+	@chmod a+x ./use_simple_xml
+	./use_simple_xml
+#	ln -fs simple_xml xml_module
+
+# make a symlink to the generic name Preproc_module
+# to enable local met centers to link their preprocessing code
+# into the program
+Preproc_module:
+	ln -fs src_ecmwf Preproc_module
+
+#--------------------------------------------------------------------

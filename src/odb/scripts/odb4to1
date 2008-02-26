@@ -66,16 +66,19 @@ for (<>) { next if (m/^\s*$/); s/^\s+//; s|\s+\d+/| |;
 foreach $key (keys(%cnt)) { $size = $cnt{$key}; print "$size $key\n"; }
 EOF
 
+#-- AIX doesn't seem to support 'xargs -r', but its 'xargs' by default implies -r ...
+xargs_r=$(echo "" | xargs -r 2>/dev/null && echo "xargs -r" || echo "xargs")
+
 tables=$(\
     (echo "$tables" | perl -pe 's/\s*(\w+)/0 $1\n/g;' ; \
-    find [0-9]* -type f -follow | xargs ls -C1s) | \
+    find [0-9]* -type f -follow | $xargs_r ls -C1s) | \
     perl -w $sizes | sort -nr +0 | awk '{print $NF}' | perl -pe 's/\n/ /g;')
 
 \rm -f $sizes
 
 for t in $tables
 do
-  echo "hcat -41 -l $dbname -t $t -n $npools || touch $in_error" >> $cmdfile
+  echo "$ODB_FEBINPATH/hcat -41 -l $dbname -t $t -n $npools || touch $in_error" >> $cmdfile
 done
 
 export ODB_DATAPATH_$dbname=.
@@ -86,7 +89,7 @@ if [[ $paral -eq 1 ]] ; then
   $cmdfile
 else
   nmaxcmd=$(wc -l $cmdfile)
-  env ODB_PARAL=$paral $ODB_BINPATH/fscheduler.x $nmaxcmd $cmdfile
+  env ODB_PARAL=$paral $ODB_FEBINPATH/fscheduler.x $nmaxcmd $cmdfile
 fi
 \rm -f $cmdfile
 
@@ -112,7 +115,8 @@ awk '{ if (NR == 1) { print $1,$2,1; } else { print; }}' < $ddfile > $ddfile.tmp
 
 #-- Re-generate DCAs
 \rm -rf dca
-dcagen -F -n -z
+dcagen -z -F -n -q 2>/dev/null || :
+dcafix -q
 
 #-- Clean-up
 odbclean -f

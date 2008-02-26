@@ -1,0 +1,528 @@
+---------------------
+Output to stdout was:
+---------------------
+ --------------------------
+ test Working_DataStructure
+ --------------------------
+ structure is initialised
+ --------------------------
+ testing PrintMieRangeGate:
+ --------------------------
+REALACC(12)
+WorkingData%MieMeas(1)%Rangegate(1)%SatRange                  = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%IncAngle                  = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%AziAngle                  = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%lat                       = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%lon                       = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%alt_start                 = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%alt_end                   = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%obs_signal_level          = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%p                         = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%T                         = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%u                         = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%v                         = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(1)%Rangegate(1)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(1)%Rangegate(1)%alt_vcog                  = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%attenuation_above         = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%extinction                = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(1)%Rangegate(1)%rho_ok                    = .true.
+WorkingData%MieMeas(1)%Rangegate(1)%class                     = not_yet_classified
+WorkingData%MieMeas(1)%Rangegate(1)%weight                    = [missing]
+ENDREALACC
+ -------------------------------
+ testing PrintRayleighRangeGate:
+ -------------------------------
+REALACC(12)
+WorkingData%RayleighMeas(1)%Rangegate(1)%SatRange             = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%IncAngle             = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%AziAngle             = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%lat                  = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%lon                  = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%alt_start            = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%alt_end              = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%p                    = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%T                    = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%u                    = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%v                    = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(1)%Rangegate(1)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(1)%Rangegate(1)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%extinction           = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(1)%Rangegate(1)%rho_ok                    = .true.
+WorkingData%RayleighMeas(1)%Rangegate(1)%class                = not_yet_classified
+WorkingData%RayleighMeas(1)%Rangegate(1)%weight               = [missing]
+ENDREALACC
+ ----------------------------
+ testing PrintMieMeasurement:
+ ----------------------------
+WorkingData%MieMeas(1)%nr_of_range_gates = +00024
+WorkingData%MieMeas(1)%datetime          = [missing]
+REALACC(12)
+WorkingData%MieMeas(1)%RangeGate(01)%SatRange                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%IncAngle                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%AziAngle                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%lat                       = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%lon                       = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%alt_start                 = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%alt_end                   = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%obs_signal_level          = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%p                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%T                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%u                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%v                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(1)%RangeGate(01)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(1)%RangeGate(01)%alt_vcog                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%attenuation_above         = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%extinction                = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(1)%RangeGate(01)%rho_ok                    = .true.
+WorkingData%MieMeas(1)%RangeGate(01)%class                     = not_yet_classified
+WorkingData%MieMeas(1)%RangeGate(01)%weight                    = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%MieMeas(1)%RangeGate(24)%SatRange                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%IncAngle                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%AziAngle                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%lat                       = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%lon                       = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%alt_start                 = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%alt_end                   = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%obs_signal_level          = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%p                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%T                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%u                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%v                         = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(1)%RangeGate(24)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(1)%RangeGate(24)%alt_vcog                  = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%attenuation_above         = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%extinction                = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(1)%RangeGate(24)%rho_ok                    = .true.
+WorkingData%MieMeas(1)%RangeGate(24)%class                     = not_yet_classified
+WorkingData%MieMeas(1)%RangeGate(24)%weight                    = [missing]
+ENDREALACC
+ ---------------------------------
+ testing PrintRayleighMeasurement:
+ ---------------------------------
+WorkingData%RayleighMeas(1)%nr_of_range_gates = +00024
+WorkingData%RayleighMeas(1)%datetime          = [missing]
+REALACC(12)
+WorkingData%RayleighMeas(1)%RangeGate(01)%SatRange             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%IncAngle             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%AziAngle             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%lat                  = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%lon                  = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%alt_start            = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%alt_end              = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%p                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%T                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%u                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%v                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(1)%RangeGate(01)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(1)%RangeGate(01)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%extinction           = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(01)%rho_ok                    = .true.
+WorkingData%RayleighMeas(1)%RangeGate(01)%class                = not_yet_classified
+WorkingData%RayleighMeas(1)%RangeGate(01)%weight               = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%RayleighMeas(1)%RangeGate(24)%SatRange             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%IncAngle             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%AziAngle             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%lat                  = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%lon                  = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%alt_start            = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%alt_end              = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%p                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%T                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%u                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%v                    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(1)%RangeGate(24)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(1)%RangeGate(24)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%extinction           = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(1)%RangeGate(24)%rho_ok                    = .true.
+WorkingData%RayleighMeas(1)%RangeGate(24)%class                = not_yet_classified
+WorkingData%RayleighMeas(1)%RangeGate(24)%weight               = [missing]
+ENDREALACC
+ ---------------------------------
+ testing PrintRayleighMeasurement:
+ ---------------------------------
+WorkingData%nr_of_range_gates               = +00024
+WorkingData%nr_of_measurements              = +00067
+WorkingData%nr_of_observations_mie_max      = +00005
+WorkingData%nr_of_observations_mie_actual   = +00000
+WorkingData%nr_of_observations_rayleigh_max = +00003
+WorkingData%nr_of_observations_rayl_actual  = +00000
+WorkingData%MieMeas(01)%nr_of_range_gates = +00024
+WorkingData%MieMeas(01)%datetime          = [missing]
+REALACC(12)
+WorkingData%MieMeas(01)%RangeGate(01)%SatRange                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%IncAngle                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%AziAngle                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%lat                       = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%lon                       = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%alt_start                 = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%alt_end                   = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%obs_signal_level          = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%p                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%T                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%u                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%v                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(01)%RangeGate(01)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(01)%RangeGate(01)%alt_vcog                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%attenuation_above         = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%extinction                = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(01)%RangeGate(01)%rho_ok                    = .true.
+WorkingData%MieMeas(01)%RangeGate(01)%class                     = not_yet_classified
+WorkingData%MieMeas(01)%RangeGate(01)%weight                    = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%MieMeas(01)%RangeGate(24)%SatRange                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%IncAngle                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%AziAngle                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%lat                       = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%lon                       = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%alt_start                 = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%alt_end                   = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%obs_signal_level          = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%p                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%T                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%u                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%v                         = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(01)%RangeGate(24)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(01)%RangeGate(24)%alt_vcog                  = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%attenuation_above         = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%extinction                = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(01)%RangeGate(24)%rho_ok                    = .true.
+WorkingData%MieMeas(01)%RangeGate(24)%class                     = not_yet_classified
+WorkingData%MieMeas(01)%RangeGate(24)%weight                    = [missing]
+ENDREALACC
+WorkingData%MieMeas(67)%nr_of_range_gates = +00024
+WorkingData%MieMeas(67)%datetime          = [missing]
+REALACC(12)
+WorkingData%MieMeas(67)%RangeGate(01)%SatRange                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%IncAngle                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%AziAngle                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%lat                       = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%lon                       = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%alt_start                 = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%alt_end                   = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%obs_signal_level          = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%p                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%T                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%u                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%v                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(67)%RangeGate(01)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(67)%RangeGate(01)%alt_vcog                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%attenuation_above         = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%extinction                = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(67)%RangeGate(01)%rho_ok                    = .true.
+WorkingData%MieMeas(67)%RangeGate(01)%class                     = not_yet_classified
+WorkingData%MieMeas(67)%RangeGate(01)%weight                    = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%MieMeas(67)%RangeGate(24)%SatRange                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%IncAngle                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%AziAngle                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%lat                       = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%lon                       = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%alt_start                 = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%alt_end                   = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%obs_signal_level          = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%p                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%T                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%u                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%v                         = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%first_rayleigh_rangebin   = -00001
+WorkingData%MieMeas(67)%RangeGate(24)%last_rayleigh_rangebin    = -00001
+WorkingData%MieMeas(67)%RangeGate(24)%alt_vcog                  = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%attenuation_above         = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%attenuation_this_bin      = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%extinction                = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%backscatter_ratio         = [missing]
+WorkingData%MieMeas(67)%RangeGate(24)%rho_ok                    = .true.
+WorkingData%MieMeas(67)%RangeGate(24)%class                     = not_yet_classified
+WorkingData%MieMeas(67)%RangeGate(24)%weight                    = [missing]
+ENDREALACC
+WorkingData%RayleighMeas(01)%nr_of_range_gates = +00024
+WorkingData%RayleighMeas(01)%datetime          = [missing]
+REALACC(12)
+WorkingData%RayleighMeas(01)%RangeGate(01)%SatRange             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%IncAngle             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%AziAngle             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%lat                  = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%lon                  = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%alt_start            = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%alt_end              = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%p                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%T                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%u                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%v                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(01)%RangeGate(01)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(01)%RangeGate(01)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%extinction           = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(01)%rho_ok                    = .true.
+WorkingData%RayleighMeas(01)%RangeGate(01)%class                = not_yet_classified
+WorkingData%RayleighMeas(01)%RangeGate(01)%weight               = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%RayleighMeas(01)%RangeGate(24)%SatRange             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%IncAngle             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%AziAngle             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%lat                  = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%lon                  = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%alt_start            = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%alt_end              = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%p                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%T                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%u                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%v                    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(01)%RangeGate(24)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(01)%RangeGate(24)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%extinction           = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(01)%RangeGate(24)%rho_ok                    = .true.
+WorkingData%RayleighMeas(01)%RangeGate(24)%class                = not_yet_classified
+WorkingData%RayleighMeas(01)%RangeGate(24)%weight               = [missing]
+ENDREALACC
+WorkingData%RayleighMeas(67)%nr_of_range_gates = +00024
+WorkingData%RayleighMeas(67)%datetime          = [missing]
+REALACC(12)
+WorkingData%RayleighMeas(67)%RangeGate(01)%SatRange             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%IncAngle             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%AziAngle             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%lat                  = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%lon                  = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%alt_start            = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%alt_end              = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%p                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%T                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%u                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%v                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(67)%RangeGate(01)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(67)%RangeGate(01)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%extinction           = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(01)%rho_ok                    = .true.
+WorkingData%RayleighMeas(67)%RangeGate(01)%class                = not_yet_classified
+WorkingData%RayleighMeas(67)%RangeGate(01)%weight               = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%RayleighMeas(67)%RangeGate(24)%SatRange             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%IncAngle             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%AziAngle             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%lat                  = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%lon                  = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%alt_start            = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%alt_end              = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%obs_signal_level     = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%p                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%T                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%u                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%v                    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%first_mie_rangebin   = -00001
+WorkingData%RayleighMeas(67)%RangeGate(24)%last_mie_rangebin    = -00001
+WorkingData%RayleighMeas(67)%RangeGate(24)%alt_vcog             = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%calc_mol_backscatter = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%calc_mol_extinction  = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%attenuation_above    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%attenuation_this_bin = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%extinction           = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%backscatter_ratio    = [missing]
+WorkingData%RayleighMeas(67)%RangeGate(24)%rho_ok                    = .true.
+WorkingData%RayleighMeas(67)%RangeGate(24)%class                = not_yet_classified
+WorkingData%RayleighMeas(67)%RangeGate(24)%weight               = [missing]
+ENDREALACC
+WorkingData%MieObs(01)%observation_type  = undefined_obs_type
+WorkingData%MieObs(01)%nr_of_range_gates = +00024
+REALACC(12)
+WorkingData%MieObs(01)%RangeGate(01)%alt_start          = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%alt_cog            = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%alt_end            = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%lat_start          = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%lat_cog            = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%lat_stop           = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%lon_start          = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%lon_cog            = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%lon_stop           = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%nr_of_measurements = +00000
+WorkingData%MieObs(01)%RangeGate(01)%T_ref              = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%p_ref              = [missing]
+WorkingData%MieObs(01)%RangeGate(01)%hlos_cog           = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%MieObs(01)%RangeGate(24)%alt_start          = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%alt_cog            = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%alt_end            = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%lat_start          = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%lat_cog            = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%lat_stop           = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%lon_start          = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%lon_cog            = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%lon_stop           = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%nr_of_measurements = +00000
+WorkingData%MieObs(01)%RangeGate(24)%T_ref              = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%p_ref              = [missing]
+WorkingData%MieObs(01)%RangeGate(24)%hlos_cog           = [missing]
+ENDREALACC
+WorkingData%MieObs(05)%observation_type  = undefined_obs_type
+WorkingData%MieObs(05)%nr_of_range_gates = +00024
+REALACC(12)
+WorkingData%MieObs(05)%RangeGate(01)%alt_start          = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%alt_cog            = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%alt_end            = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%lat_start          = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%lat_cog            = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%lat_stop           = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%lon_start          = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%lon_cog            = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%lon_stop           = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%nr_of_measurements = +00000
+WorkingData%MieObs(05)%RangeGate(01)%T_ref              = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%p_ref              = [missing]
+WorkingData%MieObs(05)%RangeGate(01)%hlos_cog           = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%MieObs(05)%RangeGate(24)%alt_start          = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%alt_cog            = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%alt_end            = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%lat_start          = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%lat_cog            = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%lat_stop           = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%lon_start          = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%lon_cog            = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%lon_stop           = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%nr_of_measurements = +00000
+WorkingData%MieObs(05)%RangeGate(24)%T_ref              = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%p_ref              = [missing]
+WorkingData%MieObs(05)%RangeGate(24)%hlos_cog           = [missing]
+ENDREALACC
+WorkingData%RayleighObs(01)%observation_type  = undefined_obs_type
+WorkingData%RayleighObs(01)%nr_of_range_gates = +00024
+REALACC(12)
+WorkingData%RayleighObs(01)%RangeGate(01)%alt_start          = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%alt_cog            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%alt_end            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%lat_start          = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%lat_cog            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%lat_stop           = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%lon_start          = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%lon_cog            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%lon_stop           = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%nr_of_measurements = +00000
+WorkingData%RayleighObs(01)%RangeGate(01)%T_ref              = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%p_ref              = [missing]
+WorkingData%RayleighObs(01)%RangeGate(01)%hlos_cog           = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%RayleighObs(01)%RangeGate(24)%alt_start          = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%alt_cog            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%alt_end            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%lat_start          = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%lat_cog            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%lat_stop           = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%lon_start          = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%lon_cog            = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%lon_stop           = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%nr_of_measurements = +00000
+WorkingData%RayleighObs(01)%RangeGate(24)%T_ref              = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%p_ref              = [missing]
+WorkingData%RayleighObs(01)%RangeGate(24)%hlos_cog           = [missing]
+ENDREALACC
+WorkingData%RayleighObs(05)%observation_type  = undefined_obs_type
+WorkingData%RayleighObs(05)%nr_of_range_gates = +00024
+REALACC(12)
+WorkingData%RayleighObs(05)%RangeGate(01)%alt_start          = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%alt_cog            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%alt_end            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%lat_start          = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%lat_cog            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%lat_stop           = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%lon_start          = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%lon_cog            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%lon_stop           = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%nr_of_measurements = +00000
+WorkingData%RayleighObs(05)%RangeGate(01)%T_ref              = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%p_ref              = [missing]
+WorkingData%RayleighObs(05)%RangeGate(01)%hlos_cog           = [missing]
+ENDREALACC
+REALACC(12)
+WorkingData%RayleighObs(05)%RangeGate(24)%alt_start          = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%alt_cog            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%alt_end            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%lat_start          = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%lat_cog            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%lat_stop           = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%lon_start          = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%lon_cog            = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%lon_stop           = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%nr_of_measurements = +00000
+WorkingData%RayleighObs(05)%RangeGate(24)%T_ref              = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%p_ref              = [missing]
+WorkingData%RayleighObs(05)%RangeGate(24)%hlos_cog           = [missing]
+ENDREALACC
+ ---------------------------------
+ deleting datastructure
+ ---------------------------------
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

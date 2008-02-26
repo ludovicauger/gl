@@ -127,9 +127,11 @@ REAL(KIND=JPRB) ::    ZENTRSFC, ZENTRRAD, &
                     & ZCONS13, ZCONS1, ZRG, &
                     & ZDH, ZDL, ZDRORO, ZEPS, ZETA, ZHLM2, &
                     & ZLIM, ZLIM2, ZPHIKH, ZPHIKM, ZSCF, &
-                    & ZX2, ZZ, ZZI, ZZI2, ZWTVENTR, ZKH, ZCFHNEW, &
+                    & ZX2, ZZ, ZWTVENTR, ZKH, ZCFHNEW, &
                     & ZCLDDEPTH, ZML, ZBASE, ZVSC, ZKCLD, ZDRADFLX(KLON), &
                     & ZREPUST
+REAL(KIND=JPRB) ::    ZZH, ZIFLTGM, ZIFLTGH, ZIFMOM, ZIFMOH, ZBM, ZBH, ZCM, ZCH, ZDUDZ
+
 
 REAL(KIND=JPRB) ::    ZTMP1(KFDIA-KIDIA+1+N_VMASS)
 REAL(KIND=JPRB) ::    ZTMP2(KFDIA-KIDIA+1+N_VMASS)
@@ -194,7 +196,7 @@ ENDIF
 !         ZDRADFLX(JL) = -  PHRLW(JL,JK+1)                 * (PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
           ZDRADFLX(JL) = - (PHRLW(JL,JK+1)+PHRSW(JL,JK+1)) * (PGEOH(JL,JK)-PGEOH(JL,JK+1))*ZRG
 !         ... add solar heating 2nd cld level
-          IF ( PZCLDBASE(JL)*ZRG < PGEOH(JL,JK+1) .AND. JK < KLEV-1 ) THEN 
+          IF ( PZCLDBASE(JL) < PGEOH(JL,JK+1)*ZRG .AND. JK < KLEV-1 ) THEN 
             ZDRADFLX(JL) = ZDRADFLX(JL) - PHRSW(JL,JK+2)   * (PGEOH(JL,JK+1)-PGEOH(JL,JK+2))*ZRG
           ENDIF
           ZDRADFLX(JL) = MAX( ZDRADFLX(JL), 0.0_JPRB )    !safety against rad. heating cases
@@ -313,27 +315,60 @@ ENDIF
 
 !          COMMON FACTORS FOR STABLE AND UNSTABLE
 
-      Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+2.0_JPRB*RG*PZ0MM(JL)
-      ZLIM=RLPBETA + (1.0_JPRB-RLPBETA)/(1.0_JPRB+Z2GEOMF*Z2GEOMF*ZHLM2)
-      ZLIM2=ZLIM*ZLIM
-      ZALM2=ZLIM2*(0.5_JPRB*RKAP*ZRG*Z2GEOMF/(1.0_JPRB+ZCONS1*Z2GEOMF))**2
-      ZALH2=ZALM2
-      ZCFNC1=RVDIFTS*PTMST*RG**2 * PAPHM1(JL,JK)&
-       & /( 0.5_JPRB*RD * ZMGEOM(JL)&
-       & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
-       & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
-      ZCFNC=RG*ZCFNC1*SQRT(ZDU2(JL))/ZMGEOM(JL)
+!     Z2GEOMF=PGEOM1(JL,JK)+PGEOM1(JL,JK+1)+2.0_JPRB*RG*PZ0MM(JL)
+!     ZLIM=RLPBETA + (1.0_JPRB-RLPBETA)/(1.0_JPRB+Z2GEOMF*Z2GEOMF*ZHLM2)
+!     ZLIM2=ZLIM*ZLIM
+!     ZALM2=ZLIM2*(0.5_JPRB*RKAP*ZRG*Z2GEOMF/(1.0_JPRB+ZCONS1*Z2GEOMF))**2
+!     ZALH2=ZALM2
+!     ZCFNC1=RVDIFTS*PTMST*RG**2 * PAPHM1(JL,JK)&
+!      & /( 0.5_JPRB*RD * ZMGEOM(JL)&
+!      & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
+!      & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
+!     ZCFNC=RG*ZCFNC1*SQRT(ZDU2(JL))/ZMGEOM(JL)
 
 !          DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
 !          THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
 
-      IF (ZRI(JL)  >  0.0_JPRB) THEN
-        ZSCF=SQRT(1.0_JPRB+ZCD*ZRI(JL))
-        PCFM(JL,JK)=ZCFNC*ZALM2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)/ZSCF)
-        PCFH(JL,JK)=ZCFNC*ZALH2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)*ZSCF)
-      ELSE
-        PCFM(JL,JK)=ZCFNC*ZALM2/(ZPHIM(JL)**2)
-        PCFH(JL,JK)=ZCFNC*ZALM2/(ZPHIM(JL)*ZPHIH(JL))
+!     IF (ZRI(JL)  >  0.0_JPRB) THEN  ! statically stable
+!       ZSCF=SQRT(1.0_JPRB+ZCD*ZRI(JL))
+!       PCFM(JL,JK)=ZCFNC*ZALM2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)/ZSCF)
+!       PCFH(JL,JK)=ZCFNC*ZALH2/(1.0_JPRB+2.0_JPRB*ZCB*ZRI(JL)*ZSCF)
+!     ELSE                            ! statically unstable
+!       PCFM(JL,JK)=ZCFNC*ZALM2/(ZPHIM(JL)**2)
+!       PCFH(JL,JK)=ZCFNC*ZALM2/(ZPHIM(JL)*ZPHIH(JL))
+!     ENDIF
+
+! new K: K,LTG scales with l=kappa*z 
+!        K,MO  scales with l=150m above surface layer
+
+!          COMMON FACTORS FOR STABLE AND UNSTABLE
+
+      ZIFMOM  = 1.0_JPRB / (ZPHIM(JL)**2)                              !F(MO),M
+      ZIFMOH  = 1.0_JPRB / (ZPHIM(JL)*ZPHIH(JL))                       !F(MO),H
+      ZDUDZ   = SQRT(ZDU2(JL))/ZMGEOM(JL)*RG                           !shear
+      ZCFNC1=RVDIFTS*PTMST*RG**2 * PAPHM1(JL,JK)&                      !factor for vdfdifh/m
+       & /( 0.5_JPRB*RD * ZMGEOM(JL)&
+       & *( PTM1(JL,JK  )*(1.0_JPRB+RETV*PQM1(JL,JK  ))&
+       & +  PTM1(JL,JK+1)*(1.0_JPRB+RETV*PQM1(JL,JK+1))))  
+
+!          DIMENSIONLESS COEFFICIENTS MULTIPLIED BY PRESSURE
+!          THICKNESSES FOR MOMENTUM AND HEAT EXCHANGE.
+
+      IF ( ZRI(JL) > 0.0_JPRB ) THEN  ! statically stable
+        ZZH     = 0.5_JPRB * ZRG * (PGEOM1(JL,JK)+PGEOM1(JL,JK+1)) + PZ0MM(JL)
+        ZSCF    = SQRT(1.0_JPRB+ZCD*ZRI(JL))
+        ZIFLTGM = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)/ZSCF) !F(LTG),M
+        ZIFLTGH = 1.0_JPRB / (1.0_JPRB + 2.0_JPRB *ZCB * ZRI(JL)*ZSCF) !F(LTG),H
+        ZBM     = RKAP * ZZH * SQRT(ZIFLTGM) 
+        ZBH     = RKAP * ZZH * SQRT(ZIFLTGH) 
+        ZCM     = 150.0_JPRB * SQRT(ZIFMOM )
+        ZCH     = 150.0_JPRB * SQRT(ZIFMOH )
+
+        PCFM(JL,JK) = ZCFNC1 * ZDUDZ * (ZBM*ZCM/(ZBM+ZCM))**2
+        PCFH(JL,JK) = ZCFNC1 * ZDUDZ * (ZBH*ZCH/(ZBH+ZCH))**2
+      ELSE                            ! statically unstable
+        PCFM(JL,JK) = ZCFNC1 * ZDUDZ * 150.0_JPRB**2 * ZIFMOM
+        PCFH(JL,JK) = ZCFNC1 * ZDUDZ * 150.0_JPRB**2 * ZIFMOH
       ENDIF
 
 !          ADD MIXED LAYER PARAMETRIZATION (SURF. AND OUTER LAYER)
@@ -401,6 +436,11 @@ ENDIF
         PCFM(JL,JK)  = MAX(PCFM(JL,JK),ZCFHNEW * 0.75_JPRB)
 
       ENDIF
+
+!          LIMIT K TO 1000000 M2/S FOR SAFETY
+
+      PCFH(JL,JK) = MIN( PCFH(JL,JK), 1000000.0_JPRB * ZCFNC1 )
+      PCFM(JL,JK) = MIN( PCFM(JL,JK), 1000000.0_JPRB * ZCFNC1 )
 
 !          DIFFUSION COEFFICIENT FOR HEAT FOR POSTPROCESSING ONLY IN (M2/S)
 

@@ -93,6 +93,7 @@ subroutine congrad (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NCONF
+USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVA   , ONLY : YSCALPSQRT, YRSCALPSQRT
 USE YOMVAR   , ONLY : LMPCGL, L_OPENMP_CV, L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT
 USE YOMLUN   , ONLY : NULOUT
@@ -187,6 +188,11 @@ else
   YD_PGRAD%data = YD_PGRAD%data * YSCALPSQRT%data
 endif
 zgnorm  = SQRT( DOT_PRODUCT (YD_PGRAD,YD_PGRAD))
+
+IF ((.NOT. LECMWF) .AND. (NCONF == 601) .AND. (zgnorm == 0.0_JPRB)) THEN
+    WRITE (NULOUT,*) "INFO : zgnorm set to 1.0 to avoid opt. problem"
+    zgnorm = 1.0_JPRB
+ENDIF
 
 if (ldsolve) then
   write (NULOUT,'('' GREPMIN: Starting point : Estimated gradient norm='',1X,E22.16,1X,Z17)') &

@@ -121,7 +121,7 @@ Write_DS(void *Pvar,
     /* Packed = PackDS(P, Dbase, Type, Var); */
     Packed = ( (IO_method == 5 && !Var->d && !Var->pd) ?
 	       Var->d = DCA_fetch(Handle, Dbase, Var->table, Var->name, PoolNo, 1,
-				  NULL, 0, &Var->dlen, NULL) : 0,
+				  NULL, 0, &Var->dlen, NULL, NULL, NULL) : NULL,
 	       DoPackDS(Var) );
     FREE(Packed);
 

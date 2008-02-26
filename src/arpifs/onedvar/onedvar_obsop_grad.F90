@@ -1,4 +1,4 @@
-subroutine onedvar_obsop_grad (kproma, k1d_x, k1d_y, k1d_z, &
+subroutine onedvar_obsop_grad (ksat, kproma, k1d_x, k1d_y, k1d_z, &
                            &   p1d_x5, p1d_x_xt5, p1d_y, pdj_o, pdj_ox)
 
 !**** Gradient of observation operator for 
@@ -15,6 +15,7 @@ subroutine onedvar_obsop_grad (kproma, k1d_x, k1d_y, k1d_z, &
 !     Modifications:
 !
 !     A. Geer     22-Mar-2006  Add 10m wind to control vector
+!     C. O'Dell   Dec-2006  Slight changes necessary for multiple sensors
 
 !**** MODULES      
 
@@ -24,16 +25,14 @@ use yomhook , only: lhook,   dr_hook
 
 !* IFS
 use yomdim  , only: nflevg                      
-use yomgem  , only: vah, vbh       
-
-use paronedvar, only: nchan_obs
-use yomonedvar, only: nobs_chan
+use yomgem  , only: vah, vbh
 
 implicit none
          
 !**** VARIABLES
 !* IN/OUTPUT
-integer (kind=jpim), intent    (in)                           :: kproma, k1d_x, k1d_y, k1d_z
+integer (kind=jpim), intent    (in)                           :: ksat, kproma
+integer (kind=jpim), intent    (in)                           :: k1d_x, k1d_y, k1d_z
 real    (kind=jprb), intent    (in), dimension (kproma,k1d_x) :: p1d_x5
 real    (kind=jprb), intent (inout), dimension (kproma,k1d_z) :: p1d_x_xt5
 real    (kind=jprb), intent    (in), dimension (kproma,k1d_y) :: pdj_o   
@@ -56,8 +55,7 @@ real    (kind=jprb), dimension (kproma,nflevg) :: zphys_cwc , zphys_cic , zphys_
 real    (kind=jprb), dimension (kproma)        :: zphys_ps5 , zphys_sh5 , zphys_lh5, zphys_us5, zphys_vs5   
 real    (kind=jprb), dimension (kproma)        :: zphys_ps  , zphys_sh  , zphys_lh , zphys_us , zphys_vs
 real    (kind=jprb), dimension (kproma)        :: zphys_srf5, zphys_crf5,  z_sfc
-real    (kind=jprb), dimension (kproma)        :: zphys_srf , zphys_crf 
-   
+real    (kind=jprb), dimension (kproma)        :: zphys_srf , zphys_crf  
 
 real (kind=jprb) :: zhook_handle
 
@@ -127,7 +125,7 @@ call phys_nl (i_print, i_flevg, kproma, &
  &   zphys_cic5                , &            ! out: cloud ice
  &   zphys_cc5                 , &            ! out: cloud cover
  &   zphys_srf5                , &            ! out: strt. rain flux at sfc
- &   zphys_crf5)                              ! out: conv. rain flux at sfc            
+ &   zphys_crf5)                              ! out: conv. rain flux at sfc
                         
 p1d_x_xt5 (1:kproma,2*nflevg+1:3*nflevg) = zphys_rfl5 (1:kproma,1:nflevg)
 p1d_x_xt5 (1:kproma,3*nflevg+1:4*nflevg) = zphys_sfl5 (1:kproma,1:nflevg)
@@ -141,9 +139,10 @@ p1d_x_xt5 (1:kproma,7*nflevg+12) = zphys_crf5 (1:kproma)
 z1d_x    (:,:) = 0.0_JPRB
 z1d_x_xt (:,:) = 0.0_JPRB                       
 
-call rttov_setupchan_scatt(k1d_y,kproma,ifrequencies, ichannels, ibtout)
+call rttov_setupchan_scatt(ksat, k1d_y,kproma,ifrequencies, ichannels, ibtout)
 
-call onedvar_obsop_grad_rttov (k1d_x, k1d_y, k1d_z, nchan_obs, nobs_chan, &        
+call onedvar_obsop_grad_rttov (ksat, &
+ &  k1d_x, k1d_y, k1d_z, &        
  &  ifrequencies, ichannels, ibtout , &
  &  i_flevg, kproma     , &            ! in: levels, profiles
  &  p1d_x5              , &

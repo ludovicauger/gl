@@ -20,6 +20,8 @@ SUBROUTINE ADVPRCS (KIDIA, KFDIA, KLON, KTDIA, KFLEV,&
 !     --------------
 !     2006-10-30, F. Bouyssel : Introduction of RHEVAP and ZALPHA
 !     2007-04-06, F. Bouyssel : Change in precipitation evaporation (LLEVAPX)
+!     2008-01-24, Y. Bouteloup : Change in taking account of the melting (like evaporation for snow !)
+! This is very important. Each disparition process for a species must be treated as this
 ! ========================================================
 
 ! ---------------
@@ -486,7 +488,7 @@ IF (TSPHY > 0.0_JPRB) THEN
         ZQMLTX = ZDPSG(JLON,JLEV) * PCP(JLON,JLEV) &
          & * MAX(0.0_JPRB,ZDELT(JLON,JLEV)) / ZLHFUS
 
-        ZQMLT = MIN ( ZQMLTX , ZQPSTOT2 )
+        ZQMLT = MIN ( ZQMLTX , ZQPSTOT2 - ZTQEVAPPN )
 
       ENDIF
 
@@ -537,10 +539,9 @@ IF (TSPHY > 0.0_JPRB) THEN
 
       PFPLSN(JLON,JLEV) = (ZP1*ZDPSG(JLON,JLEV)*ZQPS(JLON,JLEV)      &
       &                 + ZP2*TSPHY*PFPLSN(JLON,JLEV-1)              &      
-      &                 + ZP3*(ZAUTOI(JLON,JLEV) + ZTCOLLN - ZQMLT )) &
+      &                 + ZP3*(ZAUTOI(JLON,JLEV) + ZTCOLLN )) &
       &                 * MAX(0.0_JPRB,                              &
-      &                (1._JPRB - ZTQEVAPPN/MAX(ZEPS,ZQPSTOT2))) / TSPHY
-
+      &                (1._JPRB - (ZTQEVAPPN+ZQMLT)/MAX(ZEPS,ZQPSTOT2))) / TSPHY
 
     ENDDO ! JLON = KIDIA, KFDIA
 

@@ -1,0 +1,26 @@
+#!/bin/csh
+
+# force executable permissions for all scripts that need this
+# remind that the software might be installed by a different user than the
+# user that will execute the software and/or the tests, so allow
+# everybody to execute everything ....
+ 
+chmod a+x ./ee_cfi_software.install.script
+chmod a+x ./install_binary_datapack
+chmod a+x ./Set_Makeoptions
+chmod a+x ./use_ee_cfi_software
+chmod a+x ./use_simple_xml
+chmod a+x ./Test/check_datafile_exists
+chmod a+x ./Test/check_executable_exists
+chmod a+x ./Test/check_exists
+chmod a+x ./Test/compare_result
+chmod a+x ./Test/compare_result_reals
+chmod a+x ./Test/compare_result_hexdump
+chmod a+x ./Test/Set_TestMakeoptions
+chmod a+x ./Scripts/*
+
+# do we need to set write permissions as well for directories 
+# in which for example the test results are written ??
+
+# TODO: check if this is needed
+

@@ -96,6 +96,7 @@ USE YOMINI   , ONLY : NEINI
 !                               (even when LOBSC1 is also TRUE)
 !        D. Giard    : 99-07-19 LINITER moved from YOMNMIA to YOMINI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M. Drusch   : 07-02-01 introduce nconf 302
 !     ------------------------------------------------------------------
 #endif
 
@@ -220,7 +221,7 @@ ELSE
   LSPNDG = .FALSE.
   LRSPSL = .TRUE.
   LICONV = .FALSE.
-  IF (NCONF == 1) THEN
+  IF (NCONF == 1.OR.NCONF == 302) THEN
     LASSI = .TRUE.
   ELSE
     LASSI = .FALSE.
@@ -323,7 +324,7 @@ IF (ZFILT == 0.0_JPRB)CALL ABOR1(' NAMNMI : STUPID VALUES IN FILTR')
 
 ! configuration
 LL2D=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
-LL3D=NCONF == 1.OR.NCONF == 131 &
+LL3D=NCONF == 1.OR.NCONF == 131.OR.NCONF == 302 &
  & .OR.NCONF == 401.OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801  
 
 IF (LNMIRQ.OR.NCONF == 131) THEN
@@ -343,7 +344,7 @@ IF (LNMIRQ.OR.NCONF == 131) THEN
   IF (LNLNMI) THEN
 
     LNMI = .FALSE.
-    IF (.NOT.LRGENE .OR. NCONF /= 1) LICONV = .FALSE.
+    IF (.NOT.LRGENE .OR. (NCONF /= 1.AND.NCONF /= 302)) LICONV = .FALSE.
     IF (NITNMI < 1.AND. .NOT.LICONV)&
      & CALL ABOR1(' NNMI : AT LEAST 1 ITERATION REQUIRED !')  
 ! 2d nnmi --> adiabatic

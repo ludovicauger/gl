@@ -132,11 +132,14 @@ SUBROUTINE CUCALLN2 &
 !          CUMASTRN2
 !          CUCCDIA
 !          CUSTRAT
+!          SATUR
+!          SATUR_1D
 
 !          MODIFICATIONS
 !          -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Lopez      14-02-2006  Added transport of tracers by mass flux
+!        P. Lopez      11-01-2007  Added routine SATUR_1D for 1D-Var rain
 
 !-------------------------------------------------------------------------
 
@@ -153,7 +156,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RTICECU, RTWAT_RTICECU_R, RTWAT_RTICE_R  
 USE YOECUMF2 , ONLY : NJKT22
 USE YOEPHY   , ONLY : LEPCLD   ,LMFTRAC
-USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC   ,RLPAL1
+USE YOEPHLI  , ONLY : LPHYLIN  ,RLPTRC
 USE YOPHNC   , ONLY : LENCLD2
 
 IMPLICIT NONE
@@ -246,6 +249,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cumastrn2.intfb.h"
 #include "custrat.intfb.h"
 #include "satur.intfb.h"
+#include "satur_1d.intfb.h"
 
 !DIR$ VFUNCTION EXPHF
 #include "fcttre.h"
@@ -324,8 +328,13 @@ ELSE
 ENDIF
 
 IFLAG=1
-CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
- & PAP   , ZTP1  , ZQSAT , IFLAG  )  
+IF (LDRAIN) THEN
+  CALL SATUR_1D (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
+   & PAP   , ZTP1  , ZQSAT , IFLAG  )  
+ELSE
+  CALL SATUR (KIDIA , KFDIA , KLON  , NJKT22 , KLEV,&
+   & PAP   , ZTP1  , ZQSAT , IFLAG  ) 
+ENDIF 
 
 DO JL=KIDIA,KFDIA
   ZRAIN(JL)=0.0_JPRB
@@ -370,9 +379,10 @@ CALL CUCCDIA &
 ! SECTION 4 IS ONLY REQUIRED IF THE DIAGNOSTIC CLOUD SCHEME IS USED :
 ! I.E., LEPCLD=.FALSE.
 
-LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2)
+LLTEST = (.NOT.LEPCLD.AND..NOT.LENCLD2).OR.(LPHYLIN.AND..NOT.LENCLD2) &
+       & .AND..NOT.LDRAIN
 
-IF (LLTEST .AND..NOT. LDRAIN) THEN
+IF (LLTEST) THEN
 !---------------------------------------------------------------------
 
 !*    4.0          CALL 'CUSTRAT' FOR PARAMETERIZATION OF PBL-CLOUDS
@@ -380,7 +390,7 @@ IF (LLTEST .AND..NOT. LDRAIN) THEN
 
   CALL CUSTRAT &
    & (  KIDIA,    KFDIA,    KLON,     KTDIA,   KLEV,&
-   & Ldcum,    PTSPHY,&
+   & LDCUM,    PTSPHY,&
    & PAP,      PAPH,     PGEO,&
    & ZTP1,     ZQP1,     ZQSAT,   ZENTHS,&
    & PTENT,    PTENQ)  
@@ -432,8 +442,8 @@ DO JK=1,KLEV
 
     PFHPCL(JL,JK+1)=-PFPLCL(JL,JK+1)*RLVTT
     PFHPCN(JL,JK+1)=-PFPLCN(JL,JK+1)*RLSTT
-    IF (LPHYLIN) THEN
-      ZALFAW=0.5_JPRB*(TANH(RLPAL1*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB)
+    IF (LPHYLIN .OR. LDRAIN) THEN
+      ZALFAW=0.545_JPRB*(TANH(0.17_JPRB*(ZTP1(JL,JK)-RLPTRC))+1.0_JPRB)
     ELSE
       ZALFAW=FOEALFCU(ZTP1(JL,JK))
     ENDIF

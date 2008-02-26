@@ -41,6 +41,7 @@ subroutine suhlcond(kulout)
 !     Modifications.
 !     --------------
 !     Original : 01/09 2005
+!     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 !     ----------------------------------------------------------------
 
 use parkind1  ,only : jpim,    jprb
@@ -117,7 +118,8 @@ implicit none
      &  write(KULOUT,*) 'before do 25,  tphalf=',tphalf
       podpmx = apri*(exp(-0.5_JPRB)-1._JPRB ) +1._JPRB
 
-      do 25 i = 1,1750
+!     do 25 i = 1,1750
+      do i = 1,1750
       fxt = ht273 - (i-1._JPRB) * dttabl
 
       xti = 1._JPRB /ht273 - 1._JPRB /fxt
@@ -148,7 +150,8 @@ implicit none
       hmroft(i) = min( hmroft(i) , 1._JPRB)
       hmroft(i) = (1._JPRB -prbice(i))**2 + prbice(i) * hmroft(i)
       hmroft(i)   = max( hmroft(i) , 3.e-2_JPRB )
-   25 continue
+!  25 continue
+      enddo
 
       prbice(1) = 0._JPRB
       hmroft(1) = 1._JPRB
@@ -158,16 +161,19 @@ implicit none
 
       bfmax = 0._JPRB
 
-      do 30 i = 1,1750
+!     do 30 i = 1,1750
+      do i = 1,1750
 
       hdewi(i)  = hdewi(i)/demax
       bfeff( i) = prbice(i) * (1._JPRB -prbice(i)) * hdewi(i)
       bfmax = max(bfmax,bfeff(i))
-   30 continue
-
-      do 32 i = 1,1750
+!  30 continue
+      enddo
+!     do 32 i = 1,1750
+      do i = 1,1750
       bfeff( i) = bfeff( i) / bfmax
-   32 continue
+!  32 continue
+      enddo
 
 !     ----------------------------------------------------------------
 !     Do print-out
@@ -176,13 +182,15 @@ implicit none
 !   	write(KULOUT,605) topeq0,tphalf,podpmx,todpmx
 !       write(KULOUT,615)
 
-       	do 60 i10 = 1,47,3
+!      	do 60 i10 = 1,47,3
+        do i10 = 1,47,3
           it = 1 - i10
           i = 1 + (i10-1) * 10
-      	  xpt1mp = prbice(i)*(1._JPRB -prbice(i))
+          xpt1mp = prbice(i)*(1._JPRB -prbice(i))
 !    	  write(KULOUT,617) it, hdewi(i),prbice(i),bfeff(i), &
 !    &    hmroft(i),xpt1mp
-   60 	continue
+!  60 	continue
+        enddo
 
 ! 600 format(//,' FROM SUHLCOND (condensation initialization) ',/)
 !        1         2         3         4         5         6         7

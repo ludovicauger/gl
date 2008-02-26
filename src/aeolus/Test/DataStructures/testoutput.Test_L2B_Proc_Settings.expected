@@ -1,0 +1,187 @@
+---------------------
+Output to stdout was:
+---------------------
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Get_JobOrderName_from_CmdLine: using JobOrder file: JobOrder.xml
+ using NWP metadata input/outputfile: 
+ nwp2
+ using MolExt method: Proper
+ using PartExt method: Old
+ NOT using Lite test data
+ NOT using dummy lat-lon values
+ 
+ Possible commandline options for the L2B_processor main program:
+ 
+ L2B_processor <JobOrderFilename.xml>
+    
+    or
+    
+ L2B_processor
+    [<JobOrderFilename.xml>]
+    [-h/--help      ]
+    [-1/--preprocess]
+    [-2/--primary   ]
+    [-LogFile <filename>]
+    [-NWPmetaDataFile <filename>]
+    [-MolExt         [Parametrised|Proper]]
+    [-PartExt        [Old|Iterative]]
+    [-uselite/-dontuselite]
+    [-usedummylatlon/-dontusedummylatlon]
+ 
+L2BP_Settings%Stdout_Log_Level   = DEBUG
+L2BP_Settings%Stderr_Log_Level   = NOOP
+L2BP_Settings%LogFilename        = [undefined]
+L2BP_Settings%L1Bfile%name  = [undefined]
+L2BP_Settings%L1Bfile%start = [missing]
+L2BP_Settings%L1Bfile%stop  = [missing]
+L2BP_Settings%L2Bresultdir       = [undefined]
+L2BP_Settings%RBCfilename        = [undefined]
+L2BP_Settings%L2BAuxPar_filename = [undefined]
+L2BP_Settings%AuxClm_filename    = [undefined]
+L2BP_Settings%AuxCal_filename    = [undefined]
+L2BP_Settings%NumNWPfiles        = 0
+L2BP_Settings%NWPfilename(:) [seems not associated]
+==================================
+contents of the L2BP_Settings%L2B_AuxPar datastructure:
+==================================
+L2BP_Settings%L2B_AuxPar%FH [seems not associated]
+L2BP_Settings%L2B_AuxPar%MPH [seems not associated]
+L2BP_Settings%L2B_AuxPar%SPH [seems not associated]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Description = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Notes            = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Mission          = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Class       = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%File_Version     = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%System           = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator          = [empty]
+L2BP_Settings%L2B_AuxPar%Data%FH_Default_Fields%Creator_Version  = [empty]
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Ref_Doc      = [empty]
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Software_Ver = [empty]
+L2BP_Settings%L2B_AuxPar%Data%MPH_Default_Fields%Proc_Center  = [empty]
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%File_Type                       = [empty]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Sph_Descriptor                  = [empty]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Warmup_Pulse_Min_Height         = [missing] [m]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rangebin_Mismatch_Tolerance     = [missing] [m]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Line_of_Sight_Wind_Flag         = false (so reporting HLOS wind)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Mie_GroundCorr_WeightingFactor  = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Rayl_GroundCorr_WeightingFactor = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Mie_Max                   = [miss]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%N_Obs_Rayleigh_Max              = [miss]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Classification_Type_Mie      = Class_undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Classification_Type_Rayleigh = Class_undefined
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_BackscatterRatio(:) [is not associated]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Classification_Params%Threshold_Extinction(:) [is not associated]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method  = Scat_Ratio_Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Optical_Properties_Params%Scat_Ratio_Method2 = Scat_Ratio_Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Mie       = ErrorQuantMethod_Mie_undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Error_Quantifier_Params%ErrorQuantMethod_Rayleigh  = ErrorQuantMethod_Ray_undefined
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_PCD_Params%Alpha_Correction = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_PCD_Params%Summation_Index  = [miss]
+ENDREALACC
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%SNR_Threshold                   = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Start_FWHM                      = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Residual_Error_Threshold        = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Max_Iterations_Lorentz_Fit      = [miss]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%FWHM_Upper_Threshold            = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%FWHM_Lower_Threshold            = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Peak_Height_Upper_Threshold     = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Peak_Height_Lower_Threshold     = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Peak_Location_Threshold         = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Nonlinear_Optimization_Thresh   = [missing]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Max_Iter_Nonlinear_Optimization = [miss]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Mie_Core_Algorithm_Params%Num_Spectral_Sub_Samples        = [miss]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Max_Signal_Derivative      = [miss] [PixelLevel]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%Common_Processing_Params%Corrupt_Data_Detection_Params%Pixel_Saturation_Threshold = [miss] [PixelLevel]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%RBC_Algorithm_Params%Do_Mie_Decontamination = false
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Matchup_Method        = Undefined
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Time_Diff = +0000000000 [s]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%AMD_Matchup_Params%Max_Allowed_Distance  = +0000000000 [km]
+L2BP_Settings%L2B_AuxPar%Data%WVM_Params%CLM_Matchup_Params%Matchup_Method        = Undefined
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Unlocked_Thresh  = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Ref_Pulses_Unlocked_Thresh  = [missing]
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Offset_Thresh    = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_UV_Energy_Thresh      = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_Freq_Offs_StdevThresh = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Laser_UV_Energy_StdevThresh = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Mean_Emit_Freq_Min      = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Mean_Emit_Freq_Max      = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Emit_Freq_Stdev_Thresh  = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayleigh_Mean_Emit_Freq_Min = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayleigh_Mean_Emit_Freq_Max = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_RayleighEmitFreqStdevThresh = [missing] [GigaHertz]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Sat_Not_on_Target_Thresh    = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Corrupt_Thresh          = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayleigh_Corrupt_Thresh     = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Ref_PulsesCorruptThresh = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayl_RefPulsesCorruptThresh = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Invalid_Meas_Thresh     = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Mie_Invalid_RefPulsesThresh = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayl_Invalid_Meas_Thresh    = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Obs_Screening_Params%L1B_Rayl_InvalidRefPulsesThresh = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_MieMeasInvalidRefPlssThresh = [missing]
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Min   = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Max   = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_UV_Energy_Min           = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Avg_UV_Energy_Max           = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Laser_FreqOffsetStdevThresh = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_UV_Energy_Stdev_Thresh      = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMin = [missing] [m/s]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMax = [missing] [m/s]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Min   = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Max   = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Emitted_FreqStdevThresh = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min         = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max         = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_SNR_Thresh              = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Mie_Ground_Bin_Thickness_Thresh = [missing] [m]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Max_Signal_Derivative           = [miss] [PixelLevel]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Pixel_Saturation_Thresh         = [miss] [PixelLevel]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_RayMeasInvalidRefPlssThresh = [missing]
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Min   = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_Laser_Freq_Offset_Max   = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_UV_Energy_Min           = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Avg_UV_Energy_Max           = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Laser_FreqOffsetStdevThresh = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_UV_Energy_Stdev_Thresh      = [missing] [mJ]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMin = [missing] [m/s]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_VelofAttUncertaintyErrorMax = [missing] [m/s]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayl_Mean_Emitted_Freq_Min  = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayl_Mean_Emitted_Freq_Max  = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayl_EmittedFreqStdevThresh = [missing] [GigaHertz]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayleigh_SNR_Min            = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%L1B_Rayleigh_SNR_Max            = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%Rayl_Ground_Bin_ThicknessThresh = [missing] [m]
+ENDREALACC
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Rayl_Meas_Screening_Params%Pixel_Saturation_Thresh         = [miss] [PixelLevel]
+REALACC(12)
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_p_min                  = [missing] [Pa]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_p_max                  = [missing] [Pa]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_T_min                  = [missing] [K]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L2B_AMD_Screening_Params%L2B_AMD_T_max                  = [missing] [K]
+ENDREALACC
+ old style items:
+MolExt_Method                = MolExt_Method_Proper
+PartExt_Method               = PartExt_Method_Old
+use_dummy_lat_lon         = .false.
+use_lite_test_data        = .false.
+do_preprocessing_step     = .false.
+do_primary_processing     = .true.
+Extinction_Needed         = .false.
+BackscatterRatio_Needed   = .false.
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

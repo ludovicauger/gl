@@ -66,7 +66,7 @@ LLverbose = (kverbose == ODBMP_myproc .or. kverbose == -1 &
 
 if (ODBMP_myproc == 1) then
   CALL codb_remove_file(trim(file),iret)
-  CALL system('printenv | sort > '//trim(file))
+  CALL codb_system('printenv | sort > '//trim(file))
   open(1,file=trim(file),status='old')
   LLfirst_time = .TRUE.
   icount_env = 0

@@ -1,0 +1,69 @@
+#------------------------------------------#
+#    makefile for the difftool program     #
+#                                          #
+#    Written by:  Jos de Kloe              #
+#    created:     05-08-2005               #
+#    last change: 11-12-2006               #
+#------------------------------------------#
+
+# General settings and compiler options
+include  ../Makeoptions
+
+# include a little file defining which support objects to use
+include ../support/Objects.txt
+
+# include the dependency to the needed modules 
+# in the compiler options using the MY* variables
+MYF90FLAGS  = $(MODINCFLAG)$(DEP_SUPPORT)
+MYLINKFLAGS = $(MYF90FLAGS)
+
+# executables to be made by this script
+EXECUTABLE1 = difftool
+EXECUTABLE2 = TestLongLines
+
+# objects needed by the executables
+DEP_OBJECTS = $(OBJECTS_SUPPORT)
+OBJECTS = diff_module.o $(DEP_OBJECTS) 
+
+# make the main program when make is used without options
+all: $(EXECUTABLE1) $(EXECUTABLE2)
+
+# link the 1st executable
+$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS)
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE1) \
+                $(EXECUTABLE1).o $(OBJECTS) 
+
+# link the 2nd executable
+$(EXECUTABLE2): $(EXECUTABLE2).o
+	@echo linking the program
+	$(LINK) $(LINKFLAGS) $(MYLINKFLAGS) -o $(EXECUTABLE2) $(EXECUTABLE2).o
+
+# make all needed object files
+$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS)
+
+$(EXECUTABLE2).o: $(EXECUTABLE2).F90
+
+diff_module.o: diff_module.F90  $(DEP_OBJECTS) 
+
+# make the support modules. if needed
+$(OBJECTS_SUPPORT):
+	cd $(DEP_SUPPORT); $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up and build again
+#--------------------------------------------------------------------
+.PHONY : again
+again:
+	$(MAKE) -f Makefile.aeolus clean; $(MAKE) -f Makefile.aeolus
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	$(RM) $(RMFLAGS) *.mod
+	$(RM) $(RMFLAGS) *.o
+	$(RM) $(RMFLAGS) *~
+	$(RM) $(RMFLAGS) $(EXECUTABLE1) $(EXECUTABLE2)
+#--------------------------------------------------------------------

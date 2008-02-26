@@ -1,0 +1,10 @@
+ Verbosity settings in module AuxiliaryModule is set to:
+ ==> print errors only
+ nprofiles =  1
+ contents of profile  1
+REALACC(5) z =  100.00001 199.9999 300.0003 400.0002 500.0001 ENDREALACC 
+REALACC(5) T_nom =  273.1000 273.2000 273.3000 273.4000 273.5000 ENDREALACC
+REALACC(5) P_nom =  1013.000 1012.000 1011.000 1010.000 1009.000 ENDREALACC 
+ WARNING in dealloc_auxiliary_data:
+ ==> the profiles array seems not associated to any memory
+ nothing to do ...

@@ -102,10 +102,10 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RG       ,RD       ,RTT      ,RPI
 USE YOERAD   , ONLY : NSW      ,NOVLP  ,LRRTM    ,LSRTM, &
  & LCCNL  , LCCNO  , LDIFFC , &
- & NINHOM , NLAYINH, NRADIP , NRADLP , NICEOPT, NLIQOPT, &
- & RCCNLND, RCCNSEA, RLWINHF, RSWINHF, NMcICA  
-USE YOELW    , ONLY : NSIL     ,NTRA     ,NUA      ,TSTAND   ,XP
-USE YOESW    , ONLY : REBCUI   ,REBCUJ   ,REBCUG   ,REBCUH   ,&
+ & NRADIP , NRADLP , NICEOPT, NLIQOPT, &
+ & RCCNLND, RCCNSEA, NMcICA , RMINICE, RRe2De 
+USE YOELW    , ONLY : NTRA     ,NUA
+USE YOESW    , ONLY : REBCUG   ,REBCUH   ,&
  & RHSAVI   ,RFULIO   ,RFUETA  ,RFUETB   ,RFUETC   ,RLILIA   ,RLILIB  
 
 USE YOESRTCOP , ONLY : &
@@ -121,24 +121,14 @@ USE YOESRTCOP , ONLY : &
 USE YOERDU   , ONLY : NUAER  ,NTRAER   ,REPLOG   ,REPSC    ,REPSCW   ,DIFF
 USE YOETHF   , ONLY : RTICE
 USE YOEPHLI  , ONLY : LPHYLIN
-USE YOERRTWN , ONLY : DELWAVE   ,TOTPLNK   
 USE YOERRTFTR, ONLY : NGB
 USE YOESRTWN , ONLY : NGBSW  ,NMPSRTM
 
-
-!-- McICA -------------------------------- Robert's generator
-!USE random_Numbers, only : randomNumberStream, initialize_Random_Numbers
-USE random_Numbers, only : randomNumberStream, initialize_Random_Numbers
-!-- McICA --------------------------------
-
-
+USE YOMLUN   , ONLY : NULOUT
 
 
 IMPLICIT NONE
 
-!-- McICA --------------------------------
-!type(randomNumberStream), ALLOCATABLE :: YL_RanNumStream(:)
-type(randomNumberStream), ALLOCATABLE :: YL_RanNumStream(:)
 !-- McICA --------------------------------
 
 INTEGER(KIND=JPIM)               :: KLON! UNDETERMINED INTENT 
@@ -223,11 +213,11 @@ REAL(KIND=JPRB) ::&
  & ZDESR(KLON), ZRADIP(KLON)       , ZRADLP(KLON)    , &
  !cc           , ZRADRD(KLON)
  & ZRAINT(KLON)       , ZEMIT(KLON)     
-REAL(KIND=JPRB) :: ZSUDU(KLON)
+REAL(KIND=JPRB) :: ZSUDU(KLON), ZFUVF(KLON), ZFUVC(KLON), ZPARF(KLON), ZPARCF(KLON)
 
-INTEGER(KIND=JPIM) :: IK, IKI, IKL, INDLAY, ILW, ILW16, ISW, ISW14
-INTEGER(KIND=JPIM) :: JK, JKI, JKL, JKLP1, JKP1, JL, JNU, JRTM, JLW, JSW
-INTEGER(KIND=JPIM) :: JEXPLR, JXPLDN
+INTEGER(KIND=JPIM) :: IK, ILW16, ISW, ISW14
+INTEGER(KIND=JPIM) :: JK, JKI, JKL, JKLP1, JKP1, JL, JRTM, JSW
+INTEGER(KIND=JPIM) :: JEXPLR
 
 REAL(KIND=JPRB) :: ZASYMX, ZDIFFD, ZGI, ZGL, ZGR, ZIWGKG, ZLWGKG,&
  & ZMULTI, ZMULTL, ZOI, ZOL, &
@@ -277,8 +267,6 @@ REAL(KIND=JPRB)    :: ZRG, ZTEMP, ZRPI
 
 LOGICAL :: LLCONST_RE, LLMAXRAN, LLPPH, LLPRINT
 
-LOGICAL :: LCONST_RE, LMAXRAN, LPPH, LPRINT
-
 !-- end of McICA specific -----------------------
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -288,7 +276,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "srtm_srtm_224gp.intfb.h"
 
 !-- McICA specific -----------------------
-!#include "setran.intfb.h"
 #include "mcica_cld_gen.intfb.h"
 #include "rrtm_rrtm_140gp_mcica.intfb.h"
 #include "srtm_srtm_224gp_mcica.intfb.h"
@@ -324,9 +311,9 @@ ZFSUPV(:) = 0.0_JPRB
 ZFCUPN(:) = 0.0_JPRB
 ZFCUPV(:) = 0.0_JPRB
 
-ZPSOL(:) = PAPH(:,KLEV+1)
-ZPMB(:,1) = ZPSOL(:) *0.01_JPRB
-ZDT0(:) = PTS(:) - PTH(:,KLEV+1)
+ZPSOL(KIDIA:KFDIA) = PAPH(KIDIA:KFDIA,KLEV+1)
+ZPMB(KIDIA:KFDIA,1) = ZPSOL(KIDIA:KFDIA) *0.01_JPRB
+ZDT0(KIDIA:KFDIA) = PTS(KIDIA:KFDIA) - PTH(KIDIA:KFDIA,KLEV+1)
 ZEMIT(:) = 0.0_JPRB
 ZSUDU(:) = 0.0_JPRB
 PSUDU(:) = 0.0_JPRB
@@ -384,7 +371,8 @@ ENDDO
 !*         1.3    EFFECTIVE RADII AND PARTICLE SIZE
 !                 ---------------------------------
 
-ZRefDe = 0.64952_JPRB
+!ZRefDe = 0.64952_JPRB
+ZRefDe = RRe2De 
 ZDefRe = 1.0_JPRB / ZRefDe
 
 DO JK=1,KLEV
@@ -428,7 +416,6 @@ DO JK=1,KLEV
       ENDIF
       ZNUM=3.0_JPRB*ZLWC(JL,JK)*(1.0_JPRB+3.0_JPRB*ZD*ZD)**2
       ZDEN=4.0_JPRB*RPI*ZNTOT*(1.0_JPRB+ZD*ZD)**3
-!!!   ZRADLP(JL)=100.*(ZNUM/ZDEN)**0.333_JPRB
       ZTEMP=1.0_JPRB/ZDEN
       IF((ZNUM*ZTEMP) > REPLOG)THEN
         ZRADLP(JL)=100.*EXP(0.333*LOG(ZNUM*ZTEMP))
@@ -482,7 +469,7 @@ DO JK=1,KLEV
         ZAIWC = 45.8966_JPRB * ZIWC(JL,JK)**0.2214_JPRB
         ZBIWC = 0.7957_JPRB * ZIWC(JL,JK)**0.2535_JPRB
         ZDESR(JL) = ZFSR * (ZAIWC + ZBIWC*ZTEMPC)
-        ZDESR(JL) = MIN ( MAX( ZDESR(JL), 30.0_JPRB), 155.0_JPRB)
+        ZDESR(JL) = MIN ( MAX( ZDESR(JL), RMINICE), 155.0_JPRB)
         ZRADIP(JL)= ZRefDe * ZDESR(JL)
       ELSE
         ZDESR(JL) = 80.0_JPRB
@@ -515,8 +502,6 @@ ZQLSW(:,:,:)=0._JPRB
 ZTOSW(:,:,:)=0._JPRB
 ZASSW(:,:,:)=0._JPRB
 ZOMSW(:,:,:)=0._JPRB
-
-!print *,'Entering RADLSWM: LRRTM, LSRTM NMcICA: ',LRRTM, LSRTM, NMcICA
 
 IF (NMcICA /= 0) THEN 
   ZRPI=1.0_JPRB/RPI
@@ -579,8 +564,6 @@ IF (NMcICA /= 0) THEN
 ! Before starting, copy original cloud fields for RRTM_LW and RRTM_SW
 ! done on cloud fraction and condensed ice and liquid water
 
-!  print *,'RADLSWM_02',ICOLSLW,ICOLSSW
-
 !-- interface for Raisanen, Cole, Barker's cloud generator
 !   it works from top to bottom: 
 !   inputs are ZCLFR, ZQLWP, ZQIWP 
@@ -593,12 +576,16 @@ IF (NMcICA /= 0) THEN
     & LLPPH   , LLMAXRAN, &
     & ICLDLW , ZQL_SL, ZQI_SL )
 
-  DO JL=KIDIA,KFDIA
-    IF (ICLDLW(JL) /= 0) THEN
-      DO JK=1,KLEV
-        IJK=KLEV+1-JK
+  DO JK=1,KLEV
+    IJK=KLEV+1-JK
+    DO JL=KIDIA,KFDIA
+      IF (ICLDLW(JL) /= 0) THEN
         IPRINT(JL,JK)=0
-        DO JCOLS=1,ICOLSLW
+      ENDIF
+    ENDDO
+    DO JCOLS=1,ICOLSLW
+      DO JL=KIDIA,KFDIA
+        IF (ICLDLW(JL) /= 0) THEN
           ZFCLW(JL,JCOLS,JK)=0._JPRB
           IF (ZQL_SL(JL,JK,JCOLS)+ZQI_SL(JL,JK,JCOLS) > 0._JPRB) THEN
             IFCLW(JL,JCOLS,JK)=1
@@ -608,28 +595,21 @@ IF (NMcICA /= 0) THEN
             ZQILW(JL,JCOLS,JK)=ZQI_SL(JL,JK,JCOLS)
             ZQLLW(JL,JCOLS,JK)=ZQL_SL(JL,JK,JCOLS)
           ENDIF
-        ENDDO
-      ENDDO
-    ELSE
-      ZFCLW(JL,:,:)=0._JPRB
-      ZQILW(JL,:,:)=0._JPRB
-      ZQLLW(JL,:,:)=0._JPRB
-    ENDIF
-  ENDDO
-
-  LLPRINT=.TRUE.
-  LLPRINT=.FALSE.
-  DO JL=KIDIA,KFDIA
-    IF (ICLDLW(JL) /= 0 .AND. LLPRINT) THEN
-      DO JK=1,KLEV
-        IF (IPRINT(JL,JK) > 0) THEN
-          ZCLMACLW(JL,JK)=FLOAT(IPRINT(JL,JK))/ICOLSLW
-          PRINT 9001,JK,JL,ZCLFR(JL,JK),(IFCLW(JL,JCOLS,JK),JCOLS=1,ICOLSLW),ICLDLW(JL),IPRINT(JL,JK),ZCLMACLW(JL,JK)
-9001      format(1x,'LWgen',2I3,1X,F5.3,1X,140I1,1X,2I4,1X,F5.3)
         ENDIF
-        LLPRINT=.FALSE.
       ENDDO
-    ENDIF
+    ENDDO
+  ENDDO
+!   ELSE
+  DO JK=1,KLEV
+    DO JCOLS=1,ICOLSLW
+      DO JL=KIDIA,KFDIA
+        IF (ICLDLW(JL) == 0) THEN
+          ZFCLW(JL,JCOLS,JK)=0._JPRB
+          ZQILW(JL,JCOLS,JK)=0._JPRB
+          ZQLLW(JL,JCOLS,JK)=0._JPRB
+        ENDIF
+      ENDDO
+    ENDDO
   ENDDO
 
 !-- call cloud generator to create ICOLS=ICOLSSW for SW computations
@@ -639,12 +619,16 @@ IF (NMcICA /= 0) THEN
     & LLPPH   , LLMAXRAN, &
     & ICLDSW , ZQL_SS, ZQI_SS )
 
-  DO JL=KIDIA,KFDIA
-    IF (ICLDSW(JL) /= 0) THEN
-      DO JK=1,KLEV
-        IJK=KLEV+1-JK 
+  DO JK=1,KLEV
+    IJK=KLEV+1-JK 
+    DO JL=KIDIA,KFDIA
+      IF (ICLDSW(JL) /= 0) THEN
         IPRINT(JL,JK)=0
-        DO JCOLS=1,ICOLSSW
+      ENDIF
+    ENDDO
+    DO JCOLS=1,ICOLSSW
+      DO JL=KIDIA,KFDIA
+        IF (ICLDSW(JL) /= 0) THEN
           ZFCSW(JL,JCOLS,IJK)=0._JPRB
           IF (ZQL_SS(JL,JK,JCOLS)+ZQI_SS(JL,JK,JCOLS) > 0._JPRB) THEN
             IFCSW(JL,JCOLS,JK)=1
@@ -654,28 +638,20 @@ IF (NMcICA /= 0) THEN
             ZQISW(JL,JCOLS,JK)=ZQI_SS(JL,JK,JCOLS)
             ZQLSW(JL,JCOLS,JK)=ZQL_SS(JL,JK,JCOLS)
           ENDIF
-        ENDDO
-      ENDDO
-    ELSE
-      ZFCSW(JL,:,:)=0._JPRB
-      ZQISW(JL,:,:)=0._JPRB
-      ZQLSW(JL,:,:)=0._JPRB
-    ENDIF
-  ENDDO
-
-  LLPRINT=.TRUE.
-  LLPRINT=.FALSE.
-  DO JL=KIDIA,KFDIA
-    IF (ICLDSW(JL) /= 0 .AND. LLPRINT) THEN
-      DO JK=1,KLEV
-        IF (IPRINT(JL,JK) > 0) THEN
-          ZCLMACSW(JL,JK)=FLOAT(IPRINT(JL,JK))/ICOLSSW
-          PRINT 9002,JK,JL,ZCLFR(JL,JK),(IFCSW(JL,JCOLS,JK),JCOLS=1,ICOLSSW),ICLDSW(JL),IPRINT(JL,JK),ZCLMACSW(JL,JK)
-9002      format(1x,'SWgen',2I3,1X,F5.3,1X,112I1,1x,2I4,1X,F5.3)
         ENDIF
-        LLPRINT=.FALSE.
       ENDDO
-    ENDIF
+    ENDDO
+  ENDDO
+  DO JK=1,KLEV
+    DO JCOLS=1,ICOLSSW
+      DO JL=KIDIA,KFDIA
+        IF (ICLDSW(JL) == 0) THEN
+          ZFCSW(JL,JCOLS,JK)=0._JPRB
+          ZQISW(JL,JCOLS,JK)=0._JPRB
+          ZQLSW(JL,JCOLS,JK)=0._JPRB
+        ENDIF
+      ENDDO
+    ENDDO
   ENDDO
 
   ICLW=140
@@ -712,25 +688,6 @@ ELSE
 ENDIF
 
 LLPRINT=.FALSE.
-IF (LLPRINT) THEN
-  JL=KIDIA
-  DO JK=1,KLEV
-    IJK=KLEV+1-JK
-    IF (PCLFR(JL,JK) > 0.001_JPRB) THEN
-      PRINT 9909,JK,PCLFR(JL,JK),ZCLMACLW(JL,JK),ZCLMACSW(JL,JK),ZCLDLW(JL,IJK),ZCLDSW(JL,IJK)
-      PRINT 9911,JK,PCLFR(JL,JK),ZQIWP(JL,JK),(ZQILW(JL,JCLW,JK),JCLW=1,140,8)
-      PRINT 9912,JK,PCLFR(JL,JK),ZQLWP(JL,JK),(ZQLLW(JL,JCLW,JK),JCLW=1,140,8)
-      PRINT 9913,JK,PCLFR(JL,JK),ZQIWP(JL,JK),(ZQISW(JL,JCSW,JK),JCSW=1,112,6)
-      PRINT 9914,JK,PCLFR(JL,JK),ZQLWP(JL,JK),(ZQLSW(JL,JCSW,JK),JCSW=1,112,6)
-9909 FORMAT(1X,'Cld:',I3,5F6.3)
-9911 FORMAT(1X,'LWI:',I3,F6.3,20E9.2)
-9912 FORMAT(1X,'LWL:',I3,F6.3,20E9.2)
-9913 FORMAT(1X,'SWI:',I3,F6.3,20E9.2)
-9914 FORMAT(1X,'SWL:',I3,F6.3,20E9.2)
-    ENDIF
-  ENDDO
-ENDIF
-
 
 !     -----------------------------------------------------------------
 
@@ -817,8 +774,7 @@ IF (NMCICA == 0) THEN
         ZTOR=0.0_JPRB
         ZGR =0.0_JPRB
         ZOR =0.0_JPRB
-        IF (ZFLWP(JL,JK) > REPSCW .OR. REPSCW > ZFIWP(JL,JK) .OR. ZFRWP(JL,JK) > REPSCW ) THEN
-!          PRINT *,ZFLWP(JL,JK),ZFIWP(JL,JK),ZFRWP(JL,JK)
+        IF (ZFLWP(JL,JK) > REPSCW .OR. ZFIWP(JL,JK) > REPSCW .OR. ZFRWP(JL,JK) > REPSCW ) THEN
           IF (ZFLWP(JL,JK) > REPSCW ) THEN
             IF (NLIQOPT /= 0 ) THEN
 !-- SW: Slingo, 1989
@@ -864,9 +820,7 @@ IF (NMCICA == 0) THEN
               ZOI  = 1.0_JPRB - ZOMGI
               ZGI  = RSFUC0(JSW)+ZDESIC(JL,JK)*(RSFUC1(JSW) + ZDESIC(JL,JK) &
                & *(RSFUC2(JSW)+ZDESIC(JL,JK)* RSFUC3(JSW) ))   
-              ZGI  = MIN(1.0_JPRB, ZGI)
-!              print 9001,JK,JL,ZTOI,ZOI,ZGI,ZDESIC(JL,JK),Z1RADI 
-! 9001         format(1x,'SWoptprop ',2I4,5E12.5)            
+              ZGI  = MIN(1.0_JPRB, ZGI) 
             ENDIF
           ENDIF
 
@@ -880,11 +834,9 @@ IF (NMCICA == 0) THEN
 
 ! --- SW FINAL CLOUD OPTICAL PARAMETERS
 
-!          ZCLDSW(JL,IJK)  = PCLFR(JL,JK)
           ZSTAUC(JL,JSW,IJK) = ZTAUMX
           ZSOMGC(JL,JSW,IJK) = ZOMGMX
           ZSASYC(JL,JSW,IJK) = ZASYMX
-!          ZCLDLW(JL,IJK)  = PCLFR(JL,JK)
         ENDIF
       ENDDO
     ENDDO
@@ -958,10 +910,6 @@ IF (NMCICA == 0) THEN
              & ( RFUETC(JRTM,3) +ZDESIC(JL,JK)* RFUETC(JRTM,4))) 
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
             ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
-
-!            print 9002,JK,JL,(RFUETA(JRTM,JI),JI=1,3),Z1RADI,ZMSAID
-! 9002      format(1x,'LWoptprop ',2I4,5E12.5)            
-             
           ENDIF    
          
           ZTAUD = ZRSALD*ZFLWP(JL,JK)+ZRSAID*ZFIWP(JL,JK)
@@ -1093,8 +1041,6 @@ ELSE
               ZGI  = RSFUC0(JSW)+ZDESIC(JL,JK)*(RSFUC1(JSW) + ZDESIC(JL,JK) &
                & *(RSFUC2(JSW)+ZDESIC(JL,JK)* RSFUC3(JSW) ))   
               ZGI  = MIN(1.0_JPRB, ZGI)
-!              print 9041,JK,JL,ZTOI,ZOI,ZGI,ZDESIC(JL,JK),Z1RADI 
-! 9041         format(1x,'McICA SWoptprop ',2I4,5E12.5)            
             ENDIF
           ENDIF
 
@@ -1216,9 +1162,6 @@ ELSE
             ZRSAIF = 0.5_JPRB + ZRSAIG*( 0.3738_JPRB + ZRSAIG*( 0.0076_JPRB + ZRSAIG*0.1186_JPRB ) )
             ZRSAID = (1.0_JPRB - ZRSAIA/ZRSAIE * ZRSAIF) * ZRSAIE
 
-!            print 9042,JK,JL,(RFUETA(JRTM,JI),JI=1,3),Z1RADI,ZMSAID
-! 9042      format(1x,'McICA LWoptprop ',2I4,5E12.5)            
-             
           ENDIF    
          
           ZTAUD = ZRSALD*ZFLWP(JL,JK)+ZRSAID*ZFIWP(JL,JK)
@@ -1275,14 +1218,6 @@ IF (.NOT.LPHYLIN) THEN
 
     IF (NMCICA == 0) THEN
 
-!     IF (NSTEP == 0) THEN
-!       JL=KIDIA
-!       DO JK=1,KLEV
-!         PRINT 9891,JK,ZCLDSW(JL,JK),(ZTAUCLD(JL,JK,JRTM),JRTM=1,16)
-9891     FORMAT(1x,'LW',I3,F7.4,16E10.2)
-!       ENDDO
-!     ENDIF
-
      CALL RRTM_RRTM_140GP &
       & ( KIDIA , KFDIA , KLON  , KLEV,&
       & PAER  , PAPH  , PAP,&
@@ -1293,18 +1228,7 @@ IF (.NOT.LPHYLIN) THEN
       & ZEMIT , ZFLUX , ZFLUC , ZTCLEAR &
       & )  
 
-
-!     JL=KIDIA
-!     DO JK=1,KLEV+1
-!       IK=KLEV+2-JK
-!       PRINT 9881,JK,IK,-ZFLUX(JL,1,IK),-ZFLUX(JL,2,IK),-ZFLUC(JL,1,IK),-ZFLUC(JL,2,IK)
-9881   FORMAT(1X,'RRTM0',I4,8F8.2)
-!     ENDDO
-
     ELSE
-
-!      ZFLUX0(KIDIA:KFDIA, 1:2, 1:KLEV+1) = ZFLUX(KIDIA:KFDIA, 1:2, 1:KLEV+1)
-!      ZFLUC0(KIDIA:KFDIA, 1:2, 1:KLEV+1) = ZFLUC(KIDIA:KFDIA, 1:2, 1:KLEV+1)
 
       ICOLS=ICOLSLW
 
@@ -1317,39 +1241,6 @@ IF (.NOT.LPHYLIN) THEN
        &  ZEMIT , ZFLUX , ZFLUC &
        & )  
 
-!     JL=KIDIA
-!     DO JK=1,KLEV+1
-!       IK=KLEV+2-JK
-!       PRINT 9871,JK,IK,-ZFLUX(JL,1,IK),-ZFLUX(JL,2,IK),-ZFLUC(JL,1,IK),-ZFLUC(JL,2,IK)
-9871   FORMAT(1X,'RRTMM',I4,8F8.2)
-!     ENDDO
-
-      LLPRINT=.FALSE.  
-!      IF (NSTEP == 0) LLPRINT=.TRUE.
-      DO JL=KIDIA,KFDIA
-        IF (ICLDLW(JL) /= 0 .AND. LLPRINT) THEN
-          print *,'- RRTM_140gp   cloudiness   T-sky  standard         McICA   C-sky standard         McICA'
-          DO JK=1,KLEV+1
-            IJK=KLEV+2-JK
-            IF (JK <= KLEV) THEN
-              PRINT 9314,JK,JL,ZCLDSW(JL,JK)  ,ZCLFR(JL,IJK-1) ,ZCLMACLW(JL,IJK-1) &  
-                &             ,ZFLUX0(JL,1,JK),ZFLUX0(JL,2,JK) &
-                &             ,ZFLUX (JL,1,JK),ZFLUX (JL,2,JK) &
-                &             ,ZFLUC0(JL,1,JK),ZFLUC0(JL,2,JK) &
-                &             ,ZFLUC (JL,1,JK),ZFLUC (JL,2,JK) 
-            ELSE
-              PRINT 9315,JK,JL &
-                &             ,ZFLUX0(JL,1,JK),ZFLUX0(JL,2,JK) &
-                &             ,ZFLUX (JL,1,JK),ZFLUX (JL,2,JK) &
-                &             ,ZFLUC0(JL,1,JK),ZFLUC0(JL,2,JK) &
-                &             ,ZFLUC (JL,1,JK),ZFLUC (JL,2,JK) 
-            ENDIF 
-            LLPRINT=.FALSE.
-9314        format(1x,'LWo',2I3,1X,3F6.3,1X,8F8.3)
-9315        format(1x,'LWo',2I3,20X        ,8F8.3)
-          ENDDO
-        ENDIF
-      ENDDO
     ENDIF
 
   ENDIF
@@ -1380,48 +1271,18 @@ ENDDO
 
 IF (NMCICA == 0) THEN
 
-!  IF (NSTEP == 0) THEN
-!    JL=KIDIA
-!    DO JK=1,KLEV
-!      PRINT 9851,JK,ZCLDLW(JL,JK),ZCLDSW(JL,JK),(ZSTAUC(JL,JSW,JK),JSW=1,ISW14)
-9851  FORMAT(1x,'SW',I4,2F6.4,16E10.3)
-!    ENDDO
-!  ENDIF
-
   CALL SRTM_SRTM_224GP &
     & ( KIDIA , KFDIA , KLON  , KLEV  , ISW , NOVLP ,&    
     &   PAER  , ZSALBD, ZSALBP, PAPH  , PAP ,&  
     &   PTS   , PTH   , PT    ,&  
     &   PQ    , PCCO2 , ZOZN  , ZMU0  ,&
     &   ZCLDSW, ZSTAUC, ZSASYC, ZSOMGC,&
-    &   ZALBT , ZFSUX , ZFSUC &
+    &   ZALBT , ZFSUX , ZFSUC , ZFUVF ,ZSUDU &
     & )  
-
-!  JL=KIDIA
-!  DO JK=1,KLEV+1
-!    IK=KLEV+2-JK
-!    PRINT 9841,JK,IK,ZFSUX(JL,1,JK),ZFSUX(JL,2,JK),ZFSUC(JL,1,JK),ZFSUC(JL,2,JK)
-9841   FORMAT(1X,'SRTM0',I4,8F8.2)
-!  ENDDO
 
 ELSE
 
-!  ZFSUX0(KIDIA:KFDIA, 1:2, 1:KLEV+1)=ZFSUX(KIDIA:KFDIA, 1:2, 1:KLEV+1)
-!  ZFSUC0(KIDIA:KFDIA, 1:2, 1:KLEV+1)=ZFSUC(KIDIA:KFDIA, 1:2, 1:KLEV+1)
-
   ICOLS=ICOLSSW
-
-!  DO JSW=1,ICOLSSW
-!    DO JK=1,KLEV
-!      DO JL=KIDIA,KFDIA
-!        IF(ZOMSW(JL,JSW,JK) > 1._JPRB .OR. ZASSW(JL,JSW,JK) > 1._JPRB) THEN
-!          PRINT 8888,JSW,JK,JL,ZFCSW(JL,JSW,JK),ZTOSW(JL,JSW,JK),ZOMSW(JL,JSW,JK),ZASSW(JL,JSW,JK)
-8888      format(1x,'Pb input SW:',3I4,4E12.5)
-!          STOP
-!        ENDIF
-!      ENDDO
-!    ENDDO
-!  ENDDO
 
   CALL SRTM_SRTM_224GP_McICA &
    & ( KIDIA , KFDIA , KLON  , KLEV  , ISW , ICOLS , ICLDSW ,&
@@ -1429,42 +1290,9 @@ ELSE
    &   PTS   , PTH   , PT    , &
    &   PQ    , PCCO2 , ZOZN  , ZMU0  ,&
    &   ZSWFC , ZTOSW , ZASSW , ZOMSW ,&
-   &   ZFSUX , ZFSUC &
+   &   ZFSUX , ZFSUC , ZFUVF , ZFUVC ,ZPARF, ZPARCF, ZSUDU &
    & )  
 
-!  JL=KIDIA
-!  DO JK=1,KLEV+1
-!    IK=KLEV+2-JK
-!    PRINT 9821,JK,IK,ZFSUX(JL,1,JK),ZFSUX(JL,2,JK),ZFSUC(JL,1,JK),ZFSUC(JL,2,JK)
-!9821   FORMAT(1X,'SRTMM',I4,8F8.2)
-!  ENDDO
-
-  LLPRINT=.FALSE.
-!  IF (NSTEP == 0) LLPRINT=.TRUE.
-  DO JL=KIDIA,KFDIA
-    IF (ICLDSW(JL) /= 0 .AND. LLPRINT) THEN
-      print *,'- SRTM_112gp   cloudiness   T-sky  standard         McICA   C-sky standard         McICA'
-      DO JK=1,KLEV+1
-        IJK=KLEV+2-JK
-        IF (JK <= KLEV) THEN
-          PRINT 9414,JK,JL,ZCLDSW(JL,JK)   ,ZCLFR(JL,IJK-1)  ,ZCLMACSW(JL,IJK-1) &
-            &             ,ZFSUX0(JL,1,IJK),ZFSUX0(JL,2,IJK) &
-            &             ,ZFSUX (JL,1,IJK),ZFSUX (JL,2,IJK) &
-            &             ,ZFSUC0(JL,1,IJK),ZFSUC0(JL,2,IJK) &
-            &             ,ZFSUC (JL,1,IJK),ZFSUC (JL,2,IJK) 
-        ELSE
-          PRINT 9415,JK,JL &
-            &             ,ZFSUX0(JL,1,IJK),ZFSUX0(JL,2,IJK) &
-            &             ,ZFSUX (JL,1,IJK),ZFSUX (JL,2,IJK) &
-            &             ,ZFSUC0(JL,1,IJK),ZFSUC0(JL,2,IJK) &
-            &             ,ZFSUC (JL,1,IJK),ZFSUC (JL,2,IJK) 
-        ENDIF
-9414    format(1x,'SWo',2I3,1X,3F6.3,1X,8F8.3)
-9415    format(1x,'SWo',2I3,20X,        8F8.3)
-        LLPRINT=.FALSE.
-      ENDDO
-    ENDIF
-  ENDDO
 ENDIF
  
 !     ------------------------------------------------------------------
@@ -1478,17 +1306,20 @@ DO JK = 1 , KLEV+1
     PFLS(JL,JK) = ZFSUX(JL,2,JK) - ZFSUX(JL,1,JK)
     PFCS(JL,JK) = ZFSUC(JL,2,JK) - ZFSUC(JL,1,JK)
   ENDDO
-!  JL=KIDIA
-!  PRINT 9821,JK,ZFSUX(JL,2,JK),-ZFSUX(JL,1,JK),ZFSUC(JL,2,JK),-ZFSUC(JL,1,JK)&
-!   &,-ZFLUX(JL,1,IK),-ZFLUX(JL,2,IK),-ZFLUC(JL,1,IK),-ZFLUC(JL,2,IK)
-!9821 FORMAT(1X,'Out',I4,8F7.2)
 ENDDO
 
 DO JL = KIDIA,KFDIA
   PFRSOD(JL) = ZFSUX(JL,2,KLEV+1)
   PEMIT (JL) = ZEMIT(JL)
   PSUDU (JL) = ZSUDU(JL)
+  PUVDF (JL) = ZFUVF(JL)
+  PPARF (JL) = ZPARF(JL)
+  PPARCF(JL) = ZPARCF(JL)
 ENDDO
+!IF (NSTEP <= 5) THEN
+!  WRITE(NULOUT,9401) (PUVDF(JL),JL=KIDIA,KFDIA)
+!9401 FORMAT(1X,'RADLSWR ',20E10.3)
+!ENDIF
 
 !     --------------------------------------------------------------
 

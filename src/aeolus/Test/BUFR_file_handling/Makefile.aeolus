@@ -1,0 +1,272 @@
+#------------------------------------------------------#
+#    makefile to run the tests on the L1B_ee2bufr      #
+#    module for the ADM L2B processor                  #
+#                                                      #
+#    Written by:  Jos de Kloe/David Tan/Michael Rohn   #
+#    created:     07-Dec-2005                          #
+#    last change: 21-Jun-2007                          #
+#------------------------------------------------------#
+
+# implemented tests:
+# run the L1B_ee2bufr program with 2 different
+# test datasets from Meteo-France (MDA L1bP V1.04 post-FAT 20061121)
+#               omit 4brc cloudlayers (PP, L1BP V1.05)
+#               add  MDA (L1BP V1.06)
+# TODO: phase out older L1BP datasets when format is more stable and
+#       when Test/main is rationalized
+#
+# remark: the @ makes the commands silent
+#         the - makes the makefile continue, also in case of errors
+
+#-------------------------------------------#
+# this Systemsettings file defines
+# BUFR variables
+include ../../Systemsettings
+#-------------------------------------------#
+
+# REMARK: This is bash/sh syntax and will not 
+#         work properly/as expected in a makefile!
+# set path for BUFR tables
+#export BUFR_TABLES=../$(BUFR_TABLE_DIR)/
+#
+# In stead, this command needs to be issued again in each sub-shell 
+# that is invoked below.
+#-------------------------------------------#
+
+
+# General settings and compiler options
+include  ../../Makeoptions
+
+# Settings for the Tests (defines the OSTYPE and the diff command)
+# no longer needed
+#include  ../TestMakeoptions
+
+# directory in which the module to be tested can be found
+TESTINGDIR  = ../../BUFR_file_handling/
+
+# executable to be used for testing
+EXECUTABLE1 = L1B_ee2bufr
+EXECUTABLE2 = TestL1B_ee2bufr
+
+# data files to be used for testing
+DATADIR     = ../../L1B_file_handling/
+DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
+DATAFILE1   = $(DATAFILEA).DBL
+DATAFILE2   = $(DATAFILEA).HDR
+BUFRFILEA   = $(DATAFILEA).BUFR
+DATAFILEB   = AE_TEST_ALD_U_N_1B_20071002T000007536_000028000_000004_0001
+DATAFILE3   = $(DATAFILEB).DBL
+DATAFILE4   = $(DATAFILEB).HDR
+BUFRFILEB   = $(DATAFILEB).BUFR
+DATAFILEC   = AE_TEST_ALD_U_N_1B_20080101T000001986_000084000_001421_0001
+DATAFILE5   = $(DATAFILEC).DBL
+DATAFILE6   = $(DATAFILEC).HDR
+BUFRFILEC   = $(DATAFILEC).BUFR
+DATAFILED   = AE_TEST_ALD_U_N_1B_20071002T001842036_003696000_000005_0001
+DATAFILE7   = $(DATAFILED).DBL
+DATAFILE8   = $(DATAFILED).HDR
+BUFRFILED   = $(DATAFILED).BUFR
+
+TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
+TESTOUTPUT2         = testoutput2.$(EXECUTABLE1)
+TESTOUTPUT3         = testoutput3.$(EXECUTABLE1)
+
+TESTOUTPUT4         = testoutput4.$(EXECUTABLE2)
+TESTOUTPUT5         = testoutput5.$(EXECUTABLE2)
+
+TESTOUTPUT6         = testoutput6.$(EXECUTABLE1)
+TESTOUTPUT7         = testoutput7.$(EXECUTABLE1)
+
+TESTOUTPUT8         = testoutput8.$(EXECUTABLE2)
+TESTOUTPUT9         = testoutput9.$(EXECUTABLE2)
+
+EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
+EXPECTEDTESTOUTPUT2 = $(TESTOUTPUT2).expected
+EXPECTEDTESTOUTPUT3 = $(TESTOUTPUT3).expected
+
+EXPECTEDTESTOUTPUT4 = $(TESTOUTPUT4).expected
+EXPECTEDTESTOUTPUT5 = $(TESTOUTPUT5).expected
+
+EXPECTEDTESTOUTPUT6 = $(TESTOUTPUT6).expected
+EXPECTEDTESTOUTPUT7 = $(TESTOUTPUT7).expected
+
+EXPECTEDTESTOUTPUT8 = $(TESTOUTPUT8).expected
+EXPECTEDTESTOUTPUT9 = $(TESTOUTPUT9).expected
+
+TEST1 = test1.done
+TEST2 = test2.done
+TEST3 = test3.done
+
+TEST4 = test4.done
+TEST5 = test5.done
+
+TEST6 = test6.done
+TEST7 = test7.done
+
+TEST8 = test8.done
+TEST9 = test9.done
+
+all: $(TEST1) $(TEST2) $(TEST3) $(TEST4) $(TEST5) $(TEST7) $(TEST9)
+# Omit TEST6 and TEST8
+
+#--------------------------------------------------------------------
+# compare the new testresult with the expected testresult
+#
+# currently not TEST2 and TEST3 because output is too big due to missing values in test data
+#--------------------------------------------------------------------
+$(TEST1): $(TESTOUTPUT1)
+	@-../simplify_logging_lines $(TESTOUTPUT1) $(TESTOUTPUT1).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT1).tmp $(EXPECTEDTESTOUTPUT1) 1; touch $(TEST1)
+
+$(TEST2): $(TESTOUTPUT2)
+	@-../simplify_logging_lines $(TESTOUTPUT2) $(TESTOUTPUT2).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT2).tmp $(EXPECTEDTESTOUTPUT2) 2; touch $(TEST2)
+
+$(TEST3): $(TESTOUTPUT3)
+	@-../simplify_logging_lines $(TESTOUTPUT3) $(TESTOUTPUT3).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT3).tmp $(EXPECTEDTESTOUTPUT3) 3; touch $(TEST3)
+
+$(TEST4): $(TESTOUTPUT4)
+	@-../simplify_logging_lines $(TESTOUTPUT4) $(TESTOUTPUT4).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT4).tmp $(EXPECTEDTESTOUTPUT4) 4; touch $(TEST4)
+
+$(TEST5): $(TESTOUTPUT5)
+	@-../simplify_logging_lines $(TESTOUTPUT5) $(TESTOUTPUT5).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT5).tmp $(EXPECTEDTESTOUTPUT5) 5; touch $(TEST5)
+
+$(TEST6): $(TESTOUTPUT6)
+	@-../simplify_logging_lines $(TESTOUTPUT6) $(TESTOUTPUT6).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT6).tmp $(EXPECTEDTESTOUTPUT6) 6; touch $(TEST6)
+
+$(TEST7): $(TESTOUTPUT7)
+	@-../simplify_logging_lines $(TESTOUTPUT7) $(TESTOUTPUT7).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT7).tmp $(EXPECTEDTESTOUTPUT7) 7; touch $(TEST7)
+
+$(TEST8): $(TESTOUTPUT8)
+	@-../simplify_logging_lines $(TESTOUTPUT8) $(TESTOUTPUT8).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT8).tmp $(EXPECTEDTESTOUTPUT8) 8; touch $(TEST8)
+
+$(TEST9): $(TESTOUTPUT9)
+	@-../simplify_logging_lines $(TESTOUTPUT9) $(TESTOUTPUT9).tmp > /dev/null
+	@-../compare_result_reals $(TESTOUTPUT9).tmp $(EXPECTEDTESTOUTPUT9) 9; touch $(TEST9)
+
+#--------------------------------------------------------------------
+# execute the executable to be tested
+#--------------------------------------------------------------------
+# --- test ENcoding
+# test without datafile
+$(TESTOUTPUT1): $(EXECUTABLE1)
+	@echo "==>an error is expected at this position"
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE1) > $(TESTOUTPUT1)
+
+# test with N=67 dataset
+$(TESTOUTPUT2): $(EXECUTABLE1) $(DATAFILE1) $(DATAFILE2)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE1) $(DATAFILEA) > $(TESTOUTPUT2)
+
+# test with N=30 dataset
+$(TESTOUTPUT3): $(EXECUTABLE1) $(DATAFILE3) $(DATAFILE4)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE1) $(DATAFILEB) > $(TESTOUTPUT3)
+
+# --- test DEcoding
+# test with N=67 dataset
+$(TESTOUTPUT4): $(EXECUTABLE2) $(BUFRFILEA)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE2) $(DATAFILEA) 1 1 > $(TESTOUTPUT4)
+
+# test with N=30 dataset
+$(TESTOUTPUT5): $(EXECUTABLE2) $(BUFRFILEB)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE2) $(DATAFILEB) 1 1 > $(TESTOUTPUT5)
+
+# --- test ENcoding more
+# test with L1BP V1.05 dataset
+$(TESTOUTPUT6): $(EXECUTABLE1) $(DATAFILE5) $(DATAFILE6)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE1) $(DATAFILEC) > $(TESTOUTPUT6)
+
+# test with L1BP V1.06 dataset
+$(TESTOUTPUT7): $(EXECUTABLE1) $(DATAFILE7) $(DATAFILE8)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE1) $(DATAFILED) > $(TESTOUTPUT7)
+
+# --- test DEcoding more
+# test with L1BP V1.05 dataset
+$(TESTOUTPUT8): $(EXECUTABLE2) $(BUFRFILEC)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE2) $(DATAFILEC) 1 1 > $(TESTOUTPUT8)
+
+# test with L1BP V1.06 dataset
+$(TESTOUTPUT9): $(EXECUTABLE2) $(BUFRFILED)
+	@-export BUFR_TABLES=../$(BUFR_TABLE_DIR)/;\
+          ./$(EXECUTABLE2) $(DATAFILED) 1 1 > $(TESTOUTPUT9)
+#--------------------------------------------------------------------
+# make symlinks to the executables and datafiles
+#--------------------------------------------------------------------
+$(EXECUTABLE1): $(DATAFILE1) $(DATAFILE2)
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE1)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
+$(DATAFILE1):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE1)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE1) $(DATAFILE1)
+$(DATAFILE2):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE2)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE2) $(DATAFILE2)
+$(DATAFILE3):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE3)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE3) $(DATAFILE3)
+$(DATAFILE4):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE4)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE4) $(DATAFILE4)
+$(DATAFILE5):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE5)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE5) $(DATAFILE5)
+$(DATAFILE6):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE6)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE6) $(DATAFILE6)
+$(DATAFILE7):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE7)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE7) $(DATAFILE7)
+$(DATAFILE8):
+	@-../check_datafile_exists $(DATADIR)$(DATAFILE8)
+	@$(LN) $(LNFLAGS) $(DATADIR)$(DATAFILE8) $(DATAFILE8)
+
+$(EXECUTABLE2):
+	@-../check_executable_exists $(TESTINGDIR)$(EXECUTABLE2)
+	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE2) $(EXECUTABLE2)
+
+#--------------------------------------------------------------------
+# some code to clean up 
+#--------------------------------------------------------------------
+.PHONY : clean
+clean:
+	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) $(EXECUTABLE2)
+
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT1)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT2)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT3)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT4)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT5)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT6)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT7)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT8)
+	@$(RM) $(RMFLAGS) $(TESTOUTPUT9)
+	@$(RM) $(RMFLAGS) $(TEST1)
+	@$(RM) $(RMFLAGS) $(TEST2)
+	@$(RM) $(RMFLAGS) $(TEST3)
+	@$(RM) $(RMFLAGS) $(TEST4)
+	@$(RM) $(RMFLAGS) $(TEST5)
+	@$(RM) $(RMFLAGS) $(TEST6)
+	@$(RM) $(RMFLAGS) $(TEST7)
+	@$(RM) $(RMFLAGS) $(TEST8)
+	@$(RM) $(RMFLAGS) $(TEST9)
+	@$(RM) $(RMFLAGS) $(DATAFILE1) $(DATAFILE2)
+	@$(RM) $(RMFLAGS) $(DATAFILE3) $(DATAFILE4)
+	@$(RM) $(RMFLAGS) $(DATAFILE5) $(DATAFILE6)
+	@$(RM) $(RMFLAGS) $(DATAFILE7) $(DATAFILE7)
+	@$(RM) $(RMFLAGS) $(BUFRFILEA) $(BUFRFILEB)
+	@$(RM) $(RMFLAGS) $(BUFRFILEC) $(BUFRFILED)
+#--------------------------------------------------------------------

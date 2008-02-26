@@ -82,7 +82,7 @@ YACCLEX_LIBS=-lm
 #-- MPI
 #MPILIB=-L$(INSTALL_DIR)/lib -lmpich -ldl
 
-MPILIB=$(MPI_SERIAL_LIB) -ldl
+MPILIB=$(MPILIB_SERIAL) -ldl
 
 #-- X-windows
 XWLIBS=-L/usr/lib -lXm -lXt -lX11

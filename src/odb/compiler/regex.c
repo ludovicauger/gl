@@ -1,6 +1,8 @@
 #include "defs.h"
 
-#if defined(LINUX) || defined(SUN4)
+/* See also lib/wildcard.c */
+
+#if defined(LINUX) || defined(SUN4) || defined(RS6K)
 /* Watch for this; This GNU-thing may now be okay for other systems, too */
 #include <regex.h>
 #define REGEX_DEF(p)      regex_t p
@@ -15,7 +17,7 @@
 #define REGFREE(p)
 #endif
 
-int 
+PUBLIC int 
 ODB_regex(const char *s, ODB_Table **from, const int *from_attr, int nfrom)
 {
   int count = 0;

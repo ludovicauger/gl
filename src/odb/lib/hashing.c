@@ -44,6 +44,7 @@ Hashfunc(int n, const uint u[])
   int j; 
   uint h = 0;
 #ifdef NECSX
+  /* for now ... */
 #pragma cdir novector
 #endif
   for (j=0; j<n; j++) {
@@ -276,6 +277,15 @@ ODB_Unique(const int n, ...)
   return is_unique;
 }
 
+PUBLIC double
+ODBunique(const int n, const double args[])
+{
+  int is_unique = 1;
+  if (n > 0) {
+    codb_d_unique_(&n, args, NULL, &is_unique, NULL, NULL);
+  }
+  return is_unique;
+}
 
 PRIVATE char *
 d2str(double d)
@@ -331,7 +341,7 @@ ODB_Hash_print(FILE *fp)
 	  int k;
 	  fprintf(fp,"\tHits=%d, # of values=%d :",p->hits,p->nhashval);
 	  for (k=0; k<p->nhashval; k++) {
-	    fprintf(fp," %.15g ('%s') ",p->d[k], d2str(p->d[k]));
+	    fprintf(fp," %.14g ('%s') ",p->d[k], d2str(p->d[k]));
 	  }
 	  fprintf(fp,"\n");
 	  p = p->next;
@@ -344,6 +354,6 @@ ODB_Hash_print(FILE *fp)
 PUBLIC boolean
 odb_debug_print_(const double arg)
 {
-  fprintf(stderr,"debug_print: value=%.15g ('%s')\n",arg,d2str(arg));
+  fprintf(stderr,"debug_print: value=%.14g ('%s')\n",arg,d2str(arg));
   return 1;
 }

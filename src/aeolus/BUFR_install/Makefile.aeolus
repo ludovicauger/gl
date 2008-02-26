@@ -1,0 +1,38 @@
+#----------------------------------------------------------------------#
+# Makefile for the BUFR_install directory of the L2BP software         #
+#                                                                      #
+# Written by J. de Kloe, knmi, 05-Jan-2007                             #
+# (this is an adapted version of a similar file in KNMI's genscat      #
+#  scatterometer software, written by J. de Kloe, created 07-Sep-2004) #
+#                                                                      #
+# Modifications:                                                       #
+#                                                                      #
+#----------------------------------------------------------------------#
+
+# remark: the @ makes the commands silent
+#         the - makes the makefile continue, also in case of errors
+
+# insert the portability makeoptions file
+include      ../Makeoptions
+
+#OBJECTS1    = 
+#EXECUTABLE1 = TestBufrLib
+
+all: libbufr.a
+#all: libbufr.a $(EXECUTABLE1)
+
+#$(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1) libbufr.a 
+#	$(LINK) $(LINKFLAGS) -o $(EXECUTABLE1) $(EXECUTABLE1).o \
+#                $(OBJECTS1) -L./ -lbufr
+
+libbufr.a: 
+	-./make.bufr.lib
+
+#$(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
+
+clean:
+#	@$(RM) $(RMFLAGS) *.o *.mod 
+#	@$(RM) $(RMFLAGS) $(EXECUTABLE1)
+	@$(RM) $(RMFLAGS) libbufr.a
+	@$(RM) $(RMFLAGS) -r bufr_000310
+

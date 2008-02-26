@@ -1,0 +1,137 @@
+---------------------
+Output to stdout was:
+---------------------
+ testing L1B_Geoloc_ADS
+ initialising
+ printing datastructure: 
+ Geoloc_ADS%...
+ ...%start_of_obs_datetime: [missing]                  
+ Geoloc_ADS%Obs_AOCS%...
+ ...%obs_centroid_datetime: [missing]                  
+ ...%X_Position  = [missing]    
+ ...%Y_Position  = [missing]    
+ ...%Z_Position  = [missing]    
+ ...%X_Velocity  = [missing]    
+ ...%Y_Velocity  = [missing]    
+ ...%Z_Velocity  = [missing]    
+ ...%Roll_Angle  = [missing]    
+ ...%Pitch_Angle = [missing]    
+ ...%Yaw_Angle   = [missing]    
+==> size(Geoloc_ADS%Meas_AOCS)   = 67 [printing first and last one]
+ Geoloc_ADS%Meas_AOCS(01)%...
+ ...%obs_centroid_datetime: [missing]                  
+ ...%X_Position  = [missing]    
+ ...%Y_Position  = [missing]    
+ ...%Z_Position  = [missing]    
+ ...%X_Velocity  = [missing]    
+ ...%Y_Velocity  = [missing]    
+ ...%Z_Velocity  = [missing]    
+ ...%Roll_Angle  = [missing]    
+ ...%Pitch_Angle = [missing]    
+ ...%Yaw_Angle   = [missing]    
+ Geoloc_ADS%Meas_AOCS(67)%...
+ ...%obs_centroid_datetime: [missing]                  
+ ...%X_Position  = [missing]    
+ ...%Y_Position  = [missing]    
+ ...%Z_Position  = [missing]    
+ ...%X_Velocity  = [missing]    
+ ...%Y_Velocity  = [missing]    
+ ...%Z_Velocity  = [missing]    
+ ...%Roll_Angle  = [missing]    
+ ...%Pitch_Angle = [missing]    
+ ...%Yaw_Angle   = [missing]    
+ Geoloc_ADS%Obs_Geoloc%...
+==> size(Obs_Geoloc%Mie_Rangebin_Geoloc)      = 24 [printing first and last one]
+ Obs_Geoloc%Mie_Rangebin_Geoloc(01)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ ...%topoc_azim_of_height_bin       = [missing]    
+ ...%topoc_elev_of_height_bin       = [missing]    
+ ...%Target_to_Sun_Visib_Flag       = [missing]    
+ ...%satellite_range_of_height_bin  = [missing]    
+ Obs_Geoloc%Mie_Rangebin_Geoloc(24)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ ...%topoc_azim_of_height_bin       = [missing]    
+ ...%topoc_elev_of_height_bin       = [missing]    
+ ...%Target_to_Sun_Visib_Flag       = [missing]    
+ ...%satellite_range_of_height_bin  = [missing]    
+==> size(Obs_Geoloc%Rayleigh_Rangebin_Geoloc) = 24 [printing first and last one]
+ Obs_Geoloc%Rayleigh_Rangebin_Geoloc(01)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ ...%topoc_azim_of_height_bin       = [missing]    
+ ...%topoc_elev_of_height_bin       = [missing]    
+ ...%Target_to_Sun_Visib_Flag       = [missing]    
+ ...%satellite_range_of_height_bin  = [missing]    
+ Obs_Geoloc%Rayleigh_Rangebin_Geoloc(24)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ ...%topoc_azim_of_height_bin       = [missing]    
+ ...%topoc_elev_of_height_bin       = [missing]    
+ ...%Target_to_Sun_Visib_Flag       = [missing]    
+ ...%satellite_range_of_height_bin  = [missing]    
+ ...%lat_of_DEM_intersection        = [missing]     *10^-6 deg
+ ...%lon_of_DEM_intersection        = [missing]     *10^-6 deg
+ ...%alt_of_DEM_intersection        = [missing]    
+ ...%Line_of_Sight_Velocity         = [missing]    
+ ...%Geoid_Separation_of_Height_Bin = [missing]    
+==> size(Geoloc_ADS%Meas_Geoloc) = 67 [printing first and last one]
+ Geoloc_ADS%Meas_Geoloc(01)%...
+==> size(Meas_Geoloc%Mie_Rangebin_Geoloc)      = 24 [printing first and last one]
+ Meas_Geoloc%Mie_Rangebin_Geoloc(01)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ Meas_Geoloc%Mie_Rangebin_Geoloc(24)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+==> size(Meas_Geoloc%Rayleigh_Rangebin_Geoloc) = 24 [printing first and last one]
+ Meas_Geoloc%Rayleigh_Rangebin_Geoloc(01)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ Meas_Geoloc%Rayleigh_Rangebin_Geoloc(24)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ ...%lat_of_DEM_intersection        = [missing]     *10^-6 deg
+ ...%lon_of_DEM_intersection        = [missing]     *10^-6 deg
+ ...%alt_of_DEM_intersection        = [missing]    
+ ...%AOCS_LOS_Velocity              = [missing]    
+ Geoloc_ADS%Meas_Geoloc(67)%...
+==> size(Meas_Geoloc%Mie_Rangebin_Geoloc)      = 24 [printing first and last one]
+ Meas_Geoloc%Mie_Rangebin_Geoloc(01)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ Meas_Geoloc%Mie_Rangebin_Geoloc(24)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+==> size(Meas_Geoloc%Rayleigh_Rangebin_Geoloc) = 24 [printing first and last one]
+ Meas_Geoloc%Rayleigh_Rangebin_Geoloc(01)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ Meas_Geoloc%Rayleigh_Rangebin_Geoloc(24)%...
+ ...%lon_of_height_bin              = [missing]     *10^-6 deg
+ ...%lat_of_height_bin              = [missing]     *10^-6 deg
+ ...%alt_of_height_bin              = [missing]    
+ ...%lat_of_DEM_intersection        = [missing]     *10^-6 deg
+ ...%lon_of_DEM_intersection        = [missing]     *10^-6 deg
+ ...%alt_of_DEM_intersection        = [missing]    
+ ...%AOCS_LOS_Velocity              = [missing]    
+ deleting
+ test ended succesfull
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

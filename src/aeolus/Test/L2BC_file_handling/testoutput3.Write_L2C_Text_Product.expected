@@ -1,0 +1,136 @@
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2BCfile: L2C filename differs from the name specified in the Fixed Header.Possibly this file was renamed?
+ Read_MPH_from_KVT: Reading MPH-KVT items from file and filling MPH structure
+ Read_MPH_from_KVT: Comparing MPH-KVT items with XML items
+ Read_L2BC_SPH_from_KVT: reading and comparing L2C SPH-KVT
+ items with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Geolocation_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Product_Confidence_Data_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Mie_HLOSwind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Rayleigh_HLOSwind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Assim_PCD_ADS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Mie_VecWind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Rayleigh_VecWind_MDS DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_1B_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aux_Met_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_RBC DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Clim_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Cal_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_2B_Proc_Params DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Aeolus_Level_2B_Product DSD with the XML items in memory
+ Read_DSD_from_KVT: reading and comparing DSD-KVT items 
+ for Level_2C_Proc_Params DSD with the XML items in memory
+ -------------------------------------------------
+ DSD order is OK
+ DS distance check OK
+ Num_BRC, BRC_Start, BRC_Stop =             2            1            2
+ trying to read the binary Geoloc_ADS nr.             1
+ trying to read the binary PCD_ADS nr.             1
+ pos_start=        18703
+ trying to read the binary Mie_MDS nr.             1
+ pos_start=        42879
+ Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=            8
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       2
+ Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+ Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+ trying to read the binary Rayleigh_MDS nr.             1
+ pos_start=        45079
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=            8
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ trying to read the binary Assim_PCD_ADS nr.             1
+ pos_start=        48815
+ Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 
+           24
+ Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 
+           24
+ Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ trying to read the binary MieVecWind_MDS nr.             1
+ pos_start=        67263
+ Read_L2C_MieVec_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =       2
+ Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 
+           24
+ Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 
+           24
+ trying to read the binary RaylvecWind_MDS nr.             1
+ pos_start=        70227
+ Read_L2C_RayleighVec_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       2
+ Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ trying to read the binary Geoloc_ADS nr.             2
+ trying to read the binary PCD_ADS nr.             2
+ pos_start=        30791
+ trying to read the binary Mie_MDS nr.             2
+ pos_start=        43979
+ Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=            8
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       2
+ Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+ Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+ trying to read the binary Rayleigh_MDS nr.             2
+ pos_start=        46947
+ Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_Meas_Map: N_Meas=            8
+ Read_Meas_Map: N_Range_Bins=           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ Read_L2B_Rayleigh_Profile: size(Rayleigh_Profile%Height_Bin) =           24
+ trying to read the binary Assim_PCD_ADS nr.             2
+ pos_start=        58039
+ Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 
+           24
+ Read_L2C_Mie_Quality_Params: size(L2C_Mie_Quality_Params%L2C_Mie_Bin_QC) = 
+           24
+ Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ Read_L2C_Rayleigh_Quality_Params: size(L2C_Rayleigh_Quality_Params%L2C_Rayleigh_Bin_QC) =
+            24
+ trying to read the binary MieVecWind_MDS nr.             2
+ pos_start=        68745
+ Read_L2C_MieVec_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_L2C_MieVec_MDS: MieVec_MDS%N_Obs_Actual =       2
+ Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 
+           24
+ Read_L2C_MieVec_Profile: size(MieVec_Profile%Height_Bin_VecWind) = 
+           24
+ trying to read the binary RaylvecWind_MDS nr.             2
+ pos_start=        71709
+ Read_L2C_RayleighVec_MDS: Start_of_Obs_DateTime is: 
+ [missing]                  
+ Read_L2C_RayleighVec_MDS: RayleighVec_MDS%N_Obs_Actual =       2
+ Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ Read_L2C_RayleighVec_Profile: size(RayleighVec_Profile%Height_Bin_VecWind) = 
+           24
+ Conversion to ASCII was successfull

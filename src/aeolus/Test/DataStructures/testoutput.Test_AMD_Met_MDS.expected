@@ -1,0 +1,68 @@
+---------------------
+Output to stdout was:
+---------------------
+ first try, before allocating this MDS
+ (this should trigger an error...)
+ ERROR in Init_AMD_Met_MDS: 
+ pointer AMD_Met_MDS seems not associated !!!
+ error reported by Init_AMD_Met_MDS():
+ error_flag =             7
+ Met_MDS [seems not associated]
+ next try, after allocating this MDS
+ Met_MDS%...
+ ...%us                = +32767
+ ...%vs                = +32767
+ ...%ps                = +4294967295
+ ...%err_ps            = [missing]    
+ ...%zs                = +2147483647
+ ==> Num_of_Model_Layers = 60 [printing first and last one]
+ ...%Met_Layer(01)%...
+     ...%Validity_Flag  = Not Valid
+     ...%pbase          = +4294967295
+     ...%ptop           = +4294967295
+     ...%pnom           = +4294967295
+     ...%zbase          = +2147483647
+     ...%ztop           = +2147483647
+     ...%znom           = +2147483647
+     ...%T              = +65535
+     ...%err_T          = +65535
+     ...%u              = +32767
+     ...%v              = +32767
+     ...%rh             = +255
+ REALACC(6)
+     ...%err_rh         = [missing]    
+     ...%q              = [missing]    
+     ...%cc             = +255
+     ...%clwc           = [missing]    
+     ...%ciwc           = [missing]    
+ ENDREALACC
+ ...%Met_Layer(60)%...
+     ...%Validity_Flag  = Not Valid
+     ...%pbase          = +4294967295
+     ...%ptop           = +4294967295
+     ...%pnom           = +4294967295
+     ...%zbase          = +2147483647
+     ...%ztop           = +2147483647
+     ...%znom           = +2147483647
+     ...%T              = +65535
+     ...%err_T          = +65535
+     ...%u              = +32767
+     ...%v              = +32767
+     ...%rh             = +255
+ REALACC(6)
+     ...%err_rh         = [missing]    
+     ...%q              = [missing]    
+     ...%cc             = +255
+     ...%clwc           = [missing]    
+     ...%ciwc           = [missing]    
+ ENDREALACC
+ reporting size:
+ c_bytesize for AMD_Met_Layer =            71
+ c_bytesize for AMD_Met_MDS =          4286
+ done
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

@@ -1,0 +1,3 @@
+DEP_L2B_AUXPAR_FILE_HANDLING = ../L2B_AuxPar_file_handling/
+OBJECTS_L2B_AUXPAR_FILE_HANDLING = \
+   $(DEP_L2B_AUXPAR_FILE_HANDLING)read_l2b_auxpar_data.o

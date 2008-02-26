@@ -10,11 +10,11 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
- & SIPR     ,SITR     ,SITIME   ,TDT      ,&
- & VNORM    ,LSIDG    ,LIMPF    ,NDLNPR
+ & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG    ,NDLNPR
 USE YOMCT0   , ONLY : LSITRIC
 USE YOMCST   , ONLY : RD       ,RCVD     ,RCPD
 USE YOMJG    , ONLY : SIBI
+USE YOMCVER  , ONLY : LRNHC1
 
 !**** *SUNHSI*   - Initialize constants and control for the dynamics:
 !                  Semi-implicit scheme operators.
@@ -69,6 +69,8 @@ USE YOMJG    , ONLY : SIBI
 ! Modifications
 ! -------------
 !   Original : 08-Dec-2004
+!   Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!              value of (LVERTFE,NDLNPR) in the SI linear model.
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -98,6 +100,7 @@ REAL(KIND=JPRB) :: ZDET, ZEPS, ZSUM, ZTES
 REAL(KIND=JPRB) :: ZDIAG_AVG
 
 LOGICAL :: LLNH_NOC1
+LOGICAL :: LLSI
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -133,10 +136,11 @@ IF (LDEB) THEN
     ZPRES(JLON,NFLEVG)=SIPR
   ENDDO
 
+  LLSI=.TRUE.
   CALL GPPREH(JPLL,JPLL,JPLL,NFLEVG,VAH,VBH,ZPRES)
   CALL GPXYB(JPLL,JPLL,JPLL,NFLEVG,VDELB,VC,&
-   & ZPRES,ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)  
-  CALL GPPREF(JPLL,JPLL,JPLL,NFLEVG,VAH,VBH,ZALPH,ZPRES,ZPRESF)
+   & ZPRES,ZDELP,ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP,LLSI)
+  CALL GPPREF(JPLL,JPLL,JPLL,NFLEVG,VAH,VBH,ZALPH,ZPRES,ZPRESF,LLSI)
 
   DO JLEV=1,NFLEVG
     SIDELP(JLEV)=ZDELP(1,JLEV)
@@ -162,7 +166,7 @@ IF (LDEB) THEN
   IF (LSITRIC) CALL ABOR1(' SUNHSI: LSITRIC=T not coded in NH model')
 
   ! * Case where the C1 constraint is not matched.
-  LLNH_NOC1=.NOT.(NDLNPR == 1)
+  LLNH_NOC1=(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
   IF (LLNH_NOC1) THEN
 
     ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )

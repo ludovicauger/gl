@@ -7,7 +7,7 @@ SUBROUTINE SURFEXCDRIVERSAD  ( &
  & , PSST   , PTSKM1M5, PCHAR  , PSSRFL5, PTICE5 , PTSNOW5  &
  & , PWLMX5 &
 ! input data, soil - trajectory
- & , PTSAM1M5, PWSAM1M5 &
+ & , PTSAM1M5, PWSAM1M5, KSOTY &
 ! input data, tiled - trajectory
  & , PFRTI, PALBTI5 &
 ! updated data, tiled - trajectory
@@ -58,6 +58,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    M. Janiskova       ECMWF July 2005  
 
 !  REVISION HISTORY:
+!    G. Balsamo         ECMWF July 2006  Add soil type  
 
 !  INTERFACE: 
 
@@ -70,6 +71,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
+!      KSOTY    :    SOIL TYPE                                        (1-6)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
@@ -185,6 +187,7 @@ LOGICAL           ,INTENT(IN)    :: LDKPERT
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV5(:) 

@@ -1,0 +1,6 @@
+checking python installation
+checking python version
+python version okay
+checking for presence of python modules needed by the report generator
+all import checks passed
+python check finished

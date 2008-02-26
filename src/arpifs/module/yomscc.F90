@@ -54,7 +54,7 @@ SAVE
 !     RMIND_RADAR - Minimum distance (degrees) between RADAR obs
 !     RFIND_RADAR - Average distance (degrees) between RADAR obs
 !     NTHINSCA    I    Thinning parameter for ERS scatterometer
-!     NICESEAMASK - /1/2/ ice-sea mask based on /SST/ice cc/
+!     NICESEAMASK - /1/2/3 ice-sea mask based on /SST/ice cc/both
 !     NSCAT5_RQC  - /1,2/ Quikscat RainQC based on /raincontamination,dist2cone/
 !     FL_MAXSPEED - Maximum speed expected for aircrafts in km/hour
 !                   (used to remove unrealistic AIREP reports)

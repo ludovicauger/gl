@@ -1,13 +1,12 @@
 SUBROUTINE GPXX( &
  ! --- INPUT -----------------------------------------------------------------
- & KFLEV,KPROMA,KSTART,KEND,PHIHL,PHIHM, &
+ & KFLEV,KPROMA,KSTART,KEND,PHIHL,PHIHM,PHIFL,PHIFM, &
  & PLNPR,PNHPPI,PT,PR, &
  & PUF,PVF,PUH,PVH, &
  ! --- OUTPUT ----------------------------------------------------------------
  & PX &
  & )
 
-#ifdef DOC
 ! GPXX - Diagnose X-term
 
 ! Purpose
@@ -34,6 +33,8 @@ SUBROUTINE GPXX( &
 !   KEND    - end of work
 !   PHIHL   - zonal component of "grad[gz]" on half levels.
 !   PHIHM   - meridian component of "grad[gz]" on half levels.
+!   PHIFL   - zonal component of "grad[gz]" on full levels.
+!   PHIFM   - meridian component of "grad[gz]" on full levels.
 !   PLNPR   - "delta" at full levels.
 !   PNHPPI  - [pre/prehyd] at full levels.
 !   PT      - Temperature at full levels.
@@ -61,11 +62,13 @@ SUBROUTINE GPXX( &
 
 ! Modifications
 ! -------------
+!   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model.
 ! End Modifications
 !---------------------------------------------------------------------
-#endif
 
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM
+USE YOMGEM   , ONLY : VRDETAH
+
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -79,6 +82,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIHM(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFL(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIFM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNHPPI(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
@@ -92,12 +97,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PX(KPROMA,KFLEV)
 ! -----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
+REAL(KIND=JPRB) :: ZDUF(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZDVF(KPROMA,KFLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! -----------------------------------------------------------------------------
 
-#include "abor1.intfb.h"
+#include "verder.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -105,26 +112,35 @@ IF (LHOOK) CALL DR_HOOK('GPXX',0,ZHOOK_HANDLE)
 
 ! -----------------------------------------------------------------------------
 
-IF (LVERTFE) THEN
-  ! * case LVERTFE not yet coded.
-  !   For lvertfe=true, the product (dV/d eta)*grad(gz) must use
-  !    a "(dV/d eta)" computed at full levels (using only winds at full levels)
-  !    and a "grad(gz)" computed at full levels (done in GPGRGEO).
-  CALL ABOR1(' GPXX: case LVERTFE not yet coded!')
-ENDIF
+IF( LVERTFE .AND. LVFE_X_TERM )THEN
 
-! -----------------------------------------------------------------------------
+  ! vertical derivatives of wind
+  CALL VERDER(KPROMA,KSTART,KEND,KFLEV,PUF,ZDUF)
+  CALL VERDER(KPROMA,KSTART,KEND,KFLEV,PVF,ZDVF)
 
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KEND
-    PX(JROF,JLEV)=( &
-     & (PUH(JROF,JLEV)-PUF(JROF,JLEV))*PHIHL(JROF,JLEV) + &
-     & (PVH(JROF,JLEV)-PVF(JROF,JLEV))*PHIHM(JROF,JLEV) + &
-     & (PUF(JROF,JLEV)-PUH(JROF,JLEV-1))*PHIHL(JROF,JLEV-1) + &
-     & (PVF(JROF,JLEV)-PVH(JROF,JLEV-1))*PHIHM(JROF,JLEV-1) &
-     & )*PNHPPI(JROF,JLEV)/(PT(JROF,JLEV)*PR(JROF,JLEV)*PLNPR(JROF,JLEV))
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      PX(JROF,JLEV) = &
+       & PNHPPI(JROF,JLEV)/(PT(JROF,JLEV)*PR(JROF,JLEV)*PLNPR(JROF,JLEV))*&
+       & (PHIFL(JROF,JLEV)*ZDUF(JROF,JLEV)+PHIFM(JROF,JLEV)*ZDVF(JROF,JLEV)) &
+       & /VRDETAH(JLEV)
+    ENDDO
   ENDDO
-ENDDO
+
+ELSE
+
+  DO JLEV=1,KFLEV
+    DO JROF=KSTART,KEND
+      PX(JROF,JLEV)=( &
+       & (PUH(JROF,JLEV)-PUF(JROF,JLEV))*PHIHL(JROF,JLEV) + &
+       & (PVH(JROF,JLEV)-PVF(JROF,JLEV))*PHIHM(JROF,JLEV) + &
+       & (PUF(JROF,JLEV)-PUH(JROF,JLEV-1))*PHIHL(JROF,JLEV-1) + &
+       & (PVF(JROF,JLEV)-PVH(JROF,JLEV-1))*PHIHM(JROF,JLEV-1) &
+       & )*PNHPPI(JROF,JLEV)/(PT(JROF,JLEV)*PR(JROF,JLEV)*PLNPR(JROF,JLEV))
+    ENDDO
+  ENDDO
+
+ENDIF
 
 ! -----------------------------------------------------------------------------
 

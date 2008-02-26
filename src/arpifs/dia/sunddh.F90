@@ -69,6 +69,8 @@ SUBROUTINE SUNDDH
 !     JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !     JJMorcrette 20060807 PP of VIMD
 !     05-09-26 S. Serrar: NDHVFS and NDHFFS incremented to include GHG + SF6 diagnostics
+!     20061002 JJMorcrette DDH for aerosol physics
+!     07-01-15 G. Balsamo: NDHFWLS increased to include condensation diagnostics
 !     07-05-01  T.Kovacic : changed the number of phy. fluxes and variables if
 !                   L3MT.OR.LSTRAPRO)
 !------------------------------------------------------------------------------
@@ -107,7 +109,7 @@ USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
 USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMPHY   , ONLY : LCONDWT ,LPROCLD  , LRAYFM,  NPHY ,JPHYARO,& 
  & L3MT, LSTRAPRO, NDPSFI
-USE YOM_YGFL , ONLY : NGFL_EXT, LGHGSFC, NGHG , YTRAC
+USE YOM_YGFL , ONLY : NGFL_EXT, LGHGSFC, NGHG, YTRAC, NTRAC, NACTAERO
 USE YOMARPHY , ONLY : LMPA, LMICRO, LTURB, LKFBCONV, LBUFLUX
 USE YOMARAR  , ONLY : LOWARM
 
@@ -115,7 +117,7 @@ USE YOMARAR  , ONLY : LOWARM
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK
+INTEGER(KIND=JPIM) :: IMASK, JBOX, JJ, JMASK,JTRAC
 
 LOGICAL :: LLCUMUL, LLERR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -419,11 +421,16 @@ IF (LECMWF) THEN
 !      number of free-style variables
 ! GHG fields included in DDH if present (if NGHG/=0)
 
-  NDHVFS = 17 + NGHG
+  NDHVFS = 17 + NGHG + NACTAERO
 
 ! SF6 included in DDH if present 
 
-  if(ANY(YTRAC(:)%IGRBCODE==210182)) NDHVFS=NDHVFS+1 
+  DO JTRAC=1,NTRAC
+    IF(YTRAC(JTRAC)%IGRBCODE==210182) THEN
+      NDHVFS=NDHVFS+1
+      EXIT
+    ENDIF
+  ENDDO
 
 ELSE
 
@@ -443,12 +450,12 @@ IF (LECMWF) THEN
 !      number of fluxes in individual classes
 
   NDHFTLS = 8
-  NDHFTSS = 8
-  NDHFTTS = 9
+  NDHFTSS = 9
+  NDHFTTS = 11
   NDHFTIS = 9
   NDHFSSS = 4
   NDHFIIS = 3
-  NDHFWLS = 6
+  NDHFWLS = 8
 
 !      total number of soil fluxes
 
@@ -472,6 +479,8 @@ IF (LECMWF) THEN
 !    add SF6 surface flux if present
   IF(ANY(YTRAC(:)%IGRBCODE==210182)) NDHFFS = NDHFFS + 1_JPIM
 
+!  add NACTAERO*7 flux variables to get DDH of aerosol physics
+  IF (NACTAERO > 0) NDHFFS = NDHFFS + NACTAERO * 7
 
 ELSE
 

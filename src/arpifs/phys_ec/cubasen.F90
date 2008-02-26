@@ -6,7 +6,7 @@ SUBROUTINE CUBASEN &
  & PUEN,     PVEN,&
  & PTU,      PQU,      PLU,      PUU,      PVU ,  PWUBASE,&
  & KLAB,     LDCUM,    LDSC,     KCBOT,    KBOTSC,&
- & KCTOP,    KDPL,     PCAPE  )  
+ & KCTOP,    KDPL,     PCAPE )  
 
 !          THIS ROUTINE CALCULATES CLOUD BASE FIELDS
 !          CLOUD BASE HEIGHT AND CLOUD TOP HEIGHT
@@ -204,8 +204,7 @@ REAL(KIND=JPRB) :: ZTVEN1, ZTVEN2, ZTVU1, ZTVU2 ! pseudoadiabatique T_v
 REAL(KIND=JPRB) :: ZDTVTRIG(KLON) ! virtual temperatures
 REAL(KIND=JPRB) :: ZWORK1, ZWORK2! work arrays for T and w perturbations
 REAL(KIND=JPRB) :: ZRCPD, ZRG, ZTMP
-!REAL(KIND=JPRB) :: ZTINY, TINY
-REAL(KIND=JPRB) :: ZTINY
+!REAL(KIND=JPRB) :: ZTINY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cuadjtq.intfb.h"
@@ -243,7 +242,7 @@ JKT2=NJKT2
 ZRG=1.0_JPRB/RG
 ZRCPD=1.0_JPRB/RCPD
 ! The function TINY is standard Fortran90, but is not available on all systems
-ZTINY=TINY(ZRG)
+!ZTINY=TINY(ZRG)
 !ZTINY=1.0E-35
 
 DO JK=1,KLEV
@@ -306,10 +305,10 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         IF (LLGO_ON(JL)) THEN
           ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
           ZKHVFL= (PAHFS(JL,JKK+1)/RCPD+RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1))/ZRHO
-        ! ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),REPUST)
-        ! ZWS=ZUST**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
-          ZWS=0.001_JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
-          IF(ZWS >= ZTINY) THEN
+!          ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),ZREPUST)     !u* (repust=10e-4)
+!          ZWS=ZUST**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
+          ZWS=0.001_JPRB - 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
+          IF( ZKHVFL < 0.0_JPRB ) THEN
             ZWS=1.2_JPRB*ZWS**.3333_JPRB
             ILAB(JL,JKK)= 1
             ZTEXC     = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD),0.0_JPRB)
@@ -419,8 +418,8 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZDZ(JL)        = (PGEOH(JL,JK) - PGEOH(JL,JK+1))*ZRG
           ZQF = (PQENH(JL,JK+1) + PQENH(JL,JK))*0.5_JPRB
           ZSF = (ZSENH(JL,JK+1) + ZSENH(JL,JK))*0.5_JPRB
-        ! ZMIX(JL)=ENTRPEN*ZDZ(JL)
-          ZMIX(JL)=ENTRPEN*(PGEOH(JL,JK)-PGEOH(JL,JK+1))/RG
+         !ZMIX(JL)=ENTRPEN*ZDZ(JL)
+          ZMIX(JL)=2.0_JPRB*ENTRPEN*ZDZ(JL)*(PAPH(JL,JK)/PAPH(JL,KLEV+1))**3
           ZQU(JL,JK)= ZQU(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZQF*ZMIX(JL)
           ZSUH(JL,JK)= ZSUH(JL,JK+1)*(1.0_JPRB-ZMIX(JL))+ ZSF*ZMIX(JL)
           ZQOLD(JL)  = ZQU(JL,JK)
@@ -544,22 +543,6 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             ICBOT(JL)  =JK
           ENDIF
           JKB=ICBOT(JL)
-         ! vertical velocity trigger for deep conv
-         ! was only used for test
-          !IF( JKK<KLEV .AND. ZWU2H(JL,JKB)>0._JPRB ) THEN 
-          !  ZWORK1=0.5_JPRB*(PWN(JL,JKB)+&
-          !     PWN(JL,JKK)*PGEOH(JL,JK)/PGEOH(JL,JKK)) ! mean w in PBL
-          !  ZTVENDPL  =PTENH(JL,JKK)*(1.0_JPRB+RETV*PQENH(JL,JKK))
-          !  ZTVENBASE =PTENH(JL,JKB)*(1.0_JPRB+RETV*PQENH(JL,JKB))
-          !  ZTVUBASE  =ZTU(JL,JKB)*(1.0_JPRB+RETV*ZQU(JL,JKB))
-          !  ZWORK2    =SIGN(1._JPRB,ZWORK1)
-          !  ZWORK1    =6._JPRB*ZWORK2*ABS(ZWORK1)**.3333_JPRB
-          !  ZWORK2    =ZWORK1*(PGEOH(JL,JK)-PGEOH(JL,JKK))&
-          !             &/(ZTVENDPL+ZTVENBASE)
-          !  ZDTVTRIG(JL)=ZTVUBASE-ZTVENBASE+ZWORK1
-          !  ZWU2H(JL,JK) =1.0_JPRB+0.5_JPRB*ZWORK2  ! erase previous values
-          !  ZWU2H(JL,JKB)=1.0_JPRB+0.5_JPRB*ZWORK2
-          !ENDIF
    
         ENDIF
    
@@ -641,16 +624,16 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ENDIF
       ENDDO
     ENDDO
-    IF(LMFDUDV) THEN
-      DO JL=KIDIA,KFDIA
-        IF(LDCUM(JL)) THEN
-          IKB=KCBOT(JL)
-          ZZ=1.0_JPRB/(PAPH(JL,JKK+1)-PAPH(JL,IKB))
-          PUU(JL,JKK)=ZUU(JL,JKK)*ZZ
-          PVU(JL,JKK)=ZVU(JL,JKK)*ZZ
-        ENDIF
-      ENDDO
-    ENDIF
+  ! IF(LMFDUDV) THEN
+  !   DO JL=KIDIA,KFDIA
+  !     IF(LDCUM(JL)) THEN
+  !       IKB=KCBOT(JL)
+  !       ZZ=1.0_JPRB/(PAPH(JL,JKK+1)-PAPH(JL,IKB))
+  !       PUU(JL,JKK)=ZUU(JL,JKK)*ZZ
+  !       PVU(JL,JKK)=ZVU(JL,JKK)*ZZ
+  !     ENDIF
+  !   ENDDO
+  ! ENDIF
   ENDIF
    
   IF( JKK < KLEV ) THEN
@@ -661,7 +644,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         JKB=ICBOT(JL)
            ! test on cloud thickness and buoyancy
         LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=RDEPTHS 
-       ! LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=RDEPTHS &
+       !LLDEEP(JL)=PAPH(JL,JKB)-PAPH(JL,JKT)>=RDEPTHS &
        !   &.AND. ZDTVTRIG(JL)>0._JPRB
       ENDIF
       LLRESETJL(JL)=LLDEEP(JL).AND.LLFIRST(JL)

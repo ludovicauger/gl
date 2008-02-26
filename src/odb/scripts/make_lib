@@ -8,6 +8,7 @@
 #          [-r]  # invoke ranlib
 #          [-f list_of_objects] # object names via file
 #          [-p prefix] # add this prefix, if file starts with lowercase
+#          [-a arch] # make's $(ARCH)
 #          [additional_object_file(s)]
 #
 
@@ -30,11 +31,13 @@ ranlib=0
 listobj=/dev/null
 prefix=""
 prefix_given=0
+arch=unknown
 
 errflg=0
-while getopts c:f:l:rp:t:u:v  option
+while getopts a:c:f:l:rp:t:u:v  option
 do
   case $option in
+	a) arch="$OPTARG";;
 	c) shcmd="$OPTARG";;
 	f) listobj="$OPTARG";;
 	l) lib="$OPTARG";;
@@ -49,15 +52,20 @@ done
 
 shift $(expr $OPTIND - 1)
 
-if [[ $prefix_given -eq 1 && "$prefix" = "__notdef__" ]] ; then
+dirname=$(basename "$(pwd)")
+if [[ $prefix_given -eq 1 && "$dirname" != "ddl.$prefix" ]] ; then
   prefix_given=0
 fi
 
 # How many files per each arupd-command
-if [[ $prefix_given -eq 1 ]] ; then
-  threshold=10
+if [[ "$arch" = @(cygwin) ]] ; then 
+  if [[ $prefix_given -eq 1 ]] ; then
+    threshold=10
+  else
+    threshold=30
+  fi
 else
-  threshold=30
+  threshold=50
 fi
 
 if [[ $errflg -eq 0 ]] ; then
@@ -69,6 +77,9 @@ if [[ $errflg -eq 0 ]] ; then
           $cmd
     cmd=""
   fi
+
+  libsave=${lib}.save
+  cp -p $lib $libsave
 
   olist=""
   doupd=0
@@ -100,6 +111,16 @@ if [[ $errflg -eq 0 ]] ; then
     echo "$cmd"
           $cmd
     [[ $ranlib -eq 0 ]] || ranlib $lib
+  fi
+
+  if [[ -f $libsave ]] ; then
+    no_change=1
+    cmp -s $libsave $lib || no_change=0
+    if [[ $no_change -eq 1 ]] ; then
+      mv $libsave $lib
+    else
+      rm $libsave
+    fi
   fi
 fi
 

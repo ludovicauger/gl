@@ -16,6 +16,8 @@
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
 /* these below are "brilliant" for thread-safeness ... sigh! */

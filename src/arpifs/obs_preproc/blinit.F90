@@ -40,6 +40,7 @@ SUBROUTINE BLINIT
 !     01/04/19  E. Holm    : ADD SOLAR ELEVATION AND RETRIEVAL QUALITY FOR REO3
 !     01/08/14  A. Dethof  : ADD CLOUD COVER, CLOUD TOP PRESSURE AND PRODUCT TYPE FOR REO3
 !     04/01/12  E.Andersson: Sonde type
+!     07/06/01  H. Hersbach: ADD SEA ICE
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +72,7 @@ END INTERFACE
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
-NBHEAD = 33
+NBHEAD = 34
 NBBODY = 11
 NBDATA = NBHEAD + NBBODY
 
@@ -123,6 +124,7 @@ CLDATA_NAME(18) = 'MODPS'   ! model surface pressure
 CLDATA_NAME(19) = 'MODTS'   ! model surface temperature
 CLDATA_NAME(20) = 'MODT2M'  ! model 2 metre temperature
 CLDATA_NAME(21) = 'MODTOP'  ! model top level pressure
+CLDATA_NAME(34) = 'SEA_ICE' ! sea-ice fraction
 
 !*             1.3.3   RELATED TO OBSERVATION BODY ENTRY
 

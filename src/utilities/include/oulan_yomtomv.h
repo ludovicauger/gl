@@ -5,6 +5,7 @@
 !  Ph. Caille      09.01.1996
 !  modifications : 31.07.2001  Ph. C.  extraction des RADOMEH
 !                  07.02.2006 : F. Guillaume : GPSSOL
+!                  12/06/2007 : F. Guillaume : PAOB pour Aladin Reunion
 !-----------------------------------------------------------------------------------------
       CHARACTER CDTPMBDM(JPNMXTO)*10
       INTEGER   NVNUMB(JPNUMV)
@@ -33,7 +34,7 @@
      &  N_TEMPDROP,N_TEMPMOBIL,N_PILOT,N_PILOTSHIP,N_PILOTMOBIL,
      &  N_EUROPROFIL,N_PROFILER,N_SATEM,N_TOVS120,N_ATOVS,N_TOVSHIRS,
      &  N_TOVSMSU,N_TOVSAMSUA,N_TOVSAMSUB,N_CYCLONE,N_SSMI,N_SSMICE,
-     &  N_ERS1UWI,N_AIRSBT,N_GPSSOL
+     &  N_ERS1UWI,N_AIRSBT,N_GPSSOL,N_PAOBREU
 
       COMMON / YOMCTPM   / CDTPMBDM
 !-----------------------------------------------------------------------------------------

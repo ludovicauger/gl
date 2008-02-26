@@ -181,9 +181,9 @@ DO JMLOC=1,NUMP !Number of spectral waves handled by this processor
        INDSP2G_IM = NDIM0G(IM)+(JN-IM)*2+1
 
        SPSTREAM(ILEV,IJSE)  = (1._JPRB-ALPHA)*SPSTREAM(ILEV,IJSE)  + &
-         &                    SPG_AMP(JN)*alpha*(ZRAND_NOS(INDSP2G_RE)-0.5)
+         &                    SPG_AMP(JN)*(ZRAND_NOS(INDSP2G_RE)-0.5)
        SPSTREAM(ILEV,IJSE+1)= (1._JPRB-ALPHA)*SPSTREAM(ILEV,IJSE+1) + &
-         &                   SPG_AMP(JN)*alpha*(ZRAND_NOS(INDSP2G_IM)-0.5)
+         &                    SPG_AMP(JN)*(ZRAND_NOS(INDSP2G_IM)-0.5)
      ELSE
        SPSTREAM(ILEV,IJSE)=0.0
        SPSTREAM(ILEV,IJSE+1)=0.0

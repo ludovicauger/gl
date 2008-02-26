@@ -326,6 +326,9 @@ DO JL=KIDIA,KFDIA
   PDHTSS(JL,1,13)=PGSN(JL)
 ! Snow phase change energy
   PDHTSS(JL,1,14)=-RLMLT*PMSN(JL)
+! Snow heat content change
+  PDHTSS(JL,1,15)=PDHTSS(JL,1,1)*(PTSN(JL)-PTSNM1M(JL))/PTMST &
+   &-PDHTSS(JL,1,14)  
 
 ! Snow mass
   PDHSSS(JL,1,1)=PSSNM1M(JL)

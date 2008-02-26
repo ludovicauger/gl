@@ -57,6 +57,7 @@ SUBROUTINE EJGNRGGIAD (LDTOUQ,KPROF,PVARGP,&
 !        C. Fischer:01-03-14 remove lmessp
 !       A.Bogatchev: 03-10-06 remove LNOQ
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
@@ -93,7 +94,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EJGNRGGI',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('EJGNRGGIAD',0,ZHOOK_HANDLE)
 IST=1
 IEND=KPROF
 

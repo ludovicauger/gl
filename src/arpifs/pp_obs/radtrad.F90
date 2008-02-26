@@ -1,4 +1,4 @@
-SUBROUTINE RADTRAD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
+SUBROUTINE RADTRAD(PZENANG,KSAT,KSENSOR,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
  & PTQOSAT ,YDGEMSPROF ,PPSSAT ,PTSSAT ,        PT2SAT , &
  & PH2SAT  ,PUSSAT ,PVSSAT ,PEMIS  ,&
  & PTQOSAT5,YDGEMSPROF5 ,PPSSAT5,PTSSAT5,PLSSAT5,PT2SAT5,&
@@ -18,6 +18,7 @@ SUBROUTINE RADTRAD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !**   *CALL* * RADTRAD( )*  (FROM TOVCLR)
 !     WHERE PZENANG: Satellite View Angle
 !           KSAT   : NOAA-sateliite id
+!           KSENSOR: Sensor id
 !           KNCH   : Number of channels to be computed
 !           PRCH   : List of channels to be computed
 !           KDPROF : First dimension of arrays
@@ -46,6 +47,8 @@ SUBROUTINE RADTRAD(PZENANG,KSAT,KMXCH,KNCH,PRCH,KDPROF,KPROF,&
 !     Roger Saunders 980821 : Changes for RTTOV5 interfACE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        O.Spaniel     Oct-2004 cleaning AL29
+!        V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
+!     NEC         11-Dec-2007 Optimizations
 !     -----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,9 +59,11 @@ USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV            
 USE YOMTVRAD , ONLY : TMINRT   ,TMAXRT   ,QMINRT   ,QMAXRT,&
  & O3MINRT ,O3MAXRT ,CO2MINRT ,CO2MAXRT ,NJPPF ,NJPNSAT ,RADPRE    ,& 
- & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT
+ & N2OMINRT  ,N2OMAXRT  ,CH4MINRT  ,CH4MAXRT, MSENSOR_AIRS, MSENSOR_IASI, &
+ & AIRSCHAN_BACK, IASICHAN_BACK
 USE YOMLUN   , ONLY : NULERR
 USE YOM_YGFL , ONLY : NGHG
+USE YOMANCS  , ONLY : NMDI
 USE GEMS_PROFILES
 
 IMPLICIT NONE
@@ -67,6 +72,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM)               :: KDPROF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSAT
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSENSOR
 INTEGER(KIND=JPIM)               :: KMXCH ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNCH(KDPROF)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZENANG(KDPROF) 
@@ -267,7 +273,9 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 !*    2.5  Indices of TOVS channels and profiles
 !*         Construct input array containing grad(J)-radiance
 !*         Perform radiative transfer calculations, adjoint.
-
+!!
+!!
+!!
   ICHPF=0
   PF_LOOP_RI: DO JJPF=1,IEND
     INCH(JJPF)=KNCH(JJPF+IDONE)
@@ -289,6 +297,17 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ALLOCATE(ZRADOV(ICHPF,3*NLSAT+2))
   ALLOCATE(ZTAU5(ICHPF,NLSAT))
   ALLOCATE(ZRADOV5(ICHPF,3*NLSAT+2))
+
+  ! Reset channel numbers to the values in the reduced set initialised in 
+  ! RTTVI
+  SELECT CASE (KSENSOR)
+    ! CASE (MSENSOR_AIRS)
+    !    ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     CASE (MSENSOR_IASI)
+        ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+  END SELECT
+  IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
+       & CALL ABOR1('Error in channel subsetting for RTTOV')
 
   ! Set up various channel numbers required by RTTOV-8
   CALL RTTOV_PARM_EC(ICHPF,ICHID, KSAT, ICHANNELS, IBTOUT)
@@ -312,22 +331,24 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
 !*    2.6  T/Q/O3 gradient
 
-  DO JF=1,3
-    DO JLEV=1,NLSAT
-      DO JJPF=1,IEND
-        IF(ANY(IFAIL(JJPF,:) >= 20))CYCLE
-        ZX5=PTQOSAT5(JJPF+IDONE,JLEV,JF)
-        IF(ZX5 > ZMAXRT(JLEV,JF)) THEN
-!         Do nothing
-        ELSEIF(ZX5 < ZMINRT(JLEV,JF)) THEN
-!         Do nothing
-        ELSE
-          PTQOSAT(JJPF+IDONE,JLEV,JF)=PTQOSAT(JJPF+IDONE,JLEV,JF)&
-           & +ZPROF(JLEV,JF,JJPF)  
-        ENDIF
+  DO JJPF=1,IEND
+    IF(ANY(IFAIL(JJPF,:) < 20)) THEN
+      DO JF=1,3
+        DO JLEV=1,NLSAT
+          ZX5=PTQOSAT5(JJPF+IDONE,JLEV,JF)
+          IF(ZX5 > ZMAXRT(JLEV,JF)) THEN
+!           Do nothing
+          ELSEIF(ZX5 < ZMINRT(JLEV,JF)) THEN
+!           Do nothing
+          ELSE
+            PTQOSAT(JJPF+IDONE,JLEV,JF)=PTQOSAT(JJPF+IDONE,JLEV,JF)&
+             & +ZPROF(JLEV,JF,JJPF)
+          ENDIF
+        ENDDO
       ENDDO
-    ENDDO
+    ENDIF
   ENDDO
+
   IF(NGHG > 0) THEN
     DO JF=1,NGEMS
       DO JLEV=1,NLSAT

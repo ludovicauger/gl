@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- edited with emacs by J. de Kloe, KNMI -->
+<!--=========================================================================
+    A schema to define the structure of the generic FixedHeader
+
+    Modifications:
+    J. de Kloe  27-Apr-2007 initial version
+==========================================================================-->
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" 
+            elementFormDefault="qualified">
+
+<!-- include the schema definition for the standard Earth Explorer types -->
+<xs:include schemaLocation="EE_DataTypes.xsd"/>
+
+<xs:complexType name="ValidityPeriodType">
+  <xs:sequence>
+    <xs:element name="Validity_Start" type="DateTime" />
+    <xs:element name="Validity_Stop"  type="DateTime" />
+  </xs:sequence>
+</xs:complexType>
+
+<xs:simpleType name="FourDigits">
+  <xs:restriction base="xs:string">
+    <xs:pattern value="[0-9]{4}"/>
+    <xs:whiteSpace value="collapse"/>
+  </xs:restriction>
+</xs:simpleType>
+
+<xs:complexType name="SourceType">
+  <xs:sequence>
+    <xs:element name="System"          type="String"   />
+    <xs:element name="Creator"         type="String"   />
+    <xs:element name="Creator_Version" type="String"   />
+    <xs:element name="Creation_Date"   type="DateTime" />
+  </xs:sequence>
+</xs:complexType>
+
+<xs:element name="Fixed_Header">
+  <xs:complexType>
+    <xs:sequence>
+      <xs:element name="File_Name"          type="String"            />
+      <xs:element name="File_Description"   type="String"            />
+      <xs:element name="Notes"              type="StringOrEmpty"     />
+      <xs:element name="Mission"            type="String"            />
+      <xs:element name="File_Class"         type="String"            />
+      <xs:element name="File_Type"          type="String"            />
+      <xs:element name="Validity_Period"    type="ValidityPeriodType"/>
+      <xs:element name="File_Version"       type="FourDigits"        />
+      <xs:element name="Source"             type="SourceType"        />
+    </xs:sequence>
+  </xs:complexType>
+</xs:element>
+
+</xs:schema>

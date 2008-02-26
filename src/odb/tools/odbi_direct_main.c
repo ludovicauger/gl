@@ -23,7 +23,10 @@
 
 #if ODBI_DIRECT == 1
 
-#define FLAGS "bB:Dl:L:mNSv:V:"
+#define FLAGS "bB:DFl:L:mn:Nq:Sv:V:"
+
+int fast_odbsql = 1; /* global */
+int odb_version = 0; /* global */
 
 #define USAGE \
   "Usage: %s\n" \
@@ -37,11 +40,17 @@
   "       [-S]               (show row numbers -- in text-mode output only)\n" \
   "       [-v viewname]      (default:myview)\n" \
   "       [-V var=value]     (supply changes to the default $-variables; may appear multiple times)\n" \
+  "       [-F]               (do *NOT* use Fast odbsql-approach [by default it is used])\n" \
+  "       [-n numeric_odb_version] (as produced by command odb_version -numeric)\n" \
+  "       [-q sql_data_query]\n" \
   "\n"
 
 #else /* ODBI_DIRECT == 0 */
 
 #define FLAGS "bB:DH:i:l:L:mNO:p:P:q:T:Sv:V:"
+
+static int fast_odbsql = 1; /* local; dummy */
+static int odb_version = 0; /* local; dummy */
 
 #define USAGE \
   "Usage: %s\n" \
@@ -126,6 +135,9 @@ main(int argc, char *argv[])
     case 'D': /* return data only */
       data_only = 1;
       break;
+    case 'F': /* switch off fast odbsql */
+      fast_odbsql = 0;
+      break;
     case 'H': /* server host */
       p = optarg;
       if (server_host) free(server_host);
@@ -153,6 +165,10 @@ main(int argc, char *argv[])
       break;
     case 'm': /* database metadata only (implies also that no data rows are returned) */
       obtain_metadata_only = 1;
+      break;
+    case 'n': /* odb_version -numeric */
+      p = optarg;
+      odb_version = atoi(p);
       break;
     case 'N': /* switch off NULLs in text-mode */
       print_nulls = 0;

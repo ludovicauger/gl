@@ -67,15 +67,20 @@ codb_allow_time_error_(int *p_allow_errors) /* when set to HHMMSS , then allow e
   }
 }
 
-PUBLIC int
-ODB_tdiff(int target_date,  /* Date to be checked */   
-	  int target_time,  /* Time to be checked */
-	  int anal_date,    /* Analysis date in format YYYYMMDD */
-	  int anal_time     /* Analysis time in format   HHMMSS */
+PUBLIC double
+ODB_tdiff(double dtarget_date,  /* Date to be checked */   
+	  double dtarget_time,  /* Time to be checked */
+	  double danal_date,    /* Analysis date in format YYYYMMDD */
+	  double danal_time     /* Analysis time in format   HHMMSS */
 	  )
      /* Calculates difference in seconds */
 {
   _int32_t diff = 0;
+
+  int target_date = dtarget_date;
+  int target_time = dtarget_time;
+  int anal_date   = danal_date;
+  int anal_time   = danal_time;
 
   _int32_t yyyy_target = target_date/10000;
   _int32_t month_target = (target_date%10000)/100;
@@ -111,20 +116,27 @@ ODB_tdiff(int target_date,  /* Date to be checked */
 	  &diff,
 	  &RC_tdiff);
 
-  return (int)diff;
+  return (double)diff;
 }
 
 
-PUBLIC boolean
-ODB_twindow(int target_date,  /* Date to be checked */   
-	    int target_time,  /* Time to be checked */
-	    int anal_date,    /* Analysis date in format YYYYMMDD */
-	    int anal_time,    /* Analysis time in format   HHMMSS */
-	    int left_margin,  /* Left bdry; offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
-	    int right_margin  /* Right bdry;  offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
+PUBLIC double
+ODB_twindow(double dtarget_date,  /* Date to be checked */   
+	    double dtarget_time,  /* Time to be checked */
+	    double danal_date,    /* Analysis date in format YYYYMMDD */
+	    double danal_time,    /* Analysis time in format   HHMMSS */
+	    double dleft_margin,  /* Left bdry; offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
+	    double dright_margin  /* Right bdry;  offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
 	    )
 {
   /* twindow: Resolution in seconds */
+
+  int target_date = dtarget_date;
+  int target_time = dtarget_time;
+  int anal_date   = danal_date;
+  int anal_time   = danal_time;
+  int left_margin = dleft_margin;
+  int right_margin = dright_margin;
 
   boolean inside = 0;
   int rc = 0;
@@ -231,7 +243,7 @@ ODB_twindow(int target_date,  /* Date to be checked */
   printf("inside: %d\n",inside);
 #endif
 
-  return inside;
+  return (double)inside;
 }
 
 /* Fortran callable */
@@ -267,6 +279,86 @@ codb_tdiff_(const int *target_date,
 		    *anal_time);
 }
 
+
+PUBLIC double
+ODB_datenum(double Date) /* Assumed format YYYYMMDD */
+{ /* This is NOT EXACTLY correct interpreration of MATLAB datenum() function */
+  int dtnum = 0;
+  if (Date >= 0 && Date <= INT_MAX) {
+    int yyyymmdd = (int)Date;
+    int yyyy = yyyymmdd/10000;
+    int mm = (yyyymmdd/100)%100;
+    int dd = yyyymmdd%100;
+    int is_leap_year = ((yyyy%400 == 0) || ((yyyy%4 == 0) && (yyyy%100 != 0)));
+    static const days_in_month[12] = {
+      31, 28, 31, 
+      30, 31, 30,
+      31, 31, 30, 
+      31, 30, 31 
+    };
+    static const days_since_beginning_of_the_year[13] = {
+      0, 
+      31, 59, 90, 120, 151, 181,
+      212, 243, 273, 304, 334, 365
+    };
+    if (mm >= 1 && mm <= 12 && dd >= 1 && 
+	((mm != 2 && dd <= days_in_month[mm-1]) ||
+	 (mm == 2 && dd <= days_in_month[mm-1] + is_leap_year))) {
+      int j;
+      dtnum = dd;
+      if (mm > 2 && is_leap_year) dtnum++;
+      dtnum += days_since_beginning_of_the_year[--mm];
+    }
+  }
+  return (double)dtnum;
+}
+
+
+PUBLIC void /* Fortran callable */
+codb_datenum_(const double *Date, double *Result)
+{
+  if (Date && Result) *Result = ODB_datenum(*Date);
+}
+
+
+PUBLIC double
+ODB_hours_utc(double Time) /* Assumed format HHMMSS */
+{
+  double utc = 0;
+  if (Time >= 0 && Time <= INT_MAX) {
+    int rc = 0;
+    int hhmmss = (int)Time;
+    int hh = hhmmss/10000;
+    int mm = (hhmmss/100)%100;
+    int ss = hhmmss%100;
+#if 0
+    if (hh > 23) {
+      if (allow_hour_error) hh = 23;
+      else rc++;
+    }
+#endif
+    if (ss > 59) {
+      if (allow_min_error) ss = 59;
+      else rc++;
+    }
+    if (mm > 59) {
+      if (allow_min_error) mm = 59;
+      else rc++;
+    }
+    if (rc == 0) {
+      double totsec = mm * 60 + ss;
+      double frac = totsec / 3600;
+      utc = hh + frac;
+    }
+  }
+  return utc;
+}
+
+PUBLIC void /* Fortran callable */
+codb_hours_utc_(const double *Time, double *Result)
+{
+  if (Time && Result) *Result = ODB_hours_utc(*Time);
+}
 #ifdef STANDALONE_TEST
 main(int argc, char *argv[])
 {

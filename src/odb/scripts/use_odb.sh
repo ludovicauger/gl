@@ -2,10 +2,13 @@
 # ODB init-file for Korn-shell (possibly works in genuine (but crap;-) Bourne-shell, too
 # Haven't tried on bash-yet, but assumingly works well
 #
-# Usage: . /vol/odb/ODBDIR/use_odb.sh
-#        or
-#        export ODB_DIR /your/odb/root/path
-#        . $ODB_DIR/use_odb.sh
+# A preferable setup:
+#
+#        export ARCH=your_computer_arch
+#        export ODB_DIR=/disk/ODBDIR
+#        export ODB_VERSION=current
+#        export ODB_ROOT=$ODB_DIR/$ARCH/$ODB_VERSION
+#        . $ODB_ROOT/bin/use_odb.sh
 #
 
 # save settings
@@ -47,14 +50,55 @@ DR_HOOK_SILENT=${DR_HOOK_SILENT:=1}
 
 ODB_SQLPATH=$ODB_ROOT/sqldir
 ODB_SYSPATH=$ODB_ROOT/include
+ODB_SYSDBPATH=$ODB_ROOT/sysdb
 ODB_MODPATH=$ODB_ROOT/module
 ODB_LIBPATH=$ODB_ROOT/lib
 ODB_BINPATH=$ODB_ROOT/bin
+ODB_BEBINPATH=$ODB_BINPATH
+ODB_FEBINPATH=$ODB_BINPATH
 ODB_RLDPATH=".:${ODB_SYSPATH}:${ODB_LIBPATH}"
 
-PATH=${ODB_BINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
+ODB_COMPILER="$ODB_FEBINPATH/odb98.x -V -O3"
+ODB_AR=ar
+ODB_GZIP=gzip
+ODB_GUNZIP=gunzip
 
-PATH=$(echo $PATH | perl -w $ODB_BINPATH/uniquepath.pl)
+if [ "$ODB_ARCH" = "necsx" ] ; then
+  ODB_COMPILER="$ODB_BINPATH/run_fe odb98.x -V -O3"
+  ODB_AR="$ODB_BINPATH/run_fe sxar"
+  ODB_GZIP="$ODB_BINPATH/run_fe gzip"
+  ODB_GUNZIP="$ODB_BINPATH/run_fe gunzip"
+  ODB_PARAL=1
+elif [ "$ODB_ARCH" = "nectx" ] ; then
+  ODB_AR=sxar
+  ODB_LIBPATH=$(echo "$ODB_LIBPATH" | sed 's/nectx/necsx/')
+  ODB_MODPATH=$ODB_LIBPATH/../module
+  ODB_SYSPATH=$ODB_LIBPATH/../include
+  ODB_BEBINPATH=$ODB_LIBPATH/../bin
+elif [ "$ODB_ARCH" = "cray_amd" ] ; then
+  ODB_LIBPATH=$(echo "$ODB_LIBPATH" | sed 's/cray_amd/cray_xt4/')
+  ODB_MODPATH=$ODB_LIBPATH/../module
+  ODB_SYSPATH=$ODB_LIBPATH/../include
+  ODB_BEBINPATH=$ODB_LIBPATH/../bin
+elif [ "$ODB_ARCH" = "cray_xt4" ] ; then
+  ODB_FEBINPATH=$(echo "$ODB_BINPATH" | sed 's/cray_xt4/cray_amd/')
+  ODB_COMPILER="$ODB_FEBINPATH/odb98.x -V -O3"
+fi
+
+if [ "${ODB_GISROOT:-notdef}" = "notdef" ] ; then
+  if [ -d $ODB_DIR/gis ] ; then
+    export ODB_GISROOT=$ODB_DIR/gis
+    if [ -d $ODB_GISROOT/WORLD ] ; then
+      export ODB_GISWORLD=$ODB_GISROOT/WORLD
+    fi
+    if [ -d $ODB_GISROOT/PLACE ] ; then
+      export ODB_GISPLACE=$ODB_GISROOT/PLACE
+    fi
+  fi
+fi
+
+PATH=${ODB_BINPATH}:${ODB_BEBINPATH}:$ODB_DIR/$ODB_PLATFORM/bin:$ODB_DIR/bin:$PATH
+PATH=$(echo "$PATH" | perl -w $ODB_BINPATH/uniquepath.pl)
 
 if [ -x $ODB_BINPATH/odb_version ] ; then
   ODB_VERSION_ID=$($ODB_BINPATH/odb_version)
@@ -62,14 +106,8 @@ if [ -x $ODB_BINPATH/odb_version ] ; then
   ODB_MINORVN=$($ODB_BINPATH/odb_version -minor)
 else
   ODB_VERSION_ID="$ODB_VERSION"
-  ODB_MAJORVN=30
-  ODB_MINORVN=2.000
-fi
-
-if [ "$ODB_ARCH" = "necsx" ] ; then
-  ODB_COMPILER="$ODB_BINPATH/run_fe odb98.x -V -O3"
-else
-  ODB_COMPILER="$ODB_BINPATH/odb98.x -V -O3"
+  ODB_MAJORVN="32"
+  ODB_MINORVN="2.108"
 fi
 
 if [ -f $ODB_ROOT/include/odb98.flags ] ; then
@@ -244,17 +282,36 @@ elif [ "$ODB_ARCH" = "cygwin" ] ; then
   ODB_CPLUSPLUS="g++ -g -O1 -DLINUX -DCYGWIN -D$ARCH -D$ODB_ARCH -DLITTLE -I$ODB_SYSPATH"
   ODB_CATCH_SIGNALS=0
 elif [ "$ODB_ARCH" = "necsx" ] ; then
-  ODB_F90="$ODB_BINPATH/run_fe sxf90 -D$ODB_ARCH -DNEC -V -USX -ftrace"
-  ODB_F90="$ODB_F90 -Chopt -Popenmp -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  add="-ftrace -acct"
+  ODB_F90="$ODB_BINPATH/run_fe sxf90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"
+  ODB_F90="$ODB_F90 -Cvsafe -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
   ODB_F90="$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
-  ODB_CC="$ODB_BINPATH/run_fe sxcc -traceback -woff=177:236:550 -O -D$ODB_ARCH -DNEC -ftrace"
-  ODB_CC="$ODB_CC -Chopt -pvctl,fullmsg,vwork=stack,nodep -I$ODB_SYSPATH"
-  ODB_CPLUSPLUS="$ODB_BINPATH/run_fe sxc++ -traceback -woff=177:236:550 -O -D$ODB_ARCH -DNEC -ftrace"
-  ODB_CPLUSPLUS="$ODB_CPLUSPLUS -Chopt -pvctl,fullmsg,vwork=stack,nodep"
+  ODB_CC="$ODB_BINPATH/run_fe sxcc_wrapper -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  ODB_CC="$ODB_CC -Cvsafe -pvctl,infomsg,vwork=stack -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="$ODB_BINPATH/run_fe sxc++ -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  ODB_CPLUSPLUS="$ODB_CPLUSPLUS -Cvsafe -pvctl,infomsg,vwork=stack"
+elif [ "$ODB_ARCH" = "nectx" ] ; then
+  add="-ftrace -acct"
+  ODB_F90="sxf90 -gv -D$ODB_ARCH -DNECSX -V -USX $add"
+  ODB_F90="$ODB_F90 -Cvsafe -Wf,-pvctl fullmsg vwork=stack,-L fmtlist transform"
+  ODB_F90="$ODB_F90 -I $ODB_SYSPATH -I $ODB_MODPATH -L. -L$ODB_LIBPATH -lodb"
+  ODB_CC="sxcc_wrapper -gv -traceback -woff=177:236:550 -D$ODB_ARCH -DNECSX $add"
+  ODB_CC="$ODB_CC -Cvsafe -pvctl,infomsg,vwork=stack -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="sxc++ -woff=177:236:550 -gv -traceback -D$ODB_ARCH -DNECSX $add"
+  ODB_CPLUSPLUS="$ODB_CPLUSPLUS -Cvsafe -pvctl,infomsg,vwork=stack"
+  unset add
+elif [ "$ODB_ARCH" = "cray_amd" -o "$ODB_ARCH" = "cray_xt4" ] ; then
+  add="-D$ODB_ARCH -DCRAYXT -DLINUX -DLITTLE -D_ABI64"
+  ODB_F90="ftn -g $add -I$ODB_MODPATH -I$ODB_SYSPATH"
+  ODB_CC="cc -g $add -I$ODB_SYSPATH"
+  ODB_CPLUSPLUS="CC -g $add -I$ODB_SYSPATH"
+  unset add
+  ulimit -s 128000
+  ECYOD=${ECYOD:="yod -stack 128000 -SN"}
 fi
 
 if [ -r $ODB_SYSPATH/ODB_FCLIBS ] ; then
-  ODB_FCLIBS=`head -1 $ODB_SYSPATH/ODB_FCLIBS 2>/dev/null || echo ""`
+  ODB_FCLIBS=$(head -1 $ODB_SYSPATH/ODB_FCLIBS 2>/dev/null || echo "")
 else
   ODB_FCLIBS=""
 fi
@@ -296,11 +353,11 @@ fi
 # ODB_PACK_PRTMSG=1
 
 # Plotting utility
-  [ "${ODB_PLOTTER:-notdef}" = "notdef" ] && ODB_PLOTTER="plotobs.x -b"
+  [ "${ODB_PLOTTER:-notdef}" = "notdef" ] && ODB_PLOTTER="$ODB_FEBINPATH/plotobs.x -b"
 
 # Reporting utility
 #  [ "$ODB_REPORTER" = "" ] && ODB_REPORTER=b3.x
-  [ "${ODB_REPORTER:-notdef}" = "notdef" ] && ODB_REPORTER=b4.x
+  [ "${ODB_REPORTER:-notdef}" = "notdef" ] && ODB_REPORTER="$ODB_FEBINPATH/b4.x"
 #  ODB_GHOSTVIEW="ghostview -land"
   ODB_GHOSTVIEW="gv"
   ODB_XY_PLOTTER="odbxyplot"

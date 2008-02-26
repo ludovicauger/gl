@@ -1,7 +1,7 @@
-SUBROUTINE globe_split_odb(log_io,&
+SUBROUTINE globe_split_odb(log_io, tslot, kwtmethod, LDprint_obs_distribution_info, &
  & min_obstype_used, max_obstype_used,&
  & obs, number_of_obs,&
- & split_box, number_of_obs_per_box, &
+ & split_box, number_of_obs_per_box, LDrememba, &
  & box_weight) 
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -25,12 +25,13 @@ IMPLICIT NONE
 
 
 
-INTEGER(KIND=JPIM), intent(in)    :: log_io
+INTEGER(KIND=JPIM), intent(in)    :: log_io, tslot, kwtmethod
 INTEGER(KIND=JPIM), intent(in)    :: min_obstype_used, max_obstype_used
 INTEGER(KIND=JPIM), intent(in)    :: number_of_obs
 REAL(KIND=JPRB), intent(inout)    :: obs(:, 0:)
 INTEGER(KIND=JPIM), intent(out)   :: split_box(4, vnprocA, vnprocB)
-INTEGER(KIND=JPIM), intent(out)   :: number_of_obs_per_box(vnprocA, vnprocB)
+INTEGER(KIND=JPIM), intent(inout) :: number_of_obs_per_box(vnprocA, vnprocB)
+logical           , intent(in)    :: LDrememba, LDprint_obs_distribution_info
 REAL(KIND=JPRB),    intent(out)   :: box_weight(vnprocA, vnprocB)
 
 
@@ -39,7 +40,9 @@ INTERFACE
 #include "merge_clusters_odb.h"
 END INTERFACE
 
-INTEGER(KIND=JPIM) :: error_code, i, j, k, kk
+INTEGER(KIND=JPIM) :: total_number_of_obs_per_box(vnprocA, vnprocB)
+REAL(KIND=JPRB)    :: total_box_weight(vnprocA, vnprocB)
+INTEGER(KIND=JPIM) :: error_code, i, j, k, kk, k1, k2
 INTEGER(KIND=JPIM) :: dest_proc, key, k_obs, nobs
 REAL(KIND=JPRB) :: winc, wsum
 REAL(KIND=JPRB) :: wstripA, wstripB
@@ -48,9 +51,14 @@ INTEGER(KIND=JPIM) :: nobsA, nobsB(vnprocA), nobsB_per_lon_box(vnprocB)
 INTEGER(KIND=JPIM) :: break_even(vnproc)
 INTEGER(KIND=JPIM), allocatable :: obstmp(:,:)
 INTEGER(KIND=JPIM) :: next_proc(vnproc)
-INTEGER(KIND=JPIM) :: mkey(3)
+INTEGER(KIND=JPIM) :: mkey(4)
+INTEGER(KIND=JPIM) :: jroc, jeff, ieff, ieffp1, jeff1, jeffp1
+REAL(KIND=JPRB) :: mapbox(vnproc,4), ns
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
+REAL(KIND=JPRB), dimension(4) :: stdev, sumsqr, summa
+logical :: LLrememba
+INTEGER(KIND=JPIM) :: rocky
+rocky(i,j) = (j-1)*vnprocA + i
 
 !**   A schematic concept of the"split_box":
 
@@ -78,40 +86,75 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     x - - - - - - - - - - - - - - - - - - - - - - - - x 
 !                                                (SE_lat, SE_lon)
 
-
-!if (myproc == 1) then
-!  write(log_io,'(1x,a,2i5)')&
-!    &'GLOBE_SPLIT_ODB: Geographical sorting: vnprocA & vnprocB = ',&
-!    &vnprocA, vnprocB
-!endif
-
-!if (min_obstype_used == max_obstype_used) then
-!  write(log_io,'(1x,a,i12)')&
-!   &'             Observation type in concern = ',min_obstype_used
-!else
-!  write(log_io,'(1x,a,i12,a,i12)')&
-!   &'             Observation type range from ',&
-!   &min_obstype_used,' to ',max_obstype_used
-!endif
-
+!-- With LWTREMAP and/or LDrememba being .TRUE., the
+!   split boxes most likely are irrelevant ;-(
 
 !**   Setup some total quantities first
 
-
 IF (LHOOK) CALL DR_HOOK('GLOBE_SPLIT_ODB',0,ZHOOK_HANDLE)
+
+LLrememba = LDrememba
+!-- some safeguards
+if (COLLECT_NODE > 0) LLrememba = .FALSE.
+if (CLUSTER_CHECK) LLrememba = .FALSE.
+if (LLrememba .and. tslot == 1) LLrememba = .FALSE.
+if (LLrememba .and. sum(number_of_obs_per_box) == 0) LLrememba = .FALSE.
+
+if (myproc == 1) then
+  write(log_io,'(1x,a,3i6)')&
+    &'GLOBE_SPLIT_ODB: Geographical sorting: vnprocA & vnprocB, wt-method = ',&
+    &vnprocA, vnprocB, kwtmethod
+  write(log_io,'(1x,a,2L3,a,i5)')&
+    &'                 LDrememba, LLrememba =',LDrememba, LLrememba,&
+    &', timeslot = ',tslot
+  if (min_obstype_used == max_obstype_used) then
+    write(log_io,'(1x,a,i12)')&
+    &'             Observation type in concern = ',min_obstype_used
+  else
+    write(log_io,'(1x,a,i12,a,i12)')&
+    &'            Observation type ranges from ',&
+    &min_obstype_used,' to ',max_obstype_used
+  endif
+  write(log_io,'(1x,a,i12)') &
+    &'               Number of observations =',number_of_obs
+endif
+
+do j=1,vnprocB
+  do i=1,vnprocA
+    jroc = rocky(i,j)
+    mapbox(jroc,1) = i
+    mapbox(jroc,2) = j
+    if (LLrememba) then
+      mapbox(jroc,3) = number_of_obs_per_box(i,j)
+      mapbox(jroc,4) = box_weight(i,j)
+    else
+      mapbox(jroc,3) = 0
+      mapbox(jroc,4) = 0
+    endif
+  enddo
+enddo
+
+if (LLrememba) then
+!-- The "pick-up" -order: arrange processors so that
+!   the ones with least observations (weight & # of obs) will
+!   get new obs assigned first
+  mkey(1) = 4 ! weight
+  mkey(2) = 3 ! # of obs
+  CALL keysort(error_code, mapbox, vnproc, multikey=mkey(1:2))
+endif
+
+total_number_of_obs_per_box(:,:) = number_of_obs_per_box(:,:)
+total_box_weight(:,:) = box_weight(:,:)
+
 split_box(:,:,:) = 0
 number_of_obs_per_box(:,:) = 0
 box_weight(:,:)  = 0
 
 nobsA = number_of_obs
-wtotalA = 0
-do k=1,nobsA
-  winc = obs(k, jp_key_wt)
-  wtotalA = wtotalA + winc
-enddo
+wtotalA = sum(obs(1:nobsA, jp_key_wt))
 
-!if (myproc == 1) &
-!  &write(log_io,'(1x,a,f15.2)')'             Total weight (wtotalA) = ',wtotalA
+if (myproc == 1) &
+  &write(log_io,'(1x,a,f15.2)')'             Total weight (wtotalA) = ',wtotalA
 
 
 !**   If some node is going to get all data anyway, why bother
@@ -138,23 +181,28 @@ if (COLLECT_NODE > 0) then
 endif
 
 
-!***  Split with respect to the LAT-direction (vnprocA)
+if (kwtmethod /= 307) then
+   !***  Split with respect to the LAT-direction (vnprocA)
+   mkey(1)=jp_key_lat + 1 ! Account for the zeroth column
+   mkey(2)=jp_key_lon + 1 ! Account for the zeroth column
+   mkey(3)=jp_key_seqno + 1 ! Account for the zeroth column
+   CALL keysort(error_code, obs, nobsA, multikey=mkey(1:3))
+else ! kwtmethod == 307
+   !*** Direct round-robin weight splitting ; the heaviest first
+   mkey(1)=-(jp_key_wt + 1) ! Account for the zeroth column
+   mkey(2)=jp_key_lat + 1 ! Account for the zeroth column
+   mkey(3)=jp_key_lon + 1 ! Account for the zeroth column
+   mkey(4)=jp_key_seqno + 1 ! Account for the zeroth column
+   CALL keysort(error_code, obs, nobsA, multikey=mkey(1:4))
+endif
 
-
-mkey(1)=jp_key_lat
-mkey(2)=jp_key_lon
-mkey(3)=jp_key_seqno
-mkey(1:3) = mkey(1:3) + 1 ! Account for the zeroth column
-CALL keysort(error_code, obs, nobsA,multikey=mkey(1:3), transposed=.FALSE.)
-
-!      if (vnprocA > 1) then
-!         key=jp_key_lat
-!         CALL keysort(error_code, obs, nobsA,
-!     $                key=key, transposed=.FALSE.)
-!      endif
+if (kwtmethod == 307) goto 1307
 
 i = 1
-split_box(NW_lat, i, 1) = 0
+ieff = mapbox(i,1)
+jeff = mapbox(i,2)
+split_box(NW_lat,ieff,jeff) = 0
+
 wstripA = wtotalA/vnprocA
 
 nobsB(:)   = 0
@@ -168,10 +216,14 @@ do kk=1,nobsA
   winc = obs(k, jp_key_wt)
   wsum = wsum + winc
 
-  if (wsum > i * wstripA .and. i < vnprocA) then
+  if (i < vnprocA .and. wsum > wstripA) then
     break_even(i) = k - 1
+!    wsum = 0
+    wsum = wsum - wstripA
     i = i + 1
-    split_box(NW_lat, i, 1) = obs(k, jp_key_lat)
+    ieff = mapbox(i,1)
+    jeff = mapbox(i,2)
+    split_box(NW_lat,ieff,jeff) = obs(k, jp_key_lat)
   endif
 
   nobsB(i)   = nobsB(i) + 1
@@ -197,16 +249,27 @@ if ( CLUSTER_CHECK .and. vnprocA > 1.and. nobsA > 0 ) then
 endif
 
 
-
 do i=1,vnprocA-1
-  split_box(SE_lat,i,1) = split_box(NW_lat,i+1,1)
+  jroc = rocky(i,1)
+  ieff = mapbox(jroc,1)
+  jeff = mapbox(jroc,2)
+  jroc = rocky(i+1,1)
+  ieffp1 = mapbox(jroc,1)
+  split_box(SE_lat,ieff,jeff) = split_box(NW_lat,ieffp1,jeff)
 enddo
-split_box(SE_lat,vnprocA,1) = 180*one_million
+ieff = mapbox(vnprocA,1)
+jeff = mapbox(vnprocA,2)
+split_box(SE_lat,ieff,jeff) = 180*one_million
 
 do j=2,vnprocB
   do i=1,vnprocA
-    split_box(NW_lat,i,j) = split_box(NW_lat,i,1)
-    split_box(SE_lat,i,j) = split_box(SE_lat,i,1)
+    jroc = rocky(i,j)
+    ieff = mapbox(jroc,1)
+    jeff = mapbox(jroc,2)
+    jroc = rocky(i,1)
+    jeff1 = mapbox(jroc,2)
+    split_box(NW_lat,ieff,jeff) = split_box(NW_lat,ieff,jeff1)
+    split_box(SE_lat,ieff,jeff) = split_box(SE_lat,ieff,jeff1)
   enddo
 enddo
 
@@ -218,17 +281,23 @@ number_of_obs_per_box(:,:) = 0
 
 k_obs = 0
 do i=1,vnprocA
+  k1 = k_obs+1
+  k2 = k_obs+nobsB(i)
+
+  j = 1
+  jroc = rocky(i,j)
+  ieff = mapbox(jroc,1)
+  jeff = mapbox(jroc,2)
+
   if (vnprocB > 1) then
-    key=jp_key_lon+1   ! Account for the zeroth column
-    CALL keysort(error_code, obs(k_obs+1:k_obs+nobsB(i),:),&
-     & nobsB(i), &
-     & key=key, &
-     & transposed=.FALSE.) 
+    mkey(1)=jp_key_lon + 1 ! Account for the zeroth column
+    CALL keysort(error_code, obs(k1:k2,:),&
+     & nobsB(i), multikey=mkey(1:1))
   endif
 
   wstripB = wtotalB(i)/vnprocB
 
-  split_box(NW_lon,i,1) = 0
+  split_box(NW_lon,ieff,jeff) = 0
 
 !#ifndef VPP
 !  write(log_io,'(1x,a,1x,i4,1x,f15.2,1x,i12,1x,f15.2)')&
@@ -236,32 +305,41 @@ do i=1,vnprocA
 !   &i, wtotalB(i), nobsB(i), wstripB
 !#endif
 
-  nobsB_per_lon_box(:) = 0
-  break_even(:) = 0
-  wsum = 0
-  j = 1
-  dest_proc  = (j-1)*vnprocA + i
+  dest_proc = (jeff-1)*vnprocA + ieff
+  box_weight(ieff,jeff) = 0
 
-  do kk=1,nobsB(i)
-    k = kk + k_obs
+  if (vnprocB > 1) then
+    nobsB_per_lon_box(:) = 0
+    break_even(:) = 0
+    wsum = 0
+    do k=k1,k2
+      winc = obs(k, jp_key_wt)
+      wsum = wsum + winc
+      
+      if (j < vnprocB .and. wsum > wstripB) then
+        break_even(j) = k - 1
+!        wsum = 0
+        wsum = wsum - wstripB
+        j = j + 1
+        jroc = rocky(i,j)
+        ieff = mapbox(jroc,1)
+        jeff = mapbox(jroc,2)
+        split_box(NW_lon,ieff,jeff) = obs(k, jp_key_lon)
+        dest_proc = (jeff-1)*vnprocA + ieff
+      endif
 
-    winc = obs(k, jp_key_wt)
-    wsum = wsum + winc
-
-    if (wsum > j * wstripB .and. j < vnprocB) then
-      break_even(j) = k - 1
-      j = j + 1
-      split_box(NW_lon, i, j) = obs(k, jp_key_lon)
-      dest_proc  = (j-1)*vnprocA + i
-    endif
-
-    obs(k,jp_key_dest_proc) = dest_proc
+      obs(k,jp_key_dest_proc) = dest_proc
  
-    nobsB_per_lon_box(j)       = nobsB_per_lon_box(j) + 1
-!--         number_of_obs_per_box(i,j) = number_of_obs_per_box(i,j) + 1
-    box_weight(i,j)            = box_weight(i,j) + winc
-  enddo
-  break_even(vnprocB) = k_obs+nobsB(i)
+      nobsB_per_lon_box(j)  = nobsB_per_lon_box(j) + 1
+      box_weight(ieff,jeff) = box_weight(ieff,jeff) + winc
+    enddo
+  else
+    nobsB_per_lon_box(j) = nobsB(i)
+    box_weight(ieff,jeff) = wtotalB(i)
+    obs(k1:k2,jp_key_dest_proc) = dest_proc
+  endif
+
+  break_even(vnprocB) = k2
 
 
 !**   Merge observations to belong to the same longitude box
@@ -271,7 +349,7 @@ do i=1,vnprocA
 !     Furthermore, weights are not adjusted.
 
 
-  if ( CLUSTER_CHECK .and. vnprocB > 1.and.nobsB(i) > 0 ) then
+  if ( CLUSTER_CHECK .and. vnprocB > 1 .and. nobsB(i) > 0 ) then
     key = jp_key_lon
     CALL merge_clusters_odb(&
      & 'longitude',&
@@ -280,10 +358,12 @@ do i=1,vnprocA
      & nobsB_per_lon_box) 
   endif
 
-
-
+!OCL NOVREC
   do j=1,vnprocB
-    number_of_obs_per_box(i,j) = nobsB_per_lon_box(j)
+    jroc = rocky(i,j)
+    ieff = mapbox(jroc,1)
+    jeff = mapbox(jroc,2)
+    number_of_obs_per_box(ieff,jeff) = nobsB_per_lon_box(j)
   enddo
 
   k_obs = k_obs + nobsB(i)
@@ -291,11 +371,39 @@ enddo
 
 do i=1,vnprocA
   do j=1,vnprocB-1
-    split_box(SE_lon,i,j) = split_box(NW_lon,i,j+1)
+    jroc = rocky(i,j)
+    ieff = mapbox(jroc,1)
+    jeff = mapbox(jroc,2)
+    jroc = rocky(i,j+1)
+    jeffp1 = mapbox(jroc,2)
+    split_box(SE_lon,ieff,jeff) = split_box(NW_lon,ieff,jeffp1)
   enddo
-  split_box(SE_lon, i, vnprocB) = 360*one_million
+  jroc = rocky(i,vnprocB)
+  ieff = mapbox(jroc,1)
+  jeff = mapbox(jroc,2)
+  split_box(SE_lon,ieff,jeff) = 360*one_million
 enddo
 
+!*** Direct round-robin weight splitting
+
+1307 continue
+
+if (kwtmethod == 307) then
+  jroc = 0
+  number_of_obs_per_box(:,:) = 0
+  box_weight(:,:) = 0
+  do k=1,number_of_obs
+    winc = obs(k, jp_key_wt)
+    jroc = jroc + 1
+    if (jroc > vnproc) jroc = 1
+    i = mapbox(jroc,1)
+    j = mapbox(jroc,2)
+    dest_proc = (j-1)*vnprocA + i
+    obs(k,jp_key_dest_proc) = dest_proc
+    number_of_obs_per_box(i,j) = number_of_obs_per_box(i,j) + 1
+    box_weight(i,j) = box_weight(i,j) + winc
+  enddo
+endif
 
 !**   Re-map observations with modulo-VNPROC basis if requested
 
@@ -359,6 +467,51 @@ if (nobs /= number_of_obs) then
   write(log_io,*)'# of obs. should be =',number_of_obs
   write(log_io,*)'    Splitting gives =',nobs
   call abor1(' Error in GLOBE_SPLIT_ODB: Some obs. are missing')
+else
+  if (myproc == 1) then
+    write(log_io,*)'*** Obs. distribution info ***'
+    total_number_of_obs_per_box(:,:) = total_number_of_obs_per_box(:,:) + number_of_obs_per_box(:,:)
+    total_box_weight(:,:) = total_box_weight(:,:) + box_weight(:,:)
+    ns = vnprocA * vnprocB
+    summa(:) = 0
+    sumsqr(:) = 0
+    do j=1,vnprocB
+      do i=1,vnprocA
+         dest_proc = rocky(i,j)
+         summa(1) = summa(1) + number_of_obs_per_box(i,j)
+         sumsqr(1) = sumsqr(1) + dble(number_of_obs_per_box(i,j)) ** 2
+         summa(2) = summa(2) + total_number_of_obs_per_box(i,j)
+         sumsqr(2) = sumsqr(2) + dble(total_number_of_obs_per_box(i,j)) ** 2
+         summa(3) = summa(3) + box_weight(i,j)
+         sumsqr(3) = sumsqr(3) + dble(box_weight(i,j)) ** 2
+         summa(4) = summa(4) + total_box_weight(i,j)
+         sumsqr(4) = sumsqr(4) + dble(total_box_weight(i,j)) ** 2
+         if (LDprint_obs_distribution_info) then
+            write(log_io,1000) dest_proc, i, j, &
+                 & number_of_obs_per_box(i,j),total_number_of_obs_per_box(i,j), &
+                 & box_weight(i,j), total_box_weight(i,j)
+1000        format(1x,i6,'# (i,j)=',2i6,', obs# =',2i12,', wt =',2f20.3)
+         endif
+      enddo
+    enddo
+    if (ns > 1) then
+       do k=1,size(stdev)
+          stdev(k) = sumsqr(k) - (summa(k) * (summa(k)/ns))
+          stdev(k) = sqrt(stdev(k)/(ns-1))
+       enddo
+    else
+       stdev(k) = 0
+    endif
+    write(log_io,1001) '>sum  ',&
+         & dble(nobs),dble(sum(total_number_of_obs_per_box)), &
+         & sum(box_weight), sum(total_box_weight)
+    write(log_io,1001) '>avg  ',&
+         & dble(nobs)/dble(ns),dble(sum(total_number_of_obs_per_box))/dble(ns), &
+         & sum(box_weight)/ns, sum(total_box_weight)/ns
+    write(log_io,1001) '>stdev',stdev(:)
+1001 format(1x,8x,a,12x,', obs# =',2f12.3,', wt =',2f20.3)
+    
+  endif
 endif
 IF (LHOOK) CALL DR_HOOK('GLOBE_SPLIT_ODB',1,ZHOOK_HANDLE)
 

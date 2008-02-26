@@ -58,6 +58,7 @@ SUBROUTINE CNT1
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
+USE YOMLUN   , ONLY : NULOUT
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LOBS, LOBSC1, LSCREEN, L_SCREEN_CALL
 USE YOMVAR   , ONLY : LVARBC
@@ -66,6 +67,7 @@ USE YOMTVRAD , ONLY : NSATGRP
 USE YOMSCC,    ONLY : LPERTURB
 
 IMPLICIT NONE
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cnt2.intfb.h"
@@ -102,6 +104,7 @@ ENDIF
 
 CALL CNT2
 CALL DEALXMO()
+
 
 !      -----------------------------------------------------------------
 !*       3.5   perturb observations (LOBSC1)
@@ -144,11 +147,8 @@ IF(LOBSC1) THEN
   CALL DEALSHU()
   CALL RTTOV_DEALLOC_ALLCOEF(NSATGRP)
   CALL DEALSUR()
-  
- 
   CALL SACMAC1
 ENDIF
-
 IF(LSCREEN.OR.LOBSC1) CALL GSTATS(46,1)
 
 !      -----------------------------------------------------------------

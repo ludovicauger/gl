@@ -39,6 +39,9 @@ INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_GET     = 3
 INTEGER(KIND=JPIM), parameter :: JP_TSTAMP_PUT     = 4
 INTEGER(KIND=JPIM), parameter :: JPMAX_TSTAMP = 4
 
+INTEGER(KIND=JPIM), parameter :: JPMAX_IN_VECTOR = 5
+
+
 TYPE context_t
 !--  SEQUENCE
   CHARACTER(len=maxvarlen) :: name            ! the view name
@@ -90,6 +93,7 @@ TYPE ctx_t
   INTEGER(KIND=JPIM)       :: poolno         ! Pool number in concern (typically -1)
   INTEGER(KIND=JPIM)       :: replicate_PE   ! Data replication across PEs
   INTEGER(KIND=JPIM)       :: numview        ! No. of views in retrieval
+  REAL(KIND=JPRB)          :: addr(JPMAX_IN_VECTOR) ! for use by in_vector()-function (kset_v, ktslot_v, ...)
   TYPE(context_t), POINTER :: view(:)        ! List of contexts
 END TYPE ctx_t
 

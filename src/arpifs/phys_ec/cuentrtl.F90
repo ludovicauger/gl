@@ -2,10 +2,10 @@ SUBROUTINE CUENTRTL &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
  & KK,       KLWMIN,   KTYPE,    KCBOT,    KCTOP0,&
  & LDCUM,    LDWORK,&
- & PTENH5,   PQENH5,   PTENQ5,   PAPH5,    PAP5,&
+ & PTENH5,   PQENH5,   PQSEN5,   PAPH5,    PGEOH5,&
  & PMFU5,    PENTR5,&
  & PCBASE5,  PDMFEN5,  PDMFDE5,&
- & PTENH,    PQENH,    PTENQ,    PAPH,     PAP,&
+ & PTENH,    PQENH,    PQSEN,    PAPH,     PGEOH,&
  & PMFU,     PENTR,&
  & PCBASE,   PDMFEN,   PDMFDE )  
 
@@ -58,17 +58,17 @@ SUBROUTINE CUENTRTL &
 
 !    *PTENH5*       ENV. TEMPERATURE (T+1) ON HALF LEVELS      (Trajectory) 
 !    *PQENH5*       ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS   (Trajectory) 
-!    *PTENQ5*       MOISTURE TENDENCY                          (Trajectory) 
+!    *PQSEN5*       SATURATION SPEC. HUMIDITY                  (Trajectory) 
 !    *PAPH5*        PROVISIONAL PRESSURE ON HALF LEVELS        (Trajectory) 
-!    *PAP5*         PROVISIONAL PRESSURE ON FULL LEVELS        (Trajectory) 
+!    *PGEOH5*       PROVISIONAL GEOPOTENTIAL ON HALF LEVELS    (Trajectory) 
 !    *PMFU5*        MASSFLUX IN UPDRAFTS                       (Trajectory) 
 !    *PENTR5*       FRACTIONAL MASS ENTRAINMENT RATE           (Trajectory) 
 
 !    *PTENH*        ENV. TEMPERATURE (T+1) ON HALF LEVELS         K
 !    *PQENH*        ENV. SPEC. HUMIDITY (T+1) ON HALF LEVELS    KG/KG
-!    *PTENQ*        MOISTURE TENDENCY                           KG/(KG S)
+!    *PQSEN*        SATURATION SPEC. HUMIDITY                   KG/(KG S)
 !    *PAPH*         PROVISIONAL PRESSURE ON HALF LEVELS          PA
-!    *PAP*          PROVISIONAL PRESSURE ON FULL LEVELS          PA
+!    *PGEOH*        PROVISIONAL GEOPOTENTIAL ON HALF LEVELS     M2/S2
 !    *PMFU*         MASSFLUX IN UPDRAFTS                        KG/(M2*S)
 !    *PENTR*        FRACTIONAL MASS ENTRAINMENT RATE             1/M
 
@@ -91,7 +91,7 @@ SUBROUTINE CUENTRTL &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RG       ,RD
+USE YOMCST   , ONLY : RG
 
 IMPLICIT NONE
 
@@ -109,9 +109,9 @@ LOGICAL           ,INTENT(IN)    :: LDCUM(KLON)
 LOGICAL           ,INTENT(IN)    :: LDWORK 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENQ5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSEN5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH5(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAP5(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH5(KLON,KLEV+1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMFU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PENTR5(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCBASE5(KLON) 
@@ -119,21 +119,20 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFEN5(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFDE5(KLON) 
 REAL(KIND=JPRB)                  :: PTENH(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PQENH(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTENQ(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PQSEN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PAPH(KLON,KLEV+1) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PAP(KLON,KLEV) ! Argument NOT used
+REAL(KIND=JPRB)                  :: PGEOH(KLON,KLEV+1) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PENTR(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PCBASE(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PDMFEN(KLON) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PDMFDE(KLON) ! Argument NOT used
-REAL(KIND=JPRB) ::     ZRHO5(KLON),            ZPTOP5(KLON)
 
-LOGICAL ::  LLO1,LLO2
+LOGICAL ::  LLO1
 
-INTEGER(KIND=JPIM) :: IKLWMIN, JL, IK1,IK2
+INTEGER(KIND=JPIM) :: JL, IK1
 
-REAL(KIND=JPRB) :: Z1S5, Z2S5, ZDPRHO5, ZENTR5, ZPMID5
+REAL(KIND=JPRB) :: ZDZ5, ZENTR5, ZENTR25, ZRG5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------------------
@@ -144,64 +143,35 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CUENTRTL',0,ZHOOK_HANDLE)
 IF(LDWORK) THEN
 
+  ZRG5=1.0_JPRB/RG
   DO JL=KIDIA,KFDIA
     PDMFEN5(JL)=0.0_JPRB
     PDMFDE5(JL)=0.0_JPRB
-    ZRHO5(JL)=PAPH5(JL,KK+1)/(RD*PTENH5(JL,KK+1))
-    IK1=max(1,KCBOT(JL))
-    IK2=max(1,KCTOP0(JL))
-    PCBASE5(JL)=PAPH5(JL,IK1)
-    ZPTOP5(JL)=PAPH5(JL,IK2)
+    IF (LDCUM(JL)) THEN
+      IK1=max(1,KCBOT(JL))
+      PCBASE5(JL)=PAPH5(JL,IK1)
+    ENDIF
   ENDDO
 
-!*    1.1          SPECIFY ENTRAINMENT RATES FOR SHALLOW CLOUDS
-!                  --------------------------------------------
-
-!*    1.2          SPECIFY ENTRAINMENT RATES FOR DEEP CLOUDS
-!                  -----------------------------------------
+!*    1.1          SPECIFY ENTRAINMENT RATES
+!                  -------------------------
 
   DO JL=KIDIA,KFDIA
     IF(LDCUM(JL)) THEN
-      ZDPRHO5=(PAPH5(JL,KK+1)-PAPH5(JL,KK))/(RG*ZRHO5(JL))
-      ZENTR5=PENTR5(JL)*PMFU5(JL,KK+1)*ZDPRHO5
+      ZDZ5=(PGEOH5(JL,KK)-PGEOH5(JL,KK+1))*ZRG5
+      ZENTR5=PENTR5(JL)*PMFU5(JL,KK+1)*ZDZ5
       LLO1=KK < KCBOT(JL)
-      IF(LLO1) PDMFDE5(JL)=ZENTR5
-      ZPMID5=0.5_JPRB*(PCBASE5(JL)+ZPTOP5(JL))
-      LLO2=LLO1.AND.KTYPE(JL) == 2.AND.&
-       & (PCBASE5(JL)-PAPH5(JL,KK) < 0.2E5_JPRB.OR.&
-       & PAPH5(JL,KK) > ZPMID5)  
-      IF(LLO2) PDMFEN5(JL)=ZENTR5
-      IKLWMIN=MAX(KLWMIN(JL),KCTOP0(JL)+2)
-      LLO2=LLO1.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 3).AND.&
-       & (KK >= IKLWMIN.OR.PAP5(JL,KK) > ZPMID5)  
-      IF(LLO2) PDMFEN5(JL)=ZENTR5
-      LLO1=PDMFEN5(JL) > 0.0_JPRB.AND.(KTYPE(JL) == 1.OR.KTYPE(JL) == 2)
       IF(LLO1) THEN
-!jfm            ZENTR5=ZENTR5*
-!jfm     1        (1.+3.*(1.-MIN(1.,(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)))
-!jfm            PDMFEN5(JL)=PDMFEN5(JL)*
-!jfm     1        (1.+3.*(1.-MIN(1.,(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)))
-!jfm            PDMFDE5(JL)=PDMFDE5(JL)*
-!jfm     1        (1.+3.*(1.-MIN(1.,(PCBASE5(JL)-PAP5(JL,KK))/1.5E4)))
-        IF ((PCBASE5(JL)-PAP5(JL,KK))/1.5E4_JPRB < 1.0_JPRB) THEN
-          Z1S5 = 1.0_JPRB+ 3._JPRB*(1.0_JPRB-(PCBASE5(JL)-PAP5(JL,KK))/1.5E4_JPRB)
-        ELSE
-          Z1S5 = 1.0_JPRB
-        ENDIF
-        ZENTR5=ZENTR5*Z1S5
-        PDMFEN5(JL)=PDMFEN5(JL)*Z1S5
-        PDMFDE5(JL)=PDMFDE5(JL)*Z1S5
-      ENDIF
-      IF(LLO2.AND.PQENH5(JL,KK+1) > 1.E-5_JPRB)THEN
-!jfm         IF(LLO2.AND.PQENH5(JL,KK+1).GT.1.E-5)
-!jfm     1   PDMFEN5(JL)=ZENTR5+MAX(PTENQ5(JL,KK),0.)/PQENH5(JL,KK+1)*
-!jfm     1              ZRHO5(JL)*ZDPRHO5
-        IF (PTENQ5(JL,KK) < 0.0_JPRB) THEN
-          Z2S5 = 0.0_JPRB
-        ELSE
-          Z2S5 = PTENQ5(JL,KK)
-        ENDIF
-        PDMFEN5(JL)=ZENTR5+Z2S5/PQENH5(JL,KK+1)*ZRHO5(JL)*ZDPRHO5
+        PDMFDE5(JL)=ZENTR5
+        PDMFEN5(JL)=ZENTR5
+
+        IK1=MAX(1,KCBOT(JL))
+        ZENTR25=PQSEN5(JL,KK)/PQSEN5(JL,IK1)
+        ZENTR25=MIN(1.0_JPRB,ZENTR25)
+        ZENTR25=4.0_JPRB*ZENTR25**2
+
+        PDMFEN5(JL)=PDMFEN5(JL)*ZENTR25
+        PDMFDE5(JL)=PDMFDE5(JL)*1.2_JPRB
       ENDIF
     ENDIF
   ENDDO

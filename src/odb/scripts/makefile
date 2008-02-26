@@ -36,10 +36,26 @@ TIMESTAMPER_OPTS=__NO_TIMESTAMPS__
 TIMESTAMP_EXE=$(TIMESTAMP_DIR)/timestamp.x
 TIMESTAMPER=$(TIMESTAMP_EXE) $(TIMESTAMPER_OPTS)
 
+#-- Curses library is by default set to blank (i.e. as if -DNO_CURSES had been applied)
+#  The ./configure tries to find the location of libncurses or libcurses and will
+#  then re-set the $(LIBCURSES) accordingly; or if not found or if -DNO_CURSES found 
+#  in the platform specific make.$(ARCH), will it leave the $(LIBCURSES) blank
+#was: LIBCURSES=-lncurses
+LIBCURSES=
+
+#-- zlib-library is by default set to blank (i.e. as if -DNO_ZLIB had been applied)
+#  The ./configure tries to find the location of libz.a or libz.so and will
+#  then re-set the $(LIBZ) accordingly; or if not found or if -DNO_ZLIB found 
+#  in the platform specific make.$(ARCH), will it leave the $(LIBZ) blank
+LIBZ=
+
+#-- CCINC may contain both string(s) -DNO_CURSES and/or -DNO_ZLIB, if 
+#   either LIBCURSES and/or LIBZ are blank after ./configure
+CCINC=
+
 include make.rootdir
 
 #-- Current cycle consistently from odb/lib/version.c
-#CYCLE=CY31R1
 CYCLE=`/bin/ksh -e $(ROOTDIR)/odb/scripts/get_cycle $(ROOTDIR)/odb/lib/version.c`
 
 #-- Library creation procedures
@@ -71,7 +87,7 @@ EXEDIR=$(ROOTDIR)
 
 #-- Fortran90
 FC=f90
-FCINC=$(CCINC)
+FCINC=
 FCFLAGS=
 FCFREEFMT=
 FCFIXEDFMT=
@@ -79,12 +95,13 @@ FCFIXEDFMT=
 #-- C
 CC=cc
 CCFLAGS=
-CCINC=
+#--CCINC=
+CCEXTRA=
 
 #-- C++
 CCPLUS=ansi_cplusplus_compiler
 CCPLUSFLAGS=
-CCPLUSINC=$(CCINC)
+CCPLUSINC=
 
 #-- C-linker
 LDCC=$(CC)
@@ -115,6 +132,7 @@ YACCLEX_LIBS=-ll -ly -lm
 FE_YACC=$(YACC)
 FE_LEX=$(LEX)
 FE_CC=$(CC)
+FE_CCINC=$(CCINC)
 FE_CCFLAGS=$(CCFLAGS)
 FE_LDCC=$(LDCC)
 FE_LDCCFLAGS=$(LDCCFLAGS)
@@ -126,7 +144,10 @@ FE_AR_UPDATE=$(FE_AR) -ruv$(VERBOSE)
 FE_AR_EXTRACT=$(FE_AR) -x$(VERBOSE)
 FE_AR_TBLCONT=$(FE_AR) -t$(VERBOSE)
 FE_RANLIB=
+FE_CCEXTRA=-DSTD_MEM_ALLOC=1
 
+#-- Set BACKENDTOO=yes in your make.$(ARCH), if you want $(ODBSQL) built for 
+#   backend i.e. "supercomputer", too
 BACKENDTOO=no
 
 #-- GNU-zip
@@ -139,7 +160,7 @@ DIFF=cmp -s
 CKSUM=cksum
 
 #-- Create ODB-glue code
-CREATE_ODBGLUE=env ODB_CC="$(CC)" $(ROOTDIR)/create_odbglue
+CREATE_ODBGLUE=env ODB_CC="$(CC) -c $(CCINC) $(CCFLAGS)" $(ROOTDIR)/create_odbglue
 ODBGLUE_OBJ=_odb_glue.o
 ODBGLUE_ALL=_odb_glue.*
 
@@ -162,11 +183,12 @@ ODB_COMPILE_SQL=$(ODB_COMPILE_DDL) -i -w
 ODB_FILTER=no
 
 #-- Static stubb (now -S -s removed from $(ODB_COMPILE_SQL) and we compile static only once
-CREATE_STATIC_STUBB=env ODB_CC="$(CC)" $(ROOTDIR)/create_static_stubb
+CREATE_STATIC_STUBB=env ODB_CC="$(CC) -c $(CCINC) $(CCFLAGS)" ODB_AR="$(AR)" $(ROOTDIR)/create_static_stubb
 
 #-- Known (recognized) ODB databases (add/remove as necessary)
 #   and their libraries
-KNOWN_DBS=PREODB CCMA ECMA ECMASCR
+KNOWN_DBS=MTOCOMP PREODB CCMA ECMA ECMASCR
+LIBMTOCOMP=$(LIBDIR)/libMTOCOMP.a
 LIBPREODB=$(LIBDIR)/libPREODB.a
 LIBCCMA=$(LIBDIR)/libCCMA.a
 LIBECMA=$(LIBDIR)/libECMA.a
@@ -191,6 +213,7 @@ LIBODBDUMMY=$(LIBDIR)/libodbdummy.a
 LIBODBPORT=$(LIBDIR)/libodbport.a
 LIBODBMAIN=$(LIBDIR)/libodbmain.a
 LIBOBSTAT=$(LIBDIR)/libobstat.a
+LIBSSA=$(LIBDIR)/libssa.a
 LIBEC=$(LIBDIR)/libodbec.a
 LIBEMOS=$(LIBDIR)/libodbemos.a
 
@@ -198,15 +221,15 @@ LIBEMOS=$(LIBDIR)/libodbemos.a
 DRHOOK_LIB=-ldrhook
 IFSAUX_LIB=-lifsaux
 IFS_LIB=-lifs
-MPI_SERIAL_LIB=-lmpi_serial
 ODBSQLCOMPILER_LIB=-lodbsqlcompiler
 ODBSQLBECOMPILER_LIB=-lodbsqlbecompiler
 ODBCLIENT_LIB=-lodbclient
 ODB_LIB=-lodb
-ODBDUMMY_LIB=-lodbdummy
+ODBDUMMY_LIB=$(LIBZ) -lodbdummy
 ODBPORT_LIB=-lodbport
 ODBMAIN_LIB=-lodbmain
 OBSTAT_LIB=-lobstat
+SSA_LIB=-lssa
 EC_LIB=-lodbec
 EMOS_LIB=-lodbemos
 
@@ -219,6 +242,7 @@ $(LIBODB) \
 $(LIBODBDUMMY) \
 $(LIBODBPORT) \
 $(LIBODBMAIN) \
+$(LIBMTOCOMP) \
 $(LIBPREODB) \
 $(LIBCCMA) \
 $(LIBECMA) \
@@ -226,6 +250,7 @@ $(LIBECMASCR) \
 $(LIBODBSQLCOMPILER) \
 $(LIBODBSQLBECOMPILER) \
 $(LIBOBSTAT) \
+$(LIBSSA) \
 $(LIBEMOS) \
 $(LIBEC)
 
@@ -238,13 +263,10 @@ $(LIBODB) \
 $(LIBODBDUMMY) \
 $(LIBODBPORT) \
 $(LIBODBMAIN) \
-$(LIBPREODB) \
-$(LIBCCMA) \
-$(LIBECMA) \
-$(LIBECMASCR) \
 $(LIBODBSQLCOMPILER) \
 $(LIBODBSQLBECOMPILER) \
 $(LIBOBSTAT) \
+$(LIBSSA) \
 $(LIBEMOS) \
 $(LIBEC)
 
@@ -286,13 +308,19 @@ MPILIB_SERIAL=-L$(ROOTDIR) -lmpi_serial
 #-- Some system dependent libs needed ?
 SYSLIB=
 
+#-- C-library (in order to pick up C-versions of popen() & pclose() before Magics does it!)
+CLIB=-lc
+
 #-- X-windows libraries (for b4.x, when b4.c compiled with -DHAS_XMOTIF)
 XWLIBS=-lXm -lXt -lX11
 
 #-- Utility executables
 UTILITY_EXES=\
+$(EXEDIR)/odbsql.x \
 $(EXEDIR)/odb_version \
 $(EXEDIR)/odbversion \
+$(EXEDIR)/odb_version.x \
+$(EXEDIR)/odbversion.x \
 $(EXEDIR)/hcat \
 $(EXEDIR)/qtar \
 $(EXEDIR)/numproducts \
@@ -303,9 +331,12 @@ $(EXEDIR)/ioassign \
 $(EXEDIR)/mr2d_create \
 $(EXEDIR)/mr2d_split \
 $(EXEDIR)/odbcksum \
+$(EXEDIR)/odbmd5sum \
 $(EXEDIR)/pcma \
 $(EXEDIR)/upcma \
 $(EXEDIR)/dcagen.x \
+$(EXEDIR)/world2odb.x \
+$(EXEDIR)/odbcalc.x \
 $(EXEDIR)/dtfilt.x \
 $(EXEDIR)/fscheduler.x \
 $(EXEDIR)/mpi_scheduler.x \
@@ -336,6 +367,7 @@ $(EXEDIR)/simulobs2odb.x \
 $(EXEDIR)/obstat_calc.x \
 $(EXEDIR)/obstat_merge.x \
 $(EXEDIR)/obstat_plot.x \
+$(EXEDIR)/ssa.x \
 $(EXEDIR)/buta.x \
 $(EXEDIR)/bufr_add_bias.x \
 $(EXEDIR)/bufr_check.x \
@@ -403,6 +435,9 @@ mr2d_split \
 pcma \
 upcma \
 dcagen.x \
+world2odb.x \
+odbcalc.x \
+odbsql.x \
 dtfilt.x \
 fscheduler.x \
 mpi_scheduler.x \
@@ -427,20 +462,69 @@ hex2bufr.x \
 plotobs.x \
 shuffle.x.gz \
 odbcksum \
+odbmd5sum \
 sizeof.x \
 kind.x \
+odbi_direct.x \
 odbi_server.x \
 odbi_client.x \
 $(ODBSQL) \
 $(ODBSQLBE)
 
+#-- When BACKENDTOO=yes (like for NEC SX), then exclude all these executables
+#   from entering into $ODB_BINPATH of that architecture
+#   The reason for this is that it is better (=faster) to run them already on
+#   the front-end (i.e. from $ODB_FEBINPATH)
+EXCLUDE_FROM_BACKEND=\
+hcat \
+qtar \
+numproducts \
+conv_le2be \
+conv_be2le \
+dd2ddl.x \
+ioassign \
+pcma \
+upcma \
+dcagen.x \
+world2odb.x \
+odbcalc.x \
+odbsql.x \
+dtfilt.x \
+fscheduler.x \
+b4.x \
+buta.x \
+bufr_check.x \
+bufr_decode.x \
+bufr_filter.x \
+bufr_key.x \
+bufr_nt1.x \
+bufr_obs_filter.x \
+bufr_repack.x \
+bufr_split.x \
+split_bufr_data.x \
+split_timeslot_bufr_data.x \
+Excludebufr.x \
+Sourcelist.x \
+hex2bufr.x \
+plotobs.x \
+odbcksum \
+odbmd5sum \
+sizeof.x \
+kind.x \
+odbi_direct.x \
+odbi_server.x \
+odbi_client.x
+
 #-- Various scripts (needed for 'make install')
 #   These scripts are taken from $(ROOTDIR)/odb/scripts/
 #   If you need some other scripts, then you must help yourself from
 #   $(ROOTDIR)/scripts/gen/ directory!
+
 INSTALL_SCRIPTS=\
 odb/scripts/askodb \
 odb/scripts/odb_banner \
+odb/scripts/odbcalc \
+odb/scripts/odbsql \
 odb/scripts/odbclean \
 odb/scripts/odbgzip \
 odb/scripts/odbgunzip \
@@ -455,6 +539,7 @@ odb/scripts/fb_bufr2odb \
 odb/scripts/fb2odb \
 odb/scripts/Fbdecode.ksh \
 odb/scripts/F90hppa \
+odb/scripts/check_links \
 odb/scripts/create_audit \
 odb/scripts/create_ccma \
 odb/scripts/create_flist \
@@ -465,6 +550,7 @@ odb/scripts/create_static_stubb \
 odb/scripts/dcafix \
 odb/scripts/dcafix.pl \
 odb/scripts/dcagen \
+odb/scripts/dcaquick \
 odb/scripts/dd2ddl \
 odb/scripts/ddl2flags.pl \
 odb/scripts/fetchERA40obs.linux \
@@ -496,6 +582,8 @@ odb/scripts/odbdiff \
 odb/scripts/odb_diff \
 odb/scripts/odbdup \
 odb/scripts/odb_dup \
+odb/scripts/odbmerge \
+odb/scripts/odb_merge \
 odb/scripts/odbf90 \
 odb/scripts/odbf90mp \
 odb/scripts/odbless \
@@ -504,8 +592,16 @@ odb/scripts/odbcat \
 odb/scripts/odb_less \
 odb/scripts/odb_more \
 odb/scripts/odb_cat \
+odb/scripts/odbtar \
+odb/scripts/odb_tar \
+odb/scripts/odbls \
+odb/scripts/odb_ls \
 odb/scripts/odbgnuplot \
 odb/scripts/odb_gnuplot \
+odb/scripts/odbqsub \
+odb/scripts/odb_qsub \
+odb/scripts/odbprune \
+odb/scripts/odb_prune \
 odb/scripts/odbshuffle \
 odb/scripts/odb_shuffle \
 odb/scripts/odbviewer \
@@ -521,6 +617,8 @@ odb/scripts/runfe \
 odb/scripts/simulobs2odb \
 odb/scripts/simulobs.pl \
 odb/scripts/start_server \
+odb/scripts/odbi_start_server \
+odb/scripts/odbi_stop_server \
 odb/scripts/tablecols.pl \
 odb/scripts/test_arch \
 odb/scripts/time.awk \
@@ -530,6 +628,8 @@ odb/scripts/use_odb \
 odb/scripts/use_odb.sh \
 odb/scripts/where_fiddle.pl \
 odb/scripts/xlf_omp \
+odb/scripts/sxcc_wrapper \
+odb/scripts/sxmpicc_wrapper \
 odb/scripts/xvi
 
 #-- Archive commands
@@ -574,13 +674,14 @@ include $(MKDEP)
 
 $(LIB): $(TIMESTAMP_EXE) $(OBJS) _foolib
 	@$(TIMESTAMPER) "Start" "LIB" "`basename $@`"
-	@set -e; if [[ "$(LIB)" = "$(LIBODBSQLCOMPILER)" ]] ; then \
-	  echo $(MAKE_LIB) -$(VERBOSE)c "$(FE_AR_CREATE)" -u "$(FE_AR_UPDATE)" -t "$(FE_AR_TBLCONT)" -l $(LIB) $(FE_RANLIB) $(OBJS) ; \
-	       $(MAKE_LIB) -$(VERBOSE)c "$(FE_AR_CREATE)" -u "$(FE_AR_UPDATE)" -t "$(FE_AR_TBLCONT)" -l $(LIB) $(FE_RANLIB) $(OBJS) ; \
+	@set -e; \
+	if [[ "$(LIB)" = "$(LIBODBSQLCOMPILER)" ]] ; then \
+	  echo $(MAKE_LIB) -a $(ARCH) -$(VERBOSE)c "$(FE_AR_CREATE)" -u "$(FE_AR_UPDATE)" -t "$(FE_AR_TBLCONT)" -l $(LIB) $(FE_RANLIB) $(OBJS) ; \
+	       $(MAKE_LIB) -a $(ARCH) -$(VERBOSE)c "$(FE_AR_CREATE)" -u "$(FE_AR_UPDATE)" -t "$(FE_AR_TBLCONT)" -l $(LIB) $(FE_RANLIB) $(OBJS) ; \
 	else \
 	  echo "$(OBJS)" | perl -pe 's/\s+/\n/g' > _foolib.$$$$ ; \
-	  echo $(MAKE_LIB) -$(VERBOSE)c "$(AR_CREATE)" -u "$(AR_UPDATE)" -t "$(AR_TBLCONT)" -l $(LIB) -f _foolib.$$$$ -p $(ODBASE) $(RANLIB) ; \
-	       $(MAKE_LIB) -$(VERBOSE)c "$(AR_CREATE)" -u "$(AR_UPDATE)" -t "$(AR_TBLCONT)" -l $(LIB) -f _foolib.$$$$ -p $(ODBASE) $(RANLIB) ; \
+	  echo $(MAKE_LIB) -a $(ARCH) -$(VERBOSE)c "$(AR_CREATE)" -u "$(AR_UPDATE)" -t "$(AR_TBLCONT)" -l $(LIB) -f _foolib.$$$$ -p $(ODBASE) $(RANLIB) ; \
+	       $(MAKE_LIB) -a $(ARCH) -$(VERBOSE)c "$(AR_CREATE)" -u "$(AR_UPDATE)" -t "$(AR_TBLCONT)" -l $(LIB) -f _foolib.$$$$ -p $(ODBASE) $(RANLIB) ; \
 	  \rm -f _foolib.$$$$ ; \
 	fi
 	@$(TIMESTAMPER) "End" "LIB" "`basename $@`"
@@ -656,12 +757,14 @@ _odbec_:$(TIMESTAMP_EXE)  _print_objs
 	done
 	@$(TIMESTAMPER) "End" "_odbec_" ""
 
+#-- Note the "-i" in the $(MAKE) below : we temporarely ignore errors in libodbemos build
+#   (to be removed)
 _odbemos_:$(TIMESTAMP_EXE)  _print_objs
 	@$(TIMESTAMPER) "Start" "_odbemos_" ""
 	dirs=`$(ROOTDIR)/make_depend $(NODB) -a none -g -l odbemos 2>/dev/null || :`; \
 	for d in $$dirs; do \
 	  set -e; \cd $(ROOTDIR)/odb/$$d; \
-	  $(MAKE) ROOTDIR=$(ROOTDIR) TASK=odbemos $(OPTS) $(SHLIB) $(PARALLEL_GMAKE); \
+	  $(MAKE) ROOTDIR=$(ROOTDIR) TASK=odbemos $(OPTS) -i $(SHLIB) $(PARALLEL_GMAKE); \
 	done
 	@$(TIMESTAMPER) "End" "_odbemos_" ""
 
@@ -673,7 +776,7 @@ _odbsqlcompiler_:$(TIMESTAMP_EXE)  _print_objs
 	  $(MAKE) ROOTDIR=$(ROOTDIR) TASK=odbsqlcompiler \
 		FE_AR="$(FE_AR)" FE_RANLIB="$(FE_RANLIB)" \
 		FE_YACC="$(FE_YACC)" FE_LEX="$(FE_LEX)" \
-		FE_CC="$(FE_CC)" FE_CCFLAGS="$(FE_CCFLAGS)" \
+		FE_CC="$(FE_CC)" FE_CCINC="$(FE_CCINC)" FE_CCFLAGS="$(FE_CCFLAGS)" FE_CCEXTRA="$(FE_CCEXTRA)" \
 		FE_LDCC="$(FE_LDCC)" FE_LDCCFLAGS="$(FE_LDCCFLAGS)" \
 		FE_YACCLEX_LIBS="$(FE_YACCLEX_LIBS)" FE_SYSLIB="$(FE_SYSLIB)" \
 		$(OPTS) $(SHLIB) $(PARALLEL_GMAKE); \
@@ -686,46 +789,64 @@ $(ODBSQL):$(TIMESTAMP_EXE)  _print_objs
 	  $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=odbsqlcompiler \
 		FE_YACC="$(FE_YACC)" FE_LEX="$(FE_LEX)" \
 		FE_AR="$(FE_AR)" FE_RANLIB="$(FE_RANLIB)" \
-		FE_CC="$(FE_CC)" FE_CCFLAGS="$(FE_CCFLAGS)" \
+		FE_CC="$(FE_CC)" FE_CCINC="$(FE_CCINC)" FE_CCFLAGS="$(FE_CCFLAGS)" FE_CCEXTRA="$(FE_CCEXTRA)" \
 		FE_LDCC="$(FE_LDCC)" FE_LDCCFLAGS="$(FE_LDCCFLAGS)" \
 		FE_YACCLEX_LIBS="$(FE_YACCLEX_LIBS)" FE_SYSLIB="$(FE_SYSLIB)"
 	@if [[ ! -f $(ODBSQL) ]] || [[ $(LIBODBSQLCOMPILER) -nt $(ODBSQL) ]] ; then \
 	  [[ "$(SHLIB_CMD)" = none ]] || touch $(LIBODBSQLCOMPILER); \
 	  echo "$(FE_AR_EXTRACT) $(LIBODBSQLCOMPILER) odb98.o"; \
 	        $(FE_AR_EXTRACT) $(LIBODBSQLCOMPILER) odb98.o ; \
+	  ls -ltr $(LIBODBSQLCOMPILER) $(ODBSQL) 2>/dev/null || : ; \
+	  sleep 2; \
 	  echo   "$(FE_LDCC) -L$(ROOTDIR) $(FE_LDCCFLAGS) odb98.o $(ODBSQLCOMPILER_LIB) $(FE_YACCLEX_LIBS) $(FE_SYSLIB) -o $(ODBSQL)"; \
 	  set -e; $(FE_LDCC) -L$(ROOTDIR) $(FE_LDCCFLAGS) odb98.o $(ODBSQLCOMPILER_LIB) $(FE_YACCLEX_LIBS) $(FE_SYSLIB) -o $(ODBSQL) ; \
 	  \rm -f odb98.o ; \
+	  ls -ltr $(LIBODBSQLCOMPILER) $(ODBSQL) 2>/dev/null || : ; \
+          sleep 2; touch $(ODBSQL) || : ; \
 	fi
 	@$(TIMESTAMPER) "End" "ODBSQL" "`basename $@`"
 
 _odbsqlbecompiler_ :$(TIMESTAMP_EXE)  _print_objs
 	@$(TIMESTAMPER) "Start" "_odbsqlbecompiler_" ""
-	@set -e; \
-	if [[ $(BACKENDTOO) = yes ]] ; then \
-	  dirs=`$(ROOTDIR)/make_depend $(NODB) -a none -g -l odbsqlbecompiler 2>/dev/null || :`; \
+	if [[ -d $(ROOTDIR)/odb/backend_compiler ]] ; then \
+	  set -e; \
+	  dirs=`$(ROOTDIR)/make_depend $(NODB) -a none -g -l odbsqlbecompiler -b $(BACKENDTOO) 2>/dev/null || :`; \
 	  for d in $$dirs; do \
 	    \cd $(ROOTDIR)/odb/$$d; \
-	    $(MAKE) ROOTDIR=$(ROOTDIR) TASK=odbsqlbecompiler $(OPTS) $(SHLIB) $(PARALLEL_GMAKE); \
+	    $(MAKE) ROOTDIR=$(ROOTDIR) TASK=odbsqlbecompiler \
+		FE_YACC="$(YACC)" FE_LEX="$(LEX)" \
+		FE_AR="$(AR)" FE_RANLIB="$(RANLIB)" \
+		FE_CC="$(CC)" FE_CCINC="$(CCINC)" FE_CCFLAGS="$(CCFLAGS)"  FE_CCEXTRA="$(CCEXTRA)" \
+		FE_LDCC="$(LDCC)" FE_LDCCFLAGS="$(LDCCFLAGS)" \
+		FE_YACCLEX_LIBS="$(YACCLEX_LIBS)" FE_SYSLIB="$(SYSLIB)" \
+		$(OPTS) $(SHLIB) $(PARALLEL_GMAKE); \
 	  done \
 	fi
 	@$(TIMESTAMPER) "End" "_odbsqlbecompiler_" ""
 
 $(ODBSQLBE):$(TIMESTAMP_EXE)  _print_objs
 	@$(TIMESTAMPER) "Start" "ODBSQLBE" "`basename $@`"
-	@set -e; \
-	 if [[ $(BACKENDTOO) = yes ]] ; then \
-	  \cd $(ROOTDIR)/odb; \
-	  $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=odbsqlbecompiler ODBSQL=$(ODBSQLBE) ; \
+	if [[ -d $(ROOTDIR)/odb/backend_compiler ]] ; then \
+	  set -e; \cd $(ROOTDIR)/odb; \
+	  $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=odbsqlbecompiler ODBSQL=$(ODBSQLBE) \
+		FE_YACC="$(YACC)" FE_LEX="$(LEX)" \
+		FE_AR="$(AR)" FE_RANLIB="$(RANLIB)" \
+		FE_CC="$(CC)" FE_CCINC="$(CCINC)" FE_CCFLAGS="$(CCFLAGS)" FE_CCEXTRA="$(CCEXTRA)" \
+		FE_LDCC="$(LDCC)" FE_LDCCFLAGS="$(LDCCFLAGS)" \
+		FE_YACCLEX_LIBS="$(YACCLEX_LIBS)" FE_SYSLIB="$(SYSLIB)" ; \
 	  if [[ ! -f $(ODBSQLBE) ]] || [[ $(LIBODBSQLBECOMPILER) -nt $(ODBSQLBE) ]] ; then \
 	     [[ "$(SHLIB_CMD)" = none ]] || touch $(LIBODBSQLBECOMPILER); \
 	    echo "$(AR_EXTRACT) $(LIBODBSQLBECOMPILER) odb98.o"; \
 	          $(AR_EXTRACT) $(LIBODBSQLBECOMPILER) odb98.o ; \
+	    ls -ltr $(LIBODBSQLBECOMPILER) $(ODBSQLBE) 2>/dev/null || : ; \
+	    sleep 2; \
 	    echo "$(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) odb98.o $(ODBSQLBECOMPILER_LIB) $(YACCLEX_LIBS) $(SYSLIB) -o $(ODBSQLBE)"; \
 	          $(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) odb98.o $(ODBSQLBECOMPILER_LIB) $(YACCLEX_LIBS) $(SYSLIB) -o $(ODBSQLBE); \
 	    \rm -f odb98.o ; \
+	    ls -ltr $(LIBODBSQLBECOMPILER) $(ODBSQLBE) 2>/dev/null || : ; \
+	    sleep 2; touch $(ODBSQLBE) || : ; \
 	  fi \
-	 fi
+	fi
 	@$(TIMESTAMPER) "End" "ODBSQLBE" "`basename $@`"
 
 _odb_ :$(TIMESTAMP_EXE)  _print_objs
@@ -773,19 +894,30 @@ _obstat_: $(TIMESTAMP_EXE) 	_print_objs
 	done
 	@$(TIMESTAMPER) "End" "_obstat_" ""
 
+_ssa_:	$(TIMESTAMP_EXE) 	_print_objs
+	@$(TIMESTAMPER) "Start" "_ssa_" ""
+	dirs=`$(ROOTDIR)/make_depend $(NODB) -a none -g -l ssa 2>/dev/null || :`; \
+	for d in $$dirs; do \
+	  set -e; \cd $(ROOTDIR)/ssa/$$d; \
+	  $(MAKE) ROOTDIR=$(ROOTDIR) TASK=ssa $(OPTS) $(SHLIB) $(PARALLEL_GMAKE); \
+	done
+	@$(TIMESTAMPER) "End" "_ssa_" ""
+
 _$(ODBASE)_: $(TIMESTAMP_EXE) 	_print_objs
 	@$(TIMESTAMPER) "Start" "ODBASE" "`basename $@`"
 	dirs=`$(ROOTDIR)/make_depend -a none -g -d $(ODBASE) 2>/dev/null || :`; \
 	for d in $$dirs; do \
 	  set -e; \cd $(ROOTDIR)/odb/$$d; \
 	  $(MAKE) ROOTDIR=$(ROOTDIR) TASK=$(ODBASE) ODBASE=$(ODBASE) $(OPTS) $(SHLIB) $(PARALLEL_GMAKE); \
-	  $(CREATE_STATIC_STUBB) $(ODBASE) *.sql; \
+	  if [[ ! -f $(ODBASE)_Sstatic.c ]] ; then \
+	    $(CREATE_STATIC_STUBB) -c $(ODBASE) *.sql ; \
+	  fi; \
 	  if [[ ! -f $(ODBASE)_Sstatic.o ]] || \
 	     [[ $(ODBASE)_Sstatic.c -nt $(ODBASE)_Sstatic.o ]] ; then \
 	    $(CC) -c $(CCINC) $(CCFLAGS) $(ODBASE)_Sstatic.c ; \
 	  fi; \
 	  if [[ -f $(ODBASE).o ]] ; then \
-	    $(MAKE_LIB) -$(VERBOSE)c "$(AR_CREATE)" -u "$(AR_UPDATE)" -t "$(AR_TBLCONT)" -l $(LIB) $(RANLIB) \
+	    $(MAKE_LIB) -a $(ARCH) -$(VERBOSE)c "$(AR_CREATE)" -u "$(AR_UPDATE)" -t "$(AR_TBLCONT)" -l $(LIB) $(RANLIB) \
 		$(ODBASE).o $(ODBASE)_Sstatic.o $(ODBASE)_T_*.o  ; \
 	  fi; \
 	  $(MAKE_SHLIB) -i "$(SHLIB_LIST)" -c "$(SHLIB_CMD)" -s $(SHLIB_SFX) -l $(LIB) $(RANLIB) ; \
@@ -812,7 +944,7 @@ fclibs: $(TIMESTAMP_EXE)
 depend: $(TIMESTAMP_EXE) 
 	@$(TIMESTAMPER) "Start" "depend" ""
 	chmod u+rx ./make_depend
-	./make_depend $(NODB) -r `pwd` -a $(ARCH) $(MODUPCASE) -m $(MOD_EXT) $(OPTS)
+	./make_depend $(NODB) -r `pwd` -a $(ARCH) $(MODUPCASE) -m $(MOD_EXT) -b $(BACKENDTOO) $(OPTS)
 	@$(TIMESTAMPER) "End" "depend" ""
 
 libs: $(TIMESTAMP_EXE) 
@@ -820,14 +952,20 @@ libs: $(TIMESTAMP_EXE)
 	set -e; \cd $(ROOTDIR)/odb; \
 	$(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=odbsqlcompiler \
 		FE_YACC="$(FE_YACC)" FE_LEX="$(FE_LEX)" \
-		FE_CC="$(FE_CC)" FE_CCFLAGS="$(FE_CCFLAGS)" \
 		FE_AR="$(FE_AR)" FE_RANLIB="$(FE_RANLIB)" \
+		FE_CC="$(FE_CC)" FE_CCINC="$(FE_CCINC)" FE_CCFLAGS="$(FE_CCFLAGS)" FE_CCEXTRA="$(FE_CCEXTRA)" \
 		FE_LDCC="$(FE_LDCC)" FE_LDCCFLAGS="$(FE_LDCCFLAGS)" \
 		FE_YACCLEX_LIBS="$(FE_YACCLEX_LIBS)" FE_SYSLIB="$(FE_SYSLIB)" \
 		$(ODBSQL)
-	if [[ $(BACKENDTOO) = yes ]] ; then \
+	if [[ -d $(ROOTDIR)/odb/backend_compiler ]] ; then \
 	  set -e; \cd $(ROOTDIR)/odb; \
-	  $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=odbsqlbecompiler ; \
+	  $(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=odbsqlbecompiler \
+		FE_YACC="$(YACC)" FE_LEX="$(LEX)" \
+		FE_AR="$(AR)" FE_RANLIB="$(RANLIB)" \
+		FE_CC="$(CC)" FE_CCINC="$(CCINC)" FE_CCFLAGS="$(CCFLAGS)" FE_CCEXTRA="$(CCEXTRA)" \
+		FE_LDCC="$(LDCC)" FE_LDCCFLAGS="$(LDCCFLAGS)" \
+		FE_YACCLEX_LIBS="$(YACCLEX_LIBS)" FE_SYSLIB="$(SYSLIB)" \
+		$(ODBSQLBE); \
 	else \
 	  set -e; \cd $(ROOTDIR); \
 	  \rm -f $(ODBSQLBE) $(LIBODBSQLBECOMPILER) ; \
@@ -853,6 +991,8 @@ libs: $(TIMESTAMP_EXE)
 	done
 	set -e; \cd $(ROOTDIR)/obstat; \
 	$(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=obstat
+	set -e; \cd $(ROOTDIR)/ssa; \
+	$(MAKE) ROOTDIR=$(ROOTDIR) ARCH=$(ARCH) TASK=ssa
 	tlist="$(KNOWN_DBS)"; \
 	for t in $$tlist; do \
 	  echo "Processing database $$t"; \
@@ -935,6 +1075,8 @@ install: $(TIMESTAMP_EXE)
 	  -r $(ROOTDIR) \
 	  -s "$(INSTALL_SCRIPTS)" \
 	  -e "$(INSTALL_EXES)" \
+	  -b $(BACKENDTOO) \
+	  -x "$(EXCLUDE_FROM_BACKEND)" \
 	  -l "$(INSTALL_LIBS)" \
 	  -S "$(SHLIB_SFX)" \
 	  -i "ODB_FCLIBS" \
@@ -960,6 +1102,8 @@ install: $(TIMESTAMP_EXE)
 	  -c "odb/scripts/bufrodbcodes.cfg" \
 	  -c "odb/scripts/stat.ref" \
 	  -c "odb/scripts/airs_channels" \
+	  -c "odb/scripts/*.pro" \
+	  -D "odb/scripts/DUMMY.*" \
 	  -g
 	@$(TIMESTAMPER) "End" "install" ""
 
@@ -1015,13 +1159,13 @@ test:
 .y.o: $(TIMESTAMP_EXE) 
 	@$(TIMESTAMPER) "Start" ".y.o" "$*"
 	@set -e; \
-	if [[ -f yacc.y && ! -L yacc.y ]] ; then \
+	if [[ -f yacc.y ]] ; then \
 	  echo "$(FE_YACC) $<" ; \
 	        $(FE_YACC) $<  ; \
 	  echo "mv y.tab.c $*.c" ; \
 	       \mv y.tab.c $*.c  ; \
-	  echo "$(FE_CC) -c $(CCINC) $(FE_CCFLAGS) $*.c" ; \
-	        $(FE_CC) -c $(CCINC) $(FE_CCFLAGS) $*.c  ; \
+	  echo "$(FE_CC) -c $(FE_CCINC) $(FE_CCFLAGS) $(FE_CCEXTRA) $*.c" ; \
+	        $(FE_CC) -c $(FE_CCINC) $(FE_CCFLAGS) $(FE_CCEXTRA) $*.c  ; \
 	else \
 	  echo "$(YACC) $<" ; \
 	        $(YACC) $<  ; \
@@ -1035,13 +1179,13 @@ test:
 .l.o: $(TIMESTAMP_EXE) 
 	@$(TIMESTAMPER) "Start" ".l.o" "$*"
 	@set -e; \
-	if [[ -f yacc.y && ! -L yacc.y ]] ; then \
+	if [[ -f yacc.y ]] ; then \
 	  echo "$(FE_LEX) $<" ; \
 	        $(FE_LEX) $<  ; \
 	  echo "mv lex.yy.c $*.c" ; \
 	       \mv lex.yy.c $*.c  ; \
-	  echo "$(FE_CC) -c $(CCINC) $(FE_CCFLAGS) $*.c" ; \
-	        $(FE_CC) -c $(CCINC) $(FE_CCFLAGS) $*.c  ; \
+	  echo "$(FE_CC) -c $(FE_CCINC) $(FE_CCFLAGS) $(FE_CCEXTRA) $*.c" ; \
+	        $(FE_CC) -c $(FE_CCINC) $(FE_CCFLAGS) $(FE_CCEXTRA) $*.c  ; \
 	else \
 	  echo "$(LEX) $<" ; \
 	        $(LEX) $<  ; \
@@ -1065,9 +1209,9 @@ test:
 .c.o: $(TIMESTAMP_EXE) 
 	@$(TIMESTAMPER) "Start" ".c.o" "$*"
 	@set -e; \
-	if [[ -f yacc.y && ! -L yacc.y ]] ; then \
-	  echo "$(FE_CC) -c $(CCINC) $(FE_CCFLAGS) $<" ;\
-	        $(FE_CC) -c $(CCINC) $(FE_CCFLAGS) $<  ;\
+	if [[ -f yacc.y ]] ; then \
+	  echo "$(FE_CC) -c $(FE_CCINC) $(FE_CCFLAGS) $(FE_CCEXTRA) $<" ;\
+	        $(FE_CC) -c $(FE_CCINC) $(FE_CCFLAGS) $(FE_CCEXTRA) $<  ;\
 	else \
 	  echo "$(CC) -c $(CCINC) $(CCFLAGS) $<" ;\
 	        $(CC) -c $(CCINC) $(CCFLAGS) $<  ;\
@@ -1098,14 +1242,25 @@ test:
 	$(FC) -c $(FCINC) $(FCFLAGS) $(FCFIXEDFMT) $<
 	@$(TIMESTAMPER) "End" ".F.o" "$*"
 
-#-- Prints ODB-version (as in odb/lib/version.c)
-$(EXEDIR)/odb_version $(EXEDIR)/odbversion:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
-	@$(TIMESTAMPER) "Start" "odbversion" ""
+#-- Prints ODB-version (as in odb/lib/version.c) 
+#   -- obsolete ; creating instead odb_version/odbversion script via get_cycle (see the next dependency)
+$(EXEDIR)/odb_version.x $(EXEDIR)/odbversion.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
+	@$(TIMESTAMPER) "Start" "odbversion.x" ""
 	$(AR_EXTRACT) $(LIBODBMAIN) odb_version.o $(XLDUM)
 	$(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) odb_version.o $(XLDUM) $(CSTD_LIB) $(LDCCLIBS) $(ODBDUMMY_LIB) \
-		$(SYSLIB) -o $(EXEDIR)/odb_version$(DX)
-	\cd $(EXEDIR); \ln -f -s odb_version$(DX) odbversion
+		$(SYSLIB) -o $(EXEDIR)/odb_version.x
+	@\rm -f $(EXEDIR)/odbversion.x
+	\cd $(EXEDIR); \ln -f -s odb_version.x odbversion.x
 	@\rm -f odb_version.o $(XLDUM)
+	@$(TIMESTAMPER) "End" "odbversion.x" ""
+
+#-- New stuff that supercedes the use of odb/tools/odb_version.c as an executable
+$(EXEDIR)/odb_version $(EXEDIR)/odbversion: $(TIMESTAMP_EXE) $(LIBODB)
+	@$(TIMESTAMPER) "Start" "odbversion" ""
+	$(ROOTDIR)/get_cycle -s $(ROOTDIR)/odb/lib/version.c > $(EXEDIR)/odb_version
+	chmod u=rwx,go=rx $(EXEDIR)/odb_version
+	@\rm -f $(EXEDIR)/odbversion
+	\cd $(EXEDIR); \ln -f -s odb_version odbversion
 	@$(TIMESTAMPER) "End" "odbversion" ""
 
 #-- Translates I/O-method#4 database files back to I/O-method#1 format (and vice versa)
@@ -1200,7 +1355,37 @@ $(EXEDIR)/dcagen.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
 	@\rm -f dcagen.o $(XLDUM)
 	@$(TIMESTAMPER) "End" "dcagen.x" ""
 
-#-- ODB-cksum : should produce the same results as Unix cksum
+#-- Standalone program to create GIS (regional) database out of ASCII shape files (like world.txt)
+$(EXEDIR)/world2odb.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
+	@$(TIMESTAMPER) "Start" "world2odb.x" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) world2odb.o $(XLDUM)
+	-$(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) world2odb.o $(XLDUM) $(CSTD_LIB) $(LDCCLIBS) $(ODBDUMMY_LIB) $(SYSLIB) -o $@
+	@\rm -f world2odb.o $(XLDUM)
+	@$(TIMESTAMPER) "End" "world2odb.x" ""
+
+#-- ODB-calculator or Unix-command Schnautzer -- possibly under curses-screen
+$(EXEDIR)/odbcalc.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(LIBEC)
+	@$(TIMESTAMPER) "Start" "odbcalc.x" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) Fodbcalc.o
+	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Fodbcalc.o \
+	  $(ODB_LIB) $(IFSAUX_LIB) $(ODB_LIB) $(LDFCLIBS) $(IFSAUX_LIB) \
+	  $(LIBEC) $(LIBCURSES) $(MPILIB_SERIAL) \
+	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
+	@\rm -f Fodbcalc.o
+	@$(TIMESTAMPER) "End" "odbcalc.x" ""
+
+#-- Generic ODB/SQL interpreter & data accesser w/o need to create and/or link C-code of a specific database
+$(EXEDIR)/odbsql.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(LIBEC)
+	@$(TIMESTAMPER) "Start" "odbsql.x" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) Fodbsql.o
+	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Fodbsql.o \
+	  $(ODB_LIB) $(IFSAUX_LIB) $(ODB_LIB) $(LDFCLIBS) $(IFSAUX_LIB) \
+	  $(LIBEC) $(LIBCURSES) $(MPILIB_SERIAL) \
+	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
+	@\rm -f Fodbsql.o
+	@$(TIMESTAMPER) "End" "odbsql.x" ""
+
+#-- odbcksum : should produce the same results as Unix cksum
 #   Has got I/O read-error handling and tests ifsaux/support/crc.c
 $(EXEDIR)/odbcksum:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
 	@$(TIMESTAMPER) "Start" "odbcksum" ""
@@ -1209,6 +1394,15 @@ $(EXEDIR)/odbcksum:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
 		$(SYSLIB) -o $(EXEDIR)/odbcksum$(DX)
 	@\rm -f odbcksum.o $(XLDUM)
 	@$(TIMESTAMPER) "End" "odbcksum" ""
+
+#-- odbmd5sum : With option -l should produce the same results as Unix md5sum
+$(EXEDIR)/odbmd5sum:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
+	@$(TIMESTAMPER) "Start" "odbmd5sum" ""
+	$(AR_EXTRACT) $(LIBODBMAIN) odbmd5sum.o $(XLDUM)
+	$(LDCC) -L$(ROOTDIR) $(LDCCFLAGS) odbmd5sum.o $(XLDUM) $(CSTD_LIB) $(LDCCLIBS) $(ODBDUMMY_LIB) \
+		$(SYSLIB) -o $(EXEDIR)/odbmd5sum$(DX)
+	@\rm -f odbmd5sum.o $(XLDUM)
+	@$(TIMESTAMPER) "End" "odbmd5sum" ""
 
 #-- Various ODB tools bundled into a single executable
 #   to_odb: Create ODB/ECMA or CCMA from ECMA or CCMA-files (obsolescent => removed)
@@ -1219,7 +1413,7 @@ $(EXEDIR)/odbcksum:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDUMMY)
 #            matchup-mode, where CCMA database updates are passed back to ECMA
 
 $(EXEDIR)/shuffle.x.gz: \
- $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBCCMA) $(LIBECMA) $(LIBECMASCR)
+ $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBCCMA) $(LIBECMA) $(LIBECMASCR) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "shuffle.x.gz" ""
 	$(CREATE_ODBGLUE) CCMA ECMA ECMASCR
 	$(AR_EXTRACT) $(LIBODBMAIN) Odbtools.o 
@@ -1268,7 +1462,7 @@ $(EXEDIR)/split_timeslot_bufr_data.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) 
 	@$(TIMESTAMPER) "End" "split_timeslot_bufr_data.x" ""
 
 #-- Translate new FEEDBACK-BUFR format into old, MARS-compatible format
-$(EXEDIR)/fbnew2old.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY)
+$(EXEDIR)/fbnew2old.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "fbnew2old.x" ""
 	$(AR_EXTRACT) $(LIBODBMAIN) Fbnew2old.o
 	$(LDFC) -L$(ROOTDIR) $(LDFCFLAGS) Fbnew2old.o \
@@ -1283,7 +1477,7 @@ $(EXEDIR)/buta.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBEMOS) $(LIBMPI_
 	@$(TIMESTAMPER) "Start" "buta.x" ""
 	$(AR_EXTRACT) $(LIBODBMAIN) Buta.o
 	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Buta.o \
-	  $(STD_LIB) $(EMOS_LIB) $(IFSAUX_LIB) $(MPI_SERIAL_LIB) \
+	  $(STD_LIB) $(EMOS_LIB) $(IFSAUX_LIB) $(MPILIB_SERIAL) \
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
 	@\rm -f Buta.o
 	@$(TIMESTAMPER) "End" "buta.x" ""
@@ -1306,14 +1500,14 @@ $(EXEDIR)/bufr_split.x \
 	@$(TIMESTAMPER) "Start" "BUFR tools" "`basename $@`"
 	$(AR_EXTRACT) $(LIBODBMAIN) `basename $@ .x`.o
 	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) `basename $@ .x`.o \
-	  $(STD_LIB) $(EMOS_LIB) $(IFSAUX_LIB) $(MPI_SERIAL_LIB) \
+	  $(STD_LIB) $(EMOS_LIB) $(IFSAUX_LIB) $(MPILIB_SERIAL) \
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
 	@\rm -f `basename $@ .x`.o
 	@$(TIMESTAMPER) "End" "BUFR tools" "`basename $@`"
 
 #-- Input-BUFR to ODB/ECMA conversion
 $(EXEDIR)/bufr2odb.x.gz:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) \
-$(LIBECMA) $(LIBECMASCR)
+$(LIBECMA) $(LIBECMASCR) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "bufr2odb.x.gz" ""
 	$(CREATE_ODBGLUE) ECMA ECMASCR
 	$(AR_EXTRACT) $(LIBODBMAIN) Bufr2odb.o
@@ -1327,7 +1521,7 @@ $(LIBECMA) $(LIBECMASCR)
 
 #-- ODB/ECMA to FEEDBACK-BUFR -conversion
 $(EXEDIR)/odb2bufr.x.gz:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) \
-$(LIBECMA) $(LIBECMASCR)
+$(LIBECMA) $(LIBECMASCR) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "odb2bufr.x.gz" ""
 	$(CREATE_ODBGLUE) ECMA ECMASCR
 	$(AR_EXTRACT) $(LIBODBMAIN) Odb2bufr.o
@@ -1374,7 +1568,7 @@ $(EXEDIR)/mpi_scheduler.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBCSTD) $(LIBODBDU
 	@$(TIMESTAMPER) "End" "mpi_scheduler.x" ""
 
 #-- ERA40: Duplicate checking
-$(EXEDIR)/Fetchdupl.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(LIBPREODB)
+$(EXEDIR)/Fetchdupl.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $(LIBPREODB) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "Fetchdupl.x" ""
 	$(CREATE_ODBGLUE) PREODB
 	$(AR_EXTRACT) $(LIBODBMAIN) Fetchdupl.o
@@ -1386,7 +1580,7 @@ $(EXEDIR)/Fetchdupl.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) 
 	@$(TIMESTAMPER) "End" "Fetchdupl.x" ""
 
 #-- ERA40: BUFR-messages to be excluded
-$(EXEDIR)/Excludebufr.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY)
+$(EXEDIR)/Excludebufr.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "Excludebuft.x" ""
 	$(AR_EXTRACT) $(LIBODBMAIN) Excludebufr.o
 	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Excludebufr.o \
@@ -1397,7 +1591,7 @@ $(EXEDIR)/Excludebufr.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD)
 	@$(TIMESTAMPER) "End" "Excludebuft.x" ""
 
 #-- ERA40: Data sources from BUFR-messages
-$(EXEDIR)/Sourcelist.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY)
+$(EXEDIR)/Sourcelist.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBODBPORT) $(LIBSTD) $(LIBODBDUMMY) $(LIBIFS)
 	@$(TIMESTAMPER) "Start" "Sourcelist.x" ""
 	$(AR_EXTRACT) $(LIBODBMAIN) Sourcelist.o
 	$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) Sourcelist.o \
@@ -1432,7 +1626,7 @@ $(EXEDIR)/hex2bufr.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY) $
 $(EXEDIR)/plotobs.x:  $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSTD) $(LIBODBDUMMY)
 	@$(TIMESTAMPER) "Start" "plotobs.x" ""
 	$(AR_EXTRACT) $(LIBODBMAIN) Plotobs.o
-	-$(LDMAG) -L$(ROOTDIR) $(LDFCFLAGS) Plotobs.o $(MAGLIB) $(IFSAUX_LIB) \
+	-$(LDMAG) -L$(ROOTDIR) $(LDFCFLAGS) Plotobs.o $(ODB_LIB) $(CLIB) $(MAGLIB) \
 	  $(IFSAUX_LIB) $(MPILIB_SERIAL) $(SYSLIB) -o $@
 	@\rm -f Plotobs.o
 	@$(TIMESTAMPER) "End" "plotobs.x" ""
@@ -1492,6 +1686,18 @@ $(EXEDIR)/obstat_calc.x $(EXEDIR)/obstat_merge.x $(EXEDIR)/obstat_plot.x: \
 	  $(ODBDUMMY_LIB) $(SYSLIB) -o $(EXEDIR)/obstat_plot.x
 	@\rm -f obstat.o $(ODBGLUE_ALL)
 	@$(TIMESTAMPER) "End" "obstat_calc.x" ""
+
+#-- SSA test executable to check that linkages are ok (do NOT abort if linking fails i.e. these are NOT show-stoppers)
+$(EXEDIR)/ssa.x: $(TIMESTAMP_EXE) $(LIBODBMAIN) $(LIBSSA) $(LIBSTD) $(LIBODBDUMMY) $(LIBECMA) $(LIBIFS) $(LIBODBPORT)
+	@$(TIMESTAMPER) "Start" "ssa.x" ""
+	$(CREATE_ODBGLUE) ECMA
+	$(AR_EXTRACT) $(LIBODBMAIN) ssa.o
+	-$(LDFC_SERIAL) -L$(ROOTDIR) $(LDFCFLAGS) ssa.o \
+	  $(SSA_LIB) $(ODBPORT_LIB) $(ODB_LIB) $(IFS_LIB) \
+	  $(IFSAUX_LIB) $(ODB_LIB) $(LDFCLIBS) $(IFSAUX_LIB) $(MPILIB_SERIAL) \
+	  $(ODBDUMMY_LIB) $(SYSLIB) -o $@
+	@\rm -f ssa.o $(ODBGLUE_ALL)
+	@$(TIMESTAMPER) "End" "ssa.x" ""
 
 #-- Create ODB client library from a subset of objects in libodb.a
 $(LIBODBCLIENT):  $(TIMESTAMP_EXE) $(LIBODB)

@@ -1,0 +1,503 @@
+---------------------
+Output to stdout was:
+---------------------
+ --------------------------
+ testing: Spec_Grid_TF_type
+ Spec_Grid_TF%Spec_Grid_F( : ) > size = 937 [printing first and last one]
+ REALACC(12)
+ Spec_Grid_TF%Spec_Grid_F(  1) =   1.7000000000000000E+038
+ Spec_Grid_TF%Spec_Grid_F(937) =   1.7000000000000000E+038
+ ENDREALACC
+ GetByteSize_Spec_Grid_TF(Spec_Grid_TF) =          7496
+ ---------------------------
+ testing: Spec_Grid_PTF_type
+ Spec_Grid_PTF%Spec_Grid_TF( : ) > size = 161 [printing first and last one]
+ Spec_Grid_PTF%Spec_Grid_TF(  1)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ Spec_Grid_PTF%Spec_Grid_TF(  1)%Spec_Grid_F(  1) =   1.7000000000000000E+038
+ Spec_Grid_PTF%Spec_Grid_TF(  1)%Spec_Grid_F(937) =   1.7000000000000000E+038
+ ENDREALACC
+ Spec_Grid_PTF%Spec_Grid_TF(161)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ Spec_Grid_PTF%Spec_Grid_TF(161)%Spec_Grid_F(  1) =   1.7000000000000000E+038
+ Spec_Grid_PTF%Spec_Grid_TF(161)%Spec_Grid_F(937) =   1.7000000000000000E+038
+ ENDREALACC
+ GetByteSize_Spec_Grid_PTF(Spec_Grid_PTF) =       1206856
+ --------------------------
+ testing: Fcalib_TR_type
+ Fcalib_TR%Fcalib_R( : ) > size = 101 [printing first and last one]
+ REALACC(12)
+ Fcalib_TR%Fcalib_R(  1) =   1.7000000000000000E+038
+ Fcalib_TR%Fcalib_R(101) =   1.7000000000000000E+038
+ ENDREALACC
+ Fcalib_TR%Fcalib_R_error( : ) > size = 101 [printing first and last one]
+ REALACC(12)
+ Fcalib_TR%Fcalib_R_error(  1) =   1.7000000000000000E+038
+ Fcalib_TR%Fcalib_R_error(101) =   1.7000000000000000E+038
+ ENDREALACC
+ GetByteSize_Fcalib_TR(Fcalib_TR) =          1616
+ --------------------------
+ testing: Fcalib_PTR_type
+ Fcalib_PTR%Fcalib_TR( : ) > size = 161 [printing first and last one]
+ Fcalib_PTR%Fcalib_TR(  1)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ Fcalib_PTR%Fcalib_TR(  1)%Fcalib_R(  1) =   1.7000000000000000E+038
+ Fcalib_PTR%Fcalib_TR(  1)%Fcalib_R(101) =   1.7000000000000000E+038
+ ENDREALACC
+ Fcalib_PTR%Fcalib_TR(  1)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ Fcalib_PTR%Fcalib_TR(  1)%Fcalib_R_error(  1) =   1.7000000000000000E+038
+ Fcalib_PTR%Fcalib_TR(  1)%Fcalib_R_error(101) =   1.7000000000000000E+038
+ ENDREALACC
+ Fcalib_PTR%Fcalib_TR(161)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ Fcalib_PTR%Fcalib_TR(161)%Fcalib_R(  1) =   1.7000000000000000E+038
+ Fcalib_PTR%Fcalib_TR(161)%Fcalib_R(101) =   1.7000000000000000E+038
+ ENDREALACC
+ Fcalib_PTR%Fcalib_TR(161)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ Fcalib_PTR%Fcalib_TR(161)%Fcalib_R_error(  1) =   1.7000000000000000E+038
+ Fcalib_PTR%Fcalib_TR(161)%Fcalib_R_error(101) =   1.7000000000000000E+038
+ ENDREALACC
+ GetByteSize_Fcalib_PTR(Fcalib_PTR) =        260176
+ --------------------------
+ testing: Nab_TFd_type
+ Nab_TFd%Na_Fd( : ) > size =  61 [printing first and last one]
+ REALACC(12)
+ Nab_TFd%Na_Fd(  1) =               4294967295
+ Nab_TFd%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ Nab_TFd%Nb_Fd( : ) > size =  61 [printing first and last one]
+ REALACC(12)
+ Nab_TFd%Nb_Fd(  1) =               4294967295
+ Nab_TFd%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ GetByteSize_Nab_TFd(Nab_TFd) =           488
+ ---------------------------
+ testing: Nab_PTFd_type
+ Nab_PTFd%Nab_TFd( : ) > size = 161 [printing first and last one]
+ Nab_PTFd%Nab_TFd(  1)%Na_Fd( : ) > size =  61 [printing first and last one]
+ REALACC(12)
+ Nab_PTFd%Nab_TFd(  1)%Na_Fd(  1) =               4294967295
+ Nab_PTFd%Nab_TFd(  1)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ Nab_PTFd%Nab_TFd(  1)%Nb_Fd( : ) > size =  61 [printing first and last one]
+ REALACC(12)
+ Nab_PTFd%Nab_TFd(  1)%Nb_Fd(  1) =               4294967295
+ Nab_PTFd%Nab_TFd(  1)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ Nab_PTFd%Nab_TFd(161)%Na_Fd( : ) > size =  61 [printing first and last one]
+ REALACC(12)
+ Nab_PTFd%Nab_TFd(161)%Na_Fd(  1) =               4294967295
+ Nab_PTFd%Nab_TFd(161)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ Nab_PTFd%Nab_TFd(161)%Nb_Fd( : ) > size =  61 [printing first and last one]
+ REALACC(12)
+ Nab_PTFd%Nab_TFd(161)%Nb_Fd(  1) =               4294967295
+ Nab_PTFd%Nab_TFd(161)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ GetByteSize_Nab_PTFd(Nab_PTFd) =         78568
+ --------------------------
+ testing: RBC_DS_type
+ RBC_DS%P_Grid( : ) > size =  23 [printing first and last one]
+ RBC_DS%P_Grid(  1) = +4294967295 [Pa]
+ RBC_DS%P_Grid( 23) = +4294967295 [Pa]
+ RBC_DS%T_Grid( : ) > size = 161 [printing first and last one]
+ RBC_DS%T_Grid(  1) = +65535 [10-2K]
+ RBC_DS%T_Grid(161) = +65535 [10-2K]
+ RBC_DS%F_Gridtmp( : ) > size = 937 [printing first and last one]
+ RBC_DS%F_Gridtmp(  1) = +09223372036854775807 [Hz]
+ RBC_DS%F_Gridtmp(937) = +09223372036854775807 [Hz]
+ RBC_DS%Spec_Grid_PTF( : ) > size =  23 [printing first and last one]
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF( : ) > size = 161
+  [printing first and last one]
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(  1)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(  1)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(  1)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(161)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(161)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(161)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF( : ) > size = 161
+  [printing first and last one]
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(  1)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(  1)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(  1)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(161)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(161)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(161)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%F_FP( : ) > size = 877 [printing first and last one]
+ RBC_DS%F_FP(  1) = +09223372036854775807 [Hz]
+ RBC_DS%F_FP(877) = +09223372036854775807 [Hz]
+ RBC_DS%TA_FP( : ) > size = 877 [printing first and last one]
+ REALACC(12)
+ RBC_DS%TA_FP(  1) =   1.7000000000000000E+038
+ RBC_DS%TA_FP(877) =   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%TB_FP( : ) > size = 877 [printing first and last one]
+ REALACC(12)
+ RBC_DS%TB_FP(  1) =   1.7000000000000000E+038
+ RBC_DS%TB_FP(877) =   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%fd( : ) > size =  61 [printing first and last one]
+ RBC_DS%fd(  1) = +09223372036854775807 [Hz]
+ RBC_DS%fd( 61) = +09223372036854775807 [Hz]
+ RBC_DS%RR( : ) > size = 101 [printing first and last one]
+ REALACC(12)
+ RBC_DS%RR(  1) =   1.7000000000000000E+038
+ RBC_DS%RR(101) =   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR( : ) > size =  23 [printing first and last one]
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR( : ) > size = 161
+  [printing first and last one]
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR( : ) > size = 161
+  [printing first and last one]
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC_DS%Nab_PTFd( : ) > size =  23 [printing first and last one]
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd( : ) > size = 161 [printing first and last one]
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Na_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Nb_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Na_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Nb_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd( : ) > size = 161 [printing first and last one]
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Na_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Nb_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Na_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Nb_Fd(  1) =               4294967295
+ RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC_DS%Fint_R( : ) > size = 101 [printing first and last one]
+ RBC_DS%Fint_R(  1) = +09223372036854775807 [Hz]
+ RBC_DS%Fint_R(101) = +09223372036854775807 [Hz]
+ GetByteSize_RBC_DS(RBC_DS) =      35579862
+ testing: RBC_DataStructure
+ structure is initialised
+ RBC%FH [seems not associated]
+ RBC%MPH [seems not associated]
+ RBC%SPH [seems not associated]
+ RBC%RBC_DS%P_Grid( : ) > size =  23 [printing first and last one]
+ RBC%RBC_DS%P_Grid(  1) = +4294967295 [Pa]
+ RBC%RBC_DS%P_Grid( 23) = +4294967295 [Pa]
+ RBC%RBC_DS%T_Grid( : ) > size = 161 [printing first and last one]
+ RBC%RBC_DS%T_Grid(  1) = +65535 [10-2K]
+ RBC%RBC_DS%T_Grid(161) = +65535 [10-2K]
+ RBC%RBC_DS%F_Gridtmp( : ) > size = 937 [printing first and last one]
+ RBC%RBC_DS%F_Gridtmp(  1) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%F_Gridtmp(937) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%Spec_Grid_PTF( : ) > size =  23 [printing first and last one]
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF( : ) > size = 161
+  [printing first and last one]
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(  1)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(  1)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(  1)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(161)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(161)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Spec_Grid_PTF(  1)%Spec_Grid_TF(161)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF( : ) > size = 161
+  [printing first and last one]
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(  1)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(  1)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(  1)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(161)%Spec_Grid_F( : ) > size = 937
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(161)%Spec_Grid_F(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Spec_Grid_PTF( 23)%Spec_Grid_TF(161)%Spec_Grid_F(937) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%F_FP( : ) > size = 877 [printing first and last one]
+ RBC%RBC_DS%F_FP(  1) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%F_FP(877) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%TA_FP( : ) > size = 877 [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%TA_FP(  1) =   1.7000000000000000E+038
+ RBC%RBC_DS%TA_FP(877) =   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%TB_FP( : ) > size = 877 [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%TB_FP(  1) =   1.7000000000000000E+038
+ RBC%RBC_DS%TB_FP(877) =   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%fd( : ) > size =  61 [printing first and last one]
+ RBC%RBC_DS%fd(  1) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%fd( 61) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%RR( : ) > size = 101 [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%RR(  1) =   1.7000000000000000E+038
+ RBC%RBC_DS%RR(101) =   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR( : ) > size =  23 [printing first and last one]
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR( : ) > size = 161
+  [printing first and last one]
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(  1)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR(  1)%Fcalib_TR(161)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR( : ) > size = 161
+  [printing first and last one]
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(  1)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R_error( : ) > size = 101
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R_error(  1) = 
+   1.7000000000000000E+038
+ RBC%RBC_DS%Fcalib_PTR( 23)%Fcalib_TR(161)%Fcalib_R_error(101) = 
+   1.7000000000000000E+038
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd( : ) > size =  23 [printing first and last one]
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd( : ) > size = 161
+  [printing first and last one]
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Na_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Nb_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(  1)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Na_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Nb_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd(  1)%Nab_TFd(161)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd( : ) > size = 161
+  [printing first and last one]
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Na_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Nb_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(  1)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Na_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Na_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Na_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Nb_Fd( : ) > size =  61
+  [printing first and last one]
+ REALACC(12)
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Nb_Fd(  1) =               4294967295
+ RBC%RBC_DS%Nab_PTFd( 23)%Nab_TFd(161)%Nb_Fd( 61) =               4294967295
+ ENDREALACC
+ RBC%RBC_DS%Fint_R( : ) > size = 101 [printing first and last one]
+ RBC%RBC_DS%Fint_R(  1) = +09223372036854775807 [Hz]
+ RBC%RBC_DS%Fint_R(101) = +09223372036854775807 [Hz]
+ GetByteSize_RBC_DataStruct_KVT(RBC) =      35582507
+ structure is deleted
+---------------------
+Output to stderr was:
+---------------------
+---------------------
+command exit status = [0]
+---------------------

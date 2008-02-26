@@ -94,7 +94,7 @@ INTEGER(KIND=JPIM), parameter :: def_maxhandle = 10
 INTEGER(KIND=JPIM)            :: maxhandle = 0
 
 !--   Determine the leading dimension calculation method
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
 !-- Vector machines
 INTEGER(KIND=JPIM), parameter :: def_lda_method = 0 ! i.e. ld = n + mod(n+1,2)
 #else
@@ -507,7 +507,7 @@ SUBROUTINE init_db()
 implicit none
 INTEGER(KIND=JPIM) :: j, trace_on, rc, idummy(1), ilen, ibytes
 INTEGER(KIND=JPIM), allocatable :: ioassign(:)
-external odb_inlist, odb_notinlist, odb_debug_print
+external odb_debug_print
 external cma_open, cma_close, cma_readb, cma_writeb
 external codb_twindow, codb_tdiff
 external codb_trace, codb_filesize, codb_datetime
@@ -636,8 +636,6 @@ punknown      = prt_t(-1, 12, '(6x,"<what>")','N/A')
 !   They may be used by the dynamically linked objects.
 !   These externals will in turn bring more code in.
 
-CALL dummy_load(odb_inlist)
-CALL dummy_load(odb_notinlist)
 CALL dummy_load(odb_debug_print)
 CALL dummy_load(cma_open)
 CALL dummy_load(cma_close)

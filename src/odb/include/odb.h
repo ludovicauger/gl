@@ -7,7 +7,7 @@
 #ifdef USE_MALLOC_H
 #include <malloc.h>
 #endif
-#include <stdlib.h>
+#include "ecstdlib.h"
 #include <unistd.h>
 #include <math.h>
 #include <limits.h>
@@ -26,6 +26,8 @@
 #ifdef VPP
 #pragma global noalias
 #pragma global novrec
+#elif defined(NECSX)
+#pragma cdir options -pvctl,nodep
 #endif
 
 #define ODB_COMPILER_DEFAULT "'ODB_COMPILER undefined : '"
@@ -60,12 +62,6 @@
 
 #define HASHFUNC(h,u,hashsize) ((u)%(hashsize) + 31U * (h))
 
-#define R2D(x) (57.295779513082323e0 * (x))
-#define D2R(x) (0.01745329251994329512e0 * (x))
-
-#define Func_strequal(x,y) \
-  (ODB_uint_equal((const uint *)&(x),(const uint *)&(y),sizeof(x)/sizeof(uint)))
-
 #define Func_uintequal(x,y) \
   (ODB_uint_equal((const uint *)&(x),(const uint *)&(y),sizeof(x)/sizeof(uint)))
 
@@ -74,11 +70,48 @@
 #define Func_tdiff(tgdate, tgtime, andate, antime) \
   ODB_tdiff(tgdate, tgtime, andate, antime)
 
+extern double ODB_datenum(double Date);
+extern void  codb_datenum_(const double *Date, double *Result);
+#define Func_datenum(tgdate) ODB_datenum(tgdate)
+
+extern double ODB_hours_utc(double Time);
+extern void  codb_hours_utc_(const double *Time, double *Result);
+#define Func_hours_utc(tgtime) ODB_hours_utc(tgtime)
+
+extern double ODB_hour_angle(double Time);
+extern void codb_hour_angle_(double *Time, double *Result);
+#define Func_ha(tgtime) ODB_time_angle(tgtime)
+
+extern double ODB_time_angle(double Time, double lon);
+extern void codb_time_angle_(double *Time, double *lon, double *Result);
+#define Func_ta(tgtime, lon) ODB_time_angle(tgtime, lon)
+
+extern double ODB_solar_declination(double Date, double Time);
+extern void codb_solar_declination_(double *Date, double *Time, double *Result);
+#define Func_sda(tgdate, tgtime) ODB_solar_declination(tgdate, tgtime)
+
+extern double ODB_solar_elevation(double Date, double Time, double lat, double lon);
+extern void codb_solar_elevation_(double *Date, double *Time, double *lat, double *lon, double *Result);
+#define Func_sela(tgdate, tgtime, lat, lon) ODB_solar_elevation(tgdate, tgtime, lat, lon)
+
+extern double ODB_solar_zenith(double Date, double Time, double lat, double lon);
+extern void codb_solar_zenith_(double *Date, double *Time, double *lat, double *lon, double *Result);
+#define Func_sza(tgdate, tgtime, lat, lon) ODB_solar_zenith(tgdate, tgtime, lat, lon)
+
+extern double ODB_daynight(double Date, double Time, double lat, double lon);
+extern void codb_daynight_(double *Date, double *Time, double *lat, double *lon, double *Result);
+#define Func_daynight(tgdate, tgtime, lat, lon) ODB_daynight(tgdate, tgtime, lat, lon)
+
+extern double ODB_solar_azimuth(double Date, double Time, double lat, double lon);
+extern void codb_solar_azimuth_(double *Date, double *Time, double *lat, double *lon, double *Result);
+#define Func_saza(tgdate, tgtime, lat, lon) ODB_solar_azimuth(tgdate, tgtime, lat, lon)
+
+
 extern double ODB_duint(double d);
 extern double ODB_dfloat(double d);
 
 #define Func_int(x) trunc(x)
-#define Func_nint(x) ceil(x)
+#define Func_nint(x) F90nint(x)
 #define Func_uint(x) ODB_duint(x)
 #define Func_float(x) ODB_dfloat(x)
 #define Func_dble(x) ((double)(x))
@@ -88,8 +121,13 @@ extern double ODB_dfloat(double d);
 #define Func_ldexp(x,n) ldexp(x,n)
 #define Func_touch(x) (1)
 #define Func_maxcount(x) ((Count + tmpcount)<(x))
-#define Func_maxrows(x) (Count + tmpcount)
+#define Func_maxrows() (Count + tmpcount)
 #define Func_abs(x)   ABS(x)
+
+/* Used in generic.c */
+extern double ODB_maxcount(double x);
+extern double ODB_maxrows();
+
 /*
   These two (min/max) are obsolete as of 27-Mar-2006 by SS.
   Now available are variable length min/max or minval/maxval
@@ -121,6 +159,15 @@ extern double ODB_dfloat(double d);
 #define Func_lg(x)    log10(x)
 #define Func_ibits(x,pos,len) GET_BITS(x, pos, len) 
 
+#define Func_year(x)   ((ABS(x) != ABS(RMDI)) ? (double)((int)((x)/10000)) : (double)NMDI)
+#define Func_month(x)  ((ABS(x) != ABS(RMDI)) ? (double)(((int)((x)/100))%100) : (double)NMDI)
+#define Func_day(x)    ((ABS(x) != ABS(RMDI)) ? (double)(((int)(x))%100) : (double)NMDI)
+#define Func_hour(x)   ((ABS(x) != ABS(RMDI)) ? (double)((int)((x)/10000)) : (double)NMDI)
+#define Func_minute(x) ((ABS(x) != ABS(RMDI)) ? (double)(((int)((x)/100))%100) : (double)NMDI)
+#define Func_minutes(x) Func_minute(x)
+#define Func_second(x) ((ABS(x) != ABS(RMDI)) ? (double)(((int)(x))%100) : (double)NMDI)
+#define Func_seconds(x) Func_second(x)
+
 #define Func_circle(x,x0,y,y0,r) (Func_pow(x-x0,2) + Func_pow(y-y0,2) <= Func_pow(r,2))
 /* (((x)-(x0))*((x)-(x0)) + ((y)-(y0))*((y)-(y0)) <= (r)*(r)) */
 /* NPEs-variable below defined inside the generated C-code and denotes no. of pools */
@@ -136,14 +183,10 @@ extern double ODB_dfloat(double d);
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ) <= D2R(refdeg))
 
-#define R_Earth    6371000e0
-
 #define Func_distance(obslat, obslon, reflat, reflon) \
 (R_Earth * acos( \
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ))
-
-#define R_Earth_km 6371e0
 
 #define Func_dist(reflat, reflon, refdist_km, obslat, obslon) \
 (R_Earth_km * acos( \
@@ -155,64 +198,109 @@ extern double ODB_dfloat(double d);
       Func_cos(reflat) * Func_cos(obslat) * Func_cos(obslon-reflon) + \
       Func_sin(reflat) * Func_sin(obslat) ))
 
-#define Func_degrees(x) R2D(x)
-#define Func_radians(x) D2R(x)
+extern double ODB_rotlat(double lat, double lon, double polelat, double polelon);
+extern double ODB_rotlon(double lat, double lon, double polelat, double polelon);
 
-#define Func_Noop(x) (x)
+#define Func_rotlat(lat,lon,polelat,polelon) ODB_rotlat(lat,lon,polelat,polelon)
+#define Func_rotlon(lat,lon,polelat,polelon) ODB_rotlon(lat,lon,polelat,polelon)
 
 extern double ODB_lldegrees(double d);
 extern double ODB_llradians(double d);
 extern void codb_init_latlon_rad_();
+extern int codb_change_latlon_rad_(const int *newvalue);
 
-#define Func_LLdegrees(x)    ODB_lldegrees(x)
-#define Func_LLradians(x)    ODB_llradians(x)
+#define Func_lldegrees(x)    ODB_lldegrees(x)
+#define Func_llradians(x)    ODB_llradians(x)
 
-#define Func_Min(x)   (x)
-#define Func_Max(x)   (x)
+#define Func_degrees(x) ODB_lldegrees(x)
+#define Func_radians(x) ODB_llradians(x)
 
-#define Func_count(x)     (1)
-#define Func_bcount(x)   ((x)?1:0)
-#define Func_sum(x)       (x)
-#define Func_avg(x)       (x)
-#define Func_stdev(x)     (x)
-#define Func_var(x)       (x)
-#define Func_rms(x)       (x)
-#define Func_dotp(x,y)   ((x) * (y))
-#define Func_norm(x,y)   Func_dotp(x,y)
+#define Func_lon0to360(x) Func_mod((x)+360e0,360e0)
 
-#define Func_count_distinct(x)   (x)
-#define Func_bcount_distinct(x)  (x)
-#define Func_sum_distinct(x)     Func_sum(x)
-#define Func_avg_distinct(x)     Func_avg(x)
-#define Func_stdev_distinct(x)   Func_stdev(x)
-#define Func_var_distinct(x)     Func_var(x)
-#define Func_rms_distinct(x)     Func_rms(x)
-#define Func_dotp_distinct(x,y)  Func_dotp(x,y)
-#define Func_norm_distinct(x,y)  Func_dotp(x,y)
+/* Aggregate functions */
+
+#define Func__min(x)   (x)
+#define Func__max(x)   (x)
+
+#define Func__density(resol) (resol)
+#define Func__count(x)     (1)
+#define Func__bcount(x)   ((x)?1:0)
+#define Func__sum(x)       (x)
+#define Func__avg(x)       (x)
+#define Func__median(x)    (x)
+#define Func__stdev(x)     (x)
+#define Func__var(x)       (x)
+#define Func__rms(x)       (x)
+#define Func__dotp(x,y)   ((x) * (y))
+#define Func__norm(x,y)   Func__dotp(x,y)
+
+#define Func__count_distinct(x)   (x)
+#define Func__bcount_distinct(x)  (x)
+#define Func__sum_distinct(x)     Func__sum(x)
+#define Func__avg_distinct(x)     Func__avg(x)
+#define Func__median_distinct(x)  Func__median(x)
+#define Func__stdev_distinct(x)   Func__stdev(x)
+#define Func__var_distinct(x)     Func__var(x)
+#define Func__rms_distinct(x)     Func__rms(x)
+#define Func__dotp_distinct(x,y)  Func__dotp(x,y)
+#define Func__norm_distinct(x,y)  Func__dotp(x,y)
 
 #define Take2Arg(x,y) ((ArgNo == 1) ? (x) : (y))
 
-#define Func_covar(x,y)           Take2Arg(x,y)
-#define Func_corr(x,y)            Take2Arg(x,y)
-#define Func_linregr_a(x,y)       Take2Arg(x,y)
-#define Func_linregr_b(x,y)       Take2Arg(x,y)
-#define Func_autocovar(x,y)       Take2Arg(x,y)
-#define Func_autocorr(x,y)        Take2Arg(x,y)
+#define Func__covar(x,y)           Take2Arg(x,y)
+#define Func__corr(x,y)            Take2Arg(x,y)
+#define Func__linregr_a(x,y)       Take2Arg(x,y)
+#define Func__linregr_b(x,y)       Take2Arg(x,y)
 
-#define Func_maxloc(x,y)          Take2Arg(x,y)
-#define Func_minloc(x,y)          Take2Arg(x,y)
+#define Func__maxloc(x,y)          Take2Arg(x,y)
+#define Func__minloc(x,y)          Take2Arg(x,y)
+
+/* End of aggregate functions */
 
 extern double ODB_boxlat(double lat, double deltalat);
 extern double ODB_boxlon(double lon, double deltalon);
 extern double ODB_boxid_lat(double lat, double deltalat);
 extern double ODB_boxid_lon(double lon, double deltalon);
-extern double ODB_boxid_latlon(double lat, double lon, double deltalat, double deltalon);
+extern double ODB_boxid(double lat, double lon, double deltalat, double deltalon);
 
 #define Func_boxlat(lat,deltalat) ODB_boxlat(lat, deltalat)
 #define Func_boxlon(lon,deltalon) ODB_boxlon(lon, deltalon)
 #define Func_boxid_lat(lat,deltalat) ODB_boxid_lat(lat, deltalat)
 #define Func_boxid_lon(lon,deltalon) ODB_boxid_lon(lon, deltalon)
-#define Func_boxid_latlon(lat,lon,deltalat,deltalon) ODB_boxid_latlon(lat,lon,deltalat,deltalon)
+#define Func_boxid(lat,lon,deltalat,deltalon) ODB_boxid(lat,lon,deltalat,deltalon)
+
+extern double ODB_eq_resol(double rn);
+extern double ODB_eq_n(double resol);
+extern double ODB_eq_min_resol();
+extern double ODB_eq_max_n();
+
+#define Func_eq_resol(n) ODB_eq_resol(n)
+#define Func_eq_n(resol) ODB_eq_n(resol)
+#define Func_eq_min_resol ODB_eq_min_resol
+#define Func_eq_max_n ODB_eq_max_n
+
+extern double ODB_eq_boxid(double lat, double lon, double rn);
+extern double ODB_eq_boxlat(double lat, double lon, double rn);
+extern double ODB_eq_boxlon(double lat, double lon, double rn);
+extern double ODB_eq_boxid_with_resol(double lat, double lon, double resol);
+extern double ODB_eq_boxlat_with_resol(double lat, double lon, double resol);
+extern double ODB_eq_boxlon_with_resol(double lat, double lon, double resol);
+
+#define Func_eq_boxid(lat,lon,resol) ODB_eq_boxid(lat,lon,ODB_eq_n(resol))
+#define Func_eq_boxlat(lat,lon,resol) ODB_eq_boxlat(lat,lon,ODB_eq_n(resol))
+#define Func_eq_boxlon(lat,lon,resol) ODB_eq_boxlon(lat,lon,ODB_eq_n(resol))
+
+extern double ODB_eq_area(double rn);
+extern double ODB_eq_area_with_resol(double resol);
+#define Func_eq_area(resol) ODB_eq_area(ODB_eq_n(resol))
+
+extern double ODB_eq_truearea(double lat, double lon, double rn);
+extern double ODB_eq_truearea_with_resol(double lat, double lon, double resol);
+#define Func_eq_truearea(lat, lon, resol) ODB_eq_truearea(lat, lon, ODB_eq_n(resol))
+
+extern double ODB_eq_latband(double bandnum, double rn);
+extern double ODB_eq_latband_with_resol(double bandnum, double resol);
+#define Func_eq_latband(bandnum, resol) ODB_eq_latband(bandnum, ODB_eq_n(resol))
 
 #define Func_sign(x) ((x) < 0 ? -1 : 1)
 
@@ -221,6 +309,8 @@ extern double ODB_binhi(double x, double deltax);
 
 #define Func_binlo(x,dx) ODB_binlo(x,dx)
 #define Func_binhi(x,dx) ODB_binhi(x,dx)
+
+#define Func_cmp(x,y) ((double)((x < y) ? -1 : ((x > y) ? +1 : 0)))
 
 #define Func_k2c(kelvin)      ((kelvin) - ZERO_POINT)
 #define Func_c2k(celsius)     ((celsius) + ZERO_POINT)
@@ -232,22 +322,66 @@ extern double ODB_binhi(double x, double deltax);
 extern double ODB_timestamp(double indate, double intime);
 #define Func_tstamp(d,t) ODB_timestamp(d,t)
 
-#define Func_Unique    ODB_Unique
-#define Func_InList    odb_inlist_
-#define Func_NotInList odb_notinlist_
-#define Func_InFile    ODB_infile
-#define Func_NotInFile ODB_notinfile
-#define Func_debug_print odb_debug_print_
-#define Func_WildCard(x,y)  ODB_WildCard((const double *)&(x), (const char *)&(y))
+extern double ODB_now();
+extern double ODB_date_now();
+extern double ODB_time_now();
 
-extern boolean odb_inlist_(const double target, const int n, ...);
-extern boolean odb_notinlist_(const double target, const int n, ...);
-extern boolean ODB_infile(const char *filename, const double arg);
-extern boolean ODB_notinfile(const char *filename, const double arg);
+#define Func_now ODB_now
+#define Func_date_now ODB_date_now
+#define Func_time_now ODB_time_now
+
+extern void fodb_register_in_vector_(void *d, const int *nd, const int *is_int, double *addr);
+extern void fodb_unregister_in_vector_(double *addr);
+extern double ODB_in_vector(double var, double addr);
+#define Func_in_vector(var,addr) ODB_in_vector(var,addr)
+
+#define Func_debug_print odb_debug_print_
+
+extern double ODBoffset(double colvar, double offset);
+#define Func_offset ODBoffset
+
+extern double ODB_pi();
+extern double ODB_speed(double u, double v);
+extern double ODB_dir(double u, double v);
+extern double ODB_ucom(double dd, double ff);
+extern double ODB_vcom(double dd, double ff);
+
+#define Func_pi    ODB_pi
+#define Func_speed ODB_speed
+#define Func_ff    ODB_speed
+#define Func_uv2ff ODB_speed
+#define Func_dir   ODB_dir
+#define Func_dd    ODB_dir
+#define Func_uv2dd ODB_dir
+#define Func_ucom  ODB_ucom
+#define Func_ucomp ODB_ucom
+#define Func_u     ODB_ucom
+#define Func_vcom  ODB_vcom
+#define Func_vcomp ODB_vcom
+#define Func_v     ODB_vcom
+
+extern void init_RANDOM();
+extern double ODB_seed(double myseed);
+extern double ODB_random();
+#define Func_random ODB_random
+#define Func_seed(myseed) ODB_seed(myseed)
+
+extern double ODB_InGenList(double target, double begin, double end, double step);
+#define Func_InGenList    ODB_InGenList
+
+extern double ODB_Infile(const char *filename, double arg);
+extern double ODBinfile(double filename, double arg);
+#define Func_InFile    ODB_InFile
+
+extern double ODB_NotInFile(const char *filename, double arg);
+extern double ODBnotinfile(double filename, double arg);
+#define Func_NotInFile ODB_NotInFile
+
 extern boolean odb_debug_print_(const double arg);
 
 #define Func_thin      ODB_thin
-extern boolean ODB_thin(const double key, const int n, const int every_nth, ...);
+extern double ODB_thin(const int n, /* double key, double Every_nth, */ ...);
+extern double ODB_vthin(const int n, const double d[]);
 extern void codb_thin_init_();
 extern void codb_thin_reset_(const int *it);
 
@@ -257,23 +391,16 @@ extern double ODB_maxval(const int n, ...);
 #define Func_min    ODB_minval
 extern double ODB_minval(const int n, ...);
 
+#define Func_cksum  ODB_Cksum32
+extern double ODB_Cksum32(const int n, ...);
+
+#define Func_nearest ODB_nearest
+extern double ODB_nearest(double outval,
+			  double obslat, double obslon, 
+			  double reflat, double reflon,
+			  double nth_nearest);
+
 /* End */
-
-/* User functions (inhibits vectorization when used in WHERE-statements) */
-
-extern double odb_user_func0_();
-extern double odb_user_func1_(const double *);
-extern double odb_user_func2_(const double *, const double *);
-extern double odb_user_func3_(const double *, const double *, const double *);
-extern double odb_user_func4_(const double *, const double *, const double *, const double *);
-extern double odb_user_func5_(const double *, const double *, const double *, const double *, const double *);
-
-#define Func_user0()               odb_user_func0_()
-#define Func_user1(x1)             odb_user_func1_(&x1)
-#define Func_user2(x1,x2)          odb_user_func2_(&x1, &x2)
-#define Func_user3(x1,x2,x3)       odb_user_func3_(&x1, &x2, &x3)
-#define Func_user4(x1,x2,x3,x4)    odb_user_func4_(&x1, &x2, &x3, &x4)
-#define Func_user5(x1,x2,x3,x4,x5) odb_user_func5_(&x1, &x2, &x3, &x4, &x5)
 
 extern void
 exec_dummy(int dummy, ...);
@@ -462,14 +589,6 @@ dd2ddl_(const char *dd_in,
 #define LINKOFFSET(s) Link2##s##_offset
 #define LINKLEN(s)    Link2##s##_length
 
-#define GET_BITS(x, pos, len)      IAND(ISHFTR((int)(x), pos), MASK(len))
-
-#define PUT_BITS(to, x, pos, len) \
-  to = IOR(IAND(to, ~(ISHFTL(MASK(len), pos))), \
-           IAND((int)(x), ISHFTL(MASK(len), pos)))
-
-#define IS_TABLE(s) (s && s[0] == '@')
-
 #define CHECK_PDS_ERROR(x) \
   if (!PDS->on_error) Nbytes += BYTESIZE(PDS->pd); else { RAISE(SIGABRT); return -(x); }
 
@@ -500,6 +619,7 @@ typedef struct _ODB_PE_Info {
 
 typedef struct _ODB_Tags {
   char  *name;
+  int    is_usddothash;
   int    nmem;
   char **memb;
 } ODB_Tags;
@@ -568,7 +688,10 @@ typedef struct _ODB_CommonFuncs {
   int ntag;
   int npreptag;
   int nmem;
-  int has_select_distinct;
+  int has_select_distinct; /* > 0 for UNIQUEBY, < 0 for SELECT DISTINCT, 0 otherwise */
+  int has_usddothash; /* Has "$<parent_table>.<child_table>" -variables in SELECT */
+  int create_index; /* 0=Normal SELECT stmt, 1=CREATE UNIQUE INDEX, 2=CREATE BITMAP INDEX */
+  void *Info; /* Alias info_t: A future extension to allow "dynamic" queries via 'odbsql' */
   void *(*init)(void *p, struct _ODB_Pool *pool, int is_new, int io_method, int it, int add_vars);
   void  (*swapout)(void *p);
   void  (*dim)(void *p, int *nrows, int *ncols, int *nrowoffset, int procid);
@@ -597,6 +720,7 @@ typedef struct _ODB_CommonFuncs {
 typedef struct _ODB_Funcs {
   int   it; /* virtual thread id: 0 for TABLEs, 1..N for VIEWs */
   void *data;
+  void *Res;  /* Alias result_t : A future extension to allow "dynamic" queries via 'odbsql' */
   struct _ODB_InterMed *tmp; /* Intermediate data used by aggregate functions f.ex. */
   struct _ODB_Pool *pool;
   struct _ODB_CommonFuncs *common;
@@ -818,7 +942,12 @@ cmdb_print_(const int *unit,
 	    ,int msg_len);
 
 extern ODB_Pool *
-ODB_create_pool(int handle, const char *dbname, int poolno, int is_new, int io_method, int add_vars);
+ODB_create_pool(int handle,
+		const char *dbname,
+		int poolno,
+		int is_new,
+		int io_method,
+		int add_vars);
 
 extern void
 ODB_del_vars(const char *dbname, 
@@ -862,6 +991,13 @@ ODB_getval_var(const char   *dbname,
 
 extern int
 ODB_add_funcs(ODB_Pool *pool, ODB_Funcs *funcs, int it);
+
+extern int
+ODB_dynfill(const char *usddothash,
+	    void *V,
+	    int *(*getindex)(void *V, const char *table, int *lenidx),
+	    double data[], int ndata,
+	    int istart, int iend, int ioffset);
 
 extern ODB_PoolMask *
 ODB_get_poolmask_by_handle(int handle);
@@ -924,6 +1060,9 @@ codb_get_poolmask_(const int *handle,
 		         int  poolnos[],
 		         int *poolmask_set,
 		         int *poolnos_out);
+
+extern int *
+ODB_get_permanent_poolmask(int handle, int *npools);
 
 extern void
 codb_set_poolmask_(const int *handle,
@@ -1236,6 +1375,19 @@ codb_init_(const int *myproc,
 extern void
 setup_sort_(const int *func_no,
 	    int *prev_func_no);
+
+extern void /* a Fortran-routine */
+ckeysort_(double *a, 
+	  const int *nra, 
+	  const int *nrows, 
+	  const int *ncols, 
+	  const int keys[], 
+	  const int *nkeys,
+	  int idx[],
+	  const int *nidx,
+	  const int *init_idx,
+	  const int *method,
+	  int *iret);
 
 extern void 
 init_region_(int array[], 
@@ -1641,6 +1793,9 @@ codb_put_control_word_(double vec[],
 		       const int *poolno,
 		       const int *noffset);
 
+extern double
+ODB_put_one_control_word(int k, int poolno);
+
 extern void 
 codb_get_control_word_(const double vec[],
 		       const int *k1,
@@ -1707,8 +1862,9 @@ ODB_Hashsize();
 extern void 
 ODB_Hash_print(FILE *fp);
 
-extern int
-ODB_Unique(const int n, ...);
+#define Func_Unique    ODB_Unique
+extern int ODB_Unique(const int n, ...);
+extern double ODBunique(const int n, const double args[]);
 
 extern void
 ODB_Update_Hashmaxmin(int n, const uint h[]);
@@ -1764,20 +1920,20 @@ ODB_uint2dbl(double to[],
 	     const uint from[],
 	     int n);
 
-extern boolean
-ODB_twindow(int target_date,  /* Date to be checked */   
-	    int target_time,  /* Time to be checked */
-	    int anal_date,    /* Analysis date in format YYYYMMDD */
-	    int anal_time,    /* Analysis time in format   HHMMSS */
-	    int left_margin,  /* Left bdry; offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
-	    int right_margin  /* Right bdry; offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
+extern double
+ODB_twindow(double dtarget_date,  /* Date to be checked */   
+	    double dtarget_time,  /* Time to be checked */
+	    double danal_date,    /* Analysis date in format YYYYMMDD */
+	    double danal_time,    /* Analysis time in format   HHMMSS */
+	    double dleft_margin,  /* Left bdry; offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
+	    double dright_margin  /* Right bdry; offset from analysis tstamp in +/-HHMMSS, HH can be > 23 */
 	    );
 
-extern int
-ODB_tdiff(int target_date,  /* Date to be checked */   
-	  int target_time,  /* Time to be checked */
-	  int anal_date,    /* Analysis date in format YYYYMMDD */
-	  int anal_time     /* Analysis time in format   HHMMSS */
+extern double
+ODB_tdiff(double dtarget_date,  /* Date to be checked */   
+	  double dtarget_time,  /* Time to be checked */
+	  double danal_date,    /* Analysis date in format YYYYMMDD */
+	  double danal_time     /* Analysis time in format   HHMMSS */
 	  );
 
 extern boolean
@@ -1836,11 +1992,59 @@ codb_flushprt_(int *retcode);
 extern void
 ODB_iolock(int onoff);
 
-/* The following 6 OpenMP init/lock/unlock routines can be found
-   from "ifsaux/support/coml_binding.F90" */
+#define Func_WildCard  ODB_WildCard
+extern int
+ODB_WildCard(int n, const char *str, ...);
+extern double
+ODBwildcard(const int Nd, const double d[]);
+
+#define Func_StrEqual  ODB_StrEqual
+extern int
+ODB_StrEqual(int n, const char *str, ...);
+extern double
+ODBstrequal(const int Nd, const double d[]);
+
+#define Func_Inside ODB_Inside
+extern int
+ODB_Inside(const char *region_name, double lat, double lon);
+extern double
+ODBinside(double region_name, double lat, double lon);
+
+#define Func_Near ODB_Near
+extern double
+ODB_Near(const char *place_name, double lat, double lon);
+extern double
+ODBnear(double place_name, double lat, double lon);
+
+#define Func_lat ODB_Lat
+extern double ODB_Lat(const char *place_name);
+extern double ODBlat(double place_name);
+
+#define Func_lon ODB_Lon
+extern double ODB_Lon(const char *place_name);
+extern double ODBlon(double place_name);
+
+#define Func_alt ODB_Alt
+extern double ODB_Alt(const char *place_name);
+extern double ODBalt(double place_name);
+
+#define Func_pop ODB_Pop
+extern double ODB_Pop(const char *place_name);
+extern double ODBpop(double place_name);
+
+#define Func_RunOnceQuery  ODB_SubQuery
+#define Func_SubQuery  ODB_SubQuery
+extern double ODB_SubQuery(const int n, /* double poolno, const char *db, const char *query, */ ...);
+extern double ODBsubquery(const int nargs, const double args[]);
+
+#define Func_InQuery(expr,subquery,runonce_not_applicable_for_now)  ODB_InQuery(expr,subquery,0)
+extern double ODB_InQuery(double expr, double subquery, double runonce);
 
 extern int
-ODB_WildCard(const double *d, const char *s2);
+ODB_Common_StrEqual(const char *str,
+		    const char *cmpstr,
+		    int n, const double d[], 
+		    Boolean is_wildcard);
 
 extern void    destroy_alist();
 extern char   *init_alist(const char *p);

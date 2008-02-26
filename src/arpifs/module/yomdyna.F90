@@ -17,6 +17,16 @@ SAVE
 !         3: d3 = -g (p/(m.R.T)) d_parc w/d_parc eta
 !         4: d4 = d3 + X = d3 + (p/m.R.T) nabla_phi d_parc V/d_parc eta
 
+! ND4SYS : switch for the way of treatment of term NHX in the NH d4 equation.
+!          ND4SYS=1: all contributions of D(NHX)/Dt are treated at the level
+!                    of CPG_DYN+CALL_SL, and X is updated via GPXX in CPG_GP.
+!          ND4SYS=2 (SL only): only the advective terms are treated at the
+!                    level of CPG_DYN+CALL_SL; additional contributions
+!                    are done in CPGLAG, and X(t+dt) is updated in CPGLAG.
+
+! LNHX   : variable NHX (grid-point and spectral) is needed at t.
+! LNHXDER: horizontal derivatives of variable NHX are needed at t.
+
 ! LGWADV: .T. => "vwv" prognostic variable in NH model is "g*w"
 !                (but the variable which is transformed into spectral
 !                space is "d_nvdvar").
@@ -37,6 +47,9 @@ SAVE
 
 INTEGER(KIND=JPIM) :: NPDVAR
 INTEGER(KIND=JPIM) :: NVDVAR
+INTEGER(KIND=JPIM) :: ND4SYS
+LOGICAL :: LNHX
+LOGICAL :: LNHXDER
 LOGICAL :: LGWADV
 LOGICAL :: LRDBBC
 LOGICAL :: LSLHD

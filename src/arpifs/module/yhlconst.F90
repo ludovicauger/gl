@@ -1,10 +1,11 @@
 ! Library:phys $Id: yhlconst.F90 4917 2007-02-07 13:05:42Z towil $
-!
+
 module yhlconst
 
 use parkind1,  only : jprb
 
 implicit none
+save
 
 !*
 !     ------------------------------------------------------------------
@@ -12,7 +13,7 @@ implicit none
 !     (initialized in subroutine "suhlconst" by means of ARPEGE general
 !     constants from modules "yomcst" and "yomphy0" for consistency.
 !     ------------------------------------------------------------------
-!
+
 !       pi      : Half the curvature distance around a circle of unit   
 !               : radius.
 !       latvap  : Specific latent heat of fusion 
@@ -45,9 +46,9 @@ implicit none
 !       rearth  : Radius of planet earth. 
 !               : 
 !       omega   : angular velocity for the earth rotation. 
-!
+!               :
 !       cpv     :
-!
+
 real(kind=jprb) :: pi
 real(kind=jprb) :: latvap
 real(kind=jprb) :: rair
@@ -65,6 +66,5 @@ real(kind=jprb) :: carman
 real(kind=jprb) :: rearth
 real(kind=jprb) :: omega
 real(kind=jprb) :: cpv
-!
-!
+
 end module yhlconst

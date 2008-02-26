@@ -35,6 +35,7 @@ SUBROUTINE ETRANSINV_JB(KSCALE,PSPA3,PSPA2,PSPA1,PGP3,PGP2)
 !     --------------
 !        Original : 05-05-23
 !        05-Mar-06: B. Chapnik, Phasing w/CY30R2. splits PGP into PGP2 and PGP3         
+!        A.Bogatchev : 25-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -203,5 +204,4 @@ IF (ALLOCATED(IVSETSC)) DEALLOCATE(IVSETSC)
 IF (LHOOK) CALL DR_HOOK('ETRANSINV_JB',1,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-RETURN
 END SUBROUTINE ETRANSINV_JB 

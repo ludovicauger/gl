@@ -9,7 +9,7 @@ SUBROUTINE SURFEXCDRIVER    (CDCONF &
  & , PSST, PTSKM1M, PCHAR, PSSRFL, PSLRFL, PEMIS, PTICE, PTSNOW &
  & , PWLMX, PUCURR, PVCURR &
 ! input data, soil
- & , PTSAM1M, PWSAM1M &
+ & , PTSAM1M, PWSAM1M, KSOTY &
 ! input data, tiled
  & , PFRTI, PALBTI &
 ! updated data, tiled
@@ -44,6 +44,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !    P. Viterbo       ECMWF May 2005   
 
 !  REVISION HISTORY:
+!    G. Balsamo       ECMWF July 2006  Add soil type   
 
 !  INTERFACE: 
 
@@ -71,6 +72,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 !                     library. Set K_VMASS=0 to use standard functions
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
+!      KSOTY    :    SOIL TYPE                                        (1-6)
 
 !    Reals with tile index (In): 
 !      PFRTI    :    TILE FRACTIONS                                   (0-1)
@@ -201,6 +203,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRVDIFTS
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(:) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(:) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUMLEV(:) 

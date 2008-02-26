@@ -1,3 +1,0 @@
-SUBROUTINE NEURAL_SIMULATOR
-! --- obsolete routine, to be deleted ---
-END SUBROUTINE NEURAL_SIMULATOR

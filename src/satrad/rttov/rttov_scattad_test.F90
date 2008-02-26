@@ -5,9 +5,8 @@
                                  & channels                       , & 
                                  & frequencies                    , & 
                                  & polarisations                  , & 
-                                 & emissivity_fw                  , &
-				 & profiles_fw                    , &
-				 & cld_profiles_fw)       
+                                 & profiles_fw                    , &
+                                 & cld_profiles_fw)       
 
     Use rttov_const, only :   &
      &  errorstatus_fatal,    &
@@ -43,14 +42,13 @@
 
     type (rttov_coef      ), intent (inout) :: coef_rttov        
     type (rttov_scatt_coef), intent (inout) :: coef_scatt  
-
-    real (kind=jprb), dimension (nchannels),  Intent (inout) :: emissivity_fw 
     
     Type (profile_Type),        Intent (inout) :: profiles_fw     (kproma)  ! Atmospheric profiles
     Type (profile_cloud_Type),  Intent (inout) :: cld_profiles_fw (kproma)  ! Cloud profiles with NWP levels
   
 !* FW
     type (radiance_cloud_type)  :: radiance_fw  
+    real (kind=jprb), dimension (nchannels) :: emissivity_fw 
                
     real (kind=jprb), target :: rfw__clear_out (nbtout)
     real (kind=jprb), target :: rfw__out       (nbtout)
@@ -260,9 +258,9 @@
    zepsilon = 0.01_JPRB
 
    errorstatus = errorstatus_success
-       	 
+        
 !* Set perturbation
-   do i_proma = 1, kproma	 
+   do i_proma = 1, kproma 
       cld_profiles_tl (i_proma) % p  (:) = cld_profiles_fw (i_proma) % p  (:) * zepsilon
       cld_profiles_tl (i_proma) % ph (:) = cld_profiles_fw (i_proma) % ph (:) * zepsilon
 
@@ -283,7 +281,7 @@
       profiles_tl (i_proma) % s2m % t = profiles_fw (i_proma) % s2m % t * zepsilon
       profiles_tl (i_proma) % s2m % u = profiles_fw (i_proma) % s2m % u * zepsilon
       profiles_tl (i_proma) % s2m % v = profiles_fw (i_proma) % s2m % v * zepsilon
-	  
+  
       profiles_tl (i_proma) % skin % surftype   = -1 
       profiles_tl (i_proma) % skin % t          = profiles_fw (i_proma) % skin % t          * zepsilon
       profiles_tl (i_proma) % skin % fastem (:) = profiles_fw (i_proma) % skin % fastem (:) * zepsilon
@@ -301,6 +299,7 @@
       profiles_tl (i_proma) % q (:) = profiles_fw (i_proma) % q (:) * zepsilon  
    enddo 
    
+   emissivity_fw (1:nchannels) = 0.0_jprb
    emissivity_tl (1:nchannels) = emissivity_fw (1:nchannels) * zepsilon 
    calcemiss     (1:nchannels) = emissivity_fw (1:nchannels) < 0.01_JPRB
    
@@ -329,7 +328,7 @@
                       & emissivity_tl,      &! inout
                       & radiance_fw,        &! inout
                       & radiance_tl )        ! inout 
-			    
+    
    If ( any( errorstatus(:) == errorstatus_fatal ) ) Then
        Do i_proma = 1, kproma
           If ( errorstatus (i_proma) == errorstatus_fatal ) Then
@@ -338,8 +337,8 @@
        End Do
        Stop
    End If
-	  
-!* 1st scalar product			    
+  
+!* 1st scalar product    
    zdelta1 = 0.0_JPRB
    
    do i_chan = 1, nbtout
@@ -347,7 +346,7 @@
    enddo
   
 !* Initialize gradients 
-   do i_proma = 1, kproma	 
+   do i_proma = 1, kproma 
       cld_profiles_ad (i_proma) % p  (:) = 0.0_JPRB  
       cld_profiles_ad (i_proma) % ph (:) = 0.0_JPRB  
 

@@ -1,5 +1,6 @@
 !
 Subroutine rttov_iniscatt (&
+      & errorstatus,       &! out
       & nwp_levels,        &! in
       & nrt_levels,        &! in
       & nfrequencies,      &! in
@@ -9,6 +10,7 @@ Subroutine rttov_iniscatt (&
       & channels,          &! in
       & frequencies,       &! in
       & lprofiles,         &! in
+      & lsprofiles,         &! in
       & profiles,          &! in  
       & cld_profiles,      &! in 
       & coef_rttov,        &! in
@@ -43,8 +45,10 @@ Subroutine rttov_iniscatt (&
   !   1.0    09/2002      Initial version     (F. Chevallier)
   !   1.1    05/2003      RTTOV7.3 compatible (F. Chevallier)
   !   1.2    03/2004      Added polarimetry   (R. Saunders)
-  !   1.3    08/2004      Polarimetry fixes   (U. O'Keefe)
+  !   1.3    08/2004      Polarimetry fixes   (U. O'Keeffe)
   !   1.4    11/2004      Clean-up            (P. Bauer)
+  !   1.5    10/2005      Fixes for rttov8 indexing   (U. O'Keeffe)
+  !   1.6    11/2005      Add errorstatus to arguments (J. Cameron)   
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -68,6 +72,7 @@ Subroutine rttov_iniscatt (&
        & profile_cloud_Type   
 
   Use rttov_const, Only:      &
+       & errorstatus_success, &
        & errorstatus_fatal,   &
        & gravity,             &
        & pressure_top,        &
@@ -80,17 +85,19 @@ Subroutine rttov_iniscatt (&
   Use parkind1, Only : jpim     ,jprb
 
   Implicit None
-
+  
 !* Subroutine arguments:
   Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nrt_levels                              ! Number of levels
   Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
   Integer (Kind=jpim), Intent (in) :: nfrequencies                            ! Number of frequencies  
   Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent(out) :: errorstatus(nprofiles)                  ! Error return code
   Integer (Kind=jpim), Intent (in) :: frequencies   (nchannels)               ! Frequency indices
   Integer (Kind=jpim), Intent (in) :: channels      (nfrequencies)            ! Channels indices
   Integer (Kind=jpim), Intent (in) :: polarisations (nchannels,3)             ! Polarisation indices
-  Integer (Kind=jpim), Intent (in) :: lprofiles     (nchannels)               ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: lprofiles     (nfrequencies)            ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: lsprofiles    (nchannels)               ! Profile indices
   Logical            , Intent (in) :: calcemiss     (nchannels)               ! Emissivity flags
 
   Type (profile_Type),        Intent (in)    :: profiles     (nprofiles)      ! Atmospheric profiles
@@ -104,8 +111,6 @@ Subroutine rttov_iniscatt (&
 !* Local variables
   Integer (Kind=jpim) :: ilayer, iprof, ichan, iccmax
   Real    (Kind=jprb) :: p1, p2, pm, dp2dz, de2mr, zccmax
-    
-  Integer (Kind=jpim), Dimension (nprofiles)              :: errorstatus
 
   Real    (Kind=jprb), Dimension (nprofiles,nwp_levels)   :: presf            ! Pressure levels [hPa]
   Real    (Kind=jprb), Dimension (nprofiles,nwp_levels+1) :: presfh           ! Half-level NWP pressure levels [hPa]
@@ -119,18 +124,24 @@ Subroutine rttov_iniscatt (&
   Type (transmission_Type) :: transmissioncld                                 ! Clear+cloud transmittances with cloud
 
   Character (len=80) :: errMessage
-  Character (len=15) :: NameOfRoutine = 'rttov_iniscatt '        
-
+  Character (len=15) :: NameOfRoutine = 'rttov_iniscatt '
+  
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-    
-  !- End of header --------------------------------------------------------
   
 #include "rttov_mieproc.h"
 #include "rttov_iniedd.h"
 #include "rttov_calcemis_mw.h"
+#include "rttov_setgeometry.h"
+#include "rttov_errorreport.h"
+#include "rttov_intex.h"
+
+
+  !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_INISCATT',0,zhook_handle)
-  
+
+  errorstatus(:) = errorstatus_success
+
   allocate (transmissioncld % tau_surf (nchannels))
   
   de2mr =  1.0E+05_JPRB * rm / rgp
@@ -153,7 +164,7 @@ Subroutine rttov_iniscatt (&
        If (cld_profiles (iprof) % ph (ilayer) >= pressure_top) Then
            presfh (iprof,ilayer) = cld_profiles (iprof) % ph (ilayer)
        else
-            presfh (iprof,ilayer) = pressure_top
+           presfh (iprof,ilayer) = pressure_top
        endif
     Enddo
  Enddo
@@ -174,7 +185,7 @@ Subroutine rttov_iniscatt (&
         p1 = presf  (iprof,ilayer+1)
         p2 = presf  (iprof,ilayer  )
         pm = presfh (iprof,ilayer+1)
-        
+
         scatt_aux % tbd (iprof,ilayer+1) =  cld_profiles (iprof) % t (ilayer+1) &
                                        & + (cld_profiles (iprof) % t (ilayer)   & 
                                        & -  cld_profiles (iprof) % t (ilayer+1)) &
@@ -219,21 +230,21 @@ Subroutine rttov_iniscatt (&
      Do iprof = 1, nprofiles
         p1 = presfh (iprof,ilayer+1)
         p2 = presfh (iprof,ilayer  )
-        
+
         If (p1 <= p2) then
-           errorstatus (iprof) = errorstatus_fatal
+           errorstatus (:) = errorstatus_fatal
            Write( errMessage, '( "iniscatt : problem with user-defined pressure layering")' )
            Call Rttov_ErrorReport (errorstatus(iprof), errMessage, NameOfRoutine)
-           Stop
+           Return
         End If
-        
+
         scatt_aux % dz (iprof,ilayer) = dp2dz * Log(p2/p1) * cld_profiles (iprof) % t (ilayer)
      Enddo
   Enddo
 
 !* Interpolate optical depths (at nadir and in hPa-1) to model levels
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = lsprofiles (ichan)
      
      opdp_nrt (ichan,1) = transmission % od_singlelayer (1,ichan) / (profiles (iprof) % p (1) - pressure_top)
      presi          (1) = (profiles (iprof) % p (1) + pressure_top) / 2.0_JPRB
@@ -252,7 +263,7 @@ Subroutine rttov_iniscatt (&
 
 !* Optical depths in km-1 and at nadir
      Do ichan = 1, nchannels
-        iprof = lprofiles (ichan)
+        iprof = lsprofiles (ichan)
      
         scatt_aux % ext (ichan,ilayer) = opd_nwp (ichan,ilayer) * (presfh (iprof,ilayer+1) - presfh (iprof,ilayer)) &
                                      & / scatt_aux % dz (iprof,ilayer) * angles (iprof) % coszen 
@@ -262,10 +273,10 @@ Subroutine rttov_iniscatt (&
 
 !* Condensate from g/g to g/m^3
      Do iprof = 1, nprofiles
-        scatt_aux % clw (iprof,ilayer) = scatt_aux % clw (iprof,ilayer) * presf (iprof,ilayer) * de2mr /&
-         & cld_profiles (iprof) % t (ilayer) 
-        scatt_aux % ciw (iprof,ilayer) = scatt_aux % ciw (iprof,ilayer) * presf (iprof,ilayer) * de2mr / &
-         &cld_profiles (iprof) % t (ilayer) 
+        scatt_aux % clw (iprof,ilayer) = scatt_aux % clw (iprof,ilayer) * presf (iprof,ilayer) &
+                                        & * de2mr / cld_profiles (iprof) % t (ilayer) 
+        scatt_aux % ciw (iprof,ilayer) = scatt_aux % ciw (iprof,ilayer) * presf (iprof,ilayer) &
+                                        & * de2mr / cld_profiles (iprof) % t (ilayer) 
      
 !* Rates from kg/m^2/s to g/m^3
         scatt_aux % rain (iprof,ilayer) = scatt_aux % rain (iprof,ilayer) / rho_rain
@@ -276,10 +287,10 @@ Subroutine rttov_iniscatt (&
 
         if (scatt_aux % rain (iprof,ilayer) > 0.0_JPRB) &
           & scatt_aux % rain (iprof,ilayer) = (scatt_aux % rain (iprof,ilayer) * &
-          &coef_scatt % conv_rain (1))**(coef_scatt % conv_rain (2)) 
+          & coef_scatt % conv_rain (1))**(coef_scatt % conv_rain (2)) 
         if (scatt_aux % sp   (iprof,ilayer) > 0.0_JPRB) &
           & scatt_aux % sp   (iprof,ilayer) = (scatt_aux % sp   (iprof,ilayer) * &
-          &coef_scatt % conv_sp   (1))**(coef_scatt % conv_sp   (2))
+          & coef_scatt % conv_sp   (1))**(coef_scatt % conv_sp   (2))
      enddo
   Enddo
 
@@ -289,7 +300,7 @@ Subroutine rttov_iniscatt (&
        & nchannels,         &! in
        & nprofiles,         &! in
        & frequencies,       &! in
-       & lprofiles,         &! in
+       & lsprofiles,         &! in
        & cld_profiles,      &! in
        & coef_rttov,        &! in
        & coef_scatt,        &! in
@@ -300,7 +311,7 @@ Subroutine rttov_iniscatt (&
        & nwp_levels,        &! in
        & nchannels ,        &! in
        & nprofiles ,        &! in
-       & lprofiles ,        &! in
+       & lsprofiles ,        &! in
        & angles    ,        &! in
        & coef_scatt,        &! in
        & scatt_aux)          ! inout 
@@ -309,7 +320,7 @@ Subroutine rttov_iniscatt (&
   zod_up_cld (:) = 0.0_JPRB
   
   Do ichan = 1, nchannels
-     iprof = lprofiles (ichan)
+     iprof = lsprofiles (ichan)
      
      Do ilayer = 1, nwp_levels
         zod_up_cld (ichan) = zod_up_cld (ichan) + scatt_aux % ext (ichan,ilayer) * scatt_aux % dz (iprof,ilayer)

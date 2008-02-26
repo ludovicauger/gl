@@ -21,7 +21,7 @@ SUBROUTINE POST_THINNER(KLEN,CD_MODE,&
 !           CD_MODE    = Modus operandii
 !           KOBSTYPE_RQ= Observation type to process (-1 means ANY)
 !           KCDTYPE_RQ = Code type to process        (-1 means ANY)
-!           KSENSOR_RQ = Sensor type to process      (-1 means ANY)
+!           KSENSOR_RQ = Process like which sensor   (-1 means ANY)
 !           KVNM_RQ    = Variable number to process  (-1 means whole report)
 
 !        POST_THINNER IS CALLED BY SUBROUTINE THINN
@@ -58,6 +58,7 @@ SUBROUTINE POST_THINNER(KLEN,CD_MODE,&
 !        A.Dethof      05-Aug-2004 CY28 introduce thinning for REO3 data
 !     14/07/2006  Niels Bormann   ECMWF   Move HIRS cloud detection to HRETR 
 !     06/03/2007  Paul Poli         MF    introduce thinning for GPSRO
+!     30/03/2007  N. Bormann ECMWF Allow combined thinning of different sensors
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -159,8 +160,7 @@ DO JOBS = 1,ILEN
   ENDIF
 
   LL_TYPE(JOBS)=(IOBSTYPE == KOBSTYPE_RQ.OR. KOBSTYPE_RQ== -1) .AND. &
-   & (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1) .AND. &
-   & (ISENSOR  == KSENSOR_RQ .OR. KSENSOR_RQ == -1)  
+   & (ICDTYPE  == KCDTYPE_RQ .OR. KCDTYPE_RQ == -1)  
 
   IF(LL_TOSS254 .OR. LL_JUST254) THEN
     IDPTU  = ROBHDR(JOBS,MDBSBDPT)

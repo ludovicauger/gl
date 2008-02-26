@@ -37,7 +37,7 @@ write_ddl_(const int  *handle,
 	  if (rc == nsetvar) {
 	    int j;
 	    for (j=0; j<nsetvar; j++) {
-	      fprintf(fp,"SET %s = %.15g;\n",setvar[j].symbol,setvar[j].value);
+	      fprintf(fp,"SET %s = %.14g;\n",setvar[j].symbol,setvar[j].value);
 	      FREE(setvar[j].symbol);
 	    }
 	  }

@@ -1,0 +1,10 @@
+Current settings for the ReportGenerator:
+ProductDir                =  ./
+LogFile                   =  testlog.log
+ListDir                   =  ./
+ProductListFileName       =  ./DefaultProduct.LIST
+ProductReportFileName     =  ./DefaultProduct.REPORT
+ProductReportFileBaseName =  DefaultProduct
+parsed:    17 lines
+discarded: 54 lines
+done

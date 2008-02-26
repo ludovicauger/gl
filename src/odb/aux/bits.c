@@ -35,7 +35,7 @@
 
 */
 
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
 /* Preserve chances for vectorization */
 static const int 
 #else
@@ -158,10 +158,10 @@ void
 codbit_getidx_(const void *data, 
 	       const int *nbits,
 	       const int *nbw,
-	       int idx[], /* bit numbers [0 .. *nbits - 1] that are set to 1 */
+	       unsigned int idx[], /* bit numbers [0 .. *nbits - 1] that are set to 1 */
 	       const int *nidx, /* length of idx[], potentially >= *nbits */
 	       int *rc) /* no. of bits set to 1 */
-{ /* gets indices [0 .. *nbits] of bits that are set to 1 */
+{ /* gets indices [0 .. *nbits - 1] of bits that are set to 1 */
   int cnt = 0;
   if (idx && *nidx > 0) {
     switch (*nbw) {
@@ -179,11 +179,11 @@ codbit_getidx_(const void *data,
 }
 
 
-int *
+unsigned int *
 ODBIT_getidx(const void *data, int nbits, int nbw, int *idxlen)
 {
   int cnt = ODBIT_get_count(data, nbits, nbw);
-  int *idx = NULL;
+  unsigned int *idx = NULL;
   ALLOC(idx, cnt);
   codbit_getidx_(data, &nbits, &nbw, idx, &cnt, idxlen);
   return idx; /* A potential memory leakage; must be released via ODBIT_free(idx) */
@@ -235,31 +235,45 @@ codbit_get_(const void *data,
 
 int
 ODBIT_test(const void *data, int nbits, int nbw, int bitno1, int bitno2)
-{ /* Returns 1, if all bits in range [bitno1,bitno2] are set */
+{ /* 
+     Returns  1, if ALL bits in range [bitno1,bitno2] are set 
+     Returns  0, if ALL bits in range [bitno1,bitno2] are NOT set
+     Returns -1, if when the first bit in the range happens to go out of bounds
+   */
   int j, rctot = 0, n = bitno2 - bitno1 + 1;
+  int rc = 0;
   for (j=bitno1; j<=bitno2; j++) {
-    int rc = ODBIT_get(data, nbits, nbw, j);
-    if (rc == 1) rctot++; 
-    else break; /* Note: rc == -1 counts as 0 i.e. "not-set", although it really means out-of-bounds */
+    rc = ODBIT_get(data, nbits, nbw, j); /* Can be 1, 0 or -1 */
+    if (rc == 1) {
+      rctot++; 
+    }
+    else {
+      /* Note: rc == -1 counts as out-of-bounds */
+      break;
+    }
   } 
-  return (n > 0 && rctot == n) ? 1 : 0;
+  return (n > 0 && rctot == n) ? 1 : rc;
 }
 
 
 char *
-ODBIT_getmap(const void *data, int nbits, int nbw)
-{ /* Returns dynamically allocated character-string of length nbits+1 
-     containing a stream of 0's and 1's (left-to-right) for printing etc. purposes */
-  char *s = NULL;
-  char *p;
-  int j;
-  ALLOC(s, nbits+1);
-  p = s;
-  for (j=0; j<nbits; j++) {
-    *p++ = ODBIT_test(data, nbits, nbw, j, j) ? '1' : '0';
+ODBIT_getmap(const void *data, int nbits, int nbw, char *s)
+{ /* 
+     Returns a character-string s[] of length nbits+1 (= its minimum length)
+     containing a stream of 0's and 1's (left-to-right) for printing etc. purposes 
+     '-' means bit tested was out of its range
+  */
+  if (!s) ALLOC(s, nbits+1); /* A potential memory leak; use ODBIT_free(s) to release the space */
+  if (s) {
+    char *p = s;
+    int j;
+    for (j=0; j<nbits; j++) {
+      int test = ODBIT_test(data, nbits, nbw, j, j);
+      *p++ = (test == 1) ? '1' : ((test == 0) ? '0' : '-');
+    }
+    *p = '\0';
   }
-  *p = '\0';
-  return s; /* A potential memory leakage; must be released via ODBIT_free(idx) */
+  return s; 
 }
 
 
@@ -307,7 +321,7 @@ void
 codbit_setidx_(void *data, 
 	       const int *nbits,
 	       const int *nbw,
-	       const int idx[], /* the bit numbers [0 .. *nbits - 1] that will be set to 1 */
+	       const unsigned int idx[], /* the bit numbers [0 .. *nbits - 1] that will be set to 1 */
 	       const int *nidx) /* length of idx[], potentially >= *nbits */
 {
   if (idx && *nidx > 0) {
@@ -360,7 +374,7 @@ void
 codbit_unsetidx_(void *data, 
 		 const int *nbits,
 		 const int *nbw,
-		 const int idx[], /* the bit numbers [0 .. *nbits - 1] that will be set to 0 */
+		 const unsigned int idx[], /* the bit numbers [0 .. *nbits - 1] that will be set to 0 */
 		 const int *nidx) /* length of idx[], potentially >= *nbits */
 {
   if (idx && *nidx > 0) {
@@ -443,7 +457,7 @@ codbit_or_(void *out_data,
   zeros in a 4-bit word
 */
 
-#ifdef VPP
+#if defined(VPP) || defined(NECSX)
 /* Preserve chances for vectorization */
 static const int 
 #else

@@ -57,6 +57,7 @@ SAVE
 ! NGRBSWL2 -  40 Volumetric soil water content layer 2
 ! NGRBSWL3 -  41 Volumetric soil water content layer 3      
 ! NGRBSWL4 -  42 Volumetric soil water content layer 4 
+! NGRBSOTY -  43 Soil type
 ! NGRBES   -  44 Evaporation of snow
 ! NGRBSMLT -  45 Snow melt
 ! NGRB10FG -  49 gust at 10 m level
@@ -65,8 +66,8 @@ SAVE
 ! NGRBMONT - 053 Montgomery Geopotential
 ! NGRBPTHPV- 054 Pressure on Theta and PV surfaces
 
-! NGRBSPAR -  57 surface PARadiation
-! NGRBSUVB -  58 surface UV-B radiation
+! NGRBSUVB -  57 surface UV-B radiation
+! NGRBSPAR -  58 surface PARadiation
 ! NGRBCAPE -  59 convect.avail.potential energy
 ! NGRBPV   -  60 Potential Vorticity
 
@@ -241,18 +242,20 @@ SAVE
 ! NGRBAERGN13 - 028 aerosol gain acc. 13	2D
 ! NGRBAERGN14 - 029 aerosol gain acc. 14	2D
 ! NGRBAERGN15 - 030 aerosol gain acc. 15	2D
-! NGRBAERLS01 - 031 aerosol loss acc. 1		2D
-! NGRBAERLS02 - 032 aerosol loss acc. 2		2D
-! NGRBAERLS03 - 033 aerosol loss acc. 3		2D
-! NGRBAERLS04 - 034 aerosol loss acc. 4		2D
-! NGRBAERLS05 - 035 aerosol loss acc. 5		2D
-! NGRBAERLS06 - 036 aerosol loss acc. 6		2D
-! NGRBAERLS07 - 037 aerosol loss acc. 7		2D
-! NGRBAERLS08 - 038 aerosol loss acc. 8		2D
-! NGRBAERLS09 - 039 aerosol loss acc. 9		2D
-! NGRBAERLS10 - 040 aerosol loss acc. 10	2D
-! NGRBAERLS11 - 041 aerosol loss acc. 11	2D
-! NGRBAERLS12 - 042 aerosol loss acc. 12	2D
+
+! NGRB_BCBF   - 031 black carbon biog.      clim2D 
+! NGRB_BCFF   - 032 black carbon fossil     clim2D
+! NGRB_OMBF   - 033 organic matter biog.    clim2D
+! NGRB_OMFF   - 034 organic amtter fossil   clim2D
+! NGRB_SO2L   - 035 sulphate low-level      clim2D
+! NGRB_SO2H   - 036 sulphate high-level     clim2D
+! NGRB_VOLC   - 037 volcanic continuous     clim2D
+! NGRB_VOLE   - 038 volcanic explosive      clim2D
+! NGRB_SOA    - 039 secondary organic 	    clim2D
+! NGRB_BCGF   - 040 black carbon GFED 		2D
+! NGRB_OMGF   - 041 organic matter GFED 	2D
+! NGRB_SOGF   - 042 sulphate GFED               2D 
+
 ! NGRBAERLS13 - 043 aerosol loss acc. 13	2D
 ! NGRBAERLS14 - 044 aerosol loss acc. 14	2D
 ! NGRBAERLS15 - 045 aerosol loss acc. 15	2D
@@ -279,6 +282,7 @@ SAVE
 ! NGRBCO2O         - 210067 CO2 - ocean flux
 ! NGRBCO2B         - 210068 CO2 - biosphere flux
 ! NGRBCO2A         - 210069 CO2 - anthropogenic emissions
+! NGRBCO2F         - 210080 CO2 - biomass burning
 !
 !---------------------------------------------------
 ! NGRBGRG(JPGRG)   - 210121 GRG1: Nitrogen dioxide
@@ -296,6 +300,10 @@ SAVE
 
 ! NGRBTRAC(JPTRAC)  - 210182 TRAC2: SF6
 !                   - 210181 TRAC1: Radon
+
+! ERA40 DIAGNOSTIC FIELDS
+! NGRBMINERA    - 162100  Minimum identifier for ERA40 diagnostic fields
+! NGRBMAXERA    - 162113  Maximum identifier for ERA40 diagnostic fields
 
 
 ! NGRBSP2, NGRBSP3 - Grib codes for fields in SPA2 and SPA3
@@ -390,6 +398,7 @@ INTEGER(KIND=JPIM) :: NGRBSWL1 = 39
 INTEGER(KIND=JPIM) :: NGRBSWL2 = 40
 INTEGER(KIND=JPIM) :: NGRBSWL3 = 41
 INTEGER(KIND=JPIM) :: NGRBSWL4 = 42
+INTEGER(KIND=JPIM) :: NGRBSOTY = 43
 INTEGER(KIND=JPIM) :: NGRBES   = 44
 INTEGER(KIND=JPIM) :: NGRBSMLT = 45
 INTEGER(KIND=JPIM) :: NGRB10FG = 49
@@ -398,8 +407,8 @@ INTEGER(KIND=JPIM) :: NGRBLSPF = 50
 INTEGER(KIND=JPIM) :: NGRBMONT = 53
 INTEGER(KIND=JPIM) :: NGRBPTHPV= 54
 
-INTEGER(KIND=JPIM) :: NGRBSPAR = 57
-INTEGER(KIND=JPIM) :: NGRBSUVB = 58
+INTEGER(KIND=JPIM) :: NGRBSUVB = 57
+INTEGER(KIND=JPIM) :: NGRBSPAR = 58
 INTEGER(KIND=JPIM) :: NGRBCAPE = 59
 INTEGER(KIND=JPIM) :: NGRBPV   = 60
 
@@ -620,18 +629,19 @@ INTEGER(KIND=JPIM) :: NGRBAERGN13=210028
 INTEGER(KIND=JPIM) :: NGRBAERGN14=210029
 INTEGER(KIND=JPIM) :: NGRBAERGN15=210030
 
-INTEGER(KIND=JPIM) :: NGRBAERLS01=210031
-INTEGER(KIND=JPIM) :: NGRBAERLS02=210032
-INTEGER(KIND=JPIM) :: NGRBAERLS03=210033
-INTEGER(KIND=JPIM) :: NGRBAERLS04=210034
-INTEGER(KIND=JPIM) :: NGRBAERLS05=210035
-INTEGER(KIND=JPIM) :: NGRBAERLS06=210036
-INTEGER(KIND=JPIM) :: NGRBAERLS07=210037
-INTEGER(KIND=JPIM) :: NGRBAERLS08=210038
-INTEGER(KIND=JPIM) :: NGRBAERLS09=210039
-INTEGER(KIND=JPIM) :: NGRBAERLS10=210040
-INTEGER(KIND=JPIM) :: NGRBAERLS11=210041
-INTEGER(KIND=JPIM) :: NGRBAERLS12=210042
+INTEGER(KIND=JPIM) :: NGRB_BCBF  =210031
+INTEGER(KIND=JPIM) :: NGRB_BCFF  =210032
+INTEGER(KIND=JPIM) :: NGRB_OMBF  =210033
+INTEGER(KIND=JPIM) :: NGRB_OMFF  =210034
+INTEGER(KIND=JPIM) :: NGRB_SO2L  =210035
+INTEGER(KIND=JPIM) :: NGRB_SO2H  =210036
+INTEGER(KIND=JPIM) :: NGRB_VOLC  =210037
+INTEGER(KIND=JPIM) :: NGRB_VOLE  =210038
+INTEGER(KIND=JPIM) :: NGRB_SOA   =210039
+INTEGER(KIND=JPIM) :: NGRB_BCGF  =210040
+INTEGER(KIND=JPIM) :: NGRB_OMGF  =210041
+INTEGER(KIND=JPIM) :: NGRB_SOGF  =210042
+
 INTEGER(KIND=JPIM) :: NGRBAERLS13=210043
 INTEGER(KIND=JPIM) :: NGRBAERLS14=210044
 INTEGER(KIND=JPIM) :: NGRBAERLS15=210045
@@ -645,10 +655,15 @@ INTEGER(KIND=JPIM) :: NGRBAODLG  =210051
 INTEGER(KIND=JPIM) :: NGRBAERDEP =210052
 INTEGER(KIND=JPIM) :: NGRBAERLTS =210053
 INTEGER(KIND=JPIM) :: NGRBAERSCC =210054
+
+INTEGER(KIND=JPIM) ::  NGRBMINERA    = 162100 
+INTEGER(KIND=JPIM) ::  NGRBMAXERA    = 162113
+
 !---------------------------------------------------
 INTEGER(KIND=JPIM) :: NGRBCO2O = 210067
 INTEGER(KIND=JPIM) :: NGRBCO2B = 210068
 INTEGER(KIND=JPIM) :: NGRBCO2A = 210069
+INTEGER(KIND=JPIM) :: NGRBCO2F = 210080
 
 !---------------------------------------------------
 

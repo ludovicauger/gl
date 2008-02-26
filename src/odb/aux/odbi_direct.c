@@ -1,6 +1,7 @@
 
 /* odbi_direct.c */
 
+#include "privpub.h"
 #include "odb.h"
 #define ODBI_DIRECT 1
 #include "odbi.h"
@@ -14,6 +15,17 @@
 
 #define QDB q->db
 
+#include "info.h"
+#include "result.h"
+
+extern int fast_odbsql; /* =1, if -F was *not* supplied, otherwise =0 */
+
+
+static int version_threshold = 321533; /* ODB-version (CY32R1.533) after which
+					  the client version number becomes available */
+
+extern int odb_version; /* As supplied via -n option in the main-program */
+
 /* Local subroutines */
 
 PRIVATE void print_data_and_srcpath(FILE *fp,
@@ -21,7 +33,7 @@ PRIVATE void print_data_and_srcpath(FILE *fp,
 {  
   char *fmt = "ODB_%sPATH%s%s";
   char *env = NULL;
-  int slen = strlen(fmt) + 4 + strlen(dbname) + 1; /* 4 for max("DATA","SRC") */
+  int slen = STRLEN(fmt) + 4 + STRLEN(dbname) + 1; /* 4 for max("DATA","SRC") */
   char *s;
   DRHOOK_START(print_data_and_srcpath);
   ALLOC(s, slen);
@@ -49,7 +61,7 @@ PRIVATE void print_consider_tables(FILE *fp,
 {
   char *fmt = "ODB_CONSIDER_TABLES%s%s";
   char *env = NULL;
-  int slen = strlen(fmt) + 1 + strlen(dbname) + 1;
+  int slen = STRLEN(fmt) + 1 + STRLEN(dbname) + 1;
   char *s;
   DRHOOK_START(print_consider_tables);
   ALLOC(s, slen);
@@ -70,7 +82,7 @@ PRIVATE void print_permanent_poolmask(FILE *fp,
 {
   char *fmt = "ODB_PERMANENT_POOLMASK%s%s";
   char *env = NULL;
-  int slen = strlen(fmt) + 1 + strlen(dbname) + 1;
+  int slen = STRLEN(fmt) + 1 + STRLEN(dbname) + 1;
   char *s;
   DRHOOK_START(print_permanent_poolmask);
   ALLOC(s, slen);
@@ -88,11 +100,21 @@ PRIVATE void print_permanent_poolmask(FILE *fp,
 
 PRIVATE void print_setvars(FILE *fp,
 			   const char *dbname,
-			   const char *viewname)
+			   const char *viewname,
+			   void *vq)
 {
   if (fp && dbname) { /* Print values of the SET-variables */
     int it = viewname ? 1 : 0; /* A "feature" from OpenMP-port ;-( */
-    int nsetvar = ODB_get_vars(dbname, viewname, it, 0, NULL);
+    int nsetvar;
+    info_t *info = NULL;
+    if (fast_odbsql) {
+      ODBI_query_t *q = vq;
+      info = q->info;
+      nsetvar = info ? info->nset : 0;
+    }
+    else {
+      nsetvar = ODB_get_vars(dbname, viewname, it, 0, NULL);
+    }
 #if 0
     {
       fprintf(stderr,
@@ -106,12 +128,21 @@ PRIVATE void print_setvars(FILE *fp,
       int rc, j;
       ODB_Setvar *setvar = NULL;
       ALLOC(setvar, nsetvar);
-      rc = ODB_get_vars(dbname, viewname, it, nsetvar, setvar);
+      if (info) {
+	rc = nsetvar;
+	for (j=0; j<rc; j++) {
+	  setvar[j].symbol = STRDUP(info->s[j].name);
+	  setvar[j].value = info->s[j].value;
+	}
+      }
+      else {
+	rc = ODB_get_vars(dbname, viewname, it, nsetvar, setvar);
+      }
       for (j=0; j<rc; j++) {
 	char *s = setvar[j].symbol;
 	if (s && *s == '$') s++;
 	if (s) {
-	  fprintf(fp,"set_%s=%.15g\n",s,setvar[j].value);
+	  fprintf(fp,"set_%s=%.14g\n",s,setvar[j].value);
 	  FREE(setvar[j].symbol);
 	}
       } /* for (j=0; j<nsetvar; j++) */
@@ -169,7 +200,7 @@ void ODBI_print_db_metadata(FILE *fp,
 	ODBI_query_t *tq = ODBI_prepare(db,db->tables[jt],NULL);
 	ODBI_print_query_metadata(fp,tq);
       }
-      print_setvars(fp, db->name, NULL);
+      print_setvars(fp, db->name, NULL, NULL);
     }
   } /* if (db) */
   DRHOOK_END(0);
@@ -184,6 +215,10 @@ void ODBI_print_query_metadata(FILE *fp,
 
   if (q) { /* Query metadata */
     int jcol;
+    /* Keep compatibility with older clients (before version_threshold);
+       however, formulas with division ('/') lead to a problem unless
+       client is relinked with newer libraries */
+    char *delim = (odb_version >= version_threshold) ? ODB_tag_delim : "/";
     if (!fp) fp = QDB->fp;
     fprintf(fp,"%s=%s\n",
 	    /* (q->is_table && is_a_query == 2) ? "table" : "query", q->name); [fix this] */
@@ -194,8 +229,12 @@ void ODBI_print_query_metadata(FILE *fp,
       unsigned int dtnum = ODBI_coltypenum(q,jcol+1);
       const char *coltype = ODBI_coltype(q,jcol+1);
       const char *colname = ODBI_colname(q,jcol+1);
-      fprintf(fp,"column_%d=/%s/%s/%u/\n",
-	      jcol+1,coltype,colname,dtnum);
+      fprintf(fp,"column_%d=%s%s%s%s%s%u%s\n",
+	      jcol+1,
+	      delim, coltype,
+	      delim, colname,
+	      delim, dtnum,
+	      delim);
     } /* for (jcol=0; jcol<q->ncols_fixed; jcol++) */
 
     if (q->is_table && /* complete_info && */
@@ -207,12 +246,16 @@ void ODBI_print_query_metadata(FILE *fp,
 	unsigned int dtnum = ODBI_coltypenum(q,jcol+1);
 	const char *coltype = ODBI_coltype(q,jcol+1);
 	const char *colname = ODBI_colname(q,jcol+1);
-	fprintf(fp,"extra_column_%d=/%s/%s/%u/\n",
-		++jextra,coltype,colname,dtnum);
+	fprintf(fp,"extra_column_%d=%s%s%s%s%s%u%s\n",
+		++jextra,
+		delim, coltype,
+		delim, colname,
+		delim, dtnum,
+		delim);
       } /* for (jcol=0; jcol<q->ncols_fixed; jcol++) */
     }
     if (!q->is_table /* && complete_info */) {
-      print_setvars(fp, QDB->name, q->name);
+      print_setvars(fp, QDB->name, q->name, q);
     }
   } /* if (q) */
 
@@ -230,6 +273,7 @@ void *ODBI_connect(const char *dbname,
 
   if (dbname) {
     int npools = 0;
+    int ntables = 0;
     const char *mode = "READONLY";
 
     CALLOC(db,1);
@@ -267,12 +311,18 @@ void *ODBI_connect(const char *dbname,
     db->name = STRDUP(dbname);
     db->mode = STRDUP(mode);
 
-    f_odb_open_(dbname, mode, &npools, &db->handle
-		/* Hidden arguments */
-		, strlen(dbname), strlen(mode)
-		);
+    if (fast_odbsql) {
+      db->handle = ODBc_open(dbname, "r", &npools, &ntables);
+      db->io_method = 5;
+    }
+    else {
+      f_odb_open_(dbname, mode, &npools, &db->handle
+		  /* Hidden arguments */
+		  , STRLEN(dbname), STRLEN(mode)
+		  );
 
-    f_odb_io_method_(&db->handle, &db->io_method);
+      f_odb_io_method_(&db->handle, &db->io_method);
+    }
 
     db->npools = npools;
     CALLOC(db->poolstat, 1+npools); /* Implies ODBI_POOL_UNLOADED; 
@@ -280,10 +330,17 @@ void *ODBI_connect(const char *dbname,
     db->nquery = 0;
     db->query = NULL;
     db->swapbytes = 0;
-    db->ntables = 0;
     db->tables = NULL;
 
-    {
+    if (fast_odbsql) {
+      const char **tblname = ODBc_get_tablenames(db->handle, &ntables);
+      if (tblname && ntables > 0) {
+	int jt;
+	CALLOC(db->tables, ntables);
+	for (jt=0; jt<ntables; jt++) db->tables[jt] = STRDUP(tblname[jt]);
+      }
+    }
+    else {
       char *token = NULL;
       char *saved = NULL;
       int maxcols = ODB_maxcols();
@@ -291,21 +348,23 @@ void *ODBI_connect(const char *dbname,
       len = max_name_len * maxcols;
       
       ALLOC(saved, len * maxcols + 1);
-      f_odb_get_tablenames_(&db->handle, saved, &db->ntables
+      f_odb_get_tablenames_(&db->handle, saved, &ntables
 			    /* Hidden arguments */
 			    , len
 			    );
       
-      CALLOC(db->tables, db->ntables + 1);
+      CALLOC(db->tables, ntables);
       
-      token = strtok(saved,"/");
+      token = strtok(saved,ODB_tag_delim);
       jt = 0;
       while (token) {
 	db->tables[jt++] = STRDUP(token);
-	token = strtok(NULL,"/");
+	token = strtok(NULL,ODB_tag_delim);
       }
       FREE(saved);
     }
+
+    db->ntables = ntables;
 
   } /* if (dbname) */
 
@@ -342,12 +401,39 @@ void *ODBI_prepare(void *vdb,
     q->nra = 0;
     q->row_offset = 0;
     q->string_count = 0;
+    q->info = NULL;
     QDB = db;
-    f_odb_addview_(&QDB->handle, q->name, &q->vhandle
-		   /* Hidden arguments */
-		   , strlen(q->name)
-		   );
-    {
+
+    if (fast_odbsql) {
+      if (q->is_table) {
+	const char fmt[] = "CREATE VIEW %s SELECT * FROM %s ;";
+	int query_len = STRLEN(fmt) + 2 * STRLEN(q->name);
+	ALLOC(q->query_string, query_len);
+	snprintf(q->query_string, query_len, fmt, q->name+1, q->name+1);
+      }
+      q->info = ODBc_sql_prepare(QDB->handle, q->query_string);
+    }
+    else {
+      f_odb_addview_(&QDB->handle, q->name, &q->vhandle
+		     /* Hidden arguments */
+		     , STRLEN(q->name)
+		     );
+    }
+
+    if (fast_odbsql) {
+      int jcol;
+      info_t *info = q->info;
+      int ncols = info->ncols_true;
+      CALLOC(q->cols, ncols);
+      for (jcol=0; jcol<ncols; jcol++) {
+	const char *name = info->c[jcol].nickname ? info->c[jcol].nickname : info->c[jcol].name;
+	q->cols[jcol].name = STRDUP(name);
+	q->cols[jcol].type = STRDUP(info->c[jcol].dtype);
+	q->cols[jcol].dtnum = info->c[jcol].dtnum;
+      }
+      q->ncols_all = q->ncols_fixed = ncols;
+    }
+    else {
       char *token = NULL;
       char *saved = NULL;
       int jcol, len;
@@ -360,42 +446,42 @@ void *ODBI_prepare(void *vdb,
       extname = 0;
       f_odb_get_colnames_(&QDB->handle, q->name, saved, &extname, &q->ncols_fixed
 			  /* Hidden arguments */
-			  , strlen(q->name), len
+			  , STRLEN(q->name), len
 			  );
 
       if (q->is_table) {
 	extname = 1;
 	f_odb_get_colnames_(&QDB->handle, q->name, saved, &extname, &q->ncols_all
 			    /* Hidden arguments */
-			    , strlen(q->name), len
+			    , STRLEN(q->name), len
 			    );
       }
       else {
 	q->ncols_all = q->ncols_fixed;
       }
 
-      CALLOC(q->cols, q->ncols_all + 1);
+      CALLOC(q->cols, q->ncols_all);
 
-      token = strtok(saved,"/");
+      token = strtok(saved,ODB_tag_delim);
       jcol = 0;
       while (token) {
 	q->cols[jcol].name = STRDUP(token);
 	jcol++;
-	token = strtok(NULL,"/");
+	token = strtok(NULL,ODB_tag_delim);
       }
 
       f_odb_get_typenames_(&QDB->handle, q->name, saved, &extname, &q->ncols_all
 			  /* Hidden arguments */
-			  , strlen(q->name), len
+			  , STRLEN(q->name), len
 			   );
 
-      token = strtok(saved,"/");
+      token = strtok(saved,ODB_tag_delim);
       jcol = 0;
       while (token) {
 	q->cols[jcol].type = STRDUP(token);
 	q->cols[jcol].dtnum = get_dtnum(token);
 	jcol++;
-	token = strtok(NULL,"/");
+	token = strtok(NULL,ODB_tag_delim);
       }
 
       FREE(saved);
@@ -424,34 +510,84 @@ int ODBI_execute(void *vq)
       if (q->poolno <= QDB->npools && 
 	  QDB->poolstat[q->poolno] == ODBI_POOL_UNLOADED) {
 
-	f_odb_select_(&QDB->handle, q->name, 
-		      &q->nrows, &q->ncols, &q->nra, &q->poolno,
-		      &rc
-		      /* Hidden arguments */
-		      , strlen(q->name)
-		      );
-
+	if (fast_odbsql) {
+	  const int method = 2;
+	  rc = q->nrows = ODBc_sql_exec(QDB->handle, q->info, q->poolno, NULL, NULL);
+	  q->ncols = q->ncols_fixed;
+	  q->nra = ODBc_lda(q->nrows, method);
+	}
+	else {
+	  f_odb_select_(&QDB->handle, q->name, 
+			&q->nrows, &q->ncols, &q->nra, &q->poolno,
+			&rc
+			/* Hidden arguments */
+			, STRLEN(q->name)
+			);
+	}
+	
 	QDB->poolstat[q->poolno] = ODBI_POOL_LOADED;
-
+	
 	if (q->fpcache) {
 	  fprintf(q->fpcache,"%d %d\n",q->poolno,q->nrows);
 	}
-
+	
 #if 0
-	  fprintf(stderr,"Changing[#%d]> row_offset=%d, start_row=%d, ntot=%d, nrows=%d\n",
-		  q->poolno, q->row_offset, q->start_row, q->ntot, q->nrows);
+	fprintf(stderr,"Changing[#%d]> row_offset=%d, start_row=%d, ntot=%d, nrows=%d\n",
+		q->poolno, q->row_offset, q->start_row, q->ntot, q->nrows);
 #endif
 	if (q->nrows > 0 && 
 	    q->ntot + 1        <= q->start_row &&
 	    q->ntot + q->nrows >= q->start_row) {
-	  int n = q->nra * (1 + q->ncols);
-	  ALLOC(q->a, n);
-	  f_odb_get_(&QDB->handle, q->name, q->a, 
-		     &q->nrows, &q->ncols, &q->nra, &q->poolno, 
-		     &iret
-		     /* Hidden arguments */
-		     , strlen(q->name)
-		     );
+	  int n;
+
+	  if (fast_odbsql) {
+	    const int method = 2;
+	    int i,k,j;
+	    int nrows, ncols;
+	    result_t *res = ODBc_get_data(QDB->handle, NULL, q->info, q->poolno, 1, q->nrows, false);
+	    if (res) {
+	      q->nrows = nrows = res->nrows_out;
+	      q->ncols = ncols = res->ncols_out;
+	      q->nra = ODBc_lda(q->nrows, method);
+	      
+	      n = q->nra * (1 + q->ncols);
+	      ALLOC(q->a, n);
+	      
+	      if (res->row_wise) {
+		for (k=0; k<nrows; k++) {
+		  i = q->nra + k;
+		  for (j=0; j<ncols; j++) {
+		    q->a[i] = res->d[k][j];
+		    i += q->nra;
+		  } /* for (j=0; j<ncols; j++) */
+		} /* for (k=0; k<nrows; k++) */
+	      }
+	      else {
+		for (j=0; j<ncols; j++) {
+		  i = (j+1) * q->nra;
+		  for (k=0; k<nrows; k++) q->a[i++] = res->d[j][k];
+		} /* for (j=0; j<ncols; j++) */
+	      }
+	      res = ODBc_unget_data(res);
+	    }
+	    else {
+	      q->nrows = 0;
+	      q->nra = ODBc_lda(q->nrows, method);
+	      n = q->nra * (1 + q->ncols);
+	      CALLOC(q->a, n);
+	    }
+	  }
+	  else {
+	    n = q->nra * (1 + q->ncols);
+	    ALLOC(q->a, n);
+	    f_odb_get_(&QDB->handle, q->name, q->a, 
+		       &q->nrows, &q->ncols, &q->nra, &q->poolno, 
+		       &iret
+		       /* Hidden arguments */
+		       , STRLEN(q->name)
+		       );
+	  }
+
 	  q->row_offset = q->start_row - q->ntot - 1;
 	}
 	else {
@@ -460,17 +596,23 @@ int ODBI_execute(void *vq)
 	} /* if (q->nrows > 0 ...) else ... */
 	q->ntot += q->nrows;
 #if 0
-	  fprintf(stderr,"Changing[#%d]< row_offset=%d, start_row=%d, ntot=%d, nrows=%d\n",
-		  q->poolno, q->row_offset, q->start_row, q->ntot, q->nrows);
+	fprintf(stderr,"Changing[#%d]< row_offset=%d, start_row=%d, ntot=%d, nrows=%d\n",
+		q->poolno, q->row_offset, q->start_row, q->ntot, q->nrows);
 #endif
 
-	f_odb_cancel_(&QDB->handle, q->name, &q->poolno, 
-		      &iret
-		      /* Hidden arguments */
-		      , strlen(q->name)
-		      );
+	if (fast_odbsql) {
+	  q->info = ODBc_reset_info(q->info);
+	}
+	else {
+	  f_odb_cancel_(&QDB->handle, q->name, &q->poolno, 
+			&iret
+			/* Hidden arguments */
+			, STRLEN(q->name)
+			);
 
-	f_odb_release_(&QDB->handle, &q->poolno, &iret);
+	  f_odb_release_(&QDB->handle, &q->poolno, &iret);
+	}
+
 	QDB->poolstat[q->poolno] = ODBI_POOL_RELEASED;
       } /* if (q->poolno <= QDB->npools && ...) */
     } while (rc == 0 && q->poolno < QDB->npools);
@@ -558,9 +700,11 @@ int ODBI_finish(void *vq)
 		q->name, q->poolno, q->nrows, q->ncols, q->nra, q->row_offset, q->ntot);
       }
 #endif
-      if (QDB->poolstat[q->poolno] == ODBI_POOL_LOADED) {
-	/* To circumvent a bug in ODB ; the bug naturally to be fixed soon ! */
-	f_odb_release_(&QDB->handle, &q->poolno, &rc);
+      if (!fast_odbsql) {
+	if (QDB->poolstat[q->poolno] == ODBI_POOL_LOADED) {
+	  /* To circumvent a bug in ODB ; the bug naturally to be fixed soon ! */
+	  f_odb_release_(&QDB->handle, &q->poolno, &rc);
+	}
       }
     }
     if (q->poolno <= QDB->npools) q->poolno++;
@@ -582,7 +726,12 @@ int ODBI_disconnect(void *vdb)
   if (db) {
     int j;
     const int save = 0;
-    f_odb_close_(&db->handle, &save, &rc);
+    if (fast_odbsql) {
+      rc = ODBc_close(db->handle);
+    }
+    else {
+      f_odb_close_(&db->handle, &save, &rc);
+    }
     FREE(db->name);
     FREE(db->mode);
     for (j=0; j<db->nquery; j++) {
@@ -598,6 +747,7 @@ int ODBI_disconnect(void *vdb)
 	}
 	FREE(q->cols);
       }
+      q->info = ODBc_sql_cancel(q->info);
     }
     FREE(db->query);
     FREE(db->poolstat);
@@ -617,13 +767,36 @@ double ODBI_bind_param(void *vq,
   double old_value = 0;
   DRHOOK_START(ODBI_bind_param);
   if (param_name && q && q->name) {
-    f_odb_setval_(&QDB->handle, q->name, param_name, 
-		  &new_value, &old_value
-		  /* Hidden arguments */
-		  , strlen(q->name), strlen(param_name)
-		  );
-    if (*param_name == '$') param_name++;
-    fprintf(QDB->fp,"set_%s=%.15g\n",param_name,new_value);
+    if (fast_odbsql) {
+      info_t *info = q->info;
+      if (info) {
+	int j, nset = info->nset;
+	Boolean found = 0;
+	for (j=0; j<nset && !found; j++) {
+	  if (strequ(info->s[j].name, param_name)) {
+	    old_value = info->s[j].value;
+	    info->s[j].value = new_value;
+	    found = 1;
+	  }
+	} /* for (j=0; j<nset && !found; j++) */
+	if (!found) {
+	  nset++;
+	  REALLOC(info->s, nset);
+	  j = nset-1;
+	  info->s[j].name = STRDUP(param_name);
+	  info->s[j].value = new_value;
+	}
+      }
+    }
+    else {
+      f_odb_setval_(&QDB->handle, q->name, param_name, 
+		    &new_value, &old_value
+		    /* Hidden arguments */
+		    , STRLEN(q->name), STRLEN(param_name)
+		    );
+      if (*param_name == '$') param_name++;
+      fprintf(QDB->fp,"set_%s=%.14g\n",param_name,new_value);
+    }
   }
   DRHOOK_END(0);
   return old_value;

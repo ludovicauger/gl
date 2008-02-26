@@ -4,13 +4,13 @@ SUBROUTINE CUBASMCNAD &
  & PTEN5,    PQEN5,    PQSEN5,   PUEN5,    PVEN5,&
  & PVERVEL5, PGEO5,    PGEOH5,   LDCUM,    KTYPE,    KLAB,&
  & KCBOT,    PMFU5,    PMFUB5,   PENTR5,   PLRAIN5,&
- & PTU5,     PQU5,     PLU5,     PUU5,     PVU5,&
- & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,  PMFUU5,   PMFUV5,&
+ & PTU5,     PQU5,     PLU5,&
+ & PMFUS5,   PMFUQ5,   PMFUL5,   PDMFUP5,&
  & PTEN,     PQEN,     PQSEN,    PUEN,     PVEN,&
  & PVERVEL,  PGEO,     PGEOH,  &
  & PMFU,     PMFUB,    PENTR,    PLRAIN,&
- & PTU,      PQU,      PLU,      PUU,      PVU,&
- & PMFUS,    PMFUQ,    PMFUL,    PDMFUP,   PMFUU,    PMFUV)  
+ & PTU,      PQU,      PLU,&
+ & PMFUS,    PMFUQ,    PMFUL,    PDMFUP )  
 
 !          J.F. MAHFOUF      E.C.M.W.F.    16/01/97
 
@@ -90,14 +90,10 @@ SUBROUTINE CUBASMCNAD &
 !    *PTU5*         TEMPERATURE IN UPDRAFTS                 (Trajectory)
 !    *PQU5*         SPEC. HUMIDITY IN UPDRAFTS              (Trajectory)
 !    *PLU5*         LIQUID WATER CONTENT IN UPDRAFTS        (Trajectory)
-!    *PUU5*         U-VELOCITY IN UPDRAFTS                  (Trajectory)
-!    *PVU5*         V-VELOCITY IN UPDRAFTS                  (Trajectory)
 !    *PMFUS5*       FLUX OF DRY STATIC ENERGY IN UPDRAFTS   (Trajectory)
 !    *PMFUQ5*       FLUX OF SPEC. HUMIDITY IN UPDRAFTS      (Trajectory)
 !    *PMFUL5*       FLUX OF LIQUID WATER IN UPDRAFTS        (Trajectory)
 !    *PDMFUP5*      FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS  (Trajectory)
-!    *PMFUU5*       FLUX OF U-MOMENTUM IN UPDRAFTS          (Trajectory)
-!    *PMFUV5*       FLUX OF V-MOMENTUM IN UPDRAFTS          (Trajectory)
 
 !    *PMFU*         MASSFLUX IN UPDRAFTS                          KG/(M2*S)
 !    *PMFUB*        MASSFLUX IN UPDRAFTS AT CLOUD BASE            KG/(M2*S)
@@ -105,14 +101,10 @@ SUBROUTINE CUBASMCNAD &
 !    *PTU*          TEMPERATURE IN UPDRAFTS                         K
 !    *PQU*          SPEC. HUMIDITY IN UPDRAFTS                    KG/KG
 !    *PLU*          LIQUID WATER CONTENT IN UPDRAFTS              KG/KG
-!    *PUU*          U-VELOCITY IN UPDRAFTS                         M/S
-!    *PVU*          V-VELOCITY IN UPDRAFTS                         M/S
 !    *PMFUS*        FLUX OF DRY STATIC ENERGY IN UPDRAFTS          J/(M2*S)
 !    *PMFUQ*        FLUX OF SPEC. HUMIDITY IN UPDRAFTS            KG/(M2*S)
 !    *PMFUL*        FLUX OF LIQUID WATER IN UPDRAFTS              KG/(M2*S)
 !    *PDMFUP*       FLUX DIFFERENCE OF PRECIP. IN UPDRAFTS        KG/(M2*S)
-!    *PMFUU*        FLUX OF U-MOMENTUM IN UPDRAFTS          (M/S)*KG/(M2*S)
-!    *PMFUV*        FLUX OF V-MOMENTUM IN UPDRAFTS          (M/S)*KG/(M2*S)
 
 !          EXTERNALS
 !          ---------
@@ -124,7 +116,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD
-USE YOECUMF  , ONLY : ENTRMID  ,RMFCMAX  ,RMFCMIN  ,LMFMID   ,LMFDUDV
+USE YOECUMF  , ONLY : ENTRMID  ,RMFCMAX  ,RMFCMIN  ,LMFMID
 
 IMPLICIT NONE
 
@@ -153,14 +145,10 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLRAIN5(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLU5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUU5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVU5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUS5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUQ5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUL5(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDMFUP5(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUU5(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMFUV5(KLON) 
 REAL(KIND=JPRB)                  :: PTEN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PQEN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PQSEN(KLON,KLEV) ! Argument NOT used
@@ -176,14 +164,10 @@ REAL(KIND=JPRB)                  :: PLRAIN(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PTU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PQU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PLU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUU(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVU(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFUS(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFUQ(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PMFUL(KLON,KLEV) ! Argument NOT used
 REAL(KIND=JPRB)                  :: PDMFUP(KLON,KLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUU(KLON) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PMFUV(KLON) ! Argument NOT used
 INTEGER(KIND=JPIM) :: JL
 
 REAL(KIND=JPRB) :: ZZZMB5
@@ -225,12 +209,6 @@ DO JL=KIDIA,KFDIA
       KLAB(JL,KK+1)=1
       KTYPE(JL)=3
       PENTR5(JL)=ENTRMID
-      IF(LMFDUDV) THEN
-        PUU5(JL,KK+1)=PUEN5(JL,KK)
-        PVU5(JL,KK+1)=PVEN5(JL,KK)
-        PMFUU5(JL)=PMFUB5(JL)*PUU5(JL,KK+1)
-        PMFUV5(JL)=PMFUB5(JL)*PVU5(JL,KK+1)
-      ENDIF
     ENDIF
   ENDIF
 ENDDO

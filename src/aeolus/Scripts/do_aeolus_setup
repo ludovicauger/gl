@@ -1,0 +1,27 @@
+#!/bin/csh
+
+# Written by Jos de Kloe
+# Modifications:
+# 07-Jun-2006 Initial version
+# 09-Jun-2006 David Tan   Symlink support/compiler_features[_generic].F90
+# 12-Dec-2006 David Tan   Symlink support/latlon_handling[_simple].F90
+# 25-Apr-2007 David Tan   Symlink support/compiler_features[_aix].F90
+
+# Symlink support/compiler_features_[aix,generic].F90 depending on $ARCH
+#
+#cd $(CCPATHAEOLUS)/support # Might need CCPATHAEOLUS to be exported?
+cd support                  # Assumes do_aeolus_setup starts from $(CCPATHAEOLUS)
+pwd
+
+echo "ARCH set to" $ARCH
+set compiler_features_extension = "generic"
+if ( $ARCH == "ibm_power4" ) then
+   set compiler_features_extension = "aix"
+endif
+set compiler_features_F90 = compiler_features_${compiler_features_extension}.F90
+
+ln -s $compiler_features_F90 compiler_features.F90
+ls -al compiler_features.F90
+
+ln -s latlon_handling_simple.F90 latlon_handling.F90
+ls -al latlon_handling.F90

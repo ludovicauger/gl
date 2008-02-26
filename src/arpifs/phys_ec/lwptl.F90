@@ -317,10 +317,10 @@ IF (LLRIGHT) THEN
 !       ENDDO
 !     ENDDO
       DO IPERT = 1, 2*KLEV+2-3,4
-        Z_DF=PDFSDX(IPERT  ,JK1,JK,1)  &
-         & +PDFSDX(IPERT+1,JK1,JK,1) &
-         & +PDFSDX(IPERT+2,JK1,JK,1) &
-         & +PDFSDX(IPERT+3,JK1,JK,1)  
+        Z_DF=ABS(PDFSDX(IPERT  ,JK1,JK,1))  &
+         & +ABS(PDFSDX(IPERT+1,JK1,JK,1)) &
+         & +ABS(PDFSDX(IPERT+2,JK1,JK,1)) &
+         & +ABS(PDFSDX(IPERT+3,JK1,JK,1))  
         IF(Z_DF /= 0.0_JPRB)THEN
           DO JL = KIDIA,KFDIA
             Z_DF = PDFSDX(IPERT  ,JK1,JK,1) * ZDX(JL,IPERT  ) &
@@ -358,10 +358,10 @@ IF (LLRIGHT) THEN
 !       ENDDO
 !     ENDDO
       DO IPERT = 1, 2*KLEV+2-3,4
-        Z_DF=PDFSDX(IPERT  ,JK1,JK,2)  &
-         & +PDFSDX(IPERT+1,JK1,JK,2) &
-         & +PDFSDX(IPERT+2,JK1,JK,2) &
-         & +PDFSDX(IPERT+3,JK1,JK,2)  
+        Z_DF=ABS(PDFSDX(IPERT  ,JK1,JK,2))  &
+         & +ABS(PDFSDX(IPERT+1,JK1,JK,2)) &
+         & +ABS(PDFSDX(IPERT+2,JK1,JK,2)) &
+         & +ABS(PDFSDX(IPERT+3,JK1,JK,2))  
         IF(Z_DF /= 0.0_JPRB)THEN
           DO JL = KIDIA,KFDIA
             Z_DF = PDFSDX(IPERT  ,JK1,JK,2) * ZDX(JL,IPERT  ) &

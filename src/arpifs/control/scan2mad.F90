@@ -215,7 +215,13 @@ DO JKGLO=1,NGPTOT,NPROMA
   GMVS(:,1:YT0%NDIMS,IBL)=0.0_JPRB
   DO JGFL=1,YGFL%NUMFLDS
     IF(YGFLC(JGFL)%LT1) THEN
-      GFL(:,:,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+      IF (LTESTADJ .AND. YGFLC(JGFL)%LGP .AND. CDCONF(7:7) == '0') THEN
+!        GR: in test of adjoint we start from a non-zero state so
+!        we must avoid zeroing if there was no swapping to GFLT1 before...      
+!        to be cleaned...
+      ELSE
+         GFL(:,:,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+      ENDIF
       IF(YGFLC(JGFL)%LCDERS) THEN
         GFL(:,:,YGFLC(JGFL)%MPL,IBL) = 0.0_JPRB
         GFL(:,:,YGFLC(JGFL)%MPM,IBL) = 0.0_JPRB

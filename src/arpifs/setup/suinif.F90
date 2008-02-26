@@ -70,12 +70,13 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
+!        J.Haseler     02-Mar-2007 Trajectory fields may not be available
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
- & LFBDAP   ,LELAM    ,LNHDYN   ,NPRINTLEV
+ & LFBDAP   ,LELAM    ,LNHDYN   ,NPRINTLEV, LIFSMIN
 USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
@@ -84,6 +85,7 @@ USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0B  , ONLY : LECMWF
+USE TRAJECTORY, ONLY : LTRAJHR
 
 !     ------------------------------------------------------------------
 
@@ -173,7 +175,9 @@ IF (LSPRT) THEN
   IF (LELAM) THEN
     CALL ESPECRT(0)
   ELSE
-    CALL SPECRTDM(0)
+    IF (.NOT.(LIFSMIN .AND. LTRAJHR)) THEN
+      CALL SPECRTDM(0)
+    ENDIF
   ENDIF
 ENDIF
 
@@ -214,7 +218,9 @@ IF(LXFU.AND.LREAXFU) THEN
 ENDIF
 CALL GSTATS(14,1)
 
-CALL SPNORM(0)
+IF (.NOT.(LIFSMIN .AND. LTRAJHR)) THEN
+  CALL SPNORM(0)
+ENDIF
 CALL FLUSH(NULOUT)
 
 !     ------------------------------------------------------------------

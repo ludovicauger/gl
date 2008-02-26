@@ -38,6 +38,7 @@ SUBROUTINE SUOBAREA(KTSLOTNO,KOBTOT)
 !     M.Hamrud    01-Oct-2003 CY28 Cleaning
 !     N.Bormann   041223 : Area based on LIMBGRP for LIMB obs (prev. RARAD)
 !        S.Saarinen    09-Feb-2005 CY30 Cleaning & obtain "satellite" names
+!        D.Tan         24-Jun-2005 Recognize Aeolus within PILOT
 
 !     ------------------------------------------------------------------
 
@@ -49,7 +50,7 @@ USE YOMLIMB  , ONLY : NLIMBGRP ,Y_LIMBGRP_TABLE
 USE YOMDB
 USE YOMDIMO  , ONLY : NOBTOT
 USE YOMLUN   , ONLY : NULERR   ,NULOUT
-USE YOMCOCTP , ONLY : NSATEM   ,NSATOB         ,CCMOCTP
+USE YOMCOCTP , ONLY : NSATEM   ,NSATOB         ,CCMOCTP, NPILOT   ,NDWLPCD
 USE YOMCOSJO , ONLY : JOT
 
 IMPLICIT NONE
@@ -57,6 +58,7 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM)               :: KTSLOTNO ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTOT 
 INTEGER(KIND=JPIM) :: ICDTYP,ISATID,ISENSOR,ICOUNT,JJ
+INTEGER(KIND=JPIM) :: IOBTYP
 INTEGER(KIND=JPIM) :: IRET,IRET_SAT,IRET_SATOB,INFO(0),IOBTOT,JGRP,JOBS,IMETHOD
 INTEGER(KIND=JPIM) :: IRET_LIMB
 INTEGER(KIND=JPIM), ALLOCATABLE :: IAREA(:)
@@ -96,9 +98,16 @@ CALL GETDB('SUOBAREA', 0, IRET, INFO, 0,ZINFO,0, &
 WRITE(NULOUT,*) ' SUOBAREA: KTSLOTNO, IRET=', KTSLOTNO, IRET
 
 !*          2.1   Fix group id to 1 (to be used by ecset.F90 for instance)
+!                 except for Aeolus (DWL) within PILOT - set group id to 2
 
 DO JOBS = 1,IRET
   ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = 1
+
+  IOBTYP = ROBSU(JOBS,MDBOTP)
+  ICDTYP = ROBSU(JOBS,MDB_CODETYPE_AT_HDR)
+  IF( IOBTYP == NPILOT .AND. ICDTYP == NDWLPCD ) THEN
+     ROBSU(JOBS,MDB_AREATYPE_AT_HDR) = 2
+  ENDIF
 ENDDO
 
 !*          2.2   Obtain "SATellite NAMEs" (satname[1:4]@hdr) ; see also sualcos.F90

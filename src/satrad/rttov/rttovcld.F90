@@ -38,6 +38,7 @@ SUBROUTINE RTTOVCLD &
 !           19/7/2001   Version for testing RTTOV-7 (R. Saunders)
 !          01/12/2002   Keep compatibility with RTTOV8 (P Brunel)
 !          09/01/2003   Add polarisation (S English)
+!          16/11/2006   Output surface emissivity (S Kobayashi)
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -87,7 +88,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   IMPLICIT NONE
 #include "rttov_cld.h"
 #include "rttov_errorreport.h"
-#include "rttov_setupindex.h"
+#include "rttov_setupindex_ec.h"
 !#include "rttov_setupchan.h"
 
   ! Subroutine arguments
@@ -257,9 +258,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      Return
   End If
 
-
-
-
   Do j = 1, knpf
      ! allocate model profiles atmospheric arrays with model levels dimension
      profiles(j) % p   => p__p  (:,j)
@@ -357,10 +355,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
 IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
      Return
   End If
-  ! Build the list of channels/profiles indices
+
+! Build the list of channels/profiles indices
   input_emissivity(:) = pemis(:)
-  Call rttov_setupindex (knch      ,knpf ,nfrequencies,nchannels,nbtout,coef(ksat ),&
-    & input_emissivity,lprofiles,channels,polarisations,emissivity) 
+  Call rttov_setupindex_ec (nfrequencies,kchan, nchannels, coef(ksat ),&
+    & input_emissivity,polarisations,emissivity) 
   !
   !save input values of emissivities for all calculations
   ! calculate emissivity where the input emissivity value is less than 0.01
@@ -444,6 +443,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOVCLD',1,ZHOOK_HANDLE)
         End Do
      End Do
   Endif
+
+  pemis(:)=emissivity(:)
 
 ! ifail(:,:) = 0
 

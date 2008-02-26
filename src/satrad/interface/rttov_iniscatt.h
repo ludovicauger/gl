@@ -1,5 +1,6 @@
 INTERFACE
 Subroutine rttov_iniscatt (&
+ & errorstatus, &
  & nwp_levels,&
  & nrt_levels,&
  & nfrequencies,&
@@ -9,6 +10,7 @@ Subroutine rttov_iniscatt (&
  & channels,&
  & frequencies,&
  & lprofiles,&
+ & lsprofiles, &
  & profiles,&
  & cld_profiles,&
  & coef_rttov,&
@@ -31,10 +33,12 @@ Subroutine rttov_iniscatt (&
  Integer (Kind=jpim), Intent (in) :: nprofiles
  Integer (Kind=jpim), Intent (in) :: nfrequencies
  Integer (Kind=jpim), Intent (in) :: nchannels
+ Integer (Kind=jpim), Intent(out) :: errorstatus(nprofiles)
  Integer (Kind=jpim), Intent (in) :: frequencies (nchannels)
  Integer (Kind=jpim), Intent (in) :: channels (nfrequencies)
  Integer (Kind=jpim), Intent (in) :: polarisations (nchannels,3)
- Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)
+ Integer (Kind=jpim), Intent (in) :: lprofiles (nfrequencies)
+ Integer (Kind=jpim), Intent (in) :: lsprofiles (nchannels)
  Logical , Intent (in) :: calcemiss (nchannels)
  Type (profile_Type), Intent (in) :: profiles (nprofiles)
  Type (rttov_coef), Intent (in) :: coef_rttov

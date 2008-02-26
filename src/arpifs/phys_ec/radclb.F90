@@ -57,6 +57,7 @@ SUBROUTINE RADCLB(KLEV   ,KRLON  ,KRLONR ,KSPROMA,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        JJMorcrette 20060620 : McICA
+!        A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -212,8 +213,8 @@ IF( LDIR )THEN
             ZBUF(IPOS+12)=PSPARF(JL)
             ZBUF(IPOS+13)=PSBAS (JL)
             ZBUF(IPOS+14)=PSTOP (JL)
-	    ZBUF(IPOS+15)=PSGELAM(JL)
-	    ZBUF(IPOS+16)=PSGEMU(JL)
+            ZBUF(IPOS+15)=PSGELAM(JL)
+            ZBUF(IPOS+16)=PSGEMU(JL)
             ZBUF(IPOS+17)=PSPARCF(JL)
             ZBUF(IPOS+18)=PSTINCF(JL)
             IPOS=IPOS+18
@@ -314,8 +315,8 @@ IF( LDIR )THEN
             PSSUDU (JL)=ZBUF(IPOS+10)
             PSUVDF (JL)=ZBUF(IPOS+11)
             PSPARF (JL)=ZBUF(IPOS+12)
-	    PSGELAM(JL)=ZBUF(IPOS+15)
-	    PSGEMU (JL)=ZBUF(IPOS+16)
+            PSGELAM(JL)=ZBUF(IPOS+15)
+            PSGEMU (JL)=ZBUF(IPOS+16)
             PSPARCF(JL)=ZBUF(IPOS+17)
             PSTINCF(JL)=ZBUF(IPOS+18)
             IPOS=IPOS+18

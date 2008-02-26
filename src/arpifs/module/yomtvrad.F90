@@ -22,6 +22,8 @@ SAVE
 !    CO2BGE and CO2CLRT as default values for background CO2
 ! N Bormann (Feb 2006)  Add METOP
 ! P Bauer/G Kelly/N Bormann (Feb 2006) Add AMSRE, SSMIS, TMI
+! V Guidard (March 2007) Add IASI (after A Collard)
+! A Collard (Oct 2006) Add IASI
 
 !   COMMENTS:
 !   --------
@@ -61,7 +63,11 @@ SAVE
 !     CO2BGE  : CO2 background error
 !     CO2CLRT : CO2 climatology
 !     MEMIS_SW     : switch for new ice /land classif method for emis
-!     AIRSCHAN: AIRS channels
+!     AIRSCHAN: used AIRS channels
+!     AIRSCHAN_BACK: AIRS channels
+!     IASICHAN: used IASI channels
+!     IASICHAN_BACK: IASI channels
+!     IASICHAN: IASI channels
 
 !  VARIABLES AND PARAMETERS USED AS DIMENSIONS IN THESE ARRAYS ARE
 !  RESPECTIVELY DEFINED IN COMDECKS "YOMDIMO" AND "PARDIMO".
@@ -143,7 +149,7 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MKSATID(:,:), MKSUBTYPE(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MBSATID(:,:), MBSUBTYPE(:,:)
 
 ! Define series numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =18
+INTEGER(KIND=JPIM), PARAMETER :: MXSERIES         =19
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_NOAA     =1
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_DMSP     =2
 INTEGER(KIND=JPIM), PARAMETER :: MSERIES_METEOSAT =3
@@ -159,12 +165,13 @@ INTEGER(KIND=JPIM), PARAMETER :: MSERIES_MTSAT    =15
 CHARACTER(LEN=8), PARAMETER :: CHSERIES(1:MXSERIES) = &
  & (/'NOAA    ','DMSP    ','METEOSAT','GOES    ','GMS     ','FY-2    ',&
  &   'TRMM    ','ERS     ','EOS     ','METOP   ','ENVISAT ','MSG     ',&
- &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','NPOESS  ','GIFTS   '/)
+ &   'FY-1    ','ADEOS   ','MTSAT   ','CORIOLIS','NPOESS  ','GIFTS   ',&
+ &   'AURA    '/)
 ! Many of the series in string CHSERIES are not implemented; the values
 ! are set as a reminder that RTTOV uses these series numbers. 
 
 ! Define sensor numbering.
-INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =30
+INTEGER(KIND=JPIM), PARAMETER :: MXSENSOR         =31
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_HIRS     = 0
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSU      = 1
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSU      = 2
@@ -178,6 +185,7 @@ INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_SSMIS    =10
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AIRS     =11
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MODIS    =13
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MHS      =15
+INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_IASI     =16
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_AMSRE    =17
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_METEOSAT =20
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_MSG      =21
@@ -189,19 +197,26 @@ CHARACTER(LEN=8), PARAMETER :: CHSENSOR(0:MXSENSOR) = &
  & (/'HIRS    ','MSU     ','SSU     ','AMSUA   ','AMSUB   ','        '&
  & ,'SSMI    ','VTPR1   ','VTPR2   ','TMI     ','SSMIS   '&
  & ,'AIRS    ','        ','MODIS   ','        ','MHS     '&
- & ,'        ','AMSR-E  ','        ','        ','METEOSAT'&
+ & ,'IASI    ','AMSR-E  ','        ','        ','METEOSAT'&
  & ,'MSG     ','GOESIMG ','        ','MTSATIMG','VISSR   '&
- & ,'        ','        ','        ','MSG HR  ','        '/)  
+ & ,'        ','        ','        ','MSG HR  ','        '&
+ & ,'        '/)  
 
 ! Define channel numbering offsets, by sensor.
 INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANOFFL(0:MXSENSOR)= &
- & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
-INTEGER(KIND=JPIM), PARAMETER :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
- & (/20,4,3,15,5,0,7,8,8,9,24,2378,0,0,0,5,0,12,0,0,2,8,4,0,4,4,0,0,0,8,0/)  
-! AIRS could be 2378 or 324 ?
+ & (/0,20,24,27,42,0,0,0,8,0,0,0,0,0,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0/)  
+
+! Define channel counts by sensor (AIRS and IASI are channel subsets): 
+INTEGER(KIND=JPIM), PARAMETER :: M__NumAIRSChans = 324
+INTEGER(KIND=JPIM), PARAMETER :: M__MaxAIRSChans = 2378
+INTEGER(KIND=JPIM)  :: M__NumIASIChans = -999
+INTEGER(KIND=JPIM), PARAMETER :: M__MaxIASIChans = 8461
+INTEGER(KIND=JPIM)  :: MSENSOR_CHANCOUNT(0:MXSENSOR)= &
+ & (/20,4,3,15,5,0,7,8,8,9,24,M__NumAIRSChans,0,0,0,5,-999, &
+ &   12,0,0,2,8,4,0,4,4,0,0,0,8,8,0/)  
 
 ! Define usable AIRS channels
-INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:324) = &
+INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:M__NumAIRSChans) = &
  & (/1,6,7,10,11,15,16,17,20,21,22,24,27,28,30,36,39,40,42,51,52,54,55,56,&
  & 59,62,63,68,69,71,72,73,74,75,76,77,78,79,80,82,83,84,86,92,93,98,99,&
  & 101,104,105,108,110,111,113,116,117,123,124,128,129,138,139,144,145,&
@@ -224,14 +239,21 @@ INTEGER(KIND=JPIM), PARAMETER :: AIRSCHAN(1:324) = &
  & 2153,2164,2189,2197,2209,2226,2234,2280,2318,2321,2325,2328,2333,2339,&
  & 2348,2353,2355,2357,2363,2370,2371,2377/)  
 
+INTEGER(KIND=JPIM) :: AIRSCHAN_BACK(M__MaxAIRSChans)
+
+INTEGER(KIND=JPIM), ALLOCATABLE :: IASICHAN(:)
+
+INTEGER(KIND=JPIM) :: IASICHAN_BACK(M__MaxIASIChans)
+
 ! Define for which sensors cloudy radiance calculations should be performed.
 LOGICAL :: LCLD_RTCALC(0:MXSENSOR)= &
  & (/.TRUE. ,.TRUE. ,.FALSE.,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.TRUE. ,.TRUE. ,.FALSE.,.FALSE.,&
  &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
+ &   .TRUE. ,.FALSE.,.FALSE.,.FALSE.,.TRUE. ,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
- &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE./)  
+ &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
+ &   .FALSE./)  
 
 ! Define table for administration of sat-ID, sensor and codetype...
 TYPE satgrp_t

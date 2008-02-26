@@ -1,3 +1,0 @@
-SUBROUTINE GRADIENT_DESCENT
-! --- obsolete routine, to be deleted ---
-END SUBROUTINE GRADIENT_DESCENT

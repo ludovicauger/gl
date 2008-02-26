@@ -82,18 +82,7 @@ SELECT CASE(HSURF)
 !              --------------------------------
 !
   CASE('T_ROAD')
-     !* reading of the profile and its depth definition
-     SELECT CASE(YINMODEL)
-       CASE('ECMWF ')
-         CALL READ_GRIB_TG_ECMWF(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
-       CASE('ARPEGE','ALADIN','MOCAGE')
-         CALL READ_GRIB_TG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
-     END SELECT
-     !* if deep road temperature is prescribed
-     IF (XTI_ROAD/=XUNDEF) THEN
-       ZFIELD(:,2:) = XTI_ROAD 
-     END IF
-     CALL TEB_PROFILE_GRIB(XGRID_ROAD)
+     CALL T_ROAD_CASE()
 
 !*      4.     Profile of temperatures in walls
 !              --------------------------------
@@ -195,5 +184,21 @@ DEALLOCATE(ZD)
 
 END SUBROUTINE TEB_PROFILE_GRIB
 !
+
+SUBROUTINE T_ROAD_CASE()
+     !* reading of the profile and its depth definition
+     SELECT CASE(YINMODEL)
+       CASE('ECMWF ')
+         CALL READ_GRIB_TG_ECMWF(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+       CASE('ARPEGE','ALADIN','MOCAGE')
+         CALL READ_GRIB_TG_METEO_FRANCE(HFILE,KLUOUT,YINMODEL,ZFIELD,ZD)
+     END SELECT
+     !* if deep road temperature is prescribed
+     IF (XTI_ROAD/=XUNDEF) THEN
+       ZFIELD(:,2:) = XTI_ROAD 
+     END IF
+     CALL TEB_PROFILE_GRIB(XGRID_ROAD)
+END SUBROUTINE T_ROAD_CASE
 !-------------------------------------------------------------------------------------
 END SUBROUTINE PREP_TEB_GRIB
+

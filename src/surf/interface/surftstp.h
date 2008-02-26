@@ -2,7 +2,7 @@ SUBROUTINE SURFTSTP   (KIDIA , KFDIA , KLON  , KLEVS , KTILES   &
                     &, KLEVSN, KLEVI ,KDHVTSS,KDHFTSS, KDHVTTS,KDHFTTS &
                     &, KDHVTIS ,KDHFTIS,KDHVSSS,KDHFSSS, KDHVIIS,KDHFIIS &
                     &, KDHVWLS ,KDHFWLS &
-                    &, PTSPHY, KTVL  , KTVH  , PFRTI , PAHFSTI, PEVAPTI&
+                    &, PTSPHY, KTVL  , KTVH  , KSOTY, PSDOR, PFRTI , PAHFSTI, PEVAPTI&
                     &, PSSRFLTI, LDLAND, LDSICE, LDSI, LDNH &
                     &, PSNM1M  ,PTSNM1M,PASNM1M,PRSNM1M,PTSAM1M,PTIAM1M &
                     &, PWLM1M  ,PWSAM1M, PRSFC   , PRSFL , PSLRFL &
@@ -24,6 +24,7 @@ SUBROUTINE SURFTSTP   (KIDIA , KFDIA , KLON  , KLEVS , KTILES   &
 !     MODIFIED BY
 !     SURFACE TILES   P.VITERBO/ACMB          8/03/99.
 !     Surface DDH for TILES P. Viterbo        17/05/2000.
+!     Add soil type   G. Balsamo              03/07/2006.
 
 !     PURPOSE.
 !     --------
@@ -62,6 +63,7 @@ SUBROUTINE SURFTSTP   (KIDIA , KFDIA , KLON  , KLEVS , KTILES   &
 !                 SURFACE BOUNDARY CONDITION)
 !    *KTVL*       VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*       VEGETATION TYPE FOR HIGH VEGETATION FRACTION
+!    *KSOTY*      SOIL TYPE                                    (1-6)
 !    *KLEVSN*     Number of snow layers (diagnostics) 
 !    *KLEVI*      Number of sea ice layers (diagnostics)
 
@@ -69,6 +71,7 @@ SUBROUTINE SURFTSTP   (KIDIA , KFDIA , KLON  , KLEVS , KTILES   &
 !    *PSICE*      .LT.0.5 FOR LATITUDE ROWS WITH NO SEA ICE POINTS
 !    *PEPS*       COEFFICIENT FOR TIME FILTER
 !    *PTSPHY*     TIME STEP FOR THE PHYSICS                      S
+!    *PSDOR*      OROGRAPHIC PARAMETER                           m 
 !    *PFRTI*      TILE FRACTIONS                              (0-1)
 !            1 : WATER                  5 : SNOW ON LOW-VEG+BARE-SOIL
 !            2 : ICE                    6 : DRY SNOW-FREE HIGH-VEG
@@ -181,7 +184,9 @@ INTEGER(KIND=JPIM), INTENT(IN)   :: KDHVWLS
 INTEGER(KIND=JPIM), INTENT(IN)   :: KDHFWLS
 INTEGER(KIND=JPIM), INTENT(IN)   :: KTVL(:)
 INTEGER(KIND=JPIM), INTENT(IN)   :: KTVH(:)
+INTEGER(KIND=JPIM), INTENT(IN)   :: KSOTY(:)
 
+REAL(KIND=JPRB),    INTENT(IN)   :: PSDOR(:)
 REAL(KIND=JPRB),    INTENT(IN)   :: PFRTI(:,:)
 REAL(KIND=JPRB),    INTENT(IN)   :: PAHFSTI(:,:)
 REAL(KIND=JPRB),    INTENT(IN)   :: PEVAPTI(:,:)

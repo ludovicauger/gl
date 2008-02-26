@@ -58,6 +58,8 @@ INTEGER(KIND=JPIM) :: NDHFSD
 INTEGER(KIND=JPIM) :: NDHFSP
 INTEGER(KIND=JPIM) :: NDHFFS
 INTEGER(KIND=JPIM) :: NDHVFS
+INTEGER(KIND=JPIM) :: NFSVAR_AERO
+INTEGER(KIND=JPIM) :: NFSFLX_AERO
 
 INTEGER(KIND=JPIM) :: NDHVTLS
 INTEGER(KIND=JPIM) :: NDHFTLS
@@ -118,6 +120,8 @@ INTEGER(KIND=JPIM) :: NDHBENP
 !   * NDHFSP : NOMBRE DE FLUX PHYSIQUES AU SOL
 !   * NDHFFS : Number of free-style fluxes
 !   * NDHVFS : Number of free-style variables
+!   * NFSVAR_AERO : Index of first aerosol variable in the list of free-style vars.
+!   * NFSFLX_AERO : Index of first aerosol flux in the list of free-style fluxes
 
 !   * NDHVTLS: Number of variables for individual tiles
 !   * NDHFTLS: Number of fluxes for individual tiles

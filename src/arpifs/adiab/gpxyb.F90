@@ -1,6 +1,6 @@
 SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
  & PRES,PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
- & PRPRES,PRPP)  
+ & PRPRES,PRPP,LDSI)  
 
 !**** *GPXYB* - Computes auxillary arrays
 
@@ -31,6 +31,7 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !                              = prtgr_[layer] * (rssavnabla prehyds))
 !     PRPRES(KPROMA,KFLEV)   : inverse of HALF LEVEL PRESSURE     (output)
 !     PRPP  (KPROMA,KFLEV)   : inverse of PRES(J)*PRES(J-1)       (output)
+!     LDSI                   : if routine is called in the SI NH scheme (input)
 
 !        Implicit arguments :  None.
 !        --------------------
@@ -63,6 +64,8 @@ SUBROUTINE GPXYB(KPROMA,KSTART,KPROF,KFLEV,PVDELB,PVC,&
 !        Modified : 03-07-07 J. Hague:  Replace divides with reciprocal
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified : 15-Feb-2005 by K. YESSAD: ZTOPPRES becomes TOPPRES
+!        Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
+!                   value (LVERTFE,NDLNPR)=(F,1) in the SI NH linear model.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -71,7 +74,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDYN   , ONLY : NDLNPR   ,RHYDR0
 USE YOMCST   , ONLY : RD       ,RCVD
 USE YOMGEM   , ONLY : VDELA    ,VAF      ,VBF      ,TOPPRES
-USE YOMCVER  , ONLY : LVERTFE
+USE YOMCVER  , ONLY : LVERTFE  ,LRNHC1
 
 !     ------------------------------------------------------------------
 
@@ -91,10 +94,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PALPH(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTGR(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRPRES(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRPP(KPROMA,KFLEV) 
+LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDSI
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IFIRST, JLEV, JLON, JJ, JTEMP, JM
+
+INTEGER(KIND=JPIM) :: INDLNPR
+LOGICAL :: LLVFE
 
 REAL(KIND=JPRB) :: ZPRESF
 REAL(KIND=JPRB) :: ZRPRES(KPROMA,2)
@@ -113,6 +120,19 @@ IF (LHOOK) CALL DR_HOOK('GPXYB',0,ZHOOK_HANDLE)
 
 !*       0.    Level to begin normal computations
 !              ----------------------------------
+
+IF (PRESENT(LDSI)) THEN
+  IF (LDSI.AND.LRNHC1) THEN
+    LLVFE=.FALSE.
+    INDLNPR=1
+  ELSE
+    LLVFE=LVERTFE
+    INDLNPR=NDLNPR
+  ENDIF
+ELSE
+  LLVFE=LVERTFE
+  INDLNPR=NDLNPR
+ENDIF
 
 ! This is introduced to allow the use of GPXYB without the implicit
 ! assumption that the top level input for pressure is 0 hPa. This
@@ -136,9 +156,9 @@ ENDIF
 !*       1.    COMPUTES EVERYTHING.
 !              --------------------
 
-IF(NDLNPR == 0) THEN
+IF(INDLNPR == 0) THEN
 
-  IF(LVERTFE) THEN
+  IF(LLVFE) THEN
     DO JLEV=1,KFLEV
       DO JLON=KSTART,KPROF
         PDELP(JLON,JLEV)=VDELA(JLEV) + PVDELB(JLEV)*PRES(JLON,KFLEV)
@@ -191,9 +211,9 @@ IF(NDLNPR == 0) THEN
     ENDDO
   ENDIF
 
-ELSEIF(NDLNPR == 1) THEN
-  IF(LVERTFE) THEN
-    CALL ABOR1(' LVERTFE=.T. NOT COMPATIBLE WITH NDLNPR == 1')
+ELSEIF(INDLNPR == 1) THEN
+  IF(LLVFE) THEN
+    CALL ABOR1(' GPXYB: LLVFE=.T. NOT COMPATIBLE WITH INDLNPR == 1')
   ENDIF
 
   DO JLEV=IFIRST,KFLEV

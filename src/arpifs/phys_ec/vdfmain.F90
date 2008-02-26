@@ -8,7 +8,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
  & PAPHM1 , PAPM1  , PGEOM1 , PGEOH  , PTSKM1M, PTSAM1M, PWSAM1M, &
  & PSSRFL , PSLRFL , PEMIS  , PHRLW  , PHRSW  , &
  & PTSNOW , PTICE  , &
- & PSST   , PFRTI  , PALBTI , PWLMX  , &
+ & PSST   , KSOTY  , PFRTI  , PALBTI , PWLMX  , &
  & PCHAR  , PUCURR , PVCURR , PTSKRAD, PCFLX  , &
  & PSOTEU , PSOTEV , PSOBETA, &
  ! OUTPUT
@@ -47,6 +47,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 !     A.Beljaars       31/03/2005 Introduction of ocean current b.c.
 !     P. Viterbo       17/06/2005 surf external library
 !     M. Ko"hler        6/06/2006 Single Column Model option (LSCMEC) 
+!     G. Balsamo       15/01/2007 Soil type
  
 !     PURPOSE.
 !     --------
@@ -101,6 +102,7 @@ SUBROUTINE VDFMAIN    ( CDCONF, &
 
 !    *KTVL*         VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*         VEGETATION TYPE FOR HIGH VEGETATION FRACTION
+!    *KSOTY*        SOIL TYPE                                     (1-6)
 
 !    *KCNT*         Index of vdf sub steps.
 
@@ -324,6 +326,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVL(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTVH(KLON) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSOTY(KLON) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCNT
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVL(KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCVH(KLON) 
@@ -419,6 +422,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDHTIS(KLON,KLEVI,KDHVTIS+KDHFTIS)
 
 !*         0.2    LOCAL VARIABLES
 
+INTEGER(KIND=JPIM), PARAMETER :: IDRAFT = 2    ! # of mass-flux up/down drafts
+
 REAL(KIND=JPRB) ::    ZDIFTQT(KLON,0:KLEV), ZDIFTSLG(KLON,0:KLEV) 
 
 REAL(KIND=JPRB) ::    ZCPTGZ(KLON,KLEV) , ZCFM(KLON,KLEV)   , ZCFH(KLON,KLEV)   ,&
@@ -447,8 +452,8 @@ REAL(KIND=JPRB) ::    ZSVFLUXCLD(KLON,0:KLEV)               , ZSVFLUXSUB(KLON,0:
                     & ZDZH(KLON,0:KLEV)
 REAL(KIND=JPRB) ::    ZALFA1            , ZALFA2            , ZDELQ             ,&
                     & ZCORQS(KLON,KLEV) , ZDQSDTEMP(KLON,KLEV)
-REAL(KIND=JPRB) ::    ZMFLX(KLON,0:KLEV),&
-                    & ZQTUH(KLON,0:KLEV), ZSLGUH(KLON,0:KLEV), ZCLDBASE(KLON)
+REAL(KIND=JPRB) ::    ZMFLX(KLON,0:KLEV,IDRAFT)             , ZQTUH(KLON,0:KLEV,IDRAFT),&
+                    & ZSLGUH(KLON,0:KLEV,IDRAFT)            , ZCLDBASE(KLON)
 REAL(KIND=JPRB) ::    ZEXTSHF(KLON)     , ZEXTLHF(KLON)
 
 REAL(KIND=JPRB) ::    ZCPTSTI(KLON,KTILES), ZQSTI(KLON,KTILES)  ,&
@@ -460,7 +465,7 @@ REAL(KIND=JPRB) ::    ZSTR(KLON,KTILES)   , ZG0(KLON,KTILES)
 
 LOGICAL ::            LLRUNDRY(KLON)
 
-INTEGER(KIND=JPIM) :: ITOP, JK, JL
+INTEGER(KIND=JPIM) :: ITOP, JD, JK, JL
 
 REAL(KIND=JPRB) ::    ZGDPH, ZRHO, ZTMST, ZRG, ZRTMST
 LOGICAL ::            LLSFCFLX
@@ -475,7 +480,8 @@ END INTERFACE
 
 #include "cloudvar.intfb.h"
 #include "cover.intfb.h"
-#include "vdfdifh.intfb.h"
+!!#include "vdfdifh.intfb.h"
+#include "vdfdifh5.intfb.h"
 #include "vdfdifm.intfb.h"
 #include "vdfdifc.intfb.h"
 #include "vdfdpbl.intfb.h"
@@ -533,11 +539,13 @@ DO JK=1,KLEV
   ENDDO
 ENDDO
 
-DO JK=0,KLEV
-  DO JL=KIDIA,KFDIA
-    ZMFLX(JL,JK)  = 0.0_JPRB
-    ZSLGUH(JL,JK) = 0.0_JPRB
-    ZQTUH(JL,JK)  = 0.0_JPRB
+DO JD=1,IDRAFT
+  DO JK=0,KLEV
+    DO JL=KIDIA,KFDIA
+      ZMFLX (JL,JK,JD) = 0.0_JPRB
+      ZSLGUH(JL,JK,JD) = 0.0_JPRB
+      ZQTUH (JL,JK,JD) = 0.0_JPRB
+    ENDDO
   ENDDO
 ENDDO
 
@@ -566,7 +574,7 @@ CALL SURFEXCDRIVER(CDCONF=CDCONF, &
  & PSSRFL=PSSRFL, PSLRFL=PSLRFL, PEMIS=PEMIS, PTICE=PTICE, PTSNOW=PTSNOW, &
  & PWLMX=PWLMX, PUCURR=PUCURR, PVCURR=PVCURR, &
 ! input data, soil
- & PTSAM1M=PTSAM1M, PWSAM1M=PWSAM1M, &
+ & PTSAM1M=PTSAM1M, PWSAM1M=PWSAM1M, KSOTY=KSOTY, &
 ! input data, tiled
  & PFRTI=PFRTI, PALBTI=PALBTI, &
 ! updated data, tiled
@@ -753,18 +761,22 @@ CALL VDFEXCU(KIDIA  , KFDIA  , KLON   , KLEV   , ZTMST  , PZ0M   , &
 !*         5.8  MASS FLUX MODIFICATIONS
 
 !          Selective mflux=0 for single mflux layers
-DO JL=KIDIA,KFDIA
-  IF ( ZMFLX(JL,KLEV-2) < 1.E-40 ) THEN
-    ZMFLX(JL,KLEV-1) = 0.0
-  ENDIF
+DO JD=1,IDRAFT
+  DO JL=KIDIA,KFDIA
+    IF ( ZMFLX(JL,KLEV-2,JD) < 1.E-40 ) THEN
+      ZMFLX(JL,KLEV-1,JD) = 0.0
+    ENDIF
+  ENDDO
 ENDDO
 !          Turn off mass-flux below convection
-DO JL=KIDIA,KFDIA
-  IF ( KPBLTYPE(JL) == 3 ) THEN
-    ZMFLX(JL,:)  = 0.0_JPRB
-    ZSLGUH(JL,:) = 0.0_JPRB
-    ZQTUH (JL,:) = 0.0_JPRB
-  ENDIF
+DO JD=1,IDRAFT
+  DO JL=KIDIA,KFDIA
+    IF ( KPBLTYPE(JL) == 3 ) THEN
+      ZMFLX (JL,:,JD) = 0.0_JPRB
+      ZSLGUH(JL,:,JD) = 0.0_JPRB
+      ZQTUH (JL,:,JD) = 0.0_JPRB
+    ENDIF
+  ENDDO
 ENDDO
 
 !*         3.5     TURBULENT OROGRAPHIC DRAG COEFFICIENTS 
@@ -782,7 +794,7 @@ CALL VDFTOFDC(KIDIA,KFDIA,KLON,KLEV,ZTMST,&
 !*         6.1  MOMENTUM
 
 ZHU1=RVDIFTS*ZTMST
-ZSOC(:,:)=PSOBETA(:,:)*ZHU1
+ZSOC(KIDIA:KFDIA,1:KLEV)=PSOBETA(KIDIA:KFDIA,1:KLEV)*ZHU1
 
 CALL VDFDIFM (KIDIA, KFDIA, KLON , KLEV  , ITOP, &
             & ZTMST, PUM1 , PVM1 , PAPHM1, ZCFM, ZTOFDC, &
@@ -792,7 +804,18 @@ CALL VDFDIFM (KIDIA, KFDIA, KLON , KLEV  , ITOP, &
 
 !*         6.2  GENERALIZED LIQUID WATER STATIC ENERGY AND TOTAL WATER
 
-CALL VDFDIFH (KIDIA  , KFDIA  , KLON   , KLEV   , ITOP   , KTILES, &
+!CALL VDFDIFH (KIDIA  , KFDIA  , KLON   , KLEV   , ITOP   , KTILES, &
+!            & ZTMST  , ZFSH1D , ZFLH1D , LLSFCFLX, &
+!            & PFRTI  , PSSRFLTI,PSLRFL , PEMIS  , PEVAPSNW, &
+!            & ZSLGM1 , PTM1   , PQM1   , ZQTM1  , PAPHM1 , &
+!            & ZCFH   , ZCFHTI , ZCFQTI , ZMFLX  , ZSLGUH , ZQTUH  , &
+!            & ZSLGDIF, ZQTDIF , ZCPTSTI, ZQSTI  , ZCAIRTI, ZCSATTI, &
+!            & ZDQSTI , PTSKTI , PTSKRAD, PTSAM1M(1,1)    , PTSNOW , PTICE  , PSST, &
+!            & ZTSKTIP1,ZSLGE  , PTE    , ZQTE, &
+!            & PEVAPTI, PAHFSTI, ZAHFLTI, ZSTR   , ZG0)
+
+!...fully upstream M (phi_up - phi_bar) term
+CALL VDFDIFH5(KIDIA  , KFDIA  , KLON   , KLEV   , IDRAFT , ITOP   , KTILES, &
             & ZTMST  , ZEXTSHF, ZEXTLHF, LLSFCFLX, &
             & PFRTI  , PSSRFLTI,PSLRFL , PEMIS  , PEVAPSNW, &
             & ZSLGM1 , PTM1   , PQM1   , ZQTM1  , PAPHM1 , &
