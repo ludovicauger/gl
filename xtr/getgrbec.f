@@ -1,5 +1,5 @@
       SUBROUTINE GETGRBEC(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
-     x                  t2m,rh2m,u10m,v10m,accprl,accprc,
+     x                  t2m,td2m,rh2m,u10m,v10m,accprl,accprc,
      x                  qs,sn,pmslp,ntotal,mask,land_limit,
      X                  AFULL,BFULL,AHALF,BHALF,
      X                  LUNARC)

@@ -1,6 +1,6 @@
-      subroutine precal(nlon,nlat,nlev,fis,ps,ts,t,q,u,v,
-     x                  af,bf,ah,bh,
-     x                  nlev_t,pres,fip,tp,rhp,up,vp,qp)
+      subroutine precal(nlon,nlat,nlev,fis,ps,ts,t,td,q,u,v,
+     x                  rh,lhave_rh,af,bf,ah,bh,
+     x                  nlev_t,pres,fip,tp,tdp,rhp,up,vp,qp)
 c
       implicit none
 c
@@ -11,6 +11,7 @@ c
      x      ps(nlon,nlat),
      x      ts(nlon,nlat),
      x       t(nlon,nlat,nlev),
+     x       td(nlon,nlat,nlev),
      x       q(nlon,nlat,nlev),
      x       u(nlon,nlat,nlev),
      x       v(nlon,nlat,nlev)
@@ -22,10 +23,12 @@ c
       real   pres(nlev_t),
      x        fip(nlon,nlat,nlev_t),
      x         tp(nlon,nlat,nlev_t),
+     x         tdp(nlon,nlat,nlev_t),
      x         qp(nlon,nlat,nlev_t),
      x        rhp(nlon,nlat,nlev_t),
      x         up(nlon,nlat,nlev_t),
      x         vp(nlon,nlat,nlev_t)
+      logical lhave_rh
 c
 c-------------------------------------------------------------------------------c
 c local declarations
@@ -44,7 +47,9 @@ c-------------------------------------------------------------------------------
 c
 c calculate relative humidity
 c
+      if(.not.lhave_rh)then
       call qtorh(q,rh,t,ps,af,bf,nlon,nlat,nlev)
+      endif
 c
 c-------------------------------------------------------------------------------
 c
@@ -71,6 +76,9 @@ c
 c
          call tpint(t,ps,ts,fis,nlon,nlat,nlev,
      x              100.*pres(jlev),tp(1,1,jlev),af,bf)
+c
+         call tpint(td,ps,ts,fis,nlon,nlat,nlev,
+     x              100.*pres(jlev),tdp(1,1,jlev),af,bf)
 c
          call fipint(fi,ps,fis,ts,t,nlon,nlat,nlev,
      x               100.*pres(jlev),fip(1,1,jlev),

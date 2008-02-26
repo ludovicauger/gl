@@ -1,26 +1,14 @@
-c Library:ver $RCSfile: horint_s.F,v $, $Revision: 3.2 $ 
-c checked in by $Author: ksm $ at $Date: 2000/02/24 09:46:42 $ 
-c $State: Exp $, $Locker:  $ 
-c $Log: horint_s.F,v $
-c Revision 3.2  2000/02/24 09:46:42  ksm
-c ""
-c
-c Revision 3.1  1999/09/21 12:37:58  hirvda
-c RCS introduced in hirvda.
-c 
-
-C<A NAME="header"> 
       subroutine horint_s(nx,ny,nlev,
-     x                    pmsl,ntotal,vis,q2m,
+     x                    pmsl,ntotal,vis,q2m,td2m,
      x                    t2m,rh2m,u10m,v10m,accprl,accprc,
-     x                    mask,
+     x                    fis,mask,
      x                    maxobs,nobs,
      x                    llat,llon,
      x                    inside_obs,
      x                    pmsl_obs,ntotal_obs,vis_obs,q2m_obs,
-     x                    t2m_obs,rh2m_obs,
+     x                    td2m_obs,t2m_obs,rh2m_obs,
      x                    u10m_obs,v10m_obs,
-     x                    accprl_obs,accprc_obs,
+     x                    accprl_obs,accprc_obs,fis_obs,
      x                    modgeo,obsgeo,iexclude)
 c
       use types, only : geometry
@@ -33,7 +21,9 @@ c     Input and output parameters
 c
       integer nx,ny,nlev,kobs,iexclude
       real pmsl(nx,ny),
+     x      fis(nx,ny),
      x      t2m(nx,ny),
+     x    td2m(nx,ny),
      x      q2m(nx,ny),
      x     rh2m(nx,ny),
      x     u10m(nx,ny),
@@ -46,8 +36,10 @@ c
       integer maxobs,nobs
       logical inside_obs(maxobs)
       real llat(maxobs),llon(maxobs)
-      real pmsl_obs(maxobs),
+      real  fis_obs(maxobs),
+     x     pmsl_obs(maxobs),
      x      t2m_obs(maxobs),
+     x     td2m_obs(maxobs),
      x      q2m_obs(maxobs),
      x     rh2m_obs(maxobs),
      x     u10m_obs(maxobs),
@@ -96,6 +88,10 @@ c     Horizontal interpolation to observation positions
      +     nobs,1,t2m_obs(1:nobs))
 
       CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,td2m,
+     +     nobs,1,td2m_obs(1:nobs))
+
+      CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,rh2m,    
      +     nobs,1,rh2m_obs(1:nobs))
 
@@ -126,6 +122,11 @@ c     Horizontal interpolation to observation positions
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,vis,    
      +     nobs,1,vis_obs(1:nobs))
+
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,fis,    
+     +     nobs,1,fis_obs(1:nobs))
+
       inside_obs = .FALSE.
       inside_obs(1:nobs)  = inside(:,1)
       do kobs=1,nobs
