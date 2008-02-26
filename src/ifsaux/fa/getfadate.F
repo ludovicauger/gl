@@ -44,7 +44,7 @@ C
       CALL FADIES(IREP,JPULEB,IDATEF)
       CALL FAIRME(IREP,JPULEB,'UNKNOWN')
       
-      IF (IDATEF(6).NE.1) CALL ABORT('ABORT: UNKNOWN TIME UNIT')
+      IF (IDATEF(6).NE.1) CALL ABORT
 C                      
 C  Write out the date
 C

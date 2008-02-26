@@ -12,6 +12,9 @@
                --> Automatically generated C-code(s) from DDL(s)
 
 */
+#ifdef RS6K
+#pragma options opt=0
+#endif 
        
 #define ODB_POOLS 1
 
