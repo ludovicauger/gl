@@ -45,7 +45,7 @@ MODULE namelist_control
                                            ! NB !!!! Pressure departure and
                                            ! Vertical divergence are set to zero
  LOGICAL :: write_gmt     = .FALSE.        ! 2D postprocessing to .gmt files
- LOGICAL :: lnew_vint     = .FALSE.        ! Use the old vertical interpolation
+ LOGICAL :: lnew_vint     = .TRUE.         ! Use the new vertical interpolation
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
                                            ! interpolation
@@ -138,7 +138,7 @@ MODULE namelist_control
   lpp_2d         = .FALSE.
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
-  lnew_vint      = .FALSE.
+  lnew_vint      = .TRUE.
   ldemand_inside = .TRUE.
   lresample      = .FALSE.
 
