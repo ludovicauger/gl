@@ -1,7 +1,7 @@
 SUBROUTINE setup_readkey(nreadkey,npppkey)
 
  !
- ! Setup readkey depending on users choice
+ ! Setup readkey and pppkey depending on users choice
  !
  ! Ulf Andrae, SMHI, 2007
  !
@@ -20,7 +20,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
  INTEGER, INTENT(INOUT) :: nreadkey,npppkey
 
  ! Local
- INTEGER       :: i,j,nloop
+ INTEGER       :: i,j,k,nloop
  TYPE(gribkey) :: tmpkey(maxkey)
  TYPE(trans)   :: t
 
@@ -69,7 +69,6 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
     nreadkey = 0
     MAXKEY_LOOP : DO i=1,maxkey
 
-
        IF (tmpkey(i)%name /='#' ) THEN
 
           !
@@ -92,18 +91,17 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
              readkey(nreadkey) = tmpkey(i)
           ENDIF
 
-
        ELSEIF (tmpkey(i)%ppp > 0 ) THEN
 
           !
           ! Search by GRIB parameters
           !
 
-          nloop = 1
-
-          IF ( tmpkey(i)%ttt == 109 .AND.     &
-               tmpkey(i)%lll ==  -1       )   &
-          nloop = glist%geo%nlev
+          IF ( tmpkey(i)%ttt == 109 .AND. tmpkey(i)%lll == -1 ) THEN
+             nloop = glist%geo%nlev
+          ELSE
+             nloop = 1
+          ENDIF
 
           DO j=1,nloop
 
@@ -134,6 +132,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
  npppkey = 0
  IF (pppkey(1)%ppp /= -1 .OR. lpp_2d ) THEN
 
+    ! This is a special treatment for caclulations in flux
     IF ( pppkey(1)%ppp == -1 .AND. lpp_2d ) THEN
        pppkey(1:glist%geo%nlev)%ppp = 040
        pppkey(1:glist%geo%nlev)%ttt = 109
@@ -145,15 +144,31 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
     j = 0
     DO i=1,maxkey
        IF( pppkey(i)%ppp == -1 ) EXIT
-       j = j + 1
 
-       readkey(nreadkey+j)        = readkey(1)
-       readkey(nreadkey+j)%ppp    = pppkey(j)%ppp
-       readkey(nreadkey+j)%lll    = pppkey(j)%lll
-       readkey(nreadkey+j)%ttt    = pppkey(j)%ttt
-       readkey(nreadkey+j)%pos    = -1
-       readkey(nreadkey+j)%name   = '#'
-       readkey(nreadkey+j)%lwrite = .TRUE.
+       IF ( pppkey(i)%ttt == 109 .AND.pppkey(i)%lll == -1 ) THEN
+          nloop = glist%geo%nlev
+       ELSE
+          nloop = 1
+       ENDIf
+
+       DO k=1,nloop
+          j = j + 1
+
+          readkey(nreadkey+j)        = readkey(1)
+
+          IF ( nloop == 1 ) THEN
+             readkey(nreadkey+j)%lll    = pppkey(i)%lll
+          ELSE
+             readkey(nreadkey+j)%lll    = k
+          ENDIF
+
+          readkey(nreadkey+j)%ppp    = pppkey(i)%ppp
+          readkey(nreadkey+j)%ttt    = pppkey(i)%ttt
+          readkey(nreadkey+j)%pos    = -1
+          readkey(nreadkey+j)%name   = '#'
+          readkey(nreadkey+j)%lwrite = .TRUE.
+
+       ENDDO
 
        IF (printlev > 0 ) CALL print_gribkey('NEW KEY:',readkey(nreadkey+j))
 
