@@ -467,6 +467,19 @@ SUBROUTINE any2any(infile,outfile)
         CALL pre_pseudo_sat(j,nreadkey,readkey(1:nreadkey),outgeo,allfld)
 
      CASE DEFAULT
+
+        !
+        ! If nothing special requested for this variable
+        ! copy from a previous position. This allows us to extract 
+        ! a subset of data from a file using pppkey only
+        ! with lwrite_pponly = T
+        !
+
+        inkey = readkey(j)
+        CALL soft_check_key(inkey,readkey,nreadkey)
+        IF ( inkey%pos /= -1 .AND. inkey%pos /= j) THEN
+           allfld(:,:,j) = allfld(:,:,inkey%pos)
+        ENDIF	
    
      END SELECT
 
