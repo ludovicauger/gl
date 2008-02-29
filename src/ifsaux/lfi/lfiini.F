@@ -40,7 +40,7 @@ C
         LTAMLG=.FALSE.
         LTAMEG=.TRUE.
         LMISOP=.FALSE.
-        LFRANC=.TRUE.
+        LFRANC=.FALSE.
         LERFAT(0)=.TRUE.
         NIVMES(0)=0
 C
