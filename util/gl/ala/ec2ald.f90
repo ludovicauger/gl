@@ -219,9 +219,9 @@ SUBROUTINE ec2ald(infile,outfile)
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
 
        IF ( lwrap ) THEN
-           fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon,:,j)
-           fullfld(1,:,j)                = fullfld(filegeo%nlon,:,j)
-           fullfld(ingeo%nlon,:,j)       = fullfld(2,:,j)
+           fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon  ,:,j)
+           fullfld(1               ,:,j) = fullfld(  filegeo%nlon+1,:,j)
+           fullfld(ingeo%nlon      ,:,j) = fullfld(2               ,:,j)
        ENDIF
 
        IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
