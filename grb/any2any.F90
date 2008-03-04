@@ -247,9 +247,9 @@ SUBROUTINE any2any(infile,outfile)
     !
 
     IF ( lwrap ) THEN
-        infld(2:filegeo%nlon+1,:) = infld(1:filegeo%nlon,:)
-        infld(1,:)                = infld(filegeo%nlon,:)
-        infld(ingeo%nlon,:)       = infld(2,:)
+        infld(2:filegeo%nlon+1,:) = infld(1:filegeo%nlon  ,:)
+        infld(1               ,:) = infld(  filegeo%nlon+1,:)
+        infld(ingeo%nlon      ,:) = infld(2               ,:)
     ENDIF
     
        !
