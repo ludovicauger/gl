@@ -146,9 +146,6 @@
  /
  &NAMDYN
    NITMP=2,
-   LRSPLINE_W=.F.,
-   LRSPLINE_P=.F.,
-   LRSPLINE_T=.F.,
    ZSLHDP1=1.7,
    SLHDA0 =0.25,
    SLHDB =4.,
@@ -229,7 +226,6 @@
    YQ_NL%LSLHD=.T.,
    YQ_NL%LQM=.F.,
    YQ_NL%LQMH=.F.,
-   YQ_NL%LRSPLINE=.F.,
    YQ_NL%LHV=.F.,
    YQ_NL%LVSPLIP=.F.,
    YTKE_NL%LADV=.T.,
@@ -245,7 +241,6 @@
    YTKE_NL%LSLHD=.T.,
    YTKE_NL%LQM=.F.,
    YTKE_NL%LQMH=.F.,
-   YTKE_NL%LRSPLINE=.F.,
    YTKE_NL%LHV=.F.,
    YTKE_NL%LVSPLIP=.F.,
    YL_NL%LADV=.T.,
@@ -444,6 +439,10 @@
    LVGSN=.TRUE.,
    LO3ABC=.TRUE.,
    LRAY = .TRUE.,
+   LAEROSEA=.TRUE.,
+   LAEROLAN=.TRUE.,
+   LAEROSOO=.TRUE.,
+   LAERODES=.TRUE.,
  /
  &NAMPHY0
    GDDEVF=0.25,
