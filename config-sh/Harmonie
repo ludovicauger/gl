@@ -3,12 +3,12 @@
 
 # Set default HARMONIE release
 
-$Default_release = "/ms_perm/hirlam/harmonie_release/trunk" ;
+$Default_release = "/home/ms/dk/nhz/harmonie_release/trunk" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
 
-$Default_host = "hpce";
+$Default_host = "ecgate";
 
 # If you want to use your own file for a config-sh file, specify its
 # full path here. Make sure your prescribed file is executable for

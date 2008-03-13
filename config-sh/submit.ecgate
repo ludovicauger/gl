@@ -6,11 +6,11 @@ $job = pop @tmp ;
 
 # Define submission type
 
+$host        = 1;
+$SMSHOST     = $ENV{ "HOST$host" };
 $submit_type ='# @ ' ;
 $submit      = "$RSH $SMSHOST '/usr/lpp/LoadL/full/bin/llsubmit -' < $jobfile-q";
-$SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
-$host        = 1;
 
 # Create jobout directories
    $joboutdir = $jobout;
@@ -53,7 +53,13 @@ $par_job{'ZNPROC'}        => 'export NPROC=12' ;
 # Build list of jobs
 #
 
-@scalar_list = ('PrepareCycle','hir2ald','ClimateInter','Climate','ExtractBD');
+@scalar_list = ('ald2aro','ifs2aro','ifs2ald','hir2ald','hir2aro',
+                'Build_gmkpack','Build_pack','Build_rootpack',
+                'Make_gl','Make_monitor','Gather_extract','Prepare_cycle',
+                'Prepare_pgd','ClimateInter','Climate','Cleancycle',
+                'Verify','FetchOBS','Run_fldver','Makegrib',
+		'Archive_fc','Archive_log','Archive_ECMWF','ExtractBD');
+
 @par_list    = ('Forecast','Postpp');
 
 %job_list    = () ;
