@@ -42,7 +42,6 @@ allclean:
 	-$(RMDIR) ./$(ARCH)/bin
 	-$(RM) ./$(ARCH)/lib/*
 	-$(RMDIR) ./$(ARCH)/lib
-	-$(RM) ./bin
 
 clean_arch:
 	-$(RMDIR) ./$(ARCH)
@@ -110,7 +109,6 @@ cleanpp_gl:
 	-$(MKDIR) ./$(ARCH)
 	-$(MKDIR) ./$(ARCH)/bin
 	-$(MKDIR) ./$(ARCH)/lib
-	-ln -sf   ./$(ARCH)/bin .
 
 ./$(ARCH)/bin: ./$(ARCH)
 	-$(MKDIR) ./$(ARCH)/bin

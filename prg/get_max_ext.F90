@@ -26,59 +26,75 @@ PROGRAM get_max_ext
  ! Local
 
  INTEGER :: numarg,klun,ierr,     &
-            iminlat,iminlon,imaxlat,imaxlon
+            iminlat,iminlon,      &
+            imaxlat,imaxlon,      &
+            ioption,i
 
  REAL :: minlat,minlon,maxlat,maxlon
 
+ LOGICAL :: lget_nlev = .FALSE.
 
  CHARACTER(LEN=100) :: file = ' '
  CHARACTER(LEN=002) :: flag = ' '
 
  !------------------------------------------------------------
 
- lgribprint = .false.
+ lgribprint   = .false.
+ input_format = 'GRIB'
+
+ ioption = 0
 
  numarg = iargc()
  CALL getarg(1,file)
- IF ( numarg == 2 ) CALL getarg(numarg,flag)
-
- ! Set fa error messages to english
-#ifdef ALADIN
- CALL lfifra(.FALSE.)
-#endif
 
  ! Set read_flags
 
- SELECT CASE(flag)
-    CASE('-f')
-       input_format = 'FA'
-    CASE('-l')
-       input_format = 'LFI'
-    CASE DEFAULT
-       input_format = 'GRIB'
- END SELECT
+ DO i=2,numarg
+
+    CALL getarg(i,flag)
+
+    SELECT CASE(flag)
+       CASE('-1')
+         ioption = 1 
+       CASE('-f')
+          input_format = 'FA'
+       CASE('-l')
+          input_format = 'LFI'
+    END SELECT
+
+ ENDDO
 
  ! Open GRIB/FA/lfi file
  CALL aopen(klun,file)
  
- ! Setup interpolation to get lat/lon field
- CALL setup_interpol(glist%geo,glist%geo)
+ SELECT CASE(ioption)
+ 
+ CASE(0)
 
- iminlat = FLOOR(MINVAL(lat))   - 1
- iminlon = FLOOR(MINVAL(lon))   - 1
- imaxlat = CEILING(MAXVAL(lat)) + 1
- imaxlon = CEILING(MAXVAL(lon)) + 1
+    ! Setup interpolation to get lat/lon field
+    CALL setup_interpol(glist%geo,glist%geo)
 
- iminlat = MAX(iminlat,-90)
- iminlon = MAX(iminlon,-180)
- imaxlat = MIN(imaxlat,  90)
- imaxlon = MIN(imaxlon, 180)
+    iminlat = FLOOR(MINVAL(lat))   - 1
+    iminlon = FLOOR(MINVAL(lon))   - 1
+    imaxlat = CEILING(MAXVAL(lat)) + 1
+    imaxlon = CEILING(MAXVAL(lon)) + 1
 
- WRITE(6,'(I4.3)')iminlat
- WRITE(6,'(I4.3)')iminlon
- WRITE(6,'(I4.3)')imaxlat
- WRITE(6,'(I4.3)')imaxlon
+    iminlat = MAX(iminlat,-90)
+    iminlon = MAX(iminlon,-180)
+    imaxlat = MIN(imaxlat,  90)
+    imaxlon = MIN(imaxlon, 180)
 
- CALL clear_interpol
+    WRITE(6,'(I4.3)')iminlat
+    WRITE(6,'(I4.3)')iminlon
+    WRITE(6,'(I4.3)')imaxlat
+    WRITE(6,'(I4.3)')imaxlon
+
+    CALL clear_interpol
+ 
+ CASE(1)
+
+    WRITE(6,'(I3.3)')glist%geo%nlev
+
+ END SELECT
 
 END 
