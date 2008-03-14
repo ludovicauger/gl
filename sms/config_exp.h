@@ -16,11 +16,6 @@ OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION 
 PROGRAM=aromodb                          # Main MODEL Program to compile gmkpack
 OTHER_PROGRAMS="odbtools bator ioassign ddhc ddhr ddht" # Other things to compile with gmkpack
 
-MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
-
-                                        # Forecast model to execute
-                                        # Should be uppercase of PROGRAM
-
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
 ECFSLOC=ectmp                                # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
@@ -102,6 +97,16 @@ PHFLAG=""                               # flag for physics switch
                                         # "" for default or AROME
 
 # **** Model domain ****
+DOMAIN=TEST_11
+if [ "$ANAATMO" = 3DVAR ]; then
+   DOMAIN=NORWAY                   # in case of upper air analysis 
+   PROGRAM=aldodb                  # Main MODEL Program
+fi
+
+MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
+
+                                        # Forecast model to execute
+
 # Preset some values
      BDNLON=0
      BDNLAT=0
@@ -109,12 +114,6 @@ PHFLAG=""                               # flag for physics switch
  NSMAX_LINE=0
 NMSMAX_QUAD=0
 NMSMAX_LINE=0
-
-DOMAIN=TEST_11
-if [ "$ANAATMO" = 3DVAR ]; then
-   DOMAIN=NORWAY                   # in case of upper air analysis 
-   PROGRAM=aldodb                  # Main MODEL Program
-fi
 
 case $DOMAIN in
    TEST_11)
