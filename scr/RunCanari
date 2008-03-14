@@ -1,0 +1,166 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+d_CANARI=$WRK/$WDIR
+
+#-----------------------------------------------------------------------
+# Surface analysis - OI (configuration 701 of ALADIN model)
+#-----------------------------------------------------------------------
+# Inputs:
+#
+#   #--first guess (the same file with 2  different names):  
+#     ICMSHMIN1INIT
+#     ELSCFMIN1ALBC000
+#
+#   #--Input/output (CCMA) ODB directory structure, containing only 
+#      the active observations:
+#     ${d_DB}/CCMA
+#            /CCMA.${base1}
+#            ....
+#
+#   #--Namelist (must be copied to the name of 'fort.4')
+#     ${d_NAM}/namel          
+#
+#   #--Constants and statistics   
+#     (1)rszcoef_fmt,  etc.
+#
+# Outputs:
+#   #--Surface analysis
+#   #--The oi (update) information will be put into the 
+#      input (CCMA) ODB.
+#-----------------------------------------------------------
+#   Globals: ...
+#-----------------------------------------------------------
+
+	echo " "
+	banner Canari
+	echo " "
+
+	set -x
+    . include.ass
+
+        #--- Get Local vars
+	typeset d_DB namel
+	d_DB=$WRK/odb_can
+
+        #--- Merge the ODB sub-bases i.e. create an
+        #    ECMA virtual base if no 3dvar
+       	RunMerge -s CANARI
+
+        #-- Copy ECMA from BATODB
+        #cp -R $d_IN_DB_CAN $d_DB || \
+	#{ echo "Problem in copying ODB for CANARI!" ; exit 1 ; }
+
+	#-- enter the working dir
+	cd ${d_CANARI}
+
+    #--- fetching the guess
+    ln -sf  $WRK/first_guess ICMSHANALINIT
+
+	#--- eventually update SST
+#       if [ $l_UPSST = "Y" ];then
+#	${d_SCR}/RunUpdateSST -i ICMSHANALINIT
+#fi
+	
+        ln -sf ICMSHANALINIT ELSCFANALALBC000
+
+        if [ ! -f ./ICMSHANALINIT ] ; then
+                echo "Sorry, no first-guess!!!"
+                exit 1
+        fi
+
+	#--- fetching consts
+	cp -f ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
+                { echo "No rszcoef_fmt to run CANARI!" ; exit 1 ; }
+	cp -f ${HM_LIB}/const/sa_const/POLYNOMES_ISBA fort.61 || \
+                { echo "No ISBA file to run CANARI!" ; exit 1 ; }
+
+    #--- RTTOV coeffs
+    cp -f ${HM_LIB}/const/sat_const/rtcoef_* .
+
+	#--- check odb
+	CheckDir ${d_DB}
+
+        #--- fetch climate files
+        mm=`mandtg -month $DTG`
+        dd=`mandtg -day $DTG`
+        if [ $dd -le 15 ]; then 
+           M2=`expr $mm - 1` 
+           [ $M2 -eq 0 ]  && M2=12
+        elif [ $dd -gt 15 ]; then
+           M2=`expr $mm + 1`
+           [ $M2 -eq 13 ] && M2=1
+        fi
+        [ $M2 -lt 10 ] && M2=0${M2}
+
+        cp -f ${HM_DATA}/climate/m${mm} ICMSHANALCLIM || \
+                { echo "No 1st climate file to run CANARI!" ; exit 1 ; }
+        cp -f ${HM_DATA}/climate/m${M2} ICMSHANALCLI2 || \
+                { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
+
+        # First guess file, determined in FirstGuess
+        ln -sf $WRK/first_guess ./ICMSHANALLISSE
+
+	#--- ODB settings for CANARI
+	export ODB_CMA=ECMA
+        export ODB_ANALYSIS_DATE=${YMD}
+        export ODB_ANALYSIS_TIME=${HH}0000
+        export ODB_IO_METHOD=1
+        export ODB_STATIC_LINKING=1
+        export ODB_MERGEODB_DIRECT=1
+        export BASETIME=$DTG
+        export ODB_ECMA_CREATE_POOLMASK=1
+        export ODB_ECMA_POOLMASK_FILE=ECMA.poolmask
+	export ODB_SRCPATH_ECMA=${d_DB}/ECMA
+	export ODB_DATAPATH_ECMA=${d_DB}/ECMA
+	export IOASSIGN=${d_DB}/ECMA/IOASSIGN
+
+        #--- ODB Debug
+        if [ $ODB_VERBOSE_OUT -eq 1 ];then
+                export ODB_TRACE_PROC=-1
+                export ODB_TRACE_FILE=${d_DB}/trace.%d
+                export ODB_TRACE_FLUSH_FREQ=1
+                export DR_HOOK=1
+        fi
+
+	#--- namelist
+	sed -e "s/_NPROC_/${NPROC}/g" \
+	 ${HM_LIB}/nam/namel_canari > fort.4 || \
+                { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
+
+	echo `pwd`
+
+        echo "MP_BUFFER_MEM: $MP_BUFFER_MEM"
+
+    $MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
+                            -ft0 -asli -procs ${NPROC} || exit
+
+    Cat_logs NODE.001_01
+
+	if [ ! -f ICMSHANAL+0000 ]; then
+		echo "CANARI didn't produce analysis file!"
+		exit 1
+	fi 
+
+    cp ICMSHANAL+0000 ../
+
+    # Relink first guess
+    ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
+    # Relink fc start
+    ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit
+
+exit 0

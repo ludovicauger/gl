@@ -259,21 +259,21 @@ enddo boucle_obs_1
 
 ! - 2.1 - impressions  categorie satem                     
 !.............................................................
-if ( KTNBDATA(ipool,NSATEM,2) >= 1 ) then   ! affichage tovs-brut
+if ( sum(KTNBDATA(:,NSATEM,2)) >= 1 ) then   ! affichage tovs-brut
   write(NULOUT,212)
   do jsat=1,JPXSATS
     if (itnbsat(jsat,2) /= 0) &
      & write(NULOUT,210) itnbsat(jsat,1:2)  
   enddo
 endif
-if ( KTNBDATA(ipool,NSATEM,3) >= 1 ) then   ! affichage airs
+if ( sum(KTNBDATA(:,NSATEM,3)) >= 1 ) then   ! affichage airs
   write(NULOUT,213)
   do jsat=1,JPXSATS
     if (itnbsat(jsat,2) /= 0) &
      & write(NULOUT,210) itnbsat(jsat,1:2)  
   enddo
 endif
-if ( KTNBDATA(ipool,NSATEM,4) >= 1 ) then   ! affichage ssmi
+if ( sum(KTNBDATA(:,NSATEM,4)) >= 1 ) then   ! affichage ssmi
   write(NULOUT,214)
   do jsat=1,JPXSATS
     if (itnbsat(jsat,2) /= 0) &

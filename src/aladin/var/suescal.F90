@@ -15,7 +15,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMSPJB  , ONLY : SPJB
 USE YOMCVA   , ONLY : NVAPARAM ,YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT ,&
  & NVA2D
-USE YOMVAR   , ONLY : LTOVSCV  ,LJCDFI   ,LMODERR  ,LTSCV    ,LVARBC
+USE YOMVAR   , ONLY : LTOVSCV  ,LJCDFI   ,LMODERR  ,LTSCV, LAVARC, LVARBC, LINITCV 
 USE YOMVARBC , ONLY : YVARBC   ,NOBGROUP ,NOBPARAM
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE   ,L_UNPREDICTABLE_COMPONENTS, &
 & NRITZNUMB, NRITZGBH1, NRITZGBH2
@@ -85,7 +85,6 @@ USE YOMTS    , ONLY : TSCVX
 !        M.Janousek    30-May-2005 Introduction of YOMSPJB
 !        K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
 !        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
-!        V.Guidard     21-Sep-2007 Add VarBC
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -140,15 +139,6 @@ SPJB=1.0_JPRB
 !  ENDDO
 !ENDIF
 
-IF(LTOVSCV) TOVSCVX(:,:)=1.0_JPRB
-IF (LTSCV) TSCVX(:)=1.0_JPRB
-IF (.NOT.LVARBC) THEN
-  DO JJ=1,NVAPARAM
-    ESTPARAM(JJ)=1.0_JPRB
-  ENDDO
-ENDIF
-ZSIQR=1.E-5_JPRB
-
 IF (LVARBC) THEN
   IF (NOBPARAM/=nvaparam) &
    & CALL ABOR1('SUESCAL: Parameter section of control variable wrong length')
@@ -156,6 +146,15 @@ IF (LVARBC) THEN
     YVARBC(jg)%APARAMS(:) = 1.0_JPRB
   ENDDO
 ENDIF
+
+write(99,*) 'RRRRRRRRRRRRRRRRR', 'NOBPARAM= ',NOBPARAM,nvaparam
+IF(LTOVSCV) TOVSCVX(:,:)=1.0_JPRB
+IF (LTSCV) TSCVX(:)=1.0_JPRB
+ALLOCATE(ESTPARAM(NVAPARAM))
+DO JJ=1,NVAPARAM
+  ESTPARAM(JJ)=1.0_JPRB
+ENDDO
+ZSIQR=1.E-5_JPRB
 
 !     Energy in configuration 601 - Modification Roberto Buizza
 !     C. Fischer

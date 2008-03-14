@@ -19,7 +19,7 @@ edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit R_HOST ""		             # remote host (for file copies etc)
 edit SRC_DIR ""		             # directory on remote host (for file copies etc)
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
-edit SMSTRIES 2
+edit SMSTRIES 1
 ifeq($ENV{FULLSMS},yes)
 edit _mSMS_DocURL ""
 endif
@@ -36,9 +36,13 @@ ifeq($ENV{BUILD},yes)
       family Utilities
          task Make_gl
          task Make_monitor
+         task Make_oulan
+ifeq($ENV{COMPCENTRE},ECMWF)
+         task Make_gl_ecgate
+endif
       endfamily # Utilities
       task Archive_log
-      trigger (Build_pack == complete && Utilities == complete )
+         trigger (Build_pack == complete && Utilities == complete )
 else
 ifeq($ENV{FULLSMS},yes)
       task Empty
@@ -74,43 +78,85 @@ endif
 
          task Prepare_cycle
 
-         task ExtractBD
-         trigger ( Prepare_cycle == complete )
+
          family Boundaries
-            trigger ( ExtractBD == complete && ../Climate == complete  )
-loop(N,0,$ENV{LL},$ENV{BDINT})
+            trigger ( ../Climate == complete  )
+loop(N,$ENV{BDINT},$ENV{LL},$ENV{BDINT})
             family LBC@N@
                task $ENV{HOST_MODEL}2$ENV{TRGT_MODEL}
             endfamily # LBC@N@
 endloop
          endfamily # Boundaries
+
+         family Observations
+            trigger ( Prepare_cycle== complete )
+if( ('$ENV{ANAATMO}' =~ /VAR/) || ('$ENV{ANASURF}' eq yes) )
+            task RunInit 
+            task RunBatodb 
+               trigger ( RunInit == complete )
+endif
+         endfamily # Observations
+
          task Archive_log
-         trigger ( Boundaries == complete )
+            trigger ( Boundaries == complete && Observations == complete )
       endfamily # Hour
    endfamily # MakeCycleInput
 
-   family MakeForecast
+   family Date	
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
+      trigger ( Build == complete )
+
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) && \
                             ( Hour:HH < $ENV{StartHour} ) ) || \
                     ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) && \
                            ( Hour:HH > $ENV{EndHour}   ) ) )
-      task Forecast
-      trigger ( ( ../../MakeCycleInput == complete ) || \
-                ( ../../MakeCycleInput:YMD >  ../../MakeForecast:YMD ) || \
-              ( ( ../../MakeCycleInput:YMD == ../../MakeForecast:YMD ) && \
-                ( ../../MakeCycleInput/Hour:HH > ../Hour:HH ) ) || \
-              ( ( ../../MakeCycleInput:YMD == ../../MakeForecast:YMD ) && \
-                ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) && \
-                ( ../../MakeCycleInput/Hour/Boundaries == complete ) ) )
-      task Archive_fc
-      trigger ( Forecast == complete )
+      family Cycle 
+         trigger ( ( ../../MakeCycleInput == complete ) || \
+                   ( ../../MakeCycleInput:YMD >  ../../Date:YMD ) || \
+                 ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) && \
+                   ( ../../MakeCycleInput/Hour:HH > ../Hour:HH ) ) || \
+                 ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) && \
+                   ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) ) )
+
+         task FirstGuess
+            trigger ( ../../../MakeCycleInput/Climate == complete ) 
+
+         family Analysis
+            trigger ( FirstGuess == complete && \
+                      ../../../MakeCycleInput/Hour/Observations == complete ) 
+
+            family AnSFC
+ifeq($ENV{ANASURF},yes)
+               task RunCanari
+endif
+            endfamily # AnSFC
+            family AnUA
+iflike($ENV{ANAATMO},VAR)
+               trigger ( AnSFC == complete )
+               task RunScreening
+               task RunMinim
+                  trigger ( RunScreening == complete )
+endif
+            endfamily # AnUA
+         endfamily # Analysis
+
+         family Forecasting
+            trigger ( ( FirstGuess == complete && Analysis == complete ) && \
+                      ( ../../../MakeCycleInput/Hour/Boundaries == complete ) )
+            task Forecast
+            task Archive_fc
+            trigger ( Forecast == complete )
+         endfamily # Forecasting
+
+      endfamily # Cycle 
+
       task Archive_log
-      trigger ( Archive_fc == complete )
+         trigger ( Cycle == complete )
+
       endfamily # Hour
-   endfamily # MakeForecast
+   endfamily # Date
    family Postprocessing
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       family Hour
@@ -119,10 +165,10 @@ endloop
                                     ( Hour:HH < $ENV{StartHour} ) ) || \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}   ) && \
                                    ( Hour:HH > $ENV{EndHour}   ) ) )
-         trigger ( ( ../MakeForecast == complete ) || \
-                   ( ../MakeForecast:YMD >  ../Postprocessing:YMD ) || \
-                 ( ( ../MakeForecast:YMD == ../Postprocessing:YMD ) && \
-                   ( ../MakeForecast/Hour:HH > Hour:HH ) ) )
+         trigger ( ( ../Date == complete ) || \
+                   ( ../Date:YMD >  ../Postprocessing:YMD ) || \
+                 ( ( ../Date:YMD == ../Postprocessing:YMD ) && \
+                   ( ../Date/Hour:HH > Hour:HH ) ) )
          family Extract4ver
 ifeq($ENV{OBSEXTR},yes)
             task FetchOBS
@@ -139,13 +185,12 @@ endif
 endloop
          endfamily # Extract4ver
          task Gather_extract
-         trigger ( Extract4ver == complete )
+            trigger ( Extract4ver == complete )
 ifeq($ENV{VERIFY},yes)
          task Verify
-         trigger( Gather_extract == complete )
+            trigger( Gather_extract == complete )
 endif
          family Postp_family
-         trigger ( Extract4ver == complete )
 ifeq($ENV{POSTP},yes)
 loop(N,0,$ENV{LL})
             family Postp@N@
@@ -174,13 +219,13 @@ endif
 endif
          endfamily # Grib_family
          task Cleancycle
-         trigger ( Postp_family == complete  && \
-                   Gather_extract == complete && \
-                   Grib_family == complete )
+            trigger ( Postp_family == complete  && \
+                      Gather_extract == complete && \
+                      Grib_family == complete )
          family ECMWF
 ifeq($ENV{COMPCENTRE},ECMWF)
             task Archive_ECMWF
-            trigger ( ../Cleancycle == complete )
+               trigger ( ../Cleancycle == complete )
 else
 ifeq($ENV{FULLSMS},yes)
             task Empty
@@ -188,7 +233,7 @@ endif
 endif
          endfamily # ECMWF
          task Archive_log
-         trigger ( ECMWF == complete && Cleancycle == complete )
+            trigger ( ECMWF == complete && Cleancycle == complete )
       endfamily # Hour
    endfamily # Postprocessing
 endsuite

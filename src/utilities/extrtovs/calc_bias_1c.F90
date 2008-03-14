@@ -34,7 +34,7 @@
   INTEGER, PARAMETER :: JPNX=8
   INTEGER, PARAMETER :: JPXEIG=10
   INTEGER, PARAMETER :: JPCHAN=27
-  INTEGER, PARAMETER :: JPSCAN=30
+  INTEGER, PARAMETER :: JPSCAN=90
 
   INTEGER, PARAMETER :: JBAND=18
   INTEGER, PARAMETER :: BOFF = JBAND/2 + 1
@@ -77,7 +77,6 @@
   INTEGER :: nbandfl(9,JPCHAN,6)=0  ! flagged nobs counters per (flag,channel,band)
   INTEGER :: nband0(JPNY,6), nbandd(JPNY,6)
   INTEGER :: nbandl0(JPNY,6,0:1), nbanddl(JPNY,6,0:1)
-  INTEGER :: NUMCH
 
   CHARACTER(LEN=10) :: labsel(10) = (/' WRONG SAT','  PATH 2+3','      LAND', &
                                       '  ROGUE TB',' ROGUE DTB','  BAD CH10', &
@@ -134,7 +133,7 @@
   REAL    :: FAC = 3.0                                    ! Number of SD' for QC
   INTEGER :: CDATE = 1998010105                           ! Current Date
   INTEGER :: IRTYPE = 0                                   ! Sensor type
-  INTEGER :: IPRED = 0                                    ! Switch to use predictors from feedback
+  INTEGER :: IPRED = 0,NUMCH                              ! Switch to use predictors from feedback
   INTEGER :: IRADDP= 0                                    ! Switch to use FG AN DEP                    
   INTEGER :: NUM_FLAGS = 0                       ! Switch for output of numbers of flagged data
                                                  ! in history files
@@ -157,9 +156,10 @@
   100 CONTINUE
   
 ! METEOSAT radiances
-  IF(IRTYPE == 0 .AND. ISAT < 200 ) THEN
+  !ROGER add Metop data
+  IF(IRTYPE == 0 .AND. ISAT < 200 .AND. ISAT > 10 ) THEN
      NUMCH = 2
-! NOAA radiances
+! NOAA and Meteop  radiances
   ELSEIF(IRTYPE == 0) THEN
      NUMCH = 20
   ENDIF
@@ -167,6 +167,7 @@
   IF(IRTYPE == 2 ) NUMCH = 3 
   IF(IRTYPE == 3 ) NUMCH = 15
   IF(IRTYPE == 4 ) NUMCH = 5
+  IF(IRTYPE == 15 ) NUMCH = 5
   IF(IRTYPE == 6 ) NUMCH = 7
 
   IF (ISCAN /= 0) lscan = .TRUE.
@@ -298,7 +299,12 @@
     PRINT *, ' '
     PRINT *, 'CHANNEL ', IYREG(J), ' NOBSY = ', nobsy(J)
     DO I=1, NX
-      WRITE (6,390) I, xbar(J,I), SQRT(xcov(J,I,I))
+      !ROGER
+      IF( xcov(J,I,I) <=0. ) THEN
+         WRITE (6,390) I, xbar(J,I),0.
+      ELSE
+         WRITE (6,390) I, xbar(J,I), SQRT(xcov(J,I,I))
+      ENDIF
     ENDDO
   ENDDO
   390 FORMAT (1X,I5,4F15.2)
@@ -390,7 +396,16 @@
 
     DO J=1, NY
       DO I=1, NY
-        rescov(I,J) = rescov(I,J)/(reserr(I)*reserr(J))
+        !rescov(I,J) = rescov(I,J)/(reserr(I)*reserr(J))
+         if ( reserr(I) == 0. .or. reserr(J) == 0. ) then
+            rescov(I,J) = 0.
+        else
+            if ( reserr(I) /= 0. .and. reserr(J) /= 0. ) then
+             rescov(I,J) = rescov(I,J)/(reserr(I)*reserr(J))
+            else
+             rescov(I,J) = 0.
+            end if
+        end if
       ENDDO
       WRITE (6,510) (rescov(I,J),I=1,NY)
     ENDDO
@@ -724,18 +739,18 @@ loop3:&
 
     IF (Calc_Bias) THEN
       IF (IPRED == 1) THEN
-        print * ,' CALL PRED_CONV '
+!       print * ,' CALL PRED_CONV '
         CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:max_t_levels),tovs%mod_hum(1:max_hum_levels),tovs%T_skin)
       ELSE
-        If (NX == 4) then
-          PRED(1:4) = tovs%bias_section(9:12)
-          PRED(5:6) = tovs%bias_section(15:16)
-        Endif
-        If (NX == 3) then
-          PRED(1) = tovs%bias_section(10)
-          PRED(2) = tovs%bias_section(11)
-          PRED(3) = tovs%bias_section(12)
-        Endif
+         If (NX == 4) then
+           PRED(1:4) = tovs%bias_section(9:12)
+           PRED(5:6) = tovs%bias_section(15:16)
+         Endif
+         If (NX == 3) then
+           PRED(1) = tovs%bias_section(10)
+           PRED(2) = tovs%bias_section(11)
+           PRED(3) = tovs%bias_section(12)
+         Endif
       ENDIF
 !     print * ,'regrss ch1 ',coef0(1),coef(1:6,1)
 !     print * ,'regrss pred ',PRED

@@ -1,0 +1,24 @@
+#!/bin/ksh
+
+#
+# Build utilities
+#
+
+set -x
+
+. header.sh
+
+# Sync possible changed sources
+
+MYTASK=`echo $TASK | awk '{print substr($1,6,20)}'`
+
+cd $HM_DATA/lib/util/$MYTASK/ || exit
+
+$MAKE ARCH=$HARMONIE_CONFIG || exit 1
+
+[[ -s $HM_DATA/bin ]] || mkdir -p $HM_DATA/bin
+
+cp oulan ShuffleBufr  $HM_DATA/bin/.
+
+trap - 0
+exit

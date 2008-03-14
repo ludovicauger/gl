@@ -1,0 +1,104 @@
+#!/bin/ksh
+#
+# Append mars RETRIEVE request to a file
+#
+
+set -x
+
+typeset SSDATE
+typeset EEDATE
+typeset HO1
+typeset HO2
+typeset OBSP
+typeset MARSFILE
+typeset OBSFILE
+typeset GEOLIM
+
+ while getopts s:e:a:b:o:m:z:g: opt; do
+                case $opt in
+                        s)      SSDATE=$OPTARG  ;;
+                        e)      EEDATE=$OPTARG ;;
+                        a)      HO1=$OPTARG ;;
+                        b)      HO2=$OPTARG  ;;
+			o) 	OBSL=$OPTARG  ;; 
+			m)	MARSFILE=$OPTARG ;;
+			z)	OBSFILE=$OPTARG ;;
+			g)      GEOLIM=$OPTARG ;;
+                esac
+ done
+
+ if [ $SSDATE -eq $EEDATE ];then
+
+    if [ $OBSL = "IASI" ];then
+	OBSP=240
+        cat >> $MARSFILE <<EOF
+RETRIEVE,
+      REPRES   = BUFR,
+      TYPE     = OB,
+      OBSTYPE  = ${OBSP},
+      DATE     = $SSDATE,
+      TIME     = $HO1/TO/$HO2,
+      AREA     = $GEOLIM,
+      OBSGROUP = IAS,
+      TARGET   = "$OBSFILE"
+EOF
+
+   else
+	OBSP=$OBSL
+        cat >> $MARSFILE <<EOF
+RETRIEVE,
+      REPRES   = BUFR,
+      TYPE     = OB,
+      OBSTYPE  = ${OBSP},
+      DATE     = $SSDATE,
+      TIME     = $HO1/TO/$HO2,
+      AREA     = $GEOLIM,
+      TARGET   = "$OBSFILE"
+EOF
+   fi
+ else
+
+    if [ $OBSL = "IASI" ];then
+	OBSP=240
+cat >> $MARSFILE <<EOF
+RETRIEVE,
+      REPRES   = BUFR,
+      TYPE     = OB,
+      OBSTYPE  = ${OBSP},
+      DATE     = $SSDATE,
+      TIME     = $HO1/TO/23,
+      AREA     = $GEOLIM,
+      OBSGROUP = IAS,
+      TARGET   = "$OBSFILE"
+RETRIEVE,
+      REPRES   = BUFR,
+      TYPE     = OB,
+      OBSTYPE  = ${OBSP},
+      DATE     = $EEDATE,
+      TIME     = 00/TO/$HO2,
+      AREA     = $GEOLIM,
+      OBSGROUP = IAS,
+      TARGET   = "$OBSFILE"
+EOF
+   else
+	OBSP=$OBSL
+        cat >> $MARSFILE <<EOF
+RETRIEVE,
+      REPRES   = BUFR,
+      TYPE     = OB,
+      OBSTYPE  = ${OBSP},
+      DATE     = $SSDATE,
+      TIME     = $HO1/TO/23,
+      AREA     = $GEOLIM,
+      TARGET   = "$OBSFILE"
+RETRIEVE,
+      REPRES   = BUFR,
+      TYPE     = OB,
+      OBSTYPE  = ${OBSP},
+      DATE     = $EEDATE,
+      TIME     = 00/TO/$HO2,
+      AREA     = $GEOLIM,
+      TARGET   = "$OBSFILE"
+EOF
+   fi
+ fi

@@ -334,7 +334,7 @@ IF (MYPROC <= NSTRIN) THEN
       IF (IDATEF(7) == 0) THEN
         WRITE(UNIT=NULOUT,FMT='(A45)')&
          & ' LE GUESS EST UNE ANALYSE NON INITIALISEE    '  
-        NECHGU=0
+        NECHGU=6
       ELSE
         NECHGU=IDATEF(7)
       ENDIF

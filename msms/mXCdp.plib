@@ -2167,7 +2167,7 @@ sub XviewFile {
 ## author: Ole Vignes, 14 November 2000
    my ($file,$tail,$width,$height,$title) = @_;
    $width  = $width  || 80;
-   $height = $height || 60;
+   $height = $height || 45;
    local(*FH);
    my $rotext;
    if (not -r $file) {

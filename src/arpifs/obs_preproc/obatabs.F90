@@ -248,15 +248,15 @@ ELSE
     IF (ELON2 < 0.0_JPRB .OR. ELON2 > Z2PI) CALL ABOR1('ELON2')
     IF (ZLON < 0.0_JPRB .OR. ZLON > Z2PI) CALL ABOR1('ZLON')
     ZTLON = (ZLON-ZELON1)*(ZLON-ZELON2)*(ZELON2-ZELON1)
-    IF (ZLAT >= ZELAT1.AND.ZLAT <= ZELAT2.AND.ZTLON <= 0.0_JPRB) THEN
+!    IF (ZLAT >= ZELAT1.AND.ZLAT <= ZELAT2.AND.ZTLON <= 0.0_JPRB) THEN
       IOBS          = IOBS+1
       IOBNUMA(IOBS) = JOBS
       Z_PGY(IOBS)     = ZLAT
       Z_PGX(IOBS)     = ZLON
-    ELSE
-      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
-                     &' lon = ',ROBHDR(IAD,MDBLON),' not found in between corners.'
-    ENDIF
+!    ELSE
+!      WRITE(NULOUT,*) 'GREPGEOM Obs at position lat = ',ROBHDR(IAD,MDBLAT),&
+!                     &' lon = ',ROBHDR(IAD,MDBLON),' not found in between corners.'
+!    ENDIF
   ENDDO
   ILEN = IOBS
 

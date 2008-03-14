@@ -625,7 +625,7 @@ endif
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 
-  if (ktdlst(1) .ne. 310010) go to 100  ! controle du type de codage
+  if (ktdlst(1) .ne. 310008) go to 100  ! controle du type de codage
 
   subset : do j=1,ksup(6)
 
@@ -811,7 +811,7 @@ endif
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 
-  if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+  if (ktdlst(1) .ne. 310008) go to 100  ! controle du type de codage
 
   subset : do j=1,ksup(6)
 
@@ -1024,10 +1024,10 @@ iret=0
 
 ! rejet si  5% < nebulosite < 100%
     cover=values((j-1)*kel+1367) ! cloud cover (total)
-!   if ( (cover > 5).and.(cover < 100) ) then
-!     iterr(3)=iterr(3)+1 
-!     cycle subset
-!   endif
+    if ( (cover > 5).and.(cover < 100) ) then
+      iterr(3)=iterr(3)+1 
+      cycle subset
+    endif
 
 ! ----->> recuperation et test du Field Of View
     if (values((j-1)*kel+37) /= RABSI ) then
@@ -1105,11 +1105,11 @@ iret=0
       endif
       ZWAGON(kw,5)=ifl
 ! rejet si  Tb(914) <= 270 K
-!     if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
-!       iterr(6)=iterr(6)+1 
-!       kobs=kobs-1 ; kw=iw0
-!       cycle subset
-!     endif
+      if ( (nint(ZWAGON(kw,2)) == 914).and.(ZWAGON(kw,4) <= 270.) ) then
+        iterr(6)=iterr(6)+1 
+        kobs=kobs-1 ; kw=iw0
+        cycle subset
+      endif
     enddo wagons
 
   enddo subset
@@ -1197,7 +1197,7 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 310014) go to 100  ! controle du type de codage
+ !! if (ktdlst(1) .ne. 310014) go to 100  ! controle du type de codage
 
   subset : do j=1,ksup(6)
     zlat  = values((j-1)*kel+12)
@@ -3076,7 +3076,6 @@ END SUBROUTINE bator_lbufr_ascat
 !               T. Montmerle 02/2007
 !   reecrit  05/2007 : D. Puech 
 !   correctif 07/2007 : F.Guillaume
-!   correctif 10/2007 : F.Guillaume prise en compte des nouvelles tables DSO
 !  arguments : jobs, jw = derniere obs et dernier wagon remplis
 !=============================================================
 
@@ -3123,9 +3122,8 @@ nb_obs=TREF_FICOBS(kfic)%coobs
 nb_elev=TREF_FICOBS(kfic)%nbsubset
 ilw=TREF_FICOBS(kfic)%ilwag
 nbw=TREF_FICOBS(kfic)%nbwag
-
 allocate ( ztent(nb_obs,NCILET) )
-allocate ( ztwag(nbw,ilw) )
+allocate ( ztwag(nb_obs*nbw*nb_elev,ilw) )
 allocate ( xelev(nb_elev) )
 allocate ( zdist(nb_obs) )
 ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
@@ -3383,7 +3381,7 @@ do i= 1, nb_obs
      write(CLSID(kobs),'(3x,i5.5)') i_indic ! idicatif WMO
 
      inlv = 0
-     do j=1,nb_elev*3
+     do j=1,nb_elev*nbw
        iw = (j-1)+3*(nb_elev*(i-1))+1
        if ( ztwag(iw,4) /= RABSO ) then
          kw=kw+1
@@ -3430,6 +3428,8 @@ END SUBROUTINE bator_lbufr_radar
 !========================================================================
 !  iasi :  V. Guidard (after bator_lbufr_airs from D. Puech)
 !  arguments : kobs, kw = derniere obs et dernier wagon remplis
+!  Modified by Randriamampianina to handle full IASI
+!             spectra and chose only few of them.
 !========================================================================
 
 SUBROUTINE bator_lbufr_iasi(nomfic,kobs,kw)
@@ -3460,6 +3460,15 @@ REAL(KIND=JPRB)                    :: Radiance, USRadiance
 !
 REAL(KIND=JPRB)                    ::Channel_Scale_Factor(3,10)
 REAL(KIND=JPRB)                    ::ScaleFactor
+!========================================
+INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
+INTEGER(KIND=JPIM) :: I__channels(MaxChans)
+INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
+INTEGER(KIND=JPIM) :: ierr
+REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
+
+NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
+!========================================
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_IASI',0,ZHOOK_HANDLE)
 
@@ -3472,6 +3481,27 @@ END DO
 isaut=1
 iterr(:)=0
 iobs0=kobs
+
+! Read in required channels
+
+  ! DEFAULT VALUES
+  I__number_of_channels = MaxChans
+  DO IChan = 1, I__number_of_channels
+     I__channels(IChan) = IChan
+     Z__channels(IChan) = REAL(IChan)
+  END DO
+
+  open(unit=88,file='iasichannels',status='old')
+  read(88,NML=CHANNELS2LOAD,IOSTAT=ierr)
+  if (ierr /= 0) THEN
+       WRITE(0,*)'Corrupt iasichans namelist file?'
+       call bexit(2)
+  endif
+  write(6,*) 'Processing ',I__number_of_channels,' channels :'
+  write(6,*) I__channels(1:I__number_of_channels)
+  close(88)
+  Z__channels(1:I__number_of_channels)=REAL(I__channels(1:I__number_of_channels)) 
+  
 
 ! Read in bufr file
 !-----------------
@@ -3514,11 +3544,12 @@ iret=0
   subset : do j=1,ksup(6)
 
 ! controle nbchannels
-    nbchannels=values((j-1)*kel+58)
-    if (nbchannels /= 314) then
-      iterr(2)=iterr(2)+1
-      cycle subset
-    endif
+    nbchannels=I__number_of_channels
+  ! values((j-1)*kel+41)
+    !if (nbchannels /= 314) then
+    !  iterr(2)=iterr(2)+1
+    !  cycle subset
+    !endif
 ! controle lat/lon
     vlat=values((j-1)*kel+11)
     vlon=values((j-1)*kel+12)
@@ -3546,7 +3577,7 @@ iret=0
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=7
     ZENT(kobs,NCIRFL)=11111
-    ZENT(kobs,NCIOCH)=160210
+    ZENT(kobs,NCIOCH)=160210 ! should be fixed later to be dynamically build from BUFR
     write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
     ZENT(kobs,NCIALT)=values((j-1)*kel+21) ! hauteur station
     ZENT(kobs,NCIDAT)=values((j-1)*kel+5)*10000+values((j-1)*kel+6)*100+values((j-1)*kel+7)
@@ -3569,19 +3600,20 @@ iret=0
     icurfov=NINT(ZENTSUP(kobs,11))
     icurscanline=NINT(ZENTSUP(kobs,3))
     SELECT CASE (icurfov)
-      CASE (1,9,17,25,33,41,49,57,65,73,81,89,97,105,113)
-        ! we only select data from detector #1, 1 fov AMSU-A / 2
+      CASE (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73, &
+           & 77,81,85,89,93,97,101,105,109,113,117)
+        ! we only select data from detector #1, 1 fov AMSU-A 
       CASE DEFAULT
         kobs=kobs-1
         iterr(6)=iterr(6)+1
         cycle subset
     END SELECT
-    IF ((icurscanline/2)*2 /= icurscanline) THEN
-      ! we only select 1 scanline / 2 
-      kobs=kobs-1
-      iterr(6)=iterr(6)+1
-      cycle subset
-    ENDIF
+  !  IF ((icurscanline/2)*2 /= icurscanline) THEN
+  !    ! we only select 1 scanline / 2 
+  !    kobs=kobs-1
+  !    iterr(6)=iterr(6)+1
+  !    cycle subset
+  !  ENDIF
 
     DO Itruc=1,10
       Channel_Scale_Factor(1,Itruc)=values((j-1)*kel+28+(Itruc-1)*3)
@@ -3589,10 +3621,14 @@ iret=0
       Channel_Scale_Factor(3,Itruc)=values((j-1)*kel+30+(Itruc-1)*3)
     ENDDO
     iw0=kw
-    wagons : do jc=1,nbchannels
+    ich=0
+    wagons : do jc=1,MaxChans
+    Z_select_chan=values((j-1)*kel+58+((jc-1)*2))
+     IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
       kw=kw+1
+      ich=ich+1
       ZWAGON(kw,1)=119
-      ZWAGON(kw,2)=values((j-1)*kel+59+((jc-1)*2))  ! numero de canal
+      ZWAGON(kw,2)=values((j-1)*kel+58+((jc-1)*2))  ! numero de canal 59
       ScaleFactor=-9
       DO Itruc=1,10
         IF ((ZWAGON(kw,2) >= Channel_Scale_Factor(1,Itruc)).AND. &
@@ -3601,7 +3637,7 @@ iret=0
           EXIT
         ENDIF
       ENDDO
-      USRadiance=values((j-1)*kel+60+((jc-1)*2))
+      USRadiance=values((j-1)*kel+59+((jc-1)*2)) !60
       IF ((ScaleFactor > 0).AND.(USRadiance > 0)) THEN
         Radiance = USRadiance/(10**ScaleFactor)
         ZWAGON(kw,4)=Planck_Coeffs_2(FLOOR(ZWAGON(kw,2)+0.5)) / &
@@ -3617,8 +3653,13 @@ iret=0
         iterr(7)=iterr(7)+1
         cycle subset
       ENDIF
+     ENDIF
     enddo wagons
 
+   if( ich > I__number_of_channels ) then
+       write(6,*) ' too much channels treated, exit !', 'nb_chan = ',ich
+       stop 1
+   end if
   enddo subset
 
   go to 100

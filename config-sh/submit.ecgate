@@ -33,8 +33,8 @@ $TARGETNODE  = $SMSHOST;
 'OUTPUT'        => $submit_type.'output           = '.$jobout,
 'ERROE'         => $submit_type.'error            = '.$jobout,
 'ZA_QUEUE'      => $submit_type.'queue',
-'ZNPROC '       => 'export NPROC=1' ,
-'ZMPPEXEC '     => 'export MPPEXEC=""' ,
+'ZNPROC'        => 'export NPROC=1' ,
+'ZMPPEXEC'      => 'export MPPEXEC=""' ,
 'ZEMPTY'        => ''
     );
 
@@ -43,31 +43,57 @@ $TARGETNODE  = $SMSHOST;
 # Parallell job
 #
 %par_job = %scalar_job ;
-$par_job{'CLASS'}         => $submit_type.'class            = np' ;
-$par_job{'TASK_PER_NODE'} => $submit_type.'tasks_per_node   = 12' ;
-$par_job{'RESOURCES'}     => $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(700 MB)' ;
-$par_job{'ZNPROC'}        => 'export NPROC=12' ;
+$par_job{'CLASS'}         = $submit_type.'class            = np' ;
+$par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node   = 31' ;
+$par_job{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(700 MB)' ;
+$par_job{'ZNPROC'}        = 'export NPROC=31' ;
 
 
 #
 # Build list of jobs
 #
 
-@scalar_list = ('ald2aro','ifs2aro','ifs2ald','hir2ald','hir2aro',
+@scalar_list = ('FirstGuess','ald2aro','ifs2aro','ifs2ald','hir2ald','hir2aro',
                 'Build_gmkpack','Build_pack','Build_rootpack',
-                'Make_gl','Make_monitor','Gather_extract','Prepare_cycle',
+                'Make_gl','Make_oulan','Gather_extract','Prepare_cycle',
                 'Prepare_pgd','ClimateInter','Climate','Cleancycle',
+                'RunInit','RunBatodb','RunCanari',
                 'Verify','FetchOBS','Run_fldver','Makegrib',
 		'Archive_fc','Archive_log','Archive_ECMWF','ExtractBD');
 
-@par_list    = ('Forecast','Postpp');
+@par_list    = ('Forecast','Postpp','RunScreening','RunMinim');
 
 %job_list    = () ;
 &build_list() ;
 
 #
-# Make local changes
+# Make task specific changes
 #
+
+$tasks = 20;
+$nodes = 2;
+$nproc = $tasks * $nodes ;
+# Number of ODB pools
+$npools= $tasks * $nodes ;
+
+# RunBatodb
+$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+
+
+# Screening
+$job_list{'RunScreening'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
+$job_list{'RunScreening'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)';
+$job_list{'RunScreening'}{'NODE'}          = $submit_type.'node             = '.$nodes;
+$job_list{'RunScreening'}{'ZNPROC'}        = 'export NPROC='.$nproc;
+$job_list{'RunScreening'}{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
+
+# Minimization
+$job_list{'RunMinim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
+$job_list{'RunMinim'}{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)';
+$job_list{'RunMinim'}{'NODE'}          = $submit_type.'node             = '.$nodes;
+$job_list{'RunMinim'}{'ZNPROC'}        = 'export NPROC='.$nproc;
+$job_list{'RunMinim'}{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 
 ###########################
@@ -75,6 +101,8 @@ $par_job{'ZNPROC'}        => 'export NPROC=12' ;
 ###########################
 
  return &return_job($job) or return "# This is a background job";
+
+ 1;
 
 } ;
 ########################################

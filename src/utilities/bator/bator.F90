@@ -36,12 +36,6 @@ USE ODB_MODULE
 ! - 0 -  declarations et initialisations
 !--------------------------------------------
 implicit none
-INTERFACE
-#include "opendb.h"
-#include "swapoutdb.h"
-#include "closedb.h"
-END INTERFACE
-
 ! definitions bator
 INTEGER(KIND=JPIM), allocatable :: ITNBDATA(:,:,:)
 character(len=256) :: cl_env
@@ -52,7 +46,6 @@ INTEGER(KIND=JPIM), allocatable :: pool_list(:,:),inbpool_loc(:)
 ! definitions odb
 character(len=20) :: dbname
 character(len=3) :: type_open
-character(len=1) :: cdname
 INTEGER(KIND=JPIM) :: info(32), j, iw0, ilw, ilzw
 INTEGER(KIND=JPIB) :: jw
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -65,7 +58,7 @@ call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr
 call SUVNMB(NULOUT)         ! nvnumb
-call SUCST(NULOUT,20000101,0,0) ! yomcst
+call SUCST(NULOUT,20000101,0,.false.) ! yomcst
 call bator_initloc
 
 ! - 1 -  parametres d'execution
@@ -142,6 +135,7 @@ do jfic=1,inbfic_loc(myproc)
   INBOBS=INBOBS+TREF_FICOBS(numfic)%nbobs
   INBWTOT=INBWTOT+TREF_FICOBS(numfic)%nbwag
 enddo 
+  write(6,*) 'BUFR 0 OK !!!!'
 
 ! - 3 -  allocation des tableaux  
 !----------------------------------------------
@@ -166,6 +160,7 @@ if (INBOBS > 0) then
     ZWAGON(:,:)=RABSO
 endif
 
+  write(6,*) 'alocation des tabeau OK !'
 ! - 4 -  lecture  des donnees - reajustement INBOBS 
 !---------------------------------------------------
 if (INBSLOT > 0) then
@@ -269,11 +264,12 @@ do jpool=1,INBPOOL
   if(mctx_debug_proc > 0) write(NULOUT,*) 'zdatawag ',shape(ZDATAWAG)
   ZDATAWAG(:,:) = RABSO
   call bator_ecrloco(jpool,ITNBDATA)
+  write(6,*) 'NB ',jpool,ITNBDATA(jpool,NSATEM,1)
   call bator_ecrbody(jpool,iw0)  
   call bator_ecrerrstat(jpool) 
   call bator_ecrgene(jpool)  ! desc, ddrs
   deallocate ( ZDATAWAG )
-  cdname='*'; call swapoutdb(cdname,NUMPOOL,.true.)
+  call swapoutdb('*',NUMPOOL,.true.)
 enddo
 write(NULOUT,*)
 
@@ -298,6 +294,5 @@ STOP
 802 format(/,'ERR : nb de wagon > 2147483647',/)
 803 format(/,'ERR : bator nbproc =',i2,' > nbfic',i2,/)
 804 format(/,'WARNING : bator - pas de donnees sur pool ',i2,/)
-805 format(/,'WARNING : bator - Pas de donnees ',/)
 
 END PROGRAM bator

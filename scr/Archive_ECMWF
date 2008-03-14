@@ -2,8 +2,34 @@
 
 . header.sh
 
-
 cd $ARCHIVE
+
+if [ $ANASURF = yes ] ; then
+
+   # Archive surface analysis 
+
+   F=ICMSHANAL+0000
+   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+
+fi 
+
+if [ $ANAATMO = 3DVAR ] ; then
+
+   # Archive 3DVAR analysis 
+
+   F=MXMIN1999+0000
+   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+
+fi 
+
+if [ $ANASURF = yes -o $ANAATMO = 3DVAR] ; then
+
+   for F in $( ls -1 odb* ) ; do
+      Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+   done
+
+fi
+
 
 # Archive forecasts
 FCFILES=`ls -1 ICMSHALAD+*`
@@ -17,7 +43,7 @@ for F in $FCFILES ; do
 done
 
 # Archive logfiles
-tar cvf all_logs.tar  *NODE* log*.tar.gz *lola*
+tar cvf all_logs.tar log*.tar.gz
 
 Access_lpfs -to all_logs.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_logs.tar
 

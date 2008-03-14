@@ -7,14 +7,14 @@ BINDIR=$HM_DATA/bin                     # Binary directory
 WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
 # ROOTPACK definitions, should fit with hm_rev
-BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile,
-BUILD=yes                               # Turn on or off the compilation and binary build
+BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
+BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
 REVISION=33h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk                             # Rootpack branch
+BRANCH=trunk                            # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
-PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="ddhc ddhr ddht"         # Other things to compile with gmkpack
+PROGRAM=aromodb                          # Main MODEL Program to compile gmkpack
+OTHER_PROGRAMS="odbtools bator ioassign ddhc ddhr ddht" # Other things to compile with gmkpack
 
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 
@@ -28,7 +28,7 @@ ECFSGROUP=default                            # Group in which to chgrp the ECMWF
 EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
 
 # **** Path to boundary files ****
-BDLIB=RCRa                              # Boundary experiment, set:
+BDLIB=ECMWF                             # Boundary experiment, set:
                                         # ECMWF to use MARS data
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
@@ -36,17 +36,22 @@ BDLIB=RCRa                              # Boundary experiment, set:
 BDDIR=$HM_COMDAT/${BDLIB}/archive/$YY/$MM/$DD/$HH/ # Boundary file directory 
 
 # **** Nesting settings ****
-HOST_MODEL="hir"                        # Host model,   could be hir,ifs,ald
-TRGT_MODEL="ald"                        # Target model, could be ald,aro
+HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
+TRGT_MODEL="ald"                        # Target model (ald|aro)
 
 
 # **** Climate files **** 
-CREATE_CLIMATE=yes                      # Run climate generation
+CREATE_CLIMATE=yes                      # Run climate generation (yes|no)
 CLIMDIR=$HM_DATA/climate                # Climate files directory 
 BDCLIM=$HM_COMDAT/${BDLIB}/climate      # Boundary climate files (ald2ald,ald2aro)
                                         # This should point to intermediate aladin  
                                         # climate file in case of hir2aro,ifs2aro processes.
-SPSMORO="no"                            # High order spectral smoothing for orography
+SPSMORO=no                              # High order spectral smoothing for orography (yes|no)
+
+# **** Assimilation
+INT_FIRST_FG=yes                        # Interpolate first first guess. (yes|no)
+ANAATMO=no                              # Atmospheric analysis (3DVAR|no)
+ANASURF=no                              # Surface analysis (yes|no)
 
 
 # **** General settings ****
@@ -55,22 +60,21 @@ FCINT=06                                # Forecast interval [h]
 BDINT=03                                # Boundary interval [h]
 ARCHINT=01                              # Archive interval  [h]
 
-TFLAG="h"                               # Time flag for model output.
+TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hourly output
                                         # min = specified minute output
 OUTINT=""                               # Output interval in minutes.
                                         # Used only if TFLAG="min".
 
 # **** Postprocessing ****
-POSTP="yes"                             # Postprocessing by Fullpos
-                                        # ( yes | no )
+POSTP="no"                              # Postprocessing by Fullpos (yes|no)
 PPTYPE="pp"                             # Postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
                                         # zz = height levels
 
 # **** GRIB ****
-MAKEGRIB="yes"                          # Conversion to GRIB
+MAKEGRIB=no                             # Conversion to GRIB (yes|no)
 TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space separated list
                                         # his = history (+ surfex) files
                                         # pp = pressure levels
@@ -78,7 +82,7 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
                                         # zz = height levels
 
 # **** Verification ****
-VERIFY=no                               # Run verification
+VERIFY=no                               # Run verification (yes|no)
 OBSEXTR=no                              # Extract observations from BUFR
 USE_STNLIST=yes                         # Use predefined station list (yes) or use what is
                                         # in the BUFR files
@@ -98,14 +102,19 @@ PHFLAG=""                               # flag for physics switch
                                         # "" for default or AROME
 
 # **** Model domain ****
+# Preset some values
+     BDNLON=0
+     BDNLAT=0
+ NSMAX_QUAD=0
+ NSMAX_LINE=0
+NMSMAX_QUAD=0
+NMSMAX_LINE=0
 
-# NLON and NLAT should satisfy 8**a * 6**b * 5**c * 4**d * 3**e * 2**f,
-# where a-f are integers >= 0 (a can be only 0 or 1).
-# Choose a domain from the list or add your own
-#
-BDNLON=0
-BDNLAT=0
 DOMAIN=TEST_11
+if [ "$ANAATMO" = 3DVAR ]; then
+   DOMAIN=NORWAY                   # in case of upper air analysis 
+   PROGRAM=aldodb                  # Main MODEL Program
+fi
 
 case $DOMAIN in
    TEST_11)
@@ -120,6 +129,23 @@ case $DOMAIN in
       GSIZE=11000.                            # Grid size in meters (x,y)
       SINLAT0=0.85896                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   NORWAY_POLAR)
+      TSTEP=300                               # Time step
+      NLON=540                                 # Number of points (x)
+      NLAT=450                                 # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=-5.0_JPRB                          # Longitude of domain centre (degrees)
+      LATC=70.0_JPRB                          # Latitude of domain center (degrees)
+      LON0=0.0_JPRB                           # Reference longitude of the projection (degrees)
+      LAT0=90.0_JPRB                          # Reference latitude of the projection (degrees)
+      GSIZE=16000.0_JPRB                      # Grid size in meters (x,y)
+      SINLAT0=1.0_JPRB                        # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+      NSMAX_QUAD=179                          # Spectral truncation
+      NSMAX_LINE=269
+      NMSMAX_QUAD=149
+      NMSMAX_LINE=224
    ;;
    TEST_2.5)
       TSTEP=60                                # Time step
@@ -165,7 +191,7 @@ case $DOMAIN in
       NLAT=288                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
       LONC=15.0                               # Longitude of domain centre (degrees)
-      LATC=58.0                               # Latitude of domain center (degrees)
+      LATC=58.9                               # Latitude of domain center (degrees)
       LON0=15.0                               # Reference longitude of the projection (degrees)
       LAT0=58.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
@@ -202,6 +228,7 @@ case $DOMAIN in
       TSTEP=300                               # Time step
       NLON=270                                # Number of points (x)
       NLAT=405                                # Number of points (y)
+      VLEV=ECMWF_60
       EZONE=11                                # Number of points over
       LONC=14.0                               # Longitude of domain centre
       LATC=66.2                               # Latitude of domain center
@@ -210,6 +237,8 @@ case $DOMAIN in
       GSIZE=11000. 
       SINLAT0=0.91496                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      NSMAX_LINE=202
+      NMSMAX_LINE=134
    ;;
    DENMARK)
       TSTEP=60                                # Time step
@@ -250,18 +279,28 @@ NDLUXG=`expr $NLON - $EZONE`
 NDGUXG=`expr $NLAT - $EZONE`
 
 # Truncation for linear grid 
-TMPVAR=`expr $NLON - 2`
-NMSMAX_LINE=`expr ${TMPVAR} / 2 `
+# if not given by user
+if [ $NMSMAX_LINE -eq 0 ] ; then
+   TMPVAR=`expr $NLON - 2`
+   NMSMAX_LINE=`expr ${TMPVAR} / 2 `
+fi
 
-TMPVAR=`expr $NLAT - 2`
-NSMAX_LINE=`expr ${TMPVAR} / 2 `
+if [ $NSMAX_LINE -eq 0 ] ; then
+   TMPVAR=`expr $NLAT - 2`
+   NSMAX_LINE=`expr ${TMPVAR} / 2 `
+fi 
 
-#Truncation for quadratic grid
-TMPVAR=`expr $NLON - 2`
-NMSMAX_QUAD=`expr ${TMPVAR} / 3 `
+# Truncation for quadratic grid if not 
+# given by user
+if [ $NMSMAX_QUAD -eq 0 ] ; then
+   TMPVAR=`expr $NLON - 2`
+   NMSMAX_QUAD=`expr ${TMPVAR} / 3 `
+fi
 
-TMPVAR=`expr $NLAT - 2`
-NSMAX_QUAD=`expr ${TMPVAR} / 3 `
+if [ $NSMAX_QUAD -eq 0 ] ; then
+   TMPVAR=`expr $NLAT - 2`
+   NSMAX_QUAD=`expr ${TMPVAR} / 3 `
+fi
 
 NLBC=`expr $LL / $BDINT `
 
@@ -273,3 +312,4 @@ export VERINT OBSEXTR FLDEXTR USE_STNLIST
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 
 export DR_HOOK_NOT_MPI=""
+export ANAATMO ANASURF INT_FIRST_FG VLEV

@@ -20,7 +20,7 @@ set -ax
 #
 
 cd $WRK || exit
-rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF*
+rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
 
 
 #

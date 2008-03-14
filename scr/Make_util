@@ -18,7 +18,9 @@ $MAKE ARCH=$HARMONIE_CONFIG || exit 1
 
 [[ -s $HM_DATA/bin ]] || mkdir -p $HM_DATA/bin
 
-cp bin/* $HM_DATA/bin/.
+# Copy binaries to main bin directory
+[[ -s ./bin ]] && cp bin/* $HM_DATA/bin/.
+[[ -s ./$HARMONIE_CONFIG/bin ]] && cp ./$HARMONIE_CONFIG/bin/* $HM_DATA/bin/.
 
 trap - 0
 exit

@@ -534,7 +534,7 @@ elseif (trim(kcdata) == 'BUFR') then
     case ('radarv')
       knbw=3; kilw=12; kilsup=0; kcoobs=262144
     case ('iasi')
-      knbw=314 ; kilsup=11
+      knbw=366 ; kilsup=11 ! knbw =  314
   end select
 elseif(trim(kcdata) == 'GRIB') then  
   kilsup=0

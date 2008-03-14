@@ -12,11 +12,6 @@ USE CONTEXT, ONLY : mctx_debug_proc
 USE BATOR_MODULE
 USE BATOR_SAISIES_MOD
 
-INTERFACE
-#include "getatdb.h"
-#include "putatdb.h"
-END INTERFACE
-
 !=============================================================
 !  D. Puech   CNRM/GMAP/AAD    01/2000
 !
@@ -307,7 +302,7 @@ if ( KTNBDATA(kpool,NSATEM,2)+KTNBDATA(kpool,NSATEM,3) > 0) then
     if ( icodmes /= NGTHRB ) cycle boucle_obs_ngthrb
     josat = josat + 1
     SATHDR(josat,MLNK_ATOVS2ATOVS_PRED(2)) = 1
-    SATHDR(josat,MLNK_ATOVS2ATOVS_BODY(2)) = ZDATALOC(jobs,1)
+!x    SATHDR(josat,MLNK_ATOVS2ATOVS_BODY(2)) = ZDATALOC(jobs,1)
     select case ( int(ZDATALOC(jobs,8)) )
     case default
       SATHDR(josat,MDBSTHA) = ZENTSUP(jobs,5)    ! mdbstha - station_height@atovs
@@ -817,7 +812,7 @@ boucle_obs_body : do j=1,ITNBOPO(kpool)
 
 ! - 4.9 - Saisie radar
 !----------------------------------------------------
-    elseif ( iovnm == NVNUMB(74) .or. iovnm == NVNUMB(93) ) then   
+    elseif ( iovnm == NVNUMB(74) .or. iovnm == NVNUMB(91) ) then   
       ROBODY(iwagon,MDBVAR) = ZWAGON(iw0+jw,NCIVAR)
       ROBODY(iwagon,MDBPRL) = ZWAGON(iw0+jw,NCIPRL)
       ROBODY(iwagon,MDBPPP) = RABSO
@@ -975,21 +970,21 @@ endif
 
 ! tables ATOVS_BODY
 !================================
-inlv=0
-do j=1,ITNBOPO(kpool)
-  jobs = iobs0 + j
-  iotp = int(ZENT(jobs,NCIOTP))
-  if (iotp == NSATEM) inlv = inlv + int(ZDATALOC(jobs,1))
-enddo
-if (inlv > 0) then
-  info(1) = inlv
-  info(2) = NUMPOOL
-  info(3) = NGTHRB*100 + NSATEM
-  call getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
-  if(mctx_debug_proc > 0) write(NULOUT,*) 'SATBODY-atovs : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),')'
-  SATBODY(:,:)=0 
-  call putatdb('@SATBODY',-1,info,3)
-endif
+!x inlv=0
+!x do j=1,ITNBOPO(kpool)
+!x   jobs = iobs0 + j
+!x   iotp = int(ZENT(jobs,NCIOTP))
+!x   if (iotp == NSATEM) inlv = inlv + int(ZDATALOC(jobs,1))
+!x enddo
+!x if (inlv > 0) then
+!x   info(1) = inlv
+!x   info(2) = NUMPOOL
+!x   info(3) = NGTHRB*100 + NSATEM
+!x   call getatdb('@SATBODY',-1,info,3)  ! allocate SATBODY
+!x   if(mctx_debug_proc > 0) write(NULOUT,*) 'SATBODY-atovs : SATBODY(',ubound(SATBODY,1)-1,',',ubound(SATBODY,2),')'
+!x   SATBODY(:,:)=0 
+!x   call putatdb('@SATBODY',-1,info,3)
+!x endif
 
 IF (LHOOK) CALL DR_HOOK('BATOR_ECRBODY',1,ZHOOK_HANDLE)
 RETURN

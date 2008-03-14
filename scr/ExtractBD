@@ -1,14 +1,16 @@
-#!/bin/ksh
+#!/bin/sh
 
-set -ax
-
+#
 # Extract BD from BDLIB
+# Input : Forecast length to extract up to
+# 
 
-ML=0
+   if [ $# -ne 1 ] ; then
+      echo "Usage ExtractBD ML, where ML is forecast length to extract"
+      exit 1
+   fi
 
-while [ $ML -le $LL ] ; do
-
-   LLL=`perl -e "printf('%3.3i', '$ML')"`
+   LLL=`perl -e "printf('%3.3i', '$1')"`
 
    if [ ${HOST_MODEL} =  "hir" ] ; then
       # This is a HIRLAM file
@@ -32,19 +34,19 @@ while [ $ML -le $LL ] ; do
          cd $BDDIR || exit
          Get_ec2aladin $LLL
       fi
-   else
+   elif [ ${HOST_MODEL} =  "ald" ] ; then
       # This is an ALADIN file
       FILE=ICMSHALAD+0$LLL
       if [ ! -s $BDDIR/$FILE ]  ; then
          [[ -s $BDDIR ]] || mkdir -p $BDDIR
          cd $BDDIR || exit
          echo Could not find $BDDIR/$FILE
-         Access_lpfs -from ec:/$USER/harmonie/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
+         Access_lpfs -from ec:/$USER/HARMONIE/$BDLIB/$YY$MM$DD$HH/$FILE .
       fi
+   else
+      echo "This ${HOST_MODEL} is not implemented}" ; exit 1
    fi 
 
-   [[ -s $BDDIR/$FILE ]] || exit
+   [[ -s $BDDIR/$FILE ]] || exit 1
 
-   ML=$( expr $ML + $BDINT )
-
-done
+   echo "Extracted $BDDIR/$FILE"

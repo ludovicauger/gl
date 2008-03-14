@@ -1,0 +1,56 @@
+#!/bin/sh
+
+#
+# Extract first guess
+#
+
+. header.sh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+# Check first guess
+
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = yes ] ;then
+
+   FGDTG=$( mandtg $DTG + -$FCINT )
+   FGYY=$( mandtg -year $FGDTG )
+   FGMM=$( mandtg -month $FGDTG )
+   FGDD=$( mandtg -day $FGDTG )
+   FGHH=$( mandtg -hour $FGDTG )
+
+   LLL=`perl -e "printf('%4.4i', '$FCINT')"`
+
+   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSHALAD+$LLL
+
+   if [ -s $FG ] ; then
+      ln -sf $FG $WRK/first_guess
+   elif [ $INT_FIRST_FG = yes ] && [ $DTG -eq $DTGBEG ] ; then
+
+      ExtractBD 0 || exit 
+      ${HOST_MODEL}2${TRGT_MODEL} 0 || exit
+      ln -sf $WRK/ELSCFALADALBC000 $WRK/first_guess
+
+   else
+      echo " Could not find $FG "
+      exit 1
+   fi
+
+else
+
+   ExtractBD 0 || exit 
+   ${HOST_MODEL}2${TRGT_MODEL} 0 || exit
+   ln -sf $WRK/ELSCFALADALBC000 $WRK/fc_start
+
+fi
+
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit
+

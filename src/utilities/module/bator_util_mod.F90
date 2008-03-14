@@ -623,8 +623,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: klw,i_elev,nb_elev
 INTEGER(KIND=JPIB), INTENT(IN) :: kbw
 INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
 REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-!REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
-REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
+REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
 CHARACTER(len=4), INTENT(IN)   :: cvar
 
 REAL(KIND=JPRB), PARAMETER :: ZVRMAX=200.
@@ -781,8 +780,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: klw,i_elev,nb_elev
 INTEGER(KIND=JPIB), INTENT(IN) :: kbw
 INTEGER(KIND=JPIM), INTENT(IN) :: NLIN,NCOL
 REAL(KIND=JPRB), INTENT(INOUT) :: ztent(NLIN*NCOL,NCILET)
-!REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
-REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(kbw,klw)
+REAL(KIND=JPRB), INTENT(INOUT) :: ztwag(NLIN*NCOL*kbw*nb_elev,klw)
 INTEGER(KIND=JPIM)   :: DX, DY
 CHARACTER(len=4), INTENT(IN)   :: cvar
 LOGICAL :: filter        ! .TRUE. analyse des elevations  --> DX=DY=2, MEAN_VAL=5

@@ -1,0 +1,338 @@
+#!/bin/ksh
+
+set -ax
+
+#---------------------------------------------------
+# ALADIN MAIN DIRECTORY (initialized in Start)
+#---------------------------------------------------
+echo "ALADIR=$ALADIR" 
+
+#---------------------------------------------------
+# Global variables
+#---------------------------------------------------
+# Variables required by global functions
+progname=`basename $0`
+dirname=`dirname $0`
+progpid=$$
+# Namelists directory
+#d_NAM=$ALADIR/nam
+# Executables dir
+#d_BIN=/ms_perm/alas/3dvar/alarep/alabin/hpce_32t1_bf03
+
+#export OMP_NUM_THREADS=1
+#---------------------------------------------------
+# DIRECTORIES
+#---------------------------------------------------
+#  Actual run dir
+#d_ASSIM=${EXP_TOPDIR}/${DTG}
+# Run dir for oulan
+#d_OULAN=${d_ASSIM}/assim_init
+# Run dir for bator
+#d_BATOR=${d_ASSIM}/assim_batodb
+# Run dir for screening
+#d_SCREENING=${d_ASSIM}/assim_screening
+# Run dir for minimization
+#d_MINIM=${d_ASSIM}/assim_minim
+# Run dir for surfoi
+#d_CANARI=${d_ASSIM}/assim_canari
+# Postprocessing dir
+#d_POST=${d_ASSIM}/assim_post
+# RT coeffs, errors for screening
+#d_CST=/ms_perm/alas/3dvar/alarep/static
+# B matrix files
+#d_STATFILES=/ms_perm/alas/3dvar/alarep/jbdir/20060601_174_12HH
+# Forecasts directory (to fetch first guess)
+#d_GUESS="ec:/`whoami`/archive/$EXPNAME"
+# Odb tables path
+#d_ODB=$ALADIR/odb
+# Observations
+#d_OBS=$ALADIR/obs
+#  Other tools
+#d_TOOLS=/ms_perm/alas/3dvar/alarep/alabin/utils
+# For bias correction archive
+#d_BCORR=${TEMP}/ald3dvar/bcorr
+# d_FULLPOS workdir (created and used only if l_FULLPOS)
+#d_FULLPOS=${d_ASSIM}/assim_fullpos
+
+#---------------------------------------------------
+# B matrix related files
+#---------------------------------------------------
+# Vertical covs (in $d_STATFILES)
+f_JBCV=stabfiltn174.cv
+# Regression coeffs (in $d_STATFILES)
+f_JBBAL=stabfiltn174.bal
+# Printout Jbdiagn (it makes sense if the ALADIN exec
+# comes from upgraded code for B-matrix diagnostics)
+JBDIAGN="Y"
+
+#---------------------------------------------------
+# NAMELISTS
+#---------------------------------------------------
+# Lamflag namelist (in ${d_NAM})
+f_BATLAMFLAGNML=namel_bator_lamflag
+f_BATLAMFLAGCANNML=32t2_namel_bator_lamflag_can
+f_LAMFLAGNML=30t1_namel_lamflag
+# Nadirs namelist (in ${d_NAM})
+f_NADNML=30t1_namel_nadirs
+# Screening namelist (in ${d_NAM})
+f_SCREENNML=32t1_namel_screening
+# 3dvar namelist (in ${d_NAM})
+f_MINIMNML=32t1_namel_minim
+# CANARI namelist (in ${d_NAM})
+f_CANARINML=32t2_namel_canari
+# OULAN nml
+f_OULANNML=namel_oulanbufr
+# REFDATA (in ${d_NAM})
+f_REFDATA=30t1_refdata
+# FULLPOS namelist
+f_FULLPOS=32t1_namel_fullpos
+# C901
+f_NAM_C901=31t1_namel_C901
+# E927
+f_NAM_E927=31t1_namel_E927
+
+#---------------------------------------------------
+# For CANARI surf analysis
+#---------------------------------------------------
+# Polynomes ISBA file (in $d_CST)
+f_ISBA=POLYNOMES_ISBA
+# Climate files directory
+d_CANARI_CLIMDIR=/ms_perm/alas/3dvar/const/no_hirlam10
+# Climate files prefix
+f_CANARI_CLIMPRE="Const.Clim"
+# Whether to fetch previous surface analysis increments
+l_ISSEW="Y"
+# Update SST before running CANARI
+l_UPSST="Y"
+# Arpege Climate files directory
+d_CLIMARP=/hpce/ms_perm/spfrcoup/clim/new/arp
+# Arpege Climate files prefix
+f_CLIMARP_PREF=ARP_T799
+
+#---------------------------------------------------
+# Observations file
+#---------------------------------------------------
+# FORMAT, it might be "BUFR" or "OBSOUL"
+OFORMAT="BUFR"
+# If "OBSOUL", this is the (pre-build) obs file in $d_OBS
+# Just for test purposes (1-obs experiments)
+f_OBSOUL_REM=OBSOUL_850hp_warmtemp
+f_OBSOUL_LOC=OBSOUL.conv
+
+#---------------------------------------------------
+# BiasCorrection
+#---------------------------------------------------
+# Set to 1 to tar ECMA in ${d_BCORR} after screening
+# for bias correction computation
+# This is obsolete since database are tared,gzipped and
+# archived on ECFS
+export LBCORR=0
+
+#---------------------------------------------------
+# ODB tables
+#---------------------------------------------------
+# ODB tables definition file - Strongly Cycle dependent!
+ODB_TABLES_DEF=${d_ODB}/odb_tables_cy32
+
+#---------------------------------------------------
+# ODB settings
+#---------------------------------------------------
+# Shuffle will operate from ANALYSISTIME - $SHUFFLE_MARGIN
+# and ANALYSISTIME + $SHUFFLE_MARGIN (in minutes)
+SHUFFLE_MARGIN=180
+# To export ODB environment
+export ODB_STATIC_LINKING=1
+export TO_ODB_ECMWF=0
+export ODB_TRACE_FILE=List_odb
+export TO_ODB_DEBUG=1
+export ODB_TRACE_PROC=-1
+export ODB_ECMA_CREATE_POOLMASK=1
+export ODB_CCMA_CREATE_POOLMASK=1
+export ODB_IO_METHOD=1
+export BATOR_NBSLOT=1
+export BATODB_NBSLOT=1
+export ODB_CCMA_CREATE_DIRECT=1
+export BATOR_LAMFLAG=1
+export TO_ODB_ECMWF=0
+export ODB_DEBUG=0
+export ODB_CTX_DEBUG=0
+export ODB_REPRODUCIBLE_SEQNO=2
+export ODB_STATIC_LINKING=1
+export ODB_IO_METHOD=1
+export TO_ODB_SWAPOUT=0
+export ODB_VERBOSE_OUT=0
+
+#---------------------------------------------------
+# ODB dir names
+#---------------------------------------------------
+types_BASE="conv"
+d_IN_DB=${d_BATOR}/in_db
+d_IN_DB_CAN=${d_BATOR}/in_db_can
+d_IN_DB_VAR=${d_SCREENING}/in_db_var
+d_ECMA_DB_VAR=${d_SCREENING}/ecma_db_var
+d_ECMA_DB_VAR_ATOVS=${d_SCREENING}/ecma_db_var_atovs
+d_ECMA_DB_CAN=${d_CANARI}/ecma_db_can
+d_ECMA_DB_VAR_MINIM=${d_MINIM}/ecma_db_var
+d_CCMA_DB=${d_MINIM}/ccma_db
+
+#---------------------------------------------------
+# MINIMIZATION HIGH-LEVEL SETTINGS
+#---------------------------------------------------
+# First guess is a $TIMEWINDOW hours old forecast,
+# used for 3DVAR, CANARI (when no 3dvar), and for
+# CANARI when relaxing to previous analysis increments
+TIMEWINDOW=6
+# Max number of Iterations in minimization
+# MF default value is 50, but sometimes
+# it has been noticed to not reach convergence
+N_ITER=70
+# Max number of Simulations in minimization
+# MF default value is 60, but sometimes
+# it has been noticed to not reach convergence
+N_SIMUL=80
+# Coefficient to multiply to sigma B in minimization
+# To carefully tune
+REDNMC=1.0
+# Number of arg per task, depending on arch, in screen and minim
+# For IBM this is the suggested value, for vectorial
+# machines should be much larger (eg 1024)
+NBPROMA=17
+# MBXSIZE 
+MBXSIZE=640000000
+
+export TIMEWINDOW N_ITER N_SIMUL REDNMC NBPROMA MBXSIZE
+
+#---------------------------------------------------
+# GLOBAL PROGRAMS
+#---------------------------------------------------
+# ALADIN program in d_BIN
+PROC_LAM_ODB=ALDODB_131_testvc
+# Shuffle_merge executable in d_BIN
+PROC_SHUF=shuffle
+# BATOR program in d_BIN
+PROC_BATODB=BATOR
+# IOASSIGN program in d_BIN
+PROC_IOASSIGN=${d_ODB}/IOASSIGN
+# Create/merge IOASSIGN executables (Absolute path!)
+PROC_CREATE_IOASSIGN=${d_ODB}/create_ioassign
+PROC_MERGE_IOASSIGN=${d_ODB}/merge_ioassign
+# To add hours to dates (must be in $PATH)
+PROC_DATEADDHOUR=newdate
+# Bufr Tools (absolute path)
+# Shuffle Bufr is mandatory in current configuration!
+# MergeBufr is not used 
+PROC_MERGEBUFR=/ms_perm/alas/3dvar/oulan_blindern/tools/MERGEBUFR
+# CANARI (absolute path)
+PROC_CANARI=/ms_perm/alas/3dvar/alarep/alabin/utils/ALDODB_32t2_bf.01_C701
+# C901 (absolute path)
+proc_C901=/ms_perm/alas/3dvar/alarep/alabin/utils/ARPODB_31t1op2_901
+# E927 (absolute path)
+proc_E927=/ms_perm/alas/3dvar/alarep/alabin/utils/ALDODB_31t1op2_E927
+# BLENDSUR (absolute path)
+proc_BLENDSUR=/ms_perm/alas/3dvar/alarep/alabin/utils/BLENDSUR_31t1
+# MANDALAY program in d_BIN
+PROC_MANDALAY=MANDALAY
+# FULLPOS  program in d_BIN
+proc_FULLPOS=ALDODB_as
+# Gl tool for FA->GRIB conversion (absolute path)
+PROC_GL=/ms_perm/alas/3dvar/gl/bin/gl
+
+
+#---------------------------------------------------
+# POSTPROCESSING
+#---------------------------------------------------
+# ODB reports in Monitor format
+PROC_STATFORM=${d_TOOLS}/STATFORM
+# Whether to run Fullpos - vertical interpolation
+# only for diagnosis (e.g. AN-FG)
+l_FULLPOS="Y"
+# Climate files for Fullpos - ECFS or hpce 
+d_CLIM_FORECAST="/ms_perm/alas/3dvar/const/no_hirlam10"
+
+
+#---------------------------------------------------
+# MARS OBSERVATIONS
+#---------------------------------------------------
+# Domain
+export NORTHEC=90
+export SOUTHEC=0
+export WESTEC=-60
+export EASTEC=120
+
+
+#---------------------------------------------------
+# LIST OBSERVATIONS TO USE (0: NO; 1: YES)
+#---------------------------------------------------
+export SYNOP_OBS=1	# All synop
+export AIRCRAFT_OBS=0	# AMDAR, AIREP, ACARS
+export BUOY_OBS=1	# Buoy
+export AMV_OBS=0	# Satob geowind
+export TEMP_OBS=1	# TEMP, TEMPSHIP
+export PILOT_OBS=0	# Pilot, Europrofiler
+export AMSUA_OBS=0	# AMSU-A
+export AMSUB_OBS=0	# AMSU-B, MHS
+export IASI_OBS=0	# IASI
+
+#---------------------------------------------------
+# Configure OULAN_BUFR
+#---------------------------------------------------
+
+#--- Verbose Output
+export LBUFRDEBUGBUOY=0
+export LBUFRDEBUGSYNOP=0
+export LBUFRDEBUGPILOT=0
+export LBUFRDEBUGTEMP=0
+export DEBUGMESS=36
+
+#--- Date/Time Check
+export LCHECKTIME=0
+
+#---------------------------------------------------
+# MPI SETTINGS
+#---------------------------------------------------
+export MBX_SIZE=$MBXSIZE
+export TRACEBACK_LEVEL=9
+
+#---------------------------------------------------
+# BIAS CORRECTION FILES
+#---------------------------------------------------
+# in $d_CST
+NOAA_BC=bcor_noaa_mod.dat_new
+METOP_BC=bcor_mtop.dat_norge
+
+
+#---------------------------------------------------
+# ARCHIVING - ECFS
+#---------------------------------------------------
+# Whether to archive ("Y") or not
+ARCHECFS="Y"
+# Archive main directory, files will be stored in
+# $ARCHDIR/$EXPNAME/$YEAR/$MONTH/$DAY/$HOUR
+ARCHDIR="ec:/`whoami`/archive"
+
+#---------------------------------------------------
+# MONITOR
+#---------------------------------------------------
+export MONITOR="Y"
+# Abosolute path of executable
+export PROC_MONI=${d_TOOLS}/monitor_press_ecma_ccma.x
+
+#---------------------------------------------------
+# CYCLE
+#---------------------------------------------------
+# Obsolete options for cycling assimilation
+# without forecast, can be useful for 
+# satellite bias coefficients computation
+export ASSIM_CYCLE="N"
+export CYCLE_INT=6
+
+#---------------------------------------------------
+# INITIALISATION OF FIRST GUESS
+#---------------------------------------------------
+# If l_INIT_GUESS=Y, before launching the job
+# the script CYCLE will look in
+# d_INIT_GUESS/YYYY/MM/DD/HH for obtaining
+# a valid first guess to initialise the 1st ASSIMILATION
+export l_INIT_GUESS="N"
+export d_INIT_GUESS="ec:/`whoami`/archive/TAC03"
+#---------------- END

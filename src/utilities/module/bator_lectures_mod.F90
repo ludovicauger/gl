@@ -403,7 +403,7 @@ USE bufr_module
 
 implicit none
 INTEGER(KIND=JPIM), INTENT(IN) :: kfic
-INTEGER(KIND=JPIM) :: iret, iword, inbloc, nulbufr
+INTEGER(KIND=JPIM) :: iret, iword, inbloc,nulbufr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 CHARACTER(len=13) :: nomfic  
 
@@ -456,7 +456,7 @@ RETURN
 
 ! formats
 !---------------------------------
-601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i8)
+601 format(/,'fichier ',a15,' : INBOBS = ',i8,' INBWAG = ',i12)
 701 format(/,'ERR : type bufr inconnu   cf refdata : ',a8,/)
 702 format(/,'ERR : nb de wagon trop grand ',/)
 801 format(/,'ERR : lecbufr0  Pb ouverture ',/)
@@ -556,7 +556,7 @@ end select
 inbloc=nb1*nb2*TREF_FICOBS(kfic)%coobs
 TREF_FICOBS(kfic)%nbobs=inbloc
 TREF_FICOBS(kfic)%nbwag=inbloc*TREF_FICOBS(kfic)%nbwag
-write(NULOUT,601) cgrid,inbloc,TREF_FICOBS(kfic)%nbwag
+write(NULOUT,601) cgrid,inbloc,inbloc*TREF_FICOBS(kfic)%nbwag
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LECBUFR',1,ZHOOK_HANDLE)
 RETURN
@@ -918,9 +918,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 implicit none
 #include "bator_fonction.h"
 
-INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, inlv, itlnloc(NBLOCMAX), inbniv
+INTEGER(KIND=JPIM) :: jobs, iotp, icodmes, iprod, itlnloc(NBLOCMAX), inbniv
 INTEGER(KIND=JPIM) :: ilnlocw, ivref, iovnm, ioecr
-INTEGER(KIND=JPIB) :: iwecr, iw0, jw
+INTEGER(KIND=JPIB) :: iwecr, iw0, jw, inlv
 REAL(KIND=JPRB) :: vppp
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 

@@ -10,6 +10,7 @@
 #
 
 . header.sh
+. functions.ksh
 
 [[ -s $WRK ]] || mkdir -p $WRK
 cd $WRK
@@ -18,24 +19,37 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+set -x
+
 # Get CLIMDIR NLON NLAT from input
-LCLIMDIR=${1?"Give LCLIMDIR in config_exp.h before running Climate"}
-LNLON=${2?"Give LNLON in config_exp.h before running Climate"}
-LNLAT=${3?"Give LNLAT in config_exp.h before running Climate"}
+LCLIMDIR=${1?"Give CLIMDIR in config_exp.h before running Climate"}
+LNLON=${2?"Give NLON in config_exp.h before running Climate"}
+LNLAT=${3?"Give NLAT in config_exp.h before running Climate"}
+LNSMAX_LINE=${4?"Give NSMAX_LINE in config_exp.h before running Climate"}
+LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
+LNSMAX_QUAD=${6?"Give NSMAX_QUAD in config_exp.h before running Climate"}
+LNMSMAX_QUAD=${7?"Give NMSMAX_QUAD in config_exp.h before running Climate"}
 
 ######################################
 # Check if the climate file(s) exist #
 ######################################
- 
-CDTG=`mandtg $DTG + $LL`
-CM=`mandtg -month $DTG`
-CMEND=`mandtg -month $CDTG`
 
+M1=`mandtg -month $DTG`
+dd=`mandtg -day $DTG`
+if [ $dd -le 15 ]; then 
+   M2=`expr $M1 - 1` 
+   [ $M2 -eq 0 ]  && M2=12
+elif [ $dd -gt 15 ]; then
+   M2=`expr $M1 + 1`
+   [ $M2 -eq 13 ] && M2=01
+fi
+M2=`perl -e "printf('%2.2i', '$M2')"`
+
+ 
 MONTHS=""
 
-[ -s $LCLIMDIR/m$CM ] || MONTHS=${MONTHS}" "${CM}
-
-[ -s $LCLIMDIR/m$CMEND -o $CM -eq $CMEND ] || MONTHS=${MONTHS}" "${CMEND}
+[ -s $LCLIMDIR/m$M1 ] || MONTHS=${MONTHS}" "${M1}
+[ -s $LCLIMDIR/m$M2 ] || MONTHS=${MONTHS}" "${M2}
 
 echo $MONTHS
 
@@ -58,36 +72,44 @@ fi
 ###############################################
 ###############################################
 # Redefining the truncation and C+I zone
-# C+I
+# if not given by user
+if [ $LNMSMAX_LINE -eq 0 ] ; then
+   TMPVAR=`expr $LNLON - 2`
+   LNMSMAX_LINE=`expr ${TMPVAR} / 2 `
+fi
 
+if [ $LNSMAX_LINE -eq 0 ] ; then
+   TMPVAR=`expr $LNLAT - 2`
+   LNSMAX_LINE=`expr ${TMPVAR} / 2 `
+fi 
+
+# Truncation for quadratic grid if not 
+if [ $LNMSMAX_QUAD -eq 0 ] ; then
+   TMPVAR=`expr $LNLON - 2`
+   LNMSMAX_QUAD=`expr ${TMPVAR} / 3 `
+fi
+
+if [ $LNSMAX_QUAD -eq 0 ] ; then
+   TMPVAR=`expr $LNLAT - 2`
+   LNSMAX_QUAD=`expr ${TMPVAR} / 3 `
+fi
+
+# C+I
 NDLUXG=`expr $LNLON - $EZONE`
 NDGUXG=`expr $LNLAT - $EZONE`
 
-# Truncation for linear grid 
-TMPVAR=`expr $LNLON - 2`
-NMSMAX_LINE=`expr ${TMPVAR} / 2 `
-
-TMPVAR=`expr $LNLAT - 2`
-NSMAX_LINE=`expr ${TMPVAR} / 2 `
-
-#Truncation for quadratic grid
-TMPVAR=`expr $LNLON - 2`
-NMSMAX_QUAD=`expr ${TMPVAR} / 3 `
-
-TMPVAR=`expr $LNLAT - 2`
-NSMAX_QUAD=`expr ${TMPVAR} / 3 `
-
 ###############################################
+
 ###############################################
 
 if [ "${SPSMORO-no}" = "yes" ]; then
    LSPSMORO=".TRUE."
-   NSMAX=$NSMAX_LINE
-   NMSMAX=$NMSMAX_LINE
+   NSMAX=$LNSMAX_LINE
+   NMSMAX=$LNMSMAX_LINE
 else
    LSPSMORO=".FALSE."
-   NSMAX=$NSMAX_QUAD
-   NMSMAX=$NMSMAX_QUAD
+   NSMAX=$LNSMAX_QUAD
+   NMSMAX=$LNMSMAX_QUAD
 fi
 
 
@@ -380,7 +402,7 @@ mv nam923_1_quad fort.4
 echo "Executing PART 0"
 $MPPEXEC MASTER
 
-cat NODE.001_01
+Cat_logs NODE.001_01
 
 # Rename the file containing filtered orography.
 # The name of the file is expected to be Neworog!
@@ -397,7 +419,7 @@ mv nam923_1 fort.4
 echo "Executing PART 1"
 $MPPEXEC MASTER
 
-cat NODE.001_01
+Cat_logs NODE.001_01
 
 rm -f fort.4
 rm -f Water_Percentage Oro_Mean Sigma Nb_Peaks  Urbanisation  Dh_* Hmax-HxH-Hmin_ov4    
@@ -424,7 +446,7 @@ mv nam923_2 fort.4
 echo "Executing PART 2"
 $MPPEXEC MASTER
 
-cat NODE.001_01
+Cat_logs NODE.001_01
 
 rm -f fort.4 *_GL
 ls -l
@@ -443,7 +465,7 @@ mv nam923_3 fort.4
 echo "Executing PART 3"
 $MPPEXEC MASTER
 
-cat NODE.001_01
+Cat_logs NODE.001_01
 
 rm -f fort.4 N108_GL
 ls -l
@@ -481,7 +503,7 @@ do
   echo "Executing PART 4, month $MM"
   $MPPEXEC MASTER
 
-  cat NODE.001_01
+  Cat_logs NODE.001_01
 
   rm -f fort.4 veg_GL lai_GL
   ls -l
@@ -494,7 +516,7 @@ do
   echo "Executing PART 5, month $MM"
   $MPPEXEC MASTER
 
-  cat NODE.001_01
+  Cat_logs NODE.001_01
 
   rm -f fort.4 veg_HR lai_HR
   ls -l
@@ -515,7 +537,7 @@ do
   echo "Executing PART 6, month $MM"
   $MPPEXEC MASTER
 
-  cat NODE.001_01
+  Cat_logs NODE.001_01
 
   rm -f fort.4 tsl_* tpl_* wsl_* wpl_* snl_*
   ls -l
@@ -528,7 +550,7 @@ do
   echo "Executing PART 8, month $MM"
   $MPPEXEC MASTER
 
-  cat NODE.001_01
+  Cat_logs NODE.001_01
 
   echo "  OZONE OK "
 
@@ -541,7 +563,7 @@ do
   echo "Executing PART 9, month $MM"
   $MPPEXEC MASTER
 
-  cat NODE.001_01
+  Cat_logs NODE.001_01
                                                                                                     
   echo "  aerosols OK "
                                                                                                     

@@ -1,0 +1,275 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+d_BATOR=$WRK/$WDIR
+
+set -x 
+
+#------------------------------------------------------------------
+# This function calls BATODB in a cycle to convert ascii OBSOUL
+# files into ECMA ODB sub-bases. When all the sub-bases are 
+# created SHUFFLE-MERGE is called to create the virtual basis for
+# the sub-bases, i.e. to create a complete ECMA ODB database.
+#------------------------------------------------------------------
+# BATODB requires several input files:
+#     -OBSOUL: ascii observation file 
+#     -LISTE_NOIRE_DIAP:             
+#     -LISTE_LOC:
+#
+# The input directory structure (after the merge): 
+#     ${d_DB}/ECMA/...
+#            /ECMA.${base1}/....
+#            /ECMA.${base2}/....
+#             ...
+#   where the stucture of the virtual basis: 
+#        ECMA->|->ECMA.dd
+#              |->ECMA.sch
+#              |->ECMA.poolmask
+#              |->IOASSIGN
+#
+#   and the structure of the sub-bases:
+#        ECMA.${base}->|->ECMA.dd
+#                      |->ECMA.sch
+#                      |->ECMA.flags
+#                      |->1
+#-------------------------------------------------------                 
+#   Globals: YMD, HH, d_ASSIM, types_BASE, NBPROC
+#-------------------------------------------------------           
+
+	set -x	 
+	. include.ass
+
+	ulimit -c unlimited
+	ulimit -s unlimited
+
+	#-- get blacklist files
+	cp ${HM_LIB}/nam/LISTE_NOIRE_DIAP . || \
+                { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
+	cp ${HM_LIB}/nam/LISTE_LOC . || \
+                { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
+	
+if [ $ANAATMO = 3DVAR ]; then
+
+        #--- get args
+        typeset d_DB
+        d_DB=$WRK/odb
+        echo "ODB Dir: $d_DB"
+
+	#-- recreate top odb dir
+	RecreateDir ${d_DB}
+
+	#-- create ECMA	 ODB sub-bases with batodb
+	for base in ${types_BASE}
+	do
+		#--- ODB settings for batodb
+		export ODB_CMA=ECMA
+		export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
+		export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base} 
+		export ODB_ANALYSIS_DATE=${YMD}
+		export ODB_ANALYSIS_TIME=${HH}0000
+		export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
+		export BATOR_NBPOOL=${NPOOLS}
+
+		#--- prepare db dir
+		RecreateDir ${d_DB}/ECMA.${base}	   
+		#-- create IOASSIGN file for the given sub-base
+		cd ${d_DB}/ECMA.${base}	
+		export ODB_IOASSIGN_MAXPROC=47
+		$HM_LIB/scr/create_ioassign -l "ECMA" -n ${BATOR_NBPOOL} || \
+                { echo "IOASSIGN failed!" ; exit 1 ; }
+
+		echo " "
+		echo "++++++++++++++++++++++++++++++++++++++++++++++++"
+		echo "Directory of ODB description files: $ODB_SRCPATH_ECMA"
+		echo "Directory of Data pools: $ODB_DATAPATH_ECMA"
+		echo "++++++++++++++++++++++++++++++++++++++++++++++++"
+		echo " "
+
+		#-- enter the working dir again
+		cd ${d_BATOR}
+		#-- rename OBSOUL/BUFR file 
+	if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
+
+                set -x 
+			head -1 $WRK/oulan/OBSOUL | read d1 d2
+			echo "OBSOUL DATE: $d1 $d2" 
+
+        [[ ! -s refdata ]] || \rm -f refdata
+
+        if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
+              $BUOY_OBS -eq 1  || $TEMP_OBS -eq 1     || $PILOT_OBS -eq 1 ]]; then
+
+           echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
+	   ln -sf $WRK/oulan/OBSOUL ./OBSOUL.conv
+
+       fi
+
+       if [ $AMV_OBS -eq 1 ]; then
+
+           echo "geow     BUFR     geowind          ${YMD} ${HH}">>refdata
+	   ln -sf $WRK/oulan/sato7 ./BUFR.geow
+
+       fi
+
+       if [ $AMSUA_OBS -eq 1 ]; then
+
+           echo "amsua    BUFR     amsua            ${YMD} ${HH}">>refdata
+	   ln -sf $WRK/oulan/amsua ./BUFR.amsua
+
+       fi
+
+       if [ $AMSUB_OBS -eq 1 ]; then
+
+           echo "amsub    BUFR     amsub            ${YMD} ${HH}">>refdata
+	   ln -sf $WRK/oulan/amsub ./BUFR.amsub
+
+       fi
+
+       if [ $IASI_OBS -eq 1 ]; then
+
+           echo "iasi     BUFR     iasi             ${YMD} ${HH}">>refdata
+	   ln -sf $WRK/oulan/iasi ./BUFR.iasi
+
+       fi
+
+	else
+			echo "Obs format not valid!"
+			exit 1
+	fi
+
+		dat=${YMD}${HH}
+		echo "`mandtg ${dat} + -3`0000"  > ficdate
+		echo "`mandtg ${dat} +  3`0000" >> ficdate
+
+		#--- get Namelist
+		cp ${HM_LIB}/nam/namel_bator_lamflag ./NAM_lamflag
+
+		#--- ODB Debug
+		if [ $ODB_VERBOSE_OUT -eq 1 ];then
+			export ODB_TRACE_PROC=-1
+			export ODB_TRACE_FILE=${d_BATOR}/trace.%d
+			export ODB_TRACE_FLUSH_FREQ=1
+                 	export DR_HOOK=1
+		fi
+
+        $BINDIR/BATOR || { echo "BATODB failed!" ; exit 1 ; }
+
+		rm -f ficdate
+
+	done
+
+
+ if [ $BATOR_LAMFLAG -ne 1 ];then
+
+      echo " "
+      echo "****************** ABORT ******************"
+      echo "    Standalone LAMFLAG is obsolete and     "
+      echo "       it is not supported anymore.        "
+      echo "          The script will exit!!!!         " 
+      echo "*******************************************"
+      echo " "
+	
+      exit 1
+
+ fi
+
+fi
+
+if [ $ANASURF = "yes" ] ; then
+
+        #--- get args
+        typeset d_DB
+        d_DB=$WRK/odb_can
+        echo "ODB Dir: $d_DB"
+
+	#-- recreate top odb dir
+        echo d_DB $d_DB
+	RecreateDir ${d_DB}
+
+	#-- create ECMA	 ODB sub-bases with batodb
+	for base in ${types_BASE}
+	do
+		#--- ODB settings for batodb
+		export ODB_CMA=ECMA
+		export ODB_SRCPATH_ECMA=${d_DB}/ECMA.${base}
+		export ODB_DATAPATH_ECMA=${d_DB}/ECMA.${base} 
+		export ODB_ANALYSIS_DATE=${YMD}
+		export ODB_ANALYSIS_TIME=${HH}0000
+		export IOASSIGN=${d_DB}/ECMA.${base}/IOASSIGN
+		export BATOR_NBPOOL=${NPOOLS}
+
+		#--- prepare db dir
+		RecreateDir ${d_DB}/ECMA.${base}	   
+		#-- create IOASSIGN file for the given sub-base
+		cd ${d_DB}/ECMA.${base}	
+		export ODB_IOASSIGN_MAXPROC=47
+		$HM_LIB/scr/create_ioassign -l "ECMA" -n ${BATOR_NBPOOL} || \
+                { echo "IOASSIGN failed!" ; exit 1 ; }
+
+		echo " "
+		echo "++++++++++++++++++++++++++++++++++++++++++++++++"
+		echo "Directory of ODB description files: $ODB_SRCPATH_ECMA"
+		echo "Directory of Data pools: $ODB_DATAPATH_ECMA"
+		echo "++++++++++++++++++++++++++++++++++++++++++++++++"
+		echo " "
+
+		#-- enter the working dir again
+		cd ${d_BATOR}
+		#-- rename OBSOUL/BUFR file 
+		if [[ $OFORMAT = "OBSOUL" || $OFORMAT = "BUFR" ]]; then
+
+                set -x 
+			head -1 $WRK/oulan/OBSOUL | read d1 d2
+			echo "OBSOUL DATE: $d1 $d2" 
+
+			[[ ! -s refdata ]] || \rm -f refdata
+
+		if [[ $SYNOP_OBS -eq 1 || $AIRCRAFT_OBS -eq 1 || \
+ 		      $BUOY_OBS -eq 1  || $TEMP_OBS -eq 1     || \
+		      $PILOT_OBS -eq 1 ]] ; then
+
+           	echo "conv     OBSOUL   conv             ${YMD} ${HH}">> refdata
+	   	    ln -sf $WRK/oulan/OBSOUL ./OBSOUL.conv
+
+		fi
+
+		else
+			echo "Obs format not valid!"
+			exit 1
+		fi
+
+		dat=${YMD}${HH}
+		echo "`mandtg ${dat} + -3`0000"  > ficdate
+		echo "`mandtg ${dat} +  3`0000" >> ficdate
+
+		#--- get Namelist
+		cp ${HM_LIB}/nam/namel_bator_lamflag_can ./NAM_lamflag
+
+		#--- ODB Debug
+		if [ $ODB_VERBOSE_OUT -eq 1 ];then
+			export ODB_TRACE_PROC=-1
+			export ODB_TRACE_FILE=${d_BATOR}/trace.%d
+			export ODB_TRACE_FLUSH_FREQ=1
+                 	export DR_HOOK=1
+		fi
+
+        $MPPEXEC $BINDIR/BATOR || { echo "BATODB for CANARI failed!" ; exit 1 ; }
+
+	done
+
+  fi 
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit
+

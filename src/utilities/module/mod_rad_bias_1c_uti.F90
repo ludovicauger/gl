@@ -573,7 +573,9 @@
       PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
       GET_SCAN_RTOVS = 56
     ELSE
-      GET_SCAN_RTOVS = MIN(1+(scan-2)/3,18)
+    ! ROGER FULL-GRID HIRS !!
+     ! GET_SCAN_RTOVS = MIN(1+(scan-2)/3,18)
+      GET_SCAN_RTOVS = MIN(scan,56)
     ENDIF
    ENDIF
 
@@ -581,17 +583,19 @@
     GET_SCAN_RTOVS = scan
    ENDIF
 
-   IF( sens == 4 )then
+   IF( sens == 4 .OR. sens == 15 )then
     IF ((scan > 90) .OR. (scan < 1)) THEN
       PRINT *, ' UNRECOGNIZED SCAN POSITION:ISCAN', scan
       GET_SCAN_RTOVS = 90
     ELSE
 !      GET_SCAN_RTOVS = (scan+2)/3-2
 !      IF(GET_SCAN_RTOVS .lt. 1 )GET_SCAN_RTOVS=1
-      GET_SCAN_RTOVS_bis = scan/3.
+    ! ROGER FULL GRID AMSU-B, MHS
+      !GET_SCAN_RTOVS_bis = scan/3.
+      GET_SCAN_RTOVS_bis = scan
       GET_SCAN_RTOVS = NINT(GET_SCAN_RTOVS_bis)
       GET_SCAN_RTOVS = MAX(1,GET_SCAN_RTOVS)
-      GET_SCAN_RTOVS = MIN(30,GET_SCAN_RTOVS)
+      GET_SCAN_RTOVS = MIN(90,GET_SCAN_RTOVS)
     ENDIF
    ENDIF
 

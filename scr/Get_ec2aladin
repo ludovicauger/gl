@@ -8,12 +8,12 @@
 
 #
 #------------------------------
-NOR=22.00;		export NOR
-WES=-5.00;   	export WES
-SOU=-15.00;     export SOU
-EAS=30.00;		export EAS
-DLON=0.25;		export DLON
-DLAT=0.25;		export DLAT
+NOR=90.00;		export NOR
+WES=-180.00;   	export WES
+SOU=30.00;     export SOU
+EAS=179.50;		export EAS
+DLON=0.50;		export DLON
+DLAT=0.50;		export DLAT
 #
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
@@ -21,6 +21,13 @@ DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 LLL=$1
 
+# Extract Boundary project data (SCDA)
+# at 06 and 18 UTC
+if [ $HH -eq 06 -o $HH -eq 18 ] ; then
+   STREAM=SCDA
+else
+   STREAM=OPER
+fi
 #
 #-------------------------------
 #loop over days for one term
@@ -33,7 +40,7 @@ cat >marsdir$$ <<EOF
 retrieve,
     CLASS      = OD,
     TYPE       = FC,
-    STREAM     = OPER,
+    STREAM     = $STREAM,
     EXPVER     = 0001,
     REPRES     = GG,
     LEVTYPE    = SFC,
@@ -43,18 +50,15 @@ retrieve,
          time      = $HH,
          step      = $LLL,
          area      = $NOR/$WES/$SOU/$EAS,
-         rotation  = -30./-10,
          grid      = $DLON/$DLAT,
          accuracy  = 16,
          target    = "$file" 
 retrieve,
-	     stream=oper,
          levtype   = ML,
          levelist  = ALL,
          repres    = SH,
          param     = T/U/V/LNSP,
          area      = $NOR/$WES/$SOU/$EAS,
-         rotation  = -30./-10,
          grid      = $DLON/$DLAT
 retrieve,
          repres    = GG,

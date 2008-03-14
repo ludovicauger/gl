@@ -1,0 +1,104 @@
+#!/bin/ksh
+#=============================================
+# Create a new IOASSIGN file in the pwd
+#             
+#             al28t1
+#
+# Switches:  -l database_types
+#           -n number_of_pools
+#
+# ODB_IO_METHOD must be set in advance!!
+#
+# Author: Dominique Puech MF 
+# Adapted to HMS: Sandor Kertesz, HMS, 31-Aug-2004
+# 
+# Adapted for local use - ECMW hpce configuration
+# A.S. 11.2006 
+#
+#=============================================
+
+set -e
+
+#-- ODB settings, just include the in3dvar.inc file
+#. ${MAIN_CONFIG_FILE}
+
+set -v
+
+ ############################################
+ ############################################
+ ##                                        ##
+ ##           CREATE IOASSIGN              ##
+ ##                                        ##
+ ############################################
+ ############################################
+
+set +v
+
+set -x
+
+FLAGS="l:n:"
+while getopts $FLAGS option
+do
+  case $option in
+    l) listebase=$OPTARG;;
+    n) npools="$OPTARG";;
+  esac
+done
+
+unset OPTIND
+
+if [[ $npools -lt 32 ]] || [[ $ODB_IO_METHOD -eq 4 ]] ; then
+  iodef="-r 8m -w 8m -p 8m -e 8m"   
+else
+  iodef="-r 1m -w 1m -p 1m -e 1m"
+fi
+
+set +x
+set -v
+
+#========================================================#
+# Now it's time to include the ODB tables definition!
+# ${ODB_TABLES_DEF}
+#
+# To know the right tables for your cycle, go to
+# www.cnrm.meteo.fr/gmapdoc/meshtml/DOC_odb/
+#                  FRANCAIS/CY_30r0/odb_guidepratique.html
+#========================================================#
+
+set +v
+echo " "
+echo "Loading odb_tables"
+echo " "
+set -x
+
+. odb_tables
+
+set +x
+echo " "
+echo "Creating IOASSIGN -- ODB tables definition"
+echo "Directory of ODB description files: $ODB_SRCPATH_ECMA"
+echo "Directory of Data pools: $ODB_DATAPATH_ECMA"
+echo " "
+set -x
+
+[[ ! -f IOASSIGN ]] || mv IOASSIGN IOASSIGN.old
+
+for dbname in $listebase
+do
+  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.dd $dbname           >> IOASSIGN
+  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.sch $dbname.sch      >> IOASSIGN
+  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.flags $dbname.flags  >> IOASSIGN
+  $BINDIR/IOASSIGN -s -a \$ODB_SRCPATH_$dbname/$dbname.iomap $dbname.iomap  >> IOASSIGN
+  $BINDIR/IOASSIGN -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/QTARFILE $dbname.QTARFILE.%d >> IOASSIGN
+  for tbl in $tables
+  do
+    $BINDIR/IOASSIGN -s -n $npools $iodef -a \$ODB_DATAPATH_$dbname/%d/$tbl $dbname.$tbl.%d >> IOASSIGN
+  done
+done
+set -v
+
+#================================#
+#     END OF CREATE_IOASSIGN     #
+#================================#
+
+set +v

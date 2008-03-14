@@ -34,8 +34,6 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 
 # 2.1 HIRLAM system location
 
-export HARMONIE_CONFIG
-HARMONIE_CONFIG=hpce			# GNU-make (FFLAGS, etc)
 
 export HM_CLDATA HM_CLDATA_MODE
 HM_CLDATA="ec:/rmt/clim_database"       # climate data directory
@@ -44,14 +42,17 @@ HM_CLDATA_MODE=a+rx                     # mode of the that directory
 # 2.3 Experiment identifier and directories
 
 export HM_DATA HM_EXP HM_LIB HM_CMODS
+export HARMONIE_CONFIG
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 if [ $SMSHOST = $HOST0 ]; then
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HIRLAM host
    HOMEPACK=$HOME/hm_home
+   HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
    HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
    HOMEPACK=$lvfshost1/hm_home
+   HARMONIE_CONFIG=hpce			# GNU-make (FFLAGS, etc)
 fi
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
@@ -113,4 +114,4 @@ export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
 
 # JOBOUTDIR, as known on ecgate
-JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/ms_dir/"`
+JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/ms_dir/"`/HARMONIE

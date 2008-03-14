@@ -1693,6 +1693,7 @@ do it=1,inumt
 
   ctx(idctx,it)%view(2)%name  = 'suvarbc_robody_0'
   ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
+  write(99,*) ' AT MENTTTTT !!! suvarbc_robody_0 ', it,inumt
 enddo ! do it=1,inumt
 
 else if (cdretr == 'WINDAUX') then

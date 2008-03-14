@@ -780,10 +780,12 @@ LLP = .FALSE.
               LLALLOTMP5(J,K)=.TRUE.
               IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
               DO L = 1, NO_CHAN(J,K)
-                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,1)
-                 IF(JPSCANX(J,K).GT.18)&
-                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),1)
+! ROGER
+                READ(IUTMP,130) ICH, TMP5(J,K)%DATA5(L,1:JPSCANX(J,K),1)
+!                 IF(JPSCANX(J,K).GT.18)&
+!                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),1)
  30             FORMAT(I3,18F6.2)
+130             FORMAT(I3,90F6.2)
               END DO
             ELSE IF ((JS >= 0) .AND. (JS /= 999)) THEN
               ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX(J,K),JS))
@@ -802,9 +804,9 @@ LLP = .FALSE.
 
                 ELSE 
                 DO IB=1, JS
-                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,IB)
-                 IF(JPSCANX(J,K).GT.18)&
-                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),IB)
+                  READ(IUTMP,130) ICH, TMP5(J,K)%DATA5(L,1:JPSCANX(J,K),IB)
+!                 IF(JPSCANX(J,K).GT.18)&
+!                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),IB)
                 END DO
                ENDIF
               END DO

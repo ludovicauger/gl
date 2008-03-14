@@ -32,7 +32,7 @@
   INTEGER, PARAMETER :: JPNX=8
   INTEGER, PARAMETER :: JPXEIG=10
   INTEGER, PARAMETER :: JPCHAN=27
-  INTEGER, PARAMETER :: JPSCAN=30
+  INTEGER, PARAMETER :: JPSCAN=90
 
   INTEGER, PARAMETER :: JBAND=18
   INTEGER, PARAMETER :: BOFF = JBAND/2 + 1
@@ -701,14 +701,16 @@ loop2:&
       CALL PRED_CONV(pred(1:NX),NX,tovs%mod_dry(1:max_t_levels),tovs%mod_hum(1:max_hum_levels),tovs%T_skin)
     ELSE
       If (NX == 4) then
-        PRED(1:4) = tovs%bias_section(9:12)
-        PRED(5:6) = tovs%bias_section(15:16)
-      Endif
-      If (NX == 3) then
-        PRED(1) = tovs%bias_section(10)
-        PRED(2) = tovs%bias_section(11)
-        PRED(3) = tovs%bias_section(12)
-      Endif
+         PRED(1:4) = tovs%bias_section(9:12)
+         PRED(5:6) = tovs%bias_section(15:16)
+       Endif
+       If (NX == 3) then
+         PRED(1) = tovs%bias_section(10)
+         PRED(2) = tovs%bias_section(11)
+         PRED(3) = tovs%bias_section(12)
+       Endif
+!     print * ,' tovs%bias_section ',tovs%bias_section
+!     if(IPRED .ne. 100)stop 99
     ENDIF
 
     DO j=1, NY
@@ -795,7 +797,12 @@ loop2:&
     PRINT *, ' '
     PRINT *, 'CHANNEL ', IYREG(J), ' NOBSY = ', nobsy(J)
     DO I=1, NX
-      WRITE (6,390) I, xbar(J,I), SQRT(xcov(J,I,I))
+      !ROGER
+      IF(xcov(J,I,I) <= 0. ) THEN
+         WRITE (6,390) I, xbar(J,I), 0.
+      ELSE
+         WRITE (6,390) I, xbar(J,I), SQRT(xcov(J,I,I))
+      ENDIF
     ENDDO
   ENDDO
   390 FORMAT (1X,I5,4F15.2)

@@ -47,7 +47,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
       INTEGER(KIND=JPIM), PARAMETER :: JPTNPWC = 3    ! Number of PWC layers
       INTEGER(KIND=JPIM), PARAMETER :: JPRED   = 8    ! Maximum number of bias predictors+1
       INTEGER(KIND=JPIM), PARAMETER :: JBAND   = 18   ! Max number of scan bands
-      INTEGER(KIND=JPIM), PARAMETER :: JPSCAN  = 60   ! Max number of scan positions
+      INTEGER(KIND=JPIM), PARAMETER :: JPSCAN  = 90   ! Max number of scan positions
       INTEGER(KIND=JPIM), PARAMETER :: N1DIN   = 110  ! Length of 1DVAR input vector(data)
       INTEGER(KIND=JPIM), PARAMETER :: N1DOUT  = 450  ! Length of 1DVAR output vector
       INTEGER(KIND=JPIM), PARAMETER :: IOFS    = JPRTLEV*3 ! Offset to surface values

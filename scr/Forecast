@@ -4,7 +4,7 @@
 
 cd $WRK
 
-rm -f fort.* *ICMSH* NODE* AROMOUT*
+rm -f fort.* *ICMSH* NODE*
 
 #
 
@@ -70,17 +70,16 @@ fi
 #
 #
 
-ln -sf ELSCFALADALBC000 ICMSHALADINIT
+ln -sf fc_start ICMSHALADINIT
 
 #
 # Execute
 #
 
 export DR_HOOK=1
+$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
-ln -sf $BINDIR/$MODEL $MODEL
-#
-$MPPEXEC ./$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC > lola || exit 
+Cat_logs NODE_001.001
 
 # Normal exit
 trap 0
