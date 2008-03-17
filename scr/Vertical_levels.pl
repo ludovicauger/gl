@@ -1,4 +1,4 @@
-#!usrbinperl -w
+#!/usr/bin/perl -w
 
 #
 # Return list of vertical levels depending on
