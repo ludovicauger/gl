@@ -1,0 +1,37 @@
+#!/bin/sh
+
+[ "$HM_REV" ] || { echo $0: could not find revision string - abort; exit 1; }
+
+cd $HM_WD
+
+perl - $0 $* << \EOD
+$usage = "Usage: " . shift() .' lib1/[file1] [[lib2/]file2] ...' . "\n";
+die $usage unless $#ARGV >= 0;
+for ( @ARGV ) {
+   if ( m~/~ ) {
+      ($lib, $file ) = m~(.*)/(.*)~;
+   } else {
+      $file = $_;
+# Makefile may be confusing because it exists in main and subdirectories
+      if ( $lib && $lib ne '.' && $file eq "Makefile" ) {
+         die "Ambiguous what Makefile. Add directory, e.g. './Makefile'. Success with:\n" . join( " ", @list) . "\n";
+      }
+# make....mk is only in main
+      $lib = '.' if $file =~ m~^make...\.mk$~;
+# in other cases, inherit the library from the previous file
+      $lib = '.' unless $lib;
+   }
+      die $usage unless $lib;
+      my $libfile = $lib;
+      while ( $libfile =~ s~(.*?)/(.*)~$2~ ) {
+         my $libdir = $1;
+         -d $libdir || mkdir $libdir, 0755;
+         chdir $libdir;
+      }
+      
+      -d $lib || mkdir $lib, 0755;
+      system( "cp $ENV{ HM_REV }/$lib/$file $lib/$file" ) && die "Success with:\n" . join( " ", @list) . "\n";
+      push @list, "$lib/$file";
+}
+print join( " ", @list), "\n";
+EOD
