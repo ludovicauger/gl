@@ -100,7 +100,6 @@ PHFLAG=""                               # flag for physics switch
 DOMAIN=TEST_11
 if [ "$ANAATMO" = 3DVAR ]; then
    DOMAIN=NORWAY                   # in case of upper air analysis 
-   PROGRAM=aldodb                  # Main MODEL Program
 fi
 
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
