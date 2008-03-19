@@ -16,6 +16,7 @@
  /
  &NAERAD
    LRRTM=.TRUE.,
+   LSRTM=.FALSE.,
    NAER=1,
    NOZOCL=2,
    NRADFR=15,

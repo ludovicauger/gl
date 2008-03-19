@@ -57,7 +57,7 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np 64"' ;
                 'Prepare_pgd','ClimateInter','Climate',
                 'Verify','FetchOBS','Run_fldver',
                 'Makegrib','Archive_ECMWF','Cleancycle','Archive_log',
-                'Prepare_cycle','Gather_extract','ExtractBD',
+                'Prepare_cycle','Gather_extract','ExtractBD','Prep_ini_surfex',
                 'Build_rootpack','Build_pack','Build_gmkpack',
                 'Archive_fc','InitRun','Empty');
 

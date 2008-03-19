@@ -94,6 +94,10 @@ if( ('$ENV{ANAATMO}' =~ /VAR/) || ('$ENV{ANASURF}' eq yes) )
             task RunInit 
             task RunBatodb 
                trigger ( RunInit == complete )
+else
+ifeq($ENV{FULLSMS},yes)
+            task Empty
+endif
 endif
          endfamily # Observations
 
@@ -120,16 +124,28 @@ endif
                  ( ( ../../MakeCycleInput:YMD == ../../Date:YMD ) && \
                    ( ../../MakeCycleInput/Hour:HH == ../Hour:HH ) ) )
 
-         task FirstGuess
+
+
+         family StartData
             trigger ( ../../../MakeCycleInput/Climate == complete ) 
 
+if( ('$ENV{FLAG}' =~ /sfx/) || ('$ENV{FLAG}' eq arome) )
+            task Prep_ini_surfex
+endif
+            task FirstGuess
+         endfamily
+
          family Analysis
-            trigger ( FirstGuess == complete && \
+            trigger ( StartData == complete && \
                       ../../../MakeCycleInput/Hour/Observations == complete ) 
 
             family AnSFC
 ifeq($ENV{ANASURF},yes)
                task RunCanari
+else
+ifeq($ENV{FULLSMS},yes)
+	       task Empty
+endif
 endif
             endfamily # AnSFC
             family AnUA
@@ -138,12 +154,16 @@ iflike($ENV{ANAATMO},VAR)
                task RunScreening
                task RunMinim
                   trigger ( RunScreening == complete )
+else
+ifeq($ENV{FULLSMS},yes)
+               task Empty
+endif
 endif
             endfamily # AnUA
          endfamily # Analysis
 
          family Forecasting
-            trigger ( ( FirstGuess == complete && Analysis == complete ) && \
+            trigger ( ( StartData == complete && Analysis == complete ) && \
                       ( ../../../MakeCycleInput/Hour/Boundaries == complete ) )
             task Forecast
             task Archive_fc

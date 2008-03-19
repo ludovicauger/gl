@@ -17,6 +17,8 @@ trap "Trapbody $WDIR ; exit 1" 0
 #        gl              fullpos
 #
 
+perl -S Vertical_levels.pl $VLEV NLEV || exit
+
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
@@ -53,11 +55,7 @@ echo ' /' >> naminterp
 
 #### First GRIB to ALADIN/FA by gl
 
-if [ "$TASK = prep_ini_surfex" ] ; then
-   MLL=0
-else
-   MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
-fi
+MLL=$1
 
 MLL=`perl -e "printf('%3.3i', '$MLL')"` 
 FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
@@ -87,16 +85,14 @@ ADVEC=eul
 
 # Update namelist
 
-if [ "$TASK = prep_ini_surfex" ] ; then
-   sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_0_default> namprov0
-else
-   sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_N_default> namprov0
-fi
+sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_N_default> namprov0
 
 # NAMPAR
-export BDNLEV=$( $BINDIR/get_max_ext ICMSHALADINIT -f -1 | tail -1 )
-  NLEV=$( Vertical_levels.pl $VLEV NLEV )
-NRFP3S=$( Vertical_levels.pl $VLEV NRFP3S )
+if [ $VLEV = BOUNDARIES ] ; then
+ export BDNLEV=$( $BINDIR/get_max_ext ICMSHALADINIT -f -1 | tail -1 )
+fi
+  NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
+NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
 
 sed "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" namprov0 > namprov
 
@@ -121,8 +117,8 @@ cat << EOF >> namprov
    FPLON0=$LON0, 
 EOF
 if [ $VLEV != BOUNDARIES ] ; then
-   echo FPVALH=$( Vertical_levels.pl $VLEV AHALF ) >> namprov
-   echo  FPVBH=$( Vertical_levels.pl $VLEV BHALF ) >> namprov
+   echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namprov
+   echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namprov
 fi
 echo ' /' >> namprov
 
@@ -137,21 +133,13 @@ $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC 
 
 Cat_logs NODE.001_01
 
-if [ "$TASK = prep_ini_surfex" ] ; then
+# Number for boundary file
+set +e
+N=`expr $MLL / $BDINT `
+set -e
+N=`perl -e "printf('%3.3i', '$N')"` 
 
-   mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
-
-else
-
-   # Number for boundary file
-   set +e
-   N=`expr $MLL / $BDINT `
-   set -e
-   N=`perl -e "printf('%3.3i', '$N')"` 
-
-   mv PFALADAROME+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
-
-fi
+mv PFALADAROME+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
    
 # normal exit
 cd ..

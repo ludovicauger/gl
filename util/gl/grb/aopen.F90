@@ -13,6 +13,8 @@ SUBROUTINE aopen(lunit,name)
  INTEGER :: lunit
  CHARACTER(LEN=*) :: name
 
+ lunit=30
+
  SELECT CASE(TRIM(input_format))
  CASE('GRIB')
      CALL gropen(lunit,name)

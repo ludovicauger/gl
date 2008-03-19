@@ -2,6 +2,7 @@
 
 . header.sh
 
+[[ -s $WRK ]] || mkdir -p $WRK
 cd $WRK
 WDIR=`hostname`$$
 Workdir $WDIR

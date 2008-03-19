@@ -61,7 +61,7 @@ $par_job{'ZNPROC'}        = 'export NPROC=31' ;
                 'RunInit','RunBatodb',
                 'Prepare_pgd','ClimateInter','Climate',
                 'Verify','FetchOBS','Run_fldver',
-                'Makegrib','Archive_ECMWF','ExtractBD');
+                'Makegrib','Archive_ECMWF','ExtractBD','Prep_ini_surfex');
 
 @par_list    = ('Forecast','Postpp','RunScreening','RunMinim');
 

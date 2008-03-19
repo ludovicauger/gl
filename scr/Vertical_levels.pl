@@ -221,6 +221,9 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
     die "Undefined level definition $vlev \n";
  } ;
 
+ if ( $param eq TEST ) { exit 0 } ;
+
+
  if ( $vlev eq "BOUNDARIES") { $levels{$vlev}{'NLEV'} = $ENV{BDNLEV}; } ;
 
  # Define NRFP3S

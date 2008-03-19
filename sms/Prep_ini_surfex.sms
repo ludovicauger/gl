@@ -1,0 +1,20 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+ # Get boundary
+ ExtractBD 0 || exit
+
+ # Prepare initial surfex file
+ %TASK% || exit
+
+%include <end.h>
+
+%comment
+$Id$
+%end

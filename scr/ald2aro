@@ -7,13 +7,13 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+set -x
+perl -S Vertical_levels.pl $VLEV TEST || exit
 
 #
 # Prepare boundaries from ALADIN to AROME
 #
 
-#
-#
 NCONF=001
 VERSION=meteo
 CNMEXP=ALAD
@@ -21,40 +21,9 @@ TSTEP=450.
 NSTOP=t0
 ADVEC=eul
 
+MLL=$1
 
-MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 MLL=`perl -e "printf('%3.3i', '$MLL')"` 
-
-# Update namelist
-
-if [ "$PHFLAG" = hlm ]; then
-   cp $HM_LIB/nam/namelist_ald2${FLAG}_${PHFLAG}_default namprov
-elif [ "$TRGT_MODEL" = aro ]; then
-   cp $HM_LIB/nam/namelist_ald2${FLAG}_N_default namprov
-else
-   cp $HM_LIB/nam/namelist_ald2${FLAG}_default namprov
-fi
-
-
-# NAMFPD
-sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
-sed "s/NLAT=NLAT/NLAT=$NLAT/g"     namprov2  > namprov3
-sed "s/GSIZE/$GSIZE/g"             namprov3  > namprov4
-sed "s/NDLUXG/$NDLUXG/g"           namprov4  > namprov5
-sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
-sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
-sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
-# NAMFPG
-sed "s/NMSMAX/$NMSMAX_LINE/g"      namprov8  > namprov9
-sed "s/NSMAX/$NSMAX_LINE/g"        namprov9  > namprov10
-sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
-sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
-# NAMPAR
-sed "s/NBPROC/$NPROC/g"            namprov12  > namprov13
-
-
-mv namprov13 fort.4
-
 
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
@@ -76,11 +45,66 @@ fi
 # Get the host forecast
 ln -sf  $BDDIR/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
 
-rm -f PXALAD* PFALAD* ncf927
+# Update namelist
+
+if [ "$PHFLAG" = hlm ]; then
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_${PHFLAG}_default namprov0
+elif [ "$TRGT_MODEL" = aro ]; then
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_N_default namprov0
+else
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_default namprov0
+fi
+
+# Number of processors
+sed "s/NBPROC/$NPROC/g" namprov0> namprov1
+
+set -x 
+# NAMPAR
+if [ $VLEV = BOUNDARIES ] ; then
+ export DR_HOOK_NOT_MPI=1
+ export BDNLEV=$( $BINDIR/get_max_ext ICMSHALADINIT -f -1 | tail -1 )
+ export DR_HOOK_NOT_MPI=0
+fi
+  NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
+NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
+
+sed "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" namprov1 > namprov
+
+# NAMFPD NAMFPG
+cat << EOF >> namprov
+ &NAMFPD
+   NLAT=$NLAT, 
+   NLON=$NLON, 
+   RDELX=$GSIZE, 
+   RDELY=$GSIZE, 
+   NFPLUX=$NDLUXG, 
+   NFPGUX=$NDGUXG, 
+   RLONC=$LONC, 
+   RLATC=$LATC, 
+ /
+ &NAMFPG
+   NFPLEV=$NLEV,
+   LFPDISTRIB=.TRUE.,
+   NFPMAX=$NSMAX_LINE, 
+   NMFPMAX=$NMSMAX_LINE, 
+   FPLAT0=$LAT0, 
+   FPLON0=$LON0, 
+EOF
+if [ $VLEV != BOUNDARIES ] ; then
+   echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namprov
+   echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namprov
+fi
+echo ' /' >> namprov
+
+mv namprov fort.4
+
+rm -f PXALAD* PFALAD* ncf927 namprov*
 cp fort.4 namelist_$MLL
 
 ln -sf $BINDIR/$MODEL $MODEL
 $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+
+Cat_logs NODE.001_01
 
 # Number for boundary file
 set +e
@@ -90,55 +114,7 @@ N=`perl -e "printf('%3.3i', '$N')"`
 
 mv PFALAD${TARGET}+0000 $WRK/ELSCF${CNMEXP}ALBC${N}
 
-mv NODE.001_01 BD_NODE.001_01_$MLL
-mv lola lola_$MLL
-
-gzip BD_NODE*
-gzip lola_*
-
-cp BD_NODE* lola_* $ARCHIVE || exit
-
-rm -f PXALAD* ncf927  BD_NODE* lola_* fort.4
-
-
-# When preparing the initial file, fullpos must be called the 
-# second time in order to get the Surfex file. 
-if [[ $FLAG = arome ]] || [[ $FLAG = ald_nh_sfx ]] ; then  
-  if [[ $MLL -eq 0 ]] ; then
-
-# Surfex geometry
-    ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
-    cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
-
-    cp $HM_LIB/nam/namelist_ald2${FLAG}_0_default namprov
-
-# NAMFPD
-    sed "s/NLON=NLON/NLON=$NLON/g"     namprov   > namprov2
-    sed "s/NLAT=NLAT/NLAT=$NLAT/g"     namprov2  > namprov3
-    sed "s/GSIZE/$GSIZE/g"             namprov3  > namprov4
-    sed "s/NDLUXG/$NDLUXG/g"           namprov4  > namprov5
-    sed "s/NDGUXG/$NDGUXG/g"           namprov5  > namprov6
-    sed "s/RLONC=LONC/RLONC=$LONC/g"   namprov6  > namprov7
-    sed "s/RLATC=LATC/RLATC=$LATC/g"   namprov7  > namprov8
-# NAMFPG
-    sed "s/NMSMAX/$NMSMAX_LINE/g"       namprov8  > namprov9
-    sed "s/NSMAX/$NSMAX_LINE/g"         namprov9  > namprov10
-    sed "s/FPLON0=LON0/FPLON0=$LON0/g" namprov10 > namprov11
-    sed "s/FPLAT0=LAT0/FPLAT0=$LAT0/g" namprov11 > namprov12
-# NAMPAR
-    sed "s/NBPROC/$NPROC/g"            namprov12  > namprov13
-
-    mv namprov13 fort.4
-
-    rm -f namprov*
-
-    $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
-
-    mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
-
-  fi
-fi
-
+# normal exit
 cd ..
 rm -fr $WDIR
 trap - 0

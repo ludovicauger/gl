@@ -28,7 +28,7 @@ BDLIB=ECMWF                             # Boundary experiment, set:
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
 
-BDDIR=$HM_COMDAT/${BDLIB}/archive/$YY/$MM/$DD/$HH/ # Boundary file directory 
+BDDIR=$HM_COMDAT/${BDLIB}/archive/$YY/$MM/$DD/$HH # Boundary file directory 
 
 # **** Nesting settings ****
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
@@ -52,7 +52,7 @@ ANASURF=no                              # Surface analysis (yes|no)
 # **** General settings ****
 LL=${LL-06}                             # Forecast length   [h]
 FCINT=06                                # Forecast interval [h]
-BDINT=03                                # Boundary interval [h]
+BDINT=3                                 # Boundary interval [h]
 ARCHINT=01                              # Archive interval  [h]
 
 TFLAG="h"                               # Time flag for model output. (h|min)
@@ -114,6 +114,10 @@ MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 NMSMAX_QUAD=0
 NMSMAX_LINE=0
 
+VLEV=BOUNDARIES                         # Vertical level definition.
+                                        # BOUNDARIES = same number of levs as on boundary file.
+                                        # See the other choices from scr/Vertical_levels.pl
+
 case $DOMAIN in
    TEST_11)
       TSTEP=300                               # Time step
@@ -130,8 +134,8 @@ case $DOMAIN in
    ;;
    NORWAY_POLAR)
       TSTEP=300                               # Time step
-      NLON=540                                 # Number of points (x)
-      NLAT=450                                 # Number of points (y)
+      NLON=540                                # Number of points (x)
+      NLAT=450                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
       LONC=-5.0_JPRB                          # Longitude of domain centre (degrees)
       LATC=70.0_JPRB                          # Latitude of domain center (degrees)
@@ -213,6 +217,7 @@ case $DOMAIN in
       TSTEP=60                                # Time step
       NLON=300                                # Number of points (x)
       NLAT=300                                # Number of points (y)
+      VLEV=40
       EZONE=11                                # Number of points over extension zone (x,y)
       LONC=25.0                               # Longitude of domain centre (degrees)
       LATC=60.0                               # Latitude of domain center (degrees)
