@@ -40,7 +40,7 @@ SUBROUTINE adjust_area(ingeo,lwrap)
     IF ( wy >  180. ) wy = wy - 360.
     IF ( wy < -180. ) wy = wy + 360.
 
-    IF ( ABS(wx-wy) < 1.e-6 ) THEN
+    IF ( ABS(wx-wy) < 1.e-3 ) THEN
 
        !
        ! Add one column at each end 
@@ -110,6 +110,10 @@ SUBROUTINE adjust_area(ingeo,lwrap)
     !
 
     SELECT CASE(outgeo%projection)
+
+    CASE(0)
+
+    ! No check performed for regulat lat lon projection
 
     CASE(3)
 

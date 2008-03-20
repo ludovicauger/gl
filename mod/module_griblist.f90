@@ -16,7 +16,6 @@ MODULE griblist
  INTEGER,PARAMETER :: maxkey = 25000
 
  TYPE (gribhead) :: glist
- SAVE glist
 
  LOGICAL :: lgribinfo    = .false.
  LOGICAL :: lgribprint   = .true.

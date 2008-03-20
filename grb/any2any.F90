@@ -218,6 +218,7 @@ SUBROUTINE any2any(infile,outfile)
     inkey%ppp  = readkey(j)%ppp
     inkey%ttt  = readkey(j)%ttt
     inkey%lll  = readkey(j)%lll
+    inkey%ff   = readkey(j)%ff 
     inkey%name = readkey(j)%name
 
     SELECT CASE(TRIM(input_format))
@@ -489,6 +490,7 @@ SUBROUTINE any2any(infile,outfile)
 
       IF (  do_plev                .AND.     &
           (  readkey(j)%ttt == 100 .OR.      &
+             readkey(j)%ttt == 125 .OR.      &
            ( readkey(j)%ppp == 001 .AND.     &  
              readkey(j)%lll == 000 .AND.     &  
              readkey(j)%ttt == 103 ))) THEN
