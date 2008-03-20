@@ -60,6 +60,7 @@
    NDLNPR=1,
  /
  &NAMDYNA
+   NVDVAR=3,
  /
  &NAMFA
    NBITCS=-1,
