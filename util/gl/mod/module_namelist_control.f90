@@ -14,6 +14,8 @@ MODULE namelist_control
 
  ! Namelist
  INTEGER :: order                          ! Interpolation order, 0 is nearest ,1 is bilinear
+ INTEGER :: vint_z_order                   ! Vertical interpolation to z levels
+                                           ! 0 is nearest, 1 is bilinear
  INTEGER :: printlev                       ! Print level 0,1,2
  INTEGER :: istart,istop,jstart,jstop      ! Start and end points of sub area
 
@@ -55,12 +57,12 @@ MODULE namelist_control
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
 
- TYPE (geometry) :: outgeo ; SAVE outgeo   ! Output geometry
+ TYPE (geometry) :: outgeo  ! Output geometry
 
- TYPE (gribkey)  :: readkey(maxkey)     ; SAVE readkey
- TYPE (gribkey)  ::  pppkey(maxkey)     ; SAVE pppkey
- TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
- TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
+ TYPE (gribkey)  :: readkey(maxkey)
+ TYPE (gribkey)  ::  pppkey(maxkey)
+ TYPE (shortkey) ::  atmkey(max_atmkey)
+ TYPE (shortkey) :: mlevkey(max_atmkey)
 
 
  namelist /naminterp/outgeo,order,                 &
@@ -82,7 +84,8 @@ MODULE namelist_control
            lfihh,lfimn,                            &
            lfiyy,lfimm,lfidd,lfill,                &
            lffmin,ffmin,                           &
-           polster_projlat
+           polster_projlat,                        &
+           vint_z_order
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -119,6 +122,8 @@ MODULE namelist_control
   ffmin        = 0
 
   polster_projlat = 60.
+
+  vint_z_order    = 1
 
   afull = 0.
   bfull = 0.

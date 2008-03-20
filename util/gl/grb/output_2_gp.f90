@@ -20,14 +20,32 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
 
  ! Local
 
- INTEGER :: i,j
+ INTEGER :: i,j,nwrite
 
  CHARACTER(LEN=16) :: filename =' '
- CHARACTER(LEN=12)  :: form  = '(xxen13.3e2)'
+ CHARACTER(LEN=13)  :: form  = '(xxxen13.3e2)'
 
+ REAL, ALLOCATABLE :: tmp(:,:)
 
  ! ----------------------------------------------------------------
 
+ ! Determine number of fileds to be written
+
+ nwrite = 0
+ DO i=1,nreadkey
+    IF ( readkey(i)%lwrite ) nwrite = nwrite + 1
+ ENDDO
+ WRITE(form(2:4),'(I3.3)')nwrite
+
+ ALLOCATE(tmp(outgeo%nlon,nwrite))
+
+ j = 0
+ DO i=1,nreadkey
+    IF ( readkey(i)%lwrite ) THEN
+       j = j + 1
+       tmp(:,j) = allfld(:,1,i)
+    ENDIF
+ ENDDO
 
  WRITE(filename,'(A2,I4.4,3I2.2,A1,I3.3)') &
  'gp',                  &
@@ -39,17 +57,19 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
  readkey(1)%ff 
 
  OPEN(10,file=filename)
-
  WRITE(6,*)'OPEN ',filename
+ WRITE(10,*)nwrite
 
- WRITE(form(2:3),'(I2.2)')nreadkey
- WRITE(10,*)nreadkey
  DO j=1,nreadkey
+
+    IF ( .NOT. readkey(j)%lwrite ) CYCLE 
+
     WRITE(10,*)readkey(j)%ggg,     &
                readkey(j)%ppp,     &
                readkey(j)%lll,     &
                readkey(j)%ttt,     &
                readkey(j)%name
+
  ENDDO
 
  WRITE(10,*)outgeo%nlon
@@ -57,16 +77,18 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
  IF ( ALLOCATED(ii) .AND. ALLOCATED(jj) .AND. order == 0 ) THEN
     DO i=1,outgeo%nlon
        WRITE(10,'(I3,2F10.3,2I5)')i,gplat(i),gplon(i),ii(i,1),jj(i,1)
-       WRITE(10,form)allfld(i,1,:)
+       WRITE(10,form)tmp(i,:)
     ENDDO
  ELSE
     DO i=1,outgeo%nlon
        WRITE(10,*)i,gplat(i),gplon(i)
-       WRITE(10,form)allfld(i,1,:)
+       WRITE(10,form)tmp(i,:)
     ENDDO
  ENDIF
 
  CLOSE(10)
+
+ DEALLOCATE(tmp)
 
  RETURN
 
