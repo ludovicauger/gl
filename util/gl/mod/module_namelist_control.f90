@@ -57,12 +57,12 @@ MODULE namelist_control
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
 
- TYPE (geometry) :: outgeo  ! Output geometry
+ TYPE (geometry) :: outgeo ; SAVE outgeo  ! Output geometry
 
- TYPE (gribkey)  :: readkey(maxkey)
- TYPE (gribkey)  ::  pppkey(maxkey)
- TYPE (shortkey) ::  atmkey(max_atmkey)
- TYPE (shortkey) :: mlevkey(max_atmkey)
+ TYPE (gribkey)  :: readkey(maxkey)     ; SAVE readkey
+ TYPE (gribkey)  ::  pppkey(maxkey)     ; SAVE pppkey
+ TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
+ TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
 
 
  namelist /naminterp/outgeo,order,                 &
