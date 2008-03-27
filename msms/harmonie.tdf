@@ -18,6 +18,7 @@ edit TARGETNODE %SMSHOST%            # default is to compile native
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit R_HOST ""		             # remote host (for file copies etc)
 edit SRC_DIR ""		             # directory on remote host (for file copies etc)
+edit PP ""		                 # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
 ifeq($ENV{FULLSMS},yes)
@@ -81,7 +82,7 @@ endif
 
          family Boundaries
             trigger ( ../Climate == complete  )
-loop(N,$ENV{BDINT},$ENV{LL},$ENV{BDINT})
+loop(N,0,$ENV{LL},$ENV{BDINT})
             family LBC@N@
                task $ENV{HOST_MODEL}2$ENV{TRGT_MODEL}
             endfamily # LBC@N@
@@ -133,6 +134,13 @@ if( ('$ENV{FLAG}' =~ /sfx/) || ('$ENV{FLAG}' eq arome) )
             task Prep_ini_surfex
 endif
             task FirstGuess
+               trigger ( ( ../../../../MakeCycleInput == complete ) || \
+                         ( ../../../../MakeCycleInput:YMD >  ../../../../Date:YMD ) || \
+                       ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) && \
+                         ( ../../../../MakeCycleInput/Hour:HH > ../../../Hour:HH ) ) || \
+                       ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) && \
+                         ( ../../../../MakeCycleInput/Hour:HH == ../../../Hour:HH ) && \
+                         ( ../../../../MakeCycleInput/Hour/Boundaries/LBC0 == complete ) ) )
          endfamily
 
          family Analysis
@@ -174,10 +182,12 @@ endif
 
       task Archive_log
          trigger ( Cycle == complete )
-
+      task LogProgress
+         trigger ( Cycle == complete )
       endfamily # Hour
    endfamily # Date
    family Postprocessing
+         trigger ( Build == complete )
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
@@ -253,6 +263,9 @@ endif
 endif
          endfamily # ECMWF
          task Archive_log
+            trigger ( ECMWF == complete && Cleancycle == complete )
+         task LogProgress
+            edit PP PP
             trigger ( ECMWF == complete && Cleancycle == complete )
       endfamily # Hour
    endfamily # Postprocessing

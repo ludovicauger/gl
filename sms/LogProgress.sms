@@ -1,0 +1,28 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+LogProgess.sms: Update progress.log or progressPP.log
+%end
+
+. $SETENV
+
+newdtg=yes
+newrun=1
+if [ $newdtg = yes ]; then
+   dtgnew=`mandtg $DTG + $FCINT`
+else
+   dtgnew=$DTG
+fi
+
+PP=%PP%
+PROGLOG=$HM_WD/progress$PP.log
+
+echo "DTG$PP=$dtgnew export DTG$PP" > $PROGLOG
+echo "RUN$PP=$newrun" >> $PROGLOG
+if [ "$PP" = "" ]; then
+   echo "DTGBEG=$DTGBEG" >> $PROGLOG
+   echo "RUNBEG=$RUNBEG" >> $PROGLOG
+fi
+
+%include <end.h>
