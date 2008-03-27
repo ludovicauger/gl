@@ -9,7 +9,7 @@
 #	A number of actions ('privileged') are simply 'exec'-uted
 #	(this requires that the action names an executable - albeit case insensitive)
 
-# author: Gerard Cats, 27 November 2001
+# author: originated from HIRLAM-utilities by Gerard Cats, 27 November 2001
 
 # allow some format deviations e.g. ignore case, or abbreviations
 # ----------------------------
@@ -120,7 +120,7 @@ sub CleanUp{
 # CleanUp: remove files as per argument list from HM_DATA on all hosts and HM_EXP
 # synopsis: CleanUp("REMOVE:patt1,patt2", "REMOVE:patt3,patt4" [,etc] [,-k] [,-ALL] [,-go] );
 # author: Gerard Cats, 29 November 2001
-# args: if -go: remove, (defaukt is to list but not remove the matching files)
+# args: if -go: remove, (default is to list but not remove the matching files)
 #       if -k*: do not do the long term archive HM_EXP - so keep it
 #       if -d*: combination of -k and -ALL (-d* means: disks)
 #       if -ALL: treat all files and also (if -go) remove the directories
@@ -183,16 +183,22 @@ sub CleanUp{
 
 # cleanup HM_EXP
    unless ( $keep ) {
-      foreach $var ( qw / HM_EXP /) {
+      foreach $var ( qw / HM_EXP COMPCENTRE /) {
          $$var=$ENV{$var} || die "$var not in the environment; stopped";
       }
-      print "treating HM_EXP ($HM_EXP):\n";
-      if ( $all ) {
-#        system( qw/ perl -S Clean_lpfs.pl/, $action, "--", "*" );
-         my $act = $go ? "-rm" : "-ls";
-         system( "Access_lpfs $act $HM_EXP" );	# recursive actions
-      } else {
-         system( qw/ perl -S Clean_lpfs.pl/, $action, "--", grep( !/\//, @args ) );
+      my @hm_exps = ( $HM_EXP );
+      if ( $COMPCENTRE eq 'ECMWF' ) {
+	 @hm_exps = ( "ec:$HM_EXP", "ectmp:$HM_EXP" );
+      }
+      for my $hm_exp ( @hm_exps ) {
+	 print "treating HM_EXP ($hm_exp):\n";
+	 if ( $all ) {
+#           system( qw/ perl -S Clean_lpfs.pl/, $action, "--", "*" );
+	    my $act = $go ? "-rm" : "-ls";
+	    system( "Access_lpfs $act $hm_exp" );	# recursive actions
+	 } else {
+	    system( "perl -S Clean_lpfs.pl", $action, "--", grep( !/\//, @args ) );
+	 }
       }
    }
 # action: list, unless -go was set
@@ -632,5 +638,3 @@ LINE: while ( <LOG> ) {
    }
    close LOG;
 }
-# ----------------------------------------------------rcs stuff
-# $Revision: 4547 $, checked in by $Author: towil $ at $Date: 2006-04-12 15:52:14 +0200 (Wed, 12 Apr 2006) $
