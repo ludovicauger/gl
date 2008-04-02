@@ -40,6 +40,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
      q(:,:,:),           &
     rh(:,:,:),           &
     fi(:,:,:),           &
+   fif(:,:,:),           &
     ph(:,:,:),           &
     pf(:,:,:),           &
  twork(:,:,:),           &
@@ -342,10 +343,28 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        ! readkey(i)%lll is in cm
        !
 
+       IF ( .NOT. ALLOCATED(fif) ) THEN
+          ALLOCATE(fif(geo%nlon,geo%nlat,geo%nlev+1))
+          fif(:,:,geo%nlev+1) = fi(:,:,geo%nlev+1)
+          DO ii=geo%nlev,1,-1
+             fif(:,:,ii) = 0.5 * (fi(:,:,ii) + fi(:,:,ii+1))
+          ENDDO
+       ENDIF
+
        zh = 0.01*readkey(i)%lll*gravit
-       CALL get_zweights(geo%nlon,geo%nlat,geo%nlev+1,    &
-                         fi,zh,1,                         &
-                         zweights,zindex,vint_z_order)
+       
+       SELECT CASE(readkey(i)%ppp)
+       CASE(006)
+          ! Half level variables
+          CALL get_zweights(geo%nlon,geo%nlat,geo%nlev+1,    &
+                            fi,zh,1,                         &
+                            zweights,zindex,vint_z_order)
+       CASE DEFAULT
+          ! Full level variables
+          CALL get_zweights(geo%nlon,geo%nlat,geo%nlev+1,    &
+                            fif,zh,1,                        &
+                            zweights,zindex,vint_z_order)
+       END SELECT
        
        SELECT CASE(readkey(i)%ppp)
        CASE(006)
@@ -356,7 +375,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        CASE(008)
           CALL zint(geo%nlon,geo%nlat,geo%nlev+1,    &
                     zweights,zindex,1,               &
-                    fi,allfld(:,:,i))
+                    fif,allfld(:,:,i))
           allfld(:,:,i)=(allfld(:,:,i)-fis(:,:))/gravit
        CASE(011)
           ALLOCATE(fwork(geo%nlon,geo%nlat,geo%nlev+1))
@@ -437,6 +456,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  IF (ALLOCATED(ps)  ) DEALLOCATE(ps)
  IF (ALLOCATED(xx)  ) DEALLOCATE(xx)
  IF (ALLOCATED(fis) ) DEALLOCATE(fis)
+ IF (ALLOCATED(fif) ) DEALLOCATE(fif)
  IF (ALLOCATED(zindex) ) DEALLOCATE(zindex)
  IF (ALLOCATED(zweights) ) DEALLOCATE(zweights)
 
