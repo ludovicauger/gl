@@ -63,7 +63,7 @@ OUTINT=""                               # Output interval in minutes.
 
 # **** Postprocessing ****
 POSTP="no"                              # Postprocessing by Fullpos (yes|no)
-PPTYPE="pp"                             # Postprocessing type, space separated list
+PPTYPE=""                               # Postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
                                         # zz = height levels
