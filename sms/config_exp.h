@@ -269,6 +269,29 @@ case $DOMAIN in
       SINLAT0=0.89879                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
    ;;
+   IBERIA)
+      NLON=384                                # Number of points (x)
+      NLAT=400                                # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=-5.0                               # Longitude of domain centre (degrees)
+      LATC=40.0                               # Latitude of domain center (degrees)
+      LON0=-5.0                               # Reference longitude of the projection (degrees)
+      LAT0=40.0                               # Reference latitude of the projection (degrees)
+      GSIZE=11000.                            # Grid size in meters (x,y)
+      SINLAT0=0.64280                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+   ;;
+   MEDITERRANEAN)
+      NLON=300                               # Number of points (x)
+      NLAT=300                               # Number of points (y)
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=0.0                               # Longitude of domain centre (degrees)
+      LATC=40.0                               # Latitude of domain center (degrees)
+      LON0=0.0                               # Reference longitude of the projection (degrees)
+      LAT0=40.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.64280                         # sin(LAT0)
+      ROT=0.0
    *)
       echo " Please set a domain "
       exit
