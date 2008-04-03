@@ -177,6 +177,7 @@ case $DOMAIN in
    ;;
    SWEDEN_NORTH)
       TSTEP=60                                # Time step
+      NLON=288                                # Number of points (x)
       NLAT=270                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
       LONC=19.0                               # Longitude of domain centre (degrees)
