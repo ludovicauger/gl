@@ -242,7 +242,7 @@
 /
 &NAMOBS
   LMKCMARPL=.F.,
-  LSLREJ=.T.,
+  LSLREJ=.F.,
   L_F_SCR_WORK_TS=.F.,
   NOBSHOR=203,
 /

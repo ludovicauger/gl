@@ -106,8 +106,12 @@ d_CANARI=$WRK/$WDIR
         cp -f ${HM_DATA}/climate/m${M2} ICMSHANALCLI2 || \
                 { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
 
-        # First guess file, determined in FirstGuess
-        ln -sf $WRK/first_guess ./ICMSHANALLISSE
+        # eventually link the first guess to the ICMSHANALLISSE ( an 
+        # aladin FA file) containing the analysis increment for 
+        # water content from previous cycle. Such a relaxation to previoous
+        # analysis is is currently not used.
+
+        # ln -sf $WRK/first_guess ./ICMSHANALLISSE
 
 	#--- ODB settings for CANARI
 	export ODB_CMA=ECMA
