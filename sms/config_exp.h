@@ -293,6 +293,7 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.64280                         # sin(LAT0)
       ROT=0.0
+   ;;
    *)
       echo " Please set a domain "
       exit
