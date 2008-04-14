@@ -75,6 +75,6 @@ fi
 export ENSMBR
 
 EXP=%EXP%		export EXP
-export SMSPARENT
+export SMSPARENT SMSGRANDPARENT
 SMSPARENT=`perl -e '$_ ="'$SMSNAME'"; split(/\//); pop @_ ; $tmp=pop @_ ; print "$tmp"'`
 SMSGRANDPARENT=`perl -e '$_ ="'$SMSNAME'"; split(/\//); pop @_ ; pop @_; $tmp=pop @_ ; print "$tmp"'`

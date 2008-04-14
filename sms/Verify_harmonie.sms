@@ -1,0 +1,19 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Verify_harmonie.sms: Run HARMONIE verification
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+ if [ $HH -eq 18 -o $DTG -eq $DTGEND ] ; then
+    # Only run verification once every day
+    %TASK%
+ fi
+
+%include <end.h>
+
+%comment
+$Id$
+%end

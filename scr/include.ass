@@ -254,10 +254,10 @@ d_CLIM_FORECAST="/ms_perm/alas/3dvar/const/no_hirlam10"
 # MARS OBSERVATIONS
 #---------------------------------------------------
 # Domain
-export NORTHEC=90
-export SOUTHEC=0
-export WESTEC=-60
-export EASTEC=120
+#export NORTHEC=90
+#export SOUTHEC=0
+#export WESTEC=-60
+#export EASTEC=120
 
 
 #---------------------------------------------------

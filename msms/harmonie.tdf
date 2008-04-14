@@ -217,8 +217,8 @@ endloop
          task Gather_extract
             trigger ( Extract4ver == complete )
 ifeq($ENV{VERIFY},yes)
-         task Verify
-            trigger( Gather_extract == complete )
+         task Verify_harmonie
+            trigger ( Gather_extract == complete )
 endif
          family Postp_family
 ifeq($ENV{POSTP},yes)

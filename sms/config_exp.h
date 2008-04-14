@@ -77,12 +77,17 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
                                         # zz = height levels
 
 # **** Verification ****
-VERIFY=no                               # Run verification (yes|no)
-OBSEXTR=no                              # Extract observations from BUFR
+VERIFY=yes                              # Run verification (yes|no)
+OBSEXTR=yes                             # Extract observations from BUFR (yes|no)
+FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 USE_STNLIST=yes                         # Use predefined station list (yes) or use what is
                                         # in the BUFR files
-VERINT=01                               # Verification interval in hours ( 01/03/06/ )
+VERINT=03                               # Verification interval in hours (01|03|06)
+VER_SDATE=$DTGBEG                       # Start verification date in format YYYYMMDDHH
 
+
+# **** Archive_ECMWF ****               
+ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 # **** Namelist options ****
 FLAG="ald_h"                            # Model/NH flag for finding right namelist etc
@@ -340,4 +345,4 @@ export VERINT OBSEXTR FLDEXTR USE_STNLIST
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 
 export DR_HOOK_NOT_MPI=""
-export ANAATMO ANASURF INT_FIRST_FG VLEV
+export ANAATMO ANASURF INT_FIRST_FG VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR

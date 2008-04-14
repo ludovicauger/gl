@@ -2,12 +2,24 @@
 
 . header.sh
 
-cd $WRK
+set -x
+
+cd $WRK || exit
 
 rm -f vfld$EXP$YMD$HH.tar*
-tar cvf vfld$EXP$YMD$HH.tar vfld*
-gzip vfld$EXP$YMD$HH.tar 
-cp vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
+
+VFLD=""
+
+for F in $( ls -1 vfld* ) ; do
+VFLD="$VFLD $F"
+done
+
+if [ $VFLD ] ; then
+  tar cvf vfld$EXP$YMD$HH.tar $VFLD || exit
+  gzip vfld$EXP$YMD$HH.tar 
+  cp vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
+fi 
+
 if [ $OBSEXTR = yes ] ; then
 cp vobs*.tar.gz $EXTRARCH/.
 fi

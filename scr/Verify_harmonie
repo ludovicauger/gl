@@ -1,0 +1,189 @@
+#!/bin/sh
+
+. header.sh
+
+set -x
+
+# Extract observations
+[[ -s $HM_DATA/archive/extract ]] || mkdir -p $HM_DATA/archive/extract
+cd $HM_DATA/archive/extract || exit
+
+if [ $COMPCENTRE = ECMWF ] ; then
+   # Copy data from HPCE to ecgate
+   rsh $HOST1 rsync -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
+fi
+
+for F in $( ls -1 *.tar.gz ) ; do
+ gzip -cd $F | tar xvf -
+done
+
+cd $HM_LIB/util/monitor/scr || exit
+
+SDATE=$( mandtg -date $VER_SDATE )
+EDATE=$( mandtg -date $DTG       )
+
+cat << EOF > Env_exp
+#
+# Main definition file for HARMONIE verification package
+#
+
+# Project name, will be the name on the web page
+PROJECT=$EXP
+
+# Path to this project
+BASE=$HM_LIB/util/monitor
+
+# Definition of BIN,SCR and WRK directory
+BIN=\$BASE/bin
+SCR=\$BASE/scr
+WRK=\$BASE/wrk
+
+# MAG_HOME for magics, not needed at ecgate
+# export MAG_HOME=
+
+#
+# Experiment names and paths,should be space separated
+#
+
+EXP="$EXP"
+OBSPATH=$HM_DATA/archive/extract/
+P1=$HM_DATA/archive/extract/
+MODPATH="\$P1"
+
+######################
+# Surface parameters #
+######################
+#
+# Change in the file plotdefs.pm for text and limits
+#
+# PS : Mslp
+# TT : T2m
+# TD : Td2m
+# FF : Wind speed
+# DD : Wind direction
+# QQ : Specific humidity
+# RH : Relative humidity
+# PE : Precipitation
+# NN : Total Cloud cover
+# VI : Visibility, not in vfld files yet
+#
+
+# Active parameters
+SURFPAR="PS FF DD TT TD RH QQ NN PE"
+
+# Things to plot:
+# GEN    : General forcast length statistics
+# TIME   : Timeserie statistics
+# SCAT   : Scatterplot
+# MAP    : Bias maps
+# FREQ   : Frequency plots
+# DAYVAR : Daily variation
+# XML    : Station statistics in xml format
+# CONT   : Contingency tables
+# VERT   : Vertical profiles only available for TEMP data
+# 
+SURFPLOT="GEN TIME MAP FREQ SCAT CONT XML DAYVAR"
+
+# Areas for surface verification as defined in areas.pm
+# Note that XML statistics will be defined for the
+# first area only
+#
+SURFAREAS="ALL"
+
+# Interval in hours between observations
+OBINT_SURF=03
+
+# Assimilation cycle interval
+FCINT_SURF=06
+
+# Forecast lengths used for verification
+FCLEN_SURF="00 03 06 09 12 15 18 21 24 27 30 33 36 39 42 45 48"
+
+# Forecast lengths used in daily variation calculations
+FCLEN_DAYVAR="15 18 21 24"
+
+# Forecast lengths used in scatter/frequency plots
+# and contingency tables. Keep the number of used forecast
+# lengths reasonable
+FCLEN_SCAT="06 18 30 42"
+
+########################
+# Upper air parameters #
+########################
+#
+# Change in the file plotdefs.pm for text and limits
+#
+# TT : Temperature
+# TD : Dew point temperature
+# FF : Wind speed
+# DD : Wind direction
+# QQ : Specific humidity
+# RH : Relative humidity
+# FI : Geopotential
+#
+
+TEMPPAR="TT TD FF DD FI RH QQ"
+
+TEMPPLOT="GEN TIME VERT"
+
+# Interval in hours between observations
+OBINT_TEMP=12
+# Assimilation cycle interval
+FCINT_TEMP=12
+# Forecast lengths used for verification
+FCLEN_TEMP="00 06 12 18 24 36 48"
+# TEMP levels to be verified
+LEV_LST="925 850 700 600 500 400 300 200 150 100 50"
+
+# Areas for TEMP verification
+# Note that XML statistics will be defined for the
+# first area only
+TEMPAREAS="ALL"
+
+# Select output_type
+# 1  Postscript + PNG
+# 2  PNG
+
+OUTPUT_TYPE=1
+
+# Date
+# PERIOD_TYPE 1 : SDATE - EDATE, 2 : SDATE - EDATE in monthly pieces
+# 
+# IDATE is the very first date for PERIOD_TYPE=2 it determines the 
+# lentght of the date menu in WebgraF
+#
+
+PERIOD_TYPE=1
+
+
+SDATE=$SDATE
+EDATE=$EDATE
+IDATE=$SDATE
+
+# WebgraF call, set WEBCALL empty if not used
+WEBGRAF_BASE=\$BASE/WebgraF
+WEBCALL="\$BASE/WebgraF/bin/WebgraF -p \$PROJECT"
+
+# Explanation on webpage
+HELP=""
+
+# Export all variables
+export PROJECT WEBCALL WEBGRAF_BASE BASE BIN MYEXP IDATE SDATE EDATE HELP SCR WRK
+export OUTPUT_TYPE PERIOD_TYPE
+export LEV_LST SURFPAR TEMPPAR AREAS
+export OBINT_SURF FCINT_SURF FCLEN_SURF FCLEN_DAYVAR FCLEN_SCAT
+export OBINT_TEMP FCINT_TEMP FCLEN_TEMP  
+export SURFPLOT TEMPPLOT
+export STNLIST_PLOT=-1
+
+###########################
+# End of definitions
+###########################
+EOF
+
+./Run_verobs_all || exit
+
+# Normal exit
+trap 0
+
+exit

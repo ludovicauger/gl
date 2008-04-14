@@ -15,18 +15,21 @@ set -ax
 [[ -s $WRK ]] || mkdir -p $WRK
 
 
-#
-# Clean WRK
-#
+if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
 
-cd $WRK || exit
-rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
+   #
+   # Clean WRK
+   #
+
+   cd $WRK || exit
+   rm -rf cli bd* fort.* ICMS* ELS* *.lfi BD*.gz fc* PF* Failed_* oulan odb*
 
 
-#
-# Clean ARCHIVE
-#
+   #
+   # Clean ARCHIVE
+   #
 
-cd $ARCHIVE || exit
-rm -f *
+   cd $ARCHIVE || exit
+   rm -f *
 
+fi
