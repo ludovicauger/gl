@@ -14,7 +14,7 @@ for F in $( ls -1 vfld* ) ; do
 VFLD="$VFLD $F"
 done
 
-if [ $VFLD ] ; then
+if [ $FLDEXTR = yes ] ; then
   tar cvf vfld$EXP$YMD$HH.tar $VFLD || exit
   gzip vfld$EXP$YMD$HH.tar 
   cp vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
