@@ -204,16 +204,16 @@ endif
 ifeq($ENV{OBSEXTR},yes)
             task FetchOBS
 endif
-ifeq($ENV{FLDEXTR},yes)
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
+ifeq($ENV{FLDEXTR},yes)
             family fldextr@N@
 if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
                trigger ( ../FetchOBS == complete )
 endif
                task Run_fldver
             endfamily # fldextr
-endloop
 endif
+endloop
          endfamily # Extract4ver
 
          task Gather_extract
@@ -223,31 +223,30 @@ ifeq($ENV{VERIFY},yes)
             trigger ( Gather_extract == complete )
 endif
          family Postp_family
-ifeq($ENV{POSTP},yes)
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
+ifeq($ENV{POSTP},yes)
             family Postp@N@
                task Postpp
             endfamily # Postp
-endloop
-else
-ifeq($ENV{FULLSMS},yes)
-            task Empty
 endif
+endloop
+ifeq($ENV{FULLSMS},yes)
+if( ('$ENV{POSTP}' ne yes) && ('$ENV{FULLSMS}' eq yes) )
+            task Empty
 endif
          endfamily # Postp_family
 
          family Grib_family
             trigger ( Postp_family == complete )
-ifeq($ENV{MAKEGRIB},yes)
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
+ifeq($ENV{MAKEGRIB},yes)
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@
-endloop
-else
-ifeq($ENV{FULLSMS},yes)
-            task Empty
 endif
+endloop
+if( ('$ENV{MAKEGRIB}' ne yes) && ('$ENV{FULLSMS}' eq yes) )
+            task Empty
 endif
          endfamily # Grib_family
          task Cleancycle
