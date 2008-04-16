@@ -67,12 +67,10 @@ ifeq($ENV{OBSEXTR},yes)
             task FetchOBS
 endif
 ifeq($ENV{FLDEXTR},yes)
-loop(N,0,$ENV{LL})
+loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family fldextr@N@
-ifeq($ENV{USE_STNLIST},no)
-ifeq($ENV{OBSEXTR},yes)
+if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
                trigger ( ../FetchOBS == complete )
-endif
 endif
                task Run_fldver
             endfamily # fldextr
@@ -88,7 +86,7 @@ endif
          family Postp_family
             trigger ( Prepare_cycle == complete )
 ifeq($ENV{POSTP},yes)
-loop(N,0,$ENV{LL})
+loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family Postp@N@
                task Postpp
             endfamily # Postp
@@ -103,7 +101,7 @@ endif
          family Grib_family
             trigger ( Postp_family == complete )
 ifeq($ENV{MAKEGRIB},yes)
-loop(N,0,$ENV{LL})
+loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@

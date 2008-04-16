@@ -199,21 +199,23 @@ endif
                    ( ../Date:YMD >  ../Postprocessing:YMD ) || \
                  ( ( ../Date:YMD == ../Postprocessing:YMD ) && \
                    ( ../Date/Hour:HH > Hour:HH ) ) )
+
          family Extract4ver
 ifeq($ENV{OBSEXTR},yes)
             task FetchOBS
 endif
-loop(N,0,$ENV{LL})
+ifeq($ENV{FLDEXTR},yes)
+loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family fldextr@N@
-ifeq($ENV{USE_STNLIST},no)
-ifeq($ENV{OBSEXTR},yes)
+if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
                trigger ( ../FetchOBS == complete )
-endif
 endif
                task Run_fldver
             endfamily # fldextr
 endloop
+endif
          endfamily # Extract4ver
+
          task Gather_extract
             trigger ( Extract4ver == complete )
 ifeq($ENV{VERIFY},yes)
@@ -222,7 +224,7 @@ ifeq($ENV{VERIFY},yes)
 endif
          family Postp_family
 ifeq($ENV{POSTP},yes)
-loop(N,0,$ENV{LL})
+loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family Postp@N@
                task Postpp
             endfamily # Postp
@@ -237,7 +239,7 @@ endif
          family Grib_family
             trigger ( Postp_family == complete )
 ifeq($ENV{MAKEGRIB},yes)
-loop(N,0,$ENV{LL})
+loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@

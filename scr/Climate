@@ -34,6 +34,8 @@ LNMSMAX_QUAD=${7?"Give NMSMAX_QUAD in config_exp.h before running Climate"}
 # Check if the climate file(s) exist #
 ######################################
 
+set +e
+
 M1=`mandtg -month $DTG`
 dd=`mandtg -day $DTG`
 if [ $dd -le 15 ]; then 
@@ -44,6 +46,8 @@ elif [ $dd -gt 15 ]; then
    [ $M2 -eq 13 ] && M2=01
 fi
 M2=`perl -e "printf('%2.2i', '$M2')"`
+
+set -e
 
  
 MONTHS=""

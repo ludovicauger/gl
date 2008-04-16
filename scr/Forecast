@@ -35,12 +35,14 @@ else
   LLINC=".TRUE."
   NNDIAGFR=$( expr 3600 \/ $TSTEP )
   FF=0
+  II=0
   WRITELIST=""
   while [ $FF -le $LL ] ; do
     WRITELIST=${WRITELIST}"-"$FF","
-    FF=$( expr $FF + 1 )
+    FF=$( expr $FF + $ARCHINT )
+    II=$( expr $II + 1 )
   done
-  WRITELIST="-"$FF","$WRITELIST
+  WRITELIST="-"$II","$WRITELIST
 fi
 
 if [ "$PHFLAG" = hlm ] ; then
