@@ -227,10 +227,9 @@ loop(N,0,$ENV{LL},$ENV{ARCHINT})
 ifeq($ENV{POSTP},yes)
             family Postp@N@
                task Postpp
-            endfamily # Postp
+            endfamily # Postp@N@
 endif
 endloop
-ifeq($ENV{FULLSMS},yes)
 if( ('$ENV{POSTP}' ne yes) && ('$ENV{FULLSMS}' eq yes) )
             task Empty
 endif
