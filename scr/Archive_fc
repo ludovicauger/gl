@@ -30,7 +30,7 @@ if [ $ANAATMO = 3DVAR ] ; then
 
 fi 
 
-if [ $ANASURF = yes -o $ANAATMO = 3DVAR] ; then
+if [ $ANASURF = yes -o $ANAATMO = 3DVAR ] ; then
 
    for ODB in $( ls -1 odb* ) ; do
       tar cvf $ODB.tar $ODB
