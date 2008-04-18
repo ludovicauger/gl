@@ -14,16 +14,16 @@
 #
 
 export DR_HOOK_NOT_MPI=1
-$BINDIR/get_max_ext $CLIMDIR/m$MM -f > foo || exit
+$BINDIR/get_max_ext $CLIMDIR/m$MM -f > $WRK/foo$$ || exit
 
-EAS=$( tail -1 foo | head -1 | sed 's/ //g' )
-NOR=$( tail -2 foo | head -1 | sed 's/ //g' )
-WES=$( tail -3 foo | head -1 | sed 's/ //g' )
-SOU=$( tail -4 foo | head -1 | sed 's/ //g' )
+EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+WES=$( tail -3 $WRK/foo$$ | head -1 | sed 's/ //g' )
+SOU=$( tail -4 $WRK/foo$$ | head -1 | sed 's/ //g' )
 DLON=0.25;		export DLON
 DLAT=0.25;		export DLAT
 
-rm -f foo
+rm -f $WRK/foo$$
 
 #
 # Extract date and time

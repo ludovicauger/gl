@@ -81,7 +81,7 @@ ln -sf fc_start ICMSHALADINIT
 export DR_HOOK=1
 $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
-Cat_logs NODE_001.001
+Cat_logs NODE.001_01
 
 # Normal exit
 trap 0
