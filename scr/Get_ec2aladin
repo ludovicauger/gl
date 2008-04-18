@@ -3,39 +3,55 @@
 
 #
 #-------------------------------
-# commands to be executed
+# Extract ECMWF data from MARS
+#
+# This is done inside $BDDIR
+#
 #-------------------------------
 
 #
-#------------------------------
-NOR=90.00;		export NOR
-WES=-180.00;   	export WES
-SOU=30.00;     export SOU
-EAS=179.50;		export EAS
-DLON=0.50;		export DLON
-DLAT=0.50;		export DLAT
+# Find proper boundary domain
 #
+
+export DR_HOOK_NOT_MPI=1
+$BINDIR/get_max_ext $CLIMDIR/m$MM -f > foo || exit
+
+EAS=$( tail -1 foo | head -1 | sed 's/ //g' )
+NOR=$( tail -2 foo | head -1 | sed 's/ //g' )
+WES=$( tail -3 foo | head -1 | sed 's/ //g' )
+SOU=$( tail -4 foo | head -1 | sed 's/ //g' )
+DLON=0.25;		export DLON
+DLAT=0.25;		export DLAT
+
+rm -f foo
+
+#
+# Extract date and time
+#
+
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 LLL=$1
 
+#
 # Extract Boundary project data (SCDA)
-# at 06 and 18 UTC
+# at 06 and 18 UTC OPER else
+#
+
 if [ $HH -eq 06 -o $HH -eq 18 ] ; then
    STREAM=SCDA
 else
    STREAM=OPER
 fi
-#
-#-------------------------------
-#loop over days for one term
 
-#-------------------------------
 #
+# Build the MARS retrieveal
+#
+
 file=fc$YY$MM${DD}_${HH}+$LLL
-#
+
 cat >marsdir$$ <<EOF         
 retrieve,
     CLASS      = OD,
@@ -70,12 +86,13 @@ retrieve,
          param     = Z
 end
 EOF
+
 #
-#-------------------------------
-# do the mars retrieval
-#-------------------------------
+# Do the mars retrieval
+#
+
 mars marsdir$$ || exit
-#
+
 rm marsdir$$ 
-#
+
 #

@@ -80,10 +80,10 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
 VERIFY=yes                              # Run verification (yes|no)
 OBSEXTR=yes                             # Extract observations from BUFR (yes|no)
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
-USE_STNLIST=yes                         # Use predefined station list (yes) or use what is
-                                        # in the BUFR files
+USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
+                                        # (yes)
 VERINT=03                               # Verification interval in hours (01|03|06)
-VER_SDATE=$DTGBEG                       # Start verification date in format YYYYMMDDHH
+VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
 
 # **** Archive_ECMWF ****               
@@ -111,7 +111,7 @@ MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 
                                         # Forecast model to execute
 
-# Preset some values
+# Preset some domain values values
      BDNLON=0
      BDNLAT=0
  NSMAX_QUAD=0
@@ -142,17 +142,17 @@ case $DOMAIN in
       NLON=540                                # Number of points (x)
       NLAT=450                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
-      LONC=-5.0_JPRB                          # Longitude of domain centre (degrees)
-      LATC=70.0_JPRB                          # Latitude of domain center (degrees)
-      LON0=0.0_JPRB                           # Reference longitude of the projection (degrees)
-      LAT0=90.0_JPRB                          # Reference latitude of the projection (degrees)
-      GSIZE=16000.0_JPRB                      # Grid size in meters (x,y)
-      SINLAT0=1.0_JPRB                        # sin(LAT0)
+      LONC=-5.0                               # Longitude of domain centre (degrees)
+      LATC=70.0                               # Latitude of domain center (degrees)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
+      LAT0=90.0                               # Reference latitude of the projection (degrees)
+      GSIZE=16000.0                           # Grid size in meters (x,y)
+      SINLAT0=1.0                             # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
-      NSMAX_QUAD=179                          # Spectral truncation
-      NSMAX_LINE=269
-      NMSMAX_QUAD=149
-      NMSMAX_LINE=224
+      NMSMAX_QUAD=179                          # Spectral truncation
+      NMSMAX_LINE=269
+      NSMAX_QUAD=149
+      NSMAX_LINE=224
    ;;
    TEST_2.5)
       TSTEP=60                                # Time step
