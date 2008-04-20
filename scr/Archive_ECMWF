@@ -22,9 +22,11 @@ if [ $ANAATMO = 3DVAR ] ; then
 
 fi 
 
-if [ $ANASURF = yes -o $ANAATMO = 3DVAR] ; then
+if [ $ANASURF = yes -o $ANAATMO = 3DVAR ] ; then
 
-   for F in $( ls -1 odb* ) ; do
+   # Archive observations and feedback data
+
+   for F in $( ls -1 | grep odb ) ; do
       Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
    done
 

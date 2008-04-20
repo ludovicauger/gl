@@ -5,6 +5,8 @@
 
 . header.sh
 
+set -x
+
 cd $WRK || exit
 
 [[ $TFLAG != "min" ]] && OUTINT=60 
@@ -32,14 +34,12 @@ fi
 
 if [ $ANASURF = yes -o $ANAATMO = 3DVAR ] ; then
 
-   for ODB in $( ls -1 odb* ) ; do
+   for ODB in $( ls -1 | grep odb) ; do
       tar cvf $ODB.tar $ODB
-      gzip $ODB.tar
-      cp $ODB.tar.gz $ARCHIVE/.
+      cp $ODB.tar $ARCHIVE/.
    done
 
 fi
-
 
 # 
 # Archive the forecast
