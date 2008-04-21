@@ -28,10 +28,10 @@ fi
 done
 
 # Sync possible changed sources
-if [[ -s $HM_WD/src ]] ; then
+if [[ -s $HM_LIB/src ]] ; then
    cd $HOMEPACK/gmkpack_build/src/local || exit
-   for PROJ in $( ls $HM_WD/src ) ; do
-      rsync -au --exclude=.svn $HM_WD/src/$PROJ . || exit 
+   for PROJ in $( ls $HM_LIB/src ) ; do
+      rsync -au --exclude=.svn $HM_LIB/src/$PROJ . || exit 
    done
 fi
 

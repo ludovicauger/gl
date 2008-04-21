@@ -1,10 +1,13 @@
 #!/bin/sh
 
 . header.sh
+. functions.ksh
 
 cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
 
-rm -f fort.* *ICMSH* NODE*
+trap "Trapbody $WDIR ; exit 1" 0
 
 #
 
@@ -62,17 +65,18 @@ if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
    cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
    # Link surfex file
 
-   ln -sf SURFXINI.lfi TEST.lfi
+   ln -sf ../SURFXINI.lfi TEST.lfi
 
 fi
 
 #
 #
-# Link initial file
+# Link initial and boundary files 
 #
 #
 
-ln -sf fc_start ICMSHALADINIT
+ln -sf ../fc_start ICMSHALADINIT
+ln -sf ../ELSCFALADALBC* .
 
 #
 # Execute
@@ -83,6 +87,14 @@ $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$A
 
 Cat_logs NODE.001_01
 
+# Store data in $WRK
+
+mv ICMSHALAD+*  ../.
+for F in $( ls -1 AROMOUT_*.lfi DHFDLALAD+*) ; do
+   mv $F ../.
+done
+
 # Normal exit
-trap 0
-exit
+cd ..
+rm -fr $WDIR
+trap - 0

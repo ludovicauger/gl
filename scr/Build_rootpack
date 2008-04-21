@@ -16,7 +16,7 @@ export HOMEBIN=$ROOTPACK/bin
 cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
 
 # Sync sources from HM_REV, HM_CMODS and HM_WD
-for SYNC_DIR in $HM_REV $HM_CMODS $HM_WD ; do
+for SYNC_DIR in $HM_REV $HM_CMODS $HM_LIB ; do
   if [[ -s $SYNC_DIR/src ]] ; then
    for PROJ in $( ls $SYNC_DIR/src ) ; do
        rsync -au --exclude=.svn $SYNC_DIR/src/$PROJ/ $PROJ || exit

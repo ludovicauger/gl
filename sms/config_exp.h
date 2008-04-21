@@ -82,7 +82,7 @@ OBSEXTR=yes                             # Extract observations from BUFR (yes|no
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
                                         # (yes)
-VERINT=03                               # Verification interval in hours (01|03|06)
+VERINT=$ARCHINT                         # Verification interval in hours (01|03|06)
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
 

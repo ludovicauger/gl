@@ -105,15 +105,13 @@ while ( $ENV{ "HOST$n" } ) {
 # already include the system-wide and user mods
       $s .= "$RSYNC -vau --exclude=.svn  $HOST0:$hm_lib[ 0 ]/ .\n" unless $n == 0;
       $s .= "'" unless $n == 0;			# close remote execution string
-      print " About to run \n $s \n";
       System( $s ) && die;
    }
 #  on HOST0, overwrite with system-wide and user mods
    if ( $n == 0 ) {
       $s  = "";
       $s .= "$RSYNC -vau --exclude=.svn $HM_CMODS/ .\n" if $HM_CMODS;
-      $s .= "$RSYNC -va --exclude=.svn --exclude=/src $HM_WD/ .\n";
-      print " About to run \n $s \n";
+      $s .= "$RSYNC -va --exclude=.svn $HM_WD/ .\n";
       System( $s ) && die;
    }
    $n ++;
