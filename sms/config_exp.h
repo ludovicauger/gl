@@ -28,7 +28,7 @@ BDLIB=ECMWF                             # Boundary experiment, set:
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
 
-BDDIR=$HM_COMDAT/${BDLIB}/archive/$YY/$MM/$DD/$HH # Boundary file directory 
+BDDIR=$HM_DATA/${BDLIB}/archive/$YY/$MM/$DD/$HH # Boundary file directory 
 
 # **** Nesting settings ****
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
