@@ -1,20 +1,19 @@
 sub get_job
 {
 
-# Input
 @tmp = split('/',shift) or die "No argument given to get_job \n" ;
 $job = pop @tmp ;
 
-# Define submission type
+# Define submission type and command
 
+$host        = 0;
+$SMSHOST     = $ENV{ "HOST$host" };
 $submit_type ='#BSUB ' ;
 $submit      = "bsub < $jobfile-q";
-$SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
-$host        = 0;
 
 #
-# Create default job with keywords
+# Define the default scalar batch job with keywords
 # Environment variables to be exported should be
 # named with a beginning Z
 #
@@ -23,74 +22,144 @@ $host        = 0;
 'JOB_TYPE'      => $submit_type.'-a poe',
 'NODES'         => $submit_type.'-n 1',
 'WALLTIME'      => $submit_type.'-W  4:00',
-'OUTPUT'        => $submit_type.'-oo '.$jobout,
-'ERROR'         => $submit_type.'-eo '.$jobout,
 'NAME'          => $submit_type.'-J '.$job,
 'CLASS'         => $submit_type.'-q normal',
 'HOSTNAME'      => $submit_type.'-m jumbo.fmi.fi',
 'NOTIFICATION'  => $submit_type.'-u never',
+'OUTPUT'        => $submit_type.'-oo '.$jobout,
+'ERROR'         => $submit_type.'-eo '.$jobout,
 'ZNPROC'        => 'export NPROC=1' ,
 'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"' ,
 'ZEMPTY'        => ''
     );
 
-
 #
-# Define the default parallell job
+# Define the default parallel job
 #
 
 %par_job = %scalar_job ;
 
-$par_job{'NODES'}         = $submit_type.'-n 64' ;
-$par_job{'WALLTIME'}      = $submit_type.'-W  8:00' ;
-$par_job{'ZNPROC'}        = 'export NPROC=64' ;
-$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np 64"' ;
+$nproc = 64;
+# Number of ODB pools
+$npools= $nproc ;
+
+$par_job{'NODES'}         = $submit_type.'-n '.$nproc ;
+$par_job{'WALLTIME'}      = $submit_type.'-W  6:00' ;
+$par_job{'ZNPROC'}        = 'export NPROC='.$nproc ;
+$par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools ;
+$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 
 
 #
-# Build list of jobs
+# Build list of jobs 
+#
+# The default list should contain the word 'default'
+# Jobs deviating from default has to be defined as well
 #
 
-@scalar_list = ('Make_gl','Make_monitor','Gmkpack_build',
-                'ald2aro','ifs2aro','ifs2ald',
-                'hir2ald','hir2aro','ald2ald',
-                'Prepare_pgd','ClimateInter','Climate',
-                'Verify','FetchOBS','Run_fldver',
-                'Makegrib','Archive_ECMWF','Cleancycle','Archive_log',
-                'Prepare_cycle','Gather_extract','ExtractBD','Prep_ini_surfex',
-                'Build_rootpack','Build_pack','Build_gmkpack',
-                'Archive_fc','InitRun','Empty');
+@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
+                'Build_rootpack','Plot_MetGram');
+@par_list    = ('Forecast','Postpp','hir2aro','ald2aro','ald2ald',
+                'FirstGuess','RunScreening','RunMinim');
 
-@par_list    = ('Forecast','Postpp');
-
+# Define and fill the job list.
 %job_list    = () ;
-&build_list() ;
+&build_list(('scalar','par')) ;
 
 #
 # Make task specific changes
 #
 $job_list{'Postpp'}{'WALLTIME'} =  $submit_type.'-W 4:00';
-$job_list{'Postpp'}{'NODES'}    =  $submit_type.'-n 8';
-$job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC=8'; 
-$job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 8"'; 
+$job_list{'Postpp'}{'NODES'}    =  $submit_type.'-n 12';
+$job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC=12'; 
+$job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
 
-$job_list{'ald2aro'}{'NODES'}    =  $submit_type.'-n 3';
-$job_list{'ald2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
-$job_list{'ald2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
-$job_list{'ald2ald'}{'NODES'}    =  $submit_type.'-n 3';
-$job_list{'ald2ald'}{'ZNPROC'}   =  'export NPROC=1'; 
-$job_list{'ald2ald'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
-$job_list{'hir2aro'}{'NODES'}    =  $submit_type.'-n 3';
-$job_list{'hir2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
-$job_list{'hir2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
-$job_list{'ifs2aro'}{'NODES'}    =  $submit_type.'-n 3';
-$job_list{'ifs2aro'}{'ZNPROC'}   =  'export NPROC=1'; 
-$job_list{'ifs2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
+$job_list{'ald2aro'}{'NODES'}    =  $submit_type.'-n 12';
+$job_list{'ald2aro'}{'ZNPROC'}   =  'export NPROC=12'; 
+$job_list{'ald2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
+
+$job_list{'ald2ald'}{'NODES'}    =  $submit_type.'-n 12';
+$job_list{'ald2ald'}{'ZNPROC'}   =  'export NPROC=12'; 
+$job_list{'ald2ald'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
+
+$job_list{'hir2aro'}{'NODES'}    =  $submit_type.'-n 12';
+$job_list{'hir2aro'}{'ZNPROC'}   =  'export NPROC=12'; 
+$job_list{'hir2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
+
+$job_list{'FirstGuess'}{'NODES'}    =  $submit_type.'-n 12';
+$job_list{'FirstGuess'}{'ZNPROC'}   =  'export NPROC=12'; 
+$job_list{'FirstGuess'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
+
+$job_list{'Prep_ini_surfex'}{'NODES'}    =  $submit_type.'-n 4';
 
 $job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.'-W 24:00';
 
-# Return the job commands
+$job_list{'Plot_MetGram'}{'NODES'}    =  $submit_type.'-n 10';
+$job_list{'Plot_MetGram'}{'ZNPROC'}   =  'export NPROC=1'; 
+$job_list{'Plot_MetGram'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
 
- return &return_job($job) or return "# This is a background job";
+# RunBatodb/RunCanari
+$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+
+
+
+###########################
+# End of user definitions #
+###########################
+
+
+ return &return_job($job) ;
+
+ 1;
+
+} ;
+########################################
+########################################
+########################################
+sub print_job
+{
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         print "$job_list{$family}{$role} \n";
+    } ;
+};
+########################################
+########################################
+########################################
+sub return_job
+{
+    my $tmp ;
+    $family = shift ;
+
+    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
+
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         
+         unless ( $role =~ HOST || $role eq BACKGROUND ) {
+         $tmp.= "$job_list{$family}{$role} \n";
+         } ;
+    } ;
+   
+    return ($tmp,$job_list{$family}{'BACKGROUND'});
+};
+########################################
+########################################
+########################################
+sub build_list
+{
+
+ foreach $f ( @_) {
+
+    $my_list = $f."_list";
+    $my_job  = $f."_job";
+
+    foreach $job ( @${my_list} ) {
+      for my $key ( keys %${my_job} ) {
+        $job_list{$job}{$key} = ${${my_job}}{$key} ;
+      } ;
+    } ;
+
+ } ;
 
 } ;
