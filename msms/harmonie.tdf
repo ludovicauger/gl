@@ -55,20 +55,6 @@ endif
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       trigger ( Build == complete && ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 )))
 
-      family Climate
-ifeq($ENV{CREATE_CLIMATE},yes)
-         task Climate
-         task ClimateInter
-ifeq($ENV{FLAG},arome)
-         task Prepare_pgd
-endif
-else
-ifeq($ENV{FULLSMS},yes)
-         task Empty
-endif
-endif
-      endfamily # Climate
-
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
          trigger ( ../InitRun == complete )
@@ -79,9 +65,23 @@ endif
 
          task Prepare_cycle
 
+         family Climate
+            trigger ( Prepare_cycle == complete )
+ifeq($ENV{CREATE_CLIMATE},yes)
+            task Climate
+            task ClimateInter
+ifeq($ENV{FLAG},arome)
+            task Prepare_pgd
+endif
+else
+ifeq($ENV{FULLSMS},yes)
+            task Empty
+endif
+endif
+         endfamily # Climate
 
          family Boundaries
-            trigger ( ../Climate == complete && Prepare_cycle== complete )
+            trigger ( Climate == complete )
 loop(N,0,$ENV{LL},$ENV{BDINT})
             family LBC@N@
                task $ENV{HOST_MODEL}2$ENV{TRGT_MODEL}
@@ -90,7 +90,7 @@ endloop
          endfamily # Boundaries
 
          family Observations
-            trigger ( ../Climate == complete && Prepare_cycle== complete )
+            trigger ( Climate == complete )
 if( ('$ENV{ANAATMO}' =~ /VAR/) || ('$ENV{ANASURF}' eq yes) )
             task RunInit 
             task RunBatodb 
@@ -128,24 +128,29 @@ endif
 
 
          family StartData
-            trigger ( ../../../MakeCycleInput/Climate == complete ) 
+             trigger ( ( ../../../MakeCycleInput == complete ) || \
+                       ( ../../../MakeCycleInput:YMD > ../../../Date:YMD ) || \
+                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) && \
+                       ( ../../../MakeCycleInput/Hour:HH > ../../Hour:HH ) ) || \
+                     ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) && \
+                       ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) && \
+                       ( ../../../MakeCycleInput/Hour/Boundaries/LBC0 == complete ) ) )
 
 if( ('$ENV{FLAG}' =~ /sfx/) || ('$ENV{FLAG}' eq arome) )
             task Prep_ini_surfex
 endif
             task FirstGuess
-               trigger ( ( ../../../../MakeCycleInput == complete ) || \
-                         ( ../../../../MakeCycleInput:YMD >  ../../../../Date:YMD ) || \
-                       ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) && \
-                         ( ../../../../MakeCycleInput/Hour:HH > ../../../Hour:HH ) ) || \
-                       ( ( ../../../../MakeCycleInput:YMD == ../../../../Date:YMD ) && \
-                         ( ../../../../MakeCycleInput/Hour:HH == ../../../Hour:HH ) && \
-                         ( ../../../../MakeCycleInput/Hour/Boundaries/LBC0 == complete ) ) )
          endfamily
 
          family Analysis
-            trigger ( StartData == complete && \
-                      ../../../MakeCycleInput/Hour/Observations == complete ) 
+               trigger ( StartData == complete && \
+                       ( ( ../../../MakeCycleInput == complete ) || \
+                         ( ../../../MakeCycleInput:YMD > ../../../Date:YMD ) || \
+                       ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) && \
+                         ( ../../../MakeCycleInput/Hour:HH > ../../Hour:HH ) ) || \
+                       ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) && \
+                         ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) && \
+                         ( ../../../MakeCycleInput/Hour/Observations == complete ) ) ) )
 
             family AnSFC
 ifeq($ENV{ANASURF},yes)
@@ -172,7 +177,13 @@ endif
 
          family Forecasting
             trigger ( ( StartData == complete && Analysis == complete ) && \
-                      ( ../../../MakeCycleInput/Hour/Boundaries == complete ) )
+                       ( ( ../../../MakeCycleInput == complete ) || \
+                         ( ../../../MakeCycleInput:YMD > ../../../Date:YMD ) || \
+                       ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) && \
+                         ( ../../../MakeCycleInput/Hour:HH > ../../Hour:HH ) ) || \
+                       ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) && \
+                         ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) && \
+                         ( ../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
             task Forecast
             task Archive_fc
             trigger ( Forecast == complete )

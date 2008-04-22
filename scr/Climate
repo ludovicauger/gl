@@ -12,8 +12,7 @@
 . header.sh
 . functions.ksh
 
-[[ -s $WRK ]] || mkdir -p $WRK
-cd $WRK
+cd $WRK || exit
 WDIR=`hostname`$$
 Workdir $WDIR
 
