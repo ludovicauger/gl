@@ -59,9 +59,9 @@ endif
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
          trigger ( ../InitRun == complete )
          complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) && \
-                            ( Hour:HH < $ENV{StartHour} ) ) || \
+                                    ( Hour:HH <  $ENV{StartHour} ) ) || \
                     ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) && \
-                           ( Hour:HH > $ENV{EndHour}   ) ) )
+                                    ( Hour:HH >  $ENV{EndHour}   ) ) )
 
          task Prepare_cycle
 
@@ -113,10 +113,10 @@ endif
 
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-         complete ( ( ( ../MakeCycleInput:YMD <= $ENV{StartDate} ) && \
-                            ( Hour:HH < $ENV{StartHour} ) ) || \
-                    ( ( ../MakeCycleInput:YMD >= $ENV{EndDate}   ) && \
-                           ( Hour:HH > $ENV{EndHour}   ) ) )
+         complete ( ( ( ../Date:YMD <= $ENV{StartDate} ) && \
+                          ( Hour:HH <  $ENV{StartHour} ) ) || \
+                    ( ( ../Date:YMD >= $ENV{EndDate}   ) && \
+                          ( Hour:HH >  $ENV{EndHour}   ) ) )
       family Cycle 
          trigger ( ( ../../MakeCycleInput == complete ) || \
                    ( ../../MakeCycleInput:YMD >  ../../Date:YMD ) || \
@@ -203,9 +203,9 @@ endif
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
          complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDate} ) && \
-                                    ( Hour:HH < $ENV{StartHour} ) ) || \
+                                    ( Hour:HH <  $ENV{StartHour} ) ) || \
                     ( ( ../Postprocessing:YMD >= $ENV{EndDate}   ) && \
-                                   ( Hour:HH > $ENV{EndHour}   ) ) )
+                                    ( Hour:HH >  $ENV{EndHour}   ) ) )
          trigger ( ( ../Date == complete ) || \
                    ( ../Date:YMD >  ../Postprocessing:YMD ) || \
                  ( ( ../Date:YMD == ../Postprocessing:YMD ) && \
