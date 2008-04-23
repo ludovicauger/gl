@@ -1618,6 +1618,7 @@ sub PrepDef{
    local $LNu = 0;                # if non-zero line number update is to be done before next line scan
    local $loop = 0;               # if n, now reading interior of loop n
    local $inloop = 0;             # if n, now processing lines within loop n
+   local $activeloop;             # indicator for active loop block
    local $count = 0;              # counter for nested loops (working variable)
    local @count = ();             # counter for nested loops at the same nesting level
    local @LoopBody = ();          # buffers for loop interiors
@@ -1824,8 +1825,12 @@ sub PrepDef{
          # check whether current loop body is processed
          while ($inloop > 0 and $#{$LineBuf[$inloop]} < 0) {
             # increment the loop index, and repeat the loop body, if appropriate
-            $ii[$inloop] += $istep[$inloop][$count];
-            if ($ii[$inloop] <= $istop[$inloop][$count]) {
+            $activeloop = ( $istart[$inloop][$count] =~ /^\-?[0-9]+$/ &&
+                            $istop[$inloop][$count] =~ /^\-?[0-9]+$/ &&
+                            $istep[$inloop][$count] =~ /^\-?[0-9]+$/
+                          );
+            $ii[$inloop] += $istep[$inloop][$count] if $activeloop;
+            if ($activeloop && $ii[$inloop] <= $istop[$inloop][$count]) {
                # add the incremented index to the list of formated indices, so former indices are still availabe for substitution
                unshift @{$ff[$inloop]}, ( $frmt[$inloop][$count] ? sprintf($frmt[$inloop][$count], $ii[$inloop]) : $ii[$inloop] );
                @{$LineBuf[$inloop]} = @{$LoopBody[$inloop][$count]};
