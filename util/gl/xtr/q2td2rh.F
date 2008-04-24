@@ -78,6 +78,10 @@ C convert pressure level rh to q
          DO i=1,nlon*nlat
             q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/ps(i)
          enddo
+      else
+         DO i=1,nlon*nlat
+            q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/ps(i)
+         enddo
       endif
 c
 C  COMPUTATION OF DEW POINT TEMPERATURE with reference HIRLAM scheme
