@@ -35,7 +35,7 @@ PROGRAM gl
  ! Local
  !
 
- CHARACTER(LEN=150) ::  infile = 'domain',   &
+ CHARACTER(LEN=200) ::  infile = 'domain',   &
                         outfile= ' ',   &
                         arg    = ' '
 

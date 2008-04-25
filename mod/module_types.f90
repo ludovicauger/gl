@@ -118,7 +118,7 @@ MODULE types
     LOGICAL :: key_filled   = .FALSE.
     LOGICAL :: get_vlev     = .TRUE.
 
-    CHARACTER(LEN=120) :: file =' '
+    CHARACTER(LEN=200) :: file =' '
 
     TYPE(geometry)         :: geo
     TYPE(gribkey), POINTER :: key(:)

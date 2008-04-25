@@ -9,7 +9,8 @@
      x                    td2m_obs,t2m_obs,rh2m_obs,
      x                    u10m_obs,v10m_obs,
      x                    accprl_obs,accprc_obs,fis_obs,
-     x                    modgeo,obsgeo,iexclude)
+     x                    modgeo,obsgeo,iexclude,
+     x                    n_s,height_s,lmrgp,scan_radius)
 c
       use types, only : geometry
       use interpol
@@ -19,7 +20,8 @@ c
 c
 c     Input and output parameters
 c
-      integer nx,ny,nlev,kobs,iexclude
+      integer nx,ny,nlev,kobs,iexclude,n_s,
+     x        scan_radius
       real pmsl(nx,ny),
      x      fis(nx,ny),
      x      t2m(nx,ny),
@@ -31,8 +33,10 @@ c
      x   accprl(nx,ny),
      x   accprc(nx,ny),
      x      vis(nx,ny),
-     x   ntotal(nx,ny)
-      logical mask(nx,ny)
+     x   ntotal(nx,ny),
+     x   height_s(n_s)
+
+      logical mask(nx,ny),lmrgp
       integer maxobs,nobs
       logical inside_obs(maxobs)
       real llat(maxobs),llon(maxobs)
@@ -74,10 +78,20 @@ c     Horizontal interpolation to observation positions
       gp_lat = llat(1:nobs)
       gp_lon = llon(1:nobs)
 
-      order = 1
-
       CALL setup_interpol(modgeo,obsgeo)
-      CALL setup_weights(order,obsgeo,modgeo,mask)
+      CALL setup_weights(0,obsgeo,modgeo,mask)
+      CALL setup_weights(1,obsgeo,modgeo,mask)
+
+      IF ( lmrgp ) 
+     +CALL find_mrgp(modgeo,obsgeo,scan_radius,
+     +               fis,height_s)
+
+      ! Bilinear interpolation
+      IF ( lmrgp ) THEN
+         order = -1
+      ELSE
+         order = 1
+      ENDIF
 
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,pmsl,    
@@ -107,6 +121,17 @@ c     Horizontal interpolation to observation positions
      +     modgeo%nlon,modgeo%nlat,v10m,    
      +     nobs,1,v10m_obs(1:nobs))
 
+      ! 
+      ! Prepared for nearest gridpoint interpolation for the 
+      ! following variables, we still do bilinear
+      !
+
+      IF ( lmrgp ) THEN
+         order = -1
+      ELSE
+         order = 1
+      ENDIF
+
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,accprl,    
      +     nobs,1,accprl_obs(1:nobs))
@@ -128,7 +153,7 @@ c     Horizontal interpolation to observation positions
      +     nobs,1,fis_obs(1:nobs))
 
       inside_obs = .FALSE.
-      inside_obs(1:nobs)  = inside(:,1)
+      inside_obs(1:nobs) = inside_1(:,1)
       do kobs=1,nobs
          if( inside_obs(kobs) ) pmsl_obs(kobs) = exp(pmsl_obs(kobs))
       end do

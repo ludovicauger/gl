@@ -140,6 +140,7 @@ c
 c     Namelist
 c
 
+      LOGICAL            :: lmrgp   = .false.
       LOGICAL            :: lum     = .false.
       LOGICAL            :: laladin = .false.
       LOGICAL            :: lnamex  = .false.
@@ -151,6 +152,8 @@ c
       INTEGER            :: nlev_t
       INTEGER            :: um_fclen 
       INTEGER            :: model
+      INTEGER            :: scan_radius
+
       ! model choices
       !-1 = HIRLAM new version
       ! 0 = HIRLAM old version
@@ -162,7 +165,8 @@ c
       INTEGER            :: iexclude
 c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
-     c                model,iexclude,land_limit
+     c                model,iexclude,land_limit,lmrgp,
+     c                scan_radius
 
       lhave_rh=.false.
 c-------------------------------------------------------------------------------
@@ -602,7 +606,8 @@ c
      x              pmsl_s,ntotal_s,vis_s,q2m_s,td2m_s,
      x              t2m_s,rh2m_s,u10m_s,v10m_s,
      x              accprl_s,accprc_s,fi_s,
-     x              modgeo,syngeo,iexclude)
+     x              modgeo,syngeo,iexclude,
+     x              n_s,height_s(1:n_s),lmrgp,scan_radius)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprl,accprc)
 

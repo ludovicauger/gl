@@ -2,7 +2,7 @@
 
 This is the HARMONIE grib/fa/lfi utility gl
 
-Ulf Andrae, SMHI,  February 2008
+Ulf Andrae, SMHI,  April 2008
 
 ###### ###### ###### ###### ###### ###### ###### ###### ###### ######
 
@@ -167,7 +167,6 @@ Exmaple namelist:
  PPPKEY%ttt    = 100,100,103
  LWRITE_PPONLY = T,
  /
-EOF
 
 LWRITE_PPONLY = T means only postprocessed fields will be 
 written to the output file. The default value of LWRITE_PPONLY is F.
@@ -220,6 +219,52 @@ EOF
   A synop station list ( gl/scr/allsynop.list ) and a temp station list ( gl/scr/alltemp.list )
   is needed for specification of which stations to extract.
 
+#######################################################################
+# xtool
+#######################################################################
+
+ Xtool provides a utility to calculate differences between GRIB files and 
+ give output to a new GRIB file. It may e.g. be used to calculate accumulated
+ analysis increments or to do a simple average between two files.
+
+ xtool reuses many of the facilities in gl and the namelist convention
+ is the same
+
+ # Basic usage
+ xtool -f1 FILE1 -f2 FILE2 [ -op DIFF ] [ -o NEWFILE ] [ -n namelist_file ]
+
+ where namelist file could look like
+ &NAMINTERP
+ PPPKEY%ppp    = 006
+ PPPKEY%lll    = 000
+ PPPKEY%ttt    = 105,
+ /
+
+ FILE1 and FILE2 could be of different geometry. In such case the output
+ geometry is given by FILE1. It is possible to specify a different geometry 
+ using OUTGEO in the namelist in the same way as for gl.
+
+ Available options for -op "operator" are DIFF,SUM,AVE,STDV
+
+ # Example on how to get accumulated 48-24 forecast differences:
+
+ xtool -fcint 06 -op DIFF \
+ -p1 data/YYYY/MM/DD/HH/fcYYYYMMDD_HH+LLL \
+ -p2 data/YYYY/MM/DD/HH/fcYYYYMMDD_HH+LLL \
+ -sdtg1 2008040100 -edtg1 2008042900 -ll1 48 \
+ -sdtg2 2008040200 -edtg2 2008043000 -ll2 24
+
+ Note that the path should actually be given with YYYY MM DD HH LLL
+ and not the actual values.
+
+ This is a prototype and may be subject to change. Natural extensions would  
+ be to include reading of FA files and e.g. include SAL verification as an 
+ operator
+
+ xtool is not compiled by default, compile by "gmake xtool"
+
+ See the script scr/Run_xtool for another simple example
+ 
 #######################################################################
 # Other executables that may be compiled
 #######################################################################

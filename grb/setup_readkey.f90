@@ -41,11 +41,14 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
  !
 
  READKEY_TEST : IF ( tmpkey(1)%ppp  == -1 .AND.    &
+                     tmpkey(1)%ttt  == -1 .AND.    &
                      tmpkey(1)%name == '#'      ) THEN
 
     !
     ! readkey is not defined by user. Extract all data in file
     !
+
+    IF (printlev > 1 ) WRITE(6,*)'Copy all fields from input file'
 
     j = 0
     DO i=1,glist%nkey
@@ -65,6 +68,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
     !
     ! readkey is defined by user. Extract requested data
     !
+
+    IF (printlev > 1 ) WRITE(6,*)'Copy selected fields from input file'
 
     nreadkey = 0
     MAXKEY_LOOP : DO i=1,maxkey
@@ -86,7 +91,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
           IF (tmpkey(i)%pos == -1 ) THEN
              CALL print_gribkey('Not found in file',tmpkey(i))
           ELSE
-             CALL print_gribkey('Found',tmpkey(i))
+             IF (printlev > 0 ) CALL print_gribkey('Found name',tmpkey(i))
              nreadkey = nreadkey + 1 
              readkey(nreadkey) = tmpkey(i)
           ENDIF
@@ -112,11 +117,27 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
              IF (tmpkey(i)%pos == -1 ) THEN
                 CALL print_gribkey('Not found in file',tmpkey(i))
              ELSE
-                CALL print_gribkey('Found',tmpkey(i))
+                IF (printlev > 0 ) CALL print_gribkey('Found parameter',tmpkey(i))
                 nreadkey = nreadkey + 1 
                 readkey(nreadkey) = tmpkey(i)
              ENDIF
 
+          ENDDO
+
+       ELSEIF (tmpkey(i)%ttt > 0 ) THEN
+
+          !
+          ! Search by GRIB level types
+          ! This allows us to easily copy parts of a gribfile
+          !
+
+          DO j=1,glist%nkey
+             IF ( glist%key(j)%ttt == tmpkey(i)%ttt ) THEN
+                nreadkey = nreadkey + 1 
+                readkey(nreadkey) = glist%key(j)
+                readkey(nreadkey)%lwrite = tmpkey(i)%lwrite
+                IF (printlev > 0 ) CALL print_gribkey('Found levtype',readkey(nreadkey))
+             ENDIF
           ENDDO
 
        ENDIF
@@ -166,7 +187,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
           readkey(nreadkey+j)%ttt    = pppkey(i)%ttt
           readkey(nreadkey+j)%pos    = -1
           readkey(nreadkey+j)%name   = '#'
-          readkey(nreadkey+j)%lwrite = .TRUE.
+          readkey(nreadkey+j)%lwrite = pppkey(i)%lwrite
 
        ENDDO
 

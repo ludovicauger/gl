@@ -28,6 +28,7 @@ obsextr     : $(ROOTDIR)/$(ARCH)/bin/obsextr
 promelange  : $(ROOTDIR)/$(ARCH)/bin/promelange
 acadfa      : $(ROOTDIR)/$(ARCH)/bin/acadfa
 filediff    : $(ROOTDIR)/$(ARCH)/bin/filediff
+xtool       : $(ROOTDIR)/$(ARCH)/bin/xtool     
 dumpfld     : $(ROOTDIR)/$(ARCH)/bin/dumpfld
 get_max_ext : $(ROOTDIR)/$(ARCH)/bin/get_max_ext
 htbextr     : $(ROOTDIR)/$(ARCH)/bin/htbextr
@@ -75,6 +76,9 @@ ifeq ($(ALADINFLAG),-DALADIN)
 $(ROOTDIR)/$(ARCH)/bin/acadfa: $(ARCH) $(GLLIBS_ACADFA) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/acadfa.o $(LIBSACAD) $(FALIB) $(LIBSACAD) $(MPILIB) $(EMOSLIB) $(LDFLAGS) -o $@
 endif
+
+$(ROOTDIR)/$(ARCH)/bin/xtool: $(ARCH) $(GLLIBS)
+	$(LD) $(ROOTDIR)/$(ARCH)/prg/xtool.o $(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(MPILIB) $(EMOSLIB) $(LDFLAGS) -o $@
 
 $(ROOTDIR)/$(ARCH)/bin/filediff: $(ARCH) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/filediff.o $(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(MPILIB) $(EMOSLIB) $(LDFLAGS) -o $@

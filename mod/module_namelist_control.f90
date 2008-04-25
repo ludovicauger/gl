@@ -56,6 +56,7 @@ MODULE namelist_control
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
+ CHARACTER(LEN=10) :: operator = 'DIFF'                   ! Operation to perform in difference file
 
  TYPE (geometry) :: outgeo ; SAVE outgeo  ! Output geometry
 
@@ -85,7 +86,8 @@ MODULE namelist_control
            lfiyy,lfimm,lfidd,lfill,                &
            lffmin,ffmin,                           &
            polster_projlat,                        &
-           vint_z_order
+           vint_z_order,                           &
+           operator
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -150,6 +152,7 @@ MODULE namelist_control
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
   output_format = 'GRIB'
+  operator      = 'DIFF'
 
   RETURN
 
