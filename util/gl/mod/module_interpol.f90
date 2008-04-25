@@ -7,10 +7,17 @@ MODULE interpol
  ! setup_interpol : projects output gridpoints on
  !                  input grid
  ! setup_weights  : Calculate weights according to 
- !                  order of interpolation (0,1)
+ !                  order of interpolation (-1,0,1)
+ !                  -1 means mrgp method
  ! interpolate    : Interpolation
+ ! 
+ ! find_mrgp      : Find most representative gridpoint 
+ !                  according to some norm
  !
- ! Ulf Andrae, 2005, SMHI
+ ! Nearest gridpoint and bilinear interpolation can be setup
+ ! separately at the same time.
+ !
+ ! Ulf Andrae, 2005-2008, SMHI
  !
 
  USE types
@@ -20,7 +27,7 @@ MODULE interpol
  SAVE
 
  ! Nearest gridpoint index
- INTEGER, ALLOCATABLE :: ii(:,:),jj(:,:)
+ INTEGER, ALLOCATABLE :: ii_0(:,:),jj_0(:,:)
 
  ! Output grid lat lon
  REAL,    ALLOCATABLE :: lat(:,:),lon(:,:)
@@ -28,8 +35,12 @@ MODULE interpol
  ! Index in the input geometry
  REAL,    ALLOCATABLE :: lat_ind(:,:),lon_ind(:,:)
 
- ! Bi linear weights
+ ! Bi linear index/weights
  REAL,    ALLOCATABLE :: w00(:,:),w01(:,:),w10(:,:),w11(:,:)
+ INTEGER, ALLOCATABLE :: ii_1(:,:),jj_1(:,:)
+
+ ! Most representative grid point arrays
+ INTEGER, ALLOCATABLE :: mrgp_ii(:,:),mrgp_jj(:,:)
 
  ! Gridpoint values
  REAL,    ALLOCATABLE :: gp_lat(:),gp_lon(:)
@@ -38,13 +49,18 @@ MODULE interpol
  INTEGER :: iex = 0
 
  ! Inside domain flag
- LOGICAL, ALLOCATABLE ::  inside(:,:)
+ LOGICAL,              POINTER ::  inside(:,:)
+ LOGICAL, ALLOCATABLE,  TARGET ::  inside_0(:,:),inside_1(:,:)
 
  ! Logical flags
- LOGICAL :: done_setup    = .FALSE.,       &
-            done_weights  = .FALSE.,       &
-            is_a_field    = .TRUE. ,       &
-            demand_inside = .TRUE.
+ LOGICAL :: done_setup         = .FALSE.,       &
+            done_weights(-1:1) = .FALSE.,       &
+            is_a_field         = .TRUE. ,       &
+            demand_inside      = .TRUE.
+
+ ! Missing data indicator
+
+ REAL, PARAMETER :: missing_data = -9999.
 
  ! Debug
 
@@ -66,19 +82,27 @@ MODULE interpol
 
   IMPLICIT NONE
 
-  IF (ALLOCATED(ii)     ) DEALLOCATE(ii)
-  IF (ALLOCATED(jj)     ) DEALLOCATE(jj)
-  IF (ALLOCATED(w00)    ) DEALLOCATE(w00)
-  IF (ALLOCATED(w01)    ) DEALLOCATE(w01)
-  IF (ALLOCATED(w10)    ) DEALLOCATE(w10)
-  IF (ALLOCATED(w11)    ) DEALLOCATE(w11)
-  IF (ALLOCATED(gp_lat) ) DEALLOCATE(gp_lat)
-  IF (ALLOCATED(gp_lon) ) DEALLOCATE(gp_lon)
-  IF (ALLOCATED(lon)    ) DEALLOCATE(lon)
-  IF (ALLOCATED(lat)    ) DEALLOCATE(lat)
-  IF (ALLOCATED(inside) ) DEALLOCATE(inside)
-  IF (ALLOCATED(lat_ind)) DEALLOCATE(lat_ind)
-  IF (ALLOCATED(lon_ind)) DEALLOCATE(lon_ind)
+  IF (ALLOCATED(ii_0)     ) DEALLOCATE(ii_0)
+  IF (ALLOCATED(jj_0)     ) DEALLOCATE(jj_0)
+  IF (ALLOCATED(ii_1)     ) DEALLOCATE(ii_1)
+  IF (ALLOCATED(jj_1)     ) DEALLOCATE(jj_1)
+  IF (ALLOCATED(w00)      ) DEALLOCATE(w00)
+  IF (ALLOCATED(w01)      ) DEALLOCATE(w01)
+  IF (ALLOCATED(w10)      ) DEALLOCATE(w10)
+  IF (ALLOCATED(w11)      ) DEALLOCATE(w11)
+  IF (ALLOCATED(gp_lat)   ) DEALLOCATE(gp_lat)
+  IF (ALLOCATED(gp_lon)   ) DEALLOCATE(gp_lon)
+  IF (ALLOCATED(lon)      ) DEALLOCATE(lon)
+  IF (ALLOCATED(lat)      ) DEALLOCATE(lat)
+  IF (ALLOCATED(inside_0) ) DEALLOCATE(inside_0)
+  IF (ALLOCATED(inside_1) ) DEALLOCATE(inside_1)
+  IF (ALLOCATED(lat_ind)  ) DEALLOCATE(lat_ind)
+  IF (ALLOCATED(lon_ind)  ) DEALLOCATE(lon_ind)
+  IF (ALLOCATED(mrgp_ii)  ) DEALLOCATE(mrgp_ii)
+  IF (ALLOCATED(mrgp_jj)  ) DEALLOCATE(mrgp_jj)
+
+  IF (ASSOCIATED(inside)  )    NULLIFY(inside)
+  IF (ASSOCIATED(inside)  ) DEALLOCATE(inside)
 
   done_setup    = .FALSE.
   done_weights  = .FALSE.
@@ -119,7 +143,6 @@ MODULE interpol
  ALLOCATE(lat(outgeo%nlon,outgeo%nlat),lon(outgeo%nlon,outgeo%nlat))
 
  IF (is_a_field) THEN
-
 
  ! ------------------------------------
  ! Transform output geometry to lat,lon
@@ -293,7 +316,6 @@ MODULE interpol
                 outgeo%nlon,outgeo%nlat,  &
                 ingeo%polon,ingeo%polat,1)
 
-
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
           lat_ind(i,j) = ( rat(i,j) - ingeo%south ) / ingeo%dlat + 1.
@@ -312,13 +334,10 @@ MODULE interpol
 
  IF (int_print > 1 ) THEN
 
-    WRITE(6,*)'Your points'
+    !WRITE(6,*)'Your points'
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-          WRITE(6,*)i,j,NINT(lat_ind(i,j)),NINT(lon_ind(i,j)),   &
-                    lat(i,j),lon(i,j),lat_ind(i,j),lon_ind(i,j), &
-                    lat_ind(i,j) - FLOAT(INT(lat_ind(i,j))),     &
-                    lon_ind(i,j) - FLOAT(INT(lon_ind(i,j)))
+          WRITE(6,*)'#',lat(i,j),lon(i,j),lat_ind(i,j),lon_ind(i,j)
        ENDDO
     ENDDO
 
@@ -365,6 +384,8 @@ MODULE interpol
     WRITE(6,*)'Call setup_interpol before setup_weights'
     CALL abort
  ENDIF
+ 
+ IF (.NOT. ASSOCIATED(inside)) ALLOCATE(inside(outgeo%nlon,outgeo%nlat))
 
  ! Check that we are inside the grid
  SELECT CASE(order)
@@ -375,13 +396,12 @@ MODULE interpol
     lon_ind_max = ingeo%nlon     - iex
  END SELECT
 
- ALLOCATE( inside(outgeo%nlon,outgeo%nlat))
-
- inside = .FALSE.
-
  SELECT CASE(order)
 
  CASE(0)
+
+ IF (.NOT.ALLOCATED(inside_0)) ALLOCATE(inside_0(outgeo%nlon,outgeo%nlat))
+ inside => inside_0
          
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
@@ -395,7 +415,11 @@ MODULE interpol
     ENDDO
  ENDDO
 
+
  CASE(1)
+
+ IF (.NOT.ALLOCATED(inside_1)) ALLOCATE(inside_1(outgeo%nlon,outgeo%nlat))
+ inside => inside_1
          
  DO j=1,outgeo%nlat
     DO i=1,outgeo%nlon
@@ -405,7 +429,6 @@ MODULE interpol
                       lon_ind(i,j) <  lon_ind_max       )
     ENDDO
  ENDDO
-
 
  END SELECT
 
@@ -447,16 +470,16 @@ MODULE interpol
     ! Nearest gridpoint
     !
 
-    ALLOCATE(ii(outgeo%nlon,outgeo%nlat))
-    ALLOCATE(jj(outgeo%nlon,outgeo%nlat))
+    IF (.NOT.ALLOCATED(ii_0)) ALLOCATE(ii_0(outgeo%nlon,outgeo%nlat))
+    IF (.NOT.ALLOCATED(jj_0)) ALLOCATE(jj_0(outgeo%nlon,outgeo%nlat))
 
-    ii = 0
-    jj = 0
+    ii_0 = 0
+    jj_0 = 0
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
-         ii(i,j) = NINT(lon_ind(i,j))
-         jj(i,j) = NINT(lat_ind(i,j))
+         ii_0(i,j) = NINT(lon_ind(i,j))
+         jj_0(i,j) = NINT(lat_ind(i,j))
        ENDDO
     ENDDO
 
@@ -466,25 +489,25 @@ MODULE interpol
     ! Bi linear
     !
 
-    ALLOCATE( ii(outgeo%nlon,outgeo%nlat))
-    ALLOCATE( jj(outgeo%nlon,outgeo%nlat))
-    ALLOCATE(w00(outgeo%nlon,outgeo%nlat))
-    ALLOCATE(w01(outgeo%nlon,outgeo%nlat))
-    ALLOCATE(w10(outgeo%nlon,outgeo%nlat))
-    ALLOCATE(w11(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED(ii_1)) ALLOCATE(ii_1(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED(jj_1)) ALLOCATE(jj_1(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED( w00)) ALLOCATE( w00(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED( w01)) ALLOCATE( w01(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED( w10)) ALLOCATE( w10(outgeo%nlon,outgeo%nlat))
+    IF (.NOT. ALLOCATED( w11)) ALLOCATE( w11(outgeo%nlon,outgeo%nlat))
 
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
 
          IF ( .NOT. inside(i,j) ) CYCLE
 
-         k        = INT(lon_ind(i,j))
-         l        = INT(lat_ind(i,j))
-         ii(i,j)  = INT(lon_ind(i,j))
-         jj(i,j)  = INT(lat_ind(i,j))
+         k         = INT(lon_ind(i,j))
+         l         = INT(lat_ind(i,j))
+         ii_1(i,j) = INT(lon_ind(i,j))
+         jj_1(i,j) = INT(lat_ind(i,j))
 
-         wx  = lon_ind(i,j) - FLOAT(ii(i,j))
-         wy  = lat_ind(i,j) - FLOAT(jj(i,j))
+         wx = lon_ind(i,j) - FLOAT(ii_1(i,j))
+         wy = lat_ind(i,j) - FLOAT(jj_1(i,j))
 
          IF ( int_print > 1 ) WRITE(6,*)'wx,wy',wx,wy
 
@@ -554,9 +577,6 @@ MODULE interpol
 
          ENDIF
 
-         
-
-         
        ENDDO
     ENDDO
 
@@ -567,9 +587,9 @@ MODULE interpol
  
  END SELECT 
 
- WRITE(6,*)'Prepared interpolation order ', order
+ IF (int_print > 0 ) WRITE(6,*)'Prepared interpolation order ', order
 
- done_weights = .TRUE.
+ done_weights(order) = .TRUE.
 
  RETURN
 
@@ -606,15 +626,33 @@ MODULE interpol
 
  !-------------------------------------------------------------
 
- IF (.NOT. done_setup .OR. .NOT. done_weights) THEN
+ IF (.NOT. done_setup .OR. .NOT. done_weights(order)) THEN
     WRITE(6,*)'Call setup_interpol before setup_weights'
-    WRITE(6,*)'Call setup_weights  before interpol     '
+    IF ( order == -1 ) THEN
+       WRITE(6,*)'Call find_mrgp before interpol'
+    ELSE
+       WRITE(6,*)'Call setup_weights before interpol'
+    ENDIF
     CALL abort
  ENDIF
 
- ofld = -999.0
+ ofld = missing_data
  
  SELECT CASE(order)
+
+ CASE(-1)
+
+    ! 
+    ! Most representative grid point
+    ! 
+
+    inside => inside_0
+
+    DO j=1,olat
+       DO i=1,olon
+          IF (inside(i,j)) ofld(i,j) = ifld(mrgp_ii(i,j),mrgp_jj(i,j)) 
+       ENDDO
+    ENDDO
 
  CASE(0)
 
@@ -622,9 +660,11 @@ MODULE interpol
     ! Nearest gridpoint
     !
 
+    inside => inside_0
+
     DO j=1,olat
        DO i=1,olon
-          IF (inside(i,j)) ofld(i,j) = ifld(ii(i,j),jj(i,j)) 
+          IF (inside(i,j)) ofld(i,j) = ifld(ii_0(i,j),jj_0(i,j)) 
        ENDDO
     ENDDO
 
@@ -633,13 +673,16 @@ MODULE interpol
     !
     ! Bi linear
     !
+
+    inside => inside_1
+
     DO j=1,olat
        DO i=1,olon
 
           IF (.NOT. inside(i,j)) CYCLE
 
-          k = ii(i,j)
-          l = jj(i,j)
+          k = ii_1(i,j)
+          l = jj_1(i,j)
 
           ofld(i,j) = w00(i,j)*ifld(k  ,l  ) +       &
                       w01(i,j)*ifld(k  ,l+1) +       &
@@ -667,7 +710,7 @@ MODULE interpol
  !
 
  SUBROUTINE resample(ingeo,outgeo,         &
-                    infld,outfld,mask)
+                     infld,outfld,mask)
 
  !
  ! Resample an input field to an arbitrary resolution
@@ -705,6 +748,8 @@ MODULE interpol
   insize =  ingeo%dlat
  outsize = outgeo%dlat
 
+ inside => inside_0
+
  IF (  insize < 5. )  insize =  insize * 110000
  IF ( outsize < 5. ) outsize = outsize * 110000
 
@@ -712,7 +757,7 @@ MODULE interpol
 
     !
     ! Input grid is coarser than output grid
-    ! I.e. we are making an interpolation
+    ! i.e. we are making an interpolation
     !
 
     itmp = 0
@@ -721,8 +766,8 @@ MODULE interpol
     DO j=1,outgeo%nlat
        DO i=1,outgeo%nlon
 
-          l=ii(i,j)
-          m=jj(i,j)
+          l=ii_0(i,j)
+          m=jj_0(i,j)
 
           IF (.NOT. inside(i,j)) CYCLE
           IF (.NOT.   mask(l,m)) CYCLE
@@ -749,7 +794,7 @@ MODULE interpol
 
     !
     ! Output grid is coarser than input grid
-    ! I.e. we are making an average
+    ! i.e. we are making an average
     !
 
     itmp = 0
@@ -758,8 +803,8 @@ MODULE interpol
     DO j=1,ingeo%nlat
        DO i=1,ingeo%nlon
 
-          l=ii(i,j)
-          m=jj(i,j)
+          l=ii_0(i,j)
+          m=jj_0(i,j)
 
           IF (.NOT. ( inside(i,j) .AND. mask(i,j))) CYCLE
           
@@ -788,6 +833,84 @@ MODULE interpol
  RETURN
 
  END SUBROUTINE resample
+
+ !
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !---------------------------------------------------
+ !
+
+ SUBROUTINE find_mrgp(ingeo,outgeo,scan_radius,     &
+                      mod_hgt,obs_hgt)
+
+  !
+  ! Method to find the 'most representative gridpoint'
+  ! Nearest gridpoint is assumed to be found in setup_interpol
+  ! and setup_weights
+  !
+  ! Available norms :
+  !
+  ! 1. Minimum vertical difference
+  ! 
+  ! Ulf Andrae, 2008, SMHI
+  !
+
+  IMPLICIT NONE
+
+  ! Input
+
+  TYPE(geometry), INTENT(IN) :: ingeo,outgeo
+
+  INTEGER,        INTENT(IN) :: scan_radius
+  
+  REAL,           INTENT(IN) :: mod_hgt( ingeo%nlon, ingeo%nlat),  &
+                                obs_hgt(outgeo%nlon,outgeo%nlat)
+
+  ! Local
+
+  INTEGER :: i,j,k,l,minpos(2),     &
+             istart,istop,          &
+             jstart,jstop
+
+  !------------------------------------------------------------------
+
+  IF (.NOT. ALLOCATED(mrgp_ii)) ALLOCATE(mrgp_ii(outgeo%nlon,outgeo%nlat))
+  IF (.NOT. ALLOCATED(mrgp_jj)) ALLOCATE(mrgp_jj(outgeo%nlon,outgeo%nlat))
+
+  mrgp_ii = -1
+  mrgp_jj = -1
+
+  !
+  ! For each observation point, search for the minimum vertical
+  ! difference in the neighbourhood
+  !
+
+  DO j=1,outgeo%nlat
+  DO i=1,outgeo%nlon
+
+      IF (.NOT. inside(i,j)) CYCLE
+
+      k = NINT(lon_ind(i,j))
+      l = NINT(lat_ind(i,j))
+
+      istart = MAX(1         ,ii_0(k,l)-scan_radius)
+      istop  = MIN(ingeo%nlon,ii_0(k,l)+scan_radius)
+      jstart = MAX(1         ,jj_0(k,l)-scan_radius)
+      jstop  = MIN(ingeo%nlat,jj_0(k,l)+scan_radius)
+
+      minpos = MINLOC(mod_hgt(istart:istop,jstart:jstop)-obs_hgt(i,j))
+
+      mrgp_ii(i,j) = minpos(1)
+      mrgp_jj(i,j) = minpos(2)
+
+  ENDDO 
+  ENDDO 
+
+  done_weights(-1) = .TRUE.
+
+  RETURN
+
+ END SUBROUTINE find_mrgp
 
  !
  !---------------------------------------------------

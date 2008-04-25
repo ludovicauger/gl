@@ -3,12 +3,12 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! This subroutine can:
  !
- ! Interpolate from projection (0,3,5,10) to (0,3,5,10)
+ ! Interpolate  from projection (0,3,5,10) to (0,3,5,10)
  ! Rotate winds from projection (0,3,5,10) to (0,3,5,10)
  ! Project on spectral space
  ! Output as GRIB, FA, lfi or single ascii grindpoint file
  !
- ! Ulf Andrae, 2004-2007, SMHI
+ ! Ulf Andrae, 2004-2008, SMHI
  !
 
  ! Modules
@@ -54,7 +54,7 @@ SUBROUTINE any2any(infile,outfile)
 
  REAL    :: insize,outsize
 
- REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:),                &
+ REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
                          allfld(:,:,:),tmpfld(:,:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
@@ -204,7 +204,6 @@ SUBROUTINE any2any(infile,outfile)
  ALLOCATE( infld( ingeo%nlon, ingeo%nlat))
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
 
-
  !
  ! Loop over all fields in the infile 
  ! and interpolate or copy them
@@ -298,7 +297,6 @@ SUBROUTINE any2any(infile,outfile)
 
  IF (linterp_field) CALL clear_interpol
 
-
  !
  ! Close GRIB/FA/lfi files
  !
@@ -309,7 +307,6 @@ SUBROUTINE any2any(infile,outfile)
   CASE('FA','LFI')
     CALL lfifer(iret,lunit,' ')
 #endif
-  CASE DEFAULT
  END SELECT
 
 #ifdef ALADIN
@@ -332,6 +329,7 @@ SUBROUTINE any2any(infile,outfile)
     !
     ! Special care if we are dealing with geopoint output
     !
+
     IF (.NOT. linterp_field) THEN
        rotate_a_field = .FALSE.
        ALLOCATE(rp_lat(outgeo%nlon),rp_lon(outgeo%nlon))
@@ -418,14 +416,14 @@ SUBROUTINE any2any(infile,outfile)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,inkey%pos) 
         ENDIF
-	
-	inkey%ppp = 063
+
+        inkey%ppp = 063
         inkey%lll = 000
         inkey%ttt = 105
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF	
+        ENDIF
 
         inkey%ppp = 079
         inkey%lll = 000
@@ -433,7 +431,7 @@ SUBROUTINE any2any(infile,outfile)
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF	
+        ENDIF
 
         inkey%ppp = 078
         inkey%lll = 000
@@ -441,7 +439,7 @@ SUBROUTINE any2any(infile,outfile)
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF	
+        ENDIF
 
         inkey%ppp = 201
         inkey%lll = 000
@@ -449,7 +447,7 @@ SUBROUTINE any2any(infile,outfile)
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF	
+        ENDIF
 
         inkey%ppp = 204
         inkey%lll = 000
@@ -457,7 +455,7 @@ SUBROUTINE any2any(infile,outfile)
         CALL soft_check_key(inkey,readkey,nreadkey)
         IF ( inkey%pos /= -1 ) THEN
            allfld(:,:,ikey) = allfld(:,:,ikey) + allfld(:,:,inkey%pos)
-        ENDIF	
+        ENDIF
    
      CASE(131:134)
 
@@ -485,7 +483,10 @@ SUBROUTINE any2any(infile,outfile)
      END SELECT
 
       !
-      ! Interpolate to pressure levels
+      ! Interpolate to pressure or z levels
+      ! We loop over all variables inside
+      ! the routine so this has to be called 
+      ! only once
       !
 
       IF (  do_plev                .AND.     &
@@ -511,7 +512,7 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 
  !        
- ! Output to GRIB,FA or gridpoint file
+ ! Output to GRIB,FA,SCUM,ASCII or gridpoint file
  !
 
 #ifdef ALADIN
