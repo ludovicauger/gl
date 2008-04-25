@@ -72,16 +72,21 @@ C convert pressure level rh to q
          write(6,*) 'derive Q from RH'
          DO i=1,nlon*nlat
          DO j=1,nlev
-            q(i,j) = 0.622*rh(i,j)*esat(t(i,j))/press(j)/100.
+            q(i,j) = 0.622*rh(i,j)*esat(t(i,j))/
+     $           (press(j)/100. - 0.378*rh(i,j)*esat(t(i,j)))
          end do
          end do
          DO i=1,nlon*nlat
-            q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/ps(i)
+            q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/
+     $           (ps(i) -0.378*rh2m(i)*esat(t2m(i)))
          enddo
       else
-         DO i=1,nlon*nlat
-            q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/ps(i)
-         enddo
+         if ( q2m(i) < 0.0 .and. t2m(i) > 0.0 ) then
+            DO i=1,nlon*nlat
+               q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/  
+     $              (ps(i) -  0.378*rh2m(i)*esat(t2m(i)))
+            enddo
+         end if
       endif
 c
 C  COMPUTATION OF DEW POINT TEMPERATURE with reference HIRLAM scheme
@@ -132,7 +137,11 @@ c
          if( t(i,j).gt.0..and.td(i,j).gt.0.) then
             rh(i,j) = esat_water(td(i,j))/
      x                        esat_water(t(i,j))
-            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
+ccc            q(i,j) = 0.622 * esat_water(td(i,j))/TDPRE
+            q(i,j) = 0.622 * esat_water(td(i,j))/
+     $           (TDPRE - 0.378*esat_water(td(i,j)))
+
+
          end if
       end do
       end do
@@ -141,7 +150,10 @@ c
          if(t2m(i).gt.0..and.td2m(i).gt.0.) then
             rh2m(i) = esat_water(td2m(i))/
      x                      esat_water(t2m(i))
-            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
+cccc            q2m(i) = 0.622 * esat_water(td2m(i))/ps(i)
+            q2m(i) = 0.622 * esat_water(td2m(i))/
+     $           (ps(i) - 0.378*esat_water(td2m(i)))
+
          else
             write(6,*)'t2m(i)=',t2m(i),' td2m(i)=',td2m(i)
             write(6,*)'q2m(i)=',q2m(i),' rh2m(i)=',rh2m(i)
