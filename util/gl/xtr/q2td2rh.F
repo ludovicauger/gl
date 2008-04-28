@@ -81,7 +81,7 @@ C convert pressure level rh to q
      $           (ps(i) -0.378*rh2m(i)*esat(t2m(i)))
          enddo
       else
-         if ( q2m(i) < 0.0 .and. t2m(i) > 0.0 ) then
+         if ( q2m(1)< 0..and. t2m(1)> 0..and. rh2m(1)> -1. ) then
             DO i=1,nlon*nlat
                q2m(i) = 0.622*rh2m(i)*esat(t2m(i))/  
      $              (ps(i) -  0.378*rh2m(i)*esat(t2m(i)))
