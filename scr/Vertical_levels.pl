@@ -15,6 +15,18 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
   'BOUNDARIES' => {
    },
 
+  'SURFEX_DUMMY' => {
+
+   # 
+   # This is used only when creating initital file 
+   # for SURFEX
+   # 
+
+    'NLEV'=> '2',
+    'AHALF'=>'20.0,0.0,0.0',
+    'BHALF'=>'0.0,0.9,1.0',
+   },
+
   'ECMWF_60' => {
     'NLEV'=> '60',
     'AHALF'=>'20.000000,
