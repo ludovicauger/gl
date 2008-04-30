@@ -787,7 +787,7 @@ MODULE interpol
     WHERE(itmp > 0 )
        outfld(:,:) = rtmp/FLOAT(itmp)
     ELSEWHERE
-       outfld(:,:) = .0
+       outfld(:,:) = missing_data
     ENDWHERE
 
  ELSE
@@ -823,7 +823,7 @@ MODULE interpol
     WHERE(itmp > 0 )
        outfld(:,:) = rtmp/FLOAT(itmp)
     ELSEWHERE
-       outfld(:,:) = 0.
+       outfld(:,:) = missing_data
     ENDWHERE
 
  ENDIF

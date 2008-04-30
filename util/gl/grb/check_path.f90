@@ -48,7 +48,7 @@ SUBROUTINE check_path(dtg,ll,path,fname)
    WRITE(fname(ind:ind+2),'(I3.3)') ll
  ENDDO
 
- WRITE(6,*)'Your filename is',TRIM(fname)
+ WRITE(6,*)'Your filename is:',TRIM(fname)
  
  RETURN
 

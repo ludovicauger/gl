@@ -33,7 +33,8 @@ MODULE namelist_control
  REAL    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),    &
             gplat(maxp),gplon(maxp),    &
-            polster_projlat
+            polster_projlat,            &
+            thresmod,thresobs
 
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
@@ -65,6 +66,8 @@ MODULE namelist_control
  TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
  TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
 
+ TYPE (gribkey)  :: outkey
+
 
  namelist /naminterp/outgeo,order,                 &
            printlev,                               &
@@ -87,7 +90,9 @@ MODULE namelist_control
            lffmin,ffmin,                           &
            polster_projlat,                        &
            vint_z_order,                           &
-           operator
+           operator,                               &
+           thresmod,thresobs,                      &
+           outkey
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -124,6 +129,9 @@ MODULE namelist_control
   ffmin        = 0
 
   polster_projlat = 60.
+  
+  thresmod = 5.
+  thresobs = 5.
 
   vint_z_order    = 1
 
@@ -132,6 +140,7 @@ MODULE namelist_control
   ahalf = 0.
   bhalf = 0.
 
+   outkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
   readkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
    pppkey = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
    atmkey = shortkey(-1,-1,0,'#')
