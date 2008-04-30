@@ -21,6 +21,7 @@ PROGRAM xtool
 
  ! Parameters
  INTEGER, PARAMETER :: nunit = 9   ! Namelist unit
+ INTEGER, PARAMETER :: mid   = 3   ! Maximum number of different fields
 
  ! External
  INTEGER :: iargc
@@ -28,18 +29,18 @@ PROGRAM xtool
  ! Local
  INTEGER :: numarg,i,j,id,     &
             nreadkey,npppkey,  &
-            iret,icheck(2),    &
-            sdtg(2),           &
-            edtg(2),           &
-            cdtg(2),           &
-            fcint,ll(2),       &
+            iret,              &
+            sdtg(mid),         &
+            edtg(mid),         &
+            cdtg(mid),         &
+            fcint,ll(mid),     &
             tdate,ttime,       &
             ndate,ntime,       &
-            nacc
+            nacc,nmiss,nid
 
- REAL    :: insize,outsize
+ REAL    :: insize,outsize,bias,rms
 
- TYPE(gribhead) :: fhead(2)
+ TYPE(gribhead) :: fhead(mid)
  TYPE(gribkey)  :: key
 
  REAL, ALLOCATABLE ::     tmp(:,:),       &
@@ -49,13 +50,19 @@ PROGRAM xtool
                        accfld(:,:,:),     &
                       accfld2(:,:,:)
 
- CHARACTER(LEN=150) :: arg,outfile='test.grb',  &
-                       path(2)
+ CHARACTER(LEN=2) :: cmonth,cday,caccu
+ CHARACTER(LEN=4) :: cyear
+ CHARACTER(LEN=8) :: framework(mid)='ALD',&
+                     iform(mid)
+ CHARACTER(LEN=150) :: arg,               &
+                       outfile='test.grb',&
+                       path(mid)
  
- LOGICAL :: do_interpol(2) = .FALSE.,    &
-            print_first,same_geo
+ LOGICAL :: do_interpol(mid) = .FALSE.,    &
+            print_first,same_geo,          & 
+            found_file,ldum
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
 
  !------------------------------------------------------------
 
@@ -65,25 +72,31 @@ PROGRAM xtool
 
  CALL init_naminterp
 
- icheck = 0
  print_first = .TRUE.
  sdtg  = -1 
  edtg  = -1 
  fcint = 06
  ll(1) = 06
  ll(2) = 00
+ ll(3) = -1
  path        = '#'
  fhead% file = '#'
+ iform       = 'GRIB'
 
  lgribprint = .FALSE.
  lgribinfo  = .FALSE.
  lmakemean  = .FALSE.
+
+ nacc   = 0
+ nmiss  = 0
 
  !
  ! Get number of arguments
  !
 
  numarg = iargc()
+
+ IF ( numarg == 0 ) CALL xtool_help
  
  !
  ! Loop over all arguments
@@ -95,6 +108,10 @@ PROGRAM xtool
     CALL getarg(i,arg)
 
     SELECT CASE(arg)
+
+    CASE('-h','--help','-help')
+      CALL xtool_help
+      STOP
 
     CASE('-sdtg')
        i = i+1
@@ -109,6 +126,10 @@ PROGRAM xtool
        i = i+1
        CALL getarg(i,arg)
        READ(arg(1:10),'(I10)')sdtg(2)
+    CASE('-sdtg3')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:10),'(I10)')sdtg(3)
 
     CASE('-edtg')
        i = i+1
@@ -123,6 +144,10 @@ PROGRAM xtool
        i = i+1
        CALL getarg(i,arg)
        READ(arg(1:10),'(I10)')edtg(2)
+    CASE('-edtg3')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:10),'(I10)')edtg(3)
 
     CASE('-ll')
        i = i+1
@@ -137,6 +162,10 @@ PROGRAM xtool
        i = i+1
        CALL getarg(i,arg)
        READ(arg(1:3),'(I3)')ll(2)
+    CASE('-ll3')
+       i = i+1
+       CALL getarg(i,arg)
+       READ(arg(1:3),'(I3)')ll(3)
 
     CASE('-fcint')
        i = i+1
@@ -149,19 +178,37 @@ PROGRAM xtool
     CASE('-p2')
        i = i+1
        CALL getarg(i,path(2))
+    CASE('-p3')
+       i = i+1
+       CALL getarg(i,path(3))
+
+    CASE('-i1')
+       i = i+1
+       CALL getarg(i,iform(1))
+    CASE('-i2')
+       i = i+1
+       CALL getarg(i,iform(2))
+    CASE('-i3')
+       i = i+1
+       CALL getarg(i,iform(3))
 
     CASE('-f1')
        i = i+1
        CALL getarg(i,fhead(1)%file)
-       icheck(1) = 1
     CASE('-f2')
        i = i+1
        CALL getarg(i,fhead(2)%file)
-       icheck(2) = 1
+    CASE('-f3')
+       i = i+1
+       CALL getarg(i,fhead(3)%file)
 
     CASE('-op')
        i = i+1
        CALL getarg(i,operator)
+
+    CASE('-of')
+       i = i+1
+       CALL getarg(i,output_format)
 
     CASE('-o')
        i = i+1
@@ -172,6 +219,12 @@ PROGRAM xtool
 
     CASE('-g')
        lgribinfo  = .TRUE.
+
+    CASE('-m')
+       lmakemean = .TRUE.
+
+    CASE('-p')
+       lphys_area     = .TRUE.
 
     CASE('-n')
 
@@ -191,10 +244,15 @@ PROGRAM xtool
           WRITE(6,*)
        ENDIF
 
+#ifdef ALADIN
+    CASE('-f')
+       iform = 'FA'
+#endif
+
     CASE DEFAULT
 
        i = i+1
-       WRITE(6,*)'Unknown handle',TRIM(arg)
+       WRITE(6,*)'Unknown handle:',TRIM(arg)
 
     END SELECT
 
@@ -207,36 +265,129 @@ PROGRAM xtool
       WRITE(6,*)'Please give filename as: -f1 NAME1 -f2 NAME2'
       CALL abort
    ENDIF
+
+   nid = 2
+
+   IF (  TRIM(fhead(3)%file) /= '#' ) nid = 3
+
  ELSE
-   IF ( TRIM(path(1)) == '#' .OR. TRIM(path(2)) == '#' ) THEN
-      WRITE(6,*)'Please give filepath as: -p1 PATH1 -p2 p2'
+   IF ( TRIM(path(1)) == '#' ) THEN
+      WRITE(6,*)'Please give filepath as: -p1 PATH1 -p2 PATH2'
       CALL abort
+   ELSEIF ( TRIM(path(2)) == '#' ) THEN
+      nid = 1
+   ELSEIF ( TRIM(path(3)) == '#' ) THEN
+      nid = 2
+   ELSE 
+      nid = 3
    ENDIF
  ENDIF
 
  ! Print summary
 
  IF ( sdtg(1) /= -1 ) THEN
-    WRITE(6,*)'Period first  file',sdtg(1),edtg(1),ll(1)
-    WRITE(6,*)'Period second file',sdtg(2),edtg(2),ll(2)
-    WRITE(6,*)'Forecast interval is ',fcint
-    WRITE(6,*)'Path first  file:',TRIM(path(1))
-    WRITE(6,*)'Path second file:',TRIM(path(2))
+
+    IF ( sdtg(2) == -1 .AND. nid > 1 ) THEN
+
+       tdate = sdtg(1)/100
+       ttime = MOD(cdtg(1),100)*10000
+       CALL adddtg(tdate,ttime,3600*(ll(1)-ll(2)),ndate,ntime)
+       sdtg(2) = ndate*100 + ntime/10000
+
+       tdate = edtg(1)/100
+       ttime = MOD(edtg(1),100)*10000
+       CALL adddtg(tdate,ttime,3600*(ll(1)-ll(2)),ndate,ntime)
+       edtg(2) = ndate*100 + ntime/10000
+
+    ENDIF
+
+    IF ( nid == 1) THEN
+       WRITE(6,*)'Period ',sdtg(1),edtg(1),ll(1)
+       WRITE(6,*)'Forecast interval is ',fcint
+       WRITE(6,*)'Path :',TRIM(path(1))
+    ELSE
+       WRITE(6,*)'Period first  file',sdtg(1),edtg(1),ll(1)
+       WRITE(6,*)'Period second file',sdtg(2),edtg(2),ll(2)
+       WRITE(6,*)'Forecast interval is ',fcint
+       WRITE(6,*)'Path first  file:',TRIM(path(1))
+       WRITE(6,*)'Path second file:',TRIM(path(2))
+    ENDIF
+ ELSE
+    WRITE(6,*)'First  file:',TRIM(fhead(1)%file)
+    WRITE(6,*)'Second file:',TRIM(fhead(2)%file)
  ENDIF
+
  WRITE(6,*)'Operator is ',TRIM(operator)
+ WRITE(6,*)'nid ',nid
 
  ! Set current dtg
  cdtg = sdtg
 
  TIME_LOOP : DO
 
-  DO id = 1,2
+  DO id = 1,nid
 
     ! If this is a time loop we have to construct the filename from path
     IF ( cdtg(id) /=-1 ) THEN
        CALL check_path(cdtg(id),ll(id),path(id),fhead(id)%file)
     ENDIF
-    CALL gropen(fhead(id)%unit,fhead(id)%file)
+    INQUIRE(FILE=fhead(id)%file,EXIST=found_file)
+ 
+    IF (.NOT. found_file) THEN
+
+       nmiss = nmiss + 1
+       WRITE(6,*)'Could not find  :',TRIM(fhead(id)%file)
+       WRITE(6,*)'Skip this time '
+
+       DO i = 1,id-1
+
+          !
+          ! Close GRIB/FA/lfi files
+          !
+
+          SELECT CASE(TRIM(iform(i)))
+           CASE('GRIB')
+             CALL pbclose(fhead(i)%unit,iret)
+#ifdef ALADIN
+           CASE('FA')
+             CALL fairme(iret,fhead(i)%unit,'KEEP')
+#endif
+          END SELECT
+
+       ENDDO
+
+       DO i=1,nid
+
+          tdate = cdtg(i)/100
+          ttime = MOD(cdtg(i),100)*10000
+          CALL adddtg(tdate,ttime,3600*fcint,ndate,ntime)
+          cdtg(i) = ndate*100 + ntime/10000
+   
+          IF ( cdtg(i) > edtg(i) ) EXIT TIME_LOOP
+
+       ENDDO
+
+       CYCLE TIME_LOOP
+
+    ENDIF
+
+    SELECT CASE(TRIM(iform(id)))
+
+    CASE('GRIB')
+       CALL gropen(fhead(id)%unit,fhead(id)%file)
+
+#ifdef ALADIN
+    CASE('FA')
+       fhead(id)%unit = 30 + id 
+       WRITE(framework(id)(4:5),'(I2.2)')fhead(id)%unit
+       CALL fla(fhead(id)%file,fhead(id)%unit,framework(id))
+#endif
+    CASE DEFAULT
+
+       WRITE(6,*)'This file format is not supported ',TRIM(iform(id))
+       CALL abort
+
+    END SELECT
 
     fhead(id)%nkey = glist%nkey
     IF (.NOT. ASSOCIATED(fhead(id)%key)) ALLOCATE(fhead(id)%key(fhead(id)%nkey))
@@ -256,21 +407,27 @@ PROGRAM xtool
  IF ( print_first ) THEN
     WRITE(6,*)'Field ',1
     CALL print_geo(fhead(1)%geo)
-    WRITE(6,*)'Field ',2
-    CALL print_geo(fhead(2)%geo)
+    IF ( nid > 1 ) THEN
+       WRITE(6,*)'Field ',2
+       CALL print_geo(fhead(2)%geo)
+    ENDIF
     WRITE(6,*)
  ENDIF
 
  ! Setup geometry
 
- if ( outgeo%projection == -1 ) THEN
-    outgeo = fhead(1)%geo
- endif
+ IF ( outgeo%projection == -1 ) THEN
+#ifdef ALADIN
+    IF ( TRIM(iform(1)) == 'FA' ) input_format = 'FA'
+#endif
+    CALL adjust_area(fhead(1)%geo,outgeo,ldum)
+ ENDIF
 
- do_interpol(1) = ( .NOT. same_geo(outgeo,fhead(1)%geo))
- do_interpol(2) = ( .NOT. same_geo(outgeo,fhead(2)%geo))
+ DO id=1,nid
+    do_interpol(id) = ( .NOT. same_geo(outgeo,fhead(id)%geo))
+ ENDDO
 
- IF ( ANY(do_interpol) .AND. print_first ) THEN
+ IF ( ANY(do_interpol(1:nid)) .AND. print_first ) THEN
     WRITE(6,*)'Fields will be interpolated to:'
     CALL print_geo(outgeo)
     WRITE(6,*)'Interpolation order :',order
@@ -278,30 +435,47 @@ PROGRAM xtool
 
  IF ( print_first ) print_first = .FALSE.
 
- IF (.NOT.ALLOCATED(fld)   ) ALLOCATE(   fld(outgeo%nlon,outgeo%nlat,2))
+ IF (.NOT.ALLOCATED(lmap)  ) ALLOCATE(  lmap(outgeo%nlon,outgeo%nlat))
+ IF (.NOT.ALLOCATED(fld)   ) ALLOCATE(   fld(outgeo%nlon,outgeo%nlat,nid))
  IF (.NOT.ALLOCATED(allfld)) ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
 
  IF (.NOT.ALLOCATED(accfld) .AND. cdtg(1) /= -1 ) THEN
      ALLOCATE(accfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
      accfld = 0.
-     nacc   = 0
  ENDIF
 
  DO j=1,nreadkey
 
     key=readkey(j)
 
-    DO id = 1,2
+    DO id = 1,nid
 
        IF ( ALLOCATED(tmp) ) DEALLOCATE(tmp)
        ALLOCATE(tmp(fhead(id)%geo%nlon,fhead(id)%geo%nlat))
 
-       CALL soft_check_key(key,fhead(id)%key,fhead(id)%nkey)
-       key=fhead(id)%key(key%pos)
-       CALL mgread(fhead(id)%unit,      &
-                   fhead(id)%geo%nlon,  &
-                   fhead(id)%geo%nlat,  &
-                   key,tmp)
+       SELECT CASE(TRIM(iform(id)))
+
+       CASE('GRIB')
+
+          CALL soft_check_key(key,fhead(id)%key,fhead(id)%nkey)
+          key=fhead(id)%key(key%pos)
+          CALL mgread(fhead(id)%unit,      &
+                      fhead(id)%geo%nlon,  &
+                      fhead(id)%geo%nlat,  &
+                      key,tmp)
+#ifdef ALADIN
+       CASE('FA')
+
+          CALL  fread(fhead(id)%unit,      &
+                      fhead(id)%geo%nlon,  &
+                      fhead(id)%geo%nlat,  &
+                      key,tmp)
+
+          IF ( key%ppp == 001 .AND.  MAXVAL(tmp) < 100. ) tmp = EXP(tmp)
+
+#endif
+
+       END SELECT
    
        IF ( do_interpol(id)) THEN
 
@@ -311,6 +485,10 @@ PROGRAM xtool
           IF ( ALLOCATED(ltmp) ) DEALLOCATE(ltmp)
           ALLOCATE(ltmp(fhead(id)%geo%nlon,fhead(id)%geo%nlat))
           ltmp = .TRUE.
+
+          IF ( TRIM(operator) == 'SAL' ) THEN
+             WHERE(ABS(tmp + 99. ) < 1. ) ltmp = .FALSE.
+          ENDIF
 
           IF ( lresample ) THEN
 
@@ -336,8 +514,12 @@ PROGRAM xtool
                 ! Average
                 !
 
+
+                ALLOCATE(ltmp_resample(outgeo%nlon,outgeo%nlat))
+                ltmp_resample = .TRUE.
                 CALL setup_interpol(outgeo,fhead(id)%geo)
-                CALL setup_weights(order,fhead(id)%geo,outgeo,ltmp)
+                CALL setup_weights(order,fhead(id)%geo,outgeo,ltmp_resample)
+                DEALLOCATE(ltmp_resample)
 
              ENDIF
 
@@ -352,9 +534,14 @@ PROGRAM xtool
 
           ENDIF
 
-          CALL interpolate(order,                            &
-               fhead(id)%geo%nlon,fhead(id)%geo%nlat,tmp,    &
-               outgeo%nlon,outgeo%nlat,fld(:,:,id))
+          IF ( lresample ) THEN
+             CALL resample(fhead(id)%geo,outgeo,                &
+                  tmp,fld(:,:,id),ltmp)
+          ELSE
+             CALL interpolate(order,                            &
+                  fhead(id)%geo%nlon,fhead(id)%geo%nlat,tmp,    &
+                  outgeo%nlon,outgeo%nlat,fld(:,:,id))
+          ENDIF
 
        ELSE
 
@@ -367,39 +554,195 @@ PROGRAM xtool
 
     allfld(:,:,j) = missing_data
 
-    SELECT CASE(TRIM(operator))
 
-    !
-    ! Apply selected operation on the two fields
-    !
+    SELECT CASE(nid)
+
+    CASE(1)
+
+       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6       )  
+          lmap = .TRUE.
+       ELSEWHERE
+          lmap = .FALSE.
+       ENDWHERE
+
+       SELECT CASE(TRIM(operator))
+
+       !
+       ! Apply selected operation on the fields
+       !
+
+       CASE('SUM','AVE')
+          allfld(:,:,j) = fld(:,:,1)
+       CASE DEFAULT
+
+          WRITE(6,*)'Unknown operator for nid=1 ',TRIM(operator)
+          CALL abort
+
+       END SELECT
+
+    CASE(2)
+
+       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
+              ABS(fld(:,:,2)-missing_data)>1.e-6       ) 
+          lmap = .TRUE.
+       ELSEWHERE
+          lmap = .FALSE.
+       ENDWHERE
+
+       SELECT CASE(TRIM(operator))
+
+       !
+       ! Apply selected operation on the two fields
+       !
+
+       CASE('STDV')
+          IF (.NOT.ALLOCATED(allfld2)) ALLOCATE(allfld2(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+          allfld(:,:,j)  =  fld(:,:,1) - fld(:,:,2)
+          allfld2(:,:,j) = (fld(:,:,1) - fld(:,:,2))**2
+       CASE('RMSE','RMS')
+          allfld(:,:,j) = (fld(:,:,1) - fld(:,:,2))**2
+       CASE('DIFF')
+          allfld(:,:,j) = fld(:,:,1) - fld(:,:,2)
+       CASE('SUM')
+          allfld(:,:,j) = fld(:,:,1) + fld(:,:,2)
+       CASE('AVE')
+          allfld(:,:,j) = 0.5 * (fld(:,:,1) + fld(:,:,2))
+       CASE('SAL')
+    
+          ! Call the sal routines
+    
+          IF ( cdtg(1) == -1 ) THEN
    
-    CASE('STDV')
-       IF (.NOT.ALLOCATED(allfld2)) ALLOCATE(allfld2(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+             ! Copy time information from the first file
+             ! Skip first record if it is ASIMOF
+   
+             IF ( fhead(1)%key(1)%ppp == 254 .AND.  &
+                  fhead(1)%key(1)%lll == 65535 ) THEN
+                  WRITE(cyear ,'(I4.4)')fhead(1)%key(2)%yy
+                  WRITE(cmonth,'(I2.2)')fhead(1)%key(2)%mm
+                  WRITE(cday  ,'(I2.2)')fhead(1)%key(2)%dd
+                  WRITE(caccu ,'(I2.2)')fhead(1)%key(2)%ff
+             ELSE
+                  WRITE(cyear ,'(I4.4)')fhead(1)%key(1)%yy
+                  WRITE(cmonth,'(I2.2)')fhead(1)%key(1)%mm
+                  WRITE(cday  ,'(I2.2)')fhead(1)%key(1)%dd
+                  WRITE(caccu ,'(I2.2)')fhead(1)%key(1)%ff
+             ENDIF
+   
+          ELSE
+               WRITE(cyear ,'(I4.4)') cdtg(1) / 1000000
+               WRITE(cmonth,'(I2.2)')  MOD (cdtg(1)/10000,100)
+               WRITE(cday  ,'(I2.2)')  MOD (cdtg(1)/100  ,100)
+               WRITE(caccu ,'(I2.2)')  ll(1)-ll(2)
+          ENDIF
+   
+
+          outsize = outgeo%dlat
+          IF ( outsize < 5. ) outsize = outsize * 111.
+   
+          WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
+
+          thresmod = MAXVAL(fld(:,:,1),lmap) / 15.
+          thresobs = MAXVAL(fld(:,:,2),lmap) / 15.
+
+          WRITE(6,*)'thresmod:',thresmod
+          WRITE(6,*)'thresobs:',thresobs
+   
+!         CALL sal_common(outgeo%nlon,outgeo%nlat,          &
+!                         fld(:,:,1),fld(:,:,2),            &
+!                         cyear,cmonth,cday,caccu,          &	
+!                         missing_data,outsize,             &
+!                         thresmod,thresobs)
+
+       CASE DEFAULT
+
+          WRITE(6,*)'Unknown operator',TRIM(operator)
+          CALL abort
+
+       END SELECT
+
+    CASE(3)
+
        WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6       ) &
-       allfld(:,:,j)  = fld(:,:,1) - fld(:,:,2)
-       allfld2(:,:,j) = (fld(:,:,1) - fld(:,:,2))**2
-    CASE('RMSE','RMS')
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6       ) &
-       allfld(:,:,j) = (fld(:,:,1) - fld(:,:,2))**2
-    CASE('DIFF')
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6       ) &
-       allfld(:,:,j) = fld(:,:,1) - fld(:,:,2)
-    CASE('SUM')
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6       ) &
-       allfld(:,:,j) = fld(:,:,1) + fld(:,:,2)
-    CASE('AVE')
-       WHERE( ABS(fld(:,:,1)-missing_data)>1.e-6 .AND.   &
-              ABS(fld(:,:,2)-missing_data)>1.e-6       ) &
-       allfld(:,:,j) = 0.5 * (fld(:,:,1) + fld(:,:,2))
-    CASE('SAL')
+              ABS(fld(:,:,2)-missing_data)>1.e-6 .AND.   &
+              ABS(fld(:,:,3)-missing_data)>1.e-6       ) 
+          lmap = .TRUE.
+       ELSEWHERE
+          lmap = .FALSE.
+       ENDWHERE
+
+       SELECT CASE(TRIM(operator))
+
+       !
+       ! Apply selected operation on the three fields
+       !
+
+       CASE('DIFF')
+
+          allfld(:,:,j) = fld(:,:,1) - fld(:,:,2) - fld(:,:,3)
+
+       CASE('SAL')
+    
+          ! Call the sal routines
+    
+          IF ( cdtg(1) == -1 ) THEN
+   
+             ! Copy time information from the first file
+             ! Skip first record if it is ASIMOF
+   
+             IF ( fhead(1)%key(1)%ppp == 254 .AND.  &
+                  fhead(1)%key(1)%lll == 65535 ) THEN
+                  WRITE(cyear ,'(I4.4)')fhead(1)%key(2)%yy
+                  WRITE(cmonth,'(I2.2)')fhead(1)%key(2)%mm
+                  WRITE(cday  ,'(I2.2)')fhead(1)%key(2)%dd
+                  WRITE(caccu ,'(I2.2)')fhead(1)%key(2)%ff
+             ELSE
+                  WRITE(cyear ,'(I4.4)')fhead(1)%key(1)%yy
+                  WRITE(cmonth,'(I2.2)')fhead(1)%key(1)%mm
+                  WRITE(cday  ,'(I2.2)')fhead(1)%key(1)%dd
+                  WRITE(caccu ,'(I2.2)')fhead(1)%key(1)%ff
+             ENDIF
+   
+          ELSE
+               WRITE(cyear ,'(I4.4)') cdtg(1) / 1000000
+               WRITE(cmonth,'(I2.2)')  MOD (cdtg(1)/10000,100)
+               WRITE(cday  ,'(I2.2)')  MOD (cdtg(1)/100  ,100)
+               WRITE(caccu ,'(I2.2)')  ll(1)-ll(2)
+          ENDIF
+   
+
+          outsize = outgeo%dlat
+          IF ( outsize < 5. ) outsize = outsize * 111.
+   
+          WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
+
+          fld(:,:,1) = fld(:,:,1) - fld(:,:,2)
+          thresmod = MAXVAL(fld(:,:,1),lmap) / 15.
+          thresobs = MAXVAL(fld(:,:,3),lmap) / 15.
+
+          WRITE(6,*)'thresmod:',thresmod
+          WRITE(6,*)'thresobs:',thresobs
+   
+!         CALL sal_common(outgeo%nlon,outgeo%nlat,          &
+!                         fld(:,:,1),fld(:,:,3),            &
+!                         cyear,cmonth,cday,caccu,          &	
+!                         missing_data,outsize,             &
+!                         thresmod,thresobs)
+
+
+       CASE DEFAULT
+
+          WRITE(6,*)'Unknown operator',TRIM(operator)
+          CALL abort
+
+       END SELECT
+
 
     CASE DEFAULT
-       WRITE(6,*)'Unknown operator',TRIM(operator)
+
+       WRITE(6,*)'No option coded for nid=',nid
        CALL abort
+
     END SELECT
 
  ENDDO
@@ -416,6 +759,7 @@ PROGRAM xtool
           ALLOCATE(accfld2(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
           accfld2 = 0.
        ENDIF
+
        accfld2 = accfld2 + allfld2
 
     CASE DEFAULT
@@ -423,7 +767,8 @@ PROGRAM xtool
        accfld  = accfld  + allfld
 
     END SELECT
-    nacc   = nacc   + 1
+    nacc = nacc   + 1
+    WRITE(6,*)' Accumulated field ',nacc
 
  ENDIF
 
@@ -432,13 +777,26 @@ PROGRAM xtool
  IF (ALLOCATED(tmp)) DEALLOCATE(tmp)
  IF (ALLOCATED(ltmp)) DEALLOCATE(ltmp)
 
- DO id=1,2
-    CALL pbclose(fhead(id)%unit,iret)
+ DO id=1,nid
+
+    !
+    ! Close GRIB/FA/lfi files
+    !
+
+    SELECT CASE(TRIM(iform(id)))
+     CASE('GRIB')
+       CALL pbclose(fhead(id)%unit,iret)
+#ifdef ALADIN
+     CASE('FA')
+       CALL fairme(iret,fhead(id)%unit,'KEEP')
+#endif
+    END SELECT
+
  ENDDO
 
  IF ( cdtg(1) /=-1 ) THEN
 
-    DO id=1,2
+    DO id=1,nid
 
        tdate = cdtg(id)/100
        ttime = MOD(cdtg(id),100)*10000
@@ -455,49 +813,145 @@ PROGRAM xtool
 
  ENDDO TIME_LOOP
 
- ! Copy time information from the first file
- ! Skip first record if it is ASIMOF
- IF ( fhead(1)%key(1)%ppp == 254 .AND.  &
-      fhead(1)%key(1)%lll == 65535 ) THEN
-    key=fhead(1)%key(2)
- ELSE
-    key=fhead(1)%key(1)
+
+ IF ( outkey%yy == -1 ) THEN
+    ! Copy time information from the first file
+    ! Skip first record if it is ASIMOF
+    IF ( fhead(1)%key(1)%ppp == 254 .AND.  &
+         fhead(1)%key(1)%lll == 65535 ) THEN
+       outkey=fhead(1)%key(2)
+    ELSE
+       outkey=fhead(1)%key(1)
+    ENDIF
  ENDIF
 
- IF ( cdtg(1) /= -1 ) THEN
+ IF ( TRIM(operator) /= 'SAL' ) THEN
 
-    SELECT CASE(TRIM(operator))
+    IF ( cdtg(1) /= -1 ) THEN
 
-    CASE('STDV')
+       SELECT CASE(TRIM(operator))
 
-      accfld = SQRT(  accfld2 / FLOAT(nacc) -       &
-                    ( accfld  / FLOAT(nacc) ) **2 )
+       CASE('STDV')
+   
+          accfld = SQRT(  accfld2 / FLOAT(nacc) -       &
+                        ( accfld  / FLOAT(nacc) ) **2 )
+   
+       CASE('RMSE','RMS')
+   
+          accfld = SQRT(  accfld  / FLOAT(nacc) )
+   
+       CASE('DIFF','AVE')
+        
+          accfld = accfld / FLOAT(nacc)
+   
+       END SELECT 
+   
+       WRITE(6,*)'Number of accumulated fields:',nacc
+       IF ( nmiss /= 0 ) WRITE(6,*)'Number of missing fields:',nmiss
 
-    CASE('RMSE','RMS')
+       DO i=1,nreadkey
+          WHERE( .NOT. lmap ) accfld(:,:,i) = missing_data
+       ENDDO
+        
+       IF ( TRIM(output_format) == 'GRIB' ) CALL output_2_grib(outkey,nreadkey,outfile,accfld)
 
-      accfld = SQRT(  accfld  / FLOAT(nacc) )
+    ELSE
 
-    CASE('DIFF','SUM','AVE')
-     
-      accfld = accfld / FLOAT(nacc)
+       DO i=1,nreadkey
+          WHERE( .NOT. lmap ) allfld(:,:,i) = missing_data
+       ENDDO
 
-    END SELECT 
+       SELECT CASE(TRIM(output_format))
+ 
+       CASE('GRIB')
+          CALL output_2_grib(outkey,nreadkey,outfile,allfld)
 
-    WRITE(6,*)'Number of accumulated fields:',nacc
-     
-    CALL output_2_grib(key,nreadkey,outfile,accfld)
+       CASE('SCREEN')
 
- ELSE
+          SELECT CASE(TRIM(operator))
 
-    CALL output_2_grib(key,nreadkey,outfile,allfld)
+          CASE('DIFF')
+
+          WRITE(6,'(A2,3A4,A40,2A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE'
+
+          DO i=1,nreadkey
+        
+             bias = SUM(allfld(:,:,i)) /                     &
+                    FLOAT(outgeo%nlon*outgeo%nlat)
+             rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
+                    FLOAT(outgeo%nlon*outgeo%nlat))
+
+             CALL grib_text(readkey(i),arg)
+             WRITE(6,'(A2,3(I4.3),A40,2en13.3e2)')'| ',&
+             readkey(i)%ppp,               &
+             readkey(i)%lll,               &
+             readkey(i)%ttt,               &
+             TRIM(arg),bias,rms
+
+          ENDDO
+
+          CASE DEFAULT
+  
+             WRITE(6,*)'NO SCREEN output defined for operator ',TRIM(operator)
+             CALL abort
+  
+          END SELECT
+
+ END SELECT
+
+
+    ENDIF
 
  ENDIF
 
  ! Clear the rest of the fields
 
- DEALLOCATE(fld,allfld)
+ DEALLOCATE(lmap,fld,allfld)
  IF (ALLOCATED(accfld )) DEALLOCATE(accfld)
  IF (ALLOCATED(accfld2)) DEALLOCATE(accfld2)
  IF (ALLOCATED(allfld2)) DEALLOCATE(allfld2)
 
 END PROGRAM xtool
+SUBROUTINE xtool_help
+
+ IMPLICIT NONE
+
+       WRITE(6,*)
+       WRITE(6,*)'                         xtool                                 '
+       WRITE(6,*)
+       WRITE(6,*)'Simple usage:                                                  '
+       WRITE(6,*)' xtool -f1 FILE1 -f2 FILE2 -op OPERATOR [ -o OFILE ]           '
+       WRITE(6,*)' i.e. apply OPERATOR on FILE1 and FILE2 and output to OFILE    '
+       WRITE(6,*)' operator is one of SUM/DIFF/AVE/STDV/RMS                      '
+       WRITE(6,*)
+       WRITE(6,*)'Accumulated usage:                                             '
+       WRITE(6,*)' xtool -sdtg1 YYYYMMDDHH -edtg1 YYYYMMDDHH -LL1 LLL -LL2 LLL \ '
+       WRITE(6,*)'       -p1 PATH1 -p2 PATH2 -fcint HH -op OPERATOR              '
+       WRITE(6,*)' i.e. accumulate OPERATOR on FILE1 and FILE2 during the period '
+       WRITE(6,*)' sdtg1 to edtg1 with step of fcint.                            '
+       WRITE(6,*)' sdtg2/edtg2=sdtg1/edtg2 - (LL1-LL2) unless given              '
+       WRITE(6,*)
+       WRITE(6,*)'Time information in the path should be given as                '
+       WRITE(6,*)' -p1 /data/test/fcYYYYMMDDHH+LLL or something like             '
+       WRITE(6,*)' -p2 /data/test/YYYY/MM/DD/HH/fcYYYYMMDD_HH+LLL                '
+       WRITE(6,*)
+       WRITE(6,*)'Flag summary :                                                 '
+       WRITE(6,*)' -h                : Print this help                           '
+       WRITE(6,*)' -fN FILE          : Single file name                          '
+       WRITE(6,*)' -pN PATH          : Path name                                 '
+       WRITE(6,*)' -sdtgN YYYYMMDDHH : Start date/time                           ' 
+       WRITE(6,*)' -edtgN YYYYMMDDHH : End date/time                             ' 
+       WRITE(6,*)' -llN LLL          : Forecast length to use                    '
+       WRITE(6,*)' -fcint HH         : Forecast cycle interval in hours          '
+       WRITE(6,*)' -iN               : format of the input file GRIB/FA          '
+       WRITE(6,*)' -s                : Run silent                                '
+       WRITE(6,*)' -of               : Output format GRIB/SCREEN                 '
+       WRITE(6,*)' -g                : Prints ksec/cadre/lfi info                '
+       WRITE(6,*)' -p                : Use FA file without extension zone        '
+       WRITE(6,*)' -n namelist       : Use namelist to set additional options    '
+       WRITE(6,*)
+
+       STOP
+
+END SUBROUTINE xtool_help
+

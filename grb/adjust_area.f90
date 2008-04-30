@@ -1,4 +1,4 @@
-SUBROUTINE adjust_area(ingeo,lwrap)
+SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
 
  !
  ! Adjust output area according to namelist choices
@@ -15,7 +15,7 @@ SUBROUTINE adjust_area(ingeo,lwrap)
 
  IMPLICIT NONE
 
- TYPE(geometry), INTENT(INOUT) :: ingeo
+ TYPE(geometry), INTENT(INOUT) :: ingeo,newgeo
  LOGICAL,        INTENT(OUT  ) :: lwrap
 
  REAL :: wx,wy,west,south
@@ -67,11 +67,11 @@ SUBROUTINE adjust_area(ingeo,lwrap)
  ! Setup output geometry
  !
 
- IF ( outgeo%projection == -1 ) THEN
+ IF ( newgeo%projection == -1 ) THEN
 
     ! If projection is == -1 copy geometry
 
-    outgeo = ingeo
+    newgeo = ingeo
 
     ! Check if a subarea is defined
 
@@ -79,16 +79,16 @@ SUBROUTINE adjust_area(ingeo,lwrap)
 
        ! istop,jstop < 0 means points from right/upper boundary
 
-       IF ( istop < 0 ) istop = outgeo%nlon + istop
-       IF ( jstop < 0 ) jstop = outgeo%nlat + jstop
+       IF ( istop < 0 ) istop = newgeo%nlon + istop
+       IF ( jstop < 0 ) jstop = newgeo%nlat + jstop
 
-       IF ( istop /= 0 ) outgeo%nlon = istop
-       IF ( jstop /= 0 ) outgeo%nlat = jstop
+       IF ( istop /= 0 ) newgeo%nlon = istop
+       IF ( jstop /= 0 ) newgeo%nlat = jstop
 
        ! Ajust domain size according to istart,jstart
 
-       IF ( istart > 1 ) outgeo%nlon = outgeo%nlon - istart + 1
-       IF ( jstart > 1 ) outgeo%nlat = outgeo%nlat - jstart + 1
+       IF ( istart > 1 ) newgeo%nlon = newgeo%nlon - istart + 1
+       IF ( jstart > 1 ) newgeo%nlat = newgeo%nlat - jstart + 1
 
     ENDIF
 
@@ -96,10 +96,10 @@ SUBROUTINE adjust_area(ingeo,lwrap)
 
        ! Remove extension zone from the output file
 
-       outgeo%nlon   = outgeo%nlon - outgeo%nlon_e 
-       outgeo%nlat   = outgeo%nlat - outgeo%nlat_e 
-       outgeo%nlon_e = 0
-       outgeo%nlat_e = 0
+       newgeo%nlon   = newgeo%nlon - newgeo%nlon_e 
+       newgeo%nlat   = newgeo%nlat - newgeo%nlat_e 
+       newgeo%nlon_e = 0
+       newgeo%nlat_e = 0
 
     ENDIF
 
@@ -109,7 +109,7 @@ SUBROUTINE adjust_area(ingeo,lwrap)
     ! the choices
     !
 
-    SELECT CASE(outgeo%projection)
+    SELECT CASE(newgeo%projection)
 
     CASE(0)
 
@@ -121,46 +121,45 @@ SUBROUTINE adjust_area(ingeo,lwrap)
 
     IF ( istart > 1 .OR. jstart > 1 ) THEN
 
-       CALL reglambert2(outgeo%west,outgeo%south,	&
+       CALL reglambert2(newgeo%west,newgeo%south,	&
             wx,wy,1,1,				        &
-            outgeo%projlon,				&
-            outgeo%projlat,				&
-            outgeo%projlat2,				&
+            newgeo%projlon,				&
+            newgeo%projlat,				&
+            newgeo%projlat2,				&
             1)
 
-       wx = wx + outgeo%dlon*(istart-1)
-       wy = wy + outgeo%dlat*(jstart-1)
+       wx = wx + newgeo%dlon*(istart-1)
+       wy = wy + newgeo%dlat*(jstart-1)
      
-       CALL reglambert2(outgeo%west,outgeo%south,	&
+       CALL reglambert2(newgeo%west,newgeo%south,	&
             wx,wy,1,1,				        &
-            outgeo%projlon,				&
-            outgeo%projlat,				&
-            outgeo%projlat2,				&
+            newgeo%projlon,				&
+            newgeo%projlat,				&
+            newgeo%projlat2,				&
             -1)
 
     ENDIF
 
     ! Adjust upper right corner
 
-    CALL reglambert2(outgeo%west,outgeo%south,	&
+    CALL reglambert2(newgeo%west,newgeo%south,	&
          wx,wy,1,1,				&
-         outgeo%projlon,                        &
-         outgeo%projlat,                        &
-         outgeo%projlat2,                       &
+         newgeo%projlon,                        &
+         newgeo%projlat,                        &
+         newgeo%projlat2,                       &
          1)
     
-    wx = wx + (outgeo%nlon - 1 ) * outgeo%dlon
-    wy = wy + (outgeo%nlat - 1 ) * outgeo%dlat
+    wx = wx + (newgeo%nlon - 1 ) * newgeo%dlon
+    wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
 
-    CALL reglambert2(outgeo%east,outgeo%north,	&
+    CALL reglambert2(newgeo%east,newgeo%north,	&
          wx,wy,1,1,				&
-         outgeo%projlon,			&
-         outgeo%projlat,			&
-         outgeo%projlat2,			&
+         newgeo%projlon,			&
+         newgeo%projlat,			&
+         newgeo%projlat2,			&
          -1)
 
     CASE(5)
-
 
        IF ( istart > 1 .OR. jstart > 1 ) THEN
 
@@ -170,43 +169,55 @@ SUBROUTINE adjust_area(ingeo,lwrap)
           wy = jstart
 
           CALL regpol(.TRUE.,west,south,wx,wy,1,1,             &
-                      outgeo%dlon,outgeo%south,outgeo%west,    &
-                      outgeo%projlat,outgeo%projlon)
+                      newgeo%dlon,newgeo%south,newgeo%west,    &
+                      newgeo%projlat,newgeo%projlon)
    
-          outgeo%west  = west
-          outgeo%south = south
+          newgeo%west  = west
+          newgeo%south = south
       
        ENDIF
 
        ! Adjust upper right corner
 
-       wx = outgeo%nlon
-       wy = outgeo%nlat
+       wx = newgeo%nlon
+       wy = newgeo%nlat
 
-       CALL regpol(.TRUE.,outgeo%east,outgeo%north,         &
+       CALL regpol(.TRUE.,newgeo%east,newgeo%north,         &
                    wx,wy,1,1,                               &
-                   outgeo%dlon,outgeo%south,outgeo%west,    &
-                   outgeo%projlat,outgeo%projlon)
+                   newgeo%dlon,newgeo%south,newgeo%west,    &
+                   newgeo%projlat,newgeo%projlon)
+
+    CASE(10)
+
+       IF ( istart > 1 .OR. jstart > 1 ) THEN
+          ! Adjust lower left corner
+          outgeo%west  = outgeo%west  + outgeo%dlon * (istart - 1)
+          outgeo%south = outgeo%south + outgeo%dlat * (jstart - 1)
+       ENDIF
+
+       ! Adjust upper right corner
+       outgeo%east  = outgeo%west  + outgeo%dlon * (outgeo%nlon - 1)
+       outgeo%north = outgeo%south + outgeo%dlat * (outgeo%nlat - 1)
 
     CASE DEFAULT
 
-       WRITE(6,*)' No such projection implemented in adjust_area ',outgeo%projection
+       WRITE(6,*)' No such projection implemented in adjust_area ',newgeo%projection
 
     END SELECT
 
  ELSE
 
-    IF ( outgeo%process == -1  ) outgeo%process = ingeo%process
-    IF ( outgeo%center  == -1  ) outgeo%center  = ingeo%center 
-    IF ( outgeo%nlev    == -1  ) outgeo%nlev    = ingeo%nlev 
-    IF ( outgeo%arakawa == '#' ) outgeo%arakawa = ingeo%arakawa 
+    IF ( newgeo%process == -1  ) newgeo%process = ingeo%process
+    IF ( newgeo%center  == -1  ) newgeo%center  = ingeo%center 
+    IF ( newgeo%nlev    == -1  ) newgeo%nlev    = ingeo%nlev 
+    IF ( newgeo%arakawa == '#' ) newgeo%arakawa = ingeo%arakawa 
 
-    IF ( ABS(outgeo%dlon) < 1.e-6 ) outgeo%dlon    = ingeo%dlon 
-    IF ( ABS(outgeo%dlat) < 1.e-6 ) outgeo%dlat    = ingeo%dlat 
+    IF ( ABS(newgeo%dlon) < 1.e-6 ) newgeo%dlon    = ingeo%dlon 
+    IF ( ABS(newgeo%dlat) < 1.e-6 ) newgeo%dlat    = ingeo%dlat 
 
  ENDIF
 
- CALL check_geo(outgeo)
+ CALL check_geo(newgeo)
 
  IF (printlev > 0 ) THEN
 
@@ -217,9 +228,9 @@ SUBROUTINE adjust_area(ingeo,lwrap)
     WRITE(6,*)'Output geometry:'
 
     IF ( linterp_field ) THEN
-       CALL print_geo(outgeo)
+       CALL print_geo(newgeo)
     ELSE
-    !  DO j=1,outgeo%nlon
+    !  DO j=1,newgeo%nlon
     !    WRITE(6,*)j,gplat(j),gplon(j),lat_ind(j,1),lon_ind(j,1)
     !  ENDDO
     !  WRITE(6,*)

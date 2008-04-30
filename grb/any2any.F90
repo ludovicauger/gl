@@ -57,7 +57,7 @@ SUBROUTINE any2any(infile,outfile)
  REAL,    ALLOCATABLE :: infld(:,:),uout(:,:),vout(:,:), &
                          allfld(:,:,:),tmpfld(:,:,:)
 
- LOGICAL, ALLOCATABLE :: ltmp(:,:)
+ LOGICAL, ALLOCATABLE :: ltmp(:,:),ltmp_resample(:,:)
 
  TYPE (gribkey)  :: inkey
  TYPE (geometry) :: ingeo,filegeo
@@ -108,7 +108,7 @@ SUBROUTINE any2any(infile,outfile)
  !
 
  lwrap = .FALSE.
- CALL adjust_area(ingeo,lwrap)
+ CALL adjust_area(ingeo,outgeo,lwrap)
 
  !
  ! Setup read list according to readkey
@@ -180,8 +180,10 @@ SUBROUTINE any2any(infile,outfile)
           ! Average
           !
 
+          ALLOCATE(ltmp_resample(outgeo%nlon,outgeo%nlat))
           CALL setup_interpol(outgeo,ingeo)
-          CALL setup_weights(0,ingeo,outgeo,ltmp)
+          CALL setup_weights(0,ingeo,outgeo,ltmp_resample)
+          DEALLOCATE(ltmp_resample)
           IF ( printlev > 1 ) WRITE(6,*)'Output is averaged'
 
        ENDIF
