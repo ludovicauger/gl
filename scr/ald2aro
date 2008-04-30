@@ -62,7 +62,7 @@ set -x
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then
  export DR_HOOK_NOT_MPI=1
- export BDNLEV=$( $BINDIR/get_max_ext ICMSHALADINIT -f -1 | tail -1 )
+ export BDNLEV=$( $BINDIR/domain_prop ICMSHALADINIT -f -NLEV | tail -1 )
  export DR_HOOK_NOT_MPI=0
 fi
   NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )

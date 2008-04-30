@@ -20,9 +20,9 @@ trap "Trapbody $WDIR ; exit 1" 0
 # minimum number of levels to keep fullpos happy
 #
 
-VLEV=SURFEX_DUMMY
+PRE_VLEV=SURFEX_DUMMY
 
-perl -S Vertical_levels.pl $VLEV TEST || exit
+perl -S Vertical_levels.pl $PREP_VLEV TEST || exit
 
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
@@ -68,13 +68,10 @@ cat << EOF > naminterp
    atmkey%name ='LIQUID_WATER','SOLID_WATER','SNOW','RAIN'
 EOF
 
- if [ "$VLEV" != BOUNDARIES ] ; then
-  echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV ) >> naminterp
-  echo AHALF=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> naminterp
-  echo BHALF=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> naminterp
- fi
-
- echo ' /' >> naminterp
+echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV ) >> naminterp
+echo AHALF=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> naminterp
+echo BHALF=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> naminterp
+echo ' /' >> naminterp
 
 #### First GRIB to ALADIN/FA by gl
 
@@ -112,13 +109,8 @@ cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_0_default> namprov0
 
 # NAMPAR
-if [ $VLEV = BOUNDARIES ] ; then
- export DR_HOOK_NOT_MPI=1
- export BDNLEV=$( $BINDIR/get_max_ext ICMSHALADINIT -f -1 | tail -1 )
- export DR_HOOK_NOT_MPI=0
-fi
-  NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
-NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
+  NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )
+NRFP3S=$( perl -S Vertical_levels.pl $PREP_VLEV NRFP3S )
 
 sed "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" namprov0 > namprov
 
@@ -142,10 +134,9 @@ cat << EOF >> namprov
    FPLAT0=$LAT0, 
    FPLON0=$LON0, 
 EOF
-if [ $VLEV != BOUNDARIES ] ; then
-   echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namprov
-   echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namprov
-fi
+
+echo FPVALH=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> namprov
+echo  FPVBH=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> namprov
 echo ' /' >> namprov
 
 mv namprov fort.4

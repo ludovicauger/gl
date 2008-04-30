@@ -14,53 +14,22 @@ echo "ALADIR=$ALADIR"
 progname=`basename $0`
 dirname=`dirname $0`
 progpid=$$
-# Namelists directory
-#d_NAM=$ALADIR/nam
-# Executables dir
-#d_BIN=/ms_perm/alas/3dvar/alarep/alabin/hpce_32t1_bf03
-
-#export OMP_NUM_THREADS=1
-#---------------------------------------------------
-# DIRECTORIES
-#---------------------------------------------------
-#  Actual run dir
-#d_ASSIM=${EXP_TOPDIR}/${DTG}
-# Run dir for oulan
-#d_OULAN=${d_ASSIM}/assim_init
-# Run dir for bator
-#d_BATOR=${d_ASSIM}/assim_batodb
-# Run dir for screening
-#d_SCREENING=${d_ASSIM}/assim_screening
-# Run dir for minimization
-#d_MINIM=${d_ASSIM}/assim_minim
-# Run dir for surfoi
-#d_CANARI=${d_ASSIM}/assim_canari
-# Postprocessing dir
-#d_POST=${d_ASSIM}/assim_post
-# RT coeffs, errors for screening
-#d_CST=/ms_perm/alas/3dvar/alarep/static
-# B matrix files
-#d_STATFILES=/ms_perm/alas/3dvar/alarep/jbdir/20060601_174_12HH
-# Forecasts directory (to fetch first guess)
-#d_GUESS="ec:/`whoami`/archive/$EXPNAME"
-# Odb tables path
-#d_ODB=$ALADIR/odb
-# Observations
-#d_OBS=$ALADIR/obs
-#  Other tools
-#d_TOOLS=/ms_perm/alas/3dvar/alarep/alabin/utils
-# For bias correction archive
-#d_BCORR=${TEMP}/ald3dvar/bcorr
-# d_FULLPOS workdir (created and used only if l_FULLPOS)
-#d_FULLPOS=${d_ASSIM}/assim_fullpos
 
 #---------------------------------------------------
 # B matrix related files
 #---------------------------------------------------
+# JBDIR on ECFS
+JBDIR=ec:/snh/HARMONIE/const/jbdata
+
+# Available statistics @ 20080501
+# DOMAIN      FILES
+# NORWAY    : stabfiltn174.bal.gz stabfiltn174.cv.gz
+# RCR_POLAR : stabfiltn_exp005_20060920_124.bal.gz stabfiltn_exp005_20060920_124.cv.gz
+
 # Vertical covs (in $d_STATFILES)
-f_JBCV=stabfiltn174.cv
+f_JBCV=stabfiltn_exp005_20060920_124.cv
 # Regression coeffs (in $d_STATFILES)
-f_JBBAL=stabfiltn174.bal
+f_JBBAL=stabfiltn_exp005_20060920_124.bal
 # Printout Jbdiagn (it makes sense if the ALADIN exec
 # comes from upgraded code for B-matrix diagnostics)
 JBDIAGN="Y"
@@ -249,17 +218,6 @@ l_FULLPOS="Y"
 # Climate files for Fullpos - ECFS or hpce 
 d_CLIM_FORECAST="/ms_perm/alas/3dvar/const/no_hirlam10"
 
-
-#---------------------------------------------------
-# MARS OBSERVATIONS
-#---------------------------------------------------
-# Domain
-#export NORTHEC=90
-#export SOUTHEC=0
-#export WESTEC=-60
-#export EASTEC=120
-
-
 #---------------------------------------------------
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 #---------------------------------------------------
@@ -272,6 +230,8 @@ export PILOT_OBS=0	# Pilot, Europrofiler
 export AMSUA_OBS=0	# AMSU-A
 export AMSUB_OBS=0	# AMSU-B, MHS
 export IASI_OBS=0	# IASI
+export PAOB_OBS=0	# PAOB not defined everywhere
+export SCATT_OBS=0	# Scatterometer data not defined everywhere
 
 #---------------------------------------------------
 # Configure OULAN_BUFR

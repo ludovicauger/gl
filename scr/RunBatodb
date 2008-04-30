@@ -55,6 +55,124 @@ set -x
                 { echo "No BLACKLIST to run OULAN!" ; exit 1 ; }
 	cp ${HM_LIB}/nam/LISTE_LOC . || \
                 { echo "No LOCAL_BLACKLIST to run OULAN!" ; exit 1 ; }
+
+export DR_HOOK_NOT_MPI=1
+$BINDIR/domain_prop $CLIMDIR/m$MM -f -LOW_LEFT > $WRK/foo$$ || exit
+unset DR_HOOK_NOT_MPI
+export LON1=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
+export LAT1=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
+
+function lamflag_namelist {
+
+ set -x
+
+ # Check which observations to use
+
+ LSYNOP=F
+ LAIREP=F
+ LDRIBU=F
+ LTEMP=F
+ LPILOT=F
+ LPAOB=F
+ LSCATT=F
+ LSATEM=F
+ LSATOB=F
+
+ if [ $SYNOP_OBS -eq 1 ] ; then
+    LSYNOP=T
+ fi
+
+ if [ $AIRCRAFT_OBS -eq 1 ] ; then
+    LAIREP=T
+ fi
+
+ if [ $BUOY_OBS -eq 1 ] ; then
+    LDRIBU=T
+ fi
+
+ if [ $TEMP_OBS -eq 1 ] ; then
+    LTEMP=T
+ fi
+
+ if [ $PILOT_OBS -eq 1 ] ; then
+    LPILOT=T
+ fi
+
+ if [ $AMV_OBS -eq 1 ] ; then
+  echo "No handle for AMV_OBS implemented
+  exit
+ fi
+
+ if [ $AMSUA_OBS -eq 1 -o $AMSUA_OBS -eq 1 ] ; then
+    LSATEM=T
+ fi
+
+ if [ $PAOB_OBS -eq 1 ] ; then
+    LPAOB=T
+ fi
+
+ if [ $IASI_OBS -eq 1 ] ; then
+    echo "No handle for IASI_OBS implemented
+    exit
+ fi
+
+ if [ $SCATT_OBS -eq 1 ] ; then
+    LSCATT=T
+ fi
+
+
+# Create namelist
+if [ $1 = VAR ]; then
+ LVAR=T
+ LSATEM=$LSATEM
+ LSATOB=$LSATOB
+elif [ $1 = CANARI ]; then
+ LVAR=F
+ LSATEM=F
+ LSATOB=F
+else
+ echo "Unknown option in RunBatodb"
+ exit 1
+fi
+
+cat << EOF > ./NAM_lamflag
+ &NAMFCNT
+   LOBSONLY=.FALSE.,
+ /
+ &NAMFGEOM
+   EFLAT0=$LAT0,
+   EFLON0=$LON0,
+   EFLATC=$LATC,
+   EFLONC=$LONC,
+   EFLAT1=$LAT1,
+   EFLON1=$LON1,
+   EFDELX=$GSIZE,
+   EFDELY=$GSIZE,
+   NFDLUN=1,
+   NFDGUN=1,
+   NFDLUX=$NDLUXG,
+   NFDGUX=$NDGUXG,
+   Z_CANZONE=1500.,
+   REDZONE=100.,
+   LVAR=$LVAR,
+   LNEWGEOM=.TRUE.,
+ /
+ &NAMFOBS
+   LSYNOP=$LSYNOP,
+   LAIREP=$LAIREP,
+   LDRIBU=$LDRIBU,
+   LTEMP=$LTEMP,
+   LPILOT=$LPILOT,
+   LPAOB=$LPAOB,
+   LSCATT=$LSCATT,
+   LSATEM=$LSATEM,
+   LSATOB=$LSATOB,
+ /
+EOF
+
+cat ./NAM_lamflag
+
+}
 	
 if [ $ANAATMO = 3DVAR ]; then
 
@@ -150,7 +268,7 @@ if [ $ANAATMO = 3DVAR ]; then
 		echo "`mandtg ${dat} +  3`0000" >> ficdate
 
 		#--- get Namelist
-		cp ${HM_LIB}/nam/namel_bator_lamflag ./NAM_lamflag
+        lamflag_namelist VAR
 
 		#--- ODB Debug
 		if [ $ODB_VERBOSE_OUT -eq 1 ];then
@@ -251,7 +369,7 @@ if [ $ANASURF = "yes" ] ; then
 		echo "`mandtg ${dat} +  3`0000" >> ficdate
 
 		#--- get Namelist
-		cp ${HM_LIB}/nam/namel_bator_lamflag_can ./NAM_lamflag
+        lamflag_namelist CANARI
 
 		#--- ODB Debug
 		if [ $ODB_VERBOSE_OUT -eq 1 ];then

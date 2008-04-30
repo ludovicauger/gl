@@ -14,7 +14,7 @@
 #
 
 export DR_HOOK_NOT_MPI=1
-$BINDIR/get_max_ext $CLIMDIR/m$MM -f > $WRK/foo$$ || exit
+$BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
 
 EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
 NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )

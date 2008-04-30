@@ -149,10 +149,28 @@ case $DOMAIN in
       GSIZE=16000.0                           # Grid size in meters (x,y)
       SINLAT0=1.0                             # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
-      NMSMAX_QUAD=179                          # Spectral truncation
+      NMSMAX_QUAD=179                         # Spectral truncation
       NMSMAX_LINE=269
       NSMAX_QUAD=149
       NSMAX_LINE=224
+   ;;
+   RCR_POLAR)
+     VLEV=HIRLAM_60
+     TSTEP=300                                # Time step
+     NLON=648                                 # Number of points (x)
+     NLAT=540                                 # Number of points (y)
+     EZONE=11                                 # Number of points over extension 
+     LONC=-10.0                               # Longitude of domain centre (deg
+     LATC=59.5                                # Latitude of domain center (degre
+     LON0=0.0                                 # Reference longitude of the proje
+     LAT0=90.0                                # Reference latitude of the projec
+     GSIZE=16000.0                            # Grid size in meters (x,y)
+     SINLAT0=0.0                              # sin(LAT0)
+     ROT=0.0                                  # An anticlockwise rotation in de
+     NMSMAX_QUAD=215                          # Spectral truncation
+     NMSMAX_LINE=323
+     NSMAX_QUAD=179
+     NSMAX_LINE=269 
    ;;
    TEST_2.5)
       TSTEP=60                                # Time step

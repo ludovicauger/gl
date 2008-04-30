@@ -57,10 +57,16 @@ d_MINIM=$WRK/$WDIR
 	#-- enter the working dir
 	cd ${d_MINIM}
 
+    # Check Jb-statistics
+    for F in $f_JBCV $f_JBBAL ; do
+       [[ -s  ${HM_LIB}/const/jb_data/$F.gz ]] || \
+       ecp $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
+    done
+
 	#--- background error stat
-	gunzip -c ${HM_LIB}/const/jb_data/stabfiltn174.cv.gz > stabal96.cv || \
+	gunzip -c ${HM_LIB}/const/jb_data/$f_JBCV.gz > stabal96.cv || \
 	{ echo "Sorry, no covariances file!" ; exit 1 ; }
-	gunzip -c ${HM_LIB}/const/jb_data/stabfiltn174.bal.gz > stabal96.bal || \
+	gunzip -c ${HM_LIB}/const/jb_data/$f_JBBAL.gz > stabal96.bal || \
         { echo "Sorry, no balance coeffs file!" ; exit 1 ; }
 
     	#--- fetching the guess
