@@ -17,9 +17,9 @@ LIBSGL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
 LIBSACAD := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK_ACADFA))
 
 ifeq ($(ALADINFLAG),-DALADIN)
-   default: gl fldextr obsextr promelange get_max_ext
+   default: gl fldextr obsextr promelange domain_prop
 else
-   default: gl fldextr obsextr
+   default: gl fldextr obsextr domain_prop
 endif
 
 gl          : $(ROOTDIR)/$(ARCH)/bin/gl
@@ -30,7 +30,7 @@ acadfa      : $(ROOTDIR)/$(ARCH)/bin/acadfa
 filediff    : $(ROOTDIR)/$(ARCH)/bin/filediff
 xtool       : $(ROOTDIR)/$(ARCH)/bin/xtool     
 dumpfld     : $(ROOTDIR)/$(ARCH)/bin/dumpfld
-get_max_ext : $(ROOTDIR)/$(ARCH)/bin/get_max_ext
+domain_prop : $(ROOTDIR)/$(ARCH)/bin/domain_prop
 htbextr     : $(ROOTDIR)/$(ARCH)/bin/htbextr
 
 clean: clean_gl allclean clean_arch
@@ -83,8 +83,8 @@ $(ROOTDIR)/$(ARCH)/bin/xtool: $(ARCH) $(GLLIBS)
 $(ROOTDIR)/$(ARCH)/bin/filediff: $(ARCH) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/filediff.o $(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(MPILIB) $(EMOSLIB) $(LDFLAGS) -o $@
 
-$(ROOTDIR)/$(ARCH)/bin/get_max_ext: $(ARCH) $(GLLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/get_max_ext.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) $(FALIB) $(LIBSGL) $(EMOSLIB) -o $@
+$(ROOTDIR)/$(ARCH)/bin/domain_prop: $(ARCH) $(GLLIBS)
+	$(LD) $(ROOTDIR)/$(ARCH)/prg/domain_prop.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) $(FALIB) $(LIBSGL) $(EMOSLIB) -o $@
 
 $(ROOTDIR)/$(ARCH)/bin/dumpfld: $(ARCH) $(GLLIBS)
 	$(LD) $(ROOTDIR)/$(ARCH)/prg/dumpfld.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@

@@ -1,15 +1,18 @@
-PROGRAM get_max_ext
+PROGRAM domain_prop
  
  !
- ! Extract max/min lat/lon for a domain
+ ! Extract selected domain properties 
  ! 
  ! Usage :
  !
- ! get_max_ext GRIB/FA/lfi [-f/-l]
+ ! domain_prop GRIB/FA/lfi [-f/-l] [-FLAG]
+ !
+ ! Where availabled FLAGs are defined in the 
+ ! cases below
  ! 
  ! Use -f for FA files and -l for lfi files
  ! 
- ! Ulf Andrae, SMHI, 2007
+ ! Ulf Andrae, SMHI, 2009
  !
 
  USE types
@@ -34,15 +37,14 @@ PROGRAM get_max_ext
 
  LOGICAL :: lget_nlev = .FALSE.
 
- CHARACTER(LEN=100) :: file = ' '
- CHARACTER(LEN=002) :: flag = ' '
+ CHARACTER(LEN=100) :: file = ' ',flag = ' '
 
  !------------------------------------------------------------
 
  lgribprint   = .false.
  input_format = 'GRIB'
 
- ioption = 0
+ ioption = -1
 
  numarg = iargc()
  CALL getarg(1,file)
@@ -53,13 +55,19 @@ PROGRAM get_max_ext
 
     CALL getarg(i,flag)
 
-    SELECT CASE(flag)
-       CASE('-1')
+    SELECT CASE(TRIM(flag))
+       CASE('-MAX_EXT')
+         ioption = 0 
+       CASE('-NLEV')
          ioption = 1 
+       CASE('-LOW_LEFT')
+         ioption = 2 
        CASE('-f')
           input_format = 'FA'
        CASE('-l')
           input_format = 'LFI'
+       CASE DEFAULT
+          file = TRIM(flag)
     END SELECT
 
  ENDDO
@@ -79,7 +87,7 @@ PROGRAM get_max_ext
     imaxlat = CEILING(MAXVAL(lat)) + 1
     imaxlon = CEILING(MAXVAL(lon)) + 1
 
-    iminlat = MAX(iminlat,-90)
+    iminlat = MAX(iminlat, -90)
     iminlon = MAX(iminlon,-180)
     imaxlat = MIN(imaxlat,  90)
     imaxlon = MIN(imaxlon, 180)
@@ -94,6 +102,16 @@ PROGRAM get_max_ext
  CASE(1)
 
     WRITE(6,'(I3.3)')glist%geo%nlev
+
+ CASE(2)
+
+    WRITE(6,*)glist%geo%west
+    WRITE(6,*)glist%geo%south
+
+ CASE DEFAULT
+
+    WRITE(6,*)'No such option in domain_prop',ioption
+    CALL abort
 
  END SELECT
 
