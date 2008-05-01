@@ -66,7 +66,7 @@ MODULE namelist_control
  TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
  TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
 
- TYPE (gribkey)  :: outkey
+ TYPE (gribkey)  :: outkey ; SAVE outkey
 
 
  namelist /naminterp/outgeo,order,                 &
