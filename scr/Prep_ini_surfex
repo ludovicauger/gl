@@ -20,7 +20,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 # minimum number of levels to keep fullpos happy
 #
 
-PRE_VLEV=SURFEX_DUMMY
+PREP_VLEV=SURFEX_DUMMY
 
 perl -S Vertical_levels.pl $PREP_VLEV TEST || exit
 
