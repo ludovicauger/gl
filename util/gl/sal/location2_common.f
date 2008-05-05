@@ -1,0 +1,54 @@
+      subroutine location2_common(nx,ny,rr,delta,nobj,sobj,iobj,jobj,
+     &     cgx,cgy,maxobj,maxgp,dmom)
+      
+c--------------------------------------------------------------------------
+c     computation of L (=location part II) from the SAL: idea from H.Wernli
+c     co-workers: M.Paulat and C.Frei
+c     
+c     Author: M.Paulat                                Date: February 2007
+c--------------------------------------------------------------------------
+      
+      implicit none
+      
+      integer   nx,ny
+      real      rr(nx,ny),delta
+
+      integer	nobj,i,n,maxobj,maxgp
+      integer	iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
+!!!   ------------->(nobj,sobj)--->(nobj,sobj)--->(nobj)             
+      
+      real cglon(nobj),cglat(nobj),cgx,cgy
+      real distobj(nobj),distx,disty
+      real sumobj(nobj),sumrr,dmom
+      
+      sumrr=0.
+      do n=1,nobj
+         sumobj(n)=0
+      enddo
+      
+ccc   calculation of precipitation sum of every object
+      do n=1,nobj
+         do i=1,sobj(n)
+            sumobj(n)=sumobj(n)+rr(iobj(n,i),jobj(n,i))
+         enddo
+      enddo
+      
+ccc   calculation of distance CG(OBJ)<-->CG(AREA)
+      do n=1,nobj
+         call centerofgravity_common(nx,ny,n,iobj,jobj,sobj,rr,
+     &        sumobj(n),cglon(n),cglat(n),maxobj,maxgp)
+c     calculate distance (in km)
+         distx=((cgx-cglon(n))*delta)**2
+         disty=((cgy-cglat(n))*delta)**2
+         distobj(n)=sqrt(distx+disty)
+      enddo
+      
+      do n=1,nobj
+         dmom=dmom+distobj(n)*sumobj(n)
+         sumrr=sumrr+sumobj(n)
+      enddo
+      
+      dmom=dmom/sumrr
+      
+      return
+      end

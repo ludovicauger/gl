@@ -7,10 +7,10 @@ ROOTDIR := $(PWD)
 include $(ROOTDIR)/config/config.$(ARCH)
 
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLLINK := flm acadfa flu xtr ala grb mod
+   GLLINK := flm sal acadfa flu xtr ala grb mod
    GLLINK_ACADFA := acadfa 
 else
-   GLLINK := xtr grb mod
+   GLLINK := sal xtr grb mod
 endif
 
 LIBSGL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLLINK))
@@ -48,9 +48,9 @@ clean_arch:
 	-$(RMDIR) ./$(ARCH)
 
 ifeq ($(ALADINFLAG),-DALADIN)
-   GLDIRS := mod grb ala xtr flu acadfa flm prg
+   GLDIRS := mod grb ala xtr flu acadfa sal flm prg
 else
-   GLDIRS := mod grb xtr prg
+   GLDIRS := mod grb xtr sal prg
 endif
 GLLIBS := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLDIRS))
 

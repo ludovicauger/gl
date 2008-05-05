@@ -38,7 +38,8 @@ PROGRAM xtool
             ndate,ntime,       &
             nacc,nmiss,nid
 
- REAL    :: insize,outsize,bias,rms
+ REAL    :: insize,outsize,bias,rms,     &
+            thresmod,thresobs
 
  TYPE(gribhead) :: fhead(mid)
  TYPE(gribkey)  :: key
@@ -642,17 +643,17 @@ PROGRAM xtool
    
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
-          thresmod = MAXVAL(fld(:,:,1),lmap) / 15.
-          thresobs = MAXVAL(fld(:,:,2),lmap) / 15.
+          thresmod = MAXVAL(fld(:,:,1),lmap) / thres_scale_mod
+          thresobs = MAXVAL(fld(:,:,2),lmap) / thres_scale_obs
 
           WRITE(6,*)'thresmod:',thresmod
           WRITE(6,*)'thresobs:',thresobs
    
-!         CALL sal_common(outgeo%nlon,outgeo%nlat,          &
-!                         fld(:,:,1),fld(:,:,2),            &
-!                         cyear,cmonth,cday,caccu,          &	
-!                         missing_data,outsize,             &
-!                         thresmod,thresobs)
+          CALL sal_common(outgeo%nlon,outgeo%nlat,          &
+                          fld(:,:,1),fld(:,:,2),            &
+                          cyear,cmonth,cday,caccu,          &	
+                          missing_data,outsize,             &
+                          thresmod,thresobs)
 
        CASE DEFAULT
 
@@ -723,12 +724,11 @@ PROGRAM xtool
           WRITE(6,*)'thresmod:',thresmod
           WRITE(6,*)'thresobs:',thresobs
    
-!         CALL sal_common(outgeo%nlon,outgeo%nlat,          &
-!                         fld(:,:,1),fld(:,:,3),            &
-!                         cyear,cmonth,cday,caccu,          &	
-!                         missing_data,outsize,             &
-!                         thresmod,thresobs)
-
+          CALL sal_common(outgeo%nlon,outgeo%nlat,          &
+                          fld(:,:,1),fld(:,:,3),            &
+                          cyear,cmonth,cday,caccu,          &	
+                          missing_data,outsize,             &
+                          thresmod,thresobs)
 
        CASE DEFAULT
 

@@ -34,7 +34,8 @@ MODULE namelist_control
             ahalf(maxl),bhalf(maxl),    &
             gplat(maxp),gplon(maxp),    &
             polster_projlat,            &
-            thresmod,thresobs
+            thres_scale_mod,            &
+            thres_scale_obs
 
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
@@ -91,7 +92,7 @@ MODULE namelist_control
            polster_projlat,                        &
            vint_z_order,                           &
            operator,                               &
-           thresmod,thresobs,                      &
+           thres_scale_mod,thres_scale_obs,        &
            outkey
  
  ! --------------------------------------------------------
@@ -130,8 +131,8 @@ MODULE namelist_control
 
   polster_projlat = 60.
   
-  thresmod = 5.
-  thresobs = 5.
+  thres_scale_mod = 15.
+  thres_scale_obs = 15.
 
   vint_z_order    = 1
 
