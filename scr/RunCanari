@@ -62,6 +62,11 @@ d_CANARI=$WRK/$WDIR
 	#-- enter the working dir
 	cd ${d_CANARI}
 
+    if [ "$DTG" == "$DTGBEG" ]; then
+     cp $WRK/first_guess ICMSHANAL+0000 
+
+    else 
+
     #--- fetching the guess
     ln -sf  $WRK/first_guess ICMSHANALINIT
 
@@ -154,12 +159,15 @@ d_CANARI=$WRK/$WDIR
 		exit 1
 	fi 
 
+fi
+
     cp ICMSHANAL+0000 ../
 
     # Relink first guess
     ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess
     # Relink fc start
     ln -sf $WRK/ICMSHANAL+0000 $WRK/fc_start
+
 
 # Normal exit
 cd ..
