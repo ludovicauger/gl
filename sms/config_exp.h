@@ -102,8 +102,8 @@ PHFLAG=""                               # flag for physics switch
                                         # "" for default or AROME
 
 # **** Model domain ****
-DOMAIN=TEST_11
-if [ "$ANAATMO" = 3DVAR ]; then
+DOMAIN=SCANDINAVIA
+if [ "$ANAATMO" = 3DVAR -a ! "$DOMAIN" = RCR_POLAR ]; then
    DOMAIN=NORWAY                   # in case of upper air analysis 
 fi
 
@@ -294,6 +294,7 @@ case $DOMAIN in
       ROT=0.0                                 # An anticlockwise rotation in degrees
    ;;
    IBERIA)
+      TSTEP=300                               # Time step
       NLON=384                                # Number of points (x)
       NLAT=400                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
@@ -306,6 +307,7 @@ case $DOMAIN in
       ROT=0.0                                 # An anticlockwise rotation in degrees
    ;;
    MEDITERRANEAN)
+      TSTEP=60                               # Time step
       NLON=300                               # Number of points (x)
       NLAT=300                               # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)

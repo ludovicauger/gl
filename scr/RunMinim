@@ -71,7 +71,7 @@ d_MINIM=$WRK/$WDIR
 
     	#--- fetching the guess
 	if [ ${ANASURF} = yes ] ; then
-            cp ${d_CANARI}/ICMSHANAL+0000 ./ICMSHMIN1INIT
+            cp ${WRK}/ICMSHANAL+0000 ./ICMSHMIN1INIT
         else
             cp ${WRK}/first_guess ./ICMSHMIN1INIT
  	fi
