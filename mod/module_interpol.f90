@@ -769,8 +769,8 @@ MODULE interpol
           l=ii_0(i,j)
           m=jj_0(i,j)
 
-          IF (.NOT. inside(i,j)) CYCLE
-          IF (.NOT.   mask(l,m)) CYCLE
+          IF ( .NOT. inside(i,j) ) CYCLE
+          IF ( .NOT.   mask(l,m) ) CYCLE
           
           IF ( ltmp(i,j)) THEN
              rtmp(i,j) = infld(l,m)
@@ -806,7 +806,8 @@ MODULE interpol
           l=ii_0(i,j)
           m=jj_0(i,j)
 
-          IF (.NOT. ( inside(i,j) .AND. mask(i,j))) CYCLE
+          IF ( .NOT. inside(i,j) ) CYCLE
+          IF ( .NOT.   mask(i,j) ) CYCLE
           
           IF ( ltmp(l,m)) THEN
              rtmp(l,m) = infld(i,j)

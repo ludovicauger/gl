@@ -133,7 +133,7 @@ SUBROUTINE any2any(infile,outfile)
     ! Setup the interpolation weights
     CALL clear_interpol
 
-    ALLOCATE(ltmp(ingeo%nlat,ingeo%nlon))
+    ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
     ltmp = .TRUE.
 
     IF (.NOT. linterp_field) THEN
@@ -181,6 +181,7 @@ SUBROUTINE any2any(infile,outfile)
           !
 
           ALLOCATE(ltmp_resample(outgeo%nlon,outgeo%nlat))
+          ltmp_resample = .TRUE.
           CALL setup_interpol(outgeo,ingeo)
           CALL setup_weights(0,ingeo,outgeo,ltmp_resample)
           DEALLOCATE(ltmp_resample)
