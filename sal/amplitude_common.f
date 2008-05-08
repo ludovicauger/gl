@@ -1,5 +1,5 @@
       subroutine amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod,
-     &     sumobs,threshmod,threshobs,A,B,C,D)
+     &     sumobs,threshmod,threshobs,thresh_scale,A,B,C,D)
       
 c------------------------------------------------------------------------
 c     computation of the A (=amplitude) from the SAL: idea from H.Wernli,
@@ -15,7 +15,7 @@ c------------------------------------------------------------------------
       real pmod(nx,ny),pobs(nx,ny)
       real summod,sumobs
       real amp,model,beob  
-      real threshmod,threshobs
+      real threshmod,threshobs,thresh_scale
       integer A,B,C,D
       
       summod=0.
@@ -34,13 +34,13 @@ c------------------------------------------------------------------------
          enddo
       enddo        
       if (maxval(pmod) .ge. 0.1) then
-         threshmod=maxval(pmod)/15.
+         threshmod=maxval(pmod)/thresh_scale
       else
          threshmod=-9.999
          summod=0.
       endif
       if (maxval(pobs) .ge. 0.1) then
-         threshobs=maxval(pobs)/15.
+         threshobs=maxval(pobs)/thresh_scale
       else
          threshobs=-9.999
          sumobs=0.

@@ -1,7 +1,7 @@
       subroutine sal_common(nx,ny,pmod,pobs,
      +                      year,month,day,accu,
      +                      mdv,delta,
-     +                      thresmod,thresobs)
+     +                      thresh_scale)
 
 c-----------------------------------------------------------------------
 c     computation of the noval precipitation error measure SAL: 
@@ -17,7 +17,7 @@ c-----------------------------------------------------------------------
       integer,   intent(in) :: nx,ny
       real,      intent(in) :: pmod(nx,ny),pobs(nx,ny),
      +                         mdv,delta,
-     +                         thresmod,thresobs
+     +                         thresh_scale
       character, intent(in) :: year*4,month*2,day*2,accu*2
       
 !!!   data-variables
@@ -97,7 +97,7 @@ c-------------------------------------------------------------------
 C     SAL: A-component
 C===================================================================
       call amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod,
-     &     sumobs,threshmod,threshobs,A,B,C,D)
+     &     sumobs,threshmod,threshobs,thresh_scale,A,B,C,D,)
 C     threshmod	    input threshold value for definition of objects 
 C     (model)
 C     threshobs	    input threshold value for definition of objects 
@@ -231,7 +231,7 @@ C===================================================================
 
       close(20)
       
- 666  format(a,a,a,x,a,x,2(x,f5.2),2x,2(x,f5.2),2x,f10.2,x,f10.2,
+ 666  format(a,a,a,x,a,x,2(x,f5.1),2x,2(x,f5.1),2x,f10.2,x,f10.2,
      &     5x,f6.3,5x,f6.3,4x,i3,3x,i3,2x,f9.2,2x,f9.2,3x,
      &     f6.3,2x,f6.3,2x,f6.3)
 C===================================================================
