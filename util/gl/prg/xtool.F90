@@ -321,6 +321,7 @@ PROGRAM xtool
  ELSE
     WRITE(6,*)'First  file:',TRIM(fhead(1)%file)
     WRITE(6,*)'Second file:',TRIM(fhead(2)%file)
+    IF ( nid == 3 ) WRITE(6,*)'Third  file:',TRIM(fhead(3)%file)
  ENDIF
 
  WRITE(6,*)'Operator is ',TRIM(operator)
@@ -644,20 +645,15 @@ PROGRAM xtool
 
           outsize = outgeo%dlat
           IF ( outsize < 5. ) outsize = outsize * 111.
+          outsize = outsize / 1000.
    
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
-          thresmod = MAXVAL(fld(:,:,1),lmap) / thres_scale_mod
-          thresobs = MAXVAL(fld(:,:,2),lmap) / thres_scale_obs
-
-          WRITE(6,*)'thresmod:',thresmod
-          WRITE(6,*)'thresobs:',thresobs
-   
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
                           fld(:,:,1),fld(:,:,2),            &
                           cyear,cmonth,cday,caccu,          &	
                           missing_data,outsize,             &
-                          thresmod,thresobs)
+                          thres_scale)
 
        CASE DEFAULT
 
@@ -718,21 +714,17 @@ PROGRAM xtool
 
           outsize = outgeo%dlat
           IF ( outsize < 5. ) outsize = outsize * 111.
+          outsize = outsize / 1000.
    
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
           fld(:,:,1) = fld(:,:,1) - fld(:,:,2)
-          thresmod = MAXVAL(fld(:,:,1),lmap) / 15.
-          thresobs = MAXVAL(fld(:,:,3),lmap) / 15.
 
-          WRITE(6,*)'thresmod:',thresmod
-          WRITE(6,*)'thresobs:',thresobs
-   
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
                           fld(:,:,1),fld(:,:,3),            &
                           cyear,cmonth,cday,caccu,          &	
                           missing_data,outsize,             &
-                          thresmod,thresobs)
+                          thres_scale)
 
        CASE DEFAULT
 
