@@ -91,6 +91,11 @@ PROGRAM xtool
  nacc   = 0
  nmiss  = 0
 
+ ! Nullify pointers
+ DO id = 1,mid
+   NULLIFY(fhead(id)%key)
+ ENDDO
+
  !
  ! Get number of arguments
  !
@@ -319,7 +324,7 @@ PROGRAM xtool
  ENDIF
 
  WRITE(6,*)'Operator is ',TRIM(operator)
- WRITE(6,*)'nid ',nid
+ WRITE(6,*)'nid is',nid
 
  ! Set current dtg
  cdtg = sdtg
@@ -398,7 +403,6 @@ PROGRAM xtool
     ENDDO
 
     fhead(id)%geo = glist%geo
-
 
  ENDDO
 
