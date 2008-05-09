@@ -97,7 +97,7 @@ c-------------------------------------------------------------------
 C     SAL: A-component
 C===================================================================
       call amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod,
-     &     sumobs,threshmod,threshobs,thresh_scale,A,B,C,D,)
+     &     sumobs,threshmod,threshobs,thresh_scale,A,B,C,D)
 C     threshmod	    input threshold value for definition of objects 
 C     (model)
 C     threshobs	    input threshold value for definition of objects 
