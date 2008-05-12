@@ -47,6 +47,8 @@ $TARGETNODE  = $SMSHOST;
 'ERROR'         => $submit_type.'error            = '.$jobout,
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC '     => 'export MPPEXEC=""' ,
 'ZEMPTY'        => ''
 );
@@ -58,18 +60,25 @@ $TARGETNODE  = $SMSHOST;
 
 %par_job = %scalar_job ;
 
-$tasks = 20;
-$nodes = 2;
-$nproc = $tasks * $nodes ;
+$nprocx=5;
+$nprocy=8;
+$nproc = $nprocx * $nprocy ;
+
+$nodes = int(($nproc-1) / 20) + 1 ;
+$tasks = $nproc / $nodes ;
+$memory = int(25000/$tasks)-50 ;
+
 # Number of ODB pools
-$npools= $tasks * $nodes ;
+$npools= $nprocx * $nprocy ;
 
 
 $par_job{'CLASS'}         = $submit_type.'class          = np' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
-$par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
+$par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
 $par_job{'NODE'}          = $submit_type.'node           = '.$nodes;
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
+$par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
+$par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 #

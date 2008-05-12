@@ -29,6 +29,8 @@ $TARGETNODE  = $SMSHOST;
 'OUTPUT'        => $submit_type.'-oo '.$jobout,
 'ERROR'         => $submit_type.'-eo '.$jobout,
 'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"' ,
 'ZEMPTY'        => ''
     );
@@ -39,13 +41,17 @@ $TARGETNODE  = $SMSHOST;
 
 %par_job = %scalar_job ;
 
-$nproc = 64;
+$nprocx=8;
+$nprocy=8;
+$nproc = $nprocx * $nprocy ;
 # Number of ODB pools
 $npools= $nproc ;
 
 $par_job{'NODES'}         = $submit_type.'-n '.$nproc ;
 $par_job{'WALLTIME'}      = $submit_type.'-W  6:00' ;
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc ;
+$par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx ;
+$par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy ;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools ;
 $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 

@@ -18,6 +18,8 @@ sub get_job
 
    %scalar_job = (
      'ZNPROC'        => 'export NPROC=1' ,
+     'ZNPROCX'       => 'export NPROCX=1' ,
+     'ZNPROCY'       => 'export NPROCY=1' ,
      'ZMPPEXEC'      => 'export MPPEXEC=""'
    );
 

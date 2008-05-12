@@ -34,6 +34,8 @@ $host        = 0;
 'ERROE'         => $submit_type.'error            = '.$jobout,
 'ZA_QUEUE'      => $submit_type.'queue',
 'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
 'ZMPPEXEC'      => 'export MPPEXEC=""' ,
 'ZEMPTY'        => ''
     );
@@ -48,7 +50,8 @@ $par_job{'CLASS'}         = $submit_type.'class            = np' ;
 $par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node   = 4' ;
 $par_job{'RESOURCES'}     = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(700 MB)' ;
 $par_job{'ZNPROC'}        = 'export NPROC=4' ;
-
+$par_job{'ZNPROCX'}       = 'export NPROCX=1';
+$par_job{'ZNPROCY'}       = 'export NPROCY=4';
 
 #
 # Build list of jobs

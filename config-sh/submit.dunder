@@ -23,6 +23,8 @@ $TARGETNODE  = $SMSHOST;
         'OUTPUT'    => $submit_type.' -j oe',
         'NAME'      => $submit_type.' -N '.$job,
         'ZNPROC'   => 'export NPROC=1' ,
+        'ZNPROCX'  => 'export NPROCX=1' ,
+        'ZNPROCY'  => 'export NPROCY=1' ,
         'ZMPPEXEC' => 'export MPPEXEC="mpprun -core -np 1"' ,
         'ZAAEMPTY'  => ''
     );
@@ -35,6 +37,8 @@ $TARGETNODE  = $SMSHOST;
 %par_job = %scalar_job ;
 $par_job{'NODES'}    = $submit_type.' -l nodes=2:ppn=1';
 $par_job{'ZNPROC'}   = 'export NPROC=2' ;
+$par_job{'ZNPROCX'} = 'export NPROCX=1' ;
+$par_job{'ZNPROCY'} = 'export NPROCY=2' ;
 $par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpprun -core -np 2"' ;
  
 

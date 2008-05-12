@@ -56,7 +56,9 @@ fi
 sed "s/BDINT/$LBDINT/g"        namprov > namtmp
 sed "s/LLINC/$LLINC/g"         namtmp  > namtmp2
 sed "s/NNDIAGFR/$NNDIAGFR/g"   namtmp2 > namtmp3
-sed "s/WRITELIST/$WRITELIST/g" namtmp3 > fort.4
+sed "s/NPROCX/$NPROCX/g"       namtmp3 > namtmp4
+sed "s/NPROCY/$NPROCY/g"       namtmp4 > namtmp5
+sed "s/WRITELIST/$WRITELIST/g" namtmp5 > fort.4
 
 rm -f namtmp*
 

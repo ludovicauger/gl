@@ -823,6 +823,11 @@ i = i + 1
 trans_tab( i ) = trans('SNNNLIQUID_WATER','S','LIQUID_WATER'   ,1,128,246,001,109,'Liquid water') 
 i = i + 1
 trans_tab( i ) = trans('SNNNSOLID_WATER','S','SOLID_WATER'     ,1,128,247,001,109,'Solid water')
+i = i + 1
+trans_tab( i ) = trans('SNNNPRESS.DEPART','S','PRESS.DEPART'   ,1,128,212,001,109,'Pressure departure') 
+i = i + 1
+trans_tab( i ) = trans('SNNNVERTIC.DIVER','S','VERTIC.DIVER'   ,1,128,213,001,109,'Vertical Divergence') 
+
 
 ! NEW - Screen level & Co
 ! 2 m
