@@ -8,7 +8,7 @@
 export COMPCENTRE
 COMPCENTRE=SMHI		                          # computer centre
 export SCRATCH
-SCRATCH=/nobackup/smhid2/$USER
+SCRATCH=/nobackup/smhid6/$USER
 
 # 1.0 define hosts and the location of this file on each host
 
@@ -29,7 +29,7 @@ export HARMONIE_CONFIG
 HARMONIE_CONFIG=dunder			          # GNU-make (FFLAGS, etc)
 
 export HM_CLDATA HM_CLDATA_MODE
-HM_CLDATA=/disk1/HM_data	                  # climate data directory
+HM_CLDATA=/nobackup/smhid6/sm_uandr/HARMONIE/clim_database	# climate data directory
 HM_CLDATA_MODE=a+rx			          # mode of the that directory
 
 # 2.3 Experiment identifier and directories

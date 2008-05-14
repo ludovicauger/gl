@@ -491,7 +491,7 @@ Access_lpfs -from ${cdb5}/alv_HR     alv_HR
 Access_lpfs -from ${cdb5}/z0v_HR     z0v_HR
 
 Access_lpfs -from ${cdb6}/rel_GL.Z        rel_GL.Z
-uncompress rel_GL.Z
+gunzip rel_GL.Z
 
 for MM in $MONTHS
 do
@@ -529,11 +529,11 @@ do
   Access_lpfs -from ${cdb6}/wpl_${MM}_GL.Z  wsl_GL.Z
   Access_lpfs -from ${cdb6}/wpl_${MM}_GL.Z  wpl_GL.Z
   Access_lpfs -from ${cdb6}/snl_${MM}_GL.Z  snl_GL.Z
-  uncompress tsl_GL
-  uncompress tpl_GL
-  uncompress wsl_GL
-  uncompress wpl_GL
-  uncompress snl_GL
+  gunzip tsl_GL
+  gunzip tpl_GL
+  gunzip wsl_GL
+  gunzip wpl_GL
+  gunzip snl_GL
 
   cp nam923_6 fort.4
 
