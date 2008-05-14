@@ -37,8 +37,8 @@ ifeq($ENV{BUILD},yes)
       family Utilities
          task Make_gl
          task Make_monitor
-         task Make_oulan
 ifeq($ENV{COMPCENTRE},ECMWF)
+         task Make_oulan
          task Make_gl_ecgate
 endif
       endfamily # Utilities
