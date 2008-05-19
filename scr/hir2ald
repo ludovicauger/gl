@@ -71,7 +71,7 @@ cat naminterp
 
 MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 MLL=`perl -e "printf('%3.3i', '$MLL')"`
-FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
+FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`

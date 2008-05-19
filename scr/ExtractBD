@@ -2,8 +2,10 @@
 
 #
 # Extract BD from BDLIB
-# Input : Forecast length to extract up to
+# Input : Forecast length to extract 
 # 
+
+   cd $WRK 
 
    if [ $# -ne 1 ] ; then
       echo "Usage ExtractBD ML, where ML is forecast length to extract"
@@ -11,42 +13,16 @@
    fi
 
    LLL=`perl -e "printf('%3.3i', '$1')"`
+   FILE=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   FILEDIR=$( dirname $FILE ) 
 
-   if [ ${HOST_MODEL} =  "hir" ] ; then
-      # This is a HIRLAM file
-      FILE=fc${YY}${MM}${DD}_${HH}+$LLL
-      if [ ! -s $BDDIR/$FILE ]  ; then
-         echo Could not find $BDDIR/$FILE
-         [[ -s $BDDIR ]] || mkdir -p $BDDIR
-         cd $BDDIR || exit
-         if [ $YY -le 2005 ] ; then
-             Access_lpfs -from ec:/rui/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
-         else
-             Access_lpfs -from ec:/hirlam/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
-         fi 
-      fi
-   elif [ ${HOST_MODEL} =  "ifs" ] ; then
-      # This is an ECMWF file
-      FILE=fc${YY}${MM}${DD}_${HH}+$LLL
-      if [ ! -s $BDDIR/$FILE ]  ; then
-         echo Could not find $BDDIR/$FILE
-         [[ -s $BDDIR ]] || mkdir -p $BDDIR
-         cd $BDDIR || exit
-         Get_ec2aladin $LLL
-      fi
-   elif [ ${HOST_MODEL} =  "ald" ] ; then
-      # This is an ALADIN file
-      FILE=ICMSHALAD+0$LLL
-      if [ ! -s $BDDIR/$FILE ]  ; then
-         [[ -s $BDDIR ]] || mkdir -p $BDDIR
-         cd $BDDIR || exit
-         echo Could not find $BDDIR/$FILE
-         Access_lpfs -from ec:/$USER/harmonie/$BDLIB/$YY/$MM/$DD/$HH/$FILE .
-      fi
-   else
-      echo "This ${HOST_MODEL} is not implemented}" ; exit 1
-   fi 
+   if [ ! -s $FILE ] ; then
 
-   [[ -s $BDDIR/$FILE ]] || exit 1
+      EXT_ACCESS=$( grep "${LLL}|" $WRK/bdstrategy )
+      EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; split(/ /);  shift @_ ;shift @_ ; print "@_"'`
+      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
+      $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
 
-   echo "Extracted $BDDIR/$FILE"
+   fi
+
+   echo "Extracted $FILE"

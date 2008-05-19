@@ -66,7 +66,7 @@ while [ $FULLMIN -le $MAXMIN ] ; do
     FF=`perl -e "printf('%4.4i', '$MLL')"`
   fi
 
-  cp ICMSHALAD+$FF $ARCHIVE/
+  cp ICMSHALAD+$FF $ARCHIVE/.
   [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/
 
   if [ $TFLAG = "min" ] ; then
@@ -78,6 +78,12 @@ while [ $FULLMIN -le $MAXMIN ] ; do
   FULLMIN=$( expr $FULLMIN + $STEP )
 
 done
+
+#
+# Archive boundary strategy
+#
+
+cp bdstrategy $ARCHIVE/.
 
 trap 0
 exit

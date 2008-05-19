@@ -1,11 +1,10 @@
 #!/bin/sh
-. header.sh
 
 #
 #-------------------------------
 # Extract ECMWF data from MARS
 #
-# This is done inside $BDDIR
+# Usage: Get_ec2aladin YYYYMMDDHH LLL FILE
 #
 #-------------------------------
 
@@ -29,11 +28,18 @@ rm -f $WRK/foo$$
 # Extract date and time
 #
 
-YY=`echo $DTG | awk '{print substr($1,1,4)}'`
-MM=`echo $DTG | awk '{print substr($1,5,2)}'`
-DD=`echo $DTG | awk '{print substr($1,7,2)}'`
-HH=`echo $DTG | awk '{print substr($1,9,2)}'`
-LLL=$1
+YY=`echo $1 | awk '{print substr($1,1,4)}'`
+MM=`echo $1 | awk '{print substr($1,5,2)}'`
+DD=`echo $1 | awk '{print substr($1,7,2)}'`
+HH=`echo $1 | awk '{print substr($1,9,2)}'`
+LLL=$2
+
+# Use analysis for forecast lengths = 0
+if [ $LLL -eq 0 ] ; then
+   TYPE=AN
+else
+   TYPE=FC
+fi
 
 #
 # Extract Boundary project data (SCDA)
@@ -50,12 +56,12 @@ fi
 # Build the MARS retrieveal
 #
 
-file=fc$YY$MM${DD}_${HH}+$LLL
+file=$3
 
 cat >marsdir$$ <<EOF         
 retrieve,
     CLASS      = OD,
-    TYPE       = FC,
+    TYPE       = $TYPE,
     STREAM     = $STREAM,
     EXPVER     = 0001,
     REPRES     = GG,
@@ -84,14 +90,13 @@ retrieve,
          levelist  = 1,
          repres    = SH,
          param     = Z
-end
 EOF
 
 #
 # Do the mars retrieval
 #
 
-mars marsdir$$ || exit
+mars marsdir$$ 
 
 rm marsdir$$ 
 

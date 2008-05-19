@@ -1,0 +1,198 @@
+#!/usr/bin/perl 
+
+# Find best fitted boundaries in BDPATH
+#
+# Ulf Andrae, SMHI 2008
+#
+# Strategies defined are
+#
+# same_forecast: Use all boundaries from the same forecast, start from analysis
+# analysis_only: Use only analysises as boundaries
+# latest       : Use the latest possible with the shortest forecast length
+# available    : Same as latest, but with here BDDIR is searched for files
+#
+# Extended usage
+# EXT_BDDIR and EXT_ACCESS can be defined by user
+# If we in sms/config_exp.h define e.g.
+# EXT_BDDIR=smhi:/data/ariv/E11/YYYY/MM/DD/HH/E11_YYYYMMDDHH00+0LLLH00M
+# EXT_ACCESS=scp
+# We would expect to make an scp of EXT_BDDIR to BDDIR
+# 
+# Rules for name convention and access is defened in %rules below
+#
+# Defined rules depending on HOST_MODEL
+
+ %rules = (
+   'hir' => {
+      EXT_BDDIR =>'ec:/hirlam/$ENV{BDLIB}/YYYY/MM/DD/HH',
+      FC => 'fcYYYYMMDD_HH+LLL',
+      AN => 'anYYYYMMDD_HH+LLL',
+      EXT_ACCESS => 'Access_lpfs -from',
+   },
+   'ifs' => {
+      EXT_BDDIR =>'',
+      FC => 'fcYYYYMMDD_HH+LLL',
+      AN => 'anYYYYMMDD_HH+LLL',
+      EXT_ACCESS => 'Get_ec2aladin',
+   },
+   'ald' => {
+      FC => 'ICMSHALAD+0LLL',
+      AN => 'MXMIN1999+0LLL',
+      EXT_BDDIR =>'$ENV{ECFSLOC}:/$ENV{USER}/harmonie/$ENV{BDLIB}/YYYY/MM/DD/HH',
+      EXT_ACCESS => 'Access_lpfs -from',
+   },
+ ) ;
+
+
+#
+
+# Copy environment information
+
+$dtg      = $ENV{DTG};
+$ll       = $ENV{LL};
+$bdint    = $ENV{BDINT};
+$bdcycle  = $ENV{BDCYCLE} or $bdcycle=6;
+$strategy = $ENV{BDSTRATEGY};
+$host_model = $ENV{HOST_MODEL};
+
+$do_search=0;
+
+print " Boundary strategy\n" ;
+print "\n";
+print "       DTG: $dtg\n";
+print "        LL: $ll\n";
+print "     BDINT: $bdint\n";
+print "   BDCYCLE: $bdcycle\n";
+print "  STRATEGY: $strategy\n";
+print "     BDDIR: $ENV{BDDIR}\n";
+print "HOST_MODEL: $ENV{HOST_MODEL}\n";
+
+$rules{$host_model}{BDDIR} = $ENV{BDDIR} ;
+
+if ( $ENV{EXT_BDDIR}  ) { $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}  ; } ;
+if ( $ENV{EXT_ACCESS} ) { $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; } ;
+
+print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
+print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
+print "\n";
+
+$first_dtg=0;
+
+
+# Create a list of expected boundaries
+
+$i=0;
+for ($i; $i <= $ll; $i = $i + $bdint) {
+
+  $mdtg   = $dtg;
+
+  $ii        = $i % $bdcycle ;
+  $hh_offset = substr($dtg,8,2) % $bdcycle ;
+  $n         = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
+
+     $nsearch = 0;
+  $found_file = 0;
+  SEARCH : while ( $found_file eq 0 ) { 
+
+    $bdpath     = $rules{$host_model}{BDDIR} ;
+    $ext_bdpath = $rules{$host_model}{EXT_BDDIR} ;
+
+    SWITCH: {
+
+    if ( $strategy =~ /available/) { 
+       $do_search=1;
+       $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
+       last SWITCH;
+    }
+    if ( $strategy =~ /latest/) { 
+       $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
+       last SWITCH;
+    }
+    if ( $strategy =~ /same_forecast/) { 
+       $ii=$i + $hh_offset;
+       if ( $first_dtg == 0 ) { $mdtg=`mandtg $dtg + $n`; chop $mdtg; $first_dtg=$mdtg} ;
+       $mdtg=$first_dtg;
+       last SWITCH;
+    }
+    if ( $strategy =~ /analysis_only/) { 
+       $ii=0;
+       last SWITCH;
+    }
+
+    die "No such strategy implemented : $strategy \n";
+
+    }
+
+    %keywords=(
+      'YYYY' => substr($mdtg,0,4),
+      'MM'   => substr($mdtg,4,2),
+      'DD'   => substr($mdtg,6,2),
+      'HH'   => substr($mdtg,8,2),
+      'LLL'  => $ii,
+    );
+
+    # Add file name unless given in sms/config_exp.h
+    unless ( $bdpath =~/\+/ ) {
+      if ( $ii == 0 ) { $bdpath = $bdpath.'/'.$rules{$host_model}{AN}; 
+      } else { $bdpath = $bdpath.'/'.$rules{$host_model}{FC}; } ;
+    } ;
+    if ( $ext_bdpath ) {
+    unless ( $ext_bdpath =~/\+/ ) {
+      if ( $ii == 0 ) { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
+      } else { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; } ;
+    } ;
+    } ;
+
+    # Build file path
+    for $key ( keys %keywords ) { $bdpath = change_key($key,$keywords{$key},$bdpath); } ;
+    if ( $ext_bdpath ) {
+      for $key ( keys %keywords ) { $ext_bdpath = change_key($key,$keywords{$key},$ext_bdpath); } ;
+    } ; 
+
+    if ( $nsearch > 10 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
+
+    $nsearch++ ;
+
+    if ( -s $bdpath || $do_search eq 0 ) {
+       $vdtg=`mandtg $dtg + $i`; chop $vdtg;
+       $pi=sprintf("%3.3i",$i);
+
+       if ( $rules{$host_model}{EXT_ACCESS} || $rules{$host_model}{EXT_BDDIR} ) {
+
+          if ( $host_model eq 'ifs' ) {
+
+             # Build boundary strategy rule for ECMWF data
+             print "$pi|$vdtg $bdpath $rules{$host_model}{EXT_ACCESS} $mdtg $ii \n"; 
+          } else {
+             # Build boundary strategy rule for other data
+             print "$pi|$vdtg $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n"; 
+          } ;
+       } else { print "$pi|$vdtg $bdpath\n"; } ;
+       $found_file = 1;
+    } else { 
+       $n  = -$bdcycle ;
+       $ii =  $bdcycle + $ii  ;
+    } ;
+
+   } ;
+
+} ;
+
+sub change_key(){
+
+ my ($old,$new,$tmp) = @_ ;
+
+ $lo = length($old);
+ $ln = length($new);
+
+ while ( $ln lt $lo ) { 
+    $new = "0".$new;
+    $lo = length($old);
+    $ln = length($new);
+ } ;
+
+ $tmp =~ s/$old/$new/g ;
+
+ return $tmp ;
+
+}

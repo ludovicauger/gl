@@ -28,7 +28,14 @@ BDLIB=ECMWF                             # Boundary experiment, set:
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
 
-BDDIR=$HM_DATA/${BDLIB}/archive/$YY/$MM/$DD/$HH # Boundary file directory 
+BDDIR=$HM_DATA/${BDLIB}/archive/YYYY/MM/DD/HH # Boundary file directory 
+BDSTRATEGY=same_forecast                # Which boundary strategy to follow 
+                                        # as defined in scr/Boundary_strategy.pl
+                                        # 
+                                        # same_forecast
+                                        # analysis_only
+                                        # latest
+                                        # available
 
 # **** Nesting settings ****
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
@@ -357,7 +364,8 @@ fi
 
 NLBC=`expr $LL / $BDINT `
 
-export ARCHIVE EXTRARCH BDLIB BINDIR BDDIR LL BDINT WRK CLIMDIR MODEL TSTEP FLAG ARCHINT
+export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP FLAG ARCHINT
+export BDLIB BDDIR BDINT BDSTRATEGY 
 export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT TFLAG OUTINT POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM

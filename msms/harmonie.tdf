@@ -82,9 +82,11 @@ endif
 
          family Boundaries
             trigger ( Climate == complete )
+               task Boundary_strategy
 loop(N,0,$ENV{LL},$ENV{BDINT})
             family LBC@N@
                task $ENV{HOST_MODEL}2$ENV{TRGT_MODEL}
+                  trigger ( ../Boundary_strategy == complete )
             endfamily # LBC@N@
 endloop
          endfamily # Boundaries

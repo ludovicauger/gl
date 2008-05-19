@@ -44,10 +44,11 @@ for F in $FCFILES ; do
   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
 done
 
-# Archive logfiles
+# Archive logfiles add bdstrategy
 tar cvf all_logs.tar log*.tar.gz
 
 Access_lpfs -to all_logs.tar ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/all_logs.tar
+Access_lpfs -to bdstrategy ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/bdstrategy
 
 # Archive verification files
 if [ -s $EXTRARCH/vfld${EXP}${DTG}.tar.gz ] ; then
