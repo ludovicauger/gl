@@ -75,7 +75,7 @@ echo ' /' >> naminterp
 
 #### First GRIB to ALADIN/FA by gl
 
- FILE=$BDDIR/fc${YY}${MM}${DD}_${HH}+${MLL}
+ FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
  ln -sf $BDCLIM/m$CM climate_aladin
 

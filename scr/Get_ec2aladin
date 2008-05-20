@@ -10,10 +10,16 @@
 
 #
 # Find proper boundary domain
+# In case of intermediate domain this should be
+# use to determine the size of the ECMWF file
 #
 
 export DR_HOOK_NOT_MPI=1
-$BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+if [ $FLAG = "arome" -a -s $BDCLIM/m$MM ] ; then
+   $BINDIR/domain_prop $BDCLIM/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+else
+   $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > $WRK/foo$$ || exit
+fi
 
 EAS=$( tail -1 $WRK/foo$$ | head -1 | sed 's/ //g' )
 NOR=$( tail -2 $WRK/foo$$ | head -1 | sed 's/ //g' )
