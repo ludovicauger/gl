@@ -493,7 +493,7 @@ PROGRAM xtool
           ltmp = .TRUE.
 
           IF ( TRIM(operator) == 'SAL' ) THEN
-             WHERE(ABS(tmp + 99. ) < 1. ) ltmp = .FALSE.
+             WHERE(ABS(tmp - misval ) < 1. ) ltmp = .FALSE.
           ENDIF
 
           IF ( lresample ) THEN

@@ -31,7 +31,7 @@ $TARGETNODE  = $SMSHOST;
 'ZNPROC'        => 'export NPROC=1' ,
 'ZNPROCX'       => 'export NPROCX=1' ,
 'ZNPROCY'       => 'export NPROCY=1' ,
-'ZMPPEXEC'      => 'export MPPEXEC="mpirun -np 1"' ,
+'ZMPPEXEC'      => 'export MPPEXEC="pam -mpi -auto_place"' ,
 'ZEMPTY'        => ''
     );
 
@@ -42,7 +42,7 @@ $TARGETNODE  = $SMSHOST;
 %par_job = %scalar_job ;
 
 $nprocx=8;
-$nprocy=8;
+$nprocy=9;
 $nproc = $nprocx * $nprocy ;
 # Number of ODB pools
 $npools= $nproc ;
@@ -53,7 +53,6 @@ $par_job{'ZNPROC'}        = 'export NPROC='.$nproc ;
 $par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx ;
 $par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy ;
 $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools ;
-$par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 
 
 #
@@ -64,7 +63,7 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 #
 
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
-                'Build_rootpack','Plot_MetGram');
+                'Build_rootpack','Plot_MetGram','hir2ald');
 @par_list    = ('Forecast','Postpp','hir2aro','ald2aro','ald2ald',
                 'FirstGuess','RunScreening','RunMinim');
 
@@ -78,31 +77,27 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 $job_list{'Postpp'}{'WALLTIME'} =  $submit_type.'-W 4:00';
 $job_list{'Postpp'}{'NODES'}    =  $submit_type.'-n 12';
 $job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
 
 $job_list{'ald2aro'}{'NODES'}    =  $submit_type.'-n 12';
 $job_list{'ald2aro'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'ald2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
 
 $job_list{'ald2ald'}{'NODES'}    =  $submit_type.'-n 12';
 $job_list{'ald2ald'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'ald2ald'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
 
 $job_list{'hir2aro'}{'NODES'}    =  $submit_type.'-n 12';
 $job_list{'hir2aro'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'hir2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
 
 $job_list{'FirstGuess'}{'NODES'}    =  $submit_type.'-n 12';
 $job_list{'FirstGuess'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'FirstGuess'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"'; 
 
 $job_list{'Prep_ini_surfex'}{'NODES'}    =  $submit_type.'-n 4';
+$job_list{'Prep_ini_surfex'}{'ZMPPEXEC'}    =  'export MPPEXEC="pam -n 1 -mpi -auto_place"';
+
+$job_list{'hir2ald'}{'NODES'}    =  $submit_type.'-n 4';
 
 $job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.'-W 24:00';
 
 $job_list{'Plot_MetGram'}{'NODES'}    =  $submit_type.'-n 10';
-$job_list{'Plot_MetGram'}{'ZNPROC'}   =  'export NPROC=1'; 
-$job_list{'Plot_MetGram'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 1"'; 
 
 # RunBatodb/RunCanari
 $job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
