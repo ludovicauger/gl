@@ -36,6 +36,8 @@ MODULE namelist_control
             polster_projlat,            &
             thres_scale
 
+ REAL    :: misval                         ! Missing value number for SAL verification
+
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
@@ -92,7 +94,7 @@ MODULE namelist_control
            vint_z_order,                           &
            operator,                               &
            thres_scale,                            &
-           outkey
+           outkey,misval
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -161,6 +163,8 @@ MODULE namelist_control
   input_format  = 'GRIB'
   output_format = 'GRIB'
   operator      = 'DIFF'
+
+  misval = -99.
 
   RETURN
 
