@@ -73,7 +73,7 @@ C convert pressure level rh to q
          DO i=1,nlon*nlat
          DO j=1,nlev
             q(i,j) = 0.622*rh(i,j)*esat(t(i,j))/
-     $           (press(j)/100. - 0.378*rh(i,j)*esat(t(i,j)))
+     $           (press(j)*100. - 0.378*rh(i,j)*esat(t(i,j)))
          end do
          end do
          DO i=1,nlon*nlat
