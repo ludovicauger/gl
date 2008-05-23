@@ -155,8 +155,7 @@ c
       INTEGER            :: scan_radius
 
       ! model choices
-      !-1 = HIRLAM new version
-      ! 0 = HIRLAM old version
+      !-1,0 = HIRLAM 
       ! 1 = ALADIN
       ! 2 = UM
       ! 3 = AROME ( i.e. ALADIN+SURFEX )
@@ -206,10 +205,8 @@ c
 
       SELECT CASE(model)
 
-      CASE(-1)
+      CASE(-1,0)
          WRITE(6,*)'You are running any HIRLAM'
-      CASE(0)
-         WRITE(6,*)'You are running HIRLAM'
       CASE(1)
          WRITE(6,*)'You are running ALADIN'
       CASE(2)
@@ -349,7 +346,7 @@ c
 
       SELECT CASE(model)
 
-      CASE(-1)
+      CASE(-1,0)
  
          CALL getgrb_any(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat, 
      x                   fis,ps,pmsl,
@@ -392,19 +389,6 @@ c
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
        endif
        lhave_rh=.true.
-
-      CASE(0)
- 
-         call getgrb(modgeo%nlev,modgeo%nlon,modgeo%nlat,
-     x            fis,ps,t,q,u,v,ts,
-     x            t2m,q2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,z0,ntotal,vis,
-     x            mask,land_limit,
-     x            afull,bfull,ahalf,bhalf,
-     x            lunarc)
-         call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
-     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
-         lhave_rh=.true.
 
 #ifdef ALADIN
       CASE(1)
