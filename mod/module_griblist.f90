@@ -91,6 +91,8 @@ MODULE griblist
     glist%get_vlev   = .true.
 
     glist%geo%nlev = 0
+    glist%geo%lonc = 999.
+    glist%geo%latc = 999.
 
     RETURN
 
@@ -264,6 +266,9 @@ MODULE griblist
     geo%south,geo%west 
     WRITE(6,*)'North,East     :', &
     geo%north,geo%east 
+    IF ( geo%lonc < 998. .AND. geo%latc < 998. ) &
+    WRITE(6,*)'Latc,Lonc      :', &
+    geo%latc,geo%lonc
     WRITE(6,*)'Dlon,Dlat      :', &
     geo%dlon,geo%dlat    
 
