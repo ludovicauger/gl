@@ -166,5 +166,5 @@ done
 if [ -s $MyTmp/missing_executables ] ; then
   \echo "Links editions failed for the following executables:"
   \echo $(cat $MyTmp/missing_executables)
-  exit
+  exit 1
 fi

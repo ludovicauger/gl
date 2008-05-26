@@ -381,7 +381,6 @@ cdb9=$HM_CLDATA"/aero_tegen"
 #      *  EXECUTABLE  *
 #      ****************
 
-ln -sf $BINDIR/$MODEL MASTER
 
 #      **************
 #      *  PART 0    *
@@ -403,7 +402,7 @@ Access_lpfs -from ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
 mv nam923_1_quad fort.4
 
 echo "Executing PART 0"
-$MPPEXEC MASTER
+$MPPEXEC $BINDIR/$MODEL
 
 Cat_logs NODE.001_01
 
@@ -420,7 +419,7 @@ mv Const.Clim Neworog
 mv nam923_1 fort.4
 
 echo "Executing PART 1"
-$MPPEXEC MASTER
+$MPPEXEC $BINDIR/$MODEL
 
 Cat_logs NODE.001_01
 
@@ -447,7 +446,7 @@ Access_lpfs -from ${cdb2}/dpr_GL   dpr_GL
 mv nam923_2 fort.4
 
 echo "Executing PART 2"
-$MPPEXEC MASTER
+$MPPEXEC $BINDIR/$MODEL
 
 Cat_logs NODE.001_01
 
@@ -466,7 +465,7 @@ Access_lpfs -from ${cdb3}/N108_GL  N108_GL
 mv nam923_3 fort.4
 
 echo "Executing PART 3"
-$MPPEXEC MASTER
+$MPPEXEC $BINDIR/$MODEL
 
 Cat_logs NODE.001_01
 
@@ -504,7 +503,7 @@ do
   cp nam923_4 fort.4
 
   echo "Executing PART 4, month $MM"
-  $MPPEXEC MASTER
+  $MPPEXEC $BINDIR/$MODEL
 
   Cat_logs NODE.001_01
 
@@ -517,7 +516,7 @@ do
   cp nam923_5 fort.4
 
   echo "Executing PART 5, month $MM"
-  $MPPEXEC MASTER
+  $MPPEXEC $BINDIR/$MODEL
 
   Cat_logs NODE.001_01
 
@@ -538,7 +537,7 @@ do
   cp nam923_6 fort.4
 
   echo "Executing PART 6, month $MM"
-  $MPPEXEC MASTER
+  $MPPEXEC $BINDIR/$MODEL
 
   Cat_logs NODE.001_01
 
@@ -551,7 +550,7 @@ do
   cp nam923_8 fort.4
 
   echo "Executing PART 8, month $MM"
-  $MPPEXEC MASTER
+  $MPPEXEC $BINDIR/$MODEL
 
   Cat_logs NODE.001_01
 
@@ -564,7 +563,7 @@ do
   cp nam923_9 fort.4
 
   echo "Executing PART 9, month $MM"
-  $MPPEXEC MASTER
+  $MPPEXEC $BINDIR/$MODEL
 
   Cat_logs NODE.001_01
                                                                                                     
