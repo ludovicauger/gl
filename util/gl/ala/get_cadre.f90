@@ -79,6 +79,8 @@ SUBROUTINE get_cadre(geo,key)
 
         ! Old file format
 
+        geo%lonc     = zcad4(02) / radi
+        geo%latc     = zcad4(03) / radi
         geo%west     = zcad4(04) / radi
         geo%south    = zcad4(05) / radi
         geo%east     = zcad4(06) / radi
@@ -105,6 +107,8 @@ SUBROUTINE get_cadre(geo,key)
         geo%projlon  = zcad4(03) / radi
         geo%projlat  = zcad4(04) / radi
         geo%projlat2 = zcad4(04) / radi
+        geo%lonc     = zcad4(05) / radi
+        geo%latc     = zcad4(06) / radi
         geo%dlat     = zcad4(07)
         geo%dlon     = zcad4(08)
         geo%west     = zcad4(13) / radi

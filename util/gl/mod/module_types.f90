@@ -37,6 +37,7 @@ MODULE types
     REAL    :: west,south,east,north
     REAL    :: dlon,dlat
     REAL    :: polat,polon
+    REAL    :: lonc,latc
     REAL    :: projlat,projlat2,projlon
 
 
@@ -172,6 +173,8 @@ MODULE types
     geo%subcenter  = -1
     geo%process    = -1
 
+    geo%latc    = 999.
+    geo%lonc    = 999.
     geo%west    = 0.
     geo%south   = 0.
     geo%east    = 0.
