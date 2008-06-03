@@ -318,8 +318,49 @@
         ENDDO
       ENDDO
     ENDIF
+    ! ROGER
+    if( isat == 16 .and. isub == 3 ) then
+       do band =1,lat_band 
+         WRITE(99,*) 'band = ', band
+         do i=1, nchan
+            WRITE(99,*) i,sccoefb(i,1:kscan(isat,isub),band,isat,isub)
+         end do
+       end do
+    end if
+    if( isat == 15 .and. isub == 3 ) then
+       do band =1,lat_band
+         WRITE(98,*) 'band = ', band
+         do i=1, nchan
+            WRITE(98,*) i,sccoefb(i,1:kscan(isat,isub),band,isat,isub)
+         end do
+       end do
+    end if
+    if( isat == 17 .and. isub == 3 ) then
+       do band =1,lat_band
+         WRITE(97,*) 'band = ', band
+         do i=1, nchan
+            WRITE(97,*) i,sccoefb(i,1:kscan(isat,isub),band,isat,isub)
+         end do
+       end do
+    end if
+    if( isat == 18 .and. isub == 3 ) then
+       do band =1,lat_band 
+         WRITE(96,*) 'band = ', band
+         do i=1, nchan
+            WRITE(96,*) i,sccoefb(i,1:kscan(isat,isub),band,isat,isub)
+         end do
+       end do
+    end if
+    if( isat < 10 .and. isub == 3 ) then
+       do band =1,lat_band 
+         WRITE(95,*) 'band = ', band
+         do i=1, nchan
+            WRITE(95,*) i,sccoefb(i,1:kscan(isat,isub),band,isat,isub)
+         end do
+       end do
+    end if
     202 FORMAT(I3,18F6.2)
-    204 FORMAT(I3,29F6.2)
+    204 FORMAT(I3,46F6.2)
     205 FORMAT(I3,46F6.2)
     208 FORMAT(I3,90F6.2)
 

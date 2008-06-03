@@ -3439,6 +3439,8 @@ END SUBROUTINE bator_lbufr_radar
 !  arguments : kobs, kw = derniere obs et dernier wagon remplis
 ! Guidard. Modified on 26/02/2008. Fix out of range data
 ! Guidard. Modified on 04/03/2008. Fix sensor id
+!  Modified by Randriamampianina to handle full IASI
+!             spectra and chose only few of them.
 !========================================================================
 
 SUBROUTINE bator_lbufr_iasi(nomfic,kobs,kw)
@@ -3469,6 +3471,15 @@ REAL(KIND=JPRB)                    :: Radiance, USRadiance
 !
 REAL(KIND=JPRB)                    ::Channel_Scale_Factor(3,10)
 REAL(KIND=JPRB)                    ::ScaleFactor, Denominateur
+!========================================
+INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
+INTEGER(KIND=JPIM) :: I__channels(MaxChans)
+INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
+INTEGER(KIND=JPIM) :: ierr
+REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
+
+NAMELIST /CHANNELS2LOAD/ I__number_of_channels, I__channels
+!========================================
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_IASI',0,ZHOOK_HANDLE)
 

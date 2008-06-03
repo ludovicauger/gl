@@ -1,0 +1,33 @@
+#!/bin/csh -f
+#
+# Runs man-command over files under $ODB_ROOT/man/man*
+# and creates UNIX compress'ed files out of them
+#
+
+if ( $?ODB_ROOT == 0 ) then
+  setenv ODB_ROOT /home/rd/mps/src/odb
+endif
+
+setenv MANPATH $ODB_ROOT/man
+
+if ( ! -d $MANPATH ) then
+  echo "The ODB-manual path '$MANPATH' does not exist"
+  exit 1
+endif
+
+cd $MANPATH
+
+if ( ! -d catman ) then
+  mkdir catman
+endif
+
+foreach f ( man*/*.[0-9]* )
+  set d=`dirname $f`
+  set b=`basename $f`
+  set m=`echo $b | awk -F. '{print $1}'`
+  set out=catman/$m.gz
+  echo $out
+  man $m | gzip > $out
+end
+
+exit 0
