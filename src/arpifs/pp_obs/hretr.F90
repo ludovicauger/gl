@@ -587,18 +587,18 @@ IF(IOBSTYPE == NPILOT)THEN
     ENDIF
 
     ! Load arrays into odb
-    IF(1==0)THEN ! Development phase test for aeolus processing skipped
-    !IF(1==1)THEN ! Development phase test for aeolus processing active
-    CALL aeolus_getamd(ZTF5, &
-&                        ZPRESH5, ZGEOPH5, &
-&                        ZPRESF5, ZGEOPF5, &
-&                        ZUF5,    ZVF5   , &
-&                        ZQF5,    ZCLWF5 , ZCIWF5, ZCCF5, &
-&                        ZRHF5,   ZUV10M5,                &
-&                        ILEN,    KDLEN                   &
-&                     ) ! Placeholder for future development
-    CALL aeolus_l2bp_wrapper(ILEN) ! Placeholder for future development
-    ENDIF ! Development phase test for aeolus processing skipped or active
+!    IF(1==0)THEN ! Development phase test for aeolus processing skipped
+!    !IF(1==1)THEN ! Development phase test for aeolus processing active
+!    CALL aeolus_getamd(ZTF5, &
+!&                        ZPRESH5, ZGEOPH5, &
+!&                        ZPRESF5, ZGEOPF5, &
+!&                        ZUF5,    ZVF5   , &
+!&                        ZQF5,    ZCLWF5 , ZCIWF5, ZCCF5, &
+!&                        ZRHF5,   ZUV10M5,                &
+!&                        ILEN,    KDLEN                   &
+!&                     ) ! Placeholder for future development
+!    CALL aeolus_l2bp_wrapper(ILEN) ! Placeholder for future development
+!    ENDIF ! Development phase test for aeolus processing skipped or active
   ENDIF
 ENDIF
 
