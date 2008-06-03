@@ -39,6 +39,8 @@ TYPE WATFLUX_t
   REAL, POINTER, DIMENSION(:) :: XZS       ! orography                     (m)
   REAL, POINTER, DIMENSION(:,:) :: XCOVER  ! fraction of each ecosystem    (-)
   LOGICAL, POINTER, DIMENSION(:):: LCOVER  ! GCOVER(i)=T --> ith cover field is not 0.
+  LOGICAL                       :: LSBL    ! T: SBL scheme within the Surface Boundary Layer
+!                                          ! F: no atmospheric layers below forcing level
 !
 ! Inland water:
 !
@@ -65,6 +67,7 @@ TYPE(WATFLUX_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: WATFLUX_MODEL
 REAL, POINTER, DIMENSION(:) :: XZS=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCOVER=>NULL()
 LOGICAL, POINTER, DIMENSION(:):: LCOVER=>NULL()
+LOGICAL, POINTER :: LSBL=>NULL()
 REAL, POINTER, DIMENSION(:) :: XTS=>NULL()
 REAL, POINTER, DIMENSION(:) :: XZ0=>NULL()
 REAL, POINTER, DIMENSION(:) :: XEMIS=>NULL()
@@ -91,6 +94,7 @@ WATFLUX_MODEL(KFROM)%XALB=>XALB
 XZS=>WATFLUX_MODEL(KTO)%XZS
 XCOVER=>WATFLUX_MODEL(KTO)%XCOVER
 LCOVER=>WATFLUX_MODEL(KTO)%LCOVER
+LSBL=>WATFLUX_MODEL(KTO)%LSBL
 XTS=>WATFLUX_MODEL(KTO)%XTS
 XZ0=>WATFLUX_MODEL(KTO)%XZ0
 XEMIS=>WATFLUX_MODEL(KTO)%XEMIS

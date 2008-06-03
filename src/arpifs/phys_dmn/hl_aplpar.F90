@@ -49,7 +49,7 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
  & PQSATS , PRUISL , PRUISP , PRUISS , PUCLS  , PVCLS  , PTCLS  ,&
  & PQCLS  , PRHCLS , PCLCT  , PCLCH  , PCLCM  , PCLCL  , &
  & KCLPH  , PCLPH  , PUGST  , PVGST  ,&
- & PIRCD  , PIRCL  , PWVCD  , PWVCL  , PTENDPTKE,&
+ & PTENDPTKE,&
  & PDERNSHF, & 
  ! - LOCK ARGUMENTS .
  & CDLOCK)  
@@ -493,10 +493,6 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 ! PUGST      : U-COMPONENT OF GUSTS (DIAGNOSTIC).
 ! PVGST      : SORTIE DIAGNOSTIQUE DES RAFALES EN Y
 ! PVGST      : V-COMPONENT OF GUSTS (DIAGNOSTIC).
-! PIRCD      : IR Cloudy radiance (diagnostic from RTTOV)
-! PIRCL      : IR Clear sky radiance (diagnostic from RTTOV)
-! PWVCD      : WV Cloudy radiance (diagnostic from RTTOV)
-! PWVCL      : WV Clear sky radiance (diagnostic from RTTOV)
 
 
 !-----------------------------------------------------------------------
@@ -684,6 +680,8 @@ SUBROUTINE HL_APLPAR ( KIDIA , KFDIA  , KLON ,&
 !                             the HL_APLPAR)
 !     2007-06-27 A. Alias   : Use NGFL_EXT instead of IGFL_EXT
 !     2007-10-26 L.Bengtsson :Cleaning of arguments not used in HL_APLPAR.
+!    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat radiances 
+!                            (replaced by Fullpos Calculations)
 
 !     End Modifications
 
@@ -734,10 +732,6 @@ USE YOMPHY3  , ONLY : QCO2     ,RII0
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT  ,NTDIFU   ,&
  &          NTCOEF   ,NTDRAG   ,NTOZON   ,NTDRME  ,RMESOQ
 USE YOMSTA   , ONLY : STTEM    ,STPRE    ,STPREH
-USE YOMCT0   , ONLY : NHISTS   ,NFRHIS
-USE YOMDIMO  , ONLY : NMXTCH
-USE YOMMTS   , ONLY : LMTS     ,NHLIM
-USE YOMDYN   , ONLY : TSTEP
 USE YHLOPTION, ONLY : LHL, HLOPTION
 USE YOMARPHY  ,ONLY : LMSE     ,LMPA     ,CCOUPLING
 USE YOMARAR   ,ONLY : NGPAR    ,MRAIN    ,MSNOW    ,MGZ0     ,&
@@ -939,10 +933,6 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KCLPH(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLPH(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUGST(KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVGST(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PIRCD(KLON) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PIRCL(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWVCD(KLON)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWVCL(KLON)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDPTKE(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON)
 
@@ -983,8 +973,6 @@ REAL(KIND=JPRB) :: ZERO(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMT(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZZLMT(KLON,0:KLEV)
 REAL(KIND=JPRB) :: ZLMU(KLON,0:KLEV)
-REAL(KIND=JPRB) :: ZLHS(KLON,KLEV)   ! Sublimation latent heat
-REAL(KIND=JPRB) :: ZLHV(KLON,KLEV)   ! Evaporation latent heat
 
 REAL(KIND=JPRB) :: ZQV(KLON,KLEV)    ! corrected (for negative values) vapour
                                      ! updated value for cascading parameterization
@@ -1134,16 +1122,6 @@ REAL(KIND=JPRB) :: ZAEN, ZAEO, ZALBV, ZCARDI, ZEPS, ZEPS0, ZEPSO3
 REAL(KIND=JPRB) :: ZVNEIJ, ZCOEF, ZCFN, ZCK
 
 
-!            MTS local VARIABLES
-!            -------------------
-LOGICAL :: LLMTS
-REAL(KIND=JPRB)   :: ZTB(KLON,NMXTCH)
-REAL(KIND=JPRB)   :: ZTBCLD(KLON,NMXTCH)
-REAL(KIND=JPRB)   :: ZISS
-REAL(KIND=JPRB)   :: ZUNIT
-INTEGER(KIND=JPIM) :: ISS
-INTEGER(KIND=JPIM) :: JS
-
 
 !            2-D ARRAYS
 
@@ -1205,7 +1183,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acsol.intfb.h"
 #include "actqsat.intfb.h"
 #include "acveg.intfb.h"
-#include "mts_phys.intfb.h"
 #include "suozon.intfb.h"
 #include "achmtls.intfb.h"
 #include "aro_ground_param.h"
@@ -1228,53 +1205,7 @@ IF(CDLOCK /= 'HL_APLPAR') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
 ALLOCATE(ZSVM  (KLON,NGFL_EXT))
 ALLOCATE(ZSFSV (KLON,NGFL_EXT))
 
-!     ------------------------------------------------------------------
 
-!*
-!     ------------------------------------------------------------------
-!     0.- Calcul des pas de temps d'appel a MTS 
-!        (les pas de temps d'avant les sorties historiques)
-!     -----------------------------------
-
-LLMTS=.FALSE.
-ZUNIT=3600._JPRB
-! Test de calcul de temperature de brillance
-IF (LMTS) THEN
-   IF(NHISTS(0) >= 1)THEN
-     DO JS=1,NHISTS(0)
-       ISS=NHISTS(JS)*NFRHIS - 1
-       IF(ISS == KSTEP)THEN
-         LLMTS=.TRUE.
-       ENDIF
-     ENDDO
-   ELSEIF(NHISTS(0) <= -1)THEN
-     DO JS=1,-NHISTS(0)
-       ZISS=ZUNIT*REAL(-NHISTS(JS),JPRB)*REAL(NFRHIS,JPRB)/TSTEP
-       ISS=NINT(ZISS) - 1
-       IF(ISS == KSTEP)THEN
-         LLMTS=.TRUE.
-       ENDIF
-     ENDDO
-   ELSE
-     IF(MOD(KSTEP-1,NFRHIS) == 0)THEN
-       LLMTS=.TRUE.
-     ENDIF
-   ENDIF
-! Test de l'heure limite
-  IF (NHLIM >= 0) THEN
-      IF (KSTEP > NHLIM) THEN
-          LLMTS=.FALSE.
-      ENDIF
-  ELSEIF (NHLIM <= -1) THEN
-      ISS=NINT(ZUNIT*REAL(-NHLIM,JPRB)/TSTEP)       
-      IF (KSTEP > ISS) THEN
-          LLMTS=.FALSE.
-      ENDIF
-  ENDIF   
-ENDIF   
-
-!*
-!**
 !     ------------------------------------------------------------------
 !     1.- INITIALISATIONS COMPLEMENTAIRES
 !     -----------------------------------
@@ -1870,21 +1801,6 @@ IF(LMPHYS) THEN
 
 ! ---------------------------------------------------------------------
 
-! Model to satellite: compute brightness temperatures.
-! This is a diagnostic only.
-
-  IF (LLMTS) THEN
-   CALL MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,PLNPR,PALPH,&
-    &PU,PV,PT,ZQV,ZQO3,PQLI,PQICE,PNEB,PTS,PITM,PUCLS,PVCLS,PTCLS,PQCLS,&
-    &ZTB,ZTBCLD)
-
-   DO JLON=KIDIA,KFDIA
-     PIRCD(JLON)=ZTBCLD(JLON,2) ! Tb nuageuse IR.
-     PWVCD(JLON)=ZTBCLD(JLON,1) ! Tb nuageuse WV.
-     PIRCL(JLON)=ZTB(JLON,2) ! Tb claire IR.
-     PWVCL(JLON)=ZTB(JLON,1) ! Tb claire WV.
-   ENDDO
-  ENDIF
 
 !*
 !     ------------------------------------------------------------------

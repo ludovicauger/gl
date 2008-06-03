@@ -7,7 +7,7 @@
                 PPABSM,PUM,PVM,PWM,PTKEM,PEPSM,PSVM,PSRCM,            &
                 PUT,PVT,PWT, PTHM,PRM,                                &
                 PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PREPSS,        &
-                PSIGS,OSUBG_COND)
+                PSIGS,OSUBG_COND,PFLXZTHVMF)
 !     ##########################################################################
 !
 !!****  * -  compute the turbulence sources and the TKE evolution for Arome
@@ -131,6 +131,7 @@ REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PSIGS
 !
 LOGICAL , INTENT(IN)                            ::  OSUBG_COND   ! switch 
 !                                                !for SUBGrid CONDensation
+REAL, DIMENSION(KLON,1,KLEV+2), INTENT(IN)     ::  PFLXZTHVMF
 !
 !
 !
@@ -328,7 +329,7 @@ CALL TURB (KMI, KRR, KRRL, KRRI, HLBCX, HLBCY, KSPLIT,KMI, &
      PPABSM,PUM,PVM,PWM,PTKEM,PSVM,PSRCM,            &
      ZBL_DEPTH,ZSBL_DEPTH,                                 &
      PUT,PVT,PWT,ZCEI,ZCEI_MIN,ZCEI_MAX,ZCOEF_AMPL_SAT,PTHM,PRM, &
-     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS  )
+     PRUS,PRVS,PRWS,PRTHS,PRRS,PRSVS,PRTKES,PSIGS,PFLXZTHVMF  )
 
 !
 !  

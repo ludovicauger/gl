@@ -43,7 +43,7 @@ TYPE CH_SURF_t
                                                        ! are used
   LOGICAL  :: LCH_EMIS                                 ! T : chemical emissions
                                                        ! are present in the file
-  LOGICAL  :: LRW_CH_EMIS = .FALSE.                    ! flag to call read and
+  LOGICAL  :: LRW_CH_EMIS                              ! flag to call read and
                                                        ! write emissions routine
 !
 END TYPE CH_SURF_t

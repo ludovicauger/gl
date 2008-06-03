@@ -5,6 +5,7 @@ SUBROUTINE DOPPLSIM_AD(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF,PVF,&
 !      radar radial wind
 !
 !      T. Montmerle 14/05/06 : Original
+!      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
 !
 !      ------------------------------------------------------------------------
 
@@ -63,7 +64,6 @@ WRITE(NULOUT,*) "====>> DOPPLSIM_AD"
 ZRAE=4._JPRB/3._JPRB*RA    ! Earth's effective radius
 ILEVTOP=17
 
-ZDTHETA=0.8_JPRB ! en degres a convertir directly from ODB (BEAMWIDTH)
 ZDOPW(:,:)=0._JPRB
 ZAZIM(:)=0._JPRB
 ZTHETA(:)=RPI/2._JPRB
@@ -78,6 +78,7 @@ DO JLEN=1,KLEN
   ZANTENHT(JLEN)=SATHDR(JLEN,MDB_ANTENHT_AT_RADAR_STATION)
   ZDLON=ROBHDR(JLEN,MDBLON)-SATHDR(JLEN,MDB_LON_AT_RADAR_STATION)*RADIANS
   ZDLAT=ROBHDR(JLEN,MDBLAT)-SATHDR(JLEN,MDB_LAT_AT_RADAR_STATION)*RADIANS
+  ZDTHETA=SATHDR(JLEN,MDB_BEAMWIDTH_AT_RADAR_STATION)
 
 !* Azimuth computation
   ZDIST=SQRT(ZDLON**2+ZDLAT**2)
@@ -168,9 +169,6 @@ DO JLEN=1,KLEN ! loop over model columns of observations
       ENDDO
    ENDIF
 ENDDO
-
-WRITE(NULOUT,*) "====>> DOPPLSIM_AD END"
-CALL FLUSH(NULOUT)
 
 IF (LHOOK) CALL DR_HOOK('DOPPLSIM_AD',1,ZHOOK_HANDLE)
 

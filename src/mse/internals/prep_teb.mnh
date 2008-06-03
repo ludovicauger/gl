@@ -29,8 +29,14 @@ USE MODI_PREP_HOR_TEB_FIELD
 USE MODI_PREP_VER_TEB
 USE MODI_PREP_OUTPUT_GRID
 USE MODI_GET_LUOUT
+USE MODI_PREP_TEB_CANOPY
+USE MODI_OPEN_NAMELIST
+USE MODI_CLOSE_NAMELIST
+USE MODE_POS_SURF
 !
-USE MODD_TEB_n,      ONLY : TSNOW_ROOF,TSNOW_ROAD
+USE MODN_PREP_TEB
+!
+USE MODD_TEB_n,      ONLY : TSNOW_ROOF,TSNOW_ROAD, XT_ROAD, LCANOPY
 USE MODD_TEB_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 !
 !
@@ -46,6 +52,8 @@ CHARACTER(LEN=6),   INTENT(IN)  :: HATMFILETYPE! type of the Atmospheric file
 !*      0.2    declarations of local variables
 !
 INTEGER :: ILUOUT
+LOGICAL :: GFOUND         ! Return code when searching namelist
+INTEGER :: ILUNAM         ! logical unit of namelist file
 !-------------------------------------------------------------------------------------
 !
 !*      1.     Default of configuration
@@ -101,6 +109,19 @@ CALL PREP_HOR_TEB_FIELD(HPROGRAM,'Q_CAN  ',HATMFILE,HATMFILETYPE)
 !*      3.     Vertical interpolations of all variables
 !
 CALL PREP_VER_TEB
+!
+!-------------------------------------------------------------------------------------
+!
+!*      4.     Preparation of canopy air variables
+!
+LTEB_CANOPY = .FALSE.
+CALL OPEN_NAMELIST(HPROGRAM,'TEB    ',ILUNAM)
+CALL POSNAM(ILUNAM,'NAM_PREP_TEB',GFOUND,ILUOUT)
+IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_TEB)
+CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
+!
+LCANOPY = LTEB_CANOPY
+IF (LCANOPY) CALL PREP_TEB_CANOPY(XT_ROAD(:,1))
 !
 !-------------------------------------------------------------------------------------
 !

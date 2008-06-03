@@ -80,7 +80,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('NEW_THINN_RADAR',0,ZHOOK_HANDLE)
-WRITE(NULOUT,*) "====>> NEW_THINN_RADAR"
 
 !        0.       INITIALIZE
 !                 ----------
@@ -230,14 +229,14 @@ ENDDO
 
 CALL KEYSORT(IRET,ZKEY,ICOUNT,multikey=I_MKEY)
 
-WRITE(NULOUT,'(''     NEW_THINN_RADAR; SORTED ZKEY'')')
-WRITE(NULOUT,*) "    INDEX       #OBS        BOX_INDEX         #ELEV          TOT_INNOV"
-DO JPR=1,ICOUNT
-  IOBS = ZKEY(JPR,1)
-  WRITE(NULOUT,'('' '',I5,1x,4(F15.2,1X))') JPR,&
-   & ZKEY(JPR,1),ZKEY(JPR,2),ZKEY(JPR,3),ZKEY(JPR,4)
-ENDDO
-CALL FLUSH(NULOUT)
+!WRITE(NULOUT,'(''     NEW_THINN_RADAR; SORTED ZKEY'')')
+!WRITE(NULOUT,*) "    INDEX       #OBS        BOX_INDEX         #ELEV          TOT_INNOV"
+!DO JPR=1,ICOUNT
+!  IOBS = ZKEY(JPR,1)
+!  WRITE(NULOUT,'('' '',I5,1x,4(F15.2,1X))') JPR,&
+!   & ZKEY(JPR,1),ZKEY(JPR,2),ZKEY(JPR,3),ZKEY(JPR,4)
+!ENDDO
+!CALL FLUSH(NULOUT)
 
 
 !*       6.       PERFORM THE THINNING

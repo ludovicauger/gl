@@ -22,6 +22,7 @@
 !!    ------------
 !!
 !!    Original    03/2004
+!!                10/2007 IGN Grids
 !!
 !----------------------------------------------------------------------------
 !
@@ -58,6 +59,9 @@ SELECT CASE (HGRID)
 
   CASE("GAUSS     ")
     CALL GET_NEAR_MESHES_GAUSS(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
+
+  CASE("IGN       ")
+    CALL GET_NEAR_MESHES_IGN(KGRID_PAR,KL,PGRID_PAR,KNEAR_NBR,KNEAR)
 
   CASE("NONE      ")
     KNEAR(:,:) = 0

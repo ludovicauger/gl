@@ -11,10 +11,9 @@ USE YOMCST  ,ONLY : RPI,RA,RG,RTT
 USE YOMDIM  ,ONLY : NFLEVG
 USE YOMHOOK ,ONLY : LHOOK, DR_HOOK
 USE YOMLUN  ,ONLY : NULOUT
-USE YOMANCS ,ONLY : RDEGREES ! 180/PI
+USE YOMANCS ,ONLY : RMDI, RDEGREES ! 180/PI
 USE YOMDB   
 USE YOMINTGT,   ONLY : INTGTRAP 
-USE YOMGAMMA,   ONLY : GAMMA
 USE YOMCLMICST, ONLY : MOMG
 IMPLICIT NONE
 
@@ -41,6 +40,7 @@ REAL(KIND=JPRB),DIMENSION(0:NFLEVG) :: ZTHETA ! angle at each model level
 REAL(KIND=JPRB),DIMENSION(:),ALLOCATABLE :: ZWKTHETA ! working array for ZTHETA
 INTEGER(KIND=JPIM) :: JLEN,JCOUNT,JLEV,JI ! loop dummy counters for column, 
 !obs, level and working arrays
+INTEGER(KIND=JPIM) :: ILEVTOP  ! maximum model vertical level for reflectivities
 INTEGER(KIND=JPIM) :: IMIN,IMAX,IBODY ! min and max levels for vertical
 ! interpolation (grosso modo beam vertical extension at column)
 !INTEGER(KIND=JPIM) :: ICON ! error code for TRAP
@@ -80,9 +80,8 @@ IF (LHOOK) CALL DR_HOOK('REFLSIM',0,ZHOOK_HANDLE)
 RAE=4._JPRB/3._JPRB*RA
 
 ZREFL(:,:)=0._JPRB
-PXPP(:,:,:)=0._JPRB
-! the following line should be removed (debug)
-!PCLWF5(:,:)=6.E-3_JPRB
+PXPP(:,:,:)=RMDI
+ILEVTOP = 15
 !*       0.1     CHARACTERISTICS OF THE SPECIES
 !   	        ------------------------------
 
@@ -172,24 +171,15 @@ XRTMINCGW = 1.0E-10_JPRB
 !**********************************************************************
 ! we can think of restricting computations to those actually needed.
 ! 1.1. Rain
-! ajout eric wattrelot
-WHERE (PQF5(:,:)<=0.9_JPRB) 
-PCRWF5(:,:)=PCRWF5(:,:)/(1.0_JPRB-PQF5(:,:))*1.2_JPRB
-ENDWHERE
-!WHERE(PCLWF5(:,:) > XRTMINCLW)
-!   ZLBDA(:,:) = XLBR*( PCLWF5(:,:) )**XLBEXR
-!   WHERE (ZLBDA(:,:) > 1.0E120_JPRB) 
-!     WRITE(NULOUT,*)'ZLBDA, PCLWF5 et XLBR valent respectivement',&
-!     &    ZLBDA(:,:),PCLWF5(:,:),XLBR
-!   ENDWHERE
-!   WHERE (ZLBDA(:,:) < 1.0E120_JPRB)
-!     ZREFL(:,:) = XCCR*(ZLBDA(:,:)**(ZCXR-6.0_JPRB))*MOMG(XALPHAR,XNUR,6.0_JPRB)
-!   ENDWHERE
-!ENDWHERE
-!WHERE (ZLBDA(:,:) > 1.0E120_JPRB)
-!   WRITE(NULOUT,*)'ZLBDA, PCLWF5 et XLBR valent respectivement', &
-!   &    ZLBDA(:,:),PCLWF5(:,:),XLBR
-!ENDWHERE
+! 
+
+DO JLEN=1,KLEN
+   DO JLEV=1,NFLEVG
+     IF (PQF5(JLEN,JLEV)<=0.9_JPRB) THEN
+     PCRWF5(JLEN,JLEV)=PCRWF5(JLEN,JLEV)/(1.0_JPRB-PQF5(JLEN,JLEV))*1.2_JPRB
+     ENDIF
+   ENDDO
+ENDDO
 DO JLEN=1,KLEN
   DO JLEV=1,NFLEVG
     IF (PCRWF5(JLEN,JLEV) > XRTMINCLW) THEN
@@ -211,27 +201,18 @@ ENDDO
 !!$END WHERE
 
 ! 1.3. Snow ! ajout eric wattrelot pour rapports de melange
-WHERE (PQF5(:,:)<=0.9_JPRB) 
-PCSWF5(:,:)=PCSWF5(:,:)/(1.0_JPRB-PQF5(:,:))*1.2_JPRB
-ENDWHERE
+
+DO JLEN=1,KLEN
+  DO JLEV=1,NFLEVG
+   IF (PQF5(JLEN,JLEV)<=0.9_JPRB) THEN
+   PCSWF5(JLEN,JLEV)=PCSWF5(JLEN,JLEV)/(1.0_JPRB-PQF5(JLEN,JLEV))*1.2_JPRB
+   ENDIF
+  ENDDO
+ENDDO
 ZDMELT_FACT = ( XBS/3.0_JPRB )*( (6.0_JPRB*XAS)/(RPI*XRHOLW) )**&
 &(7.0_JPRB/3.0_JPRB)
 ZEXP = 7.0_JPRB*XBS/3.0_JPRB-1.0_JPRB
-!WHERE(PCSWF5(:,:) > XRTMINCSW)
-!   ZLBDA(:,:) = XLBS*( PCSWF5(:,:) )**XLBEXS
-!   WHERE (ZLBDA(:,:) > 1.0E120_JPRB) 
-!     WRITE(NULOUT,*)'ZLBDA, PCSWF5 et XCCS valent respectivement',&
-!     &    ZLBDA(:,:),PCSWF5(:,:),XCCS
-!   ENDWHERE 
-!    WHERE (ZLBDA(:,:) <= 1.0E120_JPRB)
-!    ZREFL(:,:) = ZREFL(:,:)+ZEQICE*ZDMELT_FACT                &
-!    &    *XCCS*(ZLBDA(:,:)**(XCXS-ZEXP))*MOMG(XALPHAS,XNUS,ZEXP)
-!    ENDWHERE
-!ENDWHERE
-!WHERE (ZLBDA(:,:) > 1.0E120_JPRB)
-!  WRITE(NULOUT,*)'ZLBDA, PCSWF5 et XCCS valent respectivement',&
-!   &    ZLBDA(:,:),PCSWF5(:,:),XCCS
-!ENDWHERE
+
 DO JLEN=1,KLEN
   DO JLEV=1,NFLEVG
     IF (PCSWF5(JLEN,JLEV) > XRTMINCSW) THEN
@@ -245,16 +226,27 @@ DO JLEN=1,KLEN
 ENDDO
 
 ! 1.4. Graupel
-WHERE (PQF5(:,:)<=0.9_JPRB) 
-PCGWF5(:,:)=PCGWF5(:,:)/(1.0_JPRB-PQF5(:,:))*1.2_JPRB
-ENDWHERE
+
+DO JLEN=1,KLEN
+    DO JLEV=1,NFLEVG
+      IF (PQF5(JLEN,JLEV)<=0.9_JPRB) THEN
+      PCGWF5(JLEN,JLEV)=PCGWF5(JLEN,JLEV)/(1.0_JPRB-PQF5(JLEN,JLEV))*1.2_JPRB
+      ENDIF
+    ENDDO
+ENDDO
+
 ZFRAC_WATER = 0.14
 ZDMELT_FACT = ( XBG/3.0_JPRB )*( (6.0_JPRB*XAG)/(RPI*XRHOLW) )**(7.0_JPRB/3.0_JPRB)
-WHERE( PTF5(:,:) > RTT )
-   ZREFL_MELT_CONV(:,:) = ((1.0-ZFRAC_WATER)*ZEQICE+ZFRAC_WATER)*ZDMELT_FACT
-ELSEWHERE
-   ZREFL_MELT_CONV(:,:) = ZEQICE*ZDMELT_FACT
-ENDWHERE
+
+ DO JLEN=1,KLEN
+      DO JLEV=1,NFLEVG
+        IF (PTF5(JLEN,JLEV) > RTT ) THEN
+        ZREFL_MELT_CONV(JLEN,JLEV) = ((1.0-ZFRAC_WATER)*ZEQICE+ZFRAC_WATER)*ZDMELT_FACT
+        ELSE
+        ZREFL_MELT_CONV(JLEN,JLEV) = ZEQICE*ZDMELT_FACT
+        ENDIF
+       ENDDO
+ ENDDO
 
 ZEXP = 7.0_JPRB*XBG/3.0_JPRB-1.0_JPRB
 !WHERE(PCGWF5(:,:) > XRTMINCGW)
@@ -293,14 +285,18 @@ DO JLEN=1,KLEN ! loop over model columns of observations
       IMIN=1
       IMAX=1
       ZDTHETA=0.8_JPRB ! en degres a convertir directly from ODB (BEAMWIDTH)
-      DO JLEV=1,NFLEVG
+      DO JLEV=ILEVTOP,NFLEVG
 ! ajout de la conversion si refl non nulle
 !         IF (ZREFL(JLEN,JLEV) > 0) THEN 
 !            ZREFL(JLEN,JLEV)=&
 !           &10.0*LOG10( 1.E18_JPRB*ZREFL(JLEN,JLEV) ) ! Z_e in dBZ
+        IF (DISTANCE(JLEN,JCOUNT) > 0.) THEN
          ZTHETA(JLEV)=((PGEOPF5(JLEN,JLEV)/RG-STALT(JLEN)-ANTENHT(JLEN)+RAE)**2&
-           &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2/DISTANCE(JLEN,JCOUNT)/RAE &
+           &-DISTANCE(JLEN,JCOUNT)**2-RAE**2)/2._JPRB/DISTANCE(JLEN,JCOUNT)/RAE &
              & -ELEVATION(JLEN,JCOUNT)/RDEGREES ! directly from ODB
+        ELSE 
+         ZTHETA(JLEV) = 0.
+        ENDIF
          IF((ZTHETA(JLEV)*RDEGREES) >= .5_JPRB*ZCOEF*ZDTHETA) IMIN=JLEV
          IF((ZTHETA(JLEV)*RDEGREES) >= (-0.5_JPRB)*ZCOEF*ZDTHETA) IMAX=JLEV
       ENDDO
@@ -357,8 +353,10 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 ! conversion des unites des reflectivites si sup a 1 mm6/m2
          IF (PXPP(JLEN,JCOUNT,1)>=1.E-18_JPRB) THEN 
               PXPP(JLEN,JCOUNT,1)=10.0*LOG10( 1.E18_JPRB*PXPP(JLEN,JCOUNT,1))
+         ELSE
+         PXPP(JLEN,JCOUNT,1)=0._JPRB ! refl nulle si negative
          ENDIF      
-      ENDIF
+      ENDIF ! end condition on imin, imax else refl is rmdi
    ENDDO
 ENDDO
 

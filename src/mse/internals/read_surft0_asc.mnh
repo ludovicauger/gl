@@ -62,13 +62,19 @@ CHARACTER(LEN=100), INTENT(OUT) :: HCOMMENT ! comment
 LOGICAL               :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
 INTEGER, DIMENSION(3) :: ITDATE
+CHARACTER(LEN=6) :: YMASK
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
 !
+YMASK=CMASK
+CALL IO_BUFF_n(HREC,'R',GKNOWN)
+IF (GKNOWN) YMASK='FULL  '
+!
 !-------------------------------------------------------------------------------
 !
-CALL POSNAM(NUNIT,CMASK//' '//TRIM(HREC)//'%TDATE',GFOUND,NLUOUT)
+CALL POSNAM(NUNIT,YMASK//' '//TRIM(HREC)//'%TDATE',GFOUND,NLUOUT)
 
 READ(NUNIT,FMT=*)
 READ(NUNIT,FMT='(A50)') YCOMMENT
@@ -79,7 +85,7 @@ KDAY   = ITDATE(3)
 
 !-------------------------------------------------------------------------------
 !
-CALL POSNAM(NUNIT,CMASK//' '//TRIM(HREC)//'%TIME',GFOUND,NLUOUT)
+CALL POSNAM(NUNIT,YMASK//' '//TRIM(HREC)//'%TIME',GFOUND,NLUOUT)
 
 READ(NUNIT,FMT=*)
 READ(NUNIT,FMT='(A50)') YCOMMENT

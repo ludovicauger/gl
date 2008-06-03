@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE E_BUDGET(HISBA, HSNOW_ISBA,                                   &
-                          PPEW_A_COEF, PPEW_B_COEF,                            &
+                          PUREF, PPEW_A_COEF, PPEW_B_COEF,                     &
                           PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,  &
                           PVMOD, PCD,                                          &
                           PTG, PTSTEP, PSNOWALBM,                              &
@@ -81,6 +81,7 @@ USE MODD_SNOW_PAR,   ONLY : XEMISSN, XEMCRIN
 USE MODE_THERMOS
 !
 USE MODI_SOIL_HEATDIF                         
+USE MODI_WIND_THRESHOLD
 !
 IMPLICIT NONE
 !
@@ -98,6 +99,7 @@ CHARACTER(LEN=*),    INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
 !                                              ! '3-L' = 3-L snow scheme (option)
 !                                              !         (Boone and Etchevers 2000)
 !
+REAL, DIMENSION(:), INTENT(IN)   :: PUREF       ! reference height of the wind
 REAL, DIMENSION(:), INTENT(IN)   :: PSNOWALBM
 !                                     prognostic variables at time 't-dt'
 !                                     PSNOWALBM = albedo of the snow
@@ -258,11 +260,13 @@ ZUSTAR2(:)     = (PRHOA(:)*PCD(:)*PVMOD(:)*PPEW_B_COEF(:))/        &
 !
 ZVMOD(:)    = PPEW_A_COEF(:)*ZUSTAR2(:) + PPEW_B_COEF(:)
 !
-ZVMOD(:)    = MAX(1.0, ZVMOD)
+ZVMOD = MAX(ZVMOD,0.)
+WHERE (PPEW_A_COEF(:) /= 0.) &
+ZUSTAR2(:) = MAX( ( ZVMOD(:) - PPEW_B_COEF(:) ) / PPEW_A_COEF(:), 0.)
 !
 ! Modify the aerodynamic resistance with the new wind speed:
 !
-PRA(:)      = PRA(:)*PVMOD(:)/ZVMOD(:)
+PRA(:)      = PRA(:)*WIND_THRESHOLD(PVMOD,PUREF)/WIND_THRESHOLD(ZVMOD,PUREF)
 !
 ZRORA(:)    = PRHOA(:) / PRA(:)
 !
@@ -277,6 +281,7 @@ Z_CCOEF(:)     = (1.0 - PPET_A_COEF(:)*ZRORA(:))/PEXNA(:)
 ZPET_A_COEF(:) = - PPET_A_COEF(:)*ZRORA(:)/PEXNS(:)/Z_CCOEF(:)
 !
 ZPET_B_COEF(:) = PPET_B_COEF(:)/Z_CCOEF(:) 
+
 !
 ! - air specific humidity:
 !

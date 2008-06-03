@@ -24,10 +24,10 @@ PROGRAM PREGPSSOL
 !   * filters out all the stations for which
 !       () statid,date,hhmmss,lat,lon,alt,obsvalue,dt is missing
 !       () statid is not in the list of selected stations
-!       () lat,lon,alt,dt do not fit the one specified in the list
+!       () lat,lon,alt,dt do not fit the ones specified in the list
 !   * assigns tslot and time difference with central time to each observation
 !   * ARPEGE: averages all obs for a given tslot,statid
-!   * ALADIN: selects observation closest to central time
+!   * ALADIN/AROME: selects observation closest to central time
 !   * removes a bias from the observations
  
 !*    EXTERNALS
@@ -45,6 +45,7 @@ PROGRAM PREGPSSOL
 !     P.Poli      13072006 : Added option ll_timediff to select only
 !                            observation closest to central time
 !     P.Poli      03052007 : Increased nmaxs and nmax
+!     P.Poli      07112007 : Update for AROME
  
 !     ------------------------------------------------------------------
 
@@ -55,7 +56,7 @@ PROGRAM PREGPSSOL
   ! variables
 
   logical, parameter :: ll_blacklist=.TRUE., ll_writerefdata=.TRUE.
-  logical :: ll_ALADIN, ll_timediff
+  logical :: ll_timediff
 
   ! in the list of pre-selected stations
   integer(KIND=JPIM), parameter :: nmaxs=5000,nmax=60000
@@ -81,31 +82,38 @@ PROGRAM PREGPSSOL
                         fic_obsoul_gpssol_out='OBSOUL.gpssol'
 
   ! external function
-  LOGICAL :: GET_MODEL_GPSSOL
+  integer(KIND=JPIM) :: GET_MODEL_GPSSOL
+  integer(KIND=JPIM) :: IMODEL
 
   ! get model
-  ll_ALADIN=GET_MODEL_GPSSOL()
-  ll_timediff=ll_ALADIN
+  IMODEL=GET_MODEL_GPSSOL()
+
+  ! for AROME and ALADIN, retain only obs closest to central time
+  IF (IMODEL == 1 .or. IMODEL == 2) THEN
+     ll_timediff=.TRUE.
+  ELSE
+     ll_timediff=.FALSE.
+  ENDIF
 
   call READ_LIST_GPSSOL(fic_list_gpssol,nmaxs, &
     ns,statids,lats,lons,alts,dts,bias,obserrs)
   
-  IF (ns .ne. 0) THEN
+  IF (ns /= 0) THEN
 
     call READ_OBSOUL_GPSSOL(fic_obsoul_gpssol,nmax, &
       n,statid,date,hhmmss,lat,lon,alt,dt,obsvalue,dat0,tim0)
 
-      IF (n .ne. 0) THEN
+      IF (n /= 0) THEN
 
-        call GET_TSLOT_GPSSOL(dat0,tim0,nmax,n,date,hhmmss,tslot,timediff,tslot_cent)
+        call GET_TSLOT_GPSSOL(IMODEL,tim0,nmax,n,hhmmss,tslot,timediff,tslot_cent)
 
-        call FILTER_GPSSOL(nmaxs,ns,statids,lats,lons,alts,dts, &
+        call FILTER_GPSSOL(IMODEL,nmaxs,ns,statids,lats,lons,alts,dts, &
         nmax,n,statid,hhmmss,tslot,timediff,lat,lon,alt,dt,obsvalue, &
         nobs,mask,ll_timediff)
     
-        IF (SUM(nobs(:,:)) .gt. 0) THEN
+        IF (SUM(nobs(:,:)) > 0) THEN
           call WRITE_OBSOUL_GPSSOL(fic_obsoul_gpssol_out, &
-            nmax,nmaxs,ns,dat0,tim0,statids,date,hhmmss,tslot_cent, &
+            IMODEL,nmax,nmaxs,ns,dat0,tim0,statids,date,tslot_cent, &
             lats,lons,alts,dts,obsvalue,bias,obserrs,nobs,mask, &
             ll_blacklist,ll_writerefdata)
         ELSE

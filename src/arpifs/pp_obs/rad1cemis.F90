@@ -350,7 +350,7 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
       ! save emissivity from an atlas
     DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
       IF(INN == ICHAN) THEN !chan # eq chan # from body
-        ROBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
+        SATBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
          &                    ZZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
       ENDIF
     ENDDO

@@ -15,6 +15,7 @@ CREATE VIEW sathdr_radar AS
       stalt@radar_station, // r/o
       antenht@radar_station, // r/o
       ident@radar_station, // r/o
+      beamwidth@radar_station, // r/o
   FROM   timeslot_index, index, hdr, sat, radar, radar_station
   WHERE	 obstype = $radar
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

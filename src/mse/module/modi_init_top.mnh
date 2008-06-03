@@ -1,0 +1,61 @@
+!     ######spl
+      MODULE MODI_INIT_TOP
+!     ######################
+!
+!
+!
+INTERFACE
+!
+!
+      SUBROUTINE INIT_TOP (HISBA, HTOPREG, PPATCH, PDG, PWWILT, &
+                           PWSAT,PTI_MIN, PTI_MAX, PTI_MOY,     &
+                           PTI_STD, PTI_SKEW, PTAB_FSAT,        &
+                           PTAB_WTOP, PTAB_FWET, PM             )  
+!
+!
+!*       DECLARATIONS
+!
+CHARACTER(LEN=*), INTENT(IN)         :: HISBA   ! type of ISBA version:
+!                                               ! '2-L' (default)
+!                                               ! '3-L'
+!                                               ! 'DIF'
+!
+CHARACTER(LEN=*), INTENT(IN)         :: HTOPREG ! Wolock and McCabe (2000) linear regression for Topmodel
+                                                ! 'DEF' = Reg
+                                                ! 'NON'
+!
+REAL,    DIMENSION(:,:), INTENT(IN)  :: PPATCH
+!
+REAL,    DIMENSION(:,:,:), INTENT(IN):: PDG
+!
+REAL,    DIMENSION(:), INTENT(IN)    :: PWWILT, PWSAT
+!                                       PWWILT = the wilting point volumetric 
+!                                                water content (m3 m-3)
+!                                       PWSAT  = saturation volumetric water content
+!                                                of the soil (m3 m-3)
+!
+REAL,    DIMENSION(:), INTENT(IN)    :: PTI_MIN, PTI_MAX, PTI_STD, &
+                                        PTI_SKEW, PTI_MOY
+!                                       PTI_MOY  = ti mean
+!                                       PTI_MIN  = ti min
+!                                       PTI_MAX  = ti max
+!                                       PTI_STD  = ti standard deviation
+!                                       PTI_SKEW = ti skewness
+!
+REAL, DIMENSION(:,:), INTENT(INOUT)  :: PTAB_FWET,PTAB_FSAT, PTAB_WTOP
+!                                       PTAB_FWET = Wetland fraction array
+!                                       PTAB_FSAT = Satured fraction array
+!                                       PTAB_WTOP = Active TOPMODEL-layer array
+!
+REAL,    DIMENSION(:), INTENT(INOUT) :: PM
+!                                       PM = exponential decay factor of the local deficit
+!
+END SUBROUTINE INIT_TOP
+!
+!
+!
+END INTERFACE
+!
+!
+!
+END MODULE MODI_INIT_TOP

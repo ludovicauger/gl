@@ -22,7 +22,6 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,&
 !               PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT : 
 !                  parties des champs u,v,t,qv,ql,qi,qr,qs,ps
 !               PGM : partie du champ GM (facteur d'echelle)
-!               
 
 !*** Sous-programme amont :  CAPOTX
 !*** --------------------
@@ -56,11 +55,12 @@ SUBROUTINE CACLSI(KNBPT,KPROMA,PUT,PVT,PTT,PQT,PLT,PIT,PRT,PST,PSPT,PGM,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY :    NFLEVG
+USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : LSOLV    ,LFGEL
 USE YOMPHY2  , ONLY : HTCLS    ,HVCLS
-USE YOMGEM   , ONLY :        VBH      ,VAH      ,VC       ,VDELB
+USE YOMDPHY  , ONLY : LDIRCLSMOD
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE SURFACE_FIELDS, ONLY : YSP_SGD, YSP_SG,YSP_RRD, YSP_RR,YSD_VVD, YSD_VV,&
  & YSD_VFD, YSD_VF, YSP_CID, YSP_CI
 !**---------------------------------------------------------------------
@@ -252,14 +252,21 @@ CALL ACHMT(1,KNBPT,KPROMA,0,NFLEVG,YSD_VVD%NUMFLDS,&
  & 'ACHMT  ')  
 
 ! Initialisation et stockage des champs diagnostics necessaires a l'analyse
-ZRHMAX = 1.0_JPRB
-ZRHMIN = 0.0_JPRB
-DO JROF = 1 , KNBPT
-  PSP_CI(JROF,YSP_CI%YCI(5)%MP0) = MAX(ZRHMIN,MIN(ZRHMAX,ZRHCLS(JROF)))
-  PSP_CI(JROF,YSP_CI%YCI(4)%MP0) = ZTCLS(JROF)
-  PSP_CI(JROF,YSP_CI%YCI(6)%MP0) = ZUCLS(JROF) / PGM(JROF)
-  PSP_CI(JROF,YSP_CI%YCI(7)%MP0) = ZVCLS(JROF) / PGM(JROF)
-ENDDO
+IF (.NOT. LDIRCLSMOD) THEN
+  ZRHMAX = 1.0_JPRB
+  ZRHMIN = 0.0_JPRB
+  DO JROF = 1 , KNBPT
+    PSP_CI(JROF,YSP_CI%YCI(5)%MP0) = MAX(ZRHMIN,MIN(ZRHMAX,ZRHCLS(JROF)))
+    PSP_CI(JROF,YSP_CI%YCI(4)%MP0) = ZTCLS(JROF)
+    PSP_CI(JROF,YSP_CI%YCI(6)%MP0) = ZUCLS(JROF) / PGM(JROF)
+    PSP_CI(JROF,YSP_CI%YCI(7)%MP0) = ZVCLS(JROF) / PGM(JROF)
+  ENDDO
+ELSE
+  DO JROF = 1 , KNBPT
+    PSP_CI(JROF,YSP_CI%YCI(6)%MP0) = ZUCLS(JROF) / PGM(JROF)
+    PSP_CI(JROF,YSP_CI%YCI(7)%MP0) = ZVCLS(JROF) / PGM(JROF)
+  ENDDO
+ENDIF
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CACLSI',1,ZHOOK_HANDLE)

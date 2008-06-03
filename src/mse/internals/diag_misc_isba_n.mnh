@@ -1,5 +1,6 @@
 !     ######spl
-SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT, PSEUIL,OAGRIP,KMASK,KSIZE,KPATCH)
+SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT,PSEUIL,OAGRIP,KMASK,KSIZE,KPATCH,&
+                             PGPP, PRDK, HPHOTO)
 !     ###############################################################################
 !
 !!****  *DIAG_MISC-ISBA_n * - additional diagnostics for ISBA
@@ -22,19 +23,23 @@ SUBROUTINE DIAG_MISC_ISBA_n(PWG, PWFC, PWWILT, PSEUIL,OAGRIP,KMASK,KSIZE,KPATCH)
 !!    -------------
 !!      Original    10/2004
 !!      Modified    10/2004 by P. Le Moigne: Halstead coefficient
+!!      Modified    04/2008 by F. Bouyssel: Bug correction introduced by merging
 !!------------------------------------------------------------------
 !
 !
 !
 USE MODD_PACK_DIAG_ISBA,      ONLY : XP_HV, XP_SWI, XP_PSNG, XP_PSNV, XP_PSN
 USE MODD_DIAG_MISC_ISBA_n,    ONLY : LSURF_MISC_BUDGET,                       &
-                                     XHV, XSWI, XPSNG, XPSNV, XPSN, XSEUIL
+                                     XHV, XSWI, XPSNG, XPSNV, XPSN, XSEUIL,   &
+                                     XGPPD, XRDKD
 !
 IMPLICIT NONE
 !
 !*      0.1    declarations of arguments
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PSEUIL
+REAL, DIMENSION(:), INTENT(IN)    :: PGPP          ! gross primary production
+REAL, DIMENSION(:), INTENT(IN)    :: PRDK          ! dark respiration
 LOGICAL, INTENT(IN)               :: OAGRIP
 INTEGER, INTENT(IN)               :: KSIZE, KPATCH   
 !
@@ -43,6 +48,7 @@ INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
 REAL, DIMENSION(:,:),  INTENT(IN) :: PWG           ! soil water content profile (m3/m3)
 REAL, DIMENSION(:,:),  INTENT(IN) :: PWFC          ! field capacity profile (m3/m3)
 REAL, DIMENSION(:,:),  INTENT(IN) :: PWWILT        ! wilting point  profile (m3/m3)
+CHARACTER(LEN=*), INTENT(IN)      :: HPHOTO        ! type of photosynthesis
 !
 INTEGER :: JJ, JI
 REAL    :: ZEPS = 1.E-6
@@ -65,9 +71,26 @@ IF (LSURF_MISC_BUDGET) THEN
      XPSNV    (JI, KPATCH)  =  XP_PSNV       (JJ)
      XPSN     (JI, KPATCH)  =  XP_PSN        (JJ)
      !
+  END DO
+!
+  DO JJ=1,KSIZE
+     JI                      =  KMASK         (JJ)
+     !
      XSWI     (JI,:,KPATCH)  =  XP_SWI        (JJ,:)
      !
   END DO
+!
+  IF (HPHOTO/='NON') THEN
+     !
+     DO JJ=1,KSIZE
+        JI                     =  KMASK         (JJ)
+        !
+        XGPPD    (JI, KPATCH)  =  PGPP       (JJ)
+        XRDKD    (JI, KPATCH)  =  PRDK       (JJ)
+        !
+     END DO
+     !
+  ENDIF
 !
 END IF
 !

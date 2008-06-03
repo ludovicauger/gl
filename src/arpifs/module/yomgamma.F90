@@ -22,11 +22,11 @@ SAVE
 CONTAINS
 
 !     ##################################
-!      FUNCTION GAMMA(PX)  RESULT(PGAMMA)
-      REAL FUNCTION GAMMA(PX)  
+!      FUNCTION GENERALIZED_GAMMA(PX)  RESULT(PGAMMA)
+      REAL FUNCTION GENERALIZED_GAMMA(PX)  
 !     ##################################
 
-!!****  *GAMMA * -  Gamma  function
+!!****  *GENERALIZED_GAMMA * -  Gamma  function
 !!
 !!
 !!    PURPOSE
@@ -57,6 +57,9 @@ CONTAINS
 !!    MODIFICATIONS
 !!    -------------
 !!      Original     7/11/95
+!!      S.Martinez   2008/03/11 - rename function GAMMA to GENERALIZED_GAMMA
+!!                                to avoid confusion with not always intrinsic
+!!                                GAMMA function...
 
 !*       0. DECLARATIONS
 !           ------------
@@ -110,9 +113,9 @@ ELSE
   ZGAMMA = EXP( ZTMP + LOG( ZSTP*ZSER/ZX ) )
 ENDIF
 
-GAMMA=ZGAMMA
+GENERALIZED_GAMMA=ZGAMMA
 !IF (LHOOK) CALL DR_HOOK('GAMMA',1,ZHOOK_HANDLE)
 
-END FUNCTION GAMMA
+END FUNCTION GENERALIZED_GAMMA
 
 END MODULE YOMGAMMA

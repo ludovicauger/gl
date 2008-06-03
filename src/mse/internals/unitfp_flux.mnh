@@ -52,6 +52,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SNOW_PAR,   ONLY : XZ0SN, XZ0HSN
 USE MODD_WATER_PAR
 !
+USE MODI_WIND_THRESHOLD
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_CD
 USE MODI_SURFACE_AERO_COND
@@ -66,7 +67,7 @@ IMPLICIT NONE
 !
 !
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level (m/s)
@@ -111,7 +112,6 @@ REAL, DIMENSION(SIZE(PTA))      :: ZPA      ! Pressure at atm. level
 REAL, DIMENSION(SIZE(PTA))      :: ZUSTAR2  ! square of friction velocity
 REAL, DIMENSION(SIZE(PTA))      :: ZAC      ! Aerodynamical conductance
 REAL, DIMENSION(SIZE(PTA))      :: ZDIRCOSZW! orography slope cosine (=1 on water!)
-REAL, DIMENSION(SIZE(PTA))      :: ZQA      ! specific humidity at atm. level (kg/kg)
 REAL, DIMENSION(SIZE(PTA))      :: ZUSR     !velocity scaling parameter "ustar" (m/s)
                                             !=friction velocity
 REAL, DIMENSION(SIZE(PTA))      :: ZTSR     !temperature sacling parameter "tstar" (degC)
@@ -210,17 +210,13 @@ JCOUNTCVGC=0
 !
 ! Set a minimum value to wind 
 !
-ZVMOD(:) = MAX(1.,PVMOD(:))
+ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
 ! Specific humidity at saturation at the atm. level 
 !!!!!!!!!! VD : dans le code de SB c'est PA qui est utilisé et pas PS : j'ai donc corrigé 
 !
 ZPA(:)=XP00* (PEXNA(:)**(XCPD/XRD))
 ZQASAT(:)=QSAT(PTA(:),ZPA(:)) 
-!
-! Specific Humidity in kg/kg at the atm level 
-!
-ZQA(:)=PQA(:)/PRHOA(:)
 !
 ! Sea surface specific humidity 
 !!!!!!!!!VD : attention ici on utilise PS contrairement au code de SB qui utilise PA : a voir avec SB
@@ -235,7 +231,7 @@ ZDU(:)=ZVMOD(:)   !wind speed difference with surface current(=0) (m/s)
 IF (LPWG) ZWG=  0.5         !initial guess for gustiness factor
 ZDUWG(:)=(ZDU(:)*ZDU(:)+ZWG(:)*ZWG(:))**0.5  !wind speed difference including gustiness ZWG
 ZDT(:)=(PTA(:)/PEXNA(:)) - (PSST(:)/PEXNS(:)) !potential temperature difference
-ZDQ(:)=  ZQA(:)-PQSAT(:)                          !specific humidity difference
+ZDQ(:)=  PQA(:)-PQSAT(:)                          !specific humidity difference
 !
 ZDELTAU10N(:)=ZDUWG(:)
 ZDELTAT10N(:)=ZDT(:)
@@ -260,9 +256,9 @@ DO J=1,SIZE(PTA)
     ZZQSR(J)=ZQSR(J)
 !              3.2  Obukhovs stability param. z/l following Liu et al (JAS, 1979)   
 ! for u                              !
-    ZZL(J)=PUREF(J)*XG*XKARMAN*(ZTSR(J)*(1.0+ZRVSRDM1*ZQA(J))+        &
+    ZZL(J)=PUREF(J)*XG*XKARMAN*(ZTSR(J)*(1.0+ZRVSRDM1*PQA(J))+        &
          &ZRVSRDM1*PTA(J)*ZQSR(J))/(PTA(J)*           &
-         &(1.0+ZRVSRDM1*ZQA(J))*MAX(ZUSR(J),ZPINF)*MAX(ZUSR(J),ZPINF))   
+         &(1.0+ZRVSRDM1*PQA(J))*MAX(ZUSR(J),ZPINF)*MAX(ZUSR(J),ZPINF))   
     IF(ZZL(J)>=0.) THEN 
       ZZL(J)=MIN(ZZL(J),ZLMAX)
     ELSE
@@ -311,7 +307,7 @@ DO J=1,SIZE(PTA)
 !             3.6 Gustiness factor (ZWG)
 !
     IF(LPWG) THEN
-      ZTVSR(J)=ZTSR(J)*(1.0+ZRVSRDM1*ZQA(J))+ZRVSRDM1*PTA(J)&
+      ZTVSR(J)=ZTSR(J)*(1.0+ZRVSRDM1*PQA(J))+ZRVSRDM1*PTA(J)&
            &*ZQSR(J)
       ZBF(J)=MAX(ZZERO,-XG/PTA(J)*ZUSR(J)*ZTVSR(J))
       ZWG(J)=ZBETAGUST*(ZBF(J)*ZZBL)**(1./3.)
@@ -385,7 +381,7 @@ DO J=1,SIZE(PTA)
     ZTAU(J)= -PRHOA(J)*PCD(J)*ZZS(J)*ZVMOD(J)
     ZHF(J)= PRHOA(J)*XCPD*PCH(J)*ZZS(J)*(PSST(J)-PTA(J)*PEXNS(J)&
          &/PEXNA(J))/PEXNS(J)
-    ZEF(J)= PRHOA(J)*ZLV(J)*PCE(J)*ZZS(J)*(PQSAT(J)-ZQA(J))
+    ZEF(J)= PRHOA(J)*ZLV(J)*PCE(J)*ZZS(J)*(PQSAT(J)-PQA(J))
 !    
 !           4.3 Contributions to surface  fluxes due to rainfall
 !
@@ -412,15 +408,15 @@ DO J=1,SIZE(PTA)
            &*ZDWAT)/(ZDTMP*XCPD))            !ZALFAC=wet-bulb factor (sans dim)
       
       ZRF(J)=PRAIN(J) * ZCPLW * ZALFAC *((PSST(J)-PTA(J))&
-           &+(PQSAT(J)-ZQA(J))*ZXLR/XCPD)        !Eq.12 in GoF95
+           &+(PQSAT(J)-PQA(J))*ZXLR/XCPD)        !Eq.12 in GoF95
     ENDIF
 !
 !             4.4   Webb correction to latent heat flux
 ! 
     IF (LPWEBB) THEN
       ZWRHOA=(1./ZRDSRV) * (ZEF(J)/ZLV(J)) + &     ! Eq.21*rhoa in FBR96
-           & (1.0+ (1./ZRDSRV) * ZQA(J))*(ZHF(J)/XCPD)/PTA(J)                             
-      ZEFWEBB(J)=ZLV(J)*ZWRHOA*ZQA(J)/(1.-ZQA(J))  ! Eq.22 in FBR96Z
+           & (1.0+ (1./ZRDSRV) * PQA(J))*(ZHF(J)/XCPD)/PTA(J)                             
+      ZEFWEBB(J)=ZLV(J)*ZWRHOA*PQA(J)/(1.-PQA(J))  ! Eq.22 in FBR96Z
     END IF
   END IF
   
@@ -459,21 +455,6 @@ PSFTQ (:) = (ZEF(:)+ZEFWEBB(:))/ZLV(:)
 PZ0HSEA(:) = PZ0SEA(:)
 !
 !-------------------------------------------------------------------------------
-!
-!        6.      COULD WRITE OUTPUT RESULTS
-!                --------------------------
-!DO J=1,SIZE(PTA)
-!  WRITE(41,203) J,ZQA(J),PQSAT(J),ZTAU(J),ZHF(J),ZEF(J),&
-!       &ZTAUR(J),ZRF(J),ZEFWEBB(J)
-!  WRITE(41,206) J,ZVMOD(J),(PSST(J)-PTA(J)*PEXNS(J)/PEXNA(J))/PEXNS(J),&
-!       &(PQSAT(J)-ZQA(J)),ZTAU(J),ZHF(J),ZEF(J),&
-!       &ZTAUR(J),ZRF(J),ZEFWEBB(J)
-!END DO
-!WRITE(0,*) 'cvg a',JCOUNTCVGA,'cvg b',JCOUNTCVGB,'cvg c',JCOUNTCVGC
-!203   FORMAT(I4,1X,8(3X,E10.4))
-!204   FORMAT(I4,1X,6(3X,E10.4))
-!205   FORMAT(I4,1X,7(3X,E10.4))
-!206   FORMAT(I5,1X,9(3X,E10.4))
 !
 CONTAINS 
 !-------------------------------------------------------------------------------

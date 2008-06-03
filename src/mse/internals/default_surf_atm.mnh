@@ -1,5 +1,8 @@
 !     ######spl
-      SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP)
+      SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
+                                  ODRAG_COEF_ARP, OALDZ0H,                            &
+                                  PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
+                                  PVCHRNK, PVZ0CM, PRIMAX                             )
 !     ########################################################################
 !
 !!****  *DEFAULT_SURF_ATM* - routine to set default values for the choice of surface schemes
@@ -42,12 +45,45 @@ IMPLICIT NONE
 !
 !
 REAL,              INTENT(OUT) :: POUT_TSTEP! time step for writing
+REAL,              INTENT(OUT) :: PCISMIN   ! minimum wind shear
+REAL,              INTENT(OUT) :: PVMODMIN  ! minimum wind module
+LOGICAL,           INTENT(OUT) :: OALDTHRES ! flag to activate aladin formulation
+LOGICAL,           INTENT(OUT) :: ODRAG_COEF_ARP ! flag to activate aladin formulation for Cd and Ch
+LOGICAL,           INTENT(OUT) :: OALDZ0H
+REAL,              INTENT(OUT) :: PEDB
+REAL,              INTENT(OUT) :: PEDC
+REAL,              INTENT(OUT) :: PEDD
+REAL,              INTENT(OUT) :: PEDK
+REAL,              INTENT(OUT) :: PUSURIC
+REAL,              INTENT(OUT) :: PUSURID
+REAL,              INTENT(OUT) :: PUSURICL
+REAL,              INTENT(OUT) :: PVCHRNK
+REAL,              INTENT(OUT) :: PVZ0CM
+REAL,              INTENT(OUT) :: PRIMAX
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
 POUT_TSTEP = XUNDEF
+!
+PCISMIN   = 6.7E-5
+PVMODMIN  = 0.
+OALDTHRES = .FALSE.
+!
+ODRAG_COEF_ARP = .FALSE.
+OALDZ0H = .FALSE.
+PEDB = 5.0
+PEDC = 5.0
+PEDD = 5.0
+PEDK = 1.0
+PUSURIC  = 1.0
+PUSURID  = 0.035
+PUSURICL = 4.0
+PVCHRNK  = 0.015
+PVZ0CM   = 0.0
+!
+PRIMAX = 0.2
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_SURF_ATM

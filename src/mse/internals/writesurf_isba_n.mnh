@@ -48,6 +48,8 @@ USE MODD_ASSIM, ONLY : LASSIM, CASSIM
 !
 USE MODI_WRITE_SURF
 USE MODI_WRITESURF_GR_SNOW
+USE MODD_DST_n
+USE MODD_DST_SURF
 !
 !
 IMPLICIT NONE
@@ -69,6 +71,7 @@ CHARACTER(LEN=14) :: YFORM          ! Writing format
 INTEGER :: JLAYER ! loop counter on soil layers
 !
 REAL, DIMENSION(:,:),ALLOCATABLE  :: ZWORK      ! 2D array to write data in file
+INTEGER :: JSV, JPATCH
 !
 !------------------------------------------------------------------------------
 !
@@ -205,6 +208,20 @@ IF (CPHOTO=='NIT') THEN
   CALL WRITE_SURF(HPROGRAM,YRECFM,XBIOMASSTR_LAST(:,:),IRESP,HCOMMENT=YCOMMENT)
   !
 END IF
+!
+IF (CDSTYN=='Y')THEN
+  ALLOCATE(ZWORK(SIZE(XSFDSTM,1),SIZE(XSFDSTM,3)))
+  DO JSV = 1,NDSTMDE ! for all dust modes
+    WRITE(YRECFM,'(A8,I3.3)')'FLX_DSTM',JSV
+    YCOMMENT='X_Y_'//YRECFM//' (kg/m2)'
+    DO JPATCH=1,NPATCH
+      ZWORK(:,JPATCH) = XSFDSTM(:,JSV,JPATCH)
+    END DO
+    CALL WRITE_SURF(HPROGRAM,YRECFM,ZWORK(:,:),IRESP,HCOMMENT=YCOMMENT)
+  END DO
+  DEALLOCATE(ZWORK)
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 !*       5.  Time

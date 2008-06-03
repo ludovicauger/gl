@@ -37,8 +37,9 @@ INTEGER           :: NYEAR        ! YEAR for surface
 INTEGER           :: NMONTH       ! MONTH for surface
 INTEGER           :: NDAY         ! DAY for surface
 REAL              :: XTIME        ! TIME for surface
+LOGICAL           :: LSEA_SBL     ! flag to use air layers inside the SBL
 !
 NAMELIST/NAM_PREP_SEAFLUX/CFILE_SEAFLX, CTYPE, XSST_UNIF,   &
-                          NYEAR, NMONTH, NDAY, XTIME
+                          NYEAR, NMONTH, NDAY, XTIME, LSEA_SBL
 !
 END MODULE MODN_PREP_SEAFLUX

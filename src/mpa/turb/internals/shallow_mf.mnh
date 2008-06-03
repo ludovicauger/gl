@@ -1,0 +1,204 @@
+!     ######spl
+      SUBROUTINE SHALLOW_MF(KRR,KRRL,KRRI,                            &
+                HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                       &
+                PIMPL_MF,KTCOUNT, PTSTEP,                             &
+                PDZZ, PZZ,                                            &
+                PRHODJ,                                               &
+                PPABSM, PEXNM,                                        &
+                PSFTH,PSFRV,                                          &
+                PTHM,PRM,PUM,PVM,PTKEM,                               &
+                PRTHS,PRRS,PRUS,PRVS,PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF  )
+!     #################################################################
+!!
+!!****  *SHALLOW_MF* - 
+!!       
+!!
+!!    PURPOSE
+!!    -------
+!!****  The purpose of this routine is
+!!
+!
+!!**  METHOD
+!!    ------
+!!
+!!    EXTERNAL
+!!    --------
+!!      
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!     REFERENCE
+!!     ---------
+!!
+!!
+!!     AUTHOR
+!!     ------
+!! --------------------------------------------------------------------------
+!
+!*      0. DECLARATIONS
+!          ------------
+!
+USE MODD_PARAMETERS
+USE MODD_CST
+
+USE MODD_CMFSHALL
+
+
+USE MODI_COMPUTE_FUNCTION_THERMO_MF
+USE MODI_THL_RT_FROM_TH_R_MF
+USE MODI_UPDRAFT_SOPE
+USE MODI_MF_TURB
+USE MODI_COMPUTE_MF_CLOUD
+!USE MODI_DIAGNOS_LES_MF
+!
+IMPLICIT NONE
+
+!*                    0.1  Declaration of Arguments
+!
+!
+!
+INTEGER,                INTENT(IN)   :: KRR          ! number of moist var.
+INTEGER,                INTENT(IN)   :: KRRL         ! number of liquid water var.
+INTEGER,                INTENT(IN)   :: KRRI         ! number of ice water var.
+CHARACTER (LEN=4),      INTENT(IN)   :: HMF_UPDRAFT  ! Type of Mass Flux Scheme
+                                     ! 'NONE' if no parameterization 
+CHARACTER (LEN=4),      INTENT(IN)   :: HMF_CLOUD    ! Type of statistical cloud
+                                                     ! scheme
+LOGICAL,                INTENT(IN)   :: OMIXUV    ! True if mixing of momentum
+REAL,                   INTENT(IN)   :: PIMPL_MF     ! degre of implicitness
+INTEGER,                INTENT(IN)   :: KTCOUNT      ! Temporal loop counter
+REAL,                   INTENT(IN)   :: PTSTEP       ! Time step
+
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PZZ         !
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PDZZ        !
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PRHODJ      ! dry density * Grid size
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PPABSM      ! Pressure at time t-1
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PEXNM       ! Exner function at t-dt
+
+REAL, DIMENSION(:,:),   INTENT(IN)   ::  PSFTH,PSFRV ! normal surface fluxes of theta and Rv 
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PTHM        ! Theta at t-dt
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PRM         ! water var. at t-dt
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PUM,PVM     ! wind components at t-dt
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PTKEM       ! tke at t-dt
+
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PRUS,PRVS,PRTHS ! Méso-NH sources
+REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS 
+
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGMF,PRC_MF,PCF_MF ! cloud info for the cloud scheme
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PFLXZTHVMF 
+!
+!                     0.2  Declaration of local variables
+!
+REAL, DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2),SIZE(PTHM,3)) ::     &
+          ZTM,                                            &  ! Temperature at t-dt
+          ZLVOCPEXN,                                      &  !
+          ZLSOCPEXN,                                      &  !
+          ZAMOIST,                                        &  !
+          ZATHETA,                                        &  !
+          ZTHLM,                                          &  !
+          ZRTM,                                           &  !
+          ZTHVM,                                          &  !
+          ZTHL_UP,ZRT_UP,ZRV_UP,ZU_UP,ZV_UP,              & ! updraft characteristics
+          ZRC_UP,ZRI_UP,ZTHV_UP,ZW_UP,ZFRAC_UP,ZEMF,      & ! 
+          ZDETR,ZENTR,                                    & ! entrainment/detrainment
+          ZTHLDT,ZRTDT,ZUDT,ZVDT,                         & ! tendencies
+          ZFLXZTHMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF   ! fluxes
+
+
+! pour vieux updraft_sope
+REAL,   DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2))  :: ZZI
+REAL,   DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2))  :: ZSFU, ZSFV
+
+INTEGER,DIMENSION(SIZE(PTHM,1),SIZE(PTHM,2))  :: IKLCL,IKETL,IKCTL 
+
+INTEGER :: IKU, IKB, IKE, JI,JJ,JK
+!------------------------------------------------------------------------
+
+!!! 1. Initialisation
+
+! Internal Domain
+IKU=SIZE(PTHM,3)
+IKB=1+JPVEXT
+IKE=IKU-JPVEXT
+
+! Thermodynamics functions
+
+  CALL COMPUTE_FUNCTION_THERMO_MF( KRR,KRRL,KRRI,                   &
+                                   PTHM,PRM,PEXNM,PPABSM,           &
+                                   ZTM,ZLVOCPEXN,ZLSOCPEXN,         &
+                                   ZAMOIST,ZATHETA                  )
+
+
+! Conservative variables at t-dt
+
+  CALL THL_RT_FROM_TH_R_MF( KRR,KRRL,KRRI,                         &
+                                  PTHM, PRM, ZLVOCPEXN, ZLSOCPEXN,       &
+                                  ZTHLM, ZRTM                            )
+
+! Virtual potential temperature at t-dt
+
+ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:))) 
+
+!!! 2. Compute updraft
+
+       IF (HMF_UPDRAFT == 'EDKF') THEN
+
+          CALL UPDRAFT_SOPE (KRR,KRRL,KRRI,OMIXUV,                     &
+                             PZZ,PDZZ,PSFTH,PSFRV,PPABSM,PTKEM,        &
+                             PTHM,PRM,ZTHLM,ZRTM,PUM,PVM,              &
+                             ZTHL_UP,ZRT_UP,ZRV_UP,ZU_UP,ZV_UP,        &
+                             ZRC_UP,ZRI_UP,ZTHV_UP,ZW_UP,ZFRAC_UP,ZEMF,&
+                             ZDETR,ZENTR,IKLCL,IKETL,IKCTL )
+
+
+       ELSE
+       
+         STOP
+
+       ENDIF
+
+!!! 3. Compute fluxes of conservative variables and their divergence = tendency
+
+       CALL MF_TURB(OMIXUV, PIMPL_MF, KTCOUNT, PTSTEP,                &
+                PDZZ,                                                 &
+                PRHODJ,                                               &
+                ZTHLM,ZTHVM,ZRTM,PUM,PVM,                             &
+                ZTHLDT,ZRTDT,ZUDT,ZVDT,                               &
+                ZEMF,ZTHL_UP,ZTHV_UP,ZRT_UP,ZU_UP,ZV_UP,              &
+                ZFLXZTHMF,PFLXZTHVMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF)
+
+!!! 4. Externalised LES Diagnostic for Mass Flux Scheme
+
+!      CALL DIAGNOS_LES_MF(ZTHL_UP,ZRT_UP,ZRV_UP,ZRC_UP,ZRI_UP, &
+!                          ZU_UP,ZV_UP,ZTHV_UP,ZW_UP,           &
+!                          ZFRAC_UP,ZEMF,ZDETR,ZENTR,           &
+!                          ZFLXZTHMF,PFLXZTHVMF,ZFLXZRMF,       &
+!                          ZFLXZUMF,ZFLXZVMF,                   &
+ !                         IKLCL,IKETL,IKCTL )
+               
+!!! 5. Compute diagnostic convective cloud fraction and content
+! ! !  ONLY liquid cloud implementd (yet)
+
+      CALL COMPUTE_MF_CLOUD(KRRL,HMF_CLOUD,ZRC_UP,ZW_UP,ZEMF,         &
+                            ZTHL_UP,ZRT_UP,ZFRAC_UP,ZTHLM,ZRTM,       &
+                            ZATHETA,ZAMOIST,PDZZ,IKLCL,               &
+                            PRC_MF,PCF_MF,PSIGMF                      )
+
+
+!!! 6. Compute source terms for Méso-NH pronostic variables
+
+
+! As the pronostic variable of Méso-Nh are not (yet) the conservative variables
+! the thl tendency is put in th and the rt tendency in rv
+! the adjustment will do later the repartition between vapor and cloud
+PRTHS(:,:,:)  = PRTHS(:,:,:)  +   &
+                  PRHODJ(:,:,:)*ZTHLDT(:,:,:)
+PRRS(:,:,:,1) = PRRS(:,:,:,1) +   &
+                  PRHODJ(:,:,:)*ZRTDT(:,:,:)
+PRUS(:,:,:)   = PRUS(:,:,:)  +    &
+                  PRHODJ(:,:,:)*ZUDT(:,:,:)
+PRVS(:,:,:)   = PRVS(:,:,:)  +    &
+                  PRHODJ(:,:,:)*ZVDT(:,:,:)
+
+
+END SUBROUTINE SHALLOW_MF

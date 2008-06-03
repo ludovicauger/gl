@@ -34,6 +34,10 @@ USE MODD_SURFMAX, ONLY: JPMODELMAX
 IMPLICIT NONE
 
 TYPE TEB_t
+! TEB scheme option
+!
+LOGICAL                        :: LCANOPY ! T: SBL scheme within the canopy
+!                                         ! F: no atmospheric layers below forcing level      
 !
 ! type of initialization of vegetation: from cover types (ecoclimap) or parameters prescribed
 !
@@ -151,6 +155,7 @@ END TYPE TEB_t
 
 TYPE(TEB_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: TEB_MODEL
 
+LOGICAL, POINTER :: LCANOPY=>NULL()
 LOGICAL, POINTER :: LECOCLIMAP=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XZS=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCOVER=>NULL()
@@ -245,6 +250,7 @@ TEB_MODEL(KFROM)%XT_CANYON=>XT_CANYON
 TEB_MODEL(KFROM)%XQ_CANYON=>XQ_CANYON
 !
 ! Current model is set to model KTO
+LCANOPY=>TEB_MODEL(KTO)%LCANOPY
 LECOCLIMAP=>TEB_MODEL(KTO)%LECOCLIMAP
 XZS=>TEB_MODEL(KTO)%XZS
 XCOVER=>TEB_MODEL(KTO)%XCOVER

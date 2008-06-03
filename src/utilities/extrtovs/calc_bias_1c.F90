@@ -142,13 +142,16 @@
                     NX, NY, IYREG, ICLR, INST, ICLD, LNDCH, NXEIG, &
                     QC, ISURF, JMASK, QC_stat, Calc_Bias, ICH8, IRTYPE, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, VDLL8_ice, &
-                    FAC, IPRED, CDATE, IRADDP, NUM_FLAGS
+                    FAC, IPRED, CDATE, IRADDP, NUM_FLAGS, LAMSUB_FULL
  print * ,'  '
  print * ,' start program calc_bias_1c '
  print * ,'  '
 !------------------------------------------------------------------------------
 !        1.   SETUP.
 !             -----
+
+  LAMSUB_FULL=.FALSE.
+
   READ(5,INPUTS,END=100)
   print * ,' namelist '
   write(6,INPUTS)

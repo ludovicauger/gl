@@ -106,17 +106,14 @@ IVALCHAN(:,:)=0
 ! Restrict initialised channels for kilochannel sounders:
 write(100,*) ' ISATGRP_DIM = ', ISATGRP_DIM
 DO I=1,ISATGRP_DIM
-  write(100,*) 'SATGRP_TABLE(', I,' )%sensor',SATGRP_TABLE(I)%sensor,MSENSOR_IASI
-  IPROBA=SATGRP_TABLE(I)%sensor
- !  SELECT CASE (SATGRP_TABLE(I)%sensor)
-  SELECT CASE (IPROBA)
-  CASE (MSENSOR_AIRS)
+  SELECT CASE (SATGRP_TABLE(I)%sensor)
+   CASE (MSENSOR_AIRS)
      INUMCHS(I) = M__NumAIRSChans
-     IVALCHAN(1:M__NumAIRSChans,I) = AIRSCHAN(1:M__NumAIRSChans)
-     AIRSCHAN_BACK(:) = -NMDI
-     DO ICH = 1, M__NumAIRSChans
-        AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
-     ENDDO
+      IVALCHAN(1:M__NumAIRSChans,I) = AIRSCHAN(1:M__NumAIRSChans)
+      AIRSCHAN_BACK(:) = -NMDI
+      DO ICH = 1, M__NumAIRSChans
+         AIRSCHAN_BACK(AIRSCHAN(ICH)) = ICH
+      ENDDO
   CASE (MSENSOR_IASI)
      INUMCHS(I) = M__NumIASIChans
      IVALCHAN(1:M__NumIASIChans,I) = IASICHAN(1:M__NumIASIChans)

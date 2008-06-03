@@ -57,6 +57,7 @@ USE YOMCT0B  , ONLY : LECMWF
 
       USE YOMLUN2 , ONLY : NULOUT
       USE DISTIO  , ONLY : MRFSFILE
+      USE YOMOBS  , ONLY : LAMSUB_FULL
 
       USE param_1dvar
       USE cparam      
@@ -775,41 +776,66 @@ LLP = .FALSE.
               CALL ABOR1('# SCAN POSITIONS WRONG:ABORTING')
             ENDIF
 
+ 30         FORMAT(I3,18F6.2)
+ 130        FORMAT(I3,90F6.2)
             IF (JS == -1) THEN
               ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX(J,K),1))
               LLALLOTMP5(J,K)=.TRUE.
               IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
-              DO L = 1, NO_CHAN(J,K)
-! ROGER
-                READ(IUTMP,130) ICH, TMP5(J,K)%DATA5(L,1:JPSCANX(J,K),1)
-!                 IF(JPSCANX(J,K).GT.18)&
-!                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),1)
- 30             FORMAT(I3,18F6.2)
-130             FORMAT(I3,90F6.2)
-              END DO
+              IF (.NOT.LAMSUB_FULL) THEN
+                DO L = 1, NO_CHAN(J,K)
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,1)
+                   IF(JPSCANX(J,K).GT.18)&
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),1)
+                END DO
+              ELSE
+                DO L = 1, NO_CHAN(J,K)
+                  READ(IUTMP,130) ICH, TMP5(J,K)%DATA5(L,1:JPSCANX(J,K),1)
+                END DO
+              ENDIF
             ELSE IF ((JS >= 0) .AND. (JS /= 999)) THEN
               ALLOCATE(TMP5(J,K)%DATA5(NO_CHAN(J,K),JPSCANX(J,K),JS))
               LLALLOTMP5(J,K)=.TRUE.
               IF (LLP) WRITE(NULOUT,9) 'TMP5   ',SIZE(TMP5),SHAPE(TMP5)
-              DO L = 1, NO_CHAN(J,K)
+              IF (.NOT.LAMSUB_FULL) THEN 
+                DO L = 1, NO_CHAN(J,K)
 
 ! ssmis 
-               IF(JPSCANX(J,K) == 60 )THEN
-                 DO IB=1, JS
-                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:15,IB)
-                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,16:30,IB)
-                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,31:45,IB)
-                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,46:60,IB)
-                END DO
+                 IF(JPSCANX(J,K) == 60 )THEN
+                   DO IB=1, JS
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:15,IB)
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,16:30,IB)
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,31:45,IB)
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,46:60,IB)
+                  END DO
 
-                ELSE 
-                DO IB=1, JS
-                  READ(IUTMP,130) ICH, TMP5(J,K)%DATA5(L,1:JPSCANX(J,K),IB)
-!                 IF(JPSCANX(J,K).GT.18)&
-!                READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),IB)
+                  ELSE 
+                  DO IB=1, JS
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:JPSCAN2,IB)
+                   IF(JPSCANX(J,K).GT.18)&
+                  READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,JPSCAN2:JPSCANX(J,K),IB)
+                  END DO
+                 ENDIF
                 END DO
-               ENDIF
-              END DO
+              ELSE
+                DO L = 1, NO_CHAN(J,K)
+
+! ssmis
+                 IF(JPSCANX(J,K) == 60 )THEN
+                   DO IB=1, JS
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,1:15,IB)
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,16:30,IB)
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,31:45,IB)
+                    READ(IUTMP,30) ICH, TMP5(J,K)%DATA5(L,46:60,IB)
+                  END DO
+
+                 ELSE
+                  DO IB=1, JS
+                    READ(IUTMP,130) ICH, TMP5(J,K)%DATA5(L,1:JPSCANX(J,K),IB)
+                  END DO
+                 ENDIF
+                END DO
+              ENDIF
             END IF
 
             ITMP2(J,K)  = JX

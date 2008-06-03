@@ -62,16 +62,19 @@ USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH,      
                               XAOSIP, XAOSIM, XAOSJP, XAOSJM,                          &
                               XHO2IP, XHO2IM, XHO2JP, XHO2JM, TSNOW, CRESPSL,          &
                               XCE_NITRO, XCF_NITRO, XCNA_NITRO, LECOCLIMAP, CCPSURF,   &
-                              TSEED, TREAP, XWATSUP, XIRRIG
+                              TSEED, TREAP, XWATSUP, XIRRIG, XCGMAX,                   &
+                              CKSAT, CRAIN, CHORT, XMUF, XFSAT, XFWET
 
-USE MODD_DST_n,       ONLY: XSFDST,XEMISRADIUS,XEMISSIG
+USE MODD_DIAG_MISC_ISBA_n, ONLY : XWATERTABLED
+!
+USE MODD_DST_n,       ONLY: XSFDST,XSFDSTM,XEMISRADIUS,XEMISSIG
 USE MODD_DST_SURF,    ONLY: CDSTYN, NDSTMDE, NDST_MDEBEG
 USE MODE_DST_SURF
 USE MODD_SLT_n,       ONLY: XSFSLT,XEMISRADIUS_SLT,XEMISSIG_SLT
 USE MODD_SLT_SURF,    ONLY: CSLTYN, NSLTMDE, NSLT_MDEBEG
 USE MODE_SLT_SURF
 !
-USE MODD_SNOW_PAR,     ONLY : XSNOWDMIN, XRHOSMAX_ES, XRHOSMIN_ES
+USE MODD_SNOW_PAR,    ONLY: XSNOWDMIN, XRHOSMAX_ES, XRHOSMIN_ES
 !
 USE MODD_PACK_ISBA,   ONLY : XP_VEGTYPE_PATCH, XP_SSO_SLOPE, XP_Z0_O_Z0H,     &
                              XP_ALBNIR, XP_ALBVIS, XP_ALBUV,                  &
@@ -106,7 +109,9 @@ USE MODD_PACK_ISBA,   ONLY : XP_VEGTYPE_PATCH, XP_SSO_SLOPE, XP_Z0_O_Z0H,     &
                              XP_BIOMASSTR2_LAST, XP_RESPBSTR, XP_RESPBSTR2,   &
                              XP_BIOMASS_LAST, XP_BIOMASSTR_LAST,              &
                              XP_LIRRIDAY, TP_SEED, TP_REAP, XP_IRRIG,         &
-                             XP_WATSUP, XP_THRESHOLD, XP_LIRRIGATE
+                             XP_WATSUP, XP_THRESHOLD, XP_LIRRIGATE,           &
+                             XP_MUF, XP_FSAT, XP_KSAT_ICE, XP_D_ICE,          &
+                             XP_GPP, XP_RDK
 
 USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_GFLUXSNOW, XP_USTARSNOW,                   &
@@ -128,7 +133,7 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_Z0H_WITH_SNOW, XP_Z0EFF,                   &
                                 XP_CG, XP_C1, XP_C2, XP_WGEQ, XP_CT, XP_RS,   &
                                 XP_HV, XP_SNOWFREE_ALB_VEG, XP_QS,            &
-                                XP_SNOWFREE_ALB_SOIL
+                                XP_SNOWFREE_ALB_SOIL, XP_HORT
 USE MODD_PACK_CH_ISBA,   ONLY : XP_SOILRC_SO2, XP_SOILRC_O3, XP_DEP
 
 USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_DRY_DEP, LCH_BIO_FLUX, XDEP,           &
@@ -167,6 +172,7 @@ USE MODI_UNPACK_DIAG_PATCH_n
 USE MODI_CH_AER_DEP
 USE MODI_DST_DEP
 USE MODI_SLT_DEP
+USE MODI_ISBA_SGH_UPDATE
 ! 
 IMPLICIT NONE
 !
@@ -420,6 +426,10 @@ IF (LAGRIP .AND. (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') ) THEN
                           TREAP(:,:)%TDATE%MONTH,TREAP(:,:)%TDATE%DAY    )
 ENDIF
 !
+!* Actualization of the SGH variable (Fmu, Fsat, Fwet)
+!
+CALL ISBA_SGH_UPDATE(CISBA,CRUNOFF,CRAIN,PRAIN,XMUF,XFSAT,XFWET,XWATERTABLED)
+!
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Time evolution
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
@@ -648,7 +658,9 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
         XP_BCOEF, XP_CONDSAT, XP_MPOTSAT,                                               &
         XP_HCAPSOIL, XP_CONDDRY, XP_CONDSLD, ZP_EMIS, ZP_ALB, XP_IACAN, XP_RE25, XP_HV, &
         XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL, XP_PSNV_A, XP_QS,                    &
-        XP_IRRIG, XP_WATSUP, XP_THRESHOLD, XP_LIRRIGATE, XP_LIRRIDAY                    )
+        XP_IRRIG, XP_WATSUP, XP_THRESHOLD, XP_LIRRIGATE, XP_LIRRIDAY, XCGMAX,           &
+        CKSAT, CRAIN, CHORT, XP_MUF, XP_FSAT, XP_KSAT_ICE, XP_D_ICE, XP_HORT,           &
+        XP_GPP, XP_RDK        )
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 ! Evolution of soil albedo, when depending on surface soil wetness:
@@ -787,7 +799,14 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
           ,XP_WSAT(:,1)             &   !I [m3/m3] saturation volumetric water content
           ,ZP_ZREF                  &   !I [m] reference height of wind
           ,XP_Z0H_WITH_SNOW         &   !I [frc] Z0 (heat) with snow
+          ,XP_Z0                    &   !I [m] roughness length Z0 for model
           )
+
+!Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost
+     CALL DST_DEP(ZP_SV(:,NSV_DSTBEG:NSV_DSTEND),&
+          ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND),&
+          ZP_USTAR, XP_RESA,ZP_TA,ZP_RHOA)
+
  !Transfer these fluxes to fluxes understandable by all moments
      CALL MASSFLUX2MOMENTFLUX(                  &
           ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND)      & !I/O ![kg/m2/sec] In: flux of only mass, out: flux of moments
@@ -796,12 +815,6 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
           ,XEMISSIG                             & !I [-] emitted sigma for the different modes (max 3)
           )
      
-!Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost
-     CALL DST_DEP(ZP_SV(:,NSV_DSTBEG:NSV_DSTEND),&
-          ZP_SFTS(:,NSV_DSTBEG:NSV_DSTEND),&
-          ZP_USTAR, XP_RESA,ZP_TA,ZP_RHOA)
-
-
   ENDIF !Check on CDSTYN
 !
 ! --------------------------------------------------------------------------------------
@@ -844,7 +857,8 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 !
    CALL DIAG_MISC_ISBA_n(XP_WG, XP_WFC, XP_WWILT, XP_THRESHOLD, LAGRIP,            &
-                         NR_NATURE_P(:,JPATCH),NSIZE_NATURE_P(JPATCH),JPATCH)
+                         NR_NATURE_P(:,JPATCH),NSIZE_NATURE_P(JPATCH),JPATCH,      &
+                         XP_GPP, XP_RDK, CPHOTO                                    )
 !
 ! Unpack ISBA diagnostics (modd_diag_isban) for each patch:
 !  (MUST be done BEFORE UNPACK_ISBA_PATCH, because of XP_LE)
@@ -879,14 +893,15 @@ PATCH_LOOP: DO JPATCH=1,NPATCH
 IF (NDSTMDE .GE. 1) IMOMENT = INT(IDST / NDSTMDE)
    IF(CDSTYN=='Y')THEN
       DO JSV = 1,NDSTMDE
-         XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+(JSV-1)*IMOMENT,JPATCH)
+         XSFDST(:,JSV,JPATCH)=ZSFTS_TILE(:,NDST_MDEBEG+(JSV-1)*IMOMENT+1,JPATCH)
+         XSFDSTM(:,JSV,JPATCH)=XSFDSTM(:,JSV,JPATCH) + XSFDST(:,JSV,JPATCH) * PTSTEP
       ENDDO
    ENDIF
 ! Get output sea salt flux if we are calculating sea salt
 IF (NSLTMDE .GE. 1) IMOMENT = INT(ISLT / NSLTMDE)
    IF(CSLTYN=='Y')THEN
       DO JSV = 1,NSLTMDE
-         XSFSLT(:,JSV,JPATCH)=ZSFTS_TILE(:,NSLT_MDEBEG+(JSV-1)*IMOMENT,JPATCH)
+         XSFSLT(:,JSV,JPATCH)=ZSFTS_TILE(:,NSLT_MDEBEG+(JSV-1)*IMOMENT+1,JPATCH)
       ENDDO
    ENDIF
 
@@ -1075,6 +1090,8 @@ INTEGER :: JJ   ! loop counter
 !
 !
 CALL UNDEF_ISBA_FORCING_OUTPUTS(KTILE)
+!
+ZSFTS_TILE(:,:,:) = 0.
 !
 DO JJ=1,KSIZE
    ZSFTQ_TILE      (KMASK(JJ),KTILE)  = ZP_SFTQ      (JJ)

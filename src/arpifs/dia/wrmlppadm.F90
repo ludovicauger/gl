@@ -31,7 +31,6 @@ USE YOMSP    , ONLY :     &
 USE YOMXFU   , ONLY : LXFU
 USE YOM_YGFL , ONLY : YGFL
 
-#ifdef DOC
 
 !**** *WRMLPP*  - writes out the model level fields to ARPEGE file(s)
 
@@ -99,8 +98,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 02-07-17 P. Marquet add VCLIA for aerosol files
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!        Y.Seity       11-Jan-2008 Add CDCONF(1:1)='S' for surfex ouput files
 !     -------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -228,7 +227,7 @@ ENDIF
 !               -----------------------------------
 
 IF ((CDCONF == 'A').OR.(CDCONF == 'F').OR.(CDCONF == 'D').OR.&
-   & (CDCONF == 'J')) THEN  
+   & (CDCONF == 'J').OR.(CDCONF == 'S')) THEN  
   CALL WRSPECA
 ENDIF
 
@@ -254,7 +253,7 @@ ENDIF
 !              ---------------------------
 
 IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
-   & CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X').OR.&
+   & CDCONF == 'F'.OR.CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'S').OR.&
    & LOBSC1.OR.NCONF == 131).OR.&
    & (LELAM.AND.NCONF /= 601) ) THEN  
 
@@ -696,7 +695,7 @@ ENDIF
 !              --------------------------------
 
 IF (LXFU.AND.LFBDAP.AND.&
-   & (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X')) THEN  
+   & (CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'X'.OR.CDCONF == 'S')) THEN  
   CALL WRXFUDM(NTRJSH)
 ENDIF
 
@@ -705,7 +704,7 @@ ENDIF
 !              ----------------------------
 
 IF (LCUMFU.AND.LFBDAP.AND.&
-   & (((CDCONF == 'A'.OR.CDCONF == 'F').AND.(NSTEP > 0)).OR.&
+   & (((CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'S').AND.(NSTEP > 0)).OR.&
    & (CDCONF == 'G'))) THEN  
   CALL WRFUDM(NTRJSH)
 ENDIF
@@ -721,7 +720,7 @@ IF (MYPROC <= NSTROUT) THEN
     ENDIF
     CALL FAIRME(IREP,NTRJSH,'KEEP')
     IF ((NSTEP >= 0).AND.(CDCONF == 'A'.OR.CDCONF == 'F'.OR.&
-       & CDCONF == 'P'.OR.CDCONF == 'X')) THEN  
+       & CDCONF == 'P'.OR.CDCONF == 'X'.OR.CDCONF == 'S')) THEN  
       OPEN (UNIT=NULHWF,FILE=CFNHWF,FORM='FORMATTED')
       REWIND(NULHWF)
       WRITE(CLINC,'(I4.4)') IINC

@@ -222,7 +222,7 @@ ZSNOW(:) = PSNOW(:) / Z3D_TOT_SURF(:)
 !*      5.     Call of ISBA
 !              ------------
 !
-CALL COUPLING_ISBA_n(HPROGRAM, HCOUPLING,                                                  &
+CALL COUPLING_ISBA_CANOPY_n(HPROGRAM, HCOUPLING,                                           &
              PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                           &
              KI, KSV, KSW,                                                                 &
              PTSUN, PZENITH, PAZIM,                                                        &

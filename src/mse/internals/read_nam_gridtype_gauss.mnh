@@ -43,6 +43,8 @@ USE MODI_GET_LUOUT
 !
 USE MODE_GRIDTYPE_GAUSS
 !
+USE MODE_EGGANGLES , ONLY : P_ASIN
+!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
@@ -58,7 +60,6 @@ REAL, DIMENSION(KGRID_PAR), INTENT(OUT)   :: PGRID_PAR  ! parameters defining th
 !
 INTEGER :: ILUOUT ! output listing logical unit
 INTEGER :: ILUNAM ! namelist file  logical unit
-INTEGER :: IL     ! total number of points
 REAL,    DIMENSION(:), ALLOCATABLE :: ZLAT_XY ! pseudo-latitudes
 REAL,    DIMENSION(:), ALLOCATABLE :: ZLON_XY ! pseudo-longitudes
 REAL,    DIMENSION(:), ALLOCATABLE :: ZLAT    ! latitudes
@@ -79,9 +80,13 @@ INTEGER, DIMENSION(1000) :: NRGRI ! number of pseudo-longitudes on each
 REAL    :: ZLAPO    ! latitude  of the rotated pole (deg)
 REAL    :: ZLOPO    ! longitude of the rotated pole (deg)
 REAL    :: ZCODIL   ! stretching factor (must be greater than or equal to 1)
+INTEGER                            :: ITYP   ! type of transform (0 --> no rotation, 1 otherwise)
 INTEGER                            :: INLATI ! number of latitudes
 INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
                                              ! pseudo-latitude circle
+
+INTEGER :: JSTGLO
+
 !
 REAL, DIMENSION(:), POINTER :: ZGRID_PAR
 !
@@ -100,7 +105,7 @@ RMUCEN = 1.
 RLOCEN = XPI
 RSTRET = 1.
 !
-NRGRI = 0.
+NRGRI(:) = 0
 !------------------------------------------------------------------------------
 !
 !*       2.    opening of namelist
@@ -127,7 +132,7 @@ IF (RSTRET<1.) THEN
   STOP
 END IF
 !
-ZLAPO = 180. / XPI * ASIN(RMUCEN)
+ZLAPO = 180. / XPI * P_ASIN(RMUCEN)
 ZLOPO = 180. / XPI * RLOCEN
 !
 ZCODIL = RSTRET
@@ -153,23 +158,33 @@ INLOPA(INLATI/2+1:INLATI) = NRGRI(INLATI/2:1:-1)
 !              -------------------------------------------------------------
 !
 !* number of points
-IL = SUM(INLOPA)
+KL = SUM(INLOPA)
+
 !
+!* type of transform
+IF (ZLAPO>89.99 .AND. ZLOPO<0.00001) THEN
+  ITYP=0
+ELSE
+  ITYP=1
+ENDIF
 !
-ALLOCATE(ZLAT_XY(IL))
-ALLOCATE(ZLON_XY(IL))
-CALL COMP_GRIDTYPE_GAUSS(INLATI,INLOPA,KL,ZLAT_XY,ZLON_XY)
+ALLOCATE(ZLAT_XY(KL))
+ALLOCATE(ZLON_XY(KL))
+
+CALL COMP_GRIDTYPE_GAUSS(INLATI,INLOPA,KL,ITYP,ZLAT_XY,ZLON_XY)
+
 !
-KL = IL
 !---------------------------------------------------------------------------
 !
 !*       6.    Computes latitudes and longitudes
 !              ---------------------------------
 !
 !* all points are used
-ALLOCATE(ZLAT(IL))
-ALLOCATE(ZLON(IL))
-CALL LATLON_GAUSS(ZLAPO,ZLOPO,ZCODIL,ZLAT_XY,ZLON_XY,ZLAT,ZLON)
+ALLOCATE(ZLAT(KL))
+ALLOCATE(ZLON(KL))
+!CALL LATLON_GAUSS(ZLAPO,ZLOPO,ZCODIL,ZLAT_XY,ZLON_XY,ZLAT,ZLON)
+CALL NEW_LATLON_REAL(ZLON_XY,ZLAT_XY,KL,ZLOPO,ZLAPO,ZCODIL,ZLON,ZLAT)
+!
 !---------------------------------------------------------------------------
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !---------------------------------------------------------------------------
@@ -178,7 +193,7 @@ CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !              --------------------------------------------------
 !
 CALL PUT_GRIDTYPE_GAUSS(ZGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA, &
-                        IL,ZLAT,ZLON,ZLAT_XY,ZLON_XY                )
+                        KL,ZLAT,ZLON,ZLAT_XY,ZLON_XY                )
 !
 DEALLOCATE(ZLAT)
 DEALLOCATE(ZLON)
@@ -201,6 +216,7 @@ ELSE
 END IF
 !
 DEALLOCATE(ZGRID_PAR)
+
 !
 !---------------------------------------------------------------------------
 !

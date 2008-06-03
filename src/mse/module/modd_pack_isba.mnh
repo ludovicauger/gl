@@ -196,7 +196,7 @@ REAL, ALLOCATABLE, DIMENSION(:)    :: XP_RUNOFFD       ! depth over which sub-gr
 REAL, ALLOCATABLE, DIMENSION(:)    :: XP_C1SAT       ! 'Force-Restore' C1 coefficient at 
 !                                                    ! saturation                              (-)
 REAL, ALLOCATABLE, DIMENSION(:)    :: XP_C2REF       ! 'Force-Restore' reference value of C2   (-)
-REAL, ALLOCATABLE, DIMENSION(:)    :: XP_C3          ! 'Force-Restore' C3 drainage coefficient (m)
+REAL, ALLOCATABLE, DIMENSION(:,:)  :: XP_C3          ! 'Force-Restore' C3 drainage coefficient (m)
 REAL, ALLOCATABLE, DIMENSION(:)    :: XP_C4B         ! 'Force-Restore' sub-surface vertical 
 !                                                    ! diffusion coefficient (slope parameter) (-)
 REAL, ALLOCATABLE, DIMENSION(:)    :: XP_C4REF       ! 'Force-Restore' sub-surface vertical 
@@ -257,6 +257,9 @@ REAL, ALLOCATABLE, DIMENSION(:)     :: XP_ANDAY      ! daily net CO2 assimilatio
 REAL, ALLOCATABLE, DIMENSION(:)     :: XP_ANFM       ! maximum leaf assimilation               (mg/m2/s)
 REAL, ALLOCATABLE, DIMENSION(:)     :: XP_LE         ! evapotranspiration                      (W/m2)
 !
+REAL, ALLOCATABLE, DIMENSION(:)     :: XP_GPP        ! Gross primary production
+REAL, ALLOCATABLE, DIMENSION(:)     :: XP_RDK        ! Dark Respiration
+!
 ! - Vegetation (Ags 'NIT' option):
 !
 REAL, ALLOCATABLE, DIMENSION(:)     :: XP_RESPBSTR        ! respiration of above-ground 
@@ -281,6 +284,14 @@ REAL, ALLOCATABLE, DIMENSION(:)        :: XP_IRRIG        ! fraction of irrigate
 TYPE(DATE_TIME), DIMENSION(:), POINTER :: TP_SEED         ! seeding date
 TYPE(DATE_TIME), DIMENSION(:), POINTER :: TP_REAP         ! reaping date
 !
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_D_ICE     !depth of the soil column for the calculation
+!                                                       of the frozen soil fraction (m)
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_KSAT_ICE  !hydraulic conductivity at saturation
+!                                                       over frozen area (m s-1)
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_FSAT      !Topmodel saturated fraction
+REAL, ALLOCATABLE, DIMENSION(:)        :: XP_MUF       !Rainfall surface fraction 
+!
+
 !
 !
 END MODULE MODD_PACK_ISBA

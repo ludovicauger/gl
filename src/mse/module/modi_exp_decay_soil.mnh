@@ -1,0 +1,59 @@
+!     ######spl
+      MODULE MODI_EXP_DECAY_SOIL
+!     ################
+!
+!
+INTERFACE
+!
+      SUBROUTINE EXP_DECAY_SOIL_FR (HISBA, PF, PC1SAT, PC2REF, PD_G, PD_ICE, &
+                                    PC4REF, PC3, PCONDSAT, PBCOEF, PKSAT_ICE )
+!
+CHARACTER(LEN=*)                  :: HISBA   ! hydrology/soil:
+!                                            ! '2-L'  = single column
+!                                            ! '3-L'  = root zone/baseflow layer
+!                                            ! 'DIF'  = N-layer diffusion: Richard's Eq.
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PF
+!                                    PF = exponential decay factor (1/m)
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PC2REF,PC1SAT
+!                                    PC1SAT  = C1 at saturation
+!                                    PC2REF  = reference value of C2
+!
+REAL, DIMENSION(:,:),INTENT(INOUT):: PCONDSAT
+REAL, DIMENSION(:,:), INTENT(IN)  :: PBCOEF
+!                                    PCONDSAT  = hydraulic conductivity at saturation (m s-1)
+!                                    PBCOEF    = b-parameter (exponent for CH78 model)
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PD_G 
+!                                    PD_G = Depth of bottom of Soil layers (m)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PD_ICE 
+!                                    PD_ICE = depth of the soil column for
+!                                             fraction of frozen soil calculation (m)
+
+REAL, DIMENSION(:,:),INTENT(INOUT):: PC3
+!                                    PC3 = C3 coef with exponential decay of hydraulic soil profil if HSOIL=DEC
+!
+REAL, DIMENSION(:), INTENT(INOUT) :: PC4REF
+!                                    PC4REF = fiiting soil paramater for vertical diffusion (C4)
+!                                             with exponential decay of hydraulic soil profil if HSOIL=DEC
+!
+REAL, DIMENSION(:), INTENT(OUT)   :: PKSAT_ICE
+!                                    PKSAT_ICE = hydraulic conductivity at saturation (m s-1)
+!                                                on frozen soil depth (Horton calculation)
+!
+END SUBROUTINE EXP_DECAY_SOIL_FR
+!
+SUBROUTINE EXP_DECAY_SOIL_DIF (PF,PD_G, PCONDSAT)
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PF
+REAL, DIMENSION(:,:), INTENT(IN)  :: PD_G 
+REAL, DIMENSION(:,:),INTENT(INOUT):: PCONDSAT
+!
+END SUBROUTINE EXP_DECAY_SOIL_DIF
+!
+END INTERFACE
+!
+!
+END MODULE MODI_EXP_DECAY_SOIL

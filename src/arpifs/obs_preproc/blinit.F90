@@ -41,6 +41,7 @@ SUBROUTINE BLINIT
 !     01/08/14  A. Dethof  : ADD CLOUD COVER, CLOUD TOP PRESSURE AND PRODUCT TYPE FOR REO3
 !     04/01/12  E.Andersson: Sonde type
 !     07/06/01  H. Hersbach: ADD SEA ICE
+!     08/02/06  C. Facani  :  Add radars
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -73,7 +74,7 @@ END INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
 NBHEAD = 34
-NBBODY = 11
+NBBODY = 12
 NBDATA = NBHEAD + NBBODY
 
 !*          1.2   ALLOCATE INPUT ARRAY FOR THE INTERFACE
@@ -139,6 +140,7 @@ CLDATA_NAME(NBHEAD+ 8) = 'OBS_ERROR'      ! observation error
 CLDATA_NAME(NBHEAD+ 9) = 'FG_ERROR'       ! first guess error
 CLDATA_NAME(NBHEAD+10) = 'WINCHAN_DEP'    ! window channel departure
 CLDATA_NAME(NBHEAD+11) = 'OBS_T'          ! observed temperature
+CLDATA_NAME(NBHEAD+12) = 'ELEVATION'      ! antenna elevation for radar
 
 !*          1.4   INITIALIZE
 

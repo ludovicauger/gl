@@ -13,6 +13,9 @@
 !                 =2 : based on ice-sea concentration
 !        HANS HERSBACH       ECMWF     21/02/2007
 !                 =3 : based on ice-sea concentration AND SST
+!        HANS HERSBACH       ECMWF     15/11/2007
+!                 NSCAWSOLMAX: max number of scat ambiguities
+!                 LQSCATAZI  : T perform QC on azmith diversity for QuikSCAT
 !        PAUL POLI           MF        06/03/2007
 !            introduction of thinning parameters for GPSRO
 !        CHRISTOPHE PAYAN    MF        ??/04/2007
@@ -27,7 +30,8 @@ NAMELIST/NAMSCC/&
 &RMIND_SATOB, RFIND_SATOB, RFIND_AIREP ,&
 &RMIND_RAD1C, RFIND_RAD1C, FL_MAXSPEED ,&
 &RMIND_GPSRO, RFIND_GPSRO, &
-&RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NICESEAMASK, NSCAT5_RQC,&
+&RMIND_RADAR, RFIND_RADAR, &
+&RMIND_SCATT_ERS, RFIND_SCATT_ERS, NTHINSCA, NICESEAMASK, NSCAT5_RQC, NSCAWSOLMAX, LQSCATAZI,&
 &LPERTURB, NAENSEMBLE, NAEMEMBER, RAIREPTHIN, RAIREPPCENTTHIN,&
 &RAIREPTOPPRES
 

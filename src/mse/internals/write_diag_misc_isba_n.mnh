@@ -29,7 +29,9 @@
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITE_SURF
 USE MODI_END_IO_SURF_n
-USE MODD_ISBA_n,          ONLY : NGROUND_LAYER
+USE MODD_ISBA_n,          ONLY : NGROUND_LAYER,       &
+                                 CRUNOFF, CRAIN,      &
+                                 XFSAT, XMUF, XFWET, CPHOTO
 USE MODD_AGRI,            ONLY : LAGRIP
 USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_MISC_BUDGET,   &
                                  XHV  , XAVG_HV   ,   &
@@ -37,7 +39,8 @@ USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_MISC_BUDGET,   &
                                  XPSNG, XAVG_PSNG ,   &
                                  XPSNV, XAVG_PSNV ,   &
                                  XPSN , XAVG_PSN  ,   &
-                                 XSEUIL
+                                 XSEUIL, XWATERTABLED,&
+                                 XGPPD, XRDKD
 !
 IMPLICIT NONE
 !
@@ -110,6 +113,37 @@ DO JLAYER=1,NGROUND_LAYER
   CALL WRITE_SURF(HPROGRAM,YRECFM,XAVG_SWI(:,JLAYER),IRESP,HCOMMENT=YCOMMENT)
 END DO
 !
+!        2.4    SGH scheme
+!               ----------
+!
+IF(CRUNOFF=='SGH ')THEN
+!        
+  YRECFM='FSAT_ISBA'
+  YCOMMENT='X_Y_'//YRECFM
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XFSAT(:)*100.,IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='FWET_ISBA'
+  YCOMMENT='X_Y_'//YRECFM
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XFWET(:)*100.,IRESP,HCOMMENT=YCOMMENT)
+!
+  YRECFM='WATERTABLED'
+  YCOMMENT='X_Y_'//YRECFM
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XWATERTABLED(:),IRESP,HCOMMENT=YCOMMENT)
+!
+ENDIF
+!
+IF(CRAIN=='SGH ')THEN
+!
+  YRECFM='MUF_ISBA'
+  YCOMMENT='X_Y_'//YRECFM
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XMUF(:)*100.,IRESP,HCOMMENT=YCOMMENT)
+!  
+ENDIF
+!
 !*       3.     Miscellaneous fields for each patch :
 !               -------------------------------------
 !
@@ -156,11 +190,32 @@ END DO
 !
 DEALLOCATE(ZWORK)
 !
+!
+  IF (CPHOTO/='NON') THEN
+!
+!        3.3    Gross Primary Production
+!               ------------------------
+!
+  YRECFM='GPP'
+  YCOMMENT='X_Y_'//YRECFM
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XGPPD(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!        3.4    Dark Respiration
+!               ----------------
+!
+  YRECFM='RDK'
+  YCOMMENT='X_Y_'//YRECFM
+!
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XRDKD(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+  END IF
+!
 END IF
 !
 IF (LAGRIP) THEN
 !
-!        3.3    Irrigation threshold
+!        3.5    Irrigation threshold
 !               --------------------
 !
 YRECFM='IRRISEUIL'

@@ -66,6 +66,7 @@ SUBROUTINE SUVAR(KULOUT)
 !        G. Desroziers and K. Yessad (sept 2005):
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
+!        G. Desroziers 28-Feb-2008: Possible computation of ensemble bg error variance
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -99,7 +100,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & L_OPENMP_CV, N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
  & L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT,&
  & LAEOLUSAMD, LAEOLUSL2BP, &
- & LAEROD
+ & LAEROD, LBACKGE
 USE YOMVCGL  , ONLY : NSAVEEV, NSAVEPC
 USE YOMHCP   , ONLY : NHECP
 USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LMINI     ,LBSENS
@@ -316,6 +317,7 @@ LPROPTL = .FALSE.
 LCO2=.FALSE.
 LCO2ANER=.FALSE.
 
+LBACKGE=.FALSE.
 
 !     1.2 Modify default values according to LECMWF
 
@@ -540,6 +542,7 @@ WRITE(KULOUT,*) 'LINCV=',LINCV,' LINCVDBG=',LINCVDBG,&
 WRITE(KULOUT,'('' COMMON YOMVFP '')')
 WRITE(KULOUT,'('' LSPINT = '',L2)') LSPINT
 WRITE(KULOUT,*) 'LPROPTL=',LPROPTL
+WRITE(KULOUT,*) 'LBACKGE=',LBACKGE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAR',1,ZHOOK_HANDLE)

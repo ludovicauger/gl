@@ -53,9 +53,13 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 !
 !*      0.2   Declarations of local variables
 !
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
+!
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
 !
 WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)

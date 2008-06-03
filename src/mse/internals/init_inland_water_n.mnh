@@ -98,6 +98,12 @@ ELSE IF (CWATER=='WATFLX') THEN
                       PEMIS,PTSRAD,                                 &
                       KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
                       'OK'                                          )
+ELSE IF (CWATER=='FLAKE ') THEN
+  CALL INIT_FLAKE_n(HPROGRAM,HINIT,KI,KSV,KSW,HSV,PCO2,PRHOA,       &
+                      PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB,    &
+                      PEMIS,PTSRAD,                                 &
+                      KYEAR,KMONTH,KDAY,PTIME,HATMFILE,HATMFILETYPE,&
+                      'OK')        
 END IF
 !
 !

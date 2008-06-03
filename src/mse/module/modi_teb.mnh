@@ -7,6 +7,7 @@ INTERFACE
 !
 !
     SUBROUTINE TEB  (PT_CANYON, PQ_CANYON, PU_CANYON,                         &
+                     PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,              &
                      PTI_BLD,                                                 &
                      PT_ROOF, PT_ROAD, PT_WALL, PWS_ROOF,PWS_ROAD,            &
                      HSNOW_ROOF,                                              &
@@ -41,7 +42,9 @@ INTERFACE
                      PMELT_ROAD,                                              &
                      PRN_TOWN, PH_TOWN, PLE_TOWN, PGFLUX_TOWN, PEVAP_TOWN,    &
                      PRUNOFF_TOWN, PUSTAR_TOWN, PCD, PCDN, PCH_TOWN, PRI_TOWN,&
-                     PTS_TOWN, PEMIS_TOWN, PDIR_ALB_TOWN, PSCA_ALB_TOWN, PRESA_TOWN )
+                     PTS_TOWN, PEMIS_TOWN, PDIR_ALB_TOWN, PSCA_ALB_TOWN,      &
+                     PRESA_TOWN, PDQS_TOWN, PQF_TOWN, PQF_BLD, PQF_BLDWFR,    &
+                     PTI_BLD_EQ, PTI_BLDWFR, PFLX_BLD, PAC_ROAD               )
 !
 !
 !*      0.1    declarations of arguments 
@@ -49,8 +52,16 @@ INTERFACE
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PT_CANYON     ! canyon air temperature
 REAL, DIMENSION(:), INTENT(INOUT) :: PQ_CANYON     ! canyon air specific humidity
-REAL, DIMENSION(:), INTENT(OUT)   :: PU_CANYON     ! canyon hor. wind
+REAL, DIMENSION(:), INTENT(IN)    :: PU_CANYON     ! canyon hor. wind
+REAL, DIMENSION(:), INTENT(IN)    :: PU_LOWCAN     ! wind near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN     ! temp. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN     ! hum. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN     ! height of atm. var. near the road
 REAL, DIMENSION(:), INTENT(INOUT) :: PTI_BLD       ! inside building temperature
+REAL, DIMENSION(:), INTENT(INOUT) :: PTI_BLD_EQ    ! inside building temperature
+                                                   ! computed with its own evolution equation
+REAL, DIMENSION(:), INTENT(INOUT) :: PTI_BLDWFR    ! inside building temperature
+                                                   !computed without force/restore
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_ROOF     ! roof layers temperatures
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_ROAD     ! road layers temperatures
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_WALL     ! wall layers temperatures
@@ -179,6 +190,15 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PEMIS_TOWN    ! town equivalent emissivity
 REAL, DIMENSION(:), INTENT(OUT)   :: PDIR_ALB_TOWN ! town equivalent direct albedo
 REAL, DIMENSION(:), INTENT(OUT)   :: PSCA_ALB_TOWN ! town equivalent diffuse albedo
 REAL, DIMENSION(:), INTENT(OUT)   :: PRESA_TOWN    ! town aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_TOWN     ! heat storage inside town
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_TOWN      ! total anthropogenic heat
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLD       ! anthropogenic heat flux of
+                                                   ! domestic heating  
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLDWFR    ! anthropogenic heat flux of
+                                                   ! domestic heating  
+REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD      ! heat flux between inside of the bld
+                                                   ! and its structure
+REAL, DIMENSION(:), INTENT(OUT)   :: PAC_ROAD      ! road conductance
 !
 !
 END SUBROUTINE TEB

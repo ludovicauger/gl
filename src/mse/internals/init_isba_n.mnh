@@ -73,19 +73,25 @@ USE MODD_ISBA_n,   ONLY : CROUGH,CISBA,CPHOTO,CRUNOFF,CALBEDO,CSCOND,         &
                           NGROUND_LAYER, TTIME, LECOCLIMAP,                   &
                           XTSTEP, XOUT_TSTEP, XCE_NITRO, XCF_NITRO,           &
                           XCNA_NITRO, XBSL_INIT_NITRO, CCPSURF, TSEED,        &
-                          TREAP, XWATSUP, XIRRIG
+                          TREAP, XWATSUP, XIRRIG, XCGMAX,                     &
+                          CKSAT, CTOPREG, CRAIN, CHORT,                       &
+                          XTI_MIN, XTI_MAX, XTI_MOY, XTI_STD, XTI_SKEW,       &
+                          XTAB_FSAT, XTAB_WTOP, XTAB_FWET, XD_ICE, XKSAT_ICE, &
+                          XFSAT, XFWET, XMUF
 !                          
 USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_NAMES, NBEQ, NSV_CHSBEG, NSV_CHSEND, &
                                 CCHEM_SURF_FILE, NDSTEQ, NSV_DSTBEG, NSV_DSTEND,&
                                 NSV_AERBEG, NSV_AEREND, NAEREQ, CDSTNAMES, CAER_NAMES,&
-                                NSLTEQ, NSV_SLTBEG,  NSV_SLTEND, CSLTNAMES
+                                NSLTEQ, NSV_SLTBEG,  NSV_SLTEND, CSLTNAMES,   &
+                                LCH_BIO_FLUX, CCH_DRY_DEP
 USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
 USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE,  NDST_MDEBEG
 USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE,  NSLT_MDEBEG
 
 USE MODD_DST_n
 USE MODD_SLT_n
-USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, LPGD
+USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, LPGD, L2M_MIN_ZS, &
+                                LCOEF, LSURF_VARS
 USE MODD_DIAG_EVAP_ISBA_n, ONLY : LSURF_EVAP_BUDGET, LSURF_BUDGETC
 USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET, LSURF_DIAG_ALBEDO
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
@@ -93,6 +99,7 @@ USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_ASSIM
 USE MODD_AGRI,           ONLY : LAGRIP, XTHRESHOLD
 USE MODD_AGRI_n,         ONLY : NIRRINUM, XTHRESHOLDSPT, LIRRIDAY, LIRRIGATE
+USE MODD_SGH_PAR, ONLY : NDIMTAB, XICE_DEPH_MAX, XF_DECAY
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_ISBA
@@ -112,6 +119,7 @@ USE MODI_INIT_SNOW_LW
 USE MODI_AVERAGED_ALBEDO_EMIS_ISBA
 USE MODI_CO2_INIT_n
 USE MODI_THRMCONDZ
+USE MODI_HEATCAPZ
 USE MODI_EMIS_FROM_VEG
 USE MODI_VEG_FROM_LAI
 USE MODI_Z0V_FROM_LAI
@@ -131,6 +139,9 @@ USE MODI_SLT_INIT_NAMES
 USE MODI_SLT_INIT_MODES
 USE MODI_DEFAULT_AGRI
 USE MODI_GET_LUOUT
+USE MODI_PREP_CTRL_ISBA
+USE MODI_INIT_TOP
+USE MODI_EXP_DECAY_SOIL
 !
 USE MODE_SOIL
 
@@ -185,7 +196,8 @@ INTEGER :: IRESP   ! return code
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZWG1 ! work array for surface water content
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZTG1 ! work array for surface temperature
 REAL, DIMENSION(SIZE(PCO2))       :: ZCO2  ! CO2 concentration  (kg/kg)
-
+!
+REAL, DIMENSION(:), ALLOCATABLE   :: ZF,ZM
 !-------------------------------------------------------------------------------
 !
 !               Initialisation for IO
@@ -218,8 +230,11 @@ CALL INI_DATA_COVER
 CALL DEFAULT_ISBA(XTSTEP, XOUT_TSTEP,                         &
                   CROUGH,CPHOTO,CRUNOFF,CALBEDO,CSCOND,       &
                   CC1DRY, CSOILFRZ, CDIFSFCOND, CSNOWRES,     &
-                  CRESPSL, CCPSURF                            )
+                  CRESPSL, CCPSURF, XCGMAX,                   &
+                  CKSAT, CTOPREG, CRAIN, CHORT                )
 !                  
+CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
+CALL DEFAULT_CH_BIO_FLUX(LCH_BIO_FLUX)                  
 CALL DEFAULT_DIAG_ISBA(N2M,LSURF_BUDGET,LSURF_EVAP_BUDGET,       &
                        LSURF_MISC_BUDGET,LSURF_BUDGETC,LPGD,     &
                        LSURF_DIAG_ALBEDO,LRAD_BUDGET,XDIAG_TSTEP )
@@ -263,6 +278,8 @@ SELECT CASE (HINIT)
     TTIME%TIME       = XUNDEF
 
   CASE ('PRE')
+    CALL PREP_CTRL_ISBA(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                        LSURF_EVAP_BUDGET,LSURF_MISC_BUDGET,LSURF_BUDGETC,ILUOUT )                       
     CALL READ_ISBA_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 
   CASE DEFAULT
@@ -282,7 +299,8 @@ CALL INIT_IO_SURF_n(HPROGRAM,'NATURE','ISBA  ','READ ')
 !
 CALL READ_PGD_ISBA_n(HPROGRAM)
 IF ( CPHOTO/='NON' .AND. NPATCH/=12) THEN
-   WRITE(ILUOUT,*)' CPHOTO = ',CPHOTO,' and NPATCH = ',NPATCH,' are inconsistent: rerun PGD with NPATCH = 12'
+   WRITE(ILUOUT,*) &
+   ' CPHOTO = ',CPHOTO,' and NPATCH = ',NPATCH,' are inconsistent: rerun PGD with NPATCH = 12'
    STOP                       
 ENDIF                       
 !
@@ -494,9 +512,11 @@ IF (KSV /= 0) THEN
      IF(.NOT. ASSOCIATED(CDSTNAMES)) ALLOCATE (CDSTNAMES(NDSTEQ))
      CDSTNAMES(:) = HSV(NSV_DSTBEG:NSV_DSTEND)
      ALLOCATE (XSFDST(ILU,NDSTEQ,NPATCH))  !Output array
+     ALLOCATE (XSFDSTM(ILU,NDSTEQ,NPATCH))  !Output array
      CALL INIT_DST_n(HPROGRAM)    
     ELSE
      ALLOCATE(XSFDST(0,0,0))
+     ALLOCATE(XSFDSTM(0,0,0))
     END IF
 
    CALL SLT_INIT_NAMES(         &
@@ -583,65 +603,191 @@ DO JLAYER=1,NGROUND_LAYER
   XBCOEF  (:,JLAYER) = BCOEF_FUNC(XCLAY(:,JLAYER))
 END DO
 !
-IF (CSCOND=='PL98') THEN
+IF (CSCOND=='PL98'.OR.CISBA=='DIF') THEN
   ALLOCATE(XHCAPSOIL(ILU,NGROUND_LAYER))
+  ! 
+  CALL HEATCAPZ(XSAND,XWSAT,XHCAPSOIL)
+ELSE
+  ALLOCATE(XHCAPSOIL(0,0))
+END IF
+
+IF (CSCOND=='PL98') THEN
   ALLOCATE(XCONDDRY (ILU,NGROUND_LAYER))
   ALLOCATE(XCONDSLD (ILU,NGROUND_LAYER))
   ! 
-  CALL THRMCONDZ(XSAND,XWSAT,XHCAPSOIL,XCONDDRY,XCONDSLD)
+  CALL THRMCONDZ(XSAND,XWSAT,XCONDDRY,XCONDSLD)
 ELSE
-  ALLOCATE(XHCAPSOIL(0,0))
   ALLOCATE(XCONDDRY (0,0))
   ALLOCATE(XCONDSLD (0,0))
 END IF
 
+ALLOCATE(XCONDSAT (ILU,NGROUND_LAYER,NPATCH))
+ALLOCATE(XMPOTSAT (ILU,NGROUND_LAYER))
+DO JLAYER=1,NGROUND_LAYER
+   DO JPATCH=1,NPATCH
+      XCONDSAT(:,JLAYER,JPATCH) = HYDCONDSAT_FUNC(XCLAY(:,JLAYER),XSAND(:,JLAYER))
+   ENDDO
+   XMPOTSAT(:,JLAYER) = MATPOTSAT_FUNC (XSAND(:,JLAYER))
+END DO
+
 IF (CISBA=='2-L' .OR. CISBA=='3-L') THEN
   ALLOCATE(XCGSAT (ILU))
-  ALLOCATE(XC1SAT (ILU))
-  ALLOCATE(XC2REF (ILU))
-  ALLOCATE(XC3    (ILU))
+  ALLOCATE(XC1SAT (ILU,NPATCH))
+  ALLOCATE(XC2REF (ILU,NPATCH))
+  ALLOCATE(XC3    (ILU,2,NPATCH))
   ALLOCATE(XC4B   (ILU))
   ALLOCATE(XACOEF (ILU))
   ALLOCATE(XPCOEF (ILU))
   ALLOCATE(XC4REF (ILU,NPATCH))
-  ALLOCATE(XCONDSAT (0,0))
-  ALLOCATE(XMPOTSAT (0,0))
   XCGSAT(:)  = CGSAT_FUNC(XCLAY(:,1),XSAND(:,1))
-  XC1SAT(:)  = C1SAT_FUNC(XCLAY(:,1))
-  XC2REF(:)  = C2REF_FUNC(XCLAY(:,1))
-  XC3(:)     = C3_FUNC(XCLAY(:,1))
   XC4B(:)    = C4B_FUNC(XCLAY(:,1))
   !
   XACOEF(:)  = ACOEF_FUNC(XCLAY(:,1))
   XPCOEF(:)  = PCOEF_FUNC(XCLAY(:,1))
   !
   DO JPATCH=1,NPATCH
+    XC1SAT(:,JPATCH) = C1SAT_FUNC(XCLAY(:,1))
+    XC2REF(:,JPATCH) = C2REF_FUNC(XCLAY(:,1))          
     XC4REF(:,JPATCH) = C4REF_FUNC(XCLAY(:,1),XSAND(:,1),       &
                                   XDG(:,2,            JPATCH), &
                                   XDG(:,NGROUND_LAYER,JPATCH)  )
+    XC3     (:,1,JPATCH) = C3_FUNC(XCLAY(:,1))
+    XC3     (:,2,JPATCH) = C3_FUNC(XCLAY(:,2))
 
   END DO
   !
 ELSE IF (CISBA=='DIF') THEN
   !
   ALLOCATE(XCGSAT (0))
-  ALLOCATE(XC1SAT (0))
-  ALLOCATE(XC2REF (0))
-  ALLOCATE(XC3    (0))
+  ALLOCATE(XC1SAT (0,0))
+  ALLOCATE(XC2REF (0,0))
+  ALLOCATE(XC3    (0,0,0))
   ALLOCATE(XC4B   (0))
+  ALLOCATE(XC4REF (0,0))
   ALLOCATE(XACOEF (0))
   ALLOCATE(XPCOEF (0))
-  ALLOCATE(XCONDSAT (ILU,NGROUND_LAYER))
-  ALLOCATE(XMPOTSAT (ILU,NGROUND_LAYER))
-  DO JLAYER=1,NGROUND_LAYER
-    XCONDSAT(:,JLAYER) = HYDCONDSAT_FUNC(XCLAY(:,JLAYER),XSAND(:,JLAYER))
-    XMPOTSAT(:,JLAYER) = MATPOTSAT_FUNC (XSAND(:,JLAYER))
-  END DO
+!
 END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*       6.     Physiographic Radiative fields:
+!*       6.     Initialize of the SGH scheme:'
+!               ------------------------------
+!
+!Rainfall spatial distribution
+!  
+IF(CRAIN=='SGH')THEN
+  ALLOCATE(XMUF(ILU))
+ELSE
+  ALLOCATE(XMUF(0))
+ENDIF
+!
+!Horton
+! 
+IF(CHORT=='SGH')THEN
+  ALLOCATE(XD_ICE(ILU,NPATCH))
+  ALLOCATE(XKSAT_ICE(ILU,NPATCH))
+  IF(CISBA=='DIF') THEN
+      WRITE(ILUOUT,*) &
+      'Horton runoff not implemented for the Diffusion scheme'   
+  ENDIF
+ELSE
+  ALLOCATE(XD_ICE(0,0))
+  ALLOCATE(XKSAT_ICE(0,0))
+ENDIF
+!  
+!Topmodel
+!  
+ALLOCATE(ZM(ILU))
+ALLOCATE(ZF(ILU))
+!
+IF(CRUNOFF=='SGH ') THEN 
+!
+  ALLOCATE(XFSAT(ILU))
+  ALLOCATE(XFWET(ILU))
+!  
+  ALLOCATE(XTI_MIN(ILU))
+  ALLOCATE(XTI_MAX(ILU))
+  ALLOCATE(XTI_MOY(ILU))
+  ALLOCATE(XTI_STD(ILU))
+  ALLOCATE(XTI_SKEW(ILU))
+!  
+  ALLOCATE(XTAB_FSAT(ILU,NDIMTAB))
+  ALLOCATE(XTAB_WTOP(ILU,NDIMTAB))
+  ALLOCATE(XTAB_FWET(ILU,NDIMTAB))  
+!      
+! Call TOPMODEL Initialization
+!
+  WRITE(ILUOUT,*)' READING OF TOPO INDICES TO BE DEVELOPED'
+  STOP
+  !CALL READ_SGH_TOPO(HPROGRAM)
+!  
+  CALL INIT_TOP (CISBA, CTOPREG, XPATCH, XDG, XWWILT(:,1), XWSAT(:,1), &
+                 XTI_MIN, XTI_MAX, XTI_MOY, XTI_STD, XTI_SKEW,         &
+                 XTAB_FSAT,XTAB_WTOP,XTAB_FWET,ZM                      )
+! 
+ELSE                  
+!
+  ALLOCATE(XFSAT(0))
+  ALLOCATE(XFWET(0))
+!
+  ALLOCATE(XTI_MIN(0))
+  ALLOCATE(XTI_MAX(0))
+  ALLOCATE(XTI_MOY(0))
+  ALLOCATE(XTI_STD(0))
+  ALLOCATE(XTI_SKEW(0))
+!  
+  ALLOCATE(XTAB_FSAT(0,0))
+  ALLOCATE(XTAB_WTOP(0,0))
+  ALLOCATE(XTAB_FWET(0,0))  
+!                  
+ENDIF  
+!
+!Exponential decay
+!  
+IF(CKSAT=='SGH')THEN 
+!
+  IF(CRUNOFF/='SGH')THEN 
+    WRITE(ILUOUT,*)'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'
+    WRITE(ILUOUT,*)'  YOU USE THE EXPONENTIAL PROFILE BUT M=0    ' 
+    WRITE(ILUOUT,*)'        THEN F IS ASSUMED =',XF_DECAY,'      '
+    WRITE(ILUOUT,*)'!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!'
+    ZF(:)=XF_DECAY
+  ELSE
+!   Exponential decay factor calculate using soil properties (eq. 11, Decharme et al., J. Hydrometeor, 2006)
+!
+    ZF(:)=(XWSAT(:,1)-XWWILT(:,1))/ZM(:)
+    ZF(:)=MIN(ZF(:),XF_DECAY)
+!
+  ENDIF
+!
+  IF(CISBA=='2-L' .OR. CISBA=='3-L') THEN
+!
+    XD_ICE (:,:) = MIN(XDG(:,2,:),XICE_DEPH_MAX)
+    XKSAT_ICE(:,:) = XCONDSAT(:,1,:)
+!     
+    DO JPATCH=1,NPATCH
+       CALL EXP_DECAY_SOIL_FR(CISBA, ZF(:),XC1SAT(:,JPATCH),XC2REF(:,JPATCH), &
+                              XDG(:,:,JPATCH),XD_ICE(:,JPATCH),XC4REF(:,JPATCH),     &
+                              XC3(:,:,JPATCH),XCONDSAT(:,:,JPATCH), XBCOEF(:,:),XKSAT_ICE(:,JPATCH))
+    ENDDO
+!
+  ELSEIF(CISBA=='DIF')THEN
+!     
+    DO JPATCH=1,NPATCH
+       CALL EXP_DECAY_SOIL_DIF(ZF(:),XDG(:,:,JPATCH),XCONDSAT(:,:,JPATCH))
+    ENDDO
+!                
+  ENDIF        
+!                                    
+ENDIF
+!
+DEALLOCATE(ZM)
+DEALLOCATE(ZF)
+!       
+!-------------------------------------------------------------------------------
+!
+!*       7.     Physiographic Radiative fields:  
 !               ------------------------------
 !
 !
@@ -662,7 +808,7 @@ CALL DRY_WET_SOIL_ALBEDOS(XSAND(:,1),XCLAY(:,1),                 &
 !
 !-------------------------------------------------------------------------------
 !
-!*        7.     Prints of cover parameters in a tex file
+!*        8.     Prints of cover parameters in a tex file
 !               ----------------------------------------
 !
 CALL WRITE_COVER_TEX_ISBA    (NPATCH,NGROUND_LAYER,CISBA)
@@ -677,29 +823,10 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*       8.     Prognostic and semi-prognostic fields
+!*       9.     Prognostic and semi-prognostic fields
 !               -------------------------------------
 !
 CALL READ_ISBA_n(HPROGRAM)
-!
-! LAI correction for 2DVAR data assimilation
-!  if CASSIM = 'PLUS ' --> LAI=LAI+delta(LAI)
-!  if CASSIM = '2DVAR' --> LAIa = LAIf + K (LAIobs-LAIf)
-!
-IF(LASSIM) THEN
-   IF(CASSIM == 'PLUS ') THEN
-           WHERE(XLAI/=XUNDEF)
-           XLAI(:,:)=XLAI(:,:)+0.2*XLAI(:,:)
-           ENDWHERE
-    ELSEIF(CASSIM == '2DVAR') THEN
-        OPEN(UNIT=22,FILE='NEWLAI_INIT.DAT',FORM='FORMATTED', &
-                STATUS='UNKNOWN',ACTION='READ',ERR=20)
-                        READ(22,*) XLAI
-        CLOSE(22)
- 20     CONTINUE
-   ENDIF
-ENDIF        
-!        
 !
 !* z0 and vegetation fraction estimated from LAI
 IF (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
@@ -719,7 +846,14 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*       9.     Radiative fields:
+!*      10.     Canopy air fields:
+!               -----------------
+!
+CALL READ_ISBA_CANOPY_n(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!*      11.     Radiative fields:
 !               ----------------
 !
 !* snow long-wave properties (not initialized in read_gr_snow)
@@ -781,7 +915,7 @@ DEALLOCATE(ZTG1)
 !
 !-------------------------------------------------------------------------------
 !
-!*      10.     ISBA diagnostics initialization
+!*      12.     ISBA diagnostics initialization
 !               -------------------------------
 !
 CALL DIAG_ISBA_INIT_n(HPROGRAM,ILU,ISWB)

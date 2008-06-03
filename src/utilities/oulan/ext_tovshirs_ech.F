@@ -2,6 +2,11 @@
      &   CD_CODPRO,KNBMESS,KNBMECR,CDTYPM,KNBWAG,PLATN,PLATS,PLONO,
      &   PLONE,K_NB_BOITES,K_NB_BDL,P_LLBOX,K_NO_BBDL,KPLEIN)
 !-----------------------------------------------------------------------
+!  auteur de revision : F. Guillaume
+!  date de revision   : 17/03/2008
+!  objet              : formats explicites d'ecriture dans OBSOUL
+!                       pour mise en conofmite SOPRANO.
+!=======================================================================
 
       IMPLICIT LOGICAL(L)
 
@@ -48,11 +53,26 @@
       INTEGER    I_NBM_SE(MNBSATSEL(N_TOVSHIRS))
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
-      INTEGER,   ALLOCATABLE :: IL_Y_EST  (:,:)
-      REAL,      ALLOCATABLE :: Z_INFO    (:,:)
+      INTEGER  :: IL_Y_EST(K_NB_BOITES, MNBSATSEL(N_TOVSHIRS))
+      REAL     :: Z_INFO(K_NB_BOITES, MNBSATSEL(N_TOVSHIRS)*2)
+
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      character entete * 84, wagon_prov * 34
+      character wagon  * 34, fmt_final * 117
+! ----------------------------------------------------------------------
+
 
 #include "oulan_yombitu.h"
 
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      entete = "(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+      entete = trim(adjustl(entete)) // ",ES12.5,1X,I5,1X,I7,1X,I7,1X,"
+      wagon_prov = "(I5,'(1X,I3,1X,3(ES12.5,1X),I11)')"                       
+! ----------------------------------------------------------------------
       CL_NULL  = 'NULL'//CHAR(0)
 
       IZERO         = 0
@@ -71,6 +91,9 @@
 
       I_NB_SAT      = 0
       I_NB_SAT_OUT  = 0
+
+      IL_Y_EST      = 0
+      Z_INFO        = -1.
 
       IF ( CD_CODPRO.EQ.'211' ) THEN
         CLPROD = 'Lannion  '
@@ -174,12 +197,6 @@
 
       KNBMECR = 0
       KPLEIN  = 0
-
-      ALLOCATE ( IL_Y_EST  ( K_NB_BOITES , MNBSATSEL(N_TOVSHIRS)     ) )
-      ALLOCATE ( Z_INFO    ( K_NB_BOITES , MNBSATSEL(N_TOVSHIRS) * 2 ) )
-      IL_Y_EST = 0
-      Z_INFO   = -1.
-      print *, CL_WHERE
 !-----------------------------------------------------------------------
 
 !  Extraction
@@ -449,7 +466,10 @@
 
         IF ( INBP.GT.3 ) THEN
           INBRETOT       = INBRETOT + 1
-          WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+
+          write(wagon,fmt=wagon_prov) INBP
+ 	  fmt_final = trim(adjustl(entete))//trim(adjustl(wagon))//")"
+          WRITE (NULOBI,fmt_final) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)
@@ -485,9 +505,6 @@
      &       36X,10(A6,2X))
 
 !-----------------------------------------------------------------------
-
-      DEALLOCATE ( IL_Y_EST )
-      DEALLOCATE ( Z_INFO   )
-
+ 
       RETURN
       END

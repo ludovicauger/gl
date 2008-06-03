@@ -18,9 +18,11 @@ SAVE
 !     L3DBGERR:.T. ===> Use 3d (nonseperable) variances of background error
 !     LJBTEST  To activate the technical test of Jb components
 !     REDNMC   Rate of standard deviation reduction from the NMC covariances
+!     REDQGLOLAM: Factor between sigmab(q) from GLObal model Arpege and the LAM Aladin  
 !     LFACHRO: Increase climate variance in tropics using ad hoc factor
 !     LCLMSFCE: Use climatalogical variances in error growth model
 !     LRDQERR: T=Read background error for Q from file. F=Calculate it.
+!     LSBLATLONG: T=errgrib on lat/lon grid, F=errgrib on Gaussian grid
 !     NGEOBAL:   1 ===> (default) spectral balance on work sphere
 !                2 ===> balance on geographical sphere using TRAGEO
 !                3 ===> approx. balance on geographical sphere without TRAGEO
@@ -119,6 +121,7 @@ LOGICAL :: L3DBGERR
 LOGICAL :: LCFCE
 LOGICAL :: LSUBBG
 LOGICAL :: LRDQERR
+LOGICAL :: LSBLATLONG
 LOGICAL :: LJBTEST
 LOGICAL :: LSPFCE
 LOGICAL :: LJBENER
@@ -142,6 +145,7 @@ INTEGER(KIND=JPIM) :: NJBVERB
 INTEGER(KIND=JPIM) :: NPSMAX
 
 REAL(KIND=JPRB) :: REDNMC
+REAL(KIND=JPRB) :: REDQGLOLAM
 REAL(KIND=JPRB) :: RAMENER
 REAL(KIND=JPRB) :: RSCENER
 

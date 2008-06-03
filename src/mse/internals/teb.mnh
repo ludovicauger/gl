@@ -1,5 +1,6 @@
 !     ######spl
     SUBROUTINE TEB  (PT_CANYON, PQ_CANYON, PU_CANYON,                         &
+                     PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,              &
                      PTI_BLD,                                                 &
                      PT_ROOF, PT_ROAD, PT_WALL, PWS_ROOF,PWS_ROAD,            &
                      HSNOW_ROOF,                                              &
@@ -34,7 +35,9 @@
                      PMELT_ROAD,                                              &
                      PRN_TOWN, PH_TOWN, PLE_TOWN, PGFLUX_TOWN, PEVAP_TOWN,    &
                      PRUNOFF_TOWN, PUSTAR_TOWN, PCD, PCDN, PCH_TOWN, PRI_TOWN,&
-                     PTS_TOWN, PEMIS_TOWN, PDIR_ALB_TOWN, PSCA_ALB_TOWN, PRESA_TOWN )
+                     PTS_TOWN, PEMIS_TOWN, PDIR_ALB_TOWN, PSCA_ALB_TOWN,      &
+                     PRESA_TOWN, PDQS_TOWN, PQF_TOWN, PQF_BLD, PQF_BLDWFR,    &
+                     PTI_BLD_EQ, PTI_BLDWFR, PFLX_BLD, PAC_ROAD               )
 !   ##########################################################################
 !
 !!****  *TEB*  
@@ -290,6 +293,7 @@
 !!      Original    23/01/98 
 !!     21 / 10 / 2003   P. Tulet    output aerodynamical resistance
 !!     01 / 07 / 2005   P.Le Moigne Exner functions as arguments to urban_fluxes
+!!     17 / 10 / 2005   (G. Pigeon) computation of anthropogenic heat from domestic heating
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -311,6 +315,7 @@ USE MODI_ROAD_WALL_LAYER_E_BUDGET
 USE MODI_URBAN_FLUXES
 USE MODI_URBAN_HYDRO
 USE MODI_BLD_E_BUDGET
+USE MODI_WIND_THRESHOLD
 !
 IMPLICIT NONE
 !
@@ -319,8 +324,16 @@ IMPLICIT NONE
 !
 REAL, DIMENSION(:), INTENT(INOUT) :: PT_CANYON     ! canyon air temperature
 REAL, DIMENSION(:), INTENT(INOUT) :: PQ_CANYON     ! canyon air specific humidity
-REAL, DIMENSION(:), INTENT(OUT)   :: PU_CANYON     ! canyon hor. wind
+REAL, DIMENSION(:), INTENT(IN)    :: PU_CANYON     ! canyon hor. wind
+REAL, DIMENSION(:), INTENT(IN)    :: PU_LOWCAN     ! wind near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN     ! temp. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN     ! hum. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN     ! height of atm. var. near the road
 REAL, DIMENSION(:), INTENT(INOUT) :: PTI_BLD       ! inside building temperature
+REAL, DIMENSION(:), INTENT(INOUT) :: PTI_BLD_EQ    ! inside building temperature
+                                                   ! computed by its own evolution equation
+REAL, DIMENSION(:), INTENT(INOUT) :: PTI_BLDWFR    ! inside building temperature
+                                                   ! computed by its own evolution equation
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_ROOF     ! roof layers temperatures
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_ROAD     ! road layers temperatures
 REAL, DIMENSION(:,:), INTENT(INOUT) :: PT_WALL     ! wall layers temperatures
@@ -448,6 +461,13 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PEMIS_TOWN    ! town equivalent emissivity
 REAL, DIMENSION(:), INTENT(OUT)   :: PDIR_ALB_TOWN ! town equivalent direct albedo
 REAL, DIMENSION(:), INTENT(OUT)   :: PSCA_ALB_TOWN ! town equivalent diffuse albedo
 REAL, DIMENSION(:), INTENT(OUT)   :: PRESA_TOWN    ! town aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_TOWN     ! heat storage inside town
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_TOWN      ! total anthropogenic heat
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLD       ! anthropogenic heat flux of
+                                                   ! domestic heating  
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLDWFR 
+REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD      ! heat flx from inside bld through its structure
+REAL, DIMENSION(:), INTENT(OUT)   :: PAC_ROAD      ! road conductance
 !
 !*      0.2    declarations of local variables
 !
@@ -478,9 +498,6 @@ REAL, DIMENSION(SIZE(PTA)) :: ZAC_ROOF_WAT   ! surface conductance
 REAL, DIMENSION(SIZE(PTA)) :: ZAC_WALL       ! surface conductance
 !                                            ! for heat transfers
 !                                            ! between wall and canyon air
-REAL, DIMENSION(SIZE(PTA)) :: ZAC_ROAD       ! surface conductance
-!                                            ! for heat transfers
-!                                            ! between road and canyon air
 REAL, DIMENSION(SIZE(PTA)) :: ZAC_ROAD_WAT   ! surface conductance
 !                                            ! for heat transfers
 !                                            ! inside canyon (for water)
@@ -498,6 +515,13 @@ REAL, DIMENSION(SIZE(PTA)) :: ZROAD          ! of exchange surf.
 REAL, DIMENSION(SIZE(PTA)) :: ZTOTS_O_HORS   ! total canyon+roof surface
 !                                            ! over horizontal surface
 REAL, DIMENSION(SIZE(PTA)) :: ZWALL_O_ROAD   ! wall surface over road surface
+REAL, DIMENSION(SIZE(PTA)) :: ZDQS_ROAD      ! heat storage inside road
+REAL, DIMENSION(SIZE(PTA)) :: ZDQS_ROOF      ! heat storage inside roof
+REAL, DIMENSION(SIZE(PTA)) :: ZDQS_WALL      ! heat storage inside wall
+REAL, DIMENSION(SIZE(PTA)) :: ZQF_WALL       ! 
+REAL, DIMENSION(SIZE(PTA)) :: ZQF_ROOF       !heating through the roof 
+REAL, DIMENSION(SIZE(PTA)) :: ZFLX_BLD_ROOF  !heat flux from inside through roof
+REAL, DIMENSION(SIZE(PTA)) :: ZFLX_BLD_WALL  !heat flux from inside through wall
 !     
 !
 ! absorbed solar and infra-red radiation by road, wall and roof
@@ -553,12 +577,6 @@ ZWALL_O_ROAD = ZWALL / ZROAD
 !               --------------------------------------------
 !
 GTI_EVOL = .TRUE.
-!
-!
-!*       1.4    set wind to a minimum value
-!               ---------------------------
-!
-ZVMOD(:) = MAX(1.,PVMOD(:))
 !
 !-------------------------------------------------------------------------------
 !
@@ -633,20 +651,23 @@ CALL URBAN_SOLAR_ABS(PDIR_SW_RAD, PSCA_SW_RAD, PZENITH,            &
 !*      4.     drag accounting for the effets of town temperature and humidity
 !              ---------------------------------------------------------------
 !
-CALL URBAN_DRAG(PTSTEP, PT_CANYON, PQ_CANYON,                        &
+CALL URBAN_DRAG(PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,             &
+                PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,          &
                 PT_ROOF(:,1), PT_ROAD(:,1), PT_WALL(:,1), ZDN_ROOF,  &
                 PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,                  &
-                PZREF, PUREF, ZVMOD,                                 &
+                PZREF, PUREF, PVMOD,                                 &
                 PZ0_TOWN, PBLD, PBLD_HEIGHT, PCAN_HW_RATIO,          &
                 ZWALL_O_ROAD,                                        &
                 PWS_ROOF, PWS_ROAD,                                  &
                 ZWS_ROOF_MAX, ZWS_ROAD_MAX,                          &
                 ZQSAT_ROOF, ZQSAT_ROAD, ZDELT_ROOF, ZDELT_ROAD,      &
                 PCD, PCDN, ZAC_ROOF, ZAC_ROOF_WAT,                   &
-                ZAC_WALL, ZAC_ROAD, ZAC_ROAD_WAT, ZAC_TOP,           &
-                PU_CANYON, PRI_TOWN                                  )
+                ZAC_WALL, PAC_ROAD, ZAC_ROAD_WAT, ZAC_TOP,           &
+                PRI_TOWN                                             )
 !
 !* area-averaged heat transfer coefficient
+!
+ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
 PCH_TOWN(:) =        (       PBLD(:)  * ZAC_ROOF(:)      &
                        + (1.-PBLD(:)) * ZAC_TOP (:)    ) &
@@ -666,14 +687,15 @@ ZQA(:) = PQA(:) * QSAT(PTA(:),PPS(:)) / QSAT(ZTA(:),PPA(:))
 !              ----------------------------------------------
 !
 CALL BLD_E_BUDGET(GTI_EVOL, PTSTEP, PBLD, PWALL_O_HOR,             &
-                  PRHOA, PT_ROOF, PT_WALL, PTI_BLD, ZAC_BLD        )
+                  PRHOA, PT_ROOF, PT_WALL, PTI_BLD, ZAC_BLD,       &
+                  PTI_BLD_EQ, PTI_BLDWFR                           )
 !
 !-------------------------------------------------------------------------------
 !
 !*      7.     Snow mantel model
 !              -----------------
 !
-CALL URBAN_SNOW_EVOL(PT_CANYON, PQ_CANYON, PU_CANYON,                         &
+CALL URBAN_SNOW_EVOL(PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN,                         &
                      PT_ROOF(:,1),PT_ROAD(:,1),PT_WALL(:,1),                  &
                      HSNOW_ROOF,                                              &
                      PWSNOW_ROOF, PTSNOW_ROOF, PRSNOW_ROOF, PASNOW_ROOF,      &
@@ -683,9 +705,9 @@ CALL URBAN_SNOW_EVOL(PT_CANYON, PQ_CANYON, PU_CANYON,                         &
                      PTSSNOW_ROAD, PESNOW_ROAD,                               &
                      PPS, ZTA, ZQA, PRHOA,                                    &
                      PLW_RAD,                                                 &
-                     PSR, PZREF, PUREF, ZVMOD,                                &
+                     PSR, PZREF, PUREF, PVMOD,                                &
                      PTSTEP,                                                  &
-                     PBLD_HEIGHT,                                             &
+                     PZ_LOWCAN,                                               &
                      PEMIS_ROAD, PSVF_ROAD,                                   &
                      PEMIS_WALL, PSVF_WALL,                                   &
                      ZDN_ROOF, ZABS_SW_SNOW_ROOF, ZABS_LW_SNOW_ROOF,          &
@@ -706,10 +728,11 @@ CALL ROOF_LAYER_E_BUDGET(PT_ROOF, ZQSAT_ROOF,                              &
                          ZTA, ZQA, PPS,                                    &
                          PLW_RAD, PTSTEP,                                  &
                          PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
-                         PTI_BLD, ZAC_BLD, ZDELT_ROOF,                     &
+                         PTI_BLD, PTI_BLDWFR, ZAC_BLD, ZDELT_ROOF,         &
                          ZDN_ROOF, PGSNOW_ROOF,                            &
                          PRHOA, ZAC_ROOF, ZAC_ROOF_WAT,                    &
-                         ZABS_SW_ROOF, ZABS_LW_ROOF                        )
+                         ZABS_SW_ROOF, ZABS_LW_ROOF, ZDQS_ROOF,ZQF_ROOF,   &
+                         ZFLX_BLD_ROOF                                     )
 !
 !-------------------------------------------------------------------------------
 !
@@ -722,6 +745,7 @@ CALL ROOF_LAYER_E_BUDGET(PT_ROOF, ZQSAT_ROOF,                              &
 CALL ROAD_WALL_LAYER_E_BUDGET(PT_ROAD,                                 &
                               PT_WALL, ZQSAT_ROAD,                     &
                               PT_CANYON, PQ_CANYON,                    &
+                              PT_LOWCAN, PQ_LOWCAN,                    &
                               ZTA, ZQA, PPS,                           &
                               PLW_RAD,  PTSTEP,                        &
                               PH_TRAFFIC, PLE_TRAFFIC,                 &
@@ -730,15 +754,16 @@ CALL ROAD_WALL_LAYER_E_BUDGET(PT_ROAD,                                 &
                               PHC_ROAD, PTC_ROAD, PD_ROAD,             &
                               PEMIS_WALL, PSVF_WALL,                   &
                               PHC_WALL, PTC_WALL, PD_WALL,             &
-                              PTI_BLD, ZAC_BLD,                        &
+                              PTI_BLD, PTI_BLDWFR, ZAC_BLD,            &
                               ZDELT_ROAD, ZDN_ROAD,                    &
                               ZTSSNOW_ROAD, ZESNOW_ROAD,               &
                               PGSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD,  &
                               PRHOA, ZAC_WALL,                         &
-                              ZAC_ROAD, ZAC_ROAD_WAT, ZAC_TOP,         &
+                              PAC_ROAD, ZAC_ROAD_WAT, ZAC_TOP,         &
                               ZABS_SW_ROAD, ZABS_SW_WALL,              &
                               ZABS_LW_ROAD, ZABS_LW_WALL,              &
-                              ZLW_S_TO_R, ZLW_S_TO_W                   )
+                              ZLW_S_TO_R, ZLW_S_TO_W, ZDQS_WALL,       &
+                              ZDQS_ROAD, ZQF_WALL, ZFLX_BLD_WALL       )
 !
 !-------------------------------------------------------------------------------
 !
@@ -747,12 +772,13 @@ CALL ROAD_WALL_LAYER_E_BUDGET(PT_ROAD,                                 &
 !
 CALL URBAN_FLUXES   (PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
+                     PT_LOWCAN, PQ_LOWCAN,                                    &
                      PT_ROOF(:,1),PT_ROAD(:,1),PT_WALL(:,1),                  &
                      PPEW_A_COEF, PPEW_B_COEF,                                &
                      PEXNS, PEXNA, ZTA, ZQA, PRHOA,                           &
-                     ZVMOD,                                                   &
+                     PVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
-                     PBLD,                                                    &
+                     PBLD, ZWALL_O_ROAD,                                      &
                      PEMIS_ROOF,                                              &
                      ZESNOW_ROOF,                                             &
                      PLW_RAD, ZLW_S_TO_R, ZLW_S_TO_W, ZLW_S_TO_N,             &
@@ -761,7 +787,7 @@ CALL URBAN_FLUXES   (PTS_TOWN, PEMIS_TOWN,                                    &
                      ZABS_LW_SNOW_ROOF,                                       &
                      ZABS_LW_SNOW_ROAD,                                       &
                      ZAC_ROOF, ZAC_ROOF_WAT,                                  &
-                     ZAC_WALL, ZAC_ROAD, ZAC_ROAD_WAT, PCD,                   &
+                     ZAC_WALL, PAC_ROAD, ZAC_ROAD_WAT, ZAC_TOP, PCD,          &
                      ZQSAT_ROOF, ZQSAT_ROAD,                                  &
                      ZDELT_ROOF, ZDELT_ROAD,                                  &
                      ZROOF, ZWALL, ZROAD, ZTOTS_O_HORS,                       &
@@ -772,7 +798,9 @@ CALL URBAN_FLUXES   (PTS_TOWN, PEMIS_TOWN,                                    &
                      PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
                      PRN_TOWN, PH_TOWN, PLE_TOWN, PGFLUX_TOWN, PEVAP_TOWN,    &
-                     PUSTAR_TOWN                                              )
+                     PUSTAR_TOWN, ZDQS_WALL, ZDQS_ROAD, ZDQS_ROOF, PQF_BLD,   &
+                     PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, ZQF_WALL, ZQF_ROOF,     &
+                     ZFLX_BLD_WALL, ZFLX_BLD_ROOF, PFLX_BLD                   )
 !
 !-------------------------------------------------------------------------------
 !

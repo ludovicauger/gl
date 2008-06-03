@@ -9,7 +9,8 @@ SUBROUTINE COTWORESTRESS(CRESPSL,PTSTEP, PVEGTYPE, OSTRESSDEF, PAH, PBH, PF2I, &
           PWG1,PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,              &
           PLAI, PVEG, PRS, PZENITH, PCO2FLUX, PGC, PRHOA, PDMAX,               &
           PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
-          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25 )
+          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   & 
+          PGPP, PRDK)
 !   #########################################################################
 !
 !
@@ -90,12 +91,14 @@ REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC, PDMAX,
 !                                    PRE25     =Ecosystem respiration parameter (kg/kg.m.s-1)
 !
 !
-REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM
+REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM, PGPP, PRDK
 !                                    PAN   = Net assimilation of CO2
 !                                    PPST  = Photosynthesis
 !                                    PANDAY= Daily Net assimilation of CO2
 !                                    PRS   = stomatal resistance
 !                                    PANFM = maximum leaf assimilation
+!                                    PGPP  = Gross Primary Production
+!                                    PRDK  = Dark Respiration
 !
 REAL,DIMENSION(:),INTENT(OUT):: PANF,PPSTF
 !	                             PANF  = total assimilation over canopy

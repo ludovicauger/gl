@@ -1,35 +1,37 @@
-SUBROUTINE wrvarbc(cdfname,ydvarbc,kngroup,knparam)
+SUBROUTINE wrvarbc(cdfname,ydvarbc,kngroup,knparam,kmpredxhst)
 !-----------------------------------------------------------------------
 !   WRVARBC - Write file with variational bias parameter information
-!
+
 !   Purpose.
 !   --------
 !   Cycling of variational bias parameter information
-!
+
 !   Interface.
 !   ----------
 !   CALL wrvarbc(cdfname,ydvarbc,kngroup,knparam)
-!
+
 !   Input arguments:
 !      cdfname   - file name
 !      ydvarbc   - observation bias parameter data structure
 !      kngroup   - number of parameter groups
 !      knparam   - number of bias parameters
-!
+!      kmpredxhst- histograms
+
 !   Implicit output:
 !      MPREDXCNT  - predictor sample counts
 !      APREDMEAN  - predictor means
 !      APREDXCOV  - predictor covariances
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        D. Dee      22-10-04 Write expid, date, time to formatted file
+!        V. Guidard  10-03-08 hists are input args rather than implicit
 
 !-----------------------------------------------------------------------
 
@@ -37,8 +39,7 @@ USE parkind1, ONLY : JPIM, JPRB
 USE yomhook , ONLY : lhook, dr_hook
 USE yomct0  , ONLY : cnmexp
 USE yomana  , ONLY : nandat, nantim
-USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, &
-                    & MPREDXHST
+USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, NBINS
 USE yomlun  , ONLY : nulout, nultmp
 USE yommp   , ONLY : myproc
 
@@ -48,6 +49,7 @@ INTEGER(KIND=JPIM),INTENT(IN) :: kngroup
 CHARACTER(*)      ,INTENT(IN) :: cdfname 
 TYPE(TYPE_VARBC)  ,INTENT(IN) :: ydvarbc(kngroup) 
 INTEGER(KIND=JPIM),INTENT(IN) :: knparam 
+INTEGER(KIND=JPIM),INTENT(IN) :: kmpredxhst(kngroup,NBINS)
 
 INTEGER(KIND=JPIM) :: ioproc, ios, jg
 REAL(KIND=JPRB)    :: zhook_handle
@@ -99,7 +101,7 @@ IF (myproc==ioproc) THEN
                   & ydvarbc(jg)%nchannl, &
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
-    WRITE(nultmp,*) MPREDXHST(jg,:)
+    WRITE(nultmp,*) kmpredxhst(jg,:)
   ENDDO
   
   CLOSE(nultmp)

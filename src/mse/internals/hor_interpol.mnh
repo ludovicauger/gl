@@ -86,11 +86,20 @@ SELECT CASE (CINTERP_TYPE)
         CALL HOR_INTERPOL_CARTESIAN(KLUOUT,PFIELDIN,PFIELDOUT)
     END SELECT
 !
+!*      4.     no interpolation, only packing
+!              ------------------------------
+!
+  CASE('BUFFER')
+    CALL HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
+
+!
 !*      4.     no interpolation
 !              ----------------
 !
   CASE('NONE  ')
-    CALL HOR_INTERPOL_NONE(KLUOUT,PFIELDIN,PFIELDOUT)
+    DO JL=1,SIZE(PFIELDIN,2)
+      PFIELDOUT(:,JL) = PFIELDIN(:,JL)
+    END DO
 
 
 END SELECT

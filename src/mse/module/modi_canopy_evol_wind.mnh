@@ -1,0 +1,40 @@
+!     ######spl
+MODULE MODI_CANOPY_EVOL_WIND
+
+INTERFACE
+
+      SUBROUTINE CANOPY_EVOL_WIND(KI,KLVL,PTSTEP,KIMPL,PWIND,PK,PDKDDVDZ,        &
+                                  PSFLUX_U,PFORC_U,PDFORC_UDU,PDZ,PDZF,PU,PUW,   &
+                                  PALFA,PBETA                                    )
+
+INTEGER,                  INTENT(IN)    :: KI        ! number of horizontal points
+INTEGER,                  INTENT(IN)    :: KLVL      ! number of levels in canopy
+REAL,                     INTENT(IN)    :: PTSTEP    ! time-step                             (s)
+INTEGER,                  INTENT(IN)    :: KIMPL     ! implicitation code: 
+!                                                    ! 1 : computes only alfa and beta coupling
+!                                                    !     coefficients for all variables
+!                                                    ! 2 : computes temporal evolution of the
+!                                                    !     variables
+REAL, DIMENSION(KI),      INTENT(IN)    :: PWIND     ! wind at forcing level                 (m/s)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PK        ! mixing exchange coefficient           (m2/s)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDKDDVDZ  ! derivative of mixing coefficient as a
+!                                                    ! function of vertical gradient of wind
+!                                                    ! (at mid levels)                       (m2)
+REAL, DIMENSION(KI),      INTENT(IN)    :: PSFLUX_U  ! Surface flux u'w'                     (m2/s2)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PFORC_U   ! tendency of wind due to canopy drag   (m/s2)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDFORC_UDU! formal derivative of the tendency of
+!                                                    ! wind due to canopy drag               (1/s)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZ       ! deltaZ between canopy half levels,
+!                                                    ! located at full levels                (m)
+REAL, DIMENSION(KI,KLVL), INTENT(IN)    :: PDZF      ! deltaZ between canopy (full) levels,
+!                                                    ! located at half levels                (m)
+REAL, DIMENSION(KI,KLVL), INTENT(INOUT) :: PU        ! wind speed at canopy levels           (m/s)
+REAL, DIMENSION(KI,KLVL), INTENT(OUT)   :: PUW       ! turbulent flux (at half levels)       (m2/s2)
+REAL, DIMENSION(KI),      INTENT(OUT)   :: PALFA     !  V+(1) = alfa u'w' + beta
+REAL, DIMENSION(KI),      INTENT(OUT)   :: PBETA     !  V+(1) = alfa u'w' + beta
+
+END SUBROUTINE CANOPY_EVOL_WIND
+!
+END INTERFACE
+!
+END MODULE MODI_CANOPY_EVOL_WIND

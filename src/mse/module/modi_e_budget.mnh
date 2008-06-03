@@ -9,7 +9,7 @@ INTERFACE
 !
 !
       SUBROUTINE E_BUDGET(HISBA, HSNOW_ISBA,                                   &
-                          PPEW_A_COEF, PPEW_B_COEF,                            &
+                          PUREF, PPEW_A_COEF, PPEW_B_COEF,                     &
                           PPET_A_COEF, PPEQ_A_COEF, PPET_B_COEF, PPEQ_B_COEF,  &
                           PVMOD, PCD,                                          &
                           PTG, PTSTEP, PSNOWALBM,                              &
@@ -39,6 +39,7 @@ CHARACTER(LEN=*),    INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow scheme
 !                                              ! '3-L' = 3-L snow scheme (option)
 !                                              !         (Boone and Etchevers 2000)
 !
+REAL, DIMENSION(:), INTENT(IN)   :: PUREF       ! reference height of the wind
 REAL, DIMENSION(:), INTENT(IN)   :: PSNOWALBM
 !                                     prognostic variables at time 't-dt'
 !                                     PSNOWALBM = albedo of the snow

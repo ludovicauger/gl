@@ -416,7 +416,7 @@ END DO
     DO JI = 1, IIE
           JK  = KCTL(JI)
           ZWORK1(JI) = PZ(JI,JK) - PZLCL(JI)
-          OTRIG(JI) = ZWORK1(JI) >= XCDEPTH  .AND. ZWORK1(JI) < 3.E3        &
+          OTRIG(JI) = ZWORK1(JI) >= XCDEPTH  .AND. ZWORK1(JI) < XCDEPTH_D        &
                      .AND. PCAPE(JI) > 1. 
     END DO
     WHERE( .NOT. OTRIG(:) )

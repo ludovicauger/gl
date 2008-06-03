@@ -1,0 +1,19 @@
+!     ######spl
+    MODULE MODI_PREP_WATFLUX_SBL
+!   ############################
+!
+INTERFACE
+!
+SUBROUTINE PREP_WATFLUX_SBL(PT)
+!
+!*      0.1    declarations of arguments
+!
+REAL, DIMENSION(:),  INTENT(IN)  :: PT ! initial temperature
+!
+END SUBROUTINE PREP_WATFLUX_SBL
+!
+!
+END INTERFACE
+!
+!
+END MODULE MODI_PREP_WATFLUX_SBL

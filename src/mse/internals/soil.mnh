@@ -1,13 +1,14 @@
 !     ######spl
       SUBROUTINE SOIL( HC1DRY, HSCOND, HSNOW_ISBA,                             &
                        PSNOWRHOM, PVEG,                                        &
-                       PCGSAT,                                                 &
+                       PCGSAT, PCGMAX,                                         &
                        PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
                        PPSN, PPSNG, PPSNV,                                     &
                        PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
                        PTG, PWG, PWGI,                                         &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
-                       PBCOEF, PWSAT, PWWILT                                   )
+                       PBCOEF, PWSAT, PWWILT,                                  &
+                       HKSAT, PCONDSAT                                         )
 !     ##########################################################################
 !
 !!****  *SOIL*  
@@ -92,6 +93,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PSNOWRHOM
 !                                      Prognostic variables of ISBA at 't-dt'
 !                                      PSNOWRHOM = density of snow
 !
+REAL,               INTENT(IN)    :: PCGMAX
+!                                      Maximum soil heat capacity
+!
 REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PCGSAT, PC1SAT
 REAL, DIMENSION(:), INTENT(IN)    :: PC2REF, PACOEF, PPCOEF, PCV
 !                                      Soil and vegetation parameters
@@ -140,6 +144,14 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCS, PFROZEN1
 !                                      PFROZEN1   = fraction of ice in superficial
 !                                               soil
 !
+CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+!                                               ! 'DEF'  = ISBA homogenous soil
+!                                               ! 'SGH'  = ksat exponential decay
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PCONDSAT   ! hydraulic conductivity at saturation (m/s)
+                                                ! use in the force restore scheme for
+                                                ! calculate the exponential decay factor coefficients
+!
 !
 !*      0.2    declarations of local variables
 !
@@ -181,6 +193,9 @@ REAL, DIMENSION(SIZE(PVEG)) ::  ZFROZEN2, ZUNFROZEN2, ZCONDSAT, ZSATDEG, ZKERSTE
 !                               ZCOND      = soil thermal conductivity (explicitly
 !                                            includes soil, water and ice)
 !                               ZHCAP      = Soil heat capacity
+!
+REAL, DIMENSION(SIZE(PVEG)) :: ZWG2
+!                              ZWG2 = adjusted root-zone soil water content
 !
 !-------------------------------------------------------------------------------
 !
@@ -307,7 +322,7 @@ ENDIF
 !
 !                                              Cg must be smaller than 2.E-5
 !
-PCG(:) = MIN( PCG(:), 2.0E-5 )
+PCG(:) = MIN( PCG(:), PCGMAX )
 !
 !-------------------------------------------------------------------------------
 !
@@ -450,20 +465,33 @@ ENDIF
 !               --------------
 ! Including vertical diffusion limiting factor for surface soil ice:
 !
-PC2(:) = (PC2REF(:)*PWG(:,2) / ( ZWSAT(:)-PWG(:,2) + 0.01 ))           &
-         *(1.0-(PWGI(:,1)/(PWSAT(:)-XWGMIN)))
+IF(HKSAT=='SGH')THEN
+!
+! Adjusted root-zone soil water content
+!
+   ZWG2(:)=PWG(:,2)*(PCONDSAT(:,2)/PCONDSAT(:,1))**(1./(2.*PBCOEF(:)+3))
+!
+ELSE
+!
+   ZWG2(:)=PWG(:,2)
+!
+ENDIF
+!
+!Including vertical diffusion limiting factor for surface soil ice:
+!
+PC2(:) = (PC2REF(:)*ZWG2(:) / ( ZWSAT(:)-ZWG2(:) + 0.01 ))           &
+          *(1.0-(PWGI(:,1)/(PWSAT(:)-XWGMIN)))
 !
 !-------------------------------------------------------------------------------
 !
 !*      7.      EQUILIBRIUM VOLUMETRIC WATER CONTENT WGEQ
 !               -----------------------------------------
 !
-ZX(:) = PWG(:,2)/ZWSAT(:)
+ZX(:) = ZWG2(:)/ZWSAT(:)
 !
-PWGEQ(:) = PWG(:,2) - ZWSAT(:)*PACOEF(:)                     & 
-                              *     ZX(:)**PPCOEF(:)         &
-                              *( 1.-ZX(:)**(8.*PPCOEF(:)) )
-!
+PWGEQ(:) = ZWG2(:) - ZWSAT(:)*PACOEF(:)                     & 
+                             *     ZX(:)** PPCOEF(:)        &
+                             *( 1.-ZX(:)**(PPCOEF(:)*8.) )
 !
 !-------------------------------------------------------------------------------
 !

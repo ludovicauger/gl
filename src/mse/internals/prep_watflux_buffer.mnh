@@ -69,14 +69,10 @@ SELECT CASE(HSURF)
   CASE('ZS     ')
     SELECT CASE (YINMODEL)
       CASE ('ALADIN')
-!GH
-!       CALL READ_BUFFER_ZS_LAND(KLUOUT,YINMODEL,ZFIELD)
         CALL READ_BUFFER_ZS(KLUOUT,YINMODEL,ZFIELD)
-!END GH
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD(:)
         DEALLOCATE(ZFIELD)
-    print*,'apres lecture buffer ZS_LAND dans WATER' 
     END SELECT
 
 !
@@ -90,7 +86,6 @@ SELECT CASE(HSURF)
         ALLOCATE(PFIELD(NNI,1))
         PFIELD(:,1) = ZFIELD(:)
         DEALLOCATE(ZFIELD)
-    print*,'apres lecture buffer T2 dans WATER'
     END SELECT
 
 END SELECT
@@ -98,7 +93,7 @@ END SELECT
 !*      4.     Interpolation method
 !              --------------------
 !
-CINTERP_TYPE='NONE'
+CINTERP_TYPE='BUFFER'
 !
 !
 !-------------------------------------------------------------------------------------

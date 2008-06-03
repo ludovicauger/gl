@@ -20,16 +20,18 @@ SELECT
 //   10              11               12
   fg_check_1, fg_check_2, biascorr, statid, biasctrl,
 //   13          14         15        16      17
+  press_rl,
+//   18
 // --------- Integer part of sql request -------------
   codetype, satinst, time, date, 
-//   18      19      20    21  
+//   19      20      21    22  
   status@body, status@hdr, event1@hdr, rdbflag@hdr,
-//    22          23          24          25
+//    23          24          25          26
   anflag, event1@body,
-//   26        27    
+//   27        28    
 // --------- Auxiliary part of sql request (only used in odbread.F90)
   radcurv, retrtype
-//   28      29
+//   29      30
 FROM index, hdr, body, update_1,update_2, errstat
 WHERE (($body_max == -1) OR
        (#body BETWEEN $body_min AND $body_max))   // delta-rows is $OBSTAT_BODY_CHUNK

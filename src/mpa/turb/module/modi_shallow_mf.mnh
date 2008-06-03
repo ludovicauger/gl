@@ -1,0 +1,57 @@
+!     ######spl
+     MODULE MODI_SHALLOW_MF
+!    ######################
+!
+INTERFACE
+!     #################################################################
+      SUBROUTINE SHALLOW_MF(KRR,KRRL,KRRI,                            &
+                HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                       &
+                PIMPL_MF,KTCOUNT, PTSTEP,                             &
+                PDZZ, PZZ,                                            &
+                PRHODJ,                                               &
+                PPABSM, PEXNM,                                        &
+                PSFTH,PSFRV,                                          &
+                PTHM,PRM,PUM,PVM,PTKEM,                               &
+                PRTHS,PRRS,PRUS,PRVS,PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF  )
+!     #################################################################
+!!
+!               
+!*               1.1  Declaration of Arguments
+!                
+!
+INTEGER,                INTENT(IN)   :: KRR          ! number of moist var.
+INTEGER,                INTENT(IN)   :: KRRL         ! number of liquid water var.
+INTEGER,                INTENT(IN)   :: KRRI         ! number of ice water var.
+CHARACTER (LEN=4),      INTENT(IN)   :: HMF_UPDRAFT  ! Type of Mass Flux Scheme
+                                     ! 'NONE' if no parameterization 
+CHARACTER (LEN=4),      INTENT(IN)   :: HMF_CLOUD    ! Type of statistical cloud
+                                                     ! scheme
+LOGICAL,                INTENT(IN)   :: OMIXUV    ! True if mixing of momentum
+REAL,                   INTENT(IN)   :: PIMPL_MF     ! degre of implicitness
+INTEGER,                INTENT(IN)   :: KTCOUNT      ! Temporal loop counter
+REAL,                   INTENT(IN)   :: PTSTEP       ! Time step
+
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PZZ         !
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PDZZ        !
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PRHODJ      ! dry density * Grid size
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PPABSM      ! Pressure at time t-1
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PEXNM       ! Exner function at t-dt
+
+REAL, DIMENSION(:,:),     INTENT(IN) ::  PSFTH,PSFRV ! normal surface fluxes of theta and Rv 
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PTHM        ! Theta at t-dt
+REAL, DIMENSION(:,:,:,:), INTENT(IN) ::  PRM         ! water var. at t-dt
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PUM,PVM     ! wind components at t-dt
+REAL, DIMENSION(:,:,:),   INTENT(IN) ::  PTKEM       ! tke at t-dt
+
+REAL, DIMENSION(:,:,:),   INTENT(INOUT) ::  PRUS,PRVS,PRTHS ! Méso-NH sources
+REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS 
+
+REAL, DIMENSION(:,:,:),   INTENT(OUT)   ::  PSIGMF,PRC_MF,PCF_MF ! cloud info for the cloud scheme
+REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PFLXZTHVMF 
+
+
+END SUBROUTINE SHALLOW_MF
+
+END INTERFACE
+!
+END MODULE MODI_SHALLOW_MF

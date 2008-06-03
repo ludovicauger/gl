@@ -75,14 +75,14 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    LOLDPP   ,LGUESS   ,LOBS     ,LOBSC1   ,LSIMOB   , &
  &                    LELAM    ,LRPLANE  ,LFBDAP   ,LMPOFF   ,LBACKG   , &
  &                    LSCREEN  ,LREFOUT  ,LRUBC    ,LRFRIC   ,LMPDIAG  , &
- &                    L_SCREEN_CALL, L_SPLIT_SCREEN, &
+ &                    L_SCREEN_CALL, L_SPLIT_SCREEN,NFSRHIS  , &
  &                    LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
  &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL , &
  &                    LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
  &                    NINTERPINCR, NINTERPINCRORDER, NINTERPINCRLIMIT, &
  &                    NINTERPTRAJORDER, NINTERPTRAJLIMIT, LSCREEN_OPENMP, &
- &                    LAROME   ,NFRCORM, LSFORC,LSCMEC, &
+ &                    LAROME   ,NFRCORM, LSFORC,LSCMEC, NSHISTS, &
  &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH

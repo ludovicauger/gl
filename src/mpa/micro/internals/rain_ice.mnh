@@ -878,6 +878,8 @@ DO JN = 1 , 1
     END DO
      IF (ILISTLENC .GT. 0) THEN
       ZWSED(:,:,:) = 0.
+!ys
+      ZWSEDW(:,:,:) = 0.
        DO JJ = 1, ILISTLENC
           JL = ILISTC(JJ)
           IF (ZRCS(JL) .GT. ZRTMIN(2) .AND. ZRCT(JL) .GT. XRTMIN(2)) THEN
@@ -887,10 +889,32 @@ DO JN = 1 , 1
             ZZT(JL)    = ZZT(JL) * (ZPRES(JL)/XP00)**(XRD/XCPD)
             ZWLBDA(JL) = 6.6E-8*(101325./ZPRES(JL))*(ZZT(JL)/293.15)
             ZCC(JL)    = XCC*(1.+1.26*ZWLBDA(JL)/ZRAY1D(JL)) !! ZCC  : Fall speed
-            ZWSED (IC1(JL),IC2(JL),IC3(JL))= ZRHODREFC(JL)**(-XCEXVT +1 ) *   &
-              ZWLBDC(JL)**(-XDC)*ZCC(JL)*ZFSEDC1D(JL) * ZRCS(JL) 
+!ys            ZWSED (IC1(JL),IC2(JL),IC3(JL))= ZRHODREFC(JL)**(-XCEXVT +1 ) *   &
+!ys              ZWLBDC(JL)**(-XDC)*ZCC(JL)*ZFSEDC1D(JL) * ZRCS(JL) 
+            ZWSEDW (IC1(JL),IC2(JL),IC3(JL))= ZRHODREFC(JL)**(-XCEXVT ) *   &
+              ZWLBDC(JL)**(-XDC)*ZCC(JL)*ZFSEDC1D(JL)  
           END IF
        END DO
+!ys calculation of P1, P2 and sedimentation flux         
+       DO JK = IKE , IKB, -1
+         DO JI = IIB, IIE
+           DO JJ = IJB, IJE
+             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
+             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
+             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
+               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
+             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
+             ELSE
+               P2 = 0.
+             ENDIF
+             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRCS(JI,JJ,JK)&
+             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+           ENDDO
+         ENDDO
+       ENDDO  
+!ys       
+
        DO JK = IKB , IKE
          PRCS(:,:,JK) = PRCS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
        END DO
@@ -1206,12 +1230,33 @@ DO JN = 1 , 1
      END IF
     END DO
      IF (ILISTLENH .GT. 0) THEN
-      ZWSED(:,:,:) = 0.
+     ZWSED(:,:,:) = 0.
+     ZWSEDW(:,:,:) = 0.
        DO JJ = 1, ILISTLENH
           JL = ILISTH(JJ)
-          ZWSED (IH1(JL),IH2(JL),IH3(JL))= XFSEDH  * ZRHS(JL)**XEXSEDH *   &
-                                        ZRHODREFH(JL)**(XEXSEDH-XCEXVT)
+          ZWSEDW (IH1(JL),IH2(JL),IH3(JL))= XFSEDH  * ZRHS(JL)**(XEXSEDH-1) * &
+                                      &  ZRHODREFH(JL)**(XEXSEDH-XCEXVT-1)
        END DO
+!ys calculation of P1, P2 and sedimentation flux
+       DO JK = IKE , IKB, -1
+         DO JI = IIB, IIE
+           DO JJ = IJB, IJE
+             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
+             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
+             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
+               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
+             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
+             ELSE
+               P2 = 0.
+             ENDIF
+             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRHS(JI,JJ,JK)&
+             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)
+           ENDDO
+         ENDDO
+       ENDDO
+!ys
+
        DO JK = IKB , IKE
          PRHS(:,:,JK) = PRHS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
        END DO

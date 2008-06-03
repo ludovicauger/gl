@@ -15,11 +15,18 @@
 !     AER_rain used flag:
       LOGICAL              :: LAER_RAIN
 
+!     Options for rain flag
+      INTEGER, PARAMETER :: IFLAG_JPL         = 0
+      INTEGER, PARAMETER :: IFLAG_JPLSTRICT   = 1
+      INTEGER, PARAMETER :: IFLAG_KNMI        = 2
+      INTEGER, PARAMETER :: IFLAG_ECMWF       = 3 
+      INTEGER            :: IRAIN_FLAG
+
 !     JPL MP_rain_index limit:
-      REAL    XMP_RAIN_LIMIT
+      REAL    :: XMP_RAIN_LIMIT
 
 !     JPL NOF_Rain_Index limit:
-      INTEGER NOF_RAIN_LIMIT
+      INTEGER :: NOF_RAIN_LIMIT
 
 !     JPL Tb related limits:
 !     (to be defined later)

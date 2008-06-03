@@ -61,37 +61,40 @@ do jj = 1, SIZE(DATA_EMIS_AN1(1,:))
   dy = abs(DATA_EMIS_AN1(2,jj)-PLAT)
         
   if ((dx <= 0.5).and.(dy <= 0.5)) then
+     IF (DATA_EMIS_AN1(9,jj) > 0) THEN
      indice = indice+1
      PBATS_VEG=DATA_EMIS_AN1(11,jj)
-     IF (PBATS_VEG == 21) PBATS_VEG=14      
+     IF (PBATS_VEG == 21) PBATS_VEG=14
      r1 = r1 + DATA_EMIS_AN1(9,jj)
-                       
+     ENDIF             
   endif
 enddo
 if (indice > 0) then
-  EE_RET1=(r1/indice)
- ! here an angular parametrization is used to estimate the emissivity at high zenith angles
-          indicev=0
-          do jj=1, TOT_PAR
-             dv=PBATS_VEG-DATA_MODEL(2,jj)
-             dc=4-DATA_MODEL(1,jj)
-             if ((dv.eq.0).and.(dc.eq.0)) then
-                indicev=jj
-             endif
-          enddo
+  E_RET1=(r1/indice)
+!  EE_RET1=(r1/indice)
 
-          if (indicev.ne.0) then
-             E_RET1=(DATA_MODEL(3,indicev)*FFOV**5)+&
-              & (DATA_MODEL(4,indicev)*FFOV**4)+&
-              & (DATA_MODEL(5,indicev)*FFOV**3)+&
-              & (DATA_MODEL(6,indicev)*FFOV**2)+&
-              & (DATA_MODEL(7,indicev)*FFOV)+&
-              &  EE_RET1
-             IF (E_RET1 >= 1.0_JPRB) E_RET1=0.9999_JPRB
-          else
-            E_RET1=EE_RET1
-            IF (E_RET1 >= 1.0_JPRB) E_RET1=0.9999_JPRB
-          endif
+ ! here an angular parametrization is used to estimate the emissivity at high zenith angles
+!          indicev=0
+!          do jj=1, TOT_PAR
+!             dv=PBATS_VEG-DATA_MODEL(2,jj)
+!             dc=4-DATA_MODEL(1,jj)
+!             if ((dv.eq.0).and.(dc.eq.0)) then
+!                indicev=jj
+!             endif
+!          enddo
+
+!          if (indicev.ne.0) then
+!             E_RET1=(DATA_MODEL(3,indicev)*FFOV**5)+&
+!              & (DATA_MODEL(4,indicev)*FFOV**4)+&
+!              & (DATA_MODEL(5,indicev)*FFOV**3)+&
+!              & (DATA_MODEL(6,indicev)*FFOV**2)+&
+!              & (DATA_MODEL(7,indicev)*FFOV)+&
+!              &  EE_RET1
+!             IF (E_RET1 >= 1.0_JPRB) E_RET1=0.9999_JPRB
+!          else
+!            E_RET1=EE_RET1
+!            IF (E_RET1 >= 1.0_JPRB) E_RET1=0.9999_JPRB
+!          endif
 else
   PBATS_VEG=-9.09
   if (abs(PLAT).gt.78) THEN

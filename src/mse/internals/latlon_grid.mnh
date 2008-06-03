@@ -28,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!                  10/2007 (E. Martin) IGN grids
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -90,6 +91,13 @@ SELECT CASE (HGRID)
 !
   CASE ('GAUSS     ')
     CALL LATLON_GRIDTYPE_GAUSS(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,ZDIR)
+    IF (PRESENT(PDIR)) PDIR = ZDIR
+!
+!*    4.      IGN grid
+!             --------
+!
+  CASE ('IGN       ')
+    CALL LATLON_GRIDTYPE_IGN(KGRID_PAR,KL,PGRID_PAR,PLAT,PLON,PMESH_SIZE,ZDIR)
     IF (PRESENT(PDIR)) PDIR = ZDIR
 
 

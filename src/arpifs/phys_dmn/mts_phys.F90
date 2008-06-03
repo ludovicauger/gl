@@ -1,6 +1,7 @@
-SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,&
+SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,PGELAM,POROG,PAPRS,PAPRSF,&
 &            PLNPR,PALPH,PU,PV,PT,PQ,PQO3,PQLI,PQICE,PNEB,PTS,PITM,&
-&            PUCLS,PVCLS,PTCLS,PQCLS,PTB,PTBCLD)
+&            PUCLS,PVCLS,PTCLS,PQCLS,&
+&            PTBMSAT7,PTBMSAT8,PTBMSAT9,PTBGOES11,PTBGOES12,PTBMTSAT1)
 
 !**** *MTS_PHYS*
 
@@ -16,6 +17,7 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,&
 ! KLON         : HORIZONTAL DIMENSION          (NPROMA IN *CPG*).
 ! KLEV         : END OF VERTICAL LOOP AND VERTICAL DIMENSION(NFLEVG IN *CPG*).
 ! PGEMU        : SINE OF GEOGRAPHICAL LATITUDE.
+! PGELAM       : GEOGRAPHICAL LONGITUDE.
 ! POROG        : SURFACE OROGRAPHY .
 ! PAPRS        : PRESSURE ON HALF-LEVELS.
 ! PAPRSF       : PRESSURE ON FULL LEVELS.
@@ -45,15 +47,15 @@ SUBROUTINE MTS_PHYS(KIDIA,KFDIA,KLON,KLEV,PGEMU,POROG,PAPRS,PAPRSF,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMCST   , ONLY : RPI
+USE YOMCST   , ONLY : RPI,RA
 USE YOMDIM   , ONLY : NPPM
 USE YOMMTS   , ONLY : NSAT   ,NTYPE
-USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNAV  ,NPNSAV   ,NPNSSV   ,NMXTCH
+USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNAV  ,NPNSAV   ,NPNSSV   
 USE YOMTVRAD , ONLY : NJPPF   ,TMINRT  ,TMAXRT  ,QMINRT ,QMAXRT   &
-!&                    ,O3MINRT ,O3MAXRT ,NJPNSAT ,RADPRE ,MNSERIES &
-&                    ,O3MINRT ,O3MAXRT ,RADPRE ,MNSERIES &
-&                    ,NVALCHAN
-
+&                    ,O3MINRT,O3MAXRT ,RADPRE  &
+&                    ,NVALCHAN,NVALCHAN_MTS,O3CLRT &
+&                    ,SATGRP_TABLE
+USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
 IMPLICIT NONE
 
 
@@ -67,6 +69,7 @@ INTEGER(KIND=JPIM), INTENT(IN) :: KLON
 INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
 
 REAL(KIND=JPRB) ,INTENT(IN) :: PGEMU(KLON)
+REAL(KIND=JPRB) ,INTENT(IN) :: PGELAM(KLON)
 REAL(KIND=JPRB) ,INTENT(IN) :: POROG(KLON)
 REAL(KIND=JPRB) ,INTENT(IN) :: PTS(KLON)
 REAL(KIND=JPRB) ,INTENT(IN) :: PITM(KLON)
@@ -89,8 +92,8 @@ REAL(KIND=JPRB) ,INTENT(IN) :: PQLI(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PQICE(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PNEB(KLON,KLEV)
 
-REAL(KIND=JPRB) ,INTENT(OUT) :: PTB(KLON,NMXTCH)
-REAL(KIND=JPRB) ,INTENT(OUT) :: PTBCLD(KLON,NMXTCH)
+REAL(KIND=JPRB) ,INTENT(OUT) :: PTBMSAT7(KLON,2), PTBMSAT8(KLON,8), PTBMSAT9(KLON,8)
+REAL(KIND=JPRB) ,INTENT(OUT) :: PTBGOES11(KLON,4), PTBGOES12(KLON,4), PTBMTSAT1(KLON,4)
 
 !-------------------------------------------------
 ! LOCAL VARIABLES.
@@ -115,7 +118,6 @@ REAL(KIND=JPRB) :: ZANGL(NJPPF)
 REAL(KIND=JPRB) :: ZANGS(NJPPF)
 REAL(KIND=JPRB) :: ZANGA(NJPPF)
 REAL(KIND=JPRB) :: ZANGSA(NJPPF)
-
 
 CHARACTER(LEN=3) :: CLPP
 INTEGER(KIND=JPIM) :: ICOUNT(KLON)
@@ -157,7 +159,7 @@ REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)  :: ZTB,ZRAD,ZTAUSFC,ZEMIS
 INTEGER(KIND=JPIM) :: ICHID(NJPPF*NMXTCHU)
 INTEGER(KIND=JPIM) :: IPFID(NJPPF*NMXTCHU)
 
-REAL(KIND=JPRB)                              :: ZTBCLD(NJPPF*NMXTCHU)
+REAL(KIND=JPRB)                              :: ZTBCLD(NJPPF*NMXTCHU),ZTBCLD_INT(KLON,NMXTCHU)
 
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZCVM(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZPAP(:,:)
@@ -173,10 +175,13 @@ REAL(KIND=JPRB), ALLOCATABLE                 :: ZAIS(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZTAU(:,:)
 REAL(KIND=JPRB), ALLOCATABLE                 :: ZAV(:,:,:)
 
-INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,INLAMTOP,JLON,IIPNSAT
-INTEGER(KIND=JPIM) :: INAV
+INTEGER(KIND=JPIM) :: JSERIES,ILONLOC,JCH,JFIELD,INLAMTOP,JLON
+INTEGER(KIND=JPIM) :: INAV, ICHANMAX, IC, IJPNSAT
 REAL(KIND=JPRB) :: ZDG2RAD
-REAL(KIND=JPRB) :: ZX,ZLAT
+REAL(KIND=JPRB) :: ZX,ZLAT,ZLON,ZLONSAT,ZGAMMA,ZCOSGAMMA,ZHSAT,ZANGLRAD
+REAL(KIND=JPRB) :: ZANGSRAD,ZMU0
+REAL(KIND=JPRB) :: ZMASK(KLON)
+
 !INTEGER(KIND=JPIM) :: ISTYPE(NJPPF)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -197,14 +202,19 @@ IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
 !-------------------------------------------------
 ! Default initialization.
 !-------------------------------------------------
+!
 
-
-CALL GETCPARAM(KNAV=INAV)
+CALL GETCPARAM(KNAV=INAV,KJPNSAT=IJPNSAT)
 ALLOCATE(ZAV(NLSAT,INAV,NJPPF))
 ZDG2RAD=RPI/180._JPRB
+ZHSAT=35800000._JPRB
 
-PTB(:,:)=0._JPRB
-PTBCLD(:,:)=0._JPRB
+PTBMSAT7(:,:)=0._JPRB
+PTBMSAT8(:,:)=0._JPRB
+PTBMSAT9(:,:)=0._JPRB
+PTBGOES11(:,:)=0._JPRB
+PTBGOES12(:,:)=0._JPRB
+PTBMTSAT1(:,:)=0._JPRB
 
 !                 1. PREPARATION OF INTERPOLATION
 !                 -------------------------------
@@ -306,17 +316,32 @@ ENDDO
 ! Extrapolate temperature above model's top.
 !-------------------------------------------------
 
-INLAMTOP=8
-IPMOTOV=NLSAT-INLAMTOP+1
-ALLOCATE(ZROFIN(KLON,IPMOTOV))
-ALLOCATE(ZROFOUT(KLON,NLSAT))
-ZROFIN(KIDIA:KFDIA,1:IPMOTOV)=ZHPPH(KIDIA:KFDIA,INLAMTOP:NLSAT, 1)
-CALL EXTRAP(ZROFIN,ZROFOUT,KLON)
-DO JLEV=1,INLAMTOP
-        ZTQOPP5(KIDIA:KFDIA,JLEV,1)=ZROFOUT(KIDIA:KFDIA,JLEV)
+INLAMTOP=0
+DO JLEV=1,NLSAT
+  IF(NINT(RADPRE(JLEV)) < NINT(PAPRSF(1,1))) INLAMTOP=JLEV
 ENDDO
-DEALLOCATE(ZROFIN,ZROFOUT)
-DEALLOCATE(ZHPPH)
+
+IF (INLAMTOP > 0) THEN
+  IPMOTOV=NLSAT-INLAMTOP+1
+  ALLOCATE(ZROFIN(KLON,IPMOTOV))
+  ALLOCATE(ZROFOUT(KLON,NLSAT))
+  ZROFIN(KIDIA:KFDIA,1:IPMOTOV)=ZHPPH(KIDIA:KFDIA,INLAMTOP:NLSAT, 1)
+  CALL EXTRAP(ZROFIN,ZROFOUT,KLON)
+  DO JLEV=1,INLAMTOP
+    ZTQOPP5(KIDIA:KFDIA,JLEV,1)=ZROFOUT(KIDIA:KFDIA,JLEV)
+  ENDDO
+  DEALLOCATE(ZROFIN,ZROFOUT)
+  DEALLOCATE(ZHPPH)
+ENDIF
+
+! amelioration temporaire pour l'O3 en prenant la climato fournie par RTTOV 
+! stockee dans le module YOMTVRAD
+
+DO JLEV=1,NLSAT
+  DO JLON=KIDIA,KFDIA
+    ZTQOPP5(JLON,JLEV,3)=O3CLRT(JLEV)
+  ENDDO
+ENDDO
 
 !              Cloudy radiance computation
 !              ------------------------------
@@ -336,7 +361,14 @@ IF(ILONFIN == 0) THEN
         ILONFIN=NJPPF
 ENDIF
 
-DO JSERIES=1,MNSERIES ! Loop over satellites.
+DO JSERIES=1,SIZE(SATGRP_TABLE) ! Loop over satellites 
+        ! compute the number of channels
+        ICHANMAX=0
+        DO IC=1,NMXTCHU
+         IF ( NVALCHAN(IC,JSERIES) /= 0) ICHANMAX=ICHANMAX+1
+        ENDDO
+
+        ZTBCLD_INT=0._JPRB
 
         ! *      Bounds of RT regression
         ! *       ---------------------------
@@ -348,6 +380,9 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
         ZMINRT(1:NLSAT,2)=QMINRT(1:NLSAT)
         ZMINRT(1:NLSAT,3)=O3MINRT(1:NLSAT)
 
+        ! *      mask initialisation for each satellite
+        ! *       -------------------------------------
+        ZMASK=1._JPRB
         ! *       Pressure Pa--> hPa
         ! *       -------------------------
         ZPPRES(1:NLSAT)=RADPRE(1:NLSAT)/100._JPRB
@@ -373,9 +408,9 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
 
                 ICHPF=0
                 DO JLON=1,ILONLOC
-                        DO JCH=1,NMXTCHU
+                        DO JCH=1,ICHANMAX
                                 ICHPF=ICHPF+1
-                                ICHID(ICHPF)=NVALCHAN(JCH,1)
+                                ICHID(ICHPF)=NVALCHAN(JCH,JSERIES)
                                 IPFID(ICHPF)=JLON
                                 ZEMIS(ICHPF)=1._JPRB
                         ENDDO
@@ -388,8 +423,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 ALLOCATE (ZCVM(ILONLOC,KLEV,INAV))
                 ALLOCATE (ZPAP(ILONLOC,KLEV))
                 ALLOCATE (ZPAPH(ILONLOC,KLEV+1))
-                IIPNSAT=30
-                ALLOCATE (IFAIL(ILONLOC,IIPNSAT))
+                ALLOCATE (IFAIL(ILONLOC,IJPNSAT))
                 ALLOCATE (ZRADCLD(ICHPF))
                 ALLOCATE (ZRADOV(ICHPF,2*KLEV+2))
                 ALLOCATE (ZTAU(ICHPF,NLSAT))
@@ -471,18 +505,62 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                         ZSSV(5,JLON)=0._JPRB ! FASTEM-2 land coef small.
                         ZSSV(6,JLON)=0._JPRB ! FASTEM-2 land coef large or Q.
 
-                        !-------------------------------------------------
-                        ! Satellite view angle.
-                        !-------------------------------------------------
+                        !-------------------------------------------------------------
+                        ! choice of the satellite and computation ofthe zenithal angle
+                        !-------------------------------------------------------------
+                        IF(     SATGRP_TABLE(ISAT)%rtseries==3 .OR. SATGRP_TABLE(ISAT)%rtseries==4 &
+                          & .OR. SATGRP_TABLE(ISAT)%rtseries==15 ) THEN
 
-                        ZLAT=0._JPRB
-                        ZLAT=ASIN(PGEMU(JLON+IDONE))
-                        ZANGL(JLON)=6378.*SIN(ZDG2RAD*ZLAT)/(35800.+6378.*(1.-COS(ZDG2RAD*ZLAT)))
-                        ZANGL(JLON)=ZLAT + ATAN(ZANGL(JLON))/ZDG2RAD
-                        ZANGL(JLON)=ABS(ZANGL(JLON))
-                        ZANGL(JLON)=0._JPRB
+
+                           SELECT CASE(SATGRP_TABLE(JSERIES)%rtseries)
+                           CASE(3)
+                             SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+                             CASE(7)
+                               ZLONSAT=57.5
+                             CASE(8)
+                               ZLONSAT=3.4
+                             CASE(9)
+                               ZLONSAT=0.
+                             END SELECT
+                           CASE(4)
+                             SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+                             CASE(11)
+                               ZLONSAT=-135.
+                             CASE(12)
+                               ZLONSAT=-75.
+                             END SELECT
+                           CASE(15)
+                             SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+                             CASE(140)
+                               ZLONSAT=140.
+                             END SELECT
+                           END SELECT
+
+                           ZLAT=ASIN(PGEMU(JLON+IDONE))
+                           ZLON=PGELAM(JLON+IDONE)
+
+                           ZCOSGAMMA=COS(ZLAT)*COS(ZLON-ZLONSAT)
+                           ZGAMMA=ACOS(ZCOSGAMMA)
+                           ZANGLRAD=ZGAMMA+ATAN(RA*SIN(ZGAMMA)/(RA+ZHSAT-RA*ZCOSGAMMA))
+                           ZANGL(JLON)=ZANGLRAD/ZDG2RAD
+                           ! the maximum value for the zenital angle allowed for RTTOV is 75 degrees 
+                           IF( ZANGL(JLON) >= 74._JPRB) THEN
+                             ZMASK(JLON+IDONE)=0._JPRB
+                             ZANGL(JLON)=0._JPRB
+                           ENDIF
+                        ELSE
+                           ZANGL(JLON)=0._JPRB
+                        ENDIF
+
+                        ! calcul de l'angle zenithal solaire
+                        ZMU0=MAX( RSIDEC*PGEMU(JLON+IDONE)&
+                         &  -RCODEC*RCOVSR*SQRT(1.0_JPRB-PGEMU(JLON+IDONE)**2)*COS(ZLON)&
+                         &  +RCODEC*RSIVSR*SQRT(1.0_JPRB-PGEMU(JLON+IDONE)**2)*SIN(ZLON)&
+                         &  ,0.0_JPRB)
+                        ZANGSRAD=ACOS(ZMU0)
+                        ZANGS(JLON)=ZANGSRAD/ZDG2RAD
+
                         ZANGA(JLON)=0._JPRB
-                        ZANGS(JLON)=0._JPRB
                         ZANGSA(JLON)=0._JPRB
 
                         !-------------------------------------------------
@@ -499,11 +577,12 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 INSSV=6
 
                 DO JFIELD=1,ILONLOC
-                   INCH(JFIELD) = 2
+                   INCH(JFIELD) = ICHANMAX
                 ENDDO  
-                
-                CALL RTTOV_PARM(ILONLOC,INCH,ISAT,IFREQUENCIES,ICHANNELS,IBTOUT)
-                
+               
+                ! clone de l'appel dans radtr avec la modif pour les coeff rttov8  
+                CALL RTTOV_PARM_EC(ICHPF,ICHID,ISAT,ICHANNELS,IBTOUT)
+                IFREQUENCIES=ICHPF
                 
                 CALL RTTOVCLD(INCH,ILONLOC,NLSAT,KLEV,                           &   
 &                        ZPPRES,ZANGL,ZANGS,ISURF,ISAT,ICHPF,             &
@@ -511,8 +590,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
 &                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
 &                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS, &
 &                        IFREQUENCIES,ICHANNELS,IBTOUT)
-
-
+ 
                 ZEMIS=1.
                 DO JLON=1,ILONLOC
                         IF(IFAIL(JLON,1) /= 0) THEN
@@ -525,6 +603,7 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                                 print*,'MTS_PHYS: ZSAV(3,JLON)=',ZSAV(3,JLON)
                                 print*,'MTS_PHYS: ZSAV(4,JLON)=',ZSAV(4,JLON)
                                 print*,'MTS_PHYS: ZSAV(5,JLON)=',ZSAV(5,JLON)
+                                print*,'MTS_PHYS: ZTBCLD',ZTBCLD(JLON),'  ZTB',ZTB(JLON)
                                 CALL ABOR1('MTS_PHYS/ABOR1: le tableau IFAIL est non nul')
                         ENDIF
                 ENDDO
@@ -534,10 +613,10 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
 
                 ICHPF=0
                 DO JLON=1,ILONLOC
-                        DO  JCH=1,NMXTCH
+                        !  modif JS DO  JCH=1,NMXTCH
+                        DO  JCH=1,ICHANMAX
                                 ICHPF=ICHPF+1
-                                PTB(JLON+IDONE,JCH)=ZTB(ICHPF)
-                                PTBCLD(JLON+IDONE,JCH)=ZTBCLD(ICHPF)
+                                ZTBCLD_INT(JLON+IDONE,JCH)=ZTBCLD(ICHPF)*ZMASK(JLON+IDONE)
                         ENDDO
                 ENDDO
 
@@ -561,8 +640,112 @@ DO JSERIES=1,MNSERIES ! Loop over satellites.
                 
 
         ENDDO
+        
+        SELECT CASE(SATGRP_TABLE(JSERIES)%rtseries)
+          CASE(3)
+            SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+              CASE(7)
+                DO JCH=1,ICHANMAX
+                  SELECT CASE (NVALCHAN_MTS(JCH,JSERIES))
+                    CASE(1)
+                      PTBMSAT7(:,1)=ZTBCLD_INT(:,1)
+                    CASE(2)
+                      PTBMSAT7(:,2)=ZTBCLD_INT(:,2)
+                  END SELECT
+                ENDDO
+              CASE(8)
+                DO JCH=1,ICHANMAX
+                  SELECT CASE (NVALCHAN_MTS(JCH,JSERIES))
+                    CASE(1)
+                      PTBMSAT8(:,1)=ZTBCLD_INT(:,1)
+                    CASE(2)
+                      PTBMSAT8(:,2)=ZTBCLD_INT(:,2)
+                    CASE(3)
+                      PTBMSAT8(:,3)=ZTBCLD_INT(:,3)
+                    CASE(4)
+                      PTBMSAT8(:,4)=ZTBCLD_INT(:,4)
+                    CASE(5)
+                      PTBMSAT8(:,5)=ZTBCLD_INT(:,5)
+                    CASE(6)
+                      PTBMSAT8(:,6)=ZTBCLD_INT(:,6)
+                    CASE(7)
+                      PTBMSAT8(:,7)=ZTBCLD_INT(:,7)
+                    CASE(8)
+                      PTBMSAT8(:,8)=ZTBCLD_INT(:,8)
+                  END SELECT
+                ENDDO
+              CASE(9)
+                DO JCH=1,ICHANMAX
+                  SELECT CASE (NVALCHAN_MTS(JCH,JSERIES))
+                    CASE(1)
+                      PTBMSAT9(:,1)=ZTBCLD_INT(:,1)
+                    CASE(2)
+                      PTBMSAT9(:,2)=ZTBCLD_INT(:,2)
+                    CASE(3)
+                      PTBMSAT9(:,3)=ZTBCLD_INT(:,3)
+                    CASE(4)
+                      PTBMSAT9(:,4)=ZTBCLD_INT(:,4)
+                    CASE(5)
+                      PTBMSAT9(:,5)=ZTBCLD_INT(:,5)
+                    CASE(6)
+                      PTBMSAT9(:,6)=ZTBCLD_INT(:,6)
+                    CASE(7)
+                      PTBMSAT9(:,7)=ZTBCLD_INT(:,7)
+                    CASE(8)
+                      PTBMSAT9(:,8)=ZTBCLD_INT(:,8)
+                  END SELECT
+                ENDDO
+            END SELECT
+          CASE(4)
+            SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+              CASE(11)
+                DO JCH=1,ICHANMAX
+                  SELECT CASE (NVALCHAN_MTS(JCH,JSERIES))
+                    CASE(1)
+                      PTBGOES11(:,1)=ZTBCLD_INT(:,1)
+                    CASE(2)
+                      PTBGOES11(:,2)=ZTBCLD_INT(:,2)
+                    CASE(3)
+                      PTBGOES11(:,3)=ZTBCLD_INT(:,3)
+                    CASE(4)
+                      PTBGOES11(:,4)=ZTBCLD_INT(:,4)
+                  END SELECT
+                ENDDO
+              CASE(12)
+                DO JCH=1,ICHANMAX
+                  SELECT CASE (NVALCHAN_MTS(JCH,JSERIES))
+                    CASE(1)
+                      PTBGOES12(:,1)=ZTBCLD_INT(:,1)
+                    CASE(2)
+                      PTBGOES12(:,2)=ZTBCLD_INT(:,2)
+                    CASE(3)
+                      PTBGOES12(:,3)=ZTBCLD_INT(:,3)
+                    CASE(4)
+                      PTBGOES12(:,4)=ZTBCLD_INT(:,4)
+                  END SELECT
+                ENDDO
+            END SELECT
+          CASE(15)
+            SELECT CASE(SATGRP_TABLE(JSERIES)%rtid)
+              CASE(140)
+                DO JCH=1,ICHANMAX
+                  SELECT CASE (NVALCHAN_MTS(JCH,JSERIES))
+                    CASE(1)
+                      PTBMTSAT1(:,1)=ZTBCLD_INT(:,1)
+                    CASE(2)
+                      PTBMTSAT1(:,2)=ZTBCLD_INT(:,2)
+                    CASE(3)
+                      PTBMTSAT1(:,3)=ZTBCLD_INT(:,3)
+                    CASE(4)
+                      PTBMTSAT1(:,4)=ZTBCLD_INT(:,4)
+                  END SELECT
+                ENDDO
+            END SELECT
+        END SELECT
+
 ENDDO
 
 DEALLOCATE (ZAV)
 IF (LHOOK) CALL DR_HOOK('MTS_PHYS',1,ZHOOK_HANDLE)
 END SUBROUTINE MTS_PHYS
+

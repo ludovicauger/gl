@@ -10,7 +10,7 @@ INTERFACE
                            PBCOEF,PWSAT,PCONDSAT,PMPOTSAT,PWFC,                & 
                            PDZG,PPG,PLETR,PLEG,PLEGI,PF2WGHT,                  &
                            PWG,PWGI,PTG,PPS,PF2,                               &
-                           PWDRAIN,PDRAIN,PRUNOFF                              )
+                           PWDRAIN,PDRAIN,PRUNOFF,HKSAT, PWWILT                )
 !
 !*      0.1    declarations of arguments
 !
@@ -48,6 +48,13 @@ REAL, DIMENSION(:), INTENT(OUT)     :: PDRAIN, PRUNOFF
 !                                      PDRAIN   = drainage (flux out of model base) (kg m-2 s-1)
 !                                      PRUNOFF  = runoff (due to saturation (lateral) (kg m-2 s-1)
 !
+CHARACTER(LEN=*),     INTENT(IN)    :: HKSAT    ! soil hydraulic profil option
+!                                               ! 'DEF'  = ISBA homogenous soil
+!                                               ! 'SGH'  = ksat exponential decay
+!
+REAL, DIMENSION(:,:), INTENT(IN)    :: PWWILT
+!                                      PWWILT = wilting point volumetric water
+!                                             content (m3 m-3)
 !
 END SUBROUTINE HYDRO_SOILDIF
 !

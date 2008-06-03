@@ -143,11 +143,16 @@ SAVE
 !               0 => no subcontract
 !               1 => transform native arp/ald surface fields to surfex fields
 !                    and write out by surfex
+!     LPUTZS    : if true "atmospheric" orography is imposed to surfex
 !     NFPMASK   : number of masks for the interpolation of surface fields
 !                 0 => no mask
 !                 1 => land-sea mask
 !                 2 => land mask, sea mask
 !     LMOCONVAR  : if true mocon is computed from N-1 level parameters (for varpack use)
+!     RENTR      : entrainement coefficient, if 0, (default) no entrainement is performed,
+!                  allows to have an even more complicated choice of options for cape computation
+
+
 
 CHARACTER (LEN = JPOSDIR) ::  CFPDIR
 CHARACTER (LEN = 5) ::  CFPFMT
@@ -222,6 +227,7 @@ REAL(KIND=JPRB) :: RFPCORR
 REAL(KIND=JPRB) :: RFPCSAB
 REAL(KIND=JPRB) :: RFPCD2
 REAL(KIND=JPRB) :: RFPVCAP
+REAL(KIND=JPRB) :: RENTR
 LOGICAL :: LFPSPEC
 LOGICAL :: LFITP
 LOGICAL :: LFITT
@@ -237,6 +243,7 @@ LOGICAL :: LFPMOIS
 LOGICAL :: LFPLOSP
 LOGICAL :: LFPRH100
 LOGICAL :: LMOCONVAR
+LOGICAL :: LPUTZS
 INTEGER(KIND=JPIM) :: NFPLAKE
 INTEGER(KIND=JPIM) :: NFPXLEV
 INTEGER(KIND=JPIM) :: NFPDPHY

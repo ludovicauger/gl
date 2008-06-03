@@ -62,6 +62,8 @@
     REAL :: hum_levels(max_hum_levels), mod_hum(max_hum_levels)
   END TYPE BIAS
 
+  LOGICAL :: LAMSUB_FULL
+
   CONTAINS
 
     SUBROUTINE PRINT_BIAS(rads)
@@ -590,12 +592,18 @@
     ELSE
 !      GET_SCAN_RTOVS = (scan+2)/3-2
 !      IF(GET_SCAN_RTOVS .lt. 1 )GET_SCAN_RTOVS=1
-    ! ROGER FULL GRID AMSU-B, MHS
-      !GET_SCAN_RTOVS_bis = scan/3.
+     IF(.NOT.LAMSUB_FULL) THEN
+      GET_SCAN_RTOVS_bis = scan/3.
+     ELSE
       GET_SCAN_RTOVS_bis = scan
+     ENDIF
       GET_SCAN_RTOVS = NINT(GET_SCAN_RTOVS_bis)
       GET_SCAN_RTOVS = MAX(1,GET_SCAN_RTOVS)
+     IF(.NOT.LAMSUB_FULL) THEN
+      GET_SCAN_RTOVS = MIN(30,GET_SCAN_RTOVS)
+     ELSE
       GET_SCAN_RTOVS = MIN(90,GET_SCAN_RTOVS)
+     ENDIF
     ENDIF
    ENDIF
 

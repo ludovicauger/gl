@@ -29,6 +29,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_SURF_ATM_n, ONLY : CWATER
 
 USE MODI_WRITE_DIAG_WATFLUX_n
+USE MODI_WRITE_DIAG_FLAKE_n
 ! 
 IMPLICIT NONE
 !
@@ -45,6 +46,9 @@ CHARACTER(LEN=3),   INTENT(IN)  :: HWRITE   ! 'PGD' : only physiographic fields 
 !
 IF (CWATER=='WATFLX') THEN
   CALL WRITE_DIAG_WATFLUX_n(HPROGRAM,HWRITE)
+END IF
+IF (CWATER=='FLAKE ') THEN
+  CALL WRITE_DIAG_FLAKE_n(HPROGRAM,HWRITE)
 END IF
 !
 !-------------------------------------------------------------------------------------

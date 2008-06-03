@@ -404,8 +404,8 @@ DO JK = 1 , KLEV+1
         ZRR=1.0_JPRB/PAKI(JL,JAJ,KNU)
         ZRRJ=ZRJ(JL,JN,JK) / ZRJ(JL,JN2J,JK)
         ZRRK=ZRK(JL,JN,JK) / ZRK(JL,JN2J,JK)
-        ZW2(JL,1) = LOG( ZRRJ ) * ZRR
-        ZW2(JL,2) = LOG( ZRRK ) * ZRR
+        ZW2(JL,1) = LOG( MAX(1.0_JPRB,ZRRJ) ) * ZRR
+        ZW2(JL,2) = LOG( MAX(1.0_JPRB,ZRRK) ) * ZRR
       ENDDO
 
 !*         4.2.2  TRANSMISSION FUNCTION

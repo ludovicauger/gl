@@ -1,6 +1,6 @@
 MODULE PTRXFU
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE PARKIND1  ,ONLY : JPIM    
 
 IMPLICIT NONE
 
@@ -61,10 +61,7 @@ INTEGER(KIND=JPIM) :: MXMOCON ! Moinsture convergence
 INTEGER(KIND=JPIM) :: MXCLPH  ! Height (in meters) of the PBL out of the model
 INTEGER(KIND=JPIM) :: MXUGST  ! U-momentum of gusts out of the model
 INTEGER(KIND=JPIM) :: MXVGST  ! V-momentum of gusts out of the model
-INTEGER(KIND=JPIM) :: MXIRCD  ! IR cloudy radiance
-INTEGER(KIND=JPIM) :: MXIRCL  ! IR clear sky radiance
-INTEGER(KIND=JPIM) :: MXWVCD  ! WV cloudy radiance
-INTEGER(KIND=JPIM) :: MXWVCL  ! WV clear sky radiance
+INTEGER(KIND=JPIM) :: MXTHW    ! Theta'w' surface flux
 
 !     -----------------------------------------------------------------
 END MODULE PTRXFU

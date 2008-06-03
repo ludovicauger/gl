@@ -41,7 +41,14 @@ USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS, &
                             XZON10M, XMER10M, XQS,                &
                             XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU, &
                             XFMU, XFMV
-USE MODD_DIAG_MISC_TEB_n, ONLY : LSURF_MISC_BUDGET, XANTH
+!
+USE MODD_DIAG_MISC_TEB_n,   ONLY : LSURF_MISC_BUDGET,                       &
+                                   XQF_BLD, XQF_TOWN, XDQS_TOWN,            &
+                                   XFLX_BLD,XTI_BLD_EQ,XQF_BLDWFR,          &
+                                   XTI_BLDWFR,                              &
+                                   XRN_ROAD, XH_ROAD, XLE_ROAD, XGFLUX_ROAD,&
+                                   XRN_WALL, XH_WALL, XGFLUX_WALL,          &
+                                   XRN_ROOF, XH_ROOF, XLE_ROOF, XGFLUX_ROOF
 !
 IMPLICIT NONE
 !
@@ -107,7 +114,43 @@ END IF
 !* miscellaneous fields
 !
 IF (LSURF_MISC_BUDGET) THEN
-  ALLOCATE(XANTH  (KLU))
+  ALLOCATE(XQF_BLD    (KLU))
+  ALLOCATE(XQF_BLDWFR (KLU))
+  ALLOCATE(XFLX_BLD   (KLU))
+  ALLOCATE(XTI_BLD_EQ (KLU))
+  ALLOCATE(XTI_BLDWFR (KLU))
+  ALLOCATE(XQF_TOWN   (KLU))
+  ALLOCATE(XDQS_TOWN  (KLU))
+  ALLOCATE(XRN_ROAD     (KLU))
+  ALLOCATE(XH_ROAD      (KLU))
+  ALLOCATE(XLE_ROAD     (KLU))
+  ALLOCATE(XGFLUX_ROAD  (KLU))
+  ALLOCATE(XRN_WALL     (KLU))
+  ALLOCATE(XH_WALL      (KLU))
+  ALLOCATE(XGFLUX_WALL  (KLU))
+  ALLOCATE(XRN_ROOF     (KLU))
+  ALLOCATE(XH_ROOF      (KLU))
+  ALLOCATE(XLE_ROOF     (KLU))
+  ALLOCATE(XGFLUX_ROOF  (KLU))
+  !
+  XQF_BLD     = XUNDEF
+  XQF_BLDWFR  = XUNDEF
+  XFLX_BLD    = XUNDEF
+  XTI_BLD_EQ  = XUNDEF
+  XTI_BLDWFR  = XUNDEF
+  XQF_TOWN    = XUNDEF
+  XDQS_TOWN   = XUNDEF
+  XRN_ROAD      = XUNDEF
+  XH_ROAD       = XUNDEF
+  XLE_ROAD      = XUNDEF
+  XGFLUX_ROAD   = XUNDEF
+  XRN_WALL      = XUNDEF
+  XH_WALL       = XUNDEF
+  XGFLUX_WALL   = XUNDEF
+  XRN_ROOF      = XUNDEF
+  XH_ROOF       = XUNDEF
+  XLE_ROOF      = XUNDEF
+  XGFLUX_ROOF   = XUNDEF  
 ENDIF
 !
 !* transfer coefficients

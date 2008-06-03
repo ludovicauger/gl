@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE DEFAULT_SEAFLUX(PTSTEP,POUT_TSTEP,HSEA_ALB,HSEA_FLUX, &
-                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES)
+                                 OPWG, OPRECIP, OPWEBB, KGRVWAVES      )
 !     ########################################################################
 !
 !!****  *DEFAULT_SEAFLUX* - routine to set default values for the configuration for SEAFLUX scheme
@@ -61,7 +61,7 @@ INTEGER,           INTENT(OUT) :: KGRVWAVES  ! Wave gravity in roughness length
 PTSTEP     = XUNDEF
 POUT_TSTEP = XUNDEF
 !
-HSEA_FLUX = "DIRECT"
+HSEA_FLUX = "ECUME "
 HSEA_ALB  = "TA96"
 !
 OPWG    = .FALSE.

@@ -17,7 +17,7 @@ INTERFACE
                        PDWGI1, PDWGI2, PLEGI, PD_G1, PCT,                 &
                        PTG,                                               &
                        PWG1, PWG2, PWG3, PWGI1, PWGI2,                    &
-                       PDRAIN                                             )
+                       PDRAIN, HKSAT, PWWILT                              )
 !
 !
 !*      0.1    declarations of arguments
@@ -41,7 +41,8 @@ REAL, DIMENSION(:), INTENT(IN)    :: PLETR, PLEG, PPG, PEVAPCOR
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PWDRAIN  ! minimum Wg for drainage (m3 m-3)
 !
-REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PC3, PWGEQ, PCT
+REAL, DIMENSION(:), INTENT(IN)    :: PC1, PC2, PWGEQ, PCT
+REAL, DIMENSION(:,:), INTENT(IN)  :: PC3
 !                                      soil coefficients
 !                                      C1, C2 = coefficients for the moisture calculations (-)
 !                                      C3     = coefficient for drainage calculation (m)
@@ -80,6 +81,13 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PDRAIN
 !                                      PWGI2  = bulk deep-soil ice at 't+dt' (m3 m-3)
 !                                      PDRAIN = drainage (kg m-2 s-1)
 !
+CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+!                                               ! 'DEF'  = ISBA homogenous soil
+!                                               ! 'SGH'  = ksat exponential decay
+!
+REAL, DIMENSION(:), INTENT(IN)    :: PWWILT
+!                                    PWWILT = wilting point volumetric water
+!                                             content (m3 m-3)
 !
 !
 END SUBROUTINE HYDRO_SOIL

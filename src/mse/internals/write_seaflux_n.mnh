@@ -28,15 +28,19 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003
+!!      Modified    06/2007, P.LeMoigne: do not write pgd fields in
+!!                                       historical files
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_CANOPY, LNOWRITE_COVERS
 USE MODI_INIT_IO_SURF_n
 USE MODI_WRITESURF_SEAFLUX_CONF_n
 USE MODI_WRITESURF_SEAFLUX_n
 USE MODI_WRITESURF_PGD_SEAFLUX_n
+USE MODI_WRITESURF_SEAFLUX_SBL_n
 USE MODI_END_IO_SURF_n
 !
 IMPLICIT NONE
@@ -61,10 +65,16 @@ CALL INIT_IO_SURF_n(HPROGRAM,'SEA   ','SEAFLX','WRITE')
 !*       1.     Selection of surface scheme
 !               ---------------------------
 !
-IF (HWRITE/='PGD') CALL WRITESURF_SEAFLUX_CONF_n(HPROGRAM)
-IF (HWRITE/='PGD') CALL WRITESURF_SEAFLUX_n(HPROGRAM)
+IF (HWRITE/='PGD') THEN
+   !
+   CALL WRITESURF_SEAFLUX_CONF_n(HPROGRAM)
+   CALL WRITESURF_SEAFLUX_n(HPROGRAM)
+   !
+   IF (.NOT.LNOWRITE_CANOPY) CALL WRITESURF_SEAFLUX_SBL_n(HPROGRAM)
+   !
+ENDIF
 !
-CALL WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
+IF (.NOT.LNOWRITE_COVERS) CALL WRITESURF_PGD_SEAFLUX_n(HPROGRAM,HWRITE)
 !
 !-------------------------------------------------------------------------------
 !

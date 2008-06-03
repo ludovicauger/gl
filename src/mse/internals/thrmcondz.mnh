@@ -1,5 +1,5 @@
 !     ######spl
-    SUBROUTINE THRMCONDZ(PSANDZ,PWSATZ,PHCAPSOIL,PCONDDRY,PCONDSLD)
+    SUBROUTINE THRMCONDZ(PSANDZ,PWSATZ,PCONDDRY,PCONDSLD)
 !   ###############################################################
 !!****  *THRMCONDZ*  
 !!
@@ -58,7 +58,6 @@ IMPLICIT NONE
 REAL,   DIMENSION(:,:), INTENT(IN) :: PSANDZ     ! soil sand fraction (-)
 REAL,   DIMENSION(:,:), INTENT(IN) :: PWSATZ     ! soil porosity (m3 m-3)
 !
-REAL,   DIMENSION(:,:), INTENT(OUT):: PHCAPSOIL ! soil heat capacity (J K-1 m-3) 
 REAL,   DIMENSION(:,:), INTENT(OUT):: PCONDDRY  ! soil dry thermal conductivity
 !                                                 (W m-1 K-1)
 REAL,   DIMENSION(:,:), INTENT(OUT):: PCONDSLD  ! soil solids thermal
@@ -72,7 +71,6 @@ REAL,    DIMENSION(SIZE(PSANDZ,1),SIZE(PSANDZ,2)) :: ZQUARTZ, ZGAMMAD
 !
 ZQUARTZ(:,:)   = XUNDEF
 ZGAMMAD(:,:)   = XUNDEF
-PHCAPSOIL(:,:) = XUNDEF
 PCONDSLD(:,:)  = XUNDEF
 PCONDDRY(:,:)  = XUNDEF
 !
@@ -88,7 +86,6 @@ WHERE(PSANDZ(:,:)/=XUNDEF)
 ! from Peters-Lidard et al. 1998:
 !
    ZGAMMAD(:,:)   = (1.0-PWSATZ(:,:))*XDRYWGHT
-   PHCAPSOIL(:,:) = XSPHSOIL*ZGAMMAD(:,:)
 !
 END WHERE
 !

@@ -60,9 +60,13 @@ CHARACTER(LEN=1),       INTENT(IN) :: HDIR     ! type of field :
 !*      0.2   Declarations of local variables
 !
 INTEGER, DIMENSION(:), ALLOCATABLE :: IWORK  ! work array read in the file
+LOGICAL          :: GKNOWN
 !---------------------------------------------------------------------
 !
 KRESP = 0
+!
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
 !
 IF (HREC=="-") THEN
   WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC

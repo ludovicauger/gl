@@ -37,6 +37,7 @@ SUBROUTINE GSTATS_OUTPUT_IFS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Drusch      18-Jan-2007 introduce nconf 302
+!        R. El Khatib  26-Feb-2008 Bugfix
 !     ------------------------------------------------------------------
 USE PARKIND1  ,ONLY : JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -56,7 +57,6 @@ IF (LHOOK) CALL DR_HOOK('GSTATS_OUTPUT_IFS',0,ZHOOK_HANDLE)
 
 IF (LSTATS) THEN
   CALL GSTATS_PRINT(NULOUT,ZAVEAVE,100)
-
   ZMEAN = ZAVEAVE(1)/(1000._JPRB*NPROC)
   IF( (NCONF == 1.OR.NCONF == 302) .AND. ZMEAN > 0.0_JPRB )THEN
     ZFDPD=REAL(NSTOP)*TSTEP/ZMEAN

@@ -61,10 +61,15 @@ CHARACTER(LEN=1),    INTENT(IN) :: HDIR     ! type of field :
 !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK   ! work array read in the file
 
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
 !
+CALL IO_BUFF_n(HREC,'W',GKNOWN)
+IF (GKNOWN) RETURN
+!
+
 ALLOCATE(ZWORK(NFULL))
 CALL UNPACK_SAME_RANK(NMASK,PFIELD,ZWORK(:))
 

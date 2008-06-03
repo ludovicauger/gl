@@ -70,6 +70,10 @@ IF (HPROGRAM=='AROME ' ) THEN
   CALL AROINIT_IO_SURF_n(HPROGRAM,HMASK,HACTION)
 ENDIF
 !
+IF (HPROGRAM=='FA    ' ) THEN
+  CALL INIT_IO_SURF_FA_n(HMASK,HACTION)
+ENDIF
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE INIT_IO_SURF_n

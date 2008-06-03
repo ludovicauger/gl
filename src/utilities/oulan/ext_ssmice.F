@@ -1,6 +1,11 @@
       SUBROUTINE EXT_SSMICE(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                      PLATN,PLATS,PLONO,PLONE,KNBSAT,KPLEIN)
 !-----------------------------------------------------------------------
+!  auteur de revision : F. Guillaume
+!  date de revision   : 17/03/2008
+!  objet              : formats explicites d'ecriture dans OBSOUL
+!                       pour mise en conofmite SOPRANO.
+!=======================================================================
 
       IMPLICIT LOGICAL(L)
 
@@ -36,7 +41,23 @@
       INTEGER   INCQ(0:3),INBSATOUT(10)
       REAL      ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      character entete * 84, wagon_prov * 34
+      character wagon  * 34, fmt_final * 117
+! ----------------------------------------------------------------------
+
 #include "oulan_yombitu.h"
+
+
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      entete="(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+      entete = trim(adjustl(entete)) // ",ES12.5,1X,I5,1X,I7,1X,I7,1X,"
+      wagon_prov = "(I5,'(1X,I3,1X,3(ES12.5,1X),I11)')"                       
+! ----------------------------------------------------------------------
 
       CL_NULL  = 'NULL'//CHAR(0)
 
@@ -239,9 +260,13 @@
 
 !  copie de l'observation sur le fichier d'obs.
 
-        WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
-     &                   IDAT,IETM,ZALT,INLV,IRFL,ISTD,
-     &                   IVNM(1),ZPOB(1),ZPRL(1),ZVAR(1),IFLG(1)
+        write(wagon,fmt=wagon_prov) INLV
+	fmt_final = trim(adjustl(entete))//trim(adjustl(wagon))//")"
+
+        WRITE (NULOBI,fmt_final) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
+     &                           IDAT,IETM,ZALT,INLV,IRFL,ISTD,
+     &                           IVNM,ZPOB,ZPRL,ZVAR,IFLG
+     
         KNBMECR = KNBMECR + 1
         KNBWAG  = KNBWAG + 1
         IF ( L_GEOPOINTS ) 

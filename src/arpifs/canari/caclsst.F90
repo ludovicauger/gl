@@ -143,12 +143,12 @@ ELSE
       WRITE(NULOUT,*)'   controle fichier fourni '
       CALL FAITOU(IREP,NULCL1,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
        & INDEX,IHIS,'CADRE SEAICE')  
+      IINF=-1
       IF (.NOT.LELAM) THEN
         CALL CHIEN('CADRE SEAICE    ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG, &
          & NDLON,NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD, &
-         & -1,NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
+         & IINF,NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
       ELSE
-        IINF=0
         CALL CCHIEN('CADRE SEAICE',NULCL1,IINF)
         LLEX=.FALSE.
       ENDIF
@@ -159,7 +159,7 @@ ELSE
       IA1=NCCAA(NINDAT)
       IM1=NMM(NINDAT)
       IJ1=NDD(NINDAT)
-      CALL UPDCAL(IA1,IM1,IJ1,-NSEAICE,IJ2,IM2,IA2,ILMO,99)
+      CALL UPDCAL(IJ1,IM1,IA1,-NSEAICE,IJ2,IM2,IA2,ILMO,99)
       ILDAT=IA2*10000+IM2*100+IJ2
       WRITE(NULOUT,'(''    date ANALYSE : '',I8,/,''    date fichier glace : '', &
        & I8,/,'' date donnees glace : '',I8)') NINDAT,IADAT,IFDAT  
@@ -168,6 +168,9 @@ ELSE
          & ''MAUVAISE DATE fichier'',/,''    --> banquise non '',&
          & ''actualisee !'')') NSEAICE  
         NSEAICE=0
+        OPEN(UNIT=63,FORM='FORMATTED')
+        WRITE(63,'('' PB DATE FICHIER GLACE '')')
+        CLOSE(63)
       ELSE
         WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSEAICE
       ENDIF
@@ -219,12 +222,12 @@ ELSE
       WRITE(NULOUT,*)'   controle fichier fourni '
       CALL FAITOU(IREP,NULCL2,.TRUE.,CLNOMF,'UNKNOWN',.TRUE.,.FALSE.,0, &
        & INDEX,IHIS,'CADRE SST')  
+      IINF=-1
       IF (.NOT.LELAM) THEN
         CALL CHIEN('CADRE SST       ',NSTTYP,RMUCEN,RLOCEN,RSTRET,NSMAX,NDGLG,NDLON, &
-         & NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD,-1, &
+         & NLOENG,NMENG,ZGAUSS,NHTYP,NFLEVG,VP00,VALH,VBH,NQUAD,IINF, &
          & NDGSAG,NDGENG,1.0E-7_JPRB,LLEX,NULOUT)  
       ELSE
-        IINF=0
         CALL CCHIEN('CADRE SST',NULCL2,IINF)
         LLEX=.FALSE.
       ENDIF
@@ -233,7 +236,7 @@ ELSE
       IA1=NCCAA(NINDAT)
       IM1=NMM(NINDAT)
       IJ1=NDD(NINDAT)
-      CALL UPDCAL(IA1,IM1,IJ1,-NSSTLIS,IJ2,IM2,IA2,ILMO,99)
+      CALL UPDCAL(IJ1,IM1,IA1,-NSSTLIS,IJ2,IM2,IA2,ILMO,99)
       ILDAT=IA2*10000+IM2*100+IJ2
       WRITE(NULOUT,'(''    date ANALYSE : '',I8,''    date SST NESDIS : '', &
        & I8)') NINDAT,IFDAT  
@@ -242,6 +245,9 @@ ELSE
          & ''MAUVAISE DATE fichier'',/,''    --> application '', &
          & ''rappel climatologique classique !'')') NSSTLIS  
         NSSTLIS=0
+        OPEN(UNIT=64,FORM='FORMATTED')
+        WRITE(64,'('' PB DATE FICHIER SST NESDIS '')')
+        CLOSE(64)
       ELSE
         WRITE(NULOUT,'(''  retard autorise : '',I2,'' jours donc OK '')') NSSTLIS
       ENDIF

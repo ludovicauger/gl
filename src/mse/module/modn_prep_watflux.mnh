@@ -38,8 +38,10 @@ INTEGER           :: NYEAR        ! YEAR for surface
 INTEGER           :: NMONTH       ! MONTH for surface
 INTEGER           :: NDAY         ! DAY for surface
 REAL              :: XTIME        ! TIME for surface
+LOGICAL           :: LWAT_SBL     ! flag to use air layers inside the Surface Boundary Layer
+
 !
 NAMELIST/NAM_PREP_WATFLUX/CFILE_WATFLX, CTYPE, XTS_WATER_UNIF,   &
-                          NYEAR, NMONTH, NDAY, XTIME
+                          NYEAR, NMONTH, NDAY, XTIME, LWAT_SBL
 !
 END MODULE MODN_PREP_WATFLUX

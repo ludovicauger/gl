@@ -1,6 +1,6 @@
 !     ######spl
     SUBROUTINE COARE30_SEAFLUX(PZ0SEA,PTA,PEXNA,PRHOA,PSST,PEXNS,PQA,      &
-         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH,  &
+         & PVMOD,PZREF,PUREF,PPS,PQSAT,PSFTH,PSFTQ,PUSTAR,PCD,PCDN,PCH, &
          & PCE,PRI,PRESA,PRAIN,PZ0HSEA)
 !     #######################################################################
 !
@@ -52,7 +52,7 @@ IMPLICIT NONE
 !
 !
 REAL, DIMENSION(:), INTENT(INOUT)    :: PTA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(INOUT)    :: PQA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(INOUT)    :: PQA   ! air humidity at atm. level (kg/kg)
 REAL, DIMENSION(:), INTENT(INOUT)    :: PEXNA ! Exner function at atm. level
 REAL, DIMENSION(:), INTENT(INOUT)    :: PRHOA ! air density at atm. level
 REAL, DIMENSION(:), INTENT(INOUT)    :: PVMOD ! module of wind at atm. wind level (m/s)
@@ -86,7 +86,7 @@ REAL, DIMENSION(:), INTENT(OUT)      :: PZ0HSEA ! heat roughness length
 !
 
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_TA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), ALLOCATABLE      :: ZW_QA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), ALLOCATABLE      :: ZW_QA   ! air humidity at atm. level (kg/kg)
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_EXNA ! Exner function at atm. level
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_RHOA ! air density at atm. level
 REAL, DIMENSION(:), ALLOCATABLE      :: ZW_VMOD ! module of wind at atm. wind level (m/s)

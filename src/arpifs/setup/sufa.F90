@@ -9,7 +9,7 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMFA    , ONLY : NVGRIB,   NBITPG   ,NBITCS   ,NSTRON   ,NPULAP   , &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
- & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFATKE   , &
+ & YFAO3    ,YFACLF   ,YFAS     ,YFAR     ,YFAG     ,YFAH     ,YFATKE   , &
  & YFACPF   ,YFASPF   ,YFAFSP1  ,YFAFSP2  ,YFAFSP3  ,YFAFSP4  , &
  & YFAFSP5  ,YFASRC   ,YFASDSAT ,YFACVV   ,YFACVGQ  ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH
@@ -18,7 +18,6 @@ USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMOP    , ONLY : CFNPL
 USE TYPE_FADS, ONLY : YSUFAD
 
-#ifdef DOC
 
 !**** *SUFA*  - Initialize characteristics for GRIB packing
 !               in FA files (to do before FA files opening)
@@ -78,7 +77,6 @@ USE TYPE_FADS, ONLY : YSUFAD
 !      M. Bellus 29-Sep-2006 add prognostic convection
 !           and MAC scheme (coded by L. Gerard 09-Mar-2005)
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -149,6 +147,7 @@ CASE (.TRUE.)
   YFAS    =YSUFAD('SNOW            ',-1)
   YFAR    =YSUFAD('RAIN            ',-1)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
+  YFAH    =YSUFAD('HAIL            ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
   YFACVGQ =YSUFAD('CVGQ            ',-1)
@@ -172,6 +171,7 @@ CASE DEFAULT
   YFAS    =YSUFAD('SNOW            ',-1)
   YFAR    =YSUFAD('RAIN            ',-1)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
+  YFAH    =YSUFAD('HAIL            ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
   YFACVGQ =YSUFAD('CVGQ            ',-1)
@@ -192,6 +192,7 @@ IF (LAROME) THEN
   YFAS    =YSUFAD('SNOW            ',-1)
   YFAR    =YSUFAD('RAIN            ',-1)
   YFAG    =YSUFAD('GRAUPEL         ',-1)
+  YFAH    =YSUFAD('HAIL            ',-1)
   YFATKE  =YSUFAD('TKE             ',-1)
   YFACLF  =YSUFAD('CLOUD_FRACTI    ',-1)
   YFASRC  =YSUFAD('SRC             ',-1)
@@ -253,7 +254,7 @@ WRITE(UNIT=NULOUT,FMT=&
 WRITE(UNIT=NULOUT,FMT='(3(''( '',A16,1X,I3,'') ''))') &
  & YFAOROG  ,YFASP    ,YFAPSI   ,YFAKHI   ,YFAUGEO  ,YFAVGEO  , &
  & YFAT     ,YFAPD    ,YFAVD    ,YFAQ     ,YFAL     ,YFAI     , &
- & YFAR     ,YFAS     ,YFAG     ,YFATKE   ,YFASRC   , & 
+ & YFAR     ,YFAS     ,YFAG     ,YFAH     ,YFATKE   ,YFASRC   , & 
  & YFAO3    ,YFACLF   ,YFACPF   ,YFASPF   ,YFACVGQ  , &
  & YFASDSAT ,YFACVV   ,YFAQVA   , &
  & YFAUOM   ,YFAUAL   ,YFADOM   ,YFADAL   ,YFAUEN   ,YFAUNEBH

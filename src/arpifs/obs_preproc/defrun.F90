@@ -57,6 +57,8 @@ SUBROUTINE DEFRUN
 !     06-03-24 David Tan: Introduce Aeolus (Doppler Wind Lidar)
 !     07-02-23 Vincent Guidard: Add IASI (after Andrew Collard)
 !     07-10-04 Samuel Westrelin - activate variational QC for PAOB wind
+!     07-11-15 Hans Hersbach: NSCAWSOLMAX - max number of scatt ambiguities
+!                             LQSCATAZI   - T perform QC on azimuth diversity for QuikSCAT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -74,7 +76,7 @@ USE YOMANCS  , ONLY : RMDI     ,RSQRT2PI ,RDEGREES
 USE YOMOBS
 USE YOMCOSJO , ONLY : NOTVAR   ,NITERQC  ,&
  & NGCVVAR  ,RBGQC_RAD1C,RAQC_RAD1C,RLQC_RAD1C      ,&
- & ROERR_RAD1C, &
+ & ROERR_RAD1C,ROERR_QSCAT, &
  & RAQC     ,RLQC     ,&
  & RTCEFT   ,RTCPART  ,LVARQCG  ,LQVARQC  ,LVARQC   ,&
  & LQSCATT  ,LTC      ,NTCOBS   ,NTCOBS_L ,NTCLOC   ,&
@@ -87,7 +89,6 @@ USE YOMCOSJO , ONLY : NOTVAR   ,NITERQC  ,&
  & NVAR_FF  ,NVAR_RAD ,NVAR_APD ,NVAR_RO  ,NVAR_AOD, NVAR_LRA ,&
  & NVAR_GHG,NVAR_GRG, NVAR_RFL , NVAR_DOW, &
  & NVAR_COD, NVAR_RAO, NVAR_RFA, NVAR_ODA ,WSCAT5_FAC
-
 USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,RMIND_TOV,RFIND_TOV,&
  & RMIND_SSMI,RFIND_SSMI_PWC,RFIND_SSMI_WSP,&
  & RMIND_SATOB,RFIND_SATOB,RFIND_AIREP,RMIND_SATAM,&
@@ -95,7 +96,7 @@ USE YOMSCC   , ONLY : LSCDPR   ,LSCRE4D  ,RMIND_TOV,RFIND_TOV,&
  & RMIND_SCATT_ERS, RFIND_SCATT_ERS,NTHINSCA,&
  & RMIND_GPSRO,RFIND_GPSRO,&
  & RMIND_RADAR, RFIND_RADAR,&
- & FL_MAXSPEED,LTARGDROP, NICESEAMASK, NSCAT5_RQC, &
+ & FL_MAXSPEED,LTARGDROP, NICESEAMASK, NSCAT5_RQC, NSCAWSOLMAX,LQSCATAZI,&
  & LPERTURB, NAENSEMBLE, NAEMEMBER, SELAIREPPRE, &
  & RAIREPTHIN, RAIREPPCENTTHIN, RAIREPTOPPRES
 USE YOMVAR   , ONLY : LAVCGL , LCO2,  LTSCV
@@ -119,6 +120,7 @@ USE YOMSTA   , ONLY : STPRE
 USE MPL_MODULE
 USE YOMTS    , ONLY : TSCVER
 USE GOMS     , ONLY : NUSE_ECCI
+USE PARERSCA , ONLY : JPQCELL
 USE YOMPHY   , ONLY : LBLVAR
 USE YOMEMIS  , ONLY : DATA_EMIS_AN1, DATA_EMIS_AN2, ATLAS_SSMIS, &
  & LATLAS_AMSU,  LDYN_AMSU,  LSKIN_AMSU,                         &
@@ -207,6 +209,7 @@ ELSE
   LSLREJ=.TRUE.
 ENDIF
 LSLRW10=.TRUE.
+LSOE=.FALSE.
 LSLRT2=.FALSE.
 LSLRRH2=.FALSE.
 
@@ -424,6 +427,9 @@ RBGQC (NVAR_DZ,NSATEM,1:3) = (/2.25_JPRB,5.06_JPRB,7.56_JPRB/)
 LVARQC(NVAR_FF,NSATEM)=.TRUE.
 RAQC  (NVAR_FF,NSATEM)=0.35_JPRB
 RLQC  (NVAR_FF,NSATEM)=2.28_JPRB
+
+!* AMSUB in full resolution
+LAMSUB_FULL=.FALSE.
 
 !* Radiances
 IF (.NOT.LCANARI) THEN
@@ -920,6 +926,8 @@ LSCDPR = .FALSE.        ! SCREENING DIAGNOSTIC PRINTOUT
 LSCRE4D = .TRUE.        ! SCREENING IN 4D-MODE
 LTARGDROP = .FALSE.     ! RELAX FG-CHECK FOR TARGETED DROPSONDES
 NICESEAMASK = 0         ! default value : no ice-sea mask used
+NSCAWSOLMAX = 2         ! default value, from double-well cost function legacy
+LQSCATAZI = .TRUE.      ! perform QC on azimuth diversity for QuikSCAT
 LPERTURB = .FALSE.      ! RANDOM PERTURBATION OF OBSERVATIONS
 NAENSEMBLE = 0
 NAEMEMBER = 0
@@ -997,6 +1005,27 @@ IF ( .NOT.LECMWF ) THEN
 !*
 ENDIF
 
+!*          1.11.6 Preset QuikSCAT obs error, 
+!                  Will be reset later to 2.0_JPRB in case LQSCATAZI=.T.
+
+IF(JPQCELL /= 38 ) THEN
+  WRITE(NULOUT,'(A,I10,A)') "DEFRUN ERROR: ",JPQCELL," JPQCELL SHOULD BE 38"
+  CALL ABOR1('SUBROUTINE DEFRUN')
+ENDIF
+
+ROERR_QSCAT(1:38) = 1.5_JPRB*                             &
+!*         1          2          3          4          5
+&(/1.57_JPRB, 1.09_JPRB, 1.01_JPRB, 0.99_JPRB, 0.93_JPRB, &
+&  0.92_JPRB, 0.91_JPRB, 0.92_JPRB, 0.92_JPRB, 0.93_JPRB, &
+&  0.95_JPRB, 0.96_JPRB, 0.97_JPRB, 0.99_JPRB, 1.01_JPRB, &
+&  1.06_JPRB, 1.11_JPRB, 1.17_JPRB, 1.21_JPRB, 1.21_JPRB, &
+&  1.17_JPRB, 1.11_JPRB, 1.06_JPRB, 1.01_JPRB, 0.99_JPRB, &
+&  0.97_JPRB, 0.96_JPRB, 0.95_JPRB, 0.93_JPRB, 0.92_JPRB, &
+&  0.92_JPRB, 0.91_JPRB, 0.92_JPRB, 0.93_JPRB, 0.99_JPRB, &
+&  1.01_JPRB, 1.09_JPRB, 1.57_JPRB                       /)
+
+
+
 !*          1.11.6 METEO-FRANCE SCREENING ADITIONALS SWITCHES
 
 LMFSCREEN = .FALSE.
@@ -1005,8 +1034,9 @@ NSCAT5_RQC=1          ! qscat rain-qc based on rain contamination
 !NSCAT5_RQC=2          ! qscat rain-qc based on dist2cone (see scaqc routine)
 IF ( LECMWF ) THEN
   LMFSCRE = .FALSE.
-!  NICESEAMASK = 3    ! sea-ice mask based on sea-ice fraction AND fg-sst ; used in cy32r2
-   NICESEAMASK = 0    ! no check; to be handled by blacklist from cy32r3 onwards
+! NICESEAMASK = 3    ! sea-ice mask based on sea-ice fraction AND fg-sst ; used in cy32r2
+  NICESEAMASK = 0    ! no check; to be handled by blacklist from cy32r3 onwards
+! NSCAWSOLMAX = 4    ! should become default in cy33r+; for now specify in namelist
 ELSE
   LMFSCRE = LSCREEN
   NICESEAMASK = 1    ! ice-sea mask based on fg-sst
@@ -1545,6 +1575,15 @@ IF (LPERTURB) THEN
   ROERR_RAD1C(MSENSOR_MHS,1:5) = 2.0_JPRB
 ENDIF
 
+!*          2.5   Reset obs errors for QuikSCAT
+
+IF (LQSCATAZI) ROERR_QSCAT(:)=2.0_JPRB
+IF (LSCREEN) THEN
+    WRITE(NULOUT,'(''   LQSCATAZI= '',L8         )')LQSCATAZI
+    WRITE(NULOUT,'('' ROERR_QSCAT='' ,38(1X,F8.3))')ROERR_QSCAT(1:38)
+ENDIF
+
+
 !     ------------------------------------------------------------------
 !*       3.       CHECK VALUES FOR CONSISTENCY
 !                 ----------------------------
@@ -1572,11 +1611,18 @@ ENDIF
 IF ((NICESEAMASK==2 .OR. NICESEAMASK==3) .AND. NUSE_ECCI/=1) &
  & CALL ABOR1('DEFRUN:NICESEAMASK=2/3 needs NUSE_ECCI=1')
 
-!*        3.6 CHECK LQSCATT
+!*        3.5 CHECK LQSCATT
 
 IF (LQSCATT .AND. NCONF/100  /= 1) THEN
   WRITE(NULOUT,'(''0LQSCATT=.T. REQUIRES NCONF/100=1'')')
   CALL ABOR1('DEFRUN:LQSCATT=.T. REQUIRES NCONF/100=1')
+ENDIF
+
+!*        3.6 CHECK NSCAWSOLMAX
+
+IF (NSCAWSOLMAX < 2) THEN
+  WRITE(NULOUT,'(''0NSCAWSOLMAX SHOULD AT LEAST BE 2'')')
+  CALL ABOR1('DEFRUN:NSCAWSOLMAX SHOULD AT LEAST BE 2')
 ENDIF
 
 !*        3.7 CHECK VAR-QC PARAMETERS
@@ -1718,8 +1764,8 @@ ENDIF
 
 WRITE(NULOUT,'(1X,/,'' NAMELIST NAMMKODB '')')
 WRITE(NULOUT,'('' LBIASCV='',L1,'' LTBIASBUFR='',L1)') LBIASCV,LTBIASBUFR
-WRITE(NULOUT,'('' LTBIASC='',L1'' LHBIASC='',L1)') LTBIASC,LHBIASC
-WRITE(NULOUT,'('' LBIASCVO='',L1'' LSTOBIAS='',L1)') LBIASCVO,LSTOBIAS
+WRITE(NULOUT,'('' LTBIASC='',L1,'' LHBIASC='',L1)') LTBIASC,LHBIASC
+WRITE(NULOUT,'('' LBIASCVO='',L1,'' LSTOBIAS='',L1)') LBIASCVO,LSTOBIAS
 WRITE(NULOUT,'('' L_NEW_T_BIAS='',L1)') L_NEW_T_BIAS
 WRITE(NULOUT,'('' L_NEW_T_BIAS_SOLAR_vs_all_mean='',L1)') L_NEW_T_BIAS_SOLAR_vs_all_mean
 WRITE(NULOUT,'('' L_NEW_T_BIAS_SOLAR_vs_day_mean='',L1)') L_NEW_T_BIAS_SOLAR_vs_day_mean
@@ -1754,8 +1800,10 @@ WRITE(NULOUT,'('' LRSTBIAS_ODB = '',L2)') LRSTBIAS_ODB
 WRITE(NULOUT,&
  & '('' LHDREJ ='',L2,'' LHDRW10 ='',L2,'' LHDRT2 ='',L2 &
  & ,'' LHDRRH2 ='',L2,'' LSLREJ ='',L2 &
- & ,'' LSLRW10 ='',L2,'' LSLRT2 ='',L2,'' LSLRRH2 ='',L2 )')&
- & LHDREJ,LHDRW10,LHDRT2,LHDRRH2,LSLREJ,LSLRW10,LSLRT2,LSLRRH2
+ & ,'' LSLRW10 ='',L2,'' LSLRT2 ='',L2,'' LSLRRH2 ='',L2 &
+ & ,'' LSOE ='',L2)')&
+ & LHDREJ,LHDRW10,LHDRT2,LHDRRH2,LSLREJ,LSLRW10,LSLRT2,LSLRRH2,LSOE
+WRITE(NULOUT,'('' LAMSUB_FULL = '',L2)') LAMSUB_FULL
 
 ! I gave up on this, something wrong with the format statement generated makes it
 ! fail on the IBM. I can't make any sense of it. /MH
@@ -1774,8 +1822,8 @@ WRITE(NULOUT,&
  & '' LTARGDROP ='',L2)')&
  & LSCDPR,LSCRE4D,LTARGDROP  
 WRITE(NULOUT,&
- & '('' NTHINSCA ='',I2,'' NICESEAMASK ='',I2,'' NSCAT5_RQC ='',I2)')&
- & NTHINSCA,NICESEAMASK,NSCAT5_RQC
+ & '('' NTHINSCA ='',I2,'' NICESEAMASK ='',I2,'' NSCAT5_RQC ='',I2, '' NSCAWSOLMAX ='',I2)')&
+ & NTHINSCA,NICESEAMASK,NSCAT5_RQC,NSCAWSOLMAX
 WRITE(NULOUT,&
  & '('' RMIND_TOV     ='',F10.3,'' RFIND_TOV     ='',F10.3,&
  & '' RMIND_SSMI    ='',F10.3,&

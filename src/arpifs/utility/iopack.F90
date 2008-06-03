@@ -64,6 +64,7 @@ SUBROUTINE IOPACK(CDCONF)
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
 !    R. El Khatib : 03-04-18 Move aladin fullpos computations into stepo.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        Y.Seity      11-Jan-2008 add surfex output files (LLS)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -86,7 +87,7 @@ CHARACTER(LEN=1)                 :: CDCONF ! UNDETERMINED INTENT
 INTEGER(KIND=JPIM) :: IOUTTYPE
 
 LOGICAL :: LL801, LLA, LLB, LLC, LLFDBOP, LLHS,&
- & LLI, LLJ, LLL, LLR, LLT, LLV  
+ & LLI, LLJ, LLL, LLR, LLS, LLT, LLV  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -109,6 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrsfp.intfb.h"
 #include "wrtcfou.intfb.h"
 #include "wrthlfp.intfb.h"
+#include "aro_surf_diagh.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -117,12 +119,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('IOPACK',0,ZHOOK_HANDLE)
 CALL GSTATS(11,0)
-LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'
+LLA  = CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'D'.OR.CDCONF == 'S'
 LLB  = CDCONF == 'B'
 LLC  = CDCONF == 'C'
 LLI  = CDCONF == 'I'
 LLJ  = CDCONF == 'J'
 LLR  = CDCONF == 'F'.OR.CDCONF == 'R'
+LLS  = CDCONF == 'S'
 LLT  = CDCONF == 'T'
 LLL  = CDCONF == 'L'
 LLV  = CDCONF == 'V'
@@ -219,7 +222,16 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       6.    WRITE FULL POST-PROCESSING DATA
+!*       6.    WRITE MODEL SURFACE DATA.
+!              -----------------------
+
+IF (LLS) THEN
+   CALL ARO_SURF_DIAGH
+ENDIF
+
+!     ------------------------------------------------------------------
+
+!*       7.    WRITE FULL POST-PROCESSING DATA
 !              -------------------------------
 
 IF(LLHS) THEN
@@ -244,7 +256,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       7.    WRITE INCREMENTS
+!*       8.    WRITE INCREMENTS
 !              -------------------
 
 IF (LLI) THEN
@@ -253,7 +265,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       8.    READ INCREMENTS.
+!*       9.    READ INCREMENTS.
 !              ----------------
 
 IF (LLJ) THEN
@@ -269,7 +281,7 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-!*       9.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
+!*       10.  WRITE DATA FOR SIMPLIFIED RADIATION SCHEME
 
 ! * storage in Fourier coefficients.
 IF (LWRTCFOU.AND.NSTEP == NSTOP) THEN

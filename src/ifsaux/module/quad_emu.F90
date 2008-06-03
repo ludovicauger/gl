@@ -1,4 +1,5 @@
 #if defined(NECSX) && defined(REALHUGE)
+
 MODULE quad_emu
 
 !        NEC 2007. Emulation of vectorized quadruple precision
@@ -557,7 +558,6 @@ END MODULE quad_emu
 
       end
 #else
-SUBROUTINE QUAD_EMU_DUMMY ()
-RETURN
-END SUBROUTINE QUAD_EMU_DUMMY
+MODULE quad_emu
+END MODULE quad_emu
 #endif

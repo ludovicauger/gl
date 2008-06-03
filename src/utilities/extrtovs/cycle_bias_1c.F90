@@ -136,7 +136,7 @@
                     NX, NY, IYREG, ICLR, INST, ICLD, LNDCH, NXEIG, &
                     QC, ISURF, JMASK, QC_stat, Calc_Bias, ICH8, IRTYPE, &
                     VDHL8_sea, VDLL8_sea, VDHL8_land, VDLL8_land, VDHL8_ice, &
-                    VDLL8_ice, FAC, IPRED,IRADDP
+                    VDLL8_ice, FAC, IPRED,IRADDP,LAMSUB_FULL
 
 !------------------------------------------------------------------------------
 !        1.   SETUP.
@@ -144,6 +144,8 @@
 print * ,' '
 print * ,' start program cycle_bias_1c '
 print * ,' '
+
+  LAMSUB_FULL=.FALSE.
 
   READ(5,INPUTS,END=100)
 

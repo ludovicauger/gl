@@ -129,6 +129,7 @@ SUBROUTINE SCAN2MDM(CDCONF)
 !   K. Yessad (oct 2006): bug correction for LTRAJHR in part 2.
 !   J.Haseler 27-Feb-2007  Generalise read of gridpoint trajectory
 !   S. Serrar 22-03-2007: changes for the post-processing of ERA40 GFL fields
+!   Y. Seity  11-01-2008: bf for non-coupled GFL not initialized in E zone
 !-----------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -177,7 +178,7 @@ USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,GPFORCET ,&
  & GPFORCEQ ,GPFORCESP  
 USE TESTVAR, ONLY: LTESTINC
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ, YO3, YL, YI, YA,&
- & YS, YR, YG, YTKE, YEXT, NGFL_EXT,YAERO, NAERO,&
+ & YS, YR, YG, YH, YTKE, YEXT, NGFL_EXT,YAERO, NAERO,&
  & YDAL, YDOM, YUAL, YUOM, YUEN, YUNEBH,&
  & YGHG, NGHG, YGRG, NGRG,&
  & YTRAC,NTRAC, YERA40 , NERA40
@@ -685,6 +686,8 @@ IF (CDCONF(5:5) /= '0') THEN
          & YR%LCDERS,   GFL(1,1,YR%MPL  ,IBL),GFL(1,1,YR%MPM  ,IBL),          &
          & YG%LACTIVE,  GFL(1,1,YG%MP   ,IBL),                                &
          & YG%LCDERS,   GFL(1,1,YG%MPL  ,IBL),GFL(1,1,YG%MPM  ,IBL),          &
+         & YH%LACTIVE,  GFL(1,1,YH%MP   ,IBL),                                &
+         & YH%LCDERS,   GFL(1,1,YH%MPL  ,IBL),GFL(1,1,YH%MPM  ,IBL),          &
          & YTKE%LACTIVE,GFL(1,1,YTKE%MP ,IBL),                                &
          & YTKE%LCDERS, GFL(1,1,YTKE%MPL,IBL),GFL(1,1,YTKE%MPM,IBL),          &
          & YO3%LACTIVE, GFL(1,1,YO3%MP  ,IBL),                                &
@@ -697,7 +700,8 @@ IF (CDCONF(5:5) /= '0') THEN
          & LLGRG_ACTIVE,ZGRG,&
          & LLGHG_ACTIVE,ZGHG,LLTRAC_ACTIVE,ZTRAC,&
          & LLEXT_ACTIVE,ZGFL,LLEXT_CDERS,ZGFLL,ZGFLM, ZERA40,    &
-         & OROG(IOFF),RCORI(IOFF),GM(IOFF),OROGL(IOFF),OROGM(IOFF))  
+         & OROG(IOFF),RCORI(IOFF),GM(IOFF),GEMU(IOFF),GELAM(IOFF),OROGL(IOFF),&
+         & OROGM(IOFF))  
 
       ENDDO
 !$OMP END PARALLEL DO
@@ -990,9 +994,9 @@ IF (CDCONF(7:7) /= '0') THEN
     ! ??? Must it be done for the corrector of LPC_FULL ???
     CALL GSTATS(1032,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(JKGLO,ICEND,IBL,JGFL,JLEV,JL)
-    DO JKGLO=1,NGPTOT,NPROMA
+    DO JKGLO=1,IGPCOMP,NPROMA
      IBL=(JKGLO-1)/NPROMA+1
-     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
+     ICEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
       DO JGFL=1,YGFL%NUMFLDS
         IF(YGFLC(JGFL)%LGP.AND.YGFLC(JGFL)%LT1) THEN
           IF (YGFLC(JGFL)%NCOUPLING==0) THEN

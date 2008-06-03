@@ -4,7 +4,8 @@ SUBROUTINE COTWORES(CRESPSL,PTSTEP, PANF, PPSTF,PABC, PPOI, PAN, PPST, PANDAY, &
           PSW_RAD, PRA, PQA, PQSAT, PLE, PPSNV, PDELTA, PF2,                   &
           PLAI, PVEG, PRS, PZENITH, PCO2FLUX, PGC, PRHOA,                      &
           PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PQDGMES,                       &
-          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25 )
+          PT1GMES, PT2GMES, PAMAX, PQDAMAX, PT1AMAX, PT2AMAX, PIACAN, PRE25,   &
+          PGPP, PRDK)
 !   #########################################################################
 !
 !!****  *COTWORES*  
@@ -134,12 +135,14 @@ REAL,DIMENSION(:),INTENT(IN):: PFZERO, PEPSO, PGAMM, PQDGAMM, PGMES, PGC,       
 !                                                photosynthetic capacity: maximum temperature
 !                                    PRE25     =Ecosystem respiration parameter (kg/kg.m.s-1)
 !
-REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM
+REAL,DIMENSION(:),INTENT(INOUT):: PAN, PPST, PANDAY, PRS, PANFM, PGPP, PRDK
 !                                    PAN   = Net assimilation of CO2
 !                                    PPST  = Photosynthesis
 !                                    PANDAY= Daily Net assimilation of CO2
 !                                    PRS   = stomatal resistance
 !                                    PANFM = maximum leaf assimilation
+!                                    PGPP  = Gross Primary Production
+!                                    PRDK  = Dark Respiration
 !
 REAL,DIMENSION(:),INTENT(OUT):: PANF,PPSTF
 !	                             PANF  = total assimilation over canopy
@@ -252,7 +255,6 @@ ELSEIF(CRESPSL=='PRM') THEN
 
 !ZRSOIL(:) = 2.5E-7*2.**(0.1*(ZTSPC(:)-25.0))
 
-!ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZTSPC(:)-25.0))
 ZRSOIL(:) = PRE25(:)*2.**(0.1*(ZT2(:)-25.0))
 !
 END IF  
@@ -311,12 +313,15 @@ DO JINT = 1, SIZE(PABC)
 !
    CALL COTWO(ZAN0,ZPST0,ZGS0,PGC,ZCSP,        &
               ZDSP,ZDMAX,ZXIA,PF2,ZGAMMT,      &
-              PFZERO, ZGMEST, PEPSO, ZANMAX    )
+              PFZERO, ZGMEST, PEPSO, ZANMAX,   &
+              PGPP, PRDK   )
 !
   ZTAN(:) = ZTAN(:) + ZAN0(:)*PPOI(JINT) 
   ZTPST(:) = ZTPST(:) + ZPST0(:)*PPOI(JINT) 
   ZTGS(:) = ZTGS(:) + ZGS0(:)*PPOI(JINT) 
+
 END DO
+
 !
 !
 ! Total assimilation
@@ -360,7 +365,5 @@ IF(CRESPSL=='DEF') THEN
 ELSEIF(CRESPSL=='PRM') THEN
    PCO2FLUX(:) = ZRSOIL(:) - PVEG(:) * PPST(:)
 ENDIF        
-! conversion from kg/kg.m.s-1 into kg/m2.s-1
-   PCO2FLUX(:) = PCO2FLUX(:) * PRHOA(:)
 !
 END SUBROUTINE COTWORES

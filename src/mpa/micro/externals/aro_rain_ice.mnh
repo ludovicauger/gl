@@ -1,12 +1,12 @@
 !     ######spl
       SUBROUTINE  ARO_RAIN_ICE(KLON,KLEV,  KRR, KTCOUNT, KSPLITR,  &
-                                  OSUBG_COND, OSUBG_AUCV, &
+                                  OSUBG_COND, OSUBG_AUCV,OSEDIC, &
                                   PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
                                   PTHS, PRS,  &
                                   PCIT, OWARM,    &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
-                                  PINPRG,PACPRG                 )
+                                  PINPRG,PACPRG,PINPRH                  )
 !     ##########################################################################
 !
 !!****  * -  compute the  resolved clouds and precipitation
@@ -101,6 +101,7 @@ INTEGER,                  INTENT(IN)   :: KSPLITR  ! Number of small time step
 LOGICAL,                  INTENT(IN)   :: OSUBG_COND ! Switch for Subgrid Cond.
 LOGICAL,                  INTENT(IN)   :: OSUBG_AUCV 
                                         ! Switch for calling ice_adjust here
+LOGICAL,                  INTENT(IN)   :: OSEDIC ! Switch for cloud sedim.
 REAL,                     INTENT(IN)   :: PTSTEP   ! Time step          
 !
 !
@@ -131,6 +132,7 @@ REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRR! Rain accumulated precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRS! Snow instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRS! Snow accumulated precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRG! Graupel instant precip
+REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PINPRH! Hail instant precip
 REAL, DIMENSION(KLON,1), INTENT(INOUT)     :: PACPRG! Graupel accumulated precip
 !
 !
@@ -166,12 +168,15 @@ REAL  :: ZRATIO                     ! ZMASSTOT / ZMASSCOR
 !
 IKB=1+JPVEXT
 IKE=SIZE(PZZ,3) - JPVEXT
-
-HCLOUD='ICE3'
+IF (KRR==7) THEN
+  HCLOUD='ICE4'
+ELSE
+  HCLOUD='ICE3'
+ENDIF
 KMI=1
 ZDUM1D=0.
 ZDUM3D=0.
-
+PINPRH=0.
 
 !
 !*       2.     TRANSFORMATION INTO PHYSICAL TENDENCIES
@@ -306,7 +311,9 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
 !
 !
 !
-    CALL RAIN_ICE ( OSEDIC=.FALSE., OSUBG_COND=OSUBG_COND, OSUBG_AUCV=OSUBG_AUCV,&
+IF (KRR==7) THEN
+    CALL RAIN_ICE( OSEDIC=OSEDIC, OSUBG_COND=OSUBG_COND,&
+                 &  OSUBG_AUCV=OSUBG_AUCV,&
                  &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
                  &  KMI=KMI, KRR=KRR,                              &
                  &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF, PEXNREF=PEXNREF,&
@@ -315,12 +322,31 @@ IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)  * PRHODJ(:,:,:), 4,'NEGA_BU_RTH')
                  &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
                  &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
                  &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
-                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),PRRS=PRS(:,:,:,3),&
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
+                 &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
                  &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=ZDUM3D,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
-                 &  PSIGS=PSIGS                                           )
-
+                 &  PSIGS=PSIGS  ,PRHT=PRT(:,:,:,7),PRHM=PRT(:,:,:,7),&
+                 &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
+ELSE
+      CALL RAIN_ICE ( OSEDIC=OSEDIC, OSUBG_COND=OSUBG_COND, &
+                 &  OSUBG_AUCV=OSUBG_AUCV,&
+                 &  OWARM=OWARM, KSPLITR=1, PTSTEP=2*PTSTEP, &
+                 &  KMI=KMI, KRR=KRR,                              &
+                 &  PZZ=PZZ, PRHODJ=PRHODJ, PRHODREF=PRHODREF,PEXNREF=PEXNREF,&
+                 &  PPABST=PPABSM, PCIT=PCIT,   &
+                 &  PTHT=PTHT,PRVT= PRT(:,:,:,1),PRCT= PRT(:,:,:,2), &
+                 &  PRCM=PRT(:,:,:,2),PRRT=PRT(:,:,:,3),PRRM=PRT(:,:,:,3), &
+                 &  PRIT=PRT(:,:,:,4), PRST=PRT(:,:,:,5),PRSM=PRT(:,:,:,5), &
+                 &  PRGT=PRT(:,:,:,6),PRGM=PRT(:,:,:,6),       &
+                 &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
+                 &  PRRS=PRS(:,:,:,3),&
+                 &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
+                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=ZDUM3D,&
+                 &  PINPRS=PINPRS, PINPRG=PINPRG, &
+                 &  PSIGS=PSIGS      )          
+ENDIF
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE ARO_RAIN_ICE

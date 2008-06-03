@@ -59,6 +59,8 @@ ELSE IF (CWATER=='FLUX  ') THEN
   RETURN
 ELSE IF (CWATER=='WATFLX') THEN
   CALL PGD_WATFLUX(HPROGRAM)
+ELSE IF (CWATER=='FLAKE ') THEN
+  CALL PGD_FLAKE(HPROGRAM)
 END IF
 !
 !_______________________________________________________________________________

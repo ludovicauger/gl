@@ -1,0 +1,12 @@
+!       #####################
+        MODULE MODI_INI_CMFSHALL
+!       #####################
+!
+INTERFACE
+!
+SUBROUTINE INI_CMFSHALL
+END SUBROUTINE INI_CMFSHALL
+!
+END INTERFACE
+!
+END MODULE MODI_INI_CMFSHALL

@@ -3,6 +3,11 @@
 !-----------------------------------------------------------------------
 ! 01/01/1999 : mise en place boucle eclatement LMOD1C
 !-----------------------------------------------------------------------
+!  auteur de revision : F. Guillaume
+!  date de revision   : 17/03/2008
+!  objet              : formats explicites d'ecriture dans OBSOUL
+!                       pour mise en conofmite SOPRANO.
+!=======================================================================
 
       IMPLICIT LOGICAL(L)
 
@@ -40,7 +45,23 @@
       INTEGER    ITARCH(3)
 
 
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      character entete * 84, wagon_prov * 34
+      character wagon  * 34, fmt_final * 117
+! ----------------------------------------------------------------------
+
+
 #include "oulan_yombitu.h"
+
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      entete = "(I4,1X,I2,1X,I9,1X,F9.5,1X,F10.5,1X,A12,1X,I8,1X,I6,1X"
+      entete = trim(adjustl(entete)) // ",ES12.5,1X,I5,1X,I7,1X,I7,1X,"
+      wagon_prov = "(I5,'(1X,I3,1X,3(ES12.5,1X),I11)')"                       
+! ----------------------------------------------------------------------
 
       KNBMECR           = 0
       KPLEIN            = 0
@@ -525,7 +546,10 @@
               I_NB_AUTRE_P   = I_NB_AUTRE_P + 1
             ENDIF
 
-            WRITE (NULOBI,*) IRLN,IOTP,IOCH,CLLAT,CLLON,CLINDIC,
+           write(wagon,fmt=wagon_prov) INBP
+	   fmt_final = trim(adjustl(entete))//trim(adjustl(wagon))//")"
+
+          WRITE (NULOBI,fmt_final) IRLN,IOTP,IOCH,ZLAT,ZLON,CLINDIC,
      &                     IDAT,IETM,ZALT,INLV,IRFL,ISTD,
      &                     (IVNM(J),ZPOB(J),ZPRL(J),ZVAR(J),
      &                     IFLG(J),J=1,INBP)

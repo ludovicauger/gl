@@ -6,6 +6,8 @@
 !  Modifications :
 !    15/06/2006 :F Guillaume : blacklistage des GPSSOL
 !    12/06/2007 :F Guillaume : extraction PAOB pour Aladin Reunion
+!    02/04/2008 :F Guillaume : controles sur CNAMEOBSOUL et CNAMEBASE
+!                              obligatoires dans NAMELIST NADIR
 !-----------------------------------------------------------------------
       IMPLICIT LOGICAL(L)
 
@@ -47,7 +49,7 @@
 
       CLADAT        = '                    '
       CLERESO       = '   heures '
-      CLABORT       = 'EXT_NAME       '
+      CLABORT       = 'OULAN_NAMELIST '
       CDATDEB(1)    = '              '
       CDATDEB(2)    = '              '
       CDATFIN(1)    = '              '
@@ -117,8 +119,22 @@
       CALL OULAN_ERREUR(CLABORT)
 
  105  CONTINUE
-
+ 
 !-----------------------------------------------------------------------
+
+!  controle sur CNAMEOBSOUL et CNAMEBASE
+!  -----------------------------------------
+      CNAMEOBSOUL = adjustl(CNAMEOBSOUL)
+      CNAMEBASE   = adjustl(CNAMEBASE)
+
+      IF (len_trim(CNAMEOBSOUL) == 0) THEN
+        WRITE(NULOUT,FMT='(/"CNAMEOBSOUL absente de NAMELIST NADIR"/)')
+        CALL OULAN_ERREUR(CLABORT)
+      ENDIF
+      IF (len_trim(CNAMEBASE) == 0) THEN
+        WRITE(NULOUT,FMT='(/"CNAMEBASE absente de NAMELIST NADIR"/)')
+        CALL OULAN_ERREUR(CLABORT)
+      ENDIF
 
 !  Utilisation de la date passee en NAMELIST
 !  -----------------------------------------
@@ -978,6 +994,6 @@
   422  FORMAT(' L_GPS_BLACK      = ',A3,/)
 
 !-----------------------------------------------------------------------
-
+ 
       RETURN
       END

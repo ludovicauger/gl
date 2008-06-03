@@ -485,12 +485,12 @@ PACKET_LOOP: DO JJPACK=1,IPACK
           Z_XLEVSAVE=0.0_JPRB
           Z_XINC=0.0_JPRB
         
-          DO JLEV=NFLEVG,1,-1
+          DO JLEV=NLSAT,1,-1
             Z_D0=ABS((ZRADOV(ICHPF,JLEV)-ZRAD(ICHPF))/ZRAD(ICHPF))
             IF(IFOUND == 0.AND.Z_D0 > 0.01_JPRB)THEN
               Z_XLEVSAVE=REAL(JLEV)
   
-              IF(JLEV < NFLEVG)THEN
+              IF(JLEV < NLSAT)THEN
                 Z_D1=ABS((ZRADOV(ICHPF,JLEV+1)-ZRAD(ICHPF))/ZRAD(ICHPF))
               ELSE
                 Z_D1=0.0_JPRB !ESSENTIALLY ASSUME ZERO AT LEVEL NFLEVG+1=SURFACE

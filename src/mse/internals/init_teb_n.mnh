@@ -51,6 +51,7 @@ USE MODD_TEB_n,    ONLY : XTSTEP, XOUT_TSTEP, TTIME, XCOVER,                    
                           XSVF_ROAD, XSVF_WALL, TSNOW_ROOF, TSNOW_ROAD,            &
                           NROOF_LAYER, NROAD_LAYER, NWALL_LAYER,                   &
                           XT_ROOF, XT_ROAD, XT_WALL, LECOCLIMAP
+
 USE MODD_CH_TEB_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
                                 NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
                                 NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
@@ -60,7 +61,8 @@ USE MODD_CHS_AEROSOL,    ONLY: LVARSIGI, LVARSIGJ
 USE MODD_DST_SURF,       ONLY: LVARSIG, CDSTYN, NDSTMDE, NDST_MDEBEG
 USE MODD_SLT_SURF,       ONLY: LVARSIG_SLT, CSLTYN, NSLTMDE, NSLT_MDEBEG
                            
-USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP
+USE MODD_DIAG_TEB_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, &
+                            L2M_MIN_ZS, LCOEF, LSURF_VARS
 USE MODD_DIAG_MISC_TEB_n, ONLY : LSURF_MISC_BUDGET
 USE MODD_SURF_PAR,   ONLY : XUNDEF, NUNDEF
 
@@ -71,6 +73,7 @@ USE MODI_DEFAULT_TEB
 USE MODI_DEFAULT_DIAG_TEB
 USE MODI_READ_DEFAULT_TEB_n
 USE MODI_READ_TEB_CONF_n
+USE MODI_PREP_CTRL_TEB
 USE MODI_READ_TEB_n
 USE MODI_READ_PGD_TEB_n
 USE MODI_CONVERT_COVER_TEB
@@ -163,6 +166,7 @@ CALL INI_DATA_COVER
 !        0.1. Hard defaults
 !      
 CALL DEFAULT_TEB(XTSTEP,XOUT_TSTEP)
+CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
 CALL DEFAULT_DIAG_TEB(N2M,LSURF_BUDGET,LRAD_BUDGET,LSURF_MISC_BUDGET,XDIAG_TSTEP)
 !
 !        0.2. Defaults from file header
@@ -188,6 +192,8 @@ SELECT CASE (HINIT)
     TTIME%TIME       = XUNDEF
 
   CASE ('PRE')
+    CALL PREP_CTRL_TEB(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                       LSURF_MISC_BUDGET,ILUOUT )
     CALL READ_TEB_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 
   CASE DEFAULT
@@ -306,7 +312,14 @@ CALL READ_TEB_n(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
-!*       7.     Infra-red Radiative fields:
+!*       7.     Canopy air fields:
+!               ------------------
+!
+CALL READ_TEB_CANOPY_n(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!*       8.     Infra-red Radiative fields:
 !               --------------------------
 !
 !* snow long-wave properties (not initialized in read_gr_snow)
@@ -326,7 +339,7 @@ CALL AVERAGED_TSRAD_TEB(XEMIS_ROOF,XT_ROOF(:,1), &
                         PEMIS,PTSRAD             )
 !
 !
-!*       8.     Visible and near-infra-red Radiative fields:
+!*       9.     Visible and near-infra-red Radiative fields:
 !               -------------------------------------------
 !
 ALLOCATE(ZDIR_ALB(ILU))
@@ -350,7 +363,7 @@ DEALLOCATE(ZDIR_ALB)
 DEALLOCATE(ZSCA_ALB)
 !-------------------------------------------------------------------------------
 !
-!*       9.     Chemistry /dust
+!*      10.     Chemistry /dust
 !               ---------------
 !
 IF (KSV /= 0) THEN
@@ -436,12 +449,11 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*      10.     Diagnostics:
+!*      11.     Diagnostics:
 !               -----------
 !
 CALL DIAG_TEB_INIT_n(ILU,ISWB)
 !
-!-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 !         End of IO

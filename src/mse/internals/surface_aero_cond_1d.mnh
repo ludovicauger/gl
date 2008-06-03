@@ -1,6 +1,6 @@
 !     ######spl
     SUBROUTINE SURFACE_AERO_COND_1D(PRI, PZREF, PUREF, PVMOD, PZ0,&
-                                    PZ0H, PAC                     )
+                                    PZ0H, PAC, PRA, PCH           )
 !   ######################################################################
 !
 !!****  *SURFACE_AERO_COND*  
@@ -54,6 +54,7 @@
 !               ------------
 !
 USE MODD_CSTS,ONLY : XKARMAN
+USE MODI_WIND_THRESHOLD
 !
 USE MODE_THERMOS
 !
@@ -74,13 +75,15 @@ REAL, DIMENSION(:), INTENT(IN)    :: PZ0      ! roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)    :: PZ0H     ! roughness length for heat
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PAC      ! aerodynamical conductance
+REAL, DIMENSION(:), INTENT(OUT)   :: PRA      ! aerodynamical resistance
+REAL, DIMENSION(:), INTENT(OUT)   :: PCH      ! drag coefficient for heat
 !
 !*      0.2    declarations of local variables
 !
 !
 REAL, DIMENSION(SIZE(PRI)) :: ZZ0, ZZ0H, ZMU,          &
                               ZFH, ZCHSTAR, ZPH, ZCDN, &
-                              ZSTA, ZDI
+                              ZSTA, ZDI, ZVMOD
 !-------------------------------------------------------------------------------
 !
 !*       4.     Surface aerodynamic resistance for heat transfers
@@ -97,23 +100,28 @@ ZCHSTAR(:) = CHSTAR(ZMU(:))
 ZPH(:)     = PH(ZMU(:))
 !
 ! 
-ZCDN(:) = (XKARMAN/LOG(PUREF(:)/ZZ0(:)))**2.
-ZSTA(:) = PRI(:)*PVMOD(:)*PVMOD(:)
+ZCDN (:) = (XKARMAN/LOG(PUREF(:)/ZZ0(:)))**2.
+ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
+ZSTA (:) = PRI(:)*ZVMOD(:)*ZVMOD(:)
 !
 !
 WHERE ( PRI < 0.0 )
-  ZDI(:)= 1. / ( PVMOD(:)                                           &
+  ZDI(:)= 1. / ( ZVMOD(:)                                           &
                   +ZCHSTAR(:)*ZCDN(:)*15.                           &
                                *(PZREF(:)/ZZ0H(:))**ZPH(:)        &
                                *ZFH(:) * SQRT(-ZSTA(:))             &
                  )
-  PAC(:) = ZCDN(:)*(PVMOD(:)-15.* ZSTA(:)*ZDI(:))*ZFH(:)
+  PAC(:) = ZCDN(:)*(ZVMOD(:)-15.* ZSTA(:)*ZDI(:))*ZFH(:)
 
 ELSEWHERE
-  ZDI(:) = SQRT(PVMOD(:) * PVMOD(:) + 5. * ZSTA(:) )
-  PAC(:) = ZCDN(:)*PVMOD(:)/(1.+15.*ZSTA(:)*ZDI(:)  &
-           / PVMOD(:) /PVMOD(:) /PVMOD(:) )*ZFH(:)
+  ZDI(:) = SQRT(ZVMOD(:) * ZVMOD(:) + 5. * ZSTA(:) )
+  PAC(:) = ZCDN(:)*ZVMOD(:)/(1.+15.*ZSTA(:)*ZDI(:)  &
+           / ZVMOD(:) /ZVMOD(:) /ZVMOD(:) )*ZFH(:)
 END WHERE
+!
+PRA(:) = 1. / PAC(:)
+!
+PCH(:) = 1. / (PRA(:) * ZVMOD(:))
 !
 !-------------------------------------------------------------------------------
 !

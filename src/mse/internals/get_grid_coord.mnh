@@ -29,6 +29,7 @@
 !!    ------------
 !!
 !!    Original     01/2004
+!!                 10/2007  E. Martin  IGN Grid
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -113,6 +114,12 @@ SELECT CASE (YGRID)
 !
       CASE ('GAUSS     ')
         CALL GET_GRID_COORD_GAUSS(IGRID_PAR,IL,ZGRID_PAR,ZX,ZY)
+!
+!*    5.      IGN grid
+!             -------------
+!
+      CASE ('IGN       ')
+        CALL GET_GRID_COORD_IGN(IGRID_PAR,IL,ZGRID_PAR,ZX,ZY)
 
 
 !

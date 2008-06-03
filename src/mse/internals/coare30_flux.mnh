@@ -56,8 +56,7 @@ USE MODD_SURF_PAR,   ONLY : XUNDEF
 USE MODD_WATER_PAR
 !
 USE MODI_SURFACE_RI
-USE MODI_SURFACE_CD
-USE MODI_SURFACE_AERO_COND
+USE MODI_WIND_THRESHOLD
 USE MODE_COARE30_PSI
 !
 USE MODE_THERMOS
@@ -69,7 +68,7 @@ IMPLICIT NONE
 !
 !
 REAL, DIMENSION(:), INTENT(IN)       :: PTA   ! air temperature at atm. level (K)
-REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/m3)
+REAL, DIMENSION(:), INTENT(IN)       :: PQA   ! air humidity at atm. level (kg/kg)
 REAL, DIMENSION(:), INTENT(IN)       :: PEXNA ! Exner function at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PRHOA ! air density at atm. level
 REAL, DIMENSION(:), INTENT(IN)       :: PVMOD ! module of wind at atm. wind level (m/s)
@@ -112,7 +111,6 @@ REAL, DIMENSION(SIZE(PTA))      :: ZPA      ! Pressure at atm. level
 REAL, DIMENSION(SIZE(PTA))      :: ZUSTAR2  ! square of friction velocity
 REAL, DIMENSION(SIZE(PTA))      :: ZAC      ! Aerodynamical conductance
 REAL, DIMENSION(SIZE(PTA))      :: ZDIRCOSZW! orography slope cosine (=1 on water!)
-REAL, DIMENSION(SIZE(PTA))      :: ZQA      ! specific humidity at atm. level (kg/kg)
 REAL, DIMENSION(SIZE(PTA))      :: ZUSR     !velocity scaling parameter "ustar" (m/s) = friction velocity
 REAL, DIMENSION(SIZE(PTA))      :: ZTSR     !temperature sacling parameter "tstar" (degC)
 REAL, DIMENSION(SIZE(PTA))      :: ZQSR     !humidity scaling parameter "qstar" (kg/kg)
@@ -205,16 +203,12 @@ ZZL(:) = 0.0
 !              
 ! Set a minimum value to wind 
 !
-ZVMOD(:) = MAX(1.,PVMOD(:))
+ZVMOD(:) = WIND_THRESHOLD(PVMOD(:),PUREF(:))
 !
 ! Specific humidity at saturation at the atm. level 
 !
 ZPA(:)=XP00* (PEXNA(:)**(XCPD/XRD))
 ZQASAT(:)=QSAT(PTA(:),ZPA(:)) 
-!
-! Specific Humidity in kg/kg at the atm level 
-!
-ZQA(:)=PQA(:)/PRHOA(:)
 !
 ! Sea surface specific humidity 
 !
@@ -229,7 +223,7 @@ ZWG=0.
 IF (LPWG) ZWG=  0.5                           !initial guess for gustiness factor
 ZDUWG(:)=(ZDU(:)*ZDU(:)+ZWG(:)*ZWG(:))**0.5   !wind speed difference including gustiness ZWG
 ZDT(:)=-(PTA(:)/PEXNA(:)) + (PSST(:)/PEXNS(:))!potential temperature difference
-ZDQ(:)=PQSAT(:)-ZQA(:)                       !specific humidity difference
+ZDQ(:)=PQSAT(:)-PQA(:)                       !specific humidity difference
 !
 !      2.3   initialization of neutral coefficients
 !
@@ -295,8 +289,8 @@ DO J=1,SIZE(PTA)
     ZOQ(J)=MIN(1.15E-4 , 5.5E-5/ZRR(J)**0.6)
     ZOT(J)=ZOQ(J)
 !
-    ZZL(J)=XKARMAN*XG*PUREF(J)*(ZTSR(J)*(1.+ZRVSRDM1*ZQA(J))+ZRVSRDM1*&
-         &PTA(J)*ZQSR(J))/(PTA(J)*ZUSR(J)*ZUSR(J)*(1.+ZRVSRDM1**ZQA(J)))
+    ZZL(J)=XKARMAN*XG*PUREF(J)*(ZTSR(J)*(1.+ZRVSRDM1*PQA(J))+ZRVSRDM1*&
+         &PTA(J)*ZQSR(J))/(PTA(J)*ZUSR(J)*ZUSR(J)*(1.+ZRVSRDM1*PQA(J)))
     ZZTL(J)=ZZL(J)*PZREF(J)/PUREF(J)  ! for T 
 !    ZZQL(J)=ZZL(J)*PZREF(J)/PUREF(J)  ! for Q
 !
@@ -337,7 +331,7 @@ DO J=1,SIZE(PTA)
 !
   PCD(J)=(ZUSR(J)/ZDUWG(J))**2.
   PCH(J)=ZUSR(J)*ZTSR(J)/(ZDUWG(J)*(PTA(J)*PEXNS(J)/PEXNA(J)-PSST(J)))
-  PCE(J)=ZUSR(J)*ZQSR(J)/(ZDUWG(J)*(ZQA(J)-PQSAT(J)))
+  PCE(J)=ZUSR(J)*ZQSR(J)/(ZDUWG(J)*(PQA(J)-PQSAT(J)))
 !
   PCDN(J)=(XKARMAN/LOG(ZS/ZO(J)))**2.
   ZCHN(J)=(XKARMAN/LOG(ZS/ZO(J)))*(XKARMAN/LOG(ZS/ZOT(J)))
@@ -376,12 +370,12 @@ DO J=1,SIZE(PTA)
       ZALFAC=1.0/(1.0+ZRDSRV*ZDQSDT*(ZXLR &                !Eq.11 in GoF95       
            &*ZDWAT)/(ZDTMP*XCPD))                          !ZALFAC=wet-bulb factor (sans dim)    
       ZRF(J)= PRAIN(J) * ZCPLW * ZALFAC *((PSST(J)-PTA(J))&
-           &+(PQSAT(J)-ZQA(J))*ZXLR/XCPD)                    !Eq.12 in GoF95 !SIGNE?
+           &+(PQSAT(J)-PQA(J))*ZXLR/XCPD)                    !Eq.12 in GoF95 !SIGNE?
     ENDIF
 !
 !             4.4   Webb correction to latent heat flux
 ! 
-    ZWBAR(J)=-(1./ZRDSRV)*ZUSR(J)*ZQSR(J)/(1.0+(1./ZRDSRV)*ZQA(J))&
+    ZWBAR(J)=-(1./ZRDSRV)*ZUSR(J)*ZQSR(J)/(1.0+(1./ZRDSRV)*PQA(J))&
            &-ZUSR(J)*ZTSR(J)/PTA(J)                        ! Eq.21*rhoa in FBR96  
 !
 !             4.5   friction velocity which contains correction du to rain            
@@ -413,17 +407,6 @@ ZAC(:)=PCH(:)*ZVMOD(:)
 PRESA(:) = 1. / ZAC(:)
 !
 PZ0HSEA(:) = PZ0SEA(:)
-!
-!-------------------------------------------------------------------------------
-!
-!        6.      COULD WRITE OUTPUT RESULTS
-!                --------------------------
-!DO J=1,SIZE(PTA)
-!  WRITE(41,203) J,ZVMOD(J),(PSST(J)-PTA(J)),(PQSAT(J)-ZQA(J)),ZTAU(J),ZHF(J),ZEF(J),&
-!       &ZTAUR(J),ZRF(J)
-!END DO
-!203   FORMAT(I4,1X,8(3X,E10.4))
-!206   FORMAT(I4,1X,9(3X,E10.4))
 !
 !-------------------------------------------------------------------------------
 !

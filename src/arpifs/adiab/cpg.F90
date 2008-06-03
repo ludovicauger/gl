@@ -38,8 +38,8 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMMP    , ONLY : NSLCORE  ,NFRSTLOFF,NASLB1
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL     ,YQ       ,YL       ,YI       ,YCPF     , &
- &          YSPF     ,YS       ,YR       ,YG       ,YA       ,YSRC     , &
- &          YTKE     ,YEXT     ,YCVGQ    ,YQVA     ,YSDSAT   , &
+ &          YSPF     ,YS       ,YR       ,YG       ,YH       ,YA       , &
+ &          YSRC     ,YTKE     ,YEXT     ,YCVGQ    ,YQVA     ,YSDSAT   , &
  &          YCVV     ,YFORC    ,YEZDIAG  ,YDAL     ,YDOM     ,YUEN     , &
  &          YUAL     ,YUOM     ,YUNEBH
 USE YOMGFL   , ONLY : GFL      ,GFLSLP   ,GFLPT    ,GFLPC
@@ -337,6 +337,9 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of ZGPAR to NGPAR+1 and ZGPNH to 
 !                           NFGPNH+1, boundary checking problem if NGPAR=0 bf
 !   31-May-2007 T.Kovacic:  ZFCQRNG, ZFCQSNG, ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL
+!   18-Dec-2007 Y.Seity  :  add Hail (YH GFL) for AROME  
+!    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat pictures
+!                            (replaced by Fullpos Calculations)
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -537,10 +540,6 @@ REAL(KIND=JPRB) :: ZDHSF(NPROMA)                     ! cf. PDHSF in CPG_DIA
 REAL(KIND=JPRB) :: ZDHCV(NPROMA,0:NFLEVG,NDHCVSUN)   ! cf. PDHCV in CPG_DIA
 REAL(KIND=JPRB) :: ZTENDU(NPROMM,NFLEVG)             ! cf. PTENDU in MF_PHYS
 REAL(KIND=JPRB) :: ZTENDV(NPROMM,NFLEVG)             ! cf. PTENDV in MF_PHYS
-REAL(KIND=JPRB) :: ZIRCD(NPROMM)                     ! cf. PIRCD in MF_PHYS
-REAL(KIND=JPRB) :: ZIRCL(NPROMM)                     ! cf. PIRCL in MF_PHYS
-REAL(KIND=JPRB) :: ZWVCD(NPROMM)                     ! cf. PWVCD in MF_PHYS
-REAL(KIND=JPRB) :: ZWVCL(NPROMM)                     ! cf. PWVCL in MF_PHYS
 REAL(KIND=JPRB) :: ZFCQRNG(NPROMM,0:NFLEVG)          ! cf. PFCQRNG in MF_PHYS
 REAL(KIND=JPRB) :: ZFCQSNG(NPROMM,0:NFLEVG)          ! cf. PFCQSNG in MF_PHYS
 REAL(KIND=JPRB) :: ZVMX(NFLEVG,NGPBLKS)
@@ -972,7 +971,7 @@ DO JSPLIT=1,ILP
         CALL MF_PHYS &
          & (CDCONF,IBL,IGPCOMP,IST,IEND,IPCT,IGL1,IGL2,IGL3,IGL4,IOFF,ISTGLO, &
          & LDRETCFOU,LDWRTCFOU0,LLADNMI,YI%LADV,YL%LADV,YS%LADV,YR%LADV, &
-         & YG%LADV,YTKE%LADV,YSDSAT%LADV,YCVV%LADV,YEXT(1)%LADV, &
+         & YG%LADV,YH%LADV,YTKE%LADV,YSDSAT%LADV,YCVV%LADV,YEXT(1)%LADV, &
          & ZDTPHY, &
          & GAW(IOFF),&
          & GECLO(IOFF),GESLO(IOFF),GELAM(IOFF),GEMU(IOFF), &
@@ -982,6 +981,7 @@ DO JSPLIT=1,ILP
          & GFL(1,1,YQ%MP,IBL),GFL(1,1,YQ%MPL,IBL),GFL(1,1,YQ%MPM,IBL),&
          & GFL(1,1,YL%MP,IBL),GFL(1,1,YI%MP,IBL),ZDUMARR, &
          & GFL(1,1,YS%MP,IBL),GFL(1,1,YR%MP,IBL),GFL(1,1,YG%MP,IBL),&
+         & GFL(1,1,YH%MP,IBL),&
          & GFL(1,1,YTKE%MP,IBL),GFL(1,1,YA%MP,IBL),GFL(1,1,YSRC%MP,IBL),&
          & GFL(1,1,YSDSAT%MP,IBL),GFL(1,1,YCVV%MP,IBL),&
          & GFL(1,1,YQVA%MP,IBL),GFL(1,1,YEXT(1)%MP,IBL),&
@@ -998,7 +998,7 @@ DO JSPLIT=1,ILP
          & PGMV(1,1,YT9%MU,IBL),PGMV(1,1,YT9%MV,IBL),ZW9(1,1),&
          & PGMV(1,1,YT9%MT,IBL),GFL(1,1,YQ%MP9,IBL),GFL(1,1,YL%MP9,IBL), &
          & GFL(1,1,YI%MP9,IBL),GFL(1,1,YS%MP,IBL),GFL(1,1,YR%MP,IBL), &
-         & GFL(1,1,YG%MP9,IBL),GFL(1,1,YTKE%MP9,IBL),&
+         & GFL(1,1,YG%MP9,IBL),GFL(1,1,YH%MP9,IBL),GFL(1,1,YTKE%MP9,IBL),&
          & GFL(1,1,YA%MP9,IBL),GFL(1,1,YSRC%MP9,IBL),&
          & GFL(1,1,YSDSAT%MP9,IBL),GFL(1,1,YCVV%MP9,IBL),&
          & ZDUMARR,GFL(1,1,YEXT(1)%MP9,IBL),PGMVS(1,YT9%MSP,IBL),&
@@ -1035,7 +1035,6 @@ DO JSPLIT=1,ILP
          & ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS, &
          & ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRMU,ZSTRMV,ZSTRTU,ZSTRTV, &
          & ZUCLS,ZVCLS,ZTCLS,ZUGST,ZVGST, &
-         & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
          & ZMOCON,ZFDIS, &
          & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
          & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL,&
@@ -1066,6 +1065,7 @@ DO JSPLIT=1,ILP
          & PTENDS=ZSLBUF1AU(1,MSLB1GFL9+YS%MP_SLX+1,ILL), &
          & PTENDR=ZSLBUF1AU(1,MSLB1GFL9+YR%MP_SLX+1,ILL), &
          & PTENDG=ZSLBUF1AU(1,MSLB1GFL9+YG%MP_SLX+1,ILL), &
+         & PTENDH=ZSLBUF1AU(1,MSLB1GFL9+YH%MP_SLX+1,ILL), &
          & PTENDTKE=ZSLBUF1AU(1,MSLB1GFL9+YTKE%MP_SLX+1,ILL),&
          & PTENDEXT=ZSLBUF1AU(1,MSLB1GFL9+YEXT(1)%MP_SLX+1,ILL),&
          & PTENDSP=ZSLBUF1AU(1,MSLB1SP9,ILL), &
@@ -1125,7 +1125,6 @@ DO JSPLIT=1,ILP
            & ZRH,ZRHCLS,ZRUISL,ZRUISP,ZRUISS, &
            & ZSTRCU,ZSTRCV,ZSTRDU,ZSTRDV,ZSTRTU,ZSTRTV, &
            & ZUCLS,ZVCLS,ZTCLS,ZQCLS,ZUGST,ZVGST, &
-           & ZIRCD ,ZIRCL ,ZWVCD ,ZWVCL ,&
            & ZMOCON,ZFDIS, &
            & ZFHPCL,ZFHPCN,ZFHPSL,ZFHPSN,ZFHSCL,ZFHSCN,ZFHSSL,ZFHSSN, &
            & ZFEPFP, ZFCMPCQ, ZFCMPSN, ZFCMPSL, &

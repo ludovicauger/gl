@@ -1,6 +1,5 @@
 MODULE YOMSIMPHL
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 IMPLICIT NONE
 
@@ -31,6 +30,8 @@ SAVE
 !               phys. parametrization (ACQWLSR)
 !    LVDIFSP  : key for calling the vertical turbulent diffusion
 !               of simpl. phys. param. (ACTSEC,ACDIFSP)
+!    LVDIFSPNL: key for using Km/h from the non linear model as trajectory 
+!               in the vertical turbulent diffusion TL and AD (ACTSECTL and ACTSECAD)
 !    LRRMESSP : key for calling the mesospheric drag
 !               of simpl. phys. param. (ACDRME)
 !    LCLOUDS  : key for cloud parametrization
@@ -46,6 +47,7 @@ LOGICAL :: LGWDSP
 LOGICAL :: LRAYSP
 LOGICAL :: LSTRASP
 LOGICAL :: LVDIFSP
+LOGICAL :: LVDIFSPNL
 LOGICAL :: LRRMESSP
 LOGICAL :: LCLOUDS
 

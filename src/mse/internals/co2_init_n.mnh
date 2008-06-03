@@ -42,7 +42,8 @@ USE MODD_ISBA_n,         ONLY : XVEGTYPE, XVEGTYPE_PATCH,             &
                                 XGMES, XGC, XDMAX, XABC, XPOI, XANMAX,&
                                 XPST, XFZERO, XEPSO, XGAMM, XQDGAMM,  &
                                 XQDGMES, XT1GMES, XT2GMES, XAMAX,     &
-                                XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH
+                                XQDAMAX, XT1AMAX, XT2AMAX, XAH, XBH,  &
+                                XGPP, XRDK
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE
 !
 USE MODI_COTWOINIT_n
@@ -82,6 +83,8 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_T1AMAX         !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_T2AMAX         !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_AH             !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_BH             !
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GPP            !
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_RDK            !
 !-------------------------------------------------------------------------------
 !
 ILU = SIZE(XVEGTYPE,1)
@@ -101,6 +104,8 @@ ALLOCATE(XT1AMAX       (ILU,NPATCH))
 ALLOCATE(XT2AMAX       (ILU,NPATCH))
 ALLOCATE(XAH           (ILU,NPATCH))
 ALLOCATE(XBH           (ILU,NPATCH))
+ALLOCATE(XGPP          (ILU,NPATCH))
+ALLOCATE(XRDK          (ILU,NPATCH))
 !
 DO JP=1,NPATCH
   IF (NSIZE_NATURE_P(JP) == 0 ) CYCLE
@@ -111,7 +116,7 @@ DO JP=1,NPATCH
           ZP_DMAX,XABC,XPOI,ZP_ANMAX,ZP_PST, ZP_FZERO,        &
           ZP_EPSO,ZP_GAMM,ZP_QDGAMM,ZP_QDGMES,ZP_T1GMES,      &
           ZP_T2GMES,ZP_AMAX,ZP_QDAMAX,ZP_T1AMAX,              &
-          ZP_T2AMAX,ZP_AH,ZP_BH                               )
+          ZP_T2AMAX,ZP_AH,ZP_BH,ZP_GPP,ZP_RDK                 )
 
      CALL UNPACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
 ENDDO
@@ -146,6 +151,8 @@ ALLOCATE(ZP_T1AMAX       (KSIZE))
 ALLOCATE(ZP_T2AMAX       (KSIZE))
 ALLOCATE(ZP_AH           (KSIZE))
 ALLOCATE(ZP_BH           (KSIZE))
+ALLOCATE(ZP_GPP          (KSIZE))
+ALLOCATE(ZP_RDK          (KSIZE))
 !
 !
 DO JJ=1,KSIZE
@@ -181,6 +188,8 @@ XT1AMAX (:,KPATCH) = XUNDEF
 XT2AMAX (:,KPATCH) = XUNDEF
 XAH     (:,KPATCH) = XUNDEF
 XBH     (:,KPATCH) = XUNDEF
+XGPP    (:,KPATCH) = XUNDEF
+XRDK    (:,KPATCH) = XUNDEF
 !
 DO JJ=1,KSIZE
    JI                              = KMASK         (JJ)
@@ -199,6 +208,8 @@ DO JJ=1,KSIZE
    XT2AMAX         (JI, KPATCH)    = ZP_T2AMAX     (JJ)
    XAH             (JI, KPATCH)    = ZP_AH         (JJ)
    XBH             (JI, KPATCH)    = ZP_BH         (JJ)
+   XGPP            (JI, KPATCH)    = ZP_GPP        (JJ)
+   XRDK            (JI, KPATCH)    = ZP_RDK        (JJ)
 END DO
 !
 DEALLOCATE(ZP_VEGTYPE_PATCH)
@@ -221,6 +232,8 @@ DEALLOCATE(ZP_T1AMAX       )
 DEALLOCATE(ZP_T2AMAX       )
 DEALLOCATE(ZP_AH           )
 DEALLOCATE(ZP_BH           )
+DEALLOCATE(ZP_GPP          )
+DEALLOCATE(ZP_RDK          )
 !-------------------------------------------------------------------------------
 END SUBROUTINE UNPACK_CO2_INIT
 !-------------------------------------------------------------------------------

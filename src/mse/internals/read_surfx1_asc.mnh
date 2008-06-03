@@ -66,11 +66,17 @@ LOGICAL                           :: GFOUND
 CHARACTER(LEN=50):: YCOMMENT
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWORK   ! work array read in the file
 
+CHARACTER(LEN=6) :: YMASK
+LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
 !
-CALL POSNAM(NUNIT,CMASK//' '//HREC,GFOUND,NLUOUT)
+YMASK=CMASK
+CALL IO_BUFF_n(HREC,'R',GKNOWN)
+IF (GKNOWN) YMASK='FULL  '
+!
+CALL POSNAM(NUNIT,YMASK//' '//HREC,GFOUND,NLUOUT)
 
 ALLOCATE(ZWORK(NFULL))
 

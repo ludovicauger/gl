@@ -273,9 +273,7 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 !*    2.5  Indices of TOVS channels and profiles
 !*         Construct input array containing grad(J)-radiance
 !*         Perform radiative transfer calculations, adjoint.
-!!
-!!
-!!
+
   ICHPF=0
   PF_LOOP_RI: DO JJPF=1,IEND
     INCH(JJPF)=KNCH(JJPF+IDONE)

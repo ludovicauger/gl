@@ -1,14 +1,5 @@
 SUBROUTINE FPSPNORM(PSPEC,KFLDLOC,KFLDG,KOUTPROC,KSETV,KLOC,PAVEG)
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
-USE YOMMP    , ONLY : MYPROC
-USE YOMCT0   , ONLY : LELAM
-
-#ifdef DOC
-
 !**** *FPSPNORM*  - COMPUTE SPECTRAL NORMS - FULLPOS
 
 !     PURPOSE.
@@ -55,9 +46,16 @@ USE YOMCT0   , ONLY : LELAM
 !        ORIGINAL : 99-02-03 R. El Khatib from WRSFPDM
 !        Modified : 00-01-10 D. Dent : add parameter KFLSUR
 !    R. El Khatib : 02-21-20 Fullpos B-level distribution + remove IO scheme
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        M.Hamrud : 01-Oct-2003 CY28 Cleaning
+!     J. Cedelnik : 26-Feb-2008 Bugfix
 !     --------------------------------------------------------------------------
-#endif
+
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDIM   , ONLY : NSPECG   ,NSPEC2   ,NUMP
+USE YOMMP    , ONLY : MYPROC
+USE YOMCT0   , ONLY : LELAM
 
 IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDLOC 
@@ -74,7 +72,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAVEG(KFLDG)
 !     ZAVE   : average of all norms
 !     ISMAX  : zonal truncation
 
-REAL(KIND=JPRB) :: ZMET(NSPECG), ZAVE
+REAL(KIND=JPRB) :: ZMET(NSPECG), ZAVE, ZDUM
 REAL(KIND=JPRB) :: ZSNAL(KFLDLOC,NUMP), ZSMAL(KFLDLOC,NUMP)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSMAG(:,:), ZMETDER(:), ZMETKE(:)
 LOGICAL :: LLKE, LLNWAVE
@@ -113,6 +111,9 @@ CALL COMMSPNORM1(KFLDLOC,KFLDG,ZSMAL,ZSMAG,ISMAX,KOUTPROC,KSETV,KLOC)
 IF (MYPROC == KOUTPROC) THEN
   LLKE=.FALSE.
   CALL SPNORMAVE(ISMAX,ZSMAG,KFLDG,KFLDG,LLKE,PAVEG,ZAVE)
+ELSE
+  ! so that PAVEG is never Nan - not to cause trouble in wrsfp
+  PAVEG(:)=HUGE(ZDUM)
 ENDIF
 
 DEALLOCATE(ZSMAG)

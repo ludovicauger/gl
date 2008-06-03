@@ -1,0 +1,58 @@
+!     ######spl
+     MODULE MODI_MF_TURB
+!    ######################
+!
+INTERFACE
+!     #################################################################
+      SUBROUTINE MF_TURB(OMIXUV, PIMPL, KTCOUNT, PTSTEP,              &
+                PDZZ,                                                 &
+                PRHODJ,                                               &
+                PTHLM,PTHVM,PRTM,PUM,PVM,                             &
+                PTHLDT,PRTDT,PUDT,PVDT,                               &
+                PEMF,PTHL_UP,PTHV_UP,PRT_UP,PU_UP,PV_UP,              &
+                PFLXZTHMF,PFLXZTHVMF,PFLXZRMF,PFLXZUMF,PFLXZVMF)
+
+!     #################################################################
+!
+!               
+!*               1.1  Declaration of Arguments
+!
+!
+LOGICAL,                INTENT(IN)   :: OMIXUV      ! True if mixing of momentum
+REAL,                   INTENT(IN)   :: PIMPL       ! degree of implicitness
+INTEGER,                INTENT(IN)   :: KTCOUNT     ! number of the current
+                                                    ! timestep
+REAL,                   INTENT(IN)   :: PTSTEP      ! Time Step
+!
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PDZZ        ! metric coefficients
+
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PRHODJ    ! dry density * Grid size
+
+!   Conservative var. at t-dt
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PTHLM       ! conservative pot. temp.
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PRTM         ! water var.  where 
+!  Virtual potential temperature at t-dt
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PTHVM 
+!  Momentum at t-dt
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PUM
+REAL, DIMENSION(:,:,:), INTENT(IN) ::  PVM
+!
+!
+! Tendencies of conservative variables
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PTHLDT
+
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PRTDT 
+
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PUDT
+REAL, DIMENSION(:,:,:),   INTENT(OUT) ::  PVDT
+
+! Updraft characteritics
+REAL, DIMENSION(:,:,:), INTENT(IN)   ::  PEMF,PTHL_UP,PTHV_UP,PRT_UP,PU_UP,PV_UP
+! Fluxes
+REAL, DIMENSION(:,:,:), INTENT(OUT)  ::  PFLXZTHMF,PFLXZTHVMF,PFLXZRMF,PFLXZUMF,PFLXZVMF
+
+END SUBROUTINE MF_TURB
+
+END INTERFACE
+!
+END MODULE MODI_MF_TURB

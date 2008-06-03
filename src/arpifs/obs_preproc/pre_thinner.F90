@@ -68,6 +68,7 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !           reinitialized at RMDI (and the initial value removed). Now,
 !           initialisation only for "active" data.
 !     06/03/07  Paul Poli MF introduce thinning for GPSRO: 1 obs per model layer
+!     12/12/07  Paul Poli MF select GPSRO obs closest to bottom of model layer
 !
 !     ------------------------------------------------------------------
 
@@ -109,7 +110,7 @@ INTEGER(KIND=JPIM) :: IWIN_CHAN(0:MXSENSOR)
 INTEGER(KIND=JPIM) :: JBODY,JOBS,JACTIVE
 INTEGER(KIND=JPIM) :: IDBDAT, IDBETM
 REAL(KIND=JPRB)    :: ZTIME_UNIT,ZSTDEV,ZCLEAR,ZCLEAR_WIN,ZOBPPP,ZPRESS_DIFF,ZOBQI
-REAL(KIND=JPRB)    :: ZWINTB,ZBGDEP,ZOBS,ZNOCLR
+REAL(KIND=JPRB)    :: ZWINTB,ZBGDEP,ZOBS,ZNOCLR,ZOBPRL
 CHARACTER(LEN=8) :: CL_CDSENSOR
 
 LOGICAL, DIMENSION(KLEN) :: LL_ACTIVE,LL_TYPE
@@ -570,10 +571,14 @@ ELSEIF(CD_MODE == 'GPSRO') THEN
   DO JACTIVE = 1,ICOUNT
     IOBS = ZKEY(JACTIVE,ijo)
 
-!*          5.9.1 SORTING KEY
+!*          5.9.1 HEIGHT ABOVE GEOID
+
+    ZOBPRL= ROBODY(MLNKH2B(IOBS),MDBPRL)
+
+!*          5.9.2 SORTING KEY
 
     ZKEY(JACTIVE,ibx) = IBOX(IOBS)
-    ZKEY(JACTIVE,itm) = ITIME_UNITS(IOBS)
+    ZKEY(JACTIVE,itm) = ZOBPRL
   ENDDO
 
 ENDIF

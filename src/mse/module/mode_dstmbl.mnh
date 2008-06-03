@@ -35,6 +35,7 @@ contains
        )
 
     USE MODE_DSTMBLUTL                     !Dust mobilization subroutines
+    USE MODD_DST_SURF, ONLY :  CVERMOD
 
     implicit none
     
@@ -59,7 +60,9 @@ contains
 !#else
 !    real,parameter::flx_mss_fdg_fct=7.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
 !    real,parameter::flx_mss_fdg_fct=21.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
-    real,parameter::flx_mss_fdg_fct=18.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
+    real,parameter::flx_mss_fdg_fct=12.0e-4 ! [frc] Global mass flux tuning factor (a posteriori)
+    real,parameter::flx_mss_fdg_fctm=4.0e-4 ! [frc] Global mass flux tuning factor (a posteriori) (proposez by Pierre)
+
 !#endif
     real,parameter::hgt_rfr=10.0 ! [m] Reference height for mobilization processes
     real,parameter::hgt_zpd_mbl=0.0 ! [m] Zero plane displacement for erodible surfaces
@@ -82,6 +85,7 @@ contains
     real, allocatable   :: mbl_bsn_fct(:)                 ![frc] enhancement factor for grid cells with higher erodibility
     real, allocatable   :: dst_slt_flx_rat_ttl(:)         ![m-1] ratio of vertical to horizontal flux (alpha in several papers)
     real, allocatable   :: ZCLAY(:)                       ![frc] dummy for fraction of clay
+    real, allocatable   :: wnd_rfr(:)                     ![m s-1] wind speed at reference level    
 
     integer             :: i                   !Counter for number of points (used in loops)
     
@@ -98,6 +102,7 @@ contains
     allocate (mbl_bsn_fct(KSIZE))
     allocate (dst_slt_flx_rat_ttl(KSIZE))
     allocate (ZCLAY(KSIZE))
+    allocate (wnd_rfr(KSIZE))
 
     !Set fraction of clay to 20, this does not work anyway
     ZCLAY(:)=0.2
@@ -111,7 +116,10 @@ contains
     !fxm: Get erodibility limitation factor, use something connected to amount of sand
     !Discuss with Valery Masson
     mbl_bsn_fct(:)=PSAND(:)
- 
+!
+!!! utilisé dans le calcul de l'effet Owen 
+    wnd_rfr(:) = PWIND10M(:)                    ! proposed
+!
     ! Factor by which surface roughness increases threshold friction velocity 
     !++grini: fxm: USE WHOLE ARRAY OF Z0 INSTEAD OF ONLY RGH_MMN_MBL AS IN OLD CODE
     call frc_thr_ncr_drg_get( &
@@ -146,13 +154,78 @@ contains
          KSIZE,           &     ! I [nbr] loop dimension
          KSIZE )                ! I [nbr] Array dimension 
 
+!
+  IF (CVERMOD=='CMDVER') THEN    
+!
+    do i=1,KSIZE
+       wnd_frc_thr_slt(i)= &         ! [m s-1] Threshold friction velocity for saltation
+            wnd_frc_thr_slt(i)* &    ! [m s-1] Threshold for dry, flat ground
+            frc_thr_ncr_wtr(i)  * &  ! [frc] Adjustment for moisture
+            frc_thr_ncr_drg(i)       ! [frc] Adjustment for roughness            ! proposed
+    end do                           ! end loop over elements
+
+!
+    ! Threshold saltation wind speed
+    !Needed for the saltation feedback roughening effect
+    do i=1,KSIZE
+       if (flg_mbl(i)) then
+          wnd_rfr_thr_slt(i)= & ! [m s-1] Threshold 10 m wind speed for saltation
+               wnd_rfr(i)*wnd_frc_thr_slt(i)/PUSTAR(i) !++alfgr 
+       endif                  ! endif flg_mbl
+    end do                    ! end loop over lon
+
+
+    !CHECK IF THIS CAN BE USED EASILY
+    !NEEDS 10M WIND SPEED WHICH IS MAYBE KNOWN MAYBE NOT !
+    ! Saltation increases friction speed by roughening surface
+    call wnd_frc_slt_get( &
+        flg_mbl,          & ! I [flg] Mobilization candidate flag
+         PUSTAR,          & ! I [m s-1] Surface friction velocity
+         wnd_frc_slt,     & ! O [m s-1] Saltating friction velocity
+         wnd_rfr,         & ! I [m s-1] Wind speed at reference height
+         wnd_rfr_thr_slt, & ! I [m s-1] Threshold 10 m wind speed for saltation
+         KSIZE,           & !I [nbr] loop size
+         KSIZE )            !I [nbr] array dimension size
+
+    ! Horizontal streamwise mass flux for old "bulk" formulation
+    call flx_mss_hrz_slt_ttl_Whi79_get( &
+         PRHOA, & ! I [kg m-3] Midlayer density
+         flg_mbl, & ! I [flg] Mobilization candidate flag
+         flx_mss_hrz_slt_ttl_wbn, & ! O [kg m-1 s-1] Vertically integrated streamwise mass flux in wind bin
+         wnd_frc_slt, & ! I [m s-1] Saltating friction velocity
+         wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation
+         KSIZE, &           ! I [nbr] loop size
+         KSIZE )            ! I [nbr] array dimension size
+
+
+    ! Apply land surface and vegetation limitations and global tuning factor
+    do i=1,KSIZE
+       ! Vertically integrated streamwise mass flux in wind bin
+       flx_mss_hrz_slt_ttl_wbn(i)=flx_mss_hrz_slt_ttl_wbn(i) & ! [kg m-2 s-1]
+            !*lnd_frc_mbl(i) & ! [frc] Bare ground fraction
+            *mbl_bsn_fct(i) &  ! [frc] Erodibility factor
+            *flx_mss_fdg_fctm  ! [frc] Global mass flux tuning factor (empirical)
+    end do ! end loop over lon
+    
+    ! Vertical dust mass flux
+    call flx_mss_vrt_dst_ttl_MaB95_get( &
+         dst_slt_flx_rat_ttl, & ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+         flg_mbl, & ! I [flg] Mobilization candidate flag
+         flx_mss_hrz_slt_ttl_wbn, & ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+         flx_mss_vrt_dst_ttl_wbn, & ! O [kg m-2 s-1] Total vertical mass flux of dust
+         PCLAY,& ! I [kg kg-1] Mass fraction clay
+         KSIZE, &  !I [nbr] loop size
+         KSIZE )   !I [nbr] array dimension size
+
+  ELSE
+!
     do i=1,KSIZE
        wnd_frc_thr_slt(i)= & ! [m s-1] Threshold friction velocity for saltation
             wnd_frc_thr_slt(i)* & ! [m s-1] Threshold for dry, flat ground
             frc_thr_ncr_wtr(i)  !* & ! [frc] Adjustment for moisture
        !frc_thr_ncr_drg(i) ! [frc] Adjustment for roughness
     end do                    ! end loop over elements
-    
+
     ! Threshold saltation wind speed
     !Needed for the saltation feedback roughening effect
     !do i=1,KSIZE
@@ -207,6 +280,8 @@ contains
          ZCLAY,& ! I [kg kg-1] Mass fraction clay
          KSIZE, &  !I [nbr] loop size
          KSIZE )   !I [nbr] array dimension size
+!
+  ENDIF
 
     !Assign the output vertical dust flux to the value calculated
     !PSFDST(:) = flx_mss_vrt_dst_ttl_wbn(:)
@@ -226,6 +301,7 @@ contains
     deallocate (mbl_bsn_fct)
     deallocate (dst_slt_flx_rat_ttl)
     deallocate (ZCLAY)
+    deallocate (wnd_rfr)
 
   end subroutine dustflux_get
 

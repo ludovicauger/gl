@@ -3,10 +3,11 @@
                              PTA, PQA, PPS,                                    &
                              PLW, PTSTEP,                                      &
                              PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
-                             PTI_BLD, PAC_BLD, PDELT_ROOF,                     &
+                             PTI_BLD, PTI_BLDWFR, PAC_BLD, PDELT_ROOF,         &
                              PDELTSNOW_ROOF, PGSNOW_ROOF,                      &
                              PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
-                             PABS_SW_ROOF, PABS_LW_ROOF                        )
+                             PABS_SW_ROOF, PABS_LW_ROOF,                       &
+                             PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                )
 !   ##########################################################################
 !
 !!****  *ROOF_LAYER_E_BUDGET*  
@@ -75,6 +76,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    23/01/98 
+!!                  17/10/05 (G. Pigeon) computation of storage inside the roofs
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -104,6 +106,8 @@ REAL, DIMENSION(:,:), INTENT(IN)  :: PHC_ROOF       ! heat capacity for roof lay
 REAL, DIMENSION(:,:), INTENT(IN)  :: PTC_ROOF       ! thermal conductivity for roof layers
 REAL, DIMENSION(:,:), INTENT(IN)  :: PD_ROOF        ! depth of roof layers
 REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLD        ! inside building temp.
+REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLDWFR     ! inside building temp. computed
+                                                    ! with its own evolution equation
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_BLD        ! aerodynamical resistance
                                                     ! inside building itself
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROOF     ! fraction of water
@@ -116,6 +120,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROOF       ! aerodynamical conductance
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROOF_WAT   ! aerodynamical conductance (for water)
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROOF   ! absorbed solar radiation
 REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_ROOF   ! absorbed infra-red rad.
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_ROOF      ! heat storage inside the roofs
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_ROOF       ! flux from bld to roof due to space heating
+REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD_ROOF  ! flux from bld to roof
 !
 !*      0.2    declarations of local variables
 !
@@ -136,8 +143,12 @@ REAL, DIMENSION(SIZE(PTA),SIZE(PT_ROOF,2)) :: ZMTC_O_D
 ! mean thermal conductivity over distance between 2 layers
 REAL, DIMENSION(SIZE(PTA),SIZE(PT_ROOF,2)) :: ZHC_D_ROOF
 ! thermal capacity times layer depth
-REAL, DIMENSION(SIZE(PTA)) :: ZTS_ROOF
-! roof surface temperature
+REAL, DIMENSION(SIZE(PTA)) :: ZTS_ROOF         ! roof surface temperature
+REAL, DIMENSION(SIZE(PT_ROOF,1)) :: ZEI_ROOF   ! internal energy of roofs
+REAL, DIMENSION(SIZE(PT_ROOF,1)) :: ZPEI_ROOF  ! internal energy of roofs at t+
+REAL, DIMENSION(SIZE(PTA)) :: ZTI_ROOF         ! temperature of internal roof layer at t
+REAL, DIMENSION(SIZE(PTA)) :: ZFLX_BLD_ROOF_EQ ! heat flux between inside of the
+                                               ! building and the roof with PTI_BLDWFR
 !
 INTEGER :: IROOF_LAYER           ! number of roof layers
 INTEGER :: JLAYER                ! loop counter
@@ -170,6 +181,18 @@ ZHC_D_ROOF(:,IROOF_LAYER) = PHC_ROOF(:,IROOF_LAYER) &
                           * PD_ROOF (:,IROOF_LAYER)
 !
 !-------------------------------------------------------------------------------
+!
+!*       Preliminaries
+!*       -------------
+!
+!*       computation of internal energy at the current time step
+ZEI_ROOF(:)=PHC_ROOF(:,1)*PD_ROOF(:,1)*PT_ROOF(:,1)
+DO JLAYER=2,IROOF_LAYER
+        ZEI_ROOF(:)=ZEI_ROOF(:)+(PHC_ROOF(:,JLAYER)*PD_ROOF(:,JLAYER)* &
+                        PT_ROOF(:,JLAYER))
+END DO
+!*       storage current temperature of internal roof layer (modif G. Pigeon)
+ZTI_ROOF(:)=PT_ROOF(:,IROOF_LAYER)
 !
 !*      2.     Roof Ts coefficients
 !              --------------------
@@ -255,8 +278,50 @@ END DO
 !
 !-------------------------------------------------------------------------------
 !
-!*      4.     Inside layer coefficients
-!              -------------------------
+!*      4.     Inside layer coefficients (with PTI_BLDWFR)
+!              -------------------------------------------
+!
+ZA(:,IROOF_LAYER) =                                                        &
+            ZIMPL * ( - ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                    )
+
+ZB(:,IROOF_LAYER) =   ZHC_D_ROOF(:,IROOF_LAYER) / PTSTEP                   &
+          + ZIMPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                      + ZMTC_O_D(:,IROOF_LAYER  )                          &
+                    )
+
+ZC(:,IROOF_LAYER) =   0.
+!
+ZY(:,IROOF_LAYER) =     ZHC_D_ROOF(:,IROOF_LAYER)/PTSTEP                   &
+                                                * PT_ROOF(:,IROOF_LAYER)   &
+                      + ZMTC_O_D(:,IROOF_LAYER) * PTI_BLDWFR(:)               &
+          + ZEXPL * (   ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                       * PT_ROOF(:,IROOF_LAYER-1)                          &
+                      - ZMTC_O_D(:,IROOF_LAYER-1)                          &
+                       * PT_ROOF(:,IROOF_LAYER  )                          &
+                      - ZMTC_O_D(:,IROOF_LAYER  )                          &
+                       * PT_ROOF(:,IROOF_LAYER  )                          &
+                    )
+!
+!-------------------------------------------------------------------------------
+!
+!*      5.     Tri-diagonal system resolution (with PTI_BLDWFR)
+!              ------------------------------------------------
+!
+CALL TRIDIAG_GROUND(ZA,ZB,ZC,ZY,ZX)
+!
+PT_ROOF(:,:) = ZX(:,:) ! calculé avec PTI_BLDWFR
+!* diagnostic: computation of flux between bld and internal roof layer in the
+!  case of no domestic heating i-e internal temperature not set to its min value
+ZFLX_BLD_ROOF_EQ(:)=ZMTC_O_D(:,IROOF_LAYER)*(PTI_BLDWFR(:) &
+                                        -ZIMPL*ZTI_ROOF(:) &
+                                        -ZEXPL*PT_ROOF(:,IROOF_LAYER))
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*      6.     Inside layer coefficients (with PTI_BLD)
+!              ----------------------------------------
 !
 ZA(:,IROOF_LAYER) =                                                        &
             ZIMPL * ( - ZMTC_O_D(:,IROOF_LAYER-1)                          &
@@ -283,28 +348,54 @@ ZY(:,IROOF_LAYER) =     ZHC_D_ROOF(:,IROOF_LAYER)/PTSTEP                   &
 !
 !-------------------------------------------------------------------------------
 !
-!*      5.     Tri-diagonal system resolution
+!*      7.     Tri-diagonal system resolution
 !              ------------------------------
 !
 CALL TRIDIAG_GROUND(ZA,ZB,ZC,ZY,ZX)
 !
 PT_ROOF(:,:) = ZX(:,:)
 !
+!*     diagnostic: computation of total flux between bld and internal roof layer
+PFLX_BLD_ROOF(:)=ZMTC_O_D(:,IROOF_LAYER)*(PTI_BLD(:) &
+                                  -ZIMPL*ZTI_ROOF(:) &
+                                  -ZEXPL*PT_ROOF(:,IROOF_LAYER))
+!*     diagnostic: computation of contribution of heating parametrisation
+PQF_ROOF(:)=PFLX_BLD_ROOF(:)-ZFLX_BLD_ROOF_EQ(:)
+!
 !-------------------------------------------------------------------------------
 !
-!*      6.     Infra-red radiation absorbed by roofs
+!*      8.     Infra-red radiation absorbed by roofs
 !              -------------------------------------
 !
 PABS_LW_ROOF(:) = PEMIS_ROOF(:) * (PLW(:) - XSTEFAN * PT_ROOF(:,1)** 4)
 !
 !-------------------------------------------------------------------------------
 !
-!*      7.     New saturated specified humidity near the roof surface
+!*      9.     New saturated specified humidity near the roof surface
 !              ------------------------------------------------------
 !
 !
 PQSAT_ROOF(:) =  QSAT(PT_ROOF(:,1),PPS(:))
 !
 !-------------------------------------------------------------------------------
+!
+!*     10.     heat storage inside roofs
+!              -------------------------
+!
+!      10.1    internal energy of the roofs at the next time step
+!              --------------------------------------------------
+!
+ZPEI_ROOF(:)=PHC_ROOF(:,1)*PD_ROOF(:,1)*PT_ROOF(:,1)
+DO JLAYER=2,IROOF_LAYER
+        ZPEI_ROOF(:)=ZPEI_ROOF(:)+(PHC_ROOF(:,JLAYER)*PD_ROOF(:,JLAYER)* &
+                        PT_ROOF(:,JLAYER))
+END DO
+!
+!      10.2    heat storage flux inside roofs 
+!              ------------------------------
+!
+PDQS_ROOF(:)=(ZPEI_ROOF(:)-ZEI_ROOF(:))/PTSTEP
+!
+!-------------------------------------------------------------------------
 !
 END SUBROUTINE ROOF_LAYER_E_BUDGET

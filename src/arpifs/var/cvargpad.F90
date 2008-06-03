@@ -14,6 +14,9 @@ SUBROUTINE CVARGPAD(CDSELECT,KSCALE,PSP3,PSP2,PSP1)
 !     --------------
 !       28-06-04: Original
 !       23-05-05: C. Fischer  add Aladin transforms (bi-Fourier)
+!       01-08-07: R. El Ouaraini: add news arguments in ejgnrgg and ejgnrggi routines
+!                                (for new humidity control variable purpose)
+!       06-02-08: B. Strajnar: remove first argument for ejgnrgg and ejgnrggi
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,9 +129,10 @@ DO JKGLO=1,IGPTOT,NPROMA
 
   IF (CDSELECT == 'G' .OR. CDSELECT == 'W') THEN
     IF (LELAM) THEN
-    CALL EJGNRGGAD(.TRUE.,ICEND,GVARGP(IOFF),&
+    CALL EJGNRGGAD(ICEND,JKGLO,GVARGP(IOFF),&
      & ZGP3(1,IVOR,IBL),ZGP3(1,IDIV,IBL),ZGP3(1,IT,IBL),&
-     & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL))
+     & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL),ZGMV5(1,1,YT5%MT,IBL),&
+     & ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL))
     ELSE
       CALL JGNRAD(CDSELECT,ICEND,JKGLO,&
        & ZGMV5(1,1,YT5%MT,IBL),ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL),&
@@ -139,9 +143,10 @@ DO JKGLO=1,IGPTOT,NPROMA
 
   ELSEIF (CDSELECT == 'X') THEN
     IF (LELAM) THEN
-    CALL EJGNRGGIAD(.TRUE.,ICEND,GVARGP(IOFF),&
+    CALL EJGNRGGIAD(ICEND,JKGLO,GVARGP(IOFF),&
      & ZGP3(1,IVOR,IBL),ZGP3(1,IDIV,IBL),ZGP3(1,IT,IBL),&
-     & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL))
+     & ZGP3(1,IQ,IBL),ZGP2(1,ISP,IBL),ZGMV5(1,1,YT5%MT,IBL),&
+     & ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL))
     ELSE
       CALL JGNRIAD(ICEND,JKGLO,&
        & ZGMV5(1,1,YT5%MT,IBL),ZGFL5(1,1,1,IBL),ZGMV5S(1,YT5%MSP,IBL),&

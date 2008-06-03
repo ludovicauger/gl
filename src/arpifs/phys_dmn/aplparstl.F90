@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
+SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KSTGLO , KLON , KTDIA , KLEV ,&
  & KSGST  , KSTEP  ,&
  !---------------------------------------------------------------------
  ! - INPUT .
@@ -51,6 +51,7 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
 
 ! KIDIA, KFDIA : START/END OF HORIZONTAL LOOP  (IST,IEND IN *CPG*).
 ! KLON : HORIZONTAL DIMENSION                  (NPROMA IN *CPG*).
+! KSTGLO     : global offset.
 ! KTDIA : START OF THE VERTICAL LOOP IN THE PHYSICS (IF SOME LEVELS ARE
 !                      SKIPPED AT THE TOP OF THE MODEL).
 ! KLEV  : END OF VERTICAL LOOP AND VERTICAL DIMENSION (NFLEVG IN *CPG*)
@@ -244,6 +245,7 @@ SUBROUTINE APLPARSTL ( KIDIA , KFDIA , KLON , KTDIA , KLEV ,&
 !        98-01, code optimalization and cleaning - M. Janiskova
 !        01-03, mesospheric drag - F. Bouyssel
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!     2008-03-14 Y. Bouteloup: Use of diffusion coefficients from non-linear model
 
 !-----------------------------------------------------------------------
 
@@ -256,12 +258,14 @@ USE YOMCST   , ONLY : RG
 USE YOMPHY1  , ONLY : ALCRIN   ,ALRCN1   ,ALRCN2   ,EMCRIN   ,WCRIN
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT
 USE YOMSTA   , ONLY : STTEM
-USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP, LRRMESSP
+USE YOMSIMPHL, ONLY : LCVRASP  ,LGWDSP   ,LRAYSP   ,LSTRASP  ,LVDIFSP, LRRMESSP,LTRAJPST,LVDIFSPNL
+USE YOMIOP   , ONLY : NG3DT95 ,NG3PR95 ,NG2DSF5
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSGST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
@@ -437,6 +441,12 @@ REAL(KIND=JPRB) :: ZFPLC5 (KLON,0:KLEV)
 
 INTEGER(KIND=JPIM) :: IJN, JLEV, JLON
 
+!           TRAJECTORY (For diffusion !) local VARIABLES
+!           ----------------------------
+INTEGER(KIND=JPIM) :: IFIELDS,IPCT
+REAL(KIND=JPRB) :: ZDUM1(KLON,0:KLEV),ZDUM2(KLON,KLEV),ZDUM3(KLON)
+
+
 REAL(KIND=JPRB) :: Z0CR, Z0CRIW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -448,6 +458,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "acqwlsrtl.intfb.h"
 #include "acradstl.intfb.h"
 #include "actsectl.intfb.h"
+#include "rdphtrajtm.intfb.h"
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
@@ -557,14 +568,57 @@ IF ( LVDIFSP) THEN
 
   ENDDO
 
-  CALL ACTSECTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
-   & PAPHI5,PAPHIF5,PAPRS5,PAPRSF5,PQ5,PT5,PU5,PV5,&
-   & PAPHI,PAPHIF,PAPRS,PAPRSF,PQ,PT,PU,PV,&
-   & PQS,PTS,ZGZ0,&
-   & PKTROV5,PKUROV5,PXTROV5,PXUROV5,&
-   & ZKTROV,ZKUROV,ZXTROV,ZXUROV,&
-   & PCDROV5,PCHROV5,PXDROV5,PXHROV5,&
-   & ZCDROV,ZCHROV,ZXDROV,ZXHROV,'TSECTL ' )  
+  IF (LTRAJPST .AND. LVDIFSPNL) THEN
+  
+     !------------------------------------------------------
+     ! Read in diffusion coefficients from non linear model.
+     !------------------------------------------------------
+
+     IFIELDS=NG3DT95*KLEV+NG3PR95*(KLEV+1)+NG2DSF5 
+     IPCT = 0_JPIM ! <== IPCT is not used in RDPHTRAJTM
+     
+!  Shape of dummy arrays     
+!     ZDUM1 ==> (KLON,0:KLEV)
+!     ZDUM2 ==> (KLON,KLEV)
+!     ZDUM3 ==> (KLON)
+
+      CALL RDPHTRAJTM (KSTEP,KIDIA,KFDIA,KSTGLO,IPCT,IFIELDS,&
+                & ZDUM2,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,ZDUM1,&
+                & ZDUM1,ZDUM1,ZDUM1,&
+                & PKTROV5,PKUROV5,ZDUM1,ZDUM1,&
+                & PCDROV5,PCHROV5,ZDUM3,ZDUM3,&
+                & ZDUM2,ZDUM2,ZDUM2,ZDUM2 )  
+
+      PXDROV5(:)   = 1.0_JPRB
+      PXHROV5(:)   = 1.0_JPRB
+      ZXDROV(:)    = 0.0_JPRB
+      ZXHROV(:)    = 0.0_JPRB
+      PXTROV5(:,:) = 1.0_JPRB
+      PXUROV5(:,:) = 1.0_JPRB
+      ZKTROV(:,:)  = 0.0_JPRB
+      ZKUROV(:,:)  = 0.0_JPRB
+      ZXTROV(:,:)  = 0.0_JPRB
+      ZXUROV(:,:)  = 0.0_JPRB
+
+  ELSE 
+     !---------------------------------------------------------
+     ! Compute diffusion coefficients using simplified physics.
+     !---------------------------------------------------------
+
+     CALL ACTSECTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
+      & PAPHI5,PAPHIF5,PAPRS5,PAPRSF5,PQ5,PT5,PU5,PV5,&
+      & PAPHI,PAPHIF,PAPRS,PAPRSF,PQ,PT,PU,PV,&
+      & PQS,PTS,ZGZ0,&
+      & PKTROV5,PKUROV5,PXTROV5,PXUROV5,&
+      & ZKTROV,ZKUROV,ZXTROV,ZXUROV,&
+      & PCDROV5,PCHROV5,PXDROV5,PXHROV5,&
+      & ZCDROV,ZCHROV,ZXDROV,ZXHROV,'TSECTL ' )  
+
+  ENDIF
 
   CALL ACDIFSPTL (KIDIA,KFDIA,KLON,KTDIA,KLEV,&
    & PAPHI5,PAPHIF5,PDELP5,PRDELP5,PT5,PQ5,&

@@ -1,5 +1,6 @@
 !     ######spl
-    SUBROUTINE URBAN_DRAG(PTSTEP, PT_CANYON, PQ_CANYON,                     &
+    SUBROUTINE URBAN_DRAG(PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,          &
+                          PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
                           PTS_ROOF, PTS_ROAD, PTS_WALL, PDELT_SNOW_ROOF,    &
                           PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
                           PZREF, PUREF, PVMOD,                              &
@@ -10,7 +11,7 @@
                           PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
                           PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
                           PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
-                          PU_CAN, PRI                                       )
+                          PRI                                               )
 !   ##########################################################################
 !
 !!****  *URBAN_DRAG*  
@@ -57,6 +58,7 @@
 !*       0.     DECLARATIONS
 !               ------------
 !
+USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_CSTS,ONLY : XLVTT, XPI, XCPD, XG
 !
 USE MODE_THERMOS
@@ -73,6 +75,11 @@ IMPLICIT NONE
 REAL,               INTENT(IN)    :: PTSTEP         ! time-step
 REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON      ! canyon air temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON      ! canyon air specific humidity.
+REAL, DIMENSION(:), INTENT(IN)    :: PU_CANYON      ! hor. wind in canyon
+REAL, DIMENSION(:), INTENT(IN)    :: PU_LOWCAN     ! wind near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN     ! temp. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN     ! hum. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN     ! height of atm. var. near the road
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL       ! surface temperature
@@ -120,7 +127,6 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PAC_ROAD_WAT   ! aerodynamical conductance
 !                                                   ! road (for water)
 REAL, DIMENSION(:), INTENT(OUT)   :: PAC_TOP        ! aerodynamical conductance
 !                                                   ! between canyon top and atm.
-REAL, DIMENSION(:), INTENT(OUT)   :: PU_CAN         ! hor. wind in canyon
 REAL, DIMENSION(:), INTENT(OUT)   :: PRI            ! Town Richardson number
 !
 !*      0.2    declarations of local variables
@@ -135,12 +141,16 @@ REAL, DIMENSION(SIZE(PTA)) :: ZQ_ROOF      ! roof spec. hum.
 REAL, DIMENSION(SIZE(PTA)) :: ZZ0_ROOF     ! roof roughness length
 REAL, DIMENSION(SIZE(PTA)) :: ZZ0_ROAD     ! road roughness length
 REAL, DIMENSION(SIZE(PTA)) :: ZDIRCOSZW    ! orography slope cosine (=1 in TEB)
-REAL, DIMENSION(SIZE(PTA)) :: ZWAKE        ! reduction of average wind speed
-                                           ! in canyon due to direction average.
 REAL, DIMENSION(SIZE(PTA)) :: ZW_CAN       ! ver. wind in canyon
 REAL, DIMENSION(SIZE(PTA)) :: ZRI          ! Richardson number
 REAL, DIMENSION(SIZE(PTA)) :: ZLE_MAX      ! maximum latent heat flux available
 REAL, DIMENSION(SIZE(PTA)) :: ZLE          ! actual latent heat flux
+REAL, DIMENSION(SIZE(PTA)) :: ZRA_ROOF     ! aerodynamical resistance
+REAL, DIMENSION(SIZE(PTA)) :: ZCH_ROOF     ! drag coefficient for heat
+REAL, DIMENSION(SIZE(PTA)) :: ZRA_TOP      ! aerodynamical resistance
+REAL, DIMENSION(SIZE(PTA)) :: ZCH_TOP      ! drag coefficient for heat
+REAL, DIMENSION(SIZE(PTA)) :: ZRA_ROAD     ! aerodynamical resistance
+REAL, DIMENSION(SIZE(PTA)) :: ZCH_ROAD     ! drag coefficient for heat
 !
 REAL, DIMENSION(SIZE(PTA)) :: ZU_STAR, ZW_STAR !! 
 REAL, DIMENSION(SIZE(PTA)) :: ZQ0              !! 
@@ -150,10 +160,11 @@ INTEGER                   ::  JLOOP            !!
 !
 ZZ0_O_Z0H = 200.
 !
-ZZ0_ROOF(:)    = 0.15                  ! z0 for roofs
-ZZ0_ROAD(:)    = 0.05                  ! z0 for roads
+ZZ0_ROOF(:)    = 0.15                      ! z0 for roofs
+ZZ0_ROAD(:)    = MIN(0.05,0.01*PZ_LOWCAN)  ! z0 for roads
 !
 ZDIRCOSZW=1. ! no orography slope effect taken into account in TEB
+!
 !-------------------------------------------------------------------------------
 !
 !*      1.     roof and road saturation specific humidity
@@ -247,8 +258,8 @@ PRI = ZRI
 CALL SURFACE_RI(PTS_ROOF, ZQ_ROOF, PEXNS, PEXNA, PTA, PQA,        &
                 PZREF, PUREF, ZDIRCOSZW, PVMOD, ZRI               )
 !
-CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, ZZ0_ROOF,        &
-                       ZZ0_ROOF/ZZ0_O_Z0H, PAC_ROOF               )
+CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, ZZ0_ROOF,             &
+                       ZZ0_ROOF/ZZ0_O_Z0H, PAC_ROOF, ZRA_ROOF, ZCH_ROOF)
 !
 !
 ZLE_MAX(:)     = PWS_ROOF(:) / PTSTEP * XLVTT
@@ -272,31 +283,13 @@ CALL SURFACE_RI(PT_CANYON, PQ_CANYON, PEXNS, PEXNA, PTA, PQA,        &
                 ZDIRCOSZW, PVMOD, ZRI                                )
 
 CALL SURFACE_AERO_COND(ZRI, PZREF, PUREF, PVMOD, PZ0_TOWN,           &
-                       PZ0_TOWN, PAC_TOP                             )
+                       PZ0_TOWN, PAC_TOP, ZRA_TOP, ZCH_TOP           )
 !
 !-------------------------------------------------------------------------------
 !
 !*      8.     Drag coefficient for heat fluxes between walls, road and canyon
 !              ---------------------------------------------------------------
 !
-!
-!*      8.1    Horizontal wind speed in canyon
-!              -------------------------------
-!
-!* skimming flow for h/w>1 (maximum effect of direction on wind in the canyon);
-!* isolated flow for h/w<0.5 (wind is the same in large streets for all dir.)
-!* wake flow between.
-!
-ZWAKE(:)= 1. + (2./XPI-1.) * 2. * (PCAN_HW_RATIO(:)-0.5)
-ZWAKE(:)= MAX(MIN(ZWAKE(:),1.),2./XPI)
-!
-!* Estimation of canyon wind speed from wind just above roof level
-!  (at 1.33h). Wind at 1.33h is estimated using the log law.
-!
-PU_CAN(:) =  ZWAKE(:) * EXP(-PCAN_HW_RATIO(:)/4.) * PVMOD(:)              &
-           * LOG( (             2.* PBLD_HEIGHT(:)/3.) / PZ0_TOWN(:))     &
-           / LOG( (PUREF(:)   + 2.* PBLD_HEIGHT(:)/3.) / PZ0_TOWN(:))
-
 !
 !*      8.2    Vertical wind speed in canyon = ustar
 !              -----------------------------
@@ -312,20 +305,20 @@ ZQ0(:)     = 0.
 DO JLOOP=1,3
  !
   ZW_CAN(:)   = ZW_STAR(:) + ZU_STAR(:)
-  PAC_WALL(:) = ( 11.8 + 4.2 * SQRT(PU_CAN(:)**2 + ZW_CAN(:)**2) ) &
+  PAC_WALL(:) = ( 11.8 + 4.2 * SQRT(PU_CANYON(:)**2 + ZW_CAN(:)**2) ) &
                   / XCPD / PRHOA(:)
   !
-  CALL SURFACE_RI(PTS_ROAD , PQ_CANYON, PEXNS, PEXNS, &
-                  PT_CANYON, PQ_CANYON,                 &
-                  PBLD_HEIGHT/2., PBLD_HEIGHT/2.,       &
-                  ZDIRCOSZW, PU_CAN, ZRI                )
+  CALL SURFACE_RI(PTS_ROAD , PQ_LOWCAN, PEXNS, PEXNS,   &
+                  PT_LOWCAN, PQ_LOWCAN,                 &
+                  PZ_LOWCAN, PZ_LOWCAN,                 &
+                  ZDIRCOSZW, PU_CANYON, ZRI             )
  
  !
-  CALL SURFACE_AERO_COND(ZRI, PBLD_HEIGHT/2., PBLD_HEIGHT/2.,  &
-                          PU_CAN+ZW_CAN, ZZ0_ROAD,  &
-                          ZZ0_ROAD/ZZ0_O_Z0H, PAC_ROAD            )
+  CALL SURFACE_AERO_COND(ZRI, PZ_LOWCAN, PZ_LOWCAN,                        &
+                          PVMOD+ZW_CAN, ZZ0_ROAD,                          &
+                          ZZ0_ROAD/ZZ0_O_Z0H, PAC_ROAD, ZRA_ROAD, ZCH_ROAD )
   !
-  ZQ0(:)     = (PTS_ROAD(:) - PT_CANYON(:)) * PAC_ROAD(:) &
+  ZQ0(:)     = (PTS_ROAD(:) - PT_LOWCAN(:)) * PAC_ROAD(:) &
               +(PTS_WALL(:) - PT_CANYON(:)) * PAC_WALL(:) * PWALL_O_ROAD(:)
   !
   IF (ALL(ZQ0(:)<0.)) EXIT
@@ -342,7 +335,7 @@ END DO
 !              --------------------------------------------------------------
 !
 ZLE_MAX(:)     = PWS_ROAD(:) / PTSTEP * XLVTT
-ZLE    (:)     = ( PQSAT_ROAD(:) - PQ_CANYON(:) )                   &
+ZLE    (:)     = ( PQSAT_ROAD(:) - PQ_LOWCAN(:) )                   &
                  *   PAC_ROAD(:) * PDELT_ROAD(:) * XLVTT * PRHOA(:)
 !
 PAC_ROAD_WAT(:) = PAC_ROAD(:)

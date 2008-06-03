@@ -43,6 +43,11 @@
 !*       0.    DECLARATIONS
 !              ------------
 !
+USE MODD_SURF_ATM,       ONLY : XCISMIN, XVMODMIN, LALDTHRES,    &
+                                LDRAG_COEF_ARP, LALDZ0H,         &
+                                XEDB, XEDC, XEDD, XEDK,          &
+                                XUSURIC, XUSURID, XUSURICL,      &
+                                XVCHRNK, XVZ0CM, XRIMAX
 USE MODD_SURF_ATM_n,     ONLY : CSEA,      CWATER,      CTOWN,      CNATURE,      &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
                                 NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
@@ -67,9 +72,11 @@ USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_CHS_AEROSOL,    ONLY : LVARSIGI, LVARSIGJ
+USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_COVERS, LNOWRITE_CANOPY
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_SURF_ATM
+USE MODI_DEFAULT_WRITE_SURF_ATM
 USE MODI_DEFAULT_CH_SURF_ATM
 USE MODI_DEFAULT_DIAG_SURF_ATM
 USE MODI_READ_DEFAULT_SURF_ATM_n
@@ -84,6 +91,7 @@ USE MODI_READ_GRID
 USE MODI_END_IO_SURF_n
 USE MODI_DST_INIT_NAMES
 USE MODI_SLT_INIT_NAMES
+USE MODI_PREP_CTRL_SURF_ATM                                
 !
 USE MODI_AVERAGE_RAD
 USE MODI_CONVERT_COVER_FRAC
@@ -153,7 +161,7 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZP_TSRAD    ! radiative temperature
 !-------------------------------------------------------------------------------
 !
 IF (HTEST/='OK') THEN
-  WRITE(*,*) "There is a fatal problem during the dummy argument transfer to INIT_SURF_ATM"
+  WRITE(*,*) "FATAL ERROR in dummy argument transfer to INIT_SURF_ATM"
   STOP
 END IF
 !
@@ -180,10 +188,15 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !        0.1. Hard defaults
 !      
-CALL DEFAULT_SURF_ATM(XOUT_TSTEP)
+CALL DEFAULT_SURF_ATM(XOUT_TSTEP,XCISMIN,XVMODMIN,LALDTHRES,   &
+                      LDRAG_COEF_ARP, LALDZ0H,                 &
+                      XEDB, XEDC, XEDD, XEDK,                  &
+                      XUSURIC, XUSURID, XUSURICL,              &
+                      XVCHRNK, XVZ0CM, XRIMAX                  )
 CALL DEFAULT_CH_SURF_ATM(CCHEM_SURF_FILE,LCH_SURF_EMIS)
 CALL DEFAULT_DIAG_SURF_ATM(N2M,L2M_MIN_ZS,LSURF_BUDGET,LRAD_BUDGET, &
                            LCOEF, LSURF_VARS,LFRAC,XDIAG_TSTEP)
+CALL DEFAULT_WRITE_SURF_ATM(LNOWRITE_COVERS, LNOWRITE_CANOPY)
 !
 !        0.2. Defaults from file header
 !    
@@ -206,6 +219,8 @@ SELECT CASE (HINIT)
     TTIME%TIME       = XUNDEF
         
   CASE ('PRE')
+    ! check that diagnostics are off if hinit=='pre'
+    CALL PREP_CTRL_SURF_ATM(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF, LSURF_VARS,ILUOUT)
     ! preparation of fields  (date not present in PGD file)
     CALL READ_SURF_ATM_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 

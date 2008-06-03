@@ -54,7 +54,7 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
                                 XP_SWI, XP_QS, XP_CE,                         &
                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
-                                XP_LWD, XP_LWU, XP_FMU, XP_FMV
+                                XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT
 !
 !
 IMPLICIT NONE
@@ -148,6 +148,8 @@ ALLOCATE(XP_MELTADV     (KSIZE))
 ALLOCATE(XP_SRSFC       (KSIZE))
 ALLOCATE(XP_RRSFC       (KSIZE))
 ALLOCATE(XP_SNOWFREE_ALB(KSIZE))
+!
+ALLOCATE(XP_HORT      (KSIZE))
 !
 ALLOCATE(XP_SWD         (KSIZE))
 ALLOCATE(XP_SWU         (KSIZE))

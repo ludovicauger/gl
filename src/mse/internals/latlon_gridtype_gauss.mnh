@@ -13,13 +13,11 @@
 !!    EXTERNAL
 !!    --------
 !!
-!!
 !!    IMPLICIT ARGUMENTS
 !!    ------------------
 !!
 !!    REFERENCE
 !!    ---------
-!!
 !!
 !!    AUTHOR
 !!    ------
@@ -28,6 +26,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      F. Taillefer   11/2007  correct estimation of the grid meshes
+!
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -57,25 +57,19 @@ INTEGER :: INLATI    ! number of pseudo-latitudes
 REAL    :: ZLAPO     ! latitude  of the rotated pole (deg)
 REAL    :: ZLOPO     ! longitude of the rotated pole (deg)
 REAL    :: ZCODIL    ! stretching factor (must be greater than or equal to 1)
+INTEGER, DIMENSION(KL) :: IXX      ! number of points in the latitude circle of each grid point
+INTEGER, DIMENSION(KL) :: IYY      ! latitude circle of each grid point
+REAL,    DIMENSION(KL) :: ZLAT_XY  ! pseudo latitudes
 INTEGER, DIMENSION(:), ALLOCATABLE :: INLOPA ! number of pseudo-longitudes on each
                                              ! pseudo-latitude circle
-
-INTEGER :: IL       ! number of points
-INTEGER :: ILTOT    ! total number of points
+REAL,    DIMENSION(:), ALLOCATABLE :: ZDLAT  ! 
+REAL,    DIMENSION(:), ALLOCATABLE :: ZLAT_XY_C  !  pseudo-latitude for each circle
+INTEGER :: IL
 INTEGER :: JL       ! loop counter on number of points
 INTEGER :: JLTOT    ! loop counter on total number of points
-INTEGER :: IERR
 !
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZXI   ! minimum pseudo longitude of all grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZXS   ! maximum pseudo longitude of all grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZYI   ! minimum pseudo latitude  of all grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZYS   ! maximum pseudo latitude  of all grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZXINF ! minimum pseudo longitude of the grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZXSUP ! maximum pseudo longitude of the grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZYINF ! minimum pseudo latitude  of the grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZYSUP ! maximum pseudo latitude  of the grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZX    ! longitude of the grid point (deg)
-REAL,  DIMENSION(:),  ALLOCATABLE :: ZY    ! longitude of the grid point (deg)
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZXX   ! X-length of each mesh in the gaussian grid
+REAL,  DIMENSION(:),  ALLOCATABLE :: ZYY   ! Y-length of each mesh in the gaussian grid
 REAL,  DIMENSION(:),  ALLOCATABLE :: ZMAP  ! map factor
 !
 !---------------------------------------------------------------------------
@@ -83,90 +77,76 @@ REAL,  DIMENSION(:),  ALLOCATABLE :: ZMAP  ! map factor
 !*       1.    Projection and 2D grid parameters
 !              ---------------------------------
 !
-CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,KL=IL)
+CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI)
 !
 ALLOCATE(INLOPA(INLATI))
-ALLOCATE(ZX(IL))
-ALLOCATE(ZY(IL))
 !
-CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,PLAT,PLON,ZY,ZX)
+CALL GET_GRIDTYPE_GAUSS(PGRID_PAR,INLATI,ZLAPO,ZLOPO,ZCODIL,INLOPA(:),IL,PLAT,PLON,ZLAT_XY)
 !
 !-----------------------------------------------------------------------------
 !
-!*       3.    Compute grid size (square meters)
+!*       2.    Compute grid size (square meters)
 !              -----------------
 !
-!        3.1   Limits in latitude and longitude of the total grid
-!              --------------------------------------------------
+!        2.1   Length according to the X axis (longitudes)
+!              ------------------------------
 !
-ILTOT = SUM(INLOPA(:))
+IL=1
+DO JL = 1,INLATI
+  DO JLTOT = 1,INLOPA(JL)
+    IXX(IL)=INLOPA(JL)
+    IYY(IL)=JL
+    IL=IL+1
+  ENDDO
+ENDDO
 !
-ALLOCATE(ZXI(ILTOT))
-ALLOCATE(ZXS(ILTOT))
-ALLOCATE(ZYI(ILTOT))
-ALLOCATE(ZYS(ILTOT))
+ALLOCATE(ZXX(KL))
 !
-CALL GAUSS_GRID_LIMITS(INLATI,INLOPA,ZXI,ZXS,ZYI,ZYS)
+DO JL = 1,KL
+  ZXX(JL) = 2.*XPI*XRADIUS*COS(ZLAT_XY(JL)*XPI/180.)/FLOAT(IXX(JL))
+ENDDO
 !
+!        2.2   Length according to the Y axis (latitudes)
+!              ------------------------------
 !
-!        3.2   Limits in latitude and longitude of the input grid
-!              --------------------------------------------------
+ALLOCATE(ZLAT_XY_C(INLATI))
+IL=1
+DO JL = 1,INLATI
+  ZLAT_XY_C(JL)=ZLAT_XY(IL)
+  IL=IL+INLOPA(JL)
+ENDDO
 !
-ALLOCATE(ZXINF(IL))
-ALLOCATE(ZXSUP(IL))
-ALLOCATE(ZYINF(IL))
-ALLOCATE(ZYSUP(IL))
-JLTOT = 1
-IERR  = 0
-! loop on input grid (which is a subgrid of the total grid)
-DO JL=1,IL
-  DO
-    IF (ZXI(JLTOT)<=ZX(JL) .AND. ZX(JL)<ZXS(JLTOT) .AND. &
-        ZYI(JLTOT)<=ZY(JL) .AND. ZY(JL)<ZYS(JLTOT)) THEN
-      ZXINF(JL) = ZXI(JLTOT)
-      ZXSUP(JL) = ZXS(JLTOT)
-      ZYINF(JL) = ZYI(JLTOT)
-      ZYSUP(JL) = ZYS(JLTOT)
-      JLTOT = JLTOT+1
-      IF (JLTOT==ILTOT+1) THEN
-        JLTOT=1
-        IERR = IERR + 1
-        IF (IERR==2) STOP
-      END IF
-      EXIT
-    ELSE
-      JLTOT = JLTOT +1
-      IF (JLTOT==ILTOT+1) THEN
-        JLTOT=1
-        IERR = IERR + 1
-        IF (IERR==2) STOP
-      END IF
-    END IF
-  END DO
-END DO
-DEALLOCATE(ZXI)
-DEALLOCATE(ZXS)
-DEALLOCATE(ZYI)
-DEALLOCATE(ZYS)
-DEALLOCATE(ZX)
-DEALLOCATE(ZY)
+ALLOCATE(ZDLAT(INLATI))
+ZDLAT(1)=90.-ZLAT_XY_C(1)+((ZLAT_XY_C(1)-ZLAT_XY_C(2))/2.)
+DO JL = 2,INLATI-1
+  ZDLAT(JL)=((ZLAT_XY_C(JL-1)-ZLAT_XY_C(JL))/2.)+((ZLAT_XY_C(JL)-ZLAT_XY_C(JL+1))/2.)
+ENDDO
+ZDLAT(INLATI)=((ZLAT_XY_C(INLATI-1)-ZLAT_XY_C(INLATI))/2.)+ZLAT_XY_C(INLATI)+90.
 !
+DEALLOCATE(ZLAT_XY_C)
 !
-!        3.3   grid mesh
+ZDLAT(:)=ZDLAT(:)*XPI*XRADIUS/180.
+!
+ALLOCATE(ZYY(KL))
+!
+DO JL = 1,KL
+  ZYY(JL)=ZDLAT(IYY(JL))
+ENDDO
+!
+DEALLOCATE(ZDLAT)
+!
+!        2.3   grid mesh
 !              ---------
 !
-ALLOCATE(ZMAP (IL))
+ALLOCATE(ZMAP(KL))
 CALL MAP_FACTOR_GAUSS(ZLAPO,ZLOPO,ZCODIL,PLAT,PLON,ZMAP)
 !
-PMESH_SIZE(:) = XRADIUS**2 * XPI/180.*(ZXSUP(:)-ZXINF(:))              &
-                      * (SIN(ZYSUP(:)*XPI/180.)-SIN(ZYINF(:)*XPI/180.))&
-                      * ZMAP(:)**2
+PMESH_SIZE(:) = ZXX(:) * ZYY(:) * ZMAP(:)**2
 !
-DEALLOCATE(ZXINF)
-DEALLOCATE(ZXSUP)
-DEALLOCATE(ZYINF)
-DEALLOCATE(ZYSUP)
+DEALLOCATE(ZXX)
+DEALLOCATE(ZYY)
 DEALLOCATE(ZMAP )
+!
 !-----------------------------------------------------------------------------
 !
 !*       4.    Direction of Y axis (from North) for each grid point (degrees)
@@ -178,8 +158,8 @@ DEALLOCATE(ZMAP )
 !
 PDIR(:) = 0.
 !
-WHERE (PDIR(:) <0.)    PDIR = PDIR + 360.
-WHERE (PDIR(:) >=360.) PDIR = PDIR - 360.
+!WHERE (PDIR(:) <0.)    PDIR = PDIR + 360.
+!WHERE (PDIR(:) >=360.) PDIR = PDIR - 360.
 !
 !---------------------------------------------------------------------------
 DEALLOCATE(INLOPA)

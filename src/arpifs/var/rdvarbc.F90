@@ -1,4 +1,4 @@
-SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
+SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup,kmpredxhst)
 !-----------------------------------------------------------------------
 !   RDVARBC - Read file with variational bias parameter information
 
@@ -18,6 +18,7 @@ SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !      ydvarbc   - variational bias parameter data table
 !      kngroup   - number of parameter groups
 !      knparam   - number of bias parameters
+!      kmpredxhst- histograms
 
 !   Implicit input:
 !      MPREDXCNT  - predictor sample counts
@@ -33,14 +34,14 @@ SUBROUTINE rdvarbc(cdfname,ydvarbc,kngroup,knparam,kmxngroup)
 !   Original    2004/03/19
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        D. Dee      22-10-04   Read expid, date, time from formatted file
+!        V.Guidard:  10-03-08 hists are output arg. rather than implicit outuput
 
 !-----------------------------------------------------------------------
 
 USE parkind1, ONLY : JPIM, JPRB
 USE yomct0  , ONLY : nproc
 USE yomhook , ONLY : lhook, dr_hook
-USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, &
-                     & MPREDXHST
+USE yomvarbc, ONLY : TYPE_VARBC, MPREDXCNT, APREDMEAN, APREDXCOV, NBINS
 USE yomlun  , ONLY : nulout, nultmp
 USE mpl_module  , ONLY : MPL_BARRIER
 
@@ -51,6 +52,7 @@ CHARACTER(*)      ,INTENT(IN)    :: cdfname
 TYPE(TYPE_VARBC)  ,INTENT(INOUT) :: ydvarbc(kmxngroup) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: kngroup 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: knparam 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: kmpredxhst(kmxngroup,NBINS)
 
 INTEGER(KIND=JPIM) :: ios, jg, inpred, idate, itime,iversion
 INTEGER(KIND=JPIM) :: IPRED
@@ -151,7 +153,7 @@ READ(nultmp,*) MPREDXCNT(0:IPRED,0:IPRED), APREDMEAN(0:IPRED), APREDXCOV(0:IPRED
                   & ydvarbc(jg)%nparam, &
                   & ydvarbc(jg)%ncount  
     ENDIF
-    READ(nultmp,*) MPREDXHST(jg,:)
+    READ(nultmp,*) kmpredxhst(jg,:)
   ENDDO
 
   CLOSE(nultmp)

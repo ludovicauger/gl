@@ -42,8 +42,7 @@ SAVE
 ! LXTTCLS = .T.  ===> Extreme temperatures at 2 meters
 ! LXHHCLS = .T.  ===> Extreme relative moistures at 2 meters
 ! LXQCLS = .T.   ===> Specific moisture at 2 meters
-! LXMTS = .T.    ===> Model to satellite
-! LXMTSCL = .T. (and LMTS=.T.) ==> Clear sky TB in model to satellite
+! LXTHW = .T.    ==> Theta'w' surface flux
 
 ! NFRXFU  : FREQUENCY OF WRITE UP OF FLUX DIAGNOSTICS
 ! NXFUTS  : ARRAY CONTAINING INSTANTANEOUS FLUX WRITE-UP STEPS
@@ -96,8 +95,7 @@ LOGICAL :: LXICV
 LOGICAL :: LXCLP
 LOGICAL :: LXTGST
 LOGICAL :: LXQCLS
-LOGICAL :: LXMTS
-LOGICAL :: LXMTSCL
+LOGICAL :: LXTHW
 
 !     ------------------------------------------------------------
 END MODULE YOMXFU

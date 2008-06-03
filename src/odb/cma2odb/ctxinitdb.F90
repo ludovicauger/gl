@@ -118,7 +118,7 @@ tables(10) = nameid_t('SATHDR', JPCASE_SATHDR,      0*IMULT + NRADAR, 'radar_sta
 
 tables(11) = nameid_t('SATHDR', JPCASE_SATHDR, NRADA1*IMULT + NRADAR, 'radar', .TRUE., 'hdr2radar_body')
 
-tables(12) = nameid_t('SATBODY', JPCASE_ROBODY, NGTHRB*IMULT + NSATEM, 'atovs_body', .TRUE., ' ')
+tables(12) = nameid_t('SATBODY', JPCASE_SATBODY, NGTHRB*IMULT + NSATEM, 'atovs_body', .TRUE., ' ')
 
 tables(13) = nameid_t('SATBODY', JPCASE_SATBODY,      0*IMULT + NSCATT, 'scatt_body', .TRUE., ' ')
 
@@ -839,6 +839,7 @@ if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
     ctx(idctx,it)%view(2)%name = 'update_body_3'
     ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
   enddo
+
 endif
 
 if (LLtranslator .and. (LLECMA .or. LLECMASCR)) then
@@ -1114,7 +1115,7 @@ SUBROUTINE delayed_init()
 !   variables that were NOT initially set
 !
 implicit none
-INTEGER(KIND=JPIM), save :: black_nviews(8)  = (/4,4,4,4,4,4,4,4/)
+INTEGER(KIND=JPIM), save :: black_nviews(9)  = (/4,4,4,4,4,4,4,4,4/)
 INTEGER(KIND=JPIM), save :: screen_nviews(3) = (/2,2,2/)
 INTEGER(KIND=JPIM), save :: decis_nviews(4) = (/2,2,2,2/)
 INTEGER(KIND=JPIM), save :: redun_nviews(7) = (/2,2,2,2,2,2,2/)
@@ -1203,7 +1204,7 @@ else if (cdretr == 'HOP' .or. cdretr == 'HOPTL' .or. cdretr == 'HOPAD') then
 else if (cdretr == 'HRETR') then
 
   if (LLdbifs) then
-    CALL next_context(cdretr, version=kversion, nviews=9) ! *** Note: kversion means NUPTRA
+    CALL next_context(cdretr, version=kversion, nviews=10) ! *** Note: kversion means NUPTRA
     do it=1,inumt
       if (LLECMA) ctx(idctx,it)%needs_poolmask = .TRUE.
 
@@ -1214,9 +1215,6 @@ else if (cdretr == 'HRETR') then
 
       ctx(idctx,it)%view(2)%name = 'robody_screen'
       ctx(idctx,it)%view(2)%ncase = JPCASE_ROBODY
-
-!      ctx(idctx,it)%view(3)%name = 'satbody_screen_atovs'
-!      ctx(idctx,it)%view(3)%ncase = JPCASE_SATBODY
 
       ctx(idctx,it)%view(3)%name = 'sathdr_screen_atovs'
       ctx(idctx,it)%view(3)%ncase = JPCASE_SATHDR
@@ -1237,6 +1235,8 @@ else if (cdretr == 'HRETR') then
 
       ctx(idctx,it)%view(9)%name = 'sathdr_screen_aeolus_hdr'
       ctx(idctx,it)%view(9)%ncase = JPCASE_SATHDR
+      ctx(idctx,it)%view(10)%name = 'satbody_screen_atovs'
+      ctx(idctx,it)%view(10)%ncase = JPCASE_SATBODY
 
     enddo ! do it=1,inumt
   endif

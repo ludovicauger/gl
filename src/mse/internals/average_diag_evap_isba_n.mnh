@@ -47,7 +47,9 @@ USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                 
                                 XEVAP, XEVAPC, XAVG_EVAP, XAVG_EVAPC,          &
                                 XDRAIN, XDRAINC, XAVG_DRAIN, XAVG_DRAINC,      &
                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
-                                LSURF_EVAP_BUDGET, LSURF_BUDGETC
+                                XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
+                                LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
+                                XHORT, XHORTC, XAVG_HORT, XAVG_HORTC
 !
 IMPLICIT NONE
 !
@@ -84,6 +86,8 @@ IF (LSURF_EVAP_BUDGET) THEN
    XAVG_EVAP(:)  = 0.
    XAVG_DRAIN(:) = 0.
    XAVG_RUNOFF(:)= 0.
+   XAVG_HORT(:)= 0.
+   XAVG_MELT(:)= 0.
 
   DO JPATCH=1,SIZE(XPATCH,2)
     WHERE (ZSUMPATCH(:) > 0.)
@@ -124,6 +128,14 @@ IF (LSURF_EVAP_BUDGET) THEN
 !
       XAVG_RUNOFF(:)  = XAVG_RUNOFF(:) + XPATCH(:,JPATCH) * XRUNOFF(:,JPATCH)
 !
+! Horton runoff
+!
+      XAVG_HORT(:)  = XAVG_HORT(:) + XPATCH(:,JPATCH) * XHORT(:,JPATCH)
+!      
+! Snow melt
+!
+      XAVG_MELT(:)  = XAVG_MELT(:) + XPATCH(:,JPATCH) * XMELT(:,JPATCH)
+!
     END WHERE
   END DO
 END IF
@@ -146,6 +158,8 @@ IF (LSURF_BUDGETC) THEN
    XAVG_EVAPC(:)   = 0.
    XAVG_DRAINC(:)  = 0.
    XAVG_RUNOFFC(:) = 0.
+   XAVG_HORTC(:)   = 0.
+   XAVG_MELTC(:)   = 0.  
 
   DO JPATCH=1,SIZE(XPATCH,2)
     WHERE (ZSUMPATCH(:) > 0.)
@@ -202,6 +216,14 @@ IF (LSURF_BUDGETC) THEN
 !
       XAVG_RUNOFFC(:)  = XAVG_RUNOFFC(:) + XPATCH(:,JPATCH) * XRUNOFFC(:,JPATCH)
 !
+! Horton runoff
+!
+      XAVG_HORTC(:)  = XAVG_HORTC(:) + XPATCH(:,JPATCH) * XHORTC(:,JPATCH)
+!      
+! Snow melt
+!
+      XAVG_MELTC(:)  = XAVG_MELTC(:) + XPATCH(:,JPATCH) * XMELTC(:,JPATCH)
+!      
     END WHERE
   END DO
 END IF

@@ -1,6 +1,11 @@
       SUBROUTINE EXT_PAOBREU(KNBMESS,KNBMECR,CDTYPM,KNBWAG,
      &                       PLATN,PLATS,PLONO,PLONE,KPLEIN)
 !-----------------------------------------------------------------------
+!  auteur de revision : F. Guillaume
+!  date de revision   : 17/03/2008
+!  objet              : formats explicites d'ecriture dans OBSOUL
+!                       pour mise en conofmite SOPRANO.
+!=======================================================================
       IMPLICIT LOGICAL(L)
 
 #include "oulan_pardimo.h"
@@ -33,7 +38,22 @@
       INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR)
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      character entete * 84, wagon_prov * 34
+      character wagon  * 34, fmt_final * 117
+! ----------------------------------------------------------------------
+
+
 #include "oulan_yombitu.h"
+
+! ----------------------------------------------------------------------
+! code pour realiser des sorties formatees  OBSOUL (SOPRANO)
+
+      entete = "(A12,1X,A12,1X,I9,1X,I8,1X,I6,1X,A12,1X,A12,1X,I6,1X"
+      wagon_prov = "(I5,'(1X,ES12.5)')"                       
+! ----------------------------------------------------------------------
 
       KNBMECR = 0
       KPLEIN  = 0
@@ -310,9 +330,13 @@
             ILPREND       = 0
           ENDIF
           IF ( ILPREND.EQ.1 ) THEN
-	    WRITE (NULOBI,*) CLINDIC,CLINDICAB,ICODPRO,IDAT,IETM,
-     &             CLLAT,CLLON,ISTD,
-     &             (ZPOB(J),J=1,INBP)
+
+           write(wagon,fmt=wagon_prov) INBP
+	   fmt_final = trim(adjustl(entete))//trim(adjustl(wagon))//")"
+
+          WRITE (NULOBI,fmt_final) CLINDIC,CLINDICAB,ICODPRO,IDAT,IETM,
+     &                             CLLAT,CLLON,ISTD,
+     &                             (ZPOB(J),J=1,INBP)
             KNBMECR = KNBMECR + 1
 !            KNBWAG  = KNBWAG + INBP
 

@@ -1,7 +1,7 @@
 !     ######spl
     SUBROUTINE COTWO(PAN, PPST, PGS, PGC, PCSP,                      &
                      PDS, PDMAX, PIA, PF2, PGAMMT,                   &
-                     PFZERO, PGMEST, PEPSO, PANMAX                   )
+                     PFZERO, PGMEST, PEPSO, PANMAX, PGPP, PRD        )
 !   #########################################################################
 !
 !!****  *COTWO*  
@@ -83,7 +83,8 @@ REAL, DIMENSION(:), INTENT(IN)  :: PFZERO, PEPSO, PANMAX, PGMEST, PGC, PDMAX
 !                                                  atmosphere tolerate by vegetation       
 !
 !                                      CO2 model outputs:
-REAL, DIMENSION(:),  INTENT(OUT):: PAN, PGS, PPST
+REAL, DIMENSION(:),  INTENT(OUT) :: PAN, PGS, PPST
+REAL, DIMENSION(:),  INTENT(OUT) :: PGPP, PRD
 !                                      PAN   = Net assimilation of CO2
 !                                      PGS   = Leaf conductance
 !                                      PPST  = Photosynthesis
@@ -133,12 +134,12 @@ CALL CCRAPC1(ZCI,PGAMMT,ZCSP,PDS,PDMAX,                  & ! Eq. 3.21
 !
 CALL CCPHOTON(ZGC,ZAMIN,ZCSP,PGMEST,PGAMMT)                ! Eq. 3.23 
 !
-CALL CCPHOTO(PAN,PPST, ZAM,ZRD,ZCI,PIA,                  & ! Eq. 3.12 
+CALL CCPHOTO(PAN,PPST, ZAM,PRD,ZCI,PIA,                  & ! Eq. 3.12 
              PGAMMT,PGMEST,                              &
-             PEPSO,PANMAX,ZAMIN                          )
-!
+             PEPSO,PANMAX,ZAMIN, PGPP                          )
+!             
 CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
-             ZRD,ZAM,PDMAX)
+             PRD,ZAM,PDMAX)
 !
 !   Iterate bewteen GSC and LEF:
 !
@@ -149,14 +150,14 @@ ZGS(:) = 1.6*ZGSC(:)
 CALL CCTRANSP(ZLEF,ZGS,PDS)                                ! Eq. 3.5 
 !
 CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
-             ZRD,ZAM,PDMAX)
+             PRD,ZAM,PDMAX)
 !             
 ZGS(:) = 1.6*ZGSC(:)
 !
 CALL CCTRANSP(ZLEF,ZGS,PDS)                                ! Eq. 3.5 
 !
 CALL CCSTOM2(ZGSC,ZCSP,PDS,ZAMIN,ZLEF,ZCI,PAN,           & ! Eq. 3.28 
-             ZRD,ZAM,PDMAX)
+             PRD,ZAM,PDMAX)
 !
 !   End of iterations
 !
@@ -232,7 +233,7 @@ CONTAINS
    !
    SUBROUTINE CCPHOTO(PAN,PPST, PAM,PRD,PCI,PIA,                  &
                       PGAMMT,PGMEST,                              &
-                      PEPSO,PANMAX, PAMIN                         )            
+                      PEPSO,PANMAX, PAMIN, PGPP                    )            
    ! Eq. 3.12 in Jacobs' thesis
    !
    !
@@ -253,12 +254,13 @@ CONTAINS
    !                                      PANMAX    = maximum net assimilation
    !                                      PAMIN     = minimum net assimilation
    !
-   REAL, DIMENSION(:), INTENT(OUT)      ::PAN, PPST, PRD, PAM
+   REAL, DIMENSION(:), INTENT(OUT)      ::PAN, PPST, PRD, PAM, PGPP
    !                                      PAN      = Net assimilation of CO2            
    !                                      PPST     = Photosynthesis
    !                                      PRD      = Dark respiration
    !                                      PAM      = net assimilation as a 
    !                                                 function of CO2 deficit
+   !                                      PGPP     = Gross Primary Production
    !*      0.2    declarations of local variables
    !
    REAL, DIMENSION(SIZE(PAN)) :: ZEPS
@@ -281,11 +283,11 @@ CONTAINS
      PAN(:) = (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
                 /(PAM(:) + PRD(:))) ) - PRD(:)
      PAN(:) = MAX(-PRD(:),PAN(:))
+     PGPP(:)=PRD(:)+PAN(:)
      PPST(:)= (PAM(:) + PRD(:))*( 1.0 - EXP(-ZEPS(:)*PIA(:) &
                 /(PAM(:) + PRD(:))) )
      PPST(:)= MAX(-PRD(:),PPST(:))
    !
-
    END SUBROUTINE CCPHOTO
    !
    !

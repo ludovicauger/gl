@@ -1,9 +1,8 @@
 SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, KDIM, PDT,&
  !  Variables 2D Input
  & PTENDT, PTENDR, PTENDU, PTENDV, PTENDD, PTENDTKE,PTENDEXT,&
- & PT,PQ,PC,PI,PR,PS,PG,PTKE,PU,PV,PW,&
  !  Variables 2D In/Out
- & PTT1, PQV1, PQC1, PQI1,PQR1,PQS1,PQG1,PTKE1,PEXT1,&
+ & PTT1, PQV1, PQC1, PQI1,PQR1,PQS1,PQG1,PQH1,PTKE1,PEXT1,&
  & PUT1, PVT1, PVWVT1)  
 
 !     --------------------------------------------
@@ -37,6 +36,7 @@ SUBROUTINE CPUTQY_AROME ( KPROMA, KSTART, KPROF, KFLEV, KDIM, PDT,&
 !      03/03/03 Creation par Y. Seity et S. Malardel
 !      04/07/27 Modif par G. Hello (to run Hydrostatic case)
 !      05/09/28 Modif par Y. Seity (Add PTENDEXT)
+!      07/12/18 Modif par Y. Seity (Add Hail PQH1)
 
 ! ----------------------------------------------------------------------------
 
@@ -44,7 +44,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMARAR   ,ONLY : NRR
 USE YOMCT0   , ONLY : LNHDYN
-USE YOM_YGFL , ONLY : NGFL_EXT
+USE YOM_YGFL , ONLY : NGFL_EXT,YH
 USE YOMDIM   , ONLY : NFLSUL
 
 ! ----------------------------------------------------------------------------
@@ -64,17 +64,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDD(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDTKE(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENDEXT(KPROMA,KFLEV,NGFL_EXT) 
-REAL(KIND=JPRB)                  :: PT(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PQ(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PC(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PI(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PR(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PS(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PG(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PTKE(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PU(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PV(KPROMA,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PW(KPROMA,KFLEV) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQV1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQC1(KPROMA,KFLEV) 
@@ -82,6 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQI1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQR1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQS1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQG1(KPROMA,KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQH1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTKE1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEXT1(KPROMA,KDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,KFLEV) 
@@ -161,7 +151,13 @@ DO JLEV = 1, KFLEV
 
   ENDDO
 ENDDO
-
+IF (YH%LACTIVE) THEN
+  DO JLEV = 1, KFLEV
+    DO JROF = KSTART, KPROF
+      PQH1(JROF,JLEV)= PQH1(JROF,JLEV)+PTENDR(JROF,JLEV,7)*PDT
+    ENDDO
+  ENDDO
+ENDIF
 ! ----------------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPUTQY_AROME',1,ZHOOK_HANDLE)

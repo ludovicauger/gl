@@ -1,3 +1,6 @@
+#ifdef RS6K
+#pragma options opt=0
+#endif
 
 /* codb.c: 
 

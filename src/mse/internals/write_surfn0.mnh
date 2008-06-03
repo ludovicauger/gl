@@ -2,12 +2,12 @@
       SUBROUTINE WRITE_SURFN0(HPROGRAM,HREC,KFIELD,KRESP,HCOMMENT)
 !     #############################################################
 !
-!!****  *READN0* - routine to read an integer
+!!****  *WRITEN0* - routine to write an integer
 !!
 !!    PURPOSE
 !!    -------
 !
-!       The purpose of READN0 is
+!       The purpose of WRITEN0 is
 !
 !!**  METHOD
 !!    ------
@@ -45,8 +45,8 @@ IMPLICIT NONE
 !*      0.1   Declarations of arguments
 !
 CHARACTER(LEN=6),   INTENT(IN)  :: HPROGRAM ! calling program
-CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be read
-INTEGER,            INTENT(IN)  :: KFIELD   ! integer to be read
+CHARACTER(LEN=*),   INTENT(IN)  :: HREC     ! name of the article to be written
+INTEGER,            INTENT(IN)  :: KFIELD   ! integer to be written
 INTEGER,            INTENT(OUT) :: KRESP    ! KRESP  : return-code if a problem appears
 CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
@@ -75,6 +75,10 @@ ENDIF
 !
 IF (HPROGRAM=='AROME ') THEN
   CALL WRITE_SURFN0_ARO(YREC,KFIELD,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='FA    ') THEN
+  CALL WRITE_SURFN0_FA(YREC,KFIELD,KRESP,HCOMMENT)
 ENDIF
 !
 !-------------------------------------------------------------------------------

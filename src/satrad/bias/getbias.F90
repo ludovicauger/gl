@@ -50,9 +50,11 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     Converted to F90, generalized predictors, B. Harris (Apr 97)
 !     Rose Munro (July 97) Modified for multiple satellite series, id's and subtypes
 !     Matt Szyndel (March 2005) Added MTSAT, FY-2.
+!     Vincent Guidard (March 2008) Write on nulerr are encapsulated using NPRINTLEV
 
       USE YOMLUN2 , ONLY : NULOUT,NULERR
       USE YOAMSU  , ONLY : MFREQ
+      USE YOMCT0  , ONLY : NPRINTLEV
 
       USE PARAM_1DVAR   
       USE COMIDSAT   
@@ -255,12 +257,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
             DO J=1,NX(ISERIES,ISATID,ISUBTYPE)
               IF(.NOT.BCCOEF(KDVCH(JCH),J)%MSETUPBCC == JPSETUPB) THEN
                 ZTMP=0.
-                WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
-                   'FOR the channel', KDVCH(JCH),&
-                   'FOR the bias predictor',J,&
-                   'FOR the number of satellite series ', ISERIES,&
-                   'FOR the number of satellite used by this serie ',ISATID,&
-                   'and FOR number of subtypes used by this serie ',ISUBTYPE
+                IF (NPRINTLEV >= 1) THEN
+                  WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
+                     'FOR the channel', KDVCH(JCH),&
+                     'FOR the bias predictor',J,&
+                     'FOR the number of satellite series ', ISERIES,&
+                     'FOR the number of satellite used by this serie ',ISATID,&
+                     'and FOR number of subtypes used by this serie ',ISUBTYPE
+                ENDIF
               ELSE
                 ZTMP=BCCOEF(KDVCH(JCH),J)%DATACO(ISERIES,ISATID,ISUBTYPE)
               ENDIF
@@ -269,12 +273,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
             IF(.NOT.BCCOEF(KDVCH(JCH),&
                 NX(ISERIES,ISATID,ISUBTYPE)+1)%MSETUPBCC == JPSETUPB) THEN
                 ZTMP2=0.
-                WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
-                   'FOR the channel', KDVCH(JCH),&
-                   'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
-                   'FOR the number of satellite series ', ISERIES,&
-                   'FOR the number of satellite used by this series ',ISATID,&
-                   'and FOR number of subtypes used by this series ',ISUBTYPE
+                IF (NPRINTLEV >= 1) THEN
+                  WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
+                     'FOR the channel', KDVCH(JCH),&
+                     'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
+                     'FOR the number of satellite series ', ISERIES,&
+                     'FOR the number of satellite used by this series ',ISATID,&
+                     'and FOR number of subtypes used by this series ',ISUBTYPE
+                ENDIF 
             ELSE
                 ZTMP2=BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1)&
                   %DATACO(ISERIES,ISATID,ISUBTYPE)
@@ -303,12 +309,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
           DO J=1,3
             IF(.NOT.BCCOEF(KDVCH(JCH),J)%MSETUPBCC == JPSETUPB) THEN
               ZTMP=0.
-              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
-                 'FOR the channel', KDVCH(JCH),&
-                 'FOR the bias predictor',J,&
-                 'FOR the number of satellite series ', ISERIES,&
-                 'FOR the number of satellite used by this serie ',ISATID,&
-                 'and FOR number of subtypes used by this serie ',ISUBTYPE
+              IF (NPRINTLEV >=1) THEN
+                WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED', &
+                   'FOR the channel', KDVCH(JCH),&
+                   'FOR the bias predictor',J,&
+                   'FOR the number of satellite series ', ISERIES,&
+                   'FOR the number of satellite used by this serie ',ISATID,&
+                   'and FOR number of subtypes used by this serie ',ISUBTYPE
+              ENDIF
             ELSE
               ZTMP=BCCOEF(KDVCH(JCH),J)%DATACO(ISERIES,ISATID,ISUBTYPE)
             ENDIF
@@ -316,12 +324,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
           ENDDO
           IF(.NOT.BCCOEF(KDVCH(JCH),4)%MSETUPBCC == JPSETUPB) THEN
               ZTMP2=0.
-              WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
-                 'FOR the channel', KDVCH(JCH),&
-                 'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
-                 'FOR the number of satellite series ', ISERIES,&
-                 'FOR the number of satellite used by this series ',ISATID,&
-                 'and FOR number of subtypes used by this series ',ISUBTYPE
+              IF (NPRINTLEV >= 1) THEN
+                WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                   'FOR the channel', KDVCH(JCH),&
+                   'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
+                   'FOR the number of satellite series ', ISERIES,&
+                   'FOR the number of satellite used by this series ',ISATID,&
+                   'and FOR number of subtypes used by this series ',ISUBTYPE
+              ENDIF
           ELSE
               ZTMP2=BCCOEF(KDVCH(JCH),4)%DATACO(ISERIES,ISATID,ISUBTYPE)
           ENDIF
@@ -352,12 +362,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
                  End if
                  IF(.NOT.BCCOEF(KDVCH(JCH),J)%MSETUPBCC == JPSETUPB) THEN
                     ZTMP=0.
-                    WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
-                                    'FOR the channel', KDVCH(JCH),&
-                                    'FOR the bias predictor',J,&
-                                    'FOR the number of satellite series ', ISERIES,&
-                                    'FOR the number of satellite used by this serie ',ISATID,&
-                                    'and FOR number of subtypes used by this serie ',ISUBTYPE
+                    IF (NPRINTLEV >= 1) THEN
+                      WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                                      'FOR the channel', KDVCH(JCH),&
+                                      'FOR the bias predictor',J,&
+                                      'FOR the number of satellite series ', ISERIES,&
+                                      'FOR the number of satellite used by this serie ',ISATID,&
+                                      'and FOR number of subtypes used by this serie ',ISUBTYPE
+                    ENDIF
                  ELSE
                     ZTMP=BCCOEF(KDVCH(JCH),J)%DATACO(ISERIES,ISATID,ISUBTYPE)
                  ENDIF
@@ -366,12 +378,14 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
               IF(.NOT.BCCOEF(KDVCH(JCH),&
                  NX(ISERIES,ISATID,ISUBTYPE)+1)%MSETUPBCC == JPSETUPB) THEN
                  ZTMP2=0.
-                 WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
-                                 'FOR the channel', KDVCH(JCH),&
-                                 'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
-                                 'FOR the number of satellite series ', ISERIES,&
-                                 'FOR the number of satellite used by this series ',ISATID,&
-                                 'and FOR number of subtypes used by this series ',ISUBTYPE
+                 IF (NPRINTLEV >= 1) THEN
+                   WRITE(NULERR,*) 'BCCOEF NOT ALLOCATED and NOT INITIALISED',&
+                                   'FOR the channel', KDVCH(JCH),&
+                                   'FOR the bias predictor',NX(ISERIES,ISATID,ISUBTYPE)+1,&
+                                   'FOR the number of satellite series ', ISERIES,&
+                                   'FOR the number of satellite used by this series ',ISATID,&
+                                   'and FOR number of subtypes used by this series ',ISUBTYPE
+                 ENDIF
               ELSE
                  ZTMP2=BCCOEF(KDVCH(JCH),NX(ISERIES,ISATID,ISUBTYPE)+1)&
                       %DATACO(ISERIES,ISATID,ISUBTYPE)

@@ -24,6 +24,7 @@
 !!    -------------
 !!      Original    01/2004                   
 !!      Modified    10/2004 by P. Le Moigne: miscellaneous switch
+!!      Modified    07/2007 by P. Le Moigne: minimum wind speed and/or shear
 !-------------------------------------------------------------------------------
 !
 !*       0.   DECLARATIONS
@@ -41,6 +42,8 @@ USE MODD_DIAG_TEB_n, ONLY: &
 
 USE MODD_CH_TEB_n, ONLY: &
          CCH_DRY_DEP_n => CCH_DRY_DEP
+         !
+
 !
 IMPLICIT NONE
 !

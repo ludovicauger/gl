@@ -4,11 +4,10 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMAFN   , ONLY : TFP_HU     ,TFP_SP     ,TFP_PJET   ,TFP_O3MX,&
- & TFP_W, TFP_S, TFP_CLF, TFP_SN, TFP_RR, TFP_GR, TFP_TKE
+ & TFP_W, TFP_S, TFP_CLF, TFP_SN, TFP_RR, TFP_GR, TFP_HL, TFP_TKE
 USE YOMFPC   , ONLY : LFPLOSP  ,LFPRH100
 USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 
-#ifdef DOC
 
 !**** *FPCORDYN*  - FULL-POS corrector for dynamic fields after 
 !                   horizontal interpolations
@@ -66,7 +65,6 @@ USE YOMVPOS  , ONLY : QFPTYPE  ,NFPOSDYN  ,NFPTRDYN
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !    R. El Khatib : 04-09-29 Fix on o3
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -128,8 +126,12 @@ DO JFLD=1,NFPOSDYN
 !   Graupel > 0.
     ZMIN(KGPST:KGPEND)=0.0_JPRB
     ICOR=4
+  ELSEIF(IJ==TFP_HL%ICOD) THEN
+!   Haill > 0.
+    ZMIN(KGPST:KGPEND)=0.0_JPRB
+    ICOR=4
   ELSEIF(IJ==TFP_TKE%ICOD) THEN
-!   Graupel > 1E-06
+!   TKE > 1E-06
     ZMIN(KGPST:KGPEND)=0.000001_JPRB
     ICOR=4
   ELSEIF(IJ==TFP_SP%ICOD) THEN

@@ -6,7 +6,8 @@
 INTERFACE
 !
 !
-    SUBROUTINE URBAN_DRAG(PTSTEP, PT_CANYON, PQ_CANYON,                     &
+    SUBROUTINE URBAN_DRAG(PTSTEP, PT_CANYON, PQ_CANYON, PU_CANYON,          &
+                          PT_LOWCAN, PQ_LOWCAN, PU_LOWCAN, PZ_LOWCAN,       &
                           PTS_ROOF, PTS_ROAD, PTS_WALL, PDELT_SNOW_ROOF,    &
                           PEXNS, PEXNA, PTA, PQA, PPS, PRHOA,               &
                           PZREF, PUREF, PVMOD,                              &
@@ -17,7 +18,7 @@ INTERFACE
                           PQSAT_ROOF, PQSAT_ROAD, PDELT_ROOF, PDELT_ROAD,   &
                           PCD, PCDN, PAC_ROOF, PAC_ROOF_WAT,                &
                           PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP,        &
-                          PU_CAN, PRI                                       )
+                          PRI                                               )
 !
 !*      0.1    declarations of arguments 
 !
@@ -25,6 +26,11 @@ INTERFACE
 REAL,               INTENT(IN)    :: PTSTEP         ! time-step
 REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON      ! canyon air temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON      ! canyon air specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PU_CANYON      ! hor. wind in canyon
+REAL, DIMENSION(:), INTENT(IN)    :: PU_LOWCAN     ! wind near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN     ! temp. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN     ! hum. near the road
+REAL, DIMENSION(:), INTENT(IN)    :: PZ_LOWCAN     ! height of atm. var. near the road
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD       ! surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL       ! surface temperature
@@ -72,7 +78,6 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PAC_ROAD_WAT   ! aerodynamical conductance
 !                                                   ! road (for water)
 REAL, DIMENSION(:), INTENT(OUT)   :: PAC_TOP        ! aerodynamical conductance
 !                                                   ! between canyon top and atm.
-REAL, DIMENSION(:), INTENT(OUT)   :: PU_CAN         ! hor. wind in canyon
 REAL, DIMENSION(:), INTENT(OUT)   :: PRI            ! Town Richardson number
 !
 !

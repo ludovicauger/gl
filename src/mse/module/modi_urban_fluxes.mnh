@@ -9,12 +9,13 @@ INTERFACE
     SUBROUTINE URBAN_FLUXES(                                                  &
                      PTS_TOWN, PEMIS_TOWN,                                    &
                      PT_CANYON, PQ_CANYON,                                    &
+                     PT_LOWCAN, PQ_LOWCAN,                                    &
                      PTS_ROOF,PTS_ROAD,PTS_WALL,                              &
                      PPEW_A_COEF, PPEW_B_COEF,                                &
                      PEXNS, PEXNA, PTA, PQA, PRHOA,                           &
                      PVMOD,                                                   &
                      PH_TRAFFIC, PLE_TRAFFIC, PH_INDUSTRY, PLE_INDUSTRY,      &
-                     PBLD,                                                    &
+                     PBLD, PWALL_O_ROAD,                                      &
                      PEMIS_ROOF,                                              &
                      PESNOW_ROOF,                                             &
                      PLW_RAD, PLW_S_TO_R, PLW_S_TO_W, PLW_S_TO_N,             & 
@@ -23,7 +24,7 @@ INTERFACE
                      PABS_LW_SNOW_ROOF,                                       &
                      PABS_LW_SNOW_ROAD,                                       &
                      PAC_ROOF, PAC_ROOF_WAT,                                  &
-                     PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PCD,                   &
+                     PAC_WALL, PAC_ROAD, PAC_ROAD_WAT, PAC_TOP, PCD,          &
                      PQSAT_ROOF, PQSAT_ROAD,                                  &
                      PDELT_ROOF, PDELT_ROAD,                                  &
                      PROOF, PWALL, PROAD, PTOTS_O_HORS,                       &
@@ -34,7 +35,9 @@ INTERFACE
                      PRNSNOW_ROOF, PHSNOW_ROOF, PLESNOW_ROOF, PGSNOW_ROOF,    &
                      PRNSNOW_ROAD, PHSNOW_ROAD, PLESNOW_ROAD, PGSNOW_ROAD,    &
                      PRN_TOWN, PH_TOWN, PLE_TOWN, PGFLUX_TOWN, PEVAP_TOWN,    &
-                     PUSTAR_TOWN                                              )
+                     PUSTAR_TOWN, PDQS_WALL, PDQS_ROAD, PDQS_ROOF, PQF_BLD,   &
+                     PQF_BLDWFR, PDQS_TOWN, PQF_TOWN, PQF_WALL, PQF_ROOF,     &
+                     PFLX_BLD_WALL, PFLX_BLD_ROOF, PFLX_BLD                   )
 !
 !
 !*      0.1    declarations of arguments 
@@ -42,8 +45,10 @@ INTERFACE
 !
 REAL, DIMENSION(:), INTENT(OUT)   :: PTS_TOWN     ! town surface temperature
 REAL, DIMENSION(:), INTENT(OUT)   :: PEMIS_TOWN   ! town equivalent emissivity
-REAL, DIMENSION(:), INTENT(IN)    :: PT_CANYON    ! canyon air temperature
-REAL, DIMENSION(:), INTENT(IN)    :: PQ_CANYON    ! canyon air specific humidity
+REAL, DIMENSION(:), INTENT(INOUT) :: PT_CANYON    ! canyon air temperature
+REAL, DIMENSION(:), INTENT(INOUT) :: PQ_CANYON    ! canyon air specific humidity
+REAL, DIMENSION(:), INTENT(IN)    :: PT_LOWCAN    ! low canyon air temperature
+REAL, DIMENSION(:), INTENT(IN)    :: PQ_LOWCAN    ! low canyon air specific humidity
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROOF     ! roof surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_ROAD     ! road surface temperature
 REAL, DIMENSION(:), INTENT(IN)    :: PTS_WALL     ! wall surface temperature
@@ -68,6 +73,7 @@ REAL, DIMENSION(:), INTENT(IN)    :: PH_INDUSTRY  ! anthropogenic sensible
 REAL, DIMENSION(:), INTENT(IN)    :: PLE_INDUSTRY ! anthropogenic latent
 !                                                 ! heat fluxes due to factories
 REAL, DIMENSION(:), INTENT(IN)    :: PBLD         ! fraction of buildings
+REAL, DIMENSION(:), INTENT(IN)    :: PWALL_O_ROAD ! wall Surf. / road Surf.
 REAL, DIMENSION(:), INTENT(IN)    :: PEMIS_ROOF   ! roof emissivity
 ! 
 REAL, DIMENSION(:), INTENT(IN)    :: PESNOW_ROOF  ! snow roof emissivity
@@ -102,6 +108,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD     ! surface conductance
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROAD_WAT ! surface conductance
 !                                                 ! for heat transfers
 !                                                 ! inside canyon (for water)
+REAL, DIMENSION(:), INTENT(IN)    :: PAC_TOP      ! aerodynamical conductance
+!                                                 ! between atmosphere and
+!                                                 ! canyon top
 REAL, DIMENSION(:), INTENT(IN)    :: PCD          ! drag coefficient
 REAL, DIMENSION(:), INTENT(IN)    :: PQSAT_ROOF   ! q_sat(Ts)
 REAL, DIMENSION(:), INTENT(IN)    :: PQSAT_ROAD   ! q_sat(Ts)
@@ -147,6 +156,18 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PLE_TOWN     ! latent heat flux over town
 REAL, DIMENSION(:), INTENT(OUT)   :: PGFLUX_TOWN  ! flux through the ground
 REAL, DIMENSION(:), INTENT(OUT)   :: PEVAP_TOWN   ! evaporation (kg/m2/s)
 REAL, DIMENSION(:), INTENT(OUT)   :: PUSTAR_TOWN  ! friction velocity over town
+REAL, DIMENSION(:), INTENT(IN)    :: PDQS_ROOF    ! storage inside roofs
+REAL, DIMENSION(:), INTENT(IN)    :: PDQS_WALL    ! storage inside walls
+REAL, DIMENSION(:), INTENT(IN)    :: PDQS_ROAD    ! storage inside roads
+REAL, DIMENSION(:), INTENT(IN)    :: PQF_WALL     ! heating through wall 
+REAL, DIMENSION(:), INTENT(IN)    :: PQF_ROOF     ! heating through roof
+REAL, DIMENSION(:), INTENT(IN)    :: PFLX_BLD_ROOF! heat flx from bld to roof
+REAL, DIMENSION(:), INTENT(IN)    :: PFLX_BLD_WALL! heat flx from bld to wall
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLD      ! anthropogenic heat due to domestic heating
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_BLDWFR   ! 2nd version of Qf
+REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD     ! heat flx from bld to its structure
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_TOWN    ! storage inside town materials
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_TOWN     ! total anthropogenic heat
 !
 !
 END SUBROUTINE URBAN_FLUXES

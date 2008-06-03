@@ -59,8 +59,16 @@ REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
 					      ! for ext. surface scheme
 LOGICAL :: LOSUBG_COND ! see OSUBG_COND in mesoNH
 LOGICAL :: LOSUBG_AUCV ! see OSUBG_AUCV in mesoNH
+LOGICAL :: LOSEDIC     ! activate cloud sedimentation
 LOGICAL :: LOWARM      ! see OWARM in mesoNH
 LOGICAL :: LOSIGMAS    ! see OSIGMAS in mesoNH
+
+! switches for MF scheme (Pergaud et al)
+CHARACTER (LEN=4)  :: CMF_UPDRAFT  ! Type of Mass Flux Scheme
+                                     ! 'NONE' if no parameterization
+CHARACTER (LEN=4)  :: CMF_CLOUD  ! type of cloud scheme associated with MF Scheme
+                                     ! 'NONE', 'DIRE' or 'STAT'
+LOGICAL            :: LMIXUV    ! True if mixing of momentum
 
 ! * for the squall line case:
 LOGICAL :: LSQUALL ! use for the squall line case
@@ -72,9 +80,6 @@ REAL(KIND=JPRB) :: VSQUALL ! mean velocity displacement of the squall line.
 INTEGER(KIND=JPIM) :: NPTP ! index in NPROMA paquet where the print will be done
 INTEGER(KIND=JPIM) :: NPRINTFR !frequency of physical prints in apl_arome
                                ! (default 1/h) 
-
-! * for the surface diagnostics.
-INTEGER(KIND=JPIM) :: NDIAGFR  ! frequency of surface scheme diagnostics
 
 !* for other diagnostics
 !  wmax per vertical level 

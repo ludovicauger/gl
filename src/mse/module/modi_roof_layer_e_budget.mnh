@@ -10,10 +10,11 @@ INTERFACE
                              PTA, PQA, PPS,                                    &
                              PLW, PTSTEP,                                      &
                              PEMIS_ROOF, PHC_ROOF, PTC_ROOF, PD_ROOF,          &
-                             PTI_BLD, PAC_BLD, PDELT_ROOF,                     &
+                             PTI_BLD, PTI_BLDWFR, PAC_BLD, PDELT_ROOF,         &
                              PDELTSNOW_ROOF, PGSNOW_ROOF,                      &
                              PRHOA, PAC_ROOF, PAC_ROOF_WAT,                    &
-                             PABS_SW_ROOF, PABS_LW_ROOF                        )
+                             PABS_SW_ROOF, PABS_LW_ROOF,                       &
+                             PDQS_ROOF, PQF_ROOF, PFLX_BLD_ROOF                )
 !
 !
 !*      0.1    declarations of arguments 
@@ -32,6 +33,8 @@ REAL, DIMENSION(:,:), INTENT(IN)  :: PHC_ROOF       ! heat capacity for roof lay
 REAL, DIMENSION(:,:), INTENT(IN)  :: PTC_ROOF       ! thermal conductivity for roof layers
 REAL, DIMENSION(:,:), INTENT(IN)  :: PD_ROOF        ! depth of roof layers
 REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLD        ! inside building temp.
+REAL, DIMENSION(:), INTENT(IN)    :: PTI_BLDWFR     ! inside building temp. computed
+                                                    ! with its own evolution equation
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_BLD        ! aerodynamical resistance
                                                     ! inside building itself
 REAL, DIMENSION(:), INTENT(IN)    :: PDELT_ROOF     ! fraction of water
@@ -44,6 +47,9 @@ REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROOF       ! aerodynamical conductance
 REAL, DIMENSION(:), INTENT(IN)    :: PAC_ROOF_WAT   ! aerodynamical conductance (for water)
 REAL, DIMENSION(:), INTENT(IN)    :: PABS_SW_ROOF   ! absorbed solar radiation
 REAL, DIMENSION(:), INTENT(OUT)   :: PABS_LW_ROOF   ! absorbed infra-red rad.
+REAL, DIMENSION(:), INTENT(OUT)   :: PDQS_ROOF      ! heat storage inside the roofs
+REAL, DIMENSION(:), INTENT(OUT)   :: PQF_ROOF       ! flux from bld to roof due to space heating
+REAL, DIMENSION(:), INTENT(OUT)   :: PFLX_BLD_ROOF  ! flux from bld to roof
 !
 END SUBROUTINE ROOF_LAYER_E_BUDGET
 !

@@ -43,8 +43,8 @@
 USE MODD_CSTS,           ONLY : XTT
 USE MODD_WATER_PAR,      ONLY : XALBWAT, XEMISWAT
 USE MODD_SNOW_PAR,       ONLY : XANSMAX, XEMISSN
-USE MODD_WATFLUX_n,      ONLY : XCOVER, XALB, XEMIS, XTS, XTSTEP, XOUT_TSTEP, TTIME
-USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP
+USE MODD_WATFLUX_n,      ONLY : XCOVER, XALB, XEMIS, XTS, XTSTEP, XOUT_TSTEP, TTIME, LSBL
+USE MODD_DIAG_WATFLUX_n, ONLY : N2M, LSURF_BUDGET, LRAD_BUDGET, XDIAG_TSTEP, L2M_MIN_ZS, LCOEF, LSURF_VARS
 USE MODD_CH_WATFLUX_n,   ONLY : XDEP, CCH_DRY_DEP, CSV, CCH_NAMES, &
                                 NBEQ, NSV_CHSBEG, NSV_CHSEND,  &
                                 NAEREQ, NSV_AERBEG, NSV_AEREND, CAER_NAMES,&
@@ -73,6 +73,7 @@ USE MODI_DST_INIT_NAMES
 USE MODI_DST_INIT_MODES
 USE MODI_SLT_INIT_NAMES
 USE MODI_SLT_INIT_MODES
+USE MODI_PREP_CTRL_WATFLUX
 !
 IMPLICIT NONE
 !
@@ -142,6 +143,7 @@ CALL INI_DATA_COVER
 !        0.1. Hard defaults
 !      
 CALL DEFAULT_WATFLUX(XTSTEP,XOUT_TSTEP)
+CALL DEFAULT_CH_DEP(CCH_DRY_DEP)
 CALL DEFAULT_DIAG_WATFLUX(N2M,LSURF_BUDGET,LRAD_BUDGET,XDIAG_TSTEP)
 !
 !        0.2. Defaults from file header
@@ -168,6 +170,8 @@ SELECT CASE (HINIT)
     TTIME%TIME       = XUNDEF
 
   CASE ('PRE')
+    CALL PREP_CTRL_WATFLUX(N2M,LSURF_BUDGET,L2M_MIN_ZS,LRAD_BUDGET,LCOEF,LSURF_VARS,&
+                           ILUOUT )
     CALL READ_WATFLUX_DATE(HPROGRAM,HINIT,ILUOUT,HATMFILE,HATMFILETYPE,KYEAR,KMONTH,KDAY,PTIME,TTIME)
 
   CASE DEFAULT
@@ -232,7 +236,14 @@ PTSRAD  = XTS
 !
 !-------------------------------------------------------------------------------
 !
-!*       5.     Chemistry / dust
+!*       5.     SBL air fields:
+!               --------------
+!
+CALL READ_WATFLUX_SBL_n(HPROGRAM)
+!
+!-------------------------------------------------------------------------------
+!
+!*       6.     Chemistry / dust
 !               ----------------
 !
 IF (KSV /= 0) THEN
@@ -318,12 +329,11 @@ END IF
 !
 !-------------------------------------------------------------------------------
 !
-!*       6.     diagnostics initialization
+!*       7.     diagnostics initialization
 !               --------------------------
 !
 CALL DIAG_WATFLUX_INIT_n(ILU,ISWB)
 !
-!-------------------------------------------------------------------------------
 !-------------------------------------------------------------------------------
 !
 !         End of IO

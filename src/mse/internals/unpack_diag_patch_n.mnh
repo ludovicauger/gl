@@ -50,7 +50,7 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
                                 XP_SWI, XP_QS, XP_CE,                         &
                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
-                                XP_LWD, XP_LWU, XP_FMU, XP_FMV
+                                XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT
                                 
 
 
@@ -223,6 +223,7 @@ DEALLOCATE(XP_GFLUX        )
 DEALLOCATE(XP_RESTORE      )
 DEALLOCATE(XP_DRAIN        )
 DEALLOCATE(XP_RUNOFF       )
+DEALLOCATE(XP_HORT         )
 DEALLOCATE(XP_MELT         )
 DEALLOCATE(XP_SNOWFREE_ALB )
 DEALLOCATE(XP_SNOWFREE_ALB_VEG)

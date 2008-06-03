@@ -1,0 +1,21 @@
+!     ######spl
+SUBROUTINE ERROR_READ_SURF_FA(HREC,KRESP)
+!
+USE MODD_IO_SURF_FA, ONLY : NLUOUT
+!
+CHARACTER(LEN=*), INTENT(IN) :: HREC
+INTEGER,          INTENT(OUT):: KRESP
+
+KRESP = -1
+!
+WRITE(NLUOUT,*) ' '
+WRITE(NLUOUT,*) 'WARNING'
+WRITE(NLUOUT,*) '-------'
+WRITE(NLUOUT,*) ' '
+WRITE(NLUOUT,*) 'error when reading article', HREC
+WRITE(NLUOUT,*) 'default value may be used, who knows???'
+WRITE(NLUOUT,*) ' '
+
+STOP
+
+END SUBROUTINE ERROR_READ_SURF_FA

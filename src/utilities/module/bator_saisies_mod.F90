@@ -65,7 +65,6 @@ boucle_obs : do jobs=1,INBOBS
   elseif (iotp == NSATEM ) then
     ZDATALOC(jobs,8) = ZENTSUP(jobs,1) ! sensor
     if (CLSID(jobs)(6:8) == '784') ZDATALOC(jobs,8) = 11
-    if (CLSID(jobs)(6:8) == '004' .and. nint(ZENT(jobs,NCIOCH)) == 160210) ZDATALOC(jobs,8) = 16
     ZDATALOC(jobs,3) = itypspe     ! code producteur
   elseif ( icodmes == NTYPHO) then     ! (paob)
     ZDATALOC(jobs,3) = itypspe     ! code producteur

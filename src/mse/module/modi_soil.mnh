@@ -8,13 +8,14 @@ INTERFACE
 !
       SUBROUTINE SOIL( HC1DRY, HSCOND, HSNOW_ISBA,                             &
                        PSNOWRHOM, PVEG,                                        &
-                       PCGSAT,                                                 &
+                       PCGSAT, PCGMAX,                                         &
                        PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
                        PPSN, PPSNG, PPSNV,                                     &
                        PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
                        PTG, PWG, PWGI,                                         &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
-                       PBCOEF, PWSAT, PWWILT                                   )
+                       PBCOEF, PWSAT, PWWILT,                                  &
+                       HKSAT, PCONDSAT                                         )
 !
 !
 !*      0.1    declarations of arguments
@@ -40,6 +41,9 @@ CHARACTER(LEN=*),     INTENT(IN)  :: HSNOW_ISBA ! 'DEF' = Default F-R snow schem
 REAL, DIMENSION(:), INTENT(IN)    :: PSNOWRHOM
 !                                      Prognostic variables of ISBA at 't-dt'
 !                                      PSNOWRHOM = density of snow
+!
+REAL,               INTENT(IN)    :: PCGMAX
+!                                      Maximum soil heat capacity
 !
 REAL, DIMENSION(:), INTENT(IN)    :: PVEG, PCGSAT, PC1SAT
 REAL, DIMENSION(:), INTENT(IN)    :: PC2REF, PACOEF, PPCOEF, PCV
@@ -88,6 +92,14 @@ REAL, DIMENSION(:), INTENT(OUT)   :: PCS, PFROZEN1
 !                                      PCS = heat capacity of the snow
 !                                      PFROZEN1   = fraction of ice in superficial
 !                                               soil
+!
+CHARACTER(LEN=*),     INTENT(IN)  :: HKSAT      ! soil hydraulic profil option
+!                                               ! 'DEF'  = ISBA homogenous soil
+!                                               ! 'SGH'  = ksat exponential decay
+!
+REAL, DIMENSION(:,:), INTENT(IN)  :: PCONDSAT   ! hydraulic conductivity at saturation (m/s)
+                                                ! use in the force restore scheme for
+                                                ! calculate the exponential decay factor coefficients
 !
 !
 END SUBROUTINE SOIL
