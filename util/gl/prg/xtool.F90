@@ -634,6 +634,9 @@ PROGRAM xtool
                   WRITE(cday  ,'(I2.2)')fhead(1)%key(1)%dd
                   WRITE(caccu ,'(I2.2)')fhead(1)%key(1)%ff
              ENDIF
+
+             ! Overide forecast length by namelist choice.
+             IF ( salff /= -1 ) WRITE(caccu ,'(I2.2)')salff
    
           ELSE
                WRITE(cyear ,'(I4.4)') cdtg(1) / 1000000
@@ -703,6 +706,9 @@ PROGRAM xtool
                   WRITE(cday  ,'(I2.2)')fhead(1)%key(1)%dd
                   WRITE(caccu ,'(I2.2)')fhead(1)%key(1)%ff
              ENDIF
+
+             ! Overide forecast length by namelist choice.
+             IF ( salff /= -1 ) WRITE(caccu ,'(I2.2)')salff
    
           ELSE
                WRITE(cyear ,'(I4.4)') cdtg(1) / 1000000

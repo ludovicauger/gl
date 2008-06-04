@@ -33,10 +33,15 @@ MODULE namelist_control
  REAL    :: afull(maxl),bfull(maxl),    &
             ahalf(maxl),bhalf(maxl),    &
             gplat(maxp),gplon(maxp),    &
-            polster_projlat,            &
-            thres_scale
+            polster_projlat
 
+ REAL    :: thres_scale                    ! Thereshold scaling number for SAL verification
+                                           ! thresh_scale>0, threshold=maxval/thresh_scale
+                                           ! thresh_scale<=0, threshold=abs(thresh_scale) 
  REAL    :: misval                         ! Missing value number for SAL verification
+ INTEGER :: salff                          ! Forecast length for SAL verification, 
+                                           ! if GRIB file does not contain proper information. 
+ 
 
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
@@ -94,7 +99,7 @@ MODULE namelist_control
            vint_z_order,                           &
            operator,                               &
            thres_scale,                            &
-           outkey,misval
+           outkey,misval,salff
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -165,6 +170,7 @@ MODULE namelist_control
   operator      = 'DIFF'
 
   misval = -99.
+  salff  = -1
 
   RETURN
 

@@ -33,17 +33,32 @@ c------------------------------------------------------------------------
             endif   
          enddo
       enddo        
-      if (maxval(pmod) .ge. 0.1) then
-         threshmod=maxval(pmod)/thresh_scale
+      if (thresh_scale .gt. 0 ) then 
+        if (maxval(pmod) .ge. 0.1) then
+           threshmod=maxval(pmod)/thresh_scale
+        else
+           threshmod=-9.999
+           summod=0.
+        endif
+        if (maxval(pobs) .ge. 0.1) then
+           threshobs=maxval(pobs)/thresh_scale
+        else
+           threshobs=-9.999
+           sumobs=0.
+        endif
       else
-         threshmod=-9.999
-         summod=0.
-      endif
-      if (maxval(pobs) .ge. 0.1) then
-         threshobs=maxval(pobs)/thresh_scale
-      else
-         threshobs=-9.999
-         sumobs=0.
+        if (maxval(pmod) .ge. 0.1) then
+           threshmod=abs(thresh_scale)
+        else
+           threshmod=-9.999
+           summod=0.
+        endif
+        if (maxval(pobs) .ge. 0.1) then
+           threshobs=abs(thresh_scale)
+        else
+           threshobs=-9.999
+           sumobs=0.
+        endif
       endif
 
 C     calculation of the amount per gp within a chosen area (catchment)
