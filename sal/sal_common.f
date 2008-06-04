@@ -37,7 +37,7 @@ c-----------------------------------------------------------------------
 
 !!!   calculated in subroutine 'objects'
       integer	nobjmod,nobjobs,maxobj,maxgp
-      parameter(maxobj=500,maxgp=20000)
+      parameter(maxobj=800,maxgp=20000)
       integer	iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
 !!!   ------------->(nobj,sobj)------->(nobj,sobj)------->(nobj)                  
 
