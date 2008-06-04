@@ -175,7 +175,7 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Allocate and initialize fields
  !
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),		&
-          fullfld(ingeo%nlon, ingeo%nlat,nreadkey))
+          fullfld(ingeo%nlon, ingeo%nlat,1))
 
   allfld = 0.
  fullfld = 0.
@@ -216,17 +216,17 @@ SUBROUTINE ec2ald(infile,outfile)
     DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
 
        IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
-       CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+       CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,1))
 
        IF ( lwrap ) THEN
-           fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon  ,:,j)
-           fullfld(1               ,:,j) = fullfld(  filegeo%nlon+1,:,j)
-           fullfld(ingeo%nlon      ,:,j) = fullfld(2               ,:,j)
+           fullfld(2:filegeo%nlon+1,:,1) = fullfld(1:filegeo%nlon  ,:,1)
+           fullfld(1               ,:,1) = fullfld(  filegeo%nlon+1,:,1)
+           fullfld(ingeo%nlon      ,:,1) = fullfld(2               ,:,1)
        ENDIF
 
        IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
        CALL interpolate(order,                      &
-             ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
+             ingeo%nlon, ingeo%nlat,fullfld(:,:,1), &
             outgeo%nlon,outgeo%nlat, allfld(:,:,j))
 
     ENDDO
@@ -255,62 +255,54 @@ SUBROUTINE ec2ald(infile,outfile)
 
  DO j=jj,nreadkey_input
 
+    !
+    ! Loop over all fields in the infile 
+    ! and interpolate them
+    !
+
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
-               fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
+               fullfld(1:filegeo%nlon,1:filegeo%nlat,1))
+
+    IF ( readkey(j)%pos < 0 ) fullfld = 0.
 
     IF ( lwrap ) THEN
-       fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon,:,j)
-       fullfld(1,:,j)                = fullfld(filegeo%nlon,:,j)
-       fullfld(ingeo%nlon,:,j)       = fullfld(2,:,j)
+       fullfld(2:filegeo%nlon+1,:,1) = fullfld(1:filegeo%nlon,:,1)
+       fullfld(1,:,1)                = fullfld(filegeo%nlon,:,1)
+       fullfld(ingeo%nlon,:,1)       = fullfld(2,:,1)
     ENDIF
 
- ENDDO
+    IF (readkey(j)%pos == -99 ) CYCLE
+    !
+    ! Destag wind components if needed
+    !
 
- !
- ! Loop over all fields in the infile 
- ! and interpolate them
- !
+    IF ( (readkey(j)%ppp == 131   .OR.         &
+          readkey(j)%ppp == 132 ) .AND.        &
+          readkey(j)%ttt == 109  )  THEN
 
- WRITE(6,*)
- WRITE(6,*)'Interpolate horizontally'
- WRITE(6,*)
-
- DO j=jj,nreadkey_input
-
-       IF (readkey(j)%pos == -99 ) CYCLE
-       !
-       ! Destag wind components if needed
-       !
-
-       IF ( (readkey(j)%ppp == 131   .OR.         &
-             readkey(j)%ppp == 132 ) .AND.        &
-             readkey(j)%ttt == 109  )  THEN
-
-             IF (printlev > 1 ) CALL print_gribkey('Restag:',readkey(j))
+          IF (printlev > 1 ) CALL print_gribkey('Restag:',readkey(j))
              
-             CALL restag(fullfld(:,:,j),           &
-                  ingeo%nlon,ingeo%nlat,           &
-                  ingeo%arakawa,outgeo%arakawa,    &
-                  readkey(j)%ppp)
+          CALL restag(fullfld(:,:,1),           &
+               ingeo%nlon,ingeo%nlat,           &
+               ingeo%arakawa,outgeo%arakawa,    &
+               readkey(j)%ppp)
 
-       ENDIF
+    ENDIF
 
-       !
-       ! Do the horizontal interpolation
-       !
+    !
+    ! Do the horizontal interpolation
+    !
 
-       CALL interpolate(order,                      &
-             ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
-            outgeo%nlon,outgeo%nlat, allfld(:,:,j))
+    CALL interpolate(order,                      &
+          ingeo%nlon, ingeo%nlat,fullfld(:,:,1), &
+         outgeo%nlon,outgeo%nlat, allfld(:,:,j))
 
-       IF (lmakemean) THEN
-          readkey(j)%fmin = MINVAL(allfld(:,:,j))
-          readkey(j)%fmax = MAXVAL(allfld(:,:,j))
-          readkey(j)%fmen = SUM(allfld(:,:,j))/FLOAT(outgeo%nlon*outgeo%nlat)
-       ENDIF
-       IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
-
-
+    IF (lmakemean) THEN
+       readkey(j)%fmin = MINVAL(allfld(:,:,j))
+       readkey(j)%fmax = MAXVAL(allfld(:,:,j))
+       readkey(j)%fmen = SUM(allfld(:,:,j))/FLOAT(outgeo%nlon*outgeo%nlat)
+    ENDIF
+    IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
 
  ENDDO
 
@@ -556,8 +548,7 @@ SUBROUTINE ec2ald(infile,outfile)
  glist%ahalf = ahalf(1:outgeo%nlev+1)
  glist%bhalf = bhalf(1:outgeo%nlev+1)
 
- CALL  output_2_fa(inkey,         &
-                   nreadkey,      &
+ CALL  output_2_fa(nreadkey,      &
                    outfile,       &
                    allfld(:,:,1:nreadkey))
 

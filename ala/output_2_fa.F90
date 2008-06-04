@@ -1,4 +1,4 @@
-SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
+SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  
  !
  ! Output to FA file
@@ -11,9 +11,9 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
 
  USE parkind1,         ONLY : jprb
  USE types,            ONLY : gribkey
- USE namelist_control, ONLY : outgeo,readkey,printlev
+ USE namelist_control, ONLY : outkey,outgeo,readkey,printlev
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,espareord,sp_oro,spg
- USE griblist,         ONLY : print_gribkey
+ USE griblist,         ONLY : print_gribkey,glist
  USE fa_and_grib
 
  IMPLICIT NONE
@@ -21,7 +21,6 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
  ! Input
 
  ! Input
- TYPE (gribkey),   INTENT(INOUT) :: inkey
  INTEGER,          INTENT(INOUT) :: nreadkey
  CHARACTER(LEN=*), INTENT(INOUT) :: outfile
  REAL,             INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
@@ -36,7 +35,8 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
  ! This kind should be the same as in the lfi libraries
  CHARACTER(LEN=40) :: prefix = ' '
 
- TYPE(trans) :: t
+ TYPE(trans)   :: t
+ TYPE(gribkey) :: key
 
  ! ----------------------------------------------------------------
 
@@ -70,7 +70,23 @@ SUBROUTINE output_2_fa(inkey,nreadkey,outfile,allfld)
 
  ! Make header
  ounit = 20
- CALL makefa(ounit,outfile,nreadkey)
+
+ ! Find out which date to use
+ !
+
+ IF ( outkey%yy /=-1 ) THEN
+    ! Copy date and time information from the namelist
+    key = outkey
+ ELSE
+    ! Find the first appropriate non ASIMOF field
+    j = 1
+    DO WHILE ( glist%key(j)%ppp == 254 ) 
+      j = j + 1
+    ENDDO
+    key = glist%key(j)
+ ENDIF
+
+ CALL makefa(ounit,outfile,nreadkey,outgeo,key)
 
  ALLOCATE(spout(nspec))
  ALLOCATE(spout_b(nspec))
