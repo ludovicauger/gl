@@ -29,6 +29,7 @@ if [ $ANAATMO = 3DVAR ] ; then
    # 
 
    cp MXMIN1999+0000 $ARCHIVE/.
+   cp  ANAB1999+0000 $ARCHIVE/.
 
 fi 
 

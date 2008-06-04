@@ -37,8 +37,8 @@ ifeq($ENV{BUILD},yes)
       family Utilities
          task Make_gl
          task Make_monitor
-ifeq($ENV{COMPCENTRE},ECMWF)
          task Make_oulan
+ifeq($ENV{COMPCENTRE},ECMWF)
          task Make_gl_ecgate
 endif
       endfamily # Utilities
@@ -169,6 +169,8 @@ iflike($ENV{ANAATMO},VAR)
                task RunScreening
                task RunMinim
                   trigger ( RunScreening == complete )
+               task RunBlend
+                  trigger ( RunMinim == complete )
 else
 ifeq($ENV{FULLSMS},yes)
                task Empty

@@ -17,7 +17,7 @@
       INTEGER       hours
       REAL          seconds
       INTEGER       iseconds
-      INTEGER       iBNFOVS,iBnchan
+!     INTEGER       iBNFOVS,iBnchan
 
       INTEGER       idate(6)
       PARAMETER ( JP_NBX_PAR = 20 , MAXSCL = 4000 )
@@ -156,9 +156,11 @@
              ZPOBA(il+IS,ifova,3+ich) = FLOAT(ich)                   ! Channel number
              ZPRLA(il+IS,ifova,3+ich) = RABSO
 	     if(amb1c_btemps(ich,ifov).ne.-999999)  then
-               ZVARA(il+IS,ifova,3+ich) = FLOAT(amb1c_btemps(ich,ifov))/100. ! value of the Tb
+               ZVARA(il+IS,ifova,3+ich) =
+     +         FLOAT(amb1c_btemps(ich,ifov))/100. ! value of the Tb
              else
-	       ZVARA(il+IS,ifova,3+ich) = -FLOAT(amb1c_btemps(ich,ifov))
+	       ZVARA(il+IS,ifova,3+ich) =
+     +        -FLOAT(amb1c_btemps(ich,ifov))
              end if
            end do
            iob = iob + 1

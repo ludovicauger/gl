@@ -40,12 +40,9 @@ d_CANARI=$WRK/$WDIR
 #   Globals: ...
 #-----------------------------------------------------------
 
-	echo " "
-	banner Canari
-	echo " "
+    set -x
 
-	set -x
-    . include.ass
+        . include.ass
 
         #--- Get Local vars
 	typeset d_DB namel
@@ -61,11 +58,6 @@ d_CANARI=$WRK/$WDIR
 
 	#-- enter the working dir
 	cd ${d_CANARI}
-
-    if [ "$DTG" == "$DTGBEG" ]; then
-     cp $WRK/first_guess ICMSHANAL+0000 
-
-    else 
 
     #--- fetching the guess
     ln -sf  $WRK/first_guess ICMSHANALINIT
@@ -106,9 +98,9 @@ d_CANARI=$WRK/$WDIR
         fi
         [ $M2 -lt 10 ] && M2=0${M2}
 
-        cp -f ${HM_DATA}/climate/m${mm} ICMSHANALCLIM || \
+        cp -f ${CLIMDIR}/m${mm} ICMSHANALCLIM || \
                 { echo "No 1st climate file to run CANARI!" ; exit 1 ; }
-        cp -f ${HM_DATA}/climate/m${M2} ICMSHANALCLI2 || \
+        cp -f ${CLIMDIR}/m${M2} ICMSHANALCLI2 || \
                 { echo "No 2nd climate file to run CANARI!" ; exit 1 ; }
 
         # eventually link the first guess to the ICMSHANALLISSE ( an 
@@ -159,9 +151,7 @@ d_CANARI=$WRK/$WDIR
 		exit 1
 	fi 
 
-fi
-
-    cp ICMSHANAL+0000 ../
+    mv ICMSHANAL+0000 ../
 
     # Relink first guess
     ln -sf $WRK/ICMSHANAL+0000 $WRK/first_guess

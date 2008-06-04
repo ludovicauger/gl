@@ -14,7 +14,7 @@ BRANCH=trunk                            # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=aromodb                          # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="odbtools bator ioassign ddhc ddhr ddht" # Other things to compile with gmkpack
+OTHER_PROGRAMS="blend odbtools bator ioassign" # Other things to compile with gmkpack
 
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
@@ -51,14 +51,14 @@ BDCLIM=$HM_COMDAT/${BDLIB}/climate      # Boundary climate files (ald2ald,ald2ar
 SPSMORO=no                              # High order spectral smoothing for orography (yes|no)
 
 # **** Assimilation
-INT_FIRST_FG=yes                        # Interpolate first first guess. (yes|no)
 ANAATMO=no                              # Atmospheric analysis (3DVAR|no)
 ANASURF=no                              # Surface analysis (yes|no)
+OBDIR=$HM_DATA/observations             # Observation file directory
 
 
 # **** General settings ****
 LL=${LL-06}                             # Forecast length   [h]
-FCINT=06                                # Forecast interval [h]
+FCINT=06                                # Assimilation cycle interval [h]
 BDINT=3                                 # Boundary interval [h]
 ARCHINT=01                              # Archive interval  [h]
 
@@ -110,9 +110,9 @@ PHFLAG=""                               # flag for physics switch
 
 # **** Model domain ****
 DOMAIN=SCANDINAVIA
-if [ "$ANAATMO" = 3DVAR -a ! "$DOMAIN" = RCR_POLAR ]; then
-   DOMAIN=NORWAY                   # in case of upper air analysis 
-fi
+#if [ "$ANAATMO" = 3DVAR -a ! "$DOMAIN" = RCR_POLAR ]; then
+   #DOMAIN=NORWAY                   # in case of upper air analysis 
+#fi
 
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 
@@ -224,7 +224,7 @@ case $DOMAIN in
       NLAT=288                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
       LONC=15.0                               # Longitude of domain centre (degrees)
-      LATC=58.9                               # Latitude of domain center (degrees)
+      LATC=58.0                               # Latitude of domain center (degrees)
       LON0=15.0                               # Reference longitude of the projection (degrees)
       LAT0=58.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
@@ -373,4 +373,5 @@ export VERINT OBSEXTR FLDEXTR USE_STNLIST
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 
 export DR_HOOK_NOT_MPI=""
-export ANAATMO ANASURF INT_FIRST_FG VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR
+export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR
+export OBDIR

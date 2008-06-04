@@ -2,6 +2,9 @@
 
 #
 # Prepare boundaries from HIRLAM/ECMWF to ALADIN
+# Arguments :
+# 1. Fc hour to prepare
+# Optional second argument mode indicates that this is a first guess
 #
 
 . header.sh
@@ -15,6 +18,9 @@ trap "Trapbody $WDIR ; exit 1" 0
 #
 
 set -x
+
+MLL=$1
+MLL=`perl -e "printf('%3.3i', '$MLL')"`
 
 export DR_HOOK_NOT_MPI=1
 
@@ -64,26 +70,47 @@ echo OUTGEO%NLEV=$( perl -S Vertical_levels.pl $VLEV  NLEV  ) >> naminterp
 echo AHALF=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> naminterp
 echo BHALF=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> naminterp
 fi
+
+if [ $# -eq 2 ] ; then
+ OUTFILE=$2
+
+ # If this is first guess we should fake the date to be a +6 hour forecast
+ # to keep Canari happy
+ CADTG=$( mandtg $DTG + -6 )
+ CAY=`echo $CADTG | awk '{print substr($1,1,4)}'`
+ CAM=`echo $CADTG | awk '{print substr($1,5,2)}'`
+ CAD=`echo $CADTG | awk '{print substr($1,7,2)}'`
+ CAH=`echo $CADTG | awk '{print substr($1,9,2)}'`
+cat << EOF >> naminterp
+  OUTKEY%YY=$CAY,
+  OUTKEY%MM=$CAM,
+  OUTKEY%DD=$CAD,
+  OUTKEY%HH=$CAH,
+  OUTKEY%FF=06,
+EOF
+
+else
+ set +e
+ N=`expr $MLL / $BDINT `
+ set -e
+ N=`perl -e "printf('%3.3i', '$N')"`
+ OUTFILE=ELSCFALADALBC${N}
+fi
+
 echo ' /' >> naminterp
 #
 
 cat naminterp
 
-MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
-MLL=`perl -e "printf('%3.3i', '$MLL')"`
 FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMDIR/m$CM climate_aladin
 
-set +e
-N=`expr $MLL / $BDINT `
-set -e
-N=`perl -e "printf('%3.3i', '$N')"`
+$BINDIR/gl $FILE -o $OUTFILE $GLFLAG -s -n naminterp || exit
 
-$BINDIR/gl $FILE -o ELSCFALADALBC${N} $GLFLAG -s -n naminterp || exit
-mv ELSCF* $WRK/.
+mv $OUTFILE $WRK/.
 
 # Normal exit
 cd ..

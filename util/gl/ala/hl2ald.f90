@@ -659,8 +659,7 @@ SUBROUTINE hl2ald(infile,outfile)
  glist%ahalf = ahalf(1:outgeo%nlev+1)
  glist%bhalf = bhalf(1:outgeo%nlev+1)
 
- CALL  output_2_fa(inkey,         &
-                   nreadkey,      &
+ CALL  output_2_fa(nreadkey,      &
                    outfile,       &
                    allfld(:,:,1:nreadkey))
 

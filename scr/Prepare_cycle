@@ -30,6 +30,6 @@ if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
    #
 
    cd $ARCHIVE || exit
-   rm -f *
+   rm -rf *
 
 fi

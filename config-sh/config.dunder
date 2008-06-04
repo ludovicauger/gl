@@ -8,7 +8,7 @@
 export COMPCENTRE
 COMPCENTRE=SMHI		                          # computer centre
 export SCRATCH
-SCRATCH=/nobackup/smhid6/$USER
+SCRATCH=/nobackup/smhid4/$USER
 
 # 1.0 define hosts and the location of this file on each host
 
@@ -78,10 +78,10 @@ PERLTKDIR=
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=$HM_DATA
 
-# 6.6 Emoslib
 
-export EMOSLIB
-EMOSLIB="-L/home/sm_uandr/emoslib/emos_000310/ -lemosR64"
+# AUXLIBS and BUFRTABLES
+export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.2/lib
+export BUFR_TABLES=$AUXLIBS/bufrtables/
 
 # 6.8 GMKPACK
 

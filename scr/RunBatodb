@@ -278,7 +278,7 @@ if [ $ANAATMO = 3DVAR ]; then
                  	export DR_HOOK=1
 		fi
 
-        $BINDIR/BATOR || { echo "BATODB failed!" ; exit 1 ; }
+        $MPPEXEC $BINDIR/BATOR || { echo "BATODB failed!" ; exit 1 ; }
 
 		rm -f ficdate
 

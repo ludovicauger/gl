@@ -1,4 +1,5 @@
-SUBROUTINE makefa(ounit,outfile,inrec)
+SUBROUTINE makefa(ounit,outfile,inrec,  &
+                  outgeo,outkey)
 
  !        
  ! Create a fa gridpoint file
@@ -6,9 +7,9 @@ SUBROUTINE makefa(ounit,outfile,inrec)
  ! Ulf Andrae, SMHI, 2005
  !
 
+ USE types
  USE cadre
  USE griblist
- USE namelist_control
 
  IMPLICIT NONE
 
@@ -17,6 +18,9 @@ SUBROUTINE makefa(ounit,outfile,inrec)
  INTEGER,          INTENT(IN   ) :: ounit
  INTEGER,          INTENT(INOUT) :: inrec
  CHARACTER(LEN=*), INTENT(IN   ) :: outfile
+
+ TYPE(geometry),   INTENT(INOUT) :: outgeo
+ TYPE(gribkey),    INTENT(INOUT) :: outkey
 
  ! Local
 
@@ -63,12 +67,7 @@ SUBROUTINE makefa(ounit,outfile,inrec)
     
  ENDIF
 
- i = 1
- DO WHILE ( glist%key(i)%ppp == 254 ) 
-    i = i + 1
- ENDDO
-
- CALL set_cadre(outgeo,glist%key(i))
+ CALL set_cadre(outgeo,outkey)
 
  WRITE(6,*)'Writing to:',TRIM(outfile)
 

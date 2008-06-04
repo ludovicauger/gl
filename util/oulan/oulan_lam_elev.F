@@ -11,7 +11,8 @@
  	real zalti
  	open(3,file='Hongrie_meteo.lst',status='unknown',IOSTAT=ios)
         if(ios.ne.0) then
-           write(*,*) ' PROBLEM IN OULAN_LAM_ELEV when reading the file Hongrie_meteo.lst'
+           write(*,*) ' PROBLEM IN OULAN_LAM_ELEV'
+           write(*,*) ' when reading the file Hongrie_meteo.lst'
            write(*,*) ' YOU NEED to COPY THIS FILE IN YOUR WORKDIR '
          stop
         endif
@@ -21,7 +22,8 @@
  	do i=1,6074
  	  read(3,'(a5,58x,i11,2x,i11,2x,13a1,2x,13a1)')indice(i),ifi(i),ila(i),(ip(i,j),j=1,13),(is(i,j),j=1,13)
 
- 	if(ip(i,10).ne.' '.and.ip(i,11).ne.' '.and.ip(i,12).ne.' '.and.ip(i,13).ne.' ') then
+ 	if(ip(i,10).ne.' '.and.ip(i,11).ne.' '.and.
+     &     ip(i,12).ne.' '.and.ip(i,13).ne.' ') then
   	  elevp(1)=ICHAR(ip(i,10))-48
 	  elevp(2)=ICHAR(ip(i,11))-48
 	  elevp(3)=ICHAR(ip(i,12))-48
@@ -43,7 +45,8 @@
   	 relev(i)=999999
  	endif 
 
- 	if(is(i,10).ne.' '.and.is(i,11).ne.' '.and.is(i,12).ne.' '.and.is(i,13).ne.' ') then
+ 	if(is(i,10).ne.' '.and.is(i,11).ne.' '.and.
+     &     is(i,12).ne.' '.and.is(i,13).ne.' ') then
  	 elevp(1)=ICHAR(is(i,10))-48
  	 elevp(2)=ICHAR(is(i,11))-48
  	 elevp(3)=ICHAR(is(i,12))-48

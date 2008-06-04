@@ -17,8 +17,9 @@ if [ $ANAATMO = 3DVAR ] ; then
 
    # Archive 3DVAR analysis 
 
-   F=MXMIN1999+0000
-   Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+   for F in MXMIN1999+0000 ANAB1999+0000 ; do
+      Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/$YY/$MM/$DD/$HH/$F
+   done
 
 fi 
 

@@ -32,7 +32,7 @@
    'ifs' => {
       EXT_BDDIR =>'',
       FC => 'fcYYYYMMDD_HH+LLL',
-      AN => 'anYYYYMMDD_HH+LLL',
+      AN => 'fcYYYYMMDD_HH+LLL',
       EXT_ACCESS => 'Get_ec2aladin',
    },
    'ald' => {

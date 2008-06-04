@@ -1,0 +1,41 @@
+#!/bin/sh
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#Blending of cloud water fields ..
+ln -s ../first_guess .
+cp  ../MXMIN1999+0000 ANAB1999+0000
+cp  ../MXMIN1999+0000 MXMIN1999+0000
+cat > fort.4 <<EOF
+&NAMBLEND
+   Z_NSIGN=0.,
+   CL_FNAME1='first_guess',
+   CL_FNAME2='MXMIN1999+0000', 
+   CL_FNAME3='ANAB1999+0000', 
+   L_SPEC_HYDRO=.FALSE.,
+   LOPEZ=.TRUE.,
+/
+EOF
+
+export DR_HOOK_NOT_MPI=1
+
+$MPPEXEC $BINDIR/BLEND 
+
+        mv ANAB1999+0000 ../. 
+
+
+    # Point fc_start to the analysis
+    ln -sf $WRK/ANAB1999+0000 $WRK/fc_start
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
+exit

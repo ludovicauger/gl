@@ -15,6 +15,18 @@ $submit      = "/usr/pbs/bin/qsub $jobfile-q";
 $SMSHOST     = $ENV{ "HOST$host" };
 $TARGETNODE  = $SMSHOST;
 
+# Defined your NPROC,NPROCX,NPROCY,NPOOLS
+$nodes  = 6;
+$tasks  = 2;
+$nprocx = 4;
+$nprocy = 3;
+
+$npools = $nodes * $tasks ;
+$nproc  = $nodes * $tasks ;
+
+unless ( $nproc eq ( $nprocx * $nprocy ) ) { die "NPROCX ($nprocx) * NPROCY ($nprocy) is not equal to NPROC ($nproc)\n"; }
+
+
 # Create default job with keywords
 %scalar_job = (
         'NODES'     => $submit_type.' -l nodes=1:ppn=1',
@@ -22,11 +34,12 @@ $TARGETNODE  = $SMSHOST;
         'OUTPFILE'  => $submit_type.' -o '.$jobout,
         'OUTPUT'    => $submit_type.' -j oe',
         'NAME'      => $submit_type.' -N '.$job,
-        'ZNPROC'   => 'export NPROC=1' ,
-        'ZNPROCX'  => 'export NPROCX=1' ,
-        'ZNPROCY'  => 'export NPROCY=1' ,
-        'ZMPPEXEC' => 'export MPPEXEC="mpprun -core -np 1"' ,
-        'ZAAEMPTY'  => ''
+        'ZNPROC'    => 'export NPROC=1' ,
+        'ZNPOOLS'   => 'export NPOOLS='.$npools ,
+        'ZNPROCX'   => 'export NPROCX=1' ,
+        'ZNPROCY'   => 'export NPROCY=1' ,
+        'ZMPPEXEC'  => 'export MPPEXEC="mpprun -core"' ,
+        'ZAAEMPTY'  => '',
     );
 
 
@@ -35,13 +48,12 @@ $TARGETNODE  = $SMSHOST;
 #
 
 %par_job = %scalar_job ;
-$par_job{'NODES'}    = $submit_type.' -l nodes=4:ppn=1';
-$par_job{'ZNPROC'}   = 'export NPROC=4' ;
-$par_job{'ZNPROCX'} = 'export NPROCX=2' ;
-$par_job{'ZNPROCY'} = 'export NPROCY=2' ;
-$par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpprun -core -np 4"' ;
-$par_job{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
- 
+$par_job{'WALLTIME'} = $submit_type.' -l walltime=00:45:00';
+$par_job{'NODES'}    = $submit_type.' -l nodes='.$nodes.':ppn='.$tasks ;
+$par_job{'ZNPROC'}   = 'export NPROC='.$nproc ;
+$par_job{'ZNPROCX'}  = 'export NPROCX='.$nprocx ;
+$par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy ;
+$par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpprun -core"' ;
 
 #
 # Build list of jobs
@@ -49,12 +61,23 @@ $par_job{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
 #
 
 # Scalar jobs
-@scalar_list = ('Build_pack','Build_rootpack',
-                'Make_gl','Make_monitor','Makegrib',
-                'Run_fldver','hir2ald','ClimateInter','Climate','Prep_ini_surfex');
+@scalar_list = ('Build_rootpack',
+                'ClimateInter','Climate',
+                'RunInit','RunBatodb',
+                'ifs2ald','hir2ald','Prep_ini_surfex',
+                'RunCanari',
+                'Makegrib','Run_fldver');
 
 # Parallell jobs
-@par_list    = ('Forecast','Postpp','ald2aro','hir2aro','FirstGuess');
+@par_list    = ('RunMinim','RunScreening',
+                'ald2aro','hir2aro',
+                'Forecast','Postpp');
+
+if ( $ENV{TRGT_MODEL} = "aro" ) {
+   @par_list    = (@par_list,'FirstGuess') ;
+} else {
+   @scalar_list = (@scalar_list,'FirstGuess') ;
+};
 
 %job_list    = () ;
 &build_list() ;
@@ -64,15 +87,6 @@ $par_job{'WALLTIME'} = $submit_type.' -l walltime=00:05:00';
 #
 # Build_rootpack
 $job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.' -l walltime=12:00:00';
-
-# Forecast
-$job_list{'Forecast'}{'WALLTIME'} =  $submit_type.' -l walltime=04:00:00';
-$job_list{'Forecast'}{'NODES'}    =  $submit_type.' -l nodes=8:ppn=2';
-$job_list{'Forecast'}{'ZNPROC'}   =  'export NPROC=16';
-$job_list{'Forecast'}{'ZNPROCX'}   =  'export NPROCX=4';
-$job_list{'Forecast'}{'ZNPROCY'}   =  'export NPROCY=4';
-$job_list{'Forecast'}{'ZMPPEXEC'} = 'export MPPEXEC="mpprun -core -np 16"' ;
-
 
 ##########################
 # End of user definitions

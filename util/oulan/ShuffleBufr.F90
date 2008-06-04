@@ -49,7 +49,7 @@
       INTEGER :: ISENSOR,ISATID
 !--- Bufr specifics
       INTEGER :: JSUP,JSEC0,JSEC1,JSEC2,JSEC3,JSEC4
-      PARAMETER (JSUP=9,JSEC0=3,JSEC1=40,JSEC2=64,JSEC3=4,JSEC4=2)
+      PARAMETER (JSUP=9,JSEC0=3,JSEC1=40,JSEC2=4096,JSEC3=4,JSEC4=2)
       INTEGER ::  KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC2(JSEC2),&
       &           KSEC3(JSEC3),KSEC4(JSEC4)
       INTEGER,PARAMETER :: KELEM=80000
@@ -810,7 +810,7 @@
      WRITE(*,*) '          Nota Bene: If -s1,-s2 or -s3 are not specified'
      WRITE(*,*) '                     synop_ship will not be extracted'
      WRITE(*,*) ' '
-     WRITE(*,*) '          -a  : Extracts ATOVS in files \'amsua\' and \'amsub\''
+     WRITE(*,*) '          -a  : Extracts ATOVS in files amsua and amsub'
      WRITE(*,*) ' '
      WRITE(*,*) '          -r  : Extracts also record messages (synop)'
      WRITE(*,*) ' '

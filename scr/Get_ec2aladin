@@ -42,7 +42,7 @@ LLL=$2
 
 # Use analysis for forecast lengths = 0
 if [ $LLL -eq 0 ] ; then
-   TYPE=AN
+   TYPE=FC
 else
    TYPE=FC
 fi

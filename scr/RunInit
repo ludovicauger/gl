@@ -1,7 +1,5 @@
 #!/bin/sh
 
-set -x
-
 . header.sh
 
 cd $WRK
@@ -10,51 +8,28 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-
 #-----------------------------------------------------------------------
 # Initialisation of ALADIN environment - directories and other stuff 
 #------------------------------------------------------------------------
 
-set +x
-set -v
+. include.ass
 
-#                                                                            #
-#                                                                            #
-#                                                                            #
-#       \--------------------\                                               #
-#        \                    \        __                                    #
-#         \  ASSIMILATING...   \       | \                                   #  
-#          >                    >------|  \       ______                     #
-#         /   ...OBSERVATIONS  /       --- \_____/**|_|_\____  |             #
-#        /                    /          \_______ --------- __>-}            # 
-#       /--------------------/              /  \_____|_____/   |             #
-#                                          *         |                       #
-#                                                                            #
-#                                                                            #  
-#                                                                            #
+#----- COPYING/PREPARING OBSERVATIONS FILES
 
-set +v
-set -x
-      
-	. include.ass
-
-    echo "Experiment: $EXP"
-
-    #----- COPYING/PREPARING OBSERVATIONS FILES
-
-	if [ $OFORMAT = "OBSOUL" ]; then
+if [ $OFORMAT = "OBSOUL" ]; then
 		
-		CopyObs ${d_OBS}/${f_OBSOUL_REM} ${f_OBSOUL_LOC}
-		cat >$d_OBSOUL/WARNING <<EOF
-This_directory_is_empty!!
-OULAN_has_not_been_called
-EOF
+   echo "OBSOUL is not supported"
+   exit 1
 
-	elif [ $OFORMAT = "BUFR" ]; then
+elif [ $OFORMAT = "BUFR" ]; then
                 
-        #--- Get BUFR file from MARS
+    BUFRFILE=$OBDIR/ob$DTG
 
- 		BUFRFILE=allobs.bufr
+    if [ ! -s $BUFRFILE ] ; then
+
+        [[ "$COMPCENTRE" = ECMWF ]] || { echo "Could not find $OBDIR/$BUFRFILE" ; exit ; }
+
+        #--- Get BUFR file from MARS
 
         #--- Get the domain ---#
 
@@ -70,25 +45,25 @@ EOF
 
         #--- Define time window ---#
 
- 		let " TIMEWINDOW = $SHUFFLE_MARGIN / 60 "
+ 	let " TIMEWINDOW = $SHUFFLE_MARGIN / 60 "
 
-		if [ $(( $SHUFFLE_MARGIN % 60 )) -ne 0 ] ; then
-			TIMEWINDOW=$(( $TIMEWINDOW + 1 ))
+	if [ $(( $SHUFFLE_MARGIN % 60 )) -ne 0 ] ; then
+           TIMEWINDOW=$(( $TIMEWINDOW + 1 ))
         fi
                 
-		DATEHH=$DTG
-		CDATE1=`mandtg $DATEHH + -$TIMEWINDOW`
-		CDATE2=`mandtg $DATEHH +  $TIMEWINDOW`
+	DATEHH=$DTG
+	CDATE1=`mandtg $DATEHH + -$TIMEWINDOW`
+	CDATE2=`mandtg $DATEHH +  $TIMEWINDOW`
         CDATE12=`mandtg $DATEHH + -2`
         CDATE22=`mandtg $DATEHH +  2`
 
         ANDAY=`echo $DATEHH | cut -c 1-8`
         ANHH=`echo $DATEHH | cut -c 9-10`
 
-		DATE1=`echo $CDATE1 | cut -c 1-8`
-		HH1=`echo $CDATE1 | cut -c 9-10`
-		DATE2=`echo $CDATE2 | cut -c 1-8`
-		HH2=`echo $CDATE2 | cut -c 9-10`
+	DATE1=`echo $CDATE1 | cut -c 1-8`
+	HH1=`echo $CDATE1 | cut -c 9-10`
+	DATE2=`echo $CDATE2 | cut -c 1-8`
+	HH2=`echo $CDATE2 | cut -c 9-10`
 
         DATE12=`echo $CDATE12 | cut -c 1-8`
         HH12=`echo $CDATE12 | cut -c 9-10`
@@ -137,27 +112,29 @@ EOF
 		  -o "IASI" -m ./retrin -z $BUFRFILE -g $GEOL
 	fi
 
-		#--- MARS queue
-		mars retrin || { echo "MARS failed" ; exit 1 ; }
+	#--- MARS queue
+        mars retrin || { echo "MARS failed" ; exit 1 ; }
 
-        $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
+    fi 
+
+    $BINDIR/ShuffleBufr -i ${BUFRFILE} -s3 -a || { echo "SHUFFLEBUFR failed" ; exit 1 ; }
                 
-		#--- Namelist
-        SDATE=`echo ${DTG} | cut -c 1-8`
-		SHOUR=`echo ${DTG} | cut -c 9-10`
-        cp ${HM_LIB}/nam/${f_OULANNML} ./${f_OULANNML}
-        sed -e "s/DDATE/$SDATE/" \
-            -e "s/HHOUR/$SHOUR/" ${f_OULANNML} >NAMELIST || \
-                { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
-        cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
-        { echo "No SYNOP list to run OULAN!" ; exit 1 ; }
+    #--- Namelist
+    SDATE=`echo ${DTG} | cut -c 1-8`
+    SHOUR=`echo ${DTG} | cut -c 9-10`
+    cp ${HM_LIB}/nam/${f_OULANNML} ./${f_OULANNML}
+    sed -e "s/DDATE/$SDATE/" \
+        -e "s/HHOUR/$SHOUR/" ${f_OULANNML} >NAMELIST || \
+       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
+    cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
+    { echo "No SYNOP list to run OULAN!" ; exit 1 ; }
 
-		$BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
+    $BINDIR/oulan || { echo "OULANBUFR failed" ; exit 1 ; }
 
-	else
+else
         echo "Obs format not valid!"
         exit 1
-	fi
+fi
 
 # Normal exit
 cd ..

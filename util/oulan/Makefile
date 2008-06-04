@@ -62,7 +62,7 @@
 #	(Specify libraries to be linked in here. (e.g. orbit/attitude libs
 #	 MIND the ORDER!)
 #
-LIBS= $(EMOSLIB)
+LIBS= $(AUXLIBS)/libbufr.a
 # Include Directory
 #	(Specify directories to pick up include files (MIND the ORDER!)
 #
@@ -71,12 +71,12 @@ LIBS= $(EMOSLIB)
 #
  MODULES = 
 # Compiler (F90)
- COMPILER90 = xlf90 -qsuffix=cpp=F90
+ COMPILER90 = ifort
 # Compiler (F77)
- COMPILER77 = xlf -qfixed=132
+ COMPILER77 = ifort
 # Compilation flags 
- OPTIONS90 = -g -O3 -qstrict -qarch=pwr4 -q64=largetype
- OPTIONS77 = -g -O3 -qstrict -qarch=pwr4 -q64=largetype
+ OPTIONS90 = -g -O2 -g -traceback -r8 -i4
+ OPTIONS77 = -g -O2 -g -traceback -r8 -i4
 #
 #------------------------------------------------------------------------
 #		the rest not is not likely to be changed

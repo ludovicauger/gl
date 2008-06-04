@@ -21,15 +21,17 @@ progpid=$$
 # JBDIR on ECFS
 JBDIR=ec:/snh/HARMONIE/const/jbdata
 
+
 # Available statistics @ 20080501
 # DOMAIN      FILES
-# NORWAY    : stabfiltn174.bal.gz stabfiltn174.cv.gz
-# RCR_POLAR : stabfiltn_exp005_20060920_124.bal.gz stabfiltn_exp005_20060920_124.cv.gz
+# SCANDINAVIA    : stabfiltn_exp005_20060801_89.bal.gz stabfiltn_exp005_20060801_89.cv.gz
+# NORWAY         : stabfiltn174.bal.gz stabfiltn174.cv.gz
+# RCR_POLAR      : stabfiltn_exp005_20060920_124.bal.gz stabfiltn_exp005_20060920_124.cv.gz
 
 # Vertical covs (in $d_STATFILES)
-f_JBCV=stabfiltn_exp005_20060920_124.cv
+f_JBCV=stabfiltn_exp005_20060801_89.cv
 # Regression coeffs (in $d_STATFILES)
-f_JBBAL=stabfiltn_exp005_20060920_124.bal
+f_JBBAL=stabfiltn_exp005_20060801_89.bal
 # Printout Jbdiagn (it makes sense if the ALADIN exec
 # comes from upgraded code for B-matrix diagnostics)
 JBDIAGN="Y"

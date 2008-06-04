@@ -41,10 +41,6 @@ d_MINIM=$WRK/$WDIR
 #   Globals: d_STATFILES,d_CST,d_ASSIM,NBPROC,d_CCMA
 #-----------------------------------------------------------
 
-	echo " "
-	banner Minim
-	echo " "
-
 	set -x
 
 	#-- Get Environmental variables
@@ -60,7 +56,7 @@ d_MINIM=$WRK/$WDIR
     # Check Jb-statistics
     for F in $f_JBCV $f_JBBAL ; do
        [[ -s  ${HM_LIB}/const/jb_data/$F.gz ]] || \
-       ecp $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
+        Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
     done
 
 	#--- background error stat
@@ -70,11 +66,7 @@ d_MINIM=$WRK/$WDIR
         { echo "Sorry, no balance coeffs file!" ; exit 1 ; }
 
     	#--- fetching the guess
-	if [ ${ANASURF} = yes ] ; then
-            cp ${WRK}/ICMSHANAL+0000 ./ICMSHMIN1INIT
-        else
-            cp ${WRK}/first_guess ./ICMSHMIN1INIT
- 	fi
+        cp ${WRK}/first_guess ./ICMSHMIN1INIT
 
         if [ ! -f ./ICMSHMIN1INIT ] ; then
                 echo "Sorry, no first-guess!!!"
@@ -123,7 +115,8 @@ d_MINIM=$WRK/$WDIR
         fi
 
 	#--- namelist
-	sed -e "s/NBPROC/${NPROC}/"     \
+	sed -e "s/NBPROC/${NPROC}/"    \
+            -e "s/NREDNMC/${REDNMC}/"  \
             -e "s/NBPROMA/${NBPROMA}/" \
             -e "s/mbxsize/${MBXSIZE}/" \
 	 ${HM_LIB}/nam/namel_minim > fort.4 || \
