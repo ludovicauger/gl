@@ -53,7 +53,7 @@ set -x
 	unset liste
 	#-- get number of pools
 	na=`head -5 ${d_DB}/ECMA/ECMA.dd | tail -1`
-	nb=`grep ddrs ${IOASSIGN} | tail -1 | cut -d" " -f1  | cut -d"." -f3`
+	nb=1
 	echo "Original: na=$na, nb=$nb"
 
 	#--- run merge
