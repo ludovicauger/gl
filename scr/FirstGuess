@@ -34,8 +34,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = yes ] ;then
 
       echo "Interpolate first guess from ${HOST_MODEL} to ${TRGT_MODEL}"
       ExtractBD 0 || exit 
-      ${HOST_MODEL}2${TRGT_MODEL} 0 FIRST_GUESS_FOR_CANARI || exit
-      ln -sf $WRK/FIRST_GUESS_FOR_CANARI $WRK/first_guess
+      ${HOST_MODEL}2${TRGT_MODEL} 0 FIRST_GUESS_WITH_FIXED_DATE || exit
+      ln -sf $WRK/FIRST_GUESS_WITH_FIXED_DATE $WRK/first_guess
 
    else
 

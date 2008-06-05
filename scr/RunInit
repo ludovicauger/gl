@@ -43,11 +43,12 @@ elif [ $OFORMAT = "BUFR" ]; then
          WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
         SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
 
-        #--- Define time window ---#
+        #--- Define time window, assumed to be symmetric ---#
+        #--- ABS(SHUFFLE_LMARGIN) = SHUFFLE_RMARGIN
 
- 	let " TIMEWINDOW = $SHUFFLE_MARGIN / 60 "
+ 	let " TIMEWINDOW = $SHUFFLE_RMARGIN / 60 "
 
-	if [ $(( $SHUFFLE_MARGIN % 60 )) -ne 0 ] ; then
+	if [ $(( $SHUFFLE_RMARGIN % 60 )) -ne 0 ] ; then
            TIMEWINDOW=$(( $TIMEWINDOW + 1 ))
         fi
                 

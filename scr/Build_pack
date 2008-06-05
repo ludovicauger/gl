@@ -51,6 +51,9 @@ done
 
 mv $HOMEBIN/gmkpack_build/bin/* $HOMEBIN/. || exit
 
+# If PINUTS is compiled link it to frodo
+[[ -s $HOMEBIN/PINUTS ]] && ln -sf $HOMEBIN/PINUTS $HOMEBIN/frodo
+
 # Normal exit
 trap - 0
 exit

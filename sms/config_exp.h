@@ -14,7 +14,7 @@ BRANCH=trunk                            # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=aromodb                          # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="blend odbtools bator ioassign" # Other things to compile with gmkpack
+OTHER_PROGRAMS="pinuts blend odbtools bator ioassign" # Other things to compile with gmkpack
 
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive

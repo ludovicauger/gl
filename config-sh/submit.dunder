@@ -64,20 +64,14 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpprun -core"' ;
 @scalar_list = ('Build_rootpack',
                 'ClimateInter','Climate',
                 'RunInit','RunBatodb',
-                'ifs2ald','hir2ald','Prep_ini_surfex',
-                'RunCanari',
+                'ifs2ald','hir2ald','Prep_ini_surfex','FirstGuess',
                 'Makegrib','Run_fldver');
 
 # Parallell jobs
 @par_list    = ('RunMinim','RunScreening',
                 'ald2aro','hir2aro',
+                'RunCanari',
                 'Forecast','Postpp');
-
-if ( $ENV{TRGT_MODEL} = "aro" ) {
-   @par_list    = (@par_list,'FirstGuess') ;
-} else {
-   @scalar_list = (@scalar_list,'FirstGuess') ;
-};
 
 %job_list    = () ;
 &build_list() ;

@@ -8,19 +8,10 @@ set -ax
 echo "ALADIR=$ALADIR" 
 
 #---------------------------------------------------
-# Global variables
-#---------------------------------------------------
-# Variables required by global functions
-progname=`basename $0`
-dirname=`dirname $0`
-progpid=$$
-
-#---------------------------------------------------
 # B matrix related files
 #---------------------------------------------------
 # JBDIR on ECFS
 JBDIR=ec:/snh/HARMONIE/const/jbdata
-
 
 # Available statistics @ 20080501
 # DOMAIN      FILES
@@ -108,9 +99,10 @@ ODB_TABLES_DEF=${d_ODB}/odb_tables_cy32
 #---------------------------------------------------
 # ODB settings
 #---------------------------------------------------
-# Shuffle will operate from ANALYSISTIME - $SHUFFLE_MARGIN
-# and ANALYSISTIME + $SHUFFLE_MARGIN (in minutes)
-SHUFFLE_MARGIN=180
+# Shuffle will operate from ANALYSISTIME - $SHUFFLE_LMARGIN
+# and ANALYSISTIME + $SHUFFLE_RMARGIN (in minutes)
+export SHUFFLE_LMARGIN=-180
+export SHUFFLE_RMARGIN=180
 # To export ODB environment
 export ODB_STATIC_LINKING=1
 export TO_ODB_ECMWF=0

@@ -57,10 +57,11 @@ set -x
 	echo "Original: na=$na, nb=$nb"
 
 	#--- run merge
-    nbslot=1
-    ln -sf $BINDIR/ODBTOOLS $BINDIR/shuffle
+        nbslot=1
+        ln -sf $BINDIR/ODBTOOLS $BINDIR/shuffle
+
 	$MPPEXEC $BINDIR/shuffle -iECMA -oECMA -a${na} \
-		-b${nb} -B${YMD}${HH} -L${SHUFFLE_MARGIN} \
-		-R${SHUFFLE_MARGIN} -T${nbslot} -procs ${NPOOLS} || exit
+		-b${nb} -B${YMD}${HH} -L${SHUFFLE_LMARGIN} \
+		-R${SHUFFLE_RMARGIN} -T${nbslot} || exit
 	
 	unset ODB_ECMA_POOLMASK_FILE
