@@ -62,11 +62,11 @@ c Local declarations
       integer ipoint
 
       integer idim,idimc,ilen
-      parameter (idim=200000)
+      parameter (idim=300000)
       integer ibuf(idim)
 
       integer jsup,jsec0,jsec1,jsec2,jsec3,jsec4
-      parameter (jsup=9,jsec0=3,jsec1=40,jsec2=64,jsec3=4,jsec4=2)
+      parameter (jsup=9,jsec0=3,jsec1=40,jsec2=4096,jsec3=4,jsec4=2)
       integer  ksup(jsup),ksec0(jsec0),ksec1(jsec1),ksec2(jsec2),
      x                    ksec3(jsec3),ksec4(jsec4)
       integer kelem
@@ -136,6 +136,7 @@ c Open the BUFR file
          n_t = 0
       end if
 
+
 c-------------------------------------------------------------------------------
 
 c Start Loop over all BUFR file records
@@ -147,9 +148,6 @@ c-------------------------------------------------------------------------------
 c Read BUFR record, return if end of file or reading error
 
          call pbbufr(ipoint,ibuf,idimc,ilen,ierr)
-#ifdef LITTLE_ENDIAN
-         call swab(ibuf,ilen)
-#endif
          if( ierr.eq.-1 ) then
 
             call pbclose(ipoint,ierr)
