@@ -62,21 +62,7 @@
 #	(Specify libraries to be linked in here. (e.g. orbit/attitude libs
 #	 MIND the ORDER!)
 #
-LIBS= $(AUXLIBS)/libbufr.a
-# Include Directory
-#	(Specify directories to pick up include files (MIND the ORDER!)
-#
-#
-# Modules
-#
- MODULES = 
-# Compiler (F90)
- COMPILER90 = ifort
-# Compiler (F77)
- COMPILER77 = ifort
-# Compilation flags 
- OPTIONS90 = -g -O2 -g -traceback -r8 -i4
- OPTIONS77 = -g -O2 -g -traceback -r8 -i4
+ include config.$(HARMONIE_CONFIG)
 #
 #------------------------------------------------------------------------
 #		the rest not is not likely to be changed
