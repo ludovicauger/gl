@@ -22,7 +22,7 @@ C------------------------------------------------------------------------
       real      var(nx,ny)
       real      value,mdv
       integer   nobj
-      integer   iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxgp)
+      integer   iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
       
       integer   maxdim,imax,jmax
       parameter (maxdim=900*900,imax=900,jmax=900)
@@ -131,9 +131,11 @@ C     Reset variables
             enddo
             
  250        continue
-            if (sobj(nobj) .ge. maxgp) then
-               print*,sobj(nobj)
-               stop '*** maxgp in sal.f zu klein ***'
+            if ( nobj .gt. 0 ) then
+               if (sobj(nobj) .ge. maxgp) then
+                  print*,sobj(nobj)
+                  stop '*** maxgp in sal.f zu klein ***'
+               endif
             endif
          enddo
       enddo
