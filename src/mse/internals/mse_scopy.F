@@ -1,5 +1,5 @@
 C     ###### spl f77
-      subroutine scopy(n,a,ia,b,ib)
+      subroutine mse_scopy(n,a,ia,b,ib)
 
       implicit real*8 (a-h,o-z)
 

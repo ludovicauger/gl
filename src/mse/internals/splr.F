@@ -57,7 +57,7 @@ c     Calcul de Proj = I - Tm ((Tm'*Tm)-1) Tm'
          endif
 
 c     Transfert de (Tm'Tm)-1 Tm' dans TTT
-         call scopy(m*n,R1,1,TTT,1)
+         call mse_scopy(m*n,R1,1,TTT,1)
          if(imprim.eq.1) write(6,*) ' *** splr *** : fin de scopy '
 
 c     Calcul des vecteurs propres de I - Tm c ((Tm'*Tm)-1) c Tm'
@@ -80,7 +80,7 @@ c     Test du signe des valeurs propres de C
 
 c     Rangement des vecteurs propres associes a des valeurs propres non nulles
 c     dans R
-         call scopy(n*nm,R1(1,m+1),1,R,1)
+         call mse_scopy(n*nm,R1(1,m+1),1,R,1)
          if(imprim.eq.1) write(6,*) ' *** splr *** : fin de scopy '
 
 c     Compte-rendu OK
