@@ -29,30 +29,24 @@ LNMSMAX_LINE=${5?"Give NMSMAX_LINE in config_exp.h before running Climate"}
 LNSMAX_QUAD=${6?"Give NSMAX_QUAD in config_exp.h before running Climate"}
 LNMSMAX_QUAD=${7?"Give NMSMAX_QUAD in config_exp.h before running Climate"}
 
-######################################
-# Check if the climate file(s) exist #
-######################################
-
-set +e
+##########################################
+# Check if the climate file(s) exist     #
+# We need past, present and future month #
+##########################################
 
 M1=`mandtg -month $DTG`
-dd=`mandtg -day $DTG`
-if [ $dd -le 15 ]; then 
-   M2=`expr $M1 - 1` 
-   [ $M2 -eq 0 ]  && M2=12
-elif [ $dd -gt 15 ]; then
-   M2=`expr $M1 + 1`
-   [ $M2 -eq 13 ] && M2=01
-fi
+M2=$( expr $M1 + 1 )
+[ $M2 -eq 13 ] && M2=01
+M3=$( expr $M1 - 1 )
+[ $M3 -eq 0 ] && M3=12
 M2=`perl -e "printf('%2.2i', '$M2')"`
-
-set -e
-
+M3=`perl -e "printf('%2.2i', '$M3')"`
  
 MONTHS=""
 
 [ -s $LCLIMDIR/m$M1 ] || MONTHS=${MONTHS}" "${M1}
 [ -s $LCLIMDIR/m$M2 ] || MONTHS=${MONTHS}" "${M2}
+[ -s $LCLIMDIR/m$M3 ] || MONTHS=${MONTHS}" "${M3}
 
 echo $MONTHS
 

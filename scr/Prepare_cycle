@@ -13,6 +13,7 @@ set -ax
 [[ -s $EXTRARCH ]] || mkdir -p $EXTRARCH
 [[ -s $ARCHIVE ]] || mkdir -p $ARCHIVE
 [[ -s $WRK ]] || mkdir -p $WRK
+[[ -s $OBDIR ]] || mkdir -p $OBDIR
 
 
 if [ $SMSGRANDPARENT = "MakeCycleInput" ] ; then
