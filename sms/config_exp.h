@@ -126,7 +126,7 @@ MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 NMSMAX_QUAD=0
 NMSMAX_LINE=0
 
-VLEV=40                                 # Vertical level definition.
+VLEV=HIRLAM_60                          # Vertical level definition.
                                         # BOUNDARIES = same number of levs as on boundary file.
                                         # See the other choices from scr/Vertical_levels.pl
 
