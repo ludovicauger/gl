@@ -652,6 +652,9 @@ PROGRAM xtool
    
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
+          ! Make sure we compare the same domain
+          WHERE(ABS(fld(:,:,2) - missing_data) < 1.e-6 ) fld(:,:,1) = missing_data
+
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
                           fld(:,:,1),fld(:,:,2),            &
                           cyear,cmonth,cday,caccu,          &	
@@ -725,6 +728,9 @@ PROGRAM xtool
           WRITE(6,*)'Call sal with:',cyear,cmonth,cday,caccu
 
           fld(:,:,1) = fld(:,:,1) - fld(:,:,2)
+
+          ! Make sure we compare the same domain
+          WHERE(ABS(fld(:,:,3) - missing_data) < 1.e-6 ) fld(:,:,1) = missing_data
 
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
                           fld(:,:,1),fld(:,:,3),            &
