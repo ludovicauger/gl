@@ -116,12 +116,15 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
     }
     if ( $strategy =~ /analysis_only/) { 
        $ii=0;
+       $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
        last SWITCH;
     }
 
     die "No such strategy implemented : $strategy \n";
 
     }
+
+    if ( $strategy =~ /analysis_only/ && $bdint < $bdcycle ) { die "ERROR: BDCYCLE must be less than BDINT \n\n"; } ;
 
     %keywords=(
       'YYYY' => substr($mdtg,0,4),
