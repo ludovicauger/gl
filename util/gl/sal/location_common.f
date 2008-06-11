@@ -1,5 +1,5 @@
       subroutine location_common(nx,ny,pmod,pobs,delta,summod,sumobs,
-     &     dist,locmodx,locmody,locobsx,locobsy,maxdist)
+     &     dist,locmodx,locmody,locobsx,locobsy,maxdist,mdv)
       
 c-----------------------------------------------------------------------
 c     computation of the L (=location) from the SAL: idea from H.Wernli, 
@@ -21,13 +21,13 @@ c-----------------------------------------------------------------------
       real ratmod(nx,ny),ratobs(nx,ny)    
       real locmodx,locmody,locobsx,locobsy
       real modcoord,obscoord
-      real dist,maxdist
+      real dist,maxdist,mdv
       
 !!!   calculate maximum distance in the chosen area
       ii=0
       do i=1, nx
          do j=1, ny
-            if (pmod(i,j) .ne. -999.) then
+            if (abs(pmod(i,j)-mdv) > 1.e-6) then
                ii=ii+1
                x(ii)=i
                y(ii)=j

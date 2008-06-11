@@ -656,8 +656,9 @@ PROGRAM xtool
           WHERE(ABS(fld(:,:,2) - missing_data) < 1.e-6 ) fld(:,:,1) = missing_data
 
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
+                          salmaxobj,                        &
                           fld(:,:,1),fld(:,:,2),            &
-                          cyear,cmonth,cday,caccu,          &	
+                          cyear,cmonth,cday,caccu,          &
                           missing_data,outsize,             &
                           thres_scale)
 
@@ -733,8 +734,9 @@ PROGRAM xtool
           WHERE(ABS(fld(:,:,3) - missing_data) < 1.e-6 ) fld(:,:,1) = missing_data
 
           CALL sal_common(outgeo%nlon,outgeo%nlat,          &
+                          salmaxobj,                        &
                           fld(:,:,1),fld(:,:,3),            &
-                          cyear,cmonth,cday,caccu,          &	
+                          cyear,cmonth,cday,caccu,          &
                           missing_data,outsize,             &
                           thres_scale)
 

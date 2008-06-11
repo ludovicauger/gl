@@ -1,5 +1,5 @@
       subroutine location2_common(nx,ny,rr,delta,nobj,sobj,iobj,jobj,
-     &     cgx,cgy,maxobj,maxgp,dmom)
+     &     cgx,cgy,maxobj,maxgp,dmom,sumrr)
       
 c--------------------------------------------------------------------------
 c     computation of L (=location part II) from the SAL: idea from H.Wernli
