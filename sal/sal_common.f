@@ -1,4 +1,4 @@
-      subroutine sal_common(nx,ny,pmod,pobs,
+      subroutine sal_common(nx,ny,maxobj,pmod,pobs,
      +                      year,month,day,accu,
      +                      mdv,delta,
      +                      thresh_scale)
@@ -37,23 +37,23 @@ c-----------------------------------------------------------------------
 
 !!!   calculated in subroutine 'objects'
       integer	nobjmod,nobjobs,maxobj,maxgp
-      parameter(maxobj=800,maxgp=20000)
-      integer	iobj(maxobj,maxgp),jobj(maxobj,maxgp),sobj(maxobj)
+      integer	iobj(maxobj,nx*ny),jobj(maxobj,nx*ny),sobj(maxobj)
 !!!   ------------->(nobj,sobj)------->(nobj,sobj)------->(nobj)                  
 
 !!!   calculated in structure_prog
       real volmod,volobs
       
 !!!   calculated in location_prog2
-      real dmomod,dmoobs
+      real dmomod,dmoobs,sumrrmod,sumrrobs
       
 !!!   SAL-variables
-      real amp,loc,struc
+      real amp,loc,struc,obj_amp
 
 c-------------------------------------------------------------------
       if (nx .eq. 1 .or. ny .eq. 1) then
          stop '*** dimension for nx and/or ny not defined'
       endif
+      maxgp=nx*ny
 c-------------------------------------------------------------------
 C===================================================================
 ccc   Input data for SAL
@@ -113,7 +113,7 @@ ccc   calculation of the center of gravity within the precipitation
 ccc   fields (models and observations)
 C===================================================================
       call location_common(nx,ny,pmod,pobs,delta,summod,sumobs,dist,
-     &     cgxmod,cgymod,cgxobs,cgyobs,distance)
+     &     cgxmod,cgymod,cgxobs,cgyobs,distance,mdv)
 c     dist          distance [in km] between the two center of gravities
 c     cg....        center of gravity coordinate (xmod,ymod;xobs,yobs)
 c     distance      maximum possible distance within the chosen area
@@ -144,7 +144,7 @@ c     structure computation for model-file
      &        threshmod,maxobj,maxgp)
 c     volmod   averaged volume of all (scaled) object volumes
          call location2_common(nx,ny,pmod,delta,nobjmod,sobj,iobj,jobj,
-     &        cgxmod,cgymod,maxobj,maxgp,dmomod)
+     &        cgxmod,cgymod,maxobj,maxgp,dmomod,sumrrmod)
          dmomod=dmomod/distance
 c     dmomod  distance of the moment of inertia to the center of gravity
 c     [in km]
@@ -169,7 +169,7 @@ c     structure computation for obs-file
          call structure_common(nx,ny,pobs,nobjobs,sobj,iobj,jobj,volobs,
      &        threshobs,maxobj,maxgp)
          call location2_common(nx,ny,pobs,delta,nobjobs,sobj,iobj,jobj,
-     &        cgxobs,cgyobs,maxobj,maxgp,dmoobs)
+     &        cgxobs,cgyobs,maxobj,maxgp,dmoobs,sumrrobs)
          dmoobs=dmoobs/distance
       elseif (nobjobs .lt. 0) then
          volobs=-999.
@@ -201,9 +201,16 @@ c-------------------------------------------------------------------
 C===================================================================
 ccc   OUTPUT - FILE
 C===================================================================
+
+c     Calculate amplitude error for identified objects.
+c     May differ from domain amplitude error
+
+      obj_amp = (sumrrmod - sumrrobs)/(0.5*(sumrrmod+sumrrobs))
+
       open(21,file='scatter_plot.dat',status='unknown',
      & position='append')
-      write(21,'(A4,3A2,3f6.2)')year,month,day,accu,struc,amp,loc
+      write(21,'(A4,3A2,4f6.2)')year,month,day,accu,struc,
+     & amp,loc,obj_amp
 
       open(20,file='sal_output.dat',position='append')
 

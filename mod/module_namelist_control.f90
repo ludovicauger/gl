@@ -42,6 +42,7 @@ MODULE namelist_control
  INTEGER :: salff                          ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
  
+ INTEGER :: salmaxobj                      ! Maximum objects for SAL
 
  LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
  LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
@@ -99,7 +100,7 @@ MODULE namelist_control
            vint_z_order,                           &
            operator,                               &
            thres_scale,                            &
-           outkey,misval,salff
+           outkey,misval,salff,salmaxobj
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -169,8 +170,10 @@ MODULE namelist_control
   output_format = 'GRIB'
   operator      = 'DIFF'
 
-  misval = -99.
-  salff  = -1
+  ! SAL settings
+  misval    = -99.
+  salff     = -1
+  salmaxobj = 500
 
   RETURN
 
