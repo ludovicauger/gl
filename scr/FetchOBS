@@ -1,6 +1,13 @@
 #!/bin/sh
 
+# 
+# Extract data in ASCII format for verification from a BUFR file
+# If BUFR file not available it will be extracted from MARS if 
+# we are at ECMWF
+#
+
 . header.sh
+. include.ass
 
 cd $WRK
 WDIR=`hostname`$$
@@ -8,130 +15,92 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-# 2. DIRECTORIES
-
-
 # Get station list
 ln -fs $HM_LIB/scr/allsynop.list synop.list
 ln -fs $HM_LIB/scr/alltemp.list   temp.list
 
+# D
 
 
-# 3. TIME LINE
 
-DATE=`echo $DTG | awk '{print substr($1,1,8)}'`
-  MM=`echo $DTG | awk '{print substr($1,5,2)}'`
+# Check the already extracted data for this period
 
-export SOUTHEC WESTEC NORTHEC EASTEC
+CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
+LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 
-export DR_HOOK_NOT_MPI=1
-$BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo
-
- EASTEC=$( tail -1 foo | head -1 | sed 's/ //g' )
-NORTHEC=$( tail -2 foo | head -1 | sed 's/ //g' )
- WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
-SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
-
-ODTG=${DATE}00
-LDTG=`newdate $ODTG +$LL`  # ODTG of last observation
-
-CDTG=${ODTG}
 while [ $CDTG -le $LDTG ]
 do
-   DATE=`echo $CDTG | awk '{print substr($1,1,8)}'`
-   [[ -s $EXTRACH/vfld$EXP}$DATE.tar.gz ]] && gzip -cd | tar xvf -
-   CDTG=`newdate $CDTG +24`  # ODTG of last observation
+   DATE=`mandtg -date $CDTG`
+   [[ -s $EXTRARCH/vobs$DATE.tar.gz ]] && \
+   gzip -cd $EXTRARCH/vobs$DATE.tar.gz | tar xvf -
+   CDTG=`mandtg $CDTG + 24`
 done
 
-CDTG=${ODTG}
+# Loop over all verification times 
+
+CDTG=${DTG}
+ODTG=${DTG}
+
 while [ $CDTG -le $LDTG ]
 do
  
-     YY=`echo $CDTG | awk '{print substr($1,1,4)}'`
-     MM=`echo $CDTG | awk '{print substr($1,5,2)}'`
-     DD=`echo $CDTG | awk '{print substr($1,7,2)}'`
-     HH=`echo $CDTG | awk '{print substr($1,9,2)}'`
+     # Check if we need to update observation time
+     set +e
+     let " TIMEWINDOW = $SHUFFLE_RMARGIN / 60 "
+     MINUTE=$(expr $SHUFFLE_RMARGIN % 60 )
+     set -e
+     [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW + 1 )
+     RIGHT_DTG=`mandtg $ODTG + $TIMEWINDOW`
+     if mandtg $RIGHT_DTG -le $CDTG ; then
+        OSTEP=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )
+        OSTEP=$( expr $OSTEP / 60 )
+        ODTG=`mandtg $ODTG + $OSTEP`
+     fi
+   
+     if [ ! -s $OBDIR/ob$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
 
-   DATE=`echo $CDTG | awk '{print substr($1,1,8)}'`
+        #--- Get the domain ---#
+        export SOUTHEC WESTEC NORTHEC EASTEC
 
-   # Extract SYNOP and temp
+        export DR_HOOK_NOT_MPI=1
+        $BINDIR/domain_prop $CLIMDIR/m$MM -f -MAX_EXT > foo
 
-         case $VERINT in
-         01)
-            if [ $HH -eq  00 ] ; then
-                cday=`newdate $CDTG -24 | awk '{print substr($1,1,8)}'`
-                date1=$cday
-                date2=$DATE
-                time1=2331
-                time2=2400
-                time3=0001
-                time4=0030
-            else
-                set +e
-                PH=$( expr $HH - 1 )
-                set -e
-                date1=$DATE
-                date2=$DATE
-                time1=${PH}31
-                time2=${PH}59
-                time3=${HH}00
-                time4=${HH}30
-            fi
-          ;;
-         03)
-            if [ $HH -eq  00 ] ; then
-                cday=`newdate $CDTG -24 | awk '{print substr($1,1,8)}'`
-                date1=$cday
-                date2=$DATE
-                time1=2231
-                time2=2400
-                time3=0001
-                time4=0130
-            else
-                set +e
-                H1=$( expr $HH - 2 )
-                H2=$( expr $HH - 1 )
-                H3=$( expr $HH + 1 )
-                set -e
-                date1=$DATE
-                date2=$DATE
-                time1=${H1}31
-                time2=${H2}59
-                time3=${HH}00
-                time4=${H3}30
-            fi
-          ;;
-          06)
-            if [ $HH -eq  00 ] ; then
-                cday=`newdate $CDTG -24 | awk '{print substr($1,1,8)}'`
-                date1=$cday
-                date2=$DATE
-                time1=2101
-                time2=2400
-                time3=0001
-                time4=0300
-            else
-                set +e
-                H1=$( expr $HH - 3 )
-                H2=$( expr $HH - 2 )
-                H3=$( expr $HH + 3 )
-                set -e
-                date1=$DATE
-                date2=$DATE
-                time1=${H1}01
-                time2=${H2}59
-                time3=${HH}00
-                time4=${H3}00
-            fi
-          ;;
-          esac
+         EASTEC=$( tail -1 foo | head -1 | sed 's/ //g' )
+        NORTHEC=$( tail -2 foo | head -1 | sed 's/ //g' )
+         WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
+        SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
 
-            ob=ob$CDTG
+        let " TIMEWINDOW = $SHUFFLE_LMARGIN / 60 "
+        set +e
+        MINUTE=$(expr $SHUFFLE_LMARGIN % 60 )
+        MINUTE=$(expr 0 - $MINUTE )
+        MINUTE=`perl -e "printf('%2.2i', '$MINUTE')"` 
+        set -e
+        [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW - 1 )
 
-            
-if [[ ! -s vobs$CDTG ]] ; then
-            ExtractVEROBSfromMARS $ob $date1 $time1 $time2 $date2 $time3 $time4 || exit
+        SDTG=`mandtg $ODTG + $TIMEWINDOW`
+        DATE=`mandtg -date $SDTG`
+        TIME=`mandtg -hour $SDTG`$MINUTE
+        RANGE=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )
+    
+        GEOL="$NORTHEC/$WESTEC/$SOUTHEC/$EASTEC"
+        OBSLIST="LSD/T/TS/TD/TM"
 
+        # Create request and call MARS
+        [[ -s ./retrin ]] && rm -f retrin
+        WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $OBDIR/ob$ODTG -g $GEOL || exit
+        mars retrin || { echo "MARS failed" ; exit 1 ; }
+
+     fi
+
+     if [ -s $OBDIR/ob$ODTG ] ; then
+
+        ln -sf $OBDIR/ob$ODTG ob$CDTG
+
+        YY=`mandtg -year $CDTG`
+        MM=`mandtg -month $CDTG`
+        DD=`mandtg -day $CDTG`
+        HH=`mandtg -hour $CDTG`
 
 cat << EOF > oextr.dat
 &oextr
@@ -146,31 +115,41 @@ cat << EOF > oextr.dat
 EOF
 #
 
-   $BINDIR/obsextr < oextr.dat || exit
+        $BINDIR/obsextr < oextr.dat || exit
+        LAST_FOUND_DTG=$CDTG
 
-   rm -f $ob
-fi 
+     else
+        echo "Could not find observation file $OBDIR/ob$ODTG for verification date ob$CDTG"
+     fi
 
-   CDTG=`newdate $CDTG +${VERINT}`
-   
+     CDTG=`mandtg $CDTG + ${VERINT}`
 
 done 
 
 if [ $USE_STNLIST = no ] ; then
+
+   # If station list is not used, store the station list 
+   # to be used in Run_vfld
+
    obslist.pl .
    mv found_list_synop $EXTRACH/.
    mv found_list_temp  $EXTRACH/.
+
 fi
 
-CDTG=${ODTG}
-while [ $CDTG -le $LDTG ]
+
+# Finally pack all extracted data togheter
+# with possible old data
+
+CDTG=${SDTG}
+while [ $CDTG -le $LAST_FOUND_DTG ]
 do
-   DATE=`echo $CDTG | awk '{print substr($1,1,8)}'`
+   DATE=`mandtg -date $CDTG`
    tar cvf vobs${DATE}.tar vobs${DATE}??
    gzip -f vobs${DATE}.tar
    mv vobs${DATE}.tar.gz ../.
    rm -f vobs${DATE}*
-   CDTG=`newdate $CDTG +24`  # ODTG of last observation
+   CDTG=`mandtg $CDTG + 24`
 done
 
 # Normal exit

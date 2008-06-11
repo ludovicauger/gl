@@ -14,12 +14,11 @@ typeset MARSFILE
 typeset OBSFILE
 typeset GEOLIM
 
- while getopts s:e:a:b:o:m:z:g: opt; do
+ while getopts d:t:r:s:e:a:b:o:m:z:g: opt; do
                 case $opt in
-                        s)      SSDATE=$OPTARG  ;;
-                        e)      EEDATE=$OPTARG ;;
-                        a)      HO1=$OPTARG ;;
-                        b)      HO2=$OPTARG  ;;
+                        d)      DATE=$OPTARG  ;;
+                        t)      TIME=$OPTARG ;;
+                        r)      RANGE=$OPTARG ;;
 			o) 	OBSL=$OPTARG  ;; 
 			m)	MARSFILE=$OPTARG ;;
 			z)	OBSFILE=$OPTARG ;;
@@ -27,19 +26,18 @@ typeset GEOLIM
                 esac
  done
 
- if [ $SSDATE -eq $EEDATE ];then
-
-    if [ $OBSL = "IASI" ];then
+ if [ $OBSL = "IASI" ];then
 	OBSP=240
         cat >> $MARSFILE <<EOF
 RETRIEVE,
       REPRES   = BUFR,
       TYPE     = OB,
       OBSTYPE  = ${OBSP},
-      DATE     = $SSDATE,
-      TIME     = $HO1/TO/$HO2,
-      AREA     = $GEOLIM,
       OBSGROUP = IAS,
+      DATE     = $DATE,
+      TIME     = $TIME,
+      RANGE    = $RANGE,
+      AREA     = $GEOLIM,
       TARGET   = "$OBSFILE"
 EOF
 
@@ -50,55 +48,10 @@ RETRIEVE,
       REPRES   = BUFR,
       TYPE     = OB,
       OBSTYPE  = ${OBSP},
-      DATE     = $SSDATE,
-      TIME     = $HO1/TO/$HO2,
+      DATE     = $DATE,
+      TIME     = $TIME,
+      RANGE    = $RANGE,
       AREA     = $GEOLIM,
       TARGET   = "$OBSFILE"
 EOF
    fi
- else
-
-    if [ $OBSL = "IASI" ];then
-	OBSP=240
-cat >> $MARSFILE <<EOF
-RETRIEVE,
-      REPRES   = BUFR,
-      TYPE     = OB,
-      OBSTYPE  = ${OBSP},
-      DATE     = $SSDATE,
-      TIME     = $HO1/TO/23,
-      AREA     = $GEOLIM,
-      OBSGROUP = IAS,
-      TARGET   = "$OBSFILE"
-RETRIEVE,
-      REPRES   = BUFR,
-      TYPE     = OB,
-      OBSTYPE  = ${OBSP},
-      DATE     = $EEDATE,
-      TIME     = 00/TO/$HO2,
-      AREA     = $GEOLIM,
-      OBSGROUP = IAS,
-      TARGET   = "$OBSFILE"
-EOF
-   else
-	OBSP=$OBSL
-        cat >> $MARSFILE <<EOF
-RETRIEVE,
-      REPRES   = BUFR,
-      TYPE     = OB,
-      OBSTYPE  = ${OBSP},
-      DATE     = $SSDATE,
-      TIME     = $HO1/TO/23,
-      AREA     = $GEOLIM,
-      TARGET   = "$OBSFILE"
-RETRIEVE,
-      REPRES   = BUFR,
-      TYPE     = OB,
-      OBSTYPE  = ${OBSP},
-      DATE     = $EEDATE,
-      TIME     = 00/TO/$HO2,
-      AREA     = $GEOLIM,
-      TARGET   = "$OBSFILE"
-EOF
-   fi
- fi

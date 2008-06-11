@@ -13,8 +13,11 @@ REVISION=33h1                           # Revision ( or cycle ) number, has to b
 BRANCH=trunk                            # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
-PROGRAM=aromodb                          # Main MODEL Program to compile gmkpack
+
+PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
 OTHER_PROGRAMS="pinuts blend odbtools bator ioassign" # Other things to compile with gmkpack
+MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
+                                        # Forecast model to execute
 
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
@@ -110,13 +113,7 @@ PHFLAG=""                               # flag for physics switch
 
 # **** Model domain ****
 DOMAIN=SCANDINAVIA
-#if [ "$ANAATMO" = 3DVAR -a ! "$DOMAIN" = RCR_POLAR ]; then
-   #DOMAIN=NORWAY                   # in case of upper air analysis 
-#fi
 
-MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
-
-                                        # Forecast model to execute
 
 # Preset some domain values values
      BDNLON=0
