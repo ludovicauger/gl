@@ -167,7 +167,12 @@ N_ITER=70
 N_SIMUL=80
 # Coefficient to multiply to sigma B in minimization
 # To carefully tune
-REDNMC=1.0
+if [ "$DOMAIN" = RCR_POLAR ]; then
+   REDNMC=1.9
+else
+   REDNMC=1.0
+fi
+
 # Number of arg per task, depending on arch, in screen and minim
 # For IBM this is the suggested value, for vectorial
 # machines should be much larger (eg 1024)
