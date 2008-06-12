@@ -82,6 +82,7 @@ do
         DATE=`mandtg -date $SDTG`
         TIME=`mandtg -hour $SDTG`$MINUTE
         RANGE=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )
+        RANGE=$( expr $RANGE - 1 )
     
         GEOL="$NORTHEC/$WESTEC/$SOUTHEC/$EASTEC"
         OBSLIST="LSD/T/TS/TD/TM"
