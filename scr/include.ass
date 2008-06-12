@@ -19,10 +19,22 @@ JBDIR=ec:/snh/HARMONIE/const/jbdata
 # NORWAY         : stabfiltn174.bal.gz stabfiltn174.cv.gz
 # RCR_POLAR      : stabfiltn_exp005_20060920_124.bal.gz stabfiltn_exp005_20060920_124.cv.gz
 
+if [ "$DOMAIN" = SCANDINAVIA ]; then
 # Vertical covs (in $d_STATFILES)
 f_JBCV=stabfiltn_exp005_20060801_89.cv
 # Regression coeffs (in $d_STATFILES)
 f_JBBAL=stabfiltn_exp005_20060801_89.bal
+elif [ "$DOMAIN" = NORWAR ]; then
+f_JBCV=stabfiltn174.cv
+f_JBBAL=stabfiltn174.bal
+elif [ "$DOMAIN" = RCR_POLAR ]; then
+f_JBCV=stabfiltn_exp005_20060920_124.cv
+f_JBBAL=stabfiltn_exp005_20060920_124.bal
+else
+   echo "Abort due to missing B statistics for the domain"
+   exit
+fi
+
 # Printout Jbdiagn (it makes sense if the ALADIN exec
 # comes from upgraded code for B-matrix diagnostics)
 JBDIAGN="Y"
@@ -216,13 +228,13 @@ d_CLIM_FORECAST="/ms_perm/alas/3dvar/const/no_hirlam10"
 # LIST OBSERVATIONS TO USE (0: NO; 1: YES)
 #---------------------------------------------------
 export SYNOP_OBS=1	# All synop
-export AIRCRAFT_OBS=0	# AMDAR, AIREP, ACARS
+export AIRCRAFT_OBS=1	# AMDAR, AIREP, ACARS
 export BUOY_OBS=1	# Buoy
 export AMV_OBS=0	# Satob geowind
 export TEMP_OBS=1	# TEMP, TEMPSHIP
-export PILOT_OBS=0	# Pilot, Europrofiler
-export AMSUA_OBS=0	# AMSU-A
-export AMSUB_OBS=0	# AMSU-B, MHS
+export PILOT_OBS=1	# Pilot, Europrofiler
+export AMSUA_OBS=1	# AMSU-A
+export AMSUB_OBS=1	# AMSU-B, MHS
 export IASI_OBS=0	# IASI
 export PAOB_OBS=0	# PAOB not defined everywhere
 export SCATT_OBS=0	# Scatterometer data not defined everywhere
