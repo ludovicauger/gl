@@ -142,7 +142,7 @@ fi
 # Finally pack all extracted data togheter
 # with possible old data
 
-CDTG=${SDTG}
+CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
 while [ $CDTG -le $LAST_FOUND_DTG ]
 do
    DATE=`mandtg -date $CDTG`
