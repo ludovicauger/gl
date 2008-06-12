@@ -7,7 +7,14 @@
 #
 
 . header.sh
-. include.ass
+
+# We need to set the timewindow from observations
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = yes ] ;then
+   . include.ass
+else
+ SHUFFLE_LMARGIN=-180
+ SHUFFLE_RMARGIN=180
+fi
 
 cd $WRK
 WDIR=`hostname`$$
@@ -18,10 +25,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 # Get station list
 ln -fs $HM_LIB/scr/allsynop.list synop.list
 ln -fs $HM_LIB/scr/alltemp.list   temp.list
-
-# D
-
-
 
 # Check the already extracted data for this period
 

@@ -43,9 +43,11 @@ elif [ $OFORMAT = "BUFR" ]; then
      WESTEC=$( tail -3 foo | head -1 | sed 's/ //g' )
     SOUTHEC=$( tail -4 foo | head -1 | sed 's/ //g' )
 
+    set +e
     let " TIMEWINDOW = $SHUFFLE_LMARGIN / 60 "
     MINUTE=$(expr $SHUFFLE_LMARGIN % 60 )
     MINUTE=$(expr 0 - $MINUTE )
+    set -e
     MINUTE=`perl -e "printf('%2.2i', '$MINUTE')"` 
 
     [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW + 1 )
