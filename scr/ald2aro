@@ -51,7 +51,11 @@ ln -sf $FILE ICMSH${CNMEXP}INIT
 if [ "$PHFLAG" = hlm ]; then
    cp $HM_LIB/nam/namelist_ald2${FLAG}_${PHFLAG}_default namprov0
 elif [ "$TRGT_MODEL" = aro ]; then
+ if [ $MLL -eq 0 ] ; then
+   cp $HM_LIB/nam/namelist_ald2${FLAG}_0_default namprov0
+ else
    cp $HM_LIB/nam/namelist_ald2${FLAG}_N_default namprov0
+ fi
 else
    cp $HM_LIB/nam/namelist_ald2${FLAG}_default namprov0
 fi

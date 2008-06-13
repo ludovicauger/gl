@@ -52,11 +52,9 @@ while [ $FULLMIN -le $MAXMIN ] ; do
 
   set +e
   TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-  MNUM=$( expr $FULLMIN \/ $OUTINT )
   set -e
    
   TNUM=`perl -e "printf('%4.4i', '$TNUM')"` 
-  MNUM=`perl -e "printf('%3.3i', '$MNUM')"` 
 
   if [ $TFLAG = "min" ] ; then
     FF=$TNUM
@@ -68,7 +66,7 @@ while [ $FULLMIN -le $MAXMIN ] ; do
   fi
 
   cp ICMSHALAD+$FF $ARCHIVE/.
-  [[ -s  AROMOUT_.$MNUM.lfi ]] && cp AROMOUT_.$MNUM.lfi $ARCHIVE/
+  [[ -s  AROMOUT_.$FF.lfi ]] && cp AROMOUT_.$FF.lfi $ARCHIVE/
 
   if [ $TFLAG = "min" ] ; then
     STEP=$OUTINT

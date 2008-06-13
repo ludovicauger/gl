@@ -71,12 +71,18 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 OUTINT=""                               # Output interval in minutes.
                                         # Used only if TFLAG="min".
 
+REDUCELFI="no"                          # Reduced size of Surfex file (yes|no).
+                                        # Smaller file contains surface 
+                                        # prognostic variables, but not the 
+                                        # covers.
+
 # **** Postprocessing ****
 POSTP="no"                              # Postprocessing by Fullpos (yes|no)
 PPTYPE=""                               # Postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
                                         # zz = height levels
+                                        # sat = satellite radiances (AROME)
 
 # **** GRIB ****
 MAKEGRIB=no                             # Conversion to GRIB (yes|no)
@@ -363,7 +369,7 @@ NLBC=`expr $LL / $BDINT `
 
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP FLAG ARCHINT
 export BDLIB BDDIR BDINT BDSTRATEGY 
-export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT TFLAG OUTINT POSTP PPTYPE MAKEGRIB TOGRIB
+export HOST_MODEL TRGT_MODEL PHFLAG BDNLON BDNLAT TFLAG OUTINT REDUCELFI POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT EZONE LONC LATC LON0 LAT0 GSIZE SINLAT0 ROT NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERINT OBSEXTR FLDEXTR USE_STNLIST

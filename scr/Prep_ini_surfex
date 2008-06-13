@@ -103,10 +103,15 @@ ln -sf  $CLIMDIR/m$CM const.clim.AROME
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 
+
 #
 # Update namelist
 #
-sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_0_default> namprov0
+if [ $PHFLAG = "hlm" ]; then
+  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_${PHFLAG}_s_default> namprov0
+else 
+  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_s_default> namprov0
+fi
 
 # NAMPAR
   NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )

@@ -100,6 +100,12 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 # Make task specific changes
 #
 
+$job_list{'Postpp'}{'CLASS'} =  $submit_type.'class                  = np' ;
+$job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
+$job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=4' ;
+
 # RunBatodb/RunCanari
 $job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
 $job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;

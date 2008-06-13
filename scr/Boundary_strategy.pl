@@ -24,7 +24,7 @@
 
  %rules = (
    'hir' => {
-      EXT_BDDIR =>'ec:/hirlam/$ENV{BDLIB}/YYYY/MM/DD/HH',
+      EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/YYYY/MM/DD/HH',
       FC => 'fcYYYYMMDD_HH+LLL',
       AN => 'anYYYYMMDD_HH+LLL',
       EXT_ACCESS => 'Access_lpfs -from',
@@ -38,7 +38,7 @@
    'ald' => {
       FC => 'ICMSHALAD+0LLL',
       AN => 'MXMIN1999+0LLL',
-      EXT_BDDIR =>'$ENV{ECFSLOC}:/$ENV{USER}/harmonie/$ENV{BDLIB}/YYYY/MM/DD/HH',
+      EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/YYYY/MM/DD/HH',
       EXT_ACCESS => 'Access_lpfs -from',
    },
  ) ;

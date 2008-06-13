@@ -55,18 +55,26 @@ else
 fi
 sed "s/BDINT/$LBDINT/g"        namprov > namtmp
 sed "s/LLINC/$LLINC/g"         namtmp  > namtmp2
-sed "s/NNDIAGFR/$NNDIAGFR/g"   namtmp2 > namtmp3
-sed "s/NPROCX/$NPROCX/g"       namtmp3 > namtmp4
-sed "s/NPROCY/$NPROCY/g"       namtmp4 > namtmp5
-sed "s/WRITELIST/$WRITELIST/g" namtmp5 > fort.4
+sed "s/NPROCX/$NPROCX/g"       namtmp2 > namtmp3
+sed "s/NPROCY/$NPROCY/g"       namtmp3 > namtmp4
+sed "s/WRITELIST/$WRITELIST/g" namtmp4 > fort.4
 
 rm -f namtmp*
 
 if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
    cp $HM_LIB/nam/TEST.des    TEST.des
    cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
-   # Link surfex file
 
+   if [ $REDUCELFI = "yes" ] ; then
+cat << EOF >> EXSEG1.nam     
+&NAM_WRITE_SURF_ATM
+  LNOWRITE_COVERS=.TRUE.,
+  LNOWRITE_CANOPY=.TRUE.,
+/
+EOF
+   fi
+
+   # Link surfex file
    ln -sf ../SURFXINI.lfi TEST.lfi
 
 fi

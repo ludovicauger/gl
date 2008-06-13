@@ -86,20 +86,17 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
     TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
     FF=`perl -e "printf('%4.4i', '$TNUM')"`
     FG=`perl -e "printf('%4.4i', '$FULLMIN')"`
-    NUM=$( expr $FULLMIN \/ $OUTINT )
-    NUM=`perl -e "printf('%3.3i', '$NUM')"`
     set -e
   else
     FF=$LLLL
     FG=$LLL
-    NUM=$LLL
   fi
 
   for GTYPE in $TOGRIB ; do
 
     if [ $GTYPE = "his" ] ; then
       A=ICMSHALAD+$FF                # Atmospheric file
-      S=AROMOUT_.$NUM.lfi            # Surfex file
+      S=AROMOUT_.$FF.lfi             # Surfex file
       G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
       GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
     else

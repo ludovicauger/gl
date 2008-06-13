@@ -63,11 +63,7 @@ F=$ARCHIVE/ICMSHALAD+$II
 ln -sf $F fort.10
 
 if [ $FLAG = "arome" ] ; then
-   set +e
-   NUM=$( expr $N \* 60 \/ $OUTINT )
-   set -e
-   NUM=`perl -e "printf('%3.3i', '$NUM')"`
-   G=$ARCHIVE/AROMOUT_.$NUM.lfi
+   G=$ARCHIVE/AROMOUT_.$II.lfi
    ln -sf $G fort.11
 fi
 

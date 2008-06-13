@@ -85,7 +85,11 @@ ADVEC=eul
 
 # Update namelist
 
-sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_N_default> namprov0
+if [ $MLL -eq 0 ] ; then
+  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_0_default> namprov0
+else
+  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_N_default> namprov0
+fi
 
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then

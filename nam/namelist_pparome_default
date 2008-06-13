@@ -234,6 +234,8 @@
  &NAMPARAR
  /
  &NAMPHY
+   LSOLV=.FALSE.,
+   LFGEL=.FALSE.,
  /
  &NAMPHY0
  /
