@@ -12,9 +12,12 @@ SUBROUTINE hl2ald(infile,outfile)
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
                        lmakemean,check_key
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print,clear_interpol
+ USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,        &
+                       int_print,clear_interpol
  USE rotations, ONLY : rotate_winds,clear_rotation
- USE namelist_control, ONLY : outgeo,readkey,order,climate_file,ahalf,bhalf,afull,bfull,printlev,atmkey
+ USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
+                              ahalf,bhalf,afull,bfull,printlev,         &
+                              atmkey,mlevkey
  USE constants, ONLY : gconv,rd1
  USE yhlcond,   ONLY : ht273,prbice,dttabl
 
@@ -40,19 +43,20 @@ SUBROUTINE hl2ald(infile,outfile)
             ps_pos
 
 
- REAL,    ALLOCATABLE :: uout(:,:),vout(:,:),                &
+ REAL,    ALLOCATABLE :: uout(:,:),vout(:,:),                    &
                           allfld(:,:,:),                         &
                          fracfld(:,:,:),                         &
                          surffld(:,:,:),                         &
-                         fullfld(:,:,:),                  &
+                         fullfld(:,:),                           &
                          wfrsum(:,:),climoro(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
- LOGICAL :: read_external_surface = .FALSE.
+ LOGICAL :: read_external_surface = .FALSE.,                     &
+            do_estimate_cloud_ice = .FALSE.
 
  TYPE (gribkey)  :: inkey,surfkey,climkey
- TYPE (geometry) :: ingeo,climgeo
+ TYPE (geometry) :: ingeo,climgeo,intpgeo
  TYPE (levels)   :: inlev
 
  ! ----------------------------------------------------------------
@@ -124,15 +128,21 @@ SUBROUTINE hl2ald(infile,outfile)
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
  ltmp = .TRUE.
 
- ! Setup the interpolation weights
- CALL setup_interpol(ingeo,outgeo)
- CALL setup_weights(order,outgeo,ingeo,ltmp)
+ !
+ ! Do not interpolate the extention zone
+ !
+ intpgeo = outgeo
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
 
+ ! Setup the interpolation weights
+ CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
 
  ! Allocate fields
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),            & 
-          fullfld(ingeo%nlon, ingeo%nlat,nreadkey))
+          fullfld(ingeo%nlon, ingeo%nlat))
 
 
   allfld = 0.
@@ -200,8 +210,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 1,1,1,1,1,999.,                 &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld(:,:),fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  !
  ! SURFRESERV.EAU   Surface soil wetness  - Weight between tiles
@@ -217,8 +231,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,0,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
 
  !
  ! SURFRESERV.GLACE Frozen superficial soil wetness 
@@ -233,8 +251,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,0,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  
  !
@@ -250,8 +272,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 1,1,1,1,1,999.,                 &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  !
  ! PROFRESERV.EAU   Deep soil wetness  - Weight between tiles
@@ -268,8 +294,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,0,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
 
  !
  ! PROFRESERV.GLACE Frozen deep soil wetness
@@ -284,8 +314,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,0,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  
  !
@@ -301,8 +335,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,0,0,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
  !
  ! SURFRESERV.NEIGE Snow depth
@@ -316,8 +354,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,1,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
 
  !
  ! SURFALBEDO NEIGE Snow albedo
@@ -331,8 +373,12 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,1,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
 
  !
  ! SURFDENSIT.NEIGE Snow density
@@ -347,25 +393,17 @@ SUBROUTINE hl2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  CALL grweight (ingeo%nlon,ingeo%nlat,ntyp,     &
                 0,1,1,1,1,0.,                   &
-                surffld,fullfld(:,:,surfkey%pos),fracfld,wfrsum)
+                surffld,fullfld,fracfld,wfrsum)
                 IF (printlev > 1 ) CALL print_gribkey('Weighted:',surfkey)
+ CALL interpolate(order,                         &
+           ingeo%nlon,  ingeo%nlat,fullfld,      &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,surfkey%pos))
  
 
  ! Clear some memory
  
  DEALLOCATE(surffld,fracfld,wfrsum)
-
- !
- ! Interpolate the surface fields
- !
-
- DO j = npar_surf_clim + 1, nsurfkey
- IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
-    CALL interpolate(order,                      &
-          ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
-         outgeo%nlon,outgeo%nlat, allfld(:,:,j))
- ENDDO
-
 
  ENDIF  ! Read_external_surface
 
@@ -389,115 +427,56 @@ SUBROUTINE hl2ald(infile,outfile)
     nreadkey_input = nreadkey
  ENDIF
 
- DO j=ps_pos,nreadkey_input
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(:,:,j))
- ENDDO
-
- IF ( ANY(atmkey%ppp == 058 )) THEN
-
-    WRITE(6,*)'Estimate cloude ice from cloud condensate '
-
-    !
-    ! Estimate partition between cloud ice and cloud water
-    !
-   
-    ! Setup the probability of ice funciton
-    CALL suhlcond(6)
-   
-    ! Loop over all levels
-    DO j=1,ingeo%nlev
-   
-       ! Find cloud ice
-       surfkey%ppp = 058
-       surfkey%ttt = 109
-       surfkey%lll = j
-       CALL check_key(surfkey,readkey(1:nreadkey),nreadkey)
-   
-       IF ( surfkey%pos /= -1 ) CYCLE
-       CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-
-       ci_pos = surfkey%pos
-   
-       ! Find cloud water
-       surfkey%ppp = 076
-       surfkey%ttt = 109
-       surfkey%lll = j
-       CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-       IF ( surfkey%pos == -1 ) CYCLE
-       cw_pos = surfkey%pos
-   
-       ! Find temperature
-       surfkey%ppp = 011
-       surfkey%ttt = 109
-       surfkey%lll = j
-       CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-       tt_pos = surfkey%pos
-   
-       ! Partition between cloud ice and water
-       DO jj=1,ingeo%nlat
-       DO ii=1,ingeo%nlon
-          tt_ind = MAX(1, 1 + INT((ht273 - fullfld(ii,jj,tt_pos))/dttabl))
-          tt_ind = MIN(tt_ind,1750)
-          fullfld(ii,jj,ci_pos) = fullfld(ii,jj,cw_pos) *        prbice(tt_ind)
-          fullfld(ii,jj,cw_pos) = fullfld(ii,jj,cw_pos) * ( 1. - prbice(tt_ind))
-       ENDDO
-       ENDDO
-   
-    ENDDO
-
- ENDIF
-
-
  !
  ! Loop over all fields in the infile 
- ! and interpolate them
+ ! read and interpolate them
  !
 
  WRITE(6,*)
- WRITE(6,*)'Interpolate'
+ WRITE(6,*)'Read and Interpolate'
  WRITE(6,*)
 
  DO j=ps_pos,nreadkey_input
 
-       IF (readkey(j)%pos == -99 ) CYCLE
-       !
-       ! Destag wind components if needed
-       !
 
-       IF ( (readkey(j)%ppp == 33   .OR.         &
-             readkey(j)%ppp == 34 ) .AND.        &
-             readkey(j)%ttt == 109  )  THEN
+    CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld)
 
-             IF (printlev > 1 ) CALL print_gribkey('Restag:',readkey(j))
-             
-             CALL restag(fullfld(:,:,j),           &
-                  ingeo%nlon,ingeo%nlat,           &
-                  ingeo%arakawa,outgeo%arakawa,    &
-                  readkey(j)%ppp)
+    IF (readkey(j)%pos ==  -1 ) CYCLE
 
-       ENDIF
+    !
+    ! Destag wind components if needed
+    !
 
-       !
-       ! Do the horizontal interpolation
-       !
+    IF ( (readkey(j)%ppp == 33   .OR.         &
+          readkey(j)%ppp == 34 ) .AND.        &
+          readkey(j)%ttt == 109  )  THEN
 
-       CALL interpolate(order,                      &
-             ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
-            outgeo%nlon,outgeo%nlat, allfld(:,:,j))
+          IF (printlev > 1 ) CALL print_gribkey('Restag:',readkey(j))
+          
+          CALL restag(fullfld,                  &
+               ingeo%nlon,ingeo%nlat,           &
+               ingeo%arakawa,outgeo%arakawa,    &
+               readkey(j)%ppp)
 
-       IF (lmakemean) THEN
-          readkey(j)%fmin = MINVAL(allfld(:,:,j))
-          readkey(j)%fmax = MAXVAL(allfld(:,:,j))
-          readkey(j)%fmen = SUM(allfld(:,:,j))/FLOAT(outgeo%nlon*outgeo%nlat)
-       ENDIF
-       IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
+    ENDIF
+
+    !
+    ! Do the horizontal interpolation
+    !
+
+    CALL interpolate(order,                      &
+          ingeo%nlon, ingeo%nlat,fullfld,        &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
+
+    IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
 
  ENDDO
 
  ! Close the gribfile
  CALL pbclose(lunit,iret)
 
- ! Clear working memory
+ ! Clear working memory and interpolation
  DEALLOCATE(fullfld)
  CALL clear_interpol
 
@@ -505,8 +484,8 @@ SUBROUTINE hl2ald(infile,outfile)
  ! Find corresponding u and v and rotate them 
  !
 
- ALLOCATE(uout(outgeo%nlon,outgeo%nlat),        &
-          vout(outgeo%nlon,outgeo%nlat))
+ ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat),        &
+          vout(intpgeo%nlon,intpgeo%nlat))
 
  J_LOOP : DO j=1,nreadkey_input
 
@@ -518,12 +497,13 @@ SUBROUTINE hl2ald(infile,outfile)
                     readkey(jj)%ttt == readkey(j)%ttt .AND.  &
                     readkey(jj)%lll == readkey(j)%lll       ) THEN
 
-                    CALL rotate_winds(ingeo,outgeo,     &
-                         allfld(:,:,j),allfld(:,:,jj),  &
+                    CALL rotate_winds(ingeo,intpgeo,               &
+                         allfld(1:intpgeo%nlon,1:intpgeo%nlat, j), &
+                         allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj), &
                          uout,vout)
 
-                    allfld(:,:,j ) = uout
-                    allfld(:,:,jj) = vout
+                    allfld(1:intpgeo%nlon,1:intpgeo%nlat, j) = uout
+                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj) = vout
 
                     IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))
                     IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey(jj))
@@ -615,12 +595,30 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ENDIF
 
+ !
+ ! Make sure we don't was time on vertical interpolation
+ ! on atmospheric fields we haven't found
+ !
+
+ DO jj=1,npar_mlev
+    DO j=ps_pos,nreadkey_input
+       IF ( readkey(j)%pos /= -1 ) CYCLE
+       IF ( mlevkey(jj)%ppp == readkey(j)%ppp ) THEN
+           mlevkey(jj)%intpm = -1
+           EXIT
+       ENDIF
+    ENDDO
+ ENDDO
+
  !        
  ! Vertical interpolation
  !
 
- CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,allfld,		&
-      inlev%af,inlev%bf,climoro)
+ CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,   &
+              intpgeo,                                 &
+              allfld(1:intpgeo%nlon,1:intpgeo%nlat,:), &
+              inlev%af,inlev%bf,                       &
+              climoro(1:intpgeo%nlon,1:intpgeo%nlat))
 
  DEALLOCATE(inlev%af,inlev%bf)
 
@@ -633,6 +631,73 @@ SUBROUTINE hl2ald(infile,outfile)
  ENDIF
 
  WRITE(6,*)'Done the vertical interpolation'
+
+ !
+ ! Check if cloud water was found on the file, 
+ ! othervise estimate the amount
+ !
+ do_estimate_cloud_ice = .FALSE.
+ DO j=ps_pos,nreadkey_input
+    IF ( readkey(j)%ppp == 058 .AND. readkey(j)%pos == -1 ) THEN
+       do_estimate_cloud_ice = .TRUE.
+       EXIT 
+    ENDIF
+ ENDDO
+
+ IF ( do_estimate_cloud_ice ) THEN
+
+    WRITE(6,*)'Estimate cloude ice from cloud condensate '
+
+    !
+    ! Estimate partition between cloud ice and cloud water
+    !
+   
+    ! Setup the probability of ice funciton
+    CALL suhlcond(6)
+   
+    ! Loop over all levels
+    DO j=1,outgeo%nlev
+   
+       ! Find cloud ice
+       surfkey%ppp = 058
+       surfkey%ttt = 109
+       surfkey%lll = j
+       CALL check_key(surfkey,readkey(1:nreadkey),nreadkey)
+   
+       IF ( surfkey%pos /= -1 ) CYCLE
+       CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+
+       ci_pos = surfkey%pos
+   
+       ! Find cloud water
+       surfkey%ppp = 076
+       surfkey%ttt = 109
+       surfkey%lll = j
+       CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+       IF ( surfkey%pos == -1 ) CYCLE
+       cw_pos = surfkey%pos
+   
+       ! Find temperature
+       surfkey%ppp = 011
+       surfkey%ttt = 109
+       surfkey%lll = j
+       CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+       tt_pos = surfkey%pos
+   
+       ! Partition between cloud ice and water
+       DO jj=1,intpgeo%nlat
+       DO ii=1,intpgeo%nlon
+          tt_ind = MAX(1, 1 + INT((ht273 - allfld(ii,jj,tt_pos))/dttabl))
+          tt_ind = MIN(tt_ind,1750)
+          allfld(ii,jj,ci_pos) = allfld(ii,jj,cw_pos) *        prbice(tt_ind)
+          allfld(ii,jj,cw_pos) = allfld(ii,jj,cw_pos) * ( 1. - prbice(tt_ind))
+       ENDDO
+       ENDDO
+   
+    ENDDO
+
+ ENDIF
+
 
  ! 
  ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa )

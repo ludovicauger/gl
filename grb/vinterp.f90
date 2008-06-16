@@ -1,4 +1,5 @@
-SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiout)
+SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
+                   allfld,inafull,inbfull,fiout)
 
  ! 
  ! Interpolate model level fields vertically
@@ -7,7 +8,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  !
 
  USE types
- USE namelist_control, ONLY : outgeo,afull,bfull,lecmwf,laladin,lnew_vint,mlevkey
+ USE namelist_control, ONLY : afull,bfull,lecmwf,laladin,mlevkey
  USE griblist,         ONLY : soft_check_key
  USE constants,        ONLY : refpres
 
@@ -16,9 +17,10 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
  ! Input
  INTEGER,       INTENT(IN   ) :: npar_mlev,nreadkey,nlevin
  TYPE(gribkey), INTENT(INOUT) :: readkey(nreadkey)
- REAL,          INTENT(INOUT) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ TYPE(geometry),INTENT(INOUT) :: intpgeo
+ REAL,          INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
  REAL,          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
- REAL,          INTENT(INOUT) :: fiout(outgeo%nlon,outgeo%nlat)
+ REAL,          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
 
  ! Local
  INTEGER :: i,ii,ierr,intpm(npar_mlev-4)
@@ -42,25 +44,25 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
          psprel(:,:),		&
           fi500(:,:)
 
- TYPE(geometry) :: climgeo
  TYPE(gribkey)  :: key
 
  ! ---------------------------------------------------------------------------
- ALLOCATE(fiin(outgeo%nlon,outgeo%nlat),		&
-          psin(outgeo%nlon,outgeo%nlat),		&
-           tin(outgeo%nlon,outgeo%nlat,nlevin),		&
-           qin(outgeo%nlon,outgeo%nlat,nlevin),		&
-           uin(outgeo%nlon,outgeo%nlat,nlevin),		&
-           vin(outgeo%nlon,outgeo%nlat,nlevin),		&
-    mlev_scain(outgeo%nlon,outgeo%nlat,nlevin,npar_mlev - 4),   &
-         psout(outgeo%nlon,outgeo%nlat),		&
-          tout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-          uout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-          vout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-          qout(outgeo%nlon,outgeo%nlat,outgeo%nlev),	&
-   mlev_scaout(outgeo%nlon,outgeo%nlat,outgeo%nlev,npar_mlev - 4),     &
-        psprel(outgeo%nlon,outgeo%nlat),		&
-         fi500(outgeo%nlon,outgeo%nlat),STAT=ierr)
+
+ ALLOCATE(fiin(intpgeo%nlon,intpgeo%nlat),		&
+          psin(intpgeo%nlon,intpgeo%nlat),		&
+           tin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
+           qin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
+           uin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
+           vin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
+    mlev_scain(intpgeo%nlon,intpgeo%nlat,nlevin,npar_mlev - 4),   &
+         psout(intpgeo%nlon,intpgeo%nlat),		&
+          tout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
+          uout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
+          vout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
+          qout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
+   mlev_scaout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev,npar_mlev - 4),     &
+        psprel(intpgeo%nlon,intpgeo%nlat),		&
+         fi500(intpgeo%nlon,intpgeo%nlat),STAT=ierr)
 
  IF ( ierr /= 0 ) THEN
     WRITE(6,*)'Could no allocate enough memory in vinterp'
@@ -123,21 +125,23 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
    
  ENDDO
 
- IF ( lnew_vint ) THEN
-    intpm = mlevkey(4:npar_mlev-4)%intpm
-    WRITE(6,*)'Vertical interpolation methods'
-    DO ii=1,npar_mlev
-      SELECT CASE(mlevkey(ii)%intpm)
-      CASE(0)
-        WRITE(6,*)'   Interpolate par',mlevkey(ii)%ppp
-      CASE(1)
-        WRITE(6,*)'   Integrate   par',mlevkey(ii)%ppp
-      CASE DEFAULT
-        WRITE(6,*)'No such vertical interpolation option',mlevkey(ii)%intpm
-        CALL abort
-      END SELECT
-    ENDDO
- ENDIF
+ IF ( npar_mlev > 4 ) intpm = mlevkey(5:npar_mlev)%intpm
+ WRITE(6,*)
+ WRITE(6,*)'Vertical interpolation methods'
+ DO ii=1,npar_mlev
+   SELECT CASE(mlevkey(ii)%intpm)
+   CASE(-1)
+     WRITE(6,*)'   Set constant par',mlevkey(ii)%ppp
+   CASE(0)
+     WRITE(6,*)'   Interpolate  par',mlevkey(ii)%ppp
+   CASE(1)
+     WRITE(6,*)'   Integrate    par',mlevkey(ii)%ppp
+   CASE DEFAULT
+     WRITE(6,*)'No such vertical interpolation option',mlevkey(ii)%intpm
+     CALL abort
+   END SELECT
+ ENDDO
+ WRITE(6,*)
 
  !
  ! Copy surface pressure and orography
@@ -180,44 +184,28 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,allfld,inafull,inbfull,fiou
 
  CALL tabdef
 
- WRITE(6,*)'Interpolate between:',nlevin,'and',outgeo%nlev,'levels'
+ WRITE(6,*)'Interpolate between:',nlevin,'and',intpgeo%nlev,'levels'
 
- IF ( lnew_vint ) THEN
-    WRITE(6,*)'Using the new interpolation'
-    CALL etaeta_new(outgeo%nlon*outgeo%nlat,                            &
-             outgeo%nlon,outgeo%nlat,npar_mlev -4,                      &
+ CALL etaeta_new(intpgeo%nlon*intpgeo%nlat,                             &
+             intpgeo%nlon,intpgeo%nlat,npar_mlev -4,                    &
              'A',refpres,.TRUE.,		                        &
              nlevin,inafull,inbfull,fiin,psin,	                        &
              tin,uin,vin,qin,	                                        &
              mlev_scain,	                                        &
-             outgeo%nlev,afull(1:outgeo%nlev),bfull(1:outgeo%nlev),	&
+             intpgeo%nlev,afull(1:intpgeo%nlev),bfull(1:intpgeo%nlev),  &
              fiout,psout,	                                        &
              tout,uout,vout,qout,	                                &
              mlev_scaout,		                                &
              psprel,fi500,.FALSE.,1,1,6,                                &
              intpm)
- ELSE
-    WRITE(6,*)'Using the old interpolation'
-    CALL etaeta(outgeo%nlon,outgeo%nlat,           		&
-             outgeo%nlon,outgeo%nlat,npar_mlev -4,		&
-             'A',refpres,.TRUE.,		&
-             nlevin,inafull,inbfull,fiin,psin,	&
-             tin,uin,vin,qin,	&
-             mlev_scain,	&
-             outgeo%nlev,afull(1:outgeo%nlev),bfull(1:outgeo%nlev),	&
-             fiout,psout,	&
-             tout,uout,vout,qout,	&
-             mlev_scaout,		&
-             psprel,fi500,.FALSE.,1,1,6)
- ENDIF
 
  !
- ! Copy interpolated model level fields back 
+ ! Copy interpolated model level fields back to
  ! main array
  !
 
  key%ttt = 109
- DO i=1,outgeo%nlev
+ DO i=1,intpgeo%nlev
 
     key%lll = i
 

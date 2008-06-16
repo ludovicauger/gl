@@ -170,9 +170,6 @@ PROGRAM gl
        lfainfo    = .TRUE.
 #endif
 
-    CASE('-v')
-       lnew_vint  = .TRUE.
-
     CASE('-n')
        found_namelist = .TRUE.
 

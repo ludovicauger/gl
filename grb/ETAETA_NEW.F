@@ -624,7 +624,7 @@ C
 C
       DO JSCA = 1, NSCA
 C
-      IF ( INTPM(JSCA) == 1 ) CYCLE
+      IF ( INTPM(JSCA) /= 0 ) CYCLE
 C
       CALL VINT(JSTART,JSTOP,NLEVEC,SCAEC(:,:,JSCA),KDIM1,   0,
      X                              PEC,        JPHOR,    JSUB,
@@ -659,11 +659,23 @@ c
      x                  rhec(1:jlen,:))
 c
       DO JSCA = 1, NSCA
-         IF ( INTPM(JSCA) == 0 ) CYCLE
-c
+
+         SELECT CASE( INTPM(JSCA))
+         CASE(-1)
+c        Set constant
+         sca(jstart:jstop,:,jsca) = 0.
+         CASE( 0)
+c        This case is done abowe
+         CASE( 1)
+c        Integrate
          call vintgr(jlen,nlev,nlevec,
-     x                   sca(jstart:jstop,:,jsca),
-     x                 scaec(jstart:jstop,:,jsca))
+     x                 sca(jstart:jstop,:,jsca),
+     x               scaec(jstart:jstop,:,jsca))
+
+         CASE DEFAULT
+            WRITE(6,*)'No such interpolation method implememented'
+            CALL ABORT
+         END SELECT
 c
       ENDDO
 c
