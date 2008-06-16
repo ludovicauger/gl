@@ -52,7 +52,7 @@ elif [ $OFORMAT = "BUFR" ]; then
 
     [[ $MINUTE -ne 0 ]] && TIMEWINDOW=$( expr $TIMEWINDOW + 1 )
 
-    SDTG=`mandtg $DTG + -$TIMEWINDOW`
+    [ $TIMEWINDOW -lt 0 ] && SDTG=`mandtg $DTG + $TIMEWINDOW`
     DATE=`mandtg -date $SDTG`
     TIME=`mandtg -hour $SDTG`$MINUTE
     RANGE=$( expr $SHUFFLE_RMARGIN - $SHUFFLE_LMARGIN )

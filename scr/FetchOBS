@@ -60,7 +60,7 @@ do
         ODTG=`mandtg $ODTG + $OSTEP`
      fi
    
-     if [ ! -s $OBDIR/ob$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
+     if [ ! -s $OBDIR/obver$ODTG ] && [ "$COMPCENTRE" = ECMWF ] ; then
 
         #--- Get the domain ---#
         export SOUTHEC WESTEC NORTHEC EASTEC
@@ -92,14 +92,14 @@ do
 
         # Create request and call MARS
         [[ -s ./retrin ]] && rm -f retrin
-        WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $OBDIR/ob$ODTG -g $GEOL || exit
+        WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $OBDIR/obver$ODTG -g $GEOL || exit
         mars retrin || { echo "MARS failed" ; exit 1 ; }
 
      fi
 
-     if [ -s $OBDIR/ob$ODTG ] ; then
+     if [ -s $OBDIR/obver$ODTG ] ; then
 
-        ln -sf $OBDIR/ob$ODTG ob$CDTG
+        ln -sf $OBDIR/obver$ODTG ob$CDTG
 
         YY=`mandtg -year $CDTG`
         MM=`mandtg -month $CDTG`
@@ -123,7 +123,7 @@ EOF
         LAST_FOUND_DTG=$CDTG
 
      else
-        echo "Could not find observation file $OBDIR/ob$ODTG for verification date ob$CDTG"
+        echo "Could not find observation file $OBDIR/obver$ODTG for verification date obver$CDTG"
      fi
 
      CDTG=`mandtg $CDTG + ${VERINT}`
