@@ -16,7 +16,7 @@ SUBROUTINE ec2ald(infile,outfile)
  USE rotations, ONLY : rotate_winds
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
                               ahalf,bhalf,afull,bfull,printlev,         &
-                              max_atmkey,atmkey
+                              max_atmkey,atmkey,mlevkey
  USE constants, ONLY : gconv,rd1
 
  IMPLICIT NONE
@@ -45,7 +45,7 @@ SUBROUTINE ec2ald(infile,outfile)
                           allfld(:,:,:),                         &
                          fracfld(:,:,:),                         &
                          surffld(:,:,:),                         &
-                         fullfld(:,:,:),                         &
+                         fullfld(:,:),                           &
                          wfrsum(:,:),climoro(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
@@ -54,7 +54,7 @@ SUBROUTINE ec2ald(infile,outfile)
                             lwrap = .FALSE.
 
  TYPE (gribkey)  :: inkey,surfkey,climkey
- TYPE (geometry) :: ingeo,climgeo,filegeo
+ TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
  TYPE (levels)   :: inlev
 
  ! ----------------------------------------------------------------
@@ -168,14 +168,22 @@ SUBROUTINE ec2ald(infile,outfile)
  ALLOCATE(ltmp(ingeo%nlon,ingeo%nlat))
 
  ltmp = .TRUE.
- CALL setup_interpol(ingeo,outgeo)
- CALL setup_weights(order,outgeo,ingeo,ltmp)
+
+ !
+ ! Do not interpolate the extention zone
+ !
+ intpgeo = outgeo
+ intpgeo%nlon = outgeo%nlon - outgeo%nlon_e
+ intpgeo%nlat = outgeo%nlat - outgeo%nlat_e
+
+ CALL setup_interpol(ingeo,intpgeo)
+ CALL setup_weights(order,intpgeo,ingeo,ltmp)
 
  !
  ! Allocate and initialize fields
  !
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),		&
-          fullfld(ingeo%nlon, ingeo%nlat,1))
+          fullfld(ingeo%nlon, ingeo%nlat))
 
   allfld = 0.
  fullfld = 0.
@@ -216,18 +224,20 @@ SUBROUTINE ec2ald(infile,outfile)
     DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
 
        IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
-       CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),fullfld(1:filegeo%nlon,1:filegeo%nlat,1))
+       CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
+                  fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
        IF ( lwrap ) THEN
-           fullfld(2:filegeo%nlon+1,:,1) = fullfld(1:filegeo%nlon  ,:,1)
-           fullfld(1               ,:,1) = fullfld(  filegeo%nlon+1,:,1)
-           fullfld(ingeo%nlon      ,:,1) = fullfld(2               ,:,1)
+           fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon  ,:)
+           fullfld(1               ,:) = fullfld(  filegeo%nlon+1,:)
+           fullfld(ingeo%nlon      ,:) = fullfld(2               ,:)
        ENDIF
 
        IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
        CALL interpolate(order,                      &
-             ingeo%nlon, ingeo%nlat,fullfld(:,:,1), &
-            outgeo%nlon,outgeo%nlat, allfld(:,:,j))
+             ingeo%nlon, ingeo%nlat,fullfld,        &
+            intpgeo%nlon,intpgeo%nlat,              &
+            allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
 
     ENDDO
     
@@ -257,21 +267,20 @@ SUBROUTINE ec2ald(infile,outfile)
 
     !
     ! Loop over all fields in the infile 
-    ! and interpolate them
+    ! read and interpolate them
     !
 
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
-               fullfld(1:filegeo%nlon,1:filegeo%nlat,1))
+               fullfld(1:filegeo%nlon,1:filegeo%nlat))
 
-    IF ( readkey(j)%pos < 0 ) fullfld = 0.
+    IF ( readkey(j)%pos ==  -1 .OR. readkey(j)%pos == -99 ) CYCLE
 
     IF ( lwrap ) THEN
-       fullfld(2:filegeo%nlon+1,:,1) = fullfld(1:filegeo%nlon,:,1)
-       fullfld(1,:,1)                = fullfld(filegeo%nlon,:,1)
-       fullfld(ingeo%nlon,:,1)       = fullfld(2,:,1)
+       fullfld(2:filegeo%nlon+1,:) = fullfld(1:filegeo%nlon,:)
+       fullfld(1,:)                = fullfld(filegeo%nlon,:)
+       fullfld(ingeo%nlon,:)       = fullfld(2,:)
     ENDIF
 
-    IF (readkey(j)%pos == -99 ) CYCLE
     !
     ! Destag wind components if needed
     !
@@ -282,7 +291,7 @@ SUBROUTINE ec2ald(infile,outfile)
 
           IF (printlev > 1 ) CALL print_gribkey('Restag:',readkey(j))
              
-          CALL restag(fullfld(:,:,1),           &
+          CALL restag(fullfld,                  &
                ingeo%nlon,ingeo%nlat,           &
                ingeo%arakawa,outgeo%arakawa,    &
                readkey(j)%ppp)
@@ -294,14 +303,10 @@ SUBROUTINE ec2ald(infile,outfile)
     !
 
     CALL interpolate(order,                      &
-          ingeo%nlon, ingeo%nlat,fullfld(:,:,1), &
-         outgeo%nlon,outgeo%nlat, allfld(:,:,j))
+          ingeo%nlon, ingeo%nlat,fullfld,        &
+         intpgeo%nlon,intpgeo%nlat,              &
+         allfld(1:intpgeo%nlon,1:intpgeo%nlat,j))
 
-    IF (lmakemean) THEN
-       readkey(j)%fmin = MINVAL(allfld(:,:,j))
-       readkey(j)%fmax = MAXVAL(allfld(:,:,j))
-       readkey(j)%fmen = SUM(allfld(:,:,j))/FLOAT(outgeo%nlon*outgeo%nlat)
-    ENDIF
     IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
 
  ENDDO
@@ -314,8 +319,8 @@ SUBROUTINE ec2ald(infile,outfile)
  ! Find corresponding u and v and rotate them 
  !
 
- ALLOCATE(uout(outgeo%nlon,outgeo%nlat),        &
-          vout(outgeo%nlon,outgeo%nlat))
+ ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat),        &
+          vout(intpgeo%nlon,intpgeo%nlat))
 
  J_LOOP : DO j=1,nreadkey_input
 
@@ -327,12 +332,13 @@ SUBROUTINE ec2ald(infile,outfile)
                     readkey(jj)%ttt == readkey(j)%ttt .AND.  &
                     readkey(jj)%lll == readkey(j)%lll       ) THEN
 
-                    CALL rotate_winds(ingeo,outgeo,     &
-                         allfld(:,:,j),allfld(:,:,jj),  &
+                    CALL rotate_winds(ingeo,intpgeo,               &
+                         allfld(1:intpgeo%nlon,1:intpgeo%nlat, j), &
+                         allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj), &
                          uout,vout)
 
-                    allfld(:,:,j ) = uout
-                    allfld(:,:,jj) = vout
+                    allfld(1:intpgeo%nlon,1:intpgeo%nlat, j) = uout
+                    allfld(1:intpgeo%nlon,1:intpgeo%nlat,jj) = vout
 
                     IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))
                     IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey(jj))
@@ -425,8 +431,9 @@ SUBROUTINE ec2ald(infile,outfile)
     ELSE
 
        ! Use surface temperature at land points and SST elsewhere
-       WHERE(allfld(:,:,klsm) < 0.1)
-          allfld(:,:,kst)=allfld(:,:,ksst)
+       WHERE(allfld(1:intpgeo%nlon,1:intpgeo%nlat,klsm) < 0.1)
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kst )=         &
+             allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst)
        END WHERE
 
        ! Do not write the SST field, has no meaning in ALADIN
@@ -439,13 +446,30 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ENDIF
 
+ !
+ ! Make sure we don't was time on vertical interpolation
+ ! on atmospheric fields we haven't found
+ !
+
+ DO jj=1,npar_mlev
+    DO j=1,nreadkey_input
+       IF ( readkey(j)%pos /= -1 ) CYCLE
+       IF ( mlevkey(jj)%ppp == readkey(j)%ppp ) THEN
+           mlevkey(jj)%intpm = -1
+           EXIT
+       ENDIF
+    ENDDO
+ ENDDO
+
  !        
  ! Vertical interpolation
  !
 
- CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,allfld,		&
-      inlev%af,inlev%bf,climoro)
-
+ CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,      &
+              intpgeo,                                    &
+              allfld(1:intpgeo%nlon,1:intpgeo%nlat,:),    &
+              inlev%af,inlev%bf,                          &
+              climoro(1:intpgeo%nlon,1:intpgeo%nlat))
 
  DEALLOCATE(inlev%af,inlev%bf)
 
