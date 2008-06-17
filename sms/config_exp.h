@@ -146,6 +146,10 @@ case $DOMAIN in
       GSIZE=11000.                            # Grid size in meters (x,y)
       SINLAT0=0.85896                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=80                             # Number of points in intermediate area (x)
+        BDNLAT=80                             # Number of points in intermediate area (y)
+      fi
    ;;
    NORWAY_POLAR)
       TSTEP=300                               # Time step
@@ -194,6 +198,10 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.85896                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=80                             # Number of points in intermediate area (x)
+        BDNLAT=80                             # Number of points in intermediate area (y)
+      fi
    ;;
    SCANDINAVIA)
       TSTEP=300                               # Time step
@@ -207,6 +215,10 @@ case $DOMAIN in
       GSIZE=11000.                            # Grid size in meters (x,y)
       SINLAT0=0.85896                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=288                            # Number of points in intermediate area (x)
+        BDNLAT=300                            # Number of points in intermediate area (y)
+      fi
    ;;
    SWEDEN_NORTH)
       TSTEP=60                                # Time step
@@ -220,6 +232,10 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.92050                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=300                            # Number of points in intermediate area (x)
+        BDNLAT=288                            # Number of points in intermediate area (y)
+      fi
    ;;
    SWEDEN_SOUTH)
       TSTEP=60                                # Time step
@@ -233,6 +249,10 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.84805                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=288                            # Number of points in intermediate area (x)
+        BDNLAT=300                            # Number of points in intermediate area (y)
+      fi
    ;;
    SWEDEN_5.5)
       TSTEP=120                               # Time step
@@ -246,6 +266,10 @@ case $DOMAIN in
       GSIZE=5500.                             # Grid size in meters (x,y)
       SINLAT0=0.86603
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=320                            # Number of points in intermediate area (x)
+        BDNLAT=480                            # Number of points in intermediate area (y)
+      fi
    ;;
    FINLAND_SOUTH)
       TSTEP=60                                # Time step
@@ -260,6 +284,10 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.86603                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=320                            # Number of points in intermediate area (x)
+        BDNLAT=320                            # Number of points in intermediate area (y)
+      fi
    ;;
    NORWAY)
       TSTEP=300                               # Time step
@@ -289,6 +317,10 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.83195                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=400                            # Number of points in intermediate area (x)
+        BDNLAT=432                            # Number of points in intermediate area (y)
+      fi
    ;;
    ICELAND)
       TSTEP=60                                # Time step
@@ -302,6 +334,10 @@ case $DOMAIN in
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.89879                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=300                            # Number of points in intermediate area (x)
+        BDNLAT=300                            # Number of points in intermediate area (y)
+      fi
    ;;
    IBERIA)
       TSTEP=300                               # Time step
@@ -315,19 +351,27 @@ case $DOMAIN in
       GSIZE=11000.                            # Grid size in meters (x,y)
       SINLAT0=0.64280                         # sin(LAT0)
       ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=400                            # Number of points in intermediate area (x)
+        BDNLAT=432                            # Number of points in intermediate area (y)
+      fi
    ;;
    MEDITERRANEAN)
-      TSTEP=60                               # Time step
-      NLON=300                               # Number of points (x)
-      NLAT=300                               # Number of points (y)
+      TSTEP=60                                # Time step
+      NLON=300                                # Number of points (x)
+      NLAT=300                                # Number of points (y)
       EZONE=11                                # Number of points over extension zone (x,y)
-      LONC=0.0                               # Longitude of domain centre (degrees)
+      LONC=0.0                                # Longitude of domain centre (degrees)
       LATC=40.0                               # Latitude of domain center (degrees)
-      LON0=0.0                               # Reference longitude of the projection (degrees)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=40.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
       SINLAT0=0.64280                         # sin(LAT0)
       ROT=0.0
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=320                            # Number of points in intermediate area (x)
+        BDNLAT=320                            # Number of points in intermediate area (y)
+      fi
    ;;
    *)
       echo " Please set a domain "
