@@ -36,7 +36,7 @@ fi
 export DTG DTGBEG DTGEND LL LLMAIN FGAT OBSCUT
 
 case ${1?"no action specified"} in
-   start|Start|resume|continue)
+   start|Start|resume|continue|install|Install)
       resume=
       [ $1 = resume ] && { resume=1; CLEAN=false; export CLEAN; }
       if [ $1 = continue ]; then
@@ -62,10 +62,16 @@ case ${1?"no action specified"} in
          fi
       else
 
-         [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
-         DTG=${DTG?"Give date/time group DTG in environment before Harmonie start"} # yymmddhh
-         [ `expr $DTG : '.*'` -lt 10 ] && { echo wrong DTG: $DTG '- no century?'; exit; }
-         [ $EXP = ref ] && DTGEND=${DTGEND-1995070306} # default end date/time
+         if [ $EXP = install ] || [ $EXP = Install ]; then
+            # Install HARMONIE
+            DTG=2008061600
+            export PLAYFILE=${PLAYFILE-Install_rootpack}
+         else
+            [ $EXP = ref ] && DTG=${DTG-1995070300}   # default date/time (yymmddhh)
+            DTG=${DTG?"Give date/time group DTG in environment before Harmonie start"} # yymmddhh
+            [ `expr $DTG : '.*'` -lt 10 ] && { echo wrong DTG: $DTG '- no century?'; exit; }
+            [ $EXP = ref ] && DTGEND=${DTGEND-1995070306} # default end date/time
+         fi
 
          $Start resume=$resume || exit
       fi
