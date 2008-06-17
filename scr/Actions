@@ -62,7 +62,7 @@ case ${1?"no action specified"} in
          fi
       else
 
-         if [ $EXP = install ] || [ $EXP = Install ]; then
+         if [ $1 = install ] || [ $1 = Install ]; then
             # Install HARMONIE
             DTG=2008061600
             export PLAYFILE=${PLAYFILE-Install_rootpack}
