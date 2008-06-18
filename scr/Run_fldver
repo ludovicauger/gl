@@ -17,14 +17,8 @@ export DR_HOOK_NOT_MPI=1
 # Spec
 
 N=`echo $SMSPARENT | awk '{print substr($1,8,10)}'`
+
 if [[ $FLAG = "arome" ]] ; then
-   if [[ N -eq 0 ]] ; then
-      echo "No verification extract for AROME at +00H"
-      cd ..
-      rm -fr $WDIR
-      trap 0
-      exit
-   fi
    MYMODEL=3
 elif [[ $FLAG = "ald_h" || $FLAG = "ald_nh" || $FLAG = "alaro_h" || $FLAG = "ald_nh_sfx" ]] ; then
    MYMODEL=1
@@ -59,16 +53,9 @@ else
   II=`perl -e "printf('%4.4i', '$N')"`
 fi
 
-F=$ARCHIVE/ICMSHALAD+$II
-ln -sf $F fort.10
-
-if [ $FLAG = "arome" ] ; then
-   G=$ARCHIVE/AROMOUT_.$II.lfi
-   ln -sf $G fort.11
-fi
+ln -sf $ARCHIVE/ICMSHALAD+$II fort.10
 
 $BINDIR/fldextr || exit
-
 
 mv vfld* ../.
 

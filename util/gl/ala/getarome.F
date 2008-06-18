@@ -1,7 +1,7 @@
 #ifdef ALADIN
       SUBROUTINE GETAROME(NLEV,NX,NY,FIS,PS,T,Q,u,v,ts,
      x                    t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x                    qs,sn,z0,ntotal,mask,land_limit,
+     x                    qs,ntotal,mask,land_limit,
      x                    key,
      X                    AFULL,BFULL,AHALF,BHALF,
      X                    LUNARC,ERR_IND)
@@ -29,8 +29,7 @@ C
      x     t2m(nx,ny),        q2m(nx,ny),
      x    u10m(nx,ny),       v10m(nx,ny),
      x  accprl(nx,ny),     accprc(nx,ny),
-     x      qs(nx,ny),         sn(nx,ny),
-     x      z0(nx,ny),     ntotal(nx,ny),
+     x      qs(nx,ny),     ntotal(nx,ny),
      x  twork(nx,ny,ntyp),fwork(nx,ny,ntyp),work(nx,ny)
 
       REAL, ALLOCATABLE :: fldwrk(:,:)
@@ -154,29 +153,12 @@ C
 C
       ENDDO
 
+
       ! Total cloud cover
       key%name = 'SURFNEBUL.TOTALE'
       fldwrk   = err_ind
       CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       NTOTAL = fldwrk(1:nx,1:ny)
-
-      !
-      ! Close input fa file
-      !
-
-      CALL lfifer(IERR,LUNARC,' ')
-
-      !
-      ! This is the arome part
-      !
-
-      lunarc2=lunarc+1
-      CALL lfiouv(ierr,lunarc2,.true.,'fort.11','OLD',
-     +     .true.,.false.,0,1,knrec)
-
-
-      DEALLOCATE(fldwrk)
-      ALLOCATE(fldwrk(nx,ny))
 C
 C*             5.4  2 metre temperature
 C
@@ -185,33 +167,31 @@ C
       key%lll = 002
       key%TTT = 105
       fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      T2M = fldwrk
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      T2M = fldwrk(1:nx,1:ny)
 C
 C
 C*             5.5  2 metre specific humidity
 C
-      fldwrk = 0.0
       key%name = '#'
       key%ppp = 051
       key%lll = 002
       key%TTT = 105
       fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      Q2M = fldwrk
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      Q2M = fldwrk(1:nx,1:ny)
 
 C
 C*             5.5  2 metre relative humidity
 C
-      fldwrk = 0.0
       key%name = '#'
       key%ppp = 052
       key%lll = 002
       key%TTT = 105
       fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
       IF ( key%pos /= -1 ) THEN
-         RH2M = fldwrk
+         RH2M = fldwrk(1:nx,1:ny)
       ELSE
          RH2M = err_ind
       ENDIF
@@ -224,8 +204,8 @@ C
       key%lll = 010
       key%TTT = 105
       fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      U10M = fldwrk
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      U10M = fldwrk(1:nx,1:ny)
 C
 C
 C*             5.7  10 metre v wind component
@@ -235,64 +215,67 @@ C
       key%lll = 010
       key%TTT = 105
       fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      V10M = fldwrk
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      V10M = fldwrk(1:nx,1:ny)
 C
 C
 C*             5.8.1 large scale precipitation
 C
-      key%name = '#'
-      key%TTT = 105
-      key%ppp = 062
-      key%lll = 755
-      fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      ACCPRL = fldwrk
-
-      key%name = '#'
-      key%TTT = 105
-      key%ppp = 079
-      key%lll = 755
-      fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      ACCPRL = ACCPRL + fldwrk
-
-      key%name = '#'
-      key%TTT = 105
-      key%ppp = 201
-      key%lll = 755
-      fldwrk  = err_ind
-      CALL LFIREAD(LUNARC2,NX,NY,KEY,fldwrk)
-      ACCPRL = ACCPRL + fldwrk
+      ACCPRL = 0.
       ACCPRC = 0.
+      key%name = 'SURFPREC.EAU.GEC'
+      fldwrk  = err_ind
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      
+      if ( key%pos /= -1 ) then
+         ACCPRL = fldwrk(1:nx,1:ny)
+      endif
+
+      key%name = 'SURFPREC.NEI.GEC'
+      fldwrk  = err_ind
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+
+      if ( key%pos /= -1 ) then
+         ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+      endif
+
+      key%name = '#'
+      key%name = 'SURFPREC.GRA.GEC'
+      fldwrk  = err_ind
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      if ( key%pos /= -1 ) then
+         ACCPRL = ACCPRL + fldwrk(1:nx,1:ny)
+      endif
 
       ! Read land sea mask
 C
 C
 C*             5.x LSM
 C
-      key%name = 'COVER001'
-      key%TTT = -1
-      key%ppp = -1
-      key%lll = -1
-      CALL LFIREAD(LUNARC2,nx,ny,key,fldwrk)
-
-      IF ( key%pos /= -1 ) THEN
-         mask = ( (1. - fldwrk) >= land_limit )
-      ELSE
-         mask = .TRUE.
-      ENDIF
-
+      key%name = '#'
+      key%TTT = 105
+      key%ppp = 081
+      key%lll = 000
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      work = fldwrk(1:nx,1:ny)
+      mask = ( work >= land_limit )
 
 C
 C
 C*             5.10  surface temperature
 C
-      TS     = T2M
-      SN     = 0.
-      Z0     = 0.
+      key%name = '#'
+      key%TTT = 105
+      key%ppp = 011
+      key%lll = 000
+      CALL FREAD(LUNARC,glist%geo%nlon,glist%geo%nlat,KEY,fldwrk)
+      TS = fldwrk(1:nx,1:ny)
 
-      CALL lfifer(IERR,LUNARC2,' ')
+      !
+      ! Close input fa file
+      !
+
+      CALL lfifer(IERR,LUNARC,' ')
 
 C
 C

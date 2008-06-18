@@ -415,7 +415,7 @@ c
          call getarome(modgeo%nlev,modgeo%nlon,modgeo%nlat,
      x            fis,ps,t,q,u,v,ts,
      x            t2m,q2m,rh2m,u10m,v10m,accprl,accprc,
-     x            qs,sn,z0,ntotal,mask,land_limit,
+     x            qs,ntotal,mask,land_limit,
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc,err_ind)
@@ -668,15 +668,9 @@ c
          rp_lat = lat_s(1:n_s)
          rp_lon = lon_s(1:n_s)
 
-         IF ( model == 3 ) THEN
-c           Arome winds are already in geographical components
-            u10m_reg_s(1:n_s) = u10m_s(1:n_s)
-            v10m_reg_s(1:n_s) = v10m_s(1:n_s)
-         ELSE
-            CALL rotate_winds(modgeo,syngeo,
+         CALL rotate_winds(modgeo,syngeo,
      x        u10m_s(1:n_s),    v10m_s(1:n_s),
      x        u10m_reg_s(1:n_s),v10m_reg_s(1:n_s))
-         ENDIF
 c
       do j=1,n_s
 c
