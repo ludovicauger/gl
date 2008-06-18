@@ -44,6 +44,7 @@ endif
          trigger ( Rootpack_family == complete )
          task Make_gl
          task Make_monitor
+         task Make_oulan
       endfamily # Utilities
 
       task Archive_log
