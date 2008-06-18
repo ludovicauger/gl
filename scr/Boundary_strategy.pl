@@ -11,13 +11,19 @@
 # latest       : Use the latest possible with the shortest forecast length
 # available    : Same as latest, but with here BDDIR is searched for files
 #
-# Extended usage
+# Extended usage:
+# ***************
 # EXT_BDDIR and EXT_ACCESS can be defined by user
 # If we in sms/config_exp.h define e.g.
 # EXT_BDDIR=smhi:/data/ariv/E11/YYYY/MM/DD/HH/E11_YYYYMMDDHH00+0LLLH00M
 # EXT_ACCESS=scp
 # We would expect to make an scp of EXT_BDDIR to BDDIR
-# 
+#
+# FCTYPE and ANTYPE (not set by default) can be defined by user
+# If we in sms/config_exp.h define e.g.
+# FCTYPE="md"
+# we expect the original boundary files to be e.g. fcYYYYMMDD_HH+FFFmd
+#
 # Rules for name convention and access is defened in %rules below
 #
 # Defined rules depending on HOST_MODEL
@@ -25,14 +31,14 @@
  %rules = (
    'hir' => {
       EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/YYYY/MM/DD/HH',
-      FC => 'fcYYYYMMDD_HH+LLL',
-      AN => 'anYYYYMMDD_HH+LLL',
+      FC => 'fcYYYYMMDD_HH+LLL'.$ENV{FCTYPE},
+      AN => 'anYYYYMMDD_HH+LLL'.$ENV{ANTYPE},
       EXT_ACCESS => 'Access_lpfs -from',
    },
    'ifs' => {
       EXT_BDDIR =>'',
-      FC => 'fcYYYYMMDD_HH+LLL',
-      AN => 'fcYYYYMMDD_HH+LLL',
+      FC => 'fcYYYYMMDD_HH+LLL'.$ENV{FCTYPE},
+      AN => 'fcYYYYMMDD_HH+LLL'.$ENV{FCTYPE},
       EXT_ACCESS => 'Get_ec2aladin',
    },
    'ald' => {
