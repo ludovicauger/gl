@@ -10,7 +10,7 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
 BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
 REVISION=33h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk                            # Rootpack branch
+BRANCH=main                             # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 
@@ -21,9 +21,9 @@ MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
 
 # **** Paths to archive ****
 ARCHIVE=$HM_DATA/archive/$YY/$MM/$DD/$HH/    # Archive
-ECFSLOC=ectmp                                # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
-ECFSGROUP=default                            # Group in which to chgrp the ECMWF archive, "default" or "hirlam"
-EXTRARCH=$HM_DATA/archive/extract            # Archive for fld/obs-extractions
+ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or ECFS-TMP "ectmp"
+ECFSGROUP=hirald                        # Group in which to chgrp the ECMWF archive, "default" or "hirlam"
+EXTRARCH=$HM_DATA/archive/extract       # Archive for fld/obs-extractions
 
 # **** Path to boundary files ****
 BDLIB=ECMWF                             # Boundary experiment, set:
@@ -54,8 +54,8 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
 SPSMORO=no                              # High order spectral smoothing for orography (yes|no)
 
 # **** Assimilation
-ANAATMO=no                              # Atmospheric analysis (3DVAR|no)
-ANASURF=no                              # Surface analysis (yes|no)
+ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|no)
+ANASURF=yes                             # Surface analysis (yes|no)
 OBDIR=$HM_DATA/observations             # Observation file directory
 
 
@@ -93,7 +93,7 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
                                         # zz = height levels
 
 # **** Verification ****
-VERIFY=yes                              # Run verification (yes|no)
+VERIFY=no                               # Run verification (yes|no)
 OBSEXTR=yes                             # Extract observations from BUFR (yes|no)
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
@@ -118,8 +118,15 @@ PHFLAG=""                               # flag for physics switch
                                         # "" for default or AROME
 
 # **** Model domain ****
-DOMAIN=SCANDINAVIA
+DOMAIN=SCANDINAVIA        
+if [ "$TRGT_MODEL" != ald ]; then
+   ANAATMO=no      # NO 3DVAR for ALARO/AROME yet
+fi
+  # Note 3DVAR is only possible with domains SCANDINAVIA, NORWAY and RCR_POLAR 
 
+if [ "$ANAATMO" ! = 3DVAR ]; then
+   ANASURF=no      # Bundle surface analysis with 3DVAR for now
+fi
 
 # Preset some domain values values
      BDNLON=0
