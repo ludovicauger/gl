@@ -36,7 +36,7 @@ $TARGETNODE  = $SMSHOST;
 'BACKGROUND'    => '0',
 'NODE'          => $submit_type.'node             = 1',
 'RSS'           => $submit_type.'rss_limit        = 25gb',
-'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory(3000 MB)',
+'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory(6000 MB)',
 'JOB_TYPE'      => $submit_type.'job_type         = parallel',
 'INPUT'         => $submit_type.'input            = /dev/null',
 'CLASS'         => $submit_type.'class            = ns',
@@ -104,41 +104,41 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
 
-$job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=4' ;
+$job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
+$job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'ifs2aro'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'ifs2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=4' ;
+$job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'hir2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'hir2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'hir2aro'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'hir2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=4' ;
+$job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'ald2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'ald2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'ald2aro'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'ald2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=4' ;
+$job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'ald2ald'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'ald2ald'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'ald2ald'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'ald2ald'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=4' ;
+$job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=6' ;
 
-$job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 4' ;
+$job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=4' ;
+$job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
 
 # RunBatodb/RunCanari
 $job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
 $job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
-
-
+$job_list{'RunBatodb'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
+$job_list{'RunCanari'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
 
 ###########################
 # End of user definitions #
