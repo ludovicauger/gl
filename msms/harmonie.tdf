@@ -51,6 +51,19 @@ endif
 endif
    endfamily # Build
 
+   family MARS
+      trigger ( InitRun == complete )
+ifeq($ENV{COMPCENTRE},ECMWF)
+         edit YMD $ENV{StartDate}
+         edit HH ${StartHour}
+         task MARS_stage_obs
+else
+ifeq($ENV{FULLSMS},yes)
+      task Empty
+endif
+endif
+   endfamily # MARS
+
    family MakeCycleInput
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       trigger ( Build == complete && ( MakeCycleInput:YMD < ( Postprocessing:YMD + 3 )))
@@ -92,7 +105,7 @@ endloop
          endfamily # Boundaries
 
          family Observations
-            trigger ( Climate == complete )
+            trigger ( Climate == complete && ../../MARS == complete )
 if( ('$ENV{ANAATMO}' =~ /VAR/) || ('$ENV{ANASURF}' eq yes) )
             task RunInit 
             task RunBatodb 

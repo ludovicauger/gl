@@ -14,8 +14,12 @@ typeset MARSFILE
 typeset OBSFILE
 typeset GEOLIM
 
- while getopts d:t:r:s:e:a:b:o:m:z:g: opt; do
+REQUEST=RETRIEVE
+
+ while getopts d:t:r:s:e:a:b:o:m:z:g:q: opt; do
                 case $opt in
+                        s)      SSDATE=$OPTARG  ;;
+                        e)      EEDATE=$OPTARG  ;;
                         d)      DATE=$OPTARG  ;;
                         t)      TIME=$OPTARG ;;
                         r)      RANGE=$OPTARG ;;
@@ -23,35 +27,45 @@ typeset GEOLIM
 			m)	MARSFILE=$OPTARG ;;
 			z)	OBSFILE=$OPTARG ;;
 			g)      GEOLIM=$OPTARG ;;
+			q)      REQUEST=$OPTARG ;;
                 esac
  done
 
- if [ $OBSL = "IASI" ];then
-	OBSP=240
-        cat >> $MARSFILE <<EOF
-RETRIEVE,
+ 
+ # Area and general settings
+
+cat >> $MARSFILE <<EOF
+$REQUEST, 
       REPRES   = BUFR,
       TYPE     = OB,
-      OBSTYPE  = ${OBSP},
-      OBSGROUP = IAS,
-      DATE     = $DATE,
       TIME     = $TIME,
       RANGE    = $RANGE,
-      AREA     = $GEOLIM,
-      TARGET   = "$OBSFILE"
 EOF
 
-   else
-	OBSP=$OBSL
-        cat >> $MARSFILE <<EOF
-RETRIEVE,
-      REPRES   = BUFR,
-      TYPE     = OB,
-      OBSTYPE  = ${OBSP},
-      DATE     = $DATE,
-      TIME     = $TIME,
-      RANGE    = $RANGE,
+ # Special case for IASI
+
+if [ $OBSL = "IASI" ];then
+ cat >> $MARSFILE <<EOF
+      OBSTYPE  = 240
+      OBSGROUP = IAS,
+EOF
+else
+ cat >> $MARSFILE <<EOF
+      OBSTYPE  = ${OBSL},
+EOF
+fi
+
+ # STAGE or normal RETRIVE
+
+if [ $REQUEST = "STAGE" ];then
+ cat >> $MARSFILE <<EOF
+      DATE     = $SSDATE/to/$EEDATE
+EOF
+else
+
+ cat >> $MARSFILE <<EOF
       AREA     = $GEOLIM,
+      DATE     = $DATE,
       TARGET   = "$OBSFILE"
 EOF
-   fi
+fi

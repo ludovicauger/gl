@@ -94,7 +94,7 @@ elif [ $OFORMAT = "BUFR" ]; then
     WriteMARSreq -d $DATE -t $TIME -r $RANGE -o $OBSLIST -m ./retrin -z $BUFRFILE -g $GEOL
 
 	if [ $IASI_OBS -eq 1 ];then
-        WriteMarsreq -d $DATE -t $TIME -r $RANGE -o 240 -m ./retrin -z $BUFRFILE -g $GEOL
+        WriteMarsreq -d $DATE -t $TIME -r $RANGE -o IASI -m ./retrin -z $BUFRFILE -g $GEOL
 	fi
 
 	#--- MARS queue
