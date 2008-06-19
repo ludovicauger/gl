@@ -23,7 +23,7 @@ set -x
 SDTG=`mandtg $DTG + -6`
 SDATE=`mandtg -date $SDTG`
     
-EDTG=`mandtg $DTGEND + $LL`
+EDTG=`mandtg ${DTGEND-$DTG} + $LL`
 EDTG=`mandtg $EDTG + 6`
 EDATE=`mandtg -date $EDTG`
     
