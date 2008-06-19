@@ -63,5 +63,17 @@ if [ -s $EXTRARCH/vobs${DATE}.tar.gz ] ; then
    Access_lpfs -to $EXTRARCH/vobs${DATE}.tar.gz ${ECFSLOC}:${HM_EXP}/vobs/vobs${DATE}.tar.gz
 fi
 
+# Archive climate files
+cd $CLIMDIR
+CLFILES=`ls -1 m*`
+if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
+   CLFILES=`ls -1 $CLFILES PGD.lfi`
+fi
+
+Access_lpfs -mkdir ${ECFSLOC}:${HM_EXP}/climate
+for F in $CLFILES ; do
+  Access_lpfs -to $F ${ECFSLOC}:${HM_EXP}/climate/$F
+done
+
 trap 0 
 exit

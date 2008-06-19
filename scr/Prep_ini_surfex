@@ -87,7 +87,8 @@ else # $HOST_MODEL = "ald"
 #
 # Get the host forecast
 #
- ln -sf  $BDDIR/ICMSHALAD+0$MLL ICMSH${CNMEXP}INIT
+ FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+ ln -sf  $FILE ICMSH${CNMEXP}INIT
 
 fi
 

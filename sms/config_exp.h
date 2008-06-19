@@ -71,7 +71,7 @@ TFLAG="h"                               # Time flag for model output. (h|min)
 OUTINT=""                               # Output interval in minutes.
                                         # Used only if TFLAG="min".
 
-REDUCELFI="no"                          # Reduced size of Surfex file (yes|no).
+REDUCELFI="yes"                         # Reduced size of Surfex file (yes|no).
                                         # Smaller file contains surface 
                                         # prognostic variables, but not the 
                                         # covers.
