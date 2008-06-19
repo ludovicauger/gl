@@ -12,6 +12,8 @@ set -x
 
 cd $GMKROOT
 
+export SHELL=/bin/ksh
+
 ./build_gmkpack || exit
 
 #

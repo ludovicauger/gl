@@ -153,6 +153,8 @@ if [ -s ddlfiles.list ] ; then
       echo "void ${label}_static_init() { printf(\"${label}_static_init : dummy subroutine by gmkpack\\\n\"); return; }" > $outfile
       echo ${label}_static_init.c
     done
+    echo "void aeolus_l2bp_primary_ec() { printf(\"aeolus_l2bp_primary_ec : dummy subroutine by gmkpack\\\n\"); return; }" > $TARGET_PACK/$GMKSRC/$GMKUNSX/$GMKUNSX_VERBOOSE/aeolus_l2bp_primary_ec_
+    ln -s $TARGET_PACK/$GMKSRC/$GMKUNSX/$GMKUNSX_VERBOOSE/aeolus_l2bp_primary_ec_  $TARGET_PACK/$GMKSRC/$GMKUNSX/$GMKUNSX_VERBOOSE/aeolus_l2bp_primary_ec
 # Add odbglue if needed : the action below is quite critical
 # to find if the current release is older than CY32
 # there should be an object file Codb_set_entrypoint.o after the compilation

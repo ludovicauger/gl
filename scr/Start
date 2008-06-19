@@ -186,7 +186,7 @@ if [ "$QSUB" ]; then
 EOD
    echo mSMS.pl submitted with '"'$QSUB'"', loggings and error messages go to $HM_DATA:
 else
-   if [ $FULLSMS == "yes" ] ; then
+   if [ "$FULLSMS" == yes ] ; then
      echo "FULLSMS required in Env_system!"
      echo "Prepare the playfile for FullSMS and exit..." 
      echo "Check the playfile (harmonie.def) at "$HM_DATA 

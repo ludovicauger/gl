@@ -1218,6 +1218,7 @@ echo "#" >> $ICS
 echo "# Files in pack to ignore (obsolete/useless) :" >> $ICS
 echo "# ------------------------------------------  " >> $ICS
 echo "cat <<end_of_ignored_files> \$GMKWRKDIR/.ignored_files" >> $ICS
+echo "bla/old2new/bl_old2new.c " >> $ICS
 echo "end_of_ignored_files" >> $ICS
 echo "#" >> $ICS
 if [ "$MAINPACK" ] ; then
