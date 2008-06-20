@@ -159,7 +159,7 @@ sub adddtg {
 # author: Ole Vignes, 8 November 2002
     my($DTG,$hinc) = @_;
     my($Y,$M,$D,$H) = ($DTG =~ /^(\d{4})(\d{2})(\d{2})(\d{2})$/);
-    my $dtgtime = timegm( 0, 0, $H, $D, $M-1, $Y-1900 );
+    my $dtgtime = timegm( 0, 0, $H, $D, $M-1, $Y );
     ($H,$D,$M,$Y) = (gmtime($dtgtime + 3600*$hinc))[2..5];
     return sprintf("%04d%02d%02d%02d", $Y+1900, $M+1, $D, $H);
 }
@@ -172,8 +172,8 @@ sub difdtg {
     my($DTG1,$DTG2) = @_;
     my($Y1,$M1,$D1,$H1) = ($DTG1 =~ /^(\d{4})(\d{2})(\d{2})(\d{2})$/);
     my($Y2,$M2,$D2,$H2) = ($DTG2 =~ /^(\d{4})(\d{2})(\d{2})(\d{2})$/);
-    my $dtgtime1 = timegm( 0, 0, $H1, $D1, $M1-1, $Y1-1900 );
-    my $dtgtime2 = timegm( 0, 0, $H2, $D2, $M2-1, $Y2-1900 );
+    my $dtgtime1 = timegm( 0, 0, $H1, $D1, $M1-1, $Y1 );
+    my $dtgtime2 = timegm( 0, 0, $H2, $D2, $M2-1, $Y2 );
     my $diferencia = ( $dtgtime1 - $dtgtime2 ) / 3600;
     return sprintf( "%d", $diferencia );
 }
@@ -263,7 +263,7 @@ sub idat2wd{
 # Gerard Cats, 10 March 2005
     my $DTG  = shift;
     my($Y,$M,$D) = ($DTG =~ /^(\d{4})(\d{2})(\d{2})/);
-    my $dtgtime = timegm( 0, 0, $H, $D, $M-1, $Y-1900 );
+    my $dtgtime = timegm( 0, 0, $H, $D, $M-1, $Y );
     return (gmtime($dtgtime))[6];
 }
 #-------------------------------------------------------------------------------
