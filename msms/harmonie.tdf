@@ -53,7 +53,7 @@ endif
 
    family MARS
       trigger ( InitRun == complete )
-ifeq($ENV{COMPCENTRE},ECMWF)
+if( ('$ENV{COMPCENTRE}' eq ECMWF) && (('$ENV{ANAATMO}' =~ /VAR/) || ('$ENV{ANASURF}' eq yes)) )
          edit YMD $ENV{StartDate}
          edit HH ${StartHour}
          task MARS_stage_obs

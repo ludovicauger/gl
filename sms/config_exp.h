@@ -124,7 +124,7 @@ if [ "$TRGT_MODEL" != ald ]; then
 fi
   # Note 3DVAR is only possible with domains SCANDINAVIA, NORWAY and RCR_POLAR 
 
-if [ "$ANAATMO" ! = 3DVAR ]; then
+if [ "$ANAATMO" != 3DVAR ]; then
    ANASURF=no      # Bundle surface analysis with 3DVAR for now
 fi
 
