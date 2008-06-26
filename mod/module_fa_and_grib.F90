@@ -146,21 +146,24 @@ MODULE fa_and_grib
 
   INTEGER :: i,ii,istart,iend
 
-  ! Init table if no done
+  ! Init table if not already done
   IF (set_trans_tab) CALL init_trans
 
-  istart = 1
-  iend   = SIZE(trans_tab)
-  IF ( order == -1 ) THEN
-  istart = SIZE(trans_tab)
-  iend   = 1
+  IF ( order == 1 ) THEN
+     istart = 1
+     iend   = SIZE(trans_tab)
+  ELSE
+     istart = SIZE(trans_tab)
+     iend   = 1
   ENDIF
   
-  
-  !
-  ! Spectral orography is treated special
-  !
   ii = -1
+
+ !
+ ! Find matching table,par,typ,lev in trans_tab.
+ ! In case of multi level fields (109,100) do
+ ! no compare level
+ !
 
   IF (k%ttt == 109 .OR. k%ttt == 100 ) THEN
      DO i=istart,iend,order
@@ -172,14 +175,6 @@ MODULE fa_and_grib
             t%lev  = k%lll
             WRITE(t%full_name(2:4),'(I3.3)')t%lev
             RETURN
-        ENDIF
-     ENDDO
-  ELSEIF (k%ttt == 105 .AND. k%lll > 800 .AND. k%lll < 960) THEN
-     DO i=istart,iend,order
-        IF (trans_tab(i)%tab == k%ggg .AND. &
-            trans_tab(i)%par == k%ppp) THEN
-            ii = i
-            EXIT 
         ENDIF
      ENDDO
   ELSE
