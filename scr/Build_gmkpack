@@ -14,6 +14,14 @@ export HOMEPACK=$ROOTPACK
 export HOMEBIN=$ROOTPACK/bin
 export SHELL=/bin/ksh
 
+# 
+# Gmkpack support :
+# For Harmonie we just reuse $GMKROOT/support for $GMK_SUPPORT if it is not set otherwise
+#
+if [ ! "$GMK_SUPPORT" ] ; then
+  GMK_SUPPORT=$GMKROOT/support
+fi
+
 PROGRAM=`printf "%s\n" "$MODEL" | tr '[A-Z]' '[a-z]'`
 
 cd $GMKROOT
