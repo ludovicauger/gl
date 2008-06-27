@@ -2,28 +2,45 @@
 .ds )H METEO-FRANCE - CNRM/GMAP
 .SH NAME
 clearpack \- remove all files but source and object files within a pack.
+.PP
 .SH SYNOPSIS
 .B clearpack
+.PP
 .SH DESCRIPTION
-.I clearpack
-recursively removes all the files which are not compilable source files nor
-object files, as interpreted by 
-.I gmkpack
-: in other words, files with any of the following extensions : "F90", "F",
-"f90", "f", "h", "sql", "c", "o", "ok", "mod" will not be removed. Hidden
-files will not be removed neither.
+.B clearpack
+recursively removes from the current directory and below all the files which are
+not compilable source files nor object files, as interpreted by 
+.B gmkpack\fR,
+that is all files except those which have one of the following extensions :
 .br
-The working directory can be $HOMEPACK or any of its subdirectory.
-.SH WARNINGS
-If the working directory is lower than the local source directory then the pack
-will not be fully cleared.
+"c" (C code), "F90", "F", "f90", "f" (fortran  code), "h", "inc" (include
+files), "sql", "ddl" (odb98 code), "b" (bl95 code), "mnh" (Meso-NH fortran
+code), "o" (object code), "ok" (header traces), "mod" (module data).
+.br
+Hidden files are not removed.
+.br
+The working directory can be any directory of the pack. But if it is a
+subdirectory of the general source code directory, then only the current
+directory and the ones below will be "cleared" (the cleaning works recursively 
+downwards but not upwards).
+.PP
+.SH OPTIONS
+.IP \fB-f\fR
+By default,
+.B clearpack
+asks for confirmation before running. Use this option to force the cleaning
+without confirmation.
+.PP
 .SH DIAGNOSTICS
-If the working directory is higher than the local source directory then the
-pack will not be cleared and the following message will be displayed on the
-standard output :
+This command will not work if the current directory does not look like the
+inside of a pack. Then the following message would be displayed :
 .br
-"The working directory is not the local source directory of a pack. No clear"
+"The working directory looks neither like the main directory of a pack nor the
+inside of a pack. No clear."
+.PP
 .SH AUTHOR
-Ryad El Khatib
+Ryad El Khatib   <ryad.elkhatib@meteo.fr>
+.PP
 .SH SEE ALSO
-resetpack(1), flushpack(1).
+.BR resetpack(1),
+.BR flushpack(1).

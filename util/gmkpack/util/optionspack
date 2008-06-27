@@ -1,0 +1,33 @@
+#!/bin/bash
+########################################################################
+#
+#    Script optionspack
+#    ------------------
+#
+#    Purpose : to list the alternative compilers and compiler options
+#    -------   
+#
+#    Usage :  optionspack
+#    -----           
+#
+#    Environment variables :
+#    ---------------------
+#            GMKTMP
+#
+########################################################################
+#
+export GMKTMP=${GMKTMP:=/tmp}
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+if [ ! -d $HOME/.gmkpack/arch ] ; then
+  mkdir -p $HOME/.gmkpack/arch
+fi
+#
+for ARCHFILE in $(find $HOME/.gmkpack/arch $GMK_SUPPORT/arch -type f -name "*") ; do
+  grep "^LIBFRT = " $ARCHFILE | cut -d " " -f3- > $GMKTMP/libfrt.$$
+  chmod 755 $GMKTMP/libfrt.$$
+  LIBFRT=$(echo $($GMKTMP/libfrt.$$ 2>/dev/null))
+  LIBOPT=$(echo $ARCHFILE | awk -F"." '{print $NF}')
+  GMKFILE=$(echo $(basename $ARCHFILE) | sed "s/.${LIBOPT}$//")
+  echo " GMKFILE=$GMKFILE    <=    -l $LIBFRT -o $LIBOPT"
+done
+\rm -f $GMKTMP/libfrt.$$

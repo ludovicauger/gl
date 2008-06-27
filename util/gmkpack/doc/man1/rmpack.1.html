@@ -1,0 +1,102 @@
+Content-type: text/html
+
+<HTML><HEAD><TITLE>Manpage of rmpack</TITLE>
+</HEAD><BODY>
+<H1>rmpack</H1>
+Section: User Commands  (1)<BR><A HREF="#index">Index</A>
+<A HREF="../index.html">Return to Main Contents</A><HR>
+
+
+<A NAME="lbAB">&nbsp;</A>
+<H2>NAME</H2>
+
+rmpack - remove packs
+<P>
+
+<A NAME="lbAC">&nbsp;</A>
+<H2>SYNOPSIS</H2>
+
+<B>rmpack</B>
+
+[
+<B>-f</B>
+
+]
+<I>pack1</I>
+
+[
+<I>pack2</I>
+
+] &nbsp;...
+<P>
+
+<A NAME="lbAD">&nbsp;</A>
+<H2>DESCRIPTION</H2>
+
+<B>rmpack</B>
+
+removes the packs directories. If the executables directories are links outside
+the packs, then they are removed as well. If aliases have been created in the
+shell
+<I>rc</I>
+
+file, then these aliases are removed as well.
+<P>
+
+<A NAME="lbAE">&nbsp;</A>
+<H2>OPTIONS</H2>
+
+<DL COMPACT>
+<DT><B>-f</B><DD>
+By default,
+<B>rmpack</B>
+
+asks for confirmation before running. Use this option to force the action
+without confirmation.
+</DL>
+<P>
+
+<A NAME="lbAF">&nbsp;</A>
+<H2>DIAGNOSTICS</H2>
+
+This command will not work for an argument which does not look like a pack. Then
+the following message would be displayed :
+<BR>
+
+&quot;The directory
+<I>target</I>
+
+does not look like a pack. No remove.&quot;
+<P>
+
+<A NAME="lbAG">&nbsp;</A>
+<H2>AUTHOR</H2>
+
+Ryad El Khatib   &lt;<A HREF="mailto:ryad.elkhatib@meteo.fr">ryad.elkhatib@meteo.fr</A>&gt;
+<P>
+
+<A NAME="lbAH">&nbsp;</A>
+<H2>SEE ALSO</H2>
+
+<B><A HREF="../man1/gmkpack.1.html">gmkpack</A>(1).</B>
+
+<P>
+
+<HR>
+<A NAME="index">&nbsp;</A><H2>Index</H2>
+<DL>
+<DT><A HREF="#lbAB">NAME</A><DD>
+<DT><A HREF="#lbAC">SYNOPSIS</A><DD>
+<DT><A HREF="#lbAD">DESCRIPTION</A><DD>
+<DT><A HREF="#lbAE">OPTIONS</A><DD>
+<DT><A HREF="#lbAF">DIAGNOSTICS</A><DD>
+<DT><A HREF="#lbAG">AUTHOR</A><DD>
+<DT><A HREF="#lbAH">SEE ALSO</A><DD>
+</DL>
+<HR>
+This document was created by
+<A HREF="http://localhost/cgi-bin/man/man2html">man2html</A>,
+using the manual pages.<BR>
+Time: 11:50:44 GMT, May 23, 2008
+</BODY>
+</HTML>

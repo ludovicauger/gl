@@ -1,28 +1,20 @@
 #
 ##############################
 #                            #
-# De-installation of gmkpack #
+#    Cleaning of gmkpack     #
 #                            #
 ##############################
 
+# This procedure does some cleaining of the installation of gmkpack.
+# It does NOT un-install gmkpack.
+# Actually it is usefull mostly to make a clean tar file of the installation package.
 
-if [ "$GMKROOT" != "$PWD" ] ; then
-  echo GMKROOT=$GMKROOT
-  echo PWD=$PWD
-  echo GMKROOT and PWD mismatch !!
-  exit
-fi
+# Position myself in this bottom directory :
+cd $(dirname $0)
 
 \rm -f home/exenames
-
 \rm -f mpsh/bin/*
-
 \rm -f man/cat1/*
+\rm -f wrapper
 
-cd misc
-savefile=$(\ls -1t | grep "Ptest\.o" | head -1)
-\mv $savefile .$savefile
-\rm -f Ptest.o*
-\mv .$savefile $savefile
-#
 echo cleaning finished.

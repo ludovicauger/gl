@@ -15,16 +15,25 @@
 #
 ########################################################################
 
-if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+
+if [ "$(\ls -1t $TARGET_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
   GMKFILEPATH=$TARGET_PACK/.gmkfile
-elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  FLAVOUR=$(\ls -1t $GMKFILEPATH | tail -1)
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE.$GMK_OPT ] ; then
   GMKFILEPATH=$HOME/.gmkpack/arch
+  FLAVOUR=$GMKFILE.$GMK_OPT
+elif [ -f $GMK_SUPPORT/arch/$GMKFILE.$GMK_OPT ] ; then
+  GMKFILEPATH=$GMK_SUPPORT/arch
+  FLAVOUR=$GMKFILE.$GMK_OPT
 else
-  GMKFILEPATH=$GMKROOT/arch
+  echo "Error : no file ${GMKFILE}* could be found either in source pack, \$HOME/.gmkpack/arch or \$GMK_SUPPORT/arch."
+  \rm -rf $GMKWRKDIR
+  exit 1
 fi
 
 \rm -f $GMKWRKDIR/gmkpack_actual_variables
-for VAR in $(grep ^[A-Z] $GMKFILEPATH/$GMKFILE | grep -v ^GMK_NQS_ | cut -d " " -f1) ; do
+for VAR in $(grep ^[A-Z] $GMKFILEPATH/$FLAVOUR | grep -v ^GMK_NQS_ | cut -d " " -f1) ; do
   echo "if [ \"\$$VAR\" != \"\" ] ; then" >> $GMKWRKDIR/gmkpack_actual_variables
   echo "echo $VAR=\$$VAR" >> $GMKWRKDIR/gmkpack_actual_variables
   echo "else" >> $GMKWRKDIR/gmkpack_actual_variables
@@ -37,4 +46,3 @@ done
 chmod 755 $GMKWRKDIR/gmkpack_actual_variables
 $GMKWRKDIR/gmkpack_actual_variables
 \rm $GMKWRKDIR/gmkpack_actual_variables
-

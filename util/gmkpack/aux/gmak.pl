@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.2.4/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.3.0/aux
 
 use File::Find;
 
@@ -549,7 +549,8 @@ $| = 1;
 
 $GMKFILEPATH = $ENV{GMKFILEPATH};
 $GMKFILE     = $ENV{GMKFILE}; 
-$GCOCONF     = "$GMKFILEPATH/$GMKFILE";
+$FLAVOUR     = $ENV{FLAVOUR}; 
+$GCOCONF     = "$GMKFILEPATH/$FLAVOUR";
 
 $GMK_EXEC_PATH = $ENV{'PWD'};
 

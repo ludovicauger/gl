@@ -1,91 +1,203 @@
 
       GMKPACK System
 
-   This version of gmkpack is Copyright (C) 2006  Ryad El Khatib :-))
+   This version of gmkpack is Copyright (C) 2008  Ryad El Khatib :-))
 
    This program is distributed in the hope that it will be useful
-   to all Arpege/Ifs/Aladin users and developers.
+   to all Arpege/Ifs/Aladin/Arome/Odb developers.
 
-   This file is to lead you for installing gmkpack.
+   This file should help you installing gmkpack.
 
-0. One should be in Korn shell or Bourne Advanced shell (variable SHELL should
-   be set and exported).
-   You should have perl5 (revision 5.0 version 6 subversion 1).
-   perl5 (5.0 patchlevel 4 subversion 4) is not enough.
+0. - SHELL :
+     You can be in Korn shell or Bourne Again shell (the variable SHELL should
+     be set and exported). Other Shell may work but have not been tested.
 
-1. Export the following variables in your file ".profile" :
-   (exemples are shown below the directory "env")
-   - GMKROOT is the target directory for the installation of gmkpack (the current directory, actually !!)
-   - ROOTPACK is the directory where the administrator will create the background packs
-   - HOMEPACK is the directory where the user will create packs
-   - HOMEBIN is the the directory where the user will write the executables
-   - GMKFILE is the label of the architecture file (specific to each machine)
-   - GMKTMP is a temporary directory
-   - (PATH=$PATH:)$GMKROOT/util is the directory where gmkpack tools are available for users.
-   For getting the man pages :
-   - (MANPATH=$MANPATH:)$GMKROOT/man is the directory where gmkpack man pages are stored.
-   Remark : on Fujitsu VPP the variable name is not MANPATH but CATMAN !
+1. - GMKTMP : 
+   At the installation time, gmkpack will use /tmp as a temporary working directory.
+   If this default working directory does not fit your installation you should set and
+   export the variable GMKTMP to another directory name before running build_gmkpack. 
+   - GMK_SUPPORT : 
+   it will also create a directory named "gmkpack_support" in the parent directory, 
+   where various files will be stored in order to be customized by the administrator.
+   If this default directory does not fit your installation you should set and export the 
+   variable GMK_SUPPORT to another directory name before running build_gmkpack.
+   - GMK_ALT_PERL : 
+   You must have at least perl5 version 6 subversion 1 ; patchlevel 4 
+   subversion 4 is not enough. Furthermore, to enable gmkpack to work in multithreaded mode,
+   your installation of Perl should support multi-threading. However if your default 
+   installation of Perl doesn't fit any of these requirements you can set and export the 
+   variable GMK_ALT_PERL to another perl and re-run build_gmkpack.
+   - GMK_NO_LINK : 
+   The building script will also create in the parent directory a symbolic link
+   named 'gmkpack' to the current directory, in order to simplify the installation
+   of the next version of gmkpack (the symbolic link would be automatically 
+   updated). If you don't want to use this management of symbolic link, you 
+   should set and export the environment variable GMK_NO_LINK to any non-empty 
+   characters string before installing gmkpack : as an administrator this is 
+   useful if you want to let developers sharing your installation use the 
+   current version while you test simultaneously a new one. You can then manage links
+   by yourself.
+   - PATH/MANPATH : 
+   gmkpack will be installed inside the subdirectory "util" of the current directory,
+   together with various tools, while the man pages will be installed inside the
+   subdirectory "man" of the current directory. Consequently you will have to 
+   update your environment variables PATH and MANPATH (or CATMAN on some 
+   machines) respectively with the directories ~/gmkpack/util and ~/gmkpack/man 
+   preferably in your profile (.profile or .bash_profile ...)
+   An easy way to have these variables updated is just to let yourself be guided
+   by gmkpack : at the end of the installation, you will be invited to update these 
+   variables with the proper pathes (if needed).
 
-   Beware of having the proper path before executing gmkpack !
+2. - Execute the script "build_gmkpack" :
+     % ./build_gmkpack
+   Though it can be repeated many times, this command needs to be done only 
+   once, and by the administrator of gmkpack only. It runs very fast. 
+   - Update the environment variables in your profile and your current session if needed.
 
-   Notice : the variables above should be exported in any user profile file.
-   Possibly you might need to modify logout or *rc files (see what I did for gmap PCs
-   where TMPDIR is a fixed directory used by other applications).
+3. Setup your architecture file : 
+   
+   At this stage you can start and use gmkpack but you will not be able to 
+   create any working pack unless you have created at least one configuration file.
+   Configuration files mainly define the compilers and options used. You can create
+   many of them. Unless you are not a beginner with gmkpack (ie : you already 
+   have a configuration file and the environment variable GMKFILE is exported),
+   the easiest way to create one is run the procedure 'gmkfilemaker' and let yourself
+   be guided by this assitant.
 
-2. Adapt the file arch/GMKFILE to your environment and machine
-   More documentation about the variables in this file is available below the directory "doc", 
-   as well as a users guide, in html format.
+5. Basic customisation : 
+   - Each user may export the following environment variables in his/her file 
+     ".profile" or .bash_profile) :
+     * ROOTPACK is the directory where your mostly used reference packs are made 
+       (default is $HOME/rootpack)
+     * HOMEPACK is the directory where your mostly used developments packs should be.
+       (default is $HOME/pack)
+     * ROOTBIN is the the directory where the reference packs executables are made
+       (default is $HOME/rootpack)
+     * HOMEBIN is the the directory where your developments packs executables should be.
+       (default is $HOME/pack)
+     * GMKTMP is a temporary directory (default is /tmp)
+     * GMFILE is the default configuration file used ( ie ; the configuration
+       file basename with its extension)
 
-3. Execute the script "build_gmkpack". This needs to be done only once, by the
-   "administrator". It is very fast.
-   If you have a distributed architecture machine, you can control that the 
-   compilation will work in distributed mode by submitting the script 
-   misc/Ptest. If the programs in mpsh/src have been
-   made properly, the output of the script misc/Ptest should be (for 3 processors) :
-   Number of processors = 3
-   Test of Psystem :
-   processor.1
-   processor.2
-   processor.3
-   Note that this test can work also if you have a multi-threaded machine. Then
-   at the end of the installation of gmkpack the logfile should tell you how
-   many threads are available on your machine.
+6. Advanced customisation : 
+    * GMK_ENABLE_OBJ_RENAME : 
+     export this variable to "YES" to enable gmkpack to
+     rename object files. This feature reproducts the behavior of the former 
+     version of gmkpack, but it should be obsolescent.
+    * GMK_IMPORT_PLUGIN : 
+      export this variable to the name of an external script
+      that will import source code while making a main pack. GMK_IMPORT_PLUGIN 
+      should work without argument. Anybody is free (en encorouraged) to write
+      such a personal plug-in. Examples are provided in the directory 
+      $GMK_SUPPORT/bin (files import_from_*)
+    * You can create new executables out of your own developments.
+     In that case you should create inside $HOME/.gmkpack/link for each new 
+     executable a new directorie like what has been done inside ~gmkpack/link
+    * Various other customisations are possible, setting files inside the hidden
+      directory $HOME/.gmkpack  
 
-4. That's all ! You can execute any command inside $GMKROOT/util. Gmkpack is 
-   $GMKROOT/util/gmkpack
-   You can improve/debug/adapt the system by doing any change inside $GMKROOT.
-   Then you should refer it, so your mods can enter the next portable version.
-
-5. Personalization : you can select your own work-related binaries by creating
-   the file "$HOME/.gmkpack/exenames" from the reference file 
-   "$GMKROOT/home/exenames" : first name is the binary name (do not change 
-   it !) ; separator is "=" ; second name is the name of the executable (you 
-   can change it). You can also remove the binaries you never use (remove the 
-   whole line) or add new ones. in this case you should create at the same time
-   the file containing the corresponding entry points and the file containing 
-   the list of project dependencies in the proper ordering.
-   Example : to create the new binary "myprog" which entry point is 
-   "ppp/subdir/myprog.o", and which depends successively on tfl and xrd, you 
-   should type :
-   % mkdir -p $HOME/.gmkpack/link/myprog
-   %echo ppp/subdir/myprog.o > $HOME/.gmkpack/link/myprog/entry
-   %echo tfl xrd | tr " " "[\012*]" > $HOME/.gmkpack/link/myprog/projlist
-
-   If you are gmkpack administrator for a group of developers you can make a link
-   to the "official" release of gmkpack ; like below : 
-   %ln -s gmkpack.5.4 gmkpack
-   Then the developers could set in their environment :
-   %export GMKROOT=/u/gp/mrpm/mrpm602/gmkpack
-
-6. Recommendations about "main" packs :
-   It is better to perform "flushpack" before starting the compilation, so you
-   are sure to start from a clean environment. Even more safer, if you face some
-   problems at first try, better perform as well "resetpack".
+7. Recommendations about "main" packs :
+   It is better to run "flushpack" before starting the compilation, so you
+   are sure to start from a clean environment. Even more safer, if you have
+   to cope with some problems at first try, better perform as well "resetpack".
    Once your compilation is finished and your libraries & binaries are built 
-   "as far as possible", that is : there is nothing more to do in this pack, you
-   should perform "lockpack", which will remove the files that will be useless for 
-   future usage. This should be the sign that your main pack is "good for
-   publication".
+   (ie : there is nothing more to do in this pack), you should perform 
+   "lockpack", which will remove the files that will become useless.
+   This should be the signal that your main pack is "good for publication".
+
+8. Cleaning/Uninstalling gmkpack :
+   The script clean_gmkpack (to be executed from the current directory) does NOT
+   un-install gmkpack : it does only some cleaning of the installation of gmkpack,
+   in the purpose of making a clean tar file of the installation package.
+   To uninstall gmkpack you should :
+   - remove the current directory
+   - remove the possibly existing hidden directory ".gmkpack" in your $HOME directory
+   - remove the environment variables related to gmkpack in your profile.
+
+
+Changes in version 6.3.0 :
+------------------------
+  This new version should improve the flexibility of gmkpack, and should make 
+  its maintenance easier. The installation should be easier as well. Note that 
+  building gmkpack is now partly interactive.
+- ROOTPACK, HOMEPACK, ROOTBIN, HOMEBIN and GMKTMP don't need to be specified
+  before installing or running gmkpack : defaults values are proposed.
+- GMKROOT is now useless : only what is in PATH is relevent.
+- Wrappers are now moved out of gmkpack and provided as a separate support 
+  package with gmkpack
+- Customized configuration files are now moved out of gmkpack and should be 
+  stored in a specific directory named $GMK_SUPPORT/arch. For continuity with 
+  the previous versions of gmkpack, these files (when relevent with respect to 
+  the operating system) will be stored automatically in this target directory 
+  at the installation time of gmkpack. This should not be the case in the next 
+  versions of gmkpack.
+  The previous directory (~/gmkpack/arch/) now contains only skeletons of 
+  architecture files for different operating systems ; these files should not be 
+  customized, as they used by the configuration file maker assistant 'gmkfilemaker'
+- New script 'gmkfilemaker' to assist the user in the creation of a configuration file.
+- Consequently a new environment variable GMK_SUPPORT can be set as the path
+  of gmkpack support files. The default is "gmkpack_support" in the parent 
+  directory of gmkpack.  Below this directory, wrappers should be stored in
+  a directory named 'wrapper/', and configuration files should be stored in
+  a directory named 'arch/' ; a third directory named bin/ can be filled with 
+  miscellaneous scripts. The next versions of gmkpack should only provided new 
+  wrappers or new miscellaneous scripts.
+- Enable option -l to select a compiler and a compiler version. Note that from now,
+  configuration files with different compilers or architecture must set different
+  values for LIBFRT. 
+- New command % optionspack to list the potential compilers and compiler options 
+  available for the current installation, using the configuration files stored	in
+  $GMK_SUPPORT/arch.
+- From now, configuration files should always have an extension (new environment 
+  variable GMK_OPT). If GMK_OPT is not initialised, the extension "x" will be assumed. 
+  Files without extension will be ignored.
+- It is no more necessary to set GMKFILE as an environment variable ; but if
+  GMKFILE is not set, then the option -l is mandatory while invoking gmkpack to create a pack.
+- Update support for Linux PC 32 or 64 bits with pgi, gfortran and g95
+- Support for distributed compilation has been removed ; the support for 
+  multi-threaded should fit all the machines of today. Configuration variable LNK_MPCCNATIVE
+  recycled in all configuration files to represent the linking options for the 
+  native C linker (this change may cause a problem only while recompiling 
+  completely a main pack).
+- Configuration variables INC_MPI and DUMMY_INCPATH merged into a unique one : INCLUDEPATH
+- Support for an alternative perl installation with the environment variable 
+  GMK_ALT_PERL (needs a re-installation of gmkpack) ; the test procedure is now run at
+  installation time
+- New configuration file for the cluster HPCE at ECMWF, suitable for power5 processors.
+- clearpack, flushpack, lockpack, rmpack resetpack, berootpack, behome pack : revisited.
+- rmpack, lockpack and resetpack can work outside of a pack, specifying a list of packnames.
+- Support for new executables addsurf and mrgvarbc ; remove support for 
+  executables sptogp and gptosp
+- New environment variable : export GMK_ENABLE_OBJ_RENAME=YES to enable renaming
+  of object as the symbol name inside if the symbol is unique in the object. 
+  This was the previous behaviour which is now changed. The new behaviour 
+  (ie : no renaming) is less hazardous and faster, providing the source code 
+  release of arpege/ifs is at least cycle 30.
+- Synchronisation of compilation for IBM flags with ECMWF experience
+- New environment variable GMK_IMPORT_PLUGIN to support source code
+  importation at the time of the pack creation. GMK_IMPORT_PLUGIN
+  should be the absolute path of an external script, working without
+  argument. Anybody is free (en encorouraged) to write a personal plug-in.
+- Make the libraries update more flexible from the user interface : 
+  from now the possible modes are :
+    "full" (or "yes") : update all the libraries
+    "user"            : udate only the actual user libraries
+    "dummy"           : update only the dummy (user-mirror) libraries
+    "unsx"            : update only the unsatisfied external libraries
+    "off" (or "no")   : no updates.
+- Fix a bug to remove a meaningless warning message while making dummy libraries
+- Update support for MacIntosh	computers with g95 or gfortran compilers and 
+  'Tiger' or 'Leopard' OS.
+- Fix a bug in odbstuffpack.sh to invoke odb98.x with -o on any platform 
+- Plugin ODB 'flexfix' patch for compatibility between lex.l and any flex version.
+  Note that however lex.l from cycle 33 or lower cannot be compiled with 
+  flex-2.5.33 or higher ; in that case one should install an older version of flex. 
+- New arch file GFORTRAN.LINUX
+- Fix a bug in the versionning calculation of reference packs.
+- SX8R.MF* architecture files now links libgen.a for compatibility with ODB cycle 33.
+- Default behaviour is from now to make output listings even in main packs. 
+- Support for new project "bip" (externalized biperiodicisation)
+- Miscellabeous cleanings
 
 Changes in version 6.2.4 :
 ------------------------

@@ -1,1 +1,1 @@
-uti/prescat/qfilter/qscat_filter_bufr25km.o
+uti/prescat/*/qscat_filter_bufr25km.o sct/*/qscat_filter_bufr25km.o

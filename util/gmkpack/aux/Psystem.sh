@@ -19,7 +19,7 @@ done
 # export number of PE's and make jobs for mpsh:
 # --------------------------------------------
 
-export MPSH_NPES=$(Psize)
+export MPSH_NPES=$GMK_THREADS
 
 ipe=1
 while [ $ipe -le $MPSH_NPES ] ; do

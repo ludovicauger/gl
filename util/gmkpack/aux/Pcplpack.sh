@@ -13,9 +13,9 @@
 #
 #    Environment variables :
 #    ---------------------
-#            ICS_NPROC : number pf processors
-#            GMKWRKDIR    : main working directory
-#            GMKROOT   : gmkpack root directory
+#            GMK_THREADS : number threads
+#            GMKWRKDIR   : main working directory
+#            GMKROOT     : gmkpack root directory
 #
 ########################################################################
 
@@ -26,7 +26,17 @@ fi
 MyTmp=$GMKWRKDIR/Pcplpack
 Dirwork=$MyTmp/dirwork
 mkdir -p $MyTmp
-#
+
+if [ "$GMK_THREADS" ] ; then
+  if [ $GMK_THREADS -gt 1 ] ; then
+    ICS_NPROC=$GMK_THREADS
+  else
+    ICS_NPROC=1
+  fi
+else
+  ICS_NPROC=1
+fi
+
 if [ $ICS_NPROC -eq 1 ] ; then
   mkdir -p $Dirwork
   $GMKROOT/aux/cplpack.sh $1 $Dirwork

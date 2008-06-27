@@ -1,3 +1,0 @@
-ECMASCR-
-ecmascr-
-scr-

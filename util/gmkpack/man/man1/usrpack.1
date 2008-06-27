@@ -1,13 +1,32 @@
 .TH usrpack 1
 .ds )H METEO-FRANCE - CNRM/GMAP
 .SH NAME
-usrpack \- list user's packs
+usrpack \- display user's packs
+.PP
 .SH SYNOPSIS
 .B usrpack
+[
+.BI "-h " "homepack"
+]
+.PP
 .SH DESCRIPTION
-.I usrpack
-lists the user's existing packs names.
+.B usrpack
+displays the user existing packs names.
+.PP
+.SH OPTIONS
+.IP "\fB -h \fIhomepack\fR"
+Directory where to look for packs.
+.br
+The default is to consider the directory
+.I $HOME/pack
+.PP
+.SH ENVIRONNEMENT
+.IP HOMEPACK
+The default directory where to look for packs as an alternative to 
+.I $HOME/pack
+.PP
 .SH AUTHOR
-Ryad El Khatib
+Ryad El Khatib   <ryad.elkhatib@meteo.fr>
+.PP
 .SH SEE ALSO
-rlspack(1), admpack(1).
+.BR admpack(1).

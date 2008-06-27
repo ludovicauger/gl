@@ -1,1 +1,1 @@
-uti/prescat/dcone_qc/dcone_qc.o
+uti/prescat/*/dcone_qc.o sct/*/dcone_qc.o

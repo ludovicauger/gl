@@ -26,7 +26,7 @@
 #
 if [ -d $MKTOP/$GMKUNSX ] ; then
   echo
-  echo ------ Update unsatisfied external references libraries -------------
+  echo ------ Remake/update unsatisfied external references libraries ------
   echo
   MyTmp=$GMKWRKDIR/unsxrpack
   mkdir -p $MyTmp

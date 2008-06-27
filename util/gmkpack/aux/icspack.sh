@@ -21,7 +21,7 @@
 #            GMKROOT        : gmkpack root directory
 #            MODINC         : compiler directive for include files
 #            ICS_LIST
-#            INC_MPI        : path for *MPI* include file "mpif.h"
+#            INCLUDEPATH    : path for *MPI* include file "mpif.h"
 #            ICS_NC_DIR     : directory for norms reports
 #            ICS_NC_SEVERITY: norms checker severity level
 #            ICS_NC_SUPPRESS: suppressed messages from norms checker
@@ -99,18 +99,11 @@ fi
 echo
 echo ------ Start compilation --------------------------------------
 
-# Set pathes for include files in a "shrinked" way :
+# First user include pathes :
 INCDIR_LIST=$MyTmp/list_of_dirs
 # 1/list of all dirs containing include files:
 # Current include directories :
-for file in $MKTOP/.modpath.local $MKTOP/.incpath.local $MKTOP/.modpath $MKTOP/.incpath ; do
-  if [ -s $file ] ; then
-    for arg in $(cat $file) ; do
-      absdir=$(echo $arg | sed "s/^$MODINC//g")
-      echo $absdir >> $INCDIR_LIST
-    done
-  fi
-done
+cat $MKTOP/.modpath.local $MKTOP/.incpath.local $MKTOP/.modpath $MKTOP/.incpath 2>/dev/null | sed "s/^$MODINC//g" >> $INCDIR_LIST
 # Add unsatisfied externals directory if relevent :
 for uxdir in ${GMKUNSX_QUIET} ${GMKUNSX_VERBOOSE} ; do
   absdir=${MKTOP}/${GMKUNSX}/$uxdir
@@ -118,16 +111,24 @@ for uxdir in ${GMKUNSX_QUIET} ${GMKUNSX_VERBOOSE} ; do
     echo $absdir >> $INCDIR_LIST
   fi
 done
-# Continue with mpi :
-if [ "$INC_MPI" ] ; then
-  absdir=$INC_MPI
-  echo $absdir >> $INCDIR_LIST
-fi
-# Finish with the dummy include files path :
-if [ "$DUMMY_INCPATH" ] ; then
-  for path in $(echo $DUMMY_INCPATH | sed "s/:/ /g") ; do
+# Then external include pathes :
+if [ "$INCLUDEPATH" ] ; then
+  for path in $(echo $INCLUDEPATH | sed "s/:/ /g") ; do
     echo $path >> $INCDIR_LIST
   done
+else
+# For continuity with existing pack, take into account the previous pair of 
+# variable now repalced by INCLUDEPATH :
+  if [ "$INC_MPI" ] ; then
+    for path in $(echo $INC_MPI | sed "s/:/ /g") ; do
+      echo $path >> $INCDIR_LIST
+    done
+  fi
+  if [ "$DUMMY_INCPATH" ] ; then
+    for path in $(echo $DUMMY_INCPATH | sed "s/:/ /g") ; do
+      echo $path >> $INCDIR_LIST
+    done
+  fi
 fi
 
 # 2/set environment variables:

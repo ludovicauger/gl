@@ -9,9 +9,9 @@
 #
 #    Usage :  gmkpack -r release [-u target-pack] [-b branch] [-a]
 #    -----            [-v reference-pack-version] [-l compiler-label]
-#                     [-o compiling-flag] [-f alternative_rootpack]
+#                     [-o compiling-flag] [-f rootpack]
 #                     [-p program] [-m] [-n local-pack-version]
-#                     [-s]
+#                     [-s] [ -h homepack ] [-V]
 #
 #
 #    Parameters :  -r = reference release label
@@ -20,12 +20,15 @@
 #                  -v = version number of the reference pack
 #                  -l = reference compiler version
 #                  -o = compiler options family
-#                  -f = alternative rootpack directory
+#                  -f = rootpack directory
 #                  -p = program name for the compilation script
 #                  -m = mode ( = "quiet" <=> create compilation script only)
 #                  -a = to create a main (administrative) pack
 #                  -n = version number of the local pack
 #                  -s = script for system programs compilation
+#                  -i = import source code at the pack creation time
+#                  -h = homepack directory
+#                  -V = to display the version number of gmkpack
 #
 ########################################################################
 #
@@ -33,72 +36,41 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.2.4/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.3.0/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+export GMK_SUPPORT
+#
+export GMKROOT=$(dirname $(dirname $THIS_GMKPACK))
 #-----------------------------------------------------------------------
 #
 #     1. Control reliability of environment variables
 #        --------------------------------------------
 #
+export GMKTMP=${GMKTMP:=/tmp}
+export HOMEPACK=${HOMEPACK:=$HOME/pack}
+export HOMEBIN=${HOMEBIN:=$HOMEPACK}
+export ROOTPACK=${ROOTPACK:=$HOME/rootpack}
+export ROOTBIN=${ROOTBIN:=$ROOTPACK}
+
 ierr_env=0
 if [ ! "$SHELL" ] ; then
   ierr_env=1
   echo Environment variable SHELL is not set
 fi
-if [ ! "$ROOTPACK" ] ; then
-  ierr_env=1
-  echo Environment variable ROOTPACK is not set
-fi
-if [ ! "$GMKFILE" ] ; then
-  ierr_env=1
-  echo Environment variable GMKFILE is not set
-fi
-if [ ! "$GMKROOT" ] ; then
-  ierr_env=1
-  echo Environment variable GMKROOT is not set
-fi
-#
-if [ ! "$HOMEPACK" ] ; then
-  ierr_env=1
-  echo Environment variable HOMEPACK is not set
-elif [ ! -d $HOMEPACK ] ; then
-  \mkdir -p $HOMEPACK
-  echo directory $HOMEPACK created
-fi
-if [ ! "$HOMEBIN" ] ; then
-  ierr_env=1
-  echo Environment variable HOMEBIN is not set
-elif [ ! -d $HOMEBIN ] ; then
-  \mkdir -p $HOMEBIN
-  echo directory $HOMEBIN created
-fi
-if [ ! "$GMKTMP" ] ; then
-  ierr_env=1
-  echo Environment variable GMKTMP is not set
-else
-  export GMKWRKDIR=$GMKTMP/gmktmp.$$
-  mkdir -p $GMKWRKDIR 2> /dev/null
-  if [ ! -d $GMKWRKDIR ] ; then
-    echo directory $GMKWRKDIR could not be created
-    exit 1
-  fi
+export GMKWRKDIR=$GMKTMP/gmktmp.$$
+mkdir -p $GMKWRKDIR 2> /dev/null
+if [ ! -d $GMKWRKDIR ] ; then
+  echo directory $GMKWRKDIR could not be created
+  exit 1
 fi
 
 if [ $ierr_env -eq 1 ] ; then
   \rm -rf $GMKWRKDIR
   exit 1
 fi
-#
-ierr_env=0
-if [ ! -f $HOME/.gmkpack/arch/$GMKFILE ] && [ ! -f $GMKROOT/arch/$GMKFILE ] ; then
-  ierr_env=1
-  echo "file $GMKFILE is neither in \$HOME/.gmkpack/arch nor in \$GMKROOT/arch"
-fi
-if [ $ierr_env -eq 1 ] ; then
-  \rm -rf $GMKWRKDIR
-  exit 1
-fi
+
 #
 if [ ! -d $HOME/.gmkpack/link ] ; then
   mkdir -p $HOME/.gmkpack/link
@@ -106,50 +78,71 @@ fi
 if [ ! -d $HOME/.gmkpack/norms ] ; then
   \cp -R $GMKROOT/norms $HOME/.gmkpack
 fi
-#-----------------------------------------------------------------------
-#
-#     2. Preliminary configuration
-#        -------------------------
-#
-$GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
-chmod 755 $GMKWRKDIR/gmkpack_env_variables
-. $GMKWRKDIR/gmkpack_env_variables
-#
+if [ ! -d $HOME/.gmkpack/arch ] ; then
+  mkdir -p $HOME/.gmkpack/arch
+fi
 #-----------------------------------------------------------------------
 #
 #     3. Set defaults for parameters
 #        ---------------------------
 #
-echo "$LIBFRT" > $GMKWRKDIR/libfrt
-chmod 755 $GMKWRKDIR/libfrt
-export LIBFRT_DF=$($GMKWRKDIR/libfrt)
-\rm $GMKWRKDIR/libfrt
+GMK_OPT_DF=x
+if [ "$GMK_OPT" ] ; then
+  GMK_OPT_DF=$GMK_OPT
+fi
+export GMK_OPT=$GMK_OPT_DF
+
+LIBFRT_DF=
+GMKMAIN=main
+if [ "$GMKFILE" ] ; then
+  FLAVOUR=$GMKFILE.$GMK_OPT
+  if [ -f $HOME/.gmkpack/arch/$FLAVOUR ] || [ -f $GMK_SUPPORT/arch/$FLAVOUR ] ; then
+    $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
+    if [ $? -eq 0 ] ; then
+      chmod 755 $GMKWRKDIR/gmkpack_env_variables
+      . $GMKWRKDIR/gmkpack_env_variables
+    else
+      echo "Error in envvarpack.sh :"
+      cat $GMKWRKDIR/gmkpack_env_variables
+      \rm -rf $GMKWRKDIR
+      exit 1
+    fi
+    export LIBFRT_DF=$LIBFRT
+  fi
+fi
 #
 RELEASE=
 RELATIVE_TARGET_PACK=
 BRANCH=${GMKMAIN}
 VERSION=
 LIBFRT=$LIBFRT_DF
-LIBOPT=x
-FROM=$ROOTPACK
+LIBOPT=$GMK_OPT
 PROGRAMS=
 MODE=normal
 MAINPACK=
 NEXT=
 PROGSYS=
-USAGE1="Usage: gmkpack -r release [-b branch ] [-n local-pack-version ] [-a -s | -u target-pack [-v reference-pack-version ]] [-l compiler-label ] [-o compiling-flag ] [-f rootpack-directory ] [-p program ] [-m]"
-USAGE_r=" -r = reference release label"
+FROM=$ROOTPACK
+TO=$HOMEPACK
+GMKVERSION=
+USAGE1="Usage: gmkpack -r release [-b branch ] [-n local-pack-version ]"
+USAGE2="[-a -s | -u target-pack [-v reference-pack-version ]] [-l compiler-label ]"
+USAGE3="[-o compiling-flag ] [-f rootpack-directory ] [-h homepack-directory ]"
+USAGE4="[-p program ] [-m] [-V]"
+USAGE_r=" -r = reference release label (mandatory)"
 USAGE_a=" -a = To create a main pack"
-USAGE_b=" -b = reference branch name (optional, default is \"${GMKMAIN}\")"
-USAGE_u=" -u = target pack name"
-USAGE_v=" -v = reference pack version number (optional, default is the latest)"
-USAGE_n=" -n = local pack version number (optional, default is the latest existing one)"
-USAGE_p=" -p = program name for the compilation script"
-USAGE_s=" -s = To create the scripts to compile the system programs"
-USAGE_f=" -f = alternative rootpack directory (optional)"
+USAGE_u=" -u = target pack name (optional for user packs, default is the reference packname)"
+USAGE_b=" -b = branch name of reference pack (optional, default is \"${GMKMAIN}\")"
+USAGE_v=" -v = version number of reference pack (optional, 2 digits, default is the latest)"
+USAGE_n=" -n = version number of target main pack (optional, 2 digits or \"++\", default is the latest)"
+USAGE_p=" -p = program names for the compilation script (separator not alphanumeric, blank nor \"_\")"
+USAGE_s=" -s = To create a script to compile the precompilers only"
+USAGE_f=" -f = rootpack directory (optional, default is $ROOTPACK)"
+USAGE_h=" -h = homepack directory (optional, default is $HOMEPACK)"
 USAGE_l=" -l = reference compiler version (optional, default is \"$LIBFRT_DF\")"
-USAGE_o=" -o = compiler options family, (optional, default is \"x\")"
+USAGE_o=" -o = compiler options family, (optional, default is \"$GMK_OPT\")"
 USAGE_m=" -m = quiet mode (optional ; to make the compilation script only)"
+USAGE_V=" -V = display version number of gmkpack"
 #
 #
 #-----------------------------------------------------------------------
@@ -158,7 +151,7 @@ USAGE_m=" -m = quiet mode (optional ; to make the compilation script only)"
 #        ----------------
 #
 errflg=0
-while getopts r:u:b:v:l:o:f:p:n:mOas option
+while getopts r:u:b:v:l:o:f:h:p:n:masV option
 do
    case $option in
    r)  RELEASE=$OPTARG;;
@@ -168,15 +161,25 @@ do
    l)  LIBFRT=$OPTARG;;
    o)  LIBOPT=$OPTARG;;
    f)  FROM=$OPTARG;;
+   h)  TO=$OPTARG;;
    p)  PROGRAMS=$OPTARG;;
    m)  MODE=quiet;;
    n)  NEXT=$OPTARG;;
    a)  MAINPACK=yes;;
    s)  PROGSYS=yes;;
+   V)  GMKVERSION=yes;;
    \?) errflg=1;;
    esac
 done
 #
+if [ "$GMKVERSION" ] ; then
+  echo gmkpack $(echo $(dirname $(dirname $THIS_GMKPACK)) | cut -d "." -f2-)
+  LINE=$(echo $THESE_OPTIONS | sed "s/ //g")
+  if [ "$LINE" = "-V" ] ; then
+    exit 0
+  fi
+fi
+
 if [ "$VERSION" = "" ] ; then
   VERSION="  "
 elif [ $(echo $VERSION | wc -c ) -eq 1 ] ; then
@@ -187,6 +190,14 @@ if [ "$NEXT" = "" ] ; then
 elif [ $(echo $NEXT | wc -c ) -eq 1  ] ; then
   NEXT="0$NEXT"
 fi
+if [ "$ROOTPACK" != "$FROM" ] ; then
+  ALTERNATIVE_ROOTPACK=yes
+  ROOTPACK=$FROM
+fi
+if [ "$HOMEPACK" != "$TO" ] ; then
+  ALTERNATIVE_HOMEPACK=yes
+  HOMEPACK=$TO
+fi
 #-----------------------------------------------------------------------
 #
 #     5. Check parameters, issue error messages
@@ -194,41 +205,126 @@ fi
 #
 if [ $errflg -eq 0 ] ; then
   if [ ! "$RELEASE" ] ; then
+    echo
+    echo "Release should be specified" >&2
     errflg=1
   fi
 fi
 #
 if [ $errflg -ne 0 ] ; then
+     echo
      echo $USAGE1 >&2
+     echo $USAGE2 >&2
+     echo $USAGE3 >&2
+     echo $USAGE4 >&2
      echo
      echo Parameters :
      echo ----------
      echo "$USAGE_r" >&2
-     echo "$USAGE_a" >&2
-     echo "$USAGE_b" >&2
-     echo "$USAGE_u" >&2
-     echo "$USAGE_v" >&2
-     echo "$USAGE_n" >&2
-     echo "$USAGE_p" >&2
-     echo "$USAGE_s" >&2
      echo "$USAGE_f" >&2
+     echo "$USAGE_h" >&2
+     echo "$USAGE_u" >&2
+     echo "$USAGE_b" >&2
+     echo "$USAGE_v" >&2
      echo "$USAGE_l" >&2
      echo "$USAGE_o" >&2
+     echo "$USAGE_p" >&2
+     echo "$USAGE_a" >&2
+     echo "$USAGE_n" >&2
+     echo "$USAGE_s" >&2
      echo "$USAGE_m" >&2
+     echo "$USAGE_V" >&2
      \rm -rf $GMKWRKDIR
      \exit 1
 fi
 #
 errflg=0
+
+if [ ! "$MAINPACK" ] ; then
+  if [ ! -d $ROOTPACK ] ; then
+    echo "Directory $ROOTPACK does not exist" >&2
+    errflg=1
+  fi
+fi
+
 for var in $RELEASE $BRANCH $LIBFRT $LIBOPT ; do
   if [ $(echo $var | grep "\." | wc -l) -ne 0 ] ; then
     echo "Variable $var should not contain any dot character" >&2
     errflg=1
   fi
 done
-if [ ! -s $HOME/.gmkpack/arch/${GMKFILE}.${LIBOPT} ] && [ ! -s $GMKROOT/arch/${GMKFILE}.${LIBOPT} ] ; then
-  echo "Value ${LIBOPT} of option -o has not been defined" >&2
-  errflg=1
+
+if [ "$MAINPACK" ] ; then
+# Find an arch file with extension LIBOPT which fits LIBFRT :
+  ii=0
+  for file in $(find $HOME/.gmkpack/arch $GMK_SUPPORT/arch -type f -name "*.${LIBOPT}") ; do
+    grep "^LIBFRT = " $file | cut -d " " -f3- > $GMKWRKDIR/libfrt_test
+    chmod 755 $GMKWRKDIR/libfrt_test
+    if [ "$LIBFRT" = "$(echo $($GMKWRKDIR/libfrt_test 2>/dev/null))" ] ; then 
+      ii=$((ii+1))
+      GMKFILE_OK[$ii]=$(basename $file .${LIBOPT})
+    fi
+  done
+  if [ $ii -ge 2 ] ; then
+    echo "Ambiguous configuration files for the parameter LIBFRT=$LIBFRT : ${GMKFILE_OK[*]}"
+    errflg=1
+  elif [ $ii -eq 0 ] ; then
+    if [ ! "$LIBFRT" ] && [ "$GMKFILE" ] ; then
+      echo "No configuration file $GMKFILE could be found." >&2
+      echo "Make sure this file is present in the directory $GMK_SUPPORT/arch" >&2
+    elif [ ! "$LIBFRT" ] ; then
+      echo "Option -l is not specified." >&2
+      N_OPTIONS=$($GMKROOT/util/optionspack | wc -l)
+      if [ $N_OPTIONS -gt 0 ] ; then
+        echo "You can export GMKFILE or select a combination (-l,-o) among the ones below,"
+        echo "or make a new configuration file."
+        echo "You can use the gmkfile maker assistant (% gmkfilemaker) to make a new configuration file."
+        $GMKROOT/util/optionspack
+      elif [ ! "$GMKFILE" ] ; then
+        echo "You should make at least one configuration file to setup compilers, options, etc."
+        echo "You can use the gmkfile maker assistant (% gmkfilemaker) to make them."
+      fi
+    else
+      echo "No valid configuration file could be found for -l $LIBFRT and -o $LIBOPT" >&2
+      N_OPTIONS=$($GMKROOT/util/optionspack | wc -l)
+      if [ $N_OPTIONS -gt 0 ] ; then
+        echo "Possible combinations :"
+        $GMKROOT/util/optionspack
+      else
+        echo "You should make at least one to setup compilers, options, etc."
+        echo "You can use the gmkfile maker assistant (% gmkfilemaker) to make them."
+      fi
+    fi
+    errflg=1
+  elif [ $ii -eq 1 ] && [ "$LIBFRT" != "$LIBFRT_DF" ] ; then
+#   Only one file has been found and different from the default => use it
+    export GMKFILE=${GMKFILE_OK[$ii]}
+    $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
+    if [ $? -eq 0 ] ; then
+      chmod 755 $GMKWRKDIR/gmkpack_env_variables
+      . $GMKWRKDIR/gmkpack_env_variables
+    else
+      echo "Error in envvarpack.sh :"
+      cat $GMKWRKDIR/gmkpack_env_variables
+      \rm -rf $GMKWRKDIR
+      exit 1
+    fi
+  elif [ $ii -eq 1 ] && [ "$LIBFRT" = "" ] ; then
+#   Only one file has been found and equal to the default (empty) which is not valid :
+    echo "Option -l is not specified." >&2
+    N_OPTIONS=$($GMKROOT/util/optionspack | wc -l)
+    if [ $N_OPTIONS -gt 0 ] ; then
+      echo "You can export GMKFILE or select a combination (-l,-o) among the ones below,"
+      echo "or make a new configuration file."
+      echo "You can use the gmkfile maker assistant (% gmkfilemaker) to make a new configuration file."
+      $GMKROOT/util/optionspack
+    elif [ ! "$GMKFILE" ] ; then
+      echo "You should make at least one configuration file to setup compilers, options, etc."
+      echo "You can use the gmkfile maker assistant (% gmkfilemaker) to make them."
+    fi
+    errflg=1
+# else we use the default configuration file
+  fi
 fi
 if [ "$MAINPACK" ] && [ "$RELATIVE_TARGET_PACK" ] ; then
   echo "Options -a and -u are exclusive" >&2
@@ -245,20 +341,23 @@ if [ "$VERSION" != "  " ] ; then
   fi
 fi
 if [ "$NEXT" != "  " ] ; then
-  if [ $(echo $NEXT | egrep "^[0-9][0-9]$" | wc -l) -eq 0 ] && [ "$NEXT" != "0+" ] ; then
-    echo "Local pack version should be either a string of 2 numbers or the character \"+\" to determine the next version" >&2
+  if [ $(echo $NEXT | egrep "^[0-9][0-9]$" | wc -l) -eq 0 ] && [ "$NEXT" != "++" ] ; then
+    echo "Local pack version should be either a string of 2 numerics or the string \"++\" to determine the next version" >&2
     errflg=1
   fi
 fi
-if [ ! -d $FROM ] ; then
-  echo "Directory $FROM does not exist" >&2
-  errflg=1
+if [ "$GMK_IMPORT_PLUGIN" ] && [ "$MAINPACK" ] ; then
+  if [ ! -s $GMK_IMPORT_PLUGIN ] ; then
+    echo "GMK_IMPORT_PLUGIN=\"$GMK_IMPORT_PLUGIN\" does not exist or is empty." >&2
+    errflg=1
+  fi
 fi
 if [ $errflg -ne 0 ] ; then
   \rm -rf $GMKWRKDIR
   exit 1
 fi
 #
+echo
 echo "$THIS_GMKPACK starts."
 #
 # Convert to small letters
@@ -270,15 +369,9 @@ while [ "$(echo $RELEASE_NUMBER | cut -c1 | sed "s/^[0-9]/ /")" != " " ] ; do
   RELEASE_NUMBER=$XX_NUMBER
 done
 RELEASE="${PACK_PREFIX}${RELEASE_NUMBER}"
-unset ALTERNATIVE_ROOTPACK
 if [ "$MAINPACK" ] ; then
   echo "### configuration for main pack ###"
   ROOTPACK=$HOMEPACK
-else
-  if [ "$ROOTPACK" != "$FROM" ] ; then
-    ALTERNATIVE_ROOTPACK=$FROM
-    ROOTPACK=$FROM
-  fi
 fi
 #
 export LIBFRT
@@ -289,7 +382,7 @@ export ROOTPACK
 #
 #     6. Evaluate target pack name
 #        -------------------------
-#
+#	
 if [ "$RELATIVE_TARGET_PACK" ] ; then
   OPTION_U="u"
 else
@@ -306,16 +399,18 @@ else
   fi
   PREFIX=${RELEASE}_${RELATIVE_TARGET_PACK}
   SUFFIX="${LIBFRT}.${LIBOPT}${PACK_EXT}"
-  if [ "$NEXT" = "  " ] || [ "$NEXT" = "0+" ] ; then
+  if [ "$NEXT" = "  " ] || [ "$NEXT" = "++" ] ; then
 #   Find the last existing version
     if [ $(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | wc -l) -eq 0 ] ; then
 #     No existing version, this one is the first :
       VERSUS=01
     else
       VERSUS=$(\ls -1 $ROOTPACK | egrep "^${PREFIX}.[0-9][0-9].${SUFFIX}$" | cut -d"." -f2 | tail -1)
-      if [ "$NEXT" = "0+" ] ; then
+      if [ "$NEXT" = "++" ] ; then
         VERSUS=$(($VERSUS+1))
-        if [ $VERSUS -gt 99 ] ; then
+        if [ $VERSUS -le 9 ] ; then
+          VERSUS="0${VERSUS}"
+        elif [ $VERSUS -gt 99 ] ; then
           echo "Too much versions for this pack !!" >&2
           \rm -rf $GMKWRKDIR
           exit 1
@@ -325,17 +420,10 @@ else
   else
     VERSUS=$NEXT
   fi
-# Force the use of VERSION if specified
-  if [ "$VERSION" != "  " ] ; then
-    VERSUS=$VERSION
-		fi
-  if [ $(echo $VERSUS | wc -c ) -eq 1 ] ; then
-    VERSUS="0$VERSUS"
-  fi
   LOCAL_TARGET_PACK=${PREFIX}.${VERSUS}.${SUFFIX}
 fi
 #
-TARGET_PACK=${HOMEPACK}/${LOCAL_TARGET_PACK}
+export TARGET_PACK=${HOMEPACK}/${LOCAL_TARGET_PACK}
 #
 #-----------------------------------------------------------------------
 #
@@ -365,7 +453,11 @@ if [ ! "$MAINPACK" ] ; then
         \rm -rf $GMKWRKDIR
         exit 1
       else
-        if [ $(\ls -1 $ROOTPACK | grep ^${PREFIX}.*.${LIBFRT}\.${LIBOPT}${PACK_EXT}$ | wc -l) -eq 0 ] ; then
+        if [ ! "${LIBFRT}" ] ; then
+          echo "Error : if GMKFILE is not set, then the option -l must be set." 
+          \rm -rf $GMKWRKDIR
+          exit 1
+        elif [ $(\ls -1 $ROOTPACK | grep ^${PREFIX}.*.${LIBFRT}\.${LIBOPT}${PACK_EXT}$ | wc -l) -eq 0 ] ; then
           echo "Compiler version \"${LIBFRT}\" does not exist for this release, branch and compilation family option." >&2
           echo "Existing compiler version for this release, branch and option are : " >&2
           $GMKROOT/util/admpack | grep "^${PREFIX}\." | grep "\.${LIBOPT}${PACK_EXT}$" | cut -d"." -f3 | sort -u >&2
@@ -398,6 +490,28 @@ if [ ! "$MAINPACK" ] ; then
           fi
           RELATIVE_SOURCE_PACK=${PREFIX}.${LATEST}.${SUFFIX}
           SOURCE_PACK=${ROOTPACK}/${RELATIVE_SOURCE_PACK}
+#         Control that LIBFRT still fits the configuration file inside the source pack :
+          grep "^LIBFRT = " $SOURCE_PACK/.gmkfile/* | cut -d " " -f3- > $GMKWRKDIR/libfrt_test
+          chmod 755 $GMKWRKDIR/libfrt_test
+          if [ "$LIBFRT" != "$(echo $($GMKWRKDIR/libfrt_test 2>/dev/null))" ] ; then 
+            echo "Configuration file of reference pack broken with respect to -l $LIBFRT" >&2 
+            \rm -rf $GMKWRKDIR
+            exit 1
+	  fi
+#         If GMKFILE was not in the environment, take the source pack one:
+          if [ ! "$GMKFILE" ] ; then
+            export GMKFILE=$(\ls -1t $SOURCE_PACK/.gmkfile | tail -1)
+            $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
+            if [ $? -eq 0 ] ; then
+              chmod 755 $GMKWRKDIR/gmkpack_env_variables
+              . $GMKWRKDIR/gmkpack_env_variables
+            else
+              echo "Error in envvarpack.sh :"
+              cat $GMKWRKDIR/gmkpack_env_variables
+              \rm -rf $GMKWRKDIR
+              exit 1
+            fi
+          fi
         fi
       fi 
     fi
@@ -443,11 +557,10 @@ if [ "$MODE" = "normal" ] ; then
     if [ "$ALTERNATIVE_ROOTPACK" ] ; then
       Text="$Text -f $ROOTPACK"
     fi
-    Text="$Text -r $RELEASE -b $BRANCH"
-#   For those who make sub-dir inside $HOMEPACK :
-    if [ ! -d $(dirname ${HOMEPACK}/${LOCAL_TARGET_PACK}) ] ; then
-      mkdir -p $(dirname ${HOMEPACK}/${LOCAL_TARGET_PACK})
+    if [ "$ALTERNATIVE_HOMEPACK" ] ; then
+      Text="$Text -h $HOMEPACK"
     fi
+    Text="$Text -r $RELEASE -b $BRANCH"
     mkdir -p $TARGET_PACK
     GMK_LOG=${TARGET_PACK}/$GMK_LOG
     echo "original invokation :" > $GMK_LOG
@@ -467,22 +580,22 @@ if [ "$MODE" = "normal" ] ; then
 				echo Architecture file directory : | tee -a $GMK_LOG
     mkdir -p $TARGET_PACK/.gmkfile
     echo .gmkfile/ | tee -a $GMK_LOG
-    if [ -f $SOURCE_PACK/.gmkfile/$GMKFILE ] ; then
+    if [ "$(\ls -1t $SOURCE_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
 #     Always false if main pack
       GMKFILEPATH=$SOURCE_PACK/.gmkfile
-      FLAVOUR=${GMKFILE}
+      FLAVOUR=$(\ls -1t $GMKFILEPATH | tail -1)
+#     Overwrite locally GMKFILE in cas it has a (different) default value
+      GMKFILE=$FLAVOUR
     elif [ -f $HOME/.gmkpack/arch/${GMKFILE}.${LIBOPT} ] ; then
       GMKFILEPATH=$HOME/.gmkpack/arch
       FLAVOUR=${GMKFILE}.${LIBOPT}
-    elif [ -f $GMKROOT/arch/${GMKFILE}.${LIBOPT} ] ; then
-      GMKFILEPATH=$GMKROOT/arch
+    elif [ -f $GMK_SUPPORT/arch/${GMKFILE}.${LIBOPT} ] ; then
+      GMKFILEPATH=$GMK_SUPPORT/arch
       FLAVOUR=${GMKFILE}.${LIBOPT}
-    elif [ -f $HOME/.gmkpack/arch/${GMKFILE} ] ; then
-      GMKFILEPATH=$HOME/.gmkpack/arch
-      FLAVOUR=${GMKFILE}
     else
-      GMKFILEPATH=$GMKROOT/arch
-      FLAVOUR=${GMKFILE}
+      echo "Error : no file ${GMKFILE}* could be found either in source pack, \$HOME/.gmkpack/arch or \$GMK_SUPPORT/arch."
+      \rm -rf $GMKWRKDIR
+      exit 1
     fi
     echo copy $FLAVOUR from directory $GMKFILEPATH | tee -a $GMK_LOG
     \cp $GMKFILEPATH/$FLAVOUR $TARGET_PACK/.gmkfile/$GMKFILE
@@ -492,18 +605,18 @@ if [ "$MODE" = "normal" ] ; then
       mkdir -p $TARGET_PACK/$GMKSYS
       echo $GMKSYS | tee -a $GMK_LOG
       if [ ! "$MAINPACK" ] ; then
-	for PRECOMPILER in $PRECOMPILER_LIST ; do
+       	for PRECOMPILER in $PRECOMPILER_LIST ; do
           precompilerlink=$(\ls -l ${SOURCE_PACK}/$GMKSYS/${PRECOMPILER}.x 2> /dev/null | $AWK '{print $NF}')
           ###############
           # Special gco :
           if [ "$GCO" = "gmak" ] ; then
-	    if [ "$PRECOMPILER" = "odb98" ] ; then
-	      gcodir=${SOURCE_PACK}/$GMKSRC/$GMKMAIN/odb
+      	     if [ "$PRECOMPILER" = "odb98" ] ; then
+	             gcodir=${SOURCE_PACK}/$GMKSRC/$GMKMAIN/odb
               precompilerlink=$(\ls -l ${gcodir}/*/odb98.x 2> /dev/null | $AWK '{print $NF}' | tail -1)
-	    elif [ "$PRECOMPILER" = "bl95" ] ; then 
+      	     elif [ "$PRECOMPILER" = "bl95" ] ; then 
               gcodir=${SOURCE_PACK}/$GMKSRC/$GMKMAIN/bla
               precompilerlink=$(\ls -l ${gcodir}/*/bla95.x 2> /dev/null | $AWK '{print $NF}' | tail -1)
-	    fi
+	           fi
           fi
           if [ "$precompilerlink" ] ; then
             if [ -f $precompilerlink ] ; then
@@ -520,8 +633,8 @@ if [ "$MODE" = "normal" ] ; then
     fi
     echo Basic directories : | tee -a $GMK_LOG
     for dir in $GMKSRC $GMKSRC/$GMKLOCAL $GMKLIB ; do
-       mkdir -p $TARGET_PACK/$dir
-       echo $dir | tee -a $GMK_LOG
+      mkdir -p $TARGET_PACK/$dir
+      echo $dir | tee -a $GMK_LOG
     done
     if [ "$HOMEBIN" != "$HOMEPACK" ] ; then
       mkdir -p $HOMEBIN/$LOCAL_TARGET_PACK/$GMKBIN
@@ -580,13 +693,7 @@ if [ "$MODE" = "normal" ] ; then
     cat $TARGET_PACK/$GMK_VIEW | tee -a $GMK_LOG
 
 #
-    if [ "$MAINPACK" ] ; then
-      echo Projects directories : | tee -a $GMK_LOG
-      for prj in $PROJECTS_LIST ; do
-        mkdir -p $TARGET_PACK/$GMKSRC/$GMKLOCAL/$prj
-        echo $GMKSRC/$GMKLOCAL/$prj | tee -a $GMK_LOG
-      done
-    else
+    if [ ! "$MAINPACK" ] ; then
       echo Links : | tee -a $GMK_LOG
       for view in $BAK_VIEW ; do
         if [ "$view" = "$LAST_BRANCH" ] ; then
@@ -684,6 +791,21 @@ if [ "$MODE" = "normal" ] ; then
     fi
 #
     echo "done."
+#   Source code importation, if relevent
+    if [ "$GMK_IMPORT_PLUGIN" ] ; then
+      export MAINPACK
+      export RELEASE_NUMBER
+      export VERSUS
+      export BRANCH
+      export LATEST
+      export RELATIVE_TARGET_PACK
+      $GMK_IMPORT_PLUGIN | tee -a $GMK_LOG
+      if [ $? -ne 0 ] ; then
+        echo "Importation of source code with $GMK_IMPORT_PLUGIN failed !" | tee -a $GMK_LOG
+      fi
+    else
+      echo "No plug-in to import source code" >&2
+    fi
 #   Log file :
     if [ "$NEXT" != "  " ] ; then
       Text="$Text -n $VERSUS"
@@ -742,8 +864,13 @@ else
   echo "Prepare script for compiling and archiving libraries ..."
 fi
 # Update configuration file :
-export TARGET_PACK
 $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
+if [ $? -ne 0 ] ; then
+  echo "Error in envvarpack.sh :"
+  cat $GMKWRKDIR/gmkpack_env_variables
+  \rm -rf $GMKWRKDIR
+  exit 1
+fi
 #
 #-----------------------------------------------------------------------
 #
@@ -820,7 +947,7 @@ else
     if [ $(cat $GMKWRKDIR/binary_list | wc -l) -eq 1 ] ; then
       ICS=$GMKWRKDIR/${GMK_ICS}${PROGRAMS}
     else
-      ICS=$GMKWRKDIR/${GMK_ICS}$(echo $PROGRAMS | cut -d"/" -f1)_etc
+      ICS=$GMKWRKDIR/${GMK_ICS}$(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1)_etc
     fi
 		else
     ICS=$GMKWRKDIR/${GMK_ICS}
@@ -877,7 +1004,7 @@ if [ "$Var" ] ; then
       if [ $(cat $GMKWRKDIR/binary_list | wc -l) -eq 1 ] ; then
         Var="$Var $PROGRAMS"
       else
-        Var="$Var $(echo $PROGRAMS | cut -d"/" -f1)_etc"
+        Var="$Var $(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1 )_etc"
       fi
     fi
   else
@@ -902,7 +1029,7 @@ if [ "$Var" ] ; then
       if [ $(cat $GMKWRKDIR/binary_list | wc -l) -eq 1 ] ; then
         Var="$Var $PROGRAMS"
       else
-        Var="$Var $(echo $PROGRAMS | cut -d"/" -f1)_etc"
+        Var="$Var $(echo $PROGRAMS | tr -cs "[A-Z][a-z][0-9]"_ "[\012*]" | head -1 )_etc"
       fi
     fi
   else
@@ -920,20 +1047,46 @@ if [ "$Var" ] ; then
   fi
 fi
 #
-if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+if [ "$(\ls -1t $TARGET_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
   GMKFILEPATH=$TARGET_PACK/.gmkfile
-elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  FLAVOUR=$(\ls -1t $GMKFILEPATH | tail -1)
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE.$GMK_OPT ] ; then
   GMKFILEPATH=$HOME/.gmkpack/arch
+  FLAVOUR=$GMKFILE.$GMK_OPT
+elif [ -f $GMK_SUPPORT/arch/$GMKFILE.$GMK_OPT ] ; then
+  GMKFILEPATH=$GMK_SUPPORT/arch
+  FLAVOUR=$GMKFILE.$GMK_OPT
 else
-  GMKFILEPATH=$GMKROOT/arch
+  echo "Error : no file ${GMKFILE}* could be found either in source pack, \$HOME/.gmkpack/arch or \$GMK_SUPPORT/arch."
+  \rm -rf $GMKWRKDIR
+  exit 1
 fi
-grep GMK_NQS_OTHER $GMKFILEPATH/$GMKFILE | cut -d"=" -f2- | sed "s/^ //" | grep -v ^$ | tee -a $ICS_SYS >> $ICS
+$GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
+if [ $? -eq 0 ] ; then
+  chmod 755 $GMKWRKDIR/gmkpack_env_variables
+  . $GMKWRKDIR/gmkpack_env_variables
+else
+  echo "Error in envvarpack.sh :"
+  cat $GMKWRKDIR/gmkpack_env_variables
+  \rm -rf $GMKWRKDIR
+  exit 1
+fi
+grep GMK_NQS_OTHER $GMKFILEPATH/$FLAVOUR | cut -d"=" -f2- | sed "s/^ //" | grep -v ^$ | tee -a $ICS_SYS >> $ICS
 #
 /bin/cat <<SUBMISSION_CARDS | tee -a $ICS_SYS >> $ICS
+#
 export GMK_THREADS=1
 export GMKTMP=$GMKTMP
 export GMKROOT=$GMKROOT
 export GMKFILE=$GMKFILE.$LIBOPT
+#
+type gmkpack >/dev/null 2>&1
+if [ \$? -ne 0 ] ; then
+  echo "error : gmkpack could not be found."
+  exit 1
+else
+  export GMKROOT=\$(dirname \$(dirname \$(which gmkpack | awk '{print \$NF}')))
+fi
 . \$GMKROOT/aux/wrkpack.sh
 #
 # ------ Main settings --------------------------------------
@@ -1284,11 +1437,7 @@ echo "end_of_reduced_starting_list" >> $ICS
 echo "#" >> $ICS
 echo "# Do you want to output the compilation listings ? (yes/no)" | tee -a $ICS_SYS >> $ICS
 echo "# ----------------------------------------------" | tee -a $ICS_SYS >> $ICS
-if [ "$MAINPACK" ] || [ "$ROOTPACK" = "$HOMEPACK" ] ; then
-  ICS_LIST_DEFAULT=no
-else
-  ICS_LIST_DEFAULT=yes
-fi
+ICS_LIST_DEFAULT=yes
 echo "export ICS_LIST=$ICS_LIST_DEFAULT" | tee -a $ICS_SYS >> $ICS
 echo "#" >> $ICS
 echo "# Norms checker severity :"                 >> $ICS
@@ -1302,9 +1451,15 @@ echo "# Do you want to output the load map(s) ? (yes/no)" | tee -a $ICS_SYS >> $
 echo "# -------------------------------------" | tee -a $ICS_SYS >> $ICS
 echo "export ICS_MAP=no" | tee -a $ICS_SYS >> $ICS
 echo "#" | tee -a $ICS_SYS >> $ICS
-echo "# Do you want to update users libraries ? (yes/no)" >> $ICS
-echo "# -------------------------------------" >> $ICS
-echo "export ICS_UPDLIBS=yes" >> $ICS
+echo "# Five libraries update are possible : " >> $ICS
+echo "# full  = full update (default value)" >> $ICS
+echo "# user  = update user libraries only, not the dummy ones" >> $ICS
+echo "# dummy = update dummy (user-mirror) libraries only, not the user ones" >> $ICS
+echo "# unsx  = update unsatisfied external libraries only, not the user/dummy ones" >> $ICS
+echo "# off   = no update at all" >> $ICS
+echo "# Choose the libraries update mode (full/user/dummy/unsx/off) : " >> $ICS
+echo "# --------------------------------" >> $ICS
+echo "export ICS_UPDLIBS=full" >> $ICS
 echo "#" >> $ICS
 cat $ICS_TMP >> $ICS
 \rm -f $ICS_TMP
@@ -1331,9 +1486,16 @@ export GMKVIEW="$(echo $(cat $GMKWRKDIR/gmkview | sed '1!G;h;$!d'))"
 # ------ Environment variables -----------------------------------------------------
 #
 \$GMKROOT/aux/envvarpack.sh > \$GMKWRKDIR/environment_variables
-chmod 755 \$GMKWRKDIR/environment_variables
-. \$GMKWRKDIR/environment_variables
-\rm \$GMKWRKDIR/environment_variables 
+if [ \$? -eq 0 ] ; then
+  chmod 755 \$GMKWRKDIR/environment_variables
+  . \$GMKWRKDIR/environment_variables
+  \rm \$GMKWRKDIR/environment_variables 
+else
+  echo "Error in envvarpack.sh :"
+  cat \$GMKWRKDIR/gmkpack_env_variables
+  \rm -rf \$GMKWRKDIR
+  exit 1
+fi
 #
 #
 # IF YOU WISH TO CHANGE ANY VARIABLE FROM THE CONFIGURATION FILE
@@ -1376,7 +1538,6 @@ echo "This is \$(basename \$(grep ^THIS_GMKPACK \$GMKROOT/util/gmkpack | awk -F"
 #
 echo
 \$GMKROOT/aux/catenvpack.sh
-export ICS_NPROC=\$(\$GMKROOT/util/Psize)
 #
 # Compilation :
 # -----------

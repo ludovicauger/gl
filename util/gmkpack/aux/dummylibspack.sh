@@ -47,18 +47,19 @@ for project in $(echo $ICS_PRJS) ; do
               if [ $($NMOPTS -p $MKLIB/$dummylib | grep -c $symbol) -gt 0 ] ; then
                 DUMMYLIB=1
                 break
-	      fi
-	    done
+              fi
+            done
             if [ "$DUMMYLIB" ] ; then
               unset DUMMYLIB
-	    else
+            else
 #             symbols are prefixed with "." by xlf, "_" by g95/gfortran
               usersymbol=$(echo $symbol | sed "s/^\.//" | sed "s/^_//")
               file=$(basename $usersymbol _)
-	      echo "void ${usersymbol}() { printf(\"${file} : dummy subroutine by gmkpack\\\n\"); return; }" > $file.c
+              echo "#include <stdio.h>" > $file.c
+              echo "void ${usersymbol}() { printf(\"${file} : dummy subroutine by gmkpack\\\n\"); return; }" >> $file.c
             fi
           done
-	done
+        done
       fi
     done
     find . -name "*.c" -exec touch archive_signal \; 2>/dev/null

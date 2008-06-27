@@ -1,9 +1,31 @@
+if [ ! -d $HOME/.gmkpack ] ; then
+  mkdir $HOME/.gmkpack
+fi
+
 if [ -s $HOME/.gmkpack/env_homepack ] ; then
-  export HOMEPACK=$(cat $HOME/.gmkpack/env_homepack)
+# Recover HOMEPACK
+  HOMEPACK=$(cat $HOME/.gmkpack/env_homepack)
+  if [ "$HOMEPACK" = "$HOME/pack" ] ; then
+#   Default value :
+    unset HOMEPACK
+  else
+    export HOMEPACK
+  fi
+# Remove mark file
   \rm $HOME/.gmkpack/env_homepack
 fi
 if [ -s $HOME/.gmkpack/env_homebin ] ; then
-  export HOMEBIN=$(cat $HOME/.gmkpack/env_homebin)
+# Recover HOMEBIN
+  HOMEBIN=$(cat $HOME/.gmkpack/env_homebin)
+  if [ "$HOMEBIN" = "$HOME/pack" ] ; then
+#   Default value :
+    unset HOMEBIN
+  else
+    export HOMEBIN
+  fi
+# Remove mark file
   \rm $HOME/.gmkpack/env_homebin
 fi
+
+# Report status
 envpack

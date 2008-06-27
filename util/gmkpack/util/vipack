@@ -13,7 +13,7 @@
 ########################################################################
 #
 if [ ! "$EDITOR" ] ; then
-  EDITOR=$(which vi)
+  EDITOR=$(which vi | awk '{print $NF}')
 fi
 for file in $(find . -name "$1" -print -follow 2> /dev/null) ; do
   $EDITOR $file

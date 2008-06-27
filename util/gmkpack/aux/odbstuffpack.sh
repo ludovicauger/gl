@@ -291,7 +291,7 @@ if [ -s ddlfiles.list ] ; then
       fi
       odb_command="$(echo $(basename $ODB98NAME)) $ODBFLAGS -o \$PWD $element"
       echo $odb_command
-      $ODB98NAME $ODBFLAGS -o $PWD $MyTmp/$file 2>/dev/null 
+      $ODB98NAME $ODBFLAGS -o $PWD $MyTmp/$file 2>/dev/null
 #     fetch back what has been created and update pack content :
       echo Add or update source files :
       for newfile in $(\ls *.ddl_ *.h *.c 2>/dev/null) ; do
@@ -332,7 +332,7 @@ if [ -s sql_requests ] ; then
       \ln -s $ddl_file label/${label}.ddl_
       stubb_file=${label}_Sstatic.c
     fi
-    if [ $(\ls -1 $MKTOP/*/$db/$stubb_file | wc -l) -ne 0 ] ; then
+    if [ $(\ls -1 $MKTOP/*/$db/$stubb_file 2>/dev/null | wc -l) -ne 0 ] ; then
       last_stubb_file=$(\ls -1t $MKTOP/*/$db/$stubb_file | head -1)
       find $MKTOP/$GMKLOCAL/$db -name "*.sql" -newer $last_stubb_file -print 2>/dev/null 1> sql_newer_list
       if [ -s sql_newer_list ] ; then

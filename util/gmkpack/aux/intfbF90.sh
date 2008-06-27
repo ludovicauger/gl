@@ -55,7 +55,7 @@ if [ $? -eq 0 ] ; then
   if [ -s intfb_fatal ] ; then
     cat $1 > $2
     echo >> $2
-    echo "Interface blocks checker diagnostic messages: file $1" >> $2
+    echo "Interface blocks checker diagnostic messages 1 : file $1" >> $2
     cat intfb_report intfb_fatal 1>> $2 2>/dev/null
   else
 #   Check norms, then compile if ok.
@@ -66,7 +66,7 @@ if [ $? -eq 0 ] ; then
     if [ $? -ne 0 ] ; then
       cat $1 > $2
       echo >> $2
-      echo "Interface blocks checker diagnostic messages: file $1" >> $2
+      echo "Interface blocks checker diagnostic messages 2 : file $1" >> $2
       cat intfb_report 1>> $2 2>/dev/null
       echo >> $2
       cat $4 1>> $2 2>/dev/null
@@ -78,7 +78,7 @@ if [ $? -eq 0 ] ; then
           cat err >> $2
           echo >> $2
         fi
-        echo "Interface blocks checker diagnostic messages: file $1" >> $2
+        echo "Interface blocks checker diagnostic messages 3 : file $1" >> $2
         cat intfb_report 1>> $2 2>/dev/null
         echo >> $2
         cat $4 1>> $2 2>/dev/null
@@ -97,7 +97,7 @@ else
 # Report errors
   cat $1 > $2
   echo >> $2
-  echo "Interface blocks checker diagnostic messages: file $1" >> $2
+  echo "Interface blocks checker diagnostic messages 4 : file $1" >> $2
   cat intfb_report 1>> $2 2>/dev/null
 fi
 \rm -f intfb_report intfb_fatal intfb_list err

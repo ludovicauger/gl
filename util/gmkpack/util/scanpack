@@ -5,11 +5,10 @@
 #    -------------
 #
 #    Purpose : In the framework of a pack : to recursively list all files 
-#    -------   with extensions .F90 .F .f90 .f .h .sql .c .ddl .inc
+#    -------   with extensions .F90 .F .f90 .f .h .sql .c .ddl .inc .mnh .b
 #
 #    Usage :  scanpack
 #    -----
-#            GMKROOT   : gmkpack root directory
 #
 ########################################################################
 #

@@ -113,7 +113,6 @@ mkdir -p $SYSDIR 2>/dev/null
 # 1. Yet Another C Compiler :
 # -------------------------
 #
-set -x
 echo
 \rm -f object.list
 for file in $(\ls *.y 2>/dev/null) ; do
@@ -127,23 +126,74 @@ for file in $(\ls *.y 2>/dev/null) ; do
   fi
   echo $object >> object.list
 done
-set +x
 #
 # 2. LEXical language :
 # -------------------
 #
-for file in $(\ls *.l 2>/dev/null) ; do
-  object=$SYSDIR/lex.yy.c
-  if [ ! -f $object ] || [ "$(find $srcdir -name "$file" -newer "$object" -print 2>/dev/null)" ] ; then
-    lex_command="$LEX -v $file"
-    echo $lex_command
-    $lex_command
-    \cp -p $(basename $object) $(dirname $object) 2> /dev/null
-  else
-    echo up-to-date : $object
-  fi
-  echo $object >> object.list
-done
+if [ "$1" = "odb98" ] ; then
+# if flex is used, consider using flexfix :
+  LEX_EXE=$(echo "$LEX" | cut -d " " -f1 | sed "s/ //g")
+  LEX_ACTUAL_EXE=$(basename $($LEX_EXE --version | cut -d " " -f1))
+  for file in $(\ls *.l 2>/dev/null) ; do
+    object=$SYSDIR/lex.yy.c
+    if [ ! -f $object ] || [ "$(find $srcdir -name "$file" -newer "$object" -print 2>/dev/null)" ] ; then
+		    if [ "$LEX_ACTUAL_EXE" = "flex" ] ; then
+        export FLEX_EXE=$LEX_EXE
+        lex_command="$GMKROOT/aux/flexfix.sh -l -v $file"
+      else
+        lex_command="$LEX -v $file"
+      fi
+      echo $lex_command
+      $lex_command
+      \cp -p $(basename $object) $(dirname $object) 2> /dev/null
+      if [ "$LEX_ACTUAL_EXE" = "flex" ] ; then
+#       test on the fly if the compilation will be successfull :
+        INCLUDE=${MODINC}.
+        newfile=$object
+        newobject=$SYSDIR/$(basename $newfile .c).o
+        c_command="$CCNATIVE -c $CPPMACROS $INCLUDE $newfile"
+        echo "test compilation of $(basename $newfile) :"
+		      echo $c_command
+        $c_command
+		      if [ -f $(basename $newobject) ] ; then
+          echo "compilation is successful with flexfix"
+          \rm $(basename $newobject)
+        else
+          echo "compilation fails with flexfix, return to $LEX_EXE :"
+          lex_command="$LEX -v $file"
+          echo $lex_command
+          $lex_command
+          \cp -p $(basename $object) $(dirname $object) 2> /dev/null
+          echo "test compilation of $newfile :"
+		        echo $c_command
+          $c_command
+		        if [ -f $(basename $newobject) ] ; then
+            echo "compilation is successful with $LEX_EXE"
+            \rm $newobject
+          else
+            echo "compilation fails with $LEX_EXE, too. Another lexical analyser should be used."
+          fi
+        fi
+      fi
+    else
+      echo up-to-date : $object
+    fi
+    echo $object >> object.list
+  done
+else
+  for file in $(\ls *.l 2>/dev/null) ; do
+    object=$SYSDIR/lex.yy.c
+    if [ ! -f $object ] || [ "$(find $srcdir -name "$file" -newer "$object" -print 2>/dev/null)" ] ; then
+      lex_command="$LEX -v $file"
+      echo $lex_command
+      $lex_command
+      \cp -p $(basename $object) $(dirname $object) 2> /dev/null
+    else
+      echo up-to-date : $object
+    fi
+    echo $object >> object.list
+  done
+fi
 
 # 3. C compilation :
 # ----------------
@@ -167,8 +217,7 @@ else
        [ "$(find $srcdir $SYSDIR -name "$file" -newer "$object" -print 2>/dev/null)" ] || \
        [ "$(find $srcdir_aux $SYSDIR -name "$file" -newer "$object" -print 2>/dev/null)" ] \
      ; then
-      unset listing
-      c_command="$CCNATIVE -c $CPPMACROS $INCLUDE $listing $file"
+      c_command="$CCNATIVE -c $CPPMACROS $INCLUDE $file"
       echo $c_command
       $c_command
       \cp -p $(basename $object) $list $(dirname $object) 2> /dev/null
@@ -214,7 +263,7 @@ for program in $1.x ; do
   PROGRAM=$TARGET_PACK/$GMKSYS/$program
   if [ ! -f $PROGRAM ] || [ "$(find . -name "$arlib" -newer "$PROGRAM" -print 2>/dev/null)" ] ; then
     \rm -f $PROGRAM
-    ld_command="$CCNATIVE"
+    ld_command="$CCNATIVE $LNK_MPCCNATIVE"
     entry="$1.o"
     ld_command="$ld_command -o $PROGRAM $entry -L. -l$1 $LD_LIBC $LD_LIBM $LD_LIBVFL"
     echo $ld_command

@@ -1,1 +1,1 @@
-uti/prescat/qretrieve/qscat25to50km.o
+uti/prescat/*/qscat25to50km.o sct/*/qscat25to50km.o

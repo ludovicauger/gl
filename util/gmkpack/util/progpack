@@ -13,6 +13,14 @@
 #
 ########################################################################
 #
+type gmkpack >/dev/null 2>&1
+if [ $? -ne 0 ] ; then
+  echo "error : gmkpack could not be found."
+  exit 1
+else
+  GMKROOT=$(dirname $(dirname $(which gmkpack | awk '{print $NF}')))
+fi
+
 for dir in $GMKROOT/link $HOME/.gmkpack/link ; do
   \ls $dir 2> /dev/null
 done

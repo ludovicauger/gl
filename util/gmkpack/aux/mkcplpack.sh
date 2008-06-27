@@ -24,6 +24,8 @@
 #
 ########################################################################
 
+GMK_SUPPORT=/home/khatib/bin/gmkpack_support
+
 $GMKROOT/aux/licensepack.sh
 if [ $? -ne 0 ] ; then
   exit 1
@@ -125,12 +127,20 @@ fi
 
 # For gmak:
 export MKTMP=$MyTmp
-if [ -f $TARGET_PACK/.gmkfile/$GMKFILE ] ; then
+if [ "$(\ls -1t $TARGET_PACK/.gmkfile 2>/dev/null | tail -1)" ] ; then
   export GMKFILEPATH=$TARGET_PACK/.gmkfile
-elif [ -f $HOME/.gmkpack/arch/$GMKFILE ] ; then
+  export FLAVOUR=$(\ls -1t $GMKFILEPATH | tail -1)
+elif [ -f $HOME/.gmkpack/arch/$GMKFILE.$GMK_OPT ] ; then
   export GMKFILEPATH=$HOME/.gmkpack/arch
+  export FLAVOUR=$GMKFILE.$GMK_OPT
+elif [ -f $GMK_SUPPORT/arch/$GMKFILE.$GMK_OPT ] ; then
+  export GMKFILEPATH=$GMK_SUPPORT/arch
+  export FLAVOUR=$GMKFILE.$GMK_OPT
 else
-  export GMKFILEPATH=$GMKROOT/arch
+  echo "Error : no file ${GMKFILE}* could be found either in source pack, \$HOME/.gmkpack/arch or \$GMK_SUPPORT/arch."
+  cd $GMKWRKDIR
+  \rm -rf mkcplpack
+  exit 1
 fi
 
 echo "pack content ..."
@@ -159,6 +169,15 @@ fi
 echo
 # ODB stuff :
 $GMKROOT/aux/odbstuffpack.sh $MyTmp/packlist
+if [ $? -ne 0 ] ; then
+  echo "Abort job."
+  cd $GMKWRKDIR
+  \rm -rf mkcplpack
+  exit 1
+fi
+echo
+# sur stuff :
+$GMKROOT/aux/surstuffpack.sh $MyTmp/packlist
 if [ $? -ne 0 ] ; then
   echo "Abort job."
   cd $GMKWRKDIR

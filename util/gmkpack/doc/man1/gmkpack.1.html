@@ -1,0 +1,581 @@
+Content-type: text/html
+
+<HTML><HEAD><TITLE>Manpage of gmkpack</TITLE>
+</HEAD><BODY>
+<H1>gmkpack</H1>
+Section: User Commands  (1)<BR><A HREF="#index">Index</A>
+<A HREF="../index.html">Return to Main Contents</A><HR>
+
+
+<A NAME="lbAB">&nbsp;</A>
+<H2>NAME</H2>
+
+gmkpack - Maker of packs and scripts for compilation
+<P>
+
+<A NAME="lbAC">&nbsp;</A>
+<H2>SYNOPSIS</H2>
+
+<B>gmkpack</B>
+
+<B>-r </B><I>release</I>
+
+[
+<B>-a</B>
+
+] [
+<B>-b </B><I>branch</I>
+
+]
+<B>-u </B><I>target-pack</I>
+
+]
+<BR>
+
+[
+<B>-v </B><I>reference-pack-version</I>
+
+] [
+<B>-n </B><I>local-pack-version</I>
+
+]
+<BR>
+
+[
+<B>-l </B><I>compiler-label</I>
+
+] [
+<B>-o </B><I>compiling-flag</I>
+
+] [
+<B>-V</B>
+
+] [
+<B>-m</B>
+
+]
+<BR>
+
+[
+<B>-f </B><I>rootpack</I>
+
+] [ 
+<B>-h </B><I>homepack</I>
+
+] [
+<B>-s</B>
+
+]
+<BR>
+
+[
+<B>-p </B><I>program1[,program2]...[,programN] | ?</I>
+
+]
+<P>
+
+<A NAME="lbAD">&nbsp;</A>
+<H2>DESCRIPTION</H2>
+
+<B>gmkpack</B>
+
+is a procedure to create an environment and to compile binaries like Arpege,
+Aladin, ODB, etc.
+<BR>
+
+While it is similar to a 
+<B>make,</B>
+
+it has been written in order to support specific features of the arpege/aladin
+system (like the so-called &quot;duplicated routines&quot;) that a 
+<B>make</B>
+
+could not handle.
+<BR>
+
+<B>gmkpack</B>
+
+aims to be a user-friendly arpege/aladin-oriented procedure, providing the user
+with all the links to object libraries and source codes needed to build an
+executable in a consistent way.
+<P>
+
+Prior to using
+<B>gmkpack</B>
+
+one should be aware of a few definitions:
+<DL COMPACT>
+<DT>Pack<DD>
+<BR>
+
+To compile one should copy the compilable source files and possibly other
+various files in a directory.
+<BR>
+
+This directory is named a &quot;pack&quot;. 
+<BR>
+
+A pack is a directory containing specific subdirectories and files that will
+all be created by running 
+<B>gmkpack</B>. 
+
+Below this directory, source code can be compiled, object libraries resulting
+from the compilation are built and executables can be made from this libraries
+and others.
+<BR>
+
+The use of arpege/aladin is made complicated by the need of various &quot;include&quot;
+files, modules, libraries and sometimes a pre-compiler (for odb) to achieve an
+executable.
+<B>gmkpack</B>
+
+takes care and provides all this environment in a consistent way.
+This consistency is ensured by the definition of the reference release,
+the reference branch name and its version, the compilation mode and the
+compiler version (these parameters will be described below).
+More generally, we can try to define a pack as follows: 
+<BR>
+
+A pack is a consistent ensemble of source files, libraries and executables
+related to arpege/aladin.
+<BR>
+
+<B>gmkpack</B>
+
+is used for two operations:
+<BR>
+
++ First  : to create a &quot;pack&quot;.
+<BR>
+
++ Second : to generate a script to compile, build object libraries and/or make
+binaries, using the corresponding pack.
+<BR>
+
+Note that both operations can be performed at once.
+<DT>gmkpack administrator<DD>
+A gmkpack administrator is a user who has installed
+<B>gmkpack</B>
+
+in his home directory for a private use or a shared use with other users.
+<BR>
+
+Anyone can be his own gmkpack manager, but usually the gmkpack manager is a
+an administrator user.
+<DT>Pack administrator<DD>
+A pack administrator is a user who has created packs to be used by other
+users as bases for developments.
+<BR>
+
+Anyone can be his own pack administrator, but usually the pack administrator
+is the user in charge with the code management.
+<DT>Main pack<DD>
+A pack which does not lay upon any existing pack. Such packs could be made by
+pack administrators only.
+<DT>Reference pack<DD>
+A pack upon which one can make another pack. Main packs are obviously reference packs.
+<DT>Target pack<DD>
+A pack laying upon an existing reference pack.
+</DL>
+<P>
+
+<A NAME="lbAE">&nbsp;</A>
+<H2>OPTIONS</H2>
+
+<DL COMPACT>
+<DT><B> -r </B><I>release</I><DD>
+Reference release. This option is mandatory.
+<BR>
+
+For user packs, the already existing releases made by the pack administrator can
+be obtained by the command
+<B>rlspack</B>.
+
+<BR>
+
+For main packs, it should be a string of digits.
+<DT><B> -a </B><DD>
+To build a main pack and/or a script for a main pack. The mechanism of
+<B>gmkpack</B>
+
+is slightly different for main packs since it has no pack to refer to.
+<BR>
+
+Note that the options <B>-a</B> and (<B>-u</B>,<B>-v</B>) are exclusive.
+<DT><B> -b </B><I>branch</I><DD>
+The branch name of the reference pack. It can be a string of any characters
+except dot (&quot;.&quot;) and slash (&quot;/&quot;). Default is &quot;main&quot; (for main pack).
+<DT><B> -u </B><I>target-pack</I><DD>
+For a user pack, it is the name of the target pack. Since such a target pack can
+be a subdirectory of a directory of packs, the target pack name may contain a
+slash (&quot;/&quot;).
+<BR>
+
+If not supplied the default name will be the same as the reference pack.
+<BR>
+
+For a reference pack (when the user is administrator), it is the branch name of
+the target pack. In this case this option is mandatory.
+<BR>
+
+Note that options <B>-u</B> and <B>-a</B> are exclusive.
+<DT><B> -v </B><I>reference-pack-version</I><DD>
+Version number of the reference pack. It should be a string of exactly two
+digits. If omitted, it will be self-computed as the highest existing version
+number for the selected branch and release.
+<BR>
+
+Note that options <B>-v</B> and <B>-a</B> are exclusive.
+<DT><B> -n </B><I>local-pack-version</I><DD>
+Version number of the target pack. This option works only for reference packs
+(when the user is administrator). It should be either a string of exactly two
+digits, or the string '++' ; in this case it will be self-computed as the
+highest existing version number for the selected branch and release, incremented
+with 1. If omitted, it will be self-computed as the highest existing version
+number for the selected branch and release.
+<DT><B> -l </B><I>compiler-label</I><DD>
+Reference compiler version. More exactly, it is the internal stamp of the configuration file used.
+The possible values are given by the command
+<B>optionspack</B>. There is no default value unless the environment variable GMKFILE is set.
+
+<DT><B> -o </B><I>compiling-flag</I><DD>
+Compiler options family. More exactly, it is the extension of the configuration
+file used. The possible values are given by the command
+<B>optionspack</B>. The default value is 'x'.
+
+<DT><B> -V </B><DD>
+Displays the version of
+<B>gmkpack</B>. This option is exclusive.
+
+<DT><B> -m </B><DD>
+Quiet mode. Enables to make a compilation script without making a pack. This
+option as been used for debugging only.
+<DT><B> -f </B><I>rootpack</I><DD>
+Rootpack directory (absolute path). The default value is ROOTPACK, or   
+<I>$HOME/rootpack</I>
+
+if ROOTPACK is not set.
+<DT><B> -h </B><I>homepack</I><DD>
+Homepack directory (absolute path). The default value is HOMEPACK, or
+<I>$HOME/pack</I>
+
+if HOMEPACK is not set.
+<DT><B> -s </B><DD>
+To make a separate script for building the precompilers provided as source code.
+<BR>
+
+This option is rather used for debugging purpose, since the current compilation
+script is able to handle as well the compilation of the precompilers prior to the
+actual source code compilation.
+<BR>
+
+As the precompilers are built only inside main packs, this option can be used
+only with the option <B> -a </B>.
+<DT><B> -p </B><I>program1[,program2]...[,programN] | ?</I><DD>
+The list of program to be built, or the character &quot;?&quot; to build as many executables as possible.
+<BR>
+
+The list of possible arguments (ie program names managed by
+<B>gmkpack</B>)
+
+can be obtain with the command
+<I>progpack</I>.
+
+</DL>
+<P>
+
+<A NAME="lbAF">&nbsp;</A>
+<H2>ENVIRONNEMENT</H2>
+
+<DL COMPACT>
+<DT>ROOTPACK<DD>
+The directory of packs made by the packs administrator (absolute path).
+Its value should be given by the pack administrator. The default value is
+<I>$HOME/rootpack</I>
+
+<DT>HOMEPACK<DD>
+The directory of packs made by the user (absolute path). The default value is
+<I>$HOME/pack</I>
+
+<DT>ROOTBIN<DD>
+The root directory for executables of all reference packs. It enables to store
+executables in another disk space (possibly larger or semi-permanent).
+<BR>
+
+More exactly the directory
+<I>$ROOTPACK/&lt;packname&gt;/bin</I>
+
+where the executables are stored is a symbolic link to the directory
+<I>$ROOTBIN/&lt;packname&gt;/bin</I>
+
+<DT>HOMEBIN<DD>
+The root directory for executables of all user packs. It enables to store
+executables in another disk space (possibly larger or semi-permanent).
+<BR>
+
+More exactly the directory
+<I>$HOMEPACK/&lt;packname&gt;/bin</I>
+
+where the executables are stored is a symbolic link to the directory
+<I>$HOMEBIN/&lt;packname&gt;/bin</I>
+
+<DT>GMKTMP<DD>
+<BR>
+
+A temporary directory. For optimal performance, it is recommended to use a
+local disk space.
+<DT>GMKFILE<DD>
+The basename of the configuration file used to run
+<B>gmkpack</B>. It contains all the variables needed to configure the usage of
+
+this command.
+<BR>
+
+For developers, its value should be provided by the
+<B>gmkpack</B>
+
+administrator. If not defined, the use of the option
+<B>-l</B>
+
+of
+<B>gmkpack</B>
+
+is mandatory. Use the command
+<I>optionspack</I>
+
+to get the list of existing configurations.
+<DT>GMK_OPT<DD>
+The extension name of the configuration file used to run
+<B>gmkpack</B>. The default value is 'x'. Use the command
+
+<I>optionspack</I>
+
+to get the list of existing options.
+<DT>GMK_ALIASES<DD>
+If set to any string, whenever a user creates a new pack,
+<B>gmkpack</B>
+
+will add the name of this new pack as an alias in the shell
+<I>rc</I>
+
+file
+to change directory to this new pack directory at once. Symetrically,
+<B>rmpack</B>
+
+will remove this alias.
+<DT>GMK_ENABLE_OBJ_RENAME<DD>
+If set to any string, at linking time
+<B>gmkpack</B>
+
+will rename object files containing a unique symbol so that they will reflect
+the name of the symbol inside. In certain cases it could be worth setting this
+variable, but it will slow down the linking step. If this variable can solve a
+linking problem, you should better try and change the source code !
+<DT>GMK_IMPORT_PLUGIN<DD>
+The external script (plug-in) run by
+<B>gmkpack</B>
+
+to import source code while creating a main pack.
+<BR>
+
+Such a script can be written by packs administrators. It works only with
+reference packs.
+<DT>GMK_SUPPORT<DD>
+The directory of support files to run
+<B>gmkpack</B> (wrappers, configuration files, external scripts).
+
+<DT>GMKROOT<DD>
+The directory where
+<B>gmkpack</B>
+
+is installed.
+</DL>
+<P>
+
+<A NAME="lbAG">&nbsp;</A>
+<H2>EXAMPLES</H2>
+
+The following command builds an empty reference pack from scratch, where the
+release number is 12 and with a script to compile, build archive object
+libraries, but without making executables :
+<DL COMPACT>
+<DT></DL>
+<P>
+
+<DD>
+(. berootpack)
+<BR>
+
+gmkpack -a -r 12
+<P>
+
+The following command builds an empty reference pack named 'bugfix' on top of
+the main pack defined above, together with a script to compile and make the
+executables ARPEGE, ALADIN and AROME (note that this operation cannot be
+perfomed before the total achievement of the reference pack above) :
+<DL COMPACT>
+<DT></DL>
+<P>
+
+<DD>
+(. berootpack)
+<BR>
+
+gmkpack -r 12 -u bugfix -p arpege,aladin,arome
+<P>
+
+The following command builds a user pack named 'mymods' on top of the pack 'bugfix'
+defined above, together with a script to compile and make all possible executables :
+<DL COMPACT>
+<DT></DL>
+<P>
+
+<DD>
+(. behomepack)
+<BR>
+
+gmkpack -r 12 -u mymods -b bugfix -p ?
+<P>
+
+<A NAME="lbAH">&nbsp;</A>
+<H2>FILES</H2>
+
+<DL COMPACT>
+<DT>$GMK_SUPPORT/arch/<DD>
+Directory containing the configuration files which can be used by
+<B>gmkpack</B>
+
+(compilers, compilers options mainly).
+<DT>$HOME/.gmkpack/arch/<DD>
+The user-private directory where to add more configuration files for
+<B>gmkpack</B>
+
+<DT>$GMK_SUPPORT/wrapper/<DD>
+Directory containing wrappers to compilers or such commands, to be developped or
+customized be the administrator.
+<DT>$GMK_SUPPORT/bin/<DD>
+Directory containing miscellaneous scripts, like plugins, to be developped or
+customized be the administrator.
+<DT>$GMKROOT/link/*<DD>
+The directory of configuration files specific for each possible executable.
+<DT>$GMKROOT/link/*/entry<DD>
+File containing the name of the entry point. It can be a single object filename,
+or a list of object filename (which will be loaded ahead). Wild characters are 
+allowed. Non-existent object filenames are allowed.
+<DT>$GMKROOT/link/*/projlist<DD>
+File containing the list of projects (and thus user libraries) needed to link
+the executable. The projects are sorted from top to bottom like the subsequent
+user libraries should be linked (from first to last), before the system
+libraries. Non-existent projects are allowed.
+<DT>$GMKROOT/link/*/dummylist<DD>
+File containing the list of dummy projects (and thus dummy user libraries) needed to link
+the executable. The dummy projects are sorted from top to bottom like the subsequent
+user libraries should be linked (from first to last), before the system
+libraries. Non-existent projects are allowed.
+<DT>$GMKROOT/link/*/ldflags<DD>
+File containing on the first line the name of the loader (as a configuration
+variable name), and on the second line the loading flags sequence (as a
+configuration variable name).
+<DT>$GMKROOT/link/*/system_libs<DD>
+File containing the list of system libraries (as configuration variables names)
+needed to link the executable. The libraries are sorted from top to bottom like
+they should be linked (from first to last), after the user libraries.
+<DT>$GMKROOT/link/*/excluded_libs/*<DD>
+For each project if present: the list of the stamps corresponding to the
+sub-libraries to be excluded while linking.
+<DT>$GMKROOT/link/*/blacklist<DD>
+File containing the name of the blacklist file used at linking time. If no
+blacklist file is needed, it can be an empty file.
+<DT>$HOME/.gmkpack/link/*<DD>
+The user-private directory where to add configuration files for new executables.
+<DT>$GMKROOT/intfb/*<DD>
+For each project if present: the release since when the auto-generated interface blocks have been used.
+<DT>$GMKROOT/conf/projects<DD>
+The ordered list of source code projects, sorted from bottom to top as they should be searched
+for the dependency tree at compilation time. Non-existent projects are allowed.
+<DT>$GMKROOT/libs/*/*<DD>
+For each project if present ($GMKROOT/libs/*): the sub-libraries stamps
+as files containing the list of the sub-directories serving each sub-library.
+<DT>$GMKROOT/home/exenames<DD>
+The file containing the name of each executable. To be used as a starting
+point for customization.
+</DL>
+<P>
+
+<A NAME="lbAI">&nbsp;</A>
+<H2>AUTHOR</H2>
+
+Ryad El Khatib   &lt;<A HREF="mailto:ryad.elkhatib@meteo.fr">ryad.elkhatib@meteo.fr</A>&gt;
+<P>
+
+<A NAME="lbAJ">&nbsp;</A>
+<H2>SEE ALSO</H2>
+
+<B><A HREF="../man1/admpack.1.html">admpack</A>(1),</B>
+
+<B><A HREF="../man1/behomepack.1.html">behomepack</A>(1),</B>
+
+<B><A HREF="../man1/berootpack.1.html">berootpack</A>(1),</B>
+
+<B><A HREF="../man1/clearpack.1.html">clearpack</A>(1),</B>
+
+<B><A HREF="../man1/envpack.1.html">envpack</A>(1),</B>
+
+<B><A HREF="../man1/flushpack.1.html">flushpack</A>(1),</B>
+
+<B><A HREF="../man1/genpack.1.html">genpack</A>(1),</B>
+
+<B><A HREF="../man1/gmkfilemaker.1.html">gmkfilemaker</A>(1),</B>
+
+<B><A HREF="../man1/idotpack.1.html">idotpack</A>(1),</B>
+
+<B><A HREF="../man1/lockpack.1.html">lockpack</A>(1),</B>
+
+<B><A HREF="../man1/logpack.1.html">logpack</A>(1),</B>
+
+<B><A HREF="../man1/lspack.1.html">lspack</A>(1),</B>
+
+<B><A HREF="../man1/mpsh.1.html">mpsh</A>(1),</B>
+
+<B><A HREF="../man1/optionspack.1.html">optionspack</A>(1),</B>
+
+<B><A HREF="../man1/progpack.1.html">progpack</A>(1),</B>
+
+<B><A HREF="../man1/readpack.1.html">readpack</A>(1),</B>
+
+<B><A HREF="../man1/resetpack.1.html">resetpack</A>(1),</B>
+
+<B><A HREF="../man1/rlspack.1.html">rlspack</A>(1),</B>
+
+<B><A HREF="../man1/rmpack.1.html">rmpack</A>(1),</B>
+
+<B><A HREF="../man1/scanpack.1.html">scanpack</A>(1),</B>
+
+<B><A HREF="../man1/showpack.1.html">showpack</A>(1),</B>
+
+<B><A HREF="../man1/usrpack.1.html">usrpack</A>(1),</B>
+
+<B><A HREF="../man1/vipack.1.html">vipack</A>(1).</B>
+
+<P>
+
+<HR>
+<A NAME="index">&nbsp;</A><H2>Index</H2>
+<DL>
+<DT><A HREF="#lbAB">NAME</A><DD>
+<DT><A HREF="#lbAC">SYNOPSIS</A><DD>
+<DT><A HREF="#lbAD">DESCRIPTION</A><DD>
+<DT><A HREF="#lbAE">OPTIONS</A><DD>
+<DT><A HREF="#lbAF">ENVIRONNEMENT</A><DD>
+<DT><A HREF="#lbAG">EXAMPLES</A><DD>
+<DT><A HREF="#lbAH">FILES</A><DD>
+<DT><A HREF="#lbAI">AUTHOR</A><DD>
+<DT><A HREF="#lbAJ">SEE ALSO</A><DD>
+</DL>
+<HR>
+This document was created by
+<A HREF="http://localhost/cgi-bin/man/man2html">man2html</A>,
+using the manual pages.<BR>
+Time: 11:50:44 GMT, May 23, 2008
+</BODY>
+</HTML>

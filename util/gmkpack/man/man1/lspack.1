@@ -5,27 +5,25 @@ lspack \- list all files within a pack.
 .SH SYNOPSIS
 .B lspack
 [
-.IR <dirname>
-]
-.IR \0...
+.I dir1
+] [
+.I dir2
+] \0...
+.PP
 .SH DESCRIPTION
-.I lspack
-recursively lists all the files below 
-.IR <dirname>
-except hidden files. 
+.B lspack
+recursively lists all the files below the directories given as arguments, except
+hidden files. 
 .br
-If
-.IR <dirname>
-is not specified, then
-.I lspack
-lists all files inside and below the current directory.
-.SH WARNINGS
+If no directory is specified, then all the files from the current directory and
+below will be listed.
+.PP
+.SH DIAGNOSTICS
 If the working directory is lower than the local source directory then the pack
 content will not be fully listed.
-.br
-If the working directory is higher than the local source directory then more
-than the pack content will be listed. 
+.PP
 .SH AUTHOR
-Ryad El Khatib
+Ryad El Khatib   <ryad.elkhatib@meteo.fr>
+.PP
 .SH SEE ALSO
-scanpack(1).
+.BR scanpack(1).

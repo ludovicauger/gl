@@ -12,12 +12,32 @@
 #
 ########################################################################
 #
-genfile=$($GMKROOT/util/readpack GMK_GENESIS | cut -d '"' -f2)
-if [ -s $genfile ] ; then
-  cat $genfile
-elif [ -s genesis ] ; then
-# For compatibility with the previous version :
-  cat genesis
+type gmkpack >/dev/null 2>&1
+if [ $? -ne 0 ] ; then
+  echo "error : gmkpack could not be found."
+  exit 1
 else
-  echo "No gmkpack genesis file in this directory."
+  GMKROOT=$(dirname $(dirname $(which gmkpack | awk '{print $NF}')))
+fi
+
+# Find whether we are inside a pack or not : test the presence of directory .gmkfile:
+if [ -d .gmkfile ] ; then
+  export TARGET_PACK=$PWD
+  GENFILE=$($GMKROOT/util/readpack GMK_GENESIS | cut -d '"' -f2)
+elif [ -f .genesis ] ; then
+# another chance for older packs:
+  GENFILE=.genesis
+elif [ -f genesis ] ; then
+# another chance for oldest packs:
+  GENFILE=genesis
+else
+  echo "This directory is not the main directory of a pack."
+  exit 1
+fi
+
+if [ -s $GENFILE ] ; then
+  cat $GENFILE
+else
+  echo "Broken pack."
+  exit 1
 fi
