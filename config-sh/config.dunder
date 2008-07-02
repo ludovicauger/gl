@@ -79,9 +79,11 @@ export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=$HM_DATA
 
 
-# AUXLIBS and BUFRTABLES
-export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.2/lib
+# 6.6 AUXLIBS, BUFRTABLES and EMOSLIB
+
+export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.3/lib
 export BUFR_TABLES=$AUXLIBS/bufrtables/
+export EMOSLIB="-L$AUXLIBS -lbufr -lgribex"
 
 # 6.8 GMKPACK
 

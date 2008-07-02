@@ -78,10 +78,12 @@ PERLTKDIR=
 export JOBOUTDIR		# directory of job stdout/stderr files
 JOBOUTDIR=$HM_DATA
 
-# 6.6 Emoslib
 
-export EMOSLIB
-EMOSLIB="-L/home/sm_uandr/emoslib/emos_000310/ -lemosR64"
+# 6.6 AUXLIBS, BUFRTABLES and EMOSLIB
+
+export AUXLIBS=/home/sm_uandr/harmonie/lib
+export BUFR_TABLES=$AUXLIBS/bufrtables/
+export EMOSLIB="-L/home/sm_uandr/emoslib/emos_000310/ -lemosR64"
 
 # 6.8 GMKPACK
 
