@@ -56,7 +56,7 @@ INTEGER(KIND=JPIM) :: MRHODREF    !pointer on RHODREF
 INTEGER(KIND=JPIM) :: MSFSV       !pointer on surf. fluxes of scalars
 
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE  :: XSW_BANDS  !SW spectral bands
-					      ! for ext. surface scheme
+! for ext. surface scheme
 LOGICAL :: LOSUBG_COND ! see OSUBG_COND in mesoNH
 LOGICAL :: LOSUBG_AUCV ! see OSUBG_AUCV in mesoNH
 LOGICAL :: LOSEDIC     ! activate cloud sedimentation

@@ -3,11 +3,11 @@ SUBROUTINE SPEC_SPLIT(YDSPIN,YDSP1,YDSP2)
 !   Purpose.
 !   --------
 !     Split spectral fields into two spectral fields.
-!
+
 !   Author.
 !   -------
 !     Y. Tremolet
-!
+
 !   Modifications.
 !   --------------
 !     Original   02-Aug-2006

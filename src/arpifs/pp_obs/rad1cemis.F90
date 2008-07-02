@@ -56,12 +56,12 @@ SUBROUTINE RAD1CEMIS(KOBS,K_ISERIES,K_ISATID,K_ISENSOR,PANGL,P_ZANGL,&
 !                           use bias corrected radiances in these regressions
 ! V Guidard      23/02/07 : Add IASI (after A Collard)
 ! A Collard      07/11/06 : Add IASI
+! A Geer         17/09/07 : Move MW imager LWP regressions to shared function
 ! F Karbou, N Bormann   09/05/07 : to caclucate land emissivities at mw frequencies        
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMANCS  , ONLY : RMDI
 USE YOMDIMO  , ONLY : NMXTCH
 USE YOMDB   
 USE YOMVNMB  , ONLY : NVNUMB
@@ -71,8 +71,7 @@ USE YOMTVRAD , ONLY : MSENSOR_HIRS, MSENSOR_MSU, MSENSOR_SSU, &
  & MSENSOR_GOESIMG,MSENSOR_SSMI,MSENSOR_SSMIS,MSENSOR_AIRS, MEMIS_SW, &
  & MSENSOR_MTSATIMG, MSENSOR_VISSR, MSENSOR_AMSRE, MSENSOR_TMI, &
  & MSENSOR_MSG,MSENSOR_CHANCOUNT,MSENSOR_MSG_HR, MSENSOR_IASI
-USE YOMEMIS , ONLY : LATLAS_AMSU, LDYN_AMSU, LSKIN_AMSU     ,&
- & LATLAS_SSMI, LDYN_SSMI, LSKIN_SSMI
+USE YOMEMIS , ONLY : LATLAS_EMIS, LDYN_EMIS, LDYN_TSKIN, RLSTH
 
 IMPLICIT NONE
 
@@ -95,10 +94,11 @@ INTEGER(KIND=JPIM), INTENT(IN)   :: K_IFOV
 LOGICAL           ,INTENT(IN)    :: LDRADPP 
 INTEGER(KIND=JPIM)               :: K_ISUR_M ! UNDETERMINED INTENT
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBATS_VEG
-REAL(KIND=JPRB), DIMENSION ( 7) :: ZTB_SSMI
-REAL(KIND=JPRB), DIMENSION (24) :: ZTB_SSMIS
-REAL(KIND=JPRB), DIMENSION (12) :: ZTB_AMSRE
-REAL(KIND=JPRB), DIMENSION (9)  :: ZTB_TMI
+
+INTEGER(KIND=JPIM), PARAMETER    :: IMWCHANS = 24
+REAL(KIND=JPRB)                  :: ZTB_MWIMAGER(IMWCHANS)
+LOGICAL                          :: LL_D37, LL_LWP
+
 REAL(KIND=JPRB) :: Z23R,Z31R,Z50R,Z89R,ZLWP
 
 REAL(KIND=JPRB) :: ZEMIS(NMXTCH)
@@ -108,11 +108,13 @@ INTEGER(KIND=JPIM)   :: IPFOV
 INTEGER(KIND=JPIM) :: ICHAN, INN, JBODY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+LOGICAL, EXTERNAL :: MWIMAGER_CLOUD
+
 #include "abor1.intfb.h"
+#include "emis_atlas.intfb.h"
 #include "emis_ir.intfb.h"
 #include "emis_mw.intfb.h"
 #include "emis_mw_n.intfb.h"
-#include "emis_mw_atlas.intfb.h"
 
 #include "fcobs.h"
 #include "openmp_obs.h"
@@ -121,6 +123,29 @@ IF (LHOOK) CALL DR_HOOK('RAD1CEMIS',0,ZHOOK_HANDLE)
 K_ISUR_M = 0
 ZLWP   = 0.0_JPRB
 IPFOV=K_IFOV
+
+
+! Atlas emissivities over land
+
+IF ( P_ZLS5 > RLSTH &
+   &    .AND. (LDYN_EMIS(K_ISENSOR) .OR. LDYN_TSKIN(K_ISENSOR) &
+   &           .OR. LATLAS_EMIS(K_ISENSOR )) ) THEN 
+  ! get emissivity from an atlas
+  CALL EMIS_ATLAS (K_ISENSOR,P_ZLAT,P_ZLON,P_ZANGL,&
+   & IPFOV,ZZEMIS,PBATS_VEG) 
+  DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   
+    ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
+    IF(LDRADPP) ICHAN=ICHAN-MSENSOR_CHANOFFL(K_ISENSOR)
+    DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
+      IF(INN == ICHAN) THEN !chan # eq chan # from body
+        SATBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
+         &                    ZZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
+      ENDIF
+    ENDDO
+  ENDDO
+ENDIF
+
+! Microwave emissivities and cloud/rain detection
 
 IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
    & .OR. K_ISENSOR == MSENSOR_SSMI .OR. K_ISENSOR == MSENSOR_SSMIS &
@@ -148,136 +173,45 @@ IF(       K_ISENSOR == MSENSOR_MSU  .OR. K_ISENSOR == MSENSOR_AMSUA &
 
     CALL EMIS_MW_N (K_ISENSOR,PANGL,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,&
                   & Z23R,Z31R,Z50R,Z89R,K_ISUR_M,ZEMIS)  
-   IF (      ( ( K_ISENSOR == MSENSOR_AMSUA .OR. K_ISENSOR == MSENSOR_AMSUB  &
-     &                                       .OR. K_ISENSOR == MSENSOR_MHS   )&
-     &         .AND.( LDYN_AMSU .OR. LATLAS_AMSU .OR. LSKIN_AMSU ) )          &
-     &   .OR. ( ( K_ISENSOR == MSENSOR_SSMI )                                &
-     &         .AND.( LDYN_SSMI .OR. LATLAS_SSMI .OR. LSKIN_SSMI ) )  ) THEN
-      ! get emissivity from an atlas
-      CALL EMIS_MW_ATLAS (K_ISENSOR,P_ZLS5,P_ZCI5,P_ZLAT,P_ZLON,P_ZANGL,&
-       & IPFOV,ZZEMIS,PBATS_VEG) 
-    ELSE
-      ZZEMIS = 0.0_JPRB
-    ENDIF
 
 
-!* SSM/I Cloud and Rain detection     
-    IF(K_ISENSOR == MSENSOR_SSMI) THEN
+    !* SSM/I, TMI, AMSRE, SSMIS cloud and rain detection     
+    IF(K_ISENSOR == MSENSOR_SSMI  .OR. K_ISENSOR == MSENSOR_SSMIS .OR. &
+     & K_ISENSOR == MSENSOR_AMSRE .OR. K_ISENSOR == MSENSOR_TMI    ) THEN
+
       DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (7mw)
         IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
           ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-          IF(ICHAN >= 1 .AND. ICHAN <= 7) ZTB_SSMI (ICHAN) = ROBODY(JBODY,MDBVAR)
+          IF(ICHAN >= 1 .AND. ICHAN <= IMWCHANS) THEN
+            ZTB_MWIMAGER (ICHAN) = ROBODY(JBODY,MDBVAR)
+          ENDIF
         ENDIF
       ENDDO
-      IF (ZTB_SSMI (4) - ZTB_SSMI (5) < 40.0) K_ISUR_M = 11
-      IF (P_ZLS5 < 0.01_JPRB) THEN 
-        IF (ZTB_SSMI (3) < 280.0_JPRB .AND. ZTB_SSMI (4) < 280.0_JPRB) THEN
-          ZLWP = 4.2993 + 0.399635 * LOG(280.0 - ZTB_SSMI (3)) &
-           &            - 1.406920 * LOG(280.0 - ZTB_SSMI (4))  
-          IF (ZLWP > 0.01_JPRB) K_ISUR_M = 10
-        ELSE
-          ZLWP=RMDI
-        ENDIF
-        SATHDR(KOBS,MDB_CLDPTOP1_AT_ATOVS) = ZLWP
+
+      IF ( P_ZLS5 < 0.01_JPRB ) THEN 
+        IF ( MWIMAGER_CLOUD( IMWCHANS, ZTB_MWIMAGER, K_ISENSOR, &
+          & ZLWP, LL_D37, LL_LWP) ) THEN
+          IF (LL_LWP) K_ISUR_M = 10 ! ~ cloudy observation
+          IF (K_ISENSOR == MSENSOR_SSMIS .AND. ZLWP > 0.3_JPRB) THEN
+            K_ISUR_M = 13 ! SSMIS - some sounding channels have a higher threshold
+          ENDIF
+          IF (LL_D37) K_ISUR_M = 11 ! ~ rainy observation 
+        ENDIF  
       ENDIF
-      IF (P_ZLS5 >= 0.01_JPRB .OR. P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
+
+      SATHDR(KOBS,MDB_CLDPTOP1_AT_ATOVS) = ZLWP
+
+      IF (K_ISENSOR == MSENSOR_SSMI .AND. P_ZLS5 >= 0.01_JPRB ) K_ISUR_M = 12
+      IF (P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
+
     ENDIF
  
-!* SSMIS Cloud and Rain detection     
-    IF(K_ISENSOR == MSENSOR_SSMIS) THEN
-      DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (7mw)
-        IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
-          ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-          IF(ICHAN >= 1 .AND. ICHAN <= 24) &
-           &  ZTB_SSMIS (ICHAN) = ROBODY(JBODY,MDBVAR) 
-        ENDIF
-      ENDDO
-      ZTB_SSMIS(14) = ZTB_SSMIS(14) - 1.8_JPRB   ! Fixed ad-hoc bcor
-      ZTB_SSMIS(16) = ZTB_SSMIS(16) - 0.0_JPRB
-      IF (P_ZLS5 < 0.01_JPRB) THEN 
-
-        IF (ZTB_SSMIS (16) - ZTB_SSMIS (15) < 40.0) K_ISUR_M = 11
-
-        ! Use LWP regressions from simulations
-        IF (ZTB_SSMIS (14) < 280.0_JPRB .AND. ZTB_SSMIS (16) < 280.0_JPRB) THEN
-          ZLWP = 4.5367 + 0.4768 * LOG(280.0 - ZTB_SSMIS (14)) &
-           &            - 1.5442 * LOG(280.0 - ZTB_SSMIS (16))
-          IF (ZLWP > 0.015_JPRB) K_ISUR_M = 10 ! note: effect tighter than SSMI
-          IF (ZLWP > 0.3_JPRB)   K_ISUR_M = 13         
-        ELSE
-          ZLWP=RMDI
-        ENDIF
-        SATHDR(KOBS,MDB_CLDPTOP1_AT_ATOVS) = ZLWP
-!      ELSE
-        ! No rain or cloud check over land currently
-        ! Amsu-A does  (TB_23.8GHz - TB_52.8GHz) > 3.0     
-      ENDIF
-      IF (P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
-    ENDIF
-     
-!* AMSR-E Cloud and Rain detection     
-    IF(K_ISENSOR == MSENSOR_AMSRE) THEN
-       DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   
-          IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
-             ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-             IF(ICHAN >= 1 .AND. ICHAN <= 12) &
-              & ZTB_AMSRE(ICHAN) = ROBODY(JBODY,MDBVAR)
-          ENDIF
-      ENDDO
- 
-      ZTB_AMSRE(7) = ZTB_AMSRE(7) + 0.2_JPRB   ! Fixed ad-hoc bcor
-      ZTB_AMSRE(9) = ZTB_AMSRE(9) + 2.8_JPRB
-
-      ! Use LWP regressions from simulations
-      IF (P_ZLS5 < 0.01_JPRB) THEN 
-        IF (ZTB_AMSRE (9) - ZTB_AMSRE (10) < 40.0) K_ISUR_M = 11
-
-        ! Use LWP regressions from simulations
-        IF (ZTB_AMSRE (7) < 280.0_JPRB .AND. ZTB_AMSRE (9) < 280.0_JPRB) THEN
-          ZLWP = 4.2405 + 0.6027 * LOG(280.0 - ZTB_AMSRE (7)) &
-           &            - 1.6150 * LOG(280.0 - ZTB_AMSRE (9)) 
-          IF (ZLWP > 0.015_JPRB) K_ISUR_M = 10 ! note: effect tighter than SSMI
-        ELSE
-          ZLWP=RMDI
-        ENDIF
-        SATHDR(KOBS,MDB_CLDPTOP1_AT_ATOVS) = ZLWP
-      ENDIF
-      IF (P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
-    ENDIF
-
-!* TMI Cloud and Rain detection     
-    IF(K_ISENSOR == MSENSOR_TMI) THEN
-       DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   
-          IF(ROBODY(JBODY,MDBVNM) == NVNUMB(50)) THEN
-             ICHAN = NINT(ROBODY(JBODY,MDBPPP)) !chan # from body
-             IF(ICHAN >= 1 .AND. ICHAN <= 9) &
-              & ZTB_TMI(ICHAN) = ROBODY(JBODY,MDBVAR)
-          ENDIF
-      ENDDO
-  
-      ZTB_TMI(5) = ZTB_TMI(5) + 1.8_JPRB   ! Fixed ad-hoc bcor
-      ZTB_TMI(6) = ZTB_TMI(6) + 3.4_JPRB  
-  
-      IF (P_ZLS5 < 0.01_JPRB) THEN
-
-        IF (ZTB_TMI (6) - ZTB_TMI (7) < 40.0) K_ISUR_M = 11
-
-        ! Use LWP regressions from simulations
-        IF (ZTB_TMI (5) < 280.0_JPRB .AND. ZTB_TMI (6) < 280.0_JPRB) THEN
-          ZLWP = 3.9291 + 0.6112 * LOG(280.0 - ZTB_TMI (5)) &
-           &            - 1.5461 * LOG(280.0 - ZTB_TMI (6))           
-          IF (ZLWP > 0.015_JPRB) K_ISUR_M = 10 ! note: effect tighter than SSMI
-        ELSE
-          ZLWP=RMDI
-        ENDIF
-        SATHDR(KOBS,MDB_CLDPTOP1_AT_ATOVS) = ZLWP
-      ENDIF
-      IF (P_ZCI5 >= 0.01_JPRB) K_ISUR_M = 12
-    ENDIF
   ELSE
     CALL EMIS_MW (K_ISENSOR,PANGL,P_ZLS5,P_ZTS5,P_ZSN5,P_ZWS5,P_ZCI5,ZEMIS)
 
   ENDIF
+
+  ! IR emissivities
 
 ELSEIF (K_ISENSOR == MSENSOR_HIRS .OR. K_ISENSOR == MSENSOR_MSG .OR. &
    & K_ISENSOR == MSENSOR_METEOSAT .OR. K_ISENSOR == MSENSOR_GOESIMG .OR. &
@@ -341,21 +275,6 @@ DO JBODY = MLNKH2B(KOBS),MLNKH2B(KOBS+1)-1   !loop body entries (20ir/4mw)
     ENDDO
 
   ENDIF
-
-  IF (      ( ( K_ISENSOR == MSENSOR_AMSUA .OR. K_ISENSOR == MSENSOR_AMSUB  &
-     &                                       .OR. K_ISENSOR == MSENSOR_MHS   )&
-     &         .AND.( LDYN_AMSU .OR. LATLAS_AMSU .OR. LSKIN_AMSU ) )          &
-     &   .OR. ( ( K_ISENSOR == MSENSOR_SSMI )                                &
-     &         .AND.( LDYN_SSMI .OR. LATLAS_SSMI .OR. LSKIN_SSMI ) )  ) THEN
-      ! save emissivity from an atlas
-    DO INN = 1,MSENSOR_CHANCOUNT(K_ISENSOR)
-      IF(INN == ICHAN) THEN !chan # eq chan # from body
-        SATBODY(JBODY,MDB_MWEMIS_ATLAS1) = &
-         &                    ZZEMIS(INN+MSENSOR_CHANOFFL(K_ISENSOR))
-      ENDIF
-    ENDDO
- ENDIF
-
 
 ENDDO
 

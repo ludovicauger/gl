@@ -64,7 +64,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOBDATE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTIME 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KREPST 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTIMDIF 
-LOGICAL           ,INTENT(OUT)   :: LDMESAGE 
+LOGICAL           ,INTENT(INOUT)   :: LDMESAGE 
 LOGICAL           ,INTENT(OUT)   :: LDFAIL 
 LOGICAL           ,INTENT(INOUT) :: LDREMOVE 
 !-----------------------------------------------------------------------

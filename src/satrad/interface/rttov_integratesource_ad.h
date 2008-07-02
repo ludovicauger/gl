@@ -1,38 +1,43 @@
-INTERFACE
-Subroutine rttov_integratesource_ad (&
- & nwp_levels,&
- & nchannels,&
- & nprofiles,&
- & lprofiles,&
- & angles,&
- & scatt_aux,&
- & scatt_aux_ad,&
- & dp,&
- & dp_ad,&
- & dm,&
- & dm_ad,&
- & j_do,&
- & j_do_ad,&
- & j_up,&
- & j_up_ad) 
- Use rttov_types, Only :&
- & profile_scatt_aux ,&
- & geometry_Type 
- Use parkind1, Only : jpim ,jprb
- Integer (Kind=jpim), Intent (in) :: nwp_levels
- Integer (Kind=jpim), Intent (in) :: nprofiles
- Integer (Kind=jpim), Intent (in) :: nchannels
- Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)
- Type (profile_scatt_aux), Intent (in) :: scatt_aux
- Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad
- Type (geometry_Type), Intent (in) :: angles (nprofiles)
- Real (Kind=jprb), Intent (in) , dimension (nchannels,nwp_levels) :: dp
- Real (Kind=jprb), Intent (in) , dimension (nchannels,nwp_levels) :: dm
- Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do
- Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up
- Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: dp_ad
- Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: dm_ad
- Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do_ad
- Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up_ad
-End subroutine rttov_integratesource_ad
-END INTERFACE
+Interface
+Subroutine rttov_integratesource_ad (&        
+     & nlevels,       &! in
+     & nchannels,     &! in
+     & nprofiles,     &! in
+     & nprofilesad,   &! in
+     & lprofiles,     &! in
+     & angles,        &! in
+     & scatt_aux,     &! in
+     & scatt_aux_ad,  &! inout
+     & dp,            &! in
+     & dp_ad,         &! inout
+     & dm,            &! in
+     & dm_ad,         &! inout
+     & j_do,          &! inout
+     & j_do_ad,       &! inout
+     & j_up,          &! inout
+     & j_up_ad)        ! inout 
+  Use rttov_types, Only :    &
+       & profile_scatt_aux    ,&
+       & geometry_Type 
+  Use rttov_const, Only: adk_adjoint, adk_k
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+  Integer (Kind=jpim), Intent (in) :: nlevels      ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles    ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels    ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
+  Type (profile_scatt_aux), Intent (in)    :: scatt_aux          ! Auxiliary profile variables for RTTOV_SCATT
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables for RTTOV_SCATT
+  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles  
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dp       ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dm       ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_do     ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_up     ! Upward source terms
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: dp_ad    ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: dm_ad    ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_do_ad  ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_up_ad  ! Upward source terms
+End Subroutine
+End Interface

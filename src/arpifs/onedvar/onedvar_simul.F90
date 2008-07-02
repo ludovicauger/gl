@@ -30,7 +30,7 @@ subroutine onedvar_simul &
 !     ONEDVAR_SIMUL is called from ONEDVAR_RAINTB, M1QN3A_1DV, MLIS0_1DV
 
 !     Modifications:
-!
+
 !     A. Geer     4-Apr-2006   Retrieve surface wind; New bitwise failure
 !                              codes (kfail)
 !     C. O'Dell   17-Oct-2006  Added ksat calling parameter

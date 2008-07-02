@@ -187,7 +187,7 @@ write(I_NOUT,*) 'I_NSPEC2G=',I_NSPEC2G
 !*************************************
 allocate(I_NLOEN(I_NDGL))
 I_NLOEN(:) = I_NDLON
-call setup_trans0(ldimp=.true.,kpromatr=4,kout=I_NOUT,kerr=0,kprintlev=2,kmax_resol=2,&
+call setup_trans0(kpromatr=4,kout=I_NOUT,kerr=0,kprintlev=2,kmax_resol=2,&
  & KPRGPNS=nprgpns,KPRGPEW=nprgpew,KPRTRW=nprtrw)  
 write(I_NOUT,*) I_MYPROC,'after setup_trans0'
 

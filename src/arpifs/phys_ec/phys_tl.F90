@@ -187,7 +187,7 @@ CALL CUCALLN2TL (IIDIA  , IFDIA  , KLON,     ITDIA,   KLEV           , &
               &  ZDIFCQ , ZDIFCS , ZFHPCL , ZFHPCN                   , &
               &  ZFPLCL , ZFPLCN , ZSTRCU , ZSTRCV , ZFCCQL , ZFCCQN , &
               &  ZCEN5  , ZTENC5)
-	       
+       
 CALL CLOUDSTTL (IIDIA  , IFDIA  , KLON   , ITDIA  , KLEV, &
              &  LLRAIN , ZTSPHY                         , &
              &  PPH5   , PP5    , PQ5    , ZQSAT5 , PT5 , &

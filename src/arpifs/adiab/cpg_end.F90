@@ -9,19 +9,19 @@ SUBROUTINE CPG_END( &
  & PQS, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGPAR,PGPNH,PGMV,PGMVS, &
+ & PGFL,PGPAR,PGPPC,PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
-USE YOMGNHB  , ONLY : GPNHBUF
+USE PTRGPNH  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOEPHY   , ONLY : LAGPHY
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LPC_OLD  , &
  &                    LPC_FULL ,LTENC
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH    
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
 USE YOMGPPB  , ONLY : GPARBUF
@@ -35,7 +35,6 @@ USE YOMARPHY , ONLY : LMSE
 USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
  & SP_RR, YSP_RR, SP_SG, YSP_SG
 
-#ifdef DOC
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
 
 !     Purpose.
@@ -79,7 +78,7 @@ USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
 !     -------------
 !        PGFL      : GFL variables at time t-dt and t.
 !        PGPAR     : surface fields for AROME.
-!        PGPNH     : buffer containing some fields used only in the NH model.
+!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
 
@@ -110,7 +109,7 @@ USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
 ! -------------
 !   Original : 01-08-14
 !   04 JAN 2002: K.YESSAD - pruning; thin layer hyp relaxation for SL.
-!      03-2002, J. Vivoda: PC schemes for NH dynamics (LPC_XXXX keys)
+!   03-2002, J. Vivoda: PC schemes for NH dynamics (LPC_XXXX keys)
 !   30-09-02 P.Smolikova : variable d4 in NH
 !   12-10-2002, J. Masek : PC bugfix.
 !   Modified 08-2002 C. Smith : use "w" as prognostic variable in the
@@ -121,19 +120,19 @@ USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
 !   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   10-Jan-2004 M. Hamrud   CY28R1 Cleaning
-!      Jan-2004 K. YESSAD   split GPSPV into GPSPV + GPMPFC_GMVS.
+!   Jan-2004 K. YESSAD   split GPSPV into GPSPV + GPMPFC_GMVS.
 !   20-Jan-2004 JM. Audoin  reactive Tendency surface pressure
 !   09-Jun-2004 J. Masek    NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!    2004-11-16 Y. Seity - save surface fields for AROME in GPARBUF 
+!   2004-11-16 Y. Seity - save surface fields for AROME in GPARBUF 
 !   M.Hamrud      01-Jul-2006 Revised surface fields
 !   06-Mar-2006 R. Zaaboul  Add LMSE when saving PGPAR for AROME
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPAR to NGPAR+1 and PGPNH to
 !                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
 !   31-08-2007 Y.Seity : remove LMPA key for GPARBUF reading 
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -155,7 +154,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(NPROMA,NGPAR+1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH+1) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
@@ -277,7 +276,7 @@ ENDIF
 
 IF( LPC_FULL .AND. NCURRENT_ITER == 0 .AND. LPC_XIDT )THEN
   ! JV store M(t-dt) 
-  CALL SC2WRG(GPNHBUF,1,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+  CALL SC2WRG(GPPCBUF,1,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 ENDIF
 
 ! save Arome surface fields in GPARBUF
@@ -293,16 +292,16 @@ ENDIF
 IF (NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
   IF(.NOT.LSLAG)THEN
     DO JLEV=1,NFLEVG
-      PGPNH(KST:KEND,MGPNH_Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
+      PGPPC(KST:KEND,MGPPCO_Y+JLEV-1)=PD3Y0 (KST:KEND,JLEV  )
     ENDDO
   ENDIF
   DO JLEV=1,NFLEVG
-    PGPNH(KST:KEND,MGPNH_RR+JLEV-1)=PRRED0(KST:KEND,JLEV  )
-    PGPNH(KST:KEND,MGPNH_GL+JLEV-1)=PGPHL (KST:KEND,JLEV-1)
-    PGPNH(KST:KEND,MGPNH_GM+JLEV-1)=PGPHM (KST:KEND,JLEV-1)
-    PGPNH(KST:KEND,MGPNH_WW+JLEV-1)=PWW0  (KST:KEND,JLEV  )
+    PGPPC(KST:KEND,MGPPCO_RR+JLEV-1)=PRRED0(KST:KEND,JLEV  )
+    PGPPC(KST:KEND,MGPPCO_GL+JLEV-1)=PGPHL (KST:KEND,JLEV-1)
+    PGPPC(KST:KEND,MGPPCO_GM+JLEV-1)=PGPHM (KST:KEND,JLEV-1)
+    PGPPC(KST:KEND,MGPPCO_WW+JLEV-1)=PWW0  (KST:KEND,JLEV  )
   ENDDO
-  CALL SC2WRG(GPNHBUF,1,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+  CALL SC2WRG(GPPCBUF,1,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -115,6 +115,8 @@ SAVE
 ! CFCLASS    : class for use by FDB
 ! CTYPE      : type for use by FDB
 ! LBACKG     : ???
+! LSPBSBAL   : Read Jb Balance constraint files and apply Omega and non-linear
+!              balance to SPBS vorticity perturbations
 ! LMINIM     : ???
 
 !========== MODEL SWITCHES ====================================================
@@ -297,6 +299,8 @@ SAVE
 !           (previously the same as NPROCA)
 ! NPRTRV  : Number of processors used during transform phase in vertical
 !           direction (previously known as NPROCB)
+! NSPECRESMIN : Minimum spectral resolution used for controlling NPRTRW
+!               NPRTRW will not be allowed to be greater than NSPECRESMIN
 ! LOUTPUT : .T. = diagnostic output requested on this PE
 ! NOUTPUT : 0 = No diagnostic output
 !           1 = Only diagnostic output from PE1 ( default )
@@ -312,15 +316,25 @@ SAVE
 
 ! LPC_FULL - full PC scheme switch (with reiterations of trajectories)
 
+! LPC_CHEAP - 'cheap PC scheme': when LPC_FULL=T and semi-Lagrangian advection,
+!             the PC update is not done on the calculation of the SL trajectory.
+
 ! LPC_OLD - iterative scheme without trajectories recalculations
 !         - with iteration of D3 terms (Bubnova et all., 1995)
 
-! LPC_NESC - non-extrapolating two-time level SL SI scheme
-!          - X(t+dt/2) = X(t) during predictor
+! LPC_NESCT - non-extrapolating two-time level SL SI scheme for SL trajectory
+!           - X(t+dt/2) = X(t) during predictor
+! LPC_NESC  - cf. LPC_NESCT but for the equations RHS.
 
 !========== FORCING SWITCH ====================================================
 ! LSFORC - switch to activate the large scale forcings in setup and cpg
 !==============================================================================
+
+!========== Coupled Runs with OASIS4 ==========================================
+! LCOUPLO4 -  coupled runs, i.e. get communicator from prism  
+! LCOUPLO4_ENV -  coupled runs, environment variable  
+!----------------------------------------------
+
 
 ! * Parameters:
 INTEGER(KIND=JPIM), PARAMETER :: JPNPST=240
@@ -352,11 +366,12 @@ LOGICAL :: LRGPTCNORM(3)
 LOGICAL :: LNF
 LOGICAL :: LSMSSIG
 LOGICAL :: LOPDIS
-INTEGER(KIND=JPIM) :: NCYCLE=130
+INTEGER(KIND=JPIM) :: NCYCLE=132
 CHARACTER (LEN = 16) ::  CNMEXP
 CHARACTER (LEN = 2) ::  CFCLASS
 CHARACTER (LEN = 2) ::  CTYPE
 LOGICAL :: LBACKG
+LOGICAL :: LSPBSBAL
 LOGICAL :: LMINIM
 
 ! * Model switches:
@@ -458,6 +473,7 @@ INTEGER(KIND=JPIM) :: NPRTRM
 INTEGER(KIND=JPIM) :: NPRTRN
 INTEGER(KIND=JPIM) :: NPRTRW
 INTEGER(KIND=JPIM) :: NPRTRV
+INTEGER(KIND=JPIM) :: NSPECRESMIN
 LOGICAL :: LOUTPUT
 INTEGER(KIND=JPIM) :: NOUTPUT
 LOGICAL :: LREFOUT
@@ -466,10 +482,17 @@ LOGICAL :: LMPDIAG
 
 ! * PC schemes.
 LOGICAL ::  LPC_FULL
+LOGICAL ::  LPC_CHEAP
 LOGICAL ::  LPC_OLD
+LOGICAL ::  LPC_NESCT
 LOGICAL ::  LPC_NESC
-!
+
+! * coupled runs OASIS4
+LOGICAL :: LCOUPLO4
+LOGICAL :: LCOUPLO4_ENV
+
 ! * FORCING
-LOGICAL ::  LSFORC
+LOGICAL :: LSFORC
+
 !     ------------------------------------------------------------------
 END MODULE YOMCT0

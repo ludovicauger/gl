@@ -3,7 +3,7 @@ SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
            
 
 !**** *gpscalc_alphaAD* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -13,10 +13,10 @@ SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_alphaad(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
 !                        & P_NR,P_NR_HAT,P_ALPHA_HAT)     
-!
+
 !     WHERE K_NOBS         =  number of observed bending angles 
 !           K_NLEV         =  number of full model levels
 !           P_A            =  impact parameter values
@@ -25,8 +25,8 @@ SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
 !           P_NR           =  refractive index*radius on the full model levels
 !           P_NR_HAT       =  Adjoint refractive index*radius on the full model levels
 !           P_ALPHA_HAT    =  Adjoint bending angles
-!
-!
+
+
 !     gpscalc_alphaad is called from gpsro_ad
 
 !**   METHOD
@@ -79,9 +79,11 @@ REAL(KIND=JPRB) :: Z_TUP,Z_TLOW               ! limits used in erf
 REAL(KIND=JPRB) :: Z_TUP_HAT,Z_TLOW_HAT       ! Adjoint "
 REAL(KIND=JPRB) :: Z_DALPHA                   ! Change in bending angle
 REAL(KIND=JPRB) :: Z_DALPHA_HAT               ! Adjoint "
-REAL(KIND=JPRB) :: gpserf                     ! Gaussian error function
 REAL(KIND=JPRB) :: Z_DIFF_ERF                 ! difference in erf values
 REAL(KIND=JPRB) :: Z_DIFF_ERF_HAT             ! Adjoint "
+REAL(KIND=JPRB) :: ZERF_UP,ZERF_LOW,ZT          ! new variables to remove eff func.call
+REAL(KIND=JPRB) :: ZERF_UP_HAT,ZERF_LOW_HAT,ZT_HAT                      
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE 
 
 ! Initialise local adjoint variables
@@ -94,6 +96,9 @@ Z_DIFF_ERF_HAT = 0.0_JPRB
 Z_DALPHA_HAT = 0.0_JPRB
 Z_TLOW_HAT = 0.0_JPRB
 Z_TUP_HAT = 0.0_JPRB
+ZERF_UP_HAT = 0.0_JPRB
+ZERF_LOW_HAT = 0.0_JPRB
+ZT_HAT = 0.0_JPRB 
 
 ! calculate the exponential decay rate between levels
 
@@ -182,22 +187,54 @@ DO I_N=K_NOBS,1,-1
             
     ENDIF 
     
-    IF (i == K_NLEV-1) THEN
+     IF (i > ibot) Z_TLOW = SQRT(Z_KVAL(i)*(P_NR(i)  -P_A(I_N)))
+    
+! re-written to remove error function calls. 
+    
+    IF (i == ibot) THEN
+ 
+       ZERF_LOW = 0.0_JPRB 
+ 
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+    
+       ZERF_UP= 1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
 
-! include extrapolation if uppermost level
+ 
+    ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
     
-        Z_DIFF_ERF = 1.0_JPRB - gpserf(Z_TLOW)
     
+! lower
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+    
+       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+
+! upper
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+    
+       ZERF_UP  = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
+        
     ELSE
-      
-        Z_DIFF_ERF = gpserf(Z_TUP) - gpserf(Z_TLOW)                  
+
+! includes extrapolation
+ 
+       ZERF_UP = 0.0_JPRB 
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
     
-    ENDIF
+       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+    
+    ENDIF     
     
     
+    Z_DIFF_ERF = ZERF_UP - ZERF_LOW  
+       
     Z_DALPHA    = &
      & + 1.0E-6_JPRB * Z_ROOT_2PIA * SQRT(Z_KVAL(i))  &
      & * Z_REF_LOW*EXP(Z_KVAL(i)*(Z_NR_LOW-P_A(I_N)))*Z_DIFF_ERF   
+
+! adjoint bit
       
     P_ALPHA_HAT(I_N) = P_ALPHA_HAT(I_N)
 
@@ -216,25 +253,97 @@ DO I_N=K_NOBS,1,-1
      & Z_KVAL_HAT(i) + Z_DALPHA*(Z_NR_LOW-P_A(I_N) + 0.5_JPRB/Z_KVAL(i))*Z_DALPHA_HAT  
             
     Z_DALPHA_HAT = 0.0_JPRB
-    
-    IF (i == K_NLEV-1) THEN
-    
-       Z_TLOW_HAT = &
-     & Z_TLOW_HAT - 2.0_JPRB/SQRT(RPI)*EXP(-Z_TLOW**2)*Z_DIFF_ERF_HAT  
   
-       Z_DIFF_ERF_HAT = 0.0_JPRB
-           
-    ELSE
-   
-       Z_TUP_HAT = &
-     & Z_TUP_HAT + 2.0_JPRB/SQRT(RPI)*EXP(-Z_TUP**2)*Z_DIFF_ERF_HAT  
+! ajoint of diff_erf    
+    
+    ZERF_UP_HAT = ZERF_UP_HAT + Z_DIFF_ERF_HAT
+    ZERF_LOW_HAT = ZERF_LOW_HAT - Z_DIFF_ERF_HAT 
+    Z_DIFF_ERF_HAT = 0.0_JPRB
+    
+    
+    IF (i == ibot) THEN
+    
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+       
+       Z_TUP_HAT = Z_TUP_HAT + &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &EXP(-(Z_TUP*Z_TUP))*2.0_JPRB*Z_TUP*ZERF_UP_HAT
+
+       ZT_HAT = ZT_HAT - &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*   &
+      &EXP(-(Z_TUP*Z_TUP))*ZERF_UP_HAT
+       
+       ZERF_UP_HAT = 0.0_JPRB
+
+       Z_TUP_HAT = Z_TUP_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*ZT_HAT
+       ZT_HAT = 0.0_JPRB
+       
+
+       ZERF_LOW_HAT = 0.0_JPRB
+
+ 
+    ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
+ 
+! upper
+ 
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+       
+       Z_TUP_HAT = Z_TUP_HAT + &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &EXP(-(Z_TUP*Z_TUP))*2.0_JPRB*Z_TUP*ZERF_UP_HAT
+
+       ZT_HAT = ZT_HAT - &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*   &
+      &EXP(-(Z_TUP*Z_TUP))*ZERF_UP_HAT
+       
+       ZERF_UP_HAT = 0.0_JPRB
+ 
+       Z_TUP_HAT = Z_TUP_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*ZT_HAT
+       ZT_HAT = 0.0_JPRB
+    
+! lower
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+    
+       Z_TLOW_HAT = Z_TLOW_HAT + &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &EXP(-(Z_TLOW*Z_TLOW))*2.0_JPRB*Z_TLOW*ZERF_LOW_HAT
       
-       Z_TLOW_HAT = &
-     & Z_TLOW_HAT - 2.0_JPRB/SQRT(RPI)*EXP(-Z_TLOW**2)*Z_DIFF_ERF_HAT  
-  
-       Z_DIFF_ERF_HAT = 0.0_JPRB
-   
-    ENDIF  
+       ZT_HAT = ZT_HAT - &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)* &
+      &EXP(-(Z_TLOW*Z_TLOW))*ZERF_LOW_HAT
+      
+      ZERF_LOW_HAT = 0.0_JPRB
+              
+      Z_TLOW_HAT = Z_TLOW_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*ZT_HAT
+      ZT_HAT = 0.0_JPRB
+             
+        
+    ELSE
+
+! includes extrapolation
+         
+      zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+
+       Z_TLOW_HAT = Z_TLOW_HAT + &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*  &
+      &EXP(-(Z_TLOW*Z_TLOW))*2.0_JPRB*Z_TLOW*ZERF_LOW_HAT
+      
+       ZT_HAT = ZT_HAT - &
+      &(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)* &
+      &EXP(-(Z_TLOW*Z_TLOW))*ZERF_LOW_HAT
+      
+      ZERF_LOW_HAT = 0.0_JPRB
+              
+      Z_TLOW_HAT = Z_TLOW_HAT - zt/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*ZT_HAT
+      ZT_HAT = 0.0_JPRB
+
+
+      ZERF_UP_HAT = 0.0_JPRB 
+
+    
+    ENDIF     
+     
    
     IF (i > ibot) THEN
           

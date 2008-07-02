@@ -1,75 +1,101 @@
 module yommwave
       
 use parkind1, only: jpim, jprb
-use parmwave
+use parmwave, only: nmwave_diag, nmax_chan
 
 implicit none
 
 save
 
-real    (kind=jprb) :: rlimit_sd                             ! obs-grid search distance limit  [m]
-real    (kind=jprb) :: rlimit_dtb                            ! tb37v-tb37h limit for obs       [K]
-real    (kind=jprb) :: rlimit_fgc                            ! FG-check factor of obs. error   []
-real    (kind=jprb) :: rlimit_lat                            ! upper sin(latitude) limit       []
-real    (kind=jprb) :: rlimit_sf                             ! snow fraction limit             []
+real    (kind=jprb) :: rlimit_sd   ! obs-grid search distance limit  [m]
+real    (kind=jprb) :: rlimit_lat  ! upper sin(latitude) limit       []
+real    (kind=jprb) :: rlimit_ts   ! lower snow water path limit     [kg/m^2]
+real    (kind=jprb) :: rlimit_tp   ! lower total precip path limit   [kg/m^2]
 
-integer (kind=jpim) :: nchan_active (nchan_ssmi)             ! flags for active channels
-real    (kind=jprb) :: robs_err_clr (nchan_ssmi)             ! O+F, clear-sky
-real    (kind=jprb) :: robs_err_cld (nchan_ssmi)             ! O+F, clouds/rain
+integer (kind=jpim) :: nchan_sens  ! channel for sensitivity test
 
 logical             :: lemwave_active
 logical             :: ldmwave_test
+logical             :: ldmwave_sens
 
-integer (kind=jpim), allocatable :: ob_from    (:,:)
-integer (kind=jpim), allocatable :: ob_jobs    (:,:)
-integer (kind=jpim), allocatable :: ob_jrof_gp (:,:)
-integer (kind=jpim), allocatable :: ob_index   (:)
-integer (kind=jpim), allocatable :: gp_count   (:)
+integer (kind=jpim), allocatable :: ob_from    (:,:,:)
+integer (kind=jpim), allocatable :: ob_jobs    (:,:,:)
+integer (kind=jpim), allocatable :: ob_jrof_gp (:,:,:)
+integer (kind=jpim), allocatable :: ob_index   (:,:)
+integer (kind=jpim), allocatable :: gp_count   (:,:)
 integer (kind=jpim), allocatable :: ob_count   (:)
 
+integer (kind=jpim) :: n_satsens = 0            ! Number of satellites being processed
+
 type mwave_phys_type
-     integer (kind=jpim) :: nlevels                          ! number of atmospheric levels
-     integer (kind=jpim) :: nprofiles                        ! number of profiles
-     
-     real    (kind=jprb), pointer :: p   (:)                 ! full-level model pressure (hPa)
-     real    (kind=jprb), pointer :: ph  (:)                 ! half-level model pressure (hPa)
-     real    (kind=jprb), pointer :: t   (:)                 ! temperature (K)
-     real    (kind=jprb), pointer :: q   (:)                 ! specific humidity (kg/kg)
-     real    (kind=jprb), pointer :: rfl (:)                 ! rain flux (kg/(m2))
-     real    (kind=jprb), pointer :: sfl (:)                 ! snow flux (kg/(m2))
-     real    (kind=jprb), pointer :: cwc (:)                 ! cloud liquid water mixing ratio (kg/kg)
-     real    (kind=jprb), pointer :: cic (:)                 ! ice water mixing ratio (kg/kg)
-     real    (kind=jprb), pointer :: cc  (:)                 ! cloud cover
-     
-     real    (kind=jprb) :: u10                              ! 10m wind speed, u (m/s)
-     real    (kind=jprb) :: v10                              ! 10m wind speed, v (m/s)
-     real    (kind=jprb) :: t2m                              ! 2m temperature (K)
-     real    (kind=jprb) :: q2m                              ! 2m specific humidity (kg/kg)
-     real    (kind=jprb) :: tsk                              ! skin temperature (K)
-     real    (kind=jprb) :: lsm                              ! land-sea mask ()
-     real    (kind=jprb) :: sim                              ! sea-ice mask ()
-     real    (kind=jprb) :: slat                             ! sin (latitude) ()
-     real    (kind=jprb) :: slon                             ! sin (longitude) ()
-     real    (kind=jprb) :: clon                             ! cos (longitude) ()
-     real    (kind=jprb) :: rsfc                             ! surface rain flux (kg/(m2)
-     real    (kind=jprb) :: ssfc                             ! surface snow flux (kg/(m2)
-                       
+  integer (kind=jpim) :: nlevels                ! number of atmospheric levels
+  integer (kind=jpim) :: nprofiles              ! number of profiles
+
+  real    (kind=jprb), pointer :: p   (:)       ! full-level model pressure (hPa)
+  real    (kind=jprb), pointer :: ph  (:)       ! half-level model pressure (hPa)
+  real    (kind=jprb), pointer :: t   (:)       ! temperature (K)
+  real    (kind=jprb), pointer :: q   (:)       ! specific humidity (kg/kg)
+  real    (kind=jprb), pointer :: rfl (:)       ! rain flux (kg/(m2))
+  real    (kind=jprb), pointer :: sfl (:)       ! snow flux (kg/(m2))
+  real    (kind=jprb), pointer :: cwc (:)       ! cloud liquid water mixing ratio (kg/kg)
+  real    (kind=jprb), pointer :: cic (:)       ! ice water mixing ratio (kg/kg)
+  real    (kind=jprb), pointer :: cc  (:)       ! cloud cover
+
+  real    (kind=jprb) :: u10                    ! 10m wind speed, u (m/s)
+  real    (kind=jprb) :: v10                    ! 10m wind speed, v (m/s)
+  real    (kind=jprb) :: t2m                    ! 2m temperature (K)
+  real    (kind=jprb) :: q2m                    ! 2m specific humidity (kg/kg)
+  real    (kind=jprb) :: tsk                    ! skin temperature (K)
+  real    (kind=jprb) :: lsm                    ! land-sea mask ()
+  real    (kind=jprb) :: sim                    ! sea-ice mask ()
+  real    (kind=jprb) :: slat                   ! sin (latitude) ()
+  real    (kind=jprb) :: slon                   ! sin (longitude) ()
+  real    (kind=jprb) :: clon                   ! cos (longitude) ()
 end type mwave_phys_type  
 
 type mwave_rad_type
-     integer (kind=jpim) :: nchannels                        ! number of channels
-     integer (kind=jpim) :: satid                            ! satellite ID
-     integer (kind=jpim) :: ifov                             ! IFOV number
-     integer (kind=jpim) :: screen                           ! screening flag
-     
-     real    (kind=jprb), pointer :: obs    (:)              ! observed radiances (K)
-     real    (kind=jprb), pointer :: fw     (:)              ! modelled radiances, forward (K)
-     real    (kind=jprb), pointer :: tl     (:)              ! modelled radiances, perturbation (K/?)
-     real    (kind=jprb), pointer :: ad     (:)              ! modelled radiances, gradient (?)
-     
-     real    (kind=jprb), pointer :: oerr (:)                ! observation error (K)
-     real    (kind=jprb), pointer :: bias (:)                ! observation error (K)
-     
+  integer (kind=jpim) :: screen                 ! screening flag
+
+  real    (kind=jprb) :: diag (nmwave_diag)     ! diagnostic output     
+  real    (kind=jprb) :: grad_norm              ! sensitivity from gradient norm
+
+  real    (kind=jprb) :: zenith                 ! satellite zenith angle (degrees)
+  real    (kind=jprb), pointer :: obs  (:)      ! observed radiances (K)
+  real    (kind=jprb), pointer :: fw   (:)      ! modelled radiances, forward (K)
+  real    (kind=jprb), pointer :: tl   (:)      ! modelled radiances, perturbation (K/?)
+  real    (kind=jprb), pointer :: ad   (:)      ! modelled radiances, gradient (?)
+
+  real    (kind=jprb), pointer :: oerr (:)      ! observation error (K)
+  real    (kind=jprb), pointer :: bias (:)      ! observation error (K)
 end type mwave_rad_type  
+
+type mwave_ids
+  integer (kind=jpim) :: bufr_id   ! satellite buffer ID e.g., 241=F08, 249=SSMIS, etc.
+  integer (kind=jpim) :: satseries ! satellite series number.  e.g., NOAA=1, DMSP=2, etc.
+  integer (kind=jpim) :: satid     ! satellite platform ID.  e.g. NOAA-17=17, F-15=15.
+  integer (kind=jpim) :: sensid    ! Sensor ID.  e.g., SSMI=6, TMI=9, AMSUA=3.
+  integer (kind=jpim) :: nchannels ! No of channels on sensor.  E.g., SSMI=7, AMSUB=5.
+  real    (kind=jprb) :: robs_err_clr(nmax_chan) ! Obs error by channel (clear sky)  [K]
+  real    (kind=jprb) :: robs_err_cld(nmax_chan) ! Obs error by channel (cloud/rain) [K]
+  real    (kind=jprb) :: rlimit_fgc  (nmax_chan) ! FG departure limit [sigmas]
+end type mwave_ids
+
+type (mwave_ids), allocatable :: mwave_id (:)  ! Sensor Information Array
+
+! Status code bitfield.  
+integer (kind=jpim), parameter :: &
+ & mwave_use           = 0 , & ! Observation active if no other bits set
+ & mwave_obs_tb        = 1 , & ! Observed TB out of bounds
+ & mwave_negative_q    = 2 , & ! Negative Q in model profile
+ & mwave_tsfc          = 3 , & ! Surface T < 274K in model
+ & mwave_land          = 4 , & ! Land in model
+ & mwave_sea_ice       = 5 , & ! Sea ice in model
+ & mwave_latitude      = 6 , & ! Latitude outside bounds
+ & mwave_no_obs        = 7 , & ! No obs for this grid point (grid point space only)
+ & mwave_fg_depar      = 8 , & ! FG depar outside limit
+ & mwave_contaminated  = 9     ! Obs rejected because neighbour on low-res grid rejected
+
+! Value of status code bitfield when observation is active
+integer (kind=jpim), parameter :: mwave_active = ibset(0,mwave_use)
 
 end module yommwave

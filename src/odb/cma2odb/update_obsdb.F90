@@ -33,18 +33,19 @@ INTEGER(KIND=JPIM), intent(in) :: klog_io, KANDAT, KANTIM, knmxupd, kpools, knum
 logical, intent(in)  :: LDfeedback
 
 INTEGER(KIND=JPIM), parameter :: imult = 100
-INTEGER(KIND=JPIM) :: iret, iversion, i, j, irows, icols, rc, itype
+INTEGER(KIND=JPIM) :: iret, iversion, i, j, irows, icols, rc, itype, irows_reo3
 INTEGER(KIND=JPIM) :: istart_pool, iend_pool
 INTEGER(KIND=JPIM) :: len_pred, len_slev, len_mlev, len_body
 INTEGER(KIND=JPIM) :: info(3)
 REAL(KIND=JPRB) :: zinfo(0)
 logical :: LLbufrdata_present, LLECMA_update_case, LLddr_init, LLmake_tslotindex
-logical :: LLtransform, LLhas_errstat, LLsimulated_present, LL_onego
+logical :: LLtransform, LLhas_errstat, LLsimulated_present, LL_onego,LLhas_reo3_body,LLhas_reo3
+logical :: LLhas_atovs_body, llatovs
 INTEGER(KIND=JPIM) :: ibufrtype, isubtype, iobstype, icodetype, iseqno_offset, imxupd
 INTEGER(KIND=JPIM) :: ilast_bufrtype, ilast_subtype, ilast_obstype, ilast_codetype
 INTEGER(KIND=JPIM) :: istype, ilast_stype ! station_type@hdr
 INTEGER(KIND=JPIM), allocatable :: mypools(:)
-INTEGER(KIND=JPIM) :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl, ilen
+INTEGER(KIND=JPIM) :: ihandle, nmypools, jpool, ipoolno, jup, maxpoolno, itsl, jtsl, ilen, ioffset
 INTEGER(KIND=JPIM) :: nrows, ncols
 INTEGER(KIND=JPIM) :: imxupd_db
 INTEGER(KIND=JPIM) :: jobs, ichecksum, jb1, jb2
@@ -289,12 +290,20 @@ endif
 do jpool=1,nmypools
   ipoolno = mypools(jpool)
 
-!== Fill @update_* -tables
 !   Fill @errstat, if not available
+!== Fill @update_* -tables
+!   Fill @reo3_body, if not available
 
   rc = ODB_getsize(ihandle, '@errstat', irows, icols, poolno=ipoolno)
   LLhas_errstat = (irows > 0)
   
+  rc = ODB_getsize(ihandle, '@reo3_body', irows, icols, poolno=ipoolno)
+  LLhas_reo3_body = (irows > 0)
+  
+  rc = ODB_getsize(ihandle, '@reo3', irows, icols, poolno=ipoolno)
+  LLhas_reo3 = (irows > 0)
+  irows_reo3=irows
+
   rc = ODB_getsize(ihandle, '@body', irows, icols, poolno=ipoolno)
 
   if (.not.LLhas_errstat) then
@@ -306,6 +315,31 @@ do jpool=1,nmypools
 !!    rc = ODB_swapout(ihandle, '@errstat', poolno=ipoolno, save=.TRUE.)
     rc = ODB_pack(ihandle, '@errstat', poolno=ipoolno)
   endif
+  
+
+  if (.not.LLhas_reo3_body .and. LLhas_reo3) then
+    rc = ODB_remove(ihandle, '@reo3_body', poolno=ipoolno)
+    INFO(1) = irows
+    INFO(2) = ipoolno
+    CALL GETATDB('@REO3_BODY', -1, INFO, 2)
+    CALL PUTATDB('@REO3_BODY', -1, INFO, 2)
+!!    rc = ODB_swapout(ihandle, '@reo3_body', poolno=ipoolno, save=.TRUE.)
+    rc = ODB_pack(ihandle, '@reo3_body', poolno=ipoolno)
+    iret = 0
+    iversion = 0
+    CALL GETDB('FIXREO3LEN', iversion, iret, info, 0, ZINFO, 0, &
+            & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+    ioffset=0
+    DO j=1,irows_reo3
+     ilen=SATHDR(j,MLNK_HDR2BODY(2))
+     SATHDR(j,MLNK_REO32REO3_BODY(1)) = ioffset ! reo3_body.offset
+     SATHDR(j,MLNK_REO32REO3_BODY(2)) = ilen   ! reo3_body.len
+     ioffset=ioffset+ilen
+    ENDDO
+    
+    CALL PUTDB('FIXREO3LEN', iversion, iret, info, 0, ZINFO, 0)
+  endif
+
 
   if (.not.LDfeedback) then
    do jup=1,imxupd
@@ -334,6 +368,7 @@ do jpool=1,nmypools
 !== Fill in @atovs-dependent tables and update their LINKs
 
   rc = ODB_getsize(ihandle, '@atovs', irows, icols, poolno=ipoolno)
+  llatovs = irows>0
 
   rc = ODB_remove(ihandle, '@atovs_pred', poolno=ipoolno)
   INFO(1) = irows
@@ -353,6 +388,36 @@ do jpool=1,nmypools
   CALL update_links('atovs', ipoolno, len_pred, len_slev, len_mlev, len_body)
 !!  rc = ODB_swapout(ihandle, '@atovs', poolno=ipoolno, save=.TRUE.)
   rc = ODB_pack(ihandle, '@atovs', poolno=ipoolno)
+
+!   Fill @atovs_body, if not available
+  if ( llatovs ) then
+    rc = ODB_getsize(ihandle, '@atovs_body', irows, icols, poolno=ipoolno)
+    LLhas_atovs_body = (irows > 0)  
+    rc = ODB_getsize(ihandle, '@body', irows, icols, poolno=ipoolno)
+
+    if (.not.LLhas_atovs_body) then
+      rc = ODB_remove(ihandle, '@atovs_body', poolno=ipoolno)
+      INFO(1) = irows
+      INFO(2) = ipoolno
+      itype = NGTHRB*IMULT + NSATEM
+      INFO(3) = itype
+      CALL GETATDB('@SATBODY', -1, INFO, 3)
+      if (irows > 0) SATBODY(1:irows,1:) = -abs(MDIDB)
+      CALL PUTATDB('@SATBODY', -1, INFO, 3)
+      rc = ODB_pack(ihandle, '@atovs_body', poolno=ipoolno)
+
+      !-- Update/create @LINK between atovs -> atovs_body
+      iversion = 4
+      CALL GETDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0, &
+         & MDIDB, MDIDB, ipoolno, MDIDB, MDIDB, MDIDB) 
+      irows = iret
+      do jobs=1,irows
+        ROBHDR(jobs,MLNK_ATOVS2ATOVS_BODY(1)) = ROBHDR(jobs,MLNK_HDR2BODY(1)) ! Fill atovs_body.offset@atovs
+        ROBHDR(jobs,MLNK_ATOVS2ATOVS_BODY(2)) = ROBHDR(jobs,MLNK_HDR2BODY(2)) ! Fill atovs_body.len@atovs
+      enddo
+      CALL PUTDB('UPDATE_HDR', iversion, iret, info, 0, ZINFO, 0)
+    endif
+  endif ! if ( llatovs ) then ...
 
 !== Check if @DESC table has > 0 length 
 !   => disable (lat,lon) & statid transformations, since they were already done for this pool in the prev. run

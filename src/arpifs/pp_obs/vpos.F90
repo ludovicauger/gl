@@ -2,7 +2,7 @@
 @PROCESS NOCHECK
 #endif
 SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
- & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSVD,PEV,PSP,PSPL,PSPM,        &
+ & PU,PUL,PDIV,PV,PVL,PVOR,PT,PTL,PTM,PSPD,PSVD,PEV,PSP,PSPL,PSPM,        &
  & LDQ,   PQ,   LDQDER,   PQL,  PQM,  LDL,   PL,   LDLDER,   PLL,  PLM,   &
  & LDI,   PI,   LDIDER,   PIL,  PIM,  LDA,   PA,   LDADER,   PAL,  PAM,   &
  & LDS,   PS,   LDSDER,   PSL,  PSM,  LDR,   PR,   LDRDER,   PRL,  PRM,   &
@@ -10,7 +10,8 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
  & LDTKE, PTKE, LDTKEDER, PTKEL,PTKEM,LDO3,  PO3,  LDO3DER,  PO3L, PO3M,  &
  & LDUD, PUAL,    PUOM,   LDDD, PDAL,  PDOM, LDUEN, PUEN, LDUNEBH,PUNEBH, & 
  & LDAERO,PAERO,LDGRG,PGRG,LDGHG,PGHG,LDTRAC,PTRAC,LDEXT, PEXT, LDEXTDER, &
- & PEXTL, PEXTM,PERA40,POROG,PRCORI,PGM,PGEMU,PGELAM,POROGL,POROGM)  
+ & PEXTL, PEXTM,PERA40,PLRCH4,PCH4S,POROG,PRCORI,PGM,PGEMU,PGELAM,POROGL, &
+ & POROGM)  
 
 !**** *VPOS*  - VERTICAL POST-PROCESSING - FULL POS
 
@@ -28,7 +29,7 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
 ! KST,KEND     : First and last adress of computation in NPROMA-sized arrays
 ! KSTGLO       : Start adress of computation in NGPTOT-sized arrays
 ! PU, PUL      : Zonal/x wind, its longitudinal/x derivative
-! PVID         : Divergence
+! PDIV         : Divergence
 ! PVOR         : Vorticity
 ! PT           : Temperature (or virtual temperature if LSPRT)
 ! PTL,PTM      : Temperature (or virtual temperature if LSPRT) longitudinal/x and meridional/y derivatives
@@ -151,6 +152,8 @@ SUBROUTINE VPOS(CDCONF,KST,KEND,KSTGLO,                                   &
 !    S. Serrar    : 07-09-2006 include tracers used for diagnostics only (GEMS)
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !    S. Serrar    : 22-03-2007 Post-Process ERA40 diagnostic fields
+!    S. Serrar    : 17-07-2007 Two GFL fields methane related
+!    N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -184,7 +187,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KST
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PU(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUL(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVID(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVL(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVOR(NPROMA,NFLEVG) 
@@ -266,6 +269,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGHG(NPROMA,NFLEVG,NGHG)
 LOGICAL           ,INTENT(IN)    :: LDTRAC(NTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTRAC(NPROMA,NFLEVG,NTRAC)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PERA40(NPROMA,NFLEVG,NERA40)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLRCH4(NPROMA,NFLEVG),PCH4S(NPROMA,NFLEVG)
 LOGICAL           ,INTENT(IN)    :: LDEXT(NGFL_EXT) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXT(NPROMA,NFLEVG,NGFL_EXT)
 LOGICAL           ,INTENT(IN)    :: LDEXTDER(NGFL_EXT) ! Argument NOT used
@@ -376,12 +380,12 @@ ENDIF
 !              --------------------------------
 
 CALL POS(CDCONF,KST,KEND,XFPLEV,NXFPLEV,KSTGLO,FPVALH,FPVBH,NFPLEV,ZIOROG,ZTSI,ZTSO, &
- & PU,PUL,PVID,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
+ & PU,PUL,PDIV,PV,PVL,PVOR,PT,PTL,PTM,LDQ,PQ,LDQDER,PQL,PQM,LDL,PL,LDI,PI,    &
  & LDS,PS,LDR,PR,LDGR,PGR,LDHL,PHL,LDTKE,PTKE,&
  & PSP,PSPL,PSPM,LDEXT,PEXT,LDEXTDER,PEXTL,PEXTM,LDA,PA,LDO3,PO3,&
  & LDUD, PUAL, PUOM, LDDD, PDAL, PDOM, LDUEN, PUEN, LDUNEBH, PUNEBH,&
  & LDAERO,PAERO,LDGHG,PGHG,LDTRAC,PTRAC,LDGRG,PGRG,&
- & PSPD,PSVD,PEV,PERA40,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,     &
+ & PSPD,PSVD,PEV,PLRCH4,PCH4S,PERA40,ZOROG,ZRCORI,ZGM,ZOROGL,ZOROGM,GPP(1,1,IBL),NFPGT1,ZAUX,     &
  & NFPAUXB,SD_XA(1,1,1,IBL),RMCUFGP1(KSTGLO),RMCUFGP2(KSTGLO),RMCUFGP3(KSTGLO),&
  & RMCUFGP4(KSTGLO),RMCUFGP5(KSTGLO))  
 

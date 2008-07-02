@@ -45,12 +45,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "rdfpinc.intfb.h"
 #include "model2moderr.intfb.h" 
 #include "abor1.intfb.h"
-
+#include "spnorm.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('WEAK_CONSTRAINT',0,ZHOOK_HANDLE)
 
-IF (NTYPE_MODERR/=1) CALL ABOR1('WEAK_CONSTRAINT: Error NTYPE_MODERR')
+IF (NTYPE_MODERR/=1 .AND. NTYPE_MODERR/=5) CALL ABOR1('WEAK_CONSTRAINT: Error NTYPE_MODERR')
 
 ic=MSTEPERR(NSTEP)
 LLFPINC=.FALSE.
@@ -65,21 +65,32 @@ IF (ic>0) THEN
   IF (LIFSTRAJ) THEN
     CALL ALLOCATE_GRID(YLGRID,NVE3GP,NVE2GP,NGRBMERRGP)
     CALL ALLOCATE_SPEC(YLSPEC,NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
-!
+
 !   Save M(x_{i-1})
-!
+
 !      SPA3...==> YLSPEC...
     CALL MODEL2MODERR(1,YLSPEC,YLGRID)
-!
-    IF (NUPTRA>0.OR.LOVERLAPPING4D(ic)) THEN
+
+    IF (NUPTRA>0.OR.LFGMODERR) THEN
       LLFG=.true.
 !     In trajectory job, x_k is only needed once,
 !     compute it here, by reading the FG (if any)...
       clfile(1:14)='spmoderrfgXXYY'
-      write(clfile(11:12),'(I2.2)')NUPTRA-1
+      IF (NUPTRA == 0) THEN
+        write(clfile(11:12),'(I2.2)') 99
+      ELSE
+        write(clfile(11:12),'(I2.2)')NUPTRA-1
+      ENDIF
       write(clfile(13:14),'(I2.2)')ic
       WRITE(NULOUT,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
-      CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
+      IF ( NUPTRA > 0 .OR. (NUPTRA == 0 .AND. LOVERLAPPING4D(ic)) ) THEN
+        WRITE(NULOUT,*) 'Reading model error from file ',clfile
+        CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
+      ELSE
+        WRITE(NULOUT,*) 'Setting model error field equal to actual state'
+        SPMODERR(ic)=YLSPEC
+        GPMODERR(ic)=YLGRID        
+      ENDIF
 !     ...and adding the increment if needed.
       IF (NUPTRA>0) THEN
         clfile(1:14)='spmoderrinXXYY'
@@ -96,7 +107,7 @@ IF (ic>0) THEN
         CALL MODEL2MODERR(-1,SPMODERR(ic),GPMODERR(ic))
         CALL RDFPINC(YLSPEC_INCR,YLGRID_INCR)
         LLFPINC=.TRUE.
-!       LLFPINC: rdfpinc called==> satur-checked sum FG+INCR already in SPA3,SPA2,GMV,GFL...	
+!       LLFPINC: rdfpinc called==> satur-checked sum FG+INCR already in SPA3,SPA2,GMV,GFL...
       ENDIF
     ELSE
       LLFG=.false.
@@ -105,8 +116,17 @@ IF (ic>0) THEN
   ELSEIF (LIFSMIN) THEN
     LLFG=.true.
     IF (LFGMODERR) THEN
-      SPMODERR(ic)=SPFGMODERR(ic)
-      GPMODERR(ic)=GPFGMODERR(ic)
+      IF (NTYPE_MODERR == 1) THEN
+        SPMODERR(ic)=SPFGMODERR(ic)
+        GPMODERR(ic)=GPFGMODERR(ic)
+      ELSE
+!       ntype_moderr =5:
+        clfile(1:14)='spmoderrfgXXYY'
+        write(clfile(11:12),'(I2.2)')NUPTRA
+        write(clfile(13:14),'(I2.2)')ic
+        WRITE(NULOUT,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
+        CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
+      ENDIF
     ELSE
 !rg:
       LLFG=.FALSE.
@@ -115,27 +135,34 @@ IF (ic>0) THEN
     ENDIF
 
   ELSE ! forecast
+    CALL ABOR1('weak_constraint is not ready for forecast mode')
     LLFG=.true.
     clfile(1:14)='spmoderror_YYY'
     write(clfile(12:14),'(I3.3)')ic
     write(nulout,*)'WEAK_CONSTRAINT: Reading model error from ',clfile
     CALL RDMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
   ENDIF
-!
+
 ! Apply weak constraint
 ! ---------------------
   IF (LLFG) THEN
 !              SPMODERR...==>SPA3...         
-    IF (.NOT. LLFPINC) CALL MODEL2MODERR(-1,SPMODERR(ic),GPMODERR(ic))
+    IF (LLFPINC) THEN
+!     SPA3==>SPMODERR
+      CALL MODEL2MODERR(1,SPMODERR(ic),GPMODERR(ic))
+    ELSE
+!     SPMODERR==>SPA3
+      CALL MODEL2MODERR(-1,SPMODERR(ic),GPMODERR(ic))
+    ENDIF
     IF (NPRTMODERR>=1) &
      & WRITE(NULOUT,*)'WEAK_CONSTRAINT applied, NSTEP, ic=',NSTEP,ic
+    IF (NPRTMODERR>=1) call spnorm(0)
   ELSE
     IF (NPRTMODERR>=1) &
      & WRITE(NULOUT,*)'WEAK_CONSTRAINT not applied, NSTEP, ic=',NSTEP,ic
   ENDIF
 
   IF (LIFSTRAJ) THEN
-    IF (NUPTRA>0.OR.LOVERLAPPING4D(ic)) THEN
 !     Save FG for next min and outer loop (or AN if last outer loop)
       clfile(1:14)='spmoderrfgXXYY'
       write(clfile(11:12),'(I2.2)')NUPTRA
@@ -144,19 +171,15 @@ IF (ic>0) THEN
       CALL WRMODERR(clfile,SPMODERR(ic),GPMODERR(ic))
 
 !     Compute and save M(x_{i-1})-x_i
-      IF (NUPTRA<MUPTRA) THEN
-        CALL SELF_SUB(YLSPEC,SPMODERR(ic))
-        CALL SELF_SUB(YLGRID,GPMODERR(ic))
-
-        clfile(1:14)='spmoderrjqXXYY'
-        write(clfile(11:12),'(I2.2)')NUPTRA
-        write(clfile(13:14),'(I2.2)')ic
-        IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile
-        CALL WRMODERR(clfile,YLSPEC,YLGRID)
+    IF (NUPTRA<MUPTRA) THEN
+      CALL SELF_SUB(YLSPEC,SPMODERR(ic))
+      CALL SELF_SUB(YLGRID,GPMODERR(ic))
+      IF (NTYPE_MODERR == 5) THEN
+!       in case of NTYPE_MODERR = 5 we need x_i - M(x_{i-1})
+        CALL SELF_MUL(YLSPEC,-1.0_JPRB)
+        CALL SELF_MUL(YLGRID,-1.0_JPRB)
       ENDIF
-    ELSE
-!     Save FG for next min and outer loop
-      clfile(1:14)='spmoderrfgXXYY'
+      clfile(1:14)='spmoderrjqXXYY'
       write(clfile(11:12),'(I2.2)')NUPTRA
       write(clfile(13:14),'(I2.2)')ic
       IF (NPRTMODERR>=1) WRITE(NULOUT,*)'WEAK_CONSTRAINT: Saving ',clfile

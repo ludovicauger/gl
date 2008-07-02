@@ -146,14 +146,14 @@ PUBLIC int MD5_signature(int argc, char *argv[], unsigned char sign[16])
 #if 0
 	PRTFUNC(stdout,"\n");
 	PRTFUNC(stdout,"\nby John Walker  --  http://www.fourmilab.ch/");
-	PRTFUNC(stdout,"\nVersion %s\n", codb_versions_(NULL,NULL,NULL));
+	PRTFUNC(stdout,"\nVersion %s\n", codb_versions_(NULL,NULL,NULL,NULL));
 	PRTFUNC(stdout,"\nThis program is in the public domain.\n");
 	PRTFUNC(stdout,"\n");
 #endif
 	return sign ? 3 : 0;
 		    
       case 'V':   	      /* -V  --  Print version number */
-	PRTFUNC(stdout,"%s\n", codb_versions_(NULL,NULL,NULL));
+	PRTFUNC(stdout,"%s\n", codb_versions_(NULL,NULL,NULL,NULL));
 	return sign ? 3 : 0;
       }
     } 

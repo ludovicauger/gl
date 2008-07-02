@@ -12,7 +12,8 @@ USE YOMVAR   , ONLY : NSIM4D   ,NSIM4DL
 USE YOMLCZ   , ONLY : NITERL   ,NEIGEVO  ,XKAPA    ,LANCZOS  ,LEVOLC,&
  & LFORCE   ,LFORCEWR ,LOCNORM  ,LSPTRLC1 ,NWTRMAX1, LSYMCHECK, &
  & NWTRMIN1 ,NLANTYPE, LRAIN    ,LSELSP, L_USE_CONGRAD, &
- & NWEIGL   ,NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2 , RITZVALS
+ & NWEIGL   ,NRITZREAD, NRITZNUMB, NRITZGBH1, NRITZGBH2 , RITZVALS, &
+ & LSMSSIG_SVINI
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOPHNC   , ONLY : LETRAJP  ,LERADSW2, LENCLD2
 USE YOPHLC   , ONLY : LSPHLC
@@ -25,6 +26,7 @@ USE IOSTREAM , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
 USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YA, YL, YI
+USE YOMMP    , ONLY : MYPROC
 
 #ifdef DOC
 
@@ -93,6 +95,7 @@ USE YOM_YGFL , ONLY : YA, YL, YI
 !        JJMorcrette 04-04-2005 SRTM
 !        M. Janiskova  01-Jan-2006 Set cloud related perturbations to zero
 !        M.Hamrud      01-May-2006 Generalized IO scheme
+!        M. Leutbecher 01-Nov-2007 SMS event i when initial SVs available
 !     ------------------------------------------------------------------
 #endif
 
@@ -111,6 +114,11 @@ INTEGER(KIND=JPIM) :: IDIM, IINSV, IITER, IMTRA, IOMASTER,&
 
 REAL(KIND=JPRB) :: ZKAPA, ZPS01, ZPS03, ZRITZ, ZVALU
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+CHARACTER (LEN = 20) ::  CLSETEV
+CHARACTER (LEN = 256) ::  CLSMSNAME
+CHARACTER (LEN = 7) ::  CL_CPENV
+PARAMETER ( CL_CPENV = "SMSNAME" )
+INTEGER(KIND=JPIM) :: ICPLEN
 
 #include "cain.intfb.h"
 #include "cainad.intfb.h"
@@ -144,6 +152,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('CUN2',0,ZHOOK_HANDLE)
 idum=-999
 
+IF(MYPROC==1.AND.LSMSSIG_SVINI)CALL SIGMASTER()
 !     1.1 Initialize YOMCT2
 
 CALL SU2YOM
@@ -291,6 +300,23 @@ IF(LANCZOS) THEN
   CALL NALAN1 (IDIM,IWRKDIM,IITER,IWEIG,ZKAPA,ZVATRA,IMTRA)
 
   DEALLOCATE(ZVATRA)
+  !
+  !   inform SMS that initial SVs are available
+  ! 
+  IF (LSMSSIG_SVINI.AND.(MYPROC == 1)) THEN
+    CLSETEV='smsevent i'
+    CLSMSNAME="                                             "
+    CALL UTIL_CGETENV(CL_CPENV, 'NOSMS', CLSMSNAME, ICPLEN)
+    IF (ICPLEN > 0.AND.CLSMSNAME(1:5) /= 'NOSMS') THEN
+      CALL SYSTEM(CLSETEV)
+      WRITE(UNIT=NULOUT,FMT='('' SMS event i posted '')')
+    ELSE
+      WRITE(UNIT=NULOUT,&
+           & FMT='('' SMS event i '',&
+           & '' not posted  because SMSNAME is not defined. LEN='',&
+           & I3,A16)') ICPLEN, CLSMSNAME  
+    ENDIF
+  ENDIF
 ENDIF
 !     ------------------------------------------------------------------
 

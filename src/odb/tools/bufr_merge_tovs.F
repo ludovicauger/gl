@@ -49,7 +49,7 @@
        integer, parameter :: jsup =   9
        integer, parameter :: jsec0=   3
        integer, parameter :: jsec1=  40
-       integer, parameter :: jsec2=  64 
+       integer, parameter :: jsec2=4096 
        integer, parameter :: jsec3=   4
        integer, parameter :: jsec4=   2 
        integer, parameter :: jelem=20000

@@ -40,7 +40,10 @@ SUBROUTINE BLINIT
 !     01/04/19  E. Holm    : ADD SOLAR ELEVATION AND RETRIEVAL QUALITY FOR REO3
 !     01/08/14  A. Dethof  : ADD CLOUD COVER, CLOUD TOP PRESSURE AND PRODUCT TYPE FOR REO3
 !     04/01/12  E.Andersson: Sonde type
+!     06/07/07  R.Engelen  : Add surface transmittance
 !     07/06/01  H. Hersbach: ADD SEA ICE
+!     07/11/14  N. Bormann : Add alternative window channel departure (for AMSU-A)
+!     07/11/30  S. SAARINEN: Added IFS-cycle by request of the WAVE-group
 !     08/02/06  C. Facani  :  Add radars
 !     ------------------------------------------------------------------
 
@@ -73,21 +76,23 @@ END INTERFACE
 !*          1.1   NUMBER OF HEADER AND BODY VARIABLES IN THE INTERFACE
 
 IF (LHOOK) CALL DR_HOOK('BLINIT',0,ZHOOK_HANDLE)
-NBHEAD = 34
-NBBODY = 12
+NBHEAD = 41
+NBBODY = 13
 NBDATA = NBHEAD + NBBODY
 
 !*          1.2   ALLOCATE INPUT ARRAY FOR THE INTERFACE
 
 ALLOCATE(CLDATA_NAME(1:NBDATA))
+CLDATA_NAME(:) = ' '
 WRITE(NULOUT,9990)'CLDATA_NAME ',SIZE(CLDATA_NAME),SHAPE(CLDATA_NAME)
 
 !*          1.3   DEFINE THE INTERFACE VARIABLE NAMES ...
 
-!*             1.3.0   CURRENT ANALYSIS DATE & TIME
+!*             1.3.0   CURRENT ANALYSIS DATE & TIME, IFS_CYCLE
 
 CLDATA_NAME(25) = 'NANDAT'   ! analysis date
 CLDATA_NAME(26) = 'NANTIM'   ! analysis time
+CLDATA_NAME(38) = 'IFS_CYCLE'! current IFS-cycle
 
 !*             1.3.1   RELATED TO OBSERVATION HEADER
 
@@ -114,7 +119,12 @@ CLDATA_NAME(29) = 'CLC'      ! cloud cover
 CLDATA_NAME(30) = 'CP'       ! cloud top pressure
 CLDATA_NAME(31) = 'PT'       ! product type       
 CLDATA_NAME(32) = 'SONDE_TYPE' ! sonde type
-CLDATA_NAME(33) = 'SPECIFIC' ! amsua=clwp /
+CLDATA_NAME(33) = 'SPECIFIC' ! amsua=clwp 
+CLDATA_NAME(35) = 'GEN_CENTRE' ! Generating centre
+CLDATA_NAME(36) = 'GEN_SUBCENTRE' ! Generating sub-centre
+CLDATA_NAME(37) = 'DATASTREAM'  ! defined in routine datastream in odb
+CLDATA_NAME(39) = 'RETRSOURCE' ! retrieval source
+CLDATA_NAME(40) = 'SURFTYPE' ! surface type indicator
 
 !*             1.3.2   RELATED TO MODEL FIELDS
 
@@ -126,6 +136,7 @@ CLDATA_NAME(19) = 'MODTS'   ! model surface temperature
 CLDATA_NAME(20) = 'MODT2M'  ! model 2 metre temperature
 CLDATA_NAME(21) = 'MODTOP'  ! model top level pressure
 CLDATA_NAME(34) = 'SEA_ICE' ! sea-ice fraction
+CLDATA_NAME(41) = 'SZA'     ! solar zenith angle
 
 !*             1.3.3   RELATED TO OBSERVATION BODY ENTRY
 
@@ -141,6 +152,8 @@ CLDATA_NAME(NBHEAD+ 9) = 'FG_ERROR'       ! first guess error
 CLDATA_NAME(NBHEAD+10) = 'WINCHAN_DEP'    ! window channel departure
 CLDATA_NAME(NBHEAD+11) = 'OBS_T'          ! observed temperature
 CLDATA_NAME(NBHEAD+12) = 'ELEVATION'      ! antenna elevation for radar
+CLDATA_NAME(NBHEAD+13) = 'WINCHAN_DEP2'   ! alternative window channel dep
+CLDATA_NAME(NBHEAD+14) = 'TAUSFC'         ! channel surface transmittance
 
 !*          1.4   INITIALIZE
 
@@ -150,10 +163,11 @@ CALL BLACKBOX_INIT(NULOUT,CLDATA_NAME,NBDATA,&
  & ICOMPDAT, ICOMPTIM,    &!Compilation date and time for BL
  & NFEEDBACK,IRET)  
 
-!*          1.4.1 PRINT DATE & TIME INFO
+!*          1.4.1 PRINT DATE & TIME AND OTHER INFO
 
 WRITE(NULOUT,9992) IANDAT_BL, IANTIM_BL
-WRITE(NULOUT,9993) ICOMPDAT,  ICOMPTIM
+WRITE(NULOUT,9993) ICOMPDAT , ICOMPTIM
+WRITE(NULOUT,9994) NBHEAD   , NBBODY
 
 !*          1.5   CHECK RETURN CODE
 
@@ -171,6 +185,7 @@ WRITE(NULOUT,9991) 'CLDATA_NAME'
 9991 FORMAT(1X,'ARRAY ',A12,' DEALLOCATED ')
 9992 FORMAT(1X,'BLINIT: The BLACKLIST meant for   : ',I8.8,' at ',I6.6)
 9993 FORMAT(1X,'BLINIT: The BLACKLIST is compiled : ',I8.8,' at ',I6.6)
+9994 FORMAT(1X,'BLINIT: The BLACKLIST has ',I3,' header and ',I3, ' body related entries')
 !*
 !     ------------------------------------------------------------------
 

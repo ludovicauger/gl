@@ -80,10 +80,11 @@ USE YOMCVER  , ONLY : LRNHC1
 
 !     Modifications.
 !     --------------
-!        Original : 09-Dec-2004
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
-!        K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
-!        K. Yessad Aug-2007: LIMPF in NH model.
+!   Original : 09-Dec-2004
+!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   K. Yessad Aug-2007: iterative algorithm to relax the C1 constraint
+!   K. Yessad Aug-2007: LIMPF in NH model.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -148,7 +149,7 @@ INTEGER(KIND=JPIM) :: ILO, JL, IRSP, IMSP
 INTEGER(KIND=JPIM) :: I_NITERHELM, JITER
 
 REAL(KIND=JPRB) :: ZBDT, ZBDT2, ZRRT, ZCC, ZBTCM, ZBTCMH
-REAL(KIND=JPRB) :: ZEM, ZAL, ZEN, ZF, ZTEMP
+REAL(KIND=JPRB) :: ZEM, ZAL, ZEN, ZF, ZTEMP, ZCT
 
 LOGICAL :: LL3D, LLDOSI, LLDOVERFLT
 LOGICAL :: LLNH_NOC1
@@ -227,7 +228,7 @@ IF (LLDOSI) THEN
 
   IF (LSLAG) THEN
     IF (LTWOTL) THEN
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*(1.0_JPRB+XIDT)
+      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
     ELSE
       ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
     ENDIF
@@ -842,17 +843,18 @@ ENDIF
 
 IF (LLDOVERFLT) THEN
 
+  ZCT=TDT/(1._JPRB+TDT)
   PSPVORG(1,KSTA:KEND)=  ZZSPVORG(1,KSTA:KEND)&
-   & +REPSVFVO*(ZZSPVORG(2,KSTA:KEND)-ZZSPVORG(1,KSTA:KEND))    
+   & +ZCT*REPSVFVO*(ZZSPVORG(2,KSTA:KEND)-ZZSPVORG(1,KSTA:KEND))    
   PSPDIVG(1,KSTA:KEND)=  ZZSPDIVG(1,KSTA:KEND)&
-   & +REPSVFDI*(ZZSPDIVG(2,KSTA:KEND)-ZZSPDIVG(1,KSTA:KEND))   
+   & +ZCT*REPSVFDI*(ZZSPDIVG(2,KSTA:KEND)-ZZSPDIVG(1,KSTA:KEND))   
   DO JLEV=2,NLEVVF
     PSPVORG(JLEV,KSTA:KEND)=  ZZSPVORG(JLEV,KSTA:KEND)&
-     & + REPSVFVO*(ZZSPVORG(JLEV-1,KSTA:KEND)&
+     & + ZCT*REPSVFVO*(ZZSPVORG(JLEV-1,KSTA:KEND)&
      & -2.0_JPRB*ZZSPVORG(JLEV,KSTA:KEND) &
      & + ZZSPVORG(JLEV+1,KSTA:KEND))    
     PSPDIVG(JLEV,KSTA:KEND)=  ZZSPDIVG(JLEV,KSTA:KEND)&
-     & + REPSVFDI*(ZZSPDIVG(JLEV-1,KSTA:KEND)&
+     & + ZCT*REPSVFDI*(ZZSPDIVG(JLEV-1,KSTA:KEND)&
      & -2.0_JPRB*ZZSPDIVG(JLEV,KSTA:KEND) &
      & + ZZSPDIVG(JLEV+1,KSTA:KEND))    
   ENDDO

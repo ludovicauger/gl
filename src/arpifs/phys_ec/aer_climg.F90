@@ -232,7 +232,7 @@ IF (LNEWAER) THEN
 !  DO JL=KIDIA,KFDIA
 !    print 9001,JL,PSIN(JL),ZGELAM(JL)
   9001    format(1x,'AER_CLIMG',1x,I5,1x,2E15.8)
-!  END DO         
+!  ENDDO         
 
 !-- latitude       
   I_NLATR=46

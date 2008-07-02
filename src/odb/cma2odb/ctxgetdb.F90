@@ -9,7 +9,8 @@ SUBROUTINE ctxgetdb(khandle, kctxid, &
  & kset, ktslot, kpoolno, kobstype, kcodetype, ksensor, &
  & khdr_min, khdr_max, kall, kpes, &
  & kretcode, &
- & kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v)
+ & kset_v, ktslot_v, kpoolno_v, kobstype_v, kcodetype_v, ksensor_v, &
+ & ksonde_type)
 
 !
 !--- Please note: The use of "kpoolno_v" is not yet implemented
@@ -47,10 +48,11 @@ INTEGER(KIND=JPIM), intent(in)  :: kset, ktslot, kpoolno, kobstype, kcodetype, k
 INTEGER(KIND=JPIM), intent(in)  :: khdr_min, khdr_max, kall, kpes
 INTEGER(KIND=JPIM), intent(out) :: kretcode
 INTEGER(KIND=JPIM), intent(in),OPTIONAL :: kset_v(:), ktslot_v(:), kpoolno_v(:), kobstype_v(:), kcodetype_v(:), ksensor_v(:)
+INTEGER(KIND=JPIM), intent(in),OPTIONAL :: ksonde_type
 
 INTEGER(KIND=JPIM) :: j, jloop, jref, imaxview, ireplicate_PE, ich, imaster, ighost
 INTEGER(KIND=JPIM) :: inumview, irows, icols,icase, ira, iret, ipa, istart_col
-INTEGER(KIND=JPIM), parameter :: jpnumvar = 8 + JPMAX_IN_VECTOR ! JPMAX_IN_VECTOR --> see module/context.F90
+INTEGER(KIND=JPIM), parameter :: jpnumvar = 8 + JPMAX_IN_VECTOR + 1 ! JPMAX_IN_VECTOR --> see module/context.F90
 INTEGER(KIND=JPIM) :: inumvar, ioff
 character(len=maxvarlen), save :: CL_setvars(jpnumvar)
 REAL(KIND=JPRB) :: zvalues(jpnumvar)
@@ -135,6 +137,7 @@ if (first_time) then ! outer
   CL_setvars(11) = '$kobstype_v'
   CL_setvars(12) = '$kcodetype_v'
   CL_setvars(13) = '$ksensor_v'
+  CL_setvars(14) = '$sonde_type'
 
   first_time = .FALSE.
 !$OMP FLUSH(first_time)
@@ -354,6 +357,11 @@ if (present(ksensor_v)) then
   endif
 endif
 
+if (present(ksonde_type)) then
+  inumvar = inumvar + 1
+  idxvar(inumvar) = 8 + ioff + 1 ! Index to CL_setvars, where '$sonde_type' is situated
+  zvalues(inumvar) = ksonde_type
+endif
 
 !== Perform SELECT ==
 

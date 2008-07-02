@@ -1,5 +1,5 @@
 ! Library:phys $Id: hlcondfc.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !option xopt(noeval)
 subroutine hlcondfc (                                           &
 !     integers
@@ -19,7 +19,7 @@ subroutine hlcondfc (                                           &
 !     PURPOSE:
 !     Compute forcing to condensation processes 
 !     due to dynamical advection and turbulence 
-!
+
 !     METHOD: 
 !     -----------------------------------------------------------
 !     Fluxes of enthalpy and humidities are converted
@@ -27,13 +27,13 @@ subroutine hlcondfc (                                           &
 !     cloud water and cloud ice due to dynamics plus 
 !     turbulence. This is done via local variable computations
 !     in order not to modify turbulence fluxes needed later.  
-!
+
 !     -----------------------------------------------------------
 !     AUTHOR: Bent H. Sass, DMI.
 ! 
 !     MODIFICATIONS: 
 !     Original version 2005-03-22.
-!
+
 !     ===========================================================
 !     1. DECLARATIONS.
  
@@ -88,13 +88,13 @@ integer(kind=jpim)   :: jl,jk
 !     the output tendency is a temperature tendency.
 !     The index of the output will be tendencies 
 !     (1:nlev). 
-!
+
 !     Temperature tendency via enthalpy flux and specific 
 !     humidity flux, and then subtract adjacent layer values 
 !     to convert into temperature tendency. The uppermost 
 !     temperature tendency must first be temporarily 
 !     stored as another variable (zrk1).
-!
+
 !     NB ! Local variables must be used in the sense that
 !     the input turbulence fluxes must not be overwritten.
 
@@ -139,7 +139,7 @@ integer(kind=jpim)   :: jl,jk
 !     ===========================================================
 !     Moisture budget considerations:
 !     ----------------------------------------------------------- 
-!
+
 !     The input tendency "pdqdtin(jk)" already contains the 
 !     sum of humidity tendencies from dynamics and turbulence.
 !     The convection scheme has some closure assumptions implying 
@@ -150,14 +150,14 @@ integer(kind=jpim)   :: jl,jk
 !     equal vertically integrated moisture sink at low levels as 
 !     that of moisture source at upper levels and thus distribu-
 !     ting the gain to condensates and humidity moistening.
-!
+
 !     Additional remarks.
 !     -------------------
 !     Currently the "pdqdtin" can be constrained below a
 !     critical value "zdqcr" in order to assure numerical stability.
 !     The current choice of 'zdqcr' is so high that  
 !     this poses no 'meteorological' limitation to the scheme.
-!
+
 !     Moreover , the current output tendencies ( "pdcwdin", "pdicedin" 
 !     and "pdtdtin" ) are zero. This is because there are zero dynamics 
 !     input in the ALADIN system (December 2005).
@@ -166,7 +166,7 @@ integer(kind=jpim)   :: jl,jk
 !     preliminary updates of variables as input to condensation scheme. 
 !     This has already been done in the input to the STRACO scheme.
 !     Hence there is no need to do it here. 
-!
+
 !     The turbulence tendencies can be added also in the ALADIN case
 !     ("zdiftql", "zdiftqn","zdifts" ) but are currently put to zero
 !     through the indicator switch "zindica". 

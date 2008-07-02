@@ -35,7 +35,7 @@ SUBROUTINE SRFENE(&
 !    *KFDIA*      END POINT
 !    *KLON*       NUMBER OF GRID POINTS PER PACKET
 !    *KLEVS*      NUMBER OF SOIL LAYERS
-!    *KSOTY*      SOIL TYPE                                        (1-6)
+!    *KSOTY*      SOIL TYPE                                        (1-7)
 
 !     INPUT PARAMETERS (LOGICAL):
 
@@ -152,7 +152,6 @@ DO JK=1,KLEVS
     IF (LDLAND(JL)) THEN
       IF (LEVGEN) THEN
          JS=KSOTY(JL)
-!        JS=2
          ZWCAP=RWCAPM(JS)
          ZRCSOIL=RRCSOILM(JS)
       ELSE

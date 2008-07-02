@@ -123,7 +123,7 @@ INTEGER(KIND=JPIM)                                :: i_001007
 INTEGER(KIND=JPIM)                                :: i_004001, i_004002, i_004003
 INTEGER(KIND=JPIM)                                :: i_004004, i_004005, i_004006
 INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_005002, i_006002
-INTEGER(KIND=JPIM)                                :: i_007001, i_005041
+INTEGER(KIND=JPIM)                                :: i_005041
 INTEGER(KIND=JPIM)                                :: i_002019
 INTEGER(KIND=JPIM)                                :: i_002197, i_002198
 INTEGER(KIND=JPIM)                                :: i_002104, i_012063
@@ -550,7 +550,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     i_006001=0
     i_005002=0
     i_006002=0
-    i_007001=0
     i_007024=0
     i_002197=0
     i_002198=0
@@ -614,9 +613,6 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
       if(kboxr(ix) == 030193) i_030193=ix
 
 
-!          verical coordinates
-
-      if(kboxr(ix) == 007001) i_007001=ix         ! Station height
     ENDDO
 
     if(feedback) then
@@ -797,7 +793,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
     print*,'Latitude/Longitude not found'
     call bexit(2)
   ENDIF
-  hdr(iobs,i_stalt) = vals(i_007001)    ! station height
+  hdr(iobs,i_stalt) = -nvind    ! station height
   hdr(iobs,i_varno_presence)=3072          ! presence of variables
   hdr(iobs,i_numlev)  = number_of_levels! Number of distinct pressure levels
   hdr(iobs,i_seqno )  = sequence_number ! sequence number
@@ -1077,7 +1073,7 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
   atovs(iobs,idx_atovs%l_scanline)       =vals(i_005041)
   atovs(iobs,idx_atovs%l_fov)            =vals(i_030193)
-  atovs(iobs,idx_atovs%l_station_height )=vals(i_007001)
+  atovs(iobs,idx_atovs%l_station_height )=-nvind
   atovs(iobs,idx_atovs%l_zenith)         =vals(i_007024)
   atovs(iobs,idx_atovs%l_bearing_azimuth)=-nvind          
 !!  atovs(iobs,idx_atovs%l_solar_zenith)   =-nvind          

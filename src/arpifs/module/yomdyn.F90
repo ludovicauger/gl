@@ -233,6 +233,21 @@ REAL(KIND=JPRB),ALLOCATABLE:: RCORDIT(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RCORDIH(:)
 REAL(KIND=JPRB),ALLOCATABLE:: RCORDIF(:)
 
+!======  QUANTITIES TO CHANGE THE VARIABLE IN THE PD-EQN ======================
+
+! The following variables are used in the PDVD NH model (NPDVAR=2),
+!  for PD variable, when LRWSDLR=T.
+!  In this case, we apply a correction in order to recover
+!  a variable not too far from log(pre/prehyd).
+
+! RCORPDF(NFLEVG)   : contains log(presim/prehyd) for a ref profile (full lev).
+! RCORPDH(NFLEVG)   : contains log(presim/prehyd) for a ref profile (half lev).
+! RC_PD1            : coefficient in factor of log(presim/prehyd).
+
+REAL(KIND=JPRB),ALLOCATABLE:: RCORPDF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RCORPDH(:)
+REAL(KIND=JPRB) :: RC_PD1
+
 !==== MAXIMUM V-WINDS ALLOWED IN THE SEMI-LAGRANGIAN MODEL ====================
 
 ! VMAX1   : if V>VMAX1 (SM) or SQRT(U**2+V**2)>VMAX1 (DM),
@@ -254,8 +269,11 @@ INTEGER(KIND=JPIM) :: NDLNPR
 !==== RAYLEIGH FRICTION =======================================================
 
 ! RKRF(NFLEVG) : coefficient of Rayleigh friction
+! NMAXLEVRF    : maximum level for which Rayleigh friction is applied. If no
+!                Rayleigh friction is applied, we set NMAXLEVRF=0
 
-REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:)
+REAL(KIND=JPRB),ALLOCATABLE:: RKRF(:) 
+INTEGER(KIND=JPIM) :: NMAXLEVRF
  
 !==== VERTICAL FILTER ========================================================
 
@@ -346,12 +364,20 @@ INTEGER(KIND=JPIM) :: NRUBC
 ! S2ETA(NFLEVG)              : S S SIRUB, where S is a Laplacian operator
 !    used to eliminate the 2 delta eta wave in the vertical temperature field
 
-! SIFAC : [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
-!         for NH model.
-! SIFACI: [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]**(-1)
-!         for NH model.
+! SIFAC : Used in SI scheme (NH model).
+!         For example, contains:
+!         [ 1 - beta**2 (Delta t)**2 C**2 (SITR/SITRA) (LLstar/H**2) ]
+!         in NH-PDVD model.
+! SIFACI: Inverse of SIFAC. 
 
 ! VNORM : constant for new scaling.
+
+! LSLINLC1 : separate linear terms from non-linear terms in continuity equation
+!            case LRNHC1=T.
+! LSLINLC2 : separate linear terms from non-linear terms in continuity equation
+!            case (LGWADV,LSETTLS)=(T,T).
+! LSLINL   : separate linear terms from non-linear terms in other equations
+!            case (LGWADV,LSETTLS)=(T,T).
 
 LOGICAL :: LSIDG
 REAL(KIND=JPRB) :: BETADT
@@ -394,6 +420,10 @@ REAL(KIND=JPRB),ALLOCATABLE:: SIFAC(:,:)
 REAL(KIND=JPRB),ALLOCATABLE:: SIFACI(:,:)
 REAL(KIND=JPRB) :: VNORM
 
+LOGICAL :: LSLINLC1
+LOGICAL :: LSLINLC2
+LOGICAL :: LSLINL
+
 !=========== SEMI-LAGRANGIAN SWITCHES AND WEIGHTS =============================
 !=========== + ADDITIONAL "ADVECTION" SWITCHES ALSO USED IN EULERIAN ========== 
 
@@ -427,10 +457,11 @@ REAL(KIND=JPRB) :: VNORM
 ! VETAOX  : VETAOX*eta(bottom layer)+(1.-VETAOX)*eta(ground) is the
 !           upper value allowed for ETA of the origin/anterior point
 !           in the 3D model.
-! LSETTLS : type of extrapolations needed in the algorithm of trajectory
+! LSETTLST: type of extrapolations needed in the algorithm of trajectory
 !           research in the 2TL SL scheme.
 !           .F.: linear extrapolations (conventional algorithm).
 !           .T.: stable extrapolations combining spatio-temporal extrapolations.
+! LSETTLS : cf. LSETTLST for the RHS of equations (SL2TL).
 ! LELTRA  : if TRUE then use "elegant" algorithm to find departure point
 !           (only applicable in 2TL scheme for the shallow-water equations)
 ! RW2TLFF : when computing the refined position of the origin point for
@@ -505,6 +536,7 @@ INTEGER(KIND=JPIM) :: NSVDLAG
 INTEGER(KIND=JPIM) :: NITMP
 REAL(KIND=JPRB) :: VETAON
 REAL(KIND=JPRB) :: VETAOX
+LOGICAL :: LSETTLST
 LOGICAL :: LSETTLS
 LOGICAL :: LELTRA
 REAL(KIND=JPRB) :: RW2TLFF
@@ -535,11 +567,16 @@ INTEGER(KIND=JPIM) :: NCOMP_CVGQ
 ! VCTR    : reference temperature (VCTR=Ts(pressure=VCPR))
 ! VCAK    : coefficient alpha_K used in tha analytic formula of "Ts".
 ! LADVFW  : as LADVF but for term "-2 Omega vec W k".
+! Remarks: VCPR,VCTR,VCAK are used for LVERCOR=T only; LADVFW is relevant for
+!  LVERCOR=T or (LRWSDLW.AND.LRWSDLR)=T.
+! NITPRHS : number of iterations in GNH_CONV_PRHS (LRWSDLR=T) to find "r/a".
+!           not relevant if LRWSDLR=F
 
 REAL(KIND=JPRB) :: VCPR
 REAL(KIND=JPRB) :: VCTR
 REAL(KIND=JPRB) :: VCAK
 LOGICAL :: LADVFW
+INTEGER(KIND=JPIM) :: NITPRHS
 
 !     ------------------------------------------------------------------
 ! LDRY_ECMWF     : .TRUE.  = COMPUTE Cp, R AND R/Cp WITHOUT Q REALTED TERMS

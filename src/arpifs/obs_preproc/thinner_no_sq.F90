@@ -62,7 +62,7 @@ SUBROUTINE THINNER_NO_SQ(KLEN,PBOXSZ,CD_MODE,&
 !     01/2/05     A Collard ECMWF Thin for AIRS based on number of used channels 
 !     14/07/2006  Niels Bormann   ECMWF   Move HIRS cloud detection to HRETR 
 !     14/02/2007  Andrew Collard  ECMWF   Add IASI.  Is this routine obsolete?
-!
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

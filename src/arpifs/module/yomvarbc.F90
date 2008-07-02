@@ -87,12 +87,12 @@ CHARACTER(LEN=21),  PARAMETER :: CPREDDESC(0:JPMXNPRED) = &
 REAL(KIND=JPRB),    PARAMETER :: PPREDNORM(2,0:JPMXNPRED) = &
                                & RESHAPE(                         &
                                & (/     1.0_JPRB,    0.0_JPRB,    &
-                               &     8750.0_JPRB,  446.0_JPRB,    &
-                               &     8950.0_JPRB,  358.0_JPRB,    & 
+                               &     9207.0_JPRB,  446.0_JPRB,    &
+                               &     8491.0_JPRB,  387.0_JPRB,    & 
                                &      285.0_JPRB,   20.5_JPRB,    &
-                               &       23.0_JPRB,   17.8_JPRB,    &
-                               &    14150.0_JPRB,  733.0_JPRB,    &
-                               &    12200.0_JPRB,  450.0_JPRB,    &
+                               &       25.0_JPRB,   17.8_JPRB,    &
+                               &    16622.0_JPRB,  374.0_JPRB,    &
+                               &    14975.0_JPRB,  570.0_JPRB,    &
                                &        6.0_JPRB,    3.6_JPRB,    &
                                &        5.5_JPRB,   28.7_JPRB,    &
                                &      853.0_JPRB,  744.0_JPRB,    &
@@ -131,8 +131,8 @@ INTEGER(KIND=JPIM) :: NCS_CONFIG  ! cold start configuration options:
                                   !   0: set cold-start parameters to zero
                                   !   1: use predictor coefficients
                                   !      from file when available
-				  !   2: set cold-start parameters to the 
-				  !      mode of the first-guess departures
+                                  !   2: set cold-start parameters to the 
+                                  !      mode of the first-guess departures
 ! Background constraints
 ! ----------------------
 LOGICAL            :: LBGCONSTR

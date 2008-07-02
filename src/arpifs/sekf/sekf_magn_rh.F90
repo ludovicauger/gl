@@ -21,7 +21,7 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 !     ----------
 !        *CALL* *SEKF_MAGN_RH(...)
 
-!        Explicit arguments :	   None
+!        Explicit arguments :      None
 !        --------------------
 
 !        Implicit arguments :      None
@@ -44,7 +44,7 @@ USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 !     Modifications.
 !     --------------
-!
+
 !     ------------------------------------------------------------------
 #endif
 

@@ -8,7 +8,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
     INTEGER(KIND=JPIM), parameter :: jsup1 =   9
     INTEGER(KIND=JPIM), parameter :: jsec01=   3
     INTEGER(KIND=JPIM), parameter :: jsec11=  40
-    INTEGER(KIND=JPIM), parameter :: jsec21=  64
+    INTEGER(KIND=JPIM), parameter :: jsec21=4096
     INTEGER(KIND=JPIM), parameter :: jsec31=   4
     INTEGER(KIND=JPIM), parameter :: jsec41=   2
     INTEGER(KIND=JPIM), parameter :: kelem1=160000

@@ -55,6 +55,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & DOT_PRODUCT, ASSIGNMENT(=)
+USE YOMOML
 
 IMPLICIT NONE
 
@@ -70,7 +71,7 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: KNGOOD
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTHETA(KMAXIT) 
 REAL(KIND=JPRB) :: Z_DLA
 
-INTEGER(KIND=JPIM) :: i, ij, jk, jm, jj, isize
+INTEGER(KIND=JPIM) :: i, ij, jk, jm, jj, isize, iblock, ibeg, iend
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !--- Count and collect converged eigenvalues
@@ -116,23 +117,24 @@ do jm=knits,1,-1
 
   if (pbnds(jm) <= pblim .AND. pevals(jm) > pmineval) then
     ij = ij+1
-    call gstats(1865,0)
+    call gstats(1239,0)
     YVCGLEV(ij) = 0.0_JPRB
     isize=size(YVCGLEV(ij)%data)
+    iblock=(isize+1)/oml_max_threads()
+!$OMP PARALLEL PRIVATE(ibeg,iend,jk)
+    ibeg=(oml_my_thread()-1)*iblock+1
+    iend=min(isize,oml_my_thread()*iblock)
     do jk=1,knits-1,2
-      do jj = 1,isize
-        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) &
-           & + YD_PLANCV(jk  )%data(jj) * pv(jk  ,jm) &
-           & + YD_PLANCV(jk+1)%data(jj) * pv(jk+1,jm)
-      enddo
+      YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
+         & + YD_PLANCV(jk  )%data(ibeg:iend) * pv(jk  ,jm) &
+         & + YD_PLANCV(jk+1)%data(ibeg:iend) * pv(jk+1,jm)
     enddo
     if(mod(knits,2) /= 0) then
-      do jj = 1,isize
-        YVCGLEV(ij)%data(jj) = YVCGLEV(ij)%data(jj) &
-           & + YD_PLANCV(knits)%data(jj) * pv(knits,jm) 
-      enddo
+      YVCGLEV(ij)%data(ibeg:iend) = YVCGLEV(ij)%data(ibeg:iend) &
+         & + YD_PLANCV(knits)%data(ibeg:iend) * pv(knits,jm) 
     endif
-    call gstats(1865,1)
+!$OMP END PARALLEL
+    call gstats(1239,1)
 
     do jk=1,ij-1
       Z_DLA=DOT_PRODUCT (YVCGLEV(jk),YVCGLEV(ij))

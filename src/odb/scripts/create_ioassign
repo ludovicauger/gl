@@ -146,7 +146,7 @@ if [[ -s $ddfile ]] ; then
 else
 #-- Known tables in alphabetical order
 
-  tables="aeolus_1b aeolus_2b aeolus_auxmet aeolus_hdr aeolus_hdr_calib"
+  tables="aeolus_1b aeolus_2b aeolus_auxmet aeolus_hdr aeolus_hdr_cal"
   tables="$tables atovs atovs_pred body bufr bufr_tables bufr_tables_desc"
   tables="$tables ddrs desc errstat hdr index poolmask reo3"
   tables="$tables rtovs rtovs_body rtovs_mlev rtovs_pred rtovs_slev"

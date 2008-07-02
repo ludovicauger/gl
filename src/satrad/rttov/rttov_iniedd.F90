@@ -1,5 +1,5 @@
 Subroutine rttov_iniedd (&        
-     & nwp_levels,    &! in
+     & nlevels,       &! in
      & nchannels ,    &! in
      & nprofiles ,    &! in
      & lprofiles ,    &! in
@@ -22,14 +22,14 @@ Subroutine rttov_iniedd (&
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
-  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and precipitation.
-  !     Part I: Model description.
+  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and 
+  !     precipitation. Part I: Model description.
   !     NWP SAF Report No. NWPSAF-EC-TR-005, 27 pp.
   ! - Chevallier, F., and P. Bauer, 2003:
   !     Model rain and clouds over oceans: comparison with SSM/I observations.
   !     Mon. Wea. Rev., 131, 1240-1255.
-  ! - Moreau, E., P. Bauer and F. Chevallier, 2002: Microwave radiative transfer modeling in clouds and precipitation.
-  !     Part II: Model evaluation.
+  ! - Moreau, E., P. Bauer and F. Chevallier, 2002: Microwave radiative transfer 
+  !     modeling in clouds and precipitation. Part II: Model evaluation.
   !     NWP SAF Report No. NWPSAF-EC-TR-006, 27 pp.
   !
   ! Current Code Owner: SAF NWP
@@ -42,6 +42,7 @@ Subroutine rttov_iniedd (&
   !  1.2       03/2004   Added polarimetry   (R. Saunders)
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
+  !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -52,7 +53,6 @@ Subroutine rttov_iniedd (&
   ! Modules used:
   ! Imported Type Definitions:
 
-  USE YOMLUN , ONLY: NULOUT, NULERR  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :    &
@@ -66,14 +66,16 @@ Subroutine rttov_iniedd (&
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of levels
-  Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                   ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),     Intent (in)    :: angles (nprofiles)              ! Zenith angles
-  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt                      ! RTTOV_SCATT Coefficients
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux                       ! Auxiliary profile variables
+  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
+  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt    ! RTTOV_SCATT Coefficients
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux     ! Auxiliary profile variables
+
+!INTF
 
 !* Local variables
   Integer (Kind=jpim) :: ilayer, iprof, ichan
@@ -92,7 +94,7 @@ Subroutine rttov_iniedd (&
   scatt_aux % mclayer = 0
 
 !* Layer interface temperatures, lapse rates
-  do ilayer = 1, nwp_levels
+  do ilayer = 1, nlevels
      scatt_aux % b0 (:,ilayer) = scatt_aux % tbd (:,ilayer+1)
      scatt_aux % bn (:,ilayer) = scatt_aux % tbd (:,ilayer  )
      scatt_aux % b1 (:,ilayer) = (scatt_aux % bn (:,ilayer) - scatt_aux % b0 (:,ilayer)) / scatt_aux % dz (:,ilayer)
@@ -122,8 +124,8 @@ Subroutine rttov_iniedd (&
      where (scatt_aux % h (ichan,:) <= 0.00001_JPRB) scatt_aux % h  (ichan,:) = 0.00001_JPRB                        
 
 !* Cloud top level index
-     scatt_aux % mclayer (ichan) = nwp_levels - 2
-     do ilayer = 1, nwp_levels - 2
+     scatt_aux % mclayer (ichan) = nlevels - 2
+     do ilayer = 1, nlevels - 2
         if (scatt_aux % ssa (ichan,ilayer) > 0.0_JPRB .and. ilayer < scatt_aux % mclayer (ichan)) &
           & scatt_aux % mclayer (ichan) = ilayer
      end do

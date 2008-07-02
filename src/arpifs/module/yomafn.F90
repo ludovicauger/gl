@@ -52,6 +52,7 @@ TYPE(FULLPOS_TYPE) :: TFP_VD    ! Vertical Divergence (NH)
 TYPE(FULLPOS_TYPE) :: TFP_VW    ! true vertical velocity w (NH)
 TYPE(FULLPOS_TYPE) :: TFP_SRE   ! Simulated reflectivity (microphysics)
 TYPE(FULLPOS_TYPE) :: TFP_THV   ! virtual theta (microphysics)
+TYPE(FULLPOS_TYPE) :: TFP_ETAD  ! Etadot (trajectory calculations)
 
 ! Prognostic convection:
 TYPE(FULLPOS_TYPE) :: TFP_DAL   ! Downdraught mesh fraction
@@ -68,6 +69,8 @@ TYPE(FULLPOS_TYPE) :: TFP_GHG(JPOSGHG) ! Greenhouse Gases
 TYPE(FULLPOS_TYPE) :: TFP_TRAC(JPOSTRAC) ! tracers (SF6 and Ra)
 TYPE(FULLPOS_TYPE) :: TFP_GRG(JPOSGRG) ! Reactive Gases
 TYPE(FULLPOS_TYPE) :: TFP_AERO(JPOSAERO) ! Aerosols
+TYPE(FULLPOS_TYPE) :: TFP_LRCH4 ! CH4 loss rate
+TYPE(FULLPOS_TYPE) :: TFP_CH4S  ! CH4 atm. sink
 
 ! Individual 2D dynamic :
 
@@ -157,7 +160,9 @@ TYPE(FPDSPHY) :: GFP_SDFOR !Standard deviation of filtered subgrid orography (un
 TYPE(FPDSPHY) :: GFP_CO2NBF  !CO2 surface flux - biosphere
 TYPE(FPDSPHY) :: GFP_CO2OF  !CO2 surface flux - ocean
 TYPE(FPDSPHY) :: GFP_CO2APF  !CO2 surface flux - anthropogenic emission
-TYPE(FPDSPHY) :: GFP_CO2FIRE  !CO2 surface flux - biomass burning
+TYPE(FPDSPHY) :: GFP_CO2FIRE  !CO2 surface flux - fire emissions
+TYPE(FPDSPHY) :: GFP_CH4AG   !CH4 surface fluxes - all sources aggregated except fire emissions
+TYPE(FPDSPHY) :: GFP_CH4F    !CH4 surface fluxes - fire emissions
 TYPE(FPDSPHY) :: GFP_SF6   !SF6 surface flux
 TYPE(FPDSPHY) :: GFP_Ra   !Radon surface flux
 TYPE(FPDSPHY) :: GFP_LSM   !Land/sea mask
@@ -322,17 +327,18 @@ TYPE(FPDSPHY) :: GFP_BCBF  ! Black carbon biogenic flux        (ECMWF)
 TYPE(FPDSPHY) :: GFP_BCFF  ! Black carbon fossil fuel flux     (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMBF  ! Organic matter biogenic flux      (ECMWF)
 TYPE(FPDSPHY) :: GFP_OMFF  ! Organic matter fossil fuel flux   (ECMWF)
-TYPE(FPDSPHY) :: GFP_SO2L  ! Sulphate low-level flux 	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_SO2H  ! Sulphate high-level flux 	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_VOLC  ! Volcanic continuous flux	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_VOLE  ! Volcanic explosive flux 	       (ECMWF)
+TYPE(FPDSPHY) :: GFP_SO2L  ! Sulphate low-level flux           (ECMWF)
+TYPE(FPDSPHY) :: GFP_SO2H  ! Sulphate high-level flux          (ECMWF)
+TYPE(FPDSPHY) :: GFP_VOLC  ! Volcanic continuous flux          (ECMWF)
+TYPE(FPDSPHY) :: GFP_VOLE  ! Volcanic explosive flux           (ECMWF)
 TYPE(FPDSPHY) :: GFP_SOA   ! Secondary organic components flux (ECMWF)
-TYPE(FPDSPHY) :: GFP_BCGF  ! Black carbon GFED flux	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_OMGF  ! Organic matter GFED flux 	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_SOGF  ! Sulphate GFED flux 	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_AERDEP! Dust emission potential	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_AERLTS! Lifting threshold speed	       (ECMWF)
-TYPE(FPDSPHY) :: GFP_AERSCC! Soil clay content		       (ECMWF)
+TYPE(FPDSPHY) :: GFP_BCGF  ! Black carbon GFED flux            (ECMWF)
+TYPE(FPDSPHY) :: GFP_GRGFLX(JPOSGRG) ! surface flux reactive Gases (ECMWF)
+TYPE(FPDSPHY) :: GFP_OMGF  ! Organic matter GFED flux          (ECMWF)
+TYPE(FPDSPHY) :: GFP_SOGF  ! Sulphate GFED flux                (ECMWF)
+TYPE(FPDSPHY) :: GFP_AERDEP! Dust emission potential           (ECMWF)
+TYPE(FPDSPHY) :: GFP_AERLTS! Lifting threshold speed           (ECMWF)
+TYPE(FPDSPHY) :: GFP_AERSCC! Soil clay content                 (ECMWF)
 
 ! Individual surface cumulated fluxes :
 

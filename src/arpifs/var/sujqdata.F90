@@ -4,11 +4,11 @@ SUBROUTINE SUJQDATA(klev,ksmax,pcovt,pcovv,pcovd,pcovq,pcovo)
 !     --------
 !       Read model error covariance data.
 !       Adapted from SUJBDAT.
-!
+
 !     Author.
 !     -------
 !       Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original 11-May-2004

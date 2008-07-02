@@ -21,6 +21,11 @@
 //     16  |     |     |     |     |     +---> atovs_pred
 //     17  |     |     |     |     |     +---> atovs_body
 //     18  |     |     |     |     +---> limb
+//     18a |     |     |     |     +---> aeolus_hdr
+//     18b |     |     |     |     !     +---> aeolus_hdr_cal
+//     18c |     |     |     |     |     +---> aeolus_1b
+//     18d |     |     |     |     |     +---> aeolus_auxmet
+//     18e |     |     |     |     |     +---> aeolus_2b
 //     19  |     |     |     |     +---> radar_station
 //     20  |     |     |     |     +---> radar            
 //     21  |     |     |     |     |     +---> radar_body 
@@ -30,11 +35,6 @@
 //     25  |     |     |     +---> update_1
 //     26  |     |     |     +---> update_2
 //     27  |     |     |     +---> update_3
-//         |     |     |     |     +---> aeolus_hdr
-//         |     |     |     |     !     +---> aeolus_hdr_calib
-//         |     |     |     |     |     +---> aeolus_1b
-//         |     |     |     |     |     +---> aeolus_auxmet
-//         |     |     |     |     |     +---> aeolus_2b
 //
 //  CCMA table hierarchy:
 //
@@ -67,10 +67,13 @@
 
 SET  $NMXUPD = 3; // Maximum number of updates supported with this layout (min = 1 & max = 10)
 
-SET  $NUMAUX = 2; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
+SET  $NUMAUX = 9; // No. of auxiliary obsvalue's per body; aux1 ==> aux[$NUMAUX]
 SET  $NUMTHBOX = 3; // No. of thinning boxes (see also ifs/module/yomdb.F90)
-
+SET  $NUMEV = 1;  // Maximum number of retained eigenvectors of obs. err. corr. matrix
 SET  $NUMAEOLUSCALIBSTEPS = 60; // No. of Aeolus calibration steps, ideally 60.
+
+SET  $NUMRAINTBDIAG = 14; // No. of diagnostic output variables for cloud/rain assimilation, 
+                          // see JP_NMWAVE_DIAG in IFS/MODULE/YOMDB.F90
 
 // Aligned tables (contain the same no. of rows when requested over the @LINK)
 RESET ALIGN;
@@ -82,7 +85,7 @@ ALIGN(atovs,atovs_pred);
 RESET ONELOOPER;
 ONELOOPER(index,hdr);
 ONELOOPER(hdr,sat);
-ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,limb,radar,radar_station,aeolus_hdr);
+ONELOOPER(sat,atovs,ssmi,scatt,satob,reo3,limb,radar,radar_station);
 
 // Define shared links (new option; not available through command line)
 // (these aren't working properly ... yet (as of 29/8/2001 SS)
@@ -241,6 +244,7 @@ CREATE TYPE report_blacklist_t AS (
   QI_1 bit1,  
   QI_2 bit1,  
   QI_3 bit1,  
+  sea_ice bit1,  
   modoro bit1,  
   lsmask bit1,  
   rlsmask bit1,  
@@ -421,6 +425,7 @@ CREATE TABLE hdr AS (
   lon pk9real,                          // LONGITUDE
   country_code pk1int,                  // Observation's (dialing) country code (i.e. 44=U.K., 33=France, 358=Finland etc.)
   stalt pk9real,                        // ALTITUDE
+  sea_ice pk9real,                       // MODEL'S SEA ICE FRACTION
   modoro pk9real,                       // MODEL'S OROGRAPHY
   trlat pk9real,                        // TRANSFORMED LAT.
   trlon pk9real,                        // TRANSFORMED LON.
@@ -428,8 +433,14 @@ CREATE TABLE hdr AS (
   anemoht pk9real,                      // HEIGHT OF ANEMOMETER
   baroht pk9real,                       // HEIGHT OF BAROMETRE
   tbflag pk1int,                        // BRIGHTNESS TEMP FLAG
+  tbdiag[$NUMRAINTBDIAG] pk9real,       // TB-diagnostix
+  tbgnorm pk9real,                      // TB gradient-norm diagnostix
   tb_dist pk9real,                      // DIST TO NEAREST GP
   ifovnumb pk1int,                      // FOV
+  sat_zenith pk9real,                   // SATELLITE INSTRUMENT ZENITH ANGLE (pb 12/03/2008)
+  sat_azimuth pk9real,                  // SATELLITE INSTRUMENT AZIMUTH ANGLE (pb 12/03/2008)
+  sun_zenith pk9real,                   // SOLAR ZENITH ANGLE (pb 12/03/2008)
+  sun_azimuth pk9real,                  // SOLAR AZIMUTH ANGLE (pb 12/03/2008)
   radcurv pk9real,                      // RADIUS OF CURVATURE (sbh 30/09/2003)
   limb_azimuth pk9real,                 // AZIMUTHAL ANGLE OF LIMB (sbh 19/05/2004)
   undulation pk9real,                   // UNDULATION AT OBS LOCATION (sbh 24/01/2006) 
@@ -447,6 +458,7 @@ CREATE TABLE hdr AS (
   bufrtype pk1int,                      // BUFR-type
   satinst pk1int,                       // Satellite sensor/instrument in BUFR/WMO-world
   satname[4] string,                    // Satellite name (4 words, up to 32 bytes; see suobarea.F90)
+  retrsource pk1int,                    // SOURCE/ORIGINATOR OF RETRIEVED ATMOSPHERIC CONSTITUENT
 #ifdef ECMA
   thinningkey[$NUMTHBOX] pk9real,       // Thinning key
   thinningtimekey pk9real,              // Thinning time key
@@ -480,10 +492,13 @@ CREATE TABLE sat AS (
 #endif //* ECMA *//
   radar_station @LINK,
   radar @LINK,
+  gen_centre pk1int,
+  gen_subcentre pk1int,
+  datastream pk1int,
 );
 
 -- The following depends on reo3 data, so watch for it!
-SET $mx_ak = 35;                        // depends on jpmx_ak in module/parcma !!
+SET $mx_ak = 50;                        // depends on jpmx_ak in module/parcma and bufr2odb_gch2.F90  and  varindex_module.F90!!
 CREATE TABLE reo3 AS (
   instrument_type pk1int,               // SATELLITE INSTRUMENT
   product_type pk1int,                  // PRODUCT TYPE FOR RETRIEVED ATMOSPHERIC GASES
@@ -502,6 +517,7 @@ CREATE TABLE reo3 AS (
   satellite_azimuth pk9real,            // SATELLITE AZIMUTH ANGLE 
   snow_ice_indicator pk1int,            // SNOW/ICE INDICATOR 
   surface_type_indicator pk1int,        // SURFACE TYPE 
+  methane_correction pk9real,           // SCIAMACHY METHANE CORRECTION FACTOR
 );
 
 CREATE TABLE reo3_body AS (
@@ -543,13 +559,13 @@ CREATE TABLE atovs AS (
 #ifdef ECMA
   scanline pk1int,                      // SCAN LINE NUMBER                   
   fov pk1int,                           // FIELD OF VIEW NUMBER               
+  cldptop[1:3] pk9real,                 // CLOUD TOP PRESS. FROM HIRS RADIANCES
+  cldne[1:3] pk9real,                   // CLOUD EMISSIVITY FROM HIRS RADIANCES
   station_height pk9real,               // HEIGHT OF STATION         
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
   bearing_azimuth pk9real,              // BEARING OR AZIMUTH
   solar_zenith pk9real,                 // SOLAR ZENITH ANGLE     
   solar_azimuth pk9real,                // SOLAR AZIMUTH
-  cldptop[1:3] pk9real,                 // CLOUD TOP PRESS. FROM HIRS RADIANCES
-  cldne[1:3] pk9real,                   // CLOUD EMISSIVITY FROM HIRS RADIANCES
   cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   vertsign[3:4] pk1int,  
   landsea pk1int,                       // LAND/SEA QUALIFIER
@@ -566,10 +582,15 @@ CREATE TABLE atovs AS (
   provider_qc pk1int,                   //  QC as determined by data provider
 #endif //* ECMA *//
 #ifdef CCMA
+  cldptop[1:3] pk9real,                 // CLOUD TOP PRESS. FROM HIRS RADIANCES
+  cldne[1:3] pk9real,                   // CLOUD EMISSIVITY FROM HIRS RADIANCES
   scanline pk1int,                      // SCAN LINE NUMBER                   
   fov pk1int,                           // FIELD OF VIEW NUMBER               
   cldcover pk1int,                      // CLOUD PERCENTAGE FROM VISNIR FOR AIRS
   zenith pk9real,                       // SATELLITE ZENITH ANGLE 
+  bearing_azimuth pk9real,              // BEARING OR AZIMUTH
+  solar_zenith pk9real,                 // SOLAR ZENITH ANGLE
+  solar_azimuth pk9real,                // SOLAR AZIMUTH
   provider_qc pk1int,                   //  QC as determined by data provider
 #endif //* CCMA *//
   atovs_pred @LINK,  
@@ -590,6 +611,15 @@ CREATE TABLE atovs_pred AS (
   co2inc_t pk9real,                     // Trop. CO2 INCREMENT
   co2_t[$NMXUPD] pk9real,               // Trop. CO2, per NRESUPD
   tropo pk9real,                        // Tropopause level
+  ctop[$NMXUPD] pk9real,               // CTOP       per NRESUPD
+  camt[$NMXUPD] pk9real,               // Camt       per NRESUPD
+  ctopbg pk9real,                       // CTOP BACKGROUND
+  ctoper pk9real,                       // CTOP BACKGROUND ERROR
+  ctopinc pk9real,                       // CTOP INCREMENT 
+  camtbg pk9real,                       // CAMT BACKGROUND
+  camter pk9real,                       // CAMT BACKGROUND ERROR
+  camtinc pk9real,                       // CAMT INCREMENT 
+
 );
 
 #ifdef ECMA
@@ -712,6 +742,7 @@ CREATE TABLE body AS (
 
   rank_cld pk9real,                     // channel ranking for cloud detection
   rank_an pk9real,                      // channel ranking for analysis
+  tausfc pk9real,                       // surface transmittance for blacklisting
 #ifdef CANARI
   mf_vertco_type pk1int,                // vertical coordinate type
   mf_log_p pk9real,                     // pressure used in CANARI (Log P)
@@ -725,6 +756,9 @@ CREATE TABLE errstat AS (
   repres_error pk9real,                 // REPRESENTATIVENESS ERROR
   pers_error pk9real,                   // PERSISTENCE ERROR
   fg_error pk9real,                     // FIRST GUESS ERROR
+  obs_ak_error pk9real,                 // OBSERVATION ERROR WITHOUT CONTRIBUTION FROM PROFILE ERROR
+  obs_corr_ev[$NUMEV] pk9real,          // OBS. ERR. CORRELATION EIGENVECTORS
+  obs_corr_mask pk1int,                 // OBS. ERROR CORRELATION MASK
 );
 
 // The following declares up to $NMXUPD update-tables with
@@ -790,6 +824,8 @@ CREATE TABLE scatt_body AS (
   soilmoist_cf  pk1int,                 // SOIL MOISTURE CORRECTION FLAG
   soilmoist_pf  pk1int,                 // SOIL MOISTURE PROCESSING FLAG
   land_fraction pk9real,                // ASCAT LAND FRACTION
+  wetland_fraction pk9real,             // ASCAT WETLAND FRACTION
+  topo_complex pk9real,                 // ASCAT TOPOGRAPHIC COMPLEXITY
 );
 #endif //* ECMA *//
 
@@ -819,7 +855,7 @@ CREATE TABLE aeolus_hdr AS (
   aeolus_2b      @LINK,  
 
   productname[8] string,                // productname of originating L1B data
-  geoid_separation pk9real,             //
+  geoid_separation                  pk9real,
 
   mie_gwd_hlos            pk9real,
   mie_gwd_hlos_weight     pk9real,
@@ -845,11 +881,11 @@ CREATE TABLE aeolus_hdr AS (
   ray_meas_response_err_stdev       pk9real,
   ray_ref_pulse_mean_sensitivity    pk9real,
 
-  aeolus_hdr_calib @LINK,
+  aeolus_hdr_cal @LINK,
 );
 
-CREATE TABLE aeolus_hdr_calib AS (
-  calib_stepno		        pk1int,
+CREATE TABLE aeolus_hdr_cal AS (
+  calib_stepno                        pk1int,
 
   mie_frequency_offset          pk9real,
   mie_meas_response             pk9real,
@@ -910,10 +946,10 @@ CREATE TABLE aeolus_auxmet AS (
 CREATE TABLE aeolus_2b AS (
   azimuth pk9real,                      // BEAM AZIMUTH ANGLE
   channel              pk1int,          // Flag for Mie or Rayleigh
-  aeolus_bin2b         pk1int,          // 2B bin number
-  aeolus_hlos_method   pk1int,          // HLOS method
-  cog_x                pk9real,         // COG latitude
-  cog_y                pk9real,         // COG longitude
+  bin2b                pk1int,          // 2B bin number
+  hlos_method          pk1int,          // HLOS method
+  cog_lat              pk9real,         // COG latitude
+  cog_lon              pk9real,         // COG longitude
   cog_zbase            pk9real,         // COG height of layer base
   cog_ztop             pk9real,         // COG height of layer top
   hlos                 pk9real,         // HLOS in observation bin

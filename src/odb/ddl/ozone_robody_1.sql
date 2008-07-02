@@ -29,7 +29,9 @@ CREATE VIEW ozone_robody_1 AS
          fg_check[1:2],                // possibly updated
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
-  FROM   timeslot_index, index, hdr, body, errstat
+         obs_ak_error,                 // possibly updated
+//  FROM   timeslot_index, index, hdr, body, errstat
+  FROM   timeslot_index, index, hdr, body, sat, reo3, reo3_body, errstat
   WHERE  obstype = $satem
     AND  codetype = $reo3
     AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))

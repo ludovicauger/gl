@@ -41,6 +41,7 @@ subroutine onedvar_screen ( knumb, &
       & ptb_bi     , &   ! out: TB bias array
       & ptb_fg     , &   ! out: TB first-guess array
       & ptb_fg_3d  , &   ! out: FG calculated from 3D clouds, not 1D
+      & ptb_fg_3d_clear, & ! out: FG calculated from 3D ; clear sky part 
       & kid_dv       )   ! out: ondevar failure code
      
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
@@ -53,11 +54,11 @@ subroutine onedvar_screen ( knumb, &
 !     ONEDVAR_SCREEN can be called by ONEDVAR_RAINTB
 
 !     Modifications:
-!
+
 !     A. Geer     4-Apr-2006   New bitwise failure codes (ifail)
 !     A. Geer     5-Feb-2007   Store 3D as well as 1D TBs; analysis too
 !     C. O'Dell   17-Oct-2006  Changed to work for a single profile
-
+!     A. Geer     24-Aug-2007  Channel and sat dependent departure check
  
 !**** MODULES
 
@@ -72,7 +73,7 @@ use yomgem       , only: vah, vbh
 use yomcst       , only: rg
       
 use paronedvar, only: npred_bias, rt_min, rt_max, rq_min, rq_max
-use yomonedvar, only: rlimit_dep, rlimit_sf, onedvar_id, &
+use yomonedvar, only: rlimit_err, rlimit_sf, onedvar_id, &
  & ifail_fg_t_q, ifail_frozen_precip, ifail_fg_tb_depar
       
 implicit none                         
@@ -130,15 +131,17 @@ real (kind=jprb), intent (out) :: &
 real (kind=jprb), intent (out), dimension (k1d_y) :: &
   & ptb_bi, &
   & ptb_fg, &
-  & ptb_fg_3d
+  & ptb_fg_3d, &
+  & ptb_fg_3d_clear
   
 integer (kind=jpim), intent (in) :: ksat, kfov
 integer (kind=jpim), intent (inout) :: kid_dv
 
 !* LOCAL
 real (kind=jprb), dimension (knumb,k1d_x) :: z1d_x 
-real (kind=jprb), dimension (knumb,k1d_y) :: z1d_y
+real (kind=jprb), dimension (knumb,k1d_y) :: z1d_y, z1d_y_clear
 real (kind=jprb), dimension (knumb,k1d_z) :: z1d_x_xt 
+real (kind=jprb), dimension (knumb)       :: zcfrac
 
 real (kind=jprb), dimension (npred_bias) :: zbias_pred
 
@@ -251,11 +254,21 @@ if (onedvar_passive_ok(kid_dv)) then
   enddo
 
   !* Screening excessive dTB FG
-  if (kid_dv == 0) then 
+  if (kid_dv == 0) then  ! Obsop must have run succesfully
     do jy = 1, k1d_y
-      if (abs (ptb_obs(jy) - ptb_bi(jy) - ptb_fg(jy)) > rlimit_dep) then
-        kid_dv = ibset (kid_dv, ifail_fg_tb_depar)    
-      endif    
+
+      ! Only for actively assimilated channels
+      if (onedvar_id(ksat)%robs_err(jy) < rlimit_err) then
+
+        if (abs (ptb_obs(jy) - ptb_bi(jy) - ptb_fg(jy)) > &
+     &    onedvar_id(ksat) % rlimit_dep(jy) ) then
+
+          kid_dv = ibset (kid_dv, ifail_fg_tb_depar)  
+  
+        endif 
+
+      endif  
+
     enddo
   endif
 
@@ -270,8 +283,10 @@ if (onedvar_passive_ok(kid_dv)) then
 
   ! Calculate FG-TB from 3D cloud/rain amounts: 
   call onedvar_obsop (ksat, knumb, k1d_x, k1d_y, k1d_z, z1d_x, z1d_x_xt, z1d_y, &
-    &  ld1d_physics = .false.)
+    &  ld1d_physics = .false., p1d_y_clear = z1d_y_clear, pcfrac = zcfrac) 
   ptb_fg_3d (:) = z1d_y (knumb,:)
+
+  ptb_fg_3d_clear (:) = z1d_y_clear (knumb,:)  
 
 endif
 

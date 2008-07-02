@@ -12,8 +12,6 @@ USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRDEL   ,SITRICA  ,&
 USE YOMLAP   , ONLY : RLAPDI
 USE YOMLUN   , ONLY : NULOUT
 
-#ifdef DOC
-
 !**** *SUTRIC*   - Initialize the solver of the Helmholz equation
 
 !     Purpose.    Initialize the solver of the Helmholz equation
@@ -51,11 +49,10 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Modifications.
 !     --------------
-!        C. Temperton 97-02-24: modified first timestep when XIDT>0
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!   C. Temperton 97-02-24: modified first timestep when XIDT>0
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -67,12 +64,15 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUTRIC',0,ZHOOK_HANDLE)
+
+!      ----------------------------------------------------------------
+
 WRITE(NULOUT,*) ' SUTRIC: COMPUTES HELMHOLTZ EQUATION OPERATOR'&
  & ,' IN SIMPLE CASE OF SEMI-IMPLICIT SCHEME'  
 
 IF (LSLAG) THEN
   IF (LTWOTL) THEN
-    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)
+    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
   ELSE
     ZBETADT=(1.0_JPRB+VESL)*BETADT
   ENDIF

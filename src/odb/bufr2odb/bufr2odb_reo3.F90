@@ -869,6 +869,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 !  hdr(iobs,i_sensor)= nvind
   hdr(iobs,i_satinst)=vals(i_002019)
   hdr(iobs,i_sensor)=hdr(iobs,i_satinst)
+! new entry for GEMS
+  hdr(iobs,i_retrsource)=-nvind
 
 !     if(ibst == 2) then
 !       hdr(iobs,i_sensor)= nvind
@@ -1206,6 +1208,15 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   reo3(kobs,idx_reo3%l_cloud_top_press) = vals(i_020016)
   reo3(kobs,idx_reo3%l_quality_retrieval)=vals(i_033003)
   reo3(kobs,idx_reo3%l_number_layers  ) = vals(i_010040)
+
+!new entries to table for GEMS
+  reo3(kobs,idx_reo3%l_solar_zenith  ) = -nvind
+  reo3(kobs,idx_reo3%l_solar_azimuth  ) = -nvind
+  reo3(kobs,idx_reo3%l_satellite_zenith  ) = -nvind
+  reo3(kobs,idx_reo3%l_satellite_azimuth  ) = -nvind
+  reo3(kobs,idx_reo3%l_snow_ice_indicator  ) = -nvind
+  reo3(kobs,idx_reo3%l_surface_type_indicator ) = -nvind
+
       
        
 

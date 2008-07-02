@@ -68,6 +68,7 @@ SUBROUTINE SUAMV
 !     MODIFICATIONS
 !     -------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        N.Bormann     14-Nov-2007 Adjustments for AVHRR winds 
 !---------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -213,14 +214,14 @@ do J=1,NSATOBGRP
   JOT(NSATOB)%jost(J)%bgerr(:)    = 0.0_JPRB
   JOT(NSATOB)%jost(J)%count(:)    = 0
   JOT(NSATOB)%jost(J)%sname(1:32) = '                                '
-  WRITE(JOT(NSATOB)%jost(J)%sname(9:13),'(I5)') &
+  WRITE(JOT(NSATOB)%jost(J)%sname(10:14),'(I5)') &
          &    SATOBGRP_TABLE(J)%bufrid
 
   IGEOSATN=MOD(SATOBGRP_TABLE(J)%bufrid/100,10)
   IF(IGEOSATN >=0 .AND. IGEOSATN <= MXGEOSATN) THEN
-    JOT(NSATOB)%jost(J)%sname(1:8)=CHGEOSATN(IGEOSATN)(1:8)
+    JOT(NSATOB)%jost(J)%sname(1:9)=CHGEOSATN(IGEOSATN)(1:9)
   ENDIF
-  JOT(NSATOB)%jost(J)%sname(15:21) = 'METHOD='
+  JOT(NSATOB)%jost(J)%sname(16:22) = 'METHOD='
 
 
   IF(ABS(IMETHOD) /= NMDI) THEN
@@ -235,9 +236,9 @@ do J=1,NSATOBGRP
          ELSEIF(IDCHANNEL_PER_METHOD >= 100 .AND. IDCHANNEL_PER_METHOD <= 999) THEN
             WRITE(CLIDCHANNEL_PER_METHOD,'(I3)') IDCHANNEL_PER_METHOD
          ENDIF
-         JOT(NSATOB)%jost(J)%sname(22:32) = TRIM(CHMETHOD(IMETHOD))//TRIM(CLIDCHANNEL_PER_METHOD)
+         JOT(NSATOB)%jost(J)%sname(23:32) = TRIM(CHMETHOD(IMETHOD))//TRIM(CLIDCHANNEL_PER_METHOD)
       ELSE
-         JOT(NSATOB)%jost(J)%sname(22:32) = 'UNKNOWN'
+         JOT(NSATOB)%jost(J)%sname(23:32) = 'UNKNOWN'
          WRITE(nulerr,*) '***WARNING IN SUAMV: IMETHOD=',IMETHOD,' OUT OF RANGE', &
     &                   'CHECK IS NEEDED !'
 !         CALL ABORTDB('SUAMV','IMETHOD OUT OF RANGE', IMETHOD)

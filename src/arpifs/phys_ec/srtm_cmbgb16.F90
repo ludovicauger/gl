@@ -1,19 +1,19 @@
 SUBROUTINE SRTM_CMBGB16
 
-!
+
 !  Original version:       Michael J. Iacono; July, 1998
 !  Revision for RRTM_SW:   Michael J. Iacono; November, 2002
 !  Revision for RRTMG_SW:  Michael J. Iacono; December, 2003
-!
+
 !  The subroutines CMBGB16->CMBGB29 input the absorption coefficient
 !  data for each band, which are defined for 16 g-points and 14 spectral
 !  bands. The data are combined with appropriate weighting following the
 !  g-point mapping arrays specified in RRTMG_SW_INIT.  Solar source 
 !  function data in array SFLUXREF are combined without weighting.  All
 !  g-point reduced data are put into new arrays for use in RRTMG_SW.
-!
+
 !  BAND 16:  2600-3250 cm-1 (low key- H2O,CH4; high key - CH4)
-!
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM , JPRB

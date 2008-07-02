@@ -5,7 +5,7 @@ SUBROUTINE RRTM_ECRT_140GP &
  & PAER , PAPH , PAP,&
  & PTS  , PTH  , PT,&
  & P_ZEMIS, P_ZEMIW,&
- & PQ   , PCCO2, POZN, PCLDF, PTAUCLD, PTCLEAR,&
+ & PQ   , PCO2, PCH4, PN2O, PNO2, PC11, PC12, PC22, PCL4, POZN, PCLDF, PTAUCLD, PTCLEAR,&
  & P_CLDFRAC,P_TAUCLD,P_COLDRY,P_WKL,P_WX,&
  & P_TAUAERL,PAVEL,P_TAVEL,PZ,P_TZ,P_TBOUND,K_NLAYERS,P_SEMISS,K_IREFLECT)  
 
@@ -18,6 +18,7 @@ SUBROUTINE RRTM_ECRT_140GP &
 !- Modifications
 
 !     2000-05-15 Deborah Salmond  Speed-up
+!     JJMorcrette 20071015  3D fields of CO2, CH4, N2O and NO2
 !        NEC           25-Oct-2007 Optimisations
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,7 +27,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE PARRRTM  , ONLY : JPBAND   ,JPXSEC   ,JPLAY   ,&
  & JPINPX  
 USE YOERAD   , ONLY : NOVLP
-USE YOERDI   , ONLY : RCH4     ,RN2O    ,RCFC11  ,RCFC12
+USE YOERDI   , ONLY : RCH4     ,RN2O    ,RCFC11  ,RCFC12, RCFC22, RCCL4
 USE YOESW    , ONLY : RAER
 
 !------------------------------Arguments--------------------------------
@@ -47,7 +48,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KLON,KLEV) ! Layer temperature (K)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZEMIS(KLON) ! Non-window surface emissivity
 REAL(KIND=JPRB)   ,INTENT(IN)    :: P_ZEMIW(KLON) ! Window surface emissivity
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KLON,KLEV) ! H2O specific humidity (mmr)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCCO2 ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCO2(KLON,KLEV) ! CO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCH4(KLON,KLEV) ! CH4 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PN2O(KLON,KLEV) ! N2O mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNO2(KLON,KLEV) ! NO2 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC11(KLON,KLEV) ! CFC11 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC12(KLON,KLEV) ! CFC12 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PC22(KLON,KLEV) ! CFC22 mass mixing ratio
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCL4(KLON,KLEV) ! CCL4  mass mixing ratio
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POZN(KLON,KLEV) ! O3 mass mixing ratio
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLDF(KLON,KLEV) ! Cloud fraction
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTAUCLD(KLON,KLEV,JPBAND) ! Cloud optical depth
@@ -70,40 +78,46 @@ INTEGER(KIND=JPIM),INTENT(OUT)   :: K_IREFLECT(KIDIA:KFDIA)
 !      real rn2o                       ! N2O mass mixing ratio
 !      real rcfc11                     ! CFC11 mass mixing ratio
 !      real rcfc12                     ! CFC12 mass mixing ratio
+!      real rcfc22                     ! CFC22 mass mixing ratio
+!      real rccl4                      ! CCL4  mass mixing ratio
 !- from AER
 !- from PROFILE             
 !- from SURFACE             
 REAL(KIND=JPRB) :: ztauaer(5)
 REAL(KIND=JPRB) :: ZC1J(KIDIA:KFDIA,0:klev)               ! total cloud from top and level k
-REAL(KIND=JPRB) :: Z_AMD                  ! Effective molecular weight of dry air (g/mol)
-REAL(KIND=JPRB) :: Z_AMW                  ! Molecular weight of water vapor (g/mol)
-REAL(KIND=JPRB) :: Z_AMCO2                ! Molecular weight of carbon dioxide (g/mol)
-REAL(KIND=JPRB) :: Z_AMO                  ! Molecular weight of ozone (g/mol)
-REAL(KIND=JPRB) :: Z_AMCH4                ! Molecular weight of methane (g/mol)
-REAL(KIND=JPRB) :: Z_AMN2O                ! Molecular weight of nitrous oxide (g/mol)
-REAL(KIND=JPRB) :: Z_AMC11                ! Molecular weight of CFC11 (g/mol) - CFCL3
-REAL(KIND=JPRB) :: Z_AMC12                ! Molecular weight of CFC12 (g/mol) - CF2CL2
-REAL(KIND=JPRB) :: Z_AVGDRO               ! Avogadro's number (molecules/mole)
-REAL(KIND=JPRB) :: Z_GRAVIT               ! Gravitational acceleration (cm/sec2)
+REAL(KIND=JPRB) :: ZAMD                  ! Effective molecular weight of dry air (g/mol)
+REAL(KIND=JPRB) :: ZAMW                  ! Molecular weight of water vapor (g/mol)
+REAL(KIND=JPRB) :: ZAMCO2                ! Molecular weight of carbon dioxide (g/mol)
+REAL(KIND=JPRB) :: ZAMO                  ! Molecular weight of ozone (g/mol)
+REAL(KIND=JPRB) :: ZAMCH4                ! Molecular weight of methane (g/mol)
+REAL(KIND=JPRB) :: ZAMN2O                ! Molecular weight of nitrous oxide (g/mol)
+REAL(KIND=JPRB) :: ZAMC11                ! Molecular weight of CFC11 (g/mol) - CFCL3
+REAL(KIND=JPRB) :: ZAMC12                ! Molecular weight of CFC12 (g/mol) - CF2CL2
+REAL(KIND=JPRB) :: ZAMC22                ! Molecular weight of CFC22 (g/mol) - CF2CL2
+REAL(KIND=JPRB) :: ZAMCL4                ! Molecular weight of CCL4  (g/mol) - CCl4
+REAL(KIND=JPRB) :: ZAVGDRO               ! Avogadro's number (molecules/mole)
+REAL(KIND=JPRB) :: ZGRAVIT               ! Gravitational acceleration (cm/sec2)
 
 ! Atomic weights for conversion from mass to volume mixing ratios; these
 !  are the same values used in ECRT to assure accurate conversion to vmr
-data Z_AMD   /  28.970_JPRB    /
-data Z_AMW   /  18.0154_JPRB   /
-data Z_AMCO2 /  44.011_JPRB    /
-data Z_AMO   /  47.9982_JPRB   /
-data Z_AMCH4 /  16.043_JPRB    /
-data Z_AMN2O /  44.013_JPRB    /
-data Z_AMC11 / 137.3686_JPRB   /
-data Z_AMC12 / 120.9140_JPRB   /
-data Z_AVGDRO/ 6.02214E23_JPRB /
-data Z_GRAVIT/ 9.80665E02_JPRB /
+data ZAMD   /  28.970_JPRB    /
+data ZAMW   /  18.0154_JPRB   /
+data ZAMCO2 /  44.011_JPRB    /
+data ZAMO   /  47.9982_JPRB   /
+data ZAMCH4 /  16.043_JPRB    /
+data ZAMN2O /  44.013_JPRB    /
+data ZAMC11 / 137.3686_JPRB   /
+data ZAMC12 / 120.9140_JPRB   /
+data ZAMC22 /  86.4690_JPRB   /
+data ZAMCL4 / 153.8230_JPRB   /
+data ZAVGDRO/ 6.02214E23_JPRB /
+data ZGRAVIT/ 9.80665E02_JPRB /
 
 INTEGER(KIND=JPIM) :: IATM, IMOL, IXMAX, J1, J2, IAE, JB, JK, JL, JLEV
 INTEGER(KIND=JPIM), PARAMETER :: I_NMOL = 6
 INTEGER(KIND=JPIM) :: JLON
 
-REAL(KIND=JPRB) :: Z_AMM, ZCLDLY, ZCLEAR(KIDIA:KFDIA), ZCLOUD(KIDIA:KFDIA), ZEPSEC
+REAL(KIND=JPRB) :: ZAMM, ZCLDLY, ZCLEAR(KIDIA:KFDIA), ZCLOUD(KIDIA:KFDIA), ZEPSEC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ***
@@ -203,13 +217,13 @@ DO JLON=KIDIA,KFDIA
     P_TAVEL(JLON,JLEV) = pt(JLON,KLEV-JLEV+1)
     PZ(JLON,JLEV) = paph(JLON,KLEV-JLEV+1)/100._JPRB
     P_TZ(JLON,JLEV) = pth(JLON,KLEV-JLEV+1)
-    P_WKL(JLON,1,JLEV) = pq(JLON,KLEV-JLEV+1)*Z_AMD/Z_AMW
-    P_WKL(JLON,2,JLEV) = pcco2*Z_AMD/Z_AMCO2
-    P_WKL(JLON,3,JLEV) = pozn(JLON,KLEV-JLEV+1)*Z_AMD/Z_AMO
-    P_WKL(JLON,4,JLEV) = rn2o*Z_AMD/Z_AMN2O
-    P_WKL(JLON,6,JLEV) = rch4*Z_AMD/Z_AMCH4
-    Z_AMM = (1-P_WKL(JLON,1,JLEV))*Z_AMD + P_WKL(JLON,1,JLEV)*Z_AMW
-    P_COLDRY(JLON,JLEV) = (PZ(JLON,JLEV-1)-PZ(JLON,JLEV))*1.E3_JPRB*Z_AVGDRO/(Z_GRAVIT*Z_AMM*(1+P_WKL(JLON,1,JLEV)))
+    P_WKL(JLON,1,JLEV) = PQ(JLON,KLEV-JLEV+1)  *ZAMD/ZAMW
+    P_WKL(JLON,2,JLEV) = PCO2(JLON,KLEV-JLEV+1)*ZAMD/ZAMCO2
+    P_WKL(JLON,3,JLEV) = POZN(JLON,KLEV-JLEV+1)*ZAMD/ZAMO
+    P_WKL(JLON,4,JLEV) = PN2O(JLON,KLEV-JLEV+1)*ZAMD/ZAMN2O
+    P_WKL(JLON,6,JLEV) = PCH4(JLON,KLEV-JLEV+1)*ZAMD/ZAMCH4
+    ZAMM = (1-P_WKL(JLON,1,JLEV))*ZAMD + P_WKL(JLON,1,JLEV)*ZAMW
+    P_COLDRY(JLON,JLEV) = (PZ(JLON,JLEV-1)-PZ(JLON,JLEV))*1.E3_JPRB*ZAVGDRO/(ZGRAVIT*ZAMM*(1+P_WKL(JLON,1,JLEV)))
   ENDDO
 ENDDO
 
@@ -274,10 +288,14 @@ ENDDO
 DO JLON=KIDIA,KFDIA
   DO JLEV = 1, KLEV
 !- Set cross section molecule amounts from ECRT; convert to vmr
-    P_WX(JLON,2,JLEV) = rcfc11*Z_AMD/Z_AMC11
-    P_WX(JLON,3,JLEV) = rcfc12*Z_AMD/Z_AMC12
+    P_WX(JLON,1,JLEV) = PCL4(JLON,KLEV-JLEV+1) * ZAMD/ZAMCL4
+    P_WX(JLON,2,JLEV) = PC11(JLON,KLEV-JLEV+1) * ZAMD/ZAMC11
+    P_WX(JLON,3,JLEV) = PC12(JLON,KLEV-JLEV+1) * ZAMD/ZAMC12
+    P_WX(JLON,4,JLEV) = PC22(JLON,KLEV-JLEV+1) * ZAMD/ZAMC22
+    P_WX(JLON,1,JLEV) = P_COLDRY(JLON,JLEV) * P_WX(JLON,1,JLEV) * 1.E-20_JPRB
     P_WX(JLON,2,JLEV) = P_COLDRY(JLON,JLEV) * P_WX(JLON,2,JLEV) * 1.E-20_JPRB
     P_WX(JLON,3,JLEV) = P_COLDRY(JLON,JLEV) * P_WX(JLON,3,JLEV) * 1.E-20_JPRB
+    P_WX(JLON,4,JLEV) = P_COLDRY(JLON,JLEV) * P_WX(JLON,4,JLEV) * 1.E-20_JPRB
 
 !- Here, all molecules in WKL and WX are in volume mixing ratio; convert to
 !  molec/cm2 based on COLDRY for use in RRTM
@@ -291,7 +309,7 @@ DO JLON=KIDIA,KFDIA
 ! IF (IXINDX(IX)  /=  0) THEN
 !     WX(IXINDX(IX),L) = COLDRY(L) * WX(IX,L) * 1.E-20_JPRB
 ! ENDIF
-! END DO  
+! ENDDO  
 
   ENDDO
 ENDDO

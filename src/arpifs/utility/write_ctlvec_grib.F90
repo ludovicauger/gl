@@ -3,11 +3,11 @@ SUBROUTINE WRITE_CTLVEC_GRIB(CDFILE,YDCV)
 !     Purpose.
 !     --------
 !        Save control vector in GRIB file.
-!
+
 !     Author.
 !     -------
 !        Y.Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original : 04-Nov-2004

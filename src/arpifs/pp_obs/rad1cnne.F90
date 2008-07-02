@@ -1,4 +1,4 @@
-SUBROUTINE RAD1CNNE(KLEN,KMXCOUNT,PVPOBS,POBS,PRADM,PPS5,PTS5,PLS5,PZEANG,PLAT,PLON,PEM5,PTQOPP5,PNNBIAS)
+SUBROUTINE RAD1CNNE(KLEN,KMXCOUNT,PVPOBS,PNNBIAS)
 
 ! Purpose :
 ! -------
@@ -8,17 +8,6 @@ SUBROUTINE RAD1CNNE(KLEN,KMXCOUNT,PVPOBS,POBS,PRADM,PPS5,PTS5,PLS5,PZEANG,PLAT,P
 ! ---------
 ! KLEN     : Number of points in observation set
 ! KMXCOUNT : Number of observations for each point (=nb of channels)
-! PVPOBS   : Channel numbers
-! POBS     : Observation Brightness Temperatures (no bias correction applied)
-! PRADM    : Guess Brightness Temperatures
-! PPS5     : Surface Pressure
-! PTS5     : Skin Temperature
-! PLS5     : Land/Sea Mask
-! PZEANG   : Satellite Zenith angle
-! PLAT     : Latitude
-! PLON     : Longitude
-! PEM5     : Surface Emissivities (for each channel)
-! PTQOPP5  : Temperature/Humidity profiles (43 RTTOV levels)
 ! PNNBIAS  : Bias Corrections (for each channel) -> Output
 
 ! Externals :
@@ -33,7 +22,7 @@ SUBROUTINE RAD1CNNE(KLEN,KMXCOUNT,PVPOBS,POBS,PRADM,PPS5,PTS5,PLS5,PZEANG,PLAT,P
 
 ! Author :
 ! ------
-! 17-March-2004  Thomas Auligne		*METEO-FRANCE*
+! 17-March-2004  Thomas Auligne *METEO-FRANCE*
 
 ! Modifications :
 ! -------------
@@ -42,7 +31,6 @@ SUBROUTINE RAD1CNNE(KLEN,KMXCOUNT,PVPOBS,POBS,PRADM,PPS5,PTS5,PLS5,PZEANG,PLAT,P
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIMO  , ONLY : NLSAT
 USE YOMLUN   , ONLY : NULOUT, NULUSR3
 !! USE YOMNNE   , ONLY : NINPUTS, NPATS, NNJAC,INP_MOY,INP_STD,OUT_MOY,OUT_STD,W,JAC_MOY,JAC_STD,&
 !!                     & TRAININP, TRAINOUT, GINP, LNNJAC
@@ -50,17 +38,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMXCOUNT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPOBS(KLEN,KMXCOUNT) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POBS(KLEN,KMXCOUNT) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRADM(KLEN,KMXCOUNT) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PPS5(KLEN) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS5(KLEN) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLS5(KLEN) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PZEANG(KLEN) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT(KLEN) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KLEN) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEM5(KLEN,KMXCOUNT) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTQOPP5(KLEN,NLSAT,3) ! Argument NOT used
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVPOBS(KLEN,KMXCOUNT) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNNBIAS(KLEN,KMXCOUNT) 
 INTEGER(KIND=JPIM)               :: ICHINDEX
 INTEGER(KIND=JPIM)               :: ICHAN(324)

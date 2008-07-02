@@ -45,6 +45,8 @@ static struct {
   "floor", "BL_floor", 0, BL_floor, 1,
   "rand", "BL_rand", 0, BL_rand, 0,
   "srand", "BL_srand", 0, BL_srand, 1,
+  "basetime", "BL_basetime", 0, BL_basetime, 2,
+  "abort", NULL, 0, BL_abort, 0,
   NULL
 };
 

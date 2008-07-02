@@ -103,6 +103,7 @@ SUBROUTINE SUPHY0(KULOUT)
 !        F.Bouyssel : 2007-05-21 Change writing format of some variables
 !        E. Bazile   : 2006-10   RTKFBCVPP added for LCVPPKF and GCVHMIN.
 !        A.Alias     : 2007-03   RLMLHx tuning for ACNEBR (P.Marquet)
+!        A.Alias     : 2007-10   Add printing TRENTRV/TENTRVL
 ! ------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -560,7 +561,8 @@ WRITE(UNIT=KULOUT,FMT='('' XWSALM = '',E11.4,'' XWSBLM = '',E11.4 &
  & ,GPBLHRA,UTILGUST,RRGAMMA,RRSCALE  
 WRITE(UNIT=KULOUT,FMT='('' RNEGAT == '',E11.4,'' RNLCURV = '',E11.4 &
  & )') RNEGAT,RNLCURV  
-WRITE(UNIT=KULOUT,FMT='('' RDTFAC == '',E11.4 )') RDTFAC
+WRITE(UNIT=KULOUT,FMT='('' RDTFAC == '',E11.4,'' TRENTRV= '',E11.4 &
+ &,'' TENTRVL= '',E11.4 )') RDTFAC,TRENTRV,TENTRVL
 WRITE(UNIT=KULOUT,FMT='(9(5(A,E11.4),/))') 'GCISMIN=',GCISMIN
 WRITE(UNIT=KULOUT,FMT='('' A0ML_AU == '',E11.4,'' A0ML_AT == '',E11.4 &
  &,'' A0ML_BU == '',E11.4,'' A0ML_BT == '',E11.4 )') A0ML_AU,A0ML_AT&
@@ -646,8 +648,8 @@ WRITE(UNIT=KULOUT,FMT='( '' ALFX    = '',E11.4  &
 !     - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 WRITE(UNIT=KULOUT,FMT='(&
  & '' RLMLH1  = '',E10.4,'' RLMLH2  = '',E10.4,'' RLMLH3  = '',E10.4 &
-     &)')&
-   RLMLH1, RLMLH2, RLMLH3
+ & )') &
+ & RLMLH1, RLMLH2, RLMLH3
 
 WRITE(UNIT=KULOUT,FMT='(''  Pseudo prognostic TKE scheme  '')')
 WRITE(UNIT=KULOUT,FMT='( '' NUPTKE = '',E11.4  &

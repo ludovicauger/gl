@@ -9,7 +9,7 @@ SAVE
 !       ----------------------------------------------------------------
 !*     ** *YOS_SOIL* SOIL PARAMETERS
 !       ----------------------------------------------------------------
-INTEGER(KIND=JPIM) :: NSOTY        ! VOLUMETRIC HEAT CAPACITY OF SOIL
+INTEGER(KIND=JPIM) :: NSOTY        ! NUMBER OF SOIL TEXTURE TYPE (1-7)
 
 REAL(KIND=JPRB) :: RRCSOIL         ! VOLUMETRIC HEAT CAPACITY OF SOIL
 REAL(KIND=JPRB) :: RLAMBDADRY      ! DRY SOIL HEAT CONDUCTIVITY

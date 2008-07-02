@@ -74,7 +74,8 @@ SUBROUTINE SUNHBMAT
 
 !     Modifications.
 !     --------------
-!        Original : 09-12-2004
+!   Original : 09-12-2004
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE YOMDIM   , ONLY : NFLEVG   
@@ -139,7 +140,7 @@ ZN2=(RG*RG)/(RCPD*SITR)
 ! * Compute ZBT2 = (1+epsilon_uncentering)**2 * BETADT**2 * TSTEP**2:
 IF (LSLAG) THEN
   IF (LTWOTL) THEN
-    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)
+    ZBETADT=(1.0_JPRB+VESL)*(1.0_JPRB+XIDT)*BETADT
   ELSE
     ZBETADT=(1.0_JPRB+VESL)*BETADT
   ENDIF

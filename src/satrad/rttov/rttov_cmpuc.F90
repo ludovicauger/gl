@@ -5,18 +5,18 @@ Function rttov_cmpuc (String1, String2)
   !
   ! Copyright:
   !
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   Use parkind1, Only : jpim     ,jprb
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Implicit None
   !
   ! Method:
@@ -40,30 +40,30 @@ Function rttov_cmpuc (String1, String2)
   !
   ! Function arguments
   !   Scalar arguments with intent(in):
-  Character (len=*) , Intent (in) :: string1  
-  Character (len=*) , Intent (in) :: string2   
+  Character (len=*) , Intent (in) :: string1
+  Character (len=*) , Intent (in) :: string2
   Logical :: rttov_cmpuc
 
-
+!INTF
 
   ! Local variables
   Character (len = Len(string1)) :: wstr1  ! working string 1
   Character (len = Len(string2)) :: wstr2  ! working string 2
-  Integer(Kind=jpim) :: pos                ! position of space character 
+  Integer(Kind=jpim) :: pos                ! position of space character
   Integer(Kind=jpim) :: cur_char           ! ASCII indice for current character
   Integer(Kind=jpim) :: amin               ! ASCII indice for 'a'
   Integer(Kind=jpim) :: amaj               ! ASCII indice for 'A'
   Integer(Kind=jpim) :: zmin               ! ASCII indice for 'z'
   Integer(Kind=jpim) :: i                  ! loop indice
-  REAL(KIND=JPRB)    :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_CMPUC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CMPUC',0_jpim,ZHOOK_HANDLE)
   amin = Ichar('a')
   zmin = Ichar('z')
   amaj = Ichar('A')
 
-  ! reduce string 1 
+  ! reduce string 1
   wstr1 = string1
   ! remove all spaces
   Do
@@ -99,8 +99,8 @@ Function rttov_cmpuc (String1, String2)
 
   ! compare the 2 working strings
   rttov_cmpuc = wstr2 .Eq. wstr1
+IF (LHOOK) CALL DR_HOOK('RTTOV_CMPUC',1_jpim,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_CMPUC',1,ZHOOK_HANDLE)
 
 
 End Function rttov_cmpuc

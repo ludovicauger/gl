@@ -7,16 +7,27 @@ USE YOMEMIS  , ONLY : LATLAS_AMSU, LDYN_AMSU, LSKIN_AMSU, &
         &  LATLAS_SSMI, LSKIN_SSMI, LDYN_SSMI, &
         &  LATLAS_SSMIS, LSKIN_SSMIS, LDYN_SSMIS,&
         &  LATLAS_TMI, LSKIN_TMI, LDYN_TMI, &
-        &  LATLAS_AMSRE, LSKIN_AMSRE, LDYN_AMSRE
+        &  LATLAS_AMSRE, LSKIN_AMSRE, LDYN_AMSRE,&
+        &  MEMIS_CHAN, MTSKIN_CHAN, LDYN_EMIS, LDYN_TSKIN, &
+        &  LATLAS_EMIS
+USE YOMTVRAD , ONLY : MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, &
+ & MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AMSRE, MSENSOR_TMI, CHSENSOR,&
+ & MSENSOR_CHANCOUNT, MXSENSOR
 
 IMPLICIT NONE
+#include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namemis_conf.h"   
 
    REAL(KIND=JPRB) :: ZHOOK_HANDLE
-  
+ 
+  INTEGER(KIND=JPIM)  :: ISENSOR
+
+ 
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
   
+  ! Default values for switches
+
   LATLAS_AMSU=.FALSE.
   LDYN_AMSU=.FALSE.
   LSKIN_AMSU=.FALSE.
@@ -37,10 +48,113 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
   LDYN_AMSRE=.FALSE.
   LSKIN_AMSRE=.FALSE.
 
+  ! Also for general switches
+
+  LATLAS_EMIS = .FALSE.
+  LDYN_EMIS = .FALSE.
+  LDYN_TSKIN = .FALSE.
+
+  ! Set channels used for emissivity retrieval
+
+  MEMIS_CHAN = -1
+  MEMIS_CHAN(MSENSOR_AMSUA,1:15) = 2
+  MEMIS_CHAN(MSENSOR_AMSUB,1:5)  = 1
+  MEMIS_CHAN(MSENSOR_MHS,1:5)    = 1
+  MEMIS_CHAN(MSENSOR_SSMI,(/1,3,4,6/)) = 1
+  MEMIS_CHAN(MSENSOR_SSMI,(/2,5,7/))   = 2
+  MEMIS_CHAN(MSENSOR_SSMIS,1:7)   = 1
+  MEMIS_CHAN(MSENSOR_SSMIS,8:11) = 18
+  MEMIS_CHAN(MSENSOR_SSMIS,(/12,15/))       = 12
+  MEMIS_CHAN(MSENSOR_SSMIS,(/13,14,16,17/)) = 13
+  MEMIS_CHAN(MSENSOR_SSMIS,18)   = 18
+  MEMIS_CHAN(MSENSOR_SSMIS,19:24) = 1
+  MEMIS_CHAN(MSENSOR_TMI,(/1,3,5,6,8/))   = 1
+  MEMIS_CHAN(MSENSOR_TMI,(/2,4,7,9/))     = 2
+  MEMIS_CHAN(MSENSOR_AMSRE,(/1,3,5,7,9,11/))  = 1
+  MEMIS_CHAN(MSENSOR_AMSRE,(/2,4,6,8,10,12/)) = 2
+
+  ! Set channels used for skin temperature retrieval
+
+  MTSKIN_CHAN = -1
+  MTSKIN_CHAN(MSENSOR_AMSUA) = 2
+  MTSKIN_CHAN(MSENSOR_AMSUB) = 1
+  MTSKIN_CHAN(MSENSOR_MHS)   = 1
+  MTSKIN_CHAN(MSENSOR_SSMI)  = 1
+  MTSKIN_CHAN(MSENSOR_SSMIS) = 13
+  MTSKIN_CHAN(MSENSOR_AMSRE) = 5
+  MTSKIN_CHAN(MSENSOR_TMI)   = 3
 
   !        1.2 Modify default values 
   CALL POSNAM(NULNAM,'NAMEMIS_CONF')
   READ(NULNAM,NAMEMIS_CONF)
+
+  ! Set general switches if specific ones were used - overwrites settings
+  ! in general switches.
+
+  IF( LATLAS_AMSU )THEN
+    LATLAS_EMIS(MSENSOR_AMSUA) = .TRUE.
+    LATLAS_EMIS(MSENSOR_AMSUB) = .TRUE.
+    LATLAS_EMIS(MSENSOR_MHS) = .TRUE.
+  ENDIF
+  IF( LDYN_AMSU )THEN
+    LDYN_EMIS(MSENSOR_AMSUA) = .TRUE.
+    LDYN_EMIS(MSENSOR_AMSUB) = .TRUE.
+    LDYN_EMIS(MSENSOR_MHS) = .TRUE.
+  ENDIF
+  IF( LSKIN_AMSU )THEN
+    LDYN_TSKIN(MSENSOR_AMSUA) = .TRUE.
+    LDYN_TSKIN(MSENSOR_AMSUB) = .TRUE.
+    LDYN_TSKIN(MSENSOR_MHS) = .TRUE.
+  ENDIF
+
+  IF( LATLAS_SSMI ) LATLAS_EMIS(MSENSOR_SSMI) = .TRUE.
+  IF( LDYN_SSMI )   LDYN_EMIS(MSENSOR_SSMI) = .TRUE.
+  IF( LSKIN_SSMI )  LDYN_TSKIN(MSENSOR_SSMI) = .TRUE.
+
+  IF( LATLAS_SSMIS ) LATLAS_EMIS(MSENSOR_SSMIS) = .TRUE.
+  IF( LDYN_SSMIS )   LDYN_EMIS(MSENSOR_SSMIS) = .TRUE.
+  IF( LSKIN_SSMIS )  LDYN_TSKIN(MSENSOR_SSMIS) = .TRUE.
+
+  IF( LATLAS_TMI ) LATLAS_EMIS(MSENSOR_TMI) = .TRUE.
+  IF( LDYN_TMI )   LDYN_EMIS(MSENSOR_TMI) = .TRUE.
+  IF( LSKIN_TMI )  LDYN_TSKIN(MSENSOR_TMI) = .TRUE.
+
+  IF( LATLAS_AMSRE ) LATLAS_EMIS(MSENSOR_AMSRE) = .TRUE.
+  IF( LDYN_AMSRE )   LDYN_EMIS(MSENSOR_AMSRE) = .TRUE.
+  IF( LSKIN_AMSRE )  LDYN_TSKIN(MSENSOR_AMSRE) = .TRUE.
+
+  ! Check that only one switch is used
+
+  DO ISENSOR = 0,MXSENSOR
+    IF(COUNT((/LATLAS_EMIS(ISENSOR),LDYN_EMIS(ISENSOR),&
+     &         LDYN_TSKIN(ISENSOR)/))>1)THEN
+      CALL ABOR1('Conflicting emissivity/skin temperature switches for '//CHSENSOR(ISENSOR))
+    ENDIF
+  ENDDO
+
+  ! Some output
+
+  IF( ANY(LDYN_EMIS) .OR. ANY(LDYN_TSKIN) .OR. ANY(LATLAS_EMIS) ) THEN
+    WRITE(NULOUT,*) '=============================================================================='
+    WRITE(NULOUT,*) 'SUEMIS_CONF: Special configurations for emissivity/skin temperature treatment:'
+    WRITE(NULOUT,*) '=============================================================================='
+    DO ISENSOR=0,MXSENSOR
+      IF( LATLAS_EMIS(ISENSOR) ) THEN
+        WRITE(NULOUT,*) CHSENSOR(ISENSOR)//': Atlas emissivities used.'
+      ENDIF
+      IF( LDYN_EMIS(ISENSOR) ) THEN
+        WRITE(NULOUT,*) CHSENSOR(ISENSOR)//': Dynamic emissivities used.'
+        WRITE(NULOUT,*) ' Emissivity channel by channel:',&
+         &   MEMIS_CHAN(ISENSOR,1:MSENSOR_CHANCOUNT(ISENSOR))
+      ENDIF
+      IF( LDYN_TSKIN(ISENSOR) ) THEN
+        WRITE(NULOUT,*) CHSENSOR(ISENSOR)//': Dynamic skin temperature and atlas emissivities used.'
+        WRITE(NULOUT,*) ' Skin temperature channel:',&
+         &   MTSKIN_CHAN(ISENSOR)
+      ENDIF
+    ENDDO
+    WRITE(NULOUT,*) '=============================================================================='
+  ENDIF
 
   !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',1,ZHOOK_HANDLE)

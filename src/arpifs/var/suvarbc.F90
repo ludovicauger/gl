@@ -38,6 +38,7 @@ SUBROUTINE suvarbc
 !        D. Dee   :  19-12-05 Allow choice of predictors to change on the fly
 !        N Bormann:  20-02-06 Add SSMIS, AMSRE, TMI
 !        A Collard:  06-11-06 Add IASI                
+!        N Bormann:  14-11-07 Flat VarBC for AMSU-A channel 3
 !        V Guidard:  10-03-08 Modify call to rdvarbc
 !-----------------------------------------------------------------------
 
@@ -198,7 +199,7 @@ lbc_pred_rad1c(:,:,:) = .false.
 lbc_pred_rad1c(msensor_HIRS    , 1:15, (/0,1,2,    5,6,  8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_MSU     , 1:4 , (/0,1,2,    5,6,  8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_SSU     , 1:3 , (/0,1,2,    5,6,  8,9,10/)) = .true.
-lbc_pred_rad1c(msensor_AMSUA   , 4:14, (/0,1,2,    5,6,  8,9,10/)) = .true.
+lbc_pred_rad1c(msensor_AMSUA   , 3:14, (/0,1,2,    5,6,  8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_AMSUB   , 2:5 , (/0,1,2,    5,6,  8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_MHS     , 2:5 , (/0,1,2,    5,6,  8,9,10/)) = .true.
 lbc_pred_rad1c(msensor_SSMI    , 1:7 , (/0,    3,4,    7,8,9,10/)) = .true.
@@ -226,7 +227,7 @@ lbc_pred_rad1c(msensor_TMI     , 1:9 , (/0,    3,4,7,8,9,10,11/)) = .true.
 ! set window channels back to flat corrections
 ! --------------------------------------------
 lbc_pred_rad1c(msensor_HIRS    , 8, (/1,2,  5,6/)) = .false.
-lbc_pred_rad1c(msensor_AMSUA   , 4, (/1,2,  5,6/)) = .false.
+lbc_pred_rad1c(msensor_AMSUA   , 3:4, (/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_AMSUB   , 2, (/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_AIRS    , 325:914,  (/1,2,  5,6/)) = .false.
 lbc_pred_rad1c(msensor_IASI    , 380:1180, (/1,2,  5,6/)) = .false.

@@ -58,10 +58,10 @@ do jj = 1, SIZE(DATA_EMIS_AN2(1,:))
         
   IF ((dx <= 0.5).and.(dy <= 0.5)) THEN
     IF (DATA_EMIS_AN2(9,jj) > 0) THEN
-    indice = indice+1
-    PBATS_VEG=DATA_EMIS_AN2(11,jj)
-    IF (PBATS_VEG == 21) PBATS_VEG=14   
-    r1 = r1 + DATA_EMIS_AN2(9,jj)                 
+      indice = indice+1
+      PBATS_VEG=DATA_EMIS_AN2(11,jj)
+      IF (PBATS_VEG == 21) PBATS_VEG=14   
+      r1 = r1 + DATA_EMIS_AN2(9,jj)                 
     ENDIF
   ENDIF
 enddo

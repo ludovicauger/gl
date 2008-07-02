@@ -66,6 +66,7 @@ SUBROUTINE SUVAR(KULOUT)
 !        G. Desroziers and K. Yessad (sept 2005):
 !         - split option LTRAJHR into LTRAJHR_ALTI and LTRAJHR_SURF.
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
+!        Modified by R. Engelen    : Mar 2008 Initialise lch4_bcor
 !        G. Desroziers 28-Feb-2008: Possible computation of ensemble bg error variance
 !     -------------------------------------------------------------------------
 
@@ -89,12 +90,12 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & LGRASCAL ,LWRIBVEC ,LWRIEVEC ,LWRISIGB ,LWRISIGA ,&
  & LWRISIGF ,LFDBERR  ,LEVECCNTL,LEVECGRIB,&
  & L_CHECK_CONVERGENCE,NBGTRUNC ,LBGTRUNC ,&
- & LTOVSCV  ,LTOVSREP ,LCO2, LCO2ANER, LBGOBS   ,LBGM     ,LGCV     ,LANOBS ,&
+ & LTOVSCV  ,LTOVSREP ,LCO2, LCLDSINK, CTOPBGE, CAMTBGE, LCO2ANER, LBGOBS   ,LBGM     ,LGCV     ,LANOBS ,&
  & LGCVJO   ,NITERGCV ,LWREINI  ,LPROPTL  ,&
  & LJCDFI  , LUSEJCDFI,LUSEJCNMI,ZEPSNEG  ,&
  & LN1CG1   ,N1IMP    ,NSELECT  ,&
  & NPRECO   ,NBFGSB   ,L3DFGAT  ,LCONGRAD ,LAMV_REASSIGN_PASSIVE,&
- & LSKIPMIN ,LINITCV  ,LMODERR, LREPRO4DVAR, LREO3_BCOR, LAVARC, LVARBC, &
+ & LSKIPMIN ,LINITCV  ,LMODERR, LREPRO4DVAR, LREO3_BCOR, LCH4_BCOR, LAVARC, LVARBC, &
  & L_INFO_CONTENT, N_INFO_CONTENT_METHOD, N_INFO_CONTENT_SEED  ,&
  & L_GUESS_RUNTIME, NITER_GUESS_RUNTIME, NFREQ_GUESS_RUNTIME, NMEM_GUESS_RUNTIME, &
  & L_OPENMP_CV, N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
@@ -313,9 +314,14 @@ NBFGSB=2
 NSELECT=1
 LAMV_REASSIGN_PASSIVE = .FALSE.
 LREO3_BCOR = .FALSE.
+LCH4_BCOR = .FALSE.
 LPROPTL = .FALSE.
 LCO2=.FALSE.
 LCO2ANER=.FALSE.
+LCLDSINK=.FALSE.
+CTOPBGE=3.0
+CAMTBGE=0.01
+
 
 LBACKGE=.FALSE.
 
@@ -339,13 +345,9 @@ IF (LECMWF) THEN
   ENDIF
   L_OPENMP_CV=.TRUE.
   LSPINT=.TRUE.
-  L_ABS_CONVERGENCE=.TRUE.
-  RCVGE=2.E5_JPRB
-!========= Change to these defaults as soon as possible (Mike) =====
-!!  L_INFO_CONVERGENCE=.TRUE.
-!!  RCVGE=0.03
-!!  NITER_MIN=10
-!===================================================================
+  L_INFO_CONVERGENCE=.TRUE.
+  RCVGE=0.03
+  NITER_MIN=10
 ENDIF
 
 !      ----------------------------------------------------------------

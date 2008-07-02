@@ -135,11 +135,6 @@ END IF
 
 ! if MIX then initial aerosols fluxes are in kg.kg-1.m.s-1 (not in ppp.m.s-1)
 !  conversion in kg.kg-1.m.s-1
-!               conversion of Ckg.kg-1.m.s-1 --> kg.kg-1.m.s-1)
-PFLUX(:,I_CH_OCi) =  ZMI(JP_AER_OC) * PFLUX(:,I_CH_OCi)
-PFLUX(:,I_CH_OCj) =  ZMI(JP_AER_OC) * PFLUX(:,I_CH_OCj)
-PFLUX(:,I_CH_BCi) =  ZMI(JP_AER_BC) * PFLUX(:,I_CH_BCi)
-PFLUX(:,I_CH_BCj) =  ZMI(JP_AER_BC) * PFLUX(:,I_CH_BCj)
 
   PFLUX(:,I_CH_SO4i) = PFLUX(:,I_CH_SO4i) / PCONVERSION(:)
   PFLUX(:,I_CH_SO4j) = PFLUX(:,I_CH_SO4j) / PCONVERSION(:)

@@ -3,11 +3,11 @@ SUBROUTINE PRT_CTLVEC_NORMS(YDCV,CDGREP)
 !     Purpose.
 !     --------
 !        Print norms of components of control vector in control space.
-!
+
 !     Author.
 !     -------
 !        Y.Tremolet
-!
+
 !     Modifications.
 !     --------------
 !        Original : 23-Jul-2004

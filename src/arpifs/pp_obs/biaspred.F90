@@ -1,22 +1,22 @@
-SUBROUTINE biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
+SUBROUTINE biaspred (kset,kdlen, klen, ppres, pzpp5, pqpp5, &
                   &  pts5, pus5, pvs5, pnvang, klev, knpred, pred)
 !-----------------------------------------------------------------------
 !   BIASPRED - Calculate bias predictors
-!
+
 !   Purpose. 
 !   --------
 !   Calculates bias predictors and accumulates their statistics
-!
+
 !   Interface.
 !   ----------
-!   CALL biaspred (kdlen, klen, ppres, ptpp5, pqpp5, pts5, klev, knpred, pred)
-!
+!   CALL biaspred (kdlen, klen, ppres, pzpp5, pqpp5, pts5, klev, knpred, pred)
+
 !   Input arguments: 
 !      kset     = Number (numero) of the obs set to be treated
 !      kdlen    = maximum number of obs (profiles)
 !      klen     = actual number of obs (profiles)
 !      ppres    = pressure levels
-!      ptpp5    = model temperatures
+!      pzpp5    = model geopotential
 !      pqpp5    = model humidities
 !      pts5     = model surface temperatures
 !      pus5     = model surface u-wind
@@ -27,19 +27,19 @@ SUBROUTINE biaspred (kset,kdlen, klen, ppres, ptpp5, pqpp5, &
 !              
 !   Output arguments:
 !      pred     = bias predictors 
-!
+
 !   Implicit input:  
 !      PPREDNORM - predictor scaling constants
-!
+
 !   Implicit output: 
 !      MPREDXCNT - matrix with sample counts
 !      APREDMEAN - predictor sums
 !      APREDXCOV - predictor products
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -68,7 +68,7 @@ INTEGER(KIND=JPIM),INTENT(IN)  :: klen
 INTEGER(KIND=JPIM),INTENT(IN)  :: klev 
 INTEGER(KIND=JPIM),INTENT(IN)  :: knpred 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: ppres(kdlen,klev) 
-REAL(KIND=JPRB)   ,INTENT(IN)  :: ptpp5(kdlen,klev) 
+REAL(KIND=JPRB)   ,INTENT(IN)  :: pzpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pqpp5(kdlen,klev) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pts5(kdlen) 
 REAL(KIND=JPRB)   ,INTENT(IN)  :: pus5(kdlen) 
@@ -77,10 +77,13 @@ REAL(KIND=JPRB)   ,INTENT(IN)  :: pnvang(kdlen)
 REAL(KIND=JPRB)   ,INTENT(OUT) :: pred(0:knpred,klen) 
 
 REAL(KIND=JPRB), ALLOCATABLE :: zq(:)   ! model specific humidity profile
-REAL(KIND=JPRB), ALLOCATABLE :: ztv(:)  ! model virtual temperature profile
 REAL(KIND=JPRB), ALLOCATABLE :: zp(:)   ! pressure levels
+REAL(KIND=JPRB), ALLOCATABLE :: zlp(:)   ! log pressure levels
 REAL(KIND=JPRB), ALLOCATABLE :: zdp(:)  ! delta pressure
-REAL(KIND=JPRB), ALLOCATABLE :: zdlp(:) ! delta log(pressure)
+
+! Required pressure levels
+REAL(KIND=JPRB), PARAMETER   :: zplev(7)=(/1.0_JPRB,   5.0_JPRB,   10.0_JPRB,&
+ &                  50.0_JPRB,200.0_JPRB,300.0_JPRB,1000.0_JPRB/)*100.0_JPRB
 
 ! Etc.
 
@@ -88,7 +91,12 @@ REAL(KIND=JPRB)    :: zts ! model skin temperature
 REAL(KIND=JPRB)    :: zws ! model surface wind speed
 REAL(KIND=JPRB)    :: zkth, zkpc
 REAL(KIND=JPRB)    :: znvang ! satellite nadir viewing angle
-INTEGER(KIND=JPIM) :: i, i1, i5, i10, i50, i200, i300, i1000, ipf, j
+REAL(KIND=JPRB)    :: zw1, zw2
+REAL(KIND=JPRB)    :: zzlev(SIZE(zplev))
+REAL(KIND=JPRB)    :: zlplev(SIZE(zplev))
+
+INTEGER(KIND=JPIM) :: ilev
+INTEGER(KIND=JPIM) :: i, ipf, j
 REAL(KIND=JPRB)    :: zhook_handle
 
 #include "abor1.intfb.h"
@@ -100,6 +108,8 @@ REAL(KIND=JPRB)    :: zhook_handle
 
 IF (lhook) CALL DR_HOOK('BIASPRED',0,zhook_handle)
 IF (knpred>JPMXNPRED) CALL ABOR1('BIASPRED: Requesting unsupported predictors')
+
+zlplev = LOG(zplev)
 
 ! pred(0,:) -  1 (constant)
 ! pred(1,:) -  1000-300 thickness
@@ -114,7 +124,7 @@ IF (knpred>JPMXNPRED) CALL ABOR1('BIASPRED: Requesting unsupported predictors')
 ! pred(10,:)-  satellite nadir viewing angle **3
 ! pred(11,:)-  satellite nadir viewing angle **4
 
-ALLOCATE (zq(klev), ztv(klev), zp(klev), zdp(klev-1), zdlp(klev-1))
+ALLOCATE (zq(klev), zp(klev), zlp(klev), zdp(klev-1))
 
 zkth =  rd/rg   ! thickness conversion factor
 zkpc = 1.0/rg   ! tcpw conversion factor
@@ -125,31 +135,43 @@ pred(0,:) = 1.0_JPRB
 DO ipf = 1, klen
 
   zp (1:klev) = ppres(ipf,1:klev)  ! [Pa]
+  zlp (1:klev) = log(ppres(ipf,1:klev))  
   zq (1:klev) = pqpp5(ipf,1:klev)
-  ztv(1:klev) = ptpp5(ipf,1:klev)/(1.0 - 0.6*zq(1:klev))
   zts = pts5(ipf)
   zws = SQRT(pus5(ipf)*pus5(ipf) + pvs5(ipf)*pvs5(ipf))
   znvang = pnvang(ipf)
 
-  DO i = klev, 1, -1
-    IF (zp(i)>   1e2) i1    = i    ! =  4
-    IF (zp(i)>   5e2) i5    = i    ! =  7
-    IF (zp(i)>  10e2) i10   = i    ! =  8
-    IF (zp(i)>  50e2) i50   = i-1  ! = 13, for consistency with GETPRED
-    IF (zp(i)> 200e2) i200  = i-1  ! = 21, for consistency with GETPRED
-    IF (zp(i)> 300e2) i300  = i    ! = 25
-    IF (zp(i)>1000e2) i1000 = i    ! = 42
+  ! Interpolate geopotential to required levels
+  ! (also extrapolates linearly if requested level below the surface,
+  ! e.g., for z1000)
+  DO j = 1, SIZE(zplev)
+    ilev = klev
+    DO i = klev-1, 1, -1
+      IF(zp(i) > zplev(j))THEN
+        ilev = i
+      ELSE
+        EXIT
+      ENDIF
+    ENDDO
+    zw1 = (zlplev(j)-zlp(ilev-1))/(zlp(ilev)-zlp(ilev-1))
+    zw2 = 1.0_JPRB-zw1
+    zzlev(j) = zw1*pzpp5(ipf,ilev) + zw2*pzpp5(ipf,ilev-1)
   ENDDO
 
   zdp (1:klev-1) =     zp(2:klev) -    zp(1:klev-1)
-  zdlp(1:klev-1) = log(zp(2:klev))-log(zp(1:klev-1))
 
-  pred(1,ipf) = zkth*0.5*SUM((ztv(i300+1:i1000)+ztv(i300:i1000-1))*zdlp(i300:i1000-1))
-  pred(2,ipf) = zkth*0.5*SUM((ztv(i50+1:i200)+ztv(i50:i200-1))*zdlp(i50:i200-1))
+  pred(1,ipf) = (zzlev(6)-zzlev(7))/rg   ! 1000-300 hPa
+  pred(2,ipf) = (zzlev(4)-zzlev(5))/rg   ! 200-50 hPa
   pred(3,ipf) = zts
   pred(4,ipf) = zkpc*0.5*SUM((zq(2:klev)+zq(1:klev-1))*zdp(1:klev-1))
-  pred(5,ipf) = zkth*0.5*SUM((ztv(i1+1:i10)+ztv(i1:i10-1))*zdlp(i1:i10-1))
-  pred(6,ipf) = zkth*0.5*SUM((ztv(i5+1:i50)+ztv(i5:i50-1))*zdlp(i5:i50-1))
+! "Total column equivalent total water vapour"
+! This approximates what was done when predictors were calculated
+! on RTTOV levels, ie hold q constant below the surface.
+  IF(zp(klev) < 101325.0_JPRB) THEN
+    pred(4,ipf) = pred(4,ipf) + zkpc*zq(klev)*(101325.0_JPRB - zp(klev))
+  ENDIF
+  pred(5,ipf) = (zzlev(1)-zzlev(3))/rg   ! 1-10 hPa
+  pred(6,ipf) = (zzlev(2)-zzlev(4))/rg   ! 5-50 hPa
   pred(7,ipf) = zws
   IF (znvang == RMDI) CYCLE
   pred(8,ipf) = znvang
@@ -159,7 +181,7 @@ DO ipf = 1, klen
 
 ENDDO
 
-DEALLOCATE(zq, ztv, zp, zdp, zdlp)
+DEALLOCATE(zq, zp, zlp, zdp)
 
 ! Normalize the predictors
 ! ------------------------
@@ -181,10 +203,10 @@ IF (iabs(nconf/100)==0) THEN
       APREDMEAN_COMP(i,kset)=APREDMEAN_COMP(i,kset)+ &
                          & SUM(pred(i,:),MASK=pred(i,:)/=RMDI)
     ELSE
-!
+
 ! For bit reproducible sum we do sum's in 64-bit integer. The reals have
 ! been scaled by 10**6 before summing.
-!
+
       DO ipf=1,klen
         IF(pred(i,ipf)/=RMDI)IPREDMEAN_COMP(i,kset)=IPREDMEAN_COMP(i,kset)+ &
                          & INT(1000000.0_JPRB*pred(i,ipf))

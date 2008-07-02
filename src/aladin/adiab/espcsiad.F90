@@ -175,7 +175,7 @@ IF (LLDOSI) THEN
                                                                                 
   IF (LSLAG) THEN
     IF (LTWOTL) THEN
-      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*(1.0_JPRB+XIDT)
+      ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT*(1.0_JPRB+XIDT)
     ELSE
       ZBDT=(1.0_JPRB+VESL)*0.5_JPRB*TDT*BETADT
     ENDIF

@@ -3,10 +3,10 @@ SUBROUTINE DOPPLSIM_TL(KDLEN,KDBDY,KLEN,KDCOUNT,KCOUNT,KPNLV,PUF,PVF,&
 
 !***   DOPPLSIM_TL is the tangent linear model of the observation operator for
 !      radar radial wind  
-!
+
 !      T. Montmerle 14/04/06 : Original
 !      C. Faccani   06/02/08 : Read Beamwidth from odb base instead of constant value
-!
+
 !      ------------------------------------------------------------------------
 
 USE PARKIND1,ONLY : JPIM,  JPRB

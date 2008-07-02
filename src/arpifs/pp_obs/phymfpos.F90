@@ -68,21 +68,23 @@ SUBROUTINE PHYMFPOS(KPROMA,KST,KND,POROG,PGM,PGEMU,PGELAM,PUT0,PVT0,PTT0,&
 
 !     MODIFICATIONS.
 !     -------------
-!        ORIGINAL : 2000-10-06
-!    R. El Khatib : 01-01-05 plug-in FPCICA instead of FPCAPE
-!    R. El Khatib : 01-08-07 Pruning options
-!    R. El Khatib : 03-08-12 gfl
-!    R. El Khatib : 03-04-17 Fullpos improvemnts
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   ORIGINAL : 2000-10-06
+!   R. El Khatib : 01-01-05 plug-in FPCICA instead of FPCAPE
+!   R. El Khatib : 01-08-07 Pruning options
+!   R. El Khatib : 03-08-12 gfl
+!   R. El Khatib : 03-04-17 Fullpos improvemnts
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !    G. Hello     : 07-07 MOdel radiances
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMDIMO  , ONLY : NMXTCH
-USE YOMGEM   , ONLY : VAH      ,VBH, VDELB, VC
+USE YOMDYNA  , ONLY : LRWSDLR
+USE YOMGEM   , ONLY : VAH      ,VBH      ,VDELB    ,VC
 USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,RCS      , &
  & RLVTT    ,RLSTT    ,RTT      ,RALPW    ,RBETW    ,RGAMW    , &
  & RALPS    ,RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD      
@@ -100,6 +102,8 @@ USE YOMAFN   , ONLY : TFP_UCLS ,TFP_VCLS ,TFP_TCLS ,TFP_QCLS ,TFP_RCLS ,&
  & TFP_GOES11C1,TFP_GOES11C2,TFP_GOES11C3,TFP_GOES11C4,&
  & TFP_GOES12C1,TFP_GOES12C2,TFP_GOES12C3,TFP_GOES12C4,&
  & TFP_MTSAT1C1,TFP_MTSAT1C2,TFP_MTSAT1C3,TFP_MTSAT1C4  
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -150,6 +154,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PXUCLS(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXVCLS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PAUX(KPROMA,KFLDAUX) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPP(KPROMA,KFLDSPP) ! Argument NOT used
+
+!     ------------------------------------------------------------------
+
 !     ==== WORKING ARRAYS ===
 
 !     ZPRESH, ZPRESF : HALF LEVEL, FULL LEVEL PRESSURES
@@ -162,10 +169,13 @@ REAL(KIND=JPRB) :: ZALPH (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRTGR (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRPRE (KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRPP  (KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZLNPRESF(KPROMA,NFLEVG)
+
 REAL(KIND=JPRB) :: ZUT0(KPROMA,NFLEVG), ZVT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZTT0(KPROMA,NFLEVG), ZQT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZLT0(KPROMA,NFLEVG), ZIT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZRRT0(KPROMA,NFLEVG), ZSNT0(KPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZSPD0(KPROMA,NFLEVG), ZR0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZGRT0(KPROMA,NFLEVG), ZAT0(KPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZXQCLS(KPROMA) ! (analysed) specific moisture at PBL height
 REAL(KIND=JPRB) :: ZTS0(KPROMA) ! local soil temperature 
@@ -180,9 +190,9 @@ REAL(KIND=JPRB) :: ZQCLS(KPROMA) ,ZRHCLS(KPROMA),ZPCLS(KPROMA) ,ZVSMC(KPROMA)
 REAL(KIND=JPRB) :: ZCAPE(KPROMA) ,ZCIN(KPROMA)  ,ZUASM(KPROMA) ,ZVASM(KPROMA)
 REAL(KIND=JPRB) :: ZTBMSAT7(KPROMA,2), ZTBMSAT8(KPROMA,8), ZTBMSAT9(KPROMA,8)
 REAL(KIND=JPRB) :: ZTBGOES11(KPROMA,4), ZTBGOES12(KPROMA,4), ZTBMTSAT1(KPROMA,4)
-INTEGER(KIND=JPIM) :: NLCL(KPROMA) ! Lifting condensation level
-INTEGER(KIND=JPIM) :: NFCL(KPROMA) ! Free convection level
-INTEGER(KIND=JPIM) :: NEL(KPROMA)  ! Equilibrium level
+INTEGER(KIND=JPIM) :: ILCL(KPROMA) ! Lifting condensation level
+INTEGER(KIND=JPIM) :: IFCL(KPROMA) ! Free convection level
+INTEGER(KIND=JPIM) :: IEL(KPROMA)  ! Equilibrium level
 REAL(KIND=JPRB) :: ZLCL(KPROMA) !  Lifting condensation level (height)
 REAL(KIND=JPRB) :: ZFCL(KPROMA) ! Free convection level (height)
 REAL(KIND=JPRB) :: ZEL(KPROMA)  ! Equilibrium level (height)
@@ -200,21 +210,28 @@ LOGICAL :: LLASMC ! to activate the computation of analysed surface MOCON
 LOGICAL :: LLMTS  ! to activate the computation of model radiances
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "fpachmt.intfb.h"
 #include "fpcica.intfb.h"
-#include "gppre.intfb.h"
+#include "gnhdlrb.intfb.h"
+#include "gppref.intfb.h"
+#include "gppreh.intfb.h"
+#include "gprcp.intfb.h"
 #include "gpxyb.intfb.h"
 #include "mts_phys.intfb.h"
-
 #include "fcttrm.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('PHYMFPOS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INITIALIZATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('PHYMFPOS',0,ZHOOK_HANDLE)
 LLSMC =QFPTYPE%LL(TFP_SMC%ICOD)
 LLASMC=QFPTYPE%LL(TFP_ASMC%ICOD)
 LLICV = (CFPFMT == 'MODEL') .AND. &
@@ -309,18 +326,38 @@ IF (LLPBL .OR. LLICV .OR. LLMTS) THEN
 ENDIF
 
 IF (LLPBL.OR.LLICV.OR.LLMTS) THEN
+  ! Compute pressures.
   DO JI=KST,KND
     ZPRESH(JI,NFLEVG) = EXP(PSPT0(JI))
   ENDDO
-ENDIF
+  CALL GPPREH(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZPRESH)
+  CALL GPXYB(KPROMA,KST,KND,NFLEVG,VDELB,VC,ZPRESH,ZDELP,&
+   & ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP)
+  CALL GPPREF(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZALPH,ZPRESH,ZPRESF)
 
-IF (LLPBL.OR.LLICV.OR.LLMTS) THEN
-  CALL GPPRE(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZPRESH,ZPRESF)
-ENDIF
-
-IF (LLMTS) THEN
-   CALL GPXYB(KPROMA,KST,KND,NFLEVG,VDELB,VC,ZPRESH,ZDELP,&
- & ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRE,ZRPP) 
+  ! Provisional treatment of the deep-layer NH equations.
+  ! Same remarks as in POS. Additionally, NH effects 
+  ! are neglected in this conversion because these effects are
+  ! weak and because the input data are not available.
+  IF (LRWSDLR) THEN
+    WRITE (NULOUT,*) ' PHYMFPOS: tests in progress for LRWSDLR!!'
+    ! Compute R.
+    CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ=ZQT0(1,1),PQI=ZIT0(1,1),&
+     & PQL=ZLT0(1,1),PQR=ZRRT0(1,1),PQS=ZSNT0(1,1),PQG=ZGRT0(1,1),&
+     & PR=ZR0)
+    ! Save log(presim).
+    DO JLEV=1,NFLEVG
+      DO JI=KST,KND
+        ZLNPRESF(JI,JLEV)=LOG(ZPRESF(JI,JLEV))
+      ENDDO
+    ENDDO
+    ! Transform "presim" quantities into "prehyd" quantities.
+    ZSPD0(KST:KND,1:KPROMA)=0.0_JPRB
+    CALL GNHDLRB(KPROMA,KST,KND,.TRUE.,POROG,ZTT0,ZR0,ZSPD0, &
+     & ZPRESF,ZPRESH,ZDELP,ZRDELP,ZLNPR,ZALPH)
+    ! From now on PSPT0 should not be used any more in PHYMFPOS.
+    ! Use ZPRESH instead.
+  ENDIF
 ENDIF
 
 DO JI=KST,KND
@@ -338,7 +375,8 @@ IF (LLPBL) THEN
   CALL FPACHMT(KPROMA,KST,KND,NFLEVG,POROG,ZTT0,ZQT0,ZIT0,ZLT0,ZRRT0,     &
    & ZSNT0,ZGRT0,ZUT0,ZVT0,ZPRESH(1,NFLEVG),PCLSM,ZTS0,PSR0,PCZ0H,PCVEG,  &
    & PCARG,PCD2,PCIVE,PCSAB,PSD0,PSW0,PSF0,PHV0,ZQCLS,ZRHCLS,ZTCLS,ZUCLS, &
-   & ZVCLS,ZFCLS,ZUGST,ZVGST,ZFGST,ZPCLS,'FPACHMT')  
+   & ZVCLS,ZFCLS,ZUGST,ZVGST,ZFGST,ZPCLS,'FPACHMT', &
+   & PRESH=ZPRESH,PRESF=ZPRESF,PLNPR=ZLNPR,PALPH=ZALPH)  
   IF (CFPFMT == 'MODEL') THEN
     CALL STORE_DATA(TFP_UCLS%ICOD,1,ZUCLS)
     CALL STORE_DATA(TFP_VCLS%ICOD,1,ZVCLS)
@@ -358,17 +396,17 @@ IF (LLICV) THEN
   IF (NFPCAPE == 4) THEN
     ICAPE=3
     CALL FPCICA(KST,KND,KPROMA,NFLEVG,ICAPE,PXTCLS,ZPCLS,PXRHCLS,ZTT0,ZPRESF,&
-     & ZQT0,ZCAPE,ZCIN,NLCL,NFCL,NEL)  
+     & ZQT0,ZCAPE,ZCIN,ILCL,IFCL,IEL)  
   ELSE
     ICAPE=NFPCAPE
     CALL FPCICA(KST,KND,KPROMA,NFLEVG,ICAPE,ZTCLS,ZPCLS,ZRHCLS,ZTT0,ZPRESF,&
-     & ZQT0,ZCAPE,ZCIN,NLCL,NFCL,NEL)  
+     & ZQT0,ZCAPE,ZCIN,ILCL,IFCL,IEL)  
   ENDIF
   CALL STORE_DATA(TFP_CAPE%ICOD,1,ZCAPE)
   CALL STORE_DATA(TFP_CIEN%ICOD,1,ZCIN)
-  ZLCL=NLCL
-  ZFCL=NFCL
-  ZEL=NEL
+  ZLCL=ILCL
+  ZFCL=IFCL
+  ZEL=IEL
   CALL STORE_DATA(TFP_LCL%ICOD ,1,ZLCL)
   CALL STORE_DATA(TFP_FCL%ICOD ,1,ZFCL)
   CALL STORE_DATA(TFP_EL%ICOD ,1,ZEL)
@@ -524,5 +562,7 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('PHYMFPOS:STORE_DATA',1,ZHOOK_HANDLE)
 
 END SUBROUTINE STORE_DATA
+
+!     ------------------------------------------------------------------
 
 END SUBROUTINE PHYMFPOS

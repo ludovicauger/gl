@@ -7,13 +7,13 @@ SUBROUTINE GP_NEAREST(PLATOBS,PLONOBS,KSATOBS,KSEQNO,KLEN,KSTREAM1D)
 
 !     PURPOSE.
 !     -------
-!
+
 !     For a given satellite sensor, this routine finds pairs of observations
 !     and grid points satisfying the conditions that:
-!
+
 !      (i) They are separated by no more than the "search radius" rlimit_sd
 !      (ii) Only the closest observation to each grid point is kept
-!
+
 !     The grid-point-to-observation mappings are stored in module variables
 !     OB_JOBS, OB_FROM, OB_JROF_GP, GP_COUNT and OB_COUNT.
 
@@ -31,6 +31,7 @@ SUBROUTINE GP_NEAREST(PLATOBS,PLONOBS,KSATOBS,KSEQNO,KLEN,KSTREAM1D)
 !     D.Salmond     : 1-Jul-2005   Bit reproducible OBS/GP matching
 !     J.Hague       : 12-Jul-2005  Mass library calls added
 !     A.Geer        : 26-Feb-2007  Multiple sensors
+!     A.Geer        : 12-Nov-2007  Minor code tidying
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -131,17 +132,13 @@ ENDIF
 
 IF(MYPROC == 1)THEN
   IOB_COUNT_DIM=MAXVAL(OB_COUNT(:))
-  ALLOCATE(ZOB_DIST(IOB_COUNT_DIM,NPROC))
-  ALLOCATE(IOB_TO(IOB_COUNT_DIM,NPROC))
-  ALLOCATE(IOB_JROF(IOB_COUNT_DIM,NPROC))
-  ALLOCATE(IOB_SEQ(IOB_COUNT_DIM,NPROC))
 ELSE
   IOB_COUNT_DIM=OB_COUNT(MYPROC)
-  ALLOCATE(ZOB_DIST(IOB_COUNT_DIM,NPROC))
-  ALLOCATE(IOB_TO(IOB_COUNT_DIM,NPROC))
-  ALLOCATE(IOB_JROF(IOB_COUNT_DIM,NPROC))
-  ALLOCATE(IOB_SEQ(IOB_COUNT_DIM,NPROC))
 ENDIF
+ALLOCATE(ZOB_DIST(IOB_COUNT_DIM,NPROC))
+ALLOCATE(IOB_TO(IOB_COUNT_DIM,NPROC))
+ALLOCATE(IOB_JROF(IOB_COUNT_DIM,NPROC))
+ALLOCATE(IOB_SEQ(IOB_COUNT_DIM,NPROC))
 
 IOB_TO=0
 IOB_JROF=0
@@ -149,6 +146,7 @@ ZOB_DIST=9999999.0_JPRB
 ZLIMIT_DEG=RLIMIT_SD*180.0_JPRB/(RPI*RA)
 
 
+CALL GSTATS(1440,0)
 !$OMP PARALLEL& 
 !$OMP& PRIVATE(JOBS,JSTREAMOBS,JSAT,JA,JB,IGLOFF,IPE,JROF,&
 !$OMP&JLAT,ZLAT,JLATL,ZCOS_GP_LAT,ZSIN_GP_LAT,&
@@ -179,6 +177,8 @@ DO JOBS = 1,OB_COUNT(MYPROC)
   ZSIN_OBS_LAT = SIN(PLATOBS(JOBS))
   ZCOS_OBS_LON = COS(PLONOBS(JOBS))
   ZSIN_OBS_LON = SIN(PLONOBS(JOBS))
+
+  ! Loop through each distributed memory region of the globe
   DO JA=1,N_REGIONS_NS
     IF(RLATIG(NLSTLAT(JA)) <= (PLATOBS(JOBS)+ZLIMIT_DEG)  &
     &            .AND. (PLATOBS(JOBS)-ZLIMIT_DEG) <=RLATIG(NFRSTLAT(JA))) THEN
@@ -215,7 +215,7 @@ DO JOBS = 1,OB_COUNT(MYPROC)
                 IOB_TO(JOBS,MYPROC)=IPE  
                 IOB_JROF(JOBS,MYPROC)=JROF
                 IOB_SEQ(JOBS,MYPROC)=KSEQNO(JOBS)
-                
+
               ENDIF
             ENDDO !JLON
           ELSE
@@ -262,7 +262,9 @@ IF(N_VMASS /= 0 ) THEN
   DEALLOCATE(ZTMP1,ZTMP2,ZTMP3)
 ENDIF
 !$OMP END PARALLEL
+CALL GSTATS(1440,1)
 
+CALL GSTATS(697,0)
 ! Nearest grid point info is gathered together by processor 1 
 IF(MYPROC /= 1) THEN
   IF(OB_COUNT(MYPROC) /=0)THEN
@@ -405,6 +407,7 @@ ELSE
 ENDIF
 
 CALL MPL_BARRIER(CDSTRING='GP_NEAREST')
+CALL GSTATS(697,1)
 
 DEALLOCATE(ZOB_DIST)
 DEALLOCATE(IOB_TO)

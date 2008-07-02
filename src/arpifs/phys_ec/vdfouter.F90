@@ -44,7 +44,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 !     A.Beljaars (12-11-02) Introduction of ocean current b.c.
 !     A. Beljaars      30/09/2005 Include Subgr. Oro. in solver
 !     G. Balsamo       15/01/2007 Include soil type
-!
+
 !     PURPOSE.
 !     --------
 
@@ -98,7 +98,7 @@ SUBROUTINE VDFOUTER   ( CDCONF, &
 
 !    *KTVL*         VEGETATION TYPE FOR LOW VEGETATION FRACTION
 !    *KTVH*         VEGETATION TYPE FOR HIGH VEGETATION FRACTION
-!    *KSOTY*        SOIL TYPE                                    (1-6)
+!    *KSOTY*        SOIL TYPE                                    (1-7)
 
 !    *KCNT*         Index of vdf sub steps.
 

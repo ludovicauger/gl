@@ -1,12 +1,15 @@
 SUBROUTINE GPUVS( &
  ! --- INPUT -----------------------------------------------------------------
  & KFLEV,KPROMA,KSTART,KEND,LDER, &
- & PUF,PVF,PDIVF,PVORF,PUFL,PVFL, &
+ & PUF,PVF, &
  ! --- OUTPUT ----------------------------------------------------------------
- & PUS,PVS,PUS_L,PVS_L,PUS_M,PVS_M &
+ & PUS,PVS, &
+ ! --- OPTIONAL INPUT --------------------------------------------------------
+ & PDIVF,PVORF,PUFL,PVFL, &
+ ! --- OPTIONAL OUTPUT -------------------------------------------------------
+ & PUS_L,PVS_L,PUS_M,PVS_M &
  & )
 
-#ifdef DOC
 ! GPUVS - Diagnoses "V_surf" and "grad(V_surf)".
 
 ! Purpose
@@ -27,14 +30,18 @@ SUBROUTINE GPUVS( &
 !   LDER    - T: treatment of the derivatives.
 !   PUF     - upper air U-wind at full levels.
 !   PVF     - upper air V-wind at full levels.
+
+!   * OUTPUT:
+!   PUS     - surface U wind.
+!   PVS     - surface V wind.
+
+!   * OPTIONAL INPUT:
 !   PDIVF   - upper air divergence at full levels.
 !   PVORF   - upper air vorticity at full levels.
 !   PUFL    - upper air zonal component of grad(U-wind) at full levels.
 !   PVFL    - upper air zonal component of grad(V-wind) at full levels.
 
-!   * OUTPUT:
-!   PUS     - surface U wind.
-!   PVS     - surface V wind.
+!   * OPTIONAL OUTPUT:
 !   PUS_L   - zonal component of grad(surface U wind).
 !   PVS_L   - zonal component of grad(surface V wind).
 !   PUS_M   - meridian component of grad(surface U wind).
@@ -55,8 +62,8 @@ SUBROUTINE GPUVS( &
 
 ! Modifications
 ! -------------
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -65,29 +72,33 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-LOGICAL           ,INTENT(IN)    :: LDER
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVF(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVORF(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUFL(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVFL(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUS(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVS(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUS_L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVS_L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUS_M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVS_M(KPROMA) 
+INTEGER(KIND=JPIM),INTENT(IN)          :: KFLEV
+INTEGER(KIND=JPIM),INTENT(IN)          :: KPROMA
+INTEGER(KIND=JPIM),INTENT(IN)          :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)          :: KEND 
+LOGICAL           ,INTENT(IN)          :: LDER
+REAL(KIND=JPRB)   ,INTENT(IN)          :: PUF(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)          :: PVF(KPROMA,KFLEV)
+REAL(KIND=JPRB)   ,INTENT(OUT)         :: PUS(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)         :: PVS(KPROMA) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PDIVF(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PVORF(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PUFL(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN)    :: PVFL(KPROMA,KFLEV)
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PUS_L(KPROMA) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PVS_L(KPROMA) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PUS_M(KPROMA) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(OUT)   :: PVS_M(KPROMA) 
 
 ! -----------------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! -----------------------------------------------------------------------------
+
+#include "abor1.intfb.h"
 
 ! -----------------------------------------------------------------------------
 
@@ -104,6 +115,10 @@ DO JROF=KSTART,KEND
 ENDDO
 
 IF (LDER) THEN
+  IF (.NOT.(PRESENT(PDIVF).AND.PRESENT(PVORF).AND.PRESENT(PUFL) &
+   & .AND.PRESENT(PVFL).AND.PRESENT(PUS_L).AND.PRESENT(PVS_L) &
+   & .AND.PRESENT(PUS_M).AND.PRESENT(PVS_M))) &
+   & CALL ABOR1(' GPUVS: LDER=T => PDIVF to PVS_M should be present!')
   DO JROF=KSTART,KEND
     PUS_L(JROF)=PUFL(JROF,KFLEV) 
     PVS_L(JROF)=PVFL(JROF,KFLEV) 

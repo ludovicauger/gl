@@ -48,6 +48,21 @@ REAL(KIND=JPRB) :: RTHRFRTI
 INTEGER(KIND=JPIM) :: NPHPROMA
 INTEGER (KIND=JPIM) :: NEPHYS_PCFULL
 
+! SOME VARIABLES RELATED TO THE DIFFERENT NBF CO2 CLIMATOLOGIES
+
+! NCO2CLIMYY1    ===> First year in the NBF CO2 climatology
+! NCO2CLIMYY2    ===> Last year in the NBF CO2 climatology
+! NCO2CLIMN1     ===> starting time for the diurnally variable fluxes (in minutes)
+! NCO2CLIMN2     ===> end time for the diurnally variable fluxes (in minutes)
+! NCO2CLIMFRQ    ===> time frequency at which the diurnal cycle is provided (in minutes)
+
+INTEGER(KIND=JPIM) :: NCO2CLIMYY1
+INTEGER(KIND=JPIM) :: NCO2CLIMYY2
+INTEGER(KIND=JPIM) :: NCO2CLIMN1
+INTEGER(KIND=JPIM) :: NCO2CLIMN2
+INTEGER(KIND=JPIM) :: NCO2CLIMFRQ
+
+
 !     REFERENCE.
 !     ----------
 

@@ -215,7 +215,7 @@ SUBROUTINE ACCVIMP ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2005-05, Cleaning of delta_m=1 related calculations, suppression 
 !               of ACCLFP at the same occasion.
-!
+
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

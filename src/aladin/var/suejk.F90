@@ -34,14 +34,16 @@ SUBROUTINE SUEJK
 !     Modifications.
 !     --------------
 !        Original :    01-Apr-2004
+!        B Chapnik: 03-Jun-08 introduction of different tuning parameters ALPHAKVOR, DIV, ETC...
+!                             and tuning coef. array ZALPHAK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YEMJK    , ONLY : LEJK     ,NSMAXJK ,ALPHAK
-
+USE YEMJK    , ONLY : LEJK     ,NSMAXJK, &
+& ALPHAKT, ALPHAKQ, ALPHAKVOR, ALPHAKDIV, ALPHAKP, &
+& PRESINFJK, PRESUPJK
 USE YOMVAR   , ONLY : LAVARC   ,L3DFGAT
 USE YOMCT0   , ONLY : NCONF    ,LELAM
 
@@ -50,7 +52,6 @@ IMPLICIT NONE
 #include "nemjk.h"
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
@@ -64,22 +65,35 @@ WRITE(NULOUT,*) ' *** SUEJK : SETUP Jk Term in  LAM 3DVAR'
 
 LEJK=.FALSE.
 NSMAXJK=12
-ALPHAK = 1.0_JPRB
-
+ALPHAKT = 1.0_JPRB
+ALPHAKVOR = 1.0_JPRB
+ALPHAKDIV = 1.0_JPRB
+ALPHAKQ = 1.0_JPRB
+ALPHAKP = 1.0_JPRB
+PRESINFJK=105000.0_JPRB
+PRESUPJK=105000.0_JPRB
 CALL POSNAM(NULNAM,'NEMJK')
 READ(NULNAM,NEMJK)
 
 IF (LEJK) THEN
+  IF (PRESUPJK > PRESINFJK) CALL ABOR1('PRESUPJK>PRESINFJK, CHECK NAMELIST')
+
   WRITE(NULOUT,*) 'LEJK switched on'
   WRITE(NULOUT,*) 'Jk truncation :',NSMAXJK
-  WRITE(NULOUT,*) 'Jk weight     :',ALPHAK
-  IF (.NOT.LELAM) CALL ABOR1('Jk is only meaningful in a LAM'  // &
+  WRITE(NULOUT,*) 'Jk weight  for temperature   :',ALPHAKT
+  WRITE(NULOUT,*) 'Jk weight  for vorticity   :',ALPHAKVOR
+  WRITE(NULOUT,*) 'Jk weight  for divergence   :',ALPHAKDIV
+  WRITE(NULOUT,*) 'Jk weight  for humidity   :',ALPHAKQ
+  WRITE(NULOUT,*) 'JK activated above press. level', PRESINFJK
+  WRITE(NULOUT,*) 'JK fully active above pressure level',PRESUPJK
+
+ IF (.NOT.LELAM) CALL ABOR1('Jk is only meaningful in a LAM'  // &
     & ' for the time being')
   IF ((NCONF/100 == 8).OR.(LAVARC)) THEN
     CALL ABOR1('LAVARC OR NCONF/100 == 8 NOT SUPPORTED WITH LEJK')
   ENDIF
   IF (L3DFGAT) CALL ABOR1('L3DFGAT NOT SUPPORTED WITH LEJK')
-ENDIF
+  ENDIF
 
 !     ------------------------------------------------------------------
 

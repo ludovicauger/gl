@@ -31,7 +31,7 @@ c
       logical sscale
       integer n,nm,jmin,jmax        
       real    depl(n),precos,diag(n),alpha(nm),
-     &     ybar(n,1),sbar(n,1),
+     &     ybar(n,n),sbar(n,n),
      &     aux(n)
       external prosca,ctonb_1dv,ctcab_1dv
 c

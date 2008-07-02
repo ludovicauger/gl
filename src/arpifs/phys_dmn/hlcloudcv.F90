@@ -1,8 +1,8 @@
 ! Library:phys $Id: hlcloudcv.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
   subroutine hlcloudcv (                               &
-!
+
 ! scalars and logicals 
  &                     knhor,     knlev,    kstart,    &
  &                     kstop,     kstep,    pdtime,    &
@@ -18,10 +18,10 @@
  &                     pzqp,      pzcwp,     pzcicep,  & 
  &                     pzqsat,    pzqsatc,   pzqac     )  
 !     ------------------------------------------------------------
-!
+
 !     PURPOSE:
 !     --------
-!
+
 ! (*) Compute cloud cover in every model layer taking into account 
 !     both stratiform and convective condensation processes.
 !                    
@@ -31,22 +31,22 @@
 !     with saturation specific humidity. The amplitude 'pqampli'
 !     of the moisture variations is time dependedent (see 
 !     DMI Technical Report no. 02-10).
-!
+
 ! (*) For convective condensation the distribution function is 
 !     asymmetric and involves 3 piecewise rectangular parts 
 !     (see DMI Tech. Rep. no. 02-10). The formulation involves
 !     also a characteristic temperature of convective air parcel. 
 !     of convective air parcel ascent. The cloud cover approaches 
 !     100 percent when the grid box reaches saturation.
-!
+
 ! (*) To counteract unrealistic 'on/off' switches a relaxation  
 !     of volumetric fractional cloud cover towards 'equilibrium'
 !     (determined from the statistical distribution) is carried 
 !     out. 
-!
+
 ! (*) All cloud cover is carried in one field, 'ptotcov'. 
 !     -----------------------------------------------------------
-!
+
 !     LITTERATURE:
 !     ------------
 !     The condensation and convection scheme is described in
@@ -79,7 +79,7 @@
 !       pzqp        provisional value of specific humidity
 !       pzcwp       provisional value of specific cloud water
 !       pzcicep     provisional value of specific cloud ice 
-!
+
 !     OUTPUT 
 !     * Arguments - modified input or output *
 !     --------------------------------------------------------------
@@ -93,16 +93,16 @@
 !     --------------------------------------------------------------
 !     EXTERNAL SUBROUTINES: none
 !     --------------------------     
-!
+
 !     AUTHOR:
 !     -------
 !     Bent H. Sass,(DMI)
 !     based on the research during the HIRLAM IV-V projects.
-!
+
 !     MODIFICATIONS:
 !     --------------
 !     Original version for ALADIN/ARPEGE 2005-12-29 
-!
+
 !     =========================================================
 !     1. DECLARATIONS. 
 !     =========================================================
@@ -172,16 +172,16 @@ real(kind=jprb) ::  zhook_handle
 !     2. Initialize various constants and 
 !        arrays including labels.
 !     ========================================================
-!
+
 !     2.1 local constants or adjustable scalars.   
 !     --------------------------------------------------------
-!
+
 !     'zlifec'   is a relaxation time (s) for adjusting
 !                cloud cover towards current  
 !                'equilibrium conditions'.
-!
+
 !     'ztceff'  effective convective cloud parcel temperature
-!
+
 !     --------------------------------------------------------
 !     Timescales for convective and stratiform cloud cover 
 !     adjustments.  
@@ -212,15 +212,15 @@ real(kind=jprb) ::  zhook_handle
 !     --------------------------------------------------------
       zlimhu=0.005_jprb
 !     ========================================================
-!
+
 !     3.  Determine fractional cloud cover in both the 
 !         convective and stratiform case. 
-!
+
 !    (*)  The basic strategy is to compute a convective cloud
 !         cover at levels where the convective labels 
 !         (klavcv = 2 or 3) have been assigned in the  
 !         convection scheme. 
-!
+
 !    (*)  The label 'klabcv=1' is assigned to unstable
 !         layers where no convective clouds have been identified 
 !         in the convection scheme. Hence, the equilibrium cloud  
@@ -231,7 +231,7 @@ real(kind=jprb) ::  zhook_handle
 !         At transitions between stratiform and convective regimes, 
 !         that is, if 'klabcv=-1' (at the current level) stratiform 
 !         cloud cover is assigned. 
-!
+
 !     =============================================================
 !     3.1 (set zero cloud cover at the top of the model atmosphere)    
 !     -------------------------------------------------------------

@@ -42,7 +42,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !     Modifications.
 !     --------------
 
-!          NONE.
+!          2007-10-09 - K. Scipal - Introduced ASCAT soil moiosture & flags
 !---------------------------------------------------------------------------
 
 USE odb_module
@@ -296,6 +296,9 @@ scatt_bodyname(10)='soilmoist_sd@scatt_body'
 scatt_bodyname(11)='soilmoist_cf@scatt_body'
 scatt_bodyname(12)='soilmoist_pf@scatt_body'
 scatt_bodyname(13)='land_fraction@scatt_body'
+scatt_bodyname(14)='wetland_fraction@scatt_body'
+scatt_bodyname(15)='topo_complex@scatt_body'
+
 
 rc = ODB_varindex(h, 'fb_getscatt_body', scatt_bodyname(1:scatt_bodylen), scatt_bodyidx(1:scatt_bodylen))
 
@@ -312,6 +315,8 @@ m_soilmoist_sd=scatt_bodyidx(10)
 m_soilmoist_cf=scatt_bodyidx(11)
 m_soilmoist_pf=scatt_bodyidx(12)
 m_land_fraction=scatt_bodyidx(13)
+m_wetland_fraction=scatt_bodyidx(14)
+m_topo_complex=scatt_bodyidx(15)
 
 IF (LHOOK) CALL DR_HOOK('GET_ODB2BUFR_VARINDEX',1,ZHOOK_HANDLE)
 

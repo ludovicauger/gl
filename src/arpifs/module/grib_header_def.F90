@@ -3,11 +3,11 @@ MODULE grib_header_def
 !     Purpose.
 !     --------
 !       Data structure for GRIB headers.
-!
+
 !     Author.
 !     -------
 !        Y. Tremolet *ECMWF*
-!
+
 !     Modifications.
 !     --------------
 !        Original : 2001-11-08

@@ -35,6 +35,8 @@ SAVE
 ! NFPRGPL_DEP : (local)  total number of output points where to interpolate (DM-DEP)
 ! NFPRGPLX_DEP: (global) maximum value of NFPRGPL among all processors (DM-DEP)
 ! LFPOSHOR    : (global) .TRUE. for actual horizontal processing
+! LFPOSVER    : (global) .TRUE. if pp on a set of model levels identical to
+!               the departure one (i.e. NFPLEV=NFLEVG, FPVALH=VAH, FPVBH=VBH). 
 ! LFPEZO      : (global) .TRUE. for actual biperiodicisation
 ! LFPOSBUF    : (global) .TRUE. to set up fullpos buffer (else : model-shaped buffer)
 ! LFPDISTRIB  : (global) .TRUE.: additional transposition between departure
@@ -103,6 +105,7 @@ REAL(KIND=JPRB) :: FPNLGINC
 LOGICAL :: LFPMAP
 LOGICAL :: LFPMRT
 LOGICAL :: LFPOSHOR
+LOGICAL :: LFPOSVER
 LOGICAL :: LFPEZO
 LOGICAL :: LFPOSBUF
 LOGICAL :: LFPDISTRIB

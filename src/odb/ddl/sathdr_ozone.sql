@@ -19,6 +19,13 @@ CREATE VIEW sathdr_ozone AS
          solar_elevation,         // r/o
          cloud_cover,             // r/o
          cloud_top_press,         // r/o
+         solar_zenith,            // r/o
+         solar_azimuth,           // r/o
+         satellite_zenith,        // r/o
+         satellite_azimuth,       // r/o
+         snow_ice_indicator,      // r/o
+         retrsource,              // r/o
+         surface_type_indicator,  // r/o
   FROM   timeslot_index, index, hdr, sat, reo3
   WHERE	 obstype = $satem
     AND  codetype = $reo3

@@ -1,4 +1,4 @@
-SUBROUTINE CVARGPAD(CDSELECT,KSCALE,PSP3,PSP2,PSP1)
+SUBROUTINE CVARGPAD(CDSELECT,KSCALE,PSP3,PSP2,PSP1,PGP3,PGP2)
 
 !     Purpose:
 !     --------
@@ -14,6 +14,8 @@ SUBROUTINE CVARGPAD(CDSELECT,KSCALE,PSP3,PSP2,PSP1)
 !     --------------
 !       28-06-04: Original
 !       23-05-05: C. Fischer  add Aladin transforms (bi-Fourier)
+!       31-01-08: M. Fisher   Optionally return the gridpoint fields
+
 !       01-08-07: R. El Ouaraini: add news arguments in ejgnrgg and ejgnrggi routines
 !                                (for new humidity control variable purpose)
 !       06-02-08: B. Strajnar: remove first argument for ejgnrgg and ejgnrggi
@@ -42,6 +44,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSCALE
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP3(:,:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP2(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP1(:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PGP3(:,:,:)
+REAL(KIND=JPRB)   ,INTENT(INOUT), OPTIONAL :: PGP2(:,:,:)
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP3(:,:,:), ZGP2(:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGMV5(:,:,:,:)
@@ -96,6 +100,14 @@ IF(.NOT. LELAM) THEN
 ELSE
   CALL ETRANSDIR_JBAD(KSCALE, PSP3, ZSP2, PSP1, ZGP3, ZGP2)
 ENDIF
+
+IF (PRESENT(PGP3).AND.PRESENT(PGP2)) THEN
+  ZGP3(:,:,:) = ZGP3(:,:,:) + PGP3(:,:,:)
+  ZGP2(:,:,:) = ZGP2(:,:,:) + PGP2(:,:,:)
+  PGP3(:,:,:) = 0.0_JPRB
+  PGP2(:,:,:) = 0.0_JPRB
+ENDIF
+
 
 LLGETTRAJ=LJB_NONLINEAR_CVHUM
 

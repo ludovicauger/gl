@@ -11,7 +11,7 @@ SAVE
 !*     YOMMKODB - MAKE ODB RUN PARAMETERS
 
 !        D. VASILJEVIC   ECMWF     15/9/94
-!
+
 !     MODIFICATIONS
 !     -------------
 !       23/12/2004   Niels Bormann  RARAD becomes LIMB; new code types for LIMB
@@ -241,6 +241,7 @@ INTEGER(KIND=JPIM) :: NOSORTSL
 !     LOPAOB      L       PAOB
 !     LCD180      L       PAOB (CODE 180)
 !     LSCATT      L       SCATTEROMETER
+!     LASCATSM    L       ASCAT Soil Moisture Obs.
 !     LCD008      L       SCATT. (CODE 8)
 !     LCD122      L       SCATT. (CODE 122)
 !     LCD210SC    L       SCATT. (CODE 210)
@@ -339,7 +340,7 @@ LOGICAL :: LCD250
 LOGICAL :: LCD251 
 LOGICAL :: LRADAR
 LOGICAL :: LCD192
-
+LOGICAL :: LASCATSM
 !-----------------------------------------------------------------------
 
 END MODULE YOMMKODB

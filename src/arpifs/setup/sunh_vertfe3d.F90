@@ -38,8 +38,8 @@ SUBROUTINE SUNH_VERTFE3D
 
 !     Modifications.
 !     --------------
-!        Original : 2006-06
-
+!   Original : 2006-06
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -254,77 +254,6 @@ ZWDD(:,:)=ZFDD(:,:)
 
 IF( LL_CHANGE_BASE_V1 )THEN
 
-  !-------------------------
-  ! f(eta=0) = 0.0
-  ! f(L) = f(eta=1)  
-  !-------------------------
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(4,-1),ZFBB(4,-1),ZFCC(4,-1),ZFDD(4,-1))  
-  ! DO J=1,4
-  !   ZFAA(J,-1)=ZCONST
-  !   ZFBB(J,-1)=0.0_JPRB
-  !   ZFCC(J,-1)=0.0_JPRB
-  !   ZFDD(J,-1)=0.0_JPRB
-  ! ENDDO
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(3,0  ),ZFBB(3,0  ),ZFCC(3,0  ),ZFDD(3,0  ))  
-  ! DO J=1,3
-  !   ZFAA(J,0)=ZCONST
-  !   ZFBB(J,0)=0.0_JPRB
-  !   ZFCC(J,0)=0.0_JPRB
-  !   ZFDD(J,0)=0.0_JPRB
-  ! ENDDO
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(2,1),ZFBB(2,1),ZFCC(2,1),ZFDD(2,1))  
-  ! DO J=1,2
-  !   ZFAA(J,1)=ZCONST
-  !   ZFBB(J,1)=0.0_JPRB
-  !   ZFCC(J,1)=0.0_JPRB
-  !   ZFDD(J,1)=0.0_JPRB
-  ! ENDDO
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(1,2),ZFBB(1,2),ZFCC(1,2),ZFDD(1,2))  
-  ! DO J=1,1
-  !   ZFAA(J,2)=ZCONST
-  !   ZFBB(J,2)=0.0_JPRB
-  !   ZFCC(J,2)=0.0_JPRB
-  !   ZFDD(J,2)=0.0_JPRB
-  ! ENDDO
-
-  ! modify basis functions of the function basis
-
-  ! boundary condition:
-  ! (function to be integrated)=const. in interval [x_N,x_N+1]
-
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(4,NFLEVG-1),ZFBB(4,NFLEVG-1),ZFCC(4,NFLEVG-1),ZFDD(4,NFLEVG-1))  
-  ! ZFAA(4,NFLEVG-1)=ZCONST
-  ! ZFBB(4,NFLEVG-1)=0.0_JPRB
-  ! ZFCC(4,NFLEVG-1)=0.0_JPRB
-  ! ZFDD(4,NFLEVG-1)=0.0_JPRB
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(3,NFLEVG  ),ZFBB(3,NFLEVG  ),ZFCC(3,NFLEVG  ),ZFDD(3,NFLEVG  ))  
-  ! DO J=3,4
-  !   ZFAA(J,NFLEVG)=ZCONST
-  !   ZFBB(J,NFLEVG)=0.0_JPRB
-  !   ZFCC(J,NFLEVG)=0.0_JPRB
-  !   ZFDD(J,NFLEVG)=0.0_JPRB
-  ! ENDDO
-  ! ZCONST=FPOLY(0.0_JPRB&
-  !  & ,ZFAA(2,NFLEVG+1),ZFBB(2,NFLEVG+1),ZFCC(2,NFLEVG+1),ZFDD(2,NFLEVG+1))  
-  ! DO J=2,4
-  !   ZFAA(J,NFLEVG+1)=ZCONST
-  !   ZFBB(J,NFLEVG+1)=0.0_JPRB
-  !   ZFCC(J,NFLEVG+1)=0.0_JPRB
-  !   ZFDD(J,NFLEVG+1)=0.0_JPRB
-  ! ENDDO
-  ! DO J=1,4
-  !   ZFAA(J,NFLEVG+2)=0.0_JPRB
-  !   ZFBB(J,NFLEVG+2)=0.0_JPRB
-  !   ZFCC(J,NFLEVG+2)=0.0_JPRB
-  !   ZFDD(J,NFLEVG+2)=0.0_JPRB
-  ! ENDDO
-
   !----------------------------
   ! change of weighting function
   !----------------------------
@@ -365,8 +294,8 @@ IF( LL_CHANGE_BASE_V1 )THEN
 
 ENDIF
 
-! COMPUTE MATRIX SF ( SF(I,J)=BASISFUNC_J(X_I) )  (from FE space of the function
-!                                                 to be differenciated into physical space)
+! COMPUTE MATRIX SF ( SF(I,J)=BASISFUNC_J(X_I) )
+!  (from FE space of the function), to be differenciated into physical space
 ! ---------------------------------------------
 
 ZSF(:,:)=0.0_JPRB
@@ -459,8 +388,8 @@ ZSFINV(:,:)=ZSF(:,:)*3._JPRB/2._JPRB
 CALL MINV(ZSFINV,IDIM,IDIM,ZWORK,ZDET,ZEPS,0,1)
 ZSFINV(:,:)=ZSFINV(:,:)*3._JPRB/2._JPRB
 
-! COMPUTE MATRIX SD ( SD(I,J)=BASISDER_J(X_I) )  (To project the derivative from FE space
-!                                                to physical space 
+! COMPUTE MATRIX SD ( SD(I,J)=BASISDER_J(X_I) )
+!  To project the derivative from FE space to physical space 
 ! -------------------------------------------
 
 ZSD(:,:)=0.0_JPRB

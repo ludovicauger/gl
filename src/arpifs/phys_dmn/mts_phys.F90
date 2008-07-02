@@ -51,8 +51,8 @@ USE YOMCST   , ONLY : RPI,RA
 USE YOMDIM   , ONLY : NPPM
 USE YOMMTS   , ONLY : NSAT   ,NTYPE
 USE YOMDIMO  , ONLY : NLSAT , NMXTCHU, NPNAV  ,NPNSAV   ,NPNSSV   
-USE YOMTVRAD , ONLY : NJPPF   ,TMINRT  ,TMAXRT  ,QMINRT ,QMAXRT   &
-&                    ,O3MINRT,O3MAXRT ,RADPRE  &
+
+USE YOMTVRAD , ONLY : NJPPF   ,RADPRE  &
 &                    ,NVALCHAN,NVALCHAN_MTS,O3CLRT &
 &                    ,SATGRP_TABLE
 USE YOMRIP   , ONLY : RCODEC, RSIDEC, RCOVSR, RSIVSR
@@ -151,8 +151,6 @@ INTEGER(KIND=JPIM) :: IFREQUENCIES,ICHANNELS,IBTOUT
 REAL(KIND=JPRB) :: ZPPRES(NLSAT) 
 REAL(KIND=JPRB) :: ZGRODY(6,NJPPF) 
 INTEGER(KIND=JPIM) :: ISURF(NJPPF)
-REAL(KIND=JPRB) :: ZMAXRT(NLSAT,3)
-REAL(KIND=JPRB) :: ZMINRT(NLSAT,3)
 REAL(KIND=JPRB) :: ZSAV(NPNSAV,NJPPF) 
 REAL(KIND=JPRB) :: ZSSV(NPNSSV,NJPPF)
 REAL(KIND=JPRB), DIMENSION(NJPPF*NMXTCHU)  :: ZTB,ZRAD,ZTAUSFC,ZEMIS
@@ -202,7 +200,7 @@ IF (LHOOK) CALL DR_HOOK('MTS_PHYS',0,ZHOOK_HANDLE)
 !-------------------------------------------------
 ! Default initialization.
 !-------------------------------------------------
-!
+
 
 CALL GETCPARAM(KNAV=INAV,KJPNSAT=IJPNSAT)
 ALLOCATE(ZAV(NLSAT,INAV,NJPPF))
@@ -370,16 +368,6 @@ DO JSERIES=1,SIZE(SATGRP_TABLE) ! Loop over satellites
 
         ZTBCLD_INT=0._JPRB
 
-        ! *      Bounds of RT regression
-        ! *       ---------------------------
-
-        ZMAXRT(1:NLSAT,1)=TMAXRT(1:NLSAT)
-        ZMAXRT(1:NLSAT,2)=QMAXRT(1:NLSAT)
-        ZMAXRT(1:NLSAT,3)=O3MAXRT(1:NLSAT)
-        ZMINRT(1:NLSAT,1)=TMINRT(1:NLSAT)
-        ZMINRT(1:NLSAT,2)=QMINRT(1:NLSAT)
-        ZMINRT(1:NLSAT,3)=O3MINRT(1:NLSAT)
-
         ! *      mask initialisation for each satellite
         ! *       -------------------------------------
         ZMASK=1._JPRB
@@ -436,25 +424,9 @@ DO JSERIES=1,SIZE(SATGRP_TABLE) ! Loop over satellites
                 ! *    Temperature, WV and O3 - RTTOV levels
                 ! *    ------------------------------------------
 
-                DO JFIELD=1,3
+                DO JFIELD=1,INAV
                         DO JLON=1,ILONLOC
-                                DO JLEV=1,NLSAT
-                                        ZX=ZTQOPP5(JLON+IDONE,JLEV,JFIELD)
-                                        IF(ZX > ZMAXRT(JLEV,JFIELD)) THEN
-                                                ZAV(JLEV,JFIELD,JLON)=ZMAXRT(JLEV,JFIELD)
-                                        ELSEIF(ZX < ZMINRT(JLEV,JFIELD)) THEN
-                                                ZAV(JLEV,JFIELD,JLON)=ZMINRT(JLEV,JFIELD)
-                                        ELSE
-                                                ZAV(JLEV,JFIELD,JLON)=ZX
-                                        ENDIF
-                                ENDDO
-                        ENDDO
-                ENDDO
-                DO JFIELD=4,INAV
-                        DO JLON=1,ILONLOC
-                                DO JLEV=1,NLSAT
-                                        ZAV(JLEV,JFIELD,JLON)=ZTQOPP5(JLON+IDONE,JLEV,JFIELD)
-                                ENDDO
+                                ZAV(:,JFIELD,JLON)=ZTQOPP5(JLON+IDONE,:,JFIELD)
                         ENDDO
                 ENDDO
 
@@ -579,18 +551,21 @@ DO JSERIES=1,SIZE(SATGRP_TABLE) ! Loop over satellites
                 DO JFIELD=1,ILONLOC
                    INCH(JFIELD) = ICHANMAX
                 ENDDO  
-               
-                ! clone de l'appel dans radtr avec la modif pour les coeff rttov8  
-                CALL RTTOV_PARM_EC(ICHPF,ICHID,ISAT,ICHANNELS,IBTOUT)
-                IFREQUENCIES=ICHPF
+! As we can't test this we have left it commented out. It has to modified for rttov9,
+! examples can be found in routine hretr ( RTTOV_PARM and RTTOVCLD have been replaced by
+! new routines)               
+                CALL ABOR1('This will have to be fixed for rttov9/mh')
+!                CALL RTTOV_PARM(ILONLOC,INCH,ISAT,IFREQUENCIES,ICHANNELS,IBTOUT)
                 
-                CALL RTTOVCLD(INCH,ILONLOC,NLSAT,KLEV,                           &   
-&                        ZPPRES,ZANGL,ZANGS,ISURF,ISAT,ICHPF,             &
-&                        ICHID,IPFID,ZAV(1:NLSAT,1:NPNAV,1:ILONLOC),ZSAV,ZSSV,ZCVM,ZPAP,ZPAPH,&
-&                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
-&                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS, &
-&                        IFREQUENCIES,ICHANNELS,IBTOUT)
- 
+                
+                CALL ABOR1('This will have to be fixed for rttov9/mh')
+!!$                CALL RTTOVCLD(INCH,ILONLOC,NLSAT,KLEV,                           &   
+!!$&                        ZPPRES,ZANGL,ZANGS,ISURF,ISAT,ICHPF,             &
+!!$&                        ICHID,IPFID,ZAV(1:NLSAT,1:NPNAV,1:ILONLOC),ZSAV,ZSSV,ZCVM,ZPAP,ZPAPH,&
+!!$&                        ZEMIS,IFAIL,ZRAD,ZTB,ZRADCLD,ZTBCLD,ZTAU,ZTAUSFC,                    &
+!!$&                        ZRADOVM,ZCLDEMIS,ZAIT,ZAIS, &
+!!$&                        IFREQUENCIES,ICHANNELS,IBTOUT)
+!!$
                 ZEMIS=1.
                 DO JLON=1,ILONLOC
                         IF(IFAIL(JLON,1) /= 0) THEN

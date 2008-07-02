@@ -3,7 +3,7 @@ MODULE YOMDB
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE PARCMA, ONLY : JPMXUP, JPXTSL, JPMX_SATOB_WEIGHT, JPMX_LIMB_TAN, &
-  & JPMX_RADAR_NIV, JPMX_AK
+  & JPMX_RADAR_NIV, JPMX_AK, JP_NUMEV
 USE YOMOML
 IMPLICIT NONE
 SAVE
@@ -15,8 +15,11 @@ INTEGER(KIND=JPIM), PRIVATE :: i, j
 INTEGER(KIND=JPIM), PARAMETER :: JPMAXSIMVIEWS = 16
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDESC = 10
 INTEGER(KIND=JPIM), PARAMETER :: JP_MAXDUPL = 16
-INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 2 ! Must be the same as $NUMAUX in odb/ddl/cma.h
+INTEGER(KIND=JPIM), PARAMETER :: JP_NUMAUX   = 9 ! Must be the same as $NUMAUX in odb/ddl/cma.h
 INTEGER(KIND=JPIM), PARAMETER :: JP_NUMTHBOX = 3 ! Must be the same as $NUMTHBOX in odb/ddl/cma.h
+INTEGER(KIND=JPIM), PARAMETER :: JP_NMWAVE_DIAG = 14 ! Must be the same as $NUMRAINTBDIAG in odb/ddl/cma.h 
+                                                     ! and 2 * NMWAVE_DIAG in ifs/mwave/parmwave.F90
+
 !*** Disable UNMAPDB-function
 LOGICAL :: LUNMAPDB_DO = .TRUE.
 !***  Database handles

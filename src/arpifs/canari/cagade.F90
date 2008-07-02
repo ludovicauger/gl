@@ -97,7 +97,7 @@ ITSEC  = ITHH*3600+ITMN*60
 
 !  Temps absolu en HEURES du guess trouve (date de lancement du modele qui a
 !  fourni la prevision/guess, correspondant a NDATGU*10000+NRESGU+NECHGU) :
-ITIMETL = NINT(RTIME(ITAN,ITMOIS,ITJOUR,ITSEC)/3600)
+ITIMETL = NINT(RTIME(ITAN,ITMOIS,ITJOUR,ITSEC,RDAY)/3600)
 ITIMET  = ITIMETL + NECHGU
 
 WRITE(NULOUT,*) '   '

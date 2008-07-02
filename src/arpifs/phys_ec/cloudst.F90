@@ -76,6 +76,7 @@ SUBROUTINE CLOUDST ( KIDIA , KFDIA , KLON   , KTDIA , KLEV   , LDSLPHY, LDRAIN,&
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        P. Lopez      11-01-2007  Modified usage of LDRAIN
+!        P.Lopez       22-Oct-2007 Retuning of autoconversion coefficient
 
 !-----------------------------------------------------------------------
 
@@ -192,7 +193,8 @@ INPCLO2=1
 
 ! set up constants required
 
-ZCKCODT=3._JPRB*RKCONV*PTSPHY
+!LLL ZCKCODT=3._JPRB*RKCONV*PTSPHY
+ZCKCODT=2.0_JPRB*RKCONV*PTSPHY
 ZCONS2 =1.0_JPRB/(PTSPHY*RG)
 ZCONS3 =2.5e6_JPRB/1005._JPRB
 ZMELTP2=RTT+2.0_JPRB

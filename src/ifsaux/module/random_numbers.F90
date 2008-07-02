@@ -1,3 +1,6 @@
+#ifdef RS6K
+@PROCESS HOT NOSTRICT
+#endif
 MODULE random_numbers
 
 !**** *RANDOM_NUMBERS*  - Portable Random Number Generator
@@ -218,10 +221,12 @@ subroutine initialize_random_numbers (kseed, yd_stream)
 
 END subroutine initialize_random_numbers
 
+!@PROCESS HOT NOSTRICT
 SUBROUTINE uniform_distribution (px,yd_stream)
   !--------------------------------------------------------------------------------
   ! Generate uniformly distributed random numbers in the range 0.0<= px < 1.0
   !--------------------------------------------------------------------------------
+  INTEGER(KIND=JPIM), PARAMETER :: ivar=Z"3FFFFFFF"
   type(randomNumberStream), intent(inout) :: yd_stream
   REAL(KIND=JPRB), DIMENSION(:),     INTENT(  OUT) :: px
 
@@ -261,15 +266,17 @@ SUBROUTINE uniform_distribution (px,yd_stream)
   
   !OCL NOVREC
     DO jj=1,jpp
-      yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp+jpq)
-      if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
+!     yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp+jpq)
+!     if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
+      yd_stream%ix(jj) = iand(ivar,yd_stream%ix(jj) + yd_stream%ix(jj-jpp+jpq))
     ENDDO
   
     DO jk=1,jpnumsplit
   !OCL NOVREC
       DO jj=1+jpp+(jk-1)*jplensplit,MIN(jpq,jpp+jk*jplensplit)
-        yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp)
-        if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
+!       yd_stream%ix(jj) = yd_stream%ix(jj) + yd_stream%ix(jj-jpp)
+!       if (yd_stream%ix(jj)>=jpm) yd_stream%ix(jj) = yd_stream%ix(jj)-jpm
+        yd_stream%ix(jj) = iand(ivar,yd_stream%ix(jj) + yd_stream%ix(jj-jpp))
       ENDDO
     ENDDO
   

@@ -19,7 +19,7 @@ SUBROUTINE DEALMOD
 !        Original : 96-12-10
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
-
+!        JJMorcrette 20070321 Prognostic aerosols for rad and clouds
 !------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB
@@ -32,7 +32,7 @@ USE GRIDPOINT_BUFFERS , ONLY : ALLOCATED_GRIDPOINT_BUFFER ,&
  & DEALLOCATE_GRIDPOINT_BUFFER  
 USE YOMSLPHY , ONLY : SAVTEND
 USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,&
- & SRSWD    ,SRLWD    ,SRSWDCS  ,SRLWDCS  ,SRSWDV  ,   &
+ & TAUAER   ,SRSWD    ,SRLWD    ,SRSWDCS  ,SRLWDCS ,SRSWDV   ,&
  & SRSWDUV  ,EDRO     ,SRSWPAR  ,SRSWUVB  ,SRSWPARC,SRSWTINC
 IMPLICIT NONE
 
@@ -69,6 +69,7 @@ IF (ALLOCATED(EMTD      )) DEALLOCATE        (EMTD      )
 IF (ALLOCATED(TRSW      )) DEALLOCATE        (TRSW      )
 IF (ALLOCATED(EMTC      )) DEALLOCATE        (EMTC      )
 IF (ALLOCATED(TRSC      )) DEALLOCATE        (TRSC      )
+IF (ALLOCATED(TAUAER    )) DEALLOCATE        (TAUAER    )
 IF (ALLOCATED(SRSWD     )) DEALLOCATE        (SRSWD     )
 IF (ALLOCATED(SRLWD     )) DEALLOCATE        (SRLWD     )
 IF (ALLOCATED(SRSWDCS   )) DEALLOCATE        (SRSWDCS   )

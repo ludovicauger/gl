@@ -56,6 +56,7 @@ SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO,LDESAME)
 !        R. El Khatib : 03-04-17 Fullpos improvments
 !        JD. Gril     : 05-02-08 Initialization of LFPMRT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -75,7 +76,7 @@ USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,NFPLUX   ,&
 USE YOMFPG   , ONLY :  NFPMAX   ,NFPRGRI  ,FPVALH   ,FPVBH    ,RFPMU    ,&
  & NFPMEN   ,NFPLEV   ,NFPHTYP  ,NFPTTYP  ,NMFPMAX  ,FPMUCEN  ,FPLOCEN  ,&
  & FPSTRET  ,FPLX     ,FPLY     ,FPLON0   ,FPLAT0   ,FPRPK    ,FPNLGINC ,&
- & LFPMAP   ,LFPMRT   ,LFPDISTRIB
+ & LFPMAP   ,LFPMRT   ,LFPOSVER ,LFPDISTRIB
 USE YOMGEM   , ONLY : NLOENG   ,VBH      ,VAH      ,NSTTYP   ,NMENG    ,&
  & NHTYP    ,RMUCEN   ,RLOCEN   ,RSTRET   ,VP00  
 USE YOMLEG   , ONLY : RMU
@@ -84,14 +85,16 @@ USE YEMGEO   , ONLY : ELON0    ,ELAT0    ,ELX      ,ELY      ,LMAP     ,&
  & EDELX    ,EDELY    ,ELONC    ,ELATC    ,LMRT
 USE YOMFPEZO , ONLY : NFPEG
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KFPRGP 
 LOGICAL           ,INTENT(OUT)   :: LDSAME 
 LOGICAL           ,INTENT(OUT)   :: LDEZO 
 LOGICAL           ,INTENT(OUT)   :: LDESAME 
 
+!-----------------------------------------------------------------------
 
 CHARACTER (LEN = 39) :: CL
 
@@ -105,6 +108,8 @@ INTEGER(KIND=JPIM) :: IERR, J, JGL, JLEV
 REAL(KIND=JPRB) :: Z, Z1, Z2, ZEPS, ZNFMAX, ZNFPMAX, ZRDTODG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!-----------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "dfltvv1.intfb.h"
 #include "posnam.intfb.h"
@@ -112,13 +117,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sunmen.intfb.h"
 
 !-----------------------------------------------------------------------
+
 #include "namfpg.h"
+
 !-----------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('SUFPG1',0,ZHOOK_HANDLE)
+
+!-----------------------------------------------------------------------
 !*       1. SET DEFAULT VALUES
 !           -------------------
 
-IF (LHOOK) CALL DR_HOOK('SUFPG1',0,ZHOOK_HANDLE)
 ZEPS = EPSILON(1.0_JPRB)*10000._JPRB
 ZRDTODG=180._JPRB/RPI
 
@@ -345,6 +354,10 @@ IF (NFPCT0 < 0) THEN     ! horizontal interpolations only
     FPVBH (JLEV) = VBH(JLEV)
   ENDDO
 ENDIF
+
+LFPOSVER=(NFPLEV == NFLEVG) &
+ & .AND.(MAXVAL(ABS(FPVALH(0:NFLEVG)-VAH(0:NFLEVG)))<ZEPS) &
+ & .AND.(MAXVAL(ABS(FPVBH(0:NFLEVG)-VBH(0:NFLEVG)))<ZEPS)
 
 IF (CFPFMT == 'MODEL'.AND..NOT.LELAM) THEN
 

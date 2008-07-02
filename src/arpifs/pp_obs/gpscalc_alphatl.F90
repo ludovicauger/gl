@@ -2,7 +2,7 @@ SUBROUTINE gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
                          & P_NR,P_NR_PRIME,P_ALPHA_PRIME)  
            
 !**** *gpscalc_alphaTL* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -12,10 +12,10 @@ SUBROUTINE gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
 !                        & P_NR,P_NR_PRIME,P_ALPHA_PRIME)      
-!
+
 !     WHERE K_NOBS         =  number of observed bending angles 
 !           K_NLEV         =  number of full model levels
 !           P_A            =  impact parameter values
@@ -24,8 +24,8 @@ SUBROUTINE gpscalc_alphaTL(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_PRIME, &
 !           P_NR           =  refractive index*radius on the full model levels
 !           P_NR_PRIME     =  perturbed refractive index*radius on the full model levels
 !           P_ALPHA_PRIME  =  bending angles
-!
-!
+
+
 !     gpscalc_alphatl is called from gpsro_tl
 
 !**   METHOD
@@ -78,9 +78,11 @@ REAL(KIND=JPRB) :: Z_TUP,Z_TLOW                 ! upper/lower limits
 REAL(KIND=JPRB) :: Z_TUP_PRIME,Z_TLOW_PRIME     ! perturbed "
 REAL(KIND=JPRB) :: Z_DALPHA                     ! change in bending angle
 REAL(KIND=JPRB) :: Z_DALPHA_PRIME               ! perturbed "
-REAL(KIND=JPRB) :: gpserf                       ! error function
 REAL(KIND=JPRB) :: Z_DIFF_ERF                   ! difference in error function values
 REAL(KIND=JPRB) :: Z_DIFF_ERF_PRIME             ! perturbed "
+REAL(KIND=JPRB) :: ZERF_UP,ZERF_LOW,ZT          ! new variables to remove eff func.call
+REAL(KIND=JPRB) :: ZERF_UP_PRIME,ZERF_LOW_PRIME,ZT_PRIME                      
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_ALPHATL',0,ZHOOK_HANDLE)
@@ -204,23 +206,79 @@ DO I_N=1,K_NOBS
       
     ENDIF 
     
-    IF (i == K_NLEV-1) THEN
+! re-written to remove error function calls. 
+    
+    IF (i == ibot) THEN
+ 
+       ZERF_LOW = 0.0_JPRB
+       
+       ZERF_LOW_PRIME = 0.0_JPRB 
+ 
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+       
+       zt_prime = - zt/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*Z_TUP_PRIME
+    
+       ZERF_UP= &
+      &1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
 
-! include extrapolation if uppermost level
+       ZERF_UP_PRIME = &
+      &-(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*EXP(-(Z_TUP*Z_TUP))*zt_prime + & 
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))* &
+      &2.0_JPRB*Z_TUP*Z_TUP_PRIME
+ 
+    ELSEIF (i > ibot .AND. i < K_NLEV-1) THEN
     
-        Z_DIFF_ERF = 1.0_JPRB - gpserf(Z_TLOW)
-	
-        Z_DIFF_ERF_PRIME = -2.0_JPRB/SQRT(RPI)*EXP(-Z_TLOW**2)*Z_TLOW_PRIME  
+   
+! lower
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+       zt_prime = - zt/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*Z_TLOW_PRIME
+
     
+       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+
+       ZERF_LOW_PRIME = &
+      &-(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*EXP(-(Z_TLOW*Z_TLOW))*zt_prime + &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW))* &
+      &2.0_JPRB*Z_TLOW*Z_TLOW_PRIME
+
+
+! upper
+
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TUP)
+       zt_prime = - zt/(1.0_JPRB+0.47047_JPRB*Z_TUP)*0.47047_JPRB*Z_TUP_PRIME
+    
+       ZERF_UP  = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))    
+
+       ZERF_UP_PRIME = &
+      &-(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*EXP(-(Z_TUP*Z_TUP))*zt_prime + & 
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TUP*Z_TUP))* &
+      &2.0_JPRB*Z_TUP*Z_TUP_PRIME
+        
     ELSE
-      
-        Z_DIFF_ERF = gpserf(Z_TUP) - gpserf(Z_TLOW)  
-	                
-        Z_DIFF_ERF_PRIME = 2.0_JPRB/SQRT(RPI)*(EXP(-Z_TUP**2)*Z_TUP_PRIME - &
-     & EXP(-Z_TLOW**2)*Z_TLOW_PRIME )  
+
+! includes extrapolation
+ 
+       ZERF_UP = 0.0_JPRB
+       
+       ZERF_UP_PRIME = 0.0_JPRB
+        
+       zt = 1.0_JPRB/(1.0_JPRB+0.47047_JPRB*Z_TLOW) 
+       zt_prime = - zt/(1.0_JPRB+0.47047_JPRB*Z_TLOW)*0.47047_JPRB*Z_TLOW_PRIME
+    
+       ZERF_LOW = -(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW)) 
+
+       ZERF_LOW_PRIME = &
+      &-(0.3480242_JPRB-(0.1917596_JPRB-2.2435668_JPRB*zt)*zt)*EXP(-(Z_TLOW*Z_TLOW))*zt_prime + &
+      &(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*zt)*zt)*zt*EXP(-(Z_TLOW*Z_TLOW))* &
+      &2.0_JPRB*Z_TLOW*Z_TLOW_PRIME
 
     
-    ENDIF  
+    ENDIF     
+     
+    Z_DIFF_ERF = ZERF_UP - ZERF_LOW
+ 
+    Z_DIFF_ERF_PRIME = ZERF_UP_PRIME - ZERF_LOW_PRIME  
       
     Z_DALPHA    = &
      & + 1.0E-6_JPRB * Z_ROOT_2PIA * SQRT(Z_KVAL(i))  &

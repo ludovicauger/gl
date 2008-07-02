@@ -1,7 +1,7 @@
 SUBROUTINE AEROD_OP(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PAEROD)  
 
 !*** *AEROD_OP* Operator routine for aerosol optical depth observations.
-!
+
 !     A. Benedetti             ECMWF          2005/03/30
 !     Based on J.-J. Morcrette's developments for aersol optical depth forward modelling.  
 
@@ -11,13 +11,13 @@ SUBROUTINE AEROD_OP(KDLEN,KLEN,KMXCOUNT,KDF,PTF5,PAEROD)
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL AEROD_OP(KDLEN,ILEN,IMXCOUNT,IDF,ZTF5,ZXPP)  
 !     WHERE KDLEN  = First dimension: Max number of observations, this set (INPUT)
-!	    KLEN       = Number of aerosol optical depth obs (INPUT)
-!	    PTF5       = Temperature on full levels (INPUT)
-!	    PAEROD     = Aerosol optical depth (OUTPUT)  
-!
+!           KLEN       = Number of aerosol optical depth obs (INPUT)
+!           PTF5       = Temperature on full levels (INPUT)
+!           PAEROD     = Aerosol optical depth (OUTPUT)  
+
 !     
 !     AEROD_OP is called from HOP
 

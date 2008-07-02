@@ -65,21 +65,19 @@ SUBROUTINE WRMLFP(CDCONF)
 !       A. Dethof   : 15-Dec-05  : Add total column GRG fields
 !       R. Engelen  : 02-Jun-06  : CO2 and SF6 replaced by generic GHG
 !       JJMorcrette : 20060630   : MODIS Albedo
-!       JJMorcrette  20060715 Desert dust climatological fields
 !       S. Serrar    : 07-Sep-06  : post-process in lagged mode total columns
 !                                   for a few tracers
+!       JJMorcrette  20060925    DU, BC, OM, SU, VOL, SOA climatological fields 
 !       G. Balsamo  : 20070115   : Soil Type (SOTY)
-
 !       P. Bechtold : 20070829   : CAPE
 
-!       JJMorcrette  20060925    DU, BC, OM, SU, VOL, SOA climatological fields 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP    , ONLY : LSPLITOUT,MYPROC   ,MYSETV   
 USE YOMLUN   , ONLY : NULOUT
-USE YOMCT0   , ONLY : NCONF    ,LFDBOP  ,LOBSC1
+USE YOMCT0   , ONLY : NCONF    ,LFDBOP  ,LOBSC1, NPROC
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NPROMA   ,NSPEC2   
 USE YOMPHY   , ONLY : LMPHYS
@@ -103,7 +101,7 @@ USE YOMGRB   , ONLY : &
  & NGRB241  ,NGRB242  ,NGRB249  ,&
  & NGRBCVL  ,NGRBCVH  ,NGRBTVL  ,NGRBTVH  ,NGRBSDFOR,& 
  & NGRBALUVP,NGRBALUVD,NGRBALNIP,NGRBALNID,&
- & NGRBAERDEP, NGRBAERLTS, NGRBAERSCC ,&
+ & NGRBAERDEP, NGRBAERLTS, NGRBAERSCC  ,&
  & NGRB_BCBF,NGRB_BCFF,NGRB_OMBF,NGRB_OMFF,NGRB_SO2L,NGRB_SO2H,&
  & NGRB_VOLC,NGRB_VOLE,NGRB_SOA ,NGRB_BCGF,NGRB_OMGF,NGRB_SOGF
 USE YOMCST   , ONLY : RG  ,RDAY
@@ -127,6 +125,7 @@ USE IOSTREAM , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
  & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
  & CLOSE_IOREQUEST
 USE GRIDPOINT_BUFFERS
+USE MPL_MODULE, ONLY : MPL_BARRIER
 
 IMPLICIT NONE
 
@@ -599,6 +598,10 @@ IF (LLDYN.AND.(NFP3DFS+NFP2DF) > 0) THEN
   ENDIF
   DEALLOCATE(ZREAL)
   DEALLOCATE(IGRIBIOGG)
+ENDIF
+
+IF( NPROC > 1 )THEN
+  CALL MPL_BARRIER(CDSTRING='WRMLFP:')
 ENDIF
 
 !     ---------------------------------------------------------------

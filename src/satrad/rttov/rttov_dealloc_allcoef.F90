@@ -32,7 +32,7 @@ Subroutine rttov_dealloc_allcoef ( nsat )
   ! Modules used:
   ! Imported Parameters:
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-  Use mod_cparam, Only : coef
+  Use mod_cparam, Only : coef, coef_scatt_ir, optp
   Use parkind1, Only : jpim     ,jprb
   Implicit None
 
@@ -50,7 +50,7 @@ Subroutine rttov_dealloc_allcoef ( nsat )
   IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_ALLCOEF',0,ZHOOK_HANDLE)
 
   Do isat=1,nsat
-    call rttov_dealloc_coef( err, coef(isat) )
+    call rttov_dealloc_coef( err, coef(isat), coef_scatt_ir(isat), optp(isat) )
   End do
 
   IF (LHOOK) CALL DR_HOOK('RTTOV_DEALLOC_ALLCOEF',1,ZHOOK_HANDLE)

@@ -1,5 +1,5 @@
 ! Library:phys $Id: hlcldiag.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE HLCLDIAG ( nhor   , nlev  , kstart , kstop, t    ,  &
     &                 q      , cw    , pf     , dpf  , hybf ,  &

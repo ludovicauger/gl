@@ -83,6 +83,6 @@ extern void codb_maxcols_(int *maxcols);
 /* ODB version ; shared with the odb98-compiler */
 
 extern const char *
-codb_versions_(double *major, double *minor, int *numeric);
+codb_versions_(double *major, double *minor, int *numeric, const int *check_IFS_CYCLE_env_first);
 
 #endif /* _MAGICWORDS_H_ */

@@ -9,7 +9,7 @@ SAVE
 !     ------------------------------------------------------------------
 
 !     MAXIMA FOR THE FILTERS FOR THE MONITORING OF THE COUPLING UPDATES
-!
+
 !     JPMFNR : MAXIMUM NUMBER OF RECURSIVE FILTERS
 !     JPMFOR : MAXIMUM ORDER OF RECURSIVE FILTERS
 

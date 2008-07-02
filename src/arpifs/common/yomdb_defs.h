@@ -40,10 +40,14 @@
 
 !					 
 #define MLNK_SAT2AEOLUS_HDR		   o_(it)%mlnk_sat2aeolus_hdr             
+#define MLNK_AEOLUS_HDR2AEOLUS_HDR_CAL     o_(it)%mlnk_aeolus_hdr2aeolus_hdr_cal
 #define MLNK_AEOLUS_HDR2AEOLUS_1B	   o_(it)%mlnk_aeolus_hdr2aeolus_1b       
 #define MLNK_AEOLUS_HDR2AEOLUS_AUXMET	   o_(it)%mlnk_aeolus_hdr2aeolus_auxmet   
 #define MLNK_AEOLUS_HDR2AEOLUS_2B	   o_(it)%mlnk_aeolus_hdr2aeolus_2b       
 					                                  
+! Aeolus_hdr_calib, scalars			 
+! Not yet implemented.
+
 ! Aeolus_1b, scalars			 
 #define MDB_AZIMUTH_AT_AEOLUS_1B	   o_(it)%mdb_azimuth_at_aeolus_1b        
 #define MDB_CHANNEL_AT_AEOLUS_1B	   o_(it)%mdb_channel_at_aeolus_1b        
@@ -79,10 +83,10 @@
 ! Aeolus_2b, scalars
 #define MDB_AZIMUTH_AT_AEOLUS_2B           o_(it)%mdb_azimuth_at_aeolus_2b       
 #define MDB_CHANNEL_AT_AEOLUS_2B           o_(it)%mdb_channel_at_aeolus_2b       
-#define MDB_AEOLUS_BIN2B_AT_AEOLUS_2B      o_(it)%mdb_aeolus_bin2b_at_aeolus_2b  
+#define MDB_BIN2B_AT_AEOLUS_2B             o_(it)%mdb_bin2b_at_aeolus_2b  
 #define MDB_HLOS_METHOD_AT_AEOLUS_2B       o_(it)%mdb_hlos_method_at_aeolus_2b   
-#define MDB_COG_X_AT_AEOLUS_2B             o_(it)%mdb_cog_x_at_aeolus_2b         
-#define MDB_COG_Y_AT_AEOLUS_2B             o_(it)%mdb_cog_y_at_aeolus_2b         
+#define MDB_COG_LAT_AT_AEOLUS_2B           o_(it)%mdb_cog_lat_at_aeolus_2b         
+#define MDB_COG_LON_AT_AEOLUS_2B           o_(it)%mdb_cog_lon_at_aeolus_2b         
 #define MDB_COG_ZBASE_AT_AEOLUS_2B         o_(it)%mdb_cog_zbase_at_aeolus_2b     
 #define MDB_COG_ZTOP_AT_AEOLUS_2B          o_(it)%mdb_cog_ztop_at_aeolus_2b      
 #define MDB_HLOS_AT_AEOLUS_2B              o_(it)%mdb_hlos_at_aeolus_2b          
@@ -261,6 +265,8 @@
 #define MDBRER o_(it)%mdbrer
 #define MDBPER o_(it)%mdbper
 #define MDBFGE o_(it)%mdbfge
+#define MDB_OBSCOREV_AT_ERRSTAT o_(it)%mdb_obscorev_at_errstat
+#define MDB_OBSCORMASK_AT_ERRSTAT o_(it)%mdb_obscormask_at_errstat
 #define MDBFGC1 o_(it)%mdbfgc1
 #define MDBFGC2 o_(it)%mdbfgc2
 #define MDBIOM0 o_(it)%mdbiom0
@@ -298,7 +304,12 @@
 #define MDBSCSMC o_(it)%mdbscsmc
 #define MDBSCSMP o_(it)%mdbscsmp
 #define MDBSCLFR o_(it)%mdbsclfr
+#define MDBSCSMW o_(it)%mdbscsmw
+#define MDBSCSMT o_(it)%mdbscsmt
 #define MDB_SATID_AT_SAT o_(it)%mdb_satid_at_sat
+#define MDB_GEN_CENTRE_AT_SAT o_(it)%mdb_gen_centre_at_sat
+#define MDB_GEN_SUBCENTRE_AT_SAT o_(it)%mdb_gen_subcentre_at_sat
+#define MDB_DATASTREAM_AT_SAT o_(it)%mdb_datastream_at_sat
 #define MDB_CLDPTOP1_AT_ATOVS o_(it)%mdb_cldptop1_at_atovs
 #define MDB_CLDNE1_AT_ATOVS o_(it)%mdb_cldne1_at_atovs
 #define MDB_CLDPTOP2_AT_ATOVS o_(it)%mdb_cldptop2_at_atovs
@@ -360,6 +371,11 @@
 #define MLNK_HDR2OUTBUFR      o_(it)%mlnk_hdr2outbufr
 #define MDB_MSG_AT_OUTBUFR    o_(it)%mdb_msg_at_outbufr  
 #define MDB_VARNO_PRESENCE_AT_HDR o_(it)%mdb_varno_presence_at_hdr
+!*** New items added to generalize satellite datat admin (PB 12/03/2008)
+#define MDB_SAT_ZENITH_AT_HDR  o_(it)%mdb_sat_zenith_at_hdr
+#define MDB_SAT_AZIMUTH_AT_HDR o_(it)%mdb_sat_azimuth_at_hdr
+#define MDB_SUN_ZENITH_AT_HDR  o_(it)%mdb_sun_zenith_at_hdr
+#define MDB_SUN_AZIMUTH_AT_HDR o_(it)%mdb_sun_azimuth_at_hdr
 !*** New items added due to direct BUFR2ODB conversion
 #define MDB_STATION_TYPE_AT_HDR      o_(it)%mdb_station_type_at_hdr
 #define MDB_SONDE_TYPE_AT_HDR        o_(it)%mdb_sonde_type_at_hdr
@@ -494,7 +510,9 @@
 #define MDBTBVTL o_(it)%mdbtbvtl
 #define MDBTBVAD o_(it)%mdbtbvad
 #define MDBTB_FLAG o_(it)%mdbtb_flag
-#define MDB_TB_DIST o_(it)%mdb_tb_dist
+#define MDB_TB_DIST o_(it)%mdb_tb_dist  
+#define MDB_TB_GNORM o_(it)%mdb_tb_gnorm
+#define MDB_TB_DIAG o_(it)%mdb_tb_diag
 #define MDB_IFOV_NUMB o_(it)%mdb_ifov_numb
 !*** New item added for radio occultation SBH [27/10/2004]
 #define MDBRADCURV                        o_(it)%mdbradcurv
@@ -528,17 +546,35 @@
 #define MDB_CO2INC_T_AT_ATOVS_PRED       o_(it)%mdb_co2inc_t_at_atovs_pred
 #define MDB_CO2_T_AT_ATOVS_PRED          o_(it)%mdb_co2_t_at_atovs_pred
 #define MDB_TROPO_AT_ATOVS_PRED          o_(it)%mdb_tropo_at_atovs_pred
+!*** New items for cloud  sink variable from Tony Mc
+#define MDB_CTOPBG_AT_ATOVS_PRED        o_(it)%mdb_ctopbg_at_atovs_pred
+#define MDB_CTOPER_AT_ATOVS_PRED        o_(it)%mdb_ctoper_at_atovs_pred
+#define MDB_CTOPINC_AT_ATOVS_PRED       o_(it)%mdb_ctopinc_at_atovs_pred
+#define MDB_CTOP_AT_ATOVS_PRED          o_(it)%mdb_ctop_at_atovs_pred
+#define MDB_CAMTBG_AT_ATOVS_PRED        o_(it)%mdb_camtbg_at_atovs_pred
+#define MDB_CAMTER_AT_ATOVS_PRED        o_(it)%mdb_camter_at_atovs_pred
+#define MDB_CAMTINC_AT_ATOVS_PRED       o_(it)%mdb_camtinc_at_atovs_pred
+#define MDB_CAMT_AT_ATOVS_PRED          o_(it)%mdb_camt_at_atovs_pred
 !*** Ensemble Data Assimilation (enda) by Sami Saarinen [26/08/2005]
 #define MDB_ENDA_MEMBER_AT_DESC        o_(it)%mdb_enda_member_at_desc
 #define MDB_ENDA_COUNT_AT_HDR          o_(it)%mdb_enda_count_at_hdr
 #define MDB_ENDA_COUNT_AT_BODY         o_(it)%mdb_enda_count_at_body
 !*** Dialing country code for the future speedup of SELECT ... WHERE inside(lat,lon,'country_name') [28/09/2005/SS]
 #define MDBCCODE o_(it)%mdbccode
+!*** New @body entries proposed by Richard Engelen [07/07/2006]
+#define MDB_TAUSFC_AT_BODY     o_(it)%mdb_tausfc_at_body
+#define MDB_SEA_ICE_AT_HDR     o_(it)%mdb_sea_ice_at_hdr
 !*** Averaging kernels for reo3 data by Antje Dethof [20/02/2006]
 #define MDB_NAK_AT_REO3_BODY o_(it)%mdb_nak_at_reo3_body
 #define MDB_PAK_AT_REO3_BODY o_(it)%mdb_pak_at_reo3_body
 #define MDB_WAK_AT_REO3_BODY o_(it)%mdb_wak_at_reo3_body
 #define MLNK_REO32REO3_BODY  o_(it)%mlnk_reo32reo3_body
+!*** New entry to errstat table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
+#define MDB_RETRSOURCE_AT_HDR  o_(it)%mdb_retrsource_at_hdr
+!*** New entry to hdr table for extended GEMS reo3 bufr by A. Dethof [05/03/2007]
+#define MDBOERAK  o_(it)%mdb_obs_ak_error_at_errstat
+!*** New entry to reo3 table for Sciamachy CH4 correction factor by R. Engelen [11/02/2008]
+#define  MDB_CH4COR_AT_REO3  o_(it)%mdb_ch4cor_at_reo3
 !*** New @atovs_body entries proposed by Fatima Karbou [16/04/2007]
 #define MDB_MWEMIS_ATLAS1   o_(it)%mdb_mwemis_atlas1
 #define MDB_MWEMIS_ATLAS2   o_(it)%mdb_mwemis_atlas2

@@ -54,9 +54,9 @@ SUBROUTINE UVRAD &
 
 !     METHOD.
 !     -------
-!	   trimmed down version of SW scheme, but with increased spectral 
+!          trimmed down version of SW scheme, but with increased spectral 
 !          resolution in the UV
-!
+
 !          1. COMPUTES FLUXES IN U.V. INTERVALS         (UVFLX)
 
 !     EXTERNALS.

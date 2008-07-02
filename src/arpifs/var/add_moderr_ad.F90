@@ -1,4 +1,4 @@
-SUBROUTINE ADD_MODERR_AD(YDSPERR,YDGPERR)
+SUBROUTINE ADD_MODERR_AD(YDSPERR,YDGPERR,YDSPERR1,YDGPERR1)
 
 !     Purpose.
 !     --------
@@ -29,7 +29,10 @@ IMPLICIT NONE
 
 TYPE(SPECTRAL_FIELD),  INTENT(INOUT) :: YDSPERR
 TYPE(GRIDPOINT_FIELD), INTENT(INOUT) :: YDGPERR
+TYPE(SPECTRAL_FIELD),  OPTIONAL,  INTENT(INOUT) :: YDSPERR1
+TYPE(GRIDPOINT_FIELD), OPTIONAL,  INTENT(INOUT) :: YDGPERR1
 INTEGER(KIND=JPIM) :: jj,jf,jl,jb,jg,ilen
+LOGICAL            :: llhyb
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -38,14 +41,18 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('ADD_MODERR_AD',0,ZHOOK_HANDLE)
 
-IF (NTYPE_MODERR/=2.AND.NTYPE_MODERR/=4) &
+IF (NTYPE_MODERR/=2.AND.NTYPE_MODERR/=4.AND.NTYPE_MODERR/=5) &
   & CALL ABOR1('ADD_MODERR_AD: Error NTYPE_MODERR')
-
+LLHYB= PRESENT(YDSPERR1)
 DO jf=1,YDSPERR%NS3D
   jg=MERRSP3(jf)
   DO jj=1,NSPEC2
     DO jl=1,NFLEVL
       YDSPERR%SP3D(jl,jj,jf) = YDSPERR%SP3D(jl,jj,jf) + SPA3(jl,jj,jg)
+      IF (LLHYB) THEN
+        SPA3(jl,jj,jg)=SPA3(jl,jj,jg)+YDSPERR1%SP3D(jl,jj,jf)
+        YDSPERR1%SP3D(jl,jj,jf)=0._JPRB
+      ENDIF
     ENDDO
   ENDDO
 ENDDO
@@ -54,6 +61,10 @@ DO jf=1,YDSPERR%NS2D
   jg=MERRSP2(jf)
   DO jj=1,NSPEC2
     YDSPERR%SP2D(jj,jf) = YDSPERR%SP2D(jj,jf) + SPA2(jj,jg)
+    IF (LLHYB) THEN
+      SPA2(jj,jg)=SPA2(jj,jg)+YDSPERR1%SP2D(jj,jf)
+      YDSPERR1%SP2D(jj,jf)=0._JPRB
+    ENDIF
   ENDDO
 ENDDO
 
@@ -66,6 +77,10 @@ DO jb=1,NGPBLKS
       DO jl=1,NFLEVG
         DO jj=1,ilen
           YDGPERR%GP3D(jj,jl,jf,jb)=YDGPERR%GP3D(jj,jl,jf,jb)+GMV(jj,jl,jg,jb)
+          IF (LLHYB) THEN
+            GMV(jj,jl,jg,jb)=GMV(jj,jl,jg,jb)+YDGPERR1%GP3D(jj,jl,jf,jb)
+            YDGPERR1%GP3D(jj,jl,jf,jb)=0._JPRB
+          ENDIF
         ENDDO
       ENDDO
     ELSEIF (MERRGFL(jf)>0) THEN
@@ -73,6 +88,10 @@ DO jb=1,NGPBLKS
       DO jl=1,NFLEVG
         DO jj=1,ilen
           YDGPERR%GP3D(jj,jl,jf,jb)=YDGPERR%GP3D(jj,jl,jf,jb)+GFL(jj,jl,jg,jb)
+          IF (LLHYB) THEN
+            GFL(jj,jl,jg,jb)=GFL(jj,jl,jg,jb)+YDGPERR1%GP3D(jj,jl,jf,jb)
+            YDGPERR1%GP3D(jj,jl,jf,jb)=0._JPRB
+          ENDIF
         ENDDO
       ENDDO
     ELSE
@@ -85,6 +104,10 @@ DO jb=1,NGPBLKS
       jg=MERRGMVS(jf)
       DO jj=1,ilen
         YDGPERR%GP2D(jj,jf,jb) = YDGPERR%GP2D(jj,jf,jb) + GMVS(jj,jg,jb)
+        IF (LLHYB) THEN
+          GMVS(jj,jg,jb)=GMVS(jj,jg,jb)+YDGPERR1%GP2D(jj,jf,jb)
+          YDGPERR1%GP2D(jj,jf,jb)=0._JPRB
+        ENDIF
       ENDDO
     ELSE
       CALL ABOR1('ADD_MODERR_AD: Field not found in GMVS')

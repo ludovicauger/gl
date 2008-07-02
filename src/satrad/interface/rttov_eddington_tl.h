@@ -1,33 +1,36 @@
-INTERFACE
-Subroutine rttov_eddington_tl (&
- & nwp_levels,&
- & nchannels,&
- & nprofiles,&
- & lprofiles,&
- & angles,&
- & profiles,&
- & profiles_tl,&
- & scatt_aux,&
- & scatt_aux_tl,&
- & cld_radiance,&
- & cld_radiance_tl) 
- Use rttov_types, Only :&
- & geometry_Type ,&
- & profile_Type ,&
- & profile_cloud_Type ,&
- & profile_scatt_aux ,&
- & radiance_cloud_Type 
- Use parkind1, Only : jpim ,jprb
- Integer (Kind=jpim), Intent (in) :: nwp_levels
- Integer (Kind=jpim), Intent (in) :: nprofiles
- Integer (Kind=jpim), Intent (in) :: nchannels
- Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)
- Type (geometry_Type), Intent (in) :: angles (nprofiles)
- Type (profile_Type), Intent (in) :: profiles (nprofiles)
- Type (profile_Type), Intent (in) :: profiles_tl (nprofiles)
- Type (profile_scatt_aux), Intent (in) :: scatt_aux
- Type (profile_scatt_aux), Intent (in) :: scatt_aux_tl
- Type (radiance_cloud_Type), Intent (inout) :: cld_radiance
- Type (radiance_cloud_Type), Intent (inout) :: cld_radiance_tl
-End Subroutine rttov_eddington_tl
-END INTERFACE
+Interface
+Subroutine rttov_eddington_tl ( &
+     & nlevels,        &! in
+     & nchannels,         &! in
+     & nprofiles,         &! in
+     & lprofiles,         &! in
+     & angles,            &! in
+     & profiles,          &! in
+     & profiles_tl,       &! in
+     & scatt_aux,         &! in
+     & scatt_aux_tl,      &! in
+     & cld_bt,            &! out
+     & cld_bt_tl)          ! out 
+  USE YOMHOOK, ONLY: LHOOK , DR_HOOK
+  Use rttov_types, Only :      &
+       & geometry_Type        ,&
+       & profile_Type         ,&
+       & profile_cloud_Type   ,&
+       & profile_scatt_aux    
+  Use rttov_const, Only:       &
+       & tcosmic
+  Use parkind1, Only : jpim     ,jprb
+  Implicit None
+  Integer (Kind=jpim), Intent (in) :: nlevels            ! Number of NWP-levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
+  Type (geometry_Type),       Intent (in)    :: angles       (nprofiles) ! Zenith angles
+  Type (profile_Type),        Intent (in)    :: profiles     (nprofiles) ! Profiles 
+  Type (profile_Type),        Intent (in)    :: profiles_tl  (nprofiles) ! Profiles 
+  Type (profile_scatt_aux),   Intent (in)    :: scatt_aux                ! Auxiliary profile variables for RTTOV_SCATT
+  Type (profile_scatt_aux),   Intent (in)    :: scatt_aux_tl             ! Auxiliary profile variables for RTTOV_SCATT
+  Real (Kind=jprb),           Intent (out)   :: cld_bt       (nchannels) ! Radiances
+  Real (Kind=jprb),           Intent (out)   :: cld_bt_tl    (nchannels) ! Radiances
+End Subroutine
+End Interface

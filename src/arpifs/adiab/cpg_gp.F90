@@ -5,7 +5,7 @@ SUBROUTINE CPG_GP( &
  !---------------------------------------------------------------------
  ! - INPUT .
  & KST,KEND,KSTC,KENDC,KBL,KSTGLO, &
- & LDLFSTEP,LDLDIAB,LDLSLPHY,LDLADNMI, &
+ & LDLFSTEP,LDLDIAB,LDLADNMI, &
  & PTE, &
  & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC, &
  & PGNORDLCL,PGNORDMCL,PGNORDMCM, &
@@ -31,12 +31,12 @@ SUBROUTINE CPG_GP( &
  & PRT0L,PRT0M,PWW0, &
  & PVCRSSA0F,PVCRSSA0FL,PVCRSSA0FM, &
  & PVCRSSA0H,PVCASRS0F,PVCASRS0H, &
- & PVCTS0F,PVCMUS0F,PVCW0F, &
+ & PVCTS0F,PVCMUS0F,PVCW0F,PWDLW0F,PRDLR0,PRDLR9, &
  & PRE9,PRE9F,PNHPRE9F,PNHPRE9H,&
  & PDELP9,PRDELP9,PLNPR9,PALPH9, &
  & PHI9,PHIF9,PCP9,PR9,PGWFT9, &
  & PVCRSSA9F, &
- & PGPAR,PSTOBUF,PGPNH,&
+ & PGPAR,PSTOBUF,PGPPC,&
  & PB2, &
  & PGMVT1,PGMVT1S,PGFLT1, &
  & PKOZO,&
@@ -50,33 +50,32 @@ SUBROUTINE CPG_GP( &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,&
- & NPROMVC  ,NFGPNH    
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NPROMVC  ,NPROMDLW ,&
+ & NPROMDLR ,NFGPPC
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LVERCOR  ,&
  & LRUBC , LPC_OLD, LPC_FULL ,LTENC    ,LRPLANE, LSFORC
 USE YOMCT3   , ONLY : NSTEP
-USE YOMCST   , ONLY : RD       ,RV
-USE YOMDYN   , ONLY : LADVFW   ,LPC_XIDT ,NCURRENT_ITER
-USE YOMDYNA  , ONLY : NVDVAR   ,LGWADV   ,LRDBBC   ,ND4SYS
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
+USE YOMCST   , ONLY : RD       ,RV       ,RG
+USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
+USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LGWADV   ,LRDBBC   ,ND4SYS   ,&
+ & LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,LRWSDLR2
+USE YOMGEM   , ONLY : VBF      ,VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMGPPB  , ONLY : GPARBUF
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG, YO3,YA, YFORC
-USE YOMGNHB  , ONLY : GPNHBUF
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
 USE YOMIOPNH , ONLY : LTRAJNH  ,NG3NH95
-USE YOMMASS  , ONLY : LMASCOR
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOEPHY   , ONLY : LEO3CH
 USE YOPHLC   , ONLY : LSPHLC
 USE YOMPHY   , ONLY : LCONDWT  ,LPROCLD  
-USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ1D   ,&
- & NTOZ2D   ,NTOZ3D  
-USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_Z_TERM,LVFE_LAPL
+USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D  
+USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_Z_TERM,LVFE_GW
 USE YOMPONG  , ONLY : NSPONGE
-USE PTRSLB2  , ONLY : MSLB2VVEL,MSLB2VCVWEI
-USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
+USE PTRSLB2  , ONLY : MSLB2VCVWEI
+USE PTRGPNH  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
 USE YOMGMV   , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
 USE SURFACE_FIELDS  , ONLY :  GPPOPER,&
  & SP_SB, YSP_SB, YSP_SBD, SP_RR, YSP_RR, SP_SG, YSP_SG, &
@@ -84,6 +83,7 @@ USE SURFACE_FIELDS  , ONLY :  GPPOPER,&
 USE YOMARPHY , ONLY : LMPA, LMSE
 USE YOMARAR  , ONLY : NGPAR
 USE YOMLSFORC, ONLY : LSW_FRC
+USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 
 !**** *CPG_GP* - Grid point calculations:
 !                initial part of not lagged grid-point calculations.
@@ -102,6 +102,12 @@ USE YOMLSFORC, ONLY : LSW_FRC
 
 !           Abbreviation "vwv" stands for "vertical wind variable".
 
+!           Most comments stand for thin layer equations.
+!           For deep-layer equations:
+!           * "grad" is the semi-reduced gradient (grad=(r/a)geograd).
+!           * if LRWSDLR=T, hydrostatic pressure quantities are now based on
+!             "presim" instead of "prehyd", where d(presim)/d(prehyd)=r**2/a**2
+
 !**   Interface.
 !     ----------
 !        *CALL* *CPG_GP(...)*
@@ -118,7 +124,6 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !        KSTGLO    : global offset.
 !        LDLFSTEP  : .T.: first time-step?
 !        LDLDIAB   : .T. if complete physics is activated and predictor step.
-!        LDLSLPHY  : .T.: split physics activated. ! Argument NOT used
 !        LDLADNMI  : .T. if adiabatic NNMI iteration.
 !        PTE       : 1. or 0. according to different configurations.
 !        PGM       : mapping factor.
@@ -210,6 +215,9 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !        PVCTS0F   : reference temperature "Ts" at t on layers.
 !        PVCMUS0F  : "mu_s" on layers.
 !        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " on layers at t.
+!        PWDLW0F   : vertical velocity " w = Dr/Dt " at full levels at t.
+!        PRDLR0    : array containing "r/a", "a/r", "grad(r/a)" at t.
+!        PRDLR9    : array containing "r/a", "a/r" at t-dt.
 !        PRE9      : hydrostatic pressure "prehyd" on interlayers at t-dt.
 !        PRE9F     : hydrostatic pressure "prehyd" on layers at time t-dt.
 !        PNHPRE9F  : "pre" at full levels (time t-dt).
@@ -226,7 +234,7 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !        PVCRSSA9F : "rs/a" on layers at t-dt.
 !        PGPAR     : surface fields for AROME.
 !        PSTOBUF   : auxiliary buffer to store surface hydrostatic pressure.
-!        PGPNH     : buffer containing some fields used only in the NH model.
+!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PB2       : "SLB2" buffer.
 !        PGMVT1    : upper air GMV variables at t+dt.
 !        PGMVT1S   : surface GMV variables at t+dt.
@@ -237,17 +245,22 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !        PQLI      : specific humidity of liquid water for radiation.
 !        PTNDPD    : [D(pressure departure variable)/Dt]_adiab
 !        PTNDVD    : [D(vertical divergence variable)/Dt]_adiab
-!        PTNDGW    : [D(gw)/Dt]_adiab
+!        PTNDGW    : [D(gw)/Dt]_adiab (case LGWADV=T only).
+!                    half level values 0 to nflevg-1 if LVFE_GW=F.
+!                    full level values 1 to nflevg if LVFE_GW=T.
 !        P3DIVG    : D3 at t (full levels).
 !        PD3Y0     : term 'Y' at t.
 !        PD3Y9     : term 'Y' at t-dt.
 !        PDBBC     : [D(gw)_surf/Dt]_adiab.
 !        PRDPHI    : (RT prehyd [Delta log(prehyd)])/pre at t.
-!        PGWT0     : [gw] at t (half levels).
-!        PGWT9     : [gw] at t-dt (half levels).
-!        PGWS      : [gw]_surf at t.
-!        PNHXT0    : term 'X' at t.
-!        PNHXT9    : term 'X' at t-dt.
+!        PGWT0     : [gw] at t (LGWADV=T only).
+!        PGWT9     : [gw] at t-dt (LGWADV=T only).
+!                    for PGWT0 and PGWT9:
+!                    * half level 0 to nflevg-1 values if LVFE_GW=F.
+!                    * full level 1 to nflevg values if LVFE_GW=T.
+!        PGWS      : [gw]_surf at t (LRDBBC only).
+!        PNHXT0    : term 'NHX' at t.
+!        PNHXT9    : term 'NHX' at t-dt.
 !        PQCHA0L   : zonal comp grad(log(pre/prehyd)).
 !        PQCHA0M   : merid comp grad(log(pre/prehyd)).
 
@@ -298,7 +311,7 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !   03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jan-2004 M. Hamrud  CY28R1 Cleaning
-!      Jan-2004 K. YESSAD  split GPSPV into GPSPV + GPMPFC_GMVS;
+!   Jan-2004 K. YESSAD  split GPSPV into GPSPV + GPMPFC_GMVS;
 !               remove PZSPT.. array and use PGMVS instead.
 !   03-Jun-2004 J. Masek  NH cleaning (NPDVAR, LFULLIMP, LPC_NOTR)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
@@ -307,11 +320,9 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !       (rain, snow and graupel),read surface fields for AROME
 !       (via PGPAR and GPARBUF)
 !   06-Jan-2005 K. Yessad: clearer rewriting of the NH model.
-
 !   15-Jan-2006 M.Hamrud  Revised GPRCP
 !   25-Jan-2006 F. Bouyssel: add security on YS if LPROCLD
 !   01-Jul-2006 M.Hamrud : Revised surface fields
-
 !   06-Mar-2006 R. Zaaboul Add LMSE when reading PGPAR for Arome
 !   06-Jun-2006 S. Malardel: add vertical velocity forcing (CALL GPCTY_FORC)
 !   26-Oct-2006 A. Alias : Change in UPDSST arguments list
@@ -319,6 +330,7 @@ USE YOMLSFORC, ONLY : LSW_FRC
 !                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
 !   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model. 
 !   N. Wedi and K. Yessad (Nov 2007): ND4SYS=2 to stabilize NH model.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -334,7 +346,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 LOGICAL           ,INTENT(IN)    :: LDLFSTEP 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
-LOGICAL           ,INTENT(IN)    :: LDLSLPHY 
 LOGICAL           ,INTENT(IN)    :: LDLADNMI 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
@@ -404,6 +415,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCASRS0H(NPROMVC,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUS0F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCW0F(NPROMVC,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWDLW0F(NPROMDLW,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDLR0(NPROMDLR,0:NFLEVG,JP_DIMR0) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDLR9(NPROMDLR,0:NFLEVG,JP_DIMR9) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9F(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHPRE9F(NPROMNH,NFLEVG)
@@ -420,7 +434,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSA9F(NPROMVC,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPAR(NPROMA,NGPAR+1)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSTOBUF(NPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGMVT1S(NPROMA,YT1%NDIMS) 
@@ -431,14 +445,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDPD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDVD(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDGW(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDGW(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P3DIVG(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD3Y9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBC(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDPHI(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWT0(NPROMA,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWT9(NPROMA,0:NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWT0(NPROMNH,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWT9(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWS(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXT0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXT9(NPROMA,NFLEVG)
@@ -452,7 +466,7 @@ INTEGER(KIND=JPIM) :: IFLAG, IITFIELDS, INHFIELDS
 INTEGER(KIND=JPIM) :: JLEV, JROF
 LOGICAL :: LLSTR
 LOGICAL :: LLDER
-LOGICAL :: LLGWF0,LLGWF9
+LOGICAL :: LLGWF0,LLGWF9,LLGDWI
 LOGICAL :: LLGPXX
 
 !     ==== SPECIFIC "LVERCOR=T" QUANTITIES ===
@@ -467,6 +481,7 @@ REAL(KIND=JPRB) :: ZVCTS0FM(NPROMVC,NFLEVG)  ! merid comp of "rssavnabla Ts"
 !                                              on layers.
 REAL(KIND=JPRB) :: ZVCRSSA9H(NPROMVC,0:NFLEVG)!"rs/a" on interlayers at t-dt.
 REAL(KIND=JPRB) :: ZVCASRS9H(NPROMVC,0:NFLEVG)!"a/rs" on interlayers at t-dt.
+
 !    ==== MISCELLANEOUS ======================
 REAL(KIND=JPRB) :: ZALPH0L(NPROMA,NFLEVG)    ! cf. PALPHL in GPGRXYB (time t).
 REAL(KIND=JPRB) :: ZALPH0M(NPROMA,NFLEVG)    ! cf. PALPHM in GPGRXYB (time t).
@@ -492,6 +507,7 @@ REAL(KIND=JPRB) :: ZRPP9(NPROMA,NFLEVG)      ! cf. PRPP in GPCTY (time t-dt).
 REAL(KIND=JPRB) :: ZRRED9(NPROMNH,NFLEVG)    ! "R/(1.+Prond)" in NH at t-dt.
 REAL(KIND=JPRB) :: ZRTGR9(NPROMA,NFLEVG)     ! cf. PRTGR in GPXYB (time t-dt).
 REAL(KIND=JPRB) :: ZRT0(NPROMA,NFLEVG)       ! "RT" on layers (time t).
+REAL(KIND=JPRB) :: ZRT9(NPROMA,NFLEVG)       ! "RT" on layers (time t-dt).
 REAL(KIND=JPRB) :: ZNHPPI0(NPROMA,NFLEVG)    ! "pre/prehyd" on layers (time t).
 REAL(KIND=JPRB) :: ZNHPPI9(NPROMNH,NFLEVG)   ! "pre/prehyd" on layers (t-dt).
 REAL(KIND=JPRB) :: ZRTR0(NPROMNH,NFLEVG)     ! PRRED0*"T" at t.
@@ -524,6 +540,10 @@ REAL(KIND=JPRB) :: ZGWFL(NPROMNH,NFLEVG)     ! zonal comp grad(gw) at full lay
 REAL(KIND=JPRB) :: ZGWFM(NPROMNH,NFLEVG)     ! merid comp grad(gw) at full lay
 REAL(KIND=JPRB) :: ZGWHL(NPROMNH,0:NFLEVG)   ! zonal comp grad(gw) at half lay
 REAL(KIND=JPRB) :: ZGWHM(NPROMNH,0:NFLEVG)   ! merid comp grad(gw) at half lay
+REAL(KIND=JPRB) :: ZGDW0(NPROMNH,NFLEVG)     ! 'g dw' at full lay at t
+REAL(KIND=JPRB) :: ZGDW9(NPROMNH,NFLEVG)     ! 'g dw' at full lay at t-dt
+REAL(KIND=JPRB) :: ZGWHT0(NPROMA,0:NFLEVG)   ! 'gw' at half lay at t
+REAL(KIND=JPRB) :: ZGWHT9(NPROMA,0:NFLEVG)   ! 'gw' at half lay at t-dt
 
 REAL(KIND=JPRB) :: ZOROGLL(NPROMNH)          ! M**2 * POROGLL_RE
 REAL(KIND=JPRB) :: ZOROGMM(NPROMNH)          ! M**2 * POROGMM_RE
@@ -532,11 +552,17 @@ REAL(KIND=JPRB) :: ZOROGLM(NPROMNH)          ! M**2 * POROGLM_RE
 REAL(KIND=JPRB) :: ZTNDUS(NPROMNH)           ! U comp of [DV/Dt]_surf 
 REAL(KIND=JPRB) :: ZTNDVS(NPROMNH)           ! V comp of [DV/Dt]_surf 
 
+REAL(KIND=JPRB) :: ZVAL(NPROMNH),ZMN
+
 REAL(KIND=JPRB) :: ZTNDGWH_LAP(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB) :: ZTNDGWH_OTH(NPROMNH,0:NFLEVG)
+REAL(KIND=JPRB) :: ZTNDGWF_LAP(NPROMNH,NFLEVG)
 REAL(KIND=JPRB) :: ZTNDGWF_OTH(NPROMNH,NFLEVG)
 
-REAL(KIND=JPRB) :: ZDUM(NPROMNH)
+REAL(KIND=JPRB) :: ZWDLMUS0F(NPROMDLW,NFLEVG) 
+REAL(KIND=JPRB) :: ZWDLMUS0H(NPROMDLW,0:NFLEVG) 
+
+REAL(KIND=JPRB) :: ZONE(NPROMA,0:NFLEVG)      ! contains 1 
 
 REAL(KIND=JPRB) :: ZEPS
 REAL(KIND=JPRB) :: ZEPS2
@@ -545,7 +571,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
+#include "cpg_gpb_nhgeogw.intfb.h"
 #include "gnhd3.intfb.h"
+#include "gnhdlr.intfb.h"
+#include "gnhgrdlr.intfb.h"
 #include "gnhgrgw.intfb.h"
 #include "gnhgrpre.intfb.h"
 #include "gnhpre.intfb.h"
@@ -556,6 +585,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gnh_tndlagadiab_svd.intfb.h"
 #include "gnh_tndlagadiab_uvs.intfb.h"
 #include "gpcty.intfb.h"
+#include "gpcty_forc.intfb.h"
 #include "gpgeo.intfb.h"
 #include "gpgrgeo.intfb.h"
 #include "gpgrp.intfb.h"
@@ -589,7 +619,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "updsst.intfb.h"
 #include "writtrajm.intfb.h"
 #include "wrnhtrajm.intfb.h"
-#include "gpcty_forc.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -619,14 +648,17 @@ LLGPXX=.NOT.(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4).AND.(ND4SYS==2))
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   IF( (NCURRENT_ITER > 0 .AND. LPC_FULL) .AND. LPC_XIDT )THEN
-    ! JV restore M(t-dt) from ZGPNH  
-    CALL SC2RDG(GPNHBUF,1,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+    ! JV restore M(t-dt) from GPPCBUF
+    CALL SC2RDG(GPPCBUF,1,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
   ENDIF
 
 !*     1.1  TENDENCY COUPLING FOR SURFACE PRESSURE.
 
   IF (LTENC.AND..NOT.LTWOTL) THEN
     CALL ABOR1('CPG_GP: ABOR1 CALLED: LTENC.AND..NOT.LTWOTL')
+  ENDIF
+  IF (LTENC.AND.LRWSDLR) THEN
+    CALL ABOR1('CPG_GP: LRWSDLR not yet coded for LTENC')
   ENDIF
   IF (NSTEP > 0.AND.LTENC) THEN
     CALL GPTENC(KENDC,KSTGLO,PGMVS(1,YT0%MSP),&
@@ -658,11 +690,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 ENDIF
 
-!*     1.4   SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
+!*     1.3   SPONGE AT THE TOP OF THE MODEL (ACADEMIC SIMULATIONS).
 
 IF ( NSPONGE > 0 ) THEN
   CALL GPSPNG(KST,KEND,&
-   & POROGL_RE,POROGM_RE,&
+   & POROG,POROGL_RE,POROGM_RE,&
    & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
    & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MVL),&
    & PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MVOR),&
@@ -678,7 +710,7 @@ IF ( NSPONGE > 0 ) THEN
    & PGMV(1,1,YT0%MNHX),PGMV(1,1,YT0%MNHXL),PGMV(1,1,YT0%MNHXM))
 ENDIF
 
-!*     1.3   PART 2 OF TIME FILTER.
+!*     1.4   PART 2 OF TIME FILTER.
 
 IF(NCURRENT_ITER == 0) THEN
   CALL GPTF2(&
@@ -756,18 +788,6 @@ IF (NCURRENT_ITER == 0) THEN
     CALL SC2RDG(GPARBUF,KBL,KSTGLO,KSTC,KENDC,PGPAR(1:NPROMA,1:NGPAR))
   ENDIF
 
-!*     1.7   SEMI-LAGRANGIAN MASS FIX.
-
-! * Semi-Lagrangian mass fix, 
-!   store data for now, 
-!   call gavge after all calls to cpg complete and set XMSPT0.
-
-  IF (LMASCOR) THEN
-    DO JROF=KST,KEND
-      PSTOBUF(JROF)=EXP(PGMVS(JROF,YT0%MSP))
-    ENDDO
-  ENDIF
-
 !*     1.8   OZON PHYSICO-CHEMICAL PROPERTIES AND SUBGRID SURFACE TEMPERATURE.
 
   IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
@@ -792,6 +812,43 @@ IF (NCURRENT_ITER == 0) THEN
 
 ENDIF
 
+!*     1.10  TEST Phi(jlev-1) > Phi(jlev) in the Phi-gw NH model.
+
+IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+  IF (LNH_GEOGW .AND. NPDVAR==3 .AND. LVERTFE) THEN
+    ! Phi should increase when "eta" decreases.
+    DO JLEV=2,NFLEVG
+      ZVAL(KST:KEND)=PGMV(KST:KEND,JLEV-1,YT0%MSPD) &
+       & -PGMV(KST:KEND,JLEV,YT0%MSPD)+(VBF(JLEV-1)-VBF(JLEV))*POROG(KST:KEND)
+      ZMN=MINVAL(ZVAL(KST:KEND))
+      IF (ZMN <= 0.0_JPRB) THEN
+        CALL ABOR1('CPG_GP: Phi(jlev-1) <= Phi(jlev) in the Phi-gw NH model')
+      ENDIF
+    ENDDO
+    ! Phi(full level = nflevg) should be > surface orography.
+    ZVAL(KST:KEND)=PGMV(KST:KEND,NFLEVG,YT0%MSPD) &
+     & +(VBF(NFLEVG)-1.0_JPRB)*POROG(KST:KEND)
+    ZMN=MINVAL(ZVAL(KST:KEND))
+    IF (ZMN <= 0.0_JPRB) THEN
+      CALL ABOR1('CPG_GP: Phi(nflevg) <= Phi(surf) in the Phi-gw NH model')
+    ENDIF
+  ENDIF
+  IF (LNH_GEOGW .AND. NPDVAR==4 .AND. LVERTFE) THEN
+    ! Phi should increase when "eta" decreases.
+    DO JLEV=2,NFLEVG
+      ZMN=MINVAL(PGMV(KST:KEND,JLEV-1,YT0%MSPD)-PGMV(KST:KEND,JLEV,YT0%MSPD))
+      IF (ZMN <= 0.0_JPRB) THEN
+        CALL ABOR1('CPG_GP: Phi(jlev-1) <= Phi(jlev) in the Phi-gw NH model')
+      ENDIF
+    ENDDO
+    ! Phi(full level = nflevg) should be > surface orography.
+    ZMN=MINVAL(PGMV(KST:KEND,NFLEVG,YT0%MSPD)-POROG(KST:KEND))
+    IF (ZMN <= 0.0_JPRB) THEN
+      CALL ABOR1('CPG_GP: Phi(nflevg) <= Phi(surf) in the Phi-gw NH model')
+    ENDIF
+  ENDIF
+ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       2.    INTERFACE TO GLOBAL ARRAYS/WORK FILES.
@@ -801,16 +858,16 @@ ENDIF
 
 IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
 
-  ! * get PGPNH:
-  CALL SC2RDG(GPNHBUF,KBL,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+  ! * get PGPPC:
+  CALL SC2RDG(GPPCBUF,KBL,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 
   IF (LTRAJNH) THEN
     ! * write trajectory:
     IITFIELDS=13*NFLEVG+1
     CALL WRITTRAJM(NSTEP,KST,KEND,KSTGLO,KBL,IITFIELDS,&
      & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MSVD),&
-     & PGPNH(1,MGPNH_Y),PGPNH(1,MGPNH_RR),&
-     & PGPNH(1,MGPNH_GL),PGPNH(1,MGPNH_GM),PGPNH(1,MGPNH_WW),&
+     & PGPPC(1,MGPPCO_Y),PGPPC(1,MGPPCO_RR),&
+     & PGPPC(1,MGPPCO_GL),PGPPC(1,MGPPCO_GM),PGPPC(1,MGPPCO_WW),&
      & PGMV(1,1,YT0%MVOR),PGMV(1,1,YT0%MDIV),&
      & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),&
      & PGMVS(1,YT0%MSP))  
@@ -822,26 +879,28 @@ ENDIF
 !*       3.    INITIALISE AUXILIARY VARIABLES.
 !              -------------------------------
 
-! HERE CODE IS NOT CHANGED BUT IT IS ORGANIZED RATHER 
-! ACCORDING TIME LEVEL THAN WHAT IS CALCULATED
+!---------------------------------------------------------------
+!      3.1         TIME t0 CALCULATIONS for HYD or NH-PDVD model
+!---------------------------------------------------------------
 
-!---------------------------------------------------
-!      3.1   JV    TIME t0 CALCULATIONS
-!---------------------------------------------------
+IF (.NOT.LNHDYN.OR.LNH_PDVD) THEN
 
 !*     3.1.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
 
-CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE0)
+  CALL GPPREH(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PRE0)
 
 !*     3.1.2 COMPUTE AUXILIARY ARRAYS RELATED TO THE VERTICAL
 !            AND FULL-LAYER HYDROSTATIC PRESSURE.
 
-CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
- & PRE0,PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,&
- & ZRPRE0,ZRPP0)  
-CALL GPPREF(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PALPH0,PRE0,PRE0F)
+  CALL GPXYB(NPROMA,KST,KEND,NFLEVG,VDELB,VC,&
+   & PRE0,PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,&
+   & ZRPRE0,ZRPP0)  
+  CALL GPPREF(NPROMA,KST,KEND,NFLEVG,VAH,VBH,PALPH0,PRE0,PRE0F)
 
-IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
+ENDIF
+
+IF ((.NOT.LNHDYN.OR.LNH_PDVD).AND. &
+ & ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 
   IF(LVERTFE) THEN
     DO JLEV=1,NFLEVG
@@ -859,7 +918,14 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
   CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL=PGFL,PCP=PCP0,PR=PR0,PKAP=PKAP0)  
 
-!*     3.1.4 COMPUTE QUANTITIES NECESSARY FOR OPTION LVERCOR=.T..
+!*     3.1.4 COMPUTES "RT" AND ITS GRADIENT.
+
+  CALL GPRT(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,&
+   & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
+   & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
+   & ZRT0,PRT0L,PRT0M,'GPRT')  
+
+!*     3.1.5 COMPUTE QUANTITIES NECESSARY FOR OPTION LVERCOR=.T..
 
   IF (LVERCOR) THEN
     CALL GPVCTS(NPROMVC,KST,KEND,NFLEVG,&
@@ -884,7 +950,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
      & PVCASRS0F,PVCRSSA0FL,PVCRSSA0FM,&
      & ZVCMUS0FL,ZVCMUS0FM,&
      & 'GPGRVCMUS')  
-  ELSE
+  ENDIF
+  IF (.NOT.LVERCOR) THEN
     PVCTS0F(1:NPROMVC,1:NFLEVG)=0.0_JPRB
     ZVCTS0FL(1:NPROMVC,1:NFLEVG)=0.0_JPRB
     ZVCTS0FM(1:NPROMVC,1:NFLEVG)=0.0_JPRB
@@ -897,50 +964,62 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     PVCMUS0F(1:NPROMVC,1:NFLEVG)=0.0_JPRB
     ZVCMUS0FL(1:NPROMVC,1:NFLEVG)=0.0_JPRB
     ZVCMUS0FM(1:NPROMVC,1:NFLEVG)=0.0_JPRB
-
   ENDIF
 
-!*     3.1.5 COMPUTE QUANTITIES FOR NH MODEL.
+!*     3.1.6 COMPUTE QUANTITIES FOR NH MODEL.
 
   IF (LNHDYN) THEN
-
-    CALL GNHPRE( &
-     ! --- INPUT -------------------------------------------
-     & NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT0%MSPD),PRE0F, &
-     ! --- OUTPUT ------------------------------------------
-     & PNHPRE0F,ZNHPPI0,ZRNHPPI0,ZPDEP0 &
-     & )
-
+    CALL GNHPRE(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT0%MSPD),PRE0F, &
+     & PNHPRE0F,ZNHPPI0,ZRNHPPI0,ZPDEP0)
     DO JLEV=1,NFLEVG
       PRRED0(KST:KEND,JLEV)=PR0(KST:KEND,JLEV)/ZNHPPI0(KST:KEND,JLEV)
       ZRTR0(KST:KEND,JLEV)=PRRED0(KST:KEND,JLEV)*PGMV(KST:KEND,JLEV,YT0%MT)
     ENDDO
-
-    CALL GNHPREH( &
-     ! --- INPUT -------------------------------------------
-     & NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT0%MSPD),PRE0, &
-     ! --- OUTPUT ------------------------------------------
-     & PNHPRE0H,ZDELNHPRE0 &
-     & )
-
-    CALL GNHGRPRE( &
-     ! --- INPUT -------------------------------------------
-     & NPROMA,NFLEVG,KST,KEND,PRTGR0,PRE0L,PRE0M, &
+    CALL GNHPREH(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT0%MSPD),PRE0, &
+     & PDELP0(1,1),PLNPR0,ZNHPPI0,PNHPRE0H,ZDELNHPRE0)
+    CALL GNHGRPRE(NPROMA,NFLEVG,KST,KEND,PRTGR0,PRE0L,PRE0M, &
      & PNHPRE0F,PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM), &
-     ! --- OUTPUT ------------------------------------------
-     & ZNHPRE0L,ZNHPRE0M,ZLNNHPREF0L,ZLNNHPREF0M,PQCHA0L,PQCHA0M &
-     & )
-
+     & ZNHPRE0L,ZNHPRE0M,ZLNNHPREF0L,ZLNNHPREF0M,PQCHA0L,PQCHA0M)
   ELSE
-
     ZNHPPI0(1:NPROMA,1:NFLEVG)=1.0_JPRB
     ZRNHPPI0(1:NPROMA,1:NFLEVG)=1.0_JPRB
     ZNHPRE0L(1:NPROMNH,1:NFLEVG)=0.0_JPRB
     ZNHPRE0M(1:NPROMNH,1:NFLEVG)=0.0_JPRB
-
   ENDIF
 
-!*     3.1.6 COMPUTATION OF SOME VERTICAL VELOCITIES.
+!*     3.1.7a COMPUTES THE RADIUS "r" , THE GEOPOTENTIAL HEIGHT "gz"
+!             AND THEIR GRADIENTS IF LRWSDLR=T.
+
+  ! In this case we must compute these quantities before the call to GPCTY
+  ! because we use PRDLR0 in GPCTY, and nothing is done in 3.1.8.
+  IF (LNHDYN.AND.LRWSDLR) THEN
+    ! "r/a", "a/r" and geopotential height.
+    CALL GNHDLR(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT0%MT),PR0,ZRNHPPI0, &
+     & PLNPR0,PALPH0,POROG,PRDLR0,PHIH=PHI0,PHIF=PHIF0)
+    ! "grad(r/a)" and gradient of geopotential height.
+    CALL GNHGRDLR(NPROMA,NFLEVG,KST,KEND,&
+     & PGMV(1,1,YT0%MT),PR0,ZRNHPPI0,PRT0L,PRT0M,&
+     & PLNPR0,ZLNPR0L,ZLNPR0M,PALPH0,ZALPH0L,ZALPH0M,&
+     & PQCHA0L,PQCHA0M,POROGL,POROGM,PRDLR0,&
+     & PHI0FL,PHI0FM,PGPHL,PGPHM)
+  ENDIF
+
+!*     3.1.7b COMPUTES "mus" AT FULL LEVELS 
+
+  ! 'mus' terms in the RHS of 'gw' equation.
+  IF (LRWSDLW.AND.(.NOT.LRWSDLR)) THEN
+    ZONE(KST:KEND,1:NFLEVG)=1.0_JPRB
+    CALL GPVCMUS(NPROMA,KST,KEND,NFLEVG,&
+     & PRCORIC,PGNORDL,PGNORDM,ZONE(1,1),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
+     & ZWDLMUS0F,'GPVCMUS')  
+  ELSEIF (LRWSDLW.AND.LRWSDLR) THEN
+    CALL GPVCMUS(NPROMA,KST,KEND,NFLEVG,&
+     & PRCORIC,PGNORDL,PGNORDM,PRDLR0(1,1,JP_ASRF),&
+     & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
+     & ZWDLMUS0F,'GPVCMUS')  
+  ENDIF
+
+!*     3.1.7c COMPUTATION OF SOME VERTICAL VELOCITIES.
 !*           Solve continuity equation
 !            Computation of the vertical velocities "etapt (d prehyd / d eta)"
 !            "omega/prehyd" and "W".
@@ -951,10 +1030,11 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,PRE0L,PRE0M,&
    & PVCRSSA0F,PVCRSSA0H,PVCASRS0F,PVCASRS0H,PVCRSSA0FL,PVCRSSA0FM,&
    & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F,&
-   & 'GPCTY')  
+   & 'GPCTY',LDRWSDLR=LRWSDLR,PRDLR=PRDLR0)  
   PSDFI0(KST:KEND,0:NFLEVG)=PSDVBC0(KST:KEND,0:NFLEVG)
 
-  ! Overwrite PEVEL0 and PVVEL0 with large scale forced values in case of 1D model (SCUM)
+  ! Overwrite PEVEL0 and PVVEL0 with large scale forced values in case
+  ! of 1D model (SCUM)
   ! (in SCUM,  PEVEL0 and PVVEL0 = 0 in GPCTY)
   IF ( LSFORC .AND. LSW_FRC ) THEN 
     CALL GPCTY_FORC(KST, KEND, PGFL(1,1,YFORC(1)%MP), &
@@ -968,37 +1048,32 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     PVCW0F(1:NPROMVC,1:NFLEVG)=0.0_JPRB
   ENDIF
 
-!*     3.1.7 COMPUTES "RT" AND ITS GRADIENT.
-
-  CALL GPRT(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,&
-   & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
-   & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-   & ZRT0,PRT0L,PRT0M,'GPRT')  
-
 !*     3.1.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
 
   ! * "gz" on layers and interlayers.
 
-  PHI0(KST:KEND,NFLEVG)=POROG(KST:KEND)
-
-  IF(LNHDYN) THEN
+  IF(LNHDYN.AND.(.NOT.LRWSDLR)) THEN
+    PHI0(KST:KEND,NFLEVG)=POROG(KST:KEND)
     CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI0,PHIF0,PGMV(1,1,YT0%MT),&
      & PRRED0,PLNPR0,PALPH0)  
-  ELSE
+  ELSEIF(.NOT.LNHDYN) THEN
+    PHI0(KST:KEND,NFLEVG)=POROG(KST:KEND)
     CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI0,PHIF0,PGMV(1,1,YT0%MT),&
      & PR0,PLNPR0,PALPH0)  
   ENDIF
 
   ! * "rssavnabla gz" on layers and interlayers.
 
-  CALL GPGRGEO(LNHDYN,&
-   & NPROMA,KST,KEND,NFLEVG,&
-   & ZRNHPPI0,PGMV(1,1,YT0%MT),PR0,PRT0L,PRT0M,&
-   & PLNPR0,ZLNPR0L,ZLNPR0M,PALPH0,ZALPH0L,ZALPH0M,&
-   & PQCHA0L,PQCHA0M,&
-   & POROGL,POROGM,&
-   & PHI0FL,PHI0FM,PGPHL,PGPHM,&
-   & 'GPGRGEO')  
+  IF((LNHDYN.AND.(.NOT.LRWSDLR)).OR.(.NOT.LNHDYN)) THEN
+    CALL GPGRGEO(LNHDYN,&
+     & NPROMA,KST,KEND,NFLEVG,&
+     & ZRNHPPI0,PGMV(1,1,YT0%MT),PR0,PRT0L,PRT0M,&
+     & PLNPR0,ZLNPR0L,ZLNPR0M,PALPH0,ZALPH0L,ZALPH0M,&
+     & PQCHA0L,PQCHA0M,&
+     & POROGL,POROGM,&
+     & PHI0FL,PHI0FM,PGPHL,PGPHM,&
+     & 'GPGRGEO')  
+  ENDIF
 
 !*     3.1.9 COMPUTES KINETIC ENERGY.
 
@@ -1011,26 +1086,30 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*     3.1.10 COMPUTES HALF-LEVEL WINDS.
 
-  IF (.NOT.(LVERTFE.AND.LVFE_X_TERM.AND.LVFE_Z_TERM)) THEN
-    ! * Currently we need it:
-    !   - in the hydrostatic model if LMPA=T
-    !   - in the NH model.
-    CALL GPHLWI(NPROMA,KST,KEND,PLNPR0,PALPH0,PWW0,'GPHLWI')
-    CALL GPHLUV(NPROMA,KST,KEND,PWW0,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
-     & PLHU0,PLHV0,&
-     & 'GPHLUV')  
+  ! Testing the cases where we actually need them becomes very tricky,
+  ! so for simplicity they are always computed, even when not used.
+  CALL GPHLWI(NPROMA,KST,KEND,PLNPR0,PALPH0,PWW0,'GPHLWI')
+  CALL GPHLUV(NPROMA,KST,KEND,PWW0,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
+   & PLHU0,PLHV0,'GPHLUV')  
+
+  ! 'mus' terms in the RHS of 'gw' equation.
+  IF (LRWSDLW.AND.(.NOT.LRWSDLR)) THEN
+    ZONE(KST:KEND,0:NFLEVG)=1.0_JPRB
+    CALL GPVCMUS(NPROMA,KST,KEND,NFLEVG+1,&
+     & PRCORIC,PGNORDL,PGNORDM,ZONE(1,0),PLHU0,PLHV0,&
+     & ZWDLMUS0H,'GPVCMUS')  
+  ELSEIF (LRWSDLW.AND.LRWSDLR) THEN
+    CALL GPVCMUS(NPROMA,KST,KEND,NFLEVG+1,&
+     & PRCORIC,PGNORDL,PGNORDM,PRDLR0(1,0,JP_ASRH),PLHU0,PLHV0,&
+     & ZWDLMUS0H,'GPVCMUS')  
   ENDIF
 
   LLDER=LNHDYN
-  CALL GPUVS( &
-   ! --- INPUT --------------------------------------------------------------
-   & NFLEVG,NPROMA,KST,KEND,LLDER, &
-   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV), &
-   & PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MVOR), &
-   & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL), &
-   ! --- OUTPUT -------------------------------------------------------------
-   & ZUS0,ZVS0,ZUS0_L,ZVS0_L,ZUS0_M,ZVS0_M &
-   & )
+  CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
+   & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),ZUS0,ZVS0, &
+   & PDIVF=PGMV(1,1,YT0%MDIV),PVORF=PGMV(1,1,YT0%MVOR), &
+   & PUFL=PGMV(1,1,YT0%MUL),PVFL=PGMV(1,1,YT0%MVL), &
+   & PUS_L=ZUS0_L,PVS_L=ZVS0_L,PUS_M=ZUS0_M,PVS_M=ZVS0_M)
 
 !*     3.1.11 COMPUTES MAX["(real wind)*(map factor)*(a/rs)"].
 
@@ -1042,6 +1121,13 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
         DO JROF=KST,KEND
           PVMX(JLEV)=MAX(PVMX(JLEV),PKENE0(JROF,JLEV)*PGM(JROF)*PGM(JROF)&
            & *PVCASRS0F(JROF,JLEV))  
+        ENDDO
+      ENDDO
+    ELSEIF (LRWSDLR) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KEND
+          PVMX(JLEV)=MAX(PVMX(JLEV),PKENE0(JROF,JLEV)*PGM(JROF)*PGM(JROF)&
+           & *PRDLR0(JROF,JLEV,JP_ASRF))  
         ENDDO
       ENDDO
     ELSE
@@ -1063,16 +1149,15 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & ZRT0,PRT0L,PRT0M,PRDELP0,PRE0L,PRE0M,PRTGR0, &
    & PLNPR0,ZLNPR0L,ZLNPR0M,PALPH0,ZALPHPL0L,ZALPHPL0M, &
    & ZDELNHPRE0,ZLNNHPREF0L,ZLNNHPREF0M, &
-   & ZNHPPI0,ZRNHPPI0,PQCHA0L,PQCHA0M, &
+   & ZRNHPPI0,PQCHA0L,PQCHA0M, &
    & PGPHL,PGPHM,PHI0FL,PHI0FM, &
    & PVCTS0F,ZVCTS0FL,ZVCTS0FM,PVCMUS0F,ZVCMUS0FL,ZVCMUS0FM,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PSGRTL,PSGRTM,ZSGRTSL,ZSGRTSM, &
-   ! --- INPUT-TEST -----------------------------------------------------------
-   & 'GPGRP' &
-   & )
+   ! --- INPUT-TEST + OPTIONAL ------------------------------------------------
+   & 'GPGRP',LDRWSDLR=LRWSDLR,PRDLR=PRDLR0)  
 
-!*     3.1.13 COMPUTES TERM "X".
+!*     3.1.13 COMPUTES TERM "NHX".
 
   ! * Currently we need it:
   !   - in the hydrostatic model if LMPA=T
@@ -1084,8 +1169,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
      & PLNPR0,ZNHPPI0,PGMV(1,1,YT0%MT),PR0, &
      & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0, &
      ! --- OUTPUT ------------------------------------------------------------
-     & PNHXT0 &
-     & )
+     & PNHXT0,LDRWSDLR=LRWSDLR,PRDLR=PRDLR0)
   ELSE
     PNHXT0(KST:KEND,1:NFLEVG)=PGMV(KST:KEND,1:NFLEVG,YT0%MNHX)
   ENDIF
@@ -1097,7 +1181,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   !   - in the NH model.
 
   IF (LNHDYN) THEN
-
     IF (NVDVAR == 3) THEN
       ZDVER0(KST:KEND,1:NFLEVG)=PGMV(KST:KEND,1:NFLEVG,YT0%MSVD)
       IF (.NOT.LGWADV) THEN
@@ -1114,9 +1197,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
          & PGMV(KST:KEND,1:NFLEVG,YT0%MNHXM)
       ENDIF
     ENDIF
-
   ELSE
-
     ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND
@@ -1124,44 +1205,47 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
          & +PNHXT0(JROF,JLEV)+(1.0_JPRB-PKAP0(JROF,JLEV))*PVVEL0(JROF,JLEV))
       ENDDO
     ENDDO
-
-  ENDIF
-
-!*     3.1.15 COMPUTES term Y (NH model).
-
-  IF (LNHDYN) THEN
-    ! K.Y.: is it useful for LPC_OLD=F?
-    CALL GNHY( &
-     ! --- INPUT -------------------------------------------------------------
-     & NFLEVG,NPROMA,KST,KEND, &
-     & PNHXT0,ZDVER0,PR0, &
-     ! --- OUTPUT ------------------------------------------------------------
-     & PD3Y0 &
-     & )
   ENDIF
 
 !*     3.1.16 COMPUTES term [gw].
 
   ! * Currently we need it:
-  !   - in the hydrostatic model if LMPA=T
-  !   - in the NH model.
-
-  LLGWF0=LTWOTL.AND.LMPA
-  CALL GPGW( &
-   ! --- INPUT -------------------------------------------------------------
-   & NFLEVG,NPROMA,KST,KEND,LLGWF0, &
-   & POROGL,POROGM,PLNPR0,PALPH0,ZUS0,ZVS0, &
-   & PGMV(1,1,YT0%MT),ZDVER0,ZRNHPPI0, &
-   ! --- OUTPUT ------------------------------------------------------------
-   & PGWT0,PGWFT0 &
-   & )
+  !   - in the hydrostatic model in some cases (full level only).
+  !   - in the NH model (full lev or half lev or both according to the option).
+  !   At least, full level values and surface value are always computed.
+  LLGWF0=.TRUE.
+  LLGDWI=.FALSE.
+  IF (LNHDYN.AND.LGWADV.AND.LVERTFE.AND.LVFE_GW) THEN
+    ! PGDW is required (at least for SL2TL)
+    CALL GPGW(NFLEVG,NPROMA,KST,KEND,LLGWF0,LLGDWI, &
+     & POROGL,POROGM,PLNPR0,PALPH0,ZUS0,ZVS0, &
+     & PGMV(1,1,YT0%MT),ZDVER0,ZRNHPPI0,ZGWHT0,PGWFT0, &
+     & LDRWSDLR=LRWSDLR,LDRWSDLR2=LRWSDLR2,PRDLR=PRDLR0,PGDW=ZGDW0)
+  ELSE
+    CALL GPGW(NFLEVG,NPROMA,KST,KEND,LLGWF0,LLGDWI, &
+     & POROGL,POROGM,PLNPR0,PALPH0,ZUS0,ZVS0, &
+     & PGMV(1,1,YT0%MT),ZDVER0,ZRNHPPI0,ZGWHT0,PGWFT0, &
+     & LDRWSDLR=LRWSDLR,LDRWSDLR2=LRWSDLR2,PRDLR=PRDLR0)
+  ENDIF
+  IF (LNHDYN.AND.LGWADV) THEN
+    IF (LVERTFE.AND.LVFE_GW) THEN
+      PGWT0(KST:KEND,1:NFLEVG)=PGWFT0(KST:KEND,1:NFLEVG)
+    ELSE
+      PGWT0(KST:KEND,1:NFLEVG)=ZGWHT0(KST:KEND,0:NFLEVG-1)
+    ENDIF
+  ENDIF
   IF (LTWOTL.AND.LNHDYN.AND.LRDBBC) THEN
-    PGWS(KST:KEND)=PGWT0(KST:KEND,NFLEVG)
+    PGWS(KST:KEND)=ZGWHT0(KST:KEND,NFLEVG)
+  ENDIF
+
+  ! "w" for inertia terms in Wood and Staniforth deep-layer eqns.
+  IF (LRWSDLW) THEN
+    PWDLW0F(KST:KEND,1:NFLEVG)=PGWFT0(KST:KEND,1:NFLEVG)/RG
   ENDIF
 
 !*     3.1.17 COMPUTES grad(gw) (NH model).
 
-  IF (LNHDYN.AND. (.NOT.LGWADV)) THEN
+  IF (LNHDYN.AND.(.NOT.LGWADV)) THEN
     CALL GNHGRGW( &
      ! --- INPUT --------------------------------------------------------------
      & NPROMA,NFLEVG,KST,KEND, &
@@ -1178,13 +1262,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*     3.1.18 COMPUTES D3 (NH model).
 
   IF (LNHDYN) THEN
-    CALL GNHD3( &
-     ! --- INPUT -------------------------------------------------------------
-     & NFLEVG,NPROMA,KST,KEND, &
-     & PGMV(1,1,YT0%MDIV),PNHXT0,ZDVER0,PR0, &
-     ! --- OUTPUT ------------------------------------------------------------
-     & P3DIVG &
-     & )
+    CALL GNHD3(NFLEVG,NPROMA,KST,KEND, &
+     & PGMV(1,1,YT0%MDIV),PNHXT0,ZDVER0,PR0,P3DIVG,PRDLR=PRDLR0)
   ENDIF
 
 !*     3.1.19 COMPUTES (RT prehyd [Delta log(prehyd)])/pre at t. (NH model).
@@ -1199,7 +1278,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 !*     3.1.20 COMPUTES [D V_surf/Dt] (NH model).
 
-  IF (LNHDYN) THEN
+  IF (LNHDYN.AND.(.NOT.LGWADV)) THEN
     CALL GNH_TNDLAGADIAB_UVS( &
      ! --- INPUT -------------------------------------------------------------
      & NPROMA,KST,KEND, &
@@ -1213,29 +1292,35 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*     3.1.21 COMPUTES [D(gw)/Dt] (NH model).
 
   IF (LNHDYN) THEN
-    CALL GNH_TNDLAGADIAB_GW( &
-     ! --- INPUT -------------------------------------------------------------
-     & NFLEVG,NPROMA,KST,KEND, &
-     & POROGL,POROGM,ZOROGLM,ZOROGLL,ZOROGMM, &
-     & ZUS0,ZVS0,ZTNDUS,ZTNDVS, &
-     & ZPDEP0,PRE0F,PRE0, &
-     ! --- OUTPUT ------------------------------------------------------------
-     & ZTNDGWH_LAP,ZTNDGWH_OTH,ZTNDGWF_OTH,PDBBC &
-     & )
-
     IF (LGWADV) THEN
-      IF (LVERTFE.AND.LVFE_LAPL) THEN
-        ! !!Not coded for VFE if LVFE_LAPL=T!!
-        CALL ABOR1(' CPG_GP: part 3.1.21')
-      ELSE
-        DO JLEV=0,NFLEVG
+      IF (LVFE_GW) THEN
+        CALL GNH_TNDLAGADIAB_GW(NFLEVG,NPROMA,KST,KEND, &
+         & PDELP=PDELP0(1,1),PDELNHPRE=ZDELNHPRE0,PMUSF=ZWDLMUS0F,PRDLR=PRDLR0,&
+         & PTNDGWF_LAP=ZTNDGWF_LAP,PTNDGWF_OTH=ZTNDGWF_OTH,PDBBC=PDBBC)
+        DO JLEV=1,NFLEVG
           DO JROF=KST,KEND
-            PTNDGW(JROF,JLEV)=ZTNDGWH_LAP(JROF,JLEV)+ZTNDGWH_OTH(JROF,JLEV)
+            PTNDGW(JROF,JLEV)=ZTNDGWF_LAP(JROF,JLEV)+ZTNDGWF_OTH(JROF,JLEV)
+          ENDDO
+        ENDDO
+      ELSE
+        CALL GNH_TNDLAGADIAB_GW(NFLEVG,NPROMA,KST,KEND, &
+         & PDEP=ZPDEP0,PREF=PRE0F,PREH=PRE0,PMUSH=ZWDLMUS0H,PRDLR=PRDLR0,&
+         & PTNDGWH_LAP=ZTNDGWH_LAP,PTNDGWH_OTH=ZTNDGWH_OTH)
+        DO JLEV=1,NFLEVG
+          DO JROF=KST,KEND
+            PTNDGW(JROF,JLEV)=ZTNDGWH_LAP(JROF,JLEV-1)+ZTNDGWH_OTH(JROF,JLEV-1)
           ENDDO
         ENDDO
       ENDIF
+    ELSE
+      CALL GNH_TNDLAGADIAB_GW(NFLEVG,NPROMA,KST,KEND, &
+       & POROGL=POROGL,POROGM=POROGM, &
+       & POROGLM=ZOROGLM,POROGLL=ZOROGLL,POROGMM=ZOROGMM, &
+       & PUS=ZUS0,PVS=ZVS0,PTNDUS=ZTNDUS,PTNDVS=ZTNDVS, &
+       & PDEP=ZPDEP0,PREF=PRE0F,PREH=PRE0, &
+       & PTNDGWH_LAP=ZTNDGWH_LAP,PTNDGWH_OTH=ZTNDGWH_OTH, &
+       & PTNDGWF_OTH=ZTNDGWF_OTH,PDBBC=PDBBC)
     ENDIF
-
   ENDIF
 
 !*     3.1.22 COMPUTES [D(pressure departure variable)/Dt] (NH model).
@@ -1244,7 +1329,8 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
     CALL GNH_TNDLAGADIAB_SPD( &
      ! --- INPUT -------------------------------------------------------------
      & NFLEVG,NPROMA,KST,KEND, &
-     & PKAP0,P3DIVG,PVVEL0, &
+     & PKAP0,P3DIVG,PVVEL0,PGWFT0, &
+     & PEVEL0,PRDELP0,PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),POROG,POROGL,POROGM, &
      ! --- OUTPUT ------------------------------------------------------------
      & PTNDPD &
      & )
@@ -1253,13 +1339,14 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 !*     3.1.23 COMPUTES [D(vertical divergence variable)/Dt] (NH model).
 
   IF (LNHDYN.AND.(.NOT.LGWADV)) THEN
+    ! Remark: PTNDVD is useless (and not computed) if LGWADV.
     CALL GNH_TNDLAGADIAB_SVD( &
      ! --- INPUT -------------------------------------------------------------
      & NFLEVG,NPROMA,KST,KEND, &
      & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PLHU0,PLHV0, &
      & PRDPHI,ZGWHL,ZGWHM,ZGWFL,ZGWFM,ZDVER0,PGMV(1,1,YT0%MDIV),P3DIVG, &
      & ZTNDGWH_LAP,ZTNDGWH_OTH,ZTNDGWF_OTH, &
-     & PDBBC,ZPDEP0,PRE0F,PDELP0(1,1),PLNPR0, &
+     & PDBBC,ZPDEP0,PRE0,PRE0F,PDELP0(1,1),PLNPR0, &
      ! --- OUTPUT ------------------------------------------------------------
      & PTNDVD &
      & )
@@ -1267,11 +1354,12 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
 ENDIF
 
-!---------------------------------------------------
-!      3.2   JV    TIME t9 CALCULATIONS
-!---------------------------------------------------
+!---------------------------------------------------------------
+!      3.2         TIME t9 CALCULATIONS for HYD or NH-PDVD model
+!---------------------------------------------------------------
 
-IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
+IF ((.NOT.LNHDYN.OR.LNH_PDVD).AND. &
+ & (.NOT.LTWOTL .AND. NCURRENT_ITER == 0)) THEN
 
 !*     3.2.1 COMPUTE HALF-LAYER HYDROSTATIC PRESSURE.
 
@@ -1290,10 +1378,14 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 
   CALL GPRCP(NPROMA,KST,KEND,NFLEVG,PGFL=PGFL,KGFLTYP=9,PCP=PCP9,PR=PR9)
 
-!*     3.2.4 COMPUTE QUANTITIES NECESSARY FOR OPTION LVERCOR=.T..
+!*     3.2.4 COMPUTE "RT".
+
+  ZRT9(KST:KEND,1:NFLEVG)=PGMV(KST:KEND,1:NFLEVG,YT9%MT)*PR9(KST:KEND,1:NFLEVG)
+
+!*     3.2.5 COMPUTE QUANTITIES NECESSARY FOR OPTION LVERCOR=.T..
 
   IF(LVERCOR)THEN
-    IF (LSLAG.AND.LADVFW) THEN
+    IF (LSLAG) THEN
       CALL GPVCRS(NPROMVC,KST,KEND,NFLEVG,&
        & PRE9F,PRE9,PVCRSSA9F,ZVCRSSA9H,PGMV(1,1,YT9%MVCASRS),ZVCASRS9H,&
        & 'GPVCRS')  
@@ -1306,32 +1398,29 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
     ENDIF
   ENDIF
 
-!*     3.2.5 COMPUTE QUANTITIES FOR NH MODEL.
+!*     3.2.6 COMPUTE QUANTITIES FOR NH MODEL.
 
   IF (LNHDYN) THEN
-
-    CALL GNHPRE( &
-     ! --- INPUT -------------------------------------------
-     & NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT9%MSPD),PRE9F, &
-     ! --- OUTPUT ------------------------------------------
-     & PNHPRE9F,ZNHPPI9,ZRNHPPI9,ZPDEP9 &
-     & )
-
+    CALL GNHPRE(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT9%MSPD),PRE9F, &
+     & PNHPRE9F,ZNHPPI9,ZRNHPPI9,ZPDEP9)
     DO JLEV=1,NFLEVG
       ZRRED9(KST:KEND,JLEV)=PR9(KST:KEND,JLEV)/ZNHPPI9(KST:KEND,JLEV)
     ENDDO
-
-    CALL GNHPREH( &
-     ! --- INPUT -------------------------------------------
-     & NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT9%MSPD),PRE9, &
-     ! --- OUTPUT ------------------------------------------
-     & PNHPRE9H,ZDELNHPRE9 &
-     & )
-
+    CALL GNHPREH(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT9%MSPD),PRE9, &
+     & PDELP9(1,1),PLNPR9,ZNHPPI9,PNHPRE9H,ZDELNHPRE9)
   ELSE
-
     ZRNHPPI9(1:NPROMA,1:NFLEVG)=1.0_JPRB
+  ENDIF
 
+!*     3.2.7a COMPUTES THE RADIUS "r" , THE GEOPOTENTIAL HEIGHT "gz"
+!             AND THEIR GRADIENTS IF LRWSDLR=T.
+
+  ! In this case, nothing is done in 3.2.8. 
+  IF (LNHDYN.AND.LRWSDLR) THEN
+    ! "r/a", "a/r" and geopotential height.
+    CALL GNHDLR(NPROMA,NFLEVG,KST,KEND,PGMV(1,1,YT9%MT),PR9,ZRNHPPI9, &
+     & PLNPR9,PALPH9,POROG,PRDLR9,PHIH=PHI9,PHIF=PHIF9)
+    PGMV(KST:KEND,1:NFLEVG,YT9%MRDLASR)=PRDLR9(KST:KEND,1:NFLEVG,JP_ASRF)
   ENDIF
 
 !*     3.2.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
@@ -1339,13 +1428,14 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
 ! * "gz" on layers and interlayers.
 
   IF((LDLDIAB.OR.LSIMPH)) THEN
-    PHI9(KST:KEND,NFLEVG)=POROG(KST:KEND)
-    IF(LNHDYN) THEN
-      CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI9,PHIF9,&
-       & PGMV(1,1,YT9%MT),ZRRED9,PLNPR9,PALPH9)  
-    ELSE
-      CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI9,PHIF9,&
-       & PGMV(1,1,YT9%MT),PR9,PLNPR9,PALPH9)  
+    IF(LNHDYN.AND.(.NOT.LRWSDLR)) THEN
+      PHI9(KST:KEND,NFLEVG)=POROG(KST:KEND)
+      CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI9,PHIF9,PGMV(1,1,YT9%MT),&
+       & ZRRED9,PLNPR9,PALPH9)  
+    ELSEIF(.NOT.LNHDYN) THEN
+      PHI9(KST:KEND,NFLEVG)=POROG(KST:KEND)
+      CALL GPGEO(NPROMA,KST,KEND,NFLEVG,PHI9,PHIF9,PGMV(1,1,YT9%MT),&
+       & PR9,PLNPR9,PALPH9)  
     ENDIF
   ENDIF
 
@@ -1359,17 +1449,10 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
   ENDIF
 
   LLDER=.FALSE.
-  CALL GPUVS( &
-   ! --- INPUT --------------------------------------------------------------
-   & NFLEVG,NPROMA,KST,KEND,LLDER, &
-   & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV), &
-   & PGMV(1,1,YT9%MDIV),PGMV(1,1,YT9%MVOR), &
-   & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL), &
-   ! --- OUTPUT -------------------------------------------------------------
-   & ZUS9,ZVS9,ZDUM,ZDUM,ZDUM,ZDUM &
-   & )
+  CALL GPUVS(NFLEVG,NPROMA,KST,KEND,LLDER, &
+   & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZUS9,ZVS9)
 
-!*     3.2.13 COMPUTES TERM "X".
+!*     3.2.13 COMPUTES TERM "NHX".
 
   ! * Currently we need it:
   !   - in the hydrostatic model if LMPA=T
@@ -1383,8 +1466,7 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
      & PLNPR9,ZNHPPI0,PGMV(1,1,YT9%MT),PR0, &
      & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),ZLHU9,ZLHV9, &
      ! --- OUTPUT ------------------------------------------------------------
-     & PNHXT9 &
-     & )
+     & PNHXT9,LDRWSDLR=LRWSDLR,PRDLR=PRDLR9)
   ELSE
     PNHXT9(KST:KEND,1:NFLEVG)=PGMV(KST:KEND,1:NFLEVG,YT9%MNHX)
   ENDIF
@@ -1396,16 +1478,13 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
   !   - in the NH model.
 
   IF (LNHDYN) THEN
-
     IF (NVDVAR == 3) THEN
       ZDVER9(KST:KEND,1:NFLEVG)=PGMV(KST:KEND,1:NFLEVG,YT9%MSVD)
     ELSEIF (NVDVAR == 4) THEN
       ZDVER9(KST:KEND,1:NFLEVG)= &
        & PGMV(KST:KEND,1:NFLEVG,YT9%MSVD)-PNHXT9(KST:KEND,1:NFLEVG)
     ENDIF
-
   ELSE
-
     ! dver_hyd=-(R/Rd)*(D+X+(cv/cp)(omega/prehyd))
     !  Caution: must use R, Kappa and (omega/prehyd) at time t.
     DO JLEV=1,NFLEVG
@@ -1414,42 +1493,65 @@ IF(.NOT.LTWOTL .AND. NCURRENT_ITER == 0) THEN
          & +PNHXT9(JROF,JLEV)+(1.0_JPRB-PKAP0(JROF,JLEV))*PVVEL0(JROF,JLEV))
       ENDDO
     ENDDO
-
-  ENDIF
-
-!*     3.2.15 COMPUTES term Y (NH model).
-
-  IF (LNHDYN) THEN
-    ! caution: must use "R" at time t.
-    ! K.Y.: is it useful for LPC_OLD=F?
-    CALL GNHY( &
-     ! --- INPUT -------------------------------------------------------------
-     & NFLEVG,NPROMA,KST,KEND, &
-     & PNHXT9,ZDVER9,PR0, &
-     ! --- OUTPUT ------------------------------------------------------------
-     & PD3Y9 &
-     & )
   ENDIF
 
 !*     3.2.16 COMPUTES term [gw].
 
   ! * Currently we need it:
-  !   - in the hydrostatic model if LMPA=T
-  !   - in the NH model.
-
+  !   - in the hydrostatic model in some cases (full level only).
+  !   - in the NH model (full lev or half lev or both according to the option).
+  !   At least, full level values are always computed.
   LLGWF9=(.NOT.LTWOTL).AND.LMPA
-  CALL GPGW( &
-   ! --- INPUT -------------------------------------------------------------
-   & NFLEVG,NPROMA,KST,KEND,LLGWF9, &
-   & POROGL,POROGM,PLNPR9,PALPH9,ZUS9,ZVS9, &
-   & PGMV(1,1,YT9%MT),ZDVER9,ZRNHPPI9, &
-   ! --- OUTPUT ------------------------------------------------------------
-   & PGWT9,PGWFT9 &
-   & )
+  LLGDWI=.FALSE.
+  IF (LNHDYN.AND.LGWADV.AND.LVERTFE.AND.LVFE_GW) THEN
+    ! PGDW is required (at least for SL3TL)
+    CALL GPGW(NFLEVG,NPROMA,KST,KEND,LLGWF9,LLGDWI, &
+     & POROGL,POROGM,PLNPR9,PALPH9,ZUS9,ZVS9, &
+     & PGMV(1,1,YT9%MT),ZDVER9,ZRNHPPI9,ZGWHT9,PGWFT9, &
+     & LDRWSDLR=LRWSDLR,LDRWSDLR2=LRWSDLR2,PRDLR=PRDLR9,PGDW=ZGDW9)
+  ELSE
+    CALL GPGW(NFLEVG,NPROMA,KST,KEND,LLGWF9,LLGDWI, &
+     & POROGL,POROGM,PLNPR9,PALPH9,ZUS9,ZVS9, &
+     & PGMV(1,1,YT9%MT),ZDVER9,ZRNHPPI9,ZGWHT9,PGWFT9, &
+     & LDRWSDLR=LRWSDLR,LDRWSDLR2=LRWSDLR2,PRDLR=PRDLR9)
+  ENDIF
+  IF (LNHDYN.AND.LGWADV) THEN
+    IF (LVERTFE.AND.LVFE_GW) THEN
+      PGWT9(KST:KEND,1:NFLEVG)=PGWFT9(KST:KEND,1:NFLEVG)
+    ELSE
+      PGWT9(KST:KEND,1:NFLEVG)=ZGWHT9(KST:KEND,0:NFLEVG-1)
+    ENDIF
+  ENDIF
   IF (LNHDYN.AND.LRDBBC) THEN
-    PGWS(KST:KEND)=PGWT9(KST:KEND,NFLEVG)
+    PGWS(KST:KEND)=ZGWHT9(KST:KEND,NFLEVG)
   ENDIF
 
+ENDIF
+
+!------------------------------------------------------------------
+!      3.3         TIME t0 AND t9 CALCULATIONS FOR Phi-gw NH MODEL
+!------------------------------------------------------------------
+
+IF (LNH_GEOGW) THEN
+  CALL CPG_GPB_NHGEOGW( &
+   !---------------------------------------------------------------------
+   ! - INPUT .
+   & KST,KEND,LDLDIAB,PGM,PRCORI, &
+   & PRATATX,PRATATH,POROG,POROGL,POROGM,ZOROGLL,ZOROGMM,ZOROGLM, &
+   !---------------------------------------------------------------------
+   ! - INPUT/OUTPUT .
+   & PGFL,PGMV, &
+   !---------------------------------------------------------------------
+   ! - OUTPUT .
+   & PVMX, &
+   & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H,PDELP0,PRDELP0,PLNPR0,PALPH0, &
+   & PHI0,PHIF0,PHI0FL,PHI0FM,PCP0,PR0,PRTGR0,PKAP0,PRRED0, &
+   & PEVEL0,PVVEL0,PGWFT0,PSDVBC0,PKENE0, &
+   & PSGRTL,PSGRTM,PGPHL,PGPHM,PSDIV0,PDIVP0,PSDFI0,PRT0L,PRT0M, &
+   & PRE9,PRE9F,PNHPRE9F,PNHPRE9H,PDELP9,PRDELP9,PLNPR9,PALPH9, &
+   & PHI9,PHIF9,PCP9,PR9,PGWFT9, &
+   & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PDBBC,&
+   & PNHXT0,PNHXT9,PQCHA0L,PQCHA0M)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1457,13 +1559,23 @@ ENDIF
 !*       4.    INITIALISE AUXILIARY VARIABLES.
 !              -------------------------------
 
-IF (NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
+!*     LPC_OLD option.
 
+IF (LNHDYN.AND.LNH_PDVD.AND.LPC_OLD.AND.(NCURRENT_ITER == 0)) THEN
+  ! Compute PD3Y0 and PD3Y9.
+  CALL GNHY(NFLEVG,NPROMA,KST,KEND,PNHXT0,ZDVER0,PR0,PD3Y0)
+  IF (.NOT.LTWOTL) THEN
+    ! caution: must use "R" at time t.
+    CALL GNHY(NFLEVG,NPROMA,KST,KEND,PNHXT9,ZDVER9,PR0,PD3Y9)
+  ENDIF
+ENDIF
+
+IF (LNHDYN.AND.LNH_PDVD.AND.LPC_OLD.AND.(NCURRENT_ITER > 0)) THEN
+  ! Compute PLHU0 and PLHV0.
   CALL GPHLUV(NPROMA,KST,KEND, &
-   & PGPNH(1,MGPNH_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
+   & PGPPC(1,MGPPCO_WW),PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),&
    & PLHU0,PLHV0,&
    & 'GPHLUV')  
-
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -1473,20 +1585,18 @@ ENDIF
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPINISLB(&
-   ! --- INPUT ---------------------------------------------------------
-   & KST,KEND,PTE, &
+   & KST,KEND,PTE,.FALSE., &
    & PGFL, &
    & PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),PGMV(1,1,YT9%MT), &
    & PGMV(1,1,YT9%MSPD),PGMV(1,1,YT9%MSVD),PNHXT9, &
    & PGMVS(1,YT9%MSP), &
    & PVVEL0,PRE0F, &
-   ! --- OUTPUT --------------------------------------------------------
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),PGFLT1, &
    & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),PGMVT1(1,1,YT1%MNHX), &
    & PGMVT1S(1,YT1%MSP), &
-   & PB2(1,MSLB2VVEL),PQICE,PQLI, &
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPINISLB')  
+   & PB2,PQICE,PQLI, &
+   & PGWFT0=PGWFT0,PGDW0=ZGDW0,PGWS0=ZGWHT0(1,NFLEVG), &
+   & PGWFT9=PGWFT0,PGDW9=ZGDW9,PGWS9=ZGWHT9(1,NFLEVG))
 
   IF (LSLAG.AND.LVERCOR) THEN
     CALL GPINISLB2VC(KST,KEND,PB2(1,MSLB2VCVWEI))

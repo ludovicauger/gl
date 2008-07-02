@@ -86,6 +86,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',0,ZHOOK_HANDLE)
+
+CALL GSTATS(1773,0)
+
 !===================================================================
 write (log_io,*) 'shuffle_odb called with kandat=',kandat, &
              & ' kantim=',kantim,&
@@ -397,7 +400,11 @@ CALL OPENDB(dbase_out, 'NEW', info, 1)
 
 ihandle = getactivedb()
 imxupd_db = ODB_getval(ihandle, '$nmxupd')
+CALL GSTATS(1773,2)
+CALL GSTATS(535,0)
 CALL SHUFFLEDB(dbase_in, dbase_out, iall, kandat, kantim, imxupd_db, ipes)
+CALL GSTATS(535,1)
+CALL GSTATS(1773,3)
 
 !== Handle the remaining tables
 
@@ -440,6 +447,9 @@ endif
 NUPTRA = iuptra
 
 if (MYPROC == 1) write(0,*) 'Leaving SHUFFLE_ODB for '//trim(cltransmode)
+
+CALL GSTATS(1773,1)
+
 IF (LHOOK) CALL DR_HOOK('SHUFFLE_ODB',1,ZHOOK_HANDLE)
 
 END SUBROUTINE SHUFFLE_ODB

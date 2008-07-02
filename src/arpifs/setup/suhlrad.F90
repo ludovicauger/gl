@@ -1,5 +1,5 @@
 ! Library:phys $Id: suhlrad.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
 subroutine suhlrad
 
@@ -21,7 +21,7 @@ subroutine suhlrad
 !     Implicit arguments :
 !     --------------------
 !     YHLRAD
-!
+
 !     Author:
 !     --------
 !     Nov-1992 Bent H.Sass    The Danish Meteorological Institute
@@ -77,24 +77,24 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!
+
 !     Declaration of working variables
-!
 
-REAL(KIND=JPRB) :: zgravi,zpref,zincr,x,zco2
 
-INTEGER(KIND=JPIM), PARAMETER :: mtabm = 5000
+REAL(KIND=JPRB) :: zgravi,zpref,zincr,zx,zco2
+
+INTEGER(KIND=JPIM), PARAMETER :: jptabm = 5000
 INTEGER(KIND=JPIM) :: j
 
-!
+
 !sn NAMELIST NOT YET IMPLEMENTED!
-!
+
 
       if (lhook) call dr_hook('suhlrad',0,zhook_handle)
 
 !     Constants used in longwave radiation.
 !     =====================================
-!
+
 !     -------------------------------------------------------
 !     Minimum water path length "cqpmin"
 !     -------------------------------------------------------
@@ -128,7 +128,7 @@ INTEGER(KIND=JPIM) :: j
 !     conversion factor "ckilgr" from kilo to gram.
 !     -------------------------------------------------------
       ckilgr=1000._JPRB
-!
+
 !     =======================================================
 !     Constants and arrays used in shortwave radiation.
 !     =======================================================
@@ -150,7 +150,7 @@ INTEGER(KIND=JPIM) :: j
 !     Table "shtab(j)" applied in humid clear air absorbtion
 !     ---------------------------------------------------------
 
-      ntabm=mtabm
+      ntabm=jptabm
       zincr=0.01_JPRB
 
       IF (.NOT. ALLOCATED(shtab)) ALLOCATE(shtab(ntabm))
@@ -233,12 +233,12 @@ INTEGER(KIND=JPIM) :: j
 !     ---------------------------------------------------------------
 !     Coefficients for water vapour and carbon dioxide overlap factor
 !     ---------------------------------------------------------------
-      x = 2.1449_JPRB*((zco2/500.e-6_JPRB)**(1._JPRB/3._JPRB)-1._JPRB)
+      zx = 2.1449_JPRB*((zco2/500.e-6_JPRB)**(1._JPRB/3._JPRB)-1._JPRB)
       cb1 = 0.11293_JPRB
-      cb2 = 4.4780_JPRB +1.4774e-2_JPRB*x
-      cb3 = -9.777_JPRB -8.5438e-2_JPRB*x
-      cb4 = 6.313_JPRB +0.19318_JPRB*x
-      cb5 = -1.317_JPRB -8.1497e-2_JPRB*x
+      cb2 = 4.4780_JPRB +1.4774e-2_JPRB*zx
+      cb3 = -9.777_JPRB -8.5438e-2_JPRB*zx
+      cb4 = 6.313_JPRB +0.19318_JPRB*zx
+      cb5 = -1.317_JPRB -8.1497e-2_JPRB*zx
 
 !     ---------------------------------------------------------------
 !     Typical contribution of other factors than H2O line absorption

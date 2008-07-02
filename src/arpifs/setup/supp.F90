@@ -54,6 +54,7 @@ SUBROUTINE SUPP(CDPATH)
 !        A.Dethof      15-Dec-05   Add Total column GRG fields
 !        S. Serrar    : 05-09-26 total colum CO2 and SF6 for postprocessing
 !        R.Engelen      02-Jun-06   GHG generic fields for TC
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -384,9 +385,14 @@ ENDIF
 ZC    = 7.04E+37_JPRB
 ZCMA  = 0.00333_JPRB
 RXPS  = -(RA**4/(ZC*ZCMA*RG))
-RXUV  = -((RA**3*1.43_JPRB)/(ZC*ZCMA*RG*ROMEGA))
+IF( ROMEGA > 0.0_JPRB ) THEN
+  RXUV  = -((RA**3*1.43_JPRB)/(ZC*ZCMA*RG*ROMEGA))
+  RX3UV = (RA**3/(ZC*RG*ROMEGA))
+ELSE
+  RXUV  = 0.0_JPRB
+  RX3UV = 0.0_JPRB 
+ENDIF
 RX3PS = ((RA**4*0.7_JPRB)/(ZC*RG))
-RX3UV = (RA**3/(ZC*RG*ROMEGA))
 X1APNH = 0._JPRB
 X2APNH = 0._JPRB
 X3APNH = 0._JPRB

@@ -26,7 +26,7 @@ SAVE
 !*     YOMCOCTP - CMA OBS./CODE TYPES
 
 !        D. VASILJEVIC   ECMWF     15/09/94
-!
+
 !     MODIFICATONS
 !     ------------
 !       23/12/2004   Niels Bormann  RARAD becomes LIMB; new code types for LIMB

@@ -160,6 +160,7 @@ PUBLIC void BL_generate_C_code()
   if (gen_main) {
     fprintf(cfp,"static const char *Statid=NULL;\n");
     fprintf(cfp,"static int BL_fail(int line, ...)\n");
+    fprintf(cfp,"static int BL_abort(int line, ...)\n");
     fprintf(cfp,
     "{ printf(\"Failed(%%s): Line=%%d\\n\",Statid,abs(line)); return 1;}\n");
   }
@@ -175,6 +176,7 @@ PUBLIC void BL_generate_C_code()
   fprintf(cfp,"\n");
   fprintf(cfp,"/* Reserved keywords (constants) */\n");
   fprintf(cfp,"\n");
+  fprintf(cfp,"#define ABORT_func ((double)8)\n");
   fprintf(cfp,"#define MDI_failure ((double)9)\n");
   for (psym = BL_start_symbol(); psym != NULL; psym = psym->next) {
     if (psym->flag == BL_REFCONST && !psym->if_flagged) {
@@ -822,7 +824,8 @@ PRIVATE void dump_c(BL_Tree *pnode)
       {
         BL_Symbol_Table *psym = pnode->argv[0];
         int i, numargs = pnode->argc - 1;
-        int is_fail = (strcmp(psym->name,"fail") == 0) && !gen_main;
+        int is_fail = !gen_main && (strcmp(psym->name,"fail") == 0 || strcmp(psym->name,"abort") == 0);
+        int is_abort = !gen_main && (strcmp(psym->name,"abort") == 0);
 	int varidx_len = 0;
 
         if (is_fail) {
@@ -842,13 +845,16 @@ PRIVATE void dump_c(BL_Tree *pnode)
           fprintf(cfp,"BL_");
         }
 
-        fprintf(cfp,"%s(",psym->name);
+        fprintf(cfp,"%s(",is_fail ? "fail" : psym->name);
 
         if (is_fail) {
           extern char *BL_output_if_flagged_variables();
           char *p = BL_output_if_flagged_variables();
           if (numargs == 0)      {
-            fprintf(cfp,"%s",Capitalize("monthly, 1.0"));
+	    if (is_abort) 
+	      fprintf(cfp,"ABORT_func, 1.0");
+	    else
+	      fprintf(cfp,"%s",Capitalize("monthly, 1.0"));
           }
           else if (numargs == 1) {
             dump_c(pnode->argv[1]);

@@ -9,7 +9,7 @@ SUBROUTINE ARO_CPPHDDH( &
 !     Purpose.
 !     --------
 !        Saving physical fluxes from AROME physics in DDH arrays
-!
+
 
 !     ARGUMENTS D ENTREE (INPUT)
 !     --------------------------

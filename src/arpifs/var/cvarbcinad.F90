@@ -2,26 +2,26 @@ SUBROUTINE cvarbcinad
 !-----------------------------------------------------------------------
 !   CVARBCINAD - Adjoint inverse change-of-variable for variational bias 
 !   parameters
-!
+
 !   Purpose.
 !   --------
 !   Applies inverse change-of-variable to the control vector section
 !   associated with the observation bias parameters
-!
+
 !   Interface.
 !   ----------
 !   CALL cvarbcinad ()
-!
+
 !   Implicit input:
 !      YVARBC
-!
+
 !   Implicit output:
 !      YVARBC
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19

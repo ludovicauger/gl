@@ -5,14 +5,14 @@ Subroutine rttov_skipcommentline( fileunit,readstatus )
   ! position the file before the first data line
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -22,7 +22,7 @@ Subroutine rttov_skipcommentline( fileunit,readstatus )
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith) 
+  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -38,7 +38,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Integer(Kind=jpim),           Intent(in)  :: fileunit    ! logical unit of file
   Integer(Kind=jpim),           Intent(out) :: readstatus  ! I/O status
 
-
+!INTF
 
   !local variables:
   Character(len=80) :: line  ! input line
@@ -47,7 +47,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',0_jpim,ZHOOK_HANDLE)
   readfile: Do
 
      Read( unit=fileunit,fmt='(a)',iostat=readstatus ) line
@@ -63,8 +63,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',0,ZHOOK_HANDLE)
      End If
 
   End Do readfile
+IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',1_jpim,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_SKIPCOMMENTLINE',1,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_skipcommentline

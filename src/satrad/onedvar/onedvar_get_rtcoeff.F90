@@ -14,6 +14,7 @@
 !     Modifications:
 !     P. Bauer    02-Oct-2006  Extension to all sensors
 !     C. O'Dell   25-Oct-2006  Finished extension to all sensors
+!     A. Geer     21-Nov-2007  RTTOV9 compatible
 !
 !* MODULES
       use parkind1     , only: jpim, jprb 
@@ -24,7 +25,10 @@
       use rttov_const  , only: errorstatus_fatal    ,&
                              & errorstatus_success  ,&
                              & default_err_unit
-    
+
+      use rttov_types  , only: rttov_coef_scatt_ir, &
+                             & rttov_optpar_ir     
+
       Use onedvar_variables, only: coef_rttov, coef_scatt  ! the coefficient arrays are stored here.
                         
       implicit none                       
@@ -46,6 +50,11 @@
                    
       real (kind=jprb) :: zhook_handle
       
+      logical :: aerosol, cloudy_ir
+
+      type( rttov_coef_scatt_ir)  :: coef_scatt_ir  ! Not required here but needed for rttov_readcoeffs
+      type( rttov_optpar_ir)      :: optp
+
 !* INTERFACES
 #include "rttov_errorhandling.h"
 #include "rttov_readcoeffs.h"
@@ -54,9 +63,12 @@
 
       if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',0,zhook_handle)
 
+      aerosol = .false.
+      cloudy_ir = .false.
+
 !* Initialise RTTOV error management with default value for the error unit number and fatal error message output
       Err_unit        = -1
-      verbosity_level =  1
+      verbosity_level = -1
       kerror          =  0
       errorstatus     = errorstatus_success
    
@@ -71,14 +83,18 @@
 
           ioproc = 1
 
-          call rttov_readcoeffs (errorstatus, coef_rttov (isat), instrument, &
-                             & kmyproc, ioproc, file_id = kfile_id)
-          call rttov_initcoeffs (errorstatus, coef_rttov(isat), knproc, kmyproc, ioproc)
+          call rttov_readcoeffs (errorstatus, aerosol, cloudy_ir, &
+            & coef_rttov (isat), coef_scatt_ir, optp, instrument, &
+            & kmyproc, ioproc, file_id = kfile_id)
+          call rttov_initcoeffs (errorstatus, aerosol, cloudy_ir, &
+            & coef_rttov(isat), coef_scatt_ir, optp,&
+            & knproc, kmyproc, ioproc)
 
           if (errorstatus /= errorstatus_success ) then
             kerror = errorstatus
             write (nulout,*) 'rttov_readcoeffs fatal error', instrument
-            stop
+            if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',1,zhook_handle)
+            return
           endif
 
           if (any (coef_rttov(isat) % ff_val_chn (1:coef_rttov(isat) % fmv_chn) /= 1)) then 
@@ -98,12 +114,13 @@
           ioproc = 1
 
           call rttov_readscattcoeffs (errorstatus, coef_rttov (isat), coef_scatt (isat), &
-                                  & kmyproc, knproc, ioproc, file_id = kfile_id)
+                                  & kmyproc, knproc, ioproc)
 
           if (errorstatus /= errorstatus_success ) then
             kerror = errorstatus
             write (nulout,*) 'rttov_readscattcoeffs fatal error', instrument
-            stop
+            if (lhook) call dr_hook('ONEDVAR_GET_RTCOEFF',1,zhook_handle)
+            return
           endif
 
       enddo      

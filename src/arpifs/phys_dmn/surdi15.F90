@@ -45,6 +45,8 @@ SUBROUTINE SURDI15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Alias       05-12-2005 greenhouse gases variables (M.Deque)
 !        A.Alias       13-06-2006 RI0 value can be changed via namscen.h
+!        A.Alias       29-11-2007 RI0 modified through SUCST and 
+!                                 introduction of YOMSCEN
 
 !     ------------------------------------------------------------------
 
@@ -58,10 +60,10 @@ USE YOMRDI15 , ONLY : RSDTSN15 ,RRAE15   ,RMU0015  ,RALBICE15,&
  & RSNOWAL15,RVLBDC15 ,RCH415   ,RN2O15   ,RCFC1115 ,&
  & RCFC1215 ,REPALB15 ,REPCLC15 ,REPH2O15  
 USE YOMRDU15 , ONLY : REPSEC15
+USE YOMSCEN  , ONLY : XCARDI   ,XCFC11   ,XCFC12   ,XCH4     ,XN2O
 
 IMPLICIT NONE
 
-REAL(KIND=JPRB) :: XCARDI, XCFC11, XCFC12, XCH4, XN2O
 REAL(KIND=JPRB) :: ZAIRMWG, ZC11MWG, ZC12MWG, ZCH4MWG, ZCO2MWG, ZN2OMWG, ZSUPSAT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -106,8 +108,8 @@ READ       (NULNAM, NAMSCEN)
 WRITE(NULOUT,'( &
  & '' CO2   = '',E14.7,'' CH4   = '',E14.7 &
  & ,'' N2O   = '',E14.7,'' CFC11 = '',E14.7 &
- & ,'' CFC12 = '',E14.7,'' RI0 = '',E14.7 &
- & )') XCARDI,XCH4,XN2O,XCFC11,XCFC12,RI0  
+ & ,'' CFC12 = '',E14.7 &
+ & )') XCARDI,XCH4,XN2O,XCFC11,XCFC12
 
 RCARDI15  = XCARDI*ZCO2MWG/ZAIRMWG
 RCH415    = XCH4*ZCH4MWG/ZAIRMWG

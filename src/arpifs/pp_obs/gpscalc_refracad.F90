@@ -8,7 +8,7 @@ SUBROUTINE gpscalc_refracAD(K_NLEV,        &
  & P_REFRAC_HAT)  
  
 !**** *gpscalc_refracAD* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -18,7 +18,7 @@ SUBROUTINE gpscalc_refracAD(K_NLEV,        &
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_refracAD
 !     (K_NLEV,pres,pres_prime,P_TEMP,P_TEMP_HAT,P_Q,P_Q_HAT,P_REFRAC_HAT)  
 !     WHERE K_NLEV         = number of full model levels
@@ -29,8 +29,8 @@ SUBROUTINE gpscalc_refracAD(K_NLEV,        &
 !           P_Q            = specific humidity on full model levels
 !           P_Q_HAT        = Adjoint  specific humidity on full model levels
 !           P_REFRAC_HAT   = Adjoint refractivity on full model levels 
-!
-!
+
+
 !     gpscalc_refracAD is called from gpsro_ad
 
 !**   METHOD

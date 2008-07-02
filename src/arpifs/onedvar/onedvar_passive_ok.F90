@@ -1,12 +1,12 @@
 logical function onedvar_passive_ok( kfail)
 
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
-!
+
 ! Checks a 1DVar failure code bitfield to see if it corresponds
 ! to an observation which is OK, or else is to be passively monitored 
 ! (clear sky or passive monitoring bits set) but is otherwise OK 
 ! (no other bits set).
-!
+
 ! 19-Mar-2007  A Geer  First implementation
 !  
 

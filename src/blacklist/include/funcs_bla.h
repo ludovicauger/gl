@@ -7,6 +7,14 @@
 
 extern void numarg_error(int numargs, int low, int high, char *function_name);
 
+#if defined(NO_TRUNC) || defined(VPP) || defined(NECSX)
+/* For systems without trunc() -function [an extension of ANSI-C, but usually available] */
+#define trunc(x) ((x) - fmod((x),1))
+#else
+extern double trunc(double d);
+#endif
+
+
 #define BL_PI180 0.01745329251994
 
 #define BL_BIG_INT 2147483647
@@ -187,6 +195,21 @@ double BL_dist(int numargs, const double *arg BL_VAR_ARGS)
   return ((R_Earth_km * obsdeg) <= refdist_km); 
 }
 
+double BL_basetime(int numargs, const double *arg BL_VAR_ARGS)
+{ /* Merge "YYYYMMDD" and "HHMMSS" into "YYYYMMDDHH" */
+  double outstamp = -BLMAGIC; /* Missing data indicator : here indicates error */
+  double indate = arg[0];
+  double intime = arg[1];
+  if (indate >= 0 && indate <= BLMAGIC &&
+      intime >= 0 && intime <= 240000) {
+    long long int lldate = (long long int)indate;
+    long long int lltime = (long long int)intime;
+    long long int tstamp = lldate * 1000000ll + (lltime/10000ll);
+    outstamp = tstamp;
+    outstamp = trunc(outstamp);
+  }
+  return outstamp;
+}
 
 /* CPU-timer */
 

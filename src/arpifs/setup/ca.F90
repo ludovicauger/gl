@@ -35,25 +35,25 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWGHT(KIIP,KJJP)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 INTEGER(KIND=JPIM)               :: IC,JC
 INTEGER(KIND=JPIM), PARAMETER    :: ILIVES=32
-!
+
 !     based on the `generations' rule class of CELLular automata
-!
+
 INTEGER(KIND=JPIM), PARAMETER    :: INEIGHBOURHOOD= 8
 INTEGER(KIND=JPIM)               :: ICELLS(0:KIIP*4+1,0:KJJP*4+1)
-!
+
 !     ICELLS() holds the state of the cellular automaton
 !     KCELL() is used to compute the new state and this array is
 !     input to the image-making subroutine MAKE_IFF_IMAGE()
-!
+
 INTEGER(KIND=JPIM)               :: ISURVIVAL_RULES(INEIGHBOURHOOD)
 INTEGER(KIND=JPIM)               :: IBIRTH_RULES(INEIGHBOURHOOD)
 INTEGER(KIND=JPIM)               :: I,J,ICOUNT,IN,IFERT
 LOGICAL                          :: LLKEEPALIVE,LLCREATELIFE
 DATA ISURVIVAL_RULES/3,4,5,0,0,0,0,0/
 DATA IBIRTH_RULES   /2,3,0,0,0,0,0,0/
-!
+
 IF (LHOOK) CALL DR_HOOK('CA',0,ZHOOK_HANDLE)
-!
+
 IC=KIIP*4
 JC=KJJP*4
 CALL UPDATE_CELLS(KCELL,ICELLS,KIIP,KJJP)      
@@ -65,27 +65,27 @@ DO I= 1,IC
     LLCREATELIFE= .FALSE.
     IN= NEIGHBOUR_COUNT(I,J,ICELLS,KIIP,KJJP)
     IFERT= FERTILE_NEIGHBOUR_COUNT(I,J,ICELLS,KIIP,KJJP)
-!
+
 !       check  survival  condition
-!
+
     IF (ICELLS(I,J)/=0) THEN    ! check for living cell
       ICOUNT= 1
       DO WHILE(ISURVIVAL_RULES(ICOUNT)/=0)
         IF (IFERT==ISURVIVAL_RULES(ICOUNT)) LLKEEPALIVE= .TRUE.
-!
-!
+
+
 !  N.B. the survival condition was earlier defined in terms of the 
 !       age-independent neighbour count N.
 !      It is now set to the `fertile' neighbour count IFERT i.e. w.r.t 
 !      ICELLs enjoying their first year of life
-!
+
         ICOUNT=  ICOUNT +1 
       ENDDO
     ELSE                        ! dead KCELL
 !  
 !      check for birth condition  (only count `fertile' neighbours)  
-!
-!
+
+
       ICOUNT= 1
       DO WHILE(IBIRTH_RULES(ICOUNT)/=0)
         IF (IFERT==IBIRTH_RULES(ICOUNT)) LLCREATELIFE= .TRUE.
@@ -102,7 +102,7 @@ DO I= 1,IC
       ENDIF
   ENDDO
 ENDDO
-!
+
 CALL UPDATE_CELLS(KCELL,ICELLS,KIIP,KJJP)
 CALL WEIGHTING_FIELD(KCELL,PWGHT,KIIP,KJJP) !  average blocks of cells to a coarser grid
 !      

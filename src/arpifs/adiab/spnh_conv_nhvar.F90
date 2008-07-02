@@ -1,6 +1,5 @@
 SUBROUTINE SPNH_CONV_NHVAR(LDMODEL_TO_FILE)
 
-#ifdef DOC
 !* SPNH_CONV_NHVAR - Conversion of NH variables (model to file and vice-versa)
 
 ! Purpose
@@ -40,16 +39,16 @@ SUBROUTINE SPNH_CONV_NHVAR(LDMODEL_TO_FILE)
 !   03-Jun-2004 J. Masek      NH cleaning (NPDVAR, NVDVAR)
 !   25-Nov-2004 Y. Seity      new arguments to GNHX for R and CP calc.
 !   27-Jan-2005 K. Yessad     GNHPDVDCONV-> SPNH_CONV_NHVAR + modularisation
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCT0   , ONLY : LNHDYN   ,LELAM
 USE YOMDIM   , ONLY : NFLEVG   ,LSPT 
-USE YOMDYNA  , ONLY : NVDVAR
+USE YOMDYNA  , ONLY : NVDVAR   ,LNH_PDVD ,LNH_GEOGW
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YQ       ,YL       ,YI
@@ -98,6 +97,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "etransdir_nhconv.intfb.h"
 #include "etransinv_nhconv.intfb.h"
 #include "gnh_conv_nhvar.intfb.h"
+#include "gnh_conv_nhvar_geogw.intfb.h"
 #include "transdir_nhconv.intfb.h"
 #include "transinv_nhconv.intfb.h"
 
@@ -144,12 +144,14 @@ ENDIF
 !* 3. GRID POINT COMPUTATIONS
 !     -----------------------
 
-CALL GNH_CONV_NHVAR( &
- & LDMODEL_TO_FILE, &
- & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM, &
- & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG, &
- & ZNHX &
- &)
+IF (LNH_PDVD) THEN
+  CALL GNH_CONV_NHVAR(LDMODEL_TO_FILE, &
+   & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZPDL,ZPDM,ZVD,ZSP,ZSPL,ZSPM, &
+   & ZQ,ZQL,ZQM,ZL,ZLL,ZLM,ZI,ZIL,ZIM,ZR,ZS,ZG,ZNHX)
+ELSEIF (LNH_GEOGW) THEN
+  CALL GNH_CONV_NHVAR_GEOGW(LDMODEL_TO_FILE, &
+   & ZU,ZV,ZT,ZTL,ZTM,ZPD,ZVD,ZSP,ZQ,ZQL,ZQM,ZL,ZI,ZR,ZS,ZG)
+ENDIF
 
 !------------------------------------------------------------------------------
 

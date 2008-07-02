@@ -1,30 +1,30 @@
 SUBROUTINE statpred
 !-----------------------------------------------------------------------
 !   STATPRED - Finalize and print bias predictor statistics
-!
+
 !   Purpose. 
 !   --------
 !   Finalizes bias predictor statistics collected in BIASPRED
-!
+
 !   Interface.
 !   ----------
 !   CALL STATPRED ()
-!
+
 !   Implicit input:  
 !      CPREDDESC - predictor descriptors
 !      PPREDNORM - predictor scaling constants
 !      MPREDXCNT - matrix with sample counts
 !      APREDMEAN - predictor sums
 !      APREDXCOV - predictor products
-!
+
 !   Implicit output: 
 !      APREDMEAN - predictor means
 !      APREDXCOV - predictor covariances
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19
@@ -91,7 +91,6 @@ DO i = 0, JPMXNGROUP
     MPREDXHST(i,j) = iwork2(ii)
   ENDDO
 ENDDO
-
 ! Compute predictor means
 ! ----------------------- 
 DO i = 0, JPMXNPRED
@@ -101,7 +100,6 @@ DO i = 0, JPMXNPRED
     APREDMEAN(i) = rmdi
   ENDIF
 ENDDO
-
 ! Compute predictor covariances
 ! -----------------------------
 DO i = 0, JPMXNPRED

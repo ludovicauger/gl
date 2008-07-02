@@ -21,7 +21,7 @@ REAL(KIND=JPRB) :: XCW(JPGEN1,JPGEN2)
 ! XCW = ratio of Cloud Water Content to its mean value
 ! as a function of cumulative probability (jpgeN1 points)
 ! and relative standard deviation (jpgeN2 points).
-!
+
 ! This is generated once, and called from SUECRAD
 ! 
 !     ------------------------------------------------------------------

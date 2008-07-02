@@ -38,7 +38,7 @@ PROGRAM BUFR_SCREEN
                             JSUP =      9, &
                             JSEC0=      3, &
 			    JSEC1=     40, &
-			    JSEC2=     64, &
+			    JSEC2=   4096, &
 			    JSEC3=      4, &
                             JSEC4=      2, &
 			    JBUFL= 300000, &
@@ -225,10 +225,12 @@ PROGRAM BUFR_SCREEN
          KEL=JWORK/Number_of_Subsets
          CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
               & KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+         IF(IERR.NE.0) CALL EXIT(2)
       ELSE 
          KEL=KELEM
          CALL BUFREX(KBUFL,KBUFF,KSUP,KSEC0 ,KSEC1,KSEC2 ,KSEC3 ,KSEC4,&
               & KEL,CNAMES,CUNITS,KVALS,VALUES,CVALS,IERR)
+         IF(IERR.NE.0) CALL EXIT(2)
       END IF
 !
       CALL BUSEL(KTDLEN,KTDLST,KTDEXL,KTDEXP,KERR)
@@ -349,6 +351,7 @@ PROGRAM BUFR_SCREEN
                   KTDLEN_Out,KTDLST_Out(1:KTDLEN_Out),&
                   IWLEN,KDATA,KEL,&
                   KVALS,XVALUES,CVALS,KBUFL,KBUFR,KERR)
+        IF(KERR.GT.0) CALL EXIT(2)
         CALL PBWRITE(OUNIT,KBUFR,KBUFL*4,KRET)
       ENDIF
 

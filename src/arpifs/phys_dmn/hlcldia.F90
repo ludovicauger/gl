@@ -1,23 +1,23 @@
 ! Library:phys $Id: hlcldia.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
 subroutine hlcldia (                             &
 !     scalars and logicals 
      &              kcall,    knhor,   knlev,    &
      &              kstart,   kstop,   kstep,    &
-!
+
 !     diagnostic arrays   
      &              ptotcov,  pf,      phalf,    &
      &              pclch,    pclcm,   pclcl,    & 
      &              pclct,    cdlock             )
 !     ======================================================
 !     PURPOSE:
-!
+
 !     Subroutine to compute diagnostic cloud covers 
 !     for high cloud cover (pclch), medium clouds 
 !     (pclcm) and low clouds ( pclcl) and total cloud
 !     cover (pclct)
-!
+
 !     METHOD: 
 !     ------------------------------------------------------
 !     A combination of random and maximum overlaps. 
@@ -33,7 +33,7 @@ subroutine hlcldia (                             &
 !     MODIFICATIONS: 
 !     Original version 2006-04-18
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
-!
+
 !     ======================================================
 !     1. DECLARATIONS.
  

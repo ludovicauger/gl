@@ -2,6 +2,7 @@ SUBROUTINE SUPHY(KULOUT)
 
 USE YOMCT0   , ONLY : NCONF
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMDYNCORE, ONLY: LAQUA, LDYNCORE
 
 !**** *SUPHY*   - Calls physic specific set-up routines
 
@@ -31,10 +32,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     SUPHEC
 !     SUPHMF
-!     SUPHYFL
 !     SUHLPH
 !     SUPHYFP
-!
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -70,13 +70,12 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
-LOGICAL :: LLSHW, LLVEQ, LL2D
+LOGICAL :: LLSHW, LLVEQ, LL2D, LLDYN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "suphec.intfb.h"
 #include "suphmf.intfb.h"
 #include "suhlph.intfb.h"
-#include "suphyfl.intfb.h"
 #include "sumts.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -88,6 +87,7 @@ IF (LHOOK) CALL DR_HOOK('SUPHY',0,ZHOOK_HANDLE)
 LLSHW=NCONF == 201.OR.NCONF == 421.OR.NCONF == 521
 LLVEQ=NCONF == 202.OR.NCONF == 422.OR.NCONF == 522
 LL2D=LLSHW.OR.LLVEQ
+LLDYN=LDYNCORE.AND..NOT.LAQUA
 
 !     ------------------------------------------------------------------
 
@@ -102,20 +102,13 @@ CALL SUPHMF(KULOUT)
 !*       1.2   ECMWF Physics
 !              -------------
 
-IF (.NOT.LL2D) THEN
+IF (.NOT.LL2D.AND..NOT.LLDYN) THEN
   CALL SUPHEC(KULOUT)
 ENDIF
 
 !        1.3   Initialize HIRLAM physics
 !              -------------------------
 CALL SUHLPH(KULOUT)
-!
-!     ------------------------------------------------------------------
-
-!*       2.    Initialize physics' flags commons.
-!              ----------------------------------
-
-CALL SUPHYFL
 
 !     ------------------------------------------------------------------
 

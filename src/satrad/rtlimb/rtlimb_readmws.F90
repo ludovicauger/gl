@@ -400,6 +400,7 @@ Subroutine rtlimb_readmws( &
     End If
 
     itag=7600
+    call gstats(1766,2)
     Call broadcint(kmw,Size(kmw),ioproc,itag+1)
 
     If (kmyproc.ne.ioproc) Then
@@ -436,6 +437,7 @@ Subroutine rtlimb_readmws( &
       If( lallo ) Allocate(mw%height_up(mw%nchan))
       Call broadcreal(mw%height_up,mw%nchan,ioproc,itag+7)
     End If
+    call gstats(1766,3)
 
   End Do
 

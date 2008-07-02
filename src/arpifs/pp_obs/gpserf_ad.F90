@@ -1,18 +1,18 @@
 SUBROUTINE gpserf_ad(PX,PX_HAT,PERF_HAT)
 
 !**** *gpserf_ad* - Operator routine for gps radio occultation observations.
-!
+
 !     S. Healy             ECMWF          2004/10/26
-!
+
 !     PURPOSE
 !     -------
 !     Adjoint of the error function calculation :
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL gpsro_op(...)  
-!
+
 !     
 !     gpserf_ad is called from gpscalc_alphaad
 

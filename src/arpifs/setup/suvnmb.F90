@@ -406,7 +406,7 @@ NVNUMB( 87) = 177
 
 NVNUMB( 88) = 178
 
-!*          1.89 Normalized Soil Moisture (1-100%)
+!*          1.89 Normalized Soil Moisture (0-100%)
 
 NVNUMB( 89) = 179
 

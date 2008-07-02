@@ -17,4 +17,4 @@ IF (LHOOK) CALL DR_HOOK('DPSEUCLID',0,ZHOOK_HANDLE)
 P_SP = dot_product (YD_X,YD_Y)
 
 IF (LHOOK) CALL DR_HOOK('DPSEUCLID',1,ZHOOK_HANDLE)
-end
+end subroutine dpseuclid

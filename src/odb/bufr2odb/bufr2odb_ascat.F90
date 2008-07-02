@@ -41,8 +41,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 !     Modifications.
 !     --------------
-
-!          NONE.
+!         10-09-2007 - K. Scipal - read in ASCAT soil moisture & flags
 !---------------------------------------------------------------------------
 
 USE odb_module
@@ -130,6 +129,7 @@ INTEGER(KIND=JPIM)                                :: i_008085, i_002111, i_00213
 INTEGER(KIND=JPIM)                                :: i_021062, i_021063, i_021158, i_021159, i_021166
 ! Soil moisture
 INTEGER(KIND=JPIM)                                :: i_040001, i_040002, i_040005, i_040006    
+INTEGER(KIND=JPIM)                                :: i_040009, i_040010
 !
 ! Model wind                                     
 INTEGER(KIND=JPIM)                                :: i_011081, i_011082
@@ -183,9 +183,10 @@ INTEGER(KIND=JPIM)                                :: val
 INTEGER(KIND=JPIM)                                :: number_of_variables
 INTEGER(KIND=JPIM)                                :: number_of_windvectors
 
-INTEGER(KIND=JPIM), dimension(14)                 :: B_index
-INTEGER(KIND=JPIM), dimension(14)                 :: B_list=(/008085,002111,002134,021062,021063,021158,021159,021166, &
-                                                              040001,040002,040005,040006,011081, 011082/)
+INTEGER(KIND=JPIM), dimension(16)                 :: B_index
+INTEGER(KIND=JPIM), dimension(16)                 :: B_list=(/008085,002111,002134,021062,021063,021158,021159,021166, &
+                                                              040001,040002,040005,040006,011081, 011082, &
+                                                              040009,040010/)
 
 
 INTEGER(KIND=JPIM)                                :: ival,skip,width,irval,br
@@ -450,7 +451,8 @@ scatt_body_offset=nrows_scatt_body
 errstat_offset=nrows_errstat
     
 if(ksec1(7) == 139 ) then
-  number_of_levels=4
+! three sigma_0  plus two soil moisture (normalized + recalibrated)
+  number_of_levels=3+2
 ENDIF
 
 !-- Create poolno=pool_number
@@ -587,6 +589,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     i_040002=0  ! estimated error in surface soil moisture
     i_040005=0  ! soil moisture correction flag
     i_040006=0  ! soil moisture processing flag
+    i_040009=0  ! wetland fraction flag
+    i_040010=0  ! topographic complexity flag
     i_011082=0  ! model wind speed at 10 m
     i_011081=0  ! model wind direction at 10 m
 
@@ -895,7 +899,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
 
 
   start=13
-  number_of_levels_1=4
+! three sigma_0 plus one normalized soil moisture
+  number_of_levels_1=3+1
   inc=13
   if(feedback) then
      f_start=f_001032-1
@@ -919,6 +924,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     i_040002=0
     i_040005=0
     i_040006=0
+    i_040009=0
+    i_040010=0
     i_011081=0
     i_011082=0
 
@@ -944,6 +951,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
           if(B_list(ix) == 040002 ) i_040002=B_index(ix)
           if(B_list(ix) == 040005 ) i_040005=B_index(ix)
           if(B_list(ix) == 040006 ) i_040006=B_index(ix)
+          if(B_list(ix) == 040009 ) i_040009=B_index(ix)
+          if(B_list(ix) == 040010 ) i_040010=B_index(ix)
           if(B_list(ix) == 011081 ) i_011081=B_index(ix)
           if(B_list(ix) == 011082 ) i_011082=B_index(ix)
         ENDIF
@@ -1054,6 +1063,16 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
            scatt_body(jobs,idx_scatt_body%m_soilmoist_pf)=-nvind
         endif
 
+        if(i_040009 /= 0) then
+           scatt_body(jobs,idx_scatt_body%m_wetland_fraction)=vals(i_040009)
+        else
+           scatt_body(jobs,idx_scatt_body%m_wetland_fraction)=-nvind
+        endif
+        if(i_040010 /= 0) then
+           scatt_body(jobs,idx_scatt_body%m_topo_complex)=vals(i_040010)
+        else
+           scatt_body(jobs,idx_scatt_body%m_topo_complex)=-nvind
+        endif
         if(feedback) then
 !
 !          departures
@@ -1087,6 +1106,21 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
     ENDDO   ! 1 to size of Blist
 
   ENDDO  ! 1 to number_of_levels_1
+
+
+!         Add space for calibrated soil moisture
+!         assuming that normalized soil moisture was read in last!
+
+  jobs=jobs+1
+  entry_number=entry_number+1
+
+  body      (jobs,1:ncols_body      )= body      (jobs-1,1:ncols_body      )
+  body      (jobs,j_varno           )= g_soilm
+  body      (jobs,j_obsvalue        )= -nvind
+  body      (jobs,j_entryno         )= entry_number
+  scatt_body(jobs,1:ncols_scatt_body)= scatt_body(jobs-1,1:ncols_scatt_body)
+  errstat   (jobs,1:ncols_errstat)   = errstat   (jobs-1,1:ncols_errstat   )
+
 
   do iz=1,number_of_windvectors
 
@@ -1146,7 +1180,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   scatt_body(jobs,idx_scatt_body%m_soilmoist_sd)= -nvind
   scatt_body(jobs,idx_scatt_body%m_soilmoist_pf)= -nvind
   scatt_body(jobs,idx_scatt_body%m_soilmoist_cf)= -nvind
-  
+  scatt_body(jobs,idx_scatt_body%m_wetland_fraction) = -nvind
+  scatt_body(jobs,idx_scatt_body%m_topo_complex)     = -nvind
   errstat(jobs, m_final_obs_error) = -nvind
   errstat(jobs, m_obs_error      ) = -nvind
   errstat(jobs, m_repres_error   ) = -nvind
@@ -1273,6 +1308,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets
   scatt_body(jobs,idx_scatt_body%m_soilmoist_sd)= -nvind
   scatt_body(jobs,idx_scatt_body%m_soilmoist_pf)= -nvind
   scatt_body(jobs,idx_scatt_body%m_soilmoist_cf)= -nvind
+  scatt_body(jobs,idx_scatt_body%m_wetland_fraction) = -nvind
+  scatt_body(jobs,idx_scatt_body%m_topo_complex)  = -nvind
 
   errstat(jobs, m_final_obs_error) = -nvind
   errstat(jobs, m_obs_error      ) = -nvind

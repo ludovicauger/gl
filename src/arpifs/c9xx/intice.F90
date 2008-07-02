@@ -143,4 +143,4 @@ ENDIF
 
 !**---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('INTICE',1,ZHOOK_HANDLE)
-END
+END SUBROUTINE INTICE

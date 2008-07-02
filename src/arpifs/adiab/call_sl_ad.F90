@@ -12,30 +12,26 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
 USE YOMSLREP , ONLY : LSLADREP
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
- & NDGSAL   ,NDGENL  
-USE YOMDYN   , ONLY : NITMP
-USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,&
- & MSLB1VR9 ,MSLB1U9  ,MSLB1V9 ,MSLB1T9  ,MSLB1GFL9 , MSLB1C9  ,&
- & MSLB1T0  ,MSLB1C0 ,MSLB1U0  ,MSLB1V0  ,RPARSL1
-USE PTRSLB15  , ONLY : MSLB1UR05,MSLB1VR05,MSLB1WR05,MSLB1UR95,MSLB1VR95,&
- & MSLB1U95 ,MSLB1V95 ,MSLB1T95 , MSLB1GFL95 ,MSLB1C95, &
- & MSLB1U05 ,MSLB1V05 ,MSLB1T05 , MSLB1C05   ,RPARSL15  
-USE PTRSLB2  , ONLY : &
- & MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2URL5,MSLB2VRL5,&
- & MSLB2WRL5,MSLB2U15 ,MSLB2V15   
 USE YOMGEM   , ONLY : NLOENG
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NDGLG    ,NDGSAG   ,NDGENG   ,&
+ & NDGSAL   ,NDGENL   ,NFLSA    ,NFLEN
+USE YOMDYN   , ONLY : NITMP
+USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,&
+ & RPARSL1
+USE PTRSLB15 , ONLY : MSLB1UR05,MSLB1VR05,MSLB1WR05,MSLB1UR95,MSLB1VR95,&
+ & RPARSL15  
+USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2URL5,MSLB2VRL5,&
+ & MSLB2WRL5
 USE YOMMP    , ONLY : NASLB1    ,NSLPROCS  ,&
- & NSLMPBUFSZ,NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
+ & NSLRPT    ,NSLSPT    ,NSLSENDPOS,&
  & NSLRECVPOS,NSENDPTR  ,NRECVPTR  ,NSLCOMM   ,&
  & NSLSTA    ,NSLONL    ,NSLOFF    ,NFRSTLOFF ,&
  & MYFRSTACTLAT         ,MYLSTACTLAT  
 USE YOMSC2   , ONLY : NSLWIDE   ,NFLDSLB1 ,NFLDSLB15, NFLDSLB2
 USE YOMMASK  , ONLY : LSLONDEM, NFIXSFLD, LSLONDEM_ACTIVE, MASK_SL1, MASK_SL2,&
  & MFIELD_TYPE15,  MASK_SL2A, MASK_SL3,  LNEW_MASK_SL
-USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT1
-
+USE YOM_YGFL , ONLY : YGFL
 USE YOMOML 
 
 !**** *CALL_SL_AD* - Semi-Lagrangian Interpolation AD
@@ -54,6 +50,7 @@ USE YOMOML
 !          PB1         - SL-buffer for interpolations.
 !          PB2         - SL-buf to communicate info from non lag. to lag. dyn.
 !          PB15        - SL-buf traj for interpolations
+!          Some other dummy arguments documented for ex in LAPINE(A,B)AD
 
 !        Implicit arguments :
 !        --------------------
@@ -72,15 +69,16 @@ USE YOMOML
 
 !     Modifications.
 !     --------------
-!      Modified 00-11-10 by C. Temperton: streamlining.
-!      Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
-!      Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!      Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
-!      Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!      Modified 05-02-02 by C. Temperton: streamlining.
-!        D.Salmond     08-Feb-2005 New versions of LAPINEAAD+LAPINEBAD
-!        F.Vana        08-Jan-2007 plane geometry extension
+!   Modified 00-11-10 by C. Temperton: streamlining.
+!   Modified 00-11-23 by C. Temperton: renamed _TRAJ and _INT routines.
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   Modified at ECMWF (24 -> 24R1): some local arrays become allocatable.
+!   Modified 02-10-01 G.Mozdzynski: support for radiation on-demand comms
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Modified 05-02-02 by C. Temperton: streamlining.
+!   D.Salmond     08-Feb-2005 New versions of LAPINEAAD+LAPINEBAD
+!   F.Vana        08-Jan-2007 plane geometry extension
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -107,7 +105,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDY(KGPTOT)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ISTGLO, IST, IEND, IBL, IOFF, IFLDX, IFLDN
+INTEGER(KIND=JPIM) :: ISTGLO, IST, IEND, IBL, IOFF
 INTEGER(KIND=JPIM) :: IDUMARR(2)
 
 LOGICAL :: LLINC
@@ -157,7 +155,8 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZCOPHI5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZLEV5(:,:,:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOUT5(:,:,:,:)
 
-INTEGER(KIND=JPIM) :: ILOCK(8)
+INTEGER(KIND=JPIM),PARAMETER :: JP_LOCKS=16
+INTEGER(KIND=JPIM) :: ILOCK(JP_LOCKS)
 INTEGER(KIND=JPIM) :: II
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -219,7 +218,7 @@ ALLOCATE(ZOUT5(NPROMA,NFLEVG,NITMP,KGPBLKS))
 !              ---------------------------
 
 IF(OML_OMP()) THEN
-  DO II=1,8
+  DO II=1,JP_LOCKS
     CALL OML_SET_EVENT(KGPTOT,ILOCK(II))
   ENDDO
 ENDIF
@@ -240,12 +239,12 @@ IF (NPROC > 1) THEN
   ENDIF
 
   IF (LSLONDEM_ACTIVE) THEN
-    CALL SLCOMM1(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
+    CALL SLCOMM1(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
      & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
      & NFIXSFLD,IDUMARR,IDUMARR,&
      & NFLDSLB15,LLINC,PB15)  
   ELSE
-    CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
+    CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
      & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
      & IDUMARR,IDUMARR,IDUMARR,&
      & NFLDSLB15,LLINC,PB15)  
@@ -280,9 +279,6 @@ ENDIF
 CALL GSTATS(63,1)
 CALL GSTATS(35,3)
 
-IFLDN=0
-IFLDX=NFLEVG+1
-
 CALL GSTATS(1017,0)
 !$OMP PARALLEL DO SCHEDULE(DYNAMIC,1) PRIVATE(ISTGLO,IST,IEND,IBL,IOFF)
 
@@ -292,7 +288,7 @@ DO ISTGLO=1,KGPTOT,NPROMA
   IBL=(ISTGLO-1)/NPROMA+1
   IOFF=ISTGLO
 
-  CALL LAPINEA5(IST,IEND,ISTGLO,NASLB1,NPROMA,IFLDN,IFLDX,&
+  CALL LAPINEA5(IST,IEND,ISTGLO,NASLB1,NPROMA,NFLSA,NFLEN,&
    & PCOLON(IOFF),PSILON(IOFF),&
    & PGM(IOFF),PGEMU(IOFF),&
    & PGSQM2(IOFF),PGECLO(IOFF),PGESLO(IOFF),PGNORDL(IOFF),&
@@ -325,7 +321,7 @@ IF (NPROC > 1 .AND. LSLONDEM_ACTIVE) THEN
   NFIXSFLD(1)=MSLB1UR05
   NFIXSFLD(2)=MSLB1WR05+NFLEVG+1
 
-  CALL SLCOMM2A(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLRPT,&
+  CALL SLCOMM2A(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
    & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
    & NFIXSFLD,MASK_SL1,MASK_SL2,MASK_SL2A,MASK_SL3,&
    & NFLDSLB15,LLINC,PB15,MFIELD_TYPE15)  
@@ -351,56 +347,46 @@ DO ISTGLO=1,KGPTOT,NPROMA
   IBL=(ISTGLO-1)/NPROMA+1
   IOFF=ISTGLO
   IF(OML_OMP().AND.ISTGLO == 1) THEN
-    DO II=1,8
+    DO II=1,JP_LOCKS
       CALL OML_SET_EVENT(1,ILOCK(II))
     ENDDO
   ENDIF
 
-  CALL LAPINEBAD(IST,IEND,ISTGLO,NASLB1,NPROMA,IFLDN,IFLDX,&
-   & PCOLON(IOFF),PSILON(IOFF),&
-   & PGM(IOFF),PGEMU(IOFF),&
+  CALL LAPINEBAD(IST,IEND,ISTGLO,&
+   & PCOLON(IOFF),PSILON(IOFF),PGM(IOFF),PGEMU(IOFF),&
    & PGSQM2(IOFF),PGECLO(IOFF),PGESLO(IOFF),PGNORDL(IOFF),&
-   & PGNORDM(IOFF),PRINDX(IOFF),PRINDY(IOFF),PB1,&
-! -----------------------------------------------------------------------
-   & PB1(1,MSLB1UR9)  ,PB1(1,MSLB1VR9),&
-   & PB1(1,MSLB1U9),&
-   & PB1(1,MSLB1V9)   ,PB1(1,MSLB1T9)    ,PB1(1,MSLB1GFL9),&
-   & PB1(1,MSLB1C9),&
-! -----------------------------------------------------------------------
-   & PB15(1,MSLB1UR95)  ,PB15(1,MSLB1VR95),&
-   & PB15(1,MSLB1U95),&
-   & PB15(1,MSLB1V95)   ,PB15(1,MSLB1T95)    ,PB15(1,MSLB1GFL95),&
-   & PB15(1,MSLB1C95),&
-! -----------------------------------------------------------------------
-   & PB1(1,MSLB1U0)    ,PB1(1,MSLB1V0), PB1(1,MSLB1T0)    ,PB1(1,MSLB1C0),&
-! -----------------------------------------------------------------------
-   & PB15(1,MSLB1U05)  ,PB15(1,MSLB1V05), PB15(1,MSLB1T05),PB15(1,MSLB1C05),&
-! -----------------------------------------------------------------------
-   & PGMVT1(1,1,YT1%MU,IBL),PGMVT1(1,1,YT1%MV,IBL),PGMVT1(1,1,YT1%MT,IBL),&
-   & PGFLT1(1,1,1,IBL),&
-   & PGMVT1S(1,YT1%MSP,IBL),&
-   & PB2(1,MSLB2U15,IBL) ,PB2(1,MSLB2V15,IBL),&
-! -----------------------------------------------------------------------
+   & PGNORDM(IOFF),PRINDX(IOFF),PRINDY(IOFF),&
+   & PB1(1,1),PB15(1,1), &
+   ! -----------------------------------------------------------------------
+   & PGMVT1(1,1,1,IBL),PGMVT1S(1,1,IBL),PGFLT1(1,1,1,IBL),PB2(1,1,IBL), &
+   ! -----------------------------------------------------------------------
    & ZLON(1,1,IBL),ZLAT(1,1,IBL),ZR(1,1,IBL),ZS(1,1,IBL),&
    & ZLON5(1,1,NITMP,IBL),ZLAT5(1,1,NITMP,IBL),&
    & ZR5(1,1,NITMP,IBL),ZS5(1,1,NITMP,IBL),&
-! -----------------------------------------------------------------------
+   ! -----------------------------------------------------------------------
    & IL0(1,1,0,NITMP,IBL),ILH0(1,1,0,IBL),ZDLO(1,1,0,IBL),&
-   & ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),&
-   & ZDVER(1,1,IBL),ZVINTW(1,1,2,IBL),&
-! -----------------------------------------------------------------------
+   & ZDLAT(1,1,IBL),ZCLA(1,1,2,IBL),ZDVER(1,1,IBL),ZVINTW(1,1,2,IBL),&
+   ! -----------------------------------------------------------------------
+   & ZDLO5(1,1,0,NITMP,IBL),ZDLAT5(1,1,NITMP,IBL),&
+   & ZCLA5(1,1,2,IBL),ZDVER5(1,1,NITMP,IBL),ZVINTW5(1,1,2,IBL),&
+   ! -----------------------------------------------------------------------
    & ZCOSCO(1,1,IBL),ZSINCO(1,1,IBL),ZCOPHI(1,1,IBL),ZSINLA(1,1,IBL),&
    & ZLEV(1,1,IBL),&
-! -----------------------------------------------------------------------
-   & ZDLO5(1,1,0,NITMP,IBL),ZDLAT5(1,1,NITMP,IBL),ZCLA5(1,1,2,IBL),&
-   & ZDVER5(1,1,NITMP,IBL),ZVINTW5(1,1,2,IBL),IDEP(1,1,NITMP,IBL),&
-! -----------------------------------------------------------------------
+   ! -----------------------------------------------------------------------
+   & IDEP(1,1,NITMP,IBL),&
+   ! -----------------------------------------------------------------------
    & ILOCK,&
    & 'LAPINEBAD')  
 
 ENDDO
 
 !$OMP END PARALLEL DO
+
+IF(OML_OMP()) THEN
+  DO II=1,JP_LOCKS
+    CALL OML_SET_EVENT(KGPTOT,ILOCK(II))
+  ENDDO
+ENDIF
 
 !$OMP PARALLEL DO SCHEDULE (DYNAMIC,1) PRIVATE(ISTGLO,IST,IEND,IBL,IOFF,II )
 
@@ -410,12 +396,12 @@ DO ISTGLO=1,KGPTOT,NPROMA
   IBL=(ISTGLO-1)/NPROMA+1
   IOFF=ISTGLO
   IF(OML_OMP().AND.ISTGLO == 1) THEN
-    DO II=1,8
+    DO II=1,JP_LOCKS
       CALL OML_SET_EVENT(1,ILOCK(II))
     ENDDO
   ENDIF
 
-  CALL LAPINEAAD(IST,IEND,ISTGLO,NASLB1,NPROMA,IFLDN,IFLDX,&
+  CALL LAPINEAAD(IST,IEND,ISTGLO,NASLB1,NPROMA,NFLSA,NFLEN,&
    & PCOLON(IOFF),PSILON(IOFF),&
    & PGM(IOFF),PGEMU(IOFF),&
    & PGSQM2(IOFF),PGECLO(IOFF),PGESLO(IOFF),PGNORDL(IOFF),&
@@ -470,7 +456,7 @@ IF(.NOT.LSLADREP)THEN
     IF (NPROC > 1) THEN
       LLINC=.TRUE.
       CALL GSTATS(85,0)
-      CALL SLCOMM2(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLSPT,&
+      CALL SLCOMM2(NSLWIDE,NASLB1,NSLPROCS,NSLSPT,&
        & NSLRPT,NSLRECVPOS,NSLSENDPOS,NRECVPTR,NSENDPTR,NSLCOMM,&
        & NFIXSFLD,MASK_SL1,MASK_SL2,&
        & NFLDSLB1,LLINC,PB1)
@@ -482,7 +468,7 @@ IF(.NOT.LSLADREP)THEN
       IF (NPROC > 1) THEN
       LLINC=.TRUE.
       CALL GSTATS(85,0)
-      CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLMPBUFSZ,NSLSPT,&
+      CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLSPT,&
        & NSLRPT,NSLRECVPOS,NSLSENDPOS,NRECVPTR,NSENDPTR,NSLCOMM,&
        & IDUMARR,IDUMARR,IDUMARR,&
        & NFLDSLB1,LLINC,PB1)

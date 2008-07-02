@@ -1,7 +1,7 @@
 SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
  & PRPRES,LDBELO,LDBLOW,LDBELS,LDBLES,&
  & PRXP,PRXPD,PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
- & PUF,PVF,PDIVF,PSPL,PSPM,PEVT0,PVVPP,LDRUBC,PRPRESF)  
+ & PUF,PVF,PDIVF,PSPL,PSPM,PEVT0,PVVPP,LDRUBC,PRPRESF,LDETADOT)  
 
 !**** *PPVVEL* - POST-PROCESS VERTICAL VELOCITY OMEGA.
 
@@ -14,10 +14,7 @@ SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 
 !**   INTERFACE.
 !     ----------
-!       *CALL*  *PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,
-!                       PRPRES,LDBELO,LDBLOW,LDBELS,LDBLES,
-!                       PRXP,PRXPD,PDELP,PRDELP,PLNPR,PALPH,PRTGR,
-!                       PUF,PVF,PDIVF,PSPL,PSPM,PVVPP)
+!       *CALL*  *PPVVEL(...)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
@@ -30,15 +27,15 @@ SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        KLOLEV                    - BEGINING FOR THE INTERPOLATION    (INPUT-C)
 !        KLEVB(KPROMA,KLEVP,NPPM)  - INPUT LEVEL BELOW PRPRES          (INPUT-C)
 !                                    (SEE PPFLEV)
-!        PRPRES(KPROMA,KLEVP)      -  POST-PROCESSING LEVEL PRESSURES   (INPUT-C)
+!        PRPRES(KPROMA,KLEVP)      -  POST-PROCESSING LEVEL PRESSURES  (INPUT-C)
 !        LDBELO(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
 !                                     LOWEST MODEL LEVEL               (INPUT-C)
 !        LDBLOW(KLEVP)             - .TRUE. IF LOBELO(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.                            (INPUT-C)
+!                                    AT LEAST ONE .TRUE.               (INPUT-C)
 !        LDBELS(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
 !                                     MODEL SURFACE                    (INPUT-C)
 !        LDBLES(KLEVP)             - .TRUE. IF LDBELS(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.                            (INPUT-C)
+!                                    AT LEAST ONE .TRUE.               (INPUT-C)
 !        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
 !                                    PRESSURES (SEE PPINIT)            (INPUT)
 !        PRXPD(KPROMA,0:KFLEV,NPPM)- 1./D(P) AND 1./D(LN(P))           (INPUT)
@@ -60,8 +57,9 @@ SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        PSPM(KPROMA)              - MERIDIONAL DERIVATIVE OF PS       (INPUT)
 !        PEVT0                     - <eta dot dp/deta> on top of atmosphere(input)
 !        PVVPP(KPROMA,KLEVP)       - POST-PROCESSED VERTICAL VELOCITY  (OUTPUT)
+!        LDETADOT                  - COMPUTE ETADOT INSTEAD OF OMEGA   (INPUT)
 
-!        IMPLICIT ARGUMENTS :  CONSTANTS FROM YOMGEM.
+!        IMPLICIT ARGUMENTS :
 !        --------------------
 
 !     METHOD.
@@ -86,13 +84,17 @@ SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        R. El Khatib : 97-12-23 PEVT0 ,LDRUBC in GPCTY
 !        K. YESSAD    : 99-11-15 Add dummy "zpsdvbc" in "gpcty".
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        N. Wedi      : add etadot as possible output
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
-USE YOMGEM   , ONLY : VBH      ,VDELB
+USE YOMGEM   , ONLY : VBH      ,VDELB, VETAH
+USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -124,6 +126,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVT0(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVVPP(KPROMA,KLEVP) 
 LOGICAL           ,INTENT(IN)    :: LDRUBC 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRESF(KPROMA,KFLEV) 
+LOGICAL           ,INTENT(IN),OPTIONAL    :: LDETADOT
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZEVEL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZVVEL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZPSDIV(KPROMA,0:KFLEV)
@@ -133,13 +139,21 @@ REAL(KIND=JPRB) :: ZDIVDP(KPROMA,KFLEV)
 INTEGER(KIND=JPIM) :: IPROMVC, ISLCT, JL, JLEV, JLEVP
 
 LOGICAL :: LLVERCOR
+LOGICAL :: LL_ETAD
 
 ! * useless dummy arguments if "lvercor=.f.":
-REAL(KIND=JPRB) :: ZVCRSSAF(1),ZVCRSSAH(1),ZVCASRSF(1),ZVCASRSH(1),ZVCRSSAFL(1),ZVCRSSAFM(1)
+REAL(KIND=JPRB) :: ZVCRSSAF(1),ZVCRSSAH(1),ZVCASRSF(1),ZVCASRSH(1)
+REAL(KIND=JPRB) :: ZVCRSSAFL(1),ZVCRSSAFM(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "gpcty.intfb.h"
 #include "ppintp.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('PPVVEL',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +161,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !              ------------------------------------
 
 ! --- Relaxation of thin layer hypothesis not yet coded ----------------------
-IF (LHOOK) CALL DR_HOOK('PPVVEL',0,ZHOOK_HANDLE)
 LLVERCOR=.FALSE.
 IPROMVC=1
 ! ----------------------------------------------------------------------------
@@ -160,15 +173,39 @@ CALL GPCTY (LLVERCOR,&
  & PSPL,PSPM,&
  & ZVCRSSAF,ZVCRSSAH,ZVCASRSF,ZVCASRSH,ZVCRSSAFL,ZVCRSSAFM,&
  & ZEVEL,ZVVEL(1,1),ZPSDIV,ZPSDVBC,ZDIVDP,PRPRESF,&
- & 'GPCTY')  
+ & 'GPCTY')
 
-!*       1.2   COMPUTE OMEGA ON FULL LEVELS .
+LL_ETAD = .FALSE.
+IF(PRESENT(LDETADOT)) THEN
+  LL_ETAD = LDETADOT
+ENDIF
 
-DO JLEV=1,KFLEV
-  DO JL  =KSTART,KPROF
-    ZVVEL(JL,JLEV)=PRXP(JL,JLEV,2)*ZVVEL(JL,JLEV)
+!*       1.2   COMPUTE OMEGA OR ETADOT ON FULL LEVELS
+
+IF( LL_ETAD ) THEN
+  IF(LVERTFE) THEN
+    DO JLEV=1,KFLEV
+      DO JL  =KSTART,KPROF
+        ZVVEL(JL,JLEV)=ZEVEL(JL,JLEV)&
+         & *(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP(JL,JLEV)  
+      ENDDO
+    ENDDO
+  ELSE
+    DO JLEV=1,KFLEV
+      DO JL  =KSTART,KPROF
+        ZVVEL(JL,JLEV)=&
+         & 0.5_JPRB*(ZEVEL(JL,JLEV)+ZEVEL(JL,JLEV-1))&
+         & *(VETAH(JLEV)-VETAH(JLEV-1))*PRDELP(JL,JLEV)  
+      ENDDO
+    ENDDO
+  ENDIF
+ELSE
+  DO JLEV=1,KFLEV
+    DO JL  =KSTART,KPROF
+      ZVVEL(JL,JLEV)=PRXP(JL,JLEV,2)*ZVVEL(JL,JLEV)
+    ENDDO
   ENDDO
-ENDDO
+ENDIF
 
 !*       1.3   PREPARE FOR EXTRAPOLATION ABOVE TOP.
 

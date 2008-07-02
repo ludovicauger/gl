@@ -15,5 +15,5 @@ CREATE VIEW sat_ssmi AS
      AND kset = $kset
      AND obstype = $satem 
      AND codetype = 215
-     AND sensor = 6
+     AND (sensor == 6 OR sensor == 10 OR sensor == 9 OR sensor == 17)
 ;

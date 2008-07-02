@@ -42,6 +42,7 @@ INTEGER(KIND=JPIM) :: NPERTOZ
 INTEGER(KIND=JPIM) :: NSCEN
 INTEGER(KIND=JPIM) :: NHINCSOL
 INTEGER(KIND=JPIM) :: NMCICA
+INTEGER(KIND=JPIM) :: NGHGRAD
 
 LOGICAL :: LERAD1H
 LOGICAL :: LERADHS
@@ -60,11 +61,13 @@ LOGICAL :: LOPTRPROMA
 LOGICAL :: LECO2VAR
 LOGICAL :: LHGHG
 LOGICAL :: LEMODAL
+LOGICAL :: LESO4HIS
 
 CHARACTER (LEN = 256) ::  CRTABLEDIR
 CHARACTER (LEN = 32) ::   CRTABLEFIL
 LOGICAL :: LCCNL
 LOGICAL :: LCCNO
+LOGICAL :: LPERPET
 
 REAL(KIND=JPRB) :: RAOVLP , RBOVLP
 REAL(KIND=JPRB) :: RCCNLND, RCCNSEA
@@ -171,5 +174,11 @@ REAL(KIND=JPRB) :: RMINICE
 ! NMCICA : INTEGER :  0: NO McICA
 !                     1: McICA w maximum-random in cloud generator
 !                     2: McICA w generalized overlap in cloud generator
+! LESO4HIS: LOGICAL: .T. O.Boucher sulphate: obs.1920-1990, A1B scenario 2000-2100 
+! NGHGRAD: INTEGER : configuration of 3D GHG climatologies accounted for in radiation
+!                     0: global values
+!                     1: CO2       2: CH4    3: N2O    4: NO2    5:CFC11   6:CFC12
+!                    12: CO2+CH4  13: CO2+CH4+N2O     
+!                    16: CO2+CH4+N2O+CFC11+CFC12
 !     ------------------------------------------------------------------
 END MODULE YOERAD

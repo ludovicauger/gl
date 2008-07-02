@@ -40,14 +40,14 @@ SUBROUTINE SUNUD(KULOUT)
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        A.Alias       31-Oct-2006 Modified setup of LNUDST(=LNUDG, even if XNUDST=0.0)
 !        A.Alias       07-Mar-2007 nudging with wavenumber-variable coefficients(M.Deque)
+!        A.Alias       19-Oct-2007 mv setup of NTOTFNUDG to sudim1
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULNAM
-USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,NTOTFNUDG,LNUDG    ,LNUDDI   ,&
+USE YOMNUD   , ONLY : NFNUDG   ,NTNUDG  ,LNUDG    ,LNUDDI   ,&
  & LNUDLP   ,LNUDRM   ,LNUDSD   ,LNUDSH   ,LNUDSM   ,&
  & LNUDST   ,LNUDSV   ,LNUDTE   ,LNUDVO   ,XNUDDI   ,&
  & XNUDLP   ,XNUDRM   ,XNUDSD   ,XNUDSH   ,XNUDSM   ,&
@@ -147,19 +147,6 @@ LNUDG=(LNUDG.AND.(LNUDTE.OR.LNUDSH.OR.LNUDDI &
 
 LNUDST=LNUDG
  
-NTOTFNUDG=0
-IF(LNUDG) THEN
-  IF(LNUDST)NTOTFNUDG=NTOTFNUDG+1
-  IF(LNUDSM)NTOTFNUDG=NTOTFNUDG+1
-  IF(LNUDRM)NTOTFNUDG=NTOTFNUDG+1
-  IF(LNUDSD)NTOTFNUDG=NTOTFNUDG+1
-  IF(LNUDTG)NTOTFNUDG=NTOTFNUDG+NFLEVG
-  IF(LNUDQG)NTOTFNUDG=NTOTFNUDG+NFLEVG
-  IF(LNUDUG)NTOTFNUDG=NTOTFNUDG+NFLEVG
-  IF(LNUDVG)NTOTFNUDG=NTOTFNUDG+NFLEVG
-  NTOTFNUDG=NTOTFNUDG*NFNUDG
-ENDIF
-
 !      -----------------------------------------------------------
 
 !*       3.    PRINTS FINAL VALUES.

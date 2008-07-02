@@ -26,7 +26,8 @@ USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMCT0 , ONLY: LIFSTRAJ, NSTART
 USE TRAJ_DATA, ONLY: NSTEPTRAJ, NTRAJP, MSTEPTRAJW, MSTEPTRAJR, &
  & TRAJ_PHYS, TRAJ_ZERO, LPRTTRAJ
-USE YOM_YGFL , ONLY : YGFL, NGHG, YGHG, NGRG, YGRG, NAERO, YAERO, NGFL_EXT, YEXT
+USE YOM_YGFL , ONLY : YGFL, NGHG, YGHG, NGRG, YGRG, NAERO, YAERO, &
+ & YLRCH4, LCH4
 
 IMPLICIT NONE
 
@@ -45,7 +46,9 @@ SUBROUTINE ALLOCATE_TRAJ_PHYS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('TRAJ_PHYSICS:ALLOCATE_TRAJ_PHYS',0,ZHOOK_HANDLE)
 NTRAJP=9*NFLEVG+2*(NFLEVG+1)+3*YSP_SBD%NLEVS+5*NTILES+10+2*NGHG*NFLEVG+2*NGRG*NFLEVG+ &
-     & 2*NAERO*NFLEVG+2*NGFL_EXT*NFLEVG
+     & 2*NAERO*NFLEVG
+IF(NGHG > 0 .AND. LCH4) NTRAJP=NTRAJP+NFLEVG !Methane loss rate
+
 
 IF (LIFSTRAJ) THEN
   CALL ABOR1('Cannot interpolate physics trajectory')
@@ -189,6 +192,12 @@ IF (istep>0) THEN
       TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PTEGFL5(ksta:kend,jf,YGHG(JGFL)%MP1)
     ENDDO
   ENDDO
+  IF(NGHG > 0 .AND. LCH4) THEN
+    DO jf=1,NFLEVG
+      jj=jj+1
+      TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PGFLT95(ksta:kend,jf,YLRCH4%MP9_PH)
+    ENDDO
+  ENDIF
   DO JGFL=1,NGRG
     DO jf=1,NFLEVG
       jj=jj+1
@@ -211,18 +220,6 @@ IF (istep>0) THEN
     DO jf=1,NFLEVG
       jj=jj+1
       TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PTEGFL5(ksta:kend,jf,YAERO(JGFL)%MP1)
-    ENDDO
-  ENDDO
-  DO JGFL=1,NGFL_EXT
-    DO jf=1,NFLEVG
-      jj=jj+1
-      TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PGFLT95(ksta:kend,jf,YEXT(JGFL)%MP9_PH)
-    ENDDO
-  ENDDO
-  DO JGFL=1,NGFL_EXT
-    DO jf=1,NFLEVG
-      jj=jj+1
-      TRAJ_PHYS(ksta:kend,jj,kblk,istep)=PTEGFL5(ksta:kend,jf,YEXT(JGFL)%MP1)
     ENDDO
   ENDDO
 
@@ -414,6 +411,12 @@ IF ((kstep==nstart).AND.(MSTEPTRAJW(nstart+1)<0)) THEN
       PTEGFL5 (ksta:kend,jf,YGHG(JGFL)%MP1)=TRAJ_ZERO(ksta:kend,jj,kblk)
     ENDDO
   ENDDO
+  IF(NGHG > 0 .AND. LCH4) THEN
+    DO jf=1,NFLEVG
+      jj=jj+1
+      PGFLT95 (ksta:kend,jf,YLRCH4%MP9_PH)=TRAJ_ZERO(ksta:kend,jj,kblk)
+    ENDDO
+  ENDIF
   DO JGFL=1,NGRG
     DO jf=1,NFLEVG
       jj=jj+1
@@ -436,18 +439,6 @@ IF ((kstep==nstart).AND.(MSTEPTRAJW(nstart+1)<0)) THEN
     DO jf=1,NFLEVG
       jj=jj+1
       PTEGFL5 (ksta:kend,jf,YAERO(JGFL)%MP1)=TRAJ_ZERO(ksta:kend,jj,kblk)
-    ENDDO
-  ENDDO
-  DO JGFL=1,NGFL_EXT
-    DO jf=1,NFLEVG
-      jj=jj+1
-      PGFLT95 (ksta:kend,jf,YEXT(JGFL)%MP9_PH)=TRAJ_ZERO(ksta:kend,jj,kblk)
-    ENDDO
-  ENDDO
-  DO JGFL=1,NGFL_EXT
-    DO jf=1,NFLEVG
-      jj=jj+1
-      PTEGFL5 (ksta:kend,jf,YEXT(JGFL)%MP1)=TRAJ_ZERO(ksta:kend,jj,kblk)
     ENDDO
   ENDDO
 
@@ -568,6 +559,12 @@ ELSE
       PTEGFL5 (ksta:kend,jf,YGHG(JGFL)%MP1)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
     ENDDO
   ENDDO
+  IF(NGHG > 0 .AND. LCH4) THEN
+    DO jf=1,NFLEVG
+      jj=jj+1
+      PGFLT95 (ksta:kend,jf,YLRCH4%MP9_PH)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
+    ENDDO
+  ENDIF
   DO JGFL=1,NGRG
     DO jf=1,NFLEVG
       jj=jj+1
@@ -590,18 +587,6 @@ ELSE
     DO jf=1,NFLEVG
       jj=jj+1
       PTEGFL5 (ksta:kend,jf,YAERO(JGFL)%MP1)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-    ENDDO
-  ENDDO
-  DO JGFL=1,NGFL_EXT
-    DO jf=1,NFLEVG
-      jj=jj+1
-      PGFLT95 (ksta:kend,jf,YEXT(JGFL)%MP9_PH)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
-    ENDDO
-  ENDDO
-  DO JGFL=1,NGFL_EXT
-    DO jf=1,NFLEVG
-      jj=jj+1
-      PTEGFL5 (ksta:kend,jf,YEXT(JGFL)%MP1)=TRAJ_PHYS(ksta:kend,jj,kblk,istep)
     ENDDO
   ENDDO
 

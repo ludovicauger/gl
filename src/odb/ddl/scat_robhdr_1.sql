@@ -5,6 +5,8 @@
 //
 
 SET $tslot = -1;
+SET $codetype = -1;
+SET $sensor = -1;
 
 CREATE VIEW scat_robhdr_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
@@ -24,6 +26,8 @@ CREATE VIEW scat_robhdr_1 AS
          statid,                       // r/o
          stalt,                        // r/o
   FROM   timeslot_index, index, hdr, sat, scatt
-  WHERE	 obstype = $scatt
+  WHERE         obstype = $scatt
+    AND  (($codetype == -1) OR (codetype == $codetype))
+    AND  (($sensor == -1) OR (sensor == $sensor))
     AND  (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

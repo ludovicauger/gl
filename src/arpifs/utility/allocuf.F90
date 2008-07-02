@@ -11,9 +11,9 @@ USE YOMMCUF  , ONLY : RMCUFGP1  ,RMCUFGP2  ,RMCUFGP3  ,RMCUFGP4  ,RMCUFGP5
 
 !Interface
 !----------
-!CALL ALLOCUF		
+!CALL ALLOCUF
 
-!Author	
+!Author
 !-------
 !Rachida El Ouaraini & Ryad El Khatib
 

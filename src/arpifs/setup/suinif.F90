@@ -71,12 +71,14 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !        J.Haseler     02-Mar-2007 Trajectory fields may not be available
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,LARPEGEF ,LSPRT    ,&
  & LFBDAP   ,LELAM    ,LNHDYN   ,NPRINTLEV, LIFSMIN
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMSP    , ONLY : SPOR     ,SPA3 ,SPA2, SPA1
 USE YOMPHY   , ONLY : LREASUR
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
@@ -108,6 +110,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "specfitg.intfb.h"
 #include "specrtdm.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
+#include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
@@ -184,8 +187,9 @@ ENDIF
 !*      2.4 COMPUTE PD VD for NH case
 IF (LNHDYN) THEN
   IF (.NOT.LFPART2) THEN
-!     Inside the post-processing the variables are not scaled
-!     in order to remain independent from the model SI scheme.
+    ! Inside the post-processing the variables are not scaled
+    ! in order to remain independent from the model SI scheme.
+    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
     CALL SPNH_CONV_NHVAR(.FALSE.)
   ENDIF
 ENDIF

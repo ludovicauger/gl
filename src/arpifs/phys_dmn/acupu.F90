@@ -38,7 +38,7 @@ SUBROUTINE ACUPU( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PFCCQN
 ! PFCSQL
 ! PFCSQN
-!
+
 ! ----------------------------------------------------------------------
 ! -   OUTPUT ARGUMENTS (I/O because initialized to zero in aplpar)
 !     ----------------
@@ -75,13 +75,13 @@ IMPLICIT NONE
 
 ! ----------------------------------------------------------------------
 ! SUBROUTINE ARGUMENTS
-INTEGER(KIND=JPIM) :: KFDIA
-INTEGER(KIND=JPIM) :: KIDIA
-INTEGER(KIND=JPIM) :: KLEV
-INTEGER(KIND=JPIM) :: KLON
-INTEGER(KIND=JPIM) :: KTDIA
+INTEGER(KIND=JPIM), INTENT(IN) :: KFDIA
+INTEGER(KIND=JPIM), INTENT(IN) :: KIDIA
+INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
+INTEGER(KIND=JPIM), INTENT(IN) :: KLON
+INTEGER(KIND=JPIM), INTENT(IN) :: KTDIA
 
-CHARACTER (LEN=5) :: CDLOCK
+CHARACTER(LEN=5), INTENT(IN)   :: CDLOCK
 
 REAL(KIND=JPRB) ,INTENT(IN) :: PUDAL(KLON,KLEV)
 REAL(KIND=JPRB) ,INTENT(IN) :: PFCCQL(KLON,0:KLEV)
@@ -121,7 +121,7 @@ ENDIF
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
-!
+
 ZEPS0=1.E-12_JPRB
 
 LLNEBINS=.TRUE.
@@ -135,22 +135,22 @@ ZCC1=0.0_JPRB
 ZCS1=0.0_JPRB
 DO JLEV=KTDIA,KLEV
  DO JLON=KIDIA,KFDIA
-!
+
 ! EVALUATION of the Mean Grid Box CONVECTIVE fraction of condensate
 !         based on the ratio of *local* CONDENSATION
 ! ZFRCO = Convective fraction of the condensate at each level
-!
+
    ZZ=MAX(0.0_JPRB, 1.0_JPRB-PUDAL(JLON,JLEV))
 ! MIN UD ENVT over vertical
    PSIGP(JLON)=MIN(PSIGP(JLON),ZZ)
 ! Micro-physical (Current time step)  ZNEBC:
-!
+
    IF (LLNEBINS) THEN
      ZNEBC=PDETFI(JLON,JLEV)+PUDAL(JLON,JLEV)
    ELSE
      ZNEBC=PUNEBH(JLON,JLEV)+PUDAL(JLON,JLEV)
    ENDIF
-!
+
    ZCC= PFCCQL(JLON,JLEV)+PFCCQN(JLON,JLEV)
    ZCS= PFCSQL(JLON,JLEV)+PFCSQN(JLON,JLEV)
    ZNC=MAX(0.0_JPRB,ZCC-ZCC1(JLON))
@@ -162,8 +162,8 @@ DO JLEV=KTDIA,KLEV
    ZZ2=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNT-ZEPS0))&
          & *MAX(0.0_JPRB,SIGN(1.0_JPRB,ZNEBC-GRRMINA))
    ZFRCO=ZZ2*ZNC/(ZNT+(1.0_JPRB-ZZ2))
-!
-!
+
+
 !    COMPUTE REDUCED CLOUD FRACTIONS 
 !    -------------------------------
 ! such that their sum is the (updated) total cloudiness
@@ -174,15 +174,15 @@ DO JLEV=KTDIA,KLEV
       ZZ2=ZZ1-ZNEBC*PNEBE(JLON,JLEV)
 ! STORE THE MAXIMUM CLOUD and MIN ud envt OVER VERTICAL
       ZPX(JLON)=MAX(ZPX(JLON),ZZ2)
-!
+
       ZZ=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZZ1-GRRMINA))
 ! nc'=nc*ntot/(nc+ns)  or zero if (nc+ns)<1E-5
       ZNEBC=ZZ*ZNEBC*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
 ! ns'=ns*ntot/(nc+ns)  or zero if (nc+ns)<1E-5
       PNEBE(JLON,JLEV)=ZZ*PNEBE(JLON,JLEV)*ZZ2/(ZZ1+(1.0_JPRB-ZZ))
-!
+
 !--------------
-!
+
 ! ne: equivalent cloud fraction for microphysics
 !                (based on nc', ns' and zfrco)
 !          1/ne= (1-ZFRCO)^2/ns' + ZFRCO^2/nc'

@@ -53,6 +53,7 @@ SUBROUTINE SUELCZ
 !             M. Leutbecher : 2003-06 LRENORMALIZE switch added
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci     08-Oct-2004 CY29 phasing
+!                    M. Jidane     03-06-2008 CY34 phasing
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -63,20 +64,21 @@ USE YOMLUN   , ONLY : NULOUT   ,NULNAM
 USE YOMCT0   , ONLY : NCONF    ,LBACKG   ,LELAM    ,NSTOP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCST   , ONLY : RPI
-USE YOMLCZ   , ONLY : RLANBUF  ,NITERL   ,NWEIGL   ,&
- & NLANCOUNT,NLANTYPE ,NLANNORM ,NEIGEVO  ,NLEVMIN  ,&
- & NLEVMAX  ,NWTRMIN0 ,NWTRMAX0 ,NWTRMIN1 ,NWTRMAX1 ,&
- & NEWNORMT0,NINNER   ,NJDSTOP  ,&
- & XKAPA    ,XMIN_RITZ,ALAT1    ,ALON1    ,ALAT3    ,ALON3    ,&
- & COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC   ,LSCALC   ,&
- & LOCNORM  ,LSPTRLC0 ,LSPTRLC1 ,LSELU    ,&
- & LSELV    ,LSELT    ,LSELQ    ,LSELSP   ,LNEWNORMT0,&
- & LJACDAV  ,MEMBFGS  ,GREDBFGS ,LCHSYMEIG,&
- & LFORCE   ,LFORCEWR ,LRAIN    ,RLRAIN   ,NRAINSTART,&
- & LSYMCHECK,L_SOS    ,L_EOFS   ,L_BALANCED_REDUCTION,&
- & L_USE_CONGRAD      ,L_UNPREDICTABLE_COMPONENTS,&
- & YSTATE_VECTOR_4D, TSTEP_STATE_4D, NSTEPS_PER_STATE,&
- & LRENORMALIZE, L_SUBSPACE_SVS, N_DIM_SUBSPACE
+USE YOMLCZ   , ONLY : RLANBUF     ,NITERL        ,NWEIGL   ,      &
+ & NLANCOUNT,NLANTYPE   ,NLANNORM ,NEIGEVO       ,NLEVMIN  ,      &
+ & NLEVMAX  ,NWTRMIN0   ,NWTRMAX0 ,NWTRMIN1      ,NWTRMAX1 ,      &
+ & NEWNORMT0,NINNER     ,NJDSTOP  ,N_DIM_SUBSPACE,                &
+ & XKAPA    ,XMIN_RITZ  ,ALAT1    ,ALON1         ,ALAT3    ,ALON3,&
+ & COEQTERM ,COENEWQTERM,LANCZOS  ,LEVOLC        ,LSCALC   ,      &
+ & LOCNORM  ,LSPTRLC0   ,LSPTRLC1 ,LSELU         ,                &
+ & LSELV    ,LSELT      ,LSELQ    ,LSELSP        ,LNEWNORMT0,     &
+ & LJACDAV  ,MEMBFGS    ,GREDBFGS ,LCHSYMEIG     ,                &
+ & LFORCE   ,LFORCEWR   ,LRAIN    ,RLRAIN        ,NRAINSTART,     &
+ & LSYMCHECK,L_SOS      ,L_EOFS   ,L_BALANCED_REDUCTION,          &
+ & L_USE_CONGRAD        ,L_UNPREDICTABLE_COMPONENTS,              &
+ & L_SUBSPACE_SVS,                                                &
+ & YSTATE_VECTOR_4D     , TSTEP_STATE_4D, NSTEPS_PER_STATE,       &
+ & LRENORMALIZE         , LSMSSIG_SVINI
 USE YOMCVA   , ONLY : YVAZX
 USE YOMGRB   , ONLY : NSEC1
 USE YOMNMIA  , ONLY : LNMIRQ
@@ -123,6 +125,7 @@ N_DIM_SUBSPACE=0
 L_SOS =.FALSE.
 L_EOFS=.FALSE.
 L_BALANCED_REDUCTION=.FALSE.
+LSMSSIG_SVINI=.FALSE.
 TSTEP_STATE_4D=3600.0_JPRB
 LRAIN=.FALSE.
 NRAINSTART=0
@@ -412,6 +415,7 @@ ENDIF
 IF (L_BALANCED_REDUCTION) WRITE (NULOUT,*) 'Calculating vectors for balanced reduction'
 IF (L_SOS) WRITE (NULOUT,*) 'Calculating (finite time) Stochastic Optimals'
 IF (L_EOFS) WRITE (NULOUT,*) 'Calculating (finite time) EOFs'
+WRITE(NULOUT, '(''LSMSSIG_SVINI='',L1)') LSMSSIG_SVINI
 
 !     -----------------------------------------------------------------
 

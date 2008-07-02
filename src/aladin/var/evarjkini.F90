@@ -5,7 +5,7 @@ SUBROUTINE EVARJKINI
 
 !     Purpose.
 !     --------
-!     variational assimilation 
+!     variational assimilation
 
 !**   Interface.
 !     ----------
@@ -31,6 +31,8 @@ SUBROUTINE EVARJKINI
 !     Modifications.
 !     --------------
 !        Original :     01-Apr-2004
+!        B. Chapnik :   15-Jun-2008 recovered from some modification of
+!                       unknown origin during cycle 30
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -38,9 +40,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NSPEC2   ,NFLSUR   , NFLEVL
-USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT     ,SPQ  ,SPSP, SPA3,SPA2,SPA1
+USE YOMSP    , ONLY : SPVOR,SPDIV,SPT,SPQ,SPSP
 USE YOMMP    , ONLY : MYSETB   ,NBSETSP  ,NPSP
-USE YEMJK    , ONLY : SPJKINSP ,SPJKINVOR,SPJKINDIV,SPJKINT,SPJKINQ 
+USE YEMJK    , ONLY : SPJKINSP ,SPJKINVOR,SPJKINDIV,SPJKINT,SPJKINQ
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 
 IMPLICIT NONE
@@ -49,17 +51,16 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZCPOR(NSPEC2)       , ZCSP (NSPEC2)
 REAL(KIND=JPRB) :: ZCVOR(NFLSUR,NSPEC2), ZCDIV(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZCT  (NFLSUR,NSPEC2)
-REAL(KIND=JPRB) :: ZCVDAUX(NFLSUR,NSPEC2)
+!!!REAL(KIND=JPRB) :: ZCVDAUX(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZCSPD(NFLSUR,NSPEC2), ZCSVD(NFLSUR,NSPEC2)
 REAL(KIND=JPRB) :: ZCUB (NFLSUR), ZCVB(NFLSUR)
 REAL(KIND=JPRB) :: ZCGFL(NFLSUR,NSPEC2,YGFL%NUMSPFLDS)
-
-LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLALLOC
+LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLALLOC, LLDATA
 
 INTEGER(KIND=JPIM) ::    J, JK, ILEN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "suspec.intfb.h"
+#include "suspeca.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -69,7 +70,6 @@ CALL FLUSH(NULOUT)
 
 !*       0.    ALLOCATE memory for the innovations
 !              -----------------------------------
-
 LLALLOC = ALLOCATED(SPJKINVOR )
 IF(.NOT.LLALLOC) THEN
   ILEN = NFLSUR*NSPEC2
@@ -112,6 +112,8 @@ SPJKINSP = 0.0_JPRB
 
 CALL FLUSH(NULOUT)
 
+
+
 !     ------------------------------------------------------------------
 
 !*       1.    READ the correction file
@@ -120,8 +122,23 @@ CALL FLUSH(NULOUT)
 LLFIRST=.TRUE.
 LLSPOR=.FALSE.
 LLINOR=.FALSE.
-CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=-11,LDINOR=LLINOR,LDSPOR=LLSPOR)
 
+CALL SUSPECA(&
+& -11,&
+& LLDATA,&
+& ZCVOR,&
+& ZCDIV,&
+& ZCT,&
+& ZCGFL,&
+& ZCSP,&
+& ZCPOR,&
+& ZCSPD,&
+& ZCSVD,&
+& ZCUB,&
+& ZCVB,&
+& LDINOR=LLINOR)
+
+IF (LLDATA) write(nulout,*) 'SUSPECA  LLDATA VRAI'
 !     ------------------------------------------------------------------
 
 !*       2.    EVALUATE  difference lam background - global analysis
@@ -142,11 +159,10 @@ DO J=1,NSPEC2
     SPJKINDIV(JK,J) = SPDIV(JK,J) - ZCDIV(JK,J)
     SPJKINT  (JK,J) = SPT(JK,J) - ZCT  (JK,J)
     IF (YQ%LSP) THEN
-      SPJKINQ  (JK,J) = SPQ(JK,J) - ZCGFL(JK,J,YQ%MPSP)
+      SPJKINQ(JK,J) = SPQ(JK,J) - ZCGFL(JK,J,YQ%MPSP)
     ENDIF
   ENDDO
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('EVARJKINI',1,ZHOOK_HANDLE)
 END SUBROUTINE EVARJKINI
-

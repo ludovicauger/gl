@@ -1422,7 +1422,7 @@ main(int cmdline_argc, char *cmdline_argv[])
 
   if (print_version) {
     fprintf(stderr,"ECMWF ODB/SQL Compiler, Revision %s [%s], %s, %s   %s\n",
-	    vers, codb_versions_(NULL, NULL, NULL),
+	    vers, codb_versions_(NULL, NULL, NULL, NULL),
 	    date_str, time_str,
 	    system_name);
 #ifdef SERIOUS

@@ -11,7 +11,6 @@ SUBROUTINE LATTE_BBC( &
  ! --- INPUT-TEST ---------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !------------------------------------------------------------------------------
 !**** *LATTE_BBC*   Semi-Lagrangian scheme for NH model.
 !                   Computation of the t and t-dt useful quantities
@@ -93,12 +92,12 @@ SUBROUTINE LATTE_BBC( &
 !    - memory transfer PGWS <-> PGWST9 moved from LACDYN to LATTE_BBC.
 !    - test (.NOT.LGWADV) moved in LACDYN.
 !    - some other cleanings.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL ,LPC_NESC
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL ,LPC_NESC ,LPC_CHEAP
 USE YOMDYN   , ONLY : LSETTLS  ,NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
@@ -138,7 +137,7 @@ REAL(KIND=JPRB) , ALLOCATABLE ::  ZDBBCT9(:,:)
 
 INTEGER(KIND=JPIM) :: JLEV,JROF
 
-LOGICAL :: LLCT,LLPR
+LOGICAL :: LLCT,LLCTC,LLPR
 
 !     -------------------------------------------------------
 !     Variables depending on second-order uncentering "xidt":
@@ -167,6 +166,7 @@ IF(CDLOCK /= 'LATTE_BBC') CALL ABOR1('LATTE_BBC: BAD NUMBER OF ARGUMENTS!')
 !*       1.   Preliminary initializations.
 
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0  ! corrector step
+LLCTC= LPC_CHEAP .AND. NCURRENT_ITER > 0
 LLPR = LPC_FULL .AND. NCURRENT_ITER == 0 ! predictor step
 
 !     ------------------------------------------------------------------
@@ -292,7 +292,7 @@ IF (LTWOTL) THEN
         ENDDO
       ENDDO
     ENDIF
-  ELSE
+  ELSEIF (LLCT.AND.(.NOT.LLCTC)) THEN
     IF (PXI > 0) THEN
       DO JLEV=1,KFLEV
         DO JROF=KSTART,KPROF
@@ -311,14 +311,10 @@ IF (LTWOTL) THEN
   ENDIF
 
   ! * Calculation of PGWSL9:
-  IF (LLCT) THEN
-    DO JROF=KSTART,KPROF
-      PGWSL9(JROF)=PGWST9(JROF)
-    ENDDO
-  ELSE
-    DO JROF=KSTART,KPROF
-      PGWSL9(JROF)=PGWS(JROF)
-    ENDDO
+  IF (.NOT.LLCT) THEN
+    PGWSL9(KSTART:KPROF)=PGWS(KSTART:KPROF)
+  ELSEIF (LLCT.AND.(.NOT.LLCTC)) THEN
+    PGWSL9(KSTART:KPROF)=PGWST9(KSTART:KPROF)
   ENDIF
 
   ! * Update t-dt arrays for next time step and corrector
@@ -378,12 +374,14 @@ ENDIF
 
 ! * Fill the jlev=kflev+1 and jlev=0 parts of PRDPHIL9 and PDBBCL9 with zeros
 !   (as it is done for the other variables of "SLBUF1" in routine LAVABO).
-DO JROF=KSTART,KPROF
-  PRDPHIL9(JROF,0)=0.0_JPRB
-  PRDPHIL9(JROF,KFLEV+1)=0.0_JPRB
-  PDBBCL9(JROF,0)=0.0_JPRB
-  PDBBCL9(JROF,KFLEV+1)=0.0_JPRB
-ENDDO
+IF (.NOT.LLCTC) THEN
+  DO JROF=KSTART,KPROF
+    PRDPHIL9(JROF,0)=0.0_JPRB
+    PRDPHIL9(JROF,KFLEV+1)=0.0_JPRB
+    PDBBCL9(JROF,0)=0.0_JPRB
+    PDBBCL9(JROF,KFLEV+1)=0.0_JPRB
+  ENDDO
+ENDIF
 
 !     ------------------------------------------------------------------
 

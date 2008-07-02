@@ -3,7 +3,7 @@ subroutine onedvar_read_sat_bias( ydone_id, &  ! inout
 
 
 ! This IFS subroutine will read in the biases for the 1dvar for a specific sensor.
-!
+
 ! ONEDVAR_READ_SAT_BIAS is called by ONEDVAR_SETUP
 ! 
 ! Original Code: 13/10/2006  Chris O'Dell
@@ -27,7 +27,7 @@ Integer(Kind=jpim), Optional, Intent(in) :: kfile_id  ! file logical unit number
 ! local variables
 Character (len=256):: clbiasname  ! file name for the bias file
 integer(kind=jpim) :: ioerr, ifileid, instrument(3), ichan
-real(kind=jprb)    :: zhook_handle, zthisbias(0:npred_bias)
+real(kind=jprb)    :: zhook_handle
 
 !#include "onedvar_get_file_name.intfb.h"
 
@@ -65,7 +65,6 @@ endif
 read (ifileid,*) ! read header line
 do ichan = 1, ydone_id % nchannels
   read (ifileid,*) ydone_id % robs_bias(ichan, 0:npred_bias)
-  zthisbias(0:) = ydone_id % robs_bias(ichan, 0:npred_bias)
 enddo
 close (ifileid)
 

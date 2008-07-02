@@ -15,7 +15,7 @@ int main(int argc, char *argv[])
   char *a_out = argv[0];
   double major, minor;
   int numeric;
-  const char *str = codb_versions_(&major, &minor, &numeric);
+  const char *str = codb_versions_(&major, &minor, &numeric, NULL);
   --argc;
   if (argc == 0) printf("%s\n",str);
   else if (argc == 1 && strequ(argv[1],"-major")) {

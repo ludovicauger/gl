@@ -3,7 +3,7 @@
       implicit none
     
       integer n
-      real    x(1),y(1)
+      real    x(n),y(n)
       double precision ps
 c
       integer i

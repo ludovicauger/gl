@@ -1,8 +1,8 @@
 ! Library:phys $Id: hlcondst.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
  subroutine hlcondst(                              & 
-!
+
 ! scalars and logicals 
  &                  kscall,    knhor,    knlev,    &
  &                  kstep,     kstart,   kstop,    &
@@ -20,12 +20,12 @@
 ! fluxes/tendencies  
  &                  pfcsql,    pfcsqn              )
 !     ---------------------------------------------------------------
-!
-!
+
+
 !     PURPOSE: (*)  Compute changes of temperature, specific humidity
 !     --------      and specific cloud water due to stratiform 
 !                   condensation processes.
-!
+
 !              (*)  A necessary condition for condensation
 !                   is that the relative humidity exceeds a threshold 
 !                   value that is defined by the variable dimension-
@@ -36,17 +36,17 @@
 !                   cloud water decays exponentially towards zero
 !                   within a suitable time scale if no active 
 !                   convection occurs.
-!
+
 !              (*)  Stratiform condensation is always computed 
 !                   if a given layer has become supersaturated. 
-!
+
 !     ----------------------------------------------------------------
 !     INTERFACE  :  subroutine 'hlcondst' is called 
 !     ------------  from subroutine 'hlconds'        
-!
+
 !         Nomenclature:
 !         -------------
-!
+
 !         'pzqsat'  saturation specific humidity at preliminary 
 !                   input temperature.
 !         'pzdqsdt' partial derivative of saturation vapour pressure with
@@ -80,7 +80,7 @@
 !                   due to evaporation of cloud water.
 !         'zss7'    coefficient in final update of cloud water
 !                   due to evaporation of cloud water.
-!
+
 !     INPUT:      :  ( from argument list )
 !     ------------
 !       pt            temperature at old time step 
@@ -110,12 +110,12 @@
 !                   condensation of cloud water 
 !                   involving latent heat release but not
 !                   precipitation.
-!
+
 !       pfcsqn      tendency of specific humidity associated with 
 !                   condensation of cloud ice 
 !                   involving latent heat release but not
 !                   precipitation.
-!
+
 !     OUTPUT:        (new output or modified input) 
 !     ------------
 !       pzldcp(jl,jk)  (1/cp)* "latent heat" as a function of
@@ -129,13 +129,13 @@
 !       pztp           provisional value of temperature
 !       pzcwp          provisional value of specific cloud water
 !       pzcicep        provisional value of specific cloud ice  
-!
+
 !     EXTERNAL SUBROUTINES:  none
 !     ----------------------     
-!
+
 !     AUTHOR:         Bent H. Sass, (DMI), based on the research 
 !     -------         during the HIRLAM I-IV projects.
-!
+
 !     MODIFICATIONS:
 !     ---------------
 !                     Original version for ALADIN/ARPEGE from 2005-12-27
@@ -212,7 +212,7 @@ real(kind=jprb)      ::   zhook_handle
 !     ===========================================================
 !     2. Initialize various constants and arrays including labels
 !     ===========================================================
-!
+
 !     2.1 local constants   
 !     -------------------
 !     'zseva'   is a coefficient for cloud water evaporation
@@ -265,7 +265,7 @@ real(kind=jprb)      ::   zhook_handle
 !     stratiform clouds.
 
 !     Jump over computation computations if 'kscall.ne.1'
-!
+
       if( kscall == 1 ) then  
 !     ===========================
 
@@ -275,12 +275,12 @@ real(kind=jprb)      ::   zhook_handle
 !         3.1  
 !         ----
 !         First case: Cloud water evaporates provided that
-!
+
 !                     i) convection including evaporation 
 !                        was not already active (klavcv=3) 
 !                        while the air is so dry that stratiform 
 !                        condensation cannot occur. 
-!
+
 !                     ii) the air is absolutly unstable with 
 !                         no convective clouds diagnosed 
 !                         ( klabcv(jl,jk) = 1 )  
@@ -337,7 +337,7 @@ real(kind=jprb)      ::   zhook_handle
               pztp(jl,jk)=zss1 + zss2*(zss3 +zss1*zss4)/   &
      &                   (1._jprb -zss2*zss4)
               zupd=(pztp(jl,jk) -zupdt)/(pdtime*pzldcp(jl,jk))
-!
+
               pfcsql(jl,jk)=pfcsql(jl,jk) -zupd*(1. -prbice(jintt))
               pfcsqn(jl,jk)=pfcsqn(jl,jk) -zupd*prbice(jintt)
 

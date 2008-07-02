@@ -1,11 +1,11 @@
 ! Library:phys $Id: hlradia.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 #ifdef CRAY
 !FPP$ NOCONCUR R
 !FPP$ NOVECTOR R
 #endif
 !options xopt(noeval)
-!
+
 SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
      &               hybh   , sa     , scos   , albedo , emsurf , &
      &               frland , tsk    , t      , q      , clq    , &
@@ -31,7 +31,7 @@ SUBROUTINE HLRADIA ( nhor   , nlev   , kstart , kstop  , hybf   , &
 !     ----------
 !     variable        type         content
 !     ========        ====         =======
-!
+
 !     nhor            input        Number of horizontal grid points pro-
 !                                  cessed at a time.
 !     nlev            input        Number of vertical levels
@@ -418,9 +418,9 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     radiative flux from surface. Blackbody radiation at model
 !     half levels is "bb(jl,jk)". At top jk=1, at bottom jk=nlevp1.
 !     -----------------------------------------------------------------
-!
+
       DO jl=kstart,kstop
-!
+
 !lrtest This is to test consistent formulation of surface emissivity
 !lrtest in RADIA and surface scheme. slwup now contains upward
 !lrtest LW flux emitted by the surface plus reflected downwelling LW
@@ -771,7 +771,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !gj040203 and to account for know deficiencies in the water vapour
 !gj040203 emission at low WV concentrations...we make csur1 afunction
 !gj040203 of the water vapour emission radf.
-!
+
 !     ---------------------------------------------------------------
 !     Determination of sfc downwelling longwave radiation "slwdn(jl)"
 !     At first a cloud free contribution is calculated
@@ -779,7 +779,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     determined by adding a cloudy contribution  with weight
 !     "efcovu(jl,nlevp1)".
 !     ---------------------------------------------------------------
-!
+
       DO jl=kstart,kstop
         lwdncl(jl)=0._JPRB
       ENDDO
@@ -967,7 +967,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &       *emiqu(jl,nlev) + csur1_wv(jl)*hybh(nlev) - bb(jl,nlevp1) &
      &       +slwup(jl))
 !lrcj+emiqu(jl,nlev) +csur1*hybh(nlev) -bb(jl,nlevp1) +slwup(jl))
-!
+
 !       -------------------------------------------------------------
         zw6=MIN( efcovu(jl,nlev), efcov(jl,nlev) )
         zw9=MAX( zw6 -efcov(jl,nlevm1), 0._JPRB )
@@ -1153,7 +1153,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
      &             )                                            &
      &             +1.7E-06_JPRB*scos03(jl)
             ENDIF
-!
+
 ! Add stratospheric ozone absorption to clear-sky SW heating
             dtcle = dtcle+0.024_JPRB*sa*SQRT(zscos(jl))*zgrrcp  &
      &           *fabso3(jk)/(dpf(jl,jk)+zeps)
@@ -1164,7 +1164,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !           ----------------------------------------------------------
             zabc=zabf*(1.4_JPRB +zscos(jl))
             ztrc=ztrf*(0.5_JPRB +zscos(jl))
-!
+
 !     Make transmission depend on re
 !     ------------------------------
             ztrc=(b13a*resw(jl,jk)+b13b)*(zscos(jl)+b14)

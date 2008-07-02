@@ -83,7 +83,7 @@ SUBROUTINE CUDUDVAD &
 !          -------
 !     EXPLICIT UPSTREAM AND IMPLICIT SOLUTION OF VERTICAL ADVECTION
 !     DEPENDING ON VALUE OF RMFSOLUV: 0=EXPLICIT >=1 IMPLICIT 0-1 SEMI-IMPLICIT
-!
+
 !     FOR EXPLICIT SOLUTION: ONLY ONE SINGLE ITERATION
 !     FOR IMPLICIT SOLUTION: FIRST IMPLICIT SOLVER, THEN EXPLICIT SOLVER
 !                            TO CORRECT TENDENCIES BELOW CLOUD BASE
@@ -195,7 +195,7 @@ ENDDO
 !----------------------------------------------------------------------
 
 
-!
+
 !*    1.0          CALCULATE FLUXES AND U AND V TENDENCIES
 !                  ---------------------------------------
 

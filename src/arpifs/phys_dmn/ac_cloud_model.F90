@@ -30,14 +30,14 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 !   PAPRSF  - full level pressure
 !   PT      - temperature
 !   CDLOCK  - lock argument
-!
+
 ! OUTPUT:
 !   PBSF[X][Y] - back scatter fraction beta
 !   PEOA[X][Y] - absorption coefficient k_abs
 !   PEOD[X][Y] - scattering coefficient k_scat (D = diffuse)
 !   PUSA[Y]    - coefficient in numerator of upscatter fraction   (solar band)
 !   PUSB[Y]    - coefficient in denominator of upscatter fraction (solar band)
-!
+
 !     [X] - spectral band: S - solar
 !                          T - thermal
 !     [Y] - water phase:   I - ice
@@ -49,11 +49,11 @@ SUBROUTINE AC_CLOUD_MODEL(                            &
 
 ! Method:
 ! -------
-!
+
 
 ! Reference:
 ! ----------
-!
+
 
 ! Author:
 ! -------
@@ -490,7 +490,7 @@ SUBROUTINE FIT1(PCWC1, PP, PQ, POUT)
 !   PCWC1 - scaled liquid or ice water content
 !   PP    - Pade coefficients in numerator
 !   PQ    - Pade coefficients in denominator
-!
+
 ! OUTPUT:
 !   POUT - scaled fitted quantity
 

@@ -21,8 +21,14 @@ SAVE
 ! LVFE_Z_TERM   : VFE Z-term (w on full levels in NH model)
 ! LVFE_GW       : VFE for vertical velocity (NH model); in this case
 !                 vertical velocity is at full levels.
+! LVFE_DELNHPRE : VFE to compute [Delta pre] at full levels.
 ! LVFE_GWMPA    : VFE for AROME physics vertical velocity
 !                 (NH model with AROME physics)
+! LVFE_DERIB    : If VFE for derivatives in non-advective terms, use RDERB.
+! LVFE_DBCS     : If VFE for derivatives in non-advective terms, use RDERI
+!                 and correct surface boundary condition.
+! LVFE_DBCT     : If VFE for derivatives in non-advective terms, use RDERI
+!                 and correct top boundary condition.
 
 ! NVSCH   : type of basis if the finite element vertical discretisation is used.
 !           1: linear functions.
@@ -31,6 +37,8 @@ SAVE
 !           finite element vertical discretisation.
 ! RDERI   : matricial operator for vertical first-order derivatives in the
 !           finite element vertical discretisation.
+!           Does not take account of top and bottom boundary conditions.
+! RDERB   : version of RDERI taking account of top and bottom boundary conds.
 ! RDDERI  : matricial operator for vertical second-order derivatives in the
 !           finite element vertical discretisation (NH model only).
 
@@ -39,13 +47,18 @@ LOGICAL :: LRNHC1
 LOGICAL :: LVFE_LAPL
 LOGICAL :: LVFE_LAPL_BC
 LOGICAL :: LVFE_X_TERM
-LOGICAL :: LVFE_GW
 LOGICAL :: LVFE_Z_TERM
+LOGICAL :: LVFE_GW
+LOGICAL :: LVFE_DELNHPRE
 LOGICAL :: LVFE_GWMPA
+LOGICAL :: LVFE_DERIB
+LOGICAL :: LVFE_DBCS
+LOGICAL :: LVFE_DBCT
 
 INTEGER(KIND=JPIM) :: NVSCH
 REAL(KIND=JPRB),ALLOCATABLE :: RINTE(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RDERI(:,:)
+REAL(KIND=JPRB),ALLOCATABLE :: RDERB(:,:)
 REAL(KIND=JPRB),ALLOCATABLE :: RDDERI(:,:)
 
 ! -----------------------------------------------------------------------------

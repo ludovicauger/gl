@@ -105,7 +105,7 @@ DO JK=1,KLEV
     ZCVLO(JL,JK)=ZETAH(JL,JK)**ZHLO
     ZCVHI(JL,JK)=ZETAH(JL,JK)**ZHHI
     ZGRTH(JL)= PTH(JL,JK-1)/PTH(JL,JK)
-!
+
     IF (0.5_JPRB*(PAPH(JL,JK)+PAPH(JL,JK+1)) < 999._JPRB) THEN
 ! for models with top above 10hPa
       ZAETRN(JL)=1.0_JPRB

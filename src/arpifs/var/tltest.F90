@@ -285,7 +285,7 @@ LETRAJP=lltrap
 !rg uncomment following lines
 WRITE(NULOUT,*)'TLTEST ----------------------------------'
 WRITE(NULOUT,*)'TLTEST Restoring trajectory'
-!
+
 N1SDI=1
 NITER4D=0
 NSIM4D =0
@@ -293,7 +293,7 @@ LPRTTRAJ  =.true.
 LTRAJSAVE =.true.
 LTRAJRESET=.true.
 CALL RESTART_CNT3
-!
+
 CALL CNT3
 !rg uncomment finished
 LPRTTRAJ  =.false.

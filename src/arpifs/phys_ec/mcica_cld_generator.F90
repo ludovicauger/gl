@@ -163,12 +163,6 @@ DO IL = KIDIA, KFDIA
   ENDDO ! JK
 ENDDO ! IL
 
-! If no cloudy layers in any GCM column, exit
-
-IF (MAXVAL(I_TOP) == 0) THEN
-  IF (LHOOK) CALL DR_HOOK('MCICA_CLD_GENERATOR',1,ZHOOK_HANDLE)
-  RETURN
-ENDIF
 
 ! Find lowermost cloudy layer
 

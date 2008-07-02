@@ -4,11 +4,11 @@ SUBROUTINE TRMTOS_SPEC(YDSPEC,YDCOLS)
 !     -------
 !       Transpose SPECTRAL_FIELD type data into distribution by
 !       columns (SPECTRAL_COLS type).
-!
+
 !     Author
 !     ------
 !       Y. Tremolet
-!
+
 !     Modifications
 !     -------------
 !        Original   : 04-Feb-04

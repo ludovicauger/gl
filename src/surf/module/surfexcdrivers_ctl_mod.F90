@@ -19,7 +19,7 @@ SUBROUTINE SURFEXCDRIVERS_CTL( &
 ! output data, tiled
  & , PSSRFLTI, PQSTI, PDQSTI, PCPTSTI, PCFHTI, PCFQTI, PCSATTI, PCAIRTI &
 ! output data, non-tiled
- & , PCFMLEV, PEVAPSNW &
+ & , PCFMLEV, PKMFL, PKHFL, PKQFL, PEVAPSNW &
  & , PZ0MW, PZ0HW, PZ0QW, PCPTSPP, PQSAPP, PBUOMPP &
  & )
 
@@ -27,7 +27,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOS_EXC   ,ONLY : RKAP, REPDU2, RZ0ICE
-USE YOS_CST   ,ONLY : RG, RD, RSIGMA, RTT, RETV
+USE YOS_CST   ,ONLY : RG, RD, RCPD, RSIGMA, RTT, RETV
 USE YOS_VEG   ,ONLY : RVTRSR, RVZ0M
 USE YOS_SOIL  ,ONLY : RALFMAXSN
 USE YOS_THF   ,ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES
@@ -74,7 +74,7 @@ USE VEVAPS_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
@@ -134,6 +134,9 @@ USE VEVAPS_MOD
 !    Reals independent of tiles (Out):
 !      PCFMLEV  :    PROP. TO EXCH. COEFF. FOR MOMENTUM               ????
 !                     (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!      PKMFL    :    Kinematic momentum flux                          ????
+!      PKHFL    :    Kinematic heat flux                              ????
+!      PKQFL    :    Kinematic moisture flux                          ????
 !      PEVAPSNW :    Evaporation from snow under forest               kgm-2s-1
 !      PZ0MW    :    Roughness length for momentum, WMO station       m
 !      PZ0HW    :    Roughness length for heat, WMO station           m
@@ -211,6 +214,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW(:)
@@ -227,7 +233,8 @@ REAL(KIND=JPRB) :: ZZ0MTI(KLON,KTILES) , ZZ0HTI(KLON,KTILES) ,&
                  & ZZ0QTI(KLON,KTILES) , ZBUOMTI(KLON,KTILES),&
                  & ZZDLTI(KLON,KTILES) , ZRAQTI(KLON,KTILES) ,&
                  & ZQSATI(KLON,KTILES) , ZCFMTI(KLON,KTILES) ,&
-                 & ZZQSATI(KLON,KTILES)
+                 & ZKMFLTI(KLON,KTILES), ZKHFLTI(KLON,KTILES),&
+                 & ZKQFLTI(KLON,KTILES), ZZQSATI(KLON,KTILES)
 
 REAL(KIND=JPRB) :: ZFRMAX(KLON)   , ZALB(KLON)     , ZSSRFL1(KLON)  , &
                  & ZSRFD(KLON)    , ZWETL(KLON)    , ZWETH(KLON)    , &
@@ -236,7 +243,7 @@ REAL(KIND=JPRB) :: ZFRMAX(KLON)   , ZALB(KLON)     , ZSSRFL1(KLON)  , &
 
 INTEGER(KIND=JPIM) :: JL, JTILE, KTILE
 
-REAL(KIND=JPRB) :: ZQSSN, ZCOR, ZCONS1, ZZ0MWMO, ZZ0HWMO
+REAL(KIND=JPRB) :: ZQSSN, ZCOR, ZCONS1, ZZ0MWMO, ZZ0HWMO, ZCDRO 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 LOGICAL         :: LLAND, LLSICE, LLHISSR(KLON)
@@ -400,12 +407,33 @@ DO JL=KIDIA,KFDIA
    & (PQMLEV(JL)-ZQSSN)
 ENDDO
 
-!          3.2A    COMPUTE SURFACE FLUXES, WEIGHTED AVERAGE OVER TILES
-!                  ------- ------- ------- -------- ------- ---- -----
+!*         3.3  COMPUTE SURFACE FLUXES FOR TILES
+!               (replaces vsflx routine without currents)
 
+DO JL=KIDIA,KFDIA
+  DO JTILE=1,KTILES
+    ZCDRO = RD/(RG*PTSTEP*PRVDIFTS) * PTMLEV(JL) &
+        & * (1.0_JPRB+RETV*PQMLEV(JL)) / PAPHMS(JL)
+    ZKMFLTI(JL,JTILE) = ZCDRO * ZCFMTI(JL,JTILE) &
+        & * SQRT(PUMLEV(JL)**2+PVMLEV(JL)**2)
+    ZKHFLTI(JL,JTILE) = ZCDRO * PCFHTI(JL,JTILE) &
+        & * (PCPTGZLEV(JL)-PCPTSTI(JL,JTILE)) / RCPD 
+    ZKQFLTI(JL,JTILE) = ZCDRO * PCFQTI(JL,JTILE) &
+        & * (PCAIRTI(JL,JTILE)*PQMLEV(JL) - PCSATTI(JL,JTILE)*PQSTI(JL,JTILE))
+  ENDDO
+ENDDO
+
+!*         3.4  COMPUTE SURFACE FLUXES, WEIGHTED AVERAGE OVER TILES
+
+PKMFL(KIDIA:KFDIA)=0.0_JPRB
+PKHFL(KIDIA:KFDIA)=0.0_JPRB
+PKQFL(KIDIA:KFDIA)=0.0_JPRB
 PCFMLEV(KIDIA:KFDIA)=0.0_JPRB
 DO JTILE=1,KTILES
   DO JL=KIDIA,KFDIA
+    PKMFL(JL)=PKMFL(JL)+PFRTI(JL,JTILE)*ZKMFLTI(JL,JTILE)
+    PKHFL(JL)=PKHFL(JL)+PFRTI(JL,JTILE)*ZKHFLTI(JL,JTILE)
+    PKQFL(JL)=PKQFL(JL)+PFRTI(JL,JTILE)*ZKQFLTI(JL,JTILE)
     PCFMLEV(JL)=PCFMLEV(JL)+PFRTI(JL,JTILE)*ZCFMTI(JL,JTILE)
   ENDDO
 ENDDO

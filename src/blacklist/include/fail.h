@@ -18,6 +18,7 @@ void BL_reset_fail()
 #define CONSTANT     2
 #define EXPERIMENTAL 3
 #define WHITELIST    4
+#define ABORT_func   8
 #define MDI_failure  9
 
 #define PRIVATE static
@@ -35,7 +36,7 @@ void BL_reset_fail()
 { \
   int j; \
   for (j=0; j<VARIDX_LEN; j++) { /* Vectorizable */ \
-    int i = VARIDX[j]; /* "i" guaranteed to be in a valid range by the bl95.x-compiler */ \
+    int i = VARIDX[j]; /* "i" is guaranteed to be in a valid range by the bl95.x-compiler */ \
     if (NAME_INDEX[i] >= 0 && \
 	NAME_INDEX[i] < KFEEDBACK_SIZE) { /* Avoid the array bound overflow */ \
       KFEEDBACK[NAME_INDEX[i]] = 1; \
@@ -62,6 +63,7 @@ PRIVATE int fail(int reason, double seriousness
   case 0:
     irc = 0;
     break;
+  case ABORT_func:
   case WHITELIST:
     seriousness = 1;
     /* no break here */
@@ -121,6 +123,16 @@ PRIVATE int fail(int reason, double seriousness
 }
 
 #ifndef DONT_NEED_DEFS_H
+double BL_abort(int numargs, const double *arg BL_VAR_ARGS)
+{
+  double retval = 0;
+  if (numargs == 0) 
+    retval = fail(ABORT_func,1);
+  else 
+    numarg_error(numargs,0,0,"abort");
+  return retval;
+}
+
 double BL_fail(int numargs, const double *arg BL_VAR_ARGS)
 {
   double retval = 0;

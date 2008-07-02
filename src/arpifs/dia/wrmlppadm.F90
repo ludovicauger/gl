@@ -7,6 +7,7 @@ USE YOMCFU   , ONLY : LCUMFU
 USE YOMCT0   , ONLY : LCANARI  ,LELAM    ,LFBDAP   ,&
  & LOBSC1   ,LOUTPUT ,LRPLANE  ,LSPRT    ,LNHDYN   ,&
  & NCONF
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMCT1   , ONLY : LRFILAF
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLSUR   ,NPROMA   ,NSPEC2
@@ -15,6 +16,7 @@ USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG
 USE SURFACE_FIELDS, ONLY : NSURFL,&
  & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SGD, YSP_SG, &
  & SP_RR, YSP_RRD, YSP_RR, SD_WS, YSD_WSD, YSD_WS, &
+ & SD_WW, YSD_WWD, YSD_WW, &
  & SP_EP, YSP_EPD, YSP_EP, SP_X2, YSP_X2D, YSP_X2, &
  & SP_CI, YSP_CID, YSP_CI, &
  & SD_VF, YSD_VFD, YSD_VF, SD_VP, YSD_VPD, YSD_VP, &
@@ -26,13 +28,10 @@ USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMOP    , ONLY : CFNHWF   ,MAXFIELD ,NAGDIO   ,NBGOUT
 USE YOMPHY   , ONLY : LMPHYS   ,LSOLV
 USE YOMPPC   , ONLY : LRSUP
-USE YOMSP    , ONLY :     &
- & SPSPD    ,SPSVD    ,SPNHX    ,SPT        
+USE YOMSP    , ONLY : SPSPD    ,SPSVD    ,SPNHX    ,SPT      ,SPSP 
 USE YOMXFU   , ONLY : LXFU
 USE YOM_YGFL , ONLY : YGFL
 
-
-!**** *WRMLPP*  - writes out the model level fields to ARPEGE file(s)
 
 !     Purpose.
 !     --------
@@ -65,39 +64,41 @@ USE YOM_YGFL , ONLY : YGFL
 
 !     Modifications.
 !     --------------
-!        Original 96-02-05 (From WRMLPP)
-!        Modified 98-04-06  R. El Khatib No packing for surface geopotential
-!        Modified 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
-!        Modified 98-08-10 by K. YESSAD Removal of LRPOLE option.
-!         - removal of argument .FALSE. in 'CALL SPEREE'.
-!         - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
-!        Modified 98-09-07 D. Giard Save grid-point fields - finalisation
-!        Modified 98-09-10 C. Fischer Change name of passive tracers
-!        Modified 99-07-20 M. Hamrud  Remove options
-!        Modified 99-07-06 A. Peuch Add ozone
-!        Modified 99-07-19 D. Giard LINITER moved from YOMNMIA to YOMINI
-!        Modified 99-07-29 R. El Khatib Fix CFNHWF vs NSTROUT
-!        Modified 99-12-28 R. El Khatib Remove poles rows
-!        Modified 00-07-11 D. Giard Spectral fields written during finalisation
-!        Modified 00-08-01 A. Peuch Name of scalar variables
-!        Modified 00-11-04 S. Ivatek-Sahdan Merge with EWRMLPPDM + cleaning
-!        Modified 01-03-19 S. Ivatek-Sahdan call DIWRSPE -> call DIWRSPE0 
-!        Modified 01-03-21 S. Ivatek-Sahdan Add call WRGRIDUA
-!        Modified 01-03-22 S. Ivatek-Sahdan bf of mergeing
-!        Modified 01-06-25 J. Masek - rescaling of new NH variables
-!        R. El Khatib : 01-08-07 Pruning options + wrspeca
-!        Modified 01-10-17 P. Marquet: INUMG instead of IFIELD in ZREALG
-!        Modified 02-03-08 C. Fischer: rescaling of NH var. moved to wrspeca
-!        Modified 02-09-30 P. Smolikova : interface to WRSPECA for d4 in NH
-!        O.Spaniel    : 03-04-15 cleaning-added interface wrspeca.h
-!        R. El Khatib : 03-04-17 Cleanups
-!        K. YESSAD    : 03-07-04 Bugfix for lsprt=true.
-!        R. El Khatib : 03-08-08 gfl+get rid of wrspeca dummies since it is called one here
-!        R. El Khatib : 03-08-18 Roughness lengths not packed
-!        G. Hello : 03-09-19 rescaling of NH var
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 02-07-17 P. Marquet add VCLIA for aerosol files
-!        M.Hamrud      01-Jul-2006 Revised surface fields
+!   Original 96-02-05 (From WRMLPP)
+!   Modified 98-04-06  R. El Khatib No packing for surface geopotential
+!   Modified 98-02-13 R. El Khatib DIWRSPE -> DIWRSPE+SPREORD
+!   Modified 98-08-10 by K. YESSAD Removal of LRPOLE option.
+!    - removal of argument .FALSE. in 'CALL SPEREE'.
+!    - removal of the last argument (.FALSE.) in 'CALL DIWRGRID'.
+!   Modified 98-09-07 D. Giard Save grid-point fields - finalisation
+!   Modified 98-09-10 C. Fischer Change name of passive tracers
+!   Modified 99-07-20 M. Hamrud  Remove options
+!   Modified 99-07-06 A. Peuch Add ozone
+!   Modified 99-07-19 D. Giard LINITER moved from YOMNMIA to YOMINI
+!   Modified 99-07-29 R. El Khatib Fix CFNHWF vs NSTROUT
+!   Modified 99-12-28 R. El Khatib Remove poles rows
+!   Modified 00-07-11 D. Giard Spectral fields written during finalisation
+!   Modified 00-08-01 A. Peuch Name of scalar variables
+!   Modified 00-11-04 S. Ivatek-Sahdan Merge with EWRMLPPDM + cleaning
+!   Modified 01-03-19 S. Ivatek-Sahdan call DIWRSPE -> call DIWRSPE0 
+!   Modified 01-03-21 S. Ivatek-Sahdan Add call WRGRIDUA
+!   Modified 01-03-22 S. Ivatek-Sahdan bf of mergeing
+!   Modified 01-06-25 J. Masek - rescaling of new NH variables
+!   R. El Khatib : 01-08-07 Pruning options + wrspeca
+!   Modified 01-10-17 P. Marquet: INUMG instead of IFIELD in ZREALG
+!   Modified 02-03-08 C. Fischer: rescaling of NH var. moved to wrspeca
+!   Modified 02-09-30 P. Smolikova : interface to WRSPECA for d4 in NH
+!   O.Spaniel    : 03-04-15 cleaning-added interface wrspeca.h
+!   R. El Khatib : 03-04-17 Cleanups
+!   K. YESSAD    : 03-07-04 Bugfix for lsprt=true.
+!   R. El Khatib : 03-08-08 gfl+get rid of wrspeca dummies since it is called
+!                  one here
+!   R. El Khatib : 03-08-18 Roughness lengths not packed
+!   G. Hello : 03-09-19 rescaling of NH var
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Modified 02-07-17 P. Marquet add VCLIA for aerosol files
+!   M.Hamrud      01-Jul-2006 Revised surface fields
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        Y.Seity       11-Jan-2008 Add CDCONF(1:1)='S' for surfex ouput files
 !     -------------------------------------------------------------------------
 
@@ -124,7 +125,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZREALBUF(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZREALG(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZVALCO(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZZVALCO(:)
-REAL(KIND=JPRB), ALLOCATABLE :: ZSPSPD(:,:),ZSPSVD(:,:)
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPSPD(:,:),ZSPSVD(:,:),ZSPSP(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPNHX(:,:)
 
 INTEGER(KIND=JPIM):: IDIMG, IEND, IFCAN,&
@@ -148,6 +149,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "inifaout.intfb.h"
 #include "specrtdm.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
+#include "spnh_conv_prhs.intfb.h"
 #include "suarpio.intfb.h"
 #include "wrfudm.intfb.h"
 #include "wrgridua.intfb.h"
@@ -159,6 +161,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('WRMLPPADM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
+
 !*       1.   PREPARATIONS.
 !             -------------
 
@@ -209,17 +212,20 @@ END SELECT
 !       1.3     COMPUTE PD,VD
 !               -------------
 IF (LNHDYN) THEN
+  IF (LRWSDLR) ALLOCATE(ZSPSP(NSPEC2))
   ALLOCATE(ZSPSPD(NFLSUR,NSPEC2))
   ALLOCATE(ZSPSVD(NFLSUR,NSPEC2))
   ALLOCATE(ZSPNHX(NFLSUR,NSPEC2))
     
 !copy to avoid overwriting
+  IF (LRWSDLR) ZSPSP(:)=SPSP(:)
   ZSPSPD(:,:)=SPSPD(:,:)
   ZSPSVD(:,:)=SPSVD(:,:)
   ZSPNHX(:,:)=SPNHX(:,:)
     
 !scaling
   CALL SPNH_CONV_NHVAR(.TRUE.)
+  IF (LRWSDLR) CALL SPNH_CONV_PRHS(.TRUE.)
 ENDIF
 
 !     ------------------------------------------------------------
@@ -239,10 +245,12 @@ CASE (.TRUE.)
 END SELECT
 !restore NH-model variables
 IF (LNHDYN) THEN
+  IF (LRWSDLR) SPSP(:)=ZSPSP(:)
   SPSPD(:,:)=ZSPSPD(:,:)
   SPSVD(:,:)=ZSPSVD(:,:)
   SPNHX(:,:)=ZSPNHX(:,:)
 
+  IF (LRWSDLR) DEALLOCATE(ZSPSP) 
   DEALLOCATE(ZSPSPD)
   DEALLOCATE(ZSPSVD)
   DEALLOCATE(ZSPNHX)
@@ -615,6 +623,32 @@ IF( (LRSUP.AND.LMPHYS.AND.(CDCONF == 'A'.OR.&
       ENDIF
     ENDIF
   ENDDO
+
+  DO JV=1,YSD_WWD%NUMFLDS
+    IF(YSD_WW%YWW(JV)%CNAME /= '                ') THEN
+      INUMG=INUMG+1
+      CLTYP(INUMG)=YSD_WW%YWW(JV)%CNAME(1:4)
+      CLPARA(INUMG)=YSD_WW%YWW(JV)%CNAME(5:)
+      ILEV(INUMG)=0
+      DO JSTGLO=1,NGPTOT,NPROMA
+        IEND = MIN(NPROMA,NGPTOT-JSTGLO+1)
+        IBL=(JSTGLO-1)/NPROMA+1
+        DO JL=1,IEND
+          ZREALBUF(JSTGLO+JL-1,INUMG) = SD_WW(JL,JV,IBL)
+        ENDDO
+      ENDDO
+!  Send grid point field
+      IF (NAGDIO(1,INUMG) /= MYPROC) THEN
+        IOPROC=NAGDIO(1,INUMG)
+        CALL DIWRGRID(IOPROC,INUMG,0,NGPTOT,ZREALBUF(1,INUMG))
+      ELSE
+        DO J=1,NGPTOT
+          ZREALG(J,INUMG)=ZREALBUF(J,INUMG)
+        ENDDO
+      ENDIF
+    ENDIF
+  ENDDO
+
 
 
 ELSE

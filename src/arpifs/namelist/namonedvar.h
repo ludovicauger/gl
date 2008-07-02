@@ -6,8 +6,6 @@ NAMELIST/NAMONEDVAR/ &
 & lerain_clearsky  , &
 & rlimit_rr        , &
 & rlimit_sf        , &
-& rlimit_dtb       , &
-& rlimit_dep       , &
 & rlimit_an_dep    , &
 & rlimit_inc       , &
 & rlimit_ls        , &
@@ -22,5 +20,6 @@ NAMELIST/NAMONEDVAR/ &
 & stream1d_mode    , &
 & rconvergence     , &
 & repsg_max        , &
+& rlimit_err       , &
 & ran_err          , &
 & rsig_uv10

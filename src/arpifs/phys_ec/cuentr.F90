@@ -7,6 +7,7 @@ SUBROUTINE CUENTR &
  & PCBASE,   PDMFEN,   PDMFDE )  
 
 !          M.TIEDTKE         E.C.M.W.F.     12/89
+!          P.BECHTOLD        E.C.M.W.F.     06/07
 
 !          PURPOSE.
 !          --------
@@ -23,7 +24,8 @@ SUBROUTINE CUENTR &
 
 !          METHOD.
 !          --------
-!          M. TIEDTKE (1989)
+!          TURBULENT ENTRAINMENT IS SIMULATED BY A CONSTANT
+!          MULTIPLIED BY A VERTICAL SCALING FUNCTION
 
 !     PARAMETER     DESCRIPTION                                   UNITS
 !     ---------     -----------                                   -----

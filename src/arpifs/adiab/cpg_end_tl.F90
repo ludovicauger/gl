@@ -6,7 +6,7 @@ SUBROUTINE CPG_END_TL( &
  & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGPNH,PGMV,PGMVS, &
+ & PGFL,PGPPC,PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)
@@ -14,10 +14,10 @@ SUBROUTINE CPG_END_TL( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
-USE YOMGNHB  , ONLY : GPNHBUF
+USE PTRGPNH  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
 USE YOM_YGFL , ONLY : YGFL
@@ -58,7 +58,7 @@ USE YOMGMV
 !     INPUT/OUTPUT:
 !     -------------
 !        PGFL      : GFL variables at time t-dt and t.
-!        PGPNH     : buffer containing some fields used only in the NH model.
+!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
 
@@ -90,6 +90,7 @@ USE YOMGMV
 !   Original     : 12 Jul 2004.
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPNH to NFGPNH+1, boundary
 !                           checking problem if NFGPNH=0 bf
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -108,7 +109,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPNH(NPROMA,NFGPNH+1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK
@@ -199,19 +200,19 @@ IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
   IF(.NOT.LSLAG)THEN
     DO JLEV=1, NFLEVG
       DO JROF=KST,KEND
-        PGPNH(JROF,MGPNH_Y+JLEV-1)=PD3Y0(JROF,JLEV)
+        PGPPC(JROF,MGPPCO_Y+JLEV-1)=PD3Y0(JROF,JLEV)
       ENDDO
     ENDDO
   ENDIF
   DO JLEV=1, NFLEVG
     DO JROF=KST,KEND
-      PGPNH(JROF,MGPNH_RR+JLEV-1)=PRRED0(JROF,JLEV  )
-      PGPNH(JROF,MGPNH_GL+JLEV-1)=PGPHL (JROF,JLEV-1)
-      PGPNH(JROF,MGPNH_GM+JLEV-1)=PGPHM (JROF,JLEV-1)
-      PGPNH(JROF,MGPNH_WW+JLEV-1)=PWW0  (JROF,JLEV  )
+      PGPPC(JROF,MGPPCO_RR+JLEV-1)=PRRED0(JROF,JLEV  )
+      PGPPC(JROF,MGPPCO_GL+JLEV-1)=PGPHL (JROF,JLEV-1)
+      PGPPC(JROF,MGPPCO_GM+JLEV-1)=PGPHM (JROF,JLEV-1)
+      PGPPC(JROF,MGPPCO_WW+JLEV-1)=PWW0  (JROF,JLEV  )
     ENDDO
   ENDDO
-  CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+  CALL SC2WRG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
 ENDIF
 
 !     ------------------------------------------------------------------

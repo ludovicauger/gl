@@ -20,7 +20,7 @@ PROGRAM gensatim
 !
 ! Modifications for use with offline script
 !   Added new arrays for extra gases
-!               P. Lopez        4 December 2006
+!               P. Lopez        Sept 2006
 
 USE PARKIND1  ,ONLY : JPIT     ,JPIM     ,JPRB     ,JPRM
 
@@ -35,7 +35,6 @@ USE MOD_CPARAM , ONLY : &
   jppf   ,&     ! max no. profiles
   jpch   ,&     ! max. no. of tovs channels
   jpchpf        ! max no. of profs * chans used
-
 USE YOMHOOK , ONLY : LHOOK
 
 IMPLICIT NONE
@@ -51,7 +50,7 @@ INTEGER(KIND=JPIM), PARAMETER    :: Geo_Orbit = 6610839   ! GEO orbit radius
                                                           ! *10^6 /Re
 INTEGER(KIND=JPIM), PARAMETER    :: Channel_File_LUN=11
 REAL(KIND=JPRB), PARAMETER       :: default = 145._JPRB   !default value for Tbs
-REAL(KIND=JPRB), PARAMETER       :: maxangl = 65._JPRB    ! maximum zenith angle
+REAL(KIND=JPRB), PARAMETER       :: maxangl = 65._JPRB    ! maximum  angle
                                                           ! to be processed by
                                                           ! RTTOVCLD
 REAL(KIND=JPRB), PARAMETER       :: prd  = 6378.170_JPRB  ! earth equatorial
@@ -70,7 +69,6 @@ INTEGER(KIND=JPIM) :: jpack_mo
 INTEGER(KIND=JPIM) :: kleng, jelmt, klenp, kbyt
 INTEGER(KIND=JPIM) :: lenout, kword, ierr
 INTEGER(KIND=JPIM) :: iret, length1, length2
-INTEGER(KIND=JPIM) :: nfrequencies,nchannels,nbtout
 REAL(KIND=JPRM)    :: zsec2(512),zsec3(2)
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:) :: inbuff
 REAL(KIND=JPRM),    ALLOCATABLE, DIMENSION(:) :: ztmp
@@ -92,33 +90,29 @@ INTEGER(KIND=JPIM)                                 :: NModel_Levs=60  !no. of mo
 REAL(KIND=JPRM), ALLOCATABLE, DIMENSION(:,:)       :: zmod      !model values
 INTEGER(KIND=JPIM), ALLOCATABLE, DIMENSION(:)      :: index, index2
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: zt, zq, zo3, zclfr, zlwc, ziwc
-REAL(KIND=JPRB), DIMENSION(jplev)                  :: ztint, zqint, zo3int
 REAL(KIND=JPRB)                                    :: z2d, z2t, zpsurf, zskt, z10u, z10v, zswvl1, zlsm
 REAL(KIND=JPRB)                                    :: zws, zea, zlnsp, z2q
 REAL(KIND=JPRB), ALLOCATABLE, DIMENSION(:)         :: aam, bbm
 REAL(KIND=JPRB)                                    :: vaprs, t
+REAL(KIND=JPRB), ALLOCATABLE , DIMENSION(:,:)      :: zcvm
+REAL(KIND=JPRB), ALLOCATABLE , DIMENSION(:,:)      :: zap, zaph
 
 !RTTOV variables
 REAL(KIND=JPRB), ALLOCATABLE     :: zangl(:),zangs(:),zangsa(:),zanga(:)
-REAL(KIND=JPRB), ALLOCATABLE     :: zgrody(:,:)
+REAL(KIND=JPRB), ALLOCATABLE     :: zgrody(:,:), zorog(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zav(:,:,:),zsav(:,:),zssv(:,:),zemis(:)
 REAL(KIND=JPRB), ALLOCATABLE     :: zrad(:),zradcld(:), ztb(:), ztbcld(:)
+REAL(KIND=JPRB), ALLOCATABLE     :: zradcld_zcvm(:)  !calculated with cloud inputs from zcvm
+REAL(KIND=JPRB), ALLOCATABLE     :: zradcldlev(:,:)  !for cld at each level
 REAL(KIND=JPRB), ALLOCATABLE     :: ztau(:,:),ztausfc(:)
-REAL(KIND=JPRB), ALLOCATABLE     :: zcvm(:,:,:)
-REAL(KIND=JPRB), ALLOCATABLE     :: zap(:,:), zaph(:,:)
-REAL(KIND=JPRB), ALLOCATABLE     :: zradov(:,:), zcldemis(:,:)
-REAL(KIND=JPRB), ALLOCATABLE     :: zait(:,:), zais(:,:)
+REAL(KIND=JPRB), ALLOCATABLE     :: zobs(:),zvarout(:,:)
 INTEGER(KIND=JPIM), ALLOCATABLE,  DIMENSION(:) :: iprof
 INTEGER(KIND=JPIM), DIMENSION(jpch,jpnsat) :: ivch
-INTEGER(KIND=JPIM), ALLOCATABLE  :: kprof(:), kchan(:), ksurf(:), ifail(:,:)
-INTEGER(KIND=JPIM), ALLOCATABLE  :: knch(:)
-REAL(KIND=JPRB), DIMENSION(jplev)     :: ztmin, ztmax, zqmin, zqmax
-REAL(KIND=JPRB), DIMENSION(jplev)     :: zozmin, zozmax, zco2min,zco2max
-REAL(KIND=JPRB), DIMENSION(jplev)     :: zn2omin, zn2omax, zcomin, zcomax
-REAL(KIND=JPRB), DIMENSION(jplev)     :: zch4min, zch4max
-REAL(KIND=JPRB), DIMENSION(jplev)     :: zxpres
+INTEGER(KIND=JPIM), ALLOCATABLE            :: kprof(:), kchan(:), ksurf(:), ifail(:,:)
+INTEGER(KIND=JPIM), ALLOCATABLE            :: knch(:)
+REAL(KIND=JPRB), DIMENSION(jplev)          :: zxpres
 INTEGER(KIND=JPIM) :: ksat
-INTEGER(KIND=JPIM) :: klenpf, knpf, knchpf
+INTEGER(KIND=JPIM) :: knpf, knchpf
 INTEGER(KIND=JPIM) :: kiu1, kpchus, kpnav, kpnsav, kpnssv, kpncv
 INTEGER(KIND=JPIM) :: kppf, kpnsat, kplev, kpch
 
@@ -150,7 +144,6 @@ INTEGER(KIND=JPIM) :: RT_Sat_ID = 7            ! RTTOV Satellite ID
 INTEGER(KIND=JPIM) :: RT_Inst_ID = 20          ! RTTOV Instrument ID
 INTEGER(KIND=JPIM) :: NumChan = 2              ! Total channels on instrument
 INTEGER(KIND=JPIM) :: SimChan = 2              ! Total channels on instrument
-INTEGER(KIND=JPIM) :: IOzone = 1               ! Ozone use flag
 INTEGER(KIND=JPIM) :: ICloud = 1               ! Cloud use flag
 REAL(KIND=JPRB)    :: Sat_Long = 0.0           ! SSP Longitude
 REAL(KIND=JPRB)    :: Sat_Lat = 0.0            ! SSP Latitude
@@ -159,8 +152,9 @@ REAL(KIND=JPRB)    :: zloni, zlati, zlato
 INTEGER(KIND=JPIM), ALLOCATABLE :: Channel_List(:) ! Cloud use flag
 INTEGER(KIND=JPIM), ALLOCATABLE :: GRIB_Channel_List(:) ! Cloud use flag
 
-LOGICAL :: LOzone = .TRUE.
 LOGICAL :: LCloud = .TRUE.
+LOGICAL :: LInterp = .TRUE.   ! vertical interpolation in RTTOV
+LOGICAL :: LRetr_emis_tskin = .FALSE.   ! vertical interpolation in RTTOV
 CHARACTER(LEN=5) :: Image_Type='cloud'
 CHARACTER(LEN=132) :: Channel_File
 
@@ -168,7 +162,7 @@ CHARACTER(LEN=132) :: Channel_File
 ! Note that the namelist will default to MET-7 values if absent.
 
 NAMELIST /Inputs/ NModel_Levs,Image_Type, SatID, InstID, Sat_Long, XPixels,  &
-                  YPixels, XEarth_Dia, YEarth_Dia,IOzone,ICloud,             &
+                  YPixels, XEarth_Dia, YEarth_Dia,ICloud,             &
                   RT_Plat_ID,RT_Sat_ID,RT_Inst_ID,NumChan, SimChan, Mode,    &
                   Channel_File
 
@@ -177,11 +171,12 @@ NAMELIST /Inputs/ NModel_Levs,Image_Type, SatID, InstID, Sat_Long, XPixels,  &
 ! --- FORMULA FUNCTION FOR VAPOR PRESSURE [hPa] AT GIVEN T [K]
 vaprs(t) = 6.1121 * EXP((17.502*t-4780.8463)/(t-32.19))
 
-LHOOK=.FALSE.
-
 !-------------------------------------------------------------------------------
 ! Read in Namelist
 !-------------------------------------------------------------------------------
+
+! Switch off Dr Hook for offline version
+LHOOK=.FALSE.
 
 WRITE(6,*) 'Running gensatim'
 READ(5,nml=Inputs)
@@ -191,6 +186,7 @@ ALLOCATE(Channel_List(SimChan))
 ALLOCATE(GRIB_Channel_List(SimChan))
 
 OPEN(Channel_File_LUN, FILE=TRIM(Channel_File), IOSTAT=IErr)
+
 
 IF (IErr /= 0) THEN
   WRITE(0,*) 'ERROR! Problem opening Channel_File. Check input file.'
@@ -207,6 +203,7 @@ IF (IErr /= SimChan) THEN
   STOP
 END IF
 
+
 DO I=1,SimChan
   WRITE(6,*) 'Reading channel ',I
   READ(Channel_File_LUN,'(2I6)') Channel_List(I),GRIB_Channel_List(I)
@@ -215,7 +212,6 @@ END DO
 
 CLOSE(Channel_File_LUN)
 
-LOzone = (IOzone == 1)
 LCloud = (ICloud == 1)
 
 !-------------------------------------------------------------------------------
@@ -232,10 +228,9 @@ END IF
 ! Read in model data
 !-------------------------------------------------------------------------------
 
-nvar = 8 + 2 * NModel_Levs
+nvar = 8 + 3 * NModel_Levs
 
 IF (LCloud) nvar = nvar + 3 * NModel_Levs
-IF (LOzone) nvar = nvar + NModel_Levs
 
 !
 ! Allocate corresponding arrays
@@ -254,59 +249,6 @@ IF (.NOT. LCloud) THEN
   zclfr(:) = 0.00
   zlwc(:) = 0.00
   ziwc(:) = 0.00
-END IF
-
-IF (.NOT. LOzone) THEN
-  WRITE(6,*) 'WARNING! Ozone sensitive channels will be POORLY SIMULATED due'&
- ,' to use of reference ozone profile!'
-  zo3(:) = 0.0
-  zo3int(1) = 0.969339E-05
-  zo3int(2) = 0.100043E-04
-  zo3int(3) = 0.101194E-04
-  zo3int(4) = 0.101751E-04
-  zo3int(5) = 0.102181E-04
-  zo3int(6) = 0.102463E-04
-  zo3int(7) = 0.102127E-04
-  zo3int(8) = 0.102454E-04
-  zo3int(9) = 0.101497E-04
-  zo3int(10) = 0.935746E-05
-  zo3int(11) = 0.809846E-05
-  zo3int(12) = 0.672055E-05
-  zo3int(13) = 0.519183E-05
-  zo3int(14) = 0.372400E-05
-  zo3int(15) = 0.258175E-05
-  zo3int(16) = 0.172204E-05
-  zo3int(17) = 0.119041E-05
-  zo3int(18) = 0.845131E-06
-  zo3int(19) = 0.649756E-06
-  zo3int(20) = 0.526723E-06
-  zo3int(21) = 0.412770E-06
-  zo3int(22) = 0.303262E-06
-  zo3int(23) = 0.210869E-06
-  zo3int(24) = 0.156281E-06
-  zo3int(25) = 0.123483E-06
-  zo3int(26) = 0.107569E-06
-  zo3int(27) = 0.100696E-06
-  zo3int(28) = 0.959905E-07
-  zo3int(29) = 0.916880E-07
-  zo3int(30) = 0.891324E-07
-  zo3int(31) = 0.846609E-07
-  zo3int(32) = 0.811542E-07
-  zo3int(33) = 0.778113E-07
-  zo3int(34) = 0.757306E-07
-  zo3int(35) = 0.711752E-07
-  zo3int(36) = 0.663465E-07
-  zo3int(37) = 0.616040E-07
-  zo3int(38) = 0.567638E-07
-  zo3int(39) = 0.521222E-07
-  zo3int(40) = 0.479273E-07
-  zo3int(41) = 0.443969E-07
-  zo3int(42) = 0.419678E-07
-  zo3int(43) = 0.409984E-07
-  IF (jplev /= 43) THEN
-    WRITE(0,*) 'ERROR! Reference ozone profile does not match rttov level count!'
-    STOP
-  END IF 
 END IF
 
 !
@@ -347,32 +289,22 @@ DO ivar = 1, nvar
     CASE( 133 ) ! Specific Humidity
       i = 1*NModel_Levs + isec1(8)
     CASE( 203 ) ! Ozone
-      IF (LOzone) THEN
         i = 2*NModel_Levs + isec1(8)
-      ELSE
-        i = 0
-      END IF
     CASE( 248 ) ! Cloud Cover
-      IF (LOzone .AND. LCloud) THEN
+      IF (LCloud) THEN
         i = 3*NModel_Levs + isec1(8)
-      ELSE IF (LCloud) THEN
-        i = 2*NModel_Levs + isec1(8)
       ELSE
         i = 0
       END IF
     CASE( 246 ) ! Liquid Water
-      IF (LOzone .AND. LCloud) THEN
+      IF (LCloud) THEN
         i = 4*NModel_Levs + isec1(8)
-      ELSE IF (LCloud) THEN
-        i = 3*NModel_Levs + isec1(8)
       ELSE
         i = 0
       END IF
     CASE( 247 ) ! Ice Water
-      IF (LOzone .AND. LCloud) THEN
+      IF (LCloud) THEN
         i = 5*NModel_Levs + isec1(8)
-      ELSE IF (LCloud) THEN
-        i = 4*NModel_Levs + isec1(8)
       ELSE
         i = 0
       END IF
@@ -481,7 +413,6 @@ WRITE(*,*) SatID,InstID,platform(1),satellite(1),instrument(1),NumChan,Channel_L
 
 knpf = 1
 knchpf = knpf * SimChan
-klenpf = jplev
 kpnav = jpnav
 kpnsav = jpnsav
 kpnssv = jpnssv
@@ -495,31 +426,35 @@ ALLOCATE(kprof(knchpf))
 ALLOCATE(kchan(knchpf))
 ALLOCATE(ifail(knpf,jpnsat))
 ALLOCATE(zemis(knchpf))
-ALLOCATE(zav(jplev,jpnav,knpf))
+ALLOCATE(zav(NModel_Levs+1,jpnav+2,knpf))
 ALLOCATE(zsav(jpnsav,knpf))
 ALLOCATE(zssv(jpnssv,knpf))
-ALLOCATE(ztau(knchpf,jplev))
+ALLOCATE(ztau(knchpf,NModel_Levs+1))
 ALLOCATE(ztausfc(knchpf))
 ALLOCATE(ztb(knchpf))
 ALLOCATE(ztbcld(knchpf))
 ALLOCATE(zrad(knchpf))
 ALLOCATE(zradcld(knchpf))
+ALLOCATE(zradcld_zcvm(knchpf))
+ALLOCATE(zradcldlev(knchpf,NModel_Levs+1))
+
+ALLOCATE(zobs(knpf))
+ALLOCATE(zvarout(4,knchpf))
+
 ALLOCATE(zgrody(6,knpf))
 ALLOCATE(zangl(knpf))
 ALLOCATE(zanga(knpf))
 ALLOCATE(zangs(knpf))
 ALLOCATE(zangsa(knpf))
-ALLOCATE(zcvm(knpf,NModel_Levs,4))
-ALLOCATE(zap(knpf,NModel_Levs))
-ALLOCATE(zaph(knpf,NModel_Levs+1))
-ALLOCATE(zradov(knchpf,2*NModel_Levs+2))
-ALLOCATE(zcldemis(knchpf,NModel_Levs))
-ALLOCATE(zait(knchpf,NModel_Levs+1))
-ALLOCATE(zais(knchpf,NModel_Levs+1))
+ALLOCATE(zorog(knpf))
+ALLOCATE(zcvm(2,knpf))
+ALLOCATE(zap(NModel_Levs+1,knpf))
+ALLOCATE(zaph(NModel_Levs+1,knpf))
 
 zangs(:) = 0.0_JPRB
 zangsa(:) = 0.0_JPRB
 zanga(:) = 0.0_JPRB
+zorog(:) = 0.0_JPRB           !only needed if refraction considered
 zgrody(:,:) = 0.0_JPRB
 
 knch(:) = SimChan
@@ -536,10 +471,8 @@ CALL rttvi(                                             &
   inproc,imyproc,                                       &
   ierr, kppf, kpnsat, kplev, kpch, kpchus,              &
   kpnav, kpnsav, kpnssv, kpncv,                         &
-  nrttovid,satcoef,platform,satellite,instrument,numchans, &
-  zxpres, ztmin, ztmax, zqmin, zqmax, zozmin, zozmax,   &
-  zco2min, zco2max, zn2omin, zn2omax, zcomin, zcomax,   &
-  zch4min, zch4max, ivch, kiu1, .false.)
+  nrttovid,jplev,jpch,satcoef,platform,satellite,instrument,numchans, &
+  ivch, zxpres, kiu1, .false., .true.)
 
 IF (ierr /= 0 ) THEN
   write (*,*) 'RTTVI : ierr =',ierr
@@ -570,12 +503,14 @@ iatm = 0
 istart = 1
 istop  = nrec
 istep = 1
+
 irec_loop : DO irec = istart, istop, istep
   ili  = (irec-1) / nli + 1
   icol = irec - nli * (ili - 1)
   status = satproj2geo(isec2,icol,ili,zlon,zlat)
-  IF (status == 0) THEN
 
+  IF (status == 0) THEN
+	 
 !Find the corresponding model grid point
     IF (zlon < 0.) zlon = 360._JPRB+zlon
     ilat = nint((zlat - zlato)/zlati+1)
@@ -608,17 +543,11 @@ irec_loop : DO irec = istart, istop, istep
 !
     zt(:)    = zmod(jelmt,1:NModel_Levs)
     zq(:)    = zmod(jelmt,NModel_Levs+1:2*NModel_Levs)
-    IF (LOzone) zo3(:)   = zmod(jelmt,2*NModel_Levs+1:3*NModel_Levs)
+    zo3(:)   = zmod(jelmt,2*NModel_Levs+1:3*NModel_Levs)
     IF (LCloud) THEN
-      IF (LOzone) THEN
         zclfr(:) = zmod(jelmt,3*NModel_Levs+1:4*NModel_Levs)
         zlwc(:)  = zmod(jelmt,4*NModel_Levs+1:5*NModel_Levs)
         ziwc(:)  = zmod(jelmt,5*NModel_Levs+1:6*NModel_Levs)
-      ELSE
-        zclfr(:) = zmod(jelmt,2*NModel_Levs+1:3*NModel_Levs)
-        zlwc(:)  = zmod(jelmt,3*NModel_Levs+1:4*NModel_Levs)
-        ziwc(:)  = zmod(jelmt,4*NModel_Levs+1:5*NModel_Levs)
-      END IF
     END IF
     zlnsp    = zmod(jelmt,nvar - 7)
     zlsm     = zmod(jelmt,nvar - 6)
@@ -632,6 +561,7 @@ irec_loop : DO irec = istart, istop, istep
 ! ln(Ps) -> Ps (hPa) 
     zpsurf   = EXP ( zlnsp ) * 0.01_JPRB
 
+
 ! td (K) -> q  (kg/kg)
     zea      = vaprs(z2d)
     z2q      = .622_JPRB * zea / zpsurf
@@ -641,32 +571,35 @@ irec_loop : DO irec = istart, istop, istep
     iprof(iatm) =  irec
 
 ! get vertical pressures(Pa)
-    zaph(iatm,1:NModel_Levs+1)=aam(1:NModel_Levs+1)+bbm(1:NModel_Levs+1)*zpsurf*100._JPRB
-    zap(iatm,1:NModel_Levs)=0.5*(zaph(iatm,1:NModel_Levs)+zaph(iatm,2:NModel_Levs+1))
-
+    zaph(1:NModel_Levs+1,iatm)=aam(1:NModel_Levs+1)+bbm(1:NModel_Levs+1)*zpsurf*100._JPRB
+    zap(1:NModel_Levs,iatm)=0.5*(zaph(1:NModel_Levs,iatm)+zaph(2:NModel_Levs+1,iatm))
+    
 ! convert to hPa
-    zaph(iatm,1:NModel_Levs+1)=zaph(iatm,1:NModel_Levs+1) * 0.01_JPRB
-    zap(iatm,1:NModel_Levs)=zap(iatm,1:NModel_Levs) * 0.01_JPRB
-
-!
-! Interpolate to RTTOV levels
-!
-    CALL intex(NModel_Levs,klenpf,zap(iatm,:),zxpres,zt,ztint)
-    CALL intex(NModel_Levs,klenpf,zap(iatm,:),zxpres,zq,zqint)
-    IF (LOzone) CALL intex(NModel_Levs,klenpf,zap(iatm,:),zxpres,zo3,zo3int)
+    zaph(1:NModel_Levs+1,iatm)=zaph(1:NModel_Levs+1,iatm) * 0.01_JPRB
+    zap(1:NModel_Levs,iatm)=zap(1:NModel_Levs,iatm) * 0.01_JPRB
+    !add surface pressure
+    zap(NModel_Levs+1,iatm)=zpsurf       
 
 ! Fill in RTTOV input arrays
-    zav(1:klenpf,1,iatm) = ztint(1:klenpf)
-    zav(1:klenpf,2,iatm) = MAX( zqint(1:klenpf), 1.e-10_JPRB )
-    zav(1:klenpf,3,iatm) = MAX( zo3int(1:klenpf), 1.e-10_JPRB )
-    zav(1:klenpf,4,iatm) = 0.0_JPRB
+    zav(1:NModel_Levs,1,iatm) = zt(1:NModel_Levs)
+    zav(NModel_Levs+1,1,iatm) = zt(NModel_Levs)
+    zav(1:NModel_Levs,2,iatm) = MAX( zq(1:NModel_Levs), 1.e-10_JPRB )
+    zav(NModel_Levs+1,2,iatm) = zq(NModel_Levs)
+    zav(1:NModel_Levs,3,iatm) = MAX( zo3(1:NModel_Levs), 1.e-10_JPRB )
+    zav(NModel_Levs+1,3,iatm) = zo3(NModel_Levs)
+    zav(1:NModel_Levs,4,iatm) = zlwc(1:NModel_Levs)
+    zav(NModel_Levs+1,4,iatm) = zlwc(NModel_Levs)
+    zav(1:NModel_Levs,5,iatm) = ziwc(1:NModel_Levs)
+    zav(NModel_Levs+1,5,iatm) = ziwc(NModel_Levs)
+    zav(1:NModel_Levs,6,iatm) = zclfr(1:NModel_Levs)
+    zav(NModel_Levs+1,6,iatm) = zclfr(NModel_Levs)
 
     zsav(1,iatm) = z2t
     zsav(2,iatm) = MAX( z2q, 1.e-10_JPRB )
     zsav(3,iatm) = zpsurf
     zsav(4,iatm) = z10u
     zsav(5,iatm) = z10v
-
+ 
     zssv(1,iatm) = zskt
     zssv(2,iatm) = 3.0_JPRB
     zssv(3,iatm) = 5.0_JPRB
@@ -674,10 +607,8 @@ irec_loop : DO irec = istart, istop, istep
     zssv(5,iatm) = 0.1_JPRB
     zssv(6,iatm) = 0.3_JPRB
 
-    zcvm(iatm,:,1) = zt(:)
-    zcvm(iatm,:,2) = zclfr(:)
-    zcvm(iatm,:,3) = zlwc(:)
-    zcvm(iatm,:,4) = ziwc(:)
+    zcvm(1,iatm) = 500._JPRB
+    zcvm(2,iatm) = 0.0_JPRB
 
     ksurf(iatm) = 1 + NINT( zlsm )
 
@@ -706,14 +637,13 @@ irec_loop : DO irec = istart, istop, istep
 !     eventhough less profiles may be needed (at the end of the loop only)
       ksat = 1
 
-      CALL RTTOV_PARM(knpf,SimChan,ksat,nfrequencies,nchannels,nbtout)
+      CALL rttov_ec                                                   &
+        (ifail,ksat,knchpf,knpf,NModel_Levs+1,kchan,kprof,            &
+         zap,zav,zsav,zssv,ksurf,zemis,zcvm,zangl,zanga,zangs,        &
+	 zangsa,zlat,zorog,LCloud,LInterp,ztb,zrad,ztbcld,zradcld,    &
+         zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,     &
+         zobs,zvarout)
 
-      CALL rttovcld                                                 &
-        (knch,knpf, klenpf,  NModel_Levs,  zxpres, zangl,                 &
-         zangs, ksurf, ksat, knchpf, kchan, kprof,                  &
-         zav, zsav, zssv, zcvm, zap, zaph,                          &
-         zemis, ifail, zrad, ztb, zradcld, ztbcld, ztau, ztausfc,   &
-         zradov, zcldemis, zait, zais,nfrequencies,nchannels,nbtout)
       DO i = 1, iatm
         SELECT CASE(Image_Type)
         CASE('cloud','Cloud','CLOUD')
@@ -737,14 +667,14 @@ ENDDO irec_loop
 !
 
 IF (iatm /= 0) THEN
-  CALL RTTOV_PARM(knpf,SimChan,ksat,nfrequencies,nchannels,nbtout)
 
-  CALL rttovcld                                                     &
-        (knch,knpf, klenpf,  NModel_Levs,  zxpres, zangl,                 &
-         zangs, ksurf, ksat, knchpf, kchan, kprof,                  &
-         zav, zsav, zssv, zcvm, zap, zaph,                          &
-         zemis, ifail, zrad, ztb, zradcld, ztbcld, ztau, ztausfc,   &
-         zradov, zcldemis, zait, zais,nfrequencies,nchannels,nbtout)
+  CALL rttov_ec                                                   &
+    (ifail,ksat,knchpf,knpf,NModel_Levs+1,kchan,kprof,            &
+     zap,zav,zsav,zssv,ksurf,zemis,zcvm,zangl,zanga,zangs,        &
+     zangsa,zlat,zorog,LCloud,LInterp,ztb,zrad,ztbcld,zradcld,    &
+     zradcld_zcvm,zradcldlev,ztau,ztausfc,LRetr_emis_tskin,     &
+     zobs,zvarout)
+	 
   DO i = 1, iatm
     SELECT CASE(Image_Type)
     CASE('cloud','Cloud','CLOUD')
@@ -942,10 +872,6 @@ DEALLOCATE(zangsa)
 DEALLOCATE(zcvm)
 DEALLOCATE(zap)
 DEALLOCATE(zaph)
-DEALLOCATE(zradov)
-DEALLOCATE(zcldemis)
-DEALLOCATE(zait)
-DEALLOCATE(zais)
 DEALLOCATE(index2)
 DEALLOCATE(ztbsim)
 DEALLOCATE(inbuff)

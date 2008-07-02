@@ -1,4 +1,4 @@
-subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id)
+subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id, ksatgrp_dim, knrtchannels)
 
 !**** Set up coefficients, constants, namelist for
 !     4D-Var in clouds/precipitation for microwave radiances 
@@ -11,7 +11,8 @@ subroutine mwave_setup (knproc, kmyproc, kerror, kfile_id)
 !     MWAVE_SETUP is called from RTSETUP
 
 !     Modifications:
-!
+
+!     A. Geer       14-Apr-2008   Extension to mulitple sensors
 
 !**** Modules
 use yomlun  , only: nulout,  nulnam
@@ -20,57 +21,105 @@ use yomlun  , only: nulout,  nulnam
 use parkind1, only: jpim, jprb
 use yomhook , only: lhook,   dr_hook
 
-use yommwave, only: rlimit_sd, rlimit_lat, rlimit_dtb, rlimit_fgc, rlimit_sf, &
-                  & nchan_active, robs_err_clr, robs_err_cld, ldmwave_test
+use yommwave, only: rlimit_sd, rlimit_lat, rlimit_ts, rlimit_tp, ldmwave_test, &
+  & ldmwave_sens, nchan_sens, n_satsens, mwave_id
+
+use yomtvrad, only: satgrp_table 
+use yomcoctp, only: nssmi
 
 implicit none      
 
 integer (kind=jpim), intent ( in) :: kmyproc
 integer (kind=jpim), intent ( in) :: knproc
 integer (kind=jpim), intent ( in) :: kfile_id
+integer (kind=jpim), intent ( in) :: ksatgrp_dim
+integer (kind=jpim), intent ( in) :: knrtchannels(ksatgrp_dim)
 integer (kind=jpim), intent (out) :: kerror
 
 real (kind=jprb)    :: zhook_handle
+integer (kind=jpim) :: isat, ind_sat(ksatgrp_dim)
 
 #include "abor1.intfb.h"  
-!#include "mwave_get_rtcoeff.intfb.h"  
 #include "posnam.intfb.h"  
-
+#include "mwave_read_sat_error.intfb.h"
 #include "nammwave.h"
 
 if (lhook) call dr_hook ('MWAVE_SETUP',0,zhook_handle)
 
+!* Look for satellites requiring all-sky radiance processing
+n_satsens=0
+do isat=1,ksatgrp_dim
+  if( satgrp_table(isat)%codetype == nssmi ) then
+    n_satsens          = n_satsens + 1
+    ind_sat(n_satsens) = isat
+  endif
+enddo
+
+if ( n_satsens == 0 ) then
+  !* No data for all-sky processing
+  if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
+  return
+endif
+
+allocate( mwave_id(n_satsens) )
+
+do isat=1,n_satsens
+
+  ! Save satellite info in our own private table 
+  mwave_id(isat) % bufr_id   = satgrp_table( ind_sat(isat) ) % bufrid   ! Sat BUFR ID, eg F08=241
+  mwave_id(isat) % satseries = satgrp_table( ind_sat(isat) ) % rtseries ! Sat series. eg noaa=1, dmsp=2
+  mwave_id(isat) % satid     = satgrp_table( ind_sat(isat) ) % rtid     ! Platform num. eg noaa17=17, f15=15
+  mwave_id(isat) % sensid    = satgrp_table( ind_sat(isat) ) % sensor   ! Sensor num., eg ssmi=6, amsua=3
+  mwave_id(isat) % nchannels = knrtchannels( ind_sat(isat) )            ! number of channels 
+      
+  if (mwave_id(isat) % sensid == 17) then
+
+    ! Fix for AMSR-E to get correct platform number.
+    mwave_id (isat) % satid = 2  
+
+    ! Another fix to set number of channels to 10 (was 14)
+    ! Channels 11 and 12 are missing due to a bug (ask Niels Borman)
+    ! and set to RMDI in the observation data.
+    ! Channels 13 and 14 are ...where?
+    mwave_id (isat) % nchannels = 10 
+        
+  endif
+
+  ! Get observation errors from a data file
+  call mwave_read_sat_error( mwave_id(isat), kfile_id)
+
+enddo    
+
 !* Read RTTOV clear-sky/scattering coefficients
 kerror = 0
-call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id)
+call mwave_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
+  & n_satsens, mwave_id(:) % satseries, mwave_id(:) % satid, mwave_id(:) % sensid )
 if (kerror  /= 0) call abor1 ('MWAVE_SETUP: MWAVE_GET_RTCOEFF PROBLEM')
 write (nulout,*) 'MWAVE_SETUP: DONE MWAVE_GET_RTCOEFF'
 
 !* Set default constants
 rlimit_sd        = 10000.0_JPRB
 rlimit_lat       = 0.866_JPRB
-rlimit_dtb       = 40.0_JPRB
-rlimit_fgc       = 5.0_JPRB
-rlimit_sf        = 0.3_JPRB
-nchan_active (:) = 0
-robs_err_clr (:) = 10.0_JPRB
-robs_err_cld (:) = 10.0_JPRB
+
+rlimit_ts        = 1.0e-03_JPRB
+rlimit_tp        = 1.0e-03_JPRB
+
 ldmwave_test     = .false.
+ldmwave_sens     = .false.
+nchan_sens       = 2
 
 !* Read Namelist
 call posnam (nulnam,'NAMMWAVE')
 read (nulnam,NAMMWAVE)
  
-write (nulout,*) ' Namelist entries           '
-write (nulout,*) ' Gridpoint-Obs. max. dist.: ', rlimit_sd                   
-write (nulout,*) ' OBS-Rain detection limit:  ', rlimit_dtb                   
-write (nulout,*) ' FG-check factor for sigma: ', rlimit_fgc                   
-write (nulout,*) ' SIN(Latitude) limit:       ', rlimit_lat                     
-write (nulout,*) ' Snow fraction limit:       ', rlimit_sf                     
-write (nulout,*) ' Active channels:           ', nchan_active
-write (nulout,*) ' TB errors clear-sky:       ', robs_err_clr  
-write (nulout,*) ' TB errors clouds/rain      ', robs_err_cld 
-write (nulout,*) ' Linearity/adjoint test:    ', ldmwave_test
+write (nulout,*) ' Namelist entries'
+write (nulout,*) ' Gridpoint-Obs. max. dist.:    ', rlimit_sd                   
+write (nulout,*) ' SIN(Latitude) limit:          ', rlimit_lat                     
+write (nulout,*) ' Frozen precipitation limit:   ', rlimit_ts                     
+write (nulout,*) ' Total precipitation limit:    ', rlimit_tp                 
+write (nulout,*) ' Linearity/adjoint test:       ', ldmwave_test
+write (nulout,*) ' Sensitivity test:             ', ldmwave_sens
+write (nulout,*) ' Channel for sensitivity test: ', nchan_sens
   
 if (lhook) call dr_hook ('MWAVE_SETUP',1,zhook_handle)
 

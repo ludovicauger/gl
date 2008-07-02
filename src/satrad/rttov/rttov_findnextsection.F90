@@ -1,18 +1,18 @@
 !
 Subroutine rttov_findnextsection( fileunit,readstatus,section )
   ! Description:
-  ! Read file (unit fileunit) until reach next section of 
+  ! Read file (unit fileunit) until reach next section of
   ! coefficient file
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -22,7 +22,9 @@ Subroutine rttov_findnextsection( fileunit,readstatus,section )
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith) 
+  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
+  !  1.1       23/01/2006  Increased size of section array (M .Matricardi)
+  !  1.2       01/11/2007  Removed hardcoded section length (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -31,21 +33,23 @@ Subroutine rttov_findnextsection( fileunit,readstatus,section )
   !
   ! Declarations:
   ! Modules used:
-  ! Imported Parameters:  
+  ! Imported Parameters:
   Use rttov_const, Only :   &
-       & nsections           ,&
-       & section_types 
+        & nsections           ,&
+        & lensection ,&
+        & section_types 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 
   !subroutine arguments:
   Integer(Kind=jpim),           Intent(in)  :: fileunit
   Integer(Kind=jpim),           Intent(out) :: readstatus
-  Character(len=21), Intent(out) :: section
+  Character(len=lensection),    Intent(out) :: section
 
-
+!INTF
 
   !local variables:
   Integer(Kind=jpim) :: i
@@ -55,7 +59,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',0_jpim,ZHOOK_HANDLE)
   section = ''
   sectionfound = .False.
 
@@ -83,8 +87,8 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',0,ZHOOK_HANDLE)
      End If
 
   End Do readfile
+IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',1_jpim,ZHOOK_HANDLE)
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_FINDNEXTSECTION',1,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_findnextsection

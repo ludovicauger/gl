@@ -1,5 +1,5 @@
 ! Library:phys $Id: hlconds.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
   subroutine hlconds(                                          &   
 !    integers and logicals
@@ -31,7 +31,7 @@
      &                 pdifcs,       pfccql,        pfccqn,    &
      &                 pfplcl,       pfplcn,        pfplsl,    &
      &                 pfplsn,       pfcsql,        pfcsqn     )
-!
+
 !     ===============================================================
 !     PURPOSE:
 !     --------   
@@ -41,10 +41,10 @@
 !     is provided in DMI Technical report no. 02-10.
 !     References to related work is included in this report.
 !     The scheme is called 'STRACO' (Soft TRAnsition COndensation)
-!
+
 !     INTERFACE:  subroutine 'conds' called from subroutine 'straco'
 !     ----------
-!
+
 !     EXTERNAL SUBROUTINES:
 !     ---------------------
 !     'hlqcampli'    ( computes relative amplitude of total
@@ -54,13 +54,13 @@
 !     'hlcondcv'     ( computes heating and moistening due to
 !                      convection )
 !     'hlcloudcv'    ( computes cloud cover in all model layers )
-!
+
 !     'hlcondst'     ( computes heating and moistening due to
 !                      stratiform condensation )
 !     'hlprevap'     ( computes precipitation release and evaporation
 !                      of precipitation )
-!
-!
+
+
 !     LITTERATURE:   DMI Technical Report no. 02-10.
 !     ------------   ( Available from the
 !                    Danish Meteorological Institute )
@@ -72,7 +72,7 @@
 !     MODIFICATIONS:
 !     ------------- 
 !     Original version for ALADIN/ARPEGE: 2005-12-27
-!
+
 !     =========================================================
 !     1. Declarations     
 !     ---------------
@@ -122,9 +122,9 @@ real(kind=jprb),   intent(inout) ::  pcice(knhor,knlev)
 real(kind=jprb),   intent(inout) ::  pqampli(knhor,knlev)
 !                                    amplitude of hum. fluctuations
 real(kind=jprb),   intent(inout) ::  ptke(knhor,knlev)
-!
+
 ! Diagnostic variables 
-!
+
 real(kind=jprb),   intent(in)    ::  pomf(knhor,knlev)
 !                                    vertical velocity (Pa/s)
 real(kind=jprb),   intent(inout) ::  ptotcov(knhor,knlev)
@@ -287,7 +287,7 @@ integer(kind=jpim)   ::   jl, jk
 
 !    -----------------------------------------------------------------------      
 !    1.6 Nomenclature for labels describing convective structure  
-!
+
 !       jlabcv       label to identify convective cloud layers
 !       jlabc        label to identify convective cloud layers (1 or 0)
 !       jlab         label to identify bottom vertical level of new 
@@ -295,7 +295,7 @@ integer(kind=jpim)   ::   jl, jk
 !                    of the convective entity. 
 !    -----------------------------------------------------------------------
 !    1.7 Detailed parameter definition of fluxes for updating ALADIN:
-!
+
 !       pdifcs       convective temperature tendency associated with
 !                    transport processes
 !                    (disregarding precipitation and condensation processes)
@@ -307,38 +307,38 @@ integer(kind=jpim)   ::   jl, jk
 !                    (disregarding precipitation and condensation processes)
 !       pdifcqn      convective tendency of ice associated with
 !                    transport processes
-!
+
 !       pfccql       convective tendency for specific humidity 
 !                    (normally negative)
 !                    associated with the convective liquid water 
 !                    condensation (disregarding precipitation)
-!
+
 !       pfccqn       convective tendency for specific humidity
 !                    (normally negative)
 !                    associated with the convective ice condensation
 !                    (disregarding precipitation)
-!
+
 !       pfplcl      flux profile of convective rain  
-!
+
 !       pfplcn      flux profile of convective snow  
-!
+
 !       pfplsl      flux profile of stratiform rain  
-!
+
 !       pfplsn      flux profile of stratiform snow
 ! 
 !       pfcsql      tendency of specific humidity associated with
 !                   condensation of cloud water
 !                   involving latent heat release but not
 !                   precipitation.
-!
+
 !       pfcsqn      tendency of specific humidity associated with
 !                   condensation of cloud ice
 !                   involving latent heat release but not
 !                   precipitation.
-!
+
 !     ==============================================================
 !     1.8  Special include files (interface files):
-!
+
 #include "hlqcampli.intfb.h"
 #include "hlnocondcv.intfb.h"
 #include "hlcondst.intfb.h"
@@ -388,7 +388,7 @@ integer(kind=jpim)   ::   jl, jk
 !         convection penetrating the grid cell 
 !         (subroutine 'qcampli')     
 !     =========================================================
-!
+
       call hlqcampli(                                     &
 !    scalars and logicals 
      &                     knhor,     knlev,    kstart,   &
@@ -491,7 +491,7 @@ integer(kind=jpim)   ::   jl, jk
      &                     pu,        pv,       pt,       &
      &                     pq,        pcw,      pcice,    &  
      &                     pqampli,   ptke,               &
-!
+
 !    diagnostic fields
      &                     ptotcov,   pahyb,    pbhyb,    & 
      &                     ppf,       pdpf,     pdqdtin,  &
@@ -523,7 +523,7 @@ integer(kind=jpim)   ::   jl, jk
 !         in radiation scheme but also in the precipitation 
 !         release routine 'hlprevap'. 
 !     =========================================================
-!
+
         call hlcloudcv(                                   &
 !    scalars and logicals 
      &                     knhor,     knlev,    kstart,   &
@@ -608,11 +608,11 @@ integer(kind=jpim)   ::   jl, jk
 !    work arrays 
      &                     zqp,       zcwp,     zcicep,   &
      &                     zrhuc                          )
-!
+
 !     =======================================================
 !     10. Diagnostic calculations  
 !     =======================================================
-!
+
 !     10.1  Initialize arrays and local constants.
 !     -------------------------------------------------------
 !     'zrk1'  : work array

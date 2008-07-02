@@ -51,14 +51,17 @@ Subroutine rttov_intext_prof( &
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 
-!#include "rttov_intex.h"
 
   !subroutine arguments:
   Type(profile_Type), Intent(in)    :: profile_in
   Type(profile_Type), Intent(inout) :: profile_out
 
+!INTF
+
+!#include "rttov_intex.interface"
 
 
   !local variables:
@@ -95,7 +98,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   ! Q and O3 units are ppmv
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0_jpim,ZHOOK_HANDLE)
   klevm   = profile_in  % nlevels
   nlevels = profile_out % nlevels
   psurf   = profile_in % s2m % p
@@ -253,12 +256,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0,ZHOOK_HANDLE)
 
   ary(1:index)=tfin(1:index)
 
-  Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1)
+  Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1_jpim)
   !call rttov_intex(index, nlevels, arx, profile_out%p, ary,aryint)
   profile_out%t(:)=aryint(:)
 
   ary(1:index)=wvvmfin(1:index)
-  Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1)
+  Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1_jpim)
   !call rttov_intex(index, nlevels, arx, profile_out%p, ary,aryint)
   profile_out%q(:)=aryint(:)
 
@@ -272,7 +275,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0,ZHOOK_HANDLE)
 
   If( profile_out % ozone_Data ) Then
      ary(1:index)=o3vmfin(1:index)
-     Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1)
+     Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1_jpim)
      !call rttov_intex(index, nlevels, arx, profile_out%p, ary,aryint)
      profile_out%o3(:)=aryint(:)
      Do i=1,nlevels
@@ -283,14 +286,14 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',0,ZHOOK_HANDLE)
 
   If( profile_out % co2_Data ) Then
      ary(1:index)=co2vmfin(1:index)
-     Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1)
+     Call spline(arx,ary,profile_out%p,aryint,as,index,nlevels,1_jpim)
      !call rttov_intex(index, nlevels, arx, profile_out%p, ary,aryint)
      profile_out%co2(:)=aryint(:)
      Do i=1,nlevels
         If (profile_out%co2(i) <= 0._JPRB ) profile_out%co2(i) = 1.e-06_JPRB
      Enddo
   Endif
-IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_INTEXT_PROF',1_jpim,ZHOOK_HANDLE)
 
 
 CONTAINS
@@ -395,7 +398,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
         & 199.26_JPRB,  208.67_JPRB,  218.45_JPRB,  228.61_JPRB,  239.18_JPRB,  250.16_JPRB/ 
 
 
-IF (LHOOK) CALL DR_HOOK('SVP',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SVP',0_jpim,ZHOOK_HANDLE)
       tt=temp-183.15_JPRB             ! 183.15_JPRB = 273.15_JPRB - 90
         if (tt.le.0._JPRB) then
           svp=estab(1)
@@ -407,7 +410,7 @@ IF (LHOOK) CALL DR_HOOK('SVP',0,ZHOOK_HANDLE)
           e1=estab(ind+1)
           svp=e0+(tt-t0)*(e1-e0)
         endif
-IF (LHOOK) CALL DR_HOOK('SVP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SVP',1_jpim,ZHOOK_HANDLE)
 
       end function svp
 !
@@ -429,7 +432,7 @@ IF (LHOOK) CALL DR_HOOK('SVP',1,ZHOOK_HANDLE)
   Real(Kind=jprb)                 :: c(4)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('SPLINE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SPLINE',0_jpim,ZHOOK_HANDLE)
       if(ii.eq.1) call cubist(ni,xi,yi,as)
       nim1=ni-1
       m=1
@@ -456,7 +459,7 @@ IF (LHOOK) CALL DR_HOOK('SPLINE',0,ZHOOK_HANDLE)
       yo(j)=c(1)+xx*(c(2)+xx*(c(3)+xx*c(4)))
       m=l
   150 continue
-IF (LHOOK) CALL DR_HOOK('SPLINE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SPLINE',1_jpim,ZHOOK_HANDLE)
       end subroutine spline
 
       subroutine cubist(n,x,y,as)
@@ -479,7 +482,7 @@ IF (LHOOK) CALL DR_HOOK('SPLINE',1,ZHOOK_HANDLE)
   Real(Kind=jprb)                 :: aa, ba, ca, da
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('CUBIST',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CUBIST',0_jpim,ZHOOK_HANDLE)
       m=n-1
       do   i=1,m
       if(i .eq. 1) go to 110
@@ -518,7 +521,7 @@ IF (LHOOK) CALL DR_HOOK('CUBIST',0,ZHOOK_HANDLE)
       as(4,i)=da
       as(5,i)=0._JPRB
       enddo
-IF (LHOOK) CALL DR_HOOK('CUBIST',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CUBIST',1_jpim,ZHOOK_HANDLE)
       end subroutine cubist
 
 

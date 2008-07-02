@@ -199,7 +199,7 @@ IF (LNEWAER) THEN
 !  DO JL=KIDIA,KFDIA
 !    print 9001,JL,PSIN(JL),PGELAM(JL)
   9001    format(1x,'RADACT ',1x,I5,1x,2E15.8)
-!  END DO         
+!  ENDDO         
 
 !-- latitude       
   ITLATR=46

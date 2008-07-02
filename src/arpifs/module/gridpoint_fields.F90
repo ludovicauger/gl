@@ -3,11 +3,11 @@ MODULE GRIDPOINT_FIELDS
 !   Purpose
 !   -------
 !     Flexible data structure to handle grid point fields.
-!
+
 !   Author
 !   ------
 !     Yannick Tremolet
-!
+
 !   Modifications
 !   -------------
 !     Original    16-Jan-04  

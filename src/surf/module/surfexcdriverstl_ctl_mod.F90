@@ -20,7 +20,9 @@ SUBROUTINE SURFEXCDRIVERSTL_CTL( &
  & , PSSRFLTI5, PQSTI5 , PDQSTI5 , PCPTSTI5 &
  & , PCFHTI5  , PCFQTI5, PCSATTI5, PCAIRTI5 &
 ! output data, non-tiled - trajectory
- & , PCFMLEV5, PEVAPSNW5 &
+ & , PCFMLEV5 &
+ & , PKMFL5  , PKHFL5  , PKQFL5 &
+ & , PEVAPSNW5 &
  & , PZ0MW5  , PZ0HW5    , PZ0QW5, PCPTSPP5, PQSAPP5, PBUOMPP5 &
 ! input data, non-tiled
  & , PUMLEV  , PVMLEV    , PTMLEV, PQMLEV  , PAPHMS , PGEOMLEV, PCPTGZLEV &
@@ -44,7 +46,7 @@ USE PARKIND1  ,ONLY : JPIM, JPRB
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 
 USE YOS_EXC   ,ONLY : RKAP, REPDU2, RZ0ICE
-USE YOS_CST   ,ONLY : RG, RD, RSIGMA, RTT, RETV
+USE YOS_CST   ,ONLY : RG, RD, RCPD, RSIGMA, RTT, RETV
 USE YOS_VEG   ,ONLY : RVTRSR, RVZ0M
 USE YOS_SOIL  ,ONLY : RALFMAXSN
 USE YOS_THF   ,ONLY : R2ES, R3LES, R3IES, R4LES, R4IES, R5LES, R5IES
@@ -81,6 +83,7 @@ USE VEVAPSTL_MOD
 !                                and for TL routines when lenopert=.false.
 !    G. Balsamo       10/07/2006 Add soil type
 !    M. Janiskova     21/05/2007 clean-up of roughness length initialization
+!    M. Janiskova     02/10/2007 computation of kinematic fluxes
 
 !  INTERFACE: 
 
@@ -93,7 +96,7 @@ USE VEVAPSTL_MOD
 !      KSTEP    :    Time step index
 !      KTVL     :    Dominant low vegetation type
 !      KTVH     :    Dominant high vegetation type
-!      KSOTY    :    SOIL TYPE                                        (1-6)
+!      KSOTY    :    SOIL TYPE                                        (1-7)
 
 !    Reals (In):
 !      PTSTEP   :    Timestep
@@ -167,6 +170,9 @@ USE VEVAPSTL_MOD
 !  Trajectory  Perturbation  Description                               Unit
 !  PCFMLEV5    PCFMLEV       PROP. TO EXCH. COEFF. FOR MOMENTUM        ????
 !                             (C-STAR IN DOC.) (SURFACE LAYER ONLY)
+!  PKMFL5      ---           Kinematic momentum flux                   ????
+!  PKHFL5      ---           Kinematic heat flux                       ????
+!  PKQFL5      ---           Kinematic moisture flux                   ????
 !  PEVAPSNW5   PEVAPSNW      Evaporation from snow under forest        kgm-2s-1
 !  PZ0MW5      PZ0MW         Roughness length for momentum,WMO station m
 !  PZ0HW5      PZ0HW         Roughness length for heat, WMO station    m
@@ -247,6 +253,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFQTI5(:,:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCSATTI5(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCAIRTI5(:,:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCFMLEV5(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKMFL5(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKHFL5(:)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PKQFL5(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEVAPSNW5(:) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0MW5(:)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZ0HW5(:)
@@ -299,7 +308,8 @@ REAL(KIND=JPRB) :: ZZ0MTI5(KLON,KTILES) , ZZ0HTI5(KLON,KTILES) ,&
                  & ZZ0QTI5(KLON,KTILES) , ZBUOMTI5(KLON,KTILES),&
                  & ZZDLTI5(KLON,KTILES) , ZRAQTI5(KLON,KTILES) ,&
                  & ZQSATI5(KLON,KTILES) , ZCFMTI5(KLON,KTILES) ,&
-                 & ZZQSATI5(KLON,KTILES)
+                 & ZKMFLTI5(KLON,KTILES), ZKHFLTI5(KLON,KTILES),&
+                 & ZKQFLTI5(KLON,KTILES), ZZQSATI5(KLON,KTILES)
 
 REAL(KIND=JPRB) :: ZFRMAX5(KLON) , ZALB5(KLON)  , ZSSRFL15(KLON) , &
                  & ZSRFD5(KLON)  , ZWETL5(KLON) , ZWETH5(KLON)   , &
@@ -319,7 +329,7 @@ REAL(KIND=JPRB) :: ZFRMAX(KLON)   , ZALB(KLON)     , ZSSRFL1(KLON)  , &
 
 INTEGER(KIND=JPIM) :: JL, JTILE, KTILE
 
-REAL(KIND=JPRB) :: ZQSSN5, ZCOR5
+REAL(KIND=JPRB) :: ZQSSN5, ZCOR5, ZCDRO5
 REAL(KIND=JPRB) :: ZQSSN, ZCOR, ZCONS1, ZZ0MWMO, ZZ0HWMO
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -633,13 +643,36 @@ DO JL=KIDIA,KFDIA
    & ZCONS1*PCFQTI5(JL,7)*ZCSNW5(JL)*(PQMLEV5(JL)-ZQSSN5)
 ENDDO
 
-!          3.2A    COMPUTE SURFACE FLUXES, WEIGHTED AVERAGE OVER TILES
-!                  ------- ------- ------- -------- ------- ---- -----
+!*         3.3  COMPUTE SURFACE FLUXES FOR TILES
+!               (replaces vsflx routine without currents)
 
+DO JL=KIDIA,KFDIA
+  DO JTILE=1,KTILES
+    ZCDRO5 = RD/(RG*PTSTEP*PRVDIFTS) * PTMLEV5(JL) &
+        & * (1.0_JPRB+RETV*PQMLEV5(JL)) / PAPHMS5(JL)
+    ZKMFLTI5(JL,JTILE) = ZCDRO5 * ZCFMTI5(JL,JTILE) &
+        & * SQRT(PUMLEV5(JL)**2+PVMLEV5(JL)**2)
+    ZKHFLTI5(JL,JTILE) = ZCDRO5 * PCFHTI5(JL,JTILE) &
+        & * (PCPTGZLEV5(JL)-PCPTSTI5(JL,JTILE)) / RCPD
+    ZKQFLTI5(JL,JTILE) = ZCDRO5 * PCFQTI5(JL,JTILE) &
+        & * (PCAIRTI5(JL,JTILE)*PQMLEV5(JL) - PCSATTI5(JL,JTILE)*PQSTI5(JL,JTILE))
+  ENDDO
+ENDDO
+
+
+!          3.4    COMPUTE SURFACE FLUXES, WEIGHTED AVERAGE OVER TILES
+!                 ------- ------- ------- -------- ------- ---- -----
+
+PKMFL5(KIDIA:KFDIA) = 0.0_JPRB
+PKHFL5(KIDIA:KFDIA) = 0.0_JPRB
+PKQFL5(KIDIA:KFDIA) = 0.0_JPRB
 PCFMLEV (KIDIA:KFDIA) = 0.0_JPRB
 PCFMLEV5(KIDIA:KFDIA) = 0.0_JPRB
 DO JTILE=1,KTILES
   DO JL=KIDIA,KFDIA
+    PKMFL5(JL) = PKMFL5(JL)+PFRTI(JL,JTILE)*ZKMFLTI5(JL,JTILE)
+    PKHFL5(JL) = PKHFL5(JL)+PFRTI(JL,JTILE)*ZKHFLTI5(JL,JTILE)
+    PKQFL5(JL) = PKQFL5(JL)+PFRTI(JL,JTILE)*ZKQFLTI5(JL,JTILE)
     PCFMLEV (JL) = PCFMLEV(JL)+PFRTI(JL,JTILE)*ZCFMTI(JL,JTILE)
     PCFMLEV5(JL) = PCFMLEV5(JL)+PFRTI(JL,JTILE)*ZCFMTI5(JL,JTILE)
   ENDDO

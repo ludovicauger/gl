@@ -167,8 +167,11 @@ ENDIF
 !--Vow, what an OpenMP-loop; just the MPL-routines must be made
 !  thread-safe and then ... voila whatta speedup!! SS/17-Dec-2004
 !--Modified: Remove outer/sweep-loop and introduce ICHUNK (SS/14-Dec-2005)
+CALL GSTATS(1082,0)
 !$OMP PARALLEL PRIVATE(JSLOT,IOBTOT,IOFFTOT,ITSLOT,ILEN,IRET,&
 !$OMP&                 INFO,ZINFO,ZHOOK_TS_LOOP)
+! WARNING - DO NOT CHANGE SCHEDULE CLAUSE FROM STATIC
+!         - BY ORDER OF THE ODB MANAGEMENT
 !$OMP DO SCHEDULE(STATIC,ICHUNK)
 TIMESLOT_LOOP: DO JSLOT = 1,IACTIM
   IF (LHOOK) CALL DR_HOOK('SCREEN>TS_LOOP',0,ZHOOK_TS_LOOP)
@@ -284,6 +287,7 @@ TIMESLOT_LOOP: DO JSLOT = 1,IACTIM
 ENDDO TIMESLOT_LOOP
 !$OMP END DO
 !$OMP END PARALLEL
+CALL GSTATS(1082,1)
 
 WRITE(NULOUT,'('' *** SCREEN; TIME SLOT LOOP FINISHED '')')
 CALL FLUSH(NULOUT)
@@ -294,6 +298,8 @@ CALL FLUSH(NULOUT)
 !              ---------------------------------
 
 3 CONTINUE
+
+CALL GSTATS(1789,0)
 
 !*          3.0   BRANCH OFF; OLD/NEW STYLE
 
@@ -362,6 +368,8 @@ ELSE
   331 CONTINUE
   CALL POST_PRSTA
 ENDIF
+
+CALL GSTATS(1789,1)
 
 !*
 !     ------------------------------------------------------------------

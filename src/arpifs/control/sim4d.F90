@@ -239,7 +239,7 @@ IF(LGUESS)THEN
 
   CALL CTLVEC_SQNORM(YDVAZX, FJBCOST, FJQCOST, zjbtovs, zjblam, zjbpara, zjbts)
 
-  YDVAZG%data(:) = 2.0_JPRB * YDVAZX%data(:)
+  YDVAZG%data(:) = YDVAZX%data(:)
 
   IF (LJBZERO) THEN
     FJBCOST=0.0_JPRB
@@ -256,7 +256,7 @@ IF(LGUESS)THEN
     IF (YDVAZG%lam1d  ) YDVAZG%lamcv (:) = 0.0_JPRB
   ENDIF
 
-  FJBCOST = FJBCOST + zjbtovs + zjblam + zjbts
+  FJBCOST = 0.5_JPRB * (FJBCOST + zjbtovs + zjblam + zjbts)
 
   IF (YDVAZX%npara>0) THEN
     IF (LJPZERO) THEN
@@ -428,6 +428,12 @@ IF (L801TL.AND.LBACKG) THEN
   NCNTVAR=1
 ELSE
   CALL CHAVARINAD (YDVAZG)
+ENDIF
+IF (LJQZERO.AND. NTYPE_MODERR==5) THEN
+! make sure that model error remains zero, as if model error contrib to Jo was also zero...
+! in this case LJQZERO means "strong_constr" through LMODERR=true
+  FJQCOST=0.0_JPRB
+  IF (YDVAZG%nmoderr>0) YDVAZG%moderr(:) = 0.0_JPRB
 ENDIF
 CALL GSTATS(50,1)
 

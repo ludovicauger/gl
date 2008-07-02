@@ -64,11 +64,20 @@ USE odb_module
  INTEGER(KIND=JPIM)   :: g_tsts
  INTEGER(KIND=JPIM)   :: g_bend_angle
  INTEGER(KIND=JPIM)   :: g_aerod
+ INTEGER(KIND=JPIM)   :: g_grg1
+ INTEGER(KIND=JPIM)   :: g_grg2
+ INTEGER(KIND=JPIM)   :: g_grg3
+ INTEGER(KIND=JPIM)   :: g_grg4
+ INTEGER(KIND=JPIM)   :: g_grg5
+ INTEGER(KIND=JPIM)   :: g_ghg1
+ INTEGER(KIND=JPIM)   :: g_ghg2
+ INTEGER(KIND=JPIM)   :: g_ghg3
  INTEGER(KIND=JPIM)   :: g_rao
  INTEGER(KIND=JPIM)   :: g_od
  INTEGER(KIND=JPIM)   :: g_rfltnc
  INTEGER(KIND=JPIM)   :: g_nsoilm
  INTEGER(KIND=JPIM)   :: g_soilm
+ INTEGER(KIND=JPIM)   :: g_cod
 
 contains 
 
@@ -137,11 +146,20 @@ g_vv=ODB_getval(h,'$vv')
 g_apdss=ODB_getval(h,'$apdss')
 g_bend_angle=ODB_getval(h,'$bend_angle')
 g_aerod=ODB_getval(h,'$aerod')
+g_grg1=ODB_getval(h,'$grg1')
+g_grg2=ODB_getval(h,'$grg2')
+g_grg3=ODB_getval(h,'$grg3')
+g_grg4=ODB_getval(h,'$grg4')
+g_grg5=ODB_getval(h,'$grg5')
+g_ghg1=ODB_getval(h,'$ghg1')
+g_ghg2=ODB_getval(h,'$ghg2')
+g_ghg3=ODB_getval(h,'$ghg3')
 g_rao=ODB_getval(h,'$rao')
 g_od=ODB_getval(h,'$od')
 g_rfltnc=ODB_getval(h,'$rfltnc')
 g_nsoilm=ODB_getval(h,'$nsoilm')
 g_soilm=ODB_getval(h,'$soilm')
+g_cod=ODB_getval(h,'$cod')
 
 return
 

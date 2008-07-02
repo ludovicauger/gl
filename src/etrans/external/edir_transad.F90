@@ -144,9 +144,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-! Set current resolution
-
 IF (LHOOK) CALL DR_HOOK('EDIR_TRANSAD',0,ZHOOK_HANDLE)
+
+CALL GSTATS(1810,0)
+
+! Set current resolution
 CALL ESET_RESOL(KRESOL)
 
 ! Set defaults
@@ -473,6 +475,7 @@ IF(IF_SC3B_G > 0) THEN
     CALL ABORT_TRANS('DIR_TRANS:PGP3B MISSING')
   ENDIF
 ENDIF
+CALL GSTATS(1810,1)
 
 ! Perform transform
 

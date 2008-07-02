@@ -245,10 +245,10 @@ REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
       :: ZPRCS,ZPRRS,ZPRSS,ZPRGS,ZPRHS   ! Mixing ratios created during the time step
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
                                   :: ZWSED        ! sedimentation fluxes
-!ys
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
-                                  :: ZWSEDW       ! sedimentation speed
-!ys
+                                  :: ZWSEDW1       ! sedimentation speed
+REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
+                                  :: ZWSEDW2       ! sedimentation speed
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2))                   &
                                   :: ZCONC_TMP    ! Weighted concentration
 REAL,    DIMENSION(SIZE(PEXNREF,1),SIZE(PEXNREF,2),SIZE(PEXNREF,3))   &
@@ -676,7 +676,7 @@ END IF
 !
 !*       8.1    time splitting loop initialization        
 !
-ZTSPLITR= PTSTEP / FLOAT(KSPLITR)
+ZTSPLITR= PTSTEP/KSPLITR 
 !
 !
 CALL RAIN_ICE_SEDIMENTATION
@@ -703,28 +703,9 @@ IMPLICIT NONE
 !*       0.2  declaration of local variables
 !
 !
-INTEGER , DIMENSION(SIZE(GSEDIMC)) :: IC1,IC2,IC3 ! Used to replace the COUNT
-INTEGER , DIMENSION(SIZE(GSEDIMR)) :: IR1,IR2,IR3 ! Used to replace the COUNT
-INTEGER , DIMENSION(SIZE(GSEDIMS)) :: IS1,IS2,IS3 ! Used to replace the COUNT
-INTEGER , DIMENSION(SIZE(GSEDIMI)) :: II1,II2,II3 ! Used to replace the COUNT
-INTEGER , DIMENSION(SIZE(GSEDIMG)) :: IG1,IG2,IG3 ! Used to replace the COUNT
-INTEGER , DIMENSION(SIZE(GSEDIMH)) :: IH1,IH2,IH3 ! Used to replace the COUNT
-INTEGER   :: ILENALLOCC,ILENALLOCR,ILENALLOCI,ILENALLOCS,ILENALLOCG,ILENALLOCH
-INTEGER   :: ILISTLENC,ILISTLENR,ILISTLENI,ILISTLENS,ILISTLENG,ILISTLENH
-INTEGER, ALLOCATABLE :: ILISTR(:),ILISTC(:),ILISTI(:),ILISTS(:),ILISTG(:),ILISTH(:)
-!INTEGER, SAVE :: IOLDALLOCC = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
-!INTEGER, SAVE :: IOLDALLOCR = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
-!INTEGER, SAVE :: IOLDALLOCI = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
-!INTEGER, SAVE :: IOLDALLOCS = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
-!INTEGER, SAVE :: IOLDALLOCG = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
-!INTEGER, SAVE :: IOLDALLOCH = SIZE(PEXNREF,1)*SIZE(PEXNREF,2)*SIZE(PEXNREF,3)/10
-INTEGER, SAVE :: IOLDALLOCC = 6000                                               
-INTEGER, SAVE :: IOLDALLOCR = 6000
-INTEGER, SAVE :: IOLDALLOCI = 6000
-INTEGER, SAVE :: IOLDALLOCS = 6000
-INTEGER, SAVE :: IOLDALLOCG = 6000
-INTEGER, SAVE :: IOLDALLOCH = 6000
-REAL :: P1,P2
+
+REAL :: P1,P2,ZQP,ZH,ZZWLBDA,ZZWLBDC,ZZCC
+INTEGER :: JI,JJ,JK
 !  
 !-------------------------------------------------------------------------------
 !
@@ -732,53 +713,39 @@ REAL :: P1,P2
 !
 !*       1. Parameters for cloud sedimentation
 !
-   IF (OSEDIC) THEN
-    IF (.NOT. ALLOCATED(XCONC)) THEN
-      ALLOCATE (XCONC(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)))
-    END IF
-    ZRAY(:,:,:)   = 0.
-    ZLBC(:,:,:)   = XLBC(1)
-    ZFSEDC(:,:,:) = XFSEDC(1)
-    XCONC(:,:,:)  = XCONC_LAND
-    ZCONC_TMP(:,:)= XCONC_LAND
-    IF (PRESENT(PSEA)) THEN
-      ZCONC_TMP(:,:)=PSEA(:,:)*XCONC_SEA+(1.-PSEA(:,:))*XCONC_LAND
-      DO JK=IKB,IKE
-        ZLBC(:,:,JK)   = PSEA(:,:)*XLBC(2)+(1.-PSEA(:,:))*XLBC(1)
-        ZFSEDC(:,:,JK) = (PSEA(:,:)*XFSEDC(2)+(1.-PSEA(:,:))*XFSEDC(1))
-        ZFSEDC(:,:,JK) = MAX(MIN(XFSEDC(1),XFSEDC(2)),ZFSEDC(:,:,JK))
-        XCONC(:,:,JK)  = (1.-PTOWN(:,:))*ZCONC_TMP(:,:)+PTOWN(:,:)*XCONC_URBAN
-        ZRAY(:,:,JK)   = 0.5*((1.-PSEA(:,:))*GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC)) + &
-                PSEA(:,:)*GAMMA(XNUC2+1.0/XALPHAC2)/(GAMMA(XNUC2)))
-      END DO
-    ELSE
-        XCONC(:,:,:) = XCONC_LAND                                                     
-        ZRAY(:,:,:)  = 0.5*(GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC))) 
-    END IF
-    ZRAY(:,:,:)      = MAX(1.,ZRAY(:,:,:))
-    ZLBC(:,:,:)      = MAX(MIN(XLBC(1),XLBC(2)),ZLBC(:,:,:))
-   ENDIF
+IF (OSEDIC) THEN
+  IF (.NOT. ALLOCATED(XCONC)) THEN
+    ALLOCATE (XCONC(SIZE(PRHODREF,1),SIZE(PRHODREF,2),SIZE(PRHODREF,3)))
+  ENDIF
+  ZRAY(:,:,:)   = 0.
+  ZLBC(:,:,:)   = XLBC(1)
+  ZFSEDC(:,:,:) = XFSEDC(1)
+  XCONC(:,:,:)  = XCONC_LAND
+  ZCONC_TMP(:,:)= XCONC_LAND
+  IF (PRESENT(PSEA)) THEN
+    ZCONC_TMP(:,:)=PSEA(:,:)*XCONC_SEA+(1.-PSEA(:,:))*XCONC_LAND
+    DO JK=IKB,IKE
+      ZLBC(:,:,JK)   = PSEA(:,:)*XLBC(2)+(1.-PSEA(:,:))*XLBC(1)
+      ZFSEDC(:,:,JK) = (PSEA(:,:)*XFSEDC(2)+(1.-PSEA(:,:))*XFSEDC(1))
+      ZFSEDC(:,:,JK) = MAX(MIN(XFSEDC(1),XFSEDC(2)),ZFSEDC(:,:,JK))
+      XCONC(:,:,JK)  = (1.-PTOWN(:,:))*ZCONC_TMP(:,:)+PTOWN(:,:)*XCONC_URBAN
+      ZRAY(:,:,JK)   = 0.5*((1.-PSEA(:,:))*GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC)) + &
+           PSEA(:,:)*GAMMA(XNUC2+1.0/XALPHAC2)/(GAMMA(XNUC2)))
+    END DO
+  ELSE
+    XCONC(:,:,:) = XCONC_LAND                                                     
+    ZRAY(:,:,:)  = 0.5*(GAMMA(XNUC+1.0/XALPHAC)/(GAMMA(XNUC))) 
+  END IF
+  ZRAY(:,:,:)      = MAX(1.,ZRAY(:,:,:))
+  ZLBC(:,:,:)      = MAX(MIN(XLBC(1),XLBC(2)),ZLBC(:,:,:))
+ENDIF
+
 !
 !*       2.    compute the fluxes
 !
-!  optimization by looking for locations where
-!  the precipitating fields are larger than a minimal value only !!!
-!
       
+
 ZRTMIN(:)    = XRTMIN(:) / PTSTEP
-IF (OSEDIC) GSEDIMC(:,:,:) = .FALSE.
-GSEDIMR(:,:,:) = .FALSE.
-GSEDIMI(:,:,:) = .FALSE.
-GSEDIMS(:,:,:) = .FALSE.
-GSEDIMG(:,:,:) = .FALSE.
-IF ( KRR == 7 ) GSEDIMH(:,:,:) = .FALSE.
-!
-ILENALLOCR = 0
-IF (OSEDIC) ILENALLOCC = 0
-ILENALLOCI = 0
-ILENALLOCS = 0
-ILENALLOCG = 0
-IF ( KRR == 7 ) ILENALLOCH = 0
 !
 IF (OSEDIC) THEN
   ZPRCS(:,:,:) = 0.0
@@ -799,488 +766,319 @@ PRSS(:,:,:)  = PRSM(:,:,:)/PTSTEP
 PRGS(:,:,:)  = PRGM(:,:,:)/PTSTEP
 IF ( KRR == 7 ) PRHS(:,:,:)  = PRHM(:,:,:)/PTSTEP
 !
-!DO JN = 1 , KSPLITR
-!ys
-DO JN = 1 , 1
-  IF( JN==1 ) THEN
-   IF (OSEDIC) PRCS(:,:,:) = PRCS(:,:,:) + ZPRCS(:,:,:)/KSPLITR
-   PRRS(:,:,:) = PRRS(:,:,:) + ZPRRS(:,:,:)/KSPLITR
-   PRSS(:,:,:) = PRSS(:,:,:) + ZPRSS(:,:,:)/KSPLITR
-   PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)/KSPLITR
-   IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)/KSPLITR
-   DO JK = IKB , IKE
-     ZW(:,:,JK) =ZTSPLITR/(PRHODREF(:,:,JK)*( PZZ(:,:,JK+1)-PZZ(:,:,JK) ))
-   END DO
- ELSE
-   IF (OSEDIC) PRCS(:,:,:) = PRCS(:,:,:) + ZPRCS(:,:,:)*ZTSPLITR
-   PRRS(:,:,:) = PRRS(:,:,:) + ZPRRS(:,:,:)*ZTSPLITR
-   PRSS(:,:,:) = PRSS(:,:,:) + ZPRSS(:,:,:)*ZTSPLITR
-   PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)*ZTSPLITR
-   IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)*ZTSPLITR
- END IF
- !
- IF (OSEDIC) GSEDIMC(IIB:IIE,IJB:IJE,IKB:IKE) =                & 
-                  PRCS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(2)
- GSEDIMR(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
-                  PRRS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(3)
- GSEDIMI(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
-                  PRIS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(4)
- GSEDIMS(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
-                  PRSS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(5)
- GSEDIMG(IIB:IIE,IJB:IJE,IKB:IKE) =                            &
-                  PRGS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(6)
- IF ( KRR == 7 ) GSEDIMH(IIB:IIE,IJB:IJE,IKB:IKE) =            &
-                  PRHS(IIB:IIE,IJB:IJE,IKB:IKE)>ZRTMIN(7)
-!
- IF (OSEDIC) ISEDIMC = COUNTJV( GSEDIMC(:,:,:),IC1(:),IC2(:),IC3(:))
- ISEDIMR = COUNTJV( GSEDIMR(:,:,:),IR1(:),IR2(:),IR3(:))
- ISEDIMI = COUNTJV( GSEDIMI(:,:,:),II1(:),II2(:),II3(:))
- ISEDIMS = COUNTJV( GSEDIMS(:,:,:),IS1(:),IS2(:),IS3(:))
- ISEDIMG = COUNTJV( GSEDIMG(:,:,:),IG1(:),IG2(:),IG3(:))
- IF ( KRR == 7 ) ISEDIMH = COUNTJV( GSEDIMH(:,:,:),IH1(:),IH2(:),IH3(:))
+IF (OSEDIC) PRCS(:,:,:) = PRCS(:,:,:) + ZPRCS(:,:,:)
+PRRS(:,:,:) = PRRS(:,:,:) + ZPRRS(:,:,:)
+PRSS(:,:,:) = PRSS(:,:,:) + ZPRSS(:,:,:)
+PRGS(:,:,:) = PRGS(:,:,:) + ZPRGS(:,:,:)
+IF ( KRR == 7 ) PRHS(:,:,:) = PRHS(:,:,:) + ZPRHS(:,:,:)
+DO JK = IKB , IKE
+  ZW(:,:,JK) =ZTSPLITR/(PRHODREF(:,:,JK)*( PZZ(:,:,JK+1)-PZZ(:,:,JK) ))
+END DO
+
 !
 !*       2.1   for cloud
 !
  IF (OSEDIC) THEN
-  IF( ISEDIMC >= 1 ) THEN
-    IF( JN==1 ) PRCS(:,:,:) = PRCS(:,:,:) * PTSTEP       
-    IF ( ISEDIMC .GT. ILENALLOCC ) THEN
-      IF ( ILENALLOCC .GT. 0 ) THEN
-        DEALLOCATE (ZRCS, ZRHODREFC, ILISTC,ZWLBDC,ZCONC,ZRCT,  &
-                    ZZT,ZPRES,ZRAY1D,ZFSEDC1D,ZWLBDA,ZCC )
-      END IF
-      ILENALLOCC = MAX (IOLDALLOCC, 2*ISEDIMC )
-      IOLDALLOCC = ILENALLOCC
-      ALLOCATE(ZRCS(ILENALLOCC), ZRHODREFC(ILENALLOCC), ILISTC(ILENALLOCC), &
-        ZWLBDC(ILENALLOCC), ZCONC(ILENALLOCC), ZRCT(ILENALLOCC), ZZT(ILENALLOCC), &
-        ZPRES(ILENALLOCC), ZRAY1D(ILENALLOCC), ZFSEDC1D(ILENALLOCC), &
-        ZWLBDA(ILENALLOCC), ZCC(ILENALLOCC)  )
-    END IF
-!
-    DO JL=1,ISEDIMC
-      ZRCS(JL) = PRCS(IC1(JL),IC2(JL),IC3(JL))
-      ZRHODREFC(JL) =  PRHODREF(IC1(JL),IC2(JL),IC3(JL))
-      ZWLBDC(JL) = ZLBC(IC1(JL),IC2(JL),IC3(JL))
-      ZCONC(JL) = XCONC(IC1(JL),IC2(JL),IC3(JL))
-      ZRCT(JL) = PRCT(IC1(JL),IC2(JL),IC3(JL))
-      ZZT(JL) = PTHT(IC1(JL),IC2(JL),IC3(JL))
-      ZPRES(JL) = PPABST(IC1(JL),IC2(JL),IC3(JL))
-      ZRAY1D(JL) = ZRAY(IC1(JL),IC2(JL),IC3(JL))
-      ZFSEDC1D(JL) = ZFSEDC(IC1(JL),IC2(JL),IC3(JL))
-    END DO
-! 
-    ILISTLENC = 0
-    DO JL=1,ISEDIMC
-     IF( ZRCS(JL) .GT. ZRTMIN(2) ) THEN
-       ILISTLENC = ILISTLENC + 1
-       ILISTC(ILISTLENC) = JL
-     END IF
-    END DO
-     IF (ILISTLENC .GT. 0) THEN
-      ZWSED(:,:,:) = 0.
-!ys
-      ZWSEDW(:,:,:) = 0.
-       DO JJ = 1, ILISTLENC
-          JL = ILISTC(JJ)
-          IF (ZRCS(JL) .GT. ZRTMIN(2) .AND. ZRCT(JL) .GT. XRTMIN(2)) THEN
-            ZWLBDC(JL) = ZWLBDC(JL) * ZCONC(JL) / (ZRHODREFC(JL) * ZRCT(JL))
-            ZWLBDC(JL) = ZWLBDC(JL)**XLBEXC
-            ZRAY1D(JL) = ZRAY1D(JL) / ZWLBDC(JL) !! ZRAY : mean diameter=M(1)/2
-            ZZT(JL)    = ZZT(JL) * (ZPRES(JL)/XP00)**(XRD/XCPD)
-            ZWLBDA(JL) = 6.6E-8*(101325./ZPRES(JL))*(ZZT(JL)/293.15)
-            ZCC(JL)    = XCC*(1.+1.26*ZWLBDA(JL)/ZRAY1D(JL)) !! ZCC  : Fall speed
-!ys            ZWSED (IC1(JL),IC2(JL),IC3(JL))= ZRHODREFC(JL)**(-XCEXVT +1 ) *   &
-!ys              ZWLBDC(JL)**(-XDC)*ZCC(JL)*ZFSEDC1D(JL) * ZRCS(JL) 
-            ZWSEDW (IC1(JL),IC2(JL),IC3(JL))= ZRHODREFC(JL)**(-XCEXVT ) *   &
-              ZWLBDC(JL)**(-XDC)*ZCC(JL)*ZFSEDC1D(JL)  
-          END IF
-       END DO
-!ys calculation of P1, P2 and sedimentation flux         
-       DO JK = IKE , IKB, -1
-         DO JI = IIB, IIE
-           DO JJ = IJB, IJE
-             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
-             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
-             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
-               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
-             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
-             ELSE
-               P2 = 0.
-             ENDIF
-             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
-             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRCS(JI,JJ,JK)&
-             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
-           ENDDO
-         ENDDO
-       ENDDO  
-!ys       
+     PRCS(:,:,:) = PRCS(:,:,:) * PTSTEP       
+     ZWSED(:,:,:) = 0.
+     ZWSEDW1(:,:,:) = 0.
+     ZWSEDW2(:,:,:) = 0.
 
-       DO JK = IKB , IKE
-         PRCS(:,:,JK) = PRCS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-       END DO
-       IF( JN==1 ) THEN
-         PINPRC(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
-       END IF
-      END IF
-      IF( JN==KSPLITR ) THEN
-        PRCS(:,:,:) = PRCS(:,:,:) / PTSTEP
-      END IF
-  END IF
- END IF
+! calculation of P1, P2 and sedimentation flux         
+     DO JK = IKE , IKB, -1
+       DO JJ = IJB, IJE
+         DO JI = IIB, IIE
+           !estimation of q' taking into account incomming ZWSED
+           ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+           !calculation of w
+           IF ( PRCS(JI,JJ,JK) > ZRTMIN(2) ) THEN
+             ZZWLBDA=6.6E-8*(101325./PPABST(JI,JJ,JK))*(PTHT(JI,JJ,JK)/293.15)
+             ZZWLBDC=(ZLBC(JI,JJ,JK)*XCONC(JI,JJ,JK)  &
+                  &/(PRHODREF(JI,JJ,JK)*PRCT(JI,JJ,JK)))**XLBEXC
+             ZZCC=XCC*(1.+1.26*ZZWLBDA*ZZWLBDC/ZRAY(JI,JJ,JK)) !! ZCC  : Fall speed
+             ZWSEDW1 (JI,JJ,JK)=PRHODREF(JI,JJ,JK)**(-XCEXVT ) *   &
+               &  ZZWLBDC**(-XDC)*ZZCC*ZFSEDC(JI,JJ,JK) 
+           ENDIF
+           IF ( ZQP > ZRTMIN(2) ) THEN
+             ZZWLBDA=6.6E-8*(101325./PPABST(JI,JJ,JK))*(PTHT(JI,JJ,JK)/293.15)
+             ZZWLBDC=(ZLBC(JI,JJ,JK)*XCONC(JI,JJ,JK)  &
+                  &/(PRHODREF(JI,JJ,JK)*ZQP))**XLBEXC
+             ZZCC=XCC*(1.+1.26*ZZWLBDA*ZZWLBDC/ZRAY(JI,JJ,JK)) !! ZCC  : Fall speed
+             ZWSEDW2 (JI,JJ,JK)=PRHODREF(JI,JJ,JK)**(-XCEXVT ) *   &
+               &  ZZWLBDC**(-XDC)*ZZCC*ZFSEDC(JI,JJ,JK)
+           ENDIF
+         ENDDO
+         DO JI = IIB, IIE
+           ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+           P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
+           IF (ZWSEDW1(JI,JJ,JK) /= 0.) THEN
+             P2 = MAX(0.,1 -  ZH &
+           &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+           ELSE
+             P2 = 0.
+           ENDIF
+           ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+           &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRCS(JI,JJ,JK)&
+           &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+         ENDDO
+       ENDDO
+     ENDDO  
+
+     DO JK = IKB , IKE
+       PRCS(:,:,JK) = PRCS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+     END DO
+
+     PINPRC(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
+     PRCS(:,:,:) = PRCS(:,:,:) / PTSTEP
+ ENDIF
+
 !
 !*       2.2   for rain
 !
-  IF( ISEDIMR >= 1 ) THEN
-    IF( JN==1 ) PRRS(:,:,:) = PRRS(:,:,:) * PTSTEP       
-    IF ( ISEDIMR .GT. ILENALLOCR ) THEN
-      IF ( ILENALLOCR .GT. 0 ) THEN
-        DEALLOCATE (ZRRS, ZRHODREFR, ILISTR)
-      END IF
-      ILENALLOCR = MAX (IOLDALLOCR, 2*ISEDIMR )
-      IOLDALLOCR = ILENALLOCR
-      ALLOCATE(ZRRS(ILENALLOCR), ZRHODREFR(ILENALLOCR), ILISTR(ILENALLOCR))
-    END IF
-!
-    DO JL=1,ISEDIMR
-      ZRRS(JL) = PRRS(IR1(JL),IR2(JL),IR3(JL))
-      ZRHODREFR(JL) =  PRHODREF(IR1(JL),IR2(JL),IR3(JL))
-    END DO
-! 
-    ILISTLENR = 0
-    DO JL=1,ISEDIMR
-     IF( ZRRS(JL) .GT. ZRTMIN(3) ) THEN
-       ILISTLENR = ILISTLENR + 1
-       ILISTR(ILISTLENR) = JL
-     END IF
-    END DO
-     IF (ILISTLENR .GT. 0) THEN
-      ZWSED(:,:,:) = 0.
-!ys
-      ZWSEDW(:,:,:) = 0.
-       DO JJ = 1, ILISTLENR
-          JL = ILISTR(JJ)
-!ys
-!          ZWSED (IR1(JL),IR2(JL),IR3(JL))= XFSEDR  * ZRRS(JL)**XEXSEDR *   &
-!                                       ZRHODREFR(JL)**(XEXSEDR-XCEXVT)
-          ZWSEDW (IR1(JL),IR2(JL),IR3(JL))= XFSEDR * ZRRS(JL)**(XEXSEDR-1) * &
-                               ZRHODREFR(JL)**(XEXSEDR-XCEXVT-1)
 
-       END DO
-!ys calculation of P1, P2 and sedimentation flux         
-       DO JK = IKE , IKB, -1
-         DO JI = IIB, IIE
-           DO JJ = IJB, IJE
-             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
-             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
-             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
-               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
-             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
-             ELSE
-               P2 = 0.
-             ENDIF
-             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
-             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRRS(JI,JJ,JK)&
-             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
-           ENDDO
-         ENDDO
-       ENDDO  
-!ys       
-       DO JK = IKB , IKE
-         PRRS(:,:,JK) = PRRS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-       END DO
-       IF( JN==1 ) THEN
-         PINPRR(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
-         PINPRR3D(:,:,:) = ZWSED(:,:,:)/XRHOLW                        ! in m/s
-       END IF
-      END IF
-      IF( JN==KSPLITR ) THEN
-        PRRS(:,:,:) = PRRS(:,:,:) / PTSTEP
-      END IF
-  END IF
+   PRRS(:,:,:) = PRRS(:,:,:) * PTSTEP       
+   ZWSED(:,:,:) = 0.
+   ZWSEDW1(:,:,:) = 0.
+   ZWSEDW2(:,:,:) = 0.
+
+! calculation of P1, P2 and sedimentation flux         
+   DO JK = IKE , IKB, -1
+     DO JJ = IJB, IJE
+       DO JI = IIB, IIE
+         !estimation of q' taking into account incomming ZWSED
+           ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+         !calculation of w
+         IF ( PRRS(JI,JJ,JK) > ZRTMIN(3) ) THEN
+           ZWSEDW1 (JI,JJ,JK)= XFSEDR *PRRS(JI,JJ,JK)**(XEXSEDR-1)* &
+           PRHODREF(JI,JJ,JK)**(XEXSEDR-XCEXVT-1)
+         ENDIF
+         IF ( ZQP > ZRTMIN(3) ) THEN
+           ZWSEDW2 (JI,JJ,JK)= XFSEDR *(ZQP)**(XEXSEDR-1)* &
+           PRHODREF(JI,JJ,JK)**(XEXSEDR-XCEXVT-1)
+         ENDIF
+       ENDDO
+       DO JI = IIB, IIE
+         ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
+           P2 = MAX(0.,1 -  ZH &
+         & / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+         ELSE
+           P2 = 0.
+         ENDIF
+         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         &ZH*PRRS(JI,JJ,JK)&
+         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+       ENDDO
+     ENDDO
+   ENDDO  
+
+   DO JK = IKB , IKE
+     PRRS(:,:,JK) = PRRS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+   ENDDO
+   PINPRR(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
+   PINPRR3D(:,:,:) = ZWSED(:,:,:)/XRHOLW                        ! in m/s
+   PRRS(:,:,:) = PRRS(:,:,:) / PTSTEP
+
 !
 !*       2.3   for pristine ice
 !
-  IF( ISEDIMI >= 1 ) THEN
-    IF( JN==1 ) PRIS(:,:,:) = PRIS(:,:,:) * PTSTEP       
-    IF ( ISEDIMI .GT. ILENALLOCI ) THEN
-      IF ( ILENALLOCI .GT. 0 ) THEN
-        DEALLOCATE (ZRIS, ZRHODREFI, ILISTI)
-      END IF
-      ILENALLOCI = MAX (IOLDALLOCI, 2*ISEDIMI )
-      IOLDALLOCI = ILENALLOCI
-      ALLOCATE(ZRIS(ILENALLOCI), ZRHODREFI(ILENALLOCI), ILISTI(ILENALLOCI))
-    END IF
-!
-    DO JL=1,ISEDIMI
-      ZRIS(JL) = PRIS(II1(JL),II2(JL),II3(JL))
-      ZRHODREFI(JL) =  PRHODREF(II1(JL),II2(JL),II3(JL))
-    END DO
-! 
-    ILISTLENI = 0
-    DO JL=1,ISEDIMI
-     IF( ZRIS(JL) .GT.  MAX(ZRTMIN(4),1.0E-7 )) THEN ! limitation of the McF&H formula
-       ILISTLENI = ILISTLENI + 1
-       ILISTI(ILISTLENI) = JL
-     END IF
-    END DO
-     IF (ILISTLENI .GT. 0) THEN
-      ZWSED(:,:,:) = 0.
-      !ys
-      ZWSEDW(:,:,:) = 0.
-       DO JJ = 1, ILISTLENI
-          JL = ILISTI(JJ)
-!ys
-!          ZWSEDW (II1(JL),II2(JL),II3(JL))= XFSEDI * ZRIS(JL) *  &
-!                               ZRHODREFI(JL)**(1.0-XCEXVT) * & !    McF&H
-!        MAX( 0.05E6,-0.15319E6-0.021454E6*ALOG(ZRHODREFI(JL)*ZRIS(JL)) )**XEXCSEDI
-          ZWSEDW (II1(JL),II2(JL),II3(JL))= XFSEDI *  &
-                               ZRHODREFI(JL)**(XCEXVT) * & !    McF&H
-        MAX( 0.05E6,-0.15319E6-0.021454E6*ALOG(ZRHODREFI(JL)*ZRIS(JL)) )**XEXCSEDI
-       END DO
-!ys calculation of P1, P2 and sedimentation flux         
-       DO JK = IKE , IKB, -1
-         DO JI = IIB, IIE
-           DO JJ = IJB, IJE
-             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
-             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
-             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
-               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
-             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
-             ELSE
-               P2 = 0.
-             ENDIF
-             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
-             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRIS(JI,JJ,JK)&
-             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
-           ENDDO
-         ENDDO
-       ENDDO  
-!ys   
-       DO JK = IKB , IKE
-         PRIS(:,:,JK) = PRIS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-       END DO
-      END IF
-      IF( JN==KSPLITR ) THEN
-        PRIS(:,:,:) = PRIS(:,:,:) / PTSTEP
-      END IF
-  END IF
+
+   PRIS(:,:,:) = PRIS(:,:,:) * PTSTEP       
+   ZWSED(:,:,:) = 0.
+   ZWSEDW1(:,:,:) = 0.
+   ZWSEDW2(:,:,:) = 0.
+! calculation of P1, P2 and sedimentation flux         
+   DO JK = IKE , IKB, -1
+     DO JJ = IJB, IJE
+       DO JI = IIB, IIE
+         !estimation of q' taking into account incomming ZWSED
+         ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+         !calculation of w
+         IF ( PRIS(JI,JJ,JK) > MAX(ZRTMIN(4),1.0E-7 ) ) THEN
+           ZWSEDW1 (JI,JJ,JK)= XFSEDI *  &
+           &  PRHODREF(JI,JJ,JK)**(XCEXVT) * & !    McF&H
+           &  MAX( 0.05E6,-0.15319E6-0.021454E6* &
+           &  ALOG(PRHODREF(JI,JJ,JK)*PRIS(JI,JJ,JK)) )**XEXCSEDI
+         ENDIF
+         IF ( ZQP > MAX(ZRTMIN(4),1.0E-7 ) ) THEN
+           ZWSEDW2 (JI,JJ,JK)= XFSEDI *  &
+           &  PRHODREF(JI,JJ,JK)**(XCEXVT) * & !    McF&H
+           &  MAX( 0.05E6,-0.15319E6-0.021454E6* &
+           &  ALOG(PRHODREF(JI,JJ,JK)*ZQP) )**XEXCSEDI
+         ENDIF
+       ENDDO
+       DO JI = IIB, IIE
+         ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
+           P2 = MAX(0.,1 - ZH  &
+           &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+         ELSE
+           P2 = 0.
+         ENDIF
+         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRIS(JI,JJ,JK)&
+         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+       ENDDO
+     ENDDO
+   ENDDO  
+
+   DO JK = IKB , IKE
+     PRIS(:,:,JK) = PRIS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+   ENDDO
+
+   PRIS(:,:,:) = PRIS(:,:,:) / PTSTEP
+
+
 !
 !*       2.4   for aggregates/snow
 !
-  IF( ISEDIMS >= 1 ) THEN
-    IF( JN==1 ) PRSS(:,:,:) = PRSS(:,:,:) * PTSTEP       
-    IF ( ISEDIMS .GT. ILENALLOCS ) THEN
-      IF ( ILENALLOCS .GT. 0 ) THEN
-        DEALLOCATE (ZRSS, ZRHODREFS, ILISTS)
-      END IF
-      ILENALLOCS = MAX (IOLDALLOCS, 2*ISEDIMS )
-      IOLDALLOCS = ILENALLOCS
-      ALLOCATE(ZRSS(ILENALLOCS), ZRHODREFS(ILENALLOCS), ILISTS(ILENALLOCS))
-    END IF
-!
-    DO JL=1,ISEDIMS
-      ZRSS(JL) = PRSS(IS1(JL),IS2(JL),IS3(JL))
-      ZRHODREFS(JL) =  PRHODREF(IS1(JL),IS2(JL),IS3(JL))
-    END DO
-! 
-    ILISTLENS = 0
-    DO JL=1,ISEDIMS
-     IF( ZRSS(JL) .GT. ZRTMIN(5) ) THEN
-       ILISTLENS = ILISTLENS + 1
-       ILISTS(ILISTLENS) = JL
-     END IF
-    END DO
-     IF (ILISTLENS .GT. 0) THEN
-      ZWSED(:,:,:) = 0.
-!ys
-      ZWSEDW(:,:,:) = 0.
-       DO JJ = 1, ILISTLENS
-          JL = ILISTS(JJ)
-          !ys
-         ! ZWSED (IS1(JL),IS2(JL),IS3(JL))= XFSEDS * ZRSS(JL)**XEXSEDS *  &
-         !                                ZRHODREFS(JL)**(XEXSEDS-XCEXVT)
-          ZWSEDW (IS1(JL),IS2(JL),IS3(JL))= XFSEDS * ZRSS(JL)**(XEXSEDS-1) *  &
-                                        ZRHODREFS(JL)**(XEXSEDS-XCEXVT-1)
-       END DO
-!ys calculation of P1, P2 and sedimentation flux         
-       DO JK = IKE , IKB, -1
-         DO JI = IIB, IIE
-           DO JJ = IJB, IJE
-             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
-             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
-             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
-               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
-             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
-             ELSE
-               P2 = 0.
-             ENDIF
-             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
-             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRSS(JI,JJ,JK)&
-             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
-           ENDDO
-         ENDDO
-       ENDDO  
-!ys       
 
-       DO JK = IKB , IKE
-         PRSS(:,:,JK) = PRSS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-       END DO
-       IF( JN==1 ) THEN
-         PINPRS(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
-       END IF
-      END IF
-      IF( JN==KSPLITR ) THEN
-        PRSS(:,:,:) = PRSS(:,:,:) / PTSTEP
-      END IF
-  END IF
+   PRSS(:,:,:) = PRSS(:,:,:) * PTSTEP       
+   ZWSED(:,:,:) = 0.
+   ZWSEDW1(:,:,:) = 0.
+   ZWSEDW2(:,:,:) = 0.
+
+! calculation of P1, P2 and sedimentation flux         
+   DO JK = IKE , IKB, -1
+     DO JJ = IJB, IJE
+       DO JI = IIB, IIE
+         !estimation of q' taking into account incomming ZWSED 
+          ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+         !calculation of w
+         IF (PRSS(JI,JJ,JK) > ZRTMIN(5) ) THEN
+           ZWSEDW1(JI,JJ,JK)=XFSEDS*(PRSS(JI,JJ,JK))**(XEXSEDS-1)*&
+           PRHODREF(JI,JJ,JK)**(XEXSEDS-XCEXVT-1)
+         ENDIF
+         IF ( ZQP > ZRTMIN(5) ) THEN
+           ZWSEDW2(JI,JJ,JK)=XFSEDS*(ZQP)**(XEXSEDS-1)*&
+           PRHODREF(JI,JJ,JK)**(XEXSEDS-XCEXVT-1)
+         ENDIF
+       ENDDO
+       DO JI = IIB, IIE
+         ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
+           P2 = MAX(0.,1 - ZH& 
+          / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+         ELSE
+           P2 = 0.
+         ENDIF
+         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         &ZH*PRSS(JI,JJ,JK)&
+         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+       ENDDO
+     ENDDO
+   ENDDO  
+
+   DO JK = IKB , IKE
+     PRSS(:,:,JK) = PRSS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+   ENDDO
+
+   PINPRS(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
+
+   PRSS(:,:,:) = PRSS(:,:,:) / PTSTEP
+
+
 !
 !*       2.5   for graupeln
 !
-  IF( ISEDIMG >= 1 ) THEN
-    IF( JN==1 ) PRGS(:,:,:) = PRGS(:,:,:) * PTSTEP       
-    IF ( ISEDIMG .GT. ILENALLOCG ) THEN
-      IF ( ILENALLOCG .GT. 0 ) THEN
-        DEALLOCATE (ZRGS, ZRHODREFG, ILISTG)
-      END IF
-      ILENALLOCG = MAX (IOLDALLOCG, 2*ISEDIMG )
-      IOLDALLOCG = ILENALLOCG
-      ALLOCATE(ZRGS(ILENALLOCG), ZRHODREFG(ILENALLOCG), ILISTG(ILENALLOCG))
-    END IF
-!
-    DO JL=1,ISEDIMG
-      ZRGS(JL) = PRGS(IG1(JL),IG2(JL),IG3(JL))
-      ZRHODREFG(JL) =  PRHODREF(IG1(JL),IG2(JL),IG3(JL))
-    END DO
-! 
-    ILISTLENG = 0
-    DO JL=1,ISEDIMG
-     IF( ZRGS(JL) .GT. ZRTMIN(6) ) THEN
-       ILISTLENG = ILISTLENG + 1
-       ILISTG(ILISTLENG) = JL
-     END IF
-    END DO
-     IF (ILISTLENG .GT. 0) THEN
-      ZWSED(:,:,:) = 0.
-!ys
-      ZWSEDW(:,:,:) = 0.
-       DO JJ = 1, ILISTLENG
-          JL = ILISTG(JJ)
-!ys
-    !      ZWSED (IG1(JL),IG2(JL),IG3(JL))= XFSEDG  * ZRGS(JL)**XEXSEDG *   &
-    !                                    ZRHODREFG(JL)**(XEXSEDG-XCEXVT)
-          ZWSEDW (IG1(JL),IG2(JL),IG3(JL))= XFSEDG  * ZRGS(JL)**(XEXSEDG-1) *   &
-                                        ZRHODREFG(JL)**(XEXSEDG-XCEXVT-1)
-       END DO
-!ys calculation of P1, P2 and sedimentation flux         
-       DO JK = IKE , IKB, -1
-         DO JI = IIB, IIE
-           DO JJ = IJB, IJE
-             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
-             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
-             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
-               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
-             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
-             ELSE
-               P2 = 0.
-             ENDIF
-             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
-             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRGS(JI,JJ,JK)&
-             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
-           ENDDO
-         ENDDO
-       ENDDO  
-!ys       
 
-       DO JK = IKB , IKE
+   PRGS(:,:,:) = PRGS(:,:,:) * PTSTEP       
+   ZWSED(:,:,:) = 0.
+   ZWSEDW1(:,:,:) = 0.
+   ZWSEDW2(:,:,:) = 0.
+
+! calculation of P1, P2 and sedimentation flux         
+   DO JK = IKE , IKB, -1
+     DO JJ = IJB, IJE
+       DO JI = IIB, IIE
+         !estimation of q' taking into account incomming ZWSED 
+         ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+         !calculation of w
+         IF ( PRGS(JI,JJ,JK) > ZRTMIN(6) ) THEN
+           ZWSEDW1 (JI,JJ,JK)= XFSEDG*(PRGS(JI,JJ,JK))**(XEXSEDG-1) * &
+                                    PRHODREF(JI,JJ,JK)**(XEXSEDG-XCEXVT-1)
+         ENDIF
+         IF ( ZQP > ZRTMIN(6) ) THEN
+           ZWSEDW2 (JI,JJ,JK)= XFSEDG*(ZQP)**(XEXSEDG-1) * &
+                                    PRHODREF(JI,JJ,JK)**(XEXSEDG-XCEXVT-1)
+         ENDIF
+       ENDDO
+       DO JI = IIB, IIE
+         ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+         P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH )
+         IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
+           P2 = MAX(0.,1 - ZH &
+         & / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+         ELSE
+           P2 = 0.
+         ENDIF
+         ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+         &ZH*PRGS(JI,JJ,JK)&
+         &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)    
+       ENDDO
+     ENDDO
+   ENDDO  
+
+   DO JK = IKB , IKE
          PRGS(:,:,JK) = PRGS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-       END DO
-       IF( JN==1 ) THEN
-         PINPRG(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
-       END IF
-      END IF
-      IF( JN==KSPLITR ) THEN
-        PRGS(:,:,:) = PRGS(:,:,:) / PTSTEP
-      END IF
-  END IF
+   ENDDO
+
+   PINPRG(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
+
+   PRGS(:,:,:) = PRGS(:,:,:) / PTSTEP
+
 !
 !*       2.6   for hail
 !
  IF ( KRR == 7 ) THEN
-  IF( ISEDIMH >= 1 ) THEN
-    IF( JN==1 ) PRHS(:,:,:) = PRHS(:,:,:) * PTSTEP       
-    IF ( ISEDIMH .GT. ILENALLOCH ) THEN
-      IF ( ILENALLOCH .GT. 0 ) THEN
-        DEALLOCATE (ZRHS, ZRHODREFH, ILISTH)
-      END IF
-      ILENALLOCH = MAX (IOLDALLOCH, 2*ISEDIMH )
-      IOLDALLOCH = ILENALLOCH
-      ALLOCATE(ZRHS(ILENALLOCH), ZRHODREFH(ILENALLOCH), ILISTH(ILENALLOCH))
-    END IF
-!
-    DO JL=1,ISEDIMH
-      ZRHS(JL) = PRHS(IH1(JL),IH2(JL),IH3(JL))
-      ZRHODREFH(JL) =  PRHODREF(IH1(JL),IH2(JL),IH3(JL))
-    END DO
-! 
-    ILISTLENH = 0
-    DO JL=1,ISEDIMH
-     IF( ZRHS(JL) .GT. ZRTMIN(7) ) THEN
-       ILISTLENH = ILISTLENH + 1
-       ILISTH(ILISTLENH) = JL
-     END IF
-    END DO
-     IF (ILISTLENH .GT. 0) THEN
+     PRHS(:,:,:) = PRHS(:,:,:) * PTSTEP       
      ZWSED(:,:,:) = 0.
-     ZWSEDW(:,:,:) = 0.
-       DO JJ = 1, ILISTLENH
-          JL = ILISTH(JJ)
-          ZWSEDW (IH1(JL),IH2(JL),IH3(JL))= XFSEDH  * ZRHS(JL)**(XEXSEDH-1) * &
-                                      &  ZRHODREFH(JL)**(XEXSEDH-XCEXVT-1)
-       END DO
-!ys calculation of P1, P2 and sedimentation flux
-       DO JK = IKE , IKB, -1
+     ZWSEDW1(:,:,:) = 0.
+     ZWSEDW2(:,:,:) = 0.
+! calculation of P1, P2 and sedimentation flux
+     DO JK = IKE , IKB, -1
+       DO JJ = IJB, IJE
          DO JI = IIB, IIE
-           DO JJ = IJB, IJE
-             P1 = MIN(1., ZWSEDW(JI,JJ,JK) * PTSTEP / &
-             &        (PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)) )
-             IF (ZWSEDW(JI,JJ,JK) /= 0.) THEN
-               P2 = MAX(0.,1 -  ( PZZ(JI,JJ,JK+1) - &
-             & PZZ(JI,JJ,JK) ) / (PTSTEP*ZWSEDW(JI,JJ,JK)) )
-             ELSE
-               P2 = 0.
-             ENDIF
-             ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
-             &(PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK))*PRHS(JI,JJ,JK)&
-             &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)
-           ENDDO
+           !estimation of q' taking into account incomming ZWSED 
+           ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
+           !calculation of w
+           IF ((PRHS(JI,JJ,JK)+ZQP) > ZRTMIN(7) ) THEN
+             ZWSEDW1 (JI,JJ,JK)= XFSEDH  * (PRHS(JI,JJ,JK))**(XEXSEDH-1) *   &
+                                      PRHODREF(JI,JJ,JK)**(XEXSEDH-XCEXVT-1)
+             ZWSEDW2 (JI,JJ,JK)= XFSEDH  * ZQP**(XEXSEDH-1) *   &
+                                      PRHODREF(JI,JJ,JK)**(XEXSEDH-XCEXVT-1)
+           ENDIF
+         ENDDO
+         DO JI = IIB, IIE
+           ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
+           P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
+           IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
+             P2 = MAX(0.,1 - ZH &
+           &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
+           ELSE
+             P2 = 0.
+           ENDIF
+           ZWSED (JI,JJ,JK)=P1*PRHODREF(JI,JJ,JK)*&
+           &ZH*PRHS(JI,JJ,JK)&
+           &/PTSTEP+ P2 * ZWSED (JI,JJ,JK+1)
          ENDDO
        ENDDO
-!ys
+     ENDDO
 
-       DO JK = IKB , IKE
-         PRHS(:,:,JK) = PRHS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
-       END DO
-       IF( JN==1 ) THEN
-         PINPRH(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
-       END IF
-      END IF
-      IF( JN==KSPLITR ) THEN
-        PRHS(:,:,:) = PRHS(:,:,:) / PTSTEP
-      END IF
-  END IF
- END IF
+     DO JK = IKB , IKE
+       PRHS(:,:,JK) = PRHS(:,:,JK) + ZW(:,:,JK)*(ZWSED(:,:,JK+1)-ZWSED(:,:,JK))
+     ENDDO
+
+     PINPRH(:,:) = ZWSED(:,:,IKB)/XRHOLW                        ! in m/s
+
+     PRHS(:,:,:) = PRHS(:,:,:) / PTSTEP
+
+ ENDIF
 !
-END DO
-!
-IF (OSEDIC) THEN
-   IF (ILENALLOCC .GT. 0) DEALLOCATE (ZRCS, ZRHODREFC,  &
-  ILISTC,ZWLBDC,ZCONC,ZRCT, ZZT,ZPRES,ZRAY1D,ZFSEDC1D, ZWLBDA,ZCC)         
-END IF
-IF (ILENALLOCR .GT. 0 ) DEALLOCATE(ZRHODREFR,ZRRS,ILISTR)
-IF (ILENALLOCI .GT. 0 ) DEALLOCATE(ZRHODREFI,ZRIS,ILISTI)
-IF (ILENALLOCS .GT. 0 ) DEALLOCATE(ZRHODREFS,ZRSS,ILISTS)
-IF (ILENALLOCG .GT. 0 ) DEALLOCATE(ZRHODREFG,ZRGS,ILISTG)
-IF (KRR == 7 .AND. (ILENALLOCH .GT. 0 )) DEALLOCATE(ZRHODREFH,ZRHS,ILISTH)
+
 !
 !*       2.3     budget storage
 !
@@ -1292,8 +1090,11 @@ IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'SEDI_BU_RRS')
 IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SEDI_BU_RRG')
 IF ( KRR == 7 .AND. LBUDGET_RH) &     
                 CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'SEDI_BU_RRH')
+
 !
   END SUBROUTINE RAIN_ICE_SEDIMENTATION
+!
+!------------------------------
 !
 !-------------------------------------------------------------------------------
 !

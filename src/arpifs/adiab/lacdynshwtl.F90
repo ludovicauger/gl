@@ -17,11 +17,9 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : SIVP     ,NVLAG    ,NWLAG    ,BETADT   ,LSIDG    ,&
- & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLS  
+ & VESL     ,LADVF    ,LIMPF    ,RCMSLP0  ,LELTRA   ,LSETTLST ,LSETTLS  
 USE YOMGEM   , ONLY : RSTRET
 USE YOMTRSL  , ONLY : NTRSLTYPE
-
-#ifdef DOC
 
 !**** *LACDYNSHWTL* - Semi-Lagrangian scheme. - 2-D shallow-water model.
 !                     Computation of the t and t-dt useful quantities
@@ -154,16 +152,16 @@ USE YOMTRSL  , ONLY : NTRSLTYPE
 
 !     Modifications.
 !     --------------
-!        Original : 98-12-14
-!        Modified 99-01-05 by C.Temperton (NVLAG=1,2, NWLAG=2 added)
-!        Modified 99-01-06 by C.Temperton (LADVF option added)
-!        Modified 99-01-21 by C.Temperton (t-dt trajectory variables)
-!        Modified 99-01-26 by C.Temperton (NTRSLTYPE=2)
-!        Modified 99-06-17 by C.Temperton (L2TLFF option added)
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   Original : 98-12-14
+!   Modified 99-01-05 by C.Temperton (NVLAG=1,2, NWLAG=2 added)
+!   Modified 99-01-06 by C.Temperton (LADVF option added)
+!   Modified 99-01-21 by C.Temperton (t-dt trajectory variables)
+!   Modified 99-01-26 by C.Temperton (NTRSLTYPE=2)
+!   Modified 99-06-17 by C.Temperton (L2TLFF option added)
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -354,7 +352,7 @@ IF (LTWOTL) THEN
       PURL0(KSTART:KPROF)=PUT0(KSTART:KPROF)
       PVRL0(KSTART:KPROF)=PVT0(KSTART:KPROF)
     ELSE
-      IF (LSETTLS) THEN
+      IF (LSETTLST) THEN
         PURL0(KSTART:KPROF)=2.0_JPRB*PUT0(KSTART:KPROF)-PUT9(KSTART:KPROF)
         PVRL0(KSTART:KPROF)=2.0_JPRB*PVT0(KSTART:KPROF)-PVT9(KSTART:KPROF)
       ELSE
@@ -365,7 +363,7 @@ IF (LTWOTL) THEN
       ENDIF
     ENDIF
   ENDIF
-  IF (LSETTLS) THEN
+  IF (LSETTLST) THEN
     PURL(KSTART:KPROF)=PUT0(KSTART:KPROF)
     PVRL(KSTART:KPROF)=PVT0(KSTART:KPROF)
   ELSE
@@ -386,7 +384,7 @@ IF (LTWOTL) THEN
         PURL05(KSTART:KPROF)=PUT5(KSTART:KPROF)
         PVRL05(KSTART:KPROF)=PVT5(KSTART:KPROF)
       ELSE
-        IF (LSETTLS) THEN
+        IF (LSETTLST) THEN
           PURL05(KSTART:KPROF)=2.0_JPRB*PUT5(KSTART:KPROF)-PUT95(KSTART:KPROF)
           PVRL05(KSTART:KPROF)=2.0_JPRB*PVT5(KSTART:KPROF)-PVT95(KSTART:KPROF)
         ELSE
@@ -397,7 +395,7 @@ IF (LTWOTL) THEN
         ENDIF
       ENDIF
     ENDIF
-    IF (LSETTLS) THEN
+    IF (LSETTLST) THEN
       PURL5(KSTART:KPROF)=PUT5(KSTART:KPROF)
       PVRL5(KSTART:KPROF)=PVT5(KSTART:KPROF)
     ELSE

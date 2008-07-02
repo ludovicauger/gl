@@ -8,16 +8,16 @@ SUBROUTINE LAVABO( &
  & LDVERCOR,LDADVFW,&
  ! --- INPUT/OUTPUT -------------------------------------------
  & PUL9,PVL9,PTL9,PGFLL9,&
- & PCL9,&
- & PVWVL9,PSPDL9,PYL9,&
- & PVCRSSAL9,&
+ & PCL9,PCL9_SI,&
+ & PVWVL9,PNHXL9,PSPDL9,PYL9,&
+ & PRSSAL9,&
  & PUL0,PVL0,PTL0,PVWVL0,PSPDL0,&
  & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
  & PULP9,PVLP9,PTLP9,PGFLLP9,&
+ & PUL9_SI,PVL9_SI,PTL9_SI,PSPDL9_SI,PSVDL9_SI,&
  ! --- INPUT-TEST ---------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LAVABO*   Semi-Lagrangian scheme.
 !                VAlues at the BOundaries: Upper and lower extrapolations.
 
@@ -64,10 +64,13 @@ SUBROUTINE LAVABO( &
 !          PTL9    - SL quantity to be interpolated at O for "T" equation.
 !          PGFLL9  - SL quantity for unified_treatment grid-point fields
 !          PCL9    - 3D SL quantity to be interpolated at O for continuity eqn.
+!          PCL9_SI - cf. PCL9, for SI terms.
 !          PSPDL9  - SL quantity to be interpolated at O for "P-hat" eqn.
 !          PVWVL9  - SL quantity to be interpolated at O for "vwv" eqn.
+!          PNHXL9  - SL quantity to be interpolated at O for NHX term or eqn.
 !          PYL9    - SL quantity to be interpolated at O for Y-term (NH).
-!          PVCRSSAL9 "rs/a" at t-dt (3TL) ot t (2TL) to be interpolated at O.
+!          PRSSAL9 - "rs/a" (if lvercor=T) or "r/a" (if (lrwsdlw.and.lrwsdlr)=T)
+!                    at t-dt (3TL) ot t (2TL) to be interpolated at O.
 !          PUL0    - second SL quantity to be
 !                    interpolated (linearly) at O if KWLAG=3,
 !                    for the U-wind equation.
@@ -101,6 +104,8 @@ SUBROUTINE LAVABO( &
 !                    interpolated at the origin point (if LDSLPHY=.T. only).
 !          PGFLLP9 - additional quantity for unified_treatment grid-point
 !                    fields for split physics 
+!          PUL9_SI to PSVDL9_SI - additional quantities for linear terms when
+!                    they should be interpolated separately.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -166,13 +171,14 @@ SUBROUTINE LAVABO( &
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 !   Modified 2004-Nov by F. Vana: update of YGFLC%CSLINT
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LPC_OLD
-USE YOMDYNA  , ONLY : LGWADV
+USE YOMDYNA  , ONLY : LRWSDLR  ,LRWSDLW  ,NVDVAR
+USE YOMDYN   , ONLY : LSLINLC1 ,LSLINLC2 ,LSLINL
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
@@ -203,10 +209,12 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(KPROMA,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9_SI(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVWVL9(KPROMNH,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PNHXL9(KPROMNH,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDL9(KPROMNH,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PYL9(KPROMNH,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVCRSSAL9(KPROMVC,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRSSAL9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL0(KPROMA,KFLSA:KFLEN) 
@@ -221,6 +229,11 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PULP9(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVLP9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(KPROMA,KFLSA:KFLEN) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9_SI(KPROMA,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9_SI(KPROMA,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9_SI(KPROMA,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDL9_SI(KPROMA,KFLSA:KFLEN) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVDL9_SI(KPROMA,KFLSA:KFLEN) 
 CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
@@ -296,41 +309,32 @@ IF (KWLAG /= 2) THEN
 ENDIF
 IF (KTLAG /= 2) PTL0(KSTART:KPROF,KFLEV+1)=0.0_JPRB
 
-! * P[X]L0 and P[X]L9 for [X]=SPD,VWV:
+! * P[X]L0 and P[X]L9 for [X]=SPD,VWV,NHX:
 IF (LDNHDYN) THEN
-
-  IF ( LGWADV ) THEN
-    PVWVL9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-  ELSE
-    PVWVL9(KSTART:KPROF,0) = 0.0_JPRB
-    PVWVL9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-  ENDIF
-
+  PVWVL9(KSTART:KPROF,0) = 0.0_JPRB
+  PVWVL9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
   PSPDL9(KSTART:KPROF,0) = 0.0_JPRB
   PSPDL9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-
-  IF (KSVDLAG /= 2) THEN
-
-    IF ( LGWADV ) THEN
-      PVWVL0(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-    ELSE
-      PVWVL0(KSTART:KPROF,0) = 0.0_JPRB
-      PVWVL0(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
-    ENDIF
-
+  IF (NVDVAR == 4) THEN
+    PNHXL9(KSTART:KPROF,0) = 0.0_JPRB
+    PNHXL9(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
   ENDIF
-
+  IF (KSVDLAG /= 2) THEN
+    PVWVL0(KSTART:KPROF,0) = 0.0_JPRB
+    PVWVL0(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
+  ENDIF
   IF (KSPDLAG /= 2) THEN
     PSPDL0(KSTART:KPROF,0) = 0.0_JPRB
     PSPDL0(KSTART:KPROF,KFLEV+1) = 0.0_JPRB
   ENDIF
-
 ENDIF
 
 ! * P[X]L0 and P[X]L9 for [X]=C (continuity equation):
 IF (KVLAG == 2.OR.KVLAG == 3) THEN
   PCL9(KSTART:KPROF,0)=0.0_JPRB
   PCL9(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  IF (LSLINLC1.OR.LSLINLC2) PCL9_SI(KSTART:KPROF,0)=0.0_JPRB
+  IF (LSLINLC1.OR.LSLINLC2) PCL9_SI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
 ENDIF
 
 ! * PCY9 and PC[X]9 for [X]=U,V,T,SPD,SVD,SP:
@@ -352,11 +356,25 @@ IF( LDSLPHY ) THEN
 ENDIF
 
 ! * P[X]L9 for [X]=VCRSSA:
-IF (LDVERCOR.AND.LDADVFW) THEN
+IF ((LDVERCOR.OR.(LRWSDLW.AND.LRWSDLR)).AND.LDADVFW) THEN
 ! * need to interpolate "rs/a" (instant t-dt or t according to "ltwotl") at O.
-  PVCRSSAL9(KSTART:KPROF,0)=0.0_JPRB
-  PVCRSSAL9(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  PRSSAL9(KSTART:KPROF,0)=0.0_JPRB
+  PRSSAL9(KSTART:KPROF,KFLEV+1)=0.0_JPRB
 ENDIF
+
+! * P[X]L9_SI (GMV equations):
+IF (LSLINL) THEN
+  PUL9_SI(KSTART:KPROF,0)=0.0_JPRB
+  PUL9_SI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  PVL9_SI(KSTART:KPROF,0)=0.0_JPRB
+  PVL9_SI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  PTL9_SI(KSTART:KPROF,0)=0.0_JPRB
+  PTL9_SI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  PSPDL9_SI(KSTART:KPROF,0)=0.0_JPRB
+  PSPDL9_SI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+  PSVDL9_SI(KSTART:KPROF,0)=0.0_JPRB
+  PSVDL9_SI(KSTART:KPROF,KFLEV+1)=0.0_JPRB
+ENDIF 
 
 !     ------------------------------------------------------------------
 

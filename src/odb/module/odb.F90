@@ -1789,7 +1789,7 @@ else
   CALL cODB_datetime(db(handle)%CreationDT(0), db(handle)%CreationDT(1))
   CALL cODB_analysis_datetime(&
    &db(handle)%AnalysisDT(0), db(handle)%AnalysisDT(1))
-  CALL cODB_versions(db(handle)%Version_Major, db(handle)%Version_Minor, idummy)
+  CALL cODB_versions(db(handle)%Version_Major, db(handle)%Version_Minor, idummy, 0)
   if (ODBMP_myproc == 1) npools = max(npools, ODBMP_nproc) ! Make sure it is >= ODBMP_nproc at least
 endif
 

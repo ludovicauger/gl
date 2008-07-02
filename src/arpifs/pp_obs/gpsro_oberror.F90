@@ -1,7 +1,7 @@
 SUBROUTINE gpsro_oberror(klen)
 
 !**** *gpsro_oberror* - Assigns the observation errors.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -11,7 +11,7 @@ SUBROUTINE gpsro_oberror(klen)
 
 !**   INTERFACE
 !     ---------
-!
+
 !    CALL gpsro_oberror(klen) 
 !     WHERE KLEN      = Number of observations.
 !     

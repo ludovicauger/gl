@@ -161,9 +161,11 @@ Subroutine rtlimb_distribcoeffs  (&
 ! Send 'constant' information to other PEs
 
   itag=7500
+  call gstats(1766,2)
   Call broadcint(kcoef,71,kioproc,ITAG+1)
   Call broadcreal(zcoef,5,kioproc,ITAG+2)
   Call broadcchar(ccoef,144,kioproc,ITAG+3)
+  call gstats(1766,3)
 
   If (kmyproc.ne.kioproc) Then
     coef % id_platform=kcoef(1)
@@ -205,6 +207,7 @@ Subroutine rtlimb_distribcoeffs  (&
   
 ! Send 'arrays' information if associated to other PEs
 
+  call gstats(1766,2)
   If( kcoef(28) == 1 ) Then
     if (lallo) Allocate(coef % fmv_gas_id ( coef % fmv_gas ))
     Call broadcint(coef % fmv_gas_id,coef % fmv_gas,kioproc,ITAG+28)
@@ -464,6 +467,7 @@ Subroutine rtlimb_distribcoeffs  (&
     if (lallo) Allocate(coef % iftan ( kdim) )
     Call broadcint(coef % iftan,kdim,kioproc,ITAG+71)
   End If
+  call gstats(1766,3)
 
   IF (LHOOK) CALL DR_HOOK('RTLIMB_DISTRIBCOEFFS',1,ZHOOK_HANDLE)
 

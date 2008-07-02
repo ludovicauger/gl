@@ -14,6 +14,7 @@ SAVE
 !     J. BIDLOT      E.C.M.W.F.       13/06/97 
 !     J. BIDLOT      E.C.M.W.F.       11/08/98 
 !     G. MOZDZYNSKI  E.C.M.W.F.       14/01/05
+!     M. Drusch      E.C.M.W.F.       25/09/07
 
 !      NAME      TYPE       PURPOSE
 !      ----      ----       -------
@@ -38,10 +39,12 @@ SAVE
 !     *RSOUTW*   REAL       SOUTH BOUNDARY OF THE WAVE MODEL.
 !     *RNORTW*   REAL       NORTH BOUNDARY OF THE WAVE MODEL.
 !     *RDEGREW*  REAL       RESOLUTION OF THE WAVE MODEL (DEGREES).
-!
+
+!     *RMISSW*   REAL       MISSING DATA INDICATOR FOR THE WAVE MODEL.
+
 !     *MASK_WAVE_IN*  INTEGER  COMMS MASK FOR INPUT TO WAVE MODEL
 !     *MASK_WAVE_OUT* INTEGER  COMMS MASK FOR OUTPUT FROM WAVE MODEL
-!
+
 !     *LWVIN_MASK_NOT_SET* LOGICAL indicates whether mask_wave_in
 !                           has been updated on the first call to the 
 !                           wave model
@@ -63,12 +66,12 @@ SAVE
 !                           the local task needs
 !     *MWVIN_SENDIND* INTEGER global indexes of data on remote tasks that
 !                           the local task needs
-!
+
 !     *MWVIN_RECVOFF* INTEGER nproc sized array containing offsets into 
 !                           the MWVIN_RECVBUF array
 !     *MWVIN_RECVBUF* INTEGER local indexes of data on the local task that
 !                           remote tasks need
-!
+
 
 
 INTEGER(KIND=JPIM) :: NLONW
@@ -84,10 +87,12 @@ REAL(KIND=JPRB) :: RSOUTW
 REAL(KIND=JPRB) :: RNORTW
 REAL(KIND=JPRB) :: RDEGREW
 
+REAL(KIND=JPRB) :: RMISSW
+
 LOGICAL :: LWCOU
 LOGICAL :: LWCOU2W
 LOGICAL :: LWCOUNORMS
-CHARACTER :: CBEGDAT*12
+CHARACTER :: CBEGDAT*14
 
 INTEGER(KIND=JPIM), ALLOCATABLE :: MASK_WAVE_IN(:)
 INTEGER(KIND=JPIM), ALLOCATABLE :: MASK_WAVE_OUT(:,:)
@@ -109,6 +114,8 @@ INTEGER(KIND=JPIM),ALLOCATABLE :: MWVIN_RECVBUF(:)
 
 INTEGER(KIND=JPIM),ALLOCATABLE :: MWVIN_SENDIND(:)
 
+LOGICAL :: LWFRSTIME
+INTEGER(KIND=JPIM) :: NADV_WAVE
 
 !     ------------------------------------------------------------------
 END MODULE YOEWCOU

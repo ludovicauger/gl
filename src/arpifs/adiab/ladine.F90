@@ -17,7 +17,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NITMP    ,&
  & VMAX1    ,VMAX2    ,LADVF    ,LQMHW    ,&
- & LQMHP    ,LSETTLS  ,L2TLFF   ,LELTRA  
+ & LQMHP    ,LSETTLST ,L2TLFF   ,LELTRA  
 USE YOMCST   , ONLY : RPI      ,ROMEGA   ,RA
 USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
 USE YOMGEM   , ONLY : NLOENG   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,&
@@ -27,7 +27,6 @@ USE YOMSC2   , ONLY : NSLWIDE
 USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 USE YEMGEO   , ONLY : EDELX    ,EDELY
 
-#ifdef DOC
 !**** *LADINE* - semi-LAgrangian scheme:
 !                Interface subroutine for interpolations and lagrangian
 !                trends. (Programme INterface d'Ensemble).
@@ -167,13 +166,12 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !       Modified 00-03-07 by C. Temperton: Bugfixes
 !       Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !       R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!       M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
@@ -207,7 +205,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSI(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
-! * INPUT/OUTPUT:
+
+!     ------------------------------------------------------------------
+
 ! - trigonometric arrays.
 REAL(KIND=JPRB) :: ZSINCO(KPROMA)
 REAL(KIND=JPRB) :: ZCOSCO(KPROMA)
@@ -235,12 +235,14 @@ INTEGER(KIND=JPIM) :: ISTALAT(NDGSAH:NDGENH)
 
 INTEGER(KIND=JPIM) :: IGLGLO, JGL, JROF
 
-LOGICAL :: LLSETTLS
+LOGICAL :: LLSETTLST
 
 REAL(KIND=JPRB) :: ZCOPH, ZDEPI, ZDGUN, ZDGUX, ZDLUN, ZDLUX,&
  & ZDSTRET, ZPHI, ZPIS2, ZPP, ZPP1, ZPP9, ZQQ, &
  & ZQQ1, ZQQ9, ZSINX, ZTXO, ZTYO, ZUT1, ZVT1  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "elarche.intfb.h"
@@ -251,10 +253,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LADINE',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    PRELIMINARY INITIALISATIONS:
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('LADINE',0,ZHOOK_HANDLE)
 ZDEPI  =2.0_JPRB*RPI
 ZPIS2  =0.5_JPRB*RPI
 
@@ -279,7 +284,7 @@ IF(LRPLANE) THEN
   ENDDO
 ENDIF
 
-DO JGL=NDGSAH,NDGENH
+DO JGL=MAX(NDGSAH,LBOUND(NSLOFF,1)),MIN(NDGENH,UBOUND(NSLOFF,1))
   ISTALAT(JGL)=NSLOFF(JGL)
 ENDDO
 
@@ -289,7 +294,7 @@ ENDDO
 !              INTERPOLATIONS AT THIS POINT.
 !              ------------------------------------
 
-LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
+LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
 IF (LRPLANE) THEN
   CALL ABOR1('LADINE: ELARMES2 NOT YET CODED ')
 ELSE
@@ -297,7 +302,7 @@ ELSE
    & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
    & NULOUT,ISTALAT,KBUFP,&
    & NVLAG,NWLAG,NITMP,VMAX1,VMAX2,&
-   & LRPLANE,LLSETTLS,LELTRA,&
+   & LRPLANE,LLSETTLST,LELTRA,&
    & PURL0,PVRL0,PURL,PVRL,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
    & RDTSA,RDTS62,RDTS22,RTDT,&

@@ -4,7 +4,7 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 
 ! Purpose
 ! -------
-!   The "Y" term is ready in CPGLAG if SL, copy of it to GPNH bufr
+!   The "Y" term is ready in CPGLAG if SL, copy of it to GPPC bufr
 
 ! Interface
 ! ---------
@@ -23,7 +23,7 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 
 ! Method
 ! ------
-!   Read GPNH buffer, replace Y-term by PE3Y and write out buffer
+!   Read GPPC buffer, replace Y-term by PE3Y and write out buffer
 
 ! Reference
 ! ---------
@@ -43,14 +43,15 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 !   10-Jun-2004 J. Masek      NH cleaning (LPC_NOTR)
 !   06-Jul-2004 K. Yessad     Use the content of PTRGPNH, now computed in setup
 !   07-Oct-2004 A. Bogatchev  Cleaning interfaces
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPNH
-USE YOMGNHB  , ONLY : GPNHBUF
-USE PTRGPNH  , ONLY : MGPNH_Y
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPPC
+USE YOMGNHB  , ONLY : GPPCBUF
+USE PTRGPNH  , ONLY : MGPPCO_Y
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !------------------------------------------------------------------------------
@@ -70,7 +71,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PE3Y(NPROMA,NFLEVG)
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZGPNH(NPROMA,NFGPNH)
+REAL(KIND=JPRB) :: ZGPPC(NPROMA,NFGPPC)
 
 !------------------------------------------------------------------------------
 
@@ -83,27 +84,27 @@ IF (LHOOK) CALL DR_HOOK('ESTRCPL',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
-! 1. Read in GPNH buffer
+! 1. Read in GPPC buffer
 
 IF ( LPC_OLD.AND.LNHDYN ) THEN
-  CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,ZGPNH)
+  CALL SC2RDG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,ZGPPC)
 ELSE
-  ZGPNH = 0.0_JPRB 
+  ZGPPC = 0.0_JPRB 
 ENDIF
 
-! 2. Replace relevant part of GPNH by PE3Y
+! 2. Replace relevant part of GPPC by PE3Y
 
 IF ( LPC_OLD.AND.LNHDYN ) THEN
   DO JLEV=1,NFLEVG
     DO JROF=KST,KEND
-      ZGPNH(JROF,JLEV+MGPNH_Y-1)=PE3Y(JROF,JLEV)
+      ZGPPC(JROF,JLEV+MGPPCO_Y-1)=PE3Y(JROF,JLEV)
     ENDDO
   ENDDO
 ENDIF
 
-! 3. Write out GPNH
+! 3. Write out GPPC
 
-CALL SC2WRG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,ZGPNH)
+CALL SC2WRG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,ZGPPC)
 
 !------------------------------------------------------------------------------
 

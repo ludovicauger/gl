@@ -104,7 +104,7 @@ if (icols > 1 .and. ilen_to < imax) then
   write(CLtmp,'(a,i12,a,i12)') GEN_XCHANGE2_NAME &
      //' via single allgatherv : recv-size ',ilen_to,' < limit ',imax
 #endif
-  allocate(tmp_from(ilen_from), stat=istat_from)
+  allocate(tmp_from(max(1,ilen_from)), stat=istat_from)
   if (istat_from /= 0) then
     write(0,*)'***Error: Unable to allocate memory (',ilen_from,' words) for "tmp_from" in '// &
                GEN_XCHANGE2_NAME
@@ -152,7 +152,7 @@ else
 #endif
   do j=0,ncols
     if (j > 0 .and. .not. takethis(j)) cycle ! Always take col#0, however!
-    CALL MPL_ALLGATHERV(from(1:nrows(ODBMP_myproc),j), &
+    CALL MPL_ALLGATHERV(from(1:max(1,nrows(ODBMP_myproc)),j), &
                        & to(1:nlastrow,j), nrows, &
                        & cdstring= GEN_XCHANGE2_NAME )
   enddo

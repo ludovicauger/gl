@@ -28,7 +28,6 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
     
      
-USE YOMLUN2 , ONLY : NULOUT
 USE YOMEMIS , ONLY : DATA_EMIS_AN1, DATA_MODEL, CONST_PAR, TOT_PAR
        
 IMPLICIT NONE
@@ -76,6 +75,7 @@ do jj = 1, SIZE(DATA_EMIS_AN1(1,:))
        r4 = r4 + DATA_EMIS_AN1(9,jj)
     endif
  ENDIF
+
 enddo
 if (indice > 0) then
   E_RET(1)=(r1/indice)

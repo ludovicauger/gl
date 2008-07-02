@@ -3,11 +3,11 @@ SUBROUTINE SUMODERR
 !     Purpose.
 !     --------
 !       Initialise control of model error term in 4D-Var.
-!
+
 !     Author.
 !     -------
 !       Yannick Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original : 03-01-17
@@ -39,7 +39,9 @@ USE MODEL_ERROR, ONLY: NSERR, NVE3D, NVE2D, NVE3SP, NVE2SP, NVE3GP, NVE2GP, &
                      & WEAK4D_INTERV, TSTEP_ERR, LSCALERR, &
                      & MERRGFL, MERRGMV, MERRGMVS, MERROBS, MERRSP2, MERRSP3, &
                      & LBGMODERR, LMODERR_PERIODIC, MSTEPERR, LOVERLAPPING4D, &
-                     & SPGPMODERR, SPCTLMODERR, NPRTMODERR
+                     & SPGPMODERR, SPCTLMODERR, NPRTMODERR, &
+                     & SPMODERR_HYB, GPMODERR_HYB, &
+                     & L_WARM_START_MODERR, NPERIOD_4DVAR
 USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 USE INDEXFIND, ONLY: INDXFIND
@@ -67,7 +69,7 @@ IF (LMODERR) THEN
   NGRBMERRCTL(:)=NGRBVAR(:)
   IF (NPRTMODERR>=1) write(nulout,*)'SUMODERR: NGRBMERRCTL=',NGRBMERRCTL
 
-  IF (NTYPE_MODERR==1.OR.NTYPE_MODERR==2.OR.NTYPE_MODERR==4) THEN
+  IF (NTYPE_MODERR==1.OR.NTYPE_MODERR==2.OR.NTYPE_MODERR==4 .OR. NTYPE_MODERR ==5) THEN
     NVE2SP=1
     NVE3SP=3
   ELSE
@@ -107,7 +109,7 @@ IF (LMODERR) THEN
 
 ! Setup "full state" model error
 ! ------------------------------
-  CASE(1,4)
+  CASE(1,4,5)
     IF (LIFSMIN.OR.LIFSTRAJ) THEN
       zstep=WEAK4D_INTERV*3600.0_JPRB
       IF (zstep<TSTEP) CALL ABOR1('SUMODERR: WEAK4D_INTERV too short')
@@ -153,7 +155,24 @@ IF (LMODERR) THEN
 
     IF (LBGMODERR) CALL ABOR1('SUMODERR: No BG for weak constraint')
 !rg    IF(NTYPE_MODERR == 1) CALL ABOR1('SUMODERR: Model error type 1 not ready')
-
+    IF (NPRTMODERR>=1) WRITE(NULOUT,*)'SUMODERR: LSCALERR=',LSCALERR
+    IF (NTYPE_MODERR == 5) THEN
+      IF (NUPTRA == 0 .AND. L_WARM_START_MODERR) THEN
+        zstep=WEAK4D_INTERV*3600.0_JPRB
+        istperr=NINT(zstep/TSTEP)
+        IF (LINITCV) THEN
+          ! first one is initial condition
+          ii=NSTART+istperr
+        ELSE
+          ! first one is "4D model state"
+          ii=NSTART
+        ENDIF
+        DO jj=1,NSTEP_MODERR
+          IF (ii < NSTOP-3600*NPERIOD_4DVAR/NINT(TSTEP)) LOVERLAPPING4D(jj)=.true.
+          ii=ii+istperr
+        ENDDO
+      ENDIF
+    ENDIF
 ! Setup model error forcing
 ! -------------------------
   CASE(2)
@@ -252,6 +271,15 @@ IF (LMODERR) THEN
     CALL ALLOCATE_GRID(GPMODERR(jj),NVE3GP,NVE2GP,NGRBMERRGP)
   ENDDO
   WRITE(NULOUT,*)'SUMODERR: SPMODERR, GPMODERR  allocated'
+  IF (NTYPE_MODERR == 5) THEN
+    ALLOCATE(SPMODERR_HYB(NDIM_MODERR))
+    ALLOCATE(GPMODERR_HYB(NDIM_MODERR))
+    DO jj=1,NDIM_MODERR
+      CALL ALLOCATE_SPEC(SPMODERR_HYB(jj),NSERR,0,NVE3SP,NVE2SP,0,NGRBMERRSP)
+      CALL ALLOCATE_GRID(GPMODERR_HYB(jj),NVE3GP,NVE2GP,NGRBMERRGP)
+    ENDDO
+    WRITE(NULOUT,*)'SUMODERR: SPMODERR_HYB, GPMODERR_HYB  allocated'
+  ENDIF
   IF (NPRTMODERR>=1) THEN
     WRITE(NULOUT,*)'SUMODERR: SPMODERR 3D,2D,2G=', &
                  & SPMODERR(1)%NS3D,SPMODERR(1)%NS2D,SPMODERR(1)%NS2G
@@ -264,6 +292,7 @@ IF (LMODERR) THEN
 
 !   Background model error if needed
     IF (LBGMODERR) THEN
+      IF (NTYPE_MODERR == 5) CALL ABOR1('ntype_moderr=5 not ready for LBGMODERR')
       ALLOCATE(SPBGMODERR(NDIM_MODERR))
       ALLOCATE(GPBGMODERR(NDIM_MODERR))
       DO jj=1,NDIM_MODERR
@@ -288,16 +317,20 @@ IF (LMODERR) THEN
         CALL ALLOCATE_GRID(GPFGMODERR(jj),NVE3GP,NVE2GP,NGRBMERRGP)
       ENDDO
       WRITE(NULOUT,*)'SUMODERR: SPFGMODERR, GPFGMODERR allocated'
-
       IF (NUPTRA==0.AND.LBGMODERR) THEN
         WRITE(NULOUT,*)'SUMODERR: Get first guess from background.'
+        IF (NTYPE_MODERR == 5) CALL ABOR1('ntype_moderr=5 not ready for LBGMODERR')
         DO jj=1,NDIM_MODERR
           SPFGMODERR(jj)=SPBGMODERR(jj)
           GPFGMODERR(jj)=GPBGMODERR(jj)
         ENDDO
       ELSE
         DO jj=1,NDIM_MODERR
-          clfile(1:14)='spmoderrfgXXYY'
+          IF (NTYPE_MODERR == 5) THEN
+            clfile(1:14)='spmoderrjqXXYY'
+          ELSE
+            clfile(1:14)='spmoderrfgXXYY'
+          ENDIF
           WRITE(clfile(11:12),'(I2.2)')NUPTRA
           WRITE(clfile(13:14),'(I2.2)')jj
           WRITE(NULOUT,*)'SUMODERR: Reading first guess from ',clfile
@@ -324,7 +357,7 @@ IF (LMODERR) THEN
 
   SELECT CASE (NTYPE_MODERR)
 
-  CASE(1,2,4)
+  CASE(1,2,4,5)
     ALLOCATE(MERRGFL(NVE3GP))
     ALLOCATE(MERRGMV(NVE3GP))
     MERRGFL(:)=-999

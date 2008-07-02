@@ -82,6 +82,7 @@ USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 USE YOMOP    , ONLY : CFNCGL
 USE CONTROL_VECTORS
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
+USE YOMOML
 
 IMPLICIT NONE
 
@@ -100,8 +101,8 @@ INTEGER(KIND=JPIM) :: inpcvs,invecs,ii,info &
  & ,IOUTTYPE,ipct,istc,iendc,ikl  
 
 REAL(KIND=JPRB) :: za2bmin_ratio,zz
-INTEGER(KIND=JPIM) :: jk,jj,ji,jm,jkg,jkglo
-INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT, jvec, jvec_last
+INTEGER(KIND=JPIM) :: jk,jj,ji,jm,jkg,jkglo,iblock,isize,ibeg,iend
+INTEGER(KIND=JPIM) :: jvec_start, jvec_end, ICOUNT, jvec_last
 
 logical :: llfdbop,LLPPTSF,LL131TL,LLOBS,LLWRITE
 CHARACTER :: CLFCGL*9
@@ -156,13 +157,15 @@ ENDDO
 
 !--- copy and transform eigenvectors of preconditioned Hessian
 
-call gstats(1816,0)
+call gstats(1238,0)
+!$OMP PARALLEL DO PRIVATE(jk,ji,zz)
 DO jk=1,invecs
   ji=jk+inpcvs
   zz=sqrt(RCGLEV(jk)-1.0_JPRB)
   YL_ZCGLWK(ji)%data = zz * YVCGLEV(jk)%data
 ENDDO
-call gstats(1816,1)
+!$OMP END PARALLEL DO
+call gstats(1238,1)
 
 !---  form the inner matrix for the Shermann-Morrison-Woodbury inversion
 
@@ -191,14 +194,27 @@ endif
 
 !--- transform vectors
 
-call gstats(1816,0)
+call gstats(1238,0)
+
+if(NHEVECS > 0)then
+  isize=SIZE(YL_ZCGLWK(1)%data)
+else
+  isize=0
+endif
+iblock=(isize+1)/oml_max_threads()
+
+!$OMP PARALLEL PRIVATE(ibeg,iend,ji,jm)
+ibeg=(oml_my_thread()-1)*iblock+1
+iend=min(isize,oml_my_thread()*iblock)
 do ji=1,NHEVECS
   do jm=1,ji-1
-    YL_ZCGLWK(ji)%data = YL_ZCGLWK(ji)%data - zmat(ji,jm)*YL_ZCGLWK(jm)%data
+    YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) - zmat(ji,jm)*YL_ZCGLWK(jm)%data(ibeg:iend)
   enddo
-  YL_ZCGLWK(ji)%data = YL_ZCGLWK(ji)%data / zmat(ji,ji)
+  YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) / zmat(ji,ji)
 ENDDO
-call gstats(1816,1)
+!$OMP END PARALLEL
+
+call gstats(1238,1)
 
 !--- Apply the change of variable to the eigenvectors and accumulate
 
@@ -249,9 +265,7 @@ IF(LANOBS .OR. LBGM) CALL SUALLDFI(NULOUT)
 
 NUM_PROCS_PER_IO_PROC=4
 NUM_IO_PROCS=NPROC/NUM_PROCS_PER_IO_PROC
-
 IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
-
   ALLOCATE(MIOPROC(NHEVECS))
   jvec_last=0
 
@@ -333,7 +347,7 @@ IF(NUM_IO_PROCS > 1 .AND. .NOT.LEVECGRIB)THEN
     CLFCGL = CFNCGL
     LLWRITE=.true.
 
-    if(jvec_start <= NWRIEVEC)THEN
+    if(.NOT.LEVECGRIB .AND. LWRIEVEC .AND. jvec_start <= NWRIEVEC)THEN
       call savmini (YL_ZY,CLFCGL,LLWRITE,jvec_start,jj,jvec_end)
     endif
 

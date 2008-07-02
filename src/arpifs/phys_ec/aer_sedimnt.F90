@@ -8,40 +8,40 @@ SUBROUTINE AER_SEDIMNT &
  &   PTAERO, PFLUXAER )  
 
 !**** *AER_SEDIMNT* -  ROUTINE FOR PARAMETRIZATION OF AEROSOL SEDIMENTATION
-!
+
 !      Olivier Boucher & Jean-Jacques Morcrette 
 !      following the ice sedimentation scheme of Adrian Tompkins
-!
+
 !**   INTERFACE.
 !     ----------
 !          *AER_SEDIMNT* IS CALLED FROM *CALLPAR*.
-!
+
 ! INPUTS:
 ! -------
-! PTSPHY	        : TIMESTEP                  (s)					   
-! PAP  	  (KLON,KLEV)   : LEVEL PRESSURE	    (Pa)
-! PAPH	  (KLON,KLEV+1) : HALF-LEVEL PRESSURE 	    (Pa)
-! PT	  (KLON,KLEV)   : LEVEL TEMPERATURE	    (K)#
-! PTAERI   (KLON,KLEV)  : INPUT TENDENCY 	    (xx kg-1 s-1)
-! PVERVEL (KLON,KLEV)   : VERTICAL VELOCITY  	    (Pa s-1)
+! PTSPHY                : TIMESTEP                  (s)
+! PAP     (KLON,KLEV)   : LEVEL PRESSURE            (Pa)
+! PAPH    (KLON,KLEV+1) : HALF-LEVEL PRESSURE       (Pa)
+! PT      (KLON,KLEV)   : LEVEL TEMPERATURE         (K)#
+! PTAERI   (KLON,KLEV)  : INPUT TENDENCY            (xx kg-1 s-1)
+! PVERVEL (KLON,KLEV)   : VERTICAL VELOCITY         (Pa s-1)
 ! PAERO    (KLON,KLEV)  : CONCENTRATION OF TRACERS  (xx kg-1)
-!
+
 ! OUTPUTS:
 ! --------
 ! PTAERO (KLON,KLEV)   : TENDENCY                  (xx kg-1 s-1)
 ! PFLUXAER(KLON)        : SURFACE FLUX              (xx m-2 s-1)
 ! 
-!
+
 !     EXTERNALS.
 !     ----------
 !          NONE
-!
+
 !     MODIFICATIONS.
 !     -------------
-!
+
 !     SWITCHES.
 !     --------
-!
+
 !     MODEL PARAMETERS
 !     ----------------
 
@@ -96,7 +96,7 @@ IF (LHOOK) CALL DR_HOOK('AER_SEDIMNT',0,ZHOOK_HANDLE)
 !- ZSOLAERS, ZSOLAERB in xx kg-1  as m s-2/DeltaP xx m-2 = m s-2/(kg m-1 s-2) xx m-2
 !- ZSEDFLX   in unit of xx m-2
 !- ZWAIR     in unit of m s-1  = -RD *PVERVEL*PT / (RG*PAP)       vertical speed
-!- PVERVEL   in unit of Pa s-1					  vertical velocity
+!- PVERVEL   in unit of Pa s-1                                    vertical velocity
 !- ZRHO      in unit of kg m-3
 !- ZVAER     in unit of m s-1     Stokes speed (balance between gravitation and friction)
 

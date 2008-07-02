@@ -1,5 +1,5 @@
 SUBROUTINE FPPS(KPROMA,KST,KND,KOPLEV,POROG,PGEOP,PT,PQ,PI,PL,&
-               & PR,PS,PG,PSP,PST,PSPPP)
+ & PR,PS,PG,PSP,PST,PSPPP,PRESH,PLNPR,PALPH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -8,8 +8,6 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMCST   , ONLY : RG
-
-#ifdef DOC
 
 !**** *FPPS*  - FULL-POS pressure post-processing
 
@@ -24,6 +22,8 @@ USE YOMCST   , ONLY : RG
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
+
+!        * INPUT:
 !        KPROMA  : horizontal dimension
 !        KST     : start of work
 !        KND     : depth of work
@@ -39,7 +39,14 @@ USE YOMCST   , ONLY : RG
 !        PG      : input graupel
 !        PSP     : input surface pressure
 !        PST     : input surface temperature
+
+!        * OUTPUT:
 !        PSPPP   : output pressures
+
+!        * OPTIONAL INPUT:
+!        PRESH   : half level hydrostatic pressure
+!        PLNPR   : "delta" (see in GPXYB)
+!        PALPH   : "alpha" (see in GPXYB)
 
 !        IMPLICIT ARGUMENTS
 !        ------------------
@@ -61,10 +68,10 @@ USE YOMCST   , ONLY : RG
 
 !     MODIFICATIONS.
 !     --------------
-!        ORIGINAL   : 00-08-10 after VEINE
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   ORIGINAL   : 00-08-10 after VEINE
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -84,6 +91,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PG(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PST(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSPPP(KPROMA,KOPLEV) 
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRESH(KPROMA,0:NFLEVG)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PLNPR(KPROMA,NFLEVG)
+REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PALPH(KPROMA,NFLEVG)
 
 !---------------------------------------------------------------------------
 
@@ -129,10 +139,16 @@ CALL GPRCP(KPROMA,KST,KND,NFLEVG,PQ=PQ,PQI=PI,PQL=PL,PQR=PR,PQS=PS,PQG=PG, &
 !*       2.    COMPUTATION OF MODEL LEVELS PRESSURES & GEOPOTENTIALS
 !              -----------------------------------------------------
 
-ZPRESH(KST:KND,NFLEVG)=PSP(KST:KND)
-CALL GPPREH(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZPRESH)
-CALL GPXYB(KPROMA,KST,KND,NFLEVG,VDELB,VC,ZPRESH,ZDELP,ZRDELP,ZLNPR,ZALPH,&
- & ZRTGR,ZRPRE,ZRPP)  
+IF (PRESENT(PRESH).AND.PRESENT(PLNPR).AND.PRESENT(PALPH)) THEN
+  ZPRESH(KST:KND,0:NFLEVG)=PRESH(KST:KND,0:NFLEVG)
+  ZLNPR(KST:KND,1:NFLEVG)=PLNPR(KST:KND,1:NFLEVG)
+  ZALPH(KST:KND,1:NFLEVG)=PALPH(KST:KND,1:NFLEVG)
+ELSE
+  ZPRESH(KST:KND,NFLEVG)=PSP(KST:KND)
+  CALL GPPREH(KPROMA,KST,KND,NFLEVG,VAH,VBH,ZPRESH)
+  CALL GPXYB(KPROMA,KST,KND,NFLEVG,VDELB,VC,ZPRESH,ZDELP,ZRDELP,ZLNPR,ZALPH,&
+   & ZRTGR,ZRPRE,ZRPP)  
+ENDIF
 ZGEOPH(KST:KND,NFLEVG)=POROG(KST:KND)
 CALL GPGEO(KPROMA,KST,KND,NFLEVG,ZGEOPH,ZGEOPF,PT,ZR,ZLNPR,ZALPH)
 

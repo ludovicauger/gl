@@ -50,8 +50,8 @@ SUBROUTINE SUECT0(KULOUT)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C. Fischer : 04-10-20  Add leqlimsat key (saturation bounds in e001)
 !        R. Brozkova: 05-07-15  Add key for coupling of X term (NH)
+!        R. Radu    : 07-07-04  Optional spectral coupling 
 !     ------------------------------------------------------------------
-
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -60,8 +60,11 @@ USE YOMCT0   , ONLY : NCONF    ,LNHDYN
 USE YEMCT0   , ONLY : NLAM     ,NBICOU   ,NBICOT   ,NBICOQ   ,NBICOP   ,&
  & NBICPD   ,NBICVD   ,NBICNHX ,NECRIPL  ,LQCPL    ,NECOAD   ,NECOTL   ,&
  & LE0COTA  ,LEREADINI,JPLSGT  ,NFRLSG   ,NLSGTS   ,N1LSG    ,&
- & RLSDX    ,NECRILSG ,LRDLSG  ,LEQLIMSAT
+ & RLSDX    ,NECRILSG ,LRDLSG  ,LEQLIMSAT,LESPCPL
 USE YOMDYNA  , ONLY : NVDVAR, LGWADV
+USE YEMSPCPL , ONLY : NEK0     ,NEK1     ,NEFRSPCPL,NEN1     ,NEN2     ,&
+ & SPNUDVOR ,SPNUDDIV ,SPNUDT  ,SPNUDQ   ,SPNUDSP
+
 
 IMPLICIT NONE
 
@@ -73,6 +76,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "posnam.intfb.h"
 
 #include "nemct0.h"
+#include "nemspcpl.h"
 !      ----------------------------------------------------------------
 
 !*       2.    SET DEFAULT VALUES.
@@ -103,6 +107,18 @@ DO J=0,JPLSGT
 ENDDO
 RLSDX=0.0_JPRB
 
+LESPCPL=.FALSE.
+NEK0=0
+NEK1=0
+NEFRSPCPL=1
+NEN1=0
+NEN2=0
+SPNUDVOR=0._JPRB
+SPNUDDIV=0._JPRB
+SPNUDT=0._JPRB
+SPNUDQ=0._JPRB
+SPNUDSP=0._JPRB
+
 IF (LNHDYN) THEN
   NBICPD = 1
   NBICVD = 1
@@ -120,6 +136,10 @@ LEQLIMSAT = .FALSE.
 
 CALL POSNAM(NULNAM,'NEMCT0')
 READ(NULNAM,NEMCT0)
+IF (LESPCPL) THEN
+  CALL POSNAM(NULNAM,'NEMSPCPL')
+  READ(NULNAM,NEMSPCPL)
+ENDIF
 !      -----------------------------------------------------------
 
 !*       4.    Print final values.
@@ -149,6 +169,13 @@ WRITE(KULOUT,*) ' NLSGTS =  ',NLSGTS(0),(NLSGTS(J),J=1,ABS(NLSGTS(0)))
 WRITE(UNIT=KULOUT,FMT='('' LRDLSG = '',L2)') LRDLSG
 WRITE(UNIT=KULOUT,FMT='('' RLSDX  = '',E12.5,'' NECRILSG = '',I2)') RLSDX,NECRILSG
 WRITE(UNIT=KULOUT,FMT='('' LEQLIMSAT = '',L2)') LEQLIMSAT
+WRITE(KULOUT,*) 'LESPCPL = ',LESPCPL
+WRITE(KULOUT,*) ' NEK0 = ',NEK0,' NEK1 = ',NEK1,&
+&' NEFRSPCPL = ',NEFRSPCPL,' NEN1 = ',NEN1,' NEN2 = ',NEN2
+WRITE(UNIT=KULOUT, FMT='(& 
+&'' SPNUDVOR = '',E11.4,'' SPNUDDIV = '',E11.4,'' SPNUDT = '',E11.4,& 
+&'' SPNUDQ = '',E11.4,'' SPNUDSP = '',E11.4&
+&)') SPNUDVOR, SPNUDDIV,SPNUDT,SPNUDQ,SPNUDSP
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUECT0',1,ZHOOK_HANDLE)

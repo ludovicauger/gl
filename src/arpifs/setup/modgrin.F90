@@ -59,6 +59,8 @@ USE YOETHF   , ONLY : RHOH2O
 USE YOEVDF   , ONLY : NVTYPES
 USE YOEPHY   , ONLY : LEOCWA   ,LEOCCO
 
+USE YOMDYNCORE, ONLY : LDYNCORE
+
 IMPLICIT NONE
 
 INTERFACE
@@ -259,6 +261,25 @@ ENDDO
 !$OMP END PARALLEL DO
 CALL GSTATS(1404,1)
 
+!           if you run the dynamical core only, all initial sfc data
+!           read from a file will be overwritten by zero
+IF (LDYNCORE) THEN
+  WRITE (NULOUT,*) 'DYNAMICAL CORE, ',&
+   &'GG fields are set to 0. (subroutine subgridg/modgrin), '
+  DO JFLD=1,KFIELDS
+    IPARAM=KPAR(JFLD)
+    IF    (IPARAM == NGRBLSM  ) THEN
+      DO JROF=1,NGPTOT
+        PFPDGG(JROF,JFLD)=0.02_JPRB
+      ENDDO
+    ELSE
+      DO JROF=1,NGPTOT
+        PFPDGG(JROF,JFLD)=0._JPRB
+      ENDDO
+    ENDIF
+  ENDDO
+ENDIF
+  
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('MODGRIN',1,ZHOOK_HANDLE)

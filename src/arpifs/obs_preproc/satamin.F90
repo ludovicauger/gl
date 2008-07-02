@@ -69,7 +69,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KOBTYP
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCDTYP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOBSQNO 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KCDSQNO 
-LOGICAL           ,INTENT(OUT)   :: LDMESAGE 
+LOGICAL           ,INTENT(INOUT)   :: LDMESAGE 
 LOGICAL           ,INTENT(OUT)   :: LDTAKEN 
 !-----------------------------------------------------------------------
 

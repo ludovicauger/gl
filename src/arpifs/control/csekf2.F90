@@ -1,51 +1,59 @@
 SUBROUTINE CSEKF2
 
 !**** *CSEKF2*  -  Controls integration job for SEKF at level 2.
-!
+
 !     Purpose.
 !     --------
 !        Controls integration job for SEKF at level 2.
-!
+
 !**   Interface.
 !     ----------
 !        *CALL* *CSEKF2
-!
+
 !        Explicit arguments :
 !        --------------------
 !        None
-!
+
 !        Implicit arguments :
 !        --------------------
 !        None
-!
+
 !     Method.
 !     -------
 !        See documentation
-!
+
 !     Externals.    SU2YOM - initialize level 2 commons
 !     ----------    CNT3
-!
+
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
-!
+
 !     Author.
 !     -------
 !        M. Drusch and M. Hamrud *ECMWF*
-!
+
 !     Modifications.
 !     --------------
 !        Original : 17-01-07 
+!         2007-11-28 - K. Scipal - Added call to SEKF_PREP_ASCAT
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB, JPIM
 USE YOMHOOK   ,ONLY : LHOOK, DR_HOOK
 USE YOMCT0    ,ONLY : NSTART, NSTOP
-USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT
+USE YOMSEKF   ,ONLY : N_SEKF_CV, N_SEKF_PT, NSEKFQ, VSM_ANAL_INC,&
+ & SEKF_INC, SEKF_Q, VSM_INC_L1, VSM_INC_L2, NANAL, &
+ & VSM_INC_L3, SEKF_DEBUG, SEKF_DEBUG_3D, NREF_BLOCK, NREF_GP,&
+ & NOBS_SEKF_MAX, SEKF_G, SEKF_J, SEKF_B, SEKF_A, SEKF_F,&
+ & LUSEKF_REF, LUSE_ASCAT, LUSE_T2M, LUSE_RH2M
+
 USE YOMLUN    ,ONLY : NULOUT
 
 USE YOMFPG    ,ONLY : RFPGM, RFPNORX, RFPNORY, RFPLA, RFPLO
 USE YOMFPEZO  ,ONLY : EFPGM, EFPNORX, EFPNORY
+
+USE YOEWCOU   ,ONLY : LWFRSTIME, NADV_WAVE
 
 USE SURFACE_FIELDS, ONLY : SP_SB, YSP_SB
 
@@ -56,11 +64,16 @@ USE YOMGEM    ,ONLY : NGPTOT
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-INTEGER(KIND=JPIM) :: II
 
-! Debug
-INTEGER(KIND=JPIM) :: JLENG, JBLOCK, JK, JL, JKGLO
-INTEGER(KIND=JPIM) :: JTIME, JRUN, IOTIME
+REAL(KIND=JPRB),ALLOCATABLE   :: ZGAIN_O(:,:)
+REAL(KIND=JPRB),ALLOCATABLE   :: ZOCGR_O(:,:)
+REAL(KIND=JPRB),ALLOCATABLE   :: ZBACK_O(:,:)
+REAL(KIND=JPRB),ALLOCATABLE   :: ZANER_O(:,:)
+REAL(KIND=JPRB),ALLOCATABLE   :: ZANA_O(:,:)
+
+INTEGER(KIND=JPIM) :: JLENG, JBLOCK, JL, JKGLO
+INTEGER(KIND=JPIM) :: J1, J2, J3
+CHARACTER (LEN=5) :: CLWR
 
 #include "cnt3.intfb.h"
 #include "dealsekf.intfb.h"
@@ -68,6 +81,9 @@ INTEGER(KIND=JPIM) :: JTIME, JRUN, IOTIME
 #include "susekf.intfb.h"
 #include "sm_ekf_main.intfb.h"
 #include "obsgen.intfb.h"
+#include "sekf_write.intfb.h"
+#include "sekf_prep_ascat.intfb.h"
+
 !     ------------------------------------------------------------------
 
 !*       1.    Initialization.
@@ -78,99 +94,208 @@ INTEGER(KIND=JPIM) :: JTIME, JRUN, IOTIME
 IF (LHOOK) CALL DR_HOOK('CSEKF2',0,ZHOOK_HANDLE)
 CALL SU2YOM
 
-!*	 1.2   Initialize YOMSEKF
+!*       1.2   Initialize YOMSEKF
+
+WRITE(NULOUT,*) ' CSEKF2: Initialize surface analysis and EKF'
 
 CALL SUSEKF
+
+!        1.3.  Initialize output fields
+
+IF (LUSEKF_REF) THEN
+  SEKF_INC(:,:,:) = 0._JPRB
+  SEKF_Q(:,:,:) = 0._JPRB
+  SEKF_DEBUG_3D(:,:,:) = 0._JPRB
+  SEKF_G(:,:,:) = 0._JPRB
+  SEKF_J(:,:,:) = 0._JPRB
+  SEKF_B(:,:,:) = 0._JPRB
+  SEKF_A(:,:,:) = 0._JPRB
+  SEKF_F(:,:,:) = 0._JPRB
 
 !     ------------------------------------------------------------------
 
 !*       2.    Call level 3 control routine.
 !              -----------------------------
-! II = 1 (N_SEKF_PT = 0) is the fg run with unperturbed initial conditions.
+! J1 = 1 (N_SEKF_PT = 0) is the fg run with unperturbed initial conditions.
 ! The following runs use perturbed soil moisture values.
 ! At the end of this step, the soil moisture and screen level parameter data
 ! sets are availbale for each time step (in NPROMA chunks ...)
 
-DO II = 1,N_SEKF_CV + 1
-  N_SEKF_PT = II-1 
-  CALL CNT3
-  CALL DEALSEKF
-ENDDO
+  WRITE(NULOUT,*) ' CSEKF2: Perform fg and perturbation runs'
 
-IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
-IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
-IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
-IF (ALLOCATED(RFPLA)) DEALLOCATE(RFPLA)
-IF (ALLOCATED(RFPLO)) DEALLOCATE(RFPLO)
-IF (ALLOCATED(EFPGM)) DEALLOCATE(EFPGM)
-IF (ALLOCATED(EFPNORX)) DEALLOCATE(EFPNORX)
-IF (ALLOCATED(EFPNORY)) DEALLOCATE(EFPNORY)
+  DO J1 = 1,N_SEKF_CV + 1
+    N_SEKF_PT = J1-1 
+    LWFRSTIME=.TRUE.
+    NADV_WAVE=0
+    CALL CNT3
+    CALL DEALSEKF
+  ENDDO
+
+  IF (ALLOCATED(RFPGM)) DEALLOCATE(RFPGM)
+  IF (ALLOCATED(RFPNORX)) DEALLOCATE(RFPNORX)
+  IF (ALLOCATED(RFPNORY)) DEALLOCATE(RFPNORY)
+  IF (ALLOCATED(RFPLA)) DEALLOCATE(RFPLA)
+  IF (ALLOCATED(RFPLO)) DEALLOCATE(RFPLO)
+  IF (ALLOCATED(EFPGM)) DEALLOCATE(EFPGM)
+  IF (ALLOCATED(EFPNORX)) DEALLOCATE(EFPNORX)
+  IF (ALLOCATED(EFPNORY)) DEALLOCATE(EFPNORY)
+
+  WRITE(NULOUT,*) ' CSEKF2: Finished fg and perturbation runs'
 
 !     ------------------------------------------------------------------
 
 !*       3.    Observation screening and observation operator(s).
 !              -----------------------------
-! The first guess / perturbed fields will be compared with the observations
-! available. During the SEKF development phase, the analysis will be limited
-! to screen level parameters. The corresponding observations are generated from
-! the first guess at time steps 1,3, and 5. This part will have to be re-written
-! for operational applications. The following subroutine has to be replaced.
 
-CALL OBSGEN
+  WRITE(NULOUT,*) ' CSEKF2: Observation processing and matching'
+
+! Prepare screen level analyses
+  IF (LUSE_T2M .OR. LUSE_RH2M) CALL OBSGEN
+
+! Prepare ASCAT soil water index
+  IF (LUSE_ASCAT) CALL SEKF_PREP_ASCAT
 
 !     ------------------------------------------------------------------
 
-!*       4.    SEKF, etc.
+!*       4.    SEKF
 !              -----------------------------
-! Kalman Filtering part, loop over individual grid boxes.
+! Kalman Filtering, loop over individual grid boxes, 
+! compute analysis increments at time t0.
 
-DO JKGLO=1,NGPTOT,NPROMA
-  JBLOCK=(JKGLO-1)/NPROMA + 1
-  JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
-  DO JL=1,JLENG
-    IF (SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)>0.0) THEN
-      WRITE(NULOUT,*) 'CSEKF2: CALL to SM_EKF_MAIN:', JL, JBLOCK
-      CALL SM_EKF_MAIN(JL,JBLOCK,N_SEKF_CV,NSTART,NSTOP)
-    ENDIF
+  DO JKGLO=1,NGPTOT,NPROMA
+    JBLOCK=(JKGLO-1)/NPROMA + 1
+    JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
+    DO JL=1,JLENG
+
+      IF ((JL == NREF_GP) .AND. (JBLOCK == NREF_BLOCK)) WRITE(NULOUT,*) SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)
+
+!  change to land sea mask ... (M. Drusch)
+      IF (SP_SB(JL,1,YSP_SB%YQ%MP0,JBLOCK)>0.01) THEN
+
+!     4.0      Allocate output fields
+!              -----------------------------
+
+        ALLOCATE(ZGAIN_O(N_SEKF_CV,NOBS_SEKF_MAX))
+        ALLOCATE(ZOCGR_O(NOBS_SEKF_MAX,N_SEKF_CV))
+        ALLOCATE(ZBACK_O(N_SEKF_CV,N_SEKF_CV))
+        ALLOCATE(ZANER_O(N_SEKF_CV,N_SEKF_CV))
+        ALLOCATE(ZANA_O(NANAL,N_SEKF_CV))
+
+        ZGAIN_O(:,:) = 0._JPRB
+        ZOCGR_O(:,:) = 0._JPRB
+        ZBACK_O(:,:) = 0._JPRB
+        ZANER_O(:,:) = 0._JPRB
+        ZANA_O(:,:) = 0._JPRB
+
+        VSM_ANAL_INC(:) = 0._JPRB
+        SEKF_DEBUG(:) = 0._JPRB
+
+!     4.1      Run the Kalman filter
+!              -----------------------------
+
+        WRITE(NULOUT,*) 'CSEKF2 Call EKF MAIN: JL, JBLOCK:', JL, JBLOCK
+ 
+        CALL SM_EKF_MAIN(JL,JBLOCK,N_SEKF_CV,NSTART,NSTOP,&
+       &               NSEKFQ,VSM_ANAL_INC,SEKF_DEBUG,&
+       &               ZGAIN_O,ZBACK_O,ZANER_O,ZOCGR_O, ZANA_O)
+
+!     4.2      Write internal global fields for the final traj
+!              -----------------------------------------------
+
+!     Not needed right now, the final trajectory is approximated in 
+!     SM_EKF_MAIN ... this is somthing for the future.
+
+        VSM_INC_L1(JL,JBLOCK) = VSM_ANAL_INC(1)
+        VSM_INC_L2(JL,JBLOCK) = VSM_ANAL_INC(2)
+        VSM_INC_L3(JL,JBLOCK) = VSM_ANAL_INC(3)
+
+!     4.3      Prepare global fields for grib output
+!              -----------------------------------------------
+
+        SEKF_Q(JKGLO+JL-1,1,1) = NSEKFQ * 1.0
+
+        DO J1 = 1, 3
+          SEKF_INC(JKGLO+JL-1,J1,1) = VSM_ANAL_INC(J1)
+        ENDDO
+
+        DO J1 = 1, 18
+          SEKF_DEBUG_3D(JKGLO+JL-1,J1,1) = SEKF_DEBUG(J1)
+        ENDDO
+
+        DO J1 = 1, N_SEKF_CV
+          DO J2 = 1, N_SEKF_CV
+            J3 = N_SEKF_CV * (J1-1) + J2
+            SEKF_A(JKGLO+JL-1,J3,1) = ZANER_O(J1,J2)
+            SEKF_B(JKGLO+JL-1,J3,1) = ZBACK_O(J1,J2)
+          ENDDO
+        ENDDO
+      
+        DO J1 = 1, N_SEKF_CV
+          DO J2 = 1, NOBS_SEKF_MAX
+            J3 = NOBS_SEKF_MAX * (J1-1) + J2
+            SEKF_G(JKGLO+JL-1,J3,1) = ZGAIN_O(J1,J2)
+          ENDDO
+        ENDDO
+        
+        DO J1 = 1, NOBS_SEKF_MAX
+          DO J2 = 1, N_SEKF_CV
+            J3 = N_SEKF_CV * (J1-1) + J2
+            SEKF_J(JKGLO+JL-1,J3,1) = ZOCGR_O(J1,J2)
+          ENDDO
+        ENDDO
+        
+        DO J1 = 1, NANAL
+          DO J2 = 1, N_SEKF_CV
+            J3 = N_SEKF_CV * (J1-1) + J2
+            SEKF_F(JKGLO+JL-1,J3,1) = ZANA_O(J1,J2)
+          ENDDO
+        ENDDO
+      
+!     4.4      Deallocate output fields
+!              -----------------------------
+
+        DEALLOCATE(ZANER_O)
+        DEALLOCATE(ZBACK_O)
+        DEALLOCATE(ZGAIN_O)
+        DEALLOCATE(ZOCGR_O)
+        DEALLOCATE(ZANA_O)
+
+      ENDIF
+    ENDDO
   ENDDO
-ENDDO
-!
+
 !     ------------------------------------------------------------------
 
-!*       N.     Debug section
-!               -------------
-!
-!DO JTIME = NSTART, NSTOP
-! IF (JTIME==1) THEN
-!! IF (JTIME==1 .OR. JTIME==3 .OR. JTIME==5) THEN
-!  IF (JTIME==1) IOTIME = 1
-!!  IF (JTIME==3) IOTIME = 2
-!!  IF (JTIME==5) IOTIME = 3
-!  DO JRUN = 1, N_SEKF_CV + 1
-!    IF (JRUN==1) THEN
-!    DO JKGLO=1,NGPTOT,NPROMA
-!      JBLOCK=(JKGLO-1)/NPROMA + 1
-!      JLENG=MIN(NPROMA,NGPTOT-JKGLO+1)
-!      DO JK=1,NSLAY
-!!      IF (JTIME==1 .AND. JRUN==1 .AND. JK==1) THEN
-!        DO JL=1,JLENG
-!   IF (JL==4 .AND. JBLOCK==28) THEN
-!!          WRITE(NULOUT,*) JL,JBLOCK,JK, VSM_FG_OBS_T(JL,JK,JBLOCK,IOTIME,JRUN), VSM_FG_OBS_H(JL,JK,JBLOCK,IOTIME,JRUN)
-!   ENDIF
-!!!          WRITE(NULOUT,*) JL,JK,BLOCK,JTIME,JRUN, VOL_SM_FG(JL,JK,BLOCK,JTIME,JRUN)
-!!!          WRITE(NULOUT,*) JL,JK,BLOCK,JTIME,JRUN, VOL_SM_FG(JL,JK,BLOCK,JTIME,JRUN), &
-!!! &                      VSM_FG_OBS_T(JL,JK,BLOCK,IOTIME,JRUN), VSM_FG_OBS_H(JL,JK,BLOCK,IOTIME,JRUN)
-!        ENDDO
-!!      ENDIF
-!      ENDDO
-!    ENDDO
-!  ENDIF
-!  ENDDO
-!!!  ENDIF
-!  ENDIF
-!ENDDO
-!
+!*       5.    Create grib output for diagnostics and B-cycling
+!              ---------------------------------------------------------
+! Write output to grib files
+
+  CLWR = 'SEKF1'
+
+  CALL SEKF_WRITE(TRIM(CLWR))
+
+
 !     ------------------------------------------------------------------
+
+!*       6.    Final trajectory with analysed soil moisture at t=0
+!              ---------------------------------------------------------
+! Something for the future ... currently the update is done within 
+! SM_EKF_MAIN
+
+!     ------------------------------------------------------------------
+
+!*       7.    Create grib output for the analyses
+!              -----------------------------------
+! Produce analysis at times t.
+
+  CLWR = 'SEKF2'
+
+  CALL SEKF_WRITE(TRIM(CLWR))
+
+
+!     ------------------------------------------------------------------
+
+ENDIF
 
 IF (LHOOK) CALL DR_HOOK('CSEKF2',1,ZHOOK_HANDLE)
 END SUBROUTINE CSEKF2

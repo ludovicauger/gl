@@ -25,6 +25,7 @@ SUBROUTINE CAININAD(YDVAZG)
 !        C.Soci        07-Oct-2004 set Im coef for n=0 to 0 moved in SPECIMZERO
 !        P.Burton :  29-09-04 LVARBC cleanup
 !        L.Isaksen     05-Sep-2005 Adapt for grid point q
+!        A.Dethof      23-Jan-2007 Add GEMS GRG fields
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -35,7 +36,7 @@ USE YOMMP   , ONLY: MYSETW, NPROCM, NPSP, NBSETLEV
 USE YOMLAP  , ONLY: NASM0
 USE YOMSP   , ONLY: SPA3, SPA2, SPA1
 USE YOMGFL  , ONLY: GFL
-USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG
+USE YOM_YGFL, ONLY: YQ, YO3, YGHG, NGHG, YGRG, NGRG
 USE YOMTVRAD, ONLY: TOVSCVX,NVATOVLEN
 USE YOMDIMO , ONLY: NOBNTV
 USE YOMCVA  , ONLY: NVA3D, NVA2D, NVA1D, NVATOVV, YSCALP
@@ -54,7 +55,7 @@ IMPLICIT NONE
 TYPE(CONTROL_VECTOR),INTENT(IN)    :: YDVAZG 
 REAL(KIND=JPRB) :: ZMULM(NSPEC2)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSP(:,:)
-INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj, jghg
+INTEGER(KIND=JPIM) ::  jn, js, jl, jf, ii, jg, ibeg, iend, il, jj, jghg, jgrg
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 INTERFACE
@@ -144,6 +145,18 @@ IF (YDVAZG%linitcv) THEN
         ENDDO
         CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
          & PGP=GFL(:,:,YGHG(JGHG)%MP,:))
+      ENDIF
+    ENDDO
+    DO JGRG=1,NGRG
+      IF (YGRG(JGRG)%LGP) THEN
+        DO js=1,NSPEC2
+          DO jl=1,NFLEVL
+            ii=ii+1
+            ZSP(jl,js) = YDVAZG%initcv(ii) * zmulm(js) * YSCALP%initcv(ii)
+          ENDDO
+        ENDDO
+        CALL DIR_TRANSAD(PSPSCALAR=ZSP,KVSETSC=NBSETLEV,KPROMA=NPROMA,&
+         & PGP=GFL(:,:,YGRG(JGRG)%MP,:))
       ENDIF
     ENDDO
     DEALLOCATE(ZSP)

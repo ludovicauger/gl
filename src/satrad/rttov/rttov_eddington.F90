@@ -1,13 +1,13 @@
 !
 Subroutine rttov_eddington ( &
-     & nwp_levels,        &! in
+     & nlevels,           &! in
      & nchannels,         &! in
      & nprofiles,         &! in
      & lprofiles,         &! in
      & angles,            &! in
      & profiles,          &! in
      & scatt_aux,         &! in
-     & cld_radiance)       ! inout 
+     & cld_bt)             ! out 
 
   ! Description:
   ! to compute Eddington approximation to RT
@@ -24,14 +24,14 @@ Subroutine rttov_eddington ( &
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
-  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and precipitation.
-  !     Part I: Model description.
+  ! - Bauer, P., 2002: Microwave radiative transfer modeling in clouds and 
+  !     precipitation. Part I: Model description.
   !     NWP SAF Report No. NWPSAF-EC-TR-005, 27 pp.
   ! - Chevallier, F., and P. Bauer, 2003:
   !     Model rain and clouds over oceans: comparison with SSM/I observations.
   !     Mon. Wea. Rev., 131, 1240-1255.
-  ! - Moreau, E., P. Bauer and F. Chevallier, 2002: Microwave radiative transfer modeling in clouds and precipitation.
-  !     Part II: Model evaluation.
+  ! - Moreau, E., P. Bauer and F. Chevallier, 2002: Microwave radiative transfer 
+  !     modeling in clouds and precipitation. Part II: Model evaluation.
   !     NWP SAF Report No. NWPSAF-EC-TR-006, 27 pp.
   !
   ! Current Code Owner: SAF NWP
@@ -44,6 +44,8 @@ Subroutine rttov_eddington ( &
   !  1.2       03/2004   Added polarimetry   (R. Saunders)
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
+  !  1.5       11/2007   RTTOV-9 version  / includes linear in tau
+  !                      approximation for the clear sky source function (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -54,45 +56,47 @@ Subroutine rttov_eddington ( &
   ! Modules used:
   ! Imported Type Definitions:
   
-  USE YOMLUN , ONLY: NULOUT, NULERR  
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
   Use rttov_types, Only :      &
        & geometry_Type        ,&
        & profile_Type         ,&
        & profile_cloud_Type   ,&
-       & profile_scatt_aux    ,&
-       & radiance_cloud_Type 
+       & profile_scatt_aux    
 
   Use rttov_const, Only:       &
-       & tcosmic 
+       & tcosmic
 
   Use parkind1, Only : jpim     ,jprb
   
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of NWP levels
-  Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                   ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),       Intent (in)    :: angles       (nprofiles)      ! Zenith angles
-  Type (profile_Type),        Intent (in)    :: profiles     (nprofiles)      ! Profiles on RTTOV levels
-  Type (profile_scatt_aux),   Intent (in)    :: scatt_aux                     ! Auxiliary profile variables for RTTOV_SCATT
-  Type (radiance_cloud_Type), Intent (inout) :: cld_radiance                  ! Radiances
+  Type (geometry_Type),       Intent (in)  :: angles    (nprofiles) ! Zenith angles
+  Type (profile_Type),        Intent (in)  :: profiles  (nprofiles) ! Profiles 
+  Type (profile_scatt_aux),   Intent (in)  :: scatt_aux             ! Auxiliary profile variables for RTTOV_SCATT
+  Real (Kind=jprb),           Intent (out) :: cld_bt    (nchannels) ! Radiances
+
+!INTF
 
 !* Local variables
-  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: dp                    ! D+ for boundary conditions
-  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: dm                    ! D- for boundary conditions
-  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: j_up                  ! Upward radiance source terms
-  Real (Kind=jprb), Dimension (nchannels,nwp_levels) :: j_do                  ! Downward radiance source terms
+  Real (Kind=jprb), Dimension (nchannels,nlevels) :: dp   ! D+ for boundary conditions
+  Real (Kind=jprb), Dimension (nchannels,nlevels) :: dm   ! D- for boundary conditions
+  Real (Kind=jprb), Dimension (nchannels,nlevels) :: j_up ! Upward radiance source terms
+  Real (Kind=jprb), Dimension (nchannels,nlevels) :: j_do ! Downward radiance source terms
 
-  Real (Kind=jprb), Dimension (nchannels) :: irad_do, ftop                    ! Downward radiances
-  Real (Kind=jprb), Dimension (nchannels) :: irad_up                          ! Upward radiances
-  Real (Kind=jprb), Dimension (nchannels) :: irad_sfc                         ! Inward radiances at surface
-  Real (Kind=jprb), Dimension (nchannels) :: irad_space                       ! Inward radiances from space
-  Real (Kind=jprb), Dimension (nchannels) :: tau_t                            ! Total transmittancs
+  Real (Kind=jprb), Dimension (nchannels) :: irad_do, ftop ! Downward radiances
+  Real (Kind=jprb), Dimension (nchannels) :: irad_up       ! Upward radiances
+  Real (Kind=jprb), Dimension (nchannels) :: irad_sfc      ! Inward radiances at surface
+  Real (Kind=jprb), Dimension (nchannels) :: irad_space    ! Inward radiances from space
+  Real (Kind=jprb), Dimension (nchannels) :: tau_t         ! Total transmittancs
+
+  Real (Kind=jprb), Dimension (nchannels,nlevels) :: j_part  ! Part of the linear in tau
 
   Integer (Kind=jpim)  :: ilayer, jlayer, iprof, ichan
   
@@ -103,9 +107,9 @@ Subroutine rttov_eddington ( &
 #include "rttov_boundaryconditions.h"
 #include "rttov_integratesource.h"
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0,ZHOOK_HANDLE)        
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',0_jpim,ZHOOK_HANDLE)        
 
-  cld_radiance % bt (:) = 0.0_JPRB
+  cld_bt (:) = 0.0_JPRB
 
 !* Channels * Profiles      
   do ichan = 1, nchannels
@@ -115,15 +119,42 @@ Subroutine rttov_eddington ( &
      irad_sfc   (ichan) = scatt_aux % ems_cld (ichan) * profiles(iprof) % skin % t
      irad_space (ichan) = tcosmic
 
-!* Clear-sky source terms
-     j_up (ichan,:) = scatt_aux % b0 (iprof,:) * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
-     j_do (ichan,:) = scatt_aux % b0 (iprof,:) * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
+!* Clear-sky source terms (but only actually used if SSA is neglible)
+!* Linear in tau for consistency with RTTOV9
+     do ilayer = 1, nlevels
+
+       if ( scatt_aux % delta (iprof,ilayer) > 1E-8 ) then
+
+         j_part (ichan,ilayer) = &
+           &   (scatt_aux % b0 (iprof,ilayer) - scatt_aux % bn (iprof,ilayer)) &
+           & * (1.0_JPRB  - scatt_aux % tau (ichan,ilayer)) &
+           & / scatt_aux % delta (ichan,ilayer)
+
+         j_up (ichan,ilayer)   = scatt_aux % bn (iprof,ilayer) &
+           & - scatt_aux % b0 (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
+           & + j_part(ichan,ilayer)
+
+         j_do (ichan,ilayer)   = scatt_aux % b0 (iprof,ilayer) &
+           & - scatt_aux % bn (iprof,ilayer) * scatt_aux % tau (ichan,ilayer) &
+           & - j_part(ichan,ilayer)
+
+       else
+
+         ! Linear in tau formula is computationally unstable for small delta - avoid
+         j_up (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
+          &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
+         j_do (ichan,ilayer) = scatt_aux % b0 (iprof,ilayer) &
+          &                  * (1.0_JPRB - scatt_aux % tau (ichan,ilayer)) 
+
+       endif
+     enddo
 
 !* Downward radiance at cloud top
      irad_do (ichan) = irad_space (ichan)
 
      Do ilayer = 1, scatt_aux % mclayer (ichan) - 1
-        irad_do (ichan) = irad_do (ichan) * scatt_aux % tau (ichan,ilayer) + j_do (ichan,ilayer)
+        irad_do (ichan) = irad_do (ichan) * scatt_aux % tau (ichan,ilayer) &
+          &             + j_do (ichan,ilayer)
      End do
  
      ftop (ichan) = irad_do (ichan)
@@ -133,7 +164,7 @@ Subroutine rttov_eddington ( &
 
 !* Get D+, D- from boundary conditions
      Call rttov_boundaryconditions (&
-&     nwp_levels,    &! in
+&     nlevels,       &! in
 &     nchannels,     &! in
 &     nprofiles,     &! in
 &     lprofiles,     &! in
@@ -145,7 +176,7 @@ Subroutine rttov_eddington ( &
 
 !* Integrate radiance source terms
      Call rttov_integratesource (&
-&     nwp_levels,    &! in
+&     nlevels,       &! in
 &     nchannels,     &! in
 &     nprofiles,     &! in
 &     lprofiles,     &! in
@@ -163,8 +194,8 @@ Subroutine rttov_eddington ( &
   irad_up (:) = irad_sfc   (:)
   tau_t   (:) = 1.0_JPRB
   
-  Do ilayer = 1, nwp_levels
-     jlayer = nwp_levels + 1 - ilayer
+  Do ilayer = 1, nlevels
+     jlayer = nlevels + 1 - ilayer
   
      irad_do (:) = irad_do (:) * scatt_aux % tau (:,ilayer) + j_do (:,ilayer)
      irad_up (:) = irad_up (:) * scatt_aux % tau (:,jlayer) + j_up (:,jlayer)
@@ -172,8 +203,8 @@ Subroutine rttov_eddington ( &
      tau_t   (:) = tau_t   (:) * scatt_aux % tau (:,jlayer)
   Enddo
 
-  cld_radiance % bt (:) = irad_up (:) + scatt_aux % ref_cld (:) * irad_do (:) * tau_t (:)
+  cld_bt (:) = irad_up (:) + scatt_aux % ref_cld (:) * irad_do (:) * tau_t (:)
     
-  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_EDDINGTON',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_eddington

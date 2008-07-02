@@ -1,12 +1,12 @@
 !+ Initialize fast radiative transfer model.
 !
-Subroutine RTTVI(                                          &
-     & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,     &
-     & kpnav, kpnsav, kpnssv, kpncv,                         &
-     & nrttovid, satcoef, platform, satellite, instrument , numchans, &
-     & preslev, otmin, otmax, oqmin, oqmax, oozmin, oozmax, &
-     & oco2min, oco2max,on2omin, on2omax,ocomin, ocomax,och4min, och4max,  &
-     & ivch, niu1, lco2) 
+Subroutine RTTVI(                                                             &
+     & knproc,kmyproc, kerr, kppf, kpnsat, kplev, kpch, kpchus,               &
+     & kpnav, kpnsav, kpnssv, kpncv,                                          &
+     & nrttovid, nlev, nmxchan,                                               &
+     & satcoef, platform, satellite, instrument, numchans, &
+     & ivch,                                                                  &
+     & preslev, niu1,laerosol,lcloud) 
   !
   !    This software was developed within the context of 
   !    the EUMETSAT Satellite Application Facility on 
@@ -63,6 +63,7 @@ Subroutine RTTVI(                                          &
   !        18/09/2001  A. Collard   - Allow a subset of channels to be initialised
   !        20/09/2001  A. Collard   - Allow coeffs file to be opened externally
   !        01/12/2002  P. Brunel    - Keep compatibility with RTTOV8 
+  !        08/08/2007  N. Bormann   - RTTOV9
   !
   ! Code Description:
   !   Language:          Fortran 90.
@@ -83,16 +84,10 @@ Subroutine RTTVI(                                          &
        & jpch   ,     &! Max. no. of tovs channels
        & jpchus ,     &! Max. no. of channels used tovs
        & jpchpf ,     &! Max no. of profs * chans used
-       & jpcofm ,     &! Mixed gas coeffs (max)
-       & jpcofw ,     &! Water vapour coeffs (max)
-       & jpcofo ,     &! Ozone coeffs (max)
-       & jpst   ,     &! Max no. of surface types
-       & jmwcldtop ,  &! Upper level for lwp calcs
-       & rcnv   ,     &! kg/kg--> ppmv ozone
-       & rcnw   ,     &! kg/kg--> ppmv water vapour
-       & rcnvco2,     &! kg/kg--> ppmv carbon dioxide
        & nulout ,     &! unit for error messages
        & coef   ,     &
+       & coef_scatt_ir,&
+       & optp,        &
        ! Imported Scalar Variables with intent (in):
        & njpnsat  ,   &! Total max sats to be used
        & njplev   ,   &! No. of pressure levels
@@ -103,33 +98,39 @@ Subroutine RTTVI(                                          &
        & njppf    ,   &! Max no. profiles
        & njpch    ,   &! Max. no. of tovs channels 
        & njpchus  ,   &! Max. no. of channels used tovs
-       & njpchpf  ,   &! Max no. of profs * chans used
-       & njpcofm  ,   &! Mixed gas coeffs (max)
-       & njpcofw  ,   &! Water vapour coeffs (max)
-       & njpcofo  ,   &! Ozone coeffs (max)
-       & njpst    ,   &! Max no. of surface types
-       & nmwcldtop     ! Upper level for lwp calcs 
+       & njpchpf       ! Max no. of profs * chans used
+
   USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
-  Use rttov_const, Only :   &
-       & gas_id_watervapour  ,&
-       & gas_id_ozone    ,& 
-       & gas_id_co2  ,        &
-       & gas_id_n2o,        &
-       & gas_id_co,         &
-       & gas_id_ch4  
-
+  Use rttov_const, Only :        &
+       & gas_id_watervapour  ,   &
+       & gas_id_ozone    ,       & 
+       & gas_id_co2  ,           &
+       & gas_id_n2o,             &
+       & gas_id_co,              &
+       & gas_id_ch4,             &
+       & q_mixratio_to_ppmv,     &
+       & o3_mixratio_to_ppmv,    &
+       & co2_mixratio_to_ppmv,   &
+       & co_mixratio_to_ppmv,    &
+       & n2o_mixratio_to_ppmv,   &
+       & ch4_mixratio_to_ppmv
   !
   Use parkind1, Only : jpim     ,jprb
+  USE YOMLUN, ONLY : NULERR
+
   Implicit None
   !
+#include "rttov_errorhandling.h"
 #include "rttov_readcoeffs.h"
 #include "rttov_initcoeffs.h"
   !
   ! Subroutine arguments
   ! scalar arguments with intent(in):
   Integer(Kind=jpim), Intent(in) :: nrttovid ! number of RTTOV ids  requested
+  Integer(Kind=jpim), Intent(in) :: nlev   ! number of RTTOV levels catered for
+  Integer(Kind=jpim), Intent(in) :: nmxchan  ! Maximum number of channels requested
   ! RTTOV id is defined by 3 numbers:
   ! platform = satellite serie (Noaa=1, Goes=4, DMSP=2...)
   ! satellite = satellite number in the serie
@@ -140,56 +141,35 @@ Subroutine RTTVI(                                          &
   ! ............. for each RTTOVid
   Integer(Kind=jpim), Intent(in) :: knproc   ! number of procs
   Integer(Kind=jpim), Intent(in) :: kmyproc  ! logical processor id
-!  Integer(Kind=jpim), Intent(in) :: satcoef (*)     ! number of rt corf for platform. 
-!  Integer(Kind=jpim), Intent(in) :: platform(*)     ! number of platform. id's
-!  Integer(Kind=jpim), Intent(in) :: satellite(*)    ! number of satellite. id's
-!  Integer(Kind=jpim), Intent(in) :: instrument(*)   ! number of instrument. id's
-  Integer(Kind=jpim), Intent(in) :: satcoef (1:nrttovid)     ! number of rt corf for platform. 
-  Integer(Kind=jpim), Intent(in) :: platform(1:nrttovid)     ! number of platform. id's
-  Integer(Kind=jpim), Intent(in) :: satellite(1:nrttovid)    ! number of satellite. id's
-  Integer(Kind=jpim), Intent(in) :: instrument(1:nrttovid)   ! number of instrument. id's
-  Logical, Intent(in) :: lco2   ! column CO2 switch
+  Integer(Kind=jpim), Intent(in) :: satcoef (nrttovid)     ! number of rt corf for platform. 
+  Integer(Kind=jpim), Intent(in) :: platform(nrttovid)     ! number of platform. id's
+  Integer(Kind=jpim), Intent(in) :: satellite(nrttovid)    ! number of satellite. id's
+  Integer(Kind=jpim), Intent(in) :: instrument(nrttovid)   ! number of instrument. id's
+  Logical, Intent(in) :: laerosol(nrttovid)  ! Switch for aerosol 
+  Logical, Intent(in) :: lcloud(nrttovid)    ! Switch for cloud
 
   ! Array  arguments with intent(inout):
   ! ............. for each RTTOVid
-!  Integer(Kind=jpim), Intent(inout) :: numchans(*)  ! Number of channels initialised
-  Integer(Kind=jpim), Intent(inout) :: numchans(1:nrttovid)  ! Number of channels initialised
+  Integer(Kind=jpim), Intent(inout) :: numchans(nrttovid)  ! Number of channels initialised
   Integer(Kind=jpim), Intent(inout) :: niu1      ! optional unit number to read
                                                  ! rtcoef files 
 
   !
   ! Scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent(out) :: kerr   ! error flag, returns kerr /= 0 if error
-  ! <0 is RTTVI error
-  ! >0 is RTTOVCF error
   Integer(Kind=jpim), Intent(out) :: kppf   ! max no. profiles processed in parallel
   Integer(Kind=jpim), Intent(out) :: kpnsat ! max no. of satellites
   Integer(Kind=jpim), Intent(out) :: kplev  ! no of rt levels
   Integer(Kind=jpim), Intent(out) :: kpch   ! max no. of channels  
   Integer(Kind=jpim), Intent(out) :: kpchus ! max no. of channels used 
-!rje  Integer(Kind=jpim), Intent(out) :: kpnav  ! max no of profile variables 
   Integer(Kind=jpim), Intent(in)  :: kpnav  ! max no of profile variables 
   Integer(Kind=jpim), Intent(out) :: kpnsav ! max no of surface variables 
   Integer(Kind=jpim), Intent(out) :: kpnssv ! max no of skin variables 
   Integer(Kind=jpim), Intent(out) :: kpncv  ! max no of cloud variables 
 
   ! Array  arguments with intent(out):
-  Real(Kind=jprb), Intent(out) ::    preslev(jplev)     ! 43 pressure levels  (Pa)
-  Real(Kind=jprb), Intent(out) ::    otmin(jplev)       ! min temp array (K)
-  Real(Kind=jprb), Intent(out) ::    otmax(jplev)       ! max temp array (K)
-  Real(Kind=jprb), Intent(out) ::    oqmin(jplev)       ! min q array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    oqmax(jplev)       ! max q array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    oozmin(jplev)      ! min ozone array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    oozmax(jplev)      ! max ozone array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    oco2min(jplev)     ! min co2 array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    oco2max(jplev)     ! max co2 array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    on2omin(jplev)     ! min n2o   array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    on2omax(jplev)     ! max n2o   array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    ocomin(jplev)      ! min co    array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    ocomax(jplev)      ! max co    array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    och4min(jplev)     ! min ch4   array   (kg/kg)
-  Real(Kind=jprb), Intent(out) ::    och4max(jplev)     ! max ch4   array   (kg/kg)
-  Integer(Kind=jpim), Intent(inout) :: ivch(jpch,jpnsat)  ! array of valid channel numbers
+  Integer(Kind=jpim), Intent(out) :: kerr(nrttovid) ! error flag, returns kerr /= 0 if error
+  Real(Kind=jprb), Intent(out) ::    preslev(nlev)! 43 pressure levels  (Pa)
+  Integer(Kind=jpim), Intent(inout) :: ivch(nmxchan,nrttovid)  ! array of valid channel numbers
   !
 
   ! Local scalars:
@@ -221,7 +201,6 @@ Subroutine RTTVI(                                          &
   kpch   = jpch
   kpchus = jpchus
 !rje  kpnav  = jpnav
-!rje  if (lco2) kpnav=kpnav+1 !Add extra atmopsheric variable for CO2
   kpnsav = jpnsav
   kpnssv = jpnssv
   kpncv  = jpncv
@@ -229,7 +208,6 @@ Subroutine RTTVI(                                          &
   njpnsat = jpnsat
   njplev  = jplev
 !rje  njpnav  = jpnav
-!rje  if (lco2) njpnav=njpnav+1 !Add extra atmopsheric variable for CO2
   njpnav  = kpnav
   njpnsav = jpnsav
   njpnssv = jpnssv
@@ -238,12 +216,10 @@ Subroutine RTTVI(                                          &
   njpch   = jpch
   njpchus = jpchus
   njpchpf = jpchpf
-  njpcofm = jpcofm
-  njpcofw = jpcofw
-  njpcofo = jpcofo
-  njpst   = jpst
-  nmwcldtop = jmwcldtop
-  !ivch(:,:) = 0 
+
+  ! Error Handling setup routine
+  call rttov_errorhandling(-1, -1, .True.)
+
   !
   !*         1.   Set up data for all satellites.
   !               --- -- ---- --- --- ----------
@@ -256,6 +232,13 @@ Subroutine RTTVI(                                          &
      IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
      Return
   End If
+
+  If (nlev /= jplev) Then
+     kerr=-4
+     IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
+     Return
+  End If
+
   !
   !*    1.2  Set up satellite-specific data for tovs/meteosat/goes
   !
@@ -296,36 +279,116 @@ Subroutine RTTVI(                                          &
         If( niu1 >0 ) Then
            iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
-	   Call rttov_readcoeffs  (kerr, coef(msat),in_inst, &
-                  & kmyproc, ioproc,&
-                  & channels = ivch(1:numchans(msat),msat), &
-                  & file_id = niu1 ) 
-           Call rttov_initcoeffs  (kerr, coef(msat), &
+           Call rttov_readcoeffs  (  &
+                 & kerr(msat),               &! out
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),               &! inout
+                 & coef_scatt_ir(msat),      &! inout
+                 & optp(msat),               &
+                 & in_inst(:),               &! in
+                 & channels = ivch(1:numchans(msat),msat), &
+                 & kmyproc = kmyproc,        &! in
+                 & kioproc = ioproc,         &! in
+                 & file_id = niu1  ) ! in 
+
+           If(kerr(msat) /= 0) Then
+             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
+             Return
+           End If
+
+           Call rttov_initcoeffs  (     &
+                 & kerr(msat),          &
+                 & laerosol(msat),      &
+                 & lcloud(msat),        &
+                 & coef(msat),          &
+                 & coef_scatt_ir(msat), &! inout
+                 & optp(msat),          &
                  & knproc,kmyproc, ioproc)
         Else
-	   iofld=iofld+1
+           iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (kerr, coef(msat),in_inst, &
-                  & kmyproc, ioproc,&
-                  & channels = ivch(1:numchans(msat),msat) ) 
-           Call rttov_initcoeffs  (kerr, coef(msat), &
+           Call rttov_readcoeffs  (  &
+                 & kerr(msat),               &! out
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),               &! inout
+                 & coef_scatt_ir(msat),      &! inout
+                 & optp(msat),               &
+                 & in_inst(:),               &! in
+                 & channels = ivch(1:numchans(msat),msat), &
+                 & kmyproc = kmyproc,        &! in
+                 & kioproc = ioproc) ! in 
+
+           If(kerr(msat) /= 0) Then
+             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
+             Return
+           End If
+
+           Call rttov_initcoeffs  (     &
+                 & kerr(msat),          &
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),          &
+                 & coef_scatt_ir(msat), &! inout
+                 & optp(msat),          &
                  & knproc,kmyproc, ioproc)
         End If
      Else
         If( niu1 >0 ) Then
            iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (kerr, coef(msat), in_inst,&
-                 & kmyproc, ioproc,&
-                 & file_id = niu1 ) 
-           Call rttov_initcoeffs  (kerr, coef(msat), &
+           Call rttov_readcoeffs  (  &
+                 & kerr(msat),               &! out
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),               &! inout
+                 & coef_scatt_ir(msat),      &! inout
+                 & optp(msat),               &
+                 & in_inst(:),               &! in
+                 & kmyproc = kmyproc,        &! in
+                 & kioproc = ioproc,         &! in
+                 & file_id = niu1  ) ! in 
+
+           If(kerr(msat) /= 0) Then
+             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
+             Return
+           End If
+
+           Call rttov_initcoeffs  (     &
+                 & kerr(msat),          &
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),          &
+                 & coef_scatt_ir(msat), &! inout
+                 & optp(msat),          &
                  & knproc,kmyproc, ioproc)
         Else
            iofld=iofld+1
            ioproc=mod(iofld-1,knproc)+1
-           Call rttov_readcoeffs  (kerr, coef(msat),in_inst,&
-                 & kmyproc,ioproc)
-           Call rttov_initcoeffs  (kerr, coef(msat), &
+           Call rttov_readcoeffs  (  &
+                 & kerr(msat),               &! out
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),               &! inout
+                 & coef_scatt_ir(msat),      &! inout
+                 & optp(msat),               &
+                 & in_inst(:),               &! in
+                 & kmyproc = kmyproc,        &! in
+                 & kioproc = ioproc) ! in 
+
+           If(kerr(msat) /= 0) Then
+             IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
+             Return
+           End If
+
+           Call rttov_initcoeffs  (     &
+                 & kerr(msat),          &
+                 & laerosol(msat),           &
+                 & lcloud(msat),             &
+                 & coef(msat),          &
+                 & coef_scatt_ir(msat), &! inout
+                 & optp(msat),          &
                  & knproc,kmyproc, ioproc)
         End If
         numchans(msat) =  coef(msat) % fmv_chn
@@ -338,7 +401,7 @@ Subroutine RTTVI(                                          &
         Enddo
      Endif
 
-     If(kerr /= 0) Then
+     If(kerr(msat) /= 0) Then
         IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
         Return
      Else
@@ -346,23 +409,18 @@ Subroutine RTTVI(                                          &
      Endif
 
      If( jplev /= coef(msat) % nlevels ) Then
-        kerr = -3
+        WRITE(NULERR, *) 'RTTVI JPLEV =',jplev
+        WRITE(NULERR, *) 'RTTVI coef(msat) % nlevels =',coef(msat) % nlevels
+        WRITE(NULERR, *) 'coef % id_platform',coef % id_platform
+        WRITE(NULERR, *) 'coef % id_sat',coef % id_sat
+        WRITE(NULERR, *) 'coef % id_inst',coef % id_inst
+        WRITE(NULERR, *) 'coef % id_sensor',coef % id_sensor
+        kerr(msat) = -3
         IF (LHOOK) CALL DR_HOOK('RTTVI',1,ZHOOK_HANDLE)
         Return
      Endif
    Endif
   End Do
-
-  oozmin(:)=0.0_JPRB
-  oozmax(:)=0.0_JPRB
-  oco2min(:)=0.0_JPRB
-  oco2max(:)=0.0_JPRB
-  on2omin(:)=0.0_JPRB
-  on2omax(:)=0.0_JPRB
-  ocomin(:)=0.0_JPRB
-  ocomax(:)=0.0_JPRB
-  och4min(:)=0.0_JPRB
-  och4max(:)=0.0_JPRB
 
   iofld=0
   Do msat = 1, nrttovid
@@ -375,45 +433,9 @@ Subroutine RTTVI(                                          &
   !               array for ifs
   !
   !
-   preslev(1:jplev) = coef(msat) % ref_prfl_p(1:jplev)*100._JPRB    ! (Pa)
-   otmin(1:jplev)   = coef(msat) % lim_prfl_tmin(1:jplev)      ! (K)
-   otmax(1:jplev)   = coef(msat) % lim_prfl_tmax(1:jplev)      ! (K)
-   ig = coef(msat) % fmv_gas_pos( gas_id_watervapour )
-   oqmin(1:jplev)   = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnw ! ppmv -> kg/kg
-   oqmax(1:jplev)   = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnw ! ppmv -> kg/kg
-   If (coef(msat) % nozone > 0) Then
-     ig = coef(msat) % fmv_gas_pos( gas_id_ozone )
-     oozmin(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnv ! ppmv -> kg/kg
-     !oozmin(1:jplev)  = 1.0E-9_JPRB   ! ppmv -> kg/kg
-     oozmax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnv ! ppmv -> kg/kg
-     !oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
-   Else If (oozmin(jplev) <= 0.0_JPRB .and. oozmax(jplev) <= 0.0_JPRB) then
-     oozmin(1:jplev)  = 1.0E-9_JPRB   ! ppmv -> kg/kg
-     oozmax(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
-   End If
-   If (coef(msat) % nco2   > 0) Then
-     ig = coef(msat) % fmv_gas_pos( gas_id_co2   )
-     oco2min(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvco2 ! ppmv -> kg/kg
-     oco2max(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvco2 ! ppmv -> kg/kg
-   Else If (oco2min(jplev) <= 0.0_JPRB .and. oco2max(jplev) <= 0.0_JPRB) then
-     oco2min(1:jplev)  = 1.0E-4_JPRB   ! ppmv -> kg/kg
-     oco2max(1:jplev)  = 1.0E-3_JPRB   ! ppmv -> kg/kg
-   End If
-!   If (coef(msat) % nn2o > 0) Then
-!     ig = coef(msat) % fmv_gas_pos( gas_id_n2o   )
-!     on2omin(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvn2o ! ppmv -> kg/kg
-!     on2omax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvn2o ! ppmv -> kg/kg
-!   End If
-!   If (coef(msat) % nco    > 0) Then
-!     ig = coef(msat) % fmv_gas_pos( gas_id_co )
-!     ocomin(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvco ! ppmv -> kg/kg
-!     ocomax(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvco ! ppmv -> kg/kg
-!   End If
-!   If (coef(msat) % nch4   > 0) Then
-!     ig = coef(msat) % fmv_gas_pos( gas_id_ch4   )
-!     och4min(1:jplev)  = coef(msat) % lim_prfl_gmin(1:jplev,ig)/rcnvch4 ! ppmv -> kg/kg
-!     och4max(1:jplev)  = coef(msat) % lim_prfl_gmax(1:jplev,ig)/rcnvch4 ! ppmv -> kg/kg
-!   End If
+  ! Assume here for now that RTTOV pressure levels are all the same,
+  ! change with big code-cleaning exercise
+     preslev(1:jplev) = coef(msat) % ref_prfl_p(1:jplev)*100._JPRB    ! (Pa)
 
    Endif
   End Do

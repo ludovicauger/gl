@@ -118,7 +118,7 @@ INTEGER(KIND=JPIM)                 :: kdlen, kk
 REAL(KIND=JPRB), dimension(:), allocatable  :: values1
 
 
-INTEGER(KIND=JPIM)                                :: i_001007
+INTEGER(KIND=JPIM)                                :: i_001007, i_001033, i_001034
 INTEGER(KIND=JPIM)                                :: i_004001, i_004002, i_004003
 INTEGER(KIND=JPIM)                                :: i_004004, i_004005, i_004006
 INTEGER(KIND=JPIM)                                :: i_005001, i_006001, i_005002, i_006002
@@ -205,6 +205,9 @@ INTEGER(KIND=JPIM)              , intent(inout)    :: thinning
 INTEGER(KIND=JPIM)              , intent(inout)    :: kerr
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! External function
+
+REAL(KIND=JPRB) :: DATASTREAM
 
 !--------------------------------------------------------------------------------------
 
@@ -557,6 +560,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   if( i == 1 ) then
 
     i_001007=0
+    i_001033=0
+    i_001034=0
     i_002048=0
     i_005041=0
     i_005043=0
@@ -630,6 +635,8 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
     do ix=1,last !kbox 
       if(kboxr(ix) == 001007) i_001007=ix
+      if(kboxr(ix) == 001033) i_001033=ix
+      if(kboxr(ix) == 001034) i_001034=ix
       if(kboxr(ix) == 002048) i_002048=ix
       if(kboxr(ix) == 005041) i_005041=ix
       if(kboxr(ix) == 005043) i_005043=ix
@@ -985,7 +992,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
            body(jobs,j_press)=k
         else
            if(i_002150 /= 0) then
-             body(jobs,j_press)=vals(i_002150)
+             if(abs(vals(i_002150)-rvind)/rvind < eps) then
+                body(jobs,j_press)=k
+             else
+                body(jobs,j_press)=vals(i_002150)
+             end if
            ENDIF
         ENDIF
         body(jobs,j_press_rl)=-nvind
@@ -1108,7 +1119,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
            body(jobs,j_press)=k
         else
            if(i_002150 /= 0) then
-             body(jobs,j_press)=vals(i_002150)
+             if(abs(vals(i_002150)-rvind)/rvind < eps) then
+                body(jobs,j_press)=k
+             else
+                body(jobs,j_press)=vals(i_002150)
+             end if
            ENDIF
         ENDIF
         body(jobs,j_press_rl)=-nvind
@@ -1208,6 +1223,11 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
 
 
   sat(iobs,k_satid           ) = ibst
+  sat(iobs,k_gen_centre      ) = vals(i_001033)
+  sat(iobs,k_gen_subcentre   ) = vals(i_001034)
+  sat(iobs,k_datastream      ) = datastream(hdr(iobs,i_bufrtype),&
+   &   hdr(iobs,i_subtype),sat(iobs,k_gen_centre),sat(iobs,k_gen_subcentre),&
+   &   sat(iobs,k_satid))
 
   if(i == 1 ) then
     atovs_offset=atovs_offset 
@@ -1222,10 +1242,29 @@ do i=1,ksec3(3),thinning   !  1 to number of subsets, step
   atovs(iobs,idx_atovs%l_scanline)       =vals(i_005041)
   atovs(iobs,idx_atovs%l_fov)            =vals(i_005043)
   atovs(iobs,idx_atovs%l_station_height )=vals(i_007001)
-  atovs(iobs,idx_atovs%l_zenith)         =vals(i_007024)
-  atovs(iobs,idx_atovs%l_bearing_azimuth)=vals(i_005021)
-  atovs(iobs,idx_atovs%l_solar_zenith)   =vals(i_007025)
-  atovs(iobs,idx_atovs%l_solar_azimuth)  =vals(i_005022)
+  ! Some values not available for SSMI data squeezed into ATOVS format
+  if(abs(vals(i_007024)-rvind) < eps ) then
+    atovs(iobs,idx_atovs%l_zenith)           =-nvind
+  else
+    atovs(iobs,idx_atovs%l_zenith)           =vals(i_007024)
+  endif
+  if(abs(vals(i_005021)-rvind) < eps ) then
+    atovs(iobs,idx_atovs%l_bearing_azimuth)  =-nvind
+  else
+    atovs(iobs,idx_atovs%l_bearing_azimuth)  =vals(i_005021)
+  endif
+  if(abs(vals(i_007025)-rvind) < eps ) then
+    CALL cODB_solar_zenith(hdr(iobs,i_date), hdr(iobs,i_time), &
+      & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_zenith))
+  else
+    atovs(iobs,idx_atovs%l_solar_zenith)     =vals(i_007025)
+  endif
+  if(abs(vals(i_005022)-rvind) < eps ) then
+    CALL cODB_solar_azimuth(hdr(iobs,i_date), hdr(iobs,i_time), &
+     & hdr(iobs,i_lat), hdr(iobs,i_lon), atovs(iobs,idx_atovs%l_solar_azimuth))
+  else
+    atovs(iobs,idx_atovs%l_solar_azimuth)    =vals(i_005022)
+  endif
 
 ENDDO   ! 1 to number of subsets
 

@@ -43,7 +43,7 @@ SUBROUTINE THIN_RED_PRESORT(KLEN,CD_MODE,PKEY,KCOL,&
 !                              u, v-wind component -->obs with lowest pressure,
 !                              u-wind and v-wind is sorted first). But date, 
 !                              time, lat, lon still have higher priority!!
-!
+
 !     2003/04/23 M.Fisher : Use RANDOM_NUMBERS
 !     ------------------------------------------------------------------
 
@@ -63,8 +63,8 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KAUX 
 CHARACTER(LEN=*)                 :: CD_MODE ! Argument NOT used
-REAL(KIND=JPRB)                  :: PKEY(KLEN,KAUX) ! UNDETERMINED INTENT
-INTEGER(KIND=JPIM)               :: KCOL ! Argument NOT used
+REAL(KIND=JPRB),INTENT(OUT)      :: PKEY(KLEN,KCOL)
+INTEGER(KIND=JPIM),INTENT(IN)    :: KCOL
 INTEGER(KIND=JPIM),INTENT(IN)    :: KP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTM 

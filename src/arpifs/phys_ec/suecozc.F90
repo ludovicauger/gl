@@ -1938,7 +1938,12 @@ RPROC = (/&
  & ,   150._JPRB,   200._JPRB,   300._JPRB,   500._JPRB,   700._JPRB,   1000._JPRB &
  & ,  1500._JPRB,  2000._JPRB,  3000._JPRB,  5000._JPRB,  7000._JPRB,  10000._JPRB &
  & , 15000._JPRB, 20000._JPRB, 30000._JPRB, 50000._JPRB, 70000._JPRB, 100000._JPRB &
- & ,                                         110000._JPRB &
+ & , 110000._JPRB &
+ & , 0.0_JPRB   ,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,     0.0_JPRB &
+ & , 0.0_JPRB   ,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,     0.0_JPRB &
+ & , 0.0_JPRB   ,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,     0.0_JPRB &
+ & , 0.0_JPRB   ,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,    0.0_JPRB,     0.0_JPRB &
+ & , 0.0_JPRB   &
  & /)
 
 IF (LHOOK) CALL DR_HOOK('SUECOZC:PART6',1,ZHOOK_HANDLE)

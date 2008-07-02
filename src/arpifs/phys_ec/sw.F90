@@ -193,13 +193,13 @@ ENDDO
 DO JNU = INUVS , INUIR-1
    !++MODIFCODE
      CALL SW1S &
-           &( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU &
-           &,  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR &
-           &,  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD  &
-           &,  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1, ZDIFF,ZDIRF &
-           &,  LDDUST,PPIZA_DST(:,:,JNU) &       ! SSA for this wavelength
-           &,  PCGA_DST(:,:,JNU)   &            ! GCA for this wavelengt
-           &,  PTAUREL_DST(:,:,JNU) )           ! TAUREL for this wavelength
+           &( KIDIA , KFDIA, KLON , KLEV , KAER  , JNU , &
+           &  PAER , PALBD , PALBP, PCG  , ZCLD , ZCLEAR , &
+           &  ZDSIG, POMEGA, POZ  , ZRMU , ZSEC , PTAU  , ZUD , &
+           &  ZFDUVS,ZFUUVS, ZCDUVS,ZCUUVS, ZSUDU1, ZDIFF,ZDIRF , &
+           &  LDDUST,PPIZA_DST(:,:,JNU) , &       ! SSA for this wavelength
+           &  PCGA_DST(:,:,JNU) , &            ! GCA for this wavelengt
+           &  PTAUREL_DST(:,:,JNU) )           ! TAUREL for this wavelength
   !--MODIFCODE
   DO JL=KIDIA,KFDIA
   PDIFFS(JL,JNU)=ZDIFF(JL,1)*ZFACT(JL)

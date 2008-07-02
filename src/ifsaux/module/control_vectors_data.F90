@@ -52,7 +52,7 @@ SUBROUTINE SETUP_CTLVEC(kctl3,kctl2,kctl1,kgrb,ldinit,ksmax,kmsmax, &
                       & kvatovv,kvatovoff, &
                       & kproma,kflevl,kflevg,kylevs, &
                       & knscales,kblocksl,kblocksg,kgptotl,kgptotg, &
-                      & k_regions,k_regions_ns,k_regions_ew,kseta,ksetb,kmyproc, &
+                      & k_regions,k_regions_ns,k_regions_ew,kseta,ksetb,kproc,kmyproc, &
                       & kobntv,kobntvg,ldts,ktsoff)
 
 IMPLICIT NONE
@@ -64,7 +64,7 @@ LOGICAL, INTENT(IN) :: ldinit, ldtovs, ldwavelet
 LOGICAL, INTENT(IN),OPTIONAL :: ldts
 INTEGER(KIND=JPIM), INTENT(IN) :: klentovscv, klentovscvg, kvatovv
 LOGICAL, INTENT(IN) :: ldlam
-INTEGER(KIND=JPIM), INTENT(IN) :: kflevl, kflevg, knscales,kmyproc,  &
+INTEGER(KIND=JPIM), INTENT(IN) :: kflevl, kflevg, knscales,kproc,kmyproc,  &
                                 & kproma, k_regions_ns, k_regions_ew, kseta, ksetb
 INTEGER(KIND=JPIM), INTENT(IN) :: kylevs(kflevl), kblocksl(knscales), &
                                 & kblocksg(knscales), kgptotg(knscales), &
@@ -91,8 +91,8 @@ nlentovscv =klentovscv
 nlentovscvg=klentovscvg
 nvatovv=kvatovv
 if (ltovscv) then
-  IF (.NOT.ALLOCATED(nlentovscvp)) ALLOCATE(nlentovscvp(k_regions_ns*k_regions_ew))
-  IF (.NOT.ALLOCATED(nvatovoff)) ALLOCATE(nvatovoff(k_regions_ns*k_regions_ew))
+  IF (.NOT.ALLOCATED(nlentovscvp)) ALLOCATE(nlentovscvp(kproc))
+  IF (.NOT.ALLOCATED(nvatovoff)) ALLOCATE(nvatovoff(kproc))
   nlentovscvp(:)=klentovscvp(:)
   nvatovoff(:)=kvatovoff(:)
   mytovoff=kvatovoff(kmyproc)

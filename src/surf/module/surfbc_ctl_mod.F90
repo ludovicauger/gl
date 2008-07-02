@@ -32,7 +32,7 @@ USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
 !     *KTILES*       TILE INDEX
 !     *PTVL*         LOW VEGETATION TYPE (REAL)
 !     *PTVH*         HIGH VEGETATION TYPE (REAL)
-!     *PSOTY*        SOIL TYPE (REAL)                               (1-6)
+!     *PSOTY*        SOIL TYPE (REAL)                               (1-7)
 
 !     INPUT PARAMETERS (REAL):
 !     *PCVLC*        LOW VEGETATION COVER  (CLIMATE)                (0-1)
@@ -61,7 +61,7 @@ USE YOS_VEG   , ONLY : RVCOV    ,RVLAI
 !     OUTPUT PARAMETERS (INTEGER):
 !     *KTVL*         LOW VEGETATION COVER
 !     *KTVH*         HIGH VEGETATION COVER
-!     *PSOTY*        SOIL TYPE                                      (1-6)
+!     *KSOTY*        SOIL TYPE                                      (1-7)
 
 !     METHOD
 !     ------

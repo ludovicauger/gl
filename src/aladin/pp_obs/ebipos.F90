@@ -18,7 +18,7 @@ SUBROUTINE EBIPOS
 
 !     Externals.
 !     ----------
-!        DIWRGRFP, DISGRIDFP, FPBIPER
+!        DIWRGRFP, DISGRIDFP, FPBIPERE
 
 !     Reference.
 !     ----------
@@ -33,6 +33,7 @@ SUBROUTINE EBIPOS
 !        Original : 03-04-23
 !          M. Hamrud    : 01-Oct-2003 CY28 Cleaning
 !          F. Taillefer : 21-Oct-2004 Add LDZON
+!        A. Stanesic   18-Apr-2008 Externalise biperiodicisation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -59,10 +60,13 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZGPL(:,:) ! Local fields to biperiodicize
 REAL(KIND=JPRB), ALLOCATABLE :: ZGPG(:,:) ! Global fields to biperiodicize
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+INTERFACE
+#include "fpbipere.h"
+END INTERFACE
+
 #include "abor1.intfb.h"
 #include "disgrid_c.intfb.h"
 #include "diwrgrid.intfb.h"
-#include "fpbiper.intfb.h"
 
 !     ------------------------------------------------------------------
 !       1. Select and count fields which need biperiodicization
@@ -120,7 +124,7 @@ IF (INFG > 0) THEN
 
   SELECT CASE (NPROC)
   CASE (1)
-    CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPL,LDZON=.TRUE.)
+    CALL FPBIPERE(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPL,0,LDZON=.TRUE.)
   CASE DEFAULT
     IPROC=1
     IF (MYPROC /= IPROC) THEN
@@ -149,7 +153,7 @@ IF (INFG > 0) THEN
 !         The other's
         CALL DIWRGRID(IPROC,IP,IKIND,NGPTOTG,ZGPG(1,IP))
       ENDDO
-      CALL FPBIPER(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG,LDZON=.TRUE.)
+      CALL FPBIPERE(NDLUXG,NDGUXG,NDLON,NDGLG,INFG,NGPTOTG,ZGPG,0,LDZON=.TRUE.)
 !       Send back biperiodicized fields :
       IKIND=0
       DO JF=1,INFG

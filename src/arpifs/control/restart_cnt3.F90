@@ -5,16 +5,17 @@ SUBROUTINE RESTART_CNT3
 !       Reset all model fields and a few other things before
 !       new call to CNT3. List of fields to reset from restart
 !       file (WRRESF).
-!
+
 !     Author.
 !     -------
 !       Y. Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       31-Oct-03: Original
 !       17-12-2004: G. Radnoti: REACT/DEACT-CLOUD
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!       JJMorcrette 20070321 Prognostic aerosols in rad and clouds
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -22,13 +23,14 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMSP   , ONLY: SPA2, SPA3, SPOR
 USE YOMGFUB , ONLY: GFUBUF
 USE YOMXFUB , ONLY: XFUBUF
-USE YOMRADF , ONLY: EMTD, TRSW, EMTC, TRSC, SRSWDCS, SRSWD, EDRO
+USE YOMRADF , ONLY: EMTD, TRSW, EMTC, TRSC, SRSWDCS, SRSWD, EDRO, TAUAER
 USE YOMSLPHY, ONLY: SAVTEND, LSLPHY
 USE YOEPHY  , ONLY: LEPHYS , LEPCLD
 USE YOPHNC  , ONLY: LERADSW2
 USE YOERAD  , ONLY: NSW, NTSW, NSWNL, NSWTL
 USE YOMDIM  , ONLY: NFLEVG
 USE YOEPHLI , ONLY: LPHYLIN
+USE YOEAERSRC,ONLY: LEPAERO
 USE SURFACE_FIELDS , ONLY : SURF_STORE, SURF_RESTORE, SURF_STORE_ARRAY
 USE YOM_YGFL, ONLY: YGFL
 USE YOMGFL  , ONLY: GFL, GFLSLP
@@ -97,6 +99,9 @@ IF (LEPHYS) THEN
   SRSWDCS=0.0_JPRB
   SRSWD=0.0_JPRB
   EDRO=0.0_JPRB
+  IF (LEPAERO) THEN
+    TAUAER=0.0_JPRB
+  ENDIF
   IF (LSLPHY) THEN
     SAVTEND=0.0_JPRB
   ENDIF

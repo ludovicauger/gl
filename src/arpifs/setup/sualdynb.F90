@@ -6,7 +6,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : NPRINTLEV,LNHDYN   ,LALLOPR
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NSMAX    ,NF3D     ,NSPEC
-USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_W  ,LSLHD_SVD,LNHX
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_W  ,LSLHD_SVD,LNHX     ,LNH_PDVD
 USE YOMDYN   , ONLY : RDIVOR  ,RDIDIV   ,RDITG    ,RDIGFL   ,&
  & RDIPD    ,RDIVD    ,RDISP    ,GMR      ,RDHI     ,&
  & SCGMAP   ,SIHEG    ,SIHEG2   ,LSIDG    ,LSTRHD   ,&
@@ -48,12 +48,13 @@ USE YOMGEM   , ONLY : NGPTOT
 
 !     Modifications.
 !     --------------
-!        Original : 95-11-20  From SUALDYN
-!        F. Vana and K. Yessad: modify diffusion when LSLHD=T.
-!        F. Vana 15-Feb-2005: Split of the global LSLHD key.
-!        K. Yessad (Dec 2005): Horizontal diffusion for stretched NH model.
-!        F. Vana 08-Jun-2006 : Two new arrays for SLHD
-!        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   Original : 95-11-20  From SUALDYN
+!   F. Vana and K. Yessad: modify diffusion when LSLHD=T.
+!   F. Vana 15-Feb-2005: Split of the global LSLHD key.
+!   K. Yessad (Dec 2005): Horizontal diffusion for stretched NH model.
+!   F. Vana 08-Jun-2006 : Two new arrays for SLHD
+!   K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -83,7 +84,7 @@ IF (LSIDG) THEN
   IF(LLP)WRITE(IU,9) 'SIHEG    ',SIZE(SIHEG),SHAPE(SIHEG)
   ALLOCATE(SIHEG2(NFLEVG,NSMAX+1,2:3))
   IF(LLP)WRITE(IU,9) 'SIHEG2   ',SIZE(SIHEG2),SHAPE(SIHEG2)
-  IF (LNHDYN) THEN
+  IF (LNHDYN.AND.LNH_PDVD) THEN
     ALLOCATE(SIHEGB(NFLEVG,NSPEC,3))
     IF(LLP)WRITE(IU,9) 'SIHEGB   ',SIZE(SIHEGB),SHAPE(SIHEGB)
     ALLOCATE(SIHEGB2(NFLEVG,NSMAX+1,2:3))

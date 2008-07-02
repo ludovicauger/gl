@@ -1,7 +1,7 @@
 FUNCTION gpserf(P_X)
 
 !**** *gpserf* - Calculates the Gaussian error function.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -11,7 +11,7 @@ FUNCTION gpserf(P_X)
 
 !**   INTERFACE
 !     ---------
-!
+
 !     gpserf(P_X) 
 !     WHERE P_X      = Argument.
 !     
@@ -51,7 +51,7 @@ IF (ABS(P_X) < 9.0_JPRB ) THEN
       
        GPSERF = 0.0_JPRB 
       
-   ELSE IF (P_X > 0.0_JPRB ) THEN
+   ELSEIF (P_X > 0.0_JPRB ) THEN
       
      Z_T=1.0_JPRB/(1.0_JPRB+0.47047_JPRB*P_X)
      GPSERF=1.0_JPRB-(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*Z_T)*Z_T)*Z_T*EXP(-(P_X*P_X))
@@ -63,7 +63,7 @@ IF (ABS(P_X) < 9.0_JPRB ) THEN
      GPSERF=(0.3480242_JPRB-(0.0958798_JPRB-0.7478556_JPRB*Z_T)*Z_T)*Z_T*EXP(-(P_X*P_X))-1.0_JPRB
      
    ENDIF   
-      	 	 
+        
 ELSE
   
    GPSERF = SIGN(1.0_JPRB,P_X) 

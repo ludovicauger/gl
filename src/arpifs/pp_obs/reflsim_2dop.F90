@@ -78,82 +78,82 @@ PXPP(:,:,:,:)=0._JPRB
 ! the following line should be removed (debug)
 !PCLWF5(:,:)=6.E-3_JPRB
 !*       0.1     CHARACTERISTICS OF THE SPECIES
-!   	        ------------------------------
-!
-!
+!                ------------------------------
+
+
 !*       0.1.1    Raindrops characteristics
-!
+
 XAR = (RPI/6.0_JPRB)*XRHOLW
 XBR = 3.0_JPRB
-!
+
 XCCR = 1.E7_JPRB    ! N0_r with XCXR = -1, implicitly
-!
-!
+
+
 !*       0.1.2    Ice crystal characteristics
-!
-!
+
+
 XAI = 0.82_JPRB      ! Plates
 XBI = 2.5_JPRB       ! Plates 
-!
+
 !  Note that XCCI=N_i (a locally predicted value) and XCXI=0.0, implicitly
-!
+
 !*       0.1.3    Snowflakes/aggregates characteristics
-!
-!
+
+
 XAS = 0.02_JPRB
 XBS = 1.9_JPRB
-!
+
 XCCS = 5.0_JPRB
 XCXS = 1.0_JPRB
-!
+
 !*       0.1.4    Heavily rimed crystals characteristics
-!
-!
+
+
 XAG = 19.6_JPRB  ! Lump graupel case
 XBG = 2.8_JPRB   ! Lump graupel case
-!
+
 XCCG = 5.E5_JPRB
 XCXG = -0.5_JPRB
 ! XCCG = 4.E4 ! Test of Ziegler (1988)
 ! XCXG = -1.0 ! Test of Ziegler (1988)
-!
+
 !!*       0.2     DIMENSIONAL DISTRIBUTIONS OF THE SPECIES
-!	            ----------------------------------------
-!
+!                 ----------------------------------------
+
 !*       0.2.1    Raindrops distribution
-!
+
 XALPHAR = 1.0_JPRB  ! Exponential law
 XNUR    = 1.0_JPRB  ! Exponential law
-!
+
 !*       0.2.2    Ice crystal distribution
-!
+
 XALPHAI = 3.0_JPRB  ! Gamma law for the ice crystal volume
 XNUI    = 3.0_JPRB  ! Gamma law with little dispersion
-!
+
 XALPHAS = 1.0_JPRB  ! Exponential law
 XNUS    = 1.0_JPRB  ! Exponential law
-!
+
 XALPHAG = 1.0_JPRB  ! Exponential law
 XNUG    = 1.0_JPRB  ! Exponential law
-!
+
 !*       0.2.3    Constants for shape parameter
-!
+
 XLBEXR = 1.0_JPRB/(-1.0_JPRB-XBR)
 XLBR   = ( XAR*XCCR*MOMG(XALPHAR,XNUR,XBR) )**(-XLBEXR)
-!
+
 XLBEXI = 1.0_JPRB/(-XBI)
 XLBI   = ( XAI*MOMG(XALPHAI,XNUI,XBI) )**(-XLBEXI)
-!
+
 XLBEXS = 1.0_JPRB/(XCXS-XBS)
 XLBS   = ( XAS*XCCS*MOMG(XALPHAS,XNUS,XBS) )**(-XLBEXS)
-!
+
 XLBEXG = 1.0_JPRB/(XCXG-XBG)
 XLBG   = ( XAG*XCCG*MOMG(XALPHAG,XNUG,XBG))**(-XLBEXG)
-!
+
 !*       0.2.4    Minimal values allowed for the mixing ratios
-!
+
 !ALLOCATE( XRTMIN(6) )
-!
+
 !XRTMIN(1) = 1.0E-20
 !XRTMIN(2) = 1.0E-20
 XRTMINCLW = 1.0E-10_JPRB
@@ -198,11 +198,11 @@ DO JPROF=1,KHORIZ
 !      ELSE
 !         WRITE(NULOUT,*)'ZLBDA, PCRWF5 et XLBR valent respectivement',&
 !        &    ZLBDA(JLEN,JLEV),PCRWF5(JLEN,JLEV),XLBR
-        END IF
-      END IF
+        ENDIF
+      ENDIF
     END DO
   END DO
-END DO 
+ENDDO 
 ! 1.2. Pristine ice (problematic because of PCIT)
 !!$WHERE(PCIWF5(:,:) > XRTMINCIW)
 !!$   ZDMELT_FACT = ( XBI/3.0 )*( (6.0*XAI)/(RPI*XRHOLW) )**(7.0/3.0)
@@ -247,8 +247,8 @@ DO JPROF=1,KHORIZ
 !       ELSE
 !         WRITE(NULOUT,*)'ZLBDA, PCSWF5 et XLBS valent respectivement',&
 !      &  ZLBDA(JLEN,JLEV),PCSWF5(JLEN,JLEV),XLBS
-         END IF
-      END IF
+         ENDIF
+      ENDIF
     END DO
   END DO
 END DO
@@ -285,11 +285,11 @@ DO JPROF=1,KHORIZ
         ELSE 
         WRITE(NULOUT,*)'ZLBDA, PCGWF5 et XLBG valent respectivement',&
         &    ZLBDA(JLEN,JLEV,JPROF),PCGWF5(JLEN,JLEV,JPROF),XLBG
-        END IF
-      END IF 
+        ENDIF
+      ENDIF 
    END DO
   END DO
-END DO 
+ENDDO 
 
 ! 1.5. Unit conversion
 !ZREFL(:,:) = 10.0*LOG10( 1.E18_JPRB*ZREFL(:,:) ) ! Z_e in dBZ
@@ -329,7 +329,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !                    & ELEVATION(1,JCOUNT)/RDEGREES,DISTANCE(1,JCOUNT)
 !                   WRITE(NULOUT,*)'LAT, LON de l obs correspondante',ROBHDR(1,MDBLAT)*RDEGREES,ROBHDR(1,MDBLON)*RDEGREES
 !                   WRITE(NULOUT,*)'IBODY=',IBODY,MLNKH2B(1)+(JCOUNT-1)
-!     END IF
+!     ENDIF
 ! next 2 lines to be removed
 !IMIN=5
 !IMAX=10
@@ -364,7 +364,7 @@ DO JLEN=1,KLEN ! loop over model columns of observations
 !         WRITE(NULOUT,*)"REFL",ZWKREFL(IMIN:IMAX)* &
 !            &  EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(IMIN:IMAX)/ZDTHETA*RDEGREES)**2)
 !         WRITE(NULOUT,*)"THET",EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(IMIN:IMAX)/ZDTHETA*RDEGREES)**2)
-!      END IF
+!      ENDIF
 !      CALL DTRAP(ZWKGEOPF5(:)/RG,                       &
 !        &   EXP(-8._JPRB*LOG(2._JPRB)*(ZWKTHETA(:)/ZDTHETA*RDEGREES)**2),&
 !        &   IMAX-IMIN+1,ZINTEXP            ,ICON) ! there are more efficient methods to integrate this, but we want to keep consistency
@@ -400,5 +400,5 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('REFLSIM_2DOP',1,ZHOOK_HANDLE)
 
-!
+
 END SUBROUTINE  REFLSIM_2DOP

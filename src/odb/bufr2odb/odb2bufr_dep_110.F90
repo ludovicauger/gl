@@ -83,7 +83,7 @@ INTEGER(KIND=JPIM)                  :: ival
 INTEGER(KIND=JPIM)                  :: i_001015, i_004001, i_004002
 INTEGER(KIND=JPIM)                  :: i_004003, i_004004, i_004005, i_005001
 INTEGER(KIND=JPIM)                  :: i_006001, i_007004
-INTEGER(KIND=JPIM)                  :: i_015031
+INTEGER(KIND=JPIM)                  :: i_015031, i_015231
 INTEGER(KIND=JPIM)                  :: i_225000, i_236000, i_031031, i_001031
 INTEGER(KIND=JPIM)                  :: i_001032, i_008024, i_225255, i_033210
 INTEGER(KIND=JPIM)                  :: i_033211
@@ -184,7 +184,7 @@ ktdlst( n)=006001
 n=n+1
 ktdlst( n)=007004
 n=n+1
-ktdlst( n)=015031
+ktdlst( n)=015231
 n=n+1
 ktdlst( n)=225000
 n=n+1
@@ -270,7 +270,7 @@ template(n)=006001
 n=n+1
 template(n)=007004
 n=n+1
-template(n)=015031
+template(n)=015231
 n=n+1
 template(n)=225000
 n=n+1
@@ -289,6 +289,7 @@ n=n+1
 template(n)=237000
      
 
+kdleng=1
 call get_templateidx(subtype,ktdlen,ktdlst,kdleng,kdata,template,templateidx)
 
 
@@ -315,7 +316,7 @@ i_006001=templateidx(n)
 n=n+1
 i_007004=templateidx(n)
 n=n+1
-i_015031=templateidx(n)
+i_015231=templateidx(n)
 n=n+1
 i_225000=templateidx(n)
 n=n+1
@@ -430,7 +431,7 @@ do jhdr=1,nrows_hdr
     ksec1( 12)=hour
     ksec1( 13)=minute
     ksec1( 14)=0        ! bufr master table
-    ksec1( 15)=12        ! version number of master tables used
+    ksec1( 15)=13        ! version number of master tables used
     ksec1( 16)=0        ! Originating subcentre
     ksec1( 17)=0
     ksec1( 18)=0
@@ -469,7 +470,7 @@ do jhdr=1,nrows_hdr
 
     case (  128 )
 !             Atmospheric path delay
-      values(i_015031+iptsub)=body(jbody,j_obsvalue)
+      values(i_015231+iptsub)=body(jbody,j_obsvalue)
       values(i_225255+iptsub)=body(jbody,j_fg_depar)
       if(values(i_007004+iptsub)==rvind) values(i_007004+iptsub)=body(jbody,j_press)
 
@@ -545,7 +546,7 @@ do jhdr=1,nrows_hdr
 
       enddo ! do while (body ...
 
-      i_237000=i_237000+13
+      i_237000=i_237000+8 
       i_225000=i_237000-1
       i_008024=i_237000+3
       i_225255=i_237000+6
@@ -669,7 +670,6 @@ do jhdr=1,nrows_hdr
 
     call bupkey(key,ksec1,ksec2,ierr)
     if(ierr /= 0) call bexit(2)
-
 
     ierr=0
     kdleng=3

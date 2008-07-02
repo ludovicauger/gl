@@ -1,12 +1,14 @@
 //
 //-- ODB/SQL file 'scat_robody_1.sql'
 //
-//   Last updated:  02-Feb-2005
+//   Last updated:  06-Jun-2007
 //
 
 UPDATED;
 
 SET $tslot = -1;
+SET $codetype = -1;
+SET $sensor = -1;
 
 CREATE VIEW scat_robody_1 AS
   SELECT seqno  READONLY,              // r/o; MUST BECOME FIRST
@@ -31,7 +33,11 @@ CREATE VIEW scat_robody_1 AS
          fg_check[1:2],                // possibly updated
          fg_depar,                     // possibly updated
          an_depar,                     // possibly updated
+         aux[1]@body,                  // possibly updated
+         aux[2]@body,                  // possibly updated
   FROM   timeslot_index, index, hdr, body, errstat
   WHERE  obstype = $scatt
-    AND	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
+    AND  (($codetype == -1) OR (codetype == $codetype))
+    AND  (($sensor == -1) OR (sensor == $sensor))
+    AND         (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
 ;

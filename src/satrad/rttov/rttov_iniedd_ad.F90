@@ -1,7 +1,8 @@
 Subroutine rttov_iniedd_ad (&        
-     & nwp_levels,    &! in
+     & nlevels,       &! in
      & nchannels ,    &! in
      & nprofiles ,    &! in
+     & nprofilesad ,  &! in
      & lprofiles ,    &! in
      & angles ,       &! in
      & coef_scatt,    &! in
@@ -44,6 +45,7 @@ Subroutine rttov_iniedd_ad (&
   !  1.2       03/2004   Added polarimetry   (R. Saunders)
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
+  !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -53,8 +55,7 @@ Subroutine rttov_iniedd_ad (&
   ! Declarations:
   ! Modules used:
   ! Imported Type Definitions:
-  
-  USE YOMLUN , ONLY: NULOUT, NULERR  
+   
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
   
   Use rttov_types, Only :    &
@@ -63,31 +64,43 @@ Subroutine rttov_iniedd_ad (&
        & rttov_scatt_coef     ,&
        & profile_scatt_aux 
 
+  Use rttov_const, Only: adk_adjoint, adk_k
+
   Use parkind1, Only : jpim     ,jprb
   
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                              ! Number of levels
-  Integer (Kind=jpim), Intent (in) :: nprofiles                               ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: nchannels                               ! Number of radiances
-  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                   ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels               ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles             ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nprofilesad           ! Number of profiles in adjoint
+  Integer (Kind=jpim), Intent (in) :: nchannels             ! Number of radiances
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (geometry_Type),     Intent (in)    :: angles (nprofiles)              ! Zenith angles
-  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt                      ! RTTOV_SCATT Coefficients
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux                       ! Auxiliary profile variables
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad                    ! Auxiliary profile variables
+  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles
+  Type (rttov_scatt_coef),  Intent (in)    :: coef_scatt         ! RTTOV_SCATT Coefficients
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux          ! Auxiliary profile variables
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables
+
+!INTF
 
 !* Local variables
-  Real    (Kind=jprb), dimension (nchannels,nwp_levels)   :: ext_in, ssa_in, asm_in
-  Real    (Kind=jprb), dimension (nwp_levels)             :: fac
+  Real    (Kind=jprb), dimension (nchannels,nlevels)   :: ext_in, ssa_in, asm_in
+  Real    (Kind=jprb), dimension (nlevels)             :: fac
   Integer (Kind=jpim) :: ilayer, iprof, ichan
+  Integer (Kind=jpim) :: iprofad, adk
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
   if (lhook) call dr_hook('RTTOV_INIEDD_AD',0,zhook_handle)
+
+  if (nprofilesad == nprofiles) then 
+    adk = adk_adjoint   ! Adjoint mode
+  else if (nprofilesad == nchannels) then
+    adk = adk_k         ! K mode
+  endif 
 
   scatt_aux % delta   = 0.0_JPRB
   scatt_aux % lambda  = 0.0_JPRB
@@ -101,27 +114,48 @@ Subroutine rttov_iniedd_ad (&
   asm_in (:,:) = scatt_aux % asm (:,:) 
 
 !* Layer interface temperatures, lapse rates
-  do ilayer = nwp_levels, 1, -1
-     scatt_aux % b0 (:,ilayer) = scatt_aux % tbd (:,ilayer+1)
-     scatt_aux % bn (:,ilayer) = scatt_aux % tbd (:,ilayer  )
-     scatt_aux % b1 (:,ilayer) = (scatt_aux % bn (:,ilayer) - scatt_aux % b0 (:,ilayer)) / scatt_aux % dz (:,ilayer)
+  do ilayer = nlevels, 1, -1
+     do ichan = 1, nchannels
+        iprof = lprofiles (ichan)
+        if (adk == adk_adjoint) then
+           iprofad = iprof  
+        else if (adk == adk_k) then
+           iprofad = ichan  
+        endif
 
-     scatt_aux_ad % bn (:,ilayer) = scatt_aux_ad % bn (:,ilayer)  + scatt_aux_ad % b1 (:,ilayer) /  scatt_aux % dz (:,ilayer)
-     scatt_aux_ad % b0 (:,ilayer) = scatt_aux_ad % b0 (:,ilayer)  - scatt_aux_ad % b1 (:,ilayer) /  scatt_aux % dz (:,ilayer)
-     scatt_aux_ad % dz (:,ilayer) = scatt_aux_ad % dz (:,ilayer)  - scatt_aux_ad % b1 (:,ilayer) * (scatt_aux % bn (:,ilayer) &
-                                & - scatt_aux    % b0 (:,ilayer)) / (scatt_aux   % dz (:,ilayer) *  scatt_aux % dz (:,ilayer))
-     scatt_aux_ad % b1 (:,ilayer) = 0.0_JPRB
+        scatt_aux % b0 (iprof,ilayer) = scatt_aux % tbd (iprof,ilayer+1)
+        scatt_aux % bn (iprof,ilayer) = scatt_aux % tbd (iprof,ilayer  )
+        scatt_aux % b1 (iprof,ilayer) = (scatt_aux % bn (iprof,ilayer) - &
+                                       & scatt_aux % b0 (iprof,ilayer)) / scatt_aux % dz (iprof,ilayer)
 
-     scatt_aux_ad % tbd (:,ilayer  ) = scatt_aux_ad % tbd (:,ilayer  ) + scatt_aux_ad % bn (:,ilayer)
-     scatt_aux_ad % bn  (:,ilayer)   = 0.0_JPRB
+        scatt_aux_ad % bn (iprofad,ilayer) = scatt_aux_ad % bn (iprofad,ilayer)  + &
+                                           & scatt_aux_ad % b1 (iprofad,ilayer) /  scatt_aux % dz (iprof,ilayer)
+        scatt_aux_ad % b0 (iprofad,ilayer) = scatt_aux_ad % b0 (iprofad,ilayer)  - &
+                                           & scatt_aux_ad % b1 (iprofad,ilayer) /  scatt_aux % dz (iprof,ilayer)
+        scatt_aux_ad % dz (iprofad,ilayer) = scatt_aux_ad % dz (iprofad,ilayer)  - &
+                                           & scatt_aux_ad % b1 (iprofad,ilayer) * &
+                        & (scatt_aux % bn (iprof,ilayer) - scatt_aux    % b0 (iprof,ilayer)) / &
+                        & (scatt_aux   % dz (iprof,ilayer) *  scatt_aux % dz (iprof,ilayer))
+        scatt_aux_ad % b1 (iprofad,ilayer) = 0.0_JPRB
 
-     scatt_aux_ad % tbd (:,ilayer+1) = scatt_aux_ad % tbd (:,ilayer+1) + scatt_aux_ad % b0 (:,ilayer)
-     scatt_aux_ad % b0  (:,ilayer)   = 0.0_JPRB
+        scatt_aux_ad % tbd (iprofad,ilayer  ) = scatt_aux_ad % tbd (iprofad,ilayer  ) + &
+                                              & scatt_aux_ad % bn (iprofad,ilayer)
+        scatt_aux_ad % bn  (iprofad,ilayer)   = 0.0_JPRB
+
+        scatt_aux_ad % tbd (iprofad,ilayer+1) = scatt_aux_ad % tbd (iprofad,ilayer+1) + &
+                                              & scatt_aux_ad % b0 (iprofad,ilayer)
+        scatt_aux_ad % b0  (iprofad,ilayer)   = 0.0_JPRB
+     end do
   end do
   
 !* Delta-scaling
   do ichan = 1, nchannels
      iprof = lprofiles (ichan)
+     if (adk == adk_adjoint) then
+        iprofad = iprof  
+     else if (adk == adk_k) then
+        iprofad = ichan  
+     endif
      
      scatt_aux % ext    (ichan,:) = (1.0_JPRB - scatt_aux % ssa (ichan,:) * scatt_aux % asm (ichan,:) &
                                 & * scatt_aux % asm (ichan,:)) * scatt_aux % ext (ichan,:) 
@@ -148,8 +182,8 @@ Subroutine rttov_iniedd_ad (&
      endwhere
 
 !* Cloud top level index
-     scatt_aux % mclayer (ichan) = nwp_levels - 2
-     do ilayer = 1, nwp_levels - 2
+     scatt_aux % mclayer (ichan) = nlevels - 2
+     do ilayer = 1, nlevels - 2
         if (scatt_aux % ssa (ichan,ilayer) > 0.0_JPRB .and. ilayer < scatt_aux % mclayer (ichan)) &
           & scatt_aux % mclayer (ichan) = ilayer
      end do
@@ -190,7 +224,7 @@ Subroutine rttov_iniedd_ad (&
 
      scatt_aux_ad % ext   (ichan,:) = scatt_aux_ad % ext (ichan,:) + scatt_aux_ad % delta (ichan,:) &
                                   & * scatt_aux % dz  (iprof,:) / angles (iprof) % coszen 
-     scatt_aux_ad % dz    (iprof,:) = scatt_aux_ad % dz  (iprof,:) + scatt_aux_ad % delta (ichan,:) &
+     scatt_aux_ad % dz    (iprofad,:) = scatt_aux_ad % dz  (iprofad,:) + scatt_aux_ad % delta (ichan,:) &
                                   & * scatt_aux % ext (ichan,:) / angles (iprof) % coszen 
      scatt_aux_ad % delta (ichan,:) = 0.0_JPRB
 

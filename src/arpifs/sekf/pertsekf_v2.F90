@@ -21,7 +21,7 @@ USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC
 !     ----------
 !        *CALL* *PERTSEKF(...)
 
-!        Explicit arguments :	   None
+!        Explicit arguments :      None
 !        --------------------
 
 !        Implicit arguments :      None
@@ -44,7 +44,7 @@ USE YOMSEKF  , ONLY      : N_SEKF_PT, VSM_PERT_INC
 
 !     Modifications.
 !     --------------
-!
+
 !     ------------------------------------------------------------------
 #endif
 

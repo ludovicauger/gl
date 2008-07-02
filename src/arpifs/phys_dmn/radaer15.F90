@@ -105,7 +105,7 @@ SUBROUTINE RADAER15 ( KIDIA , KFDIA , KPROMA, KTDIA , KLEV,&
 !           ->  A limitation for ZAETRN and ZAETRO is introduced
 !               for models with top above 10hPa
 !           ->  Use of ZREPAER=1.E-12 = SECURITY PARAMETER FOR AEROSOLS
-
+!       A.Alias        Dec-2007 Bug fix in Sulfate aerosol
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -345,6 +345,7 @@ DO JK=1,KLEV
     ZAEQLO(JL)=ZAEQLN(JL)
     ZAEQUO(JL)=ZAEQUN(JL)
     ZAEQDO(JL)=ZAEQDN(JL)
+    ZAEQFO(JL)=ZAEQFN(JL)
     ZAETRO(JL)=ZAETRN(JL)
   ENDDO
 

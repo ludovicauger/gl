@@ -111,7 +111,7 @@ init_IOs()
       if (env) version_env = STRDUP(env);
       {
 	/* Get ODB_VERSION from function call codb_versions_() */
-	const char *vers_ptr = codb_versions_(NULL,NULL,NULL);
+	const char *vers_ptr = codb_versions_(NULL,NULL,NULL,NULL);
 	version_sw = STRDUP(vers_ptr);
       }
       /* Get myproc */

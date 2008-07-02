@@ -89,6 +89,7 @@ IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 0, ZHOOK_HANDLE)
       KRETCODE = 0
       do j=1,KDATA
          CL = trim(adjustl(CDATA_NAME(j)))            ! C-routine in "dynamic_symbols.c"
+         if (len_trim(CL) <= 0) cycle ! Skip blank strings
          CALL fget_symbol_info(trim(CL)//char(0), &
      &                         jj, is_char, is_special)
          if (jj >= 0 .and. jj < NAME_INDEX_LEN) then
@@ -110,8 +111,13 @@ IF (LHOOK) CALL DR_HOOK('BLACKBOX_INIT', 0, ZHOOK_HANDLE)
      &'BLACKBOX_INIT: CONTENTS OF THE BLACKLIST FEEDBACK-vector',' ', &
      &'vvv----- Locations in the FEEDBACK-vector', &
      &'  0=Blacklist code LINE NUMBER where the blacklisting occurred'
-      write(KOUT,'((10x,i3,"=",a," causes blacklisting"))') &
-     &(j,trim(adjustl(CDATA_NAME(j))),j=1,KDATA)
+
+      do j=1,KDATA
+         CL = trim(adjustl(CDATA_NAME(j)))            ! C-routine in "dynamic_symbols.c"
+         if (len_trim(CL) > 0) then
+           write(KOUT,'(10x,i3,"=",a," causes blacklisting")') j,CL
+         endif
+      enddo
       write(KOUT,*)
 
       KFEEDBACK_SIZE = min(KDATA,NAME_INDEX_LEN)

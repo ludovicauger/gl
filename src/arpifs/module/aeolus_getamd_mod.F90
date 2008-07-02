@@ -21,15 +21,18 @@ SUBROUTINE AEOLUS_GETAMD(PTF5,&
 !     Modifications.
 !     --------------
 !     2007-Mar-23   David Tan         Original
-!     2007-May-30   David Tan         Lower rejection flag
 !     2007-Jun-01   David Tan         Coding norm compliance
-!     2007-Jun-12   David Tan         Set vertco_type@hdr
 !     2007-Jul-04   David Tan         Prototype aeolus_getamd
 !     2007-Jul-19   David Tan         Aeolus_getamd: tidy variable names
 !                                     without skipping L2B obs
 !     2007-Sep-25   David Tan         Make zhook_handle local to each routine
 !     2007-Nov-04   T.Wilhelmsson
 !                   O.Spaniel       removing of severe breaks of coding norms
+!     2007-Nov-27   David Tan         Use trigger l1b_bin01
+!     2008-Jan-25   David Tan         Use aeolus_auxmet.offset@aeolus_hdr
+!     2008-Jan-31   David Tan         Use aeolus_hdr.offset@sat
+!     2008-Feb-14   David Tan         Suspend use of aeolus offsets.
+!     2008-Mar-01   David Tan         Use JMASTER in aeolus offsets.
 
 !     ------------------------------------------------------------------
 USE PARKIND1 , ONLY : JPIM, JPRB
@@ -42,7 +45,6 @@ USE YOMDB
 !     -------------------------------------------------------------------------
 ! Type and variable definitions
 IMPLICIT NONE
-SAVE
 
 !!   Model U/V/T/Q/O3/CLW/CIW/CC/CSW/CRW/CGW at observation points, model levels
 !REAL(KIND=JPRB), DIMENSION(KDLEN,0:NFLEVG) ::&
@@ -62,23 +64,24 @@ REAL(KIND=JPRB), INTENT(IN), DIMENSION(KDLEN,NFLEVG) :: PRHF5
 INTEGER(KIND=JPIM), PARAMETER :: IDBDY2=2
 REAL(KIND=JPRB), INTENT(IN), DIMENSION(KDLEN,IDBDY2) :: PUV10M5
 
-! Local variables
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
 INTEGER(KIND=JPIM),INTENT(IN) :: KLEN
 INTEGER(KIND=JPIM),INTENT(IN) :: KDLEN 
 
+! Local variables
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
 ! Other local variables
-! INTEGER(KIND=JPIM), PARAMETER :: RETR_TYPE_AEOLUS_L1B=0
+INTEGER(KIND=JPIM), PARAMETER :: ISONDE_TYPE_BIN01_L1B=1
+INTEGER(KIND=JPIM) :: i_aeolus_hdr ! indices for ODB arrays
+INTEGER(KIND=JPIM) :: i_sat        ! indices for ODB arrays
 
 ! Loop counters
 INTEGER(KIND=JPIM) :: ILEV
-INTEGER(KIND=JPIM) :: iauxmet
+INTEGER(KIND=JPIM) :: i_num_auxmet
 INTEGER(KIND=JPIM) :: jauxmet
 
 INTEGER(KIND=JPIM) :: JOBS
-
-REAL(KIND=JPRB) :: zdpe, zdze
+INTEGER(KIND=JPIM) :: JMASTER
 
 #include "openmp_obs.h"
 
@@ -92,220 +95,163 @@ REAL(KIND=JPRB) :: zdpe, zdze
 
   !  #[
        
-  ! 2.0 Obtain Aux Met Data
+  ! 2.0 Write Aux Met Data to ODB tables
 
     WRITE (NULOUT,*) ' aeolus_getamd: not yet implemented'
     WRITE (NULOUT,*) ' aeolus_getamd: size(ptf5(:,1)) = ', size(ptf5(:,1))
     WRITE (NULOUT,*) ' aeolus_getamd: size(ptf5(1,:)) = ', size(ptf5(1,:))
     WRITE (NULOUT,*) ' aeolus_getamd: size(ptf5     ) = ', size(ptf5)
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBHDR(:,1)) = ', size(ROBHDR(:,1))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBHDR(1,:)) = ', size(ROBHDR(1,:))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBHDR     ) = ', size(ROBHDR)
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBDDR(:,1)) = ', size(ROBDDR(:,1))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBDDR(1,:)) = ', size(ROBDDR(1,:))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBDDR     ) = ', size(ROBDDR)
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBSU(:,1))  = ', size(ROBSU(:,1))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBSU(1,:))  = ', size(ROBSU(1,:))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(ROBSU     )  = ', size(ROBSU)
+    WRITE (NULOUT,*) ' aeolus_getamd: size(SATHDR(:,1)) = ', size(SATHDR(:,1))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(SATHDR(1,:)) = ', size(SATHDR(1,:))
+    WRITE (NULOUT,*) ' aeolus_getamd: size(SATHDR     ) = ', size(SATHDR)
+    CALL FLUSH(NULOUT)
 
-   iauxmet=NFLEVG+1
+  i_num_auxmet=NFLEVG+1
+  JMASTER = 0
+  OBS_LOOP: DO JOBS = 1, KLEN
 
-   OBS_LOOP_THICKNESS: DO JOBS = 1, KLEN
+  ! 2.1 Cycle non-master observations, otherwise set array indices
 
-       ! IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) /= RETR_TYPE_AEOLUS_L1B ) CYCLE OBS_LOOP_THICKNESS
+       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) /= ISONDE_TYPE_BIN01_L1B ) THEN
+          WRITE (NULOUT,'(A,2I21)') &
+& ' Aeolus_getamd: non-master obs in layer_loop for jobs/sonde_type =           :', &
+& jobs, ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR)
+          CALL FLUSH(NULOUT)
+          CYCLE OBS_LOOP
+       ENDIF
+       ! TODO: recognize PredictedOrbit locations
 
-!      ILEV = 0
-!        WRITE (NULOUT,'(A,2I4,I3,2F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lid, ph5, zh5, xxx            :', &
-!& kset, jobs, ilev, PPRESH5(jobs,ilev), PGEOPH5(jobs,ilev)
-!        CALL FLUSH(NULOUT)
-!      DO ILEV = 1, NFLEVG
-!        WRITE (NULOUT,'(A,2I4,I3,2F11.3,3F10.3)') &
-!& ' AeolusL2BP: kset, jobs, ilev, pf5, zf5, tf5, zuf5, zvf5:', &
-!& kset, jobs, ilev, PPRESF5(jobs,ilev), PGEOPF5(jobs,ilev), PTF5(jobs,ilev), PUF5(jobs,ilev), PVF5(jobs,ilev)
-!      ENDDO
-!      CALL FLUSH(NULOUT)
-!      ILEV = NFLEVG
-!        WRITE (NULOUT,'(A,2I4,A3,2F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  sfc,  ps,  zs, xxx            :', &
-!& kset, jobs, ' --', PPRESH5(jobs,ilev), PGEOPH5(jobs,ilev)
-      DO ILEV = 1, NFLEVG
-        zdpe=0.5_JPRB*(PPRESH5(jobs,ilev-1)+PPRESH5(jobs,ilev))-PPRESF5(jobs,ilev)
-        zdze=0.5_JPRB*(PGEOPH5(jobs,ilev-1)+PGEOPH5(jobs,ilev))-PGEOPF5(jobs,ilev)
-!        WRITE (NULOUT,'(A,2I4,I3,2F11.3,2F10.3)') &
-!& ' AeolusL2BP: kset, jobs, ilev, ph5, zh5, dpe, dze       :', &
-!& kset, jobs, ilev, PPRESH5(jobs,ilev), PGEOPH5(jobs,ilev), zdpe, zdze
-      ENDDO
-!      CALL FLUSH(NULOUT)
-    ENDDO OBS_LOOP_THICKNESS
+       JMASTER = JMASTER + 1
 
-!*          1.2.4.m Write aux met data to ODB tables
+       ! TODO: consider the following use of aeolus_hdr.offset@sat
+       !i_aeolus_hdr = ( JOBS - 1 ) / 288 ! Integer division ! Offset
+       !i_aeolus_hdr = ROBDDR(JOBS, MLNK_SAT2AEOLUS_HDR(1)) ! Offset
+       !
+       i_sat        = ROBHDR(JOBS,  MLNK_HDR2SAT(1))        ! Offset
+       i_sat        = i_sat + 1
 
+       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
+          WRITE (NULOUT,'(A,2I11)') &
+& ' Aeolus_getamd: layer1 debug jobs, i_sat(unused) =           :', &
+& jobs, i_sat
+          CALL FLUSH(NULOUT)
+       ENDIF
+
+       ! TODO: re-visit the following calculations
+       !i_sat        = JOBS
+       !i_aeolus_hdr = ROBDDR(i_sat, MLNK_SAT2AEOLUS_HDR(1)) ! Offset
+       !i_aeolus_hdr = i_aeolus_hdr + 1
+       !JAUXMET      = ROBSU(i_aeolus_hdr,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
+       !Debug-20080331 JAUXMET      = ( JOBS - 1 ) * i_num_auxmet ! Offset test
+
+  ! 2.2 Write Aux Met Data to ODB tables for model levels
+    LEVEL_LOOP: DO ILEV = 1, NFLEVG
+
+      IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
+       WRITE (NULOUT,'(A,I11,I11)') &
+& ' Aeolus_getamd: filling   layer data for jobs, ilev =     :', &
+& jobs, ilev
+       CALL FLUSH(NULOUT)
+      ENDIF
+
+         JAUXMET = ( JMASTER - 1 ) * i_num_auxmet ! Offset
+         JAUXMET =   JAUXMET + ILEV
+
+         SATHDR(JAUXMET, MDB_LEV_AT_AEOLUS_AUXMET )     = ILEV
+
+         SATHDR(JAUXMET, MDB_PTOP_AT_AEOLUS_AUXMET)     = PPRESH5(JOBS,ILEV-1)
+         SATHDR(JAUXMET, MDB_PNOM_AT_AEOLUS_AUXMET)     = PPRESF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_ZTOP_AT_AEOLUS_AUXMET)     = PGEOPH5(JOBS,ILEV-1)
+         SATHDR(JAUXMET, MDB_ZNOM_AT_AEOLUS_AUXMET)     = PGEOPF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_U_AT_AEOLUS_AUXMET)        = RMDI ! PUF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_V_AT_AEOLUS_AUXMET)        = RMDI ! PVF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_T_AT_AEOLUS_AUXMET)        = PTF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_RH_AT_AEOLUS_AUXMET)       = PRHF5( JOBS, ILEV )
+         SATHDR(JAUXMET, MDB_Q_AT_AEOLUS_AUXMET)        = PQF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_CC_AT_AEOLUS_AUXMET)       = PCCF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_CLWC_AT_AEOLUS_AUXMET)     = PCLWF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_CIWC_AT_AEOLUS_AUXMET)     = PCIWF5(JOBS,ILEV)
+         SATHDR(JAUXMET, MDB_ERROR_T_AT_AEOLUS_AUXMET)  = 0.8_JPRB
+         SATHDR(JAUXMET, MDB_ERROR_RH_AT_AEOLUS_AUXMET) = 0.4_JPRB
+         SATHDR(JAUXMET, MDB_ERROR_P_AT_AEOLUS_AUXMET)  = RMDI ! not filled in away from surface
+    ENDDO LEVEL_LOOP
+
+
+  ! 2.2 Write Aux Met Data to ODB tables for model surface
     ILEV = NFLEVG+1
 
-    OBS_LOOP_SURFACEDATA: DO JOBS = 1, KLEN
-
-        ! IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) /= RETR_TYPE_AEOLUS_L1B ) CYCLE OBS_LOOP_SURFACEDATA
-
-        iauxmet=NFLEVG+1
-
-       JAUXMET=(JOBS-1)*iauxmet+ILEV
-
-!       IF ( JOBS .EQ. 1 ) THEN
-!        WRITE (NULOUT,'(A,2I4,I3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, mTH, mAH, xxx            :', &
-!& kset, jobs, ilev, MDB_TRACK_AT_AEOLUS_HDR, MDB_AZIMUTH_AT_AEOLUS_HDR
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lkJ, lk+, xxx            :', &
-!& kset, jobs, 'h-B', MLNKH2B(JOBS), MLNKH2B(JOBS+1)
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lk1, lk2, xxx            :', &
-!& kset, jobs, 'h2B', MLNK_HDR2BODY(1),MLNK_HDR2BODY(2)
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lk1, lk2, xxx            :', &
-!& kset, jobs, 'h2S', MLNK_HDR2SAT(1),MLNK_HDR2SAT(2)
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lk1, lk2, xxx            :', &
-!& kset, jobs, 'S2A', MLNK_SAT2AEOLUS_HDR(1),MLNK_SAT2AEOLUS_HDR(2)
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lk1, lk2, xxx            :', &
-!& kset, jobs, 'H1B', MLNK_AEOLUS_HDR2AEOLUS_1B(1),MLNK_AEOLUS_HDR2AEOLUS_1B(2)
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lk1, lk2, xxx            :', &
-!& kset, jobs, 'HAM', MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1),MLNK_AEOLUS_HDR2AEOLUS_AUXMET(2)
-
-!        WRITE (NULOUT,'(A,2I4,A3,2I11)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, lk1, lk2, xxx            :', &
-!& kset, jobs, 'H2B', MLNK_AEOLUS_HDR2AEOLUS_2B(1),MLNK_AEOLUS_HDR2AEOLUS_2B(2)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, jam, xxx, xxx            :', &
-!& kset, jobs, ilev, JAUXMET
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, mps, +ps, xxx            :', &
-!& kset, jobs, ilev, MDB_PNOM_AT_AEOLUS_AUXMET, PPRESH5(JOBS,NFLEVG)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, mzs, +zs, xxx            :', &
-!& kset, jobs, ilev, MDB_ZNOM_AT_AEOLUS_AUXMET, PGEOPH5(JOBS,NFLEVG)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, mus, +us, xxx            :', &
-!& kset, jobs, ilev, MDB_U_AT_AEOLUS_AUXMET, PUV10M5(JOBS,1)
-!!& kset, jobs, ilev, MDB_U_AT_AEOLUS_AUXMET, PUF5(JOBS,NFLEVG)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  sfc, mvs, +vs, xxx            :', &
-!& kset, jobs, ilev, MDB_V_AT_AEOLUS_AUXMET, PUV10M5(JOBS,2)
-!!& kset, jobs, ilev, MDB_V_AT_AEOLUS_AUXMET, PVF5(JOBS,NFLEVG)
+      IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) /= ISONDE_TYPE_BIN01_L1B )THEN
+          WRITE (NULOUT,'(A,2I21)') &
+& ' Aeolus_getamd: non-master obs in sfc_loop for jobs/sonde_type =           :', &
+& jobs, ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR)
+          CALL FLUSH(NULOUT)
+          CYCLE OBS_LOOP
+      ELSE
+       WRITE (NULOUT,'(A,I11)') &
+& ' Aeolus_getamd: filling surface data for jobs =           :', &
+& jobs
+       CALL FLUSH(NULOUT)
+      ENDIF
+      ! TODO: recognize PredictedOrbit locations
 
 
-!        CALL FLUSH(NULOUT)
-!       ENDIF
+      IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
+       WRITE (NULOUT,'(A,2I11)') &
+& ' Aeolus_getamd: sfc debug jobs, i_sat(unused) =           :', &
+& jobs, i_sat
+       CALL FLUSH(NULOUT)
+      ENDIF
 
-        SATHDR(JAUXMET, MDB_LEV_AT_AEOLUS_AUXMET ) = 0
-        SATHDR(JAUXMET, MDB_PTOP_AT_AEOLUS_AUXMET ) = PPRESH5(JOBS,NFLEVG)
-        SATHDR(JAUXMET, MDB_PNOM_AT_AEOLUS_AUXMET ) = PPRESH5(JOBS,NFLEVG)
-        SATHDR(JAUXMET, MDB_ZTOP_AT_AEOLUS_AUXMET ) = PGEOPH5(JOBS,NFLEVG)
-        SATHDR(JAUXMET, MDB_ZNOM_AT_AEOLUS_AUXMET ) = PGEOPH5(JOBS,NFLEVG)
-        SATHDR(JAUXMET, MDB_U_AT_AEOLUS_AUXMET ) = PUV10M5(JOBS,1) ! 0.1_JPRB * PUF5(JOBS,NFLEVG)
-        SATHDR(JAUXMET, MDB_V_AT_AEOLUS_AUXMET ) = PUV10M5(JOBS,2) ! 0.1_JPRB * PVF5(JOBS,NFLEVG)
-        SATHDR(JAUXMET, MDB_T_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_RH_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_Q_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_CC_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_CLWC_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_CIWC_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_ERROR_T_AT_AEOLUS_AUXMET) = RMDI
+       i_sat        = JOBS
+       !
+       i_aeolus_hdr = ROBDDR(i_sat, MLNK_SAT2AEOLUS_HDR(1)) ! Offset
+       i_aeolus_hdr = i_aeolus_hdr + 1
+       JAUXMET      = ROBSU(i_aeolus_hdr,MLNK_AEOLUS_HDR2AEOLUS_AUXMET(1)) ! Offset
+       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
+         WRITE (NULOUT,'(A,4I11)') &
+& ' Aeolus_getamd: sfc indices jobs, i_sat, i_aeolus_hdr, robsu/auxmet_offset =           :', &
+& jobs, i_sat, i_aeolus_hdr, JAUXMET
+         CALL FLUSH(NULOUT)
+       ENDIF
+
+       !JAUXMET      = 0 ! Offset test
+       !Debug-20080331 JAUXMET      = ( JOBS - 1 ) * i_num_auxmet ! Offset test
+       JAUXMET      = ( JMASTER - 1 ) * i_num_auxmet ! Offset test
+       JAUXMET      = JAUXMET + ILEV
+       IF( ROBHDR(JOBS,MDB_SONDE_TYPE_AT_HDR) == ISONDE_TYPE_BIN01_L1B )THEN
+         WRITE (NULOUT,'(A,4I11)') &
+& ' Aeolus_getamd: sfc indices jobs, i_sat, i_aeolus_hdr, JAUXMET =           :', &
+& jobs, i_sat, i_aeolus_hdr, JAUXMET
+         CALL FLUSH(NULOUT)
+       ENDIF
+
+        SATHDR(JAUXMET, MDB_LEV_AT_AEOLUS_AUXMET )     = 0
+        SATHDR(JAUXMET, MDB_PTOP_AT_AEOLUS_AUXMET )    = PPRESH5(JOBS,NFLEVG)
+        SATHDR(JAUXMET, MDB_PNOM_AT_AEOLUS_AUXMET )    = PPRESH5(JOBS,NFLEVG)
+        SATHDR(JAUXMET, MDB_ZTOP_AT_AEOLUS_AUXMET )    = PGEOPH5(JOBS,NFLEVG)
+        SATHDR(JAUXMET, MDB_ZNOM_AT_AEOLUS_AUXMET )    = PGEOPH5(JOBS,NFLEVG)
+        SATHDR(JAUXMET, MDB_U_AT_AEOLUS_AUXMET )       = PUV10M5(JOBS,1)
+        SATHDR(JAUXMET, MDB_V_AT_AEOLUS_AUXMET )       = PUV10M5(JOBS,2)
+        SATHDR(JAUXMET, MDB_T_AT_AEOLUS_AUXMET)        = RMDI
+        SATHDR(JAUXMET, MDB_RH_AT_AEOLUS_AUXMET)       = RMDI
+        SATHDR(JAUXMET, MDB_Q_AT_AEOLUS_AUXMET)        = RMDI
+        SATHDR(JAUXMET, MDB_CC_AT_AEOLUS_AUXMET)       = RMDI
+        SATHDR(JAUXMET, MDB_CLWC_AT_AEOLUS_AUXMET)     = RMDI
+        SATHDR(JAUXMET, MDB_CIWC_AT_AEOLUS_AUXMET)     = RMDI
+        SATHDR(JAUXMET, MDB_ERROR_T_AT_AEOLUS_AUXMET)  = RMDI
         SATHDR(JAUXMET, MDB_ERROR_RH_AT_AEOLUS_AUXMET) = RMDI
-        SATHDR(JAUXMET, MDB_ERROR_P_AT_AEOLUS_AUXMET) = 0.5_JPRB ! Only do for surface pressure
+        SATHDR(JAUXMET, MDB_ERROR_P_AT_AEOLUS_AUXMET)  = 0.5_JPRB ! Only do for surface pressure
 
-      ENDDO OBS_LOOP_SURFACEDATA
-
-    DO ILEV = 1, NFLEVG
-      OBS_LOOP_LAYERDATA: DO JOBS = 1, KLEN
-
-       ! IF( ROBHDR(JOBS,MDB_RETRTYPE_AT_HDR) /= RETR_TYPE_AEOLUS_L1B ) CYCLE OBS_LOOP_LAYERDATA
-
-!       WRITE (NULOUT,'(A,I11)') &
-!& ' Aeolus_getamd: filling layer data for jobs =           :', &
-!& jobs
-
-       JAUXMET=(JOBS-1)*iauxmet+ILEV
-
-!       IF ( JOBS .EQ. 1 ) THEN
-!        WRITE (NULOUT,'(A,2I4,I3,I11)') &
-!& ' AeolusL2BP: kset, jobs,  lev, JAM, xxx                 :', &
-!& kset, jobs, ilev, JAUXMET
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, MPt, +Pt, xxx            :', &
-!& kset, jobs, ilev, MDB_PTOP_AT_AEOLUS_AUXMET, PPRESH5(JOBS,ILEV-1)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, MPn, +Pn, xxx            :', &
-!& kset, jobs, ilev, MDB_PNOM_AT_AEOLUS_AUXMET, PPRESF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, MZt, +Zt, xxx            :', &
-!& kset, jobs, ilev, MDB_ZTOP_AT_AEOLUS_AUXMET, PGEOPH5(JOBS,ILEV-1)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, MZn, +Zn, xxx            :', &
-!& kset, jobs, ilev, MDB_ZNOM_AT_AEOLUS_AUXMET, PGEOPF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, Mux, +us, xxx            :', &
-!& kset, jobs, ilev, MDB_U_AT_AEOLUS_AUXMET, PUF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, Mvx, +vs, xxx            :', &
-!& kset, jobs, ilev, MDB_V_AT_AEOLUS_AUXMET, PVF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, MTx, +Tx, xxx            :', &
-!& kset, jobs, ilev, MDB_T_AT_AEOLUS_AUXMET, PTF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, MRH, +RH, xxx            :', &
-!& kset, jobs, ilev, MDB_RH_AT_AEOLUS_AUXMET, PRHF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, Mqx, +qx, xxx            :', &
-!& kset, jobs, ilev, MDB_Q_AT_AEOLUS_AUXMET, PQF5(JOBS,ILEV)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, Mcc, +cc, xxx            :', &
-!& kset, jobs, ilev, MDB_CC_AT_AEOLUS_AUXMET, PCCF5(JOBS,ILEV-1)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, Mwc, +wc, xxx            :', &
-!& kset, jobs, ilev, MDB_CLWC_AT_AEOLUS_AUXMET, PCLWF5(JOBS,ILEV-1)
-
-!        WRITE (NULOUT,'(A,2I4,I3,I11,F11.3)') &
-!& ' AeolusL2BP: kset, jobs,  lev, Mic, +ic, xxx            :', &
-!& kset, jobs, ilev, MDB_CIWC_AT_AEOLUS_AUXMET, PCIWF5(JOBS,ILEV-1)
-
-!        CALL FLUSH(NULOUT)
-!       ENDIF
-
-         SATHDR(JAUXMET, MDB_LEV_AT_AEOLUS_AUXMET ) = ILEV
-
-         SATHDR(JAUXMET, MDB_PTOP_AT_AEOLUS_AUXMET) = PPRESH5(JOBS,ILEV-1)
-         SATHDR(JAUXMET, MDB_PNOM_AT_AEOLUS_AUXMET) = PPRESF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_ZTOP_AT_AEOLUS_AUXMET) = PGEOPH5(JOBS,ILEV-1)
-         SATHDR(JAUXMET, MDB_ZNOM_AT_AEOLUS_AUXMET) = PGEOPF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_U_AT_AEOLUS_AUXMET) = RMDI ! PUF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_V_AT_AEOLUS_AUXMET) = RMDI ! PVF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_T_AT_AEOLUS_AUXMET) = PTF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_RH_AT_AEOLUS_AUXMET) = PRHF5( JOBS, ILEV )
-         SATHDR(JAUXMET, MDB_Q_AT_AEOLUS_AUXMET) = PQF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_CC_AT_AEOLUS_AUXMET) = PCCF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_CLWC_AT_AEOLUS_AUXMET) = PCLWF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_CIWC_AT_AEOLUS_AUXMET) = PCIWF5(JOBS,ILEV)
-         SATHDR(JAUXMET, MDB_ERROR_T_AT_AEOLUS_AUXMET) = 0.8_JPRB
-         SATHDR(JAUXMET, MDB_ERROR_RH_AT_AEOLUS_AUXMET) = 0.4_JPRB
-         SATHDR(JAUXMET, MDB_ERROR_P_AT_AEOLUS_AUXMET) = RMDI ! not filled in away from surface
-      ENDDO OBS_LOOP_LAYERDATA
-    ENDDO
+  ENDDO OBS_LOOP
 
   !  #]
 

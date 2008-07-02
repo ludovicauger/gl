@@ -1,11 +1,17 @@
 !
 Subroutine rttov_readcoeffs  (&
        & errorstatus,   &! out
+       & aerosl,        &
+       & clouds,        &
        & coef,          &! out
+       & coef_scatt_ir, &! out
+       & optp,          &
        & instrument,    &! in Optional
        & kmyproc,       &! in Optional
        & kioproc,       &! in Optional
        & file_id,       &! in Optional
+       & file_id_scatt_ir, &! in Optional
+       & file_id_optp,     &! in Optional
        & channels      ) ! in Optional 
   ! Description:
   !
@@ -60,6 +66,9 @@ Subroutine rttov_readcoeffs  (&
   !  1.2       03/05/2004  Add specific RTTOV8 CO2 variable (P. Brunel)
   !  1.3       02/06/2004  Change tests on id_comp_lvl == 7 by tests on fmv_model_ver (P. Brunel)
   !  1.4       08/09/2004  Change ascii/binary file test to use Inquire (J. Cameron)
+  !  1.5       05/07/2007  Nullify coef_scatt_ir structure (P. Marguinaud)
+  !  1.6       11/10/2007  Nullify other unused pointers (P. Marguinaud)
+  !  1.7       23/94/2008  Add some initialisation of scalars (P. Brunel)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -81,10 +90,35 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-        & rttov_coef 
+        & rttov_coef,          &
+        & rttov_coef_scatt_ir, &
+        & rttov_optpar_ir 
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
+
+
+  ! subroutine arguments
+  ! scalar arguments with intent(in):
+  Logical                     , Intent(in) :: aerosl
+  Logical                     , Intent(in) :: clouds
+  Integer(Kind=jpim), Optional, Intent(in) :: kmyproc  ! logical processor id
+  Integer(Kind=jpim), Optional, Intent(in) :: kioproc  ! procs dedicated for io
+  Integer(Kind=jpim), Optional, Intent (in) :: instrument(3)  ! (platform, satellite identification, instrument) number
+  Integer(Kind=jpim), Optional, Intent (in) :: file_id      ! file logical unit number
+  Integer(Kind=jpim), Optional, Intent (in) :: file_id_scatt_ir  ! file logical unit number
+  Integer(Kind=jpim), Optional, Intent (in) :: file_id_optp      ! file logical unit number
+  Integer(Kind=jpim), Optional, Intent (in) :: channels(:)      ! list of channels to extract
+
+
+  ! scalar arguments with intent(out):
+  Integer(Kind=jpim), Intent (out) :: errorstatus       ! return code
+  Type( rttov_coef ), Intent (out) :: coef   ! coefficients
+  Type( rttov_coef_scatt_ir),Intent (out) :: coef_scatt_ir
+  Type( rttov_optpar_ir),Intent (out)     :: optp
+
+!INTF
 
 #include "rttov_coeffname.h"
 #include "rttov_opencoeff.h"
@@ -92,24 +126,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 #include "rttov_readcoeffs_binary.h"
 #include "rttov_readcoeffs_ascii.h"
 
-  ! subroutine arguments
-  ! scalar arguments with intent(in):
-  Integer(Kind=jpim), Optional, Intent(in) :: kmyproc  ! logical processor id
-  Integer(Kind=jpim), Optional, Intent(in) :: kioproc  ! procs dedicated for io
-  Integer(Kind=jpim), Optional, Intent (in) :: instrument(3)  ! (platform, satellite identification, instrument) number
-  Integer(Kind=jpim), Optional, Intent (in) :: file_id      ! file logical unit number
-  Integer(Kind=jpim), Optional, Intent (in) :: channels(:)      ! list of channels to extract
-
-
-  ! scalar arguments with intent(out):
-  Integer(Kind=jpim), Intent (out) :: errorstatus       ! return code
-  Type( rttov_coef ), Intent (out) :: coef   ! coefficients
-
   ! Local Scalars:
   Logical           :: file_toclose
   Logical           :: file_binary
   Logical           :: existence
-  Logical,save      :: first=.true.
   Integer(Kind=jpim)   :: file_lu
   Integer(Kind=jpim)   :: imyproc,iioproc
 
@@ -124,7 +144,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   ! 0 Initialise variables
   !---------------------------------------------
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',0_jpim,ZHOOK_HANDLE)
   errorstatus     = errorstatus_success
 
   If ( .Not. Present (kmyproc) ) Then
@@ -149,12 +169,9 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',0,ZHOOK_HANDLE)
         file_lu = file_id
      Endif
 
-     If( first ) Then
-        Write( errMessage, '( "RTTOV library version ",i2,1x,i1,".",i1 )' )&
+     Write( errMessage, '( "RTTOV library version ",i2,1x,i1,".",i1 )' )&
                & version, release, minor_version 
-        Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
-        first = .false.
-     End If
+     Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
 
      ! 1 Beginning of coefficient opening sequence
      !---------------------------------------------
@@ -166,7 +183,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',0,ZHOOK_HANDLE)
         ! Binary filename
         Call rttov_coeffname ( errorstatus, instrument, coeffname, lbinary = .True.  )
         If ( errorstatus /= errorstatus_success ) Then
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
            Return
         Endif
 
@@ -183,13 +200,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
               ! ASCII filename
               Call rttov_coeffname ( errorstatus, instrument, coeffname )
               If ( errorstatus /= errorstatus_success ) Then
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
                  Return
               Endif
               ! Open ASCII file
               Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
               If ( errorstatus /= errorstatus_success ) Then
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
                  Return
               Endif
            Endif
@@ -199,16 +216,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
            ! ASCII filename
            Call rttov_coeffname ( errorstatus, instrument, coeffname )
            If ( errorstatus /= errorstatus_success ) Then
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
               Return
            Endif
            Write( errMessage, '( "open ASCII coefficient file ",a )' )&
             & Trim(coeffname) 
            Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
            ! Open ASCII file
-	   Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
+           Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
            If ( errorstatus /= errorstatus_success ) Then
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
               Return
            Endif
 
@@ -222,7 +239,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
            errorstatus = errorstatus_fatal
            Write( errMessage, '( "instrument and file_id missing arguments." )' )
            Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
            Return
         Endif
      Endif
@@ -238,7 +255,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
        errorstatus = errorstatus_fatal
        Write( errMessage, '(a)' ) 'Unknown file format: '//file_form
        CALL Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
        RETURN
      ENDIF
 
@@ -247,38 +264,113 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
   Endif
 
 
-  ! 2 initialize coef structure for all single types
-  !---------------------------------------------
-  coef % id_platform       = 0
-  coef % id_sat            = 0
-  coef % id_inst           = 0
-  coef % id_sensor         = 0
-  coef % id_comp_lvl       = 0
-  coef % id_creation_date  = (/ 0, 0, 0 /)
+  ! 2 initialize coef and coef_scatt_ir structures for all single types
+  !--------------------------------------------------------------------
+  coef % id_platform       = 0_JPIM
+  coef % id_sat            = 0_JPIM
+  coef % id_inst           = 0_JPIM
+  coef % id_sensor         = 0_JPIM
+  coef % id_comp_lvl       = 0_JPIM
+  coef % id_creation_date  = (/ 0_JPIM, 0_JPIM, 0_JPIM /)
   coef % id_creation       = 'xxxx'
   coef % id_Common_name    = 'xxxx'
   coef % fmv_model_def     = 'xxxx'
-  coef % fmv_model_ver     = 0
-  coef % fmv_chn           = 0
-  coef % fmv_gas           = 0
-  coef % nmixed            = 0
-  coef % nwater            = 0
-  coef % nozone            = 0
-  coef % nwvcont           = 0
-  coef % nco2              = 0
-  coef % nn2o              = 0
-  coef % nco               = 0
-  coef % nch4              = 0
-  coef % nlevels           = 0
-  coef % fc_speedl         = 0
-  coef % fc_planck_c1      = 0
-  coef % fc_planck_c2      = 0
-  coef % fc_sat_height     = 0
-  coef % fastem_ver        = 0
-  coef % fastem_coef_nb    = 0
-  coef % ssirem_ver        = 0
+  coef % fmv_model_ver     = 0_JPIM
+  coef % fmv_chn           = 0_JPIM
+  coef % fmv_gas           = 0_JPIM
+  coef % nmixed            = 0_JPIM
+  coef % nwater            = 0_JPIM
+  coef % nozone            = 0_JPIM
+  coef % nwvcont           = 0_JPIM
+  coef % nco2              = 0_JPIM
+  coef % nn2o              = 0_JPIM
+  coef % nco               = 0_JPIM
+  coef % nch4              = 0_JPIM
+  coef % nlevels           = 0_JPIM
+  coef % nlayers           = 0_JPIM
+  coef % IncTop            = .false.
+  coef % ncmixed           = 0_JPIM
+  coef % ncwater           = 0_JPIM
+  coef % ncozone           = 0_JPIM
+  coef % ncwvcont          = 0_JPIM 
+  coef % ncco2             = 0_JPIM 
+  coef % ncn2o             = 0_JPIM 
+  coef % ncco              = 0_JPIM 
+  coef % ncch4             = 0_JPIM 
+  coef % nintmixed         = 0_JPIM
+  coef % nintwater         = 0_JPIM
+  coef % nintozone         = 0_JPIM
+  coef % nintwvcont        = 0_JPIM
+  coef % nintco2           = 0_JPIM
+  coef % nintn2o           = 0_JPIM
+  coef % nintco            = 0_JPIM
+  coef % nintch4           = 0_JPIM
+  coef % ws_nomega         = 1_JPIM ! used in automatic array declaration
+                                    ! in rttov_tl, rttov_ad rttov_refsun*.F90
+  coef % fc_speedl         = 0._JPRB
+  coef % fc_planck_c1      = 0._JPRB
+  coef % fc_planck_c2      = 0._JPRB
+  coef % fc_sat_height     = 0._JPRB
+  coef % fastem_ver        = 0_JPIM
+  coef % fastem_coef_nb    = 0_JPIM
+  coef % ssirem_ver        = 0_JPIM
+  coef % ratoe             = 0._JPRB
+  coef % mwcldtop          = 0_JPIM
+
+  Nullify(coef % fmv_gas_id)
+  Nullify(coef % fmv_gas_pos)
+  Nullify(coef % fmv_var)
+  Nullify(coef % fmv_coe)
+  Nullify(coef % fmv_int)
+  Nullify(coef % fmv_lvl)
 
   Nullify(coef % gaz_units)
+  Nullify(coef % ff_ori_chn)
+  Nullify(coef % ff_val_chn)
+  Nullify(coef % ff_cwn)
+  Nullify(coef % ff_bco)
+  Nullify(coef % ff_bcs)
+  Nullify(coef % ff_gam)
+
+  Nullify(coef % tt_chn)
+  Nullify(coef % tt_val_chn)
+  Nullify(coef % tt_cwn)
+  Nullify(coef % tt_a0)
+  Nullify(coef % tt_a1)
+
+  Nullify(coef % ss_chn)
+  Nullify(coef % ss_val_chn)
+  Nullify(coef % ss_cwn)
+  Nullify(coef % ss_solar_spectrum)
+
+  Nullify(coef % woc_chn)
+  Nullify(coef % woc_cwn)
+  Nullify(coef % woc_waopc_ow)
+  Nullify(coef % woc_waopc_fw)
+
+  Nullify(coef % ws_npoint)
+  Nullify(coef % ws_k_omega)
+
+  Nullify(coef % fastem_coef)
+  Nullify(coef % fastem_polar)
+  
+  Nullify(coef % ssirem_chn)
+  Nullify(coef % ssirem_a0)
+  Nullify(coef % ssirem_a1)
+  Nullify(coef % ssirem_a2)
+  Nullify(coef % ssirem_xzn1)
+  Nullify(coef % ssirem_xzn2)
+
+  Nullify(coef % ref_prfl_p)
+  Nullify(coef % ref_prfl_t)
+  Nullify(coef % ref_prfl_mr)
+
+  Nullify(coef % lim_prfl_p)
+  Nullify(coef % lim_prfl_tmax)
+  Nullify(coef % lim_prfl_tmin)
+  Nullify(coef % lim_prfl_gmax)
+  Nullify(coef % lim_prfl_gmin)
+
   Nullify(coef % mixedgas)
   Nullify(coef % watervapour)
   Nullify(coef % ozone)
@@ -287,32 +379,84 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
   Nullify(coef % n2o)
   Nullify(coef % co)
   Nullify(coef % ch4)
-  Nullify(coef % fmv_gas_id)
-  Nullify(coef % fmv_gas_pos)
-  Nullify(coef % fmv_var)
-  Nullify(coef % fmv_lvl)
-  Nullify(coef % ff_ori_chn)
-  Nullify(coef % ff_val_chn)
-  Nullify(coef % ff_cwn)
-  Nullify(coef % ff_bco)
-  Nullify(coef % ff_bcs)
-  Nullify(coef % ff_gam)
-  Nullify(coef % fastem_polar)
-  Nullify(coef % ssirem_chn)
-  Nullify(coef % ssirem_a0)
-  Nullify(coef % ssirem_a1)
-  Nullify(coef % ssirem_a2)
-  Nullify(coef % ssirem_xzn1)
-  Nullify(coef % ssirem_xzn2)
-  Nullify(coef % fastem_coef)
-  Nullify(coef % ref_prfl_t)
-  Nullify(coef % ref_prfl_mr)
-  Nullify(coef % lim_prfl_p)
-  Nullify(coef % lim_prfl_tmax)
-  Nullify(coef % lim_prfl_tmin)
-  Nullify(coef % lim_prfl_gmax)
-  Nullify(coef % lim_prfl_gmin)
-  Nullify(coef % ref_prfl_p)
+  Nullify(coef % mixedgasint)
+  Nullify(coef % watervapourint)
+  Nullify(coef % ozoneint)
+  Nullify(coef % wvcontint)
+  Nullify(coef % co2int)
+  Nullify(coef % n2oint)
+  Nullify(coef % coint)
+  Nullify(coef % ch4int)
+  
+  Nullify(coef % planck1)
+  Nullify(coef % planck2)
+  Nullify(coef % frequency_ghz)
+  
+  Nullify(coef % dp)
+  Nullify(coef % dpp)
+  Nullify(coef % tstar)
+  Nullify(coef % to3star)
+  Nullify(coef % wstar)
+  Nullify(coef % ostar)
+  Nullify(coef % co2star)
+  Nullify(coef % n2ostar)
+  Nullify(coef % costar)
+  Nullify(coef % ch4star)
+  
+
+  coef_scatt_ir % dim  = 0_JPIM
+  coef_scatt_ir % fmv_aer_chn = 0_JPIM
+  coef_scatt_ir % fmv_wcl_chn = 0_JPIM
+  coef_scatt_ir % fmv_icl_chn = 0_JPIM
+  coef_scatt_ir % fmv_aer_pha_chn = 0_JPIM
+  coef_scatt_ir % fmv_wcl_pha_chn = 0_JPIM
+  coef_scatt_ir % fmv_icl_pha_chn = 0_JPIM
+  coef_scatt_ir % fmv_aer_sun_chn = 0_JPIM
+  coef_scatt_ir % fmv_wcl_sun_chn = 0_JPIM
+  coef_scatt_ir % fmv_icl_sun_chn = 0_JPIM
+  coef_scatt_ir % fmv_aer_comp = 0_JPIM
+  coef_scatt_ir % fmv_wcl_comp = 0_JPIM
+  coef_scatt_ir % fmv_icl_comp = 0_JPIM
+  coef_scatt_ir % fmv_icl_ishp = 0_JPIM
+  coef_scatt_ir % fmv_aer_pha_ioff = 0_JPIM
+  coef_scatt_ir % fmv_wcl_pha_ioff = 0_JPIM
+  coef_scatt_ir % fmv_icl_pha_ioff = 0_JPIM
+  coef_scatt_ir % fmv_aer_ph = 0_JPIM
+  coef_scatt_ir % fmv_wcl_ph = 0_JPIM
+  coef_scatt_ir % fmv_icl_ph = 0_JPIM
+  coef_scatt_ir % icl_nabs = 0_JPIM
+  coef_scatt_ir % icl_nsca = 0_JPIM
+  coef_scatt_ir % icl_nbpr = 0_JPIM
+  Nullify( coef_scatt_ir % fmv_aer_rh )
+  Nullify( coef_scatt_ir % fmv_wcl_rh )
+  Nullify( coef_scatt_ir % fmv_aer_rh_val )
+  Nullify( coef_scatt_ir % fmv_wcl_rh_val )
+  Nullify( coef_scatt_ir % fmv_wcl_ph_val_cos )
+  coef_scatt_ir % fmv_wcl_ph_val_min = 0._jprb
+  Nullify( coef_scatt_ir % ifmv_wcl_ph_val )
+  Nullify( coef_scatt_ir % fmv_aer_ph_val )
+  Nullify( coef_scatt_ir % fmv_aer_ph_val_cos )
+  Nullify( coef_scatt_ir % ifmv_aer_ph_val )
+  coef_scatt_ir % fmv_aer_ph_val_min = 0._jprb
+  Nullify( coef_scatt_ir % fmv_wcl_ph_val )
+  Nullify( coef_scatt_ir % fmv_icl_ph_val )
+  Nullify( coef_scatt_ir % fmv_icl_ph_val_cos )
+  coef_scatt_ir % fmv_icl_ph_val_min = 0._jprb
+  Nullify( coef_scatt_ir % ifmv_icl_ph_val )
+  Nullify( coef_scatt_ir % fmv_icl_dg )
+  Nullify( coef_scatt_ir % channels_solar )
+  Nullify( coef_scatt_ir % abs )
+  Nullify( coef_scatt_ir % sca )
+  Nullify( coef_scatt_ir % bpr )
+  Nullify( coef_scatt_ir % pha )
+  Nullify( coef_scatt_ir % confac )
+
+
+
+  Nullify( optp % optpaer )
+  Nullify( optp % optpwcl )
+  Nullify( optp % optpicl )
+
 
   If (imyproc == iioproc ) then
     ! 3 Read binary file
@@ -322,12 +466,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
           Call rttov_readcoeffs_binary  (&
                  & errorstatus,   &! out
                  & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
                  & file_lu,       &! in
                  & channels = channels ) ! in Optional 
        Else
           Call rttov_readcoeffs_binary  (&
                  & errorstatus,   &! out
                  & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
                  & file_lu       ) ! in 
        Endif
 
@@ -338,19 +486,24 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
           Call rttov_readcoeffs_ascii  (&
                  & errorstatus,   &! out
                  & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
                  & file_lu,       &! in
                  & channels = channels ) ! in Optional 
        Else
           Call rttov_readcoeffs_ascii  (&
                  & errorstatus,   &! out
                  & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
                  & file_lu       ) ! in 
        Endif
+
     Endif
 
     If( errorstatus /= errorstatus_success ) then
        ! Do not add any fatal/warning messages
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
        Return
     End If
 
@@ -361,7 +514,333 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
   Write( errMessage, '( "fast model version compatibility ",i2 )' )coef % fmv_model_ver
   Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
   Endif
-IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1,ZHOOK_HANDLE)
 
+    If(aerosl)then
+     If (imyproc == iioproc ) then
+     file_toclose = .False.
+     file_binary  = .False.
+
+     If ( .Not. Present (file_id_scatt_ir) ) Then
+        file_lu = 0
+     Else
+        file_lu = file_id_scatt_ir
+     Endif
+
+     ! 2 Beginning of coefficient opening sequence for aerosols file
+     !---------------------------------------------
+
+     ! test arguments instrument and file_id to decide whether to open
+     ! the file or not.
+     If ( Present (instrument ) ) Then
+
+        ! Binary filename
+        Call rttov_coeffname ( errorstatus, instrument, coeffname,aerosl=.True., lbinary = .True.  )
+        If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+           Return
+        Endif
+
+        ! test existence of binary file
+        Inquire( FILE = coeffname, EXIST = existence )
+        If ( existence ) Then
+           Write( errMessage, '( "open binary coefficient file ",a )' )&
+            & Trim(coeffname) 
+           Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+           ! Open binary file
+           Call rttov_opencoeff ( errorstatus, coeffname, file_lu, lbinary = .True. )
+           If ( errorstatus /= errorstatus_success ) Then
+              ! Binary open fails, try ASCII access
+              ! ASCII filename
+              Call rttov_coeffname ( errorstatus, instrument, coeffname,aerosl=.True. )
+              If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+                 Return
+              Endif
+              ! Open ASCII file
+              Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
+              If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+                 Return
+              Endif
+           Endif
+        Else
+           ! Try to open ASCII format
+
+           ! ASCII filename
+           Call rttov_coeffname ( errorstatus,instrument, coeffname ,aerosl=.True.)
+           If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+              Return
+           Endif
+           Write( errMessage, '( "open ASCII coefficient file ",a )' )&
+            & Trim(coeffname) 
+           Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+           ! Open ASCII file
+           Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
+           If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+              Return
+           Endif
+
+        End If
+        file_toclose = .True.
+
+     Else
+        ! instrument argument missing
+        If ( .Not. Present (file_id) ) Then
+           ! file_id argument missing
+           errorstatus = errorstatus_fatal
+           Write( errMessage, '( "instrument and file_id missing arguments." )' )
+           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+           Return
+        Endif
+     Endif
+
+     ! Find out if the file is ascii or binary
+     ! The inquire should work even if the file was opened externally
+     INQUIRE(file_lu,FORM=file_form)
+     IF ( file_form == 'FORMATTED' ) THEN
+       file_binary = .FALSE.
+     ELSEIF ( file_form == 'UNFORMATTED' ) THEN
+       file_binary = .TRUE.
+     ELSE
+       errorstatus = errorstatus_fatal
+       Write( errMessage, '(a)' ) 'Unknown file format: '//file_form
+       CALL Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+       RETURN
+     ENDIF
+
+     ! End of coefficient opening sequence
+     !-------------------------------------
+
+    endif
+
+  If (imyproc == iioproc ) then
+    ! 3 Read binary file
+    !-------------------
+    If( file_binary ) Then
+       If( Present ( channels ) ) Then
+          Call rttov_readcoeffs_binary  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &! inout
+                 & file_lu,       &! in
+                 & aerosl=.true. ,&! in
+                 & channels = channels ) ! in Optional 
+       Else
+          Call rttov_readcoeffs_binary  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &! inout
+                 & file_lu,       &! in 
+                 & aerosl=.true. ) ! in
+       Endif
+
+    ! 4 If no Binary file then read ASCII file
+    !-----------------------------------------
+    Else
+       If( Present ( channels ) ) Then
+          Call rttov_readcoeffs_ascii  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
+                 & file_lu,       &! in
+                 & channels = channels ) ! in Optional 
+       Else
+          Call rttov_readcoeffs_ascii  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
+                 & file_lu       ) ! in 
+       Endif
+
+    Endif
+
+    If( errorstatus /= errorstatus_success ) then
+       ! Do not add any fatal/warning messages
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+       Return
+    End If
+
+    If( file_toclose ) Then
+       Close ( unit = file_lu )
+    Endif
+
+  Write( errMessage, '( "fast model version compatibility ",i2 )' )coef % fmv_model_ver
+  Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+  Endif
+
+endif
+
+    If(clouds)then
+     If (imyproc == iioproc ) then
+     file_toclose = .False.
+     file_binary  = .False.
+
+     If ( .Not. Present (file_id) ) Then
+        file_lu = 0
+     Else
+        file_lu = file_id_optp
+     Endif
+
+     ! 3 Beginning of coefficient opening sequence for water clouds file
+     !---------------------------------------------
+
+     ! test arguments instrument and file_id to decide whether to open
+     ! the file or not.
+     If ( Present (instrument ) ) Then
+
+        ! Binary filename
+        Call rttov_coeffname ( errorstatus, instrument, coeffname,clouds=.True., lbinary = .True.  )  !
+        If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+           Return
+        Endif
+
+
+        ! test existence of binary file
+        Inquire( FILE = coeffname, EXIST = existence )
+        If ( existence ) Then
+           Write( errMessage, '( "open binary coefficient file ",a )' )&
+            & Trim(coeffname) 
+           Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+           ! Open binary file
+           Call rttov_opencoeff ( errorstatus, coeffname, file_lu, lbinary = .True. )
+           If ( errorstatus /= errorstatus_success ) Then
+              ! Binary open fails, try ASCII access
+              ! ASCII filename
+              Call rttov_coeffname ( errorstatus, instrument, coeffname,clouds=.True. ) !
+              If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+                 Return
+              Endif
+              ! Open ASCII file
+              Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
+              If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+                 Return
+              Endif
+           Endif
+        Else
+
+           ! Try to open ASCII format
+           ! ASCII filename
+           Call rttov_coeffname ( errorstatus,instrument,coeffname,clouds=.True. ) !
+           If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+              Return
+           Endif
+           Write( errMessage, '( "open ASCII coefficient file ",a )' )&
+            & Trim(coeffname) 
+           Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+           ! Open ASCII file
+           Call rttov_opencoeff ( errorstatus, coeffname, file_lu)
+           If ( errorstatus /= errorstatus_success ) Then
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+              Return
+           Endif
+
+        End If
+        file_toclose = .True.
+
+     Else
+        ! instrument argument missing
+        If ( .Not. Present (file_id) ) Then
+           ! file_id argument missing
+           errorstatus = errorstatus_fatal
+           Write( errMessage, '( "instrument and file_id missing arguments." )' )
+           Call Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+           Return
+        Endif
+     Endif
+
+     ! Find out if the file is ascii or binary
+     ! The inquire should work even if the file was opened externally
+     INQUIRE(file_lu,FORM=file_form)
+     IF ( file_form == 'FORMATTED' ) THEN
+       file_binary = .FALSE.
+     ELSEIF ( file_form == 'UNFORMATTED' ) THEN
+       file_binary = .TRUE.
+     ELSE
+       errorstatus = errorstatus_fatal
+       Write( errMessage, '(a)' ) 'Unknown file format: '//file_form
+       CALL Rttov_ErrorReport (errorstatus, errMessage, NameOfRoutine)
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+       RETURN
+     ENDIF
+
+     ! End of coefficient opening sequence
+     !-------------------------------------
+
+    endif
+
+  If (imyproc == iioproc ) then
+    ! 3 Read binary file
+    !-------------------
+    If( file_binary ) Then
+       If( Present ( channels ) ) Then
+          Call rttov_readcoeffs_binary  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &! inout
+                 & file_lu,       &! in
+                 & clouds=.true., &! in
+                 & channels = channels ) ! in Optional 
+       Else
+          Call rttov_readcoeffs_binary  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &! inout
+                 & file_lu,       &! in 
+                 & clouds=.true.  )! in
+       Endif
+
+    ! 4 If no Binary file then read ASCII file
+    !-----------------------------------------
+    Else
+       If( Present ( channels ) ) Then
+          Call rttov_readcoeffs_ascii  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
+                 & file_lu,       &! in
+                 & channels = channels ) ! in Optional 
+       Else
+          Call rttov_readcoeffs_ascii  (&
+                 & errorstatus,   &! out
+                 & coef,          &! inout
+                 & coef_scatt_ir, &! inout
+                 & optp,          &
+                 & file_lu       ) ! in 
+       Endif
+
+    Endif
+
+    If( errorstatus /= errorstatus_success ) then
+       ! Do not add any fatal/warning messages
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
+       Return
+    End If
+
+    If( file_toclose ) Then
+       Close ( unit = file_lu )
+    Endif
+
+  Write( errMessage, '( "fast model version compatibility ",i2 )' )coef % fmv_model_ver
+  Call Rttov_ErrorReport (errorstatus_info, errMessage, NameOfRoutine)
+  Endif
+
+endif
+IF (LHOOK) CALL DR_HOOK('RTTOV_READCOEFFS',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_readcoeffs

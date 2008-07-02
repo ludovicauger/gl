@@ -101,6 +101,9 @@ INTEGER(KIND=JPIM) :: IPWC, JPWC, &
 INTEGER(KIND=JPIM) :: IAOD, JAOD, &
  & IAODSTAT, IAODEVEN1, IAODEVEN2, IAODRDBFL, IAODANFLG, &
  & IAODPFLG, IAODFLG 
+INTEGER(KIND=JPIM) :: IGHG, JGHG, JGHGVAR, &
+ & IGHGSTAT, IGHGEVEN1, IGHGEVEN2, IGHGRDBFL, IGHGANFLG, &
+ & IGHGPFLG, IGHGFLG  
 INTEGER(KIND=JPIM) :: ICOD, JCOD, &
  & ICODSTAT, ICODEVEN1, ICODEVEN2, ICODRDBFL, ICODANFLG, &
  & ICODPFLG, ICODFLG
@@ -113,15 +116,13 @@ INTEGER(KIND=JPIM) :: IRFA, JRFA, &
 INTEGER(KIND=JPIM) :: IODA, JODA, &
  & IODASTAT, IODAEVEN1, IODAEVEN2, IODARDBFL, IODAANFLG, &
  & IODAPFLG, IODAFLG
-INTEGER(KIND=JPIM) :: IGHG, JGHG, JGHGVAR, &
- & IGHGSTAT, IGHGEVEN1, IGHGEVEN2, IGHGRDBFL, IGHGANFLG, &
- & IGHGPFLG, IGHGFLG  
 INTEGER(KIND=JPIM) :: IGRG, JGRG, JGRGVAR, &
  & IGRGSTAT, IGRGEVEN1, IGRGEVEN2, IGRGRDBFL, IGRGANFLG, &
  & IGRGPFLG, IGRGFLG
 INTEGER(KIND=JPIM) :: IAUX, JALL, &
  & IAUSTAT, IAUEVEN1, IAUEVEN2, IAURDBFL, IAUANFLG, &
  & IAUPFLG, IAUFLG  , IAUVERCO  
+INTEGER(KIND=JPIM) :: IRETR,INAK
 
 LOGICAL :: LLFAIL, LLREMOVE
 
@@ -130,7 +131,14 @@ CHARACTER (LEN = 8) :: CLSTID
 REAL(KIND=JPRB) :: ZLAT, ZLON, &
  & ZTIMDIF, &
  & ZWEIGHT, ZLATFV1, ZLONFV1, ZLATFV2, ZLONFV2, ZLATFV3, ZLONFV3, &
- & ZLATFV4, ZLONFV4, ZSOLELE, ZCLOCOV, ZCLOTPRE  
+ & ZLATFV4, ZLONFV4, ZSOLELE, ZCLOCOV, ZCLOTPRE, &
+ & ZSOZEN, ZSOAZI, ZSTZEN, ZSTAZI
+INTEGER(KIND=JPIM) :: ISIIND, ISFIND    
+! BEN - define the parameters for error on AOD as a function of scattering angle  (Crouzille et al., 2007)
+REAL(KIND=JPRB), PARAMETER :: CAERPA=0.007, CAERPB=0.0012, CAERPC=0.001
+REAL(KIND=JPRB) :: ZDEGTORAD, ZRADTODEG, ZPI
+LOGICAL :: LLAODERRSC 
+REAL(KIND=JPRB) :: ZAZIDIF, ZCOS1, ZCOS2, ZCOS3, ZCOS4, ZSCATAN
 
 REAL(KIND=JPRB) :: ZO3PRES, ZO3PRL, ZO3, &
  & ZO3OERR, ZO3PERR, ZO3FERR, ZO3RERR, &
@@ -198,6 +206,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !                       ------
 IF (LHOOK) CALL DR_HOOK('REO3SIN',0,ZHOOK_HANDLE)
 ZEPS=1.E-12_JPRB
+IRETR = -9
 
 !*          1.1         GET OBS. PARAMETERS FROM "HEADER"
 
@@ -324,6 +333,36 @@ ZCLOCOV  = SATHDR(KTSP ,MDBRO3CLC)
 
 ZCLOTPRE = SATHDR(KTSP ,MDBRO3CP )
 
+!BEN - the following are MODIS AEROSOL parameters
+
+!*         3.2.1.11     SOLAR ZENITH ANGLE (deg)
+
+ZSOZEN=    SATHDR(KTSP,MDBAERSOZ)
+
+!*         3.2.1.12     SOLAR AZIMUTH ANGLE (deg)
+
+ZSOAZI=    SATHDR(KTSP,MDBAERSOA)
+
+!*         3.2.1.13     SATELLITE ZENITH ANGLE (deg)
+
+ZSTZEN=    SATHDR(KTSP,MDBAERSTZ)
+
+!*         3.2.1.14     SATELLITE AZIMUTH ANGLE (deg)
+
+ZSTAZI=    SATHDR(KTSP,MDBAERSTA)
+
+!*         3.2.1.15     SNOW ICE INDICATOR
+
+ISIIND=    SATHDR(KTSP,MDBAERSII)
+
+!*         3.2.1.16     SURFACE TYPE INDICATOR
+! 0 = land
+! 5 = ocean
+! 6 = coast
+! 7 = desert 
+
+ISFIND=    SATHDR(KTSP,MDBAERSTF)
+
 !*          3.3         BODY PARAMETERS
 
 !*          3.3.1       WE ACCEPT: 1. RETRIEVED OZONE LAYERS
@@ -350,6 +389,7 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 86).OR.&
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 87).OR.&
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 88).OR.&
+   & ROBODY(JALL  ,MDBVNM) == NVNUMB( 89).OR.&
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 91).OR.&
    & ROBODY(JALL  ,MDBVNM) == NVNUMB( 92)     ) THEN
      
@@ -407,6 +447,28 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
 
   332 CONTINUE
 
+!*          3.3.1.0     Write averaging kernel info into retrype
+!                       IRETR=0 if no ak info in data
+!                       IRETR=1 if ak info in data
+
+
+  IF (IRETR == -9) THEN
+    IF (NROWS_ROBODY /= NROWS_SATBODY ) THEN
+      WRITE(NULOUT,'('' REO3SIN : NROWS_ROBODY /= NROWS_SATBODY '',I4,x,I4)') &
+       & NROWS_ROBODY, NROWS_SATBODY
+      LDMESAGE = .TRUE.
+      CALL ABOR1('SUBROUTINE REO3SIN: NROWS_ROBODY /= NROWS_SATBODY ')
+    ENDIF
+    INAK = SATBODY(JALL,MDB_NAK_AT_REO3_BODY)
+    IF(INAK > 0) THEN
+       IRETR = 1
+    ELSE
+       IRETR = 0
+    ENDIF
+    ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) = IRETR
+  ENDIF
+
+
 !*          3.3.1.1     VERTICAL COORDINATE
 
   3311 CONTINUE
@@ -441,9 +503,22 @@ ALL_DATA_LOOP: DO JALL = MLNKH2B(KTSP),MLNKH2B(KTSP+1)-1
     ROBODY(JALL ,MDBOER ) = RMDI
   ENDIF
 
-!*          3.3.1.4     THE REST OF ERROR STATISTICS
+!*          3.3.1.4     OBS. ERROR for averaging kernels
 
   3314 CONTINUE
+  IF(ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) == 1 ) THEN
+    IF(ROBODY(JALL  ,MDBOERAK) /= RMDI ) THEN
+      IF(.NOT.(ROBODY(JALL ,MDBOERAK) >= RDWMLIM.AND.&
+       & ROBODY(JALL ,MDBOERAK) <= RUPMLIM) .AND. &
+       & ( ABS(ROBODY(JALL ,MDBOERAK)) > ZEPS)    ) GO TO 3315  
+      ROBODY(JALL ,MDBOERAK ) = RMDI
+    ENDIF
+  ELSE
+    ROBODY(JALL ,MDBOERAK ) = RMDI
+  ENDIF
+!*          3.3.1.5     THE REST OF ERROR STATISTICS
+
+  3315 CONTINUE
   ROBODY(JALL  ,MDBRER) = RMDI
   ROBODY(JALL  ,MDBPER) = RMDI
   ROBODY(JALL  ,MDBFGE) = RMDI
@@ -485,7 +560,8 @@ O3_LOOP: DO JO3   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 
 !*          4.2.2       VARIABLE
 
-    IF(ROBODY(IO3  ,MDBVAR) /= RMDI ) THEN
+!    IF(ROBODY(IO3  ,MDBVAR) /= RMDI .AND. ROBODY(IO3  ,MDBVAR) /=  0._JPRB) THEN
+    IF(ROBODY(IO3  ,MDBVAR) /= RMDI) THEN
       ZO3     = ROBODY(IO3  ,MDBVAR  )
     ELSE
       IO3STAT = ICHSTAT_REJECT( IO3STAT )
@@ -495,6 +571,12 @@ O3_LOOP: DO JO3   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 
     ZO3PERR = RMDI
     ZO3OERR = ROBODY(IO3,MDBOER)
+! The following change was suggested by Antje, but should not go into operations yet.
+!    IF(ZO3 /= RMDI) THEN
+!      ZO3OERR = MAX(ZO3OERR,0.05*ZO3)        ! minimun value of 5% obsvalue
+!    ELSE
+!      ZO3OERR = RMDI
+!    ENDIF
     CALL FINOERR(ZO3PERR,ZO3OERR,ZO3FERR)
 
 !*          4.2.4       STATUS, EVENTS, FLAGS
@@ -710,19 +792,30 @@ GRG_LOOP: DO JGRG=1,JPGRG
 
 !*          4.5.2       VARIABLE
 
-      IF(ROBODY(IGRG  ,MDBVAR) /= RMDI ) THEN
+      IF(ROBODY(IGRG  ,MDBVAR) /= RMDI .AND. ROBODY(IGRG  ,MDBVAR) /= 0._JPRB ) THEN
         ZGRG  = ROBODY(IGRG  ,MDBVAR  )
       ELSE
         IGRGSTAT = ICHSTAT_REJECT( IGRGSTAT )
       ENDIF
 
 !*          4.5.3       ERROR STATISTICS
+!                       Different observation errors for observations
+!                       with and without averaging kernels
 
       ZGRGPERR = RMDI
-      ZGRGOERR = ROBODY(IGRG,MDBOER)
-!antje
-      IF(ZGRGOERR == RMDI) THEN
-        ZGRGOERR = 0.1*ZGRG        !ADE set obs error to 10% if not set
+    
+      IF(ROBHDR(KTSP ,MDB_RETRTYPE_AT_HDR) == 1 ) THEN
+!Antje Dethof: Don't use the AK obs error yet.
+!        ZGRGOERR = ROBODY(IGRG,MDBOERAK)       ! with averaging kernels
+        ZGRGOERR = ROBODY(IGRG,MDBOER)          ! without averaging kernels
+      ELSE
+        ZGRGOERR = ROBODY(IGRG,MDBOER)          ! without averaging kernels
+      ENDIF
+
+      IF(ZGRG /= RMDI) THEN
+        ZGRGOERR = MAX(ZGRGOERR,0.05*ZGRG)        ! minimun value of 5% obsvalue
+      ELSE
+        ZGRGOERR = RMDI
       ENDIF
 !antje
       CALL FINOERR(ZGRGPERR,ZGRGOERR,ZGRGFERR)
@@ -750,9 +843,15 @@ GRG_LOOP: DO JGRG=1,JPGRG
   ENDDO GRG_VAR_LOOP
 ENDDO GRG_LOOP
 !-----------------------------------------------------------------------
-!-----------------------------------------------------------------------
 !*          4.6         RETRIEVED AEROSOL OPTICAL DEPTH AT 0.55 MICRONS (AOD) 
 
+! BEN - set this flag to true for parameterization of error on aerosol optical depth depending on scattering angle 
+LLAODERRSC=.TRUE.
+! BEN - constants
+ZDEGTORAD = (ACOS(-1.0_JPRB)/180._JPRB)
+ZRADTODEG =(1.0_JPRB/ZDEGTORAD)
+ZPI=ACOS(-1.0_JPRB)
+ 
 AOD_LOOP: DO JAOD   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
   IF(ROBODY(JAOD  ,MDBVNM) == NVNUMB( 78)) THEN
     IAOD  = JAOD
@@ -782,10 +881,34 @@ AOD_LOOP: DO JAOD   = MLNKH2B(KTSP ),MLNKH2B(KTSP +1)-1
 !*          4.6.3       ERROR STATISTICS
 
     ZAODPERR = RMDI
-!BEN Rough first estimate of obs. error = 20% of obs value (see also Collins et al. 2001) 
-!    ZAODOERR  = MAX(0.2_JPRB*ZAOD,0.01_JPRB) 
-!BEN Increased to 50% of obs value
-    ZAODOERR  = MAX(0.5_JPRB*ZAOD,0.01_JPRB) 
+    ZAODOERR  = MAX(0.5_JPRB*ZAOD,0.02_JPRB) 
+
+!BEN - computation of errors according to value of scattering angle (for MODIS only: see Crouzille et al, 2007)
+    IF(LLAODERRSC) THEN    
+     IF(ISFIND == 5) THEN   ! check surface flag indicator to select AOD over ocean only 
+!      WRITE(NULOUT,*) 'REO3SIN: SURFACE FLAG', ISFIND 
+! compute scattering angle from satellite/solar zenith/azimuth angles
+      ZAZIDIF=ABS(ZSTAZI-ZSOAZI)* ZDEGTORAD      
+! safety checks 
+      IF(ZAZIDIF < 0.0_JPRB) ZAZIDIF = ZAZIDIF +2.0_JPRB * ZPI
+      IF(ZAZIDIF > (2.0_JPRB*ZPI) ) ZAZIDIF = ZAZIDIF -2.0_JPRB * ZPI
+      ZCOS1=  COS(ZSOZEN * ZDEGTORAD)
+      ZCOS2=  COS(ZSTZEN * ZDEGTORAD)
+      ZCOS3=  COS(ZAZIDIF)
+      ZCOS4= -ZCOS1 * ZCOS2 -SQRT(1.0_JPRB-ZCOS1**2) * SQRT(1.0_JPRB-ZCOS2**2) * ZCOS3
+! safety checks
+      IF( ZCOS4 >  1.0_JPRB) ZCOS4 = 1.0_JPRB
+      IF( ZCOS4 < -1.0_JPRB) ZCOS4 =-1.0_JPRB
+! scattering angle in degrees 
+      ZSCATAN=ACOS(ZCOS4) * ZRADTODEG
+! Error as a function of scattering angle
+!      WRITE(NULOUT,*) 'REO3SIN: AZI/ZEN and SCAT ANGLES', ZSOZEN, ZSOAZI, ZSTZEN, ZSTAZI, ZSCATAN
+!      ZAODOERR  = ZAOD * (CAERPA + CAERPB * ZSCATAN)+ CAERPC
+! BEN increased error
+      ZAODOERR  = MAX(ZAODOERR + 0.10_JPRB * ZAOD, 0.02_JPRB)  
+     ENDIF
+    ENDIF
+
     CALL FINOERR(ZAODPERR,ZAODOERR,ZAODFERR)
 
 !*          4.6.4       STATUS, EVENTS, FLAGS

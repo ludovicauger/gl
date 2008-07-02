@@ -373,7 +373,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
      &             pdicedin,     zdicedt,                  &
      &             zpf,          zdpf,          zps,       &
      &             zdpsdin,      zahyb,         zbhyb,     &
-!
+
      &             zcov2d,       zcwpath,       zdraindt,  &
      &             zdsnowdt,     zpreta,        zprcpst,   &
      &             zprcpcu,      zstsnow,       zcusnow,   &
@@ -403,13 +403,13 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
           enddo
         enddo 
       endif 
-!
+
 !     =========================================================
 !     5. Convert 'pdifcs' (temporary temperature tendency) and 
 !        'pdifcq' (temporary humidity tendency) to enthalpy 
 !        tendency ("enthalpy") = T*cpair*ccpq* dq/dt + cp*dT/dt
 !     =========================================================
-!
+
       do jk=1,knlev
         do jl=kstart,kstop
           pdifcs(jl,jk)=                              &
@@ -417,37 +417,37 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
      &    pt(jl,jk)*cpair*ccpq*pdifcq(jl,jk)
         enddo 
       enddo 
-!
+
 !     =========================================================
 !     6. Compute the conversion from tendencies to fluxes for
 !        the different output parameters , by calls to the
 !        conversion routine 'hltend2flx':
 !     ---------------------------------------------------------
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pdifcs     )
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pdifcq     )
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pdifcql    )
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pdifcqn    )
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pfccql     )
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pfccqn     )
 !   
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pfcsql     )
-!
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pfcsqn     )
-!
+
 !    =========================================================
 if(lhook)  call dr_hook('hlstraco',1,zhook_handle)
 end subroutine hlstraco

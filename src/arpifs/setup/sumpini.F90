@@ -54,8 +54,10 @@ subroutine sumpini(kulnam)
 !   Modified 04-11-25 by Y. Seity Add LAROME
 !   Modified 05-05-17 by A. Alias Add NFRCORM
 !   Modified 06-06-06 M. Ko"hler   Single Column Model option (LSCMEC) 
+!   Modified 01-11-07 G.Mozdzynski Use NSPECRESMIN to control max value of NPRTRW
 !   R. El Khatin  11-May-2007 LIMP_NOOLAP=.T. as default
 !   R. El Khatib 27-Apr-2007   LIMP_NOOLAP=.F. if no message passing
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------
 USE PARDIM   , ONLY : JPNULNAM
@@ -68,6 +70,7 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    NCNTVAR  ,NFRDHFG  ,NFRDHFZ  ,NFRDHFD  ,NFRDHP   , &
  &                    NFRCO    ,NPROC    ,NOUTPUT  ,NPRINTLEV,           &
  &                    NFRMASSCON         ,NPRGPNS  ,NPRGPEW  ,NPRTRW   , &
+ &                    NSPECRESMIN        , &
  &                    NPRTRNS  ,NPRTRV   ,NPRTRM   ,NPRTRN   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG              , &
@@ -78,18 +81,18 @@ USE YOMCT0   , ONLY : NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   ,NSDITS   , &
  &                    L_SCREEN_CALL, L_SPLIT_SCREEN,NFSRHIS  , &
  &                    LALLOPR  ,LSITRIC  ,LNOBGON  ,LREFGEN  ,LRETCFOU , &
  &                    LWRTCFOU ,LRFOUTCNORM        ,LRGPTCNORM         , &
- &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL , &
- &                    LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
+ &                    LVERCOR  ,LPC_OLD  ,LPC_NESC ,LPC_FULL ,LPC_CHEAP, &
+ &                    LPC_NESCT,LTENC    ,LALLTC   ,RTENC    ,NINTERPTRAJ, &
  &                    NINTERPINCR, NINTERPINCRORDER, NINTERPINCRLIMIT, &
  &                    NINTERPTRAJORDER, NINTERPTRAJLIMIT, LSCREEN_OPENMP, &
- &                    LAROME   ,NFRCORM, LSFORC,LSCMEC, NSHISTS, &
- &                    LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR,LARPEGEF_RDGP_TRAJBG
+ &                    LAROME   ,NFRCORM, LSFORC, LSCMEC, LCOUPLO4, LSPBSBAL, &
+ &                    NSHISTS, LARPEGEF_RDGP_INIT,LARPEGEF_RDGP_TRAJHR, &
+ &                    LARPEGEF_RDGP_TRAJBG
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCVER  , ONLY : LVERTFE  ,NVSCH
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMIOPNH , ONLY : LTRAJNH
-USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LIMP     , &
- &                    LIMP_NOOLAP,LEQ_REGIONS
+USE YOMMP    , ONLY : MYPROC   ,NPRCIDS  ,MP_TYPE  ,MBX_SIZE ,LEQ_REGIONS
 USE YOMMPI   , ONLY : MINTET   ,MREALT
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
@@ -108,7 +111,7 @@ INTEGER(KIND=JPIM),INTENT(INOUT) :: KULNAM
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib
+INTEGER(KIND=JPIM) :: IDV_CHUNK_SIZE, isqr, ja, ib, iprtrv
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -119,8 +122,9 @@ INTEGER(KIND=JPIM) :: NTRACE_STATS
 INTEGER(KIND=JPIM) :: NSTATS_MEM
 INTEGER(KIND=JPIM) :: NPRNT_STATS
 LOGICAL :: LSTATS_MEM,LSTATS_ALLOC
-LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LLTRACE_STATS
+LOGICAL :: LSTATS,LSTATSCPU,LSYNCSTATS,LDETAILED_STATS,LXML_STATS,LLTRACE_STATS
 LOGICAL :: LLSTATS_OMP, LLSTATS_COMMS,LBARRIER_STATS
+
 
 !     ------------------------------------------------------------------
 
@@ -155,12 +159,12 @@ LOPT_SCALAR=.FALSE.
 LOPT_RS6K=.FALSE.
 #endif
 
-LIMP_NOOLAP=.TRUE.
 nproc=0
 nprgpns=0
 nprgpew=0
 nprtrw =0
 nprtrv =0
+nspecresmin=0
 noutput=1
 lmpoff=.false.
 lmpdiag=.false.
@@ -173,6 +177,7 @@ lstats = .false.
 lstatscpu = .false.
 lsyncstats = .false.
 ldetailed_stats = .false.
+lxml_stats = .false.
 lbarrier_stats = .false.
 nstats_mem = 0
 lstats_mem = .false.
@@ -181,9 +186,8 @@ ntrace_stats = 0
 nprnt_stats=2
 mp_type=JP_BLOCKING_STANDARD
 mbx_size=0
-limp=.false.
 nconf=1
-!nconf=302
+LCOUPLO4  =.false.
 nprintlev=0
 call posnam(kulnam,'NAMPAR0')
 read(kulnam,nampar0)
@@ -193,6 +197,7 @@ call posnam(kulnam,'NAM_DISTRIBUTED_VECTORS')
 read(kulnam,nam_distributed_vectors)
 
 IF (.not.lstats) ldetailed_stats=.false.
+IF (.not.lstats) lxml_stats=.false.
 IF (.not.lstats) lbarrier_stats=.false.
 
 IF (ldetailed_stats) THEN
@@ -238,34 +243,45 @@ if ( nproc > 1 ) lmpoff=.false.
 CLOSE(KULNAM)
 IF (.NOT.LMPOFF) THEN
   CALL MPL_INIT(KOUTPUT=NPRINTLEV)
-ELSE
-  LIMP_NOOLAP=.FALSE.
 ENDIF
 CALL c_drhook_init_signals(1) ! Get Dr.Hooks signals in case DR_HOOK was OFF
 OPEN(KULNAM,ACTION="READ")
 
-!    define dependent processor numbers if necessary
+! Set defaults for NPRTRW and NPRTRV if necessary (where NPROC=NPRTRW-NPRTRV)
+! Note NPRTRW will not be allowed to be greater than NSPECRESMIN
+
+IF( nspecresmin == 0 )THEN
+! nspecresmin was not specified in nampar0 so give it a large default value
+  nspecresmin = nproc
+ENDIF
 
 if(nprtrw > 0) then
+! nprtrw must have been set via the namelist read, check it is consistent
+! i.e. nproc equals nprtrw * nprtrv
   if (nproc > 0.and.nprtrw*nprtrv /= nproc) call abor1(&
    & 'sumpini: inconsistency between nprtrw, nprtrv, and nproc')  
+  if (nprtrw > nspecresmin ) call abor1(&
+   & 'sumpini: nprtrw > nspecresmin')
 else
   if(LOPT_SCALAR) then
+!   set default values of nprtrw and nprtrv for scalar systems
     nprtrv=4
     nprtrw=nproc/nprtrv
-    if( nprtrv*nprtrw /= nproc )then
+    if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
       nprtrv=3
       nprtrw=nproc/nprtrv
-      if( nprtrv*nprtrw /= nproc )then
+      if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
         nprtrv=5
         nprtrw=nproc/nprtrv
-        if( nprtrv*nprtrw /= nproc )then
+        if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
           isqr=int(sqrt(real(nproc,JPRB)))
           do ja=isqr,nproc
             ib=nproc/ja
             if (ja*ib == nproc) then
               nprtrw=max(ja,ib)
               nprtrv=min(ja,ib)
+              if (nprtrw > nspecresmin ) call abor1(&
+               & 'sumpini: nprtrw (approx square value) > nspecresmin')
               exit
             endif
           enddo
@@ -273,11 +289,21 @@ else
       endif
     endif
   else
-!   default choice for vector based hardware
+!   set default values of nprtrw and nprtrv for vector systems
     nprtrw=nproc
     nprtrv=1
+    do iprtrv=1,nproc
+      nprtrv=iprtrv
+      nprtrw=nproc/nprtrv
+      if( nprtrv*nprtrw /= nproc .or. nprtrw > nspecresmin )then
+        cycle
+      else
+        exit
+      endif
+    enddo
   endif
 endif
+
 nprtrns=nprtrw
 nprtrm =nprtrw
 nprtrn =nprtrv
@@ -303,7 +329,7 @@ call sutag
 call gstats_setup(nproc,myproc,nprcids,&
  & lstats,lstatscpu,lsyncstats,ldetailed_stats,lbarrier_stats,&
  & llstats_omp,llstats_comms,lstats_mem,nstats_mem,lstats_alloc,&
- & lltrace_stats,ntrace_stats,nprnt_stats)  
+ & lltrace_stats,ntrace_stats,nprnt_stats,lxml_stats)  
 call gstats_psut
 call gstats_label_ifs
 

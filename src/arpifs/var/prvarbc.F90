@@ -1,22 +1,22 @@
 SUBROUTINE prvarbc (kversion)
 !-----------------------------------------------------------------------
 !   PRVARBC - Print table with variational bias parameter information
-!
+
 !   Purpose.
 !   --------
 !   Printing variational bias parameter information
-!
+
 !   Interface.
 !   ----------
 !   CALL prvarbc (kversion)
-!
+
 !   Input arguments:
 !      kversion  - table version
-!
+
 !   Author.
 !   -------
 !   Dick Dee (ECMWF)
-!
+
 !   Modifications.
 !   --------------
 !   Original    2004/03/19

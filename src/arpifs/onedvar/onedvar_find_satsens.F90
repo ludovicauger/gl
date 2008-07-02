@@ -1,13 +1,13 @@
 subroutine onedvar_find_satsens( kbufr_id, ksatsens_id, kstream1d)
 
 !**** 1D-Var in clouds/precipitation for SSM/I radiances
-!
+
 ! Given a satellite BUFR ID, retrieve information from the onedvar
 ! satellite lookup table. 
-!
+
 !   KSATSENSID  - The index of this satellite in the table (0 = not found)
 !   KSTREAM1D   - The 1DVar stream assigned to this satellite
-!
+
 ! 01-Mar-2007  A Geer  First implementation
 !  
 

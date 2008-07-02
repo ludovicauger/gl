@@ -12,11 +12,11 @@ USE YOMCT0   , ONLY : LNHDYN   ,CFPNCF   ,LFPART2  ,NCONF    ,NSTOP    ,&
  & LSMSSIG  ,LTWOTL   ,LFPOS    ,LIFSMIN  ,&
  & LOBSC1   ,LOBSREF  ,LELAM    ,LNF      ,&
  & LSITRIC  ,LPC_FULL ,&
- & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM
+ & LWRTCFOU ,LSLAG    ,LOBS    ,NFRCORM, LIFSTRAJ, LCOUPLO4_ENV
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
 USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
 USE YOMVAR   , ONLY : NSIMU    ,NSIM4D   ,NFRREF   ,NFRANA   ,&
- & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  
+ & NFRGRA   ,NSIM4DL  ,LTWANA  ,LAVARC   ,LMODERR  , NUPTRA, MUPTRA 
 USE YOMDYNA  , ONLY : LSLHD
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,NSITER   ,LSTRHD   ,LSIDG    ,&
  & NCURRENT_ITER,HDTIME_STRHD  ,LRHDI_LASTITERPC
@@ -35,7 +35,6 @@ USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOP    , ONLY : LINC
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
-USE YOMMASS  , ONLY : LMASCOR
 USE YOMSTOPH , ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
@@ -53,7 +52,7 @@ USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
  & GET_TRAJ_SPEC, READ_TRAJECTORY
 USE YOMSIG   , ONLY : RESTART
 USE MODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
-                    & SPMODERR, GPMODERR
+                    & SPMODERR, GPMODERR, NPERIOD_4DVAR
 USE SPECTRAL_FIELDS
 USE YOMHCP   , ONLY : NHECP
 USE YOMJQ    , ONLY : LSTATMERR
@@ -64,7 +63,10 @@ USE YOMMCUF  , ONLY : LMCUF
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC 
 USE YOMPPC   , ONLY : LMOVPH
+USE YOMGLOBS , ONLY : LPREMPOBS
 USE YEMJK    , ONLY : LEJK
+USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSINC
+USE YOMGRB   , ONLY : NGRBQ
 USE GMV_SUBS
 
 !**** *CNT4*  - Controls integration job at level 4
@@ -185,6 +187,7 @@ USE GMV_SUBS
 !   J.Berner     07-09-2006 new stochastic physics update 
 !   M. Drusch     17-Jan-2007 introduce nconf = 302
 !   A. Alias     : Mar-2007 Mass Correction in ALADIN : CORMASS3B (M.Deque)
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   Y. Seity     : 11-Jan-2008 add CDCONF(1:1)='S' for surfex output files 
 ! End Modifications
 !----------------------------------------------------------------
@@ -202,7 +205,7 @@ CHARACTER (LEN = 7) ::  CL_CPENV
 PARAMETER ( CL_CPENV = "SMSNAME" )
 
 INTEGER(KIND=JPIM) :: IACTIM, ICPLEN, IFILE, IHOUR, IINC, ILAG,&
- & IAVARE, IMIN, IOUTTYPE, IPPTR, ISTAT, ISTEP, &
+ & IAVARE, IMIN, IOUTTYPE, IPPTR, ISTEP, &
  & ISTOP, ITIME, J, JSTEP, JSITER, JJ, JGFL, iweak
 
 LOGICAL :: LL2D, LLCFU, LLCOLA,&
@@ -211,7 +214,7 @@ LOGICAL :: LL2D, LLCFU, LLCOLA,&
  & LLPLPP, LLRQCFU, LLRQXFU, LLSLOT, &
  & LLSPNRM, LLGPNRM, LLSTOP, LLSTRC, LLWRRC, LLWRRE, &
  & LLWRRW, LLWRTRA, LLWVTIME, LLXFU, LLFPOS, LLOBSC1, &
- & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS
+ & LLTLEVOL,LLASTRAJ,llevs,LLAGHIS, LLMASCOR
 
 REAL(KIND=JPRB) :: ZCT, ZSEC, ZT1, ZT2, ZVT, ZWT
 
@@ -280,6 +283,7 @@ END INTERFACE
 #include "cprep4.intfb.h"
 #include "cormass2.intfb.h"
 #include "cormass3b.intfb.h"
+#include "cormassdry.intfb.h"
 #include "dealmod.intfb.h"
 #include "dynfpos.intfb.h"
 #include "echkevo.intfb.h"
@@ -296,6 +300,7 @@ END INTERFACE
 #include "obsv.intfb.h"
 #include "ppclose.intfb.h"
 #include "ppflush.intfb.h"
+#include "post_obshor.intfb.h"
 #include "rdspec.intfb.h"
 #include "reset_accfie_vareps.intfb.h"
 #include "sigcheck.intfb.h"
@@ -327,9 +332,10 @@ END INTERFACE
 #include "wvcouple.intfb.h"
 #include "spmcuf.intfb.h"
 #include "gridpoint_norm.intfb.h"
+#include "couplo4_definitions.intfb.h"
 #include "add_moderr.intfb.h"
 #include "weak_constraint.intfb.h"
-
+#include "save4next.intfb.h"
 !      ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CNT4',0,ZHOOK_HANDLE)
@@ -446,6 +452,13 @@ ENDIF
 LLWRTRA=.NOT.(NCONF/100 == 0.OR.NCONF/100 == 2.OR.NCONF == 302)
 IACTIM=1
 
+
+IF (LCOUPLO4_ENV) THEN
+
+ CALL COUPLO4_DEFINITIONS 
+
+ENDIF
+
 !      ----------------------------------------------------------------
 
 !*    3.       Direct integration.
@@ -542,7 +555,7 @@ DO JSTEP=NSTAR2,ISTOP
 !             during the last forecast steps (after NST_HDIF_INI)
 
   IF (LVAREPS.AND.L_INC_HDIF.AND.(JSTEP >= NST_HDIF_INI)) THEN
-    CALL SUHDFVAREPS
+    CALL SUHDFVAREPS (JSTEP)
   ENDIF
 
 !*       3.4   Reset semi-implicit solver in the multilevel model, and the
@@ -663,7 +676,7 @@ DO JSTEP=NSTAR2,ISTOP
   LLPISP =IPISPS(JSTEP/NFRISP) == 1.AND.MOD(JSTEP,NFRISP) == 0
   LLMLPP =IHISTS(JSTEP/NFRHIS) == 1.AND.MOD(JSTEP,NFRHIS) == 0
   LLSMLPP =ISHISTS(JSTEP/NFSRHIS) == 1.AND.MOD(JSTEP,NFSRHIS) == 0
-  LMASCOR =IMASSCONS(JSTEP/NFRMASSCON) == 1.AND.MOD(JSTEP,NFRMASSCON) == 0
+  LLMASCOR=IMASSCONS(JSTEP/NFRMASSCON) == 1.AND.MOD(JSTEP,NFRMASSCON) == 0
   LLRQCFU=((JSTEP > 0).OR.LREACFU).AND.LCUMFU
   LLRQXFU=LXFU.AND.(NCONF == 1.OR.NCONF == 302).AND.(LREAXFU.OR.NSTOP > 0)
   LLWVTIME=(MOD(JSTEP,NSTPW) == 0).AND.(NCONF == 1.OR.NCONF == 302)
@@ -695,7 +708,24 @@ DO JSTEP=NSTAR2,ISTOP
     CALL SU4FPOS(ITIME)
   ENDIF
 
-!*       3.8.2  Diagnostics
+  !*       3.8.2.0  Massfixer
+
+  IF( LMASCOR.AND.LLMASCOR ) THEN
+    IF( LMASDRY ) THEN
+      DO JGFL=1,YGFL%NUMFLDS
+        IF (YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == NGRBQ) THEN
+          CALL CORMASSDRY(GFL,YGFL%NDIM,JGFL,JSTEP)
+          EXIT
+        ENDIF
+      ENDDO
+    ELSE
+      CALL CORMASSDRY(GFL,YGFL%NDIM,1,JSTEP)
+    ENDIF
+  ELSE
+    GMASSINC=0.0_JPRB
+  ENDIF
+
+  !*       3.8.2.1  Diagnostics
 
   IF (LLSPNRM) THEN
     IF (LMODERR.AND.JSTEP==0) THEN
@@ -768,7 +798,10 @@ DO JSTEP=NSTAR2,ISTOP
 !*       3.X  Weak Constraints 4D-Var
   IF (LMODERR) THEN
     iweak=MSTEPERR(NSTEP)
-    IF (NTYPE_MODERR==1.AND.iweak>0) CALL WEAK_CONSTRAINT
+    IF ((NTYPE_MODERR==1.OR. NTYPE_MODERR == 5).AND.iweak>0) CALL WEAK_CONSTRAINT
+    ISTEP=NSTEP*TSTEP
+    IF (LIFSTRAJ .AND. NUPTRA == MUPTRA .AND. &
+    & NTYPE_MODERR == 5 .AND. ISTEP == NPERIOD_4DVAR*3600) CALL SAVE4NEXT
     IF (NTYPE_MODERR==4.AND.iweak>0) THEN
       CALL ADD_MODERR(SPMODERR(iweak),GPMODERR(iweak))
     ENDIF
@@ -861,6 +894,9 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
 
     IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
+      ! ky: caution: for NSTOP=0, this sequence of STEPO requires that:
+      !     - the setup of SI scheme is done in SUDYN.
+      !     - GPPCBUF is allocated in SUSC2B if a PC scheme is switched on.
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
       IF(LLFPOS) THEN
@@ -954,6 +990,9 @@ DO JSTEP=NSTAR2,ISTOP
     ENDIF
 
     IF(JSTEP < NSTOP.OR.(JSTEP == NSTOP.AND.LLCOLA))THEN
+      ! ky: caution: for NSTOP=0, this sequence of STEPO requires that:
+      !     - the setup of SI scheme is done in SUDYN.
+      !     - GPPCBUF is allocated in SUSC2B if a PC scheme is switched on.
       CLCONF(2:2)='A'
       CLCONF(3:3)='A'
       IF(LLFPOS.AND..NOT.LL2D) THEN
@@ -1025,7 +1064,8 @@ DO JSTEP=NSTAR2,ISTOP
 
 !       3.11    Corrector step
 
-  IF(JSTEP < NSTOP .AND. NSITER > 0)THEN
+  IF( (JSTEP < NSTOP .AND. NSITER > 0).AND.&
+    &.NOT.(LSMSSIG .AND. LLSTOP .AND. LLSTRC) ) THEN
 
 ! ITERATION STEP
 
@@ -1071,11 +1111,10 @@ DO JSTEP=NSTAR2,ISTOP
 
   IF (LMODERR) THEN
     iweak=MSTEPERR(NSTEP)
-    IF (NTYPE_MODERR==2.AND.iweak>0) THEN
+    IF (NTYPE_MODERR == 2  .AND.iweak>0) THEN
       CALL ADD_MODERR(SPMODERR(iweak),GPMODERR(iweak))
     ENDIF
   ENDIF
-
 !*       3.14   Lagged Full-post-processing on physics and fluxes
 
   IF (LFPOS.AND.NFPCT0 >= 1.AND.LLPLPP) THEN
@@ -1094,9 +1133,6 @@ DO JSTEP=NSTAR2,ISTOP
       CALL FLUSH_IOSTREAM(Y_IOSTREAM_FDB)
       CALL MPL_BARRIER(CDSTRING='CNT4:')
       CALL GSTATS(1710,1)
-      IF(ISTAT /= 0) THEN
-        WRITE(NULOUT,'(A,I4)')' ERROR FLUSHING FDB, ERROR= ',ISTAT
-      ENDIF
     ENDIF
   ENDIF
 
@@ -1271,6 +1307,9 @@ IF ( ((LLOBSC1.AND.LOBS) .OR. &
   WRITE(NULOUT,'('' NSTEP ='',I6,'' OBSV    '',A9,3F8.3)')&
    & NSTEP,CLCONF,ZVT,ZCT,ZWT  
   IF(LLOBSC1) CALL DEALMOD
+  IF(LPREMPOBS) THEN
+    CALL POST_OBSHOR(.FALSE.)
+  ENDIF
   CALL OBSV('DI')
   CALL UPDOBS(1)
 ENDIF

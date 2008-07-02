@@ -218,6 +218,7 @@ VIEWS=\
 	hop_canari_robhdr \
 	hop_canari_robody \
 	mobhdrca_obsort \
+	numpool_radar \
 	obsortca_body \
 	obsortca_errstat \
 	obsortca_hdr2body \

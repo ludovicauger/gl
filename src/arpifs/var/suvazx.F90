@@ -74,19 +74,17 @@ USE CONTROL_VECTORS
 USE YOMTS    , ONLY : TSCVX
 
 IMPLICIT NONE
-INTEGER(KIND=JPIM) :: ii,jj,il
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-TYPE(control_vector) :: YLCV
-!REAL(KIND=JPRB),ALLOCATABLE :: YVAZX_PARAMS_TMP(:)
 
 #include "abor1.intfb.h"
 #include "chavar.intfb.h"
 #include "chavarin.intfb.h"
 #include "getmini.intfb.h"
-#include "grid2spec.intfb.h"
-#include "cvar3.intfb.h"
+!!#include "grid2spec.intfb.h"
+!!#include "cvar3.intfb.h"
 #include "suinif.intfb.h"
-#include "spec_concat.intfb.h"
+!!#include "spec_concat.intfb.h"
 
 !      ----------------------------------------------------------------
 
@@ -135,35 +133,36 @@ ELSE
     IF (LMODERR .AND. NTYPE_MODERR /= 1) THEN
 !GR NTYPE_MODERR=1: moderr part of CV must be zero in the beginning since it is the first guess departure
       IF (LFGMODERR) THEN
-        WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FG'
-        IF (LQEQB) THEN
-          ii=0
-          il=SPCTLMODERR%nspsizel
-          CALL ALLOCATE_CTLVEC(YLCV,LDINIT=.true.,KMERR=0)
-          IF (SIZE(YLCV%INITCV)/=il) CALL ABOR1('SUVAZX: Error LQEQB 1')
-          DO jj=1,NDIM_MODERR
-            CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
-            CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
-            CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
-            write(nulout,*) 'sp norms in suvazx before cvar3'
-            call spectral_norm_levs(spctlmoderr,'suvazx')
-            CALL CVAR3(SPCTLMODERR,YLCV,0)
-            YVAZX%MODERR(ii+1:ii+il)=YLCV%INITCV(:)
-            spctlmoderr=YLCV%INITCV(:)
-            write(nulout,*) 'sp norms in suvazx after cvar3'
-            call spectral_norm_levs(spctlmoderr,'suvazx')
-            ii=ii+il
-          ENDDO
-          IF (SIZE(YVAZX%MODERR)/=ii) CALL ABOR1('SUVAZX: Error LQEQB 2')
-          CALL DEALLOCATE_CTLVEC(YLCV)
-        ELSE
-          DO jj=1,NDIM_MODERR
-            CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
-            CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
-            CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
-            CALL CVAR3(SPCTLMODERR,YVAZX,jj,LJQBAL)
-          ENDDO
-        ENDIF
+!GR CVAR3 is not safe        WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC from FG'
+         WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC to ZERO, instead of using CVAR3'
+!GR-->        IF (LQEQB) THEN
+!          ii=0
+!          il=SPCTLMODERR%nspsizel
+!          CALL ALLOCATE_CTLVEC(YLCV,LDINIT=.true.,KMERR=0)
+!          IF (SIZE(YLCV%INITCV)/=il) CALL ABOR1('SUVAZX: Error LQEQB 1')
+!          DO jj=1,NDIM_MODERR
+!            CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
+!            CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
+!            CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
+!            write(nulout,*) 'sp norms in suvazx before cvar3'
+!            call spectral_norm_levs(spctlmoderr,'suvazx')
+!            CALL CVAR3(SPCTLMODERR,YLCV,0)
+!            YVAZX%MODERR(ii+1:ii+il)=YLCV%INITCV(:)
+!            spctlmoderr=YLCV%INITCV(:)
+!            write(nulout,*) 'sp norms in suvazx after cvar3'
+!            call spectral_norm_levs(spctlmoderr,'suvazx')
+!            ii=ii+il
+!          ENDDO
+!          IF (SIZE(YVAZX%MODERR)/=ii) CALL ABOR1('SUVAZX: Error LQEQB 2')
+!          CALL DEALLOCATE_CTLVEC(YLCV)
+!        ELSE
+!          DO jj=1,NDIM_MODERR
+!            CALL GRID2SPEC(GPFGMODERR(jj),SPGPMODERR)
+!            CALL SPEC_CONCAT(SPFGMODERR(jj),SPGPMODERR,SPCTLMODERR)
+!            CALL SPECTRAL_NORM(SPCTLMODERR,'SUVAZX FGMODERR')
+!            CALL CVAR3(SPCTLMODERR,YVAZX,jj,LJQBAL)
+!          ENDDO
+!GR<--        ENDIF
       ELSE
         WRITE(NULOUT,*)'SUVAZX: Set MODERR part of CTLVEC to ZERO'
       ENDIF

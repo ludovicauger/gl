@@ -46,20 +46,19 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOEAERATM, ONLY : LAERGBUD, LAERSCAV ,LAERSEDIM, LAERSURF, LAER6SDIA, &
  & LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERNGAT, LAERPRNT, LAERHYGRO, &
- & LAEROPT  , REPSCAER , NAERCONF
+ & LAEROPT  , REPSCAER , NAERCONF, NXT3DAER
 
 USE YOEAERSRC, ONLY : LEPAERO , &
  & NBINAER, NINDAER , NMAXTAER, NTAER  , NTYPAER, RGELAV , RGEMUV , &
  & RDGLAV , RDGMUV  , RCLONV  , RSLONV , RDCLONV, RDSLONV, LAEREXTR, &
- & RSSFLX , RLATVOL , RLONVOL , NDDUST , RBCPHIL, RBCPHOB, ROMPHIL, &
- & ROMPHOB, JKBIN, JKTYP
+ & RSSFLX , RLATVOL , RLONVOL , NDDUST , NSSALT , &
+ & RBCPHIL, RBCPHOB , ROMPHIL , ROMPHOB, JKBIN, JKTYP
+USE YOEAERMAP, ONLY : RDDUAER
 
 USE YOEPHY   , ONLY : LE4ALB
 
 USE YOEDBUG  , ONLY : KSTPDBG , NSTPDBG
 
-USE YOMCT0   , ONLY : NSTART
-USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RPI
 USE YOMGC    , ONLY : GELAM
 USE YOMGEM   , ONLY : NGPTOT
@@ -93,9 +92,6 @@ IF (LHOOK) CALL DR_HOOK('SU_AERW',0,ZHOOK_HANDLE)
 
 NMAXTAER=9
 NBINAER(:) = (/ 3, 3, 2, 2, 1, 1, 1, 1, 1 /)
-JKBIN(:) = 0
-JKTYP(:) = 0
-
 LEPAERO  =.FALSE.
 LAERCLIMG=.FALSE.
 LAERCLIMZ=.FALSE.
@@ -117,16 +113,18 @@ IF (NINDAT == 20021201 .AND. NSSSSS == 00000) THEN
 ENDIF
 
 NAERCONF=1
+NXT3DAER=0
 
 NTAER  =0
 NDDUST =5
+NSSALT =1
 
 ! the 9 types and assumed number of bins are:
 !  NTYPAER    bins  type
 !     1       1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns
 !     2       4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns
-!     3       7- 8  POM	    hydrophilic, hydrophobic
-!     4       9-10  BC	    hydrophilic, hydrophobic
+!     3       7- 8  POM     hydrophilic, hydrophobic
+!     4       9-10  BC      hydrophilic, hydrophobic
 !     5      11     sulfate
 !     6      12     fly ash
 !     7      13     pseudo-prognostic stratospheric aerosols
@@ -162,7 +160,41 @@ ROMPHOB = 1.0_JPRB-ROMPHIL
 
 !     ------------------------------------------------------------------
 
-!*         2.       READ VALUES OF PROGNOSTIC AEROSOL CONFIGURATION
+!*         2.       INITIALIZE GEOGRAPHICALLY-DEPENDENT AEROSOL PARAMETERS
+!                   ------------------------------------------------------
+
+! Canada                     1
+! Alaska                     2
+! USA                        3
+! Central America            4
+! South America              5
+! Brazil                     6
+! Iceland                    7
+! Ireland                    8
+! Britain                    9
+! Cont'al Europe            10
+! Russia (Europe)           11
+! Sahara                    12
+! Central Africa            13
+! Southern Africa           14
+! Siberia                   15 
+! Asian deserts             16
+! Saudi Arabia              17
+! Irak, Iran, Pakistan      18
+! India                     19
+! South China               20
+! Japan, South Korea        21
+
+! Tropical Pacific Islands  23
+! Australia. New Zealand    24
+
+! Greenland                 29
+! Antarctica                30
+
+RDDUAER(:)=1.0_JPRB
+!     ------------------------------------------------------------------
+
+!*         3.       READ VALUES OF PROGNOSTIC AEROSOL CONFIGURATION
 !                   -----------------------------------------------
 IF(NAERO > 0) THEN
  CALL POSNAM(NULNAM,'NAEAER')
@@ -172,6 +204,8 @@ ENDIF
 IF (.NOT.LE4ALB) THEN
   NDDUST=2
 ENDIF
+
+WRITE(UNIT=NULOUT,FMT='(''NSSALT='',I2,'' NDDUST='',I2)') NSSALT,NDDUST
 
 IF (LEPAERO) THEN
 
@@ -212,7 +246,7 @@ IF (LEPAERO) THEN
 
 !     ------------------------------------------------------------------
 
-!*       3.    INITIALIZE PROGNOSTIC AEROSOL PHYSICAL AND OPTICAL PARAMETERS
+!*       4.    INITIALIZE PROGNOSTIC AEROSOL PHYSICAL AND OPTICAL PARAMETERS
 !              -------------------------------------------------------------
 
   CALL SU_AERP
@@ -220,19 +254,21 @@ IF (LEPAERO) THEN
 
 !      ----------------------------------------------------------------
 
-!*       4.    PRINT FINAL VALUES.
+!*       5.    PRINT FINAL VALUES.
 !              -------------------
 
   WRITE(UNIT=NULOUT,FMT='('' LEPAERO = '',L5 &
-   & ,'' NTAER   = '',I2 ,'' NDDUST = '',I1,/&
+   & ,'' NTAER   = '',I2 ,'' NDDUST = '',I1,'' NSSALT = '',I1,/&
    & ,'' NTYPAER = '',9I3,/ &
    & ,'' NBINAER = '',9I3,/   &
    & ,'' JKTYP   = '',15I3,/&
    & ,'' JKBIN   = '',15I3  &
    & )')&
-   & LEPAERO,NTAER,(NTYPAER(JAER),JAER=1,9),(NBINAER(JAER),JAER=1,9),&
+   & LEPAERO,NTAER, NDDUST, NSSALT, (NTYPAER(JAER),JAER=1,9),(NBINAER(JAER),JAER=1,9),&
    & (JKTYP(JAER),JAER=1,15), (JKBIN(JAER),JAER=1,15)
-  WRITE(UNIT=NULOUT,FMT='('' NAERO = '',I2,'' NACTAERO = '',I2)') NAERO,NACTAERO
+  WRITE(UNIT=NULOUT,FMT='('' NAERO = '',I2,'' NACTAERO = '',I2,'' NXT3DAER = '',I2)') &
+   & NAERO,NACTAERO,NXT3DAER
+
   WRITE(UNIT=NULOUT,FMT='('' LAERGBUD = '',L3 &
    & ,'' LAERNGAT = '',L3 &
    & ,'' LAERDRYDP= '',L3 &
@@ -246,6 +282,8 @@ IF (LEPAERO) THEN
    & )')&
    & LAERGBUD,LAERNGAT, LAERDRYDP,LAERSEDIM,LAERHYGRO,LAERSCAV,LAER6SDIA,LAERCLIMZ,LAERCLIMG,LAERCLIST
   WRITE(UNIT=NULOUT,FMT='('' RSSFLX= '',10E10.3)') RSSFLX
+  WRITE(UNIT=NULOUT,FMT='('' RDDUAER= '',30F4.1)') RDDUAER
+  WRITE(UNIT=NULOUT,FMT='('' Interaction prognostic aerosols and radiation: LAEROPT= '',9I4)') LAEROPT
   IF (NTYPAER(9) /= 0) THEN
     WRITE(UNIT=NULOUT,FMT='('' RLATVOL= '',F5.2 &
      & ,'' RLONVOL= '',F6.2,'' RGEMUV= '',F6.4,'' RGELAV= '',F6.4 &

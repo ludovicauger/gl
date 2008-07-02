@@ -7,7 +7,6 @@ IMPLICIT NONE
 SAVE
 
 !     ------------------------------------------------------------------
-#ifdef DOC
 
 !*    Control variables for the job - constant within job
 
@@ -79,7 +78,8 @@ SAVE
 !  NECRILSG : switch for reading LSG file (default =0)
 !              = 0    reading only the first LSGxxxxGT3B+0000 file
 !              = 1    reading LSG at all coupling moments
-#endif
+ 
+!  LESPCPL: control of spectral coupling
 
 REAL(KIND=JPRB) :: RLSDX
 INTEGER(KIND=JPIM), PARAMETER :: JPLSGT=20
@@ -106,5 +106,7 @@ LOGICAL :: LE0COTA
 LOGICAL :: LEREADINI
 LOGICAL :: LRDLSG
 LOGICAL :: LEQLIMSAT
+
+LOGICAL :: LESPCPL
 !     ------------------------------------------------------------------
 END MODULE YEMCT0

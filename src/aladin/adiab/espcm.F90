@@ -3,17 +3,15 @@ SUBROUTINE ESPCM(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
 USE YOMCT0   , ONLY : LNHDYN   ,LSITRIC
+USE YOMDIM   , ONLY : NFLEVG
+USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW,LNHX
+USE YOMDYN   , ONLY : LIMPF
+USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
 USE YOMSP    , ONLY : SPVOR    ,SPDIV    ,SPT      ,SPSPD    ,SPSVD    , &
  & SPNHX     ,SPSP    ,SPGFL
-USE YOMMP    , ONLY : NSPEC2V  ,NSPEC2VF
-USE YOMDYN   , ONLY : LIMPF
-USE YOMDYNA  , ONLY : LNHX
 USE YOMLUN   , ONLY : NULOUT
 USE YOM_YGFL , ONLY : YGFL
-
-#ifdef DOC
 
 !**** *ESPCM* - Multi tasking interface to ESPCSI/ESPNHSI/ESPCHOR
 
@@ -95,8 +93,8 @@ USE YOM_YGFL , ONLY : YGFL
 !        M.Janousek   : Sep 2005: replacement of ETRMTOS/ETRSTOM by TRMTOS/TRSTOM
 !        K. YESSAD: (Aug 2005). SI scheme in ALADIN done like in ARPEGE.
 !        F. Taillefer : Apr 2006: replacement of ESPOS by SPOS
+!        03-Dec-2007 K. Yessad     Phi-gw NH model.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -125,6 +123,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "espchor.intfb.h"
 #include "espcsi.intfb.h"
 #include "espnhsi.intfb.h"
+#include "espnhsi_geogw.intfb.h"
 #include "spos.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
@@ -220,8 +219,13 @@ IF(CDCONF == 'A'.OR.CDCONF == 'F'.OR.CDCONF == 'I'.OR.&
     IF (NSPEC2V > 0) THEN
       ! * SI scheme:
       IF (LNHDYN) THEN
-        CALL ESPNHSI(CDCONF,IM,1,NSPEC2V,LLONEM,&  
-         & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+        IF (LNH_PDVD) THEN
+          CALL ESPNHSI(CDCONF,IM,1,NSPEC2V,LLONEM,&  
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+        ELSEIF (LNH_GEOGW) THEN
+          CALL ESPNHSI_GEOGW(CDCONF,IM,1,NSPEC2V,LLONEM,&  
+           & ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG,ZSPSPDG,ZSPSVDG)  
+        ENDIF
       ELSE
         CALL ESPCSI(CDCONF,IM,1,NSPEC2V,LLONEM,ZSPVORG,ZSPDIVG,ZSPTG,ZSPSPG)  
       ENDIF

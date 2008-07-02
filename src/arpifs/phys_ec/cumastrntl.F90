@@ -377,8 +377,8 @@ REAL(KIND=JPRB) :: ZWMEAN5(KLON) ! mean updraught velocity
 
 ! scaling factor and momentum massflux
 REAL(KIND=JPRB) :: ZMFS5(KLON), ZMFUUS5(KLON,KLEV), ZMFDUS5(KLON,KLEV) ,&
-          & ZMFUUB5(KLON), ZMFUVB5(KLON), ZMFDUB5(KLON), ZMFDVB5(KLON) ,&
-          & ZMF_SHAL5(KLON)
+                 & ZMFUUB5(KLON), ZMFUVB5(KLON),&
+                 & ZMF_SHAL5(KLON)
 
 ! Allocatable arrays for Tracers
 REAL(KIND=JPRB), DIMENSION(:,:)  ,ALLOCATABLE  :: ZMFUUC5, ZMFDUC5, ZMFUDR5, ZMFDDR5,&
@@ -438,6 +438,7 @@ CALL CUININTL &
 
 CALL CUBASENTL &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & LDLAND,&
  & ZTENH5,   ZQENH5,   PGEOH5,   PAPH5,&
  & pqhfl5,   pahfs5,   psstru5,  psstrv5,  pvervel5,&
  & PTEN5,    PQEN5,    PGEO5,&
@@ -895,7 +896,6 @@ ELSE
         ZMFUS5(JL,JK)=ZMFUS5(JL,JK)*ZMFS5(JL)
         ZMFUQ5(JL,JK)=ZMFUQ5(JL,JK)*ZMFS5(JL)
         ZMFUL5(JL,JK)=ZMFUL5(JL,JK)*ZMFS5(JL)
-        ZLGLAC5(JL,JK)=ZLGLAC5(JL,JK)*ZMFS5(JL)
         ZDMFUP5(JL,JK)=ZDMFUP5(JL,JK)*ZMFS5(JL)
         ZDMFEN5(JL,JK)=ZDMFEN5(JL,JK)*ZMFS5(JL)
         PLUDE5(JL,JK)=PLUDE5(JL,JK)*ZMFS5(JL)
@@ -910,6 +910,14 @@ ENDIF
 !*    6.5          IN CASE THAT EITHER DEEP OR SHALLOW IS SWITCHED OFF
 !                  RESET LDCUM TO FALSE-> FLUXES SET TO ZERO IN CUFLXN
 !                  ---------------------------------------------------
+
+!                 exclude pathological convective points
+DO JL=KIDIA,KFDIA
+  IF(KTYPE(JL)==2.AND.KCBOT(JL)==KCTOP(JL).AND.KCBOT(JL)>=KLEV-1) THEN
+    LDCUM(JL)=.FALSE.
+    KTYPE(JL)=0
+  ENDIF
+ENDDO
 
 IF (.NOT.LMFSCV .OR. .NOT.LMFPEN) THEN
   DO JL=KIDIA,KFDIA
@@ -1208,8 +1216,6 @@ IF(LMFDUDV) THEN
         IK=JK-1
         ZMFUUB5(JL)=ZMFUUS5(JL,JK)*(ZUU5(JL,JK)-PUEN5(JL,IK))
         ZMFUVB5(JL)=ZMFUUS5(JL,JK)*(ZVU5(JL,JK)-PVEN5(JL,IK))
-        ZMFDUB5(JL)=ZMFDUS5(JL,JK)*(ZUD5(JL,JK)-PUEN5(JL,IK))
-        ZMFDVB5(JL)=ZMFDUS5(JL,JK)*(ZVD5(JL,JK)-PVEN5(JL,IK))
       ENDIF
     ENDDO
 

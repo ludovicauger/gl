@@ -1,33 +1,31 @@
 !
 Subroutine rttov_calcemis_mw ( &
-     & profiles,         &! in
-     & geometry,         &! in
-     & coef,             &! in
-     & nfrequencies,     &! in
-     & nchannels,        &! in
-     & nprofiles,        &! in
-     & channels,         &! in
-     & polarisations,    &! in
-     & lprofiles,        &! in
-     & transmission,     &! in
-     & calcemiss,        &! in
-     & emissivity,     &! inout
-     & reflectivity,   &! out
-     & errorstatus   ) ! inout 
+      & profiles,         &! in
+      & geometry,         &! in
+      & coef,             &! in
+      & nchannels,        &! in
+      & nprofiles,        &! in
+      & channels,         &! in
+      & lprofiles,        &! in
+      & transmission,     &! in
+      & calcemis,         &! in
+      & emissivity,       &! inout
+      & reflectivity,     &! out
+      & errorstatus   )    ! inout 
   !
   ! Description:
   ! To compute MW surface emissivities for all channels and all
   ! profiles if desired
   !
   ! Copyright:
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  ! 
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Method:
@@ -40,11 +38,14 @@ Subroutine rttov_calcemis_mw ( &
   ! History:
   ! Version   Date     Comment
   ! -------   ----     -------
-  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith) 
+  !  1.0       01/12/2002  New F90 code with structures (P Brunel A Smith)
   !  1.1       02/01/2003  Comments added (R Saunders)
   !  1.2       24/01/2003  error return code changed to array size (P Brunel)
   !                        No more test on negative values for  emissivity input
   !  1.3       26/09/2003  Added polarimetric code and Fastem-3 (S English)
+  !  1.4       14/10/2005  Bug fix to wind10_direction calculation (J Cameron)
+  !  1.5       31/01/2007  Removed polarisation (R Saunders)
+  !  1.6       14/03/2007  Added abs to windratio (earlier bugfix   never implemented) RS
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -56,43 +57,72 @@ Subroutine rttov_calcemis_mw ( &
   !
   ! Imported Parameters:
   Use rttov_const, Only :   &
-       & pi                  ,&
-       & surftype_sea        ,&
-       & errorstatus_fatal 
+        & pi                  ,&
+        & surftype_sea        ,&
+        & errorstatus_fatal 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMANCS   ,ONLY : RMDI
 
   ! Imported Type Definitions:
   Use rttov_types, Only : &
-       & rttov_coef     ,&
-       & profile_Type   ,&
-       & transmission_Type  ,&
-       & geometry_Type 
+        & rttov_coef     ,&
+        & profile_Type   ,&
+        & transmission_Type  ,&
+        & geometry_Type 
 
   Use parkind1, Only : jpim     ,jprb
+USE PARKIND1  ,ONLY : JPRB
   Implicit None
 
   !subroutine arguments:
-  Integer(Kind=jpim),             Intent(in)    :: nprofiles
+  Integer(Kind=jpim),  Intent(in)    :: nprofiles
   Type(profile_Type),  Intent(in) ,Target   :: profiles(nprofiles)
   Type(geometry_Type), Intent(in) ,Target   :: geometry(nprofiles)
   Type(rttov_coef),    Intent(in)    :: coef
   Integer(Kind=jpim),  Intent(in)    :: nchannels
-  Integer(Kind=jpim),  Intent(in)    :: nfrequencies
-  Integer(Kind=jpim),  Intent(in)    :: channels(nfrequencies)
-  Integer(Kind=jpim),  Intent(in)    :: polarisations(nchannels,3)
-  Integer(Kind=jpim),  Intent(in)    :: lprofiles(nfrequencies)
+  Integer(Kind=jpim),  Intent(in)    :: channels(nchannels)
+  Integer(Kind=jpim),  Intent(in)    :: lprofiles(nchannels)
   Type(transmission_Type), Intent(in):: transmission
-  Logical,             Intent(in)    :: calcemiss(nchannels)
-  Real(Kind=jprb),                Intent(inout) :: emissivity(nchannels)
-  Real(Kind=jprb),                Intent(out)   :: reflectivity(nchannels)
-  Integer(Kind=jpim),             Intent(inout) :: errorstatus(nprofiles)
+  Logical,             Intent(in)    :: calcemis(nchannels)
+  Real(Kind=jprb),     Intent(inout) :: emissivity(nchannels)
+  Real(Kind=jprb),     Intent(out)   :: reflectivity(nchannels)
+  Integer(Kind=jpim),  Intent(inout) :: errorstatus(nprofiles)
+
+!INTF
+
+#include "rttov_errorreport.h"
 
   !local constants:
   Real(Kind=jprb), Parameter :: quadcof(4,2) = Reshape( &
-       & (/ 0.0_JPRB, 1.0_JPRB, 1.0_JPRB, 2.0_JPRB, &
-       & 1.0_JPRB, -1.0_JPRB, 1.0_JPRB, -1.0_JPRB  /), (/4,2/) ) 
+        & (/ 0.0_JPRB, 1.0_JPRB, 1.0_JPRB, 2.0_JPRB, &
+        & 1.0_JPRB, -1.0_JPRB, 1.0_JPRB, -1.0_JPRB  /), (/4,2/) ) 
   Real(Kind=jprb), Parameter :: freqfixed(4) = Reshape( &
-       & (/ 7.0_JPRB, 10.0_JPRB, 19.0_JPRB, 37.0_JPRB /), (/4/) ) 
+        & (/ 7.0_JPRB, 10.0_JPRB, 19.0_JPRB, 37.0_JPRB /), (/4/) ) 
+  ! zvpol and zhpol give proportion of v and h pol to use in emiss
+  Real(Kind=jprb), Parameter :: pol_v(3,7) = Reshape( &
+        & (/ 0.5_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 1.0_JPRB,  &
+        &    0.0_JPRB, 1.0_JPRB, 0.0_JPRB,  &
+        &    1.0_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 0.0_JPRB  /), (/3,7/) ) 
+  Real(Kind=jprb), Parameter :: pol_h(3,7) = Reshape( &
+        & (/ 0.5_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 1.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 1.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    1.0_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB, 0.0_JPRB  /), (/3,7/) ) 
+  Real(Kind=jprb), Parameter :: pol_s3(0:1,7) = Reshape( &
+        & (/ 0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 0.0_JPRB,  &
+        &    1.0_JPRB, 0.0_JPRB,  &
+        &    0.0_JPRB, 1.0_JPRB /), (/2,7/) ) 
 
   !local variables:
   Character (len=80) :: errMessage
@@ -105,8 +135,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: del1,del2             ! intermediate Debye variable
   Real(Kind=jprb) :: den1,den2             ! intermediate Debye variable
   Real(Kind=jprb) :: f1,f2                 ! intermediate Debye variable
+  Real(Kind=jprb) :: perm_free             ! permittivity (space)
+  Real(Kind=jprb) :: sigma                 ! saline water conductivity
   Real(Kind=jprb) :: perm_real1,perm_real2 ! permittivity (real part)
-  Real(Kind=jprb) :: perm_imag1,perm_imag2 !    .... imaginary part
+  Real(Kind=jprb) :: perm_imag1,perm_imag2,perm_imag3 !    .... imaginary part
   Real(Kind=jprb) :: perm_Real,perm_imag   ! permittivity (real, imaginary part)
   Real(Kind=jprb) :: perm_static           ! static land permittivity
   Real(Kind=jprb) :: perm_infinite         ! infinite frequency land permittivity
@@ -117,8 +149,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Real(Kind=jprb) :: small_rough_cor,foam_cor
   Real(Kind=jprb) :: large_rough_cor(2)
   Real(Kind=jprb) :: small_rough,large_rough ! small and large scale roughness
-  Real(Kind=jprb) :: emissstokes(nfrequencies,4)
-  Real(Kind=jprb) :: reflectstokes(nfrequencies,4)
+  Real(Kind=jprb) :: emissstokes(nchannels,4)
+  Real(Kind=jprb) :: reflectstokes(nchannels,4)
   Real(Kind=jprb) :: variance,varm
   Real(Kind=jprb) :: wind10
   Real(Kind=jprb) :: wind10_sq,windsec, windratio
@@ -142,18 +174,18 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Complex(Kind=jprb) :: permittivity ! permittivity
   Integer(Kind=jpim) :: i,j,chan,istokes,ifreq,m
   Integer(Kind=jpim) :: iquadrant    ! Determines which quadrant (NE, SE, SW, NW) the wind is blowing to
-  Integer(Kind=jpim) :: pol_id,iii    ! polarisation indice 
-  Integer(Kind=jpim) :: i_freq,j_stokes,ich,ichannel   ! indices used in azimuthal emissivity model
+  Integer(Kind=jpim) :: pol_id       ! polarisation indice
+  Integer(Kind=jpim) :: i_freq,j_stokes,ich   ! indices used in azimuthal emissivity model
   ! == pol_id +1
   !   1 average of vertical and horizontal
-  !   2 nominal vertical at nadir, rotating 
+  !   2 nominal vertical at nadir, rotating
   !      with view angle
-  !   3 nominal horizontal at nadir, rotating 
+  !   3 nominal horizontal at nadir, rotating
   !      with view angle
   !   4 vertical
   !   5 horizontal
-  !   6 vertical and horizontal
-  !   7 full stokes vector
+  !   6 + 45 minus -45 (3rd stokes vector)
+  !   7 left circular - right circular (4th stokes vector)
   Integer(Kind=jpim) :: jcof,jcofm1
   Type(profile_Type),  Pointer    :: prof
   Type(geometry_Type), Pointer    :: geom
@@ -161,22 +193,24 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header --------------------------------------------------------
 
+  ! If the coefficent file contains FASTEM 2 it contains also FASTEM 1 but
+  ! the version choosen is given by coef % fastem_ver value
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0_jpim,ZHOOK_HANDLE)
+  wanted_fastem_ver = coef % fastem_ver
+
   !Loop over channels
 
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
-  Do i = 1, nfrequencies
-     ichannel=polarisations(i,1)
-     If ( .Not. calcemiss(ichannel) ) Cycle
+  Do i = 1, nchannels
+     If ( .Not. calcemis(i) ) Cycle
      chan        = channels(i)
      prof        => profiles( lprofiles(i) )
      geom        => geometry( lprofiles(i) )
-     pol_id = coef % fastem_polar(chan) + 1
+     pol_id = coef % fastem_polar(chan) + 1_jpim
      !-------------------------------
      !0. Point to fastem coefficients
      !-------------------------------
 
      c => coef % fastem_coef
-
 
      !---------------
      !1. Sea surfaces
@@ -188,16 +222,22 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
         !1.1 Calculate channel independent variables
         !-------------------------------------------
         wind10_sq        =   prof % s2m % u * prof % s2m % u +&
-                              & prof % s2m % v * prof % s2m % v  
+                               & prof % s2m % v * prof % s2m % v 
         wind10           = Sqrt( wind10_sq )
-  if (prof % s2m % u >= 0.0_JPRB .AND. prof % s2m % v >= 0.0_JPRB) iquadrant=1
-  if (prof % s2m % u >= 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=2
-  if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v >= 0.0_JPRB) iquadrant=3
-  if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=4
-     windratio = 9999.0_JPRB
-     if (abs(prof % s2m % v) >= 0.0001_JPRB) windratio=prof % s2m % u/prof % s2m % v
-     windangle=atan(windratio)
-  wind10_direction = quadcof(iquadrant,1)*pi+windangle*quadcof(iquadrant,2)
+        if (prof % s2m % u >= 0.0_JPRB .AND. prof % s2m % v >= 0.0_JPRB) iquadrant=1
+        if (prof % s2m % u >= 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=2
+        if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v >= 0.0_JPRB) iquadrant=4
+        if (prof % s2m % u < 0.0_JPRB .AND. prof % s2m % v < 0.0_JPRB) iquadrant=3
+        if (abs(prof % s2m % v) >= 0.0001_JPRB) then
+	   windratio=prof % s2m % u/prof % s2m % v
+        else
+	   windratio=0.0
+	   if (abs(prof % s2m % u) > 0.0001_JPRB) then
+	      windratio=999999.0*prof % s2m % u
+	   endif
+	endif
+	windangle=atan(abs(windratio))
+        wind10_direction = quadcof(iquadrant,1)*pi+windangle*quadcof(iquadrant,2)
         windsec          = wind10 * geom%seczen
 
         !Set values for temperature polynomials (convert from kelvin to celsius)
@@ -230,19 +270,21 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
         perm_real2   = del2 / den2
         perm_imag1   = del1 * fen * f1 / den1
         perm_imag2   = del2 * fen * f2 / den2
+        ! perm_free = 8.854E-3_JPRB not 8.854E-12 as multiplied by 1E9 for GHz
+        perm_free    = 8.854E-3_JPRB
+        sigma        = 2.906_JPRB + 0.09437_JPRB * tcelsius
+        perm_imag3   = sigma / (2.0_JPRB * c(20) * perm_free * freq_ghz)
         perm_Real    = perm_real1 + perm_real2 + einf
+!        perm_imag    = perm_imag1 + perm_imag2 + perm_imag3
         perm_imag    = perm_imag1 + perm_imag2
         permittivity = Cmplx(perm_Real,perm_imag,jprb)
-
 
         !-------------------------------------------------------------
         !1.3 calculate complex reflection coefficients and corrections
         !-------------------------------------------------------------
 
-
         !1.3.1) Fresnel reflection coefficients
         !------
-
         perm1          = sqrt(permittivity - geom%sinzen_sq)
         perm2          = permittivity * geom%coszen
         rhth           = (geom%coszen-perm1) / (geom%coszen+perm1)
@@ -250,31 +292,28 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
         fresnel_v_Real = Dble(rvth)
         fresnel_v_imag = Aimag(rvth)
         fresnel_v      = fresnel_v_Real * fresnel_v_Real + &
-             & fresnel_v_imag * fresnel_v_imag 
+              & fresnel_v_imag * fresnel_v_imag 
         fresnel_h_Real = Dble(rhth)
         fresnel_h_imag = Aimag(rhth)
         fresnel_h      = fresnel_h_Real * fresnel_h_Real + &
-             & fresnel_h_imag * fresnel_h_imag 
-
+              & fresnel_h_imag * fresnel_h_imag 
 
         !1.3.2) Small scale correction to reflection coefficients
         !------
 
-        small_rough_cor = Exp( c(21) * wind10 * geom % coszen_sq / (freq_ghz_sq) )
-
+        If (freq_ghz >= 15.0_jprb) Then
+           small_rough_cor = Exp( c(21) * wind10 * geom % coszen_sq / (freq_ghz_sq) )
+        Else
+           small_rough_cor = 1.0_jprb
+        End If
 
         !1.3.3) Large scale geometric correction
         !------
 
-        ! If the coefficent file contains FASTEM 2 it contains 
-        ! also FASTEM 1 but the version choosen is given
-        ! by coef % fastem_ver value
-        wanted_fastem_ver = coef % fastem_ver
-
         !Point to correct coefficients for this version. There are 36 altogether.
-        !Those for FASTEM2 are stored in section 24:59 of the array, those for
+        !Those for FASTEM-2/3 are stored in section 24:59 of the array, those for
         !FASTEM1 in section 60:95.
-        If ( wanted_fastem_ver == 2 ) Then
+        If ( wanted_fastem_ver == 2 .or. wanted_fastem_ver == 3 ) Then
            c => coef%fastem_coef(24:59)
         Else
            c => coef%fastem_coef(60:95)
@@ -286,51 +325,51 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
         c => coef%fastem_coef
 
         large_rough_cor(1) = &
-             & zc(1)                  + &
-             & zc(2) * geom%seczen    + &
-             & zc(3) * geom%seczen_sq + &
-             & zc(4) * wind10        + &
-             & zc(5) * wind10_sq      + &
-             & zc(6) * windsec 
+              & zc(1)                  + &
+              & zc(2) * geom%seczen    + &
+              & zc(3) * geom%seczen_sq + &
+              & zc(4) * wind10         + &
+              & zc(5) * wind10_sq      + &
+              & zc(6) * windsec 
         large_rough_cor(2) = &
-             & zc(7)                   + &
-             & zc(8)  * geom%seczen    + &
-             & zc(9)  * geom%seczen_sq + &
-             & zc(10) * wind10        + &
-             & zc(11) * wind10_sq      + &
-             & zc(12) * windsec 
+              & zc(7)                   + &
+              & zc(8)  * geom%seczen    + &
+              & zc(9)  * geom%seczen_sq + &
+              & zc(10) * wind10         + &
+              & zc(11) * wind10_sq      + &
+              & zc(12) * windsec 
         large_rough_cor(:) = large_rough_cor(:) * 0.01_JPRB
 
         ! For Fastem-3 do not compute rough surface effects if theta > 60 degrees
-        If (wanted_fastem_ver <= 2.0_JPRB .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) Then 
+        If (wanted_fastem_ver <= 2.0_JPRB .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) Then
            emissstokes(i,1) = 1.0_JPRB - fresnel_v * small_rough_cor + large_rough_cor(1)
            emissstokes(i,2) = 1.0_JPRB - fresnel_h * small_rough_cor + large_rough_cor(2)
-  Else
-     emissstokes(i,1) = 1.0_JPRB - fresnel_v
+        Else
+           emissstokes(i,1) = 1.0_JPRB - fresnel_v
            emissstokes(i,2) = 1.0_JPRB - fresnel_h
-  End If
-  
+        End If
+
         emissstokes(i,3) = 0.0_JPRB
         emissstokes(i,4) = 0.0_JPRB
 
         !Apply foam correction
         foam_cor  = c(22) * ( wind10 ** c(23) )
-  emissstokes(i,1) = emissstokes(i,1) - foam_cor*emissstokes(i,1) + foam_cor
+        emissstokes(i,1) = emissstokes(i,1) - foam_cor*emissstokes(i,1) + foam_cor
         emissstokes(i,2) = emissstokes(i,2) - foam_cor*emissstokes(i,2) + foam_cor
 
-        If ( wanted_fastem_ver == 3) then       
+        If ( wanted_fastem_ver == 3 .and. prof % azangle /= rmdi) then
          ! Add azimuthal component from Fuzhong Weng (NOAA/NESDIS) based on work by Dr. Gene Poe (NRL)
          ! Angle between wind direction and satellite azimuthal view angle
-           
-         phi = wind10_direction-prof % azangle*pi/180.0_JPRB
+
+         phi = pi-(wind10_direction-prof % azangle*pi/180.0_JPRB)
          ! Assume 19m wind = 10m wind for now (fix later).
          u19=wind10
-         Do ich = 0,15       
+         Do ich = 0,15
             a1e = c(141+ich*12) + u19*(c(142+ich*12)+ u19*(c(143+ich*12)+u19*c(144+ich*12)))
             a2e = c(145+ich*12) + u19*(c(146+ich*12)+ u19*(c(147+ich*12)+u19*c(148+ich*12)))
             a3e = c(149+ich*12) + u19*(c(150+ich*12)+ u19*(c(151+ich*12)+u19*c(152+ich*12)))
-            i_freq = int(ich/4) + 1   ! 37, 19, 10, 7 GHz
-            j_stokes = mod(ich,4) + 1
+            i_freq = int(ich/4_jpim) + 1   ! 37, 19, 10, 7 GHz
+            j_stokes = mod(ich,4_jpim) + 1
             tbfixed(j_stokes,i_freq,1) = a1e !* prof % skin % t
             tbfixed(j_stokes,i_freq,2) = a2e !* prof % skin % t
             tbfixed(j_stokes,i_freq,3) = a3e !* prof % skin % t
@@ -369,20 +408,20 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
             Do M=1,3
          If(istokes.le.2) Then
             azimuthal_emiss=azimuthal_emiss+einterpolated(istokes,M)*cos(m*phi)*(1.0_JPRB-geom%coszen)&
-                  & /(1.0_JPRB - 0.6018_JPRB) 
+                   & /(1.0_JPRB - 0.6018_JPRB) 
          Else
             azimuthal_emiss=azimuthal_emiss+einterpolated(istokes,M)*sin(m*phi)*(1.0_JPRB-geom%coszen)&
-                   & /(1.0_JPRB - 0.6018_JPRB) 
+                    & /(1.0_JPRB - 0.6018_JPRB) 
          End If
             End Do
             emissstokes(i,istokes)=emissstokes(i,istokes)+azimuthal_emiss
          End Do
         End If
 
-        ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees  
+        ! Only apply non-specular correction for Fastem-3 if theta < 60 degrees
         If ((wanted_fastem_ver == 2 .or. (wanted_fastem_ver == 3 .And. geom%seczen <= 2.0_JPRB)) .And. &
-             & transmission % tau_surf(ichannel) < 0.9999_JPRB .And. &
-             & transmission % tau_surf(ichannel) > 0.00001_JPRB ) Then 
+              & transmission % tau_surf(0,i) < 0.9999_JPRB .And. &
+              & transmission % tau_surf(0,i) > 0.00001_JPRB ) Then 
 
            !Convert windspeed to slope variance using the Cox and Munk model
            variance = 0.00512_JPRB * wind10 + 0.0030_JPRB
@@ -392,7 +431,7 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
            If ( variance < 0.0_JPRB  ) variance = 0.0_JPRB
 
            !Compute surface to space optical depth
-           opdpsfc = -log(transmission % tau_surf(ichannel)) / geom%seczen
+           opdpsfc = -log(transmission % tau_surf(0,i)) / geom%seczen
 
            !Define nine predictors for the effective angle calculation
            zx(1) = 1.0_JPRB
@@ -411,28 +450,28 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
               jcofm1 = jcof-1
               !Switched h to v Deblonde SSMIS june 7, 2001
               zrough_h = zrough_h + &
-                   & zx(jcof) * ( c(96+jcofm1*3) &
-                   & + zx(8)    *   c(97+jcofm1*3) &
-                   & + zx(9)    *   c(98+jcofm1*3) ) 
+                    & zx(jcof) * ( c(96+jcofm1*3) &
+                    & + zx(8)    *   c(97+jcofm1*3) &
+                    & + zx(9)    *   c(98+jcofm1*3) ) 
               zrough_v = zrough_v + &
-                   & zx(jcof) * ( c(117+jcofm1*3) &
-                   & + zx(8)    *   c(118+jcofm1*3) &
-                   & + zx(9)    *   c(119+jcofm1*3) ) 
+                    & zx(jcof) * ( c(117+jcofm1*3) &
+                    & + zx(8)    *   c(118+jcofm1*3) &
+                    & + zx(9)    *   c(119+jcofm1*3) ) 
            End Do
 
-           zreflmod_v = (1.0_JPRB-transmission %tau_surf(ichannel)**zrough_v)&
-              & / (1.0_JPRB-transmission % tau_surf(ichannel)) 
-           zreflmod_h = (1.0_JPRB-transmission % tau_surf(ichannel)**zrough_h)&
-              & / (1.0_JPRB-transmission % tau_surf(ichannel)) 
+           zreflmod_v = (1.0_JPRB-transmission %tau_surf(0,i)**zrough_v)&
+               & / (1.0_JPRB-transmission % tau_surf(0,i)) 
+           zreflmod_h = (1.0_JPRB-transmission % tau_surf(0,i)**zrough_h)&
+               & / (1.0_JPRB-transmission % tau_surf(0,i)) 
            reflectstokes(i,1)  = zreflmod_v * (1.0_JPRB-emissstokes(i,1))
            reflectstokes(i,2)  = zreflmod_h * (1.0_JPRB-emissstokes(i,2))
-           reflectstokes(i,3)  = 0.0_JPRB
-           reflectstokes(i,4)  = 0.0_JPRB
+           reflectstokes(i,3)  = -0.5_JPRB * (zreflmod_v + zreflmod_h) * emissstokes(i,3)
+           reflectstokes(i,4)  = -0.5_JPRB * (zreflmod_v + zreflmod_h) * emissstokes(i,4)
         Else
-     reflectstokes(i,1) = 1.0_JPRB - emissstokes(i,1)
-     reflectstokes(i,2) = 1.0_JPRB - emissstokes(i,2)
-     reflectstokes(i,3) = 0.0_JPRB
-     reflectstokes(i,4) = 0.0_JPRB
+           reflectstokes(i,1) = 1.0_JPRB - emissstokes(i,1)
+           reflectstokes(i,2) = 1.0_JPRB - emissstokes(i,2)
+           reflectstokes(i,3) = 0.0_JPRB
+           reflectstokes(i,4) = 0.0_JPRB
         End If
 
         !--------------------
@@ -441,22 +480,13 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',0,ZHOOK_HANDLE)
 
      Else
 
-        If ( Any( c == 0.0_JPRB ) ) Then
-           Write( errMessage, '( "some fastem coefs are 0.0 " )' )
-           Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
-           errorstatus(:) = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
-           Return
-        End If
-
         ! Test input FASTEM land coefficients
         ! only coefs 1-3 are checked
         If ( Any( prof % skin % fastem(1:3) == 0.0_JPRB ) ) Then
-           Write( errMessage, '( "some profile fastem(1:3) values are 0.0 ",3(I3,1x) )' ) &
-            & coef%id_platform, coef%id_sat, coef%id_inst
+           Write( errMessage, '( "some profile fastem(1:3) values are 0.0 " )' )
            Call Rttov_ErrorReport (errorstatus_fatal, errMessage, NameOfRoutine)
            errorstatus(:) = errorstatus_fatal
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1_jpim,ZHOOK_HANDLE)
            Return
         End If
 
@@ -466,7 +496,6 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
         freqr         = prof % skin % fastem(3)
         small_rough   = prof % skin % fastem(4)
         large_rough   = prof % skin % fastem(5)
-        chan          = channels(i)
         freq_ghz      = coef % frequency_ghz(chan)
 
         !Simple Debye + Fresnel model gives reflectivities
@@ -478,16 +507,16 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
         permittivity = Cmplx(perm_Real,perm_imag,jprb)
         perm1     = sqrt(permittivity - geom%sinzen_sq)
         perm2     = permittivity * geom%coszen
-        rhth      = (geom%coszen - perm1) / (geom%coszen + perm1)                     
+        rhth      = (geom%coszen - perm1) / (geom%coszen + perm1)
         rvth      = (perm2 - perm1)/(perm2 + perm1)
         fresnel_v_Real = Dble(rvth)
         fresnel_v_imag = Aimag(rvth)
         fresnel_v      = fresnel_v_Real * fresnel_v_Real + &
-                        & fresnel_v_imag * fresnel_v_imag 
-        fresnel_h_Real = Dble(rhth)
+                         & fresnel_v_imag * fresnel_v_imag 
+        fresnel_h_Real = Dble(rhth)     
         fresnel_h_imag = Aimag(rhth)
         fresnel_h      = fresnel_h_Real * fresnel_h_Real + &
-                        & fresnel_h_imag * fresnel_h_imag 
+                         & fresnel_h_imag * fresnel_h_imag 
 
         !Small scale roughness correction
         delta           = 4.0_JPRB * pi * coef % ff_cwn(chan) * 0.1_JPRB * small_rough
@@ -504,30 +533,30 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
         emissstokes(i,2) = emissfactor_h - qdepol * emissfactor
         emissstokes(i,3) = 0.0_JPRB
         emissstokes(i,4) = 0.0_JPRB
-  
-  reflectstokes(i,:)  = 1.0_JPRB - emissstokes(i,:)
-  ! End of if sea else land if else endif loop
+        reflectstokes(i,:)  = 1.0_JPRB - emissstokes(i,:)
+        ! End of if sea else land if else endif loop
      End If
-     ! Now return only required polarisations - either the calculated vector (V, H, or full Stokes)
-     If (pol_id <= 3 .or. pol_id >= 6) then
-        Do ich=1,polarisations(i,3)
-     emissivity(ichannel+ich-1)=emissstokes(i,ich)
-           reflectivity(ichannel+ich-1)=reflectstokes(i,ich)
-        End Do
-     End If
-     ! Or V-pol only
-     If (pol_id == 4) then
-  emissivity(ichannel)=emissstokes(i,1)
-        reflectivity(ichannel)=reflectstokes(i,1)
-     End If
-     ! Or H-pol only
-     If (pol_id == 5) then
-  emissivity(ichannel)=emissstokes(i,2)
-        reflectivity(ichannel)=reflectstokes(i,2)
-     End If
+     !
+     ! Now calc channel emissivity after mixing v and h pol 
+     !                                         
+     emissfactor_v = pol_v(1,pol_id) + &
+           pol_v(2,pol_id) * geom%sinview_sq + &
+           pol_v(3,pol_id) * geom%cosview_sq
+     emissfactor_h = pol_h(1,pol_id) + &
+           pol_h(2,pol_id) * geom%sinview_sq + &
+           pol_h(3,pol_id) * geom%cosview_sq
+
+     emissivity(i) = emissstokes(i,1) * emissfactor_v + & 
+                 &   emissstokes(i,2) * emissfactor_h + &
+		 &   emissstokes(i,3) * pol_s3(0,pol_id) + &
+		 &   emissstokes(i,4) * pol_s3(1,pol_id)
+		 
+     reflectivity(i) = reflectstokes(i,1) * emissfactor_v + & 
+                 &     reflectstokes(i,2) * emissfactor_h + &
+		 &     reflectstokes(i,3) * pol_s3(0,pol_id) + &
+		 &     reflectstokes(i,4) * pol_s3(1,pol_id)
+
     ! End loop over channels
-
   End Do
-
-IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_CALCEMIS_MW',1_jpim,ZHOOK_HANDLE)
 End Subroutine rttov_calcemis_mw

@@ -1,4 +1,4 @@
-SUBROUTINE MWAVE_GP2OBS(PFIELD_GP,PFIELD,KCHAN)
+SUBROUTINE MWAVE_GP2OBS(PFIELD_GP,PFIELD,KCHAN,KSAT)
 
 !**** *MWAVE_GP2OBS* - 4D-VAR RAIN ASSIMILATION
 
@@ -7,6 +7,12 @@ SUBROUTINE MWAVE_GP2OBS(PFIELD_GP,PFIELD,KCHAN)
 !     PURPOSE.
 !     -------
 !     SEND SSMI OBS FROM GRID-POINT SPACE TO OBS PROCESSORS
+
+!     Copies input real array (PFIELD_GP) in grid-point
+!     space to output real array (PFIELD) in obs space.
+!     Because there may be more than one satellite/sensor in
+!     grid_point space, this function can be called multiple 
+!     times to build up data in obs space.
 
 !**   INTERFACE.
 !**   ---------
@@ -19,6 +25,7 @@ SUBROUTINE MWAVE_GP2OBS(PFIELD_GP,PFIELD,KCHAN)
 !     DATE  : 01-08-2006
 
 !     Modifications :
+!     17-Apr-2008   Alan Geer   Extension to multiple sensors
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,7 +33,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMCT0   , ONLY : NPROC
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMWAVE , ONLY : OB_JOBS, OB_FROM, OB_JROF_GP, GP_COUNT,OB_COUNT
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -34,7 +41,7 @@ IMPLICIT NONE
 
 REAL(KIND=JPRB),INTENT(IN) :: PFIELD_GP(NGPTOT,KCHAN)
 REAL(KIND=JPRB),INTENT(OUT) :: PFIELD(OB_COUNT(MYPROC),KCHAN)
-INTEGER(KIND=JPIM),INTENT(IN) :: KCHAN
+INTEGER(KIND=JPIM),INTENT(IN) :: KCHAN, KSAT
 
 INTEGER(KIND=JPIM) :: ITAG,IDIM_GP,IDIM_OB,ICHAN,II,IPROC
 REAL(KIND=JPRB),ALLOCATABLE :: ZBUF_GP(:,:)
@@ -47,82 +54,104 @@ IF (LHOOK) CALL DR_HOOK('MWAVE_GP2OBS',0,ZHOOK_HANDLE)
 ITAG=1
 
 IF(MYPROC == 1)THEN
-  IDIM_GP=MAXVAL(GP_COUNT)
-  IDIM_OB=MAXVAL(OB_COUNT)
+  IDIM_GP=MAXVAL(GP_COUNT(KSAT,:))
+  IDIM_OB=MAXVAL(OB_COUNT(:))
   ALLOCATE(ZBUF_GP(IDIM_GP,NPROC))
   ALLOCATE(ZBUF_OBS(IDIM_OB,NPROC))
 ENDIF
 
-ALLOCATE(ZBUF(GP_COUNT(MYPROC)))
+ALLOCATE(ZBUF(GP_COUNT(KSAT,MYPROC)))
 
-  DO ICHAN=1,KCHAN
+DO ICHAN=1,KCHAN
 
-    IF(MYPROC == 1)THEN
-      ZBUF_GP=0.0_JPRB
-      ZBUF_OBS=0.0_JPRB
+  IF(MYPROC /= 1)THEN
+
+    ! Send current obs space contents to processor 1
+    IF(OB_COUNT(MYPROC) /= 0)THEN
+      CALL MPL_SEND(PFIELD(1:OB_COUNT(MYPROC),ICHAN),&
+        & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
     ENDIF
 
-    ZBUF=0.0_JPRB
-  
-    DO II=1,GP_COUNT(MYPROC)
-      ZBUF(II)=PFIELD_GP(OB_JROF_GP(II,MYPROC),ICHAN)
+  ELSE
+
+    ZBUF_GP=0.0_JPRB
+
+    ! Gather current obs space contents from other processors
+    DO IPROC=2,NPROC
+      IF(OB_COUNT(IPROC) /= 0)THEN
+        CALL MPL_RECV(ZBUF_OBS(1:OB_COUNT(IPROC),IPROC),&
+         & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
+      ENDIF
     ENDDO
-  
-! Send back to MYPROC=1 and copy back to OBS addressing
-  
-    IF(MYPROC /=1)THEN
-      IF(GP_COUNT(MYPROC) /= 0)THEN
-        CALL MPL_SEND(ZBUF(1:GP_COUNT(MYPROC)),&
-         & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
-      ENDIF
-    
-    ELSE
-    
-      ZBUF_GP(1:GP_COUNT(1),1)= &
-              &      ZBUF(1:GP_COUNT(1))
-    
-      DO IPROC=2,NPROC
-        IF(GP_COUNT(IPROC) /= 0)THEN
-          CALL MPL_RECV(ZBUF_GP(1:GP_COUNT(IPROC),IPROC),&
-           & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
-        ENDIF
-      ENDDO
-    
-      DO IPROC=1,NPROC
-          DO II=1,GP_COUNT(IPROC)
-            ZBUF_OBS(OB_JOBS(II,IPROC),OB_FROM(II,IPROC))= &
-               &                 ZBUF_GP(II,IPROC)
-          ENDDO
-      ENDDO
-    
-    ENDIF
-    
-    
-! Send back to PE that owns OB
-    
-    IF(MYPROC == 1)THEN
-    
-      DO IPROC=2,NPROC
-        IF(OB_COUNT(IPROC) /= 0)THEN
-          CALL MPL_SEND(ZBUF_OBS(1:OB_COUNT(IPROC),IPROC),&
-           & KDEST=IPROC,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
-        ENDIF
-      ENDDO
-    
-      PFIELD(1:OB_COUNT(1),ICHAN) = &
-              &    ZBUF_OBS(1:OB_COUNT(1),1)
-    
-    ELSE
-    
-      IF(OB_COUNT(MYPROC) /= 0)THEN
-        CALL MPL_RECV(PFIELD(1:OB_COUNT(MYPROC),ICHAN),&
-         & KSOURCE=1,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
-      ENDIF
-    
-    
+
+    ! And from this processor, 1
+    ZBUF_OBS(1:OB_COUNT(1),1) = &
+             &   PFIELD(1:OB_COUNT(1),ICHAN)
+
+  ENDIF
+
+  ZBUF=0.0_JPRB
+  DO II=1,GP_COUNT(KSAT,MYPROC)
+    ZBUF(II)=PFIELD_GP(OB_JROF_GP(II,KSAT,MYPROC),ICHAN)
+  ENDDO
+
+  IF(MYPROC /=1)THEN
+
+    ! Send grid point space contents to processor 1
+    IF(GP_COUNT(KSAT,MYPROC) /= 0)THEN
+      CALL MPL_SEND(ZBUF(1:GP_COUNT(KSAT,MYPROC)),&
+       & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
     ENDIF
 
-  ENDDO
+  ELSE
+
+    ZBUF_GP(1:GP_COUNT(KSAT,1),1)= &
+            &      ZBUF(1:GP_COUNT(KSAT,1))
+
+    ! Gather grid point info from other processors   
+    DO IPROC=2,NPROC
+      IF(GP_COUNT(KSAT,IPROC) /= 0)THEN
+        CALL MPL_RECV(ZBUF_GP(1:GP_COUNT(KSAT,IPROC),IPROC),&
+         & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
+      ENDIF
+    ENDDO
+
+    ! Map back from grid point to obs space   
+    DO IPROC=1,NPROC
+      DO II=1,GP_COUNT(KSAT,IPROC)
+        ZBUF_OBS(OB_JOBS(II,KSAT,IPROC),OB_FROM(II,KSAT,IPROC))= &
+           &                 ZBUF_GP(II,IPROC)
+      ENDDO
+    ENDDO
+
+  ENDIF
+
+
+! Send back to PE that owns OB
+
+  IF(MYPROC == 1)THEN
+
+    DO IPROC=2,NPROC
+      IF(OB_COUNT(IPROC) /= 0)THEN
+        CALL MPL_SEND(ZBUF_OBS(1:OB_COUNT(IPROC),IPROC),&
+         & KDEST=IPROC,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
+      ENDIF
+    ENDDO
+
+    PFIELD(1:OB_COUNT(1),ICHAN) = &
+            &    ZBUF_OBS(1:OB_COUNT(1),1)
+
+  ELSE
+
+    IF(OB_COUNT(MYPROC) /= 0)THEN
+      CALL MPL_RECV(PFIELD(1:OB_COUNT(MYPROC),ICHAN),&
+       & KSOURCE=1,KTAG=ITAG,CDSTRING='MWAVE_GP2OBS' )
+    ENDIF
+
+
+  ENDIF
+
+ENDDO
 
 IF(MYPROC == 1)THEN
   DEALLOCATE(ZBUF_GP)

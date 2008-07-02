@@ -23,7 +23,7 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES,&
 !     *KTILES*       TILE INDEX
 !     *PTVL*         LOW VEGETATION TYPE (REAL)
 !     *PTVH*         HIGH VEGETATION TYPE (REAL)
-!     *PSOTY*        SOIL TYPE (REAL)                               (1-6)
+!     *PSOTY*        SOIL TYPE (REAL)                               (1-7)
 
 !     INPUT PARAMETERS (REAL):
 !     *PCVLC*        LOW VEGETATION COVER  (CLIMATE)                (0-1)
@@ -52,7 +52,7 @@ SUBROUTINE SURFBC (KIDIA,KFDIA,KLON,KTILES,&
 !     OUTPUT PARAMETERS (INTEGER):
 !     *KTVL*         LOW VEGETATION TYPE
 !     *KTVH*         HIGH VEGETATION TYPE
-!     *KSOTY*        SOIL TYPE                                      (1-6)
+!     *KSOTY*        SOIL TYPE                                      (1-7)
 
 !     METHOD
 !     ------

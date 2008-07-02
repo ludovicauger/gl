@@ -1,7 +1,7 @@
 ! Library:phys $Id: suhlconst.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
-subroutine suhlconst(kulout,mype)
+subroutine suhlconst(kulout,kype)
 
 !**** *suhlconst*   - Initialize yhlconst
 !                
@@ -63,7 +63,7 @@ use yhloption   , only : hlprt
 implicit none
 
 integer(kind=jpim),intent(in)    :: kulout
-integer(kind=jpim),intent(in)    :: mype
+integer(kind=jpim),intent(in)    :: kype
 
 real(kind=jprb) :: zhook_handle
 
@@ -74,7 +74,7 @@ real(kind=jprb) :: zhook_handle
 !        1.1 Set implicit default values
 
   if (lhook) call dr_hook('suhlconst',0,zhook_handle)
-!
+
   pi       = rpi
   latvap   = rlvtt
   rair     = rd
@@ -91,17 +91,17 @@ real(kind=jprb) :: zhook_handle
   carman   = vkarmn
   rearth   = ra
   omega    = romega
-!
+
 !     ------------------------------------------------------------------
-!
+
 !*       2.    Modify default values.
 !              ----------------------
 !        (name list reading not yet active) 
-!
+
 !     ------------------------------------------------------------------
 !*       3.    Print final values.
 !              -------------------
-if( hlprt > 1 .and. mype == 0 ) then 
+if( hlprt > 1 .and. kype == 0 ) then 
   write(unit=kulout,fmt='('' MODULE yhlconst initialized '')')
   write(unit=kulout,fmt='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
  & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4 &

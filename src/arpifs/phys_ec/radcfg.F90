@@ -5,7 +5,7 @@
 SUBROUTINE RADCFG(KST,KEND,KPROC,&
  & KSTGLO ,KFLDS, KBLOCKS,&
  & LDLAND,&
- & PB2 ,PGFL,&
+ & POROG,PB2,PGFL,&
  & PUT9,PVT9,PTT9,PSPT9,&
  & PSP_SB,PSP_SG,PSP_RR,&
  & PSD_VF,PSD_VN,PSD_VD,&
@@ -24,6 +24,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : NSTART, LTWOTL
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TDT
+USE YOMDYNA  , ONLY : LRWSDLR
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
 USE YOERIP   , ONLY : RCODECM  ,RSIDECM  ,RCOVSRM  ,RSIVSRM
@@ -36,7 +37,6 @@ USE SURFACE_FIELDS  , ONLY :  GPPOPER,&
  & YSD_VND, YSD_VN
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA
 
-#ifdef DOC
 !**** *RADCFG* - Radiation calculations on fine grid
 
 !     Purpose.
@@ -50,11 +50,11 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA
 !        --------------------
 !        KST,KEND  : FIRST AND LAST GRID POINTS FOR COMPUTATIONS
 !        KPROC     : AID TO DEBUG
+!        POROG     : surface orography
 !        PB2       : semilagrangian buffer 2
 !        PGFL      : unified_treatment grid-point fields
 
 !        LDLAND    : LAND MASK (.T. OVER LAND)
-
 !        PALBD     : DIFFUSE ALBEDO IN THE NSW SW INTERVALS
 !        PALBP     : PARALLEL ALBEDO IN THE NSW SW INTERVALS
 !        PCCNL     : CCN CONCENTRATION OVER LAND
@@ -109,8 +109,8 @@ USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YA
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !        JJMorcrette   20060511 MODIS albedo
 !        G. Balsamo    20070115 Soil type 
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -121,6 +121,7 @@ INTEGER(KIND=JPIM)               :: KPROC ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
 INTEGER(KIND=JPIM)               :: KBLOCKS ! Argument NOT used
 LOGICAL           ,INTENT(OUT)   :: LDLAND(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,KFLDS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(NPROMA,NFLEVG) 
@@ -157,13 +158,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQICE(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQLI(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQRAIN(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRAINT(NPROMA,NFLEVG) 
-!     POINTER BLOCKS
 
-!     boundaries
+!     ------------------------------------------------------------------
 
-! PPRE9  : (NPROMA,0:NFLEVG)     ; HALF LEVEL PRESSURE
-! PPRE9F : (NPROMA,  NFLEVG)     ; FULL LEVEL PRESSURE
-! PDELP9 : (NPROMA,0:NFLEVG+1)   ; PRESSURE DIFFERENCE ACROSS LAYERS
 ! ZRDELP9: (NPROMA,  NFLEVG  )   ; THEIR INVERSE
 ! ZLNPR9 : (NPROMA,  NFLEVG  )   ; LOGARITHM OF RATIO OF PRESSURE
 ! ZALPH9 : (NPROMA,  NFLEVG  )   ; COEFFICIENTS OF THE HYDROSTATICS
@@ -179,36 +176,10 @@ REAL(KIND=JPRB) :: ZDUM   (NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZR9(NPROMA,NFLEVG),ZCP9(NPROMA,NFLEVG)
 
 ! ZMU0  : (NPROMA)            ; SOLAR ANGLE
-! PMU0M : (NPROMA)            ; SOLAR ANGLE (between radiation steps)
 
 REAL(KIND=JPRB) :: ZMU0(NPROMA)
-! - 1D (GEOGRAPHICAL DISTRIBUTION) .
 
-! PALBD      : DIFFUSE ALBEDO IN THE NSW SW INTERVALS
-! PALBP      : PARALLEL ALBEDO IN THE NSW SW INTERVALS
-
-! PCCNL      : CCNs CONCENTRATION OVER LAND
-! PCCNO      : CCNs CONCENTRATION OVER OCEAN
-
-! - 2D (1:KLEV) .
-
-! PNEB       : FRACTIONAL CLOUDINESS FOR RADIATION.
-! PQICE      : SPECIFIC HUMIDITY OF SOLID WATER FOR RADIATION.
-! PQLI       : SPECIFIC HUMIDITY OF LIQUID WATER FOR RADIATION.
-! PQRAIN     : SPECIFIC HUMIDITY OF RAIN WATER FOR RADIATION.
-! PRAINT     : RAIN RATE FOR RADIATION.
-! PQSAT      : SPECIFIC HUMIDITY AT SATURATION.
-
-! - 1D (DIAGNOSTIC) .
-
-! PEMIR      : MODEL SURFACE LONGWAVE OUTSIDE WINDOW EMISSIVITY.
-! PEMIW      : MODEL SURFACE LONGWAVE WINDOW EMISSIVITY.
-! PEMIT      : MODEL SURFACE LONGWAVE EMISSIVITY.
-! PCCC       : CONVECTIVE CLOUD COVER
-! PLCC       : LOW CLOUD COVER
-! PMCC       : MEDIUM CLOUD COVER
-! PHCC       : HIGH CLOUD COVER
-! PTCC       : TOTAL CLOUD COVER
+REAL(KIND=JPRB),ALLOCATABLE :: ZSPD9(:,:)
 
 INTEGER(KIND=JPIM) ::  IEND, IENDC,  IST, ISTC, JK, JL, JROF
 INTEGER(KIND=JPIM) ::  IBL
@@ -217,6 +188,9 @@ LOGICAL :: LLFSTEP
 REAL(KIND=JPRB) :: ZDTPHY
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+#include "gnhdlrb.intfb.h"
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
@@ -225,12 +199,14 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('RADCFG',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    Interface to global arrays.
 !              ---------------------------
 
 !*       1.1   INITIAL COMPUTATIONS
-
-IF (LHOOK) CALL DR_HOOK('RADCFG',0,ZHOOK_HANDLE)
 
 IF(NSTEP > 0) THEN
   LLFSTEP=.FALSE.
@@ -272,6 +248,25 @@ CALL GPPREF(NPROMA,IST,IEND,NFLEVG,VAH,VBH,ZALPH9,PPRE9,PPRE9F)
 
 !*       3.3   Compute R, Cp 
 CALL GPRCP(NPROMA,IST,IEND,NFLEVG,PGFL=PGFL,KGFLTYP=9,PCP=ZCP9,PR=ZR9)
+
+!*       3.4   Transform "presim" pressures into "prehyd" pressures
+!              for input to the radiation scheme
+!              (deep-layer NH equations in the dynamics, but physics keeps
+!              the thin layer assumption and should see "prehyd" pressures
+!              only). 
+
+IF (LRWSDLR) THEN
+  ALLOCATE(ZSPD9(NPROMA,NFLEVG))
+  ! Ignore (provisionally) the NH effects in this calculation,
+  ! because GMV attribute YPH9%MSPD is not ready for the time being.
+  ! Normally, ZSPD9 should be <=> PGMV(.,.,YPH9%MSPD,IBLOCK) in RADDRV.
+  ZSPD9(IST:IEND,1:NFLEVG)=0.0_JPRB
+  ! Transform "presim" quantities into "prehyd" quantities.
+  CALL GNHDLRB(NPROMA,IST,IEND,.TRUE.,POROG,PTT9,ZR9,ZSPD9, &
+   & PPRE9F,PPRE9,PDELP9(1,1),ZRDELP9,ZLNPR9,ZALPH9)
+  DEALLOCATE(ZSPD9)
+  ! PSPT9 should not be used from now on.
+ENDIF
 
 !*       3.5   Astronomy.
 DO JROF=IST,IEND

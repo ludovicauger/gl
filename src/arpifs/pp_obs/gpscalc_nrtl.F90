@@ -2,7 +2,7 @@ SUBROUTINE gpscalc_nrTL(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRI
                       & P_NR,P_NR_PRIME)  
 
 !**** *gpscalc_nrTL* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -12,10 +12,10 @@ SUBROUTINE gpscalc_nrTL(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRI
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_nrTL(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRIME, &
 !                      & P_NR,& P_NR_PRIME)  
-!
+
 !     WHERE K_NLEV         =  number of full model levels
 !           P_ROC          =  radius of curvature
 !           P_LAT          =  pressure on the full model levels
@@ -26,8 +26,8 @@ SUBROUTINE gpscalc_nrTL(K_NLEV,P_ROC,P_LAT,P_ZG,P_ZG_PRIME,P_REFRAC,P_REFRAC_PRI
 !           P_NR           =  refractive index - radius product 
 !           P_NR_PRIME     =  Perturbed refractive index - radius product 
 
-!
-!
+
+
 !     gpscalc_nrtl is called from gpsro_tl
 
 !**   METHOD

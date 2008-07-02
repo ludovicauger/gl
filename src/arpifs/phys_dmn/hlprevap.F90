@@ -1,8 +1,8 @@
 ! Library:phys $Id: hlprevap.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
  subroutine hlprevap (                                 & 
-!
+
 ! scalars and logicals 
      &                 knhor,     knlev,    kstep,     &
      &                 kstart,    kstop,    pdtime,    &
@@ -23,15 +23,15 @@
      &                 pfplcl,    pfplcn,              &
      &                 pfplsl,    pfplsn,   pfccql,    &
      &                 pfccqn,    pfcsql,   pfcsqn     )
-!
+
 !     ---------------------------------------------------------------
-!
+
 !     --------   
 !     PURPOSE:   Compute precipitation release and the evaporation of
 !     --------   precipitation. Also compute the associated
 !                modifications of cloud water, specific humidity
 !                and temperature.
-!
+
 !     ---------------------------------------------------------------
 !     INTERFACE :   subroutine 'hlprevap' is called from
 !     ------------  subroutine 'hlconds'
@@ -91,22 +91,22 @@
 !       pztp          provisional value of temperature
 !       pzcwp         provisional value of specific cloud water
 !       pzcicep       provisional value of specific cloud ice 
-!
+
 !       pfccql       convective tendency for specific humidity 
 !                    (normally negative)
 !                    associated with the convective liquid water 
 !                    condensation (disregarding precipitation)
-!
+
 !       pfccqn       convective tendency for specific humidity 
 !                    (normally negative)
 !                    associated with the convective ice condensation
 !                    (disregarding precipitation)
-!
+
 !       pfcsql       Stratiform tendency for decreasing specific 
 !                    humidity associated with cloud water formation  
 !                    involving latent heat release but not
 !                    precipitation.
-!
+
 !       pfcsqn       Stratiform tendency for decreasing specific
 !                    humidity associated with cloud ice formation 
 !                    involving latent heat release but not
@@ -119,14 +119,14 @@
 !     ------------------------------------------------------------
 !     EXTERNAL SUBROUTINES:    none
 !     ------------------------------------------------------------
-!
+
 !     AUTHOR:         Bent H. Sass, (DMI), based on the research
 !     -------         during HIRLAM III-V projects.
-!
+
 !     MODIFICATIONS: 
 !     --------------
 !     Original version for ALADIN/ARPEGE: 2005-12-29
-!
+
 !     ============================================================
 !     1. Declarations. 
 !     ============================================================
@@ -234,7 +234,7 @@ real(kind=jprb)         :: zhook_handle
 !     =============================================================
 !     2. Initialize various constants and arrays.
 !     =============================================================
-!
+
 !     2.1 local constants   
 !     -------------------
 !     'zcpi'    inverse of specific heat capacity
@@ -336,7 +336,7 @@ real(kind=jprb)         :: zhook_handle
 
 !          3. Evaporation of precipitation
 !          ===================================================
-!
+
 !          3.1 compute help parameters such as
 !          pressure in middle of a layer (zpf) 
 !          pressure thickness (zdpf), 
@@ -370,10 +370,10 @@ real(kind=jprb)         :: zhook_handle
            pzdqsdt(jl)=epsilo*zpf*desdt(pztp(jl,jk))*zresat*zresat
 
 !          =========================================================
-!
+
 !          3.2 Convective evaporation and stratiform evaporation are
 !          treated separately. Two constraints should apply:
-!
+
 !          i)  First,  the evaporation in a layer must not exceed
 !              the precipitation passing through the layer in a
 !              given time step.
@@ -568,7 +568,7 @@ real(kind=jprb)         :: zhook_handle
 !             from the vertical velocity term and the resolved
 !             scale precipitation resembles convection for 
 !             resolved vertical motion of a few metres per second ) 
-!
+
               ztmp1=-zcofom1*pomf(jl,jk)
               ztmp=max( 0._jprb, min( ztmp1,1._JPRB) )
 

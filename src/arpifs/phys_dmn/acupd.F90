@@ -45,7 +45,7 @@ SUBROUTINE ACUPD( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! PTU       : Updraught temperature
 ! 
 ! - 2D FLUXES (0:KLEV) .
-!
+
 ! ----------------------------------------------------------------------
 ! -   OUTPUT ARGUMENTS (I/O because initialized to zero in aplpar)
 !     ----------------
@@ -135,7 +135,7 @@ ENDIF
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
-!
+
 LLSTASED=.TRUE.
 LLLAGSED=.FALSE.
 ZEPS1=1.E-10_JPRB

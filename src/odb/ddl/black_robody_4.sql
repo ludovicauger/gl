@@ -26,6 +26,7 @@ CREATE VIEW black_robody_4 AS
          fg_depar,                     // r/o
          final_obs_error UPDATED,      // possibly updated (in ECMA)
          fg_error,                     // r/o
+	 tausfc,                       // possibly updated
   FROM   timeslot_index, index, hdr, body, errstat
   WHERE	 (obstype = $satem)
     AND  (codetype = $atovs)

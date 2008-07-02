@@ -1,56 +1,46 @@
-SUBROUTINE LACDYNTL(CDCONF,KPROMA,KSTART,KPROF,PDT,&
- & PUT9  ,PVT9,&
+SUBROUTINE LACDYNTL(CDCONF,KST,KPROF,PDT,&
  & PUT95 ,PVT95,&
- & PUT0  ,PVT0  ,PTT0  ,PGFL,&
- & PDIVT0,PSPT0,&
- & PTT0L ,PTT0M ,PSPT0L,PSPT0M,&
- & PRES0,&
- & PKAP,&
- & PDELP0,PRDELP,PEVEL ,PVVEL ,PSGRTL,PSGRTM,&
- & PUT5  ,PVT5  ,PTT5  ,PGFL5,&
- & PDIVT5,PSPT5,&
- & PTT5L ,PTT5M ,PSPT5L,PSPT5M,&
- & PRES5 ,PKAP5,&
- & PDELP5,PRDELP5,PEVEL5,PVVEL5,PSGRT5L,PSGRT5M,&
- & PGM   ,PRCORI,POMVRL,POMVRM,&
- & POROG ,POROGL,POROGM,&
- & PEDOTT9, PUNLT9, PVNLT9, PTNLT9, PSPNLT9,&
- & PEDOTT95, PUNLT95, PVNLT95, PTNLT95, PSPNLT95,&
- & PUL9  ,PVL9  ,PTL9  ,PGFLL9,&
- & PCL9,&
- & PUL95 ,PVL95 ,PTL95 ,PGFLL95,&
- & PCL95,&
- & PUL0  ,PVL0  ,PTL0  ,PX9,&
- & PUL05 ,PVL05 ,PTL05 ,PX95,&
- & PUT1  ,PVT1  ,PTT1  ,PSPT1,&
- & PUT15 ,PVT15,&
- & PURL0 ,PVRL0 ,PWRL0 ,PURL9 ,PVRL9,&
- & PUSI  ,PVSI  ,PTSI  ,PSPSI,&
- & PURL05,PVRL05,PWRL05,PURL95,PVRL95,&
- & PULP9,PVLP9,PTLP9,PGFLLP9,&
- & PURL  ,PVRL  ,PWRL,&
- & PURL5 ,PVRL5 ,PWRL5,&
+ & PGFL,&
+ & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
+ & PGFL5,&
+ & PRE5,PKAP5,PDELP5,PRDELP5,PEVEL5,PVVEL5,PSGRT5L,PSGRT5M,&
+ & PGM,PRCORI,PGOMVRL,PGOMVRM,&
+ & POROG,POROGL,POROGM,&
+ & PGMV,PGMVS,PB1,PB2,PGMVT1,PGMVT1S, &
+ & PEDOTT95,PUNLT95,PVNLT95,PTNLT95,PSPNLT95,&
+ & PGMV5,PGMV5S,PB15, &
  & CDLOCK)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG   ,NFLSA    ,NFLEN
+USE YOMDIM   , ONLY : NPROMA   ,NFLEVG   ,NFLSA    ,NFLEN
+USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1,NFLDSLB15
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE YOMSLPHY , ONLY : LSLPHY
 USE YOMCT0   , ONLY : LTWOTL   ,LSPRT
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV  
-USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,NVLAG    ,LSIDG    ,&
- & NWLAG    ,NTLAG   ,BETADT   ,VESL    ,XIDT     ,&
- & LADVF   ,LIMPF    ,L2TLFF   ,LSETTLS  ,LELTRA  ,RCMSLP0  
+USE YOMDYN   , ONLY : RCORDIH  ,RCORDIF  ,LSIDG    ,&
+ & NVLAG   ,NWLAG    ,NTLAG    ,BETADT   ,VESL    ,XIDT     ,&
+ & LADVF   ,LIMPF    ,L2TLFF   ,LSETTLST ,LSETTLS  ,LELTRA  ,RCMSLP0  
 USE YOMSTA   , ONLY : RTSUR
 USE YOMGEM   , ONLY : VETAH    ,VDELB    ,RSTRET
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOM_YGFL , ONLY : YGFL, YQ
+USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9 ,MSLB1C9  ,&
+ & MSLB1U0  ,MSLB1V0  ,MSLB1T0  ,MSLB1SP9 ,&
+ & MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1UR9 ,MSLB1VR9 ,&
+ & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9
+USE PTRSLB15 , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1T95 ,MSLB1GFL95,MSLB1C95 ,&
+ & MSLB1U05 ,MSLB1V05 ,MSLB1T05 ,MSLB1SP95,&
+ & MSLB1UR05,MSLB1VR05,MSLB1WR05,MSLB1UR95,MSLB1VR95
+USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,&
+ & MSLB2U15 ,MSLB2V15 ,MSLB2URL ,MSLB2VRL ,MSLB2WRL ,&
+ & MSLB2URL5,MSLB2VRL5,MSLB2WRL5
 
-#ifdef DOC
 !**** *LACDYNTL* Semi-Lagrangian scheme.  (tangent-linear version)
 !                Computation of the t and t-dt useful quantities
 !                 at grid-points.
@@ -63,7 +53,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 !          Additional remarks:
 !          - notation "prehyds" is for hydrostatic surface pressure.
-!          - for input and output upper air variables, values are on layers
+!          - for input and output upper air variables, values are at full levels
 !            if no other information is provided.
 !          - NH variables: "P-hat" is the reduced pressure departure;
 !            "d-hat" is the reduced pseudo-vertical divergence.
@@ -80,100 +70,38 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 !        INPUT:      ('5' for corresponding trajectory variables)
 !          CDCONF  - configuration.
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
+!          KST     - first element of work.
 !          KPROF   - depth of work.
 !          PDT     - For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
-!          PUT9    - U-component of the wind on layers at t-dt.
-!          PVT9    - V-component of the wind on layers at t-dt.
-!          PUT0    - U-component of the wind on layers at t.
-!          PVT0    - V-component of the wind on layers at t.
-!          PTT0    - temperature on layers at t.
-!          PGFL    - GFL variables on layers.
-!          PDIVT0  - semi-reduced divergence "(M**2 D')" on layers at t.
-!          PSPT0   - ln(prehyds) at t.
-!          PTT0L   - zonal derivative of the t temperature.
-!          PTT0M   - meridian derivative of the t temperature.
-!          PSPT0L  - zonal derivative of "ln(prehyds)" at t.
-!          PSPT0M  - meridian derivative of "ln(prehyds)" at t.
-!          PRES0   - hydrostatic pressure "prehyd" on interlayers at t.
-!          PKAP    - "R/cp" on layers at t.
+!          PGFL    - GFL variables at full levels.
+!          PRE0    - hydrostatic pressure "prehyd" at half levels at t.
+!          PKAP0   - "R/cp" at full levels at t.
 !          PDELP0  - pressure depth of layers at t.
-!          PRDELP  - 1/PDELP0 at t.
-!          PEVEL   - "(etadot d prehyd/d eta)" on interlayers at t.
-!          PVVEL   - "omega/prehyd" on layers at t.
+!          PRDELP0 - 1/PDELP0 at t.
+!          PEVEL0  - "(etadot d prehyd/d eta)" at half levels at t.
+!          PVVEL0  - "omega/prehyd" at full levels at t.
 !          PSGRTL  - zonal component of the pressure force term
 !                    (grad(phi)+RT grad(p)).
 !          PSGRTM  - meridian component of the pressure force term.
 !          PGM     - mapping factor.
 !          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          POMVRL  - zonal component of "2 Omega vec a k".
-!          POMVRM  - meridian component of "2 Omega vec a k".
+!          PGOMVRL - zonal component of "2 Omega vec a k".
+!          PGOMVRM - meridian component of "2 Omega vec a k".
 !          POROG   - surface orography.
 !          POROGL  - zonal component of the orography gradient.
 !          POROGM  - meridian component of the orography gradient.
 
 !        INPUT/OUTPUT:   ('5' for corresponding trajectory variables)
-!          PEDOTT9 - etadot at t-dt.
-!          PUNLT9  - nonlinear term in U-equn at t-dt.
-!          PVNLT9  - nonlinear term in V-equn at t-dt.
-!          PTNLT9  - nonlinear term in T-equn at t-dt.
-!          PSPNLT9 - nonlinear term in continuity equn at t-dt.
-!          PUL9    - SL quantity to be interpolated at O for U-wind eqn.
-!          PVL9    - SL quantity to be interpolated at O for V-wind eqn.
-!          PTL9    - SL quantity to be interpolated at O for "T" equation.
-!          PGFLL9  - SL quantity to be interpolated at O 
-!          PCL9    - 3D SL quantity to be interpolated at O
-!                    for the continuity equation.
-!          PUL0    - second SL quantity to be
-!                    interpolated (linearly) at O if NWLAG=3,
-!                    for the U-wind equation.
-!          PVL0    - second SL quantity to be
-!                    interpolated (linearly) at O if NWLAG=3,
-!                    for the V-wind equation.
-!          PTL0    - second SL quantity to be
-!                    interpolated (linearly) at O if NTLAG=3,
-!                    for the temperature equation.
-!          PX9     - 2D SL quantity to be interpolated at
-!                    O for the continuity equation.
-!          PUT1    - t+dt term and other final point terms for U-wind eqn.
-!          PVT1    - t+dt term and other final point terms for V-wind eqn.
-!          PTT1    - t+dt term and other final point terms for "T" eqn.
-!          PSPT1   - t+dt term and other final point terms for contin. eqn.
-
-!        OUTPUT:   ('5' for corresponding trajectory variables)
-!          PURL0   - U-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PVRL0   - V-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PWRL0   - "etadot"-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be interpolated)
-!          PURL9   - U-component of the wind to be interpolated at the
-!                    origin point if L2TLFF=.T. with not lagged physics.
-!          PVRL9   - V-component of the wind to be interpolated at the
-!                    origin point if L2TLFF=.T. with not lagged physics.
-!          PUSI    - Part of the t semi-implicit term evaluated at the
-!                    final point in the U-wind equation.
-!          PVSI    - Part of the t semi-implicit term evaluated at the
-!                    final point in the V-wind equation.
-!          PTSI    - Part of the t semi-implicit term evaluated at the
-!                    final point in the temperature equation.
-!          PSPSI   - Part of the t semi-implicit term evaluated at the
-!                    final point in the continuity equation.
-!          PURL    - U-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point) 
-!          PVRL    - V-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point) 
-!          PWRL    - "etadot"-component of the wind used for the
-!                    research of the medium and origin points.
-!                    (to be used at the arrival point) 
+!          PGMV    - GMV variables at t-dt and t.
+!          PGMVS   - GMVS variables at t-dt and t.
+!          PB1     - "SLBUF1" buffer for interpolations.
+!          PB2     - "SLBUF2" buffer.
+!          PGMVT1  - GMV variables at t+dt.
+!          PGMVT1S - GMVS variables at t+dt.
+!          PEDOTT95 to PSPNLT95: trajectory variables. 
+!          PGMV5,PGMV5S,PB15: trajectory for PGMV,PGMVS,PB1.
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -188,8 +116,7 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 !     Externals.
 !     ----------
-!           LASURE,LASSIETL,LAVENTTL,LATTEXTL,LATTESTL,LAVABOTL
-!           Called by CPG.
+!           Called by CPG_DYN_TL.
 
 !     Reference.
 !     ----------
@@ -201,144 +128,79 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 
 !     Modifications.
 !     --------------
-!        Original : 99/08/11.
-!        Clive Temperton 00-11-06 : bugfix for ozone advection.
-!        A. Untch 2000-12: changes to call to LASSIETL
-!        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
+!   Original : 99/08/11.
+!   Clive Temperton 00-11-06 : bugfix for ozone advection.
+!   A. Untch 2000-12: changes to call to LASSIETL
+!   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
+!   R. El Khatib : 01-08-07 Pruning options
+!   M.Hamrud      01-Oct-2003 CY28 Cleaning
+!   K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !  ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(KPROMA,NFLEVG,YGFL%NDIM) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT0(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0M(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES0(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP0(KPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(KPROMA,NFLEVG,YGFL%NDIM5) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT5M(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5L(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5M(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES5(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP5(KPROMA,0:NFLEVG+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(KPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POMVRM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT9(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT95(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL95(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS_SL1)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL0(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL0(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL0(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX9(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUL05(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVL05(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL05(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PX95(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT15(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT15(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL0(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL0(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL0(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSI(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTSI(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSI(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL05(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL05(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL05(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL95(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PULP9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVLP9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTLP9(KPROMA,NFLSA:NFLEN) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLLP9(KPROMA,NFLSA:NFLEN,YGFL%NUMFLDS) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PURL(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVRL(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWRL(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PURL5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVRL5(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWRL5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP0(NPROMA,0:NFLEVG+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL0(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTL(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRTM(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP5(NPROMA,0:NFLEVG+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL5(NPROMA,0:NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5L(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSGRT5M(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGOMVRM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB1(NPROMA,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB2(NPROMA,NFLDSLB2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEDOTT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPNLT95(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV5S(NPROMA,YT5%NDIMS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PB15(NPROMA,NFLDSLB15)
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !  ------------------------------------------------------------------
 
 ! * computed in LASURE:
-REAL(KIND=JPRB) :: ZREDIV(KPROMA)
+REAL(KIND=JPRB) :: ZREDIV(NPROMA)
 ! * computed in LASSIETL or LANHSITL:
-REAL(KIND=JPRB) :: ZTOD0  (KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZGAGT0L(KPROMA,NFLEVG),ZGAGT0M(KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZTOD5  (KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZGAGT5L(KPROMA,NFLEVG),ZGAGT5M(KPROMA,NFLEVG)
-REAL(KIND=JPRB) :: ZBDT(KPROMA)
-REAL(KIND=JPRB) :: ZSDIV0(KPROMA)
-REAL(KIND=JPRB) :: ZSDIV5(KPROMA)
+REAL(KIND=JPRB) :: ZTOD0  (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZGAGT0L(NPROMA,NFLEVG),ZGAGT0M(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZTOD5  (NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZGAGT5L(NPROMA,NFLEVG),ZGAGT5M(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZBDT(NPROMA)
+REAL(KIND=JPRB) :: ZSDIV0(NPROMA)
+REAL(KIND=JPRB) :: ZSDIV5(NPROMA)
 
-LOGICAL :: LL2TLFF1, LLSETTLS
+LOGICAL :: LL2TLFF1, LLSETTLST
 
 REAL(KIND=JPRB) :: ZBETA, ZBT, ZDTS2, ZESGM, ZESGP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -370,7 +232,7 @@ IF(CDLOCK /= 'LACDYNTL') CALL ABOR1('LACDYNTL: BAD NUMBER OF ARGUMENTS!')
 ! non-interpolating scheme [not allowed]
 
 CALL LASURE(CDCONF,BETADT,LSIDG,&
- & KPROMA,KSTART,KPROF,RSTRET,PDT,VESL,&
+ & NPROMA,KST,KPROF,RSTRET,PDT,VESL,&
  & LEPHYS,LMPHYS,LAGPHY,L2TLFF,&
  & PGM,&
  & ZDTS2,ZBETA,ZBT,&
@@ -383,13 +245,13 @@ CALL LASURE(CDCONF,BETADT,LSIDG,&
 !*       2.    COMPUTATION OF THE LINEAR TERMS FOR SEMI-IMPLICIT SCHEME.
 !              ---------------------------------------------------------
 
-CALL LASSIETL(KPROMA,KSTART,KPROF,NFLEVG,&
+CALL LASSIETL(NPROMA,KST,KPROF,NFLEVG,&
  & LTWOTL,LSPRT,LIMPF,&
  & RD,RV,&
- & PUT0,PVT0,PDIVT0,PGFL(1,1,YQ%MP),&
- & PTT0L,PTT0M,PSPT0L,PSPT0M,&
- & PUT5,PVT5,PDIVT5,PGFL5(1,1,YQ%MP5),&
- & PTT5L,PTT5M,PSPT5L,PSPT5M,&
+ & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),PGFL(1,1,YQ%MP),&
+ & PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
+ & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),PGFL5(1,1,YQ%MP5),&
+ & PGMV5(1,1,YT5%MTL),PGMV5(1,1,YT5%MTM),PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
  & PRCORI,&
  & ZSDIV0,ZTOD0,ZGAGT0L,ZGAGT0M,&
  & ZSDIV5,ZTOD5,ZGAGT5L,ZGAGT5M )  
@@ -399,48 +261,50 @@ CALL LASSIETL(KPROMA,KSTART,KPROF,NFLEVG,&
 !*       3.    COMPUTATION OF THE WIND COMPONENTS NECESSARY FOR SL TRAJECTORY.
 !              ---------------------------------------------------------------
 
-LLSETTLS=LSETTLS.AND.(.NOT.LELTRA)
-CALL LAVENTTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
- & NSTEP,NTRSLTYPE,LTWOTL,LL2TLFF1,LLSETTLS,LELTRA,&
+LLSETTLST=LSETTLST.AND.(.NOT.LELTRA)
+CALL LAVENTTL(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+ & NSTEP,NTRSLTYPE,LTWOTL,LL2TLFF1,LLSETTLST,LELTRA,&
  & PSGRTL,PSGRTM,ZDTS2,PRCORI,&
- & VETAH,PRDELP,PEVEL,&
- & PUT0,PVT0,PUT9,PVT9,&
- & PUL9,PVL9,&
+ & VETAH,PRDELP0,PEVEL0,&
+ & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT9%MU),PGMV(1,1,YT9%MV),&
+ & PB1(1,MSLB1U9),PB1(1,MSLB1V9),&
  & PSGRT5L,PSGRT5M,PRDELP5,PEVEL5,&
- & PUT5,PVT5,PUT95,PVT95,&
- & PEDOTT9,PEDOTT95,&
- & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
- & PURL ,PVRL ,PWRL,&
- & PURL05,PVRL05,PWRL05,PURL95,PVRL95,&
- & PURL5,PVRL5,PWRL5 )  
+ & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PUT95,PVT95,&
+ & PGMV(1,1,YT9%MEDOT),PEDOTT95,&
+ & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
+ & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),&
+ & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),&
+ & PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
+ & PB15(1,MSLB1UR95),PB15(1,MSLB1VR95),&
+ & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),PB2(1,MSLB2WRL5) )  
 
 !     ------------------------------------------------------------------
 
 !*       4.    COMPUTATION OF THE 3D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-CALL LATTEXTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
+CALL LATTEXTL(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & NWLAG,NTLAG,&
  & ZDTS2,ZBT,ZBDT,XIDT,&
  & NSTEP,NTRSLTYPE,LTWOTL,LSETTLS,LADVF,L2TLFF,&
  & ZESGP,ZESGM,&
  & ZGAGT0L,ZGAGT0M,ZTOD0,&
- & PSGRTL,PSGRTM,PRCORI,POMVRL,POMVRM,RCMSLP0,&
+ & PSGRTL,PSGRTM,PRCORI,PGOMVRL,PGOMVRM,RCMSLP0,&
  & POROG,POROGL,POROGM,RTSUR,RD,RCORDIH,RCORDIF,&
- & PKAP,PVVEL,PRDELP,PEVEL,&
- & PUT0,PVT0,PTT0,PGFL,&
+ & PKAP0,PVVEL0,PRDELP0,PEVEL0,&
+ & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MT),PGFL,&
  & ZGAGT5L,ZGAGT5M,ZTOD5,PSGRT5L,PSGRT5M,&
  & PKAP5,PVVEL5,PRDELP5,PEVEL5,&
- & PUT5,PVT5,PTT5,PGFL5,&
- & PUNLT9,PVNLT9,PTNLT9,&
- & PUL0,PVL0,PTL0,&
- & PUL9,PVL9,PTL9,PGFLL9,&
- & PUT1,PVT1,PTT1,&
- & PUSI,PVSI,PTSI,&
+ & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MT),PGFL5,&
+ & PGMV(1,1,YT9%MUNL),PGMV(1,1,YT9%MVNL),PGMV(1,1,YT9%MTNL),&
+ & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0),&
+ & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9),PB1(1,MSLB1GFL9),&
+ & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
+ & PB2(1,MSLB2USI),PB2(1,MSLB2VSI),PB2(1,MSLB2TSI),&
  & PUNLT95,PVNLT95,PTNLT95,&
- & PUL05,PVL05,PTL05,&
- & PUL95,PVL95,PTL95,PGFLL95,&
- & PUT15,PVT15,&
+ & PB15(1,MSLB1U05),PB15(1,MSLB1V05),PB15(1,MSLB1T05),&
+ & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1T95),PB15(1,MSLB1GFL95),&
+ & PB2(1,MSLB2U15),PB2(1,MSLB2V15),&
  & 'LATTEXTL')  
 
 !     ------------------------------------------------------------------
@@ -448,19 +312,21 @@ CALL LATTEXTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
 !*       5.    COMPUTATION OF THE 2D-EQUATIONS RIGHT-HAND SIDE TERMS.
 !              ------------------------------------------------------
 
-CALL LATTESTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
+CALL LATTESTL(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & NVLAG,ZDTS2,ZBDT,XIDT,&
  & RCMSLP0,RTSUR,RD,&
  & NSTEP,NTRSLTYPE,LTWOTL,&
  & LSETTLS,&
  & ZESGP,ZESGM,&
  & VDELB,POROG,POROGL,POROGM,&
- & ZSDIV0,PEVEL,PDELP0,PRES0,&
- & PUT0,PVT0,PDIVT0,PSPT0,PSPT0L,PSPT0M,&
- & PSPNLT9,PCL9,PX9,PSPT1,PSPSI,&
- & ZSDIV5,PEVEL5,PDELP5,PRES5,&
- & PUT5,PVT5,PDIVT5,PSPT5,PSPT5L,PSPT5M,&
- & PSPNLT95,PCL95,PX95,&
+ & ZSDIV0,PEVEL0,PDELP0,PRE0,&
+ & PGMV(1,1,YT0%MU),PGMV(1,1,YT0%MV),PGMV(1,1,YT0%MDIV),PGMVS(1,YT0%MSP),&
+ & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PGMV(1,1,YT9%MSPNL),&
+ & PB1(1,MSLB1C9),PB1(1,MSLB1SP9),PGMVT1S(1,YT1%MSP),PB2(1,MSLB2SPSI),&
+ & ZSDIV5,PEVEL5,PDELP5,PRE5,&
+ & PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),PGMV5(1,1,YT5%MDIV),PGMV5S(1,YT5%MSP),&
+ & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
+ & PSPNLT95,PB15(1,MSLB1C95),PB15(1,MSLB1SP95),&
  & 'LATTESTL')  
 
 !     ------------------------------------------------------------------
@@ -468,16 +334,20 @@ CALL LATTESTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
 !*       7.    UPPER AND LOWER LATERAL BOUNDARIES CONDITIONS.
 !              ----------------------------------------------
 
-CALL LAVABOTL(KPROMA,KSTART,KPROF,NFLEVG,NFLSA,NFLEN,&
+CALL LAVABOTL(NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
  & NVLAG,NWLAG,NTLAG,&
  & LSLPHY,LL2TLFF1,&
- & PUL9,PVL9,PTL9,PGFLL9,PCL9,&
- & PUL95,PVL95,PTL95,PGFLL95,PCL95,&
- & PUL0,PVL0,PTL0,&
- & PURL0,PVRL0,PWRL0,PURL9,PVRL9,&
- & PUL05,PVL05,PTL05,&
- & PURL05,PVRL05,PWRL05,PURL95,PVRL95,&
- & PULP9,PVLP9,PTLP9,PGFLLP9,&
+ & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1T9),&
+ & PB1(1,MSLB1GFL9),PB1(1,MSLB1C9),&
+ & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1T95),&
+ & PB15(1,MSLB1GFL95),PB15(1,MSLB1C95),&
+ & PB1(1,MSLB1U0),PB1(1,MSLB1V0),PB1(1,MSLB1T0),&
+ & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),PB1(1,MSLB1WR0),&
+ & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),&
+ & PB15(1,MSLB1U05),PB15(1,MSLB1V05),PB15(1,MSLB1T05),&
+ & PB15(1,MSLB1UR05),PB15(1,MSLB1VR05),PB15(1,MSLB1WR05),&
+ & PB15(1,MSLB1UR95),PB15(1,MSLB1VR95),&
+ & PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),PB1(1,MSLB1GFLP9),&
  & 'LAVABOTL')  
 
 !     ------------------------------------------------------------------

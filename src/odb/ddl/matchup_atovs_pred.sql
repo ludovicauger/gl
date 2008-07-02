@@ -19,8 +19,13 @@ CREATE VIEW matchup_atovs_pred AS
 	 co2aner_t,                           // update all non-MDIs
 	 co2_t[1:$NMXUPD],                    // update all non-MDIs
 	 tropo,                               // update all non-MDIs
+     ctop[1:$NMXUPD],                    // update all non-MDIs
+     camt[1:$NMXUPD],                    // update all non-MDIs
+	 ctopinc,                            // update all non-MDIs
+	 camtinc,                            // update all non-MDIs
 	 predictor[14],                     // update all non-MDIs
          "/skintemp.*@atovs_pred/"          // update all non-MDIs
+
     FROM timeslot_index, index, hdr, sat, atovs, atovs_pred
    WHERE target > 0
      AND 1 <= procid - $hdr_min + 1 <= $hdr_max

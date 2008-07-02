@@ -3,11 +3,11 @@ SUBROUTINE GRIDPOINT_NORM(YDGRID,CDGREP,LDLEVS)
 !     Purpose
 !     -------
 !       Computes norm of distributed grid point fields.
-!
+
 !     Author
 !     ------
 !       Y. Tremolet
-!
+
 !     Modifications
 !     -------------
 !       16-Jan-04: Original

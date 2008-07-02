@@ -3,11 +3,11 @@ SUBROUTINE MULTVDV(PVEC,PDIA,PROD)
 !     Purpose.
 !     --------
 !       Compute A=VDV^t
-!
+
 !     Author.
 !     -------
 !       Yannick Tremolet
-!
+
 !     Modifications.
 !     --------------
 !       Original  : 12-May-2004

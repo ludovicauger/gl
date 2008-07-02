@@ -10,7 +10,9 @@ SAVE
 !*    ** *YOEAERATM* - CONTROL PARAMETERS FOR AEROSOLS IN THE ATMOSPHERE
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: NAERCONF   
+INTEGER(KIND=JPIM) :: NAERCONF
+INTEGER(KIND=JPIM) :: NINIDAY   
+INTEGER(KIND=JPIM) :: NXT3DAER
 INTEGER(KIND=JPIM) :: NDD1, NSS1
 
 REAL(KIND=JPRB) :: RMFMIN, RGRATE
@@ -21,6 +23,7 @@ REAL(KIND=JPRB) :: REPSCAER
 LOGICAL :: LAERCLIMG, LAERCLIMZ, LAERCLIST, LAERDRYDP, LAERGBUD, LAERHYGRO 
 LOGICAL :: LAERNGAT , LAERPRNT , LAERSCAV , LAERSEDIM, LAERSURF, LAER6SDIA
 LOGICAL :: LAEROPT(9)
+LOGICAL :: LUVINDX
 
 !     ------------------------------------------------------------------
 ! NDD1       : location of first bin for desert dust
@@ -28,9 +31,9 @@ LOGICAL :: LAEROPT(9)
 ! RMFMIN     : minimum mass flux for convective aerosol transport
 ! RGRATE     : transformation rate from hygrophopic to hygrophilic for BC and OM aerosols
 ! RMASSE     : Molar mass: N.B.: either g/mol or Avogadro number
-!
+
 ! REPSCAER   : security on aerosol concentration: always >= 1.E-15
-!
+
 ! LAERCLIMG  : .T. to start prognostic aerosols with geographical monthly 
 !                  mean climatology
 ! LAERCLIMZ  : .T. to start prognostic aerosols with zonal annual mean 

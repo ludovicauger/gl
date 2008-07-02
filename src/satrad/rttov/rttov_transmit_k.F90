@@ -1,27 +1,38 @@
 Subroutine rttov_transmit_k( &
-     & nfrequencies, &! in
-     & nchannels,    &! in
-     & nprofiles,    &! in
-     & nlevels,      &! in
-     & polarisations, &! in
-     & channels,     &! in
-     & lprofiles,    &! in
-     & predictors,   &! in
-     & predictors_k,   &! inout
-     & aux,            &! in
-     & aux_k,          &! inout
-     & coef,           &! in
-     & od_layer,       &! in
-     & opdp_ref,       &! in
-     & transmission,   &! in
-     & transmission_k ) ! inout 
+ & addaerosl,       &! in
+ & addclouds,       &
+ & nchannels,    &! in
+ & nprofiles,    &! in
+ & nlevels,      &! in
+ & channels,     &! in
+ & lprofiles,    &! in
+ & aux,            &! in
+ & aux_k,          &! inout
+ & coef,           &! in
+ & ircld,           &
+ & opdp_path,       &! inout
+ & opdp_path_k,      &! inout
+ & od_layer,        &! in
+ & transmission,   &! in
+ & transmission_k  , &
+ & transmission_scatt_ir_stream  ,&! in
+ & transmission_scatt_ir_stream_k,&! inout
+ & tau_ref,                         & ! in
+ & tau_ref_surf,                    & ! in
+ & tau_surf,                        & ! in
+ & tau_layer)                         ! in
 
 ! History:
 ! Version   Date     Comment
 ! -------   ----     -------
-!  1.0   
-!  1.1    26/09/2003  Modified to allow for multiple polarisations (S English)
-
+!  1.0    01/06/2005  Marco Matricardi (ECMWF):
+!            --       New routine based on rttov_transmit_k.F90.
+!                     Variable trace gases, CO2, N2O,CO and CH4
+!                     have been introduced for AIRS and IASI
+! 1.1      06/02/2007 Removed polaristion index R Saunders
+! 1.2    11/12/2007   Input also adjoint of tau_total and tau_layers since
+!                     these are the external outputs of RTTOV (A Geer)
+!
 ! Adjoint variables
 ! input transmission_k% tau_surf and transmission_k% tau_layer set inside integrate_k
 !
@@ -31,350 +42,306 @@ Subroutine rttov_transmit_k( &
 !    intent for memory allocation in calling routine)
 !
 
-  Use rttov_const, Only: &
-       & mwcldtop       ,&
-       & sensor_id_mw   
+Use rttov_const, Only: &
+ & sensor_id_hi   ,&
+ & sensor_id_mw    
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 
-  Use rttov_types, Only : &
-       & rttov_coef     ,&
-       & predictors_Type,&
-       & transmission_Type  ,&
-       & profile_aux 
+Use rttov_types, Only : &
+ & rttov_coef     ,&
+ & opdp_path_Type   ,&
+ & transmission_Type  ,&
+ & transmission_scatt_ir_type ,   &
+ & profile_aux,    &
+ & ircld_type
 
-  Use parkind1, Only : jpim     ,jprb
-  Implicit None
+Use parkind1, Only : jpim     ,jprb
+Implicit None
 
-  !subroutine arguments:
-  Integer(Kind=jpim),  Intent(in)    :: nfrequencies
-  Integer(Kind=jpim),  Intent(in)    :: nchannels
-  Integer(Kind=jpim),  Intent(in)    :: nprofiles
-  Integer(Kind=jpim),  Intent(in)    :: nlevels
-  Integer(Kind=jpim),  Intent(in)    :: channels(nfrequencies)
-  Integer(Kind=jpim),  Intent(in)    :: polarisations(nchannels,3)
-  Integer(Kind=jpim),  Intent(in)    :: lprofiles(nfrequencies)
-  Type(predictors_Type), Intent(in)    :: predictors( nprofiles )
-  Type(predictors_Type), Intent(inout) :: predictors_k( nchannels )
-  Type(rttov_coef)     , Intent(in)    :: coef
-  Type(profile_aux)   ,  Intent(in)    :: aux( nprofiles )
-  Type(profile_aux)   ,  Intent(inout) :: aux_k( nchannels )
-  Real(Kind=jprb),                  Intent(in)    :: od_layer(nlevels,nchannels)
-  Real(Kind=jprb),                  Intent(in)    :: opdp_ref(nlevels,nfrequencies)
-  Type(transmission_Type),Intent(in)   :: transmission
-  Type(transmission_Type),Intent(inout):: transmission_k
+!subroutine arguments:
+Logical,                 Intent(in)    :: addaerosl
+Logical,                 Intent(in)    :: addclouds
+Integer(Kind=jpim),      Intent(in)    :: nchannels
+Integer(Kind=jpim),      Intent(in)    :: nprofiles
+Integer(Kind=jpim),      Intent(in)    :: nlevels
+Integer(Kind=jpim),      Intent(in)    :: channels(nchannels)
+Integer(Kind=jpim),      Intent(in)    :: lprofiles(nchannels)
+Type(rttov_coef)     ,   Intent(in)    :: coef
+Type(profile_aux)   ,    Intent(in)    :: aux( nprofiles )
+Type(profile_aux)   ,    Intent(inout) :: aux_k( nchannels )
+Type(ircld_type)   ,     Intent(in)    :: ircld
+Type(opdp_path_Type),    Intent(inout) :: opdp_path     ! path  optical depths
+Type(opdp_path_Type),    Intent(inout) :: opdp_path_k
+Type(transmission_Type), Intent(in)    :: transmission
+Type(transmission_Type), Intent(inout) :: transmission_k
+type(transmission_scatt_ir_type) , Intent(inout)  :: transmission_scatt_ir_stream
+type(transmission_scatt_ir_type) , Intent(inout)  :: transmission_scatt_ir_stream_k
 
+Real(Kind=jprb), Intent(in) :: tau_ref(nlevels,nchannels)
+Real(Kind=jprb), Intent(in) :: tau_ref_surf(nchannels)
+Real(Kind=jprb), Intent(in) :: od_layer(nlevels,nchannels)
+Real(Kind=jprb), Intent(in) :: tau_surf(nchannels)
+Real(Kind=jprb), Intent(in) :: tau_layer(nlevels,nchannels)
 
+!INTF
 
-  !local variables:
-  Real(Kind=jprb) :: od_layer_k(nlevels,nchannels)
-  Real(Kind=jprb) :: opticaldepth_k(nlevels,nchannels)
-  Real(Kind=jprb) :: od_surf_k(nchannels)
-  Real(Kind=jprb) :: opdp_ref_chan(nlevels,nchannels)
-  Real(Kind=jprb),  Pointer :: debye_prof(:,:)
-  Real(Kind=jprb),  Pointer :: debye_prof_k(:,:)
-  Integer(Kind=jpim) :: lev,chan,j,freq
-  Integer(Kind=jpim) :: prof, kpol
+!local variables:
+Real(Kind=jprb) :: od_layer_k(nlevels,nchannels)
 
+Real(Kind=jprb) :: od_surf_k(nchannels)
 
-  ! cloud liquid water local variables
-  Real(Kind=jprb) :: zf, zf_sq, z34_dif, z45_dif, z1_sq, z2_sq, z1_div, z2_div
-  Real(Kind=jprb) :: z1_den, z2_den, zastar, z1_prod, z2_prod, z3_prod, z4_prod
-  Real(Kind=jprb) :: zbstar, zbstar_sq, za2star, za2star_sq, zdiv, zgstar
-  Real(Kind=jprb) :: z1f_sq_z1_sq, z2f_sq_z2_sq
+Real(Kind=jprb) :: od_surf_ac_k(nchannels)
 
-  Real(Kind=jprb) :: z34_dif_k, z45_dif_k, z1_sq_k, z2_sq_k, z1_div_k, z2_div_k
-  Real(Kind=jprb) :: z1_den_k, z2_den_k, zastar_k, z1_prod_k, z2_prod_k, z3_prod_k, z4_prod_k
-  Real(Kind=jprb) :: zbstar_k, zbstar_sq_k, za2star_k, za2star_sq_k, zdiv_k, zgstar_k
-  Real(Kind=jprb) :: z1f_sq_z1_sq_k, z2f_sq_z2_sq_k
+Real(Kind=jprb) :: od_frac_k(nchannels)
+Real(Kind=jprb) :: tau_surf_k(nchannels) ! sat to surface transmission at each frequency
+Real(Kind=jprb) :: tau_layer_k(nlevels,nchannels) ! sat to layer transmission at each frequency
+Real(Kind=jprb) :: od_singlelayer_k(nlevels,nchannels)
+Real(Kind=jprb) :: chanx , ztemp
+
+Real(Kind=jprb),  Pointer :: debye_prof(:,:)
+Real(Kind=jprb),  Pointer :: debye_prof_k(:,:)
+Integer(Kind=jpim) :: lev,chan,j,ii,ist,i
+Integer(Kind=jpim) :: prof,levsurf
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!---------------------------------------------------------------------------------------
 
-  !-------------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_K',0,ZHOOK_HANDLE)
-  od_layer_k(:,:)     = 0._JPRB
-  opticaldepth_k(:,:) = 0._JPRB
+IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_K',0_jpim,ZHOOK_HANDLE)
 
-  !-----------------------------------------------------
-  !4. Compute optical depth and transmittance at surface
-  !-----------------------------------------------------
+!-----------------------------------------------------
+!K of store transmittances for other streams
+!-----------------------------------------------------
 
-  od_surf_k(:) =  0.0_JPRB
+od_layer_k(:,:)     = 0._JPRB
+
+tau_layer_k      (:, :) = 0.0_JPRB
+od_singlelayer_k (:, :) = 0.0_JPRB
+tau_surf_k       (:)    = 0.0_JPRB
+od_frac_k        (:)    = 0.0_JPRB
+
+od_surf_k        (:)    = 0.0_JPRB
+od_surf_ac_k     (:)    = 0.0_JPRB
+
+if(addaerosl.or.addclouds)then
   Do j = 1, nchannels
-     freq  = polarisations(j,2)       ! Frequency index
-     kpol  = 1 + j - polarisations(freq,1)    ! Polarisation index
-     prof  = lprofiles(freq)      ! Profile index
-     If (kpol <= 2) then 
-        od_surf_k(j) =  transmission % tau_surf(j) * transmission_k% tau_surf(j) 
-     End If    
-  End Do
+    prof       = lprofiles(j)       ! Profile index
+    do ist=ircld%nstream(prof),0,-1
+
+      transmission_k%tau_surf_t(ist,j)=                      &
+       & transmission_k%tau_surf_t(ist,j)                  + &
+       & transmission_k % tau_surf(ist,j) 
+
+      transmission_k%od_frac_t(ist,j)=                       &
+       & transmission_k%od_frac_t(ist,j)                   + &
+       & transmission_k % od_sfrac(ist,j) 
+
+      Do i=1,nlevels
+        od_singlelayer_k(i,j)=od_singlelayer_k(i,j)        + &
+         & transmission_k % od_singlelayer(i,ist,j) 
+
+        transmission_scatt_ir_stream_k%opdpacl(ist,j,i)=     &
+         & transmission_scatt_ir_stream_k%opdpacl(ist,j,i) + &
+         & transmission_k % od_singlelayer(i,ist,j) 
+      End Do
+
+      do i=nlevels,1,-1
+        if(tau_layer(i,j)>=0._jprb)then
+          ztemp=exp(-transmission_scatt_ir_stream%opdpac(ist,j,i))
+          tau_layer_k(i,j)=tau_layer_k(i,j)                        + &
+           & transmission_k % tau_layer(i,ist,j)*ztemp
+          transmission_scatt_ir_stream_k%opdpac(ist,j,i)=            &
+           & transmission_scatt_ir_stream_k%opdpac(ist,j,i)        - &
+           & transmission_k % tau_layer(i,ist,j)*tau_layer(i,j)*ztemp
+        else
+          tau_layer_k(i,j)=tau_layer_k(i,j) + transmission_k % tau_layer(i,ist,j) 
+        endif
+      enddo
+    enddo
+  End do
+else
   Do j = 1, nchannels
-     freq=polarisations(j,2)
-     prof       = lprofiles(freq)
-     od_layer_k(aux(prof) % nearestlev_surf,j) = od_layer_k(aux(prof) % nearestlev_surf,j) +&
-           & od_surf_k(j) * (1._JPRB - aux(prof) % pfraction_surf ) 
-     od_layer_k(aux(prof) % nearestlev_surf-1,j) = od_layer_k(aux(prof) % nearestlev_surf-1,j) +&
-           & od_surf_k(j) * aux(prof) % pfraction_surf 
-     aux_k(j) % pfraction_surf = aux_k(j) % pfraction_surf + od_surf_k(j) *&
-           & (  od_layer(aux(prof) % nearestlev_surf-1,j) -    &
-              & od_layer(aux(prof) % nearestlev_surf  ,j) ) 
-     od_surf_k(j) = 0._JPRB
-     opdp_ref_chan(:,j)=opdp_ref(:, freq)
+    prof       = lprofiles(j)       ! Profile index
+    do ist=ircld%nstream(prof),0,-1
+      do i=nlevels,1,-1
+        tau_layer_k(i,j) = tau_layer_k(i,j)+ transmission_k % tau_layer(i,ist,j)
+        od_singlelayer_k(i,j) = od_singlelayer_k(i,j) + transmission_k % od_singlelayer(i,ist,j)
+      enddo
+      od_frac_k(j) = od_frac_k(j) - transmission_k % od_sfrac(ist,j)
+      tau_surf_k(j) = tau_surf_k(j) + transmission_k % tau_surf(ist,j)
+    enddo
+
+    tau_layer_k(:,j) = tau_layer_k(:,j) + transmission_k % tau_layers(:,j) 
+    transmission_k % tau_layers(:,j) = 0
+    tau_surf_k(j)   = tau_surf_k(j)     + transmission_k % tau_total(j)    
+    transmission_k % tau_total(j) = 0                                        
+
   End Do
+endif
 
-  !-------------------------------------------
-  !3. Convert optical depths to transmittances
-  !-------------------------------------------
+Do j = 1, nchannels
+  do ist=0,ircld%nstream(prof)
+    transmission_k % tau_layer(:,ist,j)      = 0.0_JPRB
+    transmission_k % od_singlelayer(:,ist,j) = 0.0_JPRB
+    transmission_k % tau_surf(ist,j)         = 0.0_JPRB
+    transmission_k % od_sfrac(ist,j)         = 0.0_JPRB
+  enddo
+End Do
 
+!---------------------------------------------------------------------------------------
+!K of compute optical depth and transmittance at surface
+!---------------------------------------------------------------------------------------
+
+if(addaerosl.or.addclouds)then
   Do j = 1, nchannels
-     freq  = polarisations(j,2)       ! Frequency index
-     kpol  = 1 + j - polarisations(freq,1)    ! Polarisation index
-     prof  = lprofiles(freq)      ! Profile index
-     If (kpol <= 2) then 
-  od_layer_k(:,j) = od_layer_k(:,j) + transmission_k% tau_layer(:,j) * transmission % tau_layer(:,j)
-     End If    
-  End Do
-  !transmission_k% tau_layer(:,:) = 0.
+    prof  = lprofiles(j)      ! Profile index
+    chan  = channels(j)
+    levsurf    = aux(prof) % nearestlev_surf
 
-  !----------------------------------------
-  !2. Compute layer to space optical depths
-  !----------------------------------------
-  ! notes: apply gamma correction; check value is sensible and constrain
-  ! if necessary.
+    !---Loop over the streams-----------------------------------------------------------------
 
-  Do lev = nlevels, 2, -1
-     od_layer_k(lev-1,:)   = od_layer_k(lev-1,:)    + od_layer_k(lev,:)
-     opticaldepth_k(lev,:) = opticaldepth_k(lev,:)  + od_layer_k(lev,:)
-     od_layer_k(lev,:)     = 0._JPRB
-  End Do
+    do ist=ircld%nstream(prof),0,-1
 
-  opticaldepth_k(1,:) = opticaldepth_k(1,:) + od_layer_k(1,:)
+      if(tau_surf(j)>=0)then
+        transmission_k%tau_surf_ac(ist,j)=                    &
+         & transmission_k%tau_surf_ac(ist,j)                + &
+         & transmission_k%tau_surf_t(ist,j)*tau_surf(j) 
+        tau_surf_k(j)=tau_surf_k(j)                         + &
+         & transmission_k%tau_surf_t(ist,j)                 * &
+         & transmission%tau_ref_surf_ac(ist,j) 
+      else
+        tau_surf_k(j)=tau_surf_k(j)                         + &
+         & transmission_k%tau_surf_t(ist,j) 
+      endif
 
-  opticaldepth_k(:,:) = opticaldepth_k(:,:) - transmission_k % od_singlelayer(:,:)
-  transmission_k % od_singlelayer(:,:) = 0._JPRB
+      od_frac_k(j)=od_frac_k(j)                             - &
+       & transmission_k%od_frac_t(ist,j) 
+
+      transmission_k%od_frac_ac(ist,j)=                       &
+       & transmission_k%od_frac_ac(ist,j)                   + &
+       & transmission_k%od_frac_t(ist,j) 
+
+      od_surf_ac_k(j)=od_surf_ac_k(j)-transmission_k%tau_surf_ac(ist,j)* &
+       & transmission%tau_ref_surf_ac(ist,j) 
+
+      aux_k(j) % pfraction_surf=aux_k(j) % pfraction_surf              + &
+       & transmission_k%od_frac_ac(ist,j)                              * &
+       & (transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)         - &
+       & transmission_scatt_ir_stream%opdpac(ist,j,levsurf)) 
+
+      transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf-1)=            &
+       & transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf-1)        + &
+       & transmission_k%od_frac_ac(ist,j)                              * &
+       & (aux(prof) % pfraction_surf-1) 
+
+      transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf)=              &
+       & transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf)          + &
+       & transmission_k%od_frac_ac(ist,j)                              * &
+       & (1-aux(prof) % pfraction_surf) 
+
+      transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf) =             &
+       & transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf)          + &
+       & od_surf_ac_k(j) * (1._JPRB - aux(prof) % pfraction_surf ) 
+
+      transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf-1) =           &
+       & transmission_scatt_ir_stream_k%opdpac(ist,j,levsurf-1)        + &
+       & od_surf_ac_k(j) * aux(prof) % pfraction_surf 
+
+      aux_k(j) % pfraction_surf = aux_k(j) % pfraction_surf+od_surf_ac_k(j)* &
+       & (  transmission_scatt_ir_stream%opdpac(ist,j,levsurf-1)        - &
+       & transmission_scatt_ir_stream%opdpac(ist,j,levsurf)) 
+
+      od_surf_ac_k(j) = 0._JPRB
+
+    enddo
+  Enddo
+endif
+
+if(coef%id_sensor == sensor_id_hi .and. coef%fmv_model_ver >= 9)then
   Do j = 1, nchannels
-     freq=polarisations(j,2)
-     chan = channels(freq)
-     opticaldepth_k(:,j) = coef%ff_gam(chan) * opticaldepth_k(:,j)
-  End Do
+    chan       = channels(j)
+    if(coef%tt_val_chn(chan)==1)then
+      if(tau_ref_surf(j)<coef%tt_a0(chan))then
+        tau_surf_k(j)=0._jprb
+      endif
+    endif
+  Enddo
+endif
 
-  ! note that optical depth in the calculations is negative
-  Where( opdp_ref_chan(:,:) > 0.0_JPRB )
-     opticaldepth_k = 0.0_JPRB
-  End Where
+Do j = 1, nchannels
+  prof       = lprofiles(j)
 
-  !--------------------
-  !1.6 add liquid water (MW only)
-  !--------------------
-  If ( coef % id_sensor == sensor_id_mw ) Then
-     Do j = 1, nchannels
-        freq = polarisations(j,2)
-        chan = channels(freq)
-        prof = lprofiles(freq)
-        debye_prof    => aux(prof) % debye_prof
-        debye_prof_k => aux_k(j) % debye_prof
-        If( predictors(prof) % ncloud >= 1 ) Then
-           Do lev = mwcldtop, nlevels
+  od_surf_k(j)=od_surf_k(j)+tau_surf_k(j)*tau_ref_surf(j)
 
-              ! Repeat direct code
-              zf           = coef % frequency_ghz(chan)
-              zf_sq        = zf*zf
-              z1_sq        = debye_prof(1,lev) * debye_prof(1,lev)
-              z2_sq        = debye_prof(2,lev) * debye_prof(2,lev)
-              z34_dif      = debye_prof(3,lev) - debye_prof(4,lev)
-              z45_dif      = debye_prof(4,lev) - debye_prof(5,lev)
-              z1f_sq_z1_sq = zf_sq + z1_sq
-              z2f_sq_z2_sq = zf_sq + z2_sq
-              z1_div       = 1.0_JPRB / z1f_sq_z1_sq
-              z2_div       = 1.0_JPRB / z2f_sq_z2_sq
-              z1_den       = z34_dif * z1_div
-              z2_den       = z45_dif * z2_div
-              zastar       = debye_prof(3,lev) - zf_sq * (z1_den + z2_den)
-              z1_prod      = z34_dif * debye_prof(1,lev)
-              z2_prod      = z1_prod * z1_div
-              z3_prod      = z45_dif * debye_prof(2,lev)
-              z4_prod      = z3_prod * z2_div
-              zbstar       = -zf * (z2_prod + z4_prod)
-              zbstar_sq    = zbstar * zbstar
-              za2star      = zastar + 2.0_JPRB
-              za2star_sq   = za2star * za2star
-              zdiv         = za2star_sq + zbstar_sq
-              zgstar       = -3.0_JPRB * zbstar / zdiv
+  aux_k(j) % pfraction_surf=aux_k(j) % pfraction_surf                   + &
+   & od_frac_k(j)*(od_layer(aux(prof) % nearestlev_surf-1,j)- &
+   & od_layer(aux(prof) % nearestlev_surf,j)) 
 
+  od_layer_k(aux(prof) % nearestlev_surf-1,j)=                            &
+   & od_layer_k(aux(prof) % nearestlev_surf-1,j)                        + &
+   & od_frac_k(j)*(aux(prof) % pfraction_surf-1) 
 
-              ! Now compute Adjoint code
-              !opticaldepth_k(lev,j)= opticaldepth_k(lev,j)
-              zgstar_k = opticaldepth_k(lev,j) *&
-                    & (-1.5_JPRB * zf * predictors ( prof ) % clw(lev)) 
-              predictors_k ( j ) % clw(lev) = predictors_k ( j ) % clw(lev) +&
-                    & opticaldepth_k(lev,j) * (-1.5_JPRB * zf * zgstar) 
+  od_layer_k(aux(prof) % nearestlev_surf  ,j)=                            &
+   & od_layer_k(aux(prof) % nearestlev_surf  ,j)                        + &
+   & od_frac_k(j)*(1-aux(prof) % pfraction_surf) 
 
-              zbstar_k = -3.0_JPRB * zgstar_k / zdiv
-              zdiv_k   =  3.0_JPRB * zgstar_k * zbstar / (zdiv*zdiv)
-              !zgstar_k =  0.
+  od_layer_k(aux(prof) % nearestlev_surf,j) =                             &
+   & od_layer_k(aux(prof) % nearestlev_surf,j)                          + &
+   & od_surf_k(j) * (1._JPRB - aux(prof) % pfraction_surf ) 
 
-              za2star_sq_k = zdiv_k
-              zbstar_sq_k  = zdiv_k
-              !zdiv_k       = 0.
+  od_layer_k(aux(prof) % nearestlev_surf-1,j) =                           &
+   & od_layer_k(aux(prof) % nearestlev_surf-1,j)                        + &
+   & od_surf_k(j) * aux(prof) % pfraction_surf 
 
-              za2star_k    = 2.0_JPRB * za2star * za2star_sq_k 
-              !za2star_sq_k = 0.
+  aux_k(j) % pfraction_surf = aux_k(j) % pfraction_surf + od_surf_k(j)  * &
+   & (od_layer(aux(prof) % nearestlev_surf-1,j)      - &
+   &  od_layer(aux(prof) % nearestlev_surf,j) ) 
 
-              zastar_k     = za2star_k
-              !za2star_k    = 0.
+  od_surf_k(j) = 0._JPRB
 
-              zbstar_k     = zbstar_k + 2.0_JPRB * zbstar * zbstar_sq_k
-              !zbstar_sq_k  = 0.
+End Do
 
-              z2_prod_k    = -zf * zbstar_k
-              z4_prod_k    = -zf * zbstar_k
-              !zbstar_k     = 0.
+!-------------------------------------------
+!K of assemble layer optical depths
+!-------------------------------------------
 
-              z3_prod_k    = z2_div  * z4_prod_k
-              z2_div_k     = z3_prod * z4_prod_k
-              !z4_prod_k    = 0.
-
-              z45_dif_k           = debye_prof(2,lev)             * z3_prod_k
-              debye_prof_k(2,lev) = debye_prof_k(2,lev) + z45_dif* z3_prod_k
-              !z3_prod_k           = 0.
-
-              z1_prod_k    = z1_div  * z2_prod_k
-              z1_div_k     = z1_prod * z2_prod_k
-              !z2_prod_k    = 0.
-
-              z34_dif_k           = debye_prof(1,lev)              * z1_prod_k
-              debye_prof_k(1,lev) = debye_prof_k(1,lev) + z34_dif * z1_prod_k
-              !z1_prod_k           = 0.
-
-              debye_prof_k(3,lev) = debye_prof_k(3,lev) + zastar_k
-              z1_den_k            =              -zf_sq  * zastar_k 
-              z2_den_k            =              -zf_sq  * zastar_k 
-              !zastar_k            = 0.
-
-              z2_div_k     = z2_div_k  + z45_dif * z2_den_k
-              z45_dif_k    = z45_dif_k + z2_div  * z2_den_k
-              !z2_den_k     = 0.
-
-              z1_div_k     = z1_div_k  + z34_dif * z1_den_k
-              z34_dif_k    = z34_dif_k + z1_div  * z1_den_k
-              !z1_den_k     = 0.
-
-              z2f_sq_z2_sq_k = -z2_div_k / (z2f_sq_z2_sq * z2f_sq_z2_sq)
-              !z2_div_k       = 0.
-
-              z1f_sq_z1_sq_k = -z1_div_k / (z1f_sq_z1_sq * z1f_sq_z1_sq)
-              !z1_div_k       = 0.
-
-              z2_sq_k        = z2f_sq_z2_sq_k
-              !z2f_sq_z2_sq_k = 0.
-
-              z1_sq_k        = z1f_sq_z1_sq_k
-              !z1f_sq_z1_sq_k = 0.
-
-              debye_prof_k(4,lev) = debye_prof_k(4,lev) + z45_dif_k
-              debye_prof_k(5,lev) = debye_prof_k(5,lev) - z45_dif_k
-              !z45_dif_k           = 0.
-
-              debye_prof_k(3,lev) = debye_prof_k(3,lev) + z34_dif_k
-              debye_prof_k(4,lev) = debye_prof_k(4,lev) - z34_dif_k
-              !z34_dif_k           = 0.
-
-              debye_prof_k(2,lev) = debye_prof_k(2,lev) + z2_sq_k *&
-                    & 2.0_JPRB * debye_prof(2,lev) 
-              !z2_sq_k             = 0.
-
-              debye_prof_k(1,lev) = debye_prof_k(1,lev) + z1_sq_k *&
-                    & 2.0_JPRB * debye_prof(1,lev) 
-              !z1_sq_k             = 0.
-
-           End Do
-        Endif
-     End Do
-  End If
-
-  !-----------
-  !1.5 add CO2
-  !-----------
-
-  If ( coef%nco2 > 0 ) Then
-     Do j = 1, nchannels
-        freq=polarisations(j,2)
-        chan = channels(freq)
-        Do lev=nlevels, 1, -1
-
-           predictors_k( j ) % co2(:,lev) =&
-                    & predictors_k( j ) % co2(:,lev) +&
-                    & coef%co2(lev,chan,:) * opticaldepth_k(lev,j) 
-
-        End Do
-     End Do
-  End If
-
-  !------------------------------
-  !1.4 add Water Vapour Continuum
-  !------------------------------
-
-  If ( coef%nwvcont > 0 ) Then
-     Do j = 1, nchannels
-        freq=polarisations(j,2)
-        chan = channels(freq)
-        Do lev=nlevels, 1, -1
-
-           predictors_k( j ) % wvcont(:,lev) =&
-                    & predictors_k( j ) % wvcont(:,lev) +&
-                    & coef%wvcont(lev,chan,:) * opticaldepth_k(lev,j) 
-
-        End Do
-     End Do
-  End If
-
-  !-------------
-  !1.3 add ozone
-  !-------------
-
-  If ( coef%nozone > 0 ) Then
-     Do j = 1, nchannels
-        freq=polarisations(j,2)
-        chan = channels(freq)
-        Do lev=nlevels, 1, -1
-
-           predictors_k( j ) % ozone(:,lev) =&
-                    & predictors_k( j ) % ozone(:,lev) +&
-                    & coef%ozone(lev,chan,:) * opticaldepth_k(lev,j) 
-
-        End Do
-     End Do
-  End If
-
-  !--------------------
-  !1.2 add water vapour
-  !--------------------
-
+if(coef%id_sensor == sensor_id_hi .and. coef%fmv_model_ver >= 9)then
   Do j = 1, nchannels
-     freq=polarisations(j,2)
-     chan = channels(freq)
-     Do lev=nlevels, 1, -1
-
-        predictors_k( j ) % watervapour(:,lev) =&
-                 & predictors_k( j ) % watervapour(:,lev) +   &
-                 & coef%watervapour(lev,chan,:) * opticaldepth_k(lev,j) 
-     End Do
+    chan=channels(j)
+    if(coef%tt_val_chn(chan)==1)then
+      do lev=1,nlevels
+        if(tau_ref(lev,j)<coef%tt_a0(chan))then
+          tau_layer_k(lev,j)=0._jprb 
+        endif
+      enddo
+    endif
   End Do
+endif
 
-  !--------------------------
-  !1.1 start with mixed gases
-  !--------------------------
-
-  Do j = 1, nchannels
-     freq=polarisations(j,2)
-     chan = channels(freq)
-     Do lev=nlevels, 1, -1
-
-        predictors_k( j ) % mixedgas(:,lev) =&
-                 & predictors_k( j ) % mixedgas(:,lev) +&
-                 & coef%mixedgas(lev,chan,:) * opticaldepth_k(lev,j) 
-     End Do
+Do j = 1, nchannels
+  chan = channels(j)
+  Do lev = 1, nlevels
+    od_layer_k(lev,j) = od_layer_k(lev,j) + tau_layer_k(lev,j) * tau_ref(lev,j) 
+    od_singlelayer_k(lev,j) = coef%ff_gam(chan) * od_singlelayer_k(lev,j) 
+    od_layer_k(lev,j)       = coef%ff_gam(chan) * od_layer_k(lev,j)
+    opdp_path_k % atm_layer(lev,j) = opdp_path_k % atm_layer(lev,j) + od_layer_k(lev,j)
   End Do
-IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_K',1,ZHOOK_HANDLE)
+End Do
+
+! ad of level to space optical depths
+! opdp_path_k % atm_layer(:,:) = opdp_path_k % atm_layer(:,:) + od_layer_k(:,:)
+
+! ad of single layer optical depths
+Do j = 1, nchannels
+  Do lev = nlevels,2,-1
+    opdp_path_k % atm_layer(lev-1,j) = opdp_path_k % atm_layer(lev-1,j) + od_singlelayer_k(lev,j)
+    opdp_path_k % atm_layer(lev,j)   = opdp_path_k % atm_layer(lev,j)   - od_singlelayer_k(lev,j)
+  End Do
+  opdp_path_k % atm_layer(1,j) = opdp_path_k % atm_layer(1,j) - od_singlelayer_k(1,j)
+End Do
+
+
+IF (LHOOK) CALL DR_HOOK('RTTOV_TRANSMIT_K',1_jpim,ZHOOK_HANDLE)
 
 End Subroutine rttov_transmit_k

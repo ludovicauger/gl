@@ -72,9 +72,11 @@ MYSETV=ksetv
 MYSETW=ksetw
 NFLEVL=kflevl
 NFLEVG=kflevg
-IF (.NOT.ALLOCATED(MYMS))   ALLOCATE(MYMS(knms))
+IF (ALLOCATED(MYMS)) DEALLOCATE(MYMS)
+ALLOCATE(MYMS(knms))
 MYMS(:)=kmyms(:)
-IF (.NOT.ALLOCATED(NALLMS)) ALLOCATE(NALLMS(iiismax+1))
+IF (ALLOCATED(NALLMS)) DEALLOCATE(NALLMS)
+ALLOCATE(NALLMS(iiismax+1))
 NALLMS(:)=kallms(:)
 IF (.NOT.ALLOCATED(NPTRMS)) ALLOCATE(NPTRMS(kprtrw))
 NPTRMS(:)=kptrms(:)
@@ -253,7 +255,7 @@ IF (indo>0) ydsp%OZN => ydsp%sp3d(:,:,indo)
 
 NULLIFY(ydsp%SPR)
 inds=INTLOC(ydsp%ngrib2,NGRBLNSP)
-IF (inds>0) ydsp%SPR => ydsp%sp2d(:,inds)
+IF (inds>0.and.SIZE(ydsp%sp2d,2)>0) ydsp%SPR => ydsp%sp2d(:,inds)
 
 isc3=1
 IF (indd>0 .AND. indv>0) isc3=3

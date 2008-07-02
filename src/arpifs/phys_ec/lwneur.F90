@@ -324,7 +324,7 @@ IF (LLINTERP) THEN
        &  PTAVE(IATM,KLEV+1-JKI  ) * ZCOEF(1, IATM, JKF ) &  ! PTAVE is upside-down
        & +PTAVE(IATM,KLEV+1-JKI-1) * ZCOEF(2, IATM, JKF ) 
       ZENTREE(IATM,6+3*(JKF-1)+2) = &
-        PWV(IATM,JKI  ) * ZCOEF(1, IATM, JKF) &
+       &  PWV(IATM,JKI  ) * ZCOEF(1, IATM, JKF) &
        & +PWV(IATM,JKI+1) * ZCOEF(2, IATM, JKF) 
       ZENTREE(IATM,6+3*(JKF-1)+3) = &
        &  PQOF(IATM,JKI  )/PDP(IATM,JKI  ) * ZCOEF(1, IATM, JKF) &

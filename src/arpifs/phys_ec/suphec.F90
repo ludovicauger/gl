@@ -224,11 +224,13 @@ CALL SUVDF
 !*         6.     SETTING CONSTANTS FOR RADIATION SCHEME
 !                 --------------------------------------
 
+CALL GSTATS(1811,2)
 IF (LRAYFM15) THEN
   CALL SUECRAD15 (KULOUT, NFLEVG, ZETAH )
 ELSE
   CALL SUECRAD (KULOUT, NFLEVG, ZETAH )
 ENDIF
+CALL GSTATS(1811,3)
 
 !     ------------------------------------------------------------------
 !*         7.     SETTING CONSTANTS FOR SURFACE SCHEME

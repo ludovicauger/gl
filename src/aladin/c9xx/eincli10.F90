@@ -504,7 +504,7 @@ IF (LLSST) THEN
 
 !     3.3 Import SST from a FA file
 
-ELSE IF (LLIMP) THEN
+ELSEIF (LLIMP) THEN
   WRITE(NULOUT,'('' EINCLI10 : SST IMPORTED FROM FILE Newsst'')')
 
 ! File characteristics

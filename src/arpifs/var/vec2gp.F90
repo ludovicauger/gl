@@ -1,6 +1,7 @@
 subroutine vec2gp (cdconf,knumb,kstglo,&
  & pu ,pv ,pt ,pq ,pvor ,po3 ,pgfl,psp,&
- & pu5,pv5,pt5,pq5,pvor5,po35,pgfl5,psp5,porog,ppertts)  
+ & pu5,pv5,pt5,pq5,pvor5,po35,pgfl5,psp5,&
+ & porog,pgelat,ppertts)
 
 !*** *VEC2GP*
 
@@ -29,6 +30,7 @@ subroutine vec2gp (cdconf,knumb,kstglo,&
 !                     psp      - gridpoint values of LNSP
 !                     porog    - gridpoint values of orography
 !                     ppertts  - gridpoint values of Ts perturpations
+!                     pgelat   - gridpoint values of latitude
 !                     pxx5     - gridpoint trajectory values
 
 !   Implicit Arguments:
@@ -70,7 +72,6 @@ USE YOMANEB  , ONLY : NANEBU   ,NANEBV   ,NANEBZ   ,NANEBR ,&
  & NANEBRAD ,NANEBTCW ,NANEBO3  ,NANEBTO3 ,&
  & NANEBRH2 ,NANEBU10 ,NANEBV10 ,NANEBT2  ,NANERADS ,&
  & NANERADL ,NANEBGHG ,NANEBGRG, NANEBAERO
-USE YOMDIMO  , ONLY : NMXTCHU
 USE SURFACE_FIELDS , ONLY :  &
  & YSP_SBD, YSP_SB, YSP_SGD, YSP_SG, &
  & YSP_RRD, YSP_RR, YSD_VFD, YSD_VF
@@ -106,13 +107,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP5(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAT(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PPERTTS(NPROMA) 
 !--- locals
 
 REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG)  ::ZUPP,ZVPP,ZTPP,ZRPP,ZQPP,ZZPP,ZO3PP
-REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,NGHG)  ::ZGHGPP
-REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,NGRG)  ::ZGRGPP
-REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,NAEROCV) ::ZAEROPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGHG))  ::ZGHGPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NGRG))  ::ZGRGPP
+REAL(KIND=JPRB), DIMENSION(NPROMA,NFLEVG,MAX(1,NAEROCV)) ::ZAEROPP
 REAL(KIND=JPRB), DIMENSION(NPROMA)         ::ZTCW,ZRH2M,ZU10M,ZV10M,ZT2M,ZTO3,ZCI,ZVEG
 REAL(KIND=JPRB), DIMENSION(NPROMA,NANERADS) :: ZRADM
 INTEGER(KIND=JPIM) :: ICH(NANERADS)
@@ -265,7 +267,7 @@ IF(LBGOBS) THEN
     ENDIF
   ENDDO
   ZRADM(:,:)=0.0_JPRB              ! BGOBS might not perform Radiance calc.
-  call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,porog,&
+  call BGOBS(cdconf,ILEN,ISAT,ICH,INRCH,POROG,PGELAT,&
    & ZSD_VF5(ist,YSD_VF%YITM%MP5),ZSP_RR5(ist,YSP_RR%YT%MP5),ZSP_SB5(ist,1,YSP_SB%YQ%MP5),&
    & ZSP_SG5(1,YSP_SG%YF%MP5),ZSD_VF5(ist,YSD_VF%YZ0F%MP5),ZVEG ,ZCI,&
    & PU(ist,1),PV(ist,1),PT(ist,1),&

@@ -1,5 +1,5 @@
 ! Library:phys $Id: hltend2flx.F90 5126 2007-05-11 16:21:54Z towil $
-!
+
 !options xopt(noeval)
 subroutine hltend2flx ( khor,    klev,   kstart,    &
      &                  kstop,   pdpf,   pvar       )
@@ -10,7 +10,7 @@ subroutine hltend2flx ( khor,    klev,   kstart,    &
 !     of variable 'pvar(jl,jk)' to fluxes (1:nlev) 
 !     remembering that 'pvar' is defined from 0:nlev 
 !     and that the flux at the too ('0-level') is zero.
-!
+
 !     METHOD: 
 !     ------------------------------------------------------
 !     Use basic relation to convert from tendency to flux:
@@ -20,7 +20,7 @@ subroutine hltend2flx ( khor,    klev,   kstart,    &
 ! 
 !     MODIFICATIONS: 
 !     Original version 2005-03-26.
-!
+
 !     ======================================================
 !     1. DECLARATIONS.
  

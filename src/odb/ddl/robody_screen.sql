@@ -30,7 +30,9 @@ CREATE VIEW robody_screen AS
 	     lores,                        // possibly updated
 	     aux_1 READONLY,               // r/o
          cld_fg_depar,                 // possibly updated
+         rank_cld ,                    // possibly updated
+         tausfc,                        // possibly updated
          surfemiss,                    // possibly updated
-  FROM   index, hdr, body, update[1], errstat
+ FROM   index, hdr, body, update[1], errstat
   WHERE	 kset = $kset
 ;

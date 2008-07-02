@@ -2,7 +2,7 @@ SUBROUTINE gpscalc_nr2d(K_NLEV,KVERT,KHORIZ,&
 &                       P_ROC,P_LAT,P_ZG,P_REFRAC,P_REFRAC2,P_RAD,P_NR)  
  
 !**** *gpscalc_nr* - part of the GPSRO observation operator.
-!
+
 !     S. Healy             ECMWF          2004/10/26
 !     Based on a EUMETSAT GRAS-SAF routine that was Dr'd automatically by the CY27 merge.  
 
@@ -12,9 +12,9 @@ SUBROUTINE gpscalc_nr2d(K_NLEV,KVERT,KHORIZ,&
 
 !**   INTERFACE
 !     ---------
-!
+
 !     CALL gpscalc_nr(K_NLEV,KVERT,KHORIZ,P_ROC,P_LAT,P_ZG,P_REFRAC,P_NR)  
-!
+
 !     WHERE K_NLEV   =  number of full model levels
 !           KVERT    =  no of interpolated variables
 !           KHORIZ   =  no. of horizontal locations 
@@ -24,8 +24,8 @@ SUBROUTINE gpscalc_nr2d(K_NLEV,KVERT,KHORIZ,&
 !           P_REFRAC =  refractivity on full model levels
 !           P_REFRAC2=   
 !           P_NR     =  refractive index - radius product 
-!
-!
+
+
 !     gpscalc_nr is called from gpsro_op and gpsro_ad
 
 !**   METHOD
@@ -95,9 +95,9 @@ P_RAD(:,:) = RMDI
 P_NR(:,:)  = RMDI
 zed(:) = 0.0_JPRB
  
-!
+
 ! set the geometric heights of the interpolated levels
-!
+
 
 DO i = 1,KVERT
 
@@ -105,9 +105,9 @@ DO i = 1,KVERT
    
 ENDDO   
 
-!
+
 ! calculate the geometric height of the model levels and interpolate
-!
+
 
 
 DO j = 1,KHORIZ 
@@ -132,9 +132,9 @@ DO j = 1,KHORIZ
   
   ENDDO
 
-!
+
 ! now interpolate onto finer grid. 
-!
+
   jval = KVERT
 
   DO i = K_NLEV - 1, ibot, -1

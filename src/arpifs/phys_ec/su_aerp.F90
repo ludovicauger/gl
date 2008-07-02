@@ -44,7 +44,7 @@ SUBROUTINE SU_AERP
 USE PARKIND1  ,ONLY : JPRB , JPIM
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOEAERSRC , ONLY : RSSFLX, NMAXTAER, NTYPAER
+USE YOEAERSRC , ONLY : RSSFLX, RSSLIM, NMAXTAER, NTYPAER
 
 USE YOEAERSNK , ONLY : R_R, R_S, RALPHAR, RALPHAS, RFRAER, RFRGAS, &
   &  RRHMAX, RRHTAB, RRHO_SS, RSSGROW, RMMD_SS, RMMD_DD, RRHO_DD, &
@@ -67,12 +67,14 @@ REAL(KIND=JPRB) :: ZSSFLX3(3),ZMMD_SS3(3),ZFRSS3(3),ZVDEPOCS3(3),ZVDEPSIS3(3),ZV
 REAL(KIND=JPRB) :: ZSSFLX9(9),ZMMD_SS9(9),ZFRSS9(9),ZVDEPOCS9(9),ZVDEPSIS9(9),ZVDEPLDS9(9),ZVDEPLIS9(9)
 REAL(KIND=JPRB) :: ZVSEDOCS3(3),ZVSEDSIS3(3),ZVSEDLDS3(3),ZVSEDLIS3(3)
 REAL(KIND=JPRB) :: ZVSEDOCS9(9),ZVSEDSIS9(9),ZVSEDLDS9(9),ZVSEDLIS9(9)
+REAL(KIND=JPRB) :: ZSSLIM3(4)
 
 !-- desert dust (3 or 9 bins)
 REAL(KIND=JPRB) :: ZMMD_DD3(3),ZRHO_DD3(3),ZFRDD3(3),ZVDEPOCD3(3),ZVDEPSID3(3),ZVDEPLDD3(3),ZVDEPLID3(3)
 REAL(KIND=JPRB) :: ZMMD_DD9(9),ZRHO_DD9(9),ZFRDD9(9),ZVDEPOCD9(9),ZVDEPSID9(9),ZVDEPLDD9(9),ZVDEPLID9(9)
 REAL(KIND=JPRB) :: ZVSEDOCD3(3),ZVSEDSID3(3),ZVSEDLDD3(3),ZVSEDLID3(3)
 REAL(KIND=JPRB) :: ZVSEDOCD9(9),ZVSEDSID9(9),ZVSEDLDD9(9),ZVSEDLID9(9)
+REAL(KIND=JPRB) :: ZSSLIM9(10)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------
@@ -82,15 +84,15 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !   can refer to 12 values of RH
 !      (RHTAB, RHHO_SS, RSSGROW)
 !   or to 12 types/bins of aerosols with the following mapping: NTYPAER
-!   1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns		   1
-!   4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns		   2
-!   7- 8  POM	    hydrophilic, hydrophobic			   3
-!   9-10  BC	    hydrophilic, hydrophobic			   4
-!  11     sulfate						   5
-!  12     fly ash						   6
-!  13     stratospheric aerosols				   7
-!  14     volcanic aerosols					   8
-!  15    							   9
+!   1- 3  sea-salt  0.03 - 0.5 -  5  - 20 microns                  1
+!   4- 6  dust      0.03 - 0.5 - 0.9 - 20 microns                  2
+!   7- 8  POM       hydrophilic, hydrophobic                       3
+!   9-10  BC        hydrophilic, hydrophobic                       4
+!  11     sulfate                                                  5
+!  12     fly ash                                                  6
+!  13     stratospheric aerosols                                   7
+!  14     volcanic aerosols                                        8
+!  15                                                              9
 !      (RVDPOCE, RVDSIC, RVDPLND, RVDPLIC)
 !      (RVSEDOCE,RVSEDSIC,RVSEDLND,RVSEDLIC)
 
@@ -99,6 +101,7 @@ IF (LHOOK) CALL DR_HOOK('SU_AERP',0,ZHOOK_HANDLE)
 !*      0.    INITIALISATION
 !             --------------
 
+RSSLIM(:)  = 0._JPRB
 RSSFLX(:)  = 0._JPRB
 RMMD_SS(:) = 0._JPRB
 RFRSS(:)   = 0._JPRB
@@ -158,6 +161,7 @@ RHO_ICE = 500._JPRB
 
 !-- ECMWF 3 bins of sea salt
 !  bins are 0.03 - 0.5 -  5.0  - 20 microns
+ZSSLIM3 = (/ 0.03_JPRB, 0.5_JPRB, 5._JPRB, 20._JPRB /)
 
 !N.B. Fluxes of sea salt for each size bin are given in mg m-2 s-1 at wind 
 !     speed of 1 m s-1 at 10m height (at 80% RH) in OB's seasalt.F
@@ -185,6 +189,8 @@ ZVDEPLIS3  = (/ 0.100E-02_JPRB , 0.110E-01_JPRB ,  0.145E-01_JPRB /)
 
 !-- ECMWF 9 bins of sea salt
 !  bins are 0.03 - 0.05 - 0.10 - 0.20 - 0.50 - 1.00 - 2.00 - 5.00 - 10.00 - 20.00 microns
+ZSSLIM9 = (/ 0.03_JPRB, 0.05_JPRB, 0.1_JPRB, 0.2_JPRB, 0.5_JPRB, &
+  &            1._JPRB,   2._JPRB,  5._JPRB, 10._JPRB, 20._JPRB /)
 
 !N.B. Fluxes of sea salt for each size bin are given in mg m-2 s-1 at wind 
 !     speed of 1 m s-1 at 10m height (at 80% RH) in OB's seasalt.F
@@ -225,6 +231,7 @@ ZVDEPLIS9 = (/ 0.10E-02_JPRB, 0.10E-02_JPRB, 0.10E-02_JPRB, 0.20E-02_JPRB, 0.40E
 ISS=NTYPAER(1)
 
 IF (ISS == 9) THEN
+  RSSLIM(1:10) = ZSSLIM9(1:10)
   RSSFLX(1:9)  = ZSSFLX9(1:9)
   RMMD_SS(1:9) = ZMMD_SS9(1:9)
   RFRSS(1:9)   = ZFRSS9(1:9)
@@ -239,6 +246,7 @@ IF (ISS == 9) THEN
   RVSEDLND(1:9)= ZVSEDLDS9(1:9)
   RVSEDLIC(1:9)= ZVSEDLIS9(1:9)
 ELSE
+  RSSLIM(1:4)  = ZSSLIM3(1:4)
   RSSFLX(1:3)  = ZSSFLX3(1:3)
   RMMD_SS(1:3) = ZMMD_SS3(1:3)
   RFRSS(1:3)   = ZFRSS3(1:3)
@@ -443,7 +451,7 @@ RALPHAS = (/ &
  &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB, &
  &  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB,  0.01_JPRB /)
 
-										 
+
 !*      3.    PARAMETERS RELATED TO TRANSPORT WITHIN THE FREE ATMOSPHERE
 !             ----------------------------------------------------------
 

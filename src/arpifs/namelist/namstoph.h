@@ -1,7 +1,7 @@
 !     ----------------------------------------------------------------
 NAMELIST /NAMSTOPH/ LSTOPH,LSTOPH_SPBS,LSTOPH_CASBS,& 
-                   &LEXTRAFIELDS,NSTOCHOPT,&
-                   &LFORCENL ,NFORCESTART, NFORCEEND,&
+                   &LEXTRAFIELDS,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM,&
+                   &LFORCENL ,NSTOCHOPT, NFORCESTART, NFORCEEND,&
                    &NFRSTOPH,NFRSTOPH_SPBS,NMINFORC,NMAXFORC,&
                    &RATIO_BACKSCAT,TOT_BACKSCAT,ALPHA,&
                    &AMAGSTOPH, ADLATSTOPH, ADLONSTOPH,&

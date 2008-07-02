@@ -6,7 +6,7 @@ SUBROUTINE CPG_END_AD( &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT in TL code.
  & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0, &
- & PGFL,PGPNH,PGMV,PGMVS, &
+ & PGFL,PGPPC,PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - INPUT-TEST .
  & CDLOCK)
@@ -14,16 +14,15 @@ SUBROUTINE CPG_END_AD( &
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE PTRGPNH  , ONLY : MGPNH_Y  ,MGPNH_GL ,MGPNH_GM ,MGPNH_RR ,MGPNH_WW
-USE YOMGNHB  , ONLY : GPNHBUF
+USE PTRGPNH  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOMCT0   , ONLY : LSLAG    ,LPC_OLD
-USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPNH
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC
 USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMGEM   , ONLY : RSTRET
 USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV
 
-#ifdef DOC
 !**** *CPG_END_AD* - Grid point calculations: end of non lagged part, AD code.
 
 !     Purpose.
@@ -59,7 +58,7 @@ USE YOMGMV
 !                    on interlayers.
 !        PWW0      : weights to compute (U,V) on interlayers.
 !        PGFL      : GFL variables at time t-dt and t.
-!        PGPNH     : buffer containing some fields used only in the NH model.
+!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
 
@@ -93,9 +92,9 @@ USE YOMGMV
 !   K. Yessad: 10-Apr-2006 PGPHL,PGPHM also in hydrostatic model.
 !   17-Apr-2007 S.Ivatek-S: Over dimensioning of PGPNH to NFGPNH+1, boundary
 !                           checking problem if NFGPNH=0 bf
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -112,7 +111,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPNH(NPROMA,NFGPNH+1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK
@@ -161,25 +160,25 @@ LLSTR=(ABS(RSTRET-1.0_JPRB)>ZEPS)
 !   iteration, if needed.
 
 IF(NCURRENT_ITER == 0 .AND. LPC_OLD) THEN
-  CALL SC2RDG(GPNHBUF,KPCT,KSTGLO,KSTC,KENDC,PGPNH(1:NPROMA,1:NFGPNH))
+  CALL SC2RDG(GPPCBUF,KPCT,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
   IF (.NOT.LSLAG) THEN
     DO JLEV=1,NFLEVG
       DO JROF=KST,KEND
-        PD3Y0(JROF,JLEV  )=PD3Y0 (JROF,JLEV  )+PGPNH(JROF,MGPNH_Y+JLEV-1)
-        PGPNH(JROF,MGPNH_Y+JLEV-1)=0.0_JPRB
+        PD3Y0(JROF,JLEV  )=PD3Y0 (JROF,JLEV  )+PGPPC(JROF,MGPPCO_Y+JLEV-1)
+        PGPPC(JROF,MGPPCO_Y+JLEV-1)=0.0_JPRB
       ENDDO
     ENDDO
   ENDIF
   DO JLEV=1,NFLEVG
     DO JROF=KST,KEND
-      PRRED0(JROF,JLEV  )=PRRED0(JROF,JLEV  )+PGPNH(JROF,MGPNH_RR+JLEV-1)
-      PGPNH(JROF,MGPNH_RR+JLEV-1)=0.0_JPRB
-      PGPHL(JROF,JLEV-1)=PGPHL(JROF,JLEV-1)+PGPNH(JROF,MGPNH_GL+JLEV-1)
-      PGPNH(JROF,MGPNH_GL+JLEV-1)=0.0_JPRB
-      PGPHM(JROF,JLEV-1)=PGPHM(JROF,JLEV-1)+PGPNH(JROF,MGPNH_GM+JLEV-1)
-      PGPNH(JROF,MGPNH_GM+JLEV-1)=0.0_JPRB
-      PWW0(JROF,JLEV  )=PWW0(JROF,JLEV  )+PGPNH(JROF,MGPNH_WW+JLEV-1)
-      PGPNH(JROF,MGPNH_WW+JLEV-1)=0.0_JPRB
+      PRRED0(JROF,JLEV  )=PRRED0(JROF,JLEV  )+PGPPC(JROF,MGPPCO_RR+JLEV-1)
+      PGPPC(JROF,MGPPCO_RR+JLEV-1)=0.0_JPRB
+      PGPHL(JROF,JLEV-1)=PGPHL(JROF,JLEV-1)+PGPPC(JROF,MGPPCO_GL+JLEV-1)
+      PGPPC(JROF,MGPPCO_GL+JLEV-1)=0.0_JPRB
+      PGPHM(JROF,JLEV-1)=PGPHM(JROF,JLEV-1)+PGPPC(JROF,MGPPCO_GM+JLEV-1)
+      PGPPC(JROF,MGPPCO_GM+JLEV-1)=0.0_JPRB
+      PWW0(JROF,JLEV  )=PWW0(JROF,JLEV  )+PGPPC(JROF,MGPPCO_WW+JLEV-1)
+      PGPPC(JROF,MGPPCO_WW+JLEV-1)=0.0_JPRB
     ENDDO
   ENDDO
 ENDIF

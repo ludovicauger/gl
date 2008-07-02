@@ -26,12 +26,15 @@ CREATE VIEW robody AS
 	 final_obs_error,              // r/o
          fg_error UPDATED,           // r/o
          repres_error UPDATED,           // r/o
+         obs_corr_ev[1:$NUMEV],          // r/o
+         obs_corr_mask@errstat,          // r/o
          an_sens_obs UPDATED,            // r/o
          pers_error,                   // r/o
          press, press_rl,              // r/o
          biascorr,                     // r/o
-         tcwv_fg, 
+         tcwv_fg UPDATED, 
          aux_1,                    // r/o
+         aux_3 UPDATED,            // possibly updated
   FROM   timeslot_index, index, hdr, body, update[1:$NMXUPD], errstat
   WHERE	 (($tslot == -1 AND timeslot > 0) OR (timeslot == $tslot))
     AND  kset = $kset

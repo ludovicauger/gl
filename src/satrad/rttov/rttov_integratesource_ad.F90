@@ -1,8 +1,9 @@
 !      
 Subroutine rttov_integratesource_ad (&        
-     & nwp_levels,    &! in
+     & nlevels,       &! in
      & nchannels,     &! in
      & nprofiles,     &! in
+     & nprofilesad,   &! in
      & lprofiles,     &! in
      & angles,        &! in
      & scatt_aux,     &! in
@@ -51,6 +52,7 @@ Subroutine rttov_integratesource_ad (&
   !  1.2       03/2004   Added polarimetry   (R. Saunders)
   !  1.3       08/2004   Polarimetry fixes   (U. O'Keefe)
   !  1.4       11/2004   Clean-up            (P. Bauer)
+  !  1.5       11/2007   RTTOV9 version      (A. Geer)
   !
   ! Code Description:
   !   Language:           Fortran 90.
@@ -64,8 +66,9 @@ Subroutine rttov_integratesource_ad (&
   Use rttov_types, Only :    &
        & profile_scatt_aux    ,&
        & geometry_Type 
-       
-  USE YOMLUN , ONLY: NULOUT, NULERR  
+
+  Use rttov_const, Only: adk_adjoint, adk_k
+      
   USE YOMHOOK, ONLY: LHOOK , DR_HOOK
 
   Use parkind1, Only : jpim     ,jprb
@@ -73,39 +76,54 @@ Subroutine rttov_integratesource_ad (&
   Implicit None
 
 !* Subroutine arguments:
-  Integer (Kind=jpim), Intent (in) :: nwp_levels                                 ! Number of levels
-  Integer (Kind=jpim), Intent (in) :: nprofiles                                  ! Number of profiles
-  Integer (Kind=jpim), Intent (in) :: nchannels                                  ! Number of channels*profiles=radiances
-  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels)                      ! Profile indices
+  Integer (Kind=jpim), Intent (in) :: nlevels      ! Number of levels
+  Integer (Kind=jpim), Intent (in) :: nprofiles    ! Number of profiles
+  Integer (Kind=jpim), Intent (in) :: nchannels    ! Number of channels*profiles=radiances
+  Integer (Kind=jpim), Intent (in) :: nprofilesad  ! Number of profiles in adjoint
+  Integer (Kind=jpim), Intent (in) :: lprofiles (nchannels) ! Profile indices
 
-  Type (profile_scatt_aux), Intent (in)    :: scatt_aux                          ! Auxiliary profile variables for RTTOV_SCATT
-  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad                       ! Auxiliary profile variables for RTTOV_SCATT
-  Type (geometry_Type),     Intent (in)    :: angles (nprofiles)                 ! Zenith angles  
+  Type (profile_scatt_aux), Intent (in)    :: scatt_aux          ! Auxiliary profile variables for RTTOV_SCATT
+  Type (profile_scatt_aux), Intent (inout) :: scatt_aux_ad       ! Auxiliary profile variables for RTTOV_SCATT
+  Type (geometry_Type),     Intent (in)    :: angles (nprofiles) ! Zenith angles  
 
-  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dp       ! D+ for boundary conditions
-  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nwp_levels) :: dm       ! D- for boundary conditions
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do     ! Downward source terms 
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up     ! Upward source terms
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: dp_ad    ! D+ for boundary conditions
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: dm_ad    ! D- for boundary conditions
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_do_ad  ! Downward source terms 
-  Real (Kind=jprb), Intent (inout), dimension (nchannels,nwp_levels) :: j_up_ad  ! Upward source terms
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dp       ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (in)   , dimension (nchannels,nlevels) :: dm       ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_do     ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_up     ! Upward source terms
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: dp_ad    ! D+ for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: dm_ad    ! D- for boundary conditions
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_do_ad  ! Downward source terms 
+  Real (Kind=jprb), Intent (inout), dimension (nchannels,nlevels) :: j_up_ad  ! Upward source terms
+
+!INTF
 
 !* Local variables
-  Real    (Kind=jprb), dimension (nwp_levels) :: ja1, jb1, jc1, jd1, aa, bb, cp, cm, ztmp
-  Real    (Kind=jprb), dimension (nwp_levels) :: ja2, jb2, jc2, jd2
-  Real    (Kind=jprb), dimension (nwp_levels) :: ja_ad, jb_ad, jc_ad, jd_ad, aa_ad, bb_ad, cp_ad, cm_ad, ztmp_ad
+  Real    (Kind=jprb), dimension (nlevels) :: ja1, jb1, jc1, jd1, aa, bb, cp, cm, ztmp
+  Real    (Kind=jprb), dimension (nlevels) :: ja2, jb2, jc2, jd2
+  Real    (Kind=jprb), dimension (nlevels) :: ja_ad, jb_ad, jc_ad, jd_ad, aa_ad, bb_ad, cp_ad, cm_ad, ztmp_ad
   Integer (Kind=jpim) :: iprof, ichan
+  Integer (Kind=jpim) :: iprofad, adk
   
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
   !- End of header --------------------------------------------------------
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',0,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',0_jpim,ZHOOK_HANDLE)
+
+  if (nprofilesad == nprofiles) then 
+    adk = adk_adjoint   ! Adjoint mode
+  else if (nprofilesad == nchannels) then
+    adk = adk_k         ! K mode
+  endif 
 
 !* Channels * Profiles      
   do ichan = 1, nchannels
      iprof = lprofiles (ichan)
+     if (adk == adk_adjoint) then
+       iprofad = iprof  
+     else if (adk == adk_k) then
+       iprofad = ichan  
+     endif
 
 !* Reset      
      aa_ad (:) = 0.0_JPRB
@@ -219,13 +237,13 @@ Subroutine rttov_integratesource_ad (&
              &scatt_aux % lambda (ichan,:) * angles (iprof) % coszen) 
         jc_ad   (:) = 0.0_JPRB
         
-        scatt_aux_ad % dz     (iprof,:) = scatt_aux_ad % dz     (iprof,:) + ztmp_ad (:) * &
+        scatt_aux_ad % dz     (iprofad,:) = scatt_aux_ad % dz     (iprofad,:) + ztmp_ad (:) * &
          &scatt_aux % lambda (ichan,:) * ztmp (:)
         scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) + ztmp_ad (:) * &
          &scatt_aux % dz     (iprof,:) * ztmp (:)
         ztmp_ad (:) = 0.0_JPRB
 
-        scatt_aux_ad % dz  (iprof,:) = scatt_aux_ad % dz  (iprof,:) + jb_ad (:)
+        scatt_aux_ad % dz  (iprofad,:) = scatt_aux_ad % dz  (iprofad,:) + jb_ad (:)
         scatt_aux_ad % ext (ichan,:) = scatt_aux_ad % ext (ichan,:) + jb_ad (:) / &
          &scatt_aux % ext (ichan,:) / scatt_aux % ext (ichan,:) &
                                    & * angles (iprof) % coszen * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
@@ -264,7 +282,7 @@ Subroutine rttov_integratesource_ad (&
              &ztmp (:) / ztmp (:) 
         jd_ad (:) = 0.0_JPRB
         
-        scatt_aux_ad % dz     (iprof,:) = scatt_aux_ad % dz     (iprof,:) &
+        scatt_aux_ad % dz     (iprofad,:) = scatt_aux_ad % dz     (iprofad,:) &
              & + ztmp_ad (:) * (scatt_aux % lambda (ichan,:) + scatt_aux % ext (ichan,:) / &
              &angles (iprof) % coszen) * ztmp (:) 
         scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) &
@@ -289,7 +307,7 @@ Subroutine rttov_integratesource_ad (&
             & / (scatt_aux % lambda (ichan,:) * angles (iprof) % coszen - scatt_aux % ext (ichan,:))  
         jc_ad (:) = 0.0_JPRB
         
-        scatt_aux_ad % dz (iprof,:) = scatt_aux_ad % dz (iprof,:) &
+        scatt_aux_ad % dz (iprofad,:) = scatt_aux_ad % dz (iprofad,:) &
             & + ztmp_ad (:) * (scatt_aux % lambda (ichan,:) - scatt_aux % ext (ichan,:) / &
             &angles (iprof) % coszen) * ztmp (:) 
         scatt_aux_ad % lambda(ichan,:) = scatt_aux_ad % lambda( ichan,:) &
@@ -303,7 +321,7 @@ Subroutine rttov_integratesource_ad (&
             &angles (iprof) % coszen * (1.0_JPRB - scatt_aux % tau (ichan,:)) 
         scatt_aux_ad % tau(ichan,:) = scatt_aux_ad % tau(ichan,:)  &
             & - jb_ad (:) * (angles (iprof) % coszen / scatt_aux % ext (ichan,:) + scatt_aux % dz (iprof,:)) 
-        scatt_aux_ad % dz (iprof,:) = scatt_aux_ad % dz (iprof,:) - jb_ad (:) * scatt_aux % tau (ichan,:)
+        scatt_aux_ad % dz (iprofad,:) = scatt_aux_ad % dz (iprofad,:) - jb_ad (:) * scatt_aux % tau (ichan,:)
         jb_ad (:) = 0.0_JPRB
 
         scatt_aux_ad % tau (ichan,:)  = scatt_aux_ad % tau (ichan,:) - ja_ad (:)
@@ -322,7 +340,7 @@ Subroutine rttov_integratesource_ad (&
                                    & * angles (iprof) % coszen * scatt_aux % lambda (ichan,:) / scatt_aux % h (ichan,:) 
      scatt_aux_ad % lambda (ichan,:) = scatt_aux_ad % lambda (ichan,:) + cm_ad (:) * &
       &dm (ichan,:) * scatt_aux % ssa (ichan,:) &
-                                   & * 1.5_JPRB * scatt_aux % asm (ichan,:) * angles (iprof) % coszen / scatt_aux % h      (ichan,:) 
+                                   & * 1.5_JPRB * scatt_aux % asm(ichan,:) * angles(iprof)%coszen/scatt_aux % h(ichan,:) 
      scatt_aux_ad % h      (ichan,:) = scatt_aux_ad % h      (ichan,:) - cm_ad (:) * dm (ichan,:) * &
       &scatt_aux % ssa (ichan,:) &
                                    & * 1.5_JPRB * scatt_aux % asm (ichan,:) * angles (iprof) % coszen * &
@@ -350,15 +368,15 @@ Subroutine rttov_integratesource_ad (&
                                    &scatt_aux % h (ichan,:) / scatt_aux % h (ichan,:) 
      cp_ad (:) = 0.0_JPRB
 
-     scatt_aux_ad % b1 (iprof,:) = scatt_aux_ad % b1 (iprof,:) + bb_ad (:)
+     scatt_aux_ad % b1 (iprofad,:) = scatt_aux_ad % b1 (iprofad,:) + bb_ad (:)
      bb_ad (:) = 0.0_JPRB
 
-     scatt_aux_ad % b0  (iprof,:) = scatt_aux_ad % b0  (iprof,:) + aa_ad (:)
+     scatt_aux_ad % b0  (iprofad,:) = scatt_aux_ad % b0  (iprofad,:) + aa_ad (:)
      scatt_aux_ad % asm (ichan,:) = scatt_aux_ad % asm (ichan,:) - aa_ad (:) * 1.5_JPRB * scatt_aux % ssa (ichan,:) &
                                 & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:) 
      scatt_aux_ad % ssa (ichan,:) = scatt_aux_ad % ssa (ichan,:) - aa_ad (:) * 1.5_JPRB * scatt_aux % asm (ichan,:) &
                                 & * angles (iprof) % coszen * scatt_aux % b1 (iprof,:) / scatt_aux % h (ichan,:) 
-     scatt_aux_ad % b1  (iprof,:) = scatt_aux_ad % b1  (iprof,:) - aa_ad (:) * 1.5_JPRB * &
+     scatt_aux_ad % b1  (iprofad,:) = scatt_aux_ad % b1  (iprofad,:) - aa_ad (:) * 1.5_JPRB * &
       &scatt_aux % asm (ichan,:) * scatt_aux % ssa (ichan,:) &
                                 & * angles (iprof) % coszen / scatt_aux % h  (ichan,:) 
      scatt_aux_ad % h   (ichan,:) = scatt_aux_ad % h    (ichan,:) + aa_ad (:) * 1.5_JPRB * &
@@ -374,6 +392,6 @@ Subroutine rttov_integratesource_ad (&
   jc_ad (:) = 0.0_JPRB
   jd_ad (:) = 0.0_JPRB
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',1,ZHOOK_HANDLE)
+  IF (LHOOK) CALL DR_HOOK('RTTOV_INTEGRATESOURCE_AD',1_jpim,ZHOOK_HANDLE)
 
 End subroutine rttov_integratesource_ad

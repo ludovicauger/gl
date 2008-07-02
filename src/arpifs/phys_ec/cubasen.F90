@@ -1,5 +1,6 @@
 SUBROUTINE CUBASEN &
  & ( KIDIA,    KFDIA,    KLON,     KTDIA,    KLEV,&
+ & LDLAND,&
  & PTENH,    PQENH,    PGEOH,    PAPH,&
  & PQHFL,    PAHFS,    PSSTRU,   PSSTRV,   PWN,&
  & PTEN,     PQEN,     PGEO,&
@@ -129,6 +130,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM)               :: KTDIA ! Argument NOT used
+LOGICAL           ,INTENT(IN)    :: LDLAND(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQENH(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEOH(KLON,KLEV+1) 
@@ -166,11 +168,11 @@ INTEGER(KIND=JPIM) ::  ICTOP(KLON),            ICBOT(KLON),&
 
 LOGICAL ::         LL_LDBASE(KLON),&
  & LLGO_ON(KLON),&
- & LLDEEP(KLON),    LLDCUM(KLON), &!*UPG PB
+ & LLDEEP(KLON),    LLDCUM(KLON), &
  & LLDSC(KLON),     LLFIRST(KLON)  
 LOGICAL ::     LLRESET,        LLRESETJL(KLON)
 
-INTEGER(KIND=JPIM) :: ICALL, IK, IKB, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB !*UPG PB
+INTEGER(KIND=JPIM) :: ICALL, IK, IKB, IS, JK, JL, JKK, JKT1, JKT2, JKT, JKB
 
 REAL(KIND=JPRB)    :: ZS(KLON,KLEV),&
  & ZSENH(KLON,KLEV+1),&
@@ -192,8 +194,8 @@ REAL(KIND=JPRB) :: ZBUOF, ZZ, ZC2, ZEPSADD
 REAL(KIND=JPRB) :: ZRHO      ! DENSITY AT SURFACE (KG/M^3) 
 REAL(KIND=JPRB) :: ZKHVFL    ! SURFACE BUOYANCY FLUX (K M/S)
 REAL(KIND=JPRB) :: ZWS       ! SIGMA_W AT LOWEST MODEL HALFLEVEL (M/S)
-REAL(KIND=JPRB) :: ZQEXC,ZQEXCS(KLON)! HUMIDITY EXCESS AT LOWEST MODEL HALFLEVEL (KG/KG)
-REAL(KIND=JPRB) :: ZTEXC,ZTEXCS(KLON)! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL (K)
+REAL(KIND=JPRB) :: ZQEXC     ! HUMIDITY EXCESS AT LOWEST MODEL HALFLEVEL (KG/KG)
+REAL(KIND=JPRB) :: ZTEXC     ! TEMPERATURE EXCESS AT LOWEST MODEL HALFLEVEL (K)
 REAL(KIND=JPRB) :: ZEPS      ! FRACTIONAL ENTRAINMENT RATE   [M^-1]
 REAL(KIND=JPRB) :: ZTVENH    ! ENVIRONMENT VIRTUAL TEMPERATURE AT HALF LEVELS (K)  
 REAL(KIND=JPRB) :: ZTVUH     ! UPDRAFT VIRTUAL TEMPERATURE AT HALF LEVELS     (K)
@@ -226,8 +228,6 @@ DO JL=KIDIA,KFDIA
   LLGO_ON(JL)=.TRUE.
   LLFIRST(JL)=.TRUE.
   KDPL(JL)=KLEV
-  ZTEXCS(JL)=0.2_JPRB
-  ZQEXCS(JL)=1.E-4_JPRB
 ENDDO
 
 ! Set last possible departure level and last updraft computation level
@@ -304,7 +304,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
           ZRHO  = PAPH(JL,JKK+1)/(RD*(PTEN(JL,JKK)*(1.+RETV*PQEN(JL,JKK))))
-          ZKHVFL= (PAHFS(JL,JKK+1)/RCPD+RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1))/ZRHO
+          ZKHVFL= (PAHFS(JL,JKK+1)*ZRCPD+RETV*PTEN(JL,JKK)*PQHFL(JL,JKK+1))/ZRHO
 !          ZUST  = MAX(SQRT(PSSTRU(JL)**2 + PSSTRV(JL)**2),ZREPUST)     !u* (repust=10e-4)
 !          ZWS=ZUST**3._JPRB- 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
           ZWS=0.001_JPRB - 1.5_JPRB*RKAP*ZKHVFL*PGEOH(JL,KLEV)/PTEN(JL,KLEV)
@@ -313,17 +313,17 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
             ILAB(JL,JKK)= 1
             ZTEXC     = MAX(-1.5_JPRB*PAHFS(JL,JKK+1)/(ZRHO*ZWS*RCPD),0.0_JPRB)
             ZQEXC     = MAX(-1.5_JPRB*PQHFL(JL,JKK+1)/(ZRHO*ZWS),0.0_JPRB)
-            ZTEXCS(JL)=ZTEXC
-            ZQEXCS(JL)=ZQEXC
             ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
             ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC
-            ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD + ZTEXC
+            ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD + ZTEXC
+            ZLU (JL,JKK) = 0.0_JPRB
             ZWU2H(JL,JKK) = ZWS**2
+            ZLU (JL,JKK) = 0.0_JPRB
         !
         !  determine buoyancy at lowest half level
         !
             ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
-             & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD  
+             & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD  
             ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
             ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
           ELSE
@@ -343,31 +343,30 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
           ZQU (JL,JKK) = ZQENH(JL,JKK) + ZQEXC
           ZSUH (JL,JKK) = ZSENH(JL,JKK) + RCPD*ZTEXC
           ZTU (JL,JKK) = (ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD + ZTEXC
+          ZLU (JL,JKK) = 0.0_JPRB
          ! construct mixed layer for parcels emanating in lowest 60 hPa
           IF (PAPH(JL,KLEV+1)-PAPH(JL,JKK-1)<60.E2_JPRB) THEN
             ZQU(JL,JKK) =0.0_JPRB
             ZSUH(JL,JKK)=0.0_JPRB
             ZWORK1      =0.0_JPRB
             DO JK=JKK+1,JKK-1,-1
-              if( ZWORK1 < 50.E2_JPRB ) then
+              IF( ZWORK1 < 50.E2_JPRB ) THEN
                 ZWORK2=PAPH(JL,JK)-PAPH(JL,JK-1)
                 ZWORK1      =ZWORK1+ZWORK2
                 ZQU(JL,JKK) =ZQU(JL,JKK) +ZQENH(JL,JK)*ZWORK2
                 ZSUH(JL,JKK)=ZSUH(JL,JKK)+ZSENH(JL,JK)*ZWORK2
-              endif
+              ENDIF
             ENDDO
-          ! ZTEXC=ZTEXCS(JL)
-          ! ZQEXC=ZQEXCS(JL)
             ZQU(JL,JKK) =ZQU(JL,JKK) /ZWORK1+ZQEXC
             ZSUH(JL,JKK)=ZSUH(JL,JKK)/ZWORK1+RCPD*ZTEXC
-            ZTU(JL,JKK) =(ZSUH(JL,JKK)-PGEOH(JL,JKK))/RCPD+ZTEXC
+            ZTU(JL,JKK) =(ZSUH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD+ZTEXC
           ENDIF
           ZWU2H(JL,JKK) = 1.0_JPRB
       !
       !  determine buoyancy at lowest half level
       !
           ZTVENH            = (1.0_JPRB+RETV*ZQENH(JL,JKK)) &
-           & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))/RCPD  
+           & *(ZSENH(JL,JKK)-PGEOH(JL,JKK))*ZRCPD  
           ZTVUH             = (1.0_JPRB+RETV*ZQU(JL,JKK))*ZTU(JL,JKK)
           ZBUOH(JL,JKK) = (ZTVUH-ZTVENH)*RG/ZTVENH
         ENDIF
@@ -389,7 +388,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
   DO JK=JKK-1,JKT2,-1
     IS=0
 
-    if(jkk==klev) then ! 1/z mixing for shallow
+    IF(JKK==KLEV) THEN ! 1/z mixing for shallow
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
@@ -410,7 +409,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ENDIF
       ENDDO
      
-    else
+    ELSE
 
       DO JL=KIDIA,KFDIA
         IF (LLGO_ON(JL)) THEN
@@ -428,7 +427,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
         ENDIF
       ENDDO
   
-    endif
+    ENDIF
        
     IF (IS == 0) EXIT
      
@@ -528,7 +527,7 @@ DO JKK=KLEV,JKT1,-1 ! Big external loop for level testing:
            
           IF(ZPDIFFTOP > ZPDIFFBOT.AND.ZWU2H(JL,JK+1)>0.0_JPRB) THEN
             JKB=MIN(KLEV-1,JK+1)
-            ILAB(JL,JKB)=2 !*UPG
+            ILAB(JL,JKB)=2 
             ILAB(JL,JK)=2
             LL_LDBASE(JL) =.TRUE.
             LLDSC(JL)   =.TRUE.

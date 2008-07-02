@@ -111,7 +111,7 @@ DO JSET=NSETOT,1,-1
       WRITE(CLOBSGRP,1000) &
            & 'TASKOBAD>OBSGRP=','<UNDEF>',ISATID,ISENSOR,ICODETYPE,ITYPOB
     ENDIF
-  ELSE IF (ITYPOB == 3) THEN ! SATOB
+  ELSEIF (ITYPOB == 3) THEN ! SATOB
     IGRP = MTYPOB(ICSET)/100
     IMETHOD = SATOBGRP_TABLE(IGRP)%METHOD
     ICODETYPE = SATOBGRP_TABLE(IGRP)%CODETYPE
@@ -167,11 +167,11 @@ IF (LVARBC) THEN
            & +YVARBC(JBGRP)%APARCOM(1:YVARBC(JBGRP)%NPARAM,JSET)
         ENDDO
       ELSE
-!
+
 ! For bit reproducible sum we do sum's in 64-bit integers - to guard
 ! against integer overflow we check in reals first. The reals have
 ! been scaled by 10**6 before summing.
-!
+
         ZMAX=2*(1024_JPIB**6-1)
         DO I=1,YVARBC(JBGRP)%NPARAM
           ITEMP=0

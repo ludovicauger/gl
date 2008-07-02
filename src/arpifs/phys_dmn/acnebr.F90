@@ -1,5 +1,5 @@
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
+SUBROUTINE ACNEBR ( KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,PAPHIF,PAPRS,PAPRSF,PLSCPE,PQ,&
@@ -9,8 +9,6 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
  ! - OUTPUT 2D .
  & PKTROV,PKUROV,PNBVNO,PNEB,PNEBS,PQICE,PQLI,&
  & PQLIS,&
- ! - OUTPUT 1D .
- & PXT0,&
  ! - LOCK ARGUMENTS .
  & CDLOCK)  
 
@@ -36,8 +34,6 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 
 ! - NOM DES PARAMETRES DE DIMENSIONNEMENT DE LA PHYSIQUE.
 
-! KTURB      : NIVEAU AU-DESSUS DUQUEL LA TURBULENCE RESIDUELLE EST
-!              ANNULEE.
 ! KIDIA      : INDICE DE DEPART DES BOUCLES VECTORISEES SUR L'HORIZONT..
 ! KFDIA      : INDICE DE FIN DES BOUCLES VECTORISEES SUR L'HORIZONTALE.
 ! KLON       : DIMENSION HORIZONTALE DES TABLEAUX.
@@ -100,10 +96,6 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 ! PNBVNO     : FREQUENCE DE BRUNT-VAISALA AU CARRE DIVISEE PAR G FOIS
 !              LA DENSITE.
 
-! - 1D (DIAGNOSTIQUE) .
-
-! PXT0       : TEMPERATURE MOYENNE DANS LA COUCHE LIMITE.
-
 !-----------------------------------------------------------------------
 
 ! -   ARGUMENTS IMPLICITES.
@@ -154,6 +146,9 @@ SUBROUTINE ACNEBR ( KTURB,KIDIA,KFDIA,KLON,KTDIAT,KTDIAN,KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        05-03, Introduction de FONICE / fctdoi.h  - F. Bouyssel
 !   2007-02, R. Brozkova: externalisation du calcul des nebul. partielles
+!        07-10, Use of Louis scheme if ZRI >= ZRICRIT  - P. Marquet/A. Alias
+!               Remove KTURB argument - A. Alias
+!        08-02, include the code for LMLH - P. Marquet
 
 !-----------------------------------------------------------------------
 
@@ -161,12 +156,13 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMPHY   , ONLY : LNEIGE   ,LRNUMX   ,LNEBCO   ,LRAY     ,&
- & LRAYFM, LRAYFM15  
+ & LRAYFM, LRAYFM15, LMLH
 USE YOMPHY0  , ONLY : TYM      ,ALMAV    ,GALP     ,&
  & SENSL    ,TURB     ,VKARMN   ,XNBMAX   ,&
  & EDB      ,EDC      ,EDD      ,USURIC   ,&
  & QSSUSC   ,QSNEBC   ,QSUSXC   ,&
- & AHCLPV   ,RDTFAC
+ & AHCLPV   ,RDTFAC   ,&
+ & RLMLH1
 USE YOMPHY2  , ONLY : NTSHM    ,NTSML    ,TSPHY
 USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
  & RETV     ,RCW      ,RCS      ,RLVTT    ,RLSTT    ,&
@@ -176,11 +172,11 @@ USE YOMCST   , ONLY : RG       ,RV       ,RCPV     ,&
 USE YOERAD   , ONLY : NOVLP
 USE YOMRAD15 , ONLY : NOVLP15
 
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KTURB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIAT 
@@ -211,17 +207,17 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNEBS(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQICE(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLI(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQLIS(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXT0(KLON) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 REAL(KIND=JPRB) :: ZA(KLON,KLEV),ZDELTQ(KLON,KLEV),ZDTL(KLON,KLEV)&
  & ,ZGKT(KLON,KLEV),ZGKU(KLON,KLEV),ZIGMAS(KLON,KLEV)&
- & ,ZQ11(KLON,KLEV),ZRI(KLON,KLEV),ZTV(KLON,KLEV)  
+ & ,ZQ11(KLON,KLEV),ZRI(KLON,KLEV),ZTV(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDIFF(KLON),ZDPHI(KLON),ZDVENT(KLON)&
  & ,ZLE(KLON),ZQ1MAX(KLON)&
  & ,ZQ1MIN(KLON),ZRIC(KLON),ZRIH(KLON)&
  & ,ZTTB(KLON)  
 REAL(KIND=JPRB) :: ZNBVNO(KLON)
 REAL(KIND=JPRB) :: ZHCLPV(KLON),ZGHU2(KLON),ZC2U(KLON),ZC3U(KLON),ZI0(KLON)
+REAL(KIND=JPRB) ::              ZGHT2(KLON),ZC2T(KLON),ZC3T(KLON)
 
 #include "fcttrm.h"
 #include "fctdoi.h"
@@ -234,9 +230,10 @@ REAL(KIND=JPRB) :: FOGAMMA
 REAL(KIND=JPRB) :: FOSH
 REAL(KIND=JPRB) :: FOSM0, FOSM
 
+
 INTEGER(KIND=JPIM) :: IJLEVM1, IJLEVP1, INIV, INIVN, ITER, JJ, JLEV, JLON
 
-REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZBETA0, ZBETA1,&
+REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZB1, ZBETA0, ZBETA1,&
  & ZBETA2, ZBETA3, ZCIS, ZCK, ZCNCP, ZCTO, ZDD, &
  & ZDELTA, ZDI, ZDPHI0, ZDQW, ZDS, ZDT, ZDTETA, &
  & ZEPDELT, ZEPNEBS, ZEPS, ZEPS1, ZEPSQ, ZEW, &
@@ -248,9 +245,13 @@ REAL(KIND=JPRB) :: Z2B, Z3B, Z3BCF, ZALPHA, ZBETA0, ZBETA1,&
  & ZQSLT, ZQW, ZRESUL, ZRF, ZRFCRIT, ZRICRIT, &
  & ZRLTLU, ZRTI, ZSH, ZSHCRIT, ZSHMAX, &
  & ZSM, ZSMCRIT, ZSTA, ZTL, ZTTBMIN, &
- & ZU, ZZA, ZRHOSDPHI, ZROSDPHI, ZZDPHI, ZZRTV  
+ & ZU, ZZA, ZROSDPHI, ZZDPHI, ZZRTV  
+REAL(KIND=JPRB) :: ZGHT1, ZULOUIS, ZTLOUIS
 REAL(KIND=JPRB) :: ZS2, ZN2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! LOCAL REAL SCALARS (LMLH option) :
+REAL(KIND=JPRB) :: ZLMCS, ZGLMIN, ZGLMIN2, ZGLINT
 
 !   INTRODUCTION DE FONCTIONS.
 !   INTRODUCTION OF FUNCTIONS.
@@ -288,7 +289,7 @@ FOSM(PRF)=MAX(FOSM0(PRF),ZSMCRIT)
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF (LHOOK) CALL DR_HOOK('ACNEBR',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ACNEBR ') CALL ABOR1('BAD NUMBER OF ARGUMENTS!')
+IF(CDLOCK /= 'ACNEBR ') CALL ABOR1('ACNEBR: BAD NUMBER OF ARGUMENTS!')
 
 !*
 !     ------------------------------------------------------------------
@@ -376,7 +377,6 @@ ITER=2
 DO JLON=KIDIA,KFDIA
   ZNBVNO(JLON)=PNBVNO(JLON,KLEV)
   ZI0(JLON)=0.0_JPRB
-  PXT0(JLON)=0.0_JPRB
 ENDDO
 
 !*
@@ -424,17 +424,16 @@ DO JLEV=KTDIAT,KTDIAN-1
 !     CISAILLEMENT DE VENT.
 !     WIND SHEAR.
 
-    ZCIS=MAX(ZEPS1,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2+(PV(JLON,&
-     & JLEV)&
-     & -PV(JLON,JLEV+1))**2)  
+    ZCIS=MAX(ZEPS1,(PU(JLON,JLEV)-PU(JLON,JLEV+1))**2 &
+     &            +(PV(JLON,JLEV)-PV(JLON,JLEV+1))**2)  
     ZU=SQRT(ZCIS)
 
 !     PRECALCUL DE STABILITE.
 !     PRELIMINARY STABILITY COMPUTATION.
 
-    ZDTETA=PR(JLON,JLEV)*PT(JLON,JLEV)-PR(JLON,JLEV+1)*PT(JLON,&
-     & JLEV+1)&
-     & +RKAPPA*ZDPHI0  
+    ZDTETA=PR(JLON,JLEV  )*PT(JLON,JLEV  ) &
+     &    -PR(JLON,JLEV+1)*PT(JLON,JLEV+1)&
+     &    +RKAPPA*ZDPHI0  
 
 !     CALCUL DE STABILITE.
 !     STABILITY COMPUTATION.
@@ -455,18 +454,16 @@ DO JLEV=KTDIAT,KTDIAN-1
 
     ZLOS=ZCIS*ZDS/(ZU*ZDS+Z2B*ABS(ZSTA))
     ZLOI=ZU-Z2B*ZSTA*ZDI
-    PKUROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMU2*PAPRS(JLON,&
-     & JLEV)&
-     & *ZRTI/ZDPHI0**2  
+    PKUROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMU2*PAPRS(JLON,JLEV)&
+     &                                      *ZRTI/ZDPHI0**2  
 
 !     CALCULS POUR LA TEMPERATURE ET L'HUMIDITE.
 !     COMPUTATIONS FOR TEMPERATURE AND HUMIDITY.
 
     ZLOS=ZCIS**2/(ZU*ZCIS+Z3B*ABS(ZSTA)*ZDS)
     ZLOI=ZU-Z3B*ZSTA*ZDI
-    PKTROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMT2*PAPRS(JLON,&
-     & JLEV)&
-     & *ZRTI/ZDPHI0**2  
+    PKTROV(JLON,JLEV)=(ZLOI+ZIS*(ZLOS-ZLOI))*ZGLMT2*PAPRS(JLON,JLEV)&
+     &                                      *ZRTI/ZDPHI0**2  
 
 !     CALCUL DE UN SUR G FOIS LA FREQUENCE DE BRUNT-VAISALA DIVISEE PAR
 !     LA DENSITE LE TOUT AU CARRE.
@@ -550,23 +547,45 @@ ELSE
     ZHCLPV(JLON)=AHCLPV
   ENDDO
 ENDIF
+
 DO JLON=KIDIA,KFDIA
-!     HAUTEURS CRITIQUES Z1 ET Z2 POUR LA LONGUEUR DE MELANGE
-!     CRITICAL HEIGHTS FOR MIXING LENGTH
+  
+  ! HAUTEURS CRITIQUES Z1 ET Z2 POUR LA LONGUEUR DE MELANGE
+  ! CRITICAL HEIGHTS FOR MIXING LENGTH
+  
   ZGHU2(JLON)=RG*ZHCLPV(JLON)
+  ZGHT2(JLON)=RG*ZHCLPV(JLON)
+  
   ZGHU1=ZGHU2(JLON)**2/(3._JPRB*ZGHU2(JLON)-6._JPRB*ZGLU/VKARMN)
-!     COEFFICIENTS DE LA FORMULE CUBIQUE POUR LA LONGUEUR DE MELANGE
-!     COEFFICIENTS FOR MIXING LENGTH
+  ZGHT1=ZGHT2(JLON)**2/(3._JPRB*ZGHT2(JLON)-6._JPRB*ZGLT/VKARMN)
+  
+  ! COEFFICIENTS DE LA FORMULE CUBIQUE POUR LA LONGUEUR DE MELANGE
+  ! COEFFICIENTS FOR MIXING LENGTH
+  
   ZC2U(JLON)=-(ZGHU1+ZGHU2(JLON))/(2.0_JPRB*ZGHU1*ZGHU2(JLON))
+  ZC2T(JLON)=-(ZGHT1+ZGHT2(JLON))/(2.0_JPRB*ZGHT1*ZGHT2(JLON))
+  
   ZC3U(JLON)=1.0_JPRB/(3._JPRB*ZGHU1*ZGHU2(JLON))
+  ZC3T(JLON)=1.0_JPRB/(3._JPRB*ZGHT1*ZGHT2(JLON))
+  
 ENDDO
+
+!-------------------------
+! The main vertical loop :
+!-------------------------
 DO JLEV=KLEV,KTDIAN,-1
-!   INDICE INIVN TESTANT SI LE CALCUL DES PROPRIETES OPYTIQUES EST ACTIVE
-!   MAINTENANT INIVN=1 TOUJOURS
-!     KTDIAT <= JLEV <= KTDIAN-1 ---> INIVN=0 
-!     JLEV >= KTDIAN             ---> INIVN=1
+!-------------------------
+  
+  ! INDICE INIVN TESTANT SI LE CALCUL DES PROPRIETES OPTIQUES EST ACTIVE
+  ! MAINTENANT INIVN=1 TOUJOURS
+  !   KTDIAT <= JLEV <= KTDIAN-1 ---> INIVN=0 
+  !   JLEV >= KTDIAN             ---> INIVN=1
+  
   INIVN=1-MAX(0,SIGN(1,KTDIAN-JLEV-1))
+  
+ !- - - - - - - - - - -
   DO JLON=KIDIA,KFDIA
+ !- - - - - - - - - - -
 
 !   NOUVELLES VARIABLES.
 !   NEW VARIABLES.
@@ -599,16 +618,18 @@ DO JLEV=KLEV,KTDIAN,-1
     IJLEVM1=MAX(1,JLEV-1)
     IJLEVP1=MIN(KLEV,JLEV+1)
 
-    ZDPHI(JLON)=PAPHIF(JLON,IJLEVM1)-PAPHIF(JLON,IJLEVP1)*&
-     & REAL(INIV,JPRB)&
-     & -PAPHI(JLON,KLEV)*REAL(1-INIV,JPRB)  
-    ZDQW=PQ(JLON,IJLEVM1)-PQ(JLON,IJLEVP1)*REAL(INIV,JPRB)&
-     & -PQS(JLON)*REAL(1-INIV,JPRB)  
-    ZDT=PT(JLON,IJLEVM1)-PT(JLON,IJLEVP1)*REAL(INIV,JPRB)&
-     & -PTS(JLON)*REAL(1-INIV,JPRB)  
+    ZDPHI(JLON)=PAPHIF(JLON,IJLEVM1) &
+     &         -PAPHIF(JLON,IJLEVP1)*REAL(  INIV,JPRB)&
+     &         -PAPHI (JLON,KLEV   )*REAL(1-INIV,JPRB)  
+    ZDQW=PQ(JLON,IJLEVM1) &
+     &  -PQ (JLON,IJLEVP1)*REAL(  INIV,JPRB)&
+     &  -PQS(JLON        )*REAL(1-INIV,JPRB)  
+    ZDT=PT(JLON,IJLEVM1) &
+     & -PT (JLON,IJLEVP1)*REAL(  INIV,JPRB)&
+     & -PTS(JLON        )*REAL(1-INIV,JPRB)  
     ZDTL(JLON,JLEV)=ZDT+ZDPHI(JLON)*RKAPPA/PR(JLON,JLEV)
-    ZDVENT(JLON)=(PU(JLON,IJLEVM1)-PU(JLON,IJLEVP1)*REAL(INIV,JPRB))**&
-     & 2 &
+    ZDVENT(JLON)= &
+     &  (PU(JLON,IJLEVM1)-PU(JLON,IJLEVP1)*REAL(INIV,JPRB))**2 &
      & +(PV(JLON,IJLEVM1)-PV(JLON,IJLEVP1)*REAL(INIV,JPRB))**2  
     ZDVENT(JLON)=MAX(ABS(ZDVENT(JLON)),ZEPSQ)
     ZDIFF(JLON)=ZDQW-ZQSLT*ZDTL(JLON,JLEV)
@@ -645,13 +666,80 @@ DO JLEV=KLEV,KTDIAN,-1
 
     ZGZ=0.5_JPRB*(PAPHIF(JLON,JLEV)+PAPHIF(JLON,IJLEVP1))&
      & -PAPHI(JLON,KLEV)+PGZ0(JLON)  
+
+  !- - - - - - - - - - -
+    IF (.NOT.LMLH) THEN
+  !- - - - - - - - - - -
+    ! - - - - - - - - - - - - - - - -
+    !  The cubic profile (M. Deque):
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !     The maximum for Lmix in the PBL is Z_i/3
+    !     with a continous and diferenciable profile
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - -
     IF(ZGZ > ZGHU2(JLON))THEN
       ZGLUZ=ZGLU
     ELSE
-      ZGLUZ=VKARMN*ZGZ*(1+ZGZ*(ZC2U(JLON)+ZGZ*ZC3U(JLON)))
-      PXT0(JLON)=PXT0(JLON)+PT(JLON,JLEV)*PDELP(JLON,JLEV)
+      ZGLUZ=VKARMN*ZGZ*(1.0_JPRB+ZGZ*(ZC2U(JLON)+ZGZ*ZC3U(JLON)))
       ZI0(JLON)=ZI0(JLON)+PDELP(JLON,JLEV)
     ENDIF
+    
+  !- - - -
+    ELSE
+  !- - - -
+    
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !  Lenderink & Holtslag (QJRMS, vol-130, 3405-3427. Oct. 2004 Part C):
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    !   Adapted from a more general formulas published in their paper,
+    !   with F(Ri) depending on Ri and with the stable cases included...
+    
+    !   Hypothesis : F(Ri) = RLMLH1 is constant from z=0 to z=Z_i,
+    !                          where Z_i = Top PBL height.
+    
+    !     => L_int (z, Z_i) = RLMLH1 * z*(Z_i-z)/Z_i
+    
+    !     The asymptotic laws 1/L_min = 1/ALMAV + 1/(0.5*cn*z)
+    !     are set by       : Lmix    = sqrt( L_int**2 + L_min**2 ) 
+    
+    !     The security        L_min2 = MIN(ALMAV, 0.5*cn*z)
+    !     is set by        : Lmix   = MAX(Lmix, L_min2)
+    
+    !     The constant "cn" is equal to 1/sqrt(3.75)=0.5164
+    !     and the tuning parameter RLMLH1 could  typically vary
+    !     between 0.25 and 0.6, RLMLH1=0.4 being a good guess.
+    !  
+    !     The asymptotic value ALMAV=20. is set for "z > Z_i"
+    
+    !     Close to the surface, L_min vary as 0.5*cn*VKARMN*z
+    !     and L_int vary as RLMLH1*z, with a limit for Lmix in
+    !     sqrt[ RLMLH1**2 +(0.5*cn*VKARMN)**2 ]*z
+    !     \approx RLMLH1*z (because 0.5*cn*VKARMN=0.011 << RLMLH1)
+    
+    !     The maximum for Lmix in the PBL swithes from Z_i/3
+    !     (Deque's formulae) to Z_i/2 with the present formulation.
+    
+    !     The global control of the vertical profile 
+    !     for Lmix is realized by increasing or decreasing
+    !     RLMLH1 (greater or lower than 0.4).
+    !  
+    ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+    
+    
+    IF(ZGZ > ZGHU2(JLON))THEN
+      ZGLUZ=ZGLU
+    ELSE
+      ZLMCS=0.5_JPRB*0.5164_JPRB
+      ZGLMIN=ZGLU/(1.0_JPRB+ZGLU/(ZLMCS*VKARMN*ZGZ))
+      ZGLMIN2=min(ZGLU,ZLMCS*VKARMN*ZGZ)
+      ZGLINT=RLMLH1*ZGZ*(ZGHU2(JLON)-ZGZ)/ZGHU2(JLON)
+      ZGLUZ=max(ZGLMIN2, sqrt(ZGLINT**2+ZGLMIN**2))
+      ZI0(JLON)=ZI0(JLON)+PDELP(JLON,JLEV)
+    ENDIF
+    
+  !- - - -
+    ENDIF
+  !- - - -
+
     ZLE(JLON)=SENSL*ZGLUZ/RG
     ZLE(JLON)=MIN(ZLE(JLON),ZLEMAX)
 
@@ -709,20 +797,71 @@ DO JLEV=KLEV,KTDIAN,-1
 !*
 !     ------------------------------------------------------------------
 !     IV - CALCUL DES COEFFICIENTS D'ECHANGE VERTICAL ET
-!     DE LA FREQUENCE DE BRUNT-VAISALA AUX NIVEAUX DES COUCHES.
-!     ANNULATION DE LA TURBULENCE RESIDUELLE AU-DESSUS DU NIVEAU NTURB.
+!          DE LA FREQUENCE DE BRUNT-VAISALA AUX NIVEAUX DES COUCHES.
 !          COMPUTATION OF THE VERTICAL TURBULENT EXCHANGE COEFFICIENTS
-!     AND BRUNT-VAISSALA FREQUENCY ON FULL LEVELS.
-!     NO RESIDUAL TURBULENCE ABOVE THE LEVEL NTURB.
-
+!          AND BRUNT-VAISSALA FREQUENCY ON FULL LEVELS.
+!     ------------------------------------------------------------------
+    
     ZRI(JLON,JLEV)=ZRIH(JLON)&
-     & +FOF2(ZQ11(JLON,JLEV),ZZA)*ZRIC(JLON)*REAL(INIVN,JPRB)  
+     &            +ZRIC(JLON)*FOF2(ZQ11(JLON,JLEV),ZZA)*REAL(INIVN,JPRB)
+    
     ZRF=FORF(ZRI(JLON,JLEV))*REAL(1-INIVN,JPRB)
-    IF ((JLEV < KTURB).AND.(ZRI(JLON,JLEV) >= ZRICRIT)) THEN
-      ZRHOSDPHI=PAPRSF(JLON,JLEV)/(PR(JLON,JLEV)*PT(JLON,JLEV)*ZDPHI(JLON))
-      ZGKT(JLON,JLEV)=ZEPNEBS/ZRHOSDPHI
-      ZGKU(JLON,JLEV)=ZEPNEBS/ZRHOSDPHI
-    ELSE
+    
+    IF (ZRI(JLON,JLEV) >= ZRICRIT) THEN
+      
+      !- - - - - - - - - - - - - - - - - - - - - - -
+      !  SCHEMA DE LOUIS POUR LES CAS TRES STABLES
+      !  THE LOUIS SCHEME FOR VERY STABLES CASES
+      !  (modifications of P. Marquet) :
+      !- - - - - - - - - - - - - - - - - - - - - - -
+      
+      ! CALCUL DE LA LONGUEUR DE MELANGE (NIVEAUX PLEINS).
+      ! COMPUTATION OF THE MIXING LENGTH (ON FULL LEVELS).
+      
+      ZGZ=PAPHIF(JLON,JLEV)-PAPHI(JLON,KLEV)+PGZ0(JLON)
+      
+      IF(ZGZ > ZGHU2(JLON))THEN
+        ZGLUZ=ZGLU
+        ZGLTZ=ZGLT
+      ELSE
+        ZGLUZ=VKARMN*ZGZ*(1._JPRB+ZGZ*(ZC2U(JLON)+ZGZ*ZC3U(JLON)))
+        ZGLTZ=VKARMN*ZGZ*(1._JPRB+ZGZ*(ZC2T(JLON)+ZGZ*ZC3T(JLON)))
+      ENDIF
+      
+      ! LE CISAILLEMENT DE VENT (NIVEAUX PLEINS).
+      ! COMPUTE THE WIND SHEAR  (ON FULL LEVELS).
+      
+      ZCIS = SQRT(ZDVENT(JLON))
+      
+      ! LE RICHARDSON MODIFIE   : Ri_max=1./USURIC (NIVEAUX PLEINS).
+      ! THE MODIFIED RICHARDSON : Ri_max=1./USURIC (ON FULL LEVELS).
+      
+      ZSTA = ZRI(JLON,JLEV)/(1._JPRB+USURIC*ZRI(JLON,JLEV))
+      
+      ! "g*K" POUR : VENT + TEMPERATURE + HUMIDITE (NIVEAUX PLEINS).
+      ! "g*K" FOR    WIND + TEMPERATURE + HUMIDITY (FULL LEVELS).
+      
+      ZULOUIS = 1._JPRB/(1._JPRB+Z2B*ZSTA/SQRT(1._JPRB+EDD*ZSTA))
+      ZTLOUIS = 1._JPRB/(1._JPRB+Z3B*ZSTA*SQRT(1._JPRB+EDD*ZSTA))
+      
+      ZGKU(JLON,JLEV) = (ZGLUZ)**2*ZCIS*ZULOUIS/ZDPHI(JLON)
+      ZGKT(JLON,JLEV) = (ZGLTZ)**2*ZCIS*ZTLOUIS/ZDPHI(JLON)
+      
+      ! VALEURS "BIDON" POUR LES SORTIES DIAGNOSTIQUES :
+      ! "DUMMY" VALUES FOR THE DIAGNOSTIC OUTPUTS :
+      
+      ZLE(JLON) =  ZGLUZ/RG
+      ZKE       = 0._JPRB
+      ZSM       = 0._JPRB
+      ZSH       = 0._JPRB
+      
+    ELSE ! ZRI < ZRICRIT
+      
+      !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      !  SCHEMA DE MELLOR-YAMADA POUR LES CAS INSTABLES/NEUTRE/PEU-STABLES
+      !  THE MELLOR-YAMADA SCHEME FOR INSTABLE/NEUTRAL/SLIGHTLY-STABLE CASES
+      !- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      
       ZSH=(ZTTB(JLON)/ZQ11(JLON,JLEV))**2
       ZSH=MAX(ZSH,ZSHCRIT)
       ZSH=MIN(ZSH,ZSHMAX)*REAL(INIVN,JPRB)+FOSH(ZRF)*REAL(1-INIVN,JPRB)
@@ -730,24 +869,35 @@ DO JLEV=KLEV,KTDIAN,-1
       ZGH=SIGN(MAX(ABS(ZGH),ZEPDELT),ZGH)
       ZKE=ZLE(JLON)*SQRT(ABS(ZRI(JLON,JLEV)/ZGH)*ZDVENT(JLON))*RG/ZDPHI(JLON)
       ZSM=(ZGAX3+ZGAX4*ZGH)/(1.0_JPRB+ZGAX2*ZGH)/(1.0_JPRB+ZGAX5*ZGH)&
-       & *REAL(INIVN,JPRB)+FOSM(ZRF)*REAL(1-INIVN,JPRB)  
+       & *REAL(INIVN,JPRB)+FOSM(ZRF)*REAL(1-INIVN,JPRB)
+      
+      ! Modifications for very stable cases (J.F. Gueremy) :
       ZS2=ZDVENT(JLON)*(RG/ZDPHI(JLON))**2
       ZN2=ZRI(JLON,JLEV)*ZS2
       IF (ZGH < -ZGALP2+ZEPS) THEN
         ZKE=ZLE(JLON)*SQRT(TYM(3)*MAX(ZEPDELT**2,(ZS2*ZSM-ZN2*ZSH)))
       ENDIF
+      
       ZKH=ZLE(JLON)*ZKE*ZSH
       ZKM=ZLE(JLON)*ZKE*ZSM
+      
       ZGKT(JLON,JLEV)=ZKH*RG
       ZGKU(JLON,JLEV)=ZKM*RG
-    ENDIF
-    PNBVNO(JLON,JLEV)=ZDTL(JLON,JLEV)/ZDPHI(JLON)&
-     & *PT(JLON,JLEV)*(PR(JLON,JLEV)/PAPRSF(JLON,JLEV))**2  
-  ENDDO
-ENDDO
-DO JLON=KIDIA,KFDIA
-  PXT0(JLON)=PXT0(JLON)/ZI0(JLON)
-ENDDO
+      
+    ENDIF ! test of : ZRI < or > ZRICRIT
+    
+    PNBVNO(JLON,JLEV)=ZDTL(JLON,JLEV)*PT(JLON,JLEV)/ZDPHI(JLON)&
+     &               *(PR(JLON,JLEV)/PAPRSF(JLON,JLEV))**2
+    
+
+ !- - - - - - - - - - - - -
+  ENDDO ! JLON=KIDIA,KFDIA
+ !- - - - - - - - - - - - -
+
+!---------------------------
+ENDDO ! JLEV=KLEV,KTDIAN,-1
+!---------------------------
+
 !*
 !     ------------------------------------------------------------------
 !     V - CALCUL DE LA NEBULOSITE ET DE LA QUANTITE D'EAU LIQUIDE
@@ -762,6 +912,7 @@ DO JLEV=KLEV,KTDIAN,-1
     ZRESUL=MAX(0.0_JPRB,SIGN(1.0_JPRB,ZRICRIT-ZRI(JLON,JLEV)))
     PNEBS(JLON,JLEV)=FOF0(ZQ11(JLON,JLEV),ZZA) *ZRESUL &
      & + MAX(0.0_JPRB,SIGN(1.0_JPRB,ZDELTQ(JLON,JLEV))) *(1.0_JPRB-ZRESUL)  
+
     PQLIS(JLON,JLEV)=2.0_JPRB*ZIGMAS(JLON,JLEV)&
      & *FOF1(ZQ11(JLON,JLEV),ZZA) *ZRESUL &
      & + ABS(ZA(JLON,JLEV)*ZDELTQ(JLON,JLEV))&
@@ -780,10 +931,14 @@ DO JLEV=KLEV,KTDIAN,-1
 !     AMOUNT.
 
     IF(LNEBCO)THEN
+      
       ZQLIC=MAX(0.0_JPRB,PFPLCH(JLON,JLEV)-PFPLCH(JLON,JLEV-1))&
        & *PRDELP(JLON,JLEV)*RG*QSSUSC*TSPHY  
+      
       ZQLIC=QSUSXC*(1.0_JPRB-EXP(-ZQLIC/QSUSXC))
+      
       ZCNCP=MAX(ZEPNEBS,MIN(1.0_JPRB-ZEPNEBS,QSNEBC*ZQLIC))
+      
       IF (LRNUMX) THEN
         PNEB(JLON,JLEV)=MAX(PNEBS(JLON,JLEV),ZCNCP)
         ZQLI=MAX(PQLIS(JLON,JLEV),ZQLIC)
@@ -791,9 +946,12 @@ DO JLEV=KLEV,KTDIAN,-1
         PNEB(JLON,JLEV)=PNEBS(JLON,JLEV)+(1.0_JPRB-PNEBS(JLON,JLEV))*ZCNCP
         ZQLI=PQLIS(JLON,JLEV)+ZQLIC
       ENDIF
+      
     ELSE
+      
       ZQLI=PQLIS(JLON,JLEV)
       PNEB(JLON,JLEV)=PNEBS(JLON,JLEV)
+      
     ENDIF
 
     PNEB(JLON,JLEV)=MIN(XNBMAX,PNEB(JLON,JLEV))
@@ -830,7 +988,7 @@ DO JLEV=KTDIAN,KLEV-1
     PNBVNO(JLON,JLEV)=(PNBVNO(JLON,JLEV)+PNBVNO(JLON,JLEV+1))/2.0_JPRB
     ZZDPHI=PAPHIF(JLON,JLEV)-PAPHIF(JLON,JLEV+1)
     ZZRTV=0.5_JPRB*(PR(JLON,JLEV)  *PT(JLON,JLEV)+&
-     & PR(JLON,JLEV+1)*PT(JLON,JLEV+1))  
+     &              PR(JLON,JLEV+1)*PT(JLON,JLEV+1))  
     ZROSDPHI=PAPRS(JLON,JLEV)/(ZZDPHI*ZZRTV)
     PKTROV(JLON,JLEV)=PKTROV(JLON,JLEV)*ZROSDPHI
     PKUROV(JLON,JLEV)=PKUROV(JLON,JLEV)*ZROSDPHI

@@ -96,6 +96,7 @@ SUBROUTINE PREINTS(KDLEN,KLEN,KSET,&
 !     F.Taillefer 02-05-22 : Add array for SST
 !     P. Viterbo  04-05-28 : surf library and new surface units.
 !     C. Payan    05-05-10 : GOM%ECCI controlled by NUSE_ECCI key
+!     K. Scipal   07-09-10 : removed nullifyng of soil moisture for NSCATT obs
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -210,11 +211,11 @@ IF (KSET >= 0) THEN
       PSN5 (JOBS) = YGOMS(IPOSM)%SN
       PSST5(JOBS) = YGOMS(IPOSM)%SST
     ENDIF
-    IF(IOBSTYPE == NSCATT) THEN
-      PWS5 (JOBS)=0.0_JPRB
-      PWL5 (JOBS)=0.0_JPRB
-      PSN5 (JOBS)=0.0_JPRB
-    ENDIF
+ !   IF(IOBSTYPE == NSCATT) THEN
+ !     PWS5 (JOBS)=0.0_JPRB
+ !     PWL5 (JOBS)=0.0_JPRB
+ !     PSN5 (JOBS)=0.0_JPRB
+ !   ENDIF
     IF (NUSE_ECCI == 1) THEN
        PCI5(JOBS)=YGOMEC(IPOSM)%ECCI
     ELSE

@@ -9,7 +9,7 @@ SAVE
 !*    ** *YOMVAREPS* - CONTROL PARAMETERS FOR VAREPS CONFIGURATION
 !     -----------------------------------------------------------------
 
-INTEGER(KIND=JPIM), PARAMETER :: NAFVAREPSMAX=28
+INTEGER(KIND=JPIM), PARAMETER :: NAFVAREPSMAX=31
 
 INTEGER(KIND=JPIM) :: NRES_MA
 INTEGER(KIND=JPIM) :: NRES_MB
@@ -37,9 +37,9 @@ LOGICAL :: L_INC_HDIF
 !     ------------------------------------------------------------------
 
 !*     Variables for controlling VAREPS
-!
+
 !      Original
-!
+
 !      Author: Roberto Buizza - 10 March 2005
 !      
 !      LVAREPS          : .T. when running with variable resolution
@@ -66,9 +66,9 @@ LOGICAL :: L_INC_HDIF
 !      HDIRDIV_MB       : final hor diff model_B to which hdif-model_A tend to
 !      HDIRT_MB         : final hor diff model_B to which hdif-model_A tend to
 !      HDIRQ_MB         : final hor diff model_B to which hdif-model_A tend to
-!
+
 !      Schematic of a 3-LEG system with overlap periods:
-!
+
 !      LEG1:   !................!..............!
 !              ^                ^              ^
 !        NFCHO_TRUNC_INI   NFCHO_TRUNC       FCLENGTH
@@ -80,15 +80,15 @@ LOGICAL :: L_INC_HDIF
 !                                                                 ^        ^                ^
 !         in hours ..                                  NFCHO_TRUNC_INI NFCLENGTH_INI      FCLENGTH   
 !         in num t-steps ..                               (NST=0)     (NST_NFCLENGTH_INI)  
-!
+
 !      Schematic of a 3-LEG system T399(0-7d)+T255(6d-15d)+T159(14d-30d) with 1-day overlap periods
 !      between each legs (ie the T255 starts at 6d and not 7d, and the T159 starts at 14d)
-!
+
 !      LEG1:   !0............ 144 ......... 168!
 !      LEG2:              !144(144+0) .. 168(144+24) .... 336(144+192) .. 360(144+216)!
 !      LEG3:                                             !336(336+0)   .. 360(336+24) .. 720(336+384)!
 !              ^                ^              ^                  ^        ^                ^
-!
+
 !      Then the T-variables should be set:
 !      - LEG1 (0-7d):
 !        - NFCHO_TRUNC_INI=0
@@ -105,6 +105,6 @@ LOGICAL :: L_INC_HDIF
 !        - NFCLENGTH_INI  =360 (=144+216=NFCHO_TRUNC_INI(LEG2)+FCLENGTH(LEG2))
 !        - NFCHO_TRUNC    =0   (since there is no other leg)
 !        - FCLENGTH       =384 (=16d)
-!
+
 
 END MODULE YOMVAREPS

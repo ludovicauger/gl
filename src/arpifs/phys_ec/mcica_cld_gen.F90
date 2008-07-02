@@ -24,9 +24,9 @@ IMPLICIT NONE
 ! Note: KLEV    => Number of layers
 ! Note: KNX_LOC => Number of subcolumns to generate
 
-!
+
 ! PARAMETER
-!
+
 
 REAL(KIND=JPRB), PARAMETER :: &
  & M2KM = 1.0_JPRB/1000.0_JPRB, & ! Convert meters to kilometers
@@ -40,7 +40,7 @@ REAL(KIND=JPRB), PARAMETER :: &
 !================================================
 !INTEGER(KIND=JPIM), PARAMETER :: &
 ! & KNX_LOC = 150       ! Number of subcolumns to generate
-!
+
 !LOGICAL, PARAMETER :: &
 ! & LDPPH    = .TRUE., &
 ! & LDMAXRAN = .TRUE.
@@ -49,7 +49,7 @@ REAL(KIND=JPRB), PARAMETER :: &
 
 !     
 ! INPUT DATA
-!
+
 INTEGER(KIND=JPIM), INTENT(IN) :: KNX_LOC
 LOGICAL, INTENT(IN) :: LDPPH, LDMAXRAN
 
@@ -74,9 +74,9 @@ REAL(KIND=JPRB), INTENT(IN) :: &
   & PT(KLON,KLEV),          & ! Column temperature at layer midpoint              (K)
   & PSUR(KLON),             & ! Surface pressure                                  (Pa)
   & PETA(KLON,KLEV)            ! Column hybrid coord at layer midpoint             (unitless)
-!
+
 ! OUTPUT DATA
-!
+
 
 REAL(KIND=JPRB), INTENT(OUT) :: & ! Subcolumns
   & PICEWCIN_S(KLON,KLEV,KNX_LOC), & ! Column ice water mixing ratio profile          (g/m^3)
@@ -85,9 +85,9 @@ REAL(KIND=JPRB), INTENT(OUT) :: & ! Subcolumns
 INTEGER(KIND=JPIM),INTENT(OUT) :: &
   & KNCLDY(KLON)                 ! Number of cloudy subcolumns
 
-!
+
 ! LOCAL DATA
-!
+
 
 INTEGER(KIND=JPIM) :: &
   & JL,     & ! Counter over GCM columns

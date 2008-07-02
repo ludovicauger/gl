@@ -50,6 +50,7 @@ SUBROUTINE SUPONG
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   08-Jun-2004 J. Masek   NH cleaning (NPDVAR), removal of old sponge
 !   25-Nov-2004 Y. Seity   Add new variables for GPRCP
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -311,11 +312,16 @@ ELSEIF ( NSPONGE == 2 ) THEN
   IF ( LNHDYN ) THEN
 
     ! compute p/pi
+    ! -------------------------------------------------------
+    ! ky: should be replaced later by a call to GNHPRE
     IF ( NPDVAR == 2 ) THEN
       DO JLEV = 1, NFLEVG
         ZPPI(JLEV) = EXP(ZPD(JLEV))
       ENDDO
+    ELSEIF ( NPDVAR == 3 .OR. NPDVAR == 4 ) THEN
+      CALL ABOR1('SUPONG: Phi-gw NH model not yet coded for NSPONGE=2')
     ENDIF
+    ! -------------------------------------------------------
 
     ! compute reduced R, i.e. R*(pi/p)
     DO JLEV = 1, NFLEVG
@@ -324,19 +330,26 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
   ENDIF
 
+  ! -------------------------------------------------------
+  ! ky: this is OK for NPDVAR=2, not for NPDVAR=3 or 4
   ! compute geopotential
-  ZALTH(NFLEVG) = SPOR(1)
-  CALL GPGEO( &
-   & 1        ,1        ,1        ,NFLEVG   ,ZALTH    , &
-   & ZALTF    ,RT_SPNG  ,ZR       ,ZLNPR    ,ZALPH      &
-   & )  
+  IF ( NPDVAR == 2 ) THEN
+    ZALTH(NFLEVG) = SPOR(1)
+    CALL GPGEO( &
+     & 1        ,1        ,1        ,NFLEVG   ,ZALTH    , &
+     & ZALTF    ,RT_SPNG  ,ZR       ,ZLNPR    ,ZALPH      &
+     & )  
 
-  ! convert geopotential to altitude
-  ZALTH(0) = ZALTH(0)/RG
-  DO JLEV = 1, NFLEVG
-    ZALTH(JLEV) = ZALTH(JLEV)/RG
-    ZALTF(JLEV) = ZALTF(JLEV)/RG
-  ENDDO
+    ! convert geopotential to altitude
+    ZALTH(0) = ZALTH(0)/RG
+    DO JLEV = 1, NFLEVG
+      ZALTH(JLEV) = ZALTH(JLEV)/RG
+      ZALTF(JLEV) = ZALTF(JLEV)/RG
+    ENDDO
+  ELSEIF ( NPDVAR == 3 .OR. NPDVAR == 4 ) THEN
+    CALL ABOR1('SUPONG: Phi-gw NH model not yet coded for NSPONGE=2')
+  ENDIF
+  ! -------------------------------------------------------
 
   ! -----
   ! compute sponge function
@@ -357,8 +370,8 @@ ELSEIF ( NSPONGE == 2 ) THEN
 
   ENDDO
 
-! sponge function on half levels
-DO JLEV = 0, NFLEVG
+  ! sponge function on half levels
+  DO JLEV = 0, NFLEVG
 
     IF( ZALTH(JLEV) >= REPONTP ) THEN
       REPONGH(JLEV) = 0.0_JPRB

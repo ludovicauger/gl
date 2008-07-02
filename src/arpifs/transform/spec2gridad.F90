@@ -3,11 +3,11 @@ SUBROUTINE SPEC2GRIDAD(YDSP,YDGP)
 !   Purpose
 !   -------
 !     Adjoint of spectral transform from spectral fields to grid point fields.
-!
+
 !   Author
 !   ------
 !     Y. Tremolet
-!
+
 !   Modifications
 !   -------------
 !     Original   02-Aug-05

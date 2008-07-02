@@ -36,6 +36,7 @@ SUBROUTINE HSATANG(KDLEN,KLEN,KOBSTYPE,KSERIES,KCDTYP,KSATGRP,PNVANG,PZEANG)
 !     P Bauer, G Kelly, N Bormann   05/02/06 : Add AMSRE, SSMIS, TMI
 !     T. Auligne      09/12/05 : Default Nadir Viewing Angle set to RMDI 
 !     A. Collard      01/03/07 : Add IASI
+!     A. Geer         14/04/08 : All-sky 4D-Var of microwave imagers
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -148,9 +149,9 @@ ELSE
 
 !*          1.3   DMSP SSM/I, SSM/IS
   CASE(MSERIES_DMSP)
-!    PNVANG(1:KLEN)= 45.0_JPRB
+
     PZEANG(1:KLEN)= 53.1_JPRB
-!    PZEANG(1:KLEN)= SATHDR(1:KLEN,MDBZAN)
+
     ! Fake nadir viewing angle is defined for scan bias correction use
     IF(KCDTYP == NGTHRB .OR. KCDTYP == NSSMI) THEN
       ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
@@ -158,7 +159,6 @@ ELSE
         IF(KCDTYP == NGTHRB)THEN
           IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
         ELSE 
-!         IFOVOB = NINT(ROBHDR(JOBS,MDB_IFOV_NUMB))
           IFOVOB = NINT(SATHDR(JOBS,MDBPNAS))
         ENDIF
         PNVANG(JOBS)= -ZSWATH_WIDTH(ISENSOR)+(IFOVOB-1)*ZFOV_SPACING(ISENSOR)
@@ -176,16 +176,20 @@ ELSE
     PNVANG(1:KLEN)= 0.0_JPRB
     PZEANG(1:KLEN)= 0.0_JPRB
     
-    IF(KCDTYP == NGTHRB) THEN
+    IF(KCDTYP == NGTHRB .OR. KCDTYP == NSSMI) THEN
       ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
       IF (ISENSOR == MSENSOR_AMSRE) THEN
-!        PNVANG(1:KLEN)= 47.5_JPRB
+
         PZEANG(1:KLEN)= 55.0_JPRB     
         ! Fake nadir viewing angle is defined for scan bias correction use
         IF(KCDTYP == NGTHRB) THEN
           ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
           DO JOBS = 1,KLEN
-            IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
+            IF(KCDTYP == NGTHRB) THEN
+              IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
+            ELSEIF (KCDTYP == NSSMI) THEN
+              IFOVOB = NINT(SATHDR(JOBS,MDBPNAS)) ! Rainy obs use SSMI table
+            ENDIF
             PNVANG(JOBS)= -ZSWATH_WIDTH(ISENSOR)+(IFOVOB-1)*ZFOV_SPACING(ISENSOR)
             PNVANG(JOBS) = PNVANG(JOBS)*RDEGREES
           ENDDO
@@ -250,13 +254,25 @@ ELSE
 
 !*          1.6   TRMM
   CASE(MSERIES_TRMM)
-!    PNVANG(1:KLEN) = 49.0_JPRB
-    PZEANG(1:KLEN) = SATHDR(1:KLEN, MDBSAZA)
-    ! Fake nadir viewing angle is defined for scan bias correction use
+
     IF(KCDTYP == NGTHRB) THEN
+      PZEANG(1:KLEN) = SATHDR(1:KLEN, MDBSAZA) ! Clear (ATOVS table)
+    ELSEIF (KCDTYP == NSSMI) THEN
+      PZEANG(1:KLEN) = RMDI
+!     Rainy assimilation - zenith angle is not used but if required should 
+!     be added as follows:
+!     PZEANG(1:KLEN) = SATHDR(1:KLEN, MDBZAN) ! (SSMI table, modify sat_ssmi.sql)
+    ENDIF
+
+    ! Fake nadir viewing angle is defined for scan bias correction use
+    IF(KCDTYP == NGTHRB .OR. KCDTYP == NSSMI) THEN
       ISENSOR=SATGRP_TABLE(KSATGRP)%sensor
       DO JOBS = 1,KLEN
-        IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
+        IF(KCDTYP == NGTHRB) THEN
+          IFOVOB = NINT(SATHDR(JOBS,MDBFOVA))
+        ELSEIF (KCDTYP == NSSMI) THEN
+          IFOVOB = NINT(SATHDR(JOBS,MDBPNAS)) ! Rainy obs use SSMI table
+        ENDIF
         PNVANG(JOBS)= -ZSWATH_WIDTH(ISENSOR)+(IFOVOB-1)*ZFOV_SPACING(ISENSOR)
         PNVANG(JOBS) = PNVANG(JOBS)*RDEGREES
       ENDDO

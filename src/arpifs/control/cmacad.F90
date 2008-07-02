@@ -47,7 +47,7 @@ USE YOMCT1   , ONLY : N1SDI
 !   F.Rabier and J.N Thepaut : 91-01-15 (management of simulated observations)
 !   M. Fisher                : 95-04-20 : added calls to ABORT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!   M. Drusch				 : 07-17-01 : nconf 302 added
+!   M. Drusch                : 07-17-01 : nconf 302 added
 !     ------------------------------------------------------------------
 #endif
 

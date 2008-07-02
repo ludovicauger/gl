@@ -10,6 +10,7 @@ SAVE
 !*    ** *YOEAERSNK* - CONTROL OPTIONS FOR AEROSOLS' SINKS
 !     ------------------------------------------------------------------
 REAL(KIND=JPRB) :: R_R, R_S
+REAL(KIND=JPRB) :: RAERTS(15)
 REAL(KIND=JPRB) :: RALPHAR(15), RALPHAS(15)
 REAL(KIND=JPRB) :: RFRBC(2)
 REAL(KIND=JPRB) :: RFRIF 
@@ -29,6 +30,7 @@ REAL(KIND=JPRB) :: RVSEDOCE(15),RVSEDSIC(15),RVSEDLND(15),RVSEDLIC(15)
 !     ------------------------------------------------------------------
 ! R_R        : mean radius for rain drops (m)
 ! R_S        : mean radius for snow crystals (m)
+! RAERTS     : inverse time scale (s-1)
 ! RALPHAR    : impaction coefficients for rain
 ! RALPHAS    : IMPACTION coefficients for snow
 ! dissolution constants

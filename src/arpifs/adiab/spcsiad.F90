@@ -13,7 +13,7 @@ USE YOMDYN   , ONLY : SCGMAP   ,SIMO     ,SIMI     ,SIVP     ,&
 USE YOMLAP   , ONLY : NVALUE   ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMCST   , ONLY : ROMEGA
 USE YOMGEM   , ONLY : RSTRET
-#ifdef DOC
+
 
 !**** *SPCSIAD* - SPECTRAL SPACE SEMI-IMPLICIT COMPUTATIONS - ADJOINT
 
@@ -81,8 +81,8 @@ USE YOMGEM   , ONLY : RSTRET
 !        C. Temperton 99-09-20: LIMPF option added.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -97,7 +97,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPVORG(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPDIVG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPTG(:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSPG(:) 
-! === END OF INTERFACE BLOCK ===
 
 !     ------------------------------------------------------------------
 

@@ -98,6 +98,8 @@ USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBAERLG, NGRBGHG, NGRBGRG, &
       & NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, NGRBAERMR10, NGRBAERMR11, NGRBAERMR12, &
       & NGRBAERMR13, NGRBAERMR14
 USE YOM_GRID_BICONSERV , ONLY : SPSP_G_B
+USE YOMGC    , ONLY : GELAT
+USE YOMCST   , ONLY : RPI
 USE GRIDPOINT_FIELDS
 USE SPECTRAL_FIELDS
 
@@ -126,6 +128,11 @@ INTEGER(KIND=JPIM) ::  ILEVI, JJLEV, JLEV, JSTGLO, ICEND, IBL, JAER, JL, JK
 INTEGER(KIND=JPIM) :: JGFL
 INTEGER(KIND=JPIM), DIMENSION(JPAERO) :: IGRBAER
 
+REAL(KIND=JPRB), ALLOCATABLE :: ZLATM(:)
+REAL(KIND=JPRB) :: ZCONV 
+LOGICAL :: LLAER_ZERO_INC
+INTEGER(KIND=JPIM) ::  JLAT
+
 LOGICAL :: LLCOR,  LLREASUR, LLSPRT
 INTEGER(KIND=JPIM) :: INREQIN(YGFL%NUMFLDS)
 REAL(KIND=JPRB) :: ZPREF, ZPTEST
@@ -146,11 +153,21 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 IF (LHOOK) CALL DR_HOOK('RDFPINC',0,ZHOOK_HANDLE)
 LLCOR=.NOT.YQ%LGP .AND..NOT.LECMWF.AND..NOT.(LCANARI.AND.NRESUPD>1)
 
+! BEN
+LLAER_ZERO_INC = .FALSE. ! Set to true to zero out increments above 60 degrees
+
+ALLOCATE (ZLATM(NGPTOT))
+ZCONV= 180._JPRB/RPI ! conversion from radians to degrees
+DO JLAT=1,NGPTOT
+  ZLATM(JLAT)=GELAT(JLAT)*ZCONV 
+!  WRITE(NULOUT,*) 'BEN, latitudes', ZLATM(JLAT)
+ENDDO
+
 ! BEN - array of aerosol gribcodes
 IGRBAER(:) = (/NGRBAERMR01, NGRBAERMR02, NGRBAERMR03, NGRBAERMR04, &
  & NGRBAERMR05, NGRBAERMR06, NGRBAERMR07, NGRBAERMR08, NGRBAERMR09, &
  & NGRBAERMR10, NGRBAERMR11, NGRBAERMR12, NGRBAERMR13, NGRBAERMR14, NGRBAERLG/)
-			
+
 !*    1.    OLD SPECTRAL ARRAY (FG-HR)
 !           --------------------------
 
@@ -303,6 +320,12 @@ IF (NUPTRA>0) THEN
 
   IF (PRESENT(YDSPEC_INCR)) THEN
     CALL MODEL2MODERR(-1,YDSPEC_INCR,YDGRID_INCR)
+!gr: TV-->T for the increments, provided that they are Tv on input
+!    this is a bit dirty because nothing guarantees that the minimization
+!    was also with LSPRT=T, the clean way would be to do the Tv-->T conversion
+!    in wrmoderr and the T-->Tv in rdmoderr, controlled by LSPRT, just like in
+!    suinif, etc....
+    IF (LLSPRT) CALL SPECRTDM(1)
   ELSE
     CALL SUINIF(7)
   ENDIF
@@ -362,6 +385,23 @@ IF (NUPTRA>0) THEN
 !*    3.    ADD LOW RES INCR AND HIGH RES FG
 !           --------------------------------
 
+  IF(LECMWF ) THEN
+
+!antje: Zero GEMS ozone (GO3) increments in the top 5 model levels
+    DO JGFL=1,YGFL%NUMFLDS
+      IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == 210203) THEN
+        DO JSTGLO=1,NGPTOT,NPROMA
+          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+          IBL=(JSTGLO-1)/NPROMA+1
+          DO JLEV=1,5
+            GFL(1:ICEND,JLEV,YGFLC(JGFL)%MP,IBL)= 0.0_JPRB
+          ENDDO
+        ENDDO
+      ENDIF
+    ENDDO
+
+  ENDIF
+
 !*    3.1   Add INC-LR to FG-HR
 !*          For humidity, use nonlinear inversion of the
 !*          control variable
@@ -376,7 +416,20 @@ IF (NUPTRA>0) THEN
       DO JSTGLO=1,NGPTOT,NPROMA
         ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
         IBL=(JSTGLO-1)/NPROMA+1
-        ZTAERINC(1:ICEND,1:NFLEVG,IBL)= GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
+
+! BEN - If flag LLAER_ZERO_INC is set to true, zero out tot aerosol increments above 60 degrees 
+          IF(LLAER_ZERO_INC) THEN
+            DO JL=1,ICEND
+              JLAT=JSTGLO - 1 + JL
+              IF(ABS(ZLATM(JLAT)) > 60.0_JPRB) THEN
+               GFL(JL,1:NFLEVG,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+!   WRITE(NULOUT,*) 'BEN, lat, increment', ZLATM(JLAT), GFL(JL,1:NFLEVG,YGFLC(JGFL)%MP,IBL) 
+              ENDIF
+            ENDDO
+          ENDIF
+
+         ZTAERINC(1:ICEND,1:NFLEVG,IBL)= GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL)
+
       ENDDO
     ENDIF
   ENDDO
@@ -398,6 +451,14 @@ IF (NUPTRA>0) THEN
               ENDDO
             ENDDO
           ENDIF
+! Antje - Remove negative GRG concentrations
+          IF(ANY(YGFLC(JGFL)%IGRBCODE == NGRBGRG(:))) THEN
+            DO JK=1,NFLEVG
+              DO JL=1,ICEND
+                IF(GFL(JL,JK,YGFLC(JGFL)%MP,IBL) < 0.0_JPRB) GFL(JL,JK,YGFLC(JGFL)%MP,IBL) = 1.e-14_JPRB
+              ENDDO
+            ENDDO
+          ENDIF
         ENDDO
       ELSE
         DO JSTGLO=1,NGPTOT,NPROMA
@@ -412,22 +473,25 @@ IF (NUPTRA>0) THEN
 
 !BEN - Redistribute increments in total aerosol mixing ratio into increment in aerosol
 !      mixing ratio according to ZAEROFR saved earlier
+!BEN - do not add increments in hydrophobic organic matter - commented out
   DO JGFL=1,YGFL%NUMFLDS
     DO JAER=1,NACTAERO
       IF(YGFLC(JGFL)%LGP .AND. YGFLC(JGFL)%IGRBCODE == IGRBAER(JAER)) THEN
-        DO JSTGLO=1,NGPTOT,NPROMA
-          ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
-          IBL=(JSTGLO-1)/NPROMA+1
-          GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) =   &
-           &                GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) +&
-           &                ZAEROFR(1:ICEND,1:NFLEVG,JAER,IBL)*ZTAERINC(1:ICEND,1:NFLEVG,IBL)
+!        IF(YGFLC(JGFL)%IGRBCODE .NE. 210008 ) THEN 
+          DO JSTGLO=1,NGPTOT,NPROMA
+           ICEND=MIN(NPROMA,NGPTOT-JSTGLO+1)
+           IBL=(JSTGLO-1)/NPROMA+1
+           GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) =   &
+            &                GFL(1:ICEND,1:NFLEVG,YGFLC(JGFL)%MP,IBL) +&
+            &                ZAEROFR(1:ICEND,1:NFLEVG,JAER,IBL)*ZTAERINC(1:ICEND,1:NFLEVG,IBL)
 ! BEN - Zero out negative concentrations
-          DO JK=1,NFLEVG
-            DO JL=1,ICEND
-              IF(GFL(JL,JK,YGFLC(JGFL)%MP,IBL) < 0.0_JPRB) GFL(JL,JK,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
-            ENDDO
-          ENDDO
+           DO JK=1,NFLEVG
+             DO JL=1,ICEND
+               IF(GFL(JL,JK,YGFLC(JGFL)%MP,IBL) < 0.0_JPRB) GFL(JL,JK,YGFLC(JGFL)%MP,IBL) = 0.0_JPRB
+             ENDDO
+           ENDDO
         ENDDO
+!       ENDIF
       ENDIF
     ENDDO
   ENDDO
@@ -539,6 +603,8 @@ DO JGFL=1,YGFL%NUMFLDS
     CALL GPNORM3 (GFL,YGFL%NDIM,JGFL,YGFLC(JGFL)%CNAME)
   ENDIF
 ENDDO
+
+DEALLOCATE (ZLATM)
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('RDFPINC',1,ZHOOK_HANDLE)

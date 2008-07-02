@@ -4,14 +4,14 @@ Subroutine rttov_DeleteComment (String)
   ! Routine delete comments from string
   !
   !
-  !    This software was developed within the context of 
-  !    the EUMETSAT Satellite Application Facility on 
-  !    Numerical Weather Prediction (NWP SAF), under the 
-  !    Cooperation Agreement dated 25 November 1998, between 
-  !    EUMETSAT and the Met Office, UK, by one or more partners 
-  !    within the NWP SAF. The partners in the NWP SAF are 
+  !    This software was developed within the context of
+  !    the EUMETSAT Satellite Application Facility on
+  !    Numerical Weather Prediction (NWP SAF), under the
+  !    Cooperation Agreement dated 25 November 1998, between
+  !    EUMETSAT and the Met Office, UK, by one or more partners
+  !    within the NWP SAF. The partners in the NWP SAF are
   !    the Met Office, ECMWF, KNMI and MeteoFrance.
-  !  
+  !
   !    Copyright 2002, EUMETSAT, All Rights Reserved.
   !
   ! Purpose:
@@ -19,7 +19,7 @@ Subroutine rttov_DeleteComment (String)
   !   Comments are starting by a '!' sign
   !
   ! Method:
-  !   Check position of character !  
+  !   Check position of character !
   !   If found, change all characters starting at! position to the lenght
   !   of string by a space.
   !   Returns modifyed string adjusted left
@@ -35,7 +35,7 @@ Subroutine rttov_DeleteComment (String)
   !
   ! Declarations
   Use parkind1 , Only : jpim     ,jprb
-  USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   Implicit None
   !
   ! Global variables:
@@ -44,18 +44,18 @@ Subroutine rttov_DeleteComment (String)
   !   Scalar arguments with intent(in/out):
   Character (len=*) , Intent (inout) :: string    ! ..to check
 
-
+!INTF
 
   ! Local variables
   Character (len=1) :: comment = '!'  ! character for starting comment
   Integer(Kind=jpim) :: pos_mark      ! position of character '!' in current string
   Integer(Kind=jpim) :: lenght        ! lenght of string
   Integer(Kind=jpim) :: i             ! loop indice
-  REAL(KIND=JPRB) :: ZHOOK_HANDLE
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
   !- End of header
 
   ! find position of comment character in string
-  IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',0_jpim,ZHOOK_HANDLE)
   pos_mark = Scan(string,comment)
   lenght = Len(string)
 
@@ -68,8 +68,8 @@ Subroutine rttov_DeleteComment (String)
 
   ! Adjust left string
   string = Adjustl(string)
+IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',1_jpim,ZHOOK_HANDLE)
 
-  IF (LHOOK) CALL DR_HOOK('RTTOV_DELETECOMMENT',1,ZHOOK_HANDLE)
 
 
 End Subroutine rttov_DeleteComment

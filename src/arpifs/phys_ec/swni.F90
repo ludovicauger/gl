@@ -192,11 +192,11 @@ ENDDO
 
 !++MODIFCODE
    CALL SWCLR &
-        &( KIDIA , KFDIA , KLON ,  KLEV , KAER , KNU &
-        &, PAER  , PALBP , PDSIG , ZRAYL, PSEC &
-        &, ZCGAZ , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 &
-        &, ZRK0  , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR &
-        &, LDDUST,PPIZA_DST,PCGA_DST,PTAUREL_DST &
+        &( KIDIA , KFDIA , KLON ,  KLEV , KAER , KNU , &
+        &  PAER  , PALBP , PDSIG , ZRAYL, PSEC , &
+        &  ZCGAZ , ZPIZAZ, ZRAY1 , ZRAY2, ZREFZ, ZRJ0 , &
+        &  ZRK0  , ZRMU0 , ZTAUAZ, ZTRA1, ZTRA2, ZTRCLR , &
+        &  LDDUST,PPIZA_DST,PCGA_DST,PTAUREL_DST &
         &)
 !--MODIFCODE
 
@@ -253,7 +253,7 @@ DO JABS=1,2
 !        & .OR. ZEXP1 < -700._JPRB .OR. ZEXP2 < -700._JPRB ) THEN
 !        WRITE (NULOUT,'(" SWNI 3.2 : JK=",I4," JL=",I4," JABS=",I4,,8E13.6)') &
 !         & JK,JL,JABS,ZAA,ZBB,ZRKI,ZCNEB,ZWH2O,ZRMUE(JL,JK),ZEXP1,ZEXP2
-!      END IF        
+!      ENDIF        
       
       ZRKI = PAKI(JL,JABS,KNU)
 !      ZS(JL) = EXP(-ZRKI * ZAA * 1.66_JPRB)

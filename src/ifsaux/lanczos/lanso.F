@@ -2,6 +2,7 @@
      *                 ALF,BET,ETA,OLDETA,NQ,IERR,MSGLVL)
 
       USE control_vectors
+      USE YOMLCZ, ONLY : NLANTYPE
 C
 C     .... inputs
 C     .... N      dimension of the eigenproblem
@@ -61,7 +62,8 @@ C     .. External Functions ..
       EXTERNAL         DDOT, STARTV, IDAMAX
 C     .. External Subroutines ..
       EXTERNAL         DATX, DAXPY, DCOPY, DSCAL, DSORT2, OPK, OPM,
-     *                 ORTBND, PURGE, STORE, STPONE, TQLB
+     *                 ORTBND, PURGE, STORE, STPONE, TQLB, OPK_OBSCOR,
+     *                 OPM_OBSCOR
 C     .. Intrinsic Functions ..
 C     INTRINSIC        ABS, MAX, MIN, SQRT
 C     .. Common blocks ..
@@ -126,14 +128,17 @@ C
             CALL DATX(N,T,R,1,R(NQ(1)),1)
             CALL DSCAL(N,T,R(NQ(3)),1)
 C
-            CALL ALLOCATE_CTLVEC(ZVAZY)
-            CALL ALLOCATE_CTLVEC(ZVAZH)
+            IF (NLANTYPE < 99) THEN
+              CALL ALLOCATE_CTLVEC(ZVAZY)
+              CALL ALLOCATE_CTLVEC(ZVAZH)
 
-            NQN=NQ(3)+N-1
-            ZVAZY = R(NQ(3):NQN)
-            CALL OPK(ZVAZY,ZVAZH)
-            CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
-
+              NQN=NQ(3)+N-1
+              ZVAZY = R(NQ(3):NQN)
+              CALL OPK(ZVAZY,ZVAZH)
+              CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(1:N))
+            ELSE
+              CALL OPK_OBSCOR(N,R(NQ(3)),R)                       
+            ENDIF
             CALL DAXPY(N,-RNM,R(NQ(2)),1,R,1)
 C
             ALF(J) = DDOT(N,R,1,R(NQ(3)),1)
@@ -169,15 +174,16 @@ C
             T = DDOT(N,R,1,R(NQ(3)),1)
             CALL DAXPY(N,-T,R(NQ(1)),1,R,1)
             ALF(J) = ALF(J) + T
-
-            ZVAZY = R(1:N)
-            CALL OPM(ZVAZY,ZVAZH)
-            NQN=NQ(4)+N-1
-            CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
-
-            CALL DEALLOCATE_CTLVEC(ZVAZY)
-            CALL DEALLOCATE_CTLVEC(ZVAZH)
-
+            IF (NLANTYPE < 99) THEN
+              ZVAZY = R(1:N)
+              CALL OPM(ZVAZY,ZVAZH)
+              NQN=NQ(4)+N-1
+              CALL ALLGATHER_CTLVEC_IFSAUX(ZVAZH, N, R(NQ(4):NQN))
+              CALL DEALLOCATE_CTLVEC(ZVAZY)
+              CALL DEALLOCATE_CTLVEC(ZVAZH)
+            ELSE
+              CALL OPM_OBSCOR(N,R,R(NQ(4)))
+            ENDIF
             RNM = SQRT(DDOT(N,R,1,R(NQ(4)),1))
             ANORM = BET(J) + ABS(ALF(J)) + RNM
             TOL = EPSN*ANORM

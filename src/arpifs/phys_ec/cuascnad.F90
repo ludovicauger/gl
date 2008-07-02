@@ -680,7 +680,9 @@ DO JK=KLEV-1,3,-1
 
           IF(ZBUO5(JL,JK) > -0.2_JPRB.AND.KLAB(JL,JK+1) == 2) THEN
             IKB=KCBOT(JL)
-            ZOENTR5(JL)=-ENTRORG*(MIN(1.0_JPRB,PQEN5(JL,JK-1)/PQSEN5(JL,JK-1))-1.0_JPRB)*&
+          ! ZOENTR5(JL)=-ENTRORG*(MIN(1.0_JPRB,PQEN5(JL,JK-1)/PQSEN5(JL,JK-1))-1.0_JPRB)*&
+          !    &(PGEOH5(JL,JK-1)-PGEOH5(JL,JK))*MIN(1.0_JPRB,PQSEN5(JL,JK)/PQSEN5(JL,IKB))**3
+            ZOENTR5(JL)=ENTRORG*(0.3_JPRB-(MIN(1.0_JPRB,PQEN5(JL,JK-1)/PQSEN5(JL,JK-1))-1.0_JPRB))*&
                &(PGEOH5(JL,JK-1)-PGEOH5(JL,JK))*MIN(1.0_JPRB,PQSEN5(JL,JK)/PQSEN5(JL,IKB))**3
             ZOENTR5(JL)=MIN(0.4_JPRB,ZOENTR5(JL))*PMFU5(JL,JK)
           ELSE
@@ -703,7 +705,7 @@ DO JK=KLEV-1,3,-1
             ZDMFDE5(JL)=PMFU5(JL,JK+1)
             PLUDE5(JL,JK)=PLU5(JL,JK+1)*ZDMFDE5(JL)
           ENDIF
-	  
+  
 ! store detrainment rates for updraught
 
           IF ( PMFU5(JL,JK+1) > 0.0_JPRB ) THEN

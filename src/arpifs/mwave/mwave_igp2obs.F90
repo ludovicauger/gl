@@ -1,4 +1,4 @@
-SUBROUTINE MWAVE_IGP2OBS(KFIELD_GP,KFIELD)
+SUBROUTINE MWAVE_IGP2OBS(KFIELD_GP,KFIELD,KSAT)
 
 !**** *MWAVE_IGP2OBS* - 4D-VAR RAIN ASSIMILATION
 
@@ -7,6 +7,12 @@ SUBROUTINE MWAVE_IGP2OBS(KFIELD_GP,KFIELD)
 !     PURPOSE.
 !     -------
 !     SEND SSMI MASK FROM GRID-POINT SPACE TO OBS PROCESSORS
+
+!     Copies input integer array (KFIELD_GP) in grid-point
+!     space to output integer array (KFIELD) in obs space.
+!     Because there may be more than one satellite/sensor in
+!     grid_point space, this function can be called multiple 
+!     times to build up data in obs space.
 
 !**   INTERFACE.
 !**   ---------
@@ -19,6 +25,9 @@ SUBROUTINE MWAVE_IGP2OBS(KFIELD_GP,KFIELD)
 !     DATE  : 01-08-2006
 
 !     Modifications :
+
+!     17-Apr-2008   Alan Geer   Extension to multiple sensors
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -26,7 +35,7 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMCT0   , ONLY : NPROC
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMMWAVE , ONLY : OB_JOBS, OB_FROM, OB_JROF_GP, GP_COUNT,OB_COUNT
-USE MPL_MODULE
+USE MPL_MODULE, ONLY : MPL_SEND, MPL_RECV, MPL_BARRIER
 
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
@@ -34,6 +43,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN) :: KFIELD_GP(NGPTOT)
 INTEGER(KIND=JPIM),INTENT(OUT):: KFIELD(OB_COUNT(MYPROC))
+INTEGER(KIND=JPIM),INTENT(IN) :: KSAT
 
 INTEGER(KIND=JPIM) :: ITAG,IDIM_GP,IDIM_OB,II,IPROC
 INTEGER(KIND=JPIM),ALLOCATABLE :: IBUF_GP(:,:)
@@ -45,52 +55,74 @@ IF (LHOOK) CALL DR_HOOK('MWAVE_IGP2OBS',0,ZHOOK_HANDLE)
 
 ITAG=1
 
-IF(MYPROC == 1)THEN
-  IDIM_GP=MAXVAL(GP_COUNT)
-  IDIM_OB=MAXVAL(OB_COUNT)
+IF(MYPROC /= 1)THEN
+
+  ! Send current contents of obs space to processor 1
+  IF(OB_COUNT(MYPROC) /= 0)THEN
+    CALL MPL_SEND(KFIELD(1:OB_COUNT(MYPROC)),&
+     & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_IGP2OBS' )
+  ENDIF
+  
+ELSE
+
+  ! A central buffer of all obs and grid space data in processor 1
+  IDIM_GP=MAXVAL(GP_COUNT(KSAT,:))
+  IDIM_OB=MAXVAL(OB_COUNT(:))
   ALLOCATE(IBUF_GP(IDIM_GP,NPROC))
   ALLOCATE(IBUF_OBS(IDIM_OB,NPROC))
   IBUF_GP=0
   IBUF_OBS=0
+
+  ! Gather the current obs space contents
+  DO IPROC=2,NPROC
+    IF(OB_COUNT(IPROC) /= 0)THEN
+      CALL MPL_RECV(IBUF_OBS(1:OB_COUNT(IPROC),IPROC),&
+         & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_IGP2OBS' )
+    ENDIF
+  ENDDO
+
+  ! And from this processor (1)
+  IBUF_OBS(1:OB_COUNT(1),1) = KFIELD(:) 
+
 ENDIF
 
-ALLOCATE(IBUF(GP_COUNT(MYPROC)))
+ALLOCATE(IBUF(GP_COUNT(KSAT,MYPROC)))
 IBUF=0
 
-DO II=1,GP_COUNT(MYPROC)
-  IBUF(II)=KFIELD_GP(OB_JROF_GP(II,MYPROC))
+DO II=1,GP_COUNT(KSAT,MYPROC)
+  IBUF(II)=KFIELD_GP(OB_JROF_GP(II,KSAT,MYPROC))
 ENDDO
 
 
 ! Send back to MYPROC=1 and copy back to OBS addressing
 
-  IF(MYPROC /=1)THEN
-    IF(GP_COUNT(MYPROC) /= 0)THEN
-      CALL MPL_SEND(IBUF(1:GP_COUNT(MYPROC)),&
-       & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_IGP2OBS' )
-    ENDIF
-  
-  ELSE
-  
-    IBUF_GP(1:GP_COUNT(1),1)= &
-            &      IBUF(1:GP_COUNT(1))
-  
-    DO IPROC=2,NPROC
-      IF(GP_COUNT(IPROC) /= 0)THEN
-        CALL MPL_RECV(IBUF_GP(1:GP_COUNT(IPROC),IPROC),&
-         & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_IGP2OBS' )
-      ENDIF
-    ENDDO
-  
-    DO IPROC=1,NPROC
-      DO II=1,GP_COUNT(IPROC)
-        IBUF_OBS(OB_JOBS(II,IPROC),OB_FROM(II,IPROC))= &
-           &                 IBUF_GP(II,IPROC)
-      ENDDO
-    ENDDO
-  
+IF(MYPROC /=1)THEN
+  IF(GP_COUNT(KSAT,MYPROC) /= 0)THEN
+    CALL MPL_SEND(IBUF(1:GP_COUNT(KSAT,MYPROC)),&
+     & KDEST=1,KTAG=ITAG,CDSTRING='MWAVE_IGP2OBS' )
   ENDIF
-  
+
+ELSE
+
+  IBUF_GP(1:GP_COUNT(KSAT,1),1)= &
+          &      IBUF(1:GP_COUNT(KSAT,1))
+
+  DO IPROC=2,NPROC
+    IF(GP_COUNT(KSAT,IPROC) /= 0)THEN
+      CALL MPL_RECV(IBUF_GP(1:GP_COUNT(KSAT,IPROC),IPROC),&
+       & KSOURCE=IPROC,KTAG=ITAG,CDSTRING='MWAVE_IGP2OBS' )
+    ENDIF
+  ENDDO
+
+  DO IPROC=1,NPROC
+    DO II=1,GP_COUNT(KSAT,IPROC)
+      IBUF_OBS(OB_JOBS(II,KSAT,IPROC),OB_FROM(II,KSAT,IPROC))= &
+         &                 IBUF_GP(II,IPROC)
+    ENDDO
+  ENDDO
+
+ENDIF
+
   
 ! Send back to PE that owns OB
   

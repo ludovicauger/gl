@@ -46,17 +46,17 @@ IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAYAD',0,ZHOOK_HANDLE)
 
 ! 1. initialise the variables :
 ! ratio of water-vapour mass/dry-air mass
-			
+
 ZEPSILON = RMV/RMD
 
 !-------------------------------------------------------------------------
 
-!
+
 ! assume that the refractivity varies exponentially between 
 ! the half-levels, as a function of geopotential height. Also assume
 ! the vertical integral of refrac.(N) w.r.t geopotential height ~= 
 ! integral w.r.t. geometric height.     
-!
+
 DO JDATA = 1,KDCOUNT
   DO JLEV = 0,NFLEVG-1
     ILEVP1 = JLEV+1
@@ -144,5 +144,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPSZEN_DELAYAD',1,ZHOOK_HANDLE)
-END SUBROUTINE GPSZEN_DELAYAD			 
+END SUBROUTINE GPSZEN_DELAYAD
 

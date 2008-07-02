@@ -54,7 +54,7 @@ SUBROUTINE ACUPM( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 ! - 2D FLUXES (0:KLEV) .
 ! PFPEVPL
 ! PFPEVPN
-!
+
 ! ----------------------------------------------------------------------
 ! -   OUTPUT ARGUMENTS 
 !     ----------------
@@ -145,7 +145,7 @@ ENDIF
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
-!
+
 
 ! EFFECT OF GDDEVF on INITIAL DD T-PROFILE:
 IF (LCDDEVPRO) THEN
@@ -188,7 +188,7 @@ DO JLEV=KTDIA,KLEV
       PV(JLON,JLEV)=(PV(JLON,JLEV)-PUDAL(JLON,JLEV)*PVU(JLON,JLEV))*ZZ
 ! Remark; the cloud condensates have only a passive role in acmodo
 !         and we keep them as mean grid-box values.
-!
+
 ! Normally PTW and PQW should be re-computed based on PT, PQV !
 ! Do we leave them unchanged ??
     ENDIF
@@ -197,7 +197,7 @@ ENDDO
 ! *
 ! ------------------------------------------------------------------
 !     I - INITIALISATIONS
-!
+
 
 IF (LHOOK) CALL DR_HOOK('ACUPM',1,ZHOOK_HANDLE)
 END SUBROUTINE ACUPM

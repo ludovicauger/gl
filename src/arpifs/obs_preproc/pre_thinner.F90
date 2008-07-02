@@ -69,7 +69,7 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !           initialisation only for "active" data.
 !     06/03/07  Paul Poli MF introduce thinning for GPSRO: 1 obs per model layer
 !     12/12/07  Paul Poli MF select GPSRO obs closest to bottom of model layer
-!
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -58,6 +58,9 @@ SAVE
 !     * MSLB1GFLP9: pointer for unified_treatment grid-point fields
 !                   tendency in split physics (if LSLPHY=.T. only). 
 !     * MSLB1RSSA9: pointer for quantity (rs/a)(t-dt) to be interpolated at O.
+!     * MSLB1[X]9_SI: cf. MSLB1[X]9 ([X]=U,V,T,PD,VD,C) for cases where linear
+!                   terms must be separately interpolated (contain separate
+!                   linear terms).
 
 REAL(KIND=JPRB),ALLOCATABLE:: RPARSL1(:)
 
@@ -94,4 +97,10 @@ INTEGER(KIND=JPIM) :: MSLB1VP9
 INTEGER(KIND=JPIM) :: MSLB1TP9
 INTEGER(KIND=JPIM) :: MSLB1GFLP9
 INTEGER(KIND=JPIM) :: MSLB1RSSA9
+INTEGER(KIND=JPIM) :: MSLB1U9_SI
+INTEGER(KIND=JPIM) :: MSLB1V9_SI
+INTEGER(KIND=JPIM) :: MSLB1T9_SI
+INTEGER(KIND=JPIM) :: MSLB1PD9_SI
+INTEGER(KIND=JPIM) :: MSLB1VD9_SI
+INTEGER(KIND=JPIM) :: MSLB1C9_SI
 END MODULE PTRSLB1

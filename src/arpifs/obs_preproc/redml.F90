@@ -45,9 +45,9 @@ SUBROUTINE REDML(KLEN)
 
 !**   MODIFICATIONS
 !     -------------
-!
+
 !     2007-Mar-02   D. Tan     Omit Doppler Wind Lidar HLoS codetype.
-!
+
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB

@@ -46,6 +46,7 @@ SUBROUTINE SUCST(KULOUT,KDAT,KSSS,KPRINTLEV)
 !                    91-11-15 (M. Deque)
 !                    96-08-12 M.Hamrud - Reduce printing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        A.Alias   : 07-29-11 read values from NAMSCEN
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -62,8 +63,11 @@ USE YOMCST   , ONLY : RPI      ,RCLUM    ,RHPLA    ,RKBOL    ,&
  & RCS      ,RLVTT    ,RLSTT    ,RLVZER   ,RLSZER   ,&
  & RLMLT    ,RTT      ,RATM     ,RDT      ,RESTT    ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
- & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
+ & RGAMS    ,RALPD    ,RBETD    ,RGAMD
+USE YOMLUN   , ONLY : NULNAM
 USE YOMRIP   , ONLY : RTIMST   ,RTIMTR
+USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI
+USE YOMSCEN  , ONLY : XCARDI, XCH4, XN2O, XCFC11, XCFC12
 
 IMPLICIT NONE
 
@@ -79,6 +83,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "fctast.h"
 #include "fcttrm.h"
 #include "fcttim.h"
+
+#include "namscen.h"
+#include "posnam.intfb.h"
+
 !      -----------------------------------------------------------------
 
 !*       1.    DEFINE FUNDAMENTAL CONSTANTS.
@@ -96,9 +104,14 @@ RNAVO=6.0221367E+23_JPRB
 !*       2.    DEFINE ASTRONOMICAL CONSTANTS.
 !              ------------------------------
 
-RDAY=86400._JPRB
+RDAY=86400._JPRB*RCORIOI
 REA=149597870000._JPRB
-REPSM=0.409093_JPRB
+IF( LAQUA ) THEN
+  ! aqua-planet special, obliquity == 0.0
+  REPSM=0.0_JPRB
+ELSE
+  REPSM=0.409093_JPRB
+ENDIF
 
 RSIYEA=365.25_JPRB*RDAY*2.0_JPRB*RPI/6.283076_JPRB
 RSIDAY=RDAY/(1.0_JPRB+RDAY/RSIYEA)
@@ -110,13 +123,19 @@ ID=NDD(IDAT)
 IM=NMM(IDAT)
 IA=NCCAA(IDAT)
 ZJU=RJUDAT(IA,IM,ID)
-ZTI=RTIME(IA,IM,ID,ISSS)
+ZTI=RTIME(IA,IM,ID,ISSS,RDAY)
 RTIMST=ZTI
 RTIMTR=ZTI
 ZTETA=RTETA(ZTI)
-ZRS=RRS(ZTETA)
-ZDE=RDS(ZTETA)
-ZET=RET(ZTETA)
+IF( LAQUA ) THEN
+  ZRS=RRSAQUA(ZTETA)
+  ZDE=RDSAQUA(ZTETA)
+  ZET=RETAQUA(ZTETA)
+ELSE
+  ZRS=RRS(ZTETA)
+  ZDE=RDS(ZTETA)
+  ZET=RET(ZTETA)
+ENDIF
 ZRSREL=ZRS/REA
 
 !     ------------------------------------------------------------------
@@ -124,8 +143,13 @@ ZRSREL=ZRS/REA
 !*       3.    DEFINE GEOIDE.
 !              --------------
 
-RG=9.80665_JPRB
-RA=6371229._JPRB
+RA=6371229._JPRB*RPLRADI
+IF( LAQUA ) THEN
+  RG=9.79764_JPRB
+! intercomparison RA=6371000.
+ELSE
+  RG=9.80665_JPRB
+ENDIF
 R1SA=REAL(1.0_JPRB/REAL(RA,KIND(1.0_JPRB)),KIND(R1SA))
 
 !     ------------------------------------------------------------------
@@ -134,7 +158,14 @@ R1SA=REAL(1.0_JPRB/REAL(RA,KIND(1.0_JPRB)),KIND(R1SA))
 !              ---------------------------
 
 RSIGMA=2.0_JPRB * RPI**5 * RKBOL**4 /(15._JPRB* RCLUM**2 * RHPLA**3)
-RI0=1370._JPRB
+IF( LAQUA ) THEN
+  RI0=1365._JPRB
+ELSE
+  RI0=1370._JPRB
+ENDIF
+
+CALL POSNAM(NULNAM,'NAMSCEN')
+READ       (NULNAM, NAMSCEN)
 
 !     ------------------------------------------------------------------
 

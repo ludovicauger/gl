@@ -40,6 +40,7 @@ SUBROUTINE SUCLD ( KLEV , PETA )
 !     --------------
 !        ORIGINAL : 89-12-15
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        R.Forbes      15-Oct-2007 Added RDECORR_CF,_CW
 
 !     ------------------------------------------------------------------
 
@@ -48,7 +49,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOECLD   , ONLY : CETA     ,RANVA    ,RANVB    ,RANVH    ,&
  & RCCA     ,RCCB     ,RCCC     ,RCFCT    ,RCLWMR   ,&
- & RCSCAL   ,RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,&
+ & RCSCAL   ,RDECORR_CF         ,RDECORR_CW,&
+ & RETAHB   ,RETAMB   ,RLOIA    ,RLOIB    ,&
  & RLOIC    ,RLOID    ,RLONIA   ,RLONIB   ,RRHH     ,&
  & RRHL     ,RRHM     ,RGAMMAS  ,REPSCR   ,REPSEC   ,&
  & LOMEGA  
@@ -76,6 +78,10 @@ RCCB   = 1.5_JPRB
 RCCC   = 0.8_JPRB
 RCFCT  = 0.400_JPRB
 RCSCAL = 1.0E+11_JPRB
+
+! Decorrelation depth scale for generalised cloud overlap (km)
+RDECORR_CF = 2.0_JPRB    ! cloud fraction    
+RDECORR_CW = 1.0_JPRB    ! condensate
 
 RETAHB = 0.45_JPRB
 RETAMB = 0.80_JPRB

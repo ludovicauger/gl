@@ -14,11 +14,12 @@ subroutine onedvar_setup (knproc, kmyproc, kerror, kfile_id, &
 !     ONEDVAR_SETUP is called from RTSETUP
 
 !     Modifications:
-!
+
 !     A. Geer     22-Mar-2006  Retrieve 10m wind; check Tb analysis departures
 !     P. Bauer    02-Oct-2006  Extension to all sensors
 !     C. O'Dell   13-Oct-2006  Clean-up of all-sensor extension
 !     C. O'Dell   15-Jan-2007  Finalize changes for multiple sensors
+!     A. Geer     12-Nov-2007  Relax FG departure limits; make channel dependent
 
 !**** Modules
 use yomlun    , only: nulout, nulnam, nulerr
@@ -27,7 +28,7 @@ use yomlun    , only: nulout, nulnam, nulerr
 use parkind1  , only: jpim, jprb
 use yomhook   , only: lhook,   dr_hook
 
-use yomonedvar, only: rlimit_rr, rlimit_sf, rlimit_dtb, rlimit_dep, &
+use yomonedvar, only: rlimit_rr, rlimit_sf, rlimit_err, &
   & rlimit_inc, rlimit_ls, rlimit_lat, rlimit_sd, &
   & ran_err, lerain_anerr, lerain_lintest, &
   & onedvar_id, n_satsens, stream1d_num, stream1d_mode, &
@@ -82,13 +83,12 @@ if (kerror /= 0) call abor1 ('ONEDVAR_SETUP: ONEDVAR_GET_BGCOR PROBLEM')
 !* Set default constants
 rlimit_rr         = 1.0e-06
 rlimit_sf         = 0.3_jprb
-rlimit_dtb        = 40.0_JPRB
-rlimit_dep        = 40.0_JPRB
 rlimit_an_dep     = 1.0_JPRB
 rlimit_inc        = 0.2_JPRB
 rlimit_ls         = 0.01_JPRB
 rlimit_lat        = 0.85_JPRB
 rlimit_sd         = 1.0e+05
+rlimit_err        = 50.0_JPRB
 rconvergence      = 0.01_JPRB
 repsg_max         = 0.1_JPRB
 n_satsens         = 1          ! actual number of satellite sensors wanted
@@ -114,8 +114,6 @@ read (nulnam,NAMONEDVAR)
 write (nulout,*) ' Setup of ONEDVAR for cloudy/rainy microwave obs:            '
 write (nulout,*) ' FG-Rain detection limit:    ', rlimit_rr                     
 write (nulout,*) ' Snow fraction limit:        ', rlimit_sf                     
-write (nulout,*) ' OBS-Rain detection limit:   ', rlimit_dtb                   
-write (nulout,*) ' FG TB-departure limit:      ', rlimit_dep   
 write (nulout,*) ' AN scaled dep. growth limit:', rlimit_an_dep                                   
 write (nulout,*) ' Rel. TCWV increment limit:  ', rlimit_inc                   
 write (nulout,*) ' L/S fraction limit:         ', rlimit_ls                    
@@ -123,6 +121,7 @@ write (nulout,*) ' Latitude limit:             ', rlimit_lat
 write (nulout,*) ' OBS/Grid max. distance:     ', rlimit_sd  
 write (nulout,*) ' Convergence target:         ', rconvergence 
 write (nulout,*) ' Convergence limit:          ', repsg_max
+write (nulout,*) ' Maximum observation error   ', rlimit_err
 write (nulout,*) ' '
 write (nulout,*) ' Satellite - sensor table: these instruments are compatible with 1DVar '
 write (nulout,*) ' --------------------------------------------------------------------- '
@@ -210,7 +209,7 @@ enddo
 do isatsens=1,n_satsens
   call onedvar_read_sat_error(onedvar_id(isatsens), kfile_id)
 enddo
-
+ 
 kerror = 0
 call onedvar_get_rtcoeff (knproc, kmyproc, kerror, kfile_id, &
   & n_satsens, onedvar_id(1:n_satsens)%satseries, &

@@ -8,6 +8,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    
+USE YOMDYNA  , ONLY : LNH_PDVD ,LNH_GEOGW
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,SITLAH   ,&
  & SITLAF   ,SIDPHI   ,SIB      ,SIMO     ,SIMI     ,SIVP     ,&
  & SIPR     ,SITR     ,SITIME   ,TDT      ,VNORM    ,LSIDG    ,NDLNPR
@@ -32,7 +33,7 @@ USE YOMCVER  , ONLY : LRNHC1
 !        * The eigenvectors of B are stored in array SIMO.
 !        * The inverse of SIMO is stored in array SIMI.
 !        * The inverse of B is stored in array SIBI.
-!        * The call to SUHEG fills the arrays SIHEG and SIHEG2.
+!        * The call to SUHEG or SUNHHEG fills the arrays SIHEG and SIHEG2.
 !        In the NH model, all these quantities depend on Delta t.
 
 !**   Interface.
@@ -54,10 +55,6 @@ USE YOMCVER  , ONLY : LRNHC1
 !     Externals.
 !     ----------
 
-!       Called by SUDYN with LDEB=T.
-!       Called by CNT4 (and CNT4TL,CNT4AD when the TL and AD of the NH model
-!        will be coded),EDFI3 with LDEB=F.
-
 !     Reference.
 !     ----------
 !        ECMWF Research Department documentation of the IFS
@@ -71,6 +68,7 @@ USE YOMCVER  , ONLY : LRNHC1
 !   Original : 08-Dec-2004
 !   Modified : 09-Oct-2007 by K. YESSAD: possibility to have a specific
 !              value of (LVERTFE,NDLNPR) in the SI linear model.
+!   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -92,6 +90,7 @@ REAL(KIND=JPRB) :: ZWO(NFLEVG+1),ZA(NFLEVG,NFLEVG),ZFR(NFLEVG)
 REAL(KIND=JPRB) :: ZFI(NFLEVG),ZMO(NFLEVG,NFLEVG)
 REAL(KIND=JPRB) :: ZFN(NFLEVG)
 REAL(KIND=JPRB) :: ZIN(NFLEVG,NFLEVG),ZOU(NFLEVG,NFLEVG)
+REAL(KIND=JPRB) :: ZDIAG(NFLEVG,NFLEVG)
 
 INTEGER(KIND=JPIM) :: IWO(NFLEVG+1)
 INTEGER(KIND=JPIM) :: IER, ISIGN, JL1, JL2, JLEV, JLON, J
@@ -113,7 +112,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpxyb.intfb.h"
 #include "scordo.intfb.h"
 #include "si_cccor.intfb.h"
+#include "suheg.intfb.h"
 #include "sunhbmat.intfb.h"
+#include "sunhbmat_geogw.intfb.h"
 #include "sunhheg.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -166,7 +167,7 @@ IF (LDEB) THEN
   IF (LSITRIC) CALL ABOR1(' SUNHSI: LSITRIC=T not coded in NH model')
 
   ! * Case where the C1 constraint is not matched.
-  LLNH_NOC1=(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
+  LLNH_NOC1=LNH_PDVD.AND.(.NOT.(NDLNPR == 1)).AND.(.NOT.LRNHC1)
   IF (LLNH_NOC1) THEN
 
     ! * Compute COR * I = (C**2 * COR) * ( (1/C**2) * I )
@@ -207,14 +208,59 @@ IF(SITIME /= TDT)THEN
 
   SITIME=TDT
   ZDET=0.0_JPRB
-  IER=0
-  ZTES=0.0_JPRB
 
   !*       1.2   INITIALIZE MATRIX B (SIB)
 
-  CALL SUNHBMAT
+  IF (LNH_GEOGW) THEN
+    CALL SUNHBMAT_GEOGW(ZDIAG)
+  ELSEIF (LNH_PDVD) THEN
+    CALL SUNHBMAT
+  ENDIF
+
+  ! For Phi-gw NH model, check that -BB1 and BB4**-1 BB2 BB3 - BB1
+  !  have real positive eigenvalues. This is a necessary (but not
+  !  sufficient) condition to be able to invert the Helmholtz
+  !  equation for a large range of values of BETADT and TSTEP.
+
+  IF (LNH_GEOGW) THEN
+
+    ! * Checkings on matrix -BB1.
+
+    WRITE(KULOUT,*)
+    WRITE(KULOUT,*) ' Checkings on matrix -BB1:'
+
+    IER=0
+    ZTES=0.0_JPRB
+
+    ZA(1:NFLEVG,1:NFLEVG)=ZDIAG(1:NFLEVG,1:NFLEVG)
+    CALL EIGSOL(NFLEVG,NFLEVG,ZA,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
+    IF(IER /= 0)THEN
+      CALL ABOR1('SUNHSI: ABORT 1.2a IN SUNHSI AFTER CALL TO RG')
+    ENDIF
+    CALL SCORDO(NFLEVG,ZFR,ZFI,ZMO,ZA)
+
+    ZTES=MAXVAL(ZFI)
+    WRITE(KULOUT,482) ZTES
+    IF (ZTES > 0.0_JPRB) THEN
+      WRITE(KULOUT,*) '  -BB1 has not real eigenvalues!! '
+    ENDIF
+
+    ZTES=MINVAL(ZFR)
+    IF (ZTES <= 0.0_JPRB) THEN
+      WRITE(KULOUT,*) '  -BB1 has some real eigenvalues < or = 0!! '
+    ENDIF
+
+    WRITE(UNIT=KULOUT,FMT='(''  -BB1: REAL PARTS OF EIGENVALUES'')')
+    WRITE(KULOUT,FMT='(7(1X,E9.3))')(ZFR(NFLEVG+1-J),J=1,NFLEVG)
+    WRITE(UNIT=KULOUT,FMT='(''  -BB1: IMAGINARY PARTS OF EIGENVALUES'')')
+    WRITE(KULOUT,FMT='(7(1X,E9.3))')(ZFI(NFLEVG+1-J),J=1,NFLEVG)
+
+  ENDIF
   
   !*       1.3   SOLVE EIGEN PROBLEM
+
+  IER=0
+  ZTES=0.0_JPRB
 
   DO JL1=1,NFLEVG
     DO JL2=1,NFLEVG
@@ -224,7 +270,7 @@ IF(SITIME /= TDT)THEN
 
   CALL EIGSOL(NFLEVG,NFLEVG,ZA,ZFR,ZFI,1,ZMO,IWO,ZWO,IER)
   IF(IER /= 0)THEN
-    CALL ABOR1('SUNHSI: ABORT IN SUNHSI AFTER CALL TO RG')
+    CALL ABOR1('SUNHSI: ABORT 1.3 IN SUNHSI AFTER CALL TO RG')
   ENDIF
   CALL SCORDO(NFLEVG,ZFR,ZFI,ZMO,ZA)
 
@@ -317,6 +363,7 @@ IF(SITIME /= TDT)THEN
 
   !*       1.7   PRINT OUT INFORMATION ON VERTICAL MODES
 
+  WRITE(KULOUT,*) ''
   WRITE(KULOUT,481) SITR,SIPR,(J,VAH(J-1),VBH(J-1),SIVP(J),J=1,NFLEVG)
   481 FORMAT('1VERTICAL MODES FOR SITR=',F6.1,' K;   SIPR=',F8.0,&
    & ' PA'///,' VERTICAL RESOLUTION         A(K)            B(K)',&
@@ -343,7 +390,11 @@ IF(SITIME /= TDT)THEN
   !*       1.8   SOLVE INVERSE HELMOLTZ EQUATION IF LSIDG=.T.
 
   IF (LSIDG) THEN
-    CALL SUNHHEG
+    IF (LNH_GEOGW) THEN
+      CALL SUHEG
+    ELSEIF (LNH_PDVD) THEN
+      CALL SUNHHEG
+    ENDIF
   ENDIF
 
   !*       1.9   CALCULATE INVERSE OF THE B MATRIX.
@@ -354,10 +405,7 @@ IF(SITIME /= TDT)THEN
     ENDDO
   ENDDO
 
-  !* for more than 83 levels it is not possible to pass through MINV
-  !  and therefore matrix has to be rescaled before inversion
-  !  and than set back. We use average absolute value on diagonal
-  !  ZDIAG_AVG to rescale matrix
+  !* rescaling with ZDIAG_AVG: see comment above.
   ZDIAG_AVG=0.0_JPRB
   DO JL1=1,NFLEVG
     ZDIAG_AVG = ZDIAG_AVG + ABS(SIBI(JL1,JL1))
