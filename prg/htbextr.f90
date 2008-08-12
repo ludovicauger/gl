@@ -28,7 +28,8 @@ PROGRAM htbextr
             ff_s(n_dim_s), tt_s(n_dim_s),     &
             rh_s(n_dim_s), pmsl_s(n_dim_s),   &
             rr_s(n_dim_s), qq_s(n_dim_s),     &
-            ps_s(n_dim_s)
+            ps_s(n_dim_s), vis_s(n_dim_s),    &
+            td_s(n_dim_s)
 
  REAL    :: tt_tmp(n_dim_s), ps_tmp(n_dim_s), &
             rh_tmp(n_dim_s), fis_tmp(n_dim_s)
@@ -90,6 +91,8 @@ PROGRAM htbextr
     pmsl_s(j)       = -99.
     ps_s(j)         = -99.
     rr_s(j)         = -99.
+    td_s(j)         = -99.
+    vis_s(j)         = -99.
     lmissing(j) =.FALSE.
  END DO
 
@@ -151,6 +154,7 @@ PROGRAM htbextr
     lmissing(j)=(ntotal_s(j) <= -99.0).AND.(dd_s(j) <= -99.0).AND. &
                     (ff_s(j) <= -99.0).AND.(tt_s(j) <= -99.0).AND.     &
                     (rh_s(j) <= -99.0).AND.(pmsl_s(j) <= -99.0).AND.   &
+                    (vis_s(j) <= -99.0).AND.(td_s(j) <= -99.0).AND.   &
                     (rr_s(j) <= -99.0).AND.(qq_s(j) <= -99.0)
 
     IF (lmissing(j)) n_stations = n_stations - 1 
@@ -169,10 +173,11 @@ PROGRAM htbextr
 
  OPEN(16,file=filnam,form='formatted',status='unknown') 
 
- WRITE(16,'(1x,2I6)') n_stations,0,11
+ WRITE(16,'(1x,3I6)') n_stations,0,1
+ WRITE(16,*) 11
 
-999 FORMAT(1x,i5.5,2F8.3,f10.0,f5.0,f5.0,f6.1,f6.1,f6.1,f7.1,f6.1, &
-           en13.3e2)
+999 FORMAT(1x,i5.5,2F8.3,F8.1,F5.0,F5.0,F6.1,F6.1,F6.1,F7.1,f8.2, &
+           en13.3e2,F8.0,F6.1)
 
  DO j=1, n_s
     IF (.NOT.lmissing(j)) THEN
@@ -186,7 +191,9 @@ PROGRAM htbextr
             rh_s(j), &
             pmsl_s(j), &
             rr_s(j), &
-            qq_s(j)
+            qq_s(j), &
+            vis_s(j), &
+            td_s(j)
     END IF
  END DO
  
