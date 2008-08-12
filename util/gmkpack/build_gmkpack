@@ -100,7 +100,7 @@ fi
 
 echo Directories/files permissions :
 #    -----------------------------
-DIRS="arch aux conf doc dummy env home intfb libs licensed link man mpsh norms support util"
+DIRS="arch aux conf doc dummy home intfb libs licensed link man mpsh norms support util"
 find $DIRS -type f -name "*" -print | xargs chmod 644
 chmod 644 README
 #
@@ -291,55 +291,59 @@ cd ..
 \rm -rf wrapper
 \ln -s $GMK_SUPPORT/wrapper wrapper
 cd support
-# End For continuity with the previous versions onl
+# End For continuity with the previous versions only :
 # arch:
 mkdir -p $GMK_SUPPORT/arch 2>/dev/null
+# FROM NOW : GMKFILE IS EXTERNAL TO GMKPACK, IT IS NO MORE IMPORTED.
 # If GMKFILE has been defined (usually : updating an installation), we import it.
 IERR_GMKFILE=0
-if [ "$GMKFILE" ] ; then
-  platform=$(uname -s | tr '[A-Z]' '[a-z]')
-  if [ -d arch/$platform ] ; then
-    cd arch/$platform
-    if [ $(\ls -1 | grep -c "^${GMKFILE}\.") -eq 0 ] ; then
-      echo "No file $GMKFILE could be found for this platform $platform. GMKFILE not imported"
-      IERR_GMKFILE=1
-    else
-      for file in $(\ls ${GMKFILE}.*) ; do
-#       If the file already exists, we consider it
-        if [ -f $GMK_SUPPORT/arch/$file ] ; then
-          cmp -s $file $GMK_SUPPORT/arch/$file
-          if [ $? -ne 0 ] ; then
-            echo warning : another version of $file has been imported. It is copied to ${file}.imported
-            \cp -i $file $GMK_SUPPORT/arch/${file}.imported
-          fi
-        else
-          echo arch/$file
-          \cp $file $GMK_SUPPORT/arch/${file}
-        fi
-      done
-    fi
-    cd ../..
-  else
-    echo "No file $GMKFILE could be found for this platform $platform. GMKFILE not imported"
-    IERR_GMKFILE=1
-  fi
-fi
+#if [ "$GMKFILE" ] ; then
+#  platform=$(uname -s | tr '[A-Z]' '[a-z]')
+#  if [ -d arch/$platform ] ; then
+#    cd arch/$platform
+#    if [ $(\ls -1 | grep -c "^${GMKFILE}\.") -eq 0 ] ; then
+#      echo "No file $GMKFILE could be found for this platform $platform. GMKFILE not imported"
+#      IERR_GMKFILE=1
+#    else
+#      for file in $(\ls ${GMKFILE}.*) ; do
+##       If the file already exists, we consider it
+#        if [ -f $GMK_SUPPORT/arch/$file ] ; then
+#          cmp -s $file $GMK_SUPPORT/arch/$file
+#          if [ $? -ne 0 ] ; then
+#            echo warning : another version of $file has been imported. It is copied to ${file}.imported
+#            \cp -i $file $GMK_SUPPORT/arch/${file}.imported
+#          fi
+#        else
+#          echo arch/$file
+#          \cp $file $GMK_SUPPORT/arch/${file}
+#        fi
+#      done
+#    fi
+#    cd ../..
+#  else
+#    echo "No file $GMKFILE could be found for this platform $platform. GMKFILE not imported"
+#    IERR_GMKFILE=1
+#  fi
+#fi
 cd ..
 #
 
 echo Install man pages :
 #    -----------------
-#
+
 for file in man/man1/*.1 ; do
   tbl $file | nroff -man | col > man/cat1/$(basename $file)
 done
 
-#cd man/man1
-#for file in * ; do
-#  man2html -r $file > ../../doc/man1/${file}.html
-#done
-#cd ../..
-#
+which man2html
+if [ $? -eq 0 ] ; then
+  cd man/man1
+  for file in * ; do
+    man2html -r $file > ../../doc/man1/${file}.html
+  done
+  cd ../..
+fi
+
 if [ $THREAD_TEST -eq 0 ] ; then
   echo Multi-threaded installation enabled \(Maximum number of processors/cores on this machine : ${MAX_THREADS}\).
 else

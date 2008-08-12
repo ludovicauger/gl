@@ -15,6 +15,7 @@ cd $(dirname $0)
 \rm -f home/exenames
 \rm -f mpsh/bin/*
 \rm -f man/cat1/*
+\rm -f doc/man1/*
 \rm -f wrapper
 
 echo cleaning finished.

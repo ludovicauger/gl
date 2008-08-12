@@ -310,6 +310,7 @@ echo $MYLOAD
 touch now
 sleep 1
 $MYLOAD 2> .stderr 1> .stdout
+
 if [ ! -s a.out ] ; then
   cat .stderr .stdout 2>/dev/null
   touch $ICS_ERROR

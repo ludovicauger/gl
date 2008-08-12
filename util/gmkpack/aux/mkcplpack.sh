@@ -77,7 +77,10 @@ if [ "$ICS_ICFMODE" = "incr" ] ; then
       fgrep GMKNAME $MKTOP/.gmak/view > viewmods.sds
       tar xf $MKTOP/.gmak/ics_list.tar
       cat ics_list.* > complist
-      $GMKROOT/aux/icspack.sh $MyTmp/viewmods.sds $MyTmp/complist
+#     no gmkpack-incremental compilation mechanism for plugins : it should be handled
+#     by the Makefiles themselves.
+      touch $MyTmp/pluginslist
+      $GMKROOT/aux/icspack.sh $MyTmp/viewmods.sds $MyTmp/complist  $MyTmp/pluginslist
       if [ -f $ICS_ERROR ] ; then
         echo "Abort job."
         cd $GMKWRKDIR
@@ -145,7 +148,6 @@ fi
 
 echo "pack content ..."
 
-# users source files:
 cd $MKMAIN
 if [ ! -s $GMKWRKDIR/.ignored_files ] ; then
   $GMKROOT/util/scanpack > $MyTmp/packlist
@@ -155,6 +157,11 @@ else
   comm -23 $MyTmp/packlist.tmp $MyTmp/ignored_files > $MyTmp/packlist
 fi
 cd $MyTmp
+# Split plugins and main flow :
+# To be done in a cleaver (!?) way. Probably with a specific 'scanpack'.
+# packlist = packlist.mainflow + packlist.plugins
+# \mv packlist.mainflow packlist
+
 # VPP stuff :
 $GMKROOT/aux/vppstuffpack.sh $MyTmp/packlist
 echo
@@ -176,8 +183,16 @@ if [ $? -ne 0 ] ; then
   exit 1
 fi
 echo
-# sur stuff :
+# EC externalised surface stuff :
 $GMKROOT/aux/surstuffpack.sh $MyTmp/packlist
+if [ $? -ne 0 ] ; then
+  echo "Abort job."
+  cd $GMKWRKDIR
+  \rm -rf mkcplpack
+  exit 1
+fi
+# Aeolus stuff :
+$GMKROOT/aux/aeostuffpack.sh $MyTmp/packlist
 if [ $? -ne 0 ] ; then
   echo "Abort job."
   cd $GMKWRKDIR
@@ -260,7 +275,19 @@ if [ -s packlist ] ; then
     fi
   fi
 
-  $GMKROOT/aux/icspack.sh $MyTmp/viewmods.sds $MyTmp/complist
+# Mention the source code for the plugins :
+  if [ -s packlist.plugins ] ; then
+    echo
+    echo "Content for plugins :"
+    cat  packlist.plugins
+  else
+    echo
+    echo "Pack content for plugins is empty."
+    echo
+  fi
+
+# Compile everything :
+  $GMKROOT/aux/icspack.sh $MyTmp/viewmods.sds $MyTmp/complist $Mytmp/packlist.plugins
   if [ -f $ICS_ERROR ] ; then
     echo "Abort job."
     cd $GMKWRKDIR
@@ -270,7 +297,17 @@ if [ -s packlist ] ; then
 
 else
 
-  echo "Pack is empty."
+  if [ -s packlist.plugins ] ; then
+    echo
+    echo "Content is for plugins only :"
+    cat  packlist.plugins
+#   Compile plugins only :
+    $GMKROOT/aux/pluginspack.sh
+  else
+    echo
+    echo "Pack is empty."
+		fi
+
   if [ "$GMKINTFB" ] ; then
     \rm -rf $GMKINTFB
   fi

@@ -115,6 +115,31 @@
    - remove the environment variables related to gmkpack in your profile.
 
 
+Changes in version 6.3.1 :
+------------------------
+- Support for RTTOV9 : new cpp macro "_RTTOV_DO_DISTRIBCOEF" in architecture templates
+- fix bugs in the gmkfilemaker to build configuration files with mpif90
+- remove support for executable CTRODB.
+- Support for executables PGD, PREP and SXPOST from Surfex.
+- Support for aeolus software (not before cycle 34). Needs two supplementary
+  variables in configuration file : GMK_AEOLUS_F90 and 
+  GMK_AEOLUS_LATLON_HANDLING (See the templates)
+- Wrapper "ifortld" for Intel Fortran compiler 10.x when used as a pure loader :
+  The ifort version 10.x compilers have a problem with not placing the
+  --start_group and --end_group flags correctly when calling ld.
+  This happens when ifort is called with only .o and .a files (for pure
+  linking), but not when there is also a .F file on the command line.
+- Exclude directory old2new fron bla/ main library because it contains a main C
+  program)
+- flushpack command removed and replaced by 'cleanpack' : to remove from pack
+  the object files and any other objects-related files. This command is the 
+  counterpart of "make clean". Don't ask me why I didn't write this command earlier ...
+- clearpack command removed : getting to dangerous since aeolus support, where it
+  could remove crucial files.
+- Auto-generation of html man-pages at installation time (needs man2html).
+- Improved scripts "import_from_webdav" and "cc_export" in support/bin
+- Support for cycle 35 source code reorganisation 
+
 Changes in version 6.3.0 :
 ------------------------
   This new version should improve the flexibility of gmkpack, and should make 

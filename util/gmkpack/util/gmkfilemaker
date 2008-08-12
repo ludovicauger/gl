@@ -72,7 +72,7 @@ if [ "$SYSNAME" = "linux" ] ; then
 elif [ "$SYSNAME" = "darwin" ] ; then
   INSTRUCTION=$(machine)
   case $MACHINE in
-  ppc )
+  "Power Macintosh" )
       if [ "$INSTRUCTION" = "ppc970" ] ; then
         ARCH=PPC64
       else
@@ -256,35 +256,29 @@ if [ ! "$MPICH" ] ; then
         ierr=0
       fi
     done
-    if [ "$MPICH" ] ; then
-#     Subsitute mpif90 to the compiler name :
-#     (beware of "/" in name or blank characters ahead) :
-#     The same for mpicc (expected in the same directory) ... though it should be useless
-      MPIF90=$(echo $MPICH | sed "s/ //g")
-      if [ "$(basename $MPIF90)" = "$MPIF90" ] ; then
-        MPICC=mpicc
-      else
-        MPICC=$(dirname $MPIF90)/mpicc
-      fi
-      for VAR in FRTNAME LNK_MPI ; do
-        sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
-        echo "$VAR = $MPIF90" > ${GMKFILE}.middle
-        sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
-        cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
-        \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
-      done
-      for VAR in VCCNAME LNK_CC ; do
-        sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
-        echo "$VAR = $MPICC" > ${GMKFILE}.middle
-        sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
-        cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
-        \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
-      done
-#     Stamp the version (better than an extension I think)
-      sed "s/^LIBFRT = echo /LIBFRT = echo MPI/" ${GMKFILE} > ${GMKFILE}.mpi
-      \mv ${GMKFILE}.mpi  ${GMKFILE}
-    fi
   fi
+fi
+if [ "$MPICH" ] ; then
+# Subsitute mpif90 to the compiler name :
+  MPIF90=mpif90
+  MPICC=mpicc
+  for VAR in FRTNAME LNK_STD LNK_MPI ; do
+    sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
+    echo "$VAR = $MPIF90" > ${GMKFILE}.middle
+    sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
+    cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
+    \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+  done
+   for VAR in VCCNAME LNK_CC ; do
+     sed "/^$VAR = /,$ d" ${GMKFILE} > ${GMKFILE}.top
+     echo "$VAR = $MPICC" > ${GMKFILE}.middle
+     sed "1,/^$VAR = / d" ${GMKFILE} > ${GMKFILE}.bottom
+     cat ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom > ${GMKFILE}
+     \rm ${GMKFILE}.top ${GMKFILE}.middle ${GMKFILE}.bottom
+   done
+#  Stamp the version (better than an extension I think)
+   sed "s/^LIBFRT = echo /LIBFRT = echo MPI/" ${GMKFILE} > ${GMKFILE}.mpi
+   \mv ${GMKFILE}.mpi  ${GMKFILE}
 fi
 
 # Control other commands :

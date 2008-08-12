@@ -30,6 +30,7 @@ MyTmp=$GMKWRKDIR/dummylibspack
 mkdir -p $MyTmp
 #
 cd $MyTmp
+
 for project in $(echo $ICS_PRJS) ; do
   if [ -s $GMKROOT/dummy/$project ] ; then
     \rm -f $MyTmp/*

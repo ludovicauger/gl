@@ -10,11 +10,12 @@
 #    Usage : icspack $1
 #    -----
 #               $1 : (input) descriptors for all modules in compilation list
-#               $2 : (input) list of all files
+#               $2 : (input) list of all files (main flow)
+#               $3 : (input) list of all plugins files
 #
 #    Environment variables :
 #    ---------------------
-#            GMKWRKDIR         : main working directory
+#            GMKWRKDIR      : main working directory
 #            MKTOP          : directory of all source files
 #            ICS_ERROR      : error file
 #            LIST_EXTENSION : filename extension for listings
@@ -97,7 +98,7 @@ if [ -s $GMKWRKDIR/.reduced_starting_list ] ; then
 fi
   
 echo
-echo ------ Start compilation --------------------------------------
+echo ------ Start compilation of -----------------------------------
 
 # First user include pathes :
 INCDIR_LIST=$MyTmp/list_of_dirs
@@ -242,8 +243,12 @@ if [ "$ICS_RECURSIVE_UPDATE" = "no" ] && [ -s errorlog ] ; then
   touch $ICS_ERROR
 fi
 
-echo ------ End compilation ----------------------------------------
+echo ------ End compilation of -------------------------------------
 echo
+
+if [ -s $3 ] ; then
+  $GMKROOT/aux/pluginspack.sh
+fi
 
 if [ $ICS_NC_SEVERITY -gt 0 ] ; then
   echo ------ Norms checker report -----------------------------------
@@ -271,6 +276,8 @@ if [ -s recompiled_objects ] ; then
 # Select related projects:
   i=$ICS_START
   \rm -f projlist unsafe_projlist
+# In case of a new project, unsafe_projlist should exist to avoid an error message later:
+  touch unsafe_projlist
   while [ $i -lt $ii ] ; do
     cat ics_list.$i | cut -d"/" -f1 | cut -d "@" -f2 | sort -u >> projlist
     i=$((i+1))
