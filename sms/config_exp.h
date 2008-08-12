@@ -296,6 +296,24 @@ case $DOMAIN in
         BDNLAT=320                            # Number of points in intermediate area (y)
       fi
    ;;
+   FINLAND)
+      TSTEP=60                                # Time step
+      NLON=300                                # Number of points (x)
+      NLAT=600                                # Number of points (y)
+      VLEV=40
+      EZONE=11                                # Number of points over extension zone (x,y)
+      LONC=25.5                               # Longitude of domain centre (degrees)
+      LATC=64.0                               # Latitude of domain center (degrees)
+      LON0=13.0                               # Reference longitude of the projection (degrees)
+      LAT0=64.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      SINLAT0=0.89879                         # sin(LAT0)
+      ROT=0.0                                 # An anticlockwise rotation in degrees
+      if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+        BDNLON=320                            # Number of points in intermediate area (x)
+        BDNLAT=640                            # Number of points in intermediate area (y)
+      fi
+   ;;
    NORWAY)
       TSTEP=300                               # Time step
       NLON=270                                # Number of points (x)
