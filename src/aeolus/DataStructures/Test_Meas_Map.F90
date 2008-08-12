@@ -1,4 +1,12 @@
 program Test_Meas_Map
+  !  #[ Description
+  !     a simple test program to test the meas_map module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
+  !  #]                                                                         
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Meas_Map, only: Meas_Map_type, Init_Meas_Map, &
@@ -7,13 +15,12 @@ program Test_Meas_Map
                       Get_ByteSize_Meas_Map_Row, &
                       Get_ByteSize_Meas_Map
   USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAuc
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
   !  #]
   !  #[ variables
   implicit none
   TYPE(Meas_Map_type) :: Map
-  integer(i_)         :: error_flag
+  integer             :: error_flag
   integer(IntAl)      ::c_bytesize
   !  #]
   !  #[ program code

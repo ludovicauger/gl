@@ -5,7 +5,8 @@ program TestReadRBCdata
   ! written by: J. de Kloe (KNMI), 16-02-2006
   !
   ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     12-May-2006 D. Tan       Null use of ParKind1 module
+  !     16-Jan-2008 J. de Kloe   phase out integer kind i_
   !
   !  #]
   !  #[ Modules used
@@ -16,14 +17,13 @@ program TestReadRBCdata
   USE ReadRBCdata, only: ReadRBCfile, InitReadRBCfileModule
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   !  #]
   !  #[ variables
   implicit none
 
-  integer(i_)        :: error_flag, nr_of_arguments
+  integer            :: error_flag, nr_of_arguments
   character(len=256) :: filename ! without extension
   TYPE(RBC_DataType) :: RBC
   !  #]

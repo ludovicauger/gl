@@ -201,8 +201,9 @@ if(NHEVECS > 0)then
 else
   isize=0
 endif
-iblock=(isize+1)/oml_max_threads()
+iblock=(isize-1)/oml_max_threads()+1
 
+if( isize > 0 )then
 !$OMP PARALLEL PRIVATE(ibeg,iend,ji,jm)
 ibeg=(oml_my_thread()-1)*iblock+1
 iend=min(isize,oml_my_thread()*iblock)
@@ -213,6 +214,7 @@ do ji=1,NHEVECS
   YL_ZCGLWK(ji)%data(ibeg:iend) = YL_ZCGLWK(ji)%data(ibeg:iend) / zmat(ji,ji)
 ENDDO
 !$OMP END PARALLEL
+endif
 
 call gstats(1238,1)
 

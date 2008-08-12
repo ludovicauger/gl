@@ -26,7 +26,9 @@ module RBC_SPH
   !    09-Mar-2007 D. Tan     Use ee_sph_name.
   !    24-Apr-2007 J. de Kloe phase out the SummaryVars code
   !    07-Jun-2007 J. de Kloe adapted to changed xml interface
-
+  !    03-Dec-2007 D. Tan     String "Sph_Descriptor", not "SPH_..."
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -56,7 +58,6 @@ module RBC_SPH
                           error_reading_file
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE Numerics, only: i_ !, i2_, i4_, i8_, r_, r8_
   USE Compiler_Features, only: newline
 
   !  #]
@@ -65,8 +66,8 @@ module RBC_SPH
 
   public
 
-  integer(i_), parameter :: maxlen_SPH_Descriptor   = 28
-  integer(i_), parameter :: maxlen_Ref_RBC_Suite    = 20
+  integer, parameter :: maxlen_SPH_Descriptor   = 28
+  integer, parameter :: maxlen_Ref_RBC_Suite    = 20
 
   !
   ! DS_Names for "attached datasets" in the RBC product file
@@ -132,7 +133,7 @@ contains
   subroutine Init_RBC_SPH(RBC_SPH,error_flag)
     !  #[
     TYPE(RBC_SPH_type), pointer :: RBC_SPH
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
     
     error_flag = no_error
     IF (.not. associated(RBC_SPH)) THEN
@@ -180,7 +181,7 @@ contains
   subroutine Print_RBC_SPH(RBC_SPH,error_flag,prefix)
     !  #[
     TYPE(RBC_SPH_type), pointer     :: RBC_SPH
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
     character(len=*), optional, intent(in) :: prefix
 
     ! local variable
@@ -199,7 +200,7 @@ contains
 
     txt = RBC_SPH%SPH_Descriptor
     IF (len_trim(txt).eq.0) txt = "[empty]"
-    print *,trim(tmp_prefix)//"%RBC_Descriptor = ",trim(txt)
+    print *,trim(tmp_prefix)//"%Sph_Descriptor = ",trim(txt)
 
     ! Spare 1
 
@@ -334,7 +335,7 @@ contains
     ! SPH module, and this cyclic dependency cannot be properly compiled.
 
     TYPE(RBC_SPH_type), pointer     :: RBC_SPH        ! filled on output
-    integer(i_),        intent(out) :: error_flag     ! result
+    integer,            intent(out) :: error_flag     ! result
     character(len=*),   intent(in)  :: SPH_Descriptor
     character(len=*),   intent(in)  :: Ref_RBC_Suite
     integer(IntAs),     intent(in)  :: Num_P
@@ -368,7 +369,7 @@ contains
        return
     END IF
 
-    call  check_string_length(SPH_Descriptor,"SPH_Descriptor",&
+    call  check_string_length(SPH_Descriptor,"Sph_Descriptor",&
          maxlen_SPH_Descriptor,"Fill_RBC_SPH_items") 
     RBC_SPH%SPH_Descriptor = SPH_Descriptor
 
@@ -463,7 +464,7 @@ contains
 
     ! fill all items inside the RBC_SPH
     call xml_add_SPH_item(xml_tree, path_in,&
-                          "SPH_Descriptor",RBC_SPH%SPH_Descriptor,error_flag)
+                          "Sph_Descriptor",RBC_SPH%SPH_Descriptor,error_flag)
     IF (error_flag .ne. no_error) return
 
     ! Spare_1
@@ -607,7 +608,7 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
-    integer(i_)                :: AllocStatus
+    integer                    :: AllocStatus
 
     ! init
     error_flag = no_error
@@ -630,7 +631,7 @@ contains
     ! copying the RBC_SPH XML elements
     !---------------------------------
 
-    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/SPH_Descriptor"
+    path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/Sph_Descriptor"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     RBC_SPH%SPH_Descriptor = &
@@ -844,17 +845,17 @@ contains
     !  #[
     ! Writes the RBC Specific Product Header (KVT values).
 
-    TYPE(RBC_SPH_type), pointer    :: RBC_SPH
-    integer(i_),       intent(in)  :: fileunit
-    integer,           intent(out) :: error_flag
+    TYPE(RBC_SPH_type), pointer     :: RBC_SPH
+    integer,            intent(in)  :: fileunit
+    integer,            intent(out) :: error_flag
 
     ! local variables
     character(len=64) :: varname
     character(len=64) :: value
     character(len=64) :: phys_unit
-    integer(i_)       :: max_value_length
-    integer(i_)       :: filepos_end,filepos_start
-    integer(i_)       :: nbytes_written, nbytes_expected
+    integer           :: max_value_length
+    integer           :: filepos_end,filepos_start
+    integer           :: nbytes_written, nbytes_expected
 
     !---------------------------------
     ! Writing the RBC SPH KVT elements
@@ -876,7 +877,7 @@ contains
          print *,"in Write_RBC_SPH_to_KVT: filepos_start = ",filepos_start
 
     ! SPH_Descriptor 
-    varname          = "SPH_Descriptor"
+    varname          = "Sph_Descriptor"
     value            = RBC_SPH%SPH_Descriptor
     max_value_length = maxlen_SPH_Descriptor
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -1097,7 +1098,7 @@ contains
     ! convention of choice.
 
     TYPE(RBC_SPH_type), pointer    :: RBC_SPH
-    integer(i_),       intent(in)  :: fileunit
+    integer,           intent(in)  :: fileunit
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: Compare
 
@@ -1105,8 +1106,8 @@ contains
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: value
     character(len=max_str_len) :: exp_phys_unit
-    integer(i_)                :: exp_val_length
-    integer(i_)                :: AllocStatus
+    integer                    :: exp_val_length
+    integer                    :: AllocStatus
     logical                    :: do_Compare
 
     !---------------------------------
@@ -1133,14 +1134,14 @@ contains
 
     ! read the SPH_Descriptor 
     exp_val_length = len(RBC_SPH%SPH_Descriptor)
-    exp_name       = "SPH_Descriptor"
+    exp_name       = "Sph_Descriptor"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     IF (do_Compare) THEN
        call Compare_XML_to_KVT_item_Repl(RBC_SPH%SPH_Descriptor, value, &
-                                    "RBC_SPH%SPH_Descriptor",error_flag)
+                                    "RBC_SPH%Sph_Descriptor",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        RBC_SPH%SPH_Descriptor = value
@@ -1578,37 +1579,38 @@ contains
     
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
     KVT_bytesize = &
-         ! len(key)          len(=)  len(value)     len(unit)   len(terminator)
-         !                                       or len(quotes)
-         len("Sph_Descriptor") + 1 + maxlen_SPH_Descriptor + 2      + 1 + &
-         40+1+& ! spare_1
-         len("Ref_RBC_Suite")  + 1 + maxlen_Ref_RBC_Suite  + 2      + 1 + &
-         len("Num_P")          + 1 + maxlen_IntAs                   + 1 + &
-         len("Num_T")          + 1 + maxlen_IntAs                   + 1 + &
-         len("Num_F")          + 1 + maxlen_IntAs                   + 1 + &
-         len("Num_FP")         + 1 + maxlen_IntAs                   + 1 + &
-         len("Num_Fd")         + 1 + maxlen_IntAs                   + 1 + &
-         len("Num_RR")         + 1 + maxlen_IntAs                   + 1 + &
-         40+1+& ! spare_2
-         len("P_min")          + 1 + maxlen_IntAul + len("<Pa>")    + 1 + &
-         len("P_max")          + 1 + maxlen_IntAul + len("<Pa>")    + 1 + &
-         len("T_min")          + 1 + maxlen_IntAus + len("<10-2K>") + 1 + &
-         len("T_max")          + 1 + maxlen_IntAus + len("<10-2K>") + 1 + &
+         !     len(key)          len(=)  len(value)     len(unit)   len(terminator)
+         !                                           or len(quotes)
+         int(len("Sph_Descriptor") + 1 + maxlen_SPH_Descriptor + 2      + 1 + &
+             40+1+& ! spare_1
+             len("Ref_RBC_Suite")  + 1 + maxlen_Ref_RBC_Suite  + 2      + 1 + &
+             len("Num_P")          + 1 + maxlen_IntAs                   + 1 + &
+             len("Num_T")          + 1 + maxlen_IntAs                   + 1 + &
+             len("Num_F")          + 1 + maxlen_IntAs                   + 1 + &
+             len("Num_FP")         + 1 + maxlen_IntAs                   + 1 + &
+             len("Num_Fd")         + 1 + maxlen_IntAs                   + 1 + &
+             len("Num_RR")         + 1 + maxlen_IntAs                   + 1 + &
+             40+1+& ! spare_2
+             len("P_min")          + 1 + maxlen_IntAul + len("<Pa>")    + 1 + &
+             len("P_max")          + 1 + maxlen_IntAul + len("<Pa>")    + 1 + &
+             len("T_min")          + 1 + maxlen_IntAus + len("<10-2K>") + 1 + &
+             len("T_max")          + 1 + maxlen_IntAus + len("<10-2K>") + 1   ,IntAl)
 !
-         len("Laser_Freq_Offset_Start")       + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
-         len("Laser_Freq_Offset_Stop")        + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
-         len("Total_Num_of_Observations")     + 1 + maxlen_IntAl                 + 1 + &
-         len("Total_Num_of_Measurements")     + 1 + maxlen_IntAl                 + 1 + &
-         len("Total_Num_of_Reference_Pulses") + 1 + maxlen_IntAl                 + 1 + &
-         len("Total_Num_of_Corrupt_Mie_Meas") + 1 + maxlen_IntAl                 + 1 + &
-         len("Total_Num_of_Corrupt_Ray_Meas") + 1 + maxlen_IntAl                 + 1 + &
-         len("Total_Num_of_Corrupt_Mie_RefP") + 1 + maxlen_IntAl                 + 1 + &
-         len("Total_Num_of_Corrupt_Ray_RefP") + 1 + maxlen_IntAl                 + 1 + &
-         len("Average_Error_FP_Response_A")   + 1 + maxlen_FAdo36                + 1 + &
-         len("Average_Error_FP_Response_B")   + 1 + maxlen_FAdo36                + 1 + &
-!
-         40+1+& ! spare_3
-         2 * GetByteSize_DSD_KVT()
+    KVT_bytesize = KVT_bytesize + &
+         int(len("Laser_Freq_Offset_Start")       + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
+             len("Laser_Freq_Offset_Stop")        + 1 + maxlen_FAdo56 + len("<MHz>") + 1 + &
+             len("Total_Num_of_Observations")     + 1 + maxlen_IntAl                 + 1 + &
+             len("Total_Num_of_Measurements")     + 1 + maxlen_IntAl                 + 1 + &
+             len("Total_Num_of_Reference_Pulses") + 1 + maxlen_IntAl                 + 1 + &
+             len("Total_Num_of_Corrupt_Mie_Meas") + 1 + maxlen_IntAl                 + 1 + &
+             len("Total_Num_of_Corrupt_Ray_Meas") + 1 + maxlen_IntAl                 + 1 + &
+             len("Total_Num_of_Corrupt_Mie_RefP") + 1 + maxlen_IntAl                 + 1 + &
+             len("Total_Num_of_Corrupt_Ray_RefP") + 1 + maxlen_IntAl                 + 1 + &
+             len("Average_Error_FP_Response_A")   + 1 + maxlen_FAdo36                + 1 + &
+             len("Average_Error_FP_Response_B")   + 1 + maxlen_FAdo36                + 1 + &
+             !
+             40+1+& ! spare_3
+             2 * GetByteSize_DSD_KVT()  ,IntAl)
 
 !         print *,"tests lengths of items in RBC_SPH KVT part"
 !         print *,len("Sph_Descriptor") + 1 + maxlen_SPH_Descriptor + 2      + 1

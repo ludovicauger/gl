@@ -11,6 +11,8 @@ program Test_L2B_Proc_Settings
   !      09-Aug-2006  J. de Kloe  interface changes: added parameter
   !                               L2BP_Settings and split get_from_commandline 
   !      16-Aug-2006  D. Tan      Allow a particular error code as an exception
+  !      03-Oct-2007  J. de kloe  corrected an error string 
+  !      16-Jan-2008  J. de Kloe  phase out integer kind i_ 
   !
   !  #] 
   !  #[ modules used
@@ -26,18 +28,17 @@ program Test_L2B_Proc_Settings
                                       Delete_L2B_AuxPar!, Print_L2B_AuxPar
   USE ErrorHandler, only: no_error, program_abort, error_allocate, &
                           request_program_to_stop
-  USE Numerics, only: i_
   !  #]
   !  #[ Variables
   implicit none
-  integer(i_) :: error_flag, AllocStatus
+  integer                  :: error_flag, AllocStatus
   TYPE(L2BP_Settings_type) :: L2BP_Settings
   character(len=256)       :: filename_JobOrder
   !  #]
   !  #[ program code
   call Init_L2B_Proc_Settings(L2BP_Settings,error_flag)
   IF (error_flag .ne.  no_error) &
-       call program_abort(error_flag,"Set_Default_L2B_Proc_Settings")
+       call program_abort(error_flag,"Init_L2B_Proc_Settings")
 
   ! allocate this struct (otherwise running the Set_Derived_L2B_Proc_Settings
   ! routine is not possible, since that tries to read some fields from it.
@@ -45,7 +46,7 @@ program Test_L2B_Proc_Settings
   IF (AllocStatus .ne. 0) THEN
      error_flag = error_allocate
      call program_abort(error_flag,&
-          "Allocation problem in Set_Default_L2B_Proc_Settings")
+          "Allocation problem in Init_L2B_Proc_Settings")
   END IF
 
   call Init_L2B_AuxPar_Data(L2BP_Settings%L2B_AuxPar%Data, error_flag)

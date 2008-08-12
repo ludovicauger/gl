@@ -22,6 +22,10 @@ module AMD_Met_MDS
   !      23-Apr-2007  J. de Kloe phase out fillwithzeros code
   !      24-Apr-2007  J. de Kloe Annotated GetByteSize routines
   !      24-Apr-2007  J. de Kloe phase out the SummaryVars code
+  !      16-Jan-2008  J. de Kloe phase out integer kind i_
+  !      17-Jan-2008  J. de Kloe removed a last few 64bit incompatibilities
+  !      22-Feb-2008  J. de Kloe allow met_ads to be empty now
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -52,7 +56,7 @@ module AMD_Met_MDS
 
   USE DirectBinaryIO, only: SetFilePointer
 
-  USE Numerics, only: i_, i8_, real2txt, &
+  USE Numerics, only: i8_, real2txt, &
                       missing_indicator_integer, &
                       missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate,error_reading_file
@@ -121,7 +125,7 @@ module AMD_Met_MDS
      !  #]
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   ! this is a temporary solution.
   ! David, Paul if you agree with defining the missing indicators like
@@ -139,7 +143,7 @@ contains
   !---------------------------------------------------------------------
   subroutine Init_AMD_Met_MDS_module(ChoosenVerbosity)
     !  #[
-    integer(i_), intent(in), optional :: ChoosenVerbosity
+    integer, intent(in), optional :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -154,7 +158,7 @@ contains
   subroutine Init_AMD_Met_Layer(Met_Layer, error_flag)
     !  #[
     TYPE(AMD_Met_Layer_type), intent(out) :: Met_Layer ! output
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,    intent(out) :: error_flag    ! output
 
     error_flag = no_error
 
@@ -185,7 +189,7 @@ contains
   subroutine Print_Met_Layer(Met_Layer, error_flag)
     !  #[
     TYPE(AMD_Met_Layer_type), intent(in)  :: Met_Layer
-    integer(i_),              intent(out) :: error_flag    ! output
+    integer,                  intent(out) :: error_flag    ! output
 
     ! local variables
 
@@ -307,12 +311,12 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer(i_),            intent(in)  :: fileunit    ! input
+    integer,                 intent(in)   :: fileunit    ! input
     TYPE(AMD_Met_Layer_type),intent(inout):: Met_Layer   ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                 intent(out)  :: error_flag  ! output
     
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -423,12 +427,12 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer(i_),            intent(in)  :: fileunit    ! input
+    integer,                 intent(in)    :: fileunit    ! input
     TYPE(AMD_Met_Layer_type),intent(inout) :: Met_Layer   ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                 intent(out)   :: error_flag  ! output
     
     ! local variable
-    integer(i_) :: nr_of_zero_bytes
+    integer :: nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -539,11 +543,11 @@ contains
   subroutine Init_AMD_Met_MDS(AMD_Met_MDS, N_Model_Layers, error_flag)
     !  #[
     TYPE(AMD_Met_MDS_type), pointer     :: AMD_Met_MDS    ! input/output
-    integer(IntAus),        intent(in)  :: N_Model_Layers ! input
-    integer(i_),            intent(out) :: error_flag     ! output
+    integer,                intent(in)  :: N_Model_Layers ! input
+    integer,                intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: p, AllocStatus
+    integer :: p, AllocStatus
 
     error_flag = no_error
 
@@ -601,15 +605,16 @@ contains
     integer(IntAl) :: c_bytesize ! result
     
     c_bytesize = &
-!         1*c_bytelen_DateTime + &
-         2                     + & ! spare bytes
-         2*c_bytelen_IntAs     + &
-         1*c_bytelen_IntAul    + &
-         1*c_bytelen_FAdoxy    + &
-         1*c_bytelen_IntAl     + &
-         2                     + & ! spare bytes
-         size(Met_MDS%Met_Layer)*GetByteSize_Met_Layer() + &
-         2                         ! spare bytes
+         int(&
+!             1*c_bytelen_DateTime + &
+             2                     + & ! spare bytes
+             2*c_bytelen_IntAs     + &
+             1*c_bytelen_IntAul    + &
+             1*c_bytelen_FAdoxy    + &
+             1*c_bytelen_IntAl     + &
+             2                     + & ! spare bytes
+             size(Met_MDS%Met_Layer)*GetByteSize_Met_Layer() + &
+             2                      ,IntAl)   ! spare bytes
 
     ! typical size:
     ! fortran size = 2+2*2+8+8+4+2+60*99+2 = 5970 bytes
@@ -622,11 +627,11 @@ contains
     !  #[
 
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
-    logical, optional,           intent(in)  :: PrintAll
+    integer,                intent(out) :: error_flag       ! output
+    logical, optional,      intent(in)  :: PrintAll
 
     ! local variables
-    integer(i_)       :: p, s, step
+    integer           :: p, s, step
     logical           :: do_PrintAll
 
     character(len=13) :: txt
@@ -703,12 +708,12 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer(i_),            intent(in)  :: fileunit    ! input
+    integer,                intent(in)  :: fileunit    ! input
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                intent(out) :: error_flag  ! output
     
     ! local variable
-    integer(i_) :: s, i, nr_of_zero_bytes
+    integer :: s, i, nr_of_zero_bytes
 
     error_flag = no_error
 
@@ -749,20 +754,17 @@ contains
     call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-    s = size(Met_MDS%Met_Layer)
+    ! note that one of the two datasets, nadir/offnadir, may be empty
+    ! and will not be associated in that case. This is a valid condition.
+    IF (associated(Met_MDS%Met_Layer)) THEN
+       s = size(Met_MDS%Met_Layer)
     
-    IF (.not.associated(Met_MDS%Met_Layer)) THEN
-       print *,"ERROR in Write_AMD_Met_MDS():"
-       print *,"The array Met_Layer(",i,") seems not associated !!"
-       error_flag = error_programming
-       goto 998
+       DO i=1,s
+          call Write_Met_Layer(fileunit, Met_MDS%Met_Layer(i), error_flag)
+          IF (error_flag .ne. no_error) goto 998
+       ENDDO
     END IF
-    
-    DO i=1,s
-       call Write_Met_Layer(fileunit, Met_MDS%Met_Layer(i), error_flag)
-       IF (error_flag .ne. no_error) goto 998
-    ENDDO
-    
+
     ! 2 spare bytes
     nr_of_zero_bytes = 2
     call write_SpareBytes_to_bin_file(fileunit,nr_of_zero_bytes,error_flag)
@@ -787,13 +789,13 @@ contains
     !  P. Poli   09-02-2006   Original code
 
     TYPE(DSD_type),         pointer     :: Met_DSD    ! input
-    integer(i_),            intent(in)  :: fileunit    ! input
-    integer(i_),            intent(in)  :: which_DSR      ! input
+    integer,                intent(in)  :: fileunit    ! input
+    integer,                intent(in)  :: which_DSR      ! input
     TYPE(AMD_Met_MDS_type), pointer     :: Met_MDS
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                intent(out) :: error_flag  ! output
     
     ! local variable
-    integer(i_)  :: s, i, nr_of_zero_bytes
+    integer      :: s, i, nr_of_zero_bytes
     integer(i8_) :: pos, endpos
     integer      :: currentpos
 
@@ -842,20 +844,17 @@ contains
     call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-    s = size(Met_MDS%Met_Layer)
+    ! note that one of the two datasets, nadir/offnadir, may be empty
+    ! and will not be associated in that case. This is a valid condition.
+    IF (associated(Met_MDS%Met_Layer)) THEN
+       s = size(Met_MDS%Met_Layer)
     
-    IF (.not.associated(Met_MDS%Met_Layer)) THEN
-       print *,"ERROR in Read_AMD_Met_MDS():"
-       print *,"The array Met_Layer(",i,") seems not associated !!"
-       error_flag = error_programming
-       goto 998
+       DO i=1,s
+          call Read_Met_Layer(fileunit, Met_MDS%Met_Layer(i), error_flag)
+          IF (error_flag .ne. no_error) goto 998
+       ENDDO
     END IF
-    
-    DO i=1,s
-       call Read_Met_Layer(fileunit, Met_MDS%Met_Layer(i), error_flag)
-       IF (error_flag .ne. no_error) goto 998
-    ENDDO
-    
+
     ! 2 spare bytes
     nr_of_zero_bytes = 2
     call read_SpareBytes_from_bin_file(fileunit,nr_of_zero_bytes,error_flag)

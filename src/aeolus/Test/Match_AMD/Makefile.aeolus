@@ -3,7 +3,7 @@
 #                                                      # 
 #    Written by:  Jos de Kloe                          #
 #    created:     10-Nov-2006                          #
-#    last change: 06-Mar-2007                          #
+#    last change: 25-Jan-2008                          #
 #------------------------------------------------------#
 
 # implemented tests
@@ -28,8 +28,8 @@ FLAGS_TEST_01 = JobOrder.test01.xml
 FLAGS_TEST_02 = JobOrder.test02.xml
 FLAGS_TEST_03 = JobOrder.test03.xml
 
-# L1B testfile with 67 measurements
-DATADIR1_67     = ../../L1B_file_handling/
+# L1B testfile with 67 measurements, v1.04, N=67, NumBRC=2
+DATADIR1_67     = ../../input_data/l1bv104_postfat_example01_20061121_N_67/
 DATAFILE_67     = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
 DATAFILE_67_DBL = $(DATAFILE_67).DBL
 DATAFILE_67_HDR = $(DATAFILE_67).HDR
@@ -47,12 +47,12 @@ DATAFILE_AUXCLIM_DBL = AE_TEST_AUX_CLM_L2_20050331T000000_20111231T000000_0000.D
 DATADIR4        = ../../RayleighBrillouinProcessing/
 # this file uses the Tenti model
 # (used for tests 1-14 at the moment)
-DATAFILERBC     = AE_TEST_AUX_RBC_L2_20060703T123456_20070703T123456_0001
+DATAFILERBC     = AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001
 DATAFILERBCDBL  = $(DATAFILERBC).DBL
 DATAFILERBCHDR  = $(DATAFILERBC).HDR
 # this file uses the Gaus model
 # (used for tests 15-16 at the moment)
-DATAFILERBC2    = AE_TEST_AUX_RBC_L2_20060726T123456_20070726T123456_0001
+DATAFILERBC2    = AE_TEST_AUX_RBC_L2_20071026T123456_20081025T123456_0001
 DATAFILERBCDBL2 = $(DATAFILERBC2).DBL
 DATAFILERBCHDR2 = $(DATAFILERBC2).HDR
 
@@ -115,15 +115,15 @@ $(EXECUTABLE1): $(DATAFILE_67_DBL) $(DATAFILE_67_HDR) \
 	@$(LN) $(LNFLAGS) $(TESTINGDIR)$(EXECUTABLE1) $(EXECUTABLE1)
 $(DATAFILE_67_DBL):
 	@-../check_datafile_exists $(DATADIR1_67)$(DATAFILE_67_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIR1_67)$(DATAFILE_67_DBL)
+	@$(LN) $(LNFLAGS) $(DATADIR1_67)$(DATAFILE_67_DBL) .
 $(DATAFILE_67_HDR):
 	@-../check_datafile_exists $(DATADIR1_67)$(DATAFILE_67_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIR1_67)$(DATAFILE_67_HDR)
-$(DATAFILEG_HDR): $(DATADIRG)$(DATAFILEG_HDR)
-	@$(LN) $(LNFLAGS) $(DATADIRG)$(DATAFILEG_HDR)
-$(DATAFILEG_DBL): $(DATADIRG)$(DATAFILEG_DBL)
-	@$(LN) $(LNFLAGS) $(DATADIRG)$(DATAFILEG_DBL)
-$(DATADIRG)$(DATAFILEG_HDR) $(DATADIRG)$(DATAFILEG_DBL):
+	@$(LN) $(LNFLAGS) $(DATADIR1_67)$(DATAFILE_67_HDR) .
+$(DATAFILEG_HDR): $(DATADIRG)$(DATAFILEG_HDR).test1
+	@$(LN) $(LNFLAGS) $(DATADIRG)$(DATAFILEG_HDR).test1 $(DATAFILEG_HDR)
+$(DATAFILEG_DBL): $(DATADIRG)$(DATAFILEG_DBL).test1
+	@$(LN) $(LNFLAGS) $(DATADIRG)$(DATAFILEG_DBL).test1 $(DATAFILEG_DBL)
+$(DATADIRG)$(DATAFILEG_HDR).test1 $(DATADIRG)$(DATAFILEG_DBL).test1:
 	cd $(DATADIRG); $(MAKE) -f Makefile.aeolus
 $(DATAFILERBCDBL):
 	@-../check_datafile_exists $(DATADIR4)$(DATAFILERBCDBL)

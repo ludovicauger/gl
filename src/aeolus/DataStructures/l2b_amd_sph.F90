@@ -32,6 +32,11 @@ module L2B_AMD_SPH
   !  J. de Kloe 24-Apr-2007 added function GetByteSize_AMD_SPH_KVT
   !  J. de Kloe 24-Apr-2007 phase out the SummaryVars code
   !  J. de Kloe 07-Jun-2007 adapted to changed xml interface
+  !  J. de Kloe 14-Nov-2007 fixed xml format for Fcst_Initial_Time,
+  !                         added AMD_DS_Type_Input parameter, and 
+  !                         some small clean-ups.
+  !  J. de Kloe 16-Jan-2008 phase out integer kind i_ 
+  !
   !  #] 
   !  #[ Modules used
 
@@ -44,19 +49,22 @@ module L2B_AMD_SPH
                         xml_tree_add_and_set_attribute
 
   USE EE_CFI_Datatypes, only: maxlen_DateTime_KVT, &
-                              maxlen_DateTime, &
                               maxlen_IntAs, maxlen_IntAus, &
                               maxlen_IntAl, &
                               IntAus, IntAs, IntAul, IntAl, &
                               SetIntAus, SetIntAs, SetIntAul, SetIntAl, &
                               GetIntAus, &
                               Remove_Plus_Sign, DateTimeType, &
-                              Construct_KVT_DateTime
+                              Construct_KVT_DateTime, &
+                              Convert_XML_to_KVT_DateTime, &
+                              Convert_KVT_to_XML_DateTime, &
+                              maxlen_DateTime_XML
 
   USE DataSetDescriptor, only: DSD_type, Init_DSD, Print_DSD, &
                                Add_DSD_to_xml_SPH, Write_DSD_to_KVT, &
                                GetByteSize_DSD_KVT, &
                                maxlen_DS_Name, maxlen_DS_Type
+
   USE KVT_module, only: write_kvt_string, write_spare_kvt_string, &
                         Init_KVT_module, &
                         read_kvt_string, read_spare_kvt_string
@@ -64,7 +72,6 @@ module L2B_AMD_SPH
   ! support modules
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file
-  USE Numerics, only: i_, r_
   USE Compiler_Features, only: newline
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
@@ -91,11 +98,13 @@ module L2B_AMD_SPH
                                      "M"
   character(len=maxlen_DS_Type) ,parameter :: AMD_DS_Type_MDS2=&
                                      "M"
+  character(len=maxlen_DS_Type) ,parameter :: AMD_DS_Type_Input=&
+                                     "R"
 
-  integer(i_), parameter :: maxlen_SPH_Descriptor   = 28
-  integer(i_), parameter :: maxlen_Ref_NWP_Suite    = 20
-  integer(i_), parameter :: maxlen_Model_Grid_Type  = 2
-!  integer(i_), parameter :: maxlen_DSD_Met_ADS      = 65 ! never used
+  integer, parameter :: maxlen_SPH_Descriptor   = 28
+  integer, parameter :: maxlen_Ref_NWP_Suite    = 20
+  integer, parameter :: maxlen_Model_Grid_Type  = 2
+!  integer, parameter :: maxlen_DSD_Met_ADS      = 65 ! never used
 
   TYPE L2B_AMD_SPH_type
      !  #[ 
@@ -105,7 +114,7 @@ module L2B_AMD_SPH
 !! currently in use, should these be added to TN2.1?
 !     character(len=maxlen_Model_Version_Number) :: Model_Version_Number
 !! to be replaced by a character string
-!     integer(i_)                :: Num_BRC
+!     integer                :: Num_BRC
 
 ! this one is not in the IODD, so removed it. JK, 24-Apr-2007
 ! it has been used by the auxiliary module in previous versions
@@ -115,7 +124,7 @@ module L2B_AMD_SPH
      character(len=maxlen_SPH_Descriptor)   :: SPH_Descriptor
      ! Spare_1
      character(len=maxlen_Ref_NWP_Suite)    :: Ref_NWP_Suite
-     character(len=maxlen_DateTime)         :: Fcst_Initial_Time
+     character(len=maxlen_DateTime_KVT)     :: Fcst_Initial_Time
      character(len=maxlen_IntAl)            :: Model_Timestep
      character(len=maxlen_Model_Grid_Type)  :: Model_Grid_Type
      character(len=maxlen_IntAs)            :: Model_Resol_Par1
@@ -158,11 +167,11 @@ contains
     !  #[
 
     TYPE(L2B_AMD_SPH_type), pointer :: L2B_AMD_SPH
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
     
     ! local variable
     integer(IntAus)         :: Num_Input_DSDs
-    integer(i_)             :: p, AllocStatus
+    integer                 :: p, AllocStatus
     TYPE(DSD_Type), pointer :: dsd_ptr
 
     error_flag = no_error
@@ -230,12 +239,12 @@ contains
   subroutine Print_L2B_AMD_SPH(L2B_AMD_SPH,error_flag)
     !  #[
     TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
-    character(len=256)      :: prefix_string
-    integer(i_)             :: p, s
+    character(len=256) :: prefix_string
+    integer            :: p, s
     TYPE(DSD_Type), pointer :: dsd_ptr
 
     error_flag = no_error
@@ -433,9 +442,9 @@ contains
          "/Fcst_Initial_Time"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    L2B_AMD_SPH%Fcst_Initial_Time= &
-         check_length_xml_item(text,path,maxlen_DateTime,&
-                               "Get_L2B_AMD_SPH_from_xml_tree")
+    text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
+                                 "Get_L2B_AMD_SPH_from_xml_tree")
+    L2B_AMD_SPH%Fcst_Initial_Time= Convert_XML_to_KVT_DateTime(text)        
 
     path  =trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//&
          "/Model_Timestep"
@@ -661,8 +670,9 @@ contains
 
     character(len=max_str_len) :: path
     character(len=max_str_len) :: path_dsd
-    integer(i_)             :: p, dsd_number_attached, dsd_number
-    TYPE(DSD_Type), pointer :: dsd_ptr
+    character(len=max_str_len) :: text
+    integer                    :: p, dsd_number_attached, dsd_number
+    TYPE(DSD_Type), pointer    :: dsd_ptr
 
     error_flag = no_error
 
@@ -686,9 +696,9 @@ contains
                           error_flag)
     IF (error_flag .ne. no_error) return
 
+    text = Convert_KVT_to_XML_DateTime(L2B_AMD_SPH%Fcst_Initial_Time)
     call xml_add_SPH_item(xml_tree, path_in, "Fcst_Initial_Time", &
-                          L2B_AMD_SPH%Fcst_Initial_Time,&
-                          error_flag)
+                          text,error_flag)
     IF (error_flag .ne. no_error) return
 
     call xml_add_SPH_item(xml_tree, path_in, "Model_Timestep", &
@@ -806,17 +816,17 @@ contains
     !  #[ Writes the AMD Specific Product Header (KVT values) to file
     !     09-02-2006   P. Poli  Original code. From TN2.1 v2.0
 
-    TYPE(L2B_AMD_SPH_type), pointer    :: L2B_AMD_SPH
-    integer(i_),       intent(in)  :: fileunit
-    integer,           intent(out) :: error_flag
+    TYPE(L2B_AMD_SPH_type), pointer     :: L2B_AMD_SPH
+    integer,                intent(in)  :: fileunit
+    integer,                intent(out) :: error_flag
 
     ! local variables
     character(len=64) :: varname
     character(len=64) :: value
     character(len=64) :: phys_unit
-    integer(i_)       :: max_value_length,begpos,endpos
+    integer           :: max_value_length,begpos,endpos
     integer(IntAl)    :: size_SPH_calc
-    integer(i_)             :: p
+    integer           :: p
     TYPE(DSD_Type), pointer :: dsd_ptr
     !---------------------------------
     ! Writing the AMD SPH KVT elements
@@ -847,7 +857,7 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     !Ref_NWP_Suite
-    varname="REF_NWP_SUITE"
+    varname="Ref_NWP_Suite"
     value=L2B_AMD_SPH%Ref_NWP_Suite
     max_value_length=maxlen_Ref_NWP_Suite
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
@@ -855,15 +865,15 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     !Fcst_Initial_Time
-    varname="FCST_INITIAL_TIME"
+    varname="Fcst_Initial_Time"
     value=L2B_AMD_SPH%Fcst_Initial_Time
-    max_value_length=maxlen_DateTime
+    max_value_length=maxlen_DateTime_KVT
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag,&
                           use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
 
     !Model_Timestep
-    varname="MODEL_TIMESTEP"
+    varname="Model_Timestep"
     value=L2B_AMD_SPH%Model_Timestep
     max_value_length=maxlen_IntAl
     phys_unit="s"
@@ -872,63 +882,63 @@ contains
     IF (error_flag .ne. no_error) goto 998
 
     !Model_Grid_Type
-    varname="MODEL_GRID_TYPE"
+    varname="Model_Grid_Type"
     value=L2B_AMD_SPH%Model_Grid_Type
     max_value_length=maxlen_Model_Grid_Type
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Model_Resol_Par1
-    varname="MODEL_RESOL_PAR1"
+    varname="Model_Resol_Par1"
     value=L2B_AMD_SPH%Model_Resol_Par1
     max_value_length=maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Model_Resol_Par2
-    varname="MODEL_RESOL_PAR2"
+    varname="Model_Resol_Par2"
     value=L2B_AMD_SPH%Model_Resol_Par2
     max_value_length=maxlen_IntAs
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !Num_of_Model_Layers
-    varname="NUM_OF_MODEL_LAYERS"
+    varname="Num_of_Model_Layers"
     value=L2B_AMD_SPH%Num_of_Model_Layers
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !Num_Records_in_DS1
-    varname="NUM_RECORDS_IN_DS1"
+    varname="Num_Records_in_DS1"
     value=L2B_AMD_SPH%Num_Records_in_DS1
     max_value_length=maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Records_in_DS2
-    varname="NUM_RECORDS_IN_DS2"
+    varname="Num_Records_in_DS2"
     value=L2B_AMD_SPH%Num_Records_in_DS2
     max_value_length=maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Avail_L1B_Obs
-    varname="NUM_AVAIL_L1B_OBS"
+    varname="Num_Avail_L1B_Obs"
     value=L2B_AMD_SPH%Num_Avail_L1B_Obs
     max_value_length=maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Missing_L1B_Obs
-    varname="NUM_MISSING_L1B_OBS"
+    varname="Num_Missing_L1B_Obs"
     value=L2B_AMD_SPH%Num_Missing_L1B_Obs
     max_value_length=maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Computed_Locations
-    varname="NUM_COMPUTED_LOCATIONS"
+    varname="Num_Computed_Locations"
     value=L2B_AMD_SPH%Num_Computed_Locations
     max_value_length=maxlen_IntAl
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
@@ -940,14 +950,14 @@ contains
     IF (error_flag .ne. no_error) goto 998
     
     !Num_Input_Files
-    varname="NUM_INPUT_FILES"
+    varname="Num_Input_Files"
     value=L2B_AMD_SPH%Num_Input_Files
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
     IF (error_flag .ne. no_error) goto 998
 
     !Num_Files_Predict_Orbit
-    varname="NUM_FILES_PREDICT_ORBIT"
+    varname="Num_Files_Predict_Orbit"
     value=L2B_AMD_SPH%Num_Files_Predict_Orbit
     max_value_length=maxlen_IntAus
     call write_kvt_string(fileunit,varname,value,max_value_length,error_flag)
@@ -1017,14 +1027,14 @@ contains
     ! lines 340-620    
 
     TYPE(L2B_AMD_SPH_type), pointer     :: SPH
-    integer(i_),        intent(in)  :: fileunit
-    integer,            intent(out) :: error_flag
+    integer,                intent(in)  :: fileunit
+    integer,                intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: value
     character(len=max_str_len) :: exp_phys_unit
-    integer(i_)                :: exp_val_length !, N_Meas_Max
+    integer                    :: exp_val_length !, N_Meas_Max
 
     !------------------------------
     ! reading the SPH KVT elements
@@ -1058,7 +1068,7 @@ contains
 
     ! read the reference of the NWP suite that produced the met data
     exp_val_length = len(SPH%Ref_NWP_Suite)
-    exp_name       = "REF_NWP_SUITE"
+    exp_name       = "Ref_NWP_Suite"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
@@ -1071,7 +1081,7 @@ contains
 
     ! read the forecast initial date/time
     exp_val_length = len(SPH%Fcst_Initial_Time)
-    exp_name       = "FCST_INITIAL_TIME"
+    exp_name       = "Fcst_Initial_Time"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
@@ -1085,7 +1095,7 @@ contains
 
     ! read the model timestep
     exp_val_length = len(SPH%Model_Timestep)
-    exp_name       = "MODEL_TIMESTEP"
+    exp_name       = "Model_Timestep"
     exp_phys_unit  = "s"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.,&
@@ -1100,7 +1110,7 @@ contains
 
     ! read the model grid type
     exp_val_length = len(SPH%Model_Grid_Type)
-    exp_name       = "MODEL_GRID_TYPE"
+    exp_name       = "Model_Grid_Type"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length) !,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
@@ -1113,7 +1123,7 @@ contains
 
     ! read the model resolution parameter#1
     exp_val_length = len(SPH%Model_Resol_Par1)
-    exp_name       = "MODEL_RESOL_PAR1"
+    exp_name       = "Model_Resol_Par1"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1126,7 +1136,7 @@ contains
 
     ! read the model resolution parameter#2
     exp_val_length = len(SPH%Model_Resol_Par2)
-    exp_name       = "MODEL_RESOL_PAR2"
+    exp_name       = "Model_Resol_Par2"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1139,7 +1149,7 @@ contains
 
     ! read the number of model layers
     exp_val_length = len(SPH%Num_of_Model_Layers)
-    exp_name       = "NUM_OF_MODEL_LAYERS"
+    exp_name       = "Num_of_Model_Layers"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1152,7 +1162,7 @@ contains
 
     ! read the number of records in DS#1
     exp_val_length = len(SPH%Num_Records_in_DS1)
-    exp_name       = "NUM_RECORDS_IN_DS1"
+    exp_name       = "Num_Records_in_DS1"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1165,7 +1175,7 @@ contains
 
     ! read the number of records in DS#2
     exp_val_length = len(SPH%Num_Records_in_DS2)
-    exp_name       = "NUM_RECORDS_IN_DS2"
+    exp_name       = "Num_Records_in_DS2"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1178,7 +1188,7 @@ contains
 
     ! read the number of available L1B observations
     exp_val_length = len(SPH%Num_Avail_L1B_Obs)
-    exp_name       = "NUM_AVAIL_L1B_OBS"
+    exp_name       = "Num_Avail_L1B_Obs"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1191,7 +1201,7 @@ contains
 
     ! read the number of missing L1B observations
     exp_val_length = len(SPH%Num_Missing_L1B_Obs)
-    exp_name       = "NUM_MISSING_L1B_OBS"
+    exp_name       = "Num_Missing_L1B_Obs"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1204,7 +1214,7 @@ contains
 
     ! read the number of computed locations (from orbit predictions)
     exp_val_length = len(SPH%Num_Computed_Locations)
-    exp_name       = "NUM_COMPUTED_LOCATIONS"
+    exp_name       = "Num_Computed_Locations"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1222,7 +1232,7 @@ contains
 
     ! read the number of input files (L1B or Predicted Orbit)
     exp_val_length = len(SPH%Num_Input_Files)
-    exp_name       = "NUM_INPUT_FILES"
+    exp_name       = "Num_Input_Files"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1235,7 +1245,7 @@ contains
 
     ! read the number of predicted orbit files
     exp_val_length = len(SPH%Num_Files_Predict_Orbit)
-    exp_name       = "NUM_FILES_PREDICT_ORBIT"
+    exp_name       = "Num_Files_Predict_Orbit"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,is_numerical=.true.)
     IF (error_flag .ne. no_error) return
@@ -1275,35 +1285,34 @@ contains
 
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
     KVT_bytesize = &
-         ! len(key)                len(=)  len(value)      len(unit)   len(terminator)
-         !                                              or len(quotes)
-         len("Sph_Descriptor")         + 1 + maxlen_SPH_Descriptor + 2 + 1 + & ! 18+28=46
-         40+1+& ! spare_1                                                      ! 41
-         len("Ref_NWP_Suite")          + 1 + maxlen_Ref_NWP_Suite + 2  + 1 + & ! 17+20=37
-         len("Fcst_Initial_Time")      + 1 + maxlen_DateTime + 2       + 1 + & ! 21+27=48
-         len("Model_Timestep")         + 1 + maxlen_IntAl + len("<s>") + 1 + & ! 19+11=30
-         len("Model_Grid_Type")        + 1 + maxlen_Model_Grid_Type    + 1 + & ! 17+2=19 !no quotes
-         len("Model_Resol_Par1")       + 1 + maxlen_IntAs              + 1 + & ! 18+6=24
-         len("Model_Resol_Par2")       + 1 + maxlen_IntAs              + 1 + & ! 18+6=24
-         len("Num_of_Model_Layers")    + 1 + maxlen_IntAus             + 1 + & ! 21+6=27
-         len("Num_Records_in_DS1")     + 1 + maxlen_IntAl              + 1 + & ! 20+11=31
-         len("Num_Records_in_DS2")     + 1 + maxlen_IntAl              + 1 + & ! 20+11=31
-         len("Num_Avail_L1B_Obs")      + 1 + maxlen_IntAl              + 1 + & ! 19+11=30
-         len("Num_Missing_L1B_Obs")    + 1 + maxlen_IntAl              + 1 + & ! 21+11=32
-         len("Num_Computed_Locations") + 1 + maxlen_IntAl              + 1 + & ! 24+11=35
-         40+1+& ! spare_2                                                      ! 41
-         len("Num_Input_Files")        + 1 + maxlen_IntAus             + 1 + & ! 17+6=23
-         len("Num_Files_Predict_Orbit")+ 1 + maxlen_IntAus             + 1 + & ! 25+6=31
-         40+1+& ! spare_3                                                      ! 41
-         4*GetByteSize_DSD_KVT() ! the 4 attached AMD DSD's                    ! 4*288=1152
+         !     len(key)                len(=)  len(value)      len(unit)   len(terminator)
+         !                                                  or len(quotes)
+         int(len("Sph_Descriptor")         + 1 + maxlen_SPH_Descriptor + 2 + 1 + & ! 18+28=46
+             40+1+& ! spare_1                                                      ! 41
+             len("Ref_NWP_Suite")          + 1 + maxlen_Ref_NWP_Suite + 2  + 1 + & ! 17+20=37
+             len("Fcst_Initial_Time")      + 1 + maxlen_DateTime_KVT + 2   + 1 + & ! 21+27=48
+             len("Model_Timestep")         + 1 + maxlen_IntAl + len("<s>") + 1 + & ! 19+11=30
+             len("Model_Grid_Type")        + 1 + maxlen_Model_Grid_Type    + 1 + & ! 17+2=19 !no quotes
+             len("Model_Resol_Par1")       + 1 + maxlen_IntAs              + 1 + & ! 18+6=24
+             len("Model_Resol_Par2")       + 1 + maxlen_IntAs              + 1 + & ! 18+6=24
+             len("Num_of_Model_Layers")    + 1 + maxlen_IntAus             + 1 + & ! 21+6=27
+             len("Num_Records_in_DS1")     + 1 + maxlen_IntAl              + 1 + & ! 20+11=31
+             len("Num_Records_in_DS2")     + 1 + maxlen_IntAl              + 1 + & ! 20+11=31
+             len("Num_Avail_L1B_Obs")      + 1 + maxlen_IntAl              + 1 + & ! 19+11=30
+             len("Num_Missing_L1B_Obs")    + 1 + maxlen_IntAl              + 1 + & ! 21+11=32
+             len("Num_Computed_Locations") + 1 + maxlen_IntAl              + 1 + & ! 24+11=35
+             40+1+& ! spare_2                                                      ! 41
+             len("Num_Input_Files")        + 1 + maxlen_IntAus             + 1 + & ! 17+6=23
+             len("Num_Files_Predict_Orbit")+ 1 + maxlen_IntAus             + 1 + & ! 25+6=31
+             40+1+& ! spare_3                                                      ! 41
+             4*GetByteSize_DSD_KVT(),IntAl) ! the 4 attached AMD DSD's             ! 4*288=1152
 
     if (associated(SPH%Input_DSD)) then
        KVT_bytesize = KVT_bytesize + & ! the Num_Input_Files reference AMD DSD's
-            size(SPH%Input_DSD) * GetByteSize_DSD_KVT()                        ! 10*288=2880
+            int(size(SPH%Input_DSD) * GetByteSize_DSD_KVT(),IntAl)                 ! 10*288=2880
     end if
 
   end function GetByteSize_AMD_SPH_KVT
     !  #]  !---------------------------------
   !---------------------------------
-
 end module L2B_AMD_SPH

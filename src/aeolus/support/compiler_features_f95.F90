@@ -11,14 +11,16 @@ MODULE Compiler_Features
   !    created:     15-09-2005
   !
   ! Modifications:
-  !    J de Kloe 3-4-2006 added flush_aeolus(fileunit)
+  !    03-Apr-2006 J de Kloe  added flush_aeolus(fileunit)
   !    12-May-2006 D. Tan     Null use of ParKind1 module
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !---------------------------------------------------
 
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_,i4_
+  USE Numerics, only: i4_
   !  #]
   !  #[ Variables and parameters
   IMPLICIT NONE
@@ -37,7 +39,7 @@ CONTAINS
     !  #[ modules used
     USE F90_UNIX_ENV, only: iargc
     !  #]
-    integer (i_) :: nargs
+    integer :: nargs
 
     nargs = iargc()
     end function iargc_aeolus

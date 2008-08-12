@@ -26,7 +26,9 @@ subroutine onedvar_screen ( knumb, &
       & pland_sea  , &   ! in:  land-sea matrix
       & p_sfc      , &   ! in:  pressure @ sfc
       & pt_sfc     , &   ! in:  skin temperature @ sfc
-      & pzen_obs   , &   ! in:  zenith angle [degrees] 
+      & pzen_obs   , &   ! in:  zenith angle [degrees]
+      & plat_obs   , &   ! in:  obs latitude [radians]
+      & plon_obs   , &   ! in:  obs longitude [radians]
       & ptb_obs    , &   ! in:  radiance array  
       & p_fg       , &   ! out: pressure profile FG
       & ph_fg      , &   ! out: half-pressure profile FG
@@ -70,7 +72,7 @@ use yomancs      , only: rmdi
 !* IFS
 use yomdim       , only: nflevg  
 use yomgem       , only: vah, vbh
-use yomcst       , only: rg
+use yomcst       , only: rg, rpi
       
 use paronedvar, only: npred_bias, rt_min, rt_max, rq_min, rq_max
 use yomonedvar, only: rlimit_err, rlimit_sf, onedvar_id, &
@@ -109,7 +111,9 @@ real (kind=jprb), intent (in) :: &
   & pland_sea, &
   & p_sfc, &
   & pt_sfc, &
-  & pzen_obs
+  & pzen_obs, &
+  & plat_obs, &
+  & plon_obs
 
 real (kind=jprb), intent (in), dimension (k1d_y) :: ptb_obs
 
@@ -200,12 +204,12 @@ if (onedvar_passive_ok(kid_dv)) then
   z1d_x_xt (knumb,7*nflevg+8         ) = pland_sea 
   z1d_x_xt (knumb,7*nflevg+9         ) = p_sfc     
   z1d_x_xt (knumb,7*nflevg+10        ) = pt_sfc 
-
   if (pzen_obs >= 0.0_JPRB) then
     z1d_x_xt (knumb,7*nflevg+13) = pzen_obs
   else
     z1d_x_xt (knumb,7*nflevg+13) = onedvar_id(ksat) % zenangle
   endif
+  z1d_x_xt (knumb,7*nflevg+14        ) = plat_obs * 180.0_JPRB / rpi
 
   ! Construct Pressures & TCWV
   ptcwv_fg = 0.0_JPRB

@@ -1,12 +1,17 @@
 #!/bin/csh
 
+# Written by: J. de Kloe
+
+# Modifications:
+# 01-Nov-2007 J. de Kloe  added an exception for the new external directory
+
 # first create the symlink in the current dir
 ln -sf Makefile.aeolus Makefile
 
 # traverse all subdirs, and make a symlink
 # from Makefile.aeolus to Makefile
 
-set SUBDIRS = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_rpt | grep -v "Matlab_Tools" | grep -v "Test/" | grep -v ee_cfi_software | grep -v TempObjectsDir | grep -v Scripts | grep -v schemas | cut -d/ -f1`
+set SUBDIRS = `ls -F -1 | egrep "./" | grep -v CVS | grep -v lost+found | grep -v input_rpt | grep -v "Matlab_Tools" | grep -v "Test/" | grep -v ee_cfi_software | grep -v TempObjectsDir | grep -v Scripts | grep -v schemas | grep -v external | cut -d/ -f1`
 set CurrentDir = `pwd`
 
 foreach SUBDIR (${SUBDIRS})

@@ -6,6 +6,8 @@
 #                                                                        #
 #    Modifications:                                                      #
 #    23-Apr-2007 J. de Kloe added check for presence of the diff command #
+#    05-Nov-2007 J. de Kloe added explicit \rm for the difffile          #
+#                           added a touch for the resultfile             #
 #                                                                        #
 #------------------------------------------------------------------------#
 
@@ -26,6 +28,11 @@
 # this script is called from within the subdirectories in
 # this directory, so to get the output here, the "../" is needed
 set resultfile = ../testresults.accumulated
+
+# make sure the resultfile exists, even if this is the first test performed
+# this is needed in case the user has set the noclobber variable, 
+# which prohibits creating a new file with the >> redirect command
+touch $resultfile
 
 set difffile   = ../diffresult.txt
 
@@ -50,6 +57,10 @@ if ( $status != 0 ) then
   exit
 endif
 
+# remark: removing it explicitely is needed in case the user has
+# set the noclobber variable, which prohibits overwriting existing
+# files by redirected output.
+\rm -f $difffile
 diff -b $1 $2 > $difffile
 
 # do a character count using "wc -c", then delete all spaces from the

@@ -8,6 +8,7 @@ program TestL2B_AMD_SPH
   ! History:
   !    24-Apr-2007 J. de Kloe  added test for GetByteSize_AMD_SPH_KVT
   !    24-Apr-2007 J. de Kloe  phase out the SummaryVars code
+  !    16-Jan-2008 J. de Kloe  phase out integer kind i_ 
   !
   !  #] 
   !  #[ modules used
@@ -16,12 +17,11 @@ program TestL2B_AMD_SPH
                          Print_L2B_AMD_SPH, Delete_L2B_AMD_SPH, &
                          GetByteSize_AMD_SPH_KVT
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
   !  #]
   !  #[ variables
   implicit none
   TYPE(L2B_AMD_SPH_type), pointer :: test_L2B_AMD_SPH
-  integer(i_) :: error_flag, size
+  integer :: error_flag, size
   !  #]
   !  #[ program code
   ! init

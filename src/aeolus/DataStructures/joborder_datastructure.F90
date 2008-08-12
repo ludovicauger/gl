@@ -21,18 +21,25 @@ module JobOrder_DataStructure
   ! 03-Apr-2007 J. de Kloe  updated the list of allowed order types
   ! 27-Jul-2007 J. de Kloe  activated error reporting when the problem_found
   !                         switch is set in subroutine Check_Proc_Instructions
+  ! 26-Oct-2007 J. de Kloe  remove filename extensions, except when the file
+  !                         ends with .EEF this removes the need for the 
+  !                         workaround flag that we had here.
+  ! 13-Nov-2007 J. de Kloe  remove some no longer needed xml-module items
+  ! 06-Dec-2007 J. de Kloe  remove an obsolete test on Order_Type and
+  !                         reduce size of Order_Type to 4 chars
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
-                        xml_tree_print, delete_xml_tree, max_str_len, &
+  USE XML_module, only: xml_node_type, max_str_len, &
                         xml_node_get_string, check_length_xml_item, &
                         xml_tree_read_string_attribute
 
-  USE StringTools, only: to_lowercase
+  USE StringTools, only: to_lowercase, Split_filename_and_extension
   USE AeolusConstants, only: software_TaskName, software_version
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE Numerics, only: i_, r8_
+  USE Numerics, only: r8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate, error_writing_file
@@ -53,22 +60,22 @@ module JobOrder_DataStructure
   !  #[ declarations needed for Global_Configuration
   ! REMARK: this is the <Ipf_Conf> block in the JobOrder file.
 
-  integer(i_), parameter :: maxlen_proc_name    = 15
+  integer, parameter :: maxlen_proc_name    = 15
   ! no requirements are set on this field. This field defines a symbolic
   ! name for the chains of processes (i.e. L2BP+RepGen in our case)
-  integer(i_), parameter :: maxlen_version      =  5
+  integer, parameter :: maxlen_version      =  5
   ! format "XX.XX" with X an integer between 0-9
-  integer(i_), parameter :: maxlen_order_type   = 18
-  ! should be one of: NRT, SYSTEMATIC, REPROCESSING, SUBS
-  ! However, L1BP seems to also use: Nominal_Processing
-  integer(i_), parameter :: maxlen_log_level    =  8
+  integer, parameter :: maxlen_order_type   = 4
+  ! Should be either "TEST", or another 4 character string 
+  ! See SPR 28 on this requirement
+  integer, parameter :: maxlen_log_level    =  8
   ! should be one of: DEBUG, INFO, PROGRESS, WARNING, ERROR
   ! REMARK: "NOOP" is not specified in the interface guidelines,
   ! but seems to be used by the L1BP anyway ???
-  integer(i_), parameter :: maxlen_Boolean      =  5
-  integer(i_), parameter :: maxlen_acq_station  = 20
-  integer(i_), parameter :: maxlen_proc_station = 20
-  integer(i_), parameter :: maxlen_jobdatetime  = 21
+  integer, parameter :: maxlen_Boolean      =  5
+  integer, parameter :: maxlen_acq_station  = 20
+  integer, parameter :: maxlen_proc_station = 20
+  integer, parameter :: maxlen_jobdatetime  = 21
   ! format "YYYYMMDD_HHMMSSSSSSSS"
   ! (remark: this differs from the XML and the KVT datetime definition ...)
 
@@ -91,7 +98,7 @@ module JobOrder_DataStructure
   !  #[ declarations needed for Proc_Instructions
   ! REMARK: this is the <List_of_Ipf_Procs> block in the JobOrder file.
 
-  integer(i_), parameter :: maxlen_file_name = 256
+  integer, parameter :: maxlen_file_name = 256
   ! the field in FixedHeader.F90 used 62, but we have to add at least 4
   ! for possible extensions, and many more if a leading path is given
   ! so set it to 256 for the time being
@@ -113,7 +120,7 @@ module JobOrder_DataStructure
      character(len=maxlen_file_name)    :: File_Name
   END TYPE Time_Interval_Type
 
-  integer(i_), parameter :: maxlen_file_type = 10 ! copied from FixedHeader.F90
+  integer, parameter :: maxlen_file_type = 10 ! copied from FixedHeader.F90
   ! possible values for the L2BP are: (see also in FixedHeader.F90)
   ! ALD_U_N_1B or ALD_*_*_1B for the L1B input file
   ! ...
@@ -124,7 +131,7 @@ module JobOrder_DataStructure
   ! ProductReport, ProductList for the ReportGenerator task !
   ! which need maxlen_file_type=15 !!
 
-  integer(i_), parameter :: maxlen_file_name_type = 9
+  integer, parameter :: maxlen_file_name_type = 9
   ! possible values are:
   ! Physical, Logical, Stem, Prefix, Regexp
   ! and for outputs also Directory is possible
@@ -143,7 +150,7 @@ module JobOrder_DataStructure
      character(len=maxlen_file_name)      :: File_Name
   END TYPE Output_type
 
-  integer(i_), parameter :: maxlen_task_name    = 15
+  integer, parameter :: maxlen_task_name    = 15
   ! no requirements are set on this field. I assume this field defines
   ! the executable name for the process to run (i.e. L2BP in our case)
   ! maxlen_version is defined above, just above TYPE Global_Configuration_type
@@ -219,9 +226,9 @@ contains
     !  #[
     TYPE(Global_Configuration_type), &
                       intent(in)  :: Global_Configuration
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -302,7 +309,7 @@ contains
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Global_Configuration_type), &
                          intent(out) :: Global_Configuration
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -397,7 +404,7 @@ contains
     ! => do a sanity check on the input values 
     TYPE(Global_Configuration_type), &
                       intent(in)  :: Global_Configuration
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
     logical :: problem_found
@@ -437,23 +444,28 @@ contains
                                 "Global_Configuration%Version",&
                                 problem_found)
 
+! Disabled this check, 6-Dec-2007, JK
+! Because SPR 28 states that the ACMF and LTA wish to be able to implement
+! their own private order types. Therefor we should just copy the JobOrder
+! Order_Type field, and check that it has 4 characters, and nothing more.
+
     ! check the Order_Type
     ! should be one of: NRT, SYSTEMATIC, REPROCESSING, SUBS
-! JK: 03-Apr-2007, updated to the list currently defined in our
-!     example  WorkstationConfigurationFile.
-! new list is: NRT, OFFL, RPRO, Reprocess, Systematic, Backlog_Processing
-    select case(trim(Global_Configuration%Order_Type))
-    case("NRT","OFFL","RPRO","Reprocess","Systematic","Backlog_Processing")
-       ! ok, this is a known Order_Type
-    case default
-       call logmsg(log_error,"ERROR in Check_Global_Configuration():"//&
-            " this JobOrder requests an Order_Type: ["//&
-            trim(Global_Configuration%Order_Type)//"] but the allowed"//&
-            " types are: "//&
-            "[NRT|OFFL|RPRO|Reprocess|SYSTEMATIC|Backlog_Processing]")
-!            "[NRT|SYSTEMATIC|REPROCESSING|SUBS]")
-       problem_found = .true.
-    end select
+    ! JK: 03-Apr-2007, updated to the list currently defined in our
+    !     example  WorkstationConfigurationFile.
+    ! new list is: NRT, OFFL, RPRO, Reprocess, Systematic, Backlog_Processing
+!    select case(trim(Global_Configuration%Order_Type))
+!    case("NRT","OFFL","RPRO","Reprocess","Systematic","Backlog_Processing")
+!       ! ok, this is a known Order_Type
+!    case default
+!       call logmsg(log_error,"ERROR in Check_Global_Configuration():"//&
+!            " this JobOrder requests an Order_Type: ["//&
+!            trim(Global_Configuration%Order_Type)//"] but the allowed"//&
+!            " types are: "//&
+!            "[NRT|OFFL|RPRO|Reprocess|SYSTEMATIC|Backlog_Processing]")
+!!            "[NRT|SYSTEMATIC|REPROCESSING|SUBS]")
+!       problem_found = .true.
+!    end select
 
     ! check the  Stdout_Log_Level
     ! should be one of: DEBUG, INFO, PROGRESS, WARNING, ERROR
@@ -568,9 +580,9 @@ contains
   subroutine AsciiWrite_Time_Interval(Time_Interval,fileunit,prefix,error_flag)
     !  #[
     TYPE(Time_Interval_type), intent(in)  :: Time_Interval
-    integer(i_),              intent(in)  :: fileunit
+    integer,                  intent(in)  :: fileunit
     character(len=*),         intent(in)  :: prefix
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -604,11 +616,13 @@ contains
     TYPE(xml_node_type),      pointer     :: xml_tree ! input
     character(len=*),         intent(in)  :: xml_path ! input
     TYPE(Time_Interval_type), intent(out) :: Time_Interval
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len)  :: text
     character(len=max_str_len)  :: path
+    character(len=max_str_len)  :: filename
+    character(len=max_str_len)  :: extension
 
     ! init
     error_flag = no_error
@@ -633,7 +647,15 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_name,"Get_Time_Interv_from_xml_tree")
-    Time_Interval%File_Name = text
+
+    filename(:)=' '
+    extension(:)=' '
+    call Split_filename_and_extension(text,filename,extension)
+    if (trim(extension) .eq. "EEF") then
+       Time_Interval%File_Name = text
+    else
+       Time_Interval%File_Name = filename
+    end if
 
   end subroutine Get_Time_Interv_from_xml_tree
     !  #]
@@ -678,14 +700,14 @@ contains
   subroutine AsciiWrite_Input(Input,fileunit,prefix,error_flag)
     !  #[
     TYPE(Input_type), intent(in)  :: Input
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
     character(len=2)   :: str_cntr
-    integer(i_)        :: i,s
+    integer            :: i,s
 
     error_flag = no_error
 
@@ -745,16 +767,18 @@ contains
     TYPE(xml_node_type), pointer     :: xml_tree ! input
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Input_type),    intent(out) :: Input
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: workaround
 
     ! local variables
-    character(len=max_str_len)  :: text
-    character(len=max_str_len)  :: path
-    character(len=max_str_len)  :: attr_name, attr_value
-    character(len=3)            :: count_string
-    integer(i_)                 :: file_count, ios, i, AllocStatus
-    integer(i_)                 :: time_int_count
+    character(len=max_str_len) :: text
+    character(len=max_str_len) :: path
+    character(len=max_str_len) :: attr_name, attr_value
+    character(len=max_str_len) :: filename
+    character(len=max_str_len) :: extension
+    character(len=3)           :: count_string
+    integer                    :: file_count, ios, i, AllocStatus
+    integer                    :: time_int_count
 
     ! init
     error_flag = no_error
@@ -805,33 +829,44 @@ contains
        IF (error_flag .ne. no_error) return
        text = check_length_xml_item(text,path,&
             maxlen_file_name,"Get_Input_from_xml_tree")
-       Input%File_Name(i) = text
 
-       IF (present(workaround)) THEN
-          IF (workaround .and. (Input%File_Name_Type .eq. "Physical")) THEN
-             IF (len_trim(text) .gt. 4) THEN
-                IF (text(len_trim(text)-3:len_trim(text)) .eq. ".DBL") THEN
-                   ! implement workaround for automatic removal of a file
-                   ! extension (like .DBL). This is needed because the
-                   ! ThinLayer emulator has a bug: it adds an extension 
-                   ! even if only the stem of the file should be given...
-                   print *,"Applying workaround for bug in JobOrder generation"
-                   print *,"for inputfile type Physical: "//&
-                           "removing extension from"
-                   print *,"file: ",trim(text)
-                   Input%File_Name(i) = text(1:len_trim(text)-4)
-                END IF 
-                ! no else needed, if no dot is present we have a filename stem,
-                ! so all is OK. (this happens in our own test-suite)
-             ELSE
-                call logmsg(log_error,"Error in: Get_Input_from_xml_tree()"//&
-                     " file name seems too short to strip a 4 char extension"//&
-                     " from it: "//trim(text))
-                error_flag = error_reading_file
-                return
-             END IF
-          END IF
-       END IF
+       ! this split function replaces the workaround below
+       filename(:)=' '
+       extension(:)=' '
+       call Split_filename_and_extension(text,filename,extension)
+       if (trim(extension) .eq. "EEF") then
+          Input%File_Name(i) = text
+       else
+          Input%File_Name(i) = filename
+       end if
+
+! this is no longer needed, so the workaround switch may be phased out here.
+
+!       IF (present(workaround)) THEN
+!          IF (workaround .and. (Input%File_Name_Type .eq. "Physical")) THEN
+!             IF (len_trim(text) .gt. 4) THEN
+!                IF (text(len_trim(text)-3:len_trim(text)) .eq. ".DBL") THEN
+!                   ! implement workaround for automatic removal of a file
+!                   ! extension (like .DBL). This is needed because the
+!                   ! ThinLayer emulator has a bug: it adds an extension 
+!                   ! even if only the stem of the file should be given...
+!                   print *,"Applying workaround for bug in JobOrder generation"
+!                   print *,"for inputfile type Physical: "//&
+!                           "removing extension from"
+!                   print *,"file: ",trim(text)
+!                   Input%File_Name(i) = text(1:len_trim(text)-4)
+!                END IF 
+!                ! no else needed, if no dot is present we have a filename stem,
+!                ! so all is OK. (this happens in our own test-suite)
+!             ELSE
+!                call logmsg(log_error,"Error in: Get_Input_from_xml_tree()"//&
+!                     " file name seems too short to strip a 4 char extension"//&
+!                     " from it: "//trim(text))
+!                error_flag = error_reading_file
+!                return
+!             END IF
+!          END IF
+!       END IF
     END DO
 
     ! determine the number of time intervals
@@ -893,8 +928,8 @@ contains
     logical,          intent(inout) :: problem_found
 
     ! local variable
-    logical     :: type_problem_found
-    integer(i_) :: i,s
+    logical :: type_problem_found
+    integer :: i,s
 
     !Input%File_Type
     ! todo: add a check on valid known filetypes for the L2BP
@@ -964,9 +999,9 @@ contains
   subroutine AsciiWrite_Output(Output,fileunit,prefix,error_flag)
     !  #[
     TYPE(Output_type), intent(in)  :: Output
-    integer(i_),       intent(in)  :: fileunit
+    integer,           intent(in)  :: fileunit
     character(len=*),  intent(in)  :: prefix
-    integer(i_),       intent(out) :: error_flag
+    integer,           intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -997,15 +1032,18 @@ contains
   subroutine Get_Output_from_xml_tree(xml_tree, xml_path, Output, error_flag,&
                                       workaround)
     !  #[
+
     TYPE(xml_node_type), pointer     :: xml_tree ! input
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Output_type),   intent(out) :: Output
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: workaround
 
     ! local variables
     character(len=max_str_len)  :: text
     character(len=max_str_len)  :: path
+    character(len=max_str_len)  :: filename
+    character(len=max_str_len)  :: extension
 
     ! init
     error_flag = no_error
@@ -1030,31 +1068,42 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,&
                       maxlen_file_name,"Get_Output_from_xml_tree")
-    Output%File_Name = text
+    ! this split function replaces the workaround below
+    filename(:)=' '
+    extension(:)=' '
+    call Split_filename_and_extension(text,filename,extension)
+    if (trim(extension) .eq. "EEF") then
+       Output%File_Name = text
+    else
+       Output%File_Name = filename
+    end if
 
-    IF (present(workaround)) THEN
-       IF (workaround .and. (Output%File_Name_Type .eq. "Physical")) THEN
-          IF (len_trim(text) .gt. 4) THEN
-             IF (text(len_trim(text)-3:len_trim(text)) .eq. ".DBL") THEN
-                print *,"Applying workaround for bug in JobOrder generation"
-                print *,"for outputfile type Physical: "//&
-                        "removing extension from: "
-                print *,"file: ",trim(text)
-                Output%File_Name = text(1:len_trim(text)-4)
-             END IF
-                ! no else needed, if no dot is present we have a filename stem,
-                ! so all is OK. (this happens in our own test-suite)
-          ELSE
-             call logmsg(log_error,"Error in: Get_Output_from_xml_tree()"//&
-                  " file name seems too short to strip a 4 char extension"//&
-                  " from it: "//trim(text))
-             error_flag = error_reading_file
-             return
-          END IF
-       END IF
-    END IF
+! this is no longer needed, so the workaround switch may be phased out here.
+
+!    IF (present(workaround)) THEN
+!       IF (workaround .and. (Output%File_Name_Type .eq. "Physical")) THEN
+!          IF (len_trim(text) .gt. 4) THEN
+!             IF (text(len_trim(text)-3:len_trim(text)) .eq. ".DBL") THEN
+!                print *,"Applying workaround for bug in JobOrder generation"
+!                print *,"for outputfile type Physical: "//&
+!                        "removing extension from: "
+!                print *,"file: ",trim(text)
+!                Output%File_Name = text(1:len_trim(text)-4)
+!             END IF
+!                ! no else needed, if no dot is present we have a filename stem,
+!                ! so all is OK. (this happens in our own test-suite)
+!          ELSE
+!             call logmsg(log_error,"Error in: Get_Output_from_xml_tree()"//&
+!                  " file name seems too short to strip a 4 char extension"//&
+!                  " from it: "//trim(text))
+!             error_flag = error_reading_file
+!             return
+!          END IF
+!       END IF
+!    END IF
 
   end subroutine Get_Output_from_xml_tree
+
     !  #]
   subroutine Check_Output(Output,problem_found)
     !  #[
@@ -1133,7 +1182,7 @@ contains
     TYPE(Proc_Instructions_type), intent(inout) :: Proc_Instructions
 
     ! local variables
-    integer(i_) :: s, i
+    integer :: s, i
     
     IF (associated(Proc_Instructions%Input)) THEN
        s=size(Proc_Instructions%Input)
@@ -1154,14 +1203,14 @@ contains
     !  #[
     TYPE(Proc_Instructions_type), &
                       intent(in)  :: Proc_Instructions
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
     character(len=2)   :: str_cntr
-    integer(i_)        :: i,s
+    integer            :: i,s
 
     error_flag = no_error
 
@@ -1236,7 +1285,7 @@ contains
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Proc_Instructions_type), &
                          intent(out) :: Proc_Instructions
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
     logical, optional,   intent(in)  :: workaround
 
     ! local variables
@@ -1244,8 +1293,8 @@ contains
     character(len=max_str_len)  :: path
     character(len=max_str_len)  :: attr_name, attr_value
     character(len=3)            :: count_string
-    integer(i_)                 :: inp_count, outp_count
-    integer(i_)                 :: ios, i, AllocStatus
+    integer                     :: inp_count, outp_count
+    integer                     :: ios, i, AllocStatus
 
     ! init
     error_flag = no_error
@@ -1362,11 +1411,11 @@ contains
     ! => do a sanity check on the input values 
     TYPE(Proc_Instructions_type), &
                       intent(in)  :: Proc_Instructions
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    logical     :: problem_found
-    integer(i_) :: i,s
+    logical :: problem_found
+    integer :: i,s
 
     problem_found = .false.
     error_flag = no_error
@@ -1454,9 +1503,9 @@ contains
     !  #[
     TYPE(Special_Settings_type), &
                       intent(in)  :: Special_Settings
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -1483,7 +1532,7 @@ contains
     character(len=*),    intent(in)  :: xml_path ! input
     TYPE(Special_Settings_type), &
                          intent(out) :: Special_Settings
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len)  :: text
@@ -1536,9 +1585,9 @@ contains
   subroutine Print_JobOrderData(JobOrderData,Task_Number,prefix,error_flag)
     !  #[
     TYPE(JobOrderData_type), intent(in)  :: JobOrderData
-    integer(i_),             intent(in)  :: Task_Number
+    integer,                 intent(in)  :: Task_Number
     character(len=*),        intent(in)  :: prefix
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     call AsciiWrite_JobOrderData(JobOrderData,fileunit_stdout,&
                                  Task_Number, prefix,error_flag)
@@ -1549,10 +1598,10 @@ contains
                                      Task_Number, prefix,error_flag)
     !  #[
     TYPE(JobOrderData_type), intent(in)  :: JobOrderData
-    integer(i_),             intent(in)  :: fileunit
-    integer(i_),             intent(in)  :: Task_Number
+    integer,                 intent(in)  :: fileunit
+    integer,                 intent(in)  :: Task_Number
     character(len=*),        intent(in)  :: prefix
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
     character(len=3)             :: count_string
@@ -1594,10 +1643,10 @@ contains
     logical, optional,       intent(in)  :: workaround
 
     ! local variables
-    character(len=max_str_len)   :: xml_path, path, text
-    character(len=max_str_len)   :: attr_name, attr_value
-    character(len=3)             :: count_string
-    integer(i_)                  :: proc_count, ios, i
+    character(len=max_str_len) :: xml_path, path, text
+    character(len=max_str_len) :: attr_name, attr_value
+    character(len=3)           :: count_string
+    integer                    :: proc_count, ios, i
 
     ! init
     error_flag = no_error
@@ -1717,14 +1766,14 @@ contains
     logical,                           intent(inout) :: problem_found
 
     ! local variables
-    logical :: CorrectFormat
+    logical          :: CorrectFormat
     character(len=4) :: Year
     character(len=2) :: Month, Day, Hour, Minute, Second
     character(len=6) :: MicroSecond
 
     TYPE(date_type)  :: date ! as defined in DateTimeMod
     TYPE(time_type)  :: time ! as defined in DateTimeMod
-    integer(i_)      :: temp_seconds, temp_micro_seconds, error_flag, ios
+    integer          :: temp_seconds, temp_micro_seconds, error_flag, ios
 
     Year        = DateTimeString(1:4)
     Month       = DateTimeString(5:6)

@@ -101,6 +101,7 @@ SUBROUTINE RADINTG  ( KLEV  , KMODE,&
 !        JJMorcrette 20060721 PP of clear-sky PAR and TOA incident solar radiation
 !        JJMorcrette 20071015        3D climatological input fields for CO2, CH4, N2O, NO2, CFC11, 12, 22 and CCL4
 !        JJMorcrette 20080422        prognostic aerosols
+!        D.Salmond   20080603        CO2-CL4 moved to from input to local
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -385,14 +386,14 @@ IECPO3 =INDRAD(KLEV ,.NOT.LRAYFM.AND.LEPO3RA.AND.YO3%LGP)
 IHPR   =INDRAD(KLEV+1,.TRUE.)
 IAPRS  =INDRAD(KLEV+1,.TRUE.)
 IHTI   =INDRAD(KLEV+1,.TRUE.)
-ICO2   =INDRAD(KLEV,.TRUE.)
-ICH4   =INDRAD(KLEV,.TRUE.)
-IN2O   =INDRAD(KLEV,.TRUE.)
-INO2   =INDRAD(KLEV,.TRUE.)
-IC11   =INDRAD(KLEV,.TRUE.)
-IC12   =INDRAD(KLEV,.TRUE.)
-IC22   =INDRAD(KLEV,.TRUE.)
-ICL4   =INDRAD(KLEV,.TRUE.)
+!ICO2   =INDRAD(KLEV,.TRUE.)
+!ICH4   =INDRAD(KLEV,.TRUE.)
+!IN2O   =INDRAD(KLEV,.TRUE.)
+!INO2   =INDRAD(KLEV,.TRUE.)
+!IC11   =INDRAD(KLEV,.TRUE.)
+!IC12   =INDRAD(KLEV,.TRUE.)
+!IC22   =INDRAD(KLEV,.TRUE.)
+!ICL4   =INDRAD(KLEV,.TRUE.)
 IAERP  =INDRAD(6*KLEV,.NOT.LRAYFM .AND. LEPAERO)
 
 IINEND =INEXT-1                  ! end of input variables
@@ -417,6 +418,14 @@ IOUTEND=INEXT-1                  ! end of output variables
                                  ! start of local variables
 IAER   =INDRAD(KLEV*6,.TRUE.)
 IOZ    =INDRAD(KLEV,.NOT.LRAYFM)
+ICO2   =INDRAD(KLEV,.TRUE.)
+ICH4   =INDRAD(KLEV,.TRUE.)
+IN2O   =INDRAD(KLEV,.TRUE.)
+INO2   =INDRAD(KLEV,.TRUE.)
+IC11   =INDRAD(KLEV,.TRUE.)
+IC12   =INDRAD(KLEV,.TRUE.)
+IC22   =INDRAD(KLEV,.TRUE.)
+ICL4   =INDRAD(KLEV,.TRUE.)
                                  ! end of local variables
 
 IF( LLDEBUG )THEN

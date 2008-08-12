@@ -20,6 +20,13 @@ MODULE AeolusConstants
   !    15-Jun-2007 J. de Kloe  disabled some unused items, and added some
   !                            integer items defining the Aeolus (max) values
   !                            for Num_Meas/Num_Obs/Num_RangeBins
+  !    05-Nov-2007 J. de Kloe  added IODD version string parameters
+  !    13-Dec-2007 D. Tan      Software_version 01.32
+  !    21-Jan-2008 J. de Kloe  incremented L1B IODD version
+  !    21-Feb-2008 J. de Kloe  again incremented L1B IODD version
+  !                            and made old version number available as well
+  !    22-Feb-2008 D. Tan      RBC IODD version 01.20 (not 01.02), Ref_Doc strings.
+  !    26-Feb-2008 D. Tan      Software_version 01.33
   !---------------------------------------------------
   !  #]
   !  #[ modules used
@@ -42,12 +49,39 @@ MODULE AeolusConstants
   ! This version is used to fill the version field in the Fixed Header
   ! when writing ee_cfi formatted output files, like the L2B 
   ! or the Aux. Met. Data output files
-  character(len=*), parameter :: software_version  = "01.31"
+  character(len=*), parameter :: software_version  = "01.33"
   ! the next name is used/reported by the Logging module
   character(len=*), parameter :: software_ProcName = "L2BP"
   ! the name that will be used to refer to the main executable program 
   ! of the L2BP by the ThinLayer 
   character(len=*), parameter :: software_TaskName = "IPF2B_L1B_L2B"
+
+  ! define IODD version numbers used by the software
+  ! these are used to construct the namespace strings, which we
+  ! have to use in the root-tag of our xml output files         ! issue date
+  character(len=*), parameter :: iodd_version_L1B_N   = "03.05" ! 200802??
+  character(len=*), parameter :: iodd_version_L2B_N   = "01.32" ! 20070615
+  character(len=*), parameter :: iodd_version_L2C_N   = iodd_version_L2B_N
+  character(len=*), parameter :: iodd_version_AuxMet  = iodd_version_L2B_N
+  character(len=*), parameter :: iodd_version_AuxRBC  = "01.20" ! 20070615
+  character(len=*), parameter :: iodd_version_AuxClim = iodd_version_L2B_N
+  character(len=*), parameter :: iodd_version_L2A_N   = "01.03" ! 20070117
+  character(len=*), parameter :: iodd_version_AuxCal  = iodd_version_L2A_N
+  character(len=*), parameter :: iodd_version_AuxPar  = iodd_version_L2B_N
+
+  ! allow old L1B iodd versions for compatibility reasons
+  ! (needed to read and check L1B v1.08 files)
+  character(len=*), parameter :: iodd_version_L1B_N_108 = "03.04" ! 20070412
+
+  ! Strings for the Ref_Doc tag
+  character(len=*), parameter :: Ref_Doc_Root_L2BC = "L2B/L2C IODD Iss. "
+  character(len=*), parameter :: Ref_Doc_Root_RBC  = "RBC IODD Iss. "
+
+  character(len=*), parameter :: Ref_Doc_L2BC   = Ref_Doc_Root_L2BC//iodd_version_L2B_N
+  character(len=*), parameter :: Ref_Doc_AuxMet = Ref_Doc_L2BC
+  character(len=*), parameter :: Ref_Doc_AuxCLM = Ref_Doc_L2BC
+  character(len=*), parameter :: Ref_Doc_AuxPar = Ref_Doc_L2BC
+  character(len=*), parameter :: Ref_Doc_AuxRBC = Ref_Doc_Root_RBC//iodd_version_AuxRBC
 
   ! define maximum values for number of range gates, measurements
   ! and observations to be used to setup the L2B datastructures

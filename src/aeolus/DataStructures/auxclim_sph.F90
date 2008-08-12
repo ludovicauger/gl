@@ -17,6 +17,8 @@ module AuxClim_SPH
   !      09-Mar-2007  D. Tan       Use ee_sph_name.
   !      24-Apr-2007  J. de Kloe   phase out the SummaryVars code
   !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_
+  !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -43,7 +45,7 @@ module AuxClim_SPH
                           error_reading_file, error_writing_file
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE Numerics, only: i_, i8_
+  USE Numerics, only: i8_
   USE Compiler_Features, only: newline
   USE LunManager, only: fileunit_stdout
   !  #]
@@ -56,8 +58,8 @@ module AuxClim_SPH
                                      "AuxClim_ADS"
   character(len=maxlen_DS_Type) ,parameter :: AUXCLIM_DS_Type_AuxClim_ADS="A"
 
-  integer(i_), parameter :: maxlen_SPH_Descriptor   = 28
-  integer(i_), parameter :: maxlen_AuxClim_Ref_Name = 50
+  integer, parameter :: maxlen_SPH_Descriptor   = 28
+  integer, parameter :: maxlen_AuxClim_Ref_Name = 50
 
   TYPE AuxClim_SPH_type
      !  #[
@@ -85,7 +87,7 @@ contains
   subroutine Init_AuxClim_SPH(AuxClim_SPH,error_flag)
     !  #[
     TYPE(AuxClim_SPH_type), pointer :: AuxClim_SPH
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
     
     error_flag = no_error
     IF (.not. associated(AuxClim_SPH)) THEN
@@ -109,7 +111,7 @@ contains
   subroutine Print_AuxClim_SPH(AuxClim_SPH,error_flag,prefix)
     !  #[
     TYPE(AuxClim_SPH_type), pointer     :: AuxClim_SPH
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
     character(len=*),       intent(in)  :: prefix
 
     call AsciiWrite_AuxClim_SPH(AuxClim_SPH,fileunit_stdout,prefix,error_flag)
@@ -119,9 +121,9 @@ contains
   subroutine AsciiWrite_AuxClim_SPH(AuxClim_SPH,fileunit,prefix,error_flag)
     !  #[
     TYPE(AuxClim_SPH_type), pointer     :: AuxClim_SPH ! input
-    integer(i_),            intent(in)  :: fileunit    ! input
+    integer,                intent(in)  :: fileunit    ! input
     character(len=*),       intent(in)  :: prefix      ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                intent(out) :: error_flag  ! output
 
     ! local variable
     character(len=256) :: txt
@@ -180,7 +182,7 @@ contains
     ! SPH module, and this cyclic dependency cannot be properly compiled.
 
     TYPE(AuxClim_SPH_type), pointer     :: AuxClim_SPH     ! filled on output
-    integer(i_),            intent(out) :: error_flag     ! result
+    integer,                intent(out) :: error_flag     ! result
     character(len=*),       intent(in)  :: SPH_Descriptor
     character(len=*),       intent(in)  :: AuxClim_Ref_Name
 
@@ -270,7 +272,7 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
-    integer(i_)                :: AllocStatus
+    integer                    :: AllocStatus
 
     ! init
     error_flag = no_error
@@ -343,9 +345,9 @@ contains
     ! local variables
     character(len=64) :: varname
     character(len=64) :: value
-    integer(i_)       :: max_value_length
+    integer           :: max_value_length
     integer(i8_)      :: filepos_end,filepos_start
-    integer(i_)       :: nbytes_written, nbytes_expected
+    integer(i8_)      :: nbytes_written, nbytes_expected
 
     !-------------------------------------
     ! Writing the AuxClim SPH KVT elements
@@ -404,7 +406,7 @@ contains
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"in Write_AuxClim_SPH_to_KVT: filepos_end = ",filepos_end
 
-    nbytes_written  = int(filepos_end-filepos_start,i_)
+    nbytes_written  = filepos_end-filepos_start
     nbytes_expected = GetByteSize_AuxClim_SPH_KVT()
 
     IF (nbytes_written .ne. nbytes_expected) THEN
@@ -438,15 +440,15 @@ contains
     ! convention of choice.
 
     TYPE(AuxClim_SPH_type), pointer     :: AuxClim_SPH
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     integer,                intent(out) :: error_flag
     logical, optional,      intent(in)  :: Compare
 
     ! local variables
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: value
-    integer(i_)                :: exp_val_length
-    integer(i_)                :: AllocStatus
+    integer                    :: exp_val_length
+    integer                    :: AllocStatus
     logical                    :: do_Compare
 
     !-------------------------------------
@@ -553,13 +555,13 @@ contains
     
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
     KVT_bytesize = &
-         ! len(key)          len(=)  len(value)     len(unit)   len(terminator)
-         !                                       or len(quotes)
-         len("Sph_Descriptor")   + 1 + maxlen_SPH_Descriptor    + 2   + 1 + &
-         40+1+& ! spare_1
-         len("AuxClim_Ref_Name") + 1 + maxlen_AuxClim_Ref_Name  + 2   + 1 + &
-         40+1+& ! spare_2
-         GetByteSize_DSD_KVT()
+         !     len(key)          len(=)  len(value)     len(unit)   len(terminator)
+         !                                           or len(quotes)
+         int(len("Sph_Descriptor")   + 1 + maxlen_SPH_Descriptor    + 2   + 1 + &
+             40+1+& ! spare_1
+             len("AuxClim_Ref_Name") + 1 + maxlen_AuxClim_Ref_Name  + 2   + 1 + &
+             40+1+& ! spare_2
+             GetByteSize_DSD_KVT(),IntAl)
     
     !print *,"tests lengths of items in AuxClim_SPH KVT part"
     !print *,len("Sph_Descriptor")   + 1 + maxlen_SPH_Descriptor   +2+1 

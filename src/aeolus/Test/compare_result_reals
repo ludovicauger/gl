@@ -7,6 +7,9 @@
 #    Modifications:                                                  #
 #    13-Dec-2006 J. de Kloe added --ifort1 flag workaround           #
 #    23-Apr-2007 J. de Kloe added check for presence of the difftool #
+#    05-Nov-2007 J. de Kloe added explicit \rm for the difffile      #
+#                           added a touch for the resultfile         #
+#    26-Feb-2008 P. Poli    added --necsx1 flag workaround           #
 #                                                                    #
 #--------------------------------------------------------------------#
 
@@ -29,6 +32,11 @@
 # this directory, so to get the output here, the "../" is needed
 set resultfile = ../testresults.accumulated
 
+# make sure the resultfile exists, even if this is the first test performed
+# this is needed in case the user has set the noclobber variable, 
+# which prohibits creating a new file with the >> redirect command
+touch $resultfile
+
 set difffile   = ../diffresult.txt
 
 # use the --ifort1 flag of the difftool when comparing 
@@ -42,6 +50,10 @@ set f90compiler = `grep "F90    " ../../Makeoptions | tr -s ' ' | cut -d' ' -f3`
 set ifort_flag = 
 if ( $f90compiler == 'ifort' ) then
   set ifort_flag = "--ifort1"
+endif
+set necsx_flag =
+if ( $f90compiler == 'sxmpif90' ) then
+  set necsx_flag = "--necsx1"
 endif
 
 if (!(-e $1)) then
@@ -63,6 +75,11 @@ if (!(-x ../../Tools/difftool)) then
   echo "==>probably you have a compilation problem in the Tools directory"
  exit
 endif
+
+# remark: removing it explicitely is needed in case the user has
+# set the noclobber variable, which prohibits overwriting existing
+# files by redirected output.
+\rm -f $difffile
 
 #echo "executing: ../../Tools/difftool $ifort_flag $1 $2"
 ../../Tools/difftool $ifort_flag $1 $2 > $difffile

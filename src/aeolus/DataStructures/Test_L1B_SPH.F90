@@ -1,13 +1,19 @@
 program TestL1B_SPH
-
+  !  #[ Description
+  !     a simple test program to test the l1b_sph module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
+  !  #]  
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L1B_SPH, only: L1B_SPH_type, Init_L1B_SPH, Print_L1B_SPH
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
 
   implicit none
   TYPE(L1B_SPH_type), pointer :: test_L1B_SPH
-  integer(i_) :: error_flag
+  integer :: error_flag
 
   nullify(test_L1B_SPH)
   error_flag = no_error

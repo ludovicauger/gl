@@ -31,8 +31,8 @@ L2BP_Settings%Stdout_Log_Level   = DEBUG
 L2BP_Settings%Stderr_Log_Level   = NOOP
 L2BP_Settings%LogFilename        = [undefined]
 L2BP_Settings%L1Bfile%name  = [undefined]
-L2BP_Settings%L1Bfile%start = [missing]
-L2BP_Settings%L1Bfile%stop  = [missing]
+L2BP_Settings%L1Bfile%start = 
+L2BP_Settings%L1Bfile%stop  = 
 L2BP_Settings%L2Bresultdir       = [undefined]
 L2BP_Settings%RBCfilename        = [undefined]
 L2BP_Settings%L2BAuxPar_filename = [undefined]
@@ -40,6 +40,11 @@ L2BP_Settings%AuxClm_filename    = [undefined]
 L2BP_Settings%AuxCal_filename    = [undefined]
 L2BP_Settings%NumNWPfiles        = 0
 L2BP_Settings%NWPfilename(:) [seems not associated]
+L2BP_Settings%System             = [undefined]
+L2BP_Settings%Creator            = [undefined]
+L2BP_Settings%Creator_Version    = [undefined]
+L2BP_Settings%Notes              = L2B_processor, version: 01.33
+L2BP_Settings%File_Class         = TEST
 ==================================
 contents of the L2BP_Settings%L2B_AuxPar datastructure:
 ==================================
@@ -139,8 +144,8 @@ L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Min   = [missing] [GigaHertz]
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Mean_Emitted_Freq_Max   = [missing] [GigaHertz]
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_Emitted_FreqStdevThresh = [missing] [GigaHertz]
-L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Min         = [missing]
-L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_ScatteringRatio_Max         = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Min        = [missing]
+L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Scattering_Ratio_Max        = [missing]
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%L1B_Mie_SNR_Thresh              = [missing]
 L2BP_Settings%L2B_AuxPar%Data%Screening_Params%L1B_Screening_Params%L1B_Mie_Meas_Screening_Params%Mie_Ground_Bin_Thickness_Thresh = [missing] [m]
 ENDREALACC

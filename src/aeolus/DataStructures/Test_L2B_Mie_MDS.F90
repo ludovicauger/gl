@@ -1,5 +1,14 @@
 program TestL2B_Mie_MDS
+  !  #[ Description
+  !     a simple test program to test the mie_mds module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
+  !  #]   
   !  #[ modules used
+
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_Mie_MDS, only: L2B_Mie_MDS_type, Init_L2B_Mie_MDS, &
                          Print_L2B_Mie_MDS, Delete_L2B_Mie_MDS,&
@@ -7,26 +16,16 @@ program TestL2B_Mie_MDS
                          Get_ByteSize_L2B_Mie_Profile, &
                          Get_ByteSize_L2B_Mie_MDS
   USE EE_CFI_Datatypes, only: IntAs, IntAl, IntAuc
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
-!  USE L2B_SummaryVarsMod, only: L2B_SummaryVars_Type, Init_L2B_SummaryVars
   !  #]
   !  #[ variables
   implicit none
   TYPE(L2B_Mie_MDS_type), pointer :: test_L2B_Mie_MDS
-  integer(i_) :: error_flag
-!  TYPE(L2B_SummaryVars_Type)       :: L2B_SummaryVars
-
+  integer        :: error_flag
   integer(IntAl) :: c_bytesize
   !  #]
   !  #[ program code
   nullify(test_L2B_Mie_MDS)
-
-!  call Init_L2B_SummaryVars(L2B_SummaryVars,error_flag)
-!  IF (error_flag .ne. no_error) THEN
-!     print *,"error reported by Init_L2B_SummaryVars"
-!     stop
-!  ENDIF
 
   print *,"first try, before allocating this MDS"
   print *,"(this should trigger an error...)"
@@ -38,7 +37,8 @@ program TestL2B_Mie_MDS
      print *,"error_flag = ",error_flag
   endif
 
-  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, error_flag)
+  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, prefix="test_L2B_Mie_MDS", &
+                         PrintAll=.false., error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2B_Mie_MDS():"
      print *,"error_flag = ",error_flag
@@ -57,8 +57,8 @@ program TestL2B_Mie_MDS
      print *,"error_flag = ",error_flag
   endif
 
-  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, error_flag, &
-                              PrintAll=.true.)
+  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, prefix="test_L2B_Mie_MDS", &
+                         PrintAll=.false., error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2B_Mie_MDS():"
      print *,"error_flag = ",error_flag
@@ -66,13 +66,22 @@ program TestL2B_Mie_MDS
 
   print *,"Setting N-Obs_Actual to 1:"
   test_L2B_Mie_MDS%N_Obs_Mie_Actual=1_IntAs
-  
-  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, error_flag, &
-                              PrintAll=.true.)
+ 
+  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, prefix="test_L2B_Mie_MDS", &
+                         PrintAll=.false., error_flag=error_flag)
   if (error_flag .ne. no_error) then
      print *,"error reported by Print_L2B_Mie_MDS():"
      print *,"error_flag = ",error_flag
   endif
+
+! disabled this one, since printing the a huge amount of zeros in the
+! measurementmap is not very usefull 
+!  call print_L2B_Mie_MDS(test_L2B_Mie_MDS, prefix="test_L2B_Mie_MDS", &
+!                         PrintAll=.true., error_flag=error_flag)
+!  if (error_flag .ne. no_error) then
+!     print *,"error reported by Print_L2B_Mie_MDS():"
+!     print *,"error_flag = ",error_flag
+!  endif
 
   print *,"reporting size:"
 

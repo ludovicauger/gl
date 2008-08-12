@@ -1,5 +1,9 @@
- initialising L1B datastructure ...
+ initialising L1B HDR datastructure ...
+ initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
+ ERROR: wrong number of commandline arguments.
+ nr_of_arguments =  0
  Usage: TestReadL1Bdata <filename[without extension]>
+                        [optional: -NumBRC <count>]
  an error was reported from within subroutine: TestReadL1Bdata
  error while parsing commandline options

@@ -7,11 +7,12 @@ program TestArraytools
   ! 12-May-2006 D. Tan      Null use of ParKind1 module
   ! 08-Jun-2006 J. de Kloe  added use of the write_complex_number() function
   ! 25-Jul-2006 J. de Kloe  removed bug in call to cmplx()
+  ! 16-Jan-2008 J. de Kloe  phase out integer kind i_ 
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   Use Arraytools
   USE StringTools, only: write_complex_number
-  Use Numerics, only: i_,r8_
+  Use Numerics, only: r8_
 
   implicit none
 
@@ -22,7 +23,7 @@ program TestArraytools
   real(r8_), dimension(3,3) :: matA
   complex(r8_),dimension(8) :: v1_c, v1_c_cumprod
   complex(r8_),dimension(7) :: v1_c_fdiff
-  integer(i_) :: size_v1_r=8, size_v1_c=8, i !,j ! not used
+  integer            :: size_v1_r=8, size_v1_c=8, i !,j ! not used
   character(len=100) :: teststr
   character(len=100), dimension(8) :: teststrarr_in
   character(len=100), dimension(8) :: teststrarr_out
@@ -65,7 +66,7 @@ program TestArraytools
 
   print *,'TestArraytools: Testing farray1 ========================'
   print *,'REALACC(12)'  
-  print *,'farray1(-1.,.1,10) =',farray1(-1._r8_,.1_r8_,10_i_)
+  print *,'farray1(-1.,.1,10) =',farray1(-1._r8_,.1_r8_,10)
   print *,'ENDREALACC'
 
   print *,'TestArraytools: Testing fcumprod_r ====================='

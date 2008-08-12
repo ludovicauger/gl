@@ -10,11 +10,12 @@ module L2BC_DS_Settings
   !      15-Mar-2007  J. de Kloe   added -ZeroObs flag
   !      16-Mar-2007  J. de Kloe   added -Empty flag
   !      27-Mar-2007  J. de Kloe   added -200BRC flag
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !
   !  #]
   !  #[ modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, error_cmdline_options 
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
 
@@ -56,13 +57,13 @@ contains
                                         ZeroObs_flag,Empty_flag,BRC200_flag)
     !  #[
     logical,           intent(out) :: L2C_flag     ! output
-    integer(i_),       intent(out) :: error_flag   ! output
+    integer,           intent(out) :: error_flag   ! output
     logical, optional, intent(out) :: ZeroObs_flag ! output
     logical, optional, intent(out) :: Empty_flag   ! output
     logical, optional, intent(out) :: BRC200_flag  ! output
 
     ! local variables
-    integer(i_)        :: nr_of_arguments, current_argument_nr
+    integer            :: nr_of_arguments, current_argument_nr
     character(len=256) :: current_argument
 
     ! init

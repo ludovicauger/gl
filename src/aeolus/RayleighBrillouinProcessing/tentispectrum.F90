@@ -7,11 +7,12 @@ module TentiSpectrum
   !     See individual subroutines for modification history.
   !
   !     Modifications (global):
-  !     D. Tan,     03-May-2006 Rename T1 to TA, T2 to TB.
+  !     03-May-2006  D. Tan       Rename T1 to TA, T2 to TB.
   !     12-May-2006  D. Tan       Null use of ParKind1 module
   !     03-Jul-2006  P. Poli      Adapt to NewRBC interfaces (Nab_F/Fint_R)
   !     17-Aug-2006  P. Poli      Removed obsolete variables
   !     28-Nov-2006  J. de Kloe   bugfix in READ_GRID
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -80,7 +81,7 @@ contains
     ! functions FSPEC_TENTI4grid, farray1, fsign, finterp1
     !
     
-    USE Numerics, only: i_, r8_
+    USE Numerics, only: r8_
     USE Arraytools, only: farray1,fsign
     USE Interp1, only: finterp1,hunt_nearest
     USE AeolusConstants, only: lambda,kb,M,c,pi,df
@@ -89,22 +90,22 @@ contains
     
     ! I/O variables
     
-!    integer(i_),             intent(in) :: nfreq,nP,nT,nfr,nRR,nfd
+!    integer,                 intent(in) :: nfreq,nP,nT,nfr,nRR,nfd
 !    real(r8_),               intent(in) :: freq(nfreq),TA(nfreq),TB(nfreq), &
 !         Pgrid(nP),Tgrid(nT),freqtmp(nfr), &
 !         spec(nP,nT,nfr), &
 !         RR0(nRR),fd(nfd),Fcalib(nP,nT,nRR)
     TYPE(RBC_DataType),      intent(in) :: RBC
     
-    integer(i_),             intent(in) :: n
+    integer,                 intent(in) :: n
     real(r8_), dimension(n), intent(in) :: Pmod,Tmod,RRmes,rho
     real(r8_), dimension(n), intent(out):: wind,alpha_R,alpha_T,alpha_P,alpha_rho
-    integer(i_),             intent(out):: error_flag
+    integer,                 intent(out):: error_flag
     
     ! local variables
     
-    integer(i_) :: tpr,iT,iP,iR,iTlo,iPlo,iRlo,iThi,iPhi,iRhi,i,j
-    integer(i_) :: AllocStatus
+    integer :: tpr,iT,iP,iR,iTlo,iPlo,iRlo,iThi,iPhi,iRhi,i,j
+    integer :: AllocStatus
     real(r8_)                            :: fwhmm,ctemie,dfdT,dfdP,dfdR, &
                                             fRAY1,TAtemp1,TBtemp1, &
                                             dRdrho2,dRdf2, &
@@ -114,14 +115,14 @@ contains
                                             tab2,fmod,dfdrho2,fmodele
     real(r8_), dimension(:,:), allocatable :: K,inctab,K1,onetab, &
                                               SPECtmp1,SPECtmp2
-    integer(i_),dimension(:),  allocatable :: invmask
+    integer,    dimension(:),  allocatable :: invmask
 
     ! used only by the baseline algorithm:
     real(r8_), dimension(:,:,:), allocatable :: SPECtmp3
     real(r8_), dimension(:),     allocatable :: NaMRB,NbMRB,RRMRB,fMRB,error
     real(r8_), dimension(:,:),   allocatable :: SPECtmp4,SPECMRB
 
-    integer(i_) :: nfreq,nP,nT,nfr,nRR,nfd
+    integer :: nfreq,nP,nT,nfr,nRR,nfd
     real(r8_), dimension(:), allocatable :: Pgrid,Tgrid,RR0,TA,TB,freq,fd,freqtmp
     character(len=maxlen_IntAs) :: str_IntAs
     integer(IntAs)              :: value_IntAs
@@ -133,27 +134,27 @@ contains
     str_IntAs = RBC%SPH%Num_P
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
-    nP=INT(value_IntAs,i_)
+    nP=INT(value_IntAs)
     str_IntAs = RBC%SPH%Num_T
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
-    nT=INT(value_IntAs,i_)
+    nT=INT(value_IntAs)
     str_IntAs = RBC%SPH%Num_F
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
-    nfr=INT(value_IntAs,i_)
+    nfr=INT(value_IntAs)
     str_IntAs = RBC%SPH%Num_FP
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
-    nfreq=INT(value_IntAs,i_)
+    nfreq=INT(value_IntAs)
     str_IntAs = RBC%SPH%Num_RR
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
-    nRR=INT(value_IntAs,i_)
+    nRR=INT(value_IntAs)
     str_IntAs = RBC%SPH%Num_fd
     call GetIntAs(str_IntAs,value_IntAs,error_flag)
     IF (error_flag .ne. no_error) return
-    nfd=INT(value_IntAs,i_)
+    nfd=INT(value_IntAs)
     print '(A,6I6)','correction: nP,nT,nfr,nfreq,nRR,nfd',nP,nT,nfr,nfreq,nRR,nfd
    
     !print *,'Pgrid',Pgrid
@@ -179,7 +180,7 @@ contains
              freqtmp(nfr), &
              stat=AllocStatus)
     IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine CORRECTION"
+       print *,"Allocation failure in subroutine CORRECTION (part 1)"
        error_flag = error_allocate
        return
     END IF
@@ -188,7 +189,7 @@ contains
                NaMRB(nfd),NbMRB(nfd),RRMRB(nfd),fMRB(n),error(n), &
                stat=AllocStatus)
       IF (AllocStatus .ne. 0) THEN
-         print *,"Allocation failure in subroutine CORRECTION"
+         print *,"Allocation failure in subroutine CORRECTION (part 2)"
          error_flag = error_allocate
          return
       END IF
@@ -337,13 +338,13 @@ contains
        NbRAY1=reshape(matmul(SPECtmp1,reshape(TB,(/nfreq,1/))),shape(NbRAY1))*df
        RRRAY1=(NaRAY1-NbRAY1)/(NaRAY1+NbRAY1)
        
-       tab1=finterp1(RRRAY1,-fd,(/RRmes(tpr)/))
+       tab1=finterp1(RRRAY1,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
        fRAY1=tab1(1)
        
-       tab1=finterp1(freq,TA,(/fRAY1/))
+       tab1=finterp1(freq,TA,(/fRAY1/),flag_extrapolate=.TRUE.)
        TAtemp1=tab1(1)
        
-       tab1=finterp1(freq,TB,(/fRAY1/))
+       tab1=finterp1(freq,TB,(/fRAY1/),flag_extrapolate=.TRUE.)
        TBtemp1=tab1(1)
        
        do i=1,nfd
@@ -356,19 +357,19 @@ contains
        NbRAY2=reshape(matmul(SPECtmp2,reshape(TB,(/nfreq,1/))),shape(NbRAY2))*df
        RRRAY2=(NaRAY2-NbRAY2)/(NaRAY2+NbRAY2)
        
-       tab1=finterp1(RRRAY2,-fd,(/RRmes(tpr)/))
+       tab1=finterp1(RRRAY2,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
        fRAY2=tab1(1)
        
-       tab1=finterp1(fd,NaRAY2,(/fRAY2/))
+       tab1=finterp1(fd,NaRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
        natemp2=tab1(1)
        
-       tab1=finterp1(fd,NbRAY2,(/fRAY2/))
+       tab1=finterp1(fd,NbRAY2,(/fRAY2/),flag_extrapolate=.TRUE.)
        nbtemp2=tab1(1)
        
        !    % Computation of the derivative of frequency wrt scattering ratio
        
        dRdrho2=(TAtemp1-TBtemp1-RRmes(tpr)*(TAtemp1+TBtemp1))/(natemp2+nbtemp2)
-       tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+1._r8_/))
+       tab2=finterp1(fd(invmask),RRRAY2,(/fRAY2,fRAY2+1._r8_/),flag_extrapolate=.TRUE.)
        dRdf2=tab2(2)-tab2(1)
        dfdrho2(tpr)=dRdrho2/dRdf2
        
@@ -393,7 +394,7 @@ contains
        NaMRB=reshape(matmul(SPECMRB,reshape(TA,(/nfreq,1/))),shape(NaMRB))
        NbMRB=reshape(matmul(SPECMRB,reshape(TB,(/nfreq,1/))),shape(NbMRB))
        RRMRB=(NaMRB-NbMRB)/(NaMRB+NbMRB)
-       tab1=finterp1(RRMRB,-fd,(/RRmes(tpr)/))
+       tab1=finterp1(RRMRB,-fd,(/RRmes(tpr)/),flag_extrapolate=.TRUE.)
        fMRB(tpr)=tab1(1)
        endif ! flag_apply_baseline_algo
        
@@ -467,7 +468,7 @@ contains
     ! function fdiff_r
     !
 
-    USE Numerics, only: i_,r8_,missing_indicator_real_r8
+    USE Numerics, only: r8_,missing_indicator_real_r8
     USE AeolusConstants, only: pi
     USE Arraytools, only: farray1,fcumprod_c,fdiff_r
     
@@ -477,15 +478,15 @@ contains
     
     complex(r8_), intent(in)  :: z          ! input
     complex(r8_), intent(out) :: w0         ! result
-    integer(i_),  intent(out) :: error_flag ! output
+    integer,      intent(out) :: error_flag ! output
     
     ! local variables
     
     real(r8_) :: x,y
     real(r8_), allocatable, dimension(:) :: xy
     
-    integer(i_) :: i,idf,nidf1,nidf2, AllocStatus
-    integer(i_), parameter :: n100=100,n101=101
+    integer :: i,idf,nidf1,nidf2, AllocStatus
+    integer, parameter :: n100=100,n101=101
     
     complex(r8_), allocatable, dimension(:) :: n,N0,term
     complex(r8_) :: zsq
@@ -625,7 +626,7 @@ contains
     ! function finvert
     !
     
-    USE Numerics, only:r8_,r4_,i_
+    USE Numerics, only: r8_
     USE Arraytools, only: finvert
     USE AeolusConstants, only: M,kb,lambda,pi
     
@@ -633,10 +634,10 @@ contains
 
     ! I/O variables
 
-    integer(i_), intent(in)  :: nP,nT,nfr                   ! input
+    integer,     intent(in)  :: nP,nT,nfr                   ! input
     real(r8_),   intent(in)  :: dfrequency(nfr),P(nP),T(nT) ! input
     real(r8_),   intent(out) :: spec(nP,nT,nfr)             ! result
-    integer(i_), intent(out) :: error_flag                  ! output
+    integer,     intent(out) :: error_flag                  ! output
     
     ! local variables
     
@@ -646,7 +647,7 @@ contains
     !  real(r8_) :: fu
     real(r8_), allocatable, dimension(:)   :: Patm,etazet,Rint,v0,deltanu
     real(r8_), allocatable, dimension(:,:) :: x,Y0
-    integer(i_)  :: i,iP,iT,ifr, AllocStatus
+    integer  :: i,iP,iT,ifr, AllocStatus
     complex(r8_) :: z,w0p,zlam,w0,w1,w2,w3,w4,w5,w6, &
          gam(6,6),AA(6,6),B(6), &
          i00_00, i00_01, i01_01, i00_10, i00_11, i01_10, i01_11, &
@@ -862,7 +863,7 @@ contains
   !  #]
   SUBROUTINE FSPEC_GAUSS4grid(nP,nT,nfr,dfrequency,P,T,spec,error_flag)
     !  #[
-     USE Numerics, only:r8_,r4_,i_
+     USE Numerics, only: r8_
      USE Arraytools, only: finvert
      USE AeolusConstants, only: M,kb,lambda,pi
      
@@ -870,15 +871,15 @@ contains
  
      ! I/O variables
  
-     integer(i_), intent(in)  :: nP,nT,nfr                   ! input
+     integer,     intent(in)  :: nP,nT,nfr                   ! input
      real(r8_),   intent(in)  :: dfrequency(nfr),P(nP),T(nT) ! input
      real(r8_),   intent(out) :: spec(nP,nT,nfr)             ! result
-     integer(i_), intent(out) :: error_flag                  ! output
+     integer,     intent(out) :: error_flag                  ! output
      
      ! local variables
      
      real(r8_), allocatable, dimension(:)   :: v0,deltanu
-     integer(i_)  :: iP,iT,ifr
+     integer  :: iP,iT,ifr
  
      error_flag = no_error
      
@@ -914,7 +915,7 @@ contains
    SUBROUTINE WRITE_TENTISPECTRUM(nP,nT,nfr,Pgrid,Tgrid,freqtmp,spec,&
                                  error_flag,filename)
     !  #[
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     USE LunManager, only: get_lun, free_lun
     
     implicit none
@@ -927,12 +928,12 @@ contains
     
     ! I/O variables
     
-    integer(i_),       intent(in)          :: nP,nT,nfr
+    integer,           intent(in)          :: nP,nT,nfr
     real(r8_),         intent(in)          :: Pgrid(nP), &
          Tgrid(nT), &
          freqtmp(nfr), &
          spec(nP,nT,nfr)
-    integer(i_),       intent(out)         :: error_flag
+    integer,           intent(out)         :: error_flag
     character(len=100),intent(in),optional :: filename
     
     ! local variables
@@ -978,7 +979,7 @@ contains
   SUBROUTINE READ_TENTISPECTRUM(nP,nT,nfr,lsizeonly,error_flag,Pgrid,Tgrid,&
                                 freqtmp,spec,filename)
     !  #[
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     USE LunManager, only: get_lun, free_lun
     
     implicit none
@@ -991,9 +992,9 @@ contains
     
     ! I/O variables
     
-    integer(i_),       intent(inout)         :: nP,nT,nfr
+    integer,           intent(inout)         :: nP,nT,nfr
     logical,           intent(in)            :: lsizeonly
-    integer(i_),       intent(out)           :: error_flag
+    integer,           intent(out)           :: error_flag
     real(r8_),         intent(out), optional :: Pgrid(nP),Tgrid(nT),&
                                                 freqtmp(nfr),spec(nP,nT,nfr)
     character(len=100),intent(in),  optional :: filename
@@ -1004,7 +1005,8 @@ contains
     character(len=100) :: ficname
     character(len=100) :: alt_filename
     logical            :: file_exists
-    
+    integer(i4_)       :: nP_tmp, nT_tmp, nfr_tmp
+
     error_flag = no_error
 
     IF (present(filename)) THEN
@@ -1066,7 +1068,10 @@ contains
        if (error_flag .ne. no_error) goto 999
        headtailsize_this_file=8
        call read_unf_int4arr(iunit,headtailsize_this_file,3,arr,error_flag)
-       if (error_flag .ne. no_error) goto 998
+       if (error_flag .ne. no_error) THEN
+          print *,"ERROR reading 8 byte head field"
+          goto 998
+       end if
     END IF
 
     nP  = arr(1)
@@ -1087,7 +1092,10 @@ contains
           iunit = get_lun()
           open (iunit,FILE=ficname,STATUS='OLD', &
                 FORM='UNFORMATTED',ACCESS='SEQUENTIAL', ERR=999)
-          read (iunit,err=998) nP,nT,nfr
+          read (iunit,err=998) nP_tmp,nT_tmp,nfr_tmp
+          nP  = int(nP_tmp)
+          nT  = int(nT_tmp)
+          nfr = int(nfr_tmp)
           !print *,"nP,nT,nfr = ",nP,nT,nfr
           read (iunit,err=998) Pgrid
           read (iunit,err=998) Tgrid
@@ -1178,7 +1186,7 @@ contains
   !  #]
   SUBROUTINE READ_TRANS(n,lsizeonly,error_flag,TA,TB,f,filename)
     !  #[
-    USE Numerics, only:i_,r8_
+    USE Numerics, only: r8_
     USE LunManager, only: get_lun, free_lun
 
     implicit none
@@ -1192,9 +1200,9 @@ contains
     
     ! I/O variables
     
-    integer(i_),       intent(inout)         :: n
+    integer,           intent(inout)         :: n
     logical,           intent(in)            :: lsizeonly
-    integer(i_),       intent(out)           :: error_flag
+    integer,           intent(out)           :: error_flag
     real(r8_),         intent(out), optional :: TA(n),TB(n),f(n)
     character(len=100),intent(in),  optional :: filename
     
@@ -1255,7 +1263,7 @@ contains
   !  #]
   SUBROUTINE WRITE_TRANSINTERP(nfreq,freq,TA,TB,error_flag,filename)
     !  #[
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     USE LunManager, only: get_lun, free_lun
 
     implicit none
@@ -1268,9 +1276,9 @@ contains
     
     ! I/O variables
     
-    integer(i_),       intent(in)          :: nfreq
+    integer,           intent(in)          :: nfreq
     real(r8_),         intent(in)          :: freq(nfreq),TA(nfreq),TB(nfreq)
-    integer(i_),       intent(out)         :: error_flag
+    integer,           intent(out)         :: error_flag
     character(len=100),intent(in),optional :: filename
     
     ! local variables
@@ -1311,7 +1319,7 @@ contains
                        Pgrid,Tgrid,RR0,fd,freq,Fcalib,&
                        Na_F,Nb_F,Fint_R,filename)
     !  #[
-    USE Numerics, only:i_,r8_
+    USE Numerics, only: r8_
     USE LunManager, only: get_lun, free_lun
 
     implicit none
@@ -1324,9 +1332,9 @@ contains
     
     ! I/O variables
     
-    integer(i_),       intent(inout)         :: nP,nT,nRR,nfd,nfreq
+    integer,           intent(inout)         :: nP,nT,nRR,nfd,nfreq
     logical,           intent(in)            :: lsizeonly
-    integer(i_),       intent(out)           :: error_flag
+    integer,           intent(out)           :: error_flag
     real(r8_),         intent(out), optional :: Pgrid(nP),Tgrid(nT),RR0(nRR), &
                                                 fd(nfd),freq(nfreq), &
                                                 Fcalib(nP,nT,nRR), &
@@ -1564,7 +1572,7 @@ contains
                         Pgrid,Tgrid,RR0,fd,freq,Fcalib, &
                         Na_F,Nb_F,Fint_R,error_flag,filename)
     !  #[
-    USE Numerics, only: i_,r8_
+    USE Numerics, only: r8_
     USE LunManager, only: get_lun, free_lun
     
     implicit none
@@ -1577,14 +1585,14 @@ contains
     
     ! I/O variables
     
-    integer(i_),       intent(in)          :: nP,nT,nRR,nfd,nfreq
+    integer,           intent(in)          :: nP,nT,nRR,nfd,nfreq
     real(r8_),         intent(in)          :: Pgrid(nP),Tgrid(nT),RR0(nRR), &
                                               fd(nfd),freq(nfreq), &
                                               Fcalib(nP,nT,nRR), &
                                               Na_F(nP,nT,nfd), &
                                               Nb_F(nP,nT,nfd), &
                                               Fint_R(nRR)
-    integer(i_),       intent(out)         :: error_flag
+    integer,           intent(out)         :: error_flag
     character(len=100),intent(in),optional :: filename
     
     ! local variables

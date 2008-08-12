@@ -7,6 +7,12 @@ program Test_Match_AMD
   !     Modifications:
   !        23-Nov-2006 J. de Kloe  bugfix
   !        15-Mar-2007 J. de Kloe  remove unused routine from USE statement
+  !        28-Aug-2007 D. Tan      remove references to obsolete routines
+  !        03-Sep-2007 P. Poli     Introduced L1B_Headers
+  !        04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType, 
+  !                                change L2BC_DataType to L2BC_BRC_DataType
+  !        03-Oct-2007 J. de Kloe  corrected an error string
+  !        16-Jan-2008 J. de Kloe  phase out integer kind i_
   !  #]
   !  #[ modules used
 
@@ -30,14 +36,19 @@ program Test_Match_AMD
   USE JobOrder_DataStructure, only: JobOrderData_type, Print_JobOrderData, &
                                     Init_JobOrderData, Delete_JobOrderData
   USE ReadL1Bdata, only: ReadL1Bfile
-  USE L1B_DataStructure, only: L1B_DataType, Delete_L1B_DataStructure, &
-                               Init_L1B_Working_Arrays, &
-                               Init_L1B_DataStructure, &
-                               Empty_L1B_BinaryDatasets,&
-                               Delete_L1B_Working_Arrays
-  USE L2BC_DataStructure, only: L2BC_DataType, Delete_L2BC_DataStructure, &
-                                Init_L2BC_DataStructure
-  USE AMD_DataStructure, only: AMD_DataType, Delete_AMD_DataStructure
+  USE L1B_DataStructure, only: L1B_HDR_DataType, &
+                               L1B_BRC_DataType, &
+                               Delete_L1B_BRC_DataStructure, &
+                               Delete_L1B_HDR_DataStructure, &
+                               Init_L1B_BRC_DataStructure, &
+                               Init_L1B_HDR_DataStructure, &
+                               Empty_L1B_BinaryDatasets
+  USE L2BC_DataStructure, only: L2BC_BRC_DataType, Delete_L2BC_BRC_DataStructure, &
+                                Init_L2BC_BRC_DataStructure
+  USE AMD_DataStructure, only: AMD_HDR_DataType, &
+                               AMD_BRC_DataType, &
+                               Delete_AMD_HDR_DataStructure, &
+                               Delete_AMD_BRC_DataStructure
   USE ReadAMDdata, only: InitReadAMDfileModule, Load_All_AMD_Profiles
   USE EE_CFI_Datatypes, only: IntAuc, IntAs
   USE Working_DataStructure, only: WorkingDataType, InitWorkingData, &
@@ -50,7 +61,6 @@ program Test_Match_AMD
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
   USE ErrorHandler, only: no_error, program_abort,request_program_to_stop,&
                           error_allocate
-  USE Numerics, only: i_
 
   !  #]
   !  #[ Variables
@@ -58,11 +68,11 @@ program Test_Match_AMD
   implicit none 
 
   ! local variables
-  integer(i_) :: error_flag, Task_Number, iBRC, Num_BRC, iAMD
-  integer(i_) :: AllocStatus
-  integer(i_) :: N_meas, which_AMD_DSR
+  integer :: error_flag, Task_Number, iBRC, Num_BRC, iAMD
+  integer :: AllocStatus
+  integer :: N_meas, which_AMD_DSR
 
-  integer(i_),     parameter :: N_range_gates  = 24 ! current used nr of gates
+  integer,         parameter :: N_range_gates  = 24 ! current used nr of gates
   integer(IntAuc), parameter :: N_Obs_Max_Mie      = 2 ! max. nr. of obs. Mie
   integer(IntAuc), parameter :: N_Obs_Max_Rayleigh = 2 ! max. nr. of obs. Rayl.
 
@@ -73,11 +83,13 @@ program Test_Match_AMD
   ! a structure to hold all processor settings
   TYPE(L2BP_Settings_type) :: L2BP_Settings
   ! a struct to hold the necessary input data for the processor
-  TYPE(L1B_DataType)      :: L1B
+  TYPE(L1B_BRC_DataType)   :: L1B
+  TYPE(L1B_HDR_DataType)   :: L1B_Headers
   ! a struct to hold all results from the processor
-  TYPE(L2BC_DataType), dimension(:), pointer :: L2B
+  TYPE(L2BC_BRC_DataType), dimension(:), pointer :: L2B
   ! a struct to hold all NWP data
-  TYPE(AMD_DataType), dimension(:), pointer :: AMD
+  TYPE(AMD_BRC_DataType), dimension(:), pointer :: AMD
+  TYPE(AMD_HDR_DataType)                        :: AMD_Headers
   ! the local working datastructure to store temporary processing results
   TYPE(WorkingDataType) :: WorkingData
   !  #]
@@ -92,8 +104,8 @@ program Test_Match_AMD
 
   call Init_L2B_Proc_Settings(L2BP_Settings,error_flag)
   IF (error_flag .ne.  no_error) THEN
-     call logmsg(log_error,"aborted Set_Default_L2B_Proc_Settings")
-     call program_abort(error_flag,"Set_Default_L2B_Proc_Settings")
+     call logmsg(log_error,"aborted Init_L2B_Proc_Settings")
+     call program_abort(error_flag,"Init_L2B_Proc_Settings")
   END IF
 
   !  #[ read the JobOrder file
@@ -174,25 +186,31 @@ program Test_Match_AMD
 
   ! initialise the L1B datastructure, but do not yet allocate its 
   ! substructures, that is only possible after reading the L1B_SPH
-  call Init_L1B_DataStructure(L1B, error_flag)
+  call Init_L1B_HDR_DataStructure(L1B_Headers, error_flag)
   IF (error_flag .ne. no_error) THEN
-     call logmsg(log_error,"aborted Init_L1B_DataStructure")
-     call program_abort(error_flag,"Init_L1B_DataStructure")
+     call logmsg(log_error,"aborted Init_L1B_HDR_DataStructure")
+     call program_abort(error_flag,"Init_L1B_HDR_DataStructure")
+  END IF
+
+  call Init_L1B_BRC_DataStructure(L1B, error_flag)
+  IF (error_flag .ne. no_error) THEN
+     call logmsg(log_error,"aborted Init_L1B_BRC_DataStructure")
+     call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
   END IF
 
   ! read the headers of the L1B file. This is needed to get
   ! the Num_BRC value before entering the BRC loop
   ! (doing this outside the loop is required if you wish
   !  to parallelise this loop on a supercomputer!)
-  call ReadL1Bfile(L1B, L2BP_Settings%L1Bfile%name, error_flag, &
-                   Which_DSR =  1, ReadHeaders=.true.)
+  call ReadL1Bfile(L1B_Headers, L2BP_Settings%L1Bfile%name, error_flag, &
+                   L1B = L1B, Which_DSR =  1, ReadHeaders=.true.)
   IF (error_flag .ne. no_error) THEN
      call logmsg(log_error,"aborted ReadL1Bfile")
      call program_abort(error_flag,"ReadL1Bfile")
   END IF
 
   ! Set the number of BRCs
-  Num_BRC = L1B%SPH%Geolocation_DSD%nr_of_dataset_records
+  Num_BRC = L1B_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
 
   ! allocate L2B structure array
   allocate(L2B(Num_BRC),stat=AllocStatus)
@@ -205,7 +223,7 @@ program Test_Match_AMD
   END IF
   
   ! load all AMD profiles into an array of raw profiles
-  call Load_All_AMD_Profiles(L2BP_Settings%NWPfile(1)%name,AMD,error_flag)
+  call Load_All_AMD_Profiles(L2BP_Settings%NWPfile(1)%name,AMD_Headers,AMD,error_flag)
   IF (error_flag .ne. no_error) THEN
      call logmsg(log_error,"aborted Load_All_AMD_Profiles")
      call program_abort(error_flag,"Load_All_AMD_Profiles")
@@ -215,29 +233,26 @@ program Test_Match_AMD
   brc_loop: DO iBRC=1,Num_BRC
      !  #[
      print *,"processing BRC nr.:",iBRC
-     call ReadL1Bfile(L1B, L2BP_Settings%L1Bfile%name, error_flag, &
-          Which_DSR =  iBRC, &
+     call ReadL1Bfile(L1B_Headers, L2BP_Settings%L1Bfile%name, error_flag, &
+          L1B = L1B, Which_DSR =  iBRC, &
           ReadHeaders=.false., ReadGeoloc=.true., ReadPCD=.true., & 
           ReadGWD=.true., ReadMeas=.true., ReadUS=.true., ReadWV=.true., &
           ReadCal=.true.)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"ReadL1Bfile")
      
-     N_meas = L1B%SPH%N_Meas_Max
+     N_meas = L1B_Headers%SPH%N_Meas_Max
      
      print *,"initialising L2B data structure"
-     call Init_L2BC_DataStructure(L2B(iBRC),N_meas, &
+     call Init_L2BC_BRC_DataStructure(L2B(iBRC),N_meas, &
           N_Obs_Max_Mie, N_Obs_Max_Rayleigh, N_range_gates, error_flag)
      IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Init_L2BC_DataStructure")
+          call program_abort(error_flag,"Init_L2BC_BRC_DataStructure")
      
      print *,"initialising L1B working arrays..."
-     call Init_L1B_Working_Arrays(L1B, N_meas, N_range_gates, error_flag)
-     IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Init_L1B_Working_Arrays")
-
      print *,"done initialising L1B working arrays"
-     print *,"N_meas = ",L1B%nr_of_measurements
+     print *,"N_meas = ",N_meas
+     ! TODO: revise these prints when testoutput changes acceptable
 
      print *,"initialising Working arrays..."
      call InitWorkingData(WorkingData, int(N_range_gates,IntAs), &
@@ -246,7 +261,7 @@ program Test_Match_AMD
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"InitWorkingData")
      print *,"done initialising Working arrays"
-     
+   
      call Copy_L1B_fields2WorkingArrays(L1B,WorkingData)
      
      !call Screen_L1B_Data(L1B,WorkingData,L2B%PCD_ADS%L1B_Input_Screening,&
@@ -268,7 +283,6 @@ program Test_Match_AMD
      
      ! clean up to enable handling the next BRC
 
-     call Delete_L1B_Working_Arrays(L1B)
      call Empty_L1B_BinaryDatasets(L1B)
      call DeleteWorkingData(WorkingData)
      !  #]
@@ -280,20 +294,22 @@ program Test_Match_AMD
   
   ! clean up, free allocated memory
   ! free allocated memory when done with this BRC                             
-  call Delete_L1B_DataStructure(L1B)
+  call Delete_L1B_BRC_DataStructure(L1B)
+  call Delete_L1B_HDR_DataStructure(L1B_Headers)
   IF (associated(L2B)) THEN
      DO iBRC = 1, size(L2B) ! Num_BRC
-        call Delete_L2BC_DataStructure(L2B(iBRC))
+        call Delete_L2BC_BRC_DataStructure(L2B(iBRC))
      ENDDO
   END IF
   deallocate(L2B)
   IF (associated(AMD)) THEN
      DO iAMD = 1, size(AMD) ! Num_BRC
-        call Delete_AMD_DataStructure(AMD(iAMD))
+        call Delete_AMD_BRC_DataStructure(AMD(iAMD))
      ENDDO
   END IF
-  
   deallocate(AMD)
+  call Delete_AMD_HDR_DataStructure(AMD_Headers)
+
   call Delete_L2B_Proc_Settings(L2BP_Settings)
   call Delete_JobOrderData(JobOrderData)
   

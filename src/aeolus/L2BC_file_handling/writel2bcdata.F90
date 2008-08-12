@@ -46,19 +46,38 @@ module WriteL2BCdata
   !    20-Mar-2007 J. de Kloe added consistency checks on M_Meas, M_Mie and
   !                           M_Rayleigh
   !    24-Apr-2007 J. de Kloe some cleanups
+  !    06-Jun-2007 P. Poli    modified consisteny checks on M_Mie, M_Rayleigh:
+  !                           they have to be larger than or equal to 
+  !                           N_Obs_Mie_Actual and N_Obs_Rayleigh_Actual in 
+  !                           each BRC (and not necessarily equal)
   !    07-Jun-2007 J. de Kloe adapted to the changed xml interface
   !    13-Jun-2007 J. de Kloe changed the interface of WriteL2BCfile
   !                           and removed truncation of filenames
   !    20-Jul-2007 J. de Kloe added call to xml_tree_set_schema()
-  !                           
+  !    03-Sep-2007 P. Poli    modified WriteL2BCfile to allow using L2BC header
+  !                           information from another datastructure,
+  !                           change L2BC_DataType to L2BC_BRC_DataType 
+  !                           and L2BC_HDR_DataType
+  !    10-Oct-2007 J. de Kloe added a missing nullify()
+  !    05-Nov-2007 J. de Kloe added setting of the xml namespace
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_
+  !    21-Jan-2008 J. de kloe added workaround in call to Write_MPH_to_KVT
+  !                           and to GetByteSize_MPH_KVT
+  !                           to not change the fileformat for now.
+  !    25-Jan-2008 J. de Kloe fix a last small 64-bit incompatibility
+  !    21-Feb-2008 J. de Kloe removed the workaround again since it was
+  !                           caused by a misunderstanding on L1B side
+  !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L2BC_DataStructure, only: L2BC_DataType, set_L2BC_string
-  USE FixedHeader, only: Copy_FH_to_xml_tree
+  USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType, &
+                                set_L2BC_string
+  USE FixedHeader, only: Copy_FH_to_xml_tree, file_type_L2B_N, file_type_L2C_N
   USE MainProductHeader, only: Copy_MPH_to_xml_tree, &
-                     Write_MPH_to_KVT, Fill_MPH_Sizes, GetByteSize_MPH_KVT
+                               Write_MPH_to_KVT, Fill_MPH_Sizes, &
+                               GetByteSize_MPH_KVT
   USE DataSetDescriptor, only: Init_DSD, Print_DSD, DSD_type, &
                                Fill_DSD_items, &
                                maxlen_Filename, GetByteSize_DSD_KVT
@@ -95,7 +114,8 @@ module WriteL2BCdata
 
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
-       xml_tree_create_header, delete_xml_tree, ee_h_name, xml_tree_set_schema
+       xml_tree_create_header, delete_xml_tree, ee_h_name, &
+       xml_tree_set_namespace, uri_ns_header
 
   USE KVT_module, only: max_str_len, Init_KVT_module
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
@@ -103,7 +123,6 @@ module WriteL2BCdata
 
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE Numerics, only: i_, i4_, i8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, &
                           error_writing_file, error_allocate
@@ -113,8 +132,9 @@ module WriteL2BCdata
   USE EE_CFI_Datatypes, only: IntAd, IntAul, IntAuc, IntAl
   USE StringTools, only: Join_path_and_filename, Split_path_and_filename
   USE c_support, only: get_filesize
+  USE AeolusConstants, only: iodd_version_L2B_N, iodd_version_L2C_N
 
-  !  #]
+  !  #]  
   !  #[ Parameter/Variable/Type declarations
 
   implicit none
@@ -160,21 +180,22 @@ contains
   end subroutine InitWriteL2BCfileModule
 
     !  #]
-  subroutine WriteL2BCfile(Num_BRC, L2BC, &
+  subroutine WriteL2BCfile(Num_BRC, L2BC_Headers, L2BC, &
        N_Meas_to_write, N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
        L2BCresultdir, L1Bfilename, NWPfilename, RBCfilename, &
        CLMfilename, CALfilename, Paramfilename, error_flag, &
-       Param2Cfilename, L2C_flag )
+       L2Bfilename,Param2Cfilename, L2C_flag )
     !  #[
 
-    integer(i4_),     intent(in)  :: Num_BRC
+    integer,         intent(in) :: Num_BRC
     ! remark: Num_BRC may be less than the actual size of the L2BC array
     !         when a timewindow is applied, so use automatic dimensioning
-    type(L2BC_DataType), dimension(:), intent(inout) :: L2BC
-    integer(IntAuc),  intent(in)  :: N_Meas_to_write
-    integer(IntAuc),  intent(in)  :: N_Obs_Mie_to_write
-    integer(IntAuc),  intent(in)  :: N_Obs_Rayleigh_to_write
-    character(len=*), intent(in)  :: L2BCresultdir
+    type(L2BC_HDR_DataType),               intent(inout) :: L2BC_Headers
+    type(L2BC_BRC_DataType), dimension(:), intent(inout) :: L2BC
+    integer(IntAuc), intent(in) :: N_Meas_to_write
+    integer(IntAuc), intent(in) :: N_Obs_Mie_to_write
+    integer(IntAuc), intent(in) :: N_Obs_Rayleigh_to_write
+    character(len=*), intent(in)              :: L2BCresultdir
     character(len=*), intent(in)  :: L1Bfilename
     character(len=*), intent(in)  :: NWPfilename
     character(len=*), intent(in)  :: RBCfilename
@@ -182,6 +203,11 @@ contains
     character(len=*), intent(in)  :: CALfilename
     character(len=*), intent(in)  :: Paramfilename
     integer,          intent(out) :: error_flag ! output
+    ! WARNING: this L2Bfilename field is only to be used to import the L2B
+    ! filename when writing an L2C file!
+    ! When a L2B file is to be written, the filename is generated
+    ! from the FixedHeader fields and is no input for this routine!!
+    character(len=*), optional, intent(in) :: L2Bfilename     ! L2B only
     character(len=*), optional, intent(in) :: Param2Cfilename ! L2C only
     logical,          optional, intent(in) :: L2C_flag        ! switch
 
@@ -195,6 +221,7 @@ contains
     character(len=12)  :: filesize_string
     character(len=256) :: L2Bfilename_local     ! only needed for L2C products
     character(len=256) :: Param2Cfilename_local ! only needed for L2C products
+    character(len=256) :: xml_namespace_L2BC
 
     ! general xml items
     character(len=*), parameter :: xml_root = "Earth_Explorer_File"
@@ -203,9 +230,11 @@ contains
     ! init
     error_flag = no_error
     tmp_filename(:) = ' '
+    nullify(xml_tree)
 
     ! do this in 2 steps to circumvent a bug in ifort v8.1
-    tmp_filename = Join_path_and_filename(L2BCresultdir,L2BC(1)%FH%File_Name)
+    tmp_filename = Join_path_and_filename(L2BCresultdir, &
+       L2BC_Headers%FH%File_Name)
     filename_hdr = trim(tmp_filename)//".HDR"
     filename_dbl = trim(tmp_filename)//".DBL"
 
@@ -228,10 +257,14 @@ contains
 
     L2Bfilename_local = "[Undefined]"
     IF (L2C_flag_local) THEN
-       L2Bfilename_local = L2BC(1)%FH%File_Name
-       L2Bfilename_local(18:18) = 'B'
-       ! This should change "2C" into "2B".
-       ! TODO: find a better solution
+       IF (present(L2Bfilename)) THEN
+          L2Bfilename_local = L2Bfilename
+       ELSE
+          ! use the old workaround to not break any tests
+          L2Bfilename_local = L2BC_Headers%FH%File_Name
+          L2Bfilename_local(18:18) = 'B'
+          ! This should change "2C" into "2B".
+       END IF
     END IF
 
     Param2Cfilename_local = "[Undefined]"
@@ -241,7 +274,7 @@ contains
     ! NOTE that this WriteL2BCtoBinaryFile fills the sizes in the MPH, SPH
     !      and DSD structures, and therefore it must be called first
     !       before trying to construct the XML header file !!!
-    call WriteL2BCtoBinaryFile(Num_BRC, L2BC, &
+    call WriteL2BCtoBinaryFile(Num_BRC, L2BC_Headers, L2BC, &
          N_Meas_to_write, N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
          L2BC_string, filename_dbl,&
          L1Bfilename, NWPfilename, CLMfilename, CALfilename, &
@@ -262,28 +295,36 @@ contains
     call xml_tree_create_header(xml_tree, ee_h_name, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! define which schema reference should be used
+    ! define which xml namespace should be used
     ! (this call must be done after the call to xml_tree_create_header()
     !  otherwise the simple_xml version cannot retrieve the needed 
     !  node_name of the root tag)
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !uri_ns_header    ! defined in xml_module
+    !file_type_L2B_N  ! defined in FixedHeader
+    !iodd_version_L2B ! defined in AeolusConstants
     IF (L2C_flag_local) THEN
-       call xml_tree_set_schema(xml_tree,"L2C_HDR.xsd",error_flag)
-       IF (error_flag .ne. no_error) return
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)//&
+                            "_"//trim(iodd_version_L2C_N)
     ELSE
-       call xml_tree_set_schema(xml_tree,"L2B_HDR.xsd",error_flag)
-       IF (error_flag .ne. no_error) return
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)//&
+                            "_"//trim(iodd_version_L2B_N)
     END IF
+
+    ! set the namespace tag
+    call xml_tree_set_namespace(xml_tree,xml_namespace_L2BC,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! fill all FH items in the xml tree
     path = "/"//ee_h_name
-    call Copy_FH_to_xml_tree(L2BC(1)%FH, path, xml_tree, error_flag)
+    call Copy_FH_to_xml_tree(L2BC_Headers%FH, path, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
     ! => write the MPH
-    call Copy_MPH_to_xml_tree(L2BC(1)%MPH, path, xml_tree, error_flag)
+    call Copy_MPH_to_xml_tree(L2BC_Headers%MPH, path, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
     ! => write the SPH
-    call Copy_L2BC_SPH_to_xml_tree(L2BC(1)%SPH, path, xml_tree, error_flag, &
-                                   L2C_flag_local)
+    call Copy_L2BC_SPH_to_xml_tree(L2BC_Headers%SPH, path, xml_tree, &
+                                   error_flag, L2C_flag_local)
     IF (error_flag .ne. no_error) return
 
     ! Write the HDR file including FH, MPH, and SPH
@@ -294,9 +335,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call logmsg(log_progress,"Successfully written productfile: "//&
-                trim(L2BC(1)%FH%File_Name))
+                trim(L2BC_Headers%FH%File_Name))
     write(filesize_string,"(i12)",err=999) &
-         get_filesize(trim(L2BC(1)%FH%File_Name)//".DBL")
+         get_filesize(trim(L2BC_Headers%FH%File_Name)//".DBL")
     call logmsg(log_progress,"Size of binary productfile was: "//&
                              trim(filesize_string)//" bytes")
 
@@ -316,7 +357,7 @@ contains
   end subroutine WriteL2BCfile
     !  #]
   !---------------------------------
-  subroutine WriteL2BCtoBinaryFile(Num_BRC, L2BC,&
+  subroutine WriteL2BCtoBinaryFile(Num_BRC, L2BC_Headers, L2BC,&
                N_Meas_to_write, N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write, &
                L2BC_string, filename_dbl,&
                L1Bfilename, NWPfilename, CLMfilename, CALfilename, &
@@ -324,13 +365,14 @@ contains
                L2Bfilename, Param2Cfilename, &
                L2C_flag, error_flag)
     !  #[
-    integer(i4_),       intent(in)  :: Num_BRC
+    integer,         intent(in) :: Num_BRC
     ! remark: Num_BRC may be less than the actual size of the L2BC array
     !         when a timewindow is applied, so use automatic dimensioning
-    type(L2BC_DataType), dimension(:),intent(inout) :: L2BC
-    integer(IntAuc),    intent(in)  :: N_Meas_to_write
-    integer(IntAuc),    intent(in)  :: N_Obs_Mie_to_write
-    integer(IntAuc),    intent(in)  :: N_Obs_Rayleigh_to_write
+    type(L2BC_HDR_DataType),              intent(inout) :: L2BC_Headers
+    type(L2BC_BRC_DataType), dimension(:),intent(inout) :: L2BC
+    integer(IntAuc), intent(in) :: N_Meas_to_write
+    integer(IntAuc), intent(in) :: N_Obs_Mie_to_write
+    integer(IntAuc), intent(in) :: N_Obs_Rayleigh_to_write
     character(len=3),   intent(in)  :: L2BC_string     ! "L2B" or "L2C"
     character(len=256), intent(in)  :: filename_dbl
     character(len=*),   intent(in)  :: L1Bfilename
@@ -342,10 +384,10 @@ contains
     character(len=*),   intent(in)  :: L2Bfilename     ! for L2C products only
     character(len=*),   intent(in)  :: Param2Cfilename ! for L2C products only
     logical,            intent(in)  :: L2C_flag        ! switch
-    integer,            intent(out) :: error_flag
+    integer,                    intent(out)   :: error_flag
 
     ! local variables
-    integer(i_)        :: fileunit, AllocStatus
+    integer            :: fileunit, AllocStatus
     integer(IntAl)     :: iBRC
 
     ! remark: this routine has no optional inputs anymore, which simplifies
@@ -377,10 +419,15 @@ contains
     ! values are consistent, since any programming mistake on our side on
     ! these fields could cause major confusion for external users.
 
+    ! Poli: -- disagree: N_Obs_Mie_Actual is not redundant with
+    ! M_Mie, since it may differ for each BRC, whereas M_Mie is constant for a
+    ! given L2B product file. The consistency test is changed to verify that
+    ! N_Obs_Mie_Actual does not exceed M_Mie (same for Rayleigh).
+
     consistency_problem_found = .false.
-    call Get_M_Meas(L2BC(1)%SPH,M_Meas_test,error_flag)
-    call Get_M_Mie(L2BC(1)%SPH,M_Mie_test,error_flag)
-    call Get_M_Rayleigh(L2BC(1)%SPH,M_Rayleigh_test,error_flag)
+    call Get_M_Meas(L2BC_Headers%SPH,M_Meas_test,error_flag)
+    call Get_M_Mie(L2BC_Headers%SPH,M_Mie_test,error_flag)
+    call Get_M_Rayleigh(L2BC_Headers%SPH,M_Rayleigh_test,error_flag)
     !print *,"M_Meas_test     = ",M_Meas_test
     !print *,"M_Mie_test      = ",M_Mie_test
     !print *,"M_Rayleigh_test = ",M_Rayleigh_test
@@ -445,95 +492,95 @@ contains
 
        ! test M_Mie consistency
 
-       IF (L2BC(iBRC)%Geoloc_ADS%N_Obs_Mie_Actual .ne. M_Mie_test) THEN
+       IF (L2BC(iBRC)%Geoloc_ADS%N_Obs_Mie_Actual .gt. M_Mie_test) THEN
           consistency_problem_found = .true.
           print *,"L2BC("//trim(str_cntr)//")%Geoloc_ADS%N_Obs_Mie_Actual = ",&
                L2BC(iBRC)%Geoloc_ADS%N_Obs_Mie_Actual
-          print *,"does not match the SPH value of M_Mie = ",M_Mie_test
+          print *,"exceeds the SPH value of M_Mie = ",M_Mie_test
        END IF
 
-       IF (L2BC(iBRC)%PCD_ADS%N_Obs_Mie_Actual .ne. M_Mie_test) THEN
+       IF (L2BC(iBRC)%PCD_ADS%N_Obs_Mie_Actual .gt. M_Mie_test) THEN
           consistency_problem_found = .true.
           print *,"L2BC("//trim(str_cntr)//")%PCD_ADS%N_Obs_Mie_Actual = ",&
                L2BC(iBRC)%PCD_ADS%N_Obs_Mie_Actual
-          print *,"does not match the SPH value of M_Mie = ",M_Mie_test
+          print *,"exceeds the SPH value of M_Mie = ",M_Mie_test
        END IF
 
-       IF (L2BC(iBRC)%Mie_MDS%N_Obs_Mie_Actual .ne. M_Mie_test) THEN
+       IF (L2BC(iBRC)%Mie_MDS%N_Obs_Mie_Actual .gt. M_Mie_test) THEN
           consistency_problem_found = .true.
           print *,"L2BC("//trim(str_cntr)//")%Mie_MDS%N_Obs_Mie_Actual = ",&
                L2BC(iBRC)%Mie_MDS%N_Obs_Mie_Actual
-          print *,"does not match the SPH value of M_Mie = ",M_Mie_test
+          print *,"exceeds the SPH value of M_Mie = ",M_Mie_test
        END IF
 
        IF (L2C_flag) THEN
-          IF (L2BC(iBRC)%Assim_PCD_ADS%N_Obs_Mie_Actual .ne. M_Mie_test) THEN
+          IF (L2BC(iBRC)%Assim_PCD_ADS%N_Obs_Mie_Actual .gt. M_Mie_test) THEN
              consistency_problem_found = .true.
              print *,"L2BC("//trim(str_cntr)//&
                   ")%Assim_PCD_ADS%N_Obs_Mie_Actual = ",&
                   L2BC(iBRC)%Assim_PCD_ADS%N_Obs_Mie_Actual
-             print *,"does not match the SPH value of M_Mie = ",M_Mie_test
+             print *,"exceeds the SPH value of M_Mie = ",M_Mie_test
           END IF
 
-          IF (L2BC(iBRC)%Mie_VecWind_MDS%N_Obs_Mie_Actual .ne. M_Mie_test) THEN
+          IF (L2BC(iBRC)%Mie_VecWind_MDS%N_Obs_Mie_Actual .gt. M_Mie_test) THEN
              consistency_problem_found = .true.
              print *,"L2BC("//trim(str_cntr)//&
                   ")%Mie_VecWind_MDS%N_Obs_Mie_Actual = ",&
                   L2BC(iBRC)%Mie_VecWind_MDS%N_Obs_Mie_Actual
-             print *,"does not match the SPH value of M_Mie = ",M_Mie_test
+             print *,"exceeds the SPH value of M_Mie = ",M_Mie_test
           END IF
        END IF ! L2C_flag
 
        ! test M_Rayleigh consistency
 
-       IF (L2BC(iBRC)%Geoloc_ADS%N_Obs_Rayleigh_Actual .ne. &
+       IF (L2BC(iBRC)%Geoloc_ADS%N_Obs_Rayleigh_Actual .gt. &
                                                  M_Rayleigh_test) THEN
           consistency_problem_found = .true.
           print *,"L2BC("//trim(str_cntr)//&
                ")%Geoloc_ADS%N_Obs_Rayleigh_Actual = ",&
                L2BC(iBRC)%Geoloc_ADS%N_Obs_Rayleigh_Actual
-          print *,"does not match the SPH value of M_Rayleigh = ",&
+          print *,"exceeds the SPH value of M_Rayleigh = ",&
                M_Rayleigh_test
        END IF
 
-       IF (L2BC(iBRC)%PCD_ADS%N_Obs_Rayleigh_Actual .ne. &
+       IF (L2BC(iBRC)%PCD_ADS%N_Obs_Rayleigh_Actual .gt. &
                                                  M_Rayleigh_test) THEN
           consistency_problem_found = .true.
           print *,"L2BC("//trim(str_cntr)//&
                ")%PCD_ADS%N_Obs_Rayleigh_Actual = ",&
                L2BC(iBRC)%PCD_ADS%N_Obs_Rayleigh_Actual
-          print *,"does not match the SPH value of M_Rayleigh = ",&
+          print *,"exceeds the SPH value of M_Rayleigh = ",&
                M_Rayleigh_test
        END IF
 
-       IF (L2BC(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual .ne. &
+       IF (L2BC(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual .gt. &
                                                  M_Rayleigh_test) THEN
           consistency_problem_found = .true.
           print *,"L2BC("//trim(str_cntr)//&
                ")%Rayleigh_MDS%N_Obs_Rayleigh_Actual = ",&
                L2BC(iBRC)%Rayleigh_MDS%N_Obs_Rayleigh_Actual
-          print *,"does not match the SPH value of M_Rayleigh = ",&
+          print *,"exceeds the SPH value of M_Rayleigh = ",&
                M_Rayleigh_test
        END IF
 
        IF (L2C_flag) THEN
-          IF (L2BC(iBRC)%Assim_PCD_ADS%N_Obs_Rayleigh_Actual .ne. &
+          IF (L2BC(iBRC)%Assim_PCD_ADS%N_Obs_Rayleigh_Actual .gt. &
                                                  M_Rayleigh_test) THEN
              consistency_problem_found = .true.
              print *,"L2BC("//trim(str_cntr)//&
                   ")%Assim_PCD_ADS%N_Obs_Rayleigh_Actual = ",&
                   L2BC(iBRC)%Assim_PCD_ADS%N_Obs_Rayleigh_Actual
-             print *,"does not match the SPH value of M_Rayleigh = ",&
+             print *,"exceeds the SPH value of M_Rayleigh = ",&
                   M_Rayleigh_test
           END IF
 
-          IF (L2BC(iBRC)%Rayleigh_VecWind_MDS%N_Obs_Rayleigh_Actual .ne. &
+          IF (L2BC(iBRC)%Rayleigh_VecWind_MDS%N_Obs_Rayleigh_Actual .gt. &
                                                  M_Rayleigh_test) THEN
              consistency_problem_found = .true.
              print *,"L2BC("//trim(str_cntr)//&
                   ")%Rayleigh_VecWind_MDS%N_Obs_Rayleigh_Actual = ",&
                   L2BC(iBRC)%Rayleigh_VecWind_MDS%N_Obs_Rayleigh_Actual
-             print *,"does not match the SPH value of M_Rayleigh = ",&
+             print *,"exceeds the SPH value of M_Rayleigh = ",&
                   M_Rayleigh_test
           END IF
        END IF ! L2C_flag
@@ -550,15 +597,15 @@ contains
     !  #]
     !  #[ fill Geolocation_DSD
 
-    IF (.not. associated(L2BC(1)%SPH%Geolocation_DSD)) THEN
-       allocate(L2BC(1)%SPH%Geolocation_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%Geolocation_DSD)) THEN
+       allocate(L2BC_Headers%SPH%Geolocation_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%Geolocation_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%Geolocation_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999    
 
     IF (associated(L2BC(1)%Geoloc_ADS)) THEN
@@ -569,12 +616,14 @@ contains
        ! processed dye to the <Time_Interval> setting of the JobOrder
        Dsr_size = 0
     END IF
-    Ds_offset = GetByteSize_MPH_KVT()+GetByteSize_L2B_SPH_KVT(L2C_flag)
+
+    Ds_offset = GetByteSize_MPH_KVT() + &
+                GetByteSize_L2B_SPH_KVT(L2C_flag)
     ! Geolocation is an attached annotation dataset, 
     ! so no need to set the filename.
-    call Fill_DSD_items (L2BC(1)%SPH%Geolocation_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%Geolocation_DSD, &
              L2B_DS_Name_Geolocation_ADS, L2B_DS_Type_Geolocation_ADS, &
-             Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! remember this, for use in the next DSD
@@ -582,15 +631,15 @@ contains
 
     !  #]
     !  #[ fill PCD_DSD
-    IF (.not. associated(L2BC(1)%SPH%PCD_DSD)) THEN
-       allocate(L2BC(1)%SPH%PCD_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%PCD_DSD)) THEN
+       allocate(L2BC_Headers%SPH%PCD_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%PCD_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%PCD_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     IF (associated(L2BC(1)%PCD_ADS)) THEN
@@ -603,24 +652,24 @@ contains
 
     ! PCD is an attached annotation dataset, 
     ! so no need to set the filename.
-    call Fill_DSD_items (L2BC(1)%SPH%PCD_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%PCD_DSD, &
              L2B_DS_Name_PCD_ADS, L2B_DS_Type_PCD_ADS, &
-             Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! remember this, for use in the next DSD
     Ds_offset = Ds_offset + Dsr_size*Num_BRC
     !  #]
     !  #[ fill Mie_DSD
-    IF (.not. associated(L2BC(1)%SPH%Mie_DSD)) THEN
-       allocate(L2BC(1)%SPH%Mie_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%Mie_DSD)) THEN
+       allocate(L2BC_Headers%SPH%Mie_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%Mie_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%Mie_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     IF (associated(L2BC(1)%Mie_MDS)) THEN
@@ -633,24 +682,24 @@ contains
 
     ! Mie is an attached annotation dataset, 
     ! so no need to set the filename.
-    call Fill_DSD_items (L2BC(1)%SPH%Mie_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%Mie_DSD, &
              L2B_DS_Name_Mie_MDS, L2B_DS_Type_Mie_MDS, &
-             Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! remember this, for use in the next DSD
     Ds_offset = Ds_offset + Dsr_size*Num_BRC
     !  #]
     !  #[ fill Rayleigh_DSD
-    IF (.not. associated(L2BC(1)%SPH%Rayleigh_DSD)) THEN
-       allocate(L2BC(1)%SPH%Rayleigh_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%Rayleigh_DSD)) THEN
+       allocate(L2BC_Headers%SPH%Rayleigh_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%Rayleigh_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%Rayleigh_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
     IF (associated(L2BC(1)%Rayleigh_MDS)) THEN
        Dsr_size = Get_ByteSize_L2B_Rayleigh_MDS(L2BC(1)%Rayleigh_MDS,&
@@ -661,9 +710,9 @@ contains
     ! Ds_offset has already been set above
     ! Rayleigh is an attached annotation dataset, 
     ! so no need to set the filename.
-    call Fill_DSD_items (L2BC(1)%SPH%Rayleigh_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%Rayleigh_DSD, &
              L2B_DS_Name_Rayleigh_MDS, L2B_DS_Type_Rayleigh_MDS, &
-             Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+             Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
     IF (error_flag .ne. no_error) goto 999
     ! remember this, for use in the next DSD or in the MPH Tot_Prod_Size field
     Ds_offset = Ds_offset + Dsr_size*Num_BRC
@@ -671,15 +720,15 @@ contains
     
     IF (L2C_flag) THEN
        !  #[ fill Assim_PCD_DSD
-       IF (.not. associated(L2BC(1)%SPH%Assim_PCD_DSD)) THEN
-          allocate(L2BC(1)%SPH%Assim_PCD_DSD,STAT=AllocStatus)
+       IF (.not. associated(L2BC_Headers%SPH%Assim_PCD_DSD)) THEN
+          allocate(L2BC_Headers%SPH%Assim_PCD_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
              print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
              error_flag = error_allocate
              goto 999
           END IF
        END IF
-       call Init_DSD(L2BC(1)%SPH%Assim_PCD_DSD,error_flag)
+       call Init_DSD(L2BC_Headers%SPH%Assim_PCD_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
        IF (associated(L2BC(1)%Assim_PCD_ADS)) THEN
@@ -692,24 +741,24 @@ contains
        
        ! Mie is an attached annotation dataset, 
        ! so no need to set the filename.
-       call Fill_DSD_items (L2BC(1)%SPH%Assim_PCD_DSD, &
+       call Fill_DSD_items (L2BC_Headers%SPH%Assim_PCD_DSD, &
             L2C_DS_Name_AssimPCD_ADS, L2C_DS_Type_AssimPCD_ADS, &
-            Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+            Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
        IF (error_flag .ne. no_error) goto 999
        
        ! remember this, for use in the next DSD
        Ds_offset = Ds_offset + Dsr_size*Num_BRC
        !  #]       
        !  #[ fill Mie_VecWind_DSD
-       IF (.not. associated(L2BC(1)%SPH%Mie_VecWind_DSD)) THEN
-          allocate(L2BC(1)%SPH%Mie_VecWind_DSD,STAT=AllocStatus)
+       IF (.not. associated(L2BC_Headers%SPH%Mie_VecWind_DSD)) THEN
+          allocate(L2BC_Headers%SPH%Mie_VecWind_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
              print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
              error_flag = error_allocate
              goto 999
           END IF
        END IF
-       call Init_DSD(L2BC(1)%SPH%Mie_VecWind_DSD,error_flag)
+       call Init_DSD(L2BC_Headers%SPH%Mie_VecWind_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
        IF (associated(L2BC(1)%Mie_VecWind_MDS)) THEN
@@ -722,24 +771,24 @@ contains
        
        ! Mie_VecWind is an attached annotation dataset, 
        ! so no need to set the filename.
-       call Fill_DSD_items (L2BC(1)%SPH%Mie_VecWind_DSD, &
+       call Fill_DSD_items (L2BC_Headers%SPH%Mie_VecWind_DSD, &
             L2C_DS_Name_MieVec_MDS, L2C_DS_Type_MieVec_MDS, &
-            Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+            Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
        IF (error_flag .ne. no_error) goto 999
        
        ! remember this, for use in the next DSD
        Ds_offset = Ds_offset + Dsr_size*Num_BRC
        !  #]
        !  #[ fill Rayleigh_VecWind_DSD
-       IF (.not. associated(L2BC(1)%SPH%Rayleigh_VecWind_DSD)) THEN
-          allocate(L2BC(1)%SPH%Rayleigh_VecWind_DSD,STAT=AllocStatus)
+       IF (.not. associated(L2BC_Headers%SPH%Rayleigh_VecWind_DSD)) THEN
+          allocate(L2BC_Headers%SPH%Rayleigh_VecWind_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
              print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
              error_flag = error_allocate
              goto 999
           END IF
        END IF
-       call Init_DSD(L2BC(1)%SPH%Rayleigh_VecWind_DSD,error_flag)
+       call Init_DSD(L2BC_Headers%SPH%Rayleigh_VecWind_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
        IF (associated(L2BC(1)%Rayleigh_VecWind_MDS)) THEN
@@ -753,9 +802,9 @@ contains
        
        ! RayleighVec is an attached measurement dataset, 
        ! so no need to set the filename.
-       call Fill_DSD_items (L2BC(1)%SPH%Rayleigh_VecWind_DSD, &
+       call Fill_DSD_items (L2BC_Headers%SPH%Rayleigh_VecWind_DSD, &
             L2C_DS_Name_RayleighVec_MDS, L2C_DS_Type_RayleighVec_MDS, &
-            Ds_Offset, Num_BRC, Dsr_Size, error_flag)
+            Ds_Offset, int(Num_BRC,IntAl), Dsr_Size, error_flag)
        IF (error_flag .ne. no_error) goto 999
        
        ! remember this, for use in the MPH product_size field
@@ -765,20 +814,20 @@ contains
     
     !  #[ fill L1B Product DSD
     ! L1B_DSD.1 initialize L1B_DSD
-    IF (.not. associated(L2BC(1)%SPH%l1B_DSD)) THEN
-       allocate(L2BC(1)%SPH%L1B_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%l1B_DSD)) THEN
+       allocate(L2BC_Headers%SPH%L1B_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%L1B_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%L1B_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! L1B_DSD.5 Update DSD information
     ! this is a referenced DS, so set positions and sizes to zero
-    call Fill_DSD_items (L2BC(1)%SPH%L1B_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%L1B_DSD, &
          L2B_DS_Name_L1B_Product, L2B_DS_Type_L1B_Product, &
          Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
          error_flag=error_flag, &
@@ -787,20 +836,20 @@ contains
     !  #]
     !  #[ fill L2B Met MDS DSD
     ! Met_DSD.1 initialize Met_DSD
-    IF (.not. associated(L2BC(1)%SPH%Met_DSD)) THEN
-       allocate(L2BC(1)%SPH%Met_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%Met_DSD)) THEN
+       allocate(L2BC_Headers%SPH%Met_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%Met_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%Met_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! Met_DSD.5 Update DSD information
     ! this is a referenced DS, so set positions and sizes to zero
-    call Fill_DSD_items (L2BC(1)%SPH%MET_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%MET_DSD, &
          L2B_DS_Name_Met_MDS, L2B_DS_Type_Met_MDS, &
          Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
          error_flag=error_flag, &
@@ -809,20 +858,20 @@ contains
     !  #]
     !  #[ fill L2B RBC ADS DSD
     ! RBC_DSD.1 initialize RBC
-    IF (.not. associated(L2BC(1)%SPH%RBC_DSD)) THEN
-       allocate(L2BC(1)%SPH%RBC_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%RBC_DSD)) THEN
+       allocate(L2BC_Headers%SPH%RBC_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%RBC_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%RBC_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! RBC_DSD.5 Update DSD information
     ! this is a referenced DS, so set positions and sizes to zero
-    call Fill_DSD_items (L2BC(1)%SPH%RBC_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%RBC_DSD, &
        L2B_DS_Name_RBC_Product, L2B_DS_Type_RBC_Product, &
        Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
        error_flag=error_flag, &
@@ -831,20 +880,20 @@ contains
     !  #]
     !  #[ fill L2B CLM DSD
     ! CLM_DSD.1 initialize CLM
-    IF (.not. associated(L2BC(1)%SPH%CLM_DSD)) THEN
-       allocate(L2BC(1)%SPH%CLM_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%CLM_DSD)) THEN
+       allocate(L2BC_Headers%SPH%CLM_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%CLM_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%CLM_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! CLM_DSD.5 Update DSD information
     ! this is a referenced DS, so set positions and sizes to zero
-    call Fill_DSD_items (L2BC(1)%SPH%CLM_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%CLM_DSD, &
        L2B_DS_Name_CLM_Product, L2B_DS_Type_CLM_Product, &
        Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
        error_flag=error_flag, &
@@ -853,20 +902,20 @@ contains
     !  #]
     !  #[ fill L2B CAL DSD
     ! CAL_DSD.1 initialize CAL
-    IF (.not. associated(L2BC(1)%SPH%CAL_DSD)) THEN
-       allocate(L2BC(1)%SPH%CAL_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%CAL_DSD)) THEN
+       allocate(L2BC_Headers%SPH%CAL_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%CAL_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%CAL_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! CAL_DSD.5 Update DSD information
     ! this is a referenced DS, so set positions and sizes to zero
-    call Fill_DSD_items (L2BC(1)%SPH%CAL_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%CAL_DSD, &
        L2B_DS_Name_CAL_Product, L2B_DS_Type_CAL_Product, &
        Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
        error_flag=error_flag, &
@@ -875,20 +924,20 @@ contains
     !  #]
     !  #[ fill L2B_Param ADS
     ! Par2B_DSD.1 initialize L2B_Param_DSD
-    IF (.not. associated(L2BC(1)%SPH%L2B_Param_DSD)) THEN
-       allocate(L2BC(1)%SPH%L2B_Param_DSD,STAT=AllocStatus)
+    IF (.not. associated(L2BC_Headers%SPH%L2B_Param_DSD)) THEN
+       allocate(L2BC_Headers%SPH%L2B_Param_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
           error_flag = error_allocate
           goto 999
        END IF
     END IF
-    call Init_DSD(L2BC(1)%SPH%L2B_Param_DSD,error_flag)
+    call Init_DSD(L2BC_Headers%SPH%L2B_Param_DSD,error_flag)
     IF (error_flag .ne. no_error) goto 999
 
     ! Par2B_DSD.5 Update DSD information
     ! this is a referenced DS, so set positions and sizes to zero
-    call Fill_DSD_items (L2BC(1)%SPH%L2B_Param_DSD, &
+    call Fill_DSD_items (L2BC_Headers%SPH%L2B_Param_DSD, &
        L2B_DS_Name_L2B_Param_ADS, L2B_DS_Type_L2B_Param_ADS, &
        Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
        error_flag=error_flag, &
@@ -901,20 +950,20 @@ contains
     IF (L2C_flag) THEN
        !  #[ fill L2B Product DSD
        ! L2B_DSD.1 initialize L2B_DSD
-       IF (.not. associated(L2BC(1)%SPH%L2B_DSD)) THEN
-          allocate(L2BC(1)%SPH%L2B_DSD,STAT=AllocStatus)
+       IF (.not. associated(L2BC_Headers%SPH%L2B_DSD)) THEN
+          allocate(L2BC_Headers%SPH%L2B_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
              print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
              error_flag = error_allocate
              goto 999
           END IF
        END IF
-       call Init_DSD(L2BC(1)%SPH%L2B_DSD,error_flag)
+       call Init_DSD(L2BC_Headers%SPH%L2B_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
        ! L2B_DSD.5 Update DSD information
        ! this is a referenced DS, so set positions and sizes to zero
-       call Fill_DSD_items (L2BC(1)%SPH%L2B_DSD, &
+       call Fill_DSD_items (L2BC_Headers%SPH%L2B_DSD, &
             L2C_DS_Name_L2B_Product, L2C_DS_Type_L2B_Product, &
             Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
             error_flag=error_flag, &
@@ -923,20 +972,20 @@ contains
        !  #]
        !  #[ fill L2C_Param DSD
        ! Par2C_DSD.1 initialize L2C_Param_DSD
-       IF (.not. associated(L2BC(1)%SPH%L2C_Param_DSD)) THEN
-          allocate(L2BC(1)%SPH%L2C_Param_DSD,STAT=AllocStatus)
+       IF (.not. associated(L2BC_Headers%SPH%L2C_Param_DSD)) THEN
+          allocate(L2BC_Headers%SPH%L2C_Param_DSD,STAT=AllocStatus)
           IF (AllocStatus .ne. 0) THEN
              print *,"WriteL2BCtoBinaryFile: ERROR: Allocation failure:"
              error_flag = error_allocate
              goto 999
           END IF
        END IF
-       call Init_DSD(L2BC(1)%SPH%L2C_Param_DSD,error_flag)
+       call Init_DSD(L2BC_Headers%SPH%L2C_Param_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 999
 
        ! Par2C_DSD.5 Update DSD information
        ! this is a referenced DS, so set positions and sizes to zero
-       call Fill_DSD_items (L2BC(1)%SPH%L2C_Param_DSD, &
+       call Fill_DSD_items (L2BC_Headers%SPH%L2C_Param_DSD, &
             L2C_DS_Name_L2C_Param_ADS, L2C_DS_Type_L2C_Param_ADS, &
             Ds_Offset=0_intAd, Num_Dsr=0_IntAl, Dsr_Size=0_IntAl, &
             error_flag=error_flag, &
@@ -955,7 +1004,7 @@ contains
        Num_Dsd         = Num_DSD_L2B
        Num_Attached_DS = Num_DS_L2B
     END IF
-    call Fill_MPH_Sizes(L2BC(1)%MPH,&
+    call Fill_MPH_Sizes(L2BC_Headers%MPH,&
                         Tot_Size      = Tot_Product_Size,&
                         Sph_Size      = GetByteSize_L2B_SPH_KVT(L2C_flag),&
                         Num_Dsd       = Num_Dsd,&
@@ -978,12 +1027,12 @@ contains
     !  #]
     !  #[ 2. write L2BC MPH
     call logmsg(log_info,'WriteL2BCtoBinaryFile: writing MPH')
-    call Write_MPH_to_KVT(L2BC(1)%MPH,fileunit,error_flag)
+    call Write_MPH_to_KVT(L2BC_Headers%MPH,fileunit,error_flag)
     IF (error_flag .ne. no_error) goto 998 ! abort writing the file
     !  #]
     !  #[ 3. write L2BC SPH
     call logmsg(log_info,'WriteL2BCtoBinaryFile: writing SPH')
-    call Write_L2BC_SPH_to_KVT(L2BC(1)%SPH,fileunit,&
+    call Write_L2BC_SPH_to_KVT(L2BC_Headers%SPH,fileunit,&
                                error_flag,L2C_flag=L2C_flag)
     IF (error_flag .ne. no_error) goto 998 ! abort writing the file
     !  #]
@@ -1005,10 +1054,10 @@ contains
                                  N_Obs_Rayleigh_to_write, error_flag)
        IF (error_flag .ne. no_error) goto 998
        inquire(unit=fileunit,nextrec=endpos)
-       endpos=endpos-1
-       loc_size=int(endpos-begpos,i4_)+1_i4_
+       endpos   = endpos-1
+       loc_size = endpos-begpos+1
        ! verify that all the DSRs have the same size
-       IF (loc_size.ne.L2BC(1)%SPH%Geolocation_DSD%size_of_one_dsr) THEN
+       IF (loc_size.ne.L2BC_Headers%SPH%Geolocation_DSD%size_of_one_dsr) THEN
           call logmsg(log_warn,"WriteL2BCtoBinaryFile: WARNING: "//&
                       "Geolocation_ADS DSRs have variable sizes")
        ENDIF
@@ -1016,8 +1065,8 @@ contains
     ! 4.4 get position and size after writing this DS
     inquire(unit=fileunit,nextrec=filepos_after)
 
-    size_of_ds_calc = L2BC(1)%SPH%Geolocation_DSD%size_of_one_dsr * &
-                      L2BC(1)%SPH%Geolocation_DSD%nr_of_dataset_records
+    size_of_ds_calc = L2BC_Headers%SPH%Geolocation_DSD%size_of_one_dsr * &
+                      L2BC_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
     IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
        print *,"ERROR in WriteL2BCtoBinaryFile: Total size of Geolocation_ADS"
        print *,"is not consistent with DSD content !!!"
@@ -1041,12 +1090,12 @@ contains
                               N_Obs_Rayleigh_to_write ,error_flag)
        IF (error_flag .ne. no_error) goto 998
        inquire(unit=fileunit,nextrec=endpos)
-       endpos=endpos-1
-       loc_size=int(endpos-begpos,i4_)+1_i4_
+       endpos   = endpos-1
+       loc_size = endpos-begpos+1
        IF (iBRC.eq.1) THEN
-          L2BC(1)%SPH%PCD_DSD%size_of_one_dsr=loc_size
+          L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr=loc_size
        ELSE
-          IF (loc_size.ne.L2BC(1)%SPH%PCD_DSD%size_of_one_dsr) THEN
+          IF (loc_size.ne.L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr) THEN
              print *,'WriteL2BCtoBinaryFile: WARNING: PCD_ADS DSRs have variable sizes'
           ENDIF
        ENDIF
@@ -1054,8 +1103,8 @@ contains
     ! 5.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
 
-    size_of_ds_calc = L2BC(1)%SPH%PCD_DSD%size_of_one_dsr * &
-                      L2BC(1)%SPH%PCD_DSD%nr_of_dataset_records
+    size_of_ds_calc = L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr * &
+                      L2BC_Headers%SPH%PCD_DSD%nr_of_dataset_records
     IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
        print *,"ERROR in WriteL2BCtoBinaryFile: Total size of PCD_ADS"
        print *,"is not consistent with DSD content !!!"
@@ -1079,12 +1128,12 @@ contains
                                error_flag)
        IF (error_flag .ne. no_error) goto 998
        inquire(unit=fileunit,nextrec=endpos)
-       endpos=endpos-1
-       loc_size=int(endpos-begpos,i4_)+1_i4_
+       endpos   = endpos-1
+       loc_size = endpos-begpos+1
        IF (iBRC.eq.1) THEN
-          L2BC(1)%SPH%Mie_DSD%size_of_one_dsr=loc_size
+          L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr=loc_size
        ELSE
-          IF (loc_size.ne.L2BC(1)%SPH%Mie_DSD%size_of_one_dsr) THEN
+          IF (loc_size.ne.L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr) THEN
              print *,'WriteL2BCtoBinaryFile: WARNING: Mie_MDS DSRs have variable sizes'
           ENDIF
        ENDIF
@@ -1093,8 +1142,8 @@ contains
     ! 6.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
 
-    size_of_ds_calc = L2BC(1)%SPH%Mie_DSD%size_of_one_dsr * &
-                      L2BC(1)%SPH%Mie_DSD%nr_of_dataset_records
+    size_of_ds_calc = L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr * &
+                      L2BC_Headers%SPH%Mie_DSD%nr_of_dataset_records
     IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
        print *,"ERROR in WriteL2BCtoBinaryFile: Total size of Mie_MDS"
        print *,"is not consistent with DSD content !!!"
@@ -1118,12 +1167,12 @@ contains
                                    error_flag)
        IF (error_flag .ne. no_error) goto 998
        inquire(unit=fileunit,nextrec=endpos)
-       endpos=endpos-1
-       loc_size=int(endpos-begpos,i4_)+1_i4_
+       endpos   = endpos-1
+       loc_size = endpos-begpos+1
        IF (iBRC.eq.1) THEN
-          L2BC(1)%SPH%Rayleigh_DSD%size_of_one_dsr=loc_size
+          L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr=loc_size
        ELSE
-          IF (loc_size.ne.L2BC(1)%SPH%Rayleigh_DSD%size_of_one_dsr) THEN
+          IF (loc_size.ne.L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr) THEN
              print *,'WriteL2BCtoBinaryFile: WARNING: '//&
                   'Rayleigh_MDS DSRs have variable sizes'
           ENDIF
@@ -1132,8 +1181,8 @@ contains
 
     ! 7.4 get position and size after writing one DS
     inquire(unit=fileunit,nextrec=filepos_after)
-    size_of_ds_calc = L2BC(1)%SPH%Rayleigh_DSD%size_of_one_dsr * &
-                      L2BC(1)%SPH%Rayleigh_DSD%nr_of_dataset_records
+    size_of_ds_calc = L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr * &
+                      L2BC_Headers%SPH%Rayleigh_DSD%nr_of_dataset_records
     IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
        print *,"ERROR in WriteL2BCtoBinaryFile: Total size of Rayleigh_MDS"
        print *,"is not consistent with DSD content !!!"
@@ -1159,12 +1208,12 @@ contains
                                       N_Obs_Rayleigh_to_write,error_flag)
           IF (error_flag .ne. no_error) goto 998
           inquire(unit=fileunit,nextrec=endpos)
-          endpos=endpos-1
-          loc_size=int(endpos-begpos,i4_)+1_i4_
+          endpos   = endpos-1
+          loc_size = endpos-begpos+1
           IF (iBRC.eq.1) THEN
-             L2BC(1)%SPH%Assim_PCD_DSD%size_of_one_dsr=loc_size
+             L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr=loc_size
           ELSE
-             IF (loc_size.ne.L2BC(1)%SPH%Assim_PCD_DSD%size_of_one_dsr) THEN
+             IF (loc_size.ne.L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr) THEN
                 print *,'WriteL2BCtoBinaryFile: WARNING: '//&
                      'Assim_PCD_ADS DSRs have variable sizes'
              ENDIF
@@ -1174,8 +1223,8 @@ contains
        ! Assim_PCD.4 get position and size after writing one DS
        inquire(unit=fileunit,nextrec=filepos_after)
 
-       size_of_ds_calc = L2BC(1)%SPH%Assim_PCD_DSD%size_of_one_dsr * &
-            L2BC(1)%SPH%Assim_PCD_DSD%nr_of_dataset_records
+       size_of_ds_calc = L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr * &
+            L2BC_Headers%SPH%Assim_PCD_DSD%nr_of_dataset_records
 
        IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
           print *,"ERROR in WriteL2BCtoBinaryFile: Total size of Assim_PCD_ADS"
@@ -1199,12 +1248,12 @@ contains
                                     N_Obs_Mie_to_write,error_flag)
           IF (error_flag .ne. no_error) goto 998
           inquire(unit=fileunit,nextrec=endpos)
-          endpos=endpos-1
-          loc_size=int(endpos-begpos,i4_)+1_i4_
+          endpos   = endpos-1
+          loc_size = endpos-begpos+1
           IF (iBRC.eq.1) THEN
-             L2BC(1)%SPH%Mie_VecWind_DSD%size_of_one_dsr=loc_size
+             L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr=loc_size
           ELSE
-             IF (loc_size.ne.L2BC(1)%SPH%Mie_VecWind_DSD%size_of_one_dsr) THEN
+             IF (loc_size.ne.L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr) THEN
                 print *,'WriteL2BCtoBinaryFile: WARNING: MieVec_MDS DSRs have variable sizes'
              ENDIF
           ENDIF
@@ -1213,8 +1262,8 @@ contains
        ! L2C_Mie_VecWind_MDS.4 get position and size after writing one DS
        inquire(unit=fileunit,nextrec=filepos_after)
 
-       size_of_ds_calc = L2BC(1)%SPH%Mie_VecWind_DSD%size_of_one_dsr * &
-            L2BC(1)%SPH%Mie_VecWind_DSD%nr_of_dataset_records
+       size_of_ds_calc = L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr * &
+            L2BC_Headers%SPH%Mie_VecWind_DSD%nr_of_dataset_records
        IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
           print *,"ERROR in WriteL2BCtoBinaryFile: Total size of"
           print *,"Mie_WindVec_MDS is not consistent with DSD content !!!"
@@ -1238,12 +1287,12 @@ contains
                                          N_Obs_Rayleigh_to_write,error_flag)
           IF (error_flag .ne. no_error) goto 998
           inquire(unit=fileunit,nextrec=endpos)
-          endpos=endpos-1
-          loc_size=int(endpos-begpos,i4_)+1_i4_
+          endpos   = endpos-1
+          loc_size = endpos-begpos+1
           IF (iBRC.eq.1) THEN
-             L2BC(1)%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr=loc_size
+             L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr=loc_size
           ELSE
-             IF (loc_size.ne.L2BC(1)%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr) THEN
+             IF (loc_size.ne.L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr) THEN
                 print *,'WriteL2BCtoBinaryFile: WARNING: Rayleigh_VecWind_MDS DSRs have variable sizes'
              ENDIF
           ENDIF
@@ -1251,8 +1300,8 @@ contains
        ! L2C_Ray_VecWind.4 get position and size after writing one DS
        inquire(unit=fileunit,nextrec=filepos_after)
 
-       size_of_ds_calc = L2BC(1)%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr * &
-            L2BC(1)%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records
+       size_of_ds_calc = L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr * &
+            L2BC_Headers%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records
        IF (size_of_ds_calc .ne. (filepos_after-filepos_before)) THEN
           print *,"ERROR in WriteL2BCtoBinaryFile: Total size of"
           print *,"Rayleigh_WindVec_MDS is not consistent with DSD content !!!"
@@ -1296,17 +1345,17 @@ contains
   end subroutine WriteL2BCtoBinaryFile
     !  #]  
   !---------------------------------
-  subroutine WriteProductList(L2BC,path_and_filename_JobOrder,error_flag)
+  subroutine WriteProductList(L2BC_Headers,path_and_filename_JobOrder,error_flag)
     !  #[
 
     ! create the little Product List file, required by the 
     ! Thin Layer system:
-    type(L2BC_DataType), intent(in)  :: L2BC
+    type(L2BC_HDR_DataType), intent(in)  :: L2BC_Headers
     character(len=256),  intent(in)  :: path_and_filename_JobOrder
     integer,             intent(out) :: error_flag
 
     ! local variable
-    integer(i_)        :: fileunit, l
+    integer            :: fileunit, l
     character(len=256) :: order_id, ProductListFileName
     character(len=256) :: filename_JobOrder
     character(len=256) :: pathname_JobOrder
@@ -1356,8 +1405,8 @@ contains
     fileunit = get_lun()
     open(unit=fileunit,file=ProductListFileName,status="replace",&
          action="write",err=999)
-    write(fileunit,"(a)",err=998) trim(L2BC%FH%File_Name)//".HDR"
-    write(fileunit,"(a)",err=998) trim(L2BC%FH%File_Name)//".DBL"
+    write(fileunit,"(a)",err=998) trim(L2BC_Headers%FH%File_Name)//".HDR"
+    write(fileunit,"(a)",err=998) trim(L2BC_Headers%FH%File_Name)//".DBL"
     close(fileunit)
     call free_lun(fileunit)
 

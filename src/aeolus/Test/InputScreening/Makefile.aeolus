@@ -4,7 +4,7 @@
 #                                                      #
 #    Written by:  Jos de Kloe/David Tan                #
 #    created:     12-Jun-2006                          #
-#    last change: 21-Nov-2006                          #
+#    last change: 27-Feb-2008                          #
 #------------------------------------------------------#
 
 # General settings and compiler options
@@ -20,7 +20,8 @@ TESTNAME1   = Test_Screening_L1B_Data
 TESTOUTPUT1         = testoutput1.$(EXECUTABLE1)
 EXPECTEDTESTOUTPUT1 = $(TESTOUTPUT1).expected
 
-DATADIR_L1B = ../../L1B_file_handling/
+# L1B v1.04, N=67, NumBRC=2
+DATADIR_L1B = ../../input_data/l1bv104_postfat_example01_20061121_N_67/
 DATAFILEA   = AE_TEST_ALD_U_N_1B_20071002T000001986_000028000_000004_0002
 DATAFILE1   = $(DATAFILEA).HDR
 DATAFILE2   = $(DATAFILEA).DBL
@@ -56,7 +57,7 @@ $(DATAFILE2):
 	@-../check_datafile_exists $(DATADIR_L1B)$(DATAFILE2)
 	@$(LN) $(LNFLAGS) $(DATADIR_L1B)$(DATAFILE2) $(DATAFILE2)
 $(DATAFILE_AUXPAR):
-	@$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR)
+	@$(LN) $(LNFLAGS) $(DATADIR_L2B_AUXPAR)$(DATAFILE_AUXPAR) .
 
 #--------------------------------------------------------------------
 # some code to clean up 

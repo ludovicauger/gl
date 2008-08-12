@@ -147,7 +147,6 @@ CHARACTER(LEN=80) :: CLERROR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "rttov_ec.h"
 #include "abor1.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('RADTR_ML',0,ZHOOK_HANDLE)

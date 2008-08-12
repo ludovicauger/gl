@@ -3,6 +3,7 @@ program TestL2B_PCD_ADS
   !
   !     Modifications:
   !     09-Mar-2007 J. de Kloe completely reorganised
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ modules used
@@ -12,7 +13,6 @@ program TestL2B_PCD_ADS
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAs, IntAl
   ! support modules
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, error_opening_file, program_abort
   USE c_support, only: get_filesize
   !  #]
@@ -26,7 +26,7 @@ program TestL2B_PCD_ADS
   TYPE(Mie_Processing_QC_Type)      :: test_Mie_Processing_QC
   TYPE(Rayleigh_Processing_QC_Type) :: test_Rayleigh_Processing_QC
   TYPE(L2B_PCD_ADS_type),   pointer :: test_L2B_PCD_ADS
-  integer(i_)     :: fileunit, error_flag, s_actual
+  integer         :: fileunit, error_flag, s_actual
   integer(IntAs)  :: N_Meas_to_write
   integer(IntAs)  :: N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write
   integer(IntAs)  :: N_Range_Gates0, N_Meas0

@@ -1,0 +1,3 @@
+DEP_SELANDWEIGHMEASUREMENTS= ../Meas_Selection_Weighting/
+OBJECTS_SELANDWEIGHMEASUREMENTS = \
+   $(DEP_SELANDWEIGHMEASUREMENTS)select_and_weigh_measurements.o

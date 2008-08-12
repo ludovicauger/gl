@@ -15,6 +15,7 @@ module L2B_AuxPar_SPH
   !      12-May-2006  D. Tan       Null use of ParKind1 module
   !      09-Mar-2007  D. Tan       Remove un-needed RBC code
   !      07-Jun-2007  J. de Kloe   adapted to changed xml interface
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #] 
   !  #[ Modules used
@@ -40,7 +41,6 @@ module L2B_AuxPar_SPH
                           error_reading_file, error_writing_file
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE Numerics, only: i_ !, i2_, i4_, i8_, r_, r8_
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   !  #]
@@ -49,7 +49,7 @@ module L2B_AuxPar_SPH
 
   public
 
-  integer(i_), parameter :: maxlen_SPH_Descriptor   = 28
+  integer, parameter :: maxlen_SPH_Descriptor   = 28
 
   TYPE L2B_AuxPar_SPH_type
      !  #[
@@ -79,7 +79,7 @@ contains
   subroutine Init_L2B_AuxPar_SPH(L2B_AuxPar_SPH,error_flag)
     !  #[
     TYPE(L2B_AuxPar_SPH_type), pointer     :: L2B_AuxPar_SPH
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
     
     error_flag = no_error
     IF (.not. associated(L2B_AuxPar_SPH)) THEN
@@ -102,7 +102,7 @@ contains
     !  #[
     TYPE(L2B_AuxPar_SPH_type), pointer     :: L2B_AuxPar_SPH
     character(len=*),          intent(in)  :: prefix
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     error_flag = no_error
     call AsciiWrite_L2B_AuxPar_SPH(L2B_AuxPar_SPH,fileunit_stdout,prefix,&
@@ -115,9 +115,9 @@ contains
                                        error_flag)
     !  #[
     TYPE(L2B_AuxPar_SPH_type), pointer     :: L2B_AuxPar_SPH
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     character(len=*),          intent(in)  :: prefix
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variable
     character(len=256) :: txt
@@ -165,7 +165,6 @@ contains
 
   end subroutine Delete_L2B_AuxPar_SPH
     !  #]
-  !---------------------------------
   subroutine Get_L2B_AuxPar_SPH_from_xmltree(xml_tree, path_in,&
                                              L2B_AuxPar_SPH, error_flag)
     !  #[
@@ -177,7 +176,7 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
-    integer(i_)                :: AllocStatus
+    integer                    :: AllocStatus
 
     ! init
     error_flag = no_error
@@ -229,4 +228,5 @@ contains
 
   end subroutine Get_L2B_AuxPar_SPH_from_xmltree
     !  #]
+  !---------------------------------
 end module L2B_AUXPAR_SPH

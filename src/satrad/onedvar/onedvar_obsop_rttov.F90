@@ -97,7 +97,8 @@
     integer (kind=jpim), parameter :: iallocate = 1, ideallocate = 0              
     integer (kind=jpim) :: errorstatus (kproma), erroralloc
     integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
-    real    (kind=jprb) :: t_2m, q_2m, u_10m, v_10m, ls, p_sfc, t_sfc, zenangle
+    real    (kind=jprb) :: t_2m, q_2m, u_10m, v_10m, ls, p_sfc, t_sfc
+    real    (kind=jprb) :: zenangle, latitude
               
 ! adjustment variables
     real (kind=jprb) :: zhook_handle
@@ -165,6 +166,7 @@
        p_sfc = p1d_x_xt (i_proma,7*kflevg+9)
        t_sfc = p1d_x_xt (i_proma,7*kflevg+10)
        zenangle = p1d_x_xt (i_proma,7*kflevg+13)
+       latitude = p1d_x_xt (i_proma,7*kflevg+14)
        
        profiles_d (i_proma) % p (1:kflevg) = phys_p_d (i_proma, 1:kflevg) / 100.0_JPRB
        profiles_d (i_proma) % t (1:kflevg) = p1d_x    (i_proma, 1:kflevg)  
@@ -195,6 +197,9 @@
 
        profiles_d (i_proma) % zenangle   = zenangle
        profiles_d (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2
+
+       profiles_d (i_proma) % latitude   = latitude
+       profiles_d (i_proma) % elevation  = 0.0_JPRB ! over oceans
 
        profiles_d (i_proma) % addsolar   = .false.
        profiles_d (i_proma) % addrefrac  = .false.

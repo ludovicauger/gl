@@ -12,11 +12,17 @@ program TestSimpleXML
   !     06-Jun-2007  J. de Kloe added path parameter to xml_set_fixed_header
   !     20-Jul-2007  J. de Kloe added xml_schema_ref in call to 
   !                             xml_tree_create_header()
+  !     19-Oct-2007  J. de Kloe added a nullify statement
+  !     01-Nov-2007  J. de Kloe added tests for xml_tree_set_namespace,
+  !                             xml_tree_set_schemalocation and
+  !                             xml_tree_set_no_ns_schemaloc
+  !                             remove the test for xml_tree_set_schema
+  !     16-Jan-2008  J. de Kloe phase out integer kind i_
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   use XML_module
-  use numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort, &
                           error_reading_file, error_allocate
   USE VerbosityControl, only: VerbosityReport, VerbosityError
@@ -32,8 +38,10 @@ program TestSimpleXML
   character(len=max_str_len) :: text
   character(len=max_str_len) :: attr_name
   character(len=max_str_len) :: attr_value
-  character(len=max_str_len) :: xml_schema_ref
-  integer(i_)                :: error_flag
+  character(len=max_str_len) :: xml_namespace_uri
+  character(len=max_str_len) :: xml_scope_name
+  character(len=max_str_len) :: xml_schema_uri
+  integer                    :: error_flag
 
   ! fixed header input variables
   character(len=max_str_len) :: file_name
@@ -44,7 +52,7 @@ program TestSimpleXML
   character(len=max_str_len) :: file_type
   character(len=max_str_len) :: validity_start
   character(len=max_str_len) :: validity_stop
-  integer(i_)                :: file_version
+  integer                    :: file_version
   character(len=max_str_len) :: system
   character(len=max_str_len) :: creator
   character(len=max_str_len) :: creator_version
@@ -66,7 +74,7 @@ program TestSimpleXML
   character(len=max_str_len) :: utc_of_anx
   character(len=max_str_len) :: ut1_of_anx
 
-  integer(i_) :: Verbosity
+  integer :: Verbosity
 
   !  #]
   !  #[ program code
@@ -81,6 +89,7 @@ program TestSimpleXML
 
   ! xml-reading test
   file_name = "simple_testdata.xml"
+  nullify(xml_tree)
   call xml_load_file(file_name, xml_tree, error_flag)
   IF ( (error_flag .ne. no_error) .or. &
        (.not. associated(xml_tree)     ) ) &
@@ -133,8 +142,36 @@ program TestSimpleXML
        call program_abort(error_allocate,"create_ee_xml_tree")
 
   ! set the schema reference
-  xml_schema_ref = "Dummy_Schema.xsd"
-  call xml_tree_set_schema(xml_tree,xml_schema_ref,error_flag)
+!  xml_schema_ref = "Dummy_Schema.xsd"
+!  call xml_tree_set_schema(xml_tree,xml_schema_ref,error_flag)
+
+  xml_namespace_uri = "http://www.w3.org/2001/XMLSchema-instance"
+  call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_namespace")
+
+  xml_namespace_uri = "http://www.esa.int/schemas/ae/ALD_U_T_2B_01.01"
+  xml_scope_name    = "xsi"
+  call xml_tree_set_namespace(xml_tree,xml_namespace_uri, error_flag,&
+                              xml_scope_name)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_namespace")
+
+  xml_schema_uri="DummySchema.xsd"
+  call xml_tree_set_schemalocation(xml_tree,xml_schema_uri, error_flag, &
+                                   xml_scope_name)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_schemalocation")
+
+  xml_schema_uri="AnotherDummySchema.xsd"
+  call xml_tree_set_schemalocation(xml_tree,xml_schema_uri, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_schemalocation")
+
+  xml_schema_uri="DummyNoNamespaceSchema.xsd"
+  call xml_tree_set_no_ns_schemaloc(xml_tree,xml_schema_uri, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"xml_tree_set_schemalocation")
 
   ! add empty fixed and variable headers
   call xml_tree_create_header(xml_tree, ee_root_name, error_flag)

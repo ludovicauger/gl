@@ -9,7 +9,9 @@ module GenerateRBC_Settings
   ! Created:     07-Aug-2006
   !
   ! Modifications:
-  !    D.Tan      07-Aug-2007 Original version
+  !    07-Aug-2007 D. Tan     Original version
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -45,13 +47,12 @@ contains
     !  #]
   subroutine Get_Cmdline_Options_GenRBC(error_flag)
     !  #[
-    USE Numerics, only: i_
     USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
 
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_arguments, current_argument_nr
+    integer :: nr_of_arguments, current_argument_nr
     character(len=256) :: current_argument
 
     error_flag = no_error

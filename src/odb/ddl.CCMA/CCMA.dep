@@ -34,6 +34,7 @@ VIEWS=\
 	ecset \
 	getsatid \
 	getsatobid \
+	get_soe_reo3 \
 	matchup_atovs_pred \
 	matchup_body \
 	matchup_hdr \

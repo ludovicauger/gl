@@ -5,9 +5,6 @@ module Construct_Obs
   !     -construct the observations based on the results 
   !      of the classification algorithm
   !
-  ! assumption: at the moment it is assumed that the mie and rayleigh
-  !             channels both have the same set of range-gates
-  !   
   ! created:       15-Sep-2006, by:
   !                 P. Poli and J. de Kloe (METEO FRANCE and KNMI)
   ! Modifications: 
@@ -15,13 +12,16 @@ module Construct_Obs
   !
   !   06-Oct-2006 J. de Kloe added use of the WorkingDataType
   !   23-Oct-2006 D. Tan     Use of WorkingDataType for old L2B-working
+  !   28-Aug-2007 D. Tan     Remove use of old L1B-working
+  !   03-Sep-2007 P. Poli    change L2BC_DataType to L2BC_BRC_DataType
+  !   05-Oct-2007 J. de Kloe taken out the filling of the weights and moved 
+  !                          it to the new Meas_Selection_Weighting module
+  !   16-Jan-2008 J. de Kloe phase out integer kind i_
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L1B_DataStructure, only: L1B_DataType, &
-                               L1B_RayleighRangeGateType
-  USE L2BC_DataStructure, only: L2BC_DataType, &
+  USE L2BC_DataStructure, only: L2BC_BRC_DataType, &
                                L2B_MieRangeGateType, &
                                L2B_RayleighRangeGateType
   USE L2B_Rayleigh_MDS, only: get_Rayl_nr_of_cloud_points, &
@@ -36,20 +36,13 @@ module Construct_Obs
   USE EE_CFI_Datatypes,  only: IntAuc,IntAc,IntAs
 
   !support modules
-  USE Numerics, only: i_, r8_, missing_real
-  USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
-                              VerbosityReport, print_verbosity_setting
+  USE Numerics, only: r8_, missing_real
   USE ErrorHandler, only: no_error, error_programming
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
   !  #]
   !  #[ Parameter/Variable/Type declarations
-
   implicit none
-
-  ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
-
   !  #]
   !  #[ Module interface
 
@@ -64,15 +57,13 @@ contains
   !---------------------------------------------
   subroutine Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
     !  #[
-
-    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input/output
-    TYPE(L2BC_DataType),   intent(inout) :: L2B         ! input/output
-    integer(i_),           intent(out)   :: error_flag  ! output
+    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input/output
+    TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
+    integer,                 intent(out)   :: error_flag  ! output
 
     ! local variables
-    integer(i_) :: r,m,class,o
-    integer(i_) :: nr_cases_of_this_class
-    real(r8_)   :: weight
+    integer :: r,m,class,o
+    integer :: nr_cases_of_this_class
 !    TYPE(L2B_ObsRangeGateType), pointer :: L2B_ObsRangeGate  ! never used
     TYPE(Meas_Map_type),        pointer :: Map
 
@@ -83,7 +74,7 @@ contains
 
     ! algorithm:
     ! -loop over the possible classes (cloud/no_cloud)
-    ! -count if there are any measurements in this class (on any level!)
+    ! -count if there are any valid measurements in this class (on any level!)
     ! -if there are some, add an observation
 
     ! remember: 
@@ -95,8 +86,13 @@ contains
        nr_cases_of_this_class = 0
        measloop1: DO m=1, L2B%nr_of_measurements
           rangegateloop1: DO r=1, WorkingData%RayleighMeas(m)%nr_of_range_gates
-             IF (WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. class) &
-                nr_cases_of_this_class = nr_cases_of_this_class + 1
+             IF (WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. class) THEN
+                ! due to possible loss of accuracy, dont use this yet
+                !IF (Map%Row(m)%Bin(r)%Weight .gt. 0) &
+                ! but use this in stead
+                IF (WorkingData%RayleighMeas(m)%RangeGate(r)%weight .gt. 0._r8_) &
+                     nr_cases_of_this_class = nr_cases_of_this_class + 1
+             END IF
           END DO rangegateloop1
        END DO measloop1
 
@@ -104,8 +100,8 @@ contains
           ! OK, measurements of this class are present
           ! on some level and for some measurement, somewhere in this BRC
           ! so create a new observation for it.
-          L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual = L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual + &
-                                          1_IntAs
+          L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual = &
+               L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual + 1_IntAs
           ! copy this Observation nr. for sake of shorter notation
           o = L2B%Rayleigh_MDS%N_Obs_Rayleigh_Actual
 
@@ -139,43 +135,6 @@ contains
              ! remember the count for this class in the work structure
              L2B%Obs(o)%RangeGate(r)%nr_of_measurements = &
                   nr_cases_of_this_class
-
-             ! now fill  the weights used for creating the observations
-             weight = 0._r8_
-             IF (nr_cases_of_this_class .gt. 0) &
-                  weight = 1000._r8_ ! /nr_cases_of_this_class
-                  !
-                  ! All measurements in the current class get a weight of 1000.
-                  ! It is foreseen that these weights might be adjusted in
-                  ! future versions of the L2B Processor, e.g depending on
-                  ! the SNR of the different measurements.
-                  ! The code architecture for such enhancements of the
-                  ! L2B processor is not yet in place.
-
-             ! copy this result to the appropriate the L2B element 
-             ! see sec. 5.5, table 17, p. 21, of TN2.1, vers. 1.2, 06-09-2005
-             ! store for each Bin of a L1B Measurement to how much it 
-             ! contributed to the L2B Observation to which it was assigned, 
-             ! This is the weight, and is a value between 0-1000.
-             ! (or 0 if it was not assigned)
-             measloop3: DO m=1, L2B%nr_of_measurements
-                IF (WorkingData%RayleighMeas(m)%RangeGate(r)%class .eq. class) THEN
-                   Map%Row(m)%Bin(r)%Weight = floor(weight)
-                   ! store also the real value, since we cannot be sure yet if 
-                   ! we can afford the precision loss caused by the above 
-                   ! floor() statement
-                   WorkingData%RayleighMeas(m)%RangeGate(r)%weight = weight
-                END IF
-             END DO measloop3
-
-             ! REMARK: due to using floor() the product
-             ! nr_of_points*Weight may not be equal to 1000. 
-             ! Is this a problem ? or should we just accept this ?
-             ! (it is a consequence of using 2byte unsigned integers 
-             ! to store the weights)
-             ! The new definition is that the maximum weight in any
-             ! observation class should be 1000.  So a sum of 1000
-             ! is no longer required.
 
              ! copy some basic properties of the range-bins to the L2B%obs(:)
              ! struct note that this is a working structure for intermediate 
@@ -213,14 +172,13 @@ contains
     !  #]
   subroutine Construct_Mie_Obs(WorkingData, L2B, error_flag)
     !  #[
-    TYPE(WorkingDataType), intent(inout) :: WorkingData ! input
-    TYPE(L2BC_DataType),   intent(inout) :: L2B         ! input/output
-    integer(i_),           intent(out)   :: error_flag  ! output
+    TYPE(WorkingDataType),   intent(inout) :: WorkingData ! input
+    TYPE(L2BC_BRC_DataType), intent(inout) :: L2B         ! input/output
+    integer,                 intent(out)   :: error_flag  ! output
 
     ! local variables
-    integer(i_) :: r,m,class,o
-    integer(i_) :: nr_cases_of_this_class, offset
-    real(r8_)    :: weight
+    integer :: r,m,class,o
+    integer :: nr_cases_of_this_class, offset
 !    TYPE(L2B_ObsRangeGateType),  pointer :: L2B_ObsRangeGate 
     TYPE(Meas_Map_type), pointer :: Map
 
@@ -233,7 +191,7 @@ contains
 
     ! algorithm:
     ! -loop over the possible classes (cloud/no_cloud)
-    ! -count if there are any measurements in this class (on any level!)
+    ! -count if there are any valid measurements in this class (on any level!)
     ! -if there are some, add an observation
 
     ! remember: 
@@ -245,8 +203,13 @@ contains
        nr_cases_of_this_class = 0
        measloop1: DO m=1, L2B%nr_of_measurements
           rangegateloop1: DO r=1, WorkingData%MieMeas(m)%nr_of_range_gates
-             IF (WorkingData%MieMeas(m)%RangeGate(r)%class .eq. class) &
-                nr_cases_of_this_class = nr_cases_of_this_class + 1
+             IF (WorkingData%MieMeas(m)%RangeGate(r)%class .eq. class) THEN
+                ! due to possible loss of accuracy, dont use this yet
+                !IF (Map%Row(m)%Bin(r)%Weight .gt. 0) &
+                ! but use this in stead
+                IF (WorkingData%MieMeas(m)%RangeGate(r)%weight .gt. 0._r8_) &
+                     nr_cases_of_this_class = nr_cases_of_this_class + 1
+             END IF
           END DO rangegateloop1
        END DO measloop1
 
@@ -289,40 +252,6 @@ contains
              L2B%Obs(o+offset)%RangeGate(r)%nr_of_measurements = &
                   nr_cases_of_this_class
 
-             ! now fill  the weights used for creating the observations
-             weight = 0._r8_
-             IF (nr_cases_of_this_class .gt. 0) &
-                  weight = 1000._r8_ ! /nr_cases_of_this_class
-                  !
-                  ! All measurements in the current class get a weight of 1000.
-                  ! It is foreseen that these weights might be adjusted in
-                  ! future versions of the L2B Processor, e.g depending on
-                  ! the SNR of the different measurements.
-                  ! The code architecture for such enhancements of the
-                  ! L2B processor is not yet in place.
-
-             ! copy this result to the appropriate the L2B element 
-             ! see sec. 5.5, table 17, p. 21, of TN2.1, vers. 1.2, 06-09-2005
-             ! store for each Bin of a L1B Measurement to how much it 
-             ! contributed to the L2B Observation to which it was assigned, 
-             ! This is the weight, and is a value between 0-1000.
-             ! (or 0 if it was not assigned)
-             measloop3: DO m=1, L2B%nr_of_measurements
-                IF (WorkingData%MieMeas(m)%RangeGate(r)%class .eq. class) THEN
-                   Map%Row(m)%Bin(r)%Weight = floor(weight)
-                   ! store also the real value, since we cannot be sure yet if 
-                   ! we can afford the precision loss caused by the above 
-                   ! floor() statement
-                   WorkingData%MieMeas(m)%RangeGate(r)%weight = weight
-                END IF
-             END DO measloop3
-
-             ! REMARK: due to using floor() the product
-             ! nr_of_points*Weight may not be equal to 1000. 
-             ! Is this a problem ? or should we just accept this ?
-             ! (it is a consequence of using 2byte unsigned integers 
-             ! to store the weights)
-
              ! copy some basic properties of the range-bins to the L2B%obs(:)
              ! struct note that this is a working structure for intermediate 
              ! results and an extra copy the Geolocation_ADS is needed
@@ -359,16 +288,16 @@ contains
   ! do a simple print, only counts for cloud/no_cloud for Mie/Rayl/Obs
   subroutine Print_Constructed_Obs(L2B)
     !  #[
-    TYPE(L2BC_DataType), intent(in) :: L2B ! input
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
 
     ! local variables
-    integer(i_) :: r
-    integer(i_) :: rayleigh_nr_of_cloud_points
-    integer(i_) :: rayleigh_nr_of_clear_points
-    integer(i_) :: rayleigh_nr_of_missing_points
-    integer(i_) :: mie_nr_of_cloud_points
-    integer(i_) :: mie_nr_of_clear_points
-    integer(i_) :: mie_nr_of_missing_points
+    integer :: r
+    integer :: rayleigh_nr_of_cloud_points
+    integer :: rayleigh_nr_of_clear_points
+    integer :: rayleigh_nr_of_missing_points
+    integer :: mie_nr_of_cloud_points
+    integer :: mie_nr_of_clear_points
+    integer :: mie_nr_of_missing_points
 
     rangegateloop4: DO r=1, L2B%Obs(1)%nr_of_range_gates
        
@@ -402,18 +331,20 @@ contains
     
   end subroutine Print_Constructed_Obs
     !  #]
-
+  !---------------------------------------------
+  ! private subroutines
+  !---------------------------------------------
   ! 4 helper functions for the Print_Constr_Obs_Matched routine below
   function Constr_Rayl_Meas_String(L2B,r) result(txt)
     !  #[
-    TYPE(L2BC_DataType), intent(in) :: L2B ! input
-    integer(i_),         intent(in) :: r   ! input
-    character(len=9)                :: txt ! result
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
+    integer,                 intent(in) :: r   ! input
+    character(len=9)                    :: txt ! result
  
     ! local variables
-    integer(i_) :: rayleigh_nr_of_missing_points
-    integer(i_) :: rayleigh_nr_of_cloud_points
-    integer(i_) :: rayleigh_nr_of_clear_points 
+    integer :: rayleigh_nr_of_missing_points
+    integer :: rayleigh_nr_of_cloud_points
+    integer :: rayleigh_nr_of_clear_points 
 
     rayleigh_nr_of_cloud_points = &
          get_Rayl_nr_of_cloud_points(L2B%Rayleigh_MDS,r)
@@ -432,14 +363,14 @@ contains
   !  #]
   function Constr_Mie_Meas_String(L2B,r) result(txt)
     !  #[
-    TYPE(L2BC_DataType), intent(in) :: L2B ! input
-    integer(i_),         intent(in) :: r   ! input
-    character(len=9)                :: txt ! result
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
+    integer,                 intent(in) :: r   ! input
+    character(len=9)                    :: txt ! result
  
     ! local variables
-    integer(i_) :: mie_nr_of_missing_points
-    integer(i_) :: mie_nr_of_cloud_points
-    integer(i_) :: mie_nr_of_clear_points 
+    integer :: mie_nr_of_missing_points
+    integer :: mie_nr_of_cloud_points
+    integer :: mie_nr_of_clear_points 
 
     mie_nr_of_cloud_points = get_Mie_nr_of_cloud_points(L2B%Mie_MDS,r)
     mie_nr_of_clear_points = get_Mie_nr_of_clear_points(L2B%Mie_MDS,r)
@@ -455,13 +386,13 @@ contains
   !  #]
   function Constr_Rayl_Obs_String(L2B,r) result(txt)
     !  #[ 
-    TYPE(L2BC_DataType), intent(in) :: L2B ! input
-    integer(i_),         intent(in) :: r   ! input
-    character(len=6)                :: txt ! result
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
+    integer,                 intent(in) :: r   ! input
+    character(len=6)                    :: txt ! result
 
     ! local variables
-    integer(i_) :: rayleigh_nr_of_cloud_points
-    integer(i_) :: rayleigh_nr_of_clear_points 
+    integer :: rayleigh_nr_of_cloud_points
+    integer :: rayleigh_nr_of_clear_points 
 
     rayleigh_nr_of_cloud_points = &
          get_Rayl_nr_of_cloud_points(L2B%Rayleigh_MDS,r)
@@ -475,13 +406,13 @@ contains
   !  #]
   function Constr_Mie_Obs_String(L2B,r) result(txt)
     !  #[ 
-    TYPE(L2BC_DataType), intent(in) :: L2B ! input
-    integer(i_),         intent(in) :: r   ! input
-    character(len=6)                :: txt ! result
+    TYPE(L2BC_BRC_DataType), intent(in) :: L2B ! input
+    integer,                 intent(in) :: r   ! input
+    character(len=6)                    :: txt ! result
 
     ! local variables
-    integer(i_) :: mie_nr_of_cloud_points
-    integer(i_) :: mie_nr_of_clear_points 
+    integer :: mie_nr_of_cloud_points
+    integer :: mie_nr_of_clear_points 
 
     mie_nr_of_cloud_points = get_Mie_nr_of_cloud_points(L2B%Mie_MDS,r)
     mie_nr_of_clear_points = get_Mie_nr_of_clear_points(L2B%Mie_MDS,r)
@@ -490,18 +421,21 @@ contains
 
   end function Constr_Mie_Obs_String
   !  #]
+  !---------------------------------------------
+  ! again a public subroutine
+  !---------------------------------------------
   ! dito, but now matching rangebins properly to each other
   subroutine Print_Constr_Obs_Matched(WorkingData,L2B)
     !  #[
     TYPE(WorkingDataType), intent(in) :: WorkingData ! input
-    TYPE(L2BC_DataType),   intent(in) :: L2B         ! input
+    TYPE(L2BC_BRC_DataType),   intent(in) :: L2B         ! input
 
     ! local variables
     character(len=9) :: txt_Mie_Meas
     character(len=9) :: txt_Rayl_Meas
     character(len=6) :: txt_Mie_Obs
     character(len=6) :: txt_Rayl_Obs
-    integer(i_) :: mrb1, mrb2, r_m, r, last_mie_rangebin_printed
+    integer          :: mrb1, mrb2, r_m, r, last_mie_rangebin_printed
 
     ! remember which Mie rangebin was last printed along with a corresponding
     ! Rayleigh rangebin, in order to be able to print excess Mie rangebins
@@ -557,5 +491,4 @@ contains
   end subroutine Print_Constr_Obs_Matched
     !  #]
   !------------------------------------------
-
 end module Construct_Obs

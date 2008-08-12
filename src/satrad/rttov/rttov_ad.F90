@@ -365,7 +365,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   ! done immediately in direct code - for quick escape if target values are out of bounds
 
 
-
+nullify(temp0)
+nullify(temp0_ad)
   Call rttov_check_temp( &
     & temp_status,                             &
     & nprofiles,                               &

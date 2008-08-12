@@ -57,18 +57,9 @@ program TestEE_CFI_Datatypes
   DateTime_KVT = Convert_XML_to_KVT_DateTime(DateTime_XML)
   print *,"converted back to KVT:"
   print *,"DateTime_KVT = ",DateTime_KVT
-  print *,"---2---"
-  DateTime_KVT = "13-AUG-2037 21:58:12.516392"
-  print *,"DateTime_KVT = ",DateTime_KVT
-  DateTime_XML = Convert_KVT_to_XML_DateTime2(DateTime_KVT)
-  print *,"converted to XML:"
-  print *,"DateTime_XML = ",DateTime_XML
-  DateTime_KVT = Convert_XML_to_KVT_DateTime2(DateTime_XML)
-  print *,"converted back to KVT:"
-  print *,"DateTime_KVT = ",DateTime_KVT
 
   ! check get_averaged_datetime()
-  print *,"---3---"
+  print *,"---2---"
   DateTime_KVT = "12-MAY-2011 09:03:45.123555"
   print *,"DateTime(1)   = ",DateTime_KVT
   DateTime = Convert_KVT_to_Num_DateTime(DateTime_KVT)

@@ -5,12 +5,22 @@ module WriteAuxClimData
   !     climatology look-up table of the Aeolus instrument
   !
   ! created:     26-Jul-2006 by J. de Kloe
-  !
+  ! 
   ! History:
   !   17-Nov-2006 J. de Kloe  small interface change for Fill_DSD_items
   !   07-Jun-2007 J. de Kloe  adapted to changed xml interface
   !   20-Jul-2007 J. de Kloe  added call to xml_tree_set_schema()
   !   30-Jul-2007 J. de Kloe  adapt to changed interface of Fill_FH_Items
+  !   18-Oct-2007 J. de Kloe  adapt to changed interface of Fill_MPH_Items
+  !   05-Nov-2007 J. de Kloe  added setting of the xml namespace
+  !   07-Dec-2007 J. de Kloe  adapted to FH/MPH interface changes
+  !   16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !   21-Jan-2008 J. de kloe  added workaround in call to GetByteSize_MPH_KVT
+  !                           to not change the fileformat for now.
+  !   21-Feb-2008 J. de Kloe  removed the workaround again, since it was
+  !                           caused by a misunderstanding on L1B side
+  !   22-Feb-2008 D. Tan      Change Ref_Doc value
+  !   25-Feb-2008 J. de Kloe  corrected filling of mph%ref_doc field
   !
   !  #]
   !  #[ Modules used:
@@ -22,9 +32,13 @@ module WriteAuxClimData
                                    GetByteSize_AuxClim_DS, &
                                    Write_AuxClim_DataStructure
   USE FixedHeader, only: Init_FH, Copy_FH_to_xml_tree, &
-                         Fill_FH_Items, file_type_AuxClim
+                         Fill_FH_Items, file_type_AuxClim, &
+                         maxlen_file_type, maxlen_file_description, &
+                         maxlen_notes, maxlen_creator, maxlen_creator_version
   USE MainProductHeader, only: Init_MPH, Copy_MPH_to_xml_tree, &
-                               GetByteSize_MPH_KVT, Fill_MPH_items
+                               GetByteSize_MPH_KVT, Fill_MPH_items, &
+                               maxlen_Product, maxlen_Ref_Doc, &
+                               maxlen_Software_Ver
   USE AuxClim_SPH, only: Copy_AuxClim_SPH_to_xml_tree, &
                          Write_AuxClim_SPH_to_KVT, &
                          maxlen_SPH_Descriptor, maxlen_AuxClim_Ref_Name, &
@@ -35,14 +49,14 @@ module WriteAuxClimData
 
   USE XML_module, only: xml_node_type, &
        Init_XML, xml_tree_print, xml_tree_write, create_xml_tree, &
-       xml_tree_create_header, delete_xml_tree, ee_h_name, xml_tree_set_schema
+       xml_tree_create_header, delete_xml_tree, ee_h_name, &
+       xml_tree_set_namespace, uri_ns_header
 
   USE KVT_module, only: max_str_len, Init_KVT_module
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module , &
                             OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             BigEndian, write_zero_bytes_bin_file, &
                             DirectBinaryIO_fileunit_type
-  USE Numerics, only: i_, i4_!, i8_, r8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_allocate, &
                           error_writing_file 
@@ -60,7 +74,8 @@ module WriteAuxClimData
 !                              InitDateTime, IncrementDateTime, &
 !                              TestDateTime, &
 !                              DateTime2String, GetCurrentDateTime
-
+  USE AeolusConstants, only: software_version_L2BP => software_version, &
+                             iodd_version_AuxClim, Ref_Doc_AuxCLM
   !  #]  
   !  #[ Parameter/Variable/Type declarations
 
@@ -117,6 +132,7 @@ contains
     character(len=256) :: filename_hdr
     character(len=256) :: filename_dbl
     character(len=256) :: path
+    character(len=256) :: xml_namespace_CLM
 
     ! general xml items
     character(len=*), parameter :: xml_root = "Earth_Explorer_File"
@@ -174,6 +190,7 @@ contains
     ! <Earth_Explorer_File><\Earth_Explorer_File>
 
     ! allocate and init the datastructure
+    nullify(xml_tree)
     call create_xml_tree(xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -181,11 +198,15 @@ contains
     call xml_tree_create_header(xml_tree, ee_h_name, error_flag)
     IF (error_flag .ne. no_error) return
 
-    ! define which schema reference should be used
-    ! (this call must be done after the call to xml_tree_create_header()
-    !  otherwise the simple_xml version cannot retrieve the needed 
-    !  node_name of the root tag)
-    call xml_tree_set_schema(xml_tree,"AUX_CLM_HDR.xsd",error_flag)
+    !example: xmlns="http://www.esa.int/schemas/ae/AUX_CLM_L2_01.01"
+    !uri_ns_header       ! defined in xml_module
+    !file_type_AuxClim   ! defined in FixedHeader
+    !iodd_version_AuxCLM ! defined in AeolusConstants
+    xml_namespace_CLM = trim(uri_ns_header)//trim(file_type_AuxClim)//&
+                        "_"//trim(iodd_version_AuxClim)
+
+    ! define which  xml namespace should be used
+    call xml_tree_set_namespace(xml_tree,xml_namespace_CLM,error_flag)
     IF (error_flag .ne. no_error) return
 
     ! fill all FH items in the xml tree
@@ -278,7 +299,7 @@ contains
   subroutine Fill_AuxClim_Headers(AuxClim, & ! the data struct to be filled
        file_class, &                                      ! FH input
        validity_start_datetime, validity_stop_datetime, & ! FH inputs
-       file_version, which_system, &                      ! FH inputs
+       file_version, system, &                            ! FH inputs
        proc_stage, proc_center, product_err, &            ! MPH inputs
        AuxClim_Ref_Name, &                                ! SPH input
        error_flag)                                        ! result
@@ -289,8 +310,8 @@ contains
     character(len=*),   intent(in)   :: file_class
     TYPE(DateTimeType), intent(in)   :: validity_start_datetime
     TYPE(DateTimeType), intent(in)   :: validity_stop_datetime
-    integer(i_),        intent(in)   :: file_version
-    integer(i_),        intent(in)   :: which_system
+    integer,            intent(in)   :: file_version
+    character(len=*),   intent(in)   :: system
     ! inputs needed to fill the MPH
     character(len=1),   intent(in)   :: proc_stage
     character(len=*),   intent(in)   :: proc_center    
@@ -298,15 +319,22 @@ contains
     ! inputs needed to fill the SPH
     character(len=maxlen_AuxClim_Ref_Name) :: AuxClim_Ref_Name
     ! success or fail ?
-    integer(i_),        intent(out)  :: error_flag
+    integer,            intent(out)  :: error_flag
     
     ! local variables
-    integer(i_)        :: AllocStatus
+    integer :: AllocStatus
     
     ! used to fill the FH (filled with constants below)
-    character(len=256) :: file_type, file_description, notes
+    character(len=maxlen_file_type)        :: file_type
+    character(len=maxlen_file_description) :: file_description
+    character(len=maxlen_notes)            :: notes
+    character(len=maxlen_creator)          :: creator
+    character(len=maxlen_creator_version)  :: creator_version
     
     ! used to fill the MPH
+    character(len=maxlen_Product)      :: product
+    character(len=maxlen_Ref_Doc)      :: ref_doc
+    character(len=maxlen_Software_Ver) :: software_version
     integer(IntAd) :: tot_size
     integer(IntAl) :: sph_size, num_DSD, num_data_sets
     
@@ -338,12 +366,13 @@ contains
     file_description = "AuxClim look-up table file"
     notes            = "Room for some"//newline//"additional remarks"
     file_type        = file_type_AuxClim
-    
+    creator          = "AuxClimGen"
+    creator_version  = software_version_L2BP
     call Fill_FH_items(AuxClim%FH, &
+         file_description, notes, file_class, file_type, &
          validity_start_datetime, validity_stop_datetime, &
-         file_description, notes, file_class, file_type, file_version, &
-         which_system, error_flag, &
-         creator="AuxClimGen")
+         file_version, system, &
+         creator,creator_version,error_flag)
     IF (error_flag .ne. no_error) return
     
     print *,'Fill_AuxClim_Headers: Filled FH'
@@ -358,6 +387,13 @@ contains
     
     call Init_MPH(AuxClim%MPH, error_flag)
     IF (error_flag .ne. no_error) return
+
+    product          = AuxClim%FH%File_Name
+    !proc_stage       = defined in the calling program
+    ref_doc          = Ref_Doc_AuxCLM
+    !proc_center      = defined in the calling program
+    software_version = software_version_L2BP
+    !product_err      = defined in the calling program
     
     ! these are constants for the AuxClim filetype
     ! see L2B IODD V1.0, sec. 5.2
@@ -368,9 +404,11 @@ contains
     num_DSD       = 1_IntAl
     num_data_sets = 1_IntAl
 
-    call Fill_MPH_items(AuxClim%MPH, AuxClim%FH%File_Name, &
-         proc_stage, proc_center, &
-         product_err, tot_size, sph_size, num_dsd, num_data_sets, error_flag)
+    call Fill_MPH_items(AuxClim%MPH, product, proc_stage, ref_doc, &
+                        proc_center, software_version, product_err, tot_size, &
+                        sph_size, num_dsd, num_data_sets, &
+                        validity_start_datetime, validity_stop_datetime, &
+                        error_flag)
     IF (error_flag .ne. no_error) return
     
     print *,'Fill_AuxClim_Headers: Filled MPH'
@@ -408,7 +446,8 @@ contains
     DS_Name    = "AuxClim_ADS"
     ! WARNING: in the L2B datafile it is "R" but here it is "A" !
     DS_Type    = "A" 
-    Ds_Offset  = GetByteSize_MPH_KVT()+GetByteSize_AuxClim_SPH_KVT() ! = 1733
+    Ds_Offset  = GetByteSize_MPH_KVT() + &
+                 GetByteSize_AuxClim_SPH_KVT() ! = 1733
     print *,"Ds_Offset = ",Ds_Offset
     Num_Dsr    = 1_IntAl
     Dsr_Size   = GetByteSize_AuxClim_DS(AuxClim%AuxClim_DS) ! = variable !

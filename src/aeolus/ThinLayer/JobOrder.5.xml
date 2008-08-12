@@ -1,14 +1,14 @@
 <Ipf_Job_Order xmlns:a="http://www.acsys.it/schemas/IPF" xmlns:xsi="http://www.w3.org/2000/10/XMLSchema-instance" xsi:schemaLocation="http://www.acsys.it/schemas/IPF JobOrder.xsd">
 <Ipf_Conf>
 	<Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-	<Version>01.31</Version>
-	<Order_Type>NRT</Order_Type>
+	<Version>01.33</Version>
+	<Order_Type>RPRO</Order_Type>
 	<Stdout_Log_Level>INFO</Stdout_Log_Level>
 	<Stderr_Log_Level>WARNING</Stderr_Log_Level>
-	<Test>false</Test>
+	<Test>true</Test>
 	<Breakpoint_Enable>false</Breakpoint_Enable>
 	<Acquisition_Station>PDS0001</Acquisition_Station>
-	<Processing_Station>PDS0001</Processing_Station>
+	<Processing_Station>LOCAL</Processing_Station>
 	<Config_Files>
 	</Config_Files>
 	<Sensing_Time>
@@ -19,7 +19,7 @@
 <List_of_Ipf_Procs  count="2">
 	<Ipf_Proc>
 		<Task_Name>IPF2B_L1B_L2B</Task_Name>
-		<Task_Version>01.31</Task_Version>
+		<Task_Version>01.33</Task_Version>
 		<Breakpoint>
 			<List_of_Brk_Files  count="0">
 			</List_of_Brk_Files>
@@ -71,13 +71,13 @@
 				<File_Type>AUX_RBC_L2</File_Type>
 				<File_Name_Type>Stem</File_Name_Type>
 				<List_of_File_Names  count="1">
-					<File_Name>/TlStandAloneWorkArea/workingdirs/5//AE_TEST_AUX_RBC_L2_20060703T123456_20111231T123456_0001.DBL</File_Name>
+					<File_Name>/TlStandAloneWorkArea/workingdirs/5//AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL</File_Name>
 				</List_of_File_Names>
 				<List_of_Time_Intervals  count="1">
 					<Time_Interval>
-						<Start>20060703_123456000000</Start>
-						<Stop>20111231_123456000000</Stop>
-						<File_Name>/TlStandAloneWorkArea/workingdirs/5//AE_TEST_AUX_RBC_L2_20060703T123456_20111231T123456_0001.DBL</File_Name>
+						<Start>20071003_123456000000</Start>
+						<Stop>20081002_123456000000</Stop>
+						<File_Name>/TlStandAloneWorkArea/workingdirs/5//AE_TEST_AUX_RBC_L2_20071003T123456_20081002T123456_0001.DBL</File_Name>
 					</Time_Interval>
 				</List_of_Time_Intervals>
 			</Input>
@@ -106,7 +106,7 @@
 	</Ipf_Proc>
 	<Ipf_Proc>
 		<Task_Name>IPF2B_REP_GEN</Task_Name>
-		<Task_Version>00.32</Task_Version>
+		<Task_Version>00.34</Task_Version>
 		<Breakpoint>
 			<List_of_Brk_Files  count="0">
 			</List_of_Brk_Files>

@@ -1,21 +1,26 @@
 ---------------------
 Output to stdout was:
 ---------------------
- test L1B_DataStructure
- initialising L1B datastructure ...
+ test L1B_BRC_DataStructure
+ initialising L1B BRC datastructure ...
  (not using binary datasets)
  (except for the Useful Signal Dataset, which is used)
- structure is initialised
+ BRC structure is initialised
  Geoloc_ADS [seems not associated]
  PCD_ADS [seems not associated]
  GWD_ADS [seems not associated]
  US_MDS%...
- ...%start_of_obs_datetime: [missing]                  
+ ...%start_of_obs_datetime: 
  ...%Obs_US%...
  US%Mie [seems not associated]
  US%Rayleigh [seems not associated]
  ...%Meas_US(:) = [NOT ASSOCIATED]
- structure is deleted
+ BRC structure is deleted
+ test L1B_HDR_DataStructure
+ initialising L1B HDR datastructure ...
+ HDR structure is initialised
+ HDR structure is deleted
+ second delete call successfull
  test ended succesfull
 ---------------------
 Output to stderr was:

@@ -4,7 +4,8 @@ program Test_RBC_DataStructure
   !     created:     15-02-2006, by: J. de Kloe
   !
   !     Modifications:
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
   !  #[ modules used
@@ -28,7 +29,6 @@ program Test_RBC_DataStructure
        GetByteSize_RBC_DS
   USE EE_CFI_Datatypes, only: IntAl, IntAs
   USE ErrorHandler, only: no_error, program_abort, error_allocate
-  USE Numerics, only: i_
   !  #]
   !  #[ variables
   implicit none
@@ -41,7 +41,7 @@ program Test_RBC_DataStructure
   TYPE(Nab_PTFd_type)      :: Nab_PTFd
   TYPE(RBC_DS_type)        :: RBC_DS
   TYPE(RBC_DataType)       :: RBC
-  integer(i_)              :: error_flag, AllocStatus
+  integer                  :: error_flag, AllocStatus
   integer(IntAs)           :: Num_F, Num_T, Num_RR, Num_P, Num_fd, Num_FP
   integer(IntAl)           :: c_bytesize
   !  #]

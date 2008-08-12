@@ -10,6 +10,16 @@ program Test_HLOS_Retrieval
   !     06-Oct-2006 J. de Kloe  added use of WorkingDataType
   !     23-Oct-2006 D. Tan      Use of WorkingDataType for old L2B-working
   !     24-Apr-2007 J. de Kloe  phase out the SummaryVars code
+  !     28-Aug-2007 D. Tan      Remove reference to obsolete routine
+  !     03-Sep-2007 P. Poli     Modified calls to Init_ and Delete_
+  !     04-Sep-2007 P. Poli     change L1B_DataType to L1B_BRC_DataType,
+  !                             change L2BC_DataType to L2BC_BRC_DataType
+  !     05-Oct-2007 J. de Kloe  added use of the new Meas_Selection_Weighting 
+  !                             module
+  !     26-Oct-2007 J. de Kloe  removed 2 return statements in this 
+  !                             main program
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -33,16 +43,19 @@ program Test_HLOS_Retrieval
                             Classify_Rayl_Meas_No_Clouds, &
                             Classify_Mie_Meas_Backsc_Ratio, &
                             Classify_Rayl_Meas_Backsc_Ratio
+  USE Select_And_Weigh_Measurements, only: Select_And_Weigh_Rayleigh_Meas,&
+                                           Select_And_Weigh_Mie_Meas
   USE Construct_Obs, only:  Construct_Rayleigh_Obs, Construct_Mie_Obs, &
                             Print_Constructed_Obs, &
                             Print_Constr_Obs_Matched
+  ! a routine to define the globally used L1B data struct
+  USE L1B_DataStructure, only: L1B_BRC_DataType, &
+                               Init_L1B_BRC_DataStructure, &
+                               Delete_L1B_BRC_DataStructure
   ! a routine to define the globally used L2B data struct
-  USE L1B_DataStructure, only: L1B_DataType, Init_L1B_DataStructure, &
-                               Init_L1B_Working_Arrays, &
-                               Delete_L1B_DataStructure
-  ! a routine to define the globally used L2B data struct
-  USE L2BC_DataStructure, only: L2BC_DataType, Init_L2BC_DataStructure, &
-                                Delete_L2BC_DataStructure
+  USE L2BC_DataStructure, only: L2BC_BRC_DataType, Init_L2BC_BRC_DataStructure, &
+                                Delete_L2BC_BRC_DataStructure
+  USE L2B_PCD_ADS, only: L1B_Mie_Bin_OK, L1B_Rayl_Bin_OK
   USE Meas_Map, only:  Print_Meas_Map
   USE Working_Datastructure, only: WorkingDataType,InitWorkingData, &
                                    DeleteWorkingData
@@ -50,7 +63,7 @@ program Test_HLOS_Retrieval
   ! support modules
   USE Compiler_Features, only: iargc_aeolus,getarg_aeolus
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE numerics, only: r8_, i_
+  USE numerics, only: r8_
   USE ErrorHandler, only: no_error, error_allocate, error_cmdline_options, &
                           program_abort
   USE ProfileInterpolate, only: profile_type, init_profile, delete_profile, &
@@ -66,26 +79,26 @@ program Test_HLOS_Retrieval
   ! variables
   character(len=256) :: filename
 !  real(r8_)          :: Threshold_BackscatterRatio ! never used
-  integer(i_)        :: error_flag
-  integer(i_)        :: nr_BRCs_available
-  integer(i_)        :: read_which_BRC
-!  integer(i_)        :: AllocStatus ! not used
-  integer(i_)        :: N_meas
-  integer(i_)        :: nr_of_arguments, current_argument_nr
+  integer            :: error_flag
+  integer            :: nr_BRCs_available
+  integer            :: read_which_BRC
+!  integer            :: AllocStatus ! not used
+  integer            :: N_meas,r,m
+  integer            :: nr_of_arguments, current_argument_nr
   character(len=256) :: current_argument
   logical            :: use_noclouds
   integer(IntAuc)    :: ScatRatio_Method, ScatRatio_Method2
 
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
-  integer(i_), parameter :: N_meas_max    = 67 ! max used nr of meas.
-  integer(i_), parameter :: N_range_gates = 24 ! current used nr of gates
+  integer, parameter :: N_meas_max    = 67 ! max used nr of meas.
+  integer, parameter :: N_range_gates = 24 ! current used nr of gates
   integer(IntAuc), parameter :: N_Obs_Mie_Max = 4      ! current used nr of obs
   integer(IntAuc), parameter :: N_Obs_Rayleigh_Max = 4 ! current used nr of obs
 
   ! a struct to hold all necessary data for the processor
-  TYPE(L1B_DataType)         :: L1B
-  TYPE(L2BC_DataType)        :: L2B
+  TYPE(L1B_BRC_DataType)     :: L1B
+  TYPE(L2BC_BRC_DataType)    :: L2B
   TYPE(WorkingDataType)      :: WorkingData
   TYPE(profile_type)         :: BackscRatio_Thresh_Profile
 
@@ -134,9 +147,9 @@ program Test_HLOS_Retrieval
        call program_abort(error_flag,"InitOpticalProperties")
 
   ! initialise the data structures used by the program
-  call Init_L1B_DataStructure(L1B, error_flag)
+  call Init_L1B_BRC_DataStructure(L1B, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L1B_DataStructure")
+       call program_abort(error_flag,"Init_L1B_BRC_DataStructure")
 
   !call InitClassification(ChoosenVerbosity=VerbosityError)
 
@@ -177,10 +190,24 @@ program Test_HLOS_Retrieval
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Fill_WorkingData_With_Lite_Data")
 
-     call Init_L2BC_DataStructure(L2B, N_meas, &
+     call Init_L2BC_BRC_DataStructure(L2B, N_meas, &
           N_Obs_Mie_Max, N_Obs_Rayleigh_Max, N_range_gates, error_flag)
      IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"Init_L2BC_DataStructure")
+          call program_abort(error_flag,"Init_L2BC_BRC_DataStructure")
+
+     ! Set all measurement range-bins to OK
+     DO m=1,size(L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas)
+       DO r=1,size(L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%Bin_Screening)
+         L2B%PCD_ADS%L1B_Input_Screening%Mie_Meas(m)%Bin_Screening(r)%Bin_QC=&
+         L1B_Mie_Bin_OK
+       ENDDO
+     ENDDO
+     DO m=1,size(L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas)
+       DO r=1,size(L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%Bin_Screening)
+         L2B%PCD_ADS%L1B_Input_Screening%Rayl_Meas(m)%Bin_Screening(r)%Bin_QC=&
+         L1B_Rayl_Bin_OK
+       ENDDO
+     ENDDO
 
      call Match_Mie_And_Rayleigh_Bins(WorkingData, error_flag)
      IF (error_flag .ne. no_error) &
@@ -222,6 +249,14 @@ program Test_HLOS_Retrieval
              call program_abort(error_flag,"Classify_Rayl_Meas_Backsc_Ratio")
      END IF
 
+     call Select_And_Weigh_Rayleigh_Meas(WorkingData, L2B, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Select_And_Weigh_Rayleigh_Meas")
+
+     call Select_And_Weigh_Mie_Meas(WorkingData, L2B, error_flag)
+     IF (error_flag .ne. no_error) &
+          call program_abort(error_flag,"Select_And_Weigh_Mie_Meas")
+
      call Construct_Rayleigh_Obs(WorkingData, L2B, error_flag)
      IF (error_flag .ne. no_error) &
           call program_abort(error_flag,"Construct_Rayleigh_Obs")
@@ -262,7 +297,7 @@ program Test_HLOS_Retrieval
      
      ! delete the L2B datastrcuture, it will be allocated again for
      ! the next BRC after reading the next BRC from the L1B file.
-     call Delete_L2BC_DataStructure(L2B)
+     call Delete_L2BC_BRC_DataStructure(L2B)
 
      ! delete the WorkingData structure, it will be allocated again for
      ! the next BRC after reading the next BRC from the L1B file.
@@ -280,8 +315,7 @@ program Test_HLOS_Retrieval
   print *,"=================================="
 
   ! free allocated memory when done
-  call Delete_L1B_DataStructure(L1B)
-  call Delete_L2BC_DataStructure(L2B)
+  call Delete_L1B_BRC_DataStructure(L1B)
   call DeleteWorkingData(WorkingData)
   call delete_profile(BackscRatio_Thresh_Profile)
   call CloseOpticalProperties

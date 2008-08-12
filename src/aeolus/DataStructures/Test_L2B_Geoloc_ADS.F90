@@ -8,6 +8,11 @@ program TestL2B_Geoloc_ADS
   !     01-Dec-2006 D. Tan      Change some fill values
   !     15-mar-2007 J. de Kloe  removed use of SummaryVars
   !     23-Apr-2007 J. de Kloe  phase out fillwithzero code
+  !     09-Jan-2008 J. de Kloe  removed all old style print routines
+  !                             and changed AsciiWrite calls into new style
+  !                             print calls
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -15,20 +20,17 @@ program TestL2B_Geoloc_ADS
        Geolocation_Bin_type, Init_Geoloc_Height_Bin, &
        Print_Geoloc_Height_Bin, GetByteSize_Geoloc_Height_Bin, &
        Write_Geoloc_Height_Bin, Read_Geoloc_Height_Bin, &
-       AsciiWrite_Geoloc_Height_Bin, &
        Geolocation_type, Init_Geolocation, Print_Geolocation, &
        Delete_Geolocation, GetByteSize_Geolocation, Write_Geolocation, &
-       Read_Geolocation, AsciiWrite_Geolocation, &
-       L2B_Geoloc_ADS_type, Init_L2B_Geoloc_ADS, &
-       Delete_L2B_Geoloc_ADS, print_L2B_Geoloc_ADS, &
+       Read_Geolocation, L2B_Geoloc_ADS_type, Init_L2B_Geoloc_ADS, &
+       Delete_L2B_Geoloc_ADS, Print_L2B_Geoloc_ADS, &
        Write_L2B_Geoloc_ADS, Read_L2B_Geoloc_ADS, &
-       GetByteSize_L2B_Geoloc_ADS, AsciiWrite_L2B_Geoloc_ADS
+       GetByteSize_L2B_Geoloc_ADS
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
        OpenDirectBinaryFile, CloseDirectBinaryFile, BigEndian
   USE EE_CFI_Datatypes, only: IntAuc, IntAs, IntAl, FAdoxy, SetDateTime
   USE LunManager, only: fileunit_stdout
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error,  error_opening_file, program_abort
   !  #]
   !  #[ variables and parameters
@@ -40,7 +42,7 @@ program TestL2B_Geoloc_ADS
   character(len=*), parameter :: filename1 = "testfile1_L2B_Geoloc.bin"
   character(len=*), parameter :: filename2 = "testfile2_L2B_Geoloc.bin"
   character(len=*), parameter :: filename3 = "testfile3_L2B_Geoloc.bin"
-  integer(i_)                 :: o, r, fileunit, error_flag
+  integer                     :: o, r, fileunit, error_flag
   integer(IntAs), parameter   :: N_Range_Gates = 2
   integer(IntAuc)             :: N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write
 
@@ -65,14 +67,9 @@ program TestL2B_Geoloc_ADS
   Test_Bin%Altitude_Bottom = -789
   Test_Bin%LOS_Azimuth     = 123._FAdoxy
   print *,"Print routine start"
-  call Print_Geoloc_Height_Bin(Test_Bin,error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"Print_Geoloc_Height_Bin")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_Geoloc_Height_Bin(Test_Bin, fileunit_stdout, &
+  call Print_Geoloc_Height_Bin(Test_Bin, &
                                prefix="Test_Bin", error_flag = error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
   ! size test
   c_bytesize = GetByteSize_Geoloc_Height_Bin()
   print *,"GetByteSize_Geoloc_Height_Bin() = ",c_bytesize
@@ -97,14 +94,9 @@ program TestL2B_Geoloc_ADS
        call program_abort(error_opening_file,"Read_Geoloc_Height_Bin")
   print *,"1st reading result for: Geoloc_Height_Bin"
   print *,"Print routine start"
-  call Print_Geoloc_Height_Bin(Test_Bin,error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"Print_Geoloc_Height_Bin")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_Geoloc_Height_Bin(Test_Bin, fileunit_stdout, &
+  call Print_Geoloc_Height_Bin(Test_Bin, &
                                prefix="Test_Bin", error_flag = error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
 
   call CloseDirectBinaryFile(fileunit)  
 
@@ -117,23 +109,18 @@ program TestL2B_Geoloc_ADS
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"Init_Geolocation")
   DO r=1,size(Test_Geolocation%Height_Bin)
-     Test_Geolocation%Height_Bin(r)%Latitude_Start  =  123 + r
-     Test_Geolocation%Height_Bin(r)%Longitude_Start =  456 + r
-     Test_Geolocation%Height_Bin(r)%Altitude_Bottom = -789 + r
-     Test_Geolocation%Height_Bin(r)%LOS_Azimuth     = 123._FAdoxy + r
+     Test_Geolocation%Height_Bin(r)%Latitude_Start  = int( 123 + r,IntAl)
+     Test_Geolocation%Height_Bin(r)%Longitude_Start = int( 456 + r,IntAl)
+     Test_Geolocation%Height_Bin(r)%Altitude_Bottom = int(-789 + r,IntAl)
+     Test_Geolocation%Height_Bin(r)%LOS_Azimuth     = int(123._FAdoxy + r,IntAl)
   END DO
   Test_Geolocation%Lat_of_DEM_Intersection = 33
   Test_Geolocation%Lon_of_DEM_Intersection = 44
   Test_Geolocation%Alt_of_DEM_Intersection = 55
   print *,"Print routine start"
-  call Print_Geolocation(Test_Geolocation, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"Print_Geolocation")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_Geolocation(Test_Geolocation, fileunit_stdout, &
+  call Print_Geolocation(Test_Geolocation, &
        prefix="Test_Geolocation", PrintAll=.false., error_flag=error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
 
   ! size test
   c_bytesize = GetByteSize_Geolocation(Test_Geolocation)
@@ -154,14 +141,9 @@ program TestL2B_Geoloc_ADS
   IF (error_flag .ne. no_error) &
        call program_abort(error_opening_file,"Read_Geolocation")
   print *,"Print routine start"
-  call Print_Geolocation(Test_Geolocation, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"Print_Geolocation")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_Geolocation(Test_Geolocation, fileunit_stdout, &
+  call Print_Geolocation(Test_Geolocation, &
        prefix="Test_Geolocation", PrintAll=.false., error_flag=error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
 
   call CloseDirectBinaryFile(fileunit)
 
@@ -194,14 +176,9 @@ program TestL2B_Geoloc_ADS
                                   N_Obs_Mie_to_write, N_Obs_Rayleigh_to_write)
 
   print *,"Print routine start"
-  call print_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, error_flag)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"print_L2B_Geoloc_ADS")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, fileunit_stdout, &
+  call Print_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, &
        prefix="test_L2B_Geoloc_ADS",PrintAll=.false., error_flag=error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
 
   allocate(test_L2B_Geoloc_ADS)
 
@@ -229,35 +206,38 @@ program TestL2B_Geoloc_ADS
   DO o=1,test_L2B_Geoloc_ADS%N_Obs_Mie_Actual
      DO r=1,size(test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Height_Bin)
         test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Height_Bin(r)%&
-             Latitude_Start  =  123 + r
+             Latitude_Start  = int( 123 + r,IntAl)
         test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Height_Bin(r)%&
-             Longitude_Start =  456 + r
+             Longitude_Start = int( 456 + r,IntAl)
         test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Height_Bin(r)%&
-             Altitude_Bottom = -789 + r
+             Altitude_Bottom = int(-789 + r,IntAl)
         test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Height_Bin(r)%&
-             LOS_Azimuth     =  123._FAdoxy + r
+             LOS_Azimuth     = int( 123._FAdoxy + r,IntAl)
      END DO
-     test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Lat_of_DEM_Intersection = 33+100*o
-     test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Lon_of_DEM_Intersection = 44+100*o
-     test_L2B_Geoloc_ADS%Mie_Geolocation(o)%Alt_of_DEM_Intersection = 55+100*o
+     test_L2B_Geoloc_ADS%Mie_Geolocation(o)%&
+          Lat_of_DEM_Intersection = int(33+100*o,IntAl)
+     test_L2B_Geoloc_ADS%Mie_Geolocation(o)%&
+          Lon_of_DEM_Intersection = int(44+100*o,IntAl)
+     test_L2B_Geoloc_ADS%Mie_Geolocation(o)%&
+          Alt_of_DEM_Intersection = int(55+100*o,IntAl)
   END DO
   DO o=1,test_L2B_Geoloc_ADS%N_Obs_Rayleigh_Actual
      DO r=1,size(test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Height_Bin)
         test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Height_Bin(r)%&
-             Latitude_Start  =  234 + r
+             Latitude_Start  = int( 234 + r,IntAl)
         test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Height_Bin(r)%&
-             Longitude_Start =  567 + r
+             Longitude_Start = int( 567 + r,IntAl)
         test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Height_Bin(r)%&
-             Altitude_Bottom = -654 + r
+             Altitude_Bottom = int(-654 + r,IntAl)
         test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Height_Bin(r)%&
-             LOS_Azimuth     =  137._FAdoxy + r
+             LOS_Azimuth     = int( 137._FAdoxy + r,IntAl)
      END DO
-     test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Lat_of_DEM_Intersection = &
-          66+100*o
-     test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Lon_of_DEM_Intersection = &
-          77+100*o
-     test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%Alt_of_DEM_Intersection = &
-          88+100*o
+     test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%&
+          Lat_of_DEM_Intersection = int(66+100*o,IntAl)
+     test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%&
+          Lon_of_DEM_Intersection = int(77+100*o,IntAl)
+     test_L2B_Geoloc_ADS%Rayleigh_Geolocation(o)%&
+          Alt_of_DEM_Intersection = int(88+100*o,IntAl)
   END DO
   test_L2B_Geoloc_ADS%WGS84_to_Geoid_Altitude = 1234_IntAl
 
@@ -272,15 +252,9 @@ program TestL2B_Geoloc_ADS
   call CloseDirectBinaryFile(fileunit)
 
   print *,"Print routine start"
-  call print_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, error_flag, &
-                            PrintAll=.false.)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"print_L2B_Geoloc_ADS")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, fileunit_stdout, &
+  call Print_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, &
        prefix="test_L2B_Geoloc_ADS",PrintAll=.false., error_flag=error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
 
   call OpenDirectBinaryFile(filename3,"read",fileunit,error_flag)
   IF (error_flag .ne. no_error) &
@@ -292,16 +266,10 @@ program TestL2B_Geoloc_ADS
   call CloseDirectBinaryFile(fileunit)
 
   print *,"Print routine start"
-  call print_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, error_flag, &
-                            PrintAll=.false.)
-  IF (error_flag .ne. no_error) &
-       call program_abort(error_opening_file,"print_L2B_Geoloc_ADS")
-  print *,"Print routine end"
-  print *,"AsciiWrite routine start"
-  call AsciiWrite_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, fileunit_stdout, &
+  call Print_L2B_Geoloc_ADS(test_L2B_Geoloc_ADS, &
 !       prefix="test_L2B_Geoloc_ADS",PrintAll=.true., error_flag=error_flag)
        prefix="test_L2B_Geoloc_ADS",PrintAll=.false., error_flag=error_flag)
-  print *,"AsciiWrite routine end"
+  print *,"Print routine end"
 
   print *,"Done testing type: L2B_Geoloc_ADS_type"
 

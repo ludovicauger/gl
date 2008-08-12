@@ -73,6 +73,7 @@ SUBROUTINE SURAD
 !                                 seperate set.
 !     T. Auligne     : 10-01-07 No reading of old bias files if running VarBC 
 !     Rossana Dragani: 200701   Add OMI on AURA
+!     Rossana Dragani: 200803   Update MLS on AURA to comply with the WMO definitions
 !     Peter Bauer    : 200712   Add MERIS on ENVISAT
 !     V. Guidard     : 23-02-07 Add IASI
 !     Rossana Dragani: 200803   Update MLS on AURA to comply with the WMO definitions

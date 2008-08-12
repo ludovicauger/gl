@@ -16,6 +16,7 @@ subroutine aeolus_l2bp_primary_ec(str_value,value,error_flag)
 !
 !  Modifications:
 !     06-Aug-2007 D. Tan    Original stub.
+!     30-Jan-2008 D. Tan    Remove integer kind i_
 !
 ! Code Description:
 !   Language:          Fortran 90.
@@ -28,7 +29,6 @@ subroutine aeolus_l2bp_primary_ec(str_value,value,error_flag)
   USE YOMLUN_IFSAUX,    ONLY : NULOUT
   USE EE_CFI_Datatypes, ONLY : maxlen_IntAuc, IntAuc, GetIntAuc
   USE ErrorHandler,     ONLY : no_error
-  USE numerics,         ONLY : i_
 !
 !   Declarations from ECMWF IFS/IFSAUX
   !Use parkind1, Only : jpim     ,jprb
@@ -37,7 +37,7 @@ subroutine aeolus_l2bp_primary_ec(str_value,value,error_flag)
 
   character(len=maxlen_IntAuc), intent(in)  :: str_value
   integer(IntAuc),              intent(out) :: value
-  integer(i_),                  intent(out) :: error_flag
+  integer,                      intent(out) :: error_flag
 
   call GetIntAuc(str_value,value,error_flag)
   IF (error_flag .ne. no_error) THEN

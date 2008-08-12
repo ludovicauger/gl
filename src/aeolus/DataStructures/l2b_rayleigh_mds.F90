@@ -33,6 +33,8 @@ module L2B_Rayleigh_MDS
   !     12-Mar-2007 J. de Kloe updated GetByteSize routine
   !     15-Mar-2007 J. de Kloe removed use of SummaryVars
   !     23-Apr-2007 J. de Kloe phase out fillwithzero code
+  !     09-Jan-2008 J. de Kloe added DateTimeMissing tests
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_  
   !
   !  #]
   !  #[ Modules used
@@ -51,7 +53,8 @@ module L2B_Rayleigh_MDS
        write_IntAs_to_bin_file,  read_IntAs_from_bin_file,  &
        write_IntAus_to_bin_file, read_IntAus_from_bin_file, &
        write_IntAul_to_bin_file, read_IntAul_from_bin_file, &
-       write_SpareBytes_to_bin_file, read_SpareBytes_from_bin_file
+       write_SpareBytes_to_bin_file, read_SpareBytes_from_bin_file, &
+       DateTimeMissing
 
   USE L2B_parameters, only: Obs_Type_undefined, Obs_Type_cloudy_returns, &
                             Obs_Type_clear_returns, GetObsTypeText
@@ -60,7 +63,6 @@ module L2B_Rayleigh_MDS
                       Count_Nr_Points_On_Level, &
                       Write_Meas_Map, Read_Meas_Map, &
                       Get_ByteSize_Meas_Map
-  USE Numerics, only: i_, i2_, i4_, i8_, i_, r_
   USE LunManager, only: fileunit_stdout
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
@@ -177,7 +179,7 @@ contains
   subroutine Print_Rayleigh_Height_Bin(Rayleigh_Height_Bin, error_flag)
     !  #[
     TYPE(Rayleigh_Height_Bin_type), intent(in)  :: Rayleigh_Height_Bin
-    integer(i_),                    intent(out) :: error_flag    ! output
+    integer,                        intent(out) :: error_flag    ! output
 
     ! local variables
     character(len=maxlen_IntAs)  :: str_IntAs
@@ -243,9 +245,9 @@ contains
                                             prefix, error_flag)
     !  #[
     TYPE(Rayleigh_Height_Bin_type), intent(in)  :: Rayleigh_Height_Bin
-    integer(i_),                    intent(in)  :: fileunit       ! input
+    integer,                        intent(in)  :: fileunit       ! input
     character(len=*),               intent(in)  :: prefix         ! input
-    integer(i_),                    intent(out) :: error_flag     ! output
+    integer,                        intent(out) :: error_flag     ! output
 
     ! local variables
     character(len=maxlen_IntAs)  :: str_IntAs
@@ -355,9 +357,9 @@ contains
              Rayleigh_Height_Bin, error_flag)
     !  #[
     ! 28-11-2005 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),               intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(Rayleigh_Height_Bin_type), intent(in)  :: Rayleigh_Height_Bin
-    integer(i_),               intent(out) :: error_flag
+    integer,                        intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -406,9 +408,9 @@ contains
              Rayleigh_Height_Bin, error_flag)
     !  #[
     ! 10-01-2006 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),               intent(in)  :: fileunit
+    integer,                        intent(in)  :: fileunit
     TYPE(Rayleigh_Height_Bin_type), intent(inout):: Rayleigh_Height_Bin
-    integer(i_),               intent(out) :: error_flag
+    integer,                        intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -458,10 +460,10 @@ contains
     !  #[
     TYPE(Rayleigh_Profile_type), intent(out) :: Rayleigh_Profile ! output
     integer(IntAs), intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),    intent(out) :: error_flag    ! output
+    integer,        intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -497,10 +499,10 @@ contains
   subroutine Print_Rayleigh_Profile(Rayleigh_Profile, error_flag)
     !  #[
     TYPE(Rayleigh_Profile_type), intent(in)  :: Rayleigh_Profile ! input
-    integer(i_),                 intent(out) :: error_flag       ! output
+    integer,                     intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     error_flag = no_error
 
@@ -528,13 +530,13 @@ contains
                                          PrintAll, error_flag)
     !  #[
     TYPE(Rayleigh_Profile_type), intent(in)  :: Rayleigh_Profile ! input
-    integer(i_),                 intent(in)  :: fileunit         ! input
+    integer,                     intent(in)  :: fileunit         ! input
     character(len=*),            intent(in)  :: prefix           ! input
     logical,                     intent(in)  :: PrintAll         ! input
-    integer(i_),                 intent(out) :: error_flag       ! output
+    integer,                     intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_)        :: r, s, step
+    integer            :: r, s, step
     character(len=256) :: ObsTypeText
     character(len=2)   :: str_cntr
 
@@ -589,7 +591,8 @@ contains
                  36_IntAl ! 36 spare bytes
     IF (associated(Rayleigh_Profile%Height_Bin)) THEN
        c_bytesize = c_bytesize + &
-            size(Rayleigh_Profile%Height_Bin)*Get_ByteSize_Rayl_Height_Bin()
+            int(size(Rayleigh_Profile%Height_Bin)*&
+                Get_ByteSize_Rayl_Height_Bin(),IntAl)
     END IF
 
     ! fortran size = 44*24+1  = 1057 bytes
@@ -602,12 +605,12 @@ contains
              Rayleigh_Profile, error_flag)
     !  #[
     ! 25-11-2005 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),            intent(in)  :: fileunit
+    integer,                     intent(in)  :: fileunit
     TYPE(Rayleigh_Profile_type), intent(in)  :: Rayleigh_Profile
-    integer(i_),            intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     error_flag = no_error
     IF (.not.(associated(Rayleigh_Profile%Height_Bin))) THEN
@@ -649,12 +652,12 @@ contains
              Rayleigh_Profile, error_flag)
     !  #[
     ! 10-01-2006 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),            intent(in)  :: fileunit
+    integer,                     intent(in)   :: fileunit
     TYPE(Rayleigh_Profile_type), intent(inout):: Rayleigh_Profile
-    integer(i_),            intent(out) :: error_flag
+    integer,                     intent(out)  :: error_flag
 
     ! local variables
-    integer(i_) :: r, s, nr_of_zero_bytes
+    integer :: r, s, nr_of_zero_bytes
 
     error_flag = no_error
     IF (.not.(associated(Rayleigh_Profile%Height_Bin))) THEN
@@ -703,10 +706,10 @@ contains
     integer(IntAs),              intent(in)  :: N_Meas0        ! input
     integer(IntAs),              intent(in)  :: N_Obs_Max_Rayleigh0     ! input
     integer(IntAs),              intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),                 intent(out) :: error_flag    ! output
+    integer,                     intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: p, AllocStatus
+    integer :: p, AllocStatus
 
     error_flag = no_error
 
@@ -763,7 +766,7 @@ contains
     TYPE(L2B_Rayleigh_MDS_type), pointer :: Rayleigh_MDS
 
     ! local variable
-    integer(i_) :: p
+    integer :: p
 
     IF (.not. associated(Rayleigh_MDS)) return
     
@@ -790,7 +793,7 @@ contains
     integer(IntAl)                          :: c_bytesize ! result
 
     ! local variable
-    integer(i_) :: s
+    integer :: s
     
     c_bytesize = c_bytelen_DateTime + &
                  3*c_bytelen_IntAs    
@@ -825,11 +828,11 @@ contains
   function get_Rayl_nr_of_cloud_points(Rayleigh_MDS,r) result(n)
     !  #[
     TYPE(L2B_Rayleigh_MDS_type), pointer :: Rayleigh_MDS ! input
-    integer(i_), intent(in) :: r ! input
-    integer(i_)             :: n ! result
+    integer, intent(in) :: r ! input
+    integer             :: n ! result
 
     ! local variable
-    integer(i_) :: o, Obs_Type
+    integer :: o, Obs_Type
 
     n = -1
     IF (.not. associated(Rayleigh_MDS)) return
@@ -850,11 +853,11 @@ contains
   function get_Rayl_nr_of_clear_points(Rayleigh_MDS,r) result(n)
     !  #[
     TYPE(L2B_Rayleigh_MDS_type), pointer :: Rayleigh_MDS ! input
-    integer(i_), intent(in) :: r ! input
-    integer(i_)             :: n ! result
+    integer, intent(in) :: r ! input
+    integer             :: n ! result
 
     ! local variable
-    integer(i_) :: o, Obs_Type
+    integer :: o, Obs_Type
 
     n = -1
     IF (.not. associated(Rayleigh_MDS)) return
@@ -877,11 +880,11 @@ contains
     !  #[
 
     TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
+    integer,                     intent(out) :: error_flag       ! output
     logical, optional,           intent(in)  :: PrintAll
 
     ! local variables
-    integer(i_)       :: p, s, step
+    integer           :: p, s, step
     logical           :: do_PrintAll
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
@@ -898,7 +901,12 @@ contains
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(Rayleigh_MDS%Start_of_Obs_DateTime)
+    if (DateTimeMissing(Rayleigh_MDS%Start_of_Obs_DateTime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = &
+            Construct_KVT_DateTime(Rayleigh_MDS%Start_of_Obs_DateTime)
+    end if
     print *,"...%start_of_obs_datetime: "//trim(DateTimeString)
     print *,"...%N_Meas       = ",Rayleigh_MDS%N_Meas
     ! Poli: keeping the following line otherwise all expected output have to be
@@ -942,13 +950,13 @@ contains
                                          prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS     ! input
-    integer(i_),                 intent(in)  :: fileunit         ! input
+    integer,                     intent(in)  :: fileunit         ! input
     character(len=*),            intent(in)  :: prefix           ! input
     logical,                     intent(in)  :: PrintAll         ! input
-    integer(i_),                 intent(out) :: error_flag       ! output
+    integer,                     intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_)                        :: p, s, step
+    integer                            :: p, s, step
     character(len=maxlen_DateTime_KVT) :: str_DateTime
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=2)                   :: str_cntr
@@ -962,7 +970,12 @@ contains
        return
     END IF
 
-    str_DateTime = Construct_KVT_DateTime(Rayleigh_MDS%start_of_obs_datetime)
+    if (DateTimeMissing(Rayleigh_MDS%start_of_obs_datetime)) then
+       str_DateTime = "[missing]"
+    else
+       str_DateTime = &
+            Construct_KVT_DateTime(Rayleigh_MDS%start_of_obs_datetime)
+    end if
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%start_of_obs_datetime = "//trim(str_DateTime)
 
@@ -1036,14 +1049,14 @@ contains
     ! Writes the Rayleigh MDS in binary format
     ! 01-12-2005 P. Poli Original code. From L2B TN2.1 v1.2 06-09-2005
 
-    integer(i_),                 intent(in)  :: fileunit
+    integer,                     intent(in)  :: fileunit
     TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS
     integer(IntAuc),             intent(in)  :: N_Meas_to_write
     integer(IntAuc),             intent(in)  :: N_Obs_Rayleigh_to_write
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(out) :: error_flag
 
     ! local variables
-    integer(i_)       :: p, s
+    integer :: p, s
 
     !-----------------------------------
     ! writing the Rayleigh MDS elements
@@ -1111,12 +1124,12 @@ contains
     !  #[
 
     ! 10-01-2006 P. Poli Original code. From L2B TN2.1 v1.2 06-09-2005
-    integer(i_),            intent(in)  :: fileunit
-    TYPE(L2B_Rayleigh_MDS_type), pointer :: Rayleigh_MDS
-    integer(i_),            intent(out) :: error_flag
+    integer,                     intent(in)  :: fileunit
+    TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS
+    integer,                     intent(out) :: error_flag
 
     ! local variables
-    integer(i_)       :: p, s
+    integer  :: p, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     !-----------------------------------
@@ -1136,7 +1149,12 @@ contains
                       Rayleigh_MDS%Start_of_Obs_DateTime,error_flag)
 
     print *,"Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: "
-    DateTimeString = Construct_KVT_DateTime(Rayleigh_MDS%Start_of_Obs_DateTime)
+    if (DateTimeMissing(Rayleigh_MDS%Start_of_Obs_DateTime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = &
+            Construct_KVT_DateTime(Rayleigh_MDS%Start_of_Obs_DateTime)
+    end if
     print *,DateTimeString
 
     call read_IntAs_from_bin_file(fileunit,Rayleigh_MDS%N_Meas,error_flag)
@@ -1183,8 +1201,8 @@ contains
     !  #[
 
     TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
-    integer(i_),                 intent(in)  :: Obs_Nr
+    integer,                     intent(out) :: error_flag       ! output
+    integer,                     intent(in)  :: Obs_Nr
 
     call AsciiWrite_L2B_Rayl_hlos_prof(Rayleigh_MDS,error_flag,&
                                        Obs_Nr, fileunit_stdout)
@@ -1196,12 +1214,12 @@ contains
                                            Obs_Nr, Fileunit)
     !  #[
     TYPE(L2B_Rayleigh_MDS_type), pointer     :: Rayleigh_MDS
-    integer(i_),                 intent(out) :: error_flag       ! output
-    integer(i_),                 intent(in)  :: Obs_Nr
-    integer(i_),                 intent(in)  :: Fileunit
+    integer,                     intent(out) :: error_flag       ! output
+    integer,                     intent(in)  :: Obs_Nr
+    integer,                     intent(in)  :: Fileunit
 
     ! local variables
-    integer(i_)                  :: Bin, Nr_Bins
+    integer                      :: Bin, Nr_Bins
     character(len=maxlen_IntAs)  :: str_IntAs
     character(len=1)             :: Validity_Flag
 

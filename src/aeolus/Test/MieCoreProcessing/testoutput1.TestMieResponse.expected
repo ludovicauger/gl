@@ -1,0 +1,633 @@
+ Testing subroutine: ComputeMieResponse()
+ Input accd line
+ REALACC(12)
+ accdLocal           =     0.000000000000000         0.000000000000000      
+    0.000000000000000         6000.000000000000         10000.00000000000      
+    6000.000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000     
+ ENDREALACC
+ step 1
+ REALACC(12)
+ accdLocal           =     0.000000000000000         0.000000000000000      
+    0.000000000000000         6000.000000000000         10000.00000000000      
+    6000.000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000     
+ ENDREALACC
+ step 3
+ REALACC(12)
+ accdLocal           =     0.000000000000000         0.000000000000000      
+    0.000000000000000         6000.000000000000         10000.00000000000      
+    6000.000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000     
+ MINY                =     0.000000000000000     
+ ENDREALACC
+ step 4
+ REALACC(12)
+ accdLocal           =     0.000000000000000         0.000000000000000      
+    0.000000000000000        0.6000000000000000         1.000000000000000      
+   0.6000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000     
+ MAXY                =     10000.00000000000     
+ MAXJ                =        5
+ ENDREALACC
+ step 5
+ REALACC(12)
+ accdLocal           =     0.000000000000000         0.000000000000000      
+    0.000000000000000        0.6000000000000000         1.000000000000000      
+   0.6000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000      
+    0.000000000000000         0.000000000000000         0.000000000000000     
+ COM                 =     5.000000000000000     
+ ENDREALACC
+ step 6
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =    0.7411763250617297     
+ offsetLocal               =   -0.1176190464976130     
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    0.4795365856091224        0.5020356848174870      
+   0.5365011026523945     
+  vertices          =     2.000000000000000         2.200000000000000      
+    2.000000000000000         5.100000000000000         5.100000000000000      
+    5.610000000000000     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    0.3637753354114146     
+  NumIt              =        1
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =    0.8889151816852950     
+ offsetLocal               =   -8.9158913364702972E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    0.2618805686072740        0.2810190303083182      
+   0.3156615745800482     
+  vertices          =     1.966796875000001         2.163476562500001      
+    1.966796875000001         3.374765624999998         3.374765624999998      
+    3.712242187499998     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    0.1972528118228481     
+  NumIt              =        2
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.016356092471324     
+ offsetLocal               =   -6.9189338811423307E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    0.1435337563547995        0.1747913314540533      
+   0.1835680469572921     
+  vertices          =     2.000601196289062         2.200661315917968      
+    2.000601196289062         2.520528076171872         2.520528076171872      
+    2.772580883789059     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    0.1189741701781889     
+  NumIt              =        3
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.095614414838907     
+ offsetLocal               =   -5.5537608565382479E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    9.9876067139944045E-002   0.1277674972606049      
+   0.1271655203083295     
+  vertices          =     1.988097438812255         2.186907182693481      
+    1.988097438812255         2.118818914031980         2.118818914031980      
+    2.330700805435178     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    9.1881891876721706E-002
+  NumIt              =        4
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.138156118216130     
+ offsetLocal               =   -4.8203700633098450E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.6762271982635664E-002   0.1201612508272707      
+   0.1064857566787839     
+  vertices          =     2.007124152582138         2.207836567840352      
+    2.007124152582138         1.931973847687167         1.931973847687167      
+    2.125171232455884     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.4143903728760403E-002
+  NumIt              =        5
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =        6
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =        7
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =        8
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =        9
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       10
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       11
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       12
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       13
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       14
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       15
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       16
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       17
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       18
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       19
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       20
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       21
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       22
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       23
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       24
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       25
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       26
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       27
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       28
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       29
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       30
+ ENDREALACC
+ Solution linear equation 
+ REALACC(12)
+ peakHeightLocal           =     1.165895405134480     
+ offsetLocal               =   -4.2941160110331262E-002
+ ENDREALACC
+  input vertices and function values
+ REALACC(12)
+  funcvalues         =    8.1926908483812380E-002   0.1099335798708842      
+   9.6393181560310204E-002
+  vertices          =     1.994579626628500         2.194037589291350      
+    1.994579626628500         1.817262900480741         1.817262900480741      
+    1.998989190528816     
+ ENDREALACC
+  output of simplex iteration
+ REALACC(12)
+  tmpResError        =    8.1926908483812380E-002
+  NumIt              =       31
+ ENDREALACC
+ step 7
+ peak height lower threshold:   T
+ peak height upper threshold:   T
+ FWHM lower threshold       :   T
+ FWHM upper threshold       :   T
+ peak location threshold    :   T
+ results:
+ REALACC(12)
+ PeakLoc    =     4.994579626628500     
+ FWHM       =     1.817262900480741     
+ Offset     =   -4.2941160110331262E-002
+ OffsetSub  =     0.000000000000000     
+ PeakHeight =     11658.95405134480     
+ ResErr     =    8.1926908483812380E-002
+ ENDREALACC
+ ValFlag    =   T
+ NumIt      =       31
+ error_flag =        0
+ test done

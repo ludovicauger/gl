@@ -147,7 +147,6 @@ CHARACTER(LEN=80) :: CLERROR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "rttov_ec_tl.h"
 #include "abor1.intfb.h"
 
 !========================================================================
@@ -320,8 +319,8 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
   SELECT CASE (KSENSOR)
-     !CASE (MSENSOR_AIRS)
-     !   ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     CASE (MSENSOR_AIRS)
+         ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
      CASE (MSENSOR_IASI)
          ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
   END SELECT

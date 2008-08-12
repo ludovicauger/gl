@@ -19,11 +19,14 @@ module L1B_Geoloc_ADS
   !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      03-Nov-2006 P. Poli    use proper missing real/integer indicators;
   !                             moved and cleaned-up reading part
+  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                             more robust
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_, real2txt
+  USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
                               read_DateTime_from_bin_file, &
@@ -190,9 +193,9 @@ contains
     !  #]
   subroutine Read_AOCS(fileunit,AOCS,error_flag)
     !  #[
-    integer(i_),     intent(in)  :: fileunit     ! input
+    integer,         intent(in)  :: fileunit     ! input
     TYPE(AOCS_type), intent(out) :: AOCS         ! result
-    integer(i_),     intent(out) :: error_flag   ! result
+    integer,         intent(out) :: error_flag   ! result
 
     ! local variables
     real(FAdoxy)         :: value_FAdoxy
@@ -306,9 +309,9 @@ contains
     !  #]
   subroutine Read_Rangebin_Obs_Geoloc(fileunit,Rangebin_Geoloc,error_flag)
     !  #[
-    integer(i_),                intent(in)  :: fileunit        ! input
+    integer,                        intent(in)  :: fileunit        ! input
     TYPE(Rangebin_Obs_Geoloc_type), intent(out) :: Rangebin_Geoloc ! result
-    integer(i_),                intent(out) :: error_flag      ! result
+    integer,                        intent(out) :: error_flag      ! result
     
     ! local variables
     integer(IntAl) :: value_IntAl
@@ -391,9 +394,9 @@ contains
     !  #]
   subroutine Read_Rangebin_Meas_Geoloc(fileunit,Rangebin_Geoloc,error_flag)
     !  #[
-    integer(i_),                intent(in)  :: fileunit        ! input
+    integer,                         intent(in)  :: fileunit        ! input
     TYPE(Rangebin_Meas_Geoloc_type), intent(out) :: Rangebin_Geoloc ! result
-    integer(i_),                intent(out) :: error_flag      ! result
+    integer,                         intent(out) :: error_flag      ! result
     
     ! local variables
     integer(IntAl) :: value_IntAl
@@ -422,11 +425,11 @@ contains
   subroutine Init_Obs_Geolocation(Obs_Geoloc, N_range_gates, error_flag)
     !  #[
     TYPE(Obs_Geolocation_type), intent(out) :: Obs_Geoloc
-    integer(i_),                intent(in)  :: N_range_gates
-    integer(i_),                intent(out) :: error_flag
+    integer,                    intent(in)  :: N_range_gates
+    integer,                    intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: AllocStatus, r
+    integer :: AllocStatus, r
 
     error_flag = no_error
 
@@ -470,11 +473,15 @@ contains
     !  #[
     TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc
 
-    IF (associated(Obs_Geoloc%Mie_Rangebin_Geoloc)) &
-         deallocate(Obs_Geoloc%Mie_Rangebin_Geoloc)
+    IF (associated(Obs_Geoloc%Mie_Rangebin_Geoloc)) THEN
+       deallocate(Obs_Geoloc%Mie_Rangebin_Geoloc)
+       nullify(Obs_Geoloc%Mie_Rangebin_Geoloc)
+    END IF
 
-    IF (associated(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)) &
-         deallocate(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)
+    IF (associated(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)) THEN
+       deallocate(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)
+       nullify(Obs_Geoloc%Rayleigh_Rangebin_Geoloc)
+    END IF
 
   end subroutine Delete_Obs_Geolocation
     !  #]
@@ -483,7 +490,7 @@ contains
     TYPE(Obs_Geolocation_type), intent(in) :: Obs_Geoloc
 
     ! local variable
-    integer(i_) :: s, r
+    integer           :: s, r
     character(len=13) :: txt
 
     ! print: Obs_Geoloc%Mie_Rangebin_Geoloc(:)
@@ -531,16 +538,16 @@ contains
     !  #]
   subroutine Read_Obs_Geolocation(fileunit, Obs_Geoloc, N_range_gates, error_flag)
     !  #[
-    integer(i_),            intent(in)    :: fileunit      ! input
-    TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc        ! result
-    integer(i_),            intent(in)    :: N_range_gates ! input
-    !                       (used for checking validity of the dataset !)
-    integer(i_),            intent(out)   :: error_flag    ! result
+    integer,                    intent(in)    :: fileunit      ! input
+    TYPE(Obs_Geolocation_type), intent(inout) :: Obs_Geoloc    ! result
+    integer,                    intent(in)    :: N_range_gates ! input
+    !                           (used for checking validity of the dataset !)
+    integer,                    intent(out)   :: error_flag    ! result
     
     ! local variables
-    integer(i_)  :: r
+    integer        :: r
     integer(IntAl) :: value_IntAl
-    real(FAdoxy)    :: value_FAdoxy
+    real(FAdoxy)   :: value_FAdoxy
 
     error_flag = no_error
 
@@ -622,11 +629,11 @@ contains
   subroutine Init_Meas_Geolocation(Meas_Geoloc, N_range_gates, error_flag)
     !  #[
     TYPE(Meas_Geolocation_type), intent(out) :: Meas_Geoloc
-    integer(i_),                intent(in)  :: N_range_gates
-    integer(i_),                intent(out) :: error_flag
+    integer,                     intent(in)  :: N_range_gates
+    integer,                     intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: AllocStatus, r
+    integer :: AllocStatus, r
 
     error_flag = no_error
 
@@ -667,11 +674,15 @@ contains
     !  #[
     TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc
 
-    IF (associated(Meas_Geoloc%Mie_Rangebin_Geoloc)) &
-         deallocate(Meas_Geoloc%Mie_Rangebin_Geoloc)
+    IF (associated(Meas_Geoloc%Mie_Rangebin_Geoloc)) THEN
+       deallocate(Meas_Geoloc%Mie_Rangebin_Geoloc)
+       nullify(Meas_Geoloc%Mie_Rangebin_Geoloc)
+    END IF
 
-    IF (associated(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)) &
-         deallocate(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)
+    IF (associated(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)) THEN
+       deallocate(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)
+       nullify(Meas_Geoloc%Rayleigh_Rangebin_Geoloc)
+    END IF
 
   end subroutine Delete_Meas_Geolocation
     !  #]
@@ -680,7 +691,7 @@ contains
     TYPE(Meas_Geolocation_type), intent(in) :: Meas_Geoloc
 
     ! local variable
-    integer(i_) :: s, r
+    integer           :: s, r
     character(len=13) :: txt
 
     ! print: Meas_Geoloc%Mie_Rangebin_Geoloc(:)
@@ -722,14 +733,14 @@ contains
     !  #]
   subroutine Read_Meas_Geolocation(fileunit, Meas_Geoloc, N_range_gates, error_flag)
     !  #[
-    integer(i_),            intent(in)    :: fileunit      ! input
-    TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc        ! result
-    integer(i_),            intent(in)    :: N_range_gates ! input
-    !                       (used for checking validity of the dataset !)
-    integer(i_),            intent(out)   :: error_flag    ! result
+    integer,                     intent(in)    :: fileunit       ! input
+    TYPE(Meas_Geolocation_type), intent(inout) :: Meas_Geoloc    ! result
+    integer,                      intent(in)    :: N_range_gates ! input
+    !                            (used for checking validity of the dataset !)
+    integer,                     intent(out)   :: error_flag     ! result
     
     ! local variables
-    integer(i_)    :: r
+    integer        :: r
     integer(IntAl) :: value_IntAl
     real(FAdoxy)   :: value_FAdoxy
 
@@ -801,12 +812,12 @@ contains
   subroutine Init_L1B_Geoloc_ADS(Geoloc_ADS, N_meas, N_range_gates, error_flag)
     !  #[
     TYPE(L1B_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer(i_),               intent(in)  :: N_meas        ! input
-    integer(i_),               intent(in)  :: N_range_gates ! input
-    integer(i_),               intent(out) :: error_flag    ! output
+    integer,                   intent(in)  :: N_meas        ! input
+    integer,                   intent(in)  :: N_range_gates ! input
+    integer,                   intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -864,12 +875,14 @@ contains
     TYPE(L1B_Geoloc_ADS_type), pointer :: Geoloc_ADS
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     IF (.not. associated(Geoloc_ADS)) return
 
-    IF (associated(Geoloc_ADS%Meas_AOCS)) &
-         deallocate(Geoloc_ADS%Meas_AOCS)
+    IF (associated(Geoloc_ADS%Meas_AOCS)) THEN
+       deallocate(Geoloc_ADS%Meas_AOCS)
+       nullify(Geoloc_ADS%Meas_AOCS)
+    END IF
 
     call Delete_Obs_Geolocation(Geoloc_ADS%Obs_Geoloc)
 
@@ -878,6 +891,7 @@ contains
           call Delete_Meas_Geolocation(Geoloc_ADS%Meas_Geoloc(m))
        END DO
        deallocate(Geoloc_ADS%Meas_Geoloc)
+       nullify(Geoloc_ADS%Meas_Geoloc)
     END IF
 
   end subroutine Delete_L1B_Geoloc_ADS
@@ -887,7 +901,7 @@ contains
     TYPE(L1B_Geoloc_ADS_type), pointer :: Geoloc_ADS
 
     ! local variables
-    integer(i_)       :: m, s
+    integer :: m, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     IF (associated(Geoloc_ADS)) THEN
@@ -940,17 +954,17 @@ contains
     !  #[
 
     TYPE(DSD_type),            pointer     :: Geoloc_DSD    ! input
-    integer(i_),               intent(in)  :: fileunit      ! input
-    integer(i_),               intent(in)  :: which_DS      ! input
-    integer(i_),               intent(in)  :: N_Meas_Max    ! input
+    integer,                   intent(in)  :: fileunit      ! input
+    integer,                   intent(in)  :: which_DS      ! input
+    integer,                   intent(in)  :: N_Meas_Max    ! input
     !                       (used for checking validity of the dataset !)
-    integer(i_),               intent(in)  :: N_range_gates ! input
+    integer,                   intent(in)  :: N_range_gates ! input
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_Geoloc_ADS_type), pointer     :: Geoloc_ADS    ! result
-    integer(i_),               intent(out) :: error_flag    ! result
+    integer,                   intent(out) :: error_flag    ! result
 
     ! local variables
-    integer(i_)       :: m
+    integer           :: m
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
 

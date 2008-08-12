@@ -45,6 +45,11 @@ module L2BC_SPH
   !   15-Mar-2007 J. de Kloe  removed use of SummaryVars
   !   07-Jun-2007 J. de Kloe  adapted to changed xml interface
   !   18-Jun-2007 J. de Kloe  cleaned Fill_L2BC_SPH_items subroutine
+  !   03-Sep-2007 P. Poli     added tests to prevent allocation of 
+  !                           DSDs if they have already been allocated
+  !                           inside routine Get_L2BC_SPH_from_xml_tree
+  !   16-Jan-2008 J. de Kloe  phase out integer kind i_ 
+  !
   !  #] 
   !  #[ Modules used
 
@@ -77,8 +82,7 @@ module L2BC_SPH
   ! support modules
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
-                          error_reading_file
-  USE Numerics, only: i_, i2_, i4_, i8_, r_, r8_
+       error_reading_file
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   USE AeolusConstants, only: N_range_gates, N_Meas_Max, &
@@ -149,17 +153,17 @@ module L2BC_SPH
   character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_L2B_Product     = "R"
   character(len=maxlen_DS_Type) ,parameter :: L2C_DS_Type_L2C_Param_ADS   = "R"
 
-  integer(i_), parameter :: maxlen_SPH_Descriptor   = 28
+  integer, parameter :: maxlen_SPH_Descriptor   = 28
 
   ! these numbers are constant for the L2B and L2C file types
   ! but since they are used both in this module, and in the 
   ! l2bc_datastructure module, it is better to use parameters for them
   character(len=2), parameter :: Num_DSD_string_L2B="10"
   character(len=2), parameter :: Num_DSD_string_L2C="15"
-  integer(i_),      parameter :: Num_DSD_L2B = 10
-  integer(i_),      parameter :: Num_DSD_L2C = 15
-  integer(i_),      parameter :: Num_DS_L2B  = 4
-  integer(i_),      parameter :: Num_DS_L2C  = 7
+  integer,          parameter :: Num_DSD_L2B = 10
+  integer,          parameter :: Num_DSD_L2C = 15
+  integer,          parameter :: Num_DS_L2B  = 4
+  integer,          parameter :: Num_DS_L2C  = 7
 
   TYPE L2BC_SPH_type
      !  #[
@@ -259,8 +263,8 @@ contains
   !---------------------------------
   subroutine Init_L2BC_SPH(L2BC_SPH,error_flag)
     !  #[
-    TYPE(L2BC_SPH_type), pointer :: L2BC_SPH
-    integer(i_), intent(out) :: error_flag
+    TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH
+    integer,             intent(out) :: error_flag
     
     error_flag = no_error
     IF (.not. associated(L2BC_SPH)) THEN
@@ -348,7 +352,7 @@ contains
   subroutine Print_L2BC_SPH(L2BC_SPH,L2C_flag,error_flag)
     !  #[
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
     logical,   optional, intent(in)  :: L2C_flag   ! switch
 
     ! local variable
@@ -610,9 +614,9 @@ contains
                                  error_flag,L2C_flag)
     !  #[
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH
-    integer(i_),         intent(in)  :: fileunit
+    integer,             intent(in)  :: fileunit
     character(len=*),    intent(in)  :: prefix
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
     logical,   optional, intent(in)  :: L2C_flag
 
     ! local variable
@@ -1013,7 +1017,7 @@ contains
     integer(IntAus),  intent(in)  :: Num_Invalid_Meas_Bins_L2B_Ray
     integer(IntAus),  intent(in)  :: Num_Valid_Obs_L2B_Mie
     integer(IntAus),  intent(in)  :: Num_Valid_Obs_L2B_Ray
-    integer(i_),      intent(out) :: error_flag    ! result
+    integer,          intent(out) :: error_flag    ! result
     ! L2C items
     integer(IntAus), optional, intent(in) :: Num_Invalid_Obs_L2C_Mie
     integer(IntAus), optional, intent(in) :: Num_Invalid_Obs_L2C_Ray
@@ -1490,7 +1494,7 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: path_dsd
-    integer(i_)                :: which_DSD
+    integer                    :: which_DSD
     character(len=max_str_len) :: dsd_count_string
     logical     :: L2C_flag_local
 
@@ -1833,7 +1837,7 @@ contains
     ! local variables
     character(len=max_str_len) :: path
     character(len=max_str_len) :: text
-    integer(i_)                :: AllocStatus, which_DSD
+    integer                    :: AllocStatus, which_DSD
     logical                    :: L2C_flag_local
 
     ! init
@@ -2190,14 +2194,16 @@ contains
     !  #[ DSD 1 Geolocation_DSD
 
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%Geolocation_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%Geolocation_DSD)) THEN
+       allocate(L2BC_SPH%Geolocation_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%Geolocation_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%Geolocation_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2209,14 +2215,16 @@ contains
     !  #]
     !  #[ DSD 2 PCD_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%PCD_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%PCD_DSD)) THEN
+       allocate(L2BC_SPH%PCD_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%PCD_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%PCD_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2227,14 +2235,16 @@ contains
     !  #]
     !  #[ DSD 3 Mie_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%Mie_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%Mie_DSD)) THEN
+       allocate(L2BC_SPH%Mie_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%Mie_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%Mie_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2245,14 +2255,16 @@ contains
     !  #]
     !  #[ DSD 4 Rayleigh_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%Rayleigh_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%Rayleigh_DSD)) THEN
+       allocate(L2BC_SPH%Rayleigh_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%Rayleigh_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%Rayleigh_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2265,14 +2277,16 @@ contains
     IF (L2C_flag_local) THEN
        !  #[ DSD 5 Assim_PCD_DSD
        which_DSD = which_DSD + 1
-       allocate(L2BC_SPH%Assim_PCD_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+       IF (.not.associated(L2BC_SPH%Assim_PCD_DSD)) THEN
+          allocate(L2BC_SPH%Assim_PCD_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
        
-       call Init_DSD(L2BC_SPH%Assim_PCD_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
+          call Init_DSD(L2BC_SPH%Assim_PCD_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2283,14 +2297,16 @@ contains
        !  #]
        !  #[ DSD 6 Mie_VecWind_DSD
        which_DSD = which_DSD + 1
-       allocate(L2BC_SPH%Mie_VecWind_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+       IF (.not.associated(L2BC_SPH%Mie_VecWind_DSD)) THEN
+          allocate(L2BC_SPH%Mie_VecWind_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
        
-       call Init_DSD(L2BC_SPH%Mie_VecWind_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
+          call Init_DSD(L2BC_SPH%Mie_VecWind_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2301,14 +2317,16 @@ contains
        !  #]
        !  #[ DSD 7 Rayleigh_VecWind_DSD
        which_DSD = which_DSD + 1
-       allocate(L2BC_SPH%Rayleigh_VecWind_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+       IF (.not.associated(L2BC_SPH%Rayleigh_VecWind_DSD)) THEN
+          allocate(L2BC_SPH%Rayleigh_VecWind_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
        
-       call Init_DSD(L2BC_SPH%Rayleigh_VecWind_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
+          call Init_DSD(L2BC_SPH%Rayleigh_VecWind_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in, &
@@ -2322,14 +2340,16 @@ contains
 
     !  #[ DSD  5 or  8 L1B_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%L1B_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%L1B_DSD)) THEN
+       allocate(L2BC_SPH%L1B_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%L1B_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%L1B_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2340,14 +2360,16 @@ contains
     !  #]
     !  #[ DSD  6 or  9 Met_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%Met_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%Met_DSD)) THEN
+       allocate(L2BC_SPH%Met_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%Met_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%Met_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2358,14 +2380,16 @@ contains
     !  #]
     !  #[ DSD  7 or 10 RBC_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%RBC_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%RBC_DSD)) THEN
+       allocate(L2BC_SPH%RBC_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%RBC_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%RBC_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2376,14 +2400,16 @@ contains
     !  #]
     !  #[ DSD  8 or 11 CLM_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%CLM_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%CLM_DSD)) THEN
+       allocate(L2BC_SPH%CLM_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%CLM_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%CLM_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2394,14 +2420,16 @@ contains
     !  #]
     !  #[ DSD  9 or 12 CLM_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%CAL_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%CAL_DSD)) THEN
+       allocate(L2BC_SPH%CAL_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%CAL_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%CAL_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2412,14 +2440,16 @@ contains
     !  #]
     !  #[ DSD 10 or 13 L2B_Param_DSD
     which_DSD = which_DSD + 1
-    allocate(L2BC_SPH%L2B_Param_DSD,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       error_flag = error_allocate
-       return
-    END IF
+    IF (.not.associated(L2BC_SPH%L2B_Param_DSD)) THEN
+       allocate(L2BC_SPH%L2B_Param_DSD,STAT=AllocStatus)
+       IF (AllocStatus .ne. 0) THEN
+          error_flag = error_allocate
+          return
+       END IF
 
-    call Init_DSD(L2BC_SPH%L2B_Param_DSD,error_flag)
-    IF (error_flag .ne. no_error) return
+       call Init_DSD(L2BC_SPH%L2B_Param_DSD,error_flag)
+       IF (error_flag .ne. no_error) return
+    END IF
 
     ! get the DSD from the xml_tree structure
     call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2432,14 +2462,16 @@ contains
     IF (L2C_flag_local) THEN
        !  #[ DSD 14 L2B_DSD
        which_DSD = which_DSD + 1
-       allocate(L2BC_SPH%L2B_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+       IF (.not.associated(L2BC_SPH%L2B_DSD)) THEN
+          allocate(L2BC_SPH%L2B_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
        
-       call Init_DSD(L2BC_SPH%L2B_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
+          call Init_DSD(L2BC_SPH%L2B_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in,L2BC_SPH%L2B_DSD,which_DSD,&
@@ -2449,14 +2481,16 @@ contains
        !  #]
        !  #[ DSD 15 L2C_Param_DSD
        which_DSD = which_DSD + 1
-       allocate(L2BC_SPH%L2C_Param_DSD,STAT=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          error_flag = error_allocate
-          return
-       END IF
+       IF (.not.associated(L2BC_SPH%L2C_Param_DSD)) THEN
+          allocate(L2BC_SPH%L2C_Param_DSD,STAT=AllocStatus)
+          IF (AllocStatus .ne. 0) THEN
+             error_flag = error_allocate
+             return
+          END IF
        
-       call Init_DSD(L2BC_SPH%L2C_Param_DSD,error_flag)
-       IF (error_flag .ne. no_error) return
+          call Init_DSD(L2BC_SPH%L2C_Param_DSD,error_flag)
+          IF (error_flag .ne. no_error) return
+       END IF
        
        ! get the DSD from the xml_tree structure
        call Get_DSD_from_xml_tree(xml_tree,path_in,&
@@ -2476,15 +2510,15 @@ contains
     ! 28-11-2005   P. Poli  Original code. From TN2.1 v1.2 dated 06-09-2005
 
     TYPE(L2BC_SPH_type), pointer   :: L2BC_SPH
-    integer(i_),       intent(in)  :: fileunit
-    integer,           intent(out) :: error_flag
-    logical, optional, intent(in)  :: L2C_flag
+    integer,             intent(in)  :: fileunit
+    integer,             intent(out) :: error_flag
+    logical, optional,   intent(in)  :: L2C_flag
 
     ! local variables
     character(len=64) :: varname
     character(len=64) :: value
     character(len=64) :: phys_unit
-    integer(i_)       :: max_value_length,begpos,endpos
+    integer           :: max_value_length,begpos,endpos
     integer(IntAl)    :: size_SPH_calc
     logical           :: L2C_flag_local
 
@@ -2931,7 +2965,7 @@ contains
     ! convention of choice.
 
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH
-    integer(i_),         intent(in)  :: fileunit
+    integer,             intent(in)  :: fileunit
     integer,             intent(out) :: error_flag
     logical,   optional, intent(in)  :: Compare
     logical,   optional, intent(in)  :: L2C_flag
@@ -2940,9 +2974,9 @@ contains
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: value
     character(len=max_str_len) :: exp_phys_unit
-    integer(i_)                :: exp_val_length
-    integer(i_)                :: AllocStatus
-    integer(i_)                :: filepos
+    integer                    :: exp_val_length
+    integer                    :: AllocStatus
+    integer                    :: filepos
     integer(IntAd)             :: DS_distance
     logical                    :: do_Compare
     logical                    :: order_as_expected
@@ -4198,62 +4232,66 @@ contains
 
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
     KVT_bytesize = &
-         ! len(key)                len(=)  len(value)      len(unit)   len(terminator)
-         !                                              or len(quotes)
-         len("Sph_Descriptor")       + 1 + maxlen_SPH_Descriptor + 2         + 1 + &
-         40+1+& ! spare_1
-         len("Num_BRC")              + 1 + maxlen_IntAus                     + 1 + &
-         len("Intersect_Start_Lat")  + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
-         len("Intersect_Start_Long") + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
-         len("Intersect_Stop_Lat")   + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
-         len("Intersect_Stop_Long")  + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
-         len("Sat_Track")            + 1 + maxlen_FAdo36 + len("<deg>")      + 1 + &
-         40+1+& ! spare_2
-         len("M_Mie")                + 1 + maxlen_IntAuc                     + 1 + &
-         len("M_Rayleigh")           + 1 + maxlen_IntAuc                     + 1 + &
-         len("M_Meas")               + 1 + maxlen_IntAuc                     + 1 + &
-         len("Num_Valid_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Clear_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Clear_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Cloud_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Cloud_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Mie_Prof_Warm_Pulses")      + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Rayleigh_Prof_Warm_Pulses") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Profiles_Surface_Mie")      + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Profiles_Surface_Ray")      + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Obs_Prof_L1B_Mie")    + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Obs_Prof_L1B_Ray")    + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Meas_Prof_L1B_Mie")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Meas_Prof_L1B_Ray")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Obs_Bins_L1B_Mie")    + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Obs_Bins_L1B_Ray")    + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Meas_Bins_L1B_Mie")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Meas_Bins_L1B_Ray")   + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Prof_L1B_Mie") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Prof_L1B_Ray") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Prof_L2B_Mie") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Prof_L2B_Ray") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Bins_L1B_Mie") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Bins_L1B_Ray") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Bins_L2B_Mie") + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Invalid_Meas_Bins_L2B_Ray") + 1 + maxlen_IntAus            + 1 + &
-         40+1+& ! spare_3
-         len("Num_Valid_Obs_L2B_Mie")         + 1 + maxlen_IntAus            + 1 + &
-         len("Num_Valid_Obs_L2B_Ray")         + 1 + maxlen_IntAus            + 1 + &
-         ! the optional L2C items are added below
-         40+1+& ! spare_4
-         Num_DSD_L2B*GetByteSize_DSD_KVT() ! the 10 L2B DSD's
-         ! the optional L2C DSD's are added below
+         !     len(key)                len(=)  len(value)      len(unit)   len(terminator)
+         !                                                  or len(quotes)
+         int(len("Sph_Descriptor")       + 1 + maxlen_SPH_Descriptor + 2         + 1 + &
+             40+1+& ! spare_1
+             len("Num_BRC")              + 1 + maxlen_IntAus                     + 1 + &
+             len("Intersect_Start_Lat")  + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
+             len("Intersect_Start_Long") + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
+             len("Intersect_Stop_Lat")   + 1 + maxlen_IntAl  + len("<10-6DegN>") + 1 + &
+             len("Intersect_Stop_Long")  + 1 + maxlen_IntAl  + len("<10-6DegE>") + 1 + &
+             len("Sat_Track")            + 1 + maxlen_FAdo36 + len("<deg>")      + 1,IntAl)
+ 
+    KVT_bytesize = KVT_bytesize + &         
+         int(40+1+& ! spare_2
+             len("M_Mie")                + 1 + maxlen_IntAuc                     + 1 + &
+             len("M_Rayleigh")           + 1 + maxlen_IntAuc                     + 1 + &
+             len("M_Meas")               + 1 + maxlen_IntAuc                     + 1 + &
+             len("Num_Valid_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Clear_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Clear_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Cloud_Mie_Profiles")        + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Cloud_Rayleigh_Profiles")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Mie_Prof_Warm_Pulses")      + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Rayleigh_Prof_Warm_Pulses") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Profiles_Surface_Mie")      + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Profiles_Surface_Ray")      + 1 + maxlen_IntAus            + 1,IntAl)
+    KVT_bytesize = KVT_bytesize + &         
+         int(len("Num_Valid_Obs_Prof_L1B_Mie")    + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Obs_Prof_L1B_Ray")    + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Meas_Prof_L1B_Mie")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Meas_Prof_L1B_Ray")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Obs_Bins_L1B_Mie")    + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Obs_Bins_L1B_Ray")    + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Meas_Bins_L1B_Mie")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Meas_Bins_L1B_Ray")   + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Prof_L1B_Mie") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Prof_L1B_Ray") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Prof_L2B_Mie") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Prof_L2B_Ray") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Bins_L1B_Mie") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Bins_L1B_Ray") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Bins_L2B_Mie") + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Invalid_Meas_Bins_L2B_Ray") + 1 + maxlen_IntAus            + 1,IntAl)
+    KVT_bytesize = KVT_bytesize + &         
+         int(40+1+& ! spare_3
+             len("Num_Valid_Obs_L2B_Mie")         + 1 + maxlen_IntAus            + 1 + &
+             len("Num_Valid_Obs_L2B_Ray")         + 1 + maxlen_IntAus            + 1 + &
+             ! the optional L2C items are added below
+             40+1+& ! spare_4
+             Num_DSD_L2B*GetByteSize_DSD_KVT(),IntAl) ! the 10 L2B DSD's
+    ! the optional L2C DSD's are added below
     
     
     IF (L2C_flag_local) THEN
        KVT_bytesize = KVT_bytesize + &
             ! len(key)                len(=)  len(value)      len(unit)   len(terminator)
             !                                              or len(quotes)
-            len("Num_Invalid_Obs_L2C_Mie") + 1 + maxlen_IntAus + 1 + &
-            len("Num_Invalid_Obs_L2B_Ray") + 1 + maxlen_IntAus + 1 + &
-            (Num_DSD_L2C-Num_DSD_L2B)*GetByteSize_DSD_KVT() ! the 5 L2C DSD's
+            int(len("Num_Invalid_Obs_L2C_Mie") + 1 + maxlen_IntAus + 1 + &
+                len("Num_Invalid_Obs_L2B_Ray") + 1 + maxlen_IntAus + 1 + &
+                (Num_DSD_L2C-Num_DSD_L2B)*GetByteSize_DSD_KVT(),IntAl) ! the 5 L2C DSD's
     END IF
 
   end function GetByteSize_L2B_SPH_KVT
@@ -4262,7 +4300,7 @@ contains
     !  #[
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
     integer(IntAuc),     intent(out) :: M_Meas     ! output
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     error_flag = no_error
     call GetIntAuc(L2BC_SPH%M_Meas,M_Meas,error_flag)
@@ -4274,7 +4312,7 @@ contains
     !  #[
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
     integer(IntAuc),     intent(out) :: M_Mie      ! output
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     error_flag = no_error
     call GetIntAuc(L2BC_SPH%M_Mie,M_Mie,error_flag)
@@ -4286,7 +4324,7 @@ contains
     !  #[
     TYPE(L2BC_SPH_type), pointer     :: L2BC_SPH   ! input
     integer(IntAuc),     intent(out) :: M_Rayleigh ! output
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     error_flag = no_error
     call GetIntAuc(L2BC_SPH%M_Rayleigh,M_Rayleigh,error_flag)
@@ -4295,5 +4333,4 @@ contains
   end subroutine Get_M_Rayleigh
     !  #]
   !---------------------------------
-
 end module L2BC_SPH

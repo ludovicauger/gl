@@ -120,7 +120,8 @@ do jm=knits,1,-1
     call gstats(1239,0)
     YVCGLEV(ij) = 0.0_JPRB
     isize=size(YVCGLEV(ij)%data)
-    iblock=(isize+1)/oml_max_threads()
+    iblock=(isize-1)/oml_max_threads()+1
+    if(isize > 0)then
 !$OMP PARALLEL PRIVATE(ibeg,iend,jk)
     ibeg=(oml_my_thread()-1)*iblock+1
     iend=min(isize,oml_my_thread()*iblock)
@@ -134,6 +135,7 @@ do jm=knits,1,-1
          & + YD_PLANCV(knits)%data(ibeg:iend) * pv(knits,jm) 
     endif
 !$OMP END PARALLEL
+    endif
     call gstats(1239,1)
 
     do jk=1,ij-1

@@ -44,9 +44,23 @@ module L2B_Proc_Settings
   !                           AMD input files, and made the timerange handling
   !                           code generic, so it can be used for the L1B
   !                           input file as well.
+  !    03-Oct-2007 J. de Kloe added an undocumented commandline option
+  !                           "-ExpExtAlgo" which sets the switch 
+  !                           UseExperimentalExtAlgorithm, which allows 
+  !                           Gert-Jan to use his experimental extinction 
+  !                           code more easily when he further develops it.
+  !                           And some logic to stop the program when a user
+  !                           tries to use Class_Ext_Threshold without this 
+  !                           commandline switch.
+  !    06-Dec-2007 J. de Kloe added some code to copy several additional
+  !                           JobOrder items to the settings struct, needed
+  !                           to fill some FH/MPH fields (see SPR 28)
+  !    17-Dec-2007 J. de Kloe added L2C_flag to Init_L2B_Proc_Settings
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #] 
   !  #[ Modules used
+
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, Init_L2B_AuxPar, &
        AsciiWrite_L2B_AuxPar, Delete_L2B_AuxPar, &
        Class_No_Clouds, Class_Copy_E2S_Input, &
@@ -56,12 +70,15 @@ module L2B_Proc_Settings
        Scat_Ratio_from_L1B, Scat_Ratio_from_MieRayl, Scat_Ratio_from_RaylOnly,&
        Scat_Ratio_Dont_Use
   USE JobOrder_DataStructure, only: JobOrderData_type, Input_type
+  USE FixedHeader, only: maxlen_system, maxlen_creator, &
+                         maxlen_creator_version, maxlen_notes, &
+                         maxlen_file_class, systemstr_ECMWF_IFS, &
+                         systemstr_ESRIN_REPR, systemstr_LOCAL_MET_INST
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE EE_CFI_Datatypes, only: FAdoxy, SetFAdoFull_or_Missing, DateTimeType,&
                               Convert_JobOrd_to_Num_DateTime, &
                               Construct_KVT_DateTime, InitDateTime, &
                               maxlen_DateTime_KVT,DateTimeMissing
-  USE Numerics, only: i_,r8_
   USE ErrorHandler, only: no_error, error_cmdline_options, &
                           request_program_to_stop, error_writing_file, &
                           error_reading_file, error_allocate, error_programming
@@ -70,6 +87,8 @@ module L2B_Proc_Settings
                      log_error,CheckIfFatalErrorOccurred,GetFatalError
   USE LunManager, only: fileunit_stdout
   USE c_support, only: get_filesize
+  USE AeolusConstants, only: software_TaskName, software_version
+  USE StringTools, only: to_lowercase
   !  #]
   !  #[ Variable and Parameter definitions
 
@@ -82,15 +101,15 @@ module L2B_Proc_Settings
   !               L2B_AuxPar_DataStructure module in a later clean-up 
 
   ! posible sources for extinction by particles
-  integer(i_), parameter :: PartExt_Method_Undefined   = 0
-  integer(i_), parameter :: PartExt_Method_Old         = 1
-  integer(i_), parameter :: PartExt_Method_Iterative   = 2
+  integer, parameter :: PartExt_Method_Undefined   = 0
+  integer, parameter :: PartExt_Method_Old         = 1
+  integer, parameter :: PartExt_Method_Iterative   = 2
 
   ! posible sources for extinction by molecules (and also backscatter
   ! which only has the added factor 8*pi/3)
-  integer(i_), parameter :: MolExt_Method_Undefined    = 0
-  integer(i_), parameter :: MolExt_Method_Parametrised = 1
-  integer(i_), parameter :: MolExt_Method_Proper       = 2
+  integer, parameter :: MolExt_Method_Undefined    = 0
+  integer, parameter :: MolExt_Method_Parametrised = 1
+  integer, parameter :: MolExt_Method_Proper       = 2
 
   !-------------------------------------------------------------
   ! a struct containing switches that control the L2BP processing.
@@ -101,10 +120,10 @@ module L2B_Proc_Settings
   ! add it here.
   !-------------------------------------------------------------
 
-  integer(i_), parameter :: maxlen_file_name = 256
+  integer, parameter :: maxlen_file_name = 256
 
   ! definitions copied from: ThinLayer/readjoborderdata.F90
-  integer(i_), parameter :: maxlen_log_level    =  8
+  integer, parameter :: maxlen_log_level    =  8
 
   ! looks that this type looks like the Time_Interval_Type
   ! defined in joborder_datastructure.F90
@@ -155,10 +174,14 @@ module L2B_Proc_Settings
      character(len=maxlen_file_name) :: AuxCal_filename
      ! todo: implement use of the joborder specified timerange
      ! input/output filename for NWP data
-     integer(i_)                     :: NumNWPfiles
+     integer                         :: NumNWPfiles
      type(FileProperties), dimension(:), pointer   :: NWPfile
      ! todo: implement use of the joborder specified timerange
-     ! todo: allow multiple NWP input files 
+     character(len=maxlen_system)          :: System          ! maxlen=19
+     character(len=maxlen_creator)         :: Creator         ! maxlen=40
+     character(len=maxlen_creator_version) :: Creator_Version ! maxlen=12
+     character(len=maxlen_notes)           :: Notes           ! maxlen=32
+     character(len=maxlen_file_class)      :: File_Class      ! maxlen=4
      ! ...
      ! more to follow
      !
@@ -180,12 +203,16 @@ module L2B_Proc_Settings
   !         Set_Default_L2B_Proc_Settings subroutine
 
   ! a variable to save the method to be used to get the extinction by molecules
-  integer(i_), save :: PartExt_Method
+  integer, save :: PartExt_Method
 
   ! this one is not yet added to the L2B_AuxPar definition !
 
   ! a variable to save the method to be used to get the extinction by particles
-  integer(i_), save :: MolExt_Method
+  integer, save :: MolExt_Method
+
+  ! a switch to enable the experimental extinction algorithm
+  ! in development at KNMI 
+  logical, save :: UseExperimentalExtAlgorithm
 
   ! the next 2 items are not available oin the L2B_AuxPar file definitions
   ! but are kept for our own convenience for testing purposes
@@ -239,9 +266,9 @@ contains
   subroutine AsciiWriteFileProperties(File,fileunit,prefix,error_flag)
     !  #[
     type(FileProperties), intent(in)  :: File             ! input
-    integer(i_),          intent(in)  :: fileunit         ! input
+    integer,              intent(in)  :: fileunit         ! input
     character(len=*),     intent(in)  :: prefix           ! input
-    integer(i_),          intent(out) :: error_flag       ! output
+    integer,              intent(out) :: error_flag       ! output
 
     ! local variable
     character(len=maxlen_DateTime_KVT) :: tmp_txt_datetime
@@ -271,44 +298,24 @@ contains
 
   end subroutine AsciiWriteFileProperties
     !  #]
-  subroutine Init_L2B_Proc_Settings(L2BP_Settings,error_flag)
+  subroutine Init_L2B_Proc_Settings(L2BP_Settings,error_flag,L2C_flag)
     !  #[
     ! a wrapper for now, around Set_Default_L2B_Proc_Settings
     ! todo: remove Set_Default_L2B_Proc_Settings
     !       and use Init_L2B_Proc_Settings whenever needed
     TYPE(L2BP_Settings_type), intent(out) :: L2BP_Settings
-    integer(i_),              intent(out) :: error_flag
-
-    call Set_Default_L2B_Proc_Settings(L2BP_Settings,error_flag)
-    if (error_flag .ne. no_error) return
-
-  end subroutine Init_L2B_Proc_Settings
-    !  #]
-  subroutine Delete_L2B_Proc_Settings(L2BP_Settings)
-    !  #[
-
-    TYPE(L2BP_Settings_type), intent(inout) :: L2BP_Settings
-
-    ! deallocate all allocatable/pointer elements in this datastructure
-    if (associated(L2BP_Settings%NWPfile)) &
-         deallocate(L2BP_Settings%NWPfile)
-
-    call Delete_L2B_AuxPar(L2BP_Settings%L2B_AuxPar)
-  
-  end subroutine Delete_L2B_Proc_Settings
-
-    !  #]
-  subroutine Set_Default_L2B_Proc_Settings(L2BP_Settings,error_flag)
-    !  #[ to be renamed to: Init_L2BP_Settings
-
-    TYPE(L2BP_Settings_type), intent(out) :: L2BP_Settings
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
+    logical, optional,        intent(in)  :: L2C_flag
 
     ! these settings can be changed by setting the different
     ! commandline options
     ! or later by using the thin-layer xml files
 
+    logical :: L2C_flag_local
+
     error_flag = no_error
+    L2C_flag_local = .false.
+    if (present(L2C_flag)) L2C_flag_local = L2C_flag
 
     L2BP_Settings%Stdout_Log_Level(:) = 'DEBUG'
     L2BP_Settings%Stderr_Log_Level(:) = 'NOOP'
@@ -321,6 +328,20 @@ contains
     L2BP_Settings%AuxCal_filename     = "[undefined]"
     L2BP_Settings%NumNWPfiles         = 0
     nullify(L2BP_Settings%NWPfile)
+    L2BP_Settings%System              = "[undefined]"
+    L2BP_Settings%Creator             = "[undefined]"
+    L2BP_Settings%Creator_Version     = "[undefined]"
+    L2BP_Settings%File_Class          = "TEST"
+
+    ! hardcoded the processor name and version, as suggested in SPR 28
+    if (L2C_flag_local) then
+       L2BP_Settings%Notes            = "L2C_processor, version: "//&
+                                        software_version
+    else
+       L2BP_Settings%Notes            = "L2B_processor, version: "//&
+                                        software_version
+    end if
+
     call Init_L2B_AuxPar(L2BP_Settings%L2B_AuxPar,error_flag)
     IF (error_flag .ne. no_error) return
 
@@ -342,22 +363,39 @@ contains
     PartExt_Method = PartExt_Method_Old
 !    PartExt_Method = PartExt_Method_Iterative
 
+    ! a switch to enable the experimental extinction algorithm
+    ! in development at KNMI. By default disable users unknown to 
+    ! this switch to use this code (for now)
+    UseExperimentalExtAlgorithm = .false.
+
     ! use a proper calculation from p and T when derivinf molecular 
     ! extinction (and backscatter)
     MolExt_Method  = MolExt_Method_Proper
 
-  end subroutine Set_Default_L2B_Proc_Settings
+  end subroutine Init_L2B_Proc_Settings
+    !  #]
+  subroutine Delete_L2B_Proc_Settings(L2BP_Settings)
+    !  #[
 
+    TYPE(L2BP_Settings_type), intent(inout) :: L2BP_Settings
+
+    ! deallocate all allocatable/pointer elements in this datastructure
+    if (associated(L2BP_Settings%NWPfile)) &
+         deallocate(L2BP_Settings%NWPfile)
+
+    call Delete_L2B_AuxPar(L2BP_Settings%L2B_AuxPar)
+  
+  end subroutine Delete_L2B_Proc_Settings
     !  #]
   subroutine Get_JobOrderName_from_CmdLine(filename_JobOrder,error_flag)
     !  #[ get only the 1st argument (always the JobOrder filename)
 
     !
     character(len=256), intent(out) :: filename_JobOrder
-    integer(i_),        intent(out) :: error_flag
+    integer,            intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_arguments
+    integer :: nr_of_arguments
     
     error_flag = no_error
     nr_of_arguments = iargc_aeolus()
@@ -388,10 +426,10 @@ contains
     !  28-11-2005 P. Poli  If no arguments, display usage and stop.
     !
     TYPE(L2BP_Settings_type), intent(inout) :: L2BP_Settings
-    integer(i_),              intent(out)   :: error_flag
+    integer,                  intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: nr_of_arguments, current_argument_nr
+    integer            :: nr_of_arguments, current_argument_nr
     character(len=256) :: current_argument
     !character(len=256) :: scatteringratio_type
     character(len=256) :: molext_type
@@ -497,6 +535,11 @@ contains
           end select
           print *,'using PartExt method: ',trim(partext_type)
           !  #]
+       CASE("-ExpExtAlgo")
+          !  #[
+          UseExperimentalExtAlgorithm = .true.
+          print *,'using experimental KNMI Extinction algorithm'
+          !  #]
        CASE ("-uselite")
           use_lite_test_data = .true.
           print *,"using Lite test data"
@@ -536,12 +579,11 @@ contains
     END DO argloop
 
   end subroutine Get_Additional_Cmdline_Options
-
     !  #]
   subroutine Set_Derived_L2B_Proc_Settings(L2BP_Settings,error_flag)
     !  #[
     TYPE(L2BP_Settings_type), intent(in)  :: L2BP_Settings
-    integer(i_),              intent(out) :: error_flag
+    integer,                  intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -581,13 +623,43 @@ contains
        BackscatterRatio_Needed = .true.
     end select
 
+    ! a bit of extra logic to:
+    ! -switch on the extinction calculation when Gert-Jan uses the "-ExpExtAlgo" flag
+    ! -disable the use of this algorithm for ordinary users switching on Class_Ext_Threshold
+
+    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+            Classification_Params%Classification_Type_Rayleigh .eq. Class_Ext_Threshold) THEN
+       IF (UseExperimentalExtAlgorithm) THEN
+          Extinction_Needed = .true.
+       ELSE
+          error_flag = error_programming
+          call logmsg(log_error,"Set_Derived_L2B_Proc_Settings: Classification_Type_Rayleigh="//&
+                                "Class_Ext_Threshold is not yet fully implemented and validated"//&
+                                " and cannot yet be used")
+          return
+       END IF
+    END IF
+
+    IF (L2BP_Settings%L2B_AuxPar%Data%WVM_Params%&
+            Classification_Params%Classification_Type_Mie .eq. Class_Ext_Threshold) THEN
+       IF (UseExperimentalExtAlgorithm) THEN
+          Extinction_Needed = .true.
+       ELSE
+          error_flag = error_programming
+          call logmsg(log_error,"Set_Derived_L2B_Proc_Settings: Classification_Type_Mie="//&
+                                "Class_Ext_Threshold is not yet fully implemented and validated"//&
+                                " and cannot yet be used")
+          return
+       END IF
+    END IF
+
   end subroutine Set_Derived_L2B_Proc_Settings
     !  #]
   subroutine Print_L2B_Proc_Settings(L2BP_Settings,prefix,error_flag)
     !  #[
     TYPE(L2BP_Settings_type), intent(in)  :: L2BP_Settings    ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     call AsciiWrite_L2B_Proc_Settings(L2BP_Settings,fileunit_stdout,prefix,&
                                       error_flag)
@@ -599,9 +671,9 @@ contains
     !  #[
 
     TYPE(L2BP_Settings_type), intent(in)  :: L2BP_Settings    ! input
-    integer(i_),              intent(in)  :: fileunit         ! input
+    integer,                  intent(in)  :: fileunit         ! input
     character(len=*),         intent(in)  :: prefix           ! input
-    integer(i_),              intent(out) :: error_flag       ! output
+    integer,                  intent(out) :: error_flag       ! output
 
     ! local variable
     !character(len=25)           :: str_FAdoxy
@@ -645,6 +717,17 @@ contains
        write(fileunit,"(a)",err=999) trim(prefix)//"%NWPfilename(:)"//&
             " [seems not associated]"
     end if
+    write(fileunit,"(a)",err=999) trim(prefix)//"%System             = "//&
+         trim(L2BP_Settings%System)
+    write(fileunit,"(a)",err=999) trim(prefix)//"%Creator            = "//&
+         trim(L2BP_Settings%Creator)
+    write(fileunit,"(a)",err=999) trim(prefix)//"%Creator_Version    = "//&
+         trim(L2BP_Settings%Creator_Version)
+    write(fileunit,"(a)",err=999) trim(prefix)//"%Notes              = "//&
+         trim(L2BP_Settings%Notes)
+    write(fileunit,"(a)",err=999) trim(prefix)//"%File_Class         = "//&
+         trim(L2BP_Settings%File_Class)
+
     call AsciiWrite_L2B_AuxPar(L2BP_Settings%L2B_AuxPar,fileunit,&
                                trim(prefix)//"%L2B_AuxPar",&
                                error_flag)
@@ -762,6 +845,8 @@ contains
     print *,"   [-NWPmetaDataFile <filename>]"
     print *,"   [-MolExt         [Parametrised|Proper]]"
     print *,"   [-PartExt        [Old|Iterative]]"
+! for now undocumented (deliberately)
+!    print *,"   [-ExpExtAlgo]"
     print *,"   [-uselite/-dontuselite]"
     print *,"   [-usedummylatlon/-dontusedummylatlon]"
     print *,""
@@ -851,6 +936,7 @@ contains
     logical :: L2Bresultdir_set
     logical :: file_missing
     character(len=256) :: missing_files
+    character(len=256) :: TempCreatorString
     integer :: AllocStatus
 
     ! init
@@ -1153,6 +1239,88 @@ contains
        end select
        !  #]
     END DO
+
+    ! fill some other fields that we have to use from the JobOrder file
+    ! See SPR 28 for details
+
+    ! the System name to be used in the FH (as requested in SPR 28)
+    L2BP_Settings%System = &
+         JobOrderData%Global_Configuration%Processing_Station
+    ! sanity check 1:
+    ! the length of Processing_Station in the JobOrder may be up to 20 chars
+    ! but we can only store 19 in the system field, so check for this
+    if (len_trim(JobOrderData%Global_Configuration%Processing_Station) .gt. &
+         maxlen_system) then
+       call logmsg(log_warn,"WARNING in Copy_JoborderData_Items: "//&
+                   "length of system string should not exceed "//&
+                   "19 characters, but the Processing_Station field from "//&
+                   "the JobOrder file seems longer. The string will be "//&
+                   "truncated!")
+    end if
+
+    ! sanity check 2:
+    ! according to the SPR the following strings are allowed for the L2B/C:
+    ! L2PF (ECMWF), LTA (Long-term archive), LOCAL (for testing)
+    select case (trim(L2BP_Settings%System))
+    case(systemstr_ECMWF_IFS)      ! = "L2PF"  ! ok
+    case(systemstr_ESRIN_REPR)     ! = "LTA"   ! ok
+    case(systemstr_LOCAL_MET_INST) ! = "LOCAL" ! ok
+    ! remind that although systemstr_ACMF is defined in fixedheader.F90
+    ! that one is currently only used for producing AuxRBC files
+    ! so it is not a valid setting for the L2BP itself.
+    case default
+       call logmsg(log_warn,"WARNING in Copy_JobOrderData_Items: "//&
+            "Processing_Station should be one of "//&
+            trim(systemstr_ECMWF_IFS)//"/"//&
+            trim(systemstr_ESRIN_REPR)//"/"//&
+            trim(systemstr_LOCAL_MET_INST)//", "//&
+            "but it seems to be: "//trim(L2BP_Settings%System))
+    end select
+
+    TempCreatorString = &
+         trim(JobOrderData%Global_Configuration%Processor_Name)//"/"//&
+         trim(software_TaskName)
+    ! sanity check 1:
+    if (len_trim(TempCreatorString) .gt. maxlen_creator) then
+       call logmsg(log_warn,"WARNING in Copy_JoborderData_Items: "//&
+                   "length of creator string should not exceed "//&
+                   "40 characters, but the string used to fill it "//&
+                   "seems longer, so will be truncated! "//&
+                   "String used for filling creator field was: "//&
+                   trim(TempCreatorString))
+    end if
+
+    L2BP_Settings%Creator = TempCreatorString
+
+    ! this one should always fit
+    ! format "XX.XX" with X an integer between 0-9
+    ! this format was already checked when reading the JobOrder file
+    ! so no need to do it again here.
+    ! Note that this version does not have to be identical to the
+    ! software version. The processor in JobOrder terms is the chain
+    ! of executables (in our case L2BP+RepGen) and may have a different
+    ! version number than the executables them selves.
+    L2BP_Settings%Creator_Version = & ! maxlen=12
+         trim(JobOrderData%Global_Configuration%Version) ! maxlen=5
+    ! sanity checks
+
+    ! the new rule for setting the fileclass is as follows (see SPR 28)
+    ! if the Test flag is set to true, File_Class="TEST",
+    ! otherwise copy the content of the Order_Type field.
+    select case (to_lowercase(trim(JobOrderData%Global_Configuration%Test)))
+    case("false")
+       L2BP_Settings%File_Class = &
+            trim(JobOrderData%Global_Configuration%Order_Type)
+    case("true")
+       L2BP_Settings%File_Class = "TEST"
+    case default
+       ! This case should never occur, since the correct filling of this
+       ! field is already tested when the JobOrder file is read
+       call logmsg(log_warn,"WARNING in Copy_JobOrderData_Items: "//&
+                   "the field JobOrderData%Global_Configuration%Test "//&
+                   "should be either TRUE or FALSE, but it seems to be: "//&
+                   trim(JobOrderData%Global_Configuration%Test))
+    end select
 
   end subroutine Copy_JobOrderData_Items
   !  #]

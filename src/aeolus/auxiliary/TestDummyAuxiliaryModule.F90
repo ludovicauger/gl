@@ -13,8 +13,10 @@ program TestDummyAuxiliaryModule
   !       Written by: J. de Kloe, 01-04-2005
   !
   !     Modified:
-  !       J. de Kloe, 11-01-2006 added the new DateTime type
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     11-Jan-2006 J. de Kloe   added the new DateTime type
+  !     12-May-2006 D. Tan       Null use of ParKind1 module
+  !     17-Oct-2007 J. de Kloe   added a nullify statement
+  !     16-Jan-2008 J. de Kloe   phase out integer kind i_ and real kind r_
   !
   !  #]
   !  #[ Modules used:
@@ -22,7 +24,7 @@ program TestDummyAuxiliaryModule
   ! define the datatypes needed for the ee_cfi fileformat
   USE EE_CFI_Datatypes, only: DateTimeType,SetDateTime
   ! define the default integer and real to be used by the module
-  USE Numerics, only: i_, r_, r8_
+  USE Numerics, only: r8_
 
   ! define profile type and a function to fill it with data
   USE DummyAuxiliaryModule, only: profile_type, &
@@ -37,24 +39,25 @@ program TestDummyAuxiliaryModule
   !  #[ Parameter/Variable/Type declarations
   implicit none
 
-  real(r_)           :: lat1, lon1 ! in degrees
+  real(r8_)          :: lat1, lon1 ! in degrees
   TYPE(DateTimeType) :: datetime   ! struct
-  real(r_)           :: lat2, lon2 ! in degrees
+  real(r8_)          :: lat2, lon2 ! in degrees
   real(r8_)          :: timestep   ! in seconds
 
-  integer(i_)     :: nprofiles 
-  integer(i_)     :: error_flag
+  integer            :: nprofiles 
+  integer            :: error_flag
   TYPE(profile_type), dimension(:), pointer :: profiles
   !  #]
   !  #[ The program code
 
+  nullify(profiles)
   error_flag = no_error
 
   ! define some dummy testdata
-  lat1 = 55.0
-  lat2 = lat1 + 1.
-  lon1 = 5.0
-  lon2 = lon1 + 1.
+  lat1 = 55.0_r8_
+  lat2 = lat1 + 1._r8_
+  lon1 = 5.0_r8_
+  lon2 = lon1 + 1._r8_
   call SetDateTime(datetime,2005,01,31,12,59,59.99_r8_)
   timestep = 1._r8_
 

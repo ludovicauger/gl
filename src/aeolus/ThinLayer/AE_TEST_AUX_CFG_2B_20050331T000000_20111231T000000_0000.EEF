@@ -11,9 +11,9 @@ Author             Date          Changes
 *****************  ************  ******************************************
 J. de Kloe         09-May-2007   initial version
 D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
-
+D. Tan             20-Feb-2008   Add xmlns, System LOCAL.
 =========================================================================-->
-<Earth_Explorer_File>
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_CFG_2B_01.32">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>AE_TEST_AUX_CFG_2B_20050331T000000_20111231T000000_0000</File_Name>
@@ -28,7 +28,7 @@ D. Tan             05-Jun-2007   remove unit(UTC) from absolute times
       </Validity_Period>
       <File_Version>0001</File_Version>
       <Source>
-        <System>Aeolus L2BP</System>
+        <System>LOCAL</System>
         <Creator>Aeolus L2BP</Creator>
         <Creator_Version>01.00</Creator_Version>
         <Creation_Date>UTC=2005-03-25T11:15:00</Creation_Date>

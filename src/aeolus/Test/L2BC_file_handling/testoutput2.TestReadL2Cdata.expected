@@ -2,12 +2,11 @@
  ==> print everything
  ===================
 <?xml version="1.0"?>
-<Earth_Explorer_Header>
+<Earth_Explorer_Header xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2C_01.32">
   <Fixed_Header>
     <File_Name>AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001</File_Name>
     <File_Description>Level 2C Product</File_Description>
-    <Notes>Room for some
-additional remarks</Notes>
+    <Notes>L2C_processor, version: 01.33</Notes>
     <Mission>Aeolus</Mission>
     <File_Class>TEST</File_Class>
     <File_Type>ALD_U_N_2C</File_Type>
@@ -19,29 +18,29 @@ additional remarks</Notes>
     <Source>
       <System>LOCAL</System>
       <Creator>L2BP</Creator>
-      <Creator_Version>01.31</Creator_Version>
+      <Creator_Version>01.33</Creator_Version>
     </Source>
   </Fixed_Header>
   <Variable_Header>
     <Main_Product_Header>
       <Product>AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001</Product>
       <Proc_Stage>T</Proc_Stage>
-      <Ref_Doc>See L2B TN2.1, sec.4.4</Ref_Doc>
+      <Ref_Doc>L2B/L2C IODD Iss. 01.32</Ref_Doc>
       <Spare_1>
 </Spare_1>
       <Acquisition_Station></Acquisition_Station>
-      <Proc_Center>L2_MF</Proc_Center>
-      <Software_Ver>01.31</Software_Ver>
+      <Proc_Center>LOCAL</Proc_Center>
+      <Software_Ver>01.33</Software_Ver>
       <Spare_2>
 </Spare_2>
-      <Sensing_Start></Sensing_Start>
-      <Sensing_Stop></Sensing_Stop>
+      <Sensing_Start>UTC=2001-03-12T12:34:56.000000</Sensing_Start>
+      <Sensing_Stop>UTC=2001-03-12T12:36:59.999000</Sensing_Stop>
       <Spare_3>
 </Spare_3>
       <Phase>X</Phase>
       <Cycle>255</Cycle>
       <Rel_Orbit>32767</Rel_Orbit>
-      <Abs_Orbit>32767</Abs_Orbit>
+      <Abs_Orbit>65535</Abs_Orbit>
       <State_Vector_Time></State_Vector_Time>
       <Delta_UT1>.999999</Delta_UT1>
       <X_Position>9999999.999</X_Position>
@@ -313,8 +312,7 @@ additional remarks</Notes>
  L2C%FH%...
 ...%File_Name                      = AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001
 ...%File_Description               = Level 2C Product
-...%Notes                          = Room for some
-additional remarks
+...%Notes                          = L2C_processor, version: 01.33
 ...%Mission                        = Aeolus
 ...%File_Class                     = TEST
 ...%File_Type                      = ALD_U_N_2C
@@ -323,21 +321,21 @@ additional remarks
 ...%File_Version                   = 0001
 ...%Source%System                  = LOCAL
 ...%Source%Creator                 = L2BP
-...%Source%Creator_Version         = 01.31
+...%Source%Creator_Version         = 01.33
  L2C%MPH%...
 ...%Product             = AE_TEST_ALD_U_N_2C_20010312T123456_20010312T123700_0001
 ...%Proc_Stage          = T
-...%Ref_Doc             = See L2B TN2.1, sec.4.4
+...%Ref_Doc             = L2B/L2C IODD Iss. 01.32
 ...%Acquisition_Station = [empty]
-...%Proc_Center         = L2_MF
-...%Software_Ver        = 01.31
-...%Sensing_Start       = [empty]
-...%Sensing_Stop        = [empty]
+...%Proc_Center         = LOCAL
+...%Software_Ver        = 01.33
+...%Sensing_Start       = 12-MAR-2001 12:34:56.000000
+...%Sensing_Stop        = 12-MAR-2001 12:36:59.999000
 ...%Phase               = X
 ...%Cycle               = 255
 ...%Rel_Orbit           = 32767
-...%Abs_Orbit           = 32767
-...%State_Vector_Time   = [empty]
+...%Abs_Orbit           = 65535
+...%State_Vector_Time   = [missing]
 ...%Delta_UT1           = .999999
 ...%X_Position          = 9999999.999
 ...%Y_Position          = 9999999.999
@@ -346,10 +344,10 @@ additional remarks
 ...%Y_Velocity          = 9999.999999
 ...%Z_Velocity          = 9999.999999
 ...%Vector_Source       = [empty]
-...%UTC_SBT_Time        = [empty]
+...%UTC_SBT_Time        = [missing]
 ...%Sat_Binary_Time     = 4294967295
 ...%Clock_Step          = 4294967295
-...%Leap_Utc            = [empty]
+...%Leap_Utc            = [missing]
 ...%Leap_Sign           = 127
 ...%Leap_Err            = 0
 ...%Product_Err         = 0
@@ -659,13 +657,12 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2
  pos_start=        18703
  trying to read the binary Mie_MDS nr.             1
  pos_start=        42879
- Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
  Read_Meas_Map: N_Meas=            8
  Read_Meas_Map: N_Range_Bins=           24
- Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       2
- Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
- Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
  trying to read the binary Rayleigh_MDS nr.             1
  pos_start=        45079
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 
@@ -709,13 +706,12 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] Warning in ReadL2
  pos_start=        30791
  trying to read the binary Mie_MDS nr.             2
  pos_start=        43979
- Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: 
- [missing]                  
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Start_of_Obs_DateTime is: [missing]
  Read_Meas_Map: N_Meas=            8
  Read_Meas_Map: N_Range_Bins=           24
- Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =       2
- Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
- Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =           24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_MDS: Mie_MDS%N_Obs_Actual =2
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
+xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [I] Read_L2B_Mie_Profile: size(Mie_Profile%Height_Bin) =24
  trying to read the binary Rayleigh_MDS nr.             2
  pos_start=        46947
  Read_L2B_Rayleigh_MDS: Start_of_Obs_DateTime is: 

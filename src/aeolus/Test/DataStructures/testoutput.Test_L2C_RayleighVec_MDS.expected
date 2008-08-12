@@ -10,14 +10,14 @@ Output to stdout was:
  RayleighVec_MDS [seems not associated]
  next try, after allocating this MDS
  RayleighVec_MDS%...
- ...%Start_of_Obs_DateTime: [missing]                  
+ ...%Start_of_Obs_DateTime: [missing]
  ...%N_Meas       =       67
  ...%N_Obs_Max    =             5
  ...%N_Obs_Actual =        0
  ==> N_Obs_Actual =  0
  Setting N-Obs_Actual to 1:
  RayleighVec_MDS%...
- ...%Start_of_Obs_DateTime: [missing]                  
+ ...%Start_of_Obs_DateTime: [missing]
  ...%N_Meas       =       67
  ...%N_Obs_Max    =             5
  ...%N_Obs_Actual =        1

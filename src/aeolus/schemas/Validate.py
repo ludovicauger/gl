@@ -34,6 +34,36 @@ except:
     print "Error: this script needs the module: minixsv.xsvalBase"
     print "Please install this module and try again"
 #  #]
+def GetXsdFiles(XsdDir):
+    #  #[
+
+    XsdFileList = []
+    FileList = os.listdir(XsdDir)
+    for File in FileList:
+        Ext = string.lower(os.path.splitext(File)[1])
+        if (Ext == ".xsd"):
+            TargetNameSpace = "[undefined]"
+            # get an instance of the validator class
+            validator = pyxsval.XsValidator()
+            inputTreeWrapper = validator.parse(File)
+            root = inputTreeWrapper.getRootNode()
+            if (root.getLocalName() != "schema"):
+                print "ERROR in GetXsdFiles:"
+                print "an xsd file should always have the schema tag as"
+                print "root tag, but this file seems to have:"
+                print "rootname:  ["+root.getLocalName()+"]"
+                print "File:      ["+File+"]"
+            for attrName, attrValue in  root.getAttributeDict().items():
+                if (attrName == (None,"targetNamespace")):
+                    #print "==>attrName[0]: ["+str(attrName[0])+"]"
+                    #print "==>attrName[1]: ["+str(attrName[1])+"]"
+                    #print "==>attrValue:   ["+attrValue+"]"
+                    TargetNameSpace = attrValue
+            XsdFileList.append((File,TargetNameSpace))
+
+    return XsdFileList
+
+    #  #]
 def NodeToXml(Node):
     #  #[ an adapted version of printNode from xmlifbase.py
     #     because that one inserts to much newlines and indentations
@@ -77,8 +107,9 @@ def NodeToXml(Node):
               #      '%s="%s"' % (attrName[1], attrValue) 
               attributeStringList.append('%s="%s"' % (attrName[1], attrValue) )
           else:
-              print "ERROR: unhandled attribute type"
-              os._exit(1)
+              validator = pyxsval.XsValidator()
+              validator.errorHandler.raiseError(\
+                    "ERROR: unhandled attribute type")
 
       attributeString = ' '.join(attributeStringList)
       if (attributeString != ''):
@@ -155,7 +186,14 @@ def ValidateXmlNode(Node,verbosity=0):
             
     return Validates
     #  #]
-def ValidateFile(InputFile,verbosity=0):    
+def ValidateFile(InputFile,XsdDir="./",verbosity=0):    
+    #  #[ check all xsd files in the current directory
+    XsdFileList = GetXsdFiles(XsdDir)
+    if (verbosity > 0):
+        for XsdFile in XsdFileList:
+            print "%s %30s %s %s" % \
+                  ("XsdFile: ",XsdFile[0]," defines ",XsdFile[1])
+    #  #]
     #  #[ checking the type of the input file
     if (verbosity > 0):
         print "Verbosity level = ",verbosity
@@ -174,9 +212,10 @@ def ValidateFile(InputFile,verbosity=0):
         XsdInput = True
 
     if ( (not XmlInput) and (not XsdInput) ):
-        print "Sorry, filetype not recognised from extension: "+extension
-        print "aborting valitation..."
-        os._exit(1)
+        validator = pyxsval.XsValidator()
+        validator.errorHandler.raiseError(\
+                    "Sorry, filetype not recognised from extension: "+\
+                    extension+" aborting valitation...")
     #  #]
     #  #[ the actual work
     # get an instance of the validator class
@@ -188,31 +227,53 @@ def ValidateFile(InputFile,verbosity=0):
 
     if (XmlInput):
         #  #[
-
         root = inputTreeWrapper.getRootNode()
         xsdFile = ""
         if (verbosity > 0):
             print "rootname:  ["+root.getLocalName()+"]"
         for attrName, attrValue in  root.getAttributeDict().items():
-            #print "==>attrName[0]: ["+str(attrName[0])+"]"
-            #print "==>attrName[1]: ["+str(attrName[1])+"]"
-            #print "==>attrValue:   ["+attrValue+"]"
+            if (verbosity > 0):
+                print "==>attrName[0]: ["+str(attrName[0])+"]"
+                print "==>attrName[1]: ["+str(attrName[1])+"]"
+                print "==>attrValue:   ["+attrValue+"]"
             if attrName == (XSI_NAMESPACE, "schemaLocation"):
-                print "test: schemaLocation=",attrValue
+                # I have no files with this setting, so this type
+                # has not yet been tested
+                if (verbosity > 0):
+                    print "test: schemaLocation=",attrValue
                 xsdFile = attrValue
-            elif attrName == (XSI_NAMESPACE, "noNamespaceSchemaLocation"):
-                print "test: noNamespaceSchemaLocation",attrValue
+            if attrName == (XSI_NAMESPACE, "noNamespaceSchemaLocation"):
+                if (verbosity > 0):
+                    print "test: noNamespaceSchemaLocation",attrValue
                 xsdFile = attrValue
+            if attrName == (XMLNS_NAMESPACE,"xmlns"):
+                if (verbosity > 0):
+                    print "test: xmlns",attrValue
+                # search the list of xsd files to find one with an appropriate
+                # namespace to be used for this xml file
+                for (TmpXsdFile,TargetNameSpace) in XsdFileList:
+                    if (TargetNameSpace == attrValue):
+                        if (verbosity > 0):
+                            print "Xsd file found !!!! : ",TmpXsdFile
+                        xsdFile = TmpXsdFile
+                
         if (xsdFile == ""):
             # no schema defined in root tag
-            if (verbosity > 0):
-                print "No schema defined in root tag of this xml document"
-                print "scanning higher level tags..."
-            Result = ValidateXmlNode(inputTreeWrapper.getRootNode(),verbosity)
-            if (Result == False):
-                validator.errorHandler.raiseError(\
-                    "WARNING: not all parts of this xml file could be"+\
-                    "validated. Some parts have no schema reference!")
+            #if (verbosity > 0):
+
+            #print "No schema defined in root tag of this xml document"
+            #print "scanning higher level tags..."
+
+            # disable this option for now
+            validator.errorHandler.raiseError(\
+                    "No xsd file found for namespace: "+attrValue+\
+                    " or no xsd file specified")
+
+            #Result = ValidateXmlNode(inputTreeWrapper.getRootNode(),verbosity)
+            #if (Result == False):
+            #    validator.errorHandler.raiseError(\
+            #        "WARNING: not all parts of this xml file could be"+\
+            #        "validated. Some parts have no schema reference!")
         else:
             # a schema is present in the root tag, use it for validation
             if (verbosity > 0):
@@ -293,14 +354,5 @@ if __name__ == "__main__":
     #ValidateXmlString(XmlTxt,SchemaFile)
     
     print "done"
-#  #]
 
-#  #[ this was my first try:
-#try:
-#    #domTreeWrapper = pyxsval.parseAndValidate(XmlFile)
-#    domTreeWrapper = validator.parseAndValidate(XmlFile)
-#    print "all seems okay"
-#except:
-#    print "Sorry, there seems to be a problem with this file."
-#    print "Inspect the traceback information to find out more..."
 #  #]

@@ -5,20 +5,20 @@ program TestL2C_AssimPCD_ADS
   !     based on:    Test_L2B_PCD_ADS.F90 by J. de Kloe, KNMI
   !
   !     Modifications:
-  !      17-Oct-2006  D. Tan       Original version
+  !       17-Oct-2006 D. Tan     Original version
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2C_AssimPCD_ADS
   USE EE_CFI_Datatypes, only: IntAs, IntAl
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error  
   !  #]
   !  #[ variables
   implicit none
   TYPE(L2C_AssimPCD_ADS_type), pointer :: test_L2C_AssimPCD_ADS
-  integer(i_) :: error_flag
+  integer        :: error_flag
   integer(IntAl) :: s
   character(len=20)  :: prefix
   logical  :: PrintAll

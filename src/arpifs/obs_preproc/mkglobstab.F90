@@ -42,6 +42,7 @@ SUBROUTINE MKGLOBSTAB
 !     R. El Khatib: 31-Aug-2007 Some omp directives disabled if NECSX
 !     ------------------------------------------------------------------
 
+USE YOMCT0B,ONLY: LECMWF
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
@@ -1435,11 +1436,13 @@ IF(.NOT.((LELAM.AND.LCANARI) .OR. (NCONF == 1.OR.NCONF == 302))) THEN
   DEALLOCATE(ISORTTBLAD)
   IF(LLP)WRITE(IU,19) 'ISORTTBLAD'
 ENDIF
-!IF(NCONF == 131) THEN
+IF(LECMWF) THEN
   LPREMPOBS = .TRUE.
-!ELSE
-!  LPREMPOBS = .FALSE.
-!ENDIF
+ELSEIF(NCONF == 131) THEN
+  LPREMPOBS = .TRUE.
+ELSE
+  LPREMPOBS = .FALSE.
+ENDIF
 !     ------------------------------------------------------------------
 !*       5.  PRINTS
 

@@ -23,21 +23,29 @@ program TestReadL2BCdata
   !                             by the Write_L2BC_Text_Product tool, even
   !                             when Num_BRC=0
   !     19-Mar-2007 J. de Kloe  added AsciiWrite for all L2C datasets
+  !     03-Sep-2007 P. Poli     introduced L2BC_Headers, change L2BC_DataType 
+  !                             to L2BC_BRC_DataType and L2BC_HDR_DataType
+  !     10-Oct-2007 J. de Kloe  adapted to changed AsciiWrite routines
+  !     16-Jan-2008 J. de Kloe  phase out integer kind i_
   !  #]
   !  #[ Modules used
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE L2BC_DataStructure, only: L2BC_DataType, Init_L2BC_DataStructure, &
-                                Delete_L2BC_DataStructure, &
+  USE L2BC_DataStructure, only: L2BC_HDR_DataType, &
+                                L2BC_BRC_DataType, &
+                                Init_L2BC_HDR_DataStructure, &
+                                Init_L2BC_BRC_DataStructure, &
+                                Delete_L2BC_HDR_DataStructure, &
+                                Delete_L2BC_BRC_DataStructure, &
                                 Empty_L2BC_BinaryDatasets, &
-                                AsciiWrite_L2BC_DataStructure, &
+                                AsciiWrite_L2BC_HDR_DataStruct, &
+                                AsciiWrite_L2BC_BRC_DataStruct, &
                                 AsciiWrite_L2BC_hlos_Data
-!                                Print_L2BC_DataStructure
+!                                Print_L2BC_BRC_DataStructure
   USE ReadL2BCdata, only: ReadL2BCfile, InitReadL2BCfileModule
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport
   USE StringTools, only: Split_path_and_filename
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort, error_cmdline_options, &
                           error_writing_file, error_opening_file, &
                           request_program_to_stop
@@ -47,10 +55,10 @@ program TestReadL2BCdata
   !  #]
   !  #[ variables
   implicit none
-  integer(i_)         :: error_flag, nr_of_arguments
-  integer(i_)         :: current_argument_nr, dsr
-  integer(i_)         :: Num_BRC, iBRC, BRC_Start, BRC_Stop
-  integer(i_)         :: fileunit
+  integer             :: error_flag, nr_of_arguments
+  integer             :: current_argument_nr, dsr
+  integer             :: Num_BRC, iBRC, BRC_Start, BRC_Stop
+  integer             :: fileunit
   character(len=256)  :: path_and_filename ! without extension
   character(len=256)  :: path
   character(len=256)  :: current_argument
@@ -71,7 +79,8 @@ program TestReadL2BCdata
   logical             :: first_ds_switch
   logical             :: PrintAll
   logical             :: hlos_only
-  TYPE(L2BC_DataType) :: L2BC
+  TYPE(L2BC_HDR_DataType) :: L2BC_Headers
+  TYPE(L2BC_BRC_DataType) :: L2BC
   !  #]
   !  #[ program code
 
@@ -350,9 +359,13 @@ program TestReadL2BCdata
   !  #] end of commandline handling
 
   ! initialise the module and the datastructure
-  call Init_L2BC_DataStructure(L2BC, 0, 0_IntAuc, 0_IntAuc, 0, error_flag)
+  call Init_L2BC_BRC_DataStructure(L2BC, 0, 0_IntAuc, 0_IntAuc, 0, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_L2BC_DataStructure")  
+       call program_abort(error_flag,"Init_L2BC_BRC_DataStructure")  
+
+  call Init_L2BC_HDR_DataStructure(L2BC_Headers, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_L2BC_HDR_DataStructure")
 
   IF (do_Write_L2BC_Text_Product) THEN
      call InitReadL2BCfileModule(error_flag,ChoosenVerbosity=VerbosityError)
@@ -365,7 +378,7 @@ program TestReadL2BCdata
   END IF
 
   ! read the headers only, to retrieve the nr of BRC's in this file
-  call ReadL2BCfile(L2BC, filename, error_flag, Which_DSR=1, &
+  call ReadL2BCfile(L2BC_Headers, filename, error_flag, Which_DSR=1, &
                     L2C_flag=L2C_flag, ReadHeaders=.true.)
   IF (error_flag .ne. no_error) call program_abort(error_flag,"ReadL2BCfile")
 
@@ -388,25 +401,16 @@ program TestReadL2BCdata
      ! headers need only to be printed once, since they are
      ! the same for all BRC's, and they need to be printed, even if 
      ! Num_BRC=0, so print them outside the BRC loop
-     call AsciiWrite_L2BC_DataStructure(L2BC, fileunit, &
-                   prefix="L2BC", &
-                   error_flag    = error_flag,&
-                   PrintAll      = PrintAll,  &
-                   WriteHeaders  = .true.,    &
-                   WriteGeoloc   = .false.,   &
-                   WritePCD      = .false.,   &
-                   WriteMie      = .false.,   &
-                   WriteRayleigh = .false.,   &
-                   L2C_flag         = L2C_flag,  &
-                   WriteAssimPCD    = .false.,   &
-                   WriteMieVecWind  = .false.,   & 
-                   WriteRaylVecWind = .false.    )
+     call AsciiWrite_L2BC_HDR_DataStruct(L2BC_Headers, fileunit, &
+                   prefix     = "L2BC", &
+                   error_flag = error_flag,&
+                   L2C_flag   = L2C_flag)
      IF (error_flag .ne. no_error) &
-          call program_abort(error_flag,"AsciiWrite_L2BC_DataStructure")
+          call program_abort(error_flag,"AsciiWrite_L2BC_HDR_DataStruct")
   END IF
 
   ! Set the number of BRCs
-  Num_BRC = L2BC%SPH%Geolocation_DSD%nr_of_dataset_records
+  Num_BRC = L2BC_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
 
   BRC_Start = 1
   BRC_Stop  = Num_BRC
@@ -430,7 +434,8 @@ program TestReadL2BCdata
      !  #[
 
      ! read all datablocks
-     call ReadL2BCfile(L2BC, filename, error_flag,     &
+     call ReadL2BCfile(L2BC_Headers, filename, error_flag,     &
+                       L2BC            = L2BC,         &
                        Which_DSR       = iBRC,         &
                        L2C_flag        = L2C_flag,     &
                        ReadGeoloc      = UseGeoloc,    &
@@ -445,21 +450,20 @@ program TestReadL2BCdata
 
      IF (do_Write_L2BC_Text_Product .and. .not. hlos_only) THEN
         write(str_cntr,"(i4.4)",err=998) iBRC
-        call AsciiWrite_L2BC_DataStructure(L2BC, fileunit, &
+        call AsciiWrite_L2BC_BRC_DataStruct(L2BC, fileunit, &
                    prefix="L2BC("//trim(str_cntr)//")", &
-                   error_flag    = error_flag,&
                    PrintAll      = PrintAll,  &
-                   L2C_flag      = L2C_flag,  &
-                   WriteHeaders  = .false.,   &
+                   error_flag    = error_flag,&
                    WriteGeoloc   = UseGeoloc, &
                    WritePCD      = UsePCD,    &
                    WriteMie      = UseMie,    &
                    WriteRayleigh = UseRayleigh, &
+                   L2C_flag      = L2C_flag,  &
                    WriteAssimPCD    = UseAssimPCD,   &
                    WriteMieVecWind  = UseMieVecWind, & 
                    WriteRaylVecWind = UseRaylVecWind )
         IF (error_flag .ne. no_error) &
-             call program_abort(error_flag,"AsciiWrite_L2BC_DataStructure")
+             call program_abort(error_flag,"AsciiWrite_L2BC_BRC_DataStruct")
      END IF
 
      IF (do_Write_L2BC_Text_Product .and. hlos_only) THEN
@@ -484,7 +488,8 @@ program TestReadL2BCdata
      print *,"File validation was successfull"
   END IF
 
-  call Delete_L2BC_DataStructure(L2BC,L2C_flag)
+  call Delete_L2BC_BRC_DataStructure(L2BC,L2C_flag)
+  call Delete_L2BC_HDR_DataStructure(L2BC_Headers)
   goto 111
   !  #] end of the main program
   !  #[ exception/error handlers

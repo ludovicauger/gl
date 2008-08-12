@@ -7,6 +7,7 @@ program TestL2BC_DS_Settings
   !      26-Oct-2006  D. Tan       Original version
   !      23-Mar-2007  J. de Kloe   added ZeroObs_flag and Empty_flag
   !      27-Mar-2007  J. de Kloe   added BRC200_flag
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_
   !
   !  #]
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -15,10 +16,9 @@ program TestL2BC_DS_Settings
                                 Print_L2BCds_Settings, &
                                 set_L2BC_string
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
   USE Logging, only: logmsg,log_error
 
-  integer(i_)        :: error_flag
+  integer            :: error_flag
   logical            :: L2C_flag
   character(len=3)   :: L2BC_string
   logical            :: ZeroObs_flag

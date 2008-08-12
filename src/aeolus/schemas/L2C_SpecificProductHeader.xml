@@ -5,12 +5,12 @@
     A file designed to test the schema for the L2C_SpecificProductHeader
 
     Modifications:
-    J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
+
 ==========================================================================-->
 
-<Specific_Product_Header 
-       xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance'
-       xsi:noNamespaceSchemaLocation='L2C_SpecificProductHeader.xsd'>
+<Specific_Product_Header xmlns="http://www.esa.int/schemas/ae/L2C_SPH">
   <Sph_Descriptor>AEOLUS_L2B_SPECIFIC_HEADER</Sph_Descriptor>
   <Spare_1>   </Spare_1>
   <Num_BRC>2</Num_BRC>

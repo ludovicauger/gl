@@ -29,14 +29,27 @@ module ReadL2BCdata
   !                           from the L2BtoTXT branch of 15-Mar-2006 
   !   15-Mar-2007 J. de Kloe  added l2b_pcd and all l2c datasets
   !   07-Jun-2007 J. de Kloe  adapted to changed xml interface
+  !   03-Sep-2007 P. Poli     modifed ReadL2BCfile to allow using L2BC header
+  !                           information from another datastructure
+  !   04-Sep-2007 P. Poli     change L2BC_DataType to L2BC_BRC_DataType 
+  !                           and L2BC_HDR_DataType
+  !   10-Oct-2007 J. de Kloe  added a missing nullify()
+  !   12-Nov-2007 J. de Kloe  added check for xmlns attribute in xml file
+  !   16-Jan-2008 J. de Kloe  phase out integer kind i_
+  !   21-Jan-2008 J. de Kloe  added (temporary) workaround switch in the
+  !                           call to Read_MPH_from_KVT
+  !   21-Feb-2008 J. de Kloe  removed the workaround again since it was
+  !                           caused by a misunderstanding on L1B side
+  !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_fh_from_xml_tree
-  USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
+  USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_fh_from_xml_tree, &
+                         file_type_L2B_N, file_type_L2C_N
+  USE MainProductHeader, only: Print_MPH, &
                                Get_MPH_from_xml_tree, Read_MPH_from_KVT
-  USE L2BC_DataStructure, only: L2BC_DataType
+  USE L2BC_DataStructure, only: L2BC_HDR_DataType, L2BC_BRC_DataType
   USE L2BC_SPH, only: Init_L2BC_SPH, Get_L2BC_SPH_from_xml_tree, &
                       Print_L2BC_SPH, Read_L2BC_SPH_from_KVT, &
                       Get_M_Meas, Get_M_Mie, Get_M_Rayleigh
@@ -61,22 +74,24 @@ module ReadL2BCdata
                                  Read_L2C_RayleighVec_MDS
 
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
-                        xml_tree_print, delete_xml_tree, ee_h_name
+                        xml_tree_print, delete_xml_tree, ee_h_name, &
+                        uri_ns_header, xml_tree_get_namespace
 
   USE KVT_module, only: max_str_len, Init_KVT_module !, &
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, BigEndian, &
                             OpenDirectBinaryFile, CloseDirectBinaryFile,&
                             SetFilePointer
-  USE EE_CFI_Datatypes, only: GetIntAuc, GetIntAus, IntAuc, IntAus, IntAs
+  USE EE_CFI_Datatypes, only: IntAuc, IntAus, IntAs, IntAd, &
+                              GetIntAuc, GetIntAus
   USE Logging, only: logmsg, & ! for debugging only: init_logging, 
                      log_debug,log_info,log_progress,log_warn,log_error
-  USE Numerics, only: i_, i8_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
+  USE AeolusConstants, only: iodd_version_L2B_N, iodd_version_L2C_N
 !  USE c_support, only: get_filesize
 
   !  #]  
@@ -136,16 +151,17 @@ contains
   end subroutine InitReadL2BCfileModule
 
     !  #]
-  subroutine ReadL2BCfile(L2BC, filename, error_flag, Which_DSR, &
+  subroutine ReadL2BCfile(L2BC_Headers, filename, error_flag, L2BC, Which_DSR,&
        L2C_flag,&
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadMie, ReadRayleigh,&
        ReadAssimPCD, ReadMieVecWind, ReadRaylVecWind)
     !  #[
 
-    type(L2BC_DataType),   intent(inout) :: L2BC
+    type(L2BC_HDR_DataType),intent(inout):: L2BC_Headers
     character(len=*),      intent(in)    :: filename ! without extension
     integer,               intent(out)   :: error_flag
-    integer(i_), optional, intent(in)    :: Which_DSR
+    type(L2BC_BRC_DataType),optional,    intent(inout) :: L2BC
+    integer,     optional, intent(in)    :: Which_DSR
     logical,     optional, intent(in)    :: L2C_flag
     logical,     optional, intent(in)    :: ReadAll ! headers and datasets
     logical,     optional, intent(in)    :: ReadHeaders
@@ -196,11 +212,11 @@ contains
        call logmsg(log_debug,"Starting ReadL2BCfile_HDR")
 
        ! needs to be called just once per set of HDR/DBL files
-       call ReadL2BCfile_HDR(L2BC, filename_hdr, L2C_flag_local, error_flag)
+       call ReadL2BCfile_HDR(L2BC_Headers, filename_hdr, L2C_flag_local, error_flag)
        IF (error_flag .ne. no_error) return
 
        ! sanity check on the filename
-       IF (trim(L2BC%FH%File_Name) .ne. trim(filename)) THEN
+       IF (trim(L2BC_Headers%FH%File_Name) .ne. trim(filename)) THEN
           call logmsg(log_warn,"Warning in ReadL2BCfile: "//&
                trim(L2BC_string)//" filename "//&
                "differs from the name specified in the Fixed Header."//&
@@ -211,8 +227,8 @@ contains
     call logmsg(log_debug,"Starting ReadL2BCfile_DBL")
 
     ! needs to be called for every BRC present in a set of HDR/DBL files
-    call ReadL2BCfile_DBL(L2BC, filename_dbl, L2C_flag_local, error_flag, &
-         Which_DSR, &
+    call ReadL2BCfile_DBL(L2BC_Headers, filename_dbl, L2C_flag_local, error_flag, &
+         L2BC, Which_DSR, &
          ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadMie, ReadRayleigh,&
          ReadAssimPCD, ReadMieVecWind, ReadRaylVecWind)
     IF (error_flag .ne. no_error) return
@@ -222,23 +238,25 @@ contains
   end subroutine ReadL2BCfile
 
     !  #]
-  subroutine ReadL2BCfile_HDR(L2BC, filename_hdr, L2C_flag, error_flag)
+  subroutine ReadL2BCfile_HDR(L2BC_Headers, filename_hdr, L2C_flag, error_flag)
     !  #[
 
-    type(L2BC_DataType), intent(inout) :: L2BC
+    type(L2BC_HDR_DataType), intent(inout) :: L2BC_Headers
     character(len=*),    intent(in)    :: filename_hdr
     logical,             intent(in)    :: L2C_flag
     integer,             intent(out)   :: error_flag
 
     ! local variables
-    integer(i_) :: AllocStatus
     character(len=256)           :: path
     TYPE(xml_node_type), pointer :: xml_tree
     character(len=3)             :: L2BC_string
+    character(len=256)           :: xml_namespace_L2BC
+    character(len=256)           :: xml_namespace_uri
 
     ! init
     error_flag = no_error
     L2BC_string=set_L2BC_string(L2C_flag)
+    nullify(xml_tree)
 
     IF (.not. module_is_initialised) THEN
        print *,"ERROR in ReadL2BCfile:"
@@ -253,6 +271,39 @@ contains
     call xml_load_file(filename_hdr, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
+    ! define which xml namespace should be present
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !uri_ns_header    ! defined in xml_module
+    !file_type_L2B_N  ! defined in FixedHeader
+    !iodd_version_L2B ! defined in AeolusConstants
+    IF (L2C_flag) THEN
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2C_N)//&
+                            "_"//trim(iodd_version_L2C_N)
+    ELSE
+       xml_namespace_L2BC = trim(uri_ns_header)//trim(file_type_L2B_N)//&
+                            "_"//trim(iodd_version_L2B_N)
+    END IF
+
+    ! check whether this namespace is really present in the input file
+    call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
+    if (error_flag .ne. no_error) then
+       ! allow this attribute to be missing for now, to allow use
+       ! of outdated files.
+       ! TODO: remove this exception
+       error_flag = no_error
+       call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+    else
+       if (trim(xml_namespace_L2BC) .ne. trim(xml_namespace_uri)) &
+            call logmsg(log_warn,"WARNING in ReadL2BCfile_HDR: "//&
+                        "expected an xmlns attribute with content: "//&
+                        trim(xml_namespace_L2BC)//", but found an "//&
+                        "xmlns attribute with content: "//&
+                        trim(xml_namespace_uri)//". This input file may "//&
+                        "not be compatible with the current software!")
+    end if
+
     call logmsg(log_debug,"ReadL2BCfile_HDR: the xml file was "//&
                           "successfully read")
 
@@ -264,30 +315,19 @@ contains
     END IF
  
     !------------------------------
-    ! allocate memory to hold the FH, MPH and SPH elements
-    !------------------------------
-    allocate(L2BC%FH,L2BC%MPH,L2BC%SPH,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadL2BCfile_HDR"
-       error_flag = error_allocate
-       return
-    END IF
-    call Init_FH(L2BC%FH,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    call Init_MPH(L2BC%MPH,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    call Init_L2BC_SPH(L2BC%SPH,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    !------------------------------
     ! copying the FH XML elements
     !------------------------------
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"copying items to the FH datastructure"
+    IF (.not. associated(L2BC_Headers%FH)) THEN
+       print *,"Error in ReadL2BCfile_DBL:"
+       print *,"L2BC_Headers%FH seems not associated !"
+       print *,"this should have been done in Init_L2BC_HDR_DataStructure"
+       error_flag = error_programming
+       return
+    ENDIF
     path = "/"//ee_h_name
-    call Get_FH_from_xml_tree(xml_tree, path, L2BC%FH, error_flag)
+    call Get_FH_from_xml_tree(xml_tree, path, L2BC_Headers%FH, error_flag)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
@@ -295,7 +335,14 @@ contains
     !------------------------------
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"copying items to the MPH datastructure"
-    call Get_MPH_from_xml_tree(xml_tree, path, L2BC%MPH, error_flag)
+    IF (.not. associated(L2BC_Headers%MPH)) THEN
+       print *,"Error in ReadL2BCfile_DBL:"
+       print *,"L2BC_Headers%MPH seems not associated !"
+       print *,"this should have been done in Init_L2BC_HDR_DataStructure"
+       error_flag = error_programming
+       return
+    ENDIF
+    call Get_MPH_from_xml_tree(xml_tree, path, L2BC_Headers%MPH, error_flag)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
@@ -303,7 +350,14 @@ contains
     !------------------------------
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"copying items to the SPH datastructure"
-    call Get_L2BC_SPH_from_xml_tree(xml_tree, path, L2BC%SPH, &
+    IF (.not. associated(L2BC_Headers%SPH)) THEN
+       print *,"Error in ReadL2BCfile_DBL:"
+       print *,"L2BC_Headers%SPH seems not associated !"
+       print *,"this should have been done in Init_L2BC_HDR_DataStructure"
+       error_flag = error_programming
+       return
+    ENDIF
+    call Get_L2BC_SPH_from_xml_tree(xml_tree, path, L2BC_Headers%SPH, &
                                     error_flag, L2C_flag)
     IF (error_flag .ne. no_error) return
 
@@ -313,7 +367,7 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,trim(L2BC_string)//"%FH%..."
-       call Print_FH(L2BC%FH,&
+       call Print_FH(L2BC_Headers%FH,&
                      prefix="...",&
                      error_flag=error_flag)
        IF (error_flag .ne. no_error) return
@@ -324,7 +378,7 @@ contains
 !       IF (error_flag .ne. no_error) return
 
        print *,trim(L2BC_string)//"%MPH%..."
-       call Print_MPH(L2BC%MPH,&
+       call Print_MPH(L2BC_Headers%MPH,&
                       prefix="...",&
                       error_flag=error_flag)
        IF (error_flag .ne. no_error) return
@@ -337,7 +391,7 @@ contains
 ! TODO: activate prefix/error-flag parameters in l2bc-sph.F90
 !       and start using them here.
        print *,trim(L2BC_string)//"%SPH%..."
-       call Print_L2BC_SPH(L2BC%SPH,L2C_flag,error_flag)
+       call Print_L2BC_SPH(L2BC_Headers%SPH,L2C_flag,error_flag)
                            !prefix=trim(L2BC_string)//"%SPH",&
                            !error_flag=error_flag)
        IF (error_flag .ne. no_error) return
@@ -354,18 +408,18 @@ contains
     return
 
   end subroutine ReadL2BCfile_HDR
-
     !  #]
-  subroutine ReadL2BCfile_DBL(L2BC, filename_dbl, L2C_flag, &
-       error_flag, Which_DSR, &
+  subroutine ReadL2BCfile_DBL(L2BC_Headers, filename_dbl, L2C_flag, &
+       error_flag, L2BC, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc, ReadPCD, ReadMie, ReadRayleigh,&
        ReadAssimPCD, ReadMieVecWind, ReadRaylVecWind)
     !  #[
-    TYPE(L2BC_DataType),   intent(inout) :: L2BC
+    TYPE(L2BC_HDR_DataType),intent(inout):: L2BC_Headers
     character(len=*),      intent(in)    :: filename_dbl
     logical,               intent(in)    :: L2C_flag
-    integer(i_),           intent(out)   :: error_flag
-    integer(i_), optional, intent(in)    :: Which_DSR
+    integer,               intent(out)   :: error_flag
+    TYPE(L2BC_BRC_DataType), optional, intent(inout) :: L2BC
+    integer,     optional, intent(in)    :: Which_DSR
     logical,     optional, intent(in)    :: ReadAll     ! headers and datasets
     logical,     optional, intent(in)    :: ReadHeaders
     logical,     optional, intent(in)    :: ReadGeoloc
@@ -377,16 +431,14 @@ contains
     logical,     optional, intent(in)    :: ReadRaylVecWind ! L2C only
 
     ! local variables
-    integer(i_)        :: fileunit, AllocStatus
-    integer(i_)        :: DataSetRecord_to_read
-    integer(i_)        :: nbytes_read, nbytes_expected, nbytes_given_in_dsd
+    integer            :: fileunit, AllocStatus
+    integer            :: DataSetRecord_to_read
+    integer            :: nbytes_read, nbytes_expected, nbytes_given_in_dsd
     integer(IntAuc)    :: N_Obs_Mie
     integer(IntAuc)    :: N_Obs_Rayleigh
     integer(IntAuc)    :: N_meas
-    ! the g95 developer claims the argument to inquire must be the default
-    ! integer type, so don't enforce the nr of bytes
     integer            :: pos_start, pos_end
-    integer(i8_)       :: pos
+    integer(IntAd)     :: pos
     character(len=3)   :: L2BC_string
 
     ! switches to copy the optional input switches to
@@ -524,53 +576,68 @@ contains
        !------------------------------
        ! read and/or compare MPH elements
        !------------------------------
-       IF (.not. associated(L2BC%MPH)) THEN
-          ! allow this, to enable the possibility of reading the dbl file only,
-          ! without reading the HDR files.
-          allocate(L2BC%MPH,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine ReadL2BCfile_DBL"
-             error_flag = error_allocate
-             goto 999
-          END IF
-          call Init_MPH(L2BC%MPH,error_flag)
-          IF (error_flag .ne. no_error) goto 999
-          
-          call logmsg(log_debug,"ReadL2BCfile_DBL: calling Read_MPH_from_KVT")
-          call Read_MPH_from_KVT(L2BC%MPH, fileunit, error_flag)
-          IF (error_flag .ne. no_error) goto 999
+       IF (.not. associated(L2BC_Headers%MPH)) THEN
+          ! Poli: one should not go through this piece of code
+          print *,"Error in ReadL2BCfile_DBL:"
+          print *,"L2BC_Headers%MPH seems not associated !"
+          print *,"this should have been done in Init_L2BC_HDR_DataStructure"
+          error_flag = error_programming
+          return
+
+!          ! allow this, to enable the possibility of reading the dbl file only,
+!          ! without reading the HDR files.
+!          allocate(L2BC_Headers%MPH,STAT=AllocStatus)
+!          IF (AllocStatus .ne. 0) THEN
+!             print *,"Allocation failure in subroutine ReadL2BCfile_DBL"
+!             error_flag = error_allocate
+!             goto 999
+!          END IF
+!          call Init_MPH(L2BC_Headers%MPH,error_flag)
+!          IF (error_flag .ne. no_error) goto 999
+!          
+!          call logmsg(log_debug,"ReadL2BCfile_DBL: calling Read_MPH_from_KVT")
+!          call Read_MPH_from_KVT(L2BC_Headers%MPH, fileunit, error_flag)
+!          IF (error_flag .ne. no_error) goto 999
        ELSE
           call logmsg(log_debug,"ReadL2BCfile_DBL: calling Read_MPH_from_KVT")
           ! read the KVT values anyway, and compare them to what was
           ! read from the XML file, then replace the values from XML
-          call Read_MPH_from_KVT(L2BC%MPH,fileunit,error_flag,Compare=.true.)
+           call Read_MPH_from_KVT(L2BC_Headers%MPH,fileunit,error_flag,&
+                                 Compare=.true.)
           IF (error_flag .ne. no_error) goto 999
        END IF
 
        !------------------------------
        ! read and/or compare SPH elements
        !------------------------------
-       IF (.not. associated(L2BC%SPH)) THEN
-          ! allow this, to enable the possibility of reading the dbl file only,
-          ! without reading the HDR files.
-          allocate(L2BC%SPH,STAT=AllocStatus)
-          IF (AllocStatus .ne. 0) THEN
-             print *,"Allocation failure in subroutine ReadL2BCfile_DBL"
-             error_flag = error_allocate
-             goto 999
-          END IF
-          call Init_L2BC_SPH(L2BC%SPH,error_flag)
-          IF (error_flag .ne. no_error) goto 999
-          
-          call logmsg(log_debug,&
-               "ReadL2BCfile_DBL: calling Read_L2BC_SPH_from_KVT")
-          call Read_L2BC_SPH_from_KVT(L2BC%SPH, fileunit, error_flag,&
-                                      L2C_flag=L2C_flag)
-          IF (error_flag .ne. no_error) goto 999
+       IF (.not. associated(L2BC_Headers%SPH)) THEN
+          ! Poli: one should not go through this piece of code
+          print *,"Error in ReadL2BCfile_DBL:"
+          print *,"L2BC_Headers%SPH seems not associated !"
+          print *,"this should have been done in Init_L2BC_HDR_DataStructure"
+          error_flag = error_programming
+          return
+
+!          ! allow this, to enable the possibility of reading the dbl file only,
+!          ! without reading the HDR files.
+!          allocate(L2BC_Headers%SPH,STAT=AllocStatus)
+!          IF (AllocStatus .ne. 0) THEN
+!             print *,"Allocation failure in subroutine ReadL2BCfile_DBL"
+!             error_flag = error_allocate
+!             goto 999
+!          END IF
+!          call Init_L2BC_SPH(L2BC_Headers%SPH,error_flag)
+!          IF (error_flag .ne. no_error) goto 999
+!          
+!          call logmsg(log_debug,&
+!               "ReadL2BCfile_DBL: calling Read_L2BC_SPH_from_KVT")
+!          call Read_L2BC_SPH_from_KVT(L2BC_Headers%SPH, fileunit, error_flag,&
+!                                      L2C_flag=L2C_flag)
+!          IF (error_flag .ne. no_error) goto 999
        ELSE
           call logmsg(log_debug,&
                "ReadL2BCfile_DBL: calling Read_L2BC_SPH_from_KVT")
-          call Read_L2BC_SPH_from_KVT(L2BC%SPH,fileunit,error_flag,&
+          call Read_L2BC_SPH_from_KVT(L2BC_Headers%SPH,fileunit,error_flag,&
                                       Compare=.true.,L2C_flag=L2C_flag)
           IF (error_flag .ne. no_error) goto 999
        END IF
@@ -582,7 +649,7 @@ contains
          do_ReadRayleigh .or. do_ReadAssimPCD .or. do_ReadMieVecWind .or. &
          do_ReadRaylVecWind ) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH)) THEN
+       IF (.not. associated(L2BC_Headers%SPH)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH seems not associated !"
           print *,"elements from it are needed for before a binary "//&
@@ -591,22 +658,31 @@ contains
           return
        END IF
 
-       call Get_M_Meas(    L2BC%SPH, N_meas,         error_flag)
+       call Get_M_Meas(    L2BC_Headers%SPH, N_meas,         error_flag)
        IF (error_flag .ne. no_error) return
-       call Get_M_Mie(     L2BC%SPH, N_Obs_Mie,      error_flag)
+       call Get_M_Mie(     L2BC_Headers%SPH, N_Obs_Mie,      error_flag)
        IF (error_flag .ne. no_error) return 
-       call Get_M_Rayleigh(L2BC%SPH, N_Obs_Rayleigh, error_flag)
+       call Get_M_Rayleigh(L2BC_Headers%SPH, N_Obs_Rayleigh, error_flag)
        IF (error_flag .ne. no_error) return 
        
 !print *,"testjos: N_Meas         = ",N_Meas
 !print *,"testjos: N_Obs_Mie      = ",N_Obs_Mie
 !print *,"testjos: N_Obs_Rayleigh = ",N_Obs_Rayleigh
+
+       ! check that L2BC data part is present
+       IF (.not.(present(L2BC))) THEN
+           print *,"ERROR in ReadL2BCfile_DBL()"
+           print *,"L2BC data argument is missing"
+           error_flag = error_programming
+           return
+       ENDIF
+
       !  #]
     END IF
 
     IF (do_ReadGeoloc) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%Geolocation_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%Geolocation_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%Geolocation_DSD seems not associated !"
           print *,"elements from it are needed for reading the Geoloc_ADS !!"
@@ -637,20 +713,20 @@ contains
 
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-                 L2BC%SPH%Geolocation_DSD%nr_of_dataset_records)) THEN
+                 L2BC_Headers%SPH%Geolocation_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%Geolocation_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%Geolocation_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%Geolocation_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%Geolocation_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%Geolocation_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%Geolocation_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%Geolocation_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -669,7 +745,7 @@ contains
        nbytes_read         = pos_end-pos_start
        nbytes_expected     = GetByteSize_L2B_Geoloc_ADS(L2BC%Geoloc_ADS,&
                                                  N_Obs_Mie, N_Obs_Rayleigh)
-       nbytes_given_in_dsd = L2BC%SPH%Geolocation_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%Geolocation_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2B_Geoloc_ADS"
@@ -698,7 +774,7 @@ contains
 
     IF (do_ReadPCD) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%PCD_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%PCD_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%PCD_DSD seems not associated !"
           print *,"elements from it are needed for reading the PCD_ADS !!"
@@ -729,20 +805,20 @@ contains
 
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-                 L2BC%SPH%PCD_DSD%nr_of_dataset_records)) THEN
+                 L2BC_Headers%SPH%PCD_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%PCD_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%PCD_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%PCD_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%PCD_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%PCD_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%PCD_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -761,7 +837,7 @@ contains
                                  N_Meas_to_write         = N_Meas,&
                                  N_Obs_Mie_to_write      = N_Obs_Mie, &
                                  N_Obs_Rayleigh_to_write = N_Obs_Rayleigh)
-       nbytes_given_in_dsd = L2BC%SPH%PCD_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%PCD_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2B_PCD_ADS"
@@ -790,7 +866,7 @@ contains
     
     IF (do_ReadMie) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%Mie_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%Mie_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%Mie_DSD seems not associated !"
           print *,"elements from it are needed for reading the Mie_MDS !!"
@@ -819,20 +895,20 @@ contains
     
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-            L2BC%SPH%Mie_DSD%nr_of_dataset_records)) THEN
+            L2BC_Headers%SPH%Mie_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%Mie_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%Mie_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%Mie_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%Mie_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%Mie_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%Mie_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -849,7 +925,7 @@ contains
        nbytes_read         = pos_end-pos_start
        nbytes_expected     = Get_ByteSize_L2B_Mie_MDS(L2BC%Mie_MDS,&
                                                       N_Meas, N_Obs_Mie)
-       nbytes_given_in_dsd = L2BC%SPH%Mie_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%Mie_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2B_Mie_MDS"
@@ -878,7 +954,7 @@ contains
     
     IF (do_ReadRayleigh) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%Rayleigh_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%Rayleigh_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%Rayleigh_DSD seems not associated !"
           print *,"elements from it are needed for reading the Rayleigh_MDS !!"
@@ -907,20 +983,20 @@ contains
     
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-            L2BC%SPH%Rayleigh_DSD%nr_of_dataset_records)) THEN
+            L2BC_Headers%SPH%Rayleigh_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%Rayleigh_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%Rayleigh_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%Rayleigh_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%Rayleigh_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%Rayleigh_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%Rayleigh_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -938,7 +1014,7 @@ contains
        nbytes_read         = pos_end-pos_start
        nbytes_expected     = Get_ByteSize_L2B_Rayleigh_MDS(L2BC%Rayleigh_MDS,&
                                                        N_Meas, N_Obs_Rayleigh)
-       nbytes_given_in_dsd = L2BC%SPH%Rayleigh_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%Rayleigh_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2B_Rayleigh_MDS"
@@ -967,7 +1043,7 @@ contains
 
     IF (do_ReadAssimPCD) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%Assim_PCD_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%Assim_PCD_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%Assim_PCD_DSD seems not associated !"
           print *,"elements from it are needed for reading "//&
@@ -998,20 +1074,20 @@ contains
     
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-            L2BC%SPH%Assim_PCD_DSD%nr_of_dataset_records)) THEN
+            L2BC_Headers%SPH%Assim_PCD_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%Assim_PCD_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%Assim_PCD_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%Assim_PCD_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%Assim_PCD_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%Assim_PCD_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%Assim_PCD_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -1030,7 +1106,7 @@ contains
        nbytes_expected     = GetByteSize_L2C_AssimPCD_ADS(&
                                 L2BC%Assim_PCD_ADS,&
                                 N_Obs_Mie, N_Obs_Rayleigh)
-       nbytes_given_in_dsd = L2BC%SPH%Assim_PCD_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%Assim_PCD_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2C_Assim_PCD_ADS"
@@ -1059,7 +1135,7 @@ contains
 
     IF (do_ReadMieVecWind) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%Mie_VecWind_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%Mie_VecWind_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%Mie_VecWind_DSD seems not associated !"
           print *,"elements from it are needed for reading "//&
@@ -1089,20 +1165,20 @@ contains
     
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-            L2BC%SPH%Mie_VecWind_DSD%nr_of_dataset_records)) THEN
+            L2BC_Headers%SPH%Mie_VecWind_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%Mie_VecWind_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%Mie_VecWind_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%Mie_VecWind_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%Mie_VecWind_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%Mie_VecWind_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%Mie_VecWind_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -1120,7 +1196,7 @@ contains
        nbytes_read         = pos_end-pos_start
        nbytes_expected     = Get_ByteSize_L2C_MieVec_MDS(&
                                        L2BC%Mie_VecWind_MDS, N_Obs_Mie)
-       nbytes_given_in_dsd = L2BC%SPH%Mie_VecWind_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%Mie_VecWind_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2C_Mie_VecWind_MDS"
@@ -1149,7 +1225,7 @@ contains
 
     IF (do_ReadRaylvecWind) THEN
        !  #[
-       IF (.not. associated(L2BC%SPH%Rayleigh_VecWind_DSD)) THEN
+       IF (.not. associated(L2BC_Headers%SPH%Rayleigh_VecWind_DSD)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"L2BC%SPH%Rayleigh_VecWind_DSD seems not associated !"
           print *,"elements from it are needed for reading "//&
@@ -1180,20 +1256,20 @@ contains
     
        IF ( (DataSetRecord_to_read .lt. 1) .or. &
             (DataSetRecord_to_read .gt. &
-            L2BC%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records)) THEN
+            L2BC_Headers%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records)) THEN
           print *,"Error in ReadL2BCfile_DBL:"
           print *,"invalid DSR number: "
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"L2BC%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records = ",&
-               L2BC%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records
+               L2BC_Headers%SPH%Rayleigh_VecWind_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
        
        ! set the file position to the start of the requested datablock
        ! taking into account which BRC to handle
-       pos = L2BC%SPH%Rayleigh_VecWind_DSD%start_of_ds + &
-            (DataSetRecord_to_read-1)*L2BC%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr
+       pos = L2BC_Headers%SPH%Rayleigh_VecWind_DSD%start_of_ds + &
+            (DataSetRecord_to_read-1)*L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr
        call SetFilePointer(fileunit,pos,error_flag)
        IF (error_flag .ne. no_error) return
 
@@ -1212,7 +1288,7 @@ contains
        nbytes_read         = pos_end-pos_start
        nbytes_expected     = Get_ByteSize_L2C_RaylVec_MDS(&
                                        L2BC%Rayleigh_VecWind_MDS, N_Obs_Mie)
-       nbytes_given_in_dsd = L2BC%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr
+       nbytes_given_in_dsd = L2BC_Headers%SPH%Rayleigh_VecWind_DSD%size_of_one_dsr
 
        IF (nbytes_read .ne. nbytes_expected) THEN
           print *,"ERROR in ReadL2Bdata: reading L2C_Rayleigh_VecWind_MDS"

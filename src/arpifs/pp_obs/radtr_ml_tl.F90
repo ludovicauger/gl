@@ -159,7 +159,6 @@ CHARACTER(LEN=80) :: CLERROR
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "rttov_ec_tl.h"
 #include "abor1.intfb.h"
 
 !========================================================================

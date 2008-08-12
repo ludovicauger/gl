@@ -1,7 +1,7 @@
  running testprogram: TestClassification
  using only 30 measurements
  initialising MolScat Module
- initialising L1B datastructure ...
+ initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
  WARNING in ReadMeasData:
  the WorkingData datastructure was initialised for using

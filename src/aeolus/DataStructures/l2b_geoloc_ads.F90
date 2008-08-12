@@ -17,6 +17,10 @@ module L2B_Geoloc_ADS
   !      12-Mar-2007  J. de Kloe   updated GetByteSize routine
   !      15-Mar-2007  J. de Kloe   removed use of SummaryVars
   !      23-Apr-2007  J. de Kloe   removed fillwithzeros code
+  !      09-Jan-2007  J. de Kloe   changed all print routines in calls
+  !                                to the corresponding AsciiWrite routine
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -30,11 +34,11 @@ module L2B_Geoloc_ADS
        DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
        c_bytelen_DateTime, SetFAdoFull_or_Missing, maxlen_DateTime_KVT, &
-       write_SpareBytes_to_bin_file, read_SpareBytes_from_bin_file
+       write_SpareBytes_to_bin_file, read_SpareBytes_from_bin_file, &
+       DateTimeMissing
 
-  USE Numerics, only: i_, missing_indicator_real, missing_real
-  !, i2_, i4_, i8_, r_, i_
-
+  USE LunManager, only: fileunit_stdout
+  USE Numerics, only: missing_indicator_real, missing_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
@@ -133,14 +137,14 @@ module L2B_Geoloc_ADS
      !  #]
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
 contains
   !---------------------------------------------------------------------
   subroutine Init_L2B_Geoloc_ADS_module(ChoosenVerbosity)
     !  #[
-    integer(i_), intent(in), optional :: ChoosenVerbosity
+    integer, intent(in), optional :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -187,118 +191,14 @@ contains
 
   end subroutine Init_Geoloc_Height_Bin
     !  #]
-  subroutine Print_Geoloc_Height_Bin(Geoloc_Height_Bin, error_flag)
+  subroutine Print_Geoloc_Height_Bin(Geoloc_Height_Bin, prefix, error_flag)
     !  #[
     TYPE(Geolocation_Bin_type), intent(in)  :: Geoloc_Height_Bin
-    integer(i_),                intent(out) :: error_flag
+    character(len=*),           intent(in)  :: prefix            ! input
+    integer,                    intent(out) :: error_flag
 
-    ! local variables
-    character(len=maxlen_IntAl)  :: str_IntAl
-    character(len=maxlen_FAdo32) :: str_FAdo32
-
-    error_flag = no_error
-
-    ! latitude handling
-    IF (Geoloc_Height_Bin%Latitude_Start .eq. minval_IntAl) THEN
-       print *,"    ...%Latitude_Start         = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Latitude_Start,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Latitude_Start         = ",str_IntAl," [10^-6 degN]"
-    END IF
-
-    IF (Geoloc_Height_Bin%Latitude_Stop .eq. minval_IntAl) THEN
-       print *,"    ...%Latitude_Stop          = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Latitude_Stop,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Latitude_Stop          = ",str_IntAl," [10^-6 degN]"
-    END IF
-
-    IF (Geoloc_Height_Bin%Latitude_COG .eq. minval_IntAl) THEN
-       print *,"    ...%Latitude_COG           = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Latitude_COG,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Latitude_COG           = ",str_IntAl," [10^-6 degN]"
-    END IF
-
-    ! longitude handling
-    IF (Geoloc_Height_Bin%Longitude_Start .eq. minval_IntAl) THEN
-       print *,"    ...%Longitude_Start        = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_Start,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Longitude_Start        = ",str_IntAl," [10^-6 degE]"
-    END IF
-
-    IF (Geoloc_Height_Bin%Longitude_Stop .eq. minval_IntAl) THEN
-       print *,"    ...%Longitude_Stop         = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_Stop,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Longitude_Stop         = ",str_IntAl," [10^-6 degE]"
-    END IF
-
-    IF (Geoloc_Height_Bin%Longitude_COG .eq. minval_IntAl) THEN
-       print *,"    ...%Longitude_COG          = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_COG,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Longitude_COG          = ",str_IntAl," [10^-6 degE]"
-    END IF
-
-    ! altitude handling
-    IF (Geoloc_Height_Bin%Altitude_Bottom .eq. minval_IntAl) THEN
-       print *,"    ...%Altitude_Bottom        = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Altitude_Bottom,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Altitude_Bottom        = ",str_IntAl," [m]"
-    END IF
-
-    IF (Geoloc_Height_Bin%Altitude_Top .eq. minval_IntAl) THEN
-       print *,"    ...%Altitude_Top           = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Altitude_Top,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Altitude_Top           = ",str_IntAl," [m]"
-    END IF
-
-    IF (Geoloc_Height_Bin%Altitude_COG .eq. minval_IntAl) THEN
-       print *,"    ...%Altitude_COG           = [missing]"
-    ELSE
-       call SetIntAl(Geoloc_Height_Bin%Longitude_COG,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%Altitude_COG           = ",str_IntAl," [m]"
-    END IF
-
-    ! LOS handling
-    print *,"REALACC(6)"
-    IF (missing_real(Geoloc_Height_Bin%LOS_Azimuth)) THEN
-       print *,"    ...%LOS_Azimuth            = [missing]"
-    ELSE
-       call SetFAdo32(Geoloc_Height_Bin%LOS_Azimuth,str_FAdo32,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%LOS_Azimuth            = ",str_FAdo32," [deg]"
-    END IF
-
-    IF (missing_real(Geoloc_Height_Bin%LOS_Elevation)) THEN
-       print *,"    ...%LOS_Elevation          = [missing]"
-    ELSE
-       call SetFAdo32(Geoloc_Height_Bin%LOS_Elevation,str_FAdo32,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%LOS_Elevation          = ",str_FAdo32," [deg]"
-    END IF
-
-    IF (missing_real(Geoloc_Height_Bin%LOS_Sat_Velocity)) THEN
-       print *,"    ...%LOS_Sat_Velocity       = [missing]"
-    ELSE
-       call SetFAdo32(Geoloc_Height_Bin%LOS_Sat_Velocity,str_FAdo32,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"    ...%LOS_Sat_Velocity       = ",str_FAdo32," [m/s]"
-    END IF
-    print *,"ENDREALACC"
+    call AsciiWrite_Geoloc_Height_Bin(Geoloc_Height_Bin, fileunit_stdout, &
+                                      prefix, error_flag)
 
   end subroutine Print_Geoloc_Height_Bin
     !  #]
@@ -306,9 +206,9 @@ contains
                                           prefix, error_flag)
     !  #[
     TYPE(Geolocation_Bin_type), intent(in)  :: Geoloc_Height_Bin ! input
-    integer(i_),                intent(in)  :: fileunit          ! input
+    integer,                    intent(in)  :: fileunit          ! input
     character(len=*),           intent(in)  :: prefix            ! input
-    integer(i_),                intent(out) :: error_flag        ! output
+    integer,                    intent(out) :: error_flag        ! output
 
     ! local variables
     character(len=maxlen_IntAl)  :: str_IntAl
@@ -458,9 +358,9 @@ contains
     !  #]                                           
   subroutine Write_Geoloc_Height_Bin(fileunit, Geoloc_Height_Bin, error_flag)
     !  #[
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     TYPE(Geolocation_Bin_type), intent(in)  :: Geoloc_Height_Bin
-    integer(i_),                intent(out) :: error_flag
+    integer,                    intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -523,9 +423,9 @@ contains
     !  #]
   subroutine Read_Geoloc_Height_Bin(fileunit, Geoloc_Height_Bin, error_flag)
     !  #[
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     TYPE(Geolocation_Bin_type), intent(out) :: Geoloc_Height_Bin
-    integer(i_),                intent(out) :: error_flag
+    integer,                    intent(out) :: error_flag
     
     error_flag = no_error
 
@@ -592,10 +492,10 @@ contains
     !  #[
     TYPE(Geolocation_type), intent(out) :: Geolocation   ! output
     integer(IntAs),         intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),            intent(out) :: error_flag    ! output
+    integer,                intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
     Geolocation%Lat_of_DEM_Intersection = minval_IntAl
@@ -631,58 +531,15 @@ contains
 
   end subroutine Delete_Geolocation
     !  #]
-! to add: PrintAll
-  subroutine Print_Geolocation(Geolocation, error_flag)
+  subroutine Print_Geolocation(Geolocation, prefix, PrintAll, error_flag)
     !  #[
     TYPE(Geolocation_type), intent(in)  :: Geolocation ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    character(len=*),       intent(in)  :: prefix      ! input
+    logical,                intent(in)  :: PrintAll    ! input
+    integer,                intent(out) :: error_flag  ! output
 
-    ! local variables
-    integer(i_) :: r, s
-    character(len=maxlen_IntAl)  :: str_IntAl
-
-    error_flag = no_error
-
-    IF (associated(Geolocation%Height_Bin)) THEN
-       ! get the sizes of the array
-       s = size(Geolocation%Height_Bin)
-       print "(a,i2,a)","    ==> size(Geolocation%Height_Bin) = ",s,&
-                        " [printing first and last one]"
-       DO r=1,s,s-1
-          print "('    Geolocation%Height_Bin(',i2.2,')%...')",r
-          call Print_Geoloc_Height_Bin(&
-               Geolocation%Height_Bin(r),error_flag)
-          if (error_flag .ne. no_error) return
-       END DO
-    ELSE
-       print *,"    Geolocation%Height_Bin(:) [seems not associated]"
-    END IF
-
-    IF (Geolocation%Lat_of_DEM_Intersection .eq. minval_IntAl) THEN
-       print *,"Geolocation%Lat_of_DEM_Intersection  = [missing]"
-    ELSE
-       call SetIntAl(Geolocation%Lat_of_DEM_Intersection,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"Geolocation%Lat_of_DEM_Intersection  = ",&
-               str_IntAl," [10^-6 degN]"
-    END IF
-
-    IF (Geolocation%Lon_of_DEM_Intersection .eq. minval_IntAl) THEN
-       print *,"Geolocation%Lon_of_DEM_Intersection  = [missing]"
-    ELSE
-       call SetIntAl(Geolocation%Lon_of_DEM_Intersection,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"Geolocation%Lon_of_DEM_Intersection  = ",&
-               str_IntAl," [10^-6 degN]"
-    END IF
-
-    IF (Geolocation%Alt_of_DEM_Intersection .eq. minval_IntAl) THEN
-       print *,"Geolocation%Alt_of_DEM_Intersection  = [missing]"
-    ELSE
-       call SetIntAl(Geolocation%Alt_of_DEM_Intersection,str_IntAl,error_flag)
-       if (error_flag .ne. no_error) return
-       print *,"Geolocation%Alt_of_DEM_Intersection  = ",str_IntAl," [m]"
-    END IF
+    call AsciiWrite_Geolocation(Geolocation, fileunit_stdout, prefix, &
+                                PrintAll, error_flag)
 
   end subroutine Print_Geolocation
     !  #]
@@ -690,13 +547,13 @@ contains
                                     PrintAll, error_flag)
     !  #[
     TYPE(Geolocation_type), intent(in)  :: Geolocation ! input
-    integer(i_),            intent(in)  :: fileunit    ! input
+    integer,                intent(in)  :: fileunit    ! input
     character(len=*),       intent(in)  :: prefix      ! input
     logical,                intent(in)  :: PrintAll    ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                intent(out) :: error_flag  ! output
 
     ! local variables
-    integer(i_) :: r, s, step
+    integer                     :: r, s, step
     character(len=maxlen_IntAl) :: str_IntAl
     character(len=2)            :: str_cntr
 
@@ -781,7 +638,8 @@ contains
     c_bytesize = 3*c_bytelen_IntAl
     IF (associated(Geolocation%Height_Bin)) THEN
        c_bytesize = c_bytesize + &
-            size(Geolocation%Height_Bin)*GetByteSize_Geoloc_Height_Bin()
+            int(size(Geolocation%Height_Bin)*&
+                GetByteSize_Geoloc_Height_Bin(),IntAl)
     END IF
     
     ! typical sizes
@@ -792,12 +650,12 @@ contains
     !  #]
   subroutine Write_Geolocation(fileunit, Geolocation, error_flag)
     !  #[
-    integer(i_),            intent(in)  :: fileunit
+    integer,                intent(in)  :: fileunit
     TYPE(Geolocation_type), intent(in)  :: Geolocation
-    integer(i_),            intent(out) :: error_flag
+    integer,                intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     error_flag = no_error
     IF (.not.(associated(Geolocation%Height_Bin))) THEN
@@ -841,12 +699,12 @@ contains
     !  #]
   subroutine Read_Geolocation(fileunit, Geolocation, error_flag)
     !  #[
-    integer(i_),            intent(in)   :: fileunit
+    integer,                intent(in)   :: fileunit
     TYPE(Geolocation_type), intent(inout):: Geolocation
-    integer(i_),            intent(out)  :: error_flag
+    integer,                intent(out)  :: error_flag
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     error_flag = no_error
     IF (.not.(associated(Geolocation%Height_Bin))) THEN
@@ -898,10 +756,10 @@ contains
     integer(IntAs),             intent(in)  :: N_Obs_Mie_Max0      ! input
     integer(IntAs),             intent(in)  :: N_Obs_Rayleigh_Max0 ! input
     integer(IntAs),             intent(in)  :: N_Range_Gates0      ! input
-    integer(i_),                intent(out) :: error_flag       ! output
+    integer,                    intent(out) :: error_flag       ! output
 
     ! local variable
-    integer(i_) :: p, AllocStatus
+    integer :: p, AllocStatus
 
     error_flag = no_error
 
@@ -964,7 +822,7 @@ contains
     TYPE(L2B_Geoloc_ADS_type), pointer :: Geoloc_ADS
 
     ! local variable
-    integer(i_) :: p
+    integer :: p
 
     IF (.not. associated(Geoloc_ADS)) return
     
@@ -984,97 +842,29 @@ contains
 
   end subroutine Delete_L2B_Geoloc_ADS
     !  #]
-  subroutine Print_L2B_Geoloc_ADS(Geoloc_ADS,error_flag,PrintAll)
+  subroutine Print_L2B_Geoloc_ADS(Geoloc_ADS,prefix,PrintAll,error_flag)
     !  #[
     TYPE(L2B_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer(i_),               intent(out) :: error_flag       ! output
-    logical, optional,         intent(in)  :: PrintAll
+    character(len=*),          intent(in)  :: prefix
+    logical,                   intent(in)  :: PrintAll
+    integer,                   intent(out) :: error_flag       ! output
 
-    ! local variables
-    integer(i_)       :: p, s, step
-    logical           :: do_PrintAll
-    character(len=maxlen_DateTime_KVT) :: DateTimeString
+    call AsciiWrite_L2B_Geoloc_ADS(Geoloc_ADS, fileunit_stdout, prefix,&
+                                   PrintAll, error_flag)
 
-    error_flag = no_error
-
-    do_PrintAll = .false.
-    IF (present(PrintAll)) do_PrintAll = PrintAll
-
-    IF (associated(Geoloc_ADS)) THEN
-       print *,"Geoloc_ADS%..."
-    ELSE
-       print *,"Geoloc_ADS [seems not associated]"
-       return
-    END IF
-
-    ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%Start_of_Obs_DateTime)
-    print *,"...%Start_of_Obs_DateTime: "//trim(DateTimeString)
-    print *,"...%N_Obs_Mie_Max         = ",size(Geoloc_ADS%Mie_Geolocation)
-    print *,"...%N_Obs_Rayleigh_Max    = ",size(Geoloc_ADS%Rayleigh_Geolocation)
-    print *,"...%N_Obs_Mie_Actual      = ",Geoloc_ADS%N_Obs_Mie_Actual
-    print *,"...%N_Obs_Rayleigh_Actual = ",Geoloc_ADS%N_Obs_Rayleigh_Actual
-
-    IF (associated(Geoloc_ADS%Mie_Geolocation)) THEN
-       s = size(Geoloc_ADS%Mie_Geolocation)
-
-       IF (do_PrintAll .or. (s .le. 1) ) THEN
-          step=1
-          print "(a,i2)"," ==> N_Obs_Mie_Actual = ",s
-       ELSE
-          step = s-1
-          print "(a,i2,a)",&
-               " ==> N_Obs_Mie_Actual = ",s," [printing first and last one]"
-       END IF
-
-       DO p=1,s,step
-          print "(' ...%Mie_Geolocation(',i2.2,')%...')",p
-          call Print_Geolocation(Geoloc_ADS%Mie_Geolocation(p), error_flag)
-       END DO
-    ELSE
-       print *,"...%Mie_Geolocation(:) = [NOT ASSOCIATED]"
-    END IF
-
-    IF (associated(Geoloc_ADS%Rayleigh_Geolocation)) THEN
-       s = size(Geoloc_ADS%Rayleigh_Geolocation)
-
-       IF (do_PrintAll .or. (s .le. 1) ) THEN
-          step=1
-          print "(a,i2)"," ==> N_Obs_Rayleigh_Actual = ",s
-       ELSE
-          step = s-1
-          print "(a,i2,a)",&
-               " ==> N_Obs_Rayleigh_Actual = ",s,&
-               " [printing first and last one]"
-       END IF
-
-       DO p=1,s,step
-          print "(' ...%Rayleigh_Geolocation(',i2.2,')%...')",p
-          call Print_Geolocation(Geoloc_ADS%Rayleigh_Geolocation(p),error_flag)
-       END DO
-    ELSE
-       print *,"...%Rayleigh_Geolocation(:)    = [NOT ASSOCIATED]"
-    END IF
-
-    IF (Geoloc_ADS%WGS84_to_Geoid_Altitude .eq. minval_IntAl) THEN
-       print *,"...%WGS84_to_Geoid_Altitude    = [missing]"
-    ELSE
-       print *,"...%WGS84_to_Geoid_Altitude    = ",&
-            Geoloc_ADS%WGS84_to_Geoid_Altitude
-    END IF
   end subroutine Print_L2B_Geoloc_ADS
     !  #]
   subroutine AsciiWrite_L2B_Geoloc_ADS(Geoloc_ADS, fileunit, prefix,&
                                        PrintAll, error_flag)
     !  #[
     TYPE(L2B_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     character(len=*),          intent(in)  :: prefix
     logical,                   intent(in)  :: PrintAll
-    integer(i_),               intent(out) :: error_flag       ! output
+    integer,                   intent(out) :: error_flag       ! output
 
     ! local variables
-    integer(i_)       :: p, s, step
+    integer                            :: p, s, step
     character(len=maxlen_DateTime_KVT) :: str_DateTime
     character(len=maxlen_IntAs)        :: str_IntAs
     character(len=maxlen_IntAl)        :: str_IntAl
@@ -1091,7 +881,12 @@ contains
     ! if you give the Construct_KVT_DateTime() result directly to the 
     ! write statement the executable program crashes with a segmentation
     ! fault or sometime a deallocation/not allocated error.....
-    str_DateTime = Construct_KVT_DateTime(Geoloc_ADS%Start_of_Obs_DateTime)
+
+    if (DateTimeMissing(Geoloc_ADS%Start_of_Obs_DateTime)) then
+       str_DateTime = "[missing]"
+    else
+       str_DateTime = Construct_KVT_DateTime(Geoloc_ADS%Start_of_Obs_DateTime)
+    end if
     ! print the date and time
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Start_of_Obs_DateTime = "//&
@@ -1197,7 +992,7 @@ contains
     integer(IntAuc),           intent(in) :: N_Obs_Rayleigh_to_write
  
     ! local variable
-    integer(i_) :: s
+    integer :: s
 
     c_bytesize = 0
     IF (.not. associated(Geoloc_ADS)) return
@@ -1240,14 +1035,14 @@ contains
                                   N_Obs_Rayleigh_to_write, error_flag)
     !  #[
 
-    integer(i_),               intent(in)  :: fileunit                ! input
+    integer,                   intent(in)  :: fileunit                ! input
     TYPE(L2B_Geoloc_ADS_type), pointer     :: Geoloc_ADS              ! input
     integer(IntAuc),           intent(in)  :: N_Obs_Mie_to_write      ! input
     integer(IntAuc),           intent(in)  :: N_Obs_Rayleigh_to_write ! input
-    integer(i_),               intent(out) :: error_flag   ! output
+    integer,                   intent(out) :: error_flag   ! output
 
     ! local variables
-    integer(i_) :: p, s
+    integer :: p, s
 
     !------------------------------
     ! writing the Geoloc ADS elements
@@ -1335,12 +1130,12 @@ contains
     !  #]
   subroutine Read_L2B_Geoloc_ADS(fileunit,Geoloc_ADS,error_flag)
     !  #[
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     TYPE(L2B_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
-    integer(i_)       :: p, s
+    integer                            :: p, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     !------------------------------
@@ -1430,7 +1225,7 @@ contains
     TYPE(L2B_Geoloc_ADS_Type), pointer    :: Geoloc_ADS
     integer(IntAs),         intent(in)    :: N_Obs_Mie_Actual0
     integer(IntAs),         intent(in)    :: N_Obs_Rayleigh_Actual0
-    integer(i_),            intent(out)   :: error_flag
+    integer,                intent(out)   :: error_flag
 
     error_flag = no_error
     IF (.not.(associated(Geoloc_ADS))) THEN

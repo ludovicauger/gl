@@ -4,7 +4,7 @@
 #                                                #
 #    Written by:  Jos de Kloe/David Tan          #
 #    created:     14-Sep-2005                    #
-#    last change: 10-Nov-2006                    #
+#    last change: 05-Oct-2007                    #
 #------------------------------------------------#
 
 # General settings and compiler options
@@ -55,6 +55,8 @@ include ../MolScat/Objects.txt
 include ../MieCoreProcessing/Objects.txt
 # Definition of the objects for InputScreening module
 include ../InputScreening/Objects.txt
+# Definition of the objects for Meas_Selection_Weighting
+include ../Meas_Selection_Weighting/Objects.txt
 
 # executables to be made by this script
 EXECUTABLE = L2B_processor
@@ -84,7 +86,8 @@ LIB_OBJECTS = $(OBJECTS_AUXILIARY) \
               $(OBJECTS_XML) \
               $(OBJECTS_THINLAYER) \
               $(OBJECTS_MIECOREPROCESSING) \
-              $(OBJECTS_INPUT_SCREENING)
+              $(OBJECTS_INPUT_SCREENING) \
+              $(OBJECTS_SELANDWEIGHMEASUREMENTS)
 # objects needed by the executable
 OBJECTS    =  l2bp_module.o
 
@@ -164,6 +167,8 @@ $(OBJECTS_MIECOREPROCESSING):
 	cd $(DEP_MIECOREPROCESSING); $(MAKE) -f Makefile.aeolus
 $(OBJECTS_INPUT_SCREENING):
 	cd $(DEP_INPUT_SCREENING); $(MAKE) -f Makefile.aeolus
+$(OBJECTS_SELANDWEIGHMEASUREMENTS):
+	cd $(DEP_SELANDWEIGHMEASUREMENTS); $(MAKE) -f Makefile.aeolus
 
 #--------------------------------------------------------------------
 # a line to create the symlink Preproc_module, in case it is missing

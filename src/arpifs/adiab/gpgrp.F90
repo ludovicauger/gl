@@ -301,8 +301,6 @@ IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
   ENDDO
 
   IF (LDVERCOR.AND.(.NOT.LNHDYN)) THEN
-    ! --- this part has not yet been validated ---
-
     ! * Compute the increment containing "mu" and "rssavnabla mu"
     !   and add it to (PSGRTL,PSGRTM).
     DO JLEV=1,KFLEV
@@ -335,7 +333,7 @@ IF (LVERTFE.AND.(.NOT.LLRWSDLR)) THEN
         ZVCRDMUSTSF=RD*PVCTSF(JROF,JLEV)*PVCMUSF(JROF,JLEV)
         PSGRTL(JROF,JLEV)=PSGRTL(JROF,JLEV) &
          & -ZVCRDMUSTSF*PRTGR(JROF,JLEV)*PREL(JROF)
-        PSGRTM(JROF,JLEV)=PSGRTL(JROF,JLEV) &
+        PSGRTM(JROF,JLEV)=PSGRTM(JROF,JLEV) &
          & -ZVCRDMUSTSF*PRTGR(JROF,JLEV)*PREM(JROF)
       ENDDO
     ENDDO

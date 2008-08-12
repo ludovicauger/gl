@@ -15,16 +15,18 @@ D. Tan             13-Oct-2006   Change enabled/disabled Order_Types for PDS-LTA
 D. Tan             08-Oct-2006   Amend Order_Types for PDS-LTA (GSDR RID 163)
 J. de Kloe         03-Apr-2007   updated version number
 D. Tan             05-Jun-2007   update processor version number
+D. Tan             14-Dec-2007   update processor version number to 01.32
+D. Tan             26-Dec-2007   update processor version number to 01.33
 ==========================================================================-->
 <Proc_Table xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noProcessor_NamespaceSchemaLocation="WorkstationConfigurationFile.xsd">
  <List_of_Processors count="1">
   <Processor>
    <Processor_Name>AE_L1B_L2B_WIND</Processor_Name>
-   <Version>01.31</Version>
+   <Version>01.33</Version>
    <Log_Level>INFO</Log_Level>
    <Stdout_Log_Level>INFO</Stdout_Log_Level>
    <Stderr_Log_Level>PROGRESS</Stderr_Log_Level>
-   <Task_Table>/usr/acs/processors/Test_L2BP_V1.3/TaskTable.AE_L1B_L2B_WIND.xml</Task_Table>
+   <Task_Table>/usr/acs/processors/Test_L2BP_V1.32/TaskTable.AE_L1B_L2B_WIND.xml</Task_Table>
    <List_of_Orders count="6">
      <!-- L2BP internal remark: if this list changes, remember to update the
           test in Check_Global_Configuration() defined in 
@@ -43,7 +45,7 @@ D. Tan             05-Jun-2007   update processor version number
     </Order>
     <Order>
      <Order_Type>Reprocess</Order_Type>
-     <Status>enabled</Status>
+     <Status>disabled</Status>
     </Order>
     <Order>
      <Order_Type>Systematic</Order_Type>
@@ -51,7 +53,7 @@ D. Tan             05-Jun-2007   update processor version number
     </Order>
     <Order>
      <Order_Type>Backlog_Processing</Order_Type>
-     <Status>enabled</Status>
+     <Status>disabled</Status>
     </Order>
    </List_of_Orders>
   </Processor>

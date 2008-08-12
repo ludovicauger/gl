@@ -1,6 +1,6 @@
  running testprogram: TestClassification
  initialising MolScat Module
- initialising L1B datastructure ...
+ initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
  reading backscatter data for brc:             1
  Succesfully added a Rayleigh observation for class:             1  = 

@@ -6,6 +6,7 @@ PROGRAM testnumerics ! main program
   !     13-Dec-2006  J. de Kloe   added HexValues test
   !     18-Apr-2007  J. de Kloe   removed Arithmetic Exceptions to allow the
   !                               test to run on sun-unix as well
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
 
   !---------------------------------------------------
   ! define modules
@@ -19,7 +20,7 @@ PROGRAM testnumerics ! main program
 
   IMPLICIT NONE     ! no implicit variable typing
 
-  real(r_)     :: real_default_size
+!  real(r_)     :: real_default_size
   !integer(i_)  :: int_default_size ! not used at the moment
   integer(i1_) :: int1
   integer(i2_) :: int2
@@ -29,7 +30,7 @@ PROGRAM testnumerics ! main program
   real(r4_)  :: r4!,x4,y4
   real(r8_)  :: r8!,x8,y8
 
-  integer(i_) :: error_flag
+  integer    :: error_flag
   character(len=50) :: temp_str
 
   !---------------------------------------------------
@@ -68,7 +69,7 @@ PROGRAM testnumerics ! main program
   int2  = 256*128-1 ! = 32767
   int4  = missing_indicator_integer
   int8  = 9223372036854775807_i8_
-  r4 = missing_indicator_real
+  r4 = missing_indicator_real_r4
   r8 = missing_indicator_real_r8
 
   print *,"int1 = ",int1
@@ -91,12 +92,12 @@ PROGRAM testnumerics ! main program
 
   print *,'===== dB conversion test ======'
   print *,"REALACC(6)"
-  real_default_size = 0.000123
-  print *,"input test number:        ",real_default_size
-  real_default_size = real2dB(real_default_size)
-  print *,"converted to dB:          ",real_default_size
-  real_default_size = dB2real(real_default_size)
-  print *,"converted back to a real: ",real_default_size
+  r8 = 0.000123_r8_
+  print *,"input test number:        ",r8
+  r8 = real2dB(r8)
+  print *,"converted to dB:          ",r8
+  r8 = dB2real(r8)
+  print *,"converted back to a real: ",r8
   print *,"ENDREALACC"
 
   print *,'===== Nan detection test ======'

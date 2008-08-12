@@ -12,7 +12,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001,D0000000000098015001
           BUFR SECTION 0    
  
  LENGTH OF SECTION 0 (BYTES)                  8
- TOTAL LENGTH OF BUFR MESSAGE (BYTES)    251784
+ TOTAL LENGTH OF BUFR MESSAGE (BYTES)    142106
  BUFR EDITION NUMBER                          4
 1
          BUFR SECTION 1    
@@ -32,7 +32,7 @@ BUFR TABLES TO BE LOADED  B0000000000098015001,D0000000000098015001
  MONTH                                10
  DAY                                   2
  HOUR                                  0
- MINUTE                               22
+ MINUTE                               20
  SECOND                                0
 1
          BUFR SECTION 2    
@@ -47,13 +47,13 @@ BUFR TABLES TO BE LOADED  B0000000000098015001,D0000000000098015001
  MONTH                            10
  DAY                               2
  HOUR                              0
- MINUTE                           22
+ MINUTE                           20
  SECOND                            0
  LATITUDE  1                   34.82
  LONGITUDE 1                   34.82
- LATITUDE  2                   51.04
- LONGITUDE 2                   51.04
- NUMBER OF OBSERVATIONS           10
+ LATITUDE  2                   40.24
+ LONGITUDE 2                   40.24
+ NUMBER OF OBSERVATIONS            4
  IDENTIFIER                      600
  TOTAL BUFR MESSAGE LENGTH     65535
  DAY    (RDB INSERTION)            0

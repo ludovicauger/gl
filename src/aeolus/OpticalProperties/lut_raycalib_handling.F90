@@ -6,34 +6,43 @@ MODULE LUT_RayCalib_handling
   !   30-Jun-2006  D. Tan,         Null use of ParKind1 module
   !   19-Sep-2006  J. de Kloe,     added TableLoaded switch,
   !                                removed double code from Read_LUT_RayCalib
+  !   02-Oct-2007  J. de Kloe      added code to use RBC file in stead of the
+  !                                custom binary RayCalib file
+  !   05-Oct-2007  J. de Kloe      added some missing intents
+  !   16-Jan-2008  J. de Kloe      phase out integer kind i_
+  !
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE numerics    , only: r8_, i_, missing_indicator_real
+  USE numerics    , only: r8_, missing_indicator_real
   USE LunManager  , only: get_lun, free_lun
   USE ErrorHandler, only: no_error,error_opening_file,error_allocate, &
                           error_programming
   USE interp1     , only: HUNT
+  USE rbc_datastructure, only: RBC_DataType
+  USE EE_CFI_Datatypes, only: GetIntAs, maxlen_IntAs, IntAs
   !  #]
   !  #[ variables
+
   implicit none
   
   ! local variable
-  !integer(i_), parameter :: nPmx =104  ! LUT number of pressure values
-  !integer(i_), parameter :: nTmx =201  ! LUT number of temperature values
-  !integer(i_), parameter :: nFmx = 61  ! LUT number of frequency values
+  !integer, parameter :: nPmx =104  ! LUT number of pressure values
+  !integer, parameter :: nTmx =201  ! LUT number of temperature values
+  !integer, parameter :: nFmx = 61  ! LUT number of frequency values
   
   
-  logical,     save :: TableLoaded = .false.
-  integer(i_), save :: nP  ! LUT number of pressure values
-  integer(i_), save :: nT  ! LUT number of temperature values
-  integer(i_), save :: nF  ! LUT number of frequency values
- 
+  logical, save :: TableLoaded = .false.
+  integer, save :: nP  ! LUT number of pressure values
+  integer, save :: nT  ! LUT number of temperature values
+  integer, save :: nF  ! LUT number of frequency values
+
   real(r8_), allocatable, dimension (:), save     :: rPtab,rTtab,rFtab
   real(r8_), allocatable, dimension (:,:,:), save :: rNa,rNb
 
   ! filename to be used for the LUT
   character(len=*), parameter ::filename="iliadRayCalTable.bin"
+
   !  #]
 contains
   !---------------------------
@@ -75,10 +84,10 @@ contains
     ! ===========================================================
     ! 
     ! I/O variables
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
     
     ! local variables
-    integer(i_) :: fileunit,allocstat
+    integer :: fileunit,allocstat
 
     ! ========================================================
     !
@@ -132,7 +141,6 @@ contains
     return
     
   END SUBROUTINE Load_LUT_RayCalib
-
   !  #]
   SUBROUTINE LUT_RayCalib_Intpol(Temp,PresshPa,Freq_wind,RayCal,error_flag)
     !  #[
@@ -171,9 +179,9 @@ contains
     ! ===========================================================
 
     ! I/O variables
-    real(r8_),   intent(in)  :: Temp,PresshPa,Freq_wind
-    real(r8_)                :: RayCal ! result
-    integer(i_), intent(out) :: error_flag
+    real(r8_), intent(in)  :: Temp,PresshPa,Freq_wind
+    real(r8_), intent(out) :: RayCal ! result
+    integer,   intent(out) :: error_flag
     
     ! local variables
     real(r8_)   :: rNa_int,rNb_int
@@ -220,6 +228,158 @@ contains
     
   END SUBROUTINE Unload_LUT_RayCalib
     !  #]
+  !---------------------------
+  SUBROUTINE copy_RBC_AB_data(RBC, error_flag)
+    !  #[
+    ! do the copying only once, to prevent a lot of double work.
+ 
+    ! I/O variables
+    TYPE(RBC_DataType), intent(in)  :: RBC
+    integer,            intent(out) :: error_flag
+
+    ! local variables
+    integer    :: i,j,k,AllocStatus
+    character(len=maxlen_IntAs) :: str_IntAs
+    integer(IntAs)              :: value_IntAs
+
+    error_flag = no_error
+
+    str_IntAs = RBC%SPH%Num_P
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) return
+    nP=INT(value_IntAs)
+    
+    str_IntAs = RBC%SPH%Num_T
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) return
+    nT=INT(value_IntAs)
+    
+    str_IntAs = RBC%SPH%Num_fd
+    call GetIntAs(str_IntAs,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) return
+    nF=INT(value_IntAs)
+    
+    allocate(rPtab(nP), rTtab(nT), rFtab(nF), STAT=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       error_flag = error_allocate
+       return
+    end if
+    
+    allocate(rNa(nP,nT,nF), rNb(nP,nT,nF), STAT=AllocStatus)
+    if (AllocStatus .ne. 0) then
+       error_flag = error_allocate
+       return
+    end if
+    
+    rPtab  =REAL(RBC%RBC_DS%P_Grid/100)  ! need Pressures in hPa
+    rTtab  =REAL(RBC%RBC_DS%T_Grid/100)  ! need Temperatures in K
+    rFtab  =REAL(RBC%RBC_DS%Fd)          ! in Hz
+       
+    !Na_F(nP,nT,nfd)
+    do i=1,nP
+       do j=1,nT
+          do k=1,nF
+             rNa(i,j,k) =REAL(RBC%RBC_DS%Nab_PTFd(i)%Nab_TFd(j)%Na_Fd(k)) ! in Hz
+             rNb(i,j,k) =REAL(RBC%RBC_DS%Nab_PTFd(i)%Nab_TFd(j)%Nb_Fd(k)) ! in Hz
+          end do
+       end do
+    end do
+
+    ! remember that we have the table in memory
+    TableLoaded = .true.
+ 
+  END SUBROUTINE Copy_RBC_AB_data
+    !  #]
+  SUBROUTINE LUT_RBC_Intpol(Temp,PresshPa,Freq_wind,RayCal,error_flag)
+    !  #[
+
+    !  Description:
+    !    This routine retrieves the Rayleigh calibration factor (C1) from
+    !    lookup tables in the RBC datastructure. 
+    !    The lookup table inlcudes the number of counts on the
+    !    Rayleigh channels A and B as a function of pressure, temperature and
+    !    Doppler shifted frequency.
+    !
+    ! Input
+    ! =====
+    !    Temp       ! Temperature (K)
+    !    PresshPa   ! Pressure (hPa)
+    !    Freq_wind  ! Frequency of Doppler shift (MHz)
+    !    Lookup table in binary format
+    !
+    ! Output
+    ! ======
+    !    RayCal     ! Rayleigh channel calibration value
+    !    error_flag ! success or not
+    !
+    ! Implicit imput:
+    !    copied values from the RBC datastructure
+    !    in rPtab,rTtab,rFtab, rNa, rNb arrays
+    !    using dimensions nT, nP, nfd
+    !
+    ! Method
+    ! ======
+    !    Interpolate table to input values    
+    !
+    ! Modifications:
+    ! =============
+    !    26-apr-2006 G.J. Marseille, initial version
+    !    19-sep-2006 J. de kloe, added error_flag and TableLoaded switch
+    !           and changed press unit to hPa to prevent double conversion
+    ! 
+    ! ===========================================================
+
+    ! I/O variables
+    real(r8_),          intent(in)  :: Temp,PresshPa,Freq_wind
+    real(r8_),          intent(out) :: RayCal ! result
+    integer,            intent(out) :: error_flag
+    
+    ! local variables
+    real(r8_)  :: rNa_int,rNb_int
+
+    ! ========================================================
+    !
+    ! init
+
+    error_flag = no_error
+    RayCal = missing_indicator_real
+
+    ! RBC data should have been copied by the init routine
+    ! to be sure, check the TableLoaded switch
+    IF (.not. TableLoaded) THEN
+       error_flag = error_programming
+       return
+    END IF
+
+    ! ============  Interpolate calibration table  ==============
+    call INTERP_3D(rPtab,nP,PresshPa,rTtab,nT,Temp,rFtab,nF,Freq_wind, &
+                   rNa,rNa_int)
+    call INTERP_3D(rPtab,nP,PresshPa,rTtab,nT,Temp,rFtab,nF,Freq_wind, &
+                   rNb,rNb_int)
+    !print*,Na_int,Nb_int
+
+    ! Add counts in Rayleigh channels A and B
+    RayCal=rNa_int+rNb_int
+    
+    return
+    
+  END SUBROUTINE LUT_RBC_Intpol
+
+  !  #]
+  SUBROUTINE Unload_RBC_AB_data
+    !  #[
+    if (allocated(rPtab)) deallocate(rPtab)
+    if (allocated(rTtab)) deallocate(rTtab)
+    if (allocated(rFtab)) deallocate(rFtab)
+    if (allocated(rNa))   deallocate(rNa)
+    if (allocated(rNb))   deallocate(rNb)
+
+    ! remember that we have the table no longer in memory
+    TableLoaded = .false.
+    
+  END SUBROUTINE Unload_RBC_AB_data
+    !  #]
+  !---------------------------
   SUBROUTINE Read_LUT_RayCalib(Temp,PresshPa,Freq_wind,RayCal,error_flag)
     !  #[
     !  Description:
@@ -252,7 +412,7 @@ contains
     ! I/O variables
     real(r8_),   intent(in)  :: Temp,PresshPa,Freq_wind
     real(r8_),   intent(out) :: RayCal
-    integer(i_), intent(out) :: error_flag
+    integer,     intent(out) :: error_flag
     
     ! init
     error_flag = no_error
@@ -297,17 +457,17 @@ contains
     ! ===================================================================
   
     ! I/O variables
-    integer(i_), intent(in)  :: n1,n2,n3
-    real(r8_),   intent(in)  :: v1,v2,v3
-    real(r8_),   intent(in)  :: x1(1:n1),x2(1:n2),x3(1:n3),y3d(n1,n2,n3)
-    real(r8_),   intent(out) :: yint
-    !integer(i_), intent(out) :: error_flag
+    integer,   intent(in)  :: n1,n2,n3
+    real(r8_), intent(in)  :: v1,v2,v3
+    real(r8_), intent(in)  :: x1(1:n1),x2(1:n2),x3(1:n3),y3d(n1,n2,n3)
+    real(r8_), intent(out) :: yint
+    !integer,   intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i2,i3
-    integer(i_) :: iLoc,ilow(3),iHigh(3)
-    real(r8_)   :: y1,dy,dz
-    real(r8_)   :: yy(2,2,2),xy(2),zz(2),ddx(3)
+    integer   :: i2,i3
+    integer   :: iLoc,ilow(3),iHigh(3)
+    real(r8_) :: y1,dy,dz
+    real(r8_) :: yy(2,2,2),xy(2),zz(2),ddx(3)
   
     ! =======   Find the locations in the input arrays 
     ! =======   that enclose the interpolation value
@@ -390,9 +550,9 @@ contains
     ! ===================================================================
 
     ! I/O variables
-    integer(i_), intent(in)    :: n
-    integer(i_), intent(inout) :: iLoc
-    real(r8_),   intent(in)    :: x,xx(1:n)
+    integer,   intent(in)    :: n
+    integer,   intent(inout) :: iLoc
+    real(r8_), intent(in)    :: x,xx(1:n)
     
     ! local variables
     real(r8_) :: res

@@ -24,12 +24,16 @@ module L1B_Meas_ADS
   !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                             moved and cleaned-up reading part
-  !      30-Nov-2006 D. Tan     Type change IntAs to IntAus for Mie spectrometer counts
+  !      30-Nov-2006 D. Tan     Type change IntAs to IntAus for Mie 
+  !                             spectrometer counts
+  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                             more robust
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_, real2txt
+  USE Numerics, only: i8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
                               read_DateTime_from_bin_file, &
@@ -45,7 +49,7 @@ module L1B_Meas_ADS
 
   implicit none
 
-  integer(i_), parameter          :: max_number_of_reference_pulses = 1003
+  integer, parameter          :: max_number_of_reference_pulses = 1003
 
 ! not used ?
 !  TYPE Rangebin_Meas_type
@@ -130,7 +134,7 @@ contains
 !    TYPE(Meas_type), intent(in) :: Meas
 !
 !    ! local variables
-!    integer(i_) :: r, s
+!    integer :: r, s
 !
 !    IF (associated(Meas%Mie)) THEN
 !       print *,"Meas%Mie%..."
@@ -164,13 +168,13 @@ contains
   subroutine Init_L1B_Meas_ADS(Meas_ADS, N_meas, N_range_gates, error_flag)
     !  #[
     TYPE(L1B_Meas_ADS_type), pointer     :: Meas_ADS
-    integer(i_),           intent(in)  :: N_meas        ! input
-    integer(i_),           intent(in)  :: N_range_gates ! input
-!    integer(i_),           intent(in)  :: N_reference_pulses ! input
-    integer(i_),           intent(out) :: error_flag    ! output
+    integer,                 intent(in)  :: N_meas        ! input
+    integer,                 intent(in)  :: N_range_gates ! input
+!    integer,                 intent(in)  :: N_reference_pulses ! input
+    integer,                 intent(out) :: error_flag    ! output
     
     ! local variables
-    integer(i_) :: AllocStatus, i
+    integer :: AllocStatus, i
 
     error_flag = no_error
     IF (.not. associated(Meas_ADS) ) THEN
@@ -303,22 +307,26 @@ contains
     TYPE(L1B_Meas_ADS_type), pointer     :: Meas_ADS
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     IF (.not. associated(Meas_ADS)) return  ! nothing to do
-    
+
     IF (associated(Meas_ADS%Mie_reference_pulses)) THEN
        deallocate(Meas_ADS%Mie_reference_pulses)
+       nullify(Meas_ADS%Mie_reference_pulses)
     END IF
 
     ! Rayleigh reference pulses
 
     IF (associated(Meas_ADS%Rayleigh_reference_pulses_A)) THEN
        deallocate(Meas_ADS%Rayleigh_reference_pulses_A)
+       nullify(Meas_ADS%Rayleigh_reference_pulses_A)
     END IF
     IF (associated(Meas_ADS%Rayleigh_reference_pulses_B)) THEN
        deallocate(Meas_ADS%Rayleigh_reference_pulses_B)
+       nullify(Meas_ADS%Rayleigh_reference_pulses_B)
     END IF
+
 
     ! Mie measurement data
     IF (associated(Meas_ADS%Mie_measurement_data)) THEN
@@ -326,6 +334,7 @@ contains
           call Delete_Mie_measurement_data(Meas_ADS%Mie_measurement_data(m))
        END DO
        deallocate(Meas_ADS%Mie_measurement_data)
+       nullify(Meas_ADS%Mie_measurement_data)
     END IF
 
     call Delete_Measurement_time_delay(Meas_ADS%Mie_time_delays)
@@ -333,16 +342,18 @@ contains
 
     IF (associated(Meas_ADS%validity_indicators)) THEN
        deallocate(Meas_ADS%validity_indicators)
+       nullify(Meas_ADS%validity_indicators)
     END IF
 
   end subroutine Delete_L1B_Meas_ADS
     !  #]
   subroutine Print_L1B_Meas_ADS(Meas_ADS)
     !  #[
+
     TYPE(L1B_Meas_ADS_type), pointer     :: Meas_ADS
 
      ! local variables
-    integer(i_)       :: m, s
+    integer           :: m, s
     character(len=13) :: txt
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
@@ -433,26 +444,27 @@ contains
     END IF
 
   end subroutine Print_L1B_Meas_ADS
+
     !  #]
   subroutine Read_L1B_Meas_ADS(Measurement_DSD,fileunit,which_DS,N_Meas_Max,&
                              N_range_gates,Meas_ADS,error_flag)
     !  #[
 
     TYPE(DSD_type),         pointer     :: Measurement_DSD       ! input
-    integer(i_),            intent(in)  :: fileunit     ! input
-    integer(i_),            intent(in)  :: which_DS     ! input
-    integer(i_),            intent(in)  :: N_Meas_Max   ! input 
+    integer,                intent(in)  :: fileunit     ! input
+    integer,                intent(in)  :: which_DS     ! input
+    integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
-    integer(i_),            intent(in)  :: N_range_gates ! input
+    integer,                intent(in)  :: N_range_gates ! input
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_Meas_ADS_type),pointer     :: Meas_ADS     ! result
-    integer(i_),            intent(out) :: error_flag   ! result    
+    integer,                intent(out) :: error_flag   ! result    
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
     integer(IntAul)   :: value_IntAul
-    integer(i_)       :: m
+    integer           :: m
 
     error_flag = no_error
 
@@ -680,12 +692,12 @@ contains
   subroutine Read_Mie_reference_pulses(fileunit,Mie_spectrometer_readout,&
                                                   error_flag)
     !  #[
-    integer(i_),      intent(in)  :: fileunit             ! input
+    integer,          intent(in)  :: fileunit             ! input
     TYPE(Mie_spectrometer_count_type) :: Mie_spectrometer_readout ! output
-    integer(i_),      intent(out) :: error_flag           ! result    
+    integer,          intent(out) :: error_flag           ! result    
 
     ! local variables
-    integer(i_) :: i, s
+    integer         :: i, s
     integer(IntAus) :: value_IntAus
 
     s = size(Mie_spectrometer_readout%spectrometer_count)
@@ -724,9 +736,9 @@ contains
   subroutine Read_Rayl_reference_pulses(fileunit,Rayl_spectrometer_readout,&
                                                   error_flag)
     !  #[
-    integer(i_),      intent(in)  :: fileunit             ! input
+    integer,          intent(in)  :: fileunit             ! input
     TYPE(Rayl_spectrometer_count_type) :: Rayl_spectrometer_readout ! output
-    integer(i_),      intent(out) :: error_flag           ! result    
+    integer,          intent(out) :: error_flag           ! result    
 
     ! local variables
     real(FAdoxy)   :: value_FAdoxy
@@ -742,12 +754,12 @@ contains
                                       error_flag)
     !  #[
     TYPE(mie_measurement_spectrum_type)     :: Mie_measurement_spectrum ! output
-    integer(i_),                intent(in)  :: N_range_gates            ! input
-    integer(i_),                intent(out) :: error_flag               ! output
+    integer,                    intent(in)  :: N_range_gates            ! input
+    integer,                    intent(out) :: error_flag               ! output
 
     ! local variables
-    integer(i_) :: AllocStatus, r
-    integer(i_) :: N_rows
+    integer :: AllocStatus, r
+    integer :: N_rows
 
     N_rows = N_range_gates + 1 ! include one background radiation sample
 
@@ -768,8 +780,10 @@ contains
     !  #[
     TYPE(mie_measurement_spectrum_type) :: Mie_measurement_spectrum
 
-    IF (associated(Mie_measurement_spectrum%Mie_spectra_alt_bin)) &
-         deallocate(Mie_measurement_spectrum%Mie_spectra_alt_bin)
+    IF (associated(Mie_measurement_spectrum%Mie_spectra_alt_bin)) THEN
+       deallocate(Mie_measurement_spectrum%Mie_spectra_alt_bin)
+       nullify(Mie_measurement_spectrum%Mie_spectra_alt_bin)
+    END IF
 
   end subroutine Delete_Mie_measurement_data
     !  #]
@@ -778,8 +792,8 @@ contains
     TYPE(mie_measurement_spectrum_type)     :: Mie_measurement_spectrum
 
     ! local variables
-    integer(i_)       :: r, s
-    character(3)      :: indent_string
+    integer      :: r, s
+    character(3) :: indent_string
 
     indent_string='   '
     IF (associated(Mie_measurement_spectrum%Mie_spectra_alt_bin)) THEN
@@ -799,14 +813,14 @@ contains
   subroutine Read_Mie_measurement_data(fileunit,Mie_meas_spec_data,N_range_gates,&
                                      error_flag)
     !  #[
-    integer(i_), intent(in)             :: fileunit     ! input
+    integer, intent(in)                 :: fileunit     ! input
     TYPE(mie_measurement_spectrum_type) :: Mie_meas_spec_data  ! output
-    integer(i_),               intent(in)  :: N_range_gates ! input
+    integer, intent(in)                 :: N_range_gates ! input
     !                       (used for checking validity of the dataset !)
-    integer(i_), intent(out)            :: error_flag   ! result    
+    integer, intent(out)                :: error_flag   ! result    
 
     ! local variables
-    integer(i_)  :: r
+    integer  :: r
 
     ! check if the struct was initialised with the correct nr of rangegates
     IF (N_range_gates .ne. size(Mie_meas_spec_data%Mie_spectra_alt_bin)) THEN
@@ -831,12 +845,12 @@ contains
   subroutine Init_Measurement_time_delay(time_delays, N_range_gates, &
                               error_flag)
     !  #[
-    TYPE(time_delay_type)       :: time_delays                 ! output
-    integer(i_),                intent(in)  :: N_range_gates   ! input
-    integer(i_),                intent(out) :: error_flag      ! output
+    TYPE(time_delay_type)             :: time_delays     ! output
+    integer,              intent(in)  :: N_range_gates   ! input
+    integer,              intent(out) :: error_flag      ! output
 
     ! local variables
-    integer(i_) :: AllocStatus, r
+    integer :: AllocStatus, r
 
     error_flag = no_error
 
@@ -863,7 +877,7 @@ contains
     TYPE(time_delay_type)       :: time_delays
 
     ! local variables
-    integer(i_)       :: m, s
+    integer           :: m, s
     character(len=13) :: txt
 
        s = size(time_delays%bin_layer_integration_time)
@@ -883,20 +897,22 @@ contains
     !  #[
     TYPE(time_delay_type)       :: time_delays                 ! output
 
-    IF (associated(time_delays%bin_layer_integration_time)) &
-         deallocate(time_delays%bin_layer_integration_time)
+    IF (associated(time_delays%bin_layer_integration_time)) THEN
+       deallocate(time_delays%bin_layer_integration_time)
+       nullify(time_delays%bin_layer_integration_time)
+    END IF
 
   end subroutine Delete_Measurement_time_delay
     !  #]
   subroutine Read_measurement_time_delay(fileunit, time_delays, error_flag)
     !  #[
-    integer(i_), intent(in)  :: fileunit     ! input
-    TYPE(time_delay_type)    :: time_delays  ! output
-    integer(i_), intent(out) :: error_flag   ! result    
+    integer,  intent(in)  :: fileunit     ! input
+    TYPE(time_delay_type) :: time_delays  ! output
+    integer,  intent(out) :: error_flag   ! result    
 
     ! local variables
-    integer(IntAl)      :: value_IntAl
-    integer(i_)         :: i, s
+    integer(IntAl) :: value_IntAl
+    integer        :: i, s
 
     ! read bin_layer_integration_time
     s = size(time_delays%bin_layer_integration_time)
@@ -941,9 +957,9 @@ contains
   subroutine Read_validity_indicators(fileunit,validity_indicators,&
                                          error_flag)
     !  #[
-    integer(i_),      intent(in)  :: fileunit            ! input
+    integer,          intent(in)  :: fileunit            ! input
     TYPE(validity_indicator_type) :: validity_indicators ! output
-    integer(i_),      intent(out) :: error_flag          ! result
+    integer,          intent(out) :: error_flag          ! result
 
     ! local variables
     logical      :: value_l
@@ -983,9 +999,9 @@ contains
     !  #[
     TYPE(Mie_spectrometer_count_type), intent(in)   :: alt_bin_Mie_spectrometer_counts
 
-    character(*) :: indent_string
+    character(*)      :: indent_string
     character(len=13) :: txt
-    integer(i_) :: i
+    integer           :: i
 
     do i=1,size(alt_bin_Mie_spectrometer_counts%spectrometer_count), &
          size(alt_bin_Mie_spectrometer_counts%spectrometer_count)-1

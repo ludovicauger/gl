@@ -10,13 +10,14 @@ module LatLon_Handling
   ! Modifications:
   ! 25-Oct-2006 J. de Kloe   Initial version
   ! 01-Nov-2006 J. de Kloe   added proper missing handling
+  ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
   ! 
   !---------------------------------------------------
 
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: r8_,i_,missing_indicator_real_r8, missing_real
+  USE Numerics, only: r8_,missing_indicator_real_r8, missing_real
   USE ErrorHandler, only: no_error,error_programming
   !  #]
   !  #[ Variables and parameters

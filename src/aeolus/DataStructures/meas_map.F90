@@ -17,6 +17,7 @@ module Meas_Map
   !     30-Mar-2006 J. de Kloe Added AsciiWrite routines and added
   !                            N_Meas_to_write parameter to Write_Meas_Map
   !     12-May-2006 D. Tan     Null use of ParKind1 module
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
@@ -30,7 +31,6 @@ module Meas_Map
        write_IntAuc_to_bin_file, read_IntAuc_from_bin_file, &
        write_IntAus_to_bin_file, read_IntAus_from_bin_file
 
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, error_programming, error_allocate, &
                           error_writing_file
   USE LunManager, only: fileunit_stdout
@@ -93,9 +93,9 @@ contains
   subroutine AsciiWrite_Meas_Map_Bin(Bin,fileunit,prefix,error_flag)
     !  #[
     TYPE(Meas_Map_Bin_type), intent(in)  :: Bin        ! input
-    integer(i_),             intent(in)  :: fileunit   ! input
+    integer,                 intent(in)  :: fileunit   ! input
     character(len=*),        intent(in)  :: prefix     ! input
-    integer(i_),             intent(out) :: error_flag ! output
+    integer,                 intent(out) :: error_flag ! output
                             
    ! local variables
     character(len=maxlen_IntAuc) :: str_IntAuc
@@ -159,10 +159,10 @@ contains
     !  #[
     TYPE(Meas_Map_Row_type), intent(out) :: Row            ! output
     integer(IntAs),          intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),             intent(out) :: error_flag     ! output
+    integer,                 intent(out) :: error_flag     ! output
 
     ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -187,13 +187,13 @@ contains
   subroutine AsciiWrite_Meas_Map_Row(Row,fileunit,prefix,PrintAll,error_flag)
     !  #[
     TYPE(Meas_Map_Row_type), intent(in)  :: Row        ! input
-    integer(i_),             intent(in)  :: fileunit   ! input
+    integer,                 intent(in)  :: fileunit   ! input
     character(len=*),        intent(in)  :: prefix     ! input
     logical,                 intent(in)  :: PrintAll   ! input
-    integer(i_),             intent(out) :: error_flag ! output
+    integer,                 intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_)      :: r,s,step
+    integer          :: r,s,step
     character(len=2) :: str_cntr
 
     error_flag = no_error
@@ -244,8 +244,8 @@ contains
     integer(IntAl) :: c_bytesize ! result
     
     c_bytesize = &
-         size(Row%Bin)*Get_ByteSize_Meas_Map_Bin()
-
+         int(size(Row%Bin)*Get_ByteSize_Meas_Map_Bin(),IntAl)
+    
     ! typical sizes:
     ! fortran size = 6*24 = 144 bytes
     ! c       size = 3*24 =  72 bytes
@@ -258,10 +258,10 @@ contains
     TYPE(Meas_Map_type), intent(out) :: Map           ! output
     integer(IntAs),      intent(in)  :: N_Meas0        ! input
     integer(IntAs),      intent(in)  :: N_Range_Gates0 ! input
-    integer(i_),         intent(out) :: error_flag    ! output
+    integer,             intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -288,7 +288,7 @@ contains
     TYPE(Meas_Map_type), intent(inout) :: Map ! deleted 
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
     
     IF (associated(Map%Row)) THEN
        DO m=1,size(Map%Row)
@@ -304,15 +304,15 @@ contains
     TYPE(Meas_Map_type), intent(in)  :: Map ! input
 
     ! local variables
-    integer(i_), parameter    :: N_Meas_Max = 67
+    integer, parameter        :: N_Meas_Max = 67
     character(len=N_Meas_Max) :: BinRowString
     character(len=N_Meas_Max) :: MeasString1
     character(len=N_Meas_Max) :: MeasString2
     character(len=N_Meas_Max) :: MeasString3
     character(len=1)          :: c
-    integer(i_)               :: r,m,a
-    integer(i_)               :: N_Meas0
-    integer(i_)               :: N_Range_Gates0
+    integer                   :: r,m,a
+    integer                   :: N_Meas0
+    integer                   :: N_Range_Gates0
 
     ! init
     BinRowString(:)=' '
@@ -363,23 +363,23 @@ contains
                                  error_flag)
     !  #[
     TYPE(Meas_Map_type), intent(in)  :: Map         ! input
-    integer(i_),         intent(in)  :: fileunit    ! input
+    integer,             intent(in)  :: fileunit    ! input
     character(len=*),    intent(in)  :: prefix      ! input
     logical,             intent(in)  :: PrintAsMap  ! input
     logical,             intent(in)  :: PrintAll    ! input
-    integer(i_),         intent(out) :: error_flag  ! output
+    integer,             intent(out) :: error_flag  ! output
 
     ! local variables
-    integer(i_), parameter    :: N_Meas_Max = 67
+    integer, parameter        :: N_Meas_Max = 67
     character(len=N_Meas_Max) :: BinRowString
     character(len=N_Meas_Max) :: MeasString1
     character(len=N_Meas_Max) :: MeasString2
     character(len=N_Meas_Max) :: MeasString3
     character(len=1)          :: c
     character(len=2)          :: str_cntr
-    integer(i_)               :: r,m,a,step,s
-    integer(i_)               :: N_Meas0
-    integer(i_)               :: N_Range_Gates0
+    integer                   :: r,m,a,step,s
+    integer                   :: N_Meas0
+    integer                   :: N_Range_Gates0
 
     ! init
     error_flag = no_error
@@ -472,7 +472,7 @@ contains
     integer(IntAl)                  :: c_bytesize ! result
 
     ! local variable
-    integer(i_) :: s
+    integer :: s
     
     c_bytesize = 0
     IF (associated(Map%Row)) THEN
@@ -498,13 +498,13 @@ contains
     !  #[ 
     ! Modifications
     !    P. Poli    30-11-2005 Changed variable name Obs_Type --> Obs_Number
-    TYPE(Meas_Map_type), intent(in) :: Map      ! input
-    integer(i_),         intent(in) :: r        ! input
-    integer(i_),         intent(in) :: Obs_Number ! input
-    integer(i_) :: nr_of_points ! result
+    TYPE(Meas_Map_type), intent(in) :: Map        ! input
+    integer,             intent(in) :: r          ! input
+    integer,             intent(in) :: Obs_Number ! input
+    integer                         :: nr_of_points ! result
  
     ! local variables
-    integer(i_) :: m
+    integer :: m
 
     ! the counts are not stored as such, so use a little loop 
     ! to construct the numbers
@@ -523,14 +523,14 @@ contains
     !  #[
     ! 28-11-2005 P. Poli    Original code. From TN2.1 v1.2 06-09-2005
     ! 30-03-2006 J. de Kloe Added N_Meas_to_write
-    integer(i_),         intent(in)  :: fileunit
+    integer,             intent(in)  :: fileunit
     TYPE(Meas_Map_type), intent(in)  :: Map
     integer(IntAuc),     intent(in)  :: N_Meas_to_write
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables 
-    integer(i_), parameter    :: N_Meas_Max = 67
-    integer(i_)               :: N_Meas0,N_Range_Gates0,m,r
+    integer, parameter :: N_Meas_Max = 67
+    integer            :: N_Meas0,N_Range_Gates0,m,r
 
     error_flag = no_error
     IF (.not.(associated(Map%Row))) THEN
@@ -596,13 +596,13 @@ contains
   subroutine Read_Meas_Map(fileunit,Map,error_flag)
     !  #[
     ! 10-01-2006 P. Poli  Original code. From TN2.1 v1.2 06-09-2005
-    integer(i_),         intent(in)    :: fileunit
+    integer,             intent(in)    :: fileunit
     TYPE(Meas_Map_type), intent(inout) :: Map
-    integer(i_),         intent(out)   :: error_flag
+    integer,             intent(out)   :: error_flag
 
     ! local variables 
-    integer(i_), parameter    :: N_Meas_Max = 67
-    integer(i_)               :: N_Meas0,N_Range_Gates0,m,r
+    integer, parameter :: N_Meas_Max = 67
+    integer            :: N_Meas0,N_Range_Gates0,m,r
 
     error_flag = no_error
     IF (.not.(associated(Map%Row))) THEN

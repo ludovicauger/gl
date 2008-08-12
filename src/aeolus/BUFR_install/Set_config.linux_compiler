@@ -22,6 +22,7 @@
 #  scatterometer software, written by J. de Kloe, created 04-Aug-2004)        #
 #                                                                             #
 # Modifications:                                                              #
+#    21-Feb-2008  P. Poli   NEC-SX options                                    #
 #                                                                             #
 #-----------------------------------------------------------------------------#
 echo "Script Set_config.linux_compiler started."
@@ -70,6 +71,10 @@ fi
 # gfortran does not have the -r8 option, so only include it for other compilers
 if test $F90 != "gfortran" ; then
   FFLAGS=${FFLAGS}" -r8"
+fi
+
+if test $F90 = "sxmpif90" ; then
+  FFLAGS='-C hopt -C ssafe -C vsafe -pi auto line=500 -dw -Wf"-A dbl4" '
 fi
 
 teststring=`grep '^F77 ' ${MAKEOPTIONSFILE} 2> /dev/null | awk '{print $3}'`
@@ -129,7 +134,11 @@ MINGW*)
     echo "RANLIB  = c:MinGW/bin/ranlib"                   >> $file
     ;;
 *)
-    echo "RANLIB  = /usr/bin/ranlib"                      >> $file
+    if test $F90 = "sxmpif90" ; then
+        echo "RANLIB  = ${AR} -s"                         >> $file
+    else
+        echo "RANLIB  = /usr/bin/ranlib"                      >> $file
+    fi
     ;;
 esac
 

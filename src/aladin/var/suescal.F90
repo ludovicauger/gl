@@ -84,6 +84,7 @@ USE YOMTS    , ONLY : TSCVX
 !        M.Janousek    30-May-2005 Introduction of YOMSPJB
 !        K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
 !        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
+!        V.Guidard     21-Sep-2007 Add VarBC
 !        S.Martinez    03-Jun-2008 Remove all references to ESTIM_PARAM
 !                                  and ESTPARAM
 !     ------------------------------------------------------------------

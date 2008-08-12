@@ -14,6 +14,7 @@
     24-Jul-2007 J. de Kloe  disable call to xf_set_schema() and use of 
                             XF_CHANGE_SCHEMA_AND_VERSION
                             to allow compilation with ee_cfi v3.4A again
+    05-Nov-2007 J. de Kloe  added xf_tree_get_curr_element_name_
 
   ***************************************************************************/
 
@@ -118,6 +119,9 @@ void xf_tree_go_to_path_node_(long *fd, char *path, long *error )
 void xf_tree_read_string_attribute_(
         long *fd, char *path, char *attr_name, char *attr_value, long *error)
 { xf_tree_read_string_attribute(fd, path, attr_name, attr_value, error); };
+
+void  xf_tree_get_curr_element_name_(long *fd, char *name_value, long *error)
+{ xf_tree_get_current_element_name(fd, name_value, error); }
 
 /* wrappers to get some constants defined in the c-code */
 long get_xf_header_format_eef_(void)

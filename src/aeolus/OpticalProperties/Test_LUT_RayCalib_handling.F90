@@ -11,10 +11,12 @@ program Test_LUT_RayCalib_handling
   ! Modifications:
   !   30-Jun-2006  D. Tan       Null use of ParKind1 module
   !   19-Sep-2006  J. de Kloe   some small interface changes
+  !   16-Jan-2008  J. de Kloe   phase out integer kind i_
+
   !  #]
   !  #[ Modules used
 USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-USE numerics, only: r8_, i_
+USE numerics, only: r8_
 USE MolScat,  only: InitMolScatModule,calc_molecular_extinction, &
                     calc_molecular_backscatter
 USE ErrorHandler, only: no_error,program_abort
@@ -24,10 +26,10 @@ USE LUT_RayCalib_handling, only: Load_LUT_RayCalib, LUT_RayCalib_Intpol, &
   !  #[ Variables
   implicit none
 
-  integer(i_) :: error_flag !,i ! not used for now
-  real(r8_)   :: Temp,PresshPa,Freq_wind ! ,Wind_hlos ! not used for now
-  real(r8_)   :: RayCal
-  real(r8_)   :: sigma,beta
+  integer   :: error_flag !,i ! not used for now
+  real(r8_) :: Temp,PresshPa,Freq_wind ! ,Wind_hlos ! not used for now
+  real(r8_) :: RayCal
+  real(r8_) :: sigma,beta
   !  #]
   !  #[ Program code
   Temp         = 288.     ! (K)

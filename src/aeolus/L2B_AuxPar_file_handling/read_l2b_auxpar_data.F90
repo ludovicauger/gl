@@ -11,12 +11,15 @@ module Read_L2B_AuxPar_data
   !     12-May-2006 D. Tan     Null use of ParKind1 module
   !     03-Apr-2007 J. de Kloe Updated the FH filename consistency check
   !     07-Jun-2007 J. de Kloe adapted to changed xml interface
+  !     19-Oct-2007 J. de Kloe added a nullify statement
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_
   !
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_FH_from_xml_tree
+  USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_FH_from_xml_tree, &
+                         file_type_AuxPar
   USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
                                Get_MPH_from_xml_tree
 
@@ -30,12 +33,12 @@ module Read_L2B_AuxPar_data
 
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
                         xml_tree_print, delete_xml_tree,&
-                        ee_root_name, ee_h_name
+                        ee_root_name, ee_h_name, &
+                        xml_tree_get_namespace, uri_ns_header
 
 !  USE EE_CFI_Datatypes, only: GetIntAuc, GetIntAus, IntAuc, IntAus, IntAs
 
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
-  USE Numerics, only: i_, i8_ !, r_, r8_, i4_, i2_, i1_
   USE ErrorHandler, only: no_error, error_xml, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_allocate
@@ -43,6 +46,8 @@ module Read_L2B_AuxPar_data
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
   USE StringTools, only: Split_path_and_filename
+  USE AeolusConstants, only: iodd_version_AuxPar
+
   !  #]  
   !  #[ Parameter/Variable/Type declarations
 
@@ -90,9 +95,11 @@ contains
     integer,               intent(out)    :: error_flag
 
     ! local variables
-    integer(i_) :: AllocStatus
+    integer                      :: AllocStatus
     TYPE(xml_node_type), pointer :: xml_tree
-    character(len=256) :: filename_without_path, path
+    character(len=256)           :: filename_without_path, path
+    character(len=256)           :: xml_namespace_AuxPar
+    character(len=256)           :: xml_namespace_uri
 
     ! init
     error_flag = no_error
@@ -109,11 +116,41 @@ contains
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"Reading L2B_AuxPar input file..."
 
+    nullify(xml_tree)
     call xml_load_file(filename, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"the xml file was successfully read"
+    ! define which xml namespace should be present
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !uri_ns_header    ! defined in xml_module
+    !file_type_L2B_N  ! defined in FixedHeader
+    !iodd_version_L2B ! defined in AeolusConstants
+    xml_namespace_AuxPar = trim(uri_ns_header)//trim(file_type_AuxPar)//&
+                           "_"//trim(iodd_version_AuxPar)
+
+    ! check whether this namespace is really present in the input file
+    call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
+    if (error_flag .ne. no_error) then
+       ! allow this attribute to be missing for now, to allow use
+       ! of outdated files.
+       ! TODO: remove this exception
+       error_flag = no_error
+       call logmsg(log_warn,"WARNING in Read_L2B_AuxPar_file: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename))
+    else
+       if (trim(xml_namespace_AuxPar) .ne. trim(xml_namespace_uri)) &
+            call logmsg(log_warn,"WARNING in Read_L2B_AuxPar_file: "//&
+                        "expected an xmlns attribute with content: "//&
+                        trim(xml_namespace_AuxPar)//", but found an "//&
+                        "xmlns attribute with content: "//&
+                        trim(xml_namespace_uri)//". This input file may "//&
+                        "not be compatible with the current software!")
+    end if
+
+
+    call logmsg(log_debug,"Read_L2B_AuxPar_file: the xml file was "//&
+                          "successfully read")
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"==================="

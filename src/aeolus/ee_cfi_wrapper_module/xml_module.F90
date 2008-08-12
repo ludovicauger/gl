@@ -19,11 +19,16 @@ module XML_module
   !        11-Jun-2007 J. de Kloe adapted to new requirement that HDR files no
   !                               longer use Earth_Explorer_File root tag
   !        20-Jul-2007 J. de Kloe added subroutine xml_tree_set_schema()
-  !        
+  !        05-Nov-2007 J. de Kloe added subroutine xml_tree_set_namespace()
+  !        12-Nov-2007 J. de Kloe implemented routine xml_tree_get_namespace
+  !                               (a workaround for now that bypasses the
+  !                                ee_cfi library)
+  !        16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !        28-Jan-2008 J. de Kloe added initialisation of pos variable
+  !                               to suppres an uninitialized warning in g95
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE numerics, only: i_ !, r_, missing_indicator_real, missing_real
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE ErrorHandler, only: no_error, error_xml, error_reading_file, &
@@ -31,6 +36,7 @@ module XML_module
                           error_allocate, error_c_interface
   USE c_support, only: remove_file, get_process_id
   USE LunManager, only: get_lun, free_lun
+  USE numerics, only: i4_
   !  #]
   !  #[ Parameter/Variable/Type declarations
   implicit none
@@ -39,8 +45,8 @@ module XML_module
   private
 
   ! some constant parameters
-  integer(i_), parameter :: max_str_len    = 512
-  integer(i_), parameter :: xml_no_c_error = 0
+  integer, parameter :: max_str_len    = 512
+  integer, parameter :: xml_no_c_error = 0
 
   ! Earth Explorer specific string constants
   character(len=*), parameter :: ee_root_name = "Earth_Explorer_File"
@@ -49,17 +55,19 @@ module XML_module
   character(len=*), parameter :: ee_vh_name   = "Variable_Header"
   character(len=*), parameter :: ee_mph_name  = "Main_Product_Header"
   character(len=*), parameter :: ee_sph_name  = "Specific_Product_Header"
-  
+  character(len=*), parameter :: uri_ns_header= "http://www.esa.int/schemas/ae/"
+ 
   ! a little struct to allow having an identical interface 
   ! with the simple_xml module
   type xml_node_type
      private
-     integer(i_) :: x
+     integer                    :: x
      character(len=max_str_len) :: xml_schema_ref
+     character(len=max_str_len) :: xml_namespace_uri
   end type xml_node_type
 
   ! the default verbosity setting is Error (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   logical, save :: module_is_initialised = .false.
   !  #]
@@ -245,6 +253,23 @@ module XML_module
   end interface
 
   interface
+     subroutine xf_tree_rewind(xml_tree,c_error)
+       USE numerics, only: i4_
+       integer(i4_),     intent(in)  :: xml_tree    ! input
+       integer(i4_),     intent(out) :: c_error     ! result
+    end subroutine xf_tree_rewind
+  end interface
+
+  interface
+     subroutine  xf_tree_get_curr_element_name(xml_tree,name,c_error)
+       USE numerics, only: i4_
+       integer(i4_),     intent(in)  :: xml_tree    ! input
+       character(len=*), intent(out) :: name        ! output
+       integer(i4_),     intent(out) :: c_error     ! output
+     end subroutine xf_tree_get_curr_element_name
+  end interface
+
+  interface
      function get_xf_header_format_eef() result(header_type)
        USE numerics, only: i4_
        integer(i4_) :: header_type ! result
@@ -312,7 +337,8 @@ module XML_module
   ! to this module
   ! public parameters
   public :: max_str_len, ee_root_name, ee_vh_name, &
-            ee_mph_name, ee_sph_name, ee_fh_name, ee_h_name
+            ee_mph_name, ee_sph_name, ee_fh_name, ee_h_name, &
+            uri_ns_header
   ! public types
   public ::  xml_node_type
   ! public functions/subroutines
@@ -325,7 +351,7 @@ module XML_module
             check_length_xml_item, check_string_length, &
             xml_tree_read_string_attribute, xml_add_SPH_item, &
             xml_tree_add_and_set_attribute, xml_check_node_exists, &
-            xml_tree_set_schema
+            xml_tree_set_namespace, xml_tree_get_namespace
   !  #]
 contains
   !------------------------------------------
@@ -333,8 +359,8 @@ contains
   subroutine Init_XML(error_flag, ChoosenVerbosity)
     !  #[
 
-    integer(i_),           intent(out) :: error_flag
-    integer(i_), optional, intent(in)  :: ChoosenVerbosity
+    integer,           intent(out) :: error_flag
+    integer, optional, intent(in)  :: ChoosenVerbosity
 
     error_flag = no_error
 
@@ -381,11 +407,12 @@ contains
   subroutine create_xml_tree(xml_tree, error_flag)
     !  #[ create a new empty tree
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_), intent(out) :: xml_tree
-    integer(i_), intent(out) :: error_flag
+    !integer, intent(out) :: xml_tree
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error, status
+    integer      :: status
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -412,16 +439,19 @@ contains
        return
     END IF
 
+    xml_tree%xml_schema_ref(:) = ' '
+    xml_tree%xml_namespace_uri(:) = ' '
+
   end subroutine create_xml_tree
     !  #]
   subroutine delete_xml_tree(xml_tree, error_flag)
     !  #[ free the memory used by the xml tree
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_), intent(in)  :: xml_tree
-    integer(i_), intent(out) :: error_flag
+    !integer, intent(in)  :: xml_tree
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -451,49 +481,15 @@ contains
 
   end subroutine delete_xml_tree
     !  #]
-  subroutine xml_tree_set_schema(xml_tree, xml_schema_ref, error_flag)
-    !  #[
-    TYPE(xml_node_type), pointer  :: xml_tree
-    character(len=*), intent(in)  :: xml_schema_ref
-    integer(i_),      intent(out) :: error_flag
-
-    error_flag = no_error
-
-    ! this is not possible, since the ee_cfi library rejects
-    ! attributes having a ':' character in it ......
-    
-    !    if (len_trim(xml_schema_ref) .gt. 0) then
-    !       ! add a schema reference to the root tag
-    !       call xml_tree_add_and_set_attribute(xml_tree,xml_root,"xmlns:xsi",&
-    !            "http://www.w3.org/2001/XMLSchema-instance",error_flag)
-    !       if (error_flag .ne. no_error) return
-    !       call xml_tree_add_and_set_attribute(xml_tree,xml_root,&
-    !            "xsi:noNamespaceSchemaLocation",xml_schema_ref,error_flag)
-    !       if (error_flag .ne. no_error) return
-    !    end if
-    
-    ! so we have to store the schema reference for now,
-    ! so I am very happy we made the struct xml_node_type to replace
-    ! the integer index used originally in the ee_cfi software .....
-    
-    ! Then we have to call the xf_set_schema() routine later, after the file
-    ! has been written to file. Unfortunately the xf_set_schema routine
-    ! may only be called AFTER the file has been written, so there is currently
-    ! no other method to do this .....
-
-    xml_tree%xml_schema_ref = xml_schema_ref
-
-  end subroutine xml_tree_set_schema
-  !  #]
   subroutine xml_tree_create_header(xml_tree, xml_root, error_flag)
     !  #[ create a blank header (fixed+variable)
     TYPE(xml_node_type), pointer  :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: xml_root
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: header_type, c_error
+    integer(i4_) :: header_type, c_error
 
     error_flag = no_error
 
@@ -543,7 +539,7 @@ contains
        error_flag)
     !  #[
     TYPE(xml_node_type), pointer :: xml_tree     ! modified after return
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: path_FH     ! input
     character(len=*), intent(in)  :: file_name
     character(len=*), intent(in)  :: file_description
@@ -553,15 +549,15 @@ contains
     character(len=*), intent(in)  :: file_type 
     character(len=*), intent(in)  :: validity_start
     character(len=*), intent(in)  :: validity_stop
-    integer(i_),      intent(in)  :: file_version
+    integer,          intent(in)  :: file_version
     character(len=*), intent(in)  :: system
     character(len=*), intent(in)  :: creator
     character(len=*), intent(in)  :: creator_version
     character(len=*), intent(in)  :: creation_date
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -602,7 +598,7 @@ contains
        error_flag)
     !  #[
     TYPE(xml_node_type),        pointer :: xml_tree        ! input
-    !integer(i_),                intent(in)  :: xml_tree
+    !integer,                    intent(in)  :: xml_tree
     character(len=*),           intent(in)  :: path_FH     ! input
     character(len=max_str_len), intent(out) :: file_name
     character(len=max_str_len), intent(out) :: file_description
@@ -612,15 +608,15 @@ contains
     character(len=max_str_len), intent(out) :: file_type 
     character(len=max_str_len), intent(out) :: validity_start
     character(len=max_str_len), intent(out) :: validity_stop
-    integer(i_),                intent(out) :: file_version
+    integer,                    intent(out) :: file_version
     character(len=max_str_len), intent(out) :: system
     character(len=max_str_len), intent(out) :: creator
     character(len=max_str_len), intent(out) :: creator_version
     character(len=max_str_len), intent(out) :: creation_date
-    integer(i_),                intent(out) :: error_flag
+    integer,                    intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
     character(len=max_str_len) :: &
          c_file_name, c_file_description, c_notes, c_mission, &
          c_file_class, c_file_type, c_validity_start, c_validity_stop,&
@@ -681,11 +677,11 @@ contains
   subroutine xml_add_SPH_item(xml_tree, path_in, item_name, item, error_flag)
     !  #[
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),         intent(in)  :: xml_tree   ! points to updated struct
+    !integer,             intent(in)  :: xml_tree   ! points to updated struct
     character(len=*),    intent(in)  :: path_in
     character(len=*),    intent(in)  :: item_name
     character(len=*),    intent(in)  :: item
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: path
@@ -713,12 +709,12 @@ contains
   subroutine xml_tree_create_root(xml_tree, name, error_flag)
     !  #[ define the root element
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: name
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -744,13 +740,13 @@ contains
   subroutine xml_tree_add_child(xml_tree,path,name,error_flag)
     !  #[ add a child element below the given path
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: path
     character(len=*), intent(in)  :: name
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -778,13 +774,13 @@ contains
   subroutine xml_tree_add_attribute(xml_tree,path,attribute,error_flag)
     !  #[ add an empty attribute to the given path
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: path
     character(len=*), intent(in)  :: attribute
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -804,6 +800,7 @@ contains
        print *,"and attribute: ",trim(attribute)
        call xml_print_error(c_error)
        error_flag = error_xml
+       return
     END IF
     
   end subroutine xml_tree_add_attribute
@@ -812,14 +809,14 @@ contains
                                             attr_value,error_flag)
     !  #[ add an attribute to the given path and fill it
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: path
     character(len=*), intent(in)  :: attr_name
     character(len=*), intent(in)  :: attr_value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
     character(len=10) :: strformat
 
     error_flag = no_error
@@ -866,14 +863,14 @@ contains
                                             attr_value,error_flag)
     !  #[ get an attribute value from a given path
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: path
     character(len=*), intent(in)  :: attr_name
     character(len=*), intent(out) :: attr_value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
     character(len=max_str_len) :: c_string_attr_value
 
     error_flag = no_error
@@ -884,9 +881,15 @@ contains
        return
     END IF
 
+    !print *,"testjos inside xml_tree_read_string_attribute:"
+    !print *,"testjos inside: path=",trim(path)
+    !print *,"testjos inside: attr_name=",trim(attr_name)
+    !print *,"testjos inside: trim(path)+/@+trim(attr_name) =",&
+    !        trim(path)//"/@"//trim(attr_name)
+
     c_error = xml_no_c_error ! init to be sure
     ! this code seems not to work with ee_cfi library 3.4
-    ! this is a BUG in this library !
+    ! this is a BUG in this library ! (still a problem for 3.7.1)
     !call xf_tree_read_string_attribute(xml_tree,string_f90_to_c(path),&
     !              string_f90_to_c(attr_name),c_string_attr_value,c_error)
     ! replace this by the following call:
@@ -896,6 +899,7 @@ contains
     IF (c_error .lt. xml_no_c_error) THEN
        print *,"c_error = ",c_error
        print *,"occurred when calling: xf_tp_read_string_node_value()"
+       !print *,"occurred when calling: xf_tree_read_string_attribute()"
        print *,"with path:          ",trim(path)
        print *,"and attribute name: ",trim(attr_name)
        call xml_print_error(c_error)
@@ -908,17 +912,189 @@ contains
   end subroutine xml_tree_read_string_attribute
     !  #]
   !------------------------------------------
+  ! subroutines for namespace and schema handling
+  !------------------------------------------
+  subroutine xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag,&
+                                    xml_scope_name)
+    !  #[ ! set the xmlns attribute in the root element
+    type(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_namespace_uri
+    integer,             intent(out) :: error_flag
+    character(len=*),    intent(in), optional :: xml_scope_name
+
+    ! URI = uniform resource indicator
+
+    ! the scope may be missing, in which case the global
+    ! namespace xmlns="" will be set,
+    ! if present it should be for example a string like "xsi"
+    ! and the namespace xmlns:xsi="" will be set
+
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+    character(len=max_str_len) :: c_string_value
+    integer(i4_) :: c_error
+
+    ! init
+    error_flag = no_error
+
+    ! rewind the xml pointer to the root tag
+    call xf_tree_rewind(xml_tree%x,c_error)
+    IF (c_error .lt. xml_no_c_error) THEN
+       print *,"ERROR in xml_tree_set_namespace: "
+       print *,"c_error = ",c_error
+       print *,"occurred when calling: xf_tree_rewind()"
+       call xml_print_error(c_error)
+       error_flag = error_xml
+       return
+    END IF
+
+    ! get the name of the root-tag 
+    call xf_tree_get_curr_element_name(xml_tree%x,c_string_value,c_error)
+    IF (c_error .lt. xml_no_c_error) THEN
+       print *,"ERROR in xml_tree_set_namespace: "
+       print *,"c_error = ",c_error
+       print *,"occurred when calling: xf_tree_get_current_element_name()"
+       call xml_print_error(c_error)
+       error_flag = error_xml
+       return
+    END IF
+
+    xml_root_name = "/"//trim(string_c_to_f90(c_string_value))
+
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_namespace: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+          error_flag = error_xml
+          return
+       end if
+       ! REMARK: note that this does work for ee_cfi v3.4A
+       ! even though ESA has imposed the rule which disallows
+       ! the colon ':' in tag names. Clearly the current library does 
+       ! not test for this.
+       attr_name = "xmlns:"//trim(xml_scope_name)
+    else
+       attr_name = "xmlns"
+    end if
+
+    if (len_trim(xml_namespace_uri) .eq. 0) then
+       print *,"ERROR in xml_tree_set_namespace: "
+       print *,"xml_namespace_uri seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,xml_namespace_uri,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    xml_tree%xml_namespace_uri = xml_namespace_uri
+
+  end subroutine xml_tree_set_namespace
+    !  #]
+  subroutine xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag,&
+                                    xml_scope_name)
+    !  #[ ! return the xmlns attribute from the root element
+    type(xml_node_type), pointer     :: xml_tree          ! input
+    character(len=*),    intent(out) :: xml_namespace_uri ! result
+    integer,             intent(out) :: error_flag        ! output
+    character(len=*),    intent(in), optional :: xml_scope_name ! input
+
+    ! URI = uniform resource indicator
+    ! this function returns the URI for the requested scope
+    ! (for example "xsi") or if not given the global namespace
+
+    ! local variables
+!    character(len=max_str_len) :: xml_root_name
+!    character(len=max_str_len) :: attr_name
+!    character(len=max_str_len) :: c_string_value
+!    integer(i4_)               :: c_error
+
+! the code seems not to work for now, with ee_cfi 3.4 or 3.7.1
+! so use this workaround:
+    error_flag = no_error
+
+    if (len_trim(xml_tree%xml_namespace_uri) .gt. 0) then
+       xml_namespace_uri = xml_tree%xml_namespace_uri
+       return
+    else
+       ! no xmlns tag seems present, so return an error
+       error_flag = error_reading_file
+       return
+    end if
+
+!    ! init
+!    error_flag = no_error
+!    xml_namespace_uri(:) = ' '
+!
+!   ! rewind the xml pointer to the root tag
+!    call xf_tree_rewind(xml_tree%x,c_error)
+!    IF (c_error .lt. xml_no_c_error) THEN
+!       print *,"ERROR in xml_tree_get_namespace: "
+!       print *,"c_error = ",c_error
+!       print *,"occurred when calling: xf_tree_rewind()"
+!       call xml_print_error(c_error)
+!       error_flag = error_xml
+!       return
+!    END IF
+!
+!    ! get the name of the root-tag
+!    call xf_tree_get_curr_element_name(xml_tree%x,c_string_value,c_error)
+!    IF (c_error .lt. xml_no_c_error) THEN
+!       print *,"ERROR in xml_tree_get_namespace: "
+!       print *,"c_error = ",c_error
+!       print *,"occurred when calling: xf_tree_get_current_element_name()"
+!       call xml_print_error(c_error)
+!       error_flag = error_xml
+!       return
+!    END IF
+!
+!    xml_root_name = "/"//trim(string_c_to_f90(c_string_value))
+!
+!    if (present(xml_scope_name))then
+!       if (len_trim(xml_scope_name) .eq. 0) then
+!          print *,"ERROR in xml_tree_get_namespace: "
+!          print *,"xml_scope_name is present but seems empty!"
+!          print *,"this is not allowed."
+!          error_flag = error_xml
+!          return
+!       end if
+!       attr_name = "xmlns:"//trim(xml_scope_name)
+!    else
+!       attr_name = "xmlns"
+!    end if
+!
+!print *,"testjos: xml_root_name     = ",trim(xml_root_name)
+!print* ,"testjos: attr_name         = ",trim(attr_name)
+!    call xml_tree_read_string_attribute(xml_tree,xml_root_name,attr_name,&
+!                                        xml_namespace_uri,error_flag)
+!    IF (error_flag .ne. no_error) return
+!print *,"testjos: xml_namespace_uri = ",trim(xml_namespace_uri)
+
+  end subroutine xml_tree_get_namespace
+    !  #]
+
+! NOTE that the following routines:
+!      xml_tree_set_schemalocation
+!      xml_tree_set_no_ns_schemaloc
+! have not yet been implemented. They are available for testing in the
+! simple_xml module. When needed I will implement them here as well.
+
+  !------------------------------------------
   subroutine xml_tree_set_string_node_value(xml_tree,path,text,error_flag)
     !  #[ add a text value to a node
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: path
     character(len=*), intent(in)  :: text
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
     
     ! local variables
     character(len=10) :: strformat
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -939,6 +1115,7 @@ contains
        print *,"and text:  ",trim(text)
        call xml_print_error(c_error)
        error_flag = error_xml
+       return
     END IF
 
   end subroutine xml_tree_set_string_node_value
@@ -948,13 +1125,13 @@ contains
     !  #[
 
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree   ! input
+    !integer,          intent(in)  :: xml_tree   ! input
     character(len=*), intent(in)  :: path       ! input
     character(len=*), intent(out) :: text       ! result
-    integer(i_),      intent(out) :: error_flag ! result
+    integer,          intent(out) :: error_flag ! result
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
     character(len=max_str_len) :: c_string_value
 
     error_flag = no_error
@@ -1004,10 +1181,10 @@ contains
     TYPE(xml_node_type), pointer :: xml_tree    ! input
     character(len=*), intent(in)  :: path       ! input
     logical,          intent(out) :: exists     ! output
-    integer(i_),      intent(out) :: error_flag ! result
+    integer,          intent(out) :: error_flag ! result
 
     ! local variables
-    integer(i_) :: c_error
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -1048,11 +1225,11 @@ contains
   subroutine xml_tree_print(xml_tree, error_flag)
     !  #[
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_), intent(in)  :: xml_tree
-    integer(i_), intent(out) :: error_flag
+    !integer, intent(in)  :: xml_tree
+    integer, intent(out) :: error_flag
 
      ! local variables/parameters
-    integer(i_)                :: fileunit, ios, pid_nr
+    integer                    :: fileunit, ios, pid_nr
     character(len=max_str_len) :: text
     character(len=256)         :: tmp_filename 
     character(len=10)          :: pid_str
@@ -1144,13 +1321,13 @@ contains
   subroutine xml_tree_write(xml_tree, filename, error_flag)
     !  #[ write the completed tree to an output file
     TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(in)  :: xml_tree
+    !integer,          intent(in)  :: xml_tree
     character(len=*), intent(in)  :: filename
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: action
-    integer(i_) :: c_error
+    integer(i4_) :: action
+    integer(i4_) :: c_error
 
     error_flag = no_error
 
@@ -1192,15 +1369,24 @@ contains
     !  #]
   subroutine xml_load_file(filename, xml_tree, error_flag)
     !  #[
-    character(len=*), intent(in)  :: filename
-    TYPE(xml_node_type), pointer :: xml_tree
-    !integer(i_),      intent(out) :: xml_tree
-    integer(i_),      intent(out) :: error_flag
+    character(len=*),    intent(in)  :: filename
+    TYPE(xml_node_type), pointer     :: xml_tree
+    !integer,             intent(out) :: xml_tree
+    integer,             intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: c_error, status
+    integer(i4_) :: c_error, status
+
+    ! needed for the xmlns workaround
+    integer :: fileunit, pos
+    logical :: attr_found
+    character(len=512) :: line
+    character(len=*), parameter :: search_string = " xmlns="
+    integer, parameter :: len_search_string = len(search_string)
+    integer :: startquote_pos, endquote_pos
 
     error_flag = no_error
+    pos = -1 ! needed to suppres an uninitialized warning in g95
 
     IF (.not. module_is_initialised) THEN
        call Init_XML(error_flag)
@@ -1215,6 +1401,80 @@ contains
        return
     end if
 
+    ! workaround: 
+    ! Currently it seems impossible to use the ee_cfi library to read
+    ! the value of the xmlns attribute in the root tag of the xml
+    ! document, do use a simple fortran workaround for this
+
+    ! remark: opening a file from within fortran seems not always 
+    !         possible after the c-code inside xf_tree_init_parser()
+    !         has parsed the file. Therefore we have to inspect the
+    !         file first for the xmlns attribute in the root tag.
+    fileunit = get_lun()
+    open(unit=fileunit,file=filename,status="old",&
+         action="read",form="FORMATTED",ERR=999)
+
+    attr_found = .false.
+    search_xmlns_loop: do
+       read(fileunit,"(a)",end=997,err=998) line
+       ! search the string " xmlns="
+       ! the string after that attribute is the one we wan
+       pos=1
+       charloop: do
+          if (line(pos:pos+len_search_string-1) .eq. search_string) then
+             attr_found = .true.
+             exit search_xmlns_loop
+          else
+             if (pos+len_search_string-1 .lt. len_trim(line)) then
+                pos=pos+1
+             else
+                exit charloop
+             end if
+          end if
+       end do charloop
+    end do search_xmlns_loop
+
+    ! end of file found, but no xmlns attribute found, 
+    ! this is a valid condition for now.
+997 continue
+
+    if (attr_found) then
+       !print *,"attribute: "//search_string//" found"
+       startquote_pos = pos+len_search_string
+       !print *,"test: "//trim(line(startquote_pos:))
+       endquote_pos = -1
+       pos=startquote_pos+1
+       findendquote_loop: do
+          if (line(pos:pos) .eq. '"') then
+             endquote_pos = pos
+             exit findendquote_loop
+          else
+             if (pos .lt. len_trim(line)) then
+                pos=pos+1
+             else
+                exit findendquote_loop
+             end if
+          end if
+       end do findendquote_loop
+
+       if (endquote_pos .ne. -1) then
+          xml_tree%xml_namespace_uri = line(startquote_pos+1:endquote_pos-1)
+       else
+          print *,"ERROR: end quote of xmlns attribute not found!!!"
+          error_flag = error_reading_file
+          return
+       end if
+    else
+    !   print *,"attribute: "//search_string//" NOT found !!!"
+       xml_tree%xml_namespace_uri(:) = ' '
+    end if
+
+    close(unit=fileunit)
+    call free_lun(fileunit)
+
+    !print *,"TESTJOS: xml_tree%xml_namespace_uri = ["//&
+    !     trim(xml_tree%xml_namespace_uri)//"]"
+
     c_error = xml_no_c_error ! init to be sure
     xml_tree%x = xf_tree_init_parser(string_f90_to_c(filename), c_error);
     IF (c_error .lt. xml_no_c_error) THEN
@@ -1223,7 +1483,18 @@ contains
        print *,"with filename: ",trim(filename)
        call xml_print_error(c_error)
        error_flag = error_reading_file
+       return
     END IF
+
+    return
+
+998  print *,"ERROR: unable to read from input file: ",trim(filename)
+    error_flag = error_opening_file
+    return
+
+999  print *,"ERROR: unable to open input file: ",trim(filename)
+    error_flag = error_opening_file
+    return
 
   end subroutine xml_load_file
     !  #]
@@ -1237,7 +1508,7 @@ contains
     ! and truncate if needed
     character(len=*),           intent(in)  :: text_in
     character(len=*),           intent(in)  :: path
-    integer(i_),                intent(in)  :: maxlen_text
+    integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
     character(len=maxlen_text)              :: text_out    ! result
     
@@ -1259,7 +1530,7 @@ contains
     !  #[ 
     character(len=*),           intent(in)  :: text
     character(len=*),           intent(in)  :: element_name
-    integer(i_),                intent(in)  :: maxlen_text
+    integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
     
     IF (len_trim(text) .gt. maxlen_text) THEN
@@ -1278,10 +1549,88 @@ contains
     ! the error is stored internelly in the cfi code
     ! so needs not to be passed as a parameter
 
-    integer(i_), intent(in) :: c_error
+    integer(i4_), intent(in) :: c_error
 
     ! local variables
     character(len=max_str_len) :: error_message
+
+    ! NOTE: the list of errors is specified in:
+    ! $(ee_cfi_software_3.7.1)/include/explorer_file_handling.h
+
+    ! Currently (in version 3.7.1) this error list is as follows:
+    !
+    ! marker for first element
+    ! XF_CFI_FIRST_ELEMENT   = -39 ! First element
+    !
+    ! errors
+    ! XF_CFI_LOCK_ERROR      = -38 ! Could not lock other running threads
+    ! XF_CFI_UNLOCK_ERROR    = -37 ! Could not unlock other blocked threads
+    ! XF_CFI_VALUE_NOT_FOUND = -36 ! The requested value has not been found
+    ! XF_CFI_FILENAME_TOO_LONG = -35 ! The filename is too long
+    ! XF_CFI_WRONG_HEADER_ELEMENT = -34 ! Element not allowed to be
+    !                                   ! included in a header  
+    ! XF_CFI_WRONG_HEADER_FILE_EXTENSION = -33 ! File cant contain a header
+    ! XF_CFI_WRONG_HEADER_FILE_FORMAT = -32 ! The header file contains 
+    !                                       ! unwanted tags
+    ! XF_CFI_EMPTY_ELEMENT   = -31 ! Element is empty
+    ! XF_CFI_NO_ARRAY_PATH   = -30 ! The given path is not for an array
+    ! XF_CFI_SAVING_DOC_ERROR = -29! Unable to save the XML document into disk
+    ! XF_CFI_INVALID_FILE_FORMAT = -28 ! Unable to read an item. 
+    !                                  ! Invalid file format
+    ! XF_CFI_INVALID_FORMAT  = -27 ! Printing format provided is not valid
+    ! XF_CFI_REMOVING_NODE_ERROR = -26 ! Unable to remove an element node
+    ! XF_CFI_ADDING_SIBLING_ERROR = -25 ! Unable to add a sibling node
+    ! XF_CFI_CREATING_NODE_ERROR = -24 ! Unable to create an element node
+    ! XF_CFI_ROOT_ALREADY_EXISTS = -23 ! Root element already exists
+    ! XF_CFI_CREATING_DOC_ERROR  = -22 ! Error when creating a new XML 
+    !                                  ! document
+    ! XF_CFI_WRONG_FILE_DESCRIPTOR = -21 ! File descriptor out of range
+    ! XF_CFI_CURRENT_NODE_IS_NULL = -20 ! Current node is NULL. 
+    !                                   ! Rewind is needed
+    ! XF_CFI_MAX_FILES_REACHED = -19 ! The max. number of open files has been
+    !                                ! reached. No more files are allowed
+    ! XF_CFI_NODE_NAME_TOO_LONG = -18 ! Name of node exceeds the maximum 
+    !                                 ! allowed
+    ! XF_CFI_PATH_TOO_LONG   = -17 ! Path length exceeds the maximum allowed
+    ! XF_CFI_NOT_A_TERMINAL_ELEMENT = -16 ! Current node has other xml
+    !                                     ! elements as value
+    ! XF_CFI_NO_ATTRIBUTES   = -15 ! Current node has no attributes
+    ! XF_CFI_VALUE_OUT_OF_RANGE = -14 ! Element value (integer or real)
+    !                                 ! is out of range
+    ! XF_CFI_NOT_A_DOUBLE    = -13 ! Value to be converted is not a double
+    ! XF_CFI_NOT_A_LONG      = -12 ! Value to be converted is not an integer
+    ! XF_CFI_NO_ELEMENT_FOUND = -11 ! No element was found in the search
+    ! XF_CFI_ROOT_NODE_IS_NULL = -10 ! Root node is NULL. Initialization is 
+    !                                ! needed
+    ! XF_CFI_NOT_AN_ELEMENT_NODE = -9 ! Current node is not an xml element
+    !                                 ! node
+    ! XF_CFI_NO_ELEMENT_REQUESTED = -8 ! There is no element name set to be 
+    !                                  ! searched
+    ! XF_CFI_DOC_NOT_PARSED_OR_CREATED = -7 ! No XML document has been parsed 
+    !                                       ! or created
+    ! XF_CFI_MEMORY_ERROR    = -6 ! Unable to ask for memory
+    ! XF_CFI_GETTING_ROOT_ERROR = -5 ! Unable to get the root element
+    !                                ! during initialisation
+    ! XF_CFI_PARSING_FILE_ERROR = -4 ! Error during initialisation
+    ! XF_CFI_BAD_INPUT_ARGUMENT = -3 ! Bad input argument
+    ! XF_CFI_GENERIC_ERROR   = -2 ! Generic error
+    ! XF_CFI_UNKNOWN_ERROR_CODE = -1 ! Error code for unknown error codes
+
+    ! marks all ok
+    ! XF_CFI_OK              = 0     ! OK
+
+    ! warnings
+    ! XF_CFI_ROOT_ALREADY_REACHED = 1 ! Warning used when the path goes
+    !                                   up too much
+    ! XF_CFI_TOO_MANY_ELEMENTS = 2 ! The number of elements in the file
+    !                              ! exceeds the size of the storage variable
+    ! XF_CFI_MAX_LENGTH_EXCEEDED = 3 ! Length of element name or value
+    !                                ! exceeds the size of the storage variable
+    ! XF_CFI_GENERIC_WARNING = 4 ! Generic warning
+    ! XF_CFI_HEADER_ALREADY_EXISTS = 5 ! Header already exists
+    !
+    ! marker for last element
+    ! XF_CFI_LAST_ELEMENT = 6 ! Last element
 
     ! get the error message for the reported error code
     ! call xf_error_msg(error_message) ! used by ee_cfi 3.4 of before

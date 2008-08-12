@@ -22,6 +22,8 @@ module AMD_Geoloc_ADS
   !      17-Aug-2006  P. Poli    removed obsolete variables
   !      23-Apr-2007  J. de Kloe phase out fillwithzero code
   !      24-Apr-2007  J. de Kloe phase out the SummaryVars code
+  !      09-Jan-2008  J. de kloe added DateTimeMissing checks in print routine
+  !      16-Jan-2008  J. de Kloe phase out integer kind i_
   !
   !  #]
   !  #[ Modules used
@@ -36,10 +38,10 @@ module AMD_Geoloc_ADS
        DateTimeType, InitDateTime, maxlen_DateTime_XML, &
        c_bytelen_DateTime, Construct_XML_DateTime, Construct_KVT_DateTime, &
        write_DateTime_to_bin_file, read_DateTime_from_bin_file, &
-       maxlen_DateTime_KVT
+       maxlen_DateTime_KVT,DateTimeMissing
   USE DirectBinaryIO, only: SetFilePointer
 
-  USE Numerics, only: i_, i8_, &
+  USE Numerics, only: i8_, &
                       missing_indicator_integer, &
                       missing_indicator_real
   USE ErrorHandler, only: no_error, error_programming, error_allocate, error_reading_file
@@ -67,14 +69,14 @@ module AMD_Geoloc_ADS
      !  #]
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
 contains
   !---------------------------------------------------------------------
    subroutine Init_AMD_Geoloc_ADS_module(ChoosenVerbosity)
     !  #[
-    integer(i_), intent(in), optional :: ChoosenVerbosity
+    integer, intent(in), optional :: ChoosenVerbosity
 
     IF (present(ChoosenVerbosity)) LocalVerbosity = ChoosenVerbosity
 
@@ -91,8 +93,8 @@ contains
                                 error_flag)
     !  #[
     TYPE(AMD_Geoloc_ADS_type), pointer         :: AMD_Geoloc_ADS    ! input/output
-!    integer(IntAus),            intent(in)  :: N_Model_Layers ! input
-    integer(i_),                intent(out) :: error_flag     ! output
+!    integer(IntAus),        intent(in)  :: N_Model_Layers ! input
+    integer,                intent(out) :: error_flag     ! output
 
     ! no local variable
 
@@ -146,12 +148,12 @@ contains
     !  #[
 
     TYPE(AMD_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer(i_),                 intent(out) :: error_flag       ! output
+    integer,                   intent(out) :: error_flag       ! output
 !    logical, optional,           intent(in)  :: PrintAll
 
     ! local variables
-!    integer(i_)       :: p, s, step
-!    logical           :: do_PrintAll
+!    integer       :: p, s, step
+!    logical       :: do_PrintAll
 
 !    character(len=13) :: txt
 
@@ -171,7 +173,11 @@ contains
     END IF
 
     ! print the date and time
-    DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
+    if (DateTimeMissing(Geoloc_ADS%DateTime)) then
+       DateTimeString = "[missing]"
+    else
+       DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
+    end if
     print *,"...%DateTime: "//trim(DateTimeString)
 
     ! latitude handling
@@ -207,9 +213,9 @@ contains
     !  #[
     !  P. Poli   09-02-2006   Original code
 
-    integer(i_),            intent(in)  :: fileunit    ! input
-    TYPE(AMD_Geoloc_ADS_type), pointer  :: Geoloc_ADS     ! input
-    integer(i_),            intent(out) :: error_flag  ! output
+    integer,                   intent(in)  :: fileunit    ! input
+    TYPE(AMD_Geoloc_ADS_type), pointer     :: Geoloc_ADS  ! input
+    integer,                   intent(out) :: error_flag  ! output
 
     error_flag = no_error
 
@@ -257,13 +263,14 @@ contains
   subroutine Read_AMD_Geoloc_ADS(Geoloc_DSD, fileunit, Which_DSR, Geoloc_ADS, &
                                  error_flag)
     !  #[
+
     !  P. Poli  09-02-2006   Original code
 
     TYPE(DSD_type),            pointer     :: Geoloc_DSD     ! input
-    integer(i_),               intent(in)  :: fileunit       ! input
-    integer(i_),               intent(in)  :: which_DSR      ! input
+    integer,                   intent(in)  :: fileunit       ! input
+    integer,                   intent(in)  :: which_DSR      ! input
     TYPE(AMD_Geoloc_ADS_type), pointer     :: Geoloc_ADS
-    integer(i_),               intent(out) :: error_flag
+    integer,                   intent(out) :: error_flag
 
     ! local variables
     integer(i8_)      :: pos, endpos
@@ -294,7 +301,11 @@ contains
     IF (error_flag .ne. no_error) goto 998
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"Read_AMD_Geoloc_ADS: AMD_DateTime is: "
-       DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
+       if (DateTimeMissing(Geoloc_ADS%DateTime)) then
+          DateTimeString = "[missing]"          
+       else
+          DateTimeString = Construct_KVT_DateTime(Geoloc_ADS%DateTime)
+       end if
        print *,DateTimeString
     END IF
     
@@ -340,6 +351,8 @@ contains
     return
 
   end subroutine Read_AMD_Geoloc_ADS
+
     !  #]
   !---------------------------------------------------------------------
+
 end module AMD_Geoloc_ADS

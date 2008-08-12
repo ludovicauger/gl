@@ -130,7 +130,6 @@ REAL(KIND=JPRB), DIMENSION(KMXCH) :: ZK_T
 LOGICAL :: LL_LCLOUD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "rttov_ec_tl.h"
 #include "abor1.intfb.h"
 #include "tropopause.intfb.h"
 

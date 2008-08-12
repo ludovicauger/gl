@@ -1,10 +1,12 @@
 program TestStringTools
 
   ! Modifications:
-  !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !   12-May-2006  D. Tan       Null use of ParKind1 module
   !   07-Sep-2006  J. de Kloe   added tests for Split_path_and_filename()
   !   08-Sep-2006  J. de Kloe   added tests for Join_path_and_filename()
   !   13-Dec-2006  J. de Kloe   added some trim() statements
+  !   26-Oct-2007  J. de Kloe   added some new tests for the new subroutine
+  !                             Split_filename_and_extension
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE StringTools
@@ -14,7 +16,8 @@ program TestStringTools
   character(len=1), dimension(50) :: chararr
   character(len=1)                :: tempchar
   character(len=50)               :: path_and_filename
-  character(len=256)              :: path, filename
+  character(len=50)               :: filename_and_extension
+  character(len=256)              :: path, filename, extension
   integer :: i, strlen
 
   ! init and print 
@@ -99,5 +102,29 @@ program TestStringTools
   print *,"path     = ["//trim(path)//"]"
   print *,"filename = ["//trim(filename)//"]"
   print *,"path_and_filename = ",trim(Join_path_and_filename(path,filename))
+
+  filename_and_extension = "Testfile.txt"
+  print *,"filename_and_extension = ["//trim(filename_and_extension)//"]"
+  call Split_filename_and_extension(filename_and_extension,filename,extension)
+  print *,"filename  = ["//trim(filename)//"]"
+  print *,"extension = ["//trim(extension)//"]"
+
+  filename_and_extension = "TestfileWithoutExtension"
+  print *,"filename_and_extension = ["//trim(filename_and_extension)//"]"
+  call Split_filename_and_extension(filename_and_extension,filename,extension)
+  print *,"filename  = ["//trim(filename)//"]"
+  print *,"extension = ["//trim(extension)//"]"
+
+  filename_and_extension = ".TestfileStartingWithDot"
+  print *,"filename_and_extension = ["//trim(filename_and_extension)//"]"
+  call Split_filename_and_extension(filename_and_extension,filename,extension)
+  print *,"filename  = ["//trim(filename)//"]"
+  print *,"extension = ["//trim(extension)//"]"
+
+  filename_and_extension = "Testfile.With2DotsAndTailingSpaces.text       "
+  print *,"filename_and_extension = ["//trim(filename_and_extension)//"]"
+  call Split_filename_and_extension(filename_and_extension,filename,extension)
+  print *,"filename  = ["//trim(filename)//"]"
+  print *,"extension = ["//trim(extension)//"]"
 
 end program TestStringTools

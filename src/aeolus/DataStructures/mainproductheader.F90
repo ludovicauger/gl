@@ -50,6 +50,29 @@ module MainProductHeader
   !                           version numbers as well
   !    31-Jul-2007 J. de Kloe renamed Get_Current_DateTime to 
   !                           GetCurrentDateTime 
+  !    18-Oct-2007 J. de Kloe updated fill_MPH_items to enable use the 
+  !                           MPH_Default_Fields
+  !    14-Nov-2007 J. de Kloe updated to fill all datetime fields with the
+  !                           new missing_DateTime_KVT string parameter
+  !    06-Dec-2007 J. de Kloe adapted to no longer copy sensing_start/stop
+  !                           from the L1B file, but allow use of proper
+  !                           values in stead (needed in case only a selection
+  !                           of BRC's has been processed)
+  !    08-Jan-2007 J. de Kloe added extra checks on the validity of the input
+  !                           XML numbers (should prevent the problem reported
+  !                           by Finn due to the out-of-range Abs_Orbit value
+  !    08-Jan-2007 J. de Kloe converted most warnings and errors to logmsg
+  !                           calls, and removed the old print routine
+  !    09-Jan-2008 J. de Kloe added check for missing_DateTime_KVT
+  !                           in AsciiWrite_MPH routine
+  !    16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !    18-Jan-2008 J. de Kloe changed the type for MPH%ABS_ORBIT from IntAs
+  !                           to IntAus, anticipating an IODD change needed
+  !                           to accomodate orbit numbers>32767 needed for
+  !                           the GSOV testing. (confirmed now by the draft
+  !                           IODD v1.08, JK)
+  !    21-Feb-2008 J. de Kloe adapted to L1B v1.09 and made workarounds that
+  !                           we have for xml handling explicit
   !  #] 
   !  #[ Modules used
 
@@ -66,17 +89,19 @@ module MainProductHeader
                             Init_DirectBinaryIO_fileunit
   USE Buffering, only: BufferedFile_type
   USE EE_CFI_Datatypes, only: &
-       maxlen_DateTime_KVT, maxlen_DateTime_XML, &
+       DateTimeType, maxlen_DateTime_KVT, maxlen_DateTime_XML, &
+       TestDateTime, missing_DateTime_KVT, &
        Convert_XML_to_KVT_DateTime, Convert_KVT_to_XML_DateTime,&
-       GetCurrentDateTime, Construct_KVT_DateTime, &
-       IntAuc, SetIntAuc, maxlen_IntAuc, maxval_IntAuc, &
-       IntAc,  SetIntAc,  maxlen_IntAc,  maxval_IntAc,  &
-       IntAs,  SetIntAs,  maxlen_IntAs,  maxval_IntAs,  &
-       IntAul, SetIntAul, maxlen_IntAul, maxval_IntAul, &
-       IntAl,  SetIntAl,  maxlen_IntAl,  maxval_IntAl,  &
-       IntAd,  SetIntAd,  maxlen_IntAd,  maxval_IntAd,  &
+       GetCurrentDateTime, Construct_KVT_DateTime, missing_DateTime_KVT, &
+       IntAuc, SetIntAuc, maxlen_IntAuc, maxval_IntAuc, GetIntAuc, &
+       IntAc,  SetIntAc,  maxlen_IntAc,  maxval_IntAc,  GetIntAc,  &
+       IntAs,  SetIntAs,  maxlen_IntAs,  maxval_IntAs,  GetIntAs,  &
+       IntAus, SetIntAus, maxlen_IntAus, maxval_IntAus, GetIntAus, &
+       IntAul, SetIntAul, maxlen_IntAul, maxval_IntAul, GetIntAul, &
+       IntAl,  SetIntAl,  maxlen_IntAl,  maxval_IntAl,  GetIntAl,  &
+       IntAd,  SetIntAd,  maxlen_IntAd,  maxval_IntAd,  GetIntAd,  &
        FAdoxy, SetFAdoxy, maxlen_FAdo06, maxlen_FAdo46, maxlen_FAdo73, &
-       maxval_FAdo06, maxval_FAdo46, maxval_FAdo73, &
+       maxval_FAdo06, maxval_FAdo46, maxval_FAdo73, GetFAdoxy, &
        maxlen_BoolKVT, maxlen_BoolXML, SetBoolKVT, &       
        Remove_Plus_Sign
   USE DataSetDescriptor, only: GetByteSize_DSD_KVT
@@ -86,9 +111,8 @@ module MainProductHeader
   USE c_support, only: get_filesize
   USE ErrorHandler, only: no_error, error_allocate, error_programming, &
                           error_reading_file, error_writing_file
-  USE Numerics, only: i_, i8_, r_, i4_
+  USE Numerics, only: i8_, i4_
   USE LunManager, only: fileunit_stdout
-  USE AeolusConstants, only: software_version
   USE Compiler_Features, only: newline
   USE StringTools, only: remove_eol, to_lowercase
   !  #]
@@ -100,6 +124,11 @@ module MainProductHeader
   integer, parameter :: maxlen_Proc_Stage   =  1!4 !  1  ! enum
   integer, parameter :: maxlen_Ref_Doc      = 23!32! 23  ! string
   integer, parameter :: maxlen_Acq_Stat     = 20   !dito ! string
+! this was changed for L1Bv1.08 without any communication to us
+! it seems this was a mistake, and has been reverted for L1Bv1.09
+  integer, parameter :: maxlen_Acq_Stat_108 = 24   !dito ! string
+
+
   integer, parameter :: maxlen_Proc_Center  =  6   !dito ! string
   integer, parameter :: maxlen_Software_Ver = 14   !dito ! string
   integer, parameter :: maxlen_Phase        =  1   !dito ! enum
@@ -107,6 +136,7 @@ module MainProductHeader
 
   TYPE MPH_type
     !  #[
+
      ! GENERAL REMARK:
      ! we decided to store the KVT format if an item has different format
      ! definitions for XML and KVT. The code is written to convert 
@@ -116,7 +146,7 @@ module MainProductHeader
      character(len=maxlen_Proc_Stage)  :: Proc_Stage
      character(len=maxlen_Ref_Doc)     :: Ref_Doc
      ! Spare 1
-     character(len=maxlen_Acq_Stat)    :: Acquisition_Station
+     character(len=maxlen_Acq_Stat_108):: Acquisition_Station
      character(len=maxlen_Proc_Center) :: Proc_Center
      character(len=maxlen_DateTime_KVT):: Proc_Time
      character(len=maxlen_Software_Ver):: Software_Ver
@@ -127,7 +157,7 @@ module MainProductHeader
      character(len=maxlen_Phase)       :: Phase
      character(len=maxlen_IntAuc)      :: Cycle
      character(len=maxlen_IntAs)       :: Rel_Orbit
-     character(len=maxlen_IntAs)       :: Abs_Orbit
+     character(len=maxlen_IntAus)      :: Abs_Orbit
      character(len=maxlen_DateTime_KVT):: State_Vector_Time
      character(len=maxlen_FAdo06)      :: Delta_UT1
      character(len=maxlen_FAdo73)      :: X_Position
@@ -154,27 +184,28 @@ module MainProductHeader
      character(len=maxlen_IntAl)        :: Num_Data_Sets
      ! spare 7
   END TYPE MPH_type
+
      !  #]
 
   ! temporary definitions.
+  ! TODO:
   ! these should be moved into EE_CFI_Datatypes.F90 once we agree on using them
   integer(IntAuc), parameter :: missing_indicator_IntAuc = maxval_IntAuc
   integer(IntAuc), parameter :: missing_indicator_IntAc  = maxval_IntAc
   integer(IntAs),  parameter :: missing_indicator_IntAs  = maxval_IntAs
+  integer(IntAus), parameter :: missing_indicator_IntAus = maxval_IntAus
   integer(IntAul), parameter :: missing_indicator_IntAul = maxval_IntAul
   real(FAdoxy),    parameter :: missing_indicator_FAdo06 = maxval_FAdo06
   real(FAdoxy),    parameter :: missing_indicator_FAdo46 = maxval_FAdo46
   real(FAdoxy),    parameter :: missing_indicator_FAdo73 = maxval_FAdo73
   !  #]
   !  #[ interfaces for overloading functions
-  INTERFACE Print_MPH
-     module procedure Print_MPH_old, Print_MPH_new
-  END INTERFACE
   INTERFACE Write_MPH_to_KVT
      module procedure Write_MPH_to_KVT_unbuff, & ! old direct type
                       Write_MPH_to_KVT_buff,   & ! old buffered type
                       Write_MPH_to_KVT_gen       ! new generic type
   END INTERFACE
+
   !  #]
   !  #[ Module interface
   ! Type definitions
@@ -193,8 +224,8 @@ contains
     
     error_flag = no_error
     IF (.not. associated(MPH)) THEN
-       print *,"ERROR in Init_MPH():"
-       print *,"The pointer to this MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Init_MPH(): "//&
+            "The pointer to this MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -219,17 +250,17 @@ contains
     ! Spare_1
     MPH%Acquisition_Station(:) = ' '
     MPH%Proc_Center(:)         = ' '
-    MPH%Proc_Time(:)           = ' '
+    MPH%Proc_Time              = missing_DateTime_KVT
     MPH%Software_Ver(:)        = ' '
     ! Spare_2
-    MPH%Sensing_Start(:)       = ' '
-    MPH%Sensing_Stop(:)        = ' '
+    MPH%Sensing_Start          = missing_DateTime_KVT
+    MPH%Sensing_Stop           = missing_DateTime_KVT
     ! Spare_3
     MPH%Phase(:)               = ' '
     MPH%Cycle(:)               = ' '
     MPH%Rel_Orbit(:)           = ' '
     MPH%Abs_Orbit(:)           = ' '
-    MPH%State_Vector_Time(:)   = ' '
+    MPH%State_Vector_Time      = missing_DateTime_KVT
     MPH%Delta_UT1(:)           = ' '
     MPH%X_Position(:)          = ' '
     MPH%Y_Position(:)          = ' '
@@ -239,11 +270,11 @@ contains
     MPH%Z_Velocity(:)          = ' '
     MPH%Vector_Source(:)       = ' '
     ! Spare_4
-    MPH%UTC_SBT_Time(:)        = ' '
+    MPH%UTC_SBT_Time           = missing_DateTime_KVT
     MPH%SAT_Binary_Time(:)     = ' '
     MPH%Clock_Step(:)          = ' '
     ! Spare_5
-    MPH%Leap_Utc(:)            = ' '
+    MPH%Leap_Utc               = missing_DateTime_KVT
     MPH%Leap_Sign (:)          = ' '
     MPH%Leap_Err(:)            = ' '
     ! Spare_6
@@ -263,7 +294,7 @@ contains
     MPH%PHASE               = "X"
     MPH%CYCLE               = "+255"
     MPH%REL_ORBIT           = "+32767"
-    MPH%ABS_ORBIT           = "+32767"
+    MPH%ABS_ORBIT           = "+65535"
 !    MPH%STATE_VECTOR_TIME   = 
     MPH%DELTA_UT1           = "+.999999"
     MPH%X_POSITION          = "+9999999.999"
@@ -285,26 +316,10 @@ contains
   end subroutine Init_MPH
 
     !  #]
-  subroutine Print_MPH_old(MPH,prefix)
-    !  #[
-    TYPE(MPH_type), pointer :: MPH
-    character(len=*), optional, intent(in) :: prefix
-
-    ! local variable
-    character(len=256) :: tmp_prefix
-    integer(i_)        :: error_flag
-
-    tmp_prefix = "..."
-    IF (present(prefix)) tmp_prefix = prefix
-
-    call AsciiWrite_MPH(MPH,fileunit_stdout,tmp_prefix,error_flag)
-
-  end subroutine Print_MPH_old
-    !  #]
-  subroutine Print_MPH_new(MPH,error_flag,prefix)
+  subroutine Print_MPH(MPH,error_flag,prefix)
     !  #[
     TYPE(MPH_type),             pointer     :: MPH        ! input
-    integer(i_),                intent(out) :: error_flag ! input
+    integer,                    intent(out) :: error_flag ! input
     character(len=*), optional, intent(in)  :: prefix
 
     ! local variable
@@ -315,14 +330,14 @@ contains
 
     call AsciiWrite_MPH(MPH,fileunit_stdout,tmp_prefix,error_flag)
 
-  end subroutine Print_MPH_new
+  end subroutine Print_MPH
     !  #]
   subroutine AsciiWrite_MPH(MPH,fileunit,prefix,error_flag)
     !  #[
     TYPE(MPH_type),   pointer     :: MPH        ! input
-    integer(i_),      intent(in)  :: fileunit   ! input
+    integer,          intent(in)  :: fileunit   ! input
     character(len=*), intent(in)  :: prefix     ! input
-    integer(i_),      intent(out) :: error_flag ! input
+    integer,          intent(out) :: error_flag ! input
 
     ! local variable
     character(len=256) :: txt
@@ -361,7 +376,11 @@ contains
          trim(prefix)//"%Proc_Center         = "//trim(txt)
 
     txt = MPH%Proc_Time
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Proc_Time           = "//trim(txt)
 
@@ -373,12 +392,20 @@ contains
     ! Spare_2
 
     txt = MPH%Sensing_Start
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Sensing_Start       = "//trim(txt)
 
     txt = MPH%Sensing_Stop
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Sensing_Stop        = "//trim(txt)
 
@@ -405,7 +432,11 @@ contains
          trim(prefix)//"%Abs_Orbit           = "//trim(txt)
 
     txt = MPH%State_Vector_Time
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%State_Vector_Time   = "//trim(txt)
 
@@ -452,7 +483,11 @@ contains
     ! Spare 4
 
     txt = MPH%UTC_SBT_Time
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%UTC_SBT_Time        = "//trim(txt)
 
@@ -468,7 +503,11 @@ contains
 
     ! Spare 5
     txt = MPH%Leap_Utc
-    IF (len_trim(txt).eq.0) txt = "[empty]"
+    IF (trim(txt) .eq. trim(missing_DateTime_KVT)) THEN
+       txt = "[missing]"
+    ELSE
+       IF (len_trim(txt).eq.0) txt = "[empty]"
+    END IF
     write(fileunit,"(a)",err=999) &
          trim(prefix)//"%Leap_Utc            = "//trim(txt)
 
@@ -524,9 +563,11 @@ contains
 
   end subroutine AsciiWrite_MPH
     !  #]
-  function GetByteSize_MPH_KVT() result(KVT_bytesize)
+  function GetByteSize_MPH_KVT(workaround) result(KVT_bytesize)
     !  #[
-    integer(IntAl) :: KVT_bytesize
+
+    logical, optional, intent(in) :: workaround   ! optional input
+    integer(IntAl)                :: KVT_bytesize ! result
 
     ! KVT sizes have size(key)+size(=)+size(value)+size(terminator)
     KVT_bytesize = &
@@ -547,7 +588,7 @@ contains
          len("Phase")             + 1 + maxlen_Phase                 + 1 + &
          len("Cycle")             + 1 + maxlen_IntAuc                + 1 + &
          len("Rel_Orbit")         + 1 + maxlen_IntAs                 + 1 + &
-         len("Abs_Orbit")         + 1 + maxlen_IntAs                 + 1 + &
+         len("Abs_Orbit")         + 1 + maxlen_IntAus                + 1 + &
          len("State_Vector_Time") + 1 + maxlen_DateTime_KVT + 2      + 1 + &
          len("Delta_UT1")         + 1 + maxlen_FAdo06 + len("<s>")   + 1 + &
          len("X_Position")        + 1 + maxlen_FAdo73 + len("<m>")   + 1 + &
@@ -574,77 +615,67 @@ contains
          len("Num_Data_Sets")  + 1 + maxlen_IntAl                    + 1 + &
          40+1   ! spare_4
 
+    if (present(workaround)) then
+       if (workaround) then
+          KVT_bytesize = KVT_bytesize + maxlen_Acq_Stat_108 - maxlen_Acq_Stat
+       end if
+    end if
 
-    !print *,len("Product")             + 1 + maxlen_Product      + 2    + 1
-    !print *,len("Proc_Stage")          + 1 + maxlen_Proc_Stage          + 1
-    !print *,len("Ref_Doc")             + 1 + maxlen_Ref_Doc      + 2    + 1
-    !print *,40+1 ! spare_1
-    !print *,len("Acquisition_Station") + 1 + maxlen_Acq_Stat     + 2    + 1
-    !print *,len("Proc_Center")         + 1 + maxlen_Proc_Center  + 2    + 1
-    !print *,len("Proc_Time")           + 1 + maxlen_DateTime_KVT + 2    + 1
-    !print *,len("Software_Ver")        + 1 + maxlen_Software_Ver + 2    + 1
-    !print *,40+1 ! spare_2
-    !print *,len("Sensing_Start")       + 1 + maxlen_DateTime_KVT + 2    + 1
-    !print *,len("Sensing_Stop")        + 1 + maxlen_DateTime_KVT + 2    + 1
-    !print *,40+1 ! spare_3
-    !print *,len("Phase")             + 1 + maxlen_Phase                 + 1
-    !print *,len("Cycle")             + 1 + maxlen_IntAuc                + 1
-    !print *,len("Rel_Orbit")         + 1 + maxlen_IntAs                 + 1
-    !print *,len("Abs_Orbit")         + 1 + maxlen_IntAs                 + 1
-    !print *,len("State_Vector_Time") + 1 + maxlen_DateTime_KVT + 2      + 1
-    !print *,len("Delta_UT1")         + 1 + maxlen_FAdo06 + len("<s>")   + 1
-    !print *,len("X_Position")        + 1 + maxlen_FAdo73 + len("<m>")   + 1
-    !print *,len("Y_Position")        + 1 + maxlen_FAdo73 + len("<m>")   + 1
-    !print *,len("Z_Position")        + 1 + maxlen_FAdo73 + len("<m>")   + 1
-    !print *,len("X_Velocity")        + 1 + maxlen_FAdo46 + len("<m/s>") + 1
-    !print *,len("Y_Velocity")        + 1 + maxlen_FAdo46 + len("<m/s>") + 1
-    !print *,len("Z_Velocity")        + 1 + maxlen_FAdo46 + len("<m/s>") + 1
-    !print *,len("Vector_Source")     + 1 + maxlen_Vecor_Src    + 2      + 1
-    !print *,40+1 ! spare_4
-    !print *,len("Utc_Sbt_Time")      + 1 + maxlen_DateTime_KVT + 2      + 1
-    !print *,len("Sat_Binary_Time")   + 1 + maxlen_IntAul                + 1
-    !print *,len("Clock_Step")        + 1 + maxlen_IntAul + len("<ps>")  + 1
-    !print *,32+1 ! spare_5
-    !print *,len("Leap_Utc")          + 1 + maxlen_DateTime_KVT + 2      + 1
-    !print *,len("Leap_Sign")         + 1 + maxlen_IntAc                 + 1
-    !print *,len("Leap_Err")          + 1 + maxlen_BoolKVT               + 1
-    !print *,40+1 ! spare_4
-    !print *,len("Product_Err")    + 1 + maxlen_BoolKVT                  + 1
-    !print *,len("Tot_Size")       + 1 + maxlen_IntAd   + len("<bytes>") + 1
-    !print *,len("Sph_Size")       + 1 + maxlen_IntAl   + len("<bytes>") + 1
-    !print *,len("Num_Dsd")        + 1 + maxlen_IntAl                    + 1
-    !print *,len("Dsd_Size")       + 1 + maxlen_IntAl   + len("<bytes>") + 1
-    !print *,len("Num_Data_Sets")  + 1 + maxlen_IntAl                    + 1
-    !print *,40+1   ! spare_4
-    
   end function GetByteSize_MPH_KVT
+
     !  #]
-  subroutine Get_MPH_from_xml_tree(xml_tree, path_in, MPH, error_flag)
+  subroutine Get_MPH_from_xml_tree(xml_tree, path_in, MPH, error_flag, &
+                                   workaround1,workaround2)
     !  #[
-    TYPE(xml_node_type), pointer     :: xml_tree   ! input
-    character(len=*),    intent(in)  :: path_in    ! input
-    TYPE(MPH_type),      pointer     :: MPH        ! result
-    integer,             intent(out) :: error_flag
+
+    TYPE(xml_node_type), pointer     :: xml_tree    ! input
+    character(len=*),    intent(in)  :: path_in     ! input
+    TYPE(MPH_type),      pointer     :: MPH         ! result
+    integer,             intent(out) :: error_flag  ! output
+    logical, optional,   intent(in)  :: workaround1 ! optional input
+    logical, optional,   intent(in)  :: workaround2 ! optional input
+
+    ! REMARK:
+    ! workaround1 enables the use of 24 characters for the Acq_Stat
+    ! field which was (by mistake) used for L1B v.1.08
+    ! workaround2 enables the old style xml datetime format
+    ! (with only second precision) which was used for L1B v1.07 and earlier
 
     ! local variables
     character(len=max_str_len)  :: path
     character(len=max_str_len)  :: text
     character(len=max_str_len)  :: path_MPH
+    integer(IntAc)  :: value_IntAc
+    integer(IntAuc) :: value_IntAuc
+    integer(IntAs)  :: value_IntAs
+    integer(IntAus) :: value_IntAus
+    integer(IntAl)  :: value_IntAl
+    integer(IntAul) :: value_IntAul
+    integer(IntAd)  :: value_IntAd
+    real(FAdoxy)    :: value_FAdoxy
+    logical         :: use_workaround1
+    logical         :: use_workaround2
 
     ! init
     error_flag = no_error
     path_MPH = trim(path_in)//"/"//ee_vh_name//"/"//ee_mph_name
 
+    use_workaround1 = .false.
+    if (present(workaround1)) use_workaround1 = workaround1
+
+    use_workaround2 = .false.
+    if (present(workaround2)) use_workaround2 = workaround2
+
     IF (.not. associated(MPH)) THEN
-       print *,"ERROR in Get_MPH_from_xml_tree():"
-       print *,"the pointer MPH seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_MPH_from_xml_tree(): "//&
+                   "the pointer MPH seems not associated !!!")
        error_flag = error_programming
        return
     END IF
 
     IF (.not. associated(xml_tree)) THEN
-       print *,"ERROR in Get_MPH_from_xml_tree():"
-       print *,"the pointer xml_tree seems not associated !!!"
+       call logmsg(log_error,"ERROR in Get_MPH_from_xml_tree(): "//&
+                   "the pointer xml_tree seems not associated !!!")
        error_flag = error_programming
        return
     END IF
@@ -676,8 +707,16 @@ contains
     path  =trim(path_MPH)//"/Acquisition_Station"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    MPH%Acquisition_Station = check_length_xml_item(text,path,maxlen_Acq_Stat,&
-         "Get_MPH_from_xml_tree")
+
+    if (use_workaround1) then
+       MPH%Acquisition_Station = &
+            check_length_xml_item(text,path,maxlen_Acq_Stat_108,&
+                                  "Get_MPH_from_xml_tree")
+    else
+       MPH%Acquisition_Station = &
+            check_length_xml_item(text,path,maxlen_Acq_Stat,&
+                                  "Get_MPH_from_xml_tree")
+    end if
 
     path  =trim(path_MPH)//"/Proc_Center"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -690,7 +729,7 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
          "Get_MPH_from_xml_tree")
-    MPH%Proc_Time = Convert_XML_to_KVT_DateTime(text)
+    MPH%Proc_Time = Convert_XML_to_KVT_DateTime(text,use_workaround2)
 
     path  =trim(path_MPH)//"/Software_Ver"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -705,14 +744,14 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
          "Get_MPH_from_xml_tree")
-    MPH%Sensing_Start = Convert_XML_to_KVT_DateTime(text)
+    MPH%Sensing_Start = Convert_XML_to_KVT_DateTime(text,use_workaround2)
 
     path  =trim(path_MPH)//"/Sensing_Stop"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
          "Get_MPH_from_xml_tree")
-    MPH%Sensing_Stop = Convert_XML_to_KVT_DateTime(text)
+    MPH%Sensing_Stop = Convert_XML_to_KVT_DateTime(text,use_workaround2)
 
     ! Spare 3
 
@@ -727,67 +766,97 @@ contains
     IF (error_flag .ne. no_error) return
     MPH%Cycle = check_length_xml_item(text,path,maxlen_IntAuc,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAuc(MPH%Cycle,value_IntAuc,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Rel_Orbit"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Rel_Orbit = check_length_xml_item(text,path,maxlen_IntAs,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAs(MPH%Rel_Orbit,value_IntAs,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Abs_Orbit"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
-    MPH%Abs_Orbit = check_length_xml_item(text,path,maxlen_IntAs,&
+    MPH%Abs_Orbit = check_length_xml_item(text,path,maxlen_IntAus,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAus(MPH%Abs_Orbit,value_IntAus,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/State_Vector_Time"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
          "Get_MPH_from_xml_tree")
-    MPH%State_Vector_Time = Convert_XML_to_KVT_DateTime(text)
+    MPH%State_Vector_Time = Convert_XML_to_KVT_DateTime(text,use_workaround2)
 
     path  =trim(path_MPH)//"/Delta_UT1"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Delta_UT1 = check_length_xml_item(text,path,maxlen_FAdo06,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%Delta_UT1,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/X_Position"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%X_Position = check_length_xml_item(text,path,maxlen_FAdo73,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%X_Position,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Y_Position"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Y_Position = check_length_xml_item(text,path,maxlen_FAdo73,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%Y_Position,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Z_Position"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Z_Position = check_length_xml_item(text,path,maxlen_FAdo73,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%Z_Position,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/X_Velocity"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%X_Velocity = check_length_xml_item(text,path,maxlen_FAdo46,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%X_Velocity,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Y_Velocity"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Y_Velocity = check_length_xml_item(text,path,maxlen_FAdo46,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%Y_Velocity,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Z_Velocity"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Z_Velocity = check_length_xml_item(text,path,maxlen_FAdo46,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetFAdoxy(MPH%Z_Velocity,value_FAdoxy,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Vector_Source"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -802,19 +871,25 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
          "Get_MPH_from_xml_tree")
-    MPH%Utc_Sbt_Time = Convert_XML_to_KVT_DateTime(text)
+    MPH%Utc_Sbt_Time = Convert_XML_to_KVT_DateTime(text,use_workaround2)
 
     path  =trim(path_MPH)//"/Sat_Binary_Time" ! not used by ADM_Aeolus
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Sat_Binary_Time = check_length_xml_item(text,path,maxlen_IntAul,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAul(MPH%Sat_Binary_Time,value_IntAul,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Clock_Step" ! not used by ADM_Aeolus
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Clock_Step = check_length_xml_item(text,path,maxlen_IntAul,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAul(MPH%Clock_Step,value_IntAul,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Spare 5
 
@@ -823,13 +898,16 @@ contains
     IF (error_flag .ne. no_error) return
     text = check_length_xml_item(text,path,maxlen_DateTime_XML,&
          "Get_MPH_from_xml_tree")
-    MPH%Leap_Utc = Convert_XML_to_KVT_DateTime(text)
+    MPH%Leap_Utc = Convert_XML_to_KVT_DateTime(text,use_workaround2)
 
     path  =trim(path_MPH)//"/Leap_Sign"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Leap_Sign = check_length_xml_item(text,path,maxlen_IntAc,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAc(MPH%Leap_Sign,value_IntAc,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Leap_Err"
     call xml_node_get_string(xml_tree,path,text,error_flag)
@@ -848,9 +926,9 @@ contains
     case("true")
        MPH%Leap_Err = "1"
     case default
-       print *,"ERROR in Get_MPH_from_xml_tree():"
-       print *,"Incorrect value for XML field Leap_Err: [",trim(text),"]"
-       print *,"possible values are 'true' or 'false'"       
+       call logmsg(log_error,"ERROR in Get_MPH_from_xml_tree(): "//&
+                   "Incorrect value for XML field Leap_Err: ["//trim(text)//"] "//&
+                   "possible values are 'true' or 'false'")
        error_flag = error_reading_file
        return
     end select
@@ -874,9 +952,9 @@ contains
     case("true")
        MPH%Product_Err = "1"
     case default
-       print *,"ERROR in Get_MPH_from_xml_tree():"
-       print *,"Incorrect value for XML field: Product_Err: [",trim(text),"]"
-       print *,"possible values are 'true' or 'false'"
+       call logmsg(log_error,"ERROR in Get_MPH_from_xml_tree(): "//&
+                   "Incorrect value for XML field Product_Err: ["//trim(text)//"] "//&
+                   "possible values are 'true' or 'false'")
        error_flag = error_reading_file
        return
     end select
@@ -886,54 +964,74 @@ contains
     IF (error_flag .ne. no_error) return
     MPH%Tot_Size = check_length_xml_item(text,path,maxlen_IntAd,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAd(MPH%Tot_Size,value_IntAd,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Sph_Size"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Sph_Size = check_length_xml_item(text,path,maxlen_IntAl,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAl(MPH%Sph_Size,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Num_Dsd"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Num_Dsd = check_length_xml_item(text,path,maxlen_IntAl,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAl(MPH%Num_Dsd,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Dsd_Size"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Dsd_Size = check_length_xml_item(text,path,maxlen_IntAl,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAl(MPH%Dsd_Size,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
 
     path  =trim(path_MPH)//"/Num_Data_Sets"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) return
     MPH%Num_Data_Sets = check_length_xml_item(text,path,maxlen_IntAl,&
          "Get_MPH_from_xml_tree")
+    ! try to convert the number, to check its validity
+    call GetIntAl(MPH%Num_Data_Sets,value_IntAl,error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Spare 7
 
     return
 
   end subroutine Get_MPH_from_xml_tree
-    !  #]
-  subroutine Fill_MPH_items(MPH, product, proc_stage, proc_center, &
-       product_err, tot_size, sph_size, num_DSD, num_data_sets, error_flag)
-     !  #[
 
-    TYPE(MPH_type), pointer :: MPH
-    character(len=*), intent(in) :: product    ! actually this is the filename
-    character(len=1), intent(in) :: proc_stage ! possible values: N/R/T
-    character(len=*), intent(in) :: proc_center
-    logical,          intent(in) :: product_err
-    integer(IntAd),   intent(in) :: tot_size
-    integer(IntAl),   intent(in) :: sph_size
-    integer(IntAl),   intent(in) :: num_DSD
-    integer(IntAl),   intent(in) :: num_data_sets
-    integer, intent(out) :: error_flag
+    !  #]
+  subroutine Fill_MPH_items(MPH, product, proc_stage, ref_doc, proc_center, &
+                            software_version, product_err, tot_size, &
+                            sph_size, num_DSD, num_data_sets, &
+                            DateTimeStart, DateTimeStop, error_flag)
+     !  #[
+    TYPE(MPH_type),   pointer     :: MPH ! structure to be filled
+    character(len=*), intent(in)  :: product    ! actually this is the filename
+    character(len=1), intent(in)  :: proc_stage ! possible values: N/R/T
+    character(len=*), intent(in)  :: ref_doc
+    character(len=*), intent(in)  :: proc_center
+    character(len=*), intent(in)  :: software_version
+    logical,          intent(in)  :: product_err
+    integer(IntAd),   intent(in)  :: tot_size
+    integer(IntAl),   intent(in)  :: sph_size
+    integer(IntAl),   intent(in)  :: num_DSD
+    integer(IntAl),   intent(in)  :: num_data_sets
+    TYPE(DateTimeType), intent(in)  :: DateTimeStart ! struct(YYYY,MM,DD)
+    TYPE(DateTimeType), intent(in)  :: DateTimeStop  ! struct(YYYY,MM,DD)
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    character(len=max_str_len)         :: text
     character(len=maxlen_BoolKVT)      :: text_BoolKVT
     character(len=maxlen_IntAl)        :: text_IntAl
     character(len=maxlen_IntAd)        :: text_IntAd
@@ -942,8 +1040,8 @@ contains
 
     error_flag = no_error
     IF (.not. associated(MPH)) THEN
-       print *,"ERROR in Fill_MPH_items():"
-       print *,"The pointer to this MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Fill_MPH_items(): "//&
+                   "The pointer to this MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -956,10 +1054,8 @@ contains
     MPH%Proc_Stage          = check_length_xml_item(proc_stage,"Proc_Stage",&
                                  maxlen_Proc_Stage,"Fill_MPH_items")
 
-    ! the MPH structure is identical to all files, so
-    ! this references remains the same for all files of the L2BP
-    text = "See L2B TN2.1, sec.4.4"
-    MPH%Ref_Doc             = check_length_xml_item(text,"Ref_Doc",&
+    ! for L2B this reference is imported from the AuxPar default MPH fields
+    MPH%Ref_Doc             = check_length_xml_item(ref_doc,"Ref_Doc",&
                                  maxlen_Ref_Doc,"Fill_MPH_items")
 
     ! Spare 1
@@ -989,13 +1085,21 @@ contains
 
     ! Spare_2
 
+    ! test the validity if the provided datetimes
+    call TestDateTime(DateTimeStart,error_flag)
+    IF (error_flag .ne. no_error) return
+    call TestDateTime(DateTimeStop,error_flag)
+    IF (error_flag .ne. no_error) return
+
+    MPH%SENSING_START       = Construct_KVT_DateTime(DateTimeStart)
+    MPH%SENSING_STOP        = Construct_KVT_DateTime(DateTimeStop)
+
+    ! Spare_3
+
     ! all following items will be copied from L1B by the subroutine
-    ! Fill_L2B_MPH_From_L1B_MPH() below, and is are usefull
+    ! Fill_L2B_MPH_From_L1B_MPH() below, and are not usefull
     ! for aux files, so leave them empty for now
 
-!    MPH%SENSING_START       = 
-!    MPH%SENSING_STOP        = 
-    ! Spare_3
 !    MPH%PHASE               = 
 !    MPH%CYCLE               = 
 !    MPH%REL_ORBIT           = 
@@ -1182,9 +1286,9 @@ contains
     case("1")
        text = "True"
     case default
-       print *,"ERROR in Copy_MPH_to_xml_tree():"
-       print *,"Incorrect value for KVT field: Leap_Err = ",MPH%Leap_Err
-       print *,"possible values are '0' or '1'"
+       call logmsg(log_error,"ERROR in Copy_MPH_to_xml_tree(): "//&
+                   "Incorrect value for KVT field: Leap_Err = "//MPH%Leap_Err//&
+                   " possible values are '0' or '1'")
        error_flag = error_programming
        return
     end select
@@ -1209,9 +1313,9 @@ contains
     case("1")
        text = "True"
     case default
-       print *,"ERROR in Copy_MPH_to_xml_tree():"
-       print *,"Incorrect value for KVT field: Product_Err = ",MPH%Product_Err
-       print *,"possible values are '0' or '1'"
+       call logmsg(log_error,"ERROR in Copy_MPH_to_xml_tree(): "//&
+                   "Incorrect value for KVT field: Product_Err = "//MPH%Product_Err//&
+                   " possible values are '0' or '1'")
        error_flag = error_programming
        return
     end select
@@ -1245,7 +1349,8 @@ contains
     !  #[ 
 
     ! retrieves the Software_Ver field for several definitions that exist
-    ! for the header file (tested on L1B v.1.01, 1.04,1.05,1.06, 1.07 and L2B)
+    ! for the header file (tested on L1B v.1.01, 1.04,1.05,1.06, 1.07 
+    ! 1.08 and L2B)
     ! Note that this routine should be called before entering the actual
     ! file reading (it does its own file reading!)
     ! Its results may be used to switch on/off workarounds needed
@@ -1290,8 +1395,15 @@ contains
     Software_Version_String(:) = ' '
 
     ! loading xml file
+    nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
+
+    ! remark:
+    ! in this case checking the xmlns attribute is not added, 
+    ! because this GetFileVersion should be compatible with all
+    ! xml files, also older types, and because this checking is done
+    ! already when the full xml file is parsed later.
 
     path_check: do i=1,npaths
        ! check whether the header tag pair is present
@@ -1304,9 +1416,9 @@ contains
     
     IF (.not. exists) THEN
        error_flag = error_reading_file
-       print *,"error in GetFileVersion:"
-       print *,"headerfile has an unrecognised structure"
-       print *,"could not find Software_Ver element ..."
+       call logmsg(log_error,"Error in GetFileVersion: "//&
+                   "headerfile has an unrecognised structure; "//&
+                   "could not find Software_Ver element ...")
        return
     END IF
 
@@ -1314,19 +1426,20 @@ contains
     path = trim(path)//"/Main_Product_Header/Software_Ver"
     call xml_node_get_string(xml_tree,path,text,error_flag)
     IF (error_flag .ne. no_error) then
-       print *,"ERROR in GetFileVersion:"
-       print *,"could not a tag named "//&
-            trim(path)//"/Main_Product_Header/Software_Ver"
+       call logmsg(log_error,"ERROR in GetFileVersion: "//&
+                   "could not a tag named "//&
+                   trim(path)//"/Main_Product_Header/Software_Ver")
        return
     END IF
     
-    Software_Version_String = text
+    Software_Version_String = text(1:maxlen_Software_Ver)
 
     ! possible results are:
     ! "ADM_L1bP/1.04"
     ! "ADM_L1bP/1.05"
     ! "ADM_L1bP/1.06"
     ! "ADM_L1bP/1.07"
+    ! "ADM_L1bP/1.08"
     ! etc. for L1BP product files
     ! 
     ! and:
@@ -1369,13 +1482,29 @@ contains
     return
 
   end subroutine GetFileVersion
+
     !  #]
   !---------------------------------------------
   subroutine Read_MPH_from_KVT(MPH, fileunit, error_flag, CompareOnly, &
-                               Compare, workaround_in)
+                               Compare, workaround1, workaround2)
     !  #[ 
 
     ! read the main product header (KVT values)
+
+    ! implemented workarounds:
+    ! ==>workaround1
+    ! allow the test (actual_product_size .ne. total_product_size) to fail
+    ! This is needed to be able to use L1B v1.05/v1.06 files
+    !
+    ! ==>workaround2
+    ! allow the <Acquisition_Station> field to have 24 characters
+    ! in stead of 20 characters
+    ! This is an IODD change occurred in L1B v1.08, but was a mistake
+    ! and has been reverted in L1B v1.09
+
+    ! Note that I cannot number the workarounds 105/106/108 here because
+    ! this is common MPH code for all files, and these numbers refer
+    ! to the L1B IODD only.
     
     ! if CompareOnly=.true. then
     ! assume the values are already read from the XML file
@@ -1388,23 +1517,25 @@ contains
     ! convention of choice.
 
     TYPE(MPH_type),    pointer     :: MPH
-    integer(i_),       intent(in)  :: fileunit
+    integer,           intent(in)  :: fileunit
     integer,           intent(out) :: error_flag
     logical, optional, intent(in)  :: CompareOnly
     logical, optional, intent(in)  :: Compare
-    logical, optional, intent(in)  :: workaround_in
+    logical, optional, intent(in)  :: workaround1
+    logical, optional, intent(in)  :: workaround2
 
     ! local variables
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: value
     character(len=max_str_len) :: exp_phys_unit
-    integer(i_)                :: exp_val_length, pos, ios
+    integer                    :: exp_val_length, pos, ios
     integer(i8_)               :: total_product_size, actual_product_size
     logical                    :: do_CompareOnly
     logical                    :: do_Compare
     character(len=256)         :: actual_filename
     logical                    :: nmd
-    logical                    :: workaround
+    logical                    :: use_workaround1
+    logical                    :: use_workaround2
     character(len=20)          :: actual_product_size_txt
     character(len=20)          :: total_product_size_txt
 
@@ -1414,12 +1545,16 @@ contains
 
     ! init
     error_flag = no_error
-    workaround = .false.
-    IF (present(workaround_in)) workaround = workaround_in
+
+    use_workaround1 = .false.
+    IF (present(workaround1)) use_workaround1 = workaround1
+
+    use_workaround2 = .false.
+    IF (present(workaround2)) use_workaround2 = workaround2
 
     IF (.not. associated(MPH)) THEN
-       print *,"ERROR in Read_MPH_KVT():"
-       print *,"The pointer to this MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
+                   "The pointer to this MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -1448,7 +1583,8 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Product, value, &
-         "MPH%Product", do_CompareOnly, do_Compare)
+         "MPH%Product", do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read the processing stage flag
     exp_val_length = len(MPH%Proc_Stage)
@@ -1460,17 +1596,18 @@ contains
     ! check the result
     pos = verify(trim(value),"NRBTS")
     IF (pos .ne. 0) THEN
-       print *,"ERROR in Read_MPH_KVT():"
-       print *,"item: PROC_STAGE is only allowed to have the values"
-       print *,"N, S, R, B or T (Normal or Standard processing, Reprocessing, "
-       print *,"Backlog-processing, or Test)"
-       print *,"but is seems to contain: ",trim(value)
+       call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
+                   "item: PROC_STAGE is only allowed to have the values "//&
+                   "N, S, R, B or T (Normal or Standard processing, Reprocessing, "//&
+                   "Backlog-processing, or Test) "//&
+                   "but is seems to contain: "//trim(value))
        error_flag = error_reading_file
        return
     END IF
 
     call Fill_or_Compare_MPH_item(MPH%Proc_Stage, value, &
-         "MPH%Proc_Stage", do_CompareOnly, do_Compare)
+         "MPH%Proc_Stage", do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read the reference document name
     exp_val_length = len(MPH%Ref_Doc)
@@ -1480,22 +1617,28 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Ref_Doc, value, &
-         "MPH%Ref_Doc", do_CompareOnly, do_Compare)
+         "MPH%Ref_Doc", do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Spare_1: this is a spare value without content
     exp_val_length = 40
-    call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
+    call read_spare_kvt_string(fileunit,exp_val_length, error_flag)
     IF (error_flag .ne. no_error) return
 
     ! read the acquisition station ID
-    exp_val_length = len(MPH%Acquisition_Station)
+    if (use_workaround2) then
+       exp_val_length = maxlen_Acq_Stat_108
+    else
+       exp_val_length = maxlen_Acq_Stat
+    end if
     exp_name       = "ACQUISITION_STATION"
     call read_kvt_string(fileunit,exp_name,value,error_flag,&
          expected_value_length=exp_val_length,expect_quotes=.true.)
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Acquisition_Station, value, &
-         "MPH%Acquisition_Station",do_CompareOnly, do_Compare)
+         "MPH%Acquisition_Station",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read the processing center ID
     exp_val_length = len(MPH%Proc_Center)
@@ -1505,7 +1648,8 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Proc_Center, value, &
-         "MPH%Proc_Center",do_CompareOnly, do_Compare)
+         "MPH%Proc_Center",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read the processing time
     exp_val_length = len(MPH%Proc_Time)
@@ -1515,8 +1659,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Proc_Time, value, &
-         "MPH%Proc_Time",do_CompareOnly, do_Compare,&
+         "MPH%Proc_Time",do_CompareOnly, do_Compare, error_flag,&
          CompareAsDate=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the software version number
     exp_val_length = len(MPH%Software_Ver)
@@ -1526,7 +1671,8 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Software_Ver, value, &
-         "MPH%Software_Ver",do_CompareOnly, do_Compare)
+         "MPH%Software_Ver",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Spare_2: this is a spare value without content
     exp_val_length = 40
@@ -1541,8 +1687,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Sensing_Start, value, &
-         "MPH%Sensing_Start",do_CompareOnly, do_Compare,&
+         "MPH%Sensing_Start",do_CompareOnly, do_Compare, error_flag, &
          CompareAsDate=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the stop time of sensing
     exp_val_length = len(MPH%Sensing_Stop)
@@ -1552,9 +1699,10 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Sensing_Stop, value, &
-         "MPH%Sensing_Stop",do_CompareOnly, do_Compare,&
+         "MPH%Sensing_Stop",do_CompareOnly, do_Compare, error_flag, &
          CompareAsDate=.true.)
-    
+        IF (error_flag .ne. no_error) return
+
     ! Spare_3: this is a spare value without content
     exp_val_length = 40
     call read_spare_kvt_string(fileunit,exp_val_length,error_flag)
@@ -1568,7 +1716,8 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Phase, value, &
-         "MPH%Phase",do_CompareOnly, do_Compare)
+         "MPH%Phase",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! read the cycle number
     exp_val_length = len(MPH%Cycle)
@@ -1578,9 +1727,10 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Cycle, value, &
-         "MPH%Cycle",do_CompareOnly, do_Compare,&
+         "MPH%Cycle",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
- 
+    IF (error_flag .ne. no_error) return
+
     ! read the start relative orbit number
     exp_val_length = len(MPH%Rel_Orbit)
     exp_name       = "REL_ORBIT"
@@ -1589,8 +1739,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Rel_Orbit, value, &
-         "MPH%Rel_Orbit",do_CompareOnly, do_Compare,&
+         "MPH%Rel_Orbit",do_CompareOnly, do_Compare, error_flag, &
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the start absolute orbit number
     exp_val_length = len(MPH%Abs_Orbit)
@@ -1600,8 +1751,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Abs_Orbit, value, &
-         "MPH%Abs_Orbit",do_CompareOnly, do_Compare,&
+         "MPH%Abs_Orbit",do_CompareOnly, do_Compare, error_flag, &
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the time of state vector
     exp_val_length = len(MPH%State_Vector_Time)
@@ -1611,8 +1763,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%State_Vector_Time, value, &
-         "MPH%State_Vector_Time",do_CompareOnly, do_Compare,&
+         "MPH%State_Vector_Time",do_CompareOnly, do_Compare, error_flag, &
          CompareAsDate=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the Delta_UT1 = UT1-UTC
     exp_val_length = len(MPH%Delta_UT1)
@@ -1624,8 +1777,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Delta_UT1, value, &
-         "MPH%Delta_UT1",do_CompareOnly, do_Compare,&
+         "MPH%Delta_UT1",do_CompareOnly, do_Compare, error_flag, &
          CompareAsReal=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the X position in Earth-fixed-reference
     exp_val_length = len(MPH%X_Position)
@@ -1637,9 +1791,10 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%X_Position, value, &
-         "MPH%X_Position",do_CompareOnly, do_Compare,&
+         "MPH%X_Position",do_CompareOnly, do_Compare, error_flag, &
          CompareAsReal=.true.)
-   
+    IF (error_flag .ne. no_error) return
+
     ! read the Y position in Earth-fixed-reference
     exp_val_length = len(MPH%Y_Position)
     exp_name       = "Y_POSITION"
@@ -1650,9 +1805,10 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Y_Position, value, &
-         "MPH%Y_Position",do_CompareOnly, do_Compare,&
+         "MPH%Y_Position",do_CompareOnly, do_Compare, error_flag, &
          CompareAsReal=.true.)
-   
+    IF (error_flag .ne. no_error) return
+
     ! read the Z position in Earth-fixed-reference
     exp_val_length = len(MPH%Z_Position)
     exp_name       = "Z_POSITION"
@@ -1663,8 +1819,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Z_Position, value, &
-         "MPH%Z_Position",do_CompareOnly, do_Compare,&
+         "MPH%Z_Position",do_CompareOnly, do_Compare, error_flag, &
          CompareAsReal=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the X velocity in Earth-fixed-reference
     exp_val_length = len(MPH%X_Velocity)
@@ -1676,8 +1833,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%X_Velocity, value, &
-         "MPH%X_Velocity",do_CompareOnly, do_Compare,&
+         "MPH%X_Velocity",do_CompareOnly, do_Compare, error_flag, &
          CompareAsReal=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the Y velocity in Earth-fixed-reference
     exp_val_length = len(MPH%Y_Velocity)
@@ -1689,8 +1847,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Y_Velocity, value, &
-         "MPH%Y_Velocity",do_CompareOnly, do_Compare,&
+         "MPH%Y_Velocity",do_CompareOnly, do_Compare, error_flag, &
          CompareAsReal=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the Z velocity in Earth-fixed-reference
     exp_val_length = len(MPH%Z_Velocity)
@@ -1702,8 +1861,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Z_Velocity, value, &
-         "MPH%Z_Velocity",do_CompareOnly, do_Compare,&
+         "MPH%Z_Velocity",do_CompareOnly, do_Compare, error_flag,&
          CompareAsReal=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the Source of orbit vectors
     exp_val_length = len(MPH%Vector_Source)
@@ -1713,7 +1873,8 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Vector_Source, value, &
-         "MPH%Vector_Source",do_CompareOnly, do_Compare)
+         "MPH%Vector_Source",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
 
     ! Spare_4: this is a spare value without content
     exp_val_length = 40
@@ -1728,8 +1889,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%UTC_SBT_Time, value, &
-         "MPH%UTC_SBT_Time",do_CompareOnly, do_Compare,&
+         "MPH%UTC_SBT_Time",do_CompareOnly, do_Compare, error_flag,&
          CompareAsDate=.true.)
+    IF (error_flag .ne. no_error) return
     ! not used by ADM_Aeolus
 
     ! read the Satellite binary time (not used by ADM_Aeolus)
@@ -1740,8 +1902,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Sat_Binary_Time, value, &
-         "MPH%Sat_Binary_Time",do_CompareOnly, do_Compare,&
+         "MPH%Sat_Binary_Time",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
     ! not used by ADM_Aeolus
 
     ! read the Clock step size  (not used by ADM_Aeolus)
@@ -1754,8 +1917,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Clock_Step, value, &
-         "MPH%Clock_Step",do_CompareOnly, do_Compare,&
+         "MPH%Clock_Step",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
     ! not used by ADM_Aeolus
 
     ! Spare_5: this is a spare value without content
@@ -1771,8 +1935,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Leap_Utc, value, &
-         "MPH%Leap_Utc",do_CompareOnly, do_Compare,&
+         "MPH%Leap_Utc",do_CompareOnly, do_Compare, error_flag,&
          CompareAsDate=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the Leap second sign
     exp_val_length = len(MPH%Leap_Sign)
@@ -1782,8 +1947,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Leap_Sign, value, &
-         "MPH%Leap_Sign",do_CompareOnly, do_Compare,&
+         "MPH%Leap_Sign",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the Leap second error (flag)
     exp_val_length = len(MPH%Leap_Err)
@@ -1793,16 +1959,17 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Leap_Err, value, &
-         "MPH%Leap_Err",do_CompareOnly, do_Compare)
-    
+         "MPH%Leap_Err",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
+ 
     ! extra check, allow only values '0' or '1'
     ! also allow missing for now for testing purposes
     IF ( (trim(MPH%LEAP_ERR) .ne.'0') .and. &
          (trim(MPH%LEAP_ERR) .ne.'1') .and. &
          (trim(MPH%LEAP_ERR) .ne.'') ) THEN
-       print *,"WARNING in Read_MPH_KVT():"
-       print *,"The LEAP_ERR field should contain 0 or 1, but it seems"
-       print *,"to contain: [",trim(MPH%LEAP_ERR),"]"
+       call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
+                   "The LEAP_ERR field should contain 0 or 1, but it seems "//&
+                   "to contain: ["//trim(MPH%LEAP_ERR)//"]")
        error_flag = error_programming
        return
     END IF
@@ -1820,16 +1987,17 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Product_Err, value, &
-         "MPH%Product_Err",do_CompareOnly, do_Compare)
-    
+         "MPH%Product_Err",do_CompareOnly, do_Compare, error_flag)
+    IF (error_flag .ne. no_error) return
+        
     ! extra check, allow only values '0' or '1'
     ! also allow missing for now for testing purposes
     IF ( (trim(MPH%PRODUCT_ERR) .ne.'0') .and. &
          (trim(MPH%PRODUCT_ERR) .ne.'1') .and. &
          (trim(MPH%PRODUCT_ERR) .ne.'') ) THEN
-       print *,"WARNING in Read_MPH_KVT():"
-       print *,"The PRODUCT_ERR field should contain 0 or 1, but it seems"
-       print *,"to contain: [",trim(MPH%PRODUCT_ERR),"]"
+       call logmsg(log_warn,"WARNING in Read_MPH_KVT(): "//&
+                   "The PRODUCT_ERR field should contain 0 or 1, but it seems "//&
+                   "to contain: ["//trim(MPH%PRODUCT_ERR)//"]")
        !error_flag = error_programming
        !return
     END IF
@@ -1843,9 +2011,10 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Tot_Size, value, &
-         "MPH%Tot_Size",do_CompareOnly, do_Compare,&
+         "MPH%Tot_Size",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
-    
+        IF (error_flag .ne. no_error) return
+
     ! convert to a numerical (integer) value
     read(MPH%TOT_SIZE,"(i21)",iostat=ios) total_product_size
     IF (ios .ne. 0) goto 999
@@ -1855,13 +2024,12 @@ contains
 
     ! check the actual filesize
     IF (actual_product_size .le. 0) THEN
-       print *,"ERROR in Read_MPH_KVT():"
        actual_filename(:) = ' '
        inquire(unit=fileunit,named=nmd)
        if (nmd) inquire(unit=fileunit,name=actual_filename)
-       print *,"could not open the file: ",trim(actual_filename)
-       print *,"to retrieve its size (or size equals zero)"
-       print *,"reported filesize = ",actual_product_size
+       call logmsg(log_error,"ERROR in Read_MPH_KVT(): "//&
+                   "could not open the file: "//trim(actual_filename)//&
+                   " to retrieve its size (or size equals zero)")
        error_flag = error_reading_file
        return
     END IF
@@ -1870,7 +2038,7 @@ contains
     IF (actual_product_size .ne. total_product_size) THEN
        write(actual_product_size_txt,"(i20)",err=997) actual_product_size
        write(total_product_size_txt, "(i20)",err=998) total_product_size
-       IF (workaround) THEN
+       IF (use_workaround1) THEN
           call logmsg(log_warn,"WARNING in Read_MPH_KVT(): "//&
                "Actual filesize for L1B DBL file does not match the "//&
                "expected value as given inside this file!!! "//&
@@ -1901,8 +2069,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Sph_Size, value, &
-         "MPH%Sph_Size",do_CompareOnly, do_Compare,&
+         "MPH%Sph_Size",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the number of DSD's
     exp_val_length = len(MPH%Num_Dsd)
@@ -1912,8 +2081,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Num_Dsd, value, &
-         "MPH%Num_Dsd",do_CompareOnly, do_Compare,&
+         "MPH%Num_Dsd",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the length of each DSD (all DSD's shall have the same length)
     exp_val_length = len(MPH%Dsd_Size)
@@ -1924,8 +2094,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Dsd_Size, value, &
-         "MPH%Dsd_Size",do_CompareOnly, do_Compare,&
+         "MPH%Dsd_Size",do_CompareOnly, do_Compare,error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! read the number of DS attached (not all DSD's have a DS attached!)
     exp_val_length = len(MPH%Num_Data_Sets)
@@ -1935,8 +2106,9 @@ contains
     IF (error_flag .ne. no_error) return
 
     call Fill_or_Compare_MPH_item(MPH%Num_Data_Sets, value, &
-         "MPH%Num_Data_Sets",do_CompareOnly, do_Compare,&
+         "MPH%Num_Data_Sets",do_CompareOnly, do_Compare, error_flag,&
          CompareAsInteger=.true.)
+    IF (error_flag .ne. no_error) return
 
     ! Spare_7: this is a spare value without content
     exp_val_length = 40
@@ -1968,7 +2140,7 @@ contains
   end subroutine Read_MPH_from_KVT
 
     !  #]
-  subroutine Write_MPH_to_KVT_gen(MPH, fileunit, error_flag)
+  subroutine Write_MPH_to_KVT_gen(MPH, fileunit, error_flag, workaround)
     !  #[ 
 
     ! Writes the main product header (KVT values)
@@ -1983,15 +2155,16 @@ contains
     TYPE(MPH_type),    pointer       :: MPH
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
     integer,           intent(out)   :: error_flag
+    logical, optional, intent(in)    :: workaround
 
     ! local variables
     character(len=max_str_len) :: varname
     character(len=max_str_len) :: value
     character(len=max_str_len) :: phys_unit
-    integer(i_)                :: max_value_length, pos, ios
+    integer                    :: max_value_length, pos, ios
     integer(IntAuc)            :: Cycle1
     integer(i8_)               :: filepos_end,filepos_start
-    integer(i_)                :: nbytes_written, nbytes_expected
+    integer(i8_)               :: nbytes_written, nbytes_expected
 
     ! a switch that allows using the missing indicator for a given
     ! numerical type, in case the MPH item is still empty
@@ -2001,11 +2174,14 @@ contains
     logical, parameter :: use_missing_indicator = .true. !.false.
 
     integer(IntAc)             :: Leap_Sign1
-    integer(IntAs)             :: Rel_Orbit1,Abs_Orbit1
+    integer(IntAs)             :: Rel_Orbit1
+    integer(IntAus)            :: Abs_Orbit1
     real(FAdoxy)               :: Delta_UT11,&
                                   X_Position1,Y_Position1,Z_Position1, &
                                   X_Velocity1,Y_Velocity1, Z_Velocity1
     integer(IntAul)            :: Sat_Binary_Time1,Clock_Step1
+    character(len=25)          :: txt_nbytes_written, txt_nbytes_expected
+    logical                    :: use_workaround
 
     !------------------------------
     ! writing the MPH KVT elements
@@ -2013,9 +2189,12 @@ contains
 
     error_flag = no_error
 
+    use_workaround = .false.
+    IF (present(workaround)) use_workaround = workaround
+
     IF (.not. associated(MPH)) THEN
-       print *,"ERROR in Write_MPH_to_KVT():"
-       print *,"The pointer to this MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen(): "//&
+                   "The pointer to this MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
@@ -2037,10 +2216,10 @@ contains
     value=MPH%Proc_Stage
     pos = verify(trim(value),"NRBT")
     IF (pos .ne. 0) THEN
-       print *,"ERROR in Write_MPH_to_KVT():"
-       print *,"item: PROC_STAGE is only allowed to have the values"
-       print *,"N, R, T, or B, but is seems to contain: ",trim(value)
-       print *,"Check program."
+       call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen(): "//&
+                   "item: PROC_STAGE is only allowed to have the values "//&
+                   "N, R, T, or B, but is seems to contain: "//trim(value)//&
+                   "; Check program.")
        error_flag = error_programming
        return
     END IF
@@ -2063,7 +2242,12 @@ contains
 
     varname="ACQUISITION_STATION"
     value=MPH%Acquisition_Station
-    max_value_length=len(MPH%Acquisition_Station)
+
+    if (use_workaround) then
+       max_value_length = maxlen_Acq_Stat_108
+    else
+       max_value_length = maxlen_Acq_Stat
+    end if
     call write_kvt_string(fileunit,varname,value,max_value_length,&
                           error_flag,use_quotes=.true.)
     IF (error_flag .ne. no_error) goto 998
@@ -2183,12 +2367,12 @@ contains
     IF (len_trim(MPH%Abs_Orbit) .gt. 0) THEN
        read(value,*,iostat=ios) Abs_Orbit1
        IF (ios .ne. 0) goto 990
-       call SetIntAs(Abs_Orbit1,value(1:maxlen_IntAs),error_flag)
+       call SetIntAus(Abs_Orbit1,value(1:maxlen_IntAus),error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
        IF (use_missing_indicator) THEN
-          Abs_Orbit1 = missing_indicator_IntAs
-          call SetIntAs(Abs_Orbit1,value(1:maxlen_IntAs),error_flag)
+          Abs_Orbit1 = missing_indicator_IntAus
+          call SetIntAus(Abs_Orbit1,value(1:maxlen_IntAus),error_flag)
           IF (error_flag .ne. no_error) goto 998
        ELSE
           ! filling with spaces is not a legal KVT numerical value
@@ -2517,9 +2701,9 @@ contains
     IF ( (trim(MPH%LEAP_ERR) .ne.'0') .and. &
          (trim(MPH%LEAP_ERR) .ne.'1') .and. &
          (trim(MPH%LEAP_ERR) .ne.'') ) THEN
-       print *,"WARNING in Write_MPH_to_KVT():"
-       print *,"The LEAP_ERR field should contain 0 or 1, but it seems"
-       print *,"to contain: [",trim(MPH%LEAP_ERR),"]"
+       call logmsg(log_error,"WARNING in Write_MPH_to_KVT_gen(): "//&
+                   "The LEAP_ERR field should contain 0 or 1, but it seems "//&
+                   "to contain: ["//trim(MPH%LEAP_ERR)//"]")
        error_flag = error_programming
        return
     END IF
@@ -2540,9 +2724,9 @@ contains
     IF ( (trim(MPH%PRODUCT_ERR) .ne.'0') .and. &
          (trim(MPH%PRODUCT_ERR) .ne.'1') .and. &
          (trim(MPH%PRODUCT_ERR) .ne.'') ) THEN
-       print *,"WARNING in Write_MPH_to_KVT():"
-       print *,"The PRODUCT_ERR field should contain 0 or 1, but it seems"
-       print *,"to contain: [",trim(MPH%PRODUCT_ERR),"]"
+       call logmsg(log_error,"WARNING in Write_MPH_to_KVT_gen(): "//&
+                   "The PRODUCT_ERR field should contain 0 or 1, but it seems "//&
+                   "to contain: ["//trim(MPH%PRODUCT_ERR)//"]")
        error_flag = error_programming
        return
     END IF
@@ -2598,15 +2782,17 @@ contains
     call GetFilePointer(fileunit,filepos_end,error_flag)
     IF (error_flag .ne. no_error) goto 998
     
-    nbytes_written  = int(filepos_end-filepos_start,i_)
-    nbytes_expected = GetByteSize_MPH_KVT()
+    nbytes_written  = filepos_end-filepos_start
+    nbytes_expected = GetByteSize_MPH_KVT(workaround)
     
     IF (nbytes_written .ne. nbytes_expected) THEN
-       print *,"ERROR in Write_MPH_to_KVT():"
-       print *,"nbytes_written  = ",nbytes_written
-       print *,"nbytes_expected = ",nbytes_expected
-       print *,"something went wrong when writing the MPH to the KVT"
-       print *,"part of the binary file, probably a programming error ..."
+       write(txt_nbytes_written,*,err=980) nbytes_written
+       write(txt_nbytes_expected,*,err=981) nbytes_expected
+       call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen():"//&
+                   " nbytes_written  = "//trim(txt_nbytes_written)//&
+                   " nbytes_expected = "//trim(txt_nbytes_expected)//&
+                   " something went wrong when writing the MPH to the KVT"//&
+                   " part of the binary file, probably a programming error ...")
        error_flag = error_programming
        return
     END IF
@@ -2616,26 +2802,39 @@ contains
     !------------------------------
     return
 
-990 print *,"WARNING in Write_MPH_to_KVT():"
-    print *,"Could not convert MPH value into KVT: ",value
-    print *,"into an integer number ...."
+980 call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen: "//&
+                "could not convert nbytes_written into a string")
+    error_flag = error_writing_file
     return
 
-991 print *,"WARNING in Write_MPH_to_KVT():"
-    print *,"Could not convert MPH value into KVT: ",value
-    print *,"into a real number ...."
+981 call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen: "//&
+                "could not convert nbytes_expected into a string")
+    error_flag = error_writing_file
     return
 
-998 print *,"ABORTING subroutine Write_MPH_to_KVT"
+990 call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen(): "//&
+                "Could not convert MPH value into KVT: "//trim(value)//&
+                "into an integer number ....")
+    error_flag = error_writing_file
+    return
+
+991 call logmsg(log_error,"ERROR in Write_MPH_to_KVT_gen(): "//&
+                "Could not convert MPH value into KVT: "//trim(value)//&
+                "into a real number ....")
+    error_flag = error_writing_file
+    return
+
+998 call logmsg(log_error,"ABORTING subroutine Write_MPH_to_KVT_gen")
     return
 
   end subroutine Write_MPH_to_KVT_gen
     !  #]
-  subroutine Write_MPH_to_KVT_unbuff(MPH, fileunit, error_flag)
+  subroutine Write_MPH_to_KVT_unbuff(MPH, fileunit, error_flag, workaround)
     !  #[ 
     TYPE(MPH_type),    pointer       :: MPH
     integer,           intent(in)    :: fileunit
     integer,           intent(out)   :: error_flag
+    logical, optional, intent(in)    :: workaround
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -2646,15 +2845,16 @@ contains
     local_fileunit%use_buffering = .false.
     local_fileunit%fileunit      = fileunit
 
-    call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag)
+    call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag, workaround)
 
   end subroutine Write_MPH_to_KVT_unbuff
     !  #]
-  subroutine Write_MPH_to_KVT_buff(MPH, fileunit, error_flag)
+  subroutine Write_MPH_to_KVT_buff(MPH, fileunit, error_flag, workaround)
     !  #[ 
     TYPE(MPH_type),    pointer       :: MPH
     TYPE(BufferedFile_type), pointer :: fileunit
     integer,           intent(out)   :: error_flag
+    logical, optional, intent(in)    :: workaround
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -2665,7 +2865,7 @@ contains
     local_fileunit%use_buffering = .true.
     local_fileunit%buffered_fileunit => fileunit
 
-     call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag)
+     call Write_MPH_to_KVT_gen(MPH, local_fileunit, error_flag, workaround)
 
    end subroutine Write_MPH_to_KVT_buff
     !  #]
@@ -2678,29 +2878,33 @@ contains
 
     error_flag = no_error
     IF (.not. associated(L1B_MPH)) THEN
-       print *,"ERROR in Fill_L2B_MPH_From_L1B_MPH():"
-       print *,"The pointer to this L1B_MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Fill_L2B_MPH_From_L1B_MPH(): "//&
+                   "The pointer to this L1B_MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
     IF (.not. associated(L2B_MPH)) THEN
-       print *,"ERROR in Fill_L2B_MPH_From_L1B_MPH():"
-       print *,"The pointer to this L2B_MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Fill_L2B_MPH_From_L1B_MPH(): "//&
+                   "The pointer to this L2B_MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
 
-    !L2B_MPH%Product(:)             = ' '
-    !L2B_MPH%Proc_Stage(:)          = ' '
-    !L2B_MPH%Ref_Doc(:)             = ' '
+    !L2B_MPH%Product(:)             = ' ' ! copied from L2B FH
+    !L2B_MPH%Proc_Stage(:)          = ' ' ! fixed value "T" for now
+    !L2B_MPH%Ref_Doc(:)             = ' ' ! is set by MPH_Default_Fields
     ! Spare 1
     L2B_MPH%Acquisition_Station(:) = L1B_MPH%Acquisition_Station(:)
-    !L2B_MPH%Proc_Center(:)         = ' '
-    !L2B_MPH%Proc_Time(:)           = ' '
-    !L2B_MPH%Software_Ver(:)        = ' '
+    !L2B_MPH%Proc_Center(:)         = ' ' ! is set by MPH_Default_Fields
+    !L2B_MPH%Proc_Time(:)           = ' ' ! filled using computer clock
+    !L2B_MPH%Software_Ver(:)        = ' ' ! is set by MPH_Default_Fields
     ! Spare_2
-    L2B_MPH%Sensing_Start(:)       = L1B_MPH%Sensing_Start(:)
-    L2B_MPH%Sensing_Stop(:)        = L1B_MPH%Sensing_Stop(:)
+
+    ! these 2 cannot be copied from L1B, because the L2BP may not 
+    ! process all BRC's, in which case the start/stop times will differ
+    !L2B_MPH%Sensing_Start(:)       = L1B_MPH%Sensing_Start(:)
+    !L2B_MPH%Sensing_Stop(:)        = L1B_MPH%Sensing_Stop(:)
+
     ! Spare_3
     L2B_MPH%Phase(:)               = L1B_MPH%Phase(:)
     L2B_MPH%Cycle(:)               = L1B_MPH%Cycle(:)
@@ -2725,11 +2929,11 @@ contains
     L2B_MPH%Leap_Err(:)            = L1B_MPH%Leap_Err(:)
     ! Spare 6
 !    L2B_MPH%Product_Err(:)         = ' '
-!    L2B_MPH%Tot_Size(:)            = ' '
-!    L2B_MPH%Sph_Size(:)            = ' '
-!    L2B_MPH%Num_Dsd(:)             = ' '
-!    L2B_MPH%Dsd_Size(:)            = ' '
-!    L2B_MPH%Num_Data_Sets(:)       = ' '
+!    L2B_MPH%Tot_Size(:)            = ' ' ! calculated
+!    L2B_MPH%Sph_Size(:)            = ' ' ! calculated
+!    L2B_MPH%Num_Dsd(:)             = ' ' ! fixed per filetype
+!    L2B_MPH%Dsd_Size(:)            = ' ' ! is a constant for EE files
+!    L2B_MPH%Num_Data_Sets(:)       = ' ' ! fixed per filetype
     ! Spare 7
 
     return
@@ -2752,46 +2956,51 @@ contains
     error_flag = no_error
 
     IF (.not. associated(L2B_MPH)) THEN
-       print *,"ERROR in Fill_L2B_MPH_From_L1B_MPH():"
-       print *,"The pointer to this L2B_MPH seems not associated !!"
+       call logmsg(log_error,"ERROR in Fill_L2B_MPH_From_L1B_MPH(): "//&
+                   "The pointer to this L2B_MPH seems not associated !!")
        error_flag = error_programming
        return
     END IF
 
     ! Tot_Size
-    IF (Tot_Size .le. 0) THEN
-       print *,'Fill_L2B_MPH_Sizes: WARNING Tot_Size =', Tot_Size
-    END IF
     call SetIntAd(Tot_Size,L2B_MPH%Tot_Size,error_flag)
     IF (error_flag .ne. no_error) return
+    IF (Tot_Size .le. 0) THEN
+       call logmsg(log_warn,"Fill_L2B_MPH_Sizes: WARNING Tot_Size ="//&
+                   trim(L2B_MPH%Tot_Size))
+    END IF
 
     ! Sph_Size
-    IF (Sph_Size .le. 0) THEN
-       print *,'Fill_L2B_MPH_Sizes: WARNING Sph_Size =', Sph_Size
-    END IF
     call SetIntAl(Sph_Size,L2B_MPH%Sph_Size,error_flag)
     IF (error_flag .ne. no_error) return
+    IF (Sph_Size .le. 0) THEN
+       call logmsg(log_warn,"Fill_L2B_MPH_Sizes: WARNING Sph_Size ="//&
+                   trim(L2B_MPH%Sph_Size))
+    END IF
 
     ! Num_Dsd
-    IF (Num_Dsd  .le. 0) THEN
-       print *,'Fill_L2B_MPH_Sizes: WARNING Num_Dsd =', Num_Dsd 
-    END IF
     call SetIntAl(Num_Dsd ,L2B_MPH%Num_Dsd ,error_flag)
     IF (error_flag .ne. no_error) return
+    IF (Num_Dsd  .le. 0) THEN
+       call logmsg(log_warn,"Fill_L2B_MPH_Sizes: WARNING Num_Dsd ="//&
+                   trim(L2B_MPH%Num_Dsd))
+    END IF
 
     ! Dsd_Size
-    IF (Dsd_Size .le. 0) THEN
-       print *,'Fill_L2B_MPH_Sizes: WARNING Dsd_Size =', Dsd_Size
-    END IF
     call SetIntAl(Dsd_Size,L2B_MPH%Dsd_Size,error_flag)
     IF (error_flag .ne. no_error) return
+    IF (Dsd_Size .le. 0) THEN
+       call logmsg(log_warn,"Fill_L2B_MPH_Sizes: WARNING Dsd_Size ="//&
+                   trim(L2B_MPH%Dsd_Size))
+    END IF
 
     ! Num_Data_Sets
-    IF (Num_Data_Sets .le. 0) THEN
-       print *,'Fill_L2B_MPH_Sizes: WARNING Num_Data_Sets =', Num_Data_Sets
-    END IF
     call SetIntAl(Num_Data_Sets,L2B_MPH%Num_Data_Sets,error_flag)
     IF (error_flag .ne. no_error) return
+    IF (Num_Data_Sets .le. 0) THEN
+       call logmsg(log_warn,"Fill_L2B_MPH_Sizes: WARNING Num_Data_Sets ="//&
+                   trim(L2B_MPH%Num_Data_Sets))
+    END IF
 
   end subroutine Fill_MPH_Sizes
   !  #]
@@ -2803,7 +3012,7 @@ contains
     character(len=*),    intent(in)  :: path_in    ! input
     character(len=*),    intent(in)  :: item_name  ! input
     character(len=*),    intent(in)  :: item       ! input
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: path
@@ -2821,7 +3030,7 @@ contains
   end subroutine add_MPH_item
     !  #]
   subroutine Fill_or_Compare_MPH_item(MPH_value,KVT_value,Item,&
-             do_CompareOnly,do_Compare, &
+             do_CompareOnly,do_Compare, error_flag, &
              CompareAsInteger,CompareAsReal,CompareAsDate)
     !  #[
     ! Modifications
@@ -2838,6 +3047,7 @@ contains
     character(len=*), intent(in)    :: Item      ! input
     logical,          intent(in)    :: do_CompareOnly    ! switch
     logical,          intent(in)    :: do_Compare        ! switch
+    integer,          intent(out)   :: error_flag
     logical,optional, intent(in)    :: CompareAsInteger  ! switch
     logical,optional, intent(in)    :: CompareAsReal     ! switch
     logical,optional, intent(in)    :: CompareAsDate     ! switch
@@ -2847,7 +3057,7 @@ contains
     logical :: do_CompareAsReal
     logical :: do_CompareAsDate
     logical :: ValuesDiffer
-    integer(i_)    :: ios
+    integer        :: ios
     integer(IntAd) :: Temp_KVT_IntAd  ! temporary int*8
     integer(IntAd) :: Temp_MPH_IntAd  ! temporary int*8
     real(FAdoxy)   :: Temp_KVT_FAdoxy ! temporary real*8
@@ -2860,6 +3070,7 @@ contains
     Temp_MPH_IntAd = 0
     Temp_KVT_FAdoxy = 0.
     Temp_MPH_FAdoxy = 0.
+    error_flag = no_error
 
     do_CompareAsInteger = .false.
     IF (present(CompareAsInteger)) do_CompareAsInteger = CompareAsInteger
@@ -2914,14 +3125,14 @@ contains
        END IF
 
        IF (ValuesDiffer) THEN
-             print *,"WARNING in Read_MPH_from_KVT():"
-             print *,"XML-MPH and KVT-MPH values for the same item differ !!!"
-             print *,"XML: ",trim(Item),": ",trim(MPH_value)
-             print *,"KVT: ",trim(Item),": ",trim(KVT_value)
-             print *,"keeping value from XML file for now"          
+          call logmsg(log_warn,"WARNING in Read_MPH_from_KVT():"//&
+                      " XML-MPH and KVT-MPH values for the same item differ !!! "//&
+                      " XML: "//trim(Item)//": "//trim(MPH_value)//&
+                      " KVT: "//trim(Item)//": "//trim(KVT_value)//&
+                      " keeping value from XML file for now")
        ELSE
-       ! Poli: added flag do_Compare
-             IF (do_Compare) MPH_value = KVT_value  
+          ! Poli: added flag do_Compare
+          IF (do_Compare) MPH_value = KVT_value
        END IF
     ELSE
        ! store the result
@@ -2931,30 +3142,36 @@ contains
     return
 
     ! error handlers
-990 print *,"WARNING in Fill_or_Compare_MPH_item():"
-    print *,"Item name: ",trim(Item)
-    print *,"Could not convert KVT-MPH value: ",KVT_value
-    print *,"into an integer number ...."
+990 call logmsg(log_error,"ERROR in Fill_or_Compare_MPH_item():"//&
+                " Item name: "//trim(Item)//&
+                " Could not convert KVT-MPH value: "//trim(KVT_value)//&
+                " into an integer number ....")
+    error_flag = error_writing_file
     return
 
-991 print *,"WARNING in Fill_or_Compare_MPH_item():"
-    print *,"Item name: ",trim(Item)
-    print *,"Could not convert XML-MPH value: ",MPH_value
-    print *,"into an integer number ...."
+991 call logmsg(log_error,"ERROR in Fill_or_Compare_MPH_item():"//&
+                " Item name: "//trim(Item)//&
+                " Could not convert XML-MPH value: "//trim(MPH_value)//&
+                " into an integer number ....")
+    error_flag = error_writing_file
     return
 
-992 print *,"WARNING in Fill_or_Compare_MPH_item():"
-    print *,"Item name: ",trim(Item)
-    print *,"Could not convert KVT-MPH value: ",KVT_value
-    print *,"into a real number ...."
+992 call logmsg(log_error,"ERROR in Fill_or_Compare_MPH_item():"//&
+                " Item name: "//trim(Item)//&
+                " Could not convert KVT-MPH value: "//trim(KVT_value)//&
+                " into a real number ....")
+    error_flag = error_writing_file
     return
-993 print *,"WARNING in Fill_or_Compare_MPH_item():"
-    print *,"Item name: ",trim(Item)
-    print *,"Could not convert XML-MPH value: ",MPH_value
-    print *,"into a real number ...."
+
+993 call logmsg(log_error,"ERROR in Fill_or_Compare_MPH_item():"//&
+                " Item name: "//trim(Item)//&
+                " Could not convert XML-MPH value: "//trim(MPH_value)//&
+                "into a real number ....")
+    error_flag = error_writing_file
     return
 
   END subroutine Fill_or_Compare_MPH_item
   !  #]
   !---------------------------------------------
+
 end module MainProductHeader

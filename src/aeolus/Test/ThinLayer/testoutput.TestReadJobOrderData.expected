@@ -10,18 +10,18 @@ xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [W] WARNING in Check_
  loading settings for task nr.             1  named: IPF2B_L1B_L2B
 xxxx-xx-xxTxx:xx:xx.xxxxxx nohost L2BP vv.vv [xxxxxxxxxx]: [P] ReadJobOrderFile: finished loading JobOrder xml file
 test_JobOrderData%Global_Configuration%Processor_Name      = AE_L1B_L2B_WIND
-test_JobOrderData%Global_Configuration%Version             = 01.31
-test_JobOrderData%Global_Configuration%Order_Type          = NRT
+test_JobOrderData%Global_Configuration%Version             = 01.33
+test_JobOrderData%Global_Configuration%Order_Type          = RPRO
 test_JobOrderData%Global_Configuration%Stdout_Log_Level    = INFO
 test_JobOrderData%Global_Configuration%Stderr_Log_Level    = NOOP
-test_JobOrderData%Global_Configuration%Test                = false
+test_JobOrderData%Global_Configuration%Test                = true
 test_JobOrderData%Global_Configuration%Breakpoint_Enable   = false
 test_JobOrderData%Global_Configuration%Acquisition_Station = Kiruna
-test_JobOrderData%Global_Configuration%Processing_Station  = Esrin
+test_JobOrderData%Global_Configuration%Processing_Station  = LOCAL
 test_JobOrderData%Global_Configuration%Sensing_Time_Start  = 20071002_000000000000
 test_JobOrderData%Global_Configuration%Sensing_Time_Stop   = 20071002_000441000000
 test_JobOrderData%Proc_Instructions(1)%Task_Name         = IPF2B_L1B_L2B
-test_JobOrderData%Proc_Instructions(1)%Task_Version      = 01.31
+test_JobOrderData%Proc_Instructions(1)%Task_Version      = 01.33
 test_JobOrderData%Proc_Instructions(1)%Input(01)%File_Type      = ALD_U_N_1B
 test_JobOrderData%Proc_Instructions(1)%Input(01)%File_Name_Type = Physical
 test_JobOrderData%Proc_Instructions(1)%Input(01)%File_Name(01)  = working/90001/AE_TEST_ALD_U_N_1B

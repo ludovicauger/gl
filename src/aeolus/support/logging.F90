@@ -52,12 +52,13 @@ MODULE Logging
   !                            a private log file, independant of the ThinLayer
   !                            logging mechanism (which seems to be an 
   !                            additional new requirement for us?)
+  !        Dec-2007 P. Poli    added GetFatalError() function
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !---------------------------------------------------
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, r_
   USE ErrorHandler, only: no_error, error_programming, error_opening_file
   USE StringTools, only: space,contains_spaces,contains_crnl
   USE LunManager, only: stdout, stderr, get_lun, free_lun
@@ -66,6 +67,7 @@ MODULE Logging
   USE AeolusConstants, only: software_version,software_ProcName
   USE Compiler_Features, only: flush_aeolus
   USE c_support, only: get_hostname, get_process_id
+  USE numerics, only: r8_
   !  #]
   !  #[ Variables and parameters
   IMPLICIT NONE
@@ -78,16 +80,16 @@ MODULE Logging
   character(len=1), parameter :: log_error    = "E"
 
   ! possible log levels
-  integer(i_), parameter :: Log_Level_Debug    = 1
-  integer(i_), parameter :: Log_Level_Info     = 2
-  integer(i_), parameter :: Log_Level_Progress = 3
-  integer(i_), parameter :: Log_Level_Warning  = 4
-  integer(i_), parameter :: Log_Level_Error    = 5
-  integer(i_), parameter :: Log_Level_Noop     = 99
-  integer(i_), parameter :: Log_Level_Default  = Log_Level_Debug
+  integer, parameter :: Log_Level_Debug    = 1
+  integer, parameter :: Log_Level_Info     = 2
+  integer, parameter :: Log_Level_Progress = 3
+  integer, parameter :: Log_Level_Warning  = 4
+  integer, parameter :: Log_Level_Error    = 5
+  integer, parameter :: Log_Level_Noop     = 99
+  integer, parameter :: Log_Level_Default  = Log_Level_Debug
 
-  integer(i_), save :: Stdout_Log_Level   = Log_Level_Info
-  integer(i_), save :: Stderr_Log_Level   = Log_Level_Noop
+  integer, save :: Stdout_Log_Level   = Log_Level_Info
+  integer, save :: Stderr_Log_Level   = Log_Level_Noop
 
   ! To enable signalling of serious errors/showstoppers from within
   ! functions that cannot return an error_flag, the following flag may be
@@ -101,7 +103,7 @@ MODULE Logging
 
   ! some variables to enable using a private logfile
   logical,            save :: UseOptionalLogFile  = .false.
-  integer(i_),        save :: OptionalLogFileUnit = -1
+  integer,            save :: OptionalLogFileUnit = -1
   character(len=256), save :: OptionalLogFile
   !  #]
 contains
@@ -111,7 +113,7 @@ contains
     !  #[
     character(len=*), intent(in)  :: Stdout_Log_Level_txt
     character(len=*), intent(in)  :: Stderr_Log_Level_txt
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
     character(len=*), optional, intent(in) :: OptionalLogFile_in
 
     error_flag = no_error
@@ -201,12 +203,12 @@ contains
     character(len=1),     intent(in) :: msg_type
     character(len=*),     intent(in) :: msg_text
     logical,    optional, intent(in) :: realacc_on
-    integer(i_),optional, intent(in) :: realacc_precision
+    integer,    optional, intent(in) :: realacc_precision
     logical,    optional, intent(in) :: SignalFatalError
     integer,    optional, intent(in) :: FatalError
 
     ! local variables
-    integer(i_) :: pos, ios, log_level
+    integer                          :: pos, ios, log_level
     character(len=1)                 :: msg_type_copy
     character(len=len(msg_text)+256) :: msg_text_copy
     character(len=len(msg_text)+512) :: total_log_msg
@@ -214,7 +216,7 @@ contains
     ! 92+len(msg_txt)+256  (+256 in case of added error texts)
     ! so 512 extra bytes should be a safe margin
     logical                          :: do_realacc
-    integer(i_)                      :: do_realacc_precision
+    integer                          :: do_realacc_precision
     character(len=2)                 :: str_realacc_precision
 
     type(date_type)   :: date_current
@@ -224,12 +226,12 @@ contains
     character(len=15) :: timestring ! 15 chars, format: hh:mm:ss.nnnnnn
     logical, save :: first_call = .true.
     character(len=20) :: txt
-    character(len=20), save :: NodeName
+    character(len=25), save :: NodeName
     character(len=20), save :: ProcName
     character(len=5),  save :: ProcVersion
-    integer(i_)             :: ProcID_nr
+    integer                 :: ProcID_nr
     character(len=12), save :: ProcID
-    real(r_)                :: version_nr
+    real(r8_)               :: version_nr
 
     ! is REALACC required ?
     do_realacc=.false.

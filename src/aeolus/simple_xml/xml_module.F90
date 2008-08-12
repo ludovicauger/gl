@@ -46,6 +46,17 @@ module XML_module
   !                             using the ee_cfi_software with disabled
   !                             schema handling (to let it be compatible 
   !                             with ee_cfi v3.4A for now)
+  !     01-Nov-2007 J. de Kloe  change empty tag handling to ESA default
+  !                             add namespace handling and changed schema
+  !                             setting routines, changed add_attr_to_node
+  !                             to allow adding attributes in normal order
+  !                             (used to be only possible in reversed order)
+  !     12-Nov-2007 J. de Kloe  implemented routine xml_tree_get_namespace
+  !     27-Nov-2007 J. de Kloe  adapted error handling for routine 
+  !                             xml_tree_get_namespace to be more similar
+  !                             to the one in ee_cfi_wrapper_module
+  !     16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ Known problems/limitations:
   !
@@ -59,7 +70,6 @@ module XML_module
   !  #]
   !  #[ Modules used:
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE numerics, only: i_
   USE LunManager, only: get_lun, free_lun, fileunit_stdout
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
@@ -69,12 +79,13 @@ module XML_module
   USE Compiler_Features, only: retchar,tabchar,newline
   !  #]
   !  #[ types, variables and parameters
+
   implicit none
 
   ! make all module contents private, unless explicitely stated otherwise
   private
 
-  integer(i_), parameter :: max_str_len = 512
+  integer, parameter :: max_str_len = 512
   ! should be large enough for all string variables.
   ! the only exception being comment sections in xml, which might have
   ! an arbitrary size
@@ -83,12 +94,12 @@ module XML_module
   ! used for checking only, not for dimensioning variables
   ! note also, that each of these checks occurs only once in a 
   ! strategic place, so they should be easy to maintain/update
-  integer(i_), parameter :: max_node_val_len = 512
-  integer(i_), parameter :: max_attr_val_len = 512
-  integer(i_), parameter :: max_path_len     = 256
-  integer(i_), parameter :: max_err_msg_len  = 512 ! not yet used
-  integer(i_), parameter :: max_node_name_len = 64
-  integer(i_), parameter :: max_attr_name_len = 64
+  integer, parameter :: max_node_val_len = 512
+  integer, parameter :: max_attr_val_len = 512
+  integer, parameter :: max_path_len     = 256
+  integer, parameter :: max_err_msg_len  = 512 ! not yet used
+  integer, parameter :: max_node_name_len = 64
+  integer, parameter :: max_attr_name_len = 64
 
   type node_attr_type
      private
@@ -102,6 +113,7 @@ module XML_module
      character, dimension(:), pointer :: name
      character, dimension(:), pointer :: value
      type(node_attr_type),    pointer :: first_attr
+     type(node_attr_type),    pointer :: last_attr
      type(xml_node_type),     pointer :: parent
      type(xml_node_type),     pointer :: first_child
      type(xml_node_type),     pointer :: next_sibling
@@ -119,14 +131,16 @@ module XML_module
   character(len=*), parameter :: ee_mph_name  = "Main_Product_Header"
   character(len=*), parameter :: ee_sph_name  = "Specific_Product_Header"
 
-  integer(i_), parameter :: elem_is_undefined  = -1
-  integer(i_), parameter :: elem_is_xml_def    =  1
-  integer(i_), parameter :: elem_is_node_start =  2 
-  integer(i_), parameter :: elem_is_node_end   =  3
-  integer(i_), parameter :: elem_is_empty_node =  4 
-  integer(i_), parameter :: elem_is_node_text  =  5
-  integer(i_), parameter :: elem_is_comment    =  6
-  integer(i_), parameter :: eof_reached        = 99
+  character(len=*), parameter :: uri_ns_header = "http://www.esa.int/schemas/ae/"
+
+  integer, parameter :: elem_is_undefined  = -1
+  integer, parameter :: elem_is_xml_def    =  1
+  integer, parameter :: elem_is_node_start =  2 
+  integer, parameter :: elem_is_node_end   =  3
+  integer, parameter :: elem_is_empty_node =  4 
+  integer, parameter :: elem_is_node_text  =  5
+  integer, parameter :: elem_is_comment    =  6
+  integer, parameter :: eof_reached        = 99
 
   character, parameter :: space = ' '
 
@@ -151,7 +165,7 @@ module XML_module
   logical, save :: Do_Allow_xmlns_Attr = .true.
 
   ! the default verbosity setting is Err (as silent as possible)
-  integer(i_), private, save :: LocalVerbosity = VerbosityError
+  integer, private, save :: LocalVerbosity = VerbosityError
 
   !  #]
   !  #[ Module interface
@@ -159,7 +173,8 @@ module XML_module
   ! to this module
   ! public parameters
   public :: max_str_len, ee_root_name, ee_fh_name, &
-            ee_mph_name, ee_sph_name, ee_h_name, ee_vh_name
+            ee_mph_name, ee_sph_name, ee_h_name, ee_vh_name, &
+            uri_ns_header
   ! public types
   public :: xml_node_type
   ! public functions/subroutines
@@ -172,7 +187,11 @@ module XML_module
             xml_tree_create_header, add_ee_orbit_change, &
             xml_node_get_string, check_length_xml_item, check_string_length, &
             xml_tree_read_string_attribute, xml_add_SPH_item, &
-            xml_check_node_exists, xml_tree_set_schema
+            xml_check_node_exists, &
+            xml_tree_set_namespace, xml_tree_get_namespace,&
+            xml_tree_set_schemalocation, &
+            xml_tree_set_no_ns_schemaloc
+  ! to be phased out: xml_tree_set_schema
   !  #]
 contains
   !----------------------------------------
@@ -180,11 +199,12 @@ contains
   subroutine Init_XML(error_flag, ChoosenVerbosity, &
                       CaseSensitiveTagNames, UseEmptyTags, Allow_xmlns_Attr)
     !  #[
-    integer(i_), intent(out) :: error_flag
-    integer(i_), optional, intent(in) :: ChoosenVerbosity
-    logical,     optional, intent(in) :: CaseSensitiveTagNames
-    logical,     optional, intent(in) :: UseEmptyTags
-    logical,     optional, intent(in) :: Allow_xmlns_Attr
+
+    integer, intent(out) :: error_flag
+    integer, optional, intent(in) :: ChoosenVerbosity
+    logical, optional, intent(in) :: CaseSensitiveTagNames
+    logical, optional, intent(in) :: UseEmptyTags
+    logical, optional, intent(in) :: Allow_xmlns_Attr
 
     ! the error flag is not (yet) used here, but is defined to keep this
     ! routine compatible with the one in the ee_cfi_wrapper module
@@ -237,7 +257,7 @@ contains
   subroutine delete_xml_tree(xml_tree, error_flag)
     !  #[
     type(xml_node_type), pointer :: xml_tree
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -266,10 +286,10 @@ contains
   subroutine create_xml_tree(xml_tree, error_flag)
     !  #[ ! allocate and init the root-node
     type(xml_node_type), pointer :: xml_tree ! result
-    integer(i_), intent(out) :: error_flag
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: status
+    integer :: status
 
     error_flag = no_error
 
@@ -307,7 +327,7 @@ contains
     type(xml_node_type), pointer  :: xml_tree
     character(len=*), intent(in)  :: path
     character(len=*), intent(in)  :: name
-    integer(i_),      intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
    
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -336,11 +356,11 @@ contains
     type(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: path
     character(len=*),    intent(in)  :: text
-    integer(i_),         intent(out) :: error_flag
+    integer,         intent(out) :: error_flag
    
     ! local variables
     type(xml_node_type), pointer :: xml_node
-    integer(i_) :: n, j, status
+    integer :: n, j, status
     logical :: text_found
 
     error_flag = no_error
@@ -435,15 +455,16 @@ contains
   !----------------------------------------
   ! add attributes to, or read from a node and
   subroutine xml_tree_add_and_set_attribute(xml_tree,path,attr_name,&
-                                            attr_value,error_flag)
+                                            attr_value,error_flag,at_end)
     !  #[ add a new attribute and fill it
 
     type(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: path
     character(len=*),    intent(in)  :: attr_name
     character(len=*),    intent(in)  :: attr_value
-    integer(i_),         intent(out) :: error_flag
-    
+    integer,             intent(out) :: error_flag
+    logical,   optional, intent(in)  :: at_end
+
     ! local variables
     type(xml_node_type), pointer :: xml_node
 
@@ -470,13 +491,13 @@ contains
     call check_xml_attr_name(attr_name, error_flag)
     IF (error_flag .ne. no_error) return
 
-    call add_attr_to_node(xml_node,attr_name,attr_value,error_flag)
+    call add_attr_to_node(xml_node,attr_name,attr_value,error_flag,at_end)
 
   end subroutine xml_tree_add_and_set_attribute
 
     !  #]
   subroutine xml_tree_read_string_attribute(xml_tree,path,attr_name,&
-                                            attr_value,error_flag)
+                                            attr_value,error_flag,silent)
     !  #[ read an attribute value
     ! Reading attributes is not yet fully implemented in this module.
     !  especially extending the path with @attr_name
@@ -486,8 +507,9 @@ contains
     character(len=*),    intent(in)  :: path
     character(len=*),    intent(in)  :: attr_name
     character(len=*),    intent(out) :: attr_value
-    integer(i_),         intent(out) :: error_flag
-    
+    integer,             intent(out) :: error_flag
+    logical, optional,   intent(in)  :: silent
+
     ! local variables
     type(xml_node_type), pointer :: xml_node
 
@@ -511,7 +533,8 @@ contains
        return
     END IF
 
-    call get_attr_value_from_node(xml_node,attr_name,attr_value,error_flag)
+    call get_attr_value_from_node(xml_node,attr_name,attr_value,error_flag,&
+                                  silent)
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"attribute value = [",trim(attr_value),"]"
@@ -527,7 +550,7 @@ contains
     type(xml_node_type), pointer     :: xml_tree   ! input
     character(len=*),    intent(in)  :: path       ! input
     character(len=*),    intent(out) :: node_value ! result
-    integer(i_),         intent(out) :: error_flag ! result
+    integer,             intent(out) :: error_flag ! result
     
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -580,7 +603,7 @@ contains
     type(xml_node_type), pointer     :: xml_tree   ! input
     character(len=*),    intent(in)  :: path       ! input
     logical,             intent(out) :: exists     ! output
-    integer(i_),         intent(out) :: error_flag ! result
+    integer,             intent(out) :: error_flag ! result
     
     ! local variables
     type(xml_node_type), pointer :: xml_node
@@ -607,7 +630,7 @@ contains
   subroutine xml_tree_print(xml_tree, error_flag)
     !  #[
     type(xml_node_type),   pointer     :: xml_tree
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
 
     write(fileunit_stdout,"(a)") "<?xml version=""1.0""?>"
     call write_node(fileunit_stdout, xml_tree, error_flag)
@@ -619,10 +642,10 @@ contains
 
     type(xml_node_type),   pointer     :: xml_tree
     character(len=*),      intent(in)  :: file_name
-    integer(i_),           intent(out) :: error_flag
+    integer,               intent(out) :: error_flag
 
     ! local variable
-    integer(i_) :: fileunit
+    integer :: fileunit
 
     fileunit = get_lun()
     IF (fileunit .lt. 0) THEN
@@ -651,14 +674,14 @@ contains
     !  #[
     character(len=*),    intent(in)  :: filename   ! input
     type(xml_node_type), pointer     :: xml_tree   ! result
-    integer(i_),         intent(out) :: error_flag ! result
+    integer,             intent(out) :: error_flag ! result
 
     ! local variables
-    integer(i_) :: status, ios
-    integer(i_) :: filesize
-    integer(i_) :: fileunit
-    integer(i_) :: bufferpos
-    integer(i_) :: type
+    integer :: status, ios
+    integer :: filesize
+    integer :: fileunit
+    integer :: bufferpos
+    integer :: type
     character(len=1), dimension(:), pointer :: buffer
     character(len=max_str_len*10) :: text
     character(len=max_str_len*10) :: save_text
@@ -792,8 +815,13 @@ contains
                 call split_attr_text(text, attr_name, attr_value, &
                                      remaining_text)
                 path = "./"
+                ! the at_end flag makes sure the attributes are
+                ! stored in the same order as they are read from the
+                ! file. This is especially important for the
+                ! xmlns:xsi and xsi:schemaLocation attributes
+                ! that may be present in the root node
                 call xml_tree_add_and_set_attribute(xml_tree,path,&
-                     attr_name,attr_value,error_flag)
+                     attr_name,attr_value,error_flag,at_end=.true.)
                 IF (error_flag .ne. no_error) THEN
                    deallocate(buffer)
                    return
@@ -960,7 +988,7 @@ contains
   subroutine create_ee_xml_tree(xml_tree, error_flag)
     !  #[
     type(xml_node_type), pointer     :: xml_tree
-    integer(i_),         intent(out) :: error_flag ! result
+    integer,             intent(out) :: error_flag ! result
 
     error_flag = no_error
 
@@ -989,12 +1017,12 @@ contains
     character(len=*),    intent(in)  :: file_type
     character(len=*),    intent(in)  :: validity_start
     character(len=*),    intent(in)  :: validity_stop
-    integer(i_),         intent(in)  :: file_version
+    integer,             intent(in)  :: file_version
     character(len=*),    intent(in)  :: system
     character(len=*),    intent(in)  :: creator
     character(len=*),    intent(in)  :: creator_version
     character(len=*),    intent(in)  :: creation_date
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: name
@@ -1104,14 +1132,32 @@ contains
 
   end subroutine xml_set_fixed_header
     !  #]
-  subroutine xml_tree_set_schema(xml_tree, xml_schema_ref, error_flag)
-    !  #[
+
+  !----------------------------------------
+  ! subroutines for schema handling
+  !----------------------------------------
+  ! other new routines that might be usefull (not yet implemented):
+  !xml_tree_get_schemalocation
+  !xml_tree_get_no_ns_schemaloc
+  
+  subroutine xml_tree_set_namespace(xml_tree, xml_namespace_uri, error_flag,&
+                                    xml_scope_name)
+    !  #[ ! set the xmlns attribute in the root element
     type(xml_node_type), pointer     :: xml_tree
-    character(len=*),    intent(in)  :: xml_schema_ref
-    integer(i_),         intent(out) :: error_flag
+    character(len=*),    intent(in)  :: xml_namespace_uri
+    integer,             intent(out) :: error_flag
+    character(len=*),    intent(in), optional :: xml_scope_name
+
+    ! URI = uniform resource indicator
+
+    ! the scope may be missing, in which case the global
+    ! namespace xmlns="" will be set,
+    ! if present it should be for example a string like "xsi"
+    ! and the namespace xmlns:xsi="" will be set
 
     ! local variables
     character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
 
     ! init 
     error_flag = no_error
@@ -1119,32 +1165,184 @@ contains
     ! get the name of the root-tag
     xml_root_name = get_node_name(xml_tree)
 
-    if (len_trim(xml_schema_ref) .gt. 0) then
-       ! Note that xmlns:xsi needs to be printed first, 
-       ! before xsi:schemaLocation or xsi:noNamespaceSchemaLocation
-       ! however, the xml_tree_add_and_set_attribute() code adds every 
-       ! new attribute as first in the linked list of attributes
-       ! so first add the one that needs to be printed last....
-!       call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
-!            "xsi:schemaLocation",xml_schema_ref,error_flag)
-!!            "xsi:noNamespaceSchemaLocation",xml_schema_ref,error_flag)
-!       IF (error_flag .ne. no_error) return
-       ! add a schema reference to the root tag
-!       call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,"xmlns:xsi",&
-!            "http://www.w3.org/2001/XMLSchema-instance",error_flag)
-!       IF (error_flag .ne. no_error) return
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_namespace: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+          error_flag = error_xml
+          return
+       end if
+       attr_name = "xmlns:"//trim(xml_scope_name)
     else
-       print *,"WARNING: xml_schema_ref seems empty!"
-       print *," Not adding it to tag "//trim(xml_root_name)//"...."
+       attr_name = "xmlns"
     end if
 
-  end subroutine xml_tree_set_schema
+    if (len_trim(xml_namespace_uri) .eq. 0) then
+       print *,"ERROR in xml_tree_set_namespace: "
+       print *,"xml_namespace_uri seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    ! Note that xmlns:xsi needs to be printed first, 
+    ! before xsi:schemaLocation or xsi:noNamespaceSchemaLocation
+    ! however, the xml_tree_add_and_set_attribute() code adds every 
+    ! new attribute as first in the linked list of attributes
+    ! so first add the one that needs to be printed last....
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,xml_namespace_uri,error_flag)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine xml_tree_set_namespace
+    !  #]
+
+  subroutine xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag,&
+                                    xml_scope_name)
+    !  #[ ! return the xmlns attribute from the root element
+    type(xml_node_type), pointer     :: xml_tree          ! input
+    character(len=*),    intent(out) :: xml_namespace_uri ! result
+    integer,             intent(out) :: error_flag        ! output
+    character(len=*),    intent(in), optional :: xml_scope_name    ! input 
+
+    ! URI = uniform resource indicator
+    ! this function returns the URI for the requested scope
+    ! (for example "xsi") or if not given the global namespace
+    
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+
+    ! init
+    error_flag = no_error
+    xml_namespace_uri(:) = ' '
+
+    ! get the name of the root-tag
+    xml_root_name = "/"//get_node_name(xml_tree)
+
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_namespace: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+           error_flag = error_xml
+           return
+       end if
+       attr_name = "xmlns:"//trim(xml_scope_name)
+    else
+       attr_name = "xmlns"
+    end if
+
+    ! the namespace attribute may be absent (i.e. for L1B v.1.04 files)
+    ! this should just return with an empty namespace string without
+    ! printing any error or warning messages.
+    ! Reporting this problem is done at a higher level.
+    ! NOTE: this is a workaround!
+    ! TODO: remove when these old files have been phased out
+    call xml_tree_read_string_attribute(xml_tree,xml_root_name,attr_name,&
+                                        xml_namespace_uri,error_flag,&
+                                        silent=.true.)
+    IF (error_flag .ne. no_error) return
+
+    if (len_trim(xml_namespace_uri) .eq. 0) then
+       ! no xmlns tag seems present, so return an error
+       error_flag = error_reading_file
+       return
+    end if
+    
+  end subroutine xml_tree_get_namespace
+    !  #]
+  subroutine xml_tree_set_schemalocation(xml_tree, xml_schema_uri, error_flag,&
+                                         xml_scope_name)
+    !  #[ set the ref:schemaLocation or schemaLocation attribute
+    type(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_schema_uri
+    integer,             intent(out) :: error_flag
+    character(len=*),    intent(in), optional :: xml_scope_name
+
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+
+    ! init 
+    error_flag = no_error
+
+    ! get the name of the root-tag
+    xml_root_name = get_node_name(xml_tree)
+
+    if (len_trim(xml_schema_uri) .eq. 0) then
+       print *,"ERROR in xml_tree_set_schemalocation: "
+       print *,"xml_schema_uri seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    if (present(xml_scope_name))then
+       if (len_trim(xml_scope_name) .eq. 0) then
+          print *,"ERROR in xml_tree_set_schemalocation: "
+          print *,"xml_scope_name is present but seems empty!"
+          print *,"this is not allowed."
+          error_flag = error_xml
+          return
+       end if
+       attr_name = trim(xml_scope_name)//":schemaLocation"
+    else
+       attr_name = "schemaLocation"
+    end if
+
+    ! Note that xmlns:xsi needs to be printed first, 
+    ! before xsi:schemaLocation
+    ! the "at_end" switch takes care of this
+
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,xml_schema_uri,error_flag,at_end=.true.)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine xml_tree_set_schemalocation
+    !  #]
+  subroutine xml_tree_set_no_ns_schemaloc(xml_tree, xml_schema_uri, error_flag)
+    !  #[ set the noNamespaceSchemaLocation attribute
+    type(xml_node_type), pointer     :: xml_tree
+    character(len=*),    intent(in)  :: xml_schema_uri
+    integer,             intent(out) :: error_flag
+
+    ! local variables
+    character(len=max_str_len) :: xml_root_name
+    character(len=max_str_len) :: attr_name
+
+    ! init 
+    error_flag = no_error
+
+    ! get the name of the root-tag
+    xml_root_name = get_node_name(xml_tree)
+
+    if (len_trim(xml_schema_uri) .eq. 0) then
+       print *,"ERROR in xml_tree_set_no_ns_schemaloc: "
+       print *,"xml_schema_uri seems empty!"
+       print *,"this is not allowed."
+       error_flag = error_xml
+       return
+    end if
+
+    attr_name = "noNamespaceSchemaLocation"
+
+    ! Note that the global namespace xmlns needs to be printed first, 
+    ! before noNamespaceSchemaLocation (I am not quite sure of this)
+    ! the "at_end" switch takes care of this
+
+    call xml_tree_add_and_set_attribute(xml_tree,xml_root_name,&
+         attr_name,xml_schema_uri,error_flag,at_end=.true.)
+    IF (error_flag .ne. no_error) return
+
+  end subroutine xml_tree_set_no_ns_schemaloc
     !  #]
   subroutine xml_tree_create_header(xml_tree, xml_root, error_flag)
     !  #[
     type(xml_node_type), pointer     :: xml_tree
     character(len=*),    intent(in)  :: xml_root
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: path
@@ -1195,7 +1393,7 @@ contains
     character(len=*),    intent(in)  :: path_in
     character(len=*),    intent(in)  :: item_name
     character(len=*),    intent(in)  :: item
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: path
@@ -1234,13 +1432,13 @@ contains
     character(len=*),    intent(in)  :: tai_of_anx
     character(len=*),    intent(in)  :: utc_of_anx
     character(len=*),    intent(in)  :: ut1_of_anx
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: tmp_path
     character(len=max_str_len) :: name
     character(len=6)           :: count_str
-    integer(i_) :: n
+    integer                    :: n
 
     error_flag = no_error
 
@@ -1273,7 +1471,6 @@ contains
     IF (error_flag .ne. no_error) return
     
   end subroutine add_ee_orbit_change
-
     !  #]
   !----------------------------------------
   ! routines to do some checking 
@@ -1289,7 +1486,7 @@ contains
 
     character(len=*),           intent(in)  :: text_in
     character(len=*),           intent(in)  :: path
-    integer(i_),                intent(in)  :: maxlen_text
+    integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
     character(len=maxlen_text)              :: text_out    ! result
     
@@ -1310,7 +1507,7 @@ contains
     !  #[ 
     character(len=*),           intent(in)  :: text
     character(len=*),           intent(in)  :: element_name
-    integer(i_),                intent(in)  :: maxlen_text
+    integer,                    intent(in)  :: maxlen_text
     character(len=*),           intent(in)  :: subr_name
     
     IF (len_trim(text) .gt. maxlen_text) THEN
@@ -1333,7 +1530,7 @@ contains
     character(len=*),    intent(in)  :: rel_orbit
     character(len=*),    intent(in)  :: cycl_number
     character(len=*),    intent(in)  :: phase_number
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: name
@@ -1385,7 +1582,7 @@ contains
     character(len=*),    intent(in)  :: anx_longitude
     character(len=*),    intent(in)  :: mlst
     character(len=*),    intent(in)  :: mlst_drift
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: name
@@ -1475,7 +1672,7 @@ contains
     character(len=*),    intent(in)  :: tai_of_anx
     character(len=*),    intent(in)  :: utc_of_anx
     character(len=*),    intent(in)  :: ut1_of_anx
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     character(len=max_str_len) :: name
@@ -1519,15 +1716,15 @@ contains
     ! This is only done when the elements are added to the xml_tree
 
     character(len=1), dimension(:), pointer   :: buffer
-    integer(i_),      intent(in)    :: buffersize
-    integer(i_),      intent(inout) :: bufferpos
+    integer,          intent(in)    :: buffersize
+    integer,          intent(inout) :: bufferpos
     character(len=*), intent(out)   :: text
-    integer(i_),      intent(out)   :: element_type
-    integer(i_),      intent(out)   :: error_flag
+    integer,          intent(out)   :: element_type
+    integer,          intent(out)   :: error_flag
 
     ! local variables
     character(len=1) :: inp_char
-    integer(i_)      :: i, j, n, startpos, endpos, text_len
+    integer          :: i, j, n, startpos, endpos, text_len
     logical          :: text_found
 
     error_flag   = no_error
@@ -1671,7 +1868,6 @@ contains
     return
 
   end subroutine read_next_element
-
     !  #]
   subroutine split_node_text(text, node_text, remaining_text)
     !  #[
@@ -1680,7 +1876,7 @@ contains
     character(len=*), intent(out) :: remaining_text
 
     ! local variable
-    integer(i_) :: i
+    integer :: i
 
     ! find any spaces
     space_finding_loop: DO i=1,len_trim(text)
@@ -1705,7 +1901,7 @@ contains
     character(len=*), intent(out) :: remaining_text
 
     ! local variable
-    integer(i_)      :: i, pos_space, pos_equal
+    integer          :: i, pos_space, pos_equal
     logical          :: inside_string 
     character(len=1) :: last_found_quote
 
@@ -1775,10 +1971,10 @@ contains
     !  #]
   function get_nr_of_nodes(xml_tree, path, name) result(count)
     !  #[
-    type(xml_node_type), pointer     :: xml_tree ! input
-    character(len=*)                 :: path     ! input
-    character(len=*)                 :: name     ! input
-    integer(i_)                      :: count    ! result
+    type(xml_node_type), pointer :: xml_tree ! input
+    character(len=*)             :: path     ! input
+    character(len=*)             :: name     ! input
+    integer                      :: count    ! result
 
     ! local variables
     type(xml_node_type), pointer :: parent_node
@@ -1832,12 +2028,12 @@ contains
     !  #[
     type(xml_node_type), pointer     :: xml_node
     character(len=*),    intent(in)  :: name
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     ! local variables
     type(xml_node_type), pointer :: new_node
     type(xml_node_type), pointer :: this_node
-    integer(i_) :: status
+    integer                      :: status
 
     error_flag = no_error
 
@@ -1887,7 +2083,7 @@ contains
   subroutine InitNode(node,error_flag)
     !  #[
     type(xml_node_type), pointer     :: node
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -1901,6 +2097,7 @@ contains
     nullify(node%name)
     nullify(node%value)
     nullify(node%first_attr)
+    nullify(node%last_attr)
     nullify(node%parent)
     nullify(node%first_child)
     nullify(node%next_sibling)
@@ -1916,7 +2113,7 @@ contains
     !  #[
 
     type(xml_node_type), pointer     :: node
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
 
     error_flag = no_error
 
@@ -1995,10 +2192,10 @@ contains
     !  #[
     type(xml_node_type), pointer     :: node
     character(len=*),    intent(in)  :: name       ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     ! local variables
-    integer(i_) :: status
+    integer :: status
 
     error_flag = no_error
 
@@ -2044,10 +2241,10 @@ contains
     ! check the validity of the name to see if any
     ! illegal characters (like slashes, spaces etc.) are present
     character(len=*),    intent(in)  :: name       ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     ! local variables and parameters
-    integer(i_) :: pos
+    integer :: pos
 
     ! the current portland compiler (version 5.2) on KNMI does not support 
     ! the next construct (this is a BUG in this compiler!)
@@ -2099,10 +2296,10 @@ contains
     ! check the validity of the attribute name to see if any
     ! illegal characters (like slashes, spaces etc.) are present
     character(len=*),    intent(in)  :: attr_name  ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     ! local variables and parameters
-    integer(i_) :: pos
+    integer :: pos
 
     ! in attribute names only lowercase is allowed
     character(len=1), dimension(26), parameter :: allowed_chars = &
@@ -2127,6 +2324,9 @@ contains
        IF (len(attr_name) .ge. 4) THEN
           IF (attr_name(1:4) .eq. "xsi:") return
        END IF
+       ! exceptions needed to allow defining namespaces
+       IF (trim(attr_name) .eq. "schemaLocation") return
+       IF (trim(attr_name) .eq. "noNamespaceSchemaLocation") return
     END IF
 
     pos = verify(trim(attr_name),trim(allowed_char_string))
@@ -2151,7 +2351,7 @@ contains
     character(len=1), dimension(:) :: chararray ! input
     character(len=size(chararray)) :: text ! output
 
-    integer(i_) :: n, i
+    integer :: n, i
     n = size(chararray)
 
     ! copy the data from the char array to a string
@@ -2166,7 +2366,7 @@ contains
     character(len=*) :: text ! output
     character(len=1), dimension(len_trim(text)) :: chararray ! output
 
-    integer(i_) :: n, i
+    integer :: n, i
 
     n = len_trim(text)
     IF (n .gt. max_str_len) n = max_str_len
@@ -2187,7 +2387,7 @@ contains
     character(len=len(txt_in)) :: txt_out ! result
 
     ! local variables
-    integer(i_)      :: i,n
+    integer          :: i,n
     character(len=1) :: c
 
     txt_out(:) = ' '
@@ -2207,7 +2407,7 @@ contains
   subroutine step_to_parent(xml_tree, error_flag)
     !  #[
     type(xml_node_type), pointer     :: xml_tree   ! input/output
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(out) :: error_flag ! output
 
     ! local variable
     type(xml_node_type), pointer :: this_node ! input/output
@@ -2246,7 +2446,7 @@ contains
     logical, optional, intent(in) :: fail_silently
 
     ! local variables
-    integer(i_) :: n1, n2, i, n, count, num_matching_tags, ios
+    integer :: n1, n2, i, n, count, num_matching_tags, ios
     character(len=max_str_len) :: tag
     logical :: final_tag, do_fail_silently
     type(xml_node_type), pointer :: this_node
@@ -2538,13 +2738,13 @@ contains
                                   recursion_level_in)
     !  #[
 
-    integer(i_),           intent(in) :: fileunit
+    integer,               intent(in) :: fileunit
     type(xml_node_type),   pointer     :: xml_node
-    integer(i_),           intent(out) :: error_flag
-    integer(i_), optional, intent(in)  :: recursion_level_in
+    integer,               intent(out) :: error_flag
+    integer,     optional, intent(in)  :: recursion_level_in
 
     ! local variables
-    integer(i_) :: recursion_level
+    integer :: recursion_level
     character(len=max_str_len) :: name 
     character(len=max_str_len) :: text
     logical :: child_present
@@ -2628,13 +2828,13 @@ contains
     !  #]
   subroutine write_indented(fileunit,text,recursion_level)
     !  #[
-    integer(i_),      intent(in) :: fileunit
+    integer,          intent(in) :: fileunit
     character(len=*), intent(in) :: text
-    integer(i_),      intent(in) :: recursion_level
+    integer,          intent(in) :: recursion_level
 
     ! local variables
     character(len=len(text)+(recursion_level-1)*2) :: tmp_text
-    integer(i_) :: n
+    integer :: n
 
     n=len_trim(text)
 
@@ -2647,18 +2847,20 @@ contains
 
   end subroutine write_indented
     !  #]
-  subroutine add_attr_to_node(xml_node,attr_name,attr_value,error_flag)
+  subroutine add_attr_to_node(xml_node,attr_name,attr_value,error_flag,at_end)
     !  #[
 
     type(xml_node_type), pointer     :: xml_node
     character(len=*),    intent(in)  :: attr_name
     character(len=*),    intent(in)  :: attr_value
-    integer(i_),         intent(out) :: error_flag
- 
+    integer,             intent(out) :: error_flag
+    logical, optional,   intent(in)  :: at_end
+    
     ! local variables
     TYPE(node_attr_type), pointer :: new_attr
     TYPE(node_attr_type), pointer :: this_attr    
-    integer(i_) :: status
+    integer                       :: status
+    logical                       :: add_at_the_end
 
     error_flag = no_error
 
@@ -2666,6 +2868,16 @@ contains
        error_flag = error_programming
        return
     END IF
+
+    ! the xmlns:xsi attr must allways be defined before the xsi:schemaLocation
+    ! and xsi:NoNamespaceSchemaLocation tags.
+    ! To make sure this happens, the xmlns attributes will be added in front
+    ! of the linked list of attributes, and the xsi:* attributes
+    ! will be added at the end of the linked list of attributes.
+    ! This is why the at_end optional input flag is needed
+
+    add_at_the_end = .false.
+    if (present(at_end)) add_at_the_end = .true.
 
     ! to add: check for double attributes with the same name
     ! (is that forbidden or not ?? it seems to me it should not be possible)
@@ -2737,10 +2949,26 @@ contains
     new_attr%name  = string2chararray(trim(attr_name))
     new_attr%value = string2chararray(trim(attr_value))
 
-    ! link it to the data structure
-    ! (put it as first in the linked list of attributes)
-    new_attr%next_attr => xml_node%first_attr
-    xml_node%first_attr => new_attr
+    if (.not. associated(xml_node%first_attr)) then
+       ! for the first attr of this tag
+       ! point the last_attr pointer to it as well
+       xml_node%first_attr => new_attr
+       xml_node%last_attr  => new_attr
+       nullify(new_attr%next_attr)
+       return
+    end if
+
+    ! link the new attribute to the data structure
+    if (add_at_the_end) then
+       ! add this attribute at the end of the linked list of attributes
+       xml_node%last_attr%next_attr => new_attr
+       xml_node%last_attr           => new_attr
+       nullify(new_attr%next_attr)
+    else
+       ! add this attribute at the head of the linked list of attributes
+       new_attr%next_attr => xml_node%first_attr
+       xml_node%first_attr => new_attr
+    end if
 
     ! done
     IF (LocalVerbosity .ge. VerbosityReport) &
@@ -2748,13 +2976,15 @@ contains
 
   end subroutine add_attr_to_node
     !  #]
-  subroutine get_attr_value_from_node(xml_node,attr_name,attr_value,error_flag)
+  subroutine get_attr_value_from_node(xml_node,attr_name,attr_value,&
+                                      error_flag,silent)
     !  #[
 
     type(xml_node_type), pointer     :: xml_node
     character(len=*),    intent(in)  :: attr_name
     character(len=*),    intent(out) :: attr_value
-    integer(i_),         intent(out) :: error_flag
+    integer,             intent(out) :: error_flag
+    logical, optional,   intent(in)  :: silent
  
     ! local variables
     TYPE(node_attr_type), pointer :: this_attr    
@@ -2791,6 +3021,13 @@ contains
     END DO attr_loop
 
     IF (.not. attr_found) THEN
+       if (present(silent)) then
+          if (silent) then
+             ! just return with the empty attr_value string
+             ! NOTE: this is a workaround!
+             return
+          end if
+       end if
        print *,"ERROR in get_attr_value_from_node():"
        print *,"==>could not find an attribute with name: ",trim(attr_name)
        print *,"in this node."
@@ -2812,8 +3049,8 @@ contains
     !  #]
   recursive subroutine delete_attr(xml_attr, error_flag)
     !  #[
-    TYPE(node_attr_type), pointer    :: xml_attr
-    integer(i_),         intent(out) :: error_flag
+    TYPE(node_attr_type), pointer     :: xml_attr
+    integer,              intent(out) :: error_flag
  
     error_flag = no_error
 

@@ -25,22 +25,36 @@ module ReadAMDdata
   !                               routine to l2b_amd_sph.F90
   !     17-Apr-2007  D. Tan       Remove use_ECF switches.
   !     07-Jun-2007  J. de Kloe   adapted to changed xml interface
-  !
+  !     18-Jun-2007  J. de Kloe   add a nullify statement
+  !     19-Oct-2007  P. Poli      Split AMD_DataType in two parts:
+  !                               AMD_HDR_DataType and AMD_BRC_DataType
+  !                               Modified ReadAMDfile to allow using AMD 
+  !                               header information from another datastructure
+  !     12-Nov-2007 J. de Kloe    added check for xmlns attribute in xml file
+  !     07-Dec-2007 J. de Kloe    adapted to changed Print_FH call
+  !     16-Jan-2008 J. de Kloe    phase out integer kind i_
+  !     17-Jan-2008 J. de Kloe    removed a last few 64bit incompatibilities
+  !     21-Jan-2008 J. de Kloe    added (temporary) workaround switch in the
+  !                               call to Read_MPH_from_KVT
+  !     21-Feb-2008 J. de Kloe    removed the workaround again
   !  #]
   !  #[ Modules used:
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE FixedHeader, only: FH_type, Init_FH, Print_FH, get_fh_from_xml_tree
-  USE MainProductHeader, only: MPH_type, Init_MPH, Print_MPH, &
+  USE FixedHeader, only: FH_type, Print_FH, get_fh_from_xml_tree, &
+                         file_type_AMD
+  USE MainProductHeader, only: MPH_type, Print_MPH, &
                                Get_MPH_from_xml_tree, &
                                Read_MPH_from_KVT
-  USE AMD_DataStructure, only: AMD_DataType, Init_AMD_DataStructure, &
-                               Delete_AMD_DataStructure
+  USE AMD_DataStructure, only: AMD_HDR_DataType, &
+                               AMD_BRC_DataType, &
+                               Init_AMD_HDR_DataStructure, &
+                               Init_AMD_BRC_DataStructure
   USE AMD_Geoloc_ADS,    only: Init_AMD_Geoloc_ADS, Read_AMD_Geoloc_ADS, &
                                Print_AMD_Geoloc_ADS
   USE AMD_Met_MDS,       only: Init_AMD_Met_MDS, Read_AMD_Met_MDS, &
                                Print_AMD_Met_MDS
-  USE L2B_AMD_SPH, only:       Init_L2B_AMD_SPH, Print_L2B_AMD_SPH, &
+  USE L2B_AMD_SPH, only:       Print_L2B_AMD_SPH, &
                                Read_AMD_SPH_KVT, &
                                L2B_AMD_SPH_type, &
                                Get_L2B_AMD_SPH_from_xml_tree, &
@@ -52,18 +66,19 @@ module ReadAMDdata
                                Read_DSD_from_KVT
   USE KVT_module, only: Init_KVT_module
   USE XML_module, only: xml_node_type, Init_XML, xml_load_file, &
-                        xml_tree_print, delete_xml_tree, ee_h_name
+                        xml_tree_print, delete_xml_tree, ee_h_name, &
+                        xml_tree_get_namespace, uri_ns_header
   USE DirectBinaryIO, only: Init_DirectBinaryIO_module, &
                             BigEndian
   USE EE_CFI_Datatypes, only: IntAus, GetIntAus, IntAl, GetIntAl
-
-  USE Numerics, only: i_, i8_, i4_
   USE ErrorHandler, only: no_error, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_writing_file, error_allocate
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
   USE LunManager, only: get_lun, free_lun
+  USE AeolusConstants, only: iodd_version_AuxMet
+  USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
 
   !  #]  
   !  #[ Parameter/Variable/Type declarations
@@ -73,7 +88,7 @@ module ReadAMDdata
   ! make all module contents private, unless explicitely stated otherwise
   private
 
-  integer(i_), parameter :: max_str_len = 512
+  integer, parameter :: max_str_len = 512
 
   ! the default verbosity setting is Error (as silent as possible)
   integer, save :: LocalVerbosity = VerbosityError
@@ -112,15 +127,16 @@ contains
 
   end subroutine InitReadAMDfileModule
     !  #]
-  subroutine ReadAMDfile(AMD, filename, error_flag, Which_DSR, &
+  subroutine ReadAMDfile(AMD_Headers, filename, error_flag, AMD, Which_DSR, &
        ReadAll            , ReadHeaders,      &
        ReadGeoloc_offnadir, ReadGeoloc_nadir, &
        ReadMet_offnadir   , ReadMet_nadir )
     !  #[
-    type(AMD_DataType),    intent(inout) :: AMD
+    type(AMD_HDR_DataType),intent(inout) :: AMD_Headers
     character(len=*),      intent(in)    :: filename ! without extension
     integer,               intent(out)   :: error_flag
-    integer(i_), optional, intent(in)    :: Which_DSR
+    TYPE(AMD_BRC_DataType), optional, intent(inout) :: AMD
+    integer    , optional, intent(in)    :: Which_DSR
     logical,     optional, intent(in)    :: ReadAll ! headers and datasets
     logical,     optional, intent(in)    :: ReadHeaders
     logical,     optional, intent(in)    :: ReadGeoloc_offnadir
@@ -154,13 +170,13 @@ contains
 
     IF (do_ReadHeaders) THEN
        ! needs to be called just once per set of HDR/DBL files
-       call ReadAMDfile_HDR(AMD, filename_hdr, error_flag)
+       call ReadAMDfile_HDR(AMD_Headers, filename_hdr, error_flag)
        IF (error_flag .ne. no_error) return
 ! to add: check if the filename is consistent with the file contents
     END IF
 
     ! needs to be called for every BRC present in a set of HDR/DBL files
-    call ReadAMDfile_DBL(AMD, filename_dbl, error_flag, Which_DSR, &
+    call ReadAMDfile_DBL(AMD_Headers, filename_dbl, error_flag, AMD, Which_DSR, &
          ReadAll, ReadHeaders, &
          ReadGeoloc_offnadir, ReadGeoloc_nadir, &
          ReadMet_offnadir   , ReadMet_nadir )
@@ -172,22 +188,23 @@ contains
     !  #]
   !---------------------------------
   ! private routines
-  subroutine ReadAMDfile_HDR(AMD, filename_hdr, error_flag)
+  subroutine ReadAMDfile_HDR(AMD_Headers, filename_hdr, error_flag)
     !  #[
 
-    type(AMD_DataType), intent(inout)  :: AMD
-    character(len=*),   intent(in)     :: filename_hdr
-    integer,            intent(out)    :: error_flag
+    type(AMD_HDR_DataType), intent(inout)  :: AMD_Headers
+    character(len=*),       intent(in)     :: filename_hdr
+    integer,                intent(out)    :: error_flag
 
     ! local variables
-    integer(i_) :: AllocStatus
     TYPE(xml_node_type), pointer :: xml_tree
-    character(len=256) :: path
+    character(len=256)           :: path
+    character(len=256)           :: xml_namespace_AMD
+    character(len=256)           :: xml_namespace_uri
 
     ! init
     error_flag = no_error
 
-! to check later if: AMD%FH%File_Name .eq. filename
+! todo: add check to see if: AMD_Headers%FH%File_Name .eq. filename
 
     IF (.not. module_is_initialised) THEN
        print *,"ERROR in ReadAMDfile:"
@@ -199,11 +216,41 @@ contains
     IF (LocalVerbosity .ge. VerbosityReport) &
          print *,"reading data from AMD header file: ",trim(filename_hdr)
 
+    nullify(xml_tree)
     call xml_load_file(filename_hdr, xml_tree, error_flag)
     IF (error_flag .ne. no_error) return
 
-    IF (LocalVerbosity .ge. VerbosityReport) &
-         print *,"the xml file was successfully read"
+    ! define which xml namespace should be present
+    !example: xmlns="http://www.esa.int/schemas/ae/ALD_U_N_2B_01.01"
+    !uri_ns_header    ! defined in xml_module
+    !file_type_L2B_N  ! defined in FixedHeader
+    !iodd_version_L2B ! defined in AeolusConstants
+    xml_namespace_AMD = trim(uri_ns_header)//trim(file_type_AMD)//&
+                        "_"//trim(iodd_version_AuxMet)
+
+    ! check whether this namespace is really present in the input file
+    call xml_tree_get_namespace(xml_tree,xml_namespace_uri,error_flag)
+    if (error_flag .ne. no_error) then
+       ! allow this attribute to be missing for now, to allow use
+       ! of outdated files.
+       ! TODO: remove this exception
+       error_flag = no_error
+       call logmsg(log_warn,"WARNING in ReadAMDfile_HDR: "//&
+                   "could not find xmlns attribute in the root tag "//&
+                   "of file: "//trim(filename_hdr))
+    else
+       if (trim(xml_namespace_AMD) .ne. trim(xml_namespace_uri)) &
+            call logmsg(log_warn,"WARNING in ReadAMDfile_HDR: "//&
+                        "expected an xmlns attribute with content: "//&
+                        trim(xml_namespace_AMD)//", but found an "//&
+                        "xmlns attribute with content: "//&
+                        trim(xml_namespace_uri)//". This input file may "//&
+                        "not be compatible with the current software!")
+    end if
+
+
+    call logmsg(log_debug,"ReadAMDfile_HDR: the xml file was "//&
+                          "successfully read")
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"==================="
@@ -213,55 +260,41 @@ contains
     END IF
  
     !------------------------------
-    ! allocate memory to hold the FH, MPH and SPH elements
-    !------------------------------
-    allocate(AMD%FH,AMD%MPH,AMD%SPH,STAT=AllocStatus)
-    IF (AllocStatus .ne. 0) THEN
-       print *,"Allocation failure in subroutine ReadAMDfile_HDR"
-       error_flag = error_allocate
-       return
-    END IF
-    call Init_FH(AMD%FH,error_flag)
-    IF (error_flag .ne. no_error) return
-    call Init_MPH(AMD%MPH,error_flag)
-    IF (error_flag .ne. no_error) return
-    call Init_L2B_AMD_SPH(AMD%SPH,error_flag)
-    IF (error_flag .ne. no_error) return
-
-    !------------------------------
     ! copying the FH XML elements
     !------------------------------
     print *,"copying items to the FH datastructure"
     path = "/"//ee_h_name
-    call Get_FH_from_xml_tree(xml_tree, path, AMD%FH, error_flag)
+    call Get_FH_from_xml_tree(xml_tree, path, AMD_Headers%FH, error_flag)
     IF (error_flag .ne. no_error) return
-    AMD%FH_is_available = .true.
+    AMD_Headers%FH_is_available = .true.
 
     !------------------------------
     ! copying the MPH XML elements
     !------------------------------
     print *,"copying items to the MPH datastructure"
-    call Get_MPH_from_xml_tree(xml_tree, path, AMD%MPH, error_flag)
+    call Get_MPH_from_xml_tree(xml_tree, path, AMD_Headers%MPH, error_flag)
     IF (error_flag .ne. no_error) return
-    AMD%MPH_is_available = .true.
+    AMD_Headers%MPH_is_available = .true.
 
     !------------------------------
     ! copying the SPH XML elements (with DSD's)
     !------------------------------
-    print *,"copying items to the AMD%SPH datastructure"
-    call Get_L2B_AMD_SPH_from_xml_tree(xml_tree, path, AMD%SPH, error_flag)
+    print *,"copying items to the AMD_Headers%SPH datastructure"
+    call Get_L2B_AMD_SPH_from_xml_tree(xml_tree, path, AMD_Headers%SPH, error_flag)
     IF (error_flag .ne. no_error) return
-    AMD%SPH_is_available = .true.
+    AMD_Headers%SPH_is_available = .true.
 
     !------------------------------
     ! done                         
     !------------------------------
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
-       print *,"AMD%FH%..."
-       call Print_FH(AMD%FH)
-       print *,"AMD%MPH%..."
-       call Print_MPH(AMD%MPH)
+       print *,"AMD_Headers%FH%..."
+       call Print_FH(AMD_Headers%FH,error_flag)
+       IF (error_flag .ne. no_error) return
+       print *,"AMD_Headers%MPH%..."
+       call Print_MPH(AMD_Headers%MPH,error_flag)
+       IF (error_flag .ne. no_error) return
     END IF
 
     IF (LocalVerbosity .ge. VerbosityReport) &
@@ -277,15 +310,16 @@ contains
   end subroutine ReadAMDfile_HDR
 
     !  #]
-  subroutine ReadAMDfile_DBL(AMD, filename_dbl, error_flag, Which_DSR, &
+  subroutine ReadAMDfile_DBL(AMD_Headers, filename_dbl, error_flag, AMD, Which_DSR, &
        ReadAll, ReadHeaders, ReadGeoloc_offnadir, ReadGeoloc_nadir, &
          ReadMet_offnadir   , ReadMet_nadir )
     !  #[ read all KVT and binary values for one BRC
 
-    TYPE(AMD_DataType),    intent(inout) :: AMD
+    TYPE(AMD_HDR_DataType),intent(inout) :: AMD_Headers
     character(len=*),      intent(in)    :: filename_dbl
     integer,               intent(out)   :: error_flag
-    integer(i_), optional, intent(in)    :: Which_DSR
+    TYPE(AMD_BRC_DataType), optional, intent(inout) :: AMD
+    integer,     optional, intent(in)    :: Which_DSR
     logical,     optional, intent(in)    :: ReadAll ! headers and datasets
     logical,     optional, intent(in)    :: ReadHeaders
     logical,     optional, intent(in)    :: ReadGeoloc_offnadir
@@ -296,16 +330,13 @@ contains
     ! local variables
 !    character(len=256) :: exp_ds_name ! never used
 !    character(len=256) :: exp_ds_type ! never used
-    integer(i_)        :: fileunit, AllocStatus !, N_Meas_Max, N_range_gates
-    integer(i_)        :: DataSetRecord_to_read
-    ! the g95 has a bug if this is not a 4 byte integer
-    ! so force it for now to be 4byte
-!    integer(i4_)       :: filepos ! never used
-!    integer(i8_)       :: DS_distance ! never used
+    integer            :: fileunit, AllocStatus !, N_Meas_Max, N_range_gates
+    integer            :: DataSetRecord_to_read
+!    integer            :: filepos ! never used
+!    integer            :: DS_distance ! never used
 !    logical            :: order_as_expected ! never used
 !    logical            :: distance_check_ok ! never used
 !    logical            :: size_check_ok ! never used
-
     ! switches to copy the optional input switches to
     logical            :: do_ReadHeaders
     logical            :: do_ReadGeoloc_offnadir
@@ -316,10 +347,10 @@ contains
 ! remark: expected_size_Geoloc_DSR_offnadir is longer than 
 ! 31 characters, so not allowed in standard Fortran90
 
-!    integer(i_) :: exp_size_Geoloc_DSR_offnadir   ! never used
-!    integer(i_) :: expected_size_Geoloc_DSR_nadir ! never used
-!    integer(i_) :: expected_size_Met_DSR_offnadir ! never used
-!    integer(i_) :: expected_size_Met_DSR_nadir    ! never used
+!    integer :: exp_size_Geoloc_DSR_offnadir   ! never used
+!    integer :: expected_size_Geoloc_DSR_nadir ! never used
+!    integer :: expected_size_Met_DSR_offnadir ! never used
+!    integer :: expected_size_Met_DSR_nadir    ! never used
 
 !    logical, optional, intent(in)  :: Compare
     logical :: Compare
@@ -403,32 +434,30 @@ contains
        !------------------------------
        ! allocate memory for the MPH and read it
        !------------------------------
-       IF (.not. AMD%MPH_is_available) THEN
+       IF (.not. AMD_Headers%MPH_is_available) THEN
 
           ! the MPH is allocated and filled when reading the XML file
           ! so this part of the code is usually skipped.
           
-          IF (.not. associated(AMD%MPH)) THEN
-             allocate(AMD%MPH,STAT=AllocStatus)
-             IF (AllocStatus .ne. 0) THEN
-                print *,"Allocation failure in subroutine ReadAMDfile_DBL:"
-                error_flag = error_allocate
-                return
-             END IF
+          IF (.not. associated(AMD_Headers%MPH)) THEN
+             print *,"Error in ReadAMDfile_DBL:"
+             print *,"AMD_Headers%MPH seems not associated !"
+             print *,"this should have been done in Init_AMD_HDR_DataStructure"
+             error_flag = error_programming
+             return
           END IF
 
-          call Init_MPH(AMD%MPH,error_flag)
+          call Read_MPH_from_KVT(AMD_Headers%MPH, fileunit, error_flag)
           IF (error_flag .ne. no_error) return
 
-          call Read_MPH_from_KVT(AMD%MPH, fileunit, error_flag)
-          IF (error_flag .ne. no_error) return
-       
-          AMD%MPH_is_available = .true.
+          AMD_Headers%MPH_is_available = .true.
        ELSE
-          ! Poli: modifed call. Now replace the values in memory by what is read.
+          ! Poli: modified call. 
+          ! Now replace the values in memory by what is read.
           ! read the KVT values anyway, and compare them to what was
           ! read from the XML file
-          call Read_MPH_from_KVT(AMD%MPH, fileunit, error_flag,&
+
+          call Read_MPH_from_KVT(AMD_Headers%MPH, fileunit, error_flag,&
                                   Compare=.true.)
 !                                  CompareOnly=.true.)
           IF (error_flag .ne. no_error) return
@@ -436,13 +465,13 @@ contains
 
        ! an extra check
        ! this check is only possible if the FH is already loaded 
-       IF (AMD%FH_is_available) THEN
-          IF (associated(AMD%FH)) THEN
-             IF (trim(AMD%MPH%PRODUCT) .ne. trim(AMD%FH%File_Name)) THEN
+       IF (AMD_Headers%FH_is_available) THEN
+          IF (associated(AMD_Headers%FH)) THEN
+             IF (trim(AMD_Headers%MPH%PRODUCT) .ne. trim(AMD_Headers%FH%File_Name)) THEN
                 print *,"ERROR in ReadAMDfile_DBL:"
                 print *,"FH File name seems not to match with MPH productname!"
-                print *,"AMD%FH%File_Name = ",trim(AMD%FH%File_Name)
-                print *,"AMD%MPH%PRODUCT  = ",trim(AMD%MPH%PRODUCT)
+                print *,"AMD_Headers%FH%File_Name = ",trim(AMD_Headers%FH%File_Name)
+                print *,"AMD_Headers%MPH%PRODUCT  = ",trim(AMD_Headers%MPH%PRODUCT)
                 error_flag = error_reading_file
                 return
              END IF
@@ -452,32 +481,27 @@ contains
        !------------------------------
        ! allocate memory for the SPH and read it
        !------------------------------
-       IF (.not. AMD%SPH_is_available) THEN
+       IF (.not. AMD_Headers%SPH_is_available) THEN
 
-          IF (.not. associated(AMD%SPH)) THEN
-             allocate(AMD%SPH,STAT=AllocStatus)
-             IF (AllocStatus .ne. 0) THEN
-                print *,"Allocation failure in subroutine ReadAMDfile_DBL:"
-                error_flag = error_allocate
+          IF (.not. associated(AMD_Headers%SPH)) THEN
+             print *,"Error in ReadAMDfile_DBL:"
+             print *,"AMD_Headers%SPH seems not associated !"
+             print *,"this should have been done in Init_AMD_HDR_DataStructure"
+             error_flag = error_programming
                 return
              END IF
 
-          call Init_L2B_AMD_SPH(AMD%SPH,error_flag)
+          call Read_AMD_SPH_KVT(AMD_Headers%SPH, fileunit, error_flag)
           IF (error_flag .ne. no_error) return
        
-          END IF
-       
-          call Read_AMD_SPH_KVT(AMD%SPH, fileunit, error_flag)
-          IF (error_flag .ne. no_error) return
-       
-          AMD%SPH_is_available = .true.
+          AMD_Headers%SPH_is_available = .true.
        else
           ! reread the KVT items and compare then
           ! (not yet implemented, TODO: ) with the values read from xml
           ! this MUST be done here, otherwise the filepointer in the binary
           ! file stays at the start of the SPH block and the reading of 
           ! the DSD's below will fail...
-          call Read_AMD_SPH_KVT(AMD%SPH, fileunit, error_flag)
+          call Read_AMD_SPH_KVT(AMD_Headers%SPH, fileunit, error_flag)
           IF (error_flag .ne. no_error) return
        END IF
 
@@ -493,27 +517,27 @@ contains
 
 ! Adapt the RBC_SPH module
 ! If successful then TODO: Move to AMD_SPH module (currently L2B_AMD_SPH module)
-    IF (.not. associated(AMD%SPH%GeoADS1_DSD)) THEN
+    IF (.not. associated(AMD_Headers%SPH%GeoADS1_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(AMD%SPH%GeoADS1_DSD,STAT=AllocStatus)
+       allocate(AMD_Headers%SPH%GeoADS1_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine ReadAMDfile_DBL/Read_AMD_SPH_from_KVT()"
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(AMD%SPH%GeoADS1_DSD,error_flag)
+       call Init_DSD(AMD_Headers%SPH%GeoADS1_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the AMD%GeoADS1_DSD without comparing
-       call Read_DSD_from_KVT(AMD%SPH%GeoADS1_DSD,fileunit, &
+       ! Read the AMD_Headers%GeoADS1_DSD without comparing
+       call Read_DSD_from_KVT(AMD_Headers%SPH%GeoADS1_DSD,fileunit, &
                               AMD_DS_Name_GeoADS1, &
                               AMD_DS_Type_GeoADS1, error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the AMD%GeoADS1_DSD and compare if needed
+       ! Read the AMD_Headers%GeoADS1_DSD and compare if needed
        Compare = .false. ! TODO: Bring in line with RBC_SPH module
-       call Read_DSD_from_KVT(AMD%SPH%GeoADS1_DSD,fileunit,&
+       call Read_DSD_from_KVT(AMD_Headers%SPH%GeoADS1_DSD,fileunit,&
                               AMD_DS_Name_GeoADS1, &
                               AMD_DS_Type_GeoADS1, error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
@@ -525,27 +549,27 @@ contains
        !------------------------------
 ! Adapt the RBC_SPH module
 ! If successful then TODO: Move to AMD_SPH module (currently L2B_AMD_SPH module)
-    IF (.not. associated(AMD%SPH%GeoADS2_DSD)) THEN
+    IF (.not. associated(AMD_Headers%SPH%GeoADS2_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(AMD%SPH%GeoADS2_DSD,STAT=AllocStatus)
+       allocate(AMD_Headers%SPH%GeoADS2_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine ReadAMDfile_DBL/Read_AMD_SPH_from_KVT()"
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(AMD%SPH%GeoADS2_DSD,error_flag)
+       call Init_DSD(AMD_Headers%SPH%GeoADS2_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the AMD%GeoADS2_DSD without comparing
-       call Read_DSD_from_KVT(AMD%SPH%GeoADS2_DSD,fileunit,&
+       ! Read the AMD_Headers%GeoADS2_DSD without comparing
+       call Read_DSD_from_KVT(AMD_Headers%SPH%GeoADS2_DSD,fileunit,&
                               AMD_DS_Name_GeoADS2, &
                               AMD_DS_Type_GeoADS2, error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the AMD%GeoADS2_DSD and compare if needed
+       ! Read the AMD_Headers%GeoADS2_DSD and compare if needed
        Compare = .false. ! TODO: Bring in line with RBC_SPH module
-       call Read_DSD_from_KVT(AMD%SPH%GeoADS2_DSD,fileunit,&
+       call Read_DSD_from_KVT(AMD_Headers%SPH%GeoADS2_DSD,fileunit,&
                               AMD_DS_Name_GeoADS2, &
                               AMD_DS_Type_GeoADS2, error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
@@ -557,27 +581,27 @@ contains
        !------------------------------
 ! Adapt the RBC_SPH module
 ! If successful then TODO: Move to AMD_SPH module (currently L2B_AMD_SPH module)
-    IF (.not. associated(AMD%SPH%MDS1_DSD)) THEN
+    IF (.not. associated(AMD_Headers%SPH%MDS1_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(AMD%SPH%MDS1_DSD,STAT=AllocStatus)
+       allocate(AMD_Headers%SPH%MDS1_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine ReadAMDfile_DBL/Read_AMD_SPH_from_KVT()"
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(AMD%SPH%MDS1_DSD,error_flag)
+       call Init_DSD(AMD_Headers%SPH%MDS1_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the AMD%MDS1_DSD without comparing
-       call Read_DSD_from_KVT(AMD%SPH%MDS1_DSD,fileunit,&
+       ! Read the AMD_Headers%MDS1_DSD without comparing
+       call Read_DSD_from_KVT(AMD_Headers%SPH%MDS1_DSD,fileunit,&
                               AMD_DS_Name_MDS1,&
                               AMD_DS_Type_MDS1,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the AMD%MDS1_DSD and compare if needed
+       ! Read the AMD_Headers%MDS1_DSD and compare if needed
        Compare = .false. ! TODO: Bring in line with RBC_SPH module
-       call Read_DSD_from_KVT(AMD%SPH%MDS1_DSD,fileunit,&
+       call Read_DSD_from_KVT(AMD_Headers%SPH%MDS1_DSD,fileunit,&
                               AMD_DS_Name_MDS1,&
                               AMD_DS_Type_MDS1,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
@@ -589,27 +613,27 @@ contains
        !------------------------------
 ! Adapt the RBC_SPH module
 ! If successful then TODO: Move to AMD_SPH module (currently L2B_AMD_SPH module)
-    IF (.not. associated(AMD%SPH%MDS2_DSD)) THEN
+    IF (.not. associated(AMD_Headers%SPH%MDS2_DSD)) THEN
        ! allow this, to enable the possibility of reading the dbl file only,
        ! without reading the HDR files.
-       allocate(AMD%SPH%MDS2_DSD,STAT=AllocStatus)
+       allocate(AMD_Headers%SPH%MDS2_DSD,STAT=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
           print *,"Allocation failure in subroutine ReadAMDfile_DBL/Read_AMD_SPH_from_KVT()"
           error_flag = error_allocate
           goto 998
        END IF
-       call Init_DSD(AMD%SPH%MDS2_DSD,error_flag)
+       call Init_DSD(AMD_Headers%SPH%MDS2_DSD,error_flag)
        IF (error_flag .ne. no_error) goto 998
 
-       ! Read the AMD%MDS2_DSD without comparing
-       call Read_DSD_from_KVT(AMD%SPH%MDS2_DSD,fileunit,&
+       ! Read the AMD_Headers%MDS2_DSD without comparing
+       call Read_DSD_from_KVT(AMD_Headers%SPH%MDS2_DSD,fileunit,&
                               AMD_DS_Name_MDS2,&
                               AMD_DS_Type_MDS2,error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       ! Read the AMD%MDS2_DSD and compare if needed
+       ! Read the AMD_Headers%MDS2_DSD and compare if needed
        Compare = .false. ! TODO: Bring in line with RBC_SPH module
-       call Read_DSD_from_KVT(AMD%SPH%MDS2_DSD,fileunit,&
+       call Read_DSD_from_KVT(AMD_Headers%SPH%MDS2_DSD,fileunit,&
                               AMD_DS_Name_MDS2,&
                               AMD_DS_Type_MDS2,error_flag,Compare)
        IF (error_flag .ne. no_error) goto 998
@@ -624,12 +648,22 @@ contains
     ! Determine the number of model layers
     !------------------------------
 
-    call GetIntAus(AMD%SPH%Num_of_Model_Layers, N_Model_Layers, error_flag)
+    call GetIntAus(AMD_Headers%SPH%Num_of_Model_Layers, N_Model_Layers, error_flag)
     IF (error_flag .ne. no_error) return
 
     !------------------------------
     ! read the binary data sets 
     !------------------------------
+
+    ! check that AMD data part is present
+    IF (.not.(present(AMD)) .and. &
+      & (do_ReadGeoloc_offnadir.or.do_ReadGeoloc_nadir.or. &
+      &  do_ReadMet_offnadir.or.do_ReadMet_nadir)) THEN
+        print *,"ERROR in ReadAMDfile_DBL()"
+        print *,"AMD data argument is missing"
+        error_flag = error_programming
+        return
+    ENDIF
 
     !print *,"test: do_ReadGeoloc_offnadir = ",do_ReadGeoloc_offnadir
     IF (do_ReadGeoloc_offnadir) THEN
@@ -675,16 +709,16 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD%SPH%GeoADS1_DSD%nr_of_dataset_records) ) THEN
-          call Read_AMD_Geoloc_ADS(AMD%SPH%GeoADS1_DSD, fileunit, DataSetRecord_to_read, &
+                     AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records) ) THEN
+          call Read_AMD_Geoloc_ADS(AMD_Headers%SPH%GeoADS1_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Geoloc_ADS_off_nadir,error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_off_nadir:"
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
-          print *,"AMD%SPH%GeoADS1_DSD%nr_of_dataset_records = ",&
-               AMD%SPH%GeoADS1_DSD%nr_of_dataset_records
+          print *,"AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records = ",&
+               AMD_Headers%SPH%GeoADS1_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -700,11 +734,11 @@ contains
        !  #[
 
 !
-! D.Tan, TODO or REMOVE: define AMD%headers_are_available
+! D.Tan, TODO or REMOVE: define AMD_Headers%headers_are_available
 !
         print *,"Warning in ReadAMDfile_DBL(): no check on whether headers are available"
 !
-!       IF (.not. AMD%headers_are_available) THEN
+!       IF (.not. AMD_Headers%headers_are_available) THEN
 !          print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_nadir:"
 !          print *,"reading a binary dataset is only possible after reading"
 !          print *,"the AMD headers, but these seem not yet available ..."
@@ -738,16 +772,16 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD%SPH%GeoADS2_DSD%nr_of_dataset_records) ) THEN
-          call Read_AMD_Geoloc_ADS(AMD%SPH%GeoADS2_DSD, fileunit, DataSetRecord_to_read, &
+                     AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records) ) THEN
+          call Read_AMD_Geoloc_ADS(AMD_Headers%SPH%GeoADS2_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Geoloc_ADS_nadir,error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Geoloc_ADS_nadir:"
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
-          print *,"AMD%SPH%GeoADS2_DSD%nr_of_dataset_records = ",&
-               AMD%SPH%GeoADS2_DSD%nr_of_dataset_records
+          print *,"AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records = ",&
+               AMD_Headers%SPH%GeoADS2_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -787,7 +821,7 @@ contains
           ! REMARK: this structure uses an extra rangegate to store the
           ! top of the upper rangebin, and the regular rangegates to store
           ! the bottom of each rangegate
-          call Init_AMD_Met_MDS(AMD%Met_MDS_off_nadir, N_Model_Layers, &
+          call Init_AMD_Met_MDS(AMD%Met_MDS_off_nadir, int(N_Model_Layers), &
                                    error_flag)
 
           IF (error_flag .ne. no_error) return
@@ -800,16 +834,16 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD%SPH%MDS1_DSD%nr_of_dataset_records) ) THEN
-          call Read_AMD_Met_MDS(AMD%SPH%MDS1_DSD, fileunit, DataSetRecord_to_read, &
+                     AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records) ) THEN
+          call Read_AMD_Met_MDS(AMD_Headers%SPH%MDS1_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Met_MDS_off_nadir,error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_off_nadir:"
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
-          print *,"AMD%SPH%MDS1_DSD%nr_of_dataset_records = ",&
-               AMD%SPH%MDS1_DSD%nr_of_dataset_records
+          print *,"AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records = ",&
+               AMD_Headers%SPH%MDS1_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -849,7 +883,7 @@ contains
           ! REMARK: this structure uses an extra rangegate to store the
           ! top of the upper rangebin, and the regular rangegates to store
           ! the bottom of each rangegate
-          call Init_AMD_Met_MDS(AMD%Met_MDS_nadir, N_Model_Layers, &
+          call Init_AMD_Met_MDS(AMD%Met_MDS_nadir, int(N_Model_Layers), &
                                    error_flag)
 
           IF (error_flag .ne. no_error) return
@@ -862,16 +896,16 @@ contains
 
        IF ( (DataSetRecord_to_read .ge. 1) .and. &
             (DataSetRecord_to_read .le. &
-                     AMD%SPH%MDS2_DSD%nr_of_dataset_records) ) THEN
-          call Read_AMD_Met_MDS(AMD%SPH%MDS2_DSD, fileunit, DataSetRecord_to_read, &
+                     AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records) ) THEN
+          call Read_AMD_Met_MDS(AMD_Headers%SPH%MDS2_DSD, fileunit, DataSetRecord_to_read, &
                                    AMD%Met_MDS_nadir,error_flag)
           IF (error_flag .ne. no_error) return
        ELSE
           print *,"ERROR in ReadAMDfile_DBL()==>Read_AMD_Met_MDS_nadir:"
           print *,"DataSetRecord_to_read = ",DataSetRecord_to_read
           print *,"This is outside the available range of datasets !!!"
-          print *,"AMD%SPH%MDS2_DSD%nr_of_dataset_records = ",&
-               AMD%SPH%MDS2_DSD%nr_of_dataset_records
+          print *,"AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records = ",&
+               AMD_Headers%SPH%MDS2_DSD%nr_of_dataset_records
           error_flag = error_reading_file
           return
        END IF
@@ -894,8 +928,8 @@ contains
 !print *,"----------------------------------------------------------"
 !print *,"--------------- extra test prints ------------------------"
 !print *,"----------------------------------------------------------"
-!print *,"AMD%SPH%GeoADS1_DSD%..."
-!call Print_DSD(AMD%SPH%GeoADS1_DSD)
+!print *,"AMD_Headers%SPH%GeoADS1_DSD%..."
+!call Print_DSD(AMD_Headers%SPH%GeoADS1_DSD)
 !print *,"----------------------------------------------------------"
 !print *,"AMD%Geoloc_ADS_off_nadir%... "
 !call Print_AMD_Geoloc_ADS(AMD%Geoloc_ADS_off_nadir,error_flag,PrintAll=.true.)
@@ -914,11 +948,11 @@ contains
 
     IF (LocalVerbosity .ge. VerbosityReport) THEN
        print *,"----------------------------------------------------------"
-       print *,"AMD%MPH%..."
-       call Print_MPH(AMD%MPH,prefix="AMD%MPH")
+       print *,"AMD_Headers%MPH%..."
+       call Print_MPH(AMD_Headers%MPH,error_flag,prefix="AMD_Headers%MPH")
        print *,"----------------------------------------------------------"
-       print *,"AMD%SPH%..."
-       call Print_L2B_AMD_SPH(AMD%SPH,error_flag)
+       print *,"AMD_Headers%SPH%..."
+       call Print_L2B_AMD_SPH(AMD_Headers%SPH,error_flag)
        print *,"----------------------------------------------------------"
     END IF
 
@@ -934,39 +968,32 @@ contains
   end subroutine ReadAMDfile_DBL
 
     !  #]
-  subroutine Load_All_AMD_Profiles(NWPfilename,AMD,error_flag)
+  subroutine Load_All_AMD_Profiles(NWPfilename,AMD_Headers,AMD,error_flag)
     !  #[ read all KVT and binary values for all BRCs
-    character(len=*),                 intent(in)  :: NWPfilename
-    TYPE(AMD_DataType), dimension(:), pointer     :: AMD ! result
-    integer(i_),                      intent(out) :: error_flag
+    character(len=*),       intent(in)    :: NWPfilename
+    TYPE(AMD_HDR_DataType), intent(inout) :: AMD_Headers ! result
+    TYPE(AMD_BRC_DataType), dimension(:), pointer     :: AMD ! result
+    integer,                intent(out)   :: error_flag
 
     ! local variables
-    integer(i_)    :: AllocStatus, iDSR
+    integer        :: AllocStatus, iDSR
     integer(IntAl) :: num_AMD_DSR
-    integer(i_)    :: Num_model_layers
+    integer        :: Num_model_layers
     
     print *, "L2BP_primary: reading aux met data from EE(.hdr, .dbl): "
     print *, trim(NWPfilename)
 
        !  #[ load a proper EE_CFI formatted AMD file
        
-       ! allocate just one element to start with, to enable
        ! loading the AMD headers
-       allocate(AMD(1),stat=AllocStatus)
-       IF (AllocStatus .ne. 0) THEN
-          print *,"Allocation problem for AMD in Load_All_AMD_Profiles()"
-          error_flag = error_allocate
-          return
-       END IF
        
-       Num_Model_Layers = 0 ! For initialization purposes
-       call Init_AMD_DataStructure(AMD(1), Num_Model_Layers, error_flag)
+       call Init_AMD_HDR_DataStructure(AMD_Headers, error_flag)
        IF (error_flag .ne. no_error) return
        
        ! read the header only from AUX_MET file in EE-format
        ! to extract the nr of available profiles
-       call ReadAMDfile(AMD(1), NWPfilename, error_flag, &
-                        Which_DSR = 1,  ReadHeaders=.true.)
+       call ReadAMDfile(AMD_Headers, NWPfilename, error_flag, &
+                        ReadHeaders=.true.)
        IF (error_flag .ne. no_error) return
 
 !       ! get the nr of off-nadir profiles in this file
@@ -975,7 +1002,7 @@ contains
 
        ! WORKAROUND because this field seems not yet filled
        ! in the current AMD datafiles.....
-       call GetIntAl(AMD(1)%SPH%GeoADS1_DSD%num_dsr,num_AMD_DSR,error_flag)
+       call GetIntAl(AMD_Headers%SPH%GeoADS1_DSD%num_dsr,num_AMD_DSR,error_flag)
        IF (error_flag .ne. no_error) return
        !num_AMD_DSR=1
        ! NEXT remark: if this number is set to 2 or higher the program
@@ -985,9 +1012,6 @@ contains
        !num_AMD_DSR=2 ! 1
        ! DT: Should be fixed now that call to Init_AMD_DataStructure passes
        !     AMD(iDSR) and not AMD(1).
-
-       call Delete_AMD_DataStructure(AMD(1))
-       deallocate(AMD)
 
        allocate(AMD(num_AMD_DSR),stat=AllocStatus)
        IF (AllocStatus .ne. 0) THEN
@@ -999,11 +1023,12 @@ contains
        DO iDSR=1,num_AMD_DSR
           ! init this AMD DSR
           Num_Model_Layers = 0 ! For initialization purposes
-          call Init_AMD_DataStructure(AMD(iDSR), Num_Model_Layers, error_flag)
+          call Init_AMD_BRC_DataStructure(AMD(iDSR), Num_Model_Layers, error_flag)
           IF (error_flag .ne. no_error) return
 
           ! read this AMD DSR
-          call ReadAMDfile(AMD(iDSR), NWPfilename, error_flag, &
+          call ReadAMDfile(AMD_Headers, NWPfilename, error_flag, &
+               AMD = AMD(iDSR), &
                Which_DSR = iDSR,  &
                ReadHeaders=.true.,         &
                ReadGeoloc_offnadir=.true., &

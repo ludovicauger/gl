@@ -116,7 +116,8 @@
     integer (kind=jpim) :: errorstatus (kproma), erroralloc
     integer (kind=jpim) :: i_y, i_lev, i_proma, i_chan, i_polid, i_btout
     
-    real    (kind=jprb) :: t_2m_d , q_2m_d , u_10m_d , v_10m_d , ls_d , p_sfc_d , t_sfc_d, zenangle
+    real    (kind=jprb) :: t_2m_d , q_2m_d , u_10m_d , v_10m_d , ls_d , p_sfc_d , t_sfc_d
+    real    (kind=jprb) :: zenangle, latitude
     real    (kind=jprb) :: t_2m_tl, q_2m_tl, u_10m_tl, v_10m_tl, p_sfc_tl, t_sfc_tl
                   
 ! adjustment variables
@@ -209,6 +210,7 @@
        p_sfc_d = p1d_x_xt_d (i_proma,7*kflevg+9)
        t_sfc_d = p1d_x_xt_d (i_proma,7*kflevg+10)
        zenangle= p1d_x_xt_d (i_proma,7*kflevg+13)
+       latitude= p1d_x_xt_d (i_proma,7*kflevg+14)
        
        t_2m_tl  = p1d_x_xt_tl (i_proma,7*kflevg+1)
        q_2m_tl  = p1d_x_xt_tl (i_proma,7*kflevg+2)
@@ -247,6 +249,9 @@
        profiles_d (i_proma) % zenangle   = zenangle
        profiles_d (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2
 
+       profiles_d (i_proma) % latitude   = latitude
+       profiles_d (i_proma) % elevation  = 0.0_JPRB
+
        profiles_d (i_proma) % addsolar   = .false.
        profiles_d (i_proma) % addrefrac  = .false.
 
@@ -279,6 +284,9 @@
 
        profiles_tl (i_proma) % zenangle   = 0.0_JPRB
        profiles_tl (i_proma) % azangle    = RMDI   ! calcemis_mw will run FASTEM-2
+
+       profiles_tl (i_proma) % latitude   = 0.0_JPRB
+       profiles_tl (i_proma) % elevation  = 0.0_JPRB
 
        profiles_tl (i_proma) % addsolar   = .false.
        profiles_tl (i_proma) % addrefrac  = .false.

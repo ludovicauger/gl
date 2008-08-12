@@ -77,16 +77,16 @@ DO i = 0, JPMXNPRED
 ENDDO
 
 ii = 0
-DO i = 0, JPMXNGROUP
-  DO j = i, NBINS
+DO i = 1, JPMXNGROUP
+  DO j = 1, NBINS
     ii = ii + 1
     iwork2(ii)= MPREDXHST(i,j)
  ENDDO
 ENDDO
 CALL mpl_allreduce(   iwork2,'sum',ldreprod=.false.,CDSTRING='STATPRED:')
 ii = 0
-DO i = 0, JPMXNGROUP
-  DO j = i, NBINS
+DO i = 1, JPMXNGROUP
+  DO j = 1, NBINS
     ii = ii + 1
     MPREDXHST(i,j) = iwork2(ii)
   ENDDO

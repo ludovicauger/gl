@@ -10,7 +10,7 @@ Output to stdout was:
  Geoloc_ADS [seems not associated]
  next try, after allocating this ADS
  Geoloc_ADS%...
- ...%DateTime: [missing]                  
+ ...%DateTime: [missing]
  ...%Latitude            = +2147483647 [10^-6 degN]
  ...%Longitude           = +2147483647 [10^-6 degE]
  ...%geoid_height        = +2147483647 [cm]

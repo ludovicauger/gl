@@ -7,10 +7,10 @@ Output to stdout was:
  initialising
  printing datastructure: 
  Cal_ADS%...
- ...%MRC_First_Start_of_Obs_DateTime = [missing]                  
- ...%MRC_Last_Start_of_Obs_DateTime  = [missing]                  
- ...%RRC_First_Start_of_Obs_DateTime = [missing]                  
- ...%RRC_Last_Start_of_Obs_DateTime  = [missing]                  
+ ...%MRC_First_Start_of_Obs_DateTime = 
+ ...%MRC_Last_Start_of_Obs_DateTime  = 
+ ...%RRC_First_Start_of_Obs_DateTime = 
+ ...%RRC_Last_Start_of_Obs_DateTime  = 
  ...%L1B_Char_Data :
      ...%Sat_Char_Data :
          ...%Laser_Wavelength = [missing]    

@@ -224,7 +224,7 @@ SUBROUTINE RTTOV_EC( &
   Real(Kind=jprb)         :: radcosmic(nchannels)
   Real(Kind=jprb)         :: radobs(nchannels)
   Real(Kind=jprb)         :: radskin(nchannels)
-  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans
+  Real(Kind=jprb)         :: ee, em, ss, ss1, ss2, em1, em2, rup, rdn, rco, rts, rtb, trans,tttt
   Integer(Kind=jpim) :: inearestlev_surf(nprofiles)
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -539,6 +539,7 @@ SUBROUTINE RTTOV_EC( &
     Do j = 1,nprofiles
       inearestlev_surf(j:j) = Maxloc(profiles(j) % p, &
        &                        profiles(j) % p < profiles(j) % s2m % p) + 1
+   If (inearestlev_surf(j) > nlevels) inearestlev_surf(j) = nlevels
     End Do
 
     tbcosmic = tcosmic

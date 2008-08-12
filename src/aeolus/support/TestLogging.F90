@@ -1,5 +1,10 @@
 PROGRAM TestLogging ! main program
 
+  ! Written by Jos de Kloe
+  !
+  ! Modifications:
+  !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
+
   ! define modules
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Logging
@@ -9,7 +14,7 @@ PROGRAM TestLogging ! main program
   ! define variables for main program
   IMPLICIT NONE     ! no implicit variable typing
 
-  integer(i_) :: error_flag
+  integer :: error_flag
 
   ! start the main program
 !  call Init_Logging("DEBUG","NOOP",error_flag)

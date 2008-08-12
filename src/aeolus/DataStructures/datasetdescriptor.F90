@@ -43,6 +43,12 @@ module DataSetDescriptor
   !    07-Jun-2007  J. de Kloe adapted to changed xml interface
   !    13-Jun-2007  J. de Kloe adapted Fill_DSD_items to remove a possible
   !                            path that might be present in the Filename field
+  !    08-Jan-2008  J. de Kloe added some explicit truncations for string 
+  !                            copying, to suppress warnings for gfortran
+  !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !    18-Jan-2008  J. de Kloe implement workaround to adapt to the changed 
+  !                            DSD tagname in L1B v1.08 products
+  !
   !  #] 
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -67,7 +73,7 @@ module DataSetDescriptor
                           error_reading_file !, error_allocate
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, &
                               VerbosityReport, print_verbosity_setting
-  USE Numerics, only: i8_, i4_, i_
+  USE Numerics, only: i8_
   USE LunManager, only: fileunit_stdout
   USE Compiler_Features, only: newline
   USE c_support, only: get_filesize
@@ -77,17 +83,17 @@ module DataSetDescriptor
   !  #[ Type definitions and parameters
   implicit none
 
-  integer(i_), parameter :: maxlen_DS_Name    = 28
-  integer(i_), parameter :: maxlen_DS_Type    =  1
-  integer(i_), parameter :: maxlen_Filename   = 62
-  integer(i_), parameter :: maxlen_Byte_Order =  4
+  integer, parameter :: maxlen_DS_Name    = 28
+  integer, parameter :: maxlen_DS_Type    =  1
+  integer, parameter :: maxlen_Filename   = 62
+  integer, parameter :: maxlen_Byte_Order =  4
 
   ! this missing indicator is to be used inside this DSD module only
   ! I use -1 as missing value because this value is impossible
   ! for dataset/filesizes and offsets.
   ! Note that this mising indicator CAN be written to the outputfiles
   ! since the datatypes used are signed integers ......
-  integer(i_), parameter :: missing_indicator_bytes = -1
+  integer, parameter :: missing_indicator_bytes = -1
   character(len=*), parameter :: missing_indicator_bytes_IntAd = &
                                                        "-00000000000000000001"
   character(len=*), parameter :: missing_indicator_bytes_IntAl = "-0000000001"
@@ -216,7 +222,7 @@ contains
   subroutine AsciiWrite_DSD(DSD,fileunit,prefix,error_flag)
     !  #[
     TYPE(DSD_type),   pointer     :: DSD
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: prefix
     integer,          intent(out) :: error_flag
 
@@ -352,8 +358,8 @@ contains
     TYPE(xml_node_type), pointer     :: xml_tree   ! updated
     character(len=*),    intent(in)  :: path_in    ! input
     TYPE(DSD_type),      pointer     :: DSD        ! input
-    integer(i_),         intent(in)  :: which_DSD  ! input
-    integer(i_),         intent(out) :: error_flag ! output
+    integer,             intent(in)  :: which_DSD  ! input
+    integer,             intent(out) :: error_flag ! output
 
     ! local variables
     character(len=max_str_len) :: path
@@ -476,7 +482,7 @@ contains
     !  #]
   subroutine Get_DSD_from_xml_tree(xml_tree, path_in, &
                                    DSD, which_DSD, exp_ds_name, exp_ds_type,&
-                                   error_flag)
+                                   error_flag,workaround)
     !  #[
     TYPE(xml_node_type), pointer     :: xml_tree    ! input
     character(len=*),    intent(in)  :: path_in     ! input
@@ -485,6 +491,7 @@ contains
     character(len=*),    intent(in)  :: exp_ds_name ! input
     character(len=*),    intent(in)  :: exp_ds_type ! input
     integer,             intent(out) :: error_flag  ! output
+    logical, optional,   intent(in)  :: workaround  ! optional input
 
     ! local variables                                                          
     integer                     :: ios
@@ -498,9 +505,13 @@ contains
     integer(IntAd)              :: value_IntAd
     integer(IntAl)              :: value_IntAl
     integer                     :: pos
+    logical                     :: use_workaround
 
     ! init
     error_flag = no_error
+
+    use_workaround = .false.
+    if (present(workaround)) use_workaround = workaround
 
     IF (.not. associated(DSD)) THEN
        print *,"ERROR in Get_DSD_from_xml_tree():"
@@ -520,7 +531,17 @@ contains
     ! request the DSD count attribute and check if the
     ! requested DSD actually exists
     !------------------------------
-    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name//"/List_of_Dsds"
+
+    ! this change is only present in the L1B product v1.08 for now,
+    ! but it will probably be necessary to adapt all our files.
+    ! To enable a gradual shift, use this workaround switch.
+    path = trim(path_in)//"/"//ee_vh_name//"/"//ee_sph_name
+    if (use_workaround) then
+       path = trim(path)//"/List_of_Data_Set_Descriptors"
+    else
+       path = trim(path)//"/List_of_Dsds"
+    end if
+
     attr_name = "count"
     call xml_tree_read_string_attribute(xml_tree,path,attr_name,attr_value,&
          error_flag) 
@@ -540,8 +561,14 @@ contains
     ! copying the DSD XML elements
     !------------------------------
 
-    write(which_DSD_string,"(i2)") which_DSD
-    dsd_path = trim(path)//"/Dsd["//trim(which_DSD_string)//"]"
+    write(which_DSD_string,"(i2.2)") which_DSD
+
+    if (use_workaround) then
+       dsd_path = trim(path)//"/Data_Set_Descriptor["//&
+                  trim(which_DSD_string)//"]"
+    else
+       dsd_path = trim(path)//"/Dsd["//trim(which_DSD_string)//"]"
+    end if
 
     path = trim(dsd_path)//"/Ds_Name"
     call xml_node_get_string(xml_tree,path,text,error_flag) 
@@ -662,7 +689,7 @@ contains
     integer(IntAd),                intent(in)  :: Ds_Offset
     integer(IntAl),                intent(in)  :: Num_Dsr
     integer(IntAl),                intent(in)  :: Dsr_Size    
-    integer(i_),                   intent(out) :: error_flag
+    integer,                       intent(out) :: error_flag
     character(len=*),optional,     intent(in)  :: Filename
 
     ! local variables
@@ -726,7 +753,7 @@ contains
                " The name will be truncated in the output file.")
        end if
        ! store the result
-       DSD%Filename = filename_without_path
+       DSD%Filename = filename_without_path(1:maxlen_Filename)
     END IF
 
 
@@ -805,13 +832,13 @@ contains
     !
     TYPE(DSD_type), pointer     :: DSD
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
-    integer(i_),    intent(out) :: error_flag
+    integer,        intent(out) :: error_flag
 
     ! local variables
     character(len=64) :: varname
     character(len=64) :: value
     character(len=64) :: phys_unit
-    integer(i_)       :: max_value_length
+    integer           :: max_value_length
     integer(i8_)      :: begpos, endpos
     integer(IntAl)    :: Dsd_Size, expected_Dsd_Size
 
@@ -951,8 +978,8 @@ contains
   subroutine Write_DSD_to_KVT_unbuff(DSD, fileunit, error_flag)
     !  #[
     TYPE(DSD_type), pointer     :: DSD
-    integer, intent(in)         :: fileunit
-    integer(i_),    intent(out) :: error_flag
+    integer,        intent(in)  :: fileunit
+    integer,        intent(out) :: error_flag
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -969,9 +996,9 @@ contains
     !  #]
   subroutine Write_DSD_to_KVT_buff(DSD, fileunit, error_flag)
     !  #[
-    TYPE(DSD_type), pointer     :: DSD
-    TYPE(BufferedFile_type), pointer :: fileunit
-    integer(i_),    intent(out) :: error_flag
+    TYPE(DSD_type),          pointer     :: DSD
+    TYPE(BufferedFile_type), pointer     :: fileunit
+    integer,                 intent(out) :: error_flag
 
     ! local variable
     TYPE(DirectBinaryIO_fileunit_type) :: local_fileunit
@@ -993,7 +1020,7 @@ contains
     ! and compares with the already loaded values from the xml header
 
     TYPE(DSD_type),    pointer     :: DSD
-    integer(i_),       intent(in)  :: fileunit
+    integer,           intent(in)  :: fileunit
     character(len=*),  intent(in)  :: exp_ds_name
     character(len=*),  intent(in)  :: exp_ds_type
     integer,           intent(out) :: error_flag
@@ -1003,11 +1030,11 @@ contains
     character(len=max_str_len) :: exp_name
     character(len=max_str_len) :: value
     character(len=max_str_len) :: exp_phys_unit
-    integer(i_)                :: exp_val_length
+    integer                    :: exp_val_length
     logical                    :: do_Compare
     integer(IntAd)             :: Ds_Offset
-!    integer(i_)                :: filesize
-    integer(i_)                :: pos
+!    integer                    :: filesize
+    integer                    :: pos
 
     !-----------------------------
     ! Reading the DSD KVT elements
@@ -1048,7 +1075,7 @@ contains
                                          "DSD%DS_Name",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Name = value
+       DSD%DS_Name = value(1:maxlen_DS_Name)
     END IF
 
     ! check if the name of this dataset equals the expected name
@@ -1072,7 +1099,7 @@ contains
                                          "DSD%DS_Type",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Type = value
+       DSD%DS_Type = value(1:maxlen_DS_Type)
     END IF
 
     ! check the result
@@ -1106,7 +1133,7 @@ contains
                                          "DSD%Filename",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%Filename = value
+       DSD%Filename = value(1:maxlen_Filename)
     END IF
 
     IF (DSD%DS_TYPE .eq. "R") THEN
@@ -1161,7 +1188,7 @@ contains
             "DSD%DS_Offset",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Offset = value
+       DSD%DS_Offset = value(1:maxlen_IntAd)
     END IF
 
     ! read the DS_Size
@@ -1178,7 +1205,7 @@ contains
             "DSD%DS_Size",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DS_Size = value
+       DSD%DS_Size = value(1:maxlen_IntAl)
     END IF
 
     ! read the NUM_DSR
@@ -1193,7 +1220,7 @@ contains
             "DSD%NUM_DSR",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%NUM_DSR = value
+       DSD%NUM_DSR = value(1:maxlen_IntAl)
     END IF
 
     ! read the DSR_Size
@@ -1210,7 +1237,7 @@ contains
             "DSD%DSR_Size",error_flag,CompareAsInteger=.true.)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%DSR_Size = value
+       DSD%DSR_Size = value(1:maxlen_IntAl)
     END IF
 
     ! read the BYTE_ORDER
@@ -1226,7 +1253,7 @@ contains
             "DSD%BYTE_ORDER",error_flag)
        IF (error_flag .ne. no_error) goto 998
     ELSE
-       DSD%BYTE_ORDER = value
+       DSD%BYTE_ORDER = value(1:maxlen_Byte_Order)
     END IF
 
     ! ee_cfi formatted files MUST be big-endian

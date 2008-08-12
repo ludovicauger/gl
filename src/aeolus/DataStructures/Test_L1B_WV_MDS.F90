@@ -5,6 +5,8 @@ program Test_L1B_WV_MDS
   !
   !     Modifications:
   !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      17-Oct-2007  J. de Kloe   added a nullify statement
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #]
 
@@ -14,10 +16,12 @@ program Test_L1B_WV_MDS
 
   implicit none
 
-  integer(i_) :: error_flag
-  integer(i_), parameter :: N_meas = 67
-  integer(i_), parameter :: N_range_gates = 24
+  integer :: error_flag
+  integer, parameter :: N_meas = 67
+  integer, parameter :: N_range_gates = 24
   TYPE(L1B_WV_MDS_type), pointer :: WV_MDS
+
+  nullify(WV_MDS)
 
   print *,"testing L1B_WV_MDS"
   allocate(WV_MDS)

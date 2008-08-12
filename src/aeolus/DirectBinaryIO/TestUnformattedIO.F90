@@ -1,16 +1,23 @@
 program TestUnformattedIO
 
+  ! Written by: J. de Kloe, KNMI
+  !
+  ! Modifications:
+  !     16-Jan-2008  J. de Kloe phase out integer kind i_ 
+
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE DirectBinaryIO, only: OpenDirectBinaryFile, CloseDirectBinaryFile, &
                             Init_DirectBinaryIO_module, LittleEndian, BigEndian
   USE UnformattedIO, only: read_unf_int4arr
   USE ErrorHandler, only: no_error, program_abort, error_opening_file
   USE VerbosityControl, only: VerbosityReport
+  USE Numerics, only: i4_
 
   implicit none
   
-  integer :: a,b,c,error_flag,fileunit,headtailsize,filepos
-  integer, dimension(3) :: arr
+  integer      :: error_flag,fileunit,headtailsize,filepos
+  integer(i4_) :: a,b,c
+  integer(i4_), dimension(3) :: arr
   character(len=256) :: filename
 
   error_flag = no_error

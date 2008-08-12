@@ -8,13 +8,13 @@ program TestL2BC_SPH
   ! History:
   !    26-Oct-2006  D. Tan       Introduce L2C_flag
   !    24-Apr-2007  J. de Kloe   phase out the SummaryVars code
+  !    16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #] 
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2BC_SPH, only: L2BC_SPH_type, Init_L2BC_SPH, Print_L2BC_SPH, &
                       GetByteSize_L2B_SPH_KVT
-  USE Numerics, only: i_
   USE ErrorHandler, only: no_error, program_abort
   USE Logging, only: logmsg,log_error
   USE L2BC_DS_Settings, only: Set_Default_L2BCds_Settings, &
@@ -24,8 +24,8 @@ program TestL2BC_SPH
   !  #[ variables
   implicit none
   TYPE(L2BC_SPH_type), pointer :: test_L2BC_SPH
-  integer(i_) :: error_flag, size
-  logical     :: L2C_flag
+  integer :: error_flag, size
+  logical :: L2C_flag
   !  #]
   !  #[ program code
 

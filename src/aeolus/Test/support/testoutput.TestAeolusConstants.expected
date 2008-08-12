@@ -10,7 +10,7 @@
  ENDREALACC
  
  Defined character string constants:
- software_version  = 01.31
+ software_version  = 01.33
  software_ProcName = L2BP
  software_TaskName = IPF2B_L1B_L2B
  

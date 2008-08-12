@@ -7,6 +7,9 @@ program TestAMD_DataStructure
   !     Modifications
   !      31-Jan-2006 D. Tan      Original version
   !      12-May-2006 D. Tan      Null use of ParKind1 module
+  !      19-Oct-2007 P. Poli     split AMD_DataType in two parts:
+  !                              AMD_HDR_DataType and AMD_BRC_DataType
+  !      16-Jan-2008 J. de Kloe  phase out integer kind i_
   !
   !  #]
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
@@ -15,18 +18,29 @@ program TestAMD_DataStructure
 
   implicit none
 
-  TYPE(AMD_DataType) :: AMD
-  integer(i_)        :: error_flag
-  integer(i_), parameter :: N_model_levels         = 60
+  TYPE(AMD_HDR_DataType) :: AMD_Headers
+  TYPE(AMD_BRC_DataType) :: AMD
+  integer                :: error_flag
+  integer, parameter     :: N_model_levels         = 60
 
-  print *,"test AMD_DataStructure"
+  print *,"test AMD_HDR_DataStructure"
 
-  call Init_AMD_DataStructure(AMD, N_model_levels, error_flag)
+  call Init_AMD_HDR_DataStructure(AMD_Headers, error_flag)
   IF (error_flag .ne. no_error) &
-       call program_abort(error_flag,"Init_AMD_DataStructure")
+       call program_abort(error_flag,"Init_AMD_HDR_DataStructure")
   print *,"structure is initialised"
 
-  call Delete_AMD_DataStructure(AMD)
+  call Delete_AMD_HDR_DataStructure(AMD_Headers)
+  print *,"structure is deleted"
+
+  print *,"test AMD_BRC_DataStructure"
+
+  call Init_AMD_BRC_DataStructure(AMD, N_model_levels, error_flag)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"Init_AMD_BRC_DataStructure")
+  print *,"structure is initialised"
+
+  call Delete_AMD_BRC_DataStructure(AMD)
   print *,"structure is deleted"
 
 end program TestAMD_DataStructure

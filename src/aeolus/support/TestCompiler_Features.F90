@@ -5,15 +5,15 @@ program TestCompiler_Features
   !
   ! Modifications:
   !     12-May-2006  D. Tan       Null use of ParKind1 module
+  !     16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE Compiler_Features
-  USE numerics, only: i_
 
   implicit none
 
-  integer(i_) :: n, nargs
+  integer            :: n, nargs
   character(len=256) :: arg
 
   print *,"---------------------------"

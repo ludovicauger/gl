@@ -18,13 +18,16 @@ module L1B_US_MDS
   !      10-Jan-2006 J. de Kloe new DateTime type
   !      22-Feb-2006 P. Poli    Upgrade to DLR IODD L1B-IODD.231105
   !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      03-Nov-2006 P. Poli    moved and cleaned-up reading part
+  !      03-Jan-2008 J. de Kloe added nullify statements to make the code
+  !                             more robust
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
   !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_, r8_, real2txt
+  USE Numerics, only: i8_, r8_, real2txt
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime, &
                               read_DateTime_from_bin_file, maxlen_DateTime_KVT, &
@@ -89,8 +92,8 @@ contains
   subroutine Read_Rangebin_US_Mie(Rangebin_US_Mie,fileunit,error_flag)
     !  #[
     TYPE(Rangebin_US_Mie_type), intent(out) :: Rangebin_US_Mie ! result
-    integer(i_),            intent(in)  :: fileunit    ! input
-    integer(i_),            intent(out) :: error_flag  ! result
+    integer,                    intent(in)  :: fileunit    ! input
+    integer,                    intent(out) :: error_flag  ! result
 
     ! local variables
     integer(IntAuc) :: value_IntAuc
@@ -179,8 +182,8 @@ contains
   subroutine Read_Rangebin_US_Rayleigh(Rangebin_US_Rayleigh,fileunit,error_flag)
     !  #[
     TYPE(Rangebin_US_Rayleigh_type), intent(out) :: Rangebin_US_Rayleigh ! result
-    integer(i_),            intent(in)  :: fileunit    ! input
-    integer(i_),            intent(out) :: error_flag  ! result
+    integer,                intent(in)  :: fileunit    ! input
+    integer,                intent(out) :: error_flag  ! result
 
     ! local variables
     integer(IntAuc) :: value_IntAuc
@@ -290,11 +293,11 @@ contains
   subroutine Init_US(US, N_range_gates, error_flag)
     !  #[
     TYPE(US_type), intent(out) :: US            ! output
-    integer(i_),   intent(in)  :: N_range_gates ! input
-    integer(i_),   intent(out) :: error_flag    ! output
+    integer,       intent(in)  :: N_range_gates ! input
+    integer,       intent(out) :: error_flag    ! output
 
         ! local variable
-    integer(i_) :: r, AllocStatus
+    integer :: r, AllocStatus
 
     error_flag = no_error
 
@@ -329,8 +332,15 @@ contains
     !  #[
     TYPE(US_type), intent(inout) :: US
 
-    IF (associated(US%Mie)) deallocate(US%Mie)
-    IF (associated(US%Rayleigh)) deallocate(US%Rayleigh)
+    IF (associated(US%Mie)) THEN
+       deallocate(US%Mie)
+       nullify(US%Mie)
+    END IF
+
+    IF (associated(US%Rayleigh)) THEN
+       deallocate(US%Rayleigh)
+       nullify(US%Rayleigh)
+    END IF
 
   end subroutine Delete_US
     !  #]
@@ -339,7 +349,7 @@ contains
     TYPE(US_type), intent(in) :: US
 
     ! local variables
-    integer(i_) :: r, s
+    integer :: r, s
 
     IF (associated(US%Mie)) THEN
        print *,"US%Mie%..."
@@ -372,12 +382,12 @@ contains
   subroutine Read_US(US, fileunit, N_range_gates, error_flag)
     !  #[
     TYPE(US_type), intent(inout) :: US          ! result
-    integer(i_),   intent(in)  :: fileunit      ! input
-    integer(i_),   intent(in)  :: N_range_gates ! input
-    integer(i_),   intent(out) :: error_flag    ! result
+    integer,       intent(in)  :: fileunit      ! input
+    integer,       intent(in)  :: N_range_gates ! input
+    integer,       intent(out) :: error_flag    ! result
 
     ! local variables
-    integer(i_) :: r
+    integer :: r
 
     error_flag = no_error
     IF (.not. associated(US%Mie)) THEN
@@ -432,12 +442,12 @@ contains
   subroutine Init_L1B_US_MDS(US_MDS, N_meas, N_range_gates, error_flag)
     !  #[
     TYPE(L1B_US_MDS_type), pointer     :: US_MDS
-    integer(i_),           intent(in)  :: N_meas        ! input
-    integer(i_),           intent(in)  :: N_range_gates ! input
-    integer(i_),           intent(out) :: error_flag    ! output
+    integer,               intent(in)  :: N_meas        ! input
+    integer,               intent(in)  :: N_range_gates ! input
+    integer,               intent(out) :: error_flag    ! output
 
     ! local variable
-    integer(i_) :: m, AllocStatus
+    integer :: m, AllocStatus
 
     error_flag = no_error
 
@@ -476,7 +486,7 @@ contains
     TYPE(L1B_US_MDS_type), pointer     :: US_MDS
 
     ! local variable
-    integer(i_) :: m
+    integer :: m
 
     IF (.not. associated(US_MDS)) return
     
@@ -487,6 +497,7 @@ contains
           call Delete_US(US_MDS%Meas_US(m))
        END DO
        deallocate(US_MDS%Meas_US)
+       nullify(US_MDS%Meas_US)
     END IF
 
   end subroutine Delete_L1B_US_MDS
@@ -496,7 +507,7 @@ contains
     TYPE(L1B_US_MDS_type), pointer     :: US_MDS
 
     ! local variables
-    integer(i_)       :: m, s
+    integer       :: m, s
     character(len=maxlen_DateTime_KVT) :: DateTimeString
 
     IF (associated(US_MDS)) THEN
@@ -532,19 +543,19 @@ contains
     !  #[
 
     TYPE(DSD_type),         pointer     :: US_DSD       ! input
-    integer(i_),            intent(in)  :: fileunit     ! input
-    integer(i_),            intent(in)  :: which_DS     ! input
-    integer(i_),            intent(in)  :: N_Meas_Max   ! input 
+    integer,                intent(in)  :: fileunit     ! input
+    integer,                intent(in)  :: which_DS     ! input
+    integer,                intent(in)  :: N_Meas_Max   ! input 
     !                       (used for checking validity of the dataset !)
-    integer(i_),            intent(in)  :: N_range_gates ! input
+    integer,                intent(in)  :: N_range_gates ! input
     !                       (used for checking validity of the dataset !)
     TYPE(L1B_US_MDS_type),  pointer     :: US_MDS       ! result
-    integer(i_),            intent(out) :: error_flag   ! result    
+    integer,                intent(out) :: error_flag   ! result    
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
-    integer(i_)       :: m
+    integer           :: m
 
     error_flag = no_error
 

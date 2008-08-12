@@ -116,7 +116,7 @@ use yomhook      , only: lhook,   dr_hook
 
 !* IFS
 use yomdim       , only: nflevg, nproma  
-use yomcst       , only: rg
+use yomcst       , only: rg, rpi
 
 !* 1D-VAR
 use paronedvar, only: n_max, nmax_channels, n_mode, rq_min
@@ -271,7 +271,7 @@ iproma     = nproma
 llxz_allocated = .FALSE.
 lly_allocated = .FALSE.
 llxy_allocated = .FALSE.
-i1d_z  = 7 * nflevg + 13  ! lots of other stuff, including skin temperature
+i1d_z  = 7 * nflevg + 14  ! lots of other stuff, including skin temperature
 
 ! Initialise 4D-Var and 1D-Var observation output. Used by hdepart.F90 and in 
 ! other places even when the 1D-Var retrieval failed: these must be 
@@ -382,6 +382,8 @@ do i_prof = kstart, kend  ! loop over active profiles
    &      p_sfc(i_prof)    , &   ! in:  pressure @ sfc
    &      pt_sfc(i_prof)   , &   ! in:  skin temperature @ sfc
    &      pzen_obs(i_prof) , &   ! in:  zenith angle [degrees]   
+   &      zlat_obs_rad     , &   ! in:  observation longitude [radians]   
+   &      zlon_obs_rad     , &   ! in:  observation latitude [radians]   
    &      ptb_obs(i_prof,1:i1d_y), &   ! in: observed radiances 
    &      p_fg(i_prof,:)   , &   ! out: pressure profile FG
    &      zph_fg(i_prof,:) , &   ! out: half-pressure profile FG
@@ -551,6 +553,9 @@ do i_prof = kstart, kend  ! loop over active profiles
   else
     z1d_x_xt(7*nflevg+13) = onedvar_id(isat) % zenangle
   endif
+
+  ! Latitude, converted into degrees
+  z1d_x_xt (7*nflevg+14        ) = zlat_obs_rad * 180.0_JPRB / rpi
       
   !* set observations, inverse of observation error covariance matrix (diagonal)
   z1d_r     (:,:) = 0.0_JPRB

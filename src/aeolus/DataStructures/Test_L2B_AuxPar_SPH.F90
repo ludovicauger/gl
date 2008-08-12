@@ -1,15 +1,22 @@
 program Testprog_L2B_AuxPar_SPH
+  !  #[ Description
+  !     a simple test program to test the l2b_auxpar_sph module
+  !     created by: J. de Kloe, KNMI
+  !
+  !     Modifications:
+  !       16-Jan-2008 J. de Kloe phase out integer kind i_
+  !
+  !  #]
 
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE L2B_AuxPar_SPH, only: L2B_AuxPar_SPH_type, Init_L2B_AuxPar_SPH, &
                             Print_L2B_AuxPar_SPH
   USE ErrorHandler, only: no_error, program_abort
-  USE Numerics, only: i_
 
   implicit none
 
   TYPE(L2B_AuxPar_SPH_type), pointer :: test_L2B_AuxPar_SPH
-  integer(i_) :: error_flag
+  integer :: error_flag
 
   error_flag = no_error
   nullify(test_L2B_AuxPar_SPH)

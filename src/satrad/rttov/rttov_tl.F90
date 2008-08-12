@@ -337,7 +337,6 @@ Subroutine rttov_tl(    &
   
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
-
   !- End of header --------------------------------------------------------
 
 !Print *, addclouds, addaerosl
@@ -355,6 +354,7 @@ Subroutine rttov_tl(    &
   !-----------------------------------------------------------------------
   ! done immediately in direct code - for quick escape if target values are out of bounds
 
+nullify(temp0)
   Call rttov_check_temp( &
     & temp_status,                             &
     & nprofiles,                               &
@@ -372,14 +372,12 @@ Subroutine rttov_tl(    &
     & temp0 = temp0, temp0_tl = temp0_tl,      &
     & temp1 = temp1, temp1_tl = temp1_tl,      &
     & temp2 = temp,  temp2_tl = temp_tl )
-
   If( temp_status .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_check_temp fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
     Return
   EndIf
   
-
 
   Call rttov_init_profiles( nprofiles, temp0%profiles_COEF )
 

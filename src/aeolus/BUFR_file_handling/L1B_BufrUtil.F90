@@ -31,14 +31,21 @@ module L1B_BufrUtil
   !                                 the descriptors in the set*dd routines
   !   08-May-2007 J. de Kloe        added use of the descriptions in the
   !                                 fill_one_element routine
+  !   03-Sep-2007 P. Poli           modified arguments of L1B_bufr_encode,
+  !                                 fill_L1B_bufr_header to separate between
+  !                                 header information and BRC-level
+  !                                 change L1B_DataType to L1B_BRC_DataType
+  !                                 and L1B_HDR_DataType
+  !   22-Feb-2008 J. de Kloe        added optional FakeDateTime in the
+  !                                 L1B_bufr_encode routine
   !
   !  #] ---------------------------------
   !  #[ Modules Used
-  USE L1B_DataStructure, only: L1B_DataType, Init_L1B_DataStructure, &
-                               Delete_L1B_DataStructure
+  USE L1B_DataStructure, only: L1B_BRC_DataType, L1B_HDR_DataType
 
   USE DateTimeMod,       only: date_type, time_type, string2date 
-  USE EE_CFI_Datatypes,  only: Get_Date_from_DateTime, Get_Time_from_DateTime, &
+  USE EE_CFI_Datatypes,  only: DateTimeType, Get_Date_from_DateTime, &
+                               Get_Time_from_DateTime, &
                                IntAs, IntAuc
   USE L1B_Cal_ADS,       only: Meas_Calib_Valid_type, Ref_Pulse_Calib_Valid_type
   USE Logging, only: logmsg, log_debug,log_info,log_progress,log_warn,log_error
@@ -69,14 +76,6 @@ module L1B_BufrUtil
 
   ! for DEVELOPMENT
   integer, parameter :: NOBSERVATION_FOR_DEVELOPMENT = 10 ! currently L1B product contains only 10 obs
-
-  logical, parameter :: TEST_FAKE_DATE = .false.
-
-  integer, parameter :: TEST_YEAR   =  2004
-  integer, parameter :: TEST_MONTH  =    10
-  integer, parameter :: TEST_DAY    =     2
-  integer, parameter :: TEST_HOUR   =     0 
-
 
   integer, parameter :: NPROFILE                     =  24
   integer, parameter :: NSPECTROMETER                =  20
@@ -774,12 +773,15 @@ contains
   !  #]
   !---------------------------------
   ! 10.0 L1B_bufr_encode
-  subroutine L1B_bufr_encode(L1B, isubset, workaround)
+  subroutine L1B_bufr_encode(L1B_Headers, L1B, isubset, &
+                             workaround, FakeDateTime)
     !  #[
     ! arguments
-    TYPE(L1B_DataType), intent(in)  :: L1B
-    integer,            intent(in)  :: isubset
-    logical, optional,  intent(in)  :: workaround
+    TYPE(L1B_HDR_DataType), intent(in)  :: L1B_Headers
+    TYPE(L1B_BRC_DataType), intent(in)  :: L1B
+    integer,                intent(in)  :: isubset
+    logical,            optional, intent(in) :: workaround
+    TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
 
     ! 0.0 local variables
 
@@ -807,12 +809,12 @@ contains
     ! 1.0 build L1B observation array (single subset)
 
     ! 1.1 header elements
-    call fill_L1B_bufr_header( L1B, isubset, &
+    call fill_L1B_bufr_header( L1B_Headers, L1B, isubset, &
              year,month,day,hour,minute, & 
-             lat, lon ) 
+             lat, lon, FakeDateTime) 
 
     ! 1.2 observation scale
-    call fill_L1B_bufr_data_obs( L1B, isubset ,workaround=workaround)
+    call fill_L1B_bufr_data_obs( L1B, isubset, workaround=workaround)
 
     ! 1.3 measurement scale
     no_element_offset = (isubset-1) * ktdexp_size & 
@@ -863,6 +865,8 @@ contains
     key_hour    = hour  
     key_minute  = minute
 
+    ! why is key_second never updated? 
+    ! even if second is available and defined in the EE file??? JK.
 
     ! end collect observation
     !---------------------------------
@@ -874,6 +878,7 @@ contains
   ! 11.0 L1B_bufr_encode_init
   subroutine L1B_bufr_encode_init( nmeasurement )
     !  #[
+
     integer,            intent( in) :: nmeasurement
 
     ! 0.0 local variables
@@ -931,11 +936,13 @@ contains
 
     return
   end subroutine L1B_bufr_encode_init
+
   !  #]
   !---------------------------------
   ! 12.0 L1B_bufr_encode_finish
   subroutine L1B_bufr_encode_finish( nsubset, kbufr, kbufr_size )
     !  #[
+
     integer,            intent( in) :: nsubset
     integer,            intent(out) :: kbufr(jbufl)
     integer,            intent(out) :: kbufr_size
@@ -1019,18 +1026,21 @@ contains
 
     return
   end subroutine L1B_bufr_encode_finish
+
   !  #]
   !---------------------------------
   ! 20.0 fill_L1B_bufr_header
-  subroutine fill_L1B_bufr_header( L1B, isubset, &
+  subroutine fill_L1B_bufr_header( L1B_Headers, L1B, isubset, &
                 year,month,day,hour,minute, &
-                lat, lon )
+                lat, lon, FakeDateTime)
     !  #[
     ! arguments
-    TYPE(L1B_DataType),  intent(in)  :: L1B
+    TYPE(L1B_HDR_DataType),  intent(in)  :: L1B_Headers
+    TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
     integer,             intent(in)  :: isubset
     integer,             intent(out) :: year,month,day,hour,minute
     real(r8_),           intent(out) :: lat, lon
+    TYPE(DateTimeType), optional, intent(in) :: FakeDateTime
 
     ! local variables
     Type(date_type)        :: date
@@ -1054,25 +1064,20 @@ contains
 
     i=i+1;  values( i) = BCODE_TIME_SENSE_START
 
-    date = Get_Date_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
-    time = Get_Time_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+    if (present(FakeDateTime)) then
+       date = Get_Date_from_DateTime( FakeDateTime )
+       time = Get_Time_from_DateTime( FakeDateTime )
+    else
+       date = Get_Date_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+       time = Get_Time_from_DateTime( L1B%Geoloc_ADS%start_of_obs_datetime )
+    endif
 
-  if (TEST_FAKE_DATE) then
-    i=i+1;  values( i) = TEST_YEAR ! L1B%Geoloc_ADS%start_of_obs_date%year
-    i=i+1;  values( i) = TEST_MONTH ! L1B%Geoloc_ADS%start_of_obs_date%month
-    i=i+1;  values( i) = TEST_DAY ! L1B%Geoloc_ADS%start_of_obs_date%day
-    i=i+1;  values( i) = TEST_HOUR ! L1B%Geoloc_ADS%start_of_obs_time%hour
-    i=i+1;  values( i) = time%minute
-    i=i+1;  values( i) = time%second
-  else
     i=i+1;  values( i) = date%year
     i=i+1;  values( i) = date%month
     i=i+1;  values( i) = date%day
     i=i+1;  values( i) = time%hour
     i=i+1;  values( i) = time%minute
     i=i+1;  values( i) = time%second
-  endif
-
 
     i=i+1;  values( i) = BCODE_POS_LOS_GEOID
     i=i+1;  values( i) = L1B%Geoloc_ADS%Obs_Geoloc%lat_of_DEM_intersection / DEGREE_SCALE
@@ -1086,7 +1091,7 @@ contains
     i=i+1;  values( i) = BCODE_DATA_HEA
 
     ! product name
-    i=i+1;  values( i) = isubset * 1000 + 64;  cvals( isubset ) = trim( L1B%MPH%product( 1:62) )
+    i=i+1;  values( i) = isubset * 1000 + 64;  cvals( isubset ) = trim( L1B_Headers%MPH%product( 1:62) )
 
     ! return time / position
     no_stop = i
@@ -1118,7 +1123,7 @@ contains
     !  #[
 
     ! arguments
-    TYPE(L1B_DataType),  intent(in)  :: L1B
+    TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
     integer,             intent(in)  :: isubset
     logical, optional,   intent(in)  :: workaround
 
@@ -1531,7 +1536,7 @@ contains
   subroutine fill_L1B_bufr_data_meas( L1B, imeas, isubset, workaround)
     !  #[
     ! arguments
-    TYPE(L1B_DataType),  intent(in)  :: L1B
+    TYPE(L1B_BRC_DataType),  intent(in)  :: L1B
     integer,             intent(in)  :: imeas
     integer,             intent(in)  :: isubset
     logical, optional,   intent(in)  :: workaround
@@ -2230,5 +2235,5 @@ contains
   end function code_refp_calibration_flag
   !  #]
 ! ----------------------------
-end module L1B_BufrUtil
 
+end module L1B_BufrUtil

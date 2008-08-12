@@ -16,6 +16,8 @@ module kvt_module
   !  31-Jul-2006 J. de Kloe added buffered versions of the write routines
   !  26-Jun-2007 J. de Kloe activated actual comparing of integer and real
   !                         items in Compare_XML_to_KVT_item_Repl()
+  !  16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !  21-Jan-2008 J. de Kloe correct a typo in an error message
   !
   !  #]
   !  #[ Modules used:
@@ -24,7 +26,7 @@ module kvt_module
                             WriteNextBytesBuffered
   USE Buffering, only: BufferedFile_type
   ! define the default integer and real to be used by the module
-  USE Numerics, only: i_, i8_, r8_
+  USE Numerics, only: i8_, r8_
   USE ErrorHandler, only: no_error, error_programming, &
                           error_opening_file, error_reading_file,&
                           error_writing_file
@@ -45,7 +47,7 @@ module kvt_module
   ! the default verbosity setting is Err (as silent as possible)
   integer, save :: LocalVerbosity = VerbosityError
 
-  integer(i_), parameter :: max_str_len = 256
+  integer,          parameter :: max_str_len = 256
   character(len=1), parameter :: space   = ' '
   character(len=1), parameter :: equals  = '='
   character(len=1), parameter :: quote   = '"'
@@ -91,17 +93,17 @@ contains
                                      error_flag,phys_unit,use_quotes)
     !  #[
 
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     character(len=*), intent(in)  :: name
     character(len=*), intent(in)  :: value
-    integer(i_),      intent(in)  :: max_value_length
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(in)  :: max_value_length
+    integer,          intent(out) :: error_flag
     character(len=*), optional, intent(in) :: phys_unit
-    logical(i_),      optional, intent(in) :: use_quotes
+    logical    ,      optional, intent(in) :: use_quotes
 
     ! local variables
     character(len=max_str_len) :: kvt_str
-    integer(i_)                :: i, kvt_len, filepos
+    integer                    :: i, kvt_len, filepos
 
     ! init
     error_flag = no_error
@@ -124,14 +126,14 @@ contains
     TYPE(BufferedFile_type), pointer :: fileunit
     character(len=*), intent(in)  :: name
     character(len=*), intent(in)  :: value
-    integer(i_),      intent(in)  :: max_value_length
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(in)  :: max_value_length
+    integer,          intent(out) :: error_flag
     character(len=*), optional, intent(in) :: phys_unit
-    logical(i_),      optional, intent(in) :: use_quotes
+    logical,          optional, intent(in) :: use_quotes
 
     ! local variables
     character(len=max_str_len) :: kvt_str
-    integer(i_)                :: kvt_len
+    integer                    :: kvt_len
 
     ! init
     error_flag = no_error
@@ -153,10 +155,10 @@ contains
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
     character(len=*), intent(in)  :: name
     character(len=*), intent(in)  :: value
-    integer(i_),      intent(in)  :: max_value_length
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(in)  :: max_value_length
+    integer,          intent(out) :: error_flag
     character(len=*), optional, intent(in) :: phys_unit
-    logical(i_),      optional, intent(in) :: use_quotes
+    logical,          optional, intent(in) :: use_quotes
 
     IF (fileunit%use_buffering) THEN
        call write_kvt_string_buff(fileunit%buffered_fileunit,&
@@ -174,19 +176,19 @@ contains
                                   error_flag,phys_unit,use_quotes)
     !  #[
     character(len=max_str_len), intent(out) :: kvt_str
-    integer(i_),                intent(out) :: kvt_len
+    integer,                    intent(out) :: kvt_len
     character(len=*),           intent(in)  :: name
     character(len=*),           intent(in)  :: value
-    integer(i_),                intent(in)  :: max_value_length
-    integer(i_),                intent(out) :: error_flag
+    integer,                    intent(in)  :: max_value_length
+    integer,                    intent(out) :: error_flag
     character(len=*), optional, intent(in) :: phys_unit
-    logical(i_),      optional, intent(in) :: use_quotes
+    logical,          optional, intent(in) :: use_quotes
 
     ! local variables
     logical :: do_use_quotes
     character(len=max_str_len) :: tmp_value
-    integer(i_) :: value_length
-    integer(i_) :: n  ! nr of characters in kvt_str
+    integer :: value_length
+    integer :: n  ! nr of characters in kvt_str
 
     ! init
     error_flag = no_error
@@ -320,12 +322,12 @@ contains
   subroutine write_spare_kvt_string_unbuff(fileunit,spare_length,error_flag)
     !  #[
 
-    integer(i_),      intent(in)  :: fileunit
-    integer(i_),      intent(in)  :: spare_length
-    integer(i_),      intent(out) :: error_flag
+    integer, intent(in)  :: fileunit
+    integer, intent(in)  :: spare_length
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_) :: i, filepos
+    integer :: i, filepos
 
     ! init
     error_flag = no_error
@@ -343,8 +345,8 @@ contains
   subroutine write_spare_kvt_string_buff(fileunit,spare_length,error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer :: fileunit
-    integer(i_),      intent(in)  :: spare_length
-    integer(i_),      intent(out) :: error_flag
+    integer, intent(in)  :: spare_length
+    integer, intent(out) :: error_flag
 
     ! local variable
     character(len=1),dimension(max_str_len) :: tmp_str
@@ -364,8 +366,8 @@ contains
   subroutine write_spare_kvt_string_gen(fileunit,spare_length,error_flag)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in) :: fileunit
-    integer(i_),      intent(in)  :: spare_length
-    integer(i_),      intent(out) :: error_flag
+    integer, intent(in)  :: spare_length
+    integer, intent(out) :: error_flag
 
 
     IF (fileunit%use_buffering) THEN
@@ -383,24 +385,24 @@ contains
        error_flag,expected_value_length,expected_phys_unit,is_numerical,&
        expect_quotes)
     !  #[
-    integer(i_),           intent(in)  :: fileunit
-    character(len=*),      intent(in)  :: expected_name
-    character(len=*),      intent(out) :: value
-    integer(i_),           intent(out) :: error_flag
-    integer(i_),           intent(in)  :: expected_value_length
-    character(len=*), optional, intent(in) :: expected_phys_unit
-    logical(i_),      optional, intent(in) :: is_numerical
-    logical(i_),      optional, intent(in) :: expect_quotes
+    integer,                    intent(in)  :: fileunit
+    character(len=*),           intent(in)  :: expected_name
+    character(len=*),           intent(out) :: value
+    integer,                    intent(out) :: error_flag
+    integer,                    intent(in)  :: expected_value_length
+    character(len=*), optional, intent(in)  :: expected_phys_unit
+    logical,          optional, intent(in)  :: is_numerical
+    logical,          optional, intent(in)  :: expect_quotes
 
     ! local variables
     character(len=max_str_len) :: tmp_string
     character(len=max_str_len) :: name
     character(len=max_str_len) :: phys_unit
     character(len=1) :: tmp_char
-    integer(i_) :: i, filepos,str_length, pos,ios
-    integer(i_) :: pos_of_equals_char
-    integer(i_) :: value_length
-    integer(i_) :: pos_of_opening_bracket 
+    integer :: i, filepos,str_length, pos,ios
+    integer :: pos_of_equals_char
+    integer :: value_length
+    integer :: pos_of_opening_bracket 
     logical :: do_expect_phys_unit
     logical :: do_expect_quotes
     logical :: expect_numerical_value
@@ -686,9 +688,9 @@ contains
     !  #]
   subroutine read_spare_kvt_string(fileunit,spare_length,error_flag)
     !  #[
-    integer(i_),           intent(in)  :: fileunit
-    integer(i_),           intent(in)  :: spare_length
-    integer(i_),           intent(out) :: error_flag
+    integer, intent(in)  :: fileunit
+    integer, intent(in)  :: spare_length
+    integer, intent(out) :: error_flag
     
     ! local variables
     integer :: i, filepos, str_length, ios
@@ -762,7 +764,7 @@ contains
     character(len=*), intent(inout) :: XML_value  ! filled or compared
     character(len=*), intent(in)    :: KVT_value  ! input
     character(len=*), intent(in)    :: Item       ! input
-    integer(i_),      intent(out)   :: error_flag ! output
+    integer,          intent(out)   :: error_flag ! output
     logical,optional, intent(in)    :: CompareAsInteger  ! switch
     logical,optional, intent(in)    :: CompareAsReal     ! switch
     logical,optional, intent(in)    :: CompareAsDate     ! switch
@@ -859,7 +861,7 @@ contains
     END IF
     
     IF (ValuesDiffer) THEN
-       print *,"WARNING in Read_MPH_from_KVT():"
+       print *,"WARNING in Compare_XML_to_KVT_item:"
        print *,"XML-MPH and KVT-MPH values for the same item differ !!!"
        print *,"XML: ",trim(Item),": ",trim(XML_value)
        print *,"KVT: ",trim(Item),": ",trim(KVT_value)

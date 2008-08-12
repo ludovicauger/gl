@@ -1,266 +1,41 @@
  opening aux met datafile: ./infile.dat
- Number of profiles to skip =            0
- Profiles skipped so far =             0
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            1
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            2
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            3
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            4
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            5
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            6
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            7
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            8
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =            9
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           10
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           11
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           12
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           13
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- Profiles skipped so far =            13
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           14
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- Profiles skipped so far =            13
- Profiles skipped so far =            14
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           15
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- Profiles skipped so far =            13
- Profiles skipped so far =            14
- Profiles skipped so far =            15
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           16
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- Profiles skipped so far =            13
- Profiles skipped so far =            14
- Profiles skipped so far =            15
- Profiles skipped so far =            16
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           17
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- Profiles skipped so far =            13
- Profiles skipped so far =            14
- Profiles skipped so far =            15
- Profiles skipped so far =            16
- Profiles skipped so far =            17
- first deallocation call
- second deallocation call
- opening aux met datafile: ./infile.dat
- Number of profiles to skip =           18
- Profiles skipped so far =             0
- Profiles skipped so far =             1
- Profiles skipped so far =             2
- Profiles skipped so far =             3
- Profiles skipped so far =             4
- Profiles skipped so far =             5
- Profiles skipped so far =             6
- Profiles skipped so far =             7
- Profiles skipped so far =             8
- Profiles skipped so far =             9
- Profiles skipped so far =            10
- Profiles skipped so far =            11
- Profiles skipped so far =            12
- Profiles skipped so far =            13
- Profiles skipped so far =            14
- Profiles skipped so far =            15
- Profiles skipped so far =            16
- Profiles skipped so far =            17
- Profiles skipped so far =            18
+ Reading profile number             1
+ Reading profile number             2
+ Reading profile number             3
+ Reading profile number             4
+ Reading profile number             5
+ Reading profile number             6
+ Reading profile number             7
+ Reading profile number             8
+ Reading profile number             9
+ Reading profile number            10
+ Reading profile number            11
+ Reading profile number            12
+ Reading profile number            13
+ Reading profile number            14
+ Reading profile number            15
+ Reading profile number            16
+ Reading profile number            17
+ Reading profile number            18
+ Reading profile number            19
+ Reading profile number            20
+ Reading profile number            21
+ Reading profile number            22
+ Reading profile number            23
+ Reading profile number            24
+ Reading profile number            25
+ Reading profile number            26
+ Reading profile number            27
+ Reading profile number            28
+ Reading profile number            29
+ Reading profile number            30
+ Reading profile number            31
+ Reading profile number            32
+ Reading profile number            33
+ Reading profile number            34
+ Reading profile number            35
+ Reading profile number            36
+ Reading profile number            37
+ Reading profile number            38
  first deallocation call
  second deallocation call

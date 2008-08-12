@@ -10,13 +10,15 @@ module L1B_Cal_ADS
   !
   !     Modifications:
   !      28-Mar-2006 P. Poli    Upgrade to DLR IODD AE.TN.DLR.APM-L1B.150206
-  !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      12-May-2006 D. Tan     Null use of ParKind1 module
   !      03-Nov-2006 P. Poli    upgrade to L1BP v1.04 ;
   !                             moved and cleaned-up reading part
+  !      16-Jan-2008 J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: i_, i8_, real2txt, missing_int
+  USE Numerics, only: i8_, real2txt, missing_int
   USE DataSetDescriptor, only: DSD_type
   USE EE_CFI_Datatypes, only: DateTimeType,Construct_KVT_DateTime, InitDateTime,  &
                               read_DateTime_from_bin_file, &
@@ -111,7 +113,7 @@ module L1B_Cal_ADS
      type(Mie_Freq_Step_Res_type) :: Mie_Freq_Step_Res
   END TYPE List_Mie_Freq_Step_Res_type
 
-  integer(i_), parameter :: numMRCFreqSteps = 40
+  integer, parameter :: numMRCFreqSteps = 40
 
   TYPE Rayl_Resp_Calib_Data_type
      logical      :: Calib_Valid
@@ -198,8 +200,8 @@ contains
   subroutine Read_Ref_Pulse_Calib_Valid(Ref_Pulse_Calib_Valid, fileunit, error_flag)
     !  #[
     TYPE(Ref_Pulse_Calib_Valid_type), intent(out) :: Ref_Pulse_Calib_Valid
-    integer(i_),                 intent(in)  :: fileunit
-    integer(i_),                 intent(out) :: error_flag
+    integer,                          intent(in)  :: fileunit
+    integer,                          intent(out) :: error_flag
 
     logical :: value_logical
 
@@ -251,8 +253,8 @@ contains
   subroutine Read_Meas_Calib_Valid(Meas_Calib_Valid, fileunit, error_flag)
     !  #[
     TYPE(Meas_Calib_Valid_type), intent(out) :: Meas_Calib_Valid
-    integer(i_),                 intent(in)  :: fileunit
-    integer(i_),                 intent(out) :: error_flag
+    integer,                     intent(in)  :: fileunit
+    integer,                     intent(out) :: error_flag
 
     logical :: value_logical
 
@@ -410,8 +412,8 @@ contains
   subroutine Read_Freq_Step_Data_Stat(Freq_Step_Data_Stat,fileunit,error_flag)
     !  #[
     TYPE(Freq_Step_Data_Stat_type), intent(out) :: Freq_Step_Data_Stat
-    integer(i_),                    intent(in)  :: fileunit
-    integer(i_),                    intent(out) :: error_flag
+    integer,                        intent(in)  :: fileunit
+    integer,                        intent(out) :: error_flag
 
     integer(IntAl) :: value_IntAl
     
@@ -568,7 +570,7 @@ contains
     !  #[
     TYPE(Rayl_Resp_Calib_Data_type), intent(out) :: Rayl_Resp_Calib_Data
 
-    integer(i_) :: i,s
+    integer :: i,s
 
     Rayl_Resp_Calib_Data%Calib_Valid = .FALSE.
     s = size(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res)
@@ -585,7 +587,7 @@ contains
     !  #[
     TYPE(Rayl_Resp_Calib_Data_type), intent(in) :: Rayl_Resp_Calib_Data
 
-    integer(i_) :: i,s
+    integer :: i,s
 
     print *,"        ...%Calib_Valid = ",Rayl_Resp_Calib_Data%Calib_Valid
     s = size(Rayl_Resp_Calib_Data%List_Rayl_Freq_Step_Res)
@@ -606,12 +608,12 @@ contains
   subroutine Read_Rayl_Resp_Calib_Data(Rayl_Resp_Calib_Data,fileunit,error_flag)
     !  #[
     TYPE(Rayl_Resp_Calib_Data_type), intent(out) :: Rayl_Resp_Calib_Data ! result
-    integer(i_),                    intent(in)  :: fileunit      ! input
-    integer(i_),                    intent(out) :: error_flag    ! result
+    integer,                         intent(in)  :: fileunit      ! input
+    integer,                         intent(out) :: error_flag    ! result
 
-    integer(i_)    :: i,s
-    real(FAdoxy)   :: value_FAdoxy
-    logical        :: value_logical
+    integer      :: i,s
+    real(FAdoxy) :: value_FAdoxy
+    logical      :: value_logical
 
     error_flag = no_error
 
@@ -736,7 +738,7 @@ contains
     !  #[
     TYPE(Mie_Resp_Calib_Data_type), intent(out) :: Mie_Resp_Calib_Data
 
-    integer(i_) :: i,s
+    integer :: i,s
 
     Mie_Resp_Calib_Data%Calib_Valid = .FALSE.
     s = size(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res)
@@ -753,7 +755,7 @@ contains
     !  #[
     TYPE(Mie_Resp_Calib_Data_type), intent(in) :: Mie_Resp_Calib_Data
 
-    integer(i_) :: i,s
+    integer :: i,s
 
     print *,"        ...%Calib_Valid = ",Mie_Resp_Calib_Data%Calib_Valid
     s = size(Mie_Resp_Calib_Data%List_Mie_Freq_Step_Res)
@@ -774,10 +776,10 @@ contains
   subroutine Read_Mie_Resp_Calib_Data(Mie_Resp_Calib_Data,fileunit,error_flag)
     !  #[
     TYPE(Mie_Resp_Calib_Data_type), intent(out) :: Mie_Resp_Calib_Data ! result
-    integer(i_),                    intent(in)  :: fileunit      ! input
-    integer(i_),                    intent(out) :: error_flag    ! result
+    integer,                        intent(in)  :: fileunit      ! input
+    integer,                        intent(out) :: error_flag    ! result
 
-    integer(i_) :: i,s
+    integer      :: i,s
     real(FAdoxy) :: value_FAdoxy
     logical      :: value_logical
 
@@ -954,7 +956,7 @@ contains
     !  #[
     TYPE(Sat_Char_Data_type), intent(out) :: Sat_Char_Data
 
-    integer(i_) :: i,s
+    integer :: i,s
 
     Sat_Char_Data%Laser_Wavelength = missing_indicator_FAdoxy
     call Init_Err_Quant(Sat_Char_Data%Err_Quant)
@@ -973,7 +975,7 @@ contains
     !  #[
     TYPE(Sat_Char_Data_type), intent(in) :: Sat_Char_Data
 
-    integer(i_) :: i,s
+    integer           :: i,s
     character(len=13) :: txt
    
     txt=real2txt(Sat_Char_Data%Laser_Wavelength)
@@ -1013,13 +1015,13 @@ contains
   subroutine Read_Sat_Char_Data(Sat_Char_Data,fileunit,NF_Order_Max,error_flag)
     !  #[
     TYPE(Sat_Char_Data_type), intent(out) :: Sat_Char_Data ! result
-    integer(i_),              intent(in)  :: fileunit      ! input
-    integer(i_),              intent(in)  :: NF_Order_Max  ! input (found in SPH)
-    integer(i_),              intent(out) :: error_flag    ! result
+    integer,              intent(in)  :: fileunit      ! input
+    integer,              intent(in)  :: NF_Order_Max  ! input (found in SPH)
+    integer,              intent(out) :: error_flag    ! result
 
-    integer(i_) :: i,s
+    integer        :: i,s
     integer(IntAl) :: value_IntAl
-    real(FAdoxy)    :: value_FAdoxy
+    real(FAdoxy)   :: value_FAdoxy
 
     error_flag = no_error
 
@@ -1119,9 +1121,9 @@ contains
   subroutine Read_L1B_Char_Data(L1B_Char_Data,fileunit,NF_Order_Max,error_flag)
     !  #[
     TYPE(L1B_Char_Data_type), intent(out) :: L1B_Char_Data ! result
-    integer(i_),              intent(in)  :: fileunit      ! input
-    integer(i_),              intent(in)  :: NF_Order_Max  ! input (found in SPH)
-    integer(i_),              intent(out) :: error_flag    ! result    
+    integer,                  intent(in)  :: fileunit      ! input
+    integer,                  intent(in)  :: NF_Order_Max  ! input (found in SPH)
+    integer,                  intent(out) :: error_flag    ! result    
 
     error_flag = no_error
     call Read_Sat_Char_Data(L1B_Char_Data%Sat_Char_Data, &
@@ -1138,8 +1140,8 @@ contains
   !---------------------------------
   subroutine Init_L1B_Cal_ADS(Cal_ADS, error_flag)
     !  #[
-    TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS
-    integer(i_), intent(out)        :: error_flag
+    TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS
+    integer,                intent(out) :: error_flag
 
     error_flag = no_error
     IF (.not. associated(Cal_ADS)) THEN
@@ -1158,7 +1160,7 @@ contains
   subroutine Print_L1B_Cal_ADS(Cal_ADS, error_flag)
     !  #[
     TYPE(L1B_Cal_ADS_type), pointer :: Cal_ADS
-    integer(i_), intent(out)        :: error_flag
+    integer,     intent(out)        :: error_flag
 
     ! local variable
     character(len=maxlen_DateTime_KVT) :: DateTimeString
@@ -1197,16 +1199,16 @@ contains
     !  #[
 
     TYPE(DSD_type),         pointer     :: Cal_DSD      ! input
-    integer(i_),            intent(in)  :: fileunit     ! input
-!    integer(i_),            intent(in)  :: which_DS     ! input
-    integer(i_),            intent(in)  :: NF_Order_Max ! input (found in SPH)
+    integer,                intent(in)  :: fileunit     ! input
+!    integer,                intent(in)  :: which_DS     ! input
+    integer,                intent(in)  :: NF_Order_Max ! input (found in SPH)
     TYPE(L1B_Cal_ADS_type), pointer     :: Cal_ADS      ! result
-    integer(i_),            intent(out) :: error_flag   ! result    
+    integer,                intent(out) :: error_flag   ! result    
 
     ! local variables
     integer(i8_)      :: pos, endpos
     integer           :: currentpos
-!    integer(i_)       :: m ! not used
+!    integer           :: m ! not used
 
     error_flag = no_error
 

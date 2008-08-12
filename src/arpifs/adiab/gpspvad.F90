@@ -91,7 +91,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5L(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMA,0:NFLEVG) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 

@@ -34,6 +34,8 @@ module DirectBinaryIO
   !    11-Apr-2007  D. Tan     Upgrade one log_warn to log_error 
   !    09-Apr-2007  J. de Kloe added some debugging code in 
   !                            read_logical1_from_bin_file()
+  !    16-Jan-2008  J. de Kloe phase out integer kind i_ 
+  !
   !  #]
   !  #[ Modules used:
   USE Logging, only: logmsg,log_debug,log_info,log_progress,log_warn,log_error
@@ -41,9 +43,9 @@ module DirectBinaryIO
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
 
   ! define the default integer and real to be used by the module
-  USE Numerics, only: i_, i1_, i2_, i4_, i8_, r4_, r8_, &
-                      nbytes_i_, nbytes_i1_, nbytes_i2_, nbytes_i4_, &
-                      nbytes_i8_, nbytes_r_, nbytes_r4_, nbytes_r8_, &
+  USE Numerics, only: i1_, i2_, i4_, i8_, r4_, r8_, &
+                      nbytes_i1_, nbytes_i2_, nbytes_i4_, &
+                      nbytes_i8_, nbytes_r4_, nbytes_r8_, &
                       check_variable_sizes
 
   USE Buffering, only: BufferedFile_type, InitBuffering, OpenBufferedFile,&
@@ -80,10 +82,10 @@ module DirectBinaryIO
   ! with the stat() function in c) many times.
 
   TYPE DirectBinaryIO_fileunit_type
-     logical     :: use_buffering
-     integer(i_) :: fileunit
-     integer(i_) :: nextbyte
-     integer(i_) :: filesize
+     logical :: use_buffering
+     integer :: fileunit
+     integer :: nextbyte
+     integer :: filesize
      TYPE(BufferedFile_type), pointer :: buffered_fileunit
   END TYPE DirectBinaryIO_fileunit_type
 
@@ -94,7 +96,7 @@ module DirectBinaryIO
   ! before writing to the binairy output file or not
   logical, private, save :: do_byteswap = .false.
 
-  integer(i_), save :: headtailsize_this_machine
+  integer, save :: headtailsize_this_machine
 
   ! save the initialisation status
   logical, private, save :: module_is_initialised = .false.
@@ -292,12 +294,12 @@ contains
     character(len=*), intent(in)  :: filename
     character(len=*), intent(in)  :: action   ! can be: read/write
     TYPE(DirectBinaryIO_fileunit_type), intent(out)  :: fileunit
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
     ! use buffering or not ?
     logical,          optional    :: UseBuffering
 
     ! local variables
-    integer(i_) :: AllocStatus
+    integer :: AllocStatus
 
     error_flag = no_error
 
@@ -342,8 +344,8 @@ contains
     !  #[
     character(len=*), intent(in)  :: filename
     character(len=*), intent(in)  :: action   ! can be: read/write
-    integer(i_),      intent(out) :: fileunit
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: fileunit
+    integer,          intent(out) :: error_flag
     ! use buffering or not ?
     logical,          optional    :: UseBuffering
     
@@ -406,7 +408,7 @@ contains
   subroutine CloseDirectBinaryFile_gen(fileunit,error_flag)
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(inout) :: fileunit
-    integer(i_),                        intent(out)   :: error_flag
+    integer,                            intent(out)   :: error_flag
 
     error_flag = no_error
 
@@ -430,7 +432,7 @@ contains
     !  #]
   subroutine CloseDirectBinaryFile_old(fileunit)
     !  #[
-    integer(i_), intent(in) :: fileunit
+    integer, intent(in) :: fileunit
 
     IF (.not. module_is_initialised) THEN
        print *,"WARNING in CloseDirectBinaryFile:"
@@ -469,7 +471,7 @@ contains
 
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i2_),                       intent(in)  :: value
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call write_int2_to_buffbin_file(fileunit%buffered_fileunit,&
@@ -485,7 +487,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i4_),                       intent(in)  :: value
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call write_int4_to_buffbin_file(fileunit%buffered_fileunit,&
@@ -500,7 +502,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i8_),                       intent(in)  :: value
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call write_int8_to_buffbin_file(fileunit%buffered_fileunit,&
@@ -515,7 +517,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i4_),                       intent(in)  :: value
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call write_uns_int2_to_buffbin_file(fileunit%buffered_fileunit,&
@@ -530,7 +532,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i8_),                       intent(in)  :: value
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call write_uns_int4_to_buffbin_file(fileunit%buffered_fileunit,&
@@ -545,7 +547,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i8_),                       intent(out) :: position
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call GetFilePointer_Buff(fileunit%buffered_fileunit,position,error_flag)
@@ -559,7 +561,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i8_),                       intent(in)  :: position
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call SetFilePointer_Buff(fileunit%buffered_fileunit,position,error_flag)
@@ -573,7 +575,7 @@ contains
     !  #[
     TYPE(DirectBinaryIO_fileunit_type), intent(in)  :: fileunit
     integer(i8_),                       intent(in)  :: amount
-    integer(i_),                        intent(out) :: error_flag
+    integer,                            intent(out) :: error_flag
 
     IF (fileunit%use_buffering) THEN
        call AdvanceFilePointer_Buff(fileunit%buffered_fileunit,&
@@ -594,8 +596,8 @@ contains
     character(len=*),        intent(in)  :: filename
     character(len=*),        intent(in)  :: action   ! can be: read/write
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(out) :: error_flag
-    integer(i_),   optional, intent(in)  :: BufferSize
+    integer,                 intent(out) :: error_flag
+    integer,       optional, intent(in)  :: BufferSize
     
     error_flag = no_error
 
@@ -615,7 +617,7 @@ contains
   subroutine CloseBuffDirectBinaryFile(BufferedFile, error_flag)
     !  #[
     TYPE(BufferedFile_type), pointer     :: BufferedFile
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     IF (.not. module_is_initialised) THEN
        print *,"WARNING in CloseBuffDirectBinaryFile:"
@@ -632,10 +634,10 @@ contains
     !  #[ read a 2 byte signed integer
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i2_),            intent(out) :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -680,10 +682,10 @@ contains
     !  #[ read a 4 byte signed integer
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i4_),            intent(out) :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -728,10 +730,10 @@ contains
     !  #[ read a 8 byte signed integer
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_),            intent(out) :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -779,7 +781,7 @@ contains
     !          therefore an 4 byte integer is used for the result
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i4_),            intent(out) :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
     integer(i2_)       :: tmp_value
@@ -815,7 +817,7 @@ contains
     !          therefore an 8 byte integer is used for the result
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_),            intent(out) :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
     integer(i4_)       :: tmp_value
@@ -848,10 +850,10 @@ contains
     !  #[ read an 8 byte real from a buffered binary file
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     real(r8_),               intent(out) :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -899,10 +901,10 @@ contains
     !  #[ write a 2 byte signed integer to a buffered file
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i2_),            intent(in)  :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -944,10 +946,10 @@ contains
     !  #[ write a 4 byte signed integer to a buffered file
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i4_),            intent(in)  :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -989,10 +991,10 @@ contains
     !  #[ write a 8 byte signed integer to a buffered file
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_),            intent(in)  :: value
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -1038,10 +1040,10 @@ contains
     !          therefore an 4 byte integer is used as input
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i4_), intent(in)  :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -1098,10 +1100,10 @@ contains
     !          therefore an 8 byte integer is used as input
     TYPE(BufferedFile_type), pointer     :: BufferedFile
     integer(i8_), intent(in)  :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j
+    integer            :: i, j
     character(len=1), dimension(16)  :: byte_array
     character(len=1)   :: tmp_byte
 
@@ -1157,12 +1159,12 @@ contains
   !----------------------------------------------------
   subroutine write_int1_to_bin_file(fileunit,value,error_flag)
     !  #[ write a 1 byte signed integer
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     integer(i1_),     intent(in)  :: value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: filepos ! i,j
+    integer            :: filepos ! i,j
     character(len=256) :: filename
     character(len=16)  :: byte_array
     !character(len=1)   :: tmp_byte
@@ -1216,12 +1218,12 @@ contains
     !  #]
   subroutine write_int2_to_unbuffbin_file(fileunit,value,error_flag)
     !  #[ write a 2 byte signed integer
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     integer(i2_),     intent(in)  :: value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -1273,12 +1275,12 @@ contains
   subroutine write_int4_to_unbuffbin_file(fileunit,value,error_flag)
     !  #[ write a 4 byte signed integer
 
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     integer(i4_),     intent(in)  :: value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -1330,12 +1332,12 @@ contains
     !  #]
   subroutine write_int8_to_unbuffbin_file(fileunit,value,error_flag)
     !  #[ write a 8 byte signed integer
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     integer(i8_),     intent(in)  :: value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -1390,12 +1392,12 @@ contains
     ! WARNING: an unsigned integer of 1 bytes CANNOT be represented 
     !          in a standard 1 byte fortran integer variable,
     !          therefore an 2 byte integer is used as input
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i2_), intent(in)  :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     logical            :: nmd
     character(len=2)   :: byte_array
@@ -1458,12 +1460,12 @@ contains
     ! WARNING: an unsigned integer of 2 bytes CANNOT be represented 
     !          in a standard 2 byte fortran integer variable,
     !          therefore an 4 byte integer is used as input
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i4_), intent(in)  :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     logical            :: nmd
     character(len=8)   :: byte_array
@@ -1532,12 +1534,12 @@ contains
     ! WARNING: an unsigned integer of 4 bytes CANNOT be represented 
     !          in a standard 4 byte fortran integer variable,
     !          therefore an 8 byte integer is used as input
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i8_), intent(in)  :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     logical            :: nmd
     character(len=8)   :: byte_array
@@ -1603,13 +1605,13 @@ contains
   subroutine write_int4array_to_bin_file(fileunit,values,error_flag,nvalues)
     !  #[
 
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i4_), dimension(:), intent(in)  :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_),  optional,     intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,      optional,     intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_write
+    integer :: i, nr_values_to_write
 
     ! init
     error_flag = no_error
@@ -1652,13 +1654,13 @@ contains
 
   subroutine write_uns_int1array_to_bin_file(fileunit,values,error_flag,nvalues)
     !  #[
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i2_), dimension(:), intent(in)  :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_),  optional,     intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,      optional,     intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_write
+    integer :: i, nr_values_to_write
 
     ! init
     error_flag = no_error
@@ -1700,12 +1702,12 @@ contains
 
   subroutine write_real4_to_bin_file(fileunit,value,error_flag)
     !  #[ 
-    integer(i_),      intent(in)  :: fileunit
-    real(r4_),        intent(in)  :: value
-    integer(i_),      intent(out) :: error_flag
+    integer,   intent(in)  :: fileunit
+    real(r4_), intent(in)  :: value
+    integer,   intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -1758,12 +1760,12 @@ contains
     !  #[ 
     !  10-01-2006   P. Poli    Original code. Derived from JdK's
     !  write_real8_to_bin_file
-    integer(i_),      intent(in)  :: fileunit
+    integer,          intent(in)  :: fileunit
     real(r8_),        intent(in)  :: value
-    integer(i_),      intent(out) :: error_flag
+    integer,          intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos
+    integer            :: i, j, filepos
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -1814,12 +1816,12 @@ contains
     !  #]
   subroutine write_real4array_to_bin_file(fileunit,values,error_flag)
     !  #[
-    integer(i_),             intent(in)  :: fileunit
+    integer,                 intent(in)  :: fileunit
     real(r4_), dimension(:), intent(in)  :: values
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i
+    integer :: i
 
     ! init
     error_flag = no_error
@@ -1842,12 +1844,12 @@ contains
     !  #]
   subroutine write_real8array_to_bin_file(fileunit,values,error_flag)
     !  #[
-    integer(i_),             intent(in)  :: fileunit
+    integer,                 intent(in)  :: fileunit
     real(r8_), dimension(:), intent(in)  :: values
-    integer(i_),             intent(out) :: error_flag
+    integer,                 intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i
+    integer :: i
 
     ! init
     error_flag = no_error
@@ -1871,12 +1873,12 @@ contains
 
   subroutine write_zero_bytes_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     !  #[ 
-    integer(i_),      intent(in)  :: fileunit
-    integer(i_),      intent(in)  :: nr_of_zero_bytes
-    integer(i_),      intent(out) :: error_flag
+    integer,      intent(in)  :: fileunit
+    integer,      intent(in)  :: nr_of_zero_bytes
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, filepos
+    integer            :: i, filepos
     character(len=256) :: filename
     logical            :: nmd
     integer(i1_), parameter :: zero_byte = 0_i1_
@@ -1916,12 +1918,12 @@ contains
   !----------------------------------------------------
   subroutine read_int1_from_bin_file(fileunit,value,error_flag)
     !  #[ read a 1 byte signed integer
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i1_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: filepos, ios
+    integer            :: filepos, ios
     character(len=256) :: filename
     character(len=1)   :: tmp_byte
     logical            :: nmd
@@ -1960,12 +1962,12 @@ contains
     !  #]
   subroutine read_int2_from_bin_file(fileunit,value,error_flag)
     !  #[ read a 2 byte signed integer
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i2_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos, ios
+    integer            :: i, j, filepos, ios
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -2019,12 +2021,12 @@ contains
     !  #]
   subroutine read_int4_from_bin_file(fileunit,value,error_flag)
     !  #[ read a 4 byte signed integer
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i4_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos, ios
+    integer            :: i, j, filepos, ios
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -2083,12 +2085,12 @@ contains
     !  #]
   subroutine read_int8_from_bin_file(fileunit,value,error_flag)
     !  #[ read a 8 byte signed integer
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i8_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos, ios
+    integer            :: i, j, filepos, ios
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -2147,9 +2149,9 @@ contains
     ! WARNING: an unsigned integer of 1 bytes CANNOT be represented 
     !          in a standard 1 byte fortran integer variable,
     !          therefore an 2 byte integer is used for the result
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i2_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
     integer(i1_)            :: tmp_value
@@ -2184,9 +2186,9 @@ contains
     ! WARNING: an unsigned integer of 2 bytes CANNOT be represented 
     !          in a standard 2 byte fortran integer variable,
     !          therefore an 4 byte integer is used for the result
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i4_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
     integer(i2_)       :: tmp_value
@@ -2220,9 +2222,9 @@ contains
     ! WARNING: an unsigned integer of 4 bytes CANNOT be represented 
     !          in a standard 4 byte fortran integer variable,
     !          therefore an 8 byte integer is used for the result
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i8_), intent(out) :: value
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variables
     integer(i4_)       :: tmp_value
@@ -2258,13 +2260,13 @@ contains
 
   subroutine read_int1array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 1 byte signed integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i1_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2305,13 +2307,13 @@ contains
     !  #]
   subroutine read_int2array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 2 byte signed integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i2_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2352,13 +2354,13 @@ contains
     !  #]
   subroutine read_int4array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 4 byte signed integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i4_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2399,13 +2401,13 @@ contains
     !  #]
   subroutine read_int8array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 8 byte signed integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i8_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2447,13 +2449,13 @@ contains
 
   subroutine read_uns_int1arr_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 1 byte unsigned integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i2_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2494,13 +2496,13 @@ contains
     !  #]
   subroutine read_uns_int2arr_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 2 byte unsigned integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i4_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2541,13 +2543,13 @@ contains
     !  #]
   subroutine read_uns_int4arr_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 4 byte unsigned integers
-    integer(i_),                intent(in)  :: fileunit
+    integer,                    intent(in)  :: fileunit
     integer(i8_), dimension(:), intent(out) :: values
-    integer(i_),                intent(out) :: error_flag
-    integer(i_), optional,      intent(in)  :: nvalues
+    integer,                    intent(out) :: error_flag
+    integer,     optional,      intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2593,12 +2595,12 @@ contains
 
   subroutine read_real4_from_bin_file(fileunit,value,error_flag)
     !  #[ read a 4 byte real
-    integer(i_), intent(in)  :: fileunit
+    integer,     intent(in)  :: fileunit
     real(r4_),   intent(out) :: value
-    integer(i_), intent(out) :: error_flag
+    integer,     intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos, ios
+    integer            :: i, j, filepos, ios
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -2653,13 +2655,13 @@ contains
   subroutine read_real4array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 4 byte reals
 
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     real(r4_),   dimension(:), intent(out) :: values
-    integer(i_),               intent(out) :: error_flag
-    integer(i_), optional,     intent(in)  :: nvalues
+    integer,                   intent(out) :: error_flag
+    integer,     optional,     intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2700,12 +2702,12 @@ contains
     !  #]
   subroutine read_real8_from_bin_file(fileunit,value,error_flag)
     !  #[ read an 8 byte real
-    integer(i_), intent(in)  :: fileunit
+    integer,     intent(in)  :: fileunit
     real(r8_),   intent(out) :: value
-    integer(i_), intent(out) :: error_flag
+    integer,     intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, j, filepos, ios
+    integer            :: i, j, filepos, ios
     character(len=256) :: filename
     character(len=16)  :: byte_array
     character(len=1)   :: tmp_byte
@@ -2762,13 +2764,13 @@ contains
   subroutine read_real8array_from_bin_file(fileunit,values,error_flag,nvalues)
     !  #[ read an array of 8 byte reals
 
-    integer(i_),               intent(in)  :: fileunit
+    integer,                   intent(in)  :: fileunit
     real(r8_),   dimension(:), intent(out) :: values
-    integer(i_),               intent(out) :: error_flag
-    integer(i_), optional,     intent(in)  :: nvalues
+    integer,                   intent(out) :: error_flag
+    integer,     optional,     intent(in)  :: nvalues
 
     ! local variables
-    integer(i_) :: i, nr_values_to_read
+    integer :: i, nr_values_to_read
 
     ! init
     error_flag = no_error
@@ -2819,14 +2821,14 @@ contains
     !     simply ignored the error_flag when a non-logical was detected
     !     by this routine).
     !  #[  read a one byte logical
-    integer(i_), intent(in)  :: fileunit
+    integer,     intent(in)  :: fileunit
     logical,     intent(out) :: value
-    integer(i_), intent(out) :: error_flag
+    integer,     intent(out) :: error_flag
     logical,          optional, intent(in) :: workaround_in
     character(len=*), optional, intent(in) :: description ! for debugging !
 
     ! local variables
-    integer(i_)         :: filepos, ios
+    integer             :: filepos, ios
     character(len=256)  :: filename
     character(len=1024) :: txt
     character(len=1)    :: tmp_byte
@@ -2910,12 +2912,12 @@ contains
   subroutine write_logical1_to_bin_file(fileunit,value,error_flag)
     !  #[  write a one byte logical
     !  29-11-2005  P. Poli    Original code (inspired from read_logical1...)
-    integer(i_), intent(in)  :: fileunit
-    logical,     intent(in)  :: value
-    integer(i_), intent(out) :: error_flag
+    integer, intent(in)  :: fileunit
+    logical, intent(in)  :: value
+    integer, intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: filepos
+    integer            :: filepos
     character(len=256) :: filename
     character(len=1)   :: tmp_byte
     logical            :: nmd
@@ -2967,15 +2969,15 @@ contains
   subroutine read_zero_bytes_bin_file(fileunit,nr_of_zero_bytes,error_flag)
     !  #[ 
     !  P. Poli       10-01-2006     Original code
-    integer(i_),      intent(in)  :: fileunit
-    integer(i_),      intent(in)  :: nr_of_zero_bytes
-    integer(i_),      intent(out) :: error_flag
+    integer,      intent(in)  :: fileunit
+    integer,      intent(in)  :: nr_of_zero_bytes
+    integer,      intent(out) :: error_flag
 
     ! local variables
-    integer(i_)        :: i, filepos, ios
+    integer            :: i, filepos, ios
     character(len=256) :: filename
     logical            :: nmd
-    integer(i1_)       :: byte_read
+    integer(i1_)            :: byte_read
     integer(i1_), parameter :: zero_byte = 0_i1_
 
     ! init
@@ -3026,13 +3028,13 @@ contains
   ! function (for example g95), so before use we convert to a 4byte integer.
   subroutine SetFilePointer_unbuff(fileunit,position,error_flag)
     !  #[
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i8_), intent(in)  :: position
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variable
     character(len=1)   :: dummybyte
-    integer(i4_)       :: filepos, ios, dummyvalue
+    integer            :: filepos, ios, dummyvalue
     character(len=256) :: filename
     logical            :: nmd
 
@@ -3076,8 +3078,8 @@ contains
        dummyvalue = ichar(dummybyte)
        ! this hexvalue of "A9" gets printed as 169 on most machines
        ! but on ecgate, for some strange reason, it is printed as 169-256 = -87
-       ! so this next if then will compensate for this, to not break our unit tests
-       ! on the TestUnformattedIO module
+       ! so this next if then will compensate for this, to not break our unit 
+       ! tests on the TestUnformattedIO module
        if (dummyvalue .lt. 0) dummyvalue = dummyvalue+256
        print *,"read: dummybyte = ",dummyvalue
     END IF
@@ -3095,12 +3097,12 @@ contains
     !  #]
   subroutine GetFilePointer_unbuff(fileunit,position,error_flag)
     !  #[
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i8_), intent(out) :: position
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variable 
-    integer(i_) :: position_i_
+    integer :: position_i_
 
     error_flag = no_error
     inquire(unit=fileunit,nextrec=position_i_)
@@ -3110,12 +3112,12 @@ contains
     !  #]
   subroutine AdvanceFilePointer_unbuff(fileunit,amount,error_flag)
     !  #[
-    integer(i_),  intent(in)  :: fileunit
+    integer,      intent(in)  :: fileunit
     integer(i8_), intent(in)  :: amount
-    integer(i_),  intent(out) :: error_flag
+    integer,      intent(out) :: error_flag
 
     ! local variable
-    integer(i4_)       :: filepos
+    integer :: filepos
 
     ! init
     error_flag = no_error
@@ -3218,10 +3220,11 @@ contains
     ! local variables
     character(len=256) :: endian_testfile
     character(len=4)   :: byte_array
-    integer(i4_)       :: fileunit, testvalue, pid_nr
+    integer            :: fileunit, pid_nr
+    integer(i4_)       :: testvalue
     integer(i8_)       :: testvalue8
     integer(i1_)       :: small_int
-    integer(i_)        :: i, filesize, ios
+    integer            :: i, filesize, ios
     character(len=10)  :: pid_str
 
     error_flag = no_error
@@ -3370,7 +3373,7 @@ contains
     IF (i_in .ge. 0) THEN
        i_out = i_in
     ELSE
-       i_out = int(i_in,i4_) + 256_i4_*256
+       i_out = int(i_in,i4_) + 256_i4_*256_i4_
     END IF
     
   end function int2_to_unsigned

@@ -8,7 +8,7 @@
 #include <ctype.h>
 
 #define VERSION_MAJOR 34     /* A positive integer; Number(s) after possible decimal point are ignored */
-#define VERSION_MINOR 0.000  /* Four digits precision/three decimal points (e.q. 2.068) here, please */
+#define VERSION_MINOR 0.001  /* Four digits precision/three decimal points (e.q. 2.068) here, please */
 			     /* Please make also sure the last digit is between 1 and 9 i.e. not 0 */
 
 const char *
@@ -45,6 +45,9 @@ codb_versions_(double *major, double *minor, int *numeric, const int *check_IFS_
       } /* while (s < last) */
 
       switch (numdigits) {
+      case 2:
+	ifs_cycle_num = 10000 * ifs_cycle_num + 1; /* e.g. CY34 --> 340001 */
+	break;
       case 3:
 	ifs_cycle_num = 1000 * ifs_cycle_num + 1; /* e.g. CY33R1 --> 331001 */
 	break;

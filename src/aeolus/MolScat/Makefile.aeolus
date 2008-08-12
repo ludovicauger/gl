@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe, KNMI        #
 #    created:     22-Nov-2005              #
-#    last change: 11-May-2006              #
+#    last change: 01-Aug-2007              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -20,8 +20,10 @@ MYLINKFLAGS = $(MYF90FLAGS)
 # executables to be made by this script
 EXECUTABLE1 = TestMolScat
 
+DEP_OBJECTS1 = $(OBJECTS_SUPPORT)
+
 # objects needed by the executable
-OBJECTS1 = molscat.o $(OBJECTS_SUPPORT)
+OBJECTS1 = molscat.o $(DEP_OBJECTS1)
 
 # make all test programs when make is used without options
 all: $(EXECUTABLE1)

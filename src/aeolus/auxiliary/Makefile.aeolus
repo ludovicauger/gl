@@ -4,7 +4,7 @@
 #                                          #
 #    Written by:  Jos de Kloe/David Tan    #
 #    created:     17-Feb-2005              #
-#    last change: 17-Apr-2007              #
+#    last change: 09-Aug-2007              #
 #------------------------------------------#
 
 # General settings and compiler options
@@ -114,7 +114,8 @@ $(OBJECTS_THINLAYER):
 #--------------------------------------------------------------------
 $(DATAFILE1):
 #	$(LN) $(LNFLAGS) ../input_rpt/elwl_20050317.rpt $(DATAFILE1)
-	$(LN) $(LNFLAGS) ../input_rpt/elwl_20050621.rpt $(DATAFILE1)
+#	$(LN) $(LNFLAGS) ../input_rpt/elwl_20050621.rpt $(DATAFILE1)
+	$(LN) $(LNFLAGS) ../input_rpt/elwl_20050621_extended.rpt $(DATAFILE1)
 
 #--------------------------------------------------------------------
 # some code to clean up and build again

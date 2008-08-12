@@ -1,7 +1,7 @@
  running testprogram: Test_HLOS_Retrieval
  using no_cloud (dummy) classification
  initialising MolScat Module
- initialising L1B datastructure ...
+ initialising L1B BRC datastructure ...
  (allocating and initialising binary datasets as well)
  reading backscatter data for brc:             1
  Not added a Rayleigh observation for: class:             1  = 

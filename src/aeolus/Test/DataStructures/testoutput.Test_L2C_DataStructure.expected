@@ -4,8 +4,10 @@ Output to stdout was:
  test L2BC_DataStructure
     option -L2C
  L2C_flag =   T
- structure is initialised
- structure is deleted
+ BRC structure is initialised
+ BRC structure is deleted
+ HDR structure is initialised
+ HDR structure is deleted
 ---------------------
 Output to stderr was:
 ---------------------

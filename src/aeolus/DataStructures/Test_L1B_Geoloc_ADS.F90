@@ -5,6 +5,8 @@ program Test_L1B_Geoloc_ADS
   !
   !     Modifications:
   !      12-May-2006  D. Tan       Null use of ParKind1 module
+  !      17-Oct-2007  J. de Kloe   added a nullify statement
+  !      16-Jan-2008  J. de Kloe   phase out integer kind i_ 
   !
   !  #]
 
@@ -14,10 +16,12 @@ program Test_L1B_Geoloc_ADS
 
   implicit none
 
-  integer(i_) :: error_flag
-  integer(i_), parameter :: N_meas = 67
-  integer(i_), parameter :: N_range_gates = 24
+  integer :: error_flag
+  integer, parameter :: N_meas = 67
+  integer, parameter :: N_range_gates = 24
   TYPE(L1B_Geoloc_ADS_type), pointer :: Geolocation_ADS
+
+  nullify(Geolocation_ADS)
 
   print *,"testing L1B_Geoloc_ADS"
   allocate(Geolocation_ADS)

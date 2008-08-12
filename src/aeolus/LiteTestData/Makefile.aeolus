@@ -4,7 +4,7 @@
 #                                           #
 #    Written by:  Jos de Kloe/David Tan     #
 #    created:     12-Jan-2006               #
-#    last change: 11-May-2006               #
+#    last change: 01-Aug-2007               #
 #-------------------------------------------#
 
 # General settings and compiler options
@@ -86,7 +86,7 @@ $(EXECUTABLE1): $(EXECUTABLE1).o $(OBJECTS1)
 $(EXECUTABLE1).o: $(EXECUTABLE1).F90 $(OBJECTS1)
 
 # make the LiteData module
-litedatamodule.o: litedatamodule.F90 $(DEP_OBJECTS2)
+litedatamodule.o: litedatamodule.F90 $(DEP_OBJECTS1)
 
 # make the modules holding the data structures, if needed
 $(OBJECTS_DATASTRUCTURES):

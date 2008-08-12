@@ -4,17 +4,18 @@ MODULE INTERP1
   ! This module contains the interface and definition of 
   ! a function for 1-d spline interpolation
   !
-  ! June 2005   Paul Poli    Original code
-  ! Nov  2005   J. de Kloe   corrected bug in Hunt_Nearest
-  ! Jan  2006   Paul Poli    Changed routines to public source
+  !    Jun 2005 Paul Poli    Original code
+  !    Nov 2005 J. de Kloe   corrected bug in Hunt_Nearest
+  !    Jan 2006 Paul Poli    Changed routines to public source
   ! 12-May-2006 D. Tan       Null use of ParKind1 module
+  !    May 2006 J. de Kloe   added interpolate() function wrapper
+  !    Oct 2007 P. Poli      added extrapolation option for finterp1
+  ! 16-Jan-2008 J. de Kloe   phase out integer kind i_ 
   !
-  ! May  2006   J. de Kloe   added interpolate() function wrapper
-
   !  #]
   !  #[ Modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
-  USE Numerics, only: r8_,i_,missing_indicator_real_r8
+  USE Numerics, only: r8_,missing_indicator_real_r8
   USE ErrorHandler, only: no_error,error_programming
   IMPLICIT NONE
   !  #]
@@ -22,9 +23,9 @@ CONTAINS
   !------------------------
   SUBROUTINE HUNT(n,xx,x,jlo)
     !  #[
-    integer(i_), intent(in)    :: n
-    integer(i_), intent(inout) :: jlo
-    real(r8_),   intent(in)    :: x,xx(1:n)
+    integer,   intent(in)    :: n
+    integer,   intent(inout) :: jlo
+    real(r8_), intent(in)    :: x,xx(1:n)
     
     !
     ! Given an array xx(1:n) and given a value x returns a value jlo
@@ -38,8 +39,8 @@ CONTAINS
     ! 2003 Paul Poli   First F90 version
     ! 
     
-    integer(i_) :: inc,jhi,jm
-    logical     ::  ascnd
+    integer :: inc,jhi,jm
+    logical ::  ascnd
     
     ascnd=xx(n).ge.xx(1)
     !True if ascending order of table,false otherwise. 
@@ -94,25 +95,33 @@ CONTAINS
     
   END SUBROUTINE HUNT
     !  #]
-  SUBROUTINE Spline_Calc (n, x, y, b, c, d, m, x0, y0, error_flag)
+  SUBROUTINE Spline_Calc (n, x, y, b, c, d, m, x0, y0, error_flag, flag_extrapolate)
     !  #[
     ! This routine calculates, given inputs x(1:n),y(1:n)
     ! and arrays b,c,d, (1:n) calculated by Spline_Init
     ! the cubic-spline interpolated values y0(1:m) at positions
     ! x0(1:m)
     ! Source: http://www.netlib.org/fmm/ NO RESTRICTIONS ON THIS CODE
+    !
+    ! Modifications
+    ! 2007 Paul Poli     Add extrapolation option
     
     ! I/O variables
-    integer(i_), intent(in)  :: n,m
+    integer,     intent(in)  :: n,m
     real(r8_),   intent(in)  :: x(1:n),y(1:n),b(1:n),c(1:n),d(1:n),x0(1:m)
     real(r8_),   intent(out) :: y0(1:m)
-    integer(i_), intent(out) :: error_flag
+    integer,     intent(out) :: error_flag
+    logical,     intent(in), optional :: flag_extrapolate
     
     ! local variables
-    integer(i_) :: i,klo !not used: ,khi
-    real(r8_)   :: dx
+    integer   :: i,klo !not used: ,khi
+    real(r8_) :: dx
+    logical   :: do_extrapolate
    
     error_flag = no_error
+
+    do_extrapolate=.FALSE.
+    IF (present(flag_extrapolate)) do_extrapolate=flag_extrapolate
 
     klo=1
     do i=1,m
@@ -123,7 +132,17 @@ CONTAINS
           y0(i)=y(klo) + dx*( b(klo) + dx*( c(klo) + dx* d(klo) ) )
        else
           !print *,"Spline_Calc: WARNING interpolation out of range klo=",klo,x0(i),x(1),x(n)
-          y0(i)=missing_indicator_real_r8
+          IF (do_extrapolate) THEN
+             IF (klo .ge. n) THEN
+                klo=n-1
+             ELSE
+                klo=1
+             ENDIF
+             dx=x0(i)-x(klo)
+             y0(i)=y(klo) + dx*( b(klo) + dx*( c(klo) + dx* d(klo) ) )
+          ELSE
+             y0(i)=missing_indicator_real_r8
+          ENDIF
        endif
     enddo
     
@@ -149,26 +168,26 @@ CONTAINS
     ! Source: http://www.netlib.org/fmm/ NO RESTRICTIONS ON THIS CODE
 
     ! I/O variables
-    integer(i_), intent(in)  :: n
-    real(r8_),   intent(in)  :: x(1:n), y(1:n)
-    real(r8_),   intent(out) :: b(1:n), c(1:n), d(1:n)
-    integer(i_), intent(out) :: error_flag
+    integer,   intent(in)  :: n
+    real(r8_), intent(in)  :: x(1:n), y(1:n)
+    real(r8_), intent(out) :: b(1:n), c(1:n), d(1:n)
+    integer,   intent(out) :: error_flag
     
     ! local variables
-    integer(i_) :: nm1, ib, i
-    real(r8_)   :: t
+    integer   :: nm1, ib, i
+    real(r8_) :: t
     
     error_flag = no_error
 
-    nm1 = n-1_i_
+    nm1 = n-1
     
-    IF (n .lt. 2_i_) THEN
+    IF (n .lt. 2) THEN
        print *,"Spline_Init: ERROR only ",n," point in input"
        error_flag = error_programming
        return
     ENDIF
 
-    IF (n .lt. 3_i_) goto 50
+    IF (n .lt. 3) goto 50
     !  set up tridiagonal system
     !  b = diagonal, d = offdiagonal, c = right hand side.
     d(1) = x(2) - x(1)
@@ -185,7 +204,7 @@ CONTAINS
     b(n) = -d(n-1)
     c(1) = 0._r8_
     c(n) = 0._r8_
-    IF ( n .eq. 3_i_ ) goto 15
+    IF ( n .eq. 3 ) goto 15
     c(1) = c(3)/(x(4)-x(2)) - c(2)/(x(3)-x(1))
     c(n) = c(n-1)/(x(n)-x(n-2)) - c(n-2)/(x(n-1)-x(n-3))
     c(1) = c(1)*d(1)**2._r8_/(x(4)-x(1))
@@ -225,7 +244,7 @@ CONTAINS
 
   END SUBROUTINE Spline_Init
     !  #]
-  FUNCTION FINTERP1(x1,y1,x2) result(y2)
+  FUNCTION FINTERP1(x1,y1,x2,flag_extrapolate) result(y2)
     !  #[
     !
     ! Performs a 1D-spline interpolation from the array values y1 at positions x1
@@ -233,31 +252,33 @@ CONTAINS
     !
     ! 29/06/2005  Paul Poli   Original code
     ! 10/01/2006  P. Poli     Changed subroutines called
+    ! 10/10/2007  P. Poli     Add extrapolation option
     
     ! I/O variables
     
     real(r8_), dimension(:), intent(in)             :: x1,y1,x2
     real(r8_), dimension(lbound(x2,1):ubound(x2,1)) :: y2
+    logical, intent(in), optional                   :: flag_extrapolate
     
     ! local variables
     
-    integer(i_) :: n1,n2, error_flag
+    integer :: n1,n2, error_flag
     real(r8_), dimension(:), allocatable :: b,c,d
     
     n1=size(x1)
     n2=size(x2)
     allocate (b(n1),c(n1),d(n1))
     call Spline_Init(n1,x1,y1,b,c,d,error_flag)
-    call Spline_Calc(n1,x1,y1,b,c,d,n2,x2,y2,error_flag)
+    call Spline_Calc(n1,x1,y1,b,c,d,n2,x2,y2,error_flag,flag_extrapolate)
     deallocate(b,c,d)
     
   END FUNCTION FINTERP1
     !  #]
   SUBROUTINE HUNT_NEAREST(n,xx,x,j0,jlo,jhi)
     !  #[
-    integer(i_), intent(in)    :: n
-    integer(i_), intent(out)   :: j0,jlo,jhi
-    real(r8_),   intent(in)    :: x,xx(1:n)
+    integer,   intent(in)    :: n
+    integer,   intent(out)   :: j0,jlo,jhi
+    real(r8_), intent(in)    :: x,xx(1:n)
     
     !
     ! Given an array xx(1:n) and given a value x returns the values j0,jlo,jhi
@@ -273,9 +294,9 @@ CONTAINS
     !              "Array element out of bounds"
     
     ! local variables
-    integer(i_) :: inc,j
-    logical     :: ascnd
-    real(r8_)   :: xmin, xmax    
+    integer   :: inc,j
+    logical   :: ascnd
+    real(r8_) :: xmin, xmax    
 
     ascnd=xx(n).ge.xx(1)
     ! True if ascending order of table,false otherwise. 

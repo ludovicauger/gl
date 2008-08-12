@@ -9,6 +9,8 @@ program TestProfileInterpolate
   !
   !    Modifications:
   !      30-Jun-2006  D. Tan       Null use of ParKind1 module
+  !      16-Oct-2007  J. de Kloe   added tests for handling cases with 
+  !                                zero or 1 valid datapoints in the profile
   !---------------------------------------------------
   !  #]
   !  #[ Used modules
@@ -30,9 +32,10 @@ program TestProfileInterpolate
 
   USE LunManager,   only: get_lun, free_lun
   USE ErrorHandler, only: no_error, program_abort
-  USE numerics,     only: r8_,missing_real
+  USE numerics,     only: r8_,missing_real, missing_indicator_real
   !  #]
   !  #[ Variables, types and parameters
+
   implicit none
 
   integer, parameter :: nr_of_levels = 43
@@ -55,14 +58,17 @@ program TestProfileInterpolate
   TYPE(profile_type) :: artificial_profile5
   TYPE(profile_type) :: artificial_profile6
   integer, parameter :: nr_of_test_levels = 2
-  real(r8_), dimension(nr_of_levels) :: test_z
-  real(r8_), dimension(nr_of_levels) :: test_val
+  real(r8_), dimension(nr_of_test_levels) :: test_z
+  real(r8_), dimension(nr_of_test_levels) :: test_val
   real(r8_) :: val1, val2, val3, val4, val5, val6
+  integer, parameter :: nr_of_test_levels2 = 1
+  real(r8_), dimension(nr_of_test_levels2) :: test_z2
+  real(r8_), dimension(nr_of_test_levels2) :: test_val2
 
   ! properties of the interpolated profiles written to the testfile
   integer :: nr_of_test_points
   integer :: nr_of_test_profiles
-  
+
   !  #]
   !  #[ the program code itself
   print *,"testing module: ProfileInterpolate"
@@ -258,6 +264,85 @@ program TestProfileInterpolate
   call delete_profile(artificial_profile4)
   call delete_profile(artificial_profile5)
   call delete_profile(artificial_profile6)
+
+  ! a test for a totally artificial profile
+  ! consisting of missing numbers only
+  print *,"starting missing profile test"
+  test_z(1) = 1._r8_ ; test_z(2) = 2._r8_
+  test_val(1) = missing_indicator_real ; test_val(2) = missing_indicator_real
+
+  ! use linear interpolation and linear extrapolation
+  call init_profile(artificial_profile1,test_z, test_val, nr_of_test_levels,&
+                    "missing_only_profile",error_flag,&
+                    interpolation_type      = interp_type_linear,&
+!                    interpolation_type      = interp_type_log,&
+!                    interpolation_type      = interp_type_spline,&
+                    extrapolation_type_down = extrap_type_linear,&
+!                    extrapolation_type_down = extrap_type_none,&
+!                    extrapolation_type_down = extrap_type_log,&
+!                    extrapolation_type_down = extrap_type_edgeval,&
+!                    extrapolation_type_down = extrap_type_z_sq,&
+                    SkipMissingData=.true.)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"init_profile")
+
+!  print *,"testprint missing_only_profile:"
+!  call print_profile(artificial_profile1)
+
+  print *,"REALACC(12)"
+  wanted_z = 0.5_r8_
+  val1 = interpolate(artificial_profile1,wanted_z)
+  print *,"wanted_z = ",wanted_z," val1 = ",val1
+  wanted_z = 1.5_r8_
+  val1 = interpolate(artificial_profile1,wanted_z)
+  print *,"wanted_z = ",wanted_z," val1 = ",val1
+
+  print *,"ENDREALACC"
+
+  call delete_profile(artificial_profile1)
+
+  ! a test for a totally artificial profile 
+  ! consisting of just a single number
+  print *,"starting single point profile test"
+  test_z2(1)   = 1._r8_ 
+  test_val2(1) = 5._r8_ 
+
+  ! use linear interpolation and linear extrapolation
+  call init_profile(artificial_profile1,test_z2, test_val2, &
+                    nr_of_test_levels2,&
+                    "single_point_profile",error_flag,&
+                    interpolation_type      = interp_type_linear,&
+!                    interpolation_type      = interp_type_log,&
+!                    interpolation_type      = interp_type_spline,&
+!                    extrapolation_type_down = extrap_type_linear,&
+!                    extrapolation_type_down = extrap_type_none,&
+!                    extrapolation_type_down = extrap_type_log,&
+                    extrapolation_type_down = extrap_type_edgeval,&
+!                    extrapolation_type_up   = extrap_type_edgeval,&
+!                    extrapolation_type_down = extrap_type_z_sq,&
+!                    extrapolation_type_up   = extrap_type_z_sq,&
+                    SkipMissingData=.true.)
+  IF (error_flag .ne. no_error) &
+       call program_abort(error_flag,"init_profile")
+
+!  print *,"testprint single_point_profile:"
+!  call print_profile(artificial_profile1)
+
+  print *,"REALACC(12)"
+  wanted_z = 0.5_r8_
+  val1 = interpolate(artificial_profile1,wanted_z)
+  print *,"wanted_z = ",wanted_z," val1 = ",val1
+
+!  print *,"testprint single_point_profile:"
+!  call print_profile(artificial_profile1)
+
+  wanted_z = 1.5_r8_
+  val1 = interpolate(artificial_profile1,wanted_z)
+  print *,"wanted_z = ",wanted_z," val1 = ",val1
+
+  print *,"ENDREALACC"
+
+  call delete_profile(artificial_profile1)
 
   goto 111 
 

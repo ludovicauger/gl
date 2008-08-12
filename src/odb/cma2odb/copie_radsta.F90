@@ -18,7 +18,7 @@ END INTERFACE
 
 character(len=*), intent(in) :: cdname_in,cdname_out
 INTEGER(KIND=JPIM), intent(in) :: kpools,kpoolids(kpools)
-INTEGER(KIND=JPIM) :: info(3), iret 
+INTEGER(KIND=JPIM) :: info(3), iret ,iretp
 INTEGER(KIND=JPIM) :: jpool, jpoolid, nbrad, ipoolrad
 REAL(KIND=JPRB) :: zinfo(0)
 REAL(KIND=JPRB), allocatable :: radsta(:,:)
@@ -31,8 +31,13 @@ IF (LHOOK) CALL DR_HOOK('COPIE_RADSTA',0,ZHOOK_HANDLE)
 CALL setactivedb(cdname_in)
 ! recuperation numero du premier pool radar
 call getdb('POOLRAD',0,iret,info,0,zinfo,0,-1,-1,-1,-1,-1,-1)  ! allocate SATHDR
-ipoolrad=ROBHDR(1,MDB_PROCID_AT_INDEX)
-call putdb('POOLRAD',0,iret,info,0,zinfo,0)
+if(iret > 0) ipoolrad=ROBHDR(1,MDB_PROCID_AT_INDEX)
+call putdb('POOLRAD',0,iretp,info,0,zinfo,0)
+if(iret == 0) then
+  IF (LHOOK) CALL DR_HOOK('COPIE_RADSTA',1,ZHOOK_HANDLE)
+  return
+endif
+
 ! recuperation de la table radar_station
 info(1) = -1 
 info(2) = ipoolrad  !x -1 ! pool 

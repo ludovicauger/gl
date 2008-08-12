@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<Earth_Explorer_File xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="Dummy_Schema.xsd">
+<Earth_Explorer_File xmlns="http://www.esa.int/schemas/ae/AUX_MET_12_01.01" xmlns:xsi="http://www.esa.int/schemas/ae/AUX_MET_12_01.01">
   <Earth_Explorer_Header>
     <Fixed_Header>
       <File_Name>file_name_value</File_Name>

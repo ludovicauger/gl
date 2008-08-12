@@ -14,6 +14,11 @@ module Match_AMD_Module
   !        17-Apr-2007 D. Tan      Remove use_ECF switches.
   !        24-Apr-2007 J. de Kloe  phase out the SummaryVars code
   !        29-May-2007 D. Tan      Remove some obsolete commented code
+  !        28-Aug-2007 D. Tan      Remove references to obsolete routines
+  !        03-Sep-2007 P. Poli     Remove references to obsolete routines II
+  !        19-Oct-2007 P. Poli     split AMD_DataType in two parts:
+  !                                AMD_HDR_DataType and AMD_BRC_DataType
+  !        16-Jan-2008 J. de Kloe  phase out integer kind i_
   !  #]
   !  #[ modules used
 
@@ -21,27 +26,15 @@ module Match_AMD_Module
 
   ! modules defining L2B algoritms
 
-  ! a module to read the L1B xml/kvt/binary files
-  USE ReadL1Bdata, only: InitReadL1BfileModule, ReadL1Bfile
-
   ! define types and functions for auxiliary data
   ! rename the profile_type, to prevent confusion with the other profile_type 
   ! defined in profileinterpolate.F90
 !  USE AuxiliaryModule, only: aux_profile_type => profile_type
 
-  USE AMD_DataStructure, only: AMD_DataType, Init_AMD_DataStructure, &
-                               Delete_AMD_DataStructure
-  USE ReadAMDdata, only: ReadAMDfile, InitReadAMDfileModule
-  USE AMD_Geoloc_ADS,   only: Init_AMD_Geoloc_ADS
-  USE AMD_Met_MDS,      only: Init_AMD_Met_MDS
+  USE AMD_DataStructure, only: AMD_BRC_DataType
+  USE ReadAMDdata, only: ReadAMDfile
 
   ! a routine to define the globally used L1B data struct
-  USE L1B_DataStructure, only: L1B_DataType, Init_L1B_DataStructure, &
-                               Delete_L1B_DataStructure, &
-                               Empty_L1B_BinaryDatasets, &
-                               Init_L1B_Working_Arrays, &
-                               Delete_L1B_Working_Arrays, &
-                               L1B_RayleighRangeGateType
   USE L1B_Geoloc_ADS, only: Rangebin_Meas_Geoloc_type, &
                             Rangebin_Obs_Geoloc_type
   USE L2B_AuxPar_DataStructure, only: L2B_AuxPar_Type, &
@@ -49,23 +42,18 @@ module Match_AMD_Module
                             Matchup_Dummy, Matchup_Nearest_Neighbour
 
   ! a routine to define the globally used L2B data struct
-  USE L2BC_DataStructure, only: L2BC_DataType, Init_L2BC_DataStructure, &
-                                Delete_L2BC_DataStructure, &
-                                L2B_ObsRangeGateType, &
-                                L2B_MieRangeGateType, L2B_RayleighRangeGateType
-  USE L2B_PCD_ADS, only: Init_L2B_PCD_ADS, L2B_AMD_Collocations_Type, &
+  USE L2B_PCD_ADS, only: L2B_AMD_Collocations_Type, &
                          L2B_AMD_Coll_OK, L2B_AMD_Coll_Failed
   USE L2B_Proc_Settings, only: L2BP_Settings_type
   USE Working_DataStructure, only: WorkingDataType, &
-                      InitWorkingData, DeleteWorkingData, &
                       WD_MieRangeGateType      => MieRangeGateType, &
                       WD_RayleighRangeGateType => RayleighRangeGateType  
   USE EE_CFI_Datatypes, only: IntAs, IntAuc, IntAl, GetIntAl,&
                               SetFAdoFull_or_Missing, &
-                              DateTimeType,DateTime2String, &
+                              DateTimeType, &
                               get_averaged_datetime, get_time_difference
 !                              Construct_KVT_DateTime, maxlen_DateTime_KVT, &
-  USE Logging, only: Init_Logging, logmsg, &
+  USE Logging, only: logmsg, &
                      log_debug,log_info,log_progress,log_warn,log_error
 
   USE ErrorHandler, only: no_error, error_programming, &
@@ -77,7 +65,7 @@ module Match_AMD_Module
   ! support modules
 
   ! define the default integer and real to be used by the program
-  USE Numerics, only: i_, r8_, i1_, i2_, i4_, i8_, &
+  USE Numerics, only: r8_, &
                       missing_indicator_real, missing_real
   ! define some parameters for verbosity control
   USE VerbosityControl, only: VerbosityError, VerbosityWarn, VerbosityReport
@@ -94,9 +82,9 @@ module Match_AMD_Module
 
   ! define how the measurements are organised
   ! (in 67 profiles consisting of 24 range gates each)
-! integer(i_), parameter :: N_meas        = 67 ! current used nr of meas.
-  integer(i_), parameter :: N_range_gates = 24 ! current used nr of gates
-!  integer(i_), parameter :: N_obs         = 2  ! actual nr. of observations 
+  !integer, parameter :: N_meas        = 67 ! current used nr of meas.
+  integer, parameter :: N_range_gates = 24 ! current used nr of gates
+  !integer, parameter :: N_obs         = 2  ! actual nr. of observations 
   integer(IntAuc), parameter :: N_Obs_Max_Mie      = 2 ! max. nr. of obs. Mie
   integer(IntAuc), parameter :: N_Obs_Max_Rayleigh = 2 ! max. nr. of obs. Rayl.
   ! REMARK: the measurements may also be split in 2 sets if there
@@ -106,7 +94,7 @@ module Match_AMD_Module
   ! is not identical to the max nr. of allowed observations!
   
   ! this is no longer a parameter, but the actual value, read from the L1B file
-  integer(i_) :: N_meas
+  integer :: N_meas
 
   !  #]
 contains
@@ -114,14 +102,14 @@ contains
   subroutine Find_Matching_AMD_Profile(AMD, WorkingData, AMD_Matchup_Params, &
        L2B_AMD_Collocations, which_AMD_DSR, iBRC, error_flag)
     !  #[ select the proper AMD struct for this location
-    TYPE(AMD_DataType), dimension(:), pointer :: AMD                ! input
+    TYPE(AMD_BRC_DataType), dimension(:), pointer :: AMD            ! input
     TYPE(WorkingDataType), intent(in)         :: WorkingData        ! input
     TYPE(AMD_Matchup_Params_type), intent(in) :: AMD_Matchup_Params ! input
     TYPE(L2B_AMD_Collocations_Type), &
               dimension(:), pointer ::L2B_AMD_Collocations     ! pcd result
-    integer(i_),           intent(out)        :: which_AMD_DSR ! result    
-    integer(i_),           intent(in)         :: iBRC          ! temp. input
-    integer(i_),           intent(out)        :: error_flag    ! output
+    integer,           intent(out)        :: which_AMD_DSR ! result    
+    integer,           intent(in)         :: iBRC          ! temp. input
+    integer,           intent(out)        :: error_flag    ! output
     
     ! method:
     ! =>take the lat,lon values for the midpoint of the BRC
@@ -149,13 +137,13 @@ contains
     TYPE(DateTimeType) :: AMD_datetime       ! struct
 
     ! other variables
-    integer(i_)        :: amd_profile
-    integer(i_)        :: nr_of_AMD_profiles
-    integer(i_)        :: closest_AMD_profile
-    real(r8_)          :: distance, closest_distance_all
-    real(r8_)          :: closest_distance_in_timewindow
-    real(r8_)          :: time_diff, closest_time_diff_all
-    real(r8_)          :: closest_time_diff_in_range
+    integer        :: amd_profile
+    integer        :: nr_of_AMD_profiles
+    integer        :: closest_AMD_profile
+    real(r8_)      :: distance, closest_distance_all
+    real(r8_)      :: closest_distance_in_timewindow
+    real(r8_)      :: time_diff, closest_time_diff_all
+    real(r8_)      :: closest_time_diff_in_range
 
     !character(len=maxlen_DateTime_KVT) :: txt_DateTime_KVT
     character(len=50)                  :: txt_val1, txt_val2

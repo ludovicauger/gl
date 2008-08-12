@@ -3,12 +3,14 @@ program Test_latlon_handling
   ! Modifications:
   !  25-Oct-2006  J. de Kloe   initial version
   !  27-Oct-2006  J. de Kloe   added deltas to the test code
+  !  16-Jan-2008  J. de Kloe   phase out integer kind i_ 
+  !
   !  #]
   !  #[ modules used
   USE ParKind1, only:    ! For compatability with ECMWF-IFS build.
   USE LatLon_Handling, only: get_midpoint, get_distance,&
                              latlon2xyz_radius1, xyz2latlon_radius1
-  USE numerics, only: r8_, i_
+  USE numerics, only: r8_
   !  #]
   !  #[ variables
   IMPLICIT NONE     ! no implicit variable typing
@@ -185,7 +187,7 @@ contains
     ! define the allowed angle difference for a test to pass
     real(r8_), parameter :: delta = 0.1_r8_ ! [deg]
     real(r8_) :: delta_lat, delta_lon
-    integer(i_) :: wrap_count
+    integer   :: wrap_count
     
     call get_midpoint(lat1,lon1,lat2,lon2,lat_mid,lon_mid)
 

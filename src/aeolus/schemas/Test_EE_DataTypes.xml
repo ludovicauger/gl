@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="ISO-8859-1"?>
 
-<EE_Test xmlns:xsi='http://www.w3.org/2001/XMLSchema-instance' 
-         xsi:noNamespaceSchemaLocation='Test_EE_DataTypes.xsd'>
-  <DateTimeTest>UTC=2007-04-26T19:41:37</DateTimeTest>
+<!-- edited with emacs by J. de Kloe, KNMI -->
+<!--=========================================================================
+    A file designed to test the schema for the generic FixedHeader
+
+    Modifications:
+      J. de Kloe  27-Apr-2007 initial version
+      J. de Kloe  23-Jan-2008 added xmlns attribute in root tag
+
+==========================================================================-->
+
+<EE_Test xmlns="http://www.esa.int/schemas/ae/TestEEdataTypes">
+  <DateTimeTest>UTC=2007-04-26T19:41:37.654321</DateTimeTest>
   <StringTest>a test string</StringTest>
   <StringOrEmptyTest></StringOrEmptyTest>
   <EnumTest>N</EnumTest>
