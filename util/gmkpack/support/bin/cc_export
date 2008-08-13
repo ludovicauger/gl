@@ -44,6 +44,9 @@
 #                26/04/06  Modified by R. El Khatib : -i
 #                15/06/06  Modified by R. El Khatib : -t
 #                30/01/08  Modified by R. El Khatib : -o + clarify the setup of -p
+#                29/04/08  Modified by R. El Khatib : Recover a default value for HOMEPACK if not set
+#                04/05/08  Modified by R. El Khatib : support for the webdav (cc_exort -h webdav ...)
+#                                                     support for exporting aeolus (when ready)
 #
 ########################################################################
 #
@@ -219,13 +222,13 @@ echo "host specificities ..."
 if [ $(echo $HOST | grep -c "^lxgmap[0-9][0-9]$") -eq 1 ] ; then
   SHORT_HOST=$HOST
   HOST=${SHORT_HOST}.cnrm.meteo.fr
+  MYHOSTNAME=$HOST
   USERNAME=$LDAPLOGNAME
   if [ ! "$USERNAME" ] ; then
     echo LDAPLOGNAME not set. Exit.
     exit
   fi
   HOSTSHELL="bash_"
-  MYHOSTNAME=$HOST
   USRBIN=/usr/bin
   LIBFRT=PGI$(rsh $HOST -l $USERNAME -n "pgf90 -V | grep pgf90 | cut -d ' ' -f2 | sed 's/\.//g' | sed 's/-//g'")
   SUFFIX=""
@@ -282,6 +285,16 @@ elif [ "$HOST" = "tori" ] || [ "$HOST" = "Otori" ] ; then
   else
     GMK_F_OPTION="-f /mf/dp/marp/marp001/packs"
   fi
+elif [ "$HOST" = "webdav" ] ; then
+  MYHOSTNAME=$(echo $DISPLAY | cut -d':' -f1)
+  USERNAME=$LDAPLOGNAME
+  if [ ! "$USERNAME" ] ; then
+    echo LDAPLOGNAME not set. Exit.
+    exit
+  fi
+  HTTP=http://
+  DOMAIN=webdav.cnrm.meteo.fr
+  WEBDAV_PUBLIC_DIR=public/algo/$USERNAME/src
 else
   MYHOSTNAME=$HOST
 fi
@@ -384,16 +397,33 @@ else
 fi
 LOCALDIR=$FINALNAME/src/local
 if [ "$MAINPACK" ] || [ "$CPVIEW" ] ; then
-  THISTMPDIR=/tmp/$LOGNAME/${RELEASE}_${PACKNAME}.${LABEL}.${LIBFRT}.${OPT}
+  if [ "$HOST" = "ecgate" ] || [ "$HOST" = "webdav" ] ; then
+    THISTMPDIR=/tmp/$LOGNAME/${RELEASE}_${PACKNAME}.${LABEL}
+  else
+    THISTMPDIR=/tmp/$LOGNAME/${RELEASE}_${PACKNAME}.${LABEL}.${LIBFRT}.${OPT}
+  fi
 elif [ "$ACCOUNT" = "$(basename $CCHOME)" ] ; then
-  THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}.${LABEL}@${RELEASE}_${BRANCH}.${VERSION}.${LIBFRT}.${OPT}
+  if [ "$HOST" = "ecgate" ] || [ "$HOST" = "webdav" ] ; then
+    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}.${LABEL}@${RELEASE}_${BRANCH}.${VERSION}
+  else
+    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}.${LABEL}@${RELEASE}_${BRANCH}.${VERSION}.${LIBFRT}.${OPT}
+  fi
 else
-  THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}@${RELEASE}_${BRANCH}.${VERSION}.${LIBFRT}.${OPT}
+  if [ "$HOST" = "ecgate" ] || [ "$HOST" = "webdav" ] ; then
+    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}@${RELEASE}_${BRANCH}.${VERSION}
+  else
+    THISTMPDIR=/tmp/$LOGNAME/${PACKNAME}@${RELEASE}_${BRANCH}.${VERSION}.${LIBFRT}.${OPT}
+  fi
 fi
 
-if [ "$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | grep -v "#")" ] ; then
+if [ "$HOST" = "webdav" ] ; then
+  ihost=2
+elif [ "$(nslookup $MYHOSTNAME 2>/dev/null  | grep Address | grep -v "#")" ] ; then
   ihost=1
   HOMEPACK="$(rsh $MYHOSTNAME -l $USERNAME -n " ENVIRONMENT=$ENVIRO ; . $PROFILE 1>/dev/null 2>&1 $sethomepack ; env | grep HOMEPACK | cut -d'=' -f2")"
+  if [ ! "$HOMEPACK" ] ; then
+    HOMEPACK="$(rsh $MYHOSTNAME -l $USERNAME -n "echo \$HOME")"/pack
+  fi
   REMOTEDIR="$(rsh $MYHOSTNAME -l $USERNAME -n "cd $HOMEPACK ; ls -dp $LOCALDIR 2>/dev/null" | tail -1)"
   if [ "$REMOTEDIR" = "${LOCALDIR}/" ] ; then
     if [ "$CREATE" ] ; then
@@ -448,6 +478,10 @@ fi
 #
 if [ $ihost = 1 ] ; then
   echo "Start export work to pack \"$FINALNAME\""
+elif [ $ihost = 2 ] ; then
+  echo "Start export work to the webdav directory ${HTTP}${DOMAIN}/$WEBDAV_PUBLIC_DIR"
+elif [ "$HOST" = "ecgate" ] ; then
+  echo "Start export work to temporary directory $THISTMPDIR"
 else
   echo
   echo "Warning : No host \"$MYHOSTNAME\" found. Start export work to temporary directory $THISTMPDIR"
@@ -474,21 +508,55 @@ if [ "$CPVIEW" ] ; then
     fi
   fi
   cd $ccdir
-  for vob in $LIST_OF_VOBS ; do
-    if [ ! -d $vob ] ; then
-      echo no vob \"$vob\"
-    elif [ $(echo $EGREPLIST | grep -c $vob) -ne 0 ] ; then
-      echo vob \"$vob\" ignored
-    else
-#     Create an archive of the directory $vob itself :
-      echo "vob \"$vob\" : tar ... \c"
-      tar cf $THISTMPDIR/${vob}.tar $(\ls -1d $vob/* | grep -v lost+found)
-      echo "gzip ... \c"
-      gzip -c $THISTMPDIR/${vob}.tar > $THISTMPDIR/${vob}.tar.gz
-      \rm $THISTMPDIR/${vob}.tar
-      echo "done."
-    fi
-  done
+  if [ $ihost = 2 ] ; then
+#   Create an archive of the whole vobs :
+    for vob in $LIST_OF_VOBS ; do
+      echo copy $vob ...
+      \cp -R $vob $THISTMPDIR
+    done
+    echo filter lost+found ...
+    find $THISTMPDIR -name "*lost+found*" | xargs \rm -rf 
+    OLDPWD=$PWD
+    for vob in $LIST_OF_VOBS ; do
+      if [ $(\ls -1 $THISTMPDIR/$vob 2>/dev/null | wc -l) -eq 0 ] ; then
+        echo remove empty vob $vob ...
+        \rm -rf $THISTMPDIR/$vob
+      fi
+    done
+    echo tar all vobs ...
+    cd $THISTMPDIR
+    tar cfz .allvobs.tgz *
+    \mv .allvobs.tgz allvobs.tgz
+    \rm -rf $LIST_OF_VOBS
+    cd $OLDPWD
+    echo "done."
+  else
+    for vob in $LIST_OF_VOBS ; do
+      if [ ! -d $vob ] ; then
+        echo no vob \"$vob\"
+      elif [ $(echo $EGREPLIST | grep -c $vob) -ne 0 ] ; then
+        echo vob \"$vob\" ignored
+      else
+#       Create an archive of the directory $vob itself :
+        echo "vob \"$vob\" : copy and filter ... \c"
+        \cp -R $vob $THISTMPDIR
+        find $THISTMPDIR/$vob -name "*lost+found*" | xargs \rm -rf 
+        OLDPWD=$PWD
+        if [ $(\ls -1 $THISTMPDIR/$vob 2>/dev/null | wc -l) -eq 0 ] ; then
+          echo "remove empty vob $vob ... \c"
+          \rm -rf $THISTMPDIR/$vob
+        else
+          echo "tar-gzip ... \c"
+          cd $THISTMPDIR
+          tar cf $vob.tar $vob
+          gzip $vob.tar
+          \rm -rf $vob
+          cd $OLDPWD
+        fi
+        echo "done."
+      fi
+    done
+  fi
 elif [ "$CPBR" = "yes" ] && [ "$LAST_VERSION" ] ; then
   cd $ccdir
   for file in $($CCHOME/ccase/bin/users/cc_list 2>/dev/null) ; do
@@ -750,8 +818,12 @@ cd $THISTMPDIR
 #    ---------
 #
 if [ ! "$CPVIEW" ] ; then
-  tar cvf branch.tar *
-  gzip branch.tar
+  if [ $ihost -eq 2 ] ; then
+    tar cvfz allvobs.tgz *
+  else
+    tar cvf allvobs.tar *
+    gzip allvobs.tar
+  fi
 fi
 #
 #-----------------------------------------------------------------------
@@ -763,8 +835,8 @@ if [ $ihost -eq 1 ] ; then
   echo "Start remote work to pack \"$FINALNAME\""
   DISTANTDIR=$HOMEPACK/$LOCALDIR
   if [ ! "$CPVIEW" ] ; then
-    rcp branch.tar.gz $USERNAME@$MYHOSTNAME:$DISTANTDIR/branch.tar.gz
-    rsh $MYHOSTNAME -l $USERNAME -n "cd $DISTANTDIR ; $USRBIN/gunzip branch.tar.gz ; tar xvf branch.tar 2>/dev/null ; \rm branch.tar"
+    rcp allvobs.tar.gz $USERNAME@$MYHOSTNAME:$DISTANTDIR/allvobs.tar.gz
+    rsh $MYHOSTNAME -l $USERNAME -n "cd $DISTANTDIR ; $USRBIN/gunzip allvobs.tar.gz ; tar xvf allvobs.tar 2>/dev/null ; \rm allvobs.tar"
   else
     for archive in *.tar.gz ; do
       tarfile=$(basename $archive .gz)
@@ -777,9 +849,16 @@ if [ $ihost -eq 1 ] ; then
   echo "End remote work"
   cd /tmp
   /bin/rm -rf $THISTMPDIR
+elif [ $ihost -eq 2 ] ; then
+  echo "proceeding remote copy to webdav directory :"
+  DISTANTDIR=.${WEBDAV_PUBLIC_DIR}
+  set -x
+  rcp allvobs.tgz $USERNAME@$MYHOSTNAME:$DISTANTDIR/$(basename $THISTMPDIR).tgz
+  set +x
+  \rm -rf $THISTMPDIR
 else
   if [ ! "$CPVIEW" ] ; then
-    \mv branch.tar.gz .local.tar.gz
+    \mv allvobs.tar.gz .local.tar.gz
     \rm -rf $THISTMPDIR/*
     \mv .local.tar.gz local.tar.gz
     echo "tar gzipped local directory saved as $THISTMPDIR/local.tar.gz"

@@ -83,7 +83,7 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DHIGHRES
+MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DHIGHRES -D_RTTOV_DO_DISTRIBCOEF
 MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
@@ -369,3 +369,12 @@ GMK_NQS_OTHER = # @ total_tasks      = 1
 GMK_NQS_OTHER = # @ network.MPI      = css0,,us
 GMK_NQS_OTHER = # @ notification     = never
 GMK_NQS_OTHER = # @ queue
+
+# Compiler feature extension for aeolus software
+# ----------------------------------------------
+GMK_AEOLUS_F90 = aix
+
+# LatLon handling extension for aeolus software
+# ---------------------------------------------
+GMK_AEOLUS_LATLON_HANDLING = simple
+
