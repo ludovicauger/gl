@@ -1,8 +1,10 @@
+# ARCHITECTURE FILE FOR IBM POWER
+# ================================
 
 # Fortran (cross-)compiler
 # ------------------------
 
-FRTNAME = mpxlf90_r
+FRTNAME = $GMK_SUPPORT/wrapper/mpxlf90_r
 
 # C (cross-)compiler
 # ------------------
@@ -14,10 +16,10 @@ VCCNAME = xlc_r
 
 CCNATIVE = xlc_r
 
-# Native C linker for parallel programs
-# -------------------------------------
+# Native C linker flags
+# ---------------------
 
-LNK_MPCCNATIVE = mpcc_r
+LNK_MPCCNATIVE =
 
 # Fortran compiler default version (stamp)
 # ----------------------------------------
@@ -28,7 +30,7 @@ LIBFRT = echo $LIBFRT
 # -----------------------
 
 FRTFLAGS = -c -qarch=auto -q64=largetype -qextname -qspillsize=65536
-VCCFLAGS = -c -qarch=auto -q64
+VCCFLAGS = -c -qarch=pwr5 -q64
 
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -81,7 +83,7 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DHIGHRES
+MACROS_FRT = -WF,-DRS6K,-DADDRESS64,-DHIGHRES -D_RTTOV_DO_DISTRIBCOEF
 MACROS_CC = -DRS6K -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTERCEPT_ALLOC -DUSE_ALLOCA_H -DHPM -D__64BIT__
 MACROS_ODB98 = -DRS6K -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
@@ -89,17 +91,17 @@ MACROS_BL95 = -DRS6K -DIS_MAIN_PROG -DSTATIC_LINKING
 # Fortran (cross-)linker
 # ----------------------
 
-LNK_STD = xlf90_r
+LNK_STD = mpxlf90_r
 
 # Message Passing Fortran (cross-)linker
 # --------------------------------------
 
 LNK_MPI = mpxlf90_r
 
-# cc (cross-)linker
+# C (cross-)linker
 # -----------------
 
-LNK_CC = cc
+LNK_CC = xlc_r
 
 # Fortran linking flags
 # ----------------------
@@ -179,23 +181,23 @@ LD_LIBVFL =
 
 INC_MPI = /usr/lpp/ppe.poe/include
 
-# Dummy include files path (path1:path2:...)
+# External include files path (path1:path2:...)
 # ------------------------------------------
 
-DUMMY_INCPATH =
+INCLUDEPATH =
 
 # ranlib
 # ------
 
 RANLIB = 
 
-# nm option for BSD format
-# ------------------------
+# (Cross-) nm command & options for BSD format
+# --------------------------------------------
 
 NMOPTS = nm -B
 
-# awk program
-# -----------
+# Native awk program
+# ------------------
 
 AWK = /usr/bin/awk
 
@@ -214,8 +216,8 @@ ARNATIVE = ar
 
 CPP = /usr/ccs/lib/cpp
 
-# lex
-# ---
+# Native lex program
+# ------------------
 
 LEX = flex -l
 
@@ -370,3 +372,12 @@ GMK_NQS_OTHER = # @ total_tasks      = 1
 GMK_NQS_OTHER = # @ network.MPI      = css0,,us
 GMK_NQS_OTHER = # @ notification     = never
 GMK_NQS_OTHER = # @ queue
+
+# Compiler feature extension for aeolus software
+# ----------------------------------------------
+GMK_AEOLUS_F90 = aix
+
+# LatLon handling extension for aeolus software
+# ---------------------------------------------
+GMK_AEOLUS_LATLON_HANDLING = simple
+

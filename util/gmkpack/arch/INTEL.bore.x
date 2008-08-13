@@ -14,10 +14,10 @@ VCCNAME = icc
 
 CCNATIVE = icc
 
-# Native C linker for parallel programs
-# -------------------------------------
+# Native C linker flags
+# ---------------------
 
-LNK_MPCCNATIVE = icc
+LNK_MPCCNATIVE =
 
 # Fortran compiler default version (stamp)
 # ----------------------------------------
@@ -30,7 +30,8 @@ LIBFRT = echo $LIBFRT
 FRTFLAGS = -c -noauto -pc 64 -convert big_endian -assume byterecl -Nmpi -Nmkl
 VCCFLAGS = -c -Nmpi -Nmkl
 # Option -C in order to create files without compiling inside odb98
-# Option -O3 because without it just crashes !
+# In order to have any effect from the following -1 or -A options,
+# -O3 optimization level must be activated.
 ODBFLAGS = -C -O3 
 
 # Fortran double precision flags
@@ -79,10 +80,10 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DHIGHRES -DADDRESS64 -DINTEL
-MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING -DHIGHRES -DADDRESS64 -DINTEL
-MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DHIGHRES -DADDRESS64 -DINTEL
+MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -D__INTEL_COMPILER -D_RTTOV_DO_DISTRIBCOEF 
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DINTEL -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
+MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING
+MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H
 
 
 # Fortran (cross-)linker
@@ -373,3 +374,12 @@ GMK_NQS_OTHER =
 GMK_NQS_OTHER = 
 GMK_NQS_OTHER = 
 GMK_NQS_OTHER = 
+
+# Compiler feature extension for aeolus software
+# ----------------------------------------------
+GMK_AEOLUS_F90 = ifort
+
+# LatLon handling extension for aeolus software
+# ---------------------------------------------
+GMK_AEOLUS_LATLON_HANDLING = simple
+

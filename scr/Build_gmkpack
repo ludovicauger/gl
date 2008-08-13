@@ -19,7 +19,7 @@ export SHELL=/bin/ksh
 # For Harmonie we just reuse $GMKROOT/support for $GMK_SUPPORT if it is not set otherwise
 #
 if [ ! "$GMK_SUPPORT" ] ; then
-  GMK_SUPPORT=$GMKROOT/support
+  export GMK_SUPPORT=$GMKROOT/support
 fi
 
 PROGRAM=`printf "%s\n" "$MODEL" | tr '[A-Z]' '[a-z]'`
@@ -27,6 +27,9 @@ PROGRAM=`printf "%s\n" "$MODEL" | tr '[A-Z]' '[a-z]'`
 cd $GMKROOT
 
 ./build_gmkpack || exit
+
+# Copy our architecture file to the place where gmkpack expects it.
+cp $GMKROOT/arch/$GMKFILE.$OPTION $GMKROOT/support/arch/.
 
 echo PROGRAM is $PROGRAM
 # Create build script for PROGRAM

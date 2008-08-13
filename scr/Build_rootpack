@@ -1,7 +1,7 @@
 #!/bin/sh
 
 #
-# Build binary with gmkpack
+# Build a mainpack with gmkpack
 #
 
 
@@ -33,6 +33,9 @@ cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
 # Compile IFS
 ./ics_$PROGRAM || exit
+
+# Clean the successfully built main pack
+lockpack -f ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
 # Normal exit
 trap - 0
