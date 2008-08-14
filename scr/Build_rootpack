@@ -4,10 +4,7 @@
 # Build a mainpack with gmkpack
 #
 
-
 . header.sh
-
-set -x
 
 # Redefine PACK
 export HOMEPACK=$ROOTPACK
@@ -35,7 +32,7 @@ cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 ./ics_$PROGRAM || exit
 
 # Clean the successfully built main pack
-lockpack -f ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
+lockpack -f $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
 # Normal exit
 trap - 0

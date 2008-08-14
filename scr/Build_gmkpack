@@ -9,30 +9,30 @@
 
 set -x
 
-# Redefine PACK
+#
+# Redefine PACK since we are creating a mainpack
+# For Harmonie we use $GMKROOT/support for $GMK_SUPPORT
+#
+
 export HOMEPACK=$ROOTPACK
 export HOMEBIN=$ROOTPACK/bin
 export SHELL=/bin/ksh
-
-# 
-# Gmkpack support :
-# For Harmonie we just reuse $GMKROOT/support for $GMK_SUPPORT if it is not set otherwise
-#
-if [ ! "$GMK_SUPPORT" ] ; then
-  export GMK_SUPPORT=$GMKROOT/support
-fi
-
-PROGRAM=`printf "%s\n" "$MODEL" | tr '[A-Z]' '[a-z]'`
+export GMK_SUPPORT=$GMKROOT/support
 
 cd $GMKROOT
 
 ./build_gmkpack || exit
 
-# Copy our architecture file to the place where gmkpack expects it.
+#
+# Copy our own architecture file to the place where gmkpack expects it.
+#
+
 cp $GMKROOT/arch/$GMKFILE.$OPTION $GMKROOT/support/arch/.
 
-echo PROGRAM is $PROGRAM
-# Create build script for PROGRAM
+#
+# Create the main pack and the build script for PROGRAM ( as defined in sms/config_exp.h )
+#
+
 if [ "$BUILD_ROOTPACK" = 'yes' ] ; then
  if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ics_$PROGRAM ] ; then
    gmkpack -r $REVISION -b $BRANCH -o $OPTION -v $VERSION -a -s -p $PROGRAM || exit
