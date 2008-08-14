@@ -21,7 +21,10 @@ c--------------------------------------------------------------------------
       real distobj(nobj),distx,disty
       real sumobj(nobj),sumrr,dmom
       
-      sumrr=0.
+ccc   Initialize counters
+      sumrr = 0.
+      dmom  = 0.
+
       do n=1,nobj
          sumobj(n)=0
       enddo
