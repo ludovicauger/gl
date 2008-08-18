@@ -3,7 +3,7 @@ ACADFA_README
 ACADFA is a little program to create an academic
 type of input file for ARPEGE/ALADIN. At the moment, the
 basic version may prepare both 2D and 3D files, taking
-into account either isotermal or constant buoyancy
+into account either isothermal or constant buoyancy
 atmospheres. It can impose also geostrophic balance with
 a constant flow and constant Coriolis parameter.
 It sets also a quasi-z distance vertical grid. The choices
