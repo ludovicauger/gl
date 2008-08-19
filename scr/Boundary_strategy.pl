@@ -4,12 +4,15 @@
 #
 # Ulf Andrae, SMHI 2008
 #
-# Strategies defined are
+# Strategies defined are:
 #
 # same_forecast: Use all boundaries from the same forecast, start from analysis
 # analysis_only: Use only analysises as boundaries
 # latest       : Use the latest possible with the shortest forecast length
 # available    : Same as latest, but with here BDDIR is searched for files
+# RCR_operational : Mimic the behaviour of the RCR runs, ie
+#                   12h old boundaries at 00 and 12 and
+#                   06h old boundaries at 06 and 18
 #
 # Extended usage
 # EXT_BDDIR and EXT_ACCESS can be defined by user
@@ -54,10 +57,13 @@
 
 $dtg      = $ENV{DTG};
 $ll       = $ENV{LL};
-$bdint    = $ENV{BDINT};
-$bdcycle  = $ENV{BDCYCLE} or $bdcycle=6;
 $strategy = $ENV{BDSTRATEGY};
+$bdint    = $ENV{BDINT};
 $host_model = $ENV{HOST_MODEL};
+
+if ( $strategy eq 'RCR_operational') { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=12;
+                              } else { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=06; } ;
+
 
 $do_search=0;
 
@@ -80,22 +86,17 @@ print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
 print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
 print "\n";
 
-$first_dtg=0;
-
-
 # Create a list of expected boundaries
 
+$first_dtg = 0;
+$hh_offset = substr($dtg,8,2) % $bdcycle ;
 $i=0;
+
 for ($i; $i <= $ll; $i = $i + $bdint) {
-
-  $mdtg   = $dtg;
-
-  $ii        = $i % $bdcycle ;
-  $hh_offset = substr($dtg,8,2) % $bdcycle ;
-  $n         = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
 
      $nsearch = 0;
   $found_file = 0;
+
   SEARCH : while ( $found_file eq 0 ) { 
 
     $bdpath     = $rules{$host_model}{BDDIR} ;
@@ -103,24 +104,33 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
 
     SWITCH: {
 
-    if ( $strategy =~ /available/) { 
-       $do_search=1;
-       $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
+    if ( $strategy eq 'available' || $strategy eq 'latest') { 
+       $vdtg =`mandtg $dtg + $i`; chop $vdtg;
+       $ii   = substr($vdtg,8,2) % $bdcycle ;
+       $mdtg =`mandtg $vdtg + -$ii`; chop $mdtg; 
+       if ( $strategy eq 'available' ) { $do_search=1; } ;
        last SWITCH;
     }
-    if ( $strategy =~ /latest/) { 
-       $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
-       last SWITCH;
-    }
-    if ( $strategy =~ /same_forecast/) { 
+    if ( $strategy eq 'same_forecast') { 
        $ii=$i + $hh_offset;
-       if ( $first_dtg == 0 ) { $mdtg=`mandtg $dtg + $n`; chop $mdtg; $first_dtg=$mdtg} ;
+       if ( $first_dtg == 0 ) { $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg} ;
        $mdtg=$first_dtg;
        last SWITCH;
     }
-    if ( $strategy =~ /analysis_only/) { 
-       $ii=0;
+    if ( $strategy eq 'analysis_only') { 
+       $ii   = 0;
+       $n    = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
+       $mdtg = $dtg;
        $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
+       last SWITCH;
+    }
+    if ( $strategy eq 'RCR_operational') { 
+       if ( $first_dtg == 0 ) { 
+          if ( $hh_offset == 0 ) { $hh_offset = $bdcycle ;} else { $hh_offset = 06 } ;
+          $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg ;
+       } ;
+       $mdtg=$first_dtg;
+       $ii=$i + $hh_offset ;
        last SWITCH;
     }
 
