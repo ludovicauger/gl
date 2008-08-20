@@ -71,22 +71,32 @@ echo AHALF=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> naminterp
 echo BHALF=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> naminterp
 fi
 
+FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+
 if [ $# -eq 2 ] ; then
  OUTFILE=$2
 
- # If this is first guess we should fake the date to be a +6 hour forecast
- # to keep Canari happy
- CADTG=$( mandtg $DTG + -6 )
- CAY=`echo $CADTG | awk '{print substr($1,1,4)}'`
- CAM=`echo $CADTG | awk '{print substr($1,5,2)}'`
- CAD=`echo $CADTG | awk '{print substr($1,7,2)}'`
- CAH=`echo $CADTG | awk '{print substr($1,9,2)}'`
+ # If this is first guess find the forecast length and 
+ # make sure it not equal 0 to keep Canari happy
+
+ $BINDIR/domain_prop $FILE -DATE > $WRK/date_prop
+
+ CAY=$( grep "YEAR"  $WRK/date_prop | awk '{print substr($2,1)}' )
+ CAM=$( grep "MONTH" $WRK/date_prop | awk '{print substr($2,1)}' )
+ CAD=$( grep "DAY"   $WRK/date_prop | awk '{print substr($2,1)}' )
+ CAH=$( grep "HOUR"  $WRK/date_prop | awk '{print substr($2,1)}' )
+ CLL=$( grep "LL"    $WRK/date_prop | awk '{print substr($2,1)}' )
+
+ rm -f $WRK/date_prop
+
+ [[ $CLL -eq 0 ]] && CLL=06
+
 cat << EOF >> naminterp
   OUTKEY%YY=$CAY,
   OUTKEY%MM=$CAM,
   OUTKEY%DD=$CAD,
   OUTKEY%HH=$CAH,
-  OUTKEY%FF=06,
+  OUTKEY%FF=$CLL,
 EOF
 
 else
@@ -101,8 +111,6 @@ echo ' /' >> naminterp
 #
 
 cat naminterp
-
-FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
