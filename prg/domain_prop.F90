@@ -62,6 +62,8 @@ PROGRAM domain_prop
          ioption = 1 
        CASE('-LOW_LEFT')
          ioption = 2 
+       CASE('-DATE')
+         ioption = 3 
        CASE('-f')
           input_format = 'FA'
        CASE('-l')
@@ -107,6 +109,17 @@ PROGRAM domain_prop
 
     WRITE(6,*)glist%geo%west
     WRITE(6,*)glist%geo%south
+
+ CASE(3)
+
+    i=1
+    IF ( glist%key(2)%yy /= 0 ) i=2
+    WRITE(6,'(A,I4.4)')'YEAR   ',glist%key(i)%yy
+    WRITE(6,'(A,I2.2)')'MONTH  ',glist%key(i)%mm
+    WRITE(6,'(A,I2.2)')'DAY    ',glist%key(i)%dd
+    WRITE(6,'(A,I2.2)')'HOUR   ',glist%key(i)%hh
+    WRITE(6,'(A,I2.2)')'MINUTE ',glist%key(i)%mn
+    WRITE(6,'(A,I2.2)')'LENGTH ',glist%key(i)%ff
 
  CASE DEFAULT
 
