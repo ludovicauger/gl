@@ -47,11 +47,15 @@ PROGRAM domain_prop
  ioption = -1
 
  numarg = iargc()
- CALL getarg(1,file)
+
+ IF ( numarg == 0 ) THEN
+    WRITE(6,*)'Please give a filename and some flags'
+    CALL abort
+ ENDIF
 
  ! Set read_flags
 
- DO i=2,numarg
+ DO i=1,numarg
 
     CALL getarg(i,flag)
 
@@ -69,7 +73,11 @@ PROGRAM domain_prop
        CASE('-l')
           input_format = 'LFI'
        CASE DEFAULT
-          file = TRIM(flag)
+          IF ( flag(1:1) == '-' ) THEN
+             WRITE(6,*)'Unknown flag:',TRIM(flag)
+          ELSE
+             file = TRIM(flag)
+          ENDIF
     END SELECT
 
  ENDDO
@@ -119,7 +127,7 @@ PROGRAM domain_prop
     WRITE(6,'(A,I2.2)')'DAY    ',glist%key(i)%dd
     WRITE(6,'(A,I2.2)')'HOUR   ',glist%key(i)%hh
     WRITE(6,'(A,I2.2)')'MINUTE ',glist%key(i)%mn
-    WRITE(6,'(A,I2.2)')'LENGTH ',glist%key(i)%ff
+    WRITE(6,'(A,I2.2)')'LL     ',glist%key(i)%ff
 
  CASE DEFAULT
 
