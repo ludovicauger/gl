@@ -10,7 +10,6 @@ CCFLAGS := -O2 -xP -g  $(MACHINECPP)
 
 # Fortran
 FC := ifort
-#MYFCFLAGS :=  -O2 -i4 -r8 -noauto -convert big_endian -traceback -assume byterecl -g -DLITTLE_ENDIAN
 MYFCFLAGS :=  -O0 -i4 -r8 -noauto -convert big_endian -traceback -assume byterecl -g -DLITTLE_ENDIAN
 
 # Modules
@@ -66,7 +65,7 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L/usr/local/emos_000300 -lemosR64
+EMOSLIB := -L$(AUXLIBS) -lgribexR64 -lbufrR64
 
 # MPI
 
