@@ -29,12 +29,6 @@ use mod_aux, only: nulout
 implicit none
 
 ! -----
-! functions
-! -----
-
-integer :: lnblnk
-
-! -----
 ! subroutine argumnents
 ! -----
 
@@ -56,8 +50,8 @@ character(len = 120) :: clfile
 ! =====
 
 ! join prefix, base and suffix into filename
-clfile = cdpref(1:lnblnk(cdpref)) // cdbase(1:lnblnk(cdbase)) //  &
-  &  cdsuff(1:lnblnk(cdsuff))
+clfile = cdpref(1:len_trim(cdpref)) // cdbase(1:len_trim(cdbase)) //  &
+  &  cdsuff(1:len_trim(cdsuff))
 
 ! open output file
 open(kulgmt, file = clfile, iostat = iret)
@@ -65,7 +59,7 @@ if ( iret /= 0 ) then
 
   write(nulout, '(a)') 'write_2d: Error:'
   write(nulout, '(3a)')  &
-    &  '  Cannot open file ', clfile(1:lnblnk(clfile)), '!'
+    &  '  Cannot open file ', clfile(1:len_trim(clfile)), '!'
   call exit(1)
 
 endif
