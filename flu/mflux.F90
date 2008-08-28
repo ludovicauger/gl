@@ -7,14 +7,11 @@ subroutine mflux(geo,ah,bh,zprefer,allfld,readkey,nreadkey,write_gmt)
  IMPLICIT NONE
 
  TYPE(geometry), INTENT(IN   ) :: geo
-!REAL(KIND=4),   INTENT(IN   ) :: ah(0:geo%nlev)
-!REAL(KIND=4),   INTENT(IN   ) :: bh(0:geo%nlev)
  REAL,           INTENT(IN   ) :: ah(0:geo%nlev)
  REAL,           INTENT(IN   ) :: bh(0:geo%nlev)
  REAL,           INTENT(IN   ) :: zprefer
  INTEGER,        INTENT(INOUT) :: nreadkey
  TYPE(gribkey),  INTENT(INOUT) :: readkey(nreadkey)
-!REAL(KIND=4),   INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
  REAL,           INTENT(INOUT) :: allfld(geo%nlon,geo%nlat,nreadkey)
  LOGICAL,        INTENT(IN   ) :: write_gmt
 
@@ -24,7 +21,7 @@ subroutine mflux(geo,ah,bh,zprefer,allfld,readkey,nreadkey,write_gmt)
 
 integer, parameter :: nulgmt = 11  ! GMT file
 
-integer ::  lnblnk
+!integer ::  lnblnk
 
 ! -----
 ! local variables
@@ -492,12 +489,10 @@ endif
   cfmtz = 'en13.3e2'
 
 
-!write(cfmt1 , '(3a)') '(', cfmtx(1:lnblnk(cfmtx)), ', 1x, f10.3)'
-write(cfmt1 , '(3a)') '(', cfmtx(1:lnblnk(cfmtx)), ', 1x,en13.3e2)'
-write(cfmt2e, '(5a)') '(', cfmtx(1:lnblnk(cfmtx)), ', 1x,  &
-  &  ', cfmtz(1:lnblnk(cfmtz)), ', 1x, es12.5)'
-write(cfmt2f, '(5a)') '(', cfmtx(1:lnblnk(cfmtx)), ', 1x,  &
-  &  ', cfmtz(1:lnblnk(cfmtz)), ', 1x, f12.4)'
+write(cfmt2e, '(5a)') '(', cfmtx(1:len_trim(cfmtx)), ', 1x,  &
+  &  ', cfmtz(1:len_trim(cfmtz)), ', 1x, es12.5)'
+write(cfmt2f, '(5a)') '(', cfmtx(1:len_trim(cfmtx)), ', 1x,  &
+  &  ', cfmtz(1:len_trim(cfmtz)), ', 1x, f12.4)'
 
 
 ! 1D fields
