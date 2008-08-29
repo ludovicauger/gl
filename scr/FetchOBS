@@ -98,9 +98,15 @@ do
      fi
 
      if [ -s $OBDIR/obver$ODTG ] ; then
-
         ln -sf $OBDIR/obver$ODTG ob$CDTG
+     else 
+         if [ -s $OBDIR/ob$ODTG ] && [ "$COMPCENTRE" != ECMWF ]; then
+            ln -sf $OBDIR/ob$ODTG ob$CDTG
+         fi
+     fi
 
+     if [ -s ob$CDTG ]; then
+ 
         YY=`mandtg -year $CDTG`
         MM=`mandtg -month $CDTG`
         DD=`mandtg -day $CDTG`
