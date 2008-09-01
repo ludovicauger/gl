@@ -84,7 +84,8 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ! Check for mslp
     IF ( readkey(i)%ppp == 001 .AND.     &
          readkey(i)%lll == 000 .AND.     &  
-         readkey(i)%ttt == 103 ) THEN
+         readkey(i)%ttt == 103 .AND.     &
+         readkey(i)%pos == -1  ) THEN
           do_mslp = .TRUE.
           do_t    = .TRUE.
           do_q    = .TRUE.
@@ -115,10 +116,22 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        do_t   = .TRUE.
        do_q   = .TRUE.
     CASE DEFAULT
-       IF ( parpos(readkey(i)%ppp) == -1 ) THEN
-          npar = npar + 1 
-          parpos(readkey(i)%ppp) = npar
-          parind(npar)           = readkey(i)%ppp
+       IF ( parpos(readkey(i)%ppp) ==  -1 ) THEN
+
+          ! 
+          ! Only add if we have any model levels for this parameter
+          ! 
+
+          key=readkey(i)
+          key%lll = 001
+          key%ttt = 109
+          CALL soft_check_key(key,readkey,nreadkey)
+
+          IF (key%pos /= -1 ) THEN
+             npar = npar + 1 
+             parpos(readkey(i)%ppp) = npar
+             parind(npar)           = readkey(i)%ppp
+          ENDIF
        ENDIF
     END SELECT
 
