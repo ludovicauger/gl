@@ -27,6 +27,8 @@ t[5] = ['!chart']
 
 sep='!'
 ext='gif'
-loc = ['l','l','l','l','t','l']
+loc = ['l','t','l','l','t','l']
 
 info ='http://www.ecmwf.int/products/forecasts/d/charts/medium/deterministic/'
+
+do_debug = true

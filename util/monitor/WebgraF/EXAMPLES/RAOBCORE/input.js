@@ -1188,3 +1188,5 @@ v[0]=['01001',
 t[0]=v[0]
 
 info='http://www.univie.ac.at/theoret-met/research/RAOBCORE/'
+
+do_debug = true
