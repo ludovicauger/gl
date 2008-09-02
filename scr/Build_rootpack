@@ -32,7 +32,8 @@ cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 ./ics_$PROGRAM || exit
 
 # Clean the successfully built main pack
-lockpack -f $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
+cd $ROOTPACK || exit
+lockpack -f ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
 # Normal exit
 trap - 0
