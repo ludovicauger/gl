@@ -24,6 +24,9 @@ done
 # Run the compilation
 cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
 
+# Start from a clean envorinment
+cleanpack -f || exit
+
 # Compile precompilers
 
 ./ics_precompilers || exit
