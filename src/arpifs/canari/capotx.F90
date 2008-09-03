@@ -23,7 +23,7 @@ SUBROUTINE CAPOTX ( KTSK, KNBPT,&
 !***              IN      PCAGUE,PESIG : zoom entrees analyse
 !***              OUT     PSGPHI,PSGHUM: extraits diagnostics
 !***
-!***  Sous-programme amont : SCAN2MSM - SCAN2MDM
+!***  Sous-programme amont : SCAN2MSM - SCAN2M
 !***  --------------------
 !***  Sous-programmes aval : CACLSI-CACDGU-CANEVA
 !***  --------------------   CAPSAX-CAVTAX-CAHUAX-CAT2AS-CAHUAS-CAV1AS
@@ -40,7 +40,7 @@ USE QACTEX   , ONLY : LAEPDS   ,LAEUVT   ,LAEHUM   ,LAET2M   ,&
  & LAECDS   ,RCLIMCA  ,RCLISST  
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
 USE QADOCK   , ONLY : NMXGBA   ,NMXGQA   ,QDSTRA   ,QDSTVA
-USE SURFACE_FIELDS, ONLY : YSP_SGD, YSP_SG, YSP_RRD,YSD_VVD, &
+USE SURFACE_FIELDS_MIX, ONLY : YSP_SGD, YSP_SG, YSP_RRD,YSD_VVD, &
  & YSD_VFD,  YSP_CID, YSP_CI, YSP_X2D, YSP_SBD, &
  & YSD_VXD
 !lg

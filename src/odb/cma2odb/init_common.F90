@@ -17,7 +17,7 @@ USE PARCMA   , ONLY : JPMXOTP
 USE YOMNUMC  , ONLY : NMDI
 USE yomvirt
 USE yomobsmap
-USE strhandler, only : toupper
+USE strhandler_mod, only : toupper
 USE MPL_MODULE
 
 

@@ -6,7 +6,7 @@ SUBROUTINE setpoolmaskdb(khandle, kctxid, kversion, &
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE yomoml  ! Needed by the OpenMP
+USE oml_mod  ! Needed by the OpenMP
 USE context
 
 implicit none

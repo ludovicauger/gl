@@ -33,7 +33,7 @@ USE YEMLAP   , ONLY : NESM0
 USE YOMLAP   , ONLY : NASM0
 USE YOMDIM   , ONLY : NFLEVL   ,NFLSUR   ,NSMAX    ,NMSMAX   ,NSPEC2
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS
+USE SPECTRAL_FIELDS_MOD
 
 !     ------------------------------------------------------------------
 

@@ -25,7 +25,7 @@ subroutine bgvecs
 !   ----------
 !              CHAVARIN
 !              SETRAN
-!              RANDOM_NUMBERS
+!              RANDOM_NUMBERS_MIX
 !              WRMLPP
 !              PPFLUSH
 !              PPCLOSE
@@ -52,7 +52,7 @@ subroutine bgvecs
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     E.Andersson  98-02-04 : Sigma_b and BgQC for radiances
 !     Y.Tremolet   00-08-15 : module TRAJECTORY
-!     M.Fisher     02-09-30 : RANDOM_NUMBERS module
+!     M.Fisher     02-09-30 : RANDOM_NUMBERS_MIX module
 !     G.Desroziers 02-09-16 : also treat Aladin mean wind trajectory
 !     Y.Tremolet   02-08-05 : Use control_vectors.
 !     C.Cardinali  03-12-03 : Analysis Sensitivity to Observations
@@ -79,12 +79,12 @@ USE YOMVRTL  , ONLY : L131TL   ,LTLINT
 USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SPA3     ,SPA2
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGRB   , ONLY : NGRBVO, NGRBQ
-USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
-USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR
-USE RANDOM_NUMBERS
+USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
+USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
+USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, MSTEPERR, SPMODERR, GPMODERR
+USE RANDOM_NUMBERS_MIX
 USE CONTROL_VECTORS
-USE SPECTRAL_FIELDS
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 
@@ -119,7 +119,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "supp.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
-#include "sudealldfi.intfb.h"
+#include "dealldfi.intfb.h"
 #include "abor1.intfb.h"
 #include "weak_constraint_tl.intfb.h"
 #include "add_moderr_tl.intfb.h"
@@ -243,7 +243,7 @@ IF (NBGVECS > 0) THEN
   enddo
 
   call deallocate_ctlvec(YL_ZCHI_DV)
-  IF(LANOBS) CALL SUDEALLDFI(NULOUT)
+  IF(LANOBS) CALL DEALLDFI(NULOUT)
   L131TL=LL131TL
   LOBS=LLOBS
   NSSBGV_COUNT=0

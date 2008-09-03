@@ -30,10 +30,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCT0   , ONLY : CNMEXP   ,NPRINTLEV
 USE YOMLUN   , ONLY : NINMSH   ,NULTRAJHR,NULOUT
 USE YOMDIM   , ONLY : NDGLG    ,NPROMA   ,NGPBLKS
-USE TRAJ_DATA, ONLY : NGP5
+USE YOMTRAJ, ONLY : NGP5
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
-USE SURFACE_FIELDS, ONLY : GPOPER
+USE SURFACE_FIELDS_MIX, ONLY : GPOPER
 
 !     ----------------------------------------------------------------------
 
@@ -60,7 +60,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "sugridadm.intfb.h"
+#include "sugrida.intfb.h"
 
 !     ----------------------------------------------------------------------
 
@@ -85,10 +85,10 @@ IF (KSTEP>0) THEN
 
   ! * fill the surface buffers with the trajectory read on an ARPEGE file.
   !   This ARPEGE file is assumed to contain data at truncation NSMAX.
-  !   The part of SUGRIDADM which is used is the same as for reading the
+  !   The part of SUGRIDA which is used is the same as for reading the
   !   initial files but the surface buffers filled should be not the ones
   !   containing the increments and probably only the prognostic surface
-  !   fields have to be read here (adaptations of SUGRIDADM to read only
+  !   fields have to be read here (adaptations of SUGRIDA to read only
   !   the prognostic surface fields have to be coded later).
 
   IFILE=50
@@ -98,7 +98,7 @@ IF (KSTEP>0) THEN
   ELSE
     ! * Trajectory file at initial instant should not be read,
     !   minimisation initial file must be read instead.
-    !   This reading is necessary because SCAN2MDM gets trajectory
+    !   This reading is necessary because SCAN2M gets trajectory
     !   information before calling GP_MODEL even at the first timestep.
     CFNTRAJHR=CFNGSH
     NULTRAJHR=NINMSH
@@ -113,10 +113,10 @@ IF (KSTEP>0) THEN
     CALL ABOR1(' READ_SURFGRID_TRAJ_FROMFA: ABOR1 nr 1a called ')
   ENDIF
 
-  ! k.y.: for the time being, this call to SUGRIDADM reads all the grid-point
+  ! k.y.: for the time being, this call to SUGRIDA reads all the grid-point
   !       surface fields, but actually only those with attribute 
   !       Y[group]_[var]%Y[var]%ITRAJ equal to 1 are necessary.
-  CALL SUGRIDADM(LLFIRST,IFILE,IDEB,IFIN)
+  CALL SUGRIDA(LLFIRST,IFILE,IDEB,IFIN)
 
   ! * Restore the initial content of CFNTRAJHR and NULTRAJHR
   CFNTRAJHR=CLFNTRAJHR_SAVE
@@ -126,8 +126,8 @@ IF (KSTEP>0) THEN
   !              to PTRAJ_SRFC.
 
   ! k.y.: this memory transfer should be the reverse of the one done by
-  !       FORCE_SFC_TRAJ under SCAN2MDM (cf. what is done in STORE_TRAJ_SFC).
-  !       But are this memory transfer and the call to FORCE_SFC_TRAJ under SCAN2MDM
+  !       FORCE_SFC_TRAJ under SCAN2M (cf. what is done in STORE_TRAJ_SFC).
+  !       But are this memory transfer and the call to FORCE_SFC_TRAJ under SCAN2M
   !       necessary in our case (need to fill TRAJ_SRFC?)?
   DO JKGLO=1,NGPTOT,NPROMA
     IBL=(JKGLO-1)/NPROMA+1

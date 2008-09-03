@@ -1,6 +1,6 @@
 program drhook_ex5
 use mpl_module
-use sdl_module, only : SDL_TRACEBACK
+use sdl_mod, only : SDL_TRACEBACK
 implicit none
 integer j, numargs
 integer jpe, npes, mype

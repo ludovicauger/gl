@@ -139,7 +139,7 @@ C   -128 ==> Message GRIB incorrect dans l'appel a DECF10
 C <-1000 ==> Erreur rapportee par GRIBEX
 C
 
-      USE SDL_MODULE   , ONLY : SDL_SRLABORT
+      USE SDL_MOD   , ONLY : SDL_SRLABORT
 
 #include "precision.h"
 C

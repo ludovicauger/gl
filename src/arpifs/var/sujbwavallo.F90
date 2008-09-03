@@ -21,7 +21,7 @@ SUBROUTINE SUJBWAVALLO (YD_PVC, KSCALE, KCUTOFF, KLEVS, &
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Matrix skylines
 !        M.Fisher      01-Aug-2007 Skylined file format
-!        M.Fisher      07-Aug-2007 Use IOSTREAM
+!        M.Fisher      07-Aug-2007 Use IOSTREAM_MIX
 
 !     ------------------------------------------------------------------
 
@@ -33,7 +33,7 @@ USE YOMMP,      ONLY : MYPROC
 USE YOMCT0,     ONLY : NPROC
 USE YOMWAVELET, ONLY :  WAVELET_VCOR_STRUCT, &
  & GRID_DEFINITION  
-USE IOSTREAM, ONLY : IO_GET, TYPE_IOSTREAM , TYPE_IOREQUEST
+USE IOSTREAM_MIX, ONLY : IO_GET, TYPE_IOSTREAM , TYPE_IOREQUEST
 USE MPL_MODULE
 
 IMPLICIT NONE

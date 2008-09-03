@@ -79,7 +79,7 @@ INTEGER(KIND=JPIM) :: IAD, ILEV, ILON, INLON, JLEV, JLON
 REAL(KIND=JPRB) :: ZDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sevead.intfb.h"
+#include "sisevead.intfb.h"
 #include "sigamad.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -101,7 +101,7 @@ DO JLEV = NFLEVG,1,-1
   ENDDO
 ENDDO
 
-CALL SEVEAD(ILEV,ILON,PRNH,ZW3D,INLON)
+CALL SISEVEAD(ILEV,ILON,PRNH,ZW3D,INLON)
 
 DO JLEV = NFLEVG,1,-1
   DO JLON = INLON,1,-1

@@ -41,7 +41,7 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 !   06-Dec-2001 R. El Khatib  Cleaning sm variables
 !   01-Oct-2003 M. Hamrud     CY28 Cleaning
 !   10-Jun-2004 J. Masek      NH cleaning (LPC_NOTR)
-!   06-Jul-2004 K. Yessad     Use the content of PTRGPNH, now computed in setup
+!   06-Jul-2004 K. Yessad     Use the content of PTRGPPC, now computed in setup
 !   07-Oct-2004 A. Bogatchev  Cleaning interfaces
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 ! End Modifications
@@ -50,8 +50,8 @@ SUBROUTINE ESTRCPL(KST,KEND,KSTC,KENDC,KSTGLO,KPCT,PE3Y)
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LNHDYN   ,LPC_OLD
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFGPPC
-USE YOMGNHB  , ONLY : GPPCBUF
-USE PTRGPNH  , ONLY : MGPPCO_Y
+USE YOMGPPCB  , ONLY : GPPCBUF
+USE PTRGPPC  , ONLY : MGPPCO_Y
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !------------------------------------------------------------------------------

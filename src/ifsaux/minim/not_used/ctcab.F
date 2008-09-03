@@ -1,5 +1,5 @@
       subroutine ctcab (n,u,v)
-      use yom_distributed_vectors
+      use distributed_vectors_mix
       integer n
       type (distributed_vector) :: u,v
 c

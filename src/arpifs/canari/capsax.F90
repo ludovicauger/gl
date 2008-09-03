@@ -34,7 +34,7 @@ USE QAPAVU   , ONLY : JPPXZ
 USE QAPREX   , ONLY : NPREA    ,NBPREA   ,NAPS
 USE QADOCK   , ONLY : QDSTVA   ,MINMA    ,QCORMIN  ,QDELPI
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
-USE SURFACE_FIELDS, ONLY : YSP_CID, YSP_CI
+USE SURFACE_FIELDS_MIX, ONLY : YSP_CID, YSP_CI
 
 !**---------------------------------------------------------------------
 

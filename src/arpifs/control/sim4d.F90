@@ -24,10 +24,10 @@ USE YOMMP    , ONLY : NPSP
 USE YOMDIM   , ONLY : NFD2D
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YQ       ,YO3
-USE MODEL_ERROR, ONLY: NTYPE_MODERR, SPMODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
+USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, SPMODERR, GPMODERR, NDIM_MODERR, NPRTMODERR
 USE CONTROL_VECTORS
-USE GRIDPOINT_FIELDS
-USE SPECTRAL_FIELDS
+USE GRIDPOINT_FIELDS_MIX
+USE SPECTRAL_FIELDS_MOD
 
 #ifdef DOC
 
@@ -63,7 +63,7 @@ USE SPECTRAL_FIELDS
 !     ----------
 
 !        SU2YOM, SUSPE0, CAINAD, SUSPEC, CAIN, CNT3, CNT3AD,
-!       EVALJG, EVCOST, SUALLDFI, SUDEALLDFI, EVJCDFI
+!       EVALJG, EVCOST, SUALLDFI, DEALLDFI, EVJCDFI
 
 !     Reference.
 !     ----------
@@ -107,7 +107,7 @@ USE SPECTRAL_FIELDS
 !        E. Holm       97-12-01 : Ozone included
 !        F. Rabier     98-01-07 : add PPFLUSH  and bugfix in LGRASCAL
 !        M.Hamrud    : 98-01-10 : Minimisation parallelized
-!        T. Bergot     98-01    : pb alloc traj if L801TL=F (suallt / suunlt)
+!        T. Bergot     98-01    : pb alloc traj if L801TL=F (suallt / deallt)
 !        L. Dragulanescu97-05-23: 3DVAR ALADIN
 !        C. Fischer& C. Soci 98-03-25: modify call to ecain/cain in section 7
 !        R. El Khatib  98-04-02 : Cleanup 3DVAR ALADIN
@@ -184,13 +184,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suallav.intfb.h"
 #include "sualldfi.intfb.h"
 #include "suallt.intfb.h"
-#include "subfgs.intfb.h"
+#include "sbsfgs.intfb.h"
 #include "sucos.intfb.h"
-#include "sudeallav.intfb.h"
-#include "sudealldfi.intfb.h"
+#include "deallav.intfb.h"
+#include "dealldfi.intfb.h"
 #include "suspec.intfb.h"
 #include "suslad3.intfb.h"
-#include "suunlt.intfb.h"
+#include "deallt.intfb.h"
 #include "evjq.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -321,7 +321,7 @@ CALL CHAVARIN (YDVAZX)
 IF (L131TL.OR.L801TL) THEN
   WRITE(NULOUT,*) '-------Simulator : change from model to TL ',&
    & ' variables -------------------'  
-  CALL SUBFGS
+  CALL SBSFGS
 ENDIF
 
 IF (L801TL) THEN
@@ -443,7 +443,7 @@ CALL GSTATS(50,1)
 !              ---------------------------------------------------
 
 IF(NCONF == 801.AND..NOT.L131TL.AND..NOT.L801TL) THEN
-  CALL SUUNLT
+  CALL DEALLT
 ENDIF
 
 CALL GSTATS(48,0)
@@ -467,10 +467,10 @@ ENDIF
 !     .   6.1  Deallocate memory used by the DFI
 
 IF(L131TL.AND.LJCDFI) THEN
-  CALL SUDEALLDFI(NULOUT)
+  CALL DEALLDFI(NULOUT)
 ENDIF
 IF(L131TL.AND.LAVARC) THEN
-  CALL SUDEALLAV(NULOUT)
+  CALL DEALLAV(NULOUT)
 ENDIF
 !     ------------------------------------------------------------------
 

@@ -14,7 +14,7 @@ USE YOMGEM   , ONLY : NGPTOT
 USE YOMFCEB  , ONLY : BLTOP
 USE YOMCT0   , ONLY : NCONF, LELAM, LSPRT, NPRINTLEV, LARPEGEF_TRAJHR, &
                     & LARPEGEF_RDGP_INIT
-USE TRAJECTORY, ONLY: READ_TRAJECTORY, GET_TRAJ_SPEC, GET_TRAJ_GRID, &
+USE TRAJECTORY_MOD, ONLY: READ_TRAJECTORY, GET_TRAJ_SPEC, GET_TRAJ_GRID, &
                     & LREADGPTRAJ, LPRTTRAJ, LTRAJHR, LTRAJHR_ALTI
 USE YOMGMV , ONLY : YT5
 USE YOM_YGFL , ONLY : YGFL,  YGFLC
@@ -136,7 +136,7 @@ END INTERFACE
 #include "sugridf.intfb.h"
 #include "sugridu.intfb.h"
 #include "suspec.intfb.h"
-#include "specrtdm.intfb.h"
+#include "specrt.intfb.h"
 #include "especrt.intfb.h"
 !     ------------------------------------------------------------------
 
@@ -238,7 +238,7 @@ IF (.NOT. LTRAJHR_ALTI ) THEN
         CALL ESPECRT(KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q, &
          & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=ZGP7Q,PGP7I=ZGP7I,PGP7L=ZGP7L)
     ELSE
-        CALL SPECRTDM(KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q, &
+        CALL SPECRT(KDIR=0,LDBCKGR=.TRUE.,PSP7Q=ZSP7Q, &
          & PSP7I=ZSP7I,PSP7L=ZSP7L,PGP7Q=ZGP7Q,PGP7I=ZGP7I,PGP7L=ZGP7L)
     ENDIF
      DEALLOCATE(ZSP7Q)

@@ -52,7 +52,7 @@ USE YOMCOSJO , ONLY :      NTCOBS   ,NTCLOC   ,LTC      ,&
  & RTCAQC   ,RTCLQC   ,RTCNDPHR ,&
  & NTCONM_L ,NTCIXG_L ,NTCOBS_L   
 USE YOMCMBDY , ONLY : NCMDACBP ,NCMDACOC
-USE ecsort   , ONLY : keysort
+USE ecsort_mix   , ONLY : keysort
 USE YOMDB
 USE MPL_MODULE
 

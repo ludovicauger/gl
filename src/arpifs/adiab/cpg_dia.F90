@@ -60,7 +60,7 @@ USE YOMCFU   , ONLY : LCUMFU
 USE YOM_YGFL , ONLY : YGFL,YQ, YL, YI, YA, YO3
 USE YOMPPC   , ONLY : LMOVPH
 USE YOMDPHY  , ONLY : NTSSG
-USE SURFACE_FIELDS  , ONLY : YSP_SBD
+USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
 USE YOMXFU   , ONLY : LXFU
 USE YOMARAR  , ONLY : NGPAR, MVQS, MVTS, LAROBU_ENABLE
 USE YOMARPHY , ONLY : LMPA, LMICRO, LKFBCONV  
@@ -68,7 +68,7 @@ USE YOMPHFT  , ONLY : APFT, NQR0,    NQI0,   NQS0,   NQG0, &
                       &     NQLCONV, NQNCONV
 USE YOMMCC   , ONLY : NFRCPL
 USE YOMLUN   , ONLY : NULOUT
-USE YOMOML   , ONLY : OML_MY_THREAD
+USE OML_MOD   , ONLY : OML_MY_THREAD
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 
 !**** *CPG_DIA* - Grid point calculations: diagnostics.
@@ -319,7 +319,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
 !   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
 !   20-Jun-2005 F. Bouyssel Lopez's prognostic scheme
 !   05-10-2005  A. Alias : PDRNSHF added (JF Royer)
-!                          Use of CUMCPLDM instead of CUMCODM
+!                          Use of CUMCPL instead of CUMCODM
 !   10-Nov-2005 F. Bouyssel New arguments (PQLI,PQICE) in CPXFU
 !   05-APR-2006 T. Kovacic Introduced changes needed for AROME.
 !   27-Jan-2006 F. Bouyssel New PFPEVPL/N Remove PFPEVPP,PFADVP,PFHMLTS,PFHEVPP
@@ -575,7 +575,7 @@ INTEGER (KIND=JPIM) :: IPOS
 #include "cpdyddh.intfb.h"
 #include "cpphddh.intfb.h"
 #include "cpxfu.intfb.h"
-#include "cumcpldm.intfb.h"
+#include "cumcpl.intfb.h"
 #include "gprh.intfb.h"
 #include "wmcum.intfb.h"
 #include "aro_cpphddh.intfb.h"
@@ -825,7 +825,7 @@ ENDIF
 
 !*    2.2   DIVIDE SOME QUANTITIES LINKED TO (U,V) BY THE MAPPING FACTOR.
 
-! * ZSTR.. arrays are used for CFU, XFU and in CUMCPLDM.
+! * ZSTR.. arrays are used for CFU, XFU and in CUMCPL.
 IF (LLCALL_CPCFU.OR.LLCALL_CPXFU.OR.LLCALL_CUMCPLDM) THEN
   DO JLEV=0,NFLEVG
     ZSTRCU(KST:KEND,JLEV)=PSTRCU(KST:KEND,JLEV)
@@ -892,7 +892,7 @@ ENDIF
 
 IF(LLCALL_CUMCPLDM) THEN  
   ILEVCO=NFLEVG
-  CALL CUMCPLDM (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
+  CALL CUMCPL (ILEVCO,KST,KEND,KSTGLO,NTSSG,&
    & ZSTRDU(1,NFLEVG),ZSTRTU(1,NFLEVG),&
    & ZSTRDV(1,NFLEVG),ZSTRTV(1,NFLEVG),&
    & PFRTH,PFRSO,&
@@ -903,7 +903,7 @@ IF(LLCALL_CUMCPLDM) THEN
    & PRUISS,PRUISP,PFRTHDS,&
    & PWP,PTCLS,PSNS,PTSOL,&
    & PDELP0(1,1),PUT0,PVT0, PGFL(1,1,YQ%MP),&
-   & PDRNSHF, PALB, 'CUMCPLDM')
+   & PDRNSHF, PALB, 'CUMCPL')
 ENDIF
 
 !*    2.5   INTERFACE FOR INSTANTANEOUS FLUXES

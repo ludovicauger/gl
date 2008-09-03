@@ -85,7 +85,7 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
 USE YOMDYN   , ONLY : LFREIN
 USE YOPHNC   , ONLY : LETRAJP
 USE CONTROL_VECTORS
-USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL
+USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL
 
 !     ------------------------------------------------------------------
 

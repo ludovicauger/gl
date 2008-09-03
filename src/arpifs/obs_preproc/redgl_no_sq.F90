@@ -57,7 +57,7 @@ USE YOMSCREE , ONLY : NAMBPL   ,CAMBPL
 USE YOMTHLIM , ONLY : RSHIDIS
 USE YOMOBS
 USE YOMDB
-USE ecsort   , ONLY : keysort
+USE ecsort_mix   , ONLY : keysort
 
 IMPLICIT NONE
 

@@ -66,7 +66,7 @@ rc=ODB_init(myproc=myproc,nproc=nproc)
 !x call SUCMAD1                ! yomcmddr
 !x call SUVNMB(BATOUT)         ! nvnumb
 ! pas recommandé  call SUMPINI(kulnam)        ! yomlun
-!x call SETINIDYNCORE          ! yomdyncore
+!x call SUDYNCORE          ! yomdyncore
 !x call SUCST(BATOUT,20000101,0,0) ! yomcst
 call bator_initloc
 

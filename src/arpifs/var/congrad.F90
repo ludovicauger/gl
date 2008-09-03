@@ -80,7 +80,7 @@ subroutine CONGRAD (YD_PX,YD_PGRAD,YD_PLANC1,preduc,pkappa,kmaxit,kmaxevecs,&
 !       M. Fisher:    96/08/01   Optionally keep vectors in memory
 !       E. Andersson  96/08/01   Pre-calculated SQRT(SCALP)
 !       M. Fisher:    97/08/05   Change orthogonalization and f90ize
-!       M. Fisher:    97/11/26   USE YOM_DISTRIBUTED_VECTORS
+!       M. Fisher:    97/11/26   USE DISTRIBUTED_VECTORS_MIX
 !       M. Fisher:    99/01/12   Generalized Cross Validation
 !       Y.Tremolet:   02-08-05   Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning

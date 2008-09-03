@@ -58,7 +58,7 @@ USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCOCTP , ONLY :    &
  & NTEMP    ,NPILOT     , NDWLPCD
 USE YOMDB
-USE ecsort   , ONLY : keysort
+USE ecsort_mix   , ONLY : keysort
 
 IMPLICIT NONE
 
