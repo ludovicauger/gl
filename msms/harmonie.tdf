@@ -110,6 +110,7 @@ endloop
          family Observations
             trigger ( Climate == complete && ../../MARS == complete )
 if( ('$ENV{ANAATMO}' =~ /VAR/) || ('$ENV{ANASURF}' eq yes) )
+            task Fetch_assim_data
             task RunInit 
             task RunBatodb 
                trigger ( RunInit == complete )

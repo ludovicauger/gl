@@ -1,0 +1,14 @@
+#!/bin/sh
+
+. header.sh
+. include.ass
+
+# Prepare assimilation constants and similar data
+
+# Fetch Jb-statistics
+for F in $f_JBCV $f_JBBAL ; do
+   [[ -s  ${HM_LIB}/const/jb_data/$F.gz ]] || \
+   Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
+done
+
+exit 0

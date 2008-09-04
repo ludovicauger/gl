@@ -53,12 +53,6 @@ d_MINIM=$WRK/$WDIR
 	#-- enter the working dir
 	cd ${d_MINIM}
 
-    # Check Jb-statistics
-    for F in $f_JBCV $f_JBBAL ; do
-       [[ -s  ${HM_LIB}/const/jb_data/$F.gz ]] || \
-        Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
-    done
-
 	#--- background error stat
 	gunzip -c ${HM_LIB}/const/jb_data/$f_JBCV.gz > stabal96.cv || \
 	{ echo "Sorry, no covariances file!" ; exit 1 ; }
