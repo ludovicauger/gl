@@ -36,7 +36,11 @@ SUBROUTINE ec2ald(infile,outfile)
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev,                     &
-            klsm,kst,ksst
+            klsm,kst,ksst,                 &
+            kswl1,kswl2,kswl3,kswl4,       &
+            kstl1,kstl2,kstl3,kstl4,       &
+            ksand,kclay,ksoildepth,        &
+            ksurfice,kdeepice,kdeept,ksurft
 
  REAL   :: wx,wy
 
@@ -221,7 +225,7 @@ SUBROUTINE ec2ald(infile,outfile)
     ! 8 SURFRESERV.INTER Interception content
     ! 9 SURFRESERV.NEIGE Snow depth
 
-    DO j=npar_surf_clim+1,npar_surf_clim + 1 + npar_surf
+    DO j=npar_surf_clim+1,npar_surf_clim + npar_surf
 
        IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
        CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
@@ -374,29 +378,100 @@ SUBROUTINE ec2ald(infile,outfile)
     IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
     allfld(:,:,surfkey%pos ) = 0.1
 
-    !
-    ! 9 SURFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen superficial soil wetness 
-    !
+    ! ------------------------------------------
+    ! ---------- END OF CONSTANT SETTINGS ------
+    ! ------------------------------------------
+    
+
+    write(*,*) 'finding the fields'
+! For moisture: first identify the necessary fields
     surfkey%ppp = 193
     surfkey%lll = 000
     surfkey%ttt = 105
     CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.0
+    ksurfice=surfkey%pos
 
-    !
-    !10 PROFRESERV.GLACE (kg/m2)      ??? (m3/m3)        Frozen deep soil wetness
-    !
     surfkey%ppp = 193
     surfkey%lll = 999
     surfkey%ttt = 105
     CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    IF (printlev > 1 ) CALL print_gribkey('Set constant:',surfkey)
-    allfld(:,:,surfkey%pos ) = 0.0
+    kdeepice=surfkey%pos
 
-    ! ------------------------------------------
-    ! ---------- END OF CONSTANT SETTINGS ------
-    ! ------------------------------------------
+    surfkey%ppp = 039
+    surfkey%lll = 000
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kswl1=surfkey%pos
+
+    surfkey%ppp = 040
+    surfkey%lll = 007
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kswl2=surfkey%pos
+
+    surfkey%ppp = 041
+    surfkey%lll = 028
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kswl3=surfkey%pos
+    readkey(kswl3)%lwrite=.FALSE.
+
+    surfkey%ppp = 042
+    surfkey%lll = 100
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kswl4=surfkey%pos
+    readkey(kswl4)%lwrite=.FALSE.
+
+    surfkey%ppp = 237
+    surfkey%lll = 000
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    ksoildepth=surfkey%pos
+
+    surfkey%ppp = 225
+    surfkey%lll = 000
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kclay=surfkey%pos
+
+    surfkey%ppp = 226
+    surfkey%lll = 000
+    surfkey%ttt = 105
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    ksand=surfkey%pos
+
+! "level 1" temperature is better for soil water calculations @@@ IS IT??? @@@
+! but it is not written to output, because then "skin T" is better
+    surfkey%ppp = 139
+    surfkey%lll = 000
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kstl1  = surfkey%pos
+    readkey(kstl1)%lwrite=.FALSE.
+
+! "level 2" temp was used for deep temperature
+! this will change
+! but for the moment it is still nominatively used.
+    surfkey%ppp = 170
+    surfkey%lll = 007
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kstl2=surfkey%pos
+
+    surfkey%ppp = 183
+    surfkey%lll = 028
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kstl3  = surfkey%pos
+    readkey(kstl3)%lwrite=.FALSE.
+
+    surfkey%ppp = 236
+    surfkey%lll = 100
+    surfkey%ttt = 112
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+    kstl4  = surfkey%pos
+    readkey(kstl4)%lwrite=.FALSE.
 
     ! 
     ! Mix SST and surface temperature
@@ -444,6 +519,33 @@ SUBROUTINE ec2ald(infile,outfile)
     ENDIF
     WRITE(6,*)
 
+! In e901, "Deep temperature" is the mean of level 3 and level 4
+! we write this to "level 2"
+! however, using l2 is closer to Arpege!
+   kdeept=kstl2
+   ksurft=kst   
+
+!    allfld(1:intpgeo%nlon,1:intpgeo%nlat,kdeept) =  &
+!    & ( allfld(1:intpgeo%nlon,1:intpgeo%nlat,kstl3) + allfld(1:intpgeo%nlon,1:intpgeo%nlat,kstl4) )*0.5
+
+
+! call soil water routine
+  write(*,*) 'Calling SOILWATER routine'
+  write(*,*) 'Fields (4W,4T):',kswl1,kswl2,kswl3,kswl4,kstl1,kstl2,kstl3,kstl4
+  write(*,*) 'Fields (4S,2I):',klsm,ksand,kclay,ksoildepth,ksurfice,kdeepice
+  CALL SOILWATER(intpgeo%nlon,intpgeo%nlat, &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kswl1), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kswl2), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kswl3), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kswl4), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksurft), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kdeept), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,klsm ), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksand ), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kclay ), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksoildepth ), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksurfice ), &
+   &             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kdeepice ) )
  ENDIF
 
  !
