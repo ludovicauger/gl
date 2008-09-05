@@ -154,17 +154,27 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  !11 PROFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen deep soil wetness
  !12 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
  !
+ ! NEW for improved soil moisture
+ ! 13 NO_ALADIN_NAME               041                Soil water level 3
+ ! 14 NO_ALADIN_NAME               042                Soil water level 4
+ ! 15 NO_ALADIN_NAME               139                Soil temp level 1
+ ! 16 NO_ALADIN_NAME               183                Soil temp level 3
+ ! 17 NO_ALADIN_NAME               236                Soil temp level 4
 
- npar_surf = 12
+
+
+ npar_surf = 17
 
  iis = iie + 1
  iie = iis + npar_surf - 1
 
- readkey(iis:iie)%ppp = (/034,235,039,170,040,198,141,032,033,193,193,240/)
- readkey(iis:iie)%lll = (/000,000,000,007,007,000,000,000,000,000,999,000/)
- readkey(iis:iie)%ttt = (/001,001,112,112,112,001,001,001,001,105,105,105/)
- readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,128,001,001,001/)
+ readkey(iis:iie)%ppp = (/034,235,039,170,040,198,141,032,033,193,193,240,041,042,139,183,236/)
+ readkey(iis:iie)%lll = (/000,000,000,007,007,000,000,000,000,000,999,000,028,100,000,028,100/)
+ readkey(iis:iie)%ttt = (/001,001,112,112,112,001,001,001,001,105,105,105,112,112,112,112,112/)
+ readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,128,001,001,001,128,128,128,128,128/)
  readkey(iis:iie)%nnn = 000
+
+ 
 
  !
  ! Surface spectral fields
@@ -183,7 +193,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  readkey(iis:iie)%ggg = (/128,128/)
 
  !
- ! Save postions of Surface orography
+ ! Save positions of Surface orography
  ! Use it to change forecast length in the end
  !
 

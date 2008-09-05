@@ -72,7 +72,7 @@ retrieve,
     EXPVER     = 0001,
     REPRES     = GG,
     LEVTYPE    = SFC,
-    PARAM      = 34/32/33/39/40/141/170/198/235,
+    PARAM      = 34/32/33/39/40/141/170/198/235/041/042/139/183/236,
     PROCESS    = LOCAL,
          date      = $YY$MM$DD,
          time      = $HH,
@@ -102,7 +102,7 @@ EOF
 # Do the mars retrieval
 #
 
-mars marsdir$$ 
+mars marsdir$$ || exit
 
 rm marsdir$$ 
 
