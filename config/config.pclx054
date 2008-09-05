@@ -50,7 +50,7 @@ FAINC   :=                      -I$(FAPATH)/inc \
                                 -I$(FAPATH)/inc \
                                 -I$(FAPATH)/inc
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -lxrd.local  -Xlinker -\)  -lunsxref-verbose.local
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -lxla.local -lxrd.local  -Xlinker -\)  -lunsxref-verbose.local
 
 endif
 
