@@ -55,7 +55,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/.intfb/ald  \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib  -lxrd.local -ltal.local -ltfl.local -larp.local
+FALIB   := -L$(FAPATH)/lib  -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local
 
 endif
 
