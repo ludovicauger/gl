@@ -158,6 +158,19 @@ case $DOMAIN in
         BDNLAT=80                             # Number of points in intermediate area (y)
       fi
    ;;
+    IRELAND)
+      VLEV=HIRLAM_60                          # Same as per Hirlam 7.0.X
+      TSTEP=60                                # Time step
+      NLON=300                               # Number of points (x)
+      NLAT=300                                # Number of points (y)
+      EZONE=11                               # Number of points over extension zone (x,y)
+      LONC=-7.5                                # Longitude of domain centre (degrees)
+      LATC=53.50                               # Latitude of domain center (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
+      LAT0=53.5                               # Reference latitude of the projection (degrees)
+     SINLAT0=0.80385                        # sin(LAT0)
+   ;;
    NORWAY_POLAR)
       TSTEP=300                               # Time step
       NLON=540                                # Number of points (x)
