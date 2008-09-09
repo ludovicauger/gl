@@ -10,7 +10,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  USE types,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
  USE constants,        ONLY : tzero,gravit
- USE namelist_control, ONLY : vint_z_order
+ USE namelist_control, ONLY : vint_z_order,mars_oro_param
 
  IMPLICIT NONE
 
@@ -167,9 +167,9 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
  ALLOCATE(fis(geo%nlon,geo%nlat))
  IF ( input_is_ecmwf ) THEN
-    key%ppp = 129
-    key%lll = 001
-    key%ttt = 109
+    key%ppp = mars_oro_param(1)
+    key%lll = mars_oro_param(2)
+    key%ttt = mars_oro_param(3)
  ELSE
     key%ppp = 006
     key%lll = 000

@@ -186,9 +186,9 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  iis = iie + 1
  iie = iis + 1
 
- readkey(iis:iie)%ppp = (/152,129/)
- readkey(iis:iie)%lll = (/001,001/)
- readkey(iis:iie)%ttt = (/109,109/)
+ readkey(iis:iie)%ppp = (/152,mars_oro_param(1)/)
+ readkey(iis:iie)%lll = (/001,mars_oro_param(2)/)
+ readkey(iis:iie)%ttt = (/109,mars_oro_param(3)/)
  readkey(iis:iie)%nnn = (/001,001/)
  readkey(iis:iie)%ggg = (/128,128/)
 

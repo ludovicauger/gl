@@ -11,7 +11,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
 
  USE parkind1,         ONLY : jprb
  USE types,            ONLY : gribkey
- USE namelist_control, ONLY : outkey,outgeo,readkey,printlev
+ USE namelist_control, ONLY : outkey,outgeo,readkey,printlev,mars_oro_param
  USE spectral,         ONLY : setup_spectral,gps,do_spectral,nspec,espareord,sp_oro,spg
  USE griblist,         ONLY : print_gribkey,glist
  USE fa_and_grib
@@ -138,7 +138,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        CALL espareord(1,nspec,spout,spfld,.FALSE.)     
        spout_b = spout
 
-       IF (( readkey(j)%ppp == 006 .OR. readkey(j)%ppp == 129) 	&
+       IF (( readkey(j)%ppp == 006 .OR. readkey(j)%ppp == mars_oro_param(1) )  & 
                .AND. ALLOCATED(sp_oro)) THEN
           WRITE(6,*)'Write spectral oro from climate file'
           CALL faienc(iret,ounit,'SPECSURF',0,'GEOPOTENTIEL',sp_oro,.TRUE.)
