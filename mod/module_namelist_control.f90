@@ -19,6 +19,9 @@ MODULE namelist_control
  INTEGER :: printlev                       ! Print level 0,1,2
  INTEGER :: istart,istop,jstart,jstop      ! Start and end points of sub area
 
+ INTEGER :: mars_oro_param(3)              ! GRIB (PAR,TYPE,LEV) parameters used for 
+                                           ! IFS orography extracted from MARS
+
  ! LFI files does not (yet) contain start time of forecast
  !
  LOGICAL :: lffmin       = .FALSE.         ! Time unit in minutes 
@@ -99,7 +102,8 @@ MODULE namelist_control
            vint_z_order,                           &
            operator,                               &
            thres_scale,                            &
-           outkey,misval,salff,salmaxobj
+           outkey,misval,salff,salmaxobj,          &
+           mars_oro_param
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -172,6 +176,9 @@ MODULE namelist_control
   misval    = -99.
   salff     = -1
   salmaxobj = 500
+
+  ! Orography setting, contains PAR,TYPE,LEV
+  mars_oro_param = (/129,001,109/)
 
   RETURN
 

@@ -8,7 +8,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  !
 
  USE types
- USE namelist_control, ONLY : afull,bfull,lecmwf,laladin,mlevkey
+ USE namelist_control, ONLY : afull,bfull,mlevkey,mars_oro_param
  USE griblist,         ONLY : soft_check_key
  USE constants,        ONLY : refpres
 
@@ -160,28 +160,21 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ENDIF
  IF (key%pos == -1 ) CALL ABORT
 
- ! ECMWF gives logarithm of pressure
- IF (lecmwf ) THEN
-    psin = EXP(allfld(:,:,key%pos))
- ELSE
-    psin =  allfld(:,:,key%pos)
- ENDIF
+ psin =  allfld(:,:,key%pos)
+
+ ! Make sure pressure is not logarithmic
+ IF ( MAXVAL(psin) < 100. ) psin = EXP(psin)
 
  key%ppp = 006
  CALL soft_check_key(key,readkey,nreadkey)
  IF (key%pos == -1 ) THEN
-    key%ppp = 129
-    key%lll = 001
-    key%ttt = 109
-    CALL soft_check_key(key,readkey,nreadkey)
- ENDIF
- IF (key%pos == -1 ) THEN
-    key%ppp = 129
-    key%lll = 000
-    key%ttt = 001
+    key%ppp = mars_oro_param(1)
+    key%lll = mars_oro_param(2)
+    key%ttt = mars_oro_param(3)
     CALL soft_check_key(key,readkey,nreadkey)
  ENDIF
  IF (key%pos == -1 ) CALL ABORT
+
  fiin =  allfld(:,:,key%pos)
 
  !
