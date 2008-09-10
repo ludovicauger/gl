@@ -39,7 +39,7 @@ subroutine pcgbfgs (YD_PX,YD_PRHS,kmaxiter,pgreduc,YD_PSY,kpdim,knp,kip)
 
 !     Externals.
 !     ----------
-!          DISTRIBUTED_VECTORS_MIX
+!          YOM_DISTRIBUTED_VECTORS
 !          OPM
 !          BFGS
 !          ABOR1

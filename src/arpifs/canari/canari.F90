@@ -41,7 +41,7 @@ USE YOMMP    , ONLY : MYPROC   ,NSTROUT
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GELAT    ,GELAM
 USE YOMANCS  , ONLY : RDEGREES
-USE SURFACE_FIELDS_MIX, ONLY : SP_CI, YSP_CI
+USE SURFACE_FIELDS, ONLY : SP_CI, YSP_CI
 USE QAPABL   , ONLY : JP3KSE
 USE QANADA   , ONLY : NINSELG  ,NIASELG  ,RZDSELG
 USE QADIAG   , ONLY : RCATSL   ,RCARES   ,RCASIG
@@ -73,12 +73,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "ca0dgu.intfb.h"
 #include "caclsst.intfb.h"
 #include "cadavr.intfb.h"
-#include "caeincw.intfb.h"
+#include "caeincwdm.intfb.h"
 #include "caidgu.intfb.h"
 #include "caifc1.intfb.h"
-#include "calice.intfb.h"
+#include "calicedm.intfb.h"
 #include "calife.intfb.h"
-#include "calincw.intfb.h"
+#include "calincwdm.intfb.h"
 #include "camelo.intfb.h"
 #include "canaco.intfb.h"
 #include "cantik.intfb.h"
@@ -170,7 +170,7 @@ CALL CA0DGU
 IF ( LAEICS ) THEN
   CALL CAVEGI
   CALL UPDTIM (0,0.0_JPRB,0.0_JPRB,.FALSE.)
-  IF ( LISSEW ) CALL CALINCW
+  IF ( LISSEW ) CALL CALINCWDM
 ENDIF
 
 !  - 4.3 -  Fabrication du champ de rappel climatologique de SST
@@ -387,7 +387,7 @@ ENDIF
 IF ( LAESTA ) THEN
   IF (IREPN /= 1) CALL CAOHIS(.TRUE.,IREPN)
   WRITE(NULOUT,'(//,''REMPLISSAGE FICHIER STATISTIQUE ANALYSE'')')
-  CALL CALICE
+  CALL CALICEDM
   IF (MYPROC <= NSTROUT) CALL FAIRME(IREP,NULASS,'KEEP')
 ENDIF
 
@@ -395,7 +395,7 @@ ENDIF
 !  - 11 -  Gestion des increments de lissage des champs de surface
 !          -------------------------------------------------------
 
-IF ( LAEICS .AND. LISSEW ) CALL CAEINCW
+IF ( LAEICS .AND. LISSEW ) CALL CAEINCWDM
 
 !---------------------------------------------------------------------------
 !  - 12 -  Second calcul des residus 

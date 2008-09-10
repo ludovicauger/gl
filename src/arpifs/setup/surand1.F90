@@ -16,7 +16,7 @@ SUBROUTINE SURAND1
 
 !        Implicit arguments :
 !        --------------------
-!        COMMON STOPH_MIX
+!        COMMON YOMSTOPH
 
 !     Method.
 !     -------
@@ -59,10 +59,10 @@ USE YOMMP    , ONLY : MYPROC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMTAG   , ONLY : MTAGFCE 
 
-USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_CABS, & 
+USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_STOCHPHYS, YD_RANDOM_STREAM_STOCHPHYS_CABS, & 
  & YD_RANDOM_STREAM_STOCHPHYS_SPBS
 USE MPL_MODULE, ONLY : MPL_BROADCAST
-USE STOPH_MIX , ONLY : LSTOPH, NSTOCPHY, NFRSTOPH, NFRSTOPH_SPBS, NSTOCHOPT, AMAGSTOPH,&
+USE YOMSTOPH , ONLY : LSTOPH, NSTOCPHY, NFRSTOPH, NFRSTOPH_SPBS, NSTOCHOPT, AMAGSTOPH,&
  & ADLATSTOPH, ADLONSTOPH, RSTOPHU, RSTOPHV, RSTOPHT, SQRTCORR, &
  & RSTOPHQ,  LFORCENL, NFORCESTART, NFORCEEND, & 
  & LSTOPH_SPBS,LEXTRAFIELDS,LSTOPH_JBCOR,LSTOPH_UNCORR,LSTOPH_UNIFORM,&
@@ -224,7 +224,7 @@ IF (LSTOPH) THEN
   NSTOCPHY=1
 
   WRITE(NULOUT,'('' >> Setup for stochastic physics '')')
-  WRITE(NULOUT,'('' Variables in common STOPH_MIX'')')
+  WRITE(NULOUT,'('' Variables in common YOMSTOPH'')')
   WRITE(NULOUT,'('' Frequency of random generation NFRSTOPH ='',I10)')  NFRSTOPH  
   WRITE(NULOUT,'(&
    & '' Magnitude of stochastic perturbation AMAGSTOPH ='',E12.5)')&
@@ -273,7 +273,7 @@ IF (LSTOPH_CASBS) THEN
   WRITE(NULOUT,'('' >> initializing stochastic physics, option:  CASBS ,,'')')
 
   WRITE(NULOUT,'('' >> Setup for stochastic physics '')')
-  WRITE(NULOUT,'('' Variables in common STOPH_MIX'')')
+  WRITE(NULOUT,'('' Variables in common YOMSTOPH'')')
   WRITE(NULOUT,'(&
    & '' Magnitude of stochastic perturbation AMAGSTOPH_CASBS ='',E12.5)')&
    & AMAGSTOPH_CASBS
@@ -309,7 +309,7 @@ IF (LSTOPH_SPBS) THEN
   WRITE(NULOUT,'('' Logical to control new stochastic physics, LSTOPH_SPBS='',L1)') LSTOPH_SPBS
   WRITE(NULOUT,'('' >> initializing stochastic physics, option:  SPBS ,,'')')
   WRITE(NULOUT,'('' >> Setup for stochastic physics SPBS '')')
-  WRITE(NULOUT,'('' Variables in common STOPH_MIX'')')
+  WRITE(NULOUT,'('' Variables in common YOMSTOPH'')')
   IF (NMINFORC>NMAXFORC) then 
     WRITE(NULOUT,'('' NMINFORC>NMAXFORC in surand1.F90'')')
   ENDIF

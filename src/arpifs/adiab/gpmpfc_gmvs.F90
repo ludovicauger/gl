@@ -57,7 +57,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 ! Author
 ! ------
-!      Dec-2003 K. YESSAD (METEO-FRANCE) after GPMPFC and GP_SPV.
+!      Dec-2003 K. YESSAD (METEO-FRANCE) after GPMPFC and GPSPV.
 
 ! Modifications
 ! -------------

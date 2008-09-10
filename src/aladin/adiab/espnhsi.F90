@@ -157,7 +157,7 @@ END INTERFACE
 
 
 #include "abor1.intfb.h"
-#include "siseve.intfb.h"
+#include "seve.intfb.h"
 #include "si_cccor.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
@@ -322,14 +322,14 @@ IF (LLDOSI) THEN
 
     ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
     !   in ZSRHS.
-    CALL SISEVE(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
+    CALL SEVE(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
 
     ! * Provides "Tau Dprim_star_star" (mult by a constant coefficient) in ZST.
     CALL SITNU(1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
 
     ! * Provides "LLstar Tau Dprim_star_star" (mult by a constant coefficient)
     !   in ZWORK.
-    CALL SISEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
+    CALL SEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
     DO JLEV=1,NFLEVG
 !cdir nodep
       DO JSP=KSTA,KEND

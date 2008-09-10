@@ -2,7 +2,7 @@ MODULE YOMXFU
 
 USE PARKIND1  ,ONLY : JPIM
 
-USE TYPE_FLUXES, ONLY : fluxes_descriptor
+USE FLUXES_TYPE, ONLY : fluxes_descriptor
 
 IMPLICIT NONE
 

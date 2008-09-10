@@ -71,7 +71,7 @@ USE YOMSLREP , ONLY : LSLADREP  ,NGPTOTAD  ,NADCORE  ,&
 USE YOEPHY   , ONLY : LEPHYS   ,LEMWAVE
 USE YOPHNC   , ONLY : LETRAJP
 USE YOMGMV   , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,YT1,YT0,YT9,YT5
-USE SURFACE_FIELDS_MIX , ONLY : SP_SB,SP_SG,SP_RR,&
+USE SURFACE_FIELDS , ONLY : SP_SB,SP_SG,SP_RR,&
  & SD_VF,SD_VN,SD_VD
 USE YOMGFL   , ONLY : GFL,GFLT1
 USE YOM_YGFL , ONLY : YGFL,YGFLC
@@ -114,7 +114,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "call_sl_ad.intfb.h"
 #include "cpg25.intfb.h"
 #include "cpg2ad.intfb.h"
-#include "cpg2lagad.intfb.h"
+#include "cpg2lgad.intfb.h"
 #include "cpg5.intfb.h"
 #include "cpgad.intfb.h"
 #include "cpglagad.intfb.h"
@@ -288,7 +288,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
      & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL))  
   ELSE
-    CALL CPG2LAGAD(CDCONF(4:4),ICEND,&
+    CALL CPG2LGAD(CDCONF(4:4),ICEND,&
      & JKGLO,NGPBLKS,GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & GM(IOFF),&
      & GMVT1(1,1,YT1%MU,IBL),GMVT1(1,1,YT1%MV,IBL),GMVT1S(1,YT1%MSP,IBL))  

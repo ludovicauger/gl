@@ -53,7 +53,7 @@ USE YOMSCC   , ONLY : LSCDPR
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMDB
 USE YOMOBS
-USE ecsort_mix   , ONLY : keysort
+USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 

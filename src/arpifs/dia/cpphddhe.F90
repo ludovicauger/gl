@@ -163,7 +163,7 @@ USE YOMMDDH  , ONLY : NDHCVSU  ,NDHCSSU  ,NDHVS    ,NDHFSD   ,&
  & NDHVWLS  ,NDHFWLS ,NDHFFS  
 USE YOMSDDH  , ONLY : LHDQLN   ,LHDADD
 USE YOMDPHY  , ONLY : NCSI     ,NCSNEC   ,NTILES
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE SURFACE_FIELDS  , ONLY : YSP_SBD
 
 !     ------------------------------------------------------------------
 

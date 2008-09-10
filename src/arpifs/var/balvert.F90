@@ -55,7 +55,7 @@ USE YOMJG    , ONLY : STPS     ,SDIV     ,SO3, SPJB_VARS_INFO, &
 USE YOMMP    , ONLY : MYSETN   ,NPTRSV   ,NSPEC2V, NPSP
 USE YOMGRB   , ONLY : NGRBO3
 USE YOMCVA   , ONLY : NVA3D
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS
 
 !     ------------------------------------------------------------------
 

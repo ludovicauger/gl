@@ -63,7 +63,7 @@ USE YOMGEM   , ONLY : VBF      ,VBH      ,VAH      ,VC       ,VDELB    ,RSTRET
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMGPPB  , ONLY : GPARBUF
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG, YO3,YA, YFORC
-USE YOMGPPCB  , ONLY : GPPCBUF
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
 USE YOMIOPNH , ONLY : LTRAJNH  ,NG3NH95
@@ -75,9 +75,9 @@ USE YOMDPHY  , ONLY : NVCLIS   ,NTOZ1D   ,NTOZ2D   ,NTOZ3D
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_X_TERM,LVFE_Z_TERM,LVFE_GW
 USE YOMPONG  , ONLY : NSPONGE
 USE PTRSLB2  , ONLY : MSLB2VCVWEI
-USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE PTRGPNH  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
 USE YOMGMV   , ONLY : YT0,YT9,YT1,NDIMGMV,NDIMGMVS
-USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER,&
+USE SURFACE_FIELDS  , ONLY :  GPPOPER,&
  & SP_SB, YSP_SB, YSP_SBD, SP_RR, YSP_RR, SP_SG, YSP_SG, &
  & SD_VF, YSD_VF, SD_VV, YSD_VV
 USE YOMARPHY , ONLY : LMPA, LMSE
@@ -311,7 +311,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 !   03-05-01 : P. Termonia - change argument in call gptenc KEND -> KENDC
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jan-2004 M. Hamrud  CY28R1 Cleaning
-!   Jan-2004 K. YESSAD  split GP_SPV into GP_SPV + GPMPFC_GMVS;
+!   Jan-2004 K. YESSAD  split GPSPV into GPSPV + GPMPFC_GMVS;
 !               remove PZSPT.. array and use PGMVS instead.
 !   03-Jun-2004 J. Masek  NH cleaning (NPDVAR, LFULLIMP, LPC_NOTR)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
@@ -597,7 +597,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gphlwi.intfb.h"
 #include "gpinislb.intfb.h"
 #include "gpinislb2vc.intfb.h"
-#include "gpinozst.intfb.h"
+#include "gpinozstdm.intfb.h"
 #include "gpmpfc.intfb.h"
 #include "gpmpfc_gmvs.intfb.h"
 #include "gppref.intfb.h"
@@ -605,7 +605,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
 #include "gpspng.intfb.h"
-#include "gp_spv.intfb.h"
+#include "gpspv.intfb.h"
 #include "gptenc.intfb.h"
 #include "gptf2.intfb.h"
 #include "gpuvs.intfb.h"
@@ -765,12 +765,12 @@ IF(LLSTR) THEN
 
 ENDIF
 
-CALL GP_SPV(LDLADNMI,.FALSE.,KST,KEND,&
+CALL GPSPV(LDLADNMI,.FALSE.,KST,KEND,&
  & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
  & PGMVS(1,YT9%MSP),PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
  & PRE0,PRE0L,PRE0M,&
  & PRE9,ZPRE9L,ZPRE9M,&
- & 'GP_SPV')  
+ & 'GPSPV')  
 
 IF (NCURRENT_ITER == 0) THEN 
 
@@ -792,7 +792,7 @@ IF (NCURRENT_ITER == 0) THEN
 
   IF (LDLDIAB.AND.(.NOT.LDLADNMI)) THEN
     IF(NTOZ3D > 0.OR.NTOZ2D > 0.OR.NTOZ1D > 0.AND.(.NOT.LEO3CH)) THEN
-      CALL GPINOZST(KST,KEND,KSTGLO,PKOZO)
+      CALL GPINOZSTDM(KST,KEND,KSTGLO,PKOZO)
     ENDIF
   ENDIF
 

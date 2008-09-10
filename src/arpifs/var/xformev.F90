@@ -45,7 +45,7 @@ subroutine xformev(kmxvec,ldanerr)
 !       E.Andersson 96-08-01 - Precalculated SQRT(SCALP)
 !       P. Unden    96-06-18 - Limit the alpha correction
 !       M. Fisher   96-08-01 - Vectors optionally in memory
-!       M. Fisher   96-11-26 - Use distributed_vectors_mix
+!       M. Fisher   96-11-26 - Use yom_distributed_vectors
 !       M.Hamrud    98-01-10 - Minimisation fully parallelized
 !       E.Andersson 98-05-19 - Sigma_b and BgQC for radiances
 !       Y.Tremolet  00-08-15 - use module TRAJECTORY
@@ -78,11 +78,11 @@ USE YOMIO    , ONLY : LPPTSF
 USE YOMVRTL  , ONLY : L131TL   ,LTLINT
 USE YOMANEB  , ONLY : ANEBUF
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
-USE TRAJECTORY_MOD, ONLY: ltrajgp, get_traj_spec
+USE TRAJECTORY, ONLY: ltrajgp, get_traj_spec
 USE YOMOP    , ONLY : CFNCGL
 USE CONTROL_VECTORS
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
-USE OML_MOD
+USE YOMOML
 
 IMPLICIT NONE
 
@@ -123,7 +123,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "write_ctlvec_grib.intfb.h"
 #include "wrmlpp.intfb.h"
 #include "sualldfi.intfb.h"
-#include "dealldfi.intfb.h"
+#include "sudealldfi.intfb.h"
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('XFORMEV',0,ZHOOK_HANDLE)
@@ -435,7 +435,7 @@ call deallocate_ctlvec(YL_ZY)
 L131TL=LL131TL
 LOBS=LLOBS
 NSSHEV_COUNT=0
-IF(LANOBS) CALL DEALLDFI(NULOUT)
+IF(LANOBS) CALL SUDEALLDFI(NULOUT)
 
 !--- Make sure the analysis error is not too small.
 !--- The minimum allowed AN-error (zane) is a percentage

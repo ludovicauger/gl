@@ -77,13 +77,13 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !        C. Fischer   01-03-06: Merge LAM version into global code
 !        Modified 01-06-20 D.Salmond   : Introduce GP_MODEL_TL
 !        Modified 01-08-24 E. Holm     : Imported modified JGNR/I and
-!                                        unmodified EJGNRGG/I from SCAN2M
+!                                        unmodified EJGNRGG/I from SCAN2MDM
 !                                        because of new control variable for humidity
 !        Modified 02-09-30 P. Smolikova : Interface to SC2CGAP for d4 in NH
 !        C. Fischer 03-06-03 : use igpcomp/ngptot_cap in call to cobs for LAM/Jo
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Fischer&Z.Sahlaoui 30-Nov-2003:Allocate G.T1 arrays if not (for GP Sigma_b)
-!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
+!        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2MDM
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -107,18 +107,18 @@ USE YOMVAR   , ONLY : NSIM4D, NSIM4DL, LMODERR
 USE QASSET   , ONLY : ESIG
 USE YOMTNEWT , ONLY : LIDMODEL
 USE YOMMASK  , ONLY : NFIXSFLD ,LSLONDEM_ACTIVE, MASK_SL2
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_GRID
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_GRID
 USE YOMLCZ   , ONLY : LFORCEWR ,GPFORCEU ,GPFORCEV ,&
  & GPFORCET,GPFORCEQ ,GPFORCESP  
-USE TESTVAR_MIX, ONLY: LTESTINC
-USE RANDOM_NUMBERS_MIX, ONLY : GAUSSIAN_DISTRIBUTION
+USE TESTVAR, ONLY: LTESTINC
+USE RANDOM_NUMBERS, ONLY : GAUSSIAN_DISTRIBUTION
 USE YOMGMV , ONLY : GMV,GMVS,GMV5,GMV5S,GMVT1,GMVT1S,GMV_DEPART,GMVS_DEPART,&
  & YT0,YT1,YT5  
 USE YOMGFL     , ONLY : GFL,GFL5,GFLT1,GFL_DEPART
 USE YOM_YGFL , ONLY : YGFL,YQ,YO3,YGFLC,YGHG
 USE YOMHCP,  ONLY : LAVALOC
-USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
-USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, LFGMODERR, GPMODERR, GPFGMODERR
+USE RANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
+USE MODEL_ERROR, ONLY: NTYPE_MODERR, LFGMODERR, GPMODERR, GPFGMODERR
 
 IMPLICIT NONE
 

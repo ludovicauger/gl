@@ -17,7 +17,7 @@ USE YOMCT3   , ONLY : NSTEP
 USE YOMLAP   , ONLY : NASM0    ,NSTREL   ,NSPZERO
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 USE YOMVAR   , ONLY : LTRREF
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 IMPLICIT NONE
 
@@ -61,7 +61,7 @@ REAL(KIND=JPRB) :: ZDUM(1,1)
 !                 SPNORM - COMPUTE NORMS IN SPECTRAL SPACE FOR ALL LEVELS
 !                 MVTEND - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
-!                 DEALLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
+!                 SUUNLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
 !                 USER_CLOCK- timing
 
@@ -106,7 +106,7 @@ END INTERFACE
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "sualltt.intfb.h"
-#include "dealltt.intfb.h"
+#include "suunltt.intfb.h"
 #include "updtim.intfb.h"
 
 !*******************************************************
@@ -259,7 +259,7 @@ ITERATION_LOOP: DO JITER=1,NITNMI
 
   ELSE
     CALL MVTEND(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
-    CALL DEALLTT
+    CALL SUUNLTT
   ENDIF
 
 !     ------------------------------------------------------------------

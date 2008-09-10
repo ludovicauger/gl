@@ -54,7 +54,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        M. Hamrud  :  95-10-01 - Interface block for SUSPEC
 !        Modified : 94-06-30 R. El Khatib (initial fluxes read from separate files)
 !        E. Andersson 960425 : Provision for AN and FG gridpoint q
-!        K. YESSAD: 97-06-13 : Call of SPECFITA if DM.
+!        K. YESSAD: 97-06-13 : Call of SPECFITADM if DM.
 !        E. Holm  : 97-11-28 : Ozone included
 !        L. Dragulanescu: 97-05 ALADIN 801
 !        R. El Khatib : 98-04-02 Cleanup ALADIN 801
@@ -62,7 +62,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        R. El Khatib : 00-12-01 Fix for the adiabatic model
 !        M. Szczech : 01-03-20 Adding argument for the call of ESPECRT
 !        P.Smolikova 02-09-30 : Interface to SUSPEC for d4 in NH
-!        R. El Khatib : 02-02-19 SPECFITA rewritten
+!        R. El Khatib : 02-02-19 SPECFITADM rewritten
 !        G. Hello : 03-09-19 : call to spnh_conv_nhvar (case NH)
 !        M. Janiskova : 03-05 call for sugridu when LENCLD2
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -87,7 +87,7 @@ USE YOPHNC   , ONLY : LENCLD2
 USE YOM_YGFL , ONLY : YGFL
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0B  , ONLY : LECMWF
-USE TRAJECTORY_MOD, ONLY : LTRAJHR
+USE TRAJECTORY, ONLY : LTRAJHR
 
 !     ------------------------------------------------------------------
 
@@ -106,9 +106,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "especrt.intfb.h"
-#include "specfita.intfb.h"
+#include "specfitadm.intfb.h"
 #include "specfitg.intfb.h"
-#include "specrt.intfb.h"
+#include "specrtdm.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
 #include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
@@ -137,7 +137,7 @@ ENDIF
 
 IF (LFPART2) THEN
   IF(LARPEGEF) THEN
-    CALL SPECFITA
+    CALL SPECFITADM
     IF (LHOOK) CALL DR_HOOK('SUINIF',1,ZHOOK_HANDLE)
     RETURN
   ELSE
@@ -179,7 +179,7 @@ IF (LSPRT) THEN
     CALL ESPECRT(0)
   ELSE
     IF (.NOT.(LIFSMIN .AND. LTRAJHR)) THEN
-      CALL SPECRT(0)
+      CALL SPECRTDM(0)
     ENDIF
   ENDIF
 ENDIF

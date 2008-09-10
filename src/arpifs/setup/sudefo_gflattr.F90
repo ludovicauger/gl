@@ -64,7 +64,7 @@ USE YOM_YGFL , ONLY : YQ_NL    ,YI_NL    ,YL_NL    ,YS_NL    ,YR_NL    , &
  & JPFORC   ,JPEZDIAG ,JPERA40
 USE YOMNSV   , ONLY : NSV_CHEMBEG, NSV_CHEMEND, NSV_DSTBEG, NSV_DSTEND, &
  & NSV_AERBEG, NSV_AEREND, NSV_CO2
-USE TRAJECTORY_MOD   , ONLY : LTRAJHR
+USE TRAJECTORY   , ONLY : LTRAJHR
 
 !     ------------------------------------------------------------------
 

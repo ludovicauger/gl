@@ -7,7 +7,7 @@ SUBROUTINE getdb(cdretr, kversion, kret, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE oml_mod
+USE yomoml
 USE context, only : ctx
 USE yomdb
 USE odbshared, only : db_trace

@@ -60,9 +60,9 @@ USE YOMIOP   , ONLY : NG3D95   ,NG2D95   ,NG2DS5
 USE YOPHLC   , ONLY : LSPHLC
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 USE YOMGMV   , ONLY : YT5
-USE PTRGPPC  , ONLY : MGPPCO_Y5,MGPPCO_GL5,MGPPCO_GM5,MGPPCO_RR5,MGPPCO_WW5
-USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD
-USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
+USE PTRGPNH  , ONLY : MGPPCO_Y5,MGPPCO_GL5,MGPPCO_GM5,MGPPCO_RR5,MGPPCO_WW5
+USE SURFACE_FIELDS, ONLY : YSD_VFD
+USE TRAJECTORY, ONLY: GET_TRAJ_SFC
 
 !**** *CPG5_GP* - Grid point calculations:
 !                initial part of not lagged grid-point calculations
@@ -393,7 +393,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gppreh.intfb.h"
 #include "gprcp.intfb.h"
 #include "gprt.intfb.h"
-#include "gp_spv.intfb.h"
+#include "gpspv.intfb.h"
 #include "gpxyb.intfb.h"
 #include "rdittrajm.intfb.h"
 #include "rdnhtrajm.intfb.h"
@@ -537,12 +537,12 @@ ENDIF
 !*       1.5    surface pressure variable and surface variables.
 !               ------------------------------------------------
 
-CALL GP_SPV(LDLADNMI,.TRUE.,KST,KEND,&
+CALL GPSPV(LDLADNMI,.TRUE.,KST,KEND,&
  & PGMV5S(1,YT5%MSP),PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
  & ZPSPT95,ZDUMSPT,ZDUMSPT,&
  & PRE5,PRE5L,PRE5M,&
  & PRE95,ZDUMSPT,ZDUMSPT,&
- & 'GP_SPV')
+ & 'GPSPV')
 
 !     ------------------------------------------------------------------
 

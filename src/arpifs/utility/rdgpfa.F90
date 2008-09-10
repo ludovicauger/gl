@@ -56,7 +56,7 @@ USE YOMLUN   , ONLY : NULOUT
 
 !     Modifications.
 !     --------------
-!        Original : 97-12-02 (From SUGRIDA)
+!        Original : 97-12-02 (From SUGRIDADM)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif

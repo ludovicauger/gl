@@ -75,7 +75,7 @@ USE YOMMKODB , ONLY : LSCATINT ,L_SCAT_BIASSIG ,NBIASCOR &
  & ,L_NEW_T_BIAS ,L_NEW_RH_BIAS, LASCATSM
 USE YOMDB    , ONLY : NPOOLS_ECMA
 USE MPL_MODULE , ONLY : MPL_END
-USE OML_MOD
+USE YOMOML
 USE YOMCOSJO   , ONLY : LOBSCOR,LOBSCORDIAG
 IMPLICIT NONE
 
@@ -111,7 +111,7 @@ END INTERFACE
 #include "setcom.intfb.h"
 #include "suamv.intfb.h"
 #include "suanct.intfb.h"
-#include "su_errors.intfb.h"
+#include "suerrors.intfb.h"
 #include "sulevlay.intfb.h"
 #include "sulim.intfb.h"
 #include "sulimb.intfb.h"
@@ -185,7 +185,7 @@ CALL FLUSH(NULOUT)
 IF(ANY(LMKCMARPL))  THEN
   WRITE(NULOUT,'(''        OBS ERRORS '')')
   CALL FLUSH(NULOUT)
-  CALL SU_ERRORS
+  CALL SUERRORS
   IF(LSCATINT)    THEN
     WRITE(NULOUT,'(''        SCAT PROCESSING '')')
     CALL FLUSH(NULOUT)

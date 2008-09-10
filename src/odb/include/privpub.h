@@ -149,7 +149,7 @@ extern void abor1_(const char *s, int slen);
 
 /* OpenMP/ODB lock type */
 /* Keep consistent with "ifsaux/include/drhook.h" */
-/* Be ALSO consistent with OML_LOCK_KIND in ifsaux/module/oml_mod.F90 */
+/* Be ALSO consistent with OML_LOCK_KIND in ifsaux/module/yomoml.F90 */
 
 typedef long long int o_lock_t; /* i.e. 64-bit integer */
 
@@ -172,7 +172,7 @@ extern void coml_in_parallel_(int *is_parallel_region);
 
 /* OpenMP-stuff */
 
-/* My thread-id [1 .. $OMP_NUM_THREADS] as in ifsaux/module/oml_mod.F90 */
+/* My thread-id [1 .. $OMP_NUM_THREADS] as in ifsaux/module/yomoml.F90 */
 extern int
 get_thread_id_(); /* From "ifsaux/utilities/get_thread_id.F90" */
 

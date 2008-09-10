@@ -16,7 +16,7 @@ USE SUPOL_MOD
 USE SUTRLE_MOD
 
 #if defined(NECSX) && defined(REALHUGE)
-USE quad_emu_mod
+USE quad_emu
 #endif
 
 #ifdef DOC

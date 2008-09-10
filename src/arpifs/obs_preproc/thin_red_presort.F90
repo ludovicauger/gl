@@ -44,7 +44,7 @@ SUBROUTINE THIN_RED_PRESORT(KLEN,CD_MODE,PKEY,KCOL,&
 !                              u-wind and v-wind is sorted first). But date, 
 !                              time, lat, lon still have higher priority!!
 
-!     2003/04/23 M.Fisher : Use RANDOM_NUMBERS_MIX
+!     2003/04/23 M.Fisher : Use RANDOM_NUMBERS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -54,8 +54,8 @@ USE YOMANCS  , ONLY : RMDI     ,RDEGREES
 USE YOMDB
 USE YOMOBS
 USE YOMVNMB  , ONLY : NVNUMB
-USE ECSORT_MIX   , ONLY : KEYSORT
-USE RANDOM_NUMBERS_MIX
+USE ECSORT   , ONLY : KEYSORT
+USE RANDOM_NUMBERS
 
 IMPLICIT NONE
 

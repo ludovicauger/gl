@@ -43,7 +43,7 @@ subroutine precond (YD_PX,kmat)
 !     --------------
 
 !        ORIGINAL 94-04-28.
-!        97-11-26 Mike Fisher - USE DISTRIBUTED_VECTORS_MIX
+!        97-11-26 Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !        02-08-05 Y.Tremolet  - Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning

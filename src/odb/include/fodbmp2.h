@@ -27,7 +27,7 @@ SUBROUTINE GEN_XCHANGE2 &
     &from, nrows, ncols, &
     &takethis)
 USE MPL_MODULE
-USE OML_MOD, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
+USE YOMOML, ONLY : OML_SET_LOCK, OML_UNSET_LOCK
 implicit none
 
 INTEGER(KIND=JPIM), intent(in)  :: nrows(:), ncols

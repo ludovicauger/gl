@@ -90,7 +90,7 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 
 !     Externals.
 !     ----------
-!        Called by SCAN2M.
+!        Called by SCAN2MDM.
 
 !     Author.
 !     -------

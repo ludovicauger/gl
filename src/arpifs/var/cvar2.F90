@@ -5,7 +5,7 @@ SUBROUTINE CVAR2 (YDVAZX)
 !     Purpose: Transform from model variables
 !     --------           to Jb-normalized departures w.r.t. background
 
-!     Externals: SBSBGS CVARU2 BALSTAT BALVERTI CVARU3
+!     Externals: SUBBGS CVARU2 BALSTAT BALVERTI CVARU3
 !     ----------
 
 !     Author.    W. HECKLEY    *ECMWF*
@@ -51,12 +51,12 @@ USE YOMVAR   , ONLY : LTOVSCV,  LVARBC,  LTSCV
 USE YOMVARBC , ONLY : YVARBC, NOBGROUP, NOBPARAM
 USE YOMTVRAD , ONLY : TOVSCVX, TOVSCVER,NVATOVLEN
 USE YOMDIM   , ONLY : NFLEVL
-USE YOMMODEL_ERROR,ONLY: NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
+USE MODEL_ERROR,ONLY: NDIM_MODERR, SPMODERR, GPMODERR, SPCTLMODERR, SPGPMODERR
 USE YOMJQ    , ONLY : LQEQB, LJQBAL
 USE YOMDIMO , ONLY: NOBNTV
 USE CONTROL_VECTORS
-USE CONTROL_VECTORS_COMM_MOD, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
-USE SPECTRAL_FIELDS_MOD
+USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE SPECTRAL_FIELDS
 USE YOMTS, ONLY : TSCVX, TSCVER
 USE YOMMP,  ONLY: MYLEVS
 
@@ -72,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 LOGICAL :: LLSPFCE
 #include "abor1.intfb.h"
 #include "cvarbc.intfb.h"
-#include "sbsbgs.intfb.h"
+#include "subbgs.intfb.h"
 #include "grid2spec.intfb.h"
 #include "cvar3.intfb.h"
 #include "spec_concat.intfb.h"
@@ -83,7 +83,7 @@ LOGICAL :: LLSPFCE
 !           ------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CVAR2',0,ZHOOK_HANDLE)
-IF (LSUBBG) CALL SBSBGS
+IF (LSUBBG) CALL SUBBGS
 
 !     3.    Apply B matrix
 !           --------------

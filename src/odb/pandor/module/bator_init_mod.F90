@@ -70,7 +70,7 @@ call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr
 call SUVNMB(NULOUT)         ! nvnumb
-call SUDYNCORE          ! yomdyncore
+call SETINIDYNCORE          ! yomdyncore
 call SUCST(NULOUT,20000101,0,0) ! yomcst
 close(NULNAM)
 

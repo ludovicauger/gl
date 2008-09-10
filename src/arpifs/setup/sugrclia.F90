@@ -5,7 +5,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM    ,ONLY : NPROMA
 USE YOMLUN   , ONLY : NULOUT
 USE YOMGEM   , ONLY : NGPTOT   ,NGPTOTG  
-USE SURFACE_FIELDS_MIX, ONLY : SD_VX, YSD_VXD, YSD_VX
+USE SURFACE_FIELDS, ONLY : SD_VX, YSD_VXD, YSD_VX
 USE YOMMCC   , ONLY : LMCC01
 USE YOMMP    , ONLY : MYPROC   ,NSTRIN
 USE YOMCT0   , ONLY : NPROC    ,LOUTPUT
@@ -52,7 +52,7 @@ USE MPL_MODULE
 !     Author.
 !     -------
 !        R. EL KHATIB *METEO-FRANCE*
-!        after subroutines SUGRCLIADM and SUCACLIA 
+!        after subroutines SUGRCLIADM and SUCACLIADM 
 
 !     Modifications.
 !     --------------

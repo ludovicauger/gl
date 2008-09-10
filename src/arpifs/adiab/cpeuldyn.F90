@@ -269,7 +269,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gprcp.intfb.h"
 #include "gptf1pc.intfb.h"
 #include "gptf2pc.intfb.h"
-#include "siseve.intfb.h"
+#include "seve.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
 #include "siptp.intfb.h"
@@ -947,7 +947,7 @@ IF(LNHDYN)THEN
      & ZSIPRL(KST,1),ZSITL(KST,1),ZSISPL(KST),IPROFS)  
     CALL SIDD (NPROMA,1,ZSIDM(KST,1),ZSIVD(KST,1),&
      & ZSIPRM(KST,1),ZSITM(KST,1),ZSISPM(KST),IPROFS)  
-    CALL SISEVE (NPROMA,1,ZSIPR9(KST,1),ZSIVD(KST,1),IPROFS)
+    CALL SEVE (NPROMA,1,ZSIPR9(KST,1),ZSIVD(KST,1),IPROFS)
     ZCOEJ=RG*RG/(RD*SITRA)
     DO JLEV=1,NFLEVG
       DO JROF=KST,KPROF
@@ -1180,7 +1180,7 @@ IF( LPC_FULL )THEN
        & ZSIPRL(KST,1),ZSITL(KST,1),ZSISPL(KST),IPROFS)  
       CALL SIDD (NPROMA,1,ZSIDM(KST,1),ZSIVD(KST,1),&
        & ZSIPRM(KST,1),ZSITM(KST,1),ZSISPM(KST),IPROFS)  
-      CALL SISEVE (NPROMA,1,ZSIPR9(KST,1),ZSIVD(KST,1),IPROFS)
+      CALL SEVE (NPROMA,1,ZSIPR9(KST,1),ZSIVD(KST,1),IPROFS)
       ZCOEJ=RG*RG/(RD*SITRA)
       DO JLEV=1,NFLEVG
         DO JROF=KST,KPROF

@@ -112,7 +112,7 @@ USE YOM_YGFL , ONLY : YQ        ,YO3      ,YQ_NL    ,YO3_NL
 !        F. Vana : (Feb-2005) split of the global LSLHD key + cleaning
 !        K. Yessad 08-Feb-2005: horizontal diffusion for NH variables (case c=1)
 !        K. Yessad (Aug 2005): calculation of RCORDI... moved in SURCORDI.
-!        K. Yessad (Aug 2005): calculation of RKRF moved in SURAYFRIC.
+!        K. Yessad (Aug 2005): calculation of RKRF moved in SURFRIC.
 !        R. El Khatib 28-Jul-2006 Porting to NEC
 !        N. Wedi (Nov 2007): adapt HD for NH model at ECMWF
 !     ------------------------------------------------------------------

@@ -29,11 +29,11 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 !        WRSPBUF  - WRITE SPECTRAL WORK FILES/BUFFERS
 !        RDSPBUF  - WRITE SPECTRAL WORK FILES/BUFFERS
 !        CMAC     - NORMAL MODE INITIALIZATION
-!        SPECRT   - CONVERT TV to T, or T to TV (Distributed Memory).
+!        SPECRTDM   - CONVERT TV to T, or T to TV (Distributed Memory).
 !        SYMTRANSIN - Nonlinear inverse transform of humidity control
 !                     variable (LGPQ.and.LECMWF)
-!        SUGPQLIM - Limit Q to between 0. and QSat (Dist Memory)
-!        SUSPQLIM - Limit Q to between 0. and QSat (.NOT.LGPQ) (Dist Memory)
+!        SUGPQLIMDM - Limit Q to between 0. and QSat (Dist Memory)
+!        SUSPQLIMDM - Limit Q to between 0. and QSat (.NOT.LGPQ) (Dist Memory)
 
 !     Reference.
 !     ----------
@@ -61,7 +61,7 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 !     JN Thepaut     : 00-06     disable suspqlim if canari called after 4dvar
 !      D.Salmond     : 15-10-01  FULLIMP mods
 !     Y.Tremolet     : 02-05-21  Form increment before adding to FG.
-!     E. Holm        : 03-04-14  New humidity analysis removes SUGPQLIM
+!     E. Holm        : 03-04-14  New humidity analysis removes SUGPQLIMDM
 !                                and replaces it with nonlinear inverse
 !                                transform from control variables to
 !                                increments in SYMTRANSIN (only q so far).
@@ -100,8 +100,8 @@ USE YOMGRB   , ONLY : NGRBQ, NGRBO3, NGRBAERLG, NGRBGHG, NGRBGRG, &
 USE YOM_GRID_BICONSERV , ONLY : SPSP_G_B
 USE YOMGC    , ONLY : GELAT
 USE YOMCST   , ONLY : RPI
-USE GRIDPOINT_FIELDS_MIX
-USE SPECTRAL_FIELDS_MOD
+USE GRIDPOINT_FIELDS
+USE SPECTRAL_FIELDS
 
 !   ---------------------------------------------------------------------------
 IMPLICIT NONE
@@ -139,12 +139,12 @@ REAL(KIND=JPRB) :: ZPREF, ZPTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gpnorm3.intfb.h"
-#include "specrt.intfb.h"
+#include "specrtdm.intfb.h"
 #include "speree.intfb.h"
 #include "spnorm.intfb.h"
-#include "sugpqlim.intfb.h"
+#include "sugpqlimdm.intfb.h"
 #include "suinif.intfb.h"
-#include "suspqlim.intfb.h"
+#include "suspqlimdm.intfb.h"
 #include "symtransin.intfb.h"
 #include "model2moderr.intfb.h"
 #include "abor1.intfb.h"
@@ -206,7 +206,7 @@ ENDIF
 !*    1.2   Convert FG-HR TV to T if necessary.
 
 IF (LSPRT) THEN
-  CALL SPECRT(1)
+  CALL SPECRTDM(1)
 ENDIF
 LLSPRT=LSPRT
 LSPRT=.FALSE.
@@ -325,7 +325,7 @@ IF (NUPTRA>0) THEN
 !    was also with LSPRT=T, the clean way would be to do the Tv-->T conversion
 !    in wrmoderr and the T-->Tv in rdmoderr, controlled by LSPRT, just like in
 !    suinif, etc....
-    IF (LLSPRT) CALL SPECRT(1)
+    IF (LLSPRT) CALL SPECRTDM(1)
   ELSE
     CALL SUINIF(7)
   ENDIF
@@ -532,7 +532,7 @@ ENDIF   ! NUPTRA
 
 IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
   IF (YQ%LGP) THEN
-    CALL SUGPQLIM
+    CALL SUGPQLIMDM
   ELSE
 
   !*    4.2   OVERWRITE ZSQREF BY THE HUMIDITY INCREMENT AT LEVEL I.
@@ -569,7 +569,7 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
 
   !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
   
-        CALL SUSPQLIM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
+        CALL SUSPQLIMDM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
          & ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)  
         SPQ(JLEV,:)=ZFQDAT(:)
       ENDDO
@@ -589,7 +589,7 @@ ENDIF
 
 LSPRT = LLSPRT
 IF (LSPRT) THEN
-  CALL SPECRT(0)
+  CALL SPECRTDM(0)
 ENDIF
 
 !     ------------------------------------------------------------------

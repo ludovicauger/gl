@@ -41,7 +41,7 @@ SUBROUTINE SPOLTS(KULOUT,KFIELD,KFLDSUR,&
 
 !     Externals:
 !     ----------
-!        Calls SPROTLON.
+!        Calls SPROTL.
 !        Called by TRAGEO and SPIROU.
 
 !     Reference.
@@ -86,7 +86,7 @@ INTEGER(KIND=JPIM) :: JM, JMLOC, JN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "sprotlon.intfb.h"
+#include "sprotl.intfb.h"
 
 !        1.    DUMMY ARGUMENTS CHECKING.
 !        -------------------------------
@@ -116,7 +116,7 @@ ENDDO
 DO JMLOC=1,KUMCP
   JN=KMYMS(JMLOC)
 
-  CALL SPROTLON(KULOUT,KFIELD,KFLDSUR,&
+  CALL SPROTL(KULOUT,KFIELD,KFLDSUR,&
    & KNSMAX,KASM0,JN,KSPEC2,ZC,ZS,PSPECI,PSPECF)  
 
 ENDDO

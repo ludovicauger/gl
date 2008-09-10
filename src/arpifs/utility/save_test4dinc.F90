@@ -11,7 +11,7 @@ SUBROUTINE SAVE_TEST4DINC(kstep)
 !     Modifications.
 !     --------------
 !       Original    06-08-01
-!       Y.Tremolet  20-11-03 Moved out of TESTVAR_MIX module
+!       Y.Tremolet  20-11-03 Moved out of TESTVAR module
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Y.Tremolet    07-Jun-2004 Re-wrote for GMV/GFL
 !        Y.Tremolet    17-Feb-2005 Conserving interp., change file names
@@ -27,10 +27,10 @@ USE YOMDYN  , ONLY: TSTEP
 USE YOM_YGFL, ONLY: YGFLC, YGFL
 USE YOMCVA  , ONLY: NVA2D, NVA3D, NGRBVAR
 USE YOMGRB  , ONLY: NGRBVO, NGRBD, NGRBU, NGRBV, NGRBT, NGRBLNSP, NGRBSP
-USE TESTVAR_MIX , ONLY: lstep_testinc, interp_test, ygrb_testinc, ltestsppa
+USE TESTVAR , ONLY: lstep_testinc, interp_test, ygrb_testinc, ltestsppa
 USE YOMGMV  , ONLY: GMV, GMVS, YT0, GMV5S, YT5
 USE YOMGFL  , ONLY: GFL
-USE GRIDPOINT_FIELDS_MIX
+USE GRIDPOINT_FIELDS
 
 IMPLICIT NONE
 

@@ -10,8 +10,8 @@ USE YOMSPJB  , ONLY : SPJB
 USE YOMLAP   , ONLY : NASM0
 USE YOMMP    , ONLY : NPSP
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG,   NVA3D, NVA2D
-USE RANDOM_NUMBERS_MIX
-USE SPECTRAL_FIELDS_MOD
+USE RANDOM_NUMBERS
+USE SPECTRAL_FIELDS
 
 #ifdef DOC
 !**** *SUJBTEST* - Test technical correctness of background contraint Jb
@@ -44,7 +44,7 @@ USE SPECTRAL_FIELDS_MOD
 !     ---------------
 !     96-11-14 F.Bouttier : write original
 !     97-12-15 E.Holm     : ozone included
-!     02-09-30 M.FIsher   : RANDOM_NUMBERS_MIX
+!     02-09-30 M.FIsher   : RANDOM_NUMBERS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
 #endif

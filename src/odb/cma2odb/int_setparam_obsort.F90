@@ -9,7 +9,7 @@ USE YOMSTDIN , ONLY : MAX_IOBUFLEN,NUM_TIME_SLOTS,&
             &CLUSTER_TOL
 USE YOMPARALLEL, ONLY : NPROC    ,MAX_MSGLEN,MAX_MSGLAG,NTREE
 USE YOMSEQNO , ONLY : NUM_CMP_SEQNO_LIST,CMP_SEQNO_LIST
-USE strhandler_mod, only : toupper
+USE strhandler, only : toupper
 USE yomvirt  , only : vnprocA, vnprocB
 
 

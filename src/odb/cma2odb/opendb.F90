@@ -1,7 +1,7 @@
 SUBROUTINE opendb(cdname, cdstat, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE oml_mod
+USE yomoml
 USE yomdb
 USE odbmp, only : ODBMP_myproc
 USE odb, only : ODB_open

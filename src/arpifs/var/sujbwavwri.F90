@@ -17,7 +17,7 @@ SUBROUTINE SUJBWAVWRI (PPSPEC)
 !     00-10-26 M. Fisher - Write eigendecomposition to make startup faster
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   2007-07-31 M. Fisher - Write "skylined" matrices to reduce file size
-!   2007-08-06 M. Fisher - Use IOSTREAM_MIX
+!   2007-08-06 M. Fisher - Use IOSTREAM
 
 !     ------------------------------------------------------------------
 
@@ -32,7 +32,7 @@ USE YOMWAVELET, ONLY : WAVELET_VCORS, WAVELET_VCOR_STRUCT, N_WAVELET_SCALES, &
 USE YOMJG, ONLY: SPJB_VARS_INFO, N_SPJB_VARS, &
                & LJB_UNIVARIATE
 USE YOMGRB , ONLY : NGRBT, NGRBLNSP
-USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
+USE IOSTREAM, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
                    & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
                    & CLOSE_IOREQUEST
 

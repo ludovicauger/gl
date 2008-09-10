@@ -41,7 +41,7 @@ subroutine wrevecs (knits,kmaxit,pevals,pbnds,pblim,pmineval,&
 !   --------------
 !       Original 20/5/94
 !       M. Fisher 01-01-96 : Optionally save vectors in memory
-!       M. Fisher 26-11-96 : USE DISTRIBUTED_VECTORS_MIX
+!       M. Fisher 26-11-96 : USE YOM_DISTRIBUTED_VECTORS
 !       M. Fisher 31-03-99 : Removed the last vestiges of the MIO package
 !       Y.Tremolet 02-08-06: Use control_vectors.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -55,7 +55,7 @@ USE YOMLUN   , ONLY : NULOUT
 USE YOMVCGL  , ONLY : YVCGLEV   ,RCGLEV   ,NVCGLEV
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & DOT_PRODUCT, ASSIGNMENT(=)
-USE OML_MOD
+USE YOMOML
 
 IMPLICIT NONE
 

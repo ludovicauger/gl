@@ -15,7 +15,7 @@ MODULE YOMJQ
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPRB, JPIM
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS
 
 IMPLICIT NONE
 SAVE

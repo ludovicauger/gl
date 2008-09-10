@@ -58,12 +58,12 @@ USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMGPPCB  , ONLY : GPPCBUF
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOM_YGFL , ONLY : YGFL ,YQ
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE PTRSLB2  , ONLY : MSLB2VVEL
-!NYC-NH USE PTRGPPC  , ONLY : MGPPCO_WW,MGPPCO_WW5
+!NYC-NH USE PTRGPNH  , ONLY : MGPPCO_WW,MGPPCO_WW5
 
 !**** *CPG_GP_AD* - Adjoint of grid point calculations.
 !                   initial part of not lagged grid-point calculations.
@@ -436,7 +436,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpprehad.intfb.h"
 #include "gprcpad.intfb.h"
 #include "gprtad.intfb.h"
-#include "gp_spvad.intfb.h"
+#include "gpspvad.intfb.h"
 #include "gptf2ad.intfb.h"
 !NYC-NH #include "gpuvsad.intfb.h"
 #include "gpxybad.intfb.h"
@@ -891,11 +891,11 @@ ENDIF
 !   been done in CPG5_GP, so no need to do it here (contrary to
 !   what is done in CPG_GP).
 
-CALL GP_SPVAD(LDLADNMI,KST,KEND,&
+CALL GPSPVAD(LDLADNMI,KST,KEND,&
  & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PGMVS(1,YT9%MSP),&
  & PRE0,PRE0L,PRE0M,PRE9,&
  & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),PRE5,PRE95,&
- & 'GP_SPVAD')  
+ & 'GPSPVAD')  
 
 IF(LLSTR) THEN
 

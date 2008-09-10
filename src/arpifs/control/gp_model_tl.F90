@@ -65,7 +65,7 @@ USE YOMGMV   , ONLY : GMV      ,GMVS     ,GMV5     ,GMV5S     ,GMVT1   , &
 USE YOMLCZ   , ONLY : GPFORCEU ,GPFORCEV ,GPFORCET ,GPFORCEQ   
 USE YOMMP    , ONLY : NASLB1   ,NSLCORE  ,NSLPAD   
 USE YOMVRTL  , ONLY : LOBSTL
-USE SURFACE_FIELDS_MIX , ONLY : SP_SB,SP_SG,SP_RR,&
+USE SURFACE_FIELDS , ONLY : SP_SB,SP_SG,SP_RR,&
  & SD_VF,SD_VN,SD_VD
 USE YOM_YGFL , ONLY : YGFL
 USE YOPHNC   , ONLY : LETRAJP
@@ -101,7 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !    -------------------------------------------------------------------
 
 #include "call_sl_tl.intfb.h"
-#include "cpg2lagtl.intfb.h"
+#include "cpg2lgtl.intfb.h"
 #include "cpg2tl.intfb.h"
 #include "cpglagtl.intfb.h"
 #include "cpgtl.intfb.h"
@@ -335,7 +335,7 @@ DO JKGLO=1,IGPCOMP,NPROMA
      & GMVT1(1,1,1,IBL),GMVT1S(1,1,IBL),GFLT1(1,1,1,IBL))  
 
   ELSE
-    CALL CPG2LAGTL(CDCONF(4:4),ICEND,JKGLO,NGPBLKS,NASLB1,&
+    CALL CPG2LGTL(CDCONF(4:4),ICEND,JKGLO,NGPBLKS,NASLB1,&
      & ZSLBUF1,ZSLBUF2(1,1,IBL),GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF),&
      & GESLO(IOFF),OROG(IOFF),GNORDL(IOFF),&

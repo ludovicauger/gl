@@ -20,7 +20,7 @@ SUBROUTINE DEALCLIA
 !     AUTHORS.
 !     --------
 
-!        D. GIARD  16 NOV 01 from SUALCLIA
+!        D. GIARD  16 NOV 01 from ALCLIA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPRB

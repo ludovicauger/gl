@@ -13,7 +13,7 @@ USE YOMCST   , ONLY : RPI      ,RG       ,RV       ,RCPV     ,&
  & RBETS    ,RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,&
  & NDGLG    ,NDLON  
-USE SURFACE_FIELDS_MIX  , ONLY : YSP_SBD
+USE SURFACE_FIELDS  , ONLY : YSP_SBD
 USE YOMLUN   , ONLY : NULOUT
 USE YOMPHY   , ONLY : LSOLV
 USE YOMPHY1  , ONLY : SODELX   ,TMERGL
@@ -110,7 +110,7 @@ USE YOMSTA   , ONLY : RDTDZ1
 !     M.Hamrud 03-10-01 : CY28 Cleaning
 !     D. Giard 04-09-15 : cosmetic changes after automatic ones 
 !     D. Giard 05-04-07 : no packing for roughness lengths, new EBICLI
-!     A.Bogatchev 05-10-13 : replace YOMDPHY,NCSS, with SURFACE_FIELDS_MIX, YSP_SBD 
+!     A.Bogatchev 05-10-13 : replace YOMDPHY,NCSS, with SURFACE_FIELDS, YSP_SBD 
 
 #endif
 

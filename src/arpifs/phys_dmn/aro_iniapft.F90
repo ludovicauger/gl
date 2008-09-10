@@ -41,7 +41,7 @@ USE YOMPHFT,  ONLY  : NPROGVAR,  NDDHFT, NAPHFT,  YAPFT, APFT,   MJJ1,  MJJ2, &
                       & NQVQL1,  NQVQI1, NQLQR2, NQIQS2, NQRQV3, NQSQV3, &
                       & NQGQV3,  NQR0,   NQI0,   NQS0,   NQG0, &
                       & NQLCONV, NQNCONV,NCDPIPHFT, NUUTURFT, NVVTURFT
-!USE OML_MOD   , ONLY : OML_MAX_THREADS
+!USE YOMOML   , ONLY : OML_MAX_THREADS
 !     ------------------------------------------------------------------
 IMPLICIT NONE
 

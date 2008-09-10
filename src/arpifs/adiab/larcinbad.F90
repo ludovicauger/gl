@@ -218,7 +218,7 @@ USE YOMLUN  , ONLY : NULERR, NULOUT
 USE YOMCT0  , ONLY : NPROC
 USE YOMMASK , ONLY : MASK_SL1, LSLONDEM
 USE YOM_YGFL, ONLY : YGFL     ,YGFLC
-USE OML_MOD  
+USE YOMOML  
 
 !     ------------------------------------------------------------------
 

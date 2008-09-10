@@ -47,7 +47,7 @@ SUBROUTINE JACDAV( PRITZ, YD_PV, KEIG, KSTART, KEQ, KINNER,&
 !     --------------
 !        Original : 95-10-5
 !        Update   : 95-10-23 Martin van Gijzen
-!        97-11-26 : Mike Fisher - USE DISTRIBUTED_VECTORS_MIX
+!        97-11-26 : Mike Fisher - USE YOM_DISTRIBUTED_VECTORS
 !        97-11-26 : Mike Fisher - Use pcgbfgs for the inner problem
 !        97-12-05 : Mike Fisher - Use precond to precondition
 !        02-08-08 : Y.Tremolet  - Use control_vectors.

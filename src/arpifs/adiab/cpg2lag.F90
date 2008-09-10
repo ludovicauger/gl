@@ -75,7 +75,7 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !     Externals.
 !     ----------
 !      Calls LADINE.
-!      Is called by SCAN2MSM, SCAN2M.
+!      Is called by SCAN2MSM, SCAN2MDM.
 
 !     Reference.
 !     ----------

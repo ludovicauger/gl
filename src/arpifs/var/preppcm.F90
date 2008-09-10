@@ -32,7 +32,7 @@ subroutine preppcm
 !     M.Fisher     95-11-24 : Read vectors in GRIB format
 !     E.Andersson  96-08-01 : Precalculated SQRT(SCALP)
 !     M. Fisher    96-08-01 : Optionally store vectors in memory
-!     M. Fisher    97-11-26 : USE DISTRIBUTED_VECTORS_MIX
+!     M. Fisher    97-11-26 : USE YOM_DISTRIBUTED_VECTORS
 !     Y.Tremolet   02-08-06 : Use control_vectors.
 !     K. Yessad    03-10-01 : bugfix for congrad (after M. Fisher)
 !     M.Hamrud     01-10-03 : Remove Fortran 66 constructs
@@ -55,7 +55,7 @@ USE YOMVCGL  , ONLY : YVCGLPC   ,RCGLPC   ,NVCGLPC
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE CONTROL_VECTORS, ONLY : CONTROL_VECTOR, ALLOCATE_CTLVEC, DEALLOCATE_CTLVEC, &
                           & DOT_PRODUCT, ASSIGNMENT(=)
-USE CONTROL_VECTORS_COMM_MOD, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
+USE CONTROL_VECTORS_COMM, ONLY : ALLGATHER_CVSECTION, SET_CVSECTION
 USE YOMGETMINI, ONLY : MIOPROC, RZVAZX, NUM_IO_PROCS, NUM_PROCS_PER_IO_PROC
 
 IMPLICIT NONE

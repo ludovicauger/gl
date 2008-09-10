@@ -9,7 +9,7 @@ use f90_unix_io, only: flush
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE oml_mod
+USE yomoml
 USE yomdb
 USE context
 USE yomvar, only : NUPTRA

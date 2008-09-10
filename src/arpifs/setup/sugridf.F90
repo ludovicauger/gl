@@ -7,7 +7,7 @@ USE YOMDIM   , ONLY : NGPBLKS, NDGLG
 USE YOMGEM   , ONLY : NGPTOT 
 USE YOMGC    , ONLY : GEMU, GELAM
 USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LCANARI
-USE SURFACE_FIELDS_MIX, ONLY : GPOPER, &
+USE SURFACE_FIELDS, ONLY : GPOPER, &
  & YSP_SBD, SP_SB, YSP_RRD, SP_RR, YSD_WSD, SD_WS, &
  & YSD_WWD, SD_WW, YSP_SGD, SP_SG, &
  & YSD_VVD, SD_VV, YSD_VAD, SD_VA, YSD_VCD, SD_VC, &
@@ -125,12 +125,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "gpnorm2.intfb.h"
 #include "gpnorm3.intfb.h"
-#include "sucaclia.intfb.h"
+#include "sucacliadm.intfb.h"
 #include "sugrclia.intfb.h"
-#include "sugrida.intfb.h"
+#include "sugridadm.intfb.h"
 #include "sugridg.intfb.h"
-#include "sugridva.intfb.h"
-#include "gp_sstaqua.intfb.h"
+#include "sugridvadm.intfb.h"
+#include "gpsstaqua.intfb.h"
 
 !     ------------------------------------------------------------------
 !*       1.    SET DEFAULT VALUES FOR FIELDS.
@@ -150,12 +150,12 @@ IDEB=1
 IFIN=NDGLG
 IF (LARPEGEF) THEN
   IF (KFILE /= 6) THEN
-    CALL SUGRIDA(LDFIRST,KFILE,IDEB,IFIN)
+    CALL SUGRIDADM(LDFIRST,KFILE,IDEB,IFIN)
     IF (YSD_VXD%NUMFLDS > 0) THEN
       LLINT=LCANARI 
 !     Waiting F. Taillefer to validate the replacement of SUCA* :
       IF (LCANARI) THEN
-        CALL SUCACLIA(IDEB,IFIN)
+        CALL SUCACLIADM(IDEB,IFIN)
       ELSE
         CALL SUGRCLIA(LLINT,ICLI)
       ENDIF
@@ -166,7 +166,7 @@ IF (LARPEGEF) THEN
       ENDIF
     ENDIF
   ELSE
-    CALL SUGRIDVA(IDEB,IFIN)
+    CALL SUGRIDVADM(IDEB,IFIN)
   ENDIF
 ENDIF
 
@@ -183,7 +183,7 @@ IF (.NOT.LARPEGEF.AND.(N3DINI == 0 .OR. N3DINI == 3 )) THEN
 ENDIF
 
 IF (LAQUA) THEN
-  CALL GP_SSTAQUA(GEMU,GELAM,SP_SB,SP_SG,SP_RR,SD_VF)
+  CALL GPSSTAQUA(GEMU,GELAM,SP_SB,SP_SG,SP_RR,SD_VF)
 ENDIF
 
 !*       7.    GRID-POINT NORMS

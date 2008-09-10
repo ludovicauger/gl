@@ -166,7 +166,7 @@ END INTERFACE
 #include "mxptma.intfb.h"
 #include "mxture.intfb.h"
 #include "mxturs.intfb.h"
-#include "siseve.intfb.h"
+#include "seve.intfb.h"
 #include "si_cccor.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
@@ -417,7 +417,7 @@ IF (LLDOSI) THEN
     ! * Provides "LLstar Dprim_star_star" if LIMPF=F, or
     !   "LLstar Dprim_star_star_star" if LIMPF=T
     !   (mult by a constant coefficient) in ZSRHS.
-    CALL SISEVE(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
+    CALL SEVE(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
 
     ! * Provides "Tau Dprim_star_star" if LIMPF=F, or
     !   "Tau Dprim_star_star_star" if LIMPF=T (mult by a constant coefficient)
@@ -427,7 +427,7 @@ IF (LLDOSI) THEN
     ! * Provides "LLstar Tau Dprim_star_star" if LIMPF=F, or
     !   "LLstar Tau Dprim_star_star_star" if LIMPF=T (mult by a constant
     !   coefficient) in ZWORK.
-    CALL SISEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
+    CALL SEVE(1,NFLEVG,ZST,ZWORK,ISPCOL)
     DO JLEV=1,NFLEVG
       DO JSP=KSTA,KEND
         IN=NVALUE(JSP+IOFF)

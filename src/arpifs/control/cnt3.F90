@@ -24,7 +24,7 @@ SUBROUTINE CNT3
 !     Externals.
 !     ----------
 !      Calls SU3YOM, SUALSPA, RERESF, CSTA, UPSPEC, SUORCTV, ARCHFP,
-!            CNMI, CMAC, FLTMODE, FLTRG, DFI, CNT4, SPNORM.
+!            CNMI, CMAC, FLTMODE, FLTRG, EDFI, CNT4, SPNORM.
 !      Called by CNT2, TESTLI, ...
 
 !     Reference.
@@ -86,8 +86,8 @@ USE YOMVAR   , ONLY : LTEST    ,LINITCV
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOERAD   , ONLY : LECO2VAR, LHGHG
-USE STOPH_MIX , ONLY : LFORCENL 
-USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
+USE YOMSTOPH , ONLY : LFORCENL 
+USE GFL_SUBS , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
 IMPLICIT NONE
 
@@ -111,7 +111,7 @@ END INTERFACE
 #include "cprep4.intfb.h"
 #include "csta.intfb.h"
 #include "dealnmi.intfb.h"
-#include "dfi.intfb.h"
+#include "edfi.intfb.h"
 #include "elsac.intfb.h"
 #include "fltmode.intfb.h"
 #include "opdis.intfb.h"
@@ -234,7 +234,7 @@ IF (.NOT.LELAM) THEN
 !*       4.5   DIGITAL FILTER INITIALIZATION
 !              -----------------------------
 
-    IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL DFI
+    IF (LNF.AND.(NEINI == 2.OR.NEINI == 4)) CALL EDFI
 
   ENDIF
 

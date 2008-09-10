@@ -15,8 +15,8 @@ SUBROUTINE CPG_END( &
  & CDLOCK)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
-USE YOMGPPCB  , ONLY : GPPCBUF
+USE PTRGPNH  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
+USE YOMGNHB  , ONLY : GPPCBUF
 USE YOEPHY   , ONLY : LAGPHY
 USE YOMCT0   , ONLY : NSTOP    ,LSLAG    ,LTWOTL   ,LPC_OLD  , &
  &                    LPC_FULL ,LTENC
@@ -32,7 +32,7 @@ USE YOM_YGFL , ONLY : YGFL
 USE YOMGMV   , ONLY : YT0,YT9,NDIMGMV,NDIMGMVS
 USE YOMARAR  , ONLY : NGPAR
 USE YOMARPHY , ONLY : LMSE
-USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
+USE SURFACE_FIELDS  , ONLY :  GPPOPER ,&
  & SP_RR, YSP_RR, SP_SG, YSP_SG
 
 !**** *CPG_END* - Grid point calculations: end of non lagged part.
@@ -120,7 +120,7 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
 !   Modified 2003-07-17 C. Fischer - psvdauxt0* come from pgmv
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   10-Jan-2004 M. Hamrud   CY28R1 Cleaning
-!   Jan-2004 K. YESSAD   split GP_SPV into GP_SPV + GPMPFC_GMVS.
+!   Jan-2004 K. YESSAD   split GPSPV into GPSPV + GPMPFC_GMVS.
 !   20-Jan-2004 JM. Audoin  reactive Tendency surface pressure
 !   09-Jun-2004 J. Masek    NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.

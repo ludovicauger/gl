@@ -3,7 +3,7 @@ SUBROUTINE SUEQLIMSAT
 !**** *SUEQLIMSAT*  - Limit gridpoint Q to within 0-1 in relative humidity
 !                     after conversion to gridpoint space, 
 !                     then go back and resume run
-!     adapted from rdfpinc and suspqlim
+!     adapted from rdfpinc and suspqlimdm
 
 !**   Interface.
 !     ----------

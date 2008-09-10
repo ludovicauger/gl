@@ -14,7 +14,7 @@ SUBROUTINE msgpass_obsdata(khandle, cdmode, kpoolno, cdtables, kret, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-use oml_mod, only : oml_set_lock, oml_unset_lock, oml_my_thread
+use yomoml, only : oml_set_lock, oml_unset_lock, oml_my_thread
 USE odb_module
 USE mpl_module
 USE str, ONLY : sadjustl 

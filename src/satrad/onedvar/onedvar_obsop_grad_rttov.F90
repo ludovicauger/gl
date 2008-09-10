@@ -356,7 +356,7 @@
 
     do i_proma = 1, kproma
        if (errorstatus (i_proma) == errorstatus_fatal) then
-           write (nulerr,*) 'ONEDVAR_OBSOP_GR: rttov_scatt_ad error for profile', kproma
+           write (nulerr,*) 'ONEDVAR_OBSOP_GRAD: rttov_scatt_ad error for profile', kproma
        endif
 
        p1d_x    (i_proma,         1:  kflevg) = p1d_x    (i_proma,         1:  kflevg) + profiles (i_proma) % t (1:kflevg)    

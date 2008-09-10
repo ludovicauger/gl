@@ -10,8 +10,8 @@ USE YOMSPJB  , ONLY : SPJB
 USE YEMLAP   , ONLY : NESM0    ,NESPZERO
 USE YOMMP    , ONLY : NPSP
 USE YOMCVA   , ONLY : YVAZX     ,YVAZG   ,NVA2D    ,NVA3D
-USE RANDOM_NUMBERS_MIX
-USE SPECTRAL_FIELDS_MOD
+USE RANDOM_NUMBERS
+USE SPECTRAL_FIELDS
 
 #ifdef DOC
 !**** *SUEJBTEST* - Test technical correctness of background contraint Jb
@@ -46,7 +46,7 @@ USE SPECTRAL_FIELDS_MOD
 !     99-06-10  C. Fischer update for al11t2
 !    R. El Khatib : 01-12-06 Cleaning sm variables
 !    C. Fischer : 03-06-02 Modified layout of nespzero
-!     02-09-30 M.FIsher   : RANDOM_NUMBERS_MIX
+!     02-09-30 M.FIsher   : RANDOM_NUMBERS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Soci        07-Oct-2004 CY29 update
 !     ------------------------------------------------------------------

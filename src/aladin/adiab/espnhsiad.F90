@@ -124,7 +124,7 @@ INTERFACE
 END INTERFACE
 
 #include "abor1.intfb.h"
-#include "sisevead.intfb.h"
+#include "sevead.intfb.h"
 #include "siddad.intfb.h"
 #include "sigamad.intfb.h"
 #include "siptpad.intfb.h"
@@ -415,14 +415,14 @@ IF (LLDOSI) THEN
       ZWORK(JLEV,JSP)=ZWORK(JLEV,JSP)*RCVD*ZRRT
     ENDDO
   ENDDO
-  CALL SISEVEAD(1,NFLEVG,ZST,ZWORK,ISPCOL)
+  CALL SEVEAD(1,NFLEVG,ZST,ZWORK,ISPCOL)
 
   ! * Provides "Tau Dprim_star_star" (mult by a constant coefficient) in ZST.
   CALL SITNUAD(1,NFLEVG,ZR1D,ZST,ZSP,ISPCOL)
 
   ! * Provides "LLstar Dprim_star_star" (mult by a constant coefficient)
   !   in ZSRHS.
-  CALL SISEVEAD(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
+  CALL SEVEAD(1,NFLEVG,ZR1D,ZSRHS,ISPCOL)
 
   IF (LLESIDG) THEN
     ! LESIDG not yet coded.

@@ -8,7 +8,7 @@ USE YOMPARALLEL, ONLY : NPROCA   ,NPROCB   ,MAX_MSGLEN,MAX_MSGLAG,&
 USE YOMSTDIN
 USE YOMWT    , ONLY : CWTLABEL ,NWTMETHOD,NWTPARAM ,NWT      ,&
             &WTSCALING,WTLIST   ,NWTELEMS
-USE distio_mix   , only : get_next_unit, dist_inquire
+USE distio   , only : get_next_unit, dist_inquire
 USE yomvirt  , only : vnprocA, vnprocB, forced_virtual
 
 

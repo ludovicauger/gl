@@ -212,7 +212,7 @@ SUBROUTINE SUDYN(KULOUT)
 !   15-Feb-2005 F. Vana  - Split of the global LSLHD key + 2D spline interp.
 !   20-Feb-2005 J. Vivoda  3TL Eul PC scheme, GWADV scheme for PC_FULL
 !   15-Sep-2005 F. Vana  - defaults for SLHD
-!   K. Yessad (Aug 2005): computation of RKRF now in SURAYFRIC.
+!   K. Yessad (Aug 2005): computation of RKRF now in SURFRIC.
 !   K. Yessad (Aug 2005): computation of RCORDI... now in SURCORDI.
 !   K. Yessad (Aug 2005): SUELDYNB and SUEHDF now called in SUDYN.
 !   K. Yessad (Aug 2005): SUALDYNB and SUHDF called only if LELAM=F.
@@ -287,7 +287,7 @@ USE YOMCVER  , ONLY : LVERTFE  ,LSVTSM   ,LRNHC1   ,LVFE_LAPL,LVFE_LAPL_BC,&
  & LVFE_X_TERM,LVFE_GW,LVFE_Z_TERM,LVFE_GWMPA,LVFE_DERIB,LVFE_DBCS,LVFE_DBCT,&
  & LVFE_DELNHPRE
 USE YOMPONG  , ONLY : NSPONGE
-USE TRAJECTORY_MOD, ONLY: TSTEP_TRAJ, NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, &
+USE TRAJECTORY, ONLY: TSTEP_TRAJ, NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01, &
  & NSMAX_BACKGR02, NSMAX_BACKGR03
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 USE YOMSLD   , ONLY : SLHDP
@@ -296,7 +296,7 @@ USE YOMCT3    ,ONLY : LRECALL_SUHDF_IN_CNT4
 USE YOMGC    , ONLY : GM
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH
-USE TESTVAR_MIX  , ONLY : SETUP_TESTVAR
+USE TESTVAR  , ONLY : SETUP_TESTVAR
 
 !     ------------------------------------------------------------------
 IMPLICIT NONE
@@ -337,7 +337,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sunhsi.intfb.h"
 #include "susavtend.intfb.h"
 #include "surcordi.intfb.h"
-#include "surayfric.intfb.h"
+#include "surfric.intfb.h"
 #include "susi.intfb.h"
 #include "susmap.intfb.h"
 #include "suspgm.intfb.h"
@@ -1906,7 +1906,7 @@ CALL SURCORDI
 !*       12.   INITIALIZE RKRF (RAYLEIGH FRICTION).
 !              ------------------------------------
 
-CALL SURAYFRIC
+CALL SURFRIC
 
 !     ------------------------------------------------------------------
 

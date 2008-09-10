@@ -58,7 +58,7 @@ USE YOMCOCTP , ONLY :    &
 USE YOMDB
 USE YOMOBS
 USE YOMANCS  , ONLY : RDEGREES
-USE ecsort_mix   , ONLY : keysort
+USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 

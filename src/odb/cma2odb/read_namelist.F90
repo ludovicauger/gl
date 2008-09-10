@@ -42,7 +42,7 @@ USE YOMSTDIN
 USE YOMPARALLEL, ONLY : COLLECT_NODE,NPROCA   ,NPROCB   ,&
             &MAX_MSGLEN,MAX_MSGLAG,NTREE    ,LBARRIER ,LMERGE
 USE YOMWT
-USE distio_mix     , only : dist_open, dist_close
+USE distio     , only : dist_open, dist_close
 USE yomvirt    , only : vnprocA, vnprocB, forced_virtual
 
 

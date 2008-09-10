@@ -68,7 +68,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "newfa.intfb.h"
 #include "suppdate.intfb.h"
-#include "wrfu.intfb.h"
+#include "wrfudm.intfb.h"
 
 !     -------------------------------------------------------------
 
@@ -104,7 +104,7 @@ ENDIF
 !*       3.  WRITE GRID POINT FIELDS ON *FA* FILE
 !            -------------------------------------
 
-CALL WRFU(NULUSR1)
+CALL WRFUDM(NULUSR1)
 
 !*       4.    CLOSE FILE
 !              ----------

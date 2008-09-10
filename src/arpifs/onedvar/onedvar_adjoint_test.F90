@@ -43,7 +43,7 @@ real (kind=jprb) :: zhook_handle
     
 !* INTERFACES
 #include "onedvar_obsop_tl.intfb.h"
-#include "onedvar_obsop_gr.intfb.h"
+#include "onedvar_obsop_grad.intfb.h"
 
 if (lhook) call dr_hook ('ONEDVAR_ADJOINT_TEST',0,zhook_handle)
 
@@ -81,7 +81,7 @@ z1d_y_ad(1,:) = z1d_y_tl(1,:)
 
 ! Call adjoint.  Currently we only get perturbations wrt CONTROL VECTOR PARAMETERS!
 ! can only accept adjoint perturbations to y
-call onedvar_obsop_gr (ksat, 1_jpim, k1d_x, k1d_y, k1d_z, &
+call onedvar_obsop_grad (ksat, 1_jpim, k1d_x, k1d_y, k1d_z, &
     &   z1d_x, z1d_xt, z1d_y3, z1d_y_ad, z1d_x_ad) 
 
 zip_tl = 0.0_jprb

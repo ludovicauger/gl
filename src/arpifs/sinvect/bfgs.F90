@@ -34,7 +34,7 @@ subroutine bfgs (YD_PIN,YD_POUT,YD_PSY,kpdim,kp,kip)
 
 !     Externals.
 !     ----------
-!          DISTRIBUTED_VECTORS_MIX
+!          YOM_DISTRIBUTED_VECTORS
 
 !     Reference.
 !     ----------

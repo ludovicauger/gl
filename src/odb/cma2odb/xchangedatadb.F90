@@ -5,7 +5,7 @@ SUBROUTINE xchangedatadb(cdwhat, cdtable, cdview, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE oml_mod
+USE yomoml
 USE context, only : ctx
 USE str, only : toupper, tolower
 USE odbutil, only : ODB_getnames

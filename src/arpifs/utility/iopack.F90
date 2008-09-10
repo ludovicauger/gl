@@ -102,7 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "wrinc.intfb.h"
 #include "wrmlfp.intfb.h"
 #include "wrmlpp.intfb.h"
-#include "wrmlppa.intfb.h"
+#include "wrmlppadm.intfb.h"
 #include "wrmlppl.intfb.h"
 #include "wrplfp.intfb.h"
 #include "wrpvlfp.intfb.h"
@@ -206,7 +206,7 @@ ENDIF
 
 IF (LLA) THEN
   IF (LELAM) THEN
-    CALL WRMLPPA(CDCONF)
+    CALL WRMLPPADM(CDCONF)
   ELSE
     CALL WRMLPP(CDCONF)
   ENDIF

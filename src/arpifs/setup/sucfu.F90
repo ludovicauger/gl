@@ -117,7 +117,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "posnam.intfb.h"
 #include "seapre.intfb.h"
-#include "sufpcfu.intfb.h"
+#include "sucfufp.intfb.h"
 
 #include "namcfu.h"
 !      ----------------------------------------------------------------
@@ -180,7 +180,7 @@ CALL POSNAM(NULNAM,'NAMCFU')
 READ(NULNAM,NAMCFU)
 
 IF (LFPOS) THEN
-  CALL SUFPCFU
+  CALL SUCFUFP
 ENDIF
 IF (LCUMFU .AND. .NOT.LMPHYS) THEN
   LCUMFU=.FALSE.

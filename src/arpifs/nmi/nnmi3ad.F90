@@ -17,7 +17,7 @@ USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
 USE YOMVAR   , ONLY : LTRREF
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #ifdef DOC
 
@@ -49,7 +49,7 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !                 SPNORM   - COMPUTE NORMS IN SPECTRAL SPACE FOR ALL LEVELS
 !                 MVTENDAD - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT  - ALLOCATE SPACE FOR SPECTRAL TENDENCIES
-!                 DEALLTT  - DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
+!                 SUUNLTT  - DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI  - READ HELP ARRAYS FOR IMPLICIT NMI
 !                 USER_CLOCK- timing
 
@@ -104,7 +104,7 @@ END INTERFACE
 #include "stepo.intfb.h"
 #include "stepoad.intfb.h"
 #include "sualltt.intfb.h"
-#include "dealltt.intfb.h"
+#include "suunltt.intfb.h"
 #include "updtim.intfb.h"
 
 !*******************************************************
@@ -322,7 +322,7 @@ ITERATION_LOOP: DO JITER=NITNMI,1,-1
   ENDIF
 
   CALL STEPOAD(CLCONA)
-  IF (NTMAX /= NSMAX) CALL DEALLTT
+  IF (NTMAX /= NSMAX) CALL SUUNLTT
 
 !     ------------------------------------------------------------------
 

@@ -35,7 +35,7 @@ USE YOMMP    , ONLY : MYPROC   ,NOUTTYPE
 USE YOMIO    , ONLY : LPPTSF
 USE YOMOP    , ONLY : LINC
 USE YOEWCOU  , ONLY : NSTPW    ,LWCOU
-USE STOPH_MIX , ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
+USE YOMSTOPH , ONLY : LSTOPH   ,LSTOPH_SPBS, LSTOPH_CASBS
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 USE YOMVRTL  , ONLY : L131TL   ,LOBSTL
 USE YOMOMPDIST , ONLY : GPP
@@ -47,17 +47,17 @@ USE YOMGFUB  , ONLY : GFUBUF
 USE MPL_MODULE, ONLY: MPL_BARRIER
 USE YOMECTAB , ONLY : NTSLOTNO ,NTSLOTNOS
 USE YOMSP    , ONLY : SPA3,   SPSP,  SPA1
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
+USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI, &
  & LREADGPTRAJ, LTRAJSAVE, &
  & GET_TRAJ_SPEC, READ_TRAJECTORY
 USE YOMSIG   , ONLY : RESTART
-USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
+USE MODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
                     & SPMODERR, GPMODERR, NPERIOD_4DVAR
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS
 USE YOMHCP   , ONLY : NHECP
 USE YOMJQ    , ONLY : LSTATMERR
 USE YOMVAREPS, ONLY : LVAREPS, L_INC_HDIF, NST_HDIF_INI
-USE IOSTREAM_MIX  , ONLY : FLUSH_IOSTREAM, Y_IOSTREAM_FDB
+USE IOSTREAM  , ONLY : FLUSH_IOSTREAM, Y_IOSTREAM_FDB
 USE YOMCHET  , ONLY : GCHETN
 USE YOMMCUF  , ONLY : LMCUF
 USE YOMGFL   , ONLY : GFL
@@ -67,7 +67,7 @@ USE YOMGLOBS , ONLY : LPREMPOBS
 USE YEMJK    , ONLY : LEJK
 USE YOMMASS  , ONLY : LMASDRY, LMASCOR, GMASSINC
 USE YOMGRB   , ONLY : NGRBQ
-USE GMV_SUBS_MOD
+USE GMV_SUBS
 
 !**** *CNT4*  - Controls integration job at level 4
 
@@ -151,7 +151,7 @@ USE GMV_SUBS_MOD
 !   D. Giard : 00-07-11 screening during digital filter finalisation
 !   R. El Khatib : 00-07-27
 !    - fullpos aux. gp fields computed once for all in gridfpos
-!   D. Giard : 00-08-24 unification of chkevo
+!   D. Giard : 00-08-24 unification of echkevo
 !   Y. Tremolet  00-08-09: use module TRAJECTORY
 !   D.Dent       00-09-01 : MPE to MPL conversion
 !   C. Temperton 01-01-23: bugfix for NCONF=601,801 and LSLAG=.T.
@@ -286,7 +286,7 @@ END INTERFACE
 #include "cormassdry.intfb.h"
 #include "dealmod.intfb.h"
 #include "dynfpos.intfb.h"
-#include "chkevo.intfb.h"
+#include "echkevo.intfb.h"
 #include "ecradfr.intfb.h"
 #include "ecradfr15.intfb.h"
 #include "elsrw.intfb.h"
@@ -323,7 +323,7 @@ END INTERFACE
 #include "updtim.intfb.h"
 #include "wmovph.intfb.h"
 #include "wrcfupp.intfb.h"
-#include "wrcoe.intfb.h"
+#include "wrcoedm.intfb.h"
 #include "wrcom.intfb.h"
 #include "wrcpl.intfb.h"
 #include "writechet.intfb.h"
@@ -759,7 +759,7 @@ DO JSTEP=NSTAR2,ISTOP
 !*       3.8.4  Gridpoint evolution diagnostics
 
   LLECH= MOD( NINT(JSTEP*TSTEP) , NFRQCHK )  == 0
-  IF (LECHKEVO.AND.LLECH) CALL CHKEVO(JSTEP,TSTEP)
+  IF (LECHKEVO.AND.LLECH) CALL ECHKEVO(JSTEP,TSTEP)
 
 !*       3.8.5  Not-lagged Full-post-processing on physics and fluxes
 
@@ -1197,7 +1197,7 @@ DO JSTEP=NSTAR2,ISTOP
   IF(NFRCO /= 0) THEN
     IF((MOD(NSTEP+1,NFRCO) == 0).AND.(NSTEP > 0)) THEN
       IF(LMCC04) THEN
-        CALL WRCOE
+        CALL WRCOEDM
       ENDIF
     ENDIF
   ENDIF

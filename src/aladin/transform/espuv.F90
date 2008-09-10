@@ -13,7 +13,7 @@ SUBROUTINE ESPUV(PSPVOR,PSPDIV,PSPMEANU,PSPMEANV,PUVR)
 !        PSPDIV - spectral divergence
 !        PSPMEANU,PSPMEANV -mean wind components
 !        PUVR   - wind components in gridpoint spac
-!        Called by CHKEVO 
+!        Called by ECHKEVO 
 !     Externals.
 !     ----------
 !     EINV_TRANS - inverse transform (TRANS library)

@@ -101,7 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "siseve.intfb.h"
+#include "seve.intfb.h"
 #include "sidd.intfb.h"
 #include "sigam.intfb.h"
 #include "siptp.intfb.h"
@@ -164,7 +164,7 @@ IF(LNHDYN) THEN
    & ZSIPDL(KSTART,1),ZSITL(KSTART,1),ZSISPL(KSTART),IPROFS)  
   CALL SIDD (KPROMA,1,ZSIDM(KSTART,1),ZSIVD(KSTART,1),&
    & ZSIPDM(KSTART,1),ZSITM(KSTART,1),ZSISPM(KSTART),IPROFS)  
-  CALL SISEVE (KPROMA,1,ZSIPD9(KSTART,1),ZSIVD(KSTART,1),IPROFS)
+  CALL SEVE (KPROMA,1,ZSIPD9(KSTART,1),ZSIVD(KSTART,1),IPROFS)
 
 ELSE
 

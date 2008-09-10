@@ -48,7 +48,7 @@ USE YOM_YGFL , ONLY : YGFL
 !     Externals.
 !     ----------
 !          Calls SUHERT.
-!          Called by SUDYN,CNT4,CNT4AD,CNT4TL,DFI3.
+!          Called by SUDYN,CNT4,CNT4AD,CNT4TL,EDFI3.
 
 !     Reference.
 !     ----------

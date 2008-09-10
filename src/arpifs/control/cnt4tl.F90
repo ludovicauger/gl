@@ -45,10 +45,10 @@ USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 USE YOMGLOBS , ONLY : LPREMPOBS
 USE YOMLCZ   , ONLY: L_SOS, L_EOFS, NSTEPS_PER_STATE, YSTATE_VECTOR_4D, LOCNORM
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
-USE YOMMODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
+USE MODEL_ERROR,ONLY: NTYPE_MODERR, NDIM_MODERR, MSTEPERR, NPRTMODERR, &
                     & SPMODERR, GPMODERR, SPMODERR_HYB, GPMODERR_HYB
-USE SPECTRAL_FIELDS_MOD
+USE SPECTRAL_FIELDS
 USE CONTROL_VECTORS
 
 !**** *CNT4TL*  - Controls tangent linear model at level 4
@@ -209,8 +209,8 @@ END INTERFACE
 #include "cain.intfb.h"
 #include "cainin.intfb.h"
 #include "chkobtim.intfb.h"
-#include "copsp.intfb.h"
-#include "digfil.intfb.h"
+#include "ecopsp.intfb.h"
+#include "edigfil.intfb.h"
 #include "elsin0ta.intfb.h"
 #include "evarjk.intfb.h"
 #include "gpnorm3.intfb.h"
@@ -227,7 +227,7 @@ END INTERFACE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
-#include "sbs5to3.intfb.h"
+#include "sub5to3.intfb.h"
 #include "suehdf.intfb.h"
 #include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
@@ -344,14 +344,14 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
     IDIGLST =  2*NSTDFI
     LLDIAB  = .TRUE.
     IF(JSTEP <= IDIGLST) THEN
-      CALL DIGFIL(JSTEP, IDIGLST, RACCSPA3, RACCSPA2, RACCSPA1, LLDIAB)
+      CALL EDIGFIL(JSTEP, IDIGLST, RACCSPA3, RACCSPA2, RACCSPA1, LLDIAB)
     ENDIF
 
 !     .  Store current model state if t corresponds to the mid-point interval
 !     .  of the digital filter
 
     IF (JSTEP  ==  NSTDFI) THEN
-      CALL COPSP(RSTOSPA3,RSTOSPA2,RSTOSPA1,SPA3,SPD2D,SPA1)
+      CALL ECOPSP(RSTOSPA3,RSTOSPA2,RSTOSPA1,SPA3,SPD2D,SPA1)
     ENDIF
   ENDIF
 
@@ -567,7 +567,7 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
       CALL PPFLUSH
       CALL PPCLOSE
     ENDIF
-    IF(.NOT.LECMWF) CALL SBS5TO3
+    IF(.NOT.LECMWF) CALL SUB5TO3
     LFDBOP=LLFDBOP
     NOUTTYPE=IOUTTYPE
     LTWINC=.FALSE.

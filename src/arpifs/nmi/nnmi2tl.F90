@@ -18,7 +18,7 @@ USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMUL   , ONLY : N
 USE YOMVAR   , ONLY : LTRREF
-USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
+USE TRAJECTORY, ONLY: LTRAJGP, GET_TRAJ_SPEC
 
 #ifdef DOC
 
@@ -53,7 +53,7 @@ USE TRAJECTORY_MOD, ONLY: LTRAJGP, GET_TRAJ_SPEC
 !                 SPNORM - compute norms in spectral space (one level)
 !                 MVTEND - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
-!                 DEALLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
+!                 SUUNLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
 
 !     Reference.
@@ -122,7 +122,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "sualltt.intfb.h"
-#include "dealltt.intfb.h"
+#include "suunltt.intfb.h"
 #include "trageo.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -257,7 +257,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
       ENDDO
     ELSE
       CALL MVTEND(ZVORDI,ZDIVDI,ZSPDI,ZSPDI)
-      CALL DEALLTT
+      CALL SUUNLTT
     ENDIF
 
   ENDIF

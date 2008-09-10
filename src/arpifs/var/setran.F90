@@ -46,7 +46,7 @@ subroutine setran (KCONSEED,YD_RANDOM_STREAM,KOUTSEED)
 !      M. Fisher     15/01/96  -  fortran 90
 !      R. Buizza     15/12/98  -  add input integer KCONSEED
 !      Jan Haseler   10/04/02  -  fix for too large numbers on p690
-!      M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS_MIX module
+!      M. Fisher     25/09/02  -  adapt for RANDOM_NUMBERS module
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !      M.Fisher      2004-05-06 - Added argument yd_random_stream
@@ -57,7 +57,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RDAY
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE RANDOM_NUMBERS_MIX
+USE RANDOM_NUMBERS
 
 IMPLICIT NONE
 

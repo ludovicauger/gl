@@ -51,7 +51,7 @@ USE YOMLDDH  , ONLY : LSDDH
 USE YOMMDDH  , ONLY : NDHCVSUN 
 USE YOMXFU   , ONLY : LRESET
 USE YOMVX    , ONLY : VMAX
-USE SURFACE_FIELDS_MIX  , ONLY :  &
+USE SURFACE_FIELDS  , ONLY :  &
  &          SP_SB    ,YSP_SB   ,YSP_SBD  ,SP_RR    ,YSP_RR   ,SP_SG    , &
  &          YSP_SG   ,SD_VF    ,YSD_VF   ,SD_VP    ,SD_VV    ,SD_VH    , &
  &          SD_VA    ,SD_VC
@@ -60,7 +60,7 @@ USE PTRSLB1  , ONLY : MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9         , &
  &          MSLB1SP9 ,MSLB1GFL9,MSLB1T9  ,MSLB1V9  ,MSLB1U9
 USE PTRSLB2  , ONLY : MSLB2VVEL
 USE YOMGMV   , ONLY : YT0      ,YT9      ,YT1      ,NDIMGMV  ,NDIMGMVS
-USE OML_MOD   , ONLY : OML_MY_THREAD
+USE YOMOML   , ONLY : OML_MY_THREAD
 USE YOMARAR  , ONLY : NGPAR
 USE YOMCOAPHY, ONLY : NPHYINT
 USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
@@ -308,7 +308,7 @@ USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
 !   12-Jan-2004 K. YESSAD  remove ZSPT0.., ZZSPT9.., use GMVS instead.
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   06-Jul-2004 K. Yessad  Pointers of PTRGPPC are now computed in SUDIM2.
+!   06-Jul-2004 K. Yessad  Pointers of PTRGPNH are now computed in SUDIM2.
 !   26-Mar-2004 Y. Bouteloup  Introduction of MTS radiance
 !   28-Oct-2004 A. Trojakova phasing CY29 
 !   20-Feb-2005 J. Vivoda  3TL PC Eulerian scheme, GWADV scheme for PC_FULL 

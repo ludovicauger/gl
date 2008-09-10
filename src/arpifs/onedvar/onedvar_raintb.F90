@@ -251,7 +251,7 @@ logical, external :: onedvar_passive_ok
 #include "onedvar_fstscrn.intfb.h"
 #include "onedvar_screen.intfb.h"
 #include "onedvar_obsop.intfb.h"
-#include "onedvar_obsop_gr.intfb.h"
+#include "onedvar_obsop_grad.intfb.h"
 #include "onedvar_simul.intfb.h"
 #include "onedvar_get_bgsig.intfb.h"
 #include "onedvar_lintest.intfb.h"
@@ -885,7 +885,7 @@ do i_prof = kstart, kend  ! loop over active profiles
         z1d_dj_o (inumb,:)  = 0.0_JPRB
         z1d_dj_o (inumb,jy) = 1.0_JPRB
 
-        call onedvar_obsop_gr (isat, inumb, i1d_x, i1d_y, i1d_z, &
+        call onedvar_obsop_grad (isat, inumb, i1d_x, i1d_y, i1d_z, &
                       &  zz1d_x, zz1d_x_xt, zz1d_y, z1d_dj_o, z1d_dj_ox)
 
         z1d_ht (1:i1d_x,jy) = z1d_dj_ox (inumb,1:i1d_x) 

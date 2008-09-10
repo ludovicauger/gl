@@ -43,7 +43,7 @@ SUBROUTINE RECFIL(KTYP,KORDER,PTAUC,PSTEP,KSTEP,PW,PFW)
 
 !     Modifications :
 !     -------------
-!        Original : 93-08-26 , from SUFW (second-order filters)
+!        Original : 93-08-26 , from SUEFW (second-order filters)
 !        D. Giard : 93-12-08  higher orders
 !        D. Giard : 94-10-18  effective delay
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning

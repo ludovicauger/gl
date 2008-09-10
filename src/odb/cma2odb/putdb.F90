@@ -3,7 +3,7 @@ SUBROUTINE putdb(cdretr, kversion, kret, &
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE oml_mod
+USE yomoml
 USE yomdb
 USE odbshared, only : db_trace
 USE odbmp, only : ODBMP_myproc

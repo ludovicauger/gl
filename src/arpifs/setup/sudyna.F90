@@ -91,7 +91,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "sudyncore.intfb.h"
+#include "setinidyncore.intfb.h"
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namdyna.h"
@@ -380,7 +380,7 @@ ENDIF
 
 !*      2.7   dynamical core setup 
 
-CALL SUDYNCORE
+CALL SETINIDYNCORE
 
 !     ------------------------------------------------------------------
 

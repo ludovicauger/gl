@@ -88,7 +88,7 @@ LOGICAL :: LLIWN, LLAWN
 INTEGER(KIND=JPIM) :: IROWC, IPOIC, IROWF(9), IPOIF(9)
 
 #include "abor1.intfb.h"
-#include "suecphypo.intfb.h"
+#include "suephypo.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUCOAPHY',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
@@ -102,7 +102,7 @@ ZEPS=1.0E-12_JPRB
 !*       1. SELECT POINTS
 !           ------ ------
 
-CALL SUECPHYPO
+CALL SUEPHYPO
 
 IF(PHYS_GRID%NSMAX < NSMAX) THEN
   IGPTOTC=PHYS_GRID%NGPTOT

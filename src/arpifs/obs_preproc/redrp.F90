@@ -52,7 +52,7 @@ USE YOMSCREE , ONLY : NGLSYN
 USE YOMSCC   , ONLY : LSCDPR
 USE YOMNMEV  , ONLY : NR1EVENT
 USE YOMDB
-USE ecsort_mix   , ONLY : keysort
+USE ecsort   , ONLY : keysort
 
 IMPLICIT NONE
 
