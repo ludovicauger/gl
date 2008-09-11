@@ -1,0 +1,285 @@
+ # MY OPTION empty 
+%empty=(
+ NACOBS=>{
+},
+ NACTAN=>{
+},
+ NACTEX=>{
+},
+ NACVEG=>{
+},
+ NADOCK=>{
+},
+ NAEAER=>{
+},
+ NAECOAPHY=>{
+},
+ NAEPHY=>{
+},
+ NAERAD=>{
+},
+ NAIMPO=>{
+},
+ NALORI=>{
+},
+ NAMAFN=>{
+},
+ NAMARPHY=>{
+},
+ NAMCAPE=>{
+},
+ NAMCFU=>{
+},
+ NAMCHET=>{
+},
+ NAMCHK=>{
+},
+ NAMCLA=>{
+},
+ NAMCLI=>{
+},
+ NAMCLOP15=>{
+},
+ NAMCLTC=>{
+},
+ NAMCOK=>{
+},
+ NAMCOM=>{
+},
+ NAMCOUPLO4=>{
+},
+ NAMCT0=>{
+},
+ NAMCT1=>{
+},
+ NAMCUMF=>{
+},
+ NAMCUMFS=>{
+},
+ NAMCVMNH=>{
+},
+ NAMDDH=>{
+},
+ NAMDFI=>{
+},
+ NAMDIF=>{
+},
+ NAMDIM=>{
+},
+ NAMDPHY=>{
+},
+ NAMDYN=>{
+},
+ NAMDYNA=>{
+},
+ NAMDYNCORE=>{
+},
+ NAMEMIS_CONF=>{
+},
+ NAMFA=>{
+},
+ NAMFPC=>{
+},
+ NAMFPD=>{
+},
+ NAMFPDY2=>{
+},
+ NAMFPDYH=>{
+},
+ NAMFPDYP=>{
+},
+ NAMFPDYS=>{
+},
+ NAMFPDYT=>{
+},
+ NAMFPDYV=>{
+},
+ NAMFPF=>{
+},
+ NAMFPG=>{
+},
+ NAMFPIOS=>{
+},
+ NAMFPPHY=>{
+},
+ NAMFPSC2=>{
+},
+ NAMFPSC2_DEP=>{
+},
+ NAMGEM=>{
+},
+ NAMGFL=>{
+},
+ NAMGOM=>{
+},
+ NAMGRIB=>{
+},
+ NAMHCP=>{
+},
+ NAMHLOPT=>{
+},
+ NAMINI=>{
+},
+ NAMIOMI=>{
+},
+ NAMIOS=>{
+},
+ NAMJBCODES=>{
+},
+ NAMJFH=>{
+},
+ NAMJG=>{
+},
+ NAMJO=>{
+},
+ NAMLCZ=>{
+},
+ NAMLSFORC=>{
+},
+ NAMMARS=>{
+},
+ NAMMCC=>{
+},
+ NAMMCUF=>{
+},
+ NAMMKODB=>{
+},
+ NAMMODERR=>{
+},
+ NAMMTS=>{
+},
+ NAMMWAVE=>{
+},
+ NAMNMI=>{
+},
+ NAMNN=>{
+},
+ NAMNPROF=>{
+},
+ NAMNUD=>{
+},
+ NAMOBS=>{
+},
+ NAMONEDVAR=>{
+},
+ NAMOPH=>{
+},
+ NAMPAR0=>{
+},
+ NAMPAR1=>{
+},
+ NAMPARAR=>{
+},
+ NAMPHY=>{
+},
+ NAMPHY0=>{
+},
+ NAMPHY1=>{
+},
+ NAMPHY2=>{
+},
+ NAMPHY3=>{
+},
+ NAMPHYDS=>{
+},
+ NAMPONG=>{
+},
+ NAMPPC=>{
+},
+ NAMPRE=>{
+},
+ NAMRAD15=>{
+},
+ NAMRCF=>{
+},
+ NAMRCOEF=>{
+},
+ NAMRES=>{
+},
+ NAMRGRI=>{
+},
+ NAMRINC=>{
+},
+ NAMRIP=>{
+},
+ NAMSATS=>{
+},
+ NAMSCC=>{
+},
+ NAMSCEN=>{
+},
+ NAMSCM=>{
+},
+ NAMSEKF=>{
+},
+ NAMSENS=>{
+},
+ NAMSIMPHL=>{
+},
+ NAMSKF=>{
+},
+ NAMSSMI=>{
+},
+ NAMSTA=>{
+},
+ NAMSTOPH=>{
+},
+ NAMSWE=>{
+},
+ NAMTESTVAR=>{
+},
+ NAMTLEVOL=>{
+},
+ NAMTOPH=>{
+},
+ NAMTRAJP=>{
+},
+ NAMTRANS=>{
+},
+ NAMTRM=>{
+},
+ NAMTS=>{
+},
+ NAMVAR=>{
+},
+ NAMVARBC=>{
+},
+ NAMVAREPS=>{
+},
+ NAMVDOZ=>{
+},
+ NAMVFP=>{
+},
+ NAMVRTL=>{
+},
+ NAMVV1=>{
+},
+ NAMVWRK=>{
+},
+ NAMXFU=>{
+},
+ NAM_CANAPE=>{
+},
+ NAM_DISTRIBUTED_VECTORS=>{
+},
+ NAPHLC=>{
+},
+ NEMBICU=>{
+},
+ NEMCT0=>{
+},
+ NEMDIM=>{
+},
+ NEMDYN=>{
+},
+ NEMFPEZO=>{
+},
+ NEMGEO=>{
+},
+ NEMJK=>{
+},
+ NEMSPCPL=>{
+},
+ NEMVAR=>{
+},
+);
