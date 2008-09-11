@@ -22,15 +22,15 @@ for ( @ARGV ) {
       $lib = '.' unless $lib;
    }
       die $usage unless $lib;
-      my $libfile = $lib;
+      my $libfile = "$lib/$file";
       while ( $libfile =~ s~(.*?)/(.*)~$2~ ) {
          my $libdir = $1;
          -d $libdir || mkdir $libdir, 0755;
-         chdir $libdir;
+         chdir $libdir or die "Failed to chdir $libdir";
       }
       
       -d $lib || mkdir $lib, 0755;
-      system( "cp $ENV{ HM_REV }/$lib/$file $lib/$file" ) && die "Success with:\n" . join( " ", @list) . "\n";
+      system( "cp $ENV{ HM_REV }/$lib/$file $file" ) && die "Success with:\n" . join( " ", @list) . "\n";
       push @list, "$lib/$file";
 }
 print join( " ", @list), "\n";
