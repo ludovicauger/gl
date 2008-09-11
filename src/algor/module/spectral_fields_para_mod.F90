@@ -1,4 +1,4 @@
-MODULE SPECTRAL_FIELDS_PARA_MOD
+MODULE SPECTRAL_FIELDS_PARA
 
 !   Purpose.
 !   --------
@@ -104,7 +104,7 @@ CALL dot_prod_waves(ydsp1,ydsp2,zbufl,llweight)
 ! ----------------------------
 CALL MPL_ALLGATHERV(PSENDBUF=zbufl(1:ifldl),PRECVBUF=zbufg,&
                   & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA_MOD:DOT_PRODUCT_SPEC')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:DOT_PRODUCT_SPEC')
 
 ! Reorder levels for reproducibility
 ! ----------------------------------
@@ -235,7 +235,7 @@ ENDIF
 ! -----------------------------
 CALL MPL_ALLGATHERV(PSENDBUF=zbufs(1:ilens),PRECVBUF=zbufr,&
                   & KRECVCOUNTS=ilenr,KCOMM=MPL_ALL_MS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA_MOD:DOT_PROD_WAVES')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:DOT_PROD_WAVES')
 
 ! Reorder Ms for reproducibility
 ! ------------------------------
@@ -566,7 +566,7 @@ IF (jj/=ilens) CALL ABOR1('SPECNORM_ARRAY_LEV: wrong ilens')
 ! -----------------------------
 CALL MPL_ALLGATHERV(PSENDBUF=zbufs,PRECVBUF=zbufr,&
                   & KRECVCOUNTS=ilenr,KCOMM=MPL_ALL_MS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY_LEV')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECNORM_ARRAY_LEV')
 
 ALLOCATE(zallms(ifldl,0:iiismax))
 
@@ -621,7 +621,7 @@ ALLOCATE(zbufg(ifldg))
 
 CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
                   & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA_MOD:SPECNORM_ARRAY_LEV')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECNORM_ARRAY_LEV')
 
 ! Reorder levels for reproducibility
 ! ----------------------------------
@@ -714,11 +714,11 @@ REAL(KIND=JPRB), ALLOCATABLE :: zbufl(:),zbufg(:)
 ! ------------------------------------------------------------------
 
 IF (SIZE(prod2)/=ydspec%ns2g) &
- & CALL ABOR1('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV: prod2 wrong size')
+ & CALL ABOR1('SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV: prod2 wrong size')
 IF (SIZE(prod3,1)/=ydspec%nflevg) &
- & CALL ABOR1('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV: prod3 wrong size 1')
+ & CALL ABOR1('SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV: prod3 wrong size 1')
 IF (SIZE(prod3,2)/=ydspec%ns3d)   &
- & CALL ABOR1('SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV: prod3 wrong size 2')
+ & CALL ABOR1('SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV: prod3 wrong size 2')
 
 ! -----------------------------
 ! Max level by level
@@ -747,7 +747,7 @@ ENDDO
 ! Communicate to get global max
 ! -----------------------------
 CALL MPL_ALLREDUCE(PSENDBUF=zbufl,CDOPER='MAX',KCOMM=MPL_ALL_MS_COMM, &
-                 & CDSTRING='SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV')
+                 & CDSTRING='SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV')
 
 ! Gather values for all levels
 ! ----------------------------
@@ -757,7 +757,7 @@ inumlev(:)=ydspec%numll(:)*ydspec%ns3d+ydspec%ns2l(:)
 
 CALL MPL_ALLGATHERV(PSENDBUF=zbufl,PRECVBUF=zbufg,&
                   & KRECVCOUNTS=inumlev,KCOMM=MPL_ALL_LEVS_COMM, &
-                  & CDSTRING='SPECTRAL_FIELDS_PARA_MOD:SPECMAX_ARRAY_LEV')
+                  & CDSTRING='SPECTRAL_FIELDS_PARA:SPECMAX_ARRAY_LEV')
 
 ! Reorder levels
 ! --------------
@@ -784,4 +784,4 @@ DEALLOCATE(zbufg)
 END SUBROUTINE SPECMAX_ARRAY_LEV
 ! ------------------------------------------------------------------
 
-END MODULE SPECTRAL_FIELDS_PARA_MOD
+END MODULE SPECTRAL_FIELDS_PARA

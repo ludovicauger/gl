@@ -1,4 +1,4 @@
-MODULE CONTROL_VECTORS_OPER_MOD
+MODULE CONTROL_VECTORS_OPER
 
 !   Purpose.
 !   --------
@@ -15,10 +15,10 @@ MODULE CONTROL_VECTORS_OPER_MOD
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
-USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=), &
+USE SPECTRAL_FIELDS, ONLY: SPECTRAL_FIELD, ASSIGNMENT(=), &
                          & ALLOCATE_SPEC, DEALLOCATE_SPEC
-USE CONTROL_VECTORS_BASE_MIX, ONLY: CONTROL_VECTOR, CHECK, OPERATOR(.NEQV.)
-USE CONTROL_VECTORS_DATA_MIX, ONLY: nscales, ngptotl, ngptotg, nblocksl, &
+USE CONTROL_VECTORS_BASE, ONLY: CONTROL_VECTOR, CHECK, OPERATOR(.NEQV.)
+USE CONTROL_VECTORS_DATA, ONLY: nscales, ngptotl, ngptotg, nblocksl, &
                               & nlentovscv, nlentovscvg, nvatovv, mytovoff, &
                               & mylevs, nflevl, nflevg, lelam, ngrb, nproma, &
                               & n_regions, n_regions_ns, n_regions_ew, my_region_ns, my_region_ew, &
@@ -309,4 +309,4 @@ END SUBROUTINE inverse_cv_cv
 
 ! ------------------------------------------------------------------
 
-END MODULE CONTROL_VECTORS_OPER_MOD
+END MODULE CONTROL_VECTORS_OPER

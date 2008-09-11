@@ -1,9 +1,9 @@
 #ifdef RS6K
 @PROCESS HOT NOSTRICT
 #endif
-MODULE random_numbers_mix
+MODULE random_numbers
 
-!**** *RANDOM_NUMBERS_MIX*  - Portable Random Number Generator
+!**** *RANDOM_NUMBERS*  - Portable Random Number Generator
 
 !     Purpose.
 !     --------
@@ -401,10 +401,10 @@ SUBROUTINE wr_rangen_state( kunit, yd_stream )
 INTEGER(KIND=JPIM), INTENT(IN) :: kunit
 type(randomNumberStream), intent(in) :: yd_stream
 
-WRITE( kunit, * ) 'module random_numbers_mix, generator state is'
+WRITE( kunit, * ) 'module random_numbers, generator state is'
 WRITE( kunit, '(8I10)') yd_stream%ix
 WRITE( kunit, '(I10)')  yd_stream%iused
 
 END SUBROUTINE wr_rangen_state
 
-END MODULE random_numbers_mix
+END MODULE random_numbers

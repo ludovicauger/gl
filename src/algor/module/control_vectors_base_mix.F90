@@ -1,4 +1,4 @@
-MODULE CONTROL_VECTORS_BASE_MIX
+MODULE CONTROL_VECTORS_BASE
 
 !   Purpose.
 !   --------
@@ -15,8 +15,8 @@ MODULE CONTROL_VECTORS_BASE_MIX
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
-USE SPECTRAL_FIELDS_MOD, ONLY: SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
-USE CONTROL_VECTORS_DATA_MIX, ONLY: &
+USE SPECTRAL_FIELDS, ONLY: SPECTRAL_FIELD, INQ_SPEC, DEALLOCATE_SPEC
+USE CONTROL_VECTORS_DATA, ONLY: &
      & linitcv, ltovscv, nmoderr, lelam, lwaveletjb, &
      & nsmax, nmsmax, nserr, nflevl, nflevg, &
      & nctl3, nctl2, nctl1, nparam, nscales, &
@@ -336,4 +336,4 @@ END FUNCTION nequiv_cv
 
 ! ------------------------------------------------------------------
 
-END MODULE CONTROL_VECTORS_BASE_MIX
+END MODULE CONTROL_VECTORS_BASE

@@ -1,4 +1,4 @@
-MODULE distributed_vectors_mix
+MODULE yom_distributed_vectors
 
 !     ------------------------------------------------------------------
 
@@ -1217,4 +1217,4 @@ call gstats(654,1)
 
 END SUBROUTINE gather_vector
 
-END MODULE distributed_vectors_mix
+END MODULE yom_distributed_vectors

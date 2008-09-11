@@ -1,4 +1,4 @@
-MODULE SPECTRAL_FIELDS_MOD
+MODULE SPECTRAL_FIELDS
 
 !   Author.
 !   -------
@@ -15,8 +15,8 @@ MODULE SPECTRAL_FIELDS_MOD
 !             type in Aladin, one should take care of the mean wind externally.
 !             see for example get_cv_init and set_cv_init in control_vectors.F90.
 !     Y.Tremolet  11-Mar-2004 Type definition moved to SPECTRAL_FIELDS_DATA.
-!     Y.Tremolet  11-Mar-2004 SPECTRAL_FIELDS_PARA_MOD for distributed operators.
-!     Y.Tremolet  22-Jul-2004 SPECTRAL_FIELDS_OPER_MOD for basic operators.
+!     Y.Tremolet  11-Mar-2004 SPECTRAL_FIELDS_PARA for distributed operators.
+!     Y.Tremolet  22-Jul-2004 SPECTRAL_FIELDS_OPER for basic operators.
 !     M.Fisher    23-Aug-2004 Added RANDOM_SPECTRAL_FIELD
 !     C. Fischer  20-May-2005 RANDOM_SPECTRAL_FIELD updated for Aladin
 ! ------------------------------------------------------------------
@@ -27,9 +27,9 @@ USE SPECTRAL_FIELDS_DATA, ONLY: SPECTRAL_FIELD, &
                               & NFLEVG, NALLMS, NPTRMS, NUMLL, NPTRLL, &
                               & LELAM, NPSURF, MYMS, MYLEVS, NULOUT, &
                               & NGRBVO,NGRBD,NGRBT,NGRBQ,NGRBO3,NGRBLNSP
-USE SPECTRAL_FIELDS_OPER_MOD, ONLY: ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), &
+USE SPECTRAL_FIELDS_OPER, ONLY: ASSIGNMENT(=), OPERATOR(.EQV.), OPERATOR(.NEQV.), &
                               & SELF_ADD, SELF_SUB, SELF_MUL
-USE SPECTRAL_FIELDS_PARA_MOD, ONLY: DOT_PRODUCT, SPECTRAL_NORM, &
+USE SPECTRAL_FIELDS_PARA, ONLY: DOT_PRODUCT, SPECTRAL_NORM, &
                               & SPECTRAL_NORM_LEVS, SPECTRAL_MAX_LEVS
 
 IMPLICIT NONE
@@ -461,7 +461,7 @@ SUBROUTINE random_spectral_field (spec,kseed)
 !---     KSEED is incremented by (spec%nsmax+1), so that a subsequent call to
 !---     random_spectral_field will use a new set of seeds.
 
-USE RANDOM_NUMBERS_MIX
+USE RANDOM_NUMBERS
 
 TYPE (SPECTRAL_FIELD), INTENT(INOUT) :: spec
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kseed
@@ -550,4 +550,4 @@ END SUBROUTINE random_spectral_field
 
 ! ------------------------------------------------------------------
 
-END MODULE SPECTRAL_FIELDS_MOD
+END MODULE SPECTRAL_FIELDS
