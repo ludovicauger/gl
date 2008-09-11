@@ -1,4 +1,4 @@
-MODULE GRG_PHOTOLYSIS
+MODULE GRG_PHOTOLYSIS_MIX
 
 !     Purpose.
 !     --------
@@ -1093,4 +1093,4 @@ REAL FUNCTION P3(PC0,PC1,PC2,PC3,PX)
   P3 = PC0 + (PC1 + (PC2 + PC3*PX)*PX)*PX
 END FUNCTION P3
 !--------------------------------------------------------------------
-END MODULE GRG_PHOTOLYSIS
+END MODULE GRG_PHOTOLYSIS_MIX

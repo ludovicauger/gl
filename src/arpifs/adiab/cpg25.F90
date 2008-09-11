@@ -72,7 +72,7 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !     ----------
 !        Calls RDSLTRAJ to get stored trajectory information.
 !        Calls LACDYNSHW if SL scheme.
-!        Is called by SCAN2MSM (if SM) or SCAN2MDM (if DM).
+!        Is called by SCAN2MSM (if SM) or SCAN2M (if DM).
 
 !     Reference.
 !     ----------

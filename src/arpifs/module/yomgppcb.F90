@@ -1,8 +1,8 @@
-MODULE YOMGNHB
+MODULE YOMGPPCB
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
-USE GRIDPOINT_BUFFERS , ONLY : gridpoint_buffer
+USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
 
 IMPLICIT NONE
 
@@ -26,4 +26,4 @@ TYPE(gridpoint_buffer) :: GPPCBUF
 !      containing pointers
 
 !     ------------------------------------------------------------------
-END MODULE YOMGNHB
+END MODULE YOMGPPCB

@@ -108,7 +108,7 @@ IF (LHOOK) CALL DR_HOOK('UVCLR',0,ZHOOK_HANDLE)
 !*         1.    OPTICAL PARAMETERS FOR AEROSOLS AND RAYLEIGH
 !                --------------------------------------------
 
-! N.B.: COMPUTED IN *UVRAD*
+! N.B.: COMPUTED IN *UVRADI*
 
 !     ------------------------------------------------------------------
 

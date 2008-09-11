@@ -1,4 +1,4 @@
-SUBROUTINE ECHKEVO(KSTEP,PSTEP)
+SUBROUTINE CHKEVO(KSTEP,PSTEP)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -21,7 +21,7 @@ USE YOMMP    , ONLY : MYPROC   ,MY_REGION_EW   ,NONL     ,MYLATS   ,NPTRFLOFF ,&
 USE YOMTAG   , ONLY : MTAGDISTGP
 USE MPL_MODULE
 
-!**** *ECHKEVO*  Writes certain gridpoint values and horizontal RMS tendencies
+!**** *CHKEVO*  Writes certain gridpoint values and horizontal RMS tendencies
 !                to file for diagnostics. (works from global spectral arrays)
 
 !                !!! Currently GFL fields are not done !!!
@@ -32,7 +32,7 @@ USE MPL_MODULE
 
 !**   Interface.
 !     ----------
-!        *CALL* *ECHKEVO(KSTEP,PSTEP)*
+!        *CALL* *CHKEVO(KSTEP,PSTEP)*
 
 !        Explicit arguments :
 !        --------------------
@@ -132,7 +132,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ECHKEVO',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CHKEVO',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -274,7 +274,7 @@ IF (MYPROC /= 1) THEN
   ITAGS= MTAGDISTGP + MYPROC
   IERR= 0
   CALL MPL_SEND(ZGEOML,KDEST=NPRCIDS(1),KTAG=ITAGS, &
-   & CDSTRING='ECHKEVO:')  
+   & CDSTRING='CHKEVO:')  
 ELSE
   ! Gathering geo information
   ALLOCATE(ZGEOM(7*NGPCHK+1))
@@ -297,7 +297,7 @@ ELSE
       LLWAIT= .FALSE.
       LLEXIST= .FALSE.
       CALL MPL_PROBE(KSOURCE=JPROC,KTAG=ITAGS,LDWAIT=LLWAIT, &
-       & LDFLAG=LLEXIST,CDSTRING='ECHKEVO:')  
+       & LDFLAG=LLEXIST,CDSTRING='CHKEVO:')  
       IF (LLEXIST) THEN
         LLDONE= .TRUE.
         IERR= 0
@@ -306,8 +306,8 @@ ELSE
         ITAGR= 0
         ILLCHK=7*NGPCHK+1
         CALL MPL_RECV(ZGEOML(1:ILLCHK),KSOURCE=NPRCIDS(JPROC),KTAG=ITAGS, &
-         & KOUNT=ILENR,CDSTRING='ECHKEVO:')  
-        IF (ILENR /= IGPTOT) CALL ABOR1('ECHKEVO/DM : LENGTH ERROR')
+         & KOUNT=ILENR,CDSTRING='CHKEVO:')  
+        IF (ILENR /= IGPTOT) CALL ABOR1('CHKEVO/DM : LENGTH ERROR')
         IGPLOC= NINT(ZGEOML(ILLCHK))
         DO J=1,IGPLOC
           ZGEOM(J+IGPCUM         )= ZGEOML(J)
@@ -324,7 +324,7 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
-  IF (IGPCUM /= NGPCHK) CALL ABOR1('ECHKEVO/DM : POINTS LOST')
+  IF (IGPCUM /= NGPCHK) CALL ABOR1('CHKEVO/DM : POINTS LOST')
 ENDIF
 
 ! Reordering and writing geo information at the beginning
@@ -520,7 +520,7 @@ IF (MYPROC /= 1) THEN
   ITAGS= MTAGDISTGP + (KSTEP+1)*NPROC + MYPROC
   IERR= 0
   CALL MPL_SEND(ZDIAGL,KDEST=NPRCIDS(1),KTAG=ITAGS, &
-   & CDSTRING='ECHKEVO:')  
+   & CDSTRING='CHKEVO:')  
 ELSE
   ! Gathering information (on all fields)
   ALLOCATE(ZDIAG(NLENCHK))
@@ -543,7 +543,7 @@ ELSE
       LLWAIT= .FALSE.
       LLEXIST= .FALSE.
       CALL MPL_PROBE(KSOURCE=JPROC,KTAG=ITAGS,LDWAIT=LLWAIT, &
-       & LDFLAG=LLEXIST,CDSTRING='ECHKEVO:')  
+       & LDFLAG=LLEXIST,CDSTRING='CHKEVO:')  
       IF (LLEXIST) THEN
         LLDONE=.TRUE.
         IERR= 0
@@ -552,8 +552,8 @@ ELSE
         ITAGR= 0
         ILLPCHK=NLENCHK+1
         CALL MPL_RECV(ZDIAGL(1:ILLPCHK),KSOURCE=NPRCIDS(JPROC),KTAG=ITAGS, &
-         & KOUNT=ILENR,CDSTRING='ECHKEVO:')  
-        IF (ILENR /= (NLENCHK+1))CALL ABOR1('ECHKEVO/DM : LENGTH ERROR')
+         & KOUNT=ILENR,CDSTRING='CHKEVO:')  
+        IF (ILENR /= (NLENCHK+1))CALL ABOR1('CHKEVO/DM : LENGTH ERROR')
         IGPLOC= NINT(ZDIAGL(NLENCHK+1))
         DO JF=1,NFLDCHK
           DO J=1,IGPLOC
@@ -570,7 +570,7 @@ ELSE
       ENDIF
     ENDDO
   ENDDO
-  IF (IGPCUM /= NGPCHK) CALL ABOR1('ECHKEVO/DM : POINTS LOST')
+  IF (IGPCUM /= NGPCHK) CALL ABOR1('CHKEVO/DM : POINTS LOST')
   DO JF=1,2*NFLDCHK,2
     ZDIAG(JF  )= SQRT(ZDIAG(JF)/REAL(NGPTOTG,JPRB))
     ZDIAG(JF+1)= ZDIAG(JF+1)/REAL(NGPTOTG,JPRB)
@@ -615,5 +615,5 @@ IF (KSTEP == NSTOP .AND. ALLOCATED(TENDCHK)) DEALLOCATE(TENDCHK)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ECHKEVO',1,ZHOOK_HANDLE)
-END SUBROUTINE ECHKEVO
+IF (LHOOK) CALL DR_HOOK('CHKEVO',1,ZHOOK_HANDLE)
+END SUBROUTINE CHKEVO

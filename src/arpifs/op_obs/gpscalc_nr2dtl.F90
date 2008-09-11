@@ -38,7 +38,7 @@ SUBROUTINE gpscalc_nr2dtl(K_NLEV,KVERT,KHORIZ,&
 
 !**   EXTERNALS
 !     ---------
-!     1) gpserad calculates the radius used to convert geopotential to geometric height
+!     1) fcseradi calculates the radius used to convert geopotential to geometric height
 !     2) variation of gravity with latitude
 
 !**   MODIFICATIONS
@@ -84,8 +84,8 @@ REAL(KIND=JPRB) :: zkval
 REAL(KIND=JPRB) :: zkval_prime
 REAL(KIND=JPRB) :: Z_GRAT               ! ratio of g(lat)/g0
 REAL(KIND=JPRB) :: Z_RADIUS             ! effective radius used by List
-REAL(KIND=JPRB) :: gpserad              ! function to calculate effective radius
-REAL(KIND=JPRB) :: gpsglat              ! g varying with latitude
+REAL(KIND=JPRB) :: fcseradi              ! function to calculate effective radius
+REAL(KIND=JPRB) :: fcsglat              ! g varying with latitude
 REAL(KIND=JPRB) :: ZHOOK_HANDLE   
 
 IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2DTL',0,ZHOOK_HANDLE)
@@ -93,8 +93,8 @@ IF (LHOOK) CALL DR_HOOK('GPSCALC_NR2DTL',0,ZHOOK_HANDLE)
 ! calculate the radius and g values used in the geopotential/geometric height
 ! conversion.
 
-Z_GRAT   = gpsglat(P_LAT)/RG     ! RG is gravity value 9.80...   
-Z_RADIUS = gpserad(P_LAT)
+Z_GRAT   = fcsglat(P_LAT)/RG     ! RG is gravity value 9.80...   
+Z_RADIUS = fcseradi(P_LAT)
 
 ! calculate the geometric heights
 

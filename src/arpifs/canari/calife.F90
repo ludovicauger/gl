@@ -27,7 +27,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "cagade.intfb.h"
 #include "caissedm.intfb.h"
 #include "canape.intfb.h"
-#include "canifedm.intfb.h"
+#include "canife.intfb.h"
 #include "caohis.intfb.h"
 
 #ifdef DOC
@@ -96,7 +96,7 @@ IF ( LAESTA ) THEN
     CALL MPL_BROADCAST(KREP2,ITAG,1,CDSTRING='CALIFE:')
   ENDIF
   IF (KREP2 == 1) THEN
-    CALL CANIFEDM
+    CALL CANIFE
   ENDIF
 ENDIF
 

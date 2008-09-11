@@ -1,7 +1,7 @@
 SUBROUTINE getatdb(cdretr, kset, kinfo, kinfolen)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE yomoml
+USE oml_mod
 USE odb_module
 USE odbgetput, only : ODB_get
 USE yomdb

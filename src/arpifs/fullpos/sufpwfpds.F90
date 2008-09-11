@@ -1,8 +1,8 @@
-SUBROUTINE SUWFPDS
+SUBROUTINE SUFPWFPDS
 
 ! Purpose :
 ! -------
-!   *SUWFPDS* : Set Up Weights Full-Pos Descriptors : to initialise
+!   *SUFPWFPDS* : Set Up Weights Full-Pos Descriptors : to initialise
 !               control keys for horizontal interpolations.
 
 ! Interface :
@@ -58,7 +58,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !-----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUWFPDS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUFPWFPDS',0,ZHOOK_HANDLE)
 
 
 ! 1. Surface postprocessing needed
@@ -126,6 +126,6 @@ IF(LTRACEFP) THEN
 ENDIF
 
 
-IF (LHOOK) CALL DR_HOOK('SUWFPDS',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUFPWFPDS',1,ZHOOK_HANDLE)
 
-END SUBROUTINE SUWFPDS
+END SUBROUTINE SUFPWFPDS

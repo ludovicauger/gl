@@ -72,7 +72,7 @@ USE YOMDYNCORE, ONLY: LDYNCORE, LVERTINI
 !        Modified by L. Labbe 93-03-13 (Initialize Ai Bi for 2D models)
 !        Modified by R. EL Khatib : 93-04-02 Set-up defaults controled by LECMWF
 !        Modified by R. El Khatib  :93-05-06 Set-up through command line
-!        Modified by R. El Khatib  :95-02-06 subroutine DFLTVV1
+!        Modified by R. El Khatib  :95-02-06 subroutine SUDEFO_VV1
 !        Modified by K. YESSAD (MARCH 1995): add test if correct value for
 !                       integer NRLEVX.
 !        Modified : 95-11-16 R. El Khatib (Fullpos LFPART2 without arguments)
@@ -101,7 +101,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "namvv1.h"
 
 #include "abor1.intfb.h"
-#include "dfltvv1.intfb.h"
+#include "sudefo_vv1.intfb.h"
 #include "posnam.intfb.h"
 #include "suvertfe.intfb.h"
 #include "suvsplip.intfb.h"
@@ -126,7 +126,7 @@ IF(NFLEVG > JPMXLE) THEN
   WRITE(NULOUT,*) 'PARAMETER JPMXLE IN PARDIM'
   CALL ABOR1('SUVERT')
 ENDIF
-CALL DFLTVV1(LECMWF,NFLEVG,ZVALH,ZVBH,VVP00)
+CALL SUDEFO_VV1(LECMWF,NFLEVG,ZVALH,ZVBH,VVP00)
 DO JLEV=0,NFLEVG
   DVALH(JLEV)=ZVALH(JLEV)
   DVBH(JLEV)=ZVBH(JLEV)

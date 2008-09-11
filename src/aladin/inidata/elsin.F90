@@ -19,7 +19,7 @@ SUBROUTINE ELSIN(LDNMI,LDDFI)
 !     ---------
 !            ELSWFC : write two idem compacted lateral boundary files
 !                     to be used in the initialization
-!            EDFI  : Digital filters routine
+!            DFI  : Digital filters routine
 !     Reference.
 !     ---------
 !     Documentation of ARPEGE/ALADIN
@@ -32,7 +32,7 @@ SUBROUTINE ELSIN(LDNMI,LDDFI)
 !        Original : 92-07-16
 !        V. Ivanovici : 92-11-13
 !        Modified : 95-06-04  F90-LD
-!        Modified : 97-07-10  Patrick Le Moigne: change call to edfi
+!        Modified : 97-07-10  Patrick Le Moigne: change call to dfi
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 
@@ -47,7 +47,7 @@ LOGICAL           ,INTENT(IN)    :: LDNMI
 LOGICAL           ,INTENT(IN)    :: LDDFI 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "edfi.intfb.h"
+#include "dfi.intfb.h"
 
 !----------------------------------------------------------------------
 
@@ -64,7 +64,7 @@ ENDIF
 !    -----------------------------------------------------
 
 IF (LDDFI) THEN
-  CALL EDFI
+  CALL DFI
 ENDIF
 IF (LHOOK) CALL DR_HOOK('ELSIN',1,ZHOOK_HANDLE)
 END SUBROUTINE ELSIN

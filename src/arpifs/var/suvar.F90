@@ -53,7 +53,7 @@ SUBROUTINE SUVAR(KULOUT)
 !        Modified by E. Andersson : 98-06-18 Bg errors for radiances
 !        Modified by E. Andersson : 98-08-05 TOVS control variable
 !        Modified by M. Torki     : 99-02-20 N1CG1 (precond. CG) parameters
-!        Modified by Y. Tremolet  : 00-03-20 Added call to SUEDFI and
+!        Modified by Y. Tremolet  : 00-03-20 Added call to SUDFI and
 !                                            default switches for Jc-DFI.
 !        Modified by N. Bormann   : 01-09-21 Initialise lamv_reassign_passive
 !        Modified by A. Dethof    : 03-04240 Initialise lreo3_bcor
@@ -112,7 +112,7 @@ USE YOMCT0   , ONLY : NCONF    ,LOBSC1   ,NSTOP    ,LBACKG   ,LFDBOP
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMTNEWT , ONLY : LIDMODEL 
 USE YOMSLREP , ONLY : LSLADREP
-USE TRAJECTORY, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI,LTRAJHR_SURF,LREADGPTRAJ
+USE TRAJECTORY_MOD, ONLY: LTRAJGP, LTRAJHR,LTRAJHR_ALTI,LTRAJHR_SURF,LREADGPTRAJ
 USE YOMJQ    , ONLY : LSTATMERR
 
 !     -------------------------------------------------------------------------
@@ -131,7 +131,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "suedfi.intfb.h"
+#include "sudfi.intfb.h"
 #include "suhcp.intfb.h"
 
 !     -------------------------------------------------------------------------
@@ -436,7 +436,7 @@ IF (LAVCGL .AND..NOT. LCONGRAD) &
 
 !*       2.5   Setups
 
-IF (LJCDFI .AND. (NCONF==131)) CALL SUEDFI
+IF (LJCDFI .AND. (NCONF==131)) CALL SUDFI
 
 LFDBERR = LAVCGL.AND.LECMWF.AND.LFDBOP
 

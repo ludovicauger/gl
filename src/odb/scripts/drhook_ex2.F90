@@ -1,5 +1,5 @@
 program drhook_ex2
-use yomwatch    ! For dr_hook_watch
+use dr_hook_watch_mod    ! For dr_hook_watch
 use mpl_arg_mod ! tests also mpl_arg_mod -module
 implicit none
 integer(4) :: n, numargs

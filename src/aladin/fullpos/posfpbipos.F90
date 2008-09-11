@@ -1,11 +1,11 @@
-SUBROUTINE ENDEPOS(KEBLOCK,CDCONF)
+SUBROUTINE POSFPBIPOS(KEBLOCK,CDCONF)
 
-!**** *ENDEPOS*  - Reads biperiodicized fields on extension zone, correct them
+!**** *POSFPBIPOS*  - Reads biperiodicized fields on extension zone, correct them
 !                  and writes back to final E-zone buffer.
 
 !**   INTERFACE.
 !     ----------
-!       *CALL* *ENDEPOS(KEBLOCK,CDCONF)*
+!       *CALL* *POSFPBIPOS(KEBLOCK,CDCONF)*
 
 !     EXPLICIT ARGUMENTS
 !     --------------------
@@ -93,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ENDEPOS',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('POSFPBIPOS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -163,12 +163,12 @@ CASE ('P')
       
 CASE DEFAULT
 
-  CALL ABOR1('ENDEPOS : UNKNOWN CONFIGURATION')
+  CALL ABOR1('POSFPBIPOS : UNKNOWN CONFIGURATION')
 
 END SELECT
 
 NFPLAKE=IFPLAKE
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('ENDEPOS',1,ZHOOK_HANDLE)
-END SUBROUTINE ENDEPOS
+IF (LHOOK) CALL DR_HOOK('POSFPBIPOS',1,ZHOOK_HANDLE)
+END SUBROUTINE POSFPBIPOS

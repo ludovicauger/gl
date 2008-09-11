@@ -1,4 +1,4 @@
-MODULE FLUXES_TYPE
+MODULE TYPE_FLUXES
 
 !     Purpose.
 !     --------
@@ -40,4 +40,4 @@ INTEGER(KIND=JPIM) :: IPARITY
 END TYPE FLUXES_DESCRIPTOR
 
 !     ------------------------------------------------------------
-END MODULE FLUXES_TYPE
+END MODULE TYPE_FLUXES

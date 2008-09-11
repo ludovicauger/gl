@@ -17,7 +17,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NPROC    ,LSLAG    ,LTWOTL   , &
 USE YOMCT1   , ONLY : N1SDI
 USE YOMCT3   , ONLY : NSTEP
 USE YOMMP    , ONLY : MYPROC   ,MYSETW   ,NPROCM   ,NUMVMO   ,NPSP
-USE GMV_SUBS , ONLY : SETUP_GMV
+USE GMV_SUBS_MOD , ONLY : SETUP_GMV
 
 #ifdef DOC
 !**** *NNMI3* - NON-LINEAR NORMAL MODE INITIALIZATION FOR 3-D P.E.M.
@@ -47,7 +47,7 @@ USE GMV_SUBS , ONLY : SETUP_GMV
 !                 SPNORM - COMPUTE NORMS IN SPECTRAL SPACE FOR ALL LEVELS
 !                 MVTEND - COPYING TENDENCIES TO ARGUMENTS OF MO3DPRJ
 !                 SUALLTT- ALLOCATE SPACE FOR SPECTRAL TENDENCIES
-!                 SUUNLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
+!                 DEALLTT- DESALLOCATE SPACE FOR SPECTRAL TENDENCIES
 !                 RDPINMI- READ HELP ARRAYS FOR IMPLICIT NMI
 !                 USER_CLOCK- timing
 
@@ -141,7 +141,7 @@ END INTERFACE
 #include "spnorm.intfb.h"
 #include "stepo.intfb.h"
 #include "sualltt.intfb.h"
-#include "suunltt.intfb.h"
+#include "dealltt.intfb.h"
 #include "updtim.intfb.h"
 #include "wrspec.intfb.h"
 
@@ -290,7 +290,7 @@ ITERATION_LOOP: DO JITER=1,ITERMAX
 ! Spectral tendencies are in SPTxxx arrays
 
     CALL MVTEND(ZVORDI,ZDIVDI,ZTDI,ZSPDI)
-    CALL SUUNLTT
+    CALL DEALLTT
   ENDIF
 
 !     ------------------------------------------------------------------

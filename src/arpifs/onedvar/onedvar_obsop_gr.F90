@@ -1,4 +1,4 @@
-subroutine onedvar_obsop_grad (ksat, kproma, k1d_x, k1d_y, k1d_z, &
+subroutine onedvar_obsop_gr (ksat, kproma, k1d_x, k1d_y, k1d_z, &
                            &   p1d_x5, p1d_x_xt5, p1d_y, pdj_o, pdj_ox)
 
 !**** Gradient of observation operator for 
@@ -66,7 +66,7 @@ real (kind=jprb) :: zhook_handle
 !#include "onedvar_obsop_rttov.intfb.h"
 !#include "onedvar_obsop_grad_rttov.intfb.h"
 
-if (lhook) call dr_hook ('ONEDVAR_OBSOP_GRAD',0,zhook_handle)
+if (lhook) call dr_hook ('ONEDVAR_OBSOP_GR',0,zhook_handle)
 
 !* START 
 
@@ -250,5 +250,5 @@ pdj_ox (1:kproma,nflevg+1:2*nflevg) = zphys_q (1:kproma,1:nflevg)
 pdj_ox (1:kproma,       2*nflevg+1) = z1d_x   (1:kproma,2*nflevg+1) ! u10
 pdj_ox (1:kproma,       2*nflevg+2) = z1d_x   (1:kproma,2*nflevg+2) ! v10
               
-if (lhook) call dr_hook ('ONEDVAR_OBSOP_GRAD',1,zhook_handle)
-end subroutine onedvar_obsop_grad
+if (lhook) call dr_hook ('ONEDVAR_OBSOP_GR',1,zhook_handle)
+end subroutine onedvar_obsop_gr

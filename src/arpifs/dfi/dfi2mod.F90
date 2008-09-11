@@ -1,4 +1,4 @@
-SUBROUTINE EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+SUBROUTINE DFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -13,7 +13,7 @@ USE YOEPHY   , ONLY : LEPHYS
 
 #ifdef DOC
 
-!**** *EDFI2MOD*  - Controls integration for digital filter initialization
+!**** *DFI2MOD*  - Controls integration for digital filter initialization
 
 !     Purpose.
 !     --------
@@ -21,7 +21,7 @@ USE YOEPHY   , ONLY : LEPHYS
 
 !**   Interface.
 !     ----------
-!        *CALL* *EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA)*
+!        *CALL* *DFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA)*
 
 !        Explicit arguments :
 !        --------------------
@@ -40,12 +40,12 @@ USE YOEPHY   , ONLY : LEPHYS
 
 !     Externals.
 !     ----------
-!       EDFI3   : deepest level DFI control routine
-!       EZEROACU: sets accumulation arrays zero
-!       ECOPSP  : duplicates spectral state vectors
-!       EDIFSP  : calculates difference of two sets of fields
-!       ECORSP  : calculates difference of two sets of fields
-!       EREAST  : resets astronomical constants after each integration session
+!       DFI3   : deepest level DFI control routine
+!       ZEROACU: sets accumulation arrays zero
+!       COPSP  : duplicates spectral state vectors
+!       DIFSP  : calculates difference of two sets of fields
+!       CORSP  : calculates difference of two sets of fields
+!       REAST  : resets astronomical constants after each integration session
 !       SUGRIDF : initialize gridpoint fields
 !       EINTFAC : interface for SPA1 (specific ALADIN-glob. array)
 
@@ -61,11 +61,11 @@ USE YOEPHY   , ONLY : LEPHYS
 !     --------------
 !        Original : 92-12-24
 !        D. Giard : 93-07-28 EINIBACK, EDIACORR, EINIFIE replaced by
-!                            ECOPSP and EDIFSP ; PSTEP as argument ;
+!                            COPSP and DIFSP ; PSTEP as argument ;
 !                            horizontal diffusion handled with CDCONF(9)
 !        D. Giard : 95-02-23 adiabatic timestep
 !        L.Isaksen: 95-06-06 reordering of spectral arrays
-!        D. Giard : 97-02-10 call to ECORSP
+!        D. Giard : 97-02-10 call to CORSP
 !        D. Giard : 98-01-29 LDIFH as argument
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
@@ -86,13 +86,13 @@ LOGICAL :: LLDIAB, LLEPHYS, LLFIRST, LLINOR, LLMPHYS, LLSPOR
 REAL(KIND=JPRB) :: ZTSTEP
 
 
-#include "ecopsp.intfb.h"
-#include "ecorsp.intfb.h"
-#include "edfi3.intfb.h"
-#include "edifsp.intfb.h"
+#include "copsp.intfb.h"
+#include "corsp.intfb.h"
+#include "dfi3.intfb.h"
+#include "difsp.intfb.h"
 #include "eintfac.intfb.h"
-#include "ereast.intfb.h"
-#include "ezeroacu.intfb.h"
+#include "reast.intfb.h"
+#include "zeroacu.intfb.h"
 #include "sugridf.intfb.h"
 
 REAL(KIND=JPRB) :: ZDSPA3(NFLSUR,NSPEC2,NS3D),ZDSPD2D(NSPEC2,NFD2D)
@@ -107,10 +107,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       0.    Initialize local variables and arrays
 !              -------------------------------------
-IF (LHOOK) CALL DR_HOOK('EDFI2MOD',0,ZHOOK_HANDLE)
-CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
+IF (LHOOK) CALL DR_HOOK('DFI2MOD',0,ZHOOK_HANDLE)
+CALL ZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
-CALL ECOPSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
+CALL COPSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
 
 !*       1. save constants to local ones before overwriting
 !           -----------------------------------------------
@@ -134,12 +134,12 @@ INSSSSS = NSSSSS
 
 IDFI=1
 LLDIAB=.FALSE.
-CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 
 IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
-CALL ECOPSP(ZASPA3,ZASPD2D,ZASPA1,SPA3,SPD2D,ZUVAVG)
-CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZCSPA3,ZCSPD2D,ZCSPA1)
+CALL COPSP(ZASPA3,ZASPD2D,ZASPA1,SPA3,SPD2D,ZUVAVG)
+CALL COPSP(SPA3,SPD2D,ZUVAVG,ZCSPA3,ZCSPD2D,ZCSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 
 !                           *********************************
@@ -147,41 +147,41 @@ IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 !                           *********************************
 IDFI=3
 LLDIAB=.FALSE.
-CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 
-CALL ECOPSP(ZCSPA3,ZCSPD2D,ZCSPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
-CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZASPA3,ZASPD2D,ZASPA1)
+CALL COPSP(ZCSPA3,ZCSPD2D,ZCSPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
+CALL COPSP(SPA3,SPD2D,ZUVAVG,ZASPA3,ZASPD2D,ZASPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
-CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
+CALL ZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
 
 !                           *********************************
 !*       4. DFI session:    * FORWARD/1:     DIABATIC       *
 !                           *********************************
 IDFI=5
 LLDIAB=.FALSE.
-CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 IDFI=2
 LLDIAB=.TRUE.
-CALL EDFI3(LLDIAB,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 
 IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
-CALL ECOPSP(ZBSPA3,ZBSPD2D,ZBSPA1,SPA3,SPD2D,ZUVAVG)
+CALL COPSP(ZBSPA3,ZBSPD2D,ZBSPA1,SPA3,SPD2D,ZUVAVG)
 
 !                           *********************************
 !        5. DFI session:    *    FORWARD/2:  DIABATIC       *
 !                           *********************************
 IDFI=3
 LLDIAB=.TRUE.
-CALL EDFI3(LLDIAB,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFI ,IDFI,LDIFH,PSTEP ,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 
-CALL ECOPSP(ZASPA3,ZASPD2D,ZASPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
-CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZBSPA3,ZBSPD2D,ZBSPA1)
+CALL COPSP(ZASPA3,ZASPD2D,ZASPA1,ZDSPA3,ZDSPD2D,ZDSPA1)
+CALL COPSP(SPA3,SPD2D,ZUVAVG,ZBSPA3,ZBSPD2D,ZBSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
-CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
+CALL ZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
 
 !                           *********************************
 !        6. DFI session:    * BACKWARD ADIABATIC            *
@@ -189,10 +189,10 @@ CALL EZEROACU(ZDSPA3,ZDSPD2D,ZDSPA1)
 
 IDFI=1
 LLDIAB=.FALSE.
-CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 
-CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZBSPA3,ZBSPD2D,ZBSPA1)
+CALL COPSP(SPA3,SPD2D,ZUVAVG,ZBSPA3,ZBSPD2D,ZBSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 
 !                           *********************************
@@ -200,18 +200,18 @@ IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 !                           *********************************
 IDFI=3
 LLDIAB=.FALSE.
-CALL EDFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
+CALL DFI3(LLDIAB,KSTDFIA,IDFI,LDIFH,PSTEPA,LLMPHYS,LLEPHYS,&
  & ININDAT,INSSSSS,ZDSPA3,ZDSPD2D,ZDSPA1)  
 
-CALL ECOPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
+CALL COPSP(SPA3,SPD2D,ZUVAVG,ZDSPA3,ZDSPD2D,ZDSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 
 !*       8. Correction
 !           ----------
 
 IF (LELAM)  CALL EINTFAC(ZUVAVG,1)
-CALL ECORSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
-CALL EDIFSP(SPA3,SPD2D,ZUVAVG,ZASPA3,ZASPD2D,ZASPA1,ZCSPA3,ZCSPD2D,ZCSPA1)
+CALL CORSP(ZCSPA3,ZCSPD2D,ZCSPA1,SPA3,SPD2D,ZUVAVG)
+CALL DIFSP(SPA3,SPD2D,ZUVAVG,ZASPA3,ZASPD2D,ZASPA1,ZCSPA3,ZCSPD2D,ZCSPA1)
 IF (LELAM)  CALL EINTFAC(ZUVAVG,-1)
 
 !*       9. Reset original constants
@@ -224,7 +224,7 @@ NSTAR2 = ISTAR2
 NSTOP2 = ISTOP2
 NSTOP  = ISTOP
 IDFI=999
-CALL EREAST(IDFI,KSTDFI,ININDAT,INSSSSS,IDEC)
+CALL REAST(IDFI,KSTDFI,ININDAT,INSSSSS,IDEC)
 IF (LREASUR) THEN
   LLINOR =.FALSE.
   LLSPOR =.FALSE.
@@ -238,5 +238,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('EDFI2MOD',1,ZHOOK_HANDLE)
-END SUBROUTINE EDFI2MOD
+IF (LHOOK) CALL DR_HOOK('DFI2MOD',1,ZHOOK_HANDLE)
+END SUBROUTINE DFI2MOD

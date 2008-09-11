@@ -1,4 +1,4 @@
-MODULE MODEL_ERROR
+MODULE YOMMODEL_ERROR
 
 !     Purpose.
 !     --------
@@ -15,8 +15,8 @@ MODULE MODEL_ERROR
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
-USE GRIDPOINT_FIELDS
-USE SPECTRAL_FIELDS
+USE GRIDPOINT_FIELDS_MIX
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 SAVE
@@ -76,4 +76,4 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MERRSP3(:)       ! Index model error in SPA3
 INTEGER(KIND=JPIM), ALLOCATABLE :: MSTEPERR(:)      ! Index model error steps
 LOGICAL, ALLOCATABLE :: LOVERLAPPING4D(:)           ! Overlapping steps
 LOGICAL              :: L_WARM_START_MODERR         ! Not first cycle 
-END MODULE MODEL_ERROR
+END MODULE YOMMODEL_ERROR

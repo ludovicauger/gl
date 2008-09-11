@@ -1,6 +1,6 @@
-SUBROUTINE CALICEDM
+SUBROUTINE CALICE
 !****--------------------------------------------------------------------------
-!****   CALICEDM : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE ET ALIMENTATION
+!****   CALICE : CALCUL DES ECART-TYPES D'ERREUR D'ANALYSE ET ALIMENTATION
 !****   --------   DU FICHIER POUR L'ASSIMILATION DES STATISTIQUES.
 !****
 !****    Auteurs :      P. MOLL et F. TAILLEFER    16/11/92
@@ -72,7 +72,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !**   1.    Calcul de sigma PHI.
 !**         -------------------
 
-IF (LHOOK) CALL DR_HOOK('CALICEDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('CALICE',0,ZHOOK_HANDLE)
 
 IF ( .NOT. LAEUVT ) THEN
   RSGPHI(:,:)=ESIG(1:NFLEVG,:)
@@ -130,5 +130,5 @@ DO JN = 1,IND
 ENDDO
 
 !**----------------------------------------------------------------------------
-IF (LHOOK) CALL DR_HOOK('CALICEDM',1,ZHOOK_HANDLE)
-END SUBROUTINE CALICEDM
+IF (LHOOK) CALL DR_HOOK('CALICE',1,ZHOOK_HANDLE)
+END SUBROUTINE CALICE

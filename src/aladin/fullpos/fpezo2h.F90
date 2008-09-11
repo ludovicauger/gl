@@ -40,7 +40,7 @@ USE YOMPFPB  , ONLY : NELENGFP ,GEFPBUF  ,NESTAGFP
 
 !     Externals.
 !     ----------
-!      SUFPSC2B, FPEZONE, EPOS, ENDEPOS, SUEFPBIP.
+!      SUFPSC2B, FPEZONE, PREFPBIPOS, POSFPBIPOS, SUEFPBIP.
 
 !     Reference.
 !     ----------
@@ -73,8 +73,8 @@ LOGICAL :: LLBIP(NFPBFOUT)           ! .T. if biperiodicisation must be performe
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "endepos.intfb.h"
-#include "epos.intfb.h"
+#include "posfpbipos.intfb.h"
+#include "prefpbipos.intfb.h"
 #include "fpezone.intfb.h"
 #include "suefpbip.intfb.h"
 #include "sufpsc2b.intfb.h"
@@ -91,7 +91,7 @@ ALLOCATE(ZBUF(ILENBUF))
 !        2.   Fill input buffer
 
 DO JBLOC=1,NFPBLOCS
-  CALL EPOS(JBLOC,CDCONF,ZBUF,ILENBUF,ISTABUF(JBLOC))
+  CALL PREFPBIPOS(JBLOC,CDCONF,ZBUF,ILENBUF,ISTABUF(JBLOC))
 ENDDO
 
 !        3.   Biperiodicize fields
@@ -119,7 +119,7 @@ DEALLOCATE(ISTABUF)
 !        5;   Corrections on biperiodicized fields
 
 DO JBLOC=1,NFPEBLKS
-  CALL ENDEPOS(JBLOC,CDCONF)
+  CALL POSFPBIPOS(JBLOC,CDCONF)
 ENDDO
 
 IF (LHOOK) CALL DR_HOOK('FPEZO2H',1,ZHOOK_HANDLE)

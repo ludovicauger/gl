@@ -82,7 +82,7 @@ USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS  ,LRAYSP
 USE YOMRCOEF , ONLY : LRCOEF   ,LTLADDIA ,NG3SR    ,NGMTR
 USE YOMDPHY  , ONLY : NVCLIS   ,NTSSG 
-USE SURFACE_FIELDS  , ONLY :  &
+USE SURFACE_FIELDS_MIX  , ONLY :  &
  & YSP_SBD, YSP_SB, YSP_SGD, YSP_SG, &
  & YSP_RRD, YSP_RR,           &
  & YSD_VFD, YSD_VF, YSD_VPD, YSD_VP, YSD_VVD, YSD_VV, YSD_VHD, YSD_VH,&
@@ -1994,7 +1994,7 @@ ENDIF
 
 !        2.9b Evolution of humidity amplitude YQVA
 !             (put values into the new time level,
-!             to be swapped later in routine "scan2mdm"
+!             to be swapped later in routine "scan2m"
 !             Save cloud cover field.
 !             --------------------------------------------
 

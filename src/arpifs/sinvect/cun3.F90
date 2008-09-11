@@ -92,10 +92,10 @@ USE YOMJG    , ONLY : LSUBBG
 USE YOMCT3   , ONLY : NSTEP
 USE YOMSKF   , ONLY : LWRISKF  ,NWRISKF  ,MSKFVEC  ,LTWSKFY  ,LTWSKFZ  ,LSKF&
  & ,YSKFROT  
-USE CONTROL_VECTORS_COMM
+USE CONTROL_VECTORS_COMM_MOD
 USE CONTROL_VECTORS
-USE IOSTREAM , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
-USE GFL_SUBS ,ONLY  : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
+USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM,TYPE_IOSTREAM,CLOSE_IOSTREAM
+USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL,REACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YA, YL, YI
 
@@ -139,7 +139,7 @@ REAL(KIND=JPRB) :: ZDUMMY, ZF, ZFI, ZGI, ZKAPA, ZPS01, ZPS03, ZRITZ, ZVAZGNO
 #include "suscal.intfb.h"
 #include "suspec.intfb.h"
 #include "suswn.intfb.h"
-#include "suunlt.intfb.h"
+#include "deallt.intfb.h"
 #include "wrtllcz.intfb.h"
 
 TYPE(control_vector) :: YL_ZWEIGHTS, YL_ZVEIG
@@ -288,7 +288,7 @@ CALL SU2YOM
 !     1.2 Allocate extra space for SPA3T/SPA2T and compute 601 SCALP
 !         first deallocate SP5A3/SP5A2 and SPA3T/SPA2T
 
-CALL SUUNLT
+CALL DEALLT
 CALL SUALLT
 
 WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&
@@ -433,7 +433,7 @@ IF(LEVOLC) THEN
   LSIMOB=.TRUE.
 
 ! needed for nstar2 & nstop2 & nstp
-! and to allocate sp5 again (suunlt in sim4d)
+! and to allocate sp5 again (deallt in sim4d)
 
   CALL SU2YOM
   WRITE(NULOUT,*) 'NSTOP,NSTART,NSTP,NSTEP,NSTAR2,NSTOP2 =',&

@@ -55,12 +55,12 @@ USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
 USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMSC2   , ONLY : NFLDSLB2
-USE YOMGNHB  , ONLY : GPPCBUF
+USE YOMGPPCB  , ONLY : GPPCBUF
 USE YOMSIMPHL, ONLY : LSIMPH
 USE YOM_YGFL , ONLY : YGFL ,YQ
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9,YT5,YT1
 USE PTRSLB2  , ONLY : MSLB2VVEL
-!NYC-NH USE PTRGPNH  , ONLY : MGPPCO_WW,MGPPCO_WW5
+!NYC-NH USE PTRGPPC  , ONLY : MGPPCO_WW,MGPPCO_WW5
 
 !**** *CPG_GP_TL* - Tan. lin. grid point calculations.
 !                   initial part of not lagged grid-point calculations.
@@ -430,7 +430,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gpprehtl.intfb.h"
 #include "gprcptl.intfb.h"
 #include "gprttl.intfb.h"
-#include "gpspvtl.intfb.h"
+#include "gp_spvtl.intfb.h"
 #include "gptf2.intfb.h"
 !NYC-NH #include "gpuvs.intfb.h"
 #include "gpxybtl.intfb.h"
@@ -532,11 +532,11 @@ IF(LLSTR) THEN
 
 ENDIF
 
-CALL GPSPVTL(LDLADNMI,KST,KEND,&
+CALL GP_SPVTL(LDLADNMI,KST,KEND,&
  & PGMVS(1,YT0%MSP),PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),PGMVS(1,YT9%MSP),&
  & PRE0,PRE0L,PRE0M,PRE9,&
  & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),PRE5,PRE95,&
- & 'GPSPVTL')  
+ & 'GP_SPVTL')  
 
 !*       1.6  GET SURFACE VARIABLES.
 

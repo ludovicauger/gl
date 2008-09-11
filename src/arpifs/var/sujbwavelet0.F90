@@ -17,7 +17,7 @@ SUBROUTINE SUJBWAVELET0
 !        M.Fisher   : 00-10-26  Distributed the matrices over PEs
 !      R. El Khatib : 01-08-07  Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        M.Fisher      06-Aug-2007 use IOSTREAM
+!        M.Fisher      06-Aug-2007 use IOSTREAM_MIX
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -30,7 +30,7 @@ USE YOMCT0,     ONLY : NPROC
 USE YOMTAG,     ONLY : MTAGFCE
 USE YOMWAVELET, ONLY : N_WAVELET_SCALES, N_WAVELET_CUTOFFS,&
  & WAVELET_FILTERS, LJBWSTATS  
-USE IOSTREAM, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
+USE IOSTREAM_MIX, ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_GET, &
                    & CLOSE_IOSTREAM, TYPE_IOSTREAM , TYPE_IOREQUEST, &
                    & CLOSE_IOREQUEST
 

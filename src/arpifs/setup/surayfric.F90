@@ -1,9 +1,9 @@
 !OCL NOEVAL
-SUBROUTINE SURFRIC
+SUBROUTINE SURAYFRIC
 
 #ifdef DOC
 !     ------------------------------------------------------------------
-!**** *SURFRIC*   - Initialize Rayleigh friction
+!**** *SURAYFRIC*   - Initialize Rayleigh friction
 
 !     Purpose.
 !     --------
@@ -12,7 +12,7 @@ SUBROUTINE SURFRIC
 
 !**   Interface.
 !     ----------
-!        *CALL* *SURFRIC
+!        *CALL* *SURAYFRIC
 
 !        Explicit arguments :
 !        --------------------
@@ -63,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURFRIC',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SURAYFRIC',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -105,12 +105,12 @@ IF(LRFRIC) THEN
      & ,''hPa. LRFRIC SET TO FALSE!'')')  ZRFPLM/100._JPRB  
   ENDIF
   WRITE(NULOUT,'(A)')
-  WRITE(NULOUT,'(A)') ' --- SURFRIC:'
+  WRITE(NULOUT,'(A)') ' --- SURAYFRIC:'
   WRITE(NULOUT,'(A)') ' RAYLEIGH FRICTION: RKRF(JLEV)'
   WRITE(NULOUT,'(5E24.14)')  (RKRF(JLEV),JLEV=1,NFLEVG)
 ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SURFRIC',1,ZHOOK_HANDLE)
-END SUBROUTINE SURFRIC
+IF (LHOOK) CALL DR_HOOK('SURAYFRIC',1,ZHOOK_HANDLE)
+END SUBROUTINE SURAYFRIC

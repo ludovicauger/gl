@@ -6,7 +6,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : IFS_FILE ,MAP_FILE ,PS_MACROS,&
                       &OBSMAP_INPUT, OBSMAP_OUTPUT
-USE strhandler, only : toupper
+USE strhandler_mod, only : toupper
 
 
 IMPLICIT NONE

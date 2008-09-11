@@ -34,7 +34,7 @@ SUBROUTINE UPDCPL(KGP)
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
-!        original 99-01-28 from updclidm
+!        original 99-01-28 from updcli
 !     30-10-2002 by P. Marquet : transcoded to *.f90
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !     30-08-2006 by A. Alias   : RZHMER replaced by RZHZ0M*RZ0MER
@@ -63,7 +63,7 @@ USE YOMMCC   , ONLY : LMCC03   ,LMCC05
 USE YOMRIP   , ONLY : NINDAT   ,NSTADD
 USE YOMSTA   , ONLY : RDTDZ1
 USE YOMMP    , ONLY : MYPROC
-USE SURFACE_FIELDS, ONLY : &
+USE SURFACE_FIELDS_MIX, ONLY : &
  & SP_SB, YSP_SBD, YSP_SB, SP_SG, YSP_SG, &
  & SP_RR, YSP_RR, & 
  & SD_VF, YSD_VF, SD_VP, YSD_VP, &

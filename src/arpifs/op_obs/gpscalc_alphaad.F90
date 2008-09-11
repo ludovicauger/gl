@@ -38,7 +38,7 @@ SUBROUTINE gpscalc_alphaAD(K_NOBS,K_NLEV,P_A,P_REFRAC,P_REFRAC_HAT, &
 
 !**   EXTERNALS
 !     ---------
-!     1) gpserf calculates the Gaussian error function
+!     1) fcserf calculates the Gaussian error function
 
 !**   MODIFICATIONS
 !     -------------

@@ -77,7 +77,7 @@ USE YOEPHY   , ONLY : LEPHYS
 USE YOMGEM   , ONLY :    NGPTOT   ,NGPTOTG  ,NGPTOTMX
 USE YOMVAR   , ONLY :         &
  & LTWBGV   ,LTWCGL, LTWINC 
-USE SURFACE_FIELDS , ONLY : GPOPER, TYPE_SFL_COMM
+USE SURFACE_FIELDS_MIX , ONLY : GPOPER, TYPE_SFL_COMM
 USE YOMGRB   , ONLY :             &
  & NGRBZ    ,NGRBT    ,NGRBQ    ,NGRBVO   ,&
  & NGRBSD   ,NGRBLSP  ,NGRBCP   ,NGRBSF   ,NGRBLNSP ,&
@@ -98,7 +98,7 @@ IMPLICIT NONE
 
 #include "abor1.intfb.h"
 #include "prepfdb.intfb.h"
-#include "specrtdm.intfb.h"
+#include "specrt.intfb.h"
 #include "wroutgpgb.intfb.h"
 #include "wroutspgb.intfb.h"
 
@@ -188,7 +188,7 @@ IF(NO3DSPM > 0) THEN
 
   IF (LSPRT) THEN
     ZSPT(:,:) = SPT(:,:)
-    CALL SPECRTDM(1,LTWINC)
+    CALL SPECRT(1,LTWINC)
   ENDIF
   IGRIBCD = NGRBT
   IF(ISRCHEQ(NO3DSPM,M3DSPM,1,IGRIBCD) <= NO3DSPM) THEN

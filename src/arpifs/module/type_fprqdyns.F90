@@ -58,7 +58,7 @@ MODULE TYPE_FPRQDYNS
 ! -------------
 ! Original : 2000-08-18
 ! R. El Khatib : 01-03-28 Redefinition of %ILED
-! R. El Khatib : 03-02-05 Split module into fullpos_types + TYPE_FPRQDYN
+! R. El Khatib : 03-02-05 Split module into fullpos_mix + TYPE_FPRQDYN
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !-----------------------------------------------------------------------------
 

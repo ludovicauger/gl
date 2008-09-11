@@ -26,7 +26,7 @@ SUBROUTINE CPCLIMI(KFLD,KOD,PGPIN,PFPOUT)
 !         MIOBUFR, MIOSREC, SC2RDG, FPSCAW.
 !         INIPEX, EXTMERB, EXTPOLB for SM code.
 !         SLCOMM, SLEXTPOL for DM code.
-!         Called by SUWFPBUF.
+!         Called by SUFPWFPBUF.
 
 !     REFERENCE.
 !     ----------

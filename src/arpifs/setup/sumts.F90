@@ -40,7 +40,7 @@ IMPLICIT NONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "nammts.h"
-#include "suphyfp.intfb.h"
+#include "sufpphq.intfb.h"
 #include "posnam.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUMTS',0,ZHOOK_HANDLE)
@@ -51,7 +51,7 @@ NSAT=1
 NTYPE=7
 NHLIM=-9999
 
-CALL SUPHYFP
+CALL SUFPPHQ
 
 CALL POSNAM(NULNAM,'NAMMTS')
 READ(NULNAM,NAMMTS)

@@ -106,7 +106,7 @@ SUBROUTINE SUHOW1(KDGSA,KDGEN,KFRSTLOFF,P4JP,PI,KLOEN,PLATIN,&
 !     ----------
 
 !        No external.
-!        Called by CPCLIMO and SUWFPBUF.
+!        Called by CPCLIMO and SUFPWFPBUF.
 
 !     Reference.
 !     ----------

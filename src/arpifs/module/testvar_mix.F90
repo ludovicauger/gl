@@ -1,4 +1,4 @@
-MODULE TESTVAR
+MODULE TESTVAR_MIX
 
 !     Purpose.
 !     --------
@@ -20,7 +20,7 @@ USE YOMHOOK , ONLY: LHOOK, DR_HOOK
 USE YOMDYN  , ONLY: TSTEP
 USE YOMCT0  , ONLY: NSTART, NSTOP
 USE YOMLUN  , ONLY: NULOUT, NULERR, NULNAM
-USE GRIB_HEADER_DEF
+USE GRIB_HEADER_MIX
 
 IMPLICIT NONE
 SAVE
@@ -85,7 +85,7 @@ INTEGER(KIND=JPIM) :: istep_testinc, istep_testbgn, istop_testbgn, ii, jj
 CHARACTER(LEN=12) :: clfile
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('TESTVAR:SETUP_TESTVAR',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',0,ZHOOK_HANDLE)
 
 ! Internal consistency tests (inner loop)
 ntestvar=0
@@ -113,16 +113,16 @@ twindepart=0.0_JPRB
 CALL POSNAM(NULNAM,'NAMTESTVAR')
 READ(NULNAM,NAMTESTVAR)
 
-WRITE(NULOUT,*)'TESTVAR: NTESTVAR=',NTESTVAR
-WRITE(NULOUT,*)'TESTVAR: LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
+WRITE(NULOUT,*)'TESTVAR_MIX: NTESTVAR=',NTESTVAR
+WRITE(NULOUT,*)'TESTVAR_MIX: LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST= ', &
                        & LCVTEST, LINTEST, LTLTEST, LADTEST, LGRTEST  
 
 IF (ltltest) THEN
-  WRITE(NULOUT,*)'TESTVAR: NSTOP_TLTEST=',nstop_tltest, &
+  WRITE(NULOUT,*)'TESTVAR_MIX: NSTOP_TLTEST=',nstop_tltest, &
                        & ' NPHYS_TLTEST=',nphys_tltest
 ENDIF
 
-WRITE(NULOUT,*)'TESTVAR: LTESTINC=',LTESTINC
+WRITE(NULOUT,*)'TESTVAR_MIX: LTESTINC=',LTESTINC
 IF (ltestinc) THEN
   ALLOCATE(lstep_testinc(nstart:nstop))
   lstep_testinc(:)=.false.
@@ -142,28 +142,28 @@ IF (ltestinc) THEN
       lstep_testinc(jj)=lstep_testinc(jj).OR.(MOD(ii,istep_testbgn)==0)
     ENDDO
   ENDIF
-  WRITE(NULOUT,*)'TESTVAR: TSTEP_TESTINC=',tstep_testinc
-  WRITE(NULOUT,*)'TESTVAR: TSTEP_TESTBGN, TSTOP_TESTBGN=', &
+  WRITE(NULOUT,*)'TESTVAR_MIX: TSTEP_TESTINC=',tstep_testinc
+  WRITE(NULOUT,*)'TESTVAR_MIX: TSTEP_TESTBGN, TSTOP_TESTBGN=', &
                          & TSTEP_TESTBGN, TSTOP_TESTBGN
-  WRITE(NULOUT,*)'TESTVAR: LSTEP_TESTINC=',lstep_testinc(:)
+  WRITE(NULOUT,*)'TESTVAR_MIX: LSTEP_TESTINC=',lstep_testinc(:)
 
   clfile='test4dinc_gg'
   CALL allocate_grib_header(ygrb_testinc)
   CALL init_grib_header(clfile,.true.,ygrb_testinc)
 ENDIF
 
-WRITE(NULOUT,*)'TESTVAR: LTWINTRUTH= ',LTWINTRUTH,', LTWINEXP= ',LTWINEXP
-WRITE(NULOUT,*)'TESTVAR: TWINDEPART=',twindepart
+WRITE(NULOUT,*)'TESTVAR_MIX: LTWINTRUTH= ',LTWINTRUTH,', LTWINEXP= ',LTWINEXP
+WRITE(NULOUT,*)'TESTVAR_MIX: TWINDEPART=',twindepart
 IF (twindepart/=0.0_JPRB) THEN
-  WRITE(NULOUT,*)'TESTVAR: WARNING: non zero departure specified'
-  WRITE(NULERR,*)'TESTVAR: WARNING: non zero departure specified'
+  WRITE(NULOUT,*)'TESTVAR_MIX: WARNING: non zero departure specified'
+  WRITE(NULERR,*)'TESTVAR_MIX: WARNING: non zero departure specified'
 ENDIF
 
 ltestadj=.false.
 
-IF (LHOOK) CALL DR_HOOK('TESTVAR:SETUP_TESTVAR',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('TESTVAR_MIX:SETUP_TESTVAR',1,ZHOOK_HANDLE)
 END SUBROUTINE SETUP_TESTVAR
 
 ! ------------------------------------------------------------------
 
-END MODULE TESTVAR
+END MODULE TESTVAR_MIX

@@ -1,4 +1,4 @@
-SUBROUTINE SUEINI
+SUBROUTINE SUINI
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -10,7 +10,7 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 
 #ifdef DOC
 
-!**** *SUEINI*  - INITIALIZE COMMON YEMINI
+!**** *SUINI*  - INITIALIZE COMMON YEMINI
 
 !     PURPOSE
 !     -------
@@ -18,11 +18,11 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 
 !**   INTERFACE
 !     ---------
-!        *CALL* *SUEINI*
+!        *CALL* *SUINI*
 
 !     EXTERNALS:
 !     ----------
-!                SUEDFI - INITIALIZE DIGITAL FILTERING VARIABLES
+!                SUDFI - INITIALIZE DIGITAL FILTERING VARIABLES
 !                SUENMI - INITIALIZE NMI VARIABLES FOR ALADIN (to be coded !)
 
 !     EXPLICIT ARGUMENTS : None
@@ -53,7 +53,7 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 !      D. Giard     : 97-06-27 call to SUENMI suppressed
 !      D. Giard     : 98-09-16 change set-up through command line (no nmi)
 !      D. Giard     : 99-07-19 LINITER moved from YOMNMIA to YOMINI
-!      D. Giard     : 00-07-11 NSTOP reset to 0 in EDFI2 for bias
+!      D. Giard     : 00-07-11 NSTOP reset to 0 in DFI2 for bias
 !                              screening during digital filter finalisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -------------------------------------------------------------------------
@@ -72,8 +72,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "suedfi.intfb.h"
-IF (LHOOK) CALL DR_HOOK('SUEINI',0,ZHOOK_HANDLE)
+#include "sudfi.intfb.h"
+IF (LHOOK) CALL DR_HOOK('SUINI',0,ZHOOK_HANDLE)
 NEINI=0
 LBIAS=.FALSE.
 LINCR=.FALSE.
@@ -96,7 +96,7 @@ CALL POSNAM(NULNAM,'NAMINI')
 READ(NULNAM,NAMINI)
 
 IF (LFPART2) NEINI=0
-IF (NEINI < 0.OR.NEINI > 4)CALL ABOR1(' SUEINI : ILLEGAL VALUE FOR NEINI !')
+IF (NEINI < 0.OR.NEINI > 4)CALL ABOR1(' SUINI : ILLEGAL VALUE FOR NEINI !')
 IF (NEINI /= 2.AND.NEINI /= 4) THEN
   LBIAS= .FALSE.
   LINCR= .FALSE.
@@ -135,13 +135,13 @@ IF (LINCR)WRITE(UNIT=NULOUT,FMT='('' INCREMENTAL INITIALIZATION'')')
 !          -----------------------
 
 IF (LELAM) THEN
-  IF (NEINI == 2.OR.NEINI == 4) CALL SUEDFI
+  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
 !       IF (NEINI.EQ.1.OR.NEINI.EQ.3.OR.NEINI.EQ.4) CALL SUENMI
   IF (NEINI == 1.OR.NEINI == 3.OR.NEINI == 4)&
-   & CALL ABOR1(' SUEINI : NMI NOT CODED IN ALADIN !')  
+   & CALL ABOR1(' SUINI : NMI NOT CODED IN ALADIN !')  
 ELSE
-  IF (NEINI == 2.OR.NEINI == 4) CALL SUEDFI
+  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('SUEINI',1,ZHOOK_HANDLE)
-END SUBROUTINE SUEINI
+IF (LHOOK) CALL DR_HOOK('SUINI',1,ZHOOK_HANDLE)
+END SUBROUTINE SUINI

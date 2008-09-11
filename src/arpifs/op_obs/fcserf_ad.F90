@@ -1,6 +1,6 @@
-SUBROUTINE gpserf_ad(PX,PX_HAT,PERF_HAT)
+SUBROUTINE fcserf_ad(PX,PX_HAT,PERF_HAT)
 
-!**** *gpserf_ad* - Operator routine for gps radio occultation observations.
+!**** *fcserf_ad* - Operator routine for gps radio occultation observations.
 
 !     S. Healy             ECMWF          2004/10/26
 
@@ -14,7 +14,7 @@ SUBROUTINE gpserf_ad(PX,PX_HAT,PERF_HAT)
 !    CALL gpsro_op(...)  
 
 !     
-!     gpserf_ad is called from gpscalc_alphaad
+!     fcserf_ad is called from gpscalc_alphaad
 
 !**   METHOD
 !     ------
@@ -44,7 +44,7 @@ REAL(KIND=JPRB), INTENT(INOUT)  :: PERF_HAT
 REAL(KIND=JPRB) :: ZT,ZT_HAT 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-IF (LHOOK) CALL DR_HOOK('GPSERF_AD',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('FCSERF_AD',0,ZHOOK_HANDLE)
 
 ZT = 0.0_JPRB
 
@@ -92,8 +92,8 @@ ELSE
          
 ENDIF 
 
-IF (LHOOK) CALL DR_HOOK('GPSERF_AD',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('FCSERF_AD',1,ZHOOK_HANDLE)
 
       
       
-END SUBROUTINE gpserf_ad
+END SUBROUTINE fcserf_ad

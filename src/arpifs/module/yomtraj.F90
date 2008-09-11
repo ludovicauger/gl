@@ -1,4 +1,4 @@
-MODULE TRAJ_DATA
+MODULE YOMTRAJ
 
 !     Purpose.
 !     --------
@@ -17,8 +17,8 @@ MODULE TRAJ_DATA
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPRM
-USE GRIB_HEADER_DEF
-USE SPECTRAL_FIELDS
+USE GRIB_HEADER_MIX
+USE SPECTRAL_FIELDS_MOD
 
 IMPLICIT NONE
 SAVE
@@ -128,4 +128,4 @@ INTEGER(KIND=JPIM), ALLOCATABLE :: MTYPE_MAIN2_TRAJ(:)
 
 !-----------------------------------------------------------------------
 
-END MODULE TRAJ_DATA
+END MODULE YOMTRAJ

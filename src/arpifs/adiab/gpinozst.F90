@@ -1,4 +1,4 @@
-SUBROUTINE GPINOZSTDM(KSTART,KPROF,KSTGLO,PKOZO)
+SUBROUTINE GPINOZST(KSTART,KPROF,KSTGLO,PKOZO)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -29,7 +29,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! ----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPINOZSTDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('GPINOZST',0,ZHOOK_HANDLE)
 
 ! ----------------------------------------------------------------------------
 
@@ -73,5 +73,5 @@ ENDIF
 
 ! ----------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPINOZSTDM',1,ZHOOK_HANDLE)
-END SUBROUTINE GPINOZSTDM
+IF (LHOOK) CALL DR_HOOK('GPINOZST',1,ZHOOK_HANDLE)
+END SUBROUTINE GPINOZST

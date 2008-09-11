@@ -7,7 +7,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 
 USE YOMSTDIN , ONLY : NUM_TIME_SLOTS
 USE YOMPER   , ONLY : TIME_SLOT_YYYYMMDD,TIME_SLOT_HHMMSS
-USE strhandler, only : toupper
+USE strhandler_mod, only : toupper
 
 
 IMPLICIT NONE

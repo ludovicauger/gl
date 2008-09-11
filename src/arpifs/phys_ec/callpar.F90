@@ -528,7 +528,7 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
  & RALVDCP  ,RALSDCP  ,RTWAT    ,RTICE    ,RTICECU  ,&
  & RTWAT_RTICE_R      ,RTWAT_RTICECU_R    ,RVTMP2  
 USE YOEPHLI  , ONLY : LPHYLIN
-USE YOMSTOPH , ONLY : LSTOPH   ,NSTOCPHY, NSTOCHOPT, LFORCENL,NFORCESTART,NFORCEEND, & 
+USE STOPH_MIX , ONLY : LSTOPH   ,NSTOCPHY, NSTOCHOPT, LFORCENL,NFORCESTART,NFORCEEND, & 
  & LSTOPH_CASBS, AMAGSTOPH_CASBS, & 
  & LSTOPH_SPBS, LEXTRAFIELDS, ALPHA_DEEP_CONV,ALPHA_SHAL_CONV, &
  & RATIO_BACKSCAT,TOT_BACKSCAT
@@ -1040,7 +1040,7 @@ END INTERFACE
 #include "qnegat.intfb.h"
 #include "radheatn.intfb.h"
 #include "radina.intfb.h"
-#include "uvrad.intfb.h"
+#include "uvradi.intfb.h"
 #include "satur.intfb.h"
 #include "sltend.intfb.h"
 #include "sltend1.intfb.h"
@@ -1938,7 +1938,7 @@ IF ( LERADI ) THEN
         LUVDBG=.TRUE.
       ENDIF
 
-      CALL UVRAD &
+      CALL UVRADI &
         & ( KIDIA, KFDIA, KLON , KTDIA , KLEV , JCAER, NSW   , NUV  , &
         &   ZALBD, ZALBP, PAPRS, PAPRSF, ZCCNL, ZCCNO, RCARDI, PNEB , &
         &   PGELAM,PCLON, PSLON, PDELP , PGEMU, PMU0 , ZO3P  , PQ   , PQSAT, &

@@ -74,7 +74,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "wrmlppadm.intfb.h"
+#include "wrmlppa.intfb.h"
 #include "wrmlppg.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -95,7 +95,7 @@ ENDIF
 !*       1.2   ARPEGE FILE OUTPUT
 
 IF(.NOT.LGRBOP) THEN
-  CALL WRMLPPADM(CDCONF)
+  CALL WRMLPPA(CDCONF)
 ENDIF
 
 !     ------------------------------------------------------------------

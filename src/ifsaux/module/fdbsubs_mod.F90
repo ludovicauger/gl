@@ -1,6 +1,6 @@
-MODULE fdbsubs
+MODULE fdbsubs_mod
 !
-!== fdbsubs.F90 ==
+!== fdbsubs_mod.F90 ==
 !
 ! A module to encapsulate FDB-calls in order to call Dr.Hook
 !
@@ -129,4 +129,4 @@ ENDIF
 IF (LHOOK) CALL DR_HOOK('IWRITEFDB',1,ZHOOK_HANDLE)
 END FUNCTION IWRITEFDBSUBS
 
-END MODULE fdbsubs
+END MODULE fdbsubs_mod

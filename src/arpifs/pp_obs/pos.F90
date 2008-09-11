@@ -214,7 +214,7 @@ USE YOMAFN   , ONLY : TFP_ABS  ,TFP_CLF  ,TFP_DIV  ,TFP_ETH  ,TFP_FIS  ,&
  & TFP_CUF1 ,TFP_CUF2 ,TFP_CUF3 ,TFP_CUF4 ,TFP_CUF5 ,TFP_SRE  ,&
  & TFP_DAL  ,TFP_DOM  ,TFP_UAL  ,TFP_UOM  ,TFP_UEN  ,TFP_UNEBH,&
  & TFP_ERA40,TFP_THV  ,TFP_ETAD,TFP_LRCH4,TFP_CH4S  ,TFP_HL
-USE SURFACE_FIELDS  , ONLY : YSD_XA,YSD_XAD
+USE SURFACE_FIELDS_MIX  , ONLY : YSD_XA,YSD_XAD
 USE YOM_YGFL , ONLY : NGFL_EXT, NAERO, NGHG, NGRG, NTRAC, NERA40,&
  &  YLRCH4, YCH4S
 
@@ -1235,7 +1235,7 @@ IF (LL_VD.OR.LL_VW.OR.LL_WWS) THEN
     ! ky: for the time being, LLVFE is set to .F. anytime because half level
     !     values of ZWWT0 may be required in parts 2 and 3, and because
     !     hard coded FD code for conversions [Delta(w)] <-> w is also present
-    !     in routines like SPECFITADM and SPECFITG; the VFE case
+    !     in routines like SPECFITA and SPECFITG; the VFE case
     !     must be properly studied and coded later. Provisionally, a FD 
     !     calculation of "w" at half levels is kept, even in a FULL-POS task
     !     running with LVERTFE.AND.LVFE_GW

@@ -13,7 +13,7 @@ USE YOMPHY   , ONLY : LRAYFM
 USE YOMPRAD  , ONLY : NRIMAXT  ,NRIMAXLT
 USE YOMRADF  , ONLY : EMTD     ,TRSW     ,EMTC     ,TRSC     ,TAUAER   ,&
  & SRSWD    ,SRSWDCS  ,SRSWPAR  ,SRSWUVB, SRSWPARC, SRSWTINC  
-USE SURFACE_FIELDS , ONLY : SP_SB,SP_SG,SP_RR,&
+USE SURFACE_FIELDS_MIX , ONLY : SP_SB,SP_SG,SP_RR,&
  & SD_VF,SD_VN,SD_VD, &
  & YSP_RR, YSD_VF, YSD_VN
 USE YOM_YGFL , ONLY : YGFL     ,YQ       , YO3
@@ -50,7 +50,7 @@ USE YOMGC    , ONLY : OROG
 
 !     Externals.
 !     ----------
-!        Called by SCAN2M and SCAN2MDM.
+!        Called by SCAN2M and SCAN2M.
 
 !     Reference.
 !     ----------

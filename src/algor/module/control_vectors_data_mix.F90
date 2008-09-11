@@ -1,4 +1,4 @@
-MODULE CONTROL_VECTORS_DATA
+MODULE CONTROL_VECTORS_DATA_MIX
 
 !   Purpose.
 !   --------
@@ -144,4 +144,4 @@ END SUBROUTINE setup_ctlvec
 
 ! ------------------------------------------------------------------
 
-END MODULE CONTROL_VECTORS_DATA
+END MODULE CONTROL_VECTORS_DATA_MIX

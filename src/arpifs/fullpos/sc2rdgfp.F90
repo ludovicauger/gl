@@ -8,7 +8,7 @@ SUBROUTINE SC2RDGFP(KPROMA,KFIELDS,PBUF,KSTAGPB,KSTA,KEND,PGP)
 
 !     SC2RDGFP is identical to the old version of SC2RDG, which was used
 !     before the introduction of the "gridpoint_buffer" type. It is retained
-!     for use with AFPBUF because gridpoint_buffers assume KPROMA=NPROMA.
+!     for use with AFPBUF because gridpoint_buffers_mix assume KPROMA=NPROMA.
 
 !**   Interface.
 !     ----------

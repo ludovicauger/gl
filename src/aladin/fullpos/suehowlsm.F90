@@ -95,7 +95,7 @@ SUBROUTINE SUEHOWLSM(KAFPB,PTMERGL,PTSIN,PLSMIN,PTSOUT,PLSMOUT,KLSIM,KBINL,&
 !     ----------
 
 !        No external.
-!        Called by SUWFPBUF.
+!        Called by SUFPWFPBUF.
 
 !     Reference.
 !     ----------

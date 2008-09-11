@@ -1,6 +1,6 @@
-MODULE RANDOM_STREAMS
+MODULE YOMRANDOM_STREAMS
 
-!**** *RANDOM_STREAMS*  - Globally-available random number streams 
+!**** *YOMRANDOM_STREAMS*  - Globally-available random number streams 
 
 !  Original :      2004-05-06 - Mike Fisher
 !  Modifications: 07-09-2006 - Judith Berner
@@ -8,7 +8,7 @@ MODULE RANDOM_STREAMS
    
                   
 
-USE RANDOM_NUMBERS, ONLY: randomNumberStream
+USE RANDOM_NUMBERS_MIX, ONLY: randomNumberStream
 
 IMPLICIT NONE
 
@@ -19,4 +19,4 @@ TYPE (randomNumberStream) :: yd_random_stream_stochphys
 TYPE (randomNumberStream) :: yd_random_stream_stochphys_CABS
 TYPE (randomNumberStream) :: yd_random_stream_stochphys_SPBS
 
-END MODULE RANDOM_STREAMS
+END MODULE YOMRANDOM_STREAMS

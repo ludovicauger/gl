@@ -126,7 +126,7 @@ USE YOMMP    , ONLY : NSLOFF   ,NFRSTLOFF
 !                             interpolations at this point.
 !                   LAINOR2AD-Computes the origin point coordinates then
 !                             interpolations at this point.
-!                   Called by CPG2LGAD.
+!                   Called by CPG2LAGAD.
 
 !     Reference.
 !     ----------

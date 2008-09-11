@@ -18,7 +18,7 @@ USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM    ,&
  & RALPW    ,RBETW    ,RGAMW    ,RALPS    ,RBETS    ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMDPHY  , ONLY : NTSSG
-USE SURFACE_FIELDS  , ONLY : YSD_VFD, YSD_VPD, YSD_VVD ,YSD_VAD
+USE SURFACE_FIELDS_MIX  , ONLY : YSD_VFD, YSD_VPD, YSD_VVD ,YSD_VAD
 USE YOMPHY   , ONLY : LMPHYS   ,LOZONE   ,LRAYFM   ,LSOLV    ,LRAYFM15, LRAYLU
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMPHY3  , ONLY : RII0
@@ -150,12 +150,12 @@ LOGICAL :: LLFIRSTCALL = .TRUE.
 #include "suecozo.intfb.h"
 #include "su_ghgclim.intfb.h"
 #include "suecozcaqua.intfb.h"
-#include "updclidm.intfb.h"
+#include "updcli.intfb.h"
 #include "updclie.intfb.h"
 #include "updclie_co2.intfb.h"
 #include "updcpl.intfb.h"
 #include "updmoon.intfb.h"
-#include "updnuddm.intfb.h"
+#include "updnud.intfb.h"
 #include "updo3ch.intfb.h"
 #include "updrgas.intfb.h"
 
@@ -494,7 +494,7 @@ IF(NSTASS < ITIME)THEN
       IGP=MAX(IGP,14)
     ENDIF
     IF(.NOT.LSCMEC) THEN
-      CALL UPDCLIDM(IGP)
+      CALL UPDCLI(IGP)
     ENDIF
   ENDIF
 ENDIF
@@ -504,13 +504,13 @@ IF(NSTASS < ITIME .AND. NFNUDG == 7 )THEN
   IF(LNUDG)THEN
     IGP=NTOTFNUDG/NFNUDG
     IF(.NOT.LSCMEC) THEN
-      CALL UPDNUDDM(IGP)
+      CALL UPDNUD(IGP)
     ENDIF
   ENDIF
 ENDIF
 IF (LNUDG .AND. MOD(KSTEP,NFRHIS) == 0 .AND. NFNUDG == 2 ) THEN
   IGP=NTOTFNUDG/NFNUDG
-  CALL UPDNUDDM(IGP)
+  CALL UPDNUD(IGP)
 ENDIF
 
 LLCPL=LMCC03.OR.LMCC05

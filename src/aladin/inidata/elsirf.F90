@@ -47,7 +47,7 @@ SUBROUTINE ELSIRF(KFIC,LDFIRST)
 !        Modified : anonymous   99-02-11 (for canari, do not read 3D fields)
 !        Modified : R. ElKhatib 99-07-29 IFILE for SUSPEC etc
 !        Modified : P. Smolikova 02-09-30 (interface to SUSPEC for d4 in NH)
-!        R. El Khatib : 02-02-19 SPECFITADM rewritten
+!        R. El Khatib : 02-02-19 SPECFITA rewritten
 !        Modified : G. Hello 03-09-19 call to gnhpdvdconv with LNHDYN
 !        Modified : G. Radnoti 03-10-02 LGPUA replaced by YGFL%NUMGPFLDS>0 
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
@@ -67,7 +67,7 @@ USE YOMCT0   , ONLY : NCONF    ,LFPART2  ,LSPRT    ,LFBDAP,&
 USE YOMDYNA  , ONLY : LRWSDLR 
 USE YOMCFU   , ONLY : LCUMFU   ,LREACFU
 USE YOMXFU   , ONLY : LXFU     ,LREAXFU
-USE SURFACE_FIELDS   , ONLY : NSURFL
+USE SURFACE_FIELDS_MIX   , ONLY : NSURFL
 USE YOM_YGFL , ONLY : YGFL
 
 !----------------------------------------------------------------------
@@ -92,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "cormass3a.intfb.h"
 #include "especrt.intfb.h"
-#include "specfitadm.intfb.h"
+#include "specfita.intfb.h"
 #include "spnh_conv_nhvar.intfb.h"
 #include "spnh_conv_prhs.intfb.h"
 #include "sugrcfu.intfb.h"
@@ -134,7 +134,7 @@ ENDIF
 
 IF (KFIC /= 8.OR.NCONF /= 701) THEN
   IF (LFPART2) THEN
-    CALL SPECFITADM
+    CALL SPECFITA
     IF (LHOOK) CALL DR_HOOK('ELSIRF',1,ZHOOK_HANDLE)
     RETURN
   ENDIF

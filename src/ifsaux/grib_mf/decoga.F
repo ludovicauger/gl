@@ -206,7 +206,7 @@ C
 C
 C
 
-      USE SDL_MODULE   , ONLY : SDL_SRLABORT
+      USE SDL_MOD   , ONLY : SDL_SRLABORT
 
 #include "precision.h"
 C

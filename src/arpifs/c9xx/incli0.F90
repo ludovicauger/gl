@@ -44,7 +44,7 @@ USE YOMCLI   , ONLY : LIEEE    ,LGLOBE   ,NPINT    ,NDATX    ,&
 !     EXTERNALS.
 !     ----------
 
-!      ALCLIA , DEALCLIA
+!      SUALCLIA , DEALCLIA
 !      INTER0 , EINTER0
 !      INCLI1 , EINCLI1
 !      INCLI2 , EINCLI2
@@ -127,7 +127,7 @@ REAL(KIND=JPRB) :: ZCV, ZEPS, ZLATN, ZLATS, ZLONE, ZLONW, ZX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
-#include "alclia.intfb.h"
+#include "sualclia.intfb.h"
 #include "dealclia.intfb.h"
 #include "eincli1.intfb.h"
 #include "eincli2.intfb.h"
@@ -551,7 +551,7 @@ ENDIF
 !*       2.1   MEMORY ALLOCATION
 
 IF ( LN923 .AND. N923 == 1 ) THEN
-  CALL ALCLIA
+  CALL SUALCLIA
 ENDIF
 
 !*       2.2   NEW C923

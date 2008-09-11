@@ -1,11 +1,11 @@
-SUBROUTINE SUPTRGPNH(KGPPC,KGPPCO_Y,KGPPCO_RR,KGPPCO_GL,KGPPCO_GM,KGPPCO_WW,&
+SUBROUTINE SUPTRGPPC(KGPPC,KGPPCO_Y,KGPPCO_RR,KGPPCO_GL,KGPPCO_GM,KGPPCO_WW,&
  & KGPPCF_U ,KGPPCF_V,KGPPCF_T,KGPPCF_PD,KGPPCF_VD,KGPPCF_SP, &
  & KGPPCF_CP,KGPPCF_CPSI,&
  & KGPPCF_NHX,KGPPCF_UP,KGPPCF_VP,KGPPCF_TP,KGPPCF_GFLP,KGPPCF_BBC, &
  & KFGPPC)
 
-! SUPTRGPNH - Pointers of PTRGPNH.
-!             See PTRGPNH for comments of dummy arguments.
+! SUPTRGPPC - Pointers of PTRGPPC.
+!             See PTRGPPC for comments of dummy arguments.
 !             KGPPCO_.. are used for LPC_OLD;
 !             KGPPCF_.. are used for LPC_FULL.
 !             KFGPPC is the number of 2D fields contained in GPPCBUF.
@@ -89,7 +89,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUPTRGPNH',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',0,ZHOOK_HANDLE)
 
 !------------------------------------------------------------------------------
 
@@ -190,7 +190,7 @@ ENDIF
 
 !------------------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUPTRGPNH',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUPTRGPPC',1,ZHOOK_HANDLE)
 
-END SUBROUTINE SUPTRGPNH
+END SUBROUTINE SUPTRGPPC
 

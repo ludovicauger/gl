@@ -134,7 +134,7 @@ ENDIF
 !        2.3 Compute additional values
 
 ! Provisional initialization of NCHKTEND
-! NCHKTEND will be reset in echkevo
+! NCHKTEND will be reset in chkevo
 
 IF (LECHKTND) THEN
   NCHKTEND= NFLDCHK*NDLON*NDGLG

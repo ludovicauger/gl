@@ -42,7 +42,7 @@ USE YOMSC2   , ONLY : NFLDOBB1
 USE YOMMP    , ONLY : NSLCORE  ,NASLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0
 USE YOM_YGFL , ONLY : YGFL
-USE GOMS     , ONLY : NGOMGFL,YGOMGFL
+USE GOMS_MIX     , ONLY : NGOMGFL,YGOMGFL
 
 !    -------------------------------------------------------------------
 

@@ -25,7 +25,7 @@ SUBROUTINE INIPGO(KBLOCKS,KNBARP)
 !     -------
 !        See documentation
 
-!     Externals.   ALLPGO - memory manager allocation
+!     Externals.   SUALPGO - memory manager allocation
 !     ----------
 
 !     Reference.
@@ -57,7 +57,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KBLOCKS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNBARP 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "allpgo.intfb.h"
+#include "sualpgo.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -71,7 +71,7 @@ NLENINT=NLENIND+1000
 NLENCHA=6000
 NLENNAM=12
 
-CALL ALLPGO
+CALL SUALPGO
 
 !     ------------------------------------------------------------------
 

@@ -88,7 +88,7 @@ SUBROUTINE SUEHOW2(KDGLG,&
 !     ----------
 
 !        No external.
-!        Called by CPCLIMO and SUWFPBUF.
+!        Called by CPCLIMO and SUFPWFPBUF.
 
 !     Reference.
 !     ----------

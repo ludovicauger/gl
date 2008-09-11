@@ -46,7 +46,7 @@ SUBROUTINE SUPERT(YD_PERTURB,PVAL)
 !     C.Fischer    99-03-04 : Not without relationship to E Holm's comment,
 !                             provide scaled perturbations for the mean wind
 !                             in Aladin
-!     M.Fisher     02-09-30 : RANDOM_NUMBERS
+!     M.Fisher     02-09-30 : RANDOM_NUMBERS_MIX
 !     Y.Tremolet   02-11-12 : Use control_vectors.
 !     C.Soci       03-05-23 : Provisional switch off of setimzero for LAM
 !                             (zeros produce corrupted TL tests in e501)
@@ -61,7 +61,7 @@ USE YOMCT0, ONLY: LELAM
 USE YOMDIM, ONLY: NFLEVG, NSPEC2G
 USE YOMCVA, ONLY: YRSCALPSQRT, NVA3D, NVA2D
 USE CONTROL_VECTORS
-USE RANDOM_NUMBERS
+USE RANDOM_NUMBERS_MIX
 
 IMPLICIT NONE
 

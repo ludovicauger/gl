@@ -139,7 +139,7 @@ C            (LFISFM)
 C-----------------------------------------------------------------------
 C
 #ifndef f77
-      USE SDL_MODULE   , ONLY : SDL_SRLABORT
+      USE SDL_MOD   , ONLY : SDL_SRLABORT
 #endif
 #include "lficom0.h"
 #ifndef f77

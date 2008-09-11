@@ -41,8 +41,8 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 USE YOMGFL   , ONLY : GFL      ,GFL5
 USE YOMSIMPHL, ONLY : LSIMPH   
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT0,YT9,YT5,YT1
-USE YOMOML
-USE SURFACE_FIELDS, ONLY : YSD_VFD   
+USE OML_MOD
+USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD   
 
 !**** *CPGAD* - Adjoint grid point calculations.
 
@@ -167,12 +167,12 @@ USE SURFACE_FIELDS, ONLY : YSD_VFD
 !      Modified 03-05-21 by C. Temperton: Case LSPRT=.TRUE.
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   10-Jan-2004 M. Hamrud  CY28R1 Cleaning
-!      Jan-2004 K. YESSAD  split GPSPV into GPSPV + GPMPFC_GMVS;
+!      Jan-2004 K. YESSAD  split GP_SPV into GP_SPV + GPMPFC_GMVS;
 !                          remove ZSPT.. arrays and use PGMVS instead.
 !      Jan-2004 K. YESSAD  make the code valid for any value of NFLSA.
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LLFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
-!   06-Jul-2004 K. Yessad  Pointers of PTRGPNH are now computed in SUDIM2.
+!   06-Jul-2004 K. Yessad  Pointers of PTRGPPC are now computed in SUDIM2.
 !      Jul-2004 K. Yessad  Modularization of CPGTL according to CPG.
 !   17-Apr-2007 S. Ivatek-S Over dimensioning of ZGPNH and ZGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf

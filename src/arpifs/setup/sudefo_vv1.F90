@@ -1,8 +1,8 @@
-SUBROUTINE DFLTVV1(LDECMWF,KFLEV,PVALH,PVBH,PVP00)
+SUBROUTINE SUDEFO_VV1(LDECMWF,KFLEV,PVALH,PVBH,PVP00)
 
 #ifdef DOC
 
-!**** *DFLTVV1*  - Routine to initialize default values of vertical coordinate
+!**** *SUDEFO_VV1*  - Routine to initialize default values of vertical coordinate
 
 !     Purpose.
 !     --------
@@ -12,7 +12,7 @@ SUBROUTINE DFLTVV1(LDECMWF,KFLEV,PVALH,PVBH,PVP00)
 !**   Interface.
 !     ----------
 
-!     *CALL* DFLTVV1
+!     *CALL* SUDEFO_VV1
 
 !        Explicit arguments :
 !        --------------------
@@ -67,7 +67,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*         1. READ NAMELISTS.
 !          ------------------
 
-IF (LHOOK) CALL DR_HOOK('DFLTVV1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUDEFO_VV1',0,ZHOOK_HANDLE)
 IF (LDECMWF) THEN
   IF (KFLEV == 19) THEN
     PVALH(0)=0.0_JPRB
@@ -323,6 +323,6 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('DFLTVV1',1,ZHOOK_HANDLE)
-END SUBROUTINE DFLTVV1
+IF (LHOOK) CALL DR_HOOK('SUDEFO_VV1',1,ZHOOK_HANDLE)
+END SUBROUTINE SUDEFO_VV1
 

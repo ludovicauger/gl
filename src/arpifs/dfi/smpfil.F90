@@ -1,15 +1,15 @@
-SUBROUTINE SIMFIL(KSTEP,LDWIND,PHW)
+SUBROUTINE SMPFIL(KSTEP,LDWIND,PHW)
 
 #ifdef DOC
 
-!**** *SIMFIL* -  Computing simple non-recursive DFI weights
+!**** *SMPFIL* -  Computing simple non-recursive DFI weights
 
 !     Purpose :  Computes filtering weights used during
 !     -------    digital filter initialization : ideal low-pass filters
 
 !** Interface :
 !   ----------
-!              *CALL* *SIMFIL(KSTEP,LDWIND,PHW)*
+!              *CALL* *SMPFIL(KSTEP,LDWIND,PHW)*
 
 !              Explicit arguments : KSTEP: number of time-steps in one directono
 !              -------------------  LDWIND: using Lanczos window
@@ -32,7 +32,7 @@ SUBROUTINE SIMFIL(KSTEP,LDWIND,PHW)
 
 !     Modifications :
 !     -------------
-!        Original : 93-08-26 , from SUEFW
+!        Original : 93-08-26 , from SUFW
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !----------------------------------------------------------------------
 #endif
@@ -51,7 +51,7 @@ REAL(KIND=JPRB) :: ZH, ZH0, ZH1, ZH2, ZHSUM, ZKSTEP, ZPI, ZSTEP, ZTETAC, ZWI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 ! Everything reset.
-IF (LHOOK) CALL DR_HOOK('SIMFIL',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SMPFIL',0,ZHOOK_HANDLE)
 DO J=1,181
   PHW(J)= 0.0_JPRB
 ENDDO
@@ -88,6 +88,6 @@ DO J=1,2*KSTEP+1
   PHW(J)= PHW(J)/ZHSUM
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('SIMFIL',1,ZHOOK_HANDLE)
-END SUBROUTINE SIMFIL
+IF (LHOOK) CALL DR_HOOK('SMPFIL',1,ZHOOK_HANDLE)
+END SUBROUTINE SMPFIL
 

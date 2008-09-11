@@ -1,4 +1,4 @@
-SUBROUTINE GPSPVTL( &
+SUBROUTINE GP_SPVTL( &
  ! - INPUT --------------------------------------------------------------
  & LDLADNMI,KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,&
@@ -18,7 +18,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 
 #ifdef DOC
 !------------------------------------------------------------------------------
-!**** *GPSPVTL* - 
+!**** *GP_SPVTL* - 
 
 ! Purpose
 ! -------
@@ -107,8 +107,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPSPVTL',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'GPSPVTL') CALL ABOR1('GPSPVTL: BAD NUMBER OF ARGUMENTS!')
+IF (LHOOK) CALL DR_HOOK('GP_SPVTL',0,ZHOOK_HANDLE)
+IF(CDLOCK /= 'GP_SPVTL') CALL ABOR1('GP_SPVTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -137,5 +137,5 @@ ENDIF
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPSPVTL',1,ZHOOK_HANDLE)
-END SUBROUTINE GPSPVTL
+IF (LHOOK) CALL DR_HOOK('GP_SPVTL',1,ZHOOK_HANDLE)
+END SUBROUTINE GP_SPVTL

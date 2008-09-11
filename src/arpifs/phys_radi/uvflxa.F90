@@ -17,7 +17,7 @@ SUBROUTINE UVFLXA &
 !**   INTERFACE.
 !     ----------
 
-!          *UVFLXA* IS CALLED FROM *UVRAD*.
+!          *UVFLXA* IS CALLED FROM *UVRADI*.
 
 !        IMPLICIT ARGUMENTS :
 !        --------------------
@@ -137,7 +137,7 @@ IF (LHOOK) CALL DR_HOOK('UVFLXA',0,ZHOOK_HANDLE)
 !*         1.     VALID FOR SPECTRAL INTERVAL WITHIN 280-400 NM
 !                 ---------------------------------------------
 
-!*         1.1    OPTICAL THICKNESS FOR RAYLEIGH SCATTERING  (in *UVRAD*)
+!*         1.1    OPTICAL THICKNESS FOR RAYLEIGH SCATTERING  (in *UVRADI*)
 !                 -------------------------------------------------------
 
 !     ------------------------------------------------------------------

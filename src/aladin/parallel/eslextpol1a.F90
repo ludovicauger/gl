@@ -67,7 +67,7 @@ USE YOMDIM   , ONLY : NDGUXG   ,NDLUXG
 !     Externals.
 !     ----------
 !      None.
-!      Is called by SCAN2MDM, SCAN2MTL, CPCLIMI, CPCLIMO, FPMODPREC.
+!      Is called by SCAN2M, SCAN2MTL, CPCLIMI, CPCLIMO, FPMODPREC.
 
 !     Method.
 !     -------

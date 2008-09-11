@@ -75,7 +75,7 @@ character(len=1) :: cld_conf
                      
 !* INTERFACES
 #include "onedvar_obsop.intfb.h"
-#include "onedvar_obsop_grad.intfb.h"
+#include "onedvar_obsop_gr.intfb.h"
 #include "abor1.intfb.h"
 
 if (lhook) call dr_hook('ONEDVAR_SIMUL',0,zhook_handle)
@@ -178,7 +178,7 @@ z1d_x_xt (inumb,:) = p1d_x_xt (:)
 z1d_x    (inumb,:) = zx       (:)
 z1d_dj_o (inumb,:) = zdj_o    (:)
 
-call onedvar_obsop_grad (ksat, knumb, k1d_x, k1d_y, k1d_z, &
+call onedvar_obsop_gr (ksat, knumb, k1d_x, k1d_y, k1d_z, &
                       &  z1d_x, z1d_x_xt, z1d_y, z1d_dj_o, z1d_dj_ox)
 
 zy     (:) = z1d_y     (inumb,:)

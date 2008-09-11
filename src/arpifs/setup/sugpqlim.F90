@@ -1,6 +1,6 @@
-SUBROUTINE SUGPQLIMDM
+SUBROUTINE SUGPQLIM
 
-!**** *SUGPQLIMDM*  - Limit gridpoint Q to within 0-1 in relative humidity
+!**** *SUGPQLIM*  - Limit gridpoint Q to within 0-1 in relative humidity
 
 !     Purpose.
 !     --------
@@ -8,7 +8,7 @@ SUBROUTINE SUGPQLIMDM
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUGPQLIMDM(.....)*
+!        *CALL* *SUGPQLIM(.....)*
 
 !        Explicit arguments :
 !        --------------------
@@ -77,7 +77,7 @@ REAL(KIND=JPRB) :: ZESOP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "gppre.intfb.h"
-#include "specrtdm.intfb.h"
+#include "specrt.intfb.h"
 #include "speree.intfb.h"
 
 #include "fcttrm.h"
@@ -90,10 +90,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     SPECRTSM/DM is normally not called because LSPRT is set false
 !     locally inside RDFPINC. Note, SPECRT is not exactly invertible.
 
-IF (LHOOK) CALL DR_HOOK('SUGPQLIMDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUGPQLIM',0,ZHOOK_HANDLE)
 IF(LSPRT) THEN
-  WRITE(NULOUT,*) ' Calling SPECRTDM(1) in SUGPQLIMDM'
-  CALL SPECRTDM(1)
+  WRITE(NULOUT,*) ' Calling SPECRT(1) in SUGPQLIM'
+  CALL SPECRT(1)
 ENDIF
 
 CALL SPEREE(NFLSUR,NFLEVG,SPT,ZZT)
@@ -114,8 +114,8 @@ ENDDO
 CALL SPEREE(1,1,SPSP,ZPS)
 
 IF(LSPRT) THEN
-  WRITE(NULOUT,*) ' Calling SPECRTDM(0) in SUGPQLIMDM'
-  CALL SPECRTDM(0)
+  WRITE(NULOUT,*) ' Calling SPECRT(0) in SUGPQLIM'
+  CALL SPECRT(0)
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -165,5 +165,5 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGPQLIMDM',1,ZHOOK_HANDLE)
-END SUBROUTINE SUGPQLIMDM
+IF (LHOOK) CALL DR_HOOK('SUGPQLIM',1,ZHOOK_HANDLE)
+END SUBROUTINE SUGPQLIM

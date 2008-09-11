@@ -1,4 +1,4 @@
-SUBROUTINE EZEROACU(PSPA3,PSPD2D,PSPA1)
+SUBROUTINE ZEROACU(PSPA3,PSPD2D,PSPA1)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -9,14 +9,14 @@ USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 
 #ifdef DOC
 
-!**** *EZEROACU*  - Sets back accumulating arrays to zero
+!**** *ZEROACU*  - Sets back accumulating arrays to zero
 
 !     Purpose.
 !     --------
 
 !**   Interface.
 !     ----------
-!        *CALL* EZEROACU
+!        *CALL* ZEROACU
 !        Explicit arguments :
 !        --------------------
 
@@ -63,7 +63,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 
 !  Set arrays to zero
-IF (LHOOK) CALL DR_HOOK('EZEROACU',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('ZEROACU',0,ZHOOK_HANDLE)
 
 DO JLEV=1,NFLEVL
   PSPA1(JLEV,1)= 0.0_JPRB
@@ -88,5 +88,5 @@ DO JS3=1,NS3D
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('EZEROACU',1,ZHOOK_HANDLE)
-END SUBROUTINE EZEROACU
+IF (LHOOK) CALL DR_HOOK('ZEROACU',1,ZHOOK_HANDLE)
+END SUBROUTINE ZEROACU

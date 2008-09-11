@@ -106,7 +106,7 @@ USE YOMGEM   , ONLY : VBH      ,VAH      ,VC       ,VDELB
 USE YOMCST   , ONLY : RG
 USE YOMPHY   , ONLY : LSOLV    ,LSNV
 USE YOMPHY2  , ONLY : HVCLS    ,HTCLS    ,LRAFTUR
-USE SURFACE_FIELDS, ONLY : YSD_VVD
+USE SURFACE_FIELDS_MIX, ONLY : YSD_VVD
 
 !-----------------------------------------------------------------------
 

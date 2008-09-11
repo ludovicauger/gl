@@ -41,7 +41,7 @@ USE YOMXFU   , ONLY : NFDXFU   ,NRAZTS   ,NFRRAZ   ,JPFUXT   ,N1RAZ
 !         FAIRNO
 !         FAIRME
 !         LFILAF
-!         WRXFUDM
+!         WRXFU
 
 !     REFERENCE.
 !     ----------
@@ -69,7 +69,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "newfa.intfb.h"
 #include "suppdate.intfb.h"
-#include "wrxfudm.intfb.h"
+#include "wrxfu.intfb.h"
 
 !     -------------------------------------------------------------
 
@@ -105,7 +105,7 @@ ENDIF
 !*       3.  WRITE GRID POINT FIELDS ON *FA* FILE
 !            -------------------------------------
 
-CALL WRXFUDM(NULUSR2)
+CALL WRXFU(NULUSR2)
 
 !*       4.    CLOSE FILE
 !              ----------

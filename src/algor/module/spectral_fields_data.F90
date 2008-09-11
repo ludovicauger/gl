@@ -2,7 +2,7 @@ MODULE SPECTRAL_FIELDS_DATA
 
 !     Purpose.
 !     --------
-!       Type definition and data for SPECTRAL_FIELDS.
+!       Type definition and data for SPECTRAL_FIELDS_MOD.
 !
 !     Author.
 !     -------

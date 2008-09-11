@@ -87,7 +87,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 
-#include "namfpezo.h"
+#include "nemfpezo.h"
 
 !-----------------------------------------------------------------------
 
@@ -119,8 +119,8 @@ ELSE
 
 !*    Read namelist
 
-  CALL POSNAM(NULNAM,'NAMFPEZO')
-  READ(NULNAM,NAMFPEZO)
+  CALL POSNAM(NULNAM,'NEMFPEZO')
+  READ(NULNAM,NEMFPEZO)
 
 !*    Controls
 

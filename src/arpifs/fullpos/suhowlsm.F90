@@ -103,7 +103,7 @@ SUBROUTINE SUHOWLSM(KDGSA,KDGEN,KFRSTLOFF,PLATIN,KAFPB,PTMERGL,PTSIN,&
 !     ----------
 
 !        No external.
-!        Called by SUWFPBUF.
+!        Called by SUFPWFPBUF.
 
 !     Reference.
 !     ----------

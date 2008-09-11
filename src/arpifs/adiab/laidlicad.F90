@@ -1,10 +1,10 @@
-SUBROUTINE LAIDLICA(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
+SUBROUTINE LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,&
  & PDLAT,PDLO,KL0,&
  & PXSL,PXF)  
 
 #ifdef DOC
-!**** *LAIDLICA  -  semi-LAgrangian scheme:
+!**** *LAIDLICAD  -  semi-LAgrangian scheme:
 !                 Bilinear horizontal interpolations for one variable.
 !                 Adjoint code of LAIDLIC.
 
@@ -14,7 +14,7 @@ SUBROUTINE LAIDLICA(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDLICA(KPROMA,KPROMB,KSTART,KPROF,KFLEV
+!        *CALL* *LAIDLICAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
 !                       ,KFLDN,KFLDX
 !                       ,PDLAT,PDLO,KL0
 !                       ,PXSL,PXF)
@@ -112,7 +112,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !        1.1   Computation of coordinates and distances.
 !              Lat and Lon are not allowed to vary with jlev!
 
-IF (LHOOK) CALL DR_HOOK('LAIDLICA',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('LAIDLICAD',0,ZHOOK_HANDLE)
 ILEV=1
 DO JROF=KSTART,KPROF
   ZDLAT =PDLAT(JROF,ILEV)
@@ -151,6 +151,6 @@ DO JROF=KSTART,KPROF
   ENDDO
 ENDDO
 
-IF (LHOOK) CALL DR_HOOK('LAIDLICA',1,ZHOOK_HANDLE)
-END SUBROUTINE LAIDLICA
+IF (LHOOK) CALL DR_HOOK('LAIDLICAD',1,ZHOOK_HANDLE)
+END SUBROUTINE LAIDLICAD
 

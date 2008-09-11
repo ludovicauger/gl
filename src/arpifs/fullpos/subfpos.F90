@@ -97,10 +97,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sufpsc2_dep.intfb.h"
 #include "sufptr2.intfb.h"
 #include "sufpwide.intfb.h"
-#include "surfpds.intfb.h"
-#include "suwfpds.intfb.h"
-#include "surfpbuf.intfb.h"
-#include "suwfpbuf.intfb.h"
+#include "sufprfpds.intfb.h"
+#include "sufpwfpds.intfb.h"
+#include "sufprfpbuf.intfb.h"
+#include "sufpwfpbuf.intfb.h"
 #include "fpiniphy.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -129,7 +129,7 @@ IF (LFPOS) THEN
 !*       4. INITIALIZE MODULE YOMWFDS
 !           -------------------------
 
-  CALL SUWFPDS
+  CALL SUFPWFPDS
 
 !*       5. INITIALIZE MODULE YOMSC2
 !           ------------------------
@@ -190,7 +190,7 @@ IF (LFPOS) THEN
 !*       9. INITIALIZE MODULES YOMRFPDS, YOMWFDS, YOMFPTR2
 !           ----------------------------------------------
 
-  CALL SURFPDS
+  CALL SUFPRFPDS
   CALL SUFPTR2
 
 !*      10. INITIALIZE MODULE YOMFPIOS & BUFFER CONTROL ARRAYS
@@ -198,9 +198,9 @@ IF (LFPOS) THEN
 
   CALL SUFPIOS
 
-  IF (NRFPOS > 0) CALL SURFPBUF
+  IF (NRFPOS > 0) CALL SUFPRFPBUF
 
-  CALL SUWFPBUF
+  CALL SUFPWFPBUF
 
 ELSE
 

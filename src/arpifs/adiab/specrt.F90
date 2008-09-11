@@ -1,4 +1,4 @@
-SUBROUTINE SPECRTDM(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
+SUBROUTINE SPECRT(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
      & PGP7Q,PGP7I,PGP7L)
 
 !**** *SPECRT* - Computes spectral coeffs of 'TV' (TV defined as RT/Rd) or
@@ -10,7 +10,7 @@ SUBROUTINE SPECRTDM(KDIR,LDINCR,LDBCKGR,PSP7Q,PSP7I,PSP7L, &
 
 !**   Interface.
 !     ----------
-!        *CALL* *SPECRTDM(KDIR,[LDINCR],[LDBCKGR])
+!        *CALL* *SPECRT(KDIR,[LDINCR],[LDBCKGR])
 
 !        Explicit arguments :
 !        --------------------
@@ -59,7 +59,7 @@ USE YOMCST   , ONLY : RD
 USE YOMGMV   , ONLY : GMV5,GMV5S, YT5
 USE YOMGFL   , ONLY : GFL, GFL5
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI, YR, YS, YG
-USE TRAJECTORY,ONLY : LTRAJGP, GET_TRAJ_GRID
+USE TRAJECTORY_MOD,ONLY : LTRAJGP, GET_TRAJ_GRID
 USE YOMCT3   , ONLY : NSTEP
 USE YOMLUN   , ONLY : NULOUT
 IMPLICIT NONE
@@ -95,7 +95,7 @@ END INTERFACE
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPECRTDM',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SPECRT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -247,5 +247,5 @@ ENDIF
 CALL GSTATS(25,1)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SPECRTDM',1,ZHOOK_HANDLE)
-END SUBROUTINE SPECRTDM
+IF (LHOOK) CALL DR_HOOK('SPECRT',1,ZHOOK_HANDLE)
+END SUBROUTINE SPECRT

@@ -22,8 +22,8 @@ USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
 !     Purpose.
 !     --------
-!        Prepare for calling SCAN2MDM.
-!        Calls SCAN2MDM - interface to grid-point computations.
+!        Prepare for calling SCAN2M.
+!        Calls SCAN2M - interface to grid-point computations.
 
 !**   Interface.
 !     ----------
@@ -38,7 +38,7 @@ USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 !     Method.
 !     -------
 
-!     Externals.   SCAN2MDM  - comp. in grid-point space
+!     Externals.   SCAN2M  - comp. in grid-point space
 !     ----------   
 !                  ZERODDH - zero DDH fields
 !                  USER_CLOCK - timing
@@ -92,7 +92,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "ini1scan2m.intfb.h"
-#include "scan2mdm.intfb.h"
+#include "scan2m.intfb.h"
 #include "zeroddh.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -124,7 +124,7 @@ CALL INI1SCAN2M(CDCONF,NCONF,LLDUM,LLDUM,LLVFP,LLDUM,LLDUM)
 
 !*    1.3   CALLS GRID-POINT CALCULATIONS
 
-CALL SCAN2MDM(CDCONF)
+CALL SCAN2M(CDCONF)
 
 !*    1.4   MAX WIND DIAGNOSTIC (FOR ENHANCED DIFFUSION)
 

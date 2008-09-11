@@ -1,8 +1,8 @@
-SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+SUBROUTINE DFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 #ifdef DOC
 
-!**** *EDFI1*  - Controls integration for digital filter initialization
+!**** *DFI1*  - Controls integration for digital filter initialization
 
 !     Purpose.
 !     --------
@@ -10,7 +10,7 @@ SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 !**   Interface.
 !     ----------
-!        *CALL* *EDFI1(...)*
+!        *CALL* *DFI1(...)*
 
 !        Explicit arguments :
 !        --------------------
@@ -30,8 +30,8 @@ SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 !     Externals.
 !     ----------
-!        EDFI2   : next level DFI routine
-!        EDFI2MOD:        "              (modified version FOR NEDFI=5)
+!        DFI2   : next level DFI routine
+!        DFI2MOD:        "              (modified version FOR NEDFI=5)
 
 !     Reference.
 !     ----------
@@ -46,7 +46,7 @@ SUBROUTINE EDFI1(KDFITYP,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 !     --------------
 !        Original : 92-12-24
 !        D. Giard : 93-07-28 time step as argument ; EINIBACK,EDIACORR,
-!                            EINIFIE replaced by ECOPSP and EDIFSP
+!                            EINIFIE replaced by COPSP and DIFSP
 !        D. Giard : 94-10-18 adiabatic time-step
 !        Modified 95-06-06 by L.Isaksen : Reordering of spectral arrays
 !        D.Giard, J.Latour : 96-09-20 spectral arrays are no longer arguments 
@@ -69,18 +69,18 @@ LOGICAL           ,INTENT(IN)    :: LDIFH
 LOGICAL :: LLDCOR, LLDIAB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "edfi2.intfb.h"
-#include "edfi2mod.intfb.h"
+#include "dfi2.intfb.h"
+#include "dfi2mod.intfb.h"
 
 !  First 3 DFI options: (KDFITYP=1...3)
 
-IF (LHOOK) CALL DR_HOOK('EDFI1',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DFI1',0,ZHOOK_HANDLE)
 IF (KDFITYP <= 3) THEN
   LLDIAB=.TRUE.
   IF (KDFITYP == 1) LLDIAB=.FALSE.
   LLDCOR=.TRUE.
   IF (KDFITYP == 2) LLDCOR=.FALSE.
-  CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+  CALL DFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 ENDIF
 
 !  ADFI + DDFI (KDFITYP=4)
@@ -88,23 +88,23 @@ ENDIF
 IF (KDFITYP == 4) THEN
   LLDCOR=.TRUE.
   LLDIAB=.FALSE.
-  CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+  CALL DFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
   LLDIAB=.TRUE.
-  CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+  CALL DFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 ENDIF
 
 !  Modified DFI (KDFITYP=5)
 
-IF (KDFITYP == 5) CALL EDFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+IF (KDFITYP == 5) CALL DFI2MOD(KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 
 !  Forward or Backward+Forward DDFI (KDFITYP=6)
 
 IF (KDFITYP >= 6) THEN
   LLDCOR=.FALSE.
   LLDIAB=.TRUE.
-  CALL EDFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
+  CALL DFI2(KDFITYP,LLDIAB,LLDCOR,KSTDFI,PSTEP,KSTDFIA,PSTEPA,LDIFH)
 ENDIF
 
-IF (LHOOK) CALL DR_HOOK('EDFI1',1,ZHOOK_HANDLE)
-END SUBROUTINE EDFI1
+IF (LHOOK) CALL DR_HOOK('DFI1',1,ZHOOK_HANDLE)
+END SUBROUTINE DFI1
 
