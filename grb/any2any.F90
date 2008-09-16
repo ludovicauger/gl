@@ -587,12 +587,12 @@ SUBROUTINE any2any(infile,outfile)
  ENDIF
 #endif
 
- IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.new'
 
  SELECT CASE(TRIM(output_format))
 
     CASE('GRIB')
 
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.grib'
        CALL  output_2_grib(inkey,         &
                            nreadkey,      &
                            outfile,       &
@@ -604,6 +604,7 @@ SUBROUTINE any2any(infile,outfile)
        ! SCUM output
        !
 
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.scum'
        CALL  scum_2_ascii(inkey,         &
                           nreadkey,      &
                           outfile,       &
@@ -615,6 +616,7 @@ SUBROUTINE any2any(infile,outfile)
        ! General ASCII output
        !
 
+       IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.scum'
        CALL  output_2_ascii(inkey,         &
                             nreadkey,      &
                             outfile,       &
@@ -622,6 +624,7 @@ SUBROUTINE any2any(infile,outfile)
 
 #ifdef ALADIN
     CASE('FA')
+    IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
     CALL  output_2_fa(inkey,         &
                       nreadkey,      &
                       outfile,       &
@@ -629,7 +632,7 @@ SUBROUTINE any2any(infile,outfile)
 #endif
     CASE('GP_ASCII')
 
-       CALL output_2_gp(allfld,nreadkey)
+       CALL output_2_gp(allfld,nreadkey,outfile)
 
     CASE DEFAULT
 

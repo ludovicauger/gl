@@ -1,4 +1,4 @@
-SUBROUTINE output_2_gp(allfld,nreadkey)
+SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
  
  !
  ! Output of gridpoint data
@@ -8,6 +8,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
 
  ! Modules
 
+ USE griblist, ONLY : print_gribkey
  USE namelist_control, ONLY : outgeo,readkey,gplat,gplon,order
  USE interpol,         ONLY : ii_0,jj_0
 
@@ -15,15 +16,16 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
 
  ! Input
 
- INTEGER, INTENT(IN) ::nreadkey
- REAL,    INTENT(IN) ::allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ INTEGER,         INTENT(IN) :: nreadkey
+ REAL,            INTENT(IN) :: allfld(outgeo%nlon,outgeo%nlat,nreadkey)
+ CHARACTER(LEN=*),INTENT(IN) :: outfile
 
  ! Local
 
  INTEGER :: i,j,nwrite
 
- CHARACTER(LEN=16) :: filename =' '
- CHARACTER(LEN=13)  :: form  = '(xxxen13.3e2)'
+ CHARACTER(LEN=100) :: filename =' '
+ CHARACTER(LEN= 13) :: form  = '(xxxen15.5e2)'
 
  REAL, ALLOCATABLE :: tmp(:,:)
 
@@ -33,6 +35,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
 
  nwrite = 0
  DO i=1,nreadkey
+    IF ( readkey(i)%lwrite ) CALL print_gribkey('Write:',readkey(i))
     IF ( readkey(i)%lwrite ) nwrite = nwrite + 1
  ENDDO
  WRITE(form(2:4),'(I3.3)')nwrite
@@ -47,17 +50,24 @@ SUBROUTINE output_2_gp(allfld,nreadkey)
     ENDIF
  ENDDO
 
- WRITE(filename,'(A2,I4.4,3I2.2,A1,I3.3)') &
- 'gp',                  &
- readkey(1)%yy,         &
- readkey(1)%mm,         &
- readkey(1)%dd,         &
- readkey(1)%hh,         &
- '+',                   &
- readkey(1)%ff 
+
+ IF ( LEN(TRIM(outfile)) == 0 ) THEN
+ 
+    WRITE(filename,'(A2,I4.4,3I2.2,A1,I3.3)') &
+    'gp',                  &
+    readkey(1)%yy,         &
+    readkey(1)%mm,         &
+    readkey(1)%dd,         &
+    readkey(1)%hh,         &
+    '+',                   &
+    readkey(1)%ff 
+
+ ELSE
+    filename = TRIM(outfile)
+ ENDIF
 
  OPEN(10,file=filename)
- WRITE(6,*)'OPEN ',filename
+ WRITE(6,'(2A)')'Open:',TRIM(filename)
  WRITE(10,*)nwrite
 
  DO j=1,nreadkey
