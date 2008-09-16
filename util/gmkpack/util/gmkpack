@@ -1079,6 +1079,7 @@ export GMK_THREADS=1
 export GMKTMP=$GMKTMP
 export GMKROOT=$GMKROOT
 export GMKFILE=$GMKFILE.$LIBOPT
+export PATH=$GMKROOT/util/:$PATH
 #
 type gmkpack >/dev/null 2>&1
 if [ \$? -ne 0 ] ; then
