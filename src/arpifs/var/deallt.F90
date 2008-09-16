@@ -1,6 +1,6 @@
-SUBROUTINE SUUNLT
+SUBROUTINE DEALLT
 
-!**** *SUUNLT * - Release additional space for trajectory.
+!**** *DEALLT * - Release additional space for trajectory.
 
 !     Purpose.
 !     --------
@@ -8,7 +8,7 @@ SUBROUTINE SUUNLT
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUUNLT*
+!        *CALL* *DEALLT*
 
 !     Explicit arguments :  None
 !     --------------------
@@ -61,7 +61,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !*       1.    RELEASE SPACE FOR ARRAYS.
 !              -------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUUNLT',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('DEALLT',0,ZHOOK_HANDLE)
 CALL DEALLOCATE_TRAJECTORY
 
 !*       1.1   ALL FIELDS.
@@ -87,5 +87,5 @@ IF(ALLOCATED(TRAJSL)) DEALLOCATE(TRAJSL)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUUNLT',1,ZHOOK_HANDLE)
-END SUBROUTINE SUUNLT
+IF (LHOOK) CALL DR_HOOK('DEALLT',1,ZHOOK_HANDLE)
+END SUBROUTINE DEALLT
