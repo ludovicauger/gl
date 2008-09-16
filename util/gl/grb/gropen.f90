@@ -34,7 +34,7 @@ SUBROUTINE gropen (lunit,gribfile)
      
  IF(iret /= 0) STOP 'Error from pbopen'
 
- IF (lgribprint ) WRITE(6,*)'Open:', TRIM(gribfile)
+ IF (lgribprint ) WRITE(6,'(2A)')'Open:', TRIM(gribfile)
 
  ilen = jpack * jpbyte
 

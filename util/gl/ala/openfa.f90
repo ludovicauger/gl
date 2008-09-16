@@ -21,7 +21,7 @@ SUBROUTINE openfa(klun,infile,geo,key,knrec)
  !      Open LFI file and set diagnostics
  !
 
- WRITE(6,*)'Open:', TRIM(infile)
+ WRITE(6,'(2A)')'Open:', TRIM(infile)
 
  CALL lfiouv(iret,klun,.true.,TRIM(infile),'OLD',.true.,.false.,0,1,knrec)
 
