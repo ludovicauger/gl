@@ -49,7 +49,7 @@ USE YOMSP    , ONLY : SP5A3    ,SP5A2    ,SP5VOR   ,SP5DIV   ,&
  & SP5HV    ,SP5T     ,SP5Q     ,SP5O3    ,SP5W     ,&
  & SP5S     ,SP5SP    ,SP5GFL  
 USE YOMTRSL  , ONLY : TRAJSL
-USE TRAJECTORY, ONLY: deallocate_trajectory
+USE TRAJECTORY_MOD, ONLY: deallocate_trajectory
 USE YOMGMV   , ONLY : GMV_DEPART,GMVS_DEPART
 USE YOMGFL   , ONLY : GFL_DEPART
 
