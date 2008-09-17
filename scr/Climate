@@ -187,135 +187,6 @@ cat << EOF > nam923_description
  /
 EOF
 
-cat << EOF > nam923_fixe
- &NAEPHY /
- &NAERAD /
- &NAMAFN /
- &NAMARPHY /
- &NAMCAPE /
- &NAMCFU /
- &NAMCHET /
- &NAMCHK /
- &NAMCLB /
- &NAMCLI /
- &NAMCOM /
- &NAMCT0
-   LOPT_RS6K=.TRUE.,
-   LOPT_SCALAR=.TRUE.,
-   NCONF=923,
-   CNMEXP='CLIM',
-   LECMWF=.FALSE.,
-   LELAM=.TRUE.,
-   LRPLANE=.TRUE.,
- /
- &NAMCT1 /
- &NAMCUMFS /
- &NAMCVA /
- &NAMCVER /
- &NAMDDH /
- &NAMDFHD /
- &NAMDIF /
- &NAMDPHY /
- &NAMDYN /
- &NAMDYNA /
- &NAMFA /
- &NAMFPC /
- &NAMFPD /
- &NAMFPSC2 /
- &NAMGFL /
- &NAMGRIB /
- &NAMHLOPT /
- &NAMINI
-   NEINI=0,
- /
- &NAMIOMI /
- &NAMIOS /
- &NAMJFH /
- &NAMJG /
- &NAMLCZ /
- &NAMLEG /
- &NAMMCC
-   LN923=.TRUE.,
-   N923=0,
- /
- &NAMMCUF /
- &NAMMTS /
- &NAMMTT /
- &NAMNMI /
- &NAMNUD /
- &NAMOPH
-   NCADFORM=1,
- /
- &NAMPAR0
-   MP_TYPE=2,
-   MBX_SIZE=64000000,
-   LIMP=.TRUE.,
-   LIMP_NOOLAP=.FALSE.,
-   LMPOFF=.TRUE.,
-   NOUTPUT=1,
-   NPROC=1,
-   NPRGPEW=1,
-   NPRTRV=1,
-   NPRGPNS=1,
-   NPRTRW=1,
- /
- &NAMPAR1
-   NCOMBFLEN=64000000,
-   LSLONDEM=.TRUE.,
-   LSPLIT=.FALSE.,
-   NSTRIN=1,
-   NSTROUT=1,
- /
- &NAMPARAR /
- &NAMPHY
-   LMPHYS=.TRUE.,
-   LSOLV=.TRUE.,
-   LVGSN=.TRUE.,
- /
- &NAMPHY0
-   GCVPSI=0.,
- /
- &NAMPHY1 /
- &NAMPHY2 /
- &NAMPHY3 /
- &NAMPHYDS /
- &NAMPM3D /
- &NAMPONG /
- &NAMPPC /
- &NAMRCOEF /
- &NAMRES /
- &NAMRGRI /
- &NAMRINC /
- &NAMRIP /
- &NAMSCM /
- &NAMSENS /
- &NAMSIMPHL /
- &NAMSTA /
- &NAMSTOPH /
- &NAMTESTVAR /
- &NAMTLEVOL /
- &NAMTOPH /
- &NAMTRAJP /
- &NAMTRANS /
- &NAMVAR /
- &NAMVAREPS /
- &NAMVDOZ /
- &NAMVFP /
- &NAMVRTL /
- &NAMVV1 /
- &NAMVWRK /
- &NAMXFU /
- &NAMZDI /
- &NAM_DISTRIBUTED_VECTORS /
- &NAPHLC /
- &NEMBICU /
- &NEMCT0 /
- &NEMDIM
-   NBZONG=8,
-   NBZONL=8,
- /
- &NEMDYN /
-EOF
 
 cat << EOF > grid6
  &NAMCLI
@@ -324,6 +195,12 @@ cat << EOF > grid6
    STR=0.,
  /
 EOF
+
+# Copy and manipulate the fixed namelist
+sed -e "s/NBPROC/${NPROC}/"  \
+    -e "s/NPROCX/${NPROCX}/" \
+    -e "s/NPROCY/${NPROCY}/" \
+    ${HM_LIB}/nam/nam923_fixe > nam923_fixe
 
 # Create all the needed namelists
 
@@ -352,10 +229,10 @@ sed ${NB}d nam923_6 > nam923_6_2
 cat nam923_6_2 grid6 > nam923_6
 
 sed "s/ N923=0/ N923=8/" nam923_fixe > nam1
-cat nam1 nam923_description > nam923_8
+cat nam923_description nam1 > nam923_8
 
 sed "s/ N923=0/ N923=9/" nam923_fixe > nam1
-cat nam1 nam923_description > nam923_9
+cat nam923_description nam1 > nam923_9
 
 rm -f nam1
 
@@ -393,7 +270,7 @@ Access_lpfs -from ${cdb1}/Dh_over_Dx_square      Dh_over_Dx_square
 Access_lpfs -from ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
 Access_lpfs -from ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
 
-mv nam923_1_quad fort.4
+cp nam923_1_quad fort.4
 
 echo "Executing PART 0"
 $MPPEXEC $BINDIR/$MODEL
@@ -410,7 +287,7 @@ mv Const.Clim Neworog
 #      * Orography  *
 #      **************
 
-mv nam923_1 fort.4
+cp nam923_1 fort.4
 
 echo "Executing PART 1"
 $MPPEXEC $BINDIR/$MODEL
@@ -437,7 +314,7 @@ Access_lpfs -from ${cdb2}/sab_GL   sab_GL
 Access_lpfs -from ${cdb2}/vgx_GL   vgx_GL
 Access_lpfs -from ${cdb2}/dpr_GL   dpr_GL
 
-mv nam923_2 fort.4
+cp nam923_2 fort.4
 
 echo "Executing PART 2"
 $MPPEXEC $BINDIR/$MODEL
@@ -456,7 +333,7 @@ ls -l
 
 Access_lpfs -from ${cdb3}/N108_GL  N108_GL
 
-mv nam923_3 fort.4
+cp nam923_3 fort.4
 
 echo "Executing PART 3"
 $MPPEXEC $BINDIR/$MODEL

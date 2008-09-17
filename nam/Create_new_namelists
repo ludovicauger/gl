@@ -6,7 +6,10 @@ sed "s/# MY OPTION //g" foo > list
 
 for F in $( cat list ) ; do
 echo Create namelist $F
-./gen_namelist.pl mpp harmonie_namelists.pm $F > ./$F
+./gen_namelist.pl \
+host_specific \
+mpp \
+harmonie_namelists.pm $F > ./$F
 done
 
 rm -f foo list

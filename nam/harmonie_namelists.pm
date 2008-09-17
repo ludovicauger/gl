@@ -1,3 +1,24 @@
+#
+# HARMONIE/IFS namelist dictionary
+#
+# The first hashes defines options needed in all IFS runs
+# The rest defines configuration dependent settings
+#
+# This is very much work in progress
+# 
+
+############################################
+# Namelist settings for all configurations #
+############################################
+
+# Host specific settings
+%host_specific=(
+ NAMCT0=>{
+   'LOPT_RS6K'   => '.TRUE.,',
+   'LOPT_SCALAR' => '.TRUE.,',
+ },
+);
+
 # MPP options
 %mpp=(
  NAMPAR0=>{
@@ -18,6 +39,11 @@
   'NSTROUT'   => 'NBPROC,',
  },
 );
+
+
+###################################
+# Configuration specific settings #
+###################################
  
 # MY OPTION namel_canari 
 %namel_canari=(
@@ -725,8 +751,6 @@
 'LELAM' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -852,8 +876,6 @@
 'LELAM' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -988,8 +1010,6 @@
 'LELAM' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1116,8 +1136,6 @@
 'LELAM' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1253,8 +1271,6 @@
 'LELAM' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1374,8 +1390,6 @@
 'LELAM' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1491,8 +1505,6 @@
 },
  NAMCT0=>{
 'LFPOS' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1622,8 +1634,6 @@
  NAMCT0=>{
 'LAROME' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1731,8 +1741,6 @@
 },
  NAMCT0=>{
 'LFPOS' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NPRINTLEV' => '1,',
 'NSPPR' => '0,',
 },
@@ -1840,8 +1848,6 @@
  NAMCT0=>{
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LREGETA' => '.TRUE.,',
 'LTWOTL' => '.TRUE.,',
 'NFRDHFD' => '1,',
@@ -2193,8 +2199,6 @@
  NAMCT0=>{
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LREGETA' => '.FALSE.,',
 'LTWOTL' => '.TRUE.,',
 'NDHFDTS(0)' => '-36,',
@@ -2528,8 +2532,6 @@
  NAMCT0=>{
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LREGETA' => '.FALSE.,',
 'LTWOTL' => '.TRUE.,',
 'NDHFDTS(0)' => '-36,',
@@ -2908,8 +2910,6 @@
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LPC_FULL' => '.FALSE.,',
 'LPC_NESC' => '.FALSE.,',
 'LREGETA' => '.FALSE.,',
@@ -3263,8 +3263,6 @@
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LPC_FULL' => '.FALSE.,',
 'LPC_NESC' => '.FALSE.,',
 'LREGETA' => '.FALSE.,',
@@ -3584,8 +3582,6 @@
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LPC_FULL' => '.FALSE.,',
 'LPC_NESC' => '.FALSE.,',
 'LREGETA' => '.FALSE.,',
@@ -3948,8 +3944,6 @@
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LPC_FULL' => '.FALSE.,',
 'LPC_NESC' => '.FALSE.,',
 'LREGETA' => '.FALSE.,',
@@ -4279,8 +4273,6 @@
 'LAROME' => '.TRUE.,',
 'LFPOS' => '.FALSE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LPC_FULL' => '.FALSE.,',
 'LPC_NESC' => '.FALSE.,',
 'LPC_OLD' => '.FALSE.,',
@@ -4564,8 +4556,6 @@
 'LAROME' => '.FALSE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.FALSE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LSPRT' => '.FALSE.,',
 'NSPPR' => '0,',
 },
@@ -4666,8 +4656,6 @@
 'LAROME' => '.FALSE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LSPRT' => '.FALSE.,',
 'NSPPR' => '0,',
 },
@@ -4768,8 +4756,6 @@
 'LAROME' => '.TRUE.,',
 'LFPOS' => '.TRUE.,',
 'LNHDYN' => '.TRUE.,',
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'LSPRT' => '.TRUE.,',
 'NSPPR' => '0,',
 },
@@ -4844,8 +4830,6 @@
 # MY OPTION nam923_fixe 
 %nam923_fixe=(
  NAMCT0=>{
-'LOPT_RS6K' => '.TRUE.,',
-'LOPT_SCALAR' => '.TRUE.,',
 'NCONF' => '923,',
 'CNMEXP' => '\'CLIM\',',
 'LECMWF' => '.FALSE.,',
