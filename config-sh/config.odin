@@ -73,7 +73,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$PATH:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB
+PATH=:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 
@@ -164,7 +164,7 @@ export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA/bin
 export GMKFILE=$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
-export PATH=.:$PATH:$GMKROOT/util
+export PATH=.:$GMKROOT/util:$PATH
 export LIBFRT=`echo PS$(pathf90 -dumpversion | grep 3 | sed 's/\.//g')`
 
 # 8.  Derived environment variables

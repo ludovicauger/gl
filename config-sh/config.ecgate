@@ -65,7 +65,7 @@ export PATH
 
 # add HARMONIE to the path
 
-PATH=$PATH:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB
+PATH=:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 
@@ -103,7 +103,7 @@ export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IBMP690.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
-export PATH=.:$PATH:$GMKROOT/util
+export PATH=.:$GMKROOT/util:$PATH
 export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf90_r -qversion 2>&1)'); "$"T=pop(@A); "$"T=~s/(V|\.)//g;print "$"T"`
 
 # 8.  Derived environment variables

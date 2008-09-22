@@ -69,7 +69,7 @@ export PATH
 
 # add HIRLAM to the path
 
-PATH=$PATH:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util
+PATH=:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 
 # 4. Utilities
 
