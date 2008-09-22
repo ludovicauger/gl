@@ -16,10 +16,15 @@ cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local || exit
 for SYNC_DIR in $HM_REV $HM_CMODS $HM_LIB ; do
   if [[ -s $SYNC_DIR/src ]] ; then
    for PROJ in $( ls $SYNC_DIR/src ) ; do
-       rsync -au --exclude=.svn $SYNC_DIR/src/$PROJ/ $PROJ || exit
+       if [ ! $PROJ == "aeo" ] ; then
+          rsync -au --exclude=.svn $SYNC_DIR/src/$PROJ/ $PROJ || exit
+       fi
    done
   fi
 done
+
+# Create one AEOLUS dummy file
+touch $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/unsxref/verbose/aeolus_l2bp_primary_ec_
 
 # Run the compilation
 cd $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
