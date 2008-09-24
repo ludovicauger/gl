@@ -281,12 +281,6 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
     key%ttt = 109
     CALL soft_check_key(key,readkey,nreadkey)
  ENDIF
- IF (key%pos == -1 ) THEN
-    key%ppp = 129
-    key%lll = 000
-    key%ttt = 001
-    CALL soft_check_key(key,readkey,nreadkey)
- ENDIF
  IF (key%pos == -1 ) CALL ABORT
  allfld(:,:,key%pos) = fiout
 
