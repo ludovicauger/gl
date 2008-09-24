@@ -49,17 +49,17 @@ else
 fi
 
 if [ "$PHFLAG" = hlm ] ; then
-   sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_fcst${FLAG}_${PHFLAG}_default > namprov
+  NAMELIST=$HM_LIB/nam/namelist_fcst${FLAG}_${PHFLAG}_default
 else
-   sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_fcst${FLAG}_default > namprov
+  NAMELIST=$HM_LIB/nam/namelist_fcst${FLAG}_default
 fi
-sed "s/BDINT/$LBDINT/g"        namprov > namtmp
-sed "s/LLINC/$LLINC/g"         namtmp  > namtmp2
-sed "s/NPROCX/$NPROCX/g"       namtmp2 > namtmp3
-sed "s/NPROCY/$NPROCY/g"       namtmp3 > namtmp4
-sed "s/WRITELIST/$WRITELIST/g" namtmp4 > fort.4
-
-rm -f namtmp*
+sed -e "s/BDINT/$LBDINT/" \
+    -e "s/LLINC/$LLINC/" \
+    -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/NBPROC/$NPROC/g" \
+    -e "s/NPROCX/$NPROCX/g" \
+    -e "s/NPROCY/$NPROCY/g" \
+    $NAMELIST > fort.4
 
 if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
    cp $HM_LIB/nam/TEST.des    TEST.des

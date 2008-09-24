@@ -78,7 +78,10 @@ done
 for TYPE in $PPTYPE ; do
 
   # Update namelist
-  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_pp${FLAG}_default > namprov || exit
+  sed -e "s/NBPROC/$NPROC/g"  \
+      -e "s/NPROCX/$NPROCX/g" \
+      -e "s/NPROCY/$NPROCY/g" \
+      $HM_LIB/nam/namelist_pp${FLAG}_default > namprov || exit
 
 
   # NAMFPC settings
@@ -228,7 +231,7 @@ EOF
   fi
 
 # Finalize NAMFPC
-cat << EOF >> namprov
+cat << EOF > namvar
  &NAMFPC
    LFPSPEC = F,
    CFPFMT='LELAM',
@@ -236,13 +239,13 @@ cat << EOF >> namprov
    NFPGRIB=1,
    CFPDOM(1)='ALADIN',
 EOF
-cat variables >> namprov
-cat << EOF >> namprov
+cat variables >> namvar
+cat << EOF >> namvar
  /
 EOF
 
   if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
-cat <<EOF >> namprov
+cat <<EOF >> namvar
  &NAMMTS
    LMTS=.TRUE.,
    LMTSCL=.TRUE.,
@@ -252,9 +255,7 @@ EOF
      ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
   fi
 
-  cp namprov fort.4
-
-  cp fort.4 namelist_$MLL
+  cat namvar namprov > fort.4
 
   ln -sf $BINDIR/$MODEL $MODEL
 

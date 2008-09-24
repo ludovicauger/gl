@@ -109,9 +109,13 @@ elif [ $OFORMAT = "BUFR" ]; then
     SDATE=`echo ${DTG} | cut -c 1-8`
     SHOUR=`echo ${DTG} | cut -c 9-10`
     cp ${HM_LIB}/nam/${f_OULANNML} ./${f_OULANNML}
-    sed -e "s/DDATE/$SDATE/" \
-        -e "s/HHOUR/$SHOUR/" ${f_OULANNML} >NAMELIST || \
-       { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
+    sed -e "s/DDATE/$SDATE/"    \
+        -e "s/HHOUR/$SHOUR/"    \
+        -e "s/NBPROC/$NPROC/g"  \
+        -e "s/NPROCX/$NPROCX/g" \
+        -e "s/NPROCY/$NPROCY/g" \
+        ${f_OULANNML} >NAMELIST || \
+        { echo "No NAMELIST to run OULAN!" ; exit 1 ; }
     cp -f ${HM_LIB}/nam/Hongrie_meteo.lst . || \
     { echo "No SYNOP list to run OULAN!" ; exit 1 ; }
 

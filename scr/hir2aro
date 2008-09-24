@@ -85,12 +85,6 @@ ADVEC=eul
 
 # Update namelist
 
-if [ $MLL -eq 0 ] ; then
-  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_0_default> namprov0
-else
-  sed "s/NBPROC/$NPROC/g" $HM_LIB/nam/namelist_ald2${FLAG}_N_default> namprov0
-fi
-
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then
  export BDNLEV=$( $BINDIR/domain_prop ICMSHALADINIT -f -NLEV | tail -1 )
@@ -98,10 +92,22 @@ fi
   NLEV=$( perl -S Vertical_levels.pl $VLEV NLEV )
 NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
 
-sed "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" namprov0 > namprov
+if [ $MLL -eq 0 ] ; then
+  cp $HM_LIB/nam/namelist_ald2${FLAG}_0_default namprov0
+else
+  cp $HM_LIB/nam/namelist_ald2${FLAG}_N_default namprov0
+fi
+
+sed -e "s/NBPROC/${NPROC}/g"  \
+    -e "s/NPROCX/${NPROCX}/g" \
+    -e "s/NPROCY/${NPROCY}/g" \
+    -e "s/NPROCY/${NPROCY}/g" \
+    -e "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" \
+    namprov0 > namprov
+
 
 # NAMFPD NAMFPG
-cat << EOF >> namprov
+cat << EOF > namdim
  &NAMFPD
    NLAT=$NLAT, 
    NLON=$NLON, 
@@ -121,15 +127,14 @@ cat << EOF >> namprov
    FPLON0=$LON0, 
 EOF
 if [ $VLEV != BOUNDARIES ] ; then
-   echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namprov
-   echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namprov
+   echo FPVALH=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> namdim
+   echo  FPVBH=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> namdim
 fi
-echo ' /' >> namprov
+echo ' /' >> namdim
 
-mv namprov fort.4
+cat namdim namprov > fort.4
 
 rm -f PXALAD* PFALAD* ncf927
-cp fort.4 namelist_$MLL
 
 ln -sf $BINDIR/$MODEL $MODEL
 export DR_HOOK_NOT_MPI=0

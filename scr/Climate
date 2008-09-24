@@ -197,9 +197,9 @@ cat << EOF > grid6
 EOF
 
 # Copy and manipulate the fixed namelist
-sed -e "s/NBPROC/${NPROC}/"  \
-    -e "s/NPROCX/${NPROCX}/" \
-    -e "s/NPROCY/${NPROCY}/" \
+sed -e "s/NBPROC/${NPROC}/g"  \
+    -e "s/NPROCX/${NPROCX}/g" \
+    -e "s/NPROCY/${NPROCY}/g" \
     ${HM_LIB}/nam/nam923_fixe > nam923_fixe
 
 # Create all the needed namelists

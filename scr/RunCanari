@@ -133,7 +133,9 @@ d_CANARI=$WRK/$WDIR
         fi
 
 	#--- namelist
-	sed -e "s/_NPROC_/${NPROC}/g" \
+	sed -e "s/NBPROC/${NPROC}/g" \
+            -e "s/NPROCX/${NPROCX}/g" \
+            -e "s/NPROCY/${NPROCY}/g" \
 	 ${HM_LIB}/nam/namel_canari > fort.4 || \
                 { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 

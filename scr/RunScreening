@@ -144,10 +144,13 @@ set -x
 
 
         #--- prepare namelist
-        sed -e "s/NBPROC/${NPROC}/" \
-        -e "s/NBPROMA/${NBPROMA}/" \
-        -e "s/mbxsize/${MBXSIZE}/" ${HM_LIB}/nam/namel_screening > fort.4 || \
-        { echo "Sorry, no namelist!" ; exit 1 ; }
+        sed -e "s/NBPROC/${NPROC}/g"   \
+            -e "s/NPROCX/${NPROCX}/g"  \
+            -e "s/NPROCY/${NPROCY}/g"  \
+            -e "s/NBPROMA/${NBPROMA}/" \
+            -e "s/mbxsize/${MBXSIZE}/" \
+            ${HM_LIB}/nam/namel_screening > fort.4 || \
+            { echo "Sorry, no namelist!" ; exit 1 ; }
 
         #--- running the master
         $MPPEXEC $BINDIR/$MODEL -c002 -maladin -vmeteo -eMIN1 -t001 -ft0 \
