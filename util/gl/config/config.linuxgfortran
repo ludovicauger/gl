@@ -62,9 +62,9 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L$(HOME)/auxlibs -lbufrdcR64 -lgribexR64 -lecR64 
+EMOSLIB := -L$(HOME)/auxlibs -lbufrR64 -lgribexR64 -lecliteR64 
 
 # MPI
 
-MPILIB = -L$(HOME)/auxlibs -lmpidummy_000_gnuR64
+MPILIB = -L$(HOME)/auxlibs -lmpidummyR64
 
