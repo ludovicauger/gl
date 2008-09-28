@@ -84,6 +84,14 @@ if [[ "$flexbase" != "lex" ]] ; then # ignore pure [old] "lex"
 fi
 
 rc=0
-exec $cmd || rc=$?
+$cmd || rc=$?
+
+if [ $rc -eq 0 ]
+then
+   grep '^#define LEX_' lex.yy.c > a$$
+   sed -e '/^#define LEX_/d' lex.yy.c > b$$
+   cat a$$ b$$ > lex.yy.c
+   rm a$$ b$$
+fi
 
 exit $rc
