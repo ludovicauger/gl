@@ -32,7 +32,7 @@ if ls $hm_CMODS/config-sh; then rsync -vau --exclude=.svn $hm_CMODS/config-sh/ c
 
 # create the mass storage directory
 
-Access_lpfs -mkdir $HM_EXP
+[[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
 
 # treatment of the hosts is done by:
 perl -S InitRun.pl %Env_system%
