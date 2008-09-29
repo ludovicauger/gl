@@ -48,7 +48,7 @@ export PATH
 
 # Add HARMONIE to the path
 
-PATH=$PATH:$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB
+PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
 
 # 4. Utilities
 
@@ -91,7 +91,7 @@ export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IFORT.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
-export PATH=.:$PATH:$GMKROOT/util
+export PATH=.:$GMKROOT/util:$PATH
 export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 # 9.  Obsolescing
