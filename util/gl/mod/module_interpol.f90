@@ -233,6 +233,11 @@ MODULE interpol
  WHERE(lon <-180.) lon = lon + 360.
  WHERE(lon > 180.) lon = lon - 360.
 
+ ! Make sure ingeo%west is inside [-180.,180.]
+
+ IF ( ingeo%west <-180.) ingeo%west = ingeo%west + 360.
+ IF ( ingeo%west > 180.) ingeo%west = ingeo%west - 360.
+
  IF ( int_print > 0 ) WRITE(6,*)'From output to latlon',outgeo%projection
 
  ELSE
