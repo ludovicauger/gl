@@ -26,3 +26,4 @@ cd $HM_DATA
 
 %include <hostDescriptions.h>
 %include <config_exp.h>
+%include <config_updated.h>

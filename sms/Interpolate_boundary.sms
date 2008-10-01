@@ -13,7 +13,7 @@ MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
  ExtractBD $MLL || exit
 
  # Interpolate boundary
- %TASK% $MLL || exit
+ ${HOST_MODEL}2${TRGT_MODEL} $MLL || exit
 
 %include <end.h>
 

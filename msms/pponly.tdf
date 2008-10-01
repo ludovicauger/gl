@@ -21,6 +21,9 @@ edit SRC_DIR ""		             # directory on remote host (for file copies etc)
 edit PP ""		                 # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
+edit HM_WD $ENV{HM_WD}
+edit DTGBEG $ENV{DTGBEG}
+edit DTGEND $ENV{DTGEND}
 ifeq($ENV{FULLSMS},yes)
 edit _mSMS_DocURL ""
 endif
@@ -31,24 +34,21 @@ edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
 
    task InitRun
    family Build
+ifeq($ENV{BUILD},no)
+      complete 1
+endif
       trigger ( InitRun == complete )
-ifeq($ENV{BUILD},yes)
       task Build_pack
       family Utilities
          task Make_gl
          task Make_monitor
-ifeq($ENV{COMPCENTRE},ECMWF)
          task Make_oulan
+ifeq($ENV{HOST0},ecgate)
          task Make_gl_ecgate
 endif
       endfamily # Utilities
       task Archive_log
          trigger (Build_pack == complete && Utilities == complete )
-else
-ifeq($ENV{FULLSMS},yes)
-      task Empty
-endif
-endif
    endfamily # Build
 
    family Postprocessing
@@ -67,14 +67,15 @@ ifeq($ENV{OBSEXTR},yes)
             task FetchOBS
 endif
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
-ifeq($ENV{FLDEXTR},yes)
             family fldextr@N@
+ifeq($ENV{FLDEXTR},no)
+               complete 1
+endif
 if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
                trigger ( ../FetchOBS == complete )
 endif
                task Run_fldver
             endfamily # fldextr
-endif
 endloop
          endfamily # Extract4ver
          task Gather_extract
@@ -84,45 +85,38 @@ ifeq($ENV{VERIFY},yes)
             trigger ( Gather_extract == complete )
 endif
          family Postp_family
+ifeq($ENV{POSTP},no)
+            complete 1
+endif
             trigger ( Prepare_cycle == complete )
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
-ifeq($ENV{POSTP},yes)
             family Postp@N@
                task Postpp
             endfamily # Postp@N@
-endif
 endloop
-if( ('$ENV{POSTP}' ne yes) && ('$ENV{FULLSMS}' eq yes) )
-            task Empty
-endif
          endfamily # Postp_family
 
          family Grib_family
+ifeq($ENV{MAKEGRIB},no)
+            complete 1
+endif
             trigger ( Postp_family == complete )
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
-ifeq($ENV{MAKEGRIB},yes)
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@
-endif
 endloop
-if( ('$ENV{MAKEGRIB}' ne yes) && ('$ENV{FULLSMS}' eq yes) )
-            task Empty
-endif
          endfamily # Grib_family
          task Cleancycle
             trigger ( Gather_extract == complete && \
                       Grib_family == complete )
          family ECMWF
 if( ('$ENV{COMPCENTRE}' eq ECMWF) && ('$ENV{ARCHIVE_ECMWF}' eq yes) )
+            complete 1
+endif
             task RunInit 
             task Archive_ECMWF
                trigger ( ../Cleancycle == complete )
-else
-ifeq($ENV{FULLSMS},yes)
-            task Empty
-endif
-endif
          endfamily # ECMWF
          task Archive_log
             trigger ( ECMWF == complete && Cleancycle == complete )
