@@ -224,6 +224,7 @@ else
 ! calculate nprgpns and nprgpew from supplied nproc
 ! this version selects most square-like distribution
 
+  if (nproc == 0) nproc = 1
   isqr=int(sqrt(real(nproc,JPRB)))
   do ja=isqr,nproc
     ib=nproc/ja
