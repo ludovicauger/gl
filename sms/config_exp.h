@@ -118,7 +118,7 @@ PHFLAG=""                               # flag for physics switch
                                         # "" for default or AROME
 
 # **** Model domain ****
-DOMAIN=SWEDEN_5.5        
+DOMAIN=SCANDINAVIA
 
 # Preset some domain values values
      BDNLON=0
