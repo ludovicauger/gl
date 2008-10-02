@@ -14,7 +14,7 @@
 # Host specific settings
 %host_specific=(
  NAMCT0=>{
-   'LOPT_RS6K'   => '.TRUE.,',
+   'LOPT_RS6K'   => '.FALSE.,',
    'LOPT_SCALAR' => '.TRUE.,',
  },
 );
@@ -464,58 +464,7 @@
 },
 );
  
- 
 
- 
-# MY OPTION namel_oulanbufr 
-%namel_oulanbufr=(
- NADIRS=>{
-'ALANZA' => '     90.,',
-'ALASZA' => '    -90.,',
-'ALOEZA' => '    180.,',
-'ALOOZA' => '   -180.,',
-'CFORMAT' => '  \'BUFR\',',
-'LACAR' => ' .TRUE.,',
-'LAIREP' => ' .TRUE.,',
-'LAMDAR' => ' .TRUE.,',
-'LBUOY' => ' .TRUE.,',
-'LEUROPROFIL' => ' .TRUE.,',
-'LPILOT' => ' .TRUE.,',
-'LRH2Q' => ' .TRUE.,',
-'LSHIP' => ' .TRUE.,',
-'LSYNOP' => ' .TRUE.,',
-'LTEMP' => ' .TRUE.,',
-'LTEMPSHIP' => ' .TRUE.,',
-'LTOVSAMSUA' => ' .FALSE.,',
-'LTOVSAMSUB' => ' .FALSE.,',
-'LTOVSHIRS' => ' .FALSE.,',
-'LZONEA' => '  .TRUE.,',
-'NDATE' => '   DDATE,',
-'NDIFFM1' => '      30,',
-'NDIFFM2' => '     300,',
-'NDIFFP1' => '      30,',
-'NDIFFP2' => '     259,',
-'NINIT' => '       0,',
-'NRESO' => '   HHOUR,',
-},
- NANBOB=>{
-'NBACAR' => '    750000,',
-'NBAIREP' => '    750000,',
-'NBAMDAR' => '    750000,',
-'NBBUOY' => '     4000,',
-'NBEUROPROFIL' => '    15000,',
-'NBPILOT' => '     1000,',
-'NBSHIP' => '    30000,',
-'NBSYNOP' => '    30000,',
-'NBTEMP' => '     1000,',
-'NBTEMPSHIP' => '     1000,',
-'NBTOVSAMSUA' => '    80000,',
-'NBTOVSAMSUB' => '    80000,',
-'NBTOVSHIRS' => '     8000,',
-},
-);
- 
- 
 
  
 # MY OPTION namel_screening 
