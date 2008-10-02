@@ -149,6 +149,7 @@ EOF
 
 echo FPVALH=$( perl -S Vertical_levels.pl $PREP_VLEV AHALF ) >> namdim
 echo  FPVBH=$( perl -S Vertical_levels.pl $PREP_VLEV BHALF ) >> namdim
+echo ' /' >> namdim
 echo ' /' >> namprov
 
 cat namdim namprov > fort.4
