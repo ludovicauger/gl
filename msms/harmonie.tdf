@@ -24,6 +24,7 @@ edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
+edit VER_SDATE $ENV{VER_SDATE}
 ifeq($ENV{FULLSMS},yes)
 edit _mSMS_DocURL ""
 endif

@@ -5,12 +5,17 @@
 set -x
 
 # Extract observations
-[[ -s $HM_DATA/archive/extract ]] || mkdir -p $HM_DATA/archive/extract
-cd $HM_DATA/archive/extract || exit
+[[ -s $EXTRARCH ]] || mkdir -p $EXTRARCH
+cd $EXTRARCH || exit
 
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from HPCE to ecgate
    rsh $HOST1 rsync -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
+else
+  # Copy data from EXTRARCH to WRK area
+  cp $EXTRARCH/*.tar.gz $WRK/$WDIR/
+  EXTRARCH=$WRK/$WDIR
+  cd $EXTRARCH
 fi
 
 for F in $( ls -1 *.tar.gz ) ; do
@@ -38,6 +43,14 @@ BIN=\$BASE/bin
 SCR=\$BASE/scr
 WRK=\$BASE/wrk
 
+# Set which graphics you are using
+# MAGICS/GNUPLOT
+# To be able to use MAGICS verobs has to be compiled with -DMAGICS.
+#
+# !NB GNUPLOT option is still under developement
+#
+export GRAPHICS=MAGICS
+
 # MAG_HOME for magics, not needed at ecgate
 # export MAG_HOME=
 
@@ -46,9 +59,20 @@ WRK=\$BASE/wrk
 #
 
 EXP="$EXP"
-OBSPATH=$HM_DATA/archive/extract/
-P1=$HM_DATA/archive/extract/
+OBSPATH=$EXTRARCH/
+P1=$EXTRARCH/
 MODPATH="\$P1"
+
+#
+# Single stations can be defined with comma separated
+# station number and a text for the web page
+#
+# STNLIST_PLOT="00002574,00006348"
+# STNLIST_PLOT_TXT="NORRKOPING,CABAUW"
+#
+
+STNLIST_PLOT=-1
+STNLIST_PLOT_TXT=-1
 
 ######################
 # Surface parameters #
@@ -107,6 +131,9 @@ FCLEN_DAYVAR="15 18 21 24"
 # lengths reasonable
 FCLEN_SCAT="06 18 30 42"
 
+# Forecast lengths used in timeserie plots
+FCLEN_TIME="24"
+
 ########################
 # Upper air parameters #
 ########################
@@ -143,6 +170,7 @@ TEMPAREAS="ALL"
 # Select output_type
 # 1  Postscript + PNG
 # 2  PNG
+# 3  JPEG
 
 OUTPUT_TYPE=1
 
@@ -160,6 +188,11 @@ SDATE=$SDATE
 EDATE=$EDATE
 IDATE=$SDATE
 
+# Run all parameters in one go
+# Possible if you have a short period/small number of stations
+# or only a few parameters
+ALL_AT_ONCE=no
+
 # WebgraF call, set WEBCALL empty if not used
 WEBGRAF_BASE=\$BASE/WebgraF
 WEBCALL="\$BASE/WebgraF/bin/WebgraF -p \$PROJECT"
@@ -171,10 +204,12 @@ HELP=""
 export PROJECT WEBCALL WEBGRAF_BASE BASE BIN MYEXP IDATE SDATE EDATE HELP SCR WRK
 export OUTPUT_TYPE PERIOD_TYPE
 export LEV_LST SURFPAR TEMPPAR AREAS
-export OBINT_SURF FCINT_SURF FCLEN_SURF FCLEN_DAYVAR FCLEN_SCAT
+export OBINT_SURF FCINT_SURF 
+export FCLEN_SURF FCLEN_DAYVAR FCLEN_SCAT FCLEN_TIME
 export OBINT_TEMP FCINT_TEMP FCLEN_TEMP  
 export SURFPLOT TEMPPLOT
-export STNLIST_PLOT=-1
+export STNLIST_PLOT STNLIST_PLOT_TXT
+export ALL_AT_ONCE
 
 ###########################
 # End of definitions

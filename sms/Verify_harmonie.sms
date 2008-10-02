@@ -7,6 +7,10 @@ Verify_harmonie.sms: Run HARMONIE verification
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
+ export DTGBEG=%DTGBEG%
+ export DTGEND=%DTGEND%
+ export VER_SDATE=%VER_SDATE%
+
  VHH=$( expr 24 - $FCINT )
  if [ $HH -ge $VHH -o $DTG -eq $DTGEND ] ; then
     # Only run verification once every day
