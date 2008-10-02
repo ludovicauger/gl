@@ -36,6 +36,7 @@ BDSTRATEGY=same_forecast                # Which boundary strategy to follow
                                         # as defined in scr/Boundary_strategy.pl
                                         # 
                                         # same_forecast
+                                        # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
                                         # analysis_only
                                         # latest
                                         # available

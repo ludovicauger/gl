@@ -74,29 +74,69 @@ retrieve,
     LEVTYPE    = SFC,
     PARAM      = 34/32/33/39/40/141/170/198/235/041/042/139/183/236,
     PROCESS    = LOCAL,
-         date      = $YY$MM$DD,
-         time      = $HH,
-         step      = $LLL,
-         area      = $NOR/$WES/$SOU/$EAS,
-         grid      = $DLON/$DLAT,
-         accuracy  = 16,
-         target    = "$file" 
-retrieve,
-         levtype   = ML,
-         levelist  = ALL,
-         repres    = SH,
-         param     = T/U/V/LNSP,
-         area      = $NOR/$WES/$SOU/$EAS,
-         grid      = $DLON/$DLAT
-retrieve,
-         repres    = GG,
-         param     = Q
-retrieve,
-         type      = AN,
-         levelist  = 1,
-         repres    = SH,
-         param     = Z
+    DATE       = $YY$MM$DD,
+    TIME       = $HH,
+    STEP       = $LLL,
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT,
+    ACCURACY   = 16,
+    TARGET     = "$file" 
 EOF
+
+if [ $BDSTRATEGY == "jb_ensemble" ] ; then
+
+# Ensemble case
+# JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h 
+JB_ENS_MEMBER={JB_ENS_MEMBER-1}
+
+cat >>marsdir$$ <<EOF         
+retrieve,
+    CLASS      = RD,
+    TYPE       = PF,
+    STREAM     = ENFO,
+    EXPVER     = EX4L,
+    LEVTYPE    = ML,
+    LEVELIST   = ALL,
+    REPRES     = SH,
+    PARAM      = T/U/V/LNSP,
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT,
+    NUMBER     = $JB_ENS_MEMBER
+retrieve,
+    REPRES     = GG,
+    PARAM      = Q,
+    NUMBER     = $JB_ENS_MEMBER
+retrieve,
+    TYPE       = PF,
+    LEVELIST   = 1,
+    REPRES     = SH,
+    PARAM      = Z,
+    NUMBER     = $JB_ENS_MEMBER
+EOF
+
+else
+
+# Standard case
+
+cat >>marsdir$$ <<EOF         
+retrieve,
+    LEVTYPE    = ML,
+    LEVELIST   = ALL,
+    REPRES     = SH,
+    PARAM      = T/U/V/LNSP,
+    AREA       = $NOR/$WES/$SOU/$EAS,
+    GRID       = $DLON/$DLAT
+retrieve,
+    REPRES     = GG,
+    PARAM      = Q
+retrieve,
+    TYPE       = AN,
+    LEVELIST   = 1,
+    REPRES     = SH,
+    PARAM      = Z
+EOF
+
+fi
 
 #
 # Do the mars retrieval
@@ -104,6 +144,6 @@ EOF
 
 mars marsdir$$ || exit
 
-rm marsdir$$ 
+rm -f marsdir$$ 
 
 #
