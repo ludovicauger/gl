@@ -53,20 +53,20 @@ while [ $FULLMIN -le $MAXMIN ] ; do
   set +e
   TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
   set -e
-   
-  TNUM=`perl -e "printf('%4.4i', '$TNUM')"` 
 
   if [ $TFLAG = "min" ] ; then
-    FF=$TNUM
+    FFFF=`perl -e "printf('%4.4i', '$TNUM')"` 
+    FFF=`perl -e "printf('%3.3i', '$TNUM')"` 
   else
     set +e
     MLL=$( expr $FULLMIN \/ 60 )
     set -e
-    FF=`perl -e "printf('%4.4i', '$MLL')"`
+    FFFF=`perl -e "printf('%4.4i', '$MLL')"`
+    FFF=`perl -e "printf('%3.3i', '$MLL')"`
   fi
 
-  cp ICMSHALAD+$FF $ARCHIVE/.
-  [[ -s  AROMOUT_.$FF.lfi ]] && cp AROMOUT_.$FF.lfi $ARCHIVE/
+  cp ICMSHALAD+$FFFF $ARCHIVE/.
+  [[ -s  AROMOUT_.$FFF.lfi ]] && cp AROMOUT_.$FFF.lfi $ARCHIVE/
 
   if [ $TFLAG = "min" ] ; then
     STEP=$OUTINT
