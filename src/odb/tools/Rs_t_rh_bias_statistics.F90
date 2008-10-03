@@ -1572,9 +1572,9 @@ end SUBROUTINE VRTPRFL
       SUBROUTINE SETTBL (ANGLE,NTNUM, ANGD,NXAG )
 
       IMPLICIT NONE
+      integer NTNUM,NXAG, N
       REAL*8 ANGD(NXAG-1)
       REAL*8 ANGLE
-      integer NTNUM,NXAG, N
 
       IF (ANGLE.LT.ANGD(1)) THEN
         NTNUM = 1 
@@ -2401,6 +2401,9 @@ SUBROUTINE EMULATE_GET_RS_T_BIAS(nulout,&
 
 IMPLICIT NONE
 
+INTEGER*4        :: INO_HEADER_ROWS       ,INO_HEADER_COLS
+INTEGER*4        :: INO_BODY_ROWS         ,INO_BODY_COLS
+INTEGER*4        :: NO_T_BIAS_LEVELS      ,no_t_bias_corrs
 REAL*8           :: ZRSTBIAS_HDR    (INO_HEADER_ROWS  ,  INO_HEADER_COLS)
 REAL*8           :: ZRSTBIAS_BODY   (INO_BODY_ROWS    ,  INO_BODY_COLS  )
 REAL*8           :: RRSLAT          (INO_HEADER_ROWS                    )
@@ -2420,9 +2423,6 @@ CHARACTER(LEN=8) :: CSTIDBC         (INO_HEADER_ROWS                    )
 CHARACTER(LEN=8) :: CSTYPBC         (INO_HEADER_ROWS                    )
 
 
-INTEGER*4        :: INO_HEADER_ROWS       ,INO_HEADER_COLS
-INTEGER*4        :: INO_BODY_ROWS         ,INO_BODY_COLS
-INTEGER*4        :: NO_T_BIAS_LEVELS      ,no_t_bias_corrs
 INTEGER*4        :: IC    , IH    , ISTART_COL, IPOOLS, ILEVEL, nulout
 INTEGER*4        :: JROW  , JBODY , JLEVEL, JBCOR, JBCORP
 CHARACTER(LEN=8) :: CLSONA, CLSTID
