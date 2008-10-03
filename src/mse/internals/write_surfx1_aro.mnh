@@ -75,6 +75,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOT! work array read in the file
 REAL, DIMENSION(:),   ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !-------------------------------------------------------------------------------
 !
+KRESP=0
 !
 !
 !*      1.    Case of an horizontal field usually distributed on several proc

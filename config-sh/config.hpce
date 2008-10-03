@@ -36,9 +36,10 @@ HM_ARC=`perl -e '$_="'$HOME'"; s~^/.*/~/~; print $_, "/harmonie"'`
 export HARMONIE_CONFIG
 HARMONIE_CONFIG=hpce			# GNU-make (FFLAGS, etc)
 
-export HM_CLDATA HM_CLDATA_MODE
-HM_CLDATA="ec:/rmt/clim_database"       # climate data directory
-HM_CLDATA_MODE=a+rx                     # mode of the that directory
+export HM_CLDATA HM_CLDATA_MODE MESONH_DATA
+HM_CLDATA="ec:/rmt/clim_database"         # climate data directory
+HM_CLDATA_MODE=a+rx                       # mode of the that directory
+MESONH_DATA=/hpce/ms_perm/mesonh_data/PGD # source data for SURFEX physiography 
 
 # 2.3 Experiment identifier and directories
 

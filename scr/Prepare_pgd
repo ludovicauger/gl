@@ -30,37 +30,38 @@ fi
 
 [[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
 
-# Create a script needed for PGD generation.
+# Copy the source data
 
-cp $HM_LIB/scr/outprep_pgd pgd_gen_tmp
+cp $MESONH_DATA/ecoclimats_v2* .
+cp $MESONH_DATA/gtopo30* .
+cp $MESONH_DATA/clay_fao* .
+cp $MESONH_DATA/sand_fao* .
 
-sed "s/DOMAIN/$DOMAIN/g"              pgd_gen_tmp   > pgd_gen_tmp2
-sed "s/XLAT0=LAT0/XLAT0=$LAT0/g"      pgd_gen_tmp2  > pgd_gen_tmp3
-sed "s/XLON0=LON0/XLON0=$LON0/g"      pgd_gen_tmp3  > pgd_gen_tmp4
-sed "s/XLATCEN=LATC/XLATCEN=$LATC/g"  pgd_gen_tmp4  > pgd_gen_tmp5
-sed "s/XLONCEN=LONC/XLONCEN=$LONC/g"  pgd_gen_tmp5  > pgd_gen_tmp6
-sed "s/NIMAX=NDLUXG/NIMAX=$NDLUXG/g"  pgd_gen_tmp6  > pgd_gen_tmp7
-sed "s/NJMAX=NDGUXG/NJMAX=$NDGUXG/g"  pgd_gen_tmp7  > pgd_gen_tmp8
-sed "s/XRPK=SINLAT0/XRPK=$SINLAT0/g"  pgd_gen_tmp8  > pgd_gen_tmp9
-sed "s/XBETA=ROT/XBETA=$ROT/g"        pgd_gen_tmp9  > pgd_gen_tmp10
-sed "s/GSIZE/$GSIZE/g"                pgd_gen_tmp10 > pgd_gen
+# Create a namelist needed for PGD generation.
 
-rm -f pgd_gen_tmp*
-chmod 750 pgd_gen
+cat << EOF > PRE_PGD1.nam
+&NAM_PGDFILE CPGDFILE='$DOMAIN' /
+&NAM_PGD_GRID CGRID='CONF PROJ' /
+&NAM_CONF_PROJ XLAT0=$LAT0, XLON0=$LON0, XRPK=$SINLAT0, XBETA=0.0 /
+&NAM_CONF_PROJ_GRID XLATCEN=$LATC,  XLONCEN=$LONC,
+              NIMAX=$NDLUXG, NJMAX=$NDGUXG, XDX=$GSIZE, XDY=$GSIZE /
+&NAM_PGD_SCHEMES CNATURE='ISBA ', CSEA='SEAFLX', CWATER='WATFLX', CTOWN='TEB ' /
+&NAM_COVER    YCOVER='ecoclimats_v2', YFILETYPE='DIRECT' /
+&NAM_ZS       YZS='gtopo30',    YFILETYPE='DIRECT' /
+&NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
+              YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
+EOF
 
-./pgd_gen
+$BINDIR/PGD
 
-DATADIR=${TEMP}/SURFFILES
-if [[ ! -s ${DATADIR}/${DOMAIN}.lfi ]]
+if [[ ! -s ${DOMAIN}.lfi ]]
 then
  echo "Surfex climate file (${DOMAIN}.lfi) generation failed... exit Prepare_pgd"
  exit
 fi 
 
 echo "Moving the PGD-file to "${CLIMDIR}
-mv ${DATADIR}/${DOMAIN}.lfi ${CLIMDIR}/PGD.lfi
-
-rm -f pgd_gen
+mv ${DOMAIN}.lfi ${CLIMDIR}/PGD.lfi
 
 cd ..
 rm -fr $WDIR
