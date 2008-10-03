@@ -87,7 +87,7 @@ if [ $BDSTRATEGY == "jb_ensemble" ] ; then
 
 # Ensemble case
 # JB_ENS_MEMBER=some_number has to be set and exported in config_exp.h 
-JB_ENS_MEMBER={JB_ENS_MEMBER-1}
+JB_ENS_MEMBER=${JB_ENS_MEMBER-1}
 
 cat >>marsdir$$ <<EOF         
 retrieve,
