@@ -65,7 +65,7 @@ $host_model = $ENV{HOST_MODEL};
 if ( $strategy eq 'RCR_operational') { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=12;
                               } else { $bdcycle  = $ENV{BDCYCLE} or $bdcycle=06; } ;
 
-if ( $strategy eq 'jb_ensemble' && $host_model ne 'ifs') die "$strategy only meaningful for HOST_MODEL=ifs\n";
+if ( $strategy eq 'jb_ensemble' && $host_model ne 'ifs') { die "$strategy only meaningful for HOST_MODEL=ifs\n"; } ;
 
 $do_search=0;
 
