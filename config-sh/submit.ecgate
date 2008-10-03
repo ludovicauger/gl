@@ -91,7 +91,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor');
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
-@par_list    = ('Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
+@par_list    = ('Forecast','Postpp','Interpolate_boundary',
                 'FirstGuess','RunScreening','RunMinim');
 
 # Define and fill the job list.
@@ -108,31 +108,23 @@ $job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
 $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
+$job_list{'Postpp'}{'ZNPROCX'} = 'export NPROCX=1' ;
+$job_list{'Postpp'}{'ZNPROCY'} = 'export NPROCY=6' ;
 
-$job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'ifs2aro'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'ifs2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+$job_list{'Interpolate_boundary'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'Interpolate_boundary'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'Interpolate_boundary'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
+$job_list{'Interpolate_boundary'}{'ZNPROC'} = 'export NPROC=6' ;
+$job_list{'Interpolate_boundary'}{'ZNPROCX'} = 'export NPROCX=1' ;
+$job_list{'Interpolate_boundary'}{'ZNPROCY'} = 'export NPROCY=6' ;
 
-$job_list{'hir2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'hir2aro'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'hir2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=6' ;
-
-$job_list{'ald2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'ald2aro'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'ald2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=6' ;
-
-$job_list{'ald2ald'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'ald2ald'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'ald2ald'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=6' ;
 
 $job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
 $job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
 $job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
 $job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
+$job_list{'FirstGuess'}{'ZNPROCX'} = 'export NPROCX=1' ;
+$job_list{'FirstGuess'}{'ZNPROCY'} = 'export NPROCY=6' ;
 
 # RunBatodb/RunCanari
 $job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;

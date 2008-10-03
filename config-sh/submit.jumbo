@@ -46,6 +46,10 @@ $nproc = $nprocx * $nprocy ;
 # Number of ODB pools
 $npools= $nproc ;
 
+# Number of CPUs in postpp and bd-generation
+$nproc_pp=16
+$nproc_bd=12
+
 $par_job{'NODES'}         = $submit_type.'-n '.$nproc ;
 $par_job{'WALLTIME'}      = $submit_type.'-W  6:00' ;
 $par_job{'ZNPROC'}        = 'export NPROC='.$nproc ;
@@ -62,8 +66,8 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 #
 
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
-                'Build_rootpack','Plot_MetGram','hir2ald');
-@par_list    = ('Forecast','Postpp','hir2aro','ald2aro','ald2ald',
+                'Build_rootpack','Plot_MetGram');
+@par_list    = ('Forecast','Postpp','Interpolate_boundary',
                 'FirstGuess','RunScreening','RunMinim');
 
 # Define and fill the job list.
@@ -74,29 +78,25 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 # Make task specific changes
 #
 $job_list{'Postpp'}{'WALLTIME'} =  $submit_type.'-W 4:00';
-$job_list{'Postpp'}{'NODES'}    =  $submit_type.'-n 16';
-$job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC=16'; 
-$job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 16"';
+$job_list{'Postpp'}{'NODES'}    =  $submit_type.'-n '.$nproc_pp ;
+$job_list{'Postpp'}{'ZNPROC'}   =  'export NPROC='.$nproc_pp ; 
+$job_list{'Postpp'}{'ZNPROCX'}  =  'export NPROCX=1' ;
+$job_list{'Postpp'}{'ZNPROCY'}  =  'export NPROCY='.$nproc_pp ;
+$job_list{'Postpp'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np '.$nproc_pp'.'"' ;
 
-$job_list{'ald2aro'}{'NODES'}    =  $submit_type.'-n 12';
-$job_list{'ald2aro'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'ald2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"';
+$job_list{'Interpolate_boundary'}{'NODES'}    =  $submit_type.'-n '.$nproc_bd ;
+$job_list{'Interpolate_boundary'}{'ZNPROC'}   =  'export NPROC='.$nproc_bd ; 
+$job_list{'Interpolate_boundary'}{'ZNPROCX'}  =  'export NPROCX=1' ;
+$job_list{'Interpolate_boundary'}{'ZNPROCY'}  =  'export NPROCY='.$nproc_bd ;
+$job_list{'Interpolate_boundary'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np '.$nproc_bd.'"';
 
-$job_list{'ald2ald'}{'NODES'}    =  $submit_type.'-n 12';
-$job_list{'ald2ald'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'ald2ald'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"';
-
-$job_list{'hir2aro'}{'NODES'}    =  $submit_type.'-n 12';
-$job_list{'hir2aro'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'hir2aro'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"';
-
-$job_list{'FirstGuess'}{'NODES'}    =  $submit_type.'-n 12';
-$job_list{'FirstGuess'}{'ZNPROC'}   =  'export NPROC=12'; 
-$job_list{'FirstGuess'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np 12"';
+$job_list{'FirstGuess'}{'NODES'}    =  $submit_type.'-n '.$nproc_bd ;
+$job_list{'FirstGuess'}{'ZNPROC'}   =  'export NPROC='.$nproc_bd ; 
+$job_list{'FirstGuess'}{'ZNPROCX'}  =  'export NPROCX=1' ;
+$job_list{'FirstGuess'}{'ZNPROCY'}  =  'export NPROCY='.$nproc_bd ;
+$job_list{'FirstGuess'}{'ZMPPEXEC'} =  'export MPPEXEC="mpirun -np '.$nproc_bd.'"';
 
 $job_list{'Prep_ini_surfex'}{'NODES'}    =  $submit_type.'-n 4';
-
-$job_list{'hir2ald'}{'NODES'}    =  $submit_type.'-n 4';
 
 $job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.'-W 24:00';
 
