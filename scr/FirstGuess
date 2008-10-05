@@ -14,7 +14,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 # Check first guess
 
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = yes ] ;then
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
    FGDTG=$( mandtg $DTG + -$FCINT )
    FGYY=$( mandtg -year $FGDTG )

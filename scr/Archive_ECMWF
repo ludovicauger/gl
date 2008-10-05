@@ -4,7 +4,7 @@
 
 cd $ARCHIVE
 
-if [ $ANASURF = yes ] ; then
+if [ $ANASURF = CANARI ] ; then
 
    # Archive surface analysis 
 
@@ -23,7 +23,7 @@ if [ $ANAATMO = 3DVAR ] ; then
 
 fi 
 
-if [ $ANASURF = yes -o $ANAATMO = 3DVAR ] ; then
+if [ $ANASURF = CANARI -o $ANAATMO = 3DVAR ] ; then
 
    # Archive observations and feedback data
 

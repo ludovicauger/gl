@@ -301,7 +301,7 @@ if [ $ANAATMO = 3DVAR ]; then
 
 fi
 
-if [ $ANASURF = "yes" ] ; then
+if [ $ANASURF = "CANARI" ] ; then
 
         #--- get args
         typeset d_DB

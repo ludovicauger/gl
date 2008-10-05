@@ -9,7 +9,7 @@
 . header.sh
 
 # We need to set the timewindow from observations
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = yes ] ;then
+if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
    . include.ass
 else
  SHUFFLE_LMARGIN=-180
