@@ -160,3 +160,8 @@ LIBFRT=GFORTRAN`gfortran --version | head -1 | sed -e 's/[^0-9 ]//g' | awk '{if 
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn'
+

@@ -148,43 +148,43 @@ export HM_REV
 
   # HM_REV
   $MKDIR scr
-  rsync -au --exclude=.svn $HM_REV/scr/ scr || exit 1
+  rsync -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
   $MKDIR sms
-  rsync -au --exclude=.svn $HM_REV/sms/ sms || exit 1
+  rsync -au $RSYNC_EXCLUDE $HM_REV/sms/ sms || exit 1
   $MKDIR msms
-  rsync -au --exclude=.svn $HM_REV/msms/ msms || exit 1
+  rsync -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
   $MKDIR nam
-  rsync -au --exclude=.svn $HM_REV/nam/ nam || exit 1
+  rsync -au $RSYNC_EXCLUDE $HM_REV/nam/ nam || exit 1
 
   # HM_CMODS
   chmod u+w scr/*
   if [ -d "$hm_CMODS/scr" ]; then
-     rsync -au --exclude=.svn $hm_CMODS/scr/ scr || exit 1
+     rsync -au $RSYNC_EXCLUDE $hm_CMODS/scr/ scr || exit 1
   fi
   if [ -d "$hm_CMODS/config-sh" ]; then
-     rsync -au --exclude=.svn $hm_CMODS/config-sh/ config-sh || exit 1
+     rsync -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
   fi
   if [ -d "$hm_CMODS/sms" ]; then
-     rsync -a --exclude=.svn $HM_CMODS/sms/ sms || exit
+     rsync -a $RSYNC_EXCLUDE $HM_CMODS/sms/ sms || exit
   fi
   if [ -d "$hm_CMODS/msms" ]; then
-     rsync -a --exclude=.svn $HM_CMODS/msms/ msms || exit
+     rsync -a $RSYNC_EXCLUDE $HM_CMODS/msms/ msms || exit
   fi
 
   # HM_WD
   if [ -d "$HM_WD/scr" ]; then
-     rsync -a --exclude=.svn $HM_WD/scr/ scr || exit
+     rsync -a $RSYNC_EXCLUDE $HM_WD/scr/ scr || exit
   fi
   if [ -d "$HM_WD/sms" ]; then
-     rsync -a --exclude=.svn $HM_WD/sms/ sms || exit
+     rsync -a $RSYNC_EXCLUDE $HM_WD/sms/ sms || exit
   fi
   if [ -d "$HM_WD/msms" ]; then
-     rsync -a --exclude=.svn $HM_WD/msms/ msms || exit
+     rsync -a $RSYNC_EXCLUDE $HM_WD/msms/ msms || exit
   fi
   if [ -d "$HM_WD/nam" ]; then
-     rsync -a --exclude=.svn $HM_WD/nam/ nam || exit
+     rsync -a $RSYNC_EXCLUDE $HM_WD/nam/ nam || exit
   fi
-  rsync -a --exclude=.svn $HM_WD/config-sh/ config-sh || exit
+  rsync -a $RSYNC_EXCLUDE $HM_WD/config-sh/ config-sh || exit
   rsync -a                $HM_WD/Env_submit Env_submit || exit
 
 ) || { timestamp failed; exit 1; }

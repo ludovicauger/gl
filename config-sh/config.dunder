@@ -100,3 +100,8 @@ export LIBFRT=INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn'
+

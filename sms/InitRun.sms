@@ -23,12 +23,12 @@ cd $HM_LIB
 
 # Copy the scripts in the order hm_CMODS:$HM_WD to $HM_LIB/scripts
 
-rsync -vau --exclude=.svn $HM_REV/scr/ scr || { echo "rsync reports errors, abort"; exit 1; }
-if ls $hm_CMODS/scr; then rsync -vau --exclude=.svn $hm_CMODS/scr/ scr; fi
-if ls $hm_CMODS/nam; then rsync -vau --exclude=.svn $hm_CMODS/nam/ nam; fi
-if ls $hm_CMODS/sms; then rsync -vau --exclude=.svn $hm_CMODS/sms/ sms; fi
-if ls $hm_CMODS/msms; then rsync -vau --exclude=.svn $hm_CMODS/msms/ msms; fi
-if ls $hm_CMODS/config-sh; then rsync -vau --exclude=.svn $hm_CMODS/config-sh/ config-sh; fi
+rsync -vau $RSYNC_EXCLUDE $HM_REV/scr/ scr || { echo "rsync reports errors, abort"; exit 1; }
+if ls $hm_CMODS/scr; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/scr/ scr; fi
+if ls $hm_CMODS/nam; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/nam/ nam; fi
+if ls $hm_CMODS/sms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
+if ls $hm_CMODS/msms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
+if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
 
 pwd
 

@@ -13,7 +13,7 @@ die "Usage: $0 Env_system\n" unless -x $env_system;
 
 # get the required environment variables
 
-foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL / ) {
+foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL RSYNC_EXCLUDE / ) {
    die "$var not in the environment\n" unless defined $ENV{ $var };
    $$var= $ENV{ $var };
 }
@@ -100,18 +100,18 @@ while ( $ENV{ "HOST$n" } ) {
       $s .= "$RSH $host '" unless $n == 0;	# remote execution
       $s .= "cd $hm_lib[ $n ]\n";
 # extract all unless the user thinks it is not necessary
-      $s .= "$RSYNC -vau --exclude=.svn --exclude=/src $HM_REV/ .; " if $n == 0;
+      $s .= "$RSYNC -vau $RSYNC_EXCLUDE --exclude=/src $HM_REV/ .; " if $n == 0;
 # on hosts different from HOST0, overwrite with files in HM_LIB on HOST0; these
 # already include the system-wide and user mods
-      $s .= "$RSYNC -vau --exclude=.svn  $HOST0:$hm_lib[ 0 ]/ .\n" unless $n == 0;
+      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" unless $n == 0;
       $s .= "'" unless $n == 0;			# close remote execution string
       System( $s ) && die;
    }
 #  on HOST0, overwrite with system-wide and user mods
    if ( $n == 0 ) {
       $s  = "";
-      $s .= "$RSYNC -vau --exclude=.svn $HM_CMODS/ .\n" if $HM_CMODS;
-      $s .= "$RSYNC -va --exclude=.svn $HM_WD/ .\n";
+      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_CMODS/ .\n" if $HM_CMODS;
+      $s .= "$RSYNC -va $RSYNC_EXCLUDE $HM_WD/ .\n";
       System( $s ) && die;
    }
    $n ++;

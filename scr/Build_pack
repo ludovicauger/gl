@@ -45,7 +45,7 @@ done
 if [[ -s $HM_LIB/src ]] ; then
    cd $HOMEPACK/gmkpack_build/src/local || exit
    for PROJ in $( ls $HM_LIB/src ) ; do
-      rsync -au --exclude=.svn $HM_LIB/src/$PROJ . || exit 
+      rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ . || exit 
    done
 fi
 

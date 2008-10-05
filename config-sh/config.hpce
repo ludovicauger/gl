@@ -106,3 +106,8 @@ export LIBFRT=XLF`perl -e "@A=split(' ','$(xlf90_r -qversion 2>&1)'); "$"T=pop(@
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn'
+

@@ -15,7 +15,7 @@ gmkpack -r 32t2 -b trunk -u gmkpack_build -p arome
 if [[ -s $HM_WD/src ]] ; then
    cd $HM_DATA/gmkpack_build/src/local || exit
    for PROJ in $( ls $HM_WD/src ) ; do
-      rsync -au --exclude=.svn $HM_WD/src/$PROJ . || exit 1
+      rsync -au $RSYNC_EXCLUDE $HM_WD/src/$PROJ . || exit 1
    done
 fi
 

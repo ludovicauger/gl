@@ -173,3 +173,8 @@ export LIBFRT=`echo PS$(pathf90 -dumpversion | grep 3 | sed 's/\.//g')`
 
 export HM_COMDAT
 HM_COMDAT=$HM_DATA/..
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn'
+

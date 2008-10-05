@@ -117,3 +117,8 @@ HM_COMDAT=$HM_DATA/..
 
 # JOBOUTDIR, as known on ecgate
 JOBOUTDIR=`echo $HOME | sed "s/home/$hostc\/ms_dir/"`/HARMONIE
+
+# Directories to exclude when rsync the repository
+# leave empty to keep svn functionallity
+export RSYNC_EXCLUDE='--exclude=.svn'
+
