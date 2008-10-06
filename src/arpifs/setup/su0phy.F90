@@ -49,7 +49,7 @@ USE YOPHLC   , ONLY : ALPHA    ,AH0      ,USTARL   ,&
  & LSDRLC   ,LCZDEB   ,LZMCON   ,LKEXP    ,LVDFDS   ,&
  & LSDRDS  
 USE YOMCT0   , ONLY : NCONF    ,&
- & LRETCFOU ,LWRTCFOU, LAROME,LFPOS,LPC_FULL,LSCREEN
+ & LRETCFOU ,LWRTCFOU, LAROME,LPC_FULL,LSCREEN
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMINI   , ONLY : NEINI
 USE YOMDFI   , ONLY : NEDFI
@@ -68,6 +68,7 @@ USE YOMIOP   , ONLY : NPCKFT95 ,NEXPBT95
 USE YOMDYNA  , ONLY : LGWADV
 USE YOMDYNCORE, ONLY: LAQUA, LHELDSUAREZ
 USE YOMCOAPHY   , ONLY : NPHYINT
+USE YOMFPC   , ONLY : LFPSPEC
 
 !**** *SU0PHY*   - Initialize common YOxPHY controlling physics
 
@@ -666,9 +667,8 @@ ELSE
     LVDIF=.TRUE.
     NPHY = JPHYMF
     IF ( L3MT.OR.LSTRAPRO ) NPHY = JPBP002
-    IF(LAROME.AND..NOT.LFPOS) THEN
-      !extinction of MF phsic's keys for arome's run
-      !lfpos is added for 927 confs for example.
+    IF(LAROME.AND..NOT.LFPSPEC) THEN
+!     Switch off MF physics in AROME forecast:
       LCVRA=.FALSE.
       LGWD=.FALSE.
       LGWDC=.FALSE.

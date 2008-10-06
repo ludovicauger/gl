@@ -72,6 +72,7 @@ SUBROUTINE SUINIF(KFILE,LDRDGRIDSP)
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !        J.Haseler     02-Mar-2007 Trajectory fields may not be available
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        R. El Khatib : 09-99-2008 : fix use of LNHDYN+LSPRT
 !     -----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -173,7 +174,19 @@ IF( YGFL%NUMGPFLDS>0 .OR. LENCLD2 ) THEN
   CALL SUGRIDU(KFILE)
 ENDIF
 
-!*       2.3   COMPUTE RT FROM T AND Q
+!*      2.3 COMPUTE PD VD for NH case
+
+IF (LNHDYN) THEN
+  IF (.NOT.LFPART2) THEN
+    ! Inside the post-processing the variables are not scaled
+    ! in order to remain independent from the model SI scheme.
+    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
+    CALL SPNH_CONV_NHVAR(.FALSE.)
+  ENDIF
+ENDIF
+
+!*       2.4   COMPUTE RT FROM T AND Q
+
 IF (LSPRT) THEN
   IF (LELAM) THEN
     CALL ESPECRT(0)
@@ -184,15 +197,6 @@ IF (LSPRT) THEN
   ENDIF
 ENDIF
 
-!*      2.4 COMPUTE PD VD for NH case
-IF (LNHDYN) THEN
-  IF (.NOT.LFPART2) THEN
-    ! Inside the post-processing the variables are not scaled
-    ! in order to remain independent from the model SI scheme.
-    IF (LRWSDLR) CALL SPNH_CONV_PRHS(.FALSE.)
-    CALL SPNH_CONV_NHVAR(.FALSE.)
-  ENDIF
-ENDIF
 !     ------------------------------------------------------------------
 
 !*       3.    INITIALIZE CUMULATED FLUXES FROM INPUT FILE

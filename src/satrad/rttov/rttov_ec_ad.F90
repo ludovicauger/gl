@@ -238,6 +238,10 @@ SUBROUTINE RTTOV_EC_AD( &
 
   errorstatus(:)  = 0
 
+  Nullify(coef_pt)
+  Nullify(coef_scatt_ir_pt)
+  Nullify(optp_pt)
+
   ppres_ad(:,:)    = 0.0_JPRB
   pav_ad(:,:,:)    = 0.0_JPRB
   psav_ad(:,:)     = 0.0_JPRB

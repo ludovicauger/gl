@@ -337,6 +337,7 @@ Subroutine rttov_tl(    &
   
 
   REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
   !- End of header --------------------------------------------------------
 
 !Print *, addclouds, addaerosl
@@ -348,13 +349,14 @@ Subroutine rttov_tl(    &
   IF (LHOOK) CALL DR_HOOK('RTTOV_TL',0_jpim,ZHOOK_HANDLE)
   errorstatus(:)  = errorstatus_success
   alloc_status(:) = 0
+  Nullify(temp0)
+  Nullify(temp0_tl)
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs
   !-----------------------------------------------------------------------
   ! done immediately in direct code - for quick escape if target values are out of bounds
 
-nullify(temp0)
   Call rttov_check_temp( &
     & temp_status,                             &
     & nprofiles,                               &
@@ -372,12 +374,14 @@ nullify(temp0)
     & temp0 = temp0, temp0_tl = temp0_tl,      &
     & temp1 = temp1, temp1_tl = temp1_tl,      &
     & temp2 = temp,  temp2_tl = temp_tl )
+
   If( temp_status .ne. errorstatus_success ) Then
     Write( errMessage, '( "rttov_check_temp fatal error ")' )
     Call Rttov_ErrorReport( errorstatus_fatal, errMessage, NameOfRoutine )
     Return
   EndIf
-  
+
+ 
 
   Call rttov_init_profiles( nprofiles, temp0%profiles_COEF )
 
@@ -571,7 +575,6 @@ nullify(temp0)
   !4.1 USER levs
   !-------------
 
-   
   Call rttov_setgeometry( &
             & nprofiles  ,    &
             & profiles   ,    &
@@ -1169,6 +1172,9 @@ nullify(temp0)
      ! of MicroWaves
      jn=profiles(1) % nlevels
      If( coef % id_sensor == sensor_id_mw .or. coef % id_sensor == sensor_id_po ) Then
+        If (Associated(aux_prof_tl(i) % debye_prof)) Then
+          Nullify(aux_prof_tl(i) % debye_prof)
+        Endif
         aux_prof_tl(i) % debye_prof => zdeb_tl(1:5,1:jn,i)
      Endif
 
@@ -1205,6 +1211,9 @@ nullify(temp0)
      ! of MicroWaves
      jn=coef % nlevels
      If( coef % id_sensor == sensor_id_mw .or. coef % id_sensor == sensor_id_po ) Then
+        If (Associated(aux_prof_COEF_tl(i) % debye_prof)) Then
+          Nullify(aux_prof_COEF_tl(i) % debye_prof)
+        Endif
         aux_prof_COEF_tl(i) % debye_prof => zdeb_COEF_tl(1:5,1:jn,i)
      Endif
   End Do

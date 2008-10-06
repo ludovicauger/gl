@@ -71,8 +71,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !------------------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-!nyc #include "etransdir_nhconvprhs.intfb.h"
-!nyc #include "etransinv_nhconvprhs.intfb.h"
+#include "etransdir_nhconvprhs.intfb.h"
+#include "etransinv_nhconvprhs.intfb.h"
 #include "gnh_conv_prhs.intfb.h"
 #include "transdir_nhconvprhs.intfb.h"
 #include "transinv_nhconvprhs.intfb.h"
@@ -110,7 +110,7 @@ ENDIF
 !     ---------------------------------------------
 
 IF (LELAM) THEN
-  !nyc CALL ETRANSINV_NHCONVPRHS(ZT,ZPD,ZSP,ZQ,ZL,ZI,ZR,ZS,ZG)
+  CALL ETRANSINV_NHCONVPRHS(ZT,ZPD,ZSP,ZQ,ZL,ZI,ZR,ZS,ZG)
 ELSE
   CALL TRANSINV_NHCONVPRHS(ZT,ZPD,ZSP,ZQ,ZL,ZI,ZR,ZS,ZG)
 ENDIF
@@ -128,7 +128,7 @@ CALL GNH_CONV_PRHS(LDMODEL_TO_FILE,ZT,ZQ,ZL,ZI,ZR,ZS,ZG,ZPD,ZSP)
 !     ------------------------------------------
 
 IF (LELAM) THEN
-  !nyc CALL ETRANSDIR_NHCONVPRHS(ZPD,ZSP)
+  CALL ETRANSDIR_NHCONVPRHS(ZPD,ZSP)
 ELSE
   CALL TRANSDIR_NHCONVPRHS(ZPD,ZSP)
 ENDIF

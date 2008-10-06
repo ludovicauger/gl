@@ -225,7 +225,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
   ! Direct variables & TL variables
 !CDIR NOLOOPCHG
   Do level=1,prof(1)%nlevels
+
+#ifdef NECSX
+!cdir NOVECTOR
+#endif
     Do i=1,nprofiles
+  !    WRITE(0,*) 'rttov_setpredictors_7_tl: level,i',level,i
       dt(i,level)  = t(i,level) - coef % tstar(level)
       dt_tl(i,level)  = t_tl(i,level)
   ! Direct value of dto NOT needed for TL
@@ -238,6 +243,11 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
   ! calculate (profile / reference profile) ratios; tr wr or
   ! if no input O3 profile, set to reference value (or =1)
   ! Direct variables
+       If ((coef%tstar(level)<0.000001).OR.(coef%wstar(level)<0.000001)) Then
+         WRITE(0,*) 'rttov_setpredictors_7_tl: level,i',level,i
+         WRITE(0,*) '                          coef%tstar(level),coef%wstar(level)',&
+          & coef%tstar(level),coef%wstar(level)
+       Endif 
       tr(i,level) = t(i,level) / coef % tstar(level)
       wr(i,level) = w(i,level) / coef % wstar(level)
   ! TL variables
@@ -245,6 +255,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
       wr_tl(i,level) = w_tl(i,level) / coef % wstar(level)
   ! if no input O3 profile, set to reference value (or =1)
       If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+        If (coef%ostar(level)<0.000001)Then
+          WRITE(0,*) 'rttov_setpredictors_7_tl: level,i',level,i
+          WRITE(0,*) '                          coef%ostar(level),coef%nozone',&
+           & coef%ostar(level),coef%nozone
+          CALL ABOR1('rttov_setpredictors_7_t ozone problem')
+        Endif
         or(i,level) = o(i,level) / coef % ostar(level)
         or_tl(i,level) = o_tl(i,level) / coef % ostar(level)
       Else
@@ -295,6 +311,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
   Do level = 1, prof_tl(1) % nlevels
     Do i=1,nprofiles
       If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+        If (coef%ostar(level)<0.000001)Then
+          WRITE(0,*) 'rttov_setpredictors_7_tl: level,i',level,i
+          WRITE(0,*) '                          coef%ostar(level),coef%nozone',&
+           & coef%ostar(level),coef%nozone
+          CALL ABOR1('rttov_setpredictors_7_t ozone problem')
+        Endif
         sum1(i) = sum1(i) + coef % dpp( level ) *      o       (i, level )
         sum2(i) = sum2(i) + coef % dpp( level ) * coef % ostar ( level )
         ow (i, level ) = sum1(i) / sum2(i)
@@ -309,6 +331,12 @@ IF (LHOOK) CALL DR_HOOK('RTTOV_SETPREDICTORS_7_TL',0_jpim,ZHOOK_HANDLE)
   Do level = 1, prof_tl(1) % nlevels
     Do i=1,nprofiles
       If ( prof(i) % ozone_Data .And. coef % nozone > 0 ) Then
+        If (coef%ostar(level)<0.000001)Then
+          WRITE(0,*) 'rttov_setpredictors_7_tl: level,i',level,i
+          WRITE(0,*) '                          coef%ostar(level),coef%nozone',&
+           & coef%ostar(level),coef%nozone
+          CALL ABOR1('rttov_setpredictors_7_t ozone problem')
+        Endif
         sum1(i) = sum1(i) + coef % dpp( level ) *      o_tl       (i, level )
         sum2(i) = sum2(i) + coef % dpp( level ) * coef % ostar ( level )
         ow_tl (i, level ) = sum1(i) / sum2(i)

@@ -1208,9 +1208,9 @@ IF (LLDIAB.AND.(.NOT.LDLADNMI).AND.(.NOT.LMPA)) THEN
        & PSD_VA(1,YSD_VA%YSOO%MP ) , PSD_VA(1,YSD_VA%YDES%MP ) , PSD_VA(1,YSD_VA%YSUL%MP ) ,&
        & PSD_VA(1,YSD_VA%YVOL%MP ), PRCORI          ,&
        & PUT9   , PVT9   , PTT9   , PQT9   , PIT9   , PLT9   ,&
-       & PST0   , PRT0   , PTKET0 ,PSDSAT0, PCVVT0 ,&
+       & PST9   , PRT9   , PTKET9 ,PSDSAT9, PCVVT9 ,&
        & PO3T9  ,&
-       & PVORT0 ,&
+       & PVORT9 ,&
        & PCP9   , ZCVGQ  , PR9    , PKOZO  , ZFPLCH, ZFPLSH  ,&
        & PDDAL  , PDDOM  ,PENTCH , PUDAL  , PUDOM  , PUNEBH, PEVEL0, &
        & PSD_VH(1,YSD_VH%YTCCH%MP  ) ,  PSD_VH(1,YSD_VH%YSCCH%MP  ) , PSD_VH(1,YSD_VH%YBCCH%MP  ) ,&

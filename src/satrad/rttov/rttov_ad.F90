@@ -358,6 +358,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   IF (LHOOK) CALL DR_HOOK('RTTOV_AD',0_jpim,ZHOOK_HANDLE)
   errorstatus(:)  = errorstatus_success
   alloc_status(:) = 0
+  Nullify(temp0)
+  Nullify(temp0_ad)
 
   !-----------------------------------------------------------------------
   !1. interpolator first call - input profiles from USER levs to COEF levs
@@ -365,8 +367,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
   ! done immediately in direct code - for quick escape if target values are out of bounds
 
 
-nullify(temp0)
-nullify(temp0_ad)
   Call rttov_check_temp( &
     & temp_status,                             &
     & nprofiles,                               &
@@ -1154,6 +1154,9 @@ nullify(temp0_ad)
      aux_prof_ad(i) % pfraction_ctp   = 0._JPRB  ! calculated
      aux_prof_ad(i) % cfraction       = 0._JPRB  ! calculated
      If( coef % id_sensor == sensor_id_mw .or.coef % id_sensor == sensor_id_po ) Then
+        If (Associated(aux_prof_ad(i) % debye_prof)) Then
+          Nullify(aux_prof_ad(i) % debye_prof)
+        Endif
         aux_prof_ad(i) % debye_prof => zdeb_ad(1:5,1:jn,i)
      Endif
 
@@ -1188,6 +1191,9 @@ nullify(temp0_ad)
      aux_prof_COEF_ad(i) % pfraction_ctp   = 0._JPRB  ! calculated
      aux_prof_COEF_ad(i) % cfraction       = 0._JPRB  ! calculated
      If( coef % id_sensor == sensor_id_mw .or.coef % id_sensor == sensor_id_po ) Then
+        If (Associated(aux_prof_COEF_ad(i) % debye_prof)) Then
+          Nullify(aux_prof_COEF_ad(i) % debye_prof)
+        Endif
         aux_prof_COEF_ad(i) % debye_prof => zdeb_COEF_ad(1:5,1:jn,i)
      Endif
   End Do
