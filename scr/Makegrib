@@ -84,23 +84,25 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
   if [ $TFLAG = "min" ] ; then
     set +e
     TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-    FF=`perl -e "printf('%4.4i', '$TNUM')"`
+    FFFF=`perl -e "printf('%4.4i', '$TNUM')"`
+    FFF=`perl -e "printf('%3.3i', '$TNUM')"`
     FG=`perl -e "printf('%4.4i', '$FULLMIN')"`
     set -e
   else
-    FF=$LLLL
+    FFFF=$LLLL
+    FFF=$LLL
     FG=$LLL
   fi
 
   for GTYPE in $TOGRIB ; do
 
     if [ $GTYPE = "his" ] ; then
-      A=ICMSHALAD+$FF                # Atmospheric file
-      S=AROMOUT_.$FF.lfi             # Surfex file
+      A=ICMSHALAD+$FFFF              # Atmospheric file
+      S=AROMOUT_.$FFF.lfi            # Surfex file
       G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
       GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
     else
-      A=PFALADALADIN+${FF}${GTYPE}   # Atmospheric file
+      A=PFALADALADIN+${FFFF}${GTYPE} # Atmospheric file
       G=fc${DTG}+${FG}grib_${GTYPE}  # Atmospheric GRIB file
     fi
 
