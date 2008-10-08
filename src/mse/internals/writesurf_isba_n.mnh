@@ -31,6 +31,7 @@
 !!      Original    01/2003 
 !!      P. LeMoigne 12/2004 : correct dimensionning if more than 10 layers in
 !!                            the soil (diffusion version)
+!!      B. Decharme    2008 : Floodplains
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -42,8 +43,9 @@ USE MODD_ISBA_n, ONLY : NPATCH, NGROUND_LAYER, CPHOTO,      &
                         TTIME,                              &
                         XRESPBSTR, XRESPBSTR2,              &
                         XBIOMASSTR2_LAST,XBIOMASSTR2,       &
-                        XBIOMASS_LAST,XBIOMASSTR_LAST
-
+                        XBIOMASS_LAST,XBIOMASSTR_LAST,      &
+                        LFLOOD, XZ0_FLOOD
+!
 USE MODD_ASSIM, ONLY : LASSIM, CASSIM
 !
 USE MODI_WRITE_SURF
@@ -124,6 +126,14 @@ DEALLOCATE(ZWORK)
 YRECFM='WR'
 YCOMMENT='X_Y_WR (kg/m2)'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XWR(:,:),IRESP,HCOMMENT=YCOMMENT)
+!
+!* roughness length of Flood water
+!
+IF(LFLOOD)THEN
+  YRECFM='Z0_FLOOD'
+  YCOMMENT='X_Y_Z0_FLOOD (-)'
+  CALL WRITE_SURF(HPROGRAM,YRECFM,XZ0_FLOOD(:,:),IRESP,HCOMMENT=YCOMMENT)
+ENDIF
 !
 !* Leaf Area Index
 !

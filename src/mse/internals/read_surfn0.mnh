@@ -85,6 +85,10 @@ IF (HPROGRAM=='FA    ') THEN
   CALL READ_SURFN0_FA(YREC,KFIELD,KRESP,YCOMMENT)
 ENDIF
 !
+IF (HPROGRAM=='LFI   ') THEN
+  CALL READ_SURFN0_LFI(YREC,KFIELD,KRESP,YCOMMENT)
+ENDIF
+!
 !-------------------------------------------------------------------------------
 IF (PRESENT(HCOMMENT)) HCOMMENT = YCOMMENT
 !-------------------------------------------------------------------------------

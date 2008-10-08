@@ -57,8 +57,8 @@ c     Calcul de Proj = I - Tm ((Tm'*Tm)-1) Tm'
          endif
 
 c     Transfert de (Tm'Tm)-1 Tm' dans TTT
-         call mse_scopy(m*n,R1,1,TTT,1)
-         if(imprim.eq.1) write(6,*) ' *** splr *** : fin de scopy '
+         call sscopy(m*n,R1,1,TTT,1)
+         if(imprim.eq.1) write(6,*) ' *** splr *** : fin de sscopy '
 
 c     Calcul des vecteurs propres de I - Tm c ((Tm'*Tm)-1) c Tm'
          call eisrs1(n,C,Vp,R1,irep,Work)
@@ -70,8 +70,8 @@ c     Impressions eventuelles
          endif
 
 c     Test du signe des valeurs propres de C
-         imin=ismin(nm,Vp(m+1),1)
-         if(imprim.eq.1) write(6,*) ' *** splr *** : fin de ismin '
+         imin=is_min(nm,Vp(m+1),1)
+         if(imprim.eq.1) write(6,*) ' *** splr *** : fin de is_min '
          if(Vp(m+imin).le.0.)then
             irep=-1
             write(6,1000)
@@ -80,8 +80,8 @@ c     Test du signe des valeurs propres de C
 
 c     Rangement des vecteurs propres associes a des valeurs propres non nulles
 c     dans R
-         call mse_scopy(n*nm,R1(1,m+1),1,R,1)
-         if(imprim.eq.1) write(6,*) ' *** splr *** : fin de scopy '
+         call sscopy(n*nm,R1(1,m+1),1,R,1)
+         if(imprim.eq.1) write(6,*) ' *** splr *** : fin de sscopy '
 
 c     Compte-rendu OK
          irep=0

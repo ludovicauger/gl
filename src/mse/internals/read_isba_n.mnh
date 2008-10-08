@@ -31,6 +31,7 @@
 !!      Original    01/2003
 !!
 !!      READ_SURF for general reading : 08/2003 (S.Malardel)
+!!      B. Decharme  2008  : Floodplains
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -43,8 +44,11 @@ USE MODD_ISBA_n,         ONLY : NGROUND_LAYER, NPATCH, CPHOTO,CISBA,&
                                 XRESA, XANFM, XAN, XLE, XANDAY,     &
                                 XRESPBSTR, XRESPBSTR2,              &
                                 XBIOMASSTR2_LAST,XBIOMASSTR2,       &
-                                XBIOMASS_LAST,XBIOMASSTR_LAST
+                                XBIOMASS_LAST,XBIOMASSTR_LAST,      &
+                                LFLOOD, XZ0_FLOOD
+!                                
 USE MODD_SURF_PAR,       ONLY : XUNDEF
+USE MODD_SNOW_PAR,       ONLY : XZ0SN
 !
 USE MODI_READ_SURF
 !
@@ -129,13 +133,20 @@ ALLOCATE(XWR(ILU,NPATCH))
 YRECFM = 'WR'
 CALL READ_SURF(HPROGRAM,YRECFM,XWR(:,:),IRESP)
 !
+!* roughness length of Flood water
+!
+IF(LFLOOD)THEN
+  ALLOCATE(XZ0_FLOOD(ILU,NPATCH))
+  YRECFM = 'Z0_FLOOD'
+  CALL READ_SURF(HPROGRAM,YRECFM,XZ0_FLOOD(:,:),IRESP)
+ENDIF
+!
 !* Leaf Area Index
 !
 IF (CPHOTO=='LAI' .OR. CPHOTO=='LST' .OR. CPHOTO=='NIT') THEN
   YRECFM = 'LAI'
 CALL READ_SURF(HPROGRAM,YRECFM,XLAI(:,:),IRESP)
 END IF
-!
 !
 !* snow mantel
 !

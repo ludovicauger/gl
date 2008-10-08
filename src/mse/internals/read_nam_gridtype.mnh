@@ -52,7 +52,6 @@ INTEGER,           INTENT(OUT)  :: KL         ! number of points
 !*    0.2    Declaration of local variables
 !            ------------------------------
 !
-INTEGER                         :: ILUOUT
 !------------------------------------------------------------------------------
 !
 SELECT CASE (HGRID)
@@ -94,10 +93,7 @@ SELECT CASE (HGRID)
 !             -----------
 !
   CASE DEFAULT
-    CALL GET_LUOUT(HPROGRAM,ILUOUT)
-    WRITE(ILUOUT,*) 'Error in PGD_SURF_ATM'
-    WRITE(ILUOUT,*) 'Grid type not supported, HGRID=', HGRID
-    STOP
+    CALL ABOR1_SFX('READ_NAM_GRIDTYPE: GRID TYPE NOT SUPPORTED, '//HGRID)
 
 END SELECT
 !

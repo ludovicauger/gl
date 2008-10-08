@@ -28,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/2004 
+!!      S. Malardel 09-2008 : add PGD Case
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -60,7 +61,7 @@ INTEGER           :: IRESP          ! IRESP  : return-code if a problem appears
 IF (LEN_TRIM(HFILE)>0) THEN
   CNAM = HFILE
 ELSE IF (CMODE=='PGD   ') THEN
-    WRITE(CNAM,FMT='(A7,I1,A20)') 'PRE_PGD',1,'.nam                '
+    WRITE(CNAM,FMT='(A7,I1,A20)') 'PRE_PGD',1,'.nam                ' 
 ELSE IF (CMODE=='PRE   ') THEN
     WRITE(CNAM,FMT='(A8,I1,A19)') 'PRE_REAL',1,'.nam               '
 ELSE

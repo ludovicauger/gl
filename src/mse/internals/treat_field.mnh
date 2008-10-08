@@ -91,8 +91,7 @@ SELECT CASE (HFILETYPE)
        CALL READ_LATLON(HPROGRAM,HSCHEME,HSUBROUTINE,HFILENAME)
 
    CASE DEFAULT
-     WRITE(ILUOUT,*) 'file type FILETYPE=',HFILETYPE,' is not known; check your namelist'
-     STOP
+     CALL ABOR1_SFX('TREAT_FIELD: FILE TYPE NOT SUPPORTED: '//HFILETYPE)
 
 END SELECT
 !
@@ -113,7 +112,7 @@ SELECT CASE (HSUBROUTINE)
     IF (.NOT. PRESENT(PPGDARRAY)) THEN
       WRITE(ILUOUT,*) 'You asked to average a PGD field with A_MESH option,'
       WRITE(ILUOUT,*) 'but you did not give the array to store this field'
-       STOP
+      CALL ABOR1_SFX('TREAT_FIELD: ARRAY IS MISSING')
     END IF
     CALL AVERAGE2_MESH(PPGDARRAY)
 

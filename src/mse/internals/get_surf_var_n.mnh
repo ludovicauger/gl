@@ -42,6 +42,7 @@
 !              ------------
 !
 USE MODD_SURF_PAR,     ONLY : XUNDEF
+USE MODD_SURF_ATM_n,   ONLY : CWATER
 USE MODI_GET_LUOUT
 !
 IMPLICIT NONE
@@ -220,8 +221,7 @@ IF ( PRESENT(PQS_SEA) ) THEN
    !
    IF ( .NOT.PRESENT(PSEA) ) THEN
       !
-      WRITE(ILUOUT,*)'GET_SURF_VAR_n : need PSEA as argument '
-      CALL ERR_STOP('PSEA   ')
+      CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PSEA MISSING')
       !
    ENDIF
    !
@@ -252,8 +252,7 @@ IF ( PRESENT(PQS_WATER) ) THEN
    PQS_WATER  (:) = XUNDEF
    !
    IF ( .NOT.PRESENT(PWATER) ) THEN
-      WRITE(ILUOUT,*)'GET_SURF_VAR_n : need PWATER as argument '
-      CALL ERR_STOP('PWATER ')
+      CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PWATER MISSING')
    ENDIF
    !
    KI_WATER  = COUNT(PWATER  (:) > 0.0)
@@ -263,7 +262,7 @@ IF ( PRESENT(PQS_WATER) ) THEN
    !
    CALL GET_1D_MASK(KI_WATER, KI, PWATER,  KMASK_WATER )
    !
-   CALL GET_VAR_WATER_n('ASCII ', KI_WATER, ZQS_WATER)
+   CALL GET_VAR_WATER_n('ASCII ', KI_WATER, ZQS_WATER,CWATER)
    !
    DO JI = 1, KI_WATER
       PQS_WATER(KMASK_WATER(JI)) = ZQS_WATER(JI)
@@ -283,8 +282,7 @@ IF ( PRESENT(PQS_NATURE) .OR. PRESENT(PPSNG) .OR. PRESENT(PPSNV) .OR.  PRESENT(P
    !
    IF ( .NOT.PRESENT(PNATURE) ) THEN
       !
-      WRITE(ILUOUT,*)'GET_SURF_VAR_n : need PNATURE as argument '
-      CALL ERR_STOP('PNATURE')
+      CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PNATURE MISSING')
       !
    ENDIF
    !   
@@ -356,8 +354,7 @@ IF ( PRESENT(PQS_TOWN) ) THEN
    !
    IF ( .NOT.PRESENT(PTOWN) ) THEN
       !
-      WRITE(ILUOUT,*)'GET_SURF_VAR_n : need PTOWN as argument '
-      CALL ERR_STOP('PTOWN  ')
+      CALL ABOR1_SFX('GET_SURF_VARN: ARGUMENT PTOWN MISSING')
       !
    ENDIF
    !
@@ -392,21 +389,6 @@ IF (PRESENT(PZS)) THEN
    DEALLOCATE( ZZS     )
    !
 END IF
-!==============================================================================
-!
-CONTAINS
-!
-SUBROUTINE ERR_STOP(ERR_MSG)
-CHARACTER(LEN=7), INTENT(IN)   ::   ERR_MSG
-!
-WRITE(*,*)' -----------------------------------------'
-WRITE(*,*)' GET_SURF_VAR_n : need '//ERR_MSG//' as argument'
-WRITE(*,*)' GET_SURF_VAR_n : STOP' 
-WRITE(*,*)' -----------------------------------------'
-!
-STOP
-!
-END SUBROUTINE ERR_STOP
 !
 !==============================================================================
 !

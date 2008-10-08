@@ -28,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004 
+!!      09-2008 S. Malardel add (-) in last argument of write_surf
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS

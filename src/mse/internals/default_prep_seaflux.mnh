@@ -28,6 +28,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    10/2003 
+!!      01/2008     C. Lebeaupin Brossier ! initialization of oceanic var. 
+!!                                        ! from MERCATOR analyses types
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -54,6 +56,7 @@ CFILE_SEAFLX = '                          '
 CTYPE        = 'GRIB  '
 !
 XSST_UNIF = XUNDEF
+!
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_PREP_SEAFLUX

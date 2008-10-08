@@ -27,10 +27,10 @@ c Calcul de DB et U
      $     ,splK)
 
 c Transfert de U en W(m4)
-      call mse_scopy(nm**2,W(m5),1,W(m4),1)
+      call sscopy(nm**2,W(m5),1,W(m4),1)
 
 c Transfert de DB en W(m5)
-      call mse_scopy(nm,W(m6),1,W(m5),1)
+      call sscopy(nm,W(m6),1,W(m5),1)
 
       return
       end

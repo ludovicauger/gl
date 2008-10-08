@@ -396,7 +396,7 @@ IF (NVEGTYPE_MAX < NVEGTYPE) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NVEGTYPE
   WRITE(ILUOUT,*) '------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA_PAR: MAXIMUM NUMBER OF VEGTYPE AND PATCH MUST BE INCREASED IN NAMELIST DECLARATION')
 END IF
 !-------------------------------------------------------------------------------
 IF (NGROUND_MAX < NGROUND_LAYER) THEN
@@ -406,7 +406,7 @@ IF (NGROUND_MAX < NGROUND_LAYER) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NGROUND_LAYER
   WRITE(ILUOUT,*) '------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA_PAR: MAXIMUM NUMBER OF SOIL LAYERS MUST BE INCREASED IN NAMELIST DECLARATION')
 END IF
 !-------------------------------------------------------------------------------
 !
@@ -429,7 +429,7 @@ IF ( ABS(MAXVAL(SUM(XDATA_VEGTYPE,2))-1.)>1.E-6) THEN
   WRITE(ILUOUT,*) '* MAXLOC of SUM(XDATA_VEGTYPE,2) =', MAXLOC(SUM(XDATA_VEGTYPE,2))
   WRITE(ILUOUT,*) '******************************************************************************'
   WRITE(ILUOUT,*) ' '
-  STOP
+  CALL ABOR1_SFX('PGD_ISBA_PAR: SUM OF ALL XDATA_VEGTYPE MUST BE 1.')
 ENDIF
 !
 DO JPATCH=1,NPATCH

@@ -186,9 +186,7 @@ IF (INPATCH==12) THEN
 END IF
 !
 IF (INPATCH>12) THEN
-  WRITE(*,*) 'You CANNOT choose a number of surface patches larger than 12.'
-  WRITE(*,*) 'Please modify your NPATCH value.'
-  STOP
+  CALL ABOR1_SFX('VEGTYPE_TO_PATCH: NPATCH BIGGER THAN 12 IS TOO LARGE')
 END IF
 
 !

@@ -47,13 +47,15 @@ INTEGER,           INTENT(IN)  :: KUNIT    ! logical unit of file
 !-------------------------------------------------------------------------------
 !
 IF (HPROGRAM=='MESONH') THEN
-!  CALL CLOSE_FILE_MNH(HPROGRAM,KUNIT)
+  CALL CLOSE_FILE_MNH(HPROGRAM,KUNIT)
 ELSE IF (HPROGRAM=='OFFLIN') THEN
   CALL CLOSE_FILE_OL(HPROGRAM,KUNIT)
 ELSE IF (HPROGRAM=='ASCII ') THEN
   CALL CLOSE_FILE_ASC(HPROGRAM,KUNIT)
 ELSE IF (HPROGRAM=='FA    ') THEN
   CALL CLOSE_FILE_FA(HPROGRAM,KUNIT)
+ELSE IF (HPROGRAM=='LFI   ') THEN
+  CALL CLOSE_FILE_LFI(HPROGRAM,KUNIT)
 END IF
 !
 !-------------------------------------------------------------------------------

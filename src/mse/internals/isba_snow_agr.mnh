@@ -16,7 +16,7 @@
                        PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
                        PGFLUX_ISBA, PMELTADV,                                  &
                        PTG,                                                    &
-                       PEMIST, PALBT                                           )
+                       PEMIST, PALBT, PLE_FLOOD                                )
 !     ##########################################################################
 !
 !
@@ -160,6 +160,7 @@ REAL, DIMENSION(:), INTENT(OUT) :: PLER_ISBA  ! latent heat of evaporation (plan
 REAL, DIMENSION(:), INTENT(OUT) :: PLE_ISBA   ! latent heat flux 
 REAL, DIMENSION(:), INTENT(OUT) :: PGFLUX_ISBA! flux through the ground
 !
+REAL, DIMENSION(:), INTENT(INOUT) :: PLE_FLOOD ! Flood evaporation
 !
 !*      0.2    declarations of local variables
 !
@@ -231,7 +232,7 @@ IF(HSNOW_ISBA == '3-L')THEN
 !
 ! Total evaporative flux:
 !
-  PLE(:)       = PLEG(:) + PLEV(:) + PLES(:) + PLESL(:) + PLEGI(:)
+  PLE(:)       = PLEG(:) + PLEV(:) + PLES(:) + PLESL(:) + PLEGI(:) + PLE_FLOOD(:)
 !
 ! Total FLUX into snow/soil/vegetation surface:
 !

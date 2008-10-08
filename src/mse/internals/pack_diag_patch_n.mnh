@@ -23,6 +23,7 @@ SUBROUTINE PACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,KSW)
 !!      Original    01/2004
 !!      Modified    10/2004 by P. Le Moigne: Halstead coefficient
 !!      Modified    10/2005 by P. Le Moigne: Allocation (not EBA case)
+!!      Modified       2008 by B. Decharme : Allocation for the floodplains
 !!------------------------------------------------------------------
 !
 !
@@ -52,9 +53,11 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_T2M, XP_Q2M, XP_HU2M,                      &
                                 XP_ZON10M, XP_MER10M, XP_HV,                  &
                                 XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
-                                XP_SWI, XP_QS, XP_CE,                         &
+                                XP_SWI, XP_TSWI, XP_QS, XP_CE,                &
                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
-                                XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT
+                                XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT,      &
+                                XP_DRIP, XP_ALBT, XP_IFLOOD, XP_PFLOOD,       &
+                                XP_LE_FLOOD
 !
 !
 IMPLICIT NONE
@@ -130,6 +133,7 @@ ALLOCATE(XP_HUG         (KSIZE))
 ALLOCATE(XP_PSN         (KSIZE))
 ALLOCATE(XP_PSNG        (KSIZE))
 ALLOCATE(XP_PSNV        (KSIZE))
+ALLOCATE(XP_ALBT        (KSIZE))
 ALLOCATE(XP_RN          (KSIZE))
 ALLOCATE(XP_H           (KSIZE))
 ALLOCATE(XP_LEG         (KSIZE))
@@ -150,6 +154,7 @@ ALLOCATE(XP_RRSFC       (KSIZE))
 ALLOCATE(XP_SNOWFREE_ALB(KSIZE))
 !
 ALLOCATE(XP_HORT      (KSIZE))
+ALLOCATE(XP_DRIP      (KSIZE))
 !
 ALLOCATE(XP_SWD         (KSIZE))
 ALLOCATE(XP_SWU         (KSIZE))
@@ -204,9 +209,16 @@ END IF
 !------------------------------------------------------------------------
 IF (LSURF_MISC_BUDGET) THEN
    ALLOCATE(XP_SWI          (KSIZE,NGROUND_LAYER))
+   ALLOCATE(XP_TSWI         (KSIZE,NGROUND_LAYER))
 ELSE
    ALLOCATE(XP_SWI          (0,0))
+   ALLOCATE(XP_TSWI         (0,0))
 ENDIF
+!
+!------------------------------------------------------------------------
+ALLOCATE(XP_IFLOOD  (KSIZE))
+ALLOCATE(XP_PFLOOD  (KSIZE))
+ALLOCATE(XP_LE_FLOOD(KSIZE))
 !------------------------------------------------------------------------
 !
 END SUBROUTINE PACK_DIAG_PATCH_n

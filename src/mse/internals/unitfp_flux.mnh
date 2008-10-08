@@ -56,7 +56,6 @@ USE MODI_WIND_THRESHOLD
 USE MODI_SURFACE_RI
 USE MODI_SURFACE_CD
 USE MODI_SURFACE_AERO_COND
-USE MODE_COARE25_PSI
 !
 USE MODE_THERMOS
 !
@@ -155,7 +154,7 @@ INTEGER                         :: JCOUNTCVGA,JCOUNTCVGB, JCOUNTCVGC    !loop in
 !
 !       1.1   Constants and parameters
 !
-ITERMAX=100
+ITERMAX=6
 ZRVSRDM1  = XRV/XRD-1.
 ZRDSRV    = XRD/XRV
 ZZERO=0.
@@ -248,8 +247,9 @@ ZQSR(:)=0.04*ZDELTAQ10N(:)
 !
 IJSR=0
 !
-DO J=1,SIZE(PTA)
-  DO JLOOP=1,ITERMAX ! begin of iterative loop 
+DO JLOOP=1,ITERMAX ! begin of iterative loop 
+  DO J=1,SIZE(PTA)
+!cdir iexpand(PSIFUNCT)
     IJSR(J)=IJSR(J)+1
     ZZUSR(J)=ZUSR(J)
     ZZTSR(J)=ZTSR(J)
@@ -271,9 +271,9 @@ DO J=1,SIZE(PTA)
 !
 !              3.3  stability function psi 
 !
-    ZPUZ(J)=PSIFCT(1,ZZL(J))     
-    ZPTZ(J)=PSIFCT(2,ZZTL(J))    
-    ZPQZ(J)=PSIFCT(2,ZZQL(J))    
+    ZPUZ(J)=PSIFUNCT(1,ZZL(J))     
+    ZPTZ(J)=PSIFUNCT(2,ZZTL(J))    
+    ZPQZ(J)=PSIFUNCT(2,ZZQL(J))    
 !
 !              3.4  Neutral transfer coefficients
 !
@@ -283,26 +283,10 @@ DO J=1,SIZE(PTA)
 !     
 !              3.5  ZUSR,ZTSR,ZQSR and roughness lenght
 !
-    IF(PCDN(J)>0.0) THEN
       ZUSR(J)=PCDN(J)/SQRT(MAX(PCDN(J),ZPINF))*ZDELTAU10N(J)  
       ZTSR(J)=ZCHN(J)/SQRT(MAX(PCDN(J),ZPINF))*ZDELTAT10N(J)  
       ZQSR(J)=ZCEN(J)/SQRT(MAX(PCDN(J),ZPINF))*ZDELTAQ10N(J)  
-    ELSE
-      IKCV(J)=-1
-      !WRITE(0,*) 'non convergence typea',ZVMOD(J),PCDN(J),ZDELTAU10N(J)
-
-      JCOUNTCVGA=JCOUNTCVGA+1
-      EXIT
-    ENDIF
-    IF(ZUSR(J)==0.0) THEN
-      IKCV(J)=-1
-      !WRITE(0,*) 'non convergence typeb',ZVMOD(J),PCDN(J),ZDELTAU10N(J)
-      JCOUNTCVGB=JCOUNTCVGB+1
-      PZ0SEA(J)=PUREF(J)*EXP(-ZPUZ(J))
-      EXIT
-    ELSE
       PZ0SEA(J)=10./EXP(XKARMAN*ZDELTAU10N(J)/ZUSR(J))
-    ENDIF
 !
 !             3.6 Gustiness factor (ZWG)
 !
@@ -330,23 +314,9 @@ DO J=1,SIZE(PTA)
 !             3.8 test for the convergence 
 !
 !
-    IF((ABS(ZUSR(J)-ZZUSR(J))<ZUSEUIL).AND.(ABS(ZTSR(J)-ZZTSR(J))<ZTSEUIL)&
-         &.AND.(ABS(ZQSR(J)-ZZQSR(J))<ZQSEUIL)) THEN   ! convergence has been reached
-      EXIT
-    ELSE
-      IF (IJSR(J)>=ITERMAX) THEN                    ! no convergence after ITERMAX iterations
-        IKCV(J)=-2
-        !WRITE(0,*) 'non convergence typec au point',J,ZVMOD(J),PCDN(J),&
-        !    &(ZUSR(J)-ZZUSR(J)),ZCHN(J),(ZTSR(J)-ZZTSR(J)),ZCEN(J),&
-        !    &(ZQSR(J)-ZZQSR(J)),ZDELTAU10N(J)
-        JCOUNTCVGC=JCOUNTCVGC+1
-        EXIT
-      ELSE                                          ! continue the iterative loop
-        CYCLE
-      END IF
-    ENDIF
   END DO
-  
+ENDDO
+
 !
 !-------------------------------------------------------------------------------
 !
@@ -354,7 +324,7 @@ DO J=1,SIZE(PTA)
 !                -------------------------------------------------------------- 
 !
 !
-  IF (IKCV(J)/=-1) THEN
+DO J=1, SIZE(PTA) 
                                 !
 !            4. 1 transfert coefficients PCD, PCH and ZCE
                                 !
@@ -418,7 +388,6 @@ DO J=1,SIZE(PTA)
            & (1.0+ (1./ZRDSRV) * PQA(J))*(ZHF(J)/XCPD)/PTA(J)                             
       ZEFWEBB(J)=ZLV(J)*ZWRHOA*PQA(J)/(1.-PQA(J))  ! Eq.22 in FBR96Z
     END IF
-  END IF
   
 END DO
 !
@@ -695,5 +664,72 @@ PCALCEN=ZC0 + ZC1*PWIND + ZC2*PWIND**2 + ZC3*PWIND**3&
     & + ZC4*PWIND**4
 !
 END FUNCTION CENFCT
+
+!############################################################################
+FUNCTION PSIFUNCT(KID,PZL) RESULT(PSIFCT)
+!#######################################################################################
 !
+!****  *PSIFUNCT*
+!
+!       PURPOSE
+!       -------
+!       To evaluate the stability function psi for wind speed (if KID=1) or
+!       for temperature or humidity profiles (if KID.ne.1) from stability parameter
+!       z/L.
+!
+!       EXTERNAL
+!       --------
+!
+!       IMPLICIT ARGUMENTS
+!       ------------------
+!
+!       REFERENCE
+!       ---------
+!       Lik79 : Liu, W. T., K. B. Katsaros, and J. A. Businger, 1979:
+!       Bulk parameterization of air-sea exchanges of heat and water vapor including
+!       the molecular constraints at the interface. J. Atm. Sci., 36, 1722--1735.
+!       DyH70 : Dyer, A. J., and B. B. Hicks, 1970: Flux-gradient relationship
+!       in the constant flux layer. Quart. J. Roy. Meteor. Soc., 96, 715--721.
+!
+!       AUTHOR
+!       ------
+!
+!       MODIFICATIONS
+!       -------------
+!-------------------------------------------------------------------------------IMPLICIT NONE
+!
+!        0.  Declaration
+!
+!        0.1 declaration of arguments
+!
+INTEGER             :: KID
+REAL                :: PZL  !Obukhovs stability parameter
+REAL                :: PSIFCT !function psi value
+!        0.2 declaration of local variables
+REAL :: ZCHIC,ZCHIK,ZPSIC,ZPSIK,ZF
+REAL, PARAMETER :: XBTA=16.,XGMA=7.
+!
+
+IF(PZL==0.) THEN
+  PSIFCT=0.0
+ELSEIF(PZL>0.) THEN
+  PSIFCT=-XGMA*PZL
+ELSE
+  ZF=   1.0/(1.0+PZL*PZL)
+  ZCHIK=(1.0-XBTA*PZL)**0.25
+  IF(KID.eq.1) THEN
+    ZPSIK=2.0*LOG((1.0+ZCHIK)/2.0)+LOG((1.0+ZCHIK*ZCHIK)/2.0)&
+             -2.0*atan(ZCHIK)+2.0*atan(1.0)
+  ELSE
+    ZPSIK=2.0*LOG((1.0+ZCHIK*ZCHIK)/2.0)
+  ENDIF
+  ZCHIC=(1.0-12.87*PZL)**0.333
+  ZPSIC=1.5*LOG((ZCHIC*ZCHIC+ZCHIC+1.0)/3.0)&
+            -(3.0**0.5)*atan((2.0*ZCHIC+1.0)/   &
+            (3.0**0.5))+4.0*atan(1.0)/(3.0**0.5)
+  PSIFCT=ZF*ZPSIK+(1.0-ZF)*ZPSIC
+ENDIF
+
+END FUNCTION PSIFUNCT
+
 END SUBROUTINE UNITFP_FLUX

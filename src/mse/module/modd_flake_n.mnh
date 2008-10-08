@@ -38,6 +38,7 @@ TYPE FLAKE_t
 ! General surface: 
 !
   REAL, POINTER, DIMENSION(:) :: XZS       ! orography                     (m)
+  REAL, POINTER, DIMENSION(:) :: XZ0       ! orography                     (m)
   REAL, POINTER, DIMENSION(:,:) :: XCOVER  ! fraction of each ecosystem    (-)
   LOGICAL, POINTER, DIMENSION(:):: LCOVER  ! GCOVER(i)=T --> ith cover field is not 0.
   LOGICAL                       :: LSBL    ! T: SBL scheme within the Surface Boundary Layer
@@ -91,17 +92,16 @@ TYPE FLAKE_t
 ! FLake switches
 !
   LOGICAL            :: LSEDIMENTS  !flag to use or not the bottom sediments
+  LOGICAL            :: LWATFLX     !flag, if .TRUE. use water_flux to compute surface fluxes
   CHARACTER(LEN=6)   :: CFLAKE_SNOW ! /NON/FLAKE/ISBA-ES/ Snow scheme to use
                                     ! Now, only NON is allowed
-  CHARACTER(LEN=6)   :: CFLAKE_FLUX ! /FLAKE/ISBA/ how to compute surface heat and
-                                    ! momentum fluxes
-                                    ! Now, only FLAKE is allowed
 !
 END TYPE FLAKE_t
 
 TYPE(FLAKE_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: FLAKE_MODEL
 
 REAL, POINTER, DIMENSION(:) :: XZS=>NULL()
+REAL, POINTER, DIMENSION(:) :: XZ0=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XCOVER=>NULL()
 LOGICAL, POINTER, DIMENSION(:):: LCOVER=>NULL()
 LOGICAL, POINTER :: LSBL=>NULL()
@@ -134,8 +134,8 @@ REAL, POINTER :: XTSTEP=>NULL()
 REAL, POINTER :: XOUT_TSTEP=>NULL()
 !
 LOGICAL, POINTER            :: LSEDIMENTS=>NULL()  
+LOGICAL, POINTER            :: LWATFLX=>NULL()  
 CHARACTER(LEN=6),POINTER    :: CFLAKE_SNOW=>NULL()
-CHARACTER(LEN=6),POINTER    :: CFLAKE_FLUX=>NULL()
 
 CONTAINS
 
@@ -144,6 +144,7 @@ INTEGER, INTENT(IN) :: KFROM, KTO
 !
 ! Save current state for allocated arrays
 FLAKE_MODEL(KFROM)%XZS=>XZS
+FLAKE_MODEL(KFROM)%XZ0=>XZ0
 FLAKE_MODEL(KFROM)%XCOVER=>XCOVER
 FLAKE_MODEL(KFROM)%LCOVER=>LCOVER
 FLAKE_MODEL(KFROM)%XEMIS=>  XEMIS
@@ -173,6 +174,7 @@ FLAKE_MODEL(KFROM)%XTS=>XTS
 !
 ! Current model is set to model KTO
 XZS=>FLAKE_MODEL(KTO)%XZS
+XZ0=>FLAKE_MODEL(KTO)%XZ0
 XCOVER=>FLAKE_MODEL(KTO)%XCOVER
 LCOVER=>FLAKE_MODEL(KTO)%LCOVER
 LSBL=>FLAKE_MODEL(KTO)%LSBL
@@ -205,8 +207,8 @@ XTSTEP=>FLAKE_MODEL(KTO)%XTSTEP
 XOUT_TSTEP=>FLAKE_MODEL(KTO)%XOUT_TSTEP
 !
 LSEDIMENTS=>FLAKE_MODEL(KTO)%LSEDIMENTS  
+LWATFLX=>FLAKE_MODEL(KTO)%LWATFLX  
 CFLAKE_SNOW=>FLAKE_MODEL(KTO)%CFLAKE_SNOW  
-CFLAKE_FLUX=>FLAKE_MODEL(KTO)%CFLAKE_FLUX
 
 END SUBROUTINE FLAKE_GOTO_MODEL
 

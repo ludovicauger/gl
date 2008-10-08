@@ -30,9 +30,12 @@ SUBROUTINE COUPLING_WATFLUX_OROGRAPHY_n(HPROGRAM, HCOUPLING,                    
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      B. Decharme   2008   reset the subgrid topographic effect on the forcing
 !!-------------------------------------------------------------
 !
 USE MODD_WATFLUX_n,  ONLY : XZS
+!
+USE MODD_SURF_ATM, ONLY : LNOSOF
 !
 USE MODI_FORCING_VERT_SHIFT
 ! 
@@ -113,9 +116,20 @@ REAL, DIMENSION(SIZE(PTA))  :: ZRHOA  ! Density     at forcing height above surf
 ! Preliminaries:
 !-------------------------------------------------------------------------------------
 !
-CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
+IF(LNOSOF)THEN
 !
-ZPS = ZPA + (PPS - PPA)
+  ZTA     = PTA
+  ZQA     = PQA
+  ZPS     = PPS
+  ZPA     = PPS
+  ZRHOA   = PRHOA
+!
+ELSE
+   CALL FORCING_VERT_SHIFT(PZS,XZS,PTA,PQA,PPA,PRHOA,ZTA,ZQA,ZPA,ZRHOA)
+!
+   ZPS = ZPA + (PPS - PPA)
+!
+ENDIF
 !
 CALL COUPLING_WATFLUX_SBL_n(HPROGRAM, HCOUPLING,                                           &
                PTSTEP, KYEAR, KMONTH, KDAY, PTIME,                                         &

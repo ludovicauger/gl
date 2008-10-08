@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY)
+      SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY, ONOWRITE_TEXFILE)
 !     ########################################################################
 !
 !!****  *DEFAULT_WRITE_SURF_ATM* - routine to desactivate output writings
@@ -40,15 +40,17 @@ IMPLICIT NONE
 !              -------------------------
 !
 !
-LOGICAL,           INTENT(OUT) :: ONOWRITE_COVERS ! flag to desactivate writing of covers fields
-LOGICAL,           INTENT(OUT) :: ONOWRITE_CANOPY ! flag to desactivate writing of canopy fields
+LOGICAL,           INTENT(OUT) :: ONOWRITE_COVERS  ! flag to desactivate writing of covers fields
+LOGICAL,           INTENT(OUT) :: ONOWRITE_CANOPY  ! flag to desactivate writing of canopy fields
+LOGICAL,           INTENT(OUT) :: ONOWRITE_TEXFILE ! flag to desactivate writing of tex file
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
 !
 !-------------------------------------------------------------------------------
-ONOWRITE_COVERS = .FALSE.
-ONOWRITE_CANOPY = .FALSE.
+ONOWRITE_COVERS  = .FALSE.
+ONOWRITE_CANOPY  = .FALSE.
+ONOWRITE_TEXFILE = .TRUE.
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_WRITE_SURF_ATM

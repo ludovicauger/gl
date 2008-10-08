@@ -2,11 +2,12 @@
       MODULE MODI_DEFAULT_WRITE_SURF_ATM
 !     #############################
 INTERFACE
-      SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY)
+      SUBROUTINE DEFAULT_WRITE_SURF_ATM(ONOWRITE_COVERS, ONOWRITE_CANOPY, ONOWRITE_TEXFILE)
 !
 !
-LOGICAL,           INTENT(OUT) :: ONOWRITE_COVERS ! flag to desactivate writing of covers fields
-LOGICAL,           INTENT(OUT) :: ONOWRITE_CANOPY ! flag to desactivate writing of canopy fields
+LOGICAL,           INTENT(OUT) :: ONOWRITE_COVERS  ! flag to desactivate writing of covers fields
+LOGICAL,           INTENT(OUT) :: ONOWRITE_CANOPY  ! flag to desactivate writing of canopy fields
+LOGICAL,           INTENT(OUT) :: ONOWRITE_TEXFILE ! flag to desactivate writing of tex file
 !
 END SUBROUTINE DEFAULT_WRITE_SURF_ATM
 !

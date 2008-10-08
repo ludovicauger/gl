@@ -53,18 +53,16 @@ REAL, DIMENSION(:),   INTENT(OUT)   :: PTOWN
 REAL, DIMENSION(:),   INTENT(OUT)   :: PWATER
 !
 !
-!*    0.2    Declaration of local variables
-!            ------------------------------
-!
 !-------------------------------------------------------------------------------
 !
 !*    1.      cover main type fractions
 !             -------------------------
 !
 CALL AV_PGD (PSEA    ,PCOVER(:,:),XDATA_SEA    (:),'ALL','ARI')
-CALL AV_PGD (PNATURE ,PCOVER(:,:),XDATA_NATURE (:),'ALL','ARI')
 CALL AV_PGD (PTOWN   ,PCOVER(:,:),XDATA_TOWN   (:),'ALL','ARI')
+CALL AV_PGD (PNATURE ,PCOVER(:,:),XDATA_NATURE (:),'ALL','ARI')
 CALL AV_PGD (PWATER  ,PCOVER(:,:),XDATA_WATER  (:),'ALL','ARI')
+
 !
 WHERE (PSEA   (:) == XUNDEF) PSEA   (:) = 0.
 WHERE (PNATURE(:) == XUNDEF) PNATURE(:) = 0.

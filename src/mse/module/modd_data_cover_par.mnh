@@ -39,7 +39,7 @@ IMPLICIT NONE
 !------------------------------------------------------------------------------
 !
 ! Maximum number of cover classes
-INTEGER, PARAMETER    :: JPCOVER = 255
+INTEGER, PARAMETER    :: JPCOVER  = 573
 !
 INTEGER                                :: NVEGTYPE
 ! number of vegetation types
@@ -67,6 +67,12 @@ INTEGER                                :: NVT_PARK
 !
 INTEGER                                :: NBARE_SOIL
 INTEGER                                :: NROCK
+!--------------------------------------------------------------------------------- 
+!
+! Free water bodies
+!
+INTEGER                                :: NSEA
+INTEGER                                :: NWATER
 !
 !---------------------------------------------------------------------------------
 !

@@ -53,6 +53,9 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 CHARACTER(LEN=16)  :: YREC
 !-------------------------------------------------------------------------------
 YREC = HREC
+!
+CALL TEST_RECORD_LEN(HPROGRAM,YREC)
+!
 !-------------------------------------------------------------------------------
 IF (HPROGRAM=='MESONH') THEN
   CALL WRITE_SURFL0_MNH(YREC,OFIELD,KRESP,HCOMMENT)
@@ -70,12 +73,20 @@ IF (HPROGRAM=='TEXTE ') THEN
   CALL WRITE_SURFL0_TXT(YREC,OFIELD,KRESP,HCOMMENT)
 ENDIF
 !
+IF (HPROGRAM=='BINARY') THEN
+  CALL WRITE_SURFL0_BIN(YREC,OFIELD,KRESP,HCOMMENT)
+ENDIF
+!
 IF (HPROGRAM=='AROME ') THEN
   CALL WRITE_SURFL0_ARO(YREC,OFIELD,KRESP,HCOMMENT)
 ENDIF
 !
 IF (HPROGRAM=='FA    ') THEN
   CALL WRITE_SURFL0_FA(YREC,OFIELD,KRESP,HCOMMENT)
+ENDIF
+!
+IF (HPROGRAM=='LFI   ') THEN
+  CALL WRITE_SURFL0_LFI(YREC,OFIELD,KRESP,HCOMMENT)
 ENDIF
 !
 !-------------------------------------------------------------------------------

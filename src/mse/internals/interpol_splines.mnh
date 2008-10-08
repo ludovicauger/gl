@@ -208,7 +208,7 @@ IF ( ANY(NDOMDATA(1:ISDI,1:ISDJ) > IDATAMAX) ) THEN
   WRITE(KLUOUT,*) '* interpolation by splines routines is impossible        *'
   WRITE(KLUOUT,*) '* please use an input data file with a better resolution *'
   WRITE(KLUOUT,*) '**********************************************************'
-  STOP
+  CALL ABOR1_SFX('INTERPOL_SPLINES: ERROR DURING DATA INTERPOLATION BY SPLINES')
 END IF
 !
 WRITE(KLUOUT,*) '----------------------------------'

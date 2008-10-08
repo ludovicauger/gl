@@ -28,6 +28,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    15/03/99
+!!     (B.Decharme) 12/03/08  Make sure PPSNV <= PPSNG
+!!     (B.Decharme) 25/05/08  computation of snow fraction over natural areas presence of flood      
 !--------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -71,17 +73,20 @@ END FUNCTION WSNOW_FROM_SNOW_FRAC_GROUND
 !-------------------------------------------------------------------------------
 !
 !     #########################################################
-      FUNCTION SNOW_FRAC_VEG(PWSNOW,PZ0VEG,PRHOS) RESULT(PPSNV)
+      FUNCTION SNOW_FRAC_VEG(PPSNG,PWSNOW,PZ0VEG,PRHOS) RESULT(PPSNV)
 !     #########################################################
 !
 IMPLICIT NONE
 !
+REAL, DIMENSION(:), INTENT(IN)  :: PPSNG  ! snow fraction over bare ground
 REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m2)
 REAL, DIMENSION(:), INTENT(IN)  :: PZ0VEG ! vegetation roughness length for momentum
 REAL, DIMENSION(:), INTENT(IN)  :: PRHOS  ! snow density (kg/m3)
 REAL, DIMENSION(SIZE(PWSNOW))   :: PPSNV  ! snow fraction over vegetation
 !
 PPSNV(:) = PWSNOW(:) / (PWSNOW(:)+PRHOS(:)*5.*PZ0VEG(:))
+! Make sure PPSNV <= PPSNG
+PPSNV(:) = MIN(PPSNV(:),PPSNG(:))
 !
 END FUNCTION SNOW_FRAC_VEG
 !
@@ -117,9 +122,9 @@ END FUNCTION SNOW_FRAC_VEG_A
 
 !-------------------------------------------------------------------------------
 !
-!     ############################################################
-      FUNCTION SNOW_FRAC_NAT(PWSNOW,PPSNG,PPSNV,PVEG) RESULT(PPSN)
-!     ############################################################
+!     #########################################################################
+      FUNCTION SNOW_FRAC_NAT(PWSNOW,PPSNG,PPSNV,PVEG,PFFV,PFFLOOD) RESULT(PPSN)
+!     #########################################################################
 !
 IMPLICIT NONE
 !
@@ -127,9 +132,11 @@ REAL, DIMENSION(:), INTENT(IN)  :: PWSNOW ! snow amount over natural areas (kg/m
 REAL, DIMENSION(:), INTENT(IN)  :: PPSNG  ! snow fraction over bare ground
 REAL, DIMENSION(:), INTENT(IN)  :: PPSNV  ! snow fraction over vegetation
 REAL, DIMENSION(:), INTENT(IN)  :: PVEG   ! vegetation fraction
+REAL, DIMENSION(:), INTENT(IN)  :: PFFLOOD ! Effective floodplain fraction
+REAL, DIMENSION(:), INTENT(IN)  :: PFFV    ! Floodplain fraction over vegetation
 REAL, DIMENSION(SIZE(PWSNOW))   :: PPSN   ! snow fraction over natural areas
 !
-PPSN(:) = ( 1-PVEG(:) )*PPSNG(:) + PVEG(:)*PPSNV(:)
+PPSN(:) = (1-PVEG(:))*PPSNG(:)*(1-PFFLOOD(:)) + PVEG(:)*PPSNV(:)*(1-PFFV(:))
 !
 END FUNCTION SNOW_FRAC_NAT
 !

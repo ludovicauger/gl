@@ -88,11 +88,11 @@ RETURN
 !
 !-------------------------------------------------------------------------------
 !
-!*       2.    IF THE KEYWORD HAS NOT BEEN FOUND, STOP
+!*       2.    IF THE KEYWORD HAS NOT BEEN FOUND, ABORT
 !              ---------------------------------------
 !
 100 CONTINUE
 WRITE(KLUOUT,*) "CH_OPEN_INPUTB-Error: Keyword ", HKEYWORD(1:8), " not found."
-STOP "Program stopped"
+CALL ABOR1_SFX('CH_OPEN_INPUTB: KEYWORD '//HKEYWORD(1:8)//' NOT FOUND')
 !
 END SUBROUTINE CH_OPEN_INPUTB

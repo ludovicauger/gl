@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,HSLTYN)
+SUBROUTINE SLT_INIT_NAMES (KLUOUT,HSV,KSLTEQ,KSV_SLTBEG,KSV_SLTEND,OVARSIG,ORGFIX,HSLTYN)
 !!    ###########################################
 !!
 !!*** *SLT_INIT_NAMES*
@@ -43,6 +43,7 @@ INTEGER,                         INTENT(OUT) :: KSLTEQ     ! number of sea salt 
 INTEGER,                         INTENT(OUT) :: KSV_SLTBEG  ! first sea salt related scalar
 INTEGER,                         INTENT(OUT) :: KSV_SLTEND  ! last  sea salt related scalar
 LOGICAL,                         INTENT(OUT) :: OVARSIG  !type of standard deviation
+LOGICAL,                         INTENT(OUT) :: ORGFIX   !type of mean radius
 CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HSLTYN      ! sea salt or not
 !
 !*      0.2    declarations of local variables
@@ -57,13 +58,15 @@ KSLTEQ = 0
 KSV_SLTBEG=0
 KSV_SLTEND=0
 OVARSIG = .FALSE.
+ORGFIX  = .TRUE.
 IF(PRESENT(HSLTYN))HSLTYN='N'
 
 DO JSV=1, SIZE(HSV)
   YRC1= HSV(JSV)(1:4)
   YRC2 = HSV(JSV)(5:6)
-  IF (HSV(JSV)(5:5) == '6') OVARSIG = .TRUE.
   IF (YRC1 == 'SLTM') THEN
+  IF (HSV(JSV)(5:5) == '6') OVARSIG = .TRUE.
+  IF (HSV(JSV)(5:5) == '0') ORGFIX  = .FALSE.
      KSLTEQ = KSLTEQ + 1
      IF (KSLTEQ == 1) THEN
         KSV_SLTBEG=JSV
@@ -84,6 +87,8 @@ KSV_SLTEND = KSV_SLTBEG + KSLTEQ -1
 ! 3 sea salt tracers represents 1 mode
 IF (OVARSIG) THEN
  JPMODE_SLT = INT((KSV_SLTEND - KSV_SLTBEG +1) / 3.)
+ELSE IF (ORGFIX) THEN
+ JPMODE_SLT = INT((KSV_SLTEND - KSV_SLTBEG +1) )
 ELSE
  JPMODE_SLT = INT((KSV_SLTEND - KSV_SLTBEG +1) / 2.)
 END IF

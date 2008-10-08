@@ -37,7 +37,7 @@ USE MODI_CLOSE_NAMELIST
 USE MODN_PREP_FLAKE
 USE MODD_FLAKE_n,      ONLY : XTS, XT_SNOW, XT_ICE, XT_MNW, XT_WML, XT_BOT, XT_B1, &  
                               XCT, XH_SNOW, XH_ICE, XH_ML, XH_B1, &
-                              XWATER_DEPTH, LSBL
+                              XWATER_DEPTH, LSBL, XZ0
 !
 USE MODD_FLAKE_GRID_n, ONLY : CGRID, XGRID_PAR, XLAT, XLON
 USE MODD_CSTS,       ONLY : XTT
@@ -100,7 +100,14 @@ CALL PREP_HOR_FLAKE_FIELD(HPROGRAM,'H_B1   ',HATMFILE,HATMFILETYPE)
 !-------------------------------------------------------------------------------------
 !
 CALL CLEAN_PREP_OUTPUT_GRID
+!
+!*      2.2    Roughness
+!
+ALLOCATE(XZ0(SIZE(XTS)))
+XZ0 = 0.001
+!
 !-------------------------------------------------------------------------------------
+
 !
 !*      3.     Vertical interpolations of all variables
 !

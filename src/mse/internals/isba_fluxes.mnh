@@ -13,7 +13,8 @@
                           PUSTAR,                                              &
                           PDWGI1, PDWGI2,                                      &
                           PSOILCONDZ, PSOILHCAPZ, PWSATZ, PMPOTSATZ,           &
-                          PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A        )
+                          PBCOEFZ, PD_G, PTG, PWGI, PWG, PSNOW, PPSNV_A,       &
+                          PFFLOOD, PFFV, PFF, PHUF, PLE_FLOOD                  )
 !     ##########################################################################
 !
 !!****  *ISBA_FLUXES*  
@@ -72,6 +73,7 @@
 !!                            w'theta' instead of w'T' (divison by surface exner)
 !!      (P.LeMoigne) 28/07/05 dependence on qs for cp
 !!      (A. Dziedzic and PLM) 10/2006 EBA snow option
+!!      (B. Decharme)10/2006  Floodplains
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -221,7 +223,11 @@ REAL, DIMENSION(:,:), INTENT(INOUT):: PWG, PWGI, PTG
 !                                     PWG    = soil liquid volumetric water content (m3/m3)
 !                                     PTG    = soil temperature profile (K)
 !
-!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV      !Floodplain fraction over vegetation
+REAL, DIMENSION(:), INTENT(IN)   :: PFF       !Floodplain fraction at the surface
+REAL, DIMENSION(:), INTENT(IN)   :: PFFLOOD   !Efective floodplain fraction
+REAL, DIMENSION(:), INTENT(IN)   :: PHUF      !Humidity of small floodplains area
+REAL, DIMENSION(:), INTENT(OUT)  :: PLE_FLOOD !Floodplains latent heat flux           [W/m²]
 !
 !*      0.2    declarations of local variables
 !
@@ -346,7 +352,7 @@ ZDT(:)      = PTG(:,1) - PTSM(:)
 !                                            net radiation
 !
 PRN(:)      = (1. - PALBT(:)) * PSW_RAD(:) + PEMIST(:) *      &
-              (PLW_RAD(:) - XSTEFAN * (PTSM(:)** 3)*(4*PTG(:,1) - 3*PTSM(:)))
+              (PLW_RAD(:) - XSTEFAN * (PTSM(:)** 3)*(4.*PTG(:,1) - 3.*PTSM(:)))
 !
 !                                            sensible heat flux
 !
@@ -356,13 +362,13 @@ PH(:)       = PRHOA(:) * PCPS(:) * (PTG(:,1) - PTA(:)*PEXNS(:)/PEXNA(:)) &
 !                                            latent heat of sublimation from
 !                                            the ground
 !
-PLEGI(:)    = PRHOA(:) * XLSTT * (1.-PVEG(:))*(1.-ZPSNG(:))           &
+PLEGI(:)    = PRHOA(:) * XLSTT * (1.-PVEG(:))*(1.-ZPSNG(:))*(1.-PFFLOOD(:))           &
              * (PHUI(:)*PQSAT(:) - PQA(:) + PHUI(:)*PDQSAT(:)*ZDT(:)) / PRA(:) * PFROZEN1(:)
 !
 !                                            total latent heat of evaporation from
 !                                            the ground
 !
-PLEG(:)     = PRHOA(:) * XLVTT * (1.-PVEG(:))*(1.-ZPSNG(:))              &
+PLEG(:)     = PRHOA(:) * XLVTT * (1.-PVEG(:))*(1.-ZPSNG(:))*(1.-PFFLOOD(:))              &
               * (PHUG(:)* PQSAT(:) - PQA(:) + PHUG(:)*PDQSAT(:)*ZDT(:)) / PRA(:) * (1.-PFROZEN1(:))
 !
 !                                            latent heat of evaporation from 
@@ -373,21 +379,26 @@ PLES(:)     = PRHOA(:) * XLSTT * ZPSN(:) * (PQSAT(:) - PQA(:) + PDQSAT(:)*ZDT(:)
 !                                            latent heat of evaporation from
 !                                            evaporation
 !
-PLEV(:)     = PRHOA(:) * XLVTT * PVEG(:)*(1-ZPSNV(:))                        &
+PLEV(:)     = PRHOA(:) * XLVTT * PVEG(:)*(1.-ZPSNV(:))*(1.-PFFV(:))                        &
               * PHV(:) * (PQSAT(:) - PQA(:) + PDQSAT(:)*ZDT(:)) / PRA(:)
 !
 !                                            latent heat of evapotranspiration
 !                                            
 ZZHV(:)     = MAX(0., SIGN(1.,PQSAT(:) - PQA(:)))
 PLETR(:)    = ZZHV(:) * (1. - PDELTA(:)) * PRHOA(:)                          &
-              * XLVTT * PVEG(:)*(1-ZPSNV(:))                                 &
+              * XLVTT * PVEG(:)*(1-ZPSNV(:))*(1.-PFFV(:))                    &
               * (PQSAT(:)  - PQA(:) + PDQSAT(:)*ZDT(:)) / (PRA(:) + PRS(:))
 !
 PLER(:)     = PLEV(:) - PLETR(:)
 !
+!                                            latent heat of free water (floodplains)
+!
+PLE_FLOOD(:)= PRHOA(:) * XLVTT * PFF(:) &
+              * (PHUF(:)*PQSAT(:) - PQA(:) + PHUF(:)*PDQSAT(:)*ZDT(:)) / PRA(:)
+!
 !                                            total latent heat of evaporation
 !
-PLE(:)      = PLEG(:) + PLEV(:) + PLES(:) + PLEGI(:)
+PLE(:)      = PLEG(:) + PLEV(:) + PLES(:) + PLEGI(:) + PLE_FLOOD(:)
 !
 !                                            heat flux into the ground
 !
@@ -403,7 +414,7 @@ PMELTADV(:) = PSNOW_THRUFAL(:)*XCL*(XTT - PTG(:,1))
 !                                            flux using the DIF mode.
 !
 !
-PEVAP(:)    = ((PLEV(:) + PLEG(:))/XLVTT) + ((PLEGI(:) + PLES(:))/XLSTT)
+PEVAP(:)    = ((PLEV(:) + PLEG(:) + PLE_FLOOD(:))/XLVTT) + ((PLEGI(:) + PLES(:))/XLSTT)
 !                                            total evaporative flux (kg/m2/s)
 !
 !

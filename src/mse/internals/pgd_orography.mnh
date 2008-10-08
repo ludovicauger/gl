@@ -216,7 +216,7 @@ IF (OZS) THEN
     WRITE(ILUOUT,*) '* number of points in the surface          : ', NL
     WRITE(ILUOUT,*) '***********************************************************'
     WRITE(ILUOUT,*) ' '
-    STOP
+    CALL ABOR1_SFX('PGD_OROGRAPHY: ATMOSPHERIC PRESCRIBED OROGRAPHY DOES NOT HAVE THE CORRECT NB OF POINTS')
   END IF
   CALL READ_SURF(HFILETYPE,'ZS',XZS(:),IRESP)
   CALL CLOSE_AUX_IO_SURF(HFILE,HFILETYPE)
@@ -284,7 +284,7 @@ ELSEIF (LEN_TRIM(YZS)==0) THEN
   WRITE(ILUOUT,*) '* There is no prescribed orography and no input file      *'
   WRITE(ILUOUT,*) '***********************************************************'
   WRITE(ILUOUT,*) ' '
-  STOP
+  CALL ABOR1_SFX('PGD_OROGRAPHY: NO PRESCRIBED OROGRAPHY NOR INPUT FILE')
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -368,12 +368,7 @@ SELECT CASE (COROGTYPE)
   CASE ('SIL')
     XZS(:) = XSIL_ZS
   CASE DEFAULT
-    WRITE(ILUOUT,*) 'choice of orography not allowed : COROGTYPE=', COROGTYPE
-    WRITE(ILUOUT,*) 'please choose between :'
-    WRITE(ILUOUT,*) 'average    orography : COROGTYPE="AVG"'
-    WRITE(ILUOUT,*) 'enveloppe  orography : COROGTYPE="ENV"'
-    WRITE(ILUOUT,*) 'silhouette orography : COROGTYPE="SIL"'
-    STOP
+    CALL ABOR1_SFX('PGD_OROGRAPHY: OROGRAPHY TYPE NOT SUPPORTED '//COROGTYPE)
 END SELECT
 !
 !-------------------------------------------------------------------------------

@@ -35,6 +35,7 @@
 !!      A.Alias     06/2007 - setup for ARPEGE (Gaussian Grid)
 !!      A.Alias     09/2007 - arguments added to AROINI_SURF (KULOUT/PLOCEN/PSTRET)
 !!      Y.Seity     01/2008 - add consistency checks for date
+!!      Y.Seity     09/2008 - modifications for DUSTS
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -58,8 +59,11 @@ USE MODD_IO_SURF_ARO, ONLY :  COUT, NLUOUT, &
                               NDESINFM,NDESOUTFM,XLON0,XRPK,XBETA, &
                               NGPTOT_CAP
 USE MODD_NSV,      ONLY   : CSV, NSV_CHEMBEG, NSV_CHEMEND, &
-                            NSV_AERBEG, NSV_AEREND, &
-                            NSV_DSTBEG, NSV_DSTEND, NSV_CO2
+                            NSV_AERBEG, NSV_AEREND,        &
+                            NSV_SLTBEG, NSV_SLTEND,        &
+                            NSV_DSTBEG, NSV_DSTEND,        &
+                            NSV_DSTDEPBEG, NSV_DSTDEPEND,  &
+                            NSV_CO2
 
 !
 USE MODI_FMREAD
@@ -325,10 +329,14 @@ CALL INI_SUN(PGEMU, PGELAM,IDATE(1),IDATE(2),IDATE(3), ZTIME, &
 !                 6 short-wave spectral bands
 !
 IF (KSV > 0) THEN
+  YSV(:) = "     "
   DO JLAYER=1,SIZE(CSV,1)
-    YSV(JLAYER) = TRIM(CSV(JLAYER))
+    YSV(JLAYER)(1:6) = CSV(JLAYER)(1:6)
   END DO
   DO JLAYER=NSV_DSTBEG,NSV_DSTEND
+    YSV(JLAYER) = TRIM(CSV(JLAYER))
+  END DO
+  DO JLAYER=NSV_DSTDEPBEG,NSV_DSTDEPEND
     YSV(JLAYER) = TRIM(CSV(JLAYER))
   END DO
   DO JLAYER=NSV_CHEMBEG,NSV_CHEMEND
@@ -338,11 +346,6 @@ IF (KSV > 0) THEN
     YSV(JLAYER) = '@'//TRIM(CSV(JLAYER))
   END DO
   IF (NSV_CO2 > 0) YSV(NSV_CO2) = TRIM(CSV(NSV_CO2))
-  print*,'initialisation de YSV sous aro_ini_surf'
-  DO JLAYER=1,SIZE(CSV,1)
-    print*,JLAYER,YSV(JLAYER)
-  ENDDO
-!
 ENDIF
 
 !
@@ -363,7 +366,6 @@ NBLOCKTOT = (IGPCOMP-1)/NPROMA + 1
 NCOUNTR_TOT = 0 ! number of 2D fields to read
 !
 DO NBLOCK = 1, NBLOCKTOT
-  !print*, 'aroini_surf.mnh, processor # ',IYPROC,' : reading surface number NBLOCK=', NBLOCK,'/',NBLOCKTOT
   NCOUNTR     = 0
   NINDX1=1+(NBLOCK-1)*NPROMA
   NINDX2=MIN(NBLOCK*NPROMA,IGPCOMP)
@@ -372,7 +374,6 @@ DO NBLOCK = 1, NBLOCKTOT
   LREAD  =(NBLOCK<=2)
 
   IF (NBLOCK==2) THEN
-   ! print*, 'aroini_surf, PE#',IYPROC,': total number of 2D fields to read is', NCOUNT_TOT
     ALLOCATE(XGPGR(IGPCOMP,NCOUNTR_TOT))
     XGPGR = XUNDEF
   END IF
@@ -408,7 +409,6 @@ DO NBLOCK = 1, NBLOCKTOT
 END DO
 !
 IF (NBLOCKTOT > 1) DEALLOCATE(XGPGR)
-!print*, 'aroini_surf, PE#',IYPROC,': All surface blocks have been read'
 
 !
 !

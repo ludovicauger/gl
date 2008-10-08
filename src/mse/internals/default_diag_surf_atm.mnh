@@ -1,6 +1,7 @@
 !     ######spl
       SUBROUTINE DEFAULT_DIAG_SURF_ATM(K2M,O2M_MIN_ZS,OSURF_BUDGET,ORAD_BUDGET, &
-                                       OCOEF,OSURF_VARS,OFRAC,PDIAG_TSTEP)
+                                       OCOEF,OSURF_VARS,OFRAC,PDIAG_TSTEP,      &
+                                       ODIAG_GRID)
 !     ########################################################################
 !
 !!****  *DEFAULT_DIAG_SURF_ATM* - routine to set default values for the choice of diagnostics
@@ -30,6 +31,7 @@
 !!    -------------
 !!      Original    01/2004 
 !!      Modified    01/2006 : sea flux parameterization.
+!!      B. Decharme   2008    flag for mean grid diag
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -49,6 +51,7 @@ LOGICAL,  INTENT(OUT) :: ORAD_BUDGET   ! flag for radiative budget
 LOGICAL,  INTENT(OUT) :: OCOEF         ! flag for transfer coefficients
 LOGICAL,  INTENT(OUT) :: OSURF_VARS    ! flag for surface variables
 LOGICAL,  INTENT(OUT) :: OFRAC         ! flag for fractions of tiles
+LOGICAL,  INTENT(OUT) :: ODIAG_GRID    ! flag for mean grid diag
 REAL,     INTENT(OUT) :: PDIAG_TSTEP   ! time-step for writing
 !
 !*       0.2   Declarations of local variables
@@ -64,6 +67,8 @@ ORAD_BUDGET  = .FALSE.
 OCOEF        = .FALSE.
 OSURF_VARS   = .FALSE.
 OFRAC        = .FALSE.
+!
+ODIAG_GRID   = .TRUE.
 !
 PDIAG_TSTEP  = XUNDEF
 !

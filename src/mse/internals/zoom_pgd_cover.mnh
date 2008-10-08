@@ -38,8 +38,8 @@
 USE MODD_DATA_COVER_PAR,   ONLY : JPCOVER
 USE MODD_SURF_ATM_GRID_n,  ONLY : XLAT, XLON, CGRID, XGRID_PAR
 USE MODD_SURF_ATM_n,       ONLY : XCOVER, LCOVER, XSEA, XWATER, XNATURE, XTOWN, &
-                                  NSIZE_NATURE, NSIZE_SEA,                &
-                                  NSIZE_TOWN, NSIZE_WATER,NSIZE_FULL,     &
+                                  NSIZE_NATURE, NSIZE_SEA, NR_NATURE, NR_SEA, &
+                                  NSIZE_TOWN, NSIZE_WATER,NR_TOWN,NR_WATER,NSIZE_FULL,&
                                   NDIM_NATURE, NDIM_SEA,                  &
                                   NDIM_TOWN,NDIM_WATER,NDIM_FULL
 USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE
@@ -92,7 +92,7 @@ IF (.NOT. OECOCLIMAP) THEN
   WRITE(ILUOUT,*) 'The zoom of PGD files without Ecoclimap is not implemented yet'
   WRITE(ILUOUT,*) 'Routine zoom_pgd_cover.f90 must be updated'
   WRITE(ILUOUT,*) 'to interpolate all COVER physiographic fields'
-  STOP
+  CALL ABOR1_SFX('ZOOM_PGD_COVER: ZOOM OF PGD FILES WITHOUT ECOCLIMAP NOT IMPLEMENTED YET')
 END IF
 !------------------------------------------------------------------------------
 !
@@ -182,6 +182,18 @@ NDIM_WATER     = COUNT(XWATER (:) > 0.0)
 NDIM_SEA       = COUNT(XSEA   (:) > 0.0)
 NDIM_TOWN      = COUNT(XTOWN  (:) > 0.0)
 NDIM_FULL      = IL
+
+
+ALLOCATE(NR_NATURE (NSIZE_NATURE))
+ALLOCATE(NR_TOWN   (NSIZE_TOWN  ))
+ALLOCATE(NR_WATER  (NSIZE_WATER ))
+ALLOCATE(NR_SEA    (NSIZE_SEA   ))
+!
+IF (NSIZE_SEA   >0)CALL GET_1D_MASK( NSIZE_SEA,    NSIZE_FULL, XSEA   , NR_SEA   )
+IF (NSIZE_WATER >0)CALL GET_1D_MASK( NSIZE_WATER,  NSIZE_FULL, XWATER , NR_WATER )
+IF (NSIZE_TOWN  >0)CALL GET_1D_MASK( NSIZE_TOWN,   NSIZE_FULL, XTOWN  , NR_TOWN  )
+IF (NSIZE_NATURE>0)CALL GET_1D_MASK( NSIZE_NATURE, NSIZE_FULL, XNATURE, NR_NATURE)
+
 !_______________________________________________________________________________
 !
 END SUBROUTINE ZOOM_PGD_COVER

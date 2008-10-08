@@ -31,6 +31,7 @@
 !!      J.C. Calvet 01/2004 Externalization
 !!      P Le Moigne 11/2004 cotwoinit changed into cotwoinit_n
 !!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
+!!      S Lafont    09/2008 Add initialisation of POI and ABC (needed for TORI)
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -85,6 +86,8 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZP_AH             !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_BH             !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_GPP            !
 REAL, DIMENSION(:),   ALLOCATABLE :: ZP_RDK            !
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_ABC            !
+REAL, DIMENSION(:),   ALLOCATABLE :: ZP_POI            !
 !-------------------------------------------------------------------------------
 !
 ILU = SIZE(XVEGTYPE,1)
@@ -111,13 +114,13 @@ DO JP=1,NPATCH
   IF (NSIZE_NATURE_P(JP) == 0 ) CYCLE
 !
      CALL PACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
-
+!
      CALL COTWOINIT_n(ZP_VEGTYPE_PATCH,ZP_GMES,ZP_CO2,ZP_GC,  &
-          ZP_DMAX,XABC,XPOI,ZP_ANMAX,ZP_PST, ZP_FZERO,        &
+          ZP_DMAX,ZP_ABC,ZP_POI,ZP_ANMAX,ZP_PST, ZP_FZERO,        &
           ZP_EPSO,ZP_GAMM,ZP_QDGAMM,ZP_QDGMES,ZP_T1GMES,      &
           ZP_T2GMES,ZP_AMAX,ZP_QDAMAX,ZP_T1AMAX,              &
           ZP_T2AMAX,ZP_AH,ZP_BH,ZP_GPP,ZP_RDK                 )
-
+!
      CALL UNPACK_CO2_INIT(NR_NATURE_P(:,JP),NSIZE_NATURE_P(JP),JP)
 ENDDO
 !
@@ -154,6 +157,11 @@ ALLOCATE(ZP_BH           (KSIZE))
 ALLOCATE(ZP_GPP          (KSIZE))
 ALLOCATE(ZP_RDK          (KSIZE))
 !
+! initialisation needed for TORI
+ALLOCATE(ZP_ABC(SIZE(XABC)))
+ALLOCATE(ZP_POI(SIZE(XPOI)))
+ZP_ABC(:)=0.
+ZP_POI(:)=0.
 !
 DO JJ=1,KSIZE
   JI                     =    KMASK(JJ)
@@ -211,7 +219,12 @@ DO JJ=1,KSIZE
    XGPP            (JI, KPATCH)    = ZP_GPP        (JJ)
    XRDK            (JI, KPATCH)    = ZP_RDK        (JJ)
 END DO
-!
+! 
+DO JJ=1,SIZE(XABC)
+   XABC(JJ)=ZP_ABC(JJ)
+   XPOI(JJ)=ZP_POI(JJ)
+END DO 
+
 DEALLOCATE(ZP_VEGTYPE_PATCH)
 DEALLOCATE(ZP_GMES         )
 DEALLOCATE(ZP_CO2          )
@@ -234,6 +247,8 @@ DEALLOCATE(ZP_AH           )
 DEALLOCATE(ZP_BH           )
 DEALLOCATE(ZP_GPP          )
 DEALLOCATE(ZP_RDK          )
+DEALLOCATE(ZP_ABC          )
+DEALLOCATE(ZP_POI          )
 !-------------------------------------------------------------------------------
 END SUBROUTINE UNPACK_CO2_INIT
 !-------------------------------------------------------------------------------

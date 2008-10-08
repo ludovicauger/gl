@@ -3,7 +3,7 @@
                        PSNOWRHOM, PVEG,                                        &
                        PCGSAT, PCGMAX,                                         &
                        PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                    &
-                       PPSN, PPSNG, PPSNV,                                     &
+                       PPSN, PPSNG, PPSNV, PFFLOOD, PFFV, PFF,                 &
                        PCG, PC1, PC2, PWGEQ, PCT, PCS, PFROZEN1,               &
                        PTG, PWG, PWGI,                                         &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
@@ -58,6 +58,7 @@
 !!                                          for dry conditions uses ZWWILT for MAX
 !!                  25/03/99      (Boone)   Added Johansen (1975)/Peters-Lidard 
 !!                                          option to explicitly compute CG
+!!                  25/05/08     (Decharme) Added flood properties 
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -66,6 +67,7 @@
 USE MODD_CSTS,       ONLY : XPI, XCI, XRHOLI, XDAY, XCL, XRHOLW, XCONDI
 USE MODD_ISBA_PAR,   ONLY : XCONDWTR, XWGMIN
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+USE MODD_DEEPSOIL,   ONLY : LPHYSDOMC
 !
 IMPLICIT NONE
 !
@@ -152,6 +154,11 @@ REAL, DIMENSION(:,:), INTENT(IN)  :: PCONDSAT   ! hydraulic conductivity at satu
                                                 ! use in the force restore scheme for
                                                 ! calculate the exponential decay factor coefficients
 !
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD  = Efective floodplain fraction
+!
 !
 !*      0.2    declarations of local variables
 !
@@ -197,6 +204,8 @@ REAL, DIMENSION(SIZE(PVEG)) ::  ZFROZEN2, ZUNFROZEN2, ZCONDSAT, ZSATDEG, ZKERSTE
 REAL, DIMENSION(SIZE(PVEG)) :: ZWG2
 !                              ZWG2 = adjusted root-zone soil water content
 !
+REAL, DIMENSION(SIZE(PVEG)) :: ZCF !heat capacity of the flood
+!
 !-------------------------------------------------------------------------------
 !
 ZWWILT (:)   = 0.
@@ -221,6 +230,8 @@ ZZB   (:)    = 0.
 ZDELTA(:)    = 0.
 ZA    (:)    = 0.
 ZB    (:)    = 0.
+!
+ZCF          = XUNDEF
 !
 PCS(:)       = XUNDEF
 !
@@ -326,13 +337,17 @@ PCG(:) = MIN( PCG(:), PCGMAX )
 !
 !-------------------------------------------------------------------------------
 !
-!*       4.     THE HEAT CAPACITY OF THE SNOW
-!               -----------------------------
+!*       4.     THE HEAT CAPACITY OF THE SNOW AND FLOOD
+!               ---------------------------------------
+!
+WHERE (PFF > 0.)                                                 
+       ZCF(:) = 2.0 * SQRT( XPI/(XCONDWTR*XRHOLW*XCL*XDAY) )
+END WHERE  
 !
 IF(HSNOW_ISBA == 'D95')THEN
 !
    WHERE (PPSN > 0.)
-      ZLAMS(:) = XCONDI * (PSNOWRHOM(:)/XRHOLW)**1.885               ! first calculate the
+      ZLAMS(:) = XCONDI * (PSNOWRHOM(:)/XRHOLW)**1.885              ! first calculate the
 !                                                                   ! conductivity of snow
       PCS(:)   = 2.0 * SQRT( XPI/(ZLAMS(:)*PSNOWRHOM(:)*XCI*XDAY) )
    END WHERE
@@ -342,9 +357,14 @@ IF(HSNOW_ISBA == 'D95')THEN
 !*      5.      GRID-AVERAGED HEAT CAPACITY
 !               ---------------------------
 !
-! With contribution from the ground, vegetation, and snow areas
+! With contribution from the ground, vegetation, flood and snow areas
 ! for composite (Force-Restore) snow scheme option:
 !
+   PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PPSNG(:))*(1.-PFFLOOD(:))     / PCG(:)     &
+                    +  PVEG(:) *(1.-PPSNV(:))*(1.-PFFV(:))        / PCV(:)     &
+                    +               PFF (:)                       / ZCF(:)     &
+                    +               PPSN(:)                       / PCS(:)     )
+
    PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PPSNG(:))     / PCG(:)     &
                     +  PVEG(:) *(1.-PPSNV(:))     / PCV(:)     &
                     +               PPSN(:)       / PCS(:)     )
@@ -354,8 +374,9 @@ ELSE
 ! With contribution from the ground and vegetation for explicit
 ! (ISBA-ES) snow scheme option:
 !
-   PCT(:) = 1. / ( (1.-PVEG(:))/ PCG(:)                        &
-                    +  PVEG(:) / PCV(:)                        )
+   PCT(:) = 1. / ( (1.-PVEG(:))*(1.-PFFLOOD(:))/ PCG(:)     &
+                    +  PVEG(:) *(1.-PFFV(:))   / PCV(:)     &
+                    +  PFF (:)                 / ZCF(:)     )
 !
 ENDIF
 !
@@ -492,6 +513,15 @@ ZX(:) = ZWG2(:)/ZWSAT(:)
 PWGEQ(:) = ZWG2(:) - ZWSAT(:)*PACOEF(:)                     & 
                              *     ZX(:)** PPCOEF(:)        &
                              *( 1.-ZX(:)**(PPCOEF(:)*8.) )
+!
+!-------------------------------------------------------------------------------
+!
+!*      8.      SPECIAL CASE OF POLAR REGIONS
+!               -----------------------------
+!
+IF (LPHYSDOMC) THEN
+   PCT(:) = 9.427757E-6   ! corresponds to a density of 350kg/m3 for snow
+ENDIF        
 !
 !-------------------------------------------------------------------------------
 !

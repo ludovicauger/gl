@@ -25,7 +25,7 @@ INTERFACE
                        PDRAIN, PRUNOFF,                                   &
                        PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,  &
                        HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,       &
-                       PD_ICE, PHORT                                      )
+                       PD_ICE, PHORT, PDRIP, PFFLOOD, PIPFLOOD,  PIFLOOD  )
 !
 !
 !*      0.1    declarations of arguments
@@ -158,7 +158,11 @@ REAL, DIMENSION(:),  INTENT(IN)    :: PFSAT    !Topmodel saturated fraction
 !
 REAL, DIMENSION(:),  INTENT(OUT)   :: PHORT    !Horton runoff (kg/m2/s)
 !
+REAL, DIMENSION(:),  INTENT(OUT)   :: PDRIP    !Dripping from the vegetation (kg/m2/s)
+REAL, DIMENSION(:),  INTENT(IN)    :: PIPFLOOD !Floodplain potential infiltration
+REAL, DIMENSION(:),  INTENT(IN)    :: PFFLOOD  !Floodplain fraction
 !
+REAL, DIMENSION(:), INTENT(INOUT)  :: PIFLOOD  !Floodplain real infiltration     [kg/m²/s]
 !
 END SUBROUTINE HYDRO
 !

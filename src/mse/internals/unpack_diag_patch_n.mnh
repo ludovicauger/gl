@@ -1,5 +1,8 @@
 !     ######spl
-SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
+SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH,  &
+                               PCPL_DRAIN,PCPL_RUNOFF,      &
+                               PCPL_LE_FLOOD,PCPL_PFLOOD,   &
+                               PCPL_IFLOOD)
 !##############################################
 !
 !!****  *UNPACK_DIAG_PATCH_n* - unpacks ISBA diagnostics
@@ -23,8 +26,8 @@ SUBROUTINE UNPACK_DIAG_PATCH_n(KMASK,KSIZE,KNPATCH,KPATCH)
 !!      Original    01/2004
 !!      Modified    10/2004 by P. Le Moigne: Halstead coefficient
 !!      Modified    10/2005 by P. Le Moigne: Deallocation (EBA)
+!!      Modified    05/2008 by B. Decharme : Flooding scheme
 !!------------------------------------------------------------------
-!
 !
 USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_GFLUXSNOW, XP_USTARSNOW,                   &
@@ -48,9 +51,11 @@ USE MODD_PACK_DIAG_ISBA, ONLY : XP_RNSNOW, XP_HSNOW, XP_HPSNOW, XP_SMELTFLUX, &
                                 XP_T2M, XP_Q2M, XP_HU2M,                      &
                                 XP_ZON10M, XP_MER10M, XP_HV,                  &
                                 XP_SNOWFREE_ALB_VEG, XP_SNOWFREE_ALB_SOIL,    &
-                                XP_SWI, XP_QS, XP_CE,                         &
+                                XP_SWI, XP_TSWI, XP_QS, XP_CE,                &
                                 XP_SWD, XP_SWU, XP_SWBD, XP_SWBU,             &
-                                XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT
+                                XP_LWD, XP_LWU, XP_FMU, XP_FMV, XP_HORT,      &
+                                XP_DRIP, XP_ALBT, XP_IFLOOD, XP_PFLOOD,       &
+                                XP_LE_FLOOD
                                 
 
 
@@ -61,12 +66,18 @@ USE MODD_DIAG_ISBA_n,    ONLY : N2M, LSURF_BUDGET, LCOEF, LSURF_VARS,         &
                                 XSWD, XSWU, XSWBD, XSWBU, XLWD, XLWU,         &
                                 XFMU, XFMV
 
+USE MODD_ISBA_n,         ONLY : LTRIP, LFLOOD
 !
 IMPLICIT NONE
 !
-INTEGER, INTENT(IN)               :: KSIZE, KPATCH, KNPATCH
+INTEGER, INTENT(IN)                :: KSIZE, KPATCH, KNPATCH
+INTEGER, DIMENSION(:), INTENT(IN)  :: KMASK
 !
-INTEGER, DIMENSION(:), INTENT(IN) :: KMASK
+REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_DRAIN
+REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_RUNOFF
+REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_LE_FLOOD
+REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_PFLOOD
+REAL, DIMENSION(:,:),  INTENT(OUT) :: PCPL_IFLOOD
 !
 INTEGER :: JJ, JI, JSW
 !
@@ -112,6 +123,17 @@ IF (KNPATCH==1) THEN
   !
   IF (LSURF_VARS) THEN
     XQS            (:, KPATCH)    = XP_QS             (:)
+  END IF
+  !
+  IF (LTRIP) THEN
+    PCPL_DRAIN     (:, KPATCH)    = XP_DRAIN         (:)
+    PCPL_RUNOFF    (:, KPATCH)    = XP_RUNOFF        (:)
+  END IF
+  !
+  IF (LFLOOD) THEN
+    PCPL_LE_FLOOD  (:, KPATCH)    = XP_LE_FLOOD      (:)
+    PCPL_PFLOOD    (:, KPATCH)    = XP_PFLOOD        (:)
+    PCPL_IFLOOD    (:, KPATCH)    = XP_IFLOOD        (:)
   END IF
   !
 ELSE
@@ -168,6 +190,22 @@ ELSE
     END DO
   END IF
   !
+  IF (LTRIP) THEN
+    DO JJ=1,KSIZE
+      JI                               = KMASK             (JJ)
+      PCPL_DRAIN       (JI, KPATCH)    = XP_DRAIN          (JJ)
+      PCPL_RUNOFF      (JI, KPATCH)    = XP_RUNOFF         (JJ)
+    END DO
+  END IF
+  !
+  IF (LFLOOD) THEN
+    DO JJ=1,KSIZE
+      JI                               = KMASK             (JJ)
+      PCPL_LE_FLOOD    (JI, KPATCH)    = XP_LE_FLOOD       (JJ)
+      PCPL_PFLOOD      (JI, KPATCH)    = XP_PFLOOD         (JJ)
+      PCPL_IFLOOD      (JI, KPATCH)    = XP_IFLOOD         (JJ)
+    END DO
+  END IF
   !
 ENDIF
 !
@@ -210,6 +248,7 @@ DEALLOCATE(XP_HUG          )
 DEALLOCATE(XP_PSN          )
 DEALLOCATE(XP_PSNG         )
 DEALLOCATE(XP_PSNV         )
+DEALLOCATE(XP_ALBT         )
 DEALLOCATE(XP_RN           )
 DEALLOCATE(XP_H            )
 DEALLOCATE(XP_LEG          )
@@ -224,6 +263,7 @@ DEALLOCATE(XP_RESTORE      )
 DEALLOCATE(XP_DRAIN        )
 DEALLOCATE(XP_RUNOFF       )
 DEALLOCATE(XP_HORT         )
+DEALLOCATE(XP_DRIP         )
 DEALLOCATE(XP_MELT         )
 DEALLOCATE(XP_SNOWFREE_ALB )
 DEALLOCATE(XP_SNOWFREE_ALB_VEG)
@@ -248,6 +288,7 @@ DEALLOCATE(XP_ZON10M       )
 DEALLOCATE(XP_MER10M       )
 !
 DEALLOCATE(XP_SWI          )
+DEALLOCATE(XP_TSWI         )
 DEALLOCATE(XP_QS           )
 DEALLOCATE(XP_SWD          )
 DEALLOCATE(XP_SWU          )
@@ -257,6 +298,10 @@ DEALLOCATE(XP_LWD          )
 DEALLOCATE(XP_LWU          )
 DEALLOCATE(XP_FMU          )
 DEALLOCATE(XP_FMV          )
+!
+DEALLOCATE(XP_IFLOOD       )
+DEALLOCATE(XP_PFLOOD       )
+DEALLOCATE(XP_LE_FLOOD     )
 !------------------------------------------------------------------------
 !
 END SUBROUTINE UNPACK_DIAG_PATCH_n

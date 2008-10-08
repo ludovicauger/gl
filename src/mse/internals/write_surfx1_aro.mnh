@@ -35,6 +35,7 @@
 !!
 !!      original                                                     01/08/03
 !!      A.Alias  06/2007 Write a 1D field on a GAUSSian Grid 
+!!      S.Malardel  09/2008 initialisation of KRESP=0
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS

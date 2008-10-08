@@ -40,7 +40,7 @@ USE MODD_ISBA_n, ONLY : NPATCH, NGROUND_LAYER, CISBA,           &
                         XAOSIP, XAOSIM, XAOSJP, XAOSJM,         &
                         XHO2IP, XHO2IM, XHO2JP, XHO2JM,         &
                         XSSO_SLOPE,                             &
-                        XRUNOFFB,                               &
+                        XRUNOFFB, XWDRAIN,                      &
                         XZS,XCOVER,                             &
                         XZ0EFFJPDIR,                            &
                         LCOVER, LECOCLIMAP
@@ -191,6 +191,11 @@ YRECFM='RUNOFFB'
 YCOMMENT='X_Y_RUNOFFB'
 CALL WRITE_SURF(HPROGRAM,YRECFM,XRUNOFFB,IRESP,HCOMMENT=YCOMMENT)
 !
+!* subgrid drainage coefficient
+!
+YRECFM='WDRAIN'
+YCOMMENT='X_Y_WDRAIN'
+CALL WRITE_SURF(HPROGRAM,YRECFM,XWDRAIN,IRESP,HCOMMENT=YCOMMENT)
 !
 !-------------------------------------------------------------------------------
 IF (.NOT. LECOCLIMAP) CALL WRITESURF_PGD_ISBA_PAR_n(HPROGRAM)

@@ -1,0 +1,195 @@
+!     ######spl
+      SUBROUTINE TRIP_FLOODPLAIN (PVFLOOD,PAREA,PLEN,PTAB_F,PTAB_VF, &
+                                  PFFLOOD,PFLOOD_LEN,PHFLOOD,PWFLOOD )
+!     ##########################################################################
+!
+!!****  *TRIP_FLOODPLAIN*  
+!!
+!!    PURPOSE
+!!    -------
+!
+!     Compute Hflood, and Fflood.
+!     
+!!**  METHOD
+!!    ------
+!
+!     Direct calculation
+!
+!!    EXTERNAL
+!!    --------
+!
+!     None
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!      
+!!    AUTHOR
+!!    ------
+!!	B. Decharme     
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    01/11/06 
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODE_CONVERT
+USE MODD_TRIP_PAR, ONLY : XTRIP_UNDEF, XRATMED, XRHOLW_T
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+REAL,DIMENSION(:,:), INTENT(IN)      :: PVFLOOD ! Floodplain water volume   [kg]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PAREA   ! grid area                 [m²]
+REAL,DIMENSION(:,:), INTENT(IN)      :: PLEN    ! River lenght               [m]
+!
+REAL,DIMENSION(:,:,:), INTENT(IN)    :: PTAB_F  ! Flood fraction array
+REAL,DIMENSION(:,:,:), INTENT(IN)    :: PTAB_VF ! Flood volume array
+!
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PFFLOOD ! Floodplain water depth     [m]
+REAL,DIMENSION(:,:), INTENT(INOUT)   :: PFLOOD_LEN ! Floodplain lenght       [m]
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PHFLOOD ! Floodplain fraction        [-]
+REAL,DIMENSION(:,:), INTENT(OUT)     :: PWFLOOD ! Floodplain width           [m]
+!
+!*      0.2    declarations of local variables
+!
+REAL,    DIMENSION(:), ALLOCATABLE   :: ZF_UP, ZF_DOWN, ZV_UP, ZV_DOWN, &
+                                        ZSLOPE, ZVFLOOD, ZFFLOOD
+!
+REAL,    DIMENSION(:,:), ALLOCATABLE :: ZTAB_F
+REAL,    DIMENSION(:,:), ALLOCATABLE :: ZTAB_VF
+REAL,    DIMENSION(:,:), ALLOCATABLE :: ZCOMP
+LOGICAL, DIMENSION(:,:), ALLOCATABLE :: LMASK
+!
+INTEGER, DIMENSION(:),   ALLOCATABLE :: IUP, IDOWN, IIND
+!
+INTEGER         :: I, INI, IPAS
+!
+!-------------------------------------------------------------------------------
+! Initialize and allocate local variable
+!-------------------------------------------------------------------------------
+!
+PFFLOOD(:,:)    = 0.0
+PHFLOOD(:,:)    = 0.0
+PWFLOOD(:,:)    = 0.0
+!
+INI=COUNT(PVFLOOD(:,:)>0.0)
+!
+IF(INI>0)THEN
+!
+  ALLOCATE(LMASK(SIZE(PLEN(:,:),1),SIZE(PLEN(:,:),2)))
+!
+  LMASK(:,:)=.FALSE.
+  WHERE(PVFLOOD(:,:)>0.0)LMASK(:,:)=.TRUE.
+!
+  IPAS=SIZE(PTAB_VF(:,:,:),3)
+!
+  ALLOCATE(IUP  (INI))
+  ALLOCATE(IDOWN(INI))
+  ALLOCATE(IIND (INI))
+!
+  ALLOCATE(ZF_UP  (INI))
+  ALLOCATE(ZF_DOWN(INI))
+  ALLOCATE(ZV_UP  (INI))
+  ALLOCATE(ZV_DOWN(INI))
+  ALLOCATE(ZSLOPE (INI))
+  ALLOCATE(ZVFLOOD(INI))
+  ALLOCATE(ZFFLOOD(INI))
+!
+  ALLOCATE(ZTAB_F (INI,IPAS))
+  ALLOCATE(ZTAB_VF(INI,IPAS))
+  ALLOCATE(ZCOMP  (INI,IPAS))
+!
+  ZTAB_F (:,:) = XTRIP_UNDEF
+  ZTAB_VF(:,:) = XTRIP_UNDEF
+!
+  ZSLOPE (:) = 0.0
+  ZVFLOOD(:) = 0.0
+!
+!-------------------------------------------------------------------------------
+!Convert trip variables in flood arrays
+!
+  CALL UN_CONVERT(PVFLOOD(:,:),LMASK,ZVFLOOD(:))
+  CALL UN_CONVERT(PTAB_F (:,:,:),LMASK,ZTAB_F (:,:))
+  CALL UN_CONVERT(PTAB_VF(:,:,:),LMASK,ZTAB_VF(:,:))
+!
+!-------------------------------------------------------------------------------
+!compare arrays
+!
+  ZCOMP(:,:) = XTRIP_UNDEF
+  DO I=1,IPAS
+     WHERE(ZTAB_F(:,I)<1.1)ZCOMP(:,I) = ZTAB_VF(:,I)-ZVFLOOD(:)
+  ENDDO
+!
+!-------------------------------------------------------------------------------
+!calculate array index
+!
+  IUP  (:) =  MINLOC(ZCOMP(:,:),2,ZCOMP(:,:)>=0.0)
+  IDOWN(:) =  MAXLOC(ZCOMP(:,:),2,ZCOMP(:,:)<=0.0)
+!
+!-------------------------------------------------------------------------------
+!new born
+!
+  DO I=1,INI 
+     ZF_UP  (I) = ZTAB_F(I,IUP   (I))
+     ZF_DOWN(I) = ZTAB_F(I,IDOWN (I))
+     ZV_UP  (I) = ZTAB_VF(I,IUP  (I))
+     ZV_DOWN(I) = ZTAB_VF(I,IDOWN(I))
+  ENDDO
+!
+!-------------------------------------------------------------------------------
+!Calculate new Fflood
+!
+  WHERE(IUP(:)/=IDOWN(:)) ZSLOPE(:) = (ZF_UP(:)-ZF_DOWN(:))/(ZV_UP(:)-ZV_DOWN(:))
+!
+  ZFFLOOD(:) = ZF_DOWN(:) + (ZVFLOOD(:)-ZV_DOWN(:)) * ZSLOPE(:)
+!
+  WHERE(ZVFLOOD(:)>=MAXVAL(ZTAB_VF(:,:),2,ZTAB_F(:,:)<1.1))
+        ZFFLOOD(:)=1.0
+  ENDWHERE
+!
+!-------------------------------------------------------------------------------
+!Calculate new Fflood
+!
+  CALL CONVERT(ZFFLOOD(:),LMASK(:,:),PFFLOOD(:,:))
+!
+!-------------------------------------------------------------------------------
+!Calculate new Hflood, Wflood, Lflood
+!
+  WHERE(PVFLOOD(:,:)>0.0)         
+       PHFLOOD   (:,:) = MAX(0.01,PVFLOOD(:,:)/(XRHOLW_T*PAREA(:,:)*PFFLOOD(:,:)))
+       PFLOOD_LEN(:,:) = MAX(0.01*PLEN(:,:),XRATMED*SQRT(PFFLOOD(:,:)*PAREA(:,:)))
+       PWFLOOD   (:,:) = PAREA(:,:)*PFFLOOD(:,:)/PFLOOD_LEN(:,:) 
+  ENDWHERE
+!
+!-------------------------------------------------------------------------------
+! Deallocate local variable
+!-------------------------------------------------------------------------------
+!
+  DEALLOCATE(ZCOMP)
+  DEALLOCATE(IUP  )
+  DEALLOCATE(IDOWN)
+  DEALLOCATE(IIND )
+!
+  DEALLOCATE(ZF_UP  )
+  DEALLOCATE(ZF_DOWN)
+  DEALLOCATE(ZV_UP  )
+  DEALLOCATE(ZV_DOWN)
+  DEALLOCATE(ZSLOPE )
+  DEALLOCATE(ZVFLOOD)
+  DEALLOCATE(ZFFLOOD)
+!
+  DEALLOCATE(ZTAB_F )
+  DEALLOCATE(ZTAB_VF)
+!
+ENDIF
+!
+!-------------------------------------------------------------------------------
+END SUBROUTINE TRIP_FLOODPLAIN

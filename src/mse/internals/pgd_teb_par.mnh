@@ -343,7 +343,7 @@ IF (NROOF_MAX < NROOF_LAYER) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NROOF_LAYER
   WRITE(ILUOUT,*) '---------------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_TEB_PAR: MAXIMUM NUMBER OF NROOF_LAYER MUST BE INCREASED')
 END IF
 !-------------------------------------------------------------------------------
 IF (NROAD_MAX < NROAD_LAYER) THEN
@@ -353,7 +353,7 @@ IF (NROAD_MAX < NROAD_LAYER) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NROAD_LAYER
   WRITE(ILUOUT,*) '---------------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_TEB_PAR: MAXIMUM NUMBER OF NROAD_LAYER MUST BE INCREASED')
 END IF
 !-------------------------------------------------------------------------------
 IF (NWALL_MAX < NWALL_LAYER) THEN
@@ -363,7 +363,7 @@ IF (NWALL_MAX < NWALL_LAYER) THEN
   WRITE(ILUOUT,*) 'in the declaration of the namelist variables '
   WRITE(ILUOUT,*) 'must be increased to : ', NWALL_LAYER
   WRITE(ILUOUT,*) '---------------------------------------------'
-  STOP
+  CALL ABOR1_SFX('PGD_TEB_PAR: MAXIMUM NUMBER OF NWALL_LAYER MUST BE INCREASED')
 END IF
 !-------------------------------------------------------------------------------
 !

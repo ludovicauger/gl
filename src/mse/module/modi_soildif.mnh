@@ -7,7 +7,7 @@ INTERFACE
 !
 !
       SUBROUTINE SOILDIF( HSCOND, HDIFSFCOND,                                  &
-                       PVEG, PCV,                                              &
+                       PVEG, PCV, PFFLOOD, PFFV, PFF,                          &
                        PCG, PCGMAX, PCT, PFROZEN1,                             &
                        PWG, PWGI,                                              &
                        PHCAPSOILZ, PCONDDRYZ, PCONDSLDZ,                       &
@@ -63,6 +63,11 @@ REAL, DIMENSION(:,:), INTENT(OUT) :: PSOILCONDZ, PSOILHCAPZ
 !                                    PSOILHCAP = soil heat capacity        (J m-3 K-1)
 !                                    PSOILCOND = soil thermal conductivity (W m-1 K-1)
 !
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD  = Efective floodplain fraction
 !
 !
 END SUBROUTINE SOILDIF

@@ -102,12 +102,14 @@ IF (.NOT. LCANOPY) THEN
 !
 ELSE
   !        
-  XP_T2M    = XUNDEF
-  XP_Q2M    = XUNDEF
-  XP_HU2M   = XUNDEF
-  XP_ZON10M = XUNDEF
-  XP_MER10M = XUNDEF
-  XP_RI     = PRI        
+  IF (N2M>=1) THEN
+    XP_T2M    = XUNDEF
+    XP_Q2M    = XUNDEF
+    XP_HU2M   = XUNDEF
+    XP_ZON10M = XUNDEF
+    XP_MER10M = XUNDEF
+    XP_RI     = PRI        
+  ENDIF
   !        
 ENDIF
 !

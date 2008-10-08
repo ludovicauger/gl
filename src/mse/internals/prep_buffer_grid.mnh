@@ -69,8 +69,7 @@ CALL READ_BUFFER('INMODE',HINMODEL,IRET)
     IF (HINMODEL =='ALADIN' ) THEN
       WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin model'
    ELSE
-      WRITE (KLUOUT,'(A)') ' -> Unsupported Grib file format - abort'
-      STOP
+      CALL ABOR1_SFX('PREP_BUFFER_GRID: UNSUPPORTED GRIB FILE FORMAT')
    END IF
 !
 !---------------------------------------------------------------------------------------

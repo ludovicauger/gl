@@ -1,0 +1,185 @@
+!     ######spl
+      SUBROUTINE ZOOM_PGD_SEAFLUX(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+!     ##############################################################
+!
+!!**** *PGD_SEAFLUX* monitor for averaging and interpolations of SEAFLUX physiographic fields
+!!
+!!    PURPOSE
+!!    -------
+!!
+!!    METHOD
+!!    ------
+!!   
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!    AUTHOR
+!!    ------
+!!
+!!    P. Le Moigne     Meteo-France
+!!
+!!    MODIFICATION
+!!    ------------
+!!
+!!    Original    09/2008
+!!
+!----------------------------------------------------------------------------
+!
+!*    0.     DECLARATION
+!            -----------
+!
+USE MODD_PGD_GRID,       ONLY : NL
+USE MODD_DATA_COVER_PAR,  ONLY : JPCOVER
+USE MODD_SEAFLUX_n,       ONLY : XCOVER, LCOVER, XZS, XSEABATHY
+USE MODD_SEAFLUX_GRID_n,  ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE, NDIM
+!
+USE MODD_SEAFLUX_GRID_n,      ONLY : XLAT, XLON, CGRID, XGRID_PAR
+USE MODD_PREP,             ONLY : CINGRID_TYPE, CINTERP_TYPE, LINTERP
+!
+USE MODI_READ_SURF
+!
+USE MODI_GET_SURF_SIZE_n
+USE MODI_PACK_PGD
+!
+USE MODI_OPEN_AUX_IO_SURF
+USE MODI_CLOSE_AUX_IO_SURF
+USE MODI_GET_LUOUT
+!
+IMPLICIT NONE
+!
+!*    0.1    Declaration of arguments
+!            ------------------------
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
+CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
+CHARACTER(LEN=28),    INTENT(IN)  :: HFILE       ! output file name
+CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output file type
+!
+!
+!*    0.2    Declaration of local variables
+!            ------------------------------
+!
+!*    0.3    Declaration of namelists
+!            ------------------------
+!
+CHARACTER(LEN=28)        :: YSEABATHY         ! file name for bathymetrie
+CHARACTER(LEN=6)         :: YSEABATHYFILETYPE ! bathymetry data file type
+CHARACTER(LEN=28)        :: YNCVARNAME        ! variable to read in netcdf
+                                              ! file
+REAL                     :: XUNIF_SEABATHY    ! uniform value of bathymetry
+!
+INTEGER :: IRESP
+INTEGER :: ILUOUT
+INTEGER :: INI
+
+REAL, DIMENSION(:),   ALLOCATABLE :: ZFIELD    ! field read
+REAL, DIMENSION(:), POINTER     :: ZSEABATHY
+!-------------------------------------------------------------------------------
+!
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!
+!*      1.     Preparation of IO for reading in the file
+!              -----------------------------------------
+!
+!* Note that all points are read, even those without physical meaning.
+!  These points will not be used during the horizontal interpolation step.
+!  Their value must be defined as XUNDEF.
+!
+!
+CALL OPEN_AUX_IO_SURF(HINIFILE,HINIFILETYPE,'FULL  ')
+!
+CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
+
+!-------------------------------------------------------------------------------
+!
+!*    1.      Initializations of defaults
+!             ---------------------------
+!
+!-------------------------------------------------------------------------------
+!
+!*    2.      Reading of namelist
+!             -------------------
+!
+!
+!-------------------------------------------------------------------------------
+!
+!*    3.      Coherence of options
+!             --------------------
+!
+!-------------------------------------------------------------------------------
+!
+!*    4.      Bathymetry
+!             ----------
+!
+!-------------------------------------------------------------------------------
+!
+!*    5.      Number of points and packing
+!             ----------------------------
+!
+CALL GET_SURF_SIZE_n('FULL  ',NDIM)
+!
+ALLOCATE(LCOVER     (JPCOVER))
+ALLOCATE(XCOVER     (NDIM,JPCOVER))
+ALLOCATE(XZS        (NDIM))
+ALLOCATE(XLAT       (NDIM))
+ALLOCATE(XLON       (NDIM))
+ALLOCATE(XMESH_SIZE (NDIM))
+!
+CALL PACK_PGD(HPROGRAM, 'SEA   ',                    &
+              CGRID,  XGRID_PAR, LCOVER,             &
+              XCOVER, XZS,                           &
+              XLAT, XLON, XMESH_SIZE                 )
+!
+ALLOCATE(XSEABATHY (NDIM))
+
+!------------------------------------------------------------------------------
+!
+!*      2.     Reading of grid
+!              ---------------
+!
+CALL PREP_GRID_EXTERN(HINIFILETYPE,ILUOUT,CINGRID_TYPE,CINTERP_TYPE,INI)
+!
+CALL PREP_OUTPUT_GRID(ILUOUT,CGRID,XGRID_PAR,XLAT,XLON)
+!
+!------------------------------------------------------------------------------
+!
+!*      3.     Reading of fields
+!              -----------------
+!
+!
+ALLOCATE(ZFIELD(INI))
+!
+ALLOCATE(ZSEABATHY(INI))
+CALL READ_SURF(HPROGRAM,'BATHY',ZFIELD,IRESP,HDIR='A')
+ZSEABATHY(:) = ZFIELD(:)
+!
+DEALLOCATE(ZFIELD)
+!
+CALL CLOSE_AUX_IO_SURF(HINIFILE,HINIFILETYPE)
+!------------------------------------------------------------------------------
+!
+!*      4.     Interpolations
+!              --------------
+!
+!* mask where interpolations must be done
+!
+LINTERP(:) = .TRUE.
+!
+!* interpolations
+!
+CALL HOR_INTERPOL(ILUOUT,ZSEABATHY,XSEABATHY)
+DEALLOCATE(ZSEABATHY)
+!
+CALL CLEAN_PREP_OUTPUT_GRID
+
+!-------------------------------------------------------------------------------
+!
+END SUBROUTINE ZOOM_PGD_SEAFLUX

@@ -36,7 +36,7 @@
 !            -----------
 !
 USE MODD_DATA_COVER_PAR, ONLY : NVEGTYPE, JPCOVER
-USE MODD_DATA_COVER,     ONLY : XDATA_NATURE, XDATA_VEGTYPE,          &
+USE MODD_DATA_COVER,     ONLY : XDATA_NATURE,                         &
                                 XDATA_ROOT_DEPTH, XDATA_GROUND_DEPTH, &
                                 XDATA_ROOT_EXTINCTION, XDATA_ROOT_LIN,&
                                 XDATA_CUM_ROOT_FRAC, XDATA_DG
@@ -84,7 +84,7 @@ XDATA_DG            = XUNDEF
 !            -------------------
 !
 DO JCOVER=1,JPCOVER
-!  
+! 
 !-------------------------------------------------------------------------------
 !
 !* nature exists for this cover type

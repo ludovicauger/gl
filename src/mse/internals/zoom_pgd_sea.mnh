@@ -58,7 +58,7 @@ IF (CSEA=='NONE  ') THEN
 ELSE IF (CSEA=='FLUX  ') THEN
   RETURN
 ELSE IF (CSEA=='SEAFLX') THEN
-  CALL PGD_SEAFLUX(HPROGRAM)
+  CALL ZOOM_PGD_SEAFLUX(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
 END IF
 !
 !_______________________________________________________________________________

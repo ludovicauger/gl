@@ -4,7 +4,7 @@
 !!
 INTERFACE
 !!
-SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,HDSTYN)
+SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,HDSTYN)
 
 IMPLICIT NONE
 !!
@@ -15,8 +15,9 @@ CHARACTER(LEN=*), DIMENSION(:),  INTENT(IN)  :: HSV      ! name of chemical spec
 INTEGER,                         INTENT(OUT) :: KDSTEQ     ! number of chemical variables
 INTEGER,                         INTENT(OUT) :: KSV_DSTBEG  ! first dust related var.
 INTEGER,                         INTENT(OUT) :: KSV_DSTEND  ! last  dust related var.
-CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HDSTYN      ! Y/N dust related variables
 LOGICAL,                         INTENT(OUT) :: OVARSIG  !type of standard deviation
+LOGICAL,                         INTENT(OUT) :: ORGFIX   !type of mean radius
+CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HDSTYN      ! Y/N dust related variables
 !!
 END SUBROUTINE DST_INIT_NAMES
 !!

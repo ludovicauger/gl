@@ -2,9 +2,10 @@
       MODULE MODI_GET_VAR_WATER_n
 !     ###########################
 INTERFACE
-      SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,PQS)
+      SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,PQS, HWATER)
 !
 CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
+CHARACTER(LEN=6),     INTENT(IN)     :: HWATER
 INTEGER,              INTENT(IN)     :: KI      ! number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
 !

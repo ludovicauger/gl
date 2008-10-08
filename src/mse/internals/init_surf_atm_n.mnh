@@ -1,13 +1,13 @@
 !     ######spl
-      SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
-                                 KI,KSV,KSW,                                &
-                                 HSV,PCO2,PRHOA,                            &
-                                 PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
-                                 PEMIS,PTSRAD,                              &
-                                 KYEAR, KMONTH,KDAY, PTIME,                 &
-                                 HATMFILE,HATMFILETYPE,                     &
-                                 HTEST                                      )
-!     #############################################################
+SUBROUTINE INIT_SURF_ATM_n(HPROGRAM,HINIT,                            &
+                           KI,KSV,KSW,                                &
+                           HSV,PCO2,PRHOA,                            &
+                           PZENITH,PAZIM,PSW_BANDS,PDIR_ALB,PSCA_ALB, &
+                           PEMIS,PTSRAD,                              &
+                           KYEAR, KMONTH,KDAY, PTIME,                 &
+                           HATMFILE,HATMFILETYPE,                     &
+                           HTEST                                      )
+!#############################################################
 !
 !!****  *INIT_SURF_ATM_n* - routine to initialize GROUND
 !!
@@ -37,22 +37,26 @@
 !!      Original    01/2003
 !      (P.Tulet )             01/11/03  initialisation of the surface chemistry!
 !!     (D.Gazen)    01/12/03  change emissions handling for surf. externalization
-!!     (P.LeMoigne) 18/07/05  get 1d mask only if associated tile exists                                 
+!!     (P.LeMoigne) 18/07/05  get 1d mask only if associated tile exists    
+!!     (B. Decharme)   2008   New keys
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
-USE MODD_SURF_ATM,       ONLY : XCISMIN, XVMODMIN, LALDTHRES,    &
-                                LDRAG_COEF_ARP, LALDZ0H,         &
-                                XEDB, XEDC, XEDD, XEDK,          &
-                                XUSURIC, XUSURID, XUSURICL,      &
-                                XVCHRNK, XVZ0CM, XRIMAX
+USE MODD_SURF_CONF,      ONLY : CPROGNAME
+USE MODD_SURF_ATM,       ONLY : XCISMIN, XVMODMIN, LALDTHRES,       &
+                                LDRAG_COEF_ARP, LALDZ0H, LNOSOF,    &
+                                LNOSOF,                             &
+                                XEDB, XEDC, XEDD, XEDK,             &
+                                XUSURIC, XUSURID, XUSURICL,         &
+                                XVCHRNK, XVZ0CM, XDELTA_MAX, XRIMAX
 USE MODD_SURF_ATM_n,     ONLY : CSEA,      CWATER,      CTOWN,      CNATURE,      &
                                 XSEA,      XWATER,      XTOWN,      XNATURE,      &
                                 NSIZE_SEA, NSIZE_WATER, NSIZE_TOWN, NSIZE_NATURE, &
                                 NR_SEA,    NR_WATER,    NR_TOWN,    NR_NATURE,    &
-                                XCOVER, XOUT_TSTEP, TTIME, NDIM_FULL, NSIZE_FULL, &
+                                XCOVER, XOUT_TSTEP, TTIME,                        &
+                                NDIM_FULL, NSIZE_FULL,                            &
                                 NDIM_NATURE, NDIM_SEA, NDIM_WATER, NDIM_TOWN,     &
                                 LECOCLIMAP
 USE MODD_CH_SURF_n,      ONLY : CCH_NAMES, LCH_EMIS, LRW_CH_EMIS, &
@@ -61,18 +65,21 @@ USE MODD_SV_n,           ONLY : NBEQ, CSV, NSV_CHSBEG, NSV_CHSEND, &
                                 NSV_DSTBEG, NSV_DSTEND, NDSTEQ,    &
                                 NSV_SLTBEG, NSV_SLTEND, NSLTEQ,    &
                                 NAEREQ, NSV_AERBEG, NSV_AEREND
-USE MODD_DST_SURF,       ONLY : NDSTMDE, NDST_MDEBEG, LVARSIG
-USE MODD_SLT_SURF,       ONLY : NSLTMDE, NSLT_MDEBEG, LVARSIG_SLT
+USE MODD_DST_SURF,       ONLY : NDSTMDE, NDST_MDEBEG, LVARSIG, LRGFIX_DST
+USE MODD_SLT_SURF,       ONLY : NSLTMDE, NSLT_MDEBEG, LVARSIG_SLT, LRGFIX_SLT                                
 USE MODD_SURF_ATM_GRID_n,ONLY : XLAT, XLON, XMESH_SIZE, CGRID, XGRID_PAR
 
 USE MODD_DIAG_SURF_ATM_n,ONLY : N2M, L2M_MIN_ZS,                   &
                                 LSURF_BUDGET, LRAD_BUDGET,         &
-                                LCOEF, XDIAG_TSTEP, LFRAC, LSURF_VARS
+                                LCOEF, XDIAG_TSTEP, LFRAC,         &
+                                LSURF_VARS, LDIAG_GRID
 USE MODD_DATA_COVER_PAR, ONLY : NTILESFC
+USE MODD_DATA_COVER,     ONLY : LCLIM_LAI, NYEAR, XDATA_LAI_ALL_YEARS, XDATA_LAI,& 
+                                NECO2_START_YEAR, NECO2_END_YEAR
 !
 USE MODD_SURF_PAR,       ONLY : XUNDEF, NUNDEF
 USE MODD_CHS_AEROSOL,    ONLY : LVARSIGI, LVARSIGJ
-USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_COVERS, LNOWRITE_CANOPY
+USE MODD_WRITE_SURF_ATM, ONLY : LNOWRITE_COVERS, LNOWRITE_CANOPY, LNOWRITE_TEXFILE
 !
 USE MODI_INIT_IO_SURF_n
 USE MODI_DEFAULT_SURF_ATM
@@ -160,9 +167,10 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZP_EMIS     ! emissivity
 REAL, DIMENSION(:),     ALLOCATABLE :: ZP_TSRAD    ! radiative temperature
 !-------------------------------------------------------------------------------
 !
+CPROGNAME=HPROGRAM
+!
 IF (HTEST/='OK') THEN
-  WRITE(*,*) "FATAL ERROR in dummy argument transfer to INIT_SURF_ATM"
-  STOP
+   CALL ABOR1_SFX('INIT_SURF_ATMN: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !
 !-------------------------------------------------------------------------------
@@ -175,12 +183,6 @@ CALL INI_CSTS
 !
 !*
 !
-CALL INI_DATA_COVER
-!
-CALL WRITE_COVER_TEX_START(HPROGRAM)
-CALL WRITE_COVER_TEX_COVER
-!
-!
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !
 !*       0.     Defaults
@@ -189,14 +191,14 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 !        0.1. Hard defaults
 !      
 CALL DEFAULT_SURF_ATM(XOUT_TSTEP,XCISMIN,XVMODMIN,LALDTHRES,   &
-                      LDRAG_COEF_ARP, LALDZ0H,                 &
+                      LDRAG_COEF_ARP, LALDZ0H, LNOSOF,         &
                       XEDB, XEDC, XEDD, XEDK,                  &
                       XUSURIC, XUSURID, XUSURICL,              &
-                      XVCHRNK, XVZ0CM, XRIMAX                  )
+                      XVCHRNK, XVZ0CM, XRIMAX, XDELTA_MAX      )
 CALL DEFAULT_CH_SURF_ATM(CCHEM_SURF_FILE,LCH_SURF_EMIS)
 CALL DEFAULT_DIAG_SURF_ATM(N2M,L2M_MIN_ZS,LSURF_BUDGET,LRAD_BUDGET, &
-                           LCOEF, LSURF_VARS,LFRAC,XDIAG_TSTEP)
-CALL DEFAULT_WRITE_SURF_ATM(LNOWRITE_COVERS, LNOWRITE_CANOPY)
+                         LCOEF, LSURF_VARS,LFRAC,XDIAG_TSTEP,LDIAG_GRID)
+CALL DEFAULT_WRITE_SURF_ATM(LNOWRITE_COVERS, LNOWRITE_CANOPY, LNOWRITE_TEXFILE)                         
 !
 !        0.2. Defaults from file header
 !    
@@ -208,6 +210,9 @@ CALL READ_DEFAULT_SURF_ATM_n(HPROGRAM)
 !        1.1. general options (diagnostics, etc...)
 !
 CALL READ_SURF_ATM_CONF_n(HPROGRAM)
+!
+CALL WRITE_COVER_TEX_START(HPROGRAM)
+CALL WRITE_COVER_TEX_COVER
 !
 !        1.2. Date
 !
@@ -250,6 +255,13 @@ CALL READ_SURF(HPROGRAM,'DIM_NATURE',NDIM_NATURE,IRESP)
 CALL READ_SURF(HPROGRAM,'DIM_WATER ',NDIM_WATER, IRESP)
 CALL READ_SURF(HPROGRAM,'DIM_TOWN  ',NDIM_TOWN,  IRESP)
 CALL READ_LECOCLIMAP(HPROGRAM,LECOCLIMAP)
+!
+!* reads if climatological LAI is used or not for ecoclimap2. If not, looks for year to be used.
+CALL READ_LCLIM_LAI(HPROGRAM,LCLIM_LAI)
+IF (.NOT. LCLIM_LAI .AND. TTIME%TDATE%YEAR >= NECO2_START_YEAR &
+                    .AND. TTIME%TDATE%YEAR <= NECO2_END_YEAR   ) NYEAR=TTIME%TDATE%YEAR
+CALL INI_DATA_COVER(HPROGRAM)
+CALL READ_ECO2_IRRIG(HPROGRAM)
 !
 !
 !*       2.     Cover fields and grid:
@@ -301,8 +313,8 @@ ENDIF
 
 !
 IF (KSV /= 0) THEN
-  CALL DST_INIT_NAMES(ILUOUT,HSV,NDSTEQ,NSV_DSTBEG,NSV_DSTEND,LVARSIG)
-  CALL SLT_INIT_NAMES(ILUOUT,HSV,NSLTEQ,NSV_SLTBEG,NSV_SLTEND,LVARSIG_SLT)
+  CALL DST_INIT_NAMES(ILUOUT,HSV,NDSTEQ,NSV_DSTBEG,NSV_DSTEND,LVARSIG,LRGFIX_DST)
+  CALL SLT_INIT_NAMES(ILUOUT,HSV,NSLTEQ,NSV_SLTBEG,NSV_SLTEND,LVARSIG_SLT,LRGFIX_SLT)        
 END IF
 !
 !        2.4 Initialize Chemical Emissions

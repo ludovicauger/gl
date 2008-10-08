@@ -175,9 +175,16 @@ IF (ISIZE_ICE > 0 ) THEN
  CALL UNPACK_SEA_ICE(ISIZE_ICE,IR_ICE)
 !
 END IF
-
+!
+!-------------------------------------------------------------------------------
+!
+!       4.      deallocation
+!              -------------
+!
 DEALLOCATE(IR_WATER)
 DEALLOCATE(IR_ICE)
+!
+!-------------------------------------------------------------------------------
 !
 CONTAINS
 SUBROUTINE PACK_SEA_ICE(KSIZE,KMASK)
@@ -221,20 +228,20 @@ DO JJ=1, KSIZE
   ZW_SST(JJ)  = PSST(KMASK(JJ))
   ZW_EXNS(JJ) = PEXNS(KMASK(JJ)) 
   ZW_PS(JJ)   = PPS(KMASK(JJ))
-  ZW_QSAT(JJ)   = PQSAT(KMASK(JJ))
   ZW_RAIN(JJ) = PRAIN(KMASK(JJ))
   ZW_Z0SEA(JJ)= PZ0SEA(KMASK(JJ))
-  ZW_SFTH(JJ) = PSFTH(KMASK(JJ))
-  ZW_SFTQ(JJ) = PSFTQ(KMASK(JJ))
-  ZW_USTAR(JJ) = PUSTAR(KMASK(JJ))
-  ZW_CD(JJ) = PCD(KMASK(JJ))
-  ZW_CDN(JJ) = PCDN(KMASK(JJ))
-  ZW_CH(JJ) = PCH(KMASK(JJ)) 
-  ZW_CE(JJ) = PCE(KMASK(JJ))
-  ZW_RI(JJ) = PRI(KMASK(JJ))
-  ZW_RESA(JJ) = PRESA(KMASK(JJ))
-  ZW_Z0HSEA(JJ) = PZ0HSEA(KMASK(JJ))
 END DO
+ZW_QSAT(:) = 0.
+ZW_SFTH(:) = 0.
+ZW_SFTQ(:) = 0.
+ZW_USTAR(:)= 0.
+ZW_CD(:)   = 0.
+ZW_CDN(:)  = 0.
+ZW_CH(:)   = 0.
+ZW_CE(:)   = 0.
+ZW_RI(:)   = 0.
+ZW_RESA(:) = 0.
+ZW_Z0HSEA(:)= 0.
 !
 END SUBROUTINE PACK_SEA_ICE
 !
@@ -291,7 +298,6 @@ DEALLOCATE (ZW_CE)
 DEALLOCATE (ZW_RI)
 DEALLOCATE (ZW_RESA)
 DEALLOCATE (ZW_Z0HSEA)
-!
 !
 END SUBROUTINE UNPACK_SEA_ICE
 !  

@@ -29,15 +29,18 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      Modified    02/2008 Add oceanic variables initialisation
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
 !
 USE MODD_SEAFLUX_n,      ONLY : XSST, XZ0
+USE MODD_OCEAN_n,        ONLY : LMERCATOR
 !
 !
 USE MODI_READ_SURF
+USE MODI_READ_OCEAN_n
 !
 IMPLICIT NONE
 !

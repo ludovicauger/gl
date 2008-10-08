@@ -148,7 +148,7 @@ SELECT CASE(HSURFTYPE)
       WRITE(KLUOUT,*) 'Error in PREParation of TEB fields'
       WRITE(KLUOUT,*) 'When Road Surface Temperature is prescribed,'
       WRITE(KLUOUT,*) 'Deep Road Temperature XTI_ROAD must also be prescribed'
-      STOP
+      CALL ABOR1_SFX('PREP_TEB_UNIF: XTI_ROAD MUST BE PRESCRIBED')
     END IF
 END SELECT
 

@@ -1,5 +1,5 @@
 !     ######spl
-      SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,PQS)
+      SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,PQS,HWATER)
 !     ###########################################
 !
 !!****  *GET_VAR_WATER_n* - routine to get variables defined only over water
@@ -36,14 +36,13 @@
 USE MODI_GET_LUOUT
 USE MODD_SURF_PAR,       ONLY   : XUNDEF
 !
-USE MODD_DIAG_WATFLUX_n, ONLY   : XQS, LSURF_VARS
-!
 IMPLICIT NONE
 !
 !*       0.1   Declarations of arguments
 !              -------------------------
 !
 CHARACTER(LEN=6),     INTENT(IN)     :: HPROGRAM
+CHARACTER(LEN=6),     INTENT(IN)     :: HWATER
 INTEGER,              INTENT(IN)     :: KI      ! Number of points
 REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
 !
@@ -52,6 +51,21 @@ REAL, DIMENSION(KI),  INTENT(OUT)    :: PQS     ! surface humidity
 !              -------------------------------
 !
 INTEGER :: ILUOUT
+!
+IF (HWATER=='FLAKE') THEN
+   CALL GET_VAR_FLAKE_n
+ELSE
+   CALL GET_VAR_WATFLX_n
+END IF
+!
+CONTAINS
+!
+!------------------------------------------------------------------------------
+!------------------------------------------------------------------------------
+!
+SUBROUTINE GET_VAR_WATFLX_n
+!
+USE MODD_DIAG_WATFLUX_n, ONLY   : XQS, LSURF_VARS
 !
 !-------------------------------------------------------------------------------
 CALL GET_LUOUT(HPROGRAM,ILUOUT)
@@ -62,6 +76,26 @@ IF (LSURF_VARS) THEN
    ELSE 
         PQS      = XUNDEF      
 ENDIF           
+!
+END SUBROUTINE GET_VAR_WATFLX_n
+!
+!-------------------------------------------------------------------------------
+!
+SUBROUTINE GET_VAR_FLAKE_n
+!
+USE MODD_DIAG_FLAKE_n, ONLY   : XQS, LSURF_VARS
+!
+!-------------------------------------------------------------------------------
+CALL GET_LUOUT(HPROGRAM,ILUOUT)
+!-------------------------------------------------------------------------------
+!
+IF (LSURF_VARS) THEN 
+        PQS      = XQS      
+   ELSE 
+        PQS      = XUNDEF      
+ENDIF           
+!
+END SUBROUTINE GET_VAR_FLAKE_n
 !
 !==============================================================================
 !

@@ -9,14 +9,14 @@ INTERFACE
 !
 !
       SUBROUTINE HYDRO_VEG(HRAIN, PTSTEP, PMUF, PRR, PLEV, PLETR,    &
-                            PVEG, PPSNV, PWR, PWRMAX, PPG            )
+                            PVEG, PPSNV, PWR, PWRMAX, PPG, PDRIP      )
 !
 !
 !*      0.1    declarations of arguments
 !
 !
 CHARACTER(LEN=*),     INTENT(IN)   :: HRAIN   ! Rainfall spatial distribution
-                                              ! 'DEF' = No rainfall spatial distribution
+                                             ! 'DEF' = No rainfall spatial distribution
                                               ! 'SGH' = Rainfall exponential spatial distribution
                                               ! 
 !
@@ -42,6 +42,8 @@ REAL, DIMENSION(:), INTENT(INOUT) ::  PPG, PWR
 !                                             of the vegetation at time 't+dt'
 !                                      PPG = total water reaching the ground
 !
+REAL, DIMENSION(:), INTENT(OUT)  ::  PDRIP
+!                                    PDRIP = Dripping from the vegetation
 !
 !
 !

@@ -67,7 +67,7 @@ DO JPATCH=1,NPATCH
   END DO
 END DO
 !
-WHERE( ABS(PW-XUNDEF) < 1.E-6 ) PW = XUNDEF
+WHERE( ABS(PW-XUNDEF)/XUNDEF < 1.E-6 ) PW = XUNDEF
 !
 !---------------------------------------------------------------------------
 !

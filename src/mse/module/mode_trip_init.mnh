@@ -1,0 +1,219 @@
+!     ######spl
+MODULE MODE_TRIP_INIT
+!###################
+!
+!!****  *MODE_TRIP_INIT*
+!!
+!!    PURPOSE
+!!    -------
+!    
+!      The purpose of this routine is to store here all routines 
+!      used by INIT_TRIP.
+!
+!!
+!!**  IMPLICIT ARGUMENTS
+!!    ------------------
+!!       NONE          
+!!
+!!    REFERENCE
+!!    ---------
+!!
+!!
+!!    AUTHOR
+!!    ------
+!!	B. Decharme       * Meteo France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!      Original    15/04/08
+!--------------------------------------------------------------------------------
+!
+!*       0.    DECLARATIONS
+!              ------------
+!
+  INTERFACE SETNEXT
+      MODULE PROCEDURE SETNEXT
+  END INTERFACE
+
+  INTERFACE SETAREA
+      MODULE PROCEDURE SETAREA
+  END INTERFACE
+  
+  INTERFACE SETLEN
+      MODULE PROCEDURE SETLEN
+  END INTERFACE
+!
+!-------------------------------------------------------------------------------
+!
+CONTAINS
+!-------------------------------------------------------------------------------
+!
+!     #################################################
+      SUBROUTINE SETNEXT(KLON,KLAT,KGRCN,KNEXTX,KNEXTY)
+!     #################################################
+!
+!!    PURPOSE
+!!    -------
+!    
+!     set the destination grid point
+!
+!     (i, j) ===>  (inextx(i,j), inexty(i,j))
+!     at river mouth : pointing itself
+!     at sea         : 0
+!
+USE MODE_TRIP_FUNCTION
+!
+IMPLICIT NONE
+!
+!*      declarations of arguments
+!
+INTEGER, INTENT(IN)                  :: KLON, KLAT
+!
+INTEGER, DIMENSION(:,:), INTENT(IN)  :: KGRCN
+!
+INTEGER, DIMENSION(:,:), INTENT(OUT) :: KNEXTX, KNEXTY
+!
+!*      declarations of local variables
+!
+INTEGER :: I, J, K
+!
+!*      procedure
+!
+DO I=1,KLON
+   DO J=1,KLAT
+!
+      K=KGRCN(I,J)
+!
+      IF((K>=1).AND.(K<=8))THEN
+        KNEXTX(I,J)=IRNXTX(I,KLON,K)
+        KNEXTY(I,J)=IRNXTY(J,KLAT,K)
+      ELSEIF(K==9.OR.K==12)THEN
+        KNEXTX(I,J)=I
+        KNEXTY(I,J)=J
+      ELSE
+        KNEXTX(I,J)=0
+        KNEXTY(I,J)=0
+      ENDIF
+!
+   ENDDO
+ENDDO
+!
+END SUBROUTINE SETNEXT
+!
+!-------------------------------------------------------------------------------
+!
+!     #################################################
+      SUBROUTINE SETAREA(KLAT,PLATMIN,PRES,PAREA)
+!     #################################################
+!
+!!    PURPOSE
+!!    -------
+!    
+!     set area [m²] of each grid box
+!
+USE MODD_TRIP_PAR, ONLY : XPI_T, XRAD_T
+!
+IMPLICIT NONE
+!
+!*      declarations of arguments
+!
+INTEGER, INTENT(IN)                :: KLAT
+REAL, INTENT(IN)                   :: PRES
+REAL, INTENT(IN)                   :: PLATMIN
+!
+REAL, DIMENSION(:,:), INTENT(OUT)  :: PAREA
+!
+!*      declarations of local variables
+!
+REAL    :: ZDLAT, ZDLON, ZLAT
+!
+INTEGER :: I, J, K
+!
+!*      procedure
+!
+ZDLON=PRES
+ZDLAT=PRES
+!
+ZLAT=PLATMIN-(PRES/2.)
+!
+DO J=1,KLAT
+!
+   ZLAT=ZLAT+PRES
+!
+   PAREA(:,J) = XRAD_T**2 * XPI_T/180.*(ZDLON)              &
+     * (SIN((ZLAT+ZDLAT/2.)*XPI_T/180.)-SIN((ZLAT-ZDLAT/2.)*XPI_T/180.))
+!
+ENDDO
+!
+END SUBROUTINE SETAREA
+!
+!-------------------------------------------------------------------------------
+!
+!     #############################################################
+      SUBROUTINE SETLEN(KLON,KLAT,KGRCN,KNEXTX,KNEXTY,PRATMED,PLEN)
+!     #############################################################
+!
+!!    PURPOSE
+!!    -------
+!    
+!     length from (i, j) to the destination in [m]
+!     river mouth : distance to 1 grid north
+!     sea         : 0.0
+!
+!
+USE MODE_TRIP_FUNCTION
+!
+IMPLICIT NONE
+!
+!*      declarations of arguments
+!
+INTEGER, INTENT(IN)                 :: KLON, KLAT
+REAL, INTENT(IN)                    :: PRATMED
+!
+INTEGER, DIMENSION(:,:), INTENT(IN) :: KGRCN
+!
+INTEGER, DIMENSION(:,:), INTENT(IN) :: KNEXTX, KNEXTY
+!
+REAL, DIMENSION(:,:), INTENT(OUT)   :: PLEN
+!
+!*      declarations of local variables
+!
+REAL    :: ZLON, ZLAT, ZLON_N, ZLAT_N
+!
+INTEGER :: I, J, K
+!
+!*      procedure
+!
+ZLON=0.0
+ZLAT=0.0
+!
+DO J=1,KLAT
+!
+   ZLAT=GETLAT(KLAT-J+1,KLAT)
+!
+   DO I=1,KLON
+!
+      ZLON=GETLON(I,KLON)
+!
+      IF(KGRCN(I,J)>=1.AND.KGRCN(I,J)<=8)THEN
+        ZLON_N = GETLON(KNEXTX(I,J),KLON)
+        ZLAT_N = GETLAT(KLAT-KNEXTY(I,J)+1,KLAT)
+        PLEN(I,J) = GIVELEN(ZLON,ZLAT,ZLON_N,ZLAT_N) * 1000.0
+      ELSEIF(KGRCN(I,J)==9.OR.KGRCN(I,J)==12)THEN
+        ZLAT_N = GETLAT(KLAT-(J-1)+1,KLAT)
+        PLEN(I,J) = GIVELEN(ZLON,ZLAT,ZLON,ZLAT_N) * 1000.0
+      ELSE
+        PLEN(I,J) = 0.0
+      ENDIF
+!
+   ENDDO
+!   
+ENDDO
+!
+PLEN=PLEN*PRATMED
+!
+END SUBROUTINE SETLEN
+!
+!-------------------------------------------------------------------------------
+!
+END MODULE MODE_TRIP_INIT      

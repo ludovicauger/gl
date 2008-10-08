@@ -16,6 +16,6 @@ WRITE(NLUOUT,*) 'error when reading article', HREC
 WRITE(NLUOUT,*) 'default value may be used, who knows???'
 WRITE(NLUOUT,*) ' '
 
-STOP
+CALL ABOR1_SFX('READ_SURF_ASC: ERROR WHEN READING ARTICLE '//HREC)
 
 END SUBROUTINE ERROR_READ_SURF_ASC

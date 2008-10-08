@@ -1,5 +1,5 @@
 !     ######spl
-SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,HDSTYN)
+SUBROUTINE DST_INIT_NAMES (KLUOUT,HSV,KDSTEQ,KSV_DSTBEG,KSV_DSTEND,OVARSIG,ORGFIX,HDSTYN)
 !!    ###########################################
 !!
 !!*** *DST_INIT_NAMES*
@@ -43,6 +43,7 @@ INTEGER,                         INTENT(OUT) :: KDSTEQ     ! number of dust rela
 INTEGER,                         INTENT(OUT) :: KSV_DSTBEG  ! first dust related scalar
 INTEGER,                         INTENT(OUT) :: KSV_DSTEND  ! last  dust related scalar
 LOGICAL,                         INTENT(OUT) :: OVARSIG  !type of standard deviation
+LOGICAL,                         INTENT(OUT) :: ORGFIX   !type of mean radius
 CHARACTER(LEN=*), INTENT(OUT), OPTIONAL      :: HDSTYN      ! dust or not
 !
 !*      0.2    declarations of local variables
@@ -56,12 +57,14 @@ KDSTEQ = 0
 KSV_DSTBEG=0
 KSV_DSTEND=0
 OVARSIG = .FALSE.
+ORGFIX  = .TRUE.
 IF(PRESENT(HDSTYN))HDSTYN='N'
 
 DO JSV=1, SIZE(HSV)
   YRC1= HSV(JSV)(1:4)
-  IF (HSV(JSV)(5:5) == '6') OVARSIG = .TRUE.
   IF (YRC1 == 'DSTM') THEN
+  IF (HSV(JSV)(5:5) == '6') OVARSIG = .TRUE.
+  IF (HSV(JSV)(5:5) == '0') ORGFIX  = .FALSE.
      KDSTEQ = KDSTEQ + 1
      IF (KDSTEQ == 1) THEN
         KSV_DSTBEG=JSV
@@ -82,6 +85,8 @@ KSV_DSTEND = KSV_DSTBEG + KDSTEQ -1
 ! 3 dust tracers represents 1 mode
 IF (OVARSIG) THEN
  JPMODE_DST = INT((KSV_DSTEND - KSV_DSTBEG +1) / 3.)
+ELSE IF (ORGFIX) THEN
+ JPMODE_DST = INT((KSV_DSTEND - KSV_DSTBEG +1) )
 ELSE
  JPMODE_DST = INT((KSV_DSTEND - KSV_DSTBEG +1) / 2.)
 END IF

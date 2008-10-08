@@ -26,11 +26,13 @@ MODULE MODD_SLT_SURF
   CHARACTER(LEN=6), DIMENSION(:), ALLOCATABLE         :: CSLTNAMES         !Names of sea salt related scalars
     !Set emission related parameters
   INTEGER, PARAMETER  :: NEMISMODES_MAX=3
-  INTEGER, DIMENSION(NEMISMODES_MAX), PARAMETER :: JORDER=(/2,3,1/) !Dust modes in order of importance
+  CHARACTER(LEN=4)  :: CRGUNITS   = 'MASS'  ! type of log-normal geometric mean radius
+  INTEGER, DIMENSION(NEMISMODES_MAX), PARAMETER :: JORDER_SLT=(/3,2,1/) !Dust modes in order of importance
   CHARACTER(LEN=5)    :: CEMISPARAM_SLT='Sig01'        ! Reference to paper where emission parameterization is proposed
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI=(/0.2, 2.0, 12.0/)         ! number madian radius initialization for sea salt mode (um)
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI=(/1.9, 2.0, 3.0/)             ! dispersion initialization for sea salt mode
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI_SLT=(/0.2, 2.0, 12.0/)         ! number madian radius initialization for sea salt mode (um)
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI_SLT=(/1.9, 2.0, 3.0/)             ! dispersion initialization for sea salt mode
    LOGICAL      :: LVARSIG_SLT    = .FALSE.   ! switch to active pronostic dispersion for all modes
+   LOGICAL      :: LRGFIX_SLT     = .TRUE.   ! switch to active pronostic mean radius for all modes
 
 
 END MODULE MODD_SLT_SURF

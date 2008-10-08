@@ -171,7 +171,7 @@ SELECT CASE (HSFTYPE)
       ENDWHERE
     
     CASE DEFAULT
-       STOP
+       CALL ABOR1_SFX('AV_PATCH_PGD_1D: WEIGHTING FUNCTION FOR VEGTYPE NOT ALLOWED')
 END SELECT
 !
 !-------------------------------------------------------------------------------
@@ -249,7 +249,7 @@ DO JCOVER=1,ICOVER
 !-------------------------------------------------------------------------------
 !
   CASE DEFAULT
-    STOP
+    CALL ABOR1_SFX('AV_PATCH_PGD_1D: (1) AVERAGING TYPE NOT ALLOWED')
 !
   END SELECT
 !
@@ -300,7 +300,7 @@ SELECT CASE (HATYPE)
 !-------------------------------------------------------------------------------
 !
   CASE DEFAULT
-    STOP
+    CALL ABOR1_SFX('AV_PATCH_PGD_1D: (2) AVERAGING TYPE NOT ALLOWED')
 !
 END SELECT
 !-------------------------------------------------------------------------------

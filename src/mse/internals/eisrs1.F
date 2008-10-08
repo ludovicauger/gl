@@ -12,7 +12,7 @@ c
       dimension work(n)
 
       call tred2(n,ar,wr,work,zr)
-      call tql2_bis(n,wr,work,zr,ierr)
+      call tql2_2(n,wr,work,zr,ierr)
 
       return
 

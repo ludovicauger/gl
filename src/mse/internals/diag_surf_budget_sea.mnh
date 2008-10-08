@@ -96,8 +96,8 @@ ENDDO
 !
 !*incoming outgoing LW
 !
-PLWD(:)=PEMIS(:)*PLW(:)
-PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4
+PLWD(:)=PLW(:)
+PLWU(:)=PEMIS(:)*XSTEFAN*PTRAD(:)**4 + (1.-PEMIS(:))*PLW(:)
 !
 !* net radiation
 !

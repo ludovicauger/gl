@@ -45,7 +45,8 @@ USE MODD_FLAKE_n,      ONLY : XTS, &
                               XH_SNOW, &
                               XH_ICE , &
                               XH_ML  , &
-                              XH_B1  
+                              XH_B1  , &
+                              XZ0
 
 
 !
@@ -124,11 +125,11 @@ YRECFM='H_B1'
 !               ----------------------
 !
 !* roughness length
-!salgado - z0 is calculated in flake, but it is not in flake module 
-! ALLOCATE(XZ0(ILU))
-! YRECFM='Z0WATER' !?? Why?
-! XZ0(:) = 0.001
-!  CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
+!
+ ALLOCATE(XZ0(ILU))
+ YRECFM='Z0WATER'
+ XZ0(:) = 0.001
+ CALL READ_SURF(HPROGRAM,YRECFM,XZ0(:),IRESP)
 !
 !-------------------------------------------------------------------------------
 

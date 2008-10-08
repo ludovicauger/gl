@@ -30,19 +30,23 @@
 !!    -------------
 !!      Original    01/2004 
 !!      P. Le Moigne 10/2005, Phasage Arome
+!!      C. Lebeaupin 01/2008  Add oceanic variables initialization
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
 !              ------------
+!
+USE MODN_PREP_SEAFLUX
 !
 USE MODE_POS_SURF
 USE MODI_TEST_NAM_VAR_SURF
 USE MODI_OPEN_NAMELIST
 USE MODI_CLOSE_NAMELIST
 USE MODI_READ_PREP_SURF_ATM_CONF
+USE MODI_OCEAN_MERCATORVERGRID
 !
-USE MODN_PREP_SEAFLUX
 USE MODD_PREP_SEAFLUX, ONLY : CFILE_SEAFLX, CTYPE, XSST_UNIF
+USE MODD_OCEAN_n, ONLY : LMERCATOR
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -91,7 +95,8 @@ IF (GFOUND) READ(UNIT=ILUNAM,NML=NAM_PREP_SEAFLUX)
 !
 CALL CLOSE_NAMELIST(HPROGRAM,ILUNAM)
 !
-CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH','ASCII ')
+CALL TEST_NAM_VAR_SURF(KLUOUT,'CTYPE',   CTYPE,   '      ','GRIB  ','MESONH',&
+                       'ASCII ','NETCDF')
 !-------------------------------------------------------------------------------
 !
 !* choice of input file
@@ -125,9 +130,17 @@ END IF
 IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ') RETURN
 !
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of SEAFLUX fields'
-        WRITE(KLUOUT,*) 'An input value or file must be given for:', HVAR
-        STOP
+   CALL ABOR1_SFX('READ_PREP_SEAFLUX_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
+END IF
+!
+!-------------------------------------------------------------------------------
+!
+!* If 1D coupling: ocean variables initializing
+!  --------------------------------------------
+!
+IF (LMERCATOR) THEN
+  WRITE(KLUOUT,*) 'LMERCATOR=T : initializing oceanic vertical grid'
+  CALL OCEAN_MERCATORVERGRID
 END IF
 !
 !-------------------------------------------------------------------------------

@@ -21,7 +21,7 @@ USE MODD_DATA_COVER,     ONLY : XDATA_TOWN, XDATA_NATURE, XDATA_SEA, XDATA_WATER
 USE MODD_DATA_COVER_PAR, ONLY : NVT_NO, NVT_ROCK, NVT_SNOW, NVT_PARK, &
                                 NVT_TREE, NVT_CONI, NVT_EVER, NVT_C3, &
                                 NVT_C4, NVT_IRR, NVT_GRAS, NVT_TROG,  &
-                                NBARE_SOIL, NROCK
+                                NBARE_SOIL, NROCK, NSEA, NWATER
 !
 IMPLICIT NONE
 !
@@ -59,7 +59,7 @@ CONTAINS
 !!    ------------
 !!
 !!    Original    05/01/2000
-!!
+!!    (B. Decharme) Add free water bodies indexes
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -76,6 +76,8 @@ CONTAINS
 !
 INTEGER, PARAMETER :: ICOVER = 1                 ! class index
 !
+!-------------------------------------------------------------------------------
+  NSEA = ICOVER
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction
@@ -160,6 +162,8 @@ END SUBROUTINE COVER001_SEA
 !
 INTEGER, PARAMETER :: ICOVER = 2                 ! class index
 !
+!-------------------------------------------------------------------------------
+  NWATER = ICOVER
 !-------------------------------------------------------------------------------
 !
 !*    1.1    artificial surfaces fraction

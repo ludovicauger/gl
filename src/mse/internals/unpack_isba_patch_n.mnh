@@ -21,6 +21,7 @@ SUBROUTINE UNPACK_ISBA_PATCH_n(KMASK,KSIZE,KPATCH)
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2004
+!!      B. Decharme    2008 Floodplains
 !!------------------------------------------------------------------
 !
 
@@ -53,7 +54,7 @@ USE MODD_PACK_ISBA, ONLY : XP_Z0_O_Z0H, XP_EMIS, XP_Z0,                         
                            XP_BSL_INIT_NITRO,XP_BIOMASSTR_LAST,                              &
                            TP_SEED,TP_REAP,XP_IRRIG,XP_WATSUP,XP_LIRRIDAY,XP_THRESHOLD,      &
                            XP_LIRRIGATE, XP_D_ICE,XP_KSAT_ICE,XP_MUF,XP_FSAT,                &
-                           XP_GPP, XP_RDK
+                           XP_GPP, XP_RDK, XP_IPFLOOD, XP_FFLOOD, XP_Z0FLOOD, XP_HFLOOD
 
 USE MODD_AGRI,     ONLY :  LAGRIP
 USE MODD_AGRI_n,   ONLY :  LIRRIDAY
@@ -65,13 +66,14 @@ USE MODD_ISBA_n,   ONLY : TSNOW, XWR, XTG, XWG, XWGI, XRESA, XLAI, XAN, XPST, XA
                           XVEG, XZ0, XEMIS, XALBNIR_SOIL, XALBVIS_SOIL, XALBUV_SOIL,  &
                           NPATCH, XRESPBSTR, XRESPBSTR2, XBIOMASSTR2_LAST,            &
                           XBIOMASSTR2, XBIOMASS_LAST, XBIOMASSTR_LAST, XCE_NITRO,     &
-                          XCF_NITRO, XCNA_NITRO, XBSL_INIT_NITRO, XGPP, XRDK
+                          XCF_NITRO, XCNA_NITRO, XBSL_INIT_NITRO, XGPP, XRDK, LFLOOD, &
+                          XZ0_FLOOD
 
 
-USE MODD_ISBA_GRID_n, ONLY : XLAT
-                          
+USE MODD_ISBA_GRID_n, ONLY : XLAT                          
 !
 USE MODD_SURF_PAR,   ONLY : XUNDEF
+!
 IMPLICIT NONE
 !
 INTEGER, INTENT(IN)               :: KSIZE, KPATCH
@@ -137,7 +139,9 @@ IF (NPATCH==1) THEN
      TSNOW%HEAT      (:, :, 1) = XP_SNOWHEAT   (:, :)
      TSNOW%EMIS      (:, 1)    = XP_SNOWEMIS   (:)
   END IF
-
+!
+  IF(LFLOOD) XZ0_FLOOD(:,1) = XP_Z0FLOOD(:)
+!
 ELSE
 !
 ! Only save values for patches which are in use:
@@ -211,6 +215,13 @@ ELSE
       TSNOW%EMIS      (JI, KPATCH)    = XP_SNOWEMIS   (JJ)
     END DO
   END IF
+  !
+  IF(LFLOOD)THEN
+    DO JJ=1,KSIZE
+      JI                    = KMASK     (JJ)
+      XZ0_FLOOD(JI, KPATCH) = XP_Z0FLOOD(JJ)
+    END DO
+  END IF  
   !
 END IF
 !
@@ -356,6 +367,11 @@ DEALLOCATE(XP_D_ICE)
 DEALLOCATE(XP_KSAT_ICE)
 DEALLOCATE(XP_MUF)
 DEALLOCATE(XP_FSAT)
+!
+DEALLOCATE(XP_IPFLOOD)
+DEALLOCATE(XP_FFLOOD)
+DEALLOCATE(XP_Z0FLOOD)
+DEALLOCATE(XP_HFLOOD)
 !
 !------------------------------------------------------------------
 !

@@ -41,6 +41,7 @@
 USE MODI_ERROR_WRITE_SURF_ASC
 !
 USE MODD_IO_SURF_ASC,        ONLY : NUNIT, CMASK
+USE MODD_SURF_PAR
 !
 IMPLICIT NONE
 !
@@ -54,6 +55,7 @@ CHARACTER(LEN=100), INTENT(IN) :: HCOMMENT ! comment string
 !*      0.2   Declarations of local variables
 !
 LOGICAL          :: GKNOWN
+REAL                           :: ZWORK
 !
 !-------------------------------------------------------------------------------
 !
@@ -64,7 +66,10 @@ IF (GKNOWN) RETURN
 !
 WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//HREC
 WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
-WRITE(NUNIT,FMT=*,ERR=100) PFIELD
+
+ZWORK=PFIELD
+IF (PFIELD==XUNDEF) ZWORK=999.
+WRITE(NUNIT,FMT=*,ERR=100) ZWORK
 
 RETURN
 100 CALL ERROR_WRITE_SURF_ASC(HREC,KRESP)

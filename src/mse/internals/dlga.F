@@ -1,4 +1,4 @@
-C     ###### spl f77
+!     ######spl
       FUNCTION DLGA(DX)
       DOUBLE PRECISION DBNUM, DBDEN, DX, DC, DP, DY, DT, DS
       DIMENSION DBNUM(8), DBDEN(8)

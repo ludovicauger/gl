@@ -41,6 +41,7 @@
 USE MODI_ERROR_WRITE_SURF_ASC
 !
 USE MODD_IO_SURF_ASC,        ONLY : NUNIT, CMASK
+USE MODD_SURF_PAR
 !
 !
 IMPLICIT NONE
@@ -61,6 +62,7 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! comment string
 !
 INTEGER, DIMENSION(3,KL1,KL2) :: ITDATE
 LOGICAL          :: GKNOWN
+REAL, DIMENSION(KL1,KL2) :: ZTIME
 !-------------------------------------------------------------------------------
 !
 KRESP=0
@@ -74,13 +76,20 @@ ITDATE(3,:,:) = KDAY   (:,:)
 
 WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//TRIM(HREC)//'%TDATE'
 WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
+
+WHERE(ITDATE(1,:,:)==NUNDEF) ITDATE(1,:,:)=999
+WHERE(ITDATE(2,:,:)==NUNDEF) ITDATE(2,:,:)=999
+WHERE(ITDATE(3,:,:)==NUNDEF) ITDATE(3,:,:)=999
 WRITE(NUNIT,FMT=*,ERR=100) ITDATE(:,:,:)
 
 !-------------------------------------------------------------------------------
 !
 WRITE(NUNIT,FMT=*,ERR=100) '&'//CMASK//' '//TRIM(HREC)//'%TIME'
 WRITE(NUNIT,FMT='(A50)',ERR=100) HCOMMENT(1:50)
-WRITE(NUNIT,FMT=*,ERR=100) PTIME
+
+ZTIME(:,:)=PTIME(:,:)
+WHERE(PTIME(:,:)==XUNDEF) ZTIME(:,:)=999
+WRITE(NUNIT,FMT=*,ERR=100) ZTIME
 
 !-------------------------------------------------------------------------------
 !

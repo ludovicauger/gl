@@ -1,0 +1,251 @@
+!     ######spl
+      SUBROUTINE ISBA_FLOOD_UPDATE_n(PTSTEP,OFLOOD,PHFLOOD,PFFLOOD,PIPFLOOD,&
+                                     PCPL_DRAIN,PCPL_RUNOFF,PCPL_LE_FLOOD,  &
+                                     PCPL_PFLOOD,PCPL_IFLOOD)
+!     #######################################################################
+!
+!!****  *ISBA_FLOOD_UPDATE_n*  
+!!
+!!    PURPOSE
+!!    -------
+!         
+!     
+!!**  METHOD
+!!    ------
+!
+!!    EXTERNAL
+!!    --------
+!!
+!!    none
+!!
+!!    IMPLICIT ARGUMENTS
+!!    ------------------ 
+!!
+!!      
+!!    REFERENCE
+!!    ---------
+!!
+!!      
+!!    AUTHOR
+!!    ------
+!!
+!!	B. Decharme           * Meteo-France *
+!!
+!!    MODIFICATIONS
+!!    -------------
+!!
+!-------------------------------------------------------------------------------
+!
+!*       0.     DECLARATIONS
+!               ------------
+!
+USE MODD_CSTS,        ONLY : XLVTT, XRHOLW
+USE MODD_ISBA_GRID_n, ONLY : XMESH_SIZE
+USE MODD_ISBA_n,      ONLY : NPATCH, XPATCH, XTAB_ISBA_VF, XTAB_ISBA_F, &
+                             XCPL_LE_FLOOD, XCPL_PFLOOD,XCPL_IFLOOD,    &
+                             XCPL_DRAIN, XCPL_RUNOFF
+!
+USE MODI_GET_CONF_TRIP_n
+USE MODI_PACK_SAME_RANK
+USE MODI_UNPACK_SAME_RANK
+!
+IMPLICIT NONE
+!
+!*      0.1    declarations of arguments
+!
+LOGICAL,              INTENT(IN)   :: OFLOOD
+!
+REAL, DIMENSION(:), INTENT(INOUT)  :: PHFLOOD
+REAL, DIMENSION(:), INTENT(INOUT)  :: PFFLOOD
+REAL, DIMENSION(:), INTENT(INOUT)  :: PIPFLOOD
+!
+REAL, INTENT(IN)                   :: PTSTEP
+REAL, DIMENSION(:,:), INTENT(IN)   :: PCPL_DRAIN
+REAL, DIMENSION(:,:), INTENT(IN)   :: PCPL_RUNOFF
+REAL, DIMENSION(:,:), INTENT(IN)   :: PCPL_LE_FLOOD
+REAL, DIMENSION(:,:), INTENT(IN)   :: PCPL_PFLOOD
+REAL, DIMENSION(:,:), INTENT(IN)   :: PCPL_IFLOOD
+!
+!*      0.2    declarations of local variables
+!
+REAL, PARAMETER :: ZMISS = 0.0
+!
+REAL,DIMENSION(:), ALLOCATABLE    :: ZF_UP, ZF_DOWN, ZV_UP, ZV_DOWN,    &
+                                     ZSLOPE, ZVFLOOD, ZPFLOOD, ZEFLOOD, &
+                                     ZIFLOOD, ZHFLOOD, ZFFLOOD, ZAREA
+!
+REAL, DIMENSION(:,:), ALLOCATABLE :: ZCOMP, ZTAB_F, ZTAB_VF
+!
+INTEGER,DIMENSION(:), ALLOCATABLE :: IUP, IDOWN, IIND
+!
+INTEGER,DIMENSION(:), ALLOCATABLE :: IMASK
+!
+REAL    :: ZTSTEP_COUPLING
+!
+LOGICAL :: LFLOOD_TRIP
+!
+INTEGER :: I, INI, IPAS
+!
+INTEGER :: JPATCH ! tile loop counter
+REAL, DIMENSION(:), ALLOCATABLE :: ZSUMPATCH
+!
+!-------------------------------------------------------------------------------
+! Initialize and allocate local variable
+!-------------------------------------------------------------------------------
+!
+ALLOCATE(ZSUMPATCH(SIZE(XPATCH,1)))
+ZSUMPATCH(:) = 0.
+DO JPATCH=1,SIZE(XPATCH,2)
+  ZSUMPATCH(:) = ZSUMPATCH(:) + XPATCH(:,JPATCH)
+END DO
+!
+ZTSTEP_COUPLING = 0.0
+LFLOOD_TRIP = .FALSE.
+CALL GET_CONF_TRIP_n(LFLOOD_TRIP,ZTSTEP_COUPLING)
+!
+!* update ISBA - TRIP coupling variable
+!  ------------------------------------
+!
+DO JPATCH=1,SIZE(XPATCH,2)
+   WHERE (ZSUMPATCH(:) > 0.)
+         XCPL_DRAIN (:) = XCPL_DRAIN (:) + PTSTEP * XPATCH(:,JPATCH) * MAX(PCPL_DRAIN (:,JPATCH),0.0)
+         XCPL_RUNOFF(:) = XCPL_RUNOFF(:) + PTSTEP * XPATCH(:,JPATCH) * PCPL_RUNOFF(:,JPATCH)
+   END WHERE
+END DO
+!
+IF(OFLOOD.AND.LFLOOD_TRIP)THEN
+!
+  DO JPATCH=1,SIZE(XPATCH,2)
+     WHERE (ZSUMPATCH(:) > 0.)
+           XCPL_LE_FLOOD(:)  = XCPL_LE_FLOOD(:) + PTSTEP * PCPL_LE_FLOOD(:,JPATCH)*XPATCH(:,JPATCH)
+           XCPL_PFLOOD  (:)  = XCPL_PFLOOD  (:) + PTSTEP * PCPL_PFLOOD  (:,JPATCH)*XPATCH(:,JPATCH)
+           XCPL_IFLOOD  (:)  = XCPL_IFLOOD  (:) + PTSTEP * PCPL_IFLOOD  (:,JPATCH)*XPATCH(:,JPATCH)
+     END WHERE
+  END DO
+!
+!* update the potential infiltartion
+!  ---------------------------------
+!
+  INI = SIZE(PIPFLOOD(:))
+!
+  ALLOCATE(ZEFLOOD(INI))
+  ALLOCATE(ZVFLOOD(INI))
+  ALLOCATE(ZIFLOOD(INI))
+  ALLOCATE(ZPFLOOD(INI))
+!
+! kg/m²/s
+  ZEFLOOD(:) = SUM(PCPL_LE_FLOOD(:,1:NPATCH)*XPATCH(:,1:NPATCH),2)/XLVTT
+  ZIFLOOD(:) = SUM(PCPL_IFLOOD  (:,1:NPATCH)*XPATCH(:,1:NPATCH),2)
+  ZPFLOOD(:) = SUM(PCPL_PFLOOD  (:,1:NPATCH)*XPATCH(:,1:NPATCH),2)
+!
+! kg/m²
+  ZVFLOOD(:)= PIPFLOOD(:)*ZTSTEP_COUPLING
+!  
+  ZVFLOOD(:) = ZVFLOOD(:) + PTSTEP * (ZPFLOOD(:) - ZIFLOOD(:) - ZEFLOOD(:))
+  WHERE(ZVFLOOD<=0.0)ZVFLOOD=0.0
+!
+! kg/m²/s
+  PIPFLOOD(:) = ZVFLOOD(:)/ZTSTEP_COUPLING
+!
+  DEALLOCATE(ZEFLOOD)
+  DEALLOCATE(ZVFLOOD)
+  DEALLOCATE(ZPFLOOD)
+  DEALLOCATE(ZIFLOOD)
+!
+!* update the flood fraction and depth
+!  -----------------------------------
+!
+  PFFLOOD(:)=0.0
+  PHFLOOD(:)=0.0
+!
+  INI=COUNT(PIPFLOOD(:)>0.0)
+!  
+  IF(INI>0)THEN
+!
+    IPAS=SIZE(XTAB_ISBA_VF(:,:),2)
+!
+    ALLOCATE(IMASK  (INI))
+    ALLOCATE(IUP    (INI))
+    ALLOCATE(IDOWN  (INI))
+    ALLOCATE(ZF_UP  (INI))
+    ALLOCATE(ZF_DOWN(INI))
+    ALLOCATE(ZV_UP  (INI))
+    ALLOCATE(ZV_DOWN(INI))
+    ALLOCATE(ZSLOPE (INI))
+    ALLOCATE(ZVFLOOD(INI))
+    ALLOCATE(ZFFLOOD(INI))
+    ALLOCATE(ZHFLOOD(INI))
+    ALLOCATE(ZAREA  (INI))
+!  
+    ALLOCATE(ZTAB_F (INI,IPAS))
+    ALLOCATE(ZTAB_VF(INI,IPAS))
+    ALLOCATE(ZCOMP  (INI,IPAS))
+!
+    ZSLOPE (:) = 0.0
+    ZVFLOOD(:) = 0.0
+    ZFFLOOD(:) = 0.0
+    ZHFLOOD(:) = 0.0
+!
+    CALL GET_1D_MASK(INI,SIZE(PIPFLOOD(:)),PIPFLOOD(:),IMASK(:))
+!
+    CALL PACK_SAME_RANK(IMASK(:),PIPFLOOD(:),ZVFLOOD(:))
+    CALL PACK_SAME_RANK(IMASK(:),XMESH_SIZE(:),ZAREA(:))
+    CALL PACK_SAME_RANK(IMASK(:),XTAB_ISBA_F(:,:),ZTAB_F(:,:))
+    CALL PACK_SAME_RANK(IMASK(:),XTAB_ISBA_VF(:,:),ZTAB_VF(:,:))
+!
+    ZVFLOOD(:)=ZVFLOOD(:)*ZTSTEP_COUPLING*ZAREA ! kg
+!
+    ZCOMP(:,:) = 1.0E+20
+    DO I=1,IPAS
+       WHERE(ZTAB_F(:,I)<1.1)ZCOMP(:,I) = ZTAB_VF(:,I)-ZVFLOOD(:)
+    ENDDO
+!
+    IUP  (:) =  MINLOC(ZCOMP(:,:),2,ZCOMP(:,:)>=0.0)
+    IDOWN(:) =  MAXLOC(ZCOMP(:,:),2,ZCOMP(:,:)<=0.0)
+!
+    DO I=1,INI 
+       ZF_UP  (I) = ZTAB_F(I,IUP   (I))
+       ZF_DOWN(I) = ZTAB_F(I,IDOWN (I))
+       ZV_UP  (I) = ZTAB_VF(I,IUP  (I))
+       ZV_DOWN(I) = ZTAB_VF(I,IDOWN(I))
+    ENDDO
+!
+    WHERE(IUP(:)/=IDOWN(:)) ZSLOPE(:) = (ZF_UP(:)-ZF_DOWN(:))/(ZV_UP(:)-ZV_DOWN(:))
+!
+    ZFFLOOD(:) = ZF_DOWN(:) + (ZVFLOOD(:)-ZV_DOWN(:)) * ZSLOPE(:)
+!
+    WHERE(ZVFLOOD(:)>=MAXVAL(ZTAB_VF(:,:),2,ZTAB_F(:,:)<1.1))
+          ZFFLOOD(:)=1.0
+    ENDWHERE
+!
+    ZHFLOOD(:) = MAX(0.01,ZVFLOOD/(XRHOLW*ZAREA*ZFFLOOD)) !m
+!
+!* Calculate new Fflood and Hflood
+!  -----------------------------------
+!
+    CALL UNPACK_SAME_RANK(IMASK(:),ZFFLOOD(:),PFFLOOD(:),ZMISS)
+    CALL UNPACK_SAME_RANK(IMASK(:),ZHFLOOD(:),PHFLOOD(:),ZMISS)
+!
+    DEALLOCATE(IUP  )
+    DEALLOCATE(IDOWN)
+!
+    DEALLOCATE(ZF_UP  )
+    DEALLOCATE(ZF_DOWN)
+    DEALLOCATE(ZV_UP  )
+    DEALLOCATE(ZV_DOWN)
+    DEALLOCATE(ZSLOPE )
+    DEALLOCATE(ZVFLOOD)
+    DEALLOCATE(ZFFLOOD)
+    DEALLOCATE(ZHFLOOD)
+!  
+    DEALLOCATE(ZTAB_F )
+    DEALLOCATE(ZTAB_VF)
+    DEALLOCATE(ZCOMP  )
+!
+  ENDIF
+!
+ENDIF
+!
+DEALLOCATE(ZSUMPATCH)
+!
+END SUBROUTINE ISBA_FLOOD_UPDATE_n

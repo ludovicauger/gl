@@ -48,6 +48,7 @@
 !       Y. Seity   05/07 remove chemical fields conversions  
 !       F. Bouyssel 05/07 Implicit coupling for wind when CCOUPLING=E + Cleaning   
 !       F. Bouyssel 03/08 Cleaning for CCOUPLING=E,I,V
+!       Y. Seity   09/08 modification for DUSTS
 !-------------------------------------------------------------------------------
 
 !*       0.     DECLARATIONS
@@ -66,9 +67,13 @@ USE MODD_IO_SURF_ARO,  ONLY : NI,NJ,NPROMA,NBLOCK,NEXTI,NGPTOT,NBLOCKTOT,&
 
 USE MODD_NSV,          ONLY : CSV, NSV_CHEMBEG, NSV_CHEMEND,&
                               NSV_AERBEG, NSV_AEREND, &
-                              NSV_DSTBEG, NSV_DSTEND, NSV_CO2
+                              NSV_DSTBEG, NSV_DSTEND,       &
+                              NSV_DSTDEPBEG, NSV_DSTDEPEND, &
+                              NSV_CO2
 
-USE MODD_DUST,         ONLY : LDUST
+
+USE MODD_DUST,         ONLY : LDUST,LDEPOS_DST
+USE MODD_DST_SURF,     ONLY : XMOLARWEIGHT_DUST
 USE MODD_CH_AEROSOL,   ONLY : LORILAM
 USE MODD_CH_MNHC_n,    ONLY : LUSECHEM, LCH_SURFACE_FLUX
 USE MODD_CH_M9,        ONLY : CNAMES
@@ -249,7 +254,7 @@ ZCO2     = 0.
 ALLOCATE (YSV(KSV))
 
 IF (KSV > 0) THEN
-  YSV(:)=CSV(:)
+  YSV(:)(1:6)=CSV(:)(1:6)
 ENDIF
 
 !*       1.     CONVERSION OF THE ATMOSPHERIC VARIABLES
@@ -402,9 +407,12 @@ IF (KSV > 0) THEN
    DO JLAYER=NSV_AERBEG,NSV_AEREND
      ZSVM(KST:KEND,JLAYER) = PSVM(KST:KEND,JLAYER) * XAVOGADRO * PRHODREF(KST:KEND) / XMD
    END DO
-   
    DO JLAYER=NSV_DSTBEG,NSV_DSTEND
-     ZSVM(KST:KEND,JLAYER) = PSVM(KST:KEND,JLAYER) * 100.E-3* PRHODREF(KST:KEND) / XMD
+     ZSVM(KST:KEND,JLAYER) = PSVM(KST:KEND,JLAYER) * XMOLARWEIGHT_DUST*&
+                             PRHODREF(KST:KEND) / XMD
+   END DO
+   DO JLAYER=NSV_DSTDEPBEG,NSV_DSTDEPEND
+     ZSVM(KST:KEND,JLAYER) = 0.
    END DO
 ENDIF
 
@@ -579,13 +587,14 @@ END IF
 IF (LDUST) THEN
   DO JSV=NSV_DSTBEG,NSV_DSTEND
     WHERE (ZSFTS(KST:KEND,JSV)/=XUNDEF)
-    PSFSV(KST:KEND,JSV) = ZSFTS(KST:KEND,JSV) * XMD / (100.E-3 * PRHODREF(KST:KEND))
+      PSFSV(KST:KEND,JSV) = ZSFTS(KST:KEND,JSV) * XMD &
+            & / (XMOLARWEIGHT_DUST * PRHODREF(KST:KEND))
     END WHERE
   END DO
 ELSE
     PSFSV(KST:KEND,NSV_DSTBEG:NSV_DSTEND) = 0.
 END IF
-
+IF (LDEPOS_DST(1)) PSFSV(KST:KEND,NSV_DSTDEPBEG:NSV_DSTDEPEND) = 0.
 
 
 IF (LD_MPA) THEN

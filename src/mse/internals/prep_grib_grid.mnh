@@ -38,6 +38,7 @@ USE MODD_TYPE_DATE_SURF
 !
 USE MODI_READ_GRIB
 !
+USE MODD_GRID_ROTLATLON
 USE MODD_GRID_GAUSS, ONLY : XILA1, XILO1, XILA2, XILO2, NINLA, NINLO, NILEN, LROTPOLE, XCOEF, XLAP, XLOP
 USE MODD_GRID_AROME, ONLY : XX, XY, NX, NY, XLAT0, XLON0, XLATOR, XLONOR, XRPK, XBETA
 USE MODD_GRID_GRIB,  ONLY : NNI
@@ -111,8 +112,7 @@ IF (IRET /= 0) THEN
 !               KLTYPE=ITYP,KLEV1=ILEV1,KLEV2=ILEV2              )
 END IF
 IF (IRET /= 0) THEN
-  WRITE (KLUOUT,'(A)') ' -> No definition of GRIB file (orography is missing) - abort'
-  STOP
+  CALL ABOR1_SFX('PREP_GRIB_GRID: NO DEFINITION OF GRIB GRID (OROGRAPHY MISSING)')
 END IF
 !
 !---------------------------------------------------------------------------------------
@@ -120,10 +120,17 @@ END IF
 !---------------------------------------------------------------------------------------
 !
 SELECT CASE (ISEC1(2))
+
+  CASE (82,96)
+    WRITE (KLUOUT,'(A)') &
+        ' | Grib file from HIRLAM'
+    HINMODEL='HIRLAM'
+
   CASE (98)
     WRITE (KLUOUT,'(A)') &
         ' | Grib file from European Center for Medium-range Weather Forecast'
     HINMODEL='ECMWF '
+    
   CASE (85)
     IF (ISEC2(1)==3) THEN
       WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin model'
@@ -139,11 +146,11 @@ SELECT CASE (ISEC1(2))
       WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Mocage model'
       HINMODEL='MOCAGE'
     ENDIF
+
+  CASE DEFAULT
+    CALL ABOR1_SFX('PREP_GRIB_GRID: GRIB FILE FORMAT NOT SUPPORTED')
+
 END SELECT
-IF (HINMODEL=='      ') THEN
-  WRITE (KLUOUT,'(A)') ' -> Unsupported Grib file format - abort'
-  STOP
-END IF
 !
 !---------------------------------------------------------------------------------------
 !* 3. Number of points
@@ -180,10 +187,12 @@ SELECT CASE (ISEC2(1))
          NILEN          = NINLA * ISEC2(2)
        ENDIF
        NNI = NILEN
+     CASE (10)
+       NRY = ISEC2(3) 
+       NRX = ISEC2(2)
+       NNI = NRX * NRY
      CASE DEFAULT
-       WRITE (KLUOUT,'(A)') 'Unsupported Grid projection, abort'
-       WRITE (KLUOUT,'(A,I4)') 'Projection ID is :',ISEC2(1)
-       STOP
+       CALL ABOR1_SFX('PREP_GRIB_GRID: GRID PROJECTION NOT SUPPORTED')
      !
 END SELECT
 !
@@ -233,6 +242,32 @@ SELECT CASE (ISEC2(1))
 
        LROTPOLE = .FALSE.
      !
+     CASE (10)
+     !
+     ! 4.2.5 Rotated lat/lon grid (HIRLAM)
+     !
+       HGRIDTYPE='ROTLATLON '
+       IF (ISEC2(11) == 0 ) THEN
+          XRILA1 = ISEC2(7) / 1000.
+          XRILO1 = ISEC2(5) / 1000.
+          XRILA2 = ISEC2(4) / 1000.
+          XRILO2 = ISEC2(8) / 1000.
+       ELSE
+          XRILA1 = ISEC2(4) / 1000.
+          XRILO1 = ISEC2(5) / 1000.
+          XRILA2 = ISEC2(7) / 1000.
+          XRILO2 = ISEC2(8) / 1000.
+       ENDIF
+       XRLAP  = ISEC2(13)/1000.
+       XRLOP  = ISEC2(14)/1000.
+       XRDX   = FLOAT(ISEC2( 9))*.001
+       XRDY   = FLOAT(ISEC2(10))*.001
+
+       WRITE(KLUOUT,*)'XRILA1,XRILO1',XRILA1,XRILO1
+       WRITE(KLUOUT,*)'XRILA2,XRILO2',XRILA2,XRILO2
+       WRITE(KLUOUT,*)'XRLAP,XRLOP',XRLAP,XRLOP
+       WRITE(KLUOUT,*)'XRDX,XRDY',XRDX,XRDY
+     !
      CASE (34)
      ! 4.3 Stretched lat,lon grid (Arpege files)
      !
@@ -246,6 +281,10 @@ SELECT CASE (ISEC2(1))
        XCOEF = ZSEC2(2)
        XLAP  = ISEC2(15)/1000.
        XLOP  = ISEC2(16)/1000.
+     !
+     CASE DEFAULT
+       WRITE (KLUOUT,'(A)') 'No such projection implemented in prep_grib_grid',ISEC2(1)
+       CALL ABOR1_SFX('PREP_GRIB_GRID: UNKNOWN PROJECTION')
      !
 END SELECT
 !---------------------------------------------------------------------------------------

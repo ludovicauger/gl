@@ -29,6 +29,7 @@ SUBROUTINE COUPLING_DST_n(  &
      ,PZREF                 &   !I [m] reference height of wind
      ,PZ0H_WITH_SNOW        &   !I [frc] Z0 (heat) with snow
      ,PZ0                   &   !I [m] roughness length Z0
+     ,PCD                   &   !I [] Drag Coefficient
      )
   
   !PURPOSE
@@ -62,9 +63,6 @@ SUBROUTINE COUPLING_DST_n(  &
   IMPLICIT NONE
 
   !INPUT
-  !CHARACTER*(*)                      :: HPROGRAM       !I Name of program
-  !CHARACTER*(*)                      :: HSNOW_ISBA     !I Name of snow scheme
-  !CHARACTER*(*)                      :: HCPSURF        !I Name of option for Cp
   CHARACTER(LEN=*), INTENT(IN)       :: HPROGRAM       !I Name of program
   CHARACTER(LEN=*), INTENT(IN)       :: HSNOW_ISBA     !I Name of snow scheme
   CHARACTER(LEN=*), INTENT(IN)       :: HCPSURF        !I Name of option for Cp
@@ -94,6 +92,7 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, DIMENSION(KI), INTENT(IN)    :: PZREF          !I [m] reference height of wind
   REAL, DIMENSION(KI), INTENT(IN)    :: PZ0H_WITH_SNOW !I [frc] Z0 heat with snow
   REAL, DIMENSION(KI), INTENT(IN)    :: PZ0            !I [m] roughness length Z0 for model
+  REAL, DIMENSION(KI), INTENT(IN)    :: PCD            !I [] Drag coefficient
   
   !LOCAL VARIABLES
   REAL, DIMENSION(SIZE(PTA),NVEGNO_DST,NDSTMDE) :: ZSFDST_TILE  ![kg/m2] flux of dust for each vegetation types and each mode
@@ -102,31 +101,17 @@ SUBROUTINE COUPLING_DST_n(  &
   INTEGER                               :: JVEG         ![idx] counter for vegetation types
 
   !ALLOCATABLE VARIABLES FOR ALL VEGETATION TYPES
-  REAL, ALLOCATABLE   :: ZP_CD(:)         ![-] drag coefficient
-  REAL, ALLOCATABLE   :: ZP_CDN(:)        ![-] drag coefficient neutral atm
-  REAL, ALLOCATABLE   :: ZP_CH(:)         ![-] drag coefficient for heat
   REAL, ALLOCATABLE   :: ZP_CLAY(:)       ![frc] fraction of clay
-  REAL, ALLOCATABLE   :: ZP_DELTA(:)      ![frc] fraction of foilage covered with intercepted water
-  REAL, ALLOCATABLE   :: ZP_DIRCOSZW(:)   ![0-1] Cosine of angle between normal to surface and vertica
   REAL, ALLOCATABLE   :: ZP_EXNA(:)       ![J/kg/K] Exner function at atmosphere
   REAL, ALLOCATABLE   :: ZP_EXNS(:)       ![J/kg/K] Exner function at surface
-  REAL, ALLOCATABLE   :: ZP_QS(:)         ![kg/kg] humidity at surface
-  REAL, ALLOCATABLE   :: ZP_HU(:)         ![-] relative humidity at surface
-  REAL, ALLOCATABLE   :: ZP_HUG(:)        ![-] Ground relative humidity
-  REAL, ALLOCATABLE   :: ZP_HUGI(:)       ![-] Ground (ice) relative humidity
-  REAL, ALLOCATABLE   :: ZP_HV(:)         ![??] Haelstead coefficient
   REAL, ALLOCATABLE   :: ZP_MER10M(:)     ![m/s] meridional wind at 10m
   REAL, ALLOCATABLE   :: ZP_PS(:)         ![Pa] surface pressure
-  REAL, ALLOCATABLE   :: ZP_PSNG(:)       ![frc] Fraction of bare ground covered with snow
-  REAL, ALLOCATABLE   :: ZP_PSNV(:)       ![frc] Fraction of vegetation covered with snow
   REAL, ALLOCATABLE   :: ZP_QA(:)         ![kg_{H2O}/kg_{air}] specific humidity
   REAL, ALLOCATABLE   :: ZP_Q2M(:)        ![kg_{H2O}/kg_{air}] speficic humidity
   REAL, ALLOCATABLE   :: ZP_HU2M(:)       ![-] relative humidity
   REAL, ALLOCATABLE   :: ZP_RA(:)         ![s/m] aerodynamic resistance
   REAL, ALLOCATABLE   :: ZP_RHOA(:)       ![kg/m3] atmospheric density
   REAL, ALLOCATABLE   :: ZP_RHOA_2M(:)    ![kg/m3] atmospheric density close to surface
-  REAL, ALLOCATABLE   :: ZP_RI(:)         ![-] Richardson number
-  REAL, ALLOCATABLE   :: ZP_RS(:)         ![s/m] surface resistance
   REAL, ALLOCATABLE   :: ZP_SAND(:)       ![frc] fraction of sand
   REAL, ALLOCATABLE   :: ZP_SFDST(:)      ![kg/m2/s] dust flux (kg/m2/s)
   REAL, ALLOCATABLE   :: ZP_SFDST_MDE(:,:)![kg/m2/s] dust flux from modes
@@ -141,7 +126,6 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_UREF(:)       ![m] reference height for wind
   REAL, ALLOCATABLE   :: ZP_USTAR(:)      ![m/s] wind friction speed
   REAL, ALLOCATABLE   :: ZP_V(:)          ![m/s] meridional wind at atmospheric height
-  REAL, ALLOCATABLE   :: ZP_VEG(:)        ![frc] vegetation fraction
   REAL, ALLOCATABLE   :: ZP_VMOD(:)       ![m/s] Wind at atmospheric height
   REAL, ALLOCATABLE   :: ZP_WFC(:)        ![m3/m3] field capacity
   REAL, ALLOCATABLE   :: ZP_WG(:)         ![m3/m3] ground volumetric water content
@@ -154,7 +138,6 @@ SUBROUTINE COUPLING_DST_n(  &
   REAL, ALLOCATABLE   :: ZP_Z0H_WITH_SNOW(:) ![frc] Z0 heat with snow
   REAL, ALLOCATABLE   :: ZP_MSS_FRC_SRC(:,:)![%] dust mode fraction of emitted mass 
   REAL, ALLOCATABLE   :: ZP_Z0(:)         !I [m] roughness length Z0
-  REAL, ALLOCATABLE   :: ZP_Z0AUX(:)      !I [m] roughness length Z0
 
   INTEGER             :: JMODE            !Counter for dust modes
 
@@ -179,13 +162,7 @@ SUBROUTINE COUPLING_DST_n(  &
           )
 
      !Manipulate some variables since we assume dust emission occurs over flat surface
-     ZP_DIRCOSZW = 1.d0                     !This is the same as saying surface is flat and normal to vertical
      ZP_Z0_EROD(:)    = Z0_EROD_DST(JVEG)   !Set z0 to roughness of erodible surface
-     ZP_VEG(:)  =  0.d0                     !Set no vegetation since we discuss dust emitter surfaces
-     ZP_PSNG(:) =  0.d0                     !Set fraction of bare ground covered by snow to zero
-     ZP_PSNV(:) =  0.d0                     !Set fraction of vegetated surface covered by snow to zero    
-     ZP_DELTA(:) = 0.d0                     !Set fraction of foilage covered by intercepted water to zero
-     ZP_RS(:)    = 0.d0                     !Stomata resistance, not really needed when no vegetation
 
      !Get total wind speed
      ZP_VMOD(:)=sqrt(             &
@@ -193,62 +170,18 @@ SUBROUTINE COUPLING_DST_n(  &
           + ZP_V(:)*ZP_V(:)         &
           )
 
-     IF (CVERMOD=='CMDVER') THEN          
-        ZP_Z0AUX(:) = ZP_Z0(:)
-     ELSE
-        ZP_Z0AUX(:) = ZP_Z0_EROD(:)
-     ENDIF
+!Re-calculate the drag over the dust emitter (erodable) surface. Since we
+!don't use the roughness length of the patch, but rather use specific roughness
+!lengths of dust emitter surfaces, the drag changes.
 
-     !Re-calculate the drag over the dust emitter (erodable) surface. Since we
-     !don't use the roughness length of the patch, but rather use specific roughness
-     !lengths of dust emitter surfaces, the drag changes.
-     CALL DRAG(                          &
-          HPROGRAM                       & !I [name] name of coupling type
-          ,HSNOW_ISBA                    & !I [name] name of snow type
-          ,HCPSURF                       & !I [name] name of option for Cp
-          ,ZP_TG                         & !I [K] ground temperature
-          ,ZP_WG                         & !I [m3/m3] ground volumetric water content
-          ,ZP_WGI                        & !I [m3/m3] near surface frozen volumetric water content
-          ,ZP_EXNS                       & !I [J/kg/K] Exner function at surface
-          ,ZP_EXNA                       & !I [J/kg/K] Exner function at atmosphere level
-          ,ZP_TA                         & !I [K] Atmospheric temperature
-          ,ZP_VMOD                       & !I [m/s] Wind speed at atmospheric height
-          ,ZP_QA                         & !I [kg_{H2O}/kg_{air}] air specific humidity
-          ,ZP_PS                         & !I [Pa] Surface pressure
-          ,ZP_RS                         & !I [s/m] stomatal resistance
-          ,ZP_VEG                        & !I [-] vegetation fraction
-          ,ZP_Z0AUX                      & !I [m] roughness length of erodible surface
-          ,ZP_Z0AUX                      & !I [m] Effective roughness length erodible surface 
-          ,ZP_Z0H_WITH_SNOW              & !I [-] roughness length for heat with snow
-          ,ZP_WFC                        & !I [m3/m3] field capacity liquid water content
-          ,ZP_WSAT                       & !I [m3/m3] saturation liquid water content
-          ,ZP_PSNG                       & !I [frc] fraction of bare ground covered by snow
-          ,ZP_PSNV                       & !I [frc] fraction of vegetation covered by snow
-          ,ZP_ZREF                       & !I [m] reference height for wind
-          ,ZP_UREF                       & !I [m] reference height for wind
-          ,ZP_DIRCOSZW                   & !I [-] cosine of angle between vertical and normal to surface
-          ,ZP_DELTA                      & !I [-] fraction of foilage covered by intercepted water
-          ,ZP_RA                         & !I/O [s/m] aerodynamic surface resistance
-          ,ZP_CH                         & !O [-] drag coefficient for heat
-          ,ZP_CD                         & !O [-] Drag coefficient
-          ,ZP_CDN                        & !O [-] Neutral drag coefficient
-          ,ZP_RI                         & !O [-] Richardson number
-          ,ZP_HUG                        & !O [-] Ground relative humidity
-          ,ZP_HUGI                       & !O [-] Ground (ice) relative humidity
-          ,ZP_HV                         & !O [??] Haelstead coefficient
-          ,ZP_HU                         & !O [-] relative humidity at surface
-          ,ZCPS                          & !O [-] heat capacity at surface
-          ,ZP_QS                         & !O [kg/kg] humidity at surface
-          )
-     
-     !Get wind friction speed over erodible surface
-     ZP_USTAR(:) = sqrt(ZP_CD(:))*ZP_VMOD
+!Get wind friction speed over erodible surface
+  ZP_USTAR(:) =  sqrt(PCD(:))*ZP_VMOD
 
-     !Get zonal friction speed (m/s)
-     ZP_SFZON(:) = sqrt(ZP_CD(:))*ZP_U(:)
+!Get zonal friction speed (m/s)
+  ZP_SFZON(:) = - sqrt(PCD(:))*ZP_U(:)
 
-     !Get meridional surface stress
-     ZP_SFMER(:) = sqrt(ZP_CD(:))*ZP_V(:)
+!Get meridional surface stress
+  ZP_SFMER(:) = - sqrt(PCD(:))*ZP_V(:)
 
      !Get the 10m wind speed (needed for one operation in dust model)
      !And get the density at 2m to feed into erosion model
@@ -262,10 +195,10 @@ SUBROUTINE COUPLING_DST_n(  &
           ,ZP_V                         & !I [m/s] meridional wind at atm. height
           ,ZP_ZREF                      & !I [m] reference height for wind
           ,ZP_UREF                      & !I [m] reference height for wind
-          ,ZP_SFZON                     & !I [??] Zonal friction
-          ,ZP_SFMER                     & !I [??] meridional friction
           ,ZP_SFTH                      & !I [W/m2] heat flux
           ,ZP_SFTQ                      & !I [kg/m2/s] water vapor flux
+          ,ZP_SFZON                     & !I [??] Zonal friction
+          ,ZP_SFMER                     & !I [??] meridional friction
           ,ZP_T2M                       & !O [K] 2M temperature
           ,ZP_Q2M                       & !O [kg_{H2O}/kg_{air}] 2M specific humidity
           ,ZP_HU2M                      & !O [-] 2M relative humidity
@@ -276,14 +209,16 @@ SUBROUTINE COUPLING_DST_n(  &
      !Get density at 2 meters rho=P/(RT)
      ZP_RHOA_2M(:)=ZP_PS(:)/(ZP_T2M(:)*XRD)
 
-     !Get wind speed at 10m height
+     !Get wind speed at 10m heigh
      ZP_WIND10M(:) = sqrt (                &
           ZP_ZON10M(:)*ZP_ZON10M(:)        &
           + ZP_MER10M(:)*ZP_MER10M(:)      &
           )
+     
 
      !Use DEAD model (http://dust.ess.uci.edu/dead/) to predict dust fluxes for 
      !the erodible surface
+     ZP_WIND10M(:) = MAX(ZP_WIND10M(:), 1E-2)
      CALL dustflux_get(                         &
           ZP_USTAR                        & !I [m/s] wind friction speed over erodible surface
           ,ZP_RHOA_2M                     & !I [kg/m3] air density at surface
@@ -296,8 +231,9 @@ SUBROUTINE COUPLING_DST_n(  &
           ,ZP_SFDST                       & !O [kg/m2/sec] flux of dust 
           ,NSIZE_PATCH_DST(JVEG,KPATCH)   & !I [nbr] number of points for which we do calculation
           )
+      
 
-    IF (CEMISPARAM == 'EXPLI') THEN
+  IF (CEMISPARAM == 'EXPLI') THEN
      ! Compute modes mass fraction of emitted dust upon Alfaro et al. 1998
       ZP_MSS_FRC_SRC(:,:) = 0.
 
@@ -355,19 +291,81 @@ SUBROUTINE COUPLING_DST_n(  &
           ZP_MSS_FRC_SRC(:,3)  = 0.09
       ENDWHERE
 
-    
      DO JMODE=1,NDSTMDE
-       ! New from Alfaro
+       ! Explicit mass fraction from u*
         ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
            *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode
      ENDDO
-    ELSE
+
+  ELSEIF (CEMISPARAM == 'AMMA') THEN
+      ZP_MSS_FRC_SRC(:,:) = 0.
+      ! Case of u* < 35E-2 m/s
+      ! only coarse mode is activated 
+      ! mode 1 = 0
+      ! mode 2 = 0
+      ! mode 3 = 100
+      WHERE (ZP_USTAR(:) < 35E-2)
+        ZP_MSS_FRC_SRC(:,3) = 1.
+      ENDWHERE
+      ! Case of  35E-2 m/s < u* < 42E-2 m/s
+      !  0 % < mode 1 < 0.23 %
+      !  0 % < mode 2 < 0.77 %
+      !  99 % < mode 3 < 100 %
+      WHERE ((ZP_USTAR(:) >= 35E-2).AND.(ZP_USTAR(:) < 42E-2))
+          ZP_MSS_FRC_SRC(:,1)  = &
+          0.0023 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+          ZP_MSS_FRC_SRC(:,2)  = &
+          0.0077 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+          ZP_MSS_FRC_SRC(:,3)  = &
+          1. - (1. - 0.99) * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+      ENDWHERE
+      ! Case of  42E-2 m/s < u* < 50E-2 m/s
+      !  0.23 % < mode 1 < 1.85 %
+      !  0.77 % < mode 2 < 6.15 %
+      !  92 % < mode 3 < 99 %
+      WHERE ((ZP_USTAR(:) >= 42E-2).AND.(ZP_USTAR(:) < 50E-2))
+          ZP_MSS_FRC_SRC(:,1)  = &
+          0.0023 + (0.0185- 0.0023) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+          ZP_MSS_FRC_SRC(:,2)  = &
+          0.0077 + (0.0615 - 0.0077) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+          ZP_MSS_FRC_SRC(:,3)  = &
+          0.99 - (0.99 - 0.92) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+      ENDWHERE
+      ! Case of  50E-2 m/s < u* < 66E-2 m/s
+      !  1.85 % < mode 1 < 3.45 %
+      !  6.15 % < mode 2 < 11.55 %
+      !  85  % < mode 3 < 92 %
+      WHERE ((ZP_USTAR(:) >= 50E-2).AND.(ZP_USTAR(:) < 66E-2))
+          ZP_MSS_FRC_SRC(:,1)  = &
+          0.0185 + (0.0345 - 0.0185) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+          ZP_MSS_FRC_SRC(:,2)  = &
+          0.0615 + (0.1155 - 0.0615) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+          ZP_MSS_FRC_SRC(:,3)  = &
+          0.92 - (0.92 - 0.85) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+      ENDWHERE
+      ! Case of  u* > 66E-2 m/s 
+      !   mode 1 = 15 %
+      !   mode 2 = 76 %
+      !   mode 3 = 9 %
+      WHERE (ZP_USTAR(:) >= 66E-2)
+          ZP_MSS_FRC_SRC(:,1)  = 0.0345
+          ZP_MSS_FRC_SRC(:,2)  = 0.1155
+          ZP_MSS_FRC_SRC(:,3)  = 0.85
+      ENDWHERE
+
+     DO JMODE=1,NDSTMDE
+       ! Explicit mass fraction from u*
+        ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
+           *ZP_MSS_FRC_SRC(:,JORDER(JMODE))   !Fraction of dust going to each mode
+     ENDDO
+
+ ELSE
        ! Alf parameterization
      DO JMODE=1,NDSTMDE
         ZP_SFDST_MDE(:,JMODE) = ZP_SFDST(:) & !Total mass flux of dust
            *XMSS_FRC_SRC(JMODE)             !Fraction of dust going to each mode
      ENDDO
-    END IF
+ END IF
 
      !Transfer the fluxes to each tile
      CALL UNPACK_ISBA_DST(                   &
@@ -397,31 +395,17 @@ SUBROUTINE COUPLING_DST_n(  &
 
       !Purpose: Allocate memory for a dust emitter surface vector, and 
       !Pack the patch vector into a dust emitter surface vector
-      ALLOCATE (ZP_CD(KSIZE))           ! [-] Drag coefficient
-      ALLOCATE (ZP_CDN(KSIZE))          ! [-] Neutral drag coefficient
-      ALLOCATE (ZP_CH(KSIZE))           ! [-] drag coefficient for heat
       ALLOCATE (ZP_CLAY(KSIZE))         ! [frc] fraction of clay
-      ALLOCATE (ZP_DELTA(KSIZE))        ! [-] fraction of foilage covered by intercepted water
-      ALLOCATE (ZP_DIRCOSZW(KSIZE))     ! [-] cosine of angle between vertical and normal to surface
       ALLOCATE (ZP_EXNA(KSIZE))         ! [J/kg/K] Exner function at atmosphere level
       ALLOCATE (ZP_EXNS(KSIZE))         ! [J/kg/K] Exner function at surface
-      ALLOCATE (ZP_QS(KSIZE))           ! [kg/kg] humidity at surface
-      ALLOCATE (ZP_HU(KSIZE))           ! [-] relative humidity at surface
-      ALLOCATE (ZP_HUG(KSIZE))          ! [-] Ground relative humidity
-      ALLOCATE (ZP_HUGI(KSIZE))         ! [-] Ground (ice) relative humidity
-      ALLOCATE (ZP_HV(KSIZE))           ! [??] Haelstead coefficient
       ALLOCATE (ZP_MER10M(KSIZE))       ! [m/s] meridional wind at 2M
       ALLOCATE (ZP_PS(KSIZE))           ! [Pa] surface pressure
-      ALLOCATE (ZP_PSNG(KSIZE))         ! [frc] fraction of bare ground covered by snow
-      ALLOCATE (ZP_PSNV(KSIZE))         ! [frc] fraction of vegetation covered by snow
       ALLOCATE (ZP_QA(KSIZE))           ! [kg_{H2O}/kg_{air}] air specific humidity
       ALLOCATE (ZP_Q2M(KSIZE))          ! [kg_{H2O}/kg_{air}] 2M specific humidity
       ALLOCATE (ZP_HU2M(KSIZE))         ! [-] 2M relative humidity
       ALLOCATE (ZP_RA(KSIZE))           ! [s/m] aerodynamic surface resistance
       ALLOCATE (ZP_RHOA(KSIZE))         ! [kg/m3] atmospheric density
       ALLOCATE (ZP_RHOA_2M(KSIZE))      ! [kg/m3] density close to surface
-      ALLOCATE (ZP_RI(KSIZE))           ! [-] Richardson number
-      ALLOCATE (ZP_RS(KSIZE))           ! [s/m] surface resistance
       ALLOCATE (ZP_SAND(KSIZE))         ! [frc] fraction of sand
       ALLOCATE (ZP_SFDST(KSIZE))        ! [kg/m2/s] dust flux
       ALLOCATE (ZP_SFDST_MDE(KSIZE,NDSTMDE)) ![kg/m2/s] flux of dust per mode
@@ -436,7 +420,6 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_UREF(KSIZE))         ! [m] reference height for wind
       ALLOCATE (ZP_USTAR(KSIZE))        ! [m/s] wind friction speed
       ALLOCATE (ZP_V(KSIZE))            ! [m/s] wind speed in V direction
-      ALLOCATE (ZP_VEG(KSIZE))          ! [-] vegetation fraction
       ALLOCATE (ZP_VMOD(KSIZE))         ! [m/s] Wind speed at atmospheric height
       ALLOCATE (ZP_WFC(KSIZE))          ! [m3/m3] field capacity liquid water content
       ALLOCATE (ZP_WG(KSIZE))           ! [m3/m3] ground volumetric water content
@@ -449,34 +432,20 @@ SUBROUTINE COUPLING_DST_n(  &
       ALLOCATE (ZP_Z0H_WITH_SNOW(KSIZE))! [-] roughness length for heat with snow
       ALLOCATE (ZP_MSS_FRC_SRC((KSIZE),NDSTMDE))  ! [%] dust mode mass fraction
       ALLOCATE (ZP_Z0(KSIZE))           !I [m] roughness length Z0 for model
-      ALLOCATE (ZP_Z0AUX(KSIZE))        !I [m] roughness length Z0 for model
+      
 
       DO JJ=1,KSIZE
-         !ZP_CD        =             !Don't assign, output from DRAG
-         !ZP_CDN       =             !Don't assign, output from DRAG
-         !ZP_CH        =             !Don't assign, output from DRAG
          ZP_CLAY(JJ)   =   PCLAY     (KMASK(JJ))  
-         !ZP_DELTA     =             !Don't assign, is given a value elsewhere           
-         !ZP_DIRCOSZW  =             !Don't assign, is given a value elsewhere
          ZP_EXNA(JJ)   =   PEXNA     (KMASK(JJ))
          ZP_EXNS(JJ)   =   PEXNS     (KMASK(JJ))
-         !ZP_QS        =             !Don't assign, is output from DRAG
-         !ZP_HU        =             !Don't assign, is output from DRAG
-         !ZP_HUG       =             !Don't assign, is output from DRAG
-         !ZP_HUGI      =             !Don't assign, is output from DRAG
-         !ZP_HV        =             !Don't assign, is output from DRAG
          !ZP_MER10M    =             !Don't assign, is output from PARAM_CLS
          ZP_PS(JJ)     =    PPS      (KMASK(JJ))
-         !ZP_PSNG(JJ)  =             !Don't assign, is set to zero elsewhere
-         !ZP_PSNV(JJ)  =             !Don't assign, is set to zero elsewhere
          ZP_QA(JJ)     =    PQA      (KMASK(JJ))
          !ZP_Q2M       =             !Don't assign, output from PARAM_CLS
          !ZP_HU2M      =             !Don't assign, output from PARAM_CLS
          ZP_RA(JJ)     =    PRA      (KMASK(JJ)) 
          ZP_RHOA(JJ)   =    PRHOA    (KMASK(JJ))
          !ZP_RHOA_2M   =             !Don't assign, output from PARAM_CLS
-         !ZP_RI        =             !Don't assign, output from DRAG
-         !ZP_RS(JJ)    =             !Don't assign, not really needed when no vegetation
          ZP_SAND(JJ)   =    PSAND    (KMASK(JJ))
          !ZP_SFDST     =             !Don't assign, is output from this subroutine
          !ZP_SFDST_MDE =             !Don't assign, is output from this routine
@@ -490,7 +459,6 @@ SUBROUTINE COUPLING_DST_n(  &
          ZP_UREF(JJ)   =    PUREF    (KMASK(JJ)) 
          !ZP_USTAR     =             !Don't assign, is output from DRAG
          ZP_V(JJ)      =    PV       (KMASK(JJ))
-         !ZP_VEG       =             !Don't assign, is set to zero elsewhere
          !ZP_VMOD      =             !Don't assign, is calculated from U & V
          ZP_WFC(JJ)    =    PWFC     (KMASK(JJ))   ![m3/m3] liquid water field content
          ZP_WG(JJ)     =    PWG      (KMASK(JJ))
@@ -503,7 +471,6 @@ SUBROUTINE COUPLING_DST_n(  &
          !ZP_ZOEFF     =             !Don't assign, is set to a value elsewhere
          ZP_Z0H_WITH_SNOW(JJ) =  PZ0H_WITH_SNOW(KMASK(JJ))
          ZP_Z0(JJ)     =  PZ0(KMASK(JJ))
-         !ZP_Z0AUX     =             !Don't assign, is set to a value elsewhere
       ENDDO
 
     END SUBROUTINE PACK_ISBA_DST
@@ -529,31 +496,17 @@ SUBROUTINE COUPLING_DST_n(  &
       ENDDO
 
       !Deallocate all the local dust emitter surface variables
-      DEALLOCATE (ZP_CD)           ! [-] Drag coefficient
-      DEALLOCATE (ZP_CDN)          ! [-] Neutral drag coefficient
-      DEALLOCATE (ZP_CH)           ! [-] drag coefficient for heat
       DEALLOCATE (ZP_CLAY)         ! [frc] fraction of clay
-      DEALLOCATE (ZP_DELTA)        ! [-] fraction of foilage covered by intercepted water
-      DEALLOCATE (ZP_DIRCOSZW)     ! [-] cosine of angle between vertical and normal to surface
       DEALLOCATE (ZP_EXNA)         ! [J/kg/K] Exner function at atmosphere level
       DEALLOCATE (ZP_EXNS)         ! [J/kg/K] Exner function at surface
-      DEALLOCATE (ZP_QS)           ! [kg/kg] humidity at surface
-      DEALLOCATE (ZP_HU)           ! [-] relative humidity at surface
-      DEALLOCATE (ZP_HUG)          ! [-] Ground relative humidity
-      DEALLOCATE (ZP_HUGI)         ! [-] Ground (ice) relative humidity
-      DEALLOCATE (ZP_HV)           ! [??] Haelstead coefficient
       DEALLOCATE (ZP_MER10M)       ! [m/s] meridional wind at 2M
       DEALLOCATE (ZP_PS)           ! [Pa] surface pressure
-      DEALLOCATE (ZP_PSNG)         ! [frc] fraction of bare ground covered by snow
-      DEALLOCATE (ZP_PSNV)         ! [frc] fraction of vegetation covered by snow
       DEALLOCATE (ZP_QA)           ! [kg_{H2O}/kg_{air}] air specific humidity
       DEALLOCATE (ZP_Q2M)          ! [kg_{H2O}/kg_{air}] 2M specific humidity
       DEALLOCATE (ZP_HU2M)         ! [-] 2M relative humidity
       DEALLOCATE (ZP_RA)           ! [s/m] aerodynamic surface resistance
       DEALLOCATE (ZP_RHOA)         ! [kg/m3] atmospheric density
       DEALLOCATE (ZP_RHOA_2M)      ! [kg/m3] density close to surface
-      DEALLOCATE (ZP_RI)           ! [-] Richardson number
-      DEALLOCATE (ZP_RS)           ! [s/m] surface resistance
       DEALLOCATE (ZP_SAND)         ! [frc] fraction of sand
       DEALLOCATE (ZP_SFDST)        ! [kg/m2/s] dust flux
       DEALLOCATE (ZP_SFDST_MDE)    ! [kg/m2/s] mode-distributed dust flux
@@ -568,7 +521,6 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_UREF)         ! [m] reference height for wind
       DEALLOCATE (ZP_USTAR)        ! [m/s] wind friction speed
       DEALLOCATE (ZP_V)            ! [m/s] wind speed in V direction
-      DEALLOCATE (ZP_VEG)          ! [-] vegetation fraction
       DEALLOCATE (ZP_VMOD)         ! [m/s] Wind speed at atmospheric height
       DEALLOCATE (ZP_WFC)          ! [m3/m3] field capacity liquid water content
       DEALLOCATE (ZP_WG)           ! [m3/m3] ground volumetric water content
@@ -581,7 +533,6 @@ SUBROUTINE COUPLING_DST_n(  &
       DEALLOCATE (ZP_Z0H_WITH_SNOW)! [-] roughness length for heat with snow
       DEALLOCATE (ZP_MSS_FRC_SRC)! [-] roughness length for heat with snow
       DEALLOCATE (ZP_Z0)           !I [m] roughness length Z0 for model
-      DEALLOCATE (ZP_Z0AUX)        !I [m] roughness length Z0 for model
 
     END SUBROUTINE UNPACK_ISBA_DST
 
@@ -613,7 +564,11 @@ SUBROUTINE COUPLING_DST_n(  &
       DO JMODE=1,NDSTMDE
          !Make sure dust mass emission is put in index 2, 5, 8 etc if 3 moments per mode
          !Make sure dust mass emission is put in index 2, 4, 6 etc if 2 moments per mode
+         IF (NMOMENT == 1) THEN
+         JSV_IDX = (JMODE-1)*NMOMENT + 1  !Counter for scalar variable
+         ELSE
          JSV_IDX = (JMODE-1)*NMOMENT + 2  !Counter for scalar variable
+         END IF
          
          !Start loop on number of dust emitter surfaces
          DO JJ=1,KTILE
@@ -633,6 +588,7 @@ SUBROUTINE COUPLING_DST_n(  &
             ENDDO !loop on point in patch
          ENDDO    !loop on different dust emitter surfaces
          
+
       ENDDO !Loop on modes
       
     END SUBROUTINE AVG_FLUX_DST

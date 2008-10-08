@@ -48,7 +48,8 @@
                        PPSNV_A, PQS,                                           &
                        PIRRIG, PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY,       &
                        PCGMAX, HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,    &
-                       PD_ICE, PHORT, PGPP, PRDK                               )
+                       PD_ICE, PHORT, PDRIP, PGPP, PRDK, PIFLOOD, PIPFLOOD,    &
+                       PFFLOOD, PPFLOOD, PLE_FLOOD, PFFV, PFF, PHFLOOD, PFALB  )
 !     ##########################################################################
 !
 !
@@ -108,6 +109,7 @@
 !!      (P. LeMoigne) 10/2004 halstead coefficient as diagnostic for isba
 !!      (A. Bogatchev)09/2005 EBA snow option
 !!      (P. LeMoigne) 02/2006 z0h and snow
+!!      (B. Decharme) 05/2008 Add floodplains scheme
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -120,6 +122,7 @@ USE MODI_SOILSTRESS
 USE MODI_WET_LEAVES_FRAC
 USE MODI_VEG
 USE MODI_DRAG
+USE MODI_FLOOD_INTERCEPT
 USE MODI_SNOW3L_ISBA
 USE MODI_E_BUDGET
 USE MODI_HYDRO
@@ -554,6 +557,18 @@ REAL, DIMENSION(:), INTENT(IN)  :: PFSAT      !Topmodel saturated fraction
 !
 REAL, DIMENSION(:), INTENT(OUT) :: PHORT      !Horton runoff (kg/m2/s)
 !
+REAL, DIMENSION(:), INTENT(OUT) :: PDRIP      !Dripping from the vegetation (kg/m2/s)
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV      !Floodplain fraction over vegetation
+REAL, DIMENSION(:), INTENT(IN)   :: PFF       !Floodplain fraction at the surface
+REAL, DIMENSION(:), INTENT(IN)   :: PFALB     !Floodplain albedo
+REAL, DIMENSION(:), INTENT(IN)   :: PHFLOOD   !Floodplain depth                             [m]
+REAL, DIMENSION(:), INTENT(IN)   :: PFFLOOD   !Efective floodplain fraction
+REAL, DIMENSION(:), INTENT(IN)   :: PIPFLOOD  !Floodplain potential infiltration over 1 day [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT):: PIFLOOD   !Floodplains infiltration                     [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT):: PPFLOOD   !Floodplains direct precipitation             [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT):: PLE_FLOOD !Floodplains latent heat flux                 [W/m²]
+!
 !*      0.2    declarations of local variables
 !
 REAL, DIMENSION(SIZE(PWR)) :: ZVMOD     ! modulus of the wind
@@ -598,6 +613,13 @@ REAL, DIMENSION(SIZE(PTG,1),SIZE(PTG,2)) :: ZF2WGHT    ! water stress factor
 REAL, ALLOCATABLE, DIMENSION(:) :: ZTA_IC, ZQA_IC, ZVMOD_IC ! TA, QA and Wind speed updated values
 !                                                      ! if implicit coupling with atmosphere used.
 REAL, ALLOCATABLE, DIMENSION(:) :: ZCPS ! surface Cp depending on surface specific humidity
+!
+! ISBA-FLOOD:
+!
+REAL, ALLOCATABLE, DIMENSION(:) :: ZRR    ! rainfall rate after floodplains interception
+REAL, ALLOCATABLE, DIMENSION(:) :: ZSR    ! snowfall rate after floodplains interception
+REAL, ALLOCATABLE, DIMENSION(:) :: ZHUF   ! humidity over small floodplains area
+!
 !-------------------------------------------------------------------------------
 !
 !*      1.0    Preliminaries
@@ -614,6 +636,9 @@ ALLOCATE(ZTA_IC  (SIZE(PWR)))
 ALLOCATE(ZQA_IC  (SIZE(PWR)))
 ALLOCATE(ZVMOD_IC(SIZE(PWR)))
 ALLOCATE(ZCPS    (SIZE(PWR)))
+ALLOCATE(ZRR     (SIZE(PWR)))
+ALLOCATE(ZSR     (SIZE(PWR)))
+ALLOCATE(ZHUF    (SIZE(PWR)))
 !
 ! Save surface and sub-surface temperature values at beginning of time step for 
 ! budget and flux calculations:
@@ -632,7 +657,7 @@ IF(HISBA =='2-L' .OR. HISBA == '3-L')THEN
            PSNOWRHO(:,1), PVEG,                                                       &
            PCGSAT, PCGMAX,                                                            &
            PC1SAT, PC2REF, PACOEF, PPCOEF, PCV,                                       &
-           PPSN, PPSNG, PPSNV,                                                        &
+           PPSN, PPSNG, PPSNV, PFFLOOD, PFFV, PFF,                                    &
            PCG, PC1, PC2, PWGEQ, PCT, ZCS, ZFROZEN1,                                  &
            PTG(:,1), PWG, PWGI,                                                       &
            PHCAPSOIL(:,1), PCONDDRY(:,1), PCONDSLD(:,1),                              &
@@ -642,8 +667,8 @@ IF(HISBA =='2-L' .OR. HISBA == '3-L')THEN
 ELSE
 !
    CALL SOILDIF (HSCOND, HDIFSFCOND,                                                  &         
-           PVEG, PCV,                                                                 &
-           PCG, PCGMAX, PCT, ZFROZEN1,                                                        &
+           PVEG, PCV, PFFLOOD, PFFV, PFF,                                             &
+           PCG, PCGMAX, PCT, ZFROZEN1,                                                &
            PWG, PWGI,                                                                 &
            PHCAPSOIL, PCONDDRY, PCONDSLD,                                             &
            PBCOEF, PWSAT, PMPOTSAT,                                                   &
@@ -652,13 +677,20 @@ ENDIF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      3.0    Explicit snow scheme
+!*      3.0    Floodplains interception
+!              ------------------------
+!
+CALL FLOOD_INTERCEPT(PFF,PRR,PSR,PPFLOOD,ZRR,ZSR)
+!
+! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
+!
+!*      4.0    Explicit snow scheme
 !              --------------------
 !
 CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, PTSTEP,                                 &
                  PSNOWSWE, PSNOWHEAT, PSNOWRHO, PSNOWALB,                             &
                  PTG(:,1), PCG, PCT, ZSOILCONDZ(:,1),                                 &
-                 PPS, PTA, PSW_RAD, PQA, PVMOD, PLW_RAD, PRR, PSR,                    &
+                 PPS, PTA, PSW_RAD, PQA, PVMOD, PLW_RAD, ZRR, ZSR,                    &
                  PRHOA, PUREF, PEXNS,  PDIRCOSZW,                                     & 
                  PZREF, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW, PALB, PD_G(:,1),       & 
                  ZSNOW_THRUFAL, PGRNDFLUX, ZEVAPCOR,                                  & 
@@ -669,14 +701,14 @@ CALL SNOW3L_ISBA(HISBA, HSNOW_ISBA, HSNOWRES, PTSTEP,                           
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      4.0    Fraction of leaves occupied by intercepted water
+!*      5.0    Fraction of leaves occupied by intercepted water
 !              ------------------------------------------------
 !
 CALL WET_LEAVES_FRAC(PWR, PVEG, PWRMAX_CF, PZ0_WITH_SNOW, PLAI, ZWRMAX, ZDELTA)
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      5.0    Plant stress due to soil water deficit
+!*      6.0    Plant stress due to soil water deficit
 !              --------------------------------------
 !
 CALL SOILSTRESS(HISBA, ZF2,                      &
@@ -685,7 +717,7 @@ CALL SOILSTRESS(HISBA, ZF2,                      &
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      6.0    Plant stress, stomatal resistance and, possibly, CO2 assimilation
+!*      7.0    Plant stress, stomatal resistance and, possibly, CO2 assimilation
 !              --------------------------------------------------------------------
 !
 ZQSAT=QSAT(PTG(:,1),PPS(:))
@@ -717,7 +749,7 @@ ENDIF
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      7.0    Aerodynamic drag and heat transfer coefficients
+!*      8.0    Aerodynamic drag and heat transfer coefficients
 !              -----------------------------------------------
 !
 CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                                 &
@@ -725,11 +757,12 @@ CALL DRAG(HISBA, HSNOW_ISBA, HCPSURF,                                           
           PPS, PRS, PVEG, PZ0_WITH_SNOW, PZ0EFF, PZ0H_WITH_SNOW,                      &
           PWFC(:,1), PWSAT(:,1), PPSNG, PPSNV, PZREF, PUREF,                          &
           PDIRCOSZW, ZDELTA, PRESA,                                                   &
-          PCH, PCD, PCDN, PRI, PHUG, ZHUGI, PHV, PHU, ZCPS, PQS                       )
+          PCH, PCD, PCDN, PRI, PHUG, ZHUGI, PHV, PHU, ZCPS, PQS,                      &
+          PFFLOOD, PFFV, PFF, PHFLOOD, ZHUF                                           )
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      8.0    Resolution of the surface and soil energy budget
+!*      9.0    Resolution of the surface and soil energy budget
 !              ------------------------------------------------
 !
 CALL E_BUDGET(HISBA, HSNOW_ISBA,                                                      &
@@ -746,14 +779,15 @@ CALL E_BUDGET(HISBA, HSNOW_ISBA,                                                
               PD_G, ZSOILCONDZ, ZSOILHCAPZ,                                           &
               PALBT, PEMIST, ZQSAT, ZDQSAT,                                           &
               ZFROZEN1, PTDEEP, PGAMMAT, ZTA_IC, ZQA_IC, ZVMOD_IC,                    &
-              PSNOWFREE_ALB_VEG, PPSNV_A, PSNOWFREE_ALB_SOIL                          )
+              PSNOWFREE_ALB_VEG, PPSNV_A, PSNOWFREE_ALB_SOIL,                         &
+              PFFLOOD, PFFV, PFF, ZHUF, PFALB)
 !
 !
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*      9.0    Energy and momentum fluxes
-!              --------------------------
+!*      10.0    Energy and momentum fluxes
+!               --------------------------
 !
 !*******************************************************************************
 ! WARNING: at this stage, PALBT and PEMIST have two different meanings according
@@ -774,7 +808,8 @@ CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, PTSTEP,                           
                  PUSTAR,                                                              &
                  ZDWGI1, ZDWGI2,                                                      &
                  ZSOILCONDZ, ZSOILHCAPZ, PWSAT, PMPOTSAT,                             &
-                 PBCOEF, PD_G, PTG, PWGI, PWG, PSR, PPSNV_A                           )
+                 PBCOEF, PD_G, PTG, PWGI, PWG, ZSR, PPSNV_A,                          &
+                 PFFLOOD, PFFV, PFF, ZHUF, PLE_FLOOD                                  )
 !
 
 !*******************************************************************************
@@ -789,7 +824,7 @@ CALL ISBA_FLUXES(HISBA, HSNOW_ISBA, HSOILFRZ, PTSTEP,                           
 !
 ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - 
 !
-!*     10.0    Water transfers and phase change in the soil
+!*     11.0    Water transfers and phase change in the soil
 !              --------------------------------------------
 !
 CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF,                                                &
@@ -807,11 +842,12 @@ CALL HYDRO(HISBA, HSNOW_ISBA, HRUNOFF,                                          
            PWG, PWGI, PTG,                                                            &
            PDRAIN, PRUNOFF,                                                           &
            PIRRIG, PWATSUP, PTHRESHOLD, LIRRIDAY, LIRRIGATE,                          &
-           HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE, PD_ICE, PHORT                 )
+           HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE, PD_ICE, PHORT, PDRIP,         &
+           PFFLOOD, PIPFLOOD, PIFLOOD                                                 )
 !
 !-------------------------------------------------------------------------------
 !
-!*     11.0    Aggregated output fluxes and diagnostics
+!*     12.0    Aggregated output fluxes and diagnostics
 !              -----------------------------------------
 !
 !* add snow component to output radiative parameters and fluxes in case 
@@ -835,7 +871,7 @@ CALL ISBA_SNOW_AGR( HSNOW_ISBA,                                         &
                 PLETR_ISBA, PUSTAR_ISBA, PLER_ISBA, PLE_ISBA,           &
                 PGFLUX_ISBA, PMELTADV,                                  &
                 PTG,                                                    &
-                PEMIST, PALBT                                           )
+                PEMIST, PALBT, PLE_FLOOD                                )
 !
 !***************************************************************************
 ! All output fluxes and radiative variables have recovered the same physical
@@ -846,6 +882,9 @@ DEALLOCATE(ZTA_IC  )
 DEALLOCATE(ZQA_IC  )
 DEALLOCATE(ZVMOD_IC)
 DEALLOCATE(ZCPS    )
+DEALLOCATE(ZRR     )
+DEALLOCATE(ZSR     )
+DEALLOCATE(ZHUF    )
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE ISBA

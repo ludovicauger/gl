@@ -34,14 +34,15 @@
 !              ------------
 !
 !
-USE MODD_DST_SURF,   ONLY : CEMISPARAM, CVERMOD
+USE MODD_DST_SURF,   ONLY : CEMISPARAM, CVERMOD, XFLX_MSS_FDG_FCT
 IMPLICIT NONE
 !
 !-------------------------------------------------------------------------------
 !
 ! Set initial values of variables. These are modified by namelist
 
-CEMISPARAM='Dal87'
+XFLX_MSS_FDG_FCT = 12.0e-4 
+CEMISPARAM='AMMA'
 CVERMOD='NONE  '
 
 !-------------------------------------------------------------------------------

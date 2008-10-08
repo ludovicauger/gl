@@ -72,6 +72,8 @@ INTEGER           :: JCOVER         ! Loop control
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
+INTEGER           :: IVERSION       ! version of surfex file being read
+LOGICAL, DIMENSION(:), ALLOCATABLE :: GCOVER ! cover list in the file
 !-------------------------------------------------------------------------------
 !
 !
@@ -81,11 +83,22 @@ CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !*       2.1    Cover classes :
 !               -------------
 !
+!* ascendant compatibility
+YRECFM='VERSION'
+CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
+IF (IVERSION<=3) THEN
+  ALLOCATE(GCOVER(255))
+ELSE
+  ALLOCATE(GCOVER(JPCOVER))
+END IF
+YRECFM='COVER'
+CALL READ_SURF(HPROGRAM,YRECFM,GCOVER(:),IRESP,HDIR='-')
 !
 ALLOCATE(LCOVER(JPCOVER))
+LCOVER=.FALSE.
+LCOVER(:SIZE(GCOVER))=GCOVER(:)
+DEALLOCATE(GCOVER)
 !
-YRECFM='COVER'
-CALL READ_SURF(HPROGRAM,YRECFM,LCOVER(:),IRESP,HDIR='-')
 !
 ALLOCATE(XCOVER(NSIZE_FULL,JPCOVER))
 !

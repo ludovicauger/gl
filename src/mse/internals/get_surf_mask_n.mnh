@@ -51,6 +51,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZNATURE! nature cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZTOWN  ! town cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWATER ! water cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZFULL  ! total cover
+REAL, DIMENSION(:),   ALLOCATABLE :: ZLAND  ! land cover
 !
 INTEGER           :: ILU    ! total horizontal size
 !-------------------------------------------------------------------------------
@@ -80,13 +81,14 @@ IF (ILU/=KLU) THEN
   WRITE(KLUOUT,*) 'Error in initialization of masks for reading or writing'
   WRITE(KLUOUT,*) 'size expected for reading/writing from atmosphere files : ',KLU
   WRITE(KLUOUT,*) 'size of surface array in module MODD_SURF_ATM           : ',ILU
-  STOP
+  CALL ABOR1_SFX('GET_SURF_MASK: ERROR IN INITIALIZATION OF MASK FOR READING OR WRITING')
 END IF
 !
 ALLOCATE(ZSEA   (ILU))
 ALLOCATE(ZNATURE(ILU))
 ALLOCATE(ZTOWN  (ILU))
 ALLOCATE(ZWATER (ILU))
+ALLOCATE(ZLAND  (ILU))
 IF (.NOT. ASSOCIATED(XSEA)) THEN
   CALL CONVERT_COVER_FRAC(XCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
 ELSE
@@ -95,6 +97,7 @@ ELSE
   ZWATER  = XWATER
   ZTOWN   = XTOWN
 END IF
+ZLAND =  ZNATURE + ZTOWN
 !
 ALLOCATE(ZFULL(ILU))
 ZFULL=1.
@@ -119,6 +122,9 @@ SELECT CASE (HTYPE)
    ILU = COUNT(ZWATER(:) > 0.)
    CALL GET_1D_MASK(ILU,SIZE(ZWATER),ZWATER,KMASK)
    !
+  CASE ('LAND')
+   ILU = COUNT(ZLAND(:) > 0.)
+   CALL GET_1D_MASK(ILU,SIZE(ZLAND),ZLAND,KMASK)
 END SELECT
 !-------------------------------------------------------------------------------
 DEALLOCATE(ZSEA   )
@@ -126,6 +132,7 @@ DEALLOCATE(ZNATURE)
 DEALLOCATE(ZTOWN  )
 DEALLOCATE(ZWATER )
 DEALLOCATE(ZFULL  )
+DEALLOCATE(ZLAND  )
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE GET_SURF_MASK_n

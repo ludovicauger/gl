@@ -74,14 +74,10 @@ CHARACTER(LEN=2),                 INTENT(IN)  :: HTEST       ! must be equal to 
 !*       0.2   declarations of local variables
 !
 INTEGER :: ISV    ! number of scalar variables
-INTEGER :: ILUOUT ! output listing logical unit
 !
 !----------------------------------------------------------------------------------
 IF (HTEST/='OK') THEN
-  CALL GET_LUOUT(HPROGRAM,ILUOUT)
-  WRITE(ILUOUT,*) 'There is a fatal problem during the dummy argument'
-  WRITE(ILUOUT,*) 'transfer to INIT_IDEAL_FLUX'
-  STOP
+  CALL ABOR1_SFX('INIT_IDEAL_FLUX: FATAL ERROR DURING ARGUMENT TRANSFER')
 END IF
 !
 !----------------------------------------------------------------------------------

@@ -77,7 +77,9 @@ REAL, DIMENSION(:), INTENT(IN)   :: PRAIN
 REAL, DIMENSION(:), INTENT(OUT)  :: PMUF
 !                                   PMUF = fraction of the grid cell reached by the precipitation
 !
-REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT,PFWET,PWATERTABLED
+REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT
+REAL, DIMENSION(:), INTENT(OUT)  :: PFWET
+REAL, DIMENSION(:), INTENT(OUT)  :: PWATERTABLED
 !                                   PFSAT   = Topmodel satured fraction
 !                                   PFWET   = Diagnostic wetland fraction
 !                                   PWATERTABLED  = Diagnostic water table depth (m)
@@ -110,15 +112,13 @@ INTEGER                               :: INI, I
 !
 INI=SIZE(PRAIN)
 !
-PMUF   (:) =0.0
-PFSAT (:) =0.0
-PFWET (:) =0.0
-!
 !*   1.0 Spatial distribution of precipitation
 !    ---------------------------------------------
 !
 IF(HRAIN=='SGH')THEN
 !
+  PMUF (:) =0.0
+!  
   ALLOCATE(ZDIST(INI))
   ALLOCATE(ZBETA(INI))
 !
@@ -146,6 +146,9 @@ ENDIF
 !
 IF(HRUNOFF=='SGH')THEN
 !
+  PFSAT (:) =0.0
+  PFWET (:) =0.0
+!
   ALLOCATE(I_IND(INI))
   ALLOCATE(ZW_TOP(INI))
   ALLOCATE(ZD_TOP(INI))
@@ -157,7 +160,7 @@ IF(HRUNOFF=='SGH')THEN
   IF(HISBA=='DIF')THEN
 !
     ZW_PATCH(:,:) = XWG(:,1,:)*XDG(:,1,:)
-    DO I=2,NGROUND_LAYER
+    DO I=2,NGROUND_LAYER-1
        ZW_PATCH(:,:) = ZW_PATCH(:,:) + XWG(:,I,:)*(XDG(:,I,:)-XDG(:,I-1,:))
     ENDDO
 !

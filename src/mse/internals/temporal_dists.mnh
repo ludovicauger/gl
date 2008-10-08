@@ -41,6 +41,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/01/96
+!!    PP. 06/08: Add case where differents years and same month 
+!!    for more-than-1year simulations
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -175,6 +177,31 @@ IF ( (KYEARF/=KYEARI) .AND. (KMONTHF/=KMONTHI) ) THEN
 END IF
 !
 !
+!!            4. SUPPLEMENTARY CASE FOR DIFFERENT YEARS AND SAME MONTH 
+!           ------------------------------------------------------------
+IF ( (KYEARF/=KYEARI) .AND. (KMONTHF==KMONTHI) ) THEN
+  ! check chronological order
+  IF ( KYEARF < KYEARI ) THEN
+    PDIST=XUNDEF
+    RETURN
+  END IF
+  !
+  ! cumulate the number of days for the months in between KMONTHI and 
+  ! December => IDAYS = 0 here
+  IDAYS = 0
+  ! add the number of days corresponding to full years between the two dates
+  DO JYEAR=KYEARI+1, KYEARF-1
+    IF (MOD(JYEAR,4)==0) THEN 
+      IDAYS=IDAYS+366
+    ELSE
+      IDAYS=IDAYS+365
+    END IF
+  END DO
+  !
+  ! compute the temporal distance
+  PDIST = ( IDAYS + KDAYF - KDAYI) * 86400. + PSECF - PSECI
+  !
+END IF
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE TEMPORAL_DISTS

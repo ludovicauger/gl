@@ -125,9 +125,7 @@ END IF
 IF (HVAR=='DATE   ' .OR. HVAR=='ZS     ') RETURN
 !
 IF (LEN_TRIM(HFILETYPE)==0 .AND. .NOT. OUNIF) THEN
-        WRITE(KLUOUT,*) 'Error in PREParation of WATFLUX fields'
-        WRITE(KLUOUT,*) 'An input value or file must be given for:', HVAR
-        STOP
+   CALL ABOR1_SFX('READ_PREP_WATFLUX_CONF: AN INPUT VALUE IS REQUIRED FOR '//HVAR)
 END IF
 !
 !-------------------------------------------------------------------------------

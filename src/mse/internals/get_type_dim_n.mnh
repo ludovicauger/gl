@@ -45,6 +45,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZSEA   ! sea cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZNATURE! nature cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZTOWN  ! town cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZWATER ! water cover
+REAL, DIMENSION(:),   ALLOCATABLE :: ZLAND  ! land cover
 REAL, DIMENSION(:),   ALLOCATABLE :: ZFULL  ! total cover
 !
 INTEGER           :: ILU    ! total horizontal size
@@ -61,6 +62,7 @@ ALLOCATE(ZSEA   (ILU))
 ALLOCATE(ZNATURE(ILU))
 ALLOCATE(ZTOWN  (ILU))
 ALLOCATE(ZWATER (ILU))
+ALLOCATE(ZLAND (ILU))
 IF (.NOT. ASSOCIATED(XSEA)) THEN
   CALL CONVERT_COVER_FRAC(XCOVER,ZSEA,ZNATURE,ZTOWN,ZWATER)
 ELSE
@@ -69,6 +71,7 @@ ELSE
   ZWATER  = XWATER
   ZTOWN   = XTOWN
 END IF
+ZLAND = ZTOWN + ZNATURE
 !
 ALLOCATE(ZFULL(ILU))
 ZFULL=1.
@@ -89,6 +92,9 @@ SELECT CASE (HTYPE)
   CASE ('WATER ')
    KDIM = COUNT(ZWATER(:) > 0.)
    !
+  CASE ('LAND  ')
+   KDIM = COUNT(ZLAND(:) > 0.)
+   !
 END SELECT
 !-------------------------------------------------------------------------------
 DEALLOCATE(ZSEA   )
@@ -96,6 +102,7 @@ DEALLOCATE(ZNATURE)
 DEALLOCATE(ZTOWN  )
 DEALLOCATE(ZWATER )
 DEALLOCATE(ZFULL  )
+DEALLOCATE(ZLAND  )
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE GET_TYPE_DIM_n

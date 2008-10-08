@@ -153,12 +153,11 @@ contains
     ! This parameterization is based on FMB99
     !++alfgr use pmgrid ! [mdl] Spatial resolution parameters
 
-    use MODD_DST_SURF, ONLY :  CVERMOD
 
     implicit none
     ! Parameters
-    real,parameter::awet=3. ! facteur qui tient compte du comportement de modèle
-                            ! dans le calcul de l'humidité du sol(a posteriori)
+    real,parameter::awet=3. ! facteur qui tient compte du comportement de modï¿½le
+                            ! dans le calcul de l'humiditï¿½ du sol(a posteriori)
     ! Input
     integer, intent(in) :: PLON        !I [nbr] loop size
     integer, intent(in) :: PLOND       !I [nbr] dimension size
@@ -180,15 +179,20 @@ contains
           ! Adjust threshold velocity for inhibition by moisture
           ! frc_thr_ncr_wtr(lon_idx)=exp(22.7d0*vwc_sfc(lon_idx)) ! [frc] SRL96
           ! Compute threshold soil moisture based on clay content
-            if (CVERMOD=='CMDVER') then
+
+          ! Old Alf Grini code: bug on DEAD detected ? 
+          ! Modification proposed by M. Mokhtari.. Accepted for all cases
+          !  if (CVERMOD=='CMDVER') then
               wet_thr1(lon_idx)=awet*mss_frc_cly(lon_idx)*(0.17d0+0.14d0*mss_frc_cly(lon_idx)) ! proposed.
-	      wet_thr2(lon_idx)=max(0.02,wet_thr1(lon_idx))                  ! proposed
-	      gwc_thr(lon_idx)=min(0.14,wet_thr2(lon_idx))                   ! proposed  
-            else 
+             wet_thr2(lon_idx)=max(0.02,wet_thr1(lon_idx))                  ! proposed
+             gwc_thr(lon_idx)=min(0.14,wet_thr2(lon_idx))                   ! proposed  
+          !  else 
              ! gwc_thr=mss_frc_cly*(0.17d0+0.14d0*mss_frc_cly) ! [m3 m-3] FMB99 p. 155 (14)
              ! fxm: 19991105 remove factor of mss_frc_cly from gwc_thr to improve large scale behavior
-             gwc_thr(lon_idx)=0.17d0+0.14d0*mss_frc_cly(lon_idx) ! [m3 m-3] 
-            endif
+          ! Begin Old Alf code 
+          !   gwc_thr(lon_idx)=0.17d0+0.14d0*mss_frc_cly(lon_idx) ! [m3 m-3] 
+          !  endif
+          ! End Old Alf code 
           if (gwc_sfc(lon_idx) > gwc_thr(lon_idx)) &
                frc_thr_ncr_wtr(lon_idx)=sqrt(1.0d0+1.21d0*(100.0d0*(gwc_sfc(lon_idx)-gwc_thr(lon_idx)))**0.68d0) ! [frc] FMB99 p. 155 (15)
        endif ! endif flg_mbl
@@ -390,5 +394,72 @@ contains
     
     return
   end subroutine flx_mss_vrt_dst_ttl_MaB95_get ! end flx_mss_vrt_dst_ttl_MaB95_get()
-  
+!
+  subroutine flx_mss_vrt_dst_ttl_Aust_get( &  ! Shao and al. 1993
+       dst_slt_flx_rat_ttl, & ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+       flg_mbl, & ! I [flg] Mobilization candidate flag
+       flx_mss_hrz_slt_ttl, & ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+       flx_mss_vrt_dst_ttl, & ! O [kg m-2 s-1] Total vertical mass flux of dust
+       dns_mdp, & ! I [kg m-3] Midlayer density 
+       wnd_frc_thr_slt, & ! I [m s-1] Threshold friction speed for saltation       
+       PLON,           & ! I [nbr] loop size
+       PLOND)            ! I [nbr] dimension size
+    
+    ! Purpose: Diagnose total vertical mass flux of dust from vertically integrated streamwise mass flux
+ !    
+    use MODD_CSTS, only : XG  ! Gravitation constant
+!    
+    implicit none
+    ! Parameters
+    real,parameter::dmt_slt_opt=75.0e-3 ! [mm] 
+    real,parameter::dmt_ero_opt=6.7e-3  ! [mm] 
+    real,parameter::dns_prt_sfc=2650.0 ! [kg m-3] Dry density of soil particles (excluding pores)
+    real,parameter::gama =2.5          ! dimensionless speed factor
+    
+    ! Input
+    integer, intent(in) :: plon        ! I [nbr] loop size
+    integer, intent(in) :: plond       ! I [nbr] dimension size
+    logical,intent(in)::flg_mbl(plond) ! I [flg] Mobilization candidate flag
+    real,intent(in)::flx_mss_hrz_slt_ttl(plond) ! I [kg m-1 s-1] Vertically integrated streamwise mass flux
+    real,intent(in)::dns_mdp(plond) ! I [kg m-3] Midlayer density 
+    real,intent(in)::wnd_frc_thr_slt(plond) ! II [m s-1] Threshold friction speed for saltation
+    !
+    ! Output
+    real,intent(out)::dst_slt_flx_rat_ttl(plond) ! O [m-1] Ratio of vertical dust flux to streamwise mass flux
+    real,intent(out)::flx_mss_vrt_dst_ttl(plond) ! O [kg m-2 s-1] Total vertical mass flux of dust
+    integer rcd ! [rcd] Return success code
+    ! Local
+    integer lon_idx ! [idx] Counting index for lon
+    real expdd ! 
+    real lnds  ! 
+    real beta  ! 
+    real bgxg  ! 
+    
+    real wnd_frc_rat ! [frc] Ratio of wind friction threshold to wind friction
+    real grv_sfc     ! [m s-2] Gravitation constant
+    real,allocatable:: rop_roa(:) ! [frc] ratio of particle densite to Midlayer density 
+    
+    allocate(rop_roa(PLOND))
+   
+    ! Initialize some variables
+    expdd=exp(-140.7d0*dmt_ero_opt + 0.37d0) 
+    lnds = (0.328*1.0d-4) + (0.125d0*1.0d-4*log(dmt_slt_opt))    
+    beta =  lnds * expdd   ! [mm]  
+    grv_sfc = XG
+    bgxg = beta * gama* grv_sfc
+!   
+    do lon_idx=1,plon
+       if (flg_mbl(lon_idx)) then
+          rop_roa(lon_idx)=dns_prt_sfc/dns_mdp(lon_idx)
+         dst_slt_flx_rat_ttl(lon_idx)= & ! [mm/m]
+          (2.0d0/3.0d0)*bgxg*rop_roa(lon_idx)/(wnd_frc_thr_slt(lon_idx)**2.0d0)
+          flx_mss_vrt_dst_ttl(lon_idx)=1.0d-3 * flx_mss_hrz_slt_ttl(lon_idx)*dst_slt_flx_rat_ttl(lon_idx) ! [kg m-1 s-1] 
+       endif ! endif flg_mbl
+    end do ! end loop over lon
+    
+    deallocate(rop_roa)
+    
+    return
+  end subroutine flx_mss_vrt_dst_ttl_Aust_get ! end flx_mss_vrt_dst_ttl_Aust_get()
+!   
 END MODULE MODE_DSTMBLUTL

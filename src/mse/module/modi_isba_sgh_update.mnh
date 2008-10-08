@@ -33,7 +33,9 @@ REAL, DIMENSION(:), INTENT(IN)   :: PRAIN
 REAL, DIMENSION(:), INTENT(OUT)  :: PMUF
 !                                   PMUF = fraction of the grid cell reached by the precipitation
 !
-REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT,PFWET,PWATERTABLED
+REAL, DIMENSION(:), INTENT(OUT)  :: PFSAT
+REAL, DIMENSION(:), INTENT(OUT)  :: PFWET
+REAL, DIMENSION(:), INTENT(OUT)  :: PWATERTABLED
 !                                   PFSAT   = Topmodel satured fraction
 !                                   PFWET   = Diagnostic wetland fraction
 !                                   PWATERTABLED  = Diagnostic water table depth (m)

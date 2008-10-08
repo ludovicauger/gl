@@ -62,7 +62,7 @@ c       Selection des points
          if(irep.ne.0)then
             write(6,2000)
             irep=-4
-            stop
+            CALL ABOR1_SFX('SPLINES: ABORT')
          else if(ns(insd,jnsd).le.m)then
             write(6,3000)
          endif

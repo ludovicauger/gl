@@ -30,6 +30,7 @@
 !!    ------------
 !!
 !!    Original     13/10/03
+!!    B. Decharme      2008  XWDRAIN
 !----------------------------------------------------------------------------
 !
 !*    0.     DECLARATION
@@ -37,10 +38,10 @@
 !
 USE MODD_SURF_PAR, ONLY : XUNDEF
 USE MODD_DATA_COVER_PAR, ONLY : JPCOVER
-USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA, &
+USE MODD_ISBA_n,         ONLY : NPATCH, NGROUND_LAYER, CISBA,          &
                                 XCOVER, LCOVER, XZS,          &
-                                XZ0EFFJPDIR, CPHOTO, &
-                                XSAND, XCLAY, XRUNOFFB, &
+                                XZ0EFFJPDIR, CPHOTO,                   &
+                                XSAND, XCLAY, XRUNOFFB, XWDRAIN,       &
                                 LECOCLIMAP
 USE MODD_ISBA_GRID_n,    ONLY : CGRID, XGRID_PAR, XLAT, XLON, XMESH_SIZE
 USE MODD_PREP,           ONLY : CINGRID_TYPE, CINTERP_TYPE
@@ -132,12 +133,13 @@ CALL PACK_PGD(HPROGRAM, 'NATURE',                    &
 !
 !------------------------------------------------------------------------------
 !
-!*      3.     Reading of sand, clay, runoffb, and interpolations
+!*      3.     Reading of sand, clay, runoffb, wdrain and interpolations
 !              --------------------------------------------------
 !
 ALLOCATE(XSAND(ILU,NGROUND_LAYER))
 ALLOCATE(XCLAY(ILU,NGROUND_LAYER))
 ALLOCATE(XRUNOFFB(ILU))
+ALLOCATE(XWDRAIN (ILU))
 CALL ZOOM_PGD_ISBA_FULL(HPROGRAM,HINIFILE,HINIFILETYPE)
 !
 !-------------------------------------------------------------------------------

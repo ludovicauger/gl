@@ -1,6 +1,6 @@
 !     ######spl
-      MODULE MODD_DIAG_EVAP_ISBA_n
-!     ########################
+MODULE MODD_DIAG_EVAP_ISBA_n
+!########################
 !
 !!****  *MODD_DIAG_ISBA - declaration of packed surface parameters for ISBA scheme
 !!
@@ -36,6 +36,7 @@ TYPE DIAG_EVAP_ISBA_t
 !
   LOGICAL :: LSURF_EVAP_BUDGET   ! flag for all terms of evaporation
   LOGICAL :: LSURF_BUDGETC       ! flag for surface cumulated energy budget
+  LOGICAL :: LRESET_BUDGETC      ! flag for surface cumulated energy budget
   TYPE(DATE_TIME):: TIME_BUDGETC ! time of beginning of accumulation
 !
 !* variables for each patch
@@ -50,7 +51,11 @@ TYPE DIAG_EVAP_ISBA_t
   REAL, POINTER, DIMENSION(:,:) :: XDRAIN        ! soil drainage flux                           (kg/m2/s)
   REAL, POINTER, DIMENSION(:,:) :: XRUNOFF       ! sub-grid and supersaturation runoff          (kg/m2/s)
   REAL, POINTER, DIMENSION(:,:) :: XHORT         ! sub-grid Horton runoff from the SGH scheme   (kg/m2/s)
+  REAL, POINTER, DIMENSION(:,:) :: XDRIP         ! dripping from the vegetation reservoir       (kg/m2/s)
   REAL, POINTER, DIMENSION(:,:) :: XMELT         ! snow melt                                    (kg/m2/s)      
+  REAL, POINTER, DIMENSION(:,:) :: XIFLOOD       ! Floodplains infiltration                     (kg/m2/s)      
+  REAL, POINTER, DIMENSION(:,:) :: XPFLOOD       ! Precipitation intercepted by the floodplains (kg/m2/s)      
+  REAL, POINTER, DIMENSION(:,:) :: XLE_FLOOD     ! Floodplains evapotration                     (W/m2)      
 
 !
 !* average variables
@@ -65,8 +70,12 @@ TYPE DIAG_EVAP_ISBA_t
   REAL, POINTER, DIMENSION(:)   :: XAVG_DRAIN    ! soil drainage flux                           (kg/m2/s)
   REAL, POINTER, DIMENSION(:)   :: XAVG_RUNOFF   ! sub-grid and supersaturation runoff          (kg/m2/s)
   REAL, POINTER, DIMENSION(:)   :: XAVG_HORT     ! sub-grid Horton runoff from the SGH scheme   (kg/m2/s)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_DRIP     ! dripping from the vegetation reservoir       (kg/m2/s)
   REAL, POINTER, DIMENSION(:)   :: XAVG_MELT     ! snow melt                                    (kg/m2/s)      
-!
+  REAL, POINTER, DIMENSION(:)   :: XAVG_IFLOOD  ! Floodplains infiltration                     (kg/m2/s)      
+  REAL, POINTER, DIMENSION(:)   :: XAVG_PFLOOD  ! Precipitation intercepted by the floodplains (kg/m2/s)      
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LE_FLOOD! Floodplains evapotration                     (W/m2)
+!  
 !* budget summation variables for each patch
 !
   REAL, POINTER, DIMENSION(:,:) :: XRNC          ! net radiation at surface                     (J/m2)
@@ -83,25 +92,34 @@ TYPE DIAG_EVAP_ISBA_t
   REAL, POINTER, DIMENSION(:,:) :: XDRAINC       ! soil drainage flux                           (kg/m2) 
   REAL, POINTER, DIMENSION(:,:) :: XRUNOFFC      ! sub-grid and supersaturation runoff          (kg/m2)
   REAL, POINTER, DIMENSION(:,:) :: XHORTC        ! sub-grid Horton runoff from the SGH scheme   (kg/m2)
+  REAL, POINTER, DIMENSION(:,:) :: XDRIPC        ! dripping from the vegetation reservoir       (kg/m2/s)
   REAL, POINTER, DIMENSION(:,:) :: XMELTC        ! snow melt                                    (kg/m2)      
+  REAL, POINTER, DIMENSION(:,:) :: XIFLOODC      ! Floodplains infiltration                     (kg/m2)      
+  REAL, POINTER, DIMENSION(:,:) :: XPFLOODC      ! Precipitation intercepted by the floodplains (kg/m2)      
+  REAL, POINTER, DIMENSION(:,:) :: XLE_FLOODC    ! Floodplains evapotration                     (J/m2)      
 !
 !* average budget summation variables
 !
-  REAL, POINTER, DIMENSION(:)   :: XAVG_RNC      ! net radiation at surface                     (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_HC       ! sensible heat flux                           (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LEC      ! latent heat flux                             (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_GFLUXC   ! net soil-vegetation flux                     (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LEGC     ! latent heat of evaporation over the ground   (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LEGIC    ! surface soil ice sublimation                 (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LEVC     ! latent heat of evaporation over vegetation   (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LESC     ! latent heat of evaporation over the snow     (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LERC     ! evaporation from canopy water interception   (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_LETRC    ! evapotranspiration of the vegetation         (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_EVAPC    ! evapotranspiration                           (J/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_DRAINC   ! soil drainage flux                           (kg/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_RUNOFFC  ! sub-grid and supersaturation runoff          (kg/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_HORTC    ! sub-grid Horton runoff from the SGH scheme   (kg/m2)
-  REAL, POINTER, DIMENSION(:)   :: XAVG_MELTC    ! snow melt                                    (kg/m2)      
+  REAL, POINTER, DIMENSION(:)   :: XAVG_RNC       ! net radiation at surface                     (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_HC        ! sensible heat flux                           (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LEC       ! latent heat flux                             (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_GFLUXC    ! net soil-vegetation flux                     (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LEGC      ! latent heat of evaporation over the ground   (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LEGIC     ! surface soil ice sublimation                 (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LEVC      ! latent heat of evaporation over vegetation   (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LESC      ! latent heat of evaporation over the snow     (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LERC      ! evaporation from canopy water interception   (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LETRC     ! evapotranspiration of the vegetation         (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_EVAPC     ! evapotranspiration                           (J/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_DRAINC    ! soil drainage flux                           (kg/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_RUNOFFC   ! sub-grid and supersaturation runoff          (kg/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_HORTC     ! sub-grid Horton runoff from the SGH scheme   (kg/m2)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_DRIPC     ! dripping from the vegetation reservoir       (kg/m2/s)
+  REAL, POINTER, DIMENSION(:)   :: XAVG_MELTC     ! snow melt                                    (kg/m2)   
+  REAL, POINTER, DIMENSION(:)   :: XAVG_IFLOODC  ! Floodplains infiltration                     (kg/m2)      
+  REAL, POINTER, DIMENSION(:)   :: XAVG_PFLOODC  ! Precipitation intercepted by the floodplains (kg/m2)      
+  REAL, POINTER, DIMENSION(:)   :: XAVG_LE_FLOODC! Floodplains evapotration                     (J/m2)
+!  
 !------------------------------------------------------------------------------
 !
 
@@ -111,6 +129,7 @@ TYPE(DIAG_EVAP_ISBA_t), DIMENSION(JPMODELMAX), TARGET, SAVE :: DIAG_EVAP_ISBA_MO
 
 LOGICAL, POINTER :: LSURF_EVAP_BUDGET=>NULL()
 LOGICAL, POINTER :: LSURF_BUDGETC=>NULL()
+LOGICAL, POINTER :: LRESET_BUDGETC=>NULL()
 TYPE(DATE_TIME), POINTER :: TIME_BUDGETC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XLEG=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XLEGI=>NULL()
@@ -122,7 +141,11 @@ REAL, POINTER, DIMENSION(:,:) :: XEVAP=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XDRAIN=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XRUNOFF=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XHORT=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XDRIP=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XMELT=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XIFLOOD=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XPFLOOD=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XLE_FLOOD=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_LEG=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_LEGI=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_LEV=>NULL()
@@ -133,7 +156,11 @@ REAL, POINTER, DIMENSION(:)   :: XAVG_EVAP=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_DRAIN=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_RUNOFF=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_HORT=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_DRIP=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_MELT=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_IFLOOD=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_PFLOOD=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_LE_FLOOD=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XRNC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XHC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XLEC=>NULL()
@@ -148,7 +175,11 @@ REAL, POINTER, DIMENSION(:,:) :: XEVAPC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XDRAINC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XRUNOFFC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XHORTC=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XDRIPC=>NULL()
 REAL, POINTER, DIMENSION(:,:) :: XMELTC=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XIFLOODC=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XPFLOODC=>NULL()
+REAL, POINTER, DIMENSION(:,:) :: XLE_FLOODC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_RNC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_HC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_LEC=>NULL()
@@ -163,7 +194,11 @@ REAL, POINTER, DIMENSION(:)   :: XAVG_EVAPC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_DRAINC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_RUNOFFC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_HORTC=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_DRIPC=>NULL()
 REAL, POINTER, DIMENSION(:)   :: XAVG_MELTC=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_IFLOODC=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_PFLOODC=>NULL()
+REAL, POINTER, DIMENSION(:)   :: XAVG_LE_FLOODC=>NULL()
 
 CONTAINS
 
@@ -181,7 +216,11 @@ DIAG_EVAP_ISBA_MODEL(KFROM)%XEVAP=>XEVAP
 DIAG_EVAP_ISBA_MODEL(KFROM)%XDRAIN=>XDRAIN
 DIAG_EVAP_ISBA_MODEL(KFROM)%XRUNOFF=>XRUNOFF
 DIAG_EVAP_ISBA_MODEL(KFROM)%XHORT=>XHORT
+DIAG_EVAP_ISBA_MODEL(KFROM)%XDRIP=>XDRIP
 DIAG_EVAP_ISBA_MODEL(KFROM)%XMELT=>XMELT
+DIAG_EVAP_ISBA_MODEL(KFROM)%XIFLOOD=>XIFLOOD
+DIAG_EVAP_ISBA_MODEL(KFROM)%XPFLOOD=>XPFLOOD
+DIAG_EVAP_ISBA_MODEL(KFROM)%XLE_FLOOD=>XLE_FLOOD
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_LEG=>XAVG_LEG
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_LEGI=>XAVG_LEGI
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_LEV=>XAVG_LEV
@@ -192,7 +231,11 @@ DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_EVAP=>XAVG_EVAP
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_DRAIN=>XAVG_DRAIN
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_RUNOFF=>XAVG_RUNOFF
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_HORT=>XAVG_HORT
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_DRIP=>XAVG_DRIP
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_MELT=>XAVG_MELT
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_IFLOOD=>XAVG_IFLOOD
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_PFLOOD=>XAVG_PFLOOD
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_LE_FLOOD=>XAVG_LE_FLOOD
 DIAG_EVAP_ISBA_MODEL(KFROM)%XRNC=>XRNC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XHC=>XHC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XLEC=>XLEC
@@ -207,7 +250,11 @@ DIAG_EVAP_ISBA_MODEL(KFROM)%XEVAPC=>XEVAPC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XDRAINC=>XDRAINC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XRUNOFFC=>XRUNOFFC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XHORTC=>XHORTC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XDRIPC=>XDRIPC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XMELTC=>XMELTC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XIFLOODC=>XIFLOODC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XPFLOODC=>XPFLOODC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XLE_FLOODC=>XLE_FLOODC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_RNC=>XAVG_RNC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_HC=>XAVG_HC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_LEC=>XAVG_LEC
@@ -222,11 +269,16 @@ DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_EVAPC=>XAVG_EVAPC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_DRAINC=>XAVG_DRAINC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_RUNOFFC=>XAVG_RUNOFFC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_HORTC=>XAVG_HORTC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_DRIPC=>XAVG_DRIPC
 DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_MELTC=>XAVG_MELTC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_IFLOODC=>XAVG_IFLOODC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_PFLOODC=>XAVG_PFLOODC
+DIAG_EVAP_ISBA_MODEL(KFROM)%XAVG_LE_FLOODC=>XAVG_LE_FLOODC
 !
 ! Current model is set to model KTO
 LSURF_EVAP_BUDGET=>DIAG_EVAP_ISBA_MODEL(KTO)%LSURF_EVAP_BUDGET
 LSURF_BUDGETC=>DIAG_EVAP_ISBA_MODEL(KTO)%LSURF_BUDGETC
+LRESET_BUDGETC=>DIAG_EVAP_ISBA_MODEL(KTO)%LRESET_BUDGETC
 TIME_BUDGETC=>DIAG_EVAP_ISBA_MODEL(KTO)%TIME_BUDGETC
 XLEG=>DIAG_EVAP_ISBA_MODEL(KTO)%XLEG
 XLEGI=>DIAG_EVAP_ISBA_MODEL(KTO)%XLEGI
@@ -238,7 +290,11 @@ XEVAP=>DIAG_EVAP_ISBA_MODEL(KTO)%XEVAP
 XDRAIN=>DIAG_EVAP_ISBA_MODEL(KTO)%XDRAIN
 XRUNOFF=>DIAG_EVAP_ISBA_MODEL(KTO)%XRUNOFF
 XHORT=>DIAG_EVAP_ISBA_MODEL(KTO)%XHORT
+XDRIP=>DIAG_EVAP_ISBA_MODEL(KTO)%XDRIP
 XMELT=>DIAG_EVAP_ISBA_MODEL(KTO)%XMELT
+XIFLOOD=>DIAG_EVAP_ISBA_MODEL(KTO)%XIFLOOD
+XPFLOOD=>DIAG_EVAP_ISBA_MODEL(KTO)%XPFLOOD
+XLE_FLOOD=>DIAG_EVAP_ISBA_MODEL(KTO)%XLE_FLOOD
 XAVG_LEG=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_LEG
 XAVG_LEGI=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_LEGI
 XAVG_LEV=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_LEV
@@ -249,7 +305,11 @@ XAVG_EVAP=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_EVAP
 XAVG_DRAIN=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_DRAIN
 XAVG_RUNOFF=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_RUNOFF
 XAVG_HORT=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_HORT
+XAVG_DRIP=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_DRIP
 XAVG_MELT=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_MELT
+XAVG_IFLOOD=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_IFLOOD
+XAVG_PFLOOD=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_PFLOOD
+XAVG_LE_FLOOD=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_LE_FLOOD
 XRNC=>DIAG_EVAP_ISBA_MODEL(KTO)%XRNC
 XHC=>DIAG_EVAP_ISBA_MODEL(KTO)%XHC
 XLEC=>DIAG_EVAP_ISBA_MODEL(KTO)%XLEC
@@ -264,7 +324,11 @@ XEVAPC=>DIAG_EVAP_ISBA_MODEL(KTO)%XEVAPC
 XDRAINC=>DIAG_EVAP_ISBA_MODEL(KTO)%XDRAINC
 XRUNOFFC=>DIAG_EVAP_ISBA_MODEL(KTO)%XRUNOFFC
 XHORTC=>DIAG_EVAP_ISBA_MODEL(KTO)%XHORTC
+XDRIPC=>DIAG_EVAP_ISBA_MODEL(KTO)%XDRIPC
 XMELTC=>DIAG_EVAP_ISBA_MODEL(KTO)%XMELTC
+XIFLOODC=>DIAG_EVAP_ISBA_MODEL(KTO)%XIFLOODC
+XPFLOODC=>DIAG_EVAP_ISBA_MODEL(KTO)%XPFLOODC
+XLE_FLOODC=>DIAG_EVAP_ISBA_MODEL(KTO)%XLE_FLOODC
 XAVG_RNC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_RNC
 XAVG_HC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_HC
 XAVG_LEC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_LEC
@@ -279,7 +343,11 @@ XAVG_EVAPC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_EVAPC
 XAVG_DRAINC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_DRAINC
 XAVG_RUNOFFC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_RUNOFFC
 XAVG_HORTC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_HORTC
+XAVG_DRIPC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_DRIPC
 XAVG_MELTC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_MELTC
+XAVG_IFLOODC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_IFLOODC
+XAVG_PFLOODC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_PFLOODC
+XAVG_LE_FLOODC=>DIAG_EVAP_ISBA_MODEL(KTO)%XAVG_LE_FLOODC
 
 END SUBROUTINE DIAG_EVAP_ISBA_GOTO_MODEL
 

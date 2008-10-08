@@ -1,6 +1,6 @@
 !     ######spl
-      SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n
-!     #############################
+SUBROUTINE AVERAGE_DIAG_EVAP_ISBA_n
+!#############################
 !
 !
 !!****  *AVERAGE_DIAG_EVAP_ISBA_n*  
@@ -29,6 +29,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    11/03
+!!      B. Decharme 2008  New diag for the water budget
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -36,7 +37,7 @@
 !
 !
 USE MODD_ISBA_n,         ONLY : XPATCH
-USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                  &
+USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                &
                                 XLEC, XAVG_LEC, XGFLUXC, XAVG_GFLUXC,          &
                                 XLEG, XLEGC, XAVG_LEG, XAVG_LEGC,              &
                                 XLEGI, XLEGIC, XAVG_LEGI, XAVG_LEGIC,          &
@@ -49,7 +50,12 @@ USE MODD_DIAG_EVAP_ISBA_n, ONLY : XRNC, XAVG_RNC, XHC, XAVG_HC,                 
                                 XRUNOFF, XRUNOFFC, XAVG_RUNOFF, XAVG_RUNOFFC,  &
                                 XMELT, XMELTC, XAVG_MELT, XAVG_MELTC,          &
                                 LSURF_EVAP_BUDGET, LSURF_BUDGETC,              &
-                                XHORT, XHORTC, XAVG_HORT, XAVG_HORTC
+                                XHORT, XHORTC, XAVG_HORT, XAVG_HORTC,          &
+                                XDRIP, XDRIPC, XAVG_DRIP, XAVG_DRIPC,          &
+                                XIFLOOD, XIFLOODC, XAVG_IFLOOD, XAVG_IFLOODC,  & 
+                                XPFLOOD, XPFLOODC, XAVG_PFLOOD, XAVG_PFLOODC,  &                                
+                                XLE_FLOOD, XLE_FLOODC, XAVG_LE_FLOOD,          &
+                                XAVG_LE_FLOODC
 !
 IMPLICIT NONE
 !
@@ -86,8 +92,12 @@ IF (LSURF_EVAP_BUDGET) THEN
    XAVG_EVAP(:)  = 0.
    XAVG_DRAIN(:) = 0.
    XAVG_RUNOFF(:)= 0.
-   XAVG_HORT(:)= 0.
-   XAVG_MELT(:)= 0.
+   XAVG_HORT(:)  = 0.
+   XAVG_DRIP(:)  = 0.
+   XAVG_MELT(:)  = 0.
+   XAVG_IFLOOD(:)= 0.
+   XAVG_PFLOOD(:)= 0.
+   XAVG_LE_FLOOD(:)= 0.
 
   DO JPATCH=1,SIZE(XPATCH,2)
     WHERE (ZSUMPATCH(:) > 0.)
@@ -126,15 +136,31 @@ IF (LSURF_EVAP_BUDGET) THEN
 !
 ! Supersaturation runoff
 !
-      XAVG_RUNOFF(:)  = XAVG_RUNOFF(:) + XPATCH(:,JPATCH) * XRUNOFF(:,JPATCH)
+      XAVG_RUNOFF(:) = XAVG_RUNOFF(:) + XPATCH(:,JPATCH) * XRUNOFF(:,JPATCH)
 !
 ! Horton runoff
 !
       XAVG_HORT(:)  = XAVG_HORT(:) + XPATCH(:,JPATCH) * XHORT(:,JPATCH)
+!
+! Vegetation dripping
+!
+      XAVG_DRIP(:)  = XAVG_DRIP(:) + XPATCH(:,JPATCH) * XDRIP(:,JPATCH)
 !      
 ! Snow melt
 !
       XAVG_MELT(:)  = XAVG_MELT(:) + XPATCH(:,JPATCH) * XMELT(:,JPATCH)
+!      
+! Flood infiltartion
+!
+     XAVG_IFLOOD(:) = XAVG_IFLOOD(:) + XPATCH(:,JPATCH) * XIFLOOD(:,JPATCH)
+!      
+! Precipitation intercepted by the floodplains
+!     
+     XAVG_PFLOOD(:) = XAVG_PFLOOD(:) + XPATCH(:,JPATCH) * XPFLOOD(:,JPATCH)
+!      
+! Floodplains evaporation
+!     
+     XAVG_LE_FLOOD(:) = XAVG_LE_FLOOD(:) + XPATCH(:,JPATCH) * XLE_FLOOD(:,JPATCH)
 !
     END WHERE
   END DO
@@ -159,7 +185,11 @@ IF (LSURF_BUDGETC) THEN
    XAVG_DRAINC(:)  = 0.
    XAVG_RUNOFFC(:) = 0.
    XAVG_HORTC(:)   = 0.
+   XAVG_DRIPC(:)   = 0.
    XAVG_MELTC(:)   = 0.  
+   XAVG_IFLOODC(:) = 0.
+   XAVG_PFLOODC(:) = 0.
+   XAVG_LE_FLOODC(:)= 0.
 
   DO JPATCH=1,SIZE(XPATCH,2)
     WHERE (ZSUMPATCH(:) > 0.)
@@ -219,10 +249,26 @@ IF (LSURF_BUDGETC) THEN
 ! Horton runoff
 !
       XAVG_HORTC(:)  = XAVG_HORTC(:) + XPATCH(:,JPATCH) * XHORTC(:,JPATCH)
+!
+! Vegetation dripping
+!
+      XAVG_DRIPC(:)  = XAVG_DRIPC(:) + XPATCH(:,JPATCH) * XDRIPC(:,JPATCH)
 !      
 ! Snow melt
 !
       XAVG_MELTC(:)  = XAVG_MELTC(:) + XPATCH(:,JPATCH) * XMELTC(:,JPATCH)
+!      
+! Flood infiltartion
+!
+     XAVG_IFLOODC(:) = XAVG_IFLOODC(:) + XPATCH(:,JPATCH) * XIFLOODC(:,JPATCH)
+!      
+! Precipitation intercepted by the floodplains
+!     
+     XAVG_PFLOODC(:) = XAVG_PFLOODC(:) + XPATCH(:,JPATCH) * XPFLOODC(:,JPATCH)
+!      
+! Floodplains evaporation
+!     
+     XAVG_LE_FLOODC(:) = XAVG_LE_FLOODC(:) + XPATCH(:,JPATCH) * XLE_FLOODC(:,JPATCH)
 !      
     END WHERE
   END DO

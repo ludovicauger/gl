@@ -28,6 +28,7 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    01/2003 
+!!      09-2008 S. Malardel for pgd in AROME 
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -82,6 +83,8 @@ ELSE IF (HPROGRAM=='OFFLIN') THEN
   CALL OPEN_FILE_OL(KUNIT,YFILE,YFORM,YACTION,YACCESS,IRECL)
 ELSE IF (HPROGRAM=='ASCII '.OR.HPROGRAM=='AROME ') THEN
   CALL OPEN_FILE_ASC(KUNIT,YFILE,YFORM,YACTION,YACCESS,IRECL)
+ELSE IF (HPROGRAM=='LFI   ') THEN
+  CALL OPEN_FILE_LFI(KUNIT,YFILE,YFORM,YACTION,YACCESS,'ASIS  ',IRECL)
 END IF
 !
 !-------------------------------------------------------------------------------

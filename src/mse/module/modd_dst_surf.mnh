@@ -27,11 +27,16 @@ MODULE MODD_DST_SURF
     !Set emission related parameters
   INTEGER, PARAMETER  :: NEMISMODES_MAX=3
   INTEGER, DIMENSION(NEMISMODES_MAX), PARAMETER :: JORDER=(/3,2,1/) !Dust modes in order of importance
-  CHARACTER(LEN=5)    :: CEMISPARAM='Alf98'        ! Reference to paper where emission parameterization is proposed
-  CHARACTER(LEN=6)    :: CVERMOD='CMDVER'          ! Reference pour activer la version modifieé
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI= 0.5*(/1.5, 6.7, 14.2/)  ! mass madian radius initialization for dust mode (um)
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI   =  (/1.70, 1.60, 1.50/)   ! dispersion initialization for dust mode
-  REAL,DIMENSION(NEMISMODES_MAX)   :: XMSS_FRC_SRC_INI =(/0.09, 0.45, 0.46/)             ! Mass fraction from each mode
+  CHARACTER(LEN=5)    :: CEMISPARAM='AMMA'        ! Reference to paper where emission parameterization is proposed
+  CHARACTER(LEN=6)    :: CVERMOD='NONE'            ! CVERMOD='CMDVER' Reference pour activer la version modifieé
+  CHARACTER(LEN=4)  :: CRGUNITD   = 'NUMB'             ! type of log-normal geometric mean radius
    LOGICAL      :: LVARSIG    = .FALSE.   ! switch to active pronostic dispersion for all modes
+   LOGICAL      :: LRGFIX_DST = .TRUE.   ! switch to active pronostic mean radius for all modes
+  ! XEMISRADIUS_INI, XEMISSIG_INI, XMSS_FRC_SRC_INI are defined in INIT_DST_n
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI  ! mass madian radius initialization for dust mode (um)
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI     ! dispersion initialization for dust mode
+  REAL,DIMENSION(NEMISMODES_MAX)   :: XMSS_FRC_SRC_INI ! Mass fraction from each mode
+  REAL :: XFLX_MSS_FDG_FCT = 12.E-4
+
 
 END MODULE MODD_DST_SURF

@@ -68,6 +68,6 @@ WRITE (KLUOUT,*) ' '
 WRITE (KLUOUT,*) 'Possible values are:'
 IF ( PRESENT (OVALUE) ) WRITE (KLUOUT,*) '"',OVALUE,'"'
 !
-STOP
+CALL ABOR1_SFX('TEST_NAM_VAR_SURF: (2) LOGICAL VALUE NOT ALLOWED')
 !-------------------------------------------------------------------------------
 END SUBROUTINE TEST_NAM_VARL0_SURF

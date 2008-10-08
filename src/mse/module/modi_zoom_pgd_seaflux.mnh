@@ -1,0 +1,16 @@
+!     ######spl
+      MODULE MODI_ZOOM_PGD_SEAFLUX
+!     ########################
+INTERFACE
+      SUBROUTINE ZOOM_PGD_SEAFLUX(HPROGRAM,HINIFILE,HINIFILETYPE,HFILE,HFILETYPE)
+      
+!
+CHARACTER(LEN=6),    INTENT(IN)    :: HPROGRAM     ! Type of program
+CHARACTER(LEN=28),    INTENT(IN)  :: HINIFILE    ! input atmospheric file name
+CHARACTER(LEN=6),     INTENT(IN)  :: HINIFILETYPE! input atmospheric file type
+CHARACTER(LEN=28),    INTENT(IN)  :: HFILE       ! output file name
+CHARACTER(LEN=6),     INTENT(IN)  :: HFILETYPE   ! output file type
+!
+END SUBROUTINE ZOOM_PGD_SEAFLUX
+END INTERFACE
+END MODULE MODI_ZOOM_PGD_SEAFLUX

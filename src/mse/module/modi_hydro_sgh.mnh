@@ -10,7 +10,8 @@ INTERFACE
       SUBROUTINE HYDRO_SGH  (HISBA,HRUNOFF,HRAIN,HHORT,                &
                              PD_G,PTHICK,PWSAT,PWFC,PWG,PWGI,PPG,      &
                              PPG_MELT,PMUF,PKSAT,PBCOEF,PMPOTSAT,      &
-                             PKSAT_ICE, PD_ICE,PFSAT,PHORTON, PDUNNE   )
+                             PKSAT_ICE, PD_ICE,PFSAT,PHORTON, PDUNNE,  &
+                             PFFLOOD,PIFLOOD,PIPFLOOD                  )
 !
 !
 !*       DECLARATIONS
@@ -65,6 +66,9 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PDUNNE, PHORTON
 !                                   PDUNNE  = Dunne runoff
 !                                   PHORTON = Horton runoff
 !
+REAL, DIMENSION(:), INTENT(IN   ) :: PFFLOOD, PIPFLOOD
+REAL, DIMENSION(:), INTENT(INOUT) :: PIFLOOD
+!                                    PIFLOOD = Floodplain infiltration     [kg/m²/s]
 !
 END SUBROUTINE HYDRO_SGH
 !

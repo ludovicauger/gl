@@ -35,10 +35,16 @@
 !
 !*       0.   DECLARATIONS
 !             ------------
-!
 USE MODD_TYPE_DATE_SURF      
 !
 IMPLICIT NONE
+!
+LOGICAL :: LDATA_IRRIG    ! true if ecoclimap2 irrigation parameters have been modified by user
+LOGICAL :: LCLIM_LAI =.FALSE.  ! F: uses current year LAI (if between 2002 and 2006). 
+!                              ! T: uses average of LAI  (average is done using the 5 years) 
+INTEGER :: NYEAR     =9999     ! current year for ecoclimap2
+INTEGER :: NECO2_START_YEAR   =2002     ! first year of data for ecoclimap2
+INTEGER :: NECO2_END_YEAR     =2006     ! last  year of data for ecoclimap2
 !
 TYPE (DATE_TIME), POINTER, DIMENSION(:,:)   :: TDATA_SEED     ! seeding date      
 TYPE (DATE_TIME), POINTER, DIMENSION(:,:)   :: TDATA_REAP     ! reaping date      
@@ -51,12 +57,12 @@ REAL, DIMENSION(:),   ALLOCATABLE :: XDATA_NATURE ! natural and cul. fraction
 REAL, DIMENSION(:),   ALLOCATABLE :: XDATA_WATER  ! inland water fraction
 REAL, DIMENSION(:),   ALLOCATABLE :: XDATA_SEA    ! sea fraction
 !
-!
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: XDATA_VEG    ! veg. fraction   (monthly)
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: XDATA_GREEN  ! greeness fraction   (monthly)
 !
 !
 REAL, DIMENSION(:,:,:), ALLOCATABLE :: XDATA_LAI    ! leaf area index (monthly)
+REAL, DIMENSION(:,:,:), ALLOCATABLE :: XDATA_LAI_ALL_YEARS ! leaf area index fromm 2002 to 2007
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_RSMIN  ! minimum stomatal resistance
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_GAMMA  ! 
 REAL, DIMENSION(:,:),   ALLOCATABLE :: XDATA_WRMAX_CF ! coefficient for interception reservoir

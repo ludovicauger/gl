@@ -6,7 +6,8 @@
                     PWFC, PWSAT, PPSNG, PPSNV, PZREF, PUREF,           &
                     PDIRCOSZW, PDELTA, PRA,                            &
                     PCH, PCD, PCDN, PRI, PHUG, PHUGI,                  &
-                    PHV, PHU, PCPS, PQS   )
+                    PHV, PHU, PCPS, PQS, PFFLOOD, PFFV, PFF,           &
+                    PHFLOOD, PHUF                                      )
 !   ############################################################################
 !
 !!****  *DRAG*  
@@ -63,6 +64,8 @@
 !!      (P.LeMoigne) 28/07/05 dependance on qs for cp
 !!      (P.LeMoigne) 09/02/06 z0h and snow  
 !!      (P.LeMoigne) 09/01/08 limitation of Ri
+!!      (B.Decharme) 01/05/08 optional limitation of Ri
+!!      (B.Decharme) 03/06/08 flooding scheme
 !-------------------------------------------------------------------------------
 !
 !*       0.     DECLARATIONS
@@ -70,6 +73,7 @@
 !
 USE MODD_CSTS,     ONLY : XPI, XCPD, XCPV
 USE MODD_ISBA_PAR, ONLY : XWGMIN
+USE MODD_SNOW_PAR, ONLY : X_RI_MAX
 USE MODD_SURF_ATM, ONLY : LDRAG_COEF_ARP, XRIMAX
 !
 USE MODI_SURFACE_RI
@@ -148,12 +152,20 @@ REAL, DIMENSION(:), INTENT(OUT)  :: PCH, PCD, PCDN, PRI
 !                                     PCDN= neutral drag coefficient for momentum
 !                                     PRI = Richardson number
 !
-REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU, PQS
+REAL, DIMENSION(:), INTENT(OUT)  :: PHUG, PHUGI, PHV, PHU, PQS, PHUF
 !                                     PHUG  = ground relative humidity
 !                                     PHUGI = ground (ice) relative humidity
 !                                     PHV = Halstead coefficient
-!                                     PHU = relative humidity at the ground surface
+!                                     PHU = relative humidity at the surface
 !                                     PQS = humidity at surface
+!                                     PHUF=floodplains relative humidity if
+!                                          Hflood is very small
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV, PFF, PFFLOOD, PHFLOOD
+!                                   PFFV = Floodplain fraction over vegetation
+!                                   PFF  = Floodplain fraction at the surface
+!                                   PFFLOOD = Efective floodplain fraction
+!                                   PHFLOOD = Flood depth
 !
 !
 !
@@ -180,6 +192,7 @@ PHUG(:)  =0.
 PHUGI(:) =0.
 PHV(:)   =0.
 PHU(:)   =0.
+PHUF(:)  =0.
 !
 ZQSAT(:)    =0.
 ZWFC(:)     =0.
@@ -205,6 +218,7 @@ ZWFC(:)  = PWFC(:)*MAX(XWGMIN, PWSAT(:)-PWG(:))/PWSAT(:)
 !
 PHUGI(:) = 0.5 * ( 1.-COS(XPI*MIN(PWGI(:)/ZWFC(:),1.)) )
 !
+PHUF(:)  = 0.5 * ( 1.-COS(XPI*MIN(PHFLOOD(:)/0.05,1.)) )
 !
 !                                         there is a specific treatment for dew
 !                                         (see Mahfouf and Noilhan, jam, 1991)
@@ -223,6 +237,9 @@ END WHERE
 WHERE ( PHUGI*ZQSAT < PQA .AND. ZQSAT > PQA )
   PHUGI(:) = PQA(:) / ZQSAT(:)
 END WHERE
+WHERE ( PHUF*ZQSAT < PQA .AND. ZQSAT > PQA )
+  PHUF(:)  = PQA(:) / ZQSAT(:)
+END WHERE
 !
 !                                         b) low-level air is humid, i.e.,
 !                                            qa >= qsat
@@ -232,6 +249,9 @@ WHERE ( PHUG*ZQSAT  < PQA .AND. ZQSAT <= PQA )
 END WHERE
 WHERE ( PHUGI*ZQSAT < PQA .AND. ZQSAT <= PQA )
   PHUGI(:) = 1.0
+END WHERE
+WHERE ( PHUF*ZQSAT < PQA .AND. ZQSAT <= PQA )
+  PHUF(:)  = 1.0
 END WHERE
 !
 !-------------------------------------------------------------------------------
@@ -251,20 +271,21 @@ IF(HSNOW_ISBA == '3-L' .OR. HISBA == 'DIF')THEN
 !
 ! For explicit snow, humidity HERE only over snow-free region:
 !
-   PQS(:) =( (1.-PVEG(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)                     &
-           + (1.-PVEG(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)                   &
-           +     PVEG(:) *PHV(:) )*ZQSAT(:)                                     &
-           +     PVEG(:) *(1.-PHV(:))*PQA(:)
+   PQS(:) =( (1.-PVEG(:))*(1.-PFFLOOD(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)                     &
+           + (1.-PVEG(:))*(1.-PFFLOOD(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)                   &
+           +     PVEG(:)*(1.-PFFV(:))*PHV(:) + PFF(:)*PHUF(:))*ZQSAT(:)                         &
+           +     PVEG(:)*(1.-PFFV(:))*(1.-PHV(:))*PQA(:)
 !
 ELSE
 !
-   PQS(:) =( (1.-PVEG(:))*(1.-PPSNG(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)       &
-           + (1.-PVEG(:))*(1.-PPSNG(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)     &
-           + (1.-PVEG(:))*    PPSNG(:)                                          &
-           +     PVEG(:) *(1.-PPSNV(:))*PHV(:)                                  &
-           +     PVEG(:) *    PPSNV(:)  )*ZQSAT(:)                              &
-           +     PVEG(:) *(1.-PPSNV(:))*(1.-PHV(:))*PQA(:)
-
+   PQS(:) =( (1.-PVEG(:))*(1.-PPSNG(:))*(1.-PFFLOOD(:))*(PWG(:)/(PWG(:)+PWGI(:)))*PHUG(:)    &
+           + (1.-PVEG(:))*(1.-PPSNG(:))*(1.-PFFLOOD(:))*(PWGI(:)/(PWG(:)+PWGI(:)))*PHUGI(:)  &
+           + (1.-PVEG(:))*    PPSNG(:) *(1.-PFFLOOD(:))                                      &
+           +     PVEG(:) *(1.-PPSNV(:))*(1.-PFFV(:))*PHV(:)                                  &
+           +     PVEG(:) *    PPSNV(:) *(1.-PFFV(:))                                         &
+           +     PFF(:)*PHUF(:)                    )*ZQSAT(:)                                &
+           +     PVEG(:) *(1.-PPSNV(:))*(1.-PFFV(:))*(1.-PHV(:))*PQA(:)
+!
 ENDIF
 !
 PHU(:) = PQS(:)/ZQSAT(:)

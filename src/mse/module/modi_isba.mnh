@@ -53,7 +53,8 @@ INTERFACE
                        PPSNV_A, PQS,                                           &
                        PIRRIG, PWATSUP, PTHRESHOLD, LIRRIGATE, LIRRIDAY,       &
                        PCGMAX, HKSAT, HRAIN, HHORT, PMUF, PFSAT, PKSAT_ICE,    &
-                       PD_ICE, PHORT, PGPP, PRDK                               )
+                       PD_ICE, PHORT, PDRIP, PGPP, PRDK, PIFLOOD, PIPFLOOD,    &
+                       PFFLOOD, PPFLOOD, PLE_FLOOD, PFFV, PFF, PHFLOOD, PFALB  )
 !
 !*      0.1    declarations of arguments
 !              -------------------------
@@ -468,8 +469,21 @@ REAL, DIMENSION(:),  INTENT(IN) :: PKSAT_ICE  !hydraulic conductivity at saturat
 REAL, DIMENSION(:),  INTENT(IN) :: PMUF       !fraction of the grid cell reached by the rainfall
 REAL, DIMENSION(:),  INTENT(IN) :: PFSAT      !Topmodel saturated fraction
 !
-REAL, DIMENSION(:),  INTENT(OUT):: PHORT      !Horton runoff (kg/m2/s)
-
+REAL, DIMENSION(:),  INTENT(OUT) :: PHORT      !Horton runoff (kg/m2/s)
+!
+REAL, DIMENSION(:),  INTENT(OUT) :: PDRIP    !Dripping from the vegetation (kg/m2/s)
+!
+REAL, DIMENSION(:), INTENT(IN)   :: PFFV      !Floodplain fraction over vegetation
+REAL, DIMENSION(:), INTENT(IN)   :: PFF       !Floodplain fraction at the surface
+REAL, DIMENSION(:), INTENT(IN)   :: PFALB     !Floodplain albedo
+REAL, DIMENSION(:), INTENT(IN)   :: PHFLOOD   !Floodplain depth                             [m]
+REAL, DIMENSION(:), INTENT(IN)   :: PFFLOOD   !Efective floodplain fraction
+REAL, DIMENSION(:), INTENT(IN)   :: PIPFLOOD  !Floodplain potential infiltration over 1 day [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT):: PIFLOOD   !Floodplains infiltration                     [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT):: PPFLOOD   !Floodplains direct precipitation             [kg/m²/s]
+REAL, DIMENSION(:), INTENT(INOUT):: PLE_FLOOD !Floodplains latent heat flux                 [W/m²]
+!
+!
 END SUBROUTINE ISBA
 !
 !
