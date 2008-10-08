@@ -54,6 +54,7 @@ REAL,  DIMENSION(:,:,:),    INTENT(IN)    :: PRHODREF
 
 INTEGER :: JK, IKE, IKB
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),3) :: ZPM
+REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),3) :: ZPMMIN
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)) :: ZRG, ZSIG
 REAL,  DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),3) :: ZSVT
 REAL :: ZPI, ZRHOP, ZFAC, ZMI 
@@ -74,8 +75,18 @@ ZMI   = XMOLARWEIGHT_DUST*1.d3  !Molar weight in g/mol
 ZMD   = 28.9644E-3
 ZAVOGADRO = 6.0221367E+23
 ZDEN2MOL = 1E-6 * ZAVOGADRO  / ZMD
-!
+
 DO JMODE = 1, NMODE_DST
+   IF (LVARSIG) THEN
+   DO JK=1,3
+      ZSVT(:,:,:,JK) =  PSVT(:,:,:,(JMODE-1)*3+JK) * (ZDEN2MOL * PRHODREF(:,:,:))
+   ENDDO
+   ELSE
+   DO JK=1,2
+      ZSVT(:,:,:,JK) =  PSVT(:,:,:,(JMODE-1)*2+JK) * (ZDEN2MOL * PRHODREF(:,:,:))
+   ENDDO
+   END IF
+!
 
    !Get the dust mode we are talking about, MODE 2 is treated first, then mode 3, then 1
    !This index is only needed to get the right radius out of the XINIRADIUS array and the
@@ -88,7 +99,6 @@ DO JMODE = 1, NMODE_DST
    ELSE
    ZINIRADIUS = XINIRADIUS(JMODEIDX)
    END IF
-print*,' INIT DUST RG =',ZINIRADIUS
 
    !PUT THE INITIAL VALUE IN THE FIRST MODE, THIS IS THE MODE THE MODEL USER
    !THINKS IS MOST IMPORTANT, SO THAT IS WHERE HE/SHE WILL GET THE INITIALIZATION
@@ -97,7 +107,7 @@ print*,' INIT DUST RG =',ZINIRADIUS
       write(6,*)"ZINIRADIUS", ZINIRADIUS
       write(6,*)"XINIRADIUS", XINIRADIUS
       DO JK=IKB,IKE
-            ZPM(:,:,JK,1) =                     &
+            ZPMMIN(:,:,JK,1) =                     &
                  ZMMR_DUST                      &![kg_{dust}/kg_{air}  
                  *PRHODREF(:,:,JK)              &![kg_{air}/m3_{air}]==> kg/m3
                  /XDENSITY_DUST                 &![kg__{dust}/m3_{dust}==>m3_{dust}/m3{air}
@@ -111,9 +121,12 @@ print*,' INIT DUST RG =',ZINIRADIUS
 
       ! Number values (minimum number at the top of the model)
       DO JK=IKB,IKE
-            ZPM(:,:,JK,1) = XN0MIN(JMODEIDX)*PRHODREF(:,:,JK)/PRHODREF(:,:,IKE)
+            ZPMMIN(:,:,JK,1) = XN0MIN(JMODEIDX)*PRHODREF(:,:,JK)/PRHODREF(:,:,IKE)
       END DO
    ENDIF
+  
+  ZPM(:,:,:,1) =  ZSVT(:,:,:,1) * 1E6
+  ZPM(:,:,:,1) = MAX(ZPM(:,:,:,1), ZPMMIN(:,:,:,1))
 
    !Get moment 3 of the current mode
    ZPM(:,:,:,2) = ZPM(:,:,:,1) * (ZINIRADIUS**3)*EXP(4.5 * LOG(XINISIG(JMODEIDX))**2) 
@@ -135,12 +148,14 @@ print*,' INIT DUST RG =',ZINIRADIUS
 ! conversion in ppp
    ZSVT(:,:,:,1) = ZPM(:,:,:,1) * 1E-6
    ZSVT(:,:,:,2) = ZPM(:,:,:,2) *  ZFAC * 6.0221367E+11 / ZMI
-   IF (LVARSIG) THEN
+   IF (LVARSIG) THEN  ! Three moment case
    ZSVT(:,:,:,3) = ZPM(:,:,:,3)
    DO JK=1,3
       PSVT(:,:,:,(JMODE-1)*3+JK) =  ZSVT(:,:,:,JK) / (ZDEN2MOL * PRHODREF(:,:,:))
    ENDDO
-   ELSE
+   ELSE IF (LRGFIX_DST) THEN  ! One moment case
+      PSVT(:,:,:,JMODE) = ZSVT(:,:,:,2)
+   ELSE  ! Two moments case 
    DO JK=1,2
       PSVT(:,:,:,(JMODE-1)*2+JK) =  ZSVT(:,:,:,JK) / (ZDEN2MOL * PRHODREF(:,:,:))
    ENDDO

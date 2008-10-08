@@ -6,7 +6,6 @@ USE YOMWM    , ONLY : FTHSOR
 USE YOMAUXB  , ONLY : GAUXBUF
 USE YOMGFUB  , ONLY : GFUBUF
 USE YOMXFUB  , ONLY : XFUBUF
-USE YOMVX    , ONLY : VMAX     ,VMOXM   ,VCFL     ,VMAXBELOW
 USE YOMSPHB  , ONLY : SPHBUF
 USE YOMHOUB  , ONLY : HOUBUF
 USE YOMPINB  , ONLY : RPINBUF
@@ -35,8 +34,6 @@ USE YOMSEKF  , ONLY : FKF_TENT_1, FKF_TENT_2, FKF_TENT_3, FKF_TENT_4, &
  & SEKF_Q, VSM_INC_L1, VSM_INC_L2, VSM_INC_L3, &
  & SEKF_DEBUG_3D, SEKF_DEBUG, &
  & SEKF_A, SEKF_B, SEKF_G, SEKF_J, NANA_TSTEP
-
-#ifdef DOC
 
 !**** *DEALSC2*   - Routine to release model gridpoint buffers and other
 !                    arrays allocated in SUSC2
@@ -80,18 +77,20 @@ USE YOMSEKF  , ONLY : FKF_TENT_1, FKF_TENT_2, FKF_TENT_3, FKF_TENT_4, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !        M.Drusch      23-May-2005 dealocation for SEKF tendencies
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('DEALSC2',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*       3.    RELEASE ARRAYS ALLOCATED IN SUDYN
 !              ---------------------------------
 
-IF (LHOOK) CALL DR_HOOK('DEALSC2',0,ZHOOK_HANDLE)
 IF (ALLOCATED(FTHSOR))     DEALLOCATE(FTHSOR)
 
 !*       4.    RELEASE ARRAYS ALLOCATED IN SUSC2
@@ -107,10 +106,6 @@ IF (ALLOCATED_GRIDPOINT_BUFFER(XFUBUF))  &
  & CALL DEALLOCATE_GRIDPOINT_BUFFER(XFUBUF)  
 IF (ALLOCATED(NANERADL))   DEALLOCATE(NANERADL)
 
-IF (ALLOCATED(VMAX))       DEALLOCATE(VMAX)
-IF (ALLOCATED(VMAXBELOW))  DEALLOCATE(VMAXBELOW)
-IF (ALLOCATED(VCFL))       DEALLOCATE(VCFL)
-IF (ALLOCATED(VMOXM))      DEALLOCATE(VMOXM)
 IF (ALLOCATED(SPHBUF))     DEALLOCATE(SPHBUF)
 IF (ALLOCATED(HOUBUF))     DEALLOCATE(HOUBUF)
 IF (ALLOCATED(RPINBUF))    DEALLOCATE(RPINBUF)

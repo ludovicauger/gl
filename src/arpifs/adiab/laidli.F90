@@ -3,7 +3,6 @@ SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,KL0,&
  & PXSL,PXF)  
 
-#ifdef DOC
 !**** *LAIDLI  -  semi-LAgrangian scheme:
 !                 Bilinear horizontal interpolations for one variable.
 
@@ -13,10 +12,7 @@ SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX
-!                      ,PDLAT,PDLO,KL0
-!                      ,PXSL,PXF)
+!        *CALL* *LAIDLI(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -37,7 +33,7 @@ SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !                    on a same longitude.
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -53,7 +49,6 @@ SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
 
 !     Reference.
 !     ----------
@@ -68,16 +63,16 @@ SUBROUTINE LAIDLI(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -90,7 +85,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,1:2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,1:2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -100,10 +95,13 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDLI',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDLI',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
 
@@ -125,6 +123,7 @@ DO JLEV=1,KFLEV
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLI',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLI
 

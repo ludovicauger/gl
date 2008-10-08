@@ -17,7 +17,6 @@ SUBROUTINE CPG_GP( &
  & PGMV,PGMVS, &
  !---------------------------------------------------------------------
  ! - OUTPUT .
- & PVMX, &
  & POROGL,POROGM, &
  & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H, &
  & PDELP0,PRDELP0,PLNPR0,PALPH0, &
@@ -56,14 +55,14 @@ USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LSPRT    ,LNHDYN   ,LVERCOR  ,&
  & LRUBC , LPC_OLD, LPC_FULL ,LTENC    ,LRPLANE, LSFORC
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCST   , ONLY : RD       ,RV       ,RG
-USE YOMDYN   , ONLY : LPC_XIDT ,NCURRENT_ITER
+USE YOMDYN   , ONLY : NCURRENT_ITER
 USE YOMDYNA  , ONLY : NPDVAR   ,NVDVAR   ,LGWADV   ,LRDBBC   ,ND4SYS   ,&
  & LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,LRWSDLR2
 USE YOMGEM   , ONLY : VBF      ,VBH      ,VAH      ,VC       ,VDELB    ,RSTRET  
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOMGPPB  , ONLY : GPARBUF
 USE YOM_YGFL , ONLY : YGFL, YQ, YL, YI,YR, YS, YG, YO3,YA, YFORC
-USE YOMGPPCB  , ONLY : GPPCBUF
+USE YOMGPPCB , ONLY : GPPCBUF
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG
 USE YOMSNU   , ONLY : XPNUDG
 USE YOMIOPNH , ONLY : LTRAJNH  ,NG3NH95
@@ -158,7 +157,6 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 
 !     OUTPUT:
 !     -------
-!        PVMX      : max of | |horizontal wind|/rs |.
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
@@ -331,6 +329,7 @@ USE PAR_RDLR , ONLY : JP_ASRF  ,JP_ASRH  ,JP_DIMR0 ,JP_DIMR9
 !   J. Vivoda and K. Yessad (Oct 2007): VFE for NH model. 
 !   N. Wedi and K. Yessad (Nov 2007): ND4SYS=2 to stabilize NH model.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -367,7 +366,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGLM_RE(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVMX(NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0(NPROMA,0:NFLEVG) 
@@ -646,11 +644,6 @@ LLGPXX=.NOT.(LSLAG.AND.LNHDYN.AND.(NVDVAR == 4).AND.(ND4SYS==2))
 !              --------------------------------------
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
-
-  IF( (NCURRENT_ITER > 0 .AND. LPC_FULL) .AND. LPC_XIDT )THEN
-    ! JV restore M(t-dt) from GPPCBUF
-    CALL SC2RDG(GPPCBUF,1,KSTGLO,KSTC,KENDC,PGPPC(1:NPROMA,1:NFGPPC))
-  ENDIF
 
 !*     1.1  TENDENCY COUPLING FOR SURFACE PRESSURE.
 
@@ -1111,35 +1104,6 @@ IF ((.NOT.LNHDYN.OR.LNH_PDVD).AND. &
    & PUFL=PGMV(1,1,YT0%MUL),PVFL=PGMV(1,1,YT0%MVL), &
    & PUS_L=ZUS0_L,PVS_L=ZVS0_L,PUS_M=ZUS0_M,PVS_M=ZVS0_M)
 
-!*     3.1.11 COMPUTES MAX["(real wind)*(map factor)*(a/rs)"].
-
-  IF (.NOT.LSLAG) THEN
-    PVMX(1:NFLEVG)=-999999.9_JPRB
-
-    IF (LVERCOR) THEN
-      DO JLEV=1,NFLEVG
-        DO JROF=KST,KEND
-          PVMX(JLEV)=MAX(PVMX(JLEV),PKENE0(JROF,JLEV)*PGM(JROF)*PGM(JROF)&
-           & *PVCASRS0F(JROF,JLEV))  
-        ENDDO
-      ENDDO
-    ELSEIF (LRWSDLR) THEN
-      DO JLEV=1,NFLEVG
-        DO JROF=KST,KEND
-          PVMX(JLEV)=MAX(PVMX(JLEV),PKENE0(JROF,JLEV)*PGM(JROF)*PGM(JROF)&
-           & *PRDLR0(JROF,JLEV,JP_ASRF))  
-        ENDDO
-      ENDDO
-    ELSE
-      DO JLEV=1,NFLEVG
-        DO JROF=KST,KEND
-          PVMX(JLEV)=MAX(PVMX(JLEV),PKENE0(JROF,JLEV)*PGM(JROF)*PGM(JROF))
-        ENDDO
-      ENDDO
-    ENDIF
-
-  ENDIF
-
 !*     3.1.12 COMPUTES THE PRESSURE FORCE FOR THE RHS OF MOMENTUM EQN.
 
   CALL GPGRP( &
@@ -1543,7 +1507,6 @@ IF (LNH_GEOGW) THEN
    & PGFL,PGMV, &
    !---------------------------------------------------------------------
    ! - OUTPUT .
-   & PVMX, &
    & PRE0,PRE0L,PRE0M,PRE0F,PNHPRE0F,PNHPRE0H,PDELP0,PRDELP0,PLNPR0,PALPH0, &
    & PHI0,PHIF0,PHI0FL,PHI0FM,PCP0,PR0,PRTGR0,PKAP0,PRRED0, &
    & PEVEL0,PVVEL0,PGWFT0,PSDVBC0,PKENE0, &

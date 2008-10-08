@@ -3,7 +3,7 @@
                                   OSUBG_COND, OSUBG_AUCV,OSEDIC, &
                                   PTSTEP, PZZ, PRHODJ, PRHODREF, PEXNREF,&
                                   PPABSM, PTHT, PRT, PSIGS, &
-                                  PTHS, PRS,  &
+                                  PTHS, PRS, PEVAP,  &
                                   PCIT, OWARM,    &
                                   PINPRR,PACPRR,PINPRS,PACPRS,                 &
                                   PINPRG,PACPRG,PINPRH                  )
@@ -67,6 +67,7 @@
 !!    -------------
 !!      Original    10/03/03
 !!      15/05/05 T. Kovacic, budgets for negative correction 
+!!      29/09/08 Y. Seity, add PEVAP for chemistry
 !!                                  
 !-------------------------------------------------------------------------------
 !
@@ -119,6 +120,7 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN)   :: PSIGS   ! Sigma_s at time t
 !
 REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PTHS    ! Theta source
 REAL, DIMENSION(KLON,1,KLEV+2,KRR), INTENT(INOUT) :: PRS   ! Moist  variable sources
+REAL, DIMENSION(KLON,1,KLEV+2), INTENT(INOUT) :: PEVAP ! Rain evap profile
 !
 !
 
@@ -325,7 +327,7 @@ IF (KRR==7) THEN
                  &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
                  &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
-                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=ZDUM3D,&
+                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS  ,PRHT=PRT(:,:,:,7),PRHM=PRT(:,:,:,7),&
                  &  PRHS=PRS(:,:,:,7), PINPRH=PINPRH    )
@@ -343,7 +345,7 @@ ELSE
                  &  PTHS=PTHS, PRVS=PRS(:,:,:,1),PRCS=PRS(:,:,:,2),&
                  &  PRRS=PRS(:,:,:,3),&
                  &  PRIS=PRS(:,:,:,4),PRSS= PRS(:,:,:,5),PRGS= PRS(:,:,:,6),&
-                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=ZDUM3D,&
+                 &  PINPRC=ZDUM1D,PINPRR=PINPRR,PINPRR3D=ZDUM3D,PEVAP3D=PEVAP,&
                  &  PINPRS=PINPRS, PINPRG=PINPRG, &
                  &  PSIGS=PSIGS      )          
 ENDIF

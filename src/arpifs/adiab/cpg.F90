@@ -50,7 +50,6 @@ USE YOMLDDH  , ONLY : LSDDH
 
 USE YOMMDDH  , ONLY : NDHCVSUN 
 USE YOMXFU   , ONLY : LRESET
-USE YOMVX    , ONLY : VMAX
 USE SURFACE_FIELDS_MIX  , ONLY :  &
  &          SP_SB    ,YSP_SB   ,YSP_SBD  ,SP_RR    ,YSP_RR   ,SP_SG    , &
  &          YSP_SG   ,SD_VF    ,YSD_VF   ,SD_VP    ,SD_VV    ,SD_VH    , &
@@ -339,6 +338,7 @@ USE PAR_RDLR , ONLY : JP_DIMR9 ,JP_DIMR0
 !   18-Dec-2007 Y.Seity  :  add Hail (YH GFL) for AROME  
 !    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat pictures
 !                            (replaced by Fullpos Calculations)
+!   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -550,7 +550,6 @@ REAL(KIND=JPRB) :: ZTENDU(NPROMM,NFLEVG)             ! cf. PTENDU in MF_PHYS
 REAL(KIND=JPRB) :: ZTENDV(NPROMM,NFLEVG)             ! cf. PTENDV in MF_PHYS
 REAL(KIND=JPRB) :: ZFCQRNG(NPROMM,0:NFLEVG)          ! cf. PFCQRNG in MF_PHYS
 REAL(KIND=JPRB) :: ZFCQSNG(NPROMM,0:NFLEVG)          ! cf. PFCQSNG in MF_PHYS
-REAL(KIND=JPRB) :: ZVMX(NFLEVG,NGPBLKS)
 ! - quantities at time 9 (could become 'allocatable' later).
 REAL(KIND=JPRB) :: ZW9(NPROMA,NFLEVG)                ! for AROME Physics
 ! - other auxiliary quantities at time 9.
@@ -592,7 +591,7 @@ REAL(KIND=JPRB) :: ZDUMARR(1)
 
 INTEGER(KIND=JPIM) :: IDDHI(NPROMA)                  ! cf. KDDHI in CPG_GP
 
-INTEGER(KIND=JPIM) :: JBLK, JLEV, JROF, JKGLO, JFLD
+INTEGER(KIND=JPIM) :: JROF, JKGLO, JFLD
 INTEGER(KIND=JPIM) :: IEND, IENDC, IPCT, IST, ISTC
 INTEGER(KIND=JPIM) :: IBL
 INTEGER(KIND=JPIM) :: ICEND, ICENDE
@@ -631,8 +630,6 @@ IF(CDLOCK /= 'CPG') CALL ABOR1('CPG: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    PRELIMINARY INITIALISATION OF SOME SCALARS.
 !              -------------------------------------------
-
-ZVMX(:,:)=-999999.9_JPRB
 
 LLCT =LPC_FULL.AND.(NCURRENT_ITER > 0)
 LLCTC=LPC_CHEAP.AND.(NCURRENT_ITER > 0)
@@ -868,7 +865,6 @@ DO JSPLIT=1,ILP
        & PGMV(1,1,1,IBL),PGMVS(1,1,IBL), &
        !---------------------------------------------------------------------
        ! - OUTPUT .
-       & ZVMX(1,IBL), &
        & ZOROGL(1,ILL),ZOROGM(1,ILL), &
        & ZPRE0(1,0,ILL),ZPRE0L(1,ILL),ZPRE0M(1,ILL),ZPRE0F(1,1,ILL), &
        & ZNHPRE0F(1,1,ILL),ZNHPRE0H(1,0,ILL), &
@@ -1260,20 +1256,6 @@ DO JSPLIT=1,ILP
   ENDIF
 
 ENDDO
-
-!     ------------------------------------------------------------------
-
-!*       7.    FINAL CALCULATIONS.
-!              -------------------
-
-! * update vmax for Eulerian CFL criterion.
-IF(.NOT.LSLAG) THEN
-  DO JBLK=1,NGPBLKS
-    DO JLEV=1,NFLEVG
-      VMAX(JLEV)=MAX(VMAX(JLEV),ZVMX(JLEV,JBLK))
-    ENDDO
-  ENDDO
-ENDIF
 
 !     ------------------------------------------------------------------
 

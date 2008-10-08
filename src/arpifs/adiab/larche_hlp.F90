@@ -1,4 +1,3 @@
-#ifdef DOC
 !**** *LARCHE_HLP -  semi-LAgrangian scheme:
 !                    interface with routines of library MASS;
 !                    these routines being called for example in routine LARCHE.
@@ -36,23 +35,25 @@
 !        Modified : 22 Sep 2003 K. YESSAD: rewrite in DOCTOR norm.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
+
+! ======================================================================
 
 #ifdef RS6K
 @process OPT(3),STRICT
 #endif
+
 SUBROUTINE JFH_VMOD(PF,PC,KN)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 !     USE XLF_FP_UTIL
 !     ------------------------------------------------------------------
 IMPLICIT NONE
-! * DUMMY:
+
 INTEGER(KIND=JPIM),INTENT(IN)    :: KN 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PF(KN) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PC 
 INTEGER(KIND=JPIM) :: JI
 REAL(KIND=JPRB) :: ZT,ZX
-! * PARAMETER:
+
 REAL(KIND=JPRB) :: PPRND
 PARAMETER(PPRND=2.0_JPRB**52+2.0_JPRB**51)
 !     ------------------------------------------------------------------
@@ -66,6 +67,8 @@ ENDDO
 !     MODE=SET_ROUND_MODE(MODE)
 !     ------------------------------------------------------------------
 END SUBROUTINE JFH_VMOD
+
+! ======================================================================
 
 #ifdef RS6K
 @process OPT(3),NOSTRICT
@@ -84,6 +87,8 @@ DO J=1,KN
 ENDDO
 !     ------------------------------------------------------------------
 END SUBROUTINE JFH_VIF2
+
+! ======================================================================
 
 !------------------------------------------------------------------
 ! The following 2 subroutines are temporary for linking to libmassvp4.a

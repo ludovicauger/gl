@@ -57,12 +57,13 @@ SUBROUTINE JGCORIAD(LDTOUQ,KSPSTA,KSPEND,YDCV,YDSPEC)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Fisher      17-Mar-2004 Wavelet Jb
+!        A.Deckmyn     01-Oct-2008 LAM-wavelet Jb
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFLSUR   ,NSMAX    ,&
- & NSPEC2   ,NUMP
+ & NSPEC2   ,NUMP    ,NPROMA   ,NGPBLKS
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS
 USE YOMJG    , ONLY : NGEOCOR, SPJB_VARS_INFO
 USE YOMCT0   , ONLY : NCONF     ,NPRTRV   ,LELAM
@@ -88,6 +89,7 @@ TYPE(SPECTRAL_FIELD), INTENT(INOUT) :: YDSPEC
 REAL(KIND=JPRB) :: ZSP3DG(NFLEVG,NSPEC2V,NVA3D)
 REAL(KIND=JPRB) :: ZSP2DG(NSPEC2V,NVA2D)
 REAL(KIND=JPRB) :: ZSP(NSPEC2,NVA2D)
+REAL(KIND=JPRB), ALLOCATABLE :: ZGP2(:,:,:),ZGP3(:,:,:)
 
 INTEGER(KIND=JPIM) :: JMLOC , IDIM, IM, ISP2END, ISP2STA, ISURDIM, JSCALE
 LOGICAL :: LLSELECT3D(NVA3D), LLSELECT2D(NVA2D)
@@ -103,6 +105,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "jghcosiad.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
+#include "ejbwav_gp2wav.intfb.h"
+#include "ejbwav_h2v.intfb.h"
+#include "ejbwav_hcori.intfb.h"
+#include "ejbwav_vcori.intfb.h"
+#include "ejbwav_wav2cv.intfb.h"
+#include "etransdir_jbad.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -111,14 +119,27 @@ IF (LHOOK) CALL DR_HOOK('JGCORIAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 IF (LJBWAVELET .AND. NGEOCOR == 1) THEN
-
+  IF (.NOT. LELAM) THEN
 !           1.1  Loop over wavelet scales, applying vertical correlation
 
-  YDCV%initcv(:) = 0.0_JPRB
+    YDCV%initcv(:) = 0.0_JPRB
 
-  DO JSCALE=N_WAVELET_SCALES+1,1,-1
-    CALL JBVCOR_WAVELETINAD (JSCALE,YDCV,YDSPEC%SP3D,YDSPEC%SP2D)
-  ENDDO
+    DO JSCALE=N_WAVELET_SCALES+1,1,-1
+      CALL JBVCOR_WAVELETINAD (JSCALE,YDCV,YDSPEC%SP3D,YDSPEC%SP2D)
+    ENDDO
+  ELSE ! LAM wavelets
+! we have to go via GP!
+    ALLOCATE(ZGP3(NPROMA,NVA3D*NFLEVG,NGPBLKS))
+    ALLOCATE(ZGP2(NPROMA,NVA2D,NGPBLKS))
+    YDSPEC%SP1D=0.0_JPRB
+    CALL ETRANSDIR_JBAD(0,YDSPEC%SP3D, YDSPEC%SP2D, YDSPEC%SP1D,ZGP3,ZGP2)
+    CALL EJBWAV_GP2WAV(ZGP2,ZGP3)
+    DEALLOCATE(ZGP2,ZGP3)
+    CALL EJBWAV_HCORI
+    CALL EJBWAV_H2V
+    CALL EJBWAV_VCORI
+    CALL EJBWAV_WAV2CV(YDCV%initcv,SIZE(YDCV%initcv))
+  ENDIF
 
 !*    1.    HOMOGENEOUS ISOTROPIC CORRELATIONS ON WORK SPHERE
 !           -------------------------------------------------

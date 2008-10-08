@@ -86,7 +86,6 @@ USE YOMCST   , ONLY : RD       ,RG
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
@@ -95,20 +94,24 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCTSF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVELF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCWF(KPROMA,KFLEV) 
 CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZRDSG
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPVCW',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPVCW',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPVCW') CALL ABOR1('GPVCW: BAD NUMBER OF ARGUMENTS!')
 
 ! ------------------------------------------------------------------

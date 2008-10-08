@@ -32,7 +32,6 @@ SUBROUTINE CPPHINPTL(KST,KEND,&
 !    Modifications.
 !    --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 ! ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -40,6 +39,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
 USE YOMRIP   , ONLY : RCODEC   ,RSIDEC   ,RCOVSR   ,RSIVSR
+
+! ---------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -64,14 +65,20 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PEVEL0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVGQ5(NPROMM,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVGQ(NPROMM,NFLEVG) 
+
+! ---------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: ZED, ZED5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPPHINPTL',0,ZHOOK_HANDLE)
+! ---------------------------------------------------------------------
+
 !*       1.1   ASTRONOMY.
 
-IF (LHOOK) CALL DR_HOOK('CPPHINPTL',0,ZHOOK_HANDLE)
 DO JROF=KST,KEND
   PMU0(JROF)=MAX( RSIDEC*PGEMU(JROF)&
    & -RCODEC*RCOVSR*SQRT(1.0_JPRB-PGEMU(JROF)**2)*COS(PGELAM(JROF))&
@@ -122,5 +129,6 @@ DO JLEV=1,NFLEVG-1
   ENDDO
 ENDDO
 
+! ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPHINPTL',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPHINPTL

@@ -2,17 +2,17 @@ SUBROUTINE LAPINEATL(KSTART,KPROF,KASLB1,KPROMA,KFLDN,KFLDX,&
  & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PINDX,PINDY,&
 ! -----------------------------------------------------------------------
- & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,&
+ & PURL0,PVRL0,PWRL0,PURL,PVRL,PWRL,PKAPPA,&
 ! -----------------------------------------------------------------------
- & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
+ & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,PKAPPA5,&
 ! -----------------------------------------------------------------------
  & PLON,PLAT,PR,PS,&
  & PLON5,PLAT5,PR5,PS5,&
 ! -----------------------------------------------------------------------
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,PDVER,PVINTW,&
- & PDLO5,&
- & PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,& 
+ & PDLO5,PCLO5,PCLOSLD5,&
+ & PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
 ! -----------------------------------------------------------------------
  & PCOSCO,PSINCO,PCOPHI,PSINLA,&
  & PLEV,&
@@ -31,11 +31,13 @@ USE YOMDIM   , ONLY : NDGSAG   ,NDGSAL   ,&
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LRPLANE
 USE YOMCST   , ONLY : RPI
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHDQUAD
 USE YOMDYN   , ONLY : NITMP    ,VETAON   ,VETAOX   ,&
  & LSETTLST ,LELTRA   ,LADVF
-USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2
+USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,&
+ & RSLD1    ,RSLD2    ,RSLD3    ,RSLDW
 USE YOMGEM   , ONLY : NLOENG   ,VETAH    ,VETAF    ,&
- & VCUICO   ,NVAUTF   ,&
+ & VCUICO   ,VSLD     ,VSLDW    ,NVAUTF   ,&
  & NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,&
  & RC2P1    ,RC2M1    ,VRLEVX  
 USE YOMRIP   , ONLY : RDTSA    ,RDTS62   ,RDTS22   ,RTDT
@@ -88,6 +90,9 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !          PURL    - U-component of the wind for research of medium point.
 !          PVRL    - V-component of the wind for research of medium point.
 !          PWRL    - "etadot"-component of the wind for research of medium pt.
+!          PKAPPA  - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
 ! ----------------------- trajectory variables --------------------------
 !          PURL05  - U-component of the wind, to be interpolated.
 !          PVRL05  - V-component of the wind, to be interpolated.
@@ -95,14 +100,21 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !          PURL5   - U-component of the wind for research of medium point.
 !          PVRL5   - V-component of the wind for research of medium point.
 !          PWRL5   - "etadot"-component of the wind for research of medium pt.
+!          PKAPPA5 - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
 !          POUT5   - indicator of O point of the SL trajectory. If O lays
 !                    inside the domain, the value is zero.
 ! -----------------------------------------------------------------------
 
 !        OUTPUT:
+!          PLON    - computational sphere longitude of interpolation point.
+!          PLAT    - computational sphere latitude of interpolation point.
 !          PR      - first element of the wind displacement matrix for O.
 !          PS      - second element of the wind displacement matrix for O.
 ! ----------------------- trajectory variables --------------------------
+!          PLON5   - cf. PLON
+!          PLAT5   - cf. PLAT
 !          PR5     - cf. PR.
 !          PS5     - cf. PS.
 ! -----------------------------------------------------------------------
@@ -110,21 +122,32 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER   - weights (distances) for vertical linear interpolation
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD - weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD - weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER   - distances for vertical linear interpolation
 !                    on a same vertical.
 !          PVINTW  - Vertical cubic interpolation weights.
+!          PVINTWSLD - vertical cubic interpolation weights, SLHD case
 ! ----------------------- trajectory variables --------------------------
 !          PDLO5   - cf. PDLO.
+!          PCLO5   - cf. PCLO
+!          PCLOSLD5- cf. PCLOSLD
 !          PDLAT5  - cf. PDLAT.
 !          PCLA5   - cf. PCLA.
+!          PCLASLD5- cf. PCLASLD.
 !          PDVER5  - cf. PDVER.
 !          PVINTW5 - cf. PVINTW.
+!          PVINTWSLD5 - cf. PVINTWSLD.
 ! -----------------------------------------------------------------------
 !          PCOSCO  - cos(Longitude-Longitude(grid-point))*cos(Latitude)
 !                    of the interpolation point (geographical longitude
@@ -190,6 +213,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !        K. Yessad     07-Sep-2005 Now calls directly LARCINATL.
 !        F. Vana       01-Jun-2006 LRPLANE=.T.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        F. Vana       27-Jun-2008 Weights driven interpolation
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -223,6 +247,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL05(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL5(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL5(KPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POUT5(KPROMA,NFLEVG,NITMP)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,NFLEVG) 
@@ -235,15 +261,23 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(KPROMA,NFLEVG,NITMP)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,NFLEVG,0:3,NITMP) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(KPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(KPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO5(KPROMA,NFLEVG,0:3,NITMP) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO5(KPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD5(KPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA5(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD5(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER5(KPROMA,NFLEVG,NITMP) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW5(KPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW5(KPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD5(KPROMA,NFLEVG,3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOSCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINCO(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA,NFLEVG) 
@@ -399,15 +433,18 @@ IROT=1
 
 CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN,&
  & KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & ISTALAT,IWISA,IROT,LRPLANE,&
+ & ISTALAT,LSLHD,LSLHDQUAD,IWISA,IROT,LRPLANE,&
  & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,&
  & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
  & RIPI1(NDGSAH),RIPI2(NDGSAH),&
+ & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),&
+ & RSLDW(1,1,NDGSAH),&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
  & PCOSCO5(1,1,NITMP),PSINCO5(1,1,NITMP),&
  & PSINLA5(1,1,NITMP),PCOPHI5(1,1,NITMP),PLEV5(1,1,NITMP),&
- & VETAF,VETAH,NVAUTF,VCUICO,NRLEVX,VRLEVX,&
+ & VETAF,VETAH,NRLEVX,NVAUTF,VCUICO,VSLD,VSLDW,VRLEVX,&
+ & PKAPPA,PKAPPA5,&
  & ZURL,ZVRL,ZWRL0,&
  & ZURL5,ZVRL5,ZWRL05,&
  & PLON,PLAT,&
@@ -415,10 +452,10 @@ CALL LARCINATL(KASLB1,KPROMA,KSTART,KPROF,NFLEVG,NDGSAH,NDGENH,KFLDN,&
  & ZUF0,ZVF0,ZWF0,&
  & PLON5(1,1,NITMP),PLAT5(1,1,NITMP),&
  & PR5(1,1,NITMP),PS5(1,1,NITMP),&
- & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO,&
- & PDLAT,PCLA,ILEV,PDVER,PVINTW,&
- & PDLO5(1,1,0,NITMP),&
- & PDLAT5(1,1,NITMP),PCLA5,PDVER5(1,1,NITMP),PVINTW5,&
+ & KL0(1,1,0,NITMP),KLH0(1,1,0),PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,ILEV,PDVER,PVINTW,PVINTWSLD,&
+ & PDLO5(1,1,0,NITMP),PCLO5,PCLOSLD5,&
+ & PDLAT5(1,1,NITMP),PCLA5,PCLASLD5,PDVER5(1,1,NITMP),PVINTW5,PVINTWSLD5,&
  & 'LARCINATL')
 
 IF (LRPLANE) THEN

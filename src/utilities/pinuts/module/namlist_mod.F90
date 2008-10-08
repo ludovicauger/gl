@@ -1,6 +1,6 @@
 MODULE NAMLIST
 !
-! Version 2005.1118 by JD GRIL
+! Version 2008.0911 by JD GRIL
 !
 #include "mykind.h"
 !
@@ -217,24 +217,17 @@ CONTAINS
     END DO OK
   END FUNCTION UV_WIND
 
-  INTEGER(KIND=JPIM) FUNCTION OUT_NAM(C,DIOEG,CTYT)
+  INTEGER(KIND=JPIM) FUNCTION OUT_NAM(C,DIOEG)
     CHARACTER(LEN=LENNF)                                     :: C
     TYPE(VALOUTEGGX),INTENT(IN)                              :: DIOEG
-    CHARACTER(LEN=1),INTENT(IN),OPTIONAL                     :: CTYT
 
     TYPE(VALOUTEGGX)                               :: DOEG
     INTEGER(KIND=JPIM)                             :: OU, IR 
-    CHARACTER(LEN=1)                               :: TCTYT
     CHARACTER(LEN=3_JPIM)                          :: CTY  
-    TYPE(TRUNC)                                    :: TRC
+    TYPE(TRUNC)                                    :: TRCQ, TRCL
     TYPE(NBPTS)                                    :: NBP_CIE, NBP
 
     DOEG=DIOEG
-    IF (PRESENT(CTYT)) THEN
-       TCTYT = CTYT
-    ELSE
-       TCTYT = 'q'
-    END IF
     OU = 6_JPIM
     OU = FREE_FILEID(OU+1)
     IF (DOEG%VAREGG%PARAP%NROTEQ < 0_JPIM) THEN
@@ -245,7 +238,8 @@ CONTAINS
     NBP%ONX = DOEG%VAREGG%INDICES%NDLUX-DOEG%VAREGG%INDICES%NDLUN+1_JPIM
     NBP%ONY = DOEG%VAREGG%INDICES%NDGUX-DOEG%VAREGG%INDICES%NDGUN+1_JPIM
     NBP_CIE = MAX_INDEXES(NBP)
-    TRC     = TRUNCA(NBP_CIE,TCTYT)
+    TRCQ     = TRUNCA(NBP_CIE,"q")
+    TRCL     = TRUNCA(NBP_CIE,"l")
     DOEG%VAREGG%PARAG%REF = ANGLE_DOMAIN(LOLAD(DOEG%VAREGG%PARAG%REF),FPI(),'-+','D')
     DOEG%VAREGG%PARAG%CEN = ANGLE_DOMAIN(LOLAD(DOEG%VAREGG%PARAG%CEN),FPI(),'-+','D')
     DOEG%VAREGG%PARAG%SW  = ANGLE_DOMAIN(LOLAD(DOEG%VAREGG%PARAG%SW),FPI(),'-+','D')
@@ -268,13 +262,16 @@ CONTAINS
        WRITE(OU,*) "  KGIVO      = ",DOEG%VAREGG%PARAP%NGIVO,","
        WRITE(OU,*) "  KSOTRP     = ",DOEG%VAREGG%PARAP%NSOTRP,","
        WRITE(OU,*) "  NDLUN      = ",DOEG%VAREGG%INDICES%NDLUN,","
+
        WRITE(OU,*) "  NDLUX      = ",DOEG%VAREGG%INDICES%NDLUX,","
        WRITE(OU,*) "  NDGUN      = ",DOEG%VAREGG%INDICES%NDGUN,","
        WRITE(OU,*) "  NDGUX      = ",DOEG%VAREGG%INDICES%NDGUX,","
        WRITE(OU,*) "  NDLON      = ",NBP_CIE%ONX,","
        WRITE(OU,*) "  NDGL       = ",NBP_CIE%ONY,","
-       WRITE(OU,*) "  NMSMAX     = ",TRC%NMSMAX,","
-       WRITE(OU,*) "  NSMAX      = ",TRC%NSMAX,","
+       WRITE(OU,*) "  NMSMAX_Q   = ",TRCQ%NMSMAX,","
+       WRITE(OU,*) "  NSMAX_Q    = ",TRCQ%NSMAX,","
+       WRITE(OU,*) "  NMSMAX_L   = ",TRCL%NMSMAX,","
+       WRITE(OU,*) "  NSMAX_L    = ",TRCL%NSMAX,","
        WRITE(OU,*) " /"
        CLOSE(OU,IOSTAT=IR)
        IF (IR == 0_JPIM) THEN
@@ -289,3 +286,4 @@ CONTAINS
   END FUNCTION OUT_NAM
 
 END MODULE NAMLIST
+

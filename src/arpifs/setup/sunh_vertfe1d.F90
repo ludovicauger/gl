@@ -39,7 +39,7 @@ SUBROUTINE SUNH_VERTFE1D
 !     Modifications.
 !     --------------
 !        Original : 2006-06
-
+!        K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +49,7 @@ USE YOMCT0   , ONLY : NPRINTLEV
 USE YOMMP    , ONLY : MYPROC
 USE YOMLUN   , ONLY : NULOUT
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : VETAH    ,VETAF
+USE YOMGEM   , ONLY : VFE_ETAH ,VFE_ETAF
 USE YOMCVER  , ONLY : RDERI
 
 !     ------------------------------------------------------------------
@@ -102,13 +102,13 @@ IDIM=NFLEVG+2
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 
 ! compute distance between nodes (full eta levels)
-ZDELTA( 0)=VETAF(1)-VETAH(0)
+ZDELTA( 0)=VFE_ETAF(1)-VFE_ETAH(0)
 ZDELTA(-1)=ZDELTA(0)
 ZDELTA(-1)=ZDELTA(0)
 DO JK=1,NFLEVG-1
-  ZDELTA(JK)=VETAF(JK+1)-VETAF(JK)
+  ZDELTA(JK)=VFE_ETAF(JK+1)-VFE_ETAF(JK)
 ENDDO
-ZDELTA(NFLEVG)=VETAH(NFLEVG) -VETAF(NFLEVG)
+ZDELTA(NFLEVG)=VFE_ETAH(NFLEVG)-VFE_ETAF(NFLEVG)
 ZDELTA(NFLEVG+1)=ZDELTA(NFLEVG)
 ZDELTA(NFLEVG+2)=ZDELTA(NFLEVG)
 
@@ -276,7 +276,7 @@ ENDDO
 
 ! Boundary values chosen: linear extrapolation to nodes 0 and NFLEVG+1
 ! derivative at nodes 1 and NFLEVG
-! 
+
 ! linear extrapolation into nodal points at model boundaries
 !--------------
 ! f_top  = 3/2 f_1 - 1/2 f_2

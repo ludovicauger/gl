@@ -13,8 +13,6 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
 USE YOMLAP   , ONLY : NASM0    ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
-#ifdef DOC
-
 !**** *SPC2AD* - SPECTRAL SPACE COMPUTATIONS MULTITASKED ON ZONAL WAVE NUMBER:
 !                 ADJOINT.
 
@@ -73,7 +71,6 @@ USE YOMGEM   , ONLY : RSTRET
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -462,5 +459,6 @@ IF (LLSHW.OR.LLVEQ) THEN
 
 ENDIF
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SPC2AD',1,ZHOOK_HANDLE)
 END SUBROUTINE SPC2AD

@@ -1,6 +1,6 @@
 MODULE EDITFIELD_MOD
   !
-  ! Version 2005.1118 by JD GRIL
+  ! Version 2008.0820 by JD GRIL
   !
 #include "mykind.h"
   !
@@ -35,7 +35,7 @@ CONTAINS
     INTEGER(KIND=JPIM), DIMENSION(1_JPIM:50_JPIM,1_JPIM:50_JPIM) :: L=-1_JPIM 
     REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE                   :: LON, LAT
     REAL(KIND=JPRB), DIMENSION(:,:), ALLOCATABLE                 :: NEWCH, TMPCH, MX, MN
-    CHARACTER(LEN=LENNF)                                         :: CI, CN, CO, CNBCHP, A, B, C, D, E, F, G, H, A1
+    CHARACTER(LEN=LENNF)                                         :: CI, CN, CO, CNBCHP, A, B, C, D, E, E1, F, G, H, A1
     CHARACTER(LEN=1_JPIM)                                        :: VIEW='E'
     CHARACTER(LEN=LENCH), DIMENSION(1_JPIM:50_JPIM)              :: TABCH=''
     CHARACTER(LEN=LENCH), DIMENSION(:), POINTER                  :: TABCHFI
@@ -46,9 +46,9 @@ CONTAINS
     ! ou il faut utiliser le getarg de la lib77 (avec +U77)
     !
     _EXTERN1_(IARGC, GETARG)
-
+    !
     NAMELIST /NAML/ INFO, LDAT, VIEW, CSW, CNE, PSW, PNE, TABCH, L, LPG
-
+    ! init
     IRROR= 0_JPIM
     IU      = FREE_FILEID(11_JPIM)
     OU      = FREE_FILEID(IU+1_JPIM)
@@ -65,7 +65,7 @@ CONTAINS
     PSW%Y   = 0_JPIM
     PNE%X   = 9999999_JPIM
     PNE%Y   = 9999999_JPIM
-
+    ! debut
     SELECT CASE(NARG)
     CASE(2_JPIM:)
        CALL GETARG(1_JPIM,CN)
@@ -81,29 +81,33 @@ CONTAINS
           CO = 'ASCII.' // TRIM(NAME_FILE(CI)) 
           ! In/Outputs are in 0+R
           OUTEGG = OUTEGGX(ICAD)
-          OCAD   = ICAD
-          OCAD%VAREGG%INDICES%NDLUN = 1_JPIM
-          OCAD%VAREGG%INDICES%NDGUN = 1_JPIM
-          OCAD%VAREGG%INDICES%NDLUX = ICAD%VAREGG%INDICES%NDLON
-          OCAD%VAREGG%INDICES%NDGUX = ICAD%VAREGG%INDICES%NDGL 
-          CXY%X = (REAL(ICAD%VAREGG%INDICES%NDLON+1_JPIM-ICAD%VAREGG%INDICES%NDLUN-ICAD%VAREGG%INDICES%NDLUX,KIND=JPRB)/2.0_JPRB) &
-               *OUTEGG%VAREGG%PARAG%EDEL%ONX
-          CXY%Y = (REAL(ICAD%VAREGG%INDICES%NDGL+1_JPIM-ICAD%VAREGG%INDICES%NDGUN-ICAD%VAREGG%INDICES%NDGUX,KIND=JPRB)/ 2.0_JPRB) &
-               *OUTEGG%VAREGG%PARAG%EDEL%ONY
-          OUTEGG%VAREGG%PARAG%CEN     = ANGLE_DOMAIN(OUTEGG%VAREGG%PARAG%CEN,FPI(),"-+","R")
-          OUTEGG%VAREGG%PARAG%REF     = ANGLE_DOMAIN(OUTEGG%VAREGG%PARAG%REF,FPI(),"-+","R")
-          OUTEGG%VAREGG%PARAG%REF%LON = OUTEGG%VAREGG%PARAG%REF%LON*RTD
-          OUTEGG%VAREGG%PARAG%REF%LAT = OUTEGG%VAREGG%PARAG%REF%LAT*RTD
-          OUTEGG%VAREGG%PARAG%CEN%LON = OUTEGG%VAREGG%PARAG%CEN%LON*RTD
-          OUTEGG%VAREGG%PARAG%CEN%LAT = OUTEGG%VAREGG%PARAG%CEN%LAT*RTD 
-          ! Input Coords in -+Degrees in XY_NEW_TO_STD_ORIGIN, Output in Radians -+REF_DATAS       
-          PXY = XY_NEW_TO_STD_ORIGIN(OUTEGG%VAREGG%PARAG%CEN,CXY,REF_DATAS(OUTEGG%VAREGG%PARAG%REF),FPI())
-          ! Call new eggx if OCAD%VAREGG%PARAP%ERPK >=0 else mode without projection)
-          IF (OCAD%VAREGG%PARAP%ERPK >= 0) OCAD%VAREGG%PARAP%NROTEQ = -1_JPIM
-          ! Output in -+Radians in XY_TO_LATLON
-          OCAD%VAREGG%PARAG%CEN = ANGLE_DOMAIN(XY_TO_LATLON(PXY,REF_DATAS(OUTEGG%VAREGG%PARAG%REF)),FPI(),"0+","R")
-          ! In/Outputs are in 0+Radians in OUTEGGX
-          OUTEGG = OUTEGGX(OCAD)
+          IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
+             !LMAP=.TRUE. : non academique - voir suegeo1
+             OCAD   = ICAD
+             ! Creation d'un "surdomaine" OCAD (1,NDLON;1,NDGL) de meme proj/grille que ICAD mais de nouveau centre
+             OCAD%VAREGG%INDICES%NDLUN = 1_JPIM
+             OCAD%VAREGG%INDICES%NDGUN = 1_JPIM
+             OCAD%VAREGG%INDICES%NDLUX = ICAD%VAREGG%INDICES%NDLON
+             OCAD%VAREGG%INDICES%NDGUX = ICAD%VAREGG%INDICES%NDGL 
+             CXY%X = (REAL(ICAD%VAREGG%INDICES%NDLON+1_JPIM-ICAD%VAREGG%INDICES%NDLUN-ICAD%VAREGG%INDICES%NDLUX,KIND=JPRB)/ &
+                  2.0_JPRB)*OUTEGG%VAREGG%PARAG%EDEL%ONX
+             CXY%Y = (REAL(ICAD%VAREGG%INDICES%NDGL+1_JPIM-ICAD%VAREGG%INDICES%NDGUN-ICAD%VAREGG%INDICES%NDGUX,KIND=JPRB)/ &
+                  2.0_JPRB)*OUTEGG%VAREGG%PARAG%EDEL%ONY
+             OUTEGG%VAREGG%PARAG%CEN     = ANGLE_DOMAIN(OUTEGG%VAREGG%PARAG%CEN,FPI(),"-+","R")
+             OUTEGG%VAREGG%PARAG%REF     = ANGLE_DOMAIN(OUTEGG%VAREGG%PARAG%REF,FPI(),"-+","R")
+             OUTEGG%VAREGG%PARAG%REF%LON = OUTEGG%VAREGG%PARAG%REF%LON*RTD
+             OUTEGG%VAREGG%PARAG%REF%LAT = OUTEGG%VAREGG%PARAG%REF%LAT*RTD
+             OUTEGG%VAREGG%PARAG%CEN%LON = OUTEGG%VAREGG%PARAG%CEN%LON*RTD
+             OUTEGG%VAREGG%PARAG%CEN%LAT = OUTEGG%VAREGG%PARAG%CEN%LAT*RTD 
+             ! Input Coords in -+Degrees in XY_NEW_TO_STD_ORIGIN, Output in Radians -+REF_DATAS       
+             PXY = XY_NEW_TO_STD_ORIGIN(OUTEGG%VAREGG%PARAG%CEN,CXY,REF_DATAS(OUTEGG%VAREGG%PARAG%REF),FPI())
+             ! Call new eggx if OCAD%VAREGG%PARAP%ERPK >=0 else mode without projection)
+             IF (OCAD%VAREGG%PARAP%ERPK >= 0) OCAD%VAREGG%PARAP%NROTEQ = -1_JPIM
+             ! Output in -+Radians in XY_TO_LATLON
+             OCAD%VAREGG%PARAG%CEN = ANGLE_DOMAIN(XY_TO_LATLON(PXY,REF_DATAS(OUTEGG%VAREGG%PARAG%REF)),FPI(),"0+","R")
+             ! In/Outputs are in 0+Radians in OUTEGGX
+             OUTEGG = OUTEGGX(OCAD)
+          ENDIF
           SELECT CASE (VIEW)
           CASE ('C')
              PSW%X = ICAD%VAREGG%INDICES%NDLUN+ICAD%VAREGG%INDICES%NBZONL
@@ -121,13 +125,26 @@ CONTAINS
              PNE%X = ICAD%VAREGG%INDICES%NDLON
              PNE%Y = ICAD%VAREGG%INDICES%NDGL
           CASE ('Z')
-             CALL NEAREST_POINTS(IR, OCAD%VAREGG, OUTEGG, CSW, NCSW, PSW)
-             CALL NEAREST_POINTS(IR, OCAD%VAREGG, OUTEGG, CNE, NCNE, PNE)
-          CASE ('P') 
-             PSW%X = MAX(1_JPIM,PSW%X)
-             PSW%Y = MAX(1_JPIM,PSW%Y)
-             PNE%X = MIN(ICAD%VAREGG%INDICES%NDLON,PNE%X)
-             PNE%Y = MIN(ICAD%VAREGG%INDICES%NDGL,PNE%Y)               
+             IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
+                !LMAP=.TRUE. : non academique - voir suegeo1
+                CALL NEAREST_POINTS(IR, OCAD%VAREGG, OUTEGG, CSW, NCSW, PSW)
+                CALL NEAREST_POINTS(IR, OCAD%VAREGG, OUTEGG, CNE, NCNE, PNE)
+             ELSE
+                !LMAP=.FALSE. : academique - voir suegeo1
+                WRITE (*,*)
+                WRITE (*,*) '************************** INFO ********************************'
+                WRITE (*,*) "ACADEMIC CASE : ONLY INDEX (C, I, E, P)"
+                WRITE (*,*) "I SELECT FOR YOU FULL DOMAIN"
+                PSW%X = 1_JPIM
+                PSW%Y = 1_JPIM
+                PNE%X = ICAD%VAREGG%INDICES%NDLON
+                PNE%Y = ICAD%VAREGG%INDICES%NDGL             
+             ENDIF
+          CASE ('P')
+             PNE%X = MIN(ICAD%VAREGG%INDICES%NDLON,MAX(PNE%X,1_JPIM)) ! anti debordement [1,NDLON]           
+             PSW%X = MIN(MAX(1_JPIM,PSW%X),PNE%X) ! anti debordement [1,PNE%X]
+             PNE%Y = MIN(ICAD%VAREGG%INDICES%NDGL,MAX(PNE%Y,1_JPIM))! anti debordement [1,NDGL]
+             PSW%Y = MIN(MAX(1_JPIM,PSW%Y),PNE%Y) ! anti debordement [1,PNE%Y]               
           CASE DEFAULT
              WRITE (*,*)
              WRITE (*,*) '************************** INFO ********************************'
@@ -138,10 +155,13 @@ CONTAINS
           ALLOCATE(LON(1_JPIM:(PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM)))
           ALLOCATE(LAT(1_JPIM:(PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM)))
           LON(:) = REDIM(OUTEGG%PGE(PSW%X:PNE%X,PSW%Y:PNE%Y)%LON )
-          LAT(:) = REDIM(OUTEGG%PGE(PSW%X:PNE%X,PSW%Y:PNE%Y)%LAT )           
-          LON    = ANGLE_DOMAIN(LON,FPI(),"-+","R")
-          LON    = LON*RTD
-          LAT    = LAT*RTD
+          LAT(:) = REDIM(OUTEGG%PGE(PSW%X:PNE%X,PSW%Y:PNE%Y)%LAT )
+          IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
+             !LMAP=.TRUE. : non academique - voir suegeo1                  
+             LON    = ANGLE_DOMAIN(LON,FPI(),"-+","R")
+             LON    = LON*RTD
+             LAT    = LAT*RTD
+          END IF
           IF (LPG) THEN
              NBCHP = 3_JPIM
           ELSE
@@ -165,7 +185,6 @@ CONTAINS
              ELSE
                 TABCHF               = TABCHFI 
              ENDIF
-
              CHAMP : DO I=1_JPIM, NBCHP
                 ALLOCATE(TMPCH(1_JPIM:ICAD%VAREGG%INDICES%NDLON,1_JPIM:ICAD%VAREGG%INDICES%NDGL)) 
                 IF (LPG) THEN
@@ -209,6 +228,7 @@ CONTAINS
                 C = '(1X,A17,1X,I4)'
                 D = '(5X,2(1X,A7),2(1X,A3),' // TRIM(CNBCHP) // '(2X,A16))'
                 E = '(A5,2(1X,F7.2),2(1X,I3),' // TRIM(CNBCHP) // '(2X,G16.10))'
+                E1= '(A5,16X,2(1X,I3),' // TRIM(CNBCHP) // '(2X,G16.10))'                
                 F = '(A29,' // TRIM(CNBCHP) // '(2X,G16.10))'
                 G = '(A29,' // TRIM(CNBCHP) // '(2(2X,F7.2)))'
                 H = '(A29,' // TRIM(CNBCHP) // '(2(6X,I3)))'
@@ -219,19 +239,39 @@ CONTAINS
                 WRITE (OU,*)
                 WRITE (OU,C) 'ARRAY SIZE ON X :',(PNE%X-PSW%X+1_JPIM)
                 WRITE (OU,C) 'ARRAY SIZE ON Y :',(PNE%Y-PSW%Y+1_JPIM)
-                WRITE (OU,D) '  LON  ','  LAT  ',' X ',' Y ',TABCHF(1_JPIM:NBCHP)
-                WRITE (OU,E) ' SW :',LON(1_JPIM),LAT(1_JPIM),PSW%X,PSW%Y,NEWCH(1_JPIM:NBCHP,1_JPIM)
-                WRITE (OU,E) ' NE :',LON((PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM)),LAT((PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM)),&
-                     PNE%X,PNE%Y,NEWCH(1_JPIM:NBCHP,(PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM))
-                WRITE (OU,F) ' MAXIMUM VALUES ON ARRAY    :',MX(1_JPIM,1_JPIM:NBCHP)
-                WRITE (OU,G) ' AT LON-LAT COORDINATES PT  :',MX(4_JPIM:5_JPIM,1_JPIM:NBCHP)
-                WRITE (OU,H) ' AT X AND Y COORDINATES PT  :',INT(MX(2_JPIM:3_JPIM,1_JPIM:NBCHP))
-                WRITE (OU,F) ' MINIMUM VALUES ON ARRAY    :',MN(1_JPIM,1_JPIM:NBCHP)
-                WRITE (OU,G) ' AT LON-LAT COORDINATES PT  :',MN(4_JPIM:5_JPIM,1_JPIM:NBCHP)
-                WRITE (OU,H) ' AT X AND Y COORDINATES PT  :',INT(MN(2_JPIM:3_JPIM,1_JPIM:NBCHP))
-                WRITE (OU,*) '****************************************************************'
-                IF (LDAT) THEN   
-                   WRITE (OU,B) '   LON   ','   LAT   ',TABCHF(1_JPIM:NBCHP)
+                IF (ICAD%VAREGG%PARAP%ZCODIL >= 0.0) THEN
+                   !LMAP=.TRUE. : non academique - voir suegeo1
+                   WRITE (OU,D) '  LON  ','  LAT  ',' X ',' Y ',TABCHF(1_JPIM:NBCHP)
+                   WRITE (OU,E) ' SW :',LON(1_JPIM),LAT(1_JPIM),PSW%X,PSW%Y,NEWCH(1_JPIM:NBCHP,1_JPIM)
+                   WRITE (OU,E) ' NE :',LON((PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM)), &
+                        LAT((PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM)), &
+                        PNE%X,PNE%Y,NEWCH(1_JPIM:NBCHP,(PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM))
+                   WRITE (OU,F) ' MAXIMUM VALUES ON ARRAY    :',MX(1_JPIM,1_JPIM:NBCHP)
+                   WRITE (OU,G) ' AT LON-LAT COORDINATES PT  :',MX(4_JPIM:5_JPIM,1_JPIM:NBCHP)
+                   WRITE (OU,H) ' AT X AND Y COORDINATES PT  :',INT(MX(2_JPIM:3_JPIM,1_JPIM:NBCHP))
+                   WRITE (OU,F) ' MINIMUM VALUES ON ARRAY    :',MN(1_JPIM,1_JPIM:NBCHP)
+                   WRITE (OU,G) ' AT LON-LAT COORDINATES PT  :',MN(4_JPIM:5_JPIM,1_JPIM:NBCHP)
+                   WRITE (OU,H) ' AT X AND Y COORDINATES PT  :',INT(MN(2_JPIM:3_JPIM,1_JPIM:NBCHP))
+                   WRITE (OU,*) '****************************************************************'
+                   IF (LDAT) THEN   
+                      WRITE (OU,B) '   LON   ','   LAT   ',TABCHF(1_JPIM:NBCHP)
+                   ENDIF
+                ELSE
+                   !LMAP=.FALSE. : academique - voir suegeo1
+                   WRITE (OU,*) '+++++++++++++++++++++++++++++++++++++++++++++'
+                   WRITE (OU,*) '+=======> TAKE CARE : ACADEMIC CASE <=======+'
+                   WRITE (OU,*) '+++++++++++++++++++++++++++++++++++++++++++++'
+                   WRITE (OU,D) '       ','       ',' X ',' Y ',TABCHF(1_JPIM:NBCHP)
+                   WRITE (OU,E1) ' SW :',PSW%X,PSW%Y,NEWCH(1_JPIM:NBCHP,1_JPIM)
+                   WRITE (OU,E1) ' NE :',PNE%X,PNE%Y,NEWCH(1_JPIM:NBCHP,(PNE%X-PSW%X+1_JPIM)*(PNE%Y-PSW%Y+1_JPIM))
+                   WRITE (OU,F) ' MAXIMUM VALUES ON ARRAY    :',MX(1_JPIM,1_JPIM:NBCHP)
+                   WRITE (OU,H) ' AT X AND Y COORDINATES PT  :',INT(MX(2_JPIM:3_JPIM,1_JPIM:NBCHP))
+                   WRITE (OU,F) ' MINIMUM VALUES ON ARRAY    :',MN(1_JPIM,1_JPIM:NBCHP)
+                   WRITE (OU,H) ' AT X AND Y COORDINATES PT  :',INT(MN(2_JPIM:3_JPIM,1_JPIM:NBCHP))
+                   WRITE (OU,*) '****************************************************************'
+                   IF (LDAT) THEN   
+                      WRITE (OU,B) '    X    ','    Y    ',TABCHF(1_JPIM:NBCHP)
+                   ENDIF
                 ENDIF
                 WRITE (OU,*)
              END IF
@@ -266,3 +306,4 @@ CONTAINS
     END SELECT
   END FUNCTION EDITFIELD
 END MODULE EDITFIELD_MOD
+

@@ -3,7 +3,6 @@ SUBROUTINE LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,KL0,&
  & PXSL,PXF)  
 
-#ifdef DOC
 !**** *LAIDLIAD-  semi-LAgrangian scheme:
 !                 Bilinear horizontal interpolations for one variable.
 
@@ -11,12 +10,13 @@ SUBROUTINE LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------
 !       Performs bilinear horizontal interpolations for one variable.
 
+!       The current code is valid only if the interpolation point and
+!        the weights are constants (contrary to LAIDLITLAD which assumes
+!        that these quantities temporally vary).
+
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                        ,KFLDN,KFLDX
-!                        ,PDLAT,PDLO,KL0
-!                        ,PXSL,PXF)
+!        *CALL* *LAIDLIAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -39,7 +39,7 @@ SUBROUTINE LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !                    of the 16 points interpolation grid.
 
 !        INPUT/OUTPUT:
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        INPUT:
 !          PXF     - interpolated variable.
@@ -55,7 +55,6 @@ SUBROUTINE LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
 
 !     Reference.
 !     ----------
@@ -70,16 +69,16 @@ SUBROUTINE LAIDLIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : FEBRUARY 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -92,6 +91,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,1:2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,1:2) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(KPROMB,KFLEV) 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -101,10 +101,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDLIAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDLIAD',0,ZHOOK_HANDLE)
+! k.y.: this piece of code is currently unused.
+!   It is planned in the future to put the content of LAIDLITLAD
+!   in this deck.
+
 DO JROF=KSTART,KPROF
 !DIR$ IVDEP
 !OCL NOVREC
@@ -129,6 +136,7 @@ DO JROF=KSTART,KPROF
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLIAD
 

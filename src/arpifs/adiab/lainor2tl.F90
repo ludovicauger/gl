@@ -20,9 +20,9 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & PZUZ9,PZVZ9,PZUZ95,PZVZ95,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LAINOR2TL- semi-LAgrangian scheme:   (tangent-linear version)
 !                 INterpolations corresponding to the ORigin.
+!                 2D shallow-water model.
 
 !     Purpose.
 !     --------
@@ -184,15 +184,16 @@ SUBROUTINE LAINOR2TL(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !        Modified 99-07-14 by C.Temperton: corrected mistake!
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -274,9 +275,7 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZVZ9(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZUZ95(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZVZ95(KPROMA) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IWISA(4)
@@ -288,14 +287,19 @@ REAL(KIND=JPRB) :: ZUF0(1), ZUF05(1), ZURL0(1), ZURL05(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVF05(1), ZVRL0(1), ZVRL05(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcin2tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAINOR2TL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAINOR2TL',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAINOR2TL') CALL ABOR1('LAINOR2TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------

@@ -4,10 +4,10 @@ SUBROUTINE LAPINEB( &
  & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,POMVRL,POMVRM,PINDX,PINDY,&
  & POROG,POROGL_RE,POROGM_RE,&
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
  & PVDERW,PHVW,&
- & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & KL0H,PDLOH,PCLOH,PCLOHSLD,PDLATH,PCLAH,PCLAHSLD,PDVERH,PVINTWH,PVINTWHSLD,&
  & PUF,PVF,POUT,&
  & PB1,PQ,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
@@ -35,7 +35,7 @@ USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  , &
  &                    LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,LQMHPD   , &
  &                    LQMVD    ,LQMHVD   ,L2TLFF   ,RW2TLFF  ,LSLINLC1 , &
  &                    NSITER   ,NCURRENT_ITER      ,LSLINLC2 ,LSLINL
-USE YOMGEM   , ONLY : VDELB    ,VRDETAH  ,NSTTYP   ,RMUCEN   ,RLOCEN   , &
+USE YOMGEM   , ONLY : VDELB    ,VFE_RDETAH,NSTTYP  ,RMUCEN   ,RLOCEN   , &
  &                    RSTRET   ,RC2P1    ,RC2M1    ,VBH      ,VAH      , &
  &                    VC  
 USE YEMGEO   , ONLY : EDELX    ,EDELY
@@ -45,7 +45,7 @@ USE YOMRIP   , ONLY : RTDT
 USE YOMSEP   , ONLY : LFINDVSEP
 USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YQ,YCVGQ
-USE YOMGPPCB  , ONLY : GPPCBUF
+USE YOMGPPCB , ONLY : GPPCBUF
 USE YOMSC2   , ONLY : NFLDSLB1
 USE YOMGMV   , ONLY : YT1
 USE YOMMP    , ONLY : NASLB1
@@ -58,7 +58,7 @@ USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9,MSLB1GFLSP9,&
  & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9,MSLB1RSSA9,&
  & MSLB1GWS9,MSLB1DPHI9,MSLB1DBBC9,MSLB1NHX9,&
  & MSLB1U9_SI,MSLB1V9_SI,MSLB1T9_SI,MSLB1VD9_SI,MSLB1PD9_SI
-USE PTRSLB2  , ONLY : MSLB2Y1  ,MSLB2VCVWEI,MSLB2KAPPA,MSLB2DBBC1,MSLB2DPHI1,&
+USE PTRSLB2  , ONLY : MSLB2Y1  ,MSLB2VCVWEI,MSLB2DBBC1,MSLB2DPHI1,&
  & MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2VDSI,MSLB2PDSI,&
  & MSLB2GWF ,MSLB2GWS ,MSLB2GDW
 USE PAR_RDLR , ONLY : JP_RSAF  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR1
@@ -112,24 +112,37 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR1
 !                        of the 16 points interpolation grid.
 !          KLH0        - second value of index of the four western points
 !                        of the 16 points interpolation grid if needed.
-!          PDLO        - weights (distances) for horizontal interpolation
-!                        on a same longitude.
-!          PDLAT       - weight (distance) for horizontal interpolation
-!                        on a same latitude.
-!          PCLA        - weights (distances) for horizontal cubic interpolation
-!                        on a same latitude.
+!          PDLO        - distances for horizontal linear interpolations
+!                        in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO        - weights for horizontal cubic interpolations in
+!                        longitude (latitude rows 1, 2)
+!          PCLOSLD     - weights for horizontal cubic interpolations in
+!                        longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT       - distance for horizontal linear interpolations
+!                        in latitude
+!          PCLA        - weights for horizontal cubic interpolations
+!                        in latitude
+!          PCLASLD     - weights for horizontal cubic interpolations
+!                        in latitude, SLHD case
 !          KLEV        - lower level of the vertical interpolation
 !                        grid needed for vertical interpolations.
-!          PDVER       - weights (distances) for vertical linear interpolation
-!                        on a same vertical.
+!          PDVER       - distance for vertical linear interpolation.
 !          PVINTW      - Vertical cubic interpolation weights.
+!          PVINTWSLD   - Vertical cubic interpolation weights, SLHD case.
 !          PVINTWS     - Vertical spline interpolation weights.
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
-!          KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH:
-!                      - The same as KL0,PDLO,PDLAT,PCLA,PDVER,PVINTW
-!                        but for half-level quantities.
+!          KL0H        - half-level KL0
+!          PDLOH       - half-level PDLO
+!          PCLOH       - half-level PCLO
+!          PCLOHSLD    - half-level PCLOSLD
+!          PDLATH      - half-level PDLAT
+!          PCLAH       - half-level PCLA
+!          PCLAHSLD    - half-level PCLASLD
+!          PDVERH      - half-level PDVER
+!          PVINTWH     - half-level PVINTW
+!          PVINTWHSLD  - half-level PVINTWSLD
 !          PUF         - U-comp of "(a/rs)*wind" at the medium point necessary
 !                        to find the positions of the medium and origin points,
 !                        in a local repere linked to computational sphere.
@@ -320,6 +333,7 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR1
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   28-Aug-2007 F. Vana : Removing splines
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -349,20 +363,28 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM_RE(NPROMA)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(NPROMA,NFLEVG,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(NPROMA,NFLEVG,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(NPROMA,NFLEVG,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(NPROMA,NFLEVG,3)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(NPROMA,NFLEVG,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(NPROMA,NFLEVG,1:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(NPROMA,NFLEVG,2,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(NPROMA,NFLEVG,4) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0H(NPROMA,0:NFLEVG-1,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLOH(NPROMA,0:NFLEVG-1,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOH(NPROMA,0:NFLEVG -1,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOHSLD(NPROMA,0:NFLEVG-1,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLATH(NPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(NPROMA,0:NFLEVG-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAH(NPROMA,0:NFLEVG-1,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLAHSLD(NPROMA,0:NFLEVG-1,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVERH(NPROMA,0:NFLEVG-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(NPROMA,0:NFLEVG-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(NPROMA,0:NFLEVG-1,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWHSLD(NPROMA,0:NFLEVG-1,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POUT(NPROMA,NFLEVG) 
@@ -678,8 +700,9 @@ IF ( .NOT. (LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
    & LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,&
    & LQMVD,LQMHVD,LQMPD,LQMHPD,&
    & LDSLPHY,LL2TLFFO,&
-   & KL0,KLH0,PDLO,&
-   & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW,&
+   & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+   & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
+   & PVDERW,PHVW,&
    & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),PB1(1,MSLB1SP9),&
    & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1U0),PB1(1,MSLB1V0),&
    & PB1(1,MSLB1T9),PB1(1,MSLB1T0),&
@@ -691,7 +714,6 @@ IF ( .NOT. (LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
    & PB1(1,MSLB1DBBC9),PB1(1,MSLB1DPHI9),PB1(1,MSLB1GWS9),&
    & PB1(1,MSLB1U9_SI),PB1(1,MSLB1V9_SI),PB1(1,MSLB1T9_SI),&
    & PB1(1,MSLB1VD9_SI),PB1(1,MSLB1PD9_SI),&
-   & PB2(1,MSLB2KAPPA),&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & KVSEPC,KVSEPL,&
    ! --- INPUT ---------------------------------------------------------
@@ -720,7 +742,8 @@ IF ( .NOT. (LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
      ! --- INPUT --------------------------------------------------------------
      & NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
      & IWISA,NSVDLAG,LQMVD,LQMHVD,&
-     & KL0H,PDLOH,PDLATH,PCLAH,PDVERH,PVINTWH,&
+     & KL0H,PDLOH,PCLOH,PCLOHSLD,PDLATH,PCLAH,PCLAHSLD,&
+     & PDVERH,PVINTWH,PVINTWHSLD,&
      & PB1(1,MSLB1VD9),PB1(1,MSLB1VD0),&
      ! --- OUTPUT -------------------------------------------------------------
      & ZVWV9,&
@@ -883,7 +906,7 @@ ELSEIF (NVLAG == 3) THEN
 
   IF(LVERTFE) THEN
     DO JLEV=1,NFLEVG
-      ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*VRDETAH(JLEV)&
+      ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*VFE_RDETAH(JLEV)&
        & *(ZDP9(KST:KPROF,JLEV)+ZC9(KST:KPROF,JLEV))  
     ENDDO
     CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPT1,ZSPTO,0)
@@ -918,7 +941,7 @@ ELSEIF (NVLAG == 3) THEN
   ELSEIF (LLSLINLC2.AND.(LVERTFE.AND..NOT.LSLINLC1)) THEN
     ! Add the linear term, VFE vertically integrated, to PB2.
     DO JLEV=1,NFLEVG
-      ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*VRDETAH(JLEV)&
+      ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*VFE_RDETAH(JLEV)&
        & *ZC9_SI(KST:KPROF,JLEV)
     ENDDO
     CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPT1,ZSPTO,0)
@@ -1566,7 +1589,7 @@ IF (NVLAG == 3 .AND. NCURRENT_ITER == 0) THEN
   ELSEIF (LSLINLC2.AND.(LVERTFE.AND..NOT.LSLINLC1) .AND.NGWADVSI==2) THEN
     ! Add the linear term, VFE vertically integrated, to PB2.
     DO JLEV=1,NFLEVG
-      ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*VRDETAH(JLEV)&
+      ZSPT1(KST:KPROF,JLEV)=ZVWEI(KST:KPROF,JLEV)*VFE_RDETAH(JLEV)&
        & *ZC9_SI(KST:KPROF,JLEV)
     ENDDO
     CALL VERINT(NPROMA,KST,KPROF,NFLEVG,ZSPT1,ZSPTO,0)

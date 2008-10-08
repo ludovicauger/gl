@@ -31,7 +31,9 @@ LOGICAL :: LDIVONLY
 
 ! RSUMJCDFI*:   Arrays containing the contribution of a given processor
 !               to the Jc-DFI cost function (summed in EVCOST)
+! RSUMJCDFI1D contribution of the 1D mean wind part of JC
 
 REAL(KIND=JPRB), ALLOCATABLE, TARGET  :: RSUMJCDFI(:)
+REAL(KIND=JPRB):: RSUMJCDFI1D
 
 END MODULE YOMJCDFI

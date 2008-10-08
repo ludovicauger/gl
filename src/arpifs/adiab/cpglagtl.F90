@@ -19,7 +19,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMSC2   , ONLY : NFLDSLB2
 USE YOM_YGFL , ONLY : YGFL     ,YQ
 
-#ifdef DOC
 !**** *CPGLAGTL* - Grid point calculations lagged part.Tan. linear.
 
 !     Purpose.
@@ -89,7 +88,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !   08-Apr-2006 M. Jidane : Reintroduction of R dep on q varaibles under key
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

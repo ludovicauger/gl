@@ -75,6 +75,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV
 
+! -------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -105,6 +107,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUT1(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVT1(KPROMA,KFLEV) 
+
+! -------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZTDCP5(KPROMA,KFLEV), ZCPF5(KPROMA,KFLEV),&
  & ZDEC5 (KPROMA,KFLEV), ZH95 (KPROMA,KFLEV)  
 
@@ -113,11 +118,14 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZCPF, ZDEC, ZFLAG, ZH9, ZRDT, ZRRG, ZTDCP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! -------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',0,ZHOOK_HANDLE)
+! -------------------------------------------------------------------
+
 !  ------------------------------------------------------------
 !   0. 1 Calculation of evolution of wind, q and temperature
 !  ------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',0,ZHOOK_HANDLE)
 IF (PDT <= 0.0_JPRB) THEN
   ZFLAG=0.0_JPRB
   ZRDT= 0.0_JPRB
@@ -196,6 +204,7 @@ DO JROF=KSTART,KPROF
   PFDIS(JROF,0)=0.0_JPRB
 ENDDO
 
+! -------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPUTQYSAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPUTQYSAD
 

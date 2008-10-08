@@ -25,7 +25,6 @@ SUBROUTINE CPPSOLAN(KST,KEND,PGEMU,PGELAM,PMU0)
 !     Modifications:
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !   ----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -36,6 +35,8 @@ USE YOMRIP   , ONLY : NSSSSS   ,RTIMST
 USE YOMCST   , ONLY : RPI      ,RDAY     ,REA      ,REPSM
 USE YOMDYNCORE, ONLY : LAQUA
 
+!   ----------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
@@ -43,7 +44,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KEND
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMU0(NPROMA) 
-!     ------------------------------------------------------------------
+
+!   ----------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IPR, ITIME, IZT, JROF, JSTEP, I_NFIN
 
 REAL(KIND=JPRB) :: ZMU0, ZMXX, ZNUM, ZRCODEC, ZRCOVSR, ZRDECLI,&
@@ -51,9 +54,14 @@ REAL(KIND=JPRB) :: ZMU0, ZMXX, ZNUM, ZRCODEC, ZRCOVSR, ZRDECLI,&
  & ZRSTATI, ZRTIMTR, ZRWSOVR, ZTETA, ZTSTEP  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!   ----------------------------------------------------------------
+
 #include "fctast.h"
 
+!   ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',0,ZHOOK_HANDLE)
+!   ----------------------------------------------------------------
+
 ZTSTEP=900._JPRB
 I_NFIN=NINT(86400._JPRB/ZTSTEP)
 
@@ -103,5 +111,6 @@ DO JROF=KST,KEND
   PMU0(JROF)=ZMU0/MAX(1.0_JPRB,ZNUM)
 ENDDO
 
+!   ----------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPSOLAN',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPSOLAN

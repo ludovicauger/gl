@@ -4,10 +4,10 @@ SUBROUTINE CPG2LAG(CDCONF,KNUMB,KSTGLO,KASLB1,&
  & PGNORDL,PGNORDM,PCOLON,PSILON,PRINDX,PRINDY,&
  & PUT1,PVT1,PSPT1)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NDGSAG   ,NDGENG   ,NPROMA
+USE YOMDIM   , ONLY : NPROMA
 USE YOMCT0   , ONLY : LSLAG
 USE YOMCT2   , ONLY : NSTOP2
 USE YOMCT3   , ONLY : NSTEP
@@ -17,7 +17,6 @@ USE PTRSLB1  , ONLY : MSLB1UR0 ,MSLB1VR0 ,MSLB1U0  ,MSLB1V0  ,&
 USE PTRSLB2  , ONLY : MSLB2USI,MSLB2VSI,MSLB2URL ,MSLB2VRL
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 
-#ifdef DOC
 !**** *CPG2LAG* - Grid point calculations 2D lagged part .
 
 !     Purpose.
@@ -75,7 +74,7 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !     Externals.
 !     ----------
 !      Calls LADINE.
-!      Is called by SCAN2MSM, SCAN2M.
+!      Is called by SCAN2M.
 
 !     Reference.
 !     ----------
@@ -106,13 +105,13 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !        - complete declaration of dummy arguments.
 !        - make the code more consistent with the one of CPGLAG, especially DM.
 !        - adapt to LADINE cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   30-Jul-2008 J. Masek    Dataflow for new SLHD interpolators.
+! End Modifications
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT and INPUT-OUTPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
@@ -136,15 +135,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDY(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
-! * OUTPUT:
-INTEGER(KIND=JPIM) :: IBUFP1(NDGSAG:NDGENG)
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IEND, IFLDX, IST, JROF
 REAL(KIND=JPRB)    :: ZDUMARR(1,1,1)
 LOGICAL   :: LLLSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "gptf1.intfb.h"
 #include "ladine.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPG2LAG',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -153,7 +159,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   COMPUTE "IST", "IEND"
 
-IF (LHOOK) CALL DR_HOOK('CPG2LAG',0,ZHOOK_HANDLE)
 IST   = 1
 IEND  = KNUMB
 IF(NSTEP < NSTOP2) THEN
@@ -172,7 +177,7 @@ ENDIF
 IF(LSLAG) THEN
 
   IFLDX=NFLDSLB1
-  CALL LADINE(IST,IEND,KASLB1,NPROMA,1,IFLDX,IBUFP1,&
+  CALL LADINE(IST,IEND,KASLB1,NPROMA,1,IFLDX,&
    & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,PGNORDL,&
    & PGNORDM,PRINDX,PRINDY,&
    & PB1(1,MSLB1UR0),PB1(1,MSLB1VR0),&

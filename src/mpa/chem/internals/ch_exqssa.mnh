@@ -107,6 +107,7 @@ DO JI=1, IITER
 !
 !*       2.1  calculate production and loss terms
 !
+  ZCONC(:,:) = MAX(ZCONC(:,:), 1E-10)
   CALL CH_PRODLOSS(ZTIME,ZCONC,ZPROD,ZLOSS,KMI,KVECNPT,KEQ)
 !
 ! elimiate negative loss rates that may be inherited from the transport scheme
@@ -158,6 +159,7 @@ DO JI=1, IITER
 !
 !*      2.3  calculate new production and loss terms
 !
+  ZCONC2(:,:) = MAX(ZCONC2(:,:), 1E-10)
   CALL CH_PRODLOSS(ZTIME+0.5*ZSTEP,ZCONC2,ZPROD,ZLOSS,KMI,KVECNPT,KEQ)
 !
 ! elimiate negative loss rates that may be inherited from the transport scheme

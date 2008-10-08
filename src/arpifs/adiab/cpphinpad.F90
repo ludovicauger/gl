@@ -32,13 +32,14 @@ SUBROUTINE CPPHINPAD(KST,KEND,&
 !    --------------
 !       99-01, code optimization - M. Janiskova
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 ! ---------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NPROMM
+
+! ---------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -60,6 +61,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDELP0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PEVEL0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCVGQ5(NPROMM,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCVGQ(NPROMM,NFLEVG) 
+
+! ---------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZED5(NPROMA,NFLEVG)
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -67,13 +71,16 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZED
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+! ---------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPPHINPAD',0,ZHOOK_HANDLE)
+! ---------------------------------------------------------------------
+
 !*       1.1   ASTRONOMY.
 
 !     This computation was already done in CPPHINPADT
 
-!*    0.1.2 Convergence of humidity and physical wind components.
+!*    1.1.2 Convergence of humidity and physical wind components.
 
-IF (LHOOK) CALL DR_HOOK('CPPHINPAD',0,ZHOOK_HANDLE)
 DO JLEV=1,NFLEVG
   DO JROF=KST,KEND
     PCVGQ5(JROF,JLEV)=&
@@ -138,6 +145,7 @@ DO JLEV=NFLEVG,1,-1
   ENDDO
 ENDDO
 
+! ---------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPPHINPAD',1,ZHOOK_HANDLE)
 END SUBROUTINE CPPHINPAD
 

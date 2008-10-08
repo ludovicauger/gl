@@ -16,7 +16,6 @@ SUBROUTINE LARMES25(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-#ifdef DOC
 !**** *LARMES25 - semi-LAgrangian scheme:  (adjoint version)
 !                Research of the MEdium point on the Sphere (2-d model)
 
@@ -150,11 +149,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !        R. El Khatib : 01-08-07 Pruning options
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -216,8 +213,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS5(KPROMA,KITER)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUF5(KPROMA,KITER) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVF5(KPROMA,KITER) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZLON5(KPROMA)
@@ -235,14 +231,19 @@ REAL(KIND=JPRB) :: ZC0(1), ZCL0(1), ZDTS22, ZDTS62, ZDTSA, ZINT5,&
  & ZVL0(1), ZZUZ0(1), ZZVZ0(1)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcin2.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARMES25',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARMES25',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMES25') CALL ABOR1('LARMES25: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -356,7 +357,7 @@ DO JITER=1,KITER
 
     CALL LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
      & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-     & KSTABUF,KBUFP,&
+     & KSTABUF,&
      & IWISA,IXLAG,IROT,LDPLANE,&
      & LLQMHW,LLQMHP,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&

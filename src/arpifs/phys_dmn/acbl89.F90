@@ -2,7 +2,7 @@ SUBROUTINE ACBL89  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
  !-----------------------------------------------------------------------
  ! - INPUT  2D .
  & PAPHI,  PAPHIF,   PAPRS,  PAPRSF, PT,&
- & PECT,   PQV,      PQICE,  PQLI,&
+ & PECT,   PQV,      PQICE,  PQLI, PNLAB, PNLABCVP ,&
  ! - INPUT  1D .
  & PGZ0,   PTS,&
  ! - OUTPUT 2D .
@@ -63,6 +63,8 @@ SUBROUTINE ACBL89  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
 ! PQV        : HUMIDITE SPECIFIQUE DE LA VAPEUR D'EAU.
 ! PQICE      : HUMIDITE SPECIFIQUE SOLIDE.
 ! PQLI       : HUMIDITE SPECIFIQUE LIQUIDE.
+! PNLAB      : Si 1 Presence d'un nuage Shallow
+! PNLABCVP   : Si 1 Presence d'un nuage Deep
 
 ! - 1D (DIAGNOSTIQUE) .
 
@@ -125,13 +127,18 @@ SUBROUTINE ACBL89  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      2007-10-26, E. Bazile and S. Malardel : bugs correction for Lm_down
 !                  ZDLUP1 replaced by ZDLDN1 and add deltaZ to Lm_down   
+!      2008-07-18  Y. Bouteloup : 1) Modification of mixing length in case of 
+!                                    shallow or deep convection cloud
+!                                 2) : lup(j) = max(lup(j),lup(j+1)-delta_phi)
+!                                 3) : ldn(j) = max(ldn(j),ldn(j-1)-delta_phi)
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCST   , ONLY :  RG       ,RETV     ,RKAPPA   ,RATM  
-USE YOMPHY0  , ONLY :  VKARMN   ,ALD      ,ECTMIN   ,ALMAVE   ,&
+USE YOMPHY   , ONLY :  LECSHAL  ,LECDEEP
+USE YOMPHY0  , ONLY :  VKARMN   ,ALD      ,ECTMIN   ,ALMAVE   ,ALMAVX  ,&
  & ARSC1    ,ACBRPHIM  
 
 IMPLICIT NONE
@@ -141,6 +148,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIAN 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLAB(KLON,KLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PNLABCVP(KLON,KLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPRS(KLON,0:KLEV) 
@@ -161,7 +170,8 @@ REAL(KIND=JPRB) :: ZGDZF   (KLON,KLEV),ZGDZH  (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETAH (KLON,0:KLEV),ZTHETA (KLON,KLEV),ZDTHETA (KLON,KLEV)
 REAL(KIND=JPRB) :: ZTHETAP (KLON,KLEV)
 
-REAL(KIND=JPRB) :: ZGLMUP (KLON),ZGLMDN (KLON),ZEN(KLON)
+REAL(KIND=JPRB) :: ZEN(KLON),ZGZBOT(KLON),ZGZTOP(KLON),ZGZBOTCVP(KLON),ZGZTOPCVP(KLON)
+REAL(KIND=JPRB) :: ZGLMUP (KLON,KLEV),ZGLMDN (KLON,KLEV),ZPHIH(KLON,KLEV)
 
 ! Tableaux pour les sorties sur listing (1D seulement)
 
@@ -172,9 +182,9 @@ REAL(KIND=JPRB) ::  ZDLDN,  ZDLDN1,  ZDLDN2,   ZQV, &
  & ZEPSX,  ZINCR,   ZG2L2SLD2, &
  & ZGLDIS, ZGLKARMN,ZGLMCBR, &
  & ZGLMINF,ZGLMIX,  ZPHI3MAX, &
- & ZPHIH,  ZPREF,   ZQC,      ZTEST,   ZTEST0, &
+ & ZPREF,   ZQC,      ZTEST,   ZTEST0, &
  & ZTESTM, ZUSX,    ZX,       ZZDTHVL, ZZDTHVLP, &
- & ZZTHVL, ZZTHVLP  
+ & ZZTHVL, ZZTHVLP, ZQCS, ZGZLCVPUP, ZGZLCVPDN
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -212,6 +222,31 @@ DO JLEV=KTDIAN+1,KLEV
     ZGDZF(JLON,JLEV) = PAPHIF(JLON,JLEV-1)-PAPHIF(JLON,JLEV)
   ENDDO ! JLON
 ENDDO   ! JLEV
+
+
+!!  Calcul de ZGZTOP et ZGZBOT de la cvpp et de la cvp
+
+ZGZTOP(:) = 0.0_JPRB
+ZGZBOT(:) = 100000.0_JPRB
+
+ZGZTOPCVP(:) = 0.0_JPRB
+ZGZBOTCVP(:) = 100000.0_JPRB
+
+DO JLEV=KTDIAN,KLEV
+  DO JLON=KIDIA,KFDIA
+     ZGZTOP(JLON) = MAX(ZGZTOP(JLON),PAPHIF(JLON,JLEV)*PNLAB(JLON,JLEV))
+     ZGZBOT(JLON) = (1.0_JPRB-PNLAB(JLON,JLEV))*ZGZBOT(JLON) &
+    &             + PNLAB(JLON,JLEV)*MIN(ZGZBOT(JLON),PAPHIF(JLON,JLEV))
+  ENDDO
+ENDDO    
+
+DO JLEV=KTDIAN,KLEV
+  DO JLON=KIDIA,KFDIA
+     ZGZTOPCVP(JLON) = MAX(ZGZTOPCVP(JLON),PAPHIF(JLON,JLEV)*PNLABCVP(JLON,JLEV))
+     ZGZBOTCVP(JLON) = (1.0_JPRB-PNLABCVP(JLON,JLEV))*ZGZBOTCVP(JLON) &
+    &             + PNLABCVP(JLON,JLEV)*MIN(ZGZBOTCVP(JLON),PAPHIF(JLON,JLEV))
+  ENDDO
+ENDDO    
 
 !*
 !     ------------------------------------------------------------------
@@ -304,6 +339,8 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
+ZQCS = 1.0E-6_JPRB
+
 !     --------------------------------------
 DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
 !     --------------------------------------
@@ -333,7 +370,7 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
 
   DO JLON=KIDIA,KFDIA
     ZEN   (JLON)=PECT(JLON,JLEV)
-    ZGLMUP(JLON)=0.0_JPRB
+    ZGLMUP(JLON,JLEV)=0.0_JPRB
   ENDDO ! JLON
 
   ! Le passage du demi-niveau JLEV au niveau
@@ -350,7 +387,7 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
     ZTESTM = ZTESTM+ZTEST
     ZDLUP2 =SQRT(ABS(ZEN(JLON)/ZINCR))*ZDLUP1
     ZDLUP  =ZTEST*ZDLUP1+(1.0_JPRB-ZTEST)*ZDLUP2
-    ZGLMUP(JLON)=ZGLMUP(JLON)+ZDLUP*ZTEST0
+    ZGLMUP(JLON,JLEV)=ZGLMUP(JLON,JLEV)+ZDLUP*ZTEST0
     ZEN   (JLON)=ZEN  (JLON)-ZINCR*ZTEST0
   ENDDO
 
@@ -377,7 +414,7 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
          & SQRT(ABS((ZUSX-0.5_JPRB)*(ZUSX-0.5_JPRB)&
          & +2.0_JPRB*ZUSX*ABS(ZEN(JLON)/ZINCR))) )*ZDLUP1  
         ZDLUP =ZTEST*ZDLUP1+(1.0_JPRB-ZTEST)*ZDLUP2
-        ZGLMUP(JLON)=ZGLMUP(JLON)+ZDLUP*ZTEST0
+        ZGLMUP(JLON,JLEV)=ZGLMUP(JLON,JLEV)+ZDLUP*ZTEST0
         ZEN   (JLON)=ZEN  (JLON)-ZINCR*ZTEST0
       ENDDO
     ENDIF
@@ -391,7 +428,7 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
 
   DO JLON=KIDIA,KFDIA
     ZEN   (JLON)=PECT(JLON,JLEV)
-    ZGLMDN(JLON)=0.0_JPRB
+    ZGLMDN(JLON,JLEV)=0.0_JPRB
   ENDDO ! JLON
 
   ! Le passage du demi-niveau JLEV au niveau
@@ -408,7 +445,7 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
     ZTESTM = ZTESTM+ZTEST
     ZDLDN2 =SQRT(ABS(ZEN(JLON)/ZINCR))*ZDLDN1
     ZDLDN  =ZTEST*ZDLDN1+(1.0_JPRB-ZTEST)*ZDLDN2
-    ZGLMDN(JLON)=ZGLMDN(JLON)+ZDLDN*ZTEST0
+    ZGLMDN(JLON,JLEV)=ZGLMDN(JLON,JLEV)+ZDLDN*ZTEST0
     ZEN   (JLON)=ZEN  (JLON)-ZINCR*ZTEST0
   ENDDO
 
@@ -434,7 +471,7 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
          & SQRT(ABS((ZUSX-0.5_JPRB)*(ZUSX-0.5_JPRB)&
          & +2.0_JPRB*ZUSX*ABS(ZEN(JLON)/ZINCR))) )*ZDLDN1  
         ZDLDN=ZTEST*ZDLDN1+(1.0_JPRB-ZTEST)*ZDLDN2
-        ZGLMDN(JLON)=ZGLMDN(JLON)+ZDLDN*ZTEST0
+        ZGLMDN(JLON,JLEV)=ZGLMDN(JLON,JLEV)+ZDLDN*ZTEST0
         ZEN   (JLON)=ZEN  (JLON)-ZINCR*ZTEST0
       ENDDO
     ENDIF
@@ -450,27 +487,75 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE
   !    -> KARMANN*"z"  :  DANS LA CLP
   ! - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
+  
   DO JLON=KIDIA,KFDIA
 
     ! On limite Ldown par la hauteur :
 
-    ZPHIH        =PAPHI(JLON,JLEV)-PAPHI(JLON,KLEV)+PGZ0(JLON)
+    ZPHIH(JLON,JLEV)   =PAPHI(JLON,JLEV)-PAPHI(JLON,KLEV)+PGZ0(JLON)
     ZTEST0   =0.5_JPRB+SIGN(0.5_JPRB,ZEN(JLON))
-    ZGLMDN(JLON)=ZGLMDN(JLON)+ZTEST0*(PAPHIF(JLON,KLEV)-PAPHI(JLON,KLEV))
+    ZGLMDN(JLON,JLEV)=ZGLMDN(JLON,JLEV)+ZTEST0*(PAPHIF(JLON,KLEV)-PAPHI(JLON,KLEV))
 
-    ZGLMDN(JLON) =MIN(ZPHIH, ZGLMDN(JLON))
+    ZGLMDN(JLON,JLEV) =MIN(ZPHIH(JLON,JLEV), ZGLMDN(JLON,JLEV))
+    
+    ! On majore par la hauteur de cvpp et de cvp
+    
+    IF (LECSHAL) THEN
+      ZGLMUP(JLON,JLEV) = MAX(ZGLMUP(JLON,JLEV),PNLAB(JLON,JLEV)*(ZGZTOP(JLON)-PAPHI(JLON,JLEV)))
+      ZGLMDN(JLON,JLEV) = MAX(ZGLMDN(JLON,JLEV),PNLAB(JLON,JLEV)*(PAPHI(JLON,JLEV)-ZGZBOT(JLON)))
+    ENDIF
+    IF (LECDEEP) THEN  
+      ZGZLCVPUP = MIN(RG*ALMAVX,ZGZTOPCVP(JLON)-PAPHI(JLON,JLEV))
+      ZGZLCVPDN = MIN(RG*ALMAVX,PAPHI(JLON,JLEV)-ZGZBOTCVP(JLON))
+      ZGLMUP(JLON,JLEV) = MAX(ZGLMUP(JLON,JLEV),PNLABCVP(JLON,JLEV)*ZGZLCVPUP)
+      ZGLMDN(JLON,JLEV) = MAX(ZGLMDN(JLON,JLEV),PNLABCVP(JLON,JLEV)*ZGZLCVPDN)
+    ENDIF  
 
+  ENDDO  ! jlon  
+ENDDO ! Jlev    
+
+
+!     --------------------------------------
+DO JLEV=KLEV-2,KTDIAN,-1 ! BOUCLE GENERALE Nr 2
+!     --------------------------------------
+  DO JLON=KIDIA,KFDIA
+
+    !  On veut que ça monte et descende au moins à la même hauteur !!
+    
+    ZGLMUP(JLON,JLEV) = MAX(ZGLMUP(JLON,JLEV),ZGLMUP(JLON,JLEV+1) &
+    &  + PAPHI(JLON,JLEV+1) - PAPHI(JLON,JLEV))
+
+  ENDDO  ! jlon  
+ENDDO ! Jlev    
+
+!     --------------------------------------
+DO JLEV=KTDIAN+1,KLEV-1 ! BOUCLE GENERALE Nr 3
+!     --------------------------------------
+  DO JLON=KIDIA,KFDIA
+
+    ZGLMDN(JLON,JLEV) = MAX(ZGLMDN(JLON,JLEV),ZGLMDN(JLON,JLEV-1) &
+    &  + PAPHI(JLON,JLEV)   - PAPHI(JLON,JLEV-1))
+
+  ENDDO  ! jlon  
+ENDDO ! Jlev    
+
+
+!     --------------------------------------
+DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE Nr 4
+!     --------------------------------------
+  DO JLON=KIDIA,KFDIA
+    
     ! La "nouvelle" longueur de melange de meso-NH 
     ! (devant approcher "2.8*g*z" pres de la surface) :
 
     ZGLMCBR=(0.5_JPRB*( &
-     & (MAX(ZGLMUP(JLON),1.E-10_JPRB))**(-2.0_JPRB/3._JPRB)&
-     & +(MAX(ZGLMDN(JLON),1.E-10_JPRB))**(-2.0_JPRB/3._JPRB)&
+     & (MAX(ZGLMUP(JLON,JLEV),1.E-10_JPRB))**(-2.0_JPRB/3._JPRB)&
+     & +(MAX(ZGLMDN(JLON,JLEV),1.E-10_JPRB))**(-2.0_JPRB/3._JPRB)&
      & )    )**(-3._JPRB/2.0_JPRB)  
 
     ! La limitation : L > LINF = MIN( 0.4*(G*z) , ALMAVE )
 
-    ZGLKARMN= VKARMN*ZPHIH
+    ZGLKARMN= VKARMN*ZPHIH(JLON,JLEV)
     ZGLMINF = MIN(RG*ALMAVE, ZGLKARMN)
 
     ZGLMIX   = MAX(ZGLMINF, ZGLMCBR)

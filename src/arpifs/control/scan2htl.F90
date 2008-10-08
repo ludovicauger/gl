@@ -3,12 +3,6 @@ SUBROUTINE SCAN2HTL(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
-USE YOMDYN   , ONLY : LFREIN
-USE YOMVX    , ONLY : VMAX
-
-#ifdef DOC
-
 !**** *SCAN2HTL* - Caller for SCAN2MTL
 
 !     Purpose.
@@ -55,34 +49,20 @@ USE YOMVX    , ONLY : VMAX
 !        - removal of LRPOLE in YOMCT0 and code under LRPOLE.
 !        Modified : 99-03-15 C. Temperton (TL of s-L, LMESSP=.T.)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM) ::     JLEV
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "scan2mtl.intfb.h"
 
 !     ------------------------------------------------------------------
-
-!*       1.    CALL COMPUTATIONS DONE IN GRID-POINT/FOURIER SPACE.
-!              ---------------------------------------------------
-
-!     Provisional protection in order to avoid using an unitialized
-!     value of VMAX in SPC if LFREIN=.T.
-!     To be updated when coding linear tangent code of enhanced diffusion.
-
 IF (LHOOK) CALL DR_HOOK('SCAN2HTL',0,ZHOOK_HANDLE)
-IF (LFREIN.AND.(CDCONF(4:4) /= '0')) THEN
-  DO JLEV=1,NFLEVG
-    VMAX(JLEV)=0.0_JPRB
-  ENDDO
-ENDIF
-
-!     -------------------------------------------------------------
+!     ------------------------------------------------------------------
 
 CALL SCAN2MTL(CDCONF)
 

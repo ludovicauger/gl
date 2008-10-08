@@ -6,13 +6,14 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NSMAX
 USE YOMLAP   , ONLY : NVALUE
 
-#ifdef DOC
-
 !**** *TRICSI*   - Solve the semi-implicit Helmholtz equation
 
 !     Purpose.    Solve the semi-implicit Helmholtz equation
 !     --------    in simple cases (for which
 !                 horizontal wavenumbers are independent)
+!                 via a tridiagonal matrix.
+!                 Can be used only in unstretched version of ARPEGE/IFS
+!                  with LIMPF=F.
 
 !**   Interface.
 !     ----------
@@ -37,7 +38,7 @@ USE YOMLAP   , ONLY : NVALUE
 !     Externals.
 !     ----------
 !          None.
-!          Called by SPC.
+!          Called by SPCSI.
 
 !     Reference.
 !     ----------
@@ -50,10 +51,9 @@ USE YOMLAP   , ONLY : NVALUE
 !     Modifications.
 !     --------------
 !      L. Isaksen :  96-12-12  Adapted for Message Passing
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -65,14 +65,18 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PCA(NSMAX,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCB(NSMAX,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCC(NSMAX,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(NFLEVG) 
-!     OUTPUT:
-!     INPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IN, JLEV, JSP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('TRICSI',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 DO JSP=KSPSTA,KSPEND
   PD(1,JSP)=PCB(NVALUE(JSP),1)*(PX(1,JSP)-PX(2,JSP))
 ENDDO

@@ -12,8 +12,8 @@ SUBROUTINE LARCINB( &
  & LDQMW,LDQMHW,LDQMT,LDQMHT,LDQMP,LDQMHP,&
  & LDQMVD,LDQMHVD,LDQMPD,LDQMHPD,&
  & LDSLPHY,LD2TLFF1,&
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
  & PVDERW,PHVW,&
  & PURL0,PVRL0,PX,&
  & PUSL,PVSL,PUSL2,PVSL2,PTSL,PTSL2,&
@@ -23,7 +23,6 @@ SUBROUTINE LARCINB( &
  & PUSLP,PVSLP,PTSLP,PGFLSLP,&
  & PDBBC,PDPHI,PGWS,&
  & PUSL_SI,PVSL_SI,PTSL_SI,PSVDSL_SI,PSPDSL_SI,&
- & PKAPPA,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT --------------------------------------------------------
@@ -92,18 +91,24 @@ SUBROUTINE LARCINB( &
 !                        of the 16 points interpolation grid.
 !          KLH0        - second value of index of the four western points
 !                        of the 16 points interpolation grid if needed.
-!          PDLO        - weights (distances) for horizontal interpolation
-!                        on a same longitude.
-!          PDLAT       - weight (distance) for horizontal interpolation
-!                        on a same latitude.
-!          PCLA        - weights (distances) for horizontal cubic interpolation
-!                        on a same latitude.
+!          PDLO        - distances for horizontal linear interpolations
+!                        in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO        - weights for horizontal cubic interpolations in
+!                        longitude (latitude rows 1, 2)
+!          PCLOSLD     - weights for horizontal cubic interpolations in
+!                        longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT       - distance for horizontal linear interpolations
+!                        in latitude
+!          PCLA        - weights for horizontal cubic interpolations
+!                        in latitude
+!          PCLASLD     - weights for horizontal cubic interpolations
+!                        in latitude, SLHD case
 !          KLEV        - lower level of the vertical interpolation
-!                        grid needed for vertical interpolations.
-!          PDVER       - weights (distances) for vertical linear interpolation
-!                        on a same vertical.
-!          PVINTW      - Vertical cubic interpolation weights.
-!          PVINTWS     - Vertical spline interpolation weights.
+!                        grid needed for vertical interpolations
+!          PDVER       - distance for vertical linear interpolation
+!          PVINTW      - vertical cubic interpolation weights
+!          PVINTWSLD   - vertical cubic interpolation weights, SLHD case
+!          PVINTWS     - vertical spline interpolation weights
 !          PVDERW      - weights to compute vertical derivatives necessary for
 !                        Hermite cubic vertical interpolation.
 !          PHVW        - Hermite vertical cubic interpolation weights.
@@ -148,7 +153,6 @@ SUBROUTINE LARCINB( &
 !          PDPHI       - (p/mRT) (3D) to interpolate at O.
 !          PGWS        - 2D quantity (gw_s) to interpolate at O(L).
 !          PUSL_SI to PSPDSL_SI: separate linear terms to interpolate at O.
-!          PKAPPA      - kappa function controlling mergence in the SLHD scheme
 
 !        INPUT/OUTPUT:
 !          KVSEPC      - vertical separation (used in SL adj, cubic interp)
@@ -331,6 +335,8 @@ SUBROUTINE LARCINB( &
 !                          - 2D spline interpolations.
 !   28-Aug-2007 F. Vana  removing the 4-points splines.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
+!   17-Sep-2008 F. Vana  updating arguments for LAITRE_GFL
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -379,11 +385,15 @@ LOGICAL           ,INTENT(IN)    :: LD2TLFF1
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMA,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMA,KFLEV,3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMA,KFLEV,1:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,KFLEV,4*KHVI) 
@@ -419,7 +429,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL_SI(KASLB1,KFLDN:KFLDX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSL_SI(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSVDSL_SI(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPDSL_SI(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON(KPROMA,KFLEV) 
@@ -468,11 +477,6 @@ INTEGER(KIND=JPIM) :: ISPDLAG, &
  & JROF, IMINSEP, IVSEP, JGFL  
 
 LOGICAL :: LLDONE
-LOGICAL :: LLSLHD_W                 ! for U and V
-LOGICAL :: LLSLHD_T                 ! for T
-LOGICAL :: LLSLHD_SPD               ! for NH pressure departure
-LOGICAL :: LLSLHD_SVD               ! for NH vertical divergence
-LOGICAL :: LLSLHD_GFL               ! for GFL variables
 LOGICAL :: LLNOSLHD
 LOGICAL :: LL1,LL2,LL3
 
@@ -514,37 +518,8 @@ ELSE
   ISPDLAG=0
 ENDIF
 
-! * SL horizontal diffusion:
+! * switch for GMV fields where SLHD is not applied
 LLNOSLHD=.FALSE.
-IF (NSITER == 0 ) THEN
-  ! * GMV variables:
-  LLSLHD_W = LSLHD_W
-  LLSLHD_T = LSLHD_T 
-  LLSLHD_SPD = LSLHD_SPD
-  LLSLHD_SVD = LSLHD_SVD 
-  ! * GFL variables 
-  ! (Note: Here this parameter is expressing the allowance of SLHD
-  !        since interpolation kind is already defined by GFL 
-  !        attribute. Hence .T. means just that SLHD is allowed
-  !        if the interpolation contained it.)
-  LLSLHD_GFL=.TRUE.
-ELSE
-
-  ! - In this case the PC scheme is activated and the SLHD interpolations
-  !   are activated at the last iteration of the corrector step only.
-
-  ! * GMV variables:
-  LLSLHD_W = LSLHD_W .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_T = LSLHD_T .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_SPD = LSLHD_SPD .AND. (NSITER == NCURRENT_ITER)
-  LLSLHD_SVD = LSLHD_SVD .AND. (NSITER == NCURRENT_ITER)
-  ! * GFL variables 
-  ! (Note: This parameter is expressing the allowance of SLHD,
-  !        since interpolation kind is already defined by GFL
-  !        attribute. Hence .T. means just that SLHD is allowed
-  !        if the interpolation contained it.)
-  LLSLHD_GFL = (NSITER == NCURRENT_ITER)
-ENDIF
 
 ! * calculation of KVSEPC and KVSEPL:
 IF (LDFINDVSEP) THEN
@@ -611,9 +586,10 @@ IF (KWISA == 3) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & LLSLHD_W,LDQMW,LDQMHW,&
-   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PUSL,&
-   & PUF,'LAITRE_GMV')
+   & LSLHD_W,LDQMW,LDQMHW,&
+   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+   & PUSL,PUF,'LAITRE_GMV')
 
   IF(IWLAG == 3) THEN
 
@@ -622,9 +598,10 @@ IF (KWISA == 3) THEN
       ! Interpolate U at the origin point and use PUFZ
       ! to store the interpolated quantities.
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & LLSLHD_W,LDQMW,LDQMHW,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PURL0,&
-       & PUFZ,'LAITRE_GMV')
+       & LSLHD_W,LDQMW,LDQMHW,&
+       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+       & PURL0,PUFZ,'LAITRE_GMV')
     ELSE
       ! Save PUF in case of refined treatment of
       ! Coriolis term and lagged physics in 2TL scheme:
@@ -661,9 +638,10 @@ IF (KWISA == 3) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & LLSLHD_W,LDQMW,LDQMHW,&
-   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PVSL,&
-   & PVF,'LAITRE_GMV')
+   & LSLHD_W,LDQMW,LDQMHW,&
+   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+   & PVSL,PVF,'LAITRE_GMV')
 
   IF(IWLAG == 3) THEN
 
@@ -672,9 +650,10 @@ IF (KWISA == 3) THEN
       ! Interpolate V at the origin point and use PVFZ
       ! to store the interpolated quantities.
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & LLSLHD_W,LDQMW,LDQMHW,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PVRL0,&
-       & PVFZ,'LAITRE_GMV')
+       & LSLHD_W,LDQMW,LDQMHW,&
+       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+       & PVRL0,PVFZ,'LAITRE_GMV')
 
     ELSE
       ! Save PVF in case of refined treatment of
@@ -712,9 +691,10 @@ IF (KWISA == 3) THEN
 
   ! --- part of the RHS requiring a "high order" interpolation:
   CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-   & LLSLHD_T,LDQMT,LDQMHT,&
-   & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PTSL,&
-   & PTF,'LAITRE_GMV')
+   & LSLHD_T,LDQMT,LDQMHT,&
+   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+   & PTSL,PTF,'LAITRE_GMV')
 
   IF(ITLAG == 3) THEN
 
@@ -750,9 +730,10 @@ IF (KWISA == 3) THEN
 
     ! --- part of the RHS requiring a "high order" interpolation:
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-     & LLSLHD_SPD,LDQMPD,LDQMHPD,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PSPDSL,&
-     & PSPDF,'LAITRE_GMV')
+     & LSLHD_SPD,LDQMPD,LDQMHPD,&
+     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+     & PSPDSL,PSPDF,'LAITRE_GMV')
 
     IF(ISPDLAG == 3) THEN
 
@@ -792,9 +773,10 @@ IF (KWISA == 3) THEN
     ! --- part of the RHS requiring a "high order" interpolation:
     IF (LL1.OR.LL2.OR.LNH_GEOGW) THEN
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & LLSLHD_SVD,LDQMVD,LDQMHVD,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PSVDSL,&
-       & PSVDF,'LAITRE_GMV')
+       & LSLHD_SVD,LDQMVD,LDQMHVD,&
+       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+       & PSVDSL,PSVDF,'LAITRE_GMV')
     ENDIF
 
     ! --- "X" variable requiring a "high order" interpolation,
@@ -803,8 +785,9 @@ IF (KWISA == 3) THEN
     IF ((LL1.OR.LL3).AND.(NVDVAR == 4)) THEN
       CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
        & LLNOSLHD,LDQMVD,LDQMHVD,&
-       & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PNHXSL,&
-       & PNHXF,'LAITRE_GMV')
+       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+       & PNHXSL,PNHXF,'LAITRE_GMV')
     ENDIF
 
     IF(ISVDLAG == 3) THEN
@@ -849,13 +832,13 @@ IF (KWISA == 3) THEN
     IF(YGFLC(JGFL)%LADV) THEN
       
       ! --- part of the RHS requiring a "high order" interpolation:
-      CALL LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
-       & KHVI,YGFLC(JGFL)%CSLINT,LLSLHD_GFL,&
-       & KL0(1,1,0),PDLO,&
-       & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
-       & PVDERW,PHVW,PKAPPA,&
-       & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
-       & PGFLSPSL(1,KFLDN,YGFLC(JGFL)%MP_SPL),&
+      CALL LAITRE_GFL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,KHVI, &
+       & YGFLC(JGFL)%CSLINT, &
+       & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+       & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD,PVINTWS, &
+       & PVDERW,PHVW, &
+       & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1), &
+       & PGFLSPSL(1,KFLDN,YGFLC(JGFL)%MP_SPL), &
        & PGFLF(1,1,JGFL), &
        & 'LAITRE_GFL')
 
@@ -882,7 +865,7 @@ ENDIF
 ! * The interpolations are tri-dimensional and 2D ones.
 !   Remark: 
 !   The available 2D "high order" interpolators are
-!   LAIDDI, LAIDQM.
+!   LAIDDI and LAIDQM.
 !   The SLHD interpolator is never applied to continuity equation.
 
 IF (KWISA == 3) THEN
@@ -893,8 +876,9 @@ IF (KWISA == 3) THEN
   IF(IVLAG == 2) THEN
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
      & LLNOSLHD,LDQMP,LDQMHP,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PCSL,&
-     & PCF,'LAITRE_GMV')
+     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+     & PCSL,PCF,'LAITRE_GMV')
   ENDIF
 
   ! --- 3D part of the RHS requiring a trilinear interpolation:
@@ -911,13 +895,15 @@ IF (KWISA == 3) THEN
 
   ! --- 2D part of the RHS requiring a "high order" interpolation:
   IF(.NOT.LDQMP.AND..NOT.LDQMHP) THEN
-    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
-     & PX,PDP)  
+    CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PCLA,PDLO,PCLO,KLH0(1,1,0), &
+     & PX,PDP)
   ELSE
-    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PCLA,PDLO,KLH0(1,1,0),&
-     & PX,PDP)  
+    CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+     & KFLDN,KFLDX, &
+     & PCLA,PDLO,PCLO,KLH0(1,1,0), &
+     & PX,PDP)
   ENDIF
 
 ENDIF
@@ -931,10 +917,9 @@ ENDIF
 !   the horizontal quantity "GWD" which requires a horizontal
 !   interpolation).
 !   Remark: the available 3D "high order" interpolators are
-!   LAITRI,LAITQM and LAITQMH here;
+!   LAITRI, LAITQM and LAITQMH (called via LAITRE_GMV and LAITRE_GFL);
 !   the 3D trilinear interpolator is LAITLI;
-!   the available 2D "high order" interpolators are
-!   LAIDDI, LAIDQM.
+!   the available 2D "high order" interpolators are LAIDDI and LAIDQM.
 !   The SLHD interpolator is never applied on these variables.
 
 IF (KWISA == 3) THEN
@@ -954,8 +939,9 @@ IF (KWISA == 3) THEN
   IF ((LDVERCOR.OR.(LRWSDLW.AND.LRWSDLR)).AND.LDADVFW) THEN
     CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
      & LLNOSLHD,LDQMW,LDQMHW,&
-     & KL0(1,1,0),PDLO,PDLAT,PCLA,PDVER,PVINTW,PKAPPA,PRSSASL,&
-     & PRSAF,'LAITRE_GMV')
+     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+     & PRSSASL,PRSAF,'LAITRE_GMV')
   ENDIF
 
   ! * Additional terms required for diagnostic BBC in NH model.
@@ -972,31 +958,37 @@ IF (KWISA == 3) THEN
   IF (LDNHDYN.AND.LRDBBC) THEN
 
     IF(.NOT.LDQMHVD.AND..NOT.LDQMVD) THEN
-      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-       & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-       & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1, &
+       & KFLDN,KFLDX, &
+       & PCLA(1:KPROMA,KFLEV,1:3),PDLO(1:KPROMA,KFLEV,0:3), &
+       & PCLO(1:KPROMA,KFLEV,1:3,1:2),KLH0(1:KPROMA,KFLEV,0:3), &
+       & PGWS,PGWSF)
     ELSE
-      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-       & KFLDX,PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-       & PDLO(1:KPROMA,KFLEV,0:3),KLH0(1:KPROMA,KFLEV,0:3),PGWS,PGWSF)  
+      CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1, &
+       & KFLDN,KFLDX, &
+       & PCLA(1:KPROMA,KFLEV,1:3),PDLO(1:KPROMA,KFLEV,0:3), &
+       & PCLO(1:KPROMA,KFLEV,1:3,1:2),KLH0(1:KPROMA,KFLEV,0:3), &
+       & PGWS,PGWSF)
     ENDIF
 
     IF (ISVDLAG == 2) THEN
 
-      CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,KFLDX,&
-       & LLNOSLHD,LDQMVD,LDQMHVD,&
-       & KL0(1:KPROMA,KFLEV,0:3),PDLO(1:KPROMA,KFLEV,0:3),&
-       & PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-       & PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4),&
-       & PKAPPA,PDBBC,&
-       & PDBBCF,'LAITRE_GMV')
-      CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,KFLDX,&
-       & LLNOSLHD,LDQMVD,LDQMHVD,&
-       & KL0(1:KPROMA,KFLEV,0:3),PDLO(1:KPROMA,KFLEV,0:3),&
-       & PDLAT(1:KPROMA,KFLEV),PCLA(1:KPROMA,KFLEV,2:4),&
-       & PDVER(1:KPROMA,KFLEV),PVINTW(1:KPROMA,KFLEV,2:4),&
-       & PKAPPA,PDPHI,&
-       & PDPHIF,'LAITRE_GMV')
+      CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,KFLDX, &
+       & LLNOSLHD,LDQMVD,LDQMHVD, &
+       & KL0(1:KPROMA,KFLEV,0:3),PDLO(1:KPROMA,KFLEV,0:3), &
+       & PCLO(1:KPROMA,KFLEV,1:3,1:2),PCLOSLD(1:KPROMA,KFLEV,1:3,1:2), &
+       & PDLAT(1:KPROMA,KFLEV), &
+       & PCLA(1:KPROMA,KFLEV,1:3),PCLASLD(1:KPROMA,KFLEV,1:3), &
+       & PVINTW(1:KPROMA,KFLEV,1:3),PVINTWSLD(1:KPROMA,KFLEV,1:3), &
+       & PDBBC,PDBBCF,'LAITRE_GMV')
+      CALL LAITRE_GMV(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,KFLDX, &
+       & LLNOSLHD,LDQMVD,LDQMHVD, &
+       & KL0(1:KPROMA,KFLEV,0:3),PDLO(1:KPROMA,KFLEV,0:3), &
+       & PCLO(1:KPROMA,KFLEV,1:3,1:2),PCLOSLD(1:KPROMA,KFLEV,1:3,1:2), &
+       & PDLAT(1:KPROMA,KFLEV), &
+       & PCLA(1:KPROMA,KFLEV,1:3),PCLASLD(1:KPROMA,KFLEV,1:3), &
+       & PVINTW(1:KPROMA,KFLEV,1:3),PVINTWSLD(1:KPROMA,KFLEV,1:3), &
+       & PDPHI,PDPHIF,'LAITRE_GMV')
 
     ELSEIF (ISVDLAG == 3) THEN
 

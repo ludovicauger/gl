@@ -9,8 +9,6 @@ USE YOMCST   , ONLY : RV       ,RCPD     ,RCPV     ,RETV     ,&
  & RGAMS    ,RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY   , ONLY : LNEIGE
 
-#ifdef DOC
-
 !**** *GPEPT*    Compute the equivalent potential temperature on model levels
 
 !      PURPOSE.
@@ -45,7 +43,6 @@ USE YOMPHY   , ONLY : LNEIGE
 !        ORIGINAL : 94-04-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     -----------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -57,6 +54,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTETA(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTT0(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTETAE(KPROMA,KFLEV) 
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF
@@ -64,14 +62,19 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZCPS, ZDELTA, ZES, ZESP, ZLH, ZQS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fcttrm.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPEPT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.COMPUTE POTENTIAL EQUIVALENT TEMPERATURE ON MODEL LEVELS
 !          --------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPEPT',0,ZHOOK_HANDLE)
 DO JLEV = 1, KFLEV
   DO JROF = KSTART, KPROF
 

@@ -96,7 +96,6 @@ USE YOMCST   , ONLY : RA       ,RG
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
@@ -109,8 +108,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUSF(KPROMA,KFLEV) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZUSG, Z2SAG
@@ -118,13 +118,16 @@ REAL(KIND=JPRB) :: ZUSG, Z2SAG
 REAL(KIND=JPRB) :: ZKENE(KPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPVCMUS',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPVCMUS') CALL ABOR1('GPVCMUS: BAD NUMBER OF ARGUMENTS!')
 
 ! ------------------------------------------------------------------

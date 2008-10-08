@@ -57,7 +57,6 @@ SUBROUTINE GPNOXAD(KPROMA,KSTART,KPROF,KFLEV,PNO2,PT,PO3,PNOX,PSOL,PJNO2,PRXP,&
 !        Original : 92-06-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Dethof      04-Jan-2007 Adapt for NOx operator
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -66,6 +65,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NPPM
 USE YOMCST   , ONLY : RG, RD, RNAVO,RPI
 USE YOMANCS  , ONLY : RMDI
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -85,6 +86,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PO35(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PNOX5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PJNO25(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,NPPM) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB)  :: ZNO25(KPROMA,KFLEV)
@@ -100,10 +104,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('GPNOXAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    COMPUTES HALF LEVEL NO2 columns
 !              --------------------------------
-
-IF (LHOOK) CALL DR_HOOK('GPNOXAD',0,ZHOOK_HANDLE)
 
 ZRATIO=0.0_JPRB
 ZDELP=0.0_JPRB

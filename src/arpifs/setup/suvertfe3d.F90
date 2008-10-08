@@ -4,9 +4,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
-USE YOMGEM   , ONLY : VETAH    ,VETAF
+USE YOMGEM   , ONLY : VFE_ETAH ,VFE_ETAF
 USE YOMCVER  , ONLY : RDERI
-#ifdef DOC
 
 !**** *SUVERTFE3D*  - Setup VERTical Finite Element Derivative based on
 !                    cubic (3) elements
@@ -50,9 +49,8 @@ USE YOMCVER  , ONLY : RDERI
 !     Modifications.
 !     --------------
 !        Original : 2004-10
-
+!        K. Yessad (Sep 2008): use VFE_ETAH and VFE_ETAF
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -95,23 +93,25 @@ FDD(XX,XA,XB,XC,XD,YA,YB,YC,YD)=                  &
  & + XX*( (3._JPRB*XC*YD+2._JPRB*XD*YC      )/5._JPRB   &
  & + XX*( (3._JPRB*XD*YD               )/6._JPRB))))))
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTFE3D',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 IDIM=NFLEVG+4
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 
 ! compute distance between nodes (full eta levels)
 
-ZDELTA( 0)=2._JPRB*(VETAF(1)-VETAH(0))
+ZDELTA( 0)=2._JPRB*(VFE_ETAF(1)-VFE_ETAH(0))
 ZD0=ZDELTA( 0)
 ZD0H=0.5_JPRB*ZD0
 ZDELTA(-3)=ZDELTA(0)
 ZDELTA(-2)=ZDELTA(0)
 ZDELTA(-1)=ZDELTA(0)
 DO JK=1,NFLEVG-1
-  ZDELTA(JK)=VETAF(JK+1)-VETAF(JK)
+  ZDELTA(JK)=VFE_ETAF(JK+1)-VFE_ETAF(JK)
 ENDDO
-ZDELTA(NFLEVG)=2._JPRB*(VETAH(NFLEVG) -VETAF(NFLEVG))
+ZDELTA(NFLEVG)=2._JPRB*(VFE_ETAH(NFLEVG) -VFE_ETAF(NFLEVG))
 ZDNH=ZDELTA(NFLEVG)*0.5_JPRB
 ZDELTA(NFLEVG+1)=ZDELTA(NFLEVG)
 ZDELTA(NFLEVG+2)=ZDELTA(NFLEVG)
@@ -381,14 +381,14 @@ DO JR=1,NFLEVG
     RDERI(JR,JC)=ZDERI(JR+2,JC+2)
   ENDDO
   RDERI(JR,1)=ZDERI(JR+2,3)+2._JPRB* ZDERI(JR+2,2)- &
-                    &ZDERI(JR+2,1)/(VETAF(2)-VETAF(1))
+                    &ZDERI(JR+2,1)/(VFE_ETAF(2)-VFE_ETAF(1))
   RDERI(JR,NFLEVG)=ZDERI(JR+2,NFLEVG+2)+2._JPRB* ZDERI(JR+2,NFLEVG+3)- &
-                    &ZDERI(JR+2,NFLEVG+4)/(VETAF(NFLEVG-1)-VETAF(NFLEVG))
-  RDERI(JR,2)= ZDERI(JR+2,4)-ZDERI(JR+2,2)+ZDERI(JR+2,1)/(VETAF(2)-VETAF(1))
+                    &ZDERI(JR+2,NFLEVG+4)/(VFE_ETAF(NFLEVG-1)-VFE_ETAF(NFLEVG))
+  RDERI(JR,2)= ZDERI(JR+2,4)-ZDERI(JR+2,2)+ZDERI(JR+2,1)/(VFE_ETAF(2)-VFE_ETAF(1))
   RDERI(JR,NFLEVG-1)= ZDERI(JR+2,NFLEVG+1)-ZDERI(JR+2,NFLEVG+3)+&
-                    &ZDERI(JR+2,NFLEVG+4)/(VETAF(NFLEVG-1)-VETAF(NFLEVG))
+                    &ZDERI(JR+2,NFLEVG+4)/(VFE_ETAF(NFLEVG-1)-VFE_ETAF(NFLEVG))
 ENDDO
 
-
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUVERTFE3D',1,ZHOOK_HANDLE)
 END SUBROUTINE SUVERTFE3D

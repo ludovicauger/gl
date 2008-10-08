@@ -16,8 +16,6 @@ USE YOMVAR   , ONLY : LFDBERR
 USE MPL_MODULE  , ONLY : MPL_BARRIER, MPL_END
 USE YOMSIG,   ONLY : RESTART
 
-#ifdef DOC
-
 !**** *CNT0*  - Routine which controls the job at level 0.
 
 !     Purpose.
@@ -71,12 +69,11 @@ USE YOMSIG,   ONLY : RESTART
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        M. Drusch    : 17-01-07  new config 302 / simplified EKF for soil moisture
+!        K. Yessad    : 15-Sep-08 prune conf 951.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * EXTERNAL INTEGER FUNCTIONS:
 INTEGER(KIND=JPIB), EXTERNAL :: GETHWM, GETRSS, GETCURHEAP, GETSTK, GETMAXSTK
 
 INTEGER(KIND=JPIM) ::  ICONFI
@@ -102,7 +99,6 @@ END INTERFACE
 #include "csekf1.intfb.h"
 #include "cormass.intfb.h"
 #include "cprep1.intfb.h"
-#include "cprep2.intfb.h"
 #include "cprep5.intfb.h"
 #include "cseaice.intfb.h"
 #include "ctl1.intfb.h"
@@ -121,12 +117,13 @@ END INTERFACE
 #include "su0yomb.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 !*       1.    Initialize level 0 commons.
 !              ---------------------------
 
 !*       1.0   Statistics gathering
 
-IF (LHOOK) CALL DR_HOOK('CNT0',0,ZHOOK_HANDLE)
 IF(LLFIRSTCALL) THEN
   CALL GSTATS(0,0)
   LLFIRSTCALL = .FALSE.
@@ -230,10 +227,6 @@ ELSEIF(ICONFI == 9)THEN
     ELSE
       CALL CPREP1
     ENDIF
-  ELSEIF (NCONF == 951) THEN
-    WRITE(UNIT=NULOUT,FMT='('' SETTING UP FINAL CONDITIONS''&
-     & ,2I6)')ICONFI,NCONF  
-    CALL CPREP2
   ENDIF
 ELSE
   WRITE(UNIT=NULOUT,FMT='('' ERROR CNT0  JOB'',2I6)')ICONFI,NCONF

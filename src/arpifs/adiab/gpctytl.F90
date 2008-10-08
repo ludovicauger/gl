@@ -70,7 +70,9 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVERTFE
-USE YOMGEM   , ONLY : VBF,  VRDETAH
+USE YOMGEM   , ONLY : VBF,  VFE_RDETAH
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -107,8 +109,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL5(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSDIV5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPREF5(KPROMA,KFLEV) 
-!     ------------------------------------------------------------------
-!     ------------------------------------------------------------------
+
 !     ------------------------------------------------------------------
 !          ZVP(KPROMA,KFLEV)     : V.GRAD(PS)
 REAL(KIND=JPRB) :: ZVP(KPROMA,KFLEV)
@@ -119,14 +120,19 @@ REAL(KIND=JPRB) :: ZPSDIV(KPROMA,KFLEV+1)
 INTEGER(KIND=JPIM) :: JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "verint.intfb.h"
 
 !     ------------------------------------------------------------------
 
-!*      51.    COMPUTES V.GRAD(PS).TRAJECTORY
+IF (LHOOK) CALL DR_HOOK('GPCTYTL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+!*      5.     COMPUTES V.GRAD(PS).TRAJECTORY
 !              --------------------
 
-IF (LHOOK) CALL DR_HOOK('GPCTYTL',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
   DO JROF=KSTART,KPROF
     ZVP5(JROF,JLEV)= PU5(JROF,JLEV)*PSPL5(JROF)+PV5(JROF,JLEV)*PSPM5(JROF)
@@ -165,7 +171,7 @@ ENDDO
 IF(LVERTFE) THEN
   DO JLEV=1,KFLEV
     DO JROF=KSTART,KPROF
-      ZSDIV(JROF,JLEV)=PDIVDP(JROF,JLEV)*VRDETAH(JLEV)
+      ZSDIV(JROF,JLEV)=PDIVDP(JROF,JLEV)*VFE_RDETAH(JLEV)
     ENDDO
   ENDDO
   CALL VERINT(KPROMA,KSTART,KPROF,KFLEV,ZSDIV,ZPSDIV,0)

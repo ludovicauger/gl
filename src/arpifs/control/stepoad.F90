@@ -3,15 +3,11 @@ SUBROUTINE STEPOAD(CDCONF)
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YEMCT0   , ONLY : NECRIPL  ,NECOAD
 USE YEMDIM   , ONLY : LECOBI
-USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LOPDIS   ,LELAM    ,LNHDYN   , &
- &                    LPC_OLD
+USE YOMCT0   , ONLY : NSTART   ,NSTOP    ,LOPDIS   ,LELAM
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYN   , ONLY : NSITER   ,NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-
-#ifdef DOC
 
 !**** *STEPOAD*  - Controls adjoint integration at lowest level
 
@@ -87,7 +83,6 @@ USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
 !   10-Jun-2004 J. Masek   NH cleaning (LPC_NOTR)
 ! End Modifications
 !------------------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -109,8 +104,6 @@ INTERFACE
 END INTERFACE
 
 #include "ecoupl1ad.intfb.h"
-#include "espawrad.intfb.h"
-#include "espayad.intfb.h"
 #include "espchad.intfb.h"
 #include "etransdirhad.intfb.h"
 #include "etransinvhad.intfb.h"
@@ -171,20 +164,7 @@ IF(CDCONF(9:9) /= '0')THEN
   IF (.NOT.LELAM) THEN
     CALL SPCHAD(CDCONF(9:9))
   ELSE
-!*      standard spectral computations
     CALL ESPCHAD(CDCONF(9:9))
-!*      iteration of S.-I. solver if required
-!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-!* !!!! This condition could be potential problem for RUBC !!!
-!* !!!! so RUBC need to be run with LPC_OLD=.TRUE.         !!!
-!*!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-    IF (NSITER > 0.AND.LNHDYN.AND.LPC_OLD) THEN
-      IF (NCURRENT_ITER == 0) THEN
-        CALL ESPAWRAD
-      ELSEIF (NCURRENT_ITER /= 0) THEN
-        CALL ESPAYAD(CDCONF(9:9))
-      ENDIF
-    ENDIF
   ENDIF
 ENDIF
 !     ------------------------------------------------------------------

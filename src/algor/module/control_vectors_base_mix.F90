@@ -12,6 +12,7 @@ MODULE CONTROL_VECTORS_BASE_MIX
 !   Modifications.
 !   -------------- 
 !     Original   25-Jul-2004 Split from CONTROL_VECTORS
+!     A. Deckmyn 01-Oct-2008 LAM-wavelet Jb
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -21,7 +22,7 @@ USE CONTROL_VECTORS_DATA_MIX, ONLY: &
      & nsmax, nmsmax, nserr, nflevl, nflevg, &
      & nctl3, nctl2, nctl1, nparam, nscales, &
      & nproma, nlentovscv, nlentovscvg, nvatovv, nblocksl, ngptotg, &
-     & mytsoff, nobntvg, nobntv, ltscv
+     & mytsoff, nobntvg, nobntv, ltscv, nblocksg
 
 IMPLICIT NONE
 PRIVATE
@@ -138,7 +139,7 @@ IF (ydcv%linitcv) THEN
     ilen=ylsp%nspsizeg
     ydcv%nsizeg=ilen
     CALL deallocate_spec(ylsp)
-  ELSE
+  ELSEIF (.NOT. lelam) THEN
     if (ydcv%nscales==NSCALES) then
       ilen=nproma*(nflevg*ydcv%ns3d+ydcv%ns2d)*sum(nblocksl(:))
     else
@@ -170,6 +171,14 @@ IF (ydcv%linitcv) THEN
       ibgn = ibgn + ilen
     ENDDO
     if (ibgn /= 1+iend_ic) CALL ABOR1 ('Error defining indices for initcv')
+  ELSE ! LAM wavelets
+! ilen_l =4*NWAVLATS*NWAVDIMY*(4*NFLEVG+1)
+    ilen = 4*(nctl3*nflevg+nctl2)*nblocksl(1)*nblocksl(2)
+    ibgn_ic=1
+    iend_ic=ilen
+    ydcv%nsizel=ilen
+! ilen_g =4*NWAVDIMX*NWAVDIMY*(4*NFLEVG+1)
+    ydcv%nsizeg = 4*(nctl3*nflevg+nctl2)*nblocksg(1)*nblocksg(2)
   ENDIF
 ENDIF
 

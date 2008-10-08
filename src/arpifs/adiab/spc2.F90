@@ -14,8 +14,6 @@ USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDISP    ,RDHI     ,&
 USE YOMLAP   , ONLY : NASM0    ,NSE0L    ,RLAPDI   ,RLAPIN
 USE YOMGEM   , ONLY : RSTRET
 
-#ifdef DOC
-
 !**** *SPC2* - SPECTRAL SPACE COMPUTATIONS MULTITASKED ON ZONAL WAVE NUMBER.
 
 !                Caution! Only works for a triangular troncature, i.e.
@@ -80,7 +78,6 @@ USE YOMGEM   , ONLY : RSTRET
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
 
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

@@ -48,7 +48,6 @@ SUBROUTINE GPPWCAD(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP,PQ5,PRXP5)
 !     --------------
 !        Original : 92-06-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,6 +55,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
 USE YOMCST   , ONLY : RG
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -68,17 +69,21 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PQ(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRXP(KPROMA,0:KFLEV,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP5(KPROMA,0:KFLEV,NPPM) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB) :: ZDELP, ZDELP5, ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPPWCAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
 !              -----------------------
 
-IF (LHOOK) CALL DR_HOOK('GPPWCAD',0,ZHOOK_HANDLE)
 ZRGI=1.0_JPRB/RG
 DO JLEV=KFLEV,1,-1
   DO JL=KSTART,KPROF

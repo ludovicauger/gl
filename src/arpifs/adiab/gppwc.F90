@@ -44,7 +44,6 @@ SUBROUTINE GPPWC(KPROMA,KSTART,KPROF,KFLEV,PWCH,PQ,PRXP)
 !     --------------
 !        Original : 92-06-08
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,6 +51,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPPM
 USE YOMCST   , ONLY : RG
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -62,17 +63,21 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWCH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JL, JLEV
 
 REAL(KIND=JPRB) :: ZDELP, ZRGI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPPWC',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PWC
 !              -----------------------
 
-IF (LHOOK) CALL DR_HOOK('GPPWC',0,ZHOOK_HANDLE)
 ZRGI=1.0_JPRB/RG
 DO JL=KSTART,KPROF
   PWCH(JL,0)=0.0_JPRB

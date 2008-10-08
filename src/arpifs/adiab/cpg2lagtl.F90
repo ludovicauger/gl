@@ -22,7 +22,6 @@ USE PTRSLB15  , ONLY : MSLB1U95 ,&
  & MSLB1UR05,MSLB1VR05  
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 
-#ifdef DOC
 !**** *CPG2LAGTL* - Grid point calculations 2D lagged part .(T.L.)
 
 !     Purpose.
@@ -102,11 +101,9 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS
 !      Modified 99-06-16 by C.Temperton (L2TLFF option added)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT and INPUT-OUTPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
@@ -131,7 +128,7 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRINDY(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IBUFP1(NDGSAG:NDGENG)
@@ -140,9 +137,13 @@ REAL(KIND=JPRB)    :: ZDUMARR(1,1,1)
 LOGICAL   :: LLLSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "gptf1.intfb.h"
 #include "ladinetl.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPG2LAGTL',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY COMPUTATIONS.
@@ -150,7 +151,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1   COMPUTE "IST", "IEND"
 
-IF (LHOOK) CALL DR_HOOK('CPG2LAGTL',0,ZHOOK_HANDLE)
 IST =1
 IEND=KNUMB
 IF(NSTEP < NSTOP2) THEN

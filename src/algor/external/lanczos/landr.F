@@ -1,5 +1,5 @@
-      SUBROUTINE LANDR(N,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA,J,NEIG,
-     *                 RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
+      SUBROUTINE LANDR(N,LDOBSC,LANMAX,MAXPRS,CONDM,ENDL,ENDR,EV,KAPPA,
+     *                 J,NEIG,RITZ,BND,W,NW,IERR,MSGLVL,KPROC)
 C
 C  .... The program make a Lanczos run using a linear operator that acts
 C .... through a user supplied subroutine called OPK in order to compute
@@ -18,6 +18,7 @@ C            *****************************************
 C
 C     .... inputs
 C     .... N      dimension of the eigenproblem
+C     .... LDOBSC .T. if use (OPK_OBSCOR,OPM_OBSCOR) inst. of (OPK,OPM)
 C     .... LANMAX upper limit to the number of Lanczos steps
 C     .... MAXPRS upper limit to the number of wanted eigenpairs
 C     .... CONDM  estimated condition number of M
@@ -49,6 +50,7 @@ C     .. Scalar Arguments ..
       IMPLICIT NONE
       REAL CONDM, ENDL, ENDR, KAPPA
       INTEGER EV, IERR, J, LANMAX, MAXPRS, MSGLVL, N, NEIG, NW
+      LOGICAL LDOBSC
       INTEGER KPROC
 C     .. Array Arguments ..
       REAL BND(LANMAX), RITZ(LANMAX), W(NW)
@@ -129,8 +131,8 @@ C
       L4 = 1 + LANMAX + L3
       L5 = LANMAX + L4
 C     CALL LANSO(...,W,W(N1),W(L2),W(L3),W(L4),W(L5),NQ,IERR,MSGLVL)
-      CALL LANSO(N,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,BND,W,W(N1),W(L2)
-     *           ,W(L3),W(L4),W(L5),NQ,IERR,MSGLVL)
+      CALL LANSO(N,LDOBSC,LANMAX,MAXPRS,ENDL,ENDR,J,NEIG,RITZ,BND,
+     *          W,W(N1),W(L2),W(L3),W(L4),W(L5),NQ,IERR,MSGLVL)
 C
 C     .... compute eigenvectors
 C

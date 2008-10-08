@@ -245,6 +245,7 @@ USE YOMDYNA  , ONLY : LNHX     ,LRWSDLW  ,LRWSDLR  ,LRWSDLR2 ,LRWSDLG
 !        M. Drusch     22-Jan-2007 introduce nconf 302
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Sep 2008): prune conf 951.
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -282,8 +283,8 @@ ENDIF
 !     KEEP TRACK OF THE NAMELIST WILL "NPROMA=NPROMB" BEFORE ADAPTING NPROMA
 LLAEQB=(NPROMA == NPROMB)
 
-IF(ANY(SPREAD(NCONF,1,15) == (/1,131,201,302,401,421,&
-   & 501,521,601,701,801,901,903,940,951/))) THEN  
+IF(ANY(SPREAD(NCONF,1,14) == (/1,131,201,302,401,421,&
+   & 501,521,601,701,801,901,903,940/))) THEN  
   IFD2DD=1
   IF(LRUBC) THEN
     IFD2DU=1

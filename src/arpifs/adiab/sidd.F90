@@ -21,12 +21,11 @@ SUBROUTINE SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !           TYPICAL VALUES ARE  NDLSUR,1  FOR GRID POINT ARRAY
 !                               1,NFLSUR  FOR SPECTRAL ARRAY
 
-!        PDH   : HORIZONTAL DIVERGENCE  - output
-!        PDV   : VERTICAL   DIVERGENCE  - output
-!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE DEVIDED BY
-!                REFERENCE PRESSURE     - input
-!        PT    : TEMPERATURE            - input
-!        PSP   : SURFACE PRESSURE       - input
+!        PDH   : HORIZONTAL DIVERGENCE                       - output
+!        PDV   : VERTICAL DIVERGENCE VARIABLE                - output
+!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE VARIABLE  - input
+!        PT    : TEMPERATURE                                 - input
+!        PSP   : SURFACE PRESSURE                            - input
 !        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
 
 !        Implicit arguments :
@@ -52,6 +51,7 @@ SUBROUTINE SIDD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !        Original : 93-03-24
 !        L. Isaksen 96-05-05  Adapted for Message Passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +60,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMDYN   , ONLY : SITR, SITRA
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -71,6 +73,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDV(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSP(KNLON) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZW3D(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
 REAL(KIND=JPRB) :: ZW2D(KNLON)
 
@@ -79,15 +84,20 @@ INTEGER(KIND=JPIM) :: ILEV, ILON, INLON, JAD, JLEV, JLON
 REAL(KIND=JPRB) :: ZDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "siseve.intfb.h"
 #include "sigam.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SIDD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    SIGAM ON PT AND PSP: AS IN HYDROSTATIC.
 !              ---------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SIDD',0,ZHOOK_HANDLE)
 ILEV = KLEV
 ILON = KLON
 INLON= KNLON
@@ -125,5 +135,6 @@ DO JLEV = 1, NFLEVG
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SIDD',1,ZHOOK_HANDLE)
 END SUBROUTINE SIDD

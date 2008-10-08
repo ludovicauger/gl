@@ -20,8 +20,6 @@ USE YOMDYN   , ONLY : NCOMP_CVGQ
 USE YOMPHY2  , ONLY : TSPHY
 USE YOMSIMPHL, ONLY : LSIMPH
 
-#ifdef DOC
-
 !**** *CPPHINP*  - ComPute PHysical INPut.
 
 !     Purpose.
@@ -58,7 +56,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !        2004-11, Y. Seity: Do not compute Convergence of Humidity for Arome
 !        2005-10  Y. Bouteloup : Modification for computation of CVGQ
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

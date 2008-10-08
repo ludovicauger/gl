@@ -112,7 +112,8 @@ SAVE
 !     EPSBALW,
 !     EPSBALM: Relative weight given to Gravity mode terms compared to
 !              Rossby in Jg cost function. For Mass and for Wind.
-
+!     NSMAX_JB max meridian wave number for B stats.
+!     NMSMAX_JB max zonal wave number for B stats.
 !-------------- GEMS specific variables ------------------------
 !     NAEROCV: Number of aerosol-related control variables
 !     JPAEROCV: Max number of aerosol-related control variables
@@ -214,6 +215,9 @@ INTEGER(KIND=JPIM) :: N_SPJB_VARS
 INTEGER(KIND=JPIM), DIMENSION(100) :: M_GRIBCODES, M_GRIBCODES_FCE
 CHARACTER(LEN=40) , DIMENSION(100) :: C_COR_STRINGS
 TYPE(SPJB_VARS_INFO_STRUCT), ALLOCATABLE ::SPJB_VARS_INFO(:)
+
+INTEGER(KIND=JPIM) :: NSMAX_JB
+INTEGER(KIND=JPIM) :: NMSMAX_JB
 
 INTEGER(KIND=JPIM) :: NAEROCV
 INTEGER(KIND=JPIM), PARAMETER :: JPAEROCV=1

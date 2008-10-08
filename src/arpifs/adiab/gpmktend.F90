@@ -18,7 +18,6 @@ USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
 USE YOMCST   , ONLY : RLVTT    ,RLSTT    ,RTT
 USE YOMSLPHY , ONLY : LSLPHY
 
-#ifdef DOC
 !**** *GPMKTEND - Convert t+dt values to tendencies 
 
 !     Purpose. Convert t+dt values to tendencies before calling
@@ -58,7 +57,6 @@ USE YOMSLPHY , ONLY : LSLPHY
 !      K. Yessad and D. Salmond (Feb 2006): adapt to LPC_FULL.
 !      N. Wedi and D. Salmond 06-05-01 : liquid water and ice split moved from callpar
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 

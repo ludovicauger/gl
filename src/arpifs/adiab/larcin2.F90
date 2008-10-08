@@ -1,6 +1,6 @@
 SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
  & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,&
+ & KSTABUF,&
  & KWISA,KXLAG,KROT,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
@@ -58,7 +58,6 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KWISA   - switch :
 !                    KWISA=1: interpolations for wind to find trajectory.
 !                    KWISA=3: origin point interp.
@@ -169,14 +168,16 @@ SUBROUTINE LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,&
 !                 of comments for ex.).
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 2004-Nov by F. Vana: update of arguments for (E)LASCAW
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   ??-Nov-2004 F. Vana     update of arguments for (E)LASCAW
 !        Modified 09-Jan-2007 by F. Vana: update of arguments for ELASCAW
 !        Modified 28-Aug-2007 by F. Vana: update of arguments for (E)LASCAW
-!     ------------------------------------------------------------------
+!   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
+! End Modifications
+!-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
 !     ------------------------------------------------------------------
 
@@ -195,7 +196,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFP(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWISA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KXLAG(6) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
@@ -251,23 +251,47 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZDLAT(KPROMA)
-REAL(KIND=JPRB) :: ZCLA (KPROMA,1,2:4)
+REAL(KIND=JPRB) :: ZCLA (KPROMA,1,3)
 REAL(KIND=JPRB) :: ZDLO (KPROMA,1,0:3)
+REAL(KIND=JPRB) :: ZCLO (KPROMA,1,3,2)
 REAL(KIND=JPRB) :: ZUF  (KPROMA)
 REAL(KIND=JPRB) :: ZVF  (KPROMA)
 REAL(KIND=JPRB) :: ZTF  (KPROMA)
 
-INTEGER(KIND=JPIM) :: IL0  (KPROMA,1,0:3)
-INTEGER(KIND=JPIM) :: ILH0 (KPROMA,1,0:3)
+INTEGER(KIND=JPIM) :: IL0 (KPROMA,1,0:3)
+INTEGER(KIND=JPIM) :: ILH0(KPROMA,1,0:3)
 INTEGER(KIND=JPIM) :: IDEP (KPROMA,1)
 
-INTEGER(KIND=JPIM) :: IHOR, ILEVUSELESS(1), IVAUTFUSELESS(1), &
- & IVLAG, IWIS, IWLAG, JROF  
+INTEGER(KIND=JPIM) :: IHOR, IVLAG, IWIS, IWLAG, JROF
 
-REAL(KIND=JPRB) :: ZDVERUSELESS(1), ZHVWUSELESS(1), ZLEVUSELESS(1), ZVCUICOUSELESS(1),&
- & ZVDERWUSELESS(1), ZVETAFUSELESS(1), ZVETAHUSELESS(1), &
- & ZVINTWUSELESS(1), ZVINTWSUSELESS(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+! unused arguments in call to LASCAW/ELASCAW
+! a) input - array dimensions omitted
+INTEGER(KIND=JPIM) :: IUN_VAUTF(1)
+REAL(KIND=JPRB) :: ZUN_SLD1(1)
+REAL(KIND=JPRB) :: ZUN_SLD2(1)
+REAL(KIND=JPRB) :: ZUN_SLD3(1)
+REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_LEV(1)
+REAL(KIND=JPRB) :: ZUN_VETAF(1)
+REAL(KIND=JPRB) :: ZUN_VETAH(1)
+REAL(KIND=JPRB) :: ZUN_VCUICO(1)
+REAL(KIND=JPRB) :: ZUN_VSLD(1)
+REAL(KIND=JPRB) :: ZUN_VSLDW(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1)
+! b) output - array dimensions kept for safety
+INTEGER(KIND=JPIM) :: IUN_LEV(KPROMA,1)
+REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMA,1,3,2)
+REAL(KIND=JPRB) :: ZUN_DVER(KPROMA,1)
+REAL(KIND=JPRB) :: ZUN_VINTW(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_VINTWSLD(KPROMA,1,3)
+REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMA,1,1:4)
+REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,1,0,0)  ! case KHVI=0
+REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,1,0)      ! case KHVI=0
+
+LOGICAL         :: LLSLHD,LLSLHDQUAD
 
 !     ------------------------------------------------------------------
 
@@ -294,6 +318,10 @@ IF(CDLOCK /= 'LARCIN2') CALL ABOR1('LARCIN2: BAD NUMBER OF ARGUMENTS!')
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
+
+! Switching off the SLHD related weights computation (not coded for 2D model)
+LLSLHD=.FALSE.
+LLSLHDQUAD=.FALSE.
 
 IHOR=0
 
@@ -324,8 +352,6 @@ ENDIF
 !              PQ = (-1 / (1+cos(PHI)) )
 !                  *( sin(TG)+sin(T) ) * sin(L-LG)
 
-!              Variables, the name of which ends by 'USELESS', are useless
-!              in a 2D model.
 !     ------------------------------------------------------------------
 
 IF (LDPLANE) THEN
@@ -340,14 +366,16 @@ IF (LDPLANE) THEN
    ! --- INPUT ----------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
    & KDLUN,KDLUX,KDGUN,KDGUX,&
-   & KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0,&
-   & PCOSCO,PSINCO,ZLEVUSELESS,&
-   & ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS,&
-   & ZVCUICOUSELESS,1,1.0_JPRB,&
+   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,0,&
+   & LLSLHD,LLSLHDQUAD,&
+   & PCOSCO,PSINCO,ZUN_LEV,&
+   & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWSUSELESS,&
-   & ZVDERWUSELESS,ZHVWUSELESS,IDEP,&
+   & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
+   & IL0,ILH0,IUN_LEV,&
+   & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
+   & ZUN_VDERW,ZUN_HVW,IDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -360,15 +388,21 @@ ELSE
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & KROT,PLON,PLAT,PO,PQ)  
 
-  CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,KBUFP,IWIS,IHOR,0,&
+  CALL LASCAW( &
+   ! --- INPUT ----------------------------------------------------------------
+   & KASLB1,KPROMA,KSTART,KPROF,1,1,KGLN,KGLX,&
+   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,0,&
+   & LLSLHD,LLSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & PIPI0,PIPI1,PIPI2,PLON,PLAT,ZLEVUSELESS,&
-   & ZVETAFUSELESS,ZVETAHUSELESS,IVAUTFUSELESS,&
-   & ZVCUICOUSELESS,1,1.0_JPRB,&
-   & ZDLAT,ZCLA(1,1,2),ZDLO(1,1,0),IL0(1,1,0),ILH0(1,1,0),&
-   & ILEVUSELESS,ZDVERUSELESS,ZVINTWUSELESS,ZVINTWUSELESS,&
-   & ZVDERWUSELESS,ZHVWUSELESS)  
+   & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,ZUN_SLDW,&
+   & PLON,PLAT,ZUN_LEV,&
+   & ZUN_VETAF,ZUN_VETAH,IUN_VAUTF,&
+   & ZUN_VCUICO,ZUN_VSLD,ZUN_VSLDW,1,1.0_JPRB,ZUN_KAPPA,&
+   ! --- OUTPUT ---------------------------------------------------------------
+   & ZDLAT,ZCLA,ZUN_CLASLD,ZDLO,ZCLO,ZUN_CLOSLD,&
+   & IL0,ILH0,IUN_LEV,&
+   & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
+   & ZUN_VDERW,ZUN_HVW)
 
 ENDIF
 
@@ -398,26 +432,26 @@ IF (KWISA == 3) THEN
 
   IF(.NOT.LDQMHW) THEN
     CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),&
+     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PUSL,PUF)  
     CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),&
+     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PVSL,PVF)  
   ELSE
     CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),&
+     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PUSL,PUF)  
     CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),&
+     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PVSL,PVF)  
   ENDIF
   IF(.NOT.LDQMHP) THEN
     CALL LAIDDI(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),&
+     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PCSL,PCF)  
   ELSE
     CALL LAIDQM(KASLB1,KPROMA,KSTART,KPROF,1,KFLDN,&
-     & KFLDX,ZDLAT,ZCLA,ZDLO,IL0(1,1,0),&
+     & KFLDX,ZCLA,ZDLO,ZCLO,IL0(1,1,0),&
      & PCSL,PCF)  
   ENDIF
 

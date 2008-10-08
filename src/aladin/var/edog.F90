@@ -1,14 +1,17 @@
 SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
- & KDGL,KDLON,KDGUX,KDLUX,KSMAX,KMSMAX,KLEVG)  
+ & KDGL,KDLON,KDGUX,KDLUX,KSMAX,KMSMAX,KLEVG,LABORT)  
 
 !**** *EDOG*    -  check the background error covariance
-!                  matrix file
+!                  matrix file. 
+
 
 !     PURPOSE.
 !     --------
 
 !        Aborts if there is an inconsistency between
-!        model setup and file header
+!        model setup and file header. If LABORT=.false
+!        will only send a warning message.
+ 
 
 !**   INTERFACE.
 !     ----------
@@ -25,6 +28,7 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 !          KDGUX,KDLUX              : dimension of C+I zone from file
 !          KSMAX,KMSMAX             : truncation numbers from file
 !          KLEVG                    : number of levels from file
+!          LABORT                   : if false, does not abort if model ~=file
 
 !     METHOD.
 !     -------
@@ -47,6 +51,7 @@ SUBROUTINE EDOG(PLON0,PLAT0,PLON1,PLAT1,PLON2,PLAT2,&
 !  Original: 97-05-24
 !  Modified: 98-06-24 : M. Siroka - change checked parameters (new Jb matrixes)
 !    R. El Khatib : 01-12-06 Cleaning sm variables
+!    B. Chapnik   : 09-sep-2008 : introduces the LABORT optional argument
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -72,7 +77,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KMSMAX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVG 
+LOGICAL, OPTIONAL, INTENT(IN)    :: LABORT
 LOGICAL :: LLOK
+LOGICAL :: LLABORT
 
 REAL(KIND=JPRB) :: ZEPS, ZRAD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -81,9 +88,17 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('EDOG',0,ZHOOK_HANDLE)
 LLOK=.TRUE.
+
+IF (PRESENT(LABORT))THEN
+LLABORT=LABORT
+ELSE
+LLABORT=.TRUE.
+ENDIF
+
 ZEPS=0.1_JPRB ! 0.001_JPRB ! RR
 
 !  convert degrees to radians
+
 
 ZRAD=180._JPRB/(ATAN(1.0_JPRB)*4._JPRB)
 
@@ -141,8 +156,8 @@ ELSE
 !!         WRITE (NULOUT,'(4HVBH(,I2,2H)=,T10,F13.10,T30,F13.10)')
 !!     &          JL,DVBH(JL),DLLVBH(JL)
 !!        ENDDO
-  CALL ABOR1 ('ABORT CALLED BY EDOG')
 ENDIF
+  IF (.NOT. LLOK .AND. LLABORT) CALL ABOR1 ('ABORT CALLED BY EDOG')
 
 IF (LHOOK) CALL DR_HOOK('EDOG',1,ZHOOK_HANDLE)
 END SUBROUTINE EDOG

@@ -46,6 +46,7 @@ SUBROUTINE SUALTDH
 !        M.Hamrud     : 20-Apr-2004 OpenMP improvements of DDH
 !        T.Kovacic    : 16-Mar-2007 Allocation of APFT  
 !        T.Kovacic    : 01-May-2007 INIAPFT_BP002
+!        O.Riviere: 01-oct-2008 removal of iniapft_bp002
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -57,9 +58,6 @@ USE YOMMDDH  , ONLY : NDHIDH   ,NDHCS    ,NDHCV
 USE YOMTDDH  , ONLY : HDCVB0   ,HDCVB1   ,HDCS0    ,HDCS1
 USE OML_MOD   , ONLY : OML_MAX_THREADS
 USE YOMDIM,    ONLY : NPROMA, NFLEVG
-USE YOMPHFT,   ONLY : NAPHFT, APFT
-USE YOMARAR,   ONLY : LAROBU_ENABLE
-
 USE YOMPHY   , ONLY : L3MT, LSTRAPRO
 USE YOMARPHY , ONLY : LMPA
 
@@ -70,7 +68,6 @@ INTEGER(KIND=JPIM) :: IU,ITHRMAX
 LOGICAL :: LLP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "iniapft_bp002.intfb.h"
 
 IF (LHOOK) CALL DR_HOOK('SUALTDH',0,ZHOOK_HANDLE)
 LLP = NPRINTLEV >= 1.OR. LALLOPR
@@ -84,11 +81,6 @@ IF (LLP) THEN
    & ' NDHIDH = ',NDHIDH  
 ENDIF
 
-!   For DDH in AROME
-IF (LAROBU_ENABLE) THEN
-  ALLOCATE(APFT(NPROMA,0:NFLEVG,NAPHFT,ITHRMAX))
-  APFT(:,:,:,:)=0.0_JPRB
-ENDIF
 
 !     DECLARATIONS PROPREMENT DITES
 !     -----------------------------
@@ -114,7 +106,6 @@ IF ( LSDDH ) THEN
   HDCVB1(:,:,:)=0.0_JPRB
   HDCS0(:,:,:)=0.0_JPRB
   HDCS1(:,:,:)=0.0_JPRB
-  IF (.NOT.LMPA.AND.( L3MT.OR.LSTRAPRO) ) CALL INIAPFT_BP002(NULOUT)
 ENDIF
 
 

@@ -31,8 +31,6 @@ USE PTRSLB2  , ONLY : MSLB2USI ,&
  & MSLB2USI5, MSLB2VSI5, MSLB2U15, MSLB2V15, MSLBUF2  
 USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 
-#ifdef DOC
-
 !**** *CPG2TL* - Tan. lin. grid point calculations in dynamics (2D model).
 
 !     Purpose.
@@ -144,11 +142,8 @@ USE YOMGMV  , ONLY : NDIMGMV,NDIMGMVS
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        Modified 04-01-22 by C.Temperton: Bugfix (use of LUVDER,LVOR)
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
-
-!     ------------------------------------------------------------------
 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 

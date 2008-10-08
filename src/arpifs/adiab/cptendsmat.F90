@@ -129,6 +129,8 @@ USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,&
  & RCS      ,RLVZER   ,RLSZER  
 USE YOMPHY   , ONLY : NDPSFI
 
+!------------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -171,11 +173,14 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDU5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDV5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDH5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQ5(KPROMA,KFLEV) 
+
+!------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZCPS (KPROMA)
 
 !     ZH : ENTHALPIE = CpT + Phi + Ec
 REAL(KIND=JPRB) :: ZH5(KPROMA,KFLEV),ZGSDP5(KPROMA,KFLEV),ZCP5(KPROMA,KFLEV)
-!C
+
 REAL(KIND=JPRB) :: ZFHSCL5(KPROMA,0:KFLEV),ZFHSCN5(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFHSSL5(KPROMA,0:KFLEV),ZFHSSN5(KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFHPCL5(KPROMA,0:KFLEV),ZFHPCN5(KPROMA,0:KFLEV)
@@ -188,14 +193,18 @@ INTEGER(KIND=JPIM) :: JLEV, JLON, JROF
 REAL(KIND=JPRB) :: ZCPI5, ZCVMCD, ZCVMCS, ZCVMCW, ZDPSFI, ZFPDP5, ZTI5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ---------------------------------------------------
+!------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPTENDSMAT',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
 
 !*
 !     ---------------------------------------------------
 !     I - AUXILIARY CONSTANTS
 
-IF (LHOOK) CALL DR_HOOK('CPTENDSMAT',0,ZHOOK_HANDLE)
 ZDPSFI = REAL( NDPSFI ,JPRB)
 ZCVMCD = RCPV - RCPD
 ZCVMCW = RCPV - RCW
@@ -441,6 +450,7 @@ IF ( NDPSFI == 1 ) THEN
 
 ENDIF
 
+!------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTENDSMAT',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTENDSMAT
 

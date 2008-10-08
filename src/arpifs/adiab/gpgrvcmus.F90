@@ -146,7 +146,6 @@ USE YOMCT0   , ONLY : LRPLANE
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
@@ -171,8 +170,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCRSSAFM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUSFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCMUSFM(KPROMA,KFLEV) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZPLA, ZSPH, ZUSG, Z2OMEGAKSAG, Z2OMEGASG, Z2SAG, Z4SAAG
@@ -186,13 +186,18 @@ REAL(KIND=JPRB) :: ZT5L(KPROMA),ZT5M(KPROMA)
 REAL(KIND=JPRB) :: ZUFL(KPROMA),ZUFM(KPROMA),ZVFL(KPROMA),ZVFM(KPROMA)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPGRVCMUS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPGRVCMUS',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPGRVCMUS') CALL ABOR1('GPGRVCMUS: BAD NUMBER OF ARGUMENTS!')
 
 ! ------------------------------------------------------------------

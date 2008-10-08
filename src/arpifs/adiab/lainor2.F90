@@ -1,6 +1,6 @@
 SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,&
+ & KSTABUF,&
  & KVLAG,KWLAG,LDPLANE,&
  & LDQMHW,LDQMHP,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&
@@ -15,7 +15,6 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & PZUZ9,PZVZ9,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LAINOR2- semi-LAgrangian scheme:
 !               INterpolations corresponding to the ORigin.
 !               2D model.
@@ -52,7 +51,6 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
@@ -150,16 +148,18 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !             - complete declaration of dummy arguments.
 !             - correction of false comments.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   30-Jul-2008 J. Masek    Dataflow for new SLHD interpolators.
+! End Modifications
+!-------------------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -173,7 +173,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFP(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
@@ -222,10 +221,8 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC9(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZUZ9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZVZ9(KPROMA) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT:
-! * OUTPUT:
-! * INPUT-TEST:
-!     ------------------------------------------------------------------
+
+!     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IXLAG(6)
@@ -235,14 +232,19 @@ INTEGER(KIND=JPIM) :: IROT, JROF
 REAL(KIND=JPRB) :: ZUF0(1), ZURL0(1), ZVF0(1), ZVRL0(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcin2.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAINOR2',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAINOR2',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAINOR2') CALL ABOR1('LAINOR2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -294,7 +296,7 @@ IROT=1
 
 CALL LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,IWISA,IXLAG,IROT,&
+ & KSTABUF,IWISA,IXLAG,IROT,&
  & LDPLANE,LDQMHW,LDQMHP,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&

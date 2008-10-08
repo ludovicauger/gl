@@ -75,12 +75,13 @@ SUBROUTINE RDFPINC(YDSPEC_INCR,YDGRID_INCR)
 !     G. Radnoti     : 06-11-28 for model errors: increment as dummy
 !     E. Holm        : 07-06-04 Remove zeroing and tapering off of increments
 !                               at model top
+!     B. Chapnik     : 22-Sep-2008 Introduction of LELAM case
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMCT0   , ONLY : LSPRT    ,LCANARI, NINTERPINCR
+USE YOMCT0   , ONLY : LSPRT    ,LCANARI  ,LELAM   , NINTERPINCR
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NPROMA   ,NGPBLKS   ,&
  & NFLSUR   ,NSPEC2   ,NS3D     ,NS2D  
@@ -138,6 +139,7 @@ INTEGER(KIND=JPIM) :: INREQIN(YGFL%NUMFLDS)
 REAL(KIND=JPRB) :: ZPREF, ZPTEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+#include "esperee.intfb.h"
 #include "gpnorm3.intfb.h"
 #include "specrt.intfb.h"
 #include "speree.intfb.h"
@@ -549,11 +551,17 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
 
       ZSTREF(:)=SPT(ILEVI+1,:)
       ZSQREF(:)=SPQ(ILEVI+1,:)-ZSQOLD(ILEVI+1,:)
-  
+
+    IF (LELAM) THEN
+      CALL ESPEREE(1,1,SPSP,ZSPGP0)
+      CALL ESPEREE(1,1,ZSTREF,ZDTREF)
+      CALL ESPEREE(1,1,ZSQREF,ZDQREF)
+    ELSE
       CALL SPEREE(1,1,SPSP,ZSPGP0)
       CALL SPEREE(1,1,ZSTREF,ZDTREF)
       CALL SPEREE(1,1,ZSQREF,ZDQREF)
-  
+    ENDIF
+
       DEALLOCATE(ZSQREF)
       DEALLOCATE(ZSTREF)
       ALLOCATE(ZFQDAT(NSPEC2))
@@ -568,10 +576,12 @@ IF (.NOT. LJB_NONLINEAR_CVHUM) THEN
         ZZSQOLD(:)=ZSQOLD(JJLEV,:)
 
   !*    4.3   Modify spectral q so that RH is between 0 and 1 (+ smoothing above 375).
-  
+        
+        IF (.NOT. LELAM) THEN
         CALL SUSPQLIM(ZFTDAT,ZFQDAT,ZSPGP0,ZDQREF,&
          & ZDTREF,ZZSQOLD,JLEV,ILEVI,ZTMIN)  
         SPQ(JLEV,:)=ZFQDAT(:)
+        ENDIF
       ENDDO
 
       DEALLOCATE(ZFQDAT)

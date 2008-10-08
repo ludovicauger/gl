@@ -1,6 +1,7 @@
 SUBROUTINE CORMASSDRY(PGP,KDIM3,KRET,KSTEP,LDGRID)
 
-!**** *CORMASSDRY*  - ROUTINE FOR CALCULATING GLOBAL MASS
+!**** *CORMASSDRY*  Cheap mass corrector 'MASCOR'.
+!                   - ROUTINE FOR CALCULATING GLOBAL MASS
 !                     IF REQUIRED SUBTRACT WATER VAPOUR TOTAL MASS
 
 !     PURPOSE.
@@ -35,18 +36,20 @@ SUBROUTINE CORMASSDRY(PGP,KDIM3,KRET,KSTEP,LDGRID)
 !     MODIFICATIONS.
 !     --------------
 !       Original : 08-02-2008
-
+!       K. Yessad (Sep 2008): use array VFE_RDETAH.
 !     -----------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NPROMA, NFLEVG
-USE YOMGEM   , ONLY : NGPTOT, VBH, VAH, VC, VDELB, VETAH
+USE YOMGEM   , ONLY : NGPTOT, VBH, VAH, VC, VDELB, VFE_RDETAH
 USE YOMSP    , ONLY : SPSP
 USE YOMCVER  , ONLY : LVERTFE
 USE YOMGC    , ONLY : GM
 USE YOMMASS  , ONLY : LMASDRY, GMASSI, GMASS0, GMASSINC
+
+!     -----------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -55,6 +58,8 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGP(:,:,:,:)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRET 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP
 LOGICAL, OPTIONAL, INTENT(IN)    :: LDGRID
+
+!     -----------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZWORK(NGPTOT)
 REAL(KIND=JPRB) :: ZIN(NPROMA,NFLEVG+1)
@@ -71,6 +76,8 @@ INTEGER(KIND=JPIM) :: IST, IEND, JF, JROF, JKGLO, IBL, ISTGLO, ITYPE
 LOGICAL :: LLADJUST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     -----------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "gpnorm1.intfb.h"
 #include "speree.intfb.h"
@@ -81,9 +88,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     -----------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('CORMASSDRY',0,ZHOOK_HANDLE)
+
+!     -----------------------------------------------------------------
+
 !--- LOOP OVER NPROMA PACKETS
 
-IF (LHOOK) CALL DR_HOOK('CORMASSDRY',0,ZHOOK_HANDLE)
 IF(KRET > KDIM3) THEN
   CALL ABOR1(' KRET > KDIM3 in CORMASSDRY')
 ENDIF
@@ -122,7 +132,7 @@ DO JKGLO=1,NGPTOT,NPROMA
       DO JF=1,NFLEVG
         DO JROF = IST,IEND
           ZIN(JROF,JF) = PGP(JROF,JF,KRET,IBL) &
-           & *ZDELP(JROF,JF)/(VETAH(JF)-VETAH(JF-1))
+           & *ZDELP(JROF,JF)*VFE_RDETAH(JF)
         ENDDO
       ENDDO
       CALL VERINT(NPROMA,IST,IEND,NFLEVG,ZIN,ZOUT,0)

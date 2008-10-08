@@ -18,8 +18,6 @@ USE PTRSLB15  , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1SP95,&
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
  & MSLB2VSI5,MSLB2URL5,MSLB2VRL5  
 
-#ifdef DOC
-
 !**** *CPG25* - Grid point calculations - 2-D model.
 
 !     Purpose.
@@ -95,13 +93,9 @@ USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2USI5,&
 !        Modified 02-11-14 by K. YESSAD  : cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-!     ------------------------------------------------------------------
-
-! * DUMMY:
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -125,8 +119,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT0(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0M(NPROMA) 
-! * geometry, orography:
-! * time 0.
+
 !     ------------------------------------------------------------------
 
 ! * time 9:
@@ -147,16 +140,19 @@ LOGICAL :: LLFSTEP, LLREAD
 REAL(KIND=JPRB) :: ZDT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "lacdynshw.intfb.h"
 #include "rdsltraj2.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPG25',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('CPG25',0,ZHOOK_HANDLE)
 IF    (CDCONF == 'A')THEN
   ZDT=TDT
 ELSEIF(CDCONF == 'E')THEN

@@ -1,5 +1,53 @@
 SUBROUTINE GPINO3CH(KSTART,KPROF,KPROMA,KGPLAT,PKOZO)
 
+!**** *GPINO3CH* - Ozone chemistry.
+ 
+!     Purpose.  
+!     --------
+!      Memory transfer: fills PKOZO with the content of buffer TOZ2DG.
+
+!**   Interface.
+!     ----------
+!        *CALL* *GPINO3CH(...)
+
+!        Explicit arguments :
+!        --------------------
+
+!        INPUT:
+!         KSTART       : start of work
+!         KPROF        : depth of work
+!         KPROMA       : horizontal dimension
+!         KGPLAT       : DM-global number of the latitude of point jrof=KSTART
+
+!        OUTPUT:
+!         PKOZO        : fields for photochemistery of ozone
+
+!        Implicit arguments :
+!        --------------------
+  
+!     Method.
+!     -------
+!        See documentation
+
+!     Externals.  None. 
+!     ----------
+!      Called by EC_PHYS.
+    
+!     Reference.
+!     ----------
+!        ECMWF Research Department documentation of the IFS
+
+!     Author.
+!     -------
+!        ????
+
+! Modifications.
+! --------------
+!   Original : ????
+!   K. Yessad (Sep 2008): add missing comments, cleanings.
+! End Modifications
+!------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 

@@ -1,9 +1,8 @@
 SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & KFLDN,KFLDX,&
- & PDLAT,PCLA,PDLO,KL0,KLEV,PDVER,PVINTWS,&
+ & PDLAT,PCLA,PDLO,PCLO,KL0,PVINTWS,&
  & PXSPSL,PXF,PXSL)  
 
-#ifdef DOC
 !**** *LAITVSPCQM  -  semi-LAgrangian scheme:
 !                 TRI-dimensional horizontal interpolations 
 !                 cubic B-spline interpolation in the vertical
@@ -16,10 +15,7 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 
 !**   Interface.
 !     ----------
-!        *CALL* *LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                      ,KFLDN,KFLDX
-!                      ,PDLAT,PCLA,PDLO,KL0,KLEV,PDVER,PVINTWS
-!                      ,PXSPSL,PXF,PXSL)
+!        *CALL* *LAITVSPCQM(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -34,20 +30,17 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !          KFLEV   - vertical dimension.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          PDLAT   - weight (distance) for horizontal linear interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDLO    - weights (distances) for horizontal cubic interpolation
-!                    on a same longitude.
+!          PDLAT   - distance for horizontal linear interpolations in latitude
+!          PCLA    - weights for horizontal cubic interpolations in latitude
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in longitude 
+!                    (latitude rows 1, 2)
 !          KL0     - index of the four western points
 !                    of the 16 points interpolation grid.
-!          KLEV    - lower level of the vertical interpolation
-!                    grid needed for vertical interpolations.
-!          PDVER   - weights for linear vertical interpolation
 !          PVINTWS - weights for vertical cubic spline interpolation
 !          PXSPSL  - spline repres. of semi-lagrangian variable.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -63,13 +56,12 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCIN.
 
 !     Reference.
 !     ----------
 !     For cubic B-spline:
 !             Prenter, P.M.,"Splines and variational methods", 1975, 
-!             A Wiley-Interscience Publication, Jhon Wiley & Sons, New York
+!             A Wiley-Interscience Publication, John Wiley & Sons, New York
 !     Author.
 !     -------
 !        A.UNTCH, ECMWF, after the subroutine LAITRI
@@ -78,12 +70,12 @@ SUBROUTINE LAITVSPCQM(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : OCT 2001
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
+!        F. Vana       17-Sep-2008 weights driven (horizontal) interpolation
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB     ,JPIA
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCVER  , ONLY : VRDETAR
 
@@ -91,7 +83,6 @@ USE YOMCVER  , ONLY : VRDETAR
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
@@ -100,16 +91,15 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMB,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMB,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMB,KFLEV,3,2)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,0:3) 
-INTEGER(KIND=JPIM)               :: KLEV(KPROMB,KFLEV) ! Argument NOT used
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWS(KPROMB,KFLEV,1:4) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSPSL(KPROMA*(KFLDX-KFLDN+1)) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PXF(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KPROMA*(KFLDX-KFLDN+1)) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIA) :: IV0L0, IV0L1, IV0L2, IV0L3, IV1L0, IV1L1, IV1L2, IV1L3,&
@@ -118,31 +108,25 @@ INTEGER(KIND=JPIM) :: JLEV, JROF, ILEVQMV
 
 REAL(KIND=JPRB) :: ZSURPL(KPROMB)
 
-REAL(KIND=JPRB) :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLAT, ZDLO, ZDLO1,&
- & ZDLO2, ZDLO3, ZDVER, &
+REAL(KIND=JPRB) :: ZCLA1, ZCLA2, ZCLA3, ZDLO0, ZDLO3, &
  & ZLA0LO1, ZLA0LO2, ZLA1LO , ZLA1LO1, ZLA1LO2, ZLA1LO3, &
  & ZLA2LO , ZLA2LO1, ZLA2LO2, ZLA2LO3, ZLA3LO1, ZLA3LO2, &
- & ZLA0, ZLA1, ZLA2, ZLA3, &
+ & ZLA0, ZLA1, ZLA2, ZLA3, ZCLO11, ZCLO21, ZCLO31, &
+ & ZCLO12, ZCLO22, ZCLO32, &
  & ZF111, ZF112, ZF121, ZF122, ZF211, ZF212, ZF221, ZF222, &
  & ZDMIN, ZDMAX, ZXF, ZMIN ,ZMAX, ZF1, ZF2  
 
-REAL(KIND=JPRB) :: FCLO1
-REAL(KIND=JPRB) :: FCLO2
-REAL(KIND=JPRB) :: FCLO3
-REAL(KIND=JPRB) :: FCLO4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-FCLO1(PD)=-PD*(PD-1.0_JPRB)*(PD-2.0_JPRB)/6._JPRB
-FCLO2(PD)= 0.5_JPRB*(PD+1.0_JPRB)*(PD-2.0_JPRB)*(PD-1.0_JPRB)
-FCLO3(PD)=-0.5_JPRB*(PD+1.0_JPRB)*(PD-2.0_JPRB)* PD
-FCLO4(PD)=PD*(PD-1.0_JPRB)*(PD+1.0_JPRB)/6._JPRB
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAITVSPCQM',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAITVSPCQM',0,ZHOOK_HANDLE)
 IV0L0=0
 IV0L1=1
 IV0L2=2
@@ -162,24 +146,29 @@ IV3L3=IV2L3+KPROMA
 
 ILEVQMV=10
 
+!CDIR OUTERUNROLL=4
 DO JLEV=1,KFLEV-ILEVQMV
   DO JROF=KSTART,KPROF
 
-    ZDLO  =PDLO(JROF,JLEV,0)
-    ZDLO1 =PDLO(JROF,JLEV,1)
-    ZDLO2 =PDLO(JROF,JLEV,2)
-    ZDLO3 =PDLO(JROF,JLEV,3)
+    ! interpolation distances in longitude (latitude rows 0, 3)
+    ZDLO0=PDLO(JROF,JLEV,0)
+    ZDLO3=PDLO(JROF,JLEV,3)
 
-    ZCLA2 =PCLA(JROF,JLEV,2)
-    ZCLA3 =PCLA(JROF,JLEV,3)
-    ZCLA4 =PCLA(JROF,JLEV,4)
+    ! interpolation weights in longitude (latitude rows 1, 2)
+    ZCLO11=PCLO(JROF,JLEV,1,1)
+    ZCLO21=PCLO(JROF,JLEV,2,1)
+    ZCLO31=PCLO(JROF,JLEV,3,1)
+    ZCLO12=PCLO(JROF,JLEV,1,2)
+    ZCLO22=PCLO(JROF,JLEV,2,2)
+    ZCLO32=PCLO(JROF,JLEV,3,2)
 
-    ZDVER =PDVER(JROF,JLEV)
+    ! interpolation weights in latitude
+    ZCLA1=PCLA(JROF,JLEV,1)
+    ZCLA2=PCLA(JROF,JLEV,2)
+    ZCLA3=PCLA(JROF,JLEV,3)
 
-    ZDLAT =PDLAT(JROF,JLEV)
-
-!     32 points interpolation.
-! first interpolation in the vertical then in longitude and last in latitude
+    ! 32 points interpolation.
+    ! first interpolation in the vertical then in longitude and last in latitude
 
     ZLA0LO1=PVINTWS(JROF,JLEV,1)*PXSPSL(KL0(JROF,JLEV,0)+IV0L1) &
      & +PVINTWS(JROF,JLEV,2)*PXSPSL(KL0(JROF,JLEV,0)+IV1L1) &
@@ -241,46 +230,50 @@ DO JLEV=1,KFLEV-ILEVQMV
      & +PVINTWS(JROF,JLEV,3)*PXSPSL(KL0(JROF,JLEV,3)+IV2L2) &
      & +PVINTWS(JROF,JLEV,4)*PXSPSL(KL0(JROF,JLEV,3)+IV3L2)  
 
-! horizontal interpolation
-    ZLA0 = ZLA0LO1 + ZDLO  * (ZLA0LO2-ZLA0LO1)
+    ! horizontal interpolation
+    ZLA0=ZLA0LO1 + ZDLO0*(ZLA0LO2-ZLA0LO1)
     ZLA1=ZLA1LO&
-     & +FCLO2(ZDLO1)*( ZLA1LO1-ZLA1LO )&
-     & +FCLO3(ZDLO1)*( ZLA1LO2-ZLA1LO )&
-     & +FCLO4(ZDLO1)*( ZLA1LO3-ZLA1LO )  
+     & +ZCLO11*( ZLA1LO1-ZLA1LO )&
+     & +ZCLO21*( ZLA1LO2-ZLA1LO )&
+     & +ZCLO31*( ZLA1LO3-ZLA1LO )  
     ZLA2=ZLA2LO&
-     & +FCLO2(ZDLO2)*( ZLA2LO1-ZLA2LO )&
-     & +FCLO3(ZDLO2)*( ZLA2LO2-ZLA2LO )&
-     & +FCLO4(ZDLO2)*( ZLA2LO3-ZLA2LO )  
+     & +ZCLO12*( ZLA2LO1-ZLA2LO )&
+     & +ZCLO22*( ZLA2LO2-ZLA2LO )&
+     & +ZCLO32*( ZLA2LO3-ZLA2LO )  
     ZLA3=ZLA3LO1 + ZDLO3*(ZLA3LO2-ZLA3LO1)
 
     PXF(JROF,JLEV) = ZLA0 &
-     & + ZCLA2 * (ZLA1-ZLA0 )&
-     & + ZCLA3 * (ZLA2-ZLA0 )&
-     & + ZCLA4 * (ZLA3-ZLA0 )  
+     & + ZCLA1 * (ZLA1-ZLA0 )&
+     & + ZCLA2 * (ZLA2-ZLA0 )&
+     & + ZCLA3 * (ZLA3-ZLA0 )  
 
   ENDDO
 ENDDO
 
 DO JLEV=KFLEV-ILEVQMV+1,KFLEV
-! loop with quasi-monotone correction in the vertical in lowest ILEVQMV levels
+  ! loop with quasi-monotone correction in the vertical in lowest ILEVQMV levels
 
   DO JROF=KSTART,KPROF
 
-    ZDLO  =PDLO(JROF,JLEV,0)
-    ZDLO1 =PDLO(JROF,JLEV,1)
-    ZDLO2 =PDLO(JROF,JLEV,2)
-    ZDLO3 =PDLO(JROF,JLEV,3)
+    ! interpolation distances in longitude (latitude rows 0, 3)
+    ZDLO0=PDLO(JROF,JLEV,0)
+    ZDLO3=PDLO(JROF,JLEV,3)
 
-    ZCLA2 =PCLA(JROF,JLEV,2)
-    ZCLA3 =PCLA(JROF,JLEV,3)
-    ZCLA4 =PCLA(JROF,JLEV,4)
+    ! interpolation weights in longitude (latitude rows 1, 2)
+    ZCLO11=PCLO(JROF,JLEV,1,1)
+    ZCLO21=PCLO(JROF,JLEV,2,1)
+    ZCLO31=PCLO(JROF,JLEV,3,1)
+    ZCLO12=PCLO(JROF,JLEV,1,2)
+    ZCLO22=PCLO(JROF,JLEV,2,2)
+    ZCLO32=PCLO(JROF,JLEV,3,2)
 
-    ZDVER =PDVER(JROF,JLEV)
+    ! interpolation weights in latitude
+    ZCLA1=PCLA(JROF,JLEV,1)
+    ZCLA2=PCLA(JROF,JLEV,2)
+    ZCLA3=PCLA(JROF,JLEV,3)
 
-    ZDLAT =PDLAT(JROF,JLEV)
-
-!     32 points interpolation.
-! first interpolation in the vertical then in longitude and last in latitude
+    ! 32 points interpolation.
+    ! first interpolation in the vertical then in longitude and last in latitude
 
     ZLA0LO1=PVINTWS(JROF,JLEV,1)*PXSPSL(KL0(JROF,JLEV,0)+IV0L1) &
      & +PVINTWS(JROF,JLEV,2)*PXSPSL(KL0(JROF,JLEV,0)+IV1L1) &
@@ -402,22 +395,22 @@ DO JLEV=KFLEV-ILEVQMV+1,KFLEV
     ZMIN=MIN(ZF1,ZF2)
     ZLA3LO2=MAX(ZMIN,MIN(ZMAX,ZLA3LO2))
 
-! horizontal interpolation
-    ZLA0 = ZLA0LO1 + ZDLO  * (ZLA0LO2-ZLA0LO1)
+    ! horizontal interpolation
+    ZLA0=ZLA0LO1 + ZDLO0*(ZLA0LO2-ZLA0LO1)
     ZLA1=ZLA1LO&
-     & +FCLO2(ZDLO1)*( ZLA1LO1-ZLA1LO )&
-     & +FCLO3(ZDLO1)*( ZLA1LO2-ZLA1LO )&
-     & +FCLO4(ZDLO1)*( ZLA1LO3-ZLA1LO )  
+     & +ZCLO11*( ZLA1LO1-ZLA1LO )&
+     & +ZCLO21*( ZLA1LO2-ZLA1LO )&
+     & +ZCLO31*( ZLA1LO3-ZLA1LO )  
     ZLA2=ZLA2LO&
-     & +FCLO2(ZDLO2)*( ZLA2LO1-ZLA2LO )&
-     & +FCLO3(ZDLO2)*( ZLA2LO2-ZLA2LO )&
-     & +FCLO4(ZDLO2)*( ZLA2LO3-ZLA2LO )  
+     & +ZCLO12*( ZLA2LO1-ZLA2LO )&
+     & +ZCLO22*( ZLA2LO2-ZLA2LO )&
+     & +ZCLO32*( ZLA2LO3-ZLA2LO )  
     ZLA3=ZLA3LO1 + ZDLO3*(ZLA3LO2-ZLA3LO1)
 
     PXF(JROF,JLEV) = ZLA0 &
-     & + ZCLA2 * (ZLA1-ZLA0 )&
-     & + ZCLA3 * (ZLA2-ZLA0 )&
-     & + ZCLA4 * (ZLA3-ZLA0 )  
+     & + ZCLA1 * (ZLA1-ZLA0 )&
+     & + ZCLA2 * (ZLA2-ZLA0 )&
+     & + ZCLA3 * (ZLA3-ZLA0 )  
 
   ENDDO
 ENDDO
@@ -425,6 +418,7 @@ ENDDO
 ! 8 point quasi-monotone correction with conservation
 ZSURPL(:)=0.0_JPRB
 
+!CDIR UNROLL=8
 DO JLEV=KFLEV,1,-1
 
   DO JROF=KSTART,KPROF
@@ -452,5 +446,6 @@ DO JLEV=KFLEV,1,-1
   ENDDO  
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAITVSPCQM',1,ZHOOK_HANDLE)
 END SUBROUTINE LAITVSPCQM

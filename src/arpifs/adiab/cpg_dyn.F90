@@ -81,32 +81,32 @@ SUBROUTINE CPG_DYN( &
 !        POROG     : surface orography.
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
-!        PRE0      : hydrostatic pressure "prehyd" on interlayers at time t.
-!        PRE0F     : hydrostatic pressure "prehyd" on layers at time t.
+!        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
+!        PRE0F     : hydrostatic pressure "prehyd" at full levels at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR0    : "delta" on layers at time t.
-!        PLHU0     : zonal wind time t on interlayers.
-!        PLHV0     : meridian wind time t on interlayers.
-!        PHI0      : geopotential height "gz" at t on interlayers.
-!        PHIF0     : geopotential height "gz" at t on layers.
+!        PLNPR0    : "delta" at full levels at time t.
+!        PLHU0     : zonal wind time t at half levels.
+!        PLHV0     : meridian wind time t at half levels.
+!        PHI0      : geopotential height "gz" at t at half levels.
+!        PHIF0     : geopotential height "gz" at t at full levels.
 !        PCP0      : "cp" at t.
 !        PR0       : air constant "R" at t.
 !        PKAP0     : "kappa = R/cp" at t.
 !        PEVEL0    : "etadot d prehyd / d eta" at t.
-!                    On interlayers (resp. layers) if LVERTFE=F (resp. T).
-!        PVVEL0    : "omega/prehyd" on layers at t.
+!                    At half (resp. full) levels if LVERTFE=F (resp. T).
+!        PVVEL0    : "omega/prehyd" at full levels at t.
 !        PSDVBC0   : vertical integral of divergence computed in "gpcty",
 !                    including the "lrubc" and "delta m=1" contributions
 !                    of "etadot d prehyd / d eta".
 !        PKENE0    : kinetic energy at t.
 !        PSGRTL    : semi-reduced zonal component of the pressure force grad.
 !        PSGRTM    : semi-reduced merid. component of the pressure force grad.
-!        PVCRSSA0F : "rs/a" on layers at t.
-!        PVCASRS0F : "a/rs" on layers at t.
-!        PVCASRS0H : "a/rs" on interlayers at t.
-!        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " on layers at t.
+!        PVCRSSA0F : "rs/a" at full levels at t.
+!        PVCASRS0F : "a/rs" at full levels at t.
+!        PVCASRS0H : "a/rs" at half levels at t.
+!        PVCW0F    : pseudo-vertical velocity " W = Drs/Dt " at full levels at t.
 !        PWDLW0F   : vertical velocity " w = Dr/Dt " at full levels at t.
-!        PVCRSSA9F : "rs/a" on layers at t-dt.
+!        PVCRSSA9F : "rs/a" at full levels at t-dt.
 !        PRDLR0    : array containing "r/a", "a/r", "grad(r/a)" at t.
 !        PRDLR9    : array containing "r/a", "a/r" at t-dt.
 !        PITM      : land-sea mask.
@@ -124,8 +124,8 @@ SUBROUTINE CPG_DYN( &
 !        PRDPHI    : (RT prehyd [Delta log(prehyd)])/pre at t.
 !        PGWT0     : [gw] at t (LGWADV=T only; levels: see in CPG_GP).
 !        PGWT9     : [gw] at t-dt (LGWADV=T only; levels: see in CPG_GP).
-!        PNHXT0    : "X" on layers at t, diagnosed in CPG_GP.
-!        PNHXT9    : "X" on layers at t-dt, diagnosed in CPG_GP.
+!        PNHXT0    : "X" at full levels at t, diagnosed in CPG_GP.
+!        PNHXT9    : "X" at full levels at t-dt, diagnosed in CPG_GP.
 
 !     INPUT/OUTPUT:
 !     -------------
@@ -200,6 +200,7 @@ SUBROUTINE CPG_DYN( &
 !   17-Apr-2007 S. Ivatek-S Over dimensioning of PGPNH to NFGPNH+1, boundary
 !                           checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -363,17 +364,13 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
    & PVCRSSA9F,PNHXT9,PVCRSSA0F,PVCASRS0F,PVCASRS0H,PVCW0F,PWDLW0F,&
    & PRDLR0,PRDLR9,PNHXT0,&
    & PRE0,PKAP0,PRDELP0,PEVEL0,PVVEL0,PSDVBC0,PSGRTL,PSGRTM,&
-   & PSLHDA,PSLHDD0,&
+   & PSLHDA,PSLHDD0,PLHU0,PLHV0,&
    & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,&
    & POROG,POROGL,POROGM,&
    & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PD3Y0,PD3Y9,PDBBC,PRDPHI,PGWT0,PGWT9,&
    & PGFL,&
    ! --- INPUT/OUTPUT ---------------------------------------------------------
-   & PGMV(1,1,1),PGMVS(1,1),PGPPC,PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),&
-   & PGWS,&
-   ! --- OUTPUT ---------------------------------------------------------------
-   & PEXTRA,&
-   & 'LACDYN')  
+   & PGMV(1,1,1),PGMVS(1,1),PB1(1,1),PB2(1,1),PGMVT1(1,1,1),PGMVT1S(1,1),PGWS)
 
 !*       2.2   Add large scale forcing for SCUM (Single Column Unified Model)
 

@@ -55,6 +55,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMGEM   , ONLY : VC       ,VDELB
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -65,22 +67,28 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVAH(0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVBH(0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) ::    ZLNPR(KPROMA,KFLEV) ,  ZALPH (KPROMA,KFLEV)
 REAL(KIND=JPRB) ::    ZDELP(KPROMA,KFLEV) ,  ZRDELP(KPROMA,KFLEV)
 REAL(KIND=JPRB) ::    ZRTGR(KPROMA,KFLEV) ,  ZRPRES(KPROMA,KFLEV)
 REAL(KIND=JPRB) ::    ZRPP (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "gppref.intfb.h"
 #include "gppreh.intfb.h"
 #include "gpxyb.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPPRE',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF AND FULL LEVEL PRESSURES
 !              --------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPPRE',0,ZHOOK_HANDLE)
 CALL GPPREH(KPROMA,KSTART,KPROF,KFLEV,PVAH,PVBH,PRESH)
 CALL GPXYB(KPROMA,KSTART,KPROF,KFLEV,VDELB,VC,PRESH,ZDELP,&
  & ZRDELP,ZLNPR,ZALPH,ZRTGR,ZRPRES,ZRPP)  

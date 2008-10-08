@@ -11,7 +11,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 
-#ifdef DOC
 !**** *GPMKTENDAD - Convert t+dt values to tendencies - adjoint
 
 !     Purpose. Convert t+dt values to tendencies before calling
@@ -46,13 +45,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !     --------------
 !      Original : 96-01-08 (From GPMKTEND)
 !      Modified 98-01-09 by E. Holm : Introduced ozone
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSPHY 
@@ -65,18 +62,23 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JLEV, JROF, JGFL
 REAL(KIND=JPRB) :: ZTS_R
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPMKTENDAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF(CDLOCK /= 'GPMKTENDAD') CALL ABOR1('GPMKTENDAD: WRONG NUMBER OF ARGUMENTS')
 
 ZTS_R=1.0_JPRB/PTSPHY

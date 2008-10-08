@@ -41,6 +41,7 @@ SUBROUTINE SUPHMPA(KULOUT)
 !        Original : 28-Feb-2006
 !           E. BAZILE : 01-09-2006 : Modified for LCVPPKF.
 !        Y. Seity : 28-March-2007 Move chemistry setup under suphmse       
+!        O.Riviere: 01/10/2008 removal of call to now obsolete aro_iniapft
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -49,7 +50,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDYN, ONLY : TSTEP
 USE YOMARAR, ONLY : NSPLITR,NSV,LOWARM,LAROBU_ENABLE,NRR
 
-USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LUSECHEM, LRDUST, LORILAM
+USE YOMARPHY, ONLY : LMICRO,LTURB,LKFBCONV,LMFSHAL,LUSECHEM, LRDUST, &
+          & LORILAM,LMPA
 USE YOMPHY, ONLY :LPHCDPI, LCVPPKF
 USE YOMLDDH   , ONLY : LSDDH, LONLYVAR
 USE YOMRIP, ONLY : NINDAT
@@ -84,7 +86,6 @@ CHARACTER (LEN=4)   :: CLCLOUD    ! Kind of microphysical scheme
 #include "sucvmnh.intfb.h"
 #include "aroini_cstmnh.h"
 #include "aroini_micro.h"
-#include "aro_iniapft.intfb.h"
 #include "aro_subudget.h"
 #include "aroini_budget.h"
 #include "aroini_turb.h"
@@ -109,23 +110,25 @@ ILEV = NFLEVG
 ISV  = NSV
 IRR  = NRR
 
+IF (LMPA.AND.LSDDH) THEN
 LAROBU_ENABLE=LAROBU_ENABLE.OR.(LSDDH.AND..NOT.LONLYVAR).OR.LPHCDPI
 CALL ARO_SUBUDGET(ILON,ILEV,ZTSTEP)
-
+ENDIF
+ 
 !! WARNING:
 !!    Values of CLRAD,CLDCONV,CLTURB,CLTURBDIM, CLCLOUD
 !!    are hard coded here. In MNH they are saved
 !!    in modules.
-
+ 
 CLUOUT     = 'AIBUO'
 CLRAD      = 'NONE'
-
+ 
 IF(LKFBCONV.OR.LCVPPKF) THEN
   CLDCONV    = 'KAFR'
 ELSE
   CLDCONV    = 'NONE'
 ENDIF
-
+ 
 IF(LTURB) THEN
   CLTURB    = 'XXXX'
   CLTURBDIM = '1DIM'
@@ -133,17 +136,19 @@ ELSE
   CLTURB    = 'NONE'
   CLTURBDIM = 'NONE'
 ENDIF
-
+ 
 IF(LMICRO) THEN
   CLCLOUD = 'ICE3'
 ELSE
   CLCLOUD = 'NONE'
 ENDIF
-
+ 
+IF (LMPA.AND.LSDDH) THEN
 CALL AROINI_BUDGET(LAROBU_ENABLE,CLUOUT,KULOUT,ZTSTEP,ISV,IRR, &
                    & CLRAD,CLDCONV,CLTURB,CLTURBDIM, CLCLOUD)
 
-CALL ARO_INIAPFT(KULOUT,LAROBU_ENABLE)
+
+ENDIF
 
 
 !       4. Initialisation of Turbulence scheme

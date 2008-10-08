@@ -69,7 +69,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMDYN   , ONLY : SILNPR   ,SITLAF   ,SIPR     ,SIRDEL
-USE YOMGEM   , ONLY : VBH      ,VAH      ,VRDETAH
+USE YOMGEM   , ONLY : VBH      ,VAH      ,VFE_RDETAH
 USE YOMCVER  , ONLY : LRNHC1   ,LVERTFE  ,LVFE_LAPL,LVFE_LAPL_BC
 
 !     ------------------------------------------------------------------
@@ -168,7 +168,7 @@ IF(LLVFE.AND.LLVFE_LAPL)THEN
 
   ! * precompute pi(l)/[d pi/d eta](l):
   DO JLEV=1,NFLEVG
-    ZRM(JLEV) = SIRDEL(JLEV)/VRDETAH(JLEV)
+    ZRM(JLEV) = SIRDEL(JLEV)/VFE_RDETAH(JLEV)
     ZA(JLEV)  = (SITLAF(JLEV)**2)*ZRM(JLEV)
     ZC(JLEV)  = ZA(JLEV)*ZRM(JLEV)
   ENDDO

@@ -65,6 +65,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCT0   , ONLY : LAPRXPK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -77,6 +79,9 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRESH(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRESF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRESH5(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)                  :: PRESF5(KPROMA,KFLEV) ! Argument NOT used
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZLNPH(KPROMA,0:KFLEV)
 
 REAL(KIND=JPRB) :: ZLNPH5(KPROMA,0:KFLEV)
@@ -86,7 +91,12 @@ INTEGER(KIND=JPIM) :: JLEV, JLON
 REAL(KIND=JPRB) :: ZLNPF, ZLNPF5
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('GPPRETL',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF (.NOT.LAPRXPK) THEN
   DO JLEV=0,KFLEV
     DO JLON=KSTART,KPROF
@@ -94,6 +104,7 @@ IF (.NOT.LAPRXPK) THEN
     ENDDO
   ENDDO
 ENDIF
+
 !     ------------------------------------------------------------------
 
 !*       1.    COMPUTES HALF LEVEL PRESSURES.

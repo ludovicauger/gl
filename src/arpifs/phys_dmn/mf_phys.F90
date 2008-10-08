@@ -64,12 +64,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLSA    ,NFLEN    ,NFLEVG   ,NFLSUL   ,NPROMA   ,&
  & NPROMM   ,NPROMVC
-USE YOMCT0   , ONLY :    LSLAG    ,LTWOTL   ,LVERCOR  ,&
- & NCONF    ,NSTOP, LNHDYN  
+USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LVERCOR  ,NSTOP    ,LNHDYN  
 USE YOMCT3   , ONLY : NSTEP
 USE YOMCVER  , ONLY : LVERTFE  ,LVFE_GWMPA
 USE YOMDYNA  , ONLY : LGWADV   ,LNH_PDVD ,LNH_GEOGW
-USE YOMDYN   , ONLY : LSL_UNLPHY_F
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2 
 USE YOMNUD   , ONLY : NFNUDG   ,LNUDG    ,LNDRIV
 USE YOMSNU   , ONLY : XPNUDG
@@ -2281,46 +2279,7 @@ ENDIF
 
 IF (LSIMPH.AND.(.NOT.LDLADNMI)) THEN
 
-  IF (LSLAG.AND.(NCONF == 501)) THEN
-   IF (LSL_UNLPHY_F) THEN
-!   Remark: the approximation currently (and provisionally) made is that the
-!   non-lagged physics is evaluated at the final point of the SL-trajectory in
-!   the semi-Lagrangian scheme, for the TL and AD of the simplified physics.
-!   So one needs for this configuration (test that the TL code is actually the
-!   TL code of the direct code) to evaluate the physics at the
-!   final point of the SL-trajectory also in the direct code.
-!   So tendencies are put in PB2.
-    IF (LTWOTL) THEN
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
-       & PFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
-       & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-    ELSE
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
-       & PFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
-       & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-    ENDIF
-   ELSE
-    ! * Cf. case (LSLAG.AND.(NCONF /= 501)), 
-    !   planned in the future for operational.
-    IF (LTWOTL) THEN
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
-       & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
-       & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
-    ELSE
-      CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-       & ZTENDH,ZTENDQ,PTENDU,PTENDV,&
-       & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
-       & PFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
-       & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))  
-    ENDIF
-   ENDIF
-  ELSEIF (LSLAG.AND.(NCONF /= 501)) THEN
+  IF (LSLAG) THEN
     IF (LTWOTL) THEN
       CALL CPUTQYS (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
        & ZTENDH,ZTENDQ,PTENDU,PTENDV,&

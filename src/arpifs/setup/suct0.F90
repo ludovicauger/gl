@@ -17,7 +17,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NFRDHFD  ,NFRDHP   ,NFRCO    ,NPRGPEW  ,NPRINTLEV, &
  &                    NFRMASSCON         ,LNF      ,LFDBOP   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
- &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG              , &
+ &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
  &                    LFPOS    ,LFPART2  ,LOPDIS   ,LREGETA  ,LSPRT    , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
@@ -164,6 +164,8 @@ USE YOMSLREP , ONLY : LSLADREP ,LVECADIN
 !   06-Jun-2006 M. Ko"hler  Single Column Model option (LSCMEC) 
 !   15-May-2006 K. Yessad: ABOR1 when LSPRT with EUL scheme.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Sep 2008): prune conf 951.
+!   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -430,6 +432,7 @@ IF (LECMWF) THEN
   LSIMOB=.FALSE.
   NCNTVAR = 2
   LREGETA=.FALSE.
+  LVFE_REGETA=.FALSE.
   LFPOS=.FALSE.
   CFPNCF='ncf927'
 ELSE
@@ -567,6 +570,7 @@ ELSE
     NPISPS(1)=100000
   ENDIF
   LREGETA=.FALSE.
+  LVFE_REGETA=.FALSE.
   IF (NCONF == 701) THEN
     LCANARI=.TRUE.
     LSIMOB=.FALSE.
@@ -757,8 +761,7 @@ LL_CONF_EXISTS=(NCONF == 1) &
  & .OR.(NCONF == 911).OR.(NCONF == 912) &
  & .OR.(NCONF == 923) &
  & .OR.(NCONF == 931).OR.(NCONF == 932) &
- & .OR.(NCONF == 940) &
- & .OR.(NCONF == 951)  
+ & .OR.(NCONF == 940)
 IF (.NOT.LL_CONF_EXISTS) THEN
   WRITE (KULOUT,*) 'SUCT0: NCONF=',NCONF,' does not exist.'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
@@ -777,8 +780,7 @@ IF (LSLAG .AND. NCONF == 923) LSLAG=.FALSE.
 !   (quid about conf 903,931,932,940 ??)
 LL_CONF_ONEPROCONLY=(NCONF == 901) &
  & .OR.(NCONF == 912) &
- & .OR.(NCONF == 923) &
- & .OR.(NCONF == 951)  
+ & .OR.(NCONF == 923)
 IF (NPROC /= 1 .AND. (LL_CONF_ONEPROCONLY)) THEN
   WRITE (KULOUT,*)'SUCT0: must run conf number',NCONF,' with one proc!'
   CALL ABOR1('SUCT0: ABOR1 CALLED')
@@ -1007,6 +1009,7 @@ WRITE(UNIT=KULOUT,FMT='('' NPRINTLEV  = '',I2)') NPRINTLEV
 WRITE(UNIT=KULOUT &
  & ,FMT='('' LELAM  = '',L2,'' LRPLANE  = '',L2)') LELAM,LRPLANE  
 WRITE(UNIT=KULOUT,FMT='('' LREGETA = '',L2)') LREGETA
+WRITE(UNIT=KULOUT,FMT='('' LVFE_REGETA = '',L2)') LVFE_REGETA
 WRITE(UNIT=KULOUT,FMT='('' LARPEGEF = '',L2)') LARPEGEF
 WRITE(UNIT=KULOUT,FMT='('' LARPEGEF_TRAJHR = '',L2)') LARPEGEF_TRAJHR
 WRITE(UNIT=KULOUT,FMT='('' LARPEGEF_TRAJBG = '',L2)') LARPEGEF_TRAJBG

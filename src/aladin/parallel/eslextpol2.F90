@@ -92,6 +92,7 @@ USE YOMDIM   , ONLY : NDLUXG,NDGUXG
 !             for ARPE./IFS  to keep the code close to its parent,
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        A.Bogatchev   19-Oct-2006 phasing CY32 
+!        Y.Seity       29-09-2008  CY35 Bf for procs starting in E zone
 !     ------------------------------------------------------------------
 #endif
 
@@ -161,7 +162,8 @@ DO JGLLOC=ILSB,ILFB
     DO JFLD=KFIXFLD(2)+1,KFLDSLB
       PB1A(IST,JFLD,1)=PB1A(IST+1,JFLD,1)
     ENDDO
-  ELSEIF (KSLSTA(JGLLOC)+KSLONL(JGLLOC)-1 >= NDLUXG) THEN
+  ELSEIF (KSLSTA(JGLLOC)+KSLONL(JGLLOC)-1 >= NDLUXG .AND.&  
+          & KSLSTA(JGLLOC)<=NDLUXG) THEN
     IEND=KSLOFF(JGLLOC)-KSLSTA(JGLLOC)+1+NDLUXG
     DO JFLD=1,KFIXFLD(1)-1
       PB1A(IEND+1,JFLD,1)=PB1A(IEND,JFLD,1)

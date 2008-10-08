@@ -3,7 +3,6 @@ SUBROUTINE LAITLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PDLAT,PDLO,KL0,PDVER,PDLAT5,PDLO5,PDVER5,&
  & KINC,PZINC,KDIM,PXSL,PXSL5,PXF)  
 
-#ifdef DOC
 !**** *LAITLITLAD - semi-LAgrangian scheme: (adjoint version)
 !                 Trilinear interpolations for one variable.
 
@@ -96,7 +95,6 @@ SUBROUTINE LAITLITLAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !      Modified 05-02-18 by C. Temperton: Removed redundant computation
 !                         and output of interpolated trajectory variable.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMSLREP, ONLY : LSLADREP
@@ -253,7 +251,7 @@ IF( LSLADREP )THEN
 
         IB=(ILEV-1)*KDIM
 
-!OCL NOVREC
+!CDIR NODEP
         DO JROF=KSTART,KPROF
 
 !     Computation of coordinates and distances (trajectory).
@@ -418,7 +416,7 @@ ELSE         !(non-reproducible)
 
         IB=(ILEV-1)*KDIM
 
-!OCL NOVREC
+!CDIR NODEP
         DO JROF=KSTART,KPROF
   
 !     Computation of coordinates and distances (trajectory).

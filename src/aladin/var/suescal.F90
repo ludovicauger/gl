@@ -86,6 +86,7 @@ USE YOMTS    , ONLY : TSCVX
 !        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
 !        S.Martinez    03-Jun-2008 Remove all references to ESTIM_PARAM
 !                                  and ESTPARAM
+!        A.Deckmyn     01-Oct-2008 Wavelet Jb for ALADIN
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -102,7 +103,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "cain.intfb.h"
 #include "escaljgs.intfb.h"
 #include "ewrtllcz.intfb.h"
 #include "ewrtsv.intfb.h"
@@ -348,7 +348,7 @@ IF (NCONF == 131.AND.LGUESS)THEN
   ENDIF
 !        COMPUTE INNER PRODUCT FOR JG - spectral space computations
 
-  CALL ESCALJGS
+  IF (.NOT. LJBWAVELET) CALL ESCALJGS
 ENDIF
 
 !*       1.5   FORECAST MODEL ENTROPY JOB
@@ -367,9 +367,10 @@ CALL GSTATS(1830,1)
 !              --------------------------------
 
 IF (LJBWAVELET) THEN
-!  ALLOCATE(ZSCAL(NVAFRE*NVAFIE+NVATOV))
-!  CALL CAININ (ZSCAL)
-  CALL ABOR1('LJBWAVELET not supported in Aladin')
+  II=SIZE(YSCALP%INITCV)
+  DO JJ=1,II
+    YSCALP%INITCV(jj)=1.0_JPRB
+  ENDDO
 ELSE
  YSCALP%INITCV=SPJB
 ENDIF
@@ -403,14 +404,14 @@ ENDIF
 IF (MINVAL(YSCALP%data)<0.0_JPRB) CALL ABOR1('SUESCAL:SCALP NEGATIVE')
 
 !*    2.3   Get the SCALP for the wavelet Jb control variable
-
-IF (LJBWAVELET) THEN
-  DO JSCALE=1,N_WAVELET_SCALES+1
-    CALL CAIN(YSCALP)
-!yt    CALL CAININ(YSCALP,JSCALE)
-    CALL ABOR1('LJBWAVELET not supported yet')
-  ENDDO
-ENDIF
+! ad : Currently not necessary for LAM wavelet Jb
+!IF (LJBWAVELET) THEN
+!  DO JSCALE=1,N_WAVELET_SCALES+1
+!    CALL CAIN(YSCALP)
+!!yt    CALL CAININ(YSCALP,JSCALE)
+!    CALL ABOR1('LJBWAVELET not supported yet')
+!  ENDDO
+!ENDIF
 
 YSCALPSQRT%data = SQRT(YSCALP%data)
 CALL INVERSE(YSCALP, YRSCALP)

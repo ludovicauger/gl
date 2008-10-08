@@ -120,7 +120,6 @@ SUBROUTINE CPTENDSM( KPROMA, KSTART, KPROF, KFLEV,&
 !               physical parametrization (M. Janiskova)
 !        01-03, mesospheric drag - F. Bouyssel
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
 !------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -129,6 +128,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMCST   , ONLY : RG       ,RCPD     ,RCPV     ,RCW      ,&
  & RCS      ,RLVZER   ,RLSZER  
 USE YOMPHY   , ONLY : NDPSFI
+
+!------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -180,8 +181,11 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSCL(KPROMA,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSCN(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSSL(KPROMA,0:KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P_ZFHSSN(KPROMA,0:KFLEV) 
+
+!------------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGSDP(KPROMA,KFLEV),ZCP(KPROMA,KFLEV)
-!C
+
 REAL(KIND=JPRB) :: ZFHP  (KPROMA,0:KFLEV),ZFP   (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZFEPFP(KPROMA,0:KFLEV)
 
@@ -192,11 +196,14 @@ INTEGER(KIND=JPIM) :: JLEV, JLON, JROF
 REAL(KIND=JPRB) :: ZCPI, ZDPSFI, ZFPDP, ZTI
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!------------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPTENDSM',0,ZHOOK_HANDLE)
+!------------------------------------------------------------------------
+
 !*
 !     ---------------------------------------------------
 !     I - AUXILIARY CONSTANTS
 
-IF (LHOOK) CALL DR_HOOK('CPTENDSM',0,ZHOOK_HANDLE)
 ZDPSFI = REAL( NDPSFI ,JPRB)
 
 !*

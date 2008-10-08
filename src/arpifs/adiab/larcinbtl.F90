@@ -11,8 +11,8 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & PLON5,PLAT5,PO5,PQ5,&
  & PUF5,PVF5,PUFZ5,PVFZ5,&
  & KL0,KLH0,&
- & PDLO,PDLAT,PCLA,PDVER,PVINTW,&
- & PDLO5,PDLAT5,PCLA5,PDVER5,PVINTW5,&
+ & PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
+ & PDLO5,PCLO5,PCLOSLD5,PDLAT5,PCLA5,PCLASLD5,PDVER5,PVINTW5,PVINTWSLD5,&
  & CDLOCK)  
 
 !**** *LARCINBTL - semi-LAgrangian scheme:(Interpolation)
@@ -115,25 +115,37 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !                    of the 16 points interpolation grid.
 !          KLH0    - second value of index of the four western points
 !                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER   - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights.
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD - weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT   - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA    - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD - weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER   - distance for vertical linear interpolation
+!          PVINTW  - vertical cubic interpolation weights
+!          PVINTWSLD-vertical cubic interpolation weights, SLHD case
 ! ---------------------------- trajectory variables --------------------------
-!          PDLO5   - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT5  - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA5   - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVER5  - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW5 - Vertical cubic interpolation weights.
+!          PDLO5   - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO5   - weights for horizontal cubic interpolations in
+!                    longitude (latitude rows 1, 2)
+!          PCLOSLD5- weights for horizontal cubic interpolations in
+!                    longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT5  - distance for horizontal linear interpolations
+!                    in latitude
+!          PCLA5   - weights for horizontal cubic interpolations
+!                    in latitude
+!          PCLASLD5- weights for horizontal cubic interpolations
+!                    in latitude, SLHD case
+!          PDVER5  - distance for vertical linear interpolation
+!          PVINTW5 - vertical cubic interpolation weights
+!          PVINTWSLD5-vertical cubic interpolation weights, SLHD case
 ! ----------------------------------------------------------------------------
 
 !        INPUT-TEST:
@@ -151,7 +163,7 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !     ----------
 
 !        Called by LAINORTL.
-!        Calls LAITRITL, LAITLITL,
+!        Calls LAITRE_GMV_TL, LAITLITL,
 !              LAIDDITL
 
 !     Reference.
@@ -176,11 +188,13 @@ SUBROUTINE LARCINBTL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
 !        Modified 05-01-19 by C. Temperton: cleaning.
 !        Modified 19-Mar-2007 K. Yessad: reorder according to LARCINB.
 !        E.Holm      07/06/27: Option to advect without wind increments (LADV5)
+!        F.Vana   30-Jun-2008: Weights driven interpolation
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
+USE YOM_YGFL  ,ONLY : YGFL     ,YGFLC
+USE YOMDYNA   ,ONLY : LSLHD_W  ,LSLHD_T
 
 !     ------------------------------------------------------------------
 
@@ -247,20 +261,27 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVFZ5(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMA,KFLEV,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMA,KFLEV,3,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO5(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO5(KPROMA,KFLEV,3,2) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD5(KPROMA,KFLEV,3,2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA5(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD5(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER5(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW5(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD5(KPROMA,KFLEV,3) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
-REAL(KIND=JPRB) :: ZFUN5 (KPROMA,KFLEV,12)
 REAL(KIND=JPRB) :: ZUF     (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZVF     (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZTF     (KPROMA,KFLEV)
@@ -273,9 +294,8 @@ REAL(KIND=JPRB) :: ZDUM5   (KPROMA,KFLEV)
 
 INTEGER(KIND=JPIM) :: ITLAG, IVLAG, IWLAG, JLEV, JROF,JGFL
 
-LOGICAL         :: LLADV5
+LOGICAL         :: LLADV5, LLSLHD_P, LLSLHD_GFL
 
-REAL(KIND=JPRB) :: ZD1,ZD2,Z6_R
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -283,7 +303,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "laidditl.intfb.h"
 #include "laitlitl.intfb.h"
-#include "laitritl.intfb.h"
+#include "laitre_gmv_tl.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -300,30 +320,6 @@ IF(CDLOCK /= 'LARCINBTL') CALL ABOR1('LARCINBTL: BAD NUMBER OF ARGUMENTS!')
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
-!*        1.1 Precompute functions for cubic interpolation:
-
-Z6_R=1.0_JPRB/6._JPRB
-DO JLEV=1,KFLEV
-  DO JROF=KSTART,KPROF
-    ZD1=PDLO5(JROF,JLEV,1)
-    ZD2=PDLO5(JROF,JLEV,2)
-    ZFUN5(JROF,JLEV,1)=0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*(ZD1-1.0_JPRB)
-    ZFUN5(JROF,JLEV,2)=-0.5_JPRB*(ZD1+1.0_JPRB)*(ZD1-2.0_JPRB)*ZD1
-    ZFUN5(JROF,JLEV,3)=ZD1*(ZD1-1.0_JPRB)*(ZD1+1.0_JPRB)*Z6_R
-    ZFUN5(JROF,JLEV,4)=0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*(ZD2-1.0_JPRB)
-    ZFUN5(JROF,JLEV,5)=-0.5_JPRB*(ZD2+1.0_JPRB)*(ZD2-2.0_JPRB)*ZD2
-    ZFUN5(JROF,JLEV,6)=ZD2*(ZD2-1.0_JPRB)*(ZD2+1.0_JPRB)*Z6_R
-    ZFUN5(JROF,JLEV,7)=0.5_JPRB*(3._JPRB*ZD1*ZD1-4._JPRB*ZD1-1.0_JPRB)
-    ZFUN5(JROF,JLEV,8)=-0.5_JPRB*(3._JPRB*ZD1*ZD1-2.0_JPRB*ZD1-2.0_JPRB)
-    ZFUN5(JROF,JLEV,9)=(3._JPRB*ZD1*ZD1-1.0_JPRB)*Z6_R
-    ZFUN5(JROF,JLEV,10)=0.5_JPRB*(3._JPRB*ZD2*ZD2-4._JPRB*ZD2-1.0_JPRB)
-    ZFUN5(JROF,JLEV,11)=-0.5_JPRB*(3._JPRB*ZD2*ZD2-2.0_JPRB*ZD2-2.0_JPRB)
-    ZFUN5(JROF,JLEV,12)=(3._JPRB*ZD2*ZD2-1.0_JPRB)*Z6_R
-  ENDDO
-ENDDO
-
-!*        1.2 Miscellaneous:
-
 ! * I[X]LAG:
 IVLAG=KXLAG(1)
 ITLAG=KXLAG(2)
@@ -337,11 +333,13 @@ IWLAG=KXLAG(4)
 ! * U-Momentum equation:
 
 ! --- part of the RHS requiring a "high order" interpolation:
-!     (LAITRE_GMV_TL = LAITRITL for the time being)
 LLADV5=.FALSE.
-CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
- & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+ & LSLHD_W,LLADV5, &
+ & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+ & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+ & PDLO5,PCLO5,PCLOSLD5, &
+ & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
  & PUSL,PUSL5,PUF,PUF5)  
 
 IF(IWLAG == 3) THEN
@@ -350,9 +348,12 @@ IF(IWLAG == 3) THEN
     ! Interpolate U at the origin point and use PUFZ
     ! to store the interpolated quantities.
     LLADV5=.FALSE.
-    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-     & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+    CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+     & LSLHD_W,LLADV5, &
+     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+     & PDLO5,PCLO5,PCLOSLD5, &
+     & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
      & PURL0,PURL05,PUFZ,PUFZ5)  
   ELSE
     ! Save PUF in case of refined treatment of
@@ -377,11 +378,13 @@ ENDIF
 ! * V-Momentum equation:
 
 ! --- part of the RHS requiring a "high order" interpolation:
-!     (LAITRE_GMV_TL = LAITRITL for the time being)
 LLADV5=.FALSE.
-CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
- & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+ & LSLHD_W,LLADV5, &
+ & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+ & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+ & PDLO5,PCLO5,PCLOSLD5, &
+ & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
  & PVSL,PVSL5,PVF,PVF5)  
 
 IF(IWLAG == 3) THEN
@@ -390,9 +393,12 @@ IF(IWLAG == 3) THEN
     ! Interpolate V at the origin point and use PVFZ
     ! to store the interpolated quantities.
     LLADV5=.FALSE.
-    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-     & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+    CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+     & LSLHD_W,LLADV5, &
+     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+     & PDLO5,PCLO5,PCLOSLD5, &
+     & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
      & PVRL0,PVRL05,PVFZ,PVFZ5)  
   ELSE
     ! Save PVF in case of refined treatment of
@@ -417,11 +423,13 @@ ENDIF
 ! * Temperature equation:
 
 ! --- part of the RHS requiring a "high order" interpolation:
-!     (LAITRE_GMV_TL = LAITRITL for the time being)
 LLADV5=.FALSE.
-CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
- & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+ & LSLHD_T,LLADV5, &
+ & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+ & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+ & PDLO5,PCLO5,PCLOSLD5, &
+ & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
  & PTSL,PTSL5,PTF,ZDUM5)  
 
 IF(ITLAG == 3) THEN
@@ -447,11 +455,15 @@ ENDIF
 DO JGFL=1,YGFL%NUMFLDS
   IF(YGFLC(JGFL)%LADV) THEN
     ! --- part of the RHS requiring a "high order" interpolation:
-    !     (LAITRE_GFL_TL = LAITRITL for the time being)
+    !     (LAITRE_GFL_TL = LAITRE_GMV_TL for the time being)
     LLADV5=YGFLC(JGFL)%LADV5
-    CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-     & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+    LLSLHD_GFL=( YGFLC(JGFL)%CSLINT == 'LAITRI(SLD) ' )
+    CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+     & LLSLHD_GFL,LLADV5, &
+     & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+     & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+     & PDLO5,PCLO5,PCLOSLD5, &
+     & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
      & PGFLSL(1,KFLDN,YGFLC(JGFL)%MP_SL1),PGFLSL5(1,KFLDN,YGFLC(JGFL)%MP_SL1),&
      & PGFLF(1,1,JGFL),ZDUM5)  
   ENDIF
@@ -467,12 +479,15 @@ ENDDO
 ! * Continuity equation:
 
 ! --- 3D part of the RHS requiring a "high order" interpolation:
-!     (LAITRE_GMV_TL = LAITRITL for the time being)
 IF(IVLAG == 2) THEN
   LLADV5=.FALSE.
-  CALL LAITRITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,LLADV5,PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,&
-   & KL0(1,1,0),PDVER,PVINTW,PDVER5,PVINTW5,&
+  LLSLHD_P=.FALSE.
+  CALL LAITRE_GMV_TL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+   & LLSLHD_P,LLADV5, &
+   & KL0(1,1,0),PDLO,PCLO,PCLOSLD, &
+   & PDLAT,PCLA,PCLASLD,PVINTW,PVINTWSLD, &
+   & PDLO5,PCLO5,PCLOSLD5, &
+   & PDLAT5,PCLA5,PCLASLD5,PVINTW5,PVINTWSLD5, &
    & PCSL,PCSL5,PCF,ZDUM5)  
 ENDIF
 
@@ -486,7 +501,7 @@ ENDIF
 
 ! --- 2D part of the RHS requiring a "high order" interpolation:
 CALL LAIDDITL(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
- & PDLAT,PCLA,PDLO,PDLAT5,PCLA5,PDLO5,ZFUN5,KLH0(1,1,0),&
+ & PCLA,PDLO,PCLO,PCLA5,PDLO5,PCLO5,KLH0(1,1,0),&
  & PX,PX5,PDP,ZDUM5)  
 
 !     ------------------------------------------------------------------

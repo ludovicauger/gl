@@ -2,16 +2,18 @@ SUBROUTINE LARCINHA( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
  & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KHVI,KSTABUF,&
+ & KHVI,KSTABUF,LDSLHD,LDSLHDQUAD,&
  & KTIP,KROT,LDPLANE,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+ & PSLD1,PSLD2,PSLD3,PSLDW,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
- & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVRLEVX,&
+ & PVETAF,PVETAH,KRLEVX,KVAUTH,PVCUICOH,PVSLDH,PVSLDWH,&
+ & PVRLEVX,PKAPPA,&
  ! --- OUTPUT --------------------------------------------------------
- & KL0H,PDLOH,&
- & PDLATH,PCLAH,PDVERH,PVINTWH,&
+ & KL0H,PDLOH,PCLOH,PCLOHSLD,&
+ & PDLATH,PCLAH,PCLAHSLD,PDVERH,PVINTWH,PVINTWHSLD,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
@@ -64,6 +66,8 @@ SUBROUTINE LARCINHA( &
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
+!          LDSLHD  - key activating SLHD weights precomputation
+!          LDSLHDQUAD - key activating quadratic weights precomputation
 !          KTIP    - 1: interpolation grid for wind used in the traj research.
 !                    2: interpolation grid for origin point (RHS of eqns).
 !                    3: interpolation grid for origin point, U and V only
@@ -87,6 +91,10 @@ SUBROUTINE LARCINHA( &
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
+!          PSLD1   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLD2   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLD3   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLDW   - weights for SLHD Laplacian smoother in latitude
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -115,20 +123,31 @@ SUBROUTINE LARCINHA( &
 !                    of the interlayer immediately above eta.
 !          PVCUICOH- Contains denominators of the weights of cubic
 !                    vertical interpolations.
+!          PVSLDH  - auxiliary quantities for vertical SLHD interpolation
+!          PVSLDWH - weights for SLHD vertical Laplacian smoother
 !          PVRLEVX - REAL(KRLEVX).
+!          PKAPPA  - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
 
 !        OUTPUT:
-!          KL0H     - index of the four western points
-!                    of the 16 points interpolation grid.
-!          PDLOH   - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLATH  - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLAH   - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          PDVERH  - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTWH - Vertical cubic interpolation weights.
+!          KL0H      - index of the four western points
+!                      of the 16 points interpolation grid.
+!          PDLOH     - distances for horizontal linear interpolations
+!                      in longitude (latitude rows 0, 1, 2, 3)
+!          PCLOH     - weights for horizontal cubic interpolations in
+!                      longitude (latitude rows 1, 2)
+!          PCLOHSLD  - weights for horizontal cubic interpolations in
+!                      longitude, SLHD case (latitude rows 1, 2)
+!          PDLATH    - distance for horizontal linear interpolations
+!                      in latitude
+!          PCLAH     - weights for horizontal cubic interpolations
+!                      in latitude
+!          PCLAHSLD  - weights for horizontal cubic interpolations
+!                      in latitude, SLHD case
+!          PDVERH    - distance for vertical linear interpolation
+!          PVINTWH   - vertical cubic interpolation weights
+!          PVINTWHSLD- vertical cubic interpolation weights, SLHD case
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -158,8 +177,8 @@ SUBROUTINE LARCINHA( &
 
 !     Modifications.
 !     --------------
-!   Original : AUGUST 2002.
-!   Modifications:
+!  Original : AUGUST 2002.
+!  Modifications:
 !   Modified 03-05-01 by A. Bogatchev: add arg in call elascaw
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   F. Vana  2004-Nov: new argument PVINTDSH
@@ -170,7 +189,7 @@ SUBROUTINE LARCINHA( &
 !   K. Yessad 07-03-2007: Remove useless (gw)_surf interpol. in NH+LGWADV.
 !   F. Vana 28-Aug-2007 removing argument PVINTDSH
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-!   End Modifications
+!   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -198,6 +217,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
+LOGICAL           ,INTENT(IN)    :: LDSLHD
+LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
@@ -216,6 +237,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD1(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD2(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD3(KGLN:KGLX)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA)
@@ -231,18 +256,24 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTH(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICOH(4,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDH(3,0:KFLEV)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDWH(3,3,0:KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0H(KPROMA,0:KFLEV-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLOH(KPROMA,0:KFLEV-1,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLATH(KPROMA,0:KFLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLAH(KPROMA,0:KFLEV-1,2:4) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVERH(KPROMA,0:KFLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWH(KPROMA,0:KFLEV-1,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV)
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KL0H(KPROMA,0:KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLOH(KPROMA,0:KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOH(KPROMA,0:KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOHSLD(KPROMA,0:KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDLATH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAH(KPROMA,0:KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLAHSLD(KPROMA,0:KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVERH(KPROMA,0:KFLEV) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWH(KPROMA,0:KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWHSLD(KPROMA,0:KFLEV,3)
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IUSELESS1(KGLN:KGLX)
 INTEGER(KIND=JPIM) :: ILEVH(KPROMA,0:KFLEV-1)
 INTEGER(KIND=JPIM) :: ILH0H(KPROMA,0:KFLEV-1,0:3)
 INTEGER(KIND=JPIM) :: IDEP(KPROMA,0:KFLEV-1)
@@ -379,12 +410,18 @@ IF (LDPLANE) THEN
    ! --- INPUT ----------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,0,KFLEV-1,KGLN,KGLX,&
    & KDLUN,KDLUX,KDGUN,KDGUX,&
-   & KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI,&
+   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,KHVI,&
+   & LDSLHD,LDSLHDQUAD,&
    & ZCOSCOH,ZSINCOH,ZLEVH,&
-   & PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX,&
+   & PVETAF,PVETAH,KVAUTH,&
+   & PVCUICOH,PVSLDH,PVSLDWH,KRLEVX,PVRLEVX,PKAPPA,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0),&
-   & ILEVH,PDVERH,PVINTWH,ZVINTWS,ZVDERWH,ZPHVWH,IDEP,&
+   & PDLATH,PCLAH(1,0,1),PCLAHSLD(1,0,1),&
+   & PDLOH(1,0,0),PCLOH(1,0,1,1),PCLOHSLD(1,0,1,1),&
+   & KL0H(1,0,0),ILH0H(1,0,0),ILEVH,&
+   & PDVERH,PVINTWH,PVINTWHSLD,ZVINTWS,&
+   & ZVDERWH,ZPHVWH,&
+   & IDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -464,13 +501,19 @@ ELSE
   CALL LASCAW(&
    ! --- INPUT ----------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,0,KFLEV-1,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI,&
+   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,KHVI,&
+   & LDSLHD,LDSLHDQUAD,&
    & P4JP,PIS2,PLSDEPI,PLATI,&
-   & PIPI0,PIPI1,PIPI2,ZLONH,ZLATH,ZLEVH,&
-   & PVETAF,PVETAH,KVAUTH,PVCUICOH,KRLEVX,PVRLEVX,&
+   & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW,&
+   & ZLONH,ZLATH,ZLEVH,&
+   & PVETAF,PVETAH,KVAUTH,&
+   & PVCUICOH,PVSLDH,PVSLDWH,KRLEVX,PVRLEVX,PKAPPA,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & PDLATH,PCLAH(1,0,2),PDLOH(1,0,0),KL0H(1,0,0),ILH0H(1,0,0),&
-   & ILEVH,PDVERH,PVINTWH,ZVINTWS,ZVDERWH,ZPHVWH)
+   & PDLATH,PCLAH(1,0,1),PCLAHSLD(1,0,1),&
+   & PDLOH(1,0,0),PCLOH(1,0,1,1),PCLOHSLD(1,0,1,1),&
+   & KL0H(1,0,0),ILH0H(1,0,0),ILEVH,&
+   & PDVERH,PVINTWH,PVINTWHSLD,ZVINTWS,&
+   & ZVDERWH,ZPHVWH)
 
 ENDIF
 

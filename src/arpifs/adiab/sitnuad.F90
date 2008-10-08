@@ -8,7 +8,7 @@ SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SITNUA(KLEV,KLON,PD,PT,PSP,KNLON)
+!        *CALL* *SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !        Explicit arguments :
 !        --------------------
@@ -22,7 +22,7 @@ SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 
 !        PD    : DIVERGENCE
 !        PT    : TEMPERATURE
-!        PSP   : SURFACE PRESSURE
+!        PSP   : LOG(SURFACE PRESSURE)
 !        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
 
 !        Implicit arguments :
@@ -51,6 +51,7 @@ SUBROUTINE SITNUAD(KLEV,KLON,PD,PT,PSP,KNLON)
 !        E.Andersson 96-07-25 Fujitsu vectorisation
 !        A. Untch    2000-12  Vertical finite element scheme
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,8 +61,10 @@ USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RKAPPA
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIDELP   ,SIRDEL   ,&
  & SITR     ,SIRPRN   ,SITLAF  
-USE YOMGEM   , ONLY : VRDETAH
+USE YOMGEM   , ONLY : VFE_RDETAH
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -71,20 +74,28 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(KNLON) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSDIV(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
 
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZREC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "verintad.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SITNUAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       2.    COMPUTES SURFACE PRESSURE.
 !              --------------------------
 
-IF (LHOOK) CALL DR_HOOK('SITNUAD',0,ZHOOK_HANDLE)
 DO JLON=1,KNLON
   IF(LVERTFE) THEN
     ZOUT(JLON,NFLEVG)=SIRPRN*PSP(JLON)
@@ -111,7 +122,7 @@ IF(LVERTFE) THEN
   DO JLEV=1,NFLEVG
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-      PD(IDT)=PD(IDT)+ZSDIV(JLON,JLEV)*SIDELP(JLEV)*VRDETAH(JLEV)
+      PD(IDT)=PD(IDT)+ZSDIV(JLON,JLEV)*SIDELP(JLEV)*VFE_RDETAH(JLEV)
       PT(IDT)=0.0_JPRB
     ENDDO
   ENDDO

@@ -22,6 +22,7 @@ SUBROUTINE MULTQNORM(PSPA3,PSPA2,PSPA1)
 !     --------------
 !        Original : 98-10-21
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        B.Chapnik:2-sep-2008  loop over wavenumber for lelam case.
 !     ------------------------------------------------------------------
 #endif
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -31,6 +32,8 @@ USE YOMDIM   , ONLY : NFLEVL, NFD2D, NFLSUR, NSPEC2, NS3D,NUMP,NSMAX
 USE YOMCT0   , ONLY : LELAM
 USE YOMMP    , ONLY : MYSETV   ,NBSETSP
 USE YOMLAP   , ONLY : NASM0, MYMS
+USE YEMLAP   , ONLY : NESM0
+USE YEMDIM   , ONLY : NISMAX
 
 USE YOMJCDFI   , ONLY : QNORM1, QNORM2, QNORM3
 
@@ -48,6 +51,49 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     3D fields
 
 IF (LHOOK) CALL DR_HOOK('MULTQNORM',0,ZHOOK_HANDLE)
+!! lelam case
+IF (LELAM) THEN
+ DO JMLOC = 1, NUMP
+  IM = MYMS(JMLOC)
+  ZFM = 1.0_JPRB
+  DO JN = 0, NISMAX(IM)
+    DO JIR = 1,4
+  INM=NESM0(IM)+4*JN+JIR - 1
+      DO JF = 1, NS3D
+        DO JK = 1, NFLEVL
+          PSPA3(JK,INM,JF) = ZFM*QNORM3(JK,JN,JF)*PSPA3(JK,INM,JF)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
+ ENDDO
+
+!     2D fields                                               <
+
+IF (MYSETV  ==  NBSETSP) THEN
+  DO JMLOC = 1, NUMP
+    IM = MYMS(JMLOC)
+    ZFM = 1.0_JPRB
+    DO JN = 0, NISMAX(IM)
+      DO JIR = 1, 4
+  INM=NESM0(IM)+4*JN+JIR - 1
+        DO JF = 1, NFD2D
+          PSPA2(INM,JF) = ZFM*QNORM2(JN,JF)*PSPA2(INM,JF)
+        ENDDO
+      ENDDO
+    ENDDO
+  ENDDO
+ENDIF
+
+!     1D fields (mean wind components for aladin)
+  DO JK=1,NFLEVL
+    PSPA1(JK,1) = QNORM1(JK,1)*PSPA1(JK,1)
+    PSPA1(JK,2) = QNORM1(JK,2)*PSPA1(JK,2)
+  ENDDO
+
+ELSE !! GLOBAL CASE
+
+
 DO JMLOC = 1, NUMP
   IM = MYMS(JMLOC)
   ZFM = 1.0_JPRB
@@ -80,13 +126,6 @@ IF (MYSETV  ==  NBSETSP) THEN
   ENDDO
 ENDIF
 
-!     1D fields (For ALADIN only)
-
-IF (LELAM) THEN
-  DO JK=1,NFLEVL
-    PSPA1(JK,1) = QNORM1(JK,1)*PSPA1(JK,1)
-    PSPA1(JK,2) = QNORM1(JK,2)*PSPA1(JK,2)
-  ENDDO
 ENDIF
 
 IF (LHOOK) CALL DR_HOOK('MULTQNORM',1,ZHOOK_HANDLE)

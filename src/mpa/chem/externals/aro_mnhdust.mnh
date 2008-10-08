@@ -1,16 +1,16 @@
-  !****************************************************
-SUBROUTINE ARO_MNHDUST(KLON,KLEV,NSV   &
+
+SUBROUTINE ARO_MNHDUST(KLON,KLEV,KSV,PTSTEP &
        ,PSVT        & !I [moments/molec_{air}] Transported moments of dust
        ,PZZ         & !I [m] height of layers
-       ,PPABST      & ! Pressure
-       ,PTHT        & ! Potential temperature
+       ,PPABST      & !I Pressure
+       ,PTHT        & !I Potential temperature
        ,PRHODREF    & !I [kg/m3] density of air
+       ,KSWB        & !I [nbr] number of shortwave bands
+       ,KTCOUNT     & !I number of time step
        ,PPIZA_WVL   & !O [-] single scattering albedo of dust layer for all SW wavelength
        ,PCGA_WVL    & !O [-] assymetry factor for dust layer for all SW wavelength
        ,PTAUREL_WVL & !O [-] opt.depth/opt.depth(550) for dust layer for all SWwvl
-       ,KSWB        & !I [nbr] number of shortwave bands
-       ,PDT         & !I time step in s
-       ,KTCOUNT     & ! number of time step
+       ,PAER        & !O [-] ext coeff at 550 for dust layer 
        )
 
 
@@ -32,6 +32,7 @@ SUBROUTINE ARO_MNHDUST(KLON,KLEV,NSV   &
 !    MODIFICATIONS
 !    -------------
 !    P. Tulet 10/02/06
+!    P. Tulet add scavenging 10/02/08
 !
 !    EXTERNAL
 !     -------
@@ -41,69 +42,60 @@ SUBROUTINE ARO_MNHDUST(KLON,KLEV,NSV   &
 USE MODE_DUSTOPT, ONLY: DUSTOPT_GET
 USE MODI_INIT_DUST
 USE MODI_SEDIM_DUST
-USE MODI_DUST_FILTER
 USE MODD_DUST
+USE MODD_NSV, ONLY : NSV_DSTBEG, NSV_DSTEND
 
+ IMPLICIT NONE
+ 
+!INPUT
+INTEGER, INTENT(IN)   :: KLON     ! NPROMA under CPG
+INTEGER, INTENT(IN)   :: KLEV     ! Number of vertical levels
+INTEGER, INTENT(IN)   :: KSV      ! Number of passive scalar
+INTEGER, INTENT(IN)   :: KSWB     ! Number of shortwave wavelengths
+INTEGER, INTENT(IN)   :: KTCOUNT  ! Number of time step
+REAL,    INTENT(IN)   :: PTSTEP   ! Time step in s
+REAL, DIMENSION(KLON,1,KLEV+2,KSV),INTENT(INOUT) :: PSVT !I [moments/molec_{air}]
+                                                         ! transported moments of dust
+REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PZZ        !I [m] height of layers
+REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
+REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PTHT       !I [K] potentiel temperature
+REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PPABST     !I [Pa] pressure
 
-    IMPLICIT NONE
-    
-    !INPUT
-    INTEGER,   INTENT(IN)   :: KLON     !NPROMA under CPG
-    INTEGER,   INTENT(IN)   :: KLEV     !Number of vertical levels
-    INTEGER,   INTENT(IN)   :: NSV     ! Number of passive scalar
-
-    REAL, DIMENSION(KLON,1,KLEV+2,NSV),INTENT(INOUT)   :: PSVT 
-                 !I [moments/molec_{air}] transported moments of dust
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PZZ        !I [m] height of layers
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PRHODREF   !I [kg/m3] density of air
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PTHT       !I [K] potentiel temperature
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(IN)        :: PPABST     !I [Pa] pressure
-    REAL,                  INTENT(IN)        :: PDT        !I  time step
-    INTEGER, INTENT(IN)                      :: KSWB       !I [nbr] number of shortwave wavelengths
-    INTEGER, INTENT(IN)                      :: KTCOUNT    !I  number of time step
-
-    !OUTPUT
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(OUT)     :: PPIZA_WVL  
-                 !O [-] single scattering albedo of dust layer for all SW wavelengths
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(OUT)     :: PCGA_WVL  
-                 !O [-] assymetry factor for dust layer for all SW wavelengths
-    REAL, DIMENSION(KLON,1,KLEV+2),INTENT(OUT)     :: PTAUREL_WVL
-                 !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl
-
+!OUTPUT
+REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)     :: PPIZA_WVL  
+    !O [-] single scattering albedo of dust layer for all SW wavelengths
+REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)     :: PCGA_WVL  
+    !O [-] assymetry factor for dust layer for all SW wavelengths
+REAL, DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)     :: PTAUREL_WVL
+    !O [-] assymetry factor for dust layer for all SW wavelengths
+REAL, DIMENSION(KLON,KLEV),INTENT(INOUT)          :: PAER
+    !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl
    
 INTEGER :: JLEV,JK,JK1
-INTEGER :: II
+INTEGER :: IKE, JSV
+REAL    :: ZSIGMIN
 REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: ZPIZA_DST_TMP, ZCGA_DST_TMP, ZTAUREL_DST_TMP
 REAL, DIMENSION(:,:,:)  , ALLOCATABLE :: ZAER
-REAL, DIMENSION(:,:,:,:), ALLOCATABLE :: ZSVDST
+
 
 !--------------------------------------------------------------------
 
 
 ! 1) Initialization of dust
-print*,' Entre code Dust'
-IF (KTCOUNT == 1) THEN
-  CALL INIT_DUST(PSVT, PRHODREF)
+
+IF ((KTCOUNT == 1).AND.(LDSTINIT)) THEN
+  CALL INIT_DUST(PSVT(:,:,:,NSV_DSTBEG:NSV_DSTEND), PRHODREF)
 END IF
 
-CALL DUST_FILTER(PSVT, PRHODREF) 
-write(20,*) '**********************************'
-write(20,*) 'KTCOUNT =',KTCOUNT
-DO JLEV=1,SIZE(PSVT,3)
-write(20,*) 'DST 1 =',MINVAL(PSVT(:,:,JLEV,1)), MAXVAL(PSVT(:,:,JLEV,1))
-write(20,*) 'DST 2 =',MINVAL(PSVT(:,:,JLEV,2)), MAXVAL(PSVT(:,:,JLEV,2))
-ENDDO
-write(20,*) '**********************************'
 
-   ALLOCATE(ZPIZA_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
-   ALLOCATE(ZCGA_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
-   ALLOCATE(ZTAUREL_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
-   ALLOCATE(ZAER(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)))
-   ALLOCATE(ZSVDST(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),SIZE(PSVT,4)))
-  !Get dust optical properties from look up tables
+ALLOCATE(ZPIZA_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
+ALLOCATE(ZCGA_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
+ALLOCATE(ZTAUREL_DST_TMP(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3),KSWB))
+ALLOCATE(ZAER(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3)))
+!Get dust optical properties from look up tables
 
    CALL DUSTOPT_GET(                             &
-        PSVT(:,:,:,:)        &  !I [ppp] Dust scalar concentration
+        PSVT(:,:,:,NSV_DSTBEG:NSV_DSTEND)        &  !I [ppp] Dust scalar concentration
         ,PZZ(:,:,:)                              &  !I [m] height of layers
         ,PRHODREF(:,:,:)                         &  !I [kg/m3] density of air
         ,ZPIZA_DST_TMP                           &  !O [-] single scattering albedo of dust
@@ -115,22 +107,30 @@ write(20,*) '**********************************'
 
 !Transform from vector of type #lon #lat #lev #wvl
 !to vectors of type #points, #inverted levs, #wavelengths
+
 JLEV=SIZE(PSVT,3)-2
 DO JK=1,JLEV
   JK1=JLEV+2-JK
-  PPIZA_WVL(:,JK,:) = ZPIZA_DST_TMP(:,1,JK1,:)
-  PCGA_WVL(:,JK,:)= ZCGA_DST_TMP(:,1,JK1,:)
+  PPIZA_WVL(:,JK,:)  = ZPIZA_DST_TMP(:,1,JK1,:)
+  PCGA_WVL(:,JK,:)   = ZCGA_DST_TMP(:,1,JK1,:)
   PTAUREL_WVL(:,JK,:)=ZTAUREL_DST_TMP(:,1,JK1,:)
+  PAER(:,JK)=ZAER(:,1,JK1)
 ENDDO
 
-!   CALL SEDIM_DUST(PTHT,PDT, PRHODREF, PPABST, PZZ, PSVT)
+IF (LSEDIMDUST) THEN
+   IKE = SIZE(PSVT,3) - 1
+   CALL SEDIM_DUST(PTHT(:,:,1:IKE), PTSTEP,  &
+                  PRHODREF(:,:,1:IKE),       &
+                  PPABST(:,:,1:IKE),         &
+                  PZZ(:,:,1:IKE+1),          &
+                  PSVT(:,:,1:IKE,NSV_DSTBEG:NSV_DSTEND))
+ENDIF
+
 
 
 DEALLOCATE(ZPIZA_DST_TMP)
 DEALLOCATE(ZCGA_DST_TMP)
 DEALLOCATE(ZTAUREL_DST_TMP)
 DEALLOCATE(ZAER)
-DEALLOCATE(ZSVDST)
     
 END SUBROUTINE ARO_MNHDUST
-

@@ -20,7 +20,6 @@ USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
 USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE
 USE YOMPHY2  , ONLY : XMULAF
 USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
-USE YOMDYN   , ONLY : LFREIN   ,LFREINF  ,LCHDIF
 USE TRAJECTORY_MOD,ONLY : LTRAJSAVE, LPRTTRAJ
 USE YOMCST   , ONLY : RV, RD
 USE YOERAD   , ONLY : NTSW, NSW
@@ -28,7 +27,7 @@ USE YOMSKF   , ONLY : LROKF
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL
 USE YOMGFL   , ONLY : GFL
 USE YOM_YGFL , ONLY : YA, YL, YI
-#ifdef DOC
+
 
 !     *CVA1*  - Controls variational assimilation job at level 1.
 
@@ -105,12 +104,14 @@ USE YOM_YGFL , ONLY : YA, YL, YI
 !        M.Janiskova : 14-Dec-2005 - Set cloud related perturbations to zero 
 !        C. Fischer  : 24-Nov-2005 - Do not DEACT_CLOUD_GFL if 3DVAR FGAT for ARP/ALD
 !        F. Bouyssel : 30-10-06 - changed set-up of MF simplified physics for GWD
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "cnt2.intfb.h"
 #include "cva2.intfb.h"
@@ -124,13 +125,16 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "suswn.intfb.h"
 #include "suvazx.intfb.h"
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !     Note : the call to bgvecs has been moved to su0yomb
 !     ------------------------------------------------------------------
 
 !        1.    Initialize level 1 commons.
 !              ---------------------------
 
-IF (LHOOK) CALL DR_HOOK('CVA1',0,ZHOOK_HANDLE)
 CALL GSTATS(20,0)
 
 !     ------------------------------------------------------------------
@@ -170,12 +174,7 @@ IF(NCONF == 131) THEN
   ENDIF
   LRFILAF=.FALSE.
   N1POS=0
-  IF(LECMWF) THEN
-    LFREIN=.FALSE.
-    IF(LFREINF) LCHDIF=.TRUE.
-  ELSE
-    CALL SUCOS
-  ENDIF
+  IF(.NOT.LECMWF) CALL SUCOS
 
   LPRTTRAJ=.true.
   CALL CNT2
@@ -185,7 +184,6 @@ IF(NCONF == 131) THEN
 
 !       switch off brake for adjoint whatever the setup is
 
-  LFREIN=.FALSE.
   N1POS=1
   LOBSREF=.FALSE.
   IF(L131TL) THEN
@@ -290,5 +288,6 @@ ENDIF
 WRITE(NULOUT,*) '--- End of variational job.-------------------'
 CALL GSTATS(20,1)
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CVA1',1,ZHOOK_HANDLE)
 END SUBROUTINE CVA1

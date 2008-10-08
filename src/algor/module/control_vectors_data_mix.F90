@@ -11,6 +11,7 @@ MODULE CONTROL_VECTORS_DATA_MIX
 !   Modifications.
 !   -------------- 
 !     Original   25-Jul-2004
+!     A. Deckmyn 01-Oct-2008 : LAM wavelet Jb
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM
@@ -113,15 +114,23 @@ MYLEVS(:)=kylevs(:)
 nparam=kparam
 lwaveletjb=ldwavelet
 IF (ldwavelet) THEN
-  nscales=knscales
-  ALLOCATE (nblocksl(knscales))
-  ALLOCATE (nblocksg(knscales))
-  ALLOCATE (ngptotl(knscales,k_regions_ns,k_regions_ew))
-  ALLOCATE (ngptotg(knscales))
-  nblocksl(:)=kblocksl(:)
-  nblocksg(:)=kblocksg(:)
-  ngptotl(:,:,:)=kgptotl(:,:,:)
-  ngptotg(:)=kgptotg(:)
+  IF (LELAM) THEN
+    ! nblocks and nblocksg used for basic LAM wavelets data distribution
+    ALLOCATE(nblocksl(2))
+    nblocksl(:)=kblocksl(:)
+    ALLOCATE(nblocksg(2))
+    nblocksg(:)=kblocksg(:)
+  ELSE
+    nscales=knscales
+    ALLOCATE (nblocksl(knscales))
+    ALLOCATE (nblocksg(knscales))
+    ALLOCATE (ngptotl(knscales,k_regions_ns,k_regions_ew))
+    ALLOCATE (ngptotg(knscales))
+    nblocksl(:)=kblocksl(:)
+    nblocksg(:)=kblocksg(:)
+    ngptotl(:,:,:)=kgptotl(:,:,:)
+    ngptotg(:)=kgptotg(:)
+  ENDIF
 ENDIF
 
 IF (PRESENT(ldts)) THEN

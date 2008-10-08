@@ -3,19 +3,9 @@ SUBROUTINE SCAN2H(CDCONF)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMMP    , ONLY : MYSETV   ,NPTRLL
-USE YOMDIM   , ONLY : NFLEVG   ,NSMAX    ,NMSMAX   ,NFLEVL  
-USE YOMCT0   , ONLY : NCONF    ,NPROC    ,LELAM    ,LPC_FULL ,LSLAG
+USE YOMCT0   , ONLY : NCONF    ,NPROC
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,LHDOUFD  ,LHDOUP
-USE YOMDYN   , ONLY : TSTEP    ,LFREIN   ,LCHDIF   ,RFREIN   ,FLCCRI   ,&
- & RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,NCURRENT_ITER
-USE YOMVX    , ONLY : VMAX     ,VCFL     ,VMAXBELOW
-USE YOMCST   , ONLY : R1SA     ,RPI
-USE YOMLUN   , ONLY : NULOUT
-USE YOMLAP   , ONLY : RLAPDI
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL   ,LFINDVSEP
-USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-USE YEMGEO   , ONLY : ELX      ,ELY
 USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 
 !**** *SCAN2H* - Caller for SCAN2M*
@@ -75,6 +65,7 @@ USE MPL_MODULE, ONLY : MPL_ALLREDUCE
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad 04-11-15: debugging in enhanced diffusion + minor cleanings
 !        20-Feb-2005 J. Vivoda     2D vertical model fix
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -83,14 +74,11 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ICFL, JLEV, JN, ILEV0,JGFL, IVMAX(1)
 LOGICAL :: LLDUM, LLVFP
-REAL(KIND=JPRB) :: ZCFLX, ZDIVOR, ZFACFR, ZVCFL, ZVMAX
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "ini1scan2m.intfb.h"
 #include "scan2m.intfb.h"
 #include "zeroddh.intfb.h"
@@ -109,14 +97,6 @@ IF (LHOOK) CALL DR_HOOK('SCAN2H',0,ZHOOK_HANDLE)
 IF (NCONF == 1.OR.NCONF==302) THEN
   IF (LHDOUFG.OR.LHDOUFZ.OR.LHDOUFD.OR.LHDOUP) CALL ZERODDH
 ENDIF
-IF ( ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) &
- & .AND. (.NOT.LSLAG.AND.(CDCONF(4:4) /= '0')) ) THEN
-  ! Reset max wind*map factor
-  ! (Remark: for the corrector step of LPC_OLD it is currently
-  ! assumed that the VMAX and VCFL of the predictor step are re-used)
-  VMAX(:)=0.0_JPRB
-  VCFL(:)=0.0_JPRB
-ENDIF
 
 !*    1.2   ALLOCATE AUXILIARY BUFFER FOR PRESSURE LEVEL POST PROCESSING
 
@@ -126,114 +106,7 @@ CALL INI1SCAN2M(CDCONF,NCONF,LLDUM,LLDUM,LLVFP,LLDUM,LLDUM)
 
 CALL SCAN2M(CDCONF)
 
-!*    1.4   MAX WIND DIAGNOSTIC (FOR ENHANCED DIFFUSION)
-
-IF ( ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) &
- & .AND. (.NOT.LSLAG.AND.(CDCONF(4:4) /= '0')) ) THEN
-
-  !  Compute and communicate global VMAX for DM version
-
-  IF (NPROC > 1) THEN
-    CALL MPL_ALLREDUCE(VMAX,'MAX',CDSTRING='SCAN2H:')
-    CALL MPL_ALLREDUCE(VCFL,'MAX',CDSTRING='SCAN2H:')
-  ENDIF
-  ZVCFL=0.0_JPRB
-  DO JLEV=1,NFLEVG
-    VMAX(JLEV)=SQRT(2.0_JPRB*VMAX(JLEV))
-    IF(VCFL(JLEV) > ZVCFL) THEN
-      ZVCFL=VCFL(JLEV)
-      ICFL=JLEV
-    ENDIF
-  ENDDO
-
-  IF (LFREIN) THEN
-    ZVMAX=0.0_JPRB
-    DO JLEV=NFLEVG,1,-1
-      ZVMAX=MAX(ZVMAX,VMAX(JLEV))
-      VMAXBELOW(JLEV)=ZVMAX
-    ENDDO
-  ENDIF
-    
-  IF(LCHDIF) THEN
-
-    IF (LELAM) THEN
-      WRITE(NULOUT,*) ' SCAN2H: option LCHDIF=T not available in ALADIN.'
-      CALL ABOR1('SCAN2H')
-    ENDIF
-
-    ! ILEV0 is the ordinal of the first level for this processor
-    ! in the interval 1:NFLEVG
-    ILEV0=NPTRLL(MYSETV) - 1
-    DO JLEV=1,NFLEVL
-      ZDIVOR=RDIVOR(JLEV,NSMAX)
-      DO JN=1,NSMAX
-        ZCFLX=TSTEP*SQRT(ABS(RLAPDI(JN)))*VMAX(JLEV+ILEV0)
-        ZFACFR=RFREIN*MAX(0.0_JPRB,ZCFLX-FLCCRI)/TSTEP
-        RDIVOR(JLEV,JN)=RDIVOR(JLEV,JN)+RDIVOR(JLEV,JN)*ZFACFR*TSTEP+ZFACFR
-        RDIDIV(JLEV,JN)=RDIDIV(JLEV,JN)+RDIDIV(JLEV,JN)*&
-         & ZFACFR*TSTEP+ZFACFR  
-      ENDDO
-      DO JGFL=1,YGFL%NUMFLDS
-        IF(YGFLC(JGFL)%LSP) THEN
-          DO JN=1,NSMAX
-            ZCFLX=TSTEP*SQRT(ABS(RLAPDI(JN)))*VMAX(JLEV+ILEV0)
-            ZFACFR=RFREIN*MAX(0.0_JPRB,ZCFLX-FLCCRI)/TSTEP
-            RDIGFL(JLEV,JN,YGFLC(JGFL)%MPSP)=RDIGFL(JLEV,JN,YGFLC(JGFL)%MPSP)*&
-             & ZFACFR*TSTEP+ZFACFR  
-          ENDDO
-        ENDIF
-      ENDDO
-
-      WRITE(NULOUT,FMT='('' LEVEL = '',I3,'' MAX WIND='',&
-       & F4.0,'' DIFF COEFF CHANGED FROM '',E10.3,'' TO '',&
-       & E10.3,'' FOR N='',I4)') &
-       & JLEV+ILEV0,VMAX(JLEV+ILEV0),ZDIVOR,RDIVOR(JLEV,NSMAX),NSMAX  
-    ENDDO
-    DO JLEV=1,NFLEVG
-      DO JN=1,NSMAX
-        ZCFLX=TSTEP*SQRT(ABS(RLAPDI(JN)))*VMAX(JLEV)
-        ZFACFR=RFREIN*MAX(0.0_JPRB,ZCFLX-FLCCRI)/TSTEP
-        RDITG(JLEV,JN)=RDITG(JLEV,JN)+RDITG(JLEV,JN)*&
-         & ZFACFR*TSTEP+ZFACFR  
-      ENDDO
-    ENDDO
-    LCHDIF=.FALSE.
-
-  ENDIF
-
-  ! Compute max cfl criterion and prints it.
-  ! For the corrector step of LPC_OLD (NH model) one re-uses
-  !  the CFL computed at the predictor step for the enhanced
-  !  diffusion which is done at the last step of the corrector
-  !  step (because in the corrector step, for some options,
-  !  some intermediate quantities may be missing to recompute
-  !  it properly).
-  !  If LPC_OLD=T the printings are done once (at the predictor step).
-
-  ZVMAX=MAXVAL(VMAX)
-  IVMAX=MAXLOC(VMAX)
-  IF (LELAM) THEN
-    IF (NMSMAX==0) THEN
-      ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
-       & SQRT(1._JPRB/((ELY/REAL(NSMAX,JPRB))**2))
-    ELSEIF (NSMAX==0) THEN
-      ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
-       & SQRT(1._JPRB/((ELX/REAL(NMSMAX,JPRB))**2))
-    ELSE
-      ZCFLX=TSTEP*ZVMAX*2._JPRB*RPI*&
-       & SQRT(1._JPRB/((ELX/REAL(NMSMAX,JPRB))**2+(ELY/REAL(NSMAX,JPRB))**2))
-    ENDIF
-  ELSE
-    ZCFLX=TSTEP*ZVMAX*SQRT(REAL(NSMAX*(NSMAX+1),JPRB))*R1SA
-  ENDIF
-
-  WRITE(NULOUT,FMT='('' CFL CRITERION = '',F6.3,'' AT LEVEL '',I3,&
-   & '' MAX WIND*MAP FACTOR = '',F4.0,'' VERTICAL CFL = '',&
-   & F6.3,'' AT LEVEL '',I3)')ZCFLX,IVMAX(1),ZVMAX,ZVCFL,ICFL
-
-ENDIF
-
-!*    1.5   COMMUNICATE NVSEPC AND NVSEPL
+!*    1.4   COMMUNICATE NVSEPC AND NVSEPL
 
 IF (NPROC > 1.AND.LFINDVSEP) THEN
   CALL GSTATS(521,0)

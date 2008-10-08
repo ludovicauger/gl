@@ -20,6 +20,8 @@ SUBROUTINE RRTM_ECRT_140GP &
 !     2000-05-15 Deborah Salmond  Speed-up
 !     JJMorcrette 20071015  3D fields of CO2, CH4, N2O and NO2
 !        NEC           25-Oct-2007 Optimisations
+!     2008-08-25 Yann Seity : add  missing cases NOVLP > 4
+
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -322,7 +324,7 @@ DO JLON=KIDIA,KFDIA
   ZEPSEC=1.E-03_JPRB
 ENDDO
 
-IF (NOVLP == 1) THEN
+IF ((NOVLP == 1).OR.(NOVLP ==6).OR.(NOVLP ==8)) THEN
 
   DO JLON=KIDIA,KFDIA
     JL=JLON
@@ -345,7 +347,7 @@ IF (NOVLP == 1) THEN
     ENDDO
   ENDDO
 
-ELSEIF (NOVLP == 2) THEN
+ELSEIF ((NOVLP == 2).OR.(NOVLP ==7)) THEN
 
   DO JLON=KIDIA,KFDIA
     JL=JLON
@@ -362,7 +364,7 @@ ELSEIF (NOVLP == 2) THEN
     ENDDO
   ENDDO
 
-ELSEIF (NOVLP == 3) THEN
+ELSEIF ((NOVLP == 3).OR.(NOVLP ==5)) THEN
 
   DO JLON=KIDIA,KFDIA
     JL=JLON

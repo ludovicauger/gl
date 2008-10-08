@@ -40,6 +40,7 @@ SUBROUTINE MKGLOBSTAB
 !     C.Fischer   : 16-Jun-2005 Bloody Mats ! - forces me to re-introduce Aladin
 !     E.Wattrelot : 10-Nov-2006 Changes for baysian inversion of reflectivities
 !     R. El Khatib: 31-Aug-2007 Some omp directives disabled if NECSX
+!     B. CHAPNIK  : 22-Sep-2008 Removal of LSCREEN condition (for traj in aladin 4Dvar)
 !     ------------------------------------------------------------------
 
 USE YOMCT0B,ONLY: LECMWF
@@ -47,7 +48,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULERR
 USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV,LALLOPR  ,LCANARI  ,&
- & NCONF    ,LELAM    ,LSCREEN ,N_REGIONS ,N_REGIONS_NS , LRPLANE
+ & NCONF    ,LELAM    ,N_REGIONS ,N_REGIONS_NS , LRPLANE
 USE YOMANCS  , ONLY : RMDI
 USE YOMCST   , ONLY : RPI
 USE YOMDIM   , ONLY : NDGLG    ,NDGSAG   ,NDGENG   ,&
@@ -397,7 +398,7 @@ DEALLOCATE(IOBNUMA)
       DO JROF=1,NOBSPROFS(IOBSTYPE) 
      
         IBTOT = IBTOT+1
-        IF (LCANARI .OR. (LELAM .AND. (LSCREEN .OR. NCONF==131))) THEN
+        IF (LCANARI .OR. LELAM) THEN
           IF (LELAM)THEN
 ! adding profiles from radar_profs in radar case
             IF (IOBSTYPE==13) THEN
@@ -447,7 +448,7 @@ DEALLOCATE(IOBNUMA)
       
     ELSE
       IBTOT = IBTOT+1
-      IF (LCANARI .OR. (LELAM .AND. (LSCREEN .OR. NCONF==131))) THEN
+      IF (LCANARI .OR. LELAM ) THEN
         IF (LELAM)THEN
           ZLATOBS (IBTOT) = ROBSU(IOBSPO,MDBTLA)+1.0_JPRB
           ZLONOBS (IBTOT) = ROBSU(IOBSPO,MDBTLO)+1.0_JPRB

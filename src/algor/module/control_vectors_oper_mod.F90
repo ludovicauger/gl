@@ -12,6 +12,7 @@ MODULE CONTROL_VECTORS_OPER_MOD
 !   Modifications.
 !   -------------- 
 !     Original   25-Jul-2004 Split from CONTROL_VECTORS
+!     A. Deckmyn 01-Oct-2008 LAM wavelets
 ! ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -81,7 +82,7 @@ ELSE
     IF (ll_same_init) THEN
       ydcv1%initcv(:) = ydcv2%initcv(:)
     ELSEIF (ydcv1%lwaveletjb) THEN
-
+     IF (lelam) CALL  ABOR1('LELAM-wavelets not implemented here.')
 !--- NB: The finest scale of the lower-resolution control vector (ydcv2)
 !    has a different grid than the corresponding scale of ydcv1. Ideally,
 !    we should use the spherical transform to re-grid this scale. But,

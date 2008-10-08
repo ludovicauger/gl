@@ -5,7 +5,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMVC
 
-#ifdef DOC
 !**** *GPINISLB2VC - sets buffers to zero.
 
 !     Purpose.
@@ -51,22 +50,24 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMVC
 !        Original : JUL 2001
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSLB2VCVWEI(NPROMVC,NFLEVG) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('GPINISLB2VC',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*      1. SET TO ZERO SLB2 BUFFERS.
 !       ----------------------------
 
-IF (LHOOK) CALL DR_HOOK('GPINISLB2VC',0,ZHOOK_HANDLE)
 PSLB2VCVWEI(KST:KEND,1:NFLEVG)=0.0_JPRB
 
 !     ------------------------------------------------------------------

@@ -164,6 +164,8 @@ USE YOMCST   , ONLY : RG, RCPD, RCW, RCS, RLVZER, RLSZER
 USE YOMPHY   , ONLY : NDPSFI, LCONDWT, LPHSPSH, LECT
 USE YOMLDDH  , ONLY : LSDDH
 
+!-----------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
@@ -245,6 +247,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQR (KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDQS (KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTENDTKE(KPROMA,KFLEV)
 
+!-----------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZGSDP (KPROMA,KFLEV)
 REAL(KIND=JPRB) :: ZJTOT (KPROMA,0:KFLEV)
 REAL(KIND=JPRB) :: ZTI   (KPROMA,0:KFLEV)
@@ -269,8 +273,11 @@ INTEGER(KIND=JPIM) :: JLEV, JROF
 
 LOGICAL :: LLDPSFI
 
-! * INPUT-TEST
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------
 
 ! ------------------------------------------------------------------
 ! intermediate CPTEND version made for acpluie_prog and Luc's scheme
@@ -286,11 +293,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !   component
 ! * CPFHPFS is integrated in this routine and should not be called
 ! ------------------------------------------------------------------
-
-!     ------------------------------------------------------------------
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',0,ZHOOK_HANDLE)
 
 !    -------------------------------------------------------------------
 
@@ -628,5 +630,6 @@ ENDIF
 
 ! TO DO
 
+!-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPTEND_NEW',1,ZHOOK_HANDLE)
 END SUBROUTINE CPTEND_NEW

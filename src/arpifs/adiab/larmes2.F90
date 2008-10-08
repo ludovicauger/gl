@@ -1,11 +1,11 @@
 SUBROUTINE LARMES2(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
  & KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KULOUT,KSTABUF,KBUFP,&
+ & KULOUT,KSTABUF,&
  & KVLAG,KWLAG,&
  & KITER,PVMAX1,PVMAX2,LDPLANE,LDSETTLS,LDELTRA,&
  & PURL0,PVRL0,PURL,PVRL,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
- & PDTSA,PDTS62,PDTS22,PDT,&
+ & PDTSA,PDTS62,PDTS22,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PNORDL,PNORDM,&
@@ -14,10 +14,9 @@ SUBROUTINE LARMES2(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
  & PR,PS,&
  & CDLOCK)  
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+USE PARKIND1 , ONLY : JPIM     ,JPRB
+USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-#ifdef DOC
 !**** *LARMES2 - semi-LAgrangian scheme:
 !                Research of the MEdium point on the Sphere (2-d model)
 
@@ -54,7 +53,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - Switch for discretization of continuity equation.
 !          KWLAG   - Switch for discretization of momentum equation.
 !          KITER   - Number of iterations for computing the medium point.
@@ -80,10 +78,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          PDTSA   - (0.5 PDT /a)
 !          PDTS62  - (0.5 PDT /a)*(0.5 PDT /a)/6
 !          PDTS22  - (0.5 PDT /a)*(0.5 PDT /a)/2
-!          PDT     - For leap-frog scheme (EU or 3TLSL):
-!                      Delta t at the first time-step.
-!                      2 * Delta t otherwise.
-!                    For a 2TLSL scheme, PDT is always the timestep Delta t.
 !          PLOCEN  - geographical longitude of the stretching pole.
 !          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
@@ -155,13 +149,13 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 !          - correction of false comments.
 !     Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        R. El Khatib : 01-08-07 Pruning options
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!     ------------------------------------------------------------------
-#endif
+!   01-Oct-2003 M. Hamrud   CY28 Cleaning
+!   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
+! End Modifications
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -176,7 +170,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFP(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KITER 
@@ -200,7 +193,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PIS2
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTSA 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS62 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS22 
-REAL(KIND=JPRB)                  :: PDT ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
@@ -225,9 +217,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(KPROMA) 
 CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-!   (apparent "INOUT" but actually "output" for PR and PS).
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 REAL(KIND=JPRB) :: ZUF(KPROMA)
@@ -246,14 +236,19 @@ REAL(KIND=JPRB) :: ZC0(1), ZCL0(1), ZDTS22, ZDTS62, ZDTSA, ZEW,&
  & ZVL0(1), ZVMAX1, ZVMAX2, ZZUZ0(1), ZZVZ0(1)  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcin2.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LARMES2',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LARMES2',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LARMES2') CALL ABOR1('LARMES2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
@@ -409,7 +404,7 @@ DO JITER=1,KITER
 
     CALL LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
      & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-     & KSTABUF,KBUFP,&
+     & KSTABUF,&
      & IWISA,IXLAG,IROT,LDPLANE,&
      & LLQMHW,LLQMHP,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
@@ -428,6 +423,8 @@ DO JITER=1,KITER
   ENDIF
 
 ENDDO
+
+!     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARMES2',1,ZHOOK_HANDLE)
 END SUBROUTINE LARMES2

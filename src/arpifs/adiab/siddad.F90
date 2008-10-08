@@ -22,12 +22,11 @@ SUBROUTINE SIDDAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !           TYPICAL VALUES ARE  NDLSUR,1  FOR GRID POINT ARRAY
 !                               1,NFLSUR  FOR SPECTRAL ARRAY
 
-!        PDH   : HORIZONTAL DIVERGENCE  - output
-!        PDV   : VERTICAL   DIVERGENCE  - output
-!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE DEVIDED BY
-!                REFERENCE PRESSURE     - input
-!        PT    : TEMPERATURE            - input
-!        PSP   : SURFACE PRESSURE       - input
+!        PDH   : HORIZONTAL DIVERGENCE
+!        PDV   : VERTICAL DIVERGENCE VARIABLE
+!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE VARIABLE
+!        PT    : TEMPERATURE
+!        PSP   : LOG(SURFACE PRESSURE)
 !        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
 
 !        Implicit arguments :
@@ -52,6 +51,7 @@ SUBROUTINE SIDDAD(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !     --------------
 !        Original : November 1998
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -60,6 +60,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RG       ,RD
 USE YOMDYN   , ONLY : SITR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -79,12 +81,20 @@ INTEGER(KIND=JPIM) :: IAD, ILEV, ILON, INLON, JLEV, JLON
 REAL(KIND=JPRB) :: ZDIM
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "sisevead.intfb.h"
 #include "sigamad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SIDDAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
+! ky: caution: this piece of code is maybe not properly coded for
+!     NPDVAR=2, NVDVAR=3 or 4.
+
 ILEV = KLEV
 ILON = KLON
 INLON= KNLON

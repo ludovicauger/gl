@@ -1,5 +1,5 @@
 SUBROUTINE LADINE(KSTART,KPROF,&
- & KASLB1,KPROMA,KFLDN,KFLDX,KBUFP,&
+ & KASLB1,KPROMA,KFLDN,KFLDX,&
  & PCOLON,PSILON,PGM,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PGNORDL,PGNORDM,PINDX,PINDY,&
  & PURL0,PVRL0,PURL,PVRL,&
@@ -55,7 +55,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !          KPROMA  - horizontal dimension.
 !          KFLDN   - number of the first field for semi-lag variables.
 !          KFLDX   - number of the last field for semi-lag variables.
-!          KBUFP   - position of the latitudes in the buffer.
 !          PCOLON  - cos(computational sphere longitude).
 !          PSILON  - sin(computational sphere longitude).
 !          PGM     - mapping factor.
@@ -168,6 +167,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !       R. El Khatib : 01-08-07 Pruning options
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   J. Masek  30-Jun-2008  Dataflow for new SLHD interpolators.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -178,7 +178,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KBUFP(NDGSAG:NDGENG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
@@ -300,12 +299,12 @@ IF (LRPLANE) THEN
 ELSE
   CALL LARMES2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,&
    & KFLDN,KFLDX,NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
-   & NULOUT,ISTALAT,KBUFP,&
+   & NULOUT,ISTALAT,&
    & NVLAG,NWLAG,NITMP,VMAX1,VMAX2,&
    & LRPLANE,LLSETTLST,LELTRA,&
    & PURL0,PVRL0,PURL,PVRL,&
    & NSTTYP,ZDSTRET,RC2M1,RC2P1,R4JP,RPI,ZDEPI,ZPIS2,&
-   & RDTSA,RDTS62,RDTS22,RTDT,&
+   & RDTSA,RDTS62,RDTS22,&
    & RLOCEN,RMUCEN,ZLSDEPI,RLATI(NDGSAH),RIPI0(NDGSAH),&
    & RIPI1(NDGSAH),RIPI2(NDGSAH),&
    & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
@@ -324,7 +323,7 @@ ENDIF
 
 CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX,&
  & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
- & ISTALAT,KBUFP,&
+ & ISTALAT,&
  & NVLAG,NWLAG,&
  & LRPLANE,LQMHW,LQMHP,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&

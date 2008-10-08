@@ -1,5 +1,5 @@
 SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KULDILA,KULCONT,KULOUT,PSTRET,&
- & LDIMST,KNIMES,KFACTM)  
+ & LDIMST,KNIMES,KFACTM,P_DLMU,PW)  
 
 !**** *SUDIL* - Manage computation of dilatation matrix.
 
@@ -25,6 +25,8 @@ SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KULDILA,KULCONT,KULOUT,PSTRET,&
 !                       files containing dilatation matrices.
 !            KNIMES  - Mail level for this file.                    (input)
 !            KFACTM  - Multiplication factor for this file.         (input)
+!            P_DLMU  - Gaussian latitudes                           (input)
+!            PW      - Gaussian weights                             (input)
 
 !      Implicit arguments.
 !      -------------------
@@ -59,7 +61,7 @@ SUBROUTINE SUDIL(KNSMAX,KNSMIN,KDGLG,KDGNH,KULDILA,KULCONT,KULOUT,PSTRET,&
 !         R. El Khatib: 97-12-03 : portability of LFI
 !         M.Hamrud      01-Oct-2003 CY28 Cleaning
 !         K. Yessad: Jul 2005 : A-level parallelisation.
-
+!         K. Yessad (Sept 2008): Gaussian lat and weights => dummy arg
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -88,6 +90,8 @@ REAL(KIND=JPRB),   INTENT(IN) :: PSTRET
 LOGICAL,           INTENT(IN) :: LDIMST
 INTEGER(KIND=JPIM),INTENT(IN) :: KNIMES
 INTEGER(KIND=JPIM),INTENT(IN) :: KFACTM
+REAL(KIND=JPRH),   INTENT(IN) :: P_DLMU(KDGLG)
+REAL(KIND=JPRB),   INTENT(IN) :: PW(KDGLG)
 
 !     ------------------------------------------------------------------
 
@@ -155,7 +159,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "dilat.intfb.h"
 #include "dilatb.intfb.h"
-#include "sugaw.intfb.h"
 #include "sump_dila.intfb.h"
 #include "sump_dilb.intfb.h"
 #include "suplis.intfb.h"
@@ -195,7 +198,8 @@ ITAG = MTAGLM
 Z_DLTAN=(1.0_JPRB-REAL(PSTRET,JPKD)**2)/(1.0_JPRB+REAL(PSTRET,JPKD)**2)
 Z_DLSIN=2.0_JPRB*REAL(PSTRET,JPKD)/(1.0_JPRB+REAL(PSTRET,JPKD)**2)
 
-CALL SUGAW(KULOUT,KDGLG,ZMU,Z_DLMU,ZW)
+Z_DLMU(1:KDGLG)=P_DLMU(1:KDGLG)
+ZW(1:KDGLG)=PW(1:KDGLG)
 
 !     ------------------------------------------------------------------
 

@@ -9,13 +9,12 @@ USE YOMDIM   , ONLY : NFLEVL   ,NFLEVG   ,NFTHER   ,LSPT     ,&
  & NSMAX    ,NUMP    ,NS3D  
 USE YOMCT0   , ONLY : NCONF    ,NPRTRV
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,&
- & RDISP    ,RCORDIT  ,RDHI     ,LSTRHD   ,&
- & TDT      ,LFREIN  
+ & RDISP    ,RCORDIT  ,RDHI     ,LSTRHD   ,TDT
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,&
  & RLAPDI   ,RLAPIN  
 USE YOMNUD   , ONLY : LNUDG
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC
-#ifdef DOC
+
 !     ------------------------------------------------------------------
 
 !**** *SPCHORAD* - HORIZONTAL SPECTRAL SPACE COMPUTATIONS - ADJOINT
@@ -66,8 +65,8 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad (Dec 2003): cleaning in horizontal diffusion
 !        K. Yessad 15-May-2006: memory optimisations for stretched geometry
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -80,7 +79,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT(:,:)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPGFL(:,:,:) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPSP(:) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPTALLG(:,:) 
-! === END OF INTERFACE BLOCK ===
 
 !     ------------------------------------------------------------------
 
@@ -355,15 +353,6 @@ IF (NCONF == 1&
 
     ENDIF
 
-  ENDIF
-
-!     ------------------------------------------------------------------
-
-!*       2.    SPECIAL ENHANCED HORIZONTAL DIFFUSION.
-!              --------------------------------------
-
-  IF (LFREIN) THEN
-    CALL ABOR1('SPCDM : LFREIN not implemented for adjoint')
   ENDIF
 
 ENDIF

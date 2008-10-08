@@ -5,7 +5,6 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
  & KROT,PLON,PLAT,PO,PQ)  
 
-#ifdef DOC
 !**** *LARCHE  -  semi-LAgrangian scheme:
 !                 Research of the Coordinates (of the medium or origin
 !                 point).
@@ -94,7 +93,6 @@ SUBROUTINE LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad : Aug 2005 : Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

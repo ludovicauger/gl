@@ -70,7 +70,7 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMDYNA  , ONLY : NVDVAR   ,NPDVAR   ,LNH_GEOGW
 USE YOMGC    , ONLY : GM       ,OROG     ,OROGL    ,OROGM
 USE YOMGEM   , ONLY : VAH      ,VBH      ,VC       ,VDELB    ,NGPTOT   , &
- & VRDETAH  ,VBF
+ & VFE_RDETAH,VBF
 USE YOM_YGFL , ONLY : YQ
 
 !------------------------------------------------------------------------------
@@ -257,7 +257,7 @@ IF ( LDMODEL_TO_FILE ) THEN
       ELSE
         CALL VERDER(IPROMA,1,IPROMA,NFLEVG,ZIN(1:IPROMA,1),ZOU(1:IPROMA,1))
       ENDIF
-      ZSVD(1:IPROMA,JLEV)=-ZOU(1:IPROMA,JLEV)/VRDETAH(JLEV) 
+      ZSVD(1:IPROMA,JLEV)=-ZOU(1:IPROMA,JLEV)/VFE_RDETAH(JLEV) 
     ELSE
       CALL ABOR1('GNH_CONV_NHVAR_GEOGW: NVDVAR=5 or 6 is coded only for VFE!') 
     ENDIF

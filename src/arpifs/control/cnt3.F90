@@ -68,6 +68,7 @@ SUBROUTINE CNT3
 !        Y.Tremolet    21-Jul-2004 Model error
 !        M. Jidane : 13-04-2006 : SWAP37 NO MORE IN USE
 !        M. Drusch:    17-Jan-2007 introduce nconf 302
+!        B. Chapnik:  22-sep-2008 allows upspec for aladin
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -76,7 +77,7 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
- & LOBSC1   ,LELAM  
+ & LOBSC1   ,LELAM ,LSCREEN 
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
  & LNPROJ  
@@ -124,8 +125,8 @@ END INTERFACE
 #include "supong.intfb.h"
 #include "swap73.intfb.h"
 #include "updo3ch.intfb.h"
-#include "upspec.intfb.h"
 #include "updrgas.intfb.h"
+#include "upspec.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -252,15 +253,7 @@ ELSE
     IF(LTEST.AND.NCONF == 801) CALL SWAP73
   ENDIF
 
-  ! update spectral array not active in Aladin
-
-  IF (.NOT.LFPART2) THEN
-    IF (LEQLIMSAT) CALL SUEQLIMSAT
-    IF (LOBSC1) THEN
-!     CALL UPSPEC
-      WRITE(NULOUT,*)' CNT3: UPDATE SPECTRAL ARRAY NOT ACTIVATED'
-    ENDIF
-  ENDIF
+  IF (.NOT. LFPART2 .AND. LEQLIMSAT) CALL SUEQLIMSAT
 
   ! sponge setup
   IF ( NFLEVG > 1 ) THEN

@@ -22,12 +22,11 @@ SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !           TYPICAL VALUES ARE  NDLSUR,1  FOR GRID POINT ARRAY
 !                               1,NFLSUR  FOR SPECTRAL ARRAY
 
-!        PDH   : HORIZONTAL DIVERGENCE  - input
-!        PDV   : VERTICAL   DIVERGENCE  - input
-!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE DEVIDED BY
-!                REFERENCE PRESSURE     - output
-!        PT    : TEMPERATURE            - output
-!        PSP   : SURFACE PRESSURE       - output
+!        PDH   : HORIZONTAL DIVERGENCE                       - input
+!        PDV   : VERTICAL DIVERGENCE VARIABLE                - input
+!        PRNH  : NONHYDROSTATIC PRESSURE DEPARTURE VARIABLE  - output
+!        PT    : TEMPERATURE                                 - output
+!        PSP   : LOG(SURFACE PRESSURE)                       - output
 !        KNLON : NUMBER OF VERTICAL COLUMNS TREATED
 
 !        Implicit arguments :
@@ -53,6 +52,7 @@ SUBROUTINE SIPTP(KLEV,KLON,PDH,PDV,PRNH,PT,PSP,KNLON)
 !        Original : 93-03-24
 !        L. Isaksen 96-05-05  Adapted for Message Passing
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -61,6 +61,8 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RD       ,RCPD     ,RCVD
 USE YOMDYN   , ONLY : SITR
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -72,19 +74,27 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDV(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRNH(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSP(KNLON) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: ILEV, ILON, INLON, JAD, JLEV
 
 REAL(KIND=JPRB) :: Z3DIVC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "sitnu.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SIPTP',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    SITNU ON PDH TO GET PSP AND PART OF PRNH
 !              ----------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SIPTP',0,ZHOOK_HANDLE)
 ILEV = KLEV
 ILON = KLON
 INLON= KNLON
@@ -104,5 +114,6 @@ DO JLEV = 1, NFLEVG
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SIPTP',1,ZHOOK_HANDLE)
 END SUBROUTINE SIPTP

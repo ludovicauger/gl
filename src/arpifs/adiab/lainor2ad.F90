@@ -20,9 +20,9 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & PZUZ9,PZVZ9,&
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LAINOR2AD- semi-LAgrangian scheme:   (adjoint version)
 !                 INterpolations corresponding to the ORigin.
+!                 2D shallow-water model.
 
 !     Purpose.
 !     --------
@@ -182,15 +182,16 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !                                          of 3-D semi-Lagrangian adjoint.
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * INPUT AND INOUT MATCHING WITH INPUT VARIABLES IN THE TL CODE:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
@@ -270,9 +271,7 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC95(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZUZ9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZVZ9(KPROMA) 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT/OUTPUT MATCHING WITH INPUT/OUTPUT VARIABLES IN THE TL CODE:
-! * INPUT AND OUTPUT MATCHING WITH OUTPUT VARIABLES IN THE TL CODE.
-! * INPUT-TEST:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IWISA
@@ -289,14 +288,19 @@ REAL(KIND=JPRB) :: ZUF0(1), ZUF05(1), ZURL0(1), ZURL05(1), ZVF0(1)
 REAL(KIND=JPRB) :: ZVF05(1), ZVRL0(1), ZVRL05(1)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "larcin2ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAINOR2AD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('LAINOR2AD',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'LAINOR2AD') CALL ABOR1('LAINOR2AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------

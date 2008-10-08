@@ -5,10 +5,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMLUN   , ONLY : NULOUT   
-USE YOMGEM   , ONLY :     VETAF
-USE YOMCVER  , ONLY :   RINTE  
+USE YOMGEM   , ONLY : VFE_ETAF
+USE YOMCVER  , ONLY : RINTE  
 USE YOMMP    , ONLY : MYPROC
-#ifdef DOC
 
 !**** *SUVERTFE1*  - Setup VERTical Finite Element scheme based on
 !                    linear (1) elements
@@ -52,9 +51,8 @@ USE YOMMP    , ONLY : MYPROC
 !     --------------
 !        Original : 2000-06
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
-
+!        K. Yessad (Sep 2008): use VFE_ETAF
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -72,23 +70,25 @@ REAL(KIND=JPRB) :: ZD0, ZDET, ZEPS
 
 LOGICAL :: LLPRINT
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUVERTFE1',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUVERTFE1',0,ZHOOK_HANDLE)
 LLPRINT=.FALSE.
 
 ! Scheme No 1: integral by NLEVG+1 finite elements with mass matrix
 !    DO JLEV=0,NFLEVG
-!      VETAH(JLEV)=REAL(JLEV,JPRB)/NFLEVG
-!      IF(JLEV > 0) VETAF(JLEV)=_HALF_*(VETAH(JLEV)+VETAH(JLEV-1))
+!      VFE_ETAH(JLEV)=REAL(JLEV,JPRB)/NFLEVG
+!      IF(JLEV > 0) VFE_ETAF(JLEV)=_HALF_*(VFE_ETAH(JLEV)+VFE_ETAH(JLEV-1))
 !    ENDDO
 DO JI=1,NFLEVG+1
   IF(JI == 1) THEN
-    ZD(JI)=VETAF(1)
+    ZD(JI)=VFE_ETAF(1)
   ELSEIF(JI == NFLEVG+1) THEN
-    ZD(JI)=(1.0_JPRB-VETAF(NFLEVG))
+    ZD(JI)=(1.0_JPRB-VFE_ETAF(NFLEVG))
   ELSE
-    ZD(JI)=VETAF(JI)-VETAF(JI-1)
+    ZD(JI)=VFE_ETAF(JI)-VFE_ETAF(JI-1)
   ENDIF
 ENDDO
 ZD(0)=0.0_JPRB

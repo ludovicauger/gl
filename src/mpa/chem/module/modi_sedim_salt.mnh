@@ -10,7 +10,7 @@ SUBROUTINE SEDIM_SALT(  &
      ,PRHODREF          & !I [kg/m3] air density
      ,PPABST            & !I [Pa] pressure
      ,PZZ               & !I [m] height of layers
-     ,PSVT              & !I [scalar variable, ppp] sea salt concentration
+     ,PSVT              & !IO [scalar variable, ppp] sea salt concentration
      )
 
 IMPLICIT NONE

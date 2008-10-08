@@ -1,9 +1,4 @@
-!-----------------------------------------------------------------
-!--------------- special set of characters for RCS information
-!-----------------------------------------------------------------
-! $Source$ $Revision$ $Date$
-!-----------------------------------------------------------------
-!        ###################
+!     ######spl
          MODULE MODE_DUSTOPT
 !        ###################
 !
@@ -17,6 +12,9 @@
 !!
 !!    MODIFICATIONS
 !!    -------------
+!!     29 Juin 2007 P. TULET (CNRM/GMEI) / M. Mallet (LA)
+!!                  Introduction of new aerosols radiative index updated to the
+!!                  west african dusts observed during the AMMA campaign
 !!
 
   IMPLICIT NONE
@@ -56,6 +54,7 @@ CONTAINS
     REAL, DIMENSION(:,:,:), INTENT(OUT)      :: PTAU550     !O [-] opt.depth at 550nm for all dust layer
 
     !LOCAL VARIABLES
+    REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), SIZE(PSVT,4)) :: ZSVT 
     REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), NMODE_DST) :: ZMASS         ![kg/m3] mass of one dust mode
     REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), NMODE_DST) :: ZRADIUS       ![um] number median radius of one dust mode
     REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), NMODE_DST) :: ZSIGMA        ![-] dispersion coefficient one dust mode
@@ -72,8 +71,10 @@ CONTAINS
     ALLOCATE(ZCGA_WVL_MDE(SIZE(PTAU550,1),SIZE(PTAU550,2),SIZE(PTAU550,3),KSWB,NMODE_DST))
     
        
+    ZSVT(:,:,:,:) = PSVT(:,:,:,:)
+
     CALL PPP2DUST(     &
-         PSVT                                   & !I [moments/molec_{air}] moments of dust for all modes
+         ZSVT                                   & !I [moments/molec_{air}] moments of dust for all modes
          ,PRHODREF                              & !I [kg/m3] air density
          ,PSIG3D=ZSIGMA                         & !O [-] dispersion coefficient
          ,PRG3D=ZRADIUS                         & !O [um] number median radius
@@ -300,10 +301,11 @@ CONTAINS
   !***************************************************************************
   SUBROUTINE DUST_OPT_LKT_SET1()
 
-! Purpose: Read the look up tables for dust optical properties
-! All variables are defined in the module MODD_DUST_OPT_LKT
+!Purpose: Read the look up tables for dust optical properties
+!All variables are defined in the module MODD_DUST_OPT_LKT
 ! Based upon refractive indexes at wavelength intervals as:
-
+!
+! New tables from Mallet (LA) and Tulet (CNRM) :
 ! 0.185-0.25  RI[1]="(1.448,-0.00292)"
 ! 0.25-0.44   RI[2]="(1.448,-0.00292)"
 ! 0.44-0.69   RI[3]="(1.448,-0.00292)"
@@ -316,7 +318,7 @@ CONTAINS
 
     IMPLICIT NONE
     
-!Here are the output values from the mie program:
+    !Here are the output values from the mie program:
 XEXT_COEFF_WVL_LKT(1,1,1:6)=(/ 92.520000,37.760000,21.553000,5.277700,2.711100,1.337700 /)
 XPIZA_LKT(1,1,1:6)=(/ 0.431792,0.157096,0.049108,0.030213,0.005366,0.000659 /)
 XCGA_LKT(1,1,1:6)=(/ 0.016660,0.006443,0.002727,0.001070,0.000340,0.000083 /)

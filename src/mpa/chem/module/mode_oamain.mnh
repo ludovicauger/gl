@@ -24,6 +24,7 @@ CONTAINS
        ,acHP                   & !I [mol/kg_{water}] H+ concentrations
        ,DELTALWC               & !O [ug/m3] change in LWC
        ,ORGANION               & !O [mole/m3] anion charge
+       ,PSOLORG                & !IO [%] soluble SOA mass fraction
        )
 
     USE mode_soatinit           !Module which calculates parameters only dependent on temperature
@@ -44,6 +45,7 @@ CONTAINS
     REAL, DIMENSION(:,:), INTENT(OUT)    :: AERO_AQ    !I [ug/m3] aqueous species
     REAL, DIMENSION(:,:), INTENT(OUT)    :: AERO_ORG   !I [ug/m3] organic phase species
     REAL, DIMENSION(:,:), INTENT(OUT)    :: PARTORG    !I [ug/m3] aerosol phase organic species
+    REAL, DIMENSION(:,:), INTENT(INOUT)  :: PSOLORG    !I soluble SOA mass fraction
     REAL, DIMENSION(:), INTENT(IN)       :: LWC        !I [ug/m3] liquid water content of aerosols
     REAL, DIMENSION(:), INTENT(IN)       :: acHP       !I [mol_{H+}/kg_{water}] concentration of H+ ions
     REAL, DIMENSION(:), INTENT(OUT)      :: DELTALWC   !I [ug/m3] LWC assiciated with organics
@@ -77,8 +79,9 @@ CONTAINS
     !Initialize AERO_ORG
     AERO_ORG(:,:)=0.d0
 
-    !Initialize PARTORG
+    !Initialize PARTORG / PSOLORG
     PARTORG(:,:)=0.d0
+    PSOLORG(:,:)=0.d0
 
     !Initialize GAS
     GAS(:,:)=0.d0
@@ -162,6 +165,7 @@ CONTAINS
        
        !Initiate partorg from this component
        PARTORG(:,I)=PARTORG(:,I) + AERO_AQ(:,COMP_IDX)
+       PSOLORG(:,I)=  AERO_AQ(:,COMP_IDX)
        COMP_IDX=COMP_IDX+1
        
        !Add the contribution of the ions
@@ -171,6 +175,7 @@ CONTAINS
           
           !Sum PARTORG
           PARTORG(:,I) = PARTORG(:,I) + AERO_AQ(:,COMP_IDX)*XX
+          PSOLORG(:,I) = PSOLORG(:,I) + AERO_AQ(:,COMP_IDX)*XX
 
           !Get anion concentration in mole/m3
           organion(:)=organion(:)  &
@@ -181,6 +186,7 @@ CONTAINS
           !Prepare for next component
           COMP_IDX=COMP_IDX+1
        ENDDO
+       PSOLORG(:,I) = PSOLORG(:,I) / PARTORG(:,I)
     ENDDO
 
     DEALLOCATE(SI_ORG)

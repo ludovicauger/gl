@@ -59,8 +59,10 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG
 USE YOMCST   , ONLY : RD
 USE YOMDYN   , ONLY : SIALPH   ,SILNPR   ,SIRPRG
-USE YOMGEM   , ONLY : VRDETAH
+USE YOMGEM   , ONLY : VFE_RDETAH
 USE YOMCVER  , ONLY : LVERTFE
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -70,19 +72,27 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KNLON
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(1+(NFLEVG-1)*KLEV+(KNLON-1)*KLON) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSP(KNLON) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSPHI(KNLON,0:NFLEVG), ZOUT(KNLON,0:NFLEVG)
 
 INTEGER(KIND=JPIM) :: IDT, JLEV, JLON
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "verintad.intfb.h"
 
-!      -----------------------------------------------------------
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('SIGAMAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 !*       1.    SUM GEOPOTENTIAL, COMPUTES P AND PUT IT IN PD.
 !              ----------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SIGAMAD',0,ZHOOK_HANDLE)
 ZSPHI(:,:)=0.0_JPRB
 IF(LVERTFE) THEN
   ZOUT(:,:)=0.0_JPRB
@@ -100,7 +110,7 @@ IF(LVERTFE) THEN
 !OCL NOVREC
     DO JLON=1,KNLON
       IDT=1+(JLEV-1)*KLEV+(JLON-1)*KLON
-      PT(IDT)=PT(IDT)-RD*ZSPHI(JLON,JLEV)*SILNPR(JLEV)*VRDETAH(JLEV)
+      PT(IDT)=PT(IDT)-RD*ZSPHI(JLON,JLEV)*SILNPR(JLEV)*VFE_RDETAH(JLEV)
     ENDDO
   ENDDO
 

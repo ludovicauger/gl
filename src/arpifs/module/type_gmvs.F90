@@ -16,6 +16,7 @@ SAVE
 ! K. Yessad 07-02-2007: Splitting alti/surf for (gw) in NH+LGWADV.
 ! K. Yessad 07-03-2007: Remove useless (gw)_surf interpolations in NH+LGWADV.
 ! N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+! K. Yessad (Sep 2008): remove lpc_xidt
 ! End Modifications
 !--------------------------------------------------------------------
 
@@ -104,8 +105,6 @@ INTEGER(KIND=JPIM) :: MCUPT
 INTEGER(KIND=JPIM) :: MCVPT
 INTEGER(KIND=JPIM) :: MCTPT
 INTEGER(KIND=JPIM) :: MDPHI
-INTEGER(KIND=JPIM) :: MCDBBC
-INTEGER(KIND=JPIM) :: MCDPHI
 INTEGER(KIND=JPIM) :: MNHXNL
 INTEGER(KIND=JPIM) :: MCNHXNL
 

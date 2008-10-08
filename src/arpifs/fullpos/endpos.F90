@@ -132,6 +132,7 @@ SUBROUTINE ENDPOS(KPROMA,KST,KND,KFPDYN,CDCONF,KOPLEV,PXLEV,&
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !    Y. Seity     : 20-Dec-2007 hail
 !    R. El Khatib : 05-May-2008 Bugfixes on recent developments
+!    F. Vana      : 27-Aug-2008 vectorization support for NEC
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -1342,7 +1343,7 @@ IF (QFPTYPE%LL(K)) THEN
       ENDDO
     CASE (2)
       DO JI=KST, KND
-        PFP(JI,ILOC) = PDATA1(JI)*(Z1SGM(JI)**2)
+        PFP(JI,ILOC) = PDATA1(JI)*(Z1SGM(JI)*Z1SGM(JI))
       ENDDO
     END SELECT
   ELSEIF (PRESENT(PDATA2)) THEN
@@ -1360,7 +1361,7 @@ IF (QFPTYPE%LL(K)) THEN
         ENDDO
       CASE (2)
         DO JI=KST, KND
-          PFP(JI,ILOC) = PDATA2(JI,ILPT)*(Z1SGM(JI)**2)
+          PFP(JI,ILOC) = PDATA2(JI,ILPT)*(Z1SGM(JI)*Z1SGM(JI))
         ENDDO
       END SELECT
     ENDDO

@@ -1,6 +1,7 @@
 SUBROUTINE CTVTOT5(KSTART,KPROF,PT,PQ)
 
-!**** *CTVTOT* - Computes T from 'TV' (TV defined as RT/Rd)
+!**** *CTVTOT5* - Computes T from 'TV' (TV defined as RT/Rd)
+!                 Trajectory
 
 !     Purpose.
 !     --------
@@ -47,22 +48,29 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 USE YOMCST   , ONLY : RD       ,RV
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PT(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG) 
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZR
 
 INTEGER(KIND=JPIM) :: IEND, IST, JLEV, JROF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CTVTOT5',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 !*       1.    COMPUTES T FROM 'TV'
 !              --------------------
 
-IF (LHOOK) CALL DR_HOOK('CTVTOT5',0,ZHOOK_HANDLE)
 IST =KSTART
 IEND=KPROF
 
@@ -72,6 +80,7 @@ DO JLEV = 1, NFLEVG
     PT(JROF,JLEV)=RD*PT(JROF,JLEV)/ZR
   ENDDO
 ENDDO
+
 !-----------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CTVTOT5',1,ZHOOK_HANDLE)
 END SUBROUTINE CTVTOT5

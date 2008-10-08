@@ -41,6 +41,7 @@ SUBROUTINE CUN1
 !        Modified by Roberto Buizza 92-02-25
 !        Modified by T. Bergot 98-08 : traj full physics for MF
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -51,9 +52,10 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
  & LHMTO    ,LNEBCO   ,LNEBN    ,LRAY     ,&
  & LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF  
-USE YOMDYN   , ONLY : LFREIN
 USE YOMLUN   , ONLY : NULOUT
 USE YOMLCZ   , ONLY : NITERL, NWEIGL, XKAPA, L_BALANCED_REDUCTION
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -61,17 +63,20 @@ INTEGER(KIND=JPIM) :: IITERL, IWEIGL
 REAL(KIND=JPRB) :: ZKAPA
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "balanced_reduction.intfb.h"
 #include "cnt2.intfb.h"
 #include "cun2.intfb.h"
 #include "su1yom.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CUN1',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1.    Initialize YOMCT1.
 !              ------------------
 
-IF (LHOOK) CALL DR_HOOK('CUN1',0,ZHOOK_HANDLE)
 CALL SU1YOM
 N1POS=0
 N1GDI=0
@@ -98,7 +103,6 @@ IF (.NOT. LECMWF) THEN
   LNEBN=.FALSE.
   LNEIGE=.FALSE.
   LHMTO=.FALSE.
-  LFREIN=.FALSE.
 ENDIF
 
 !*  2.2 : unstable mode

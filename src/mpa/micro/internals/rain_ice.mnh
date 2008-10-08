@@ -307,7 +307,7 @@ REAL, DIMENSION(:), ALLOCATABLE &
                   ZCC,      & ! terminal velocity
                   ZFSEDC1D, & ! For cloud sedimentation
                   ZWLBDC,   & ! Slope parameter of the droplet  distribution
-                  ZCONC,    & ! Concentration des aérosols
+                  ZCONC,    & ! Concentration des aï¿½osols
                   ZRAY1D,   & ! Mean radius
                   ZWLBDA      ! Libre parcours moyen
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZZW1 ! Work arrays 
@@ -567,105 +567,91 @@ IF( IMICRO >= 1 ) THEN
 !
 ! Advance the budget calls
 !
-  IF (LBUDGET_TH) THEN
-    ZW(:,:,:) = PTHS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,4,'HON_BU_RTH')
-    CALL BUDGET (ZW,4,'SFR_BU_RTH')
-    CALL BUDGET (ZW,4,'DEPS_BU_RTH')
-    CALL BUDGET (ZW,4,'DEPG_BU_RTH')
-    CALL BUDGET (ZW,4,'REVA_BU_RTH')
-    CALL BUDGET (ZW,4,'RIM_BU_RTH')
-    CALL BUDGET (ZW,4,'ACC_BU_RTH')
-    CALL BUDGET (ZW,4,'CFRZ_BU_RTH')
-    CALL BUDGET (ZW,4,'WETG_BU_RTH')
-    CALL BUDGET (ZW,4,'DRYG_BU_RTH')
-    CALL BUDGET (ZW,4,'GMLT_BU_RTH')
-    IF ( KRR == 7 ) THEN
-      CALL BUDGET (ZW,4,'WETH_BU_RTH')
-      CALL BUDGET (ZW,4,'HMLT_BU_RTH')
-    ENDIF
-    CALL BUDGET (ZW,4,'IMLT_BU_RTH')
-    CALL BUDGET (ZW,4,'BERFI_BU_RTH')
+!
+! Reordered for compability with flexible structures
+  
+  ! rain_ice_slow
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HON_BU_RTH')
+  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'HON_BU_RRC')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'HON_BU_RRI')
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'SFR_BU_RTH')
+  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'SFR_BU_RRR')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'SFR_BU_RRG') 
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPS_BU_RTH')
+  IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPS_BU_RRV')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DEPS_BU_RRS')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AGGS_BU_RRI')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AGGS_BU_RRS')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'AUTS_BU_RRI')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'AUTS_BU_RRS') 
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DEPG_BU_RTH') 
+  IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'DEPG_BU_RRV')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DEPG_BU_RRG') 
+
+  IF (OWARM) THEN ! rain_ice_warm
+    IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'AUTO_BU_RRC')
+    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'AUTO_BU_RRR')
+    IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'ACCR_BU_RRC')
+    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACCR_BU_RRR')
+    IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'REVA_BU_RTH')
+    IF (LBUDGET_RV) CALL BUDGET (PRVS(:,:,:)*PRHODJ(:,:,:),6,'REVA_BU_RRV')
+    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'REVA_BU_RRR')
   ENDIF
-  IF (LBUDGET_RV) THEN
-    ZW(:,:,:) = PRVS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,6,'DEPS_BU_RRV')
-    CALL BUDGET (ZW,6,'DEPG_BU_RRV')
-    CALL BUDGET (ZW,6,'REVA_BU_RRV')
+
+  !rain_ice_fast_rs
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'RIM_BU_RTH')
+  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'RIM_BU_RRC')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'RIM_BU_RRS')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'RIM_BU_RRG') 
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'ACC_BU_RTH')
+  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'ACC_BU_RRR')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'ACC_BU_RRS')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'ACC_BU_RRG') 
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'CMEL_BU_RRS')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CMEL_BU_RRG') 
+
+  !rain_ice_fast_rg
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'CFRZ_BU_RTH')
+  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'CFRZ_BU_RRR')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'CFRZ_BU_RRI')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'CFRZ_BU_RRG') 
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETG_BU_RTH')
+  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETG_BU_RRC')
+  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETG_BU_RRR')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETG_BU_RRI')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETG_BU_RRS')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETG_BU_RRG') 
+  IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETG_BU_RRH') 
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'DRYG_BU_RTH')
+  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'DRYG_BU_RRC')
+  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'DRYG_BU_RRR')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'DRYG_BU_RRI')
+  IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'DRYG_BU_RRS')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'DRYG_BU_RRG') 
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'GMLT_BU_RTH')
+  IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'GMLT_BU_RRR')
+  IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'GMLT_BU_RRG') 
+
+  IF(KRR==7) THEN ! rain_ice_fast_rh
+    IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'WETH_BU_RTH')
+    IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'WETH_BU_RRC')
+    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'WETH_BU_RRR')
+    IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'WETH_BU_RRI')
+    IF (LBUDGET_RS) CALL BUDGET (PRSS(:,:,:)*PRHODJ(:,:,:),10,'WETH_BU_RRS')
+    IF (LBUDGET_RG) CALL BUDGET (PRGS(:,:,:)*PRHODJ(:,:,:),11,'WETH_BU_RRG') 
+    IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'WETH_BU_RRH') 
+    IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'HMLT_BU_RTH')
+    IF (LBUDGET_RR) CALL BUDGET (PRRS(:,:,:)*PRHODJ(:,:,:),8,'HMLT_BU_RRR')
+    IF (LBUDGET_RH) CALL BUDGET (PRHS(:,:,:)*PRHODJ(:,:,:),12,'HMLT_BU_RRH') 
   ENDIF
-  IF (LBUDGET_RC) THEN
-    ZW(:,:,:) = PRCS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,7,'HON_BU_RRC')
-    CALL BUDGET (ZW,7,'AUTO_BU_RRC')
-    CALL BUDGET (ZW,7,'ACCR_BU_RRC')
-    CALL BUDGET (ZW,7,'RIM_BU_RRC')
-    CALL BUDGET (ZW,7,'WETG_BU_RRC')
-    CALL BUDGET (ZW,7,'DRYG_BU_RRC')
-    IF ( KRR == 7 ) CALL BUDGET (ZW,7,'WETH_BU_RRC')
-    CALL BUDGET (ZW,7,'IMLT_BU_RRC')
-    CALL BUDGET (ZW,7,'BERFI_BU_RRC')
-  ENDIF
-  IF (LBUDGET_RR) THEN
-    ZW(:,:,:) = PRRS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,8,'SFR_BU_RRR')
-    CALL BUDGET (ZW,8,'AUTO_BU_RRR')
-    CALL BUDGET (ZW,8,'ACCR_BU_RRR')
-    CALL BUDGET (ZW,8,'REVA_BU_RRR')
-    CALL BUDGET (ZW,8,'ACC_BU_RRR')
-    CALL BUDGET (ZW,8,'CFRZ_BU_RRR')
-    CALL BUDGET (ZW,8,'WETG_BU_RRR')
-    CALL BUDGET (ZW,8,'DRYG_BU_RRR')
-    CALL BUDGET (ZW,8,'GMLT_BU_RRR')
-    IF ( KRR == 7 ) THEN
-      CALL BUDGET (ZW,8,'WETH_BU_RRR')
-      CALL BUDGET (ZW,8,'HMLT_BU_RRR')
-    ENDIF
-  ENDIF
-  IF (LBUDGET_RI) THEN
-    ZW(:,:,:) = PRIS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,9,'HON_BU_RRI')
-    CALL BUDGET (ZW,9,'AGGS_BU_RRI')
-    CALL BUDGET (ZW,9,'AUTS_BU_RRI')
-    CALL BUDGET (ZW,9,'CFRZ_BU_RRI')
-    CALL BUDGET (ZW,9,'WETG_BU_RRI')
-    CALL BUDGET (ZW,9,'DRYG_BU_RRI')
-    IF ( KRR == 7 ) CALL BUDGET (ZW,9,'WETH_BU_RRI')
-    CALL BUDGET (ZW,9,'IMLT_BU_RRI')
-    CALL BUDGET (ZW,9,'BERFI_BU_RRI')
-  ENDIF
-  IF (LBUDGET_RS) THEN
-    ZW(:,:,:) = PRSS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,10,'DEPS_BU_RRS')
-    CALL BUDGET (ZW,10,'AGGS_BU_RRS')
-    CALL BUDGET (ZW,10,'AUTS_BU_RRS')
-    CALL BUDGET (ZW,10,'RIM_BU_RRS')
-    CALL BUDGET (ZW,10,'ACC_BU_RRS')
-    CALL BUDGET (ZW,10,'CMEL_BU_RRS')
-    CALL BUDGET (ZW,10,'WETG_BU_RRS')
-    CALL BUDGET (ZW,10,'DRYG_BU_RRS')
-    IF ( KRR == 7 ) CALL BUDGET (ZW,10,'WETH_BU_RRS')
-  ENDIF
-  IF (LBUDGET_RG) THEN
-    ZW(:,:,:) = PRGS(:,:,:)*PRHODJ(:,:,:)
-    CALL BUDGET (ZW,11,'SFR_BU_RRG')
-    CALL BUDGET (ZW,11,'DEPG_BU_RRG')
-    CALL BUDGET (ZW,11,'RIM_BU_RRG')
-    CALL BUDGET (ZW,11,'ACC_BU_RRG')
-    CALL BUDGET (ZW,11,'CMEL_BU_RRG')
-    CALL BUDGET (ZW,11,'CFRZ_BU_RRG')
-    CALL BUDGET (ZW,11,'WETG_BU_RRG')
-    CALL BUDGET (ZW,11,'DRYG_BU_RRG')
-    CALL BUDGET (ZW,11,'GMLT_BU_RRG')
-    IF ( KRR == 7 ) CALL BUDGET (ZW,11,'WETH_BU_RRG')
-  ENDIF
-  IF ( KRR == 7 ) THEN
-    IF (LBUDGET_RH) THEN
-      ZW(:,:,:) = PRHS(:,:,:)*PRHODJ(:,:,:)
-      CALL BUDGET (ZW,12,'WETG_BU_RRH')
-      CALL BUDGET (ZW,12,'WETH_BU_RRH')
-      CALL BUDGET (ZW,12,'HMLT_BU_RRH')
-    ENDIF
-  ENDIF
+  
+  !rain_ice_fast_ri
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'IMLT_BU_RTH')
+  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'IMLT_BU_RRC')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'IMLT_BU_RRI')
+  IF (LBUDGET_TH) CALL BUDGET (PTHS(:,:,:)*PRHODJ(:,:,:),4,'BERFI_BU_RTH')
+  IF (LBUDGET_RC) CALL BUDGET (PRCS(:,:,:)*PRHODJ(:,:,:),7,'BERFI_BU_RRC')
+  IF (LBUDGET_RI) CALL BUDGET (PRIS(:,:,:)*PRHODJ(:,:,:),9,'BERFI_BU_RRI')
 !
 END IF
 !
@@ -2005,7 +1991,7 @@ IMPLICIT NONE
                                                              11,'WETG_BU_RRG')
   IF ( KRR == 7 ) THEN
     IF (LBUDGET_RH) CALL BUDGET (                                                 &
-                     UNPACK(ZRGS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
+                     UNPACK(ZRHS(:)*ZRHODJ(:),MASK=GMICRO(:,:,:),FIELD=0.0),    &
                                                              12,'WETG_BU_RRH')
   END IF  
                                                              

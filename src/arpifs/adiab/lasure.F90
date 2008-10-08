@@ -1,15 +1,9 @@
 SUBROUTINE LASURE(&
  ! ----- INPUT ---------------------------------------------------------------
- & CDCONF,PBETADT,LDSIDG,&
- & KPROMA,KSTART,KPROF,PSTRET,PDT,PVESL,&
- & LDEPHYS,LDMPHYS,LDAGPHY,LD2TLFF,&
- & PGM,&
+ & CDCONF,KSTART,KPROF,PDT,PGM,&
  ! ----- OUTPUT --------------------------------------------------------------
- & PDTS2,PBETA,PBT,&
- & LD2TLFF1,&
- & PBDT,PREDIV,PESGP,PESGM )  
+ & PDTS2,PBETA,PBT,LD2TLFF1,PBDT,PREDIV,PESGP,PESGM )  
 
-#ifdef DOC
 !**** *LASURE*   Semi-Lagrangian scheme.
 !                Set-up for other subroutines called by LACDYN.
 
@@ -26,37 +20,26 @@ SUBROUTINE LASURE(&
 !        --------------------
 
 !        INPUT:
-!          CDCONF  - configuration.
-!          PBETADT - semi-implicit scheme coefficient.
-!          LDSIDG  - .T./.F.: semi-implicit scheme with unreduced/reduced
-!                    divergence.
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of work.
-!          KPROF   - depth of work.
-!          PSTRET  - stretching coefficient.
-!          PDT     - time step for the first time-integration step of
+!          CDCONF  : configuration.
+!          KSTART  : first element of work.
+!          KPROF   : depth of work.
+!          PDT     : time step for the first time-integration step of
 !                    a leap-frog scheme or all time-integration steps of
 !                    a two-time level scheme; 2*time step for the following
 !                    time-integration steps of a leap-frog scheme.
-!          PVESL   - uncentering factor.
-!          LDEPHYS - .T./.F.: ECMWF physics/no ECMWF physics activated.
-!          LDMPHYS - .T./.F.: MF physics/no MF physics activated.
-!          LDAGPHY - .T./.F.: Physics at final/origin point.
-!          LD2TLFF - option "refined evaluation of the origin point for
-!                    Coriolis term".
-!          PGM     - mapping factor.
+!          PGM     : mapping factor.
 
 !        OUTPUT:
-!          PDTS2   - 0.5*PDT.
-!          PBETA   - PBETADT or zero according to the value of CDCONF.
-!          PBT     - PDTS2*PBETA.
-!          LD2TLFF1- .T./.F.: Refined treatement of (2*Omega Vec r) at
+!          PDTS2   : 0.5*PDT.
+!          PBETA   : BETADT or zero according to the value of CDCONF.
+!          PBT     : PDTS2*PBETA.
+!          LD2TLFF1: .T./.F.: Refined treatement of (2*Omega Vec r) at
 !                    the origin point when there is t-dt (or t in SL2TL)
 !                    physics / Other cases.
-!          PBDT    - PBT or PBT*(c**2/GM**2) according to LDSIDG.
-!          PREDIV  - 1. or c**2/GM**2 according to LDSIDG.
-!          PESGP   - (1 + uncentering factor).
-!          PESGM   - (1 - uncentering factor).
+!          PBDT    : PBT or PBT*(c**2/GM**2) according to LSIDG.
+!          PREDIV  : 1. or c**2/GM**2 according to LSIDG.
+!          PESGP   : (1 + uncentering factor).
+!          PESGM   : (1 - uncentering factor).
 
 !        Implicit arguments :
 !        --------------------
@@ -68,7 +51,7 @@ SUBROUTINE LASURE(&
 !     Externals.
 !     ----------
 !           none. 
-!           Called by LACDYN.
+!           Called by LACDYN, LACDYNTL and LACDYNAD.
 
 !     Reference.
 !     ----------
@@ -96,36 +79,33 @@ SUBROUTINE LASURE(&
 !        R. El Khatib : 01-08-07 Pruning options
 !        J.Vivoda 03-2002 PC schemes for NH dynamics (LPC_XXXX keys)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOEPHY    ,ONLY : LEPHYS   ,LAGPHY
+USE YOMPHY    ,ONLY : LMPHYS
+USE YOMDIM    ,ONLY : NPROMA
+USE YOMDYN    ,ONLY : BETADT   ,LSIDG    ,VESL     ,L2TLFF
+USE YOMGEM    ,ONLY : RSTRET
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PBETADT 
-LOGICAL           ,INTENT(IN)    :: LDSIDG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSTRET 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVESL 
-LOGICAL           ,INTENT(IN)    :: LDEPHYS 
-LOGICAL           ,INTENT(IN)    :: LDMPHYS 
-LOGICAL           ,INTENT(IN)    :: LDAGPHY 
-LOGICAL           ,INTENT(IN)    :: LD2TLFF 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTS2 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBETA 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBT 
 LOGICAL           ,INTENT(OUT)   :: LD2TLFF1 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBDT(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREDIV(KPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PBDT(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PREDIV(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PESGM 
 
@@ -148,34 +128,34 @@ IF (LHOOK) CALL DR_HOOK('LASURE',0,ZHOOK_HANDLE)
 PDTS2 = 0.5_JPRB*PDT
 PBETA = 0.0_JPRB
 IF (CDCONF == 'A'.OR.CDCONF == 'B'.OR.CDCONF == 'S') THEN
-  PBETA = PBETADT
+  PBETA = BETADT
 ELSEIF (CDCONF == 'E'.OR.CDCONF == 'F'.OR.CDCONF == 'M') THEN
   PBETA = 0.0_JPRB
 ENDIF
 PBT = PDTS2*PBETA
 
-IF (LDSIDG) THEN
+IF (LSIDG) THEN
   DO JROF=KSTART,KPROF
     PBDT(JROF)  = PBT
     PREDIV(JROF)= 1.0_JPRB
   ENDDO
 ELSE
   DO JROF=KSTART,KPROF
-    PBDT(JROF)  = PBT*PSTRET*PSTRET/(PGM(JROF)*PGM(JROF))
-    PREDIV(JROF)= PSTRET*PSTRET/(PGM(JROF)*PGM(JROF))
+    PBDT(JROF)  = PBT*RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))
+    PREDIV(JROF)= RSTRET*RSTRET/(PGM(JROF)*PGM(JROF))
   ENDDO
 ENDIF
 
 !     * ( 1 + uncentering factor ) and other quantities linked with
 !       uncentering factor.
 
-PESGP = 1.0_JPRB + PVESL
-PESGM = 1.0_JPRB - PVESL
+PESGP = 1.0_JPRB + VESL
+PESGM = 1.0_JPRB - VESL
 
 !     * Switch to activate two additional interpolations for refined
 !       computation of Coriolis term.
 
-LD2TLFF1=LD2TLFF.AND.(LDMPHYS.OR.LDEPHYS).AND.(.NOT.LDAGPHY)
+LD2TLFF1=L2TLFF.AND.(LMPHYS.OR.LEPHYS).AND.(.NOT.LAGPHY)
 
 !     ------------------------------------------------------------------
 

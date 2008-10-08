@@ -1,16 +1,18 @@
 MODULE SUBDO_MOD
   !
-  !Version 2006.0928 JD Gril
+  !Version 2008.0911 JD Gril
   !
 #include "mykind.h"
   !
-  ! Usage : subdo [(namelist|File) [namelist]]
+  ! Usage : subdo [(namelist_ref|File) [namelist_def]]
+  !         names of namelist are NAML for namelist_ref
+  !         and NAMI for namelist_def
   !
   USE PARKIND1, ONLY : JPIM, JPRB
-  USE CONSTANTES_STANDART
-  USE NEW_TYPES
+  USE CONSTANTES_STANDART, ONLY : C1RNO, RA, LNSTR, LENNF, FPI
+  USE NEW_TYPES, ONLY : EGGXVAR, VALOUTEGGX, DELTA, FACAD
   USE EGGX_TOOLS, ONLY: FILL_EGGVAR, OUTEGGX
-  USE CADRE_FA
+  USE CADRE_FA, ONLY: DATA_FA_CAD, FRMFA
   USE EGGPACK, ONLY : NBPTS, PARAM_PROJ, XY, REF_DATAS, LATLON_TO_XY, XY_TO_LATLON, XY_NEW_TO_STD_ORIGIN, XY_STD_TO_NEW_ORIGIN
   USE EGGANGLES, ONLY : LOLA, ANGLE_DOMAIN, LOLAR, LOLAD
   USE DOMAIN_MOD, ONLY : LIMIT, CLOSER
@@ -79,7 +81,12 @@ CONTAINS
        !******************************
        CALL GETARG(1_JPIM,CI)
        IF (INDEX(TRIM(CI),'-') == 1)  THEN
-          WRITE (*,*) '==> Usage : subdo [(namelist|File) [namelist]]'
+          WRITE (*,*) "==> Usage : subdo [(namelist_ref|File_ref) [namelist_def]]"
+          WRITE (*,*) "            names of namelist are NAML for namelist_ref"
+          WRITE (*,*) "            and NAMI for namelist_def"
+          WRITE (*,*) "            NAMELIST /NAML/ NROTEQ, REF, CENTER, SW, NE,&
+                                   & ERPK, PDL, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX"
+          WRITE (*,*) "            NAMELIST /NAMI/ CENI, PDLI, NBPI, LIN, LSG, LRP, LISO"          
           IRROR = 0
           RETURN
        ELSE
@@ -143,7 +150,12 @@ CONTAINS
           END IF
        END IF
     CASE default
-       WRITE (*,*) '==> Usage : subdo [(namelist|File) [namelist]]'
+       WRITE (*,*) "==> Usage : subdo [(namelist_ref|File_ref) [namelist_def]]"
+       WRITE (*,*) "            names of namelist are NAML for namelist_ref"
+       WRITE (*,*) "            and NAMI for namelist_def"
+       WRITE (*,*) "            NAMELIST /NAML/ NROTEQ, REF, CENTER, SW, NE,&
+                                & ERPK, PDL, KGIVO, KSOTRP, NDLUN, NDLUX, NDGUN, NDGUX"
+       WRITE (*,*) "            NAMELIST /NAMI/ CENI, PDLI, NBPI, LIN, LSG, LRP, LISO" 
        IRROR = -1
        RETURN
     END SELECT
@@ -314,13 +326,13 @@ CONTAINS
              IF (LSG) THEN
                 CEN = CLOSER(CEN,P_PJ,P_CEN,P_NBP,P_PDL,NBP)
                 WRITE (*,*) '      > Nearest grid point on initial domain :'
-                WRITE (*,*) '      > Longitude : ', CEN%LON
-                WRITE (*,*) '      > Latitude  : ', CEN%LAT
-                WRITE (*,*) '--2-- Are you agree with this value ? (O/N) :'  
-                CREP = READ_D(C1RNO)
              ELSE
-                CREP = C1RNO
+                WRITE (*,*) '      > Center Values :'
              END IF
+             WRITE (*,*) '      > Longitude : ', CEN%LON
+             WRITE (*,*) '      > Latitude  : ', CEN%LAT
+             WRITE (*,*) '--2-- Are you agree with this value ? (O/N) :' 
+             CREP = READ_D(C1RNO)
              IF (TRIM(CREP) /= C1RNO) EXIT CENTER
           END DO CENTER
           WRITE (*,*) '--3-- Force domain inner parent"s one ? (O/N) :'
@@ -563,3 +575,4 @@ CONTAINS
   END FUNCTION READ_D_C
 
 END MODULE SUBDO_MOD
+

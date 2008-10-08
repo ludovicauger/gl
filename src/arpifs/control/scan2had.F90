@@ -2,10 +2,7 @@ SUBROUTINE SCAN2HAD(CDCONF)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMVX    , ONLY : VMAX
-USE YOMDYN   , ONLY : LFREIN
-USE YOMDIM   , ONLY : NFLEVG
-#ifdef DOC
+
 
 !**** *SCAN2HAD* - Caller for SCAN2MAD
 
@@ -53,28 +50,23 @@ USE YOMDIM   , ONLY : NFLEVG
 !        Modified : 99-03-15 C.Temperton (adjoint of s-L, LMESSP=.T.)
 !        Modified : 99-11-22 C.Temperton (adjoint of s-L, bugfix)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF 
-INTEGER(KIND=JPIM) :: JLEV
+
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "scan2mad.intfb.h"
 
-
+!     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SCAN2HAD',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !*       1.    CALL COMPUTATIONS DONE IN GRID-POINT SPACE.
 !              -------------------------------------------
-IF (LHOOK) CALL DR_HOOK('SCAN2HAD',0,ZHOOK_HANDLE)
-IF (LFREIN.AND.(CDCONF(4:4) /= '0')) THEN
-  DO JLEV=1,NFLEVG
-    VMAX(JLEV)=0.0_JPRB
-  ENDDO
-ENDIF
 
 CALL SCAN2MAD(CDCONF)
 

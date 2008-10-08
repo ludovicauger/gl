@@ -1,6 +1,7 @@
 !!    ##############################
       SUBROUTINE AROINI_NSV(KSV_CHEMBEG, KSV_CHEMEND, KSV_AERBEG, KSV_AEREND, &
-                            KSV_DSTBEG, KSV_DSTEND, KSV_CO2)
+                            KSV_DSTBEG, KSV_DSTEND,KSV_DSTDEPBEG, KSV_DSTDEPEND,&
+                            KSV_CO2)
 !!    ##############################
 !!
 !!*** *AROINI_MNHC*
@@ -33,10 +34,11 @@ IMPLICIT NONE
 !*       0.   Declarations of arguments
 !
 INTEGER, INTENT(IN)  :: KSV_CHEMBEG, KSV_CHEMEND, KSV_AERBEG, KSV_AEREND, &
-                        KSV_DSTBEG, KSV_DSTEND, KSV_CO2
+                        KSV_DSTBEG, KSV_DSTEND, KSV_CO2, &
+                        KSV_DSTDEPBEG, KSV_DSTDEPEND
 
 
-INTEGER :: JMOMENTS, JMODE, JMODEIDX, JMOM, JSV_NAME, JSV, JN, ICO2
+INTEGER :: JN, ICO2
 !-------------------------------------------------------------------------------
 !
 ! Initialize NSV and CSV (names of chemical aerosols and dusts species)
@@ -44,7 +46,6 @@ INTEGER :: JMOMENTS, JMODE, JMODEIDX, JMOM, JSV_NAME, JSV, JN, ICO2
 !
 ! Initialize NSV
 ! 
-write(20,*) 'INI_NSV: LUSECHEM =',LUSECHEM
 IF (LUSECHEM) THEN
   NSV_CHEMBEG     = KSV_CHEMBEG
   NSV_CHEMEND     = KSV_CHEMEND
@@ -56,7 +57,6 @@ ELSE
   NSV_CHEMEND     = 0
   NSV_CHEM        = 0
 END IF
-write(20,*) 'NSV_CHEMBEG,NSV_CHEMEND =',NSV_CHEMBEG,NSV_CHEMEND
 
 IF (LORILAM) THEN
   NSV_AERBEG     = KSV_AERBEG
@@ -86,10 +86,22 @@ ELSE
   NSV_DST        = 0
 END IF 
 
+IF ((LDUST).AND.(LDEPOS_DST(1))) THEN
+  NSV_DSTDEPBEG     = KSV_DSTDEPBEG
+  NSV_DSTDEPEND     = KSV_DSTDEPEND
+  NSV_DSTDEP = KSV_DSTDEPEND - KSV_DSTDEPBEG + 1
+ELSE
+! force First index to be superior to last index
+! in order to create a null section
+  NSV_DSTDEPBEG     = 1
+  NSV_DSTDEPEND     = 0
+  NSV_DSTDEP        = 0
+ENDIF
+
 NSV_CO2     = KSV_CO2
 ICO2 = 0
 IF (NSV_CO2 > 0) ICO2 = 1
-NSV  = NSV_DST + NSV_CHEM + NSV_AER + ICO2
+NSV  = NSV_DST + NSV_DSTDEP + NSV_CHEM + NSV_AER + ICO2
 !
 ! Initialize CSV
 ! 
@@ -101,18 +113,20 @@ ALLOCATE(CSV(NSV))
 ENDIF
 
 DO JN=NSV_CHEMBEG,NSV_CHEMEND
- CSV(JN) = CNAMES(JN-NSV_CHEMBEG+1)
-write(20,*) 'CSV: ',JN,' =',CSV(JN)
+ CSV(JN)(1:6) = CNAMES(JN-NSV_CHEMBEG+1)(1:6)
 END DO
 
 DO JN=NSV_AERBEG,NSV_AEREND
- CSV(JN) = CAERONAMES(JN-NSV_AERBEG+1)
+ CSV(JN)(1:6) = CAERONAMES(JN-NSV_AERBEG+1)(1:6)
 END DO
 
 DO JN=NSV_DSTBEG,NSV_DSTEND
- CSV(JN) = CDUSTNAMES(JN-NSV_DSTBEG+1)
+ CSV(JN)(1:6) = CDUSTNAMES(JN-NSV_DSTBEG+1)(1:6)
 END DO
 
+DO JN=NSV_DSTDEPBEG,NSV_DSTDEPEND
+ CSV(JN)(1:6) = CDEDSTNAMES(JN-NSV_DSTDEPBEG+1)(1:6)
+END DO
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE AROINI_NSV

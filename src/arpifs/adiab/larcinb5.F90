@@ -3,8 +3,8 @@ SUBROUTINE LARCINB5(&
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,PLOCEN,PMUCEN,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,PDVER,PVINTW,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,PDVER,PVINTW,PVINTWSLD,&
  & PUSL,PVSL,PUSL2,PVSL2,&
  ! --- OUTPUT --------------------------------------------------
  & PLON,PLAT,&
@@ -12,7 +12,6 @@ SUBROUTINE LARCINB5(&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
 
-#ifdef DOC
 !**** *LARCINB5    -  semi-LAgrangian scheme:(Interpolation)
 !      (Stripped-down version of LARCINB, used by SL adjoint)
 
@@ -28,59 +27,61 @@ SUBROUTINE LARCINB5(&
 !        --------------------
 
 !        INPUT:
-!          KASLB1      - horizontal dimension of SLBUF1.
-!          KPROMA      - horizontal dimension.
-!          KSTART      - first element of arrays where
-!                        computations are performed.
-!          KPROF       - depth of work.
-!          KFLEV       - vertical dimension.
-!          KFLDN       - number of the first field.
-!          KFLDX       - number of the last field.
-!          KSTTYP      - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET     - 2*c (where c is the stretching factor).
-!          PC2M1       - c*c-1.
-!          PC2P1       - c*c+1.
-!          PLOCEN      - geographical longitude of the stretching pole.
-!          PMUCEN      - sine of the geographical lat. of the stretching pole.
-!          PCOLON      - cosine of the grid-point longitude on the
-!                        computational sphere.
-!          PSILON      - sine of the grid-point longitude on the
-!                        computational sphere.
-!          PGEMU       - sine of the grid-point geographical latitude.
-!          PGSQM2      - cosine of the grid-point geographical latitude.
-!          PGECLO      - cosine of the grid-point geographical longitude.
-!          PGESLO      - sine of the grid-point geographical longitude.
-!          KL0         - index of the four western points
-!                        of the 16 points interpolation grid.
-!          KLH0        - second value of index of the four western points
-!                        of the 16 points interpolation grid if needed.
-!          PDLO        - weights (distances) for horizontal interpolation
-!                        on a same longitude.
-!          PDLAT       - weight (distance) for horizontal interpolation
-!                        on a same latitude.
-!          PCLA        - weights (distances) for horizontal cubic interpolation
-!                        on a same latitude.
-!          PDVER       - weights (distances) for vertical linear interpolation
-!                        on a same vertical.
-!          PVINTW      - Vertical cubic interpolation weights.
-!          PUSL        - Quantity to interpolate at O in U-wind eqn.
-!          PVSL        - Quantity to interpolate at O in V-wind eqn.
-!          PUSL2       - Second quantity to interpolate at O
-!                        (if NWLAG=3) in the U-wind equation.
-!          PVSL2       - Second quantity to interpolate at O
-!                        (if NWLAG=3) in the V-wind equation.
-!          PLON        - computational sphere longitude of interpolation point.
-!          PLAT        - computational sphere latitude of interpolation point.
+!          KASLB1  - horizontal dimension of SLBUF1.
+!          KPROMA  - horizontal dimension.
+!          KSTART  - first element of arrays where
+!                    computations are performed.
+!          KPROF   - depth of work.
+!          KFLEV   - vertical dimension.
+!          KFLDN   - number of the first field.
+!          KFLDX   - number of the last field.
+!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
+!          PDSTRET - 2*c (where c is the stretching factor).
+!          PC2M1   - c*c-1.
+!          PC2P1   - c*c+1.
+!          PLOCEN  - geographical longitude of the stretching pole.
+!          PMUCEN  - sine of the geographical lat. of the stretching pole.
+!          PCOLON  - cosine of the grid-point longitude on the
+!                    computational sphere.
+!          PSILON  - sine of the grid-point longitude on the
+!                    computational sphere.
+!          PGEMU   - sine of the grid-point geographical latitude.
+!          PGSQM2  - cosine of the grid-point geographical latitude.
+!          PGECLO  - cosine of the grid-point geographical longitude.
+!          PGESLO  - sine of the grid-point geographical longitude.
+!          KL0     - index of the four western points
+!                    of the 16 points interpolation grid.
+!          KLH0    - second value of index of the four western points
+!                    of the 16 points interpolation grid if needed.
+!          PDLO    - distances for horizontal linear interpolations
+!                    in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO    - weights for horizontal cubic interpolations in longitude
+!                    (latitude rows 1, 2)
+!          PCLOSLD - idem for SLHD case
+!          PDLAT   - distance for horizontal linear interpolations in latitude
+!          PCLA    - weights for horizontal cubic interpolations in latitude
+!          PCLASLD - idem for SLHD case
+!          PDVER     - distance for vertical linear interpolation
+!          PVINTW  - weights for cubic vertical interpolation
+!          PVINTWSLD - idem for SLHD case
+!          PUSL    - Quantity to interpolate at O in U-wind eqn.
+!          PVSL    - Quantity to interpolate at O in V-wind eqn.
+!          PUSL2   - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the U-wind equation.
+!          PVSL2   - Second quantity to interpolate at O
+!                    (if NWLAG=3) in the V-wind equation.
+!          PLON    - computational sphere longitude of interpolation point.
+!          PLAT    - computational sphere latitude of interpolation point.
 
 !        OUTPUT:
-!          PUF         - Interpolated quantity at O in the U-wind eqn.
-!          PVF         - Interpolated quantity at O in the V-wind eqn.
-!          PUFZ        - Interpolated U-wind at O for L2TLFF=.T. option.
-!          PVFZ        - Interpolated V-wind at O for L2TLFF=.T. option.
+!          PUF     - Interpolated quantity at O in the U-wind eqn.
+!          PVF     - Interpolated quantity at O in the V-wind eqn.
+!          PUFZ    - Interpolated U-wind at O for L2TLFF=.T. option.
+!          PVFZ    - Interpolated V-wind at O for L2TLFF=.T. option.
 
 !        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
+!          CDLOCK  - contains the name of the current subroutine;
+!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -105,12 +106,15 @@ SUBROUTINE LARCINB5(&
 !     --------------
 !        Original : DEC 2003.
 !        Modifications:
-!        Modified 05-01-11 by C. Temperton: streamlining.
+!     11-Jan-2005 C. Temperton  Streamlining.
+!     30-Jun-2008 J. Masek      New dataflow for modified LAITRI.
+!     14-Aug-2008 F. Vana       Weights driven interpolation
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOMDYNA   ,ONLY : LSLHD_W
 
 !     ------------------------------------------------------------------
 
@@ -138,10 +142,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLO(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLOSLD(KPROMA,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLA(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCLASLD(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTW(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMA,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUSL2(KASLB1,KFLDN:KFLDX) 
@@ -185,14 +193,27 @@ IF(CDLOCK /= 'LARCINB5') CALL ABOR1('LARCINB5: BAD NUMBER OF ARGUMENTS!')
 !              ----------------------------------------
 
 !  (U and V only; used in adjoint of semi-Lagrangian. Assumes NWLAG=3,
-!  simple cubic and linear interpolations)
+!  weights driven cubic and linear interpolations)
 
-CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
- & PUSL,PUF)  
-CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
- & KFLDX,PDLAT,PCLA,PDLO,KL0(1,1,0),PDVER,PVINTW,&
- & PVSL,PVF)  
+IF (LSLHD_W) THEN
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+   & KFLDN,KFLDX, &
+   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PUSL,PUF)
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+   & KFLDN,KFLDX, &
+   & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
+   & PVSL,PVF)
+ELSE
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+   & KFLDN,KFLDX, &
+   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PUSL,PUF)
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
+   & KFLDN,KFLDX, &
+   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
+   & PVSL,PVF)
+ENDIF
 ! * Save PUF,PVF in case of refined treatment of
 !   Coriolis term and lagged physics in 2TL scheme:
 PUFZ(KSTART:KPROF,1:KFLEV)=PUF(KSTART:KPROF,1:KFLEV)

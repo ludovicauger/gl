@@ -1,7 +1,6 @@
 SUBROUTINE LAITRI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
  & KMAP,PSIGN )  
 
-#ifdef DOC
 !**** *LAITRI_INIT - semi-LAgrangian scheme:   (adjoint version)
 !                 Initialise for TRI-dimensional 32 points interpolations.
 
@@ -43,7 +42,6 @@ SUBROUTINE LAITRI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
 !     ----------
 
 !        No external.
-!        Called by LARCINAD.
 
 !     Reference.
 !     ----------
@@ -55,15 +53,16 @@ SUBROUTINE LAITRI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
 !     Modifications.
 !     --------------
 !      Original : 00/08/15
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSLREP , ONLY : NSLMAP, RSASIGN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -75,7 +74,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMAP(KPROMB,32,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGN(KPROMB,32,KFLEV,2) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: IV0L1, IV0L2, IV1L0, IV1L1, IV1L2, IV1L3,&
  & IV2L0, IV2L1, IV2L2, IV2L3, IV3L1, IV3L2, JLEV, JROF  
 INTEGER(KIND=JPIM) :: I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,I11,I12,I13,I14,I15,I16,&
@@ -83,13 +84,15 @@ INTEGER(KIND=JPIM) :: I1,I2,I3,I4,I5,I6,I7,I8,I9,I10,I11,I12,I13,I14,I15,I16,&
  & I30,I31,I32  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAITRI_INIT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAITRI_INIT',0,ZHOOK_HANDLE)
 IV0L1=1
 IV0L2=2
 IV1L0=  KPROMA
@@ -243,5 +246,6 @@ DO JLEV=1,KFLEV
 
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAITRI_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE LAITRI_INIT

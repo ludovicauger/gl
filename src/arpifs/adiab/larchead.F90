@@ -9,7 +9,6 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
  & PCOSCO5,PSINCO5,PSINLA5,PCOPHI5,&
  & KROT,PLON,PLAT,PO,PQ)
 
-#ifdef DOC
 !**** *LARCHEAD - semi-LAgrangian scheme:   (adjoint version)
 !                 Research of the Coordinates (of the medium or origin
 !                 point).
@@ -95,7 +94,6 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by LARCINAD, LARCIN2AD
 
 !     Reference.
 !     ----------
@@ -110,10 +108,10 @@ SUBROUTINE LARCHEAD(KPROMA,KSTART,KPROF,KFLEV,&
 !      Modified 00-06-13 by C. Temperton: More careful treatment of    
 !                  strange angles (to match modifications in LARCHETL).
 !      Modified 00-11-10 by C. Temperton: bugfix (compatibility with TL)
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      K. Yessad: Aug 2005 : code AD+TL for variable mesh.
+!      K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK

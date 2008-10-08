@@ -5,7 +5,7 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMDIM   , ONLY : NFLEVG   ,NPROMA 
-#ifdef DOC
+
 !**** *GPGETTEND - get dynam. tendencies from extra fields buffer
 
 !     Purpose. get dynam. tendencies in extra fields buffer
@@ -40,11 +40,9 @@ USE YOMDIM   , ONLY : NFLEVG   ,NPROMA
 !     --------------
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 LOGICAL           ,INTENT(IN)    :: LDFIRST 
@@ -54,17 +52,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PEXTRA(NPROMA,KLEVX,KFLDX)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(NPROMA,KLEVX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,KLEVX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(NPROMA,KLEVX) 
-! * OUTPUT:
+
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) ::  IFLD
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPGETTEND',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 IF( KLEVX /= NFLEVG ) THEN
   CALL ABOR1('GPGETTEND: KLEVX /= NFLEVG')
 ENDIF

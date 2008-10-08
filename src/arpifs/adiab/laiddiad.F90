@@ -3,7 +3,6 @@ SUBROUTINE LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
  & PCLA,PDLO,KL0,&
  & PXSL,PXF)  
 
-#ifdef DOC
 !**** *LAIDDIAD-  semi-LAgrangian scheme:
 !                 BI-dimensional 12 points interpolations (adjoint)
 
@@ -11,12 +10,13 @@ SUBROUTINE LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------
 !       Performs bi-dimensional 12 points interpolations.
 
+!       The current code is valid only if the interpolation point and
+!        the weights are constants (contrary to LAIDDITLAD which assumes
+!        that these quantities temporally vary).
+
 !**   Interface.
 !     ----------
-!        *CALL* *LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV
-!                        ,KFLDN,KFLDX,KBUF
-!                        ,PCLA,PDLO,KL0
-!                        ,PXSL,PXF)
+!        *CALL* *LAIDDIAD(...)
 
 !        Explicit arguments :
 !        --------------------
@@ -38,7 +38,7 @@ SUBROUTINE LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !                    on a same longitude.
 !          KL0     - indices of the four western points
 !                    of the 16 points interpolation grid.
-!          PXSL    - semi-lagrangian variable.
+!          PXSL    - quantity to be interpolated.
 
 !        OUTPUT:
 !          PXF     - interpolated variable.
@@ -54,7 +54,6 @@ SUBROUTINE LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     ----------
 
 !        No external.
-!        Called by SLINTAD.
 
 !     Reference.
 !     ----------
@@ -67,11 +66,13 @@ SUBROUTINE LAIDDIAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,&
 !     --------------
 !        Original : 20/05/92
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Sep 2008): update comments + cleanings.
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -88,8 +89,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PDLO(KPROMB,KFLEV,0:3)
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PXSL(KPROMA*(KFLDX-KFLDN+1)*KBUF) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXF(KPROMB,KFLEV) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 
 REAL(KIND=JPRB) :: PD, ZCLA2, ZCLA3, ZCLA4, ZDLO, ZDLO1, ZDLO2,&
@@ -102,6 +104,13 @@ REAL(KIND=JPRB) :: FCLO4
 
 REAL(KIND=JPRB),PARAMETER :: Z6_R=1.0_JPRB/6._JPRB
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!     ------------------------------------------------------------------
+
+#include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
 !     FUNCTIONS:
 FCLO1(PD)=-PD*(PD-1.0_JPRB)*(PD-2.0_JPRB)*Z6_R
 FCLO2(PD)= 0.5_JPRB*(PD+1.0_JPRB)*(PD-2.0_JPRB)*(PD-1.0_JPRB)
@@ -110,10 +119,19 @@ FCLO4(PD)=PD*(PD-1.0_JPRB)*(PD+1.0_JPRB)*Z6_R
 
 !     ------------------------------------------------------------------
 
+IF (LHOOK) CALL DR_HOOK('LAIDDIAD',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
+
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDDIAD',0,ZHOOK_HANDLE)
+! k.y.: this (currently unused) piece of code has not been updated
+!   relatively to ne new data flow of the SL interpolation routines.
+!   It is planned in the future to put the content of LAIDDITLAD
+!   in this deck.
+CALL ABOR1(' LAIDDIAD: code provisionally broken')
+
 DO JROF=KSTART,KPROF
 !DIR$ IVDEP
 !OCL NOVREC
@@ -160,6 +178,7 @@ DO JROF=KSTART,KPROF
   ENDDO
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDDIAD',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDDIAD
 

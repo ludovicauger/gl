@@ -235,6 +235,9 @@ SUBROUTINE SUDYN(KULOUT)
 !   M. Drusch     22-Jan-2007 introduce nconf 302
 !   J. Vivoda and K. Yessad Oct-2007: VFE for NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   30-Jun-2008 J. Masek   New SLHD interpolators.
+!   01-Jun-2008 F. Vana: Timestep check (to recycle SUTSTEP)
+!   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein), remove lpc_xidt.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -251,8 +254,9 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LELAM    ,LSITRIC  ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_OLD  ,LPC_NESC ,&
  & LPC_NESCT,LPC_FULL ,N2DINI   ,LPC_CHEAP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNA  , ONLY : LSLHD    ,LGWADV   ,LRDBBC   ,LSLHD_W  ,LSLHD_T  ,&
- & LSLHD_SPD,LSLHD_SVD,LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,NPDVAR
+USE YOMDYNA  , ONLY : LSLHD    ,LGWADV   ,LSLHD_W  ,&
+ & LSLHD_SVD,LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,NPDVAR   ,&
+ & SLHDKMIN ,LSLHDQUAD
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  ,NITMP    ,NSITER   ,&
  & NSREFDH  ,NDLNPR   ,TSTEP    ,TDT      ,REPS1    ,REPS2    ,REPSP1   ,&
@@ -263,16 +267,16 @@ USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
  & RDAMPDIV ,RDAMPVOR ,RDAMPT   ,RDAMPQ   ,RDAMPSP  ,RDAMPVD  ,RDAMPPD  ,&
  & RDAMPO3  ,BETADT   ,REFGEO   ,SIPR     ,SITR     ,SITRA    ,SITIME   ,&
  & SIRPRG   ,SIRPRN   ,FRANDH   ,SLEVDH   ,SLEVDH2  ,SLEVDH3  ,VNORM    ,&
- & VMAX1    ,VMAX2    ,VESL     ,FLCCRI   ,RFREIN   ,REPSM1   ,REPSM2   ,&
- & RCMSLP0  ,XIDT     ,VETAON   ,VETAOX   ,LFREIN   ,LADVF    ,LIMPF    ,&
+ & VMAX1    ,VMAX2    ,VESL     ,REPSM1   ,REPSM2   ,&
+ & RCMSLP0  ,XIDT     ,VETAON   ,VETAOX   ,LADVF    ,LIMPF    ,&
  & LQMW     ,LQMHW    ,LQMT     ,LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,&
- & LQMHPD   ,LQMVD    ,LQMHVD   ,L2TLFF   ,LFREINF  ,NRUBC    ,LSETTLS  ,&
+ & LQMHPD   ,LQMVD    ,LQMHVD   ,L2TLFF   ,NRUBC    ,LSETTLS  ,&
  & LELTRA   ,RTEMRB   ,RHYDR0   ,LVERFLT  ,REPSVFVO ,REPSVFDI ,NLEVVF   ,&
  & VCAK     ,VCTR     ,VCPR     ,LADVFW   ,RW2TLFF  ,SLHDA0   ,SLHDA    ,&
- & SLHDB    ,SLHDD0   ,ALPHINT  ,GAMMAX0  ,GAMMAX   ,SLHDKMAX ,LSTRHD   ,&
+ & SLHDB    ,SLHDD0   ,SLHDDIV  ,SLHDRATDDIV        ,SLHDHOR  ,LSTRHD   ,&
  & LSIDG    ,RDAMPHDS ,SDRED    ,REXPDHS  ,SLEVDHS  ,SLEVDHS2 ,RDAMPDIVS,&
- & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,LPC_XIDT ,NITERHELM,LSETTLST ,&
- & LSL_UNLPHY_F,NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC       ,LSLINLC1 ,&
+ & RDAMPVORS,RDAMPVDS ,NCURRENT_ITER      ,NITERHELM,LSETTLST ,&
+ & NCOMP_CVGQ ,LDRY_ECMWF,LRHDI_LASTITERPC       ,LSLINLC1 ,&
  & LSLINLC2 ,LSLINL   ,NITPRHS  ,RC_PD1
 USE YOMCST   , ONLY : RD
 USE YOMJG    , ONLY : LJBENER  ,SIBI
@@ -304,8 +308,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KULOUT 
 
 !     ------------------------------------------------------------------
-
-INTEGER(KIND=JPIM) :: JLEV
 
 LOGICAL :: LL2D
 LOGICAL :: LL2TLFFX_NOVC
@@ -567,9 +569,9 @@ IF(YQ_NL%LSLHD) RDAMPQ= 0._JPRB
 ! * Other quantities:
 SLHDA0  =  0.25_JPRB
 SLHDB   =  4.0_JPRB
-SLHDKMAX=  1.0_JPRB
-ALPHINT =  0.15_JPRB
-GAMMAX0 =  0.15_JPRB
+SLHDDIV =  0.0_JPRB
+SLHDRATDDIV = 1._JPRB
+SLHDHOR     = 0._JPRB
 REXPDHS =  6.0_JPRB
 SLEVDHS=0.25_JPRB
 SLEVDHS2=0.01_JPRB
@@ -587,34 +589,6 @@ LPSLHDN=.TRUE.  ! Maintains continuity with situation before CY31T2
 
 IF (LECMWF.AND.(.NOT.LNEWHD)) CALL SUHDIR
 
-!*       1.05  Enhanced horizontal diffusion.
-
-IF (LECMWF) THEN
-  IF(LSLAG) THEN
-    LFREIN=.FALSE.
-    LFREINF=.FALSE.
-  ELSE
-    IF(NCONF == 1.OR.NCONF == 302) THEN
-      LFREIN=.TRUE.
-      LFREINF=.FALSE.
-    ELSE
-      LFREIN=.FALSE.
-      LFREINF=.TRUE.
-    ENDIF
-  ENDIF
-  FLCCRI=0.9_JPRB
-  RFREIN=2.5_JPRB
-ELSE
-  IF (LSLAG) THEN
-    LFREIN=.FALSE.
-  ELSE
-    LFREIN=.TRUE.
-  ENDIF
-  LFREINF=.FALSE.
-  FLCCRI=0.9_JPRB
-  RFREIN=2.2_JPRB
-ENDIF
-
 !*       1.07  Dynamical quantities:
 !         - SI scheme: BETADT,REFGEO,SIPR,SITR,SITRA,NITERHELM,LRNHC1
 !         - Coriolis term: LADVF,LIMPF
@@ -623,7 +597,6 @@ ENDIF
 !         - Uncentering: XIDT,VESL
 !         - 2D NH model: LLN2HYD
 !         - Discretisation of eqns in SL scheme: N[X]LAG
-!         - Place of computing the unlagged physics in the TL/AD: LSL_UNLPHY_F
 !         - Change of variable: RC_PD1
 
 REFGEO=100000._JPRB
@@ -764,8 +737,6 @@ NWLAG=3
 NSPDLAG=3
 NSVDLAG=3
 
-LSL_UNLPHY_F=.NOT.LSLAG
-
 ! * Smoothing of the vertical velocity in the trajectory computation 
 !   in pure pressure levels.
 IF(LECMWF) THEN
@@ -897,35 +868,10 @@ ENDIF
 !*       1.14  Vertical filter (option LVERFLT=T).
 
 IF (LECMWF) THEN
-  IF(LSLAG.AND.(NCONF == 1.OR.NCONF == 302).AND.(.NOT.LVERTFE) &
-   & .AND.(.NOT.LNHDYN)) THEN
-    !! NLEVVF=1
-    !! ! apply vertical filter only for levels above about 5hPa
-    !! IVERFLT: DO JLEV=1,NFLEVG
-    !!   IF(0.5_JPRB*(VAH(JLEV-1)+VAH(JLEV)) >= 500.0_JPRB) THEN
-    !!     NLEVVF=JLEV
-    !!     EXIT IVERFLT
-    !!   ENDIF
-    !! ENDDO IVERFLT
-    !! IF(NLEVVF > 1) THEN
-    !!   LVERFLT=.TRUE.
-    !!   REPSVFVO=0.005_JPRB
-    !!   REPSVFDI=0.01_JPRB
-    !! ELSE
-    !!   LVERFLT=.FALSE.
-    !!   REPSVFVO=0.0_JPRB
-    !!   REPSVFDI=0.0_JPRB
-    !! ENDIF
-    LVERFLT=.FALSE.
-    REPSVFVO=0.0_JPRB
-    REPSVFDI=0.0_JPRB
-    NLEVVF=1
-  ELSE
-    LVERFLT=.FALSE.
-    REPSVFVO=0.0_JPRB
-    REPSVFDI=0.0_JPRB
-    NLEVVF=1
-  ENDIF      
+  LVERFLT=.FALSE.
+  REPSVFVO=0.0_JPRB
+  REPSVFDI=0.0_JPRB
+  NLEVVF=1
 ELSE
   LVERFLT=.FALSE.
   REPSVFVO=0.0_JPRB
@@ -1012,6 +958,23 @@ WRITE(KULOUT,*) &
 CALL SETUP_TESTVAR
 
 TDT=TSTEP
+
+! Timestep check for dummies (only warning, for the moment)
+CALL SUTSTEP(ZTSTEP)
+IF (TSTEP/ZTSTEP > 1.5_JPRB) THEN
+  WRITE (KULOUT,'(A)') &
+   & ' *************************************************************** '
+  WRITE (KULOUT,'(A,F10.2)') &
+   & '   SUDYN WARNING: Your timestep is          : ',TSTEP
+  WRITE (KULOUT,'(A,F10.2)') &
+   & '                  The recomended timestep is: ',ZTSTEP
+  WRITE (KULOUT,'(A)') &
+   & '      Are you really sure about this your choice?! '
+  WRITE (KULOUT,'(A)') &
+   & ' *************************************************************** '
+ENDIF
+
+
 
 !*       3.02  Stretched geometry specific features.
 
@@ -1128,37 +1091,53 @@ IF (LECMWF.AND..NOT.LNEWHD) THEN
   WRITE(KULOUT,*) 'WARNING: LNEWHD=.F. => RRDXTAU IGNORED (IF SET)'
 ENDIF
 
+
+! * SLHD
+
+WRITE(UNIT=KULOUT,FMT='(A)')    ' After SUDYNA and GFL attribute %LSLHD check:'
+WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> final value LSLHD = ',LSLHD
+WRITE(UNIT=KULOUT,FMT='(A,L1)') '==> LSLHDQUAD = ',LSLHDQUAD
+
+
+! * Check consistency of LSLHD key
+
+! Use SLHD scheme with Eulerian advection?
+IF (LSLHD.AND.(.NOT.LSLAG)) THEN
+  WRITE(KULOUT,*) ' SUDYN: SLHD scheme acts only with SL advection!'
+  CALL ABOR1(' SUDYN: ABOR1 CALLED')
+ENDIF
+
+! Use unavailable option LSLHD=T for ECMWF options for hor. diffusion?
+IF (LSLHD.AND.(LECMWF.AND.(.NOT. LNEWHD))) THEN
+  WRITE(KULOUT,*) ' SUDYN: SLHD can be currently used for modern HD setup only!'
+  CALL ABOR1(' SUDYN: ABOR1 CALLED')
+  ! ky: in this case it is still missing the modification of the
+  !     spectral diffusion (mainly in SUHDF) to be brought to reduce the
+  !     intensity of the spectral diffusion.
+ENDIF
+
+! Use SLHD in global model?
+IF (LSLHD.AND.(.NOT.LELAM)) THEN
+  WRITE(KULOUT,*) ' SUDYN: Warning!'
+  WRITE(KULOUT,*) '   The setup of SLHD has not yet completely been'
+  WRITE(KULOUT,*) '   updated for spherical geometry.'
+ENDIF
+
+! Use nonzero SLHDKMIN outside of SLHD scheme?
+IF ((.NOT.LSLHD).AND.(SLHDKMIN /= 0)) THEN
+  WRITE(KULOUT,*) ' SUDYN: Warning!'
+  WRITE(KULOUT,*) '   Nonzero SLHDKMIN redefines high order SL interpolator'
+  WRITE(KULOUT,*) '   even if SLHD scheme is off.'
+ENDIF
+
+
 ! * Check SLHD:
 IF (LSLHD) THEN
-  ! * Use ALPHINT out of interval [0;0.5]?
-  IF ((ALPHINT < 0.0_JPRB ).OR.(ALPHINT > 0.5_JPRB )) THEN
-    WRITE(KULOUT,*) &
-     & 'SUDYN WARNING: ALPHINT should be within interval <0,0.5> !'  
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
-  ! * Use GAMMAX0 out of interval [0;1]?
-  IF ((GAMMAX0 < 0.0_JPRB ).OR.(GAMMAX0 > 1.0_JPRB )) THEN
-    WRITE(KULOUT,*) &
-     & 'SUDYN WARNING: GAMMAX0 should be within interval <0,1> !'  
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
-  ! * Use SLHDKMAX out of interval [0;5]?
-  IF ((SLHDKMAX < 0.0_JPRB ).OR.(SLHDKMAX > 5._JPRB)) THEN
-    WRITE(KULOUT,*) &
-     & 'SUDYN WARNING: SLHDKMAX is restricted to interval <0,5>'  
-    CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
   ! * Use SDRED out of interval [0;1]?
   IF ((SDRED < 0.0_JPRB ).OR.(SDRED > 1.0_JPRB )) THEN
     WRITE(KULOUT,*) &
      & 'SUDYN WARNING: SDRED should be within interval <0,1> !'  
     CALL ABOR1('SUDYN: ABOR1 CALLED')
-  ENDIF
-  ! * Use SLHDKMAX > 1?
-  IF (SLHDKMAX  > 1.0_JPRB ) THEN
-    WRITE(KULOUT,*) &
-     & 'SUDYN WARNING!: SLHDKMAX bigger than 1. should cause',&
-     & ' unpredictable consequences!'  
   ENDIF
   IF (.NOT.LELAM .AND. LSLHD_SVD .AND. (RDAMPVDS /= 0._JPRB)) THEN
     WRITE(KULOUT,*) &
@@ -1310,7 +1289,6 @@ ENDIF
 !*       3.08  Check settings of BETADT and XIDT.
 
 ! Reset VESL to zero when XIDT is non zero.
-! Set LPC_XIDT according to XIDT and LPC_FULL.
 IF (LL2D) THEN
   XIDT=0._JPRB
   IF(N2DINI == 11) BETADT=0.0_JPRB
@@ -1330,8 +1308,6 @@ ELSE
     XIDT=0._JPRB
   ENDIF
 ENDIF
-
-LPC_XIDT=LPC_FULL.AND.(XIDT > 0.0_JPRB)
 
 !*       3.09  Deep-layer equations.
 
@@ -1424,27 +1400,6 @@ IF( LPC_CHEAP.AND..NOT.LPC_NESC )THEN
   !  lapineb.F90, larcinb.F90, suslb.F90, ptrslb1.F90 due to additional
   !  SL interpolations to code in the predictor step).
   WRITE(KULOUT,*) 'LPC_CHEAP WITH .NOT.LPC_NESC not yet coded'
-  CALL ABOR1('SUDYN: ABOR1 CALLED')
-ENDIF
-! * Use "not yet coded" LPC_XIDT=true when LGWADV=true?
-IF (LPC_XIDT.AND.LGWADV) THEN
-  WRITE(KULOUT,*) ' LPC_XIDT=true is not yet coded for LGWADV=true.'
-  CALL ABOR1('SUDYN: ABOR1 CALLED')
-ENDIF
-! * Use "not yet coded" LPC_XIDT=true
-!   for hydrostatic SL2TL model with LPC_FULL=T ?
-IF ((.NOT.LNHDYN).AND.(LSLAG.AND.LTWOTL).AND.LPC_FULL.AND.LPC_XIDT) THEN
-  WRITE(KULOUT,*) ' LPC_XIDT=true does not yet work properly'
-  WRITE(KULOUT,*) ' for hydrostatic model with SL2TL and LPC_FULL=T.'
-  WRITE(KULOUT,*) ' Retry with XIDT=0.'
-  CALL ABOR1('SUDYN: ABOR1 CALLED')
-ENDIF
-! * Use "not yet coded" LPC_XIDT=true
-!   for NH SL2TL model with LPC_FULL=T and LRDBBC=T?
-IF (LNHDYN.AND.(LSLAG.AND.LTWOTL).AND.LPC_FULL.AND.LPC_XIDT.AND.LRDBBC) THEN
-  WRITE(KULOUT,*) ' LPC_XIDT=true does not yet work properly'
-  WRITE(KULOUT,*) ' for NH model with SL2TL and LPC_FULL=T and LRDBBC=T.'
-  WRITE(KULOUT,*) ' Retry with XIDT=0.'
   CALL ABOR1('SUDYN: ABOR1 CALLED')
 ENDIF
 ! *  Use LPC_OLD when not available?
@@ -1699,7 +1654,6 @@ WRITE(UNIT=KULOUT,FMT='('' BETADT = '',E14.8,'' XIDT = '',E14.8 &
  & BETADT,XIDT,SITR,SITRA,SIPR,NSITER  
 WRITE(UNIT=KULOUT,FMT='('' NITERHELM= '',I2)') NITERHELM
 WRITE(UNIT=KULOUT,FMT='('' LRNHC1  = '',L2)') LRNHC1
-WRITE(UNIT=KULOUT,FMT='('' LPC_XIDT  = '',L2)') LPC_XIDT
 WRITE(UNIT=KULOUT,FMT='('' NITMP= '',I2)') NITMP
 WRITE(UNIT=KULOUT,FMT='('' REFGEO = '',E14.8 &
  & ,'' NVLAG  = '',I8,'' NWLAG  = '',I8 &
@@ -1731,10 +1685,6 @@ WRITE(UNIT=KULOUT,FMT='('' LSETTLS = '',L2)') LSETTLS
 WRITE(UNIT=KULOUT,FMT='('' LELTRA = '',L2)') LELTRA
 WRITE(UNIT=KULOUT,FMT='('' RCMSLP0 ='',E14.8)') RCMSLP0
 WRITE(UNIT=KULOUT,FMT='('' RHYDR0= '',E10.4)') RHYDR0
-WRITE(UNIT=KULOUT,FMT='('' LFREIN = '',L2,'' RFREIN = '',E14.8 &
- & ,'' FLCCRI = '',E14.8)')&
- & LFREIN,RFREIN,FLCCRI  
-WRITE(UNIT=KULOUT,FMT='('' LFREINF = '',L2)') LFREINF
 WRITE(UNIT=KULOUT,FMT='('' NDLNPR= '',I1)') NDLNPR
 IF (LRUBC) THEN
   WRITE(UNIT=KULOUT,FMT='('' RTEMRB= '',E10.4)') RTEMRB
@@ -1757,13 +1707,13 @@ IF (LSLHD) THEN
   WRITE(UNIT=KULOUT,FMT='('' SLHDA0  = '',E10.4)') SLHDA0
   WRITE(UNIT=KULOUT,FMT='('' SLHDB   = '',E10.4)') SLHDB
   WRITE(UNIT=KULOUT,FMT='('' SLHDD00 = '',E14.8)') SLHDD00
+  WRITE(UNIT=KULOUT,FMT='('' SLHDDIV = '',E14.8)') SLHDDIV
+  WRITE(UNIT=KULOUT,FMT='('' SLHDRATDDIV = '',E14.8)') SLHDRATDDIV
+  WRITE(UNIT=KULOUT,FMT='('' SLHDHOR = '',E14.8)') SLHDHOR
   WRITE(UNIT=KULOUT,FMT='(&
    & '' ZSLHDP1 = '',E14.8,'' ZSLHDP3 = '',E14.8)')&
    & ZSLHDP1,ZSLHDP3
   WRITE(UNIT=KULOUT,FMT='('' LPSLHDN= '',L2)') LPSLHDN
-  WRITE(UNIT=KULOUT,FMT='('' ALPHINT = '',E10.4)') ALPHINT
-  WRITE(UNIT=KULOUT,FMT='('' GAMMAX0 = '',E10.4)') GAMMAX0
-  WRITE(UNIT=KULOUT,FMT='('' SLHDKMAX= '',E10.4)') SLHDKMAX
   WRITE(UNIT=KULOUT,FMT='('' REXPDHS = '',E14.8)') REXPDHS
   WRITE(UNIT=KULOUT,FMT='(&
    & '' SLEVDHS = '',E14.8,'' SLEVDHS2 = '',E14.8)')&
@@ -1774,7 +1724,6 @@ IF (LSLHD) THEN
   WRITE(UNIT=KULOUT,FMT='('' RDAMPVDS= '',E14.8)') RDAMPVDS
   WRITE(UNIT=KULOUT,FMT='('' RDAMPHDS = '',E14.8)') RDAMPHDS
 ENDIF
-WRITE(UNIT=KULOUT,FMT='('' LSL_UNLPHY_F = '',L2)') LSL_UNLPHY_F
 WRITE(UNIT=KULOUT,FMT='('' LDRY_ECMWF= '',L2)') LDRY_ECMWF
 WRITE(UNIT=KULOUT,FMT='('' LRHDI_LASTITERPC = '',L2)') LRHDI_LASTITERPC
 WRITE(UNIT=KULOUT,FMT='('' NCOMP_CVGQ = '',I1)') NCOMP_CVGQ
@@ -1871,11 +1820,6 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
       ENDIF
     ENDIF
 
-    ! rescaling of GAMMAX with respect to the timestep:
-    CALL SUTSTEP(ZTSTEP)
-    GAMMAX=GAMMAX0*(TSTEP/ZTSTEP)
-    GAMMAX=MAX(0.0_JPRB,MIN(1.0_JPRB,GAMMAX))
-
   ENDIF
 
   !*     10.2. spectral HD
@@ -1920,5 +1864,6 @@ CALL SUDYN_SETGFLATTR
 9990 FORMAT(1X,'ARRAY ',A10,' ALLOCATED ',8I8)
 
 !     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('SUDYN',1,ZHOOK_HANDLE)
 END SUBROUTINE SUDYN

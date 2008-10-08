@@ -191,9 +191,10 @@ USE YOMFPC   , ONLY : MFPPHY ,NFPPHY
 USE YOMCT0   , ONLY : LFPOS
 USE YOM_YGFL, ONLY :  YO3, YL, YI, YGHG, NGHG , YTRAC, NTRAC ,YGRG, NGRG, YAERO, NACTAERO , YCH4S 
 
+!     ------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!     EXTERNAL INTEGER FUNCTIONS
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
@@ -307,6 +308,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCTRAC(KPROMA,NTRAC)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCGRG(KPROMA,NGRG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCCH4S(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDTCAERO(KPROMA,NACTAERO) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM), EXTERNAL :: ISRCHEQ
 
 REAL(KIND=JPRB) :: ZTB    (KPROMA),ZPRESBH(KPROMA),ZPRESBF(KPROMA)
@@ -321,10 +325,16 @@ LOGICAL :: LLMN2TPP, LLMX2TPP, LL10FGPP
 REAL(KIND=JPRB) :: ZTSTEP
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "ctstar.intfb.h"
 #include "gppwc.intfb.h"
 #include "gptco3.intfb.h"
 #include "pppmer.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('CPEDIA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
@@ -333,7 +343,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !*       1.1  ACCUMULATED FIELDS
 
-IF (LHOOK) CALL DR_HOOK('CPEDIA',0,ZHOOK_HANDLE)
 ZTSTEP=TSTEP
 
 ! Vertically-integrated mass divergence

@@ -1,7 +1,7 @@
 SUBROUTINE LARMES5(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,&
  & KGLX,KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
  & KULOUT,KSTABUF,&
- & KITER,LDPLANE,LDSETTLS,&
+ & KITER,LDSLHD,LDSLHDQUAD,LDPLANE,LDSETTLS,&
  & LDELTRA,&
  & PURL05,PVRL05,PWRL05,PURL5,PVRL5,PWRL5,&
  & PVETAF,PVETAH,PVETAON,PVETAOX,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
@@ -66,6 +66,8 @@ USE YOMCST    ,ONLY : RPI                 !! Temporary fix !!
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          KITER   - Number of iterations for computing the medium point.
+!          LDSLHD  - switch to activate SLHD weights
+!          LDSLHDQUAD - switch to activate SLHD quadratic weights
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
 !          LDSETTLS- .T./.F.: Stable/Conventional algorithm of trajectory
 !                    research in the 2TLSL scheme.
@@ -163,13 +165,15 @@ USE YOMCST    ,ONLY : RPI                 !! Temporary fix !!
 !        C. Temperton 00-02-11: changed call to LARCIN 
 !        C. Temperton 00-06-16: changed call to LARCIN again.... 
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
-!        M.Hamrud      01-Oct-2003 CY28 Cleaning
-!        Modified 05-01-14 by C. Temperton: transfer computations from
-!                                start of LAIDEP to end of LARMES.
-!        D.Salmond     08-Feb-2005 SLADJTR replaced by LARMES5
+!   01-Oct-2003 M. Hamrud     CY28 Cleaning
+!   14-Jan-2005 C. Temperton  transfer computations from start of LAIDEP
+!                             to end of LARMES.
+!   08-Feb-2005 D. Salmond    SLADJTR replaced by LARMES5
 !        F.Vana  09-Jan-2007 update of arguments for LARCINA
 !        F.Vana  28-Aug-2007 update of arguments for LARCINA
-!     ------------------------------------------------------------------
+!   30-Jun-2008 J. Masek      Updated arguments of LARCINA.
+! End Modifications
+!-------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -190,6 +194,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM)               :: KULOUT ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
+LOGICAL           ,INTENT(IN)    :: LDSLHD
+LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
 LOGICAL           ,INTENT(IN)    :: LDSETTLS 
 LOGICAL           ,INTENT(IN)    :: LDELTRA 
@@ -256,19 +262,44 @@ INTEGER(KIND=JPIM) :: IWISA
 INTEGER(KIND=JPIM) :: IXLAG(6)
 INTEGER(KIND=JPIM) :: IDEP(KPROMA,KFLEV)
 
-INTEGER(KIND=JPIM) :: IROT, JITER, JLEV, JROF, IDUM
+INTEGER(KIND=JPIM) :: IROT, JITER, JLEV, JROF, IHVI
 
-REAL(KIND=JPRB)    :: ZPU5,ZLEVO5,ZINT5,ZDUM(1),ZPW5,ZPV5,ZSPHSV5, &
+REAL(KIND=JPRB)    :: ZPU5,ZLEVO5,ZINT5,ZPW5,ZPV5,ZSPHSV5, &
  & ZDTS62,ZDTSA,ZDTS22,ZNOR25,ZLEVB,ZLEVT
-REAL(KIND=JPRB)    :: ZCLA(1,1,2:4),ZVINTW(1,1,2:4),ZVINTWS(1,1,1:4)
 
-LOGICAL :: LL_LDUM
+LOGICAL :: LLFINDVSEP
 LOGICAL :: LLINTV
 
 CHARACTER (LEN = 1) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 REAL(KIND=JPRB) :: ZDEPI, ZPIS2    !! Temporary fix !!
 REAL(KIND=JPRB) :: ZVETAON, ZVETAOX
+
+! unused arguments in call to LARCINA:
+! a) input arrays - will not be used since LSLHD was set to .FALSE.
+!    in LAPINEA before call to LARMES/ELARMES => dimensions can be
+!    contracted
+REAL(KIND=JPRB) :: ZUN_SLD1(1)
+REAL(KIND=JPRB) :: ZUN_SLD2(1)
+REAL(KIND=JPRB) :: ZUN_SLD3(1)
+REAL(KIND=JPRB) :: ZUN_SLDW(1)
+REAL(KIND=JPRB) :: ZUN_VSLD(1)
+REAL(KIND=JPRB) :: ZUN_VSLDW(1)
+REAL(KIND=JPRB) :: ZUN_KAPPA(1)
+! b) input/output
+INTEGER(KIND=JPIM) :: IUN_VSEPC
+INTEGER(KIND=JPIM) :: IUN_VSEPL
+! c) output arrays - dimensions kept for safety
+REAL(KIND=JPRB) :: ZUN_WFSM(KPROMA,KFLEV)
+REAL(KIND=JPRB) :: ZUN_CLO(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB) :: ZUN_CLOSLD(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB) :: ZUN_CLA(KPROMA,KFLEV,3)
+REAL(KIND=JPRB) :: ZUN_CLASLD(KPROMA,KFLEV,3)
+REAL(KIND=JPRB) :: ZUN_VINTW(KPROMA,KFLEV,3)
+REAL(KIND=JPRB) :: ZUN_VINTWSLD(KPROMA,KFLEV,3)
+REAL(KIND=JPRB) :: ZUN_VINTWS(KPROMA,KFLEV,1:4)
+REAL(KIND=JPRB) :: ZUN_VDERW(KPROMA,KFLEV,0,0)  ! case KHVI=0
+REAL(KIND=JPRB) :: ZUN_HVW(KPROMA,KFLEV,0)      ! case KHVI=0
 
 !     ------------------------------------------------------------------
 
@@ -422,8 +453,8 @@ DO JITER=1,KITER
 
     IWISA=1
     IROT=1
-    IDUM=0
-    LL_LDUM=.FALSE.
+    IHVI=0
+    LLFINDVSEP=.FALSE.
     LLINTV=.TRUE.
 
 
@@ -431,24 +462,27 @@ DO JITER=1,KITER
      ! --- INPUT ---------------------------------------------------------
      & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
      & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
-     & IDUM,KSTABUF,LL_LDUM,LLINTV,&
+     & IHVI,KSTABUF,LLFINDVSEP,LDSLHD,LDSLHDQUAD,LLINTV,&
      & IWISA,IROT,LDPLANE,&
      & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
-     & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+     & PLOCEN,PMUCEN,PLSDEPI,PLATI,&
+     & PIPI0,PIPI1,PIPI2,ZUN_SLD1,ZUN_SLD2,ZUN_SLD3,&
+     & ZUN_SLDW,&
      & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO5(1,1,JITER),PSINCO5(1,1,JITER),&
      & PSINLA5(1,1,JITER),PCOPHI5(1,1,JITER),&
      & PLEV5(1,1,JITER),&
-     & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
-     & PURL05,PVRL05,PWRL05,&
+     & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,ZUN_VSLD,ZUN_VSLDW,&
+     & PVRLEVX,ZUN_KAPPA,PURL05,PVRL05,PWRL05,&
      ! --- INPUT/OUTPUT --------------------------------------------------
-     & IDUM, IDUM,&
+     & IUN_VSEPC,IUN_VSEPL,&
      ! --- OUTPUT --------------------------------------------------------
      & PLON5(1,1,JITER),PLAT5(1,1,JITER),PR5(1,1,JITER),PS5(1,1,JITER),&
-     & PUF5(1,1,JITER),PVF5(1,1,JITER),PWF5(1,1,JITER),ZDUM,&
-     & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),&
-     & PDLAT5(1,1,JITER),ZCLA,KLEV,PDVER5(1,1,JITER),ZVINTW,ZVINTWS,&
-     & ZDUM,ZDUM,IDEP,&
+     & PUF5(1,1,JITER),PVF5(1,1,JITER),PWF5(1,1,JITER),ZUN_WFSM,&
+     & KL0(1,1,0,JITER),KLH0(1,1,0),PDLO5(1,1,0,JITER),ZUN_CLO,ZUN_CLOSLD,&
+     & PDLAT5(1,1,JITER),ZUN_CLA,ZUN_CLASLD,&
+     & KLEV,PDVER5(1,1,JITER),ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
+     & ZUN_VDERW,ZUN_HVW,IDEP,&
      & 'LARCINA')
 
   ENDIF

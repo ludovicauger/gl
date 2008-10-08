@@ -105,7 +105,6 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 
 IMPLICIT NONE
 
-! * INPUT:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KD 
@@ -117,20 +116,26 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSAFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSAFM(KPROMA,KFLEV) 
 CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
-! * OUTPUT:
-! * INPUT-TEST
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV
 
 REAL(KIND=JPRB) :: ZVCPOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
+
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('GPGRVCRS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
-IF (LHOOK) CALL DR_HOOK('GPGRVCRS',0,ZHOOK_HANDLE)
 IF(CDLOCK /= 'GPGRVCRS') CALL ABOR1('GPGRVCRS: BAD NUMBER OF ARGUMENTS!')
 
 ! ------------------------------------------------------------------

@@ -1,15 +1,10 @@
 SUBROUTINE LATTE_BBC( &
  ! --- INPUT --------------------------------------------------
- & KPROMNH,KSTART,KPROF,KFLEV,KFLSA,KFLEN,&
- & PDTS2,PXI,KSTEP,PESGP,PESGM,&
- & PDBBC,PRDPHI,&
+ & KST,KPROF,PDTS2,PESGP,PESGM,PDBBC,PRDPHI,&
  ! --- INPUT/OUTPUT -------------------------------------------
- & PGWS,PGWST9,&
- & PDBBCT9,PRDPHIT9,PCDBBCT9,PCRDPHIT9,&
+ & PGWS,PGMVS,PGMV,&
  ! --- OUTPUT -------------------------------------------------
- & PDBBCL9,PRDPHIL9,PGWSL9,PDBBCT1,PRDPHIT1,&
- ! --- INPUT-TEST ---------------------------------------------
- & CDLOCK)  
+ & PB1,PB2)
 
 !------------------------------------------------------------------------------
 !**** *LATTE_BBC*   Semi-Lagrangian scheme for NH model.
@@ -31,18 +26,12 @@ SUBROUTINE LATTE_BBC( &
 ! Interface
 ! ---------
 !   INPUT:
-!     KPROMNH     - horizontal dimension of some NH working arrays.
-!     KSTART      - first element of work.
+!     KST         - first element of work.
 !     KPROF       - depth of work.
-!     KFLEV       - number of layers.
-!     KFLSA       - lower number of layer for arrays with extra-layers.
-!     KFLEN       - upper number of layer for arrays with extra-layers.
 !     PDTS2       - 0.5*time step for the first time-integration step of
 !                   a leap-frog scheme or all time-integration steps of
 !                   a two-time level scheme; time step for the following
 !                   time-integration steps of a leap-frog scheme.
-!     PXI         - coeff. for "alternative averaging" in 2TL scheme.
-!     KSTEP       - Number of the current time-step.
 !     PESGP       - (1 + uncentering factor).
 !     PESGM       - (1 - uncentering factor).
 !     PDBBC       - (dgw_s/dt) at t.
@@ -50,22 +39,12 @@ SUBROUTINE LATTE_BBC( &
 
 !   INPUT/OUTPUT:
 !     PGWS        - (gw_s) at t (for predictor).
-!     PGWST9      - (gw_s) at t (for corrector 2TL).
-!     PDBBCT9     - (dgw_s/dt) on layers at t-dt, or t (corrector PC).
-!     PRDPHIT9    - (RT prehyd [Delta log(prehyd)])/pre at t-dt, or t (cor PC).
-!     PCDBBCT9    - ((dgw_s/dt)/pressure depth) extrapolated at t+dt/2.
-!     PCRDPHIT9   - (RT prehyd [Delta log(prehyd)])/pre extrapolated at t+dt/2.
+!     PGMVS       - GMVS variables at t-dt and t.
+!     PGMV        - GMV variables at t-dt and t.
 
 !   OUTPUT:
-!     PDBBCL9     - ((dgw_s/dt)/pressure depth) to be interpolated at O.
-!     PRDPHIL9    - (RT prehyd [Delta log(prehyd)])/pre to be interpolated at O
-!     PGWSL9      - (gw_S) to be interpolated at O(L).
-!     PDBBCT1     - ((dgw_s/dt)/(pressure depth)_L) at F.
-!     PRDPHIT1    - [(RT prehyd [Delta log(prehyd)])/pre]_L at F.
-
-!   INPUT-TEST:
-!     CDLOCK      - contains the name of the current subroutine;
-!                   is used to check the number of dummy arguments.
+!     PB1         - "SLBUF1" buffer for interpolations.
+!     PB2         - "SLBUF2" buffer.
 
 ! Externals
 ! ---------
@@ -93,57 +72,46 @@ SUBROUTINE LATTE_BBC( &
 !    - test (.NOT.LGWADV) moved in LACDYN.
 !    - some other cleanings.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Aug 2008): simplify XIDT treatment with PC + cleanings
+!   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !------------------------------------------------------------------------------
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
-USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL ,LPC_NESC ,LPC_CHEAP
-USE YOMDYN   , ONLY : LSETTLS  ,NCURRENT_ITER
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
+
+USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL ,LPC_NESC ,LPC_CHEAP
+USE YOMCT3   , ONLY : NSTEP
+USE YOMDIM   , ONLY : NPROMA   ,NPROMNH  ,NFLEVG   ,NFLSA
+USE YOMDYN   , ONLY : LSETTLS  ,NCURRENT_ITER
+USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
+USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT9
+USE PTRSLB1  , ONLY : MSLB1DBBC9,MSLB1DPHI9,MSLB1GWS9
+USE PTRSLB2  , ONLY : MSLB2DBBC1,MSLB2DPHI1
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMNH 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLSA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDTS2 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PXI 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGP 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PESGM 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWST9(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDBBCT9(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRDPHIT9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCDBBCT9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCRDPHIT9(KPROMNH,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBCL9(KPROMNH,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDPHIL9(KPROMNH,KFLSA:KFLEN) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWSL9(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBCT1(KPROMNH) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRDPHIT1(KPROMNH) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PDBBC(NPROMNH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDPHI(NPROMNH,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGWS(NPROMNH) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NPROMA,NFLDSLB1)
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
+
 
 !     -------------------------------------------------------
-
-REAL(KIND=JPRB) , ALLOCATABLE ::  ZDBBCT9(:,:)
 
 INTEGER(KIND=JPIM) :: JLEV,JROF
 
-LOGICAL :: LLCT,LLCTC,LLPR
-
-!     -------------------------------------------------------
-!     Variables depending on second-order uncentering "xidt":
-!       - first timestep: ZXIGP=1+xidt
-!       - other timesteps: ZXIGP=1+xidt
-REAL(KIND=JPRB) :: ZXIGP
+LOGICAL :: LLCT,LLCTC
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -157,17 +125,10 @@ IF (LHOOK) CALL DR_HOOK('LATTE_BBC',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LATTE_BBC') CALL ABOR1('LATTE_BBC: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
 !*       1.   Preliminary initializations.
 
 LLCT = LPC_FULL .AND. NCURRENT_ITER > 0  ! corrector step
 LLCTC= LPC_CHEAP .AND. NCURRENT_ITER > 0
-LLPR = LPC_FULL .AND. NCURRENT_ITER == 0 ! predictor step
 
 !     ------------------------------------------------------------------
 
@@ -177,160 +138,112 @@ IF (LTWOTL) THEN
 
   ! * SL2TL:
 
-  ALLOCATE( ZDBBCT9(KPROMNH,KFLEV) )
+  IF( .NOT.LLCT )THEN
 
-  IF (KSTEP <= 0) THEN
-    ZXIGP=(1.0_JPRB+PXI)
-  ELSE
-    ZXIGP=(1.0_JPRB+PXI)
-  ENDIF
+    !############################################
+    ! 2.1 Predictor for LPC_FULL,
+    !     or predictor for LPC_OLD,
+    !     or case NSITER=0.
+    !############################################
 
-  IF (LLCT) THEN
-    ! * corrector of LPC_FULL
-    PGWS(1:KPROMNH)=PGWST9(1:KPROMNH)
-  ELSEIF (LLPR) THEN
-    ! * predictor of LPC_FULL
-    PGWST9(1:KPROMNH)=PGWS(1:KPROMNH)
-  ENDIF
+    IF (LPC_CHEAP.AND.(.NOT.LPC_NESC)) THEN
+      ! LPC_CHEAP=T is currently coded for LPC_NESC only
+      !  (for LPC_NESC=F interpolated quantities are not the same ones
+      !  at the predictor and corrector steps, and the LPC_CHEAP code
+      !  currently assumes that they are identical).
+      CALL ABOR1('LATTE_BBC: If LPC_CHEAP=T, LPC_NESC should be T')
+    ENDIF
 
-  ! * Compute the intermediate quantity ZDBBCT9:
-  IF (.NOT.LLCT.AND.(KSTEP <= 0)) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZDBBCT9(JROF,JLEV)=PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ELSE
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        ZDBBCT9(JROF,JLEV)=PDTS2*PDBBCT9(JROF)*PRDPHIT9(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
+    ! * Save PGWS in PGMVS(.,YT9%MGWS):
+    IF (LPC_FULL) PGMVS(KST:KPROF,YT9%MGWS)=PGWS(KST:KPROF)
 
-  ! * Save extrapolated part for corrector if needed (PCRDPHIT9 and PCDBBCT9).
-  IF (LLPR.AND.(PXI > 0)) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PCRDPHIT9(JROF,JLEV)= &
-         & 1.5_JPRB * PRDPHI(JROF,JLEV)-0.5_JPRB * PRDPHIT9(JROF,JLEV)
-        PCDBBCT9(JROF,JLEV)= &
-         & 1.5_JPRB * (PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV)) &
-         & -0.5_JPRB * ZDBBCT9(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ENDIF
-
-  ! * Calculation of PRDPHIT1 and PDBBCT1:
-  IF (.NOT.LLCT) THEN
-    IF (LSETTLS.OR.(LPC_FULL.AND.LPC_NESC).OR.(KSTEP<=0)) THEN
-      DO JROF=KSTART,KPROF
-        PRDPHIT1(JROF)=PESGP*PRDPHI(JROF,KFLEV)
-        PDBBCT1(JROF)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,KFLEV))
+    ! * Calculation of "DPHIT1" and "DBBCT1":
+    IF ((NSTEP <= 0).OR.(LPC_FULL.AND.LPC_NESC).OR.LSETTLS) THEN
+      DO JROF=KST,KPROF
+        PB2(JROF,MSLB2DPHI1)=PESGP*PRDPHI(JROF,NFLEVG)
+        PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG))
       ENDDO
     ELSE
-      DO JROF=KSTART,KPROF
-        PRDPHIT1(JROF)=PESGP* &
-         & (1.5_JPRB * PRDPHI(JROF,KFLEV) &
-         & -0.5_JPRB * PRDPHIT9(JROF,KFLEV))
-        PDBBCT1(JROF)=PESGP* &
-         & (1.5_JPRB * (PDTS2*PDBBC(JROF)*PRDPHI(JROF,KFLEV)) &
-         & -0.5_JPRB * ZDBBCT9(JROF,KFLEV))
+      ! * remaining case: lsettls=false, lpc_nesc=false.
+      DO JROF=KST,KPROF
+        PB2(JROF,MSLB2DPHI1)=PESGP* &
+         & (1.5_JPRB*PRDPHI(JROF,NFLEVG)-0.5_JPRB*PGMV(JROF,NFLEVG,YT9%MDPHI))
+        PB2(JROF,MSLB2DBBC1)=PESGP* &
+         & (1.5_JPRB*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG)) &
+         & -0.5_JPRB*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI))
       ENDDO
     ENDIF
-  ELSE
-    IF (PXI > 0.0_JPRB) THEN
-      DO JROF=KSTART,KPROF
-        PRDPHIT1(JROF)=ZXIGP*PRDPHI(JROF,KFLEV)-PXI*PCRDPHIT9(JROF,KFLEV)
-        PDBBCT1(JROF)=&
-         & ZXIGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,KFLEV)) &
-         & - PXI * PCDBBCT9(JROF,KFLEV)
-      ENDDO
-    ELSE
-      DO JROF=KSTART,KPROF
-        PRDPHIT1(JROF)=PESGP*PRDPHI(JROF,KFLEV)
-        PDBBCT1(JROF)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,KFLEV))
-      ENDDO
-    ENDIF
-  ENDIF
 
-  ! * Calculation of PRDPHIL9 and PDBBCL9:
-  IF (.NOT.LLCT.AND.(KSTEP <= 0)) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PRDPHIL9(JROF,JLEV)=PESGM*PRDPHI(JROF,JLEV)
-        PDBBCL9(JROF,JLEV)=PESGM*ZDBBCT9(JROF,JLEV)
-      ENDDO
-    ENDDO
-  ELSEIF (.NOT.LLCT.AND.(KSTEP > 0)) THEN
-    ! nonlinear residual time t+dt/2
-    IF (LSETTLS) THEN
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PRDPHIL9(JROF,JLEV)=(1.0_JPRB+PESGM)*PRDPHI(JROF,JLEV)&
-           & -PRDPHIT9(JROF,JLEV)
-          PDBBCL9(JROF,JLEV)=(1.0_JPRB+PESGM)&
-           & *(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))-ZDBBCT9(JROF,JLEV)
+    ! * Calculation of PB1(.,MSLB1DPHI9) and PB1(.,MSLB1DBBC9):
+    IF ((NSTEP <= 0).OR.(LPC_FULL.AND.LPC_NESC)) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*PRDPHI(JROF,JLEV)
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+           & PESGM*PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV)
         ENDDO
       ENDDO
-    ELSEIF ((.NOT.LSETTLS).AND.LPC_FULL.AND.LPC_NESC) THEN
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PRDPHIL9(JROF,JLEV)=PESGM*PRDPHI(JROF,JLEV)
-          PDBBCL9(JROF,JLEV)=PESGM*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))
+    ELSEIF (LSETTLS) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=(1.0_JPRB+PESGM)*PRDPHI(JROF,JLEV)&
+           & -PGMV(JROF,JLEV,YT9%MDPHI)
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+           & (1.0_JPRB+PESGM)*PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV) &
+           & -PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI)
         ENDDO
       ENDDO
     ELSE
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PRDPHIL9(JROF,JLEV)=PESGM* &
-           & (1.5_JPRB*PRDPHI(JROF,JLEV)&
-           & -0.5_JPRB*PRDPHIT9(JROF,JLEV))
-          PDBBCL9(JROF,JLEV)=PESGM* &
+      ! * remaining case: lsettls=false, lpc_nesc=false.
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM* &
+           & (1.5_JPRB*PRDPHI(JROF,JLEV)-0.5_JPRB*PGMV(JROF,JLEV,YT9%MDPHI))
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)=PESGM* &
            & (1.5_JPRB*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))&
-           & -0.5_JPRB*ZDBBCT9(JROF,JLEV))
+           & -0.5_JPRB*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI))
         ENDDO
       ENDDO
     ENDIF
-  ELSEIF (LLCT.AND.(.NOT.LLCTC)) THEN
-    IF (PXI > 0) THEN
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PRDPHIL9(JROF,JLEV)=ZXIGP*PRDPHIT9(JROF,JLEV)-PXI*PCRDPHIT9(JROF,JLEV)
-          PDBBCL9(JROF,JLEV)=ZXIGP*ZDBBCT9(JROF,JLEV)-PXI*PCDBBCT9(JROF,JLEV)
-        ENDDO
-      ENDDO
-    ELSE
-      DO JLEV=1,KFLEV
-        DO JROF=KSTART,KPROF
-          PRDPHIL9(JROF,JLEV)=PESGM*PRDPHIT9(JROF,JLEV)
-          PDBBCL9(JROF,JLEV)=PESGM*ZDBBCT9(JROF,JLEV)
+
+    ! * Calculation of PB1(.,MSLB1GWS9):
+    PB1(KST:KPROF,MSLB1GWS9)=PGWS(KST:KPROF)
+
+    ! * Update t-dt arrays for next time step and corrector
+    !   (PGMVS(.,YT9%MDBBC) and PGMV(.,.,YT9%MDPHI)).
+    PGMVS(KST:KPROF,YT9%MDBBC)=PDBBC(KST:KPROF)
+    PGMV(KST:KPROF,1:NFLEVG,YT9%MDPHI)=PRDPHI(KST:KPROF,1:NFLEVG)
+
+  ELSE
+
+    !############################################
+    ! 2.2 Corrector for LPC_FULL
+    !############################################
+
+    ! * Save PGMVS(.,YT9%MGWS) in PGWS:
+    PGWS(KST:KPROF)=PGMVS(KST:KPROF,YT9%MGWS)
+
+    ! * Calculation of "DPHIT1" and "DBBCT1":
+    DO JROF=KST,KPROF
+      PB2(JROF,MSLB2DPHI1)=PESGP*PRDPHI(JROF,NFLEVG)
+      PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG))
+    ENDDO
+
+    ! * Calculation of PB1(.,MSLB1DPHI9) and PB1(.,MSLB1DBBC9):
+    IF (.NOT.LLCTC) THEN
+      DO JLEV=1,NFLEVG
+        DO JROF=KST,KPROF
+          PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*PGMV(JROF,JLEV,YT9%MDPHI)
+          PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+           & PESGM*PDTS2*PGMVS(JROF,YT9%MDBBC)*PGMV(JROF,JLEV,YT9%MDPHI)
         ENDDO
       ENDDO
     ENDIF
-  ENDIF
 
-  ! * Calculation of PGWSL9:
-  IF (.NOT.LLCT) THEN
-    PGWSL9(KSTART:KPROF)=PGWS(KSTART:KPROF)
-  ELSEIF (LLCT.AND.(.NOT.LLCTC)) THEN
-    PGWSL9(KSTART:KPROF)=PGWST9(KSTART:KPROF)
-  ENDIF
+    ! * Calculation of PB1(.,MSLB1GWS9):
+    IF (.NOT.LLCTC) PB1(KST:KPROF,MSLB1GWS9)=PGMVS(KST:KPROF,YT9%MGWS)
 
-  ! * Update t-dt arrays for next time step and corrector
-  !   (PDBBCT9 and PRDPHIT9).
-  IF (.NOT.LLCT) THEN
-    DO JROF=KSTART,KPROF
-      PDBBCT9(JROF)=PDBBC(JROF)
-    ENDDO
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PRDPHIT9(JROF,JLEV)=PRDPHI(JROF,JLEV)
-      ENDDO
-    ENDDO
   ENDIF
-
-  IF( ALLOCATED( ZDBBCT9 ) ) DEALLOCATE( ZDBBCT9 )
 
 ENDIF
 
@@ -343,28 +256,25 @@ IF (.NOT.LTWOTL) THEN
   ! * SL3TL:
   ! * Remark: the case LLCT is not yet coded.
 
-  ! * Calculation of PRDPHIT1 and PDBBCT1:
-  DO JROF=KSTART,KPROF
-    PRDPHIT1(JROF)=PESGP*PRDPHI(JROF,KFLEV)
-    PDBBCT1(JROF)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,KFLEV))
+  ! * Calculation of "DPHIT1" and "DBBCT1":
+  DO JROF=KST,KPROF
+    PB2(JROF,MSLB2DPHI1)=PESGP*PRDPHI(JROF,NFLEVG)
+    PB2(JROF,MSLB2DBBC1)=PESGP*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,NFLEVG))
   ENDDO
 
-  ! * Calculation of PRDPHIL9 and PDBBCL9:
+  ! * Calculation of PB1(.,MSLB1DPHI9) and PB1(.,MSLB1DBBC9):
   IF (.NOT.LLCT) THEN
-    DO JLEV=1,KFLEV
-      DO JROF=KSTART,KPROF
-        PRDPHIL9(JROF,JLEV)=PESGM*PRDPHI(JROF,JLEV)
-        PDBBCL9(JROF,JLEV)=PESGM*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))
+    DO JLEV=1,NFLEVG
+      DO JROF=KST,KPROF
+        PB1(JROF,MSLB1DPHI9+JLEV-NFLSA)=PESGM*PRDPHI(JROF,JLEV)
+        PB1(JROF,MSLB1DBBC9+JLEV-NFLSA)= &
+         & PESGM*(PDTS2*PDBBC(JROF)*PRDPHI(JROF,JLEV))
       ENDDO
     ENDDO
   ENDIF
 
-  ! * Calculation of PGWSL9:
-  IF (.NOT.LLCT) THEN
-    DO JROF=KSTART,KPROF
-      PGWSL9(JROF)=PGWS(JROF)
-    ENDDO
-  ENDIF
+  ! * Calculation of PB1(.,MSLB1GWS9):
+  IF (.NOT.LLCT) PB1(KST:KPROF,MSLB1GWS9)=PGWS(KST:KPROF)
 
 ENDIF
 
@@ -372,15 +282,14 @@ ENDIF
 
 !*       4.   Final calculations.
 
-! * Fill the jlev=kflev+1 and jlev=0 parts of PRDPHIL9 and PDBBCL9 with zeros
-!   (as it is done for the other variables of "SLBUF1" in routine LAVABO).
+! * Fill the jlev=kflev+1 and jlev=0 parts of PB1(.,MSLB1DPHI9)
+!   and PB1(.,MSLB1DBBC9) with zeros
+!   (as it is done for the other variables of "PB1" in routine LAVABO).
 IF (.NOT.LLCTC) THEN
-  DO JROF=KSTART,KPROF
-    PRDPHIL9(JROF,0)=0.0_JPRB
-    PRDPHIL9(JROF,KFLEV+1)=0.0_JPRB
-    PDBBCL9(JROF,0)=0.0_JPRB
-    PDBBCL9(JROF,KFLEV+1)=0.0_JPRB
-  ENDDO
+  PB1(KST:KPROF,MSLB1DPHI9)=0.0_JPRB
+  PB1(KST:KPROF,MSLB1DPHI9+NFLEVG+1)=0.0_JPRB
+  PB1(KST:KPROF,MSLB1DBBC9)=0.0_JPRB
+  PB1(KST:KPROF,MSLB1DBBC9+NFLEVG+1)=0.0_JPRB
 ENDIF
 
 !     ------------------------------------------------------------------

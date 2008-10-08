@@ -2,21 +2,23 @@ SUBROUTINE LARCINA( &
  ! --- INPUT ---------------------------------------------------------
  & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
  & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KHVI,KSTABUF,LDFINDVSEP,LDINTV,&
+ & KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
  & KTIP,KROT,LDPLANE,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
+ & PSLD1,PSLD2,PSLD3,PSLDW,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
- & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVRLEVX,&
- & PURL0,PVRL0,PWRL0,&
+ & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVSLD,PVSLDW,&
+ & PVRLEVX,PKAPPA,PURL0,PVRL0,PWRL0,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT --------------------------------------------------------
  & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,PWF0,PWFSM,&
- & KL0,KLH0,PDLO,&
- & PDLAT,PCLA,KLEV,PDVER,PVINTW,PVINTWS,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
+ & PDLAT,PCLA,PCLASLD,&
+ & KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
  & PVDERW,PHVW,KDEP,&
  ! --- INPUT-TEST ----------------------------------------------------
  & CDLOCK)  
@@ -69,6 +71,8 @@ SUBROUTINE LARCINA( &
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
+!          LDSLHD  - key activating SLHD weights precomputation
+!          LDSLHDQUAD - key activating quadratic weights precomputation
 !          LDINTV  - if .TRUE., interpolate "(a/rs)*wind" components.
 !          KTIP    - 1: interpolation grid for wind used in the traj research.
 !                    2: interpolation grid for origin point (RHS of eqns).
@@ -90,6 +94,10 @@ SUBROUTINE LARCINA( &
 !          PIPI0   - coefficients for the bicubic interpolations.
 !          PIPI1   -      "
 !          PIPI2   -      "
+!          PSLD1   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLD2   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLD3   - auxiliary quantity for SLHD interpolation in latitude
+!          PSLDW   - weights for SLHD Laplacian smoother in latitude
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -117,7 +125,12 @@ SUBROUTINE LARCINA( &
 !                    of the layer immediately above eta.
 !          PVCUICO - Contains denominators of the weights of cubic
 !                    vertical interpolations.
+!          PVSLD   - auxiliary quantities for vertical SLHD interpolation
+!          PVSLDW  - weights for SLHD vertical Laplacian smoother
 !          PVRLEVX - REAL(KRLEVX).
+!          PKAPPA  - kappa function ("coefficient of SLHD") based on the
+!                    rescaled horizontal deformation of the flow evaluated
+!                    at instant "t" for the final point F
 !          PURL0   - U-component of "(a/rs)*wind".
 !          PVRL0   - V-component of "(a/rs)*wind".
 !          PWRL0   - "etadot".
@@ -127,36 +140,41 @@ SUBROUTINE LARCINA( &
 !          KVSEPL  - vertical separation (used in S/L adjoint, linear interp.)
 
 !        OUTPUT:
-!          PLON    - computational sphere longitude of interpolation point.
-!          PLAT    - computational sphere latitude of interpolation point.
-!          PO      - first element of the wind displacement matrix.
-!          PQ      - second element of the wind displacement matrix.
-!          PUF0    - Interpolated U-"(a/rs)*wind".
-!          PVF0    - Interpolated V-"(a/rs)*wind".
-!          PWF0    - Interpolated "etadot".
-!          PWFSM   - Smoothly interpolated "etadot".
-!          KL0     - index of the four western points
-!                    of the 16 points interpolation grid.
-!          KLH0    - second value of index of the four western points
-!                    of the 16 points interpolation grid if needed.
-!          PDLO    - weights (distances) for horizontal interpolation
-!                    on a same longitude.
-!          PDLAT   - weight (distance) for horizontal interpolation
-!                    on a same latitude.
-!          PCLA    - weights (distances) for horizontal cubic interpolation
-!                    on a same latitude.
-!          KLEV    - lower level of the vertical interpolation
-!                    grid needed for vertical interpolations.
-!          PDVER   - weights (distances) for vertical linear interpolation
-!                    on a same vertical.
-!          PVINTW  - Vertical cubic interpolation weights.
-!          PVINTWS - Vertical spline interpolation weights.
-!          PVDERW  - weights to compute vertical derivatives necessary for
-!                    Hermite cubic vertical interpolation.
-!          PHVW    - Hermite vertical cubic interpolation weights.
-!          KDEP    - indication of the interpolation stencil latitudial
-!                    dependences (used for LVECADIN=.T. option in adjoint)
-
+!          PLON      - computational sphere longitude of interpolation point.
+!          PLAT      - computational sphere latitude of interpolation point.
+!          PO        - first element of the wind displacement matrix.
+!          PQ        - second element of the wind displacement matrix.
+!          PUF0      - Interpolated U-"(a/rs)*wind".
+!          PVF0      - Interpolated V-"(a/rs)*wind".
+!          PWF0      - Interpolated "etadot".
+!          PWFSM     - Smoothly interpolated "etadot".
+!          KL0       - index of the four western points
+!                      of the 16 points interpolation grid.
+!          KLH0      - second value of index of the four western points
+!                      of the 16 points interpolation grid if needed.
+!          PDLO      - distances for horizontal linear interpolations
+!                      in longitude (latitude rows 0, 1, 2, 3)
+!          PCLO      - weights for horizontal cubic interpolations in
+!                      longitude (latitude rows 1, 2)
+!          PCLOSLD   - weights for horizontal cubic interpolations in
+!                      longitude, SLHD case (latitude rows 1, 2)
+!          PDLAT     - distance for horizontal linear interpolations
+!                      in latitude
+!          PCLA      - weights for horizontal cubic interpolations
+!                      in latitude
+!          PCLASLD   - weights for horizontal cubic interpolations
+!                      in latitude, SLHD case
+!          KLEV      - lower level of the vertical interpolation
+!                      grid needed for vertical interpolations.
+!          PDVER     - distance for vertical linear interpolation
+!          PVINTW    - vertical cubic interpolation weights
+!          PVINTWSLD - vertical cubic interpolation weights, SLHD case
+!          PVINTWS   - Vertical spline interpolation weights.
+!          PVDERW    - weights to compute vertical derivatives necessary for
+!                      Hermite cubic vertical interpolation.
+!          PHVW      - Hermite vertical cubic interpolation weights.
+!          KDEP      - indication of the interpolation stencil latitudial
+!                      dependences (used for LVECADIN=.T. option in adjoint)
 
 !        INPUT-TEST:
 !          CDLOCK  - contains the name of the current subroutine;
@@ -287,6 +305,7 @@ SUBROUTINE LARCINA( &
 !        F. Vana   2004-Nov: new arguments PVINTDS for (E)LASCAW
 !        F. Vana 08-Jan-2007 new argument KDEP for LAM adjoint
 !        F. Vana 28-Aug-2007 cleaning of PVINTDS for (E)LASCAW
+!  30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -316,6 +335,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 LOGICAL           ,INTENT(IN)    :: LDFINDVSEP 
+LOGICAL           ,INTENT(IN)    :: LDSLHD
+LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
 LOGICAL           ,INTENT(IN)    :: LDINTV 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
@@ -332,6 +353,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD1(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD2(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD3(KGLN:KGLX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,KGLN:KGLX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
@@ -347,7 +372,10 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(KASLB1,KFLDN:KFLDX) 
@@ -364,11 +392,15 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWFSM(KPROMA,KFLEV)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(KPROMA,KFLEV,3,2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(KPROMA,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(KPROMA,KFLEV,3)
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,2:4) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(KPROMA,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,KFLEV,4*KHVI) 
@@ -377,8 +409,7 @@ CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ISEP (KPROMA)
-INTEGER(KIND=JPIM) :: IUSELESS1(KGLN:KGLX)
+INTEGER(KIND=JPIM) :: ISEP(KPROMA)
 INTEGER(KIND=JPIM) :: IHOR, IMINSEP, IVSEP, IWIS, JLEV, JROF
 LOGICAL :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -450,12 +481,17 @@ IF (LDPLANE) THEN
    ! --- INPUT ----------------------------------------------------------------
    & KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX,&
    & KDLUN,KDLUX,KDGUN,KDGUX,&
-   & KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI,&
+   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,KHVI,&
+   & LDSLHD,LDSLHDQUAD,&
    & PCOSCO,PSINCO,PLEV,&
-   & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
+   & PVETAF,PVETAH,KVAUTF,&
+   & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,&
    ! --- OUTPUT ---------------------------------------------------------------
-   & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&
-   & KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW,KDEP,&
+   & PDLAT,PCLA(1,1,1),PCLASLD(1,1,1),&
+   & PDLO(1,1,0),PCLO(1,1,1,1),PCLOSLD(1,1,1,1),&
+   & KL0(1,1,0),KLH0(1,1,0),KLEV,&
+   & PDVER,PVINTW,PVINTWSLD,PVINTWS,&
+   & PVDERW,PHVW,KDEP,&
    ! --- INPUT-TEST -----------------------------------------------------------
    & 'ELASCAW')  
 
@@ -469,12 +505,18 @@ ELSE
    & KROT,PLON,PLAT,PO,PQ)  
 
   CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IUSELESS1,IWIS,IHOR,KHVI,&
-   & P4JP,ZPIS2,PLSDEPI,PLATI,&
-   & PIPI0,PIPI1,PIPI2,PLON,PLAT,PLEV,&
-   & PVETAF,PVETAH,KVAUTF,PVCUICO,KRLEVX,PVRLEVX,&
-   & PDLAT,PCLA(1,1,2),PDLO(1,1,0),KL0(1,1,0),KLH0(1,1,0),&
-   & KLEV,PDVER,PVINTW,PVINTWS,PVDERW,PHVW)  
+   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,KHVI, &
+   & LDSLHD,LDSLHDQUAD,&
+   & P4JP,ZPIS2,PLSDEPI,PLATI, &
+   & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW, &
+   & PLON,PLAT,PLEV, &
+   & PVETAF,PVETAH,KVAUTF, &
+   & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA, &
+   & PDLAT,PCLA(1,1,1),PCLASLD(1,1,1), &
+   & PDLO(1,1,0),PCLO(1,1,1,1),PCLOSLD(1,1,1,1), &
+   & KL0(1,1,0),KLH0(1,1,0),KLEV, &
+   & PDVER,PVINTW,PVINTWSLD,PVINTWS, &
+   & PVDERW,PHVW)
 
 ENDIF
 

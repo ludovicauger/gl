@@ -1,7 +1,6 @@
 SUBROUTINE LAIDLI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
  & KMAP,PSIGN )  
 
-#ifdef DOC
 !**** *LAIDLI_INIT - semi-LAgrangian scheme:   (adjoint version)
 !                 Initialise for Bilinear horizontal 4 point interpolations
 
@@ -57,13 +56,13 @@ SUBROUTINE LAIDLI_INIT(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KL0,&
 !      Original : 00/08/16
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
-!     INPUT:
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMSLREP , ONLY : NSLMAP, RSASIGN
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -75,18 +74,22 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KL0(KPROMB,KFLEV,1:2) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KMAP(KPROMB,4,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSIGN(KPROMB,4,KFLEV,2) 
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: JLEV, JROF
 INTEGER(KIND=JPIM) :: I1,I2,I3,I4
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
+IF (LHOOK) CALL DR_HOOK('LAIDLI_INIT',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
 !*       1.    INTERPOLATIONS.
 !              ---------------
 
-IF (LHOOK) CALL DR_HOOK('LAIDLI_INIT',0,ZHOOK_HANDLE)
 DO JLEV=1,KFLEV
 
 !OCL NOVREC
@@ -115,5 +118,6 @@ DO JLEV=1,KFLEV
 
 ENDDO
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('LAIDLI_INIT',1,ZHOOK_HANDLE)
 END SUBROUTINE LAIDLI_INIT

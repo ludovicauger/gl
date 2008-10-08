@@ -10,8 +10,6 @@ USE YOMCST   , ONLY : RV       ,RCPV     ,RETV     ,RCW      ,&
  & RALPD    ,RBETD    ,RGAMD  
 USE YOMPHY   , ONLY : LNEIGE
 
-#ifdef DOC
-
 !**** *CPQSOL* - computation of the surface specific humidity.
 
 !     Purpose.
@@ -61,7 +59,6 @@ USE YOMPHY   , ONLY : LNEIGE
 !        Original : K. YESSAD (after CPDYN), 11 DEC 1992.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -73,18 +70,22 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PTS0(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQSATS(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQSOL(KPROMA) 
+
 !     ------------------------------------------------------------------
 
-!*    INPUT.
-!     OUTPUT.
 INTEGER(KIND=JPIM) :: JROF
 
 REAL(KIND=JPRB) :: ZDELT0, ZES0, ZHU, ZQSATS0
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "fcttrm.h"
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('CPQSOL',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 DO JROF=KSTART,KPROF
 
   ZHU=PQS(JROF)*(1.0_JPRB+RETV*PQSATS(JROF))/(PQSATS(JROF)*&

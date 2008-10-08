@@ -50,10 +50,8 @@ USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAT4N ,RFORAT5N ,RFOCOR ,RFOAC  
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9
 USE YOMGMV   , ONLY : YT1
-USE YOM_YGFL , ONLY : YGFLC, YGFL, YQ
-USE YOMDYN   , ONLY : LSL_UNLPHY_F
+USE YOM_YGFL , ONLY : YGFL, YQ
 
-#ifdef DOC
 !**** *MF_PHYSAD* - METEO-FRANCE physics: adjoint grid point calculations.
 
 !     Purpose.
@@ -190,7 +188,6 @@ USE YOMDYN   , ONLY : LSL_UNLPHY_F
 !       K. YESSAD (Jan 2004): physics interpolated at O in the AD code.
 !       K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -576,29 +573,8 @@ ENDIF
 
 IPQ=(YQ%MP_SL1-1)*(NFLEVG+2*NFLSUL)
 
-! Remark: when LSL_UNLPHY_F=.TRUE.,
-! the approximation currently (and provisionally) made is that the
-! non-lagged physics is evaluated at the final point of the SL-trajectory in
-! the semi-Lagrangian scheme, for the AD of the simplified physics.
-! So tendencies are put in PB2 in all cases (and not PB1 for the
-! SL scheme as it is done in the direct code).
-
 IF (LSLAG.AND.LTWOTL) THEN
-
- ! * SL2TL
-
- IF (LSL_UNLPHY_F) THEN
-
-  CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-   & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
-   & PCP5,PDELP5(1,1),PTT5,PUT5,PVT5,&
-   & ZTENDH,ZTENDQ,ZTENDU,ZTENDV,&
-   & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
-   & ZFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
-   & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-
- ELSE
-
+  ! * SL2TL
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
    & PCP5,PDELP5(1,1),PTT5,PUT5,PVT5,&
@@ -606,25 +582,8 @@ IF (LSLAG.AND.LTWOTL) THEN
    & PCP0,PDELP0(1,1),PTT0,PUT0,PVT0,&
    & ZFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
    & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))
-
- ENDIF
-
 ELSEIF (LSLAG.AND.(.NOT.LTWOTL)) THEN
-
- ! * SL3TL
-
- IF (LSL_UNLPHY_F) THEN
-
-  CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
-   & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
-   & PCP95,PDELP95(1,1),PTT95,PUT95,PVT95,&
-   & ZTENDH,ZTENDQ,ZTENDU,ZTENDV,&
-   & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
-   & ZFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
-   & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-
- ELSE
-
+  ! * SL3TL
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
    & PCP95,PDELP95(1,1),PTT95,PUT95,PVT95,&
@@ -632,13 +591,8 @@ ELSEIF (LSLAG.AND.(.NOT.LTWOTL)) THEN
    & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
    & ZFDIS,PB1(1,MSLB1T9+1-NFLSA),PB1(1,MSLB1GFL9+IPQ+1-NFLSA),&
    & PB1(1,MSLB1U9+1-NFLSA),PB1(1,MSLB1V9+1-NFLSA))
-
- ENDIF
-
 ELSE
-
- ! * EUL
-
+  ! * EUL
   CALL CPUTQYSAD (NPROMA,KST,KEND,NFLEVG,PDTPHY,&
    & ZTENDH5,ZTENDQ5,ZTENDU5,ZTENDV5,&
    & PCP95,PDELP95(1,1),PTT95,PUT95,PVT95,&
@@ -646,7 +600,6 @@ ELSE
    & PCP9,PDELP9(1,1),PTT9,PUT9,PVT9,&
    & ZFDIS,PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP1),&
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV))  
-
 ENDIF
 
 !        1.2 Computation of tendencies T,u,v and Q
