@@ -52,10 +52,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
           ENDDO
 
           isec2(12) = (geo%nlev+1) * 2 
-          DO i=1,geo%nlev+1
-             zsec2(10+2*i-1) = glist%ahalf(i)
-             zsec2(10+2*i  ) = glist%bhalf(i)
-          ENDDO
+          zsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
+          zsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
    
        ELSE
 
@@ -67,10 +65,8 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
     ELSE
 
        isec2(12) = (geo%nlev+1) * 2 
-       DO i=1,geo%nlev+1
-          zsec2(10+2*i-1) = glist%ahalf(i)
-          zsec2(10+2*i  ) = glist%bhalf(i)
-       ENDDO
+       zsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
+       zsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
 
     ENDIF
 

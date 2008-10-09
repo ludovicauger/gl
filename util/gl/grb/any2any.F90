@@ -508,7 +508,24 @@ SUBROUTINE any2any(infile,outfile)
 
       ENDIF
 
+      IF ( readkey(j)%ppp == 220 .AND.   &
+           readkey(j)%lll == 1   .AND.   &
+           readkey(j)%ttt == 109      ) THEN
+
+           !
+           ! Create log(ps)
+           !
+
+           inkey%ppp = 001
+           inkey%lll = 000
+           inkey%ttt = 105
+
+           CALL soft_check_key(inkey,readkey,nreadkey)
+           IF ( inkey%pos /= -1 ) allfld(:,:,j) = log(allfld(:,:,inkey%pos))
+
      ENDIF
+
+     ENDIF ! npppkey /= 0
 
     ENDDO
 
