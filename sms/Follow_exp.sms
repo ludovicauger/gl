@@ -1,0 +1,37 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+ REV=$( svn info $HM_REV | grep Revision |  awk '{print substr($2,1)}' ) || exit
+
+ HM_FOLLOW=$( dirname $HM_DATA )
+
+ MY_EXP=$HM_FOLLOW/trunk_${REV}_${SMSPARENT}
+
+ # Recreate log to follow
+ [[ -s $HM_DATA/log2follow ]] && rm -f $HM_DATA/log2follow
+ touch $HM_DATA/log2follow
+
+ sleep 15
+
+ while [ 1 -eq 1 ] ; do
+
+   diff $HM_DATA/log2follow $MY_EXP/harmonie.log | grep -q COMPLETE && break
+   diff $HM_DATA/log2follow $MY_EXP/harmonie.log | grep -q aborted  && exit 1
+
+   cp $MY_EXP/harmonie.log $HM_DATA/log2follow
+
+   sleep 15
+
+ done
+
+%include <end.h>
+
+%comment
+$Id$
+%end

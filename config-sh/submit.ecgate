@@ -89,7 +89,8 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 # Jobs deviating from default has to be defined as well
 #
 
-@backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor');
+@backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor',
+                'Create_exp','Follow_exp');
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
 @par_list    = ('Forecast','Postpp','Interpolate_boundary',
                 'FirstGuess','RunScreening','RunMinim');
