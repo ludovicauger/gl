@@ -8,9 +8,9 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
 # ROOTPACK definitions, should fit with hm_rev
 BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
-BUILD=no                                # Turn on or off the compilation and binary build ( yes|no)
+BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
 REVISION=35h0                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk                            # Rootpack branch
+BRANCH=trunk_6225                       # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 
