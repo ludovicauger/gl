@@ -269,7 +269,8 @@ endloop
          task Cleancycle
             trigger ( Postp_family == complete  and \
                       Gather_extract == complete and \
-                      Grib_family == complete )
+                      Grib_family == complete and \ 
+                      Verify_harmonie == complete )
          task Archive_ECMWF
 if( ( ! ('$ENV{COMPCENTRE}' eq ECMWF)))
             complete 1
