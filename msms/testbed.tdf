@@ -58,7 +58,7 @@ endif
         task Create_exp
         task Follow_exp
            trigger ( Create_exp == complete )
-      endfamily # ALARO
+      endfamily # ALADIN_3DVAR
 
       family AROME
         trigger ( ALADIN_3DVAR == complete )

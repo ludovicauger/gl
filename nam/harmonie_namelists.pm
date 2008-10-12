@@ -1797,7 +1797,8 @@
  NAMCT0=>{
 'CFPATH' => '\'ICMSH\',',
 'LFPOS' => '.FALSE.,',
-'LREGETA' => '.TRUE.,',
+'LREGETA'     => '.TRUE.,',
+'LVFE_REGETA' => '.TRUE.,',
 'LTWOTL' => '.TRUE.,',
 'NFRDHFD' => '1,',
 'NFRGDI' => '1,',
@@ -1815,8 +1816,6 @@
 'NPROMA' => '-30,',
 },
  NAMDYN=>{
-'ALPHINT' => '0.15,',
-'GAMMAX0' => '0.15,',
 'LADVF' => '.TRUE.,',
 'LQMHT' => '.F.,',
 'LQMHW' => '.F.,',

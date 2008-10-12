@@ -16,7 +16,8 @@
 # Define standard test date and forecast length
 #
 
-$dtg=2008100100;
+$dtg   =2008100100;
+$dtgend=2008100100;
 $ll=06;
 
 #
@@ -46,20 +47,23 @@ chomp $host;
  },
 
  'gimle' => {
-   'DTG'  => '2008090800',
-   'LL'  => '06',
-   'BUILD'  => 'no',
-   'BINDIR' => '/nobackup/smhid0/sm_uandr/hm_home/trunk/bin',
-   'BDLIB'  => 'C22',
-   'BDDIR'  => '/nobackup/smhid0/sm_uandr/data/C22',
+   'DTG'        => '2008101212',
+   'DTGEND'     => '2008101212',
+   'LL'         => '06',
+   'BUILD'      => 'no',
+   'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
+   'BDLIB'      => 'C22',
+   'BDDIR'      => '/nobackup/smhid0/sm_uandr/data/C22',
+   'OBDIR'      => '/nobackup/smhid0/sm_uandr/data/obs',
    'HOST_MODEL' => 'hir',
-   'MAKEGRIB' => 'yes',
+   'BRANCH'     => 'trunk_6237',
  },
 
 );
 
 unless ( exists $host_defs{$host} ) { $host="default"; } ;
 unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; } ;
+unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
 
 print " Host  $host\n";
 
@@ -73,6 +77,7 @@ print " Host  $host\n";
     # Standard 3DVAR
     'ALADIN_3DVAR' => {
       'description' => 'Standard Harmonie settings',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
     # ALADIN
@@ -80,6 +85,7 @@ print " Host  $host\n";
       'description' => 'Standard Harmonie settings without 3DVAR',
       'ANAATMO' => 'none',
       'ANASURF' => 'none',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
     # HIRALD
@@ -88,6 +94,7 @@ print " Host  $host\n";
       'ANASURF' => 'none',
       'FLAG'    => 'ald_h',
       'PHFLAG'  => 'hlm',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
     # AROME no 3DVAR
@@ -95,6 +102,8 @@ print " Host  $host\n";
       'ANAATMO' => 'none',
       'ANASURF' => 'none',
       'FLAG'    => 'arome',
+      'DOMAIN'  => 'SWEDEN_SOUTH',
+      'CLIMDIR' => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
     },
 
     # ALARO no 3DVAR
@@ -102,6 +111,8 @@ print " Host  $host\n";
       'ANAATMO' => 'none',
       'ANASURF' => 'none',
       'FLAG'    => 'alaro_h',
+      'DOMAIN'  => 'SWEDEN_5.5',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
     },
 
 ) ;
@@ -130,7 +141,7 @@ unless ( exists $test_defs{$config} ) {
           print "\n";
    } ;
 
-   exit ;
+   exit 1 ;
 
 };
 
@@ -171,10 +182,9 @@ unless ( exists $test_defs{$config} ) {
          @tmp = split(' #',$_) ;
          @subcheck = split('=',$tmp[0]);
          if ( $role eq $subcheck[0] ) {
-            print CO "#$_\n";
+            print CO "#OLD: $_\n";
             print " Change $tmp[0] to $role=$test_defs{$config}{$role} \n";
             $tmp[0]="$role=$test_defs{$config}{$role}";
-            #$_=join('      #',@tmp);
             $_=$tmp[0];
          } ;
       } ;
@@ -188,8 +198,7 @@ unless ( exists $test_defs{$config} ) {
  # Print the suggested start command
  #
 
- print"\nStarting with:Harmonie start DTG=$test_defs{$config}{'DTG'} \n";
- 
- $starter="unset EXP; $hm_rev/config-sh/Harmonie start DTG=$test_defs{$config}{'DTG'} PLAYFILE=harmonie";
+ $starter="unset EXP; $hm_rev/config-sh/Harmonie start DTG=$test_defs{$config}{'DTG'}  DTGEND=$test_defs{$config}{'DTGEND'} PLAYFILE=harmonie";
 
+ print"\nStarting with:$starter\n";
  system($starter);

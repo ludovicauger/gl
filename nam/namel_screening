@@ -84,8 +84,6 @@
 /
 &NAMDFI
 /
-&NAMDIF
-/
 &NAMDIM
    NPROMA=NBPROMA,
 /

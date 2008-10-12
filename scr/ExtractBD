@@ -1,5 +1,7 @@
 #!/bin/sh
 
+set -x
+
 #
 # Extract BD from BDLIB
 # Input : Forecast length to extract 
@@ -17,6 +19,8 @@
    FILEDIR=$( dirname $FILE ) 
 
    if [ ! -s $FILE ] ; then
+
+      echo "Could not find $FILE"
 
       EXT_ACCESS=$( grep "${LLL}|" $WRK/bdstrategy )
       EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; split(/ /);  shift @_ ;shift @_ ; print "@_"'`

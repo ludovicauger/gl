@@ -62,8 +62,6 @@
 },
  NAMDFI=>{
 },
- NAMDIF=>{
-},
  NAMDIM=>{
 },
  NAMDPHY=>{

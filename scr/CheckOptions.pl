@@ -4,7 +4,7 @@ use POSIX ;
 # The method is coped from hirlam/scripts/
 #
 
-# 1. get the required environment variables
+# Get the required environment variables
 # -----------------------------------------
 foreach $var ( qw/ HOST_MODEL FLAG HM_LIB 
                    ANAATMO DOMAIN
@@ -15,7 +15,7 @@ foreach $var ( qw/ HOST_MODEL FLAG HM_LIB
    $$var=$ENV{$var} || push @lackenv, $var;
 }
 
-# 2.  some required environment variables missing?
+# Some required environment variables missing?
 # ------------------------------------------------
 
 if ( @lackenv ) {
@@ -111,7 +111,6 @@ $NDGUXG=$NLAT - $EZONE ;
 # Surfex settings
 my $pi = 3.14159265358979;
 $SINLAT0=sin($LAT0 * 180./$pi ) ;
-$ROT=0.0;
 
 # Truncation of grid if not given by user
 if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
@@ -123,8 +122,11 @@ if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 
 foreach $var ( ('NDLUXG','NDGUXG','EZONE',
                 'NMSMAX_LINE','NSMAX_LINE',
-                'NSMAX_QUAD','NMSMAX_QUAD','SINLAT0','ROT')  ) {
+                'NSMAX_QUAD','NMSMAX_QUAD',
+                'SINLAT0') ) {
+
   print CU "export $var=$$var\n" ;
+
 }
 
 close CU;

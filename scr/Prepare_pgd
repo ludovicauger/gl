@@ -30,12 +30,12 @@ fi
 
 [[ -s $CLIMDIR ]] || mkdir -p $CLIMDIR || exit
 
-# Copy the source data
+# Link the input data
 
-cp $MESONH_DATA/ecoclimats_v2* .
-cp $MESONH_DATA/gtopo30* .
-cp $MESONH_DATA/clay_fao* .
-cp $MESONH_DATA/sand_fao* .
+ln -s $HM_CLDATA/PGD/ecoclimats_v2* .
+ln -s $HM_CLDATA/PGD/gtopo30* .
+ln -s $HM_CLDATA/PGD/clay_fao* .
+ln -s $HM_CLDATA/PGD/sand_fao* .
 
 # Create a namelist needed for PGD generation.
 

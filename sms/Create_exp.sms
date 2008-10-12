@@ -8,16 +8,9 @@ default.sms:  the default SMS container
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
  HM_HOME=$( dirname $HM_WD )
-  BRANCH=$( basename $HM_REV )
 
  # Create filname
- if [ $BRANCH == "trunk" ] ; then
-    SVN=~nhz/verbin/svn
-    REV=$( $SVN info $HM_REV | grep Revision |  awk '{print substr($2,1)}' ) || exit
-    export FOLLOW_EXP=$HM_HOME/${BRANCH}_${REV}_${SMSPARENT}
- else
-    export FOLLOW_EXP=$HM_HOME/${BRANCH}_${SMSPARENT}
- fi
+ export FOLLOW_EXP=$HM_HOME/${REVISION}_${BRANCH}_${SMSPARENT}
 
  # Create experiment directory and call Harmonie setup
  if [ -s $FOLLOW_EXP ] ; then
@@ -27,7 +20,7 @@ default.sms:  the default SMS container
     mkdir $FOLLOW_EXP || exit
     echo Create $FOLLOW_EXP
     cd $FOLLOW_EXP || exit
-    $HM_REV/config-sh/Harmonie setup || exit
+    $HM_REV/config-sh/Harmonie setup -r $HM_REV -h $HOST0 || exit
  fi
 
  # Define configuration and submit new experiment

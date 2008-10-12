@@ -27,7 +27,7 @@ LIBFRT = echo $LIBFRT
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -noauto -pc 64 -convert big_endian -assume byterecl -Nmpi -Nmkl
+FRTFLAGS = -c -noauto -pc 64 -convert big_endian -assume byterecl -Nmpi -Nmkl -fpic
 VCCFLAGS = -c -Nmpi -Nmkl
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
