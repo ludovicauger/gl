@@ -11,4 +11,4 @@ for F in $f_JBCV $f_JBBAL ; do
    Access_lpfs -from $JBDIR/$F.gz ${HM_LIB}/const/jb_data/. 
 done
 
-exit 0
+trap 0
