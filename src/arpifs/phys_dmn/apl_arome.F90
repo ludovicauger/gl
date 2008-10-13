@@ -491,7 +491,7 @@ CHARACTER(LEN=2),DIMENSION(6):: CLVARNAME=&
 #include "aro_ground_param.h"
 #include "aro_ground_diag.h"
 #include "aro_shallow_mf.h"
-#include "aro_rainaero.h
+#include "aro_rainaero.h"
 
 
 !     ------------------------------------------------------------------
