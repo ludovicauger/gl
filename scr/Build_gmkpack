@@ -29,16 +29,6 @@ cd $GMKROOT
 
 cp $GMKROOT/arch/$GMKFILE.$OPTION $GMKROOT/support/arch/.
 
-#
-# Create the main pack and the build script for PROGRAM ( as defined in sms/config_exp.h )
-#
-
-if [ "$BUILD_ROOTPACK" = 'yes' ] ; then
- if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ics_$PROGRAM ] ; then
-   gmkpack -r $REVISION -b $BRANCH -o $OPTION -v $VERSION -a -s -p $PROGRAM || exit
- fi
-fi
-
 # Normal exit
 trap - 0
 exit

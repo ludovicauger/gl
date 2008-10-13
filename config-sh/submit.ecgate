@@ -93,7 +93,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
                 'Create_exp','Follow_exp');
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
 @par_list    = ('Forecast','Postpp','Interpolate_boundary',
-                'FirstGuess','RunScreening','RunMinim');
+                'FirstGuess','RunScreening','RunMinim','Build_rootpack');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -102,6 +102,15 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 #
 # Make task specific changes
 #
+
+# Build_rootpack
+$job_list{'Build_rootpack'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 24' ;
+$job_list{'Build_rootpack'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'Build_rootpack'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(1000 MB)' ;
+$job_list{'Build_rootpack'}{'ZNPROC'} = 'export NPROC=24' ;
+$job_list{'Build_rootpack'}{'ZGMK_THREADS'} = 'export GMK_THREADS=24' ;
+
+
 
 $job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
 
