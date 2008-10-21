@@ -192,7 +192,8 @@
       PRINT *,' '
       PRINT *,' Fin de l''extraction '
       PRINT *,' '
-      PRINT *,' I_NB_MESS = ',I_NB_MESS1,'+',I_NB_MESS2,'+',I_NB_MESS3,'=',i_nb_mess
+      PRINT *,' I_NB_MESS = ',I_NB_MESS1,'+',I_NB_MESS2,'+',I_NB_MESS3,
+     S      '=',i_nb_mess
      
          IF ( I_CODE_RETOUR_EXT.NE.0 .AND.
      S        I_CODE_RETOUR_EXT.NE.1       ) THEN
@@ -233,9 +234,6 @@
           CLINDIC   = " '        '"
           CLLAT     = '           '
           CLLON     = '           '
-!          CLINDIC   = 12H '        '
-!          CLLAT     = 12H
-!          CLLON     = 12H
           ICQLAT    = 1
           ICQLON    = 1
           ICQDAT    = 1

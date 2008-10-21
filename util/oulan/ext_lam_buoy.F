@@ -183,7 +183,8 @@
         ZLON = ZLONA(JO)             !Z_DONNEES(19,JO)
 !        IF ( I_CQ_BDM(18,JO).EQ.2 .OR. I_CQ_BDM(19,JO).EQ.2 )
 !     &    CYCLE OBS_BCLE
-        IF (INT(ZLAT).EQ.999999 .OR. INT(ZLON) .EQ. 999999) CYCLE OBS_BCLE
+        IF (INT(ZLAT).EQ.999999 .OR. INT(ZLON).EQ.999999) 
+     &  CYCLE OBS_BCLE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
 

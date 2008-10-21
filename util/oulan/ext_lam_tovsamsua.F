@@ -44,7 +44,7 @@
      &          ZVARA(MAXSCL,iANFOVS,JP_NBX_PAR)
       REAL      ZLATA(MAXSCL,iANFOVS),ZLONA(MAXSCL,iANFOVS)
       LOGICAL lamsua!(20)
-      INTEGER   I_NB_MESS1(20),IT,I_NB_MESS
+      INTEGER   I_NB_MESS1(20),IT
       INTEGER   IS
       CHARACTER*7 amsua(20)
       data amsua /'amsua01','amsua02','amsua03','amsua04','amsua05',

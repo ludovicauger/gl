@@ -179,9 +179,9 @@ C=========================================================
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = 12H '        '
-        CLLAT   = 12H
-        CLLON   = 12H
+        CLINDIC = '            ' 
+        CLLAT   = '            ' 
+        CLLON   = '            ' 
         ICQLAT  = 1
         ICQLON  = 1
         ICQDAT  = 1
@@ -221,7 +221,9 @@ C=========================================================
         IF ( input .eq. 'airep' .or. input .eq. 'amdar') then
            ISYSNAV = 7 
            IPOCV   = 13   ! AIREP/AMDAR : METERS
-         IF ( RSYST(JO) .EQ. 0 .OR. RSYST(JO) .EQ. 1 .OR. RSYST(JO) .EQ. 7)
+         IF ( RSYST(JO) .EQ. 0 .OR. 
+     &        RSYST(JO) .EQ. 1 .OR. 
+     &        RSYST(JO) .EQ. 7)
      &        ISYSNAV = RSYST(JO) 
         ELSE IF ( input .eq. 'acars' )  then
            ISYSNAV = 15

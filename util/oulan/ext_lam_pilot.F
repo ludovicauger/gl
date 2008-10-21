@@ -34,7 +34,9 @@
          INTEGER idate(JP_NBX_PAR,6)
 !         INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
 !         REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
-         REAL       ZALTA(JP_NBX_PAR),ZLATA(JP_NBX_PAR),ZLONA(JP_NBX_PAR)
+         REAL       ZALTA(JP_NBX_PAR),
+     &              ZLATA(JP_NBX_PAR),
+     &              ZLONA(JP_NBX_PAR)
 	 INTEGER    INDIC(JP_NBX_PAR),INBNIVA(JP_NBX_PAR),
      &              ITYPSTA(JP_NBX_PAR)
          INTEGER    IPRES(JP_NBX_PAR,100),IGEO(JP_NBX_PAR,100),
@@ -184,9 +186,9 @@
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = 12H '        '
-        CLLAT   = 12H
-        CLLON   = 12H
+        CLINDIC = '            '
+        CLLAT   = '            '
+        CLLON   = '            '
         ICQLAT  = 1
         ICQLON  = 1
         ICQDAT  = 1

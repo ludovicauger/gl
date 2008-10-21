@@ -424,7 +424,8 @@
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
            IFLG(INBP) = 2048
-           IF ( LRH2Q .AND. ZPSTA.NE.RABSO .AND. ZPSTA .NE. 999999. ) THEN
+           IF ( LRH2Q .AND. ZPSTA.NE.RABSO .AND. 
+     &          ZPSTA .NE. 999999. ) THEN
             ZDELTA = MAX( 0. , SIGN(1.,RTT-ZT) )
             ZES    = FOEW(ZT,ZDELTA)
             ZESOP  = ZES / ZPSTA

@@ -357,8 +357,9 @@
                lfile2=.FALSE.
               INQUIRE(FILE='europ',EXIST=lfile2)
               if (lfile2) then
-               CALL EXT_LAM_EUROPROFIL(NBEUROPROFIL,INBEUROPROFIL,CLTYPM,
-     &           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_EUROPROFIL),'europ')
+               CALL EXT_LAM_EUROPROFIL(NBEUROPROFIL,INBEUROPROFIL,
+     &              CLTYPM,INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
+     &              IPLEIN(N_EUROPROFIL),'europ')
                IF ( INBEUROPROFIL.GT.0 ) INBOBS = INBOBS + INBEUROPROFIL
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
               else

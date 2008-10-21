@@ -855,7 +855,7 @@
      WRITE(*,*) '          Nota Bene: If -s1,-s2 or -s3 are not specified'
      WRITE(*,*) '                     synop_ship will not be extracted'
      WRITE(*,*) ' '
-     WRITE(*,*) '          -a  : Extracts ATOVS in files \'amsua\' and \'amsub\''
+     WRITE(*,*) '          -a  : Extracts ATOVS in files amsua and amsub'
      WRITE(*,*) ' '
      WRITE(*,*) '          -r  : Extracts also record messages (synop)'
      WRITE(*,*) ' '
