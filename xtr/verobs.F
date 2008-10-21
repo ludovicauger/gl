@@ -435,9 +435,24 @@ c Extract reported values from TEMP report
             i_bl = nint(values(1))
             i_nr = nint(values(2))
               stnr_t(j_stn) = 1000*i_bl + i_nr
+
+            if ( values(10) .ge. -90 .and. values(10) .le. 90 ) then  
                lat_t(j_stn) = values(10) 
+            else
+               lat_t(j_stn) = -99. 
+            endif
+
+            if ( values(11) .ge. -180 .and. values(10) .le. 180 ) then  
                lon_t(j_stn) = values(11) 
-            height_t(j_stn) = values(12) 
+            else
+               lon_t(j_stn) = -99. 
+            endif
+
+            if ( values(12) .ge. -200 .and. values(12) .le. 9000 ) then  
+              height_t(j_stn) = values(12) 
+            else
+              height_t(j_stn) = -99. 
+            endif
 
                nlev_obs = values(20)
                
