@@ -86,6 +86,7 @@
       NSCAT2   =  122
       NSCAT3   =  123
       NRARA1   =    1
+      NPGPS    =  110
 
       NPRESVC  =    1
       NHEIGVC  =    2
@@ -160,6 +161,8 @@
       NVNUMB(66) =   8
       NVNUMB(67) =  56
       NVNUMB(68) = 130
+      NVNUMB(69) = 128
+
       N_SYNOP       =  1
       N_SHIP        =  2
       N_SYNOR       =  3
@@ -315,6 +318,8 @@
       NDIFFP2         = 0
       NINIT           = 0
 
+      L_GPSS_BLACK    = .TRUE.
+
       LSYNOP          = .FALSE.
       LSHIP           = .FALSE.
       LSYNOR          = .FALSE.
@@ -324,6 +329,7 @@
       LSATOB          = .FALSE.
       LSATGEO         = .FALSE.
       LGEOWIND        = .FALSE.
+      LGPSSOL         = .FALSE.
       LBUOY           = .FALSE.
       LBATHY          = .FALSE.
       LTESAC          = .FALSE.
@@ -468,6 +474,7 @@
       NBTOVSMSU       = 0
       NBTOVSAMSUA     = 0
       NBTOVSAMSUB     = 0
+      NBGPSSOL        = 0
 
 !--------------------------------------------------------------------
  

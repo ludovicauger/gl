@@ -57,6 +57,7 @@
       INBTOVSHIRS   = 0
       INBTOVSMSU    = 0
       INBTOVSAMSUA  = 0
+      INBGPSSOL     = 0
 
       INBWAG        = 0
 
@@ -206,6 +207,27 @@
               end if
           ENDIF        
 
+!  Extraction des GPSSOL
+          WRITE(*,*) '*** GPSSOL:',LGPSSOL,NBGPSSOL
+          IF ( LGPSSOL .AND. NBGPSSOL.GT.0 ) THEN
+            CLTYPM = 'GPSSOL    '
+              IF ( NINIT.EQ.0 )
+     &          OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                POSITION='APPEND',STATUS='UNKNOWN')
+              IAUST = 0
+              lfile1=.FALSE.
+              INQUIRE(FILE='gpsso',EXIST=lfile1)
+              if (lfile1) then
+                CALL EXT_LAM_GPSSOL(NBGPSSOL,INBGPSSOL,CLTYPM,INBWAG,
+     &             ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(1))
+                IF ( INBGPSSOL.GT.0 ) INBOBS = INBOBS + INBGPSSOL
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              else
+                CALL OULANNOBUFR('GPSSOL','gpsso')
+              end if
+          ENDIF
+
+
 !  Extraction des SHIP
 
               IF ( LSHIP .AND. NBSHIP.GT.0 ) THEN
@@ -265,6 +287,26 @@
               end if
            ENDIF
 
+!  Extraction des TEMPDROP
+
+           IF ( LTEMPDROP .AND. NBTEMPDROP.GT.0 ) THEN
+               IF ( NINIT.EQ.0 )
+     &           OPEN (NULOBI,FILE='OBSOUL',FORM='FORMATTED',
+     &                 POSITION='APPEND',STATUS='UNKNOWN')
+               CLTYPM = 'TEMPDROP  '
+               lfile2=.FALSE.
+              INQUIRE(FILE='tempd',EXIST=lfile2)
+              if (lfile2) then
+                CALL EXT_LAM_TEMP(NBTEMPDROP,INBTEMPDROP,CLTYPM,INBWAG,
+     &               ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(4),'tempd')
+                IF ( INBTEMPDROP.GT.0 ) INBOBS = INBOBS + INBTEMPDROP
+                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
+              else
+                CALL OULANNOBUFR('TEMPDROP','tempd')
+              end if
+           ENDIF
+
+
 !  Extraction des TEMPSHIP
 
            IF ( LTEMPSHIP .AND. NBTEMPSHIP.GT.0 ) THEN
@@ -316,8 +358,7 @@
               INQUIRE(FILE='europ',EXIST=lfile2)
               if (lfile2) then
                CALL EXT_LAM_EUROPROFIL(NBEUROPROFIL,INBEUROPROFIL,CLTYPM,
-     &                  INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,
-     &                  IPLEIN(N_EUROPROFIL),'europ')
+     &           INBWAG,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(N_EUROPROFIL),'europ')
                IF ( INBEUROPROFIL.GT.0 ) INBOBS = INBOBS + INBEUROPROFIL
                IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
               else

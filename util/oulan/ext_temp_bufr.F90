@@ -532,7 +532,7 @@ END DO
 
 !---- GET RADIOSONDE LEVELS DATA
 
-                 IF (LTEMPS .OR. LTEMPM) ISTART=22 
+                 IF (LTEMPS .OR. LTEMPM .OR. LTEMPD) ISTART=22 
                  IF (LTEMPL) ISTART=21 
 
 
@@ -547,10 +547,10 @@ END DO
 
                  END DO
 
-                    IF(NINT(VALUES(1))*1000+NINT(VALUES(2)) .EQ. 06011) THEN
-                      WRITE(47,*) JLEV,PS(JLEV),GP(JLEV),TT(JLEV),TD(JLEV),&
-                                & DD(JLEV),FF(JLEV),NSIGN(JLEV)
-                    ENDIF
+!                    IF(NINT(VALUES(1))*1000+NINT(VALUES(2)) .EQ. 06011) THEN
+!                      WRITE(47,*) JLEV,PS(JLEV),GP(JLEV),TT(JLEV),TD(JLEV),&
+!                                & DD(JLEV),FF(JLEV),NSIGN(JLEV)
+!                    ENDIF
                  
                 CALL SIGN_LEVEL(NSIGN(JLEV),LSFC,LSTD,LTRP,LMAW,LTEM,LWIN,LMIS)
 
@@ -617,7 +617,7 @@ END DO
 
 !------- REARRANGE LEVELS
 
-           IF (LTEMPS) THEN
+           IF (LTEMPS .OR. LTEMPD) THEN
                   CSTNR = trim(CVALS(1))
                 ELSE        !--- TEMP_LAND
                   I_BL = NINT(VALUES(1))
@@ -655,7 +655,7 @@ END DO
               END DO
 
                   ITYPSTA_T(J_TTN)=ITYPE
-                  WRITE(721,*) trim(CSTNR),' ',ITYPE
+!                  WRITE(721,*) trim(CSTNR),' ',ITYPE
 
                DO III=1,ILEVOK
 

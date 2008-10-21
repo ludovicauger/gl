@@ -47,7 +47,6 @@
         INTEGER     idate(NSTA,6),jj
         CHARACTER*5 CINDIC(NSTA),CTEMP
         CHARACTER*10 CLDATE
-        CHARACTER*4 CFORMAT
 
 !==================================================
 
@@ -114,19 +113,8 @@
 
 
 !--- MODIFICATION
-
-!        if ( CFORMAT .EQ. 'NCDF' ) THEN
-!------------- NETCDF
-!          CALL EXT_SYNOP_NETCDF(ZLATA,ZLONA,INDIC,ITYPSTAA,
-!     /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
-!     /       ZPRE,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT)
-
-!         do jj=1,I_NB_MESS
-!              WRITE(CTEMP,'(I5.5)') INDIC(jj)
-!              CINDIC(JJ)=CTEMP
-!         end do
+! WE USE ONLY BUFR FORMAT !!!!!!
 !------------- BUFR
-!        else if ( CFORMAT .EQ. 'BUFR') THEN
 
         WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
 
@@ -134,8 +122,24 @@
      /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
      /       ZPRE,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT,CLDATE,
      /       PLATN,PLATS,PLONO,PLONE)
-!        end if
 
+!        if (input(1:4).eq.'ship')then
+!          OPEN(871,file='ship.txt')
+!        else
+!          OPEN(871,file='land.txt')
+!        endif
+
+!          WRITE(871,*) '***************'
+!          WRITE(871,*) trim(input),' ',I_NB_MESS
+!          DO JO=1,I_NB_MESS
+!           WRITE(871,*) '***************'
+!           WRITE(871,*) ZLATA(JO),ZLONA(JO),CINDIC(JO),
+!     /       ITYPSTAA(JO),IGEO(JO),ZALTA(JO),ZPMERA(JO),
+!     /       ZPSTAA(JO),ZT2M(JO),ZDEW2M(JO),ZDIR(JO),ZWSP(JO),ZNEB(JO),
+!     /       ZPRE(JO)
+!          ENDDO
+
+!          CLOSE(871)
 
 !
 !--- END MODIFICATION
@@ -370,7 +374,8 @@
 
 !  temperature a 2m
 
-        IF ( ZT2M(JO).NE.999999. AND. ZPSTA .NE. 999999.) THEN
+        IF ( ZT2M(JO).NE.999999. AND. (ZPSTA .NE. 999999. 
+     &  .OR. ZPMER .NE. 999999.)) THEN
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(10)
           ZPOB(INBP) = ZPSTA
@@ -399,7 +404,8 @@
 !     &       I_CQ_BDM(30,JO).NE.2      .AND.
 !     &           Z_DONNEES(30,JO).LE.Z_DONNEES(29,JO) ) THEN
          IF ( ZT2M(JO).NE.999999..AND.ZDEW2M(JO).NE.999999. 
-     &                          .AND. ZPSTA .NE. 999999.) THEN
+     &        .AND. (ZPSTA .NE. 999999.
+     &  .OR. ZPMER .NE. 999999.)) THEN
           ZT   = ZT2M(JO)  + 273.16           !Z_DONNEES(29,JO)
           ZTD  = ZDEW2M(JO)+ 273.16           !Z_DONNEES(30,JO)
 !---------------------------------------
@@ -418,9 +424,7 @@
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQPA, 3)
 !          IFLG(INBP) = KBITEC(IFLG(INBP),ICQUN,12)
            IFLG(INBP) = 2048
-           IF ( LRH2Q            .AND. 
-     &          ZPSTA .NE. RABSO .AND.
-     &          ZPSTA .NE. 999999. ) THEN
+           IF ( LRH2Q .AND. ZPSTA.NE.RABSO .AND. ZPSTA .NE. 999999. ) THEN
             ZDELTA = MAX( 0. , SIGN(1.,RTT-ZT) )
             ZES    = FOEW(ZT,ZDELTA)
             ZESOP  = ZES / ZPSTA
@@ -448,7 +452,8 @@
 !     &       I_CQ_BDM(27,JO).NE.2      .AND.
 !     &       I_CQ_BDM(28,JO).NE.2             ) THEN
          IF ( ZDIR(JO).NE.999999..AND.ZWSP(JO).NE.999999.
-     &                         .AND. ZPSTA .NE. 999999.) THEN
+     &        .AND.    (ZPSTA .NE. 999999.
+     &  .OR. ZPMER .NE. 999999.)) THEN 
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(56)
           ZPOB(INBP) = ZPSTA
@@ -469,7 +474,9 @@
 !     &       I_CQ_BDM(36,JO).NE.2             ) THEN
 
          IF ( ZNEB(JO).NE.999999..AND.ZNEB(JO).LE.100.
-     &      AND.ZNEB(JO).GE.0..AND. ZPSTA .NE. 999999.) THEN
+     &      AND.ZNEB(JO).GE.0. .AND.    (ZPSTA .NE. 999999.
+     &  .OR. ZPMER .NE. 999999.)) THEN
+
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(45)
           ZPOB(INBP) = ZPSTA

@@ -32,15 +32,15 @@
          character*5  input
 
          INTEGER idate(JP_NBX_PAR,6)
-         REAL       ZALTA(JP_NBX_PAR),
-     &              ZLATA(JP_NBX_PAR),ZLONA(JP_NBX_PAR)
+!         INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
+!         REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
+         REAL       ZALTA(JP_NBX_PAR),ZLATA(JP_NBX_PAR),ZLONA(JP_NBX_PAR)
 	 INTEGER    INDIC(JP_NBX_PAR),INBNIVA(JP_NBX_PAR),
      &              ITYPSTA(JP_NBX_PAR)
          INTEGER    IHEIGHT(JP_NBX_PAR,100),
      &              IDIR(JP_NBX_PAR,100),IWSP(JP_NBX_PAR,100)
 
         CHARACTER*10 CLDATE
-        CHARACTER*4 CFORMAT
 
 !============================================================
 
@@ -116,23 +116,14 @@
 
         
 !---------------------- FORMAT -----------------------------
-!---- NetCDF
-!        if ( CFORMAT .EQ. 'NCDF' ) THEN
-!        CALL EXT_TEMP_NETCDF(ZALTA,ZLATA,ZLONA,INDIC,INBNIVA,
-!     &           IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,idate,
-!     &           ITYPSTA,I_NB_MESS,I_CODE_RETOUR_EXT,
-!     &            input)
-
+! WE USE ONLY BUFR FORMAT !!!!!!!
 !---- BUFR
-!        else if ( CFORMAT .EQ. 'BUFR') THEN
-
          WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
 
            CALL EXT_EUROPROFIL_BUFR(ZALTA,ZLATA,ZLONA,INDIC,INBNIVA,
      &       IHEIGHT,IDIR,IWSP,idate,
      &       ITYPSTA,I_NB_MESS,I_CODE_RETOUR_EXT,
      &       input,CLDATE,PLATN,PLATS,PLONO,PLONE)
-!        end if
 !-------------------------------------------------------------
 
 !       do iii=1,I_NB_MESS
@@ -189,9 +180,9 @@
         INLV    = NABSO
         IRFL    = 11111
         ISTD    = 0
-        CLINDIC = '            '
-        CLLAT   = '            '
-        CLLON   = '            '
+        CLINDIC = 12H '        '
+        CLLAT   = 12H
+        CLLON   = 12H
         ICQLAT  = 1
         ICQLON  = 1
         ICQDAT  = 1

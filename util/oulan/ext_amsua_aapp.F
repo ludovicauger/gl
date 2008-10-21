@@ -17,6 +17,7 @@
       INTEGER       hours
       REAL          seconds
       INTEGER       iseconds
+      INTEGER       iANFOVS,iAnchan
 
       INTEGER       idate(6)
       PARAMETER ( JP_NBX_PAR = 20 , MAXSCL = 2000 )
@@ -151,11 +152,9 @@
              ZPOBA(iline+IS,ifov,3+ich) = FLOAT(ich)                   ! Channel number
              ZPRLA(iline+IS,ifov,3+ich) = RABSO
 	     if(ama1c_btemps(ich,ifov).ne.-999999)  then
-               ZVARA(iline+IS,ifov,3+ich) = 
-     x         FLOAT(ama1c_btemps(ich,ifov))/100. ! value of the Tb
+               ZVARA(iline+IS,ifov,3+ich) = FLOAT(ama1c_btemps(ich,ifov))/100. ! value of the Tb
              else
-	       ZVARA(iline+IS,ifov,3+ich) =
-     x        -FLOAT(ama1c_btemps(ich,ifov))
+	       ZVARA(iline+IS,ifov,3+ich) = -FLOAT(ama1c_btemps(ich,ifov))
              end if
              !!!!!!!!!!!
              !ideiglenes valtoztatas !!

@@ -26,7 +26,6 @@
       CHARACTER   CLRH2Q*3,CLFTSY*3,CLSSMIECH*3
       CHARACTER   CL_T_NE*3,CL_T_LA*3,CL_AT_NE*3,CL_AT_LA*3
       INTEGER     ILNMOIS(12)
-      CHARACTER   CFORMATC*4
 
       CLADAT        = '                    '
       CLERESO       = '   heures '
@@ -49,7 +48,6 @@
       CLMOIS(11)    = 'novembre '
       CLMOIS(12)    = 'decembre '
 
-      CFORMATC='BUFR'
 
       ILNMOIS( 1)   =  8
       ILNMOIS( 2)   =  8
@@ -90,9 +88,7 @@
       READ (NULNAM,NANBOB,ERR=103,END=104)
       CLOSE (NULNAM)
       GOTO 106
-
-      IF (CFORMATC .NE. 'BUFR' .AND. CFORMATC .NE. 'NCDF' ) 
-     / GOTO 105
+! WE USE ONLY BUFR FORMAT !!!!!
 
  101  WRITE (NULOUT,407)
       CALL OULAN_ERREUR(CLABORT)
@@ -104,9 +100,6 @@
       CALL OULAN_ERREUR(CLABORT)
 
  104  WRITE (NULOUT,410)
-      CALL OULAN_ERREUR(CLABORT)
-
- 105  WRITE (NULOUT,413)
       CALL OULAN_ERREUR(CLABORT)
 
  106  CONTINUE
@@ -323,6 +316,7 @@
       ENDIF
 
       IF ( LSYNOP      ) WRITE (CLNBOB( 1),'(I6)') NBSYNOP
+      IF ( LGPSSOL     ) WRITE (CLNBOB( 1),'(I6)') NBGPSSOL
       IF ( LSHIP       ) WRITE (CLNBOB( 2),'(I6)') NBSHIP
       IF ( LSYNOR      ) WRITE (CLNBOB( 3),'(I6)') NBSYNOR
       IF ( LAIREP      ) WRITE (CLNBOB( 4),'(I6)') NBAIREP
@@ -415,7 +409,6 @@
      &       ,'    = ',I2,//,' LSSMIECH  = ',A3,/,' NSSMISAUT = ',I2,/)
  412  FORMAT(/,' L_TOVS_NESDIS    = ',A3,/,' L_TOVS_LANNION   = ',A3,/,
      &         ' L_ATOVS_NESDIS   = ',A3,/,' L_ATOVS_LANNION  = ',A3,/)
- 413  FORMAT(/,' Format CFORMATC not valid: either BUFR or NCDF',/)
 !-----------------------------------------------------------------------
       RETURN
       END

@@ -560,8 +560,16 @@ END IF
                 NN_S(J_STN) = NTOTAL
                 DD_S(J_STN) = DD
                 FF_S(J_STN) = FF
-                TT_S(J_STN) = TT - 273.16
-                TD_S(J_STN) = TD - 273.16
+                IF(TT .LT. 10000) THEN
+                   TT_S(J_STN) = TT - 273.16
+                ELSE
+                   TT_S(J_STN) = TT
+                ENDIF
+                IF(TD .LT. 10000) THEN
+                   TD_S(J_STN) = TD - 273.16
+                ELSE
+                   TD_S(J_STN) = TD
+                ENDIF
                 PP_S(J_STN) = PP
                 PS_S(J_STN) = PS
                 RR_S(J_STN) = RR
@@ -673,7 +681,7 @@ END IF
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*) 'ERROR IN BUS012   = ', NSKIP(1)
-           WRITE (NOUT,*) 'NOT TEMP OBS      = ', NSKIP(2)
+           WRITE (NOUT,*) 'NOT SYNOP OBS     = ', NSKIP(2)
            WRITE (NOUT,*) 'ERROR IN BUFREX   = ', NSKIP(3)
            WRITE (NOUT,*) 'ERROR IN BUSEL    = ', NSKIP(4)
            WRITE (NOUT,*) 'DATE/TIME CHECK   = ', NSKIP(5)

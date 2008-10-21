@@ -130,6 +130,8 @@
             KNCMOCH = NGTHRB
          ELSE IF ( CDTYPM.EQ.'TOVSAMSUB ' ) THEN
             KNCMOCH = NGTHRB
+         ELSE IF ( CDTYPM.EQ.'GPSSOL    ' ) THEN
+            KNCMOCH = NPGPS + KSYSNAV *1000000
          ELSE
             KNCMOCH = NABSI
          ENDIF
@@ -162,17 +164,19 @@
          ENDIF
 
 !--------------------------------------------------------------------
-
-!  - 4 -  Initialisation de la zone gèographique
+!! andrea : comment out geographic initialization
+!!          as from cycle 29 onwards
+!!
+!  - 4 -  Initialisation de la zone geographique
 !         --------------------------------------
 
-         IF ( PLAT.LE.90. .AND. PLAT.GT.20. ) THEN
-            KNCMOCH = KNCMOCH + 10000000
-         ELSE IF ( PLAT.LE.20. .AND. PLAT.GT.-20. ) THEN
-            KNCMOCH = KNCMOCH + 20000000
-         ELSE IF ( PLAT.LE.-20. .AND. PLAT.GE.-90. ) THEN
-            KNCMOCH = KNCMOCH + 30000000
-         ENDIF
+!!         IF ( PLAT.LE.90. .AND. PLAT.GT.20. ) THEN
+!!            KNCMOCH = KNCMOCH + 10000000
+!!         ELSE IF ( PLAT.LE.20. .AND. PLAT.GT.-20. ) THEN
+!!            KNCMOCH = KNCMOCH + 20000000
+!!         ELSE IF ( PLAT.LE.-20. .AND. PLAT.GE.-90. ) THEN
+!!            KNCMOCH = KNCMOCH + 30000000
+!!         ENDIF
 
 !-----------------------------------------------------------------------
 

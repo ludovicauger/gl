@@ -1,7 +1,6 @@
       SUBROUTINE EXT_LAM_BUOY(KNBMESS,KNBMECR,CDTYPM,KNBWAG,KAUSTRA,
      S           PLATN,PLATS,PLONO,PLONE,KPLEIN,input)
 !-----------------------------------------------------------------------
-
       IMPLICIT LOGICAL(L)
 
 
@@ -116,6 +115,7 @@
 !     /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
 !     /       ZPRE,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT)
 !------------- BUFR
+! WE USE ONLY BUFR FILES !!!
         WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
         CALL EXT_BUOY_BUFR(ZLATA,ZLONA,INDIC,ITYPSTAA,
      /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
@@ -181,9 +181,9 @@
         IOTP = NDRIBU
         ZLAT = ZLATA(JO)             !Z_DONNEES(18,JO)
         ZLON = ZLONA(JO)             !Z_DONNEES(19,JO)
-
-        IF (INT(ZLAT) .EQ. 999999 .OR.
-     &      INT(ZLON) .EQ. 999999) CYCLE OBS_BCLE
+!        IF ( I_CQ_BDM(18,JO).EQ.2 .OR. I_CQ_BDM(19,JO).EQ.2 )
+!     &    CYCLE OBS_BCLE
+        IF (INT(ZLAT).EQ.999999 .OR. INT(ZLON) .EQ. 999999) CYCLE OBS_BCLE
         WRITE (CLLAT(2:11),'(F10.5)') ZLAT
         WRITE (CLLON(2:11),'(F10.5)') ZLON
 
@@ -334,7 +334,7 @@
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(10)
           ZPOB(INBP) = ZPSTA
-          ZVAR(INBP) = ZT2M(JO)
+          ZVAR(INBP) = ZT2M(JO) + 273.16
           ICQPA      = 3
 !          IF ( I_CQ_BDM(29,JO).NE.NABSI ) ICQPA = I_CQ_BDM(29,JO)
 !          IFLG(INBP) = 0
@@ -357,8 +357,8 @@
 !     &           Z_DONNEES(30,JO).LE.Z_DONNEES(29,JO) ) THEN
          IF ( INT(ZT2M(JO)).NE.999999 .AND.INT(ZDEW2M(JO)).NE.999999 
      &                          .AND. INT(ZPSTA) .NE. 999999) THEN
-          ZT   = ZT2M(JO)
-          ZTD  = ZDEW2M(JO)
+          ZT   = ZT2M(JO) + 273.16
+          ZTD  = ZDEW2M(JO) + 273.16
           INBP = INBP + 1
           IVNM(INBP) = NVNUMB(7)
           ZPOB(INBP) = ZPSTA

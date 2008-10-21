@@ -647,7 +647,7 @@ END IF
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*) 'ERROR IN BUS012   = ', NSKIP(1)
-           WRITE (NOUT,*) 'NOT TEMP OBS      = ', NSKIP(2)
+           WRITE (NOUT,*) 'NOT AIRCRAFT OBS  = ', NSKIP(2)
            WRITE (NOUT,*) 'ERROR IN BUFREX   = ', NSKIP(3)
            WRITE (NOUT,*) 'ERROR IN BUSEL    = ', NSKIP(4)
            WRITE (NOUT,*) 'DATE/TIME CHECK   = ', NSKIP(5)

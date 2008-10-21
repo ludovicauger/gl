@@ -34,8 +34,7 @@
          INTEGER idate(JP_NBX_PAR,6)
 !         INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)
 !         REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
-         REAL       ZALTA(JP_NBX_PAR),
-     &              ZLATA(JP_NBX_PAR),ZLONA(JP_NBX_PAR)
+         REAL       ZALTA(JP_NBX_PAR),ZLATA(JP_NBX_PAR),ZLONA(JP_NBX_PAR)
 	 INTEGER    INBNIVA(JP_NBX_PAR),
      &              ITYPSTA(JP_NBX_PAR)
          INTEGER    IPRES(JP_NBX_PAR,100),IGEO(JP_NBX_PAR,100),
@@ -45,7 +44,6 @@
 
          CHARACTER*5 CINDIC(JP_NBX_PAR)
          CHARACTER*10 CLDATE
-         CHARACTER*4 CFORMAT
 
 !============================================================
 
@@ -260,7 +258,7 @@
 !     &             NINT( Z_DONNEES(2,JO) )
 
           CLINDIC(3:7)=CINDIC(JO)     !IINDIC
-	  WRITE(722,*) trim(CLINDIC(3:7)),' ',ITYPRS
+!	  WRITE(722,*) trim(CLINDIC(3:7)),' ',ITYPRS
           
 !        ELSE
 !          IVALCL = NINT( Z_DONNEES(3,JO) )

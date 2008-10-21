@@ -18,12 +18,16 @@
 !     29.05.07 -- A.Storto: Modifications of BUFR arrays dimensions
 !     17.07.07 -- A.Storto: Support to METOP and improved ATOVS selection
 !     08.11.07 -- A.Storto: Support to IASI data
+!     15.01.08 -- A.Storto: Support to GPS-ZTD
+!     23.05.08 -- A.Storto: Support to Scatterometers data
+!     22.09.08 -- A.Storto: Better handling of TEMP subtypes
 !
 !
 !     SYNOP (land/auto)      -> synop
 !     TEMP  (land)           -> temp
 !     TEMP  (ship)           -> temps
-!     TEMP  (drop/mobile)    -> tempo
+!     TEMP  (drop)           -> tempd
+!     TEMP  (mobile)         -> tempm
 !     PILOT (land/ship)      -> pilo
 !     EUROPR(land/ship)      -> europ
 !     BUOY  (dribu)	     -> buoy
@@ -32,6 +36,10 @@
 !     ACARS                  -> acars
 !     SATOB/AMV		     -> satob2,3,4,5,6,7  
 !     ATOVS		     -> amsua, amsub
+!     IASI 		     -> iasi
+!     GPS-ZTD                -> gpsso
+!     QUICKSCAT              -> qscat
+!     ASCAT                  -> ascat
 !
 !
 
@@ -39,17 +47,17 @@
 
       INTEGER,PARAMETER :: IBLEN=300000
       INTEGER :: IRET, ILEN, IBUFF(IBLEN), ILOOP, NUMTOTAL
-      INTEGER,PARAMETER :: IBFLEN=300000, MAXT=20
+      INTEGER,PARAMETER :: IBFLEN=300000, MAXT=24
       INTEGER :: NINPUT, IUNIT1,NMESSIN,NMESSOUT
       INTEGER :: II,NTOTARGS,JJ,NTOTF,NSOPT,IUNIT2(MAXT)
       CHARACTER(len=200) :: CNINPUT, YARG, YARG2
       CHARACTER(len=200) :: COUTFILE(MAXT)
       LOGICAL :: LFILE,LEXIST, SKIPTHISMES,LINP,LRECORD,LSHIP,LAMSU
-      INTEGER :: IARGC
+      INTEGER,EXTERNAL :: IARGC
       INTEGER :: ISENSOR,ISATID
 !--- Bufr specifics
       INTEGER :: JSUP,JSEC0,JSEC1,JSEC2,JSEC3,JSEC4
-      PARAMETER (JSUP=9,JSEC0=3,JSEC1=40,JSEC2=4096,JSEC3=4,JSEC4=2)
+      PARAMETER (JSUP=9,JSEC0=3,JSEC1=40,JSEC2=64,JSEC3=4,JSEC4=2)
       INTEGER ::  KSUP(JSUP),KSEC0(JSEC0),KSEC1(JSEC1),KSEC2(JSEC2),&
       &           KSEC3(JSEC3),KSEC4(JSEC4)
       INTEGER,PARAMETER :: KELEM=80000
@@ -68,7 +76,7 @@
     & NTESHIP,NTEDROP,NTEMOBI,NPIL,NPILAND,NPISHIP,NBUOY,NDRIBU,&
     & NSHIP,NSA,NSS,NAS,NSSR,NSR,NSAR,NOTHER,NAIR,NAMD,NACAR,NAIRCRAFT,&
     & NEUROP,NSATOB,NSATO2,NSATO3,NSATO4,NSATO5,NSATO6,NSATO7,&
-    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI
+    & NATOVS,NAMSUA,NAMSUB,NATOTHER,NMHS,NIASI,NGPSSOL,NASCAT,NQSCAT
 !--- Verbose ATOVS
       INTEGER, PARAMETER :: MAX_NOAA=12, MAX_METOP=3
       INTEGER :: NOAA_COUNT(MAX_NOAA), METOP_COUNT(MAX_METOP)
@@ -83,6 +91,7 @@
       IERRAMSUB = 0
       INAQUA    = 0
 
+      NGPSSOL=0  
       NSYN=0  
       NSYNLAND=0 
       NSYNAUTO=0 
@@ -127,6 +136,9 @@
       NMHS=0
       NIASI=0
       NATOTHER=0
+
+      NASCAT=0
+      NQSCAT=0
 
       NOAA_COUNT=0
       METOP_COUNT=0
@@ -219,7 +231,7 @@
 !---- DEFINE AND OPEN OUTPUT FILES
 !---- NTOTF is the actual number of output files
 
-      NTOTF=19  
+      NTOTF=23
       COUTFILE(1)='synop'
       COUTFILE(2)='pilo'
       COUTFILE(3)='temp'
@@ -229,7 +241,7 @@
       COUTFILE(7)='acars'
       COUTFILE(8)='europ'
       COUTFILE(9)='temps'
-      COUTFILE(10)='tempo'
+      COUTFILE(10)='tempd'
       COUTFILE(11)='sato2'
       COUTFILE(12)='sato3'
       COUTFILE(13)='sato4'
@@ -239,6 +251,10 @@
       COUTFILE(17)='amsua'
       COUTFILE(18)='amsub'
       COUTFILE(19)='iasi'
+      COUTFILE(20)='gpsso'
+      COUTFILE(21)='qscat'
+      COUTFILE(22)='ascat'
+      COUTFILE(23)='tempm'
 
     IF(LSHIP) THEN
       IF (NSOPT.EQ.3) THEN
@@ -315,6 +331,16 @@
 
          SELECT CASE (NSUBTYPE)
          
+           CASE(138) !--- QUICKSCAT
+           
+            NQSCAT=NQSCAT + 1
+            KTYPE=21
+
+           CASE(139) !--- ASCAT
+           
+            NASCAT=NASCAT + 1
+            KTYPE=22
+
            CASE(1)   !--- SYNOP LAND
            
             NSYNLAND=NSYNLAND+1
@@ -389,7 +415,7 @@
            
             NTEMOBI=NTEMOBI+1
             NTEM=NTEM+1
-            KTYPE=10
+            KTYPE=23
 
             CASE(142)   !--- AIREP
 
@@ -476,6 +502,11 @@
             NOTHER = NOTHER + 1
             SKIPTHISMES=.TRUE.
            END IF
+
+            CASE(110)    !--- ZTD from GPS
+
+            NGPSSOL=NGPSSOL+1
+            KTYPE=20
  
             CASE(21)    !--- DRIBU SURFACE
 
@@ -686,6 +717,13 @@
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
+      WRITE(*,*) 'GPS  : ', NGPSSOL, ' reports:'
+      WRITE(*,*) '      GPS Zenith Total Delay  :', NGPSSOL
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
       WRITE(*,*) 'TEMP : ', NTEM, ' reports:'
       WRITE(*,*) '      TEMP LAND               :',  NTELAND
       WRITE(*,*) '      TEMP SHIP               :',  NTESHIP
@@ -777,6 +815,13 @@
   END IF
 
       WRITE(*,*) ' '
+      WRITE(*,*) '----- '
+      WRITE(*,*) ' '
+      WRITE(*,*) 'SCATT: ', NASCAT+NQSCAT, ' reports:'
+      WRITE(*,*) '      QUICKSCAT               :',  NQSCAT
+      WRITE(*,*) '      ASCAT                   :',  NASCAT
+
+      WRITE(*,*) ' '
       WRITE(*,*) ' '
       WRITE(*,*) '----- '
       WRITE(*,*) ' '
@@ -810,7 +855,7 @@
      WRITE(*,*) '          Nota Bene: If -s1,-s2 or -s3 are not specified'
      WRITE(*,*) '                     synop_ship will not be extracted'
      WRITE(*,*) ' '
-     WRITE(*,*) '          -a  : Extracts ATOVS in files amsua and amsub'
+     WRITE(*,*) '          -a  : Extracts ATOVS in files \'amsua\' and \'amsub\''
      WRITE(*,*) ' '
      WRITE(*,*) '          -r  : Extracts also record messages (synop)'
      WRITE(*,*) ' '

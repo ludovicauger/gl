@@ -47,7 +47,7 @@
       LOGICAL lamsub !(20)
       LOGICAL lmhs001,lmhs002,lmhs003
       LOGICAL lmhs00 !(20)
-      INTEGER   I_NB_MESS1(20),IT
+      INTEGER   I_NB_MESS1(20),IT,I_NB_MESS
       INTEGER   IS
       CHARACTER*7 amsub(20)
       data amsub /'amsub01','amsub02','amsub03','amsub04','amsub05',
@@ -249,8 +249,7 @@
           WRITE (CLLAT(2:11),'(F10.5)') ZLAT
           WRITE (CLLON(2:11),'(F10.5)') ZLON
            ICODPRO=254
-          CALL OULAN_CAROBS_new(IOTP,CDTYPM,ICODPRO,
-     &                          IZERO,IZERO,ZLAT,IOCH)
+          CALL OULAN_CAROBS_new(IOTP,CDTYPM,ICODPRO,IZERO,IZERO,ZLAT,IOCH)
 !          CALL OULAN_CAROBS(IOTP,CDTYPM,IZERO,IZERO,IZERO,IZERO,
 !     &                      IZERO,IZERO,IZERO,ZLAT,IOCH)
 

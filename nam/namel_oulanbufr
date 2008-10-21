@@ -1,5 +1,4 @@
  &NADIRS
-   CFORMAT         =  'BUFR',
    NDATE           =   DDATE,
    NRESO           =   HHOUR,
    LZONEA          =  .TRUE.,
@@ -16,6 +15,7 @@
    LTOVSAMSUB      = .FALSE.,
    LTOVSHIRS       = .FALSE.,
    LTEMP           = .TRUE.,
+   LTEMPDROP       = .TRUE.,
    LTEMPSHIP       = .TRUE.,
    LSYNOP          = .TRUE.,
    LSHIP           = .TRUE.,
@@ -32,6 +32,7 @@
    NBTOVSAMSUB     =    80000,
    NBTOVSHIRS      =     8000,
    NBTEMP          =     1000,
+   NBTEMPDROP      =     1000,
    NBTEMPSHIP      =     1000,
    NBPILOT         =     1000,
    NBSYNOP         =    30000,
