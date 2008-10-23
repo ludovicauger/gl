@@ -38,6 +38,8 @@ SUBROUTINE any2any(infile,outfile)
 
  USE output_control, ONLY : setup_output
 
+ USE uv_buffer
+
  IMPLICIT NONE
 
 
@@ -132,17 +134,19 @@ SUBROUTINE any2any(infile,outfile)
  ! and finally write the result
  !
 
- low_mem = (                                           &
-             ( .NOT. do_plev  ) .AND.                  &
-             ( .NOT. rot_diff ) .AND.                  &
-             ( npppkey == 0   ) .AND.                  &
-             ( TRIM(output_format) == 'GRIB' ) .AND.   &
-             ( TRIM(input_format ) /= 'LFI' )          &
+ low_mem = (                                          &
+             ( linterp_field ) .AND.                  &
+             ( .NOT. do_plev ) .AND.                  &
+             ( npppkey == 0  ) .AND.                  &
+             ( TRIM(output_format) == 'GRIB' ) .AND.  &
+             ( TRIM(input_format ) /= 'LFI' )         &
            )
 
- IF ( low_mem )                                                    &
- CALL setup_output(outgeo,glist%geo%nlev,glist%ahalf,glist%bhalf,  &
-                   outfile,infile,output_format,ounit)
+ IF ( low_mem ) THEN
+    CALL setup_output(outgeo,glist%geo%nlev,glist%ahalf,glist%bhalf,  &
+                      outfile,infile,output_format,ounit)
+    IF ( rot_diff ) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,outgeo%nlev)
+ ENDIF
 
  !
  ! Setup interpolation
@@ -331,7 +335,17 @@ SUBROUTINE any2any(infile,outfile)
           IF (printlev > 1 ) CALL print_gribkey('Copy:',readkey(j))
        ENDIF
 
-       IF ( low_mem ) CALL general_output(ounit,readkey(j),allfld,output_format)
+       IF ( low_mem ) THEN
+
+         IF ( ((readkey(j)%ppp == 33)  .OR.                    &
+               (readkey(j)%ppp == 34)) .AND. rot_diff  )       &
+         CALL check_uv_buffer(ounit,output_format,             &
+                              ingeo,outgeo,                    &
+                              readkey(j),allfld)
+
+         CALL general_output(ounit,readkey(j),allfld,output_format)
+
+       ENDIF
 
        j = j + 1
        IF ( j > nreadkey ) EXIT READ_LOOP
@@ -339,11 +353,19 @@ SUBROUTINE any2any(infile,outfile)
  ENDDO READ_LOOP
 
  IF ( low_mem ) THEN
+
+    !
+    ! Close files and clear memory
+    !
+
     CALL aclose(lunit,input_format ,'READ' ,iret)
     CALL aclose(ounit,output_format,'WRITE',iret)
     CALL clear_interpol
     IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
+    IF (rot_diff) CALL clear_uv_buffer
+
     RETURN
+
  ENDIF
 
  !
