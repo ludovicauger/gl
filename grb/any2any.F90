@@ -27,7 +27,8 @@ SUBROUTINE any2any(infile,outfile)
                        interpolate,resample, is_a_field,demand_inside,  &
                        gp_lat,gp_lon,lat_ind,lon_ind,int_print
 
- USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon
+ USE rotations, ONLY : rotate_winds,rotate_a_field,rp_lat,rp_lon,       &
+                       clear_rotation 
 
  USE namelist_control, ONLY : outgeo,readkey,pppkey,                    &
                               order,                                    &
@@ -145,7 +146,7 @@ SUBROUTINE any2any(infile,outfile)
  IF ( low_mem ) THEN
     CALL setup_output(outgeo,glist%geo%nlev,glist%ahalf,glist%bhalf,  &
                       outfile,infile,output_format,ounit)
-    IF ( rot_diff ) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,outgeo%nlev)
+    IF ( rot_diff ) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,nreadkey,readkey)
  ENDIF
 
  !
@@ -363,6 +364,7 @@ SUBROUTINE any2any(infile,outfile)
     CALL clear_interpol
     IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
     IF (rot_diff) CALL clear_uv_buffer
+    IF (rot_diff) CALL clear_rotation
 
     RETURN
 
@@ -723,7 +725,12 @@ SUBROUTINE any2any(infile,outfile)
 
     END SELECT
 
+ !
+ ! Clear memory 
+ !
+
  CALL clear_interpol
+ IF (rot_diff) CALL clear_rotation
  IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
    
  RETURN

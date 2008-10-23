@@ -28,7 +28,10 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
  !-----------------------------------------------
 
- IF ( do_setup_uv_buffer) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,outgeo%nlev)
+ IF ( do_setup_uv_buffer ) THEN
+   WRITE(6,*)'Call setup_uv_buffer once before check_uv_buffer'
+   CALL abort
+ ENDIF
 
  SELECT CASE(inkey%ppp) 
  CASE(33)

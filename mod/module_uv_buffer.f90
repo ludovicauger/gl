@@ -24,15 +24,23 @@ MODULE uv_buffer
  !--------------------------------------------------------
  !--------------------------------------------------------
 
- SUBROUTINE setup_uv_buffer(nlon,nlat,nlev)
+ SUBROUTINE setup_uv_buffer(nlon,nlat,nkey,key)
 
   IMPLICIT NONE
 
-  INTEGER :: nlon,nlat,nlev
+  INTEGER, INTENT(IN) :: nlon,nlat,nkey
+  TYPE(gribkey), INTENT(IN) :: key(nkey)
+
+  INTEGER :: i
 
   CALL clear_uv_buffer
 
-  ALLOCATE(uvfld(nlon,nlat,nlev),uvkey(nlev))
+  nuvkey = 0
+  DO i=1,nkey
+     IF ( key(i)%ppp == 033 ) nuvkey = nuvkey +1
+  ENDDO
+
+  ALLOCATE(uvfld(nlon,nlat,nuvkey),uvkey(nuvkey))
 
   nuvkey = 0
 
