@@ -26,43 +26,49 @@ MODULE sections
 !
       INTEGER, PARAMETER :: KSEC0 = 2
       INTEGER :: ISEC0 (KSEC0)
+      INTEGER :: OISEC0 (KSEC0)
 !
 !     Array for integer parameters from section 1 of GRIB message.
 !
       INTEGER, PARAMETER :: KSEC1 = 1024
       INTEGER :: ISEC1(KSEC1)
+      INTEGER :: OISEC1(KSEC1)
 !
 !     Array for integer parameters from section 2 of GRIB message.
 ! 
       INTEGER, PARAMETER :: KSEC2 = 1024
       INTEGER :: ISEC2(KSEC2)
+      INTEGER :: OISEC2(KSEC2)
 !
 !     Array for integer parameters from section 3 of GRIB message.
 !
       INTEGER, PARAMETER :: KSEC3 = 2
       INTEGER :: ISEC3(KSEC3)
+      INTEGER :: OISEC3(KSEC3)
 !
 !     Array for integer parameters from section 4 of GRIB message.
 !
       INTEGER, PARAMETER :: KSEC4 = 512
       INTEGER :: ISEC4(KSEC4)
+      INTEGER :: OISEC4(KSEC4)
 !
 !     Array for real parameters from section 2 of GRIB message.
 !
       INTEGER, PARAMETER :: RSEC2 = 512
       REAL :: ZSEC2 (RSEC2)
+      REAL :: OZSEC2 (RSEC2)
 !
 !     Array for real parameters from section 3 of GRIB message.
 !
       INTEGER, PARAMETER :: RSEC3 = 2
       REAL :: ZSEC3 (RSEC3)
+      REAL :: OZSEC3 (RSEC3)
 !
 !     Array for real parameters from section 4 of GRIB message.
 !     This is the binary data section and the array to hold
 !     the unpacked data may need to be 4 times as long as that
 !     for the packed data.
 !
-      REAL :: ZSEC4 (JPACK * JPBYTE)
 
  CONTAINS
 
@@ -70,9 +76,11 @@ MODULE sections
  ! -----------------------------------------------------------------
  !
 
- SUBROUTINE gribinfo
+ SUBROUTINE gribinfo(zsec4)
 
   IMPLICIT NONE
+
+  REAL :: zsec4(*)
 
   !
   !     Print section 0 , 1 , 2 and 3 (if present) and 4.

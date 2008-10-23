@@ -2,7 +2,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  USE griblist
  USE sections
- USE namelist_control, ONLY : printlev
+ USE namelist_control, ONLY : printlev,lffmin,ffmin
 
  IMPLICIT NONE
 
@@ -30,7 +30,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
 
  IF (do_set_ksec) THEN
 
-    CALL set_ksec(key,geo)
+    CALL set_ksec(key,geo,lffmin,ffmin)
 
     !
     ! Set vertical levels
@@ -51,30 +51,32 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
              glist%bhalf(i) = 2. * glist%bfull(i) - glist%bhalf(i+1)
           ENDDO
 
-          isec2(12) = (geo%nlev+1) * 2 
-          zsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
-          zsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
+          oisec2(12) = (geo%nlev+1) * 2 
+          ozsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
+          ozsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
    
        ELSE
 
           IF (printlev > 1 ) WRITE(6,*)'No levels given, set nlev = 0'
-          isec2(12) = 0
+          oisec2(12) = 0
 
        ENDIF
     
     ELSE
 
-       isec2(12) = (geo%nlev+1) * 2 
-       zsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
-       zsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
+       oisec2(12) = (geo%nlev+1) * 2 
+       ozsec2(10+1         :10+   geo%nlev+1 ) = glist%ahalf
+       ozsec2(10+geo%nlev+2:10+2*(geo%nlev+1)) = glist%bhalf
 
     ENDIF
 
+    do_set_ksec = .FALSE.
+
  ELSE
 
-    isec1(06) = key%ppp
-    isec1(07) = key%ttt
-    isec1(08) = key%lll
+    oisec1(06) = key%ppp
+    oisec1(07) = key%ttt
+    oisec1(08) = key%lll
 
  ENDIF
 
@@ -92,7 +94,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
  ! Encode grib message
  !
 
- CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,      &
+ CALL gribex(oisec0,oisec1,oisec2,ozsec2,oisec3,ozsec3,oisec4,      &
              fld,ilen,grib,jpack,word,'C',iret)
 
  IF ( iret /=0 ) THEN
@@ -103,7 +105,7 @@ SUBROUTINE gwrite(ounit,geo,key,fld)
     ALLOCATE(tmp(geo%nlon,geo%nlat))
 
     tmp = -999.
-    CALL gribex(isec0,isec1,isec2,zsec2,isec3,zsec3,isec4,   &
+    CALL gribex(oisec0,oisec1,oisec2,ozsec2,oisec3,ozsec3,oisec4,   &
                 tmp,ilen,grib,jpack,word,'C',iret)
 
     DEALLOCATE(tmp)

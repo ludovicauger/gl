@@ -26,6 +26,8 @@ SUBROUTINE gropen (lunit,gribfile)
  
  CHARACTER(LEN=01) :: CF='I'
 
+ REAL :: zsec4 (jpack * jpbyte)
+
  ! -----------------------------------------------------------------
 
  ! Open gribfile
@@ -86,7 +88,7 @@ SUBROUTINE gropen (lunit,gribfile)
     ENDIF
 
     IF (lgribinfo)CALL printksec
-    IF (lgribinfo)CALL gribinfo
+    IF (lgribinfo)CALL gribinfo(zsec4)
 
     ! Extract geometry if not done
 

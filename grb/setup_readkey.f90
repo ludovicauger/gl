@@ -1,4 +1,4 @@
-SUBROUTINE setup_readkey(nreadkey,npppkey)
+SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
  !
  ! Setup readkey and pppkey depending on users choice
@@ -18,6 +18,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
 
  ! Input
  INTEGER, INTENT(INOUT) :: nreadkey,npppkey
+ LOGICAL, INTENT(INOUT) :: do_plev
 
  ! Local
  INTEGER       :: i,j,k,nloop
@@ -200,6 +201,29 @@ SUBROUTINE setup_readkey(nreadkey,npppkey)
        WRITE(6,*)'Increase maxkey to ', nreadkey,npppkey,npppkey+nreadkey
        CALL abort
     ENDIF
+ ENDIF
+
+ do_plev = .FALSE.
+
+ IF ( npppkey > 0 ) THEN
+
+   !
+   ! Check if postp_pressure_levels should be called
+   !
+
+   DO j=nreadkey+1,npppkey
+
+    do_plev = ( readkey(j)%ttt == 100 .OR.      &
+                readkey(j)%ttt == 125 .OR.      &
+              ( readkey(j)%ppp == 001 .AND.     &  
+                readkey(j)%lll == 000 .AND.     &  
+                readkey(j)%ttt == 103 ))
+
+
+    IF ( do_plev ) EXIT
+
+   ENDDO
+
  ENDIF
 
  IF (printlev > 0 ) WRITE(6,*)

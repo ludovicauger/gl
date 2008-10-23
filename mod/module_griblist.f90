@@ -13,7 +13,7 @@ MODULE griblist
 
  SAVE
 
- INTEGER,PARAMETER :: maxkey = 25000
+ INTEGER,PARAMETER :: maxkey = 2000
 
  TYPE (gribhead) :: glist
  SAVE glist
@@ -75,24 +75,26 @@ MODULE griblist
  !------------------------------------------------
  !
 
- SUBROUTINE clear_gribhead
+ SUBROUTINE clear_gribhead(g)
 
     IMPLICIT NONE
 
-    IF (glist%allocated) DEALLOCATE(glist%key)
-    IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf)
-    IF (ASSOCIATED(glist%bhalf)) DEALLOCATE(glist%bhalf)
-    IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull)
-    IF (ASSOCIATED(glist%bfull)) DEALLOCATE(glist%bfull)
+    TYPE(gribhead), INTENT(INOUT) :: g
 
-    glist%nkey       = 0
-    glist%allocated  = .false.
-    glist%geo%do_geo = .true.
-    glist%get_vlev   = .true.
+    IF (g%allocated) DEALLOCATE(g%key)
+    IF (ASSOCIATED(g%ahalf)) DEALLOCATE(g%ahalf)
+    IF (ASSOCIATED(g%bhalf)) DEALLOCATE(g%bhalf)
+    IF (ASSOCIATED(g%afull)) DEALLOCATE(g%afull)
+    IF (ASSOCIATED(g%bfull)) DEALLOCATE(g%bfull)
 
-    glist%geo%nlev = 0
-    glist%geo%lonc = 999.
-    glist%geo%latc = 999.
+    g%nkey       = 0
+    g%allocated  = .false.
+    g%geo%do_geo = .true.
+    g%get_vlev   = .true.
+
+    g%geo%nlev = 0
+    g%geo%lonc = 999.
+    g%geo%latc = 999.
 
     RETURN
 
