@@ -100,6 +100,7 @@ PROGRAM gl
        CALL getarg(i,outfile)
 
 #ifdef ALADIN
+#ifdef FLUX
     CASE('-W')
        write_gmt      = .TRUE.
        lpp_2D         = .TRUE.
@@ -111,6 +112,7 @@ PROGRAM gl
        lpp_2D         = .TRUE.
        found_namelist = .TRUE.
        input_format = 'FA'
+#endif FLUX
 
     CASE('-e')
        lecmwf  = .TRUE.
@@ -149,7 +151,7 @@ PROGRAM gl
        input_format = 'LFI'
 
 #else
-    CASE('-e','-d','-p','-a','-c','-f','l','w')
+    CASE('-e','-d','-p','-a','-c','-f','l','w','W')
 
 #endif
 
@@ -294,7 +296,7 @@ PROGRAM gl
           CALL abort
        ENDIF
 
-       CALL clear_gribhead
+       CALL clear_gribhead(glist)
 
        STOP
     ENDIF
@@ -343,6 +345,6 @@ PROGRAM gl
  CALL clear_cadre
  CALL clear_spectral
 #endif
- CALL clear_gribhead
+ CALL clear_gribhead(glist)
 
 END PROGRAM gl

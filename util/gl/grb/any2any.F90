@@ -36,6 +36,8 @@ SUBROUTINE any2any(infile,outfile)
                               lphys_area,printlev,lpp_2d,               &
                               write_gmt,ldemand_inside,lresample
 
+ USE output_control, ONLY : setup_output
+
  IMPLICIT NONE
 
 
@@ -65,16 +67,17 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Function
 
- LOGICAL :: same_geo
+ LOGICAL :: geo_diff,rot_diff
  
- LOGICAL :: lmakemean_local,lwrap,do_plev
+ LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem
 
  ! ----------------------------------------------------------------
+ printlev = 1
 
  lunit = 30
  ounit = 31
 
- do_plev = .TRUE.
+ low_mem = .FALSE.
 
  !
  ! Open infile in order to get geometry and fill file index
@@ -109,21 +112,43 @@ SUBROUTINE any2any(infile,outfile)
 
  lwrap = .FALSE.
  CALL adjust_area(ingeo,outgeo,lwrap)
+ CALL same_geo(ingeo,outgeo,geo_diff,rot_diff)
 
  !
  ! Setup read list according to readkey
  ! Copy date and time to the inkey
  !
 
- CALL setup_readkey(nreadkey,npppkey)
+ CALL setup_readkey(nreadkey,npppkey,do_plev)
 
  inkey = readkey(1)
+
+ !
+ ! Check if we can do this cheap
+ ! low_mem = T means we write every field 
+ ! once it's read
+ ! low_mem = F means we first read everything
+ ! possibly does some postprocessing 
+ ! and finally write the result
+ !
+
+ low_mem = (                                           &
+             ( .NOT. do_plev  ) .AND.                  &
+             ( .NOT. rot_diff ) .AND.                  &
+             ( npppkey == 0   ) .AND.                  &
+             ( TRIM(output_format) == 'GRIB' ) .AND.   &
+             ( TRIM(input_format ) /= 'LFI' )          &
+           )
+
+ IF ( low_mem )                                                    &
+ CALL setup_output(outgeo,glist%geo%nlev,glist%ahalf,glist%bhalf,  &
+                   outfile,infile,output_format,ounit)
 
  !
  ! Setup interpolation
  !
 
- IF (.NOT. same_geo(ingeo,outgeo)) THEN
+ IF (geo_diff) THEN
 
     int_print = printlev
     WRITE(6,*)
@@ -205,14 +230,22 @@ SUBROUTINE any2any(infile,outfile)
 
  ! Allocate fields
  ALLOCATE( infld( ingeo%nlon, ingeo%nlat))
- ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+
+ IF ( low_mem ) THEN
+    ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,1))
+ ELSE
+    ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey+npppkey))
+ ENDIF
 
  !
  ! Loop over all fields in the infile 
  ! and interpolate or copy them
  !
 
- DO j=1,nreadkey
+ 
+ j=1
+
+ READ_LOOP : DO 
 
     infld = 0.
 
@@ -250,9 +283,9 @@ SUBROUTINE any2any(infile,outfile)
     !
 
     IF ( lwrap ) THEN
-        infld(2:filegeo%nlon+1,:) = infld(1:filegeo%nlon  ,:)
-        infld(1               ,:) = infld(  filegeo%nlon+1,:)
-        infld(ingeo%nlon      ,:) = infld(2               ,:)
+       infld(2:filegeo%nlon+1,:) = infld(1:filegeo%nlon  ,:)
+       infld(1               ,:) = infld(  filegeo%nlon+1,:)
+       infld(ingeo%nlon      ,:) = infld(2               ,:)
     ENDIF
     
        !
@@ -272,26 +305,46 @@ SUBROUTINE any2any(infile,outfile)
 
        ENDIF
 
+
        !
        ! Do the horizontal interpolation
        !
 
-       IF ( .NOT. same_geo(ingeo,outgeo)) THEN
+       IF ( low_mem ) THEN
+        jj = 1
+       ELSE 
+        jj = j
+       ENDIF
+
+       IF (geo_diff) THEN
           IF ( lresample ) THEN
              IF (printlev > 1 ) CALL print_gribkey('Resample:',inkey)
-             CALL resample(ingeo,outgeo,infld,allfld(:,:,j),ltmp)
+             CALL resample(ingeo,outgeo,infld,allfld(:,:,jj),ltmp)
           ELSE
              IF (printlev > 1 ) CALL print_gribkey('Interpolate:',inkey)
              CALL interpolate(order,                  &
                 ingeo%nlon, ingeo%nlat, infld,        &
-               outgeo%nlon,outgeo%nlat,allfld(:,:,j))
+               outgeo%nlon,outgeo%nlat,allfld(:,:,jj))
            ENDIF
        ELSE
-          allfld(:,:,j) = infld
+          allfld(:,:,jj) = infld
           IF (printlev > 1 ) CALL print_gribkey('Copy:',readkey(j))
        ENDIF
 
- ENDDO
+       IF ( low_mem ) CALL general_output(ounit,readkey(j),allfld,output_format)
+
+       j = j + 1
+       IF ( j > nreadkey ) EXIT READ_LOOP
+
+ ENDDO READ_LOOP
+
+ IF ( low_mem ) THEN
+    CALL aclose(lunit,input_format ,'READ' ,iret)
+    CALL aclose(ounit,output_format,'WRITE',iret)
+    CALL clear_interpol
+    IF ( ALLOCATED(ltmp)) DEALLOCATE(ltmp)
+    RETURN
+ ENDIF
 
  !
  ! Do not deallocate interpolation data yet 
@@ -303,14 +356,7 @@ SUBROUTINE any2any(infile,outfile)
  !
  ! Close GRIB/FA/lfi files
  !
- SELECT CASE(TRIM(input_format))
-  CASE('GRIB','grib')
-    CALL pbclose(lunit,iret)
-#ifdef ALADIN
-  CASE('FA','LFI')
-    CALL lfifer(iret,lunit,' ')
-#endif
- END SELECT
+ CALL aclose(lunit,input_format,'READ',iret)
 
 #ifdef ALADIN
 
@@ -325,7 +371,7 @@ SUBROUTINE any2any(infile,outfile)
  ! Find corresponding u and v and rotate them 
  !
 
- IF (.NOT. same_geo(ingeo,outgeo)) THEN
+ IF (rot_diff) THEN
 
     ALLOCATE(uout(outgeo%nlon,outgeo%nlat),vout(outgeo%nlon,outgeo%nlat))
 
@@ -492,12 +538,7 @@ SUBROUTINE any2any(infile,outfile)
       ! only once
       !
 
-      IF (  do_plev                .AND.     &
-          (  readkey(j)%ttt == 100 .OR.      &
-             readkey(j)%ttt == 125 .OR.      &
-           ( readkey(j)%ppp == 001 .AND.     &  
-             readkey(j)%lll == 000 .AND.     &  
-             readkey(j)%ttt == 103 ))) THEN
+      IF (  do_plev ) THEN
 
          CALL postp_pressure_level(nreadkey,readkey(1:nreadkey),   &
                                    outgeo,                         &
@@ -573,6 +614,7 @@ SUBROUTINE any2any(infile,outfile)
 
     DEALLOCATE(tmpfld)
   
+#ifdef FLUX
  ELSEIF (ingeo%nlon == 1) THEN
 
     !
@@ -601,6 +643,7 @@ SUBROUTINE any2any(infile,outfile)
     outgeo%polat      = -90.
     outgeo%polon      = 0.
 
+#endif
  ENDIF
 #endif
 

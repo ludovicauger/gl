@@ -60,7 +60,7 @@ PROGRAM xtool
                        path(mid)
  
  LOGICAL :: do_interpol(mid) = .FALSE.,    &
-            print_first,same_geo,          & 
+            print_first,rot_diff,          & 
             found_file,ldum
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:),lmap(:,:),ltmp_resample(:,:)
@@ -430,7 +430,7 @@ PROGRAM xtool
  ENDIF
 
  DO id=1,nid
-    do_interpol(id) = ( .NOT. same_geo(outgeo,fhead(id)%geo))
+    CALL same_geo(outgeo,fhead(id)%geo,do_interpol(id),rot_diff)
  ENDDO
 
  IF ( ANY(do_interpol(1:nid)) .AND. print_first ) THEN
