@@ -1,0 +1,97 @@
+SUBROUTINE check_uv_buffer(ounit,output_format,   &
+                           ingeo,outgeo,          &
+                           inkey,fld)
+
+ !
+ ! Store u/v components for later rotation
+ ! 
+ ! Ulf Andrae, SMHI 2008
+ !
+
+ USE types 
+ USE uv_buffer 
+ USE rotations
+
+ IMPLICIT NONE
+
+ INTEGER,          INTENT(IN   ) :: ounit
+ CHARACTER(LEN=*), INTENT(IN   ) :: output_format
+ TYPE(geometry),   INTENT(IN   ) :: ingeo,outgeo
+ TYPE(gribkey),    INTENT(INOUT) :: inkey
+ REAL,             INTENT(INOUT) :: fld(outgeo%nlon,outgeo%nlat)
+
+ INTEGER :: i,j,find_par
+
+ LOGICAL found_pair
+
+ REAL, ALLOCATABLE :: u(:,:),v(:,:)
+
+ !-----------------------------------------------
+
+ IF ( do_setup_uv_buffer) CALL setup_uv_buffer(outgeo%nlon,outgeo%nlat,outgeo%nlev)
+
+ SELECT CASE(inkey%ppp) 
+ CASE(33)
+  find_par = 34
+ CASE(34)
+  find_par = 33
+ END SELECT
+
+ found_pair = .FALSE.
+
+ !
+ ! Search for corresponding u/v component
+ !
+
+ DO i=1,nuvkey
+  IF ( find_par  == uvkey(i)%ppp .AND.    &
+       inkey%lll == uvkey(i)%lll .AND.    &
+       inkey%ttt == uvkey(i)%ttt ) THEN
+       found_pair = .TRUE.
+       EXIT
+  ENDIF
+ ENDDO
+
+ IF ( found_pair ) THEN
+
+   !
+   ! We found our buddy, do the rotation and write the 
+   ! buffered field
+   !
+
+   ALLOCATE(u(outgeo%nlon,outgeo%nlat))
+   ALLOCATE(v(outgeo%nlon,outgeo%nlat))
+   
+   IF ( inkey%ppp == 33 ) THEN
+      CALL rotate_winds(ingeo,outgeo,     &
+           fld,uvfld(:,:,i),u,v)
+
+      fld = u
+      CALL general_output(ounit,uvkey(i),v,output_format)
+   ELSE
+      CALL rotate_winds(ingeo,outgeo,     &
+           uvfld(:,:,i),fld,u,v)
+
+      fld = v
+      CALL general_output(ounit,uvkey(i),u,output_format)
+
+   ENDIF
+
+   DEALLOCATE(u,v)
+   
+ ELSE
+
+   !
+   ! No friends found, store this compontent for future use
+   !
+
+  nuvkey = nuvkey + 1
+  uvkey(nuvkey) = inkey
+  inkey%lwrite = .FALSE.
+  uvfld(:,:,nuvkey) = fld
+
+ ENDIF
+ 
+ RETURN
+
+END SUBROUTINE check_uv_buffer
