@@ -1,4 +1,4 @@
-! Library:phys $Id: hlconds.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: hlconds.F90 5391 2007-09-25 09:22:24Z xiaohua $
 
 !options xopt(noeval)
   subroutine hlconds(                                          &   
@@ -18,7 +18,6 @@
      &                 pdicedin,     pdicedt,                  &
      &                 ppf,          pdpf,          pps,       &
      &                 pdpsdin,      pahyb,         pbhyb,     &
-
      &                 pcov2d,       pcwpath,       pdraindt,  &
      &                 pdsnowdt,     preta,         prcpst,    &
      &                 prcpcu,       pstsnow,       pcusnow,   &
@@ -54,7 +53,6 @@
 !     'hlcondcv'     ( computes heating and moistening due to
 !                      convection )
 !     'hlcloudcv'    ( computes cloud cover in all model layers )
-
 !     'hlcondst'     ( computes heating and moistening due to
 !                      stratiform condensation )
 !     'hlprevap'     ( computes precipitation release and evaporation
@@ -68,7 +66,7 @@
 !     -------
 !     Bent H. Sass, (DMI), based on the research during the
 !                    the HIRLAM I-V projects.
-!                  
+
 !     MODIFICATIONS:
 !     ------------- 
 !     Original version for ALADIN/ARPEGE: 2005-12-27
@@ -275,15 +273,18 @@ real(kind=jprb)         ::  zwq(knhor,knlev)
 real(kind=jprb)         ::  zwql(knhor,knlev)
 real(kind=jprb)         ::  zwqi(knhor,knlev)
 real(kind=jprb)         ::  zwt(knhor,knlev)
+!    treatment of additional near surface loss of cloud condensate.
 
+real(kind=jprb)         ::  zpresur(knlev)
+ 
 !    -----------------------------------------------------------
-!    1.5 Other local variables 
+!    1.5 Other local variables
 !    -----------------------------------------------------------
-
+real(kind=jprb)      ::   zsigint,zaddpr
 real(kind=jprb)      ::   zwrk1, zwrk2, zwrk3, zwrk4, &
  &                        zwrk5, zwrk6, zwrk7, zwrk8
-real(kind=jprb)      ::   zhook_handle 
-integer(kind=jpim)   ::   jl, jk   
+real(kind=jprb)      ::   zhook_handle
+integer(kind=jpim)   ::   jl, jk
 
 !    -----------------------------------------------------------------------      
 !    1.6 Nomenclature for labels describing convective structure  
@@ -307,35 +308,26 @@ integer(kind=jpim)   ::   jl, jk
 !                    (disregarding precipitation and condensation processes)
 !       pdifcqn      convective tendency of ice associated with
 !                    transport processes
-
 !       pfccql       convective tendency for specific humidity 
 !                    (normally negative)
 !                    associated with the convective liquid water 
 !                    condensation (disregarding precipitation)
-
 !       pfccqn       convective tendency for specific humidity
 !                    (normally negative)
 !                    associated with the convective ice condensation
 !                    (disregarding precipitation)
-
 !       pfplcl      flux profile of convective rain  
-
 !       pfplcn      flux profile of convective snow  
-
 !       pfplsl      flux profile of stratiform rain  
-
 !       pfplsn      flux profile of stratiform snow
-! 
 !       pfcsql      tendency of specific humidity associated with
 !                   condensation of cloud water
 !                   involving latent heat release but not
 !                   precipitation.
-
 !       pfcsqn      tendency of specific humidity associated with
 !                   condensation of cloud ice
 !                   involving latent heat release but not
 !                   precipitation.
-
 !     ==============================================================
 !     1.8  Special include files (interface files):
 
@@ -491,7 +483,6 @@ integer(kind=jpim)   ::   jl, jk
      &                     pu,        pv,       pt,       &
      &                     pq,        pcw,      pcice,    &  
      &                     pqampli,   ptke,               &
-
 !    diagnostic fields
      &                     ptotcov,   pahyb,    pbhyb,    & 
      &                     ppf,       pdpf,     pdqdtin,  &
@@ -547,6 +538,18 @@ integer(kind=jpim)   ::   jl, jk
 !        updated due to condensation processes during the
 !        current time step. 
 !     =========================================================
+!     Compute array factor 'zpresur' modifying precipitation release
+
+      zsigint=0.02_jprb
+      zaddpr =60.0_jprb
+
+      do jk=1,knlev
+        zpresur(jk)=1.0_jprb
+        if( pbhyb(kstart,jk) > 1.0_jprb -zsigint ) &
+        & zpresur(jk)=1.0_jprb +  &
+        & zaddpr*(zsigint -1.0_jprb +pbhyb(kstart,jk))/zsigint
+        zpresur(jk)=max( zpresur(jk), 1.0_jprb )
+      enddo
 
         call hlprevap (                                 & 
 !    scalars and logicals 
@@ -565,6 +568,7 @@ integer(kind=jpim)   ::   jl, jk
      &                 zpsp,      zldcp,    zbuca,      &
      &                 zqp,       ztp,      zcwp,       &
      &                 zcicep,    zqsat,    zdqsdt,     &
+     &                 zpresur,                         &
 !    fluxes/tendencies 
      &                 pfplcl,    pfplcn,               &
      &                 pfplsl,    pfplsn,   pfccql,     &
@@ -676,8 +680,7 @@ integer(kind=jpim)   ::   jl, jk
                  zwrk8 = zwrk8 + nint( ptotcov(jl,jk) + 0.499_JPRB)
                  zrk2(jl) = max(zrk2(jl), pqampli(jl,jk))
 
-                 if( (pqampli(jl,jk) > 0._JPRB) .and. &
-     &               (zrk1(jl) == 0._JPRB) ) then
+                 if( (pqampli(jl,jk) > 0._JPRB) .and. (zrk1(jl) == 0._JPRB) ) then
                     zrk1(jl) = 1._JPRB
                     zwrk1=zwrk1 +1._JPRB
                  endif

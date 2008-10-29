@@ -19,7 +19,7 @@ subroutine hlcondfc (                                           &
 !     PURPOSE:
 !     Compute forcing to condensation processes 
 !     due to dynamical advection and turbulence 
-
+!     -------
 !     METHOD: 
 !     -----------------------------------------------------------
 !     Fluxes of enthalpy and humidities are converted
@@ -27,13 +27,11 @@ subroutine hlcondfc (                                           &
 !     cloud water and cloud ice due to dynamics plus 
 !     turbulence. This is done via local variable computations
 !     in order not to modify turbulence fluxes needed later.  
-
 !     -----------------------------------------------------------
 !     AUTHOR: Bent H. Sass, DMI.
-! 
+
 !     MODIFICATIONS: 
 !     Original version 2005-03-22.
-
 !     ===========================================================
 !     1. DECLARATIONS.
  
@@ -82,7 +80,7 @@ integer(kind=jpim)   :: jl,jk
 
 !     2.  Do the needed transformation related to the forcing of
 !         condensation processes due to dynamics and turbulence. 
-! 
+
 !     Fluxes to tendencies using input variables 
 !     ( pdiftql, pdiftqn, pdifts, pdiftq ). For "pdifts" 
 !     the output tendency is a temperature tendency.
@@ -139,7 +137,6 @@ integer(kind=jpim)   :: jl,jk
 !     ===========================================================
 !     Moisture budget considerations:
 !     ----------------------------------------------------------- 
-
 !     The input tendency "pdqdtin(jk)" already contains the 
 !     sum of humidity tendencies from dynamics and turbulence.
 !     The convection scheme has some closure assumptions implying 

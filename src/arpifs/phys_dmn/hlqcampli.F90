@@ -2,7 +2,6 @@
 
 !options xopt(noeval)
  subroutine hlqcampli(                                 &
-
 ! scalars and logicals 
  &                     knhor,     knlev,    kstart,    &
  &                     kstop,     kcall,    pdtime,    &
@@ -16,14 +15,12 @@
  &                     pzqp,      pzcwp,    pzcicep,   &
  &                     pzrhuc                          )
 !     ---------------------------------------------------------
-
 !     PURPOSE
 !     --------
-
 ! (*) Compute amplitude 'pqampli' of relative variation of total 
 !     specific humidity in the absence of moist convection 
 !     penetrating the grid cell.
-
+!     ----------
 !     INTERFACE:
 !     -----------
 !     subroutine 'hlqcampli' is called from subroutine 'hlconds'.
@@ -36,11 +33,10 @@
 !     The second call to the present routine (`kcall=2') should
 !     be done after the tendency of cloud water due to precipitation 
 !     release effects is known.
-
+!     -----------
 !     INPUT     :
 !     -----------
 !     (from argument list or modules)
-
 !       knhor        number of horizontal grid points 
 !       knlev        number of vertical levels 
 !       kstart       start point of horizontal loop
@@ -57,26 +53,23 @@
 !       pzqp         provisional value of specific humidity
 !       pzcwp        provisional value of specific cloud water
 !       pzcicep      provisional value of specific ice 
-
+!     ------------
 !     OUTPUT     :  
 !     ------------
 !     'pqampli'      aplitude of fractional total specific humidity 
 !                    variation (3D-time dependent field)
-!                    
-!                                    
+!     --------------------
 !     EXTERNAL SUBROUTINES:  none
-!     ---------------------     
 
 !     LITTERATURE:
 !     ------------
-
 !     DMI Tech. Rep. 02-10.
 
 !     AUTHOR:
 !     -------
 !     Bent H. Sass,(DMI)
 !     based on the research during the HIRLAM I-IV projects.
-
+!     --------------
 !     MODIFICATIONS:
 !     --------------
 !     Original version for ALADIN/ARPEGE: 2005-12-27
@@ -137,13 +130,10 @@ real(kind=jprb)       ::  zhook_handle
 
 !     'zcwlim'  minimum 'cutoff' cloud condensate for clouds 
 !               to exist. 
-!    
 !     'zqmina'  minimum humidity fraction amlitude used for 
 !               variation of cloud condensate in clouds.
-
 !     'zcofqt'  coefficient used to describe the time evolution 
 !               of the humidity fraction amplitude.  
-
 !     'zcofcw'  coefficient used to describe the time evolution 
 !               of the humidity fraction amplitude.
 
@@ -237,7 +227,7 @@ real(kind=jprb)       ::  zhook_handle
 !              absolute magnitude of the local relative tendency
 !              of total specific humidity (precipitation release not 
 !              considered). 
-! 
+
 !              b) forcing towards a minimum amplitude 'zqmina' as a 
 !              result of precipitation release. The forcing coefficient 
 !              again depends on the tendency or cloud condensate relative 

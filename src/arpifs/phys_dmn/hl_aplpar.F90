@@ -942,10 +942,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDERNSHF(KLON)
 CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
-
 !        ATTENTION SI KVCLIG < 7 LES CHAMPS SUIVANTS NE SONT
 !        PAS REELLEMENT ALLOUES EN MEMOIRE.
-!*
 !     ------------------------------------------------------------------
 
 !     DECLARATION DES TABLEAUX LOCAUX-GLOBAUX DES PARAMETRISATIONS
@@ -1142,7 +1140,7 @@ REAL(KIND=JPRB) :: ZFHEVPPC(KLON,0:KLEV),ZFHMLTSC(KLON,0:KLEV)&
 INTEGER(KIND=JPIM) :: ICIS(KLON,KLEV)
 
 !     LOCAL ARRAYS FOR FLUSO (ECUME)
-!
+
 REAL(KIND=JPRB) :: ZCEROV(KLON)
 
 !           SURFEX local VARIABLES

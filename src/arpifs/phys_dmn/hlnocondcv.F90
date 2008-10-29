@@ -8,16 +8,13 @@
 !    work arrays 
      &                       klabcv,    klabc,    klab      )
 !     --------------------------------------------------------------
-
 !     --------   
 !     PURPOSE     Set labels 'klabcv','klabc, 'klab' in case that 
 !     --------    the convection scheme `hlcondcv' is not activated.
 !                 Hence emphasis is on resolved scale motion.  
-
 !     --------------------------------------------------------------
 !     INTERFACE :   subroutine 'hlnocondcv' 
 !     ---------     is called from subroutine 'hlconds'
-
 !     INPUT:
 !     ---------
 !     kcall :    call number to identify possible activation 
@@ -25,13 +22,13 @@
 !     knlev :    number of vertical levels.
 !     kstart:    start index in horizontal loop
 !     kstop :    end index of horizontal loop   
-!     
+!     ---------     
 !     OUTPUT:
 !     ---------
 !     klabcv:   label for each level identifying convective status 
 !     klabc:    convective label 
 !     klab:     convective level number  
-!      
+!     ---------      
 !     AUTHOR:     
 !     ---------
 !     Bent H. Sass (Dec. 2000), ALADIN code December 2005 
@@ -68,7 +65,7 @@ integer(kind=jpim)                ::  jl, jk
 real(kind=jprb)                   ::  zhook_handle 
 
 if(lhook) call dr_hook('hlnocondcv',0,zhook_handle)
-
+	
 ! 1. Initialize arrays for use in other condensation routines
 
 do jk=1,knlev

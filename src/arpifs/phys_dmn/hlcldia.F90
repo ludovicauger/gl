@@ -5,7 +5,6 @@ subroutine hlcldia (                             &
 !     scalars and logicals 
      &              kcall,    knhor,   knlev,    &
      &              kstart,   kstop,   kstep,    &
-
 !     diagnostic arrays   
      &              ptotcov,  pf,      phalf,    &
      &              pclch,    pclcm,   pclcl,    & 
@@ -29,7 +28,7 @@ subroutine hlcldia (                             &
 !     'pclcm' and pclcl. 
 !     ------------------------------------------------------
 !     AUTHOR: Bent H. Sass, DMI.
-! 
+
 !     MODIFICATIONS: 
 !     Original version 2006-04-18
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools

@@ -175,7 +175,7 @@ real(kind=jprb),   intent(inout) ::  pfplsn(knhor,0:knlev)
 !                                    stratiform ice precipitation flux 
 
 character(len=8)  ,intent(in)    ::  cdlock
-! 
+
 !========================================================================
 !     Other declarations  
 
@@ -373,7 +373,6 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
      &             pdicedin,     zdicedt,                  &
      &             zpf,          zdpf,          zps,       &
      &             zdpsdin,      zahyb,         zbhyb,     &
-
      &             zcov2d,       zcwpath,       zdraindt,  &
      &             zdsnowdt,     zpreta,        zprcpst,   &
      &             zprcpcu,      zstsnow,       zcusnow,   &
@@ -392,7 +391,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 !        processes by adding them to the accumulated physics 
 !        tendencies.
 !     ===========================================================
-!     
+
       if( lhltend ) then     
         do jk=1,knlev
           do jl=kstart,kstop
@@ -441,7 +440,7 @@ if (lhook) call dr_hook('hlstraco',0,zhook_handle)
 
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pfccqn     )
-!   
+
       call hltend2flx ( knhor,    knlev,   kstart,    &
      &                  kstop,    zdpf,    pfcsql     )
 

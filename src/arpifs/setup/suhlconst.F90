@@ -1,10 +1,9 @@
-! Library:phys $Id: suhlconst.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: suhlconst.F90 5127 2007-05-13 20:31:14Z towil $
 
 !options xopt(noeval)
 subroutine suhlconst(kulout,kype)
 
 !**** *suhlconst*   - Initialize yhlconst
-!                
 
 !     Purpose.
 !     --------
@@ -42,6 +41,7 @@ subroutine suhlconst(kulout,kype)
 !     --------------
 !     HIRLAM version : September 2006 
 !     A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rools
+
 
 use parkind1  ,only : jpim    ,jprb
 
@@ -93,11 +93,9 @@ real(kind=jprb) :: zhook_handle
   omega    = romega
 
 !     ------------------------------------------------------------------
-
 !*       2.    Modify default values.
 !              ----------------------
 !        (name list reading not yet active) 
-
 !     ------------------------------------------------------------------
 !*       3.    Print final values.
 !              -------------------

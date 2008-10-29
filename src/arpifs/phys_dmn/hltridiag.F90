@@ -8,7 +8,6 @@ subroutine hltridiag(knhor,      knlev,     kstart,  &
      &               pzy,        pzom,      pbet     )
 !     -----------------------------------------------------------------
 !     PURPOSE: 
-!                 
 !     Solves a tridiagonal system of equations. 
 !     Conceived for a variable 'pvarm' at a full level
 
@@ -18,18 +17,14 @@ subroutine hltridiag(knhor,      knlev,     kstart,  &
 !     a zero (value) boundary condition (like for the horizontal wind)
 !     In that case pc(nlev) has to be nonzero, and contains K
 !     in surface layer.
-
-
 !     ------------------------------------------------------------------
 !     INTERFACE  :  subroutine 'hltridiag' is called 
 !     ------------  from subroutine 'hlvcbr'        
 
 !     EXTERNAL SUBROUTINES:  none
 !     ----------------------     
-
 !     AUTHOR:   Original version from Joan Cuxart 1999-09-20 
 !               Update   version from B.H.Sass    2005-09-26
-
 !     ==================================================================
 !     1. Declarations. 
 !     ==================================================================

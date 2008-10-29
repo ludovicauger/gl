@@ -124,6 +124,7 @@ USE YOMPHY    ,ONLY : LCONDWT
 USE YOMPHY3   ,ONLY : RII0
 
 USE YHLOPTION ,ONLY : LHLTEND
+USE YHLRAD    ,ONLY : COSMIN
 
 
 IMPLICIT NONE
@@ -166,25 +167,25 @@ REAL(KIND=JPRB),INTENT(INOUT)    :: PTENDT(KLON,KLEV)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB) :: clq(KLON,KLEV) 
-REAL(KIND=JPRB) :: cice(KLON,KLEV) 
-REAL(KIND=JPRB) :: salbcor(KLON)
-REAL(KIND=JPRB) :: dtdt(KLON,KLEV)
-REAL(KIND=JPRB) :: strad(KLEV)
-REAL(KIND=JPRB) :: stdrad(KLEV)
-REAL(KIND=JPRB) :: stclo(KLEV)
-REAL(KIND=JPRB) :: stdclo(KLEV)
+REAL(KIND=JPRB) :: zclq(KLON,KLEV) 
+REAL(KIND=JPRB) :: zcice(KLON,KLEV) 
+REAL(KIND=JPRB) :: zsalbcor(KLON)
+REAL(KIND=JPRB) :: zdtdt(KLON,KLEV)
+REAL(KIND=JPRB) :: zstrad(KLEV)
+REAL(KIND=JPRB) :: zstdrad(KLEV)
+REAL(KIND=JPRB) :: zstclo(KLEV)
+REAL(KIND=JPRB) :: zstdclo(KLEV)
 REAL(KIND=JPRB) :: zslwnet(KLON)
 REAL(KIND=JPRB) :: zsswnet(KLON)
 REAL(KIND=JPRB) :: ztlwnet(KLON)
 REAL(KIND=JPRB) :: ztswnet(KLON)
 REAL(KIND=JPRB) :: ztswdn(KLON)
-REAL(KIND=JPRB) :: totcov(KLON,KLEV)
+REAL(KIND=JPRB) :: ztotcov(KLON,KLEV)
 
 ! Dummy argument for HLCLDIAG
 REAL(KIND=JPRB) :: zcw(KLON,KLEV) 
 
-LOGICAL            :: lstat
+LOGICAL            :: llstat
 
 INTEGER(KIND=JPIM) :: jl,jk
 
@@ -202,9 +203,9 @@ IF( KSTEP <= 2 ) THEN
        &         PQ     , zcw    , PAPRSF , PDELP, PVETAF, &
        &         .FALSE., .FALSE., .FALSE.,                &
 !   -- IN-/OUTPUT --
-       &         totcov , cice   ,                         &
+       &         ztotcov, zcice  ,                         &
 !      -- OUTPUT -- 
-       &         clq)
+       &         zclq)
 
 ELSE
 
@@ -213,13 +214,13 @@ ELSE
      &             PQ     , zcw    , PAPRSF , PDELP, PVETAF, &
      &             LCONDWT, LCONDWT, LCONDWT,                &
 !   -- IN-/OUTPUT --
-     &             totcov , cice   ,                         &
+     &             ztotcov, zcice  ,                         &
 !    -- OUTPUT -- 
-     &             clq)
+     &             zclq)
   ELSE
     DO jk=1,KLEV
       DO jl=KIDIA,KFDIA
-        totcov(jl,jk) = PA(jl,jk)
+        ztotcov(jl,jk) = PA(jl,jk)
       ENDDO
     ENDDO
   ENDIF
@@ -230,43 +231,48 @@ ENDIF
 ! ----------------------------------------------
 
 ! No statistics
-lstat=.FALSE.
+llstat=.FALSE.
 
 ! Security check
 IF (.NOT.LCONDWT .OR. (KSTEP <= 2) ) THEN
   DO jk=1,KLEV
    DO jl=KIDIA,KFDIA
-      clq(jl,jk) = MAX(clq(jl,jk), 0.0_JPRB)
-      cice(jl,jk) = MAX(cice(jl,jk), 0.0_JPRB)
+      zclq(jl,jk) = MAX(zclq(jl,jk), 0.0_JPRB)
+      zcice(jl,jk) = MAX(zcice(jl,jk), 0.0_JPRB)
    ENDDO
   ENDDO
 ELSE
   DO jk=1,KLEV
    DO jl=KIDIA,KFDIA
-      clq(jl,jk) = MAX(PQL(jl,jk), 0.0_JPRB)
-      cice(jl,jk) = MAX(PQI(jl,jk), 0.0_JPRB)
+      zclq(jl,jk) = MAX(PQL(jl,jk), 0.0_JPRB)
+      zcice(jl,jk) = MAX(PQI(jl,jk), 0.0_JPRB)
    ENDDO
   ENDDO
 ENDIF
+
+!     Solar angle correction to surface alb 
+DO jl = KIDIA,KFDIA
+  zsalbcor(jl)=0.2/(1.+MAX(PMU0(jl),COSMIN)) - 0.12
+ENDDO
 
 ! Call subroutine HLRADIA
 
 CALL HLRADIA(  KLON    , KLEV    , KIDIA   , KFDIA  , PVETAF  ,  &
      &         PVETAH  , RII0    , PMU0    , PALB   , PEMIS   ,  &
-     &         PITM    , PTS     , PT      , PQ     , clq     ,  &
-     &         cice    , PAPRSF  , PAPRS   , PDELP  , totcov  ,  &
-     &         lstat   ,  &
+     &         PITM    , PTS     , PT      , PQ     , zclq    ,  &
+     &         zcice   , PAPRSF  , PAPRS   , PDELP  , ztotcov ,  &
+     &         llstat  , zsalbcor,                               &
 !    -- INPUT/OUTPUT --
-     &         strad   , stdrad  , stclo   , stdclo , PFRTHDS ,  &
+     &         zstrad  , zstdrad , zstclo  , zstdclo, PFRTHDS ,  &
 !    -- OUTPUT --
      &         PFRSOFS ,                                         &
      &         PFRSODS , zslwnet , zsswnet , ztswdn , ztlwnet ,  &
-     &         ztswnet , PFRTH   , PFRSO   , dtdt   , salbcor )
+     &         ztswnet , PFRTH   , PFRSO   , zdtdt )
 
   IF( LHLTEND ) THEN 
     DO JK=1,KLEV
       DO JL=KIDIA,KFDIA
-        PTENDT(JL,JK)=PTENDT(JL,JK) + dtdt(jl,jk)
+        PTENDT(JL,JK)=PTENDT(JL,JK) + zdtdt(jl,jk)
       ENDDO
     ENDDO
   ENDIF  

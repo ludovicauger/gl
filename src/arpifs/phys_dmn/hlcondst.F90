@@ -1,8 +1,7 @@
-! Library:phys $Id: hlcondst.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id: hlcondst.F90 5391 2007-09-25 09:22:24Z xiaohua $
 
 !options xopt(noeval)
  subroutine hlcondst(                              & 
-
 ! scalars and logicals 
  &                  kscall,    knhor,    knlev,    &
  &                  kstep,     kstart,   kstop,    &
@@ -20,33 +19,26 @@
 ! fluxes/tendencies  
  &                  pfcsql,    pfcsqn              )
 !     ---------------------------------------------------------------
-
-
 !     PURPOSE: (*)  Compute changes of temperature, specific humidity
 !     --------      and specific cloud water due to stratiform 
 !                   condensation processes.
-
 !              (*)  A necessary condition for condensation
 !                   is that the relative humidity exceeds a threshold 
 !                   value that is defined by the variable dimension-
 !                   less amplitude 'pqampli' computed in subroutine 
 !                   'hlqcampli' 
-!        
 !              (*)  For lower relative humidity the existing 
 !                   cloud water decays exponentially towards zero
 !                   within a suitable time scale if no active 
 !                   convection occurs.
-
 !              (*)  Stratiform condensation is always computed 
 !                   if a given layer has become supersaturated. 
-
 !     ----------------------------------------------------------------
 !     INTERFACE  :  subroutine 'hlcondst' is called 
 !     ------------  from subroutine 'hlconds'        
 
 !         Nomenclature:
 !         -------------
-
 !         'pzqsat'  saturation specific humidity at preliminary 
 !                   input temperature.
 !         'pzdqsdt' partial derivative of saturation vapour pressure with
@@ -80,7 +72,7 @@
 !                   due to evaporation of cloud water.
 !         'zss7'    coefficient in final update of cloud water
 !                   due to evaporation of cloud water.
-
+!     ------------
 !     INPUT:      :  ( from argument list )
 !     ------------
 !       pt            temperature at old time step 
@@ -105,17 +97,15 @@
 !                    assigned a value of 1. New lifting levels
 !                    however, are assigned a value of 4.
 !                    (see subroutine `hlcondcv')
-! 
 !       pfcsql      tendency of specific humidity associated with 
 !                   condensation of cloud water 
 !                   involving latent heat release but not
 !                   precipitation.
-
 !       pfcsqn      tendency of specific humidity associated with 
 !                   condensation of cloud ice 
 !                   involving latent heat release but not
 !                   precipitation.
-
+!     ------------
 !     OUTPUT:        (new output or modified input) 
 !     ------------
 !       pzldcp(jl,jk)  (1/cp)* "latent heat" as a function of
@@ -129,7 +119,7 @@
 !       pztp           provisional value of temperature
 !       pzcwp          provisional value of specific cloud water
 !       pzcicep        provisional value of specific cloud ice  
-
+!     ----------------------
 !     EXTERNAL SUBROUTINES:  none
 !     ----------------------     
 
@@ -201,7 +191,7 @@ real(kind=jprb)  ::   zfa,      zfb,              &
  &                    zss7,     zresat,  ztmp,    &
  &                    zigrav,   zidtime, zupdt,   &
  &                    zupd,     zcwi
-
+real(kind=jprb)  ::   zsevb, zsevc, zsevd
 integer(kind=jpim)   ::   jk, jl, iit, ji, jintt
 real(kind=jprb)      ::   zhook_handle 
 
@@ -212,7 +202,6 @@ real(kind=jprb)      ::   zhook_handle
 !     ===========================================================
 !     2. Initialize various constants and arrays including labels
 !     ===========================================================
-
 !     2.1 local constants   
 !     -------------------
 !     'zseva'   is a coefficient for cloud water evaporation
@@ -225,8 +214,8 @@ real(kind=jprb)      ::   zhook_handle
 !     'zidtime' inverse of time step 
 !     'iit'     number of iterations in stratiform calculations.
 !     ----------------------------------------------------------
-
-      zseva=0.20_jprb
+      zseva=0.35_jprb
+      zsevd=1.0_JPRB/(tmelt*tmelt)
       zlife=900._jprb
       zads=min( 0.5_jprb*pdtime/zlife , 1.0_jprb )
       zads=max( zads, 0.50_jprb )
@@ -275,12 +264,10 @@ real(kind=jprb)      ::   zhook_handle
 !         3.1  
 !         ----
 !         First case: Cloud water evaporates provided that
-
 !                     i) convection including evaporation 
 !                        was not already active (klavcv=3) 
 !                        while the air is so dry that stratiform 
 !                        condensation cannot occur. 
-
 !                     ii) the air is absolutly unstable with 
 !                         no convective clouds diagnosed 
 !                         ( klabcv(jl,jk) = 1 )  
@@ -314,7 +301,9 @@ real(kind=jprb)      ::   zhook_handle
               jintt = min(jintt, 1750)
 
               zsev=zstun/( pdtime*max( pzqsat(jl,jk)-pzqp(jl,jk), zsec )) 
-              zsev=min( zseva, zsev ) 
+              zsevb=pztp(jl,jk)*pztp(jl,jk)*zsevd
+              zsevc=zseva*min( zsevb, 1.0_jprb )
+              zsev=min( zsevc, zsev )
               zs1=pdtime*zsev*pzldcp(jl,jk)*(pzcwp(jl,jk) +pzcicep(jl,jk))
               zs2=pzqsat(jl,jk)                                       
               zs3=pzdqsdt(jl)
@@ -386,7 +375,6 @@ real(kind=jprb)      ::   zhook_handle
 
           if( (zqmin <= pzqsat(jl,jk)).and.(pzqsat(jl,jk) < zqmax) ) then 
 !           --------------------------------------------------------
-
               jintt = max(1, 1 + int((ht273 - pztp(jl,jk))/dttabl))
               jintt = min(jintt, 1750)
 
