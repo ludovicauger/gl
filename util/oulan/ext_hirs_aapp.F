@@ -18,7 +18,6 @@
       INTEGER       hours
       REAL          seconds
       INTEGER       iseconds
-      INTEGER       iHNFOVS 
 
       INTEGER       idate(6)
       PARAMETER ( JP_NBX_PAR = 25 , MAXSCL = 600 )

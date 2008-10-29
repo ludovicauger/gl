@@ -1,8 +1,8 @@
 # Config file for Linux + gfortran
 #
 #
-#LIBS= $(AUXLIBS)/libbufrR64.a
- LIBS= -L$(HOME)/auxlibs -lbufrR64 -lecliteR64 -lgribexR64
+#LIBS= -L$(HOME)/auxlibs -lbufrR64 -lecliteR64 -lgribexR64
+ LIBS= $(HOME)/auxlibs/libbufrR64.a $(HOME)/auxlibs/libecliteR64.a $(HOME)/auxlibs/libgribexR64.a
 #
 # Compiler (F90)
  COMPILER90 = gfortran

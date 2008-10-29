@@ -17,7 +17,6 @@
       INTEGER       hours
       REAL          seconds
       INTEGER       iseconds
-      INTEGER       iANFOVS,iAnchan
 
       INTEGER       idate(6)
       PARAMETER ( JP_NBX_PAR = 20 , MAXSCL = 2000 )

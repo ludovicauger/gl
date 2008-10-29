@@ -29,7 +29,8 @@
 	  elevp(3)=ICHAR(ip(i,12))-48
 	  elevp(4)=ICHAR(ip(i,13))-48
 	  relev(i)=elevp(1)*1000+elevp(2)*100+elevp(3)*10+elevp(4)
- 	elseif(ip(i,11).ne.' '.and.ip(i,12).ne.' '.and.ip(i,13).ne.' ') then
+ 	elseif(ip(i,11).ne.' '.and.ip(i,12).ne.' '
+     &         .and.ip(i,13).ne.' ') then
  	 elevp(1)=ICHAR(ip(i,11))-48
  	 elevp(2)=ICHAR(ip(i,12))-48
  	 elevp(3)=ICHAR(ip(i,13))-48 
@@ -52,7 +53,8 @@
  	 elevp(3)=ICHAR(is(i,12))-48
  	 elevp(4)=ICHAR(is(i,13))-48
  	 selev(i)=elevp(1)*1000+elevp(2)*100+elevp(3)*10+elevp(4)
- 	elseif(is(i,11).ne.' '.and.is(i,12).ne.' '.and.is(i,13).ne.' ') then
+ 	elseif(is(i,11).ne.' '.and.is(i,12).ne.' '
+     &         .and.is(i,13).ne.' ') then
  	 elevp(1)=ICHAR(is(i,11))-48
  	 elevp(2)=ICHAR(is(i,12))-48
  	 elevp(3)=ICHAR(is(i,13))-48
