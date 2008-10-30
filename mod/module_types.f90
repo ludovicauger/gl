@@ -185,19 +185,22 @@ MODULE types
     geo%polat   = 0.
     geo%projlon = 0.
     geo%projlat = 0.
+    geo%projlat2= 0.
 
     geo%nlon_e  = -1
     geo%nlat_e  = -1
     geo%nlon_i  = -1
     geo%nlat_i  = -1
 
-    geo%truncx = 0
-    geo%truncy = 0
+    geo%truncx  = 0
+    geo%truncy  = 0
+    geo%cie     = 0
+    geo%arakawa = '#'
     
     geo%do_geo = .TRUE.
       
  END SUBROUTINE init_geo
- 
+
  !
  !------------------------------------------------
  !------------------------------------------------

@@ -407,7 +407,7 @@ PROGRAM xtool
 
  ENDDO
 
- IF ( print_first ) CALL setup_readkey(nreadkey,npppkey)
+ IF ( print_first ) CALL setup_readkey(nreadkey,npppkey,ldum)
  ! Open and fill table of content for both files
 
  IF ( print_first ) THEN
