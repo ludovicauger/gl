@@ -1,4 +1,4 @@
-! Library:phys $Id: hltend2flx.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id$
 
 !options xopt(noeval)
 subroutine hltend2flx ( khor,    klev,   kstart,    &

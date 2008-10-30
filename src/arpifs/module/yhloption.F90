@@ -1,4 +1,4 @@
-! Library:phys $Id: yhloption.F90 4917 2007-02-07 13:05:42Z towil $
+! Library:phys $Id$
 
 module yhloption
 

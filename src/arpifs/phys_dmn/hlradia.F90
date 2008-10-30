@@ -1,4 +1,4 @@
-! Library:phys $Id: hlradia.F90 5752 2008-03-03 14:42:44Z xiaohua $
+! Library:phys $Id$
 
 #ifdef CRAY
 !FPP$ NOCONCUR R

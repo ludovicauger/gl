@@ -5,9 +5,9 @@ SUBROUTINE SRTM_CLDPROP &
  & )  
 
 !  path:      $Source: /storm/rc1/cvsroot/rc/rrtm_sw/src/cldprop_sw.f,v $
-!  author:    $Author: jdelamer $
-!  revision:  $Revision: 2.6 $
-!  created:   $Date: 2002/04/04 18:29:47 $
+!  author:    $Author$
+!  revision:  $Revision$
+!  created:   $Date$
 
 !  PURPOSE:  COMPUTE THE CLOUD OPTICAL DEPTH(S) FOR EACH CLOUDY
 !  LAYER.  NOTE:  ONLY INFLAG = 0 AND INFLAG=2/LIQFLAG=1,
@@ -102,7 +102,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !DATA EPS /1.E-6/
 
-! HVRCLD = '$Revision: 2.6 $'
+! HVRCLD = '$Revision$'
 
 IF (LHOOK) CALL DR_HOOK('SRTM_CLDPROP',0,ZHOOK_HANDLE)
 Z_EPS = 1.E-06_JPRB

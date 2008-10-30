@@ -1,4 +1,4 @@
-! Library:phys $Id: yhlcond.F90 4917 2007-02-07 13:05:42Z towil $
+! Library:phys $Id$
 
 module yhlcond
 

@@ -1,4 +1,4 @@
-! Library:phys $Id: hlcondfc.F90 5126 2007-05-11 16:21:54Z towil $
+! Library:phys $Id$
 
 !option xopt(noeval)
 subroutine hlcondfc (                                           &

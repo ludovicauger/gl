@@ -1,4 +1,4 @@
-! Library:phys $Id: hlcondst.F90 5391 2007-09-25 09:22:24Z xiaohua $
+! Library:phys $Id$
 
 !options xopt(noeval)
  subroutine hlcondst(                              & 
