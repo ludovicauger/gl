@@ -35,8 +35,8 @@ fi
 
 
 # Archive forecasts
-FCFILES=`ls -1 ICMSHALAD+*`
-if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
+FCFILES=`ls -1 ICMSH${CNMEXP}+*`
+if [ $SURFACE = "surfex" ] ; then
    FCFILES=`ls -1 $FCFILES AROMOUT_.*`
 fi
 
@@ -66,7 +66,7 @@ fi
 # Archive climate files
 cd $CLIMDIR
 CLFILES=`ls -1 m*`
-if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ] ; then
+if [ $SURFACE = "surfex" ] ; then
    CLFILES=`ls -1 $CLFILES PGD.lfi`
 fi
 

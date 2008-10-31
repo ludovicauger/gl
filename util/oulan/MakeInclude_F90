@@ -94,7 +94,7 @@ lib:    $(LIB_NAM)
 #
 # link binary (from library) and place in $(BIN)
 #
-$(ALL_EXE):  $(BIN)/%$(BIN_SUFFIX) : %.o $(LIB_NAM) $(LIST_AUX) $(LIBS) Makefile
+$(ALL_EXE):  $(BIN)/%$(BIN_SUFFIX) : %.o $(LIB_NAM) $(LIST_AUX) Makefile
 	@echo building $@ 
 	@echo "   " since $? has changed 
 	@echo @$(COMPF90) $(@:$(BIN)/%$(BIN_SUFFIX)=%.F90) -o $(@:$(BIN)/%=%) $(FFLAGS) $(LIB_NAM) $(LIST_AUX) $(LIBS) $(BINOP)

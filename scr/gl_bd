@@ -3,8 +3,10 @@
 #
 # Prepare boundaries from HIRLAM/ECMWF to ALADIN
 # Arguments :
-# 1. Fc hour to prepare
-# Optional second argument mode indicates that this is a first guess
+# h  Fc hour to prepare
+# i  Input file 
+# o  Output file 
+# Optional f yes indicates that this is a first guess
 #
 
 . header.sh
@@ -19,7 +21,17 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
 
-MLL=$1
+ FG=no
+
+ while getopts h:i:o:f:e:a:b:o:m:z:g:q: opt; do
+                case $opt in
+                        h)      MLL=$OPTARG  ;;
+                        i)      INFILE=$OPTARG  ;;
+                        o)      OUTFILE=$OPTARG  ;;
+                        f)      FG=$OPTARG ;;
+                esac
+ done
+
 MLL=`perl -e "printf('%3.3i', '$MLL')"`
 
 export DR_HOOK_NOT_MPI=1
@@ -28,8 +40,6 @@ YY=`echo $DTG | awk '{print substr($1,1,4)}'`
 MM=`echo $DTG | awk '{print substr($1,5,2)}'`
 DD=`echo $DTG | awk '{print substr($1,7,2)}'`
 HH=`echo $DTG | awk '{print substr($1,9,2)}'`
-
-# Parameters list depends on the model version!
 
 # Parameters list depends on the model version!
 if [ $HOST_MODEL = "ifs" ] ; then
@@ -47,12 +57,15 @@ FIELDTYPE="000,000,000,000"
 FIELDNAME="'LIQUID_WATER','SOLID_WATER','SNOW','RAIN'"
 
 # NH switch
-if [ $FLAG = "ald_nh" ] ; then
+if [ $DYNAMICS = "nh" ] ; then
    GLFLAG="$GLFLAG -d"
-elif [ $FLAG = "alaro_h" ] ; then
+fi
+
+# Physics dependencies
+if [ $PHYSICS = "alaro" -o $PHYSICS = "arome" ] ; then
    PARAMETERS="${PARAMETERS},200,"
-   FIELDTYPE="${FIELDTYPE},000,"
-   FIELDNAME="${FIELDNAME},'TKE',"
+   FIELDTYPE="${FIELDTYPE},000"
+   FIELDNAME="${FIELDNAME},'TKE'"
 fi
 
 #
@@ -71,15 +84,13 @@ echo AHALF=$( perl -S Vertical_levels.pl $VLEV AHALF ) >> naminterp
 echo BHALF=$( perl -S Vertical_levels.pl $VLEV BHALF ) >> naminterp
 fi
 
-FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-if [ $# -eq 2 ] ; then
- OUTFILE=$2
+if [ $FG = yes ] ; then
 
  # If this is first guess find the forecast length and 
  # make sure it not equal 0 to keep Canari happy
 
- $BINDIR/domain_prop $FILE -DATE > $WRK/date_prop
+ $BINDIR/domain_prop $INFILE -DATE > $WRK/date_prop
 
  CAY=$( grep "YEAR"  $WRK/date_prop | awk '{print substr($2,1)}' )
  CAM=$( grep "MONTH" $WRK/date_prop | awk '{print substr($2,1)}' )
@@ -99,25 +110,21 @@ cat << EOF >> naminterp
   OUTKEY%FF=$CLL,
 EOF
 
-else
- set +e
- N=`expr $MLL / $BDINT `
- set -e
- N=`perl -e "printf('%3.3i', '$N')"`
- OUTFILE=ELSCFALADALBC${N}
 fi
 
 echo ' /' >> naminterp
 #
 
-cat naminterp
-
+# Climate file
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 ln -sf $CLIMDIR/m$CM climate_aladin
 
-$BINDIR/gl $FILE -o $OUTFILE $GLFLAG -s -n naminterp || exit
+# Run the interpolation
 
+$BINDIR/gl $INFILE -o $OUTFILE $GLFLAG -s -n naminterp || exit
+
+# Copy the file to the $WRK
 mv $OUTFILE $WRK/.
 
 # Normal exit

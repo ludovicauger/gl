@@ -35,13 +35,6 @@ MLL=`perl -e "printf('%3.3i', '$MLL')"`
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
-NCONF=001
-VERSION=meteo
-CNMEXP=ALAD
-TSTEP=450.
-NSTOP=t0
-ADVEC=eul
-
 #
 # Prepare the file for Fullpos
 #
@@ -80,7 +73,7 @@ echo ' /' >> naminterp
  ln -sf $BDCLIM/m$CM climate_aladin
 
  export DR_HOOK_NOT_MPI=1
- $BINDIR/gl $FILE -o ICMSHALADINIT $GLFLAG -s -n naminterp || exit
+ $BINDIR/gl $FILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
 
 else # $HOST_MODEL = "ald"
 
@@ -109,22 +102,15 @@ cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
   NLEV=$( perl -S Vertical_levels.pl $PREP_VLEV NLEV )
 NRFP3S=$( perl -S Vertical_levels.pl $PREP_VLEV NRFP3S )
 
-#
-# Update namelist
-#
-if [ $PHFLAG = "hlm" ]; then
-  cp $HM_LIB/nam/namelist_ald2${FLAG}_${PHFLAG}_s_default namprov0
-else 
-  cp $HM_LIB/nam/namelist_ald2${FLAG}_s_default namprov0
-fi
-
+#  Get namelist name
+NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile e927_surfex_name )
 
 sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
     -e "s/NRFP3S=NRFP3S/NRFP3S=$NRFP3S/g" \
-    namprov0 > namprov
+    $NAMELIST > namprov
 
 # NAMFPD NAMFPG
 cat << EOF > namdim
@@ -154,11 +140,8 @@ echo ' /' >> namprov
 
 cat namdim namprov > fort.4
 
-rm -f PXALAD* PFALAD* ncf927
-
-ln -sf $BINDIR/$MODEL $MODEL
 export DR_HOOK_NOT_MPI=0
-$MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC || exit
+$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
 Cat_logs NODE.001_01
 

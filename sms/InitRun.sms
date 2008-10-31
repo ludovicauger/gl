@@ -30,17 +30,18 @@ if ls $hm_CMODS/sms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
 if ls $hm_CMODS/msms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
 if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
 
-pwd
-
-ls -l sms
-
 # Check choices in config_exp.h
 perl -S CheckOptions.pl
 
-# create the mass storage directory
+# Create namelists
+cd nam
+$MAKE 
+
+# Create the mass storage directory
 
 [[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
 
 # treatment of the hosts is done by:
+cd $HM_LIB
 perl -S InitRun.pl %Env_system%
 

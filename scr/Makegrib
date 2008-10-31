@@ -97,12 +97,12 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
   for GTYPE in $TOGRIB ; do
 
     if [ $GTYPE = "his" ] ; then
-      A=ICMSHALAD+$FFFF              # Atmospheric file
+      A=ICMSH${CNMEXP}+$FFFF         # Atmospheric file
       S=AROMOUT_.$FFF.lfi            # Surfex file
       G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
       GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
     else
-      A=PFALADALADIN+${FFFF}${GTYPE} # Atmospheric file
+      A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
       G=fc${DTG}+${FG}grib_${GTYPE}  # Atmospheric GRIB file
     fi
 

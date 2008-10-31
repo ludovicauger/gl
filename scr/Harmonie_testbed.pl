@@ -35,15 +35,21 @@ chomp $host;
 %host_defs = (
 
  'default' => {
-   'LL'  => $ll,
-   'BINDIR' => '$HM_DATA/../'.$ENV{EXP}.'/bin',
-   'BUILD'  => 'no',
+   'LL'         => $ll,
+   'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
+   'BUILD'      => 'no',
+   'MAKEGRIB'   => 'yes',
+   'POSTP'      => 'yes',
+   'PPTYPE'     => "\'pp md zz\'",
  },
  
  'ecgate' => {
-   'LL'  => $ll,
-   'BINDIR' => '$HM_COMDAT/'.$ENV{EXP}.'/bin',
-   'BUILD'  => 'no',
+   'LL'         => $ll,
+   'BINDIR'     => '$HM_COMDAT/'.$ENV{EXP}.'/bin',
+   'BUILD'      => 'no',
+   'MAKEGRIB'   => 'yes',
+   'POSTP'      => 'yes',
+   'PPTYPE'     => "\'pp md zz\'",
  },
 
  'gimle' => {
@@ -56,7 +62,10 @@ chomp $host;
    'BDDIR'      => '/nobackup/smhid0/sm_uandr/data/C22',
    'OBDIR'      => '/nobackup/smhid0/sm_uandr/data/obs',
    'HOST_MODEL' => 'hir',
-   'BRANCH'     => 'trunk_6237',
+   'BRANCH'     => 'trunk',
+   'MAKEGRIB'   => 'yes',
+   'POSTP'      => 'yes',
+   'PPTYPE'     => "\'pp md zz\'",
  },
 
 );
@@ -88,32 +97,63 @@ print " Host  $host\n";
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
+    # ALADIN_NH from ALADIN
+    'ALADIN_NH' => {
+      'description' => 'Standard Harmonie settings without 3DVAR',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'DYNAMICS'    => 'nh',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
+      'BDCLIM'      => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'DOMAIN'      => 'SWEDEN_SOUTH',
+      'HOST_MODEL'  => 'ald',
+      'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/YYYY/MM/DD/HH/ICMSHALAD+0LLL',
+      'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
+      'DFI'         => 'no',
+    },
+
     # HIRALD
     'HIRALD' => {
       'ANAATMO' => 'none',
       'ANASURF' => 'none',
-      'FLAG'    => 'ald_h',
-      'PHFLAG'  => 'hlm',
+      'PHYSICS' => 'hirald',
+      'SURFACE' => 'old_surface',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
     # AROME no 3DVAR
     'AROME' => {
-      'ANAATMO' => 'none',
-      'ANASURF' => 'none',
-      'FLAG'    => 'arome',
-      'DOMAIN'  => 'SWEDEN_SOUTH',
-      'CLIMDIR' => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
+      'ANAATMO'  => 'none',
+      'ANASURF'  => 'none',
+      'PHYSICS'  => 'arome',
+      'SURFACE'  => 'surfex',
+      'DYNAMICS' => 'nh',
+      'DOMAIN'   => 'SWEDEN_SOUTH',
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
     },
 
     # ALARO no 3DVAR
     'ALARO' => {
-      'ANAATMO' => 'none',
-      'ANASURF' => 'none',
-      'FLAG'    => 'alaro_h',
-      'DOMAIN'  => 'SWEDEN_5.5',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
+      'ANAATMO'  => 'none',
+      'ANASURF'  => 'none',
+      'PHYSICS'  => 'alaro',
+      'SURFACE'  => 'old_surface',
+      'DYNAMICS' => 'h',
+      'DOMAIN'   => 'SWEDEN_5.5',
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
     },
+
+    # ALARO no 3DVAR
+    'ALARO_NH' => {
+      'ANAATMO'  => 'none',
+      'ANASURF'  => 'none',
+      'PHYSICS'  => 'alaro',
+      'SURFACE'  => 'old_surface',
+      'DYNAMICS' => 'nh',
+      'DOMAIN'   => 'SWEDEN_5.5',
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
+    },
+
 
 ) ;
 
@@ -172,7 +212,9 @@ unless ( exists $test_defs{$config} ) {
  # Merge host specific settings to the chosen configuration
  #
  for $role ( sort keys %{ $host_defs{$host} } ) {
-            $test_defs{$config}{$role}=$host_defs{$host}{$role} ;
+     unless ( exists  $test_defs{$config}{$role} ) {
+        $test_defs{$config}{$role}=$host_defs{$host}{$role} ;
+     } ;
  } ;
 
  while ( <CI> ) {
@@ -193,6 +235,14 @@ unless ( exists $test_defs{$config} ) {
  };
  close CI ;
  close CO ;
+
+ open EO, ">> Env_system" or die "cannot open Env_system";
+ print EO "hm_CMODS=$ENV{HM_WD}\n";
+ close EO ;
+
+ #
+ # Print the suggested start command
+ #
 
  #
  # Print the suggested start command

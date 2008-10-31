@@ -55,12 +55,18 @@ endif
       trigger ( Build == complete and InitRun == complete )
 
       family ALADIN_3DVAR
+iflike($ENV{TESTBED_DONE},:ALADIN_3DVAR:)
+        complete 1
+endif
         task Create_exp
         task Follow_exp
            trigger ( Create_exp == complete )
       endfamily # ALADIN_3DVAR
 
       family AROME
+iflike($ENV{TESTBED_DONE},:AROME:)
+        complete 1
+endif
         trigger ( ALADIN_3DVAR == complete )
         task Create_exp
         task Follow_exp
@@ -68,6 +74,9 @@ endif
       endfamily # AROME
 
       family HIRALD
+iflike($ENV{TESTBED_DONE},:HIRALD:)
+        complete 1
+endif
         trigger ( AROME == complete )
         task Create_exp
         task Follow_exp
@@ -75,11 +84,34 @@ endif
       endfamily # HIRALD
 
       family ALARO
+iflike($ENV{TESTBED_DONE},:ALARO:)
+        complete 1
+endif
         trigger ( HIRALD == complete )
         task Create_exp
         task Follow_exp
            trigger ( Create_exp == complete )
       endfamily # ALARO
+
+      family ALADIN
+iflike($ENV{TESTBED_DONE},:ALADIN:)
+        complete 1
+endif
+        trigger ( ALARO == complete )
+        task Create_exp
+        task Follow_exp
+           trigger ( Create_exp == complete )
+      endfamily # ALDIN
+
+      family ALADIN_NH
+iflike($ENV{TESTBED_DONE},:ALADIN_NH:)
+        complete 1
+endif
+        trigger ( ALADIN == complete )
+        task Create_exp
+        task Follow_exp
+           trigger ( Create_exp == complete )
+      endfamily # ALDIN
 
    endfamily # Testbed
 endsuite

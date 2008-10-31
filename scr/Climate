@@ -199,7 +199,7 @@ EOF
 sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \
     -e "s/NPROCY/${NPROCY}/g" \
-    ${HM_LIB}/nam/nam923_fixe > nam923_fixe
+    ${HM_LIB}/nam/namelist_climate > nam923_fixe
 
 # Create all the needed namelists
 

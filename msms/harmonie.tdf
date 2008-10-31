@@ -84,7 +84,7 @@ endif
             trigger ( Prepare_cycle == complete )
             task Climate
             task ClimateInter
-ifeq($ENV{FLAG},arome)
+ifeq($ENV{SURFACE},surfex)
             task Prepare_pgd
 endif
 if( ('$ENV{HOST_MODEL}' eq ald) && ('$ENV{COMPCENTRE}' eq ECMWF) )
@@ -97,8 +97,18 @@ endif
                task Boundary_strategy
 loop(N,0,$ENV{LL},$ENV{BDINT})
             family LBC@N@
-               task Interpolate_boundary
-                  trigger ( ../Boundary_strategy == complete )
+               trigger ( Boundary_strategy == complete )
+               task ExtractBD
+               task gl_bd
+if( (! (('$ENV{HOST_MODEL}' eq hir) || ('$ENV{HOST_MODEL}' eq ifs))) )
+                  complete 1
+endif
+                  trigger ( ExtractBD == complete )
+               task e927_bd
+if( (('$ENV{PHYSICS}' ne arome) && ('$ENV{HOST_MODEL}' ne ald )) )
+                  complete 1
+endif
+                  trigger ( gl_bd == complete )
             endfamily # LBC@N@
 endloop
          endfamily # Boundaries
@@ -148,7 +158,7 @@ endif
                        ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                        ( ../../../MakeCycleInput/Hour/Boundaries/LBC0 == complete ) ) )
 
-if( ('$ENV{FLAG}' =~ /sfx/) || ('$ENV{FLAG}' eq arome) )
+ifeq($ENV{SURFACE},surfex)
             task Prep_ini_surfex
 endif
             task FirstGuess

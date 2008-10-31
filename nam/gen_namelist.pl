@@ -1,24 +1,50 @@
 #!/usr/bin/perl -w 
 #
-# Create harmonie namelists
+# Create Harmonie namelists
+#
+# -a will add a configuration to working hash
+# -r will remove a namelist from the working hash
+#
+# The result is dependent on the order of the arguments
 #
 
-require   "empty.pm" or die " Please give a file \n";
-require   "harmonie_namelists.pm" or die " Please give a file \n";
+require "empty.pm" or die " Could not find the empty list \n";
+require "harmonie_namelists.pm" or die " Could not find harmonie_namelist.pm \n";
 
-$default   = "empty";
 
-( @ARGV ) or die "Usage gen_namelist.pl namelist_name[1] ... namelist_name[N] \n";
+# Init
+$default = "empty";
+$mode    = "add";
 
-foreach ( @ARGV ) {
+( @ARGV ) or die "Usage gen_namelist.pl [-a] config(s) [-r] namelists(s) \n";
+
+LOOP : foreach ( @ARGV ) {
 
  $testop  = $_ ;
 
- for $key ( sort keys %${testop} ) {
-      for $role ( sort keys %{ ${$testop}{$key} } ) {
-          ${$default}{$key}{$role}=${$testop}{$key}{$role};
-      } ;
+ if ( $testop eq '-r' ) { $mode = 'remove' ; next LOOP ; } ;
+ if ( $testop eq '-a' ) { $mode = 'add'    ; next LOOP ; } ;
+
+ if ( $mode eq 'add' ) {
+
+    # Add namelists options
+
+    for $key ( sort keys %${testop} ) {
+         for $role ( sort keys %{ ${$testop}{$key} } ) {
+             ${$default}{$key}{$role}=${$testop}{$key}{$role};
+         } ;
+    } ;
+ 
  } ;
+
+ if ( $mode eq 'remove' ) { 
+
+    # Remove the specified namelist
+ 
+    delete ${$default}{$testop} ; 
+
+ } ;
+
 
 } ;
 

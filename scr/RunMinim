@@ -26,9 +26,6 @@ d_MINIM=$WRK/$WDIR
 #            /CCMA.${base1}
 #            ....
 #
-#   #--Namelist (must be copied to the name of 'fort.4')
-#     ${d_NAM}/namel          
-#
 #   #--Constants and statistics   
 #     (1)rszcoef_fmt (2)rt_coef_atovs_newpred_ieee.dat , etc.
 #     (3)stabal96.cv (4)stabal96.bal
@@ -112,13 +109,9 @@ d_MINIM=$WRK/$WDIR
 	sed -e "s/NBPROC/${NPROC}/g"   \
 	    -e "s/NPROCX/${NPROCX}/g"  \
 	    -e "s/NPROCY/${NPROCY}/g"  \
-            -e "s/NREDNMC/${REDNMC}/"  \
-            -e "s/NBPROMA/${NBPROMA}/" \
-            -e "s/mbxsize/${MBXSIZE}/" \
-	    ${HM_LIB}/nam/namel_minim > fort.4 || \
-            { echo "Sorry, no namelist!" ; exit 1 ; }
-
-        echo "MP_BUFFER_MEM: $MP_BUFFER_MEM"
+        -e "s/NREDNMC/${REDNMC}/"  \
+	    ${HM_LIB}/nam/namel_minimization > fort.4 || \
+        { echo "Sorry, no namelist!" ; exit 1 ; }
 
     $MPPEXEC $BINDIR/$MODEL -c131 -maladin -vmeteo -eMIN1 -t001 \
                             -ft0 -asli -procs ${NPROC} || exit

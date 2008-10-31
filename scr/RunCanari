@@ -26,9 +26,6 @@ d_CANARI=$WRK/$WDIR
 #            /CCMA.${base1}
 #            ....
 #
-#   #--Namelist (must be copied to the name of 'fort.4')
-#     ${d_NAM}/namel          
-#
 #   #--Constants and statistics   
 #     (1)rszcoef_fmt,  etc.
 #
@@ -134,14 +131,10 @@ d_CANARI=$WRK/$WDIR
 
 	#--- namelist
 	sed -e "s/NBPROC/${NPROC}/g" \
-            -e "s/NPROCX/${NPROCX}/g" \
-            -e "s/NPROCY/${NPROCY}/g" \
-	 ${HM_LIB}/nam/namel_canari > fort.4 || \
-                { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
-
-	echo `pwd`
-
-        echo "MP_BUFFER_MEM: $MP_BUFFER_MEM"
+        -e "s/NPROCX/${NPROCX}/g" \
+        -e "s/NPROCY/${NPROCY}/g" \
+	    ${HM_LIB}/nam/namelist_canari > fort.4 || \
+        { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 
     $MPPEXEC $BINDIR/$MODEL -c701 -maladin -vmeteo -eANAL -t1. \
                             -ft0 -asli -procs ${NPROC} || exit

@@ -1,5 +1,7 @@
 #!/bin/sh
 
+set -x
+
 #
 # Extract first guess
 #
@@ -24,7 +26,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
    LLL=`perl -e "printf('%4.4i', '$FCINT')"`
 
-   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSHALAD+$LLL
+   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
 
    if [ -s $FG ] ; then
 
@@ -34,7 +36,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
       echo "Interpolate first guess from ${HOST_MODEL} to ${TRGT_MODEL}"
       ExtractBD 0 || exit 
-      ${HOST_MODEL}2${TRGT_MODEL} 0 FIRST_GUESS_WITH_FIXED_DATE || exit
+      gl_bd -h 0 -i $WRK/bdinput_fg -o FIRST_GUESS_WITH_FIXED_DATE -f yes || exit
       ln -sf $WRK/FIRST_GUESS_WITH_FIXED_DATE $WRK/first_guess
 
    else
@@ -48,8 +50,8 @@ else
 
    echo "Interpolate forecast initial from ${HOST_MODEL} to ${TRGT_MODEL}"
    ExtractBD 0 || exit 
-   ${HOST_MODEL}2${TRGT_MODEL} 0 || exit
-   ln -sf $WRK/ELSCFALADALBC000 $WRK/fc_start
+   gl_bd -h 0 -i $WRK/bdinput_fg -o ELSCF${CNMEXP}ALBC000 || exit
+   ln -sf $WRK/ELSCF${CNMEXP}ALBC000 $WRK/fc_start
 
 fi
 

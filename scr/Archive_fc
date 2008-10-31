@@ -65,7 +65,7 @@ while [ $FULLMIN -le $MAXMIN ] ; do
     FFF=`perl -e "printf('%3.3i', '$MLL')"`
   fi
 
-  cp ICMSHALAD+$FFFF $ARCHIVE/.
+  cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
   [[ -s  AROMOUT_.$FFF.lfi ]] && cp AROMOUT_.$FFF.lfi $ARCHIVE/
 
   if [ $TFLAG = "min" ] ; then

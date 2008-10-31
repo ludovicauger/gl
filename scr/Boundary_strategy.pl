@@ -44,7 +44,7 @@
       EXT_ACCESS => 'Get_ec2aladin',
    },
    'ald' => {
-      FC => 'ICMSHALAD+0LLL',
+      FC => 'ICMSH'.$ENV{CNMEXP}.'+0LLL',
       AN => 'MXMIN1999+0LLL',
       EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/YYYY/MM/DD/HH',
       EXT_ACCESS => 'Access_lpfs -from',

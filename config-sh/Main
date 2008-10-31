@@ -165,10 +165,13 @@ export HM_REV
      rsync -au $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh || exit 1
   fi
   if [ -d "$hm_CMODS/sms" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_CMODS/sms/ sms || exit
+     rsync -a $RSYNC_EXCLUDE $hm_CMODS/sms/ sms || exit
   fi
   if [ -d "$hm_CMODS/msms" ]; then
-     rsync -a $RSYNC_EXCLUDE $HM_CMODS/msms/ msms || exit
+     rsync -a $RSYNC_EXCLUDE $hm_CMODS/msms/ msms || exit
+  fi
+  if [ -d "$hm_CMODS/nam" ]; then
+     rsync -a $RSYNC_EXCLUDE $hm_CMODS/nam/ nam || exit
   fi
 
   # HM_WD

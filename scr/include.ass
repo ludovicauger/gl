@@ -174,14 +174,7 @@ else
    REDNMC=1.0
 fi
 
-# Number of arg per task, depending on arch, in screen and minim
-# For IBM this is the suggested value, for vectorial
-# machines should be much larger (eg 1024)
-NBPROMA=17
-# MBXSIZE 
-MBXSIZE=640000000
-
-export TIMEWINDOW N_ITER N_SIMUL REDNMC NBPROMA MBXSIZE
+export TIMEWINDOW N_ITER N_SIMUL REDNMC
 
 #---------------------------------------------------
 # GLOBAL PROGRAMS

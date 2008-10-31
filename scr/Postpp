@@ -1,4 +1,5 @@
 #!/bin/sh
+
 #
 # Postprocess output by using FULLPOS
 #
@@ -17,11 +18,6 @@ trap "Trapbody $WDIR ; exit 1" 0
 # Local settings
 #
 
-NCONF=001
-VERSION=meteo
-CNMEXP=ALAD
-NSTOP=t0
-ADVEC=eul
 N=`echo $SMSPARENT | awk '{print substr($1,6,8)}'`
 MLL=`perl -e "printf('%3.3i', '$N')"`
 CDTG=$( mandtg $DTG + $MLL )
@@ -31,9 +27,6 @@ if [ $TFLAG = "min" ] ; then
  CM1=$CM
  CM2=`echo $CDTG2 | awk '{print substr($1,5,2)}'`
 fi
-
-# Clean
-rm -f fort.1[123] ICMSH${CNMEXP}INIT
 
 set +e
 FULLMIN=$( expr $N \* 60 )
@@ -48,8 +41,8 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
 
   set +e
   TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-  NUM=$( expr $FULLMIN \/ $OUTINT )
-  NUM=`perl -e "printf('%3.3i', '$NUM')"`
+   NUM=$( expr $FULLMIN \/ $OUTINT )
+   NUM=`perl -e "printf('%3.3i', '$NUM')"`
   set -e
 
   if [ $TFLAG = "min" ] ; then
@@ -64,13 +57,50 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
     M=`perl -e "printf('%4.4i', '$N')"`
   fi
 
-# Copy the host forecast
-  cp $WRK/ICMSHALAD+$M ICMSH${CNMEXP}INIT${FULLMIN}
+  # Copy the host forecast
+  cp $WRK/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${FULLMIN}
 
   FULLMIN=$( expr $FULLMIN + $OUTINT )
 
 done
 
+#  Get namelist name
+NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile Postpp_name )
+
+# Postprocessing levels
+
+# Pressure levels
+RFP3P="10000., 15000., 20000., 25000., 30000., 40000.,50000., 60000., 70000., 80000., 85000., 90000.,92500., 95000., 100000.,"
+
+# Height levels
+RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
+
+# Model levels
+NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
+
+
+# Vertical velocity name convention
+case $DYNAMICS in 
+
+  h)
+  VV=VITESSE_VERTICALE
+  ;; 
+  nh)
+  VV='VERT.VELOCIT'
+  ;;
+esac
+
+case $PHYSICS in 
+  arome) 
+  CFP3DF_EXTRA="$VV,'RAIN','SNOW','GRAUPEL'"
+  ;;
+  alaro)
+  CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
+  ;;
+  aladin)
+  CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
+  ;;
+esac
 #
 # Loop over postprocess types
 #
@@ -81,70 +111,30 @@ for TYPE in $PPTYPE ; do
   sed -e "s/NBPROC/$NPROC/g"  \
       -e "s/NPROCX/$NPROCX/g" \
       -e "s/NPROCY/$NPROCY/g" \
-      $HM_LIB/nam/namelist_pp${FLAG}_default > namprov || exit
-
+      $NAMELIST > namprov || exit
 
   # NAMFPC settings
   # This is where you control the output
-
-  # AROME
-  if [ $FLAG = "arome" ] ; then
-    if [ $TYPE = "pp" ] ; then
-cat << EOF > variables
-   CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'VENT_ZONAL',  'VENT_MERIDIEN', 
-          'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY', 
-          'VITESSE_VERTICALE','TEMPE_POTENT','POT_VORTICIT','SIM_REFLECTI',
-          'RAIN',             'GRAUPEL',     'SNOW',        'CLOUD_WATER',
-          'ICE_CRYSTAL',      'VERT.VELOCIT','DIVERGENCE',  'HUMI.SPECIFI',
-   CFP2DF='SURFPRESSION',     'MSLPRESSURE', 'SURFTOT.WAT.VAPO',
-          'SURFISOT0.MALTIT', 'SURFISOTPW0.MALT','SURFISOTM10.MALT',
-   CFPPHY='SURFTEMPERATURE',  'INTSURFGEOPOTENT',
-   CFPXFU='CLSTEMPERATURE',   'CLSVENT.ZONAL',   'CLSVENT.MERIDIEN',
-   RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
-   50000., 60000., 70000., 80000., 85000., 90000.,
-   92500., 95000., 100000.,
-EOF
-    elif [ $TYPE = "md" ] ; then
-cat << EOF > variables
-   CFP3DF='PRESSURE','VERT.VELOCIT',
-   CFP2DF='MSLPRESSURE',
-EOF
-   echo NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S ) >> variables
-
-    elif [ $TYPE = "zz" ] ; then
-cat << EOF > variables
-   CFP3DF='GEOPOTENTIEL',  'TEMPERATURE',  'VENT_ZONAL',  'VENT_MERIDIEN', 
-          'HUMI_RELATIVE', 'THETA_PRIM_W', 'TEMPE_POTENT','SIM_REFLECTI', 
-          'RAIN',          'CLOUD_WATER',  'ICE_CRYSTAL', 'GRAUPEL',
-          'VERT.VELOCIT',  'DIVERGENCE',   'HUMI.SPECIFI',
-   CFP2DF='SURFPRESSION',  'MSLPRESSURE',  'SPECSURFGEOPOTEN',
-   CFPXFU='CLSTEMPERATURE','CLSVENT.ZONAL','CLSVENT.MERIDIEN',
-   RFP3H=30.,   50.,  100.,  150.,  200.,  300.,
-        400.,  500.,  600.,  800., 1000., 1250.,
-       1500., 1750., 2000., 2500., 3000., 3500., 4000.,
+cat << EOF > namfpc
+ &NAMFPC
+   LFPSPEC = F,
+   CFPFMT='LELAM',
+   NFPCLI=1,
+   NFPGRIB=1,
 EOF
 
-    elif [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
-cat << EOF > variables
-   CFP2DF='C001_METEOSAT_08_SEVIRI.POS', 'C001_GOES_12_IMAGE.POS',
-EOF
-   echo NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S ) >> variables
+case $TYPE in 
 
-    else
-      echo "Postprocessing option "$TYPE" for "$FLAG" not available. Exit"
-      exit
-    fi
-  fi
+  pp)
 
-  # ALADIN-H
-  if [ $FLAG = "ald_h" ] ; then
-    if [ $TYPE = "pp" ] ; then
-cat << EOF > variables
+  # Pressure level data
+
+cat << EOF >> namfpc
    CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'VENT_ZONAL',  'VENT_MERIDIEN', 
           'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY',
           'VITESSE_VERTICALE','TEMPE_POTENT','POT_VORTICIT','SIM_REFLECTI',
-          'RAIN',             'SNOW',        'SOLID_WATER', 'LIQUID_WATER',
-          'DIVERGENCE',       'HUMI.SPECIFI',
+          'SOLID_WATER',      'LIQUID_WATER','DIVERGENCE',  'HUMI.SPECIFI',
+          $CFP3DF_EXTRA
    CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SURFTOT.WAT.VAPO', 
           'SURFISOT0.MALTIT', 'SURFISOTPW0.MALT','SURFISOTM10.MALT',
    CFPPHY='SURFTEMPERATURE',  'PROFTEMPERATURE', 'SURFRESERV.EAU', 
@@ -152,100 +142,56 @@ cat << EOF > variables
           'INTSURFGEOPOTENT',
    CFPXFU='CLSTEMPERATURE',   'CLSHUMI.RELATIVE','CLSVENT.ZONAL', 
           'CLSVENT.MERIDIEN',
-   RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
-   50000., 60000., 70000., 80000., 85000., 90000.,
-   92500., 95000., 100000.,
+   RFP3P=$RFP3P
 EOF
-    elif [ $TYPE = "md" ] ; then
-cat << EOF > variables
-   CFP3DF='PRESSURE','VITESSE_VERTICALE',
+
+  ;;
+
+  md)
+
+  # Model diagnostics
+
+cat << EOF >> namfpc
+   CFP3DF='PRESSURE','$VV',
    CFP2DF='MSLPRESSURE', 'CLSRAFALES.POS',
 EOF
-   echo NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S ) >> variables
 
-    elif [ $TYPE = "zz" ] ; then
-cat << EOF > variables
+  ;;
+
+  zz)
+
+  # Height levels
+
+cat << EOF >> namfpc
    CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'VENT_ZONAL',  'VENT_MERIDIEN',
           'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY',
-          'VITESSE_VERTICALE','TEMPE_POTENT','POT_VORTICIT','SIM_REFLECTI',
-          'RAIN',             'SNOW',        'SOLID_WATER', 'LIQUID_WATER',
-          'DIVERGENCE',       'HUMI.SPECIFI',
+          'TEMPE_POTENT',     'POT_VORTICIT','SIM_REFLECTI','SOLID_WATER',
+          'LIQUID_WATER',     'DIVERGENCE',  'HUMI.SPECIFI',$CFP3DF_EXTRA
    CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SPECSURFGEOPOTEN',
    CFPXFU='CLSTEMPERATURE',   'CLSHUMI.RELATIVE','CLSVENT.ZONAL',
           'CLSVENT.MERIDIEN',
-   RFP3H=30.,   50.,  100.,  150.,  200.,  300.,
-        400.,  500.,  600.,  800., 1000., 1250.,
-       1500., 1750., 2000., 2500., 3000., 3500., 4000.,
+   RFP3H=$RFP3H
 EOF
-    else
-      echo "Postprocessing option "$TYPE" for "$FLAG" not available. Exit"
+
+  ;;
+  sat)
+
+  # Pseudo satellite fields
+
+cat << EOF >> namfpc
+   CFP2DF='C001_METEOSAT_08_SEVIRI.POS', 'C001_GOES_12_IMAGE.POS',
+   NRFP3S=$NRFP3S
+EOF
+  ;;
+  *)
+      echo "Postprocessing option "$TYPE" not available. Exit"
       exit
-    fi
-  fi
+  ;;
+esac
 
-  # ALADIN-NH
-  if [ $FLAG = "ald_nh" ] ; then
-    if [ $TYPE = "pp" ] ; then
-cat << EOF > variables
-   CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'VENT_ZONAL',  'VENT_MERIDIEN',
-          'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY',
-          'VITESSE_VERTICALE','TEMPE_POTENT','POT_VORTICIT','SIM_REFLECTI',
-          'RAIN',             'SNOW',        'SOLID_WATER', 'LIQUID_WATER',
-          'VERT.VELOCIT',     'DIVERGENCE',  'HUMI.SPECIFI',
-   CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SURFTOT.WAT.VAPO',
-          'SURFISOT0.MALTIT', 'SURFISOTPW0.MALT','SURFISOTM10.MALT',
-   CFPPHY='SURFTEMPERATURE',  'PROFTEMPERATURE', 'SURFRESERV.EAU',
-          'PROFRESERV.EAU',   'PROFRESERV.GLACE','SURFRESERV.NEIGE',
-          'INTSURFGEOPOTENT',
-   CFPXFU='CLSTEMPERATURE',   'CLSHUMI.RELATIVE','CLSVENT.ZONAL',
-          'CLSVENT.MERIDIEN',
-   RFP3P=10000., 15000., 20000., 25000., 30000., 40000.,
-   50000., 60000., 70000., 80000., 85000., 90000.,
-   92500., 95000., 100000.,
-EOF
-    elif [ $TYPE = "md" ] ; then
-cat << EOF > variables
-   CFP3DF='PRESSURE','VERT.VELOCIT',
-   CFP2DF='MSLPRESSURE', 'CLSRAFALES.POS',
-EOF
-   echo NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S ) >> variables
 
-    elif [ $TYPE = "zz" ] ; then
-cat << EOF > variables
-   CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'VENT_ZONAL',  'VENT_MERIDIEN',
-          'HUMI_RELATIVE',    'THETA_PRIM_W','PRESSURE',    'ABS_VORTICITY',
-          'VITESSE_VERTICALE','TEMPE_POTENT','POT_VORTICIT','SIM_REFLECTI',
-          'RAIN',             'SNOW',        'SOLID_WATER', 'LIQUID_WATER',
-          'VERT.VELOCIT',     'DIVERGENCE',  'HUMI.SPECIFI',
-   CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SPECSURFGEOPOTEN',
-   CFPXFU='CLSTEMPERATURE',   'CLSHUMI.RELATIVE','CLSVENT.ZONAL', 
-          'CLSVENT.MERIDIEN',
-   RFP3H=30.,   50.,  100.,  150.,  200.,  300.,
-        400.,  500.,  600.,  800., 1000., 1250.,
-       1500., 1750., 2000., 2500., 3000., 3500., 4000.,
-EOF
-    else
-      echo "Postprocessing option "$TYPE" for "$FLAG" not available. Exit"
-      exit
-    fi
-  fi
-
-# Finalize NAMFPC
-cat << EOF > namvar
- &NAMFPC
-   LFPSPEC = F,
-   CFPFMT='LELAM',
-   NFPCLI=1,
-   NFPGRIB=1,
-   CFPDOM(1)='ALADIN',
-EOF
-cat variables >> namvar
-cat << EOF >> namvar
- /
-EOF
-
-  if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
-cat <<EOF >> namvar
+if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
+cat <<EOF >> namfpc
  &NAMMTS
    LMTS=.TRUE.,
    LMTSCL=.TRUE.,
@@ -253,13 +199,10 @@ cat <<EOF >> namvar
 EOF
      # Link satellite coefficient files
      ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
-  fi
+fi
 
-  cat namvar namprov > fort.4
+  cat namfpc namprov > fort.4
 
-  ln -sf $BINDIR/$MODEL $MODEL
-
-  export DR_HOOK=1
 
   set +e
   FULLMIN=$( expr $N \* 60 )
@@ -286,12 +229,15 @@ EOF
     ln -sf  $CLIMDIR/m$CM Const.Clim
 
     # Output geometry
-    ln -sf  $CLIMDIR/m$CM const.clim.ALADIN
+    ln -sf  $CLIMDIR/m$CM const.clim.000
 
-    rm -f PXALAD* PFALAD* ncf927 variables
+    rm -f PX* PF* ncf927 variables
     ln -sf ICMSH${CNMEXP}INIT${FULLMIN} ICMSH${CNMEXP}INIT 
 
-    $MPPEXEC ./$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -ft0 -a$ADVEC > lola || exit
+    export DR_HOOK=1
+    $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
+
+    Cat_Logs NODE.001_01
 
     if [ $TFLAG = "min" ] ; then
       set +e
@@ -303,24 +249,15 @@ EOF
       M=`perl -e "printf('%4.4i', '$N')"`
     fi
 
-    cp PFALADALADIN+0000 $ARCHIVE/PFALADALADIN+${M}${TYPE}
+    cp PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
 
-    cat NODE.001_01 >> PP_NODE.001_01_$MLL_$TYPE
-    cat lola >> pp_lola_$MLL_$TYPE
-
-    rm -f ICMSH${CNMEXP}INIT
-    rm -f PXALAD* ncf927 NODE.001_01 lola
+    rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
 
     FULLMIN=$( expr $FULLMIN + $OUTINT )
 
   done
 
-  gzip PP_NODE*
-  gzip pp_lola_*
-
-  cp PP_NODE* pp_lola_* $ARCHIVE || exit
-
-  rm -f PXALAD* ncf927  PP_NODE* pp_lola_*
+  rm -f PX* ncf927 
 
 done # pptype-loop
 

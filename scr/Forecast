@@ -48,20 +48,19 @@ else
   WRITELIST="-"$II","$WRITELIST
 fi
 
-if [ "$PHFLAG" = hlm ] ; then
-  NAMELIST=$HM_LIB/nam/namelist_fcst${FLAG}_${PHFLAG}_default
-else
-  NAMELIST=$HM_LIB/nam/namelist_fcst${FLAG}_default
-fi
+#  Get namelist name
+NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile forecast_name )
+
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
     -e "s/WRITELIST/$WRITELIST/" \
     -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
+    -e "s/NEINI=NEINI/NEINI=$NEINI/g" \
     $NAMELIST > fort.4
 
-if [ $FLAG = "arome" ] || [ $FLAG = "ald_nh_sfx" ]; then
+if [ $SURFACE = "surfex" ] ; then
    cp $HM_LIB/nam/TEST.des    TEST.des
    cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
 
@@ -85,22 +84,22 @@ fi
 #
 #
 
-ln -sf ../fc_start ICMSHALADINIT
-ln -sf ../ELSCFALADALBC* .
+ln -sf ../fc_start ICMSH${CNMEXP}INIT
+ln -sf ../ELSCF${CNMEXP}ALBC* .
 
 #
 # Execute
 #
 
 export DR_HOOK=1
-$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -eALAD -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
+$MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
 Cat_logs NODE.001_01
 
 # Store data in $WRK
 
-mv ICMSHALAD+*  ../.
-for F in $( ls -1 AROMOUT_*.lfi DHFDLALAD+*) ; do
+mv ICMSH${CNMEXP}+*  ../.
+for F in $( ls -1 AROMOUT_*.lfi DHFDL${CNMEXP}+*) ; do
    mv $F ../.
 done
 

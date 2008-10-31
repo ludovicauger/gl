@@ -2,11 +2,51 @@
 # HARMONIE experiment configuration file
 #
 
+# **** Model geometry ****
+DOMAIN=SCANDINAVIA                      # See definitions further down
+VLEV=HIRLAM_60                          # Vertical level definition.
+                                        # BOUNDARIES = same number of levs as on boundary file.
+                                        # See the other choices from scr/Vertical_levels.pl
+LL=${LL-06}                             # Forecast length   [h]
+
+
+# **** High level forecast options ****
+DYNAMICS="h"                            # Hydrostatic or non-hydrostatic dynamics (h|nh)
+PHYSICS="aladin"                        # Main model physics flag (aladin|arome|alaro|hirald)
+SURFACE="old_surface"                   # Surface flag (old_surface|surfex)
+DFI="yes"                               # Digital filter initialization (yes|no)
+
+
+# **** Assimilation ****
+ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|none)
+ANASURF=CANARI                          # Surface analysis (CANARI|none)
+FCINT=06                                # Assimilation cycle interval [h]
+OBDIR=$HM_DATA/observations             # Observation file directory
+
+# **** Nesting ****
+HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
+BDINT=3                                 # Boundary interval in hours
+BDLIB=ECMWF                             # Boundary experiment, set:
+                                        # ECMWF to use MARS data
+                                        # RCRa  to use RCRa data from ECFS
+                                        # Other HARMONIE/HIRLAM experiment
+
+BDDIR=$HM_DATA/${BDLIB}/archive/YYYY/MM/DD/HH # Boundary file directory 
+BDSTRATEGY=same_forecast                # Which boundary strategy to follow 
+                                        # as defined in scr/Boundary_strategy.pl
+                                        # 
+                                        # same_forecast
+                                        # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
+                                        # analysis_only
+                                        # latest
+                                        # available
+
+
 # **** General paths ****
 BINDIR=$HM_DATA/bin                     # Binary directory
 WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
-# ROOTPACK definitions, should fit with hm_rev
+# GMKPACK definitions, should fit with hm_rev
 BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
 BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
 REVISION=35h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
@@ -25,25 +65,6 @@ ECFSLOC=ectmp                           # Archiving site at ECMWF-ECFS: "ec" or 
 ECFSGROUP=hirald                        # Group in which to chgrp the ECMWF archive, "default" or "hirlam"
 EXTRARCH=$HM_DATA/archive/extract       # Archive for fld/obs-extractions
 
-# **** Path to boundary files ****
-BDLIB=ECMWF                             # Boundary experiment, set:
-                                        # ECMWF to use MARS data
-                                        # RCRa  to use RCRa data from ECFS
-                                        # Other HARMONIE/HIRLAM experiment
-
-BDDIR=$HM_DATA/${BDLIB}/archive/YYYY/MM/DD/HH # Boundary file directory 
-BDSTRATEGY=same_forecast                # Which boundary strategy to follow 
-                                        # as defined in scr/Boundary_strategy.pl
-                                        # 
-                                        # same_forecast
-                                        # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
-                                        # analysis_only
-                                        # latest
-                                        # available
-
-# **** Nesting settings ****
-HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
-
 
 # **** Climate files **** 
 CREATE_CLIMATE=yes                      # Run climate generation (yes|no)
@@ -53,17 +74,12 @@ BDCLIM=$HM_DATA/${BDLIB}/climate        # Boundary climate files (ald2ald,ald2ar
                                         # climate file in case of hir2aro,ifs2aro processes.
 SPSMORO=no                              # High order spectral smoothing for orography (yes|no)
 
-# **** Assimilation
-ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|none)
-ANASURF=CANARI                          # Surface analysis (CANARI|none)
-OBDIR=$HM_DATA/observations             # Observation file directory
 
 
-# **** General settings ****
-LL=${LL-06}                             # Forecast length   [h]
-FCINT=06                                # Assimilation cycle interval [h]
-BDINT=3                                 # Boundary interval [h]
+# **** Archiving settings ****
+CNMEXP=HARM                             # Four character experiment identifier
 ARCHINT=01                              # Archive interval  [h]
+ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hourly output
@@ -102,24 +118,7 @@ VERINT=$ARCHINT                         # Verification interval in hours (01|03|
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
 
-# **** Archive_ECMWF ****               
-ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
-# **** Namelist options ****
-FLAG="ald_h"                            # Model/NH flag for finding right namelist etc
-                                        # ald_h        Hydrostatic aladin
-                                        # ald_nh       NON-Hydrostatic aladin
-                                        # ald_nh_sfx   NON-Hydrostatic aladin 
-                                        #              + surfex (cy32t2 and higher) 
-                                        # arome        Arome
-                                        # alaro_h      ALARO Hydrostatic
-                                        # alaro_nh     ALARO Non-Hydrostatic
-PHFLAG=""                               # flag for physics switch
-                                        # "hlm" for hirlam
-                                        # "" for default or AROME
-
-# **** Model domain ****
-DOMAIN=SCANDINAVIA
 
 # Preset some domain values values
      BDNLON=0
@@ -129,9 +128,6 @@ DOMAIN=SCANDINAVIA
 NMSMAX_QUAD=-1
 NMSMAX_LINE=-1
 
-VLEV=HIRLAM_60                          # Vertical level definition.
-                                        # BOUNDARIES = same number of levs as on boundary file.
-                                        # See the other choices from scr/Vertical_levels.pl
 
 case $DOMAIN in
    TEST_11)
@@ -143,18 +139,16 @@ case $DOMAIN in
       LON0=-10.0                              # Reference longitude of the projection (degrees)
       LAT0=59.2                               # Reference latitude of the projection (degrees)
       GSIZE=11000.                            # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=80                             # Number of points in intermediate area (x)
-        BDNLAT=80                             # Number of points in intermediate area (y)
-      fi
+      BDNLON=80                               # Number of points in intermediate area (x)
+      BDNLAT=80                               # Number of points in intermediate area (y)
    ;;
     IRELAND)
       VLEV=HIRLAM_60                          # Same as per Hirlam 7.0.X
       TSTEP=60                                # Time step
-      NLON=300                               # Number of points (x)
+      NLON=300                                # Number of points (x)
       NLAT=300                                # Number of points (y)
-      LONC=-7.5                                # Longitude of domain centre (degrees)
-      LATC=53.50                               # Latitude of domain center (degrees)
+      LONC=-7.5                               # Longitude of domain centre (degrees)
+      LATC=53.50                              # Latitude of domain center (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
       LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=53.5                               # Reference latitude of the projection (degrees)
@@ -197,10 +191,8 @@ case $DOMAIN in
       LON0=-10.0                              # Reference longitude of the projection (degrees)
       LAT0=59.2                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=80                             # Number of points in intermediate area (x)
-        BDNLAT=80                             # Number of points in intermediate area (y)
-      fi
+      BDNLON=80                               # Number of points in intermediate area (x)
+      BDNLAT=80                               # Number of points in intermediate area (y)
    ;;
    SCANDINAVIA)
       TSTEP=300                               # Time step
@@ -211,10 +203,8 @@ case $DOMAIN in
       LON0=-10.0                              # Reference longitude of the projection (degrees)
       LAT0=59.2                               # Reference latitude of the projection (degrees)
       GSIZE=11000.                            # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=288                            # Number of points in intermediate area (x)
-        BDNLAT=300                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=288                              # Number of points in intermediate area (x)
+      BDNLAT=300                              # Number of points in intermediate area (y)
    ;;
    SWEDEN_NORTH)
       TSTEP=60                                # Time step
@@ -225,10 +215,8 @@ case $DOMAIN in
       LON0=-13.0                              # Reference longitude of the projection (degrees)
       LAT0=67.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=300                            # Number of points in intermediate area (x)
-        BDNLAT=288                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=300                              # Number of points in intermediate area (x)
+      BDNLAT=288                              # Number of points in intermediate area (y)
    ;;
    SWEDEN_SOUTH)
       TSTEP=60                                # Time step
@@ -239,10 +227,8 @@ case $DOMAIN in
       LON0=15.0                               # Reference longitude of the projection (degrees)
       LAT0=58.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=288                            # Number of points in intermediate area (x)
-        BDNLAT=300                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=288                              # Number of points in intermediate area (x)
+      BDNLAT=300                              # Number of points in intermediate area (y)
    ;;
    SWEDEN_5.5)
       TSTEP=120                               # Time step
@@ -253,10 +239,8 @@ case $DOMAIN in
       LON0=-10.0                              # Reference longitude of the projection (degrees)
       LAT0=60.0                               # Reference latitude of the projection (degrees)
       GSIZE=5500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=320                            # Number of points in intermediate area (x)
-        BDNLAT=480                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=320                              # Number of points in intermediate area (x)
+      BDNLAT=480                              # Number of points in intermediate area (y)
    ;;
    FINLAND_SOUTH)
       TSTEP=60                                # Time step
@@ -268,10 +252,8 @@ case $DOMAIN in
       LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=60.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=320                            # Number of points in intermediate area (x)
-        BDNLAT=320                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=320                              # Number of points in intermediate area (x)
+      BDNLAT=320                              # Number of points in intermediate area (y)
    ;;
    FINLAND)
       TSTEP=60                                # Time step
@@ -283,10 +265,8 @@ case $DOMAIN in
       LON0=13.0                               # Reference longitude of the projection (degrees)
       LAT0=64.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=320                            # Number of points in intermediate area (x)
-        BDNLAT=640                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=320                              # Number of points in intermediate area (x)
+      BDNLAT=640                              # Number of points in intermediate area (y)
    ;;
    NORWAY)
       TSTEP=300                               # Time step
@@ -310,10 +290,8 @@ case $DOMAIN in
       LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=56.3                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=400                            # Number of points in intermediate area (x)
-        BDNLAT=432                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=400                              # Number of points in intermediate area (x)
+      BDNLAT=432                              # Number of points in intermediate area (y)
    ;;
    ICELAND)
       TSTEP=60                                # Time step
@@ -324,10 +302,8 @@ case $DOMAIN in
       LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=64.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=300                            # Number of points in intermediate area (x)
-        BDNLAT=300                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=300                              # Number of points in intermediate area (x)
+      BDNLAT=300                              # Number of points in intermediate area (y)
    ;;
    IBERIA)
       TSTEP=300                               # Time step
@@ -338,10 +314,8 @@ case $DOMAIN in
       LON0=-5.0                               # Reference longitude of the projection (degrees)
       LAT0=40.0                               # Reference latitude of the projection (degrees)
       GSIZE=11000.                            # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=400                            # Number of points in intermediate area (x)
-        BDNLAT=432                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=400                              # Number of points in intermediate area (x)
+      BDNLAT=432                              # Number of points in intermediate area (y)
    ;;
    MEDITERRANEAN)
       TSTEP=60                                # Time step
@@ -352,10 +326,8 @@ case $DOMAIN in
       LON0=0.0                                # Reference longitude of the projection (degrees)
       LAT0=40.0                               # Reference latitude of the projection (degrees)
       GSIZE=2500.                             # Grid size in meters (x,y)
-      if ! [ $HOST_MODEL = "ald" ] && [ $FLAG = "arome" ] ; then
-        BDNLON=320                            # Number of points in intermediate area (x)
-        BDNLAT=320                            # Number of points in intermediate area (y)
-      fi
+      BDNLON=320                              # Number of points in intermediate area (x)
+      BDNLAT=320                              # Number of points in intermediate area (y)
    ;;
    *)
       echo " Please set a domain "
@@ -363,9 +335,9 @@ case $DOMAIN in
    ;;
 esac
 
-export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP FLAG ARCHINT
+export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP ARCHINT
 export BDLIB BDDIR BDINT BDSTRATEGY 
-export HOST_MODEL PHFLAG BDNLON BDNLAT TFLAG OUTINT REDUCELFI POSTP PPTYPE MAKEGRIB TOGRIB
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT REDUCELFI POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERINT OBSEXTR FLDEXTR USE_STNLIST
@@ -374,3 +346,7 @@ export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR
 export OBDIR
+export DYNAMICS PHYSICS SURFACE DFI
+export CNMEXP
+
+export TESTBED_DONE=""

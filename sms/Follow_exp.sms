@@ -10,16 +10,9 @@ default.sms:  the default SMS container
  HM_FOLLOW=$( dirname $HM_DATA )
     MY_EXP=${REVISION}_${BRANCH}_${SMSPARENT}
 
- sleep 15
+ sleep 1
 
- while [ 1 -eq 1 ] ; do
-
-   grep -q "$MY_EXP 1" $HM_FOLLOW/$MY_EXP/harmonie.check && break
-   grep -v 'HH 6' $HM_FOLLOW/$MY_EXP/harmonie.check | grep -q ' 6' && exit 1
-
-   sleep 5
-
- done
+ Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/harmonie.check || exit
 
 %include <end.h>
 

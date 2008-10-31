@@ -18,9 +18,9 @@ export DR_HOOK_NOT_MPI=1
 
 N=`echo $SMSPARENT | awk '{print substr($1,8,10)}'`
 
-if [[ $FLAG = "arome" ]] ; then
+if [[ $PHYSICS = "arome" ]] ; then
    MYMODEL=3
-elif [[ $FLAG = "ald_h" || $FLAG = "ald_nh" || $FLAG = "alaro_h" || $FLAG = "ald_nh_sfx" ]] ; then
+elif [[ $PHYSICS = "aladin" || $PHYSICS = "alaro" || $PHYSICS = "hirald" ]] ; then
    MYMODEL=1
 else
    echo "no such flag"
@@ -53,7 +53,7 @@ else
   II=`perl -e "printf('%4.4i', '$N')"`
 fi
 
-ln -sf $ARCHIVE/ICMSHALAD+$II fort.10
+ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
 
 $BINDIR/fldextr || exit
 

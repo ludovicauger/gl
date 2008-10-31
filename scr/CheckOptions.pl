@@ -6,7 +6,8 @@ use POSIX ;
 
 # Get the required environment variables
 # -----------------------------------------
-foreach $var ( qw/ HOST_MODEL FLAG HM_LIB 
+foreach $var ( qw/ HOST_MODEL HM_LIB 
+                   PHYSICS DYNAMICS SURFACE DFI
                    ANAATMO DOMAIN
                    NLON NLAT LAT0
                    NSMAX_LINE NMSMAX_LINE
@@ -56,36 +57,70 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
 
 
 #
-# Set TRGT_MODEL dependent on FLAG
-# append to $config_exp
+# Define physics options
 #
  %trgt_model = (
 
-    'arome'      => 'aro',
+    'arome'  => {
+       'target_model' => 'aro',
+       'surfex'       => 'yes',
+       'nh'           => 'yes',
+    },
 
-    'ald_h'      => 'ald',
-    'ald_nh'     => 'ald',
-    'ald_nh_sfx' => 'ald',
+    'aladin'  => {
+       'target_model' => 'ald',
+       'surfex'       => 'yes',
+       'old_surface'  => 'yes',
+       'nh'           => 'yes',
+       'h'            => 'yes',
+    },
 
-    'alaro_h'    => 'ald',
-    'alaro_nh'   => 'ald',
+    'alaro'  => {
+       'target_model' => 'ald',
+       'surfex'       => 'yes',
+       'old_surface'  => 'yes',
+       'nh'           => 'yes',
+       'h'            => 'yes',
+    },
+
+    'hirald'  => {
+       'target_model' => 'ald',
+       'surfex'       => 'yes',
+       'old_surface'  => 'yes',
+       'nh'           => 'yes',
+       'h'            => 'yes',
+    },
 
  );
 
- if ( exists( ${trgt_model}{$FLAG}) ) {
-  print CU "export TRGT_MODEL=$trgt_model{$FLAG}\n" ;
+ # Check PHYSICS
+ if ( exists( ${trgt_model}{$PHYSICS}) ) {
+  print CU "export TRGT_MODEL=$trgt_model{$PHYSICS}{'target_model'}\n" ;
  } else {
-  $error = $error." Cannot handle physics option FLAG=$FLAG \n";
+  $error = $error." Cannot handle physics option PHYSICS=$PHYSICS \n";
  } ;
 
+ # Check DYNAMICS
+ unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
+  $error = $error." Cannot handle dynamics option DYNAMICS=$DYNAMICS for PHYSICS=$PHYSICS \n";
+ } ;
+
+ # Check SURFACE
+ unless ( exists( ${trgt_model}{$PHYSICS}{$SURFACE}) ) {
+  $error = $error." Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
+ } ;
+
+
+ # Check DFI
+if ( $DFI eq yes ) { $NEINI=2 ; } else { $NEINI=0 } ;
 
 #
 # Check assimilation options
 #
 if ( $ANAATMO =~ /VAR/ ) {
 
-   if ( $FLAG =~ /arome/ ) {
-      $error = $error." No assimilation for this physics option FLAG=$FLAG \n";
+   if ( $PHYSICS =~ /arome/ ) {
+      $error = $error." No assimilation for this physics option PHYSICS=$PHYSICS \n";
    } ;
 
    unless ( exists($domain_checks{$DOMAIN}{'JB'} ) ) {
@@ -123,7 +158,7 @@ if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 foreach $var ( ('NDLUXG','NDGUXG','EZONE',
                 'NMSMAX_LINE','NSMAX_LINE',
                 'NSMAX_QUAD','NMSMAX_QUAD',
-                'SINLAT0') ) {
+                'SINLAT0','NEINI') ) {
 
   print CU "export $var=$$var\n" ;
 

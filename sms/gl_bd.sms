@@ -1,0 +1,29 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+default.sms:  the default SMS container
+%end
+
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+ MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
+
+ set +e
+ N=`expr $MLL / $BDINT `
+ set -e
+ N=`perl -e "printf('%3.3i', '$N')"`
+ OUTFILE=ELSCF${CNMEXP}ALBC${N}
+
+ # Interpolate boundary with gl
+
+ gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE || exit
+
+ # Clean the temporary boundary file
+ rm -f  $WRK/bdinput_${MLL}
+
+%include <end.h>
+
+%comment
+$Id$
+%end
