@@ -42,6 +42,9 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
     'SCANDINAVIA' => {
       'JB' => '1',
     },
+    'SCANDINAVIA_5.5' => {
+      'JB' => '1',
+    },
     'NORWAY' => {
       'JB' => '1',
     },

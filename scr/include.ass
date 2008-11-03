@@ -17,6 +17,8 @@ JBDIR=ec:/snh/HARMONIE/const/jbdata
 # DOMAIN      FILES
 # SCANDINAVIA    : stabfiltn_SCANDINAVIA_20060801_89.bal.gz
 #                  stabfiltn_SCANDINAVIA_20060801_89.cv.gz
+# SCANDINAVIA_5.5: stabfiltn_SCANDINAVIA_5.5_20060920_168.bal.gz
+                   stabfiltn_SCANDINAVIA_5.5_20060920_168.cv.gz
 # NORWAY         : stabfiltn_NORWAY_00000000_174.bal.gz 
 #                  stabfiltn_NORWAY_00000000_174.cv.gz
 # RCR_POLAR      : stabfiltn_RCR_POLAR_20060920_124.bal.gz
@@ -25,6 +27,9 @@ JBDIR=ec:/snh/HARMONIE/const/jbdata
 if [ "$DOMAIN" = SCANDINAVIA ]; then
    f_JBCV=stabfiltn_SCANDINAVIA_20060801_89.cv
    f_JBBAL=stabfiltn_SCANDINAVIA_20060801_89.bal
+elif [ "$DOMAIN" = SCANDINAVIA_5.5 ]; then
+   f_JBCV=stabfiltn_SCANDINAVIA_5.5_20060920_168.cv
+   f_JBBAL=stabfiltn_SCANDINAVIA_5.5_20060920_168.bal
 elif [ "$DOMAIN" = NORWAY ]; then
    f_JBCV=stabfiltn_NORWAY_00000000_174.cv
    f_JBBAL=stabfiltn_NORWAY_00000000_174.bal
