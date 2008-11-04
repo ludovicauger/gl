@@ -308,6 +308,9 @@ LLPRINT=.false.
 NFREQ_SEV=5
 NLON_GRIB=1150
 NLAT_GRIB=700
+LSEVIRIBIN=.FALSE.
+LIASILOC=.FALSE.
+LMFBUFR=.TRUE.
 
 LMKCMARPL(:,:)=.FALSE. ! init lmkcmarpl !VOIR coherence ds screening avec declaration commune
 LMKCMARPL(2,9)=.TRUE.
@@ -550,7 +553,9 @@ elseif (trim(kcdata) == 'BUFR') then
     case ('radarv')
       knbw=3; kilw=12; kilsup=0; kcoobs=262144
     case ('iasi')
-      knbw=314 ; kilsup=11
+      knbw=314 ; kilsup=11 ! for local use "knbw" can be bigger
+                           ! it seems that this value is updated
+                           ! when reading the iasi file (?)-RR
   end select
 elseif(trim(kcdata) == 'GRIB') then  
   kilsup=0

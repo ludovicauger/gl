@@ -91,8 +91,10 @@ endif
   if (iret /= 0) go to 100
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-
-  if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+  
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -286,7 +288,9 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 310050) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310050) go to 100  ! controle du type de codage
+  endif
  
   subset : do j=1,ksup(6)
  
@@ -438,7 +442,9 @@ endif
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 
-  if (ktdlst(1) .ne. 310008) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310008) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -625,7 +631,9 @@ endif
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 
-  if (ktdlst(1) .ne. 310010) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310010) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -670,13 +678,15 @@ endif
     endif
 
 ! ----->> selection des observations 
-  if ((i_fov < AMSUB_FOV_BEGI .or. i_fov > AMSUB_FOV_END) .or. &
-     &(mod(1+i_fov-AMSUB_FOV_BEGI+AMSUB_FOV_SAUT,AMSUB_FOV_SAUT+1) /= 0) .or. &
-     &(i_scn < AMSUB_SCL_BEGI) .or. &
-     &(mod(1+i_scn-AMSUB_SCL_BEGI+AMSUB_SCL_SAUT,AMSUB_SCL_SAUT+1)/=0)) then
-      iterr(2) = iterr(2) + 1
-      cycle subset
-    endif
+  if(LMFBUFR) then
+    if ((i_fov < AMSUB_FOV_BEGI .or. i_fov > AMSUB_FOV_END) .or. &
+      &(mod(1+i_fov-AMSUB_FOV_BEGI+AMSUB_FOV_SAUT,AMSUB_FOV_SAUT+1) /= 0) .or. &
+      &(i_scn < AMSUB_SCL_BEGI) .or. &
+      &(mod(1+i_scn-AMSUB_SCL_BEGI+AMSUB_SCL_SAUT,AMSUB_SCL_SAUT+1)/=0)) then
+       iterr(2) = iterr(2) + 1
+       cycle subset
+     endif
+  endif
 
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=7
@@ -811,7 +821,9 @@ endif
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 
-  if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+      if (ktdlst(1) .ne. 310009) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -856,13 +868,15 @@ endif
     endif
 
 ! ----->> selection des observations
-  if ((i_fov < AMSUA_FOV_BEGI .or. i_fov > AMSUA_FOV_END) .or. &
-     &(mod(1+i_fov-AMSUA_FOV_BEGI+AMSUA_FOV_SAUT,AMSUA_FOV_SAUT+1) /= 0) .or. &
-     &(i_scn < AMSUA_SCL_BEGI) .or. &
-     &(mod(1+i_scn-AMSUA_SCL_BEGI+AMSUA_SCL_SAUT,AMSUA_SCL_SAUT+1)/=0)) then
-      iterr(2) = iterr(2) + 1
-      cycle subset
-    endif
+  if(LMFBUFR) then
+    if ((i_fov < AMSUA_FOV_BEGI .or. i_fov > AMSUA_FOV_END) .or. &
+      &(mod(1+i_fov-AMSUA_FOV_BEGI+AMSUA_FOV_SAUT,AMSUA_FOV_SAUT+1) /= 0) .or. &
+      &(i_scn < AMSUA_SCL_BEGI) .or. &
+      &(mod(1+i_scn-AMSUA_SCL_BEGI+AMSUA_SCL_SAUT,AMSUA_SCL_SAUT+1)/=0)) then
+       iterr(2) = iterr(2) + 1
+       cycle subset
+     endif
+  endif
 
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=7
@@ -991,7 +1005,9 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 310050) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310050) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -1197,7 +1213,9 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 310014) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310014) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
     zlat  = values((j-1)*kel+12)
@@ -1409,7 +1427,9 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 310023) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+     if (ktdlst(1) .ne. 310023) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -1586,9 +1606,11 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 312211) then  ! controle du type de codage
-    iterr(1)=iterr(1)+1 
-    go to 100  
+  if(LMFBUFR) then
+    if (ktdlst(1) .ne. 312211) then  ! controle du type de codage
+      iterr(1)=iterr(1)+1 
+      go to 100  
+     endif
   endif
 
   subset : do j=1,ksup(6)
@@ -1795,7 +1817,9 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(1) .ne. 310026) go to 100 ! controle du type de codage
+  if(LMFBUFR) then
+      if (ktdlst(1) .ne. 310026) go to 100 ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -2326,7 +2350,9 @@ endif
 
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
 
-  if (ktdlst(1) .ne. 001007) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+      if (ktdlst(1) .ne. 001007) go to 100  ! controle du type de codage
+  endif
 
   subset : do j=1,ksup(6)
 
@@ -3105,7 +3131,6 @@ END SUBROUTINE bator_lbufr_ascat
 !   correctif 07/2007 : F.Guillaume
 !   correctif 10/2007 : F.Guillaume prise en compte des nouvelles tables DSO
 !  arguments : jobs, jw = derniere obs et dernier wagon remplis
-!     02/2008 : C. Faccani  Ajout de l'azimuth dans dans ztwag
 !=============================================================
 
 SUBROUTINE bator_lbufr_radar(nomfic,kobs,kw,kfic)
@@ -3129,7 +3154,6 @@ REAL(KIND=JPRB)                   :: vlat0, vlon0, vt ,vf, zlat, zlon, rae, zdop
 REAL(KIND=JPRB)                   :: zdistX, zdistY, zalpha, zalt
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 REAL(KIND=JPRB), allocatable :: ztent(:,:),ztwag(:,:),xelev(:),zdist(:)
-REAL(KIND=JPRB), allocatable :: zazim(:)    ! claudia 20/11/07
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_RADAR',0,ZHOOK_HANDLE)
 write(BATOUT,*) "====>> BATOR_LBUFR_RADAR"
@@ -3157,10 +3181,8 @@ allocate ( ztent(nb_obs,NCILET) )
 allocate ( ztwag(nbw,ilw) )
 allocate ( xelev(nb_elev) )
 allocate ( zdist(nb_obs) )
-allocate ( zazim(nb_obs) )
 ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
 ztwag(:,:)=RABSO ; xelev(:) = RABSO
-zazim(:)=RABSO
 
 100  continue
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
@@ -3184,7 +3206,9 @@ zazim(:)=RABSO
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (ktdlst(6) .ne. 002205) go to 100      ! controle du type de codage
+  if(LMFBUFR) then
+      if (ktdlst(6) .ne. 002205) go to 100      ! controle du type de codage
+  endif
 
   ioffset1 = 60 + nint(values(60)) * 3
   if (ksec1(8) >= 12) then
@@ -3193,6 +3217,8 @@ zazim(:)=RABSO
     ioffset2 = ioffset1 + 26 + nint(values(ioffset1+26)) * 1
   endif
   ioffset3 = ioffset2 + 10 + nint(values(ioffset2+10)) * 3
+
+  i_elev=i_elev+1
 
   ! get if this is a Doppler radar or not
   ! -------------------------------------
@@ -3203,6 +3229,7 @@ zazim(:)=RABSO
     zdoppler = values(ioffset1+24)
   endif
   if (zdoppler == RABSI) goto 100
+
   if (i_elev == 0) then
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
     select case (nint(zdoppler))
@@ -3226,8 +3253,6 @@ zazim(:)=RABSO
 ! -----------------------------------------------
   if (values(ioffset2+11) > 80. .or. values(ioffset2+11) < 0.) goto 100
 
-  i_elev=i_elev+1
-
 ! Check for multiple defined elevations.
   do i = 1, i_elev - 1
      if ( values(ioffset2+11) == xelev(i) ) then
@@ -3236,7 +3261,6 @@ zazim(:)=RABSO
        goto 100
      endif
   enddo
-  xelev(i_elev)=values(ioffset2+11)
 
 ! check for the elevation date
   if (count((/RABSI,RABSI/) .eq. values(ioffset2+12:ioffset2+13)) > 0) then
@@ -3245,8 +3269,15 @@ zazim(:)=RABSO
     go to 100
   endif
 
+  write(NULOUT,*) ' '
+  write(NULOUT,*) ' ++++++++++++++++++++++ new elevation ++++++++++++++++++++++'
+  write(NULOUT,*) ' '
+
   if (i_elev == 1) then
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
+    write(NULOUT,*) ' '
+    write(NULOUT,*) 'RADAR STATION =  ', i_indic
+    write(NULOUT,*) ' '
     dimhpix = floor(values(ioffset1+1)) 
     hauteursta = floor(values(18))
     hauteurant = floor(values(19))
@@ -3284,7 +3315,7 @@ zazim(:)=RABSO
     TREF_RADAR(JPXRADS)%lon       = vlon0
     TREF_RADAR(JPXRADS)%stalt     = hauteursta
     TREF_RADAR(JPXRADS)%antenht   = hauteurant
-    TREF_RADAR(JPXRADS)%beamwidth = values(23)
+    TREF_RADAR(JPXRADS)%beamwidth = floor(values(23))
     TREF_RADAR(JPXRADS)%frequency = values(32)
   endif
 
@@ -3323,16 +3354,9 @@ zazim(:)=RABSO
       ztent(iobs,NCIETM)= il_heure      ! heure observation
       ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
 
-      IF (zdist(iobs) > 0. ) THEN
-          IF((zlat-vlat0) >= 0.) zazim(iobs)=ASIN(zdistX/sqrt(zdist(iobs)))
-          IF((zlat-vlat0) < 0.)  zazim(iobs)=RPI-ASIN(zdistX/sqrt(zdist(iobs)))
-          IF(zazim(iobs)  < 0.) zazim(iobs)=zazim(iobs)+2.*RPI
-          IF(zazim(iobs)  >= 2.*RPI ) zazim(iobs)=zazim(iobs)-2.*RPI
-      ENDIF
-
       i0=3 * (nb_elev * (iobs-1)) + 1
       i1=3 * nb_elev * iobs
-      ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
+      ztwag(i0:i1,5) = 0                    ! ?????????
       ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
       ztwag(i0:i1,10)= values(21)           ! polarisation
       ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
@@ -3355,8 +3379,8 @@ zazim(:)=RABSO
     ztwag(iw,12)= il_heure_elev                        ! heure pour l'elevation
 ! adding of relative humidity wagon ewb for each reflectivity wagon
     if (((vt >= 9.5).and.(vt < 100.)).and.((vf < 1.).or.(vf > 5.))) then
-       iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
-       ztwag(iw,4) = 0.
+    iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
+       ztwag(iw,4) = 0
        ztwag(iw,1) = 29
        ztwag(iw,3) = 100000
        ztwag(iw,8) = vf
@@ -3367,8 +3391,8 @@ zazim(:)=RABSO
 ! Vitesse Doppler
     vt=values(ioff+3+(jlev-1)*3) 
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
-    if (nint(zdoppler) == 1 .and. ((vt >= 14.) .and. (vt <= 185.)) .and. &
-     & ((vf < 1.) .or. (vf > 5.)) .and. (sqrt(zdist(iobs))<150000.)) then
+    if (nint(zdoppler) == 1 .and. ((vt >= 0.) .and. (vt <= 199.)) .and. &
+                                & ((vf < 1.) .or. (vf > 3.))) then
       ztwag(iw,4) = vt * 0.7 - 69.65
       inlv=inlv+1
     endif
@@ -3446,6 +3470,7 @@ if (allocated(ztent)) deallocate (ztent)
 if (allocated(ztwag)) deallocate (ztwag)
 
 write(BATOUT,*)
+write(BATOUT,'(a40,i8)') '*** RADAR Nb d''obs selectionnees : ',iobs
 if(iterr(2)>0) write(BATOUT,'(a34,i8,"\n")') 'nombre pixels non conforme : ',iterr(2)
 if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
@@ -3466,8 +3491,9 @@ END SUBROUTINE bator_lbufr_radar
 !========================================================================
 !  iasi :  V. Guidard (after bator_lbufr_airs from D. Puech)
 !  arguments : kobs, kw = derniere obs et dernier wagon remplis
-! Guidard. Modified on 26/02/2008. Fix out of range data
-! Guidard. Modified on 04/03/2008. Fix sensor id
+!  Modified by Randriamampianina to handle full IASI
+!             spectra and choose only few of them.
+!
 !========================================================================
 
 SUBROUTINE bator_lbufr_iasi(nomfic,kobs,kw)
@@ -3490,18 +3516,29 @@ REAL(KIND=JPRB), PARAMETER         :: plcon1 = 1.1910659E-10_JPRB
 ! second plank constant K/cm^-1
 REAL(Kind=jprb), PARAMETER         :: plcon2 = 1.438833_JPRB
 !
+!========================================
+INTEGER(KIND=JPIM), PARAMETER :: MaxChans=8461
+!========================================
 INTEGER(KIND=JPIM) :: Itruc
 REAL(KIND=JPRB)                    :: Wavenumber
-REAL(KIND=JPRB)                    :: Planck_Coeffs_1(8461)
-REAL(KIND=JPRB)                    :: Planck_Coeffs_2(8461)
+REAL(KIND=JPRB)                    :: Planck_Coeffs_1(MaxChans)
+REAL(KIND=JPRB)                    :: Planck_Coeffs_2(MaxChans)
 REAL(KIND=JPRB)                    :: Radiance, USRadiance
 !
 REAL(KIND=JPRB)                    ::Channel_Scale_Factor(3,10)
 REAL(KIND=JPRB)                    ::ScaleFactor, Denominateur
+!========================================
+INTEGER(KIND=JPIM) :: I__channels(MaxChans)
+INTEGER(KIND=JPIM) :: I__number_of_channels, IChan, ich
+INTEGER(KIND=JPIM) :: ierr
+REAL(KIND=JPRB)    ::  Z_select_chan,Z__channels(MaxChans)
+
+#include "bator_iasi_namelist.h"
+!========================================
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_IASI',0,ZHOOK_HANDLE)
 
-DO Itruc = 1,8461
+DO Itruc = 1,MaxChans
    Wavenumber = 645. + 0.25*(Itruc-1)
    Planck_Coeffs_1(Itruc) = plcon1 * Wavenumber**3
    Planck_Coeffs_2(Itruc) = plcon2 * Wavenumber
@@ -3510,6 +3547,29 @@ END DO
 isaut=1
 iterr(:)=0
 iobs0=kobs
+
+IF(LIASILOC) THEN
+! Read in required channels
+
+  ! DEFAULT VALUES
+  I__number_of_channels = MaxChans
+  DO IChan = 1, I__number_of_channels
+     I__channels(IChan) = IChan
+     Z__channels(IChan) = REAL(IChan)
+  END DO
+
+  open(unit=88,file='iasichannels',status='old')
+  read(88,NML=CHANNELS2LOAD,IOSTAT=ierr)
+  IF (ierr /= 0) THEN
+       WRITE(0,*)'Corrupt iasichans namelist file?'
+       call bexit(2)
+  ENDIF
+  write(NULOUT,*) 'Processing ',I__number_of_channels,' channels :'
+  write(NULOUT,*) I__channels(1:I__number_of_channels)
+  close(88)
+  Z__channels(1:I__number_of_channels)=REAL(I__channels(1:I__number_of_channels)) 
+  
+ENDIF
 
 ! Read in bufr file
 !-----------------
@@ -3546,17 +3606,23 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  !if (ktdlst(1) .ne. 340001) go to 100  ! controle du type de codage
+  if(LMFBUFR) then
+      if (ktdlst(1) .ne. 340001) go to 100  ! controle du type de codage
+  endif
 
 
   subset : do j=1,ksup(6)
 
 ! controle nbchannels
+  if(LIASILOC) then 
+    nbchannels=I__number_of_channels
+  else
     nbchannels=values((j-1)*kel+58)
     if (nbchannels /= 314) then
       iterr(2)=iterr(2)+1
       cycle subset
     endif
+  endif
 ! controle lat/lon
     vlat=values((j-1)*kel+11)
     vlon=values((j-1)*kel+12)
@@ -3584,7 +3650,7 @@ iret=0
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=7
     ZENT(kobs,NCIRFL)=11111
-    ZENT(kobs,NCIOCH)=254210 ! should be fixed later to be dynamically build from BUFR
+    ZENT(kobs,NCIOCH)=160210 ! should be fixed later to be dynamically build from BUFR
     write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
     ZENT(kobs,NCIALT)=values((j-1)*kel+21) ! hauteur station
     ZENT(kobs,NCIDAT)=values((j-1)*kel+5)*10000+values((j-1)*kel+6)*100+values((j-1)*kel+7)
@@ -3593,7 +3659,7 @@ iret=0
     ZENT(kobs,NCILON)=vlon
     ZENT(kobs,NCINLV)=nbchannels
     ZENT(kobs,NCIRLN)=ktdlst(1) ! type de codage bufr
-    ZENTSUP(kobs,1)=16                    ! sensor ID
+!    ZENTSUP(kobs,1)=values((j-1)*kel+59+((nbchannels-1)*2)+5)  !cover
     ZENTSUP(kobs,2)=values((j-1)*kel+18)  ! orbite
     ZENTSUP(kobs,3)=values((j-1)*kel+19)  ! scan line
     ZENTSUP(kobs,4)=values((j-1)*kel+20)  ! major frame count
@@ -3606,28 +3672,81 @@ iret=0
     ZENTSUP(kobs,11)=values((j-1)*kel+17)+1  ! fov
     icurfov=NINT(ZENTSUP(kobs,11))
     icurscanline=NINT(ZENTSUP(kobs,3))
-    SELECT CASE (icurfov)
-      CASE (1,9,17,25,33,41,49,57,65,73,81,89,97,105,113)
-        ! we only select data from detector #1, 1 fov AMSU-A / 2
-      CASE DEFAULT
-        kobs=kobs-1
-        iterr(6)=iterr(6)+1
-        cycle subset
-    END SELECT
-    IF ((icurscanline/2)*2 /= icurscanline) THEN
-      ! we only select 1 scanline / 2 
-      kobs=kobs-1
-      iterr(6)=iterr(6)+1
-      cycle subset
-    ENDIF
-
+    if(LIASILOC) then
+      SELECT CASE (icurfov)
+         CASE (1,5,9,13,17,21,25,29,33,37,41,45,49,53,57,61,65,69,73, &
+           & 77,81,85,89,93,97,101,105,109,113,117)
+        ! we only select data from detector #1, 1 fov AMSU-A 
+         CASE DEFAULT
+            kobs=kobs-1
+            iterr(6)=iterr(6)+1
+            cycle subset
+         END SELECT
+    else
+         SELECT CASE (icurfov)
+         CASE (1,9,17,25,33,41,49,57,65,73,81,89,97,105,113)
+         ! we only select data from detector #1, 1 fov AMSU-A / 2
+         CASE DEFAULT
+           kobs=kobs-1
+           iterr(6)=iterr(6)+1
+           cycle subset
+         END SELECT
+         IF ((icurscanline/2)*2 /= icurscanline) THEN
+         ! we only select 1 scanline / 2 
+           kobs=kobs-1
+           iterr(6)=iterr(6)+1
+           cycle subset
+         ENDIF
+    endif
     DO Itruc=1,10
       Channel_Scale_Factor(1,Itruc)=values((j-1)*kel+28+(Itruc-1)*3)
       Channel_Scale_Factor(2,Itruc)=values((j-1)*kel+29+(Itruc-1)*3)
       Channel_Scale_Factor(3,Itruc)=values((j-1)*kel+30+(Itruc-1)*3)
     ENDDO
     iw0=kw
-    wagons : do jc=1,nbchannels
+    if(LIASILOC) then
+     ich=0
+     locwagons : do jc=1,MaxChans
+      Z_select_chan=values((j-1)*kel+58+((jc-1)*2))
+      IF ( ANY((Z__channels(1:I__number_of_channels)) == Z_select_chan) ) THEN
+        kw=kw+1
+        ich=ich+1
+        ZWAGON(kw,1)=119
+        ZWAGON(kw,2)=values((j-1)*kel+58+((jc-1)*2))  ! numero de canal 
+        ScaleFactor=-9
+        DO Itruc=1,10
+          IF ((ZWAGON(kw,2) >= Channel_Scale_Factor(1,Itruc)).AND. &
+            & (ZWAGON(kw,2) <= Channel_Scale_Factor(2,Itruc))) THEN
+            ScaleFactor = Channel_Scale_Factor(3,Itruc)
+            EXIT
+          ENDIF
+        ENDDO
+        USRadiance=values((j-1)*kel+59+((jc-1)*2)) !60
+        ! Sometime USRadiance has missing value 0.169999999999999998E+39
+        ! and batodb crases (RR)
+        IF ((ScaleFactor > 0).AND.(USRadiance > 0) .AND.(USRadiance < 1.0E+6 )) THEN
+          Radiance = USRadiance/(10**ScaleFactor)
+          ZWAGON(kw,4)=Planck_Coeffs_2(FLOOR(ZWAGON(kw,2)+0.5)) / &
+            & (LOG(Planck_Coeffs_1(FLOOR(ZWAGON(kw,2)+0.5))/Radiance + 1._JPRB))
+          if ((ZWAGON(kw,4) < 150.).or.(ZWAGON(kw,4) > 350.)) then
+            iterr(5)=iterr(5)+1
+            kobs=kobs-1 ; kw=iw0
+            cycle subset
+          endif
+        ELSE
+          kw=iw0
+          kobs=kobs-1
+          iterr(7)=iterr(7)+1
+          cycle subset
+        ENDIF
+      ENDIF
+     enddo locwagons
+     if( ich > I__number_of_channels ) then
+       write(NULOUT,*) ' too much channels treated, exit !', 'nb_chan = ',ich
+       stop 1
+     end if
+    else !LIASILOC
+      wagons : do jc=1,nbchannels
       kw=kw+1
       ZWAGON(kw,1)=119
       ZWAGON(kw,2)=values((j-1)*kel+59+((jc-1)*2))  ! numero de canal
@@ -3663,8 +3782,8 @@ iret=0
         iterr(7)=iterr(7)+1
         cycle subset
       ENDIF
-    enddo wagons
-
+     enddo wagons
+    endif !LIASILOC
   enddo subset
 
   go to 100

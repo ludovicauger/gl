@@ -52,6 +52,15 @@ REAL(KIND=JPRB) :: RABSI, RABSO
 
 ! namelist
 logical :: LLPRINT
+logical :: LSEVIRIBIN
+! Use of IASI in full spectra
+logical :: LIASILOC
+! Since in HARMONIE pre-processing chaine choice of observations
+! is done before oulan and bator, at this level there is no need 
+! any more of bufr coding ckeck. The following parameter was 
+! created to distingush between MF bufrs and "HARMONIE" bufrs.
+logical :: LMFBUFR 
+
 INTEGER(KIND=JPIM) :: NFREQ_SEV, NBSAUT
 INTEGER(KIND=JPIM) :: NLON_GRIB,NLAT_GRIB
 INTEGER(KIND=JPIM) :: AQUA_FOV_SAUT, AQUA_SCL_SAUT, AQUA_FOV_BEGI
