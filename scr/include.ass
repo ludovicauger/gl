@@ -1,4 +1,4 @@
-#!/bin/ksh
+!/bin/ksh
 
 set -ax
 
@@ -18,7 +18,7 @@ JBDIR=ec:/snh/HARMONIE/const/jbdata
 # SCANDINAVIA    : stabfiltn_SCANDINAVIA_20060801_89.bal.gz
 #                  stabfiltn_SCANDINAVIA_20060801_89.cv.gz
 # SCANDINAVIA_5.5: stabfiltn_SCANDINAVIA_5.5_20060920_168.bal.gz
-                   stabfiltn_SCANDINAVIA_5.5_20060920_168.cv.gz
+#                  stabfiltn_SCANDINAVIA_5.5_20060920_168.cv.gz
 # NORWAY         : stabfiltn_NORWAY_00000000_174.bal.gz 
 #                  stabfiltn_NORWAY_00000000_174.cv.gz
 # RCR_POLAR      : stabfiltn_RCR_POLAR_20060920_124.bal.gz
