@@ -1,12 +1,16 @@
 #!/bin/sh
 
+# 
+# Gather observation and model data extracted from BUFR files or model output
+# Move the tar files from the working directory to $EXTRARCH
+# 
+
 . header.sh
 
 set -x
 
 cd $WRK || exit
 
-rm -f vfld$EXP$YMD$HH.tar*
 
 VFLD=""
 FOUND_VFLD=0
@@ -19,11 +23,11 @@ done
 if [ $FLDEXTR = yes ] && [ $FOUND_VFLD -eq 1 ] ; then
   tar cvf vfld$EXP$YMD$HH.tar $VFLD || exit
   gzip vfld$EXP$YMD$HH.tar 
-  cp vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
+  mv vfld$EXP$YMD$HH.tar.gz $EXTRARCH/.
 fi 
 
 if [ $OBSEXTR = yes ] ; then
-  cp vobs*.tar.gz $EXTRARCH/.
+  mv vobs*.tar.gz $EXTRARCH/.
 fi
 
 trap 0

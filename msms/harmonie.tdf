@@ -236,7 +236,7 @@ ifeq($ENV{OBSEXTR},no)
 endif
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
             family fldextr@N@
-ifeq($ENV{FLDEXTR},yes)
+ifeq($ENV{FLDEXTR},no)
                complete 1
 endif
 if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
