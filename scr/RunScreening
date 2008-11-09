@@ -26,9 +26,6 @@ d_SCREENING=$WRK/$WDIR
 #            /ECMA.${base1}
 #            ....
 #
-#   #--Namelist (must be copied to the name of 'fort.4')
-#     ${d_NAM}/namel
-#
 #   #--Constants and statistics
 #     (1)correl.dat (2)sigmab.dat (3)rszcoef_fmt (4)errgrib
 #     (5)rt_coef_atovs_newpred_ieee.dat
@@ -54,9 +51,8 @@ set -x
         $HM_LIB/scr/RunMerge -s SCREENING
 
 	#--- Declare Local vars
-        typeset d_DB namel
+        typeset d_DB
         d_DBVAR=$WRK/odbvar
-        namel=${f_SCREENNML}
         d_DB_OUT=$WRK/odb_ccma
 
 	#-- Copy the ODB for Screening

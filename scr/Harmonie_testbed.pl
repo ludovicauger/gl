@@ -50,6 +50,7 @@ chomp $host;
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
+   'BDDIR'      => '$HM_DATA/../'.$ENV{EXP}.'/ECMWF/',
  },
 
  'gimle' => {
@@ -97,6 +98,17 @@ print " Host  $host\n";
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
+    # ALADIN_RCR
+    'ALADIN_RCR' => {
+      'description' => 'Standard Harmonie settings without 3DVAR, with RCR boundaries',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'BDLIB'       => 'RCRa',
+      'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
+      'HOST_MODEL'  => 'hir',
+    },
+
     # ALADIN_NH from ALADIN
     'ALADIN_NH' => {
       'description' => 'Standard Harmonie settings without 3DVAR',
@@ -132,6 +144,19 @@ print " Host  $host\n";
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
     },
 
+    # AROME no 3DVAR with RCR boundaries
+    'AROME_RCR' => {
+      'ANAATMO'  => 'none',
+      'ANASURF'  => 'none',
+      'PHYSICS'  => 'arome',
+      'SURFACE'  => 'surfex',
+      'DYNAMICS' => 'nh',
+      'DOMAIN'   => 'SWEDEN_SOUTH',
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
+      'BDLIB'    => 'RCRa',
+      'BDDIR'    => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
+    },
+
     # ALARO no 3DVAR
     'ALARO' => {
       'ANAATMO'  => 'none',
@@ -156,6 +181,8 @@ print " Host  $host\n";
 
 
 ) ;
+
+# Add  
 
 
 $config = $ARGV[0] or $config="not defined";
@@ -236,19 +263,25 @@ unless ( exists $test_defs{$config} ) {
  close CI ;
  close CO ;
 
+ #
+ # Update hm_CMODS in the target experiment
+ #
+
  open EO, ">> Env_system" or die "cannot open Env_system";
  print EO "hm_CMODS=$ENV{HM_WD}\n";
  close EO ;
 
  #
  # Print the suggested start command
+ # First we unset several environment variables to make sure they are not inherited in the 
+ # child experiment
  #
 
- #
- # Print the suggested start command
- #
+ $starter =          "unset EXP; unset HM_CLA ; unset SMSMETER ; unset HM_LIB1 ; ";
+ $starter = $starter."unset HM_LIB0 ; unset CDP ; unset Env_system ; " ;
+ $starter = $starter."$hm_rev/config-sh/Harmonie start ";
+ $starter = $starter."DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
+ $starter = $starter."PLAYFILE=harmonie AUTOEXIT=1";
 
- $starter="unset EXP; $hm_rev/config-sh/Harmonie start DTG=$test_defs{$config}{'DTG'}  DTGEND=$test_defs{$config}{'DTGEND'} PLAYFILE=harmonie";
-
- print"\nStarting with:$starter\n";
+ print"\nStarting new experiment with:\n  $starter\n";
  system($starter);
