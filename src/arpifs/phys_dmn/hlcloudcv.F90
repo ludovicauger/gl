@@ -3,7 +3,7 @@
 !options xopt(noeval)
   subroutine hlcloudcv (                               &
 ! scalars and logicals 
- &                     knhor,     knlev,    kstart,    &
+ &                     khor,      klev,     kstart,    &
  &                     kstop,     kstep,    pdtime,    &
  &                     pconacc,                        &
 ! prognostic variables 
@@ -57,8 +57,8 @@
 !     INPUT:
 !     * Arguments - unmodified input *
 !     ------------------------------------------------------------
-!       knhor       number of grid points in horizontal loops  
-!       knlev       number of vertical levels
+!       khor        number of grid points in horizontal loops  
+!       klev        number of vertical levels
 !       kstart      start index of horizontal loops. 
 !       kstop       end index of horizontal loops.
 !       kstep       time step number 
@@ -115,34 +115,34 @@ use yhlcond   ,only : prbice,  dttabl
 
 implicit none
 
-integer(kind=jpim),intent(in)    :: knhor
-integer(kind=jpim),intent(in)    :: knlev 
+integer(kind=jpim),intent(in)    :: khor
+integer(kind=jpim),intent(in)    :: klev 
 integer(kind=jpim),intent(in)    :: kstart
 integer(kind=jpim),intent(in)    :: kstop
 integer(kind=jpim),intent(in)    :: kstep 
 real(kind=jprb)   ,intent(in)    :: pdtime
 real(kind=jprb)   ,intent(in)    :: pconacc
-real(kind=jprb)   ,intent(in)    :: pt(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pq(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pcw(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pcice(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: ppf(knhor,knlev)
+real(kind=jprb)   ,intent(in)    :: pt(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pq(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pcw(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pcice(khor,klev)
+real(kind=jprb)   ,intent(in)    :: ppf(khor,klev)
 
-integer(kind=jpim),intent(in)    :: klab(knhor,knlev)
-integer(kind=jpim),intent(in)    :: klabcv(knhor,knlev)
+integer(kind=jpim),intent(in)    :: klab(khor,klev)
+integer(kind=jpim),intent(in)    :: klabcv(khor,klev)
 
-real(kind=jprb)   ,intent(in)    :: pzrhuc(knhor,knlev)    
-real(kind=jprb)   ,intent(in)    :: pzgpot(knhor,knlev) 
-real(kind=jprb)   ,intent(in)    :: pztc(knhor,knlev) 
-real(kind=jprb)   ,intent(in)    :: pzqp(knhor,knlev)  
-real(kind=jprb)   ,intent(in)    :: pzcwp(knhor,knlev)
-real(kind=jprb)   ,intent(in)    :: pzcicep(knhor,knlev) 
-real(kind=jprb)   ,intent(inout) :: pzqsat(knhor,knlev)
-real(kind=jprb)   ,intent(inout) :: pzqsatc(knhor)
-real(kind=jprb)   ,intent(in)    :: pzqac(knhor,knlev)
+real(kind=jprb)   ,intent(in)    :: pzrhuc(khor,klev)    
+real(kind=jprb)   ,intent(in)    :: pzgpot(khor,klev) 
+real(kind=jprb)   ,intent(in)    :: pztc(khor,klev) 
+real(kind=jprb)   ,intent(in)    :: pzqp(khor,klev)  
+real(kind=jprb)   ,intent(in)    :: pzcwp(khor,klev)
+real(kind=jprb)   ,intent(in)    :: pzcicep(khor,klev) 
+real(kind=jprb)   ,intent(inout) :: pzqsat(khor,klev)
+real(kind=jprb)   ,intent(inout) :: pzqsatc(khor)
+real(kind=jprb)   ,intent(in)    :: pzqac(khor,klev)
 
-real(kind=jprb)   ,intent(inout) :: pqampli(knhor,knlev)
-real(kind=jprb)   ,intent(inout) :: ptotcov(knhor,knlev)
+real(kind=jprb)   ,intent(inout) :: pqampli(khor,klev)
+real(kind=jprb)   ,intent(inout) :: ptotcov(khor,klev)
 
 integer(kind=jpim):: jk, jl, jkm1, jintt, jklab
 
@@ -236,7 +236,7 @@ real(kind=jprb) ::  zhook_handle
 !     ---------------------------------------------------------
 !     3.3 Check bounds for amplitude `qampli'
 !     ---------------------------------------------------------
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           jintt = max(1, 1 + int((tmelt - pt(jl,jk))/dttabl))
           jintt = min(jintt, 1750)
@@ -261,7 +261,7 @@ real(kind=jprb) ::  zhook_handle
 !     3.4 Big loop where both stratiform and convective cloud
 !         cover are computed.        
 !     -----------------------------------------------------------
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
         do jl=kstart,kstop
 
@@ -407,7 +407,7 @@ real(kind=jprb) ::  zhook_handle
 !     cloud condensate to enable zero-values.
 !     ===========================================================
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           ztmp=pzqsat(jl,jk)*(1._jprb -pqampli(jl,jk))
 

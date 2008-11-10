@@ -51,6 +51,7 @@ USE MODD_DATA_COVER_PAR, ONLY : NBARE_SOIL, JPCOVER
 !
 !
 !
+USE MODI_READ_LCOVER
 USE MODI_READ_SURF
 !
 !
@@ -72,8 +73,6 @@ INTEGER           :: JCOVER         ! Loop control
 !
 CHARACTER(LEN=16) :: YRECFM         ! Name of the article to be read
 !
-INTEGER           :: IVERSION       ! version of surfex file being read
-LOGICAL, DIMENSION(:), ALLOCATABLE :: GCOVER ! cover list in the file
 !-------------------------------------------------------------------------------
 !
 !
@@ -83,21 +82,9 @@ LOGICAL, DIMENSION(:), ALLOCATABLE :: GCOVER ! cover list in the file
 !*       2.1    Cover classes :
 !               -------------
 !
-!* ascendant compatibility
-YRECFM='VERSION'
-CALL READ_SURF(HPROGRAM,YRECFM,IVERSION,IRESP)
-IF (IVERSION<=3) THEN
-  ALLOCATE(GCOVER(255))
-ELSE
-  ALLOCATE(GCOVER(JPCOVER))
-END IF
-YRECFM='COVER'
-CALL READ_SURF(HPROGRAM,YRECFM,GCOVER(:),IRESP,HDIR='-')
 !
 ALLOCATE(LCOVER(JPCOVER))
-LCOVER=.FALSE.
-LCOVER(:SIZE(GCOVER))=GCOVER(:)
-DEALLOCATE(GCOVER)
+CALL READ_LCOVER(HPROGRAM,LCOVER)
 !
 !
 ALLOCATE(XCOVER(NSIZE_FULL,JPCOVER))
@@ -110,7 +97,6 @@ DO JCOVER=1,JPCOVER
   IF (LCOVER(JCOVER)) THEN
       CALL READ_SURF(HPROGRAM,YRECFM,XCOVER(:,JCOVER),IRESP)
    ENDIF
-
 END DO
 !
 !*       2.2    Orography :

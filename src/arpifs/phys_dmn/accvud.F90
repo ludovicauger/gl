@@ -160,7 +160,8 @@ SUBROUTINE ACCVUD ( KIDIA,KFDIA,KLON,KTDIA,KLEV,&
 !     --------------
 !       01/2007 Alaro-0 version - L. Gerard
 !       A.Bogatchev : 26-Oct-2007 removing of severe breaks of coding rules
-
+!       22-Oct-2008 R. Brozkova   correction of sleeping bug + additional
+!                                 output
 !-----------------------------------------------------------------------
 
 
@@ -1090,6 +1091,8 @@ IF (ITOP < KLEV+1) THEN
 !     ZFORM(KLEV) stays zero.
 
   DO JLON=KIDIA,KFDIA
+    INDET(JLON,KLEV)=INDET(JLON,KLEV)*INBU(JLON,KLEV)
+    ITRAN=1-INDET(JLON,KLEV)
     ZSUM(JLON)=INBU(JLON,KLEV)*(ZSUM(JLON)+ITRAN*PDELP(JLON,KLEV)&
       & /MIN(ZEPSDOM0,PUDOM(JLON,KLEV)))
     ITRAN=ITRAN*(1-INBAS(JLON,KLEV))* &
@@ -1114,7 +1117,17 @@ IF (ITOP < KLEV+1) THEN
   ZS17=0.0_JPRB
   ZFDQA=0.0_JPRB
   ZFDSA=0.0_JPRB
-!mj  PCAPE(KIDIA:KFDIA)=0.0_JPRB ! give a default when LCAPE is .F.
+  PCAPE(KIDIA:KFDIA)=0.0_JPRB
+
+! Diagnostic of CAPE (forecaster need) whatever closure
+
+  DO JLEV=ITOP,KLEV
+    DO JLON=KIDIA,KFDIA
+      PCAPE(JLON)=PCAPE(JLON) +KNACT(JLON,JLEV)*RD&
+        &*PDELP(JLON,JLEV)/PAPRSF(JLON,JLEV)&
+        &*(ZTVN(JLON,JLEV)-ZTVE(JLON,JLEV))
+    ENDDO
+  ENDDO
 
   IF (LCAPE) THEN
 
@@ -1161,9 +1174,7 @@ IF (ITOP < KLEV+1) THEN
       ZS15(JLON)=ZS15(JLON)+KNACT(JLON,KLEV)&
         &*PDELP(JLON,KLEV)/PAPRSF(JLON,KLEV)&
         &*(ZTVN(JLON,KLEV)-ZTVE(JLON,KLEV))
-! Output the CAPE (to test)
-      PCAPE(JLON)=ZS15(JLON)*RD
-! 
+ 
       ZS16(JLON)= ZS16(JLON) + KNACT(JLON,KLEV) * (&
         &(1.0_JPRB+RETV*PQ(JLON,KLEV))/PCP(JLON,KLEV)*&
         &(ZFDSA(JLON)) + RETV * PT(JLON,KLEV) *&

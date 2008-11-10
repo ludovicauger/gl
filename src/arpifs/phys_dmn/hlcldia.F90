@@ -3,7 +3,7 @@
 !options xopt(noeval)
 subroutine hlcldia (                             &
 !     scalars and logicals 
-     &              kcall,    knhor,   knlev,    &
+     &              kcall,    khor,    klev,     &
      &              kstart,   kstop,   kstep,    &
 !     diagnostic arrays   
      &              ptotcov,  pf,      phalf,    &
@@ -48,29 +48,29 @@ implicit none
 ! Scalars 
 
 integer(kind=jpim),intent(in)    ::  kcall    ! mode of call 
-integer(kind=jpim),intent(in)    ::  knhor    ! hor. loop dimension
-integer(kind=jpim),intent(in)    ::  knlev    ! number of vert. lev.
+integer(kind=jpim),intent(in)    ::  khor     ! hor. loop dimension
+integer(kind=jpim),intent(in)    ::  klev     ! number of vert. lev.
 integer(kind=jpim),intent(in)    ::  kstart   ! start index of loops
 integer(kind=jpim),intent(in)    ::  kstop    ! end index of loops 
 integer(kind=jpim),intent(in)    ::  kstep    ! step no. in forecast
 
 ! Diagnostic variables 
 
-real(kind=jprb),   intent(in)    ::  ptotcov(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  ptotcov(khor,klev)
 !                                    fractional cloud cover
-real(kind=jprb),   intent(in)    ::  pf(knhor,knlev)
+real(kind=jprb),   intent(in)    ::  pf(khor,klev)
 !                                    full level pressure (Pa) 
-real(kind=jprb),   intent(in)    ::  phalf(knhor,0:knlev)
+real(kind=jprb),   intent(in)    ::  phalf(khor,0:klev)
 !                                    half level pressure (Pa)
-real(kind=jprb),   intent(inout) ::  pclch(knhor)
-real(kind=jprb),   intent(inout) ::  pclcm(knhor)
-real(kind=jprb),   intent(inout) ::  pclcl(knhor)
-real(kind=jprb),   intent(inout) ::  pclct(knhor)
+real(kind=jprb),   intent(inout) ::  pclch(khor)
+real(kind=jprb),   intent(inout) ::  pclcm(khor)
+real(kind=jprb),   intent(inout) ::  pclcl(khor)
+real(kind=jprb),   intent(inout) ::  pclct(khor)
 character(len=7)  ,intent(in)    ::  cdlock
  
 ! Other declarations  
 
-real(kind=jprb)      ::   zllow(knhor)
+real(kind=jprb)      ::   zllow(khor)
 real(kind=jprb)      ::   zsighig
 real(kind=jprb)      ::   zsigmed
 real(kind=jprb)      ::   zsiglow
@@ -81,14 +81,14 @@ real(kind=jprb)      ::   zlow
 real(kind=jprb)      ::   zvlow
 real(kind=jprb)      ::   zhook_handle
 
-integer(kind=jpim)   ::   ikhig(knhor)
-integer(kind=jpim)   ::   ikmed(knhor)
-integer(kind=jpim)   ::   iklow(knhor)
-integer(kind=jpim)   ::   ikvlow(knhor)
-integer(kind=jpim)   ::   indexh(knhor)
-integer(kind=jpim)   ::   indexm(knhor)
-integer(kind=jpim)   ::   indexl(knhor)
-integer(kind=jpim)   ::   indexvl(knhor)
+integer(kind=jpim)   ::   ikhig(khor)
+integer(kind=jpim)   ::   ikmed(khor)
+integer(kind=jpim)   ::   iklow(khor)
+integer(kind=jpim)   ::   ikvlow(khor)
+integer(kind=jpim)   ::   indexh(khor)
+integer(kind=jpim)   ::   indexm(khor)
+integer(kind=jpim)   ::   indexl(khor)
+integer(kind=jpim)   ::   indexvl(khor)
 
 integer(kind=jpim)   ::   jl,  jk
 
@@ -103,10 +103,10 @@ integer(kind=jpim)   ::   jl,  jk
       zsigvlow =0.980_jprb
 
       do jl=kstart,kstop
-        ikhig(jl)  =knlev
-        ikmed(jl)  =knlev
-        iklow(jl)  =knlev 
-        ikvlow(jl) =knlev
+        ikhig(jl)  =klev
+        ikmed(jl)  =klev
+        iklow(jl)  =klev 
+        ikvlow(jl) =klev
         indexh(jl) =0_jpim
         indexm(jl) =0_jpim
         indexl(jl) =0_jpim 
@@ -118,12 +118,12 @@ integer(kind=jpim)   ::   jl,  jk
         zllow(jl)  =0.0_jprb
       enddo 
 
-      do jk=knlev,1,-1  
+      do jk=klev,1,-1  
         do jl=kstart,kstop
-          zvlow = zsigvlow*phalf(jl,knlev)
-          zlow  = zsiglow *phalf(jl,knlev)
-          zmed  = zsigmed *phalf(jl,knlev)
-          zhig  = zsighig *phalf(jl,knlev)
+          zvlow = zsigvlow*phalf(jl,klev)
+          zlow  = zsiglow *phalf(jl,klev)
+          zmed  = zsigmed *phalf(jl,klev)
+          zhig  = zsighig *phalf(jl,klev)
 
           if( (pf(jl,jk) < zvlow).and. (indexvl(jl) ==0) ) then 
             ikvlow(jl) =jk
@@ -166,7 +166,7 @@ integer(kind=jpim)   ::   jl,  jk
       enddo
 
       do jl=kstart,kstop
-        do jk=ikvlow(jl),knlev
+        do jk=ikvlow(jl),klev
           zllow(jl)=max( zllow(jl), ptotcov(jl,jk) )
         enddo
       enddo

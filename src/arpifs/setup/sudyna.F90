@@ -219,9 +219,8 @@ ENDIF
 ! semi-Lagrangian interpolators (subroutines LAIDDI, LAITRI) for
 ! all advected fields, even if they are not subject to SLHD scheme.
 ! Computation of modified interpolation weights uses same auxiliary
-! quantities as the new SLHD interpolators. Internal key LSLHDKMIN
-! controls their correct initialization.
-
+! quantities as the new SLHD interpolators. Their initialization
+! is controlled by internal key LSLHDQUAD.
 
 !*       2.5   Additional settings
 
@@ -315,23 +314,24 @@ ENDIF
 
 !* --- Tests on LSLHD ---
 
-!IF ((SLHDKMIN < -2.0_JPRB ).OR.(SLHDKMIN > 6.0_JPRB)) THEN
-!  IERR=IERR+1
-!  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-!  WRITE(KULOUT,*) ' SLHDKMIN is restricted to interval <-2,6>.'
-!ENDIF
-
-!IF ((SLHDKMAX < -2.0_JPRB ).OR.(SLHDKMAX > 6.0_JPRB)) THEN
-!  IERR=IERR+1
-!  WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-!  WRITE(KULOUT,*) ' SLHDKMAX is restricted to interval <-2,6>.'
-!ENDIF
-
-IF (SLHDKMIN > SLHDKMAX) THEN
+IF ((SLHDKMIN < -2.0_JPRB ).OR.(SLHDKMIN > 12.0_JPRB)) THEN
   IERR=IERR+1
   WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
-  WRITE(KULOUT,*) &
-   & ' SLHDKMIN must not be greater than SLHDKMAX.'
+  WRITE(KULOUT,*) ' SLHDKMIN is restricted to interval <-2,12>.'
+ENDIF
+
+IF (LSLHD_OLD) THEN
+  IF ((SLHDKMAX < 0.0_JPRB ).OR.(SLHDKMAX > 5.0_JPRB)) THEN
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' SLHDKMAX is restricted to interval <0,5>.'
+  ENDIF
+ELSE
+  IF ((SLHDKMAX < -2.0_JPRB ).OR.(SLHDKMAX > 12.0_JPRB)) THEN
+    IERR=IERR+1
+    WRITE(KULOUT,'(1X,A,I3,A)') ' ! SUDYNA: ERROR NR ',IERR,' !!!'
+    WRITE(KULOUT,*) ' SLHDKMAX is restricted to interval <-2,12>.'
+  ENDIF
 ENDIF
 
 !* --- Test on SLHDEPSH, SLHDEPSV ---

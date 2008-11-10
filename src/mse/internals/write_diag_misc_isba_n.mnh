@@ -36,7 +36,7 @@ USE MODD_ISBA_n,          ONLY : NGROUND_LAYER,       &
                                  XFSAT, XMUF, XFWET,  &
                                  CPHOTO, LFLOOD,      &
                                  XHFLOOD, XFFLOOD,    &
-                                 XIPFLOOD
+                                 XIPFLOOD, XWATERTABLED
 
                                  
 USE MODD_AGRI,            ONLY : LAGRIP
@@ -47,7 +47,7 @@ USE MODD_DIAG_MISC_ISBA_n,ONLY : LSURF_MISC_BUDGET,   &
                                  XPSNG, XAVG_PSNG ,   &
                                  XPSNV, XAVG_PSNV ,   &
                                  XPSN , XAVG_PSN  ,   &
-                                 XSEUIL, XWATERTABLED,&
+                                 XSEUIL,              &
                                  XGPPD, XRDKD,        &
                                  XALBT, XAVG_ALBT
 !

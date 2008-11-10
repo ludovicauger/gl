@@ -455,9 +455,15 @@ ZWG2(:) = ZFIELD(:)            ! already units m3/m3
 DEALLOCATE (ZFIELD)
 INLAYERDEEP = 2
 ZD2 = 0.42
+!
+WRITE  (KLUOUT,'(A)') 'WARNING MODE_READ_GRIB: ZWG3 AND ZWG4 SET TO 0.'
+ALLOCATE (ZWG3(NNI))
+ALLOCATE (ZWG4(NNI))
 ZD3 = 0.
 ZD4 = 0.
-
+ZWG3(:) = 0.
+ZWG4(:) = 0.
+!
 !--------------------------------------------------------------------------------
 !
 ! 5.  Display the number of layer found

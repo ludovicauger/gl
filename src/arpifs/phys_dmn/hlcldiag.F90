@@ -1,7 +1,7 @@
 ! Library:phys $Id$
 
 !OPTIONS XOPT(NOEVAL)
-SUBROUTINE HLCLDIAG ( knhor   , knlev , kstart , kstop, pt    ,  &
+SUBROUTINE HLCLDIAG ( khor    , klev  , kstart , kstop, pt    ,  &
     &                 pq      , pcw   , pf     , pdpf , phybf ,  &
     &                 ldcw    , ldcov , ldci   ,                 &
 !   -- IN-/OUTPUT --
@@ -17,9 +17,9 @@ SUBROUTINE HLCLDIAG ( knhor   , knlev , kstart , kstop, pt    ,  &
 !     ----------
 !     variable        type         content
 !     ========        ====         =======
-!     knhor           input        Number of horizontal grid points pro-
+!     khor            input        Number of horizontal grid points pro-
 !                                  cessed at a time.
-!     knlev           input        Number of vertical levels
+!     klev            input        Number of vertical levels
 !     kstart          input        Starting index for horizontal loops
 !     kstop           input        Ending index for horizontal loops
 !     pt              input        Layer temperature (K)
@@ -38,7 +38,7 @@ SUBROUTINE HLCLDIAG ( knhor   , knlev , kstart , kstop, pt    ,  &
 !     pcice           in-/output   Layer specific cloud ice.(kg/kg)
 !     pclq            output       Layer specific cloud water (liquid).(kg/kg)
 !     ----------------------------------------------------------------
-!     zcsusa(1:KNLEV)     work Constant array involved in estimating
+!     zcsusa(1:klev)      work Constant array involved in estimating
 !                         layer integrated cloud water, when cloud water is not
 !                         an explicit forecast variable.
 
@@ -85,33 +85,33 @@ USE YHLCONST  ,ONLY : EPSILO
 IMPLICIT NONE
 
 ! INPUT AND OUTPUT VARIABLES
-INTEGER(KIND=JPIM), INTENT(IN)    :: knhor
-INTEGER(KIND=JPIM), INTENT(IN)    :: knlev
+INTEGER(KIND=JPIM), INTENT(IN)    :: khor
+INTEGER(KIND=JPIM), INTENT(IN)    :: klev
 INTEGER(KIND=JPIM), INTENT(IN)    :: kstart
 INTEGER(KIND=JPIM), INTENT(IN)    :: kstop
 
-REAL(KIND=JPRB),    INTENT(IN)    :: pt(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pq(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pcw(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pf(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pdpf(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: phybf(knlev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pt(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pq(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pcw(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pf(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pdpf(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: phybf(klev)
 
 LOGICAL,            INTENT(IN)    :: ldcw
 LOGICAL,            INTENT(IN)    :: ldci
 LOGICAL,            INTENT(IN)    :: ldcov
 
-REAL(KIND=JPRB),    INTENT(INOUT) :: ptotcov(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pclq(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pcice(knhor,knlev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: ptotcov(khor,klev)
+REAL(KIND=JPRB),    INTENT(OUT)   :: pclq(khor,klev)
+REAL(KIND=JPRB),    INTENT(OUT)   :: pcice(khor,klev)
 
 ! OTHER VARIABLES
 INTEGER(KIND=JPIM) :: jk, jl
 
 REAL(KIND=JPRB)    :: zfice
 REAL(KIND=JPRB)    :: zcsusa
-REAL(KIND=JPRB)    :: zcw1(knhor,knlev)
-REAL(KIND=JPRB)    :: zq(knhor,knlev)
+REAL(KIND=JPRB)    :: zcw1(khor,klev)
+REAL(KIND=JPRB)    :: zq(khor,klev)
 
 REAL(KIND=JPRB)    :: zcons,zacrit,zrelh,zrelhc,zrelhi,zcl
 
@@ -130,7 +130,7 @@ zrelhc=0.9_JPRB
 zrelhi=1._JPRB/(1._JPRB-zrelhc)
 
 ! Initialize output arrays
-DO jk=1,knlev
+DO jk=1,klev
   DO jl=kstart,kstop
     pclq(jl,jk)    = 0.0_JPRB
 !   -----------------------------------------------------------------
@@ -143,7 +143,7 @@ ENDDO
 
 IF ( ldcw ) THEN
 
-  DO jk=1,knlev
+  DO jk=1,klev
     DO jl=kstart,kstop
       zcw1(jl,jk) = pcw(jl,jk)
     ENDDO
@@ -154,13 +154,13 @@ ELSE ! .NOT.ldcw
 !     -----------------------------------------------------------------
 !     Security check for negative humidity.
 !     -----------------------------------------------------------------
-  DO jk=1,knlev
+  DO jk=1,klev
     DO jl=kstart,kstop
       zq(jl,jk)=MAX(pq(jl,jk),0._JPRB)
     ENDDO
   ENDDO
 
-  DO jk=1,knlev
+  DO jk=1,klev
 !   -----------------------------------------------------
 !   Constant array "zcsusa(jk)" involved in estimating
 !   layer integrated cloud water, when cloud water is not
@@ -179,10 +179,10 @@ ENDIF
 ! Split the cloud condensate to liquid and ice.
 IF (.not.ldci) then
 
-  DO jk=1,knlev
+  DO jk=1,klev
     DO jl=kstart,kstop
 !simple linear formula from 0...-40 for KFRK and others without ice
-       zfice = max(0._jprb,min((273.16_jprb-pt(jl,jk))*0.025_jprb,1.0_jprb))
+       zfice = max(0._jprb,min((269.16_jprb-pt(jl,jk))*0.03125_jprb,1.0_jprb))
        pcice(jl,jk) = zfice*zcw1(jl,jk)
        pclq(jl,jk)  = (1.0_JPRB-zfice)*zcw1(jl,jk)
     ENDDO
@@ -191,7 +191,7 @@ IF (.not.ldci) then
 ELSE
 ! input zcw1 is liquid water if ldci=true
 
-DO jk=1,knlev
+DO jk=1,klev
   DO jl=kstart,kstop
      pclq(jl,jk)= zcw1(jl,jk)
   ENDDO
@@ -200,7 +200,7 @@ ENDDO
 ENDIF ! cloud ice and liquid split 
 
 IF (.NOT.ldcov) THEN
-  DO jk=1,knlev
+  DO jk=1,klev
     DO jl=kstart,kstop
 !       ------------------------------------------------------
 !       determination of cloud cover 'ptotcov(jl,jk)'.
@@ -216,7 +216,7 @@ IF (.NOT.ldcov) THEN
     ENDDO
   ENDDO
 ENDIF
-DO jk=1,knlev
+DO jk=1,klev
   DO jl=kstart,kstop
      IF ((pclq(jl,jk)+pcice(jl,jk)) < 1.0E-08_JPRB) THEN
         ptotcov(jl,jk) = 1.0E-04_JPRB

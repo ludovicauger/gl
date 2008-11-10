@@ -15,7 +15,7 @@ USE YOMMP    , ONLY : NSLSTA   ,NSLONL   ,NSLOFF   ,NSLEXT   ,&
 USE YOMDIM   , ONLY : NDGLL    ,NPROMA   ,NDGLG    ,NDGSAL   ,NFLEVG   ,&
  & NDGSUR   ,NDGENL   ,NDLON    ,NDGENG   ,NDGSAG   ,&
  & NGPBLKS  ,NDGSAH   ,NDGENH   ,NXMAX    ,NCPEC    ,NCPEC2   ,&
- & NDGUXL   ,NDGUXG   ,NDSUR1   ,NDLSUR   ,NFGPPC   ,NUNDEFLD
+ & NDGUXL   ,NDGUXG   ,NDSUR1   ,NDLSUR   ,NFGPPC
 USE YOM_YGFL , ONLY : YGFL     ,YO3, NGHG, NGRG, YGHG, YGRG
 USE YOMCST   , ONLY : RPI      ,RA
 USE YOMDPHY  , ONLY : NTILES   ,LDIRCLSMOD
@@ -251,6 +251,7 @@ USE YOMLDDH  , ONLY : LSDDH
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !        30-Jun-2008 J. Masek    Auxiliary quantities for SLHD interpolators.
 !        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein), rm lpc_xidt.
+!        13-Oct-2008 J. Masek    Fix for NUNDEFLD=1 case.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -1067,8 +1068,6 @@ IF (YGFL%NDIMPC > 0) THEN
   IF(LFPART2) DEALLOCATE(GFLPC)
   ALLOCATE(GFLPC(NPROMA,NFLEVG,YGFL%NDIMPC,NGPBLKS))
   IF (LLP) WRITE(IU,9) 'GFLPC    ',SIZE(GFLPC),SHAPE(GFLPC)
-ELSEIF(NUNDEFLD == 1) THEN
-  ALLOCATE(GFLPC(1,1,1,NGPBLKS))
 ENDIF
 
 !*        4.3   GRIDPOINT WORKFILE FOR ANALYSIS/FORECAST ERRORS

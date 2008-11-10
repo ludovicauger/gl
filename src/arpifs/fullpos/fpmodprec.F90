@@ -72,6 +72,8 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
+!   R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
+!                             of C+I+E (RDISTR_E=1.)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -89,6 +91,7 @@ USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,&
  & NFPCORE,&
  & MYFRSTACTLAT,MYLSTACTLAT  
 USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
+USE YOMFPG  , ONLY : LFPOSBUF
 
 IMPLICIT NONE
 
@@ -141,10 +144,10 @@ IF (LHOOK) CALL DR_HOOK('FPMODPREC',0,ZHOOK_HANDLE)
 
 ! Changed NGPTOT into IGPCOMP in order to pass properly
 ! the scan of NFPCORE values for the LAM models
-IF(.NOT.LELAM) THEN
-  IGPCOMP=NGPTOT
-ELSE
+IF (LELAM.AND.LFPOSBUF) THEN
   IGPCOMP=MIN(NGPTOT,NGPTOT_CAP)
+ELSE
+  IGPCOMP=NGPTOT
 ENDIF
 
 INBTOPG(1)=1
@@ -224,7 +227,7 @@ IPCT=1
 !          *** Extraction by SC2RDG, then transfer data in a buffer ZDATAI.
 
 DO JKGLO=1,IGPCOMP,NPROMA
-  IEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
   CALL SC2RDG(YD_PGPBUF,IPCT,JKGLO,IST,IEND,ZGPP)
   DO JF=1,KGP
     IFLDPTP=KFLDPTP(JF)
@@ -262,7 +265,7 @@ ENDIF
 !              then save ZGPP-data by SC2WRG.
 
 DO JKGLO=1,IGPCOMP,NPROMA
-  IEND=MIN(NPROMA,IGPCOMP-JKGLO+1)
+  IEND=MIN(NPROMA,NGPTOT-JKGLO+1)
 
   DO JROF=IST,IEND
 !         * Latitude of current row:
@@ -315,3 +318,4 @@ ENDDO
 
 IF (LHOOK) CALL DR_HOOK('FPMODPREC',1,ZHOOK_HANDLE)
 END SUBROUTINE FPMODPREC
+

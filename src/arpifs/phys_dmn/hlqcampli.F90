@@ -3,7 +3,7 @@
 !options xopt(noeval)
  subroutine hlqcampli(                                 &
 ! scalars and logicals 
- &                     knhor,     knlev,    kstart,    &
+ &                     khor,      klev,     kstart,    &
  &                     kstop,     kcall,    pdtime,    &
  &                     pdtheta,                        &
 ! prognostic variables  
@@ -37,8 +37,8 @@
 !     INPUT     :
 !     -----------
 !     (from argument list or modules)
-!       knhor        number of horizontal grid points 
-!       knlev        number of vertical levels 
+!       khor         number of horizontal grid points 
+!       klev         number of vertical levels 
 !       kstart       start point of horizontal loop
 !       kstop        end point of horizontal loop
 !       kcall        call number identifier for this routine 
@@ -88,23 +88,23 @@ use yhlconst  ,only : pi,  rearth
      
 implicit none
 
-integer(kind=jpim),intent(in)     ::  knhor
-integer(kind=jpim),intent(in)     ::  knlev  
+integer(kind=jpim),intent(in)     ::  khor
+integer(kind=jpim),intent(in)     ::  klev  
 integer(kind=jpim),intent(in)     ::  kstart
 integer(kind=jpim),intent(in)     ::  kstop
 integer(kind=jpim),intent(in)     ::  kcall 
 real(kind=jprb)   ,intent(in)     ::  pdtime
 real(kind=jprb)   ,intent(in)     ::  pdtheta 
-real(kind=jprb)   ,intent(in)     ::  pps(knhor) 
-real(kind=jprb)   ,intent(in)     ::  pq(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  pcw(knhor,knlev)
-real(kind=jprb)   ,intent(in)     ::  pcice(knhor,knlev)
-real(kind=jprb)   ,intent(inout)  ::  pqampli(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  ppf(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  pzqp(knhor,knlev) 
-real(kind=jprb)   ,intent(in)     ::  pzcwp(knhor,knlev)
-real(kind=jprb)   ,intent(in)     ::  pzcicep(knhor,knlev)
-real(kind=jprb)   ,intent(inout)  ::  pzrhuc(knhor,knlev)
+real(kind=jprb)   ,intent(in)     ::  pps(khor) 
+real(kind=jprb)   ,intent(in)     ::  pq(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  pcw(khor,klev)
+real(kind=jprb)   ,intent(in)     ::  pcice(khor,klev)
+real(kind=jprb)   ,intent(inout)  ::  pqampli(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  ppf(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  pzqp(khor,klev) 
+real(kind=jprb)   ,intent(in)     ::  pzcwp(khor,klev)
+real(kind=jprb)   ,intent(in)     ::  pzcicep(khor,klev)
+real(kind=jprb)   ,intent(inout)  ::  pzrhuc(khor,klev)
 
 real(kind=jprb)   ::  ztenw,  zcofqt,  zcofcw,  ztoten1,  ztoten2, &
  &                    ztenq,  zcoflim, zwrhf,   zqctot,   zqmina
@@ -164,7 +164,7 @@ real(kind=jprb)       ::  zhook_handle
 !     ==============================================================
 
       if( kcall == 1 ) then 
-         do jk=1,knlev
+         do jk=1,klev
             do jl=kstart,kstop
 
 !             Maximum amplitude 'wrhuc' during disturbed conditions 
@@ -190,7 +190,7 @@ real(kind=jprb)       ::  zhook_handle
 !     ============================================================
 
       if( kcall == 2 ) then  
-         do jk=1,knlev
+         do jk=1,klev
             do jl=kstart,kstop
 
 !              4.1) Establish tendencies of humidity and cloud condensate

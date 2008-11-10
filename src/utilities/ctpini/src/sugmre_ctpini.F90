@@ -1,10 +1,11 @@
 SUBROUTINE SUGMRE_CTPINI(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 
-#ifdef DOC
-
-!**** *SUGMRE*   - Initialisation of coefficients allowing spectral
+!**** *SUGMRE_CTPINI*   - Initialisation of coefficients allowing spectral
 !                  multiplication by a second-order polynomial of "mu"
 !                  (for example (map factor)**2).
+
+! Version CY31T0 of arp/setup/sugmre.F90, used for CTPINI purposes.
+! Updates of arp/setup/sugmre.F90 must not be reported here.
 
 !     Purpose.    Initialisation of coefficients PD,PE,PF allowing spectral
 !     --------    multiplication by a second order polynomial.
@@ -20,7 +21,7 @@ SUBROUTINE SUGMRE_CTPINI(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUGMRE( ... )
+!        *CALL* *SUGMRE_CTPINI( ... )
 
 !        Explicit arguments :
 !        --------------------
@@ -63,7 +64,6 @@ SUBROUTINE SUGMRE_CTPINI(KULOUT,KNSMAX,PGMRA0,PGMRA1,PGMRA2,KSE0,PD,PE,PF)
 !              - Set to 0 useless coefficients.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -93,7 +93,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !      ----------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGMRE',0,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUGMRE_CTPINI',0,ZHOOK_HANDLE)
 
 !      ----------------------------------------------------------------
 
@@ -129,6 +129,6 @@ ENDDO
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUGMRE',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUGMRE_CTPINI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUGMRE_CTPINI
 

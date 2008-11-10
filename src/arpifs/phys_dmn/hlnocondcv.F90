@@ -3,7 +3,7 @@
 !options xopt(noeval)
  subroutine hlnocondcv(                                     &
 !    integers and logicals  
-     &                       kcall,     knhor,    knlev,    &
+     &                       kcall,     khor,     klev,     &
      &                       kstart,    kstop,              &
 !    work arrays 
      &                       klabcv,    klabc,    klab      )
@@ -18,8 +18,8 @@
 !     INPUT:
 !     ---------
 !     kcall :    call number to identify possible activation 
-!     knhor :    number of grid points in loop
-!     knlev :    number of vertical levels.
+!     khor :     number of grid points in loop
+!     klev :     number of vertical levels.
 !     kstart:    start index in horizontal loop
 !     kstop :    end index of horizontal loop   
 !     ---------     
@@ -51,14 +51,14 @@ use yomhook   ,only : lhook,   dr_hook
 implicit none
 
 integer(kind=jpim),intent(in)     ::  kcall
-integer(kind=jpim),intent(in)     ::  knhor
-integer(kind=jpim),intent(in)     ::  knlev 
+integer(kind=jpim),intent(in)     ::  khor
+integer(kind=jpim),intent(in)     ::  klev 
 integer(kind=jpim),intent(in)     ::  kstart
 integer(kind=jpim),intent(in)     ::  kstop
 
-integer(kind=jpim),intent(inout)  ::  klabcv(knhor,knlev)
-integer(kind=jpim),intent(inout)  ::  klabc(knhor,knlev)
-integer(kind=jpim),intent(inout)  ::  klab(knhor,knlev)
+integer(kind=jpim),intent(inout)  ::  klabcv(khor,klev)
+integer(kind=jpim),intent(inout)  ::  klabc(khor,klev)
+integer(kind=jpim),intent(inout)  ::  klab(khor,klev)
 
 integer(kind=jpim)                ::  jl, jk
 
@@ -68,7 +68,7 @@ if(lhook) call dr_hook('hlnocondcv',0,zhook_handle)
 	
 ! 1. Initialize arrays for use in other condensation routines
 
-do jk=1,knlev
+do jk=1,klev
    do jl=kstart,kstop
       klabcv(jl,jk)=4
       klabc(jl,jk)=1

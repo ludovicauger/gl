@@ -128,6 +128,15 @@ SAVE
 !                           effective delta0 approach
 !   REXP_NEB        : Scaling exponent for cloud fraction in definition
 !                     of effective delta0.
+
+! Fitting parameters for Statistical Model (NER):
+!   FSM_CC - parameter for tuning profile ZMAN
+!   FSM_DD - parameter for tuning profile ZMAN
+!   FSM_EE - parameter for tuning profile ZMAK
+!   FSM_FF - parameter for tuning profile ZMAK
+!   FSM_GG - parameter for tuning profile ZMAK
+!   FSM_HH - parameter for tuning profile ZMAK
+
 INTEGER(KIND=JPIM), PARAMETER :: N_SPBAND = 2
 
 REAL(KIND=JPRB) :: GCA(6)
@@ -190,5 +199,15 @@ REAL(KIND=JPRB) :: FCM_Q_DL(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_GI(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: FCM_Q_GL(N_SPBAND,1:3)
 REAL(KIND=JPRB) :: REXP_NEB
+REAL(KIND=JPRB) :: FSM_CC
+REAL(KIND=JPRB) :: FSM_DD
+REAL(KIND=JPRB) :: FSM_EE
+REAL(KIND=JPRB) :: FSM_FF
+REAL(KIND=JPRB) :: FSM_GG
+REAL(KIND=JPRB) :: FSM_HH
+REAL(KIND=JPRB) :: FSM_II
+REAL(KIND=JPRB) :: GOLCA(6)
+REAL(KIND=JPRB) :: GOLCB(6)
+REAL(KIND=JPRB) :: GOLCC(6)
 !     ------------------------------------------------------------------
 END MODULE YOMPHY3

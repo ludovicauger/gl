@@ -3,7 +3,7 @@
 !options xopt(noeval)
  subroutine hlcondst(                              & 
 ! scalars and logicals 
- &                  kscall,    knhor,    knlev,    &
+ &                  kscall,    khor,     klev,     &
  &                  kstep,     kstart,   kstop,    &
  &                  pdtime,                        &
 ! prognostic variables 
@@ -145,36 +145,36 @@ use yhlcond   ,only : hdl, ht273,  prbice, dttabl
 implicit none
 
 integer(kind=jpim),  intent(in)  ::   kscall
-integer(kind=jpim),  intent(in)  ::   knhor
-integer(kind=jpim),  intent(in)  ::   knlev
+integer(kind=jpim),  intent(in)  ::   khor
+integer(kind=jpim),  intent(in)  ::   klev
 integer(kind=jpim),  intent(in)  ::   kstep
 integer(kind=jpim),  intent(in)  ::   kstart
 integer(kind=jpim),  intent(in)  ::   kstop
 
 real(kind=jprb),  intent(in)     ::   pdtime 
 
-real(kind=jprb),  intent(in)     ::   pt(knhor,knlev)
-real(kind=jprb),  intent(in)     ::   pq(knhor,knlev) 
-real(kind=jprb),  intent(in)     ::   pcw(knhor,knlev)
-real(kind=jprb),  intent(in)     ::   pcice(knhor,knlev)
-real(kind=jprb),  intent(in)     ::   ppf(knhor,knlev)
-real(kind=jprb),  intent(in)     ::   pdpf(knhor,knlev)
-real(kind=jprb),  intent(in)     ::   pqampli(knhor,knlev)
+real(kind=jprb),  intent(in)     ::   pt(khor,klev)
+real(kind=jprb),  intent(in)     ::   pq(khor,klev) 
+real(kind=jprb),  intent(in)     ::   pcw(khor,klev)
+real(kind=jprb),  intent(in)     ::   pcice(khor,klev)
+real(kind=jprb),  intent(in)     ::   ppf(khor,klev)
+real(kind=jprb),  intent(in)     ::   pdpf(khor,klev)
+real(kind=jprb),  intent(in)     ::   pqampli(khor,klev)
 
-integer(kind=jpim), intent(in)   ::   klabcv(knhor,knlev)
-integer(kind=jpim), intent(in)   ::   klab(knhor,knlev)
+integer(kind=jpim), intent(in)   ::   klabcv(khor,klev)
+integer(kind=jpim), intent(in)   ::   klab(khor,klev)
 
-real(kind=jprb),  intent(in)     ::   pzpsp(knhor)
-real(kind=jprb),  intent(inout)  ::   pzldcp(knhor,knlev)
-real(kind=jprb),  intent(inout)  ::   pzqsat(knhor,knlev)
-real(kind=jprb),  intent(inout)  ::   pzdqsdt(knhor) 
-real(kind=jprb),  intent(in)     ::   pzdqsdp(knhor) 
-real(kind=jprb),  intent(inout)  ::   pzqp(knhor,knlev) 
-real(kind=jprb),  intent(inout)  ::   pztp(knhor,knlev)         
-real(kind=jprb),  intent(inout)  ::   pzcwp(knhor,knlev)
-real(kind=jprb),  intent(inout)  ::   pzcicep(knhor,knlev)
-real(kind=jprb),  intent(inout)  ::   pfcsql(knhor,0:knlev)
-real(kind=jprb),  intent(inout)  ::   pfcsqn(knhor,0:knlev)
+real(kind=jprb),  intent(in)     ::   pzpsp(khor)
+real(kind=jprb),  intent(inout)  ::   pzldcp(khor,klev)
+real(kind=jprb),  intent(inout)  ::   pzqsat(khor,klev)
+real(kind=jprb),  intent(inout)  ::   pzdqsdt(khor) 
+real(kind=jprb),  intent(in)     ::   pzdqsdp(khor) 
+real(kind=jprb),  intent(inout)  ::   pzqp(khor,klev) 
+real(kind=jprb),  intent(inout)  ::   pztp(khor,klev)         
+real(kind=jprb),  intent(inout)  ::   pzcwp(khor,klev)
+real(kind=jprb),  intent(inout)  ::   pzcicep(khor,klev)
+real(kind=jprb),  intent(inout)  ::   pfcsql(khor,0:klev)
+real(kind=jprb),  intent(inout)  ::   pfcsqn(khor,0:klev)
 
 !  1.3  OTHER DECLARATIONS 
 
@@ -234,7 +234,7 @@ real(kind=jprb)      ::   zhook_handle
 !     2.2 arrays 
 !     ------------------------------------------------------------
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
         
 !         Latent heat as a function of temperature.
@@ -258,7 +258,7 @@ real(kind=jprb)      ::   zhook_handle
       if( kscall == 1 ) then  
 !     ===========================
 
-        do jk=1,knlev  
+        do jk=1,klev  
         do jl=kstart,kstop
 
 !         3.1  
@@ -348,7 +348,7 @@ real(kind=jprb)      ::   zhook_handle
 !     ========================================================
 
         do ji=1,iit
-        do jk=1,knlev
+        do jk=1,klev
         do jl=kstart,kstop
 
 !         3.2 Second case: Normal stratiform conditions 
@@ -452,7 +452,7 @@ real(kind=jprb)      ::   zhook_handle
 !      and temperature.
 !  ---------------------------------------------------------
 
-   do jk=1,knlev 
+   do jk=1,klev 
       do jl=kstart,kstop 
          ztmp=pzqsat(jl,jk)*(1._jprb -pqampli(jl,jk))
          

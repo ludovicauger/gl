@@ -79,7 +79,7 @@ USE MODD_DIAG_EVAP_ISBA_n, ONLY : TIME_BUDGETC, LSURF_EVAP_BUDGET, LSURF_BUDGETC
 USE MODD_DIAG_MISC_ISBA_n, ONLY : LSURF_MISC_BUDGET,                              &
                                   XHV,  XSWI, XTSWI,  XPSNG,   XPSNV,   XPSN,     &
                                   XAVG_HV, XAVG_SWI, XAVG_TSWI, XAVG_PSNG,        &
-                                  XAVG_PSNV, XAVG_PSN, XSEUIL, XWATERTABLED,      &
+                                  XAVG_PSNV, XAVG_PSN, XSEUIL,                    &
                                   XGPPD, XRDKD, XAVG_ALBT, XALBT
 !
 USE MODI_READ_SURF
@@ -536,8 +536,6 @@ IF (LSURF_MISC_BUDGET) THEN
   XRDKD    = XUNDEF
   XALBT    = XUNDEF
   !
-  ALLOCATE(XWATERTABLED(KLU))
-  XWATERTABLED = XUNDEF
 END IF
 !
 !* transfer coefficients

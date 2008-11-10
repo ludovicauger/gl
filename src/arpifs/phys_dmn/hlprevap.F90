@@ -3,7 +3,7 @@
 !options xopt(noeval)
  subroutine hlprevap (                                 &  
 ! scalars and logicals 
-     &                 knhor,     knlev,    kstep,     &
+     &                 khor,      klev,     kstep,     &
      &                 kstart,    kstop,    pdtime,    &
 ! diagnostic variables 
      &                 ptotcov,   pomf,     pdpf,      &
@@ -36,8 +36,8 @@
 !     INPUT:
 !     * Argument type = Unmodified input *
 !     -----------------------------------------------------------------
-!       knhor         number of points in horizontal loops 
-!       knlev         number of vertical levels         
+!       khor          number of points in horizontal loops 
+!       klev          number of vertical levels         
 !       kstep         current time step number 
 !       kstart        start index of horizontal loop       
 !       kstop         end index of horizontal loop 
@@ -141,55 +141,55 @@ use yhlcond   ,only : coales,   hccu,    hmrcu,    &
 !     1.2 OTHER DECLARATIONS.
 
       implicit none                                                           
-integer(kind=jpim), intent(in)     ::   knhor
-integer(kind=jpim), intent(in)     ::   knlev
+integer(kind=jpim), intent(in)     ::   khor
+integer(kind=jpim), intent(in)     ::   klev
 integer(kind=jpim), intent(in)     ::   kstep
 integer(kind=jpim), intent(in)     ::   kstart
 integer(kind=jpim), intent(in)     ::   kstop
 real(kind=jprb)   , intent(in)     ::   pdtime 
-real(kind=jprb)   , intent(in)     ::   pahyb(knhor,knlev+1)
-real(kind=jprb)   , intent(in)     ::   pbhyb(knhor,knlev+1)
-real(kind=jprb)   , intent(in)     ::   pdpf(knhor,knlev)
+real(kind=jprb)   , intent(in)     ::   pahyb(khor,klev+1)
+real(kind=jprb)   , intent(in)     ::   pbhyb(khor,klev+1)
+real(kind=jprb)   , intent(in)     ::   pdpf(khor,klev)
  
-integer(kind=jpim), intent(in)     ::   klabcv(knhor,knlev) 
-integer(kind=jpim), intent(in)     ::   klab(knhor,knlev)
+integer(kind=jpim), intent(in)     ::   klabcv(khor,klev) 
+integer(kind=jpim), intent(in)     ::   klab(khor,klev)
  
-real(kind=jprb)   , intent(in)     ::   ptotcov(knhor,knlev)
-real(kind=jprb)   , intent(in)     ::   pqampli(knhor,knlev)
-real(kind=jprb)   , intent(in)     ::   pfrland(knhor)
-real(kind=jprb)   , intent(in)     ::   pomf(knhor,knlev) 
+real(kind=jprb)   , intent(in)     ::   ptotcov(khor,klev)
+real(kind=jprb)   , intent(in)     ::   pqampli(khor,klev)
+real(kind=jprb)   , intent(in)     ::   pfrland(khor)
+real(kind=jprb)   , intent(in)     ::   pomf(khor,klev) 
  
-real(kind=jprb)   , intent(in)     ::   pzbu(knhor,knlev) 
-real(kind=jprb)   , intent(inout)  ::   pzpreta(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pzdraindt(knhor)   
-real(kind=jprb)   , intent(inout)  ::   pzdsnowdt(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzprcu(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzprst(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzcusno(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzstsno(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzpcoef(knhor) 
-real(kind=jprb)   , intent(inout)  ::   pzmr(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzdcusn(knhor)  
-real(kind=jprb)   , intent(inout)  ::   pzdstsn(knhor)
-real(kind=jprb)   , intent(in)     ::   pzpsp(knhor)
-real(kind=jprb)   , intent(inout)  ::   pzldcp(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pzbuca(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pzqp(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pztp(knhor,knlev) 
-real(kind=jprb)   , intent(inout)  ::   pzcwp(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pzcicep(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pzqsat(knhor,knlev)
-real(kind=jprb)   , intent(inout)  ::   pzdqsdt(knhor)
-real(kind=jprb)   , intent(inout)  ::   ppresur(knlev)
+real(kind=jprb)   , intent(in)     ::   pzbu(khor,klev) 
+real(kind=jprb)   , intent(inout)  ::   pzpreta(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pzdraindt(khor)   
+real(kind=jprb)   , intent(inout)  ::   pzdsnowdt(khor)
+real(kind=jprb)   , intent(inout)  ::   pzprcu(khor)
+real(kind=jprb)   , intent(inout)  ::   pzprst(khor)
+real(kind=jprb)   , intent(inout)  ::   pzcusno(khor)
+real(kind=jprb)   , intent(inout)  ::   pzstsno(khor)
+real(kind=jprb)   , intent(inout)  ::   pzpcoef(khor) 
+real(kind=jprb)   , intent(inout)  ::   pzmr(khor)
+real(kind=jprb)   , intent(inout)  ::   pzdcusn(khor)  
+real(kind=jprb)   , intent(inout)  ::   pzdstsn(khor)
+real(kind=jprb)   , intent(in)     ::   pzpsp(khor)
+real(kind=jprb)   , intent(inout)  ::   pzldcp(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pzbuca(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pzqp(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pztp(khor,klev) 
+real(kind=jprb)   , intent(inout)  ::   pzcwp(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pzcicep(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pzqsat(khor,klev)
+real(kind=jprb)   , intent(inout)  ::   pzdqsdt(khor)
+real(kind=jprb)   , intent(inout)  ::   ppresur(klev)
 
-real(kind=jprb)   , intent(inout)  ::   pfplcl(knhor,0:knlev) 
-real(kind=jprb)   , intent(inout)  ::   pfplcn(knhor,0:knlev)
-real(kind=jprb)   , intent(inout)  ::   pfplsl(knhor,0:knlev)
-real(kind=jprb)   , intent(inout)  ::   pfplsn(knhor,0:knlev)
-real(kind=jprb)   , intent(inout)  ::   pfccql(knhor,0:knlev)
-real(kind=jprb)   , intent(inout)  ::   pfccqn(knhor,0:knlev)
-real(kind=jprb)   , intent(inout)  ::   pfcsql(knhor,0:knlev)
-real(kind=jprb)   , intent(inout)  ::   pfcsqn(knhor,0:knlev)
+real(kind=jprb)   , intent(inout)  ::   pfplcl(khor,0:klev) 
+real(kind=jprb)   , intent(inout)  ::   pfplcn(khor,0:klev)
+real(kind=jprb)   , intent(inout)  ::   pfplsl(khor,0:klev)
+real(kind=jprb)   , intent(inout)  ::   pfplsn(khor,0:klev)
+real(kind=jprb)   , intent(inout)  ::   pfccql(khor,0:klev)
+real(kind=jprb)   , intent(inout)  ::   pfccqn(khor,0:klev)
+real(kind=jprb)   , intent(inout)  ::   pfcsql(khor,0:klev)
+real(kind=jprb)   , intent(inout)  ::   pfcsqn(khor,0:klev)
 
 integer(kind=jpim)            ::  jk,  jl, jkp1, &
  &                                jintt, iklab,  &       
@@ -293,7 +293,7 @@ real(kind=jprb)         :: zhook_handle
 !     -------------------------------------------------------------
 !     Preparative computations  
  
-        do jk=3,knlev
+        do jk=3,klev
           jkm1=jk-1
           jkm2=jk-2
           do jl=kstart,kstop 
@@ -304,7 +304,7 @@ real(kind=jprb)         :: zhook_handle
           enddo 
         enddo 
  
-        do jk=1,knlev
+        do jk=1,klev
           do jl=kstart,kstop
             pzpreta(jl,jk)=0.0_jprb
           enddo 
@@ -315,7 +315,7 @@ real(kind=jprb)         :: zhook_handle
 !       and evaporation of precipitation.
 !     ---------------------------------------------------
  
-      do jk=1,knlev
+      do jk=1,klev
  
 !     --------------------
         jkp1=jk+1

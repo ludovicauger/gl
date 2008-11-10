@@ -448,8 +448,10 @@ contains
     grv_sfc = XG
     bgxg = beta * gama* grv_sfc
 !   
+
     do lon_idx=1,plon
        if (flg_mbl(lon_idx)) then
+
           rop_roa(lon_idx)=dns_prt_sfc/dns_mdp(lon_idx)
          dst_slt_flx_rat_ttl(lon_idx)= & ! [mm/m]
           (2.0d0/3.0d0)*bgxg*rop_roa(lon_idx)/(wnd_frc_thr_slt(lon_idx)**2.0d0)

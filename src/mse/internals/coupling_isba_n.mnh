@@ -68,9 +68,8 @@ USE MODD_ISBA_n,       ONLY : NSIZE_NATURE_P, NR_NATURE_P, CROUGH, NPATCH,      
                               XCE_NITRO, XCF_NITRO, XCNA_NITRO, LECOCLIMAP, CCPSURF,   &
                               TSEED, TREAP, XWATSUP, XIRRIG, XCGMAX,                   &
                               CKSAT, CRAIN, CHORT, XMUF, XFSAT, XFWET, LTRIP,          &
-                              LFLOOD, XHFLOOD, XFFLOOD, XIPFLOOD
+                              LFLOOD, XHFLOOD, XFFLOOD, XIPFLOOD, XWATERTABLED
 
-USE MODD_DIAG_MISC_ISBA_n, ONLY : XWATERTABLED
 !
 USE MODD_SURF_ATM, ONLY : LNOSOF
 !
@@ -844,16 +843,13 @@ ENDIF
 !
   IF(CDSTYN=='Y')THEN
      IDST = NSV_DSTEND - NSV_DSTBEG + 1
+
      CALL COUPLING_DST_n(           &
            HPROGRAM                  &   !I [char] Name of program
-          ,TSNOW%SCHEME             &   !I [char] name of snow scheme
-          ,CCPSURF                  &   !I [char] name of option for Cp
           ,NSIZE_NATURE_P(JPATCH)   &   !I [nbr] number of points in patch
           ,IDST                     &   !I [nbr] number of dust emissions variables
           ,JPATCH                   &   !I [idx] patch in question
           ,XP_CLAY(:,1)             &   !I [frc] mass fraction clay in first soil layer
-          ,ZP_EXNA                  &   !I [J/kg/K] Exner function at atmospheric height
-          ,ZP_EXNS                  &   !I [J/kg/K] Exner function at surface
           ,ZP_PS                    &   !I [Pa] surface pressure
           ,ZP_QA                    &   !I [kg/kg] specific humidity
           ,XP_RESA                  &   !I [s/m] atmospheric resistance
@@ -867,14 +863,12 @@ ENDIF
           ,ZP_U                     &   !I [m/s] zonal wind at atmospheric height 
           ,ZP_UREF                  &   !I [m] reference height of wind
           ,ZP_V                     &   !I [m/s] meridional wind at atmospheric height
-          ,XP_WFC(:,1)              &   !I [m3/m3] ground volumetric water field content
           ,XP_WG(:,1)               &   !I [m3/m3] ground volumetric water content
-          ,XP_WGI(:,1)              &   !I [m3/m3] ground volumetric ice water content
           ,XP_WSAT(:,1)             &   !I [m3/m3] saturation volumetric water content
           ,ZP_ZREF                  &   !I [m] reference height of wind
-          ,XP_Z0H_WITH_SNOW         &   !I [frc] Z0 (heat) with snow
-          ,XP_Z0                    &   !I [m] roughness length Z0 for model
           ,XP_CD                    &   !I [] drag coefficient
+          ,XP_RI                    &   !I [] Richardson number
+          ,XP_Z0H_WITH_SNOW         &   !I [frc] Z0 (heat) with snow
           )
 
 !Modify fluxes due to dry deposition, we introduce a negative flux where dust is lost

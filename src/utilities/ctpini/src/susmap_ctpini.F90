@@ -1,9 +1,10 @@
 SUBROUTINE SUSMAP_CTPINI(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 
-#ifdef DOC
-
-!**** *SUSMAP*   - Initialisation of coefficients allowing spectral
+!**** *SUSMAP_CTPINI*   - Initialisation of coefficients allowing spectral
 !                  multiplication by GM**2 (GM is the map factor).
+
+! Version CY31T0 of arp/setup/susmap.F90, used for CTPINI purposes.
+! Updates of arp/setup/susmap.F90 must not be reported here.
 
 !     Purpose.    Initialisation of coefficients PD,PE,PF allowing spectral
 !     --------    multiplication by GM**2 (GM is the map factor).
@@ -23,7 +24,7 @@ SUBROUTINE SUSMAP_CTPINI(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 
 !**   Interface.
 !     ----------
-!        *CALL* *SUSMAP( ... )
+!        *CALL* *SUSMAP_CTPINI( ... )
 
 !        Explicit arguments :
 !        --------------------
@@ -48,7 +49,6 @@ SUBROUTINE SUSMAP_CTPINI(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 !     Externals.
 !     ----------
 !        None.
-!        Called by SUDYN.
 
 !     Reference.
 !     ----------
@@ -64,10 +64,11 @@ SUBROUTINE SUSMAP_CTPINI(KULOUT,KNSMAX,PSTRET,KSE0,PD,PE,PF)
 !        K. YESSAD (MARCH 1995): Use array KSE0.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !     ------------------------------------------------------------------
-#endif
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+!     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
@@ -78,21 +79,23 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSE0(0:KNSMAX)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PD((KNSMAX+1)*(KNSMAX+2)/2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PE((KNSMAX+1)*(KNSMAX+2)/2) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PF((KNSMAX+1)*(KNSMAX+2)/2) 
-!     INPUT:
-!     OUTPUT:
+
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: Z2AB, ZA, ZA2, ZB, ZB2
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "sugmre.intfb.h"
+!     ------------------------------------------------------------------
 
+!      ----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('SUSMAP_CTPINI',0,ZHOOK_HANDLE)
 !      ----------------------------------------------------------------
 
 !*       1.    COMPUTATION OF PD,PE,PF.
 !              ------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSMAP',0,ZHOOK_HANDLE)
 WRITE (KULOUT,*)
-WRITE (KULOUT,'(A,A)') ' SUSMAP: CALL TO SUGMRE TO ',&
+WRITE (KULOUT,'(A,A)') ' SUSMAP_CTPINI: CALL TO SUGMRE_CTPINI TO ',&
  & 'INITIALIZE COEFFICIENTS FOR SPECTRAL MULT. BY GM**2.'  
 WRITE (KULOUT,'(A)')'  USED BY SEMI-IMPLICIT SCHEME IF LSIDG=.T.'
 
@@ -105,6 +108,6 @@ CALL SUGMRE_CTPINI(KULOUT,KNSMAX,ZA2,Z2AB,ZB2,KSE0,PD,PE,PF)
 
 !     ------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SUSMAP',1,ZHOOK_HANDLE)
+IF (LHOOK) CALL DR_HOOK('SUSMAP_CTPINI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUSMAP_CTPINI
 

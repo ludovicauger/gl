@@ -741,7 +741,8 @@ SUBROUTINE APLPAR ( KIDIA , KFDIA  , KLON      ,&
 !            and  P. Marquet   : ZCEROV as new argument in ACDIFUS
 !     2008-06-01 F. Bouyssel: Interface of radozc (ECMWF ozone)
 !     2008-10-01 F. Bouyssel: Call of radozcmf instead of radozc (ECMWF ozone)
-
+!     2008-10-05 E. Bazile : Computation of the PBL height from the TKE.
+!     03-Oct-2008 J. Masek    parameters for NER statistical model via namelist
 !     End Modifications
 
 !-----------------------------------------------------------------------
@@ -800,7 +801,8 @@ USE YOMPHY1  , ONLY : ALCRIN   ,EMCRIN   ,HSOL     ,HSOLIWR  ,&
  &          RLAIMX   ,RLAI     ,TMERGL   ,EMMGLA   ,EMMMER
 USE YOMPHY2  , ONLY : TSPHY    ,HCLP     ,HTCLS    ,HVCLS    ,&
  &          LRAFTUR
-USE YOMPHY3  , ONLY : QCO2     ,RII0
+USE YOMPHY3  , ONLY : QCO2     ,RII0     ,FSM_CC   ,FSM_DD   ,FSM_EE   ,&
+ &                    FSM_FF   ,FSM_GG   ,FSM_HH   ,FSM_II
 USE YOMTOPH  , ONLY : RMESOU   ,RMESOT   ,NTQSAT   ,NTDIFU   ,&
  &          NTCOEF   ,NTDRAG   ,NTCVIM  ,NTPLUI   ,NTRADI   ,&
  &          NTNEBU   ,NTOZON   ,NTDRME  ,RMESOQ   ,NTCOET
@@ -1253,7 +1255,6 @@ REAL(KIND=JPRB) :: ZROZ(KLON,KLEV)
 REAL(KIND=JPRB) :: ZDPHIV(KLON),ZDPHIT(KLON)
 
 REAL(KIND=JPRB) :: ZMAN(0:KLEV), ZMAK(0:KLEV)
-REAL(KIND=JPRB) :: ZMCC,ZMDD,ZMEE,ZMFF,ZMGG,ZMHH
 
 ! - (PROFILS DIAGNOSTIQUES)
 ! ZDAER     : EPAISSEUR OPTIQUE DES AEROSOLS STANDARDS DANS LA COUCHE
@@ -1600,23 +1601,10 @@ IF (LMPHYS) THEN
 
   IF ( LNEWSTAT ) THEN
 
-!     MODELE STATISTIQUE POUR LA FORMULATION 'PNE'
-
-    IF ( LRPROX) THEN
-      ZMCC=0.14_JPRB
-      ZMDD=3.5_JPRB
-    ELSE
-      ZMCC=0.29_JPRB
-      ZMDD=2.0_JPRB
-    ENDIF
-    ZMEE=0.07_JPRB
-    ZMFF=1.5_JPRB
-    ZMGG=0.14_JPRB
-    ZMHH=20._JPRB
-
     DO JLEV = KTDIA, KLEV-1
-      ZMAN(JLEV) = ZMCC * TANH(ZMDD*ZVETAH(JLEV))
-      ZMAK(JLEV) = ZMEE * ZVETAH(JLEV)**ZMFF + ZMGG * (1-ZVETAH(JLEV))**ZMHH
+      ZMAN(JLEV) = FSM_CC * TANH(FSM_DD*ZVETAH(JLEV))
+      ZMAK(JLEV) = FSM_EE * ZVETAH(JLEV)**FSM_FF + &
+       & FSM_GG * (1-ZVETAH(JLEV))**FSM_HH + FSM_II
     ENDDO
 
 !     MATHEMATICAL FILTER FOR THE EDGES
@@ -2035,7 +2023,7 @@ IF(LMPHYS) THEN
     ENDIF
 
     IF((TRIM(CGMIXLEN) == 'Z').OR. &
-      &(TRIM(CGMIXLEN) == 'AY').OR.(TRIM(CGMIXLEN) == 'AYC')) THEN
+      &(TRIM(CGMIXLEN) == 'AY').OR.(TRIM(CGMIXLEN) == 'AYC').AND.(.NOT.LECT)) THEN
       DO JLEV=KTDIA,KLEV
         DO JLON=KIDIA,KFDIA
           ZTHETAV(JLON,JLEV)=PT(JLON,JLEV)*(1.0_JPRB+RETV*ZQV(JLON,JLEV)) &
@@ -2152,7 +2140,9 @@ IF(LMPHYS) THEN
      & PCD, PCH, PGZ0, PTS, PQS, &
      & PQICE, PQLI, PTKE, ZPRODTH_CVPP, ZNLAB, ZNLABCVP, &
      & ZKTROV, ZKUROV, ZXTROV, ZXUROV, &
-     & ZNBVNO, ZNEBS, ZQLIS, ZNEBS0, ZQLIS0, ZCOEFN , PFTKE, 'ACTKE  ')
+     & ZNBVNO, ZNEBS, ZQLIS, ZNEBS0, ZQLIS0, ZCOEFN , PFTKE, &
+     & PCLPH, KCLPH, 'ACTKE  ')
+    PCLPH(:)=MIN(XMAXLM,MAX(XMINLM,PCLPH(:)))
   ENDIF
 
 

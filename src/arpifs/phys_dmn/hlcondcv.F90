@@ -3,7 +3,7 @@
 !options xopt(noeval)
  subroutine  hlcondcv (                               &
 ! scalars and logicals 
- &                     kcall,     knhor,    knlev,    &
+ &                     kcall,     khor,     klev,     &
  &                     kstart,    kstop,    kstep,    &
  &                     pdtime,    pconacc,  pdtheta,  &
 ! prognostic variables 
@@ -186,86 +186,86 @@ use yhlcond   ,only : hdl,     tvirtc,      prbice,       &
 implicit none
 
 integer(kind=jpim),  intent(in)    ::  kcall     
-integer(kind=jpim),  intent(in)    ::  knhor
-integer(kind=jpim),  intent(in)    ::  knlev
+integer(kind=jpim),  intent(in)    ::  khor
+integer(kind=jpim),  intent(in)    ::  klev
 integer(kind=jpim),  intent(in)    ::  kstart
 integer(kind=jpim),  intent(in)    ::  kstop
 integer(kind=jpim),  intent(in)    ::  kstep 
 real(kind=jprb)   ,  intent(in)    ::  pdtime
 real(kind=jprb)   ,  intent(in)    ::  pconacc
 real(kind=jprb)   ,  intent(in)    ::  pdtheta
-real(kind=jprb)   ,  intent(in)    ::  pahyb(knhor,knlev+1)
-real(kind=jprb)   ,  intent(in)    ::  pbhyb(knhor,knlev+1)
-real(kind=jprb)   ,  intent(in)    ::  pt(knhor,knlev) 
-real(kind=jprb)   ,  intent(in)    ::  pq(knhor,knlev) 
-real(kind=jprb)   ,  intent(in)    ::  pdqdtin(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pcw(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pcice(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  ppf(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pdpf(knhor,knlev) 
-real(kind=jprb)   ,  intent(in)    ::  pu(knhor,knlev)
-real(kind=jprb)   ,  intent(in)    ::  pv(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pqampli(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  ptke(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  ptotcov(knhor,knlev)
+real(kind=jprb)   ,  intent(in)    ::  pahyb(khor,klev+1)
+real(kind=jprb)   ,  intent(in)    ::  pbhyb(khor,klev+1)
+real(kind=jprb)   ,  intent(in)    ::  pt(khor,klev) 
+real(kind=jprb)   ,  intent(in)    ::  pq(khor,klev) 
+real(kind=jprb)   ,  intent(in)    ::  pdqdtin(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pcw(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pcice(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  ppf(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pdpf(khor,klev) 
+real(kind=jprb)   ,  intent(in)    ::  pu(khor,klev)
+real(kind=jprb)   ,  intent(in)    ::  pv(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pqampli(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  ptke(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  ptotcov(khor,klev)
 
-integer(kind=jpim),  intent(inout) ::  klabcv(knhor,knlev) 
-integer(kind=jpim),  intent(inout) ::  klabc(knhor,knlev)
-integer(kind=jpim),  intent(inout) ::  klab(knhor,knlev)
-integer(kind=jpim),  intent(inout) ::  kindic(knhor)
+integer(kind=jpim),  intent(inout) ::  klabcv(khor,klev) 
+integer(kind=jpim),  intent(inout) ::  klabc(khor,klev)
+integer(kind=jpim),  intent(inout) ::  klab(khor,klev)
+integer(kind=jpim),  intent(inout) ::  kindic(khor)
 
-real(kind=jprb)   ,  intent(in)    ::  pzpsp(knhor) 
-real(kind=jprb)   ,  intent(inout) ::  pzldcp(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pztc(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztcdif(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqc(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqcdif(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqp(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztp(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcwp(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcicep(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzwt(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqsat(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqsatc(knhor)
-real(kind=jprb)   ,  intent(inout) ::  pzdqsdt(knhor)  
-real(kind=jprb)   ,  intent(inout) ::  pzrhu(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqmax(knhor)
-real(kind=jprb)   ,  intent(inout) ::  pzqliq(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqac(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzbfrac(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdift(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdifq(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzscdif(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdifs(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzbu(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzbuca(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdpcld(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdptot(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzgpot(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzdptop(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzcptop(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcpcld(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzten(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztentop(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pztencld(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqen(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqentop(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqencld(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqcen(knhor,knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pzqcetop(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzqcecld(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzimfac(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pztet(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzcoefh(knhor,knlev)
-real(kind=jprb)   ,  intent(inout) ::  pzedep(knhor)
-real(kind=jprb)   ,  intent(inout) ::  pdifcs(knhor, 0:knlev)
-real(kind=jprb)   ,  intent(inout) ::  pdifcq(knhor, 0:knlev)
-real(kind=jprb)   ,  intent(inout) ::  pdifcql(knhor,0:knlev)
-real(kind=jprb)   ,  intent(inout) ::  pdifcqn(knhor,0:knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pfccql(knhor, 0:knlev) 
-real(kind=jprb)   ,  intent(inout) ::  pfccqn(knhor, 0:knlev) 
+real(kind=jprb)   ,  intent(in)    ::  pzpsp(khor) 
+real(kind=jprb)   ,  intent(inout) ::  pzldcp(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pztc(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztcdif(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqc(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqcdif(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqp(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztp(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcwp(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcicep(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzwt(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqsat(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqsatc(khor)
+real(kind=jprb)   ,  intent(inout) ::  pzdqsdt(khor)  
+real(kind=jprb)   ,  intent(inout) ::  pzrhu(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqmax(khor)
+real(kind=jprb)   ,  intent(inout) ::  pzqliq(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqac(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzbfrac(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdift(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdifq(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzscdif(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdifs(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzbu(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzbuca(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdpcld(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdptot(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzgpot(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzdptop(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzcptop(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcpcld(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzten(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztentop(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pztencld(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqen(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqentop(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqencld(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqcen(khor,klev) 
+real(kind=jprb)   ,  intent(inout) ::  pzqcetop(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzqcecld(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzimfac(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pztet(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzcoefh(khor,klev)
+real(kind=jprb)   ,  intent(inout) ::  pzedep(khor)
+real(kind=jprb)   ,  intent(inout) ::  pdifcs(khor, 0:klev)
+real(kind=jprb)   ,  intent(inout) ::  pdifcq(khor, 0:klev)
+real(kind=jprb)   ,  intent(inout) ::  pdifcql(khor,0:klev)
+real(kind=jprb)   ,  intent(inout) ::  pdifcqn(khor,0:klev) 
+real(kind=jprb)   ,  intent(inout) ::  pfccql(khor, 0:klev) 
+real(kind=jprb)   ,  intent(inout) ::  pfccqn(khor, 0:klev) 
 
-integer(kind=jpim)   ::  inlevm,  inlevp,            &
+integer(kind=jpim)   ::  ilevm,  ilevp,              &
      &                   jk,      jl,      jkm1,     & 
      &                   jkp1,    jkp2,              &
      &                   iklab,   ikla,    jintt
@@ -415,12 +415,12 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
       zcpi=1._JPRB/cpair
       zmepsi=1._JPRB -epsilo
 
-      inlevm=knlev-1
-      inlevp=knlev+1
+      ilevm=klev-1
+      ilevp=klev+1
 
 !     2.2 arrays 
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           klabcv(jl,jk)   =0
           klabc(jl,jk)    =0
@@ -480,7 +480,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
         kindic(jl)  =0
       enddo
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
           pzqsat(jl,jk)=0._JPRB
         enddo 
@@ -513,33 +513,33 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
 !     ================================================================= 
 
       do jl=kstart,kstop
-        ztke=0.5_jprb*( ptke(jl,knlev) +ptke(jl,knlev-1) )
+        ztke=0.5_jprb*( ptke(jl,klev) +ptke(jl,klev-1) )
         ztke=min( ztke, 5.0_jprb )
-        pztc(jl,knlev)=pztp(jl,knlev) +ztparc*ztke
+        pztc(jl,klev)=pztp(jl,klev) +ztparc*ztke
 
-        zpf=0.5_jprb*( pahyb(jl,knlev) +pahyb(jl,inlevp) +  &
-     &  (pbhyb(jl,knlev) +pbhyb(jl,inlevp))*pzpsp(jl) )
-        zresat=1._jprb /pecor(zpf,pztc(jl,knlev))
-        zqsat=epsilo*esat(pztc(jl,knlev))*zresat
-        pzqc(jl,knlev)=pzqp(jl,knlev)*(1._JPRB +zqparc*ztke)
-        pzqc(jl,knlev)=min( pzqc(jl,knlev), zqsat )
-        pzqmax(jl)=pzqp(jl,knlev)
-        pzqliq(jl,knlev)=0._jprb 
-        zdifp=pzpsp(jl)*(1._jprb -pbhyb(jl,knlev))  -pahyb(jl,knlev)
-        ztvir=pztp(jl,knlev)*  &
-     &  (1._jprb +tvirtc*pzqp(jl,knlev) -pzcwp(jl,knlev) -   &
-     &  0.9_jprb*pzcicep(jl,knlev))
-        pzgpot(jl,knlev)=log(pzpsp(jl)/(zpf +zsec))
-        pzgpot(jl,knlev)=rair*ztvir*pzgpot(jl,knlev)
+        zpf=0.5_jprb*( pahyb(jl,klev) +pahyb(jl,ilevp) +  &
+     &  (pbhyb(jl,klev) +pbhyb(jl,ilevp))*pzpsp(jl) )
+        zresat=1._jprb /pecor(zpf,pztc(jl,klev))
+        zqsat=epsilo*esat(pztc(jl,klev))*zresat
+        pzqc(jl,klev)=pzqp(jl,klev)*(1._JPRB +zqparc*ztke)
+        pzqc(jl,klev)=min( pzqc(jl,klev), zqsat )
+        pzqmax(jl)=pzqp(jl,klev)
+        pzqliq(jl,klev)=0._jprb 
+        zdifp=pzpsp(jl)*(1._jprb -pbhyb(jl,klev))  -pahyb(jl,klev)
+        ztvir=pztp(jl,klev)*  &
+     &  (1._jprb +tvirtc*pzqp(jl,klev) -pzcwp(jl,klev) -   &
+     &  0.9_jprb*pzcicep(jl,klev))
+        pzgpot(jl,klev)=log(pzpsp(jl)/(zpf +zsec))
+        pzgpot(jl,klev)=rair*ztvir*pzgpot(jl,klev)
 
-        klabcv(jl,knlev)=4
-        klab(jl,knlev)=1
+        klabcv(jl,klev)=4
+        klab(jl,klev)=1
 
         pzdptot(jl,1)=2._jprb*(pzpsp(jl) -zpf)
-        pzqac(jl,1)=zdifp*pzqp(jl,knlev) -pdpf(jl,knlev)*pq(jl,knlev)
+        pzqac(jl,1)=zdifp*pzqp(jl,klev) -pdpf(jl,klev)*pq(jl,klev)
       enddo
 
-      do jk=inlevm,2,-1
+      do jk=ilevm,2,-1
         jkp1=jk+1
         jkp2=jk+2
 
@@ -922,7 +922,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
 !        2 should also be 2 and not +1 which may happen 
 !        in rare circumstances. 
 
-      do jk=1,inlevm-1
+      do jk=1,ilevm-1
         jkp1=jk+1
         do jl=kstart,kstop
           if( (klabcv(jl,jk) == 1).and.   &
@@ -948,7 +948,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
 !        clouds will be formed, that is, above the threshold 
 !        relative humidity for stratiform condensation
 
-      do jk=2,inlevm 
+      do jk=2,ilevm 
         jkm1=jk-1
         jkp1=jk+1
         do jl=kstart,kstop
@@ -971,7 +971,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
         enddo 
       enddo
 
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
         do jl=kstart,kstop
 !       -------------------------------------------
@@ -1011,7 +1011,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
         enddo
       enddo
 
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
         do jl=kstart,kstop
 
@@ -1067,7 +1067,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
 
       if( kcall == 1 ) then 
 !     =====================
-      do jk=1,knlev
+      do jk=1,klev
         jkp1=jk+1
         do jl=kstart,kstop
 !       ------------------
@@ -1223,7 +1223,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
 !     the detrainment mixing. Updates due to the detrainment
 !     mixing above clouds are included. 
 
-      do jk=2,knlev
+      do jk=2,klev
         jkm1=jk-1
 
         do jl=kstart,kstop
@@ -1326,7 +1326,7 @@ real(kind=jprb)      :: zcevb, zcevc, zcevd
         enddo
       enddo 
 
-      do jk=1,knlev
+      do jk=1,klev
         do jl=kstart,kstop
 
 !         -------------------------------------------------------

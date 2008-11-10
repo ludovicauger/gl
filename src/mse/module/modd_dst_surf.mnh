@@ -36,7 +36,7 @@ MODULE MODD_DST_SURF
   REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISRADIUS_INI  ! mass madian radius initialization for dust mode (um)
   REAL,DIMENSION(NEMISMODES_MAX)   :: XEMISSIG_INI     ! dispersion initialization for dust mode
   REAL,DIMENSION(NEMISMODES_MAX)   :: XMSS_FRC_SRC_INI ! Mass fraction from each mode
-  REAL :: XFLX_MSS_FDG_FCT = 12.E-4
+  REAL :: XFLX_MSS_FDG_FCT = 8.E-4
 
 
 END MODULE MODD_DST_SURF

@@ -79,7 +79,8 @@ USE MODD_ISBA_n,   ONLY : CROUGH,CISBA,CPHOTO,CRUNOFF,CALBEDO,CSCOND,         &
                           XTAB_FSAT, XTAB_WTOP, XTAB_FWET, XD_ICE, XKSAT_ICE, &
                           XFSAT, XFWET, XMUF, LTRIP, LFLOOD, XHFLOOD, XFFLOOD,&
                           XIPFLOOD, XTAB_ISBA_VF, XTAB_ISBA_F, XCPL_LE_FLOOD, &
-                          XCPL_PFLOOD,XCPL_IFLOOD, XCPL_DRAIN, XCPL_RUNOFF
+                          XCPL_PFLOOD,XCPL_IFLOOD, XCPL_DRAIN, XCPL_RUNOFF,   &
+                          XWATERTABLED
 !                          
 USE MODD_CH_ISBA_n,      ONLY : CSV, CCH_NAMES, NBEQ, NSV_CHSBEG, NSV_CHSEND, &
                                 CCHEM_SURF_FILE, NDSTEQ, NSV_DSTBEG, NSV_DSTEND,&
@@ -734,6 +735,7 @@ IF(CRUNOFF=='SGH ') THEN
 !
   ALLOCATE(XFSAT(ILU))
   ALLOCATE(XFWET(ILU))
+  ALLOCATE(XWATERTABLED(ILU))
 !  
   ALLOCATE(XTI_MIN(ILU))
   ALLOCATE(XTI_MAX(ILU))
@@ -768,6 +770,7 @@ ELSE
 !
   ALLOCATE(XFSAT(0))
   ALLOCATE(XFWET(0))
+  ALLOCATE(XWATERTABLED(0))
 !
   ALLOCATE(XTI_MIN(0))
   ALLOCATE(XTI_MAX(0))
@@ -785,7 +788,7 @@ ENDIF
 !  
 IF(CKSAT=='SGH')THEN 
 !
-  IF(CRUNOFF=='SGH ')THEN
+  IF(CRUNOFF=='SGH')THEN
 !   Exponential decay factor calculate using soil properties (eq. 11, Decharme et al., J. Hydrometeor, 2006)
 !
     ZF(:)=(XWSAT(:,1)-XWWILT(:,1))/ZM(:)

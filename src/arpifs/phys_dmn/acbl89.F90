@@ -131,6 +131,7 @@ SUBROUTINE ACBL89  ( KIDIA,  KFDIA,    KLON,   KTDIAN, KLEV,&
 !                                    shallow or deep convection cloud
 !                                 2) : lup(j) = max(lup(j),lup(j+1)-delta_phi)
 !                                 3) : ldn(j) = max(ldn(j),ldn(j-1)-delta_phi)
+!      2008-10-03 E. Bazile : optimisation du calcul L=Lup**-2/3+Ldw**-2/3
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -184,7 +185,8 @@ REAL(KIND=JPRB) ::  ZDLDN,  ZDLDN1,  ZDLDN2,   ZQV, &
  & ZGLMINF,ZGLMIX,  ZPHI3MAX, &
  & ZPREF,   ZQC,      ZTEST,   ZTEST0, &
  & ZTESTM, ZUSX,    ZX,       ZZDTHVL, ZZDTHVLP, &
- & ZZTHVL, ZZTHVLP, ZQCS, ZGZLCVPUP, ZGZLCVPDN
+ & ZZTHVL, ZZTHVLP, ZQCS, ZGZLCVPUP, ZGZLCVPDN, &
+ & Z2SQRT2, ZLUP, ZLDN,ZLWK0,ZLWK1
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
@@ -539,6 +541,7 @@ DO JLEV=KTDIAN+1,KLEV-1 ! BOUCLE GENERALE Nr 3
   ENDDO  ! jlon  
 ENDDO ! Jlev    
 
+Z2SQRT2=2._JPRB*SQRT(2._JPRB)
 
 !     --------------------------------------
 DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE Nr 4
@@ -548,10 +551,11 @@ DO JLEV=KTDIAN,KLEV-1 ! BOUCLE GENERALE Nr 4
     ! La "nouvelle" longueur de melange de meso-NH 
     ! (devant approcher "2.8*g*z" pres de la surface) :
 
-    ZGLMCBR=(0.5_JPRB*( &
-     & (MAX(ZGLMUP(JLON,JLEV),1.E-10_JPRB))**(-2.0_JPRB/3._JPRB)&
-     & +(MAX(ZGLMDN(JLON,JLEV),1.E-10_JPRB))**(-2.0_JPRB/3._JPRB)&
-     & )    )**(-3._JPRB/2.0_JPRB)  
+     ZLUP=MAX(ZGLMUP(JLON,JLEV),1.E-10_JPRB)
+     ZLDN=MAX(ZGLMDN(JLON,JLEV),1.E-10_JPRB)
+     ZLWK0=ZLUP/ZLDN
+     ZLWK1=1._JPRB+ZLWK0**(2.0_JPRB/3._JPRB)
+     ZGLMCBR=Z2SQRT2*ZLUP/(ZLWK1*SQRT(ZLWK1))
 
     ! La limitation : L > LINF = MIN( 0.4*(G*z) , ALMAVE )
 

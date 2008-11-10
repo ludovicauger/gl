@@ -91,7 +91,7 @@ USE YOM_YGFL , ONLY : YGFL     , YQ      , YL      , YI      ,&
  & YS        ,YR      ,YG      ,YTKE     , YO3     ,YCPF     ,&
  & YSPF      ,YEXT    ,NGFL_EXT, YCVV    ,NGFL_EZDIAG ,&
  & YQVA      ,YA      ,YH      , &
- & YDAL      ,YDOM    , YUAL   , YUOM    ,YUNEBH
+ & YDAL      ,YDOM    , YUAL   , YUOM    ,YUNEBH   ,YUEN
 USE YOMFFTTC , ONLY : RBASCOTC ,RBASSITC
 USE YOMFOUTC , ONLY : RFORAB3C ,RFORAB4C ,RFORAB6C ,RFORAB3N ,&
  & RFORAB4N ,RFORAB6N ,RFORAT1C ,RFORAT2C ,RFORAT3C ,&
@@ -454,6 +454,7 @@ USE YHLOPTION, ONLY : LHL
 !       2007-12-18 Y.Seity : Add Hail for AROME (YH)  
 !    4-Mar-2008 Y. Seity : Cleaning IR and WV similated sat pictures
 !                            (replaced by Fullpos Calculations)
+!   22-Oct-2008 R. Brozkova: Protection of arrays PUNEBH, PENTCH
 !     -------------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -752,6 +753,7 @@ REAL(KIND=JPRB) :: ZTENDPTKE(NPROMM,NFLEVG)  ! Pseudo progn. TKE
 
 REAL(KIND=JPRB) :: ZUDOM(NPROMA,NFLEVG),ZUDAL(NPROMA,NFLEVG)
 REAL(KIND=JPRB) :: ZDDOM(NPROMA,NFLEVG),ZDDAL(NPROMA,NFLEVG)
+REAL(KIND=JPRB) :: ZUNEBH(NPROMA,NFLEVG),ZENTCH(NPROMA,NFLEVG)
 
 !     --- UPPER AIR PHYSICAL TENDENCIES FOR AROME.
 !       (the previous one are not used in AROME)
@@ -1027,6 +1029,8 @@ IF (LL_SAVE_PHSURF) THEN
       ZDDOM(:,:)=PDDOM(:,:)
     ENDIF
   ENDIF
+  IF(YUNEBH%LACTIVE) ZUNEBH(:,:)=PUNEBH(:,:)
+  IF(YUEN%LACTIVE)   ZENTCH(:,:)=PENTCH(:,:)
 ENDIF
 
 CALL INITAPLPAR ( KST, KEND, NPROMA, NFLEVG, NTSSG, YSP_SBD%NLEVS,&
@@ -2527,6 +2531,8 @@ IF (LL_SAVE_PHSURF) THEN
       PDDOM(:,:)=ZDDOM(:,:)
     ENDIF
   ENDIF
+  IF(YUNEBH%LACTIVE) PUNEBH(:,:)=ZUNEBH(:,:)
+  IF(YUEN%LACTIVE)   PENTCH(:,:)=ZENTCH(:,:)
 ENDIF
 
 !     ------------------------------------------------------------------

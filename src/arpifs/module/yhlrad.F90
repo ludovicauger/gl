@@ -46,16 +46,16 @@ SAVE
 !                  path in cm of precipitable water.
 ! ckilgr        :  Conversion factor from kilo to gram.
 ! csur1,csur3   :  Emission constants for surface flux calculations. 
-! cosmin        :  constant used in shortwave radiation
-! cdegr         :  constant used in shortwave radiation
-! cpatsh        :  constant used in shortwave radiation
-! caadry        :  constant used in shortwave radiation
-! caahum        :  constant used in shortwave radiation
-! cbbdry        :  constant used in shortwave radiation
-! cbbhum        :  constant used in shortwave radiation
+! cosmin        :  constant used in shortwave radiation.
+! cdegr         :  constant used in shortwave radiation.
+! cpatsh        :  constant used in shortwave radiation.
+! caadry        :  constant used in shortwave radiation.
+! caahum        :  constant used in shortwave radiation.
+! cbbdry        :  constant used in shortwave radiation.
+! cbbhum        :  constant used in shortwave radiation.
 ! csac          :  constant used in shortwave radiation.
-! cfrac1        :  emissivity constant
-! cfrac2        :  emissivity constant
+! cfrac1        :  emissivity constant.
+! cfrac2        :  emissivity constant.
 ! caak          :
 ! cask          :
 ! cpf           :
@@ -65,13 +65,13 @@ SAVE
 ! crefrad       :
 ! shtab(1:NLEV) :  Table applied in humid clear air absorbtion.
 
-! cqco2         :  Carbon dioxide mass mixing ratio
-! ceml[1-4]     :  Water vapor line (&p-type continuum) 
+! cqco2         :  Carbon dioxide mass mixing ratio.
+! ceml[1-4]     :  Water vapor line (&p-type continuum). 
 !                  emissivity parameters.
 ! cpate and,
-! ceme[1-5][a-b]:  Water vapor e-type continuum emissivity parameters
+! ceme[1-5][a-b]:  Water vapor e-type continuum emissivity parameters.
 ! cpatc and,
-! cemc[1-4][a-b]:  Carbon dioxide emissivity parameters
+! cemc[1-4][a-b]:  Carbon dioxide emissivity parameters.
 ! ca[1-5]       :  Coefficients for water vapour line and 
 !                  continuum absorption overlap factor.
 ! cb[1-5]       :  Coefficients for water vapour and carbon dioxide 

@@ -82,6 +82,8 @@ INTEGER               :: JTIME     ! loop counter on time
 INTEGER               :: JPATCH    ! loop counter on patch
 INTEGER               :: JVEGTYPE  ! loop counter on vegtypes
 !
+REAL, DIMENSION(12)   :: XSTRESS   ! 1. if defensive /0. if offensive
+!
 !*    0.3    Declaration of namelists
 !            ------------------------
 !
@@ -230,6 +232,7 @@ NAMELIST/NAM_DATA_ISBA/NTIME, XUNIF_VEGTYPE, XUNIF_DG, XUNIF_ROOTFRAC,          
                        CFTYP_DMAX,CFTYP_F2I, CFTYP_H_TREE,CFTYP_RE25,                             &
                        CFTYP_CE_NITRO,CFTYP_CF_NITRO,CFTYP_CNA_NITRO
 
+DATA XSTRESS /1.,1.,1.,0.,1.,0.,1.,0.,1.,0.,0.,0./
 !-------------------------------------------------------------------------------
 !
 !*    1.      Initializations
@@ -262,7 +265,7 @@ XUNIF_SEFOLD          = XUNDEF ! Sefold
 XUNIF_GC              = XUNDEF ! Gc
 XUNIF_DMAX            = XUNDEF ! Dmax
 XUNIF_F2I             = XUNDEF ! F2I
-LUNIF_STRESS          = .FALSE.! stress type
+LUNIF_STRESS          = .TRUE.! stress type
 XUNIF_H_TREE          = XUNDEF ! height of trees
 XUNIF_RE25            = XUNDEF ! soil respiration parameter
 XUNIF_CE_NITRO        = XUNDEF ! CE for nitrogen
@@ -507,6 +510,12 @@ DO JPATCH=1,NPATCH
                  CFTYP_CNA_NITRO(JPATCH),XUNIF_CNA_NITRO(JPATCH),XDATA_CNA_NITRO(:,JPATCH))
   LDATA_STRESS(:,JPATCH) = LUNIF_STRESS(JPATCH)
 END DO
+!
+DO JPATCH=1,NPATCH
+   IF (XSTRESS(JPATCH)<1.) THEN
+      LDATA_STRESS(:,JPATCH) = .FALSE.
+   ENDIF
+ENDDO
 !
 !-------------------------------------------------------------------------------
 !

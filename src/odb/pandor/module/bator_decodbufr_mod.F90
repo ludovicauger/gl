@@ -1246,7 +1246,7 @@ iret=0
 
 ! rejet si producteur non prevu
     if (iprod /= 254 .and. iprod /= 160 .and. &
-      & iprod /= 34) then
+      & iprod /= 34 .and. iprod /= 173) then
       iterr(2) = iterr(2)+1
       cycle subset
     endif

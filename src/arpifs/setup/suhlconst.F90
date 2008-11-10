@@ -1,7 +1,7 @@
 ! Library:phys $Id$
 
 !options xopt(noeval)
-subroutine suhlconst(kulout,kype)
+subroutine suhlconst(kulout,kmype)
 
 !**** *suhlconst*   - Initialize yhlconst
 
@@ -63,7 +63,7 @@ use yhloption   , only : hlprt
 implicit none
 
 integer(kind=jpim),intent(in)    :: kulout
-integer(kind=jpim),intent(in)    :: kype
+integer(kind=jpim),intent(in)    :: kmype
 
 real(kind=jprb) :: zhook_handle
 
@@ -99,7 +99,7 @@ real(kind=jprb) :: zhook_handle
 !     ------------------------------------------------------------------
 !*       3.    Print final values.
 !              -------------------
-if( hlprt > 1 .and. kype == 0 ) then 
+if( hlprt > 1 .and. kmype == 0 ) then 
   write(unit=kulout,fmt='('' MODULE yhlconst initialized '')')
   write(unit=kulout,fmt='('' PI= '',E10.4,'' LATVAP = '',E10.4 &
  & ,'' RAIR = '',E10.4,'' CPAIR = '',E10.4,'' CCPQ = '',E10.4 &

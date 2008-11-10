@@ -6,7 +6,7 @@
 #endif
 !options xopt(noeval)
 
-SUBROUTINE HLRADIA ( knhor   , knlev   , kstart  , kstop   , phybf   , &
+SUBROUTINE HLRADIA ( khor    , klev    , kstart  , kstop   , phybf   , &
      &               phybh   , psa     , pscos   , palbedo , pemsurf , &
      &               pfrland , ptsk    , pt      , pq      , pclq    , &
      &               pcice   , pf      , ph      , pdpf    , ptotcov , &
@@ -31,9 +31,9 @@ SUBROUTINE HLRADIA ( knhor   , knlev   , kstart  , kstop   , phybf   , &
 !     ----------
 !     variable         type         content
 !     ========         ====         =======
-!     knhor            input        Number of horizontal grid points pro-
+!     khor             input        Number of horizontal grid points pro-
 !                                   cessed at a time.
-!     knlev            input        Number of vertical levels
+!     klev             input        Number of vertical levels
 !     kstart           input        Starting index for horizontal loops
 !     kstop            input        Ending index for horizontal loops
 !     ldstat           input        Logical switch for statistics.
@@ -146,9 +146,9 @@ SUBROUTINE HLRADIA ( knhor   , knlev   , kstart  , kstop   , phybf   , &
 !pr   zeco2   work array   Emissivity for carbon dioxide
 !gjlr zlwdncl work array   LW flux below cloud
 
-!     zfabso3(1:KNLEV) work Prescribe the vertical distribution 
-!                         of ozone shortwave absorption
-!     zcadd(1:KNLEV)   work Tuning factor for longwave cooling.
+!     zfabso3(1:klev) work Prescribe the vertical distribution 
+!                          of ozone shortwave absorption
+!     zcadd(1:klev)   work Tuning factor for longwave cooling.
 
 !     Externals:
 !     ----------
@@ -184,12 +184,12 @@ SUBROUTINE HLRADIA ( knhor   , knlev   , kstart  , kstop   , phybf   , &
 !     Jun-2002    C.Jones (SMHI)
 !     03-Jun-2005 S.Niemela         Version for ARPEGE/IFS/ALADIN
 
-!     03-Jun-2005 S.Niemela       a) zscos(knhor) added and used instead of pscos.
+!     03-Jun-2005 S.Niemela       a) zscos(khor) added and used instead of pscos.
 !                                    pscos remains as input parameter.
-!                                 b) zzq(knhor,knlev) added and used instead of q.
+!                                 b) zzq(khor,klev) added and used instead of q.
 
 !     28-Sep-2005 S.Niemela       a) Renaming of subrouties and modules.
-!                                 b) csusa(knlev),zfabso3(knlev),zcadd(knlev)
+!                                 b) csusa(klev),zfabso3(klev),zcadd(klev)
 !                                    removed from argument list. 
 !                                    These are calculated now inside
 !                                    HLRADIA (previously done in SUHLRAD/INIRAD).
@@ -248,94 +248,94 @@ IMPLICIT NONE
 
 ! IN/OUT VARIABLES 
 
-INTEGER(KIND=JPIM), INTENT(IN)    :: knhor
-INTEGER(KIND=JPIM), INTENT(IN)    :: knlev
+INTEGER(KIND=JPIM), INTENT(IN)    :: khor
+INTEGER(KIND=JPIM), INTENT(IN)    :: klev
 INTEGER(KIND=JPIM), INTENT(IN)    :: kstart
 INTEGER(KIND=JPIM), INTENT(IN)    :: kstop
 
-REAL(KIND=JPRB),    INTENT(IN)    :: phybf(knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: phybh(knlev+1)
+REAL(KIND=JPRB),    INTENT(IN)    :: phybf(klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: phybh(klev+1)
 REAL(KIND=JPRB),    INTENT(IN)    :: psa
-REAL(KIND=JPRB),    INTENT(IN)    :: pscos(knhor)
-REAL(KIND=JPRB),    INTENT(IN)    :: palbedo(knhor)
-REAL(KIND=JPRB),    INTENT(IN)    :: pemsurf(knhor)
-REAL(KIND=JPRB),    INTENT(IN)    :: pfrland(knhor)
-REAL(KIND=JPRB),    INTENT(IN)    :: ptsk(knhor)
-REAL(KIND=JPRB),    INTENT(IN)    :: pt(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pq(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pclq(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pcice(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: pf(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: ph(knhor,knlev+1)
-REAL(KIND=JPRB),    INTENT(IN)    :: pdpf(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: ptotcov(knhor,knlev)
-REAL(KIND=JPRB),    INTENT(IN)    :: psalbcor(knhor)
+REAL(KIND=JPRB),    INTENT(IN)    :: pscos(khor)
+REAL(KIND=JPRB),    INTENT(IN)    :: palbedo(khor)
+REAL(KIND=JPRB),    INTENT(IN)    :: pemsurf(khor)
+REAL(KIND=JPRB),    INTENT(IN)    :: pfrland(khor)
+REAL(KIND=JPRB),    INTENT(IN)    :: ptsk(khor)
+REAL(KIND=JPRB),    INTENT(IN)    :: pt(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pq(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pclq(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pcice(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: pf(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: ph(khor,klev+1)
+REAL(KIND=JPRB),    INTENT(IN)    :: pdpf(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: ptotcov(khor,klev)
+REAL(KIND=JPRB),    INTENT(IN)    :: psalbcor(khor)
 
 LOGICAL,            INTENT(IN)    :: ldstat
 
-REAL(KIND=JPRB),    INTENT(INOUT) :: pstrad(knlev)
-REAL(KIND=JPRB),    INTENT(INOUT) :: pstdrad(knlev)
-REAL(KIND=JPRB),    INTENT(INOUT) :: pstclo(knlev)
-REAL(KIND=JPRB),    INTENT(INOUT) :: pstdclo(knlev)
-REAL(KIND=JPRB),    INTENT(INOUT) :: pslwdn(knhor)
-REAL(KIND=JPRB),    INTENT(INOUT) :: psswdn(knhor)
-REAL(KIND=JPRB),    INTENT(INOUT) :: psswdf(knhor)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pslwnet(knhor)
-REAL(KIND=JPRB),    INTENT(OUT)   :: psswnet(knhor)
-REAL(KIND=JPRB),    INTENT(OUT)   :: ptswdn(knhor)
-REAL(KIND=JPRB),    INTENT(OUT)   :: ptlwnet(knhor)
-REAL(KIND=JPRB),    INTENT(OUT)   :: ptswnet(knhor)
-REAL(KIND=JPRB),    INTENT(OUT)   :: plwnet(knhor,knlev+1)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pswnet(knhor,knlev+1)
-REAL(KIND=JPRB),    INTENT(OUT)   :: pdtdt(knhor,knlev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: pstrad(klev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: pstdrad(klev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: pstclo(klev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: pstdclo(klev)
+REAL(KIND=JPRB),    INTENT(INOUT) :: pslwdn(khor)
+REAL(KIND=JPRB),    INTENT(INOUT) :: psswdn(khor)
+REAL(KIND=JPRB),    INTENT(INOUT) :: psswdf(khor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: pslwnet(khor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: psswnet(khor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: ptswdn(khor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: ptlwnet(khor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: ptswnet(khor)
+REAL(KIND=JPRB),    INTENT(OUT)   :: plwnet(khor,klev+1)
+REAL(KIND=JPRB),    INTENT(OUT)   :: pswnet(khor,klev+1)
+REAL(KIND=JPRB),    INTENT(OUT)   :: pdtdt(khor,klev)
 
 ! WORKING ARRAYS.
 
-INTEGER(KIND=JPIM) :: ibot(knhor)
-INTEGER(KIND=JPIM) :: ima(knhor)
-INTEGER(KIND=JPIM) :: imau(knhor)
-INTEGER(KIND=JPIM) :: icovu(knhor,knlev+1)
+INTEGER(KIND=JPIM) :: ibot(khor)
+INTEGER(KIND=JPIM) :: ima(khor)
+INTEGER(KIND=JPIM) :: imau(khor)
+INTEGER(KIND=JPIM) :: icovu(khor,klev+1)
 
-REAL(KIND=JPRB)    :: zslwup(knhor)
-REAL(KIND=JPRB)    :: ztmpcov(knhor)
-REAL(KIND=JPRB)    :: zscos03(knhor)
-REAL(KIND=JPRB)    :: zscosre(knhor)
-REAL(KIND=JPRB)    :: zwsalb(knhor)
-REAL(KIND=JPRB)    :: zcloabs(knhor)
-REAL(KIND=JPRB)    :: zfstopc(knhor)
-REAL(KIND=JPRB)    :: ztrans(knhor)
-REAL(KIND=JPRB)    :: zcovmax(knhor)
-REAL(KIND=JPRB)    :: zsumemi(knhor)
-REAL(KIND=JPRB)    :: zsumcwi(knhor)
-REAL(KIND=JPRB)    :: zbb(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zqpath(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zqbpath(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zemiqu(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zemiqb(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zemtotu(knhor,knlev)
-REAL(KIND=JPRB)    :: zemtotb(knhor,knlev)
-REAL(KIND=JPRB)    :: zcwin(knhor,knlev)
-REAL(KIND=JPRB)    :: zefcov(knhor,knlev)
-REAL(KIND=JPRB)    :: zefcovu(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zdfrac(knhor,knlev)
-REAL(KIND=JPRB)    :: zemc1(knhor,knlev)
-REAL(KIND=JPRB)    :: zfice(knhor,knlev)
-REAL(KIND=JPRB)    :: zre(knhor,knlev)
-REAL(KIND=JPRB)    :: zresw(knhor,knlev)
-REAL(KIND=JPRB)    :: zreice(knhor,knlev)
-REAL(KIND=JPRB)    :: zreq(knhor,knlev)
-REAL(KIND=JPRB)    :: zrewat(knhor,knlev)
-REAL(KIND=JPRB)    :: zqepath(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zqcpath(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zecont(knhor)
-REAL(KIND=JPRB)    :: zeco2(knhor)
-REAL(KIND=JPRB)    :: zlwdncl(knhor)
-REAL(KIND=JPRB)    :: zdtsw(knhor,knlev+1)
-REAL(KIND=JPRB)    :: zdtlw(knhor,knlev+1)
+REAL(KIND=JPRB)    :: zslwup(khor)
+REAL(KIND=JPRB)    :: ztmpcov(khor)
+REAL(KIND=JPRB)    :: zscos03(khor)
+REAL(KIND=JPRB)    :: zscosre(khor)
+REAL(KIND=JPRB)    :: zwsalb(khor)
+REAL(KIND=JPRB)    :: zcloabs(khor)
+REAL(KIND=JPRB)    :: zfstopc(khor)
+REAL(KIND=JPRB)    :: ztrans(khor)
+REAL(KIND=JPRB)    :: zcovmax(khor)
+REAL(KIND=JPRB)    :: zsumemi(khor)
+REAL(KIND=JPRB)    :: zsumcwi(khor)
+REAL(KIND=JPRB)    :: zbb(khor,klev+1)
+REAL(KIND=JPRB)    :: zqpath(khor,klev+1)
+REAL(KIND=JPRB)    :: zqbpath(khor,klev+1)
+REAL(KIND=JPRB)    :: zemiqu(khor,klev+1)
+REAL(KIND=JPRB)    :: zemiqb(khor,klev+1)
+REAL(KIND=JPRB)    :: zemtotu(khor,klev)
+REAL(KIND=JPRB)    :: zemtotb(khor,klev)
+REAL(KIND=JPRB)    :: zcwin(khor,klev)
+REAL(KIND=JPRB)    :: zefcov(khor,klev)
+REAL(KIND=JPRB)    :: zefcovu(khor,klev+1)
+REAL(KIND=JPRB)    :: zdfrac(khor,klev)
+REAL(KIND=JPRB)    :: zemc1(khor,klev)
+REAL(KIND=JPRB)    :: zfice(khor,klev)
+REAL(KIND=JPRB)    :: zre(khor,klev)
+REAL(KIND=JPRB)    :: zresw(khor,klev)
+REAL(KIND=JPRB)    :: zreice(khor,klev)
+REAL(KIND=JPRB)    :: zreq(khor,klev)
+REAL(KIND=JPRB)    :: zrewat(khor,klev)
+REAL(KIND=JPRB)    :: zqepath(khor,klev+1)
+REAL(KIND=JPRB)    :: zqcpath(khor,klev+1)
+REAL(KIND=JPRB)    :: zecont(khor)
+REAL(KIND=JPRB)    :: zeco2(khor)
+REAL(KIND=JPRB)    :: zlwdncl(khor)
+REAL(KIND=JPRB)    :: zdtsw(khor,klev+1)
+REAL(KIND=JPRB)    :: zdtlw(khor,klev+1)
 
 ! OTHER VARIABLES
 
-INTEGER(KIND=JPIM) :: inlevp1,inlevm1,jl,jk,jkp1,jkm1,itab,itabr
+INTEGER(KIND=JPIM) :: ilevp1,ilevm1,jl,jk,jkp1,jkm1,itab,itabr
 
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
 
@@ -350,15 +350,15 @@ REAL(KIND=JPRB)    :: zrpath,zrbpath,zw8,zw9,zetmax,               &
      &                zeline,zeh2o,za,zb,zx,zx0,zcx,zt3,zu,zue,zuc,&
      &                zalbr,ztrf,zabf,zapr,zfl,zarfl,zden1,zden2
 
-REAL(KIND=JPRB)    :: zcsur1_mod,zcsur1_coeff,zcsur1_wv(knhor),    &
-     &                zzq(knhor,knlev)
+REAL(KIND=JPRB)    :: zcsur1_mod,zcsur1_coeff,zcsur1_wv(khor),    &
+     &                zzq(khor,klev)
 
 REAL(KIND=JPRB)    :: zemice,zemwat,zfrmod,ztc,                    &
      &                zwei, zweisum, zreqsum, zrewsum
 
-REAL(KIND=JPRB)    :: zscos(knhor)
-REAL(KIND=JPRB)    :: zfabso3(knlev)
-REAL(KIND=JPRB)    :: zcadd(knlev)
+REAL(KIND=JPRB)    :: zscos(khor)
+REAL(KIND=JPRB)    :: zfabso3(klev)
+REAL(KIND=JPRB)    :: zcadd(klev)
 REAL(KIND=JPRB)    :: zcabs1
 REAL(KIND=JPRB)    :: zcabs2
 
@@ -380,12 +380,12 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
       zabf=0.013_JPRB
       zapr=0.8_JPRB
       zetmax=3.47E-5_JPRB
-      inlevp1=knlev+1_JPIM
-      inlevm1=knlev-1_JPIM
+      ilevp1=klev+1_JPIM
+      ilevm1=klev-1_JPIM
 
       zcabs1 = 0._JPRB
 
-      DO jk=1,knlev
+      DO jk=1,klev
         jkp1=jk+1
 
 !       ------------------------------------------------------------------
@@ -413,7 +413,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 !     "zslwup(jl)" is the area averaged infrared
 !     radiative flux from surface. Blackbody radiation at model
-!     half levels is "zbb(jl,jk)". At top jk=1, at bottom jk=inlevp1.
+!     half levels is "zbb(jl,jk)". At top jk=1, at bottom jk=ilevp1.
 !     -----------------------------------------------------------------
 
       DO jl=kstart,kstop
@@ -428,22 +428,22 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !lrtest        zslwup(jl)=stebol*zt
         zbb(jl,1)=stebol*pt(jl,1)*pt(jl,1)*pt(jl,1)*pt(jl,1)
 
-! zbb(jl,inlevp1) is used as the effective emission temperature
+! zbb(jl,ilevp1) is used as the effective emission temperature
 ! of the lowest layer. In order not to overestimate "heating from
 ! ground" it should be closer to the surface temperature than the layer
 ! mid-point temperature is. The semi-empirical approxmn below is based
 ! on an assumption of a logarithmic temperature profile in the lowest
 ! half-layer with a roughness length of a few cm.
 
-        zt= (2._JPRB*pt(jl,knlev) + ptsk(jl))/3._JPRB
-        zbb(jl,inlevp1)=stebol*zt*zt*zt*zt
+        zt= (2._JPRB*pt(jl,klev) + ptsk(jl))/3._JPRB
+        zbb(jl,ilevp1)=stebol*zt*zt*zt*zt
       ENDDO
 
 !     -----------------------------------------------------------------
 !     Security check for negative humidity.
 !     -----------------------------------------------------------------
 
-      DO jk=1,knlev
+      DO jk=1,klev
         DO jl=kstart,kstop
           zzq(jl,jk)=MAX(pq(jl,jk),0._JPRB)
         ENDDO
@@ -453,7 +453,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     Atmospheric blackbody radiation "zbb(jl,jk)" at model half levels.
 !     -----------------------------------------------------------------
 
-      DO jk=2,knlev
+      DO jk=2,klev
         jkm1=jk-1
           DO jl=kstart,kstop
             zt=pt(jl,jkm1) +(pt(jl,jk)-pt(jl,jkm1))* &
@@ -470,12 +470,12 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zqpath(jl,1) = 0._JPRB
         zqepath(jl,1) = 0._JPRB
         zqcpath(jl,1) = 0._JPRB
-        zqbpath(jl,inlevp1)=0._JPRB
+        zqbpath(jl,ilevp1)=0._JPRB
         zemiqu(jl,1) = 0._JPRB
-        zemiqb(jl,inlevp1) =0._JPRB
+        zemiqb(jl,ilevp1) =0._JPRB
       ENDDO
 
-      DO jk =2,inlevp1
+      DO jk =2,ilevp1
         jkm1=jk-1
         DO jl=kstart,kstop
 
@@ -554,10 +554,10 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     level JK  and the surface
 !     -----------------------------------------------------------------
 
-      DO jk=1,knlev
+      DO jk=1,klev
 ! H2O e-type continuum
         DO jl=kstart,kstop
-          zue= zqepath(jl,inlevp1)-zqepath(jl,jk)
+          zue= zqepath(jl,ilevp1)-zqepath(jl,jk)
           IF (zue < cpate) THEN
             zecont(jl) = zue*(ceme1a+zue*ceme2a)
           ELSE
@@ -567,7 +567,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         ENDDO
 ! CO2
         DO jl=kstart,kstop
-          zuc= zqcpath(jl,inlevp1)-zqcpath(jl,jk)
+          zuc= zqcpath(jl,ilevp1)-zqcpath(jl,jk)
           IF (zuc < cpatc) THEN
             zx = SQRT(zuc)
             zeco2(jl) = zx*(cemc1a+zx*(cemc2a+zx*cemc3a))
@@ -578,7 +578,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         ENDDO
 ! H2O lines and p-type continuum
         DO jl = kstart,kstop
-          zu = zqpath(jl,inlevp1)-zqpath(jl,jk)
+          zu = zqpath(jl,ilevp1)-zqpath(jl,jk)
 ! zqbpath (the water vapor path length from the sfc upwards) is still
 ! needed for shortwave calculations
           zqbpath(jl,jk) = zu
@@ -612,7 +612,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
          zefcov(jl,1)=0._JPRB
       ENDDO
 
-      DO jk=1,knlev
+      DO jk=1,klev
         DO jl=kstart,kstop
           IF (ptotcov(jl,jk) > zeps) THEN
             zcw1=(pclq(jl,jk)+pcice(jl,jk))/(ptotcov(jl,jk)+zeps)
@@ -671,7 +671,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         ztmpcov(jl)=0._JPRB
       ENDDO
 
-      DO jk=1,knlev
+      DO jk=1,klev
         DO jl=kstart,kstop
           zsumemi(jl)=zsumemi(jl) + ptotcov(jl,jk)*zcwin(jl,jk)
 
@@ -691,7 +691,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         ENDDO
       ENDDO
 
-      DO jk=2,knlev
+      DO jk=2,klev
         jkm1=jk-1
           DO jl=kstart,kstop
             zefcovu(jl,jk)=ztmpcov(jl)
@@ -708,13 +708,13 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
       ENDDO
 
       DO jl=kstart,kstop
-        zefcovu(jl,inlevp1)=ztmpcov(jl)
-        icovu(jl,inlevp1)=imau(jl)
-        zemi=MAX( ptotcov(jl,knlev)*zemtotu(jl,knlev),  &
-     &            zefcov(jl,knlev) )
+        zefcovu(jl,ilevp1)=ztmpcov(jl)
+        icovu(jl,ilevp1)=imau(jl)
+        zemi=MAX( ptotcov(jl,klev)*zemtotu(jl,klev),  &
+     &            zefcov(jl,klev) )
         IF( zemi >= ztmpcov(jl) ) THEN
-          zefcovu(jl,inlevp1)=zemi
-          icovu(jl,inlevp1)=knlev
+          zefcovu(jl,ilevp1)=zemi
+          icovu(jl,ilevp1)=klev
         ENDIF
       ENDDO
 
@@ -725,11 +725,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 
       DO jl=kstart,kstop
         zsumemi(jl)=0._JPRB
-        ima(jl)=knlev
+        ima(jl)=klev
         ztmpcov(jl)=0._JPRB
       ENDDO
 
-      DO jk=knlev,1,-1
+      DO jk=klev,1,-1
         DO jl=kstart,kstop
           zsumemi(jl)=zsumemi(jl) + ptotcov(jl,jk)*zcwin(jl,jk)
           zw1=zemc1(jl,jk)*zsumemi(jl)
@@ -752,7 +752,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
          ptlwnet(jl)=0._JPRB
       ENDDO
 
-      DO jk=1,knlev+1
+      DO jk=1,klev+1
       DO jl=kstart,kstop
          zdtlw(jl,jk)=0._JPRB
          plwnet(jl,jk)=0._JPRB
@@ -773,7 +773,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     At first a cloud free contribution is calculated
 !     in a loop over all model layers.The final net radiation is
 !     determined by adding a cloudy contribution  with weight
-!     "zefcovu(jl,inlevp1)".
+!     "zefcovu(jl,ilevp1)".
 !     ---------------------------------------------------------------
 
       DO jl=kstart,kstop
@@ -785,11 +785,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     layer to the downward flux at the surface separately
 
       DO jl=kstart,kstop
-        pslwdn(jl) = zbb(jl,inlevp1)*(zemiqb(jl,knlev)-zemiqb(jl,inlevp1))
+        pslwdn(jl) = zbb(jl,ilevp1)*(zemiqb(jl,klev)-zemiqb(jl,ilevp1))
         zlwdncl(jl) = pslwdn(jl)
       ENDDO
 
-      DO jk=knlev-1,1,-1
+      DO jk=klev-1,1,-1
          jkp1=jk+1
          DO jl=kstart,kstop
             pslwdn(jl)=pslwdn(jl) + 0.5_JPRB*( zbb(jl,jk)+zbb(jl,jkp1) )  &
@@ -798,7 +798,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !------------------------------
 ! calculate clear sky emission below cloud base
 
-           IF(jk >= (icovu(jl,inlevp1)))THEN
+           IF(jk >= (icovu(jl,ilevp1)))THEN
             zlwdncl(jl)=zlwdncl(jl)+0.5_JPRB*( zbb(jl,jk)+zbb(jl,jkp1) )  &
      &               *( zemiqb(jl,jk) - zemiqb(jl,jkp1) )
            ENDIF
@@ -826,11 +826,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !gjlr contribution, which is assumed to be a full depth of atmos
 !gjlr contribution (for want of knowing how better to partition it)
 !gjlr
-        pslwdn(jl)=( (1._JPRB-zefcovu(jl,inlevp1))*(pslwdn(jl)+zcsur1_wv(jl)) ) &
-     &           +( zefcovu(jl,inlevp1)*(zlwdncl(jl)+zcsur1_wv(jl)) )
+        pslwdn(jl)=( (1._JPRB-zefcovu(jl,ilevp1))*(pslwdn(jl)+zcsur1_wv(jl)) ) &
+     &           +( zefcovu(jl,ilevp1)*(zlwdncl(jl)+zcsur1_wv(jl)) )
 !gjlr------------------------------
-        zsur=pt(jl,knlev) -cdpsur*(pt(jl,knlev) -pt(jl,inlevm1))    &
-     &                   /(pf(jl,knlev) -pf(jl,inlevm1)+zeps)
+        zsur=pt(jl,klev) -cdpsur*(pt(jl,klev) -pt(jl,ilevm1))    &
+     &                   /(pf(jl,klev) -pf(jl,ilevm1)+zeps)
         zrad=stebol*zsur*zsur*zsur*zsur
 !gjlr        zemi=MIN( pslwdn(jl)/zrad, 1. )
 !gjlr------------------------------
@@ -840,8 +840,8 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !gjlr
         zemi=MIN( zlwdncl(jl)/zrad, 1._JPRB )
 !gjlr------------------------------
-        pslwdn(jl)=pslwdn(jl) +csur3*(1._JPRB-zemi)*zefcovu(jl,inlevp1)  &
-     &           *zbb(jl,icovu(jl,inlevp1)+1)
+        pslwdn(jl)=pslwdn(jl) +csur3*(1._JPRB-zemi)*zefcovu(jl,ilevp1)  &
+     &           *zbb(jl,icovu(jl,ilevp1)+1)
         pslwnet(jl)=pslwdn(jl)-zslwup(jl)
 !lrtest        pslwnet(jl)=pemsurf(jl)*(pslwdn(jl)-zslwup(jl))
 !lrtest use the form with pemsurf if zslwup=sigma*Tskin**4
@@ -856,7 +856,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     lowing terms "zq1,zq2,zq3,zq4" described below.
 !     ---------------------------------------------------------------
 
-      DO jk=inlevm1,2,-1
+      DO jk=ilevm1,2,-1
         jkm1=jk-1
         jkp1=jk+1
         DO jl=kstart,kstop
@@ -900,7 +900,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 
             zf3=MIN( cpf/((ph(jl,ima(jl))-ph(jl,jkp1))+zeps),1._JPRB )
             zdif3=zbb(jl,ima(jl)) -zbb(jl,jkp1)
-            zf4=MIN( cpf/(ph(jl,inlevp1)-ph(jl,jkp1)+zeps),1._JPRB )
+            zf4=MIN( cpf/(ph(jl,ilevp1)-ph(jl,jkp1)+zeps),1._JPRB )
             zdif4=zslwup(jl) -zbb(jl,jkp1)
 
 ! The empirical correction for e-type continuum is no longer needed!
@@ -944,38 +944,38 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zdtlw(jl,1)=0.5_JPRB*(zbb(jl,1)+zbb(jl,2))*(zemiqu(jl,1)-zemiqu(jl,2))  &
      &                *zgrrcp/(pdpf(jl,1)+zeps)
 !       -------------------------------------------------------------
-        zw1=1._JPRB-MAX( zefcov(jl,knlev),zefcovu(jl,knlev) )
-        zt=zbb(jl,inlevp1)
-        zfls=(zslwup(jl)-zt)*(zemiqb(jl,knlev)-zemiqb(jl,inlevp1))
+        zw1=1._JPRB-MAX( zefcov(jl,klev),zefcovu(jl,klev) )
+        zt=zbb(jl,ilevp1)
+        zfls=(zslwup(jl)-zt)*(zemiqb(jl,klev)-zemiqb(jl,ilevp1))
 
-        zq=zt*(zemiqu(jl,knlev)-zemiqu(jl,inlevp1))  &
-     &        -zcadd(knlev)*pdpf(jl,knlev)/zgrrcp
+        zq=zt*(zemiqu(jl,klev)-zemiqu(jl,ilevp1))  &
+     &        -zcadd(klev)*pdpf(jl,klev)/zgrrcp
         zq1=zw1*( zq +zfls )
 !       -------------------------------------------------------------
-        zw2=MAX( zefcovu(jl,knlev) -zefcov(jl,knlev), 0._JPRB )
-        zf2=MIN( (ph(jl,knlev) -ph(jl,icovu(jl,knlev)+1))/cpc, 1._JPRB )
+        zw2=MAX( zefcovu(jl,klev) -zefcov(jl,klev), 0._JPRB )
+        zf2=MIN( (ph(jl,klev) -ph(jl,icovu(jl,klev)+1))/cpc, 1._JPRB )
         zq2=zw2*( zq*zf2 + zfls )
 !       -------------------------------------------------------------
-        zw4=MAX( zefcov(jl,knlev) -zefcovu(jl,knlev), 0._JPRB )
+        zw4=MAX( zefcov(jl,klev) -zefcovu(jl,klev), 0._JPRB )
 
 ! The empirical correction for e-type continuum is no longer needed!
-        zq3=zw4*( -zbb(jl,knlev) +0.5_JPRB*( zbb(jl,knlev) +zbb(jl,inlevm1))  &
-     &       *zemiqu(jl,knlev) + zcsur1_wv(jl)*phybh(knlev) - zbb(jl,inlevp1) &
+        zq3=zw4*( -zbb(jl,klev) +0.5_JPRB*( zbb(jl,klev) +zbb(jl,ilevm1))  &
+     &       *zemiqu(jl,klev) + zcsur1_wv(jl)*phybh(klev) - zbb(jl,ilevp1) &
      &       +zslwup(jl))
-!lrcj+zemiqu(jl,knlev) +csur1*phybh(knlev) -zbb(jl,inlevp1) +zslwup(jl))
+!lrcj+zemiqu(jl,klev) +csur1*phybh(klev) -zbb(jl,ilevp1) +zslwup(jl))
 
 !       -------------------------------------------------------------
-        zw6=MIN( zefcovu(jl,knlev), zefcov(jl,knlev) )
-        zw9=MAX( zw6 -zefcov(jl,inlevm1), 0._JPRB )
-        zf1=MIN( cpf/(ph(jl,knlev)-ph(jl,icovu(jl,knlev)+1)+zeps),1._JPRB )
-        zdif1=zbb(jl,icovu(jl,knlev)+1) -zbb(jl,knlev)
+        zw6=MIN( zefcovu(jl,klev), zefcov(jl,klev) )
+        zw9=MAX( zw6 -zefcov(jl,ilevm1), 0._JPRB )
+        zf1=MIN( cpf/(ph(jl,klev)-ph(jl,icovu(jl,klev)+1)+zeps),1._JPRB )
+        zdif1=zbb(jl,icovu(jl,klev)+1) -zbb(jl,klev)
 
-        zq4=zw9*zdif1*(zf1 +zdfrac(jl,inlevm1)*(1._JPRB-zf1))
-        zq4= zq4 + zw6*( zslwup(jl) -zbb(jl,inlevp1) )
+        zq4=zw9*zdif1*(zf1 +zdfrac(jl,ilevm1)*(1._JPRB-zf1))
+        zq4= zq4 + zw6*( zslwup(jl) -zbb(jl,ilevp1) )
 
 !       -------------------------------------------------------------
 
-        zdtlw(jl,knlev)=zgrrcp*( zq1 + zq2 + zq3 + zq4 )/pdpf(jl,knlev)
+        zdtlw(jl,klev)=zgrrcp*( zq1 + zq2 + zq3 + zq4 )/pdpf(jl,klev)
       ENDDO
 
 !     ======================================================
@@ -999,7 +999,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         psswnet(jl)=0._JPRB
         ptswnet(jl)=0._JPRB
         ptswdn(jl)=0._JPRB
-        DO jk=1,knlev+1
+        DO jk=1,klev+1
            pswnet(jl,jk)=0._JPRB
            zdtsw(jl,jk)=0._JPRB
         ENDDO
@@ -1012,8 +1012,8 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
         zsumcwi(jl)=0._JPRB
         ztrans(jl)=1._JPRB
         zcloabs(jl)=0._JPRB
-        ima(jl)=knlev+1
-        ibot(jl)=knlev
+        ima(jl)=klev+1
+        ibot(jl)=klev
       ENDDO
 
 ! Solar angle correction to surface alb 
@@ -1025,13 +1025,13 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     Determine maximum cloud cover "zcovmax" in the vertical
 !     column.
 !     ------------------------------------------------------
-      DO jk=1,knlev
+      DO jk=1,klev
         DO jl=kstart,kstop
           IF( ptotcov(jl,jk) > zcovmax(jl) ) THEN
             zcovmax(jl)=ptotcov(jl,jk)
           ENDIF
 
-          IF( (ptotcov(jl,jk) > zeps).AND.(ima(jl) > knlev) ) THEN
+          IF( (ptotcov(jl,jk) > zeps).AND.(ima(jl) > klev) ) THEN
             ima(jl)=jk
           ENDIF
           jkm1=MAX(1,jk-1)
@@ -1048,7 +1048,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
            zrewsum=0._JPRB
            zreqsum=0._JPRB
            zweisum=0._JPRB
-           DO jk=1,knlev
+           DO jk=1,klev
               jkm1=MAX(1,jk-1)
               zreq(jl,jk)=a1*zreice(jl,jk)+a2*zscos(jl)+a3
               zwei=pcice(jl,jk)*pdpf(jl,jk)
@@ -1074,7 +1074,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     the uppermost cloud layer.
 !     ------------------------------------------------------
       DO jl=kstart,kstop
-        IF( ima(jl) <= knlev ) THEN
+        IF( ima(jl) <= klev ) THEN
 
 !lrkw Define zalbr from cloud properties
 !lrkw Calculation copied here from trans/abs calculations below
@@ -1104,7 +1104,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     Solar radiative heating by H2O-absorption (gas+cloud droplets);
 !     start main loops:
 !     ------------------------------------------------------
-      DO jk=1,knlev
+      DO jk=1,klev
         jkp1=jk+1
           DO jl=kstart,kstop
 !           ----------------------------------------------------------
@@ -1113,7 +1113,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !           by zscos(jl) to produce correct effect per unit area.
 !           ----------------------------------------------------------
             zpath=0.5_JPRB*( zqpath(jl,jkp1) + zqpath(jl,jk) )
-            zrbpath=zqpath(jl,inlevp1)/zscos(jl)
+            zrbpath=zqpath(jl,ilevp1)/zscos(jl)
             zrpath=0.5_JPRB*crefrad*( zqbpath(jl,jkp1) + zqbpath(jl,jk) ) &
      &             +zrbpath
 
@@ -1207,11 +1207,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !           ----------------------------------------------------------
 !           Net surface shortwave radiative flux density at the ground
 !           ----------------------------------------------------------
-            IF( jk == knlev ) THEN
-              zuzc=SQRT( zqpath(jl,inlevp1)/zscos(jl) )
+            IF( jk == klev ) THEN
+              zuzc=SQRT( zqpath(jl,ilevp1)/zscos(jl) )
               zusq=SQRT( zuzc )
               ztrs=psa*zscos(jl)*(1._JPRB -0.024_JPRB/SQRT(zscos(jl))  &
-     &             -0.11_JPRB*caak*zusq -zcdpr*pf(jl,knlev)            &
+     &             -0.11_JPRB*caak*zusq -zcdpr*pf(jl,klev)            &
      &             *( 0.28_JPRB/(1._JPRB +6.43_JPRB*zscos(jl))         &
      &             -0.07_JPRB*zwsalb(jl) ) )
 
@@ -1243,7 +1243,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     in cloudy part of grid box.
 !     ----------------------------------------------------------------
 
-      DO jk=1,knlev
+      DO jk=1,klev
         DO jl=kstart,kstop
           zfl=zfstopc(jl)*zcovmax(jl)*ztrans(jl)
           zden1=zwsalb(jl)*(1._JPRB-ztrans(jl))
@@ -1251,7 +1251,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
           IF( jk >= ima(jl) ) THEN
               zarfl=zgrrcp*zfl*( 1._JPRB/(1._JPRB-zden1)  &
      &              -1._JPRB/(1._JPRB-zden2) )/           &
-     &              (ph(jl,inlevp1)-ph(jl,ima(jl))+zeps)
+     &              (ph(jl,ilevp1)-ph(jl,ima(jl))+zeps)
           ELSE
               zarfl=0.0_JPRB
           ENDIF
@@ -1284,11 +1284,11 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     ----------------------------------------------------------------
 
       DO jl=kstart,kstop
-         pswnet(jl,inlevp1)=psswnet(jl)
-         plwnet(jl,inlevp1)=pslwnet(jl)
+         pswnet(jl,ilevp1)=psswnet(jl)
+         plwnet(jl,ilevp1)=pslwnet(jl)
       ENDDO
 
-      DO jk=knlev,1,-1
+      DO jk=klev,1,-1
         jkp1=jk+1
           DO jl=kstart,kstop
             pswnet(jl,jk)=pswnet(jl,jkp1)     &
@@ -1308,7 +1308,7 @@ IF (LHOOK) CALL DR_HOOK('HLRADIA',0,ZHOOK_HANDLE)
 !     Do statistics of clouds and radiation
 !     -----------------------------------------------------------
 
-      DO jk=1,knlev
+      DO jk=1,klev
         ztrad=pstrad(jk)
         ztdrad=pstdrad(jk)
         ztclo=pstclo(jk)
