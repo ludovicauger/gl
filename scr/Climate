@@ -259,15 +259,15 @@ cdb9=$HM_CLDATA"/aero_tegen"
 # Filtered orography by quadratic grid with higher truncation.
 
 
-Access_lpfs -from ${cdb1}/Water_Percentage       Water_Percentage
-Access_lpfs -from ${cdb1}/Oro_Mean               Oro_Mean
-Access_lpfs -from ${cdb1}/Sigma                  Sigma
-Access_lpfs -from ${cdb1}/Nb_Peaks               Nb_Peaks
-Access_lpfs -from ${cdb1}/Urbanisation           Urbanisation
-Access_lpfs -from ${cdb1}/Dh_over_Dx_Dh_over_Dy  Dh_over_Dx_Dh_over_Dy
-Access_lpfs -from ${cdb1}/Dh_over_Dx_square      Dh_over_Dx_square
-Access_lpfs -from ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
-Access_lpfs -from ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
+ln -sf ${cdb1}/Water_Percentage       Water_Percentage
+ln -sf ${cdb1}/Oro_Mean               Oro_Mean
+ln -sf ${cdb1}/Sigma                  Sigma
+ln -sf ${cdb1}/Nb_Peaks               Nb_Peaks
+ln -sf ${cdb1}/Urbanisation           Urbanisation
+ln -sf ${cdb1}/Dh_over_Dx_Dh_over_Dy  Dh_over_Dx_Dh_over_Dy
+ln -sf ${cdb1}/Dh_over_Dx_square      Dh_over_Dx_square
+ln -sf ${cdb1}/Dh_over_Dy_square      Dh_over_Dy_square
+ln -sf ${cdb1}/Hmax-HxH-Hmin_ov4      Hmax-HxH-Hmin_ov4
 
 cp nam923_1_quad fort.4
 
@@ -304,14 +304,14 @@ ls -l
 #      *********************************************************
 
 
-Access_lpfs -from ${cdb2}/itp_GL   itp_GL
-Access_lpfs -from ${cdb2}/alb_GL   alb_GL
-Access_lpfs -from ${cdb2}/emi_GL   emi_GL
-Access_lpfs -from ${cdb2}/dps_GL   dps_GL
-Access_lpfs -from ${cdb2}/arg_GL   arg_GL
-Access_lpfs -from ${cdb2}/sab_GL   sab_GL
-Access_lpfs -from ${cdb2}/vgx_GL   vgx_GL
-Access_lpfs -from ${cdb2}/dpr_GL   dpr_GL
+ln -sf ${cdb2}/itp_GL   itp_GL
+ln -sf ${cdb2}/alb_GL   alb_GL
+ln -sf ${cdb2}/emi_GL   emi_GL
+ln -sf ${cdb2}/dps_GL   dps_GL
+ln -sf ${cdb2}/arg_GL   arg_GL
+ln -sf ${cdb2}/sab_GL   sab_GL
+ln -sf ${cdb2}/vgx_GL   vgx_GL
+ln -sf ${cdb2}/dpr_GL   dpr_GL
 
 cp nam923_2 fort.4
 
@@ -330,7 +330,7 @@ ls -l
 #      ************************************************
 
 
-Access_lpfs -from ${cdb3}/N108_GL  N108_GL
+ln -sf ${cdb3}/N108_GL  N108_GL
 
 cp nam923_3 fort.4
 
@@ -346,20 +346,20 @@ ls -l
 #      *  PARTS 4 , 5 , 6 , 8 , 9 (contains month specific data)  *
 #      ************************************************************
 
-Access_lpfs -from ${cdb2}/z0v_GL  z0v_GL
-Access_lpfs -from ${cdb2}/alv_GL  alv_GL
-Access_lpfs -from ${cdb2}/rsm_GL  rsm_GL
+ln -sf ${cdb2}/z0v_GL  z0v_GL
+ln -sf ${cdb2}/alv_GL  alv_GL
+ln -sf ${cdb2}/rsm_GL  rsm_GL
 
 
-Access_lpfs -from ${cdb5}/msk_HR     msk_HR
-Access_lpfs -from ${cdb5}/itp_HR     itp_HR
-Access_lpfs -from ${cdb5}/dpr_HR     dpr_HR
-Access_lpfs -from ${cdb5}/rsm_HR     rsm_HR
-Access_lpfs -from ${cdb5}/vgx_HR     vgx_HR
-Access_lpfs -from ${cdb5}/alv_HR     alv_HR
-Access_lpfs -from ${cdb5}/z0v_HR     z0v_HR
+ln -sf ${cdb5}/msk_HR     msk_HR
+ln -sf ${cdb5}/itp_HR     itp_HR
+ln -sf ${cdb5}/dpr_HR     dpr_HR
+ln -sf ${cdb5}/rsm_HR     rsm_HR
+ln -sf ${cdb5}/vgx_HR     vgx_HR
+ln -sf ${cdb5}/alv_HR     alv_HR
+ln -sf ${cdb5}/z0v_HR     z0v_HR
 
-Access_lpfs -from ${cdb6}/rel_GL.Z        rel_GL.Z
+cp     ${cdb6}/rel_GL.Z        rel_GL.Z
 gunzip rel_GL.Z
 
 for MM in $MONTHS
@@ -367,8 +367,8 @@ do
 
   mv  Const.Clim.${MM}  Const.Clim
 
-  Access_lpfs -from ${cdb2}/veg${MM}_GL  veg_GL
-  Access_lpfs -from ${cdb2}/lai${MM}_GL  lai_GL
+  ln -sf ${cdb2}/veg${MM}_GL  veg_GL
+  ln -sf ${cdb2}/lai${MM}_GL  lai_GL
 
   cp nam923_4 fort.4
 
@@ -380,8 +380,8 @@ do
   rm -f fort.4 veg_GL lai_GL
   ls -l
 
-  Access_lpfs -from ${cdb5}/veg_${MM}_HR    veg_HR
-  Access_lpfs -from ${cdb5}/lai_${MM}_HR    lai_HR
+  ln -sf ${cdb5}/veg_${MM}_HR    veg_HR
+  ln -sf ${cdb5}/lai_${MM}_HR    lai_HR
 
   cp nam923_5 fort.4
 
@@ -393,11 +393,11 @@ do
   rm -f fort.4 veg_HR lai_HR
   ls -l
 
-  Access_lpfs -from ${cdb6}/tpl_${MM}_GL.Z  tsl_GL.Z
-  Access_lpfs -from ${cdb6}/tpl_${MM}_GL.Z  tpl_GL.Z
-  Access_lpfs -from ${cdb6}/wpl_${MM}_GL.Z  wsl_GL.Z
-  Access_lpfs -from ${cdb6}/wpl_${MM}_GL.Z  wpl_GL.Z
-  Access_lpfs -from ${cdb6}/snl_${MM}_GL.Z  snl_GL.Z
+  cp ${cdb6}/tpl_${MM}_GL.Z  tsl_GL.Z
+  cp ${cdb6}/tpl_${MM}_GL.Z  tpl_GL.Z
+  cp ${cdb6}/wpl_${MM}_GL.Z  wsl_GL.Z
+  cp ${cdb6}/wpl_${MM}_GL.Z  wpl_GL.Z
+  cp ${cdb6}/snl_${MM}_GL.Z  snl_GL.Z
   gunzip tsl_GL
   gunzip tpl_GL
   gunzip wsl_GL
@@ -415,7 +415,7 @@ do
   ls -l
 
 
-  Access_lpfs -from ${cdb8}/abc_quadra_${MM} abc_coef
+  ln -sf ${cdb8}/abc_quadra_${MM} abc_coef
 
   cp nam923_8 fort.4
 
@@ -428,7 +428,7 @@ do
 
   rm -f fort.4 abc_coef
 
-  Access_lpfs -from ${cdb9}/aero.tegen.m${MM}_GL aero_GL
+  ln -sf ${cdb9}/aero.tegen.m${MM}_GL aero_GL
 
   cp nam923_9 fort.4
 

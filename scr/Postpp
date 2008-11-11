@@ -119,7 +119,7 @@ cat << EOF > namfpc
  &NAMFPC
    LFPSPEC = F,
    CFPFMT='LELAM',
-   NFPCLI=1,
+   NFPCLI=3,
    NFPGRIB=1,
 EOF
 
@@ -189,6 +189,8 @@ EOF
   ;;
 esac
 
+# Add end of namelist
+echo ' /'  >> namfpc
 
 if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
 cat <<EOF >> namfpc
