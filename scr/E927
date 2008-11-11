@@ -48,7 +48,6 @@ if [ $DYNAMICS == "nh" ] ; then
  CFP3DF="$CFP3DF,'PRESS.DEPART','VERTIC.DIVER'"
 fi
 
-Â
 #  Get namelist name
 NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile e927_name )
 

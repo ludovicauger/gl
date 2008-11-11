@@ -31,7 +31,7 @@ BDLIB=ECMWF                             # Boundary experiment, set:
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
 
-BDDIR=$HM_DATA/${BDLIB}/archive/YYYY/MM/DD/HH # Boundary file directory 
+BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@ # Boundary file directory 
 BDSTRATEGY=same_forecast                # Which boundary strategy to follow 
                                         # as defined in scr/Boundary_strategy.pl
                                         # 

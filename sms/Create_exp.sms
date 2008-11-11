@@ -23,6 +23,10 @@ default.sms:  the default SMS container
     $HM_REV/config-sh/Harmonie setup -r $HM_REV -h $HOST0 || exit
  fi
 
+ # Always use the host experiment system settings
+ cp $HM_WD/Env_system $FOLLOW_EXP/.
+ cp $HM_WD/Env_submit $FOLLOW_EXP/.
+
  # Define configuration and submit new experiment
  Harmonie_testbed.pl $SMSPARENT || exit
 

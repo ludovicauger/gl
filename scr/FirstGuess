@@ -36,8 +36,21 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
       echo "Interpolate first guess from ${HOST_MODEL}"
       ExtractBD 0 || exit 
-      gl_bd -h 0 -i $WRK/bdinput_fg -o FIRST_GUESS_WITH_FIXED_DATE -f yes || exit
-      ln -sf $WRK/FIRST_GUESS_WITH_FIXED_DATE $WRK/first_guess
+      case $HOST_MODEL in
+
+      hir|ifs)
+         gl_bd -h 0 -i $WRK/bdinput_fg -o FIRST_GUESS_WITH_FIXED_DATE -f yes || exit
+         ln -sf $WRK/FIRST_GUESS_WITH_FIXED_DATE $WRK/first_guess
+         ;; 
+      ald)
+         E927 -h 0 -i $WRK/bdinput_fg -o FIRST_GUESS_NO_FIXED_DATE || exit
+         ln -sf $WRK/FIRST_GUESS_NO_FIXED_DATE $WRK/first_guess
+         ;;
+      *)
+      echo "No such option implemented in FirstGuess ${HOST_MODEL}"
+      exit 1
+      ;;
+      esac 
 
    else
 
@@ -50,8 +63,23 @@ else
 
    echo "Interpolate forecast initial from ${HOST_MODEL}"
    ExtractBD 0 || exit 
-   gl_bd -h 0 -i $WRK/bdinput_fg -o ELSCF${CNMEXP}ALBC000 || exit
-   ln -sf $WRK/ELSCF${CNMEXP}ALBC000 $WRK/fc_start
+
+   case $HOST_MODEL in
+
+      hir|ifs)
+         gl_bd -h 0 -i $WRK/bdinput_fg -o ELSCF${CNMEXP}ALBC000 || exit
+         ln -sf $WRK/ELSCF${CNMEXP}ALBC000 $WRK/fc_start
+         ;; 
+      ald)
+         E927 -h 0 -i $WRK/bdinput_fg -o ELSCF${CNMEXP}ALBC000 || exit
+         ln -sf $WRK/ELSCF${CNMEXP}ALBC000 $WRK/fc_start
+         ;;
+      *)
+         echo "No such option implemented in FirstGuess $HOST_MODEL"
+         exit 1
+         ;;
+
+   esac 
 
 fi
 

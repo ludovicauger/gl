@@ -614,10 +614,11 @@
 'LSTRT' => '.TRUE.,',
 },
  NAMCT0=>{
-'LFPOS' => '.FALSE.,',
+'LFPOS'       => '.FALSE.,',
 'LREGETA'     => '.TRUE.,',
+'LSPRT'       => '.TRUE.,',
+'LTWOTL'      => '.TRUE.,',
 'LVFE_REGETA' => '.TRUE.,',
-'LTWOTL' => '.TRUE.,',
 'NFRDHFD' => '1,',
 'NFRGDI' => '1,',
 'NFRHIS' => '1,',

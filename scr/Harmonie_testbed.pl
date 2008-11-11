@@ -63,7 +63,6 @@ chomp $host;
    'BDDIR'      => '/nobackup/smhid0/sm_uandr/data/C22',
    'OBDIR'      => '/nobackup/smhid0/sm_uandr/data/obs',
    'HOST_MODEL' => 'hir',
-   'BRANCH'     => 'trunk',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
@@ -119,7 +118,7 @@ print " Host  $host\n";
       'BDCLIM'      => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'DOMAIN'      => 'SWEDEN_SOUTH',
       'HOST_MODEL'  => 'ald',
-      'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/YYYY/MM/DD/HH/ICMSHALAD+0LLL',
+      'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/@YYYY@/@MM@/@DD@/@HH@/ICMSHHARM+0@LLL@',
       'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
       'DFI'         => 'no',
     },
@@ -216,13 +215,16 @@ unless ( exists $test_defs{$config} ) {
 #
 # Get current revision
 #
+
  
  open HM, "< config-sh/hm_rev" or die "cannot open config-sh/hm_rev \n";
  $hm_rev=<HM>;
  close HM;
  chomp $hm_rev;
 
- $config_input=$hm_rev."/sms/config_exp.h";
+ # Copy the host experiment config_exp.h
+ $HM_WD=$ENV{HM_WD} ; 
+ $config_input=$HM_WD."/sms/config_exp.h";
  $config_output="sms/config_exp.h";
  
  open CI, "< $config_input" or die "cannot open $config_input \n";
@@ -268,7 +270,7 @@ unless ( exists $test_defs{$config} ) {
  #
 
  open EO, ">> Env_system" or die "cannot open Env_system";
- print EO "hm_CMODS=$ENV{HM_WD}\n";
+ print EO "hm_CMODS=$HM_WD\n";
  close EO ;
 
  #

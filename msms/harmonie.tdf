@@ -108,7 +108,7 @@ endif
 if( (('$ENV{PHYSICS}' ne arome) && ('$ENV{HOST_MODEL}' ne ald )) )
                   complete 1
 endif
-                  trigger ( gl_bd == complete )
+                  trigger ( gl_bd == complete and ExtractBD == complete )
             endfamily # LBC@N@
 endloop
          endfamily # Boundaries

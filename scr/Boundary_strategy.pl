@@ -143,11 +143,11 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
     if ( $strategy =~ /analysis_only/ && $bdint < $bdcycle ) { die "ERROR: BDCYCLE must be less than BDINT \n\n"; } ;
 
     %keywords=(
-      'YYYY' => substr($mdtg,0,4),
-      'MM'   => substr($mdtg,4,2),
-      'DD'   => substr($mdtg,6,2),
-      'HH'   => substr($mdtg,8,2),
-      'LLL'  => $ii,
+      '@YYYY@' => substr($mdtg,0,4),
+      '@MM@'   => substr($mdtg,4,2),
+      '@DD@'   => substr($mdtg,6,2),
+      '@HH@'   => substr($mdtg,8,2),
+      '@LLL@'  => $ii,
     );
 
     # Add file name unless given in sms/config_exp.h
@@ -201,14 +201,15 @@ sub change_key(){
 
  my ($old,$new,$tmp) = @_ ;
 
- $lo = length($old);
+ $lo = length($old)-2;
  $ln = length($new);
 
  while ( $ln lt $lo ) { 
     $new = "0".$new;
-    $lo = length($old);
     $ln = length($new);
  } ;
+
+ print " OLD:$old, NEW:$new \n" ;
 
  $tmp =~ s/$old/$new/g ;
 
