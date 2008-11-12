@@ -203,15 +203,15 @@ integer(kind=jpim)  ::   jk, jl, jintt
 
       do jk=1,klev
          do jl=kstart,kstop
-            zclq(jl,jk) = max(pcw(jl,jk),0.)
-            ztke(jl,jk) = max(psv(jl,jk,1),0.)
-            zcice(jl,jk)= max(psv(jl,jk,2),0.)
+            zclq(jl,jk) = max(pcw(jl,jk),0._JPBR)
+            ztke(jl,jk) = max(psv(jl,jk,1),0._JPBR)
+            zcice(jl,jk)= max(psv(jl,jk,2),0._JPBR)
          enddo
       enddo
       if ( ksvar == 1 ) then 
       do jk=1,klev
          do jl=kstart,kstop
-            zclq(jl,jk)=max(pcw(jl,jk)-zcice(jl,jk),0.)
+            zclq(jl,jk)=max(pcw(jl,jk)-zcice(jl,jk),0._JPBR)
          enddo
       enddo
       endif
