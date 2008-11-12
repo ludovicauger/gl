@@ -97,6 +97,24 @@ print " Host  $host\n";
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
+    # ALADIN with SURFEX
+    'ALADIN_SURFEX' => {
+      'description' => 'Standard Harmonie settings without 3DVAR',
+      'ANAATMO' => 'none',
+      'ANASURF' => 'none',
+      'SURFACE' => 'surfex',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+    },
+
+    # ALADIN NH
+    'ALADIN_NH' => {
+      'description' => 'Standard Harmonie settings without 3DVAR',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'DYNAMICS'    => 'nh',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+    },
+
     # ALADIN_RCR
     'ALADIN_RCR' => {
       'description' => 'Standard Harmonie settings without 3DVAR, with RCR boundaries',
@@ -109,8 +127,8 @@ print " Host  $host\n";
     },
 
     # ALADIN_NH from ALADIN
-    'ALADIN_NH' => {
-      'description' => 'Standard Harmonie settings without 3DVAR',
+    'ALADIN_NH_BD_ALD' => {
+      'description' => 'Standard Harmonie settings without 3DVAR\n Boundaries from ALADIN',
       'ANAATMO'     => 'none',
       'ANASURF'     => 'none',
       'DYNAMICS'    => 'nh',
@@ -129,6 +147,15 @@ print " Host  $host\n";
       'ANASURF' => 'none',
       'PHYSICS' => 'hirald',
       'SURFACE' => 'old_surface',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+    },
+
+    # HIRALD with SURFEX
+    'HIRALD_SURFEX' => {
+      'ANAATMO' => 'none',
+      'ANASURF' => 'none',
+      'PHYSICS' => 'hirald',
+      'SURFACE' => 'surfex',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
@@ -167,7 +194,19 @@ print " Host  $host\n";
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
     },
 
-    # ALARO no 3DVAR
+    # ALARO no 3DVAR with SURFEX
+    'ALARO_SURFEX' => {
+      'ANAATMO'  => 'none',
+      'ANASURF'  => 'none',
+      'PHYSICS'  => 'alaro',
+      'SURFACE'  => 'surfex',
+      'DYNAMICS' => 'h',
+      'DOMAIN'   => 'SWEDEN_5.5',
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
+    },
+
+
+    # ALARO no 3DVAR non hydrostatic
     'ALARO_NH' => {
       'ANAATMO'  => 'none',
       'ANASURF'  => 'none',

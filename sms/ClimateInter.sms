@@ -7,7 +7,7 @@ ClimateInter.sms:  create intermediate climate file(s) if needed
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
-if ! [ $HOST_MODEL = "ald" ] && [ $TRGT_MODEL = "aro" ] ; then
+if [ $SURFACE = "surfex" ] ; then
   Climate $BDCLIM $BDNLON $BDNLAT 0 0 0 0
 fi
 

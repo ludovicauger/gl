@@ -18,7 +18,7 @@
 # Extended usage
 # EXT_BDDIR and EXT_ACCESS can be defined by user
 # If we in sms/config_exp.h define e.g.
-# EXT_BDDIR=smhi:/data/ariv/E11/YYYY/MM/DD/HH/E11_YYYYMMDDHH00+0LLLH00M
+# EXT_BDDIR=smhi:/data/ariv/E11/YYYY/MM/DD/HH/E11_@YYYY@@MM@@DD@@HH@@00+0@LLL@H00M
 # EXT_ACCESS=scp
 # We would expect to make an scp of EXT_BDDIR to BDDIR
 # 
@@ -26,33 +26,31 @@
 #
 # Alternatively nameing can be given in sms/config_exp.h via BDDIR
 # ("+" must be included) e.g.
-# BDDIR=/hirlam/RCRa/YYYY/MM/DD/HH/fcYYYYMMDDHH00+LLLmd
+# BDDIR=/hirlam/RCRa/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@@HH00+@LLL@md
 #
 # Defined rules depending on HOST_MODEL
 
  %rules = (
    'hir' => {
-      EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/YYYY/MM/DD/HH',
-      FC => 'fcYYYYMMDD_HH+LLL',
-      AN => 'anYYYYMMDD_HH+LLL',
+      EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
+      FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
+      AN => 'an@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'Access_lpfs -from',
    },
    'ifs' => {
       EXT_BDDIR =>'',
-      FC => 'fcYYYYMMDD_HH+LLL',
-      AN => 'fcYYYYMMDD_HH+LLL',
+      FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
+      AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'Get_ec2aladin',
    },
    'ald' => {
-      FC => 'ICMSH'.$ENV{CNMEXP}.'+0LLL',
-      AN => 'MXMIN1999+0LLL',
-      EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/YYYY/MM/DD/HH',
+      FC => 'ICMSH'.$ENV{CNMEXP}.'+0@LLL@',
+      AN => 'MXMIN1999+0@LLL@',
+      EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
       EXT_ACCESS => 'Access_lpfs -from',
    },
  ) ;
 
-
-#
 
 # Copy environment information
 
@@ -208,8 +206,6 @@ sub change_key(){
     $new = "0".$new;
     $ln = length($new);
  } ;
-
- print " OLD:$old, NEW:$new \n" ;
 
  $tmp =~ s/$old/$new/g ;
 

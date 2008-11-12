@@ -50,6 +50,7 @@ cat << EOF > PRE_PGD1.nam
 &NAM_ZS       YZS='gtopo30',    YFILETYPE='DIRECT' /
 &NAM_ISBA     YCLAY='clay_fao', YCLAYFILETYPE='DIRECT' ,
               YSAND='sand_fao', YSANDFILETYPE='DIRECT' / 
+&NAM_SEABATHY XUNIF_SEABATHY=0., /
 EOF
 
 $BINDIR/PGD

@@ -161,7 +161,7 @@
  
 
 # Non-hydrostatic settings
-%nh_dynamics=(
+%nh=(
  NEMCT0=>{
   'NBICPD' => '2,',
   'NBICVD' => '2,',
@@ -1175,6 +1175,10 @@ NAMXFU=>{
 
 # E927 settings ( fullpos interpolation )
 %fullpos=(
+ NAMAFN=>{
+  'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
+  'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
+ },
  NAMCT0=>{
   'LECMWF' => '.FALSE.,',
   'LELAM' => '.TRUE.,',
@@ -1260,8 +1264,6 @@ NAMXFU=>{
   'TFP_RR%LLGP' => '.TRUE.,',
   'TFP_S%LLGP' => '.TRUE.,',
   'TFP_SN%LLGP' => '.TRUE.,',
-  'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
-  'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
   'TFP_W%LLGP' => '.TRUE.,',
  },
  NAMARPHY=>{
@@ -1332,8 +1334,6 @@ NAMXFU=>{
 'TFP_S%LLGP' => '.TRUE.,',
 'TFP_SN%LLGP' => '.TRUE.,',
 'TFP_TKE%LLGP' => '.TRUE.,',
-'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
-'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
 'TFP_W%CLNAME' => '\'LIQUID_WATER\',',
 'TFP_W%LLGP' => '.TRUE.,',
 },
@@ -1410,10 +1410,12 @@ NAMXFU=>{
 'TFP_TN%IBITS' => '12,',
 'TFP_TWV%IBITS' => '12,',
 'TFP_TX%IBITS' => '12,',
+'TFP_U%CLNAME' => '\'WIND.U.PHYS\',',
 'TFP_U%IBITS' => '12,',
 'TFP_UCLS%CLNAME' => '\'CLSVENT.ZONAL\',',
 'TFP_UCLS%IBITS' => '12,',
 'TFP_UGST%IBITS' => '12,',
+'TFP_V%CLNAME' => '\'WIND.V.PHYS\',',
 'TFP_V%IBITS' => '12,',
 'TFP_VCLS%CLNAME' => '\'CLSVENT.MERIDIEN\',',
 'TFP_VCLS%IBITS' => '12,',

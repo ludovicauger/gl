@@ -93,7 +93,7 @@ ln -sf  $BDCLIM/m$CM Const.Clim
 #
 # Output geometry
 #
-ln -sf  $CLIMDIR/m$CM const.clim.AROME
+ln -sf  $CLIMDIR/m$CM const.clim.000
 ln -sf  $CLIMDIR/PGD.lfi PGDFILE.lfi
 cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 

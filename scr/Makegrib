@@ -108,9 +108,18 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
 
 #
 # Convert the atmospheric file
+# Convert only if it is available
 #
 
-    $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${NAMSUFFIX} || exit
+    if [ $GTYPE = "his" ] ; then
+       $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${NAMSUFFIX} || exit
+    else
+      # Postprocessed files may not exist
+
+      if [ -s $ARCHIVE/$A ] ; then
+       $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${NAMSUFFIX} || exit
+      fi
+    fi
 
 #
 # Convert the SURFEX file if available

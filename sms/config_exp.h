@@ -1,6 +1,11 @@
 #
 # HARMONIE experiment configuration file
+# 
+# Please read the documentation on https://hirlam.org/trac/wiki/HarmonieSystemDocumentation first
 #
+# NB! All combinations may not be valid or well tested 
+#
+
 
 # **** Model geometry ****
 DOMAIN=SCANDINAVIA                      # See definitions further down
@@ -22,6 +27,7 @@ ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|none)
 ANASURF=CANARI                          # Surface analysis (CANARI|none)
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
+
 
 # **** Nesting ****
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
@@ -50,12 +56,11 @@ WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
 BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
 REVISION=35h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk                            # Rootpack branch
+BRANCH=trunk_6365                       # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
-
 PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
-OTHER_PROGRAMS="pinuts blend odbtools bator ioassign mandalay pgd" # Other things to compile with gmkpack
+OTHER_PROGRAMS="pgd blend odbtools bator ioassign mandalay" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
 
@@ -143,7 +148,6 @@ case $DOMAIN in
       BDNLAT=80                               # Number of points in intermediate area (y)
    ;;
     IRELAND)
-      VLEV=HIRLAM_60                          # Same as per Hirlam 7.0.X
       TSTEP=60                                # Time step
       NLON=300                                # Number of points (x)
       NLAT=300                                # Number of points (y)
@@ -168,7 +172,6 @@ case $DOMAIN in
       NSMAX_LINE=224
    ;;
    RCR_POLAR)
-     VLEV=HIRLAM_60
      TSTEP=300                                # Time step
      NLON=648                                 # Number of points (x)
      NLAT=540                                 # Number of points (y)
@@ -257,7 +260,6 @@ case $DOMAIN in
       TSTEP=60                                # Time step
       NLON=300                                # Number of points (x)
       NLAT=300                                # Number of points (y)
-      VLEV=40
       LONC=25.0                               # Longitude of domain centre (degrees)
       LATC=60.0                               # Latitude of domain center (degrees)
       LON0=0.0                                # Reference longitude of the projection (degrees)
@@ -270,7 +272,6 @@ case $DOMAIN in
       TSTEP=60                                # Time step
       NLON=300                                # Number of points (x)
       NLAT=600                                # Number of points (y)
-      VLEV=40
       LONC=25.5                               # Longitude of domain centre (degrees)
       LATC=64.0                               # Latitude of domain center (degrees)
       LON0=13.0                               # Reference longitude of the projection (degrees)
@@ -283,7 +284,6 @@ case $DOMAIN in
       TSTEP=300                               # Time step
       NLON=270                                # Number of points (x)
       NLAT=405                                # Number of points (y)
-      VLEV=ECMWF_60
       LONC=14.0                               # Longitude of domain centre
       LATC=66.2                               # Latitude of domain center
       LON0=-40.0                              # Reference longitude of the
