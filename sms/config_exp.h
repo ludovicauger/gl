@@ -360,4 +360,8 @@ export OBDIR
 export DYNAMICS PHYSICS SURFACE DFI
 export CNMEXP
 
-export TESTBED_DONE=""
+# Defined your testbed list here
+# The definition of the different configurations can be found in scr/Harmonie_testbed.pl
+export TESTBED_LIST="ALADIN ALADIN_3DVAR AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALADIN_RCR"
+export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
+

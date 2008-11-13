@@ -91,9 +91,8 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor',
                 'Create_exp','Follow_exp');
-@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
-@par_list    = ('Forecast','Postpp','e927_bd',
-                'FirstGuess','RunScreening','RunMinim','Build_rootpack');
+@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex','FirstGuess','gl_bd');
+@par_list    = ('Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack');
 
 # Define and fill the job list.
 %job_list    = () ;

@@ -191,7 +191,7 @@ print " Host  $host\n";
       'SURFACE'  => 'old_surface',
       'DYNAMICS' => 'h',
       'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5'
     },
 
     # ALARO no 3DVAR with SURFEX
@@ -202,7 +202,8 @@ print " Host  $host\n";
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'h',
       'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
+      'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/BD_SWEDEN_5.5',
     },
 
 
@@ -214,7 +215,7 @@ print " Host  $host\n";
       'SURFACE'  => 'old_surface',
       'DYNAMICS' => 'nh',
       'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/default'
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5'
     },
 
 

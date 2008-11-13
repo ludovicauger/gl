@@ -9,8 +9,16 @@ default.sms:  the default SMS container
 
  HM_HOME=$( dirname $HM_WD )
 
+ CASE=%CASE%
+
+ I=0
+ for TEST in $TESTBED_LIST ; do
+   I=$( expr $I + 1 ) 
+   [[ $I -eq $CASE ]] && TEST_EXP=$TEST
+ done
+
  # Create filname
- export FOLLOW_EXP=$HM_HOME/${REVISION}_${BRANCH}_${SMSPARENT}
+ export FOLLOW_EXP=$HM_HOME/${REVISION}_${BRANCH}_${TEST_EXP}
 
  # Create experiment directory and call Harmonie setup
  if [ -s $FOLLOW_EXP ] ; then
@@ -28,7 +36,7 @@ default.sms:  the default SMS container
  cp $HM_WD/Env_submit $FOLLOW_EXP/.
 
  # Define configuration and submit new experiment
- Harmonie_testbed.pl $SMSPARENT || exit
+ Harmonie_testbed.pl $TEST_EXP || exit
 
 %include <end.h>
 

@@ -7,10 +7,18 @@ default.sms:  the default SMS container
 
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
- HM_FOLLOW=$( dirname $HM_DATA )
-    MY_EXP=${REVISION}_${BRANCH}_${SMSPARENT}
+ CASE=%CASE%
 
- sleep 1
+ I=0
+ for TEST in $TESTBED_LIST ; do
+   I=$( expr $I + 1 ) 
+   [[ $I -eq $CASE ]] && TEST_EXP=$TEST
+ done
+
+ HM_FOLLOW=$( dirname $HM_DATA )
+    MY_EXP=${REVISION}_${BRANCH}_${TEST_EXP}
+
+ sleep 2
 
  Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/harmonie.check || exit
 
