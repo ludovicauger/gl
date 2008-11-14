@@ -211,14 +211,15 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
    ! Check if postp_pressure_levels should be called
    !
 
-   DO j=nreadkey+1,npppkey
+   DO j=1,npppkey
 
-    do_plev = ( readkey(j)%ttt == 100 .OR.      &
-                readkey(j)%ttt == 125 .OR.      &
-              ( readkey(j)%ppp == 001 .AND.     &  
-                readkey(j)%lll == 000 .AND.     &  
-                readkey(j)%ttt == 103 ))
+    k=j+nreadkey
 
+    do_plev = ( readkey(k)%ttt == 100 .OR.      &
+                readkey(k)%ttt == 125 .OR.      &
+              ( readkey(k)%ppp == 001 .AND.     &  
+                readkey(k)%lll == 000 .AND.     &  
+                readkey(k)%ttt == 103 ))
 
     IF ( do_plev ) EXIT
 
