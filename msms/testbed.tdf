@@ -52,134 +52,17 @@ endif
    endfamily # Build
 
    family Testbed
+      repeat integer CASE 1 $ENV{TESTBED_CASES} 1
       trigger ( Build == complete and InitRun == complete )
 
-      family ALADIN
-iflike($ENV{TESTBED_DONE},:ALADIN:)
-        complete 1
-endif
+      family Test_case
         task Create_exp
         task Follow_exp
            trigger ( Create_exp == complete )
-      endfamily # ALADIN
-
-      family ALADIN_NH
-iflike($ENV{TESTBED_DONE},:ALADIN_NH:)
-        complete 1
-endif
-        trigger ( ALADIN == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALADIN_NH
-
-      family ALADIN_SURFEX
-iflike($ENV{TESTBED_DONE},:ALADIN_SURFEX:)
-        complete 1
-endif
-        trigger ( ALADIN_NH == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALADIN_SURFEX
-
-ifeq($ENV{COMPCENTRE},ECMWF)
-      family ALADIN_RCR
-iflike($ENV{TESTBED_DONE},:ALADIN_RCR:)
-        complete 1
-endif
-        trigger ( ALADIN_SURFEX == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALADIN_RCR
-
-      family AROME_RCR
-iflike($ENV{TESTBED_DONE},:AROME_RCR:)
-        complete 1
-endif
-        trigger ( ALADIN_RCR == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # AROME_RCR
-endif
-
-      family ALADIN_3DVAR
-iflike($ENV{TESTBED_DONE},:ALADIN_3DVAR:)
-        complete 1
-endif
-ifeq($ENV{COMPCENTRE},ECMWF)
-        trigger ( AROME_RCR == complete )
-else
-        trigger ( ALADIN_SURFEX == complete )
-endif
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALADIN_3DVAR
-
-      family AROME
-iflike($ENV{TESTBED_DONE},:AROME:)
-        complete 1
-endif
-        trigger ( ALADIN_3DVAR == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # AROME
-
-      family HIRALD
-iflike($ENV{TESTBED_DONE},:HIRALD:)
-        complete 1
-endif
-        trigger ( AROME == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # HIRALD
-
-      family HIRALD_SURFEX
-iflike($ENV{TESTBED_DONE},:HIRALD_SURFEX:)
-        complete 1
-endif
-        trigger ( HIRALD == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # HIRALD_SURFEX
-
-      family ALARO
-iflike($ENV{TESTBED_DONE},:ALARO:)
-        complete 1
-endif
-        trigger ( HIRALD_SURFEX == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALARO
-
-      family ALARO_SURFEX
-iflike($ENV{TESTBED_DONE},:ALARO_SURFEX:)
-        complete 1
-endif
-        trigger ( ALARO == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALARO_SURFEX
-
-      family ALARO_NH
-iflike($ENV{TESTBED_DONE},:ALARO_NH:)
-        complete 1
-endif
-        trigger ( ALARO_SURFEX == complete )
-        task Create_exp
-        task Follow_exp
-           trigger ( Create_exp == complete )
-      endfamily # ALARO_NH
+      endfamily 
 
    endfamily # Testbed
+
 endsuite
 
 </PRE>
