@@ -39,7 +39,9 @@ SAVE
 !     L_JBVCOORD:  .T. ===> correlations in "Jb vertical coordinates"
 !     LJB_UNIVARIATE:    .T. => Jb is univariate. No balance operators.
 !     LJB_OMEGA_BALANCE: .T. => balance operator includes an omega equation
+!     LJB_OMEGA_BALANCE_RELAX : .T. => Apply optional scale-dependent relaxation of omega balance
 !     LJB_NONLINEAR_BALANCE: .T. => use the linearized nonlinear balance eqn.
+!     LJB_NONLINEAR_BALANCE_RELAX : .T. => Apply optional scale-dependent relaxation of non linear balance
 !     LJB_NONLINEAR_CVHUM: .T. => use the nonlinearly normalized relative
 !                                 humidity control variable
 !                                 (linearized in the inner loops)
@@ -50,6 +52,8 @@ SAVE
 !     LJBBALBETA: .T. => use the beta-plane balance for Aladin Jb
 !     NPSMAX: truncation of the bi-Fourier f for the beta-plane in Aladin Jb
 !     TMEANUVER: Vertical profiles of std dev for Aladin mean wind components (U,V)
+!     ELC is a length-scale at which the omega and non-linear balances
+!     are (optionally) relaxed to a zero value
 
 !     --------------------  Jb Internal arrays ------------------------
 
@@ -134,7 +138,9 @@ LOGICAL :: LJGNRSGP
 LOGICAL :: L_JBVCOORD
 LOGICAL :: LJB_UNIVARIATE
 LOGICAL :: LJB_OMEGA_BALANCE
+LOGICAL :: LJB_OMEGA_BALANCE_RELAX
 LOGICAL :: LJB_NONLINEAR_BALANCE
+LOGICAL :: LJB_NONLINEAR_BALANCE_RELAX
 LOGICAL :: LJB_NONLINEAR_CVHUM
 LOGICAL :: LJB_NONLINEAR_CVO3
 LOGICAL :: LJB_SPINDOWN
@@ -149,6 +155,7 @@ REAL(KIND=JPRB) :: REDNMC
 REAL(KIND=JPRB) :: REDQGLOLAM
 REAL(KIND=JPRB) :: RAMENER
 REAL(KIND=JPRB) :: RSCENER
+REAL(KIND=JPRB) :: ELC
 
 LOGICAL :: LEVSREDNMC
 INTEGER(KIND=JPIM) :: NLEVREDNMC

@@ -68,7 +68,7 @@ USE YOMMCC   , ONLY : NFRCPL
 USE YOMLUN   , ONLY : NULOUT
 USE OML_MOD   , ONLY : OML_MY_THREAD
 USE PAR_RDLR , ONLY : JP_ASRF  ,JP_DIMR
-USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,SUDDHFLEX
+USE DDH_MIX, ONLY: NTOTFIELD, RDDH_FIELD,SUDDHFLEX,RESET_DDHFLEX
 
 !**** *CPG_DIA* - Grid point calculations: diagnostics.
 
@@ -899,7 +899,12 @@ IF (LLCALL_CPXFU) THEN
    & PCLPH,  ZUGST,  ZVGST,  PFEVV,    PFTR,PRUISL)
 ENDIF
 
-!     ------------------------------------------------------------------
+!------------------------------------------------------------------
+! resets ddh flexible structures if call only to phys
+
+IF( (CDCONF=='X') .AND. LFLEXDIA) CALL RESET_DDHFLEX
+
+
 
 IF (LHOOK) CALL DR_HOOK('CPG_DIA',1,ZHOOK_HANDLE)
 END SUBROUTINE CPG_DIA

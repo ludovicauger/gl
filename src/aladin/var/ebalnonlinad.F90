@@ -5,7 +5,7 @@ SUBROUTINE EBALNONLINAD (PVOR,PVOR7,PZZP)
 !     Purpose.
 !     --------
 !           calculate geopotential perturbation from vorticity perturbation
-!           using the tabgent linear of the nonlinear balance equation
+!           using the tangent linear of the nonlinear balance equation
 
 !**   Interface. CALL EBALNONLINAD (...)
 !     ----------
@@ -31,19 +31,23 @@ SUBROUTINE EBALNONLINAD (PVOR,PVOR7,PZZP)
 !        Original : 2002-01-17 Mike Fisher 
 !        2003-01-10 Mike Fisher : Corrected a bug in the calculation of v.grad(v)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
+!        and removal of (small, but irrelevant for plane geometry) curvature terms 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YEMLAP   , ONLY : NPME, RLEPINM, NESM0, NCPL4M
+USE YEMGEO   , ONLY : ELY
 
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP
+USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NUMP, NSMAX, NMSMAX
 USE YOMMP    , ONLY : NBSETLEV
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GEMU, GSQM2, RCORI
-USE YOMCST   , ONLY : RA
+USE YOMCST   , ONLY : RA, RPI
 USE YOMLAP   , ONLY : MYMS
+USE YOMJG    , ONLY : ELC, LJB_NONLINEAR_BALANCE_RELAX
 
 IMPLICIT NONE
 
@@ -59,11 +63,15 @@ REAL(KIND=JPRB) :: ZGP (NPROMA,6*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZGP2(NPROMA,2*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
  & ZVORL(NFLEVL,NSPEC2), ZDIVL(NFLEVL,NSPEC2)  
 
-INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, JLEV, INM, JMLOC, IM, JN, &
- & IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_EW_U, IOFF_EW_V  
-REAL(KIND=JPRB) :: ZHOOK_HANDLE
+INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, JLEV, INM, JMLOC, IN, IM, JN, &
+ & IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_EW_U, IOFF_EW_V, &
+ & IKSTAR, IKSTAR_ELC
+ 
+ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 REAL(KIND=JPRB) :: ZMEANU(NFLEVL), ZMEANV(NFLEVL) 
+
+REAL(KIND=JPRB) :: ZRELAX
 
 INTERFACE
 #include "einv_trans.h"
@@ -71,16 +79,18 @@ INTERFACE
 #include "edir_transad.h"
 END INTERFACE
 
+#include "fkstar.h" 
 !     ------------------------------------------------------------------
+
 
 !      1. Transform to grid space (background)
 
 IF (LHOOK) CALL DR_HOOK('EBALNONLINAD',0,ZHOOK_HANDLE)
 ZDIVL(:,:) = 0.0_JPRB
 
-DO IM=1,NFLEVL
-  ZMEANU(IM) = 0.0_JPRB
-  ZMEANV(IM) = 0.0_JPRB
+DO JLEV=1,NFLEVL
+  ZMEANU(JLEV) = 0.0_JPRB
+  ZMEANV(JLEV) = 0.0_JPRB
 ENDDO
 
 CALL EINV_TRANS (PSPVOR=PVOR7, PSPDIV=ZDIVL, LDUVDER=.TRUE., &
@@ -103,19 +113,46 @@ DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
   DO JLEV=1,NFLEVG
     ZGPNSU7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
-     & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  &
-     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  
+!     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_DIV,IBL)  &
-     & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) &
-     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) 
+!     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
   ENDDO
 ENDDO
+
+!      6. Apply optional scale-dependent relaxation of non linear balance
+
+IF (LJB_NONLINEAR_BALANCE_RELAX) THEN
+
+! Calculation of the associated total wave number,
+! following the convention of the function FKSTAR
+IKSTAR_ELC=INT(ELY/ELC+0.49)
+
+! Note that the shape of the spectral relaxation function
+! is inspired by the spectral filter used in fltbgerr.F90
+
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  DO JN=0,NCPL4M(IM)-1
+    INM=NESM0(IM)+JN
+    IN=JN/4
+    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+    ZRELAX = COS(0.5_JPRB*RPI* &
+      & REAL(MIN(IKSTAR,IKSTAR_ELC),JPRB)/REAL(IKSTAR_ELC,JPRB))**2
+    DO JLEV=1,NFLEVL
+      PZZP(JLEV,INM)=ZRELAX*PZZP(JLEV,INM)
+    ENDDO
+  ENDDO
+ENDDO
+
+ENDIF
 
 !      5. Invert Laplacian to solve: del_squared (phi) = div(RHS)
 
@@ -200,10 +237,10 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) = ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) &
      & -ZGPNSV (1:ICEND,JLEV,IBL)  
 
-    ZGP (1:ICEND,JLEV+IOFF_V,IBL)    = ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
-     & + ZGPNSV (1:ICEND,JLEV,IBL)        &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)     &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+!    ZGP (1:ICEND,JLEV+IOFF_V,IBL)    = ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
+!     & + ZGPNSV (1:ICEND,JLEV,IBL)        &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)     &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) = ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
      & +ZGPNSU (1:ICEND,JLEV,IBL)  
@@ -211,10 +248,10 @@ DO JKGLO=1,NGPTOT,NPROMA
     ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  = ZGP (1:ICEND,JLEV+IOFF_VOR,IBL) &
      & -ZGPNSU (1:ICEND,JLEV,IBL)  
 
-    ZGP (1:ICEND,JLEV+IOFF_U,IBL)    = ZGP (1:ICEND,JLEV+IOFF_U,IBL) &
-     & + ZGPNSU (1:ICEND,JLEV,IBL)     &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)     &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+!    ZGP (1:ICEND,JLEV+IOFF_U,IBL)    = ZGP (1:ICEND,JLEV+IOFF_U,IBL) &
+!     & + ZGPNSU (1:ICEND,JLEV,IBL)     &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)     &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
   ENDDO
 ENDDO
 !$OMP END PARALLEL DO

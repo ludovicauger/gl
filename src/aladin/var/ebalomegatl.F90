@@ -42,21 +42,26 @@ SUBROUTINE EBALOMEGATL (PVOR,PT,PVOR7,PT7,PDIV)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        K. Yessad     08-Feb-2005 NH in ARPEGE
+!        G. Faure     25-sep-2008 optional scale-dependent relaxation of balance, 
+!        and removal of (small, but irrelevant for plane geometry) curvature terms 
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG
+USE YOMDIM   , ONLY : NFLEVL, NSPEC2, NPROMA, NFLEVG, NSMAX, NMSMAX, NUMP
 USE YOMMP    , ONLY : NBSETLEV, NPTRSV, NSPEC2V, MYSETN
 USE YOMGEM   , ONLY : NGPTOT
 USE YOMGC    , ONLY : GEMU, GSQM2
 USE YOMSTA   , ONLY : STPRE, STTEM
-USE YOMCST   , ONLY : RD, RKAPPA, ROMEGA, RA
-USE YOMLAP   , ONLY : NVALUE
+USE YOMCST   , ONLY : RD, RKAPPA, ROMEGA, RA, RPI
+USE YOMLAP   , ONLY : NVALUE, MYMS
 USE YOMMSC   , ONLY : N_DEFAULT_REAL_KIND, N_DOUBLE_KIND
 USE YOMLUN   , ONLY : NULOUT
 !USE YOM_YGFL , ONLY : YGFL
-USE YEMLAP   , ONLY : RLEPDIM, NPME, MVALUE
+USE YEMLAP   , ONLY : RLEPDIM, NPME, MVALUE, NCPL4M, NESM0
+USE YEMGEO   , ONLY : ELY
+USE YOMJG    , ONLY : ELC, LJB_OMEGA_BALANCE_RELAX
+
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -86,11 +91,14 @@ REAL(KIND=JPRB) :: ZGP (NPROMA,9*NFLEVG,(NGPTOT+NPROMA-1)/NPROMA), &
 REAL(KIND=JPRB) :: ZCORI, ZDP
 
 INTEGER(KIND=JPIM) :: JKGLO, ICEND, IBL, IUP, IDOWN, INFO, &
- & JLEV, JSP, IN, IM, IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_NS_T, &
- & IOFF_EW_U, IOFF_EW_V, IOFF_EW_T, ILEV  
+ & JLEV, JSP, IN, JN, IM, INM, IOFF_VOR, IOFF_DIV, IOFF_U, IOFF_V, IOFF_NS_T, &
+ & IOFF_EW_U, IOFF_EW_V, IOFF_EW_T, ILEV , IKSTAR, IKSTAR_ELC, &
+ & JMLOC
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-REAL(KIND=JPRB) :: ZMEANU(NFLEVL), ZMEANV(NFLEVL)
+REAL(KIND=JPRB) :: ZMEANU(NFLEVL), ZMEANV(NFLEVL) 
+
+REAL(KIND=JPRB) :: ZRELAX
 
 !     ------------------------------------------------------------------
 
@@ -102,6 +110,7 @@ END INTERFACE
 #include "abor1.intfb.h"
 #include "trmtos.intfb.h"
 #include "trstom.intfb.h"
+#include "fkstar.h"
 
 !     ------------------------------------------------------------------
 
@@ -115,9 +124,9 @@ CALL GSTATS(1835,0)
 PDIV(:,:) = 0.0_JPRB
 CALL GSTATS(1835,1)
 
-DO IM=1,NFLEVL
-  ZMEANU(IM) = 0.0_JPRB
-  ZMEANV(IM) = 0.0_JPRB
+DO JLEV=1,NFLEVL
+  ZMEANU(JLEV) = 0.0_JPRB
+  ZMEANV(JLEV) = 0.0_JPRB
 ENDDO
 
 CALL EINV_TRANS (PSPVOR=PVOR, PSPDIV=PDIV, PSPSCALAR=PT, LDUVDER=.TRUE., &
@@ -148,28 +157,28 @@ DO JKGLO=1,NGPTOT,NPROMA
   IBL=(JKGLO-1)/NPROMA+1
   DO JLEV=1,NFLEVG
     ZGPNSU (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_EW_V,IBL) &
-     & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  &
-     & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & - ZGP (1:ICEND,JLEV+IOFF_VOR,IBL)  
+!     & + ZGP (1:ICEND,JLEV+IOFF_U,IBL)    &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSU7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_EW_V,IBL) &
-     & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  &
-     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & - ZGP7(1:ICEND,JLEV+IOFF_VOR,IBL)  
+!     & + ZGP7(1:ICEND,JLEV+IOFF_U,IBL)    &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV (1:ICEND,JLEV,IBL) =  ZGP (1:ICEND,JLEV+IOFF_DIV,IBL)  &
-     & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) &
-     & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & - ZGP (1:ICEND,JLEV+IOFF_EW_U,IBL) 
+!     & + ZGP (1:ICEND,JLEV+IOFF_V,IBL)    &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
     ZGPNSV7(1:ICEND,JLEV,IBL) =  ZGP7(1:ICEND,JLEV+IOFF_DIV,IBL)  &
-     & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) &
-     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
-     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
-     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
+     & - ZGP7(1:ICEND,JLEV+IOFF_EW_U,IBL) 
+!     & + ZGP7(1:ICEND,JLEV+IOFF_V,IBL)    &
+!     & *GEMU(JKGLO:JKGLO-1+ICEND)   &
+!     & /GSQM2(JKGLO:JKGLO-1+ICEND)/RA  
 
 !      3. Calculate Q-vector (and additional beta-effect term)
 
@@ -295,6 +304,34 @@ CALL GSTATS(1837,1)
 !      10. Transpose back to distributed levels
 
 CALL TRSTOM (PSPDIVG=ZDIVG, PSPDIV=PDIV)
+
+
+!      11. Apply optional scale-dependent relaxation of omega balance
+
+IF (LJB_OMEGA_BALANCE_RELAX) THEN
+
+! Calculation of the associated total wave number,
+! following the convention of the function FKSTAR
+IKSTAR_ELC=INT(ELY/ELC+0.49)
+
+! Note that the shape of the spectral relaxation function
+! is inspired by the spectral filter used in fltbgerr.F90
+
+DO JMLOC=1,NUMP
+  IM=MYMS(JMLOC)
+  DO JN=0,NCPL4M(IM)-1
+    INM=NESM0(IM)+JN
+    IN=JN/4
+    IKSTAR=FKSTAR(IN,IM,NSMAX,NMSMAX)
+    ZRELAX = COS(0.5_JPRB*RPI* &
+      & REAL(MIN(IKSTAR,IKSTAR_ELC),JPRB)/REAL(IKSTAR_ELC,JPRB))**2
+    DO JLEV=1,NFLEVL
+      PDIV(JLEV,INM)=ZRELAX*PDIV(JLEV,INM)
+    ENDDO
+  ENDDO
+ENDDO
+
+ENDIF 
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EBALOMEGATL',1,ZHOOK_HANDLE)
