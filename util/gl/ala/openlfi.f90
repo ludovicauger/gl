@@ -88,7 +88,7 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
          DO jj=1,min(ii,len(com)) 
             com(jj:jj)=char(zz(jj+2)) 
          ENDDO 
-         WRITE(6,*)TRIM(com)
+         WRITE(6,'(2A)')'COMMENT:',TRIM(com)
       ENDIF
 
    ENDIF
@@ -99,6 +99,9 @@ SUBROUTINE openlfi(klun,infile,geo,key,knrec)
    ii = zz(2)+3
 
    SELECT CASE (TRIM(cname))
+
+   CASE('COVER')
+   ! Unknown
 
    CASE('DTCUR%TDATE')
          IF (lfiyy == 1111) THEN

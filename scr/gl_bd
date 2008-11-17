@@ -43,10 +43,10 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # Parameters list depends on the model version!
 if [ $HOST_MODEL = "ifs" ] ; then
-   PARAMETERS="246,247,062,079,"
+   PARAMETERS="246,247,062,079"
    GLFLAG="-e"
 elif [ $HOST_MODEL = "hir" ] ; then
-   PARAMETERS="076,058,062,079,"
+   PARAMETERS="076,058,062,079"
    GLFLAG="-a"
 else
    echo "No such flag here"

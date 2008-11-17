@@ -47,9 +47,8 @@ WRK=\$BASE/wrk
 # MAGICS/GNUPLOT
 # To be able to use MAGICS verobs has to be compiled with -DMAGICS.
 #
-# !NB GNUPLOT option is still under developement
 #
-export GRAPHICS=MAGICS
+export GRAPHICS=GNUPLOT
 
 # MAG_HOME for magics, not needed at ecgate
 # export MAG_HOME=
@@ -191,7 +190,7 @@ IDATE=$SDATE
 # Run all parameters in one go
 # Possible if you have a short period/small number of stations
 # or only a few parameters
-ALL_AT_ONCE=no
+ALL_AT_ONCE=yes
 
 # WebgraF call, set WEBCALL empty if not used
 WEBGRAF_BASE=\$BASE/WebgraF
