@@ -9,7 +9,7 @@ MODULE namelist_control
 
  INTEGER, PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
  INTEGER, PARAMETER :: maxp       = 1000 ! Maximum number of points to be read from namelist
- INTEGER, PARAMETER :: max_atmkey = 10   ! Maximum number of extra fields in the
+ INTEGER, PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
                                          ! atmosphere
 
  ! Namelist
