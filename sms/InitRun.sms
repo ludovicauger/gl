@@ -31,6 +31,8 @@ if ls $hm_CMODS/msms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/msms/ msms; fi
 if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ config-sh; fi
 
 # Check choices in config_exp.h
+# Make choices in include.ass available
+. include.ass
 perl -S CheckOptions.pl
 
 # Create namelists

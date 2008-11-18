@@ -12,6 +12,7 @@ foreach $var ( qw/ HOST_MODEL HM_LIB
                    NLON NLAT LAT0
                    NSMAX_LINE NMSMAX_LINE
                    NSMAX_QUAD NMSMAX_QUAD
+                   f_JBCV f_JBBAL
                    / ) {
    $$var=$ENV{$var} || push @lackenv, $var;
 }
@@ -33,28 +34,6 @@ $config_updated=$HM_LIB.'/sms/config_updated.h' ;
 open CU, "> $config_updated" or die "cannot open $config_updated \n";
 
 
-#
-# Define model domain properites
-#
- 
- %domain_checks = (
-
-    'SCANDINAVIA' => {
-      'JB' => '1',
-    },
-    'SCANDINAVIA_5.5' => {
-      'JB' => '1',
-    },
-    'NORWAY' => {
-      'JB' => '1',
-    },
-    'RCR_POLAR' => {
-      'JB' => '1',
-    },
-
- ) ;
-
-
 # 3.  check options
 # -----------------
 
@@ -65,13 +44,11 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
  %trgt_model = (
 
     'arome'  => {
-       'target_model' => 'aro',
        'surfex'       => 'yes',
        'nh'           => 'yes',
     },
 
     'aladin'  => {
-       'target_model' => 'ald',
        'surfex'       => 'yes',
        'old_surface'  => 'yes',
        'nh'           => 'yes',
@@ -79,7 +56,6 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
     },
 
     'alaro'  => {
-       'target_model' => 'ald',
        'surfex'       => 'yes',
        'old_surface'  => 'yes',
        'nh'           => 'yes',
@@ -87,7 +63,6 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
     },
 
     'hirald'  => {
-       'target_model' => 'ald',
        'surfex'       => 'yes',
        'old_surface'  => 'yes',
        'nh'           => 'yes',
@@ -97,11 +72,11 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
  );
 
  # Check PHYSICS
- if ( exists( ${trgt_model}{$PHYSICS}) ) {
-  print CU "export TRGT_MODEL=$trgt_model{$PHYSICS}{'target_model'}\n" ;
- } else {
+ unless ( exists( ${trgt_model}{$PHYSICS}) ) {
   $error = $error." Cannot handle physics option PHYSICS=$PHYSICS \n";
  } ;
+
+
 
  # Check DYNAMICS
  unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
@@ -120,28 +95,22 @@ if ( $DFI eq yes ) { $NEINI=2 ; } else { $NEINI=0 } ;
 #
 # Check assimilation options
 #
+
 if ( $ANAATMO =~ /VAR/ ) {
 
    if ( $PHYSICS =~ /arome/ ) {
       $error = $error." No assimilation for this physics option PHYSICS=$PHYSICS \n";
    } ;
 
-   unless ( exists($domain_checks{$DOMAIN}{'JB'} ) ) {
-
+   if  ( $f_JBBAL eq 'undefined' || $f_JBCV eq 'undefined' ) {
       $error = $error." No JB statistis for this DOMAIN=$DOMAIN \n";
-      $error = $error." Available are:\n";
-
-      for $key ( sort keys %domain_checks ) {
-        if ( exists($domain_checks{$key}{'JB'} ) ) {
-            print " $key \n";
-        } ;
-      } ;
    } ;
 
 } ;
 
 #
 # Defining the truncation and C+I zone
+#
 $EZONE=11;
 $NDLUXG=$NLON - $EZONE ;
 $NDGUXG=$NLAT - $EZONE ;
@@ -158,6 +127,9 @@ if ( $NSMAX_QUAD  eq -1 ) {  $NSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 
 
+#
+# Update the sms/config_update.h file
+#
 foreach $var ( ('NDLUXG','NDGUXG','EZONE',
                 'NMSMAX_LINE','NSMAX_LINE',
                 'NSMAX_QUAD','NMSMAX_QUAD',

@@ -53,7 +53,7 @@ cat << EOF > PRE_PGD1.nam
 &NAM_SEABATHY XUNIF_SEABATHY=0., /
 EOF
 
-$BINDIR/PGD
+$MPPEXEC $BINDIR/PGD
 
 if [[ ! -s ${DOMAIN}.lfi ]]
 then

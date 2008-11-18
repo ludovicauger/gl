@@ -51,6 +51,7 @@ chomp $host;
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
    'BDDIR'      => '$HM_DATA/../'.$ENV{EXP}.'/ECMWF/',
+   'OBDIR'      => '$HM_DATA/../'.$ENV{EXP}.'/observations/',
  },
 
  'gimle' => {
