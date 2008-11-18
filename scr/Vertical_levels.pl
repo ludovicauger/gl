@@ -29,7 +29,8 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
 
   'ECMWF_60' => {
     'NLEV'=> '60',
-    'AHALF'=>'20.000000,
+    'AHALF'=>'0.000000,
+       20.000000,
        38.425343,
        63.647804,
        95.636963,
@@ -235,6 +236,16 @@ if ( $ARGV[1] ) { $param = $ARGV[1] ; } ;
 
  if ( $param eq TEST ) { exit 0 } ;
 
+ # Check consistency of this level definition
+  unless ( $vlev eq "BOUNDARIES") {
+   $nhalf = $levels{$vlev}{'NLEV'}+1  ;
+   foreach $test ('AHALF','BHALF') {
+      @nahalf = split(',',$levels{$vlev}{$test}) ;
+      $nahalf = scalar(@nahalf) ;
+      unless ( $nahalf == $nhalf ) { die "Error in $test definition for $vlev\n N$test=$nahalf, NLEV_HALF=$nhalf \n" ; } ;
+   } ;
+   
+  };
 
  if ( $vlev eq "BOUNDARIES") { $levels{$vlev}{'NLEV'} = $ENV{BDNLEV}; } ;
 
