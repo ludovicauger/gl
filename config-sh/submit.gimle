@@ -52,7 +52,7 @@ $par_job{'ZMPPEXEC'}        = 'export MPPEXEC="mpprun"' ;
 @scalar_list = ('Makegrib','Run_fldver','ClimateInter','Climate',
                 'Prep_ini_surfex','FirstGuess','Build_rootpack',
                 'Build_gmkpack','Postpp','gl_bd','e927_bd',
-                'Prepare_pgd');
+                'Prepare_pgd','RunInit');
 
 # Parallell jobs
 @par_list    = ('Forecast');

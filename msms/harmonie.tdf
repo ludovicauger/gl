@@ -24,7 +24,6 @@ edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
 edit DTGBEG $ENV{DTGBEG}
 edit DTGEND $ENV{DTGEND}
-edit VER_SDATE $ENV{VER_SDATE}
 ifeq($ENV{FULLSMS},yes)
 edit _mSMS_DocURL ""
 endif
@@ -216,7 +215,7 @@ endif
       endfamily # Hour
    endfamily # Date
    family Postprocessing
-         trigger ( Build == complete )
+      trigger ( Build == complete )
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
@@ -231,7 +230,7 @@ endif
 
          family Extract4ver
             task FetchOBS
-ifeq($ENV{OBSEXTR},no)
+ifeq($ENV{OBSEXTR},none)
             complete 1
 endif
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
@@ -239,7 +238,7 @@ loop(N,0,$ENV{LL},$ENV{ARCHINT})
 ifeq($ENV{FLDEXTR},no)
                complete 1
 endif
-if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
+if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq bufr) )
                trigger ( ../FetchOBS == complete )
 endif
                task Run_fldver

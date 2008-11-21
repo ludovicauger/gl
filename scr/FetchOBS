@@ -1,9 +1,16 @@
 #!/bin/sh
 
 # 
+# Dependend on environment variable OBSEXTR
+
+# OBSEXTR=bufr
 # Extract data in ASCII format for verification from a BUFR file
 # If BUFR file not available it will be extracted from MARS if 
 # we are at ECMWF
+#
+# OBSEXTR=vobs
+# Copy vobsYYYYMMDD.tar.gz from a local directory defined by VOBSDIR
+#
 #
 
 . header.sh
@@ -22,6 +29,8 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+if [ $OBSEXTR == bufr ] ; then
+
 # Get station list
 ln -fs $HM_LIB/scr/allsynop.list synop.list
 ln -fs $HM_LIB/scr/alltemp.list   temp.list
@@ -34,6 +43,7 @@ LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 while [ $CDTG -le $LDTG ]
 do
    DATE=`mandtg -date $CDTG`
+   scp $EXT_VOBS/vobs$DATE.tar.gz $EXTRARCH/vobs$DATE.tar.gz
    [[ -s $EXTRARCH/vobs$DATE.tar.gz ]] && \
    gzip -cd $EXTRARCH/vobs$DATE.tar.gz | tar xvf -
    CDTG=`mandtg $CDTG + 24`
@@ -142,8 +152,8 @@ if [ $USE_STNLIST = no ] ; then
    # to be used in Run_vfld
 
    obslist.pl .
-   mv found_list_synop $EXTRACH/.
-   mv found_list_temp  $EXTRACH/.
+   mv found_list_synop $EXTRARCH/.
+   mv found_list_temp  $EXTRARCH/.
 
 fi
 
@@ -161,6 +171,25 @@ do
    rm -f vobs${DATE}*
    CDTG=`mandtg $CDTG + 24`
 done
+
+elif [ $OBSEXTR == vobs ] ; then
+
+   CDTG=`echo $DTG | awk '{print substr($1,1,8)}'`00
+   LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
+
+   while [ $CDTG -le $LDTG ]
+   do
+      DATE=`mandtg -date $CDTG`
+      [[ -s $EXTRARCH/vobs${DATE}.tar.gz ]] || cp $VOBSDIR/vobs${DATE}.tar.gz $EXTRARCH
+      CDTG=`mandtg $CDTG + 24`
+   done
+
+else
+
+ echo "Unknown option in FetchOBS $OBSEXTR"
+ exit 1
+
+fi
 
 # Normal exit
 cd ..

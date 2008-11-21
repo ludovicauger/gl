@@ -2,7 +2,11 @@
 
 . header.sh
 
-set -x
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
 
 # Extract observations
 [[ -s $EXTRARCH ]] || mkdir -p $EXTRARCH
@@ -39,9 +43,9 @@ PROJECT=$EXP
 BASE=$HM_LIB/util/monitor
 
 # Definition of BIN,SCR and WRK directory
-BIN=\$BASE/bin
+BIN=$BINDIR
 SCR=\$BASE/scr
-WRK=\$BASE/wrk
+WRK=$WRK/$WDIR
 
 # Set which graphics you are using
 # MAGICS/GNUPLOT
@@ -114,7 +118,7 @@ SURFPLOT="GEN TIME MAP FREQ SCAT CONT XML DAYVAR"
 SURFAREAS="ALL"
 
 # Interval in hours between observations
-OBINT_SURF=03
+OBINT_SURF=06
 
 # Assimilation cycle interval
 FCINT_SURF=06
@@ -156,10 +160,15 @@ TEMPPLOT="GEN TIME VERT"
 OBINT_TEMP=12
 # Assimilation cycle interval
 FCINT_TEMP=12
+
 # Forecast lengths used for verification
 FCLEN_TEMP="00 06 12 18 24 36 48"
+
+# Forecast lengths used for vertical profiles
+FCLEN_TEMP_VERT="06 12 18 24 36 48"
+
 # TEMP levels to be verified
-LEV_LST="925 850 700 600 500 400 300 200 150 100 50"
+LEV_LST="925 850 700 600 500 300 200 150 100 50"
 
 # Areas for TEMP verification
 # Note that XML statistics will be defined for the
@@ -171,7 +180,7 @@ TEMPAREAS="ALL"
 # 2  PNG
 # 3  JPEG
 
-OUTPUT_TYPE=1
+OUTPUT_TYPE=2
 
 # Date
 # PERIOD_TYPE 1 : SDATE - EDATE, 2 : SDATE - EDATE in monthly pieces
@@ -181,7 +190,6 @@ OUTPUT_TYPE=1
 #
 
 PERIOD_TYPE=1
-
 
 SDATE=$SDATE
 EDATE=$EDATE
@@ -218,6 +226,8 @@ EOF
 ./Run_verobs_all || exit
 
 # Normal exit
+cd $WRK 
+rm -fr $WDIR
 trap 0
 
 exit

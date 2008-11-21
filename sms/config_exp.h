@@ -115,7 +115,8 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
 
 # **** Verification ****
 VERIFY=no                               # Run verification (yes|no)
-OBSEXTR=no                              # Extract observations from BUFR (yes|no)
+OBSEXTR=none                            # Extract observations from BUFR (bufr|vobs|none)
+VOBSDIR=none                            # Local directory pre-extractd vobs files
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
                                         # (yes)
@@ -351,7 +352,7 @@ export BDLIB BDDIR BDINT BDSTRATEGY
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT REDUCELFI POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
-export VERINT OBSEXTR FLDEXTR USE_STNLIST
+export VERINT OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
 
 export DR_HOOK_NOT_MPI=""

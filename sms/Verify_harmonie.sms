@@ -9,11 +9,13 @@ Verify_harmonie.sms: Run HARMONIE verification
 
  export DTGBEG=%DTGBEG%
  export DTGEND=%DTGEND%
- export VER_SDATE=%VER_SDATE%
 
  VHH=$( expr 24 - $FCINT )
  if [ $HH -ge $VHH -o $DTG -eq $DTGEND ] ; then
-    # Only run verification once every day
+
+    # Only run verification once every day or 
+    # at the end of the experiment
+
     %TASK%
  fi
 
