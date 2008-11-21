@@ -145,7 +145,7 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
 Cat_logs NODE.001_01
 
-mv SYL_BUF_TEST.lfi $WRK/SURFXINI.lfi
+mv SURFXINI.lfi $WRK/
    
 #
 # normal exit
