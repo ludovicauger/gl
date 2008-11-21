@@ -42,13 +42,15 @@ HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
 HM_EXP=$HM_DATA/$EXP		# experiment archive directory
 HM_CMODS=	 		# user modifications to all experiments
 
+export HM_HOME=${HM_HOME-"$HOME/hm_home"}
+
 # 3.  Path
 
 export PATH
 
-# Add HARMONIE to the path
+# Add HARMONIE directories to the path
 
-PATH=$HM_LIB/$HARMONIE_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$PATH
+PATH=$HM_LIB/scr:$HM_LIB/msms:$HM_HOME/$EXP:$PATH
 
 # 4. Utilities
 

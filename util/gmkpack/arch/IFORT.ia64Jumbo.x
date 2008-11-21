@@ -14,10 +14,10 @@ VCCNAME = icc
 
 CCNATIVE = icc
 
-# Native C linker for parallel programs
-# -------------------------------------
+# Native C linker flags
+# ---------------------
 
-LNK_MPCCNATIVE = icc
+LNK_MPCCNATIVE =
 
 # Fortran compiler default version (stamp)
 # ----------------------------------------
@@ -48,12 +48,12 @@ F90_NOCPPFLAG =
 # Fortran format flag
 # --------------------
 FREE_FRTFLAG = -free
-FIXED_FRTFLAG = -fixed
+FIXED_FRTFLAG = -nofree
 
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O2 -ip -fno-alias -align all -ftz -IPF-fp-speculationsafe 
+OPT_FRTFLAGS = -g -O2 -ip -fno-alias -align all -ftz -fp-speculationsafe
 OPT_VCCFLAGS = -g -O2
 
 # Debugging compilation flag
@@ -80,10 +80,10 @@ LIST_EXTENSION = lst
 # Additive compilation flags
 # --------------------------
 
-MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL
-MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DHIGHRES -DADDRESS64 -DINTEL
-MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DHIGHRES -DADDRESS64 -DINTEL
+MACROS_FRT = -DBLAS -DLINUX -DLITTLE_ENDIAN -DLITTLE -DHIGHRES -DADDRESS64 -DINTEL -D__INTEL_COMPILER -D_RTTOV_DO_DISTRIBCOEF
+MACROS_CC = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DCANARI -DSTATIC_LINKING -DXPRIVATE=PRIVATE -DHIGHRES -DADDRESS64 -DINTEL -DINTERCEPT_ALLOC -DUSE_ALLOCA_H
 MACROS_BL95 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DIS_MAIN_PROG -DSTATIC_LINKING -DHIGHRES -DADDRESS64 -DINTEL
+MACROS_ODB98 = -DLINUX -DLITTLE_ENDIAN -DLITTLE -DXPRIVATE=PRIVATE -UINTERCEPT_ALLOC -UUSE_ALLOCA_H -DHIGHRES -DADDRESS64 -DINTEL
 
 # Fortran (cross-)linker
 # ----------------------
@@ -95,7 +95,7 @@ LNK_STD = ifort
 
 LNK_MPI = ifort
 
-# cc (cross-)linker
+# Cc (cross-)linker
 # -----------------
 
 LNK_CC = icc
@@ -103,8 +103,7 @@ LNK_CC = icc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS =
-
+LNK_FLAGS = -v -fp-stack-check
 
 # Fortran Flag for start/end group libraries
 # ------------------------------------------
@@ -130,7 +129,7 @@ LD_USR01 = $AUXLIBS/librgbR64.a
 # "Bufr decoding":
 LD_USR02 = $AUXLIBS/libbufrR64.a
 # "ec":
-LD_USR03 = $AUXLIBS/libecliteR64.a
+LD_USR03 =
 # "Gribex (or emos)":
 LD_USR04 = $AUXLIBS/libgribexR64.a
 # "ecmwf field database":
@@ -148,20 +147,20 @@ LD_USR09 = $AUXLIBS/liboasisdummyR64.a
 # ----------------------------------------------------
 
 # Lapack:
-LD_LANG01 = /opt/intel_mkl_90_018/lib/64/libmkl_lapack.a
+LD_LANG01 = /opt/intel_mkl_10_011/lib/64/libmkl_lapack.a
 # Blas:
-LD_LANG02 = /opt/intel_mkl_90_018/lib/64/libmkl.so
+LD_LANG02 = /opt/intel_mkl_10_011/lib/64/libmkl.so
 
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 # ------------------------------------------------------------------------------
 
 LD_SYS01 = $AUXLIBS/libibmdummyR64.a
-LD_SYS02 = /usr/lib/gcc/ia64-suse-linux/4.1.2/libgcc.a
-LD_SYS03 = /opt/intel_fc_91_045/lib/libguide.a
+LD_SYS02 = /usr/local/gcc-4.3.1/lib/gcc/ia64-unknown-linux-gnu/4.3.1/libgcc.a
+LD_SYS03 = /opt/intel_fc_10_0_026/lib/libguide.a
 LD_SYS04 = /usr/lib/libpthread.a
 LD_SYS05 = /usr/lib/libm.a
-LD_SYS06 = /usr/lib/gcc/ia64-suse-linux/4.1.2/libgcov.a
-LD_SYS07 = /opt/intel_fc_91_045/lib/libirc.a
+LD_SYS06 = /usr/local/gcc-4.3.1/lib/gcc/ia64-unknown-linux-gnu/4.3.1/libgcov.a
+LD_SYS07 = /opt/intel_fc_10_0_026/lib/libirc.a
 
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
