@@ -477,6 +477,15 @@
   'NPDVAR' => '2,',
   'NVDVAR' => '4,',
  },
+ NAMFA=>{
+  'YFACLF' => '\'CLOUD FRACTION\',',
+  'YFAG' => '\'GRAUPEL\',',
+  'YFAI' => '\'SOLID_WATER\',',
+  'YFAL' => '\'LIQUID_WATER\',',
+  'YFAR' => '\'RAIN\',',
+  'YFAS' => '\'SNOW\',',
+  'YFATKE' => '\'TKE\',',
+ },
  NAMFPC=>{
   'LPUTZS' => '.TRUE.,',
 },
@@ -1505,6 +1514,9 @@ NAMXFU=>{
 %pp_arome=(
  NAMAFN=>{
   'TFP_Q%LLGP' => '.TRUE.,',
+ },
+ NAMCFU=>{
+  'LFPLSG' => '.TRUE.,',
  },
  NAMCT0=>{
   'LAROME' => '.TRUE.,',

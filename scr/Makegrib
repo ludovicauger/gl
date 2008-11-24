@@ -98,7 +98,7 @@ while [ $FULLMIN -lt $MAXMIN ] ; do
 
     if [ $GTYPE = "his" ] ; then
       A=ICMSH${CNMEXP}+$FFFF         # Atmospheric file
-      S=AROMOUT_.$FFF.lfi            # Surfex file
+      S=AROMOUT_.$FFFF.lfi            # Surfex file
       G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
       GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
     else

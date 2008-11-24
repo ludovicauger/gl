@@ -230,7 +230,7 @@ endif
 
          family Extract4ver
             task FetchOBS
-ifeq($ENV{OBSEXTR},none)
+ifeq($ENV{OBSEXTR},no)
             complete 1
 endif
 loop(N,0,$ENV{LL},$ENV{ARCHINT})
