@@ -400,6 +400,10 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
+          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
+     x      afull,bfull,
+     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+         lhave_rh=.true.
 
 #endif
 
