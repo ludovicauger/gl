@@ -840,7 +840,11 @@ DO JSTEP=NSTAR2,ISTOP
       IF(LLWRRE) THEN
         CLCONF(1:1)='F'
       ELSE
-        CLCONF(1:1)='A'
+        IF(LLSMLPP) THEN
+          CLCONF(1:1)='S'
+        ELSE
+          CLCONF(1:1)='A'
+        ENDIF
       ENDIF
     ELSEIF(LLWRRE) THEN
       CLCONF(1:1)='R'
@@ -975,13 +979,15 @@ DO JSTEP=NSTAR2,ISTOP
 
     IF(LLWRTRA) THEN
       CLCONF(1:1)='T'
-    ELSEIF(LLSMLPP) THEN
-        CLCONF(1:1)='S'
     ELSEIF(LLMLPP) THEN
       IF(LLWRRE) THEN
         CLCONF(1:1)='F'
       ELSE
-        CLCONF(1:1)='A'
+        IF(LLSMLPP) THEN
+          CLCONF(1:1)='S'
+        ELSE
+          CLCONF(1:1)='A'
+        ENDIF
       ENDIF
     ELSEIF(LLWRRE) THEN
       CLCONF(1:1)='R'

@@ -373,7 +373,7 @@ REAL(KIND=JPRB), DIMENSION (KLON,1) :: ZLAT, ZLON, ZZENITH, ZZS, ZALB_UV
 REAL(KIND=JPRB) :: ZEMIS (KLON)
 !    Integers
 INTEGER(KIND=JPIM) :: JLEV, JLON, JRR, JGFL
-INTEGER (KIND=JPIM) :: IPOS
+INTEGER (KIND=JPIM) :: IPOS, IOFF_MFSHAL, IEZDIAG_CHEM
 INTEGER(KIND=JPIM) :: IMODE,JCHA,&
  & JSG,JL, JJ ,JK, JR, IFLUX, IRAD
 INTEGER(KIND=JPIM) :: ILONMNH   ! useful size of klon arrays for mesonh physics
@@ -415,6 +415,7 @@ REAL(KIND=JPRB) :: ZDEPTH_HEIGHT_LOW(KLON,KLEV)
 ! AJOUT POUR TURB
 !    4D arrays
 REAL(KIND=JPRB),  DIMENSION(KLON,1,KLEV+2,NGFL_EXT):: ZZI_SVS, ZZI_SVM
+REAL(KIND=JPRB),  DIMENSION (KLON,KLEV,NGFL_EZDIAG):: ZZI_PEZDIAG
 
 !    3D arrays
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZTHVREFM  ! thetav de l etat 
@@ -560,6 +561,7 @@ PTENDW=0.0_JPRB
 PTENDR=0.0_JPRB
 PTENDTKE=0.0_JPRB
 PTENDEXT=0.0_JPRB
+
 !  FIELDS TO BE ADJUSTED (local arrays modified by ac_adjust)
 
 ZQVM=PQVM
@@ -656,7 +658,8 @@ ZCF_MF=0.0_JPRB
 ZFLXZTHVMF=0.0_JPRB
 ZZI_SVS=0.0_JPRB
 
-
+!initialisation of first useful field for EZDIAG use in Chemistry/Dust
+IOFF_MFSHAL=1
 
 DO JLEV = KTDIA, KLEV
   DO JLON = KIDIA, KFDIA
@@ -1052,6 +1055,7 @@ IF (LMICRO) THEN
   ZZI_RSAVE=ZZI_RS
 
 IF (LMFSHAL .AND. (CMF_CLOUD=='DIRE')) THEN
+  IOFF_MFSHAL=IOFF_MFSHAL+2
   IF (KSTEP==0) THEN
      ZRC_MF=0.
      ZCF_MF=0.
@@ -1069,7 +1073,7 @@ IF (LMFSHAL .AND. (CMF_CLOUD=='DIRE')) THEN
     ZCF_MF(JLON,1,KLEV+2)=ZCF_MF(JLON,1,KLEV+1)
   ENDDO
   ENDIF
-PEZDIAG=0.
+PEZDIAG=0._JPRB
 ENDIF
 
   CALL ARO_ADJUST (ILONMNH,KLEV,NRR,KSTEP+1,&
@@ -1176,7 +1180,7 @@ ENDIF
     
     IF (LFLEXDIA) THEN
       CLNAME='T'//CLVARNAME(JR)//'ADJU'
-      ZTMPAF(:,:)=(PTENDR(:,:,JR)-ZTENDBKP(:,:))*PDELPM(:,:)
+      ZTMPAF(:,:)=(PTENDR(:,:,JR)-ZTENDBKP(:,:))*PDELPM(:,:)*ZINVG
       CALL ADD_FIELD_3D(ZTMPAF(:,:),CLNAME,'T','ARP',.TRUE.,.TRUE.)
     ENDIF 
   ENDDO
@@ -1246,15 +1250,18 @@ ENDDO
 
 
 ! specific to new data flow for diagnostics
-
-CALL ARO_SUINTBUDGET(KLON,KLEV,KSTEP,KFDIA,ZQDM,ZZI_EXNREFM,PCPM) 
+IF (LFLEXDIA) THEN
+  CALL ARO_SUINTBUDGET(KLON,KLEV,KSTEP,KFDIA,ZQDM,ZZI_EXNREFM,PCPM) 
+ENDIF
 
 !     --------------------------------------------------------------------
 !     5 - COMPUTE DUST PROPERTIES FOR RADIATION IF LRDUST=T
 !     --------------------------------------------------------------------
 IF (LRDUST) THEN
   ZZI_SVSAVE=ZZI_SVM
+  PEZDIAG(:,:,IOFF_MFSHAL:NGFL_EZDIAG)=0.0_JPRB
 ! input dust scalar concentration in ppp from
+ IEZDIAG_CHEM=NGFL_EZDIAG-IOFF_MFSHAL+1 
  CALL ARO_MNHDUST (ILONMNH,KLEV,NGFL_EXT, PDT,            &
         &          ZZI_SVM(KIDIA:KFDIA,:,:,1:NGFL_EXT),   &
         &          ZZZ(KIDIA:KFDIA,:,:),                  &
@@ -1266,7 +1273,11 @@ IF (LRDUST) THEN
         &          ZPIZA_DST(KIDIA:KFDIA,:,:),            &
         &          ZCGA_DST(KIDIA:KFDIA,:,:),             &
         &          ZTAUREL_DST(KIDIA:KFDIA,:,:),          &
-        &          ZAERD(KIDIA:KFDIA,:)                   )
+        &          ZAERD(KIDIA:KFDIA,:),                  &
+        &          IEZDIAG_CHEM,                           &
+        &          ZZI_PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)           )
+
+PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)=ZZI_PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)
 
 
 ! return to tendency
@@ -2081,6 +2092,8 @@ IMONTH = (NINDAT - 10000*IYEAR ) / 100
 ! JOUR DU MOIS
 IDAY = NINDAT - 10000*IYEAR - 100*IMONTH
 
+PEZDIAG(:,:,IOFF_MFSHAL:NGFL_EZDIAG)=0.0_JPRB
+
 DO JLON = KIDIA,KFDIA
   ZLAT(JLON,1) = 180. * ASIN(PGEMU(JLON)) / (2.*ASIN(1.))
   ZLON(JLON,1) = 180. * PGELAM(JLON) / (2.*ASIN(1.))
@@ -2098,6 +2111,7 @@ DO JGFL=1,NGFL_EXT
   ENDDO
 ENDDO
 
+    IEZDIAG_CHEM=NGFL_EZDIAG-IOFF_MFSHAL+1 
     CALL ARO_MNHC(ZZI_SVS(KIDIA:KFDIA,1:1,1:KLEV+2,1:NGFL_EXT),       &
              & ZZI_RHODREFM(KIDIA:KFDIA,1:1,1:KLEV+2),                &
              & PDT,ZZI_THM(KIDIA:KFDIA,1:1,1:KLEV+2),                 &
@@ -2107,7 +2121,13 @@ ENDDO
              & ZALB_UV(KIDIA:KFDIA,1:1), ZZS(KIDIA:KFDIA,1:1),        &
              & ZZENITH(KIDIA:KFDIA,1:1),ZZZ(KIDIA:KFDIA,1:1,1:KLEV+2),&
              & IYEAR,IMONTH,IDAY, REAL(RHGMT,JPRB)+PDT/2.,            &
-             & ILONMNH,KLEV,NGFL_EXT, NRR, KSTEP+1, NULOUT )
+             & ILONMNH,KLEV,NGFL_EXT, NRR, KSTEP+1,NULOUT,IEZDIAG_CHEM,&
+             & ZZI_PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)           )
+
+    PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)=&
+                       &ZZI_PEZDIAG(KIDIA:KFDIA,:,IOFF_MFSHAL:NGFL_EZDIAG)
+!
+
 !
 !inversion niveau de la tendance des scalaires passifs
 

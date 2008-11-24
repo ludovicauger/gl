@@ -48,10 +48,10 @@ CONTAINS
     REAL, PARAMETER                          :: EPSILON=1.e-8 !a very low number for optical depth in a layer
 
     !OUTPUT
-    REAL, DIMENSION(:,:,:,:),INTENT(OUT)     :: PPIZA_WVL   !O [-] single scattering albedo of dust layer for all SW wavelengths
-    REAL, DIMENSION(:,:,:,:),INTENT(OUT)     :: PCGA_WVL    !O [-] assymetry factor for dust layer for all SW wavelengths
-    REAL, DIMENSION(:,:,:,:),INTENT(OUT)     :: PTAUREL_WVL !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl 
-    REAL, DIMENSION(:,:,:), INTENT(OUT)      :: PTAU550     !O [-] opt.depth at 550nm for all dust layer
+    REAL, DIMENSION(:,:,:,:),INTENT(INOUT)     :: PPIZA_WVL   !O [-] single scattering albedo of dust layer for all SW wavelengths
+    REAL, DIMENSION(:,:,:,:),INTENT(INOUT)     :: PCGA_WVL    !O [-] assymetry factor for dust layer for all SW wavelengths
+    REAL, DIMENSION(:,:,:,:),INTENT(INOUT)     :: PTAUREL_WVL !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl 
+    REAL, DIMENSION(:,:,:), INTENT(INOUT)      :: PTAU550     !O [-] opt.depth at 550nm for all dust layer
 
     !LOCAL VARIABLES
     REAL, DIMENSION(SIZE(PSVT,1),SIZE(PSVT,2),SIZE(PSVT,3), SIZE(PSVT,4)) :: ZSVT 

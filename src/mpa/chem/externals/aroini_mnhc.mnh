@@ -142,8 +142,6 @@ CNUCLEATION   = "NONE" ! sulfates nucleation scheme
 
 LDUST      = ODUST
 LDSTINIT   = OINITDUST
-CRGUNITD   = 'MASS'   ! type of log-normal geometric mean radius given
-!                                     ! in nameliste (mass on number)
 LVARSIG    = .FALSE.   ! switch to active pronostic dispersion for all modes
 LSEDIMDUST = .FALSE.   ! switch to active aerosol sedimentation
 XSIGMIN   = 1.20      ! minimum dispersion value for dust mode

@@ -11,7 +11,9 @@ SUBROUTINE ARO_MNHDUST(KLON,KLEV,KSV,PTSTEP &
        ,PCGA_WVL    & !O [-] assymetry factor for dust layer
        ,PTAUREL_WVL & !O [-] opt.depth/opt.depth(550) for dust
        ,PAER        & !O [-] ext coeff at 550 for dust
-       )
+       ,NDIAG       & !I [-] nb of diagnostics
+       ,PPEZDIAG     & !IO [-] diag Nb/m3,ug/m3,rg(nb;um),rg(m;um),SSA,assym,AOD/550,mode & wvl
+        )
 
 !
 !*** *ARO_MNHDUST*
@@ -46,17 +48,19 @@ USE PARKIND1  ,ONLY : JPIM,JPRB
     INTEGER(KIND=JPIM),   INTENT(IN)   :: KSWB     !I  number of shortwave wavelengths
     INTEGER(KIND=JPIM),   INTENT(IN)   :: KTCOUNT  !I  number of time step
     REAL(KIND=JPRB),      INTENT(IN)   :: PTSTEP   ! Time step
-    REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2,KSV),INTENT(INOUT)   :: PSVT !I [moments/molec_{air}] transported moments of dust
+    INTEGER(KIND=JPIM),   INTENT(IN)   :: NDIAG   ! nb of diagnostics
     REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),INTENT(IN)    :: PZZ        !I [m] height of layers
     REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),INTENT(IN)    :: PRHODREF   !I [kg/m3] density of air
     REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),INTENT(IN)    :: PTHT       !I [K] potentiel temperature
     REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2),INTENT(IN)    :: PPABST     !I [Pa] pressure
 
     !OUTPUT
-    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT) :: PPIZA_WVL   !O [-] single scattering albedo of dust layer for all SW wavelengths
-    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT) :: PCGA_WVL    !O [-] assymetry factor for dust layer for all SW wavelengths
-    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT) :: PTAUREL_WVL !O [-] opt.depth/opt.depth(550) for dust layer for all SW wvl 
-    REAL(KIND=JPRB), DIMENSION(KLON,KLEV),     INTENT(INOUT) :: PAER        !O [-] ext coeff at  550 for dust layer
+    REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2,KSV),INTENT(INOUT) :: PSVT !I [moments/molec{air}] transported moments of dust
+    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)   :: PPIZA_WVL   !O [-] SSA of dust layer for all SW wavelengths
+    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)   :: PCGA_WVL    !O [-] assymetry for dust layer for all SW wvl
+    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,KSWB),INTENT(INOUT)   :: PTAUREL_WVL !O [-] AOD/550 for dust layer for all SW wvl 
+    REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NDIAG),INTENT(INOUT)  :: PPEZDIAG
+    REAL(KIND=JPRB), DIMENSION(KLON,KLEV),      INTENT(INOUT)  :: PAER
 
 END SUBROUTINE ARO_MNHDUST
 END INTERFACE

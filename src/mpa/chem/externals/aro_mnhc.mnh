@@ -5,7 +5,7 @@
                           PALB_UV, PZS, PZENITH, PZZ,   &
                           KYEAR, KMONTH, KDAY, PTIME,   &
                           KLON,KLEV,NSV, KRR,           &
-                          KTCOUNT, KLUOUT )
+                          KTCOUNT, KLUOUT,NDIAG,PPEZDIAG )
 !!    ###################################################
 !!
 !!*** *ARO_MNHC*  monitor of the chemical module of MesoNH-C
@@ -136,12 +136,14 @@ INTEGER, INTENT(IN)    :: KDAY        ! Current Day
 REAL,    INTENT(IN)    :: PTIME       ! Current time in second
 INTEGER, INTENT(IN)    :: KTCOUNT     ! iteration count
 INTEGER, INTENT(IN)    :: KLUOUT      ! unit for output listing count
+INTEGER, INTENT(IN)   :: NDIAG   ! nb of diagnostics
+REAL, DIMENSION(KLON,KLEV,NDIAG),INTENT(INOUT)   :: PPEZDIAG !O [-] Diagnostics table
 
 !
 !
 !*      0.2    declarations of local variables
 !
-INTEGER :: JM,JI,JK,JL      ! loop counters
+INTEGER :: JM,JI,JK,JL,JK1  ! loop counters
 REAL    :: ZDTSOLVER        ! timestep for the solver
 !
 REAL, DIMENSION(:,:), ALLOCATABLE :: ZCHEM, ZOLDCHEM, ZNEWCHEM 
@@ -156,7 +158,7 @@ REAL    :: ZDEN2MOL
 TYPE(METEOTRANSTYPE), DIMENSION(:), ALLOCATABLE  :: TZM 
         ! meteo variables to be transferred into CCS
 !
-INTEGER                :: JSV,JN,JJ          ! loop index for SV
+INTEGER                :: JN ! loop index for SV
 INTEGER                :: ILAT
 !
 !-------------------------------------------------------------------------------
@@ -208,6 +210,7 @@ REAL, DIMENSION(:),   ALLOCATABLE :: ZLAMBDA, ZMU, ZSO4RAT
 REAL,DIMENSION(KLON,1,KLEV+2,NSV)  :: ZSVT
 REAL,DIMENSION(KLON,1,KLEV+2,JPIN) :: ZXSEDA
 REAL,DIMENSION(KLON,1,JPIN)        :: ZVDEPAERO
+REAL,DIMENSION(KLON,KLEV+2,NDIAG)  :: ZPEZDIAG 
 !
 !-------------------------------------------------------------------------------
 !
@@ -345,10 +348,10 @@ PRSVS(:,:,:,:) = ZSVT(:,:,:,:) / PTSTEP
 
 ENDIF
 !
-IF (.NOT.ALLOCATED(TZM))       ALLOCATE(TZM(ISVECNPT))
-IF (.NOT.ALLOCATED(ZCHEM))     ALLOCATE(ZCHEM(ISVECNPT,NEQ))
-IF (.NOT.ALLOCATED(ZOLDCHEM))  ALLOCATE(ZOLDCHEM(ISVECNPT,NEQ))
-IF (.NOT.ALLOCATED(ZNEWCHEM))  ALLOCATE(ZNEWCHEM(ISVECNPT,NEQ))
+ALLOCATE(TZM(ISVECNPT))
+ALLOCATE(ZCHEM(ISVECNPT,NEQ))
+ALLOCATE(ZOLDCHEM(ISVECNPT,NEQ))
+ALLOCATE(ZNEWCHEM(ISVECNPT,NEQ))
 IF (LORILAM) THEN
 ALLOCATE(ZAERO(ISVECNPT,NSV_AER))
 ALLOCATE(ZM(ISVECNPT,JPIN))
@@ -575,9 +578,29 @@ DO JN = 1, NSV_AER
                           (PTSTEP * ZDEN2MOL * ZRHODREF(JI,1,JK))
    END DO
  END DO
+ZPEZDIAG(:,:,:) = 0.
+DO JN = 1, JPMODE
+!Vectorization:
+!ocl novrec
+!cdir nodep
+  DO JM=0,ISVECNPT-1
+    JI=JM-IDTI*(JM/IDTI)+ISVECMASK(1,JL)
+    JK=JM/(IDTI*IDTJ)-IDTK*(JM/(IDTI*IDTJ*IDTK))+ISVECMASK(5,JL)
+    ZPEZDIAG(JI,JK,JN) = ZN0(JM+1,JN) 
+    ZPEZDIAG(JI,JK,JPMODE+JN) = ZRG0(JM+1,JN) 
+  END DO
+END DO
+PPEZDIAG(:,:,:) = 0.
+DO JN = 1, NDIAG
+  DO JK=1,KLEV
+    JK1=KLEV+2-JK
+    PPEZDIAG(:,JK,JN) = ZPEZDIAG(:,JK1,JN)
+  ENDDO
+ENDDO
 !
 END IF
 !
+
 !*       3.5   return result to Arome scalar variables
 !
 DO JN = 1, NSV_CHEM
@@ -631,6 +654,7 @@ IF (LORILAM) THEN
   DEALLOCATE(ZDENAIR)
   DEALLOCATE(ZFRAC)
   DEALLOCATE(ZMI)
+  DEALLOCATE(ZSOLORG)
 END IF
 
 !

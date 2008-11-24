@@ -5,7 +5,7 @@ INTERFACE
                           PALB_UV, PZS, PZENITH, PZZ, &
                           KYEAR, KMONTH, KDAY, PTIME, &
                           KLON,KLEV,NSV, KRR,         &
-                          KTCOUNT, KLUOUT )
+                          KTCOUNT, KLUOUT,NDIAG,PPEZDIAG)
 !!
 !!*** *ARO_MNHC*  monitor of the chemical module of MesoNH-C
 !!
@@ -90,6 +90,9 @@ INTEGER(KIND=JPIM), INTENT(IN)    :: KDAY        ! Current Day
 REAL(KIND=JPRB),    INTENT(IN)    :: PTIME       ! Current time in second
 INTEGER(KIND=JPIM), INTENT(IN)    :: KTCOUNT     ! iteration count
 INTEGER(KIND=JPIM), INTENT(IN)    :: KLUOUT      ! unit for output listing count
+INTEGER(KIND=JPIM),   INTENT(IN)   :: NDIAG   ! nb of diagnostics
+REAL(KIND=JPRB), DIMENSION(KLON,KLEV,NDIAG),INTENT(INOUT)  :: PPEZDIAG
+
 !
 !
 END SUBROUTINE ARO_MNHC
