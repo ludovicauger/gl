@@ -184,6 +184,10 @@ elif [ $OBSEXTR == vobs ] ; then
       CDTG=`mandtg $CDTG + 24`
    done
 
+elif [ $OBSEXTR == none ] ; then
+
+ echo "No vobs data extracted"
+
 else
 
  echo "Unknown option in FetchOBS $OBSEXTR"

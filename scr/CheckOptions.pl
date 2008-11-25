@@ -13,6 +13,7 @@ foreach $var ( qw/ HOST_MODEL HM_LIB
                    NSMAX_LINE NMSMAX_LINE
                    NSMAX_QUAD NMSMAX_QUAD
                    f_JBCV f_JBBAL
+                   VERIFY OBSEXTR VOBSDIR
                    / ) {
    $$var=$ENV{$var} || push @lackenv, $var;
 }
@@ -76,8 +77,6 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
   $error = $error." Cannot handle physics option PHYSICS=$PHYSICS \n";
  } ;
 
-
-
  # Check DYNAMICS
  unless ( exists( ${trgt_model}{$PHYSICS}{$DYNAMICS}) ) {
   $error = $error." Cannot handle dynamics option DYNAMICS=$DYNAMICS for PHYSICS=$PHYSICS \n";
@@ -107,6 +106,24 @@ if ( $ANAATMO =~ /VAR/ ) {
    } ;
 
 } ;
+
+#
+# Check verification options
+#
+
+if ( $VERIFY eq yes ) {
+
+ if ( $OBSEXTR eq none ) { 
+      $error = $error." OBSEXTR should not be none when VERIFY is $VERIFY \n";
+ } ;
+
+ if ( $OBSEXTR eq vobs and $VOBSDIR eq none) { 
+      $error = $error." VOBSDIR should not be none when OBSEXTR is $OBSEXTR \n";
+ } ;
+
+};
+
+
 
 #
 # Defining the truncation and C+I zone

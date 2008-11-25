@@ -81,7 +81,6 @@
   'CFPATH' => '\'ICMSH\',',
  },
  NAMOPH=>{
-  'CFNHWF' => '\'ECHIS\',',
   'NCADFORM' => '1,',
  },
 );
