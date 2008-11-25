@@ -40,7 +40,11 @@ fi
 # Printout Jbdiagn (it makes sense if the ALADIN exec
 # comes from upgraded code for B-matrix diagnostics)
 JBDIAGN="Y"
-
+#---------------------------------------------------
+# NAMELISTS
+#---------------------------------------------------
+# OULAN nml
+f_OULANNML=namel_oulanbufr
 #---------------------------------------------------
 # Observations file
 #---------------------------------------------------
