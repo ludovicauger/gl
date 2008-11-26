@@ -9,11 +9,15 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 #
-# Prepare initial surfex file.
+# Prepare initial surfex file by the following method:
 #
-# GRIB ------> ALADIN/FA ------> AROME/FA+LFI
+# GRIB ------> ALADIN/FA ------> SURFEX/LFI
 #        gl              fullpos
 #
+#
+
+ INFILE=$1
+OUTFILE=$2
 
 #
 # The atmosphere is not really use so we only give some 
@@ -22,6 +26,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 PREP_VLEV=SURFEX_DUMMY
 
+# Check the existance of this level definition
 perl -S Vertical_levels.pl $PREP_VLEV TEST || exit
 
 YY=`echo $DTG | awk '{print substr($1,1,4)}'`
@@ -32,6 +37,7 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 MLL=0
 MLL=`perl -e "printf('%3.3i', '$MLL')"` 
 
+# Find the correct climate month
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
 
@@ -68,20 +74,18 @@ echo ' /' >> naminterp
 
 #### First GRIB to ALADIN/FA by gl
 
- FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-
  ln -sf $BDCLIM/m$CM climate_aladin
 
  export DR_HOOK_NOT_MPI=1
- $BINDIR/gl $FILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
+ $BINDIR/gl $INFILE -o ICMSH${CNMEXP}INIT $GLFLAG -s -n naminterp || exit
 
 else # $HOST_MODEL = "ald"
 
-#
-# Get the host forecast
-#
- FILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
- ln -sf  $FILE ICMSH${CNMEXP}INIT
+ #
+ # Link the input file
+ #
+
+ ln -sf $INFILE ICMSH${CNMEXP}INIT
 
 fi
 
@@ -140,12 +144,13 @@ echo ' /' >> namprov
 
 cat namdim namprov > fort.4
 
+# Run e927
 export DR_HOOK_NOT_MPI=0
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
 Cat_logs NODE.001_01
 
-mv SURFXINI.lfi $WRK/
+mv SURFXINI.lfi $OUTFILE
    
 #
 # normal exit

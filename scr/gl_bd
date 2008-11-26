@@ -23,8 +23,9 @@ set -x
 
  FG=no
 
- while getopts h:i:o:f:e:a:b:o:m:z:g:q: opt; do
+ while getopts c:h:i:o:f: opt; do
                 case $opt in
+                        c)      CLIMATE=$OPTARG  ;;
                         h)      MLL=$OPTARG  ;;
                         i)      INFILE=$OPTARG  ;;
                         o)      OUTFILE=$OPTARG  ;;
@@ -118,14 +119,13 @@ echo ' /' >> naminterp
 # Climate file
 CDTG=$( mandtg $DTG + $MLL )
 CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
-ln -sf $CLIMDIR/m$CM climate_aladin
+ln -sf $CLIMATE/m$CM climate_aladin
 
 # Run the interpolation
 
-$BINDIR/gl $INFILE -o $OUTFILE $GLFLAG -s -n naminterp || exit
+$BINDIR/gl $INFILE -o ./tmpfile $GLFLAG -s -n naminterp || exit
 
-# Copy the file to the $WRK
-mv $OUTFILE $WRK/.
+mv ./tmpfile $OUTFILE
 
 # Normal exit
 cd ..

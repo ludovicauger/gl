@@ -24,7 +24,7 @@ SWEEP:
 
         $error = "";
         for $path ( sort keys %VAR_V ) {
-           if ( $VAR_V{$path} =~ /6/ && ! ($path =~ /:HH/) ) {
+           if ( $VAR_V{$path} =~ /6/ && ! ($path =~ /:HH/) && ! ($path =~/YMD/) ) {
              $error = "ABORTED IN $path \n";
            } ;
            if ( $path eq "/$EXP" && $VAR_V{$path} =~ /1/ ) {

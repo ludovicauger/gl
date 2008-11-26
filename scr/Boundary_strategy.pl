@@ -15,6 +15,16 @@
 #                   12h old boundaries at 00 and 12 and
 #                   06h old boundaries at 06 and 18
 #
+# The output bdstrategy file has the format of 
+# NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD
+#
+# Where 
+# NNN        is the input hour
+# YYYYMMDDHH is the valid hour for this boundary
+# INT_BDFILE is the final boundary file
+# BDFILE     is the input boundary file
+# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MARS, ECFS or via scp
+#
 # Extended usage
 # EXT_BDDIR and EXT_ACCESS can be defined by user
 # If we in sms/config_exp.h define e.g.
@@ -32,22 +42,28 @@
 
  %rules = (
    'hir' => {
-      EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
+      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.lfi',
+      INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'an@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'Access_lpfs -from',
+      EXT_BDDIR =>'ec:/hirlam/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
    },
    'ifs' => {
-      EXT_BDDIR =>'',
+      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.lfi',
+      INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       AN => 'fc@YYYY@@MM@@DD@_@HH@+@LLL@',
       EXT_ACCESS => 'Get_ec2aladin',
+      EXT_BDDIR =>'',
    },
    'ald' => {
+      INT_SINI_FILE =>$ENV{WRK}.'/SURFXINI.lfi',
+      INT_BDFILE =>$ENV{WRK}.'/ELSCF'.$ENV{CNMEXP}.'ALBC@NNN@',
       FC => 'ICMSH'.$ENV{CNMEXP}.'+0@LLL@',
       AN => 'MXMIN1999+0@LLL@',
-      EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
       EXT_ACCESS => 'Access_lpfs -from',
+      EXT_BDDIR => $ENV{ECFSLOC}.':/'.$ENV{USER}.'/harmonie/'.$ENV{BDLIB}.'/@YYYY@/@MM@/@DD@/@HH@',
    },
  ) ;
 
@@ -79,12 +95,24 @@ print "HOST_MODEL: $ENV{HOST_MODEL}\n";
 
 $rules{$host_model}{BDDIR} = $ENV{BDDIR} ;
 
+# Pick up environment driven rules
+if ( $ENV{INT_BDFILE} ) { $rules{$host_model}{INT_BDFILE}  = $ENV{INT_BDFILE}  ; } ;
 if ( $ENV{EXT_BDDIR}  ) { $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}  ; } ;
 if ( $ENV{EXT_ACCESS} ) { $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; } ;
 
 print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
 print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
-print "\n";
+print "INT_BDFILE: $rules{$host_model}{INT_BDFILE}\n";
+
+print "\n# The output bdstrategy file has the format of \n";
+print "# NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD \n";
+print "# where \n";
+print "# NNN        is the input hour\n";
+print "# YYYYMMDDHH is the valid hour for this boundary\n";
+print "# INT_BDFILE is the final boundary file\n";
+print "# BDFILE                is the input boundary file\n";
+print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MARS, ECFS or via scp\n\n";
+#
 
 # Create a list of expected boundaries
 
@@ -99,6 +127,7 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
 
   SEARCH : while ( $found_file eq 0 ) { 
 
+    $int_bdfile = $rules{$host_model}{INT_BDFILE} ;
     $bdpath     = $rules{$host_model}{BDDIR} ;
     $ext_bdpath = $rules{$host_model}{EXT_BDDIR} ;
 
@@ -146,22 +175,34 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
       '@DD@'   => substr($mdtg,6,2),
       '@HH@'   => substr($mdtg,8,2),
       '@LLL@'  => $ii,
+      '@NNN@'  => $i / $bdint,
     );
+
+    # Parse the surfex path on the first round
+    if ( $i == 0 && $ENV{SURFACE} eq surfex ) {
+      if ( $ENV{INT_SINI_FILE}  ) { $rules{$host_model}{INT_SINI_FILE}  = $ENV{INT_SINI_FILE}  ; } ;
+      $int_sini_file = $rules{$host_model}{INT_SINI_FILE} ;
+      for $key ( keys %keywords ) { $int_sini_file = change_key($key,$keywords{$key},$int_sini_file); } ;
+      print "SURFEX_INI| $int_sini_file \n";
+    }
 
     # Add file name unless given in sms/config_exp.h
     unless ( $bdpath =~/\+/ ) {
       if ( $ii == 0 ) { $bdpath = $bdpath.'/'.$rules{$host_model}{AN}; 
       } else { $bdpath = $bdpath.'/'.$rules{$host_model}{FC}; } ;
     } ;
+
     if ( $ext_bdpath ) {
-    unless ( $ext_bdpath =~/\+/ ) {
-      if ( $ii == 0 ) { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
-      } else { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; } ;
-    } ;
+      unless ( $ext_bdpath =~/\+/ ) {
+        if ( $ii == 0 ) { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{AN}; 
+        } else { $ext_bdpath = $ext_bdpath.'/'.$rules{$host_model}{FC}; } ;
+      } ;
     } ;
 
     # Build file path
     for $key ( keys %keywords ) { $bdpath = change_key($key,$keywords{$key},$bdpath); } ;
+    for $key ( keys %keywords ) { $int_bdfile = change_key($key,$keywords{$key},$int_bdfile); } ;
+
     if ( $ext_bdpath ) {
       for $key ( keys %keywords ) { $ext_bdpath = change_key($key,$keywords{$key},$ext_bdpath); } ;
     } ; 
@@ -179,10 +220,10 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
           if ( $host_model eq 'ifs' ) {
 
              # Build boundary strategy rule for ECMWF data
-             print "$pi|$vdtg $bdpath $rules{$host_model}{EXT_ACCESS} $mdtg $ii \n"; 
+             print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $mdtg $ii \n"; 
           } else {
              # Build boundary strategy rule for other data
-             print "$pi|$vdtg $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n"; 
+             print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $ext_bdpath \n"; 
           } ;
        } else { print "$pi|$vdtg $bdpath\n"; } ;
        $found_file = 1;

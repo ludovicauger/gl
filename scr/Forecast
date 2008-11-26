@@ -1,5 +1,7 @@
 #!/bin/sh
 
+set -x
+
 . header.sh
 . functions.ksh
 
@@ -39,12 +41,16 @@ else
   NNDIAGFR=$( expr 3600 \/ $TSTEP )
   FF=0
   II=0
-  WRITELIST=""
-  while [ $FF -le $LL ] ; do
-    WRITELIST=${WRITELIST}"-"$FF","
+  WRITELIST="-0,"
+  WRITESLIST=""
+  while [ $FF -lt $LL ] ; do
     FF=$( expr $FF + $ARCHINT )
     II=$( expr $II + 1 )
+    WRITELIST=${WRITELIST}"-"$FF","
+    WRITESLIST=${WRITESLIST}"-"$FF","
   done
+  WRITESLIST="-"$II","$WRITESLIST
+  II=$( expr $II + 1 )
   WRITELIST="-"$II","$WRITELIST
 fi
 
@@ -53,6 +59,7 @@ NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile forecast_name )
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
+    -e "s/WRITESLIST/$WRITESLIST/" \
     -e "s/WRITELIST/$WRITELIST/" \
     -e "s/NBPROC/$NPROC/g" \
     -e "s/NPROCX/$NPROCX/g" \
@@ -74,7 +81,8 @@ EOF
    fi
 
    # Link surfex file
-   ln -sf ../SURFXINI.lfi TEST.lfi
+   SURFFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   ln -sf $SURFFILE TEST.lfi
 
 fi
 
@@ -84,8 +92,20 @@ fi
 #
 #
 
-ln -sf ../fc_start ICMSH${CNMEXP}INIT
-ln -sf ../ELSCF${CNMEXP}ALBC* .
+ln -sf $WRK/fc_start ICMSH${CNMEXP}INIT
+
+INT_BDDIR=$( dirname $INT_BDFILE )
+
+II=0
+FF=0
+while [ $FF -le $LL ] ; do
+   FFF=`perl -e "printf('%3.3i', '$FF')"`
+   III=`perl -e "printf('%3.3i', '$II')"`
+   FILE=$( grep "${FFF}|" $WRK/bdstrategy | awk '{print substr($2,1)}' ) 
+   ln -s $FILE ELSCF${CNMEXP}ALBC$III
+   FF=$( expr $FF + $BDINT )
+   II=$( expr $II + 1 )
+done
 
 #
 # Execute

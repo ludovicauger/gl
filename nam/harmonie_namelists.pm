@@ -423,9 +423,6 @@
   'NFRISP' => '2,',
   'NFRSDI' => '15,',
   'NFSRHIS' => '1,',
-  'NHISTS' => 'WRITELIST',
-  'NPISPS(0)' => '0,',
-  'NSHISTS' => 'WRITELIST',
  },
  NAMCT1=>{
   'N1POS' => '0,',
@@ -1167,7 +1164,7 @@ NAMXFU=>{
   'LMSE' => '.TRUE.,',
  },
  NAMCT0=>{
-  'NSHISTS' => 'WRITELIST',
+  'NSHISTS' => 'WRITESLIST',
  },
 );
  

@@ -6,6 +6,10 @@
 # NB! All combinations may not be valid or well tested 
 #
 
+# **** Misc, defined first because it's used later ****
+CNMEXP=HARM                             # Four character experiment identifier
+WRK=$HM_DATA/$CYCLEDIR                  # Work directory
+
 
 # **** Model geometry ****
 DOMAIN=SCANDINAVIA                      # See definitions further down
@@ -37,7 +41,10 @@ BDLIB=ECMWF                             # Boundary experiment, set:
                                         # RCRa  to use RCRa data from ECFS
                                         # Other HARMONIE/HIRLAM experiment
 
-BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@ # Boundary file directory 
+BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file directory 
+INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
+INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
+
 BDSTRATEGY=same_forecast                # Which boundary strategy to follow 
                                         # as defined in scr/Boundary_strategy.pl
                                         # 
@@ -50,7 +57,6 @@ BDSTRATEGY=same_forecast                # Which boundary strategy to follow
 
 # **** General paths ****
 BINDIR=$HM_DATA/bin                     # Binary directory
-WRK=$HM_DATA/$CYCLEDIR                  # Work directory
 
 # GMKPACK definitions, should fit with hm_rev
 BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
@@ -82,7 +88,6 @@ SPSMORO=no                              # High order spectral smoothing for orog
 
 
 # **** Archiving settings ****
-CNMEXP=HARM                             # Four character experiment identifier
 ARCHINT=01                              # Archive interval  [h]
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
@@ -116,7 +121,9 @@ TOGRIB="his "$PPTYPE                    # GRIB file types to be converted, space
 # **** Verification ****
 VERIFY=no                               # Run verification (yes|no)
 OBSEXTR=none                            # Extract observations from BUFR (bufr|vobs|none)
-VOBSDIR=none                            # Local directory pre-extractd vobs files
+                                        # bufr = create vobs file from BUFR files
+                                        # vobs = copy pre-extracted vobs file from VOBSDIR
+VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs files
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
                                         # (yes)
@@ -360,6 +367,7 @@ export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR
 export OBDIR SPSMORO
 export DYNAMICS PHYSICS SURFACE DFI
 export CNMEXP
+export INT_BDFILE INT_SINI_FILE
 
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl

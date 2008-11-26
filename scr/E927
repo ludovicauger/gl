@@ -100,7 +100,7 @@ $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -ft0 -t1. || exit
 
 Cat_logs NODE.001_01
 
-mv PF${CNMEXP}000+0000 $WRK/$OUTFILE
+mv PF${CNMEXP}000+0000 $OUTFILE
 
 # normal exit
 cd ..

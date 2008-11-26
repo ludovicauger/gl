@@ -3,7 +3,7 @@
 set -x
 
 #
-# Extract BD from BDLIB
+# Extract/check boundary file given in bdstrategy
 # Input : Forecast length to extract 
 # 
 
@@ -15,27 +15,45 @@ if [ $# -ne 1 ] ; then
 fi
 
 LLL=`perl -e "printf('%3.3i', '$1')"`
-FILE=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-FILEDIR=$( dirname $FILE ) 
 
-if [ ! -s $FILE ] ; then
+#
+# Get name of the final boundary file INT_BDFILE 
+# and the input boundary file FILE
+#
 
-   echo "Could not find $FILE"
+INT_BDFILE=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+      FILE=$( grep "${LLL}|" $WRK/bdstrategy | awk '{print substr($3,1)}' )
+   FILEDIR=$( dirname $FILE ) 
 
-   EXT_ACCESS=$( grep "${LLL}|" $WRK/bdstrategy )
-   EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; split(/ /);  shift @_ ;shift @_ ; print "@_"'`
-   [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
-   $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
+if [ -s $INT_BDFILE ] ; then
+
+   echo "Found interpolated $INT_BDFILE"
+
+else
+
+   # Create boundary dir if it doesn't exist
+   INT_BDDIR=$( dirname $INT_BDFILE )
+   [[ -s $INT_BDDIR ]] || mkdir -p $INT_BDDIR
+
+   if [ ! -s $FILE ] ; then
+
+      echo "Could not find $FILE"
+
+      # Extract boundary file with the method given in boundary strategy
+
+      EXT_ACCESS=$( grep "${LLL}|" $WRK/bdstrategy )
+      EXT_ACCESS=`perl -e '$_ ="'"$EXT_ACCESS"'"; split(/ /);  shift @_ ;shift @_ ; print "@_"'`
+      [[ -s $FILEDIR ]] || mkdir -p $FILEDIR
+      $EXT_ACCESS $FILE || { echo "Could not fullfil $EXT_ACCESS $FILE" ; exit 1 ; }
+
+   fi
+
+   echo "Extracted $FILE"
+
+   # Create a symbolic link to the bdinput files
+   ln -sf $FILE $WRK/bdinput_$1
 
 fi
-
-echo "Extracted $FILE"
-
-# Create a symbolic link to the bdinput files
-ln -sf $FILE $WRK/bdinput_$1
-
-[[ $1 -eq 0 ]] && ln -sf $FILE $WRK/bdinput_fg
-
 
 trap - 0 
 exit

@@ -13,14 +13,29 @@ default.sms:  the default SMS container
  N=`expr $MLL / $BDINT `
  set -e
  N=`perl -e "printf('%3.3i', '$N')"`
- OUTFILE=ELSCF${CNMEXP}ALBC${N}
+ OUTFILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
- # Interpolate boundary with gl
+ if [ -s $OUTFILE ] ; then
+  
+   echo gl: Found $OUTFILE
 
- gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE || exit
+ else
 
- # Clean the temporary boundary file
- rm -f  $WRK/bdinput_${MLL}
+   if [ $PHYSICS == arome ] ; then
+      CL=$BDCLIM
+      OUTFILE=$WRK/gl_bd_output_$MLL
+   else
+      OUTFILE=$OUTFILE
+      CL=$CLIMDIR
+   fi
+
+   # Interpolate boundary with gl
+   gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL || exit
+
+   # If e927 is called  after gl_bd it looks for bd_input
+   ln -sf $OUTFILE $WRK/bdinput_${MLL}
+
+ fi
 
 %include <end.h>
 

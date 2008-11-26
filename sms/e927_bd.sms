@@ -14,18 +14,21 @@ default.sms:  the default SMS container
  N=`expr $MLL / $BDINT `
  set -e
  N=`perl -e "printf('%3.3i', '$N')"`
- OUTFILE=ELSCF${CNMEXP}ALBC${N}
+ OUTFILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
- # Determine input
+ if [ -s $OUTFILE ] ; then
 
- if [ -s $WRK/bdinput_${MLL} ] ; then
-   INFILE=$WRK/bdinput_${MLL}
+   echo E927: Found $OUTFILE
+
  else
-   INFILE=$WRK/$OUTFILE
- fi
+
+    # Define inputfile
+    INFILE=$WRK/bdinput_${MLL}
  
- # Interpolate boundary with fullpos
- E927 -h $MLL -i $INFILE -o $OUTFILE || exit
+    # Interpolate boundary with fullpos
+    E927 -h $MLL -i $INFILE -o $OUTFILE || exit
+
+ fi
 
 %include <end.h>
 

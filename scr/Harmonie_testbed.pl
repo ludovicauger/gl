@@ -1,15 +1,12 @@
 #!/usr/bin/perl -w
 
 #
-# Definitions for HARMONIE standard tests
+# Definitions for HARMONIE standard test configurations
 #
-# - Create your experiment and run Harmonie setup
-# - Run Test_cases.pl from your experiment directory, 
-#   sms/config_exp.h will be overwritten
-# - Run the suggested start command
-#
-#
-#
+# Argument : CONFIGURATION_NAME
+# 
+# Each configuration defines the departure from the default sms/config_exp.h
+# A new experiment will be created and launched 
 #
 
 #
@@ -55,15 +52,10 @@ chomp $host;
  },
 
  'gimle' => {
-   'DTG'        => '2008101212',
-   'DTGEND'     => '2008101212',
-   'LL'         => '06',
    'BUILD'      => 'no',
    'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
-   'BDLIB'      => 'C22',
-   'BDDIR'      => '/nobackup/smhid0/sm_uandr/data/C22',
+   'BDDIR'      => '/nobackup/smhid0/sm_uandr/data/ECMWF',
    'OBDIR'      => '/nobackup/smhid0/sm_uandr/data/obs',
-   'HOST_MODEL' => 'hir',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
@@ -88,6 +80,7 @@ print " Host  $host\n";
     'ALADIN_3DVAR' => {
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN
@@ -96,6 +89,7 @@ print " Host  $host\n";
       'ANAATMO' => 'none',
       'ANASURF' => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN with SURFEX
@@ -105,6 +99,8 @@ print " Host  $host\n";
       'ANASURF' => 'none',
       'SURFACE' => 'surfex',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'BDCLIM'      => '$HM_DATA/../'.$ENV{EXP}.'/climate/default_bd',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN NH
@@ -114,6 +110,7 @@ print " Host  $host\n";
       'ANASURF'     => 'none',
       'DYNAMICS'    => 'nh',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN_RCR
@@ -125,6 +122,7 @@ print " Host  $host\n";
       'BDLIB'       => 'RCRa',
       'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
       'HOST_MODEL'  => 'hir',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN_NH from ALADIN
@@ -149,6 +147,7 @@ print " Host  $host\n";
       'PHYSICS' => 'hirald',
       'SURFACE' => 'old_surface',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # HIRALD with SURFEX
@@ -158,10 +157,12 @@ print " Host  $host\n";
       'PHYSICS' => 'hirald',
       'SURFACE' => 'surfex',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # AROME no 3DVAR
     'AROME' => {
+      'DFI'      => 'no',
       'ANAATMO'  => 'none',
       'ANASURF'  => 'none',
       'PHYSICS'  => 'arome',
@@ -169,6 +170,22 @@ print " Host  $host\n";
       'DYNAMICS' => 'nh',
       'DOMAIN'   => 'SWEDEN_SOUTH',
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
+      'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain_bd',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/AROME/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'INT_SINI_FILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/AROME/@YYYY@/@MM@/@DD@/@HH@/SURFXINI.lfi',
+    },
+
+    # AROME_TEST no 3DVAR
+    'AROME_TEST' => {
+      'DFI'      => 'no',
+      'ANAATMO'  => 'none',
+      'ANASURF'  => 'none',
+      'PHYSICS'  => 'arome',
+      'SURFACE'  => 'surfex',
+      'DYNAMICS' => 'nh',
+      'DOMAIN'   => 'TEST_2.5',
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/TEST_2.5',
+      'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
     },
 
     # AROME no 3DVAR with RCR boundaries
@@ -192,7 +209,8 @@ print " Host  $host\n";
       'SURFACE'  => 'old_surface',
       'DYNAMICS' => 'h',
       'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5'
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALARO no 3DVAR with SURFEX
@@ -205,6 +223,7 @@ print " Host  $host\n";
       'DOMAIN'   => 'SWEDEN_5.5',
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
       'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/BD_SWEDEN_5.5',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
 
@@ -216,14 +235,14 @@ print " Host  $host\n";
       'SURFACE'  => 'old_surface',
       'DYNAMICS' => 'nh',
       'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5'
+      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5_NH/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
 
 ) ;
 
-# Add  
-
+# Get the requested configuration
 
 $config = $ARGV[0] or $config="not defined";
 

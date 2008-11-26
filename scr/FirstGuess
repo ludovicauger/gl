@@ -26,7 +26,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
    LLL=`perl -e "printf('%4.4i', '$FCINT')"`
 
-   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
+   FG=$ARCHIVE/ICMSH${CNMEXP}+$LLL
 
    if [ -s $FG ] ; then
 
@@ -34,7 +34,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
    elif [ $DTG -eq $DTGBEG ] ; then
 
-      FG=$WRK/ELSCF${CNMEXP}ALBC000
+      FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
       echo "Use $FG as first guess file"
       [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
       ln -sf $FG $WRK/first_guess
@@ -48,7 +48,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
 else
 
-   FG=$WRK/ELSCF${CNMEXP}ALBC000
+   FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
    echo "Use $FG as forecast start file"
    [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
    ln -sf $FG $WRK/fc_start
@@ -60,4 +60,3 @@ cd ..
 rm -fr $WDIR
 trap - 0
 exit
-
