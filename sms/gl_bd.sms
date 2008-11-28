@@ -8,12 +8,8 @@ default.sms:  the default SMS container
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
-
- set +e
- N=`expr $MLL / $BDINT `
- set -e
- N=`perl -e "printf('%3.3i', '$N')"`
- OUTFILE=$( grep "${MLL}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+ N=`perl -e "printf('%3.3i', '$MLL')"`
+ OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
  if [ -s $OUTFILE ] ; then
   
