@@ -1,0 +1,202 @@
+sub get_job
+{
+
+@tmp = split('/',shift) or die "No argument given to get_job \n" ;
+$job = pop @tmp ;
+
+# Define submission type and command
+
+$submit_type ='# @ ' ;
+$submit      = "/usr/lpp/LoadL/full/bin/llsubmit $jobfile-q";
+$SMSHOST     = $ENV{ "HOST$host" };
+$TARGETNODE  = $SMSHOST;
+$host        = 0;
+
+#
+# Define the default background job with keywords
+# Environment variables to be exported should be
+# named with a beginning Z
+
+%backg_job= (
+'ZEMPTY'     => '',
+'BACKGROUND' => '1') ;
+
+#
+# Define the default scalar batch job with keywords
+#
+
+$maxmemory=13000;
+$nodecpus=16;
+if ( $ENV{USER} eq "forecast" ) {
+  $metnojobclass="forecast";
+} else{
+  $metnojobclass="express";
+}
+%scalar_job = (
+'BACKGROUND'    => '0',
+'NODE'          => $submit_type.'node             = 1',
+'RESOURCES'     => $submit_type.'resources        = ConsumableCPUs(1) ConsumableMemory('.$maxmemory.' MB)',
+'JOB_TYPE'      => $submit_type.'job_type         = parallel',
+'JOB_NAME'      => $submit_type.'job_name         = '.$job,
+'INPUT'         => $submit_type.'input            = /dev/null',
+'CLASS'         => $submit_type.'class            = '.$metnojobclass,
+'ACCOUNT_NO'    => $submit_type.'account_no       = mip000',
+'TASK_PER_NODE' => $submit_type.'tasks_per_node   = 1',
+'NETWORK'       => $submit_type.'network.MPI      = css0,,us',
+'NOTIFICATION'  => $submit_type.'notification     = never',
+'ENV'           => $submit_type.'environment      = OMP_NUM_THREADS = 1',
+'OUTPUT'        => $submit_type.'output           = '.$jobout,
+'ERROR'         => $submit_type.'error            = '.$jobout,
+'ZA_QUEUE'      => $submit_type.'queue',
+'ZNPROC'        => 'export NPROC=1' ,
+'ZNPROCX'       => 'export NPROCX=1' ,
+'ZNPROCY'       => 'export NPROCY=1' ,
+'ZMPPEXEC'      => 'export MPPEXEC=""' ,
+'ZEMPTY'        => ''
+);
+
+#
+# Define the default parallell job
+#
+
+%par_job = %scalar_job ;
+
+$nprocx=8;
+$nprocy=16;
+$nproc = $nprocx * $nprocy ;
+
+$nodes = int( ($nproc-1) / $nodecpus) + 1 ;
+$tasks = $nproc / $nodes ;
+$memory = int($maxmemory/$tasks)-50 ;
+
+# Number of ODB pools
+$npools= $nprocx * $nprocy ;
+
+
+$par_job{'CLASS'}         = $submit_type.'class          = '.$metnojobclass ;
+$par_job{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks ;
+$par_job{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$par_job{'NODE'}          = $submit_type.'node           = '.$nodes;
+$par_job{'ZNPROC'}        = 'export NPROC='.$nproc;
+$par_job{'ZNPROCX'}       = 'export NPROCX='.$nprocx;
+$par_job{'ZNPROCY'}       = 'export NPROCY='.$nprocy;
+$par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
+
+#
+# Build list of jobs 
+#
+# The default list should contain the word 'default'
+# Jobs deviating from default has to be defined as well
+#
+
+@backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor');
+@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
+@par_list    = ('Forecast','Postpp','ifs2aro','hir2aro','ald2aro','ald2ald',
+                'FirstGuess','RunScreening','RunMinim');
+
+# Define and fill the job list.
+%job_list    = () ;
+&build_list(('backg','scalar','par')) ;
+
+#
+# Make task specific changes
+#
+
+$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
+
+$memory=int($maxmemory/6)-50;
+$job_list{'Postpp'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'Postpp'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
+
+$job_list{'ifs2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'ifs2aro'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'ifs2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$job_list{'ifs2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+
+$job_list{'hir2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'hir2aro'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'hir2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$job_list{'hir2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+
+$job_list{'ald2aro'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'ald2aro'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'ald2aro'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$job_list{'ald2aro'}{'ZNPROC'} = 'export NPROC=6' ;
+
+$job_list{'ald2ald'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'ald2ald'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'ald2ald'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$job_list{'ald2ald'}{'ZNPROC'} = 'export NPROC=6' ;
+
+$job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
+$job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
+$job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory('.$memory.' MB)' ;
+$job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
+
+# RunBatodb/RunCanari
+$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
+$job_list{'RunBatodb'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
+$job_list{'RunCanari'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
+
+###########################
+# End of user definitions #
+###########################
+
+
+ return &return_job($job) ;
+
+ 1;
+
+} ;
+########################################
+########################################
+########################################
+sub print_job
+{
+    $family = shift ;
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         print "$job_list{$family}{$role} \n";
+    } ;
+};
+########################################
+########################################
+########################################
+sub return_job
+{
+    my $tmp ;
+    $family = shift ;
+
+    unless ( exists $job_list{$family} ) { $family = 'default'; } ;
+
+    for $role ( sort keys %{ $job_list{$family} } ) {
+         
+         unless ( $role =~ HOST || $role eq BACKGROUND ) {
+         $tmp.= "$job_list{$family}{$role} \n";
+         } ;
+    } ;
+   
+    return ($tmp,$job_list{$family}{'BACKGROUND'});
+};
+########################################
+########################################
+########################################
+sub build_list
+{
+
+ foreach $f ( @_) {
+
+    $my_list = $f."_list";
+    $my_job  = $f."_job";
+
+    foreach $job ( @${my_list} ) {
+      for my $key ( keys %${my_job} ) {
+        $job_list{$job}{$key} = ${${my_job}}{$key} ;
+      } ;
+    } ;
+
+ } ;
+
+} ;
