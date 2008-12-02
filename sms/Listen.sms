@@ -1,0 +1,14 @@
+%include <sms.h>
+%include <hosts.h>
+
+%manual
+Listen.sms:
+%end
+
+perl -S HarmonieListener.pl fc_signals $DTG 
+
+%include <end.h>
+
+%comment
+$Id$
+%end

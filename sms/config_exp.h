@@ -91,7 +91,7 @@ SPSMORO=no                              # High order spectral smoothing for orog
 # Writeup times for history files (space separated list)
 WRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
 # Writeup times for surface fields (space separated list)
-SWRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+SWRITUPTIMES="01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 TFLAG="h"                               # Time flag for model output. (h|min)
