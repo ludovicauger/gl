@@ -202,8 +202,12 @@ endif
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
             task Forecast
+            family Listen2Forecast
+               trigger ( ( Forecast == active ) || ( Forecast == complete ) )
+                  task Listen 
+            endfamily #Listen2Forecast
             task Archive_fc
-            trigger ( Forecast == complete )
+            trigger (( Forecast == complete ) and ( Listen2Forecast/Listen == complete ))
          endfamily # Forecasting
 
       endfamily # Cycle 
@@ -233,7 +237,7 @@ endif
 ifeq($ENV{OBSEXTR},none)
             complete 1
 endif
-loop(N,0,$ENV{LL},$ENV{ARCHINT})
+loop(N,0,$ENV{LL},1)
             family fldextr@N@
 ifeq($ENV{FLDEXTR},no)
                complete 1
@@ -257,7 +261,7 @@ endif
 ifeq($ENV{POSTP},no)
             complete 1
 endif
-loop(N,0,$ENV{LL},$ENV{ARCHINT})
+loop(N,0,$ENV{LL},1)
             family Postp@N@
                task Postpp
             endfamily # Postp@N@
@@ -265,11 +269,11 @@ endloop
          endfamily # Postp_family
 
          family Grib_family
-ifeq($ENV{MAKEGRIB},no)
+if( ('$ENV{MAKEGRIB}' eq no) || ('$ENV{OPERATIONAL_POSTP}' eq yes) )
             complete 1
 endif
             trigger ( Postp_family == complete )
-loop(N,0,$ENV{LL},$ENV{ARCHINT})
+loop(N,0,$ENV{LL},1)
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@

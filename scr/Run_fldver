@@ -9,23 +9,61 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
-
-[[ $TFLAG != "min" ]] && OUTINT=60 
-
-export DR_HOOK_NOT_MPI=1
-
-# Spec
-
-N=`echo $SMSPARENT | awk '{print substr($1,8,10)}'`
-
-if [[ $PHYSICS = "arome" ]] ; then
-   MYMODEL=3
-elif [[ $PHYSICS = "aladin" || $PHYSICS = "alaro" || $PHYSICS = "hirald" ]] ; then
-   MYMODEL=1
+# Check if a process hould be performed for this time step or not
+# Check if time step comes from input or mini-sms
+if [ "$#" == "0" ]; then
+  N=`echo $SMSPARENT | awk '{print substr($1,8,10)}'`
 else
-   echo "no such flag"
-   exit
+  N=$1
+  [ "$#" -gt "1" ] && echo "NB! Only first argument: $N is used"
 fi
+
+# Check if N has a value
+if [ "$N" == "" ]; then
+  echo "WARNING: No argument is given to the script!"
+  [ "$#" == "0" ] && echo "Argument is assumed to come from \$SMSPARENT"
+  SHOULD_DO=0
+# Check if N is inside forecast scope
+elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
+   echo "WARNING: The argument to be used for verification is outside the forecast scope"
+  SHOULD_DO=0
+# Check if this timestep is the list which should be processed if we have hourly values
+else
+  II=`perl -e "printf('%4.4i', '$N')"`
+  # If not tflag is min we must test if time step should be used
+  SHOULD_DO=0
+  if [ "$TFLAG" != "min" ]; then
+    for VV in $VERITIMES; do
+      if [ "$VV" -lt "$LL" ]; then
+        [ "$VV" -eq "$N" ] && SHOULD_DO=1
+      fi
+    done
+    if [ "$SHOULD_DO" != "1" ]; then
+      echo "Output time: $II is not in \$VERITIMES"
+    fi
+  else
+    SHOULD_DO=1
+  fi
+fi
+
+# Ready to continue with the verification
+if [ "$SHOULD_DO" != "1" ]; then
+  echo "Skipping Run_fldver....."
+else
+  set -x
+
+  [[ $TFLAG != "min" ]] && OUTINT=60 
+
+  export DR_HOOK_NOT_MPI=1
+
+  if [[ $PHYSICS = "arome" ]] ; then
+    MYMODEL=3
+  elif [[ $PHYSICS = "aladin" || $PHYSICS = "alaro" || $PHYSICS = "hirald" ]] ; then
+    MYMODEL=1
+  else
+    echo "no such flag"
+    exit
+  fi
 
 cat > fldextr.dat << EOF
  &NAMFLD
@@ -36,29 +74,27 @@ cat > fldextr.dat << EOF
  /
 EOF
 
-if [ $USE_STNLIST = yes ] ; then
-   ln -fs $HM_LIB/scr/allsynop.list synop.list
-   ln -fs $HM_LIB/scr/alltemp.list   temp.list 
-else
-   ln -fs $EXTRARCH/found_list_synop synop.list
-   ln -fs $EXTRARCH/found_list_temp   temp.list
+  if [ $USE_STNLIST = yes ] ; then
+    ln -fs $HM_LIB/scr/allsynop.list synop.list
+    ln -fs $HM_LIB/scr/alltemp.list   temp.list 
+  else
+    ln -fs $EXTRARCH/found_list_synop synop.list
+    ln -fs $EXTRARCH/found_list_temp   temp.list
+  fi
+
+  if [ $TFLAG = "min" ] ; then
+    set +e
+    TNUM=$( expr $N \* 3600 \/ $TSTEP )
+    set -e
+    II=`perl -e "printf('%4.4i', '$TNUM')"`
+  fi
+
+  ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
+
+  $BINDIR/fldextr || exit
+
+  mv vfld* ../.
 fi
-
-if [ $TFLAG = "min" ] ; then
-  set +e
-  TNUM=$( expr $N \* 3600 \/ $TSTEP )
-  set -e
-  II=`perl -e "printf('%4.4i', '$TNUM')"`
-else
-  II=`perl -e "printf('%4.4i', '$N')"`
-fi
-
-ln -sf $ARCHIVE/ICMSH${CNMEXP}+$II fort.10
-
-$BINDIR/fldextr || exit
-
-mv vfld* ../.
-
 cd ..
 rm -fr $WDIR
 trap - 0

@@ -88,7 +88,10 @@ SPSMORO=no                              # High order spectral smoothing for orog
 
 
 # **** Archiving settings ****
-ARCHINT=01                              # Archive interval  [h]
+# Writeup times for history files (space separated list)
+WRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+# Writeup times for surface fields (space separated list)
+SWRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
 
 TFLAG="h"                               # Time flag for model output. (h|min)
@@ -103,7 +106,10 @@ REDUCELFI=yes                           # Reduced size of Surfex file (yes|no).
                                         # covers.
 
 # **** Postprocessing ****
+OPERATIONAL_POSTP=yes                   # Postprocessing directly from the listener (yes|no)
 POSTP=no                                # Postprocessing by Fullpos (yes|no)
+# Postprocessing times (space separated list)
+PWRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
 PPTYPE=""                               # Postprocessing type, space separated list
                                         # pp = pressure levels
                                         # md = model level diagnostics
@@ -127,7 +133,7 @@ VOBSDIR=$EXTRARCH                       # Local directory of pre-extracted vobs 
 FLDEXTR=yes                             # Extract model data for verification from model files (yes|no)
 USE_STNLIST=yes                         # Use predefined station list or use what is in the BUFR files
                                         # (yes)
-VERINT=$ARCHINT                         # Verification interval in hours (01|03|06)
+VERITIMES=$WRITUPTIMES                  # Verification interval in hours (01|03|06)
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
 
@@ -354,13 +360,14 @@ case $DOMAIN in
    ;;
 esac
 
-export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP ARCHINT
+export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP 
 export BDLIB BDDIR BDINT BDSTRATEGY 
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT REDUCELFI POSTP PPTYPE MAKEGRIB TOGRIB
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT REDUCELFI OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
-export VERINT OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
+export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
+export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR

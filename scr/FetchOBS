@@ -54,9 +54,10 @@ done
 CDTG=${DTG}
 ODTG=${DTG}
 
-while [ $CDTG -le $LDTG ]
-do
- 
+for FF in $VERITIMES; do
+  if [ "$FF" -le "$LL"  ]; then  
+     CDTG=`mandtg $CDTG + ${FF}`
+       
      # Check if we need to update observation time
      set +e
      let " TIMEWINDOW = $SHUFFLE_RMARGIN / 60 "
@@ -142,8 +143,7 @@ EOF
         echo "Could not find observation file $OBDIR/obver$ODTG for verification date obver$CDTG"
      fi
 
-     CDTG=`mandtg $CDTG + ${VERINT}`
-
+  fi
 done 
 
 if [ $USE_STNLIST = no ] ; then

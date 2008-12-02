@@ -46,37 +46,60 @@ fi
 # Archive the forecast
 # 
 
-FULLMIN=0
-MAXMIN=$( expr $LL \* 60 )
-while [ $FULLMIN -le $MAXMIN ] ; do
+# Merging WRITUPTIMES, VERITIMES to OUTLIST. 
+if [ "$TFLAG" != "min" ] ; then
+  # Find highest value in the lists which is less or equal LL and greater or equal 0 
+  HIGHEST=-1
+  for FF in $WRITUPTIMES; do
+    [ "$FF" -gt "$HIGHEST" ] && [ "$FF" -le "$LL" ] && [ "$FF" -ge "0" ] && HIGHEST=$FF
+  done
+  for VV in $VERITIMES; do
+    [ "$VV" -gt "$HIGHEST" ] && [ "$VV" -le "$LL" ] && [ "$VV" -ge "0" ] && HIGHEST=$VV
+  done
+  # Generate the merged list: OUTLIST 
+  OUTLIST=""
+  [ "$TMP_HIGHEST" != "-1" ] && OUTLIST="$HIGHEST" 
+  while [ "$HIGHEST" != "-1" ]; do
+    TMP_HIGHEST=-1
+    for FF in $WRITUPTIMES; do
+      [ "$FF" -gt "$TMP_HIGHEST" ] && [ "$FF" -lt "$HIGHEST" ] && [ "$FF" -ge "0" ] && TMP_HIGHEST=$FF
+    done
+    for VV in $VERITIMES; do
+      [ "$VV" -gt "$TMP_HIGHEST" ] && [ "$VV" -lt "$HIGHEST" ] && [ "$VV" -ge "0" ] && TMP_HIGHEST=$VV
+    done
 
-  set +e
-  TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-  set -e
+    if [ "$TMP_HIGHEST" == "-1" ]; then
+      HIGHEST=-1
+    else
+      HIGHEST=$TMP_HIGHEST
+      OUTLIST="$TMP_HIGHEST $OUTLIST"
+    fi
+  done
 
-  if [ $TFLAG = "min" ] ; then
-    FFFF=`perl -e "printf('%4.4i', '$TNUM')"` 
-    FFF=`perl -e "printf('%3.3i', '$TNUM')"` 
-  else
-    set +e
-    MLL=$( expr $FULLMIN \/ 60 )
-    set -e
+  for MLL in $OUTLIST; do
     FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-    FFF=`perl -e "printf('%3.3i', '$MLL')"`
-  fi
+    cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
+    [[ -s  AROMOUT_.$FFFF.lfi ]] && cp AROMOUT_.$FFFF.lfi $ARCHIVE/
+  done
+else
+  # Archiving with TFLAG=min
+  FULLMIN=0
+  MAXMIN=$( expr $LL \* 60 )
+  while [ $FULLMIN -le $MAXMIN ] ; do
 
-  cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
-  [[ -s  AROMOUT_.$FFFF.lfi ]] && cp AROMOUT_.$FFFF.lfi $ARCHIVE/
+    set +e
+    TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+    set -e
+    FFFF=`perl -e "printf('%4.4i', '$TNUM')"` 
 
-  if [ $TFLAG = "min" ] ; then
+    cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
+    [[ -s  AROMOUT_.$FFFF.lfi ]] && cp AROMOUT_.$FFFF.lfi $ARCHIVE/
+
     STEP=$OUTINT
-  else
-    STEP=$( expr 60 \* $ARCHINT )
-  fi
 
-  FULLMIN=$( expr $FULLMIN + $STEP )
-
-done
+    FULLMIN=$( expr $FULLMIN + $STEP )
+  done
+fi
 
 #
 # Archive boundary strategy

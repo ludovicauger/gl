@@ -12,109 +12,151 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-[[ $TFLAG != "min" ]] && OUTINT=60 
-
-#
-# Local settings
-#
-
-N=`echo $SMSPARENT | awk '{print substr($1,6,8)}'`
-MLL=`perl -e "printf('%3.3i', '$N')"`
-CDTG=$( mandtg $DTG + $MLL )
-CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
-if [ $TFLAG = "min" ] ; then
- CDTG2=$( mandtg $CDTG + 1 )
- CM1=$CM
- CM2=`echo $CDTG2 | awk '{print substr($1,5,2)}'`
+set -x
+# Check if a process hould be performed for this time step or not
+# Check if time step comes from input or mini-sms
+if [ "$#" == "0" ]; then
+  N=`echo $SMSPARENT | awk '{print substr($1,6,8)}'`
+else
+  N=$1
+  [ "$#" -gt "1" ] && echo "NB! Only first argument: $N is used"
 fi
 
-set +e
-FULLMIN=$( expr $N \* 60 )
-MLLMIN=$FULLMIN
-MAXMIN=$( expr $FULLMIN + 60 )
-LLMIN=$( expr $LL \* 60 )
-set -e
-
-[[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
-
-while [ $FULLMIN -lt $MAXMIN ] ; do
-
-  set +e
-  TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-   NUM=$( expr $FULLMIN \/ $OUTINT )
-   NUM=`perl -e "printf('%3.3i', '$NUM')"`
-  set -e
-
-  if [ $TFLAG = "min" ] ; then
-    M=`perl -e "printf('%4.4i', '$TNUM')"`
-    set +e
-    TIMEDIFF=$( expr $FULLMIN - $MLLMIN )
-    set -e
-    if [ $TIMEDIFF -ge 30 ] ; then
-      CM=$CM2
+# Check if N has a value
+if [ "$N" == "" ]; then
+  echo "WARNING: No argument is given to the script!"
+  [ "$#" == "0" ] && echo "Argument is assumed to come from \$SMSPARENT"
+  SHOULD_DO=0
+# Check if N is inside forecast scope
+elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
+   echo "WARNING: The argument to be used for post processing is outside the forecast scope"
+  SHOULD_DO=0
+# Check if this timestep is the list which should be processed if we have hourly values
+else
+  II=`perl -e "printf('%4.4i', '$N')"`
+  # If not tflag is min we must test if time step should be used
+  SHOULD_DO=0
+  if [ "$TFLAG" != "min" ]; then
+    for PP in $PWRITUPTIMES; do
+      if [ "$PP" -lt "$LL" ]; then
+        [ "$PP" -eq "$N" ] && SHOULD_DO=1
+      fi
+    done
+    if [ "$SHOULD_DO" != "1" ]; then
+      echo "Output time: $II is not in \$PWRITUPTIMES"
     fi
   else
-    M=`perl -e "printf('%4.4i', '$N')"`
+    SHOULD_DO=1
+  fi
+fi
+
+# Ready to continue with the verification
+if [ "$SHOULD_DO" != "1" ]; then
+  echo "Skipping Postpp....."
+else
+
+  [[ $TFLAG != "min" ]] && OUTINT=60 
+
+  #
+  # Local settings
+  #
+
+  MLL=`perl -e "printf('%3.3i', '$N')"`
+  CDTG=$( mandtg $DTG + $MLL )
+  CM=`echo $CDTG | awk '{print substr($1,5,2)}'`
+  if [ $TFLAG = "min" ] ; then
+    CDTG2=$( mandtg $CDTG + 1 )
+    CM1=$CM
+    CM2=`echo $CDTG2 | awk '{print substr($1,5,2)}'`
   fi
 
-  # Copy the host forecast
-  cp $WRK/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${FULLMIN}
+  set +e
+  FULLMIN=$( expr $N \* 60 )
+  MLLMIN=$FULLMIN
+  MAXMIN=$( expr $FULLMIN + 60 )
+  LLMIN=$( expr $LL \* 60 )
+  set -e
 
-  FULLMIN=$( expr $FULLMIN + $OUTINT )
+  [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
 
-done
+  while [ $FULLMIN -lt $MAXMIN ] ; do
 
-#  Get namelist name
-NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile Postpp_name )
+    set +e
+    TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+    NUM=$( expr $FULLMIN \/ $OUTINT )
+    NUM=`perl -e "printf('%3.3i', '$NUM')"`
+    set -e
 
-# Postprocessing levels
+    if [ $TFLAG = "min" ] ; then
+      M=`perl -e "printf('%4.4i', '$TNUM')"`
+      set +e
+      TIMEDIFF=$( expr $FULLMIN - $MLLMIN )
+      set -e
+      if [ $TIMEDIFF -ge 30 ] ; then
+        CM=$CM2
+      fi
+    else
+      M=`perl -e "printf('%4.4i', '$N')"`
+    fi
 
-# Pressure levels
-RFP3P="10000., 15000., 20000., 25000., 30000., 40000.,50000., 60000., 70000., 80000., 85000., 90000.,92500., 95000., 100000.,"
+    # Copy the host forecast
+    cp $WRK/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${FULLMIN}
 
-# Height levels
-RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
+    FULLMIN=$( expr $FULLMIN + $OUTINT )
 
-# Model levels
-NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
+  done
+
+  #  Get namelist name
+  NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile Postpp_name )
+
+  # Postprocessing levels
+
+  # Pressure levels
+  RFP3P="10000., 15000., 20000., 25000., 30000., 40000.,50000., 60000., 70000., 80000., 85000., 90000.,92500., 95000., 100000.,"
+
+  # Height levels
+  RFP3H="30.,   50.,  100.,  150.,  200.,  300.,400.,  500.,  600.,  800., 1000., 1250.,1500., 1750., 2000., 2500., 3000., 3500., 4000.,"
+
+  # Model levels
+  NRFP3S=$( perl -S Vertical_levels.pl $VLEV NRFP3S )
 
 
-# Vertical velocity name convention
-case $DYNAMICS in 
+  # Vertical velocity name convention
+  case $DYNAMICS in 
 
-  h)
-  VV="'VITESSE_VERTICALE'"
-  ;; 
-  nh)
-  VV="'VERT.VELOCIT'"
-  ;;
-esac
+    h)
+    VV="'VITESSE_VERTICALE'"
+    ;; 
+    nh)
+    VV="'VERT.VELOCIT'"
+    ;;
+  esac
 
-case $PHYSICS in 
-  arome) 
-  CFP3DF_EXTRA="$VV,'RAIN','SNOW','GRAUPEL'"
-  ;;
-  alaro)
-  CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
-  ;;
-  aladin)
-  CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
-  ;;
-esac
-#
-# Loop over postprocess types
-#
+  case $PHYSICS in 
+    arome) 
+    CFP3DF_EXTRA="$VV,'RAIN','SNOW','GRAUPEL'"
+    ;;
+    alaro)
+    CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
+    ;;
+    aladin)
+    CFP3DF_EXTRA="$VV,'RAIN','SNOW'"
+    ;;
+  esac
+  #
+  # Loop over postprocess types
+  #
 
-for TYPE in $PPTYPE ; do
+  for TYPE in $PPTYPE ; do
 
-  # Update namelist
-  sed -e "s/NBPROC/$NPROC/g"  \
-      -e "s/NPROCX/$NPROCX/g" \
-      -e "s/NPROCY/$NPROCY/g" \
-      $NAMELIST > namprov || exit
+    # Update namelist
+    sed -e "s/NBPROC/$NPROC/g"  \
+        -e "s/NPROCX/$NPROCX/g" \
+        -e "s/NPROCY/$NPROCY/g" \
+        $NAMELIST > namprov || exit
 
-  # NAMFPC settings
-  # This is where you control the output
+    # NAMFPC settings
+    # This is where you control the output
 cat << EOF > namfpc
  &NAMFPC
    LFPSPEC = F,
@@ -123,11 +165,11 @@ cat << EOF > namfpc
    NFPGRIB=1,
 EOF
 
-case $TYPE in 
+    case $TYPE in 
 
-  pp)
+      pp)
 
-  # Pressure level data
+      # Pressure level data
 
 cat << EOF >> namfpc
    CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'WIND.U.PHYS',  'WIND.V.PHYS', 
@@ -145,22 +187,22 @@ cat << EOF >> namfpc
    RFP3P=$RFP3P
 EOF
 
-  ;;
+      ;;
 
-  md)
+      md)
 
-  # Model diagnostics
+      # Model diagnostics
 
 cat << EOF >> namfpc
    CFP3DF='PRESSURE',$VV,
    CFP2DF='MSLPRESSURE', 'CLSRAFALES.POS',
 EOF
 
-  ;;
+      ;;
 
-  zz)
+      zz)
 
-  # Height levels
+      # Height levels
 
 cat << EOF >> namfpc
    CFP3DF='GEOPOTENTIEL',     'TEMPERATURE', 'WIND.U.PHYS',  'WIND.V.PHYS',
@@ -173,95 +215,96 @@ cat << EOF >> namfpc
    RFP3H=$RFP3H
 EOF
 
-  ;;
-  sat)
+      ;;
+      sat)
 
-  # Pseudo satellite fields
+      # Pseudo satellite fields
 
 cat << EOF >> namfpc
    CFP2DF='C001_METEOSAT_08_SEVIRI.POS', 'C001_GOES_12_IMAGE.POS',
    NRFP3S=$NRFP3S
 EOF
-  ;;
-  *)
-      echo "Postprocessing option "$TYPE" not available. Exit"
-      exit
-  ;;
-esac
+      ;;
+      *)
+        echo "Postprocessing option "$TYPE" not available. Exit"
+        exit
+      ;;
+    esac
 
-# Add end of namelist
-echo ' /'  >> namfpc
+    # Add end of namelist
+    echo ' /'  >> namfpc
 
-if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
+    if [ $TYPE = "sat" -a $MODEL = "AROMODB" ] ; then
 cat <<EOF >> namfpc
  &NAMMTS
    LMTS=.TRUE.,
    LMTSCL=.TRUE.,
  /
 EOF
-     # Link satellite coefficient files
-     ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
-fi
+      # Link satellite coefficient files
+      ln -sf $HM_LIB/const/sat_const/rtcoef*.dat .
+    fi
 
-  cat namfpc namprov > fort.4
-  cat fort.4
+    cat namfpc namprov > fort.4
+    cat fort.4
 
-  set +e
-  FULLMIN=$( expr $N \* 60 )
-  MAXMIN=$( expr $FULLMIN + 60 )
-  LLMIN=$( expr $LL \* 60 )
-  set -e
+    set +e
+    FULLMIN=$( expr $N \* 60 )
+    MAXMIN=$( expr $FULLMIN + 60 )
+    LLMIN=$( expr $LL \* 60 )
+    set -e
 
-  [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
+    [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
 
-  while [ $FULLMIN -lt $MAXMIN ] ; do
+    while [ $FULLMIN -lt $MAXMIN ] ; do
 
-    if [ $TFLAG = "min" ] ; then
-      set +e
-      TIMEDIFF=$( expr $FULLMIN - $MLLMIN )
-      set -e
-      if [ $TIMEDIFF -ge 30 ] ; then
-        CM=$CM2
-      else
-        CM=$CM1
+      if [ $TFLAG = "min" ] ; then
+        set +e
+        TIMEDIFF=$( expr $FULLMIN - $MLLMIN )
+        set -e
+        if [ $TIMEDIFF -ge 30 ] ; then
+          CM=$CM2
+        else
+          CM=$CM1
+        fi
       fi
-    fi
 
-    # Input geometry
-    ln -sf  $CLIMDIR/m$CM Const.Clim
+      # Input geometry
+      ln -sf  $CLIMDIR/m$CM Const.Clim
 
-    # Output geometry
-    ln -sf  $CLIMDIR/m$CM const.clim.000
+      # Output geometry
+      ln -sf  $CLIMDIR/m$CM const.clim.000
 
-    rm -f PX* PF* ncf927 variables
-    ln -sf ICMSH${CNMEXP}INIT${FULLMIN} ICMSH${CNMEXP}INIT 
+      rm -f PX* PF* ncf927 variables
+      ln -sf ICMSH${CNMEXP}INIT${FULLMIN} ICMSH${CNMEXP}INIT 
 
-    export DR_HOOK=1
-    $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
+      export DR_HOOK=1
+      $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
-    Cat_logs NODE.001_01
+      Cat_logs NODE.001_01
 
-    if [ $TFLAG = "min" ] ; then
-      set +e
-      TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-      NUM=$( expr $FULLMIN \/ $OUTINT )
-      set -e
-      M=`perl -e "printf('%4.4i', '$TNUM')"`
-    else
-      M=`perl -e "printf('%4.4i', '$N')"`
-    fi
+      if [ $TFLAG = "min" ] ; then
+        set +e
+        TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
+        NUM=$( expr $FULLMIN \/ $OUTINT )
+        set -e
+        M=`perl -e "printf('%4.4i', '$TNUM')"`
+      else
+        M=`perl -e "printf('%4.4i', '$N')"`
+      fi
 
-    cp PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
+      cp PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
 
-    rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
+      rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
 
-    FULLMIN=$( expr $FULLMIN + $OUTINT )
+      FULLMIN=$( expr $FULLMIN + $OUTINT )
 
-  done
+    done
 
-  rm -f PX* ncf927 
+    rm -f PX* ncf927 
 
-done # pptype-loop
+  done # pptype-loop
+fi
 
 cd ..
 rm -fr $WDIR
