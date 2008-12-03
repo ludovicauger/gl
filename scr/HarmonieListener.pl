@@ -149,6 +149,7 @@ while (time - $started < $patience) {
           $llll=sprintf("%04d",$fc_stop); 
           if ((exists($hisfiles{$hhhh}) || exists($ppfiles{$hhhh}) || $hhhh eq $llll) && (!exists($finished{$hhhh}))){ 
 
+            $started = time ;
             # Set this forecast hour to finished to prevent other listening processes to repeat 
             # the actions which should be performed on the file
             $finished{$hhhh}=$hhhh;
