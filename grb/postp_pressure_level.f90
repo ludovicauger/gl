@@ -51,7 +51,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  REAL :: zh(1)
 
  LOGICAL :: do_t,do_q,do_fi,do_rh,do_mslp,   &
-            do_z,input_is_ecmwf 
+            do_z,do_p,input_is_ecmwf 
  
 
  TYPE(gribkey)  :: key
@@ -68,6 +68,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  do_rh   = .FALSE.
  do_mslp = .FALSE.
  do_z    = .FALSE.
+ do_p    = .FALSE.
 
  parpos = -1
  parind = -1
@@ -103,6 +104,8 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
     ENDIF
 
     SELECT CASE(readkey(i)%ppp)
+    CASE(001)
+       IF ( readkey(i)%ttt == 125 ) do_p  = .TRUE.
     CASE(006)
        do_fi = .TRUE.
        do_t  = .TRUE.
@@ -286,13 +289,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  !
  ! Start the calculations
  !
-
- IF ( do_mslp ) THEN
-
-    ALLOCATE(mslp(geo%nlon,geo%nlat))
-
-    CALL pmslcom(ps,fis,t,ts,mslp,               &
-                 geo%nlon,geo%nlat,geo%nlev)
+ IF ( do_mslp .OR. do_p ) THEN
 
     ALLOCATE(ph(geo%nlon,geo%nlat,geo%nlev+1),   &
              pf(geo%nlon,geo%nlat,geo%nlev  ))
@@ -303,12 +300,20 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
       pf(:,:,i) = af(i) + bf(i) * ps
     ENDDO
 
+ ENDIF
+
+ IF ( do_mslp ) THEN
+
+    ALLOCATE(mslp(geo%nlon,geo%nlat))
+
+    CALL pmslcom(ps,fis,t,ts,mslp,               &
+                 geo%nlon,geo%nlat,geo%nlev)
     CALL mslphor(geo%nlon,geo%nlat,geo%nlev,     &
                  fis,pf,ph,t,q,mslp)
 
     allfld(:,:,mslp_ind) = mslp(:,:)
 
-    DEALLOCATE(pf,ph,mslp)
+    DEALLOCATE(mslp)
 
  ENDIF
 
@@ -380,6 +385,14 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
        END SELECT
        
        SELECT CASE(readkey(i)%ppp)
+       CASE(001)
+          ALLOCATE(fwork(geo%nlon,geo%nlat,geo%nlev+1))
+          fwork(:,:,1:geo%nlev) = pf
+          fwork(:,:,geo%nlev+1) = ps
+          CALL zint(geo%nlon,geo%nlat,geo%nlev+1,    &
+                    zweights,zindex,1,               &
+                    fwork,allfld(:,:,i))
+          DEALLOCATE(fwork)
        CASE(006)
           CALL zint(geo%nlon,geo%nlat,geo%nlev+1,    &
                     zweights,zindex,1,               &
@@ -464,6 +477,8 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
  IF (ALLOCATED(q)   ) DEALLOCATE(q)
  IF (ALLOCATED(t)   ) DEALLOCATE(t)
+ IF (ALLOCATED(ph)  ) DEALLOCATE(ph)
+ IF (ALLOCATED(pf)  ) DEALLOCATE(pf)
  IF (ALLOCATED(rh)  ) DEALLOCATE(rh)
  IF (ALLOCATED(fi)  ) DEALLOCATE(fi)
  IF (ALLOCATED(ps)  ) DEALLOCATE(ps)
