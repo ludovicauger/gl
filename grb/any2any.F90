@@ -75,8 +75,6 @@ SUBROUTINE any2any(infile,outfile)
  LOGICAL :: lmakemean_local,lwrap,do_plev,low_mem
 
  ! ----------------------------------------------------------------
- printlev = 1
-
  lunit = 30
  ounit = 31
 

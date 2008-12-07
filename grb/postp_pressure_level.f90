@@ -10,7 +10,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
  USE types,            ONLY : geometry,gribkey
  USE griblist,         ONLY : soft_check_key
  USE constants,        ONLY : tzero,gravit
- USE namelist_control, ONLY : vint_z_order,mars_oro_param
+ USE namelist_control, ONLY : vint_z_order,mars_oro_param,misval
 
  IMPLICIT NONE
 
@@ -420,10 +420,16 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
                     zweights,zindex,1,               &
                     rh,allfld(:,:,i))
        CASE DEFAULT
-          CALL zint(geo%nlon,geo%nlat,geo%nlev,       &
+
+          IF ( parpos(readkey(i)%ppp ) == -1 ) THEN
+             allfld(:,:,i) = misval
+          ELSE
+             CALL zint(geo%nlon,geo%nlat,geo%nlev,    &
                     zweights,zindex,1,                &
                     xx(:,:,:,parpos(readkey(i)%ppp)), &
                     allfld(:,:,i))
+          ENDIF
+
        END SELECT
 
        CYCLE
@@ -432,7 +438,13 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
     IF ( readkey(i)%ttt /= 100 ) CYCLE
 
+    !
+    ! Do not reinterpolate variables found in file
+    !
+    IF ( readkey(i)%pos /= -1  ) CYCLE
+
     SELECT CASE(readkey(i)%ppp)
+
     CASE(006)
 
        CALL fipint(fi,ps,fis,ts,t,                     &
