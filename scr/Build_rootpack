@@ -9,6 +9,7 @@
 # Redefine PACK
 export HOMEPACK=$ROOTPACK
 export HOMEBIN=$ROOTPACK/bin
+export SHELL=/bin/ksh
 
 #
 # Create the ics_$PROGRAM and ics_precompilers files
