@@ -1,4 +1,4 @@
-! Library:phys $Id: hlcldiag.F90 5805 2008-03-28 15:13:50Z xiaohua $
+! Library:phys $Id$
 
 !OPTIONS XOPT(NOEVAL)
 SUBROUTINE HLCLDIAG ( khor    , klev  , kstart , kstop, pt    ,  &

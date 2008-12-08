@@ -95,7 +95,7 @@ ELSE
 LLABORT=.TRUE.
 ENDIF
 
-ZEPS=0.001_JPRB
+ZEPS=0.1_JPRB ! 0.001_JPRB ! RR
 
 !  convert degrees to radians
 

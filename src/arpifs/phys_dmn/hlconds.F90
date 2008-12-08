@@ -1,4 +1,4 @@
-! Library:phys $Id: hlconds.F90 5391 2007-09-25 09:22:24Z xiaohua $
+! Library:phys $Id$
 
 !options xopt(noeval)
   subroutine hlconds(                                          &   
@@ -273,6 +273,7 @@ real(kind=jprb)         ::  zwq(khor,klev)
 real(kind=jprb)         ::  zwql(khor,klev)
 real(kind=jprb)         ::  zwqi(khor,klev)
 real(kind=jprb)         ::  zwt(khor,klev)
+!    treatment of additional near surface loss of cloud condensate.
 !    treatment of additional near surface loss of cloud condensate.
 
 real(kind=jprb)         ::  zpresur(klev)
