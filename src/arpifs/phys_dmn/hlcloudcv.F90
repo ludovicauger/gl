@@ -1,4 +1,4 @@
-! Library:phys $Id$
+! Library:phys $Id: hlcloudcv.F90 5664 2008-01-12 09:13:28Z moene $
 
 !options xopt(noeval)
   subroutine hlcloudcv (                               &

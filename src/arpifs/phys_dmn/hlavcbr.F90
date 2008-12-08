@@ -1,4 +1,4 @@
-! Library:phys $Id$
+! Library:phys $Id: hlavcbr.F90 6272 2008-10-21 13:51:02Z towil $
 !
 !options xopt(noeval)
 subroutine hlavcbr(  koption ,                       &
@@ -203,15 +203,15 @@ integer(kind=jpim)  ::   jk, jl, jintt
 
       do jk=1,klev
          do jl=kstart,kstop
-            zclq(jl,jk) = max(pcw(jl,jk),0._JPRB)
-            ztke(jl,jk) = max(psv(jl,jk,1),0._JPRB)
-            zcice(jl,jk)= max(psv(jl,jk,2),0._JPRB)
+            zclq(jl,jk) = max(pcw(jl,jk),0.)
+            ztke(jl,jk) = max(psv(jl,jk,1),0.)
+            zcice(jl,jk)= max(psv(jl,jk,2),0.)
          enddo
       enddo
       if ( ksvar == 1 ) then 
       do jk=1,klev
          do jl=kstart,kstop
-            zclq(jl,jk)=max(pcw(jl,jk)-zcice(jl,jk),0._JPRB)
+            zclq(jl,jk)=max(pcw(jl,jk)-zcice(jl,jk),0.)
          enddo
       enddo
       endif

@@ -1,4 +1,4 @@
-! Library:phys $Id$
+! Library:phys $Id: hlaconds.F90 5126 2007-05-11 16:21:54Z towil $
 !
 !options xopt(noeval)
 subroutine hlaconds(                             &

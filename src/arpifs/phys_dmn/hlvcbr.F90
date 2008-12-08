@@ -1,4 +1,4 @@
-! Library:phys $Id$
+! Library:phys $Id: hlvcbr.F90 5741 2008-02-27 12:39:34Z xiaohua $
  
 !options xopt(noeval)
       subroutine hlvcbr(                           &
