@@ -8,9 +8,9 @@ c
 c     Nils Gustafsson, SMHI
 c     19 February 1999
 c
-c-------------------------------------------------------------------------------
+c-----------------------------------------------------------------------
 
-      integer, parameter :: version_flag = 1
+      integer, parameter :: version_flag = 2
 c
 c     Look-up tables for water vapour satuartion pressure
 c
@@ -30,7 +30,7 @@ c
       esat_water(tt)=estab_water(nint(xndegr*tt))
       desdt(tt)=destab(nint(xndegr*tt))
 c
-c-------------------------------------------------------------------------------
+c----------------------------------------------------------------------
 c
 c     namelist variables : Date and radiosonde data levels
 c
@@ -43,7 +43,7 @@ c
       namelist/oextr/year,month,day,hour,nlev_t,pres_t,
      x               lonlywater,luse_list
 c
-c-------------------------------------------------------------------------------
+c-----------------------------------------------------------------------
 c
 c     arrays for SYNOP data
 c
@@ -59,8 +59,13 @@ c
      x         TD_s(n_dim_s),RH_s(n_dim_s),
      x         PP_s(n_dim_s),RR_s(n_dim_s),
      x         VIS_s(n_dim_s),
-     x         QQ_s(n_dim_s),PS_s(n_dim_s)
-
+     x         QQ_s(n_dim_s),PS_s(n_dim_s),
+c     max/min temp
+     $         TX_s(n_dim_s),TM_s(n_dim_s),
+c     highest gust latest 10min and longer period
+     $         GW_s(n_dim_s),GM_s(n_dim_s),
+c     highest mean wind 
+     $         WX_s(n_dim_s)
       logical useless_s(n_dim_s) 
 c
 c-------------------------------------------------------------------------------
@@ -68,7 +73,8 @@ c
 c     arrays for radiosonde (TEMP) data
 c
       integer n_dim_t,n_t,n_t_useful
-      parameter (n_dim_t=650)
+cc      parameter (n_dim_t=650)
+      parameter (n_dim_t=2000)
       character*20 nam_t(n_dim_t)
       integer stnr_t(n_dim_t)
       real lat_t(n_dim_t),lon_t(n_dim_t),height_t(n_dim_t)
@@ -155,6 +161,11 @@ c
          ps_s(j) = -99.
          rr_s(j) = -99.
          vis_s(j) = -99.
+         TX_s(j) = -99.
+         TM_s(j) = -99.
+         GW_s(j) = -99.
+         GM_s(j) = -99.
+         WX_s(j) = -99.
       end do
 c
       do j=1,n_dim_t
@@ -176,7 +187,9 @@ c
       call verobs(luse_list,year,month,day,hour,
      x            n_dim_s,n_s,stnr_s,
      x            ntotal_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
-     x            rr_s,vis_s,lat_s,lon_s,height_s,
+     x            rr_s,vis_s,
+     $            TX_s,TM_s,GW_s,GM_s,WX_s,
+     $            lat_s,lon_s,height_s,
      x            n_dim_t,n_t,nlev_t_max,nlev_t,
      x            stnr_t,lat_t,lon_t,height_t,
      x            pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
@@ -253,6 +266,11 @@ c
      +        abs(     pp_s(j)  + 99.) < 1.e-6   .AND.
      +        abs(     ps_s(j)  + 99.) < 1.e-6   .AND.
      +        abs(     vis_s(j) + 99.) < 1.e-6   .AND.
+     +        abs(     tx_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     tm_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     gw_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     gm_s(j)  + 99.) < 1.e-6   .AND.
+     +        abs(     wx_s(j)  + 99.) < 1.e-6   .AND.
      +        abs(     rr_s(j)  + 99.) < 1.e-6 )  then
             useless_s(j) = .true.
          else 
@@ -280,8 +298,8 @@ c
 c     write output ascii file
 c
   998 format(1x,3i6)
-  999 format(1x,i5.5,2F8.3,F8.1,f5.0,f5.0,f6.1,
-     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1)
+  999 format(1x,i5.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
+     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1,2f7.1,3f7.1)
  1000 format(1x,i5.5,2F9.3,F8.1)
  1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
 c
@@ -299,7 +317,8 @@ c
      x                Ntotal_s(j),
      x                dd_s(j),ff_s(j),tt_s(j),rh_s(j),
      x                pp_s(j),rr_s(j),qq_s(j),vis_s(j),
-     x                td_s(j)
+     x                td_s(j),
+     $                TX_s(j),TM_s(j),GW_s(j),GM_s(j),WX_s(j)
       end do
 c
       do j=1,n_t
