@@ -7,6 +7,15 @@ c     Modified from HIRVDA code
 c
 c     Ulf Andrae, SMHI, 2005 - 2007
 c
+c     Added the possibility of reading several files
+c     fort.10 fort.11 fort.12 etc are handled if they exist
+c     However they must have the same geometry. The multi-level
+c     data must be in fort.10
+c
+c     Recommended use for Hirlam:
+c     fort.10    model level data (history file)
+c     fort.11    md-file from postprocessing 
+c
 c
       use constants,        only : pi,gravit
       use types,            only : geometry,gribkey
@@ -18,7 +27,7 @@ c
       implicit none
 
       real, parameter :: err_ind = -99.
-      integer, parameter :: version_flag = 1
+      integer, parameter :: version_flag = 2
 c
       real, allocatable ::
      x      fis(:,:),
@@ -39,6 +48,12 @@ c
      x       qs(:,:),
      x       sn(:,:),
      x       z0(:,:),
+     $     tmin(:,:),
+     $     tmax(:,:),
+     $     gust(:,:),
+     $     gus6(:,:),
+     $     wmax(:,:),
+
      x        t(:,:,:),
      x       td(:,:,:),
      x        q(:,:,:),
@@ -48,12 +63,11 @@ c
      x       ph(:,:,:),
      x       pf(:,:,:)
 c
-c
       real, allocatable :: afull(:),bfull(:),
      x                     ahalf(:),bhalf(:)
 c
-      integer lunarc,lun
-      logical lhave_rh
+      integer :: lunarc, lunin=9, lun
+      logical lhave_rh,lfile
 c
       integer n_dim_s,n_s,n_s_inside
       parameter (n_dim_s=8500)
@@ -81,7 +95,16 @@ c
      x         PP_s(n_dim_s),
      x         FI_s(n_dim_s),
      x         TD_s(n_dim_s),
-     x         RR_s(n_dim_s)
+     x         RR_s(n_dim_s),
+
+     x         TX_s(n_dim_s),
+     x         TM_s(n_dim_s),
+     x         GU_s(n_dim_s),
+     x         G6_s(n_dim_s),
+     x         WX_s(n_dim_s)
+c
+c
+c
 c
       integer, parameter :: nlev_t_max = 15
 
@@ -125,11 +148,14 @@ c
       integer i,j,jlev,knrec
 c
       character*100 filnam
+      character*7 filex
 c
       real zdd
 
       LOGICAL, ALLOCATABLE :: mask(:,:)
       LOGICAL :: found_any_plev = .FALSE.
+      LOGICAL :: found_any_mlev = .FALSE.
+      LOGICAL :: first_file     = .TRUE.
       LOGICAL :: do_temp        = .TRUE.
 
       TYPE(geometry) :: modgeo,syngeo,temgeo
@@ -233,19 +259,39 @@ c
 c-------------------------------------------------------------------------------
 c
 c     Open allocate and read model state file
+c     One or more
 c
+
+      DO 
+
+      lunin = lunin + 1
+      lunarc = lunin
+      write(filex,'(a5,i2.2)')'fort.',lunarc
+      write(6,*)' Trying next file: filex,lunarc ',filex,lunarc
+      inquire(file=filex,exist=lfile)
+      if(.not.lfile) then
+         if(lunarc == 10) then
+            write(6,*)' NO FILE SPECIFIED: ABORT '
+            call abort
+         end if
+
+         EXIT
+
+      end if
+
       SELECT CASE(model) 
       CASE(-1,0,4,5)
 
          ! HIRLAM
 
-         lunarc = 10
          lgribprint = .FALSE.
-         call gropen(lunarc,'fort.10')
+         call gropen(lunarc,filex)
 
-         modgeo = glist%geo
+         if(first_file) then
+            modgeo = glist%geo
+         end if
+
          key    = glist%key(2)
-
          if (model .eq. 4) modgeo%arakawa='C'
 
 #ifdef ALADIN
@@ -284,6 +330,8 @@ c
 
       CALL print_geo(modgeo)
 
+      if (first_file) then
+
          ALLOCATE(
      x     mask(modgeo%nlon,modgeo%nlat),
      x      fis(modgeo%nlon,modgeo%nlat),
@@ -317,6 +365,13 @@ c
      x       qs(modgeo%nlon,modgeo%nlat),
      x       sn(modgeo%nlon,modgeo%nlat),
      x       z0(modgeo%nlon,modgeo%nlat),
+
+     $     tmin(modgeo%nlon,modgeo%nlat),
+     $     tmax(modgeo%nlon,modgeo%nlat),
+     $     gust(modgeo%nlon,modgeo%nlat),
+     $     gus6(modgeo%nlon,modgeo%nlat),
+     $     wmax(modgeo%nlon,modgeo%nlat),
+
      x     ahalf(modgeo%nlev+1),
      x     bhalf(modgeo%nlev+1),
      x     afull(modgeo%nlev  ),
@@ -338,8 +393,22 @@ c
        vis = err_ind
         rh = err_ind
          q = err_ind
+
+        ts = err_ind 
+      u10m = err_ind
+      v10m = err_ind
+      accprt = err_ind
+      ntotal = err_ind
+
+      tmin = err_ind
+      tmax = err_ind
+      gust = err_ind
+      gus6 = err_ind
+      wmax = err_ind
+
       mask = .TRUE.
 
+      end if    ! End of first_file
       !
       ! Read model fields
       !
@@ -347,19 +416,29 @@ c
       SELECT CASE(model)
 
       CASE(-1,0)
- 
+
          CALL getgrb_any(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat, 
      x                   fis,ps,pmsl,
      x                   ts,t2m,q2m,rh2m,
      x                   u10m,v10m,           
      x                   accprt,ntotal,vis,
+
+     $                   tmin,
+     $                   tmax,
+     $                   gust,
+     $                   gus6,wmax,
+
      x                   mask,land_limit,
      x                   t,q,u,v,           
      x                   fip,ttp,qqp,rhp,uup,vvp,  
      x                   pres_t(1:nlev_t),nlev_t,   
      x                   err_ind,
-     x                   found_any_plev)
- 
+     x                   found_any_plev,found_any_mlev)
+         write(6,*) 'found_any_plev,found_any_mlev ',
+     $         found_any_plev,found_any_mlev,first_file
+
+       IF(first_file ) then
+
        IF ( modgeo%nlev > 0 ) THEN
           afull = glist%afull
           bfull = glist%bfull
@@ -390,6 +469,11 @@ c
        endif
        lhave_rh=.true.
 
+
+       end if    ! end of first file
+
+       first_file=.false.
+
 #ifdef ALADIN
       CASE(1)
 
@@ -400,10 +484,6 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
-          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
-     x      afull,bfull,
-     x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
-         lhave_rh=.true.
 
 #endif
 
@@ -458,6 +538,7 @@ c
 
       END SELECT
 
+      END DO
 c
 c-------------------------------------------------------------------------------
 c
@@ -504,6 +585,15 @@ c
          rr_s = err_ind
          fi_s = err_ind
         vis_s = err_ind
+
+
+        TX_s = err_ind
+        TM_s = err_ind
+        GU_s = err_ind
+        G6_s = err_ind
+        wx_s = err_ind
+c
+
 c
       ALLOCATE(fis_t(n_dim_t),
      x         fi_t(n_dim_t,nlev_t),
@@ -588,17 +678,23 @@ c
      x              pmsl,ntotal,vis,q2m,td2m,
      x              t2m,rh2m,u10m,v10m,accprl,accprc,
      x              fis,mask,
+     $                   tmin,
+     $                   tmax,
+     $                   gust,
+     $                   gus6,wmax,
      x              n_dim_s,n_s,
      x              lat_s,lon_s,
      x              inside_s,
      x              pmsl_s,ntotal_s,vis_s,q2m_s,td2m_s,
      x              t2m_s,rh2m_s,u10m_s,v10m_s,
      x              accprl_s,accprc_s,fi_s,
+     $              TX_s,TM_s,GU_s,G6_s,wx_s,
      x              modgeo,syngeo,iexclude,
      x              n_s,height_s(1:n_s),lmrgp,scan_radius)
 
       DEALLOCATE(t2m,td2m,rh2m,q2m,u10m,v10m,accprl,accprc)
 
+      do_temp = .true.
       IF ( do_temp ) then
 c
 c-------------------------------------------------------------------------------
@@ -797,7 +893,8 @@ c
          write(16,999)stnr_s(j),lat_s(j),lon_s(j),fi_s(j),
      x                nn_s(j),dd_s(j),ff_s(j),tt_s(j),
      x                rh_s(j),pp_s(j),rr_s(j),qq_s(j),
-     x                vis_s(j),td_s(j)
+     x                vis_s(j),td_s(j),
+     $                TX_s(j),TM_s(j),GU_s(j),G6_s(j),WX_s(j)
          
       end do
 c
@@ -816,10 +913,12 @@ c
 c
       close(16)
 c
+
   998 format(1x,3i6)
-  999 format(1x,i5.5,2F8.3,F8.1,f5.0,f5.0,f6.1,
-     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1)
+  999 format(1x,i5.5,2F9.3,F8.1,f5.0,f5.0,f6.1,
+     x       f6.1,f6.1,f7.1,f8.2,en13.3e2,f8.0,f6.1,2f7.1,3f7.1)
  1000 format(1x,i5.5,2F9.3,F9.1)
- 1001 format(1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1)
+ 1001 format
+     $     (1x,f5.0,f7.0,f6.1,f6.1,f5.0,f5.0,en13.3e2,f6.1,5f8.1)
 c
       end

@@ -2,6 +2,12 @@
      x                    pmsl,ntotal,vis,q2m,td2m,
      x                    t2m,rh2m,u10m,v10m,accprl,accprc,
      x                    fis,mask,
+
+     $                   tmin,
+     $                   tmax,
+     $                   gust,
+     $                   gus6,wmax,
+
      x                    maxobs,nobs,
      x                    llat,llon,
      x                    inside_obs,
@@ -9,6 +15,9 @@
      x                    td2m_obs,t2m_obs,rh2m_obs,
      x                    u10m_obs,v10m_obs,
      x                    accprl_obs,accprc_obs,fis_obs,
+
+     $                    TX_obs,TM_obs,GU_obs,G6_obs,wx_obs,
+
      x                    modgeo,obsgeo,iexclude,
      x                    n_s,height_s,lmrgp,scan_radius)
 c
@@ -34,7 +43,13 @@ c
      x   accprc(nx,ny),
      x      vis(nx,ny),
      x   ntotal(nx,ny),
-     x   height_s(n_s)
+     x   height_s(n_s),
+     $     tmin(nx,ny),
+     $     tmax(nx,ny),
+     $     gust(nx,ny),
+     $     gus6(nx,ny),
+     $     wmax(nx,ny)
+
 
       logical mask(nx,ny),lmrgp
       integer maxobs,nobs
@@ -51,7 +66,13 @@ c
      x   accprl_obs(maxobs),
      x   accprc_obs(maxobs),
      x      vis_obs(maxobs),
-     x   ntotal_obs(maxobs)
+     x   ntotal_obs(maxobs),
+
+     $     TX_obs(maxobs),
+     $     TM_obs(maxobs),
+     $     GU_obs(maxobs),
+     $     G6_obs(maxobs),
+     $     wx_obs(maxobs)
 
       type(geometry) :: modgeo,obsgeo
       integer :: order
@@ -121,6 +142,15 @@ c     Horizontal interpolation to observation positions
      +     modgeo%nlon,modgeo%nlat,v10m,    
      +     nobs,1,v10m_obs(1:nobs))
 
+
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,tmin,    
+     +     nobs,1,tm_obs(1:nobs))
+
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,tmax,    
+     +     nobs,1,tx_obs(1:nobs))
+
       ! 
       ! Prepared for nearest gridpoint interpolation for the 
       ! following variables, we still do bilinear
@@ -151,6 +181,19 @@ c     Horizontal interpolation to observation positions
       CALL interpolate(order,                   
      +     modgeo%nlon,modgeo%nlat,fis,    
      +     nobs,1,fis_obs(1:nobs))
+
+
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,gust,    
+     +     nobs,1,gu_obs(1:nobs))
+
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,gus6,    
+     +     nobs,1,g6_obs(1:nobs))
+
+      CALL interpolate(order,                   
+     +     modgeo%nlon,modgeo%nlat,wmax,    
+     +     nobs,1,wx_obs(1:nobs))
 
       inside_obs = .FALSE.
       inside_obs(1:nobs) = inside_1(:,1)

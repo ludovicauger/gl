@@ -1,7 +1,10 @@
       subroutine verobs(luse_list,year,month,day,hour,
      x                  n_dim_s,n_s,stnr_s,
      x                  nn_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
-     x                  rr_s,vis_s,lat_s,lon_s,height_s,
+     x                  rr_s,vis_s,
+     $                  tx_s,tm_s,gw_s,gm_s,
+     $                  wx_s,
+     $                  lat_s,lon_s,height_s,
      x                  n_dim_t,n_t,nlev_t_max,nlev_t,
      x                  stnr_t,lat_t,lon_t,height_t,
      x                  pres_t,fi_t,tt_t,td_t,dd_t,ff_t,
@@ -28,6 +31,11 @@ c Input and output parameters
      x         vis_s(n_dim_s),
      x         lat_s(n_dim_s),
      x         lon_s(n_dim_s),
+     $         tx_s(n_dim_s),
+     $         tm_s(n_dim_s),
+     $         gw_s(n_dim_s),
+     $         gm_s(n_dim_s),
+     $         wx_s(n_dim_s),
      x      height_s(n_dim_s)
       integer    n_dim_t,
      x               n_t,
@@ -53,7 +61,8 @@ c Local declarations
 
       integer stnr
 
-      real Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,VIS,PRES
+      real Ntotal,DD,FF,TT,TD,PP,PS,RR,FI,VIS,PRES,
+     $     TMIN,TMAX,GWIND1,GWIND2,XWIND2
 
       character*16 filnam
 
@@ -82,11 +91,11 @@ c Local declarations
       parameter (jpelem=20000)
       integer ntdlst(jpelem),ntdlen,ntdexp(jpelem),ntdexl
 
-      integer i_bl,i_nr,i_hh,stn_s_ind(1000000)
+      integer i_bl,i_nr,i_hh,stn_s_ind(1000000),stn_t_ind(1000000)
 
       integer j,jj,j_stn,j_l,ierr,jlev,nlev_obs
 
-      integer difftime_s(n_dim_s),difftime,
+      integer difftime_s(n_dim_s),difftime,difftime_t(n_dim_s),
      x        odate,otime,cdate,ctime
 
 
@@ -112,7 +121,8 @@ c#endif
 
       n_s_found = 0
       n_t_found = 0
-       stn_s_ind(:) = 0
+      stn_s_ind(:) = 0
+      stn_t_ind(:) = 0
       difftime_s(:) = 7200
 
       cdate = year * 10000 + month * 100 + day
@@ -281,6 +291,16 @@ c    x                  stnr,values(09),values(10),values(11),difftime
 
          else if( ltemp .AND. ABS(difftime) < 21600 ) then
 
+            jj=stn_t_ind(stnr)
+            is_an_update = .false.
+            if ( jj /= 0 ) then
+               if(ABS(difftime_t(jj)) < ABS(difftime)) then
+                  cycle read_loop
+               else
+                  is_an_update = .true.
+               endif
+            endif
+
             if (luse_list) then
                do j_l=1,n_t
                   if( stnr.eq.stnr_t(j_l) ) then
@@ -289,7 +309,11 @@ c    x                  stnr,values(09),values(10),values(11),difftime
                   end if
                end do
             else
-               j_stn = n_t_found + 1
+               if ( is_an_update ) then
+                  j_stn = jj
+               else
+                  j_stn = n_t_found + 1
+               end if
                skipthis = .false.
             endif
 
@@ -331,7 +355,12 @@ c Extract reported values from SYNOP report
 		PP=-99
 		PS=-99
 		RR=-99
-        VIS=-99
+                VIS=-99
+                TMIN=-99
+                TMAX=-99
+                GWIND1=-99
+                GWIND2=-99
+                XWIND2=-99
 
 		found_any = .false.
 		do j=12,ksup(5)
@@ -379,9 +408,44 @@ c Extract reported values from SYNOP report
 			  endif
 
 			  if( ntdexp(j).eq.13022 .and.
-     x                mod(hour,12).eq.6        ) then
+     x                         mod(hour,12).eq.6 ) then
 				 found_any = .true.
 				 RR = values(j)
+			  end if
+
+c Maximum temperature latest 12 hours
+
+			  if( ntdexp(j).eq.12014 ) then
+				 found_any = .true.
+				 TMAX = values(j)
+			  end if
+
+c Minimum temperature latest 12 hours
+
+			  if( ntdexp(j).eq.12015 ) then
+				 found_any = .true.
+				 TMIN = values(j)
+			  end if
+
+c highest wind gust speed during the latest 10 minutes
+
+			  if( ntdexp(j).eq.11233 ) then
+				 found_any = .true.
+				 GWIND1 = values(j)
+			  end if
+
+C maximum wind gust speed
+
+			  if( ntdexp(j).eq.11041 ) then
+				 found_any = .true.
+				 GWIND2 = values(j)
+			  end if
+
+C maximum 10 meter mean wind speed
+
+			  if( ntdexp(j).eq.11230 ) then
+				 found_any = .true.
+				 XWIND2 = values(j)
 			  end if
 
 		   end if
@@ -419,6 +483,12 @@ c Extract reported values from SYNOP report
             if( RR.ne.-99  ) rr_s(j_stn) = RR
             if( VIS.ne.-99 ) vis_s(j_stn) = VIS
 
+            if( TMIN.ne.-99 ) tm_s (j_stn) = TMIN
+            if( TMAX.ne.-99 ) tx_s(j_stn)  = TMAX
+            if( GWIND1.ne.-99)gw_s(j_stn)  = GWIND1
+            if( GWIND2.ne.-99)gw_s (j_stn) = GWIND2
+            if( XWIND2.ne.-99)wx_s (j_stn) = XWIND2
+ 
             if ( .not. is_an_update ) then
                n_s_found = n_s_found + 1
             endif
@@ -483,6 +553,9 @@ c Extract reported values from TEMP report
                   end do
 
                end do
+
+               difftime_t(j_stn)  = difftime
+            stn_t_ind(stnr_t(j_stn)) = j_stn
 
          end if
 
