@@ -49,7 +49,7 @@ if [ $DYNAMICS == "nh" ] ; then
 fi
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile e927_name )
+NAMELIST=$HM_LIB/nam/namelist_e927
 
 # NAMPAR
 if [ $VLEV = BOUNDARIES ] ; then

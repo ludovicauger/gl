@@ -38,7 +38,7 @@ else
   SHOULD_DO=0
   if [ "$TFLAG" != "min" ]; then
     for PP in $PWRITUPTIMES; do
-      if [ "$PP" -lt "$LL" ]; then
+      if [ "$PP" -le "$LL" ]; then
         [ "$PP" -eq "$N" ] && SHOULD_DO=1
       fi
     done
@@ -107,7 +107,7 @@ else
   done
 
   #  Get namelist name
-  NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile Postpp_name )
+  NAMELIST=$HM_LIB/nam/namelist_pp
 
   # Postprocessing levels
 
@@ -129,6 +129,25 @@ else
     ;; 
     nh)
     VV="'VERT.VELOCIT'"
+    ;;
+  esac
+
+  #
+  # Some fields are no possible to postproces when running with SURFEX
+  #
+
+  case $SURFACE in 
+    surfex)
+    CFPPHY_EXTRA=""
+    CFPXFU_EXTRA=""
+    CFP2DF_EXTRA=""
+    NFPCLI=1
+    ;;
+    *)
+    CFPPHY_EXTRA="'PROFTEMPERATURE','SURFRESERV.EAU','PROFRESERV.EAU','PROFRESERV.GLACE','SURFRESERV.NEIGE'"
+    CFPXFU_EXTRA="'CLSTEMPERATURE','CLSHUMI.RELATIVE','CLSVENT.ZONAL','CLSVENT.MERIDIEN'"
+    CFP2DF_EXTRA="'CLSRAFALES.POS'"
+    NFPCLI=3
     ;;
   esac
 
@@ -161,7 +180,7 @@ cat << EOF > namfpc
  &NAMFPC
    LFPSPEC = F,
    CFPFMT='LELAM',
-   NFPCLI=3,
+   NFPCLI=$NFPCLI,
    NFPGRIB=1,
 EOF
 
@@ -179,13 +198,14 @@ cat << EOF >> namfpc
           $CFP3DF_EXTRA
    CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SURFTOT.WAT.VAPO', 
           'SURFISOT0.MALTIT', 'SURFISOTPW0.MALT','SURFISOTM10.MALT',
-   CFPPHY='SURFTEMPERATURE',  'PROFTEMPERATURE', 'SURFRESERV.EAU', 
-          'PROFRESERV.EAU',   'PROFRESERV.GLACE','SURFRESERV.NEIGE',
-          'INTSURFGEOPOTENT',
-   CFPXFU='CLSTEMPERATURE',   'CLSHUMI.RELATIVE','CLSVENT.ZONAL', 
-          'CLSVENT.MERIDIEN',
+   CFPPHY='SURFTEMPERATURE','INTSURFGEOPOTENT',$CFPPHY_EXTRA 
    RFP3P=$RFP3P
 EOF
+      if [ $SURFACE = "old_surface" ] ; then
+cat << EOF >> namfpc
+   CFPXFU=$CFPXFU_EXTRA
+EOF
+      fi
 
       ;;
 
@@ -195,7 +215,8 @@ EOF
 
 cat << EOF >> namfpc
    CFP3DF='PRESSURE',$VV,
-   CFP2DF='MSLPRESSURE', 'CLSRAFALES.POS',
+   CFP2DF='MSLPRESSURE',$CDP2DF_EXTRA
+   NRFP3S=$NRFP3S
 EOF
 
       ;;
@@ -210,8 +231,6 @@ cat << EOF >> namfpc
           'TEMPE_POTENT',     'POT_VORTICIT','SIM_REFLECTI','SOLID_WATER',
           'LIQUID_WATER',     'DIVERGENCE',  'HUMI.SPECIFI',$CFP3DF_EXTRA
    CFP2DF='SURFPRESSION',     'MSLPRESSURE',     'SPECSURFGEOPOTEN',
-   CFPXFU='CLSTEMPERATURE',   'CLSHUMI.RELATIVE','CLSVENT.ZONAL',
-          'CLSVENT.MERIDIEN',
    RFP3H=$RFP3H
 EOF
 
@@ -219,6 +238,7 @@ EOF
       sat)
 
       # Pseudo satellite fields
+      # Only possible with PHYSICS=arome
 
 cat << EOF >> namfpc
    CFP2DF='C001_METEOSAT_08_SEVIRI.POS', 'C001_GOES_12_IMAGE.POS',

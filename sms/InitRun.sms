@@ -35,8 +35,9 @@ if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ c
 . include.ass
 perl -S CheckOptions.pl
 
-# Create namelists
+# Always recreate the namelists
 cd nam
+$MAKE clean
 $MAKE 
 
 # Create the mass storage directory

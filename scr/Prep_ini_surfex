@@ -107,7 +107,7 @@ cp $HM_LIB/nam/PRE_REAL1.nam PRE_REAL1.nam
 NRFP3S=$( perl -S Vertical_levels.pl $PREP_VLEV NRFP3S )
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile e927_surfex_name )
+NAMELIST=$HM_LIB/nam/namelist_e927_surfex
 
 sed -e "s/NBPROC/${NPROC}/g"  \
     -e "s/NPROCX/${NPROCX}/g" \

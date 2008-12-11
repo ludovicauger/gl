@@ -71,6 +71,7 @@ print " Host  $host\n";
 
 #
 # Define different test cases
+# Simpler deviations are defined after the main definition
 #
 
 
@@ -90,27 +91,6 @@ print " Host  $host\n";
       'ANASURF' => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-    },
-
-    # ALADIN with SURFEX
-    'ALADIN_SURFEX' => {
-      'description' => 'Standard Harmonie settings without 3DVAR',
-      'ANAATMO' => 'none',
-      'ANASURF' => 'none',
-      'SURFACE' => 'surfex',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'BDCLIM'      => '$HM_DATA/../'.$ENV{EXP}.'/climate/default_bd',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-    },
-
-    # ALADIN NH
-    'ALADIN_NH' => {
-      'description' => 'Standard Harmonie settings without 3DVAR',
-      'ANAATMO'     => 'none',
-      'ANASURF'     => 'none',
-      'DYNAMICS'    => 'nh',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN_RCR
@@ -138,26 +118,6 @@ print " Host  $host\n";
       'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/@YYYY@/@MM@/@DD@/@HH@/ICMSHHARM+0@LLL@',
       'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
       'DFI'         => 'no',
-    },
-
-    # HIRALD
-    'HIRALD' => {
-      'ANAATMO' => 'none',
-      'ANASURF' => 'none',
-      'PHYSICS' => 'hirald',
-      'SURFACE' => 'old_surface',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-    },
-
-    # HIRALD with SURFEX
-    'HIRALD_SURFEX' => {
-      'ANAATMO' => 'none',
-      'ANASURF' => 'none',
-      'PHYSICS' => 'hirald',
-      'SURFACE' => 'surfex',
-      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # AROME no 3DVAR
@@ -213,35 +173,41 @@ print " Host  $host\n";
       'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
-    # ALARO no 3DVAR with SURFEX
-    'ALARO_SURFEX' => {
-      'ANAATMO'  => 'none',
-      'ANASURF'  => 'none',
-      'PHYSICS'  => 'alaro',
-      'SURFACE'  => 'surfex',
-      'DYNAMICS' => 'h',
-      'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
-      'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/BD_SWEDEN_5.5',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-    },
-
-
-    # ALARO no 3DVAR non hydrostatic
-    'ALARO_NH' => {
-      'ANAATMO'  => 'none',
-      'ANASURF'  => 'none',
-      'PHYSICS'  => 'alaro',
-      'SURFACE'  => 'old_surface',
-      'DYNAMICS' => 'nh',
-      'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5_NH/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-    },
-
-
 ) ;
 
+#
+# Configuration deviations
+#
+
+# ALADIN
+ &copy_conf('ALADIN','ALADIN_SURFEX');
+ $test_defs{'ALADIN_SURFEX'}{'SURFACE'} = 'surfex' ;
+
+ &copy_conf('ALADIN','ALADIN_NH');
+ $test_defs{'ALADIN_NH'}{'DYNAMICS'} = 'nh' ;
+
+# AROME
+ &copy_conf('AROME','AROME_EMKN');
+ $test_defs{'AROME_EMKN'}{'MASS_FLUX_SCHEME'} = 'emkn' ;
+
+# HIRALD
+ &copy_conf('ALADIN','HIRALD');
+ $test_defs{'HIRALD'}{'PHYSICS'} = 'hirald' ;
+
+ &copy_conf('HIRALD','HIRALD_SURFEX');
+ $test_defs{'HIRALD_SURFEX'}{'SURFACE'} = 'surfex' ;
+
+ &copy_conf('HIRALD','HIRALD_NH');
+ $test_defs{'HIRALD_NH'}{'DYNAMICS'} = 'nh' ;
+
+# ALARO
+ &copy_conf('ALARO','ALARO_NH');
+ $test_defs{'ALARO_NH'}{'DYNAMICS'} = 'nh' ;
+
+ &copy_conf('ALARO','ALARO_SURFEX');
+ $test_defs{'ALARO_SURFEX'}{'SURFACE'} = 'surfex' ;
+
+ 
 # Get the requested configuration
 
 $config = $ARGV[0] or $config="not defined";
@@ -347,3 +313,15 @@ unless ( exists $test_defs{$config} ) {
 
  print"\nStarting new experiment with:\n  $starter\n";
  system($starter);
+
+#####################################################
+sub copy_conf{
+
+    $in_conf = shift @_ ;
+   $out_conf = shift @_ ;
+
+      for $role ( sort keys %{ $test_defs{$in_conf} } ) {
+          $test_defs{$out_conf}{$role}=$test_defs{$in_conf}{$role};
+      } ;
+
+ } ;

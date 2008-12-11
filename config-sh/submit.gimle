@@ -26,7 +26,8 @@ $TARGETNODE  = $SMSHOST;
    'ZNPROC'          => 'export NPROC=1' ,
    'ZNPROCX'         => 'export NPROCX=1' ,
    'ZNPROCY'         => 'export NPROCY=1' ,
-   'ZMPPEXEC'        => 'export MPPEXEC="mpprun"' ,
+   'ZMPPEXEC'        => 'export MPPEXEC="/software/tools/bin/mpprun"' ,
+   'ZKEEP_NAME'      => 'export SCAMPI_DISABLE_ARGV0_MOD=1',
    'ZAAEMPTY'        => '',
 );
 
@@ -39,9 +40,8 @@ $par_job{'NODES'}           = $submit_type.'  -N 8';
 $par_job{'TASKS_PER_NODES'} = $submit_type.' --ntasks-per-node=8',
 $par_job{'WALLTIME'}        = $submit_type.'  -t 00:50:00',
 $par_job{'ZNPROC'}          = 'export NPROC=64' ;
-$par_job{'ZNPROCX'}         = 'export NPROCX=8' ;
-$par_job{'ZNPROCY'}         = 'export NPROCY=8' ;
-$par_job{'ZMPPEXEC'}        = 'export MPPEXEC="mpprun"' ;
+$par_job{'ZNPROCX'}         = 'export NPROCX=1' ;
+$par_job{'ZNPROCY'}         = 'export NPROCY=64' ;
  
 #
 # Build list of jobs
@@ -52,7 +52,7 @@ $par_job{'ZMPPEXEC'}        = 'export MPPEXEC="mpprun"' ;
 @scalar_list = ('Makegrib','Run_fldver','ClimateInter','Climate',
                 'Prep_ini_surfex','FirstGuess','Build_rootpack',
                 'Build_gmkpack','Postpp','gl_bd','e927_bd',
-                'Prepare_pgd','RunInit');
+                'Prepare_pgd','RunInit','Postpp');
 
 # Parallell jobs
 @par_list    = ('Forecast');

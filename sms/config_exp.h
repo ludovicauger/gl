@@ -25,6 +25,12 @@ PHYSICS="aladin"                        # Main model physics flag (aladin|arome|
 SURFACE="old_surface"                   # Surface flag (old_surface|surfex)
 DFI="yes"                               # Digital filter initialization (yes|no)
 
+# Highlighted physics switches
+MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|emkn)
+                                        # Only applicable if PHYSICS=arome
+                                        # edkf is default AROME version
+                                        # emkn is KNMI version
+
 
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|none)
@@ -372,12 +378,11 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR
 export OBDIR SPSMORO
-export DYNAMICS PHYSICS SURFACE DFI
+export DYNAMICS PHYSICS SURFACE DFI MASS_FLUX_SCHEME
 export CNMEXP
 export INT_BDFILE INT_SINI_FILE
 
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="ALADIN ALADIN_3DVAR AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALADIN_RCR"
+export TESTBED_LIST="ALADIN AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD ALADIN_3DVAR"
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
-

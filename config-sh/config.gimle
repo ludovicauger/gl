@@ -11,7 +11,7 @@ export COMPCENTRE=NOT_ECMWF
 export HARMONIE_CONFIG=gimle
 
 # Location of working data, fast and large system
-SCRATCH=/nobackup/smhid0/$USER
+SCRATCH=/nobackup/smhid5/$USER
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.3/lib

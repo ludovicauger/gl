@@ -116,7 +116,7 @@ else
 fi
 
 #  Get namelist name
-NAMELIST=$HM_LIB/nam/$( $MAKE -s -f $HM_LIB/nam/Makefile forecast_name )
+NAMELIST=$HM_LIB/nam/namelist_forecast
 
 sed -e "s/BDINT/$LBDINT/" \
     -e "s/LLINC/$LLINC/" \
