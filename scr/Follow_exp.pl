@@ -1,5 +1,9 @@
 #!/usr/bin/perl -w 
 
+# Read experiment name and mSMS checkfile to follow. 
+# Scan the file and use abort/complete flag to trigger
+# same action on the listener
+
 $EXP=$ARGV[0];
 $CKPFILE=$ARGV[1] ;
 
@@ -34,5 +38,6 @@ SWEEP:
         } ;
 
         if ( $error ) { die $error ; } ;
+        sleep 10;
 
 };

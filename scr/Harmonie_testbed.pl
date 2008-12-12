@@ -150,6 +150,7 @@ print " Host  $host\n";
 
     # AROME no 3DVAR with RCR boundaries
     'AROME_RCR' => {
+      'DFI'      => 'no',
       'ANAATMO'  => 'none',
       'ANASURF'  => 'none',
       'PHYSICS'  => 'arome',
@@ -182,9 +183,11 @@ print " Host  $host\n";
 # ALADIN
  &copy_conf('ALADIN','ALADIN_SURFEX');
  $test_defs{'ALADIN_SURFEX'}{'SURFACE'} = 'surfex' ;
+ $test_defs{'ALADIN_SURFEX'}{'DFI'}     = 'no' ;
 
  &copy_conf('ALADIN','ALADIN_NH');
- $test_defs{'ALADIN_NH'}{'DYNAMICS'} = 'nh' ;
+ $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALADIN_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
 # AROME
  &copy_conf('AROME','AROME_EMKN');
@@ -196,16 +199,20 @@ print " Host  $host\n";
 
  &copy_conf('HIRALD','HIRALD_SURFEX');
  $test_defs{'HIRALD_SURFEX'}{'SURFACE'} = 'surfex' ;
+ $test_defs{'HIRALD_SURFEX'}{'DFI'}     = 'no' ;
 
  &copy_conf('HIRALD','HIRALD_NH');
- $test_defs{'HIRALD_NH'}{'DYNAMICS'} = 'nh' ;
+ $test_defs{'HIRALD_NH'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'HIRALD_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
 # ALARO
  &copy_conf('ALARO','ALARO_NH');
- $test_defs{'ALARO_NH'}{'DYNAMICS'} = 'nh' ;
+ $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
+ $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
  &copy_conf('ALARO','ALARO_SURFEX');
  $test_defs{'ALARO_SURFEX'}{'SURFACE'} = 'surfex' ;
+ $test_defs{'ALARO_SURFEX'}{'DFI'}     = 'no' ;
 
  
 # Get the requested configuration

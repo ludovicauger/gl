@@ -269,7 +269,7 @@ endloop
          endfamily # Postp_family
 
          family Grib_family
-if( ('$ENV{MAKEGRIB}' eq no) || ('$ENV{OPERATIONAL_POSTP}' eq yes) )
+if( ('$ENV{MAKEGRIB}' ne yes) || ('$ENV{OPERATIONAL_POSTP}' eq yes) )
             complete 1
 endif
             trigger ( Postp_family == complete )
