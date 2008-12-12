@@ -10,8 +10,8 @@ INTERFACE
                 PUM,PVM,PTKEM,                                        &
                 PRTHS,PRRS,                                           &
                 PRUS,PRVS,                                            &
-                PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF                     &
-                 )
+                PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF,                     &
+                PMF_UP,PTHETAL_UP,PTHETAV_UP,PRT_UP,PRC_UP,PRI_UP,PU_UP,PV_UP)
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 INTEGER(KIND=JPIM), INTENT(IN) :: KLON
 INTEGER(KIND=JPIM), INTENT(IN) :: KLEV
@@ -47,5 +47,7 @@ REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2), INTENT(INOUT) :: PRUS,PRVS
 REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PSIGMF, PRC_MF,PCF_MF
 REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PFLXZTHVMF
 
+REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2), INTENT(IN)   :: PMF_UP,PTHETAL_UP, PRT_UP, PRC_UP, PRI_UP
+REAL(KIND=JPRB), DIMENSION(KLON,1,KLEV+2), INTENT(IN)   :: PU_UP, PV_UP,PTHETAV_UP
 END SUBROUTINE ARO_SHALLOW_MF
 END INTERFACE

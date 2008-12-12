@@ -12,7 +12,8 @@ INTERFACE
                 PPABSM, PEXNM,                                        &
                 PSFTH,PSFRV,                                          &
                 PTHM,PRM,PUM,PVM,PTKEM,                               &
-                PRTHS,PRRS,PRUS,PRVS,PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF  )
+                PRTHS,PRRS,PRUS,PRVS,PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF, &
+                PMF_UP,PTHETAL_UP, PRT_UP, PTHETAV_UP,PRC_UP, PRI_UP ,PU_UP,PV_UP)
 !     #################################################################
 !!
 !               
@@ -48,7 +49,9 @@ REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS
 
 REAL, DIMENSION(:,:,:),   INTENT(OUT)   ::  PSIGMF,PRC_MF,PCF_MF ! cloud info for the cloud scheme
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PFLXZTHVMF 
-
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PMF_UP,PTHETAL_UP, PRT_UP, PRC_UP, PRI_UP, PU_UP,PV_UP
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PTHETAV_UP
+!
 
 END SUBROUTINE SHALLOW_MF
 

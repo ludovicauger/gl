@@ -10,8 +10,8 @@
                 PUM,PVM,PTKEM,                                        &
                 PRTHS,PRRS,                                           &
                 PRUS,PRVS,                                            &
-                PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF                      &
-                 )
+                PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF,                     &
+                PMF_UP,PTHETAL_UP,PTHETAV_UP,PRT_UP,PRC_UP,PRI_UP,PU_UP,PV_UP)
 !     ##########################################################################
 !
 !!****  * -  interface to call SHALLOW_MF : 
@@ -108,7 +108,10 @@ REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(INOUT) :: PRUS,PRVS
 ! saturation 
 REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PSIGMF, PRC_MF,PCF_MF
 REAL, DIMENSION(KLON,1,KLEV+2), INTENT(OUT)     ::  PFLXZTHVMF
-
+!
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) :: PMF_UP,PTHETAL_UP,PRT_UP,PRC_UP,PRI_UP
+REAL, DIMENSION(KLON,1,KLEV+2),   INTENT(IN) :: PU_UP,PV_UP,PTHETAV_UP
+!
 !
 !
 !*       0.2   Declarations of local variables :
@@ -189,18 +192,18 @@ END DO
 !*       4.   APPEL DE LA TURBULENCE MESONH
 ! 
 !  	      ---------------------------------
-   
-  CALL SHALLOW_MF(KRR, KRRL, KRRI,                         &
-      HMF_UPDRAFT, HMF_CLOUD, OMIXUV,                   &
-      PIMPL, KTCOUNT, PTSTEP,                              &
-      PDZZ, PZZ,                                           &
-      PRHODJ,                                              &
-      PPABSM,PEXNM,                                        &
-      PSFTH,PSFRV,                                         &
-      PTHM,PRM,PUM,PVM,PTKEM,                              &
-      PRTHS,PRRS,PRUS,PRVS,                                &
-      PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF )
- 
+   CALL SHALLOW_MF(KRR, KRRL, KRRI,                 &
+       HMF_UPDRAFT, HMF_CLOUD, OMIXUV,              &
+       PIMPL, KTCOUNT, PTSTEP,                      &
+       PDZZ, PZZ,                                   &
+       PRHODJ,                                      &
+       PPABSM,PEXNM,                                &
+       PSFTH,PSFRV,                                 &
+       PTHM,PRM,PUM,PVM,PTKEM,                      &
+       PRTHS,PRRS,PRUS,PRVS,                        &
+       PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF,             &
+       PMF_UP,PTHETAL_UP,PRT_UP,PTHETAV_UP,PRC_UP,PRI_UP,PU_UP, PV_UP)
+! 
 !
 !  
 !------------------------------------------------------------------------------

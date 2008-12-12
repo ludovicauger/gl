@@ -411,6 +411,12 @@ REAL(KIND=JPRB) :: ZZI_APHIM(KLON,0:KLEV), ZZI_APHIFM(KLON,KLEV)
 ! POUR GROUND 
 REAL(KIND=JPRB) :: ZZSFSWDIR(KLON,NSW), ZZSFSWDIF(KLON,NSW)
 REAL(KIND=JPRB) :: ZDEPTH_HEIGHT_LOW(KLON,KLEV)
+! Variables concerning updraft rain/snow
+REAL(KIND=JPRB) :: TENDTUP(KLON,KLEV)
+REAL(KIND=JPRB) :: TENDQVUP(KLON,KLEV)
+REAL(KIND=JPRB) :: SURFPREP(KLON)
+REAL(KIND=JPRB) :: SURFSNOW(KLON)
+REAL(KIND=JPRB) :: SURFRHO(KLON)
 
 ! AJOUT POUR TURB
 !    4D arrays
@@ -463,6 +469,17 @@ REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: ZCFBTH, ZCFAU
 REAL(KIND=JPRB), DIMENSION(:), ALLOCATABLE :: ZCFBU, ZCFBV
 ! Ajout pour MF scheme (Pergaud et al)
 REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZSIGMF, ZRC_MF, ZCF_MF, ZFLXZTHVMF
+REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZFLXZTHVMF_SUM
+
+! Ajout pour MF Dual Scheme (KNMI et al)
+! Updraft characteristics in Arpege/IFS world
+REAL(KIND=JPRB), DIMENSION(:,:,:), ALLOCATABLE :: ZMF_UP, ZTHETAL_UP, ZQT_UP, &
+     ZQC_UP, ZQI_UP, ZU_UP, ZV_UP,ZTHTV_UP
+REAL(KIND=JPRB), DIMENSION (KLON) :: ZZSFTH,ZZSFRV,ZZSFU,ZZSFV
+INTEGER(KIND=JPIM) :: IDRAFT,JDRAFT,NDRAFT,itje
+! Updraft characteristics for Meso-NH world (input of ARO_SHALLOW_MF)
+REAL(KIND=JPRB), DIMENSION (KLON,1,KLEV+2) :: ZZI_MF_UP,ZZI_THETAL_UP,ZZI_RT_UP,&
+                ZZI_RC_UP,ZZI_RI_UP,ZZI_ZU_UP,ZZI_ZV_UP,ZZI_THETAV_UP
 
 ! specific to new data flow for diagnostics
 REAL(KIND=JPRB)   :: ZTENDBKP(KLON,KLEV),ZTMPAF(KLON,KLEV)
@@ -492,6 +509,7 @@ CHARACTER(LEN=2),DIMENSION(6):: CLVARNAME=&
 #include "aro_ground_param.h"
 #include "aro_ground_diag.h"
 #include "aro_shallow_mf.h"
+#include "aro_vdfhght.intfb.h"
 #include "aro_rainaero.h"
 
 
@@ -647,6 +665,8 @@ ZSFU=0.0_JPRB
 ZSFV=0.0_JPRB
 ZSFSV=0.0_JPRB
 ZNEBMNH=0.0_JPRB
+ZZI_SIGS=0.0_JPRB
+ZFLXZTHVMF_SUM=0.0_JPRB
 ZSRCS=0.0_JPRB
 ZZI_MFM=0.0_JPRB
 ZZI_MFS=0.0_JPRB
@@ -1725,6 +1745,100 @@ ENDIF
 !    ------------------------------------------------------------------
 IF (LMFSHAL) THEN
 
+  IF (CMF_UPDRAFT=='DUAL') THEN
+    ! Updraft computation from EDMF/ECMWF dual proposal
+    ! Version May 2007
+    ! 
+    ! The following routine  are using arrays with the vertical Arpege/IFS fashion (as in the radiation scheme)
+
+    IDRAFT = 2 ! beginning of the loop for MF tendency equation
+               ! only 2 and 3 are used for tendency computation in ARO_SHALLOW_MF
+    NDRAFT=3   ! 1 for test, 2 for dry, 3 for wet
+    ALLOCATE(ZMF_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZTHETAL_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZQT_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZTHTV_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZQC_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZQI_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZU_UP(KLON,0:KLEV,NDRAFT))
+    ALLOCATE(ZV_UP(KLON,0:KLEV,NDRAFT))
+
+    ZZSFTH(:)=-1._JPRB*ZSFTH(:,1)*(PAPRSM(:,KLEV)*ZINVATM)**(ZRSCP)
+    ZZSFRV(:)=-1._JPRB*ZSFRV(:,1)
+    ZZSFU(:)=ZSFU(:,1)
+    ZZSFV(:)=ZSFV(:,1)
+
+    CALL ARO_VDFHGHT(KSTEP,KIDIA,KFDIA,KLON,KLEV,NDRAFT,&
+     & ZDT, PUM, PVM,  &   
+     & ZTM,ZQVM,ZQCM,ZQIM,PCLFS, &
+     & PAPRSM, PAPRSFM, ZZI_APHIFM,ZZI_APHIM, &
+     & ZZSFTH(KIDIA:KFDIA),ZZSFRV(KIDIA:KFDIA), &
+     & ZZSFU(KIDIA:KFDIA),ZZSFV(KIDIA:KFDIA), &
+     & ZMF_UP,ZTHETAL_UP,ZQT_UP,ZTHTV_UP,ZQC_UP,ZQI_UP, & 
+     & ZU_UP, ZV_UP,&
+     & NGFL_EZDIAG, PEZDIAG, &
+     & TENDQVUP,TENDTUP,SURFPREP,SURFSNOW)
+
+    !  tendtup, tendqvup  tendencies for non-conserved AROME
+    !  variables due to updraft precipitation/snow (and its evaporation)
+    DO JLEV = 2 ,KLEV
+      DO JLON = KIDIA,KFDIA
+        PTENDT(JLON,JLEV)=PTENDT(JLON,JLEV) + TENDTUP(JLON,JLEV)
+        PTENDR(JLON,JLEV,1)=PTENDR(JLON,JLEV,1) + TENDQVUP(JLON,JLEV)
+      ENDDO
+    ENDDO
+
+    !  add surface updraft precipitation to precipitation
+    !  devide surfprep and surfsnow by rho to go from kg/(m2s) to m/s
+    DO JLON =KIDIA, KFDIA
+      SURFRHO(JLON)=PAPRSFM(JLON,KLEV)/(PRM(JLON,KLEV)*ZTM(JLON,KLEV))
+      ZINPRR(JLON,1)=ZINPRR(JLON,1)+SURFPREP(JLON)/SURFRHO(JLON)
+      ZACPRR(JLON,1)=ZACPRR(JLON,1)+(SURFPREP(JLON)/SURFRHO(JLON))*PDT
+      ZINPRS(JLON,1)=ZINPRS(JLON,1)+SURFSNOW(JLON)/SURFRHO(JLON)
+      ZACPRS(JLON,1)=ZACPRS(JLON,1)+(SURFSNOW(JLON)/SURFRHO(JLON))*PDT
+    ENDDO
+  ELSE
+    NDRAFT=1
+    IDRAFT=3 ! only a wet updraft
+  ENDIF
+
+  DO JDRAFT=IDRAFT,3
+  !!! Call mass fluxes computations
+  ! If CMF_UPDRAFT='DUAL', the updraft characteritics are already computed and will be passed as inputs of SHALLOW_MF
+  ! if not, they will be computed in SHALLOW_MF itself (from MÈso-NH type routines)
+
+  ! JDRAFT=2 : dry updraft
+  ! JDRAFT=3 : wet updraft
+
+  IF (CMF_UPDRAFT=='DUAL') THEN
+    ! Goes from one of the updraft from the IFS level world to the MÈso-NH level world 
+    ! (put levels upside down, go from q to r)
+    DO JLEV = 2 , KLEV+2
+      DO JLON = KIDIA,KFDIA
+         ZZI_MF_UP(JLON,1,JLEV) = ZMF_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
+         ZZI_ZU_UP(JLON,1,JLEV) = ZU_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
+         ZZI_ZV_UP(JLON,1,JLEV) = ZV_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
+         ZZI_THETAL_UP(JLON,1,JLEV) = ZTHETAL_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
+         ZZI_THETAV_UP(JLON,1,JLEV) = ZTHTV_UP(JLON,KLEV+1+1-JLEV,JDRAFT)
+         ZZI_RT_UP(JLON,1,JLEV)  = ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT)/ &
+          &                         (1.-ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT))
+         ZZI_RC_UP(JLON,1,JLEV)  = ZQC_UP(JLON,KLEV+1+1-JLEV,JDRAFT) / &
+          &                         (1.-ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT))
+         ZZI_RI_UP(JLON,1,JLEV)  = ZQI_UP(JLON,KLEV+1+1-JLEV,JDRAFT)/ &
+          &                         (1.-ZQT_UP(JLON,KLEV+1+1-JLEV,JDRAFT))
+      END DO
+    END DO
+    DO JLON = KIDIA,KFDIA
+      ZZI_MF_UP(JLON,1,1) = ZZI_MF_UP(JLON,1,2) 
+      ZZI_ZU_UP(JLON,1,1) = ZZI_ZU_UP(JLON,1,2) 
+      ZZI_ZV_UP(JLON,1,1) = ZZI_ZV_UP(JLON,1,2) 
+      ZZI_THETAL_UP(JLON,1,1) = ZZI_THETAL_UP(JLON,1,2)
+      ZZI_THETAV_UP(JLON,1,1) = ZZI_THETAV_UP(JLON,1,2)
+      ZZI_RT_UP(JLON,1,1)  =  ZZI_RT_UP(JLON,1,2)
+      ZZI_RC_UP(JLON,1,1)  = ZZI_RC_UP(JLON,1,2)
+      ZZI_RI_UP(JLON,1,1)  = ZZI_RI_UP(JLON,1,2) 
+    END DO
+  ENDIF
   ! sauvegarde pour le calcul des tendances
   ZZI_USAVE=ZZI_US
   ZZI_VSAVE=ZZI_VS
@@ -1735,33 +1849,41 @@ IF (LMFSHAL) THEN
   ZRC_MF = 0.0_JPRB
   ZCF_MF = 0.0_JPRB
 
-  CALL ARO_SHALLOW_MF (ILONMNH,KLEV,NRR,NRRL,NRRI,       &
-   & CMF_UPDRAFT, CMF_CLOUD, LMIXUV,                   &
-   & KSTEP+1, ZDT,                                       &
-   & ZZZ(KIDIA:KFDIA,:,:), ZZZF(KIDIA:KFDIA,:,:),        &
-   & ZZI_RHODJM(KIDIA:KFDIA,:,:),                        &
-   & ZZI_PABSM(KIDIA:KFDIA,:,:),                         &
-   & ZZI_EXNREFM(KIDIA:KFDIA,:,:),                       &
-   & ZSFTH(KIDIA:KFDIA,1),ZSFRV(KIDIA:KFDIA,1),      &
+  ZFLXZTHVMF= 0.0_JPRB
+
+  CALL ARO_SHALLOW_MF (ILONMNH,KLEV,NRR,NRRL,NRRI, &
+   & CMF_UPDRAFT, CMF_CLOUD, LMIXUV, &
+   & KSTEP+1, ZDT, &
+   & ZZZ(KIDIA:KFDIA,:,:), ZZZF(KIDIA:KFDIA,:,:), &
+   & ZZI_RHODJM(KIDIA:KFDIA,:,:), &
+   & ZZI_PABSM(KIDIA:KFDIA,:,:), &
+   & ZZI_EXNREFM(KIDIA:KFDIA,:,:), &
+   & ZSFTH(KIDIA:KFDIA,1),ZSFRV(KIDIA:KFDIA,1), &
    & ZZI_THM(KIDIA:KFDIA,:,:),ZZI_RM(KIDIA:KFDIA,:,:,:), &
-   & ZZI_UM(KIDIA:KFDIA,:,:),ZZI_VM(KIDIA:KFDIA,:,:),    &
-   & ZZI_TKEM(KIDIA:KFDIA,:,:),                          &
+   & ZZI_UM(KIDIA:KFDIA,:,:),ZZI_VM(KIDIA:KFDIA,:,:), &
+   & ZZI_TKEM(KIDIA:KFDIA,:,:), &
    & ZZI_THS(KIDIA:KFDIA,:,:),ZZI_RS(KIDIA:KFDIA,:,:,:), &
-   & ZZI_US(KIDIA:KFDIA,:,:),ZZI_VS(KIDIA:KFDIA,:,:),    &
-   & ZSIGMF(KIDIA:KFDIA,:,:),ZRC_MF(KIDIA:KFDIA,:,:),ZCF_MF(KIDIA:KFDIA,:,:), &
-   & ZFLXZTHVMF )
+   & ZZI_US(KIDIA:KFDIA,:,:),ZZI_VS(KIDIA:KFDIA,:,:), &
+   & ZSIGMF(KIDIA:KFDIA,:,:),ZRC_MF(KIDIA:KFDIA,:,:), ZCF_MF(KIDIA:KFDIA,:,:), &
+   & ZFLXZTHVMF, &
+   & ZZI_MF_UP(KIDIA:KFDIA,:,:),ZZI_THETAL_UP(KIDIA:KFDIA,:,:), &
+   & ZZI_THETAV_UP(KIDIA:KFDIA,:,:),ZZI_RT_UP(KIDIA:KFDIA,:,:), &
+   & ZZI_RC_UP(KIDIA:KFDIA,:,:),ZZI_RI_UP(KIDIA:KFDIA,:,:), &
+   & ZZI_ZU_UP(KIDIA:KFDIA,:,:),ZZI_ZV_UP(KIDIA:KFDIA,:,:) )
+
+  ZFLXZTHVMF_SUM=ZFLXZTHVMF_SUM+ZFLXZTHVMF
 
   ! traitement des sorties pour repasser dans le monde Aladin
 
-IF (CMF_CLOUD=='DIRE') THEN
-  ! sauvegarde pour le sch√©ma de nuage
-  DO JLEV = 1 ,KLEV
-    DO JLON = KIDIA,KFDIA
-      PEZDIAG(JLON,JLEV,1)=ZRC_MF(JLON,1,KLEV+2-JLEV)
-      PEZDIAG(JLON,JLEV,2)=ZCF_MF(JLON,1,KLEV+2-JLEV)
+  IF (CMF_CLOUD=='DIRE'.and. JDRAFT==3) THEN
+    ! sauvegarde pour le sch√©ma de nuage
+    DO JLEV = 1 ,KLEV
+      DO JLON = KIDIA,KFDIA
+        PEZDIAG(JLON,JLEV,1)=ZRC_MF(JLON,1,KLEV+2-JLEV)
+        PEZDIAG(JLON,JLEV,2)=ZCF_MF(JLON,1,KLEV+2-JLEV)
+      ENDDO
     ENDDO
-  ENDDO
-ENDIF
+  ENDIF
 
   !calcul de tendance et inversion des niveaux pour le vent horizontal
   DO JLEV = 1 ,KLEV
@@ -1792,6 +1914,13 @@ ENDIF
     ENDDO
   ENDDO
 
+ ! End loop on JDRAFT
+ ENDDO
+
+ IF (ALLOCATED(ZMF_UP) ) &
+   DEALLOCATE (ZMF_UP, ZTHETAL_UP, ZTHTV_UP, ZQT_UP, ZQC_UP, ZQI_UP, ZU_UP, ZV_UP)
+
+! End test (IF LMFSHAL)
 ENDIF
 
 
@@ -1857,7 +1986,8 @@ IF (LTURB) THEN
    & ZZI_US(KIDIA:KFDIA,:,:),ZZI_VS(KIDIA:KFDIA,:,:),ZZI_WS(KIDIA:KFDIA,:,:),&
    & ZZI_THS(KIDIA:KFDIA,:,:),ZZI_RS(KIDIA:KFDIA,:,:,:),&
    & ZZI_SVS(KIDIA:KFDIA,:,:,:),ZZI_TKES(KIDIA:KFDIA,:,:),&
-   & ZEPSS,ZZI_SIGS(KIDIA:KFDIA,:,:),LOSUBG_COND,ZFLXZTHVMF )  
+   & ZEPSS,ZZI_SIGS(KIDIA:KFDIA,:,:),LOSUBG_COND,ZFLXZTHVMF_SUM, &
+   & ZZI_MF_UP(KIDIA:KFDIA,:,:) )  
 
   IF(MOD(KSTEP+1,NPRINTFR)==0) THEN
     WRITE(NULOUT,*)'u v w a S apres turb'

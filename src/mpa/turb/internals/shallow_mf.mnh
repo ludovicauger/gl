@@ -7,7 +7,8 @@
                 PPABSM, PEXNM,                                        &
                 PSFTH,PSFRV,                                          &
                 PTHM,PRM,PUM,PVM,PTKEM,                               &
-                PRTHS,PRRS,PRUS,PRVS,PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF  )
+                PRTHS,PRRS,PRUS,PRVS,PSIGMF,PRC_MF,PCF_MF,PFLXZTHVMF, &
+                PMF_UP,PTHETAL_UP, PRT_UP,PTHETAV_UP, PRC_UP, PRI_UP, PU_UP,PV_UP)
 !     #################################################################
 !!
 !!****  *SHALLOW_MF* - 
@@ -86,6 +87,8 @@ REAL, DIMENSION(:,:,:,:), INTENT(INOUT) ::  PRRS
 
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PSIGMF,PRC_MF,PCF_MF ! cloud info for the cloud scheme
 REAL, DIMENSION(:,:,:), INTENT(OUT)     ::  PFLXZTHVMF 
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PMF_UP,PTHETAL_UP, PRT_UP, PRC_UP, PRI_UP
+REAL, DIMENSION(:,:,:), INTENT(IN)   :: PU_UP,PV_UP,PTHETAV_UP
 !
 !                     0.2  Declaration of local variables
 !
@@ -151,13 +154,31 @@ ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:)))
                              ZDETR,ZENTR,IKLCL,IKETL,IKCTL )
 
 
-       ELSE
-       
-         STOP
+       ELSEIF (HMF_UPDRAFT == 'DUAL') THEN
+            ZEMF = PMF_UP
+            ZTHL_UP = PTHETAL_UP
+            ZRT_UP = PRT_UP
+            ZRC_UP = PRC_UP
+            ZRI_UP = PRI_UP
 
+! Now including thtv_up from vdfhghtnn (dry and moist updraft)
+
+            ZTHV_UP= PTHETAV_UP
+            ZW_UP=0.
+
+! Now including momentum mixing
+
+            ZU_UP= PU_UP
+            ZV_UP= PV_UP
+           ZFRAC_UP= 0.
+       ELSE
+         PRINT *,'MF_UPDRAFT VERSION UNKNOWN, STOP!'
+         STOP
        ENDIF
 
 !!! 3. Compute fluxes of conservative variables and their divergence = tendency
+
+
 
        CALL MF_TURB(OMIXUV, PIMPL_MF, KTCOUNT, PTSTEP,                &
                 PDZZ,                                                 &
@@ -166,6 +187,18 @@ ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:)))
                 ZTHLDT,ZRTDT,ZUDT,ZVDT,                               &
                 ZEMF,ZTHL_UP,ZTHV_UP,ZRT_UP,ZU_UP,ZV_UP,              &
                 ZFLXZTHMF,PFLXZTHVMF,ZFLXZRMF,ZFLXZUMF,ZFLXZVMF)
+
+
+! security in the case HMF_UPDRAFT = 'DUAL'
+! to be modified is 'DUAL' is evolving (momentum mixing for example)
+
+       IF ( HMF_UPDRAFT == 'DUAL') THEN
+         ! Now thetav_up from vdfhghtnn is used!
+         PFLXZTHVMF=0.
+         ! No UV mixing!
+         ZUDT=0.
+         ZVDT=0.
+       ENDIF
 
 !!! 4. Externalised LES Diagnostic for Mass Flux Scheme
 
@@ -191,14 +224,9 @@ ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:)))
 ! As the pronostic variable of Méso-Nh are not (yet) the conservative variables
 ! the thl tendency is put in th and the rt tendency in rv
 ! the adjustment will do later the repartition between vapor and cloud
-PRTHS(:,:,:)  = PRTHS(:,:,:)  +   &
-                  PRHODJ(:,:,:)*ZTHLDT(:,:,:)
-PRRS(:,:,:,1) = PRRS(:,:,:,1) +   &
-                  PRHODJ(:,:,:)*ZRTDT(:,:,:)
-PRUS(:,:,:)   = PRUS(:,:,:)  +    &
-                  PRHODJ(:,:,:)*ZUDT(:,:,:)
-PRVS(:,:,:)   = PRVS(:,:,:)  +    &
-                  PRHODJ(:,:,:)*ZVDT(:,:,:)
-
+      PRTHS(:,:,:)  = PRTHS(:,:,:)  + PRHODJ(:,:,:)*ZTHLDT(:,:,:)
+      PRRS(:,:,:,1) = PRRS(:,:,:,1) + PRHODJ(:,:,:)*ZRTDT(:,:,:)
+      PRUS(:,:,:)   = PRUS(:,:,:)   + PRHODJ(:,:,:)*ZUDT(:,:,:)
+      PRVS(:,:,:)   = PRVS(:,:,:)   + PRHODJ(:,:,:)*ZVDT(:,:,:)
 
 END SUBROUTINE SHALLOW_MF
