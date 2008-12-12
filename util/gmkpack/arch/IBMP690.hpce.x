@@ -132,7 +132,7 @@ LD_USR01 = /hpce/ms_perm/hirald/mflibs/librgbR64.a
 # "Bufr decoding":
 LD_USR02 =
 # "ec":
-LD_USR03 = /usr/local/lib/libec.a
+LD_USR03 =
 # "Gribex (or emos)":
 LD_USR04 = /usr/local/lib/libemos.R64.D64.I32.a
 # "ecmwf field database":

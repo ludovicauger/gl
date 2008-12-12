@@ -130,7 +130,7 @@ LD_USR01 = $AUXLIBS/librgbR64.a
 # "Bufr decoding":
 LD_USR02 = $AUXLIBS/libbufrR64.a
 # "ec":
-LD_USR03 = $AUXLIBS/libecliteR64.a
+LD_USR03 =
 # "Gribex (or emos)":
 LD_USR04 = $AUXLIBS/libgribexR64.a
 # "ecmwf field database":

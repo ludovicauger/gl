@@ -130,7 +130,7 @@ LD_USR01 = /home/ntnu/forecast/auxlibs/librgb_000R64.a
 # "Bufr decoding":
 LD_USR02 = /home/ntnu/forecast/auxlibs/libbufrdcR64.a 
 # "ec":
-LD_USR03 = /home/ntnu/forecast/auxlibs/libecR64.a
+LD_USR03 =
 # "Gribex (or emos)":
 LD_USR04 = /home/ntnu/forecast/auxlibs/libemos.R64.D64.I32.a
 # "ecmwf field database":

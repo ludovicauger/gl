@@ -128,7 +128,7 @@ LD_USR01 = /devhome/aldtst/lib/librgbR64.a
 # "Bufr decoding":
 LD_USR02 = /devhome/aldtst/lib/libbufrR64.a
 # "ec":
-LD_USR03 = /devhome/aldtst/lib/libecliteR64.a
+LD_USR03 =
 # "Gribex (or emos)":
 LD_USR04 = /devhome/aldtst/lib/libgribexR64.a
 # "ecmwf field database":
