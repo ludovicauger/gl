@@ -26,10 +26,10 @@ SURFACE="old_surface"                   # Surface flag (old_surface|surfex)
 DFI="yes"                               # Digital filter initialization (yes|no)
 
 # Highlighted physics switches
-MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|emkn)
+MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|eddmf)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is default AROME version
-                                        # emkn is KNMI version
+                                        # eddmf is the KNMI implementation of Eddy Diffusivity Dual Mass Flux scheme
 
 
 # **** Assimilation ****

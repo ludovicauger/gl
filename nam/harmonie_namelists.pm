@@ -708,8 +708,8 @@
 },
 );
  
-# EMKN switches, to be applied after AROME
-%emkn=(
+# EDDMF switches, to be applied after AROME
+%eddmf=(
  NAMPARAR=>{
    'LMIXUV'      => '.FALSE.',
    'CMF_UPDRAFT' => '\'DUAL\'',
