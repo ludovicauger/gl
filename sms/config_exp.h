@@ -360,6 +360,18 @@ case $DOMAIN in
       BDNLON=320                              # Number of points in intermediate area (x)
       BDNLAT=320                              # Number of points in intermediate area (y)
    ;;
+   NETHERLANDS)
+      TSTEP=60                                # Time step
+      NLON=300                                # Number of points (x)
+      NLAT=300                                # Number of points (y)
+      LONC=4.9                                # Longitude of domain centre (degrees)
+      LATC=51.967                             # Latitude of domain center (degrees)
+      LON0=0.0                                # Reference longitude of the projection (degrees)
+      LAT0=52.5                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      BDNLON=320                              # Number of points in intermediate area (x)
+      BDNLAT=320                              # Number of points in intermediate area (y)
+   ;;
    *)
       echo " Please set a domain "
       exit
