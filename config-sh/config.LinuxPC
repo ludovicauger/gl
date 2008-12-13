@@ -44,21 +44,22 @@ HARMONIE_CONFIG=linuxgfortran		# GNU-make (FFLAGS, etc)
 HM_REF_FS=$SCRATCH			# location of climate files directories
 HL_SDOC=				# directory with (support) information
 HL_DOC=https://hirlam.org/UG/HM_Documentation # HIRLAM documentation
-HM_CLDATA=/disk1/HM_data	# climate data directory
+HM_CLDATA=$HOME/climdata	# climate data directory
 HM_CLDATA_MODE=a+rx			# mode of the that directory
 
 ##HL_HTML=$hm_home/hirlam-doc	# directory for html documentation
 
 # 2.3 Experiment identifier and directories
 
-export HM_DATA HM_EXP HM_LIB
+export HM_DATA HM_EXP HM_LIB AUXLIBS BUFRTAB_DIR
 
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HIRLAM host
 
 HM_LIB=$HM_DATA/lib		# directory for scripts, compiled objects, executables
-export BUFRTAB_DIR
-BUFRTAB_DIR=$HM_LIB/data/bufrtables	# directory with BUFR tables
+
+AUXLIBS=$HOME/auxlibs           # directory for auxiliary libraries
+BUFRTAB_DIR=$AUXLIBS/bufrtables	# directory with BUFR tables
 
 HM_EXP=$HM_ARC/$EXP		# experiment archive directory in LPFS
 hm_CMODS=$home/hm_common_mods	# user modifications to all experiments, in FPFS
@@ -69,7 +70,7 @@ export PATH
 
 # add HIRLAM to the path
 
-PATH=:$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
+PATH=$HM_LIB/$HIRLAM_CONFIG/bin:$HM_LIB/scr:$HM_LIB/msms:$HM_LIB:$GMKROOT/util:$PATH
 
 # 4. Utilities
 
