@@ -42,8 +42,7 @@ d_CANARI=$WRK/$WDIR
         . include.ass
 
         #--- Get Local vars
-	typeset d_DB namel
-	d_DB=$WRK/odb_can
+	export d_DB=$WRK/odb_can
 
         #--- Merge the ODB sub-bases i.e. create an
         #    ECMA virtual base if no 3dvar

@@ -92,7 +92,7 @@ export ODB_VERBOSE_OUT=0
 #---------------------------------------------------
 # ODB dir names
 #---------------------------------------------------
-types_BASE="conv"
+export types_BASE="conv"
 d_IN_DB=${d_BATOR}/in_db
 d_IN_DB_CAN=${d_BATOR}/in_db_can
 d_IN_DB_VAR=${d_SCREENING}/in_db_var

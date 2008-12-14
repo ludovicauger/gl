@@ -173,6 +173,21 @@ EOF
 cat ./NAM_lamflag
 
 }
+
+
+
+cat << EOF > ./NAMELIST 
+ &NAMDYNCORE
+ / 
+ &NAMSCEN
+ / 
+ &NADIRS
+  LLPRINT=.false.,
+  NBSAUT=0,
+  LIASILOC=.TRUE.,
+  LMFBUFR=.FALSE.,
+ /
+EOF
 	
 if [ $ANAATMO = 3DVAR ]; then
 
