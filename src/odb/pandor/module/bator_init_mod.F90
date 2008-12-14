@@ -63,6 +63,7 @@ BATOUT   = 6
 NULOBI   = 11
 NULFLN   = 13
 BATNAM   = 14
+NULNAM   = 4
 
 ! ------ init arpege ------------------------
 open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=904)
@@ -70,7 +71,7 @@ call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr
 call SUVNMB(NULOUT)         ! nvnumb
-call SUDYNCORE          ! yomdyncore
+call SUDYNCORE              ! yomdyncore
 call SUCST(NULOUT,20000101,0,0) ! yomcst
 close(NULNAM)
 

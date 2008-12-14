@@ -67,8 +67,8 @@ codb_allow_time_error_(int *p_allow_errors) /* when set to HHMMSS , then allow e
   }
 }
 
-PUBLIC double
-ODB_tdiff(double dtarget_date,  /* Date to be checked */   
+PUBLIC _int32_t
+ODB_tdiffd(double dtarget_date,  /* Date to be checked */   
 	  double dtarget_time,  /* Time to be checked */
 	  double danal_date,    /* Analysis date in format YYYYMMDD */
 	  double danal_time     /* Analysis time in format   HHMMSS */
@@ -111,12 +111,15 @@ ODB_tdiff(double dtarget_date,  /* Date to be checked */
     if (sec_anal > 59) sec_anal = 59;
   }
 
+  fprintf(stderr,"t1: %04d,%02d,%02d,%02d,%02d,%02d\n",yyyy_target,month_target,day_target,hour_target,min_target,sec_target);
+  fprintf(stderr,"t2: %04d,%02d,%02d,%02d,%02d,%02d\n",yyyy_anal,month_anal,day_anal,hour_anal,min_anal,sec_anal);
   secdiff(&yyyy_target, &month_target, &day_target, &hour_target, &min_target, &sec_target,
 	  &yyyy_anal, &month_anal, &day_anal, &hour_anal, &min_anal, &sec_anal,
 	  &diff,
 	  &RC_tdiff);
+  fprintf(stderr,"diff,rc: %d,%d\n",diff,RC_tdiff);
 
-  return (double)diff;
+  return diff;
 }
 
 
@@ -203,7 +206,7 @@ ODB_twindow(double dtarget_date,  /* Date to be checked */
   }
 
   if (rc == 0) {
-    diff = ODB_tdiff(target_date, target_time, anal_date, anal_time);
+    diff = ODB_tdiffd(dtarget_date, dtarget_time, danal_date, danal_time);
     rc = RC_tdiff;
   }
   else {
@@ -211,6 +214,8 @@ ODB_twindow(double dtarget_date,  /* Date to be checked */
     fprintf(stderr,"             Use +/-HHMMSS format (HH >= 0, MM <= 59, SS <= 59)\n");
     fprintf(stderr,"              Left margin = %d\n", left_margin);
     fprintf(stderr,"             Right margin = %d\n", right_margin);
+    fprintf(stderr,"                     diff = %d\n", diff);
+    fprintf(stderr,"                       rc = %d\n", rc);
   }
 
   if (rc != 0) {
@@ -224,8 +229,9 @@ ODB_twindow(double dtarget_date,  /* Date to be checked */
 	    target_date, target_time);
     fprintf(stderr,"             Analysis (date,time) = (%8.8d, %6.6d)\n",
 	    anal_date, anal_time);
-    fprintf(stderr,"             Margins (left,right) = (%d, %d)\n",
+    fprintf(stderr,"             Margins (left,right) = (%6.6d, %6.6d)\n",
 	    left_margin, right_margin);
+    fprintf(stderr,"                    (diff,rc) = (%d, %d)\n", diff,rc);
     /* codb_abort_func_(p, strlen(p)); */
     inside = 0;
 #endif
