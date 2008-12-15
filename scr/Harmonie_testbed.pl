@@ -190,8 +190,8 @@ print " Host  $host\n";
  $test_defs{'ALADIN_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
 # AROME
- &copy_conf('AROME','AROME_EDDMF');
- $test_defs{'AROME_EDDMF'}{'MASS_FLUX_SCHEME'} = 'eddmf' ;
+ &copy_conf('AROME','AROME_EDMFM');
+ $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
 
 # HIRALD
  &copy_conf('ALADIN','HIRALD');
