@@ -190,8 +190,6 @@ SECDIFF(const _int32_t *const year1, const _int32_t *const month1, const _int32_
 	hms2_str.min = *min2;
 	hms2_str.sec = *sec2;
 
-	fprintf(stderr,"T1: %04d,%02d,%02d,%02d,%02d,%02d\n",*year1,*month1,*day1,*hour1,*min1,*sec1);
-	fprintf(stderr,"T2: %04d,%02d,%02d,%02d,%02d,%02d\n",*year2,*month2,*day2,*hour2,*min2,*sec2);
 
 	if ( (exit_status = sec_dateMinusDate(&date1_str, &hms1_str, &date2_str, &hms2_str, seconds)) != EC_OK) {
 		*iret = exit_status;
