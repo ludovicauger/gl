@@ -3131,6 +3131,7 @@ END SUBROUTINE bator_lbufr_ascat
 !   correctif 07/2007 : F.Guillaume
 !   correctif 10/2007 : F.Guillaume prise en compte des nouvelles tables DSO
 !  arguments : jobs, jw = derniere obs et dernier wagon remplis
+!     02/2008 : C. Faccani  Ajout de l'azimuth dans dans ztwag
 !=============================================================
 
 SUBROUTINE bator_lbufr_radar(nomfic,kobs,kw,kfic)
@@ -3154,6 +3155,7 @@ REAL(KIND=JPRB)                   :: vlat0, vlon0, vt ,vf, zlat, zlon, rae, zdop
 REAL(KIND=JPRB)                   :: zdistX, zdistY, zalpha, zalt
 REAL(KIND=JPRB)                   :: ZHOOK_HANDLE
 REAL(KIND=JPRB), allocatable :: ztent(:,:),ztwag(:,:),xelev(:),zdist(:)
+REAL(KIND=JPRB), allocatable :: zazim(:)    ! claudia 20/11/07
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_RADAR',0,ZHOOK_HANDLE)
 write(BATOUT,*) "====>> BATOR_LBUFR_RADAR"
@@ -3181,8 +3183,10 @@ allocate ( ztent(nb_obs,NCILET) )
 allocate ( ztwag(nbw,ilw) )
 allocate ( xelev(nb_elev) )
 allocate ( zdist(nb_obs) )
+allocate ( zazim(nb_obs) )
 ztent(:,:)=RABSO ; ztent(:,NCINLV)=0 
 ztwag(:,:)=RABSO ; xelev(:) = RABSO
+zazim(:)=RABSO
 
 100  continue
   call pbbufr(nulbufr,kbuff,jbyte,kbufl,iret)
@@ -3218,8 +3222,6 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
   endif
   ioffset3 = ioffset2 + 10 + nint(values(ioffset2+10)) * 3
 
-  i_elev=i_elev+1
-
   ! get if this is a Doppler radar or not
   ! -------------------------------------
 
@@ -3229,7 +3231,6 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
     zdoppler = values(ioffset1+24)
   endif
   if (zdoppler == RABSI) goto 100
-
   if (i_elev == 0) then
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
     select case (nint(zdoppler))
@@ -3253,6 +3254,8 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
 ! -----------------------------------------------
   if (values(ioffset2+11) > 80. .or. values(ioffset2+11) < 0.) goto 100
 
+  i_elev=i_elev+1
+
 ! Check for multiple defined elevations.
   do i = 1, i_elev - 1
      if ( values(ioffset2+11) == xelev(i) ) then
@@ -3261,6 +3264,7 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
        goto 100
      endif
   enddo
+  xelev(i_elev)=values(ioffset2+11)
 
 ! check for the elevation date
   if (count((/RABSI,RABSI/) .eq. values(ioffset2+12:ioffset2+13)) > 0) then
@@ -3269,15 +3273,8 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
     go to 100
   endif
 
-  write(NULOUT,*) ' '
-  write(NULOUT,*) ' ++++++++++++++++++++++ new elevation ++++++++++++++++++++++'
-  write(NULOUT,*) ' '
-
   if (i_elev == 1) then
     i_indic=floor(values(10))*1000+floor(values(11))! recomposition de l'indicatif
-    write(NULOUT,*) ' '
-    write(NULOUT,*) 'RADAR STATION =  ', i_indic
-    write(NULOUT,*) ' '
     dimhpix = floor(values(ioffset1+1)) 
     hauteursta = floor(values(18))
     hauteurant = floor(values(19))
@@ -3315,7 +3312,7 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
     TREF_RADAR(JPXRADS)%lon       = vlon0
     TREF_RADAR(JPXRADS)%stalt     = hauteursta
     TREF_RADAR(JPXRADS)%antenht   = hauteurant
-    TREF_RADAR(JPXRADS)%beamwidth = floor(values(23))
+    TREF_RADAR(JPXRADS)%beamwidth = values(23)
     TREF_RADAR(JPXRADS)%frequency = values(32)
   endif
 
@@ -3354,9 +3351,16 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
       ztent(iobs,NCIETM)= il_heure      ! heure observation
       ztent(iobs,NCIRLN)= ktdlst(1)     ! type de codage bufr
 
+      IF (zdist(iobs) > 0. ) THEN
+          IF((zlat-vlat0) >= 0.) zazim(iobs)=ASIN(zdistX/sqrt(zdist(iobs)))
+          IF((zlat-vlat0) < 0.)  zazim(iobs)=RPI-ASIN(zdistX/sqrt(zdist(iobs)))
+          IF(zazim(iobs)  < 0.) zazim(iobs)=zazim(iobs)+2.*RPI
+          IF(zazim(iobs)  >= 2.*RPI ) zazim(iobs)=zazim(iobs)-2.*RPI
+      ENDIF
+
       i0=3 * (nb_elev * (iobs-1)) + 1
       i1=3 * nb_elev * iobs
-      ztwag(i0:i1,5) = 0                    ! ?????????
+      ztwag(i0:i1,5) = zazim(iobs)*180./RPI ! azimuth in deg
       ztwag(i0:i1,9) = sqrt(zdist(iobs))    ! distance horizontale du point
       ztwag(i0:i1,10)= values(21)           ! polarisation
       ztwag(i0:i1,11)= values(ioffset1+21)  ! anaprop
@@ -3379,8 +3383,8 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
     ztwag(iw,12)= il_heure_elev                        ! heure pour l'elevation
 ! adding of relative humidity wagon ewb for each reflectivity wagon
     if (((vt >= 9.5).and.(vt < 100.)).and.((vf < 1.).or.(vf > 5.))) then
-    iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
-       ztwag(iw,4) = 0
+       iw=3 * ((i_elev-1) + nb_elev * (iobs-1)) + 2
+       ztwag(iw,4) = 0.
        ztwag(iw,1) = 29
        ztwag(iw,3) = 100000
        ztwag(iw,8) = vf
@@ -3391,8 +3395,8 @@ ztwag(:,:)=RABSO ; xelev(:) = RABSO
 ! Vitesse Doppler
     vt=values(ioff+3+(jlev-1)*3) 
     iw = 3 * ((i_elev-1) + nb_elev * (iobs-1)) + 3
-    if (nint(zdoppler) == 1 .and. ((vt >= 0.) .and. (vt <= 199.)) .and. &
-                                & ((vf < 1.) .or. (vf > 3.))) then
+    if (nint(zdoppler) == 1 .and. ((vt >= 14.) .and. (vt <= 185.)) .and. &
+     & ((vf < 1.) .or. (vf > 5.)) .and. (sqrt(zdist(iobs))<150000.)) then
       ztwag(iw,4) = vt * 0.7 - 69.65
       inlv=inlv+1
     endif
@@ -3470,7 +3474,6 @@ if (allocated(ztent)) deallocate (ztent)
 if (allocated(ztwag)) deallocate (ztwag)
 
 write(BATOUT,*)
-write(BATOUT,'(a40,i8)') '*** RADAR Nb d''obs selectionnees : ',iobs
 if(iterr(2)>0) write(BATOUT,'(a34,i8,"\n")') 'nombre pixels non conforme : ',iterr(2)
 if(iterr(1)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de bases sur BUFR : ',iterr(1)
 if(iterr(3)>0) write(BATOUT,'(a33,i8)') 'WARNING - Pb de lat/lon : ',iterr(3)
@@ -3491,6 +3494,8 @@ END SUBROUTINE bator_lbufr_radar
 !========================================================================
 !  iasi :  V. Guidard (after bator_lbufr_airs from D. Puech)
 !  arguments : kobs, kw = derniere obs et dernier wagon remplis
+! Guidard. Modified on 26/02/2008. Fix out of range data
+! Guidard. Modified on 04/03/2008. Fix sensor id
 !  Modified by Randriamampianina to handle full IASI
 !             spectra and choose only few of them.
 !
@@ -3650,7 +3655,7 @@ iret=0
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=7
     ZENT(kobs,NCIRFL)=11111
-    ZENT(kobs,NCIOCH)=160210 ! should be fixed later to be dynamically build from BUFR
+    ZENT(kobs,NCIOCH)=254210 ! should be fixed later to be dynamically build from BUFR
     write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
     ZENT(kobs,NCIALT)=values((j-1)*kel+21) ! hauteur station
     ZENT(kobs,NCIDAT)=values((j-1)*kel+5)*10000+values((j-1)*kel+6)*100+values((j-1)*kel+7)
@@ -3659,7 +3664,7 @@ iret=0
     ZENT(kobs,NCILON)=vlon
     ZENT(kobs,NCINLV)=nbchannels
     ZENT(kobs,NCIRLN)=ktdlst(1) ! type de codage bufr
-!    ZENTSUP(kobs,1)=values((j-1)*kel+59+((nbchannels-1)*2)+5)  !cover
+    ZENTSUP(kobs,1)=16                    ! sensor ID
     ZENTSUP(kobs,2)=values((j-1)*kel+18)  ! orbite
     ZENTSUP(kobs,3)=values((j-1)*kel+19)  ! scan line
     ZENTSUP(kobs,4)=values((j-1)*kel+20)  ! major frame count
