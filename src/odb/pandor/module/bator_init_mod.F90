@@ -66,7 +66,7 @@ BATNAM   = 14
 NULNAM   = 4
 
 ! ------ init arpege ------------------------
-open (NULNAM,FILE='NAMELIST',STATUS='OLD',FORM='FORMATTED',ERR=904)
+open (NULNAM,STATUS='OLD',FORM='FORMATTED',ERR=904)
 call SETCOMCM(NULOUT)       ! yomcma
 call SUCMOCTP(NULOUT)       ! yomcoctp
 call SUCMAD1                ! yomcmddr

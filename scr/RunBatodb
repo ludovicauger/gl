@@ -175,12 +175,16 @@ cat ./NAM_lamflag
 }
 
 
+# Create IFS NAMELISTS
 
-cat << EOF > ./NAMELIST 
+cat << EOF > ./fort.4
  &NAMDYNCORE
  / 
  &NAMSCEN
  / 
+EOF
+
+cat << EOF > ./NAMELIST 
  &NADIRS
   LLPRINT=.false.,
   NBSAUT=0,
