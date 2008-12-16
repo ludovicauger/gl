@@ -18,7 +18,7 @@ $TARGETNODE  = $SMSHOST;
 # Create default job with keywords
 %scalar_job = (
         'NODES'     => $submit_type.' -l mppwidth=1,mppnppn=1',
-        'WALLTIME'  => $submit_type.' -l walltime=00:10:00',
+        'WALLTIME'  => $submit_type.' -l walltime=01:10:00',
         'OUTPFILE'  => $submit_type.' -o '.$jobout,
         'OUTPUT'    => $submit_type.' -j oe',
         'NAME'      => $submit_type.' -N '.$job,
@@ -56,6 +56,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 4"' ;
 # Make task specific changes
 #
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=2';
+$job_list{'Build_rootpack'}{'WALLTIME'} =  $submit_type.' -l walltime=04:00:00';
 
 # Postpp
 $job_list{'Postpp'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
