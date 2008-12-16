@@ -6,7 +6,7 @@ SUBROUTINE VDFSTCUCRIT (KIDIA   , KFDIA   , KLON    , KLEV    , KDRAFT  , &
 !     ------------------------------------------------------------------
 
 !**   *VDFSTCUCRIT* - CRITERIA FOR STRATOCUMULUS OCCURRENCE
-!
+
 !     based on original VDFHGHTN.F90 (CY29R1 and earlier) by
 !             A.P. SIEBESMA    30/06/1999  
 !             M. Ko"hler        3/12/2004 
@@ -121,9 +121,9 @@ REAL(KIND=JPRB) ::   ZRG, ZSTABILITY(KLON),  ZDCTEI(KLON)
 
 REAL(KIND=JPRB) ::    ZQS(KLON,0:KLEV)  , ZALFAW  , ZFACW   , ZFACI   , ZFAC        , &
                     & ZESDP   , ZCOR    , ZDQSDTEMP(KLON)   , ZBETA   , ZDSL(KLEV)  , &
-		    & ZDQT(KLEV)
-		      
-INTEGER(KIND=JPIM) :: IS, JK, JL, JD
+                    & ZDQT(KLEV)
+
+INTEGER(KIND=JPIM) :: IS, JK, JL
 
 INTEGER(KIND=JPIM) :: I700(KLON)
 
