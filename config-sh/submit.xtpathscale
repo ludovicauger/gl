@@ -55,6 +55,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="aprun -n 4"' ;
 #
 # Make task specific changes
 #
+$job_list{'Build_rootpack'}{'ZGMK_THREADS'}    = 'export GMK_THREADS=2';
 
 # Postpp
 $job_list{'Postpp'}{'WALLTIME'} =  $submit_type.' -l walltime=00:05:00';
