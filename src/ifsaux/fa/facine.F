@@ -179,6 +179,7 @@ C
 C
 C          Cas avec codage GRIB (standard ou non).
 C
+        IF ( ALLOCATED(ICHAMP) ) DEALLOCATE(ICHAMP)
         ALLOCATE (ICHAMP (ILCHAM))
 C
         IDECAL=1+2*IVALC1
