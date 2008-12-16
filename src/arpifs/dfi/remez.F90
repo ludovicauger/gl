@@ -7,8 +7,6 @@ USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,AD       ,AX       ,&
  & AY       ,ALPHO    ,GRID     ,FS       ,WT       ,&
  & R2PI     ,ADEV     ,NLEN     ,NGRID  
 
-#ifdef DOC
-
 !**** *REMEZ* -  Remez exchange algorithm
 
 !     Purpose : This subroutine implements the Remez exchange algorithm
@@ -51,7 +49,6 @@ USE YOMOPF   , ONLY : JPNLX    ,NEXT     ,AD       ,AX       ,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 
 !----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
