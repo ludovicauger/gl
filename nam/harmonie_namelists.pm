@@ -547,7 +547,7 @@
   'NVDVAR' => '4,',
  },
  NAMFA=>{
-  'YFACLF' => '\'CLOUD FRACTION\',',
+  'YFACLF' => '\'CLOUD_FRACTION\',',
   'YFAG' => '\'GRAUPEL\',',
   'YFAI' => '\'SOLID_WATER\',',
   'YFAL' => '\'LIQUID_WATER\',',
@@ -1562,7 +1562,7 @@ NAMXFU=>{
   'LSPRT' => '.FALSE.,',
  },
  NAMFA=>{
-  'YFACLF' => '\'CLOUD FRACTION\',',
+  'YFACLF' => '\'CLOUD_FRACTION\',',
   'YFAG' => '\'GRAUPEL\',',
   'YFAI' => '\'SOLID_WATER\',',
   'YFAL' => '\'LIQUID_WATER\',',
