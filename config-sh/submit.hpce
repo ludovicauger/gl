@@ -61,8 +61,8 @@ $TARGETNODE  = $SMSHOST;
 
 %par_job = %scalar_job ;
 
-$nprocx=5;
-$nprocy=8;
+$nprocx=1;
+$nprocy=40;
 $nproc = $nprocx * $nprocy ;
 
 $nodes = int(($nproc-1) / 20) + 1 ;
@@ -91,9 +91,8 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor',
                 'Create_exp','Follow_exp');
-@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex');
-@par_list    = ('Forecast','Postpp','Interpolate_boundary',
-                'FirstGuess','RunScreening','RunMinim','Build_rootpack');
+@scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex','FirstGuess','gl_bd');
+@par_list    = ('Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -120,21 +119,6 @@ $job_list{'Postpp'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) C
 $job_list{'Postpp'}{'ZNPROC'} = 'export NPROC=6' ;
 $job_list{'Postpp'}{'ZNPROCX'} = 'export NPROCX=1' ;
 $job_list{'Postpp'}{'ZNPROCY'} = 'export NPROCY=6' ;
-
-$job_list{'Interpolate_boundary'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'Interpolate_boundary'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'Interpolate_boundary'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'Interpolate_boundary'}{'ZNPROC'} = 'export NPROC=6' ;
-$job_list{'Interpolate_boundary'}{'ZNPROCX'} = 'export NPROCX=1' ;
-$job_list{'Interpolate_boundary'}{'ZNPROCY'} = 'export NPROCY=6' ;
-
-
-$job_list{'FirstGuess'}{'TASK_PER_NODE'} =  $submit_type.'tasks_per_node = 6' ;
-$job_list{'FirstGuess'}{'NODE'} =  $submit_type.'node = 1' ;
-$job_list{'FirstGuess'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(4000 MB)' ;
-$job_list{'FirstGuess'}{'ZNPROC'} = 'export NPROC=6' ;
-$job_list{'FirstGuess'}{'ZNPROCX'} = 'export NPROCX=1' ;
-$job_list{'FirstGuess'}{'ZNPROCY'} = 'export NPROCY=6' ;
 
 # RunBatodb/RunCanari
 $job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS='.$npools ;
