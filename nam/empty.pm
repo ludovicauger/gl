@@ -64,6 +64,8 @@
 },
  NAMDIM=>{
 },
+ NAMDIMO=>{
+},
  NAMDPHY=>{
 },
  NAMDYN=>{
