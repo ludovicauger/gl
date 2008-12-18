@@ -29,7 +29,7 @@ DFI="yes"                               # Digital filter initialization (yes|no)
 MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
                                         # Only applicable if PHYSICS=arome
                                         # edkf is default AROME version
-                                        # edmfd is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
+                                        # edmfm is the KNMI implementation of Eddy Diffusivity Mass Flux scheme for Meso-scale
 
 
 # **** Assimilation ****
@@ -66,11 +66,11 @@ BINDIR=$HM_DATA/bin                     # Binary directory
 
 # GMKPACK definitions, should fit with hm_rev
 BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
-BUILD_ROOTPACK=no                       # Build your own ROOTPACK if it doesn't exists (yes|no)
+BUILD_ROOTPACK=yes                       # Build your own ROOTPACK if it doesn't exists (yes|no)
                                         # This may take several hours! 
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
 REVISION=35h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk                            # Rootpack branch
+BRANCH=trunk
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
@@ -398,5 +398,5 @@ export INT_BDFILE INT_SINI_FILE
 
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="ALADIN AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD ALADIN_3DVAR"
+export TESTBED_LIST="ALADIN AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD ALADIN_3DVAR ALADIN_CANARI AROME_EDMFM"
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`

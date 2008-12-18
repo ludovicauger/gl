@@ -84,9 +84,18 @@ print " Host  $host\n";
       'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
+    # ALADIN with CANARI
+    'ALADIN_CANARI => {
+      'description' => 'Standard Harmonie settings with CANARI butwithout 3DVAR',
+      'ANAATMO' => 'none',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+    },
+
+    # ALADIN_RCR
     # ALADIN
     'ALADIN' => {
-      'description' => 'Standard Harmonie settings without 3DVAR',
+      'description' => 'Standard Harmonie settings without DA',
       'ANAATMO' => 'none',
       'ANASURF' => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
