@@ -85,7 +85,7 @@ print " Host  $host\n";
     },
 
     # ALADIN with CANARI
-    'ALADIN_CANARI => {
+    'ALADIN_CANARI' => {
       'description' => 'Standard Harmonie settings with CANARI butwithout 3DVAR',
       'ANAATMO' => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
