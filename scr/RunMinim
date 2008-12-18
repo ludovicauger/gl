@@ -110,7 +110,7 @@ d_MINIM=$WRK/$WDIR
 	    -e "s/NPROCX/${NPROCX}/g"  \
 	    -e "s/NPROCY/${NPROCY}/g"  \
         -e "s/NREDNMC/${REDNMC}/"  \
-	    ${HM_LIB}/nam/namel_minimization > fort.4 || \
+	    ${HM_LIB}/nam/namelist_minimization > fort.4 || \
         { echo "Sorry, no namelist!" ; exit 1 ; }
 
     $MPPEXEC $BINDIR/$MODEL -c131 -maladin -vmeteo -eMIN1 -t001 \
