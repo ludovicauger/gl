@@ -26,15 +26,13 @@ suite $ENV{EXP}
       trigger ( InitRun == complete )
       family Rootpack_family
 ifeq($ENV{BUILD_ROOTPACK},yes)
+         complete 1
+endif
          task Build_gmkpack
 
          task Build_rootpack
-         trigger ( Build_gmkpack == complete )
-else
-ifeq($ENV{FULLSMS},yes)
-         task Empty
-endif
-endif
+            trigger ( Build_gmkpack == complete )
+            edit FORCE_BUILD yes
       endfamily # Rootpack_family
 
       task Build_pack

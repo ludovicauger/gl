@@ -39,12 +39,24 @@ ifeq($ENV{BUILD},no)
       complete 1
 endif
       trigger ( InitRun == complete )
+      family Rootpack_family
+ifeq($ENV{BUILD_ROOTPACK},no)
+         complete 1
+endif
+         task Build_gmkpack
+         task Build_rootpack
+            trigger ( Build_gmkpack == complete )
+            edit FORCE_BUILD no
+      endfamily # Rootpack_family
       task Build_pack
+         trigger ( Rootpack_family == complete )
+
       family Utilities
+         trigger ( Rootpack_family == complete )
          task Make_gl
          task Make_monitor
          task Make_oulan
-ifeq($ENV{COMPCENTRE},ECMWF)
+ifeq($ENV{HOST0},ecgate)
          task Make_gl_ecgate
 endif
       endfamily # Utilities

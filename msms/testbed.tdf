@@ -33,13 +33,26 @@ edit SMSCMD "perl -S Submit.pl -o %SMSJOBOUT% %SMSJOB% >> mSMS.log 2>&1"
 edit SKIPifDONE 0  # default is 1 to skip a component if the output file exists
 
    task InitRun
+
    family Build
 ifeq($ENV{BUILD},no)
       complete 1
 endif
       trigger ( InitRun == complete )
+      family Rootpack_family
+ifeq($ENV{BUILD_ROOTPACK},no)
+         complete 1
+endif
+         task Build_gmkpack
+         task Build_rootpack
+            trigger ( Build_gmkpack == complete )
+            edit FORCE_BUILD no
+      endfamily # Rootpack_family
       task Build_pack
+         trigger ( Rootpack_family == complete )
+
       family Utilities
+         trigger ( Rootpack_family == complete )
          task Make_gl
          task Make_monitor
          task Make_oulan
@@ -48,7 +61,7 @@ ifeq($ENV{HOST0},ecgate)
 endif
       endfamily # Utilities
       task Archive_log
-         trigger (Build_pack == complete && Utilities == complete )
+         trigger (Build_pack == complete and Utilities == complete )
    endfamily # Build
 
    family Testbed

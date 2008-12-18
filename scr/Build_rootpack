@@ -3,6 +3,9 @@
 #
 # Build a mainpack with gmkpack
 #
+# Argument : FORCE_BUILD (yes/no)
+#
+#
 
 . header.sh
 
@@ -10,6 +13,24 @@
 export HOMEPACK=$ROOTPACK
 export HOMEBIN=$ROOTPACK/bin
 export SHELL=/bin/ksh
+
+
+# Take argument on FORCE_BUILD
+if [ $# -eq 1 ] ; then
+  FORCE_BUILD=$1
+else
+  FORCE_BUILD=no
+fi
+
+
+#
+# Do nothing if ROOTPACK already exists and we do not force a build
+#
+if [ -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION -a $FORCE_BUILD == no ] ; then
+ echo "Found ROOTPACK=$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION"
+ trap - 0
+ exit
+fi
 
 #
 # Create the ics_$PROGRAM and ics_precompilers files
@@ -54,6 +75,9 @@ cleanpack -f || exit
 # Clean the successfully built main pack
 cd $ROOTPACK || exit
 lockpack -f ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION || exit
+
+# Make this pack writable to your group
+chmod -R g+rw ${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION
 
 # Normal exit
 trap - 0

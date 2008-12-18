@@ -65,8 +65,10 @@ BDSTRATEGY=same_forecast                # Which boundary strategy to follow
 BINDIR=$HM_DATA/bin                     # Binary directory
 
 # GMKPACK definitions, should fit with hm_rev
-BUILD_ROOTPACK=yes                      # Only active for the Install_rootpack playfile, (yes|no)
 BUILD=yes                               # Turn on or off the compilation and binary build ( yes|no)
+BUILD_ROOTPACK=no                       # Build your own ROOTPACK if it doesn't exists (yes|no)
+                                        # This may take several hours! 
+                                        # Make sure you have write permissions in ROOTPACK directory defined in Env_system
 REVISION=35h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
 BRANCH=trunk                            # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
