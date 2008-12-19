@@ -26,7 +26,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
 
    LLL=`perl -e "printf('%4.4i', '$FCINT')"`
 
-   FG=$ARCHIVE/ICMSH${CNMEXP}+$LLL
+   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
 
    if [ -s $FG ] ; then
 
