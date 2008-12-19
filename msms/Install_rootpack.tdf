@@ -25,7 +25,7 @@ suite $ENV{EXP}
    family Build
       trigger ( InitRun == complete )
       family Rootpack_family
-ifeq($ENV{BUILD_ROOTPACK},yes)
+ifeq($ENV{BUILD_ROOTPACK},no)
          complete 1
 endif
          task Build_gmkpack
