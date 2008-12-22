@@ -1979,11 +1979,11 @@ NAMXFU=>{
 'USURID' => '0.1,',
 },
  NAMSATS=>{
-'LCLD_RTCALC(0)' => '.FALSE.,',
-'LCLD_RTCALC(11)' => '.FALSE.,',
-'LCLD_RTCALC(3)' => '.FALSE.,',
-'LCLD_RTCALC(4)' => '.FALSE.,',
-'LCLD_RTCALC(6)' => '.FALSE.,',
+'LCLD_RTCALC_ASSIM(0)' => '.FALSE.,',
+'LCLD_RTCALC_ASSIM(11)' => '.FALSE.,',
+'LCLD_RTCALC_ASSIM(3)' => '.FALSE.,',
+'LCLD_RTCALC_ASSIM(4)' => '.FALSE.,',
+'LCLD_RTCALC_ASSIM(6)' => '.FALSE.,',
 'MEMIS_SW' => '1,',
 },
  NAMVAR=>{
@@ -2159,11 +2159,11 @@ NAMXFU=>{
 'USURID' => '0.1,',
 },
  NAMSATS=>{
-'LCLD_RTCALC(0)' => '.FALSE.,',
-'LCLD_RTCALC(11)' => '.FALSE.,',
-'LCLD_RTCALC(3)' => '.FALSE.,',
-'LCLD_RTCALC(4)' => '.FALSE.,',
-'LCLD_RTCALC(6)' => '.FALSE.,',
+'LCLD_RTCALC_SCREEN(0)' => '.FALSE.,',
+'LCLD_RTCALC_SCREEN(11)' => '.FALSE.,',
+'LCLD_RTCALC_SCREEN(3)' => '.FALSE.,',
+'LCLD_RTCALC_SCREEN(4)' => '.FALSE.,',
+'LCLD_RTCALC_SCREEN(6)' => '.FALSE.,',
 'MEMIS_SW' => '1,',
 },
  NAMSCC=>{
