@@ -22,6 +22,10 @@ cat > fort.4 <<EOF
    L_SPEC_HYDRO=.FALSE.,
    LOPEZ=.TRUE.,
 /
+&NAMDYNCORE
+/ 
+&NAMSCEN
+/
 EOF
 
 export DR_HOOK_NOT_MPI=1
