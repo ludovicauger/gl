@@ -84,13 +84,14 @@ LAROME=.FALSE.
 L_TKE=.FALSE.
 L_NOCHKDAT=.FALSE.
 
-
 ! reading namelist (file names and nsign to have adding or subtracting)
 
-read (4,namblend)
+NULNAM=4
 
+OPEN (NULNAM,FILE='fort.4',STATUS='OLD',FORM='FORMATTED',ERR=904) 
 
-
+read (nulnam,namblend)
+close(nulnam)
 
 !     ------------------------------------------------------------------
 !*       2.  Opening the Arpege/Aladin files - various checks
