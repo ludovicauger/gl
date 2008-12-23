@@ -28,91 +28,49 @@ NCONF=001		# IFS configuration
 VERSION=meteo		# Version
 ADVEC=sli		# Advection
 
+
+# Print out some warning messages
+if [ $SURFACE == "surfex" -a $SURFEXOUTPUT == "none" ] ; then
+  echo "WARNING: SURFEX output is not requested!"
+  echo "         SURFEX output is not written!" 
+fi
+if [ $OUTINT -gt 0 ] ; then
+  echo "WARNING: OUTINT > 0! Regular interval requested"
+  echo "         WRITELISTS will NOT be used!"
+fi
+
 #
 # Modify namelist
 #
-#
+
+# Boundary file interval
 LBDINT=$( expr $BDINT \* 3600)
 
+# Settings for hourly based and minute (time-step) based output 
 if [ $TFLAG = "min" ] ; then
   LLINC=".FALSE."
-  NNDIAGFR=$( expr $OUTINT \* 60 \/ $TSTEP )
-  FF=0
-  II=0
-  LLTSTEP=$( expr $LL \* 3600 \/ $TSTEP )
-  WRITELIST=""  
-  while [ $FF -le $LLTSTEP  ] ; do
-    WRITELIST=${WRITELIST}$FF","
-    FF=$( expr $FF + $NNDIAGFR )
-    II=$( expr $II + 1 )
-  done
-  WRITELIST=$II","$WRITELIST
 else
   LLINC=".TRUE."
-  NNDIAGFR=$( expr 3600 \/ $TSTEP )
+fi
 
-  # Merging WRITUPTIMES, PWRITUPTIMES & VERITIMES to OUTLIST. LL is always included because the listener 
-  # listens to when history files are written.
-  OUTLIST="$LL"
-  HIGHEST=$LL
-  while [ "$HIGHEST" != "-1" ]; do
-    TMP_HIGHEST=-1
-    for FF in $WRITUPTIMES; do
-      [ "$FF" -gt "$TMP_HIGHEST" ] && [ "$FF" -lt "$HIGHEST" ] && [ "$FF" -ge "0" ] && TMP_HIGHEST=$FF
-    done
-    for PP in $PWRITUPTIMES; do
-      [ "$PP" -gt "$TMP_HIGHEST" ] && [ "$PP" -lt "$HIGHEST" ] && [ "$PP" -ge "0" ] && TMP_HIGHEST=$PP
-    done
-    for VV in $VERITIMES; do
-      [ "$VV" -gt "$TMP_HIGHEST" ] && [ "$VV" -lt "$HIGHEST" ] && [ "$VV" -ge "0" ] && TMP_HIGHEST=$VV
-    done
- 
-    if [ "$TMP_HIGHEST" == "-1" ]; then
-      HIGHEST=-1
-    else
-      HIGHEST=$TMP_HIGHEST
-      OUTLIST="$TMP_HIGHEST $OUTLIST"
-    fi
-  done
+# Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
+# in namelists
 
-  # Generating the NHISTS=WRITELIST array needed by Harmonie/Aladin for write frequencies of output files
-  II=0
-  WRITELIST=""
-  for FF in $OUTLIST; do
-    # Remove leading zeros for file names
-    if [ "$FF" -ne "0" ]; then
-      while [[ $FF = 0* ]]; do FF=${FF#0}; done
-    else
-      FF=0
-    fi
-    WRITELIST=${WRITELIST}"-"$FF","
-    IIII=`perl -e "printf('%4.4i', '$FF')"`
-    ln -sf ../${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
-    II=$( expr $II + 1 )
-  done
-  while [[ $II = 0* ]]; do II=${II#0}; done
-  WRITELIST="-"$II","$WRITELIST
-  
-  # Generating the NSHISTS=WRITESLIST array needed by SURFEX for write frequencies of output files
-  II=0
-  WRITESLIST=""
-  for FF in $SWRITUPTIMES; do
-    if [ "$FF" -gt "0" ] && [ "$FF" -le "$LL" ]; then
-      # Remove leading zeros for file names
-      while [[ $FF = 0* ]]; do FF=${FF#0}; done
-      WRITESLIST=${WRITESLIST}"-"$FF","
-      II=$( expr $II + 1 )
-    fi
-  done
-  if [ "$II" -ne "0" ]; then
-    while [[ $II = 0* ]]; do II=${II#0}; done
-    WRITESLIST="-"$II","$WRITESLIST
-  else
-    echo "WARNING: No WRITESLIST for output hours larger than 0."
-    # Is it necessary to override this?
-    echo "         Overriding WRITESLIST by writing last forecast hour"
-    WRITESLIST="-1,-${LL}," 
-  fi
+WRITELIST=$( perl -S Output_freq.pl NHISTS )
+WRITESLIST=$( perl -S Output_freq.pl NSHISTS )
+
+# Create links for output files
+OUTLIST=$( perl -S Output_freq.pl OUTLIST )
+for FF in $OUTLIST; do
+  IIII=`perl -e "printf('%4.4i', '$FF')"`
+  ln -sf ../${CFPATH}${CNMEXP}"+"$IIII ${CFPATH}${CNMEXP}"+"$IIII
+done
+if [ $SURFACE == "surfex" -a $SURFEXOUTPUT != "none" ] ; then
+ SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+ for FF in $SFXLIST; do
+  IIII=`perl -e "printf('%4.4i', '$FF')"`
+  ln -sf ../AROMOUT_.${IIII}.lfi AROMOUT_.${IIII}.lfi
+ done
 fi
 
 #  Get namelist name
@@ -132,7 +90,7 @@ if [ $SURFACE = "surfex" ] ; then
    cp $HM_LIB/nam/TEST.des    TEST.des
    cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
 
-   if [ $REDUCELFI = "yes" ] ; then
+   if [ $SURFEXOUTPUT = "small" ] ; then
 cat << EOF >> EXSEG1.nam     
 &NAM_WRITE_SURF_ATM
   LNOWRITE_COVERS=.TRUE.,
@@ -179,7 +137,7 @@ Cat_logs NODE.001_01
 
 # Store data in $WRK
 
-for F in $( ls -1 AROMOUT_*.lfi DHFDL${CNMEXP}+*) ; do
+for F in $( ls -1 DHFDL${CNMEXP}+*) ; do
    mv $F ../.
 done
 

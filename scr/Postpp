@@ -34,19 +34,12 @@ elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
 # Check if this timestep is the list which should be processed if we have hourly values
 else
   II=`perl -e "printf('%4.4i', '$N')"`
-  # If not tflag is min we must test if time step should be used
-  SHOULD_DO=0
-  if [ "$TFLAG" != "min" ]; then
-    for PP in $PWRITUPTIMES; do
-      if [ "$PP" -le "$LL" ]; then
-        [ "$PP" -eq "$N" ] && SHOULD_DO=1
-      fi
-    done
-    if [ "$SHOULD_DO" != "1" ]; then
-      echo "Output time: $II is not in \$PWRITUPTIMES"
-    fi
-  else
-    SHOULD_DO=1
+  SHOULD_DO=1
+  # Check if any postprocessing requests exist
+  PPLIST=$( perl -S Output_freq.pl PP $N )
+
+  if [ "$SHOULD_DO" != "1" ]; then
+    echo "Output time: $II is not in \$PWRITUPTIMES"
   fi
 fi
 
@@ -54,8 +47,6 @@ fi
 if [ "$SHOULD_DO" != "1" ]; then
   echo "Skipping Postpp....."
 else
-
-  [[ $TFLAG != "min" ]] && OUTINT=60 
 
   #
   # Local settings
@@ -69,41 +60,15 @@ else
     CM1=$CM
     CM2=`echo $CDTG2 | awk '{print substr($1,5,2)}'`
   fi
-
   set +e
-  FULLMIN=$( expr $N \* 60 )
-  MLLMIN=$FULLMIN
-  MAXMIN=$( expr $FULLMIN + 60 )
-  LLMIN=$( expr $LL \* 60 )
+  MLLMIN=$( expr $N \* 60 )
   set -e
 
-  [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
 
-  while [ $FULLMIN -lt $MAXMIN ] ; do
-
-    set +e
-    TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-    NUM=$( expr $FULLMIN \/ $OUTINT )
-    NUM=`perl -e "printf('%3.3i', '$NUM')"`
-    set -e
-
-    if [ $TFLAG = "min" ] ; then
-      M=`perl -e "printf('%4.4i', '$TNUM')"`
-      set +e
-      TIMEDIFF=$( expr $FULLMIN - $MLLMIN )
-      set -e
-      if [ $TIMEDIFF -ge 30 ] ; then
-        CM=$CM2
-      fi
-    else
-      M=`perl -e "printf('%4.4i', '$N')"`
-    fi
-
-    # Copy the host forecast
-    cp $WRK/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${FULLMIN}
-
-    FULLMIN=$( expr $FULLMIN + $OUTINT )
-
+  # Copy the host forecasts
+  for PP in $PPLIST ; do
+    M=`perl -e "printf('%4.4i', '$PP')"`
+    cp $WRK/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
   done
 
   #  Get namelist name
@@ -268,19 +233,13 @@ EOF
     cat namfpc namprov > fort.4
     cat fort.4
 
-    set +e
-    FULLMIN=$( expr $N \* 60 )
-    MAXMIN=$( expr $FULLMIN + 60 )
-    LLMIN=$( expr $LL \* 60 )
-    set -e
-
-    [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
-
-    while [ $FULLMIN -lt $MAXMIN ] ; do
+    # Loop over time 
+    for PP in $PPLIST ; do
 
       if [ $TFLAG = "min" ] ; then
         set +e
-        TIMEDIFF=$( expr $FULLMIN - $MLLMIN )
+        MIN=$( expr $PP \* $TSTEP \/ 60 )
+        TIMEDIFF=$( expr $MIN - $MLLMIN )
         set -e
         if [ $TIMEDIFF -ge 30 ] ; then
           CM=$CM2
@@ -296,30 +255,20 @@ EOF
       ln -sf  $CLIMDIR/m$CM const.clim.000
 
       rm -f PX* PF* ncf927 variables
-      ln -sf ICMSH${CNMEXP}INIT${FULLMIN} ICMSH${CNMEXP}INIT 
+      ln -sf ICMSH${CNMEXP}INIT${PP} ICMSH${CNMEXP}INIT 
 
       export DR_HOOK=1
       $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
       Cat_logs NODE.001_01
 
-      if [ $TFLAG = "min" ] ; then
-        set +e
-        TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-        NUM=$( expr $FULLMIN \/ $OUTINT )
-        set -e
-        M=`perl -e "printf('%4.4i', '$TNUM')"`
-      else
-        M=`perl -e "printf('%4.4i', '$N')"`
-      fi
+      M=`perl -e "printf('%4.4i', '$PP')"`
 
       cp PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
 
       rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
 
-      FULLMIN=$( expr $FULLMIN + $OUTINT )
-
-    done
+    done # time-loop
 
     rm -f PX* ncf927 
 

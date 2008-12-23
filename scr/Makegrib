@@ -15,38 +15,46 @@ trap "Trapbody $WDIR ; exit 1" 0
 # Check if time step comes from input or mini-sms
 if [ "$#" == "0" ]; then
   N=`echo $SMSPARENT | awk '{print substr($1,5,7)}'`
+  NN=$N
   FROMDIR=$ARCHIVE
+  FROMLISTENER="no"
 else
   N=$1
   [ "$#" -gt "1" ] && echo "NB! Only first argument: $N is used"
   FROMDIR=$WRK
+  FROMLISTENER="yes"
+  if [ $TFLAG = "min" ] ; then
+    set +e
+    NN=$( expr $1 \* $TSTEP \/ 3600 ) 
+    set -e
+  else
+    NN=$N
+  fi
 fi
 
-# Check if N has a value
-if [ "$N" == "" ]; then
+# Check if NN has a value
+if [ "$NN" == "" ]; then
   echo "WARNING: No argument is given to the script!"
   [ "$#" == "0" ] && echo "Argument is assumed to come from \$SMSPARENT"
   SHOULD_DO=0
-# Check if N is inside forecast scope
-elif [ "$N" -lt "0" ] || [ "$N" -gt "$LL" ]; then
+# Check if NN is inside forecast scope
+elif [ "$NN" -lt "0" ] || [ "$NN" -gt "$LL" ]; then
   echo "WARNING: The argument to be used for making grib files is outside the forecast scope"
   SHOULD_DO=0
 # Check if this timestep is the list which should be processed if we have hourly values
 else
   II=`perl -e "printf('%4.4i', '$N')"`
-  # If not tflag is min we must test if time step should be used
-  SHOULD_DO=0
-  if [ "$TFLAG" != "min" ]; then
-    for VV in $WRITUPTIMES; do
-      if [ "$VV" -lt "$LL" ]; then
-        [ "$VV" -eq "$N" ] && SHOULD_DO=1
-      fi
-    done
-    if [ "$SHOULD_DO" != "1" ]; then
-      echo "Output time: $II is not in \$WRITUPTIMES"
-    fi
+  SHOULD_DO=1
+  if [ $FROMLISTENER = "yes" ] ; then
+    # Forecast step to be processed is given by listener.
+    MGLIST=$N
   else
-    SHOULD_DO=1
+    # Check if any output requests exist.
+    MGLIST=$( perl -S Output_freq.pl MG $N )
+  fi
+
+  if [ "$SHOULD_DO" != "1" ]; then
+    echo "Output time: $II is not in \$WRITUPTIMES"
   fi
 fi
 
@@ -57,42 +65,28 @@ else
 
   export DR_HOOK_NOT_MPI=1
 
-  [[ $TFLAG != "min" ]] && OUTINT=60 
-
   YY=$( mandtg -year  $DTG )
   MM=$( mandtg -month $DTG )
   DD=$( mandtg -day   $DTG )
   HH=$( mandtg -hour  $DTG )
 
-  LLLL=`perl -e "printf('%4.4i', '$N')"` 
-  LLL=`perl -e "printf('%3.3i', '$N')"` 
-
   # 
   # Prepare namelists for grib conversion
   # 
 
-  set +e
-  FULLMIN=$( expr $N \* 60 )
-  MAXMIN=$( expr $FULLMIN + 60 )
-  LLMIN=$( expr $LL \* 60 )
-  set -e
+  for MG in $MGLIST ; do
 
-  [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
-
-  if [ $TFLAG = "min" ] ; then
-    USEMIN=".TRUE."  
-  else
-    USEMIN=".FALSE."
-  fi
-
-  FF=$LLL
-  NAMSUFFIX=$N
-
-  while [ $FULLMIN -lt $MAXMIN ] ; do
-
-    [[ $TFLAG = "min" ]] && FF=$FULLMIN ; NAMSUFFIX=$FULLMIN
-
-cat > namelist_makegrib${NAMSUFFIX} << EOF
+    if [ $TFLAG = "min" ] ; then
+      USEMIN=".TRUE."  
+      set +e
+      FF=$( expr $MG \* ${TSTEP} \/ 60 )
+      set -e 
+    else
+      USEMIN=".FALSE."
+      FF=$MG
+    fi
+    
+cat > namelist_makegrib${MG} << EOF
 &naminterp
  lfiyy=$YY,
  lfimm=$MM,
@@ -104,49 +98,36 @@ cat > namelist_makegrib${NAMSUFFIX} << EOF
 /
 EOF
 
-    FULLMIN=$( expr $FULLMIN + $OUTINT )
-
   done
 
   #
   # Start file conversion
   #
 
-  set +e
-  FULLMIN=$( expr $N \* 60 )
-  MAXMIN=$( expr $FULLMIN + 60 )
-  LLMIN=$( expr $LL \* 60 )
-  set -e
+  # Time loop
+  for MG in $MGLIST ; do
 
-  [[ $MAXMIN -gt $LLMIN ]] && MAXMIN=$( expr $LLMIN + $OUTINT )
-
-  while [ $FULLMIN -lt $MAXMIN ] ; do
-
-    [[ $TFLAG = "min" ]] && NAMSUFFIX=$FULLMIN
-
+    set +e
+    FFFF=`perl -e "printf('%4.4i', '$MG')"`
+    FFF=`perl -e "printf('%3.3i', '$MG')"`
+    FG=`perl -e "printf('%3.3i', '$MG')"`
     if [ $TFLAG = "min" ] ; then
-      set +e
-      TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-      FFFF=`perl -e "printf('%4.4i', '$TNUM')"`
-      FFF=`perl -e "printf('%3.3i', '$TNUM')"`
-      FG=`perl -e "printf('%4.4i', '$FULLMIN')"`
-      set -e
-    else
-      FFFF=$LLLL
-      FFF=$LLL
-      FG=$LLL
+       MIN=$( expr $MG \* $TSTEP \/ 60 )
+       FG=`perl -e "printf('%4.4i', '$MIN')"`
     fi
+    set -e
 
+    # File type loop
     for GTYPE in $TOGRIB ; do
 
       if [ $GTYPE = "his" ] ; then
-        A=ICMSH${CNMEXP}+$FFFF         # Atmospheric file
-        S=AROMOUT_.$FFFF.lfi            # Surfex file
-        G=fc${DTG}+${FG}grib           # Atmospheric GRIB file
-        GSFX=fc${DTG}+${FG}grib_sfx    # Surfex GRIB file
+        A=ICMSH${CNMEXP}+$FFFF           # Atmospheric file
+        S=AROMOUT_.$FFFF.lfi             # Surfex file
+        G=fc${DTG}+${FG}grib             # Atmospheric GRIB file
+        GSFX=fc${DTG}+${FG}grib_sfx      # Surfex GRIB file
       else
         A=PF${CNMEXP}000+${FFFF}${GTYPE} # Atmospheric file
-        G=fc${DTG}+${FG}grib_${GTYPE}  # Atmospheric GRIB file
+        G=fc${DTG}+${FG}grib_${GTYPE}    # Atmospheric GRIB file
       fi
 
       #
@@ -155,12 +136,12 @@ EOF
       #
 
       if [ $GTYPE = "his" ] ; then
-        $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${NAMSUFFIX} || exit
+        $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
       else
         # Postprocessed files may not exist
 
         if [ -s $ARCHIVE/$A ] ; then
-          $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${NAMSUFFIX} || exit
+          $BINDIR/gl -p $ARCHIVE/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
         fi
       fi
 
@@ -168,13 +149,12 @@ EOF
       # Convert the SURFEX file if available
       #
       if [ -s $FROMDIR/$S ] && [ $GTYPE = "his" ] ; then
-        $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${NAMSUFFIX}  || exit
+        $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
       fi
 
-    done
-    rm -f namelist_makegrib${NAMSUFFIX}
-    FULLMIN=$( expr $FULLMIN + $OUTINT )
-  done
+    done # file type loop
+    rm -f namelist_makegrib${MG}
+  done # time loop
 fi
 
 cd ..

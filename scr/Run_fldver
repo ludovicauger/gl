@@ -9,7 +9,7 @@ Workdir $WDIR
 trap "Trapbody $WDIR ; exit 1" 0
 
 set -x
-# Check if a process hould be performed for this time step or not
+# Check if a process should be performed for this time step or not
 # Check if time step comes from input or mini-sms
 if [ "$#" == "0" ]; then
   N=`echo $SMSPARENT | awk '{print substr($1,8,10)}'`
@@ -32,17 +32,14 @@ else
   II=`perl -e "printf('%4.4i', '$N')"`
   # If not tflag is min we must test if time step should be used
   SHOULD_DO=0
-  if [ "$TFLAG" != "min" ]; then
-    for VV in $VERITIMES; do
-      if [ "$VV" -lt "$LL" ]; then
-        [ "$VV" -eq "$N" ] && SHOULD_DO=1
-      fi
-    done
-    if [ "$SHOULD_DO" != "1" ]; then
-      echo "Output time: $II is not in \$VERITIMES"
+  VERITIMES=$( perl -S Output_freq.pl VERITIMES )
+  for VV in $VERITIMES; do
+    if [ "$VV" -le "$LL" ]; then
+      [ "$VV" -eq "$N" ] && SHOULD_DO=1
     fi
-  else
-    SHOULD_DO=1
+  done
+  if [ "$SHOULD_DO" != "1" ]; then
+    echo "Output time: $II is not in \$VERITIMES"
   fi
 fi
 
@@ -51,8 +48,6 @@ if [ "$SHOULD_DO" != "1" ]; then
   echo "Skipping Run_fldver....."
 else
   set -x
-
-  [[ $TFLAG != "min" ]] && OUTINT=60 
 
   export DR_HOOK_NOT_MPI=1
 

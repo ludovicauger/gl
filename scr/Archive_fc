@@ -9,9 +9,6 @@ set -x
 
 cd $WRK || exit
 
-[[ $TFLAG != "min" ]] && OUTINT=60 
-
-
 if [ $ANASURF = CANARI ] ; then
 
    # 
@@ -46,58 +43,18 @@ fi
 # Archive the forecast
 # 
 
-# Merging WRITUPTIMES, VERITIMES to OUTLIST. 
-if [ "$TFLAG" != "min" ] ; then
-  # Find highest value in the lists which is less or equal LL and greater or equal 0 
-  HIGHEST=-1
-  for FF in $WRITUPTIMES; do
-    [ "$FF" -gt "$HIGHEST" ] && [ "$FF" -le "$LL" ] && [ "$FF" -ge "0" ] && HIGHEST=$FF
-  done
-  for VV in $VERITIMES; do
-    [ "$VV" -gt "$HIGHEST" ] && [ "$VV" -le "$LL" ] && [ "$VV" -ge "0" ] && HIGHEST=$VV
-  done
-  # Generate the merged list: OUTLIST 
-  OUTLIST=""
-  [ "$TMP_HIGHEST" != "-1" ] && OUTLIST="$HIGHEST" 
-  while [ "$HIGHEST" != "-1" ]; do
-    TMP_HIGHEST=-1
-    for FF in $WRITUPTIMES; do
-      [ "$FF" -gt "$TMP_HIGHEST" ] && [ "$FF" -lt "$HIGHEST" ] && [ "$FF" -ge "0" ] && TMP_HIGHEST=$FF
-    done
-    for VV in $VERITIMES; do
-      [ "$VV" -gt "$TMP_HIGHEST" ] && [ "$VV" -lt "$HIGHEST" ] && [ "$VV" -ge "0" ] && TMP_HIGHEST=$VV
-    done
 
-    if [ "$TMP_HIGHEST" == "-1" ]; then
-      HIGHEST=-1
-    else
-      HIGHEST=$TMP_HIGHEST
-      OUTLIST="$TMP_HIGHEST $OUTLIST"
-    fi
-  done
+OUTLIST=$( perl -S Output_freq.pl OUTLIST )
+for MLL in $OUTLIST; do
+  FFFF=`perl -e "printf('%4.4i', '$MLL')"`
+  cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
+done
 
-  for MLL in $OUTLIST; do
+if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
+  SFXLIST=$( perl -S Output_freq.pl SFXLIST )
+  for MLL in $SFXLIST; do
     FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-    cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
-    [[ -s  AROMOUT_.$FFFF.lfi ]] && cp AROMOUT_.$FFFF.lfi $ARCHIVE/
-  done
-else
-  # Archiving with TFLAG=min
-  FULLMIN=0
-  MAXMIN=$( expr $LL \* 60 )
-  while [ $FULLMIN -le $MAXMIN ] ; do
-
-    set +e
-    TNUM=$( expr $FULLMIN \* 60 \/ $TSTEP )
-    set -e
-    FFFF=`perl -e "printf('%4.4i', '$TNUM')"` 
-
-    cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
-    [[ -s  AROMOUT_.$FFFF.lfi ]] && cp AROMOUT_.$FFFF.lfi $ARCHIVE/
-
-    STEP=$OUTINT
-
-    FULLMIN=$( expr $FULLMIN + $STEP )
+    cp AROMOUT_.$FFFF.lfi $ARCHIVE/
   done
 fi
 

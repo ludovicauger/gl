@@ -36,7 +36,7 @@ fi
 
 # Archive forecasts
 FCFILES=`ls -1 ICMSH${CNMEXP}+*`
-if [ $SURFACE = "surfex" ] ; then
+if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
    FCFILES=`ls -1 $FCFILES AROMOUT_.*`
 fi
 

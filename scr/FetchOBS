@@ -54,6 +54,7 @@ done
 CDTG=${DTG}
 ODTG=${DTG}
 
+VERITIMES=$( perl -S Output_freq.pl VERITIMES )
 for FF in $VERITIMES; do
   if [ "$FF" -le "$LL"  ]; then  
      CDTG=`mandtg $CDTG + ${FF}`

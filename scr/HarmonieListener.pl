@@ -4,6 +4,7 @@
 # HarmmonieListener.pl: `listens' to a signal file until the last time stamp (Format="XXXX") from an experiment is found.
 # For every time step which is $WRITUPTIMES the history file is kept.
 # For every time step which is $PWRITUPTIMES the history file is post-processed with the subroutine Postproc
+# If $OUTINT>0 then regular output interval OUTINT is used instead of WRITUPTIMES
 #
 # The Listener must be called with a signal file (fc_signals) and a DTG. 
 # With two optional arguments you can force the listener to listen to a range of the forecast times (possibly only one time)
@@ -41,6 +42,9 @@ if (!defined($ENV{CNMEXP})) {die("ERROR: No model name set");}
 # Setting working variables from environment
 my $WRITUPTIMES=$ENV{WRITUPTIMES};
 my $PWRITUPTIMES=$ENV{PWRITUPTIMES};
+my $outint       = $ENV{OUTINT};
+my $tflag       = $ENV{TFLAG};
+my $tstep       = $ENV{TSTEP};
 my $exp          = $ENV{EXP};
 my $cycledir     = $ENV{CYCLEDIR};
 my $proglength   = $ENV{LL};
@@ -71,46 +75,97 @@ if (defined $FC_HOUR_START){
   print "\nListening for all forcast times\n";
 }
 
+if ( $tflag eq "min" ) { # fc_start and fc_stop in time-steps
+  $fc_start=$fc_start*3600/$tstep;
+  $fc_stop=$fc_stop*3600/$tstep;
+  $title="time step";
+} else {
+  $title="hour";
+}
+
 # Create a list of files which should be listened to
 %hisfiles=();
 %ppfiles=();
 
 print "\nFollowing history files should be saved:\n";
-if (@writuptimes>0){
-  foreach (@writuptimes){
-    $time=$_;
-    if ($time =~ /^(\d)/){
-      $hhhh = sprintf("%04d",$time);
-      $llll=sprintf("%04d",$fc_stop);
-      # Check if inside forecast range
-      if (($hhhh ge "0000") && ($hhhh le $llll)){
-        $hisfiles{$hhhh}="".${ALAPREFIX}.$ENV{CNMEXP}."+".$hhhh;
-        print "".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh}."\n";
-      }
-    }else{
-      print "Found a non-number in WRITUPTIMES: ".$time."\n"
+if ( $outint > 0 ) { # Regular output interval 
+
+  if ( $tflag eq "min" ) {
+     $step=$outint*60/$tstep;        # OUTINT in time-steps
+  } else {
+     $step=$outint;                  # OUTINT in hours
+  }
+
+  for ( $ii=0; $ii<=$fc_stop; $ii=$ii+$step ) {
+    $hhhh = sprintf("%04d",$ii);
+    $llll=sprintf("%04d",$fc_stop);
+    # Check if inside forecast range
+    if (($hhhh ge "0000") && ($hhhh le $llll)) {
+      $hisfiles{$hhhh}="".${ALAPREFIX}.$ENV{CNMEXP}."+".$hhhh;
+      print "".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh}."\n";
     }
-  } 
+  }
+
+} else {             # interval based on lists
+  if (@writuptimes>0) {
+    foreach (@writuptimes) {
+      $time=$_;
+      if ($time =~ /^(\d)/) {
+        $hhhh = sprintf("%04d",$time);
+        $llll=sprintf("%04d",$fc_stop);
+        # Check if inside forecast range
+        if (($hhhh ge "0000") && ($hhhh le $llll)) {
+          $hisfiles{$hhhh}="".${ALAPREFIX}.$ENV{CNMEXP}."+".$hhhh;
+          print "".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh}."\n";
+        }
+      } else {
+        print "Found a non-number in WRITUPTIMES: ".$time."\n"
+      }
+    } 
+  }
 }
+
 if (keys(%hisfiles) == 0){
   print "None\n";
 }
 
 print "\nThe following files should be post-processed by the listener:\n";
 if( $ENV{OPERATIONAL_POSTP} eq "yes"){
-  if (@pwrituptimes>0){
-    foreach (@pwrituptimes){
-      $time=$_;
-      if ($time =~ /^(\d)/){
-        $hhhh = sprintf("%04d",$time);
-        $llll=sprintf("%04d",$fc_stop);
-        # Check if inside forecast range
-        if (($hhhh ge "0000") && ($hhhh le $llll)){
-          $ppfiles{$hhhh}="".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh};
-          print "".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh}."\n";
+
+  if ( $outint > 0 ) { # Regular output interval 
+
+    if ( $tflag eq "min" ) {
+       $step=$outint*60/$tstep;        # OUTINT in time-steps
+    } else {
+       $step=$outint;                  # OUTINT in hours
+    }
+
+    for ( $ii=0; $ii<=$fc_stop; $ii=$ii+$step ) {
+      $hhhh = sprintf("%04d",$ii);
+      $llll=sprintf("%04d",$fc_stop);
+      # Check if inside forecast range
+      if (($hhhh ge "0000") && ($hhhh le $llll)) {
+        $ppfiles{$hhhh}="".${ALAPREFIX}.$ENV{CNMEXP}."+".$hhhh;
+        print "".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh}."\n";
+      }
+    }
+
+  } else {             # interval based on lists
+
+    if (@pwrituptimes>0){
+      foreach (@pwrituptimes){
+        $time=$_;
+        if ($time =~ /^(\d)/){
+          $hhhh = sprintf("%04d",$time);
+          $llll=sprintf("%04d",$fc_stop);
+          # Check if inside forecast range
+          if (($hhhh ge "0000") && ($hhhh le $llll)){
+            $ppfiles{$hhhh}="".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh};
+            print "".${ALAPREFIX}.$ENV{CNMEXP}."+".${hhhh}."\n";
+          }
+        }else{
+          print "Found a non-number in PWRITUPTIMES: ".$time."\n"
         }
-      }else{
-        print "Found a non-number in PWRITUPTIMES: ".$time."\n"
       }
     }
   }
@@ -138,12 +193,12 @@ while (time - $started < $patience) {
       $to_time=sprintf("%04d",$fc_stop);
       if (($from_time le $read_time) && ($to_time ge $read_time)){
 
-        # Always start from first forecast hour when listening to all files to be sure not to miss any files
+        # Always start from first output hour/time-step when listening to all files to be sure not to miss any files
         for ($hour=$fc_start;$hour<=$read_time;$hour++){
           $hhhh = sprintf("%04d",$hour);
 
           if (!exists($finished{$hhhh})){
-            print "Forecast hour ".$hhhh." is finished ".scalar(localtime())."\n";
+            print "Forecast ".$title." ".$hhhh." is finished ".scalar(localtime())."\n";
           }
           # If forecast hour should be processed:
           $llll=sprintf("%04d",$fc_stop); 

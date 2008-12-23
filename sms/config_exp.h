@@ -96,22 +96,32 @@ SPSMORO=no                              # High order spectral smoothing for orog
 
 
 # **** Archiving settings ****
-# Writeup times for history files (space separated list)
+TFLAG="min"                             # Time flag for model output. (h|min)
+                                        # h   = hour based output
+                                        # min = minute based output
+
+# Writeup times of model output (space separated list).
+# The content of WRITUPTIMES, SWRITUPTIMES, PWRITUPTIMES 
+# and OUTINT should be: 
+#   - hours   if TFLAG="h"
+#   - minutes if TFLAG="min"
+# Regular output interval can be switched on by setting OUTINT>0.
+# Consequently, OUTINT will override the WRITUPTIMES lists!
+ 
+# history files (space separated list)
 WRITUPTIMES="00 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
-# Writeup times for surface fields (space separated list)
+# surface fields (space separated list)
 SWRITUPTIMES="01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 30 36 42 48 54 60"
+
+OUTINT="-1"                             # Regular output interval if > 0 .
+                                        # not used if OUTINT <= 0.
+
+SURFEXOUTPUT=large                      # Surfex output type (large|small|none).
+                                        # large = basic surfex file
+                                        # small = surface covers excluded 
+                                        # none  = no surfex output written.
+
 ARCHIVE_ECMWF=yes                       # Archive to $ECFSLOC at ECMWF (yes|no)
-
-TFLAG="h"                               # Time flag for model output. (h|min)
-                                        # h   = hourly output
-                                        # min = specified minute output
-OUTINT=""                               # Output interval in minutes.
-                                        # Used only if TFLAG="min".
-
-REDUCELFI=yes                           # Reduced size of Surfex file (yes|no).
-                                        # Smaller file contains surface 
-                                        # prognostic variables, but not the 
-                                        # covers.
 
 # **** Postprocessing ****
 OPERATIONAL_POSTP=yes                   # Postprocessing directly from the listener (yes|no)
@@ -382,7 +392,7 @@ esac
 
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP 
 export BDLIB BDDIR BDINT BDSTRATEGY 
-export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT REDUCELFI OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
+export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
