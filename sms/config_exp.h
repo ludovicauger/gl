@@ -51,15 +51,17 @@ BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file director
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
 INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
 
-BDSTRATEGY=same_forecast                # Which boundary strategy to follow 
-                                        # as defined in scr/Boundary_strategy.pl
-                                        # 
-                                        # same_forecast
-                                        # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
-                                        # analysis_only
-                                        # latest
-                                        # available
+BDSTRATEGY=same_forecast   # Which boundary strategy to follow 
+                           # as defined in scr/Boundary_strategy.pl
+                           # 
+                           # same_forecast
+                           # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
+                           # analysis_only
+                           # latest
+                           # available
 
+                           # NOTE for 35h1 and cool start cycle, BDSTRATEGY 
+                           # needs to be set to RCR_operational 
 
 # **** General paths ****
 BINDIR=$HM_DATA/bin                     # Binary directory
@@ -70,7 +72,7 @@ BUILD_ROOTPACK=yes                       # Build your own ROOTPACK if it doesn't
                                         # This may take several hours! 
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
 REVISION=35h1                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk
+BRANCH=main
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack

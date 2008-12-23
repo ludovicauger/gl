@@ -3,7 +3,7 @@
 
 # Set default HARMONIE release
 
-$Default_release = "/home/ms/dk/nhz/harmonie_release/trunk" ;
+$Default_release = "/home/ms/dk/nhz/harmonie_release/35h1" ;
 
 # Set $Default_host to the default extension of the config-sh file
 # for your system
