@@ -98,7 +98,7 @@ SPSMORO=no                              # High order spectral smoothing for orog
 
 
 # **** Archiving settings ****
-TFLAG="min"                             # Time flag for model output. (h|min)
+TFLAG="h"                               # Time flag for model output. (h|min)
                                         # h   = hour based output
                                         # min = minute based output
 
