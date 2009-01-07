@@ -53,7 +53,7 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O3 -ip -fno-alias -align all -ftz -traceback
+OPT_FRTFLAGS = -g -O3 -ip -fno-alias -align all -fpe0 -ftz -traceback
 OPT_VCCFLAGS = -g -O3
 
 # Debugging compilation flag

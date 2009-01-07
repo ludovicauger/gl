@@ -29,13 +29,17 @@ sub get_job
    );
 
    # Scalar jobs
-   @scalar_list = ('Climate','ClimateInter','hir2aro','Postpp');
+   @scalar_list = ('Climate','ClimateInter','e927_bd','hir2aro','Prep_ini_surfex','Prepare_pgd','Postpp','RunBatodb','RunCanari');
 
    # Parallell jobs
    @par_list    = ('Forecast');
 
    %job_list    = () ;
    &build_list() ;
+
+# RunBatodb/RunCanari
+$job_list{'RunBatodb'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
+$job_list{'RunCanari'}{'ZNPOOLS'} = 'export NPOOLS=1' ;
 
    return &return_job($job) or return "# This is a background job";
 };
