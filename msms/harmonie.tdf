@@ -129,7 +129,6 @@ if( ( ('$ENV{ANAATMO}' eq none) && ('$ENV{ANASURF}' eq none ) ) )
             complete 1
 endif
             trigger ( Climate == complete and ../../MARS == complete )
-            task Fetch_assim_data
             task RunInit 
             task RunBatodb 
                trigger ( RunInit == complete )
@@ -196,6 +195,7 @@ ifeq($ENV{ANAATMO},none)
                complete 1
 endif
                trigger ( AnSFC == complete )
+               task Fetch_assim_data
                task RunScreening
                task RunMinim
                   trigger ( RunScreening == complete )
