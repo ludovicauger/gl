@@ -11,7 +11,10 @@
 
 #
 # Define standard test date and forecast length
+# Note that DTGEND for ALADIN_3DVAR is redefined 
+# further down
 #
+
 
 $dtg   =2008100100;
 $dtgend=2008100100;
@@ -81,7 +84,8 @@ print " Host  $host\n";
     'ALADIN_3DVAR' => {
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'BDSTRATEGY' => 'RCR_operational',
     },
 
     # ALADIN with CANARI
@@ -188,6 +192,12 @@ print " Host  $host\n";
 #
 # Configuration deviations
 #
+# ALADIN_RCR_POLAR_3DVAR
+ &copy_conf('ALADIN_3DVAR','ALADIN_RCR_POLAR_3DVAR');
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'DOMAIN'}     = 'RCR_POLAR' ;
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'BDSTRATEGY'} = 'RCR_operational' ;
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'CLIMDIR'}    = '$HM_DATA/../'.$ENV{EXP}.'/climate/RCR_POLAR',
+ $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/RCR_POLAR/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
 
 # ALADIN
  &copy_conf('ALADIN','ALADIN_SURFEX');
@@ -223,6 +233,8 @@ print " Host  $host\n";
  $test_defs{'ALARO_SURFEX'}{'SURFACE'} = 'surfex' ;
  $test_defs{'ALARO_SURFEX'}{'DFI'}     = 'no' ;
 
+# Change DTGEND for ALADIN_3DVAR
+ $test_defs{'ALADIN_3DVAR'}{'DTGEND'}     = '2008100200' ;
  
 # Get the requested configuration
 

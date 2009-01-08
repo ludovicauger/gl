@@ -72,10 +72,10 @@ BUILD_ROOTPACK=yes                       # Build your own ROOTPACK if it doesn't
                                         # This may take several hours! 
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
 REVISION=35h2                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk
+BRANCH=trunk_6571
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
-PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
+PROGRAM=aromodb                         # Main MODEL Program to compile gmkpack
 OTHER_PROGRAMS="pgd blend odbtools bator ioassign mandalay" # Other things to compile with gmkpack
 MODEL=`echo $PROGRAM | tr '[a-z]' '[A-Z]'`
                                         # Forecast model to execute
@@ -410,5 +410,5 @@ export INT_BDFILE INT_SINI_FILE
 
 # Defined your testbed list here
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
-export TESTBED_LIST="ALADIN AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD ALADIN_3DVAR ALADIN_CANARI AROME_EDMFM"
+export TESTBED_LIST="ALADIN_3DVAR ALADIN_RCR_POLAR_3DVAR AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD ALADIN_CANARI AROME_EDMFM"
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
