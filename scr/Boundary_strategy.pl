@@ -178,6 +178,15 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
       '@NNN@'  => $i / $bdint,
     );
 
+    %org_keywords=(
+      '@YYYY@' => substr($dtg,0,4),
+      '@MM@'   => substr($dtg,4,2),
+      '@DD@'   => substr($dtg,6,2),
+      '@HH@'   => substr($dtg,8,2),
+      '@LLL@'  => $ii,
+      '@NNN@'  => $i / $bdint,
+    );
+
     # Parse the surfex path on the first round
     if ( $i == 0 && $ENV{SURFACE} eq surfex ) {
       if ( $ENV{INT_SINI_FILE}  ) { $rules{$host_model}{INT_SINI_FILE}  = $ENV{INT_SINI_FILE}  ; } ;
@@ -200,8 +209,8 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
     } ;
 
     # Build file path
-    for $key ( keys %keywords ) { $bdpath = change_key($key,$keywords{$key},$bdpath); } ;
-    for $key ( keys %keywords ) { $int_bdfile = change_key($key,$keywords{$key},$int_bdfile); } ;
+    for $key ( keys %keywords ) { $bdpath     = change_key($key,$keywords{$key},$bdpath); } ;
+    for $key ( keys %keywords ) { $int_bdfile = change_key($key,$org_keywords{$key},$int_bdfile); } ;
 
     if ( $ext_bdpath ) {
       for $key ( keys %keywords ) { $ext_bdpath = change_key($key,$keywords{$key},$ext_bdpath); } ;
