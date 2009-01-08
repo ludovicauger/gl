@@ -56,8 +56,8 @@ FIXED_FRTFLAG = -Mnofree
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -g -O0 -Mscalarsse
-OPT_VCCFLAGS = -g -O0
+OPT_FRTFLAGS = -g -O2 -Mscalarsse
+OPT_VCCFLAGS = -g -O2
 
 # Debugging compilation flag
 # --------------------------

@@ -220,7 +220,13 @@ if [ ! "$LNK_MULDEFS" ] ; then
     fi
     comm -12 table.current table.next > table.comm
     if [ -s table.comm ] ; then
-      $AR dvs lib[${ii}].a $(cat table.comm)
+      if [ ! "$LNK_STARTG" ] && [ ! "$LNK_ENDG" ] ; then
+#       Sorting can be slow. If the loader has no option for cycling research
+#       then we sort only at the end of the process, on the mix library
+        $AR dvS lib[${ii}].a $(cat table.comm)
+      else
+        $AR dvs lib[${ii}].a $(cat table.comm)
+      fi
     fi    
     cat table.current table.next | sort -u > table.new
     \mv table.new table.current
@@ -287,15 +293,13 @@ if [ ! "$LNK_STARTG" ] && [ ! "$LNK_ENDG" ] ; then
     for lib in *.a ; do
       if [ "$lib" != "$BASELIB" ]; then
         $AR x $lib
-        $AR q $BASELIB *.o 2>/dev/null
+        $AR qS $BASELIB *.o 2>/dev/null
         \rm -rf *.o
       fi
     done
     cd ..
     \mv mixdir/$BASELIB libmix.a
-    if [ "$RANLIB" ] ; then
-      $RANLIB libmix.a
-    fi
+    ranlib libmix.a
   fi
   \rm -rf mixdir
 else

@@ -9,12 +9,12 @@ FRTNAME = mpxlf90_r
 # C (cross-)compiler
 # ------------------
 
-VCCNAME = xlc_r
+VCCNAME = mpcc_r
 
 # Native C compiler
 # -----------------
 
-CCNATIVE = xlc_r
+CCNATIVE = cc_r
 
 # Native C linker flags
 # ---------------------
@@ -73,7 +73,7 @@ BCD_FRTFLAGS = -C
 # ------------------------
 
 LIST_FRTFLAGS = -qsource > /dev/null
-LIST_VCCFLAGS = -qsource -qflag=w:w > /dev/null 2>&1
+LIST_VCCFLAGS = -qsource
 
 # Filename extension for listing
 # ------------------------------
@@ -101,7 +101,7 @@ LNK_MPI = mpxlf90_r
 # C (cross-)linker
 # -----------------
 
-LNK_CC = xlc_r
+LNK_CC = mpcc_r
 
 # Fortran linking flags
 # ----------------------

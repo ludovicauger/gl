@@ -28,7 +28,7 @@ if [ "$ROOTPACK" = "$HOMEPACK" ] ; then
   NAME=$DIRNAME/${BASENAME}.tgz
   if [ -f $NAME ] ; then
     cd $TARGET_PACK/$GMKSRC/$GMKLOCAL
-    tar xvfoz $NAME
+    tar xvfz $NAME
   else
     echo "The source code to import is missing."
     exit 1

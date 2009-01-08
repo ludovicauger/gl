@@ -25,12 +25,12 @@ LNK_MPCCNATIVE =
 # Fortran compiler default version (stamp)
 # ----------------------------------------
 
-LIBFRT = echo INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\./_/g')
+LIBFRT = echo INTEL$(ifort -V 2>&1 | cut -s -d '_' -f 4 | sed 's/\.//g')
 
 # Basic compilation flags
 # -----------------------
 
-FRTFLAGS = -c -convert big_endian -assume byterecl -traceback -mp -auto
+FRTFLAGS = -c -convert big_endian -assume byterecl -traceback -fpic -g
 VCCFLAGS = -c
 # Option -C in order to create files without compiling inside odb98
 # In order to have any effect from the following -1 or -A options,
@@ -56,13 +56,13 @@ FIXED_FRTFLAG = -fixed
 # Optimized compilation flag
 # --------------------------
 
-OPT_FRTFLAGS = -O2
-OPT_VCCFLAGS = 
+OPT_FRTFLAGS = -O2 -mp
+OPT_VCCFLAGS = -O2 
 
 # Debugging compilation flag
 # --------------------------
 
-DBG_FRTFLAGS = -g -O0
+DBG_FRTFLAGS = -O0
 
 # Bound checking compilation flag
 # -------------------------------
@@ -106,7 +106,7 @@ LNK_CC = icc
 # Fortran linking flags
 # ----------------------
 
-LNK_FLAGS = -v -fp-stack-check
+LNK_FLAGS = -v -nothreads -fp-stack-check
 
 # Fortran Flag for start/end group libraries
 # ------------------------------------------
@@ -122,7 +122,7 @@ LNK_MULDEFS =
 # Load map flag
 # -------------
 
-LNK_MAP =
+LNK_MAP = -Wl,-M
 
 # User libraries (absolute filename or short name) :
 # ------------------------------------------------
@@ -157,18 +157,18 @@ LD_LANG02 = blas
 # System-dependent libraries - ALWAYS LOADED - (absolute filename or short name) :
 # ------------------------------------------------------------------------------
 
-LD_SYS01 = svml
-LD_SYS02 = guide
-LD_SYS03 = pthread
-LD_SYS04 = irc
-LD_SYS05 = g2c
-LD_SYS06 = ibm
+LD_SYS01 = ibm
+LD_SYS02 =
+LD_SYS03 =
+LD_SYS04 =
+LD_SYS05 =
+LD_SYS06 =
 LD_SYS07 =
 
 # MPI libraries (absolute filename or short name) :
 # -----------------------------------------------
 
-LD_MPI01 = mpi
+LD_MPI01 =
 LD_MPI02 =
 
 # Precompiler libraries

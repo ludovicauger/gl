@@ -36,7 +36,7 @@
 #        ---------------------------
 #
 THESE_OPTIONS="$*"
-THIS_GMKPACK=/home/khatib/bin/gmkpack.6.3.1beta4/util/gmkpack
+THIS_GMKPACK=/home/khatib/bin/gmkpack.6.3.2/util/gmkpack
 THIS_COMMAND="$THIS_GMKPACK $THESE_OPTIONS"
 #
 GMK_SUPPORT=/home/khatib/bin/gmkpack_support
@@ -500,7 +500,7 @@ if [ ! "$MAINPACK" ] ; then
 	  fi
 #         If GMKFILE was not in the environment, take the source pack one:
           if [ ! "$GMKFILE" ] ; then
-            export GMKFILE=$(\ls -1t $SOURCE_PACK/.gmkfile | tail -1)
+            export GMKFILE=$(\ls -1t $SOURCE_PACK/.gmkfile | head -1)
             $GMKROOT/aux/envvarpack.sh > $GMKWRKDIR/gmkpack_env_variables
             if [ $? -eq 0 ] ; then
               chmod 755 $GMKWRKDIR/gmkpack_env_variables
@@ -1420,6 +1420,9 @@ if [ "$MAINPACK" ] ; then
 else
   ICS_RECURSIVE_UPDATE=yes
 fi
+#if [ ! "$GMK_DEFAULT_ICFMODE" ] ; then
+GMK_DEFAULT_ICFMODE=full
+#fi
 echo "export ICS_RECURSIVE_UPDATE=$ICS_RECURSIVE_UPDATE" >> $ICS
 echo "#" >> $ICS
 echo "# Three compilation modes are possible : " >> $ICS
@@ -1428,7 +1431,7 @@ echo "# incr = incremental compilation (from a starting to an ending level)" >> 
 echo "# off  = No compilation at all" >> $ICS
 echo "# Choose compilation mode (full/incr/off) : " >> $ICS
 echo "# ---------------------------------------" >> $ICS
-echo "export ICS_ICFMODE=full" >> $ICS
+echo "export ICS_ICFMODE=$GMK_DEFAULT_ICFMODE" >> $ICS
 echo "# If you use the incremental compilation facility, select the top and bottom levels :" >> $ICS
 echo "export ICS_START=" >> $ICS
 echo "export ICS_STOP=" >> $ICS

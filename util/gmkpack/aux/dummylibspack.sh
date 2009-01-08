@@ -33,7 +33,8 @@ cd $MyTmp
 
 for project in $(echo $ICS_PRJS) ; do
   if [ -s $GMKROOT/dummy/$project ] ; then
-    \rm -f $MyTmp/*
+				find . -name "*" -type f -exec \rm -f {} \;
+#    \rm -f $MyTmp/*
     mylib=libdummy${project}.${GMKLOCAL}.a
     for dir in $(cat $GMKROOT/dummy/$project) ; do
       if [ -d $MKTOP/$GMKLOCAL/$project/$dir ] ; then 
@@ -68,7 +69,7 @@ for project in $(echo $ICS_PRJS) ; do
 #     Compile and update archive
       echo "update $mylib :"
       \rm archive_signal
-      find . -name "*.c" -print | xargs $VCCNAME $VCCFLAGS
+      find . -name "*.c" -print | xargs $VCCNAME $VCCFLAGS $OPT_VCCFLAGS
       find . -name "*.o" -print | xargs $AR -cqv $MKLIB/$mylib
     elif [ -f $MKLIB/$mylib ] ; then
       echo "$mylib is up to date"

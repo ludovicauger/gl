@@ -76,7 +76,7 @@
      * HOMEBIN is the the directory where your developments packs executables should be.
        (default is $HOME/pack)
      * GMKTMP is a temporary directory (default is /tmp)
-     * GMFILE is the default configuration file used ( ie ; the configuration
+     * GMKFILE is the default configuration file used ( ie ; the configuration
        file basename with its extension)
 
 6. Advanced customisation : 
@@ -115,6 +115,21 @@
    - remove the environment variables related to gmkpack in your profile.
 
 
+Changes in version 6.3.2 :
+------------------------
+- fix a bug concerning the handling of mpi in 'gmkfilemaker'
+- support for executables arpege, alaldin, arome, arpodb, aldodb and aromodb removed
+  and replaced by master and masterodb.
+- miscellaneous fixes
+- remove compilation option -Wf,pvctrl,chgpwr from NEC SX configuration file template
+- Add missing project arp/ to link PGD
+- Optimisation for linking on MacIntosh
+- Clean Ifort configuration files templates
+- Fix flexfix.sh, thanks to Toon Moene.
+- Add missing cpp macro "-DRTTOV_ARCH_VECTOR" in NEC SX configuration file template
+  (usefull since cycle 35)
+- Various fixes in the IBM AIX configuration file template.
+- Use -O2 in configuration files for pgi compiler.
 Changes in version 6.3.1 :
 ------------------------
 - Support for RTTOV9 : new cpp macro "_RTTOV_DO_DISTRIBCOEF" in architecture templates

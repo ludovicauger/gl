@@ -1,4 +1,4 @@
-#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.3.1beta4/aux
+#!/usr/bin/perl  -I/home/khatib/bin/gmkpack.6.3.2/aux
 
 use File::Find;
 

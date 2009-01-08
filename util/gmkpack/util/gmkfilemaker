@@ -258,7 +258,7 @@ if [ ! "$MPICH" ] ; then
     done
   fi
 fi
-if [ "$MPICH" ] ; then
+if [ "$MPICH" = "mpif90" ] ; then
 # Subsitute mpif90 to the compiler name :
   MPIF90=mpif90
   MPICC=mpicc
