@@ -25,7 +25,7 @@ $TARGETNODE  = $SMSHOST;
 
 %backg_job= (
 'ZEMPTY'     => '',
-'SUBMIT'     => '',
+'SUBMIT'     => "$jobfile-q > $jobout 2>&1 &",
 'BACKGROUND' => '1') ;
 
 #
@@ -145,8 +145,6 @@ $job_list{'RunCanari'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1
 # End of user definitions #
 ###########################
 
- $submit=$job_list{$job}{'SUBMIT'};
-
  return &return_job($job) ;
 
  1;
@@ -171,6 +169,8 @@ sub return_job
     $family = shift ;
 
     unless ( exists $job_list{$family} ) { $family = 'default'; } ;
+
+    $submit=$job_list{$family}{'SUBMIT'};
 
     for $role ( sort keys %{ $job_list{$family} } ) {
          
