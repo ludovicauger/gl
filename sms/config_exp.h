@@ -72,7 +72,7 @@ BUILD_ROOTPACK=yes                       # Build your own ROOTPACK if it doesn't
                                         # This may take several hours! 
                                         # Make sure you have write permissions in ROOTPACK directory defined in Env_system
 REVISION=35h2                           # Revision ( or cycle ) number, has to be set even for the trunk!
-BRANCH=trunk_6571
+BRANCH=trunk                            # Rootpack branch
 VERSION=01                              # Version of revision/branch to use
 OPTION=x                                # Which gmkpack/arch/SYSTEM.HOST.OPTION file to use 
 PROGRAM=masterodb                       # Main MODEL Program to compile gmkpack
