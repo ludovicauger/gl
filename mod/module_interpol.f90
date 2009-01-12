@@ -236,8 +236,8 @@ MODULE interpol
  ! Make sure ingeo%west is inside [-180.,180.]
  ! but allow for wrap around fields
 
- IF ( (ingeo%west+ingeo%dlon) <-180.) ingeo%west = ingeo%west + 360.
- IF ( (ingeo%west-ingeo%dlon) > 180.) ingeo%west = ingeo%west - 360.
+ IF ( (ingeo%west+2*ingeo%dlon) <-180.) ingeo%west = ingeo%west + 360.
+ IF ( (ingeo%west-2*ingeo%dlon) > 180.) ingeo%west = ingeo%west - 360.
 
  IF ( int_print > 0 ) WRITE(6,*)'From output to latlon',outgeo%projection
 
