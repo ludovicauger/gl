@@ -37,7 +37,7 @@ PROGRAM domain_prop
 
  LOGICAL :: lget_nlev = .FALSE.
 
- CHARACTER(LEN=100) :: file = ' ',flag = ' '
+ CHARACTER(LEN=200) :: file = ' ',flag = ' '
 
  !------------------------------------------------------------
 
