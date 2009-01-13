@@ -11,7 +11,9 @@ export COMPCENTRE=NOT_ECMWF
 export HARMONIE_CONFIG=gimle
 
 # Location of working data, fast and large system
-SCRATCH=/nobackup/smhid5/$USER
+SCRATCH=/nobackup/smhid6/$USER
+export HM_DATA=$SCRATCH/hm_home/$EXP	          # HM_DATA on main HARMONIE host
+export HM_LIB=$HM_DATA/repository_copy		  # directory for scripts, compiled objects, executables
 
 # Path to auxiliry libraries,. GRIB/BUFR/dummies
 export AUXLIBS=/home/harmonie/auxlibs/auxlibs_installer.1.3/lib
@@ -38,6 +40,8 @@ export PERLTKDIR=
 # svn exclude, set this empty if you also would like to syncronize the svn directories
 export RSYNC_EXCLUDE=""
 
+# Turn of  DR HOOK on GIMLE
+export DR_HOOK_IGNORE_SIGNALS=-1
 #####################################################
 # Customization and special settings 
 # Normally you don't need to change below this line
@@ -55,8 +59,6 @@ SMSHOST=${SMSHOST-$HOST0}	# default is to run on HOST0
 # EXP is defined when an experiment is started by "Harmonie start ..."
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 
-export HM_DATA=$SCRATCH/hm_home/$EXP	          # HM_DATA on main HARMONIE host
-export HM_LIB=$HM_DATA/repository_copy		  # directory for scripts, compiled objects, executables
 export HM_COMDAT=$HM_DATA/..                      # Location for common data
 
 # Add HARMONIE directories to the path
