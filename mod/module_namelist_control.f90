@@ -47,8 +47,6 @@ MODULE namelist_control
  
  INTEGER :: salmaxobj                      ! Maximum objects for SAL
 
- LOGICAL :: laladin       = .FALSE.        ! Create an aladin file from HIRLAM data
- LOGICAL :: lecmwf        = .FALSE.        ! Create an aladin file from ECMWF data
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
  LOGICAL :: linterp_field = .TRUE.         ! Interpolation is done to a field,
@@ -84,7 +82,6 @@ MODULE namelist_control
            istart,istop,jstart,jstop,              &
            climate_file,                           &
            input_format,output_format,             &
-           laladin,lecmwf,                         &
            linterp_field,                          &
            lpp_2d,                                 &
            lwrite_pponly,                          &
@@ -156,8 +153,6 @@ MODULE namelist_control
    atmkey = shortkey(-1,-1,0,'#')
   mlevkey = shortkey(-1,-1,0,'#')
 
-  laladin        = .FALSE.
-  lecmwf         = .FALSE.
   linterp_field  = .TRUE.
   lphys_area     = .FALSE.
   lnhdyn         = .FALSE.
