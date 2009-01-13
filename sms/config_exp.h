@@ -35,6 +35,7 @@ MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
 # **** Assimilation ****
 ANAATMO=3DVAR                           # Atmospheric analysis (3DVAR|none)
 ANASURF=CANARI                          # Surface analysis (CANARI|none)
+ECMWF_SST=no                            # USE ECMWF SST fields in surface analysis (yes|no)
 FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
 
@@ -402,7 +403,7 @@ export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS
 export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES
 
 export DR_HOOK_NOT_MPI=""
-export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR
+export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST
 export OBDIR SPSMORO
 export DYNAMICS PHYSICS SURFACE DFI MASS_FLUX_SCHEME
 export CNMEXP

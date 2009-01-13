@@ -23,6 +23,7 @@ SAVE
 !  * LAEV1M  : .T. 10 meter wind analysis
 !  * LAESNM  : .T. snow analysis (Cressman)
 !  * LAESST  : .T. SST analysis
+!  * LECSST  : .T. use ECMWF SST
 !  * LAEICS  : .T. surface fields initialisation
 !  * LAECDS  : .T. surface diagnostic fields calculation
 !  * LAESTU  : .T. use assimilated statistics
@@ -53,6 +54,7 @@ LOGICAL :: LAEH2M
 LOGICAL :: LAEV1M
 LOGICAL :: LAESNM
 LOGICAL :: LAESST
+LOGICAL :: LECSST
 LOGICAL :: LAEICS
 LOGICAL :: LAECDS
 LOGICAL :: LAESTU

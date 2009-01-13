@@ -1682,11 +1682,12 @@ NAMXFU=>{
 'LAEUVT' => '.F.,',
 'LAEV1M' => '.F.,',
 'LAEWIO' => '.T.,',
+'LECSST' => 'ECMWF_SST,',
 'NAEINC' => '0,',
 'NSEAICE' => '0,',
 'NSSTLIS' => '0,',
 'RCLIMCA' => '0.045,',
-'RCLISST' => '0.05,',
+'RCLISST' => '1.00,',
 },
  NACVEG=>{
 'ANEBUL' => '0.75,',

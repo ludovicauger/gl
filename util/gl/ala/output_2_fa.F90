@@ -161,7 +161,8 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
  DEALLOCATE(spout)
  DEALLOCATE(spout_b)
  DEALLOCATE(gpout_b)
- DEALLOCATE(spfld)
+
+ IF(ALLOCATED(spfld)) DEALLOCATE(spfld)
 
  ! Close fa file
  CALL lfifer(iret,ounit,'keep')

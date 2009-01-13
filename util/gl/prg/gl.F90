@@ -38,6 +38,7 @@ PROGRAM gl
  CHARACTER(LEN=200) ::  infile = 'domain',   &
                         outfile= ' ',   &
                         arg    = ' '
+ CHARACTER(LEN= 10) ::  action = 'DEFAULT'
 
  INTEGER, PARAMETER :: nunit = 09
  INTEGER, PARAMETER :: npar  = 1
@@ -86,9 +87,9 @@ PROGRAM gl
 
 #ifdef ALADIN
     CASE('-scum')
+       action        = 'CONVERT'
        output_format = 'SCUM'
-       found_namelist = .TRUE.
-       input_format = 'FA'
+       input_format  = 'FA'
 #endif ALADIN
 
     CASE('-i')
@@ -102,28 +103,26 @@ PROGRAM gl
 #ifdef ALADIN
 #ifdef FLUX
     CASE('-W')
+       action         = 'CONVERT'
        write_gmt      = .TRUE.
        lpp_2D         = .TRUE.
-       found_namelist = .TRUE.
-       input_format = 'FA'
+       input_format   = 'FA'
 
     CASE('-w')
        write_gmt      = .FALSE.
        lpp_2D         = .TRUE.
-       found_namelist = .TRUE.
-       input_format = 'FA'
+       action         = 'CONVERT'
+       input_format   = 'FA'
 #endif FLUX
 
     CASE('-e')
-       lecmwf  = .TRUE.
-       laladin = .FALSE.
+       action='ECMWF'
 
     CASE('-d')
        lnhdyn  = .TRUE.
 
     CASE('-a')
-       laladin = .TRUE.
-       lecmwf  = .FALSE.
+       action='ALADIN'
 
     CASE('-pl')
        i = i+1
@@ -135,14 +134,13 @@ PROGRAM gl
        ENDIF
 
     CASE('-p')
-       found_namelist = .TRUE.
+       action         = 'CONVERT'
        lphys_area     = .TRUE.
-       input_format = 'FA'
+       input_format   = 'FA'
 
     CASE('-c')
-
-       found_namelist = .TRUE.
-       input_format = 'FA'
+       action         = 'CONVERT'
+       input_format   = 'FA'
 
     CASE('-f')
        input_format = 'FA'
@@ -150,8 +148,11 @@ PROGRAM gl
     CASE('-l')
        input_format = 'LFI'
 
+    CASE('-sst')
+       action='SST'
+
 #else
-    CASE('-e','-d','-p','-a','-c','-f','l','w','W')
+    CASE('-e','-d','-p','-a','-c','-f','l','w','W','sst')
 
 #endif
 
@@ -275,54 +276,41 @@ PROGRAM gl
 
  ELSE
 
-    !
-    ! Make table of content
-    !
-
-    IF ( .NOT. found_namelist .AND. .NOT. ( laladin .OR. lecmwf )) THEN
-       IF (TRIM(input_format)=='GRIB') THEN
-          CALL gropen(lunit,infile)
-          CALL pbclose(lunit,iret)
-#ifdef ALADIN
-       ELSEIF(TRIM(input_format) == 'FA' .OR. TRIM(input_format) == 'LFI' ) THEN
-          CALL fa_or_lfi(infile,lunit)
-          CALL lfifer(iret,lunit,' ')
-          CALL clear_cadre
-          CALL clear_spectral
-#endif
-
-       ELSE
-          WRITE(6,*)'This should not happen in gl!'
-          CALL abort
-       ENDIF
-
-       CALL clear_gribhead(glist)
-
-       STOP
-    ENDIF
  ENDIF
 
+ SELECT CASE(TRIM(action))
 
- IF (laladin) THEN
+#ifdef ALADIN
+
+ CASE('ALADIN')
 
     !
     ! Create LBC file from HIRLAM data
     !
-#ifdef ALADIN
     CALL hl2ald(infile,outfile)
-#endif
 
- ELSEIF(lecmwf) THEN
+ CASE('ECMWF')
 
     !
     ! Create LBC file from ECMWF data
     !
 
-#ifdef ALADIN
     CALL ec2ald(infile,outfile)
+
+ CASE('SST')
+
+    !
+    ! Interpolation of ECMWF SST and SIC with Land Sea Mask
+    !
+    WRITE(6,*)
+    WRITE(6,*)'Interpolation of ECMWF SST and SIC with Land Sea Mask  '
+    WRITE(6,*)
+
+    CALL ec2ald_sst(infile,outfile)
+
 #endif
 
- ELSE
+ CASE ('CONVERT')
 
     IF (TRIM(input_format) == 'GRIB' .AND. TRIM(output_format)=='FA') THEN
        WRITE(6,*)
@@ -338,7 +326,34 @@ PROGRAM gl
     CALL check_namelist
     CALL any2any(infile,outfile)
 
- ENDIF
+ CASE ('DEFAULT')
+
+    !
+    ! Make table of content
+    !
+
+    IF (TRIM(input_format)=='GRIB') THEN
+       CALL gropen(lunit,infile)
+       CALL pbclose(lunit,iret)
+#ifdef ALADIN
+    ELSEIF(TRIM(input_format) == 'FA' .OR. TRIM(input_format) == 'LFI' ) THEN
+       CALL fa_or_lfi(infile,lunit)
+       CALL lfifer(iret,lunit,' ')
+       CALL clear_cadre
+       CALL clear_spectral
+#endif
+    ELSE
+       WRITE(6,*)'This should not happen in gl!'
+       CALL abort
+    ENDIF
+
+ CASE DEFAULT
+
+    WRITE(6,*)'This should not happen in gl!'
+    CALL abort
+
+ END SELECT
+
 
  ! Cleanup
 #ifdef ALADIN

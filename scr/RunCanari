@@ -57,18 +57,21 @@ d_CANARI=$WRK/$WDIR
 
     #--- fetching the guess
     ln -sf  $WRK/first_guess ICMSHANALINIT
+    ln -sf ICMSHANALINIT ELSCFANALALBC000
 
-	#--- eventually update SST
-#       if [ $l_UPSST = "Y" ];then
-#	${d_SCR}/RunUpdateSST -i ICMSHANALINIT
-#fi
-	
-        ln -sf ICMSHANALINIT ELSCFANALALBC000
+    if [ ! -f ./ICMSHANALINIT ] ; then
+       echo "Sorry, no first-guess!!!"
+       exit 1
+    fi
 
-        if [ ! -f ./ICMSHANALINIT ] ; then
-                echo "Sorry, no first-guess!!!"
-                exit 1
-        fi
+    #--- ECMWF SST and SIC interpolated to model domain
+    if [ $ECMWF_SST = yes ] ; then
+       LECSST=.T.
+       ln -sf  $WRK/ECMWF_CANARI_SST_SIC ICMSHANALESST
+       [[ -f ./ICMSHANALESST ]] || { echo "No ECMWF SST and SIC found" ; exit 1 ; }
+    else
+       LECSST=.F.
+    fi
 
 	#--- fetching consts
 	cp -f ${HM_LIB}/const/bias_corr/rszcoef_fmt rszcoef_fmt || \
@@ -86,8 +89,10 @@ d_CANARI=$WRK/$WDIR
         mm=`mandtg -month $DTG`
         dd=`mandtg -day $DTG`
         if [ $dd -le 15 ]; then 
+           set +e
            M2=`expr $mm - 1` 
            [ $M2 -eq 0 ]  && M2=12
+           set -e
         elif [ $dd -gt 15 ]; then
            M2=`expr $mm + 1`
            [ $M2 -eq 13 ] && M2=1
@@ -132,6 +137,7 @@ d_CANARI=$WRK/$WDIR
 	sed -e "s/NBPROC/${NPROC}/g" \
         -e "s/NPROCX/${NPROCX}/g" \
         -e "s/NPROCY/${NPROCY}/g" \
+        -e "s/ECMWF_SST/${LECSST}/g" \
 	    ${HM_LIB}/nam/namelist_canari > fort.4 || \
         { echo "No NAMELIST file to run CANARI!" ; exit 1 ; }
 

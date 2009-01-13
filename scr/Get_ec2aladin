@@ -43,8 +43,10 @@ LLL=$2
 # Use analysis for forecast lengths = 0
 if [ $LLL -eq 0 ] ; then
    TYPE=FC
+   SURFACE=31/32/33/34/39/40/41/42/139/141/170/172/183/198/235/236
 else
    TYPE=FC
+   SURFACE=32/33/34/39/40/41/42/139/141/170/183/198/235/236
 fi
 
 #
@@ -72,7 +74,7 @@ retrieve,
     EXPVER     = 0001,
     REPRES     = GG,
     LEVTYPE    = SFC,
-    PARAM      = 34/32/33/39/40/141/170/198/235/041/042/139/183/236,
+    PARAM      = $SURFACE,
     PROCESS    = LOCAL,
     DATE       = $YY$MM$DD,
     TIME       = $HH,
@@ -145,5 +147,3 @@ fi
 mars marsdir$$ || exit
 
 rm -f marsdir$$ 
-
-#

@@ -188,7 +188,12 @@ endif
 ifeq($ENV{ANASURF},none)
                complete 1 
 endif
+               task Interpol_ec_sst
+ifeq($ENV{ECMWF_SST},no)
+                  complete 1
+endif
                task RunCanari
+                  trigger ( Interpol_ec_sst == complete )
             endfamily # AnSFC
             family AnUA
 ifeq($ENV{ANAATMO},none)
