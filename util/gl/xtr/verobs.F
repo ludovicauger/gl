@@ -487,7 +487,7 @@ C maximum 10 meter mean wind speed
             if( TMIN.ne.-99 ) tm_s (j_stn) = TMIN
             if( TMAX.ne.-99 ) tx_s(j_stn)  = TMAX
             if( GWIND1.ne.-99)gw_s(j_stn)  = GWIND1
-            if( GWIND2.ne.-99)gw_s (j_stn) = GWIND2
+            if( GWIND2.ne.-99)gm_s (j_stn) = GWIND2
             if( XWIND2.ne.-99)wx_s (j_stn) = XWIND2
  
             if ( .not. is_an_update ) then
