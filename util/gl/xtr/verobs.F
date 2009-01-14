@@ -1,4 +1,5 @@
       subroutine verobs(luse_list,year,month,day,hour,
+     x                  synop_win,temp_win,
      x                  n_dim_s,n_s,stnr_s,
      x                  nn_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
      x                  rr_s,vis_s,
@@ -15,7 +16,7 @@
 c Input and output parameters
 
       logical luse_list 
-      integer year,month,day,hour
+      integer year,month,day,hour,synop_win,temp_win
       integer    n_dim_s,
      x               n_s,
      x               n_s_found,
@@ -261,7 +262,7 @@ c    x                  stnr,odate,otime,difftime
 c           if (lsynop) write(6,*)'SYNOP ',
 c    x                  stnr,values(09),values(10),values(11),difftime
  
-         if( lsynop .AND. ABS(difftime) < 3600 ) then
+         if( lsynop .AND. ABS(difftime) < synop_win ) then
 
             jj=stn_s_ind(stnr)
             is_an_update = .false.
@@ -289,7 +290,7 @@ c    x                  stnr,values(09),values(10),values(11),difftime
               skipthis = .false.
             endif
 
-         else if( ltemp .AND. ABS(difftime) < 21600 ) then
+         else if( ltemp .AND. ABS(difftime) < temp_win ) then
 
             jj=stn_t_ind(stnr)
             is_an_update = .false.
@@ -317,7 +318,7 @@ c    x                  stnr,values(09),values(10),values(11),difftime
                skipthis = .false.
             endif
 
-         else if( ltemp .AND. ABS(difftime) > 21600 ) then
+         else if( ltemp .AND. ABS(difftime) > temp_win ) then
             WRITE(6,*)'Skip temp',stnr,difftime
                write(6,*)'WMO:',values(1),values(2)
                write(6,*)'TYPE:',values(3)

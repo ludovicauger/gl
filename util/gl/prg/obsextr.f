@@ -38,10 +38,10 @@ c
       parameter (nlev_t_max=15)
       real pres_t(nlev_t_max)
       integer nlev_t
-      integer year,month,day,hour
+      integer year,month,day,hour,synop_win,temp_win
       logical lonlywater,luse_list
       namelist/oextr/year,month,day,hour,nlev_t,pres_t,
-     x               lonlywater,luse_list
+     x               lonlywater,luse_list,synop_win,temp_win
 c
 c-----------------------------------------------------------------------
 c
@@ -120,6 +120,9 @@ c
       lonlywater = .true.
       filnam     = ''
 c
+      synop_win  = 3600
+      temp_win   = 21600
+
       read(5,oextr)
       write(6,oextr)
 c
@@ -185,6 +188,7 @@ c
 c     Read BUFR data file
 c
       call verobs(luse_list,year,month,day,hour,
+     x            synop_win,temp_win,
      x            n_dim_s,n_s,stnr_s,
      x            ntotal_s,dd_s,ff_s,tt_s,td_s,pp_s,ps_s,
      x            rr_s,vis_s,
