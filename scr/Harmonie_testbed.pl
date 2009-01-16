@@ -11,10 +11,8 @@
 
 #
 # Define standard test date and forecast length
-# Note that DTGEND for ALADIN_3DVAR is redefined 
-# further down
+# Verification dates and settings are defined further down
 #
-
 
 $dtg   =2008100100;
 $dtgend=2008100100;
@@ -85,25 +83,24 @@ print " Host  $host\n";
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'BDSTRATEGY' => 'RCR_operational',
+      'BDSTRATEGY'  => 'RCR_operational',
     },
 
     # ALADIN with CANARI
     'ALADIN_CANARI' => {
       'description' => 'Standard Harmonie settings with CANARI butwithout 3DVAR',
-      'ANAATMO' => 'none',
+      'ANAATMO'     => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
-    # ALADIN_RCR
     # ALADIN
     'ALADIN' => {
       'description' => 'Standard Harmonie settings without DA',
-      'ANAATMO' => 'none',
-      'ANASURF' => 'none',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN_RCR
@@ -115,7 +112,7 @@ print " Host  $host\n";
       'BDLIB'       => 'RCRa',
       'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
       'HOST_MODEL'  => 'hir',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
     },
 
     # ALADIN_NH from ALADIN
@@ -233,15 +230,51 @@ print " Host  $host\n";
  $test_defs{'ALARO_SURFEX'}{'SURFACE'} = 'surfex' ;
  $test_defs{'ALARO_SURFEX'}{'DFI'}     = 'no' ;
 
-# Change DTGEND for ALADIN_3DVAR
- $test_defs{'ALADIN_3DVAR'}{'DTGEND'}     = '2008100200' ;
- 
+#
+# Add additional verification configurations
+# These are copies of the above defined ones 
+#
+
+    $dtg_verif = 2007010100 ;
+ $dtgend_verif = 2007011518 ;
+
+ &copy_conf('ALADIN_RCR_POLAR_3DVAR','ALADIN_VERIF');
+
+ $test_defs{'ALADIN_VERIF'}{'ECMWF_SST'} = 'yes' ;
+ $test_defs{'ALADIN_VERIF'}{'VERIFY'}    = 'yes' ;
+ $test_defs{'ALADIN_VERIF'}{'OBSEXTR'}   = 'bufr' ;
+ $test_defs{'ALADIN_VERIF'}{'DTGD'}      = $dtg_verif;
+ $test_defs{'ALADIN_VERIF'}{'DTGEND'}    = $dtgend_verif;
+ $test_defs{'ALADIN_VERIF'}{'LL'}        = 48;
+ $test_defs{'ALADIN_VERIF'}{'MAKEGRIB'}  = 'no';
+ $test_defs{'ALADIN_VERIF'}{'POSTP'}     = 'no';
+
+ &copy_conf('ALARO','ALARO_VERIF');
+
+ $test_defs{'ALARO_VERIF'}{'VERIFY'}  = 'yes' ;
+ $test_defs{'ALARO_VERIF'}{'OBSEXTR'} = 'bufr' ;
+ $test_defs{'ALARO_VERIF'}{'DTGD'}    = $dtg_verif;
+ $test_defs{'ALARO_VERIF'}{'DTGEND'}  = $dtgend_verif;
+ $test_defs{'ALARO_VERIF'}{'LL'}      = 30;
+ $test_defs{'ALARO_VERIF'}{'MAKEGRIB'}  = 'no';
+ $test_defs{'ALARO_VERIF'}{'POSTP'}     = 'no';
+
+ &copy_conf('AROME','AROME_VERIF');
+
+ $test_defs{'AROME_VERIF'}{'VERIFY'}  = 'yes' ;
+ $test_defs{'AROME_VERIF'}{'OBSEXTR'} = 'bufr' ;
+ $test_defs{'AROME_VERIF'}{'DTGD'}    = $dtg_verif;
+ $test_defs{'AROME_VERIF'}{'DTGEND'}  = $dtgend_verif;
+ $test_defs{'AROME_VERIF'}{'LL'}      = 30;
+ $test_defs{'ALARO_VERIF'}{'MAKEGRIB'}  = 'no';
+ $test_defs{'ALARO_VERIF'}{'POSTP'}     = 'no';
+
 # Get the requested configuration
 
 $config = $ARGV[0] or $config="not defined";
 
 #
-# List available configurations if the requested is not available
+# List available configurations if the requested is not recognized
 #
 
 unless ( exists $test_defs{$config} ) {
