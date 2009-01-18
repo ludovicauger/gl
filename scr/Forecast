@@ -18,8 +18,8 @@ CFPATH="ICMSH"
 
 # Clean cycle directory for old forecast files and listener file
 rm -f ../${CFPATH}${CNMEXP}+*
+rm -f ../AROMOUT_.*.lfi
 rm -f ../fc_signals
-ls -l ..
 ln -sf ../fc_signals $CFNHWF
 #
 #
