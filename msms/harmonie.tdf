@@ -249,6 +249,15 @@ endif
                  ( ( ../Date:YMD == ../Postprocessing:YMD ) and \
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
+         family obsmonitor
+if( ('$ENV{ANAATMO}' eq none) || ('$ENV{OBSMONITOR}' eq no) )
+            complete 1
+endif
+            task odb2ascii
+            task plotstat
+               trigger ( odb2ascii == complete )
+         endfamily # obsmonitor
+
          family Extract4ver
             task FetchOBS
 ifeq($ENV{OBSEXTR},none)
@@ -300,6 +309,7 @@ endloop
             trigger (   Postp_family == complete and \
                       Gather_extract == complete and \
                          Grib_family == complete and \
+                          obsmonitor == complete and \
                      Verify_harmonie == complete )
          task Archive_ECMWF
 if( ( ! ('$ENV{COMPCENTRE}' eq ECMWF)))

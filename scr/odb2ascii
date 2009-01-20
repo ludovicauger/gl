@@ -1,0 +1,39 @@
+#!/bin/sh
+#-----------------------------------------------------
+#   Extract obs statistics from ODB
+#-----------------------------------------------------
+
+. header.sh
+
+ set -x 
+
+ cd $WRK
+
+ # Untar the ODB unless they already exists
+ [[ -s $WRK/odbvar ]] || { tar xvf $ARCHIVE/odbvar.tar ; }
+ [[ -s $WRK/odb_ccma ]] || { tar xvf $ARCHIVE/odb_ccma.tar ; }
+
+ # Set mandalay environment variables
+ export SUBVERSION=0
+ export VERSION=1 
+ export DEGRE=0
+ 
+ #  Extraction of the extended ODB (ECMA)
+ cd $WRK/odbvar/ECMA.conv
+ export ODB_CMA=ECMA
+ ${BINDIR}/MANDALAY || exit
+ grep -v : fic_odb.lst >> $EXTRARCH/ecma_conv_$DTG
+
+ #  Extraction of the compressed OBD after screening (CCMA) 
+ cd $WRK/odb_ccma/CCMA
+ export ODB_CMA=CCMA
+ ${BINDIR}/MANDALAY || exit
+ grep -v : fic_odb.lst > $EXTRARCH/ccma_$DTG
+ 
+ # Pack data
+ gzip -f $EXTRARCH/ecma_conv_$DTG
+ gzip -f $EXTRARCH/ccma_$DTG
+ 
+ # Normal exit
+ trap - 0
+ exit

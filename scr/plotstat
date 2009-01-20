@@ -1,0 +1,90 @@
+#!/bin/sh
+#
+#-----------------------------------------
+# Plotting (and calc.) of obs. stat.
+#------------------------------------------
+#
+. header.sh
+
+set -x
+
+# Create working directory
+
+[[ -s $HM_DATA/obsmonitor ]] || mkdir $HM_DATA/obsmonitor
+cd $HM_DATA/obsmonitor
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+if [ $COMPCENTRE = ECMWF ] ; then
+   # Copy data from HPCE to ecgate
+   rsh $HOST1 rsync -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
+fi
+
+# Define WebgraF interface
+
+export WEBGRAF_BASE=$HM_LIB/util/monitor/WebgraF
+
+WEBCALL="$HM_LIB/util/monitor/WebgraF/bin/WebgraF -p $EXP"
+
+cat > input.js << EOF
+title='Obstat monitoring'
+
+v[0]=['map','hist']
+t[0]=['Map','Departure']
+
+v[1]=['airep_t','airep_u','airep_v','dribu_z','pilot_v','ship_z',
+      'synop_z','temp_q','temp_t','temp_u','temp_v']
+
+t[1]=v[1]
+
+v[2]=['gen_date','YYYYMMDDHH',$DTGBEG,$DTG,$FCINT]
+t[2]=['gen_date','YYYYMMDDHH',$DTGBEG,$DTG,$FCINT]
+
+mname=['Plottype','Obstype','Date']
+pdir='obstat/'
+ext='png'
+download=['ps']
+EOF
+
+$WEBCALL -e obstat -f input.js
+
+# Link input file and coast lines
+cp $EXTRARCH/ecma_conv_$DTG.gz .
+gunzip ecma_conv_$DTG.gz
+ln -sf $HM_LIB/util/monitor/scr/coast2.dat coast.dat
+
+# Date
+JY=`echo $DTG | cut -c 1-4`
+JM=`echo $DTG | cut -c 5-6` 
+JD=`echo $DTG | cut -c 7-8` 
+JH=`echo $DTG | cut -c 9-10`
+
+#
+# Create and display maps
+#
+
+$HM_LIB/util/monitor/scr/rejstat.job 
+$HM_LIB/util/monitor/scr/plotusage.job $JY$JM$JD $JH 
+
+tar cvf fig.tar *.png *.ps
+$WEBCALL -e obstat -f fig.tar
+
+rm -f *.png fig.tar
+
+# Create and display departures
+$HM_LIB/util/monitor/scr/odbstat.job
+$HM_LIB/util/monitor/scr/plothist.job $JY$JM$JD $JH
+
+tar cvf fig.tar *.png *.ps
+$WEBCALL -e obstat -f fig.tar
+
+rm -f *.png fig.tar
+
+# Create a WebgraF tar file
+cd $EXTRARCH
+
+$WEBCALL -t 
+
+trap - 0

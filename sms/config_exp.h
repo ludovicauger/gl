@@ -60,9 +60,11 @@ BDSTRATEGY=same_forecast   # Which boundary strategy to follow
                            # analysis_only
                            # latest
                            # available
+                           # RCR_operational
+                           # operational
 
                            # NOTE for 35h1 and cool start cycle, BDSTRATEGY 
-                           # needs to be set to RCR_operational 
+                           # needs to be set to RCR_operational/operational 
 
 # **** General paths ****
 BINDIR=$HM_DATA/bin                     # Binary directory
@@ -157,6 +159,9 @@ USE_STNLIST=yes                         # Use predefined station list or use wha
 VERITIMES=$WRITUPTIMES                  # Verification interval in hours (01|03|06)
 VER_SDATE=$DTGBEG                       # Start verification date in format ($DTGBEG|YYYYMMDDHH)
 
+# *** Observation monitoring ***
+OBSMONITOR=yes                          # Create Observation usage maps and departures
+                                        # Only active if ANAATMO != none 
 
 
 
@@ -404,7 +409,7 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES
 
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST
-export OBDIR SPSMORO
+export OBDIR SPSMORO OBSMONITOR
 export DYNAMICS PHYSICS SURFACE DFI MASS_FLUX_SCHEME
 export CNMEXP
 export INT_BDFILE INT_SINI_FILE

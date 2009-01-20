@@ -48,7 +48,7 @@ ifeq($ENV{HOST0},ecgate)
 endif
       endfamily # Utilities
       task Archive_log
-         trigger (Build_pack == complete && Utilities == complete )
+         trigger (Build_pack == complete and Utilities == complete )
    endfamily # Build
 
    family Postprocessing
@@ -56,40 +56,52 @@ endif
       repeat date YMD $ENV{StartDate} $ENV{EndDate}
       family Hour
          repeat integer HH 0 23 $ENV{FCINT} # but skip head and tail:
-         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDate} ) && \
-                                    ( Hour:HH < $ENV{StartHour} ) ) || \
-                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}   ) && \
+         complete ( ( ( ../Postprocessing:YMD <= $ENV{StartDate} ) and \
+                                    ( Hour:HH < $ENV{StartHour} ) ) or \
+                    ( ( ../Postprocessing:YMD >= $ENV{EndDate}   ) and \
                                    ( Hour:HH > $ENV{EndHour}   ) ) )
          task Prepare_cycle
-         family Extract4ver
-            trigger ( Prepare_cycle == complete )
-ifeq($ENV{OBSEXTR},yes)
-            task FetchOBS
+
+         family obsmonitor
+ifeq($ENV{OBSMONITOR},no)
+            complete 1
 endif
-loop(N,0,$ENV{LL},$ENV{ARCHINT})
+            trigger ( Prepare_cycle == complete )
+            task odb2ascii
+            task plotstat
+               trigger ( odb2ascii == complete )
+         endfamily # obsmonitor
+
+         family Extract4ver
+            task FetchOBS
+ifeq($ENV{OBSEXTR},none)
+            complete 1
+endif
+loop(N,0,$ENV{LL},1)
             family fldextr@N@
 ifeq($ENV{FLDEXTR},no)
                complete 1
 endif
-if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq yes) )
+if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq bufr) )
                trigger ( ../FetchOBS == complete )
 endif
                task Run_fldver
             endfamily # fldextr
 endloop
          endfamily # Extract4ver
+
          task Gather_extract
             trigger ( Extract4ver == complete )
-ifeq($ENV{VERIFY},yes)
          task Verify_harmonie
-            trigger ( Gather_extract == complete )
+ifeq($ENV{VERIFY},no)
+            complete 1
 endif
+            trigger ( Gather_extract == complete )
          family Postp_family
 ifeq($ENV{POSTP},no)
             complete 1
 endif
-            trigger ( Prepare_cycle == complete )
-loop(N,0,$ENV{LL},$ENV{ARCHINT})
+loop(N,0,$ENV{LL},1)
             family Postp@N@
                task Postpp
             endfamily # Postp@N@
@@ -97,21 +109,22 @@ endloop
          endfamily # Postp_family
 
          family Grib_family
-ifeq($ENV{MAKEGRIB},no)
+if( ('$ENV{MAKEGRIB}' ne yes) || ('$ENV{OPERATIONAL_POSTP}' eq yes) )
             complete 1
 endif
             trigger ( Postp_family == complete )
-loop(N,0,$ENV{LL},$ENV{ARCHINT})
+loop(N,0,$ENV{LL},1)
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@
 endloop
          endfamily # Grib_family
          task Cleancycle
-            trigger ( Gather_extract == complete && \
-                      Grib_family == complete )
+            trigger ( Gather_extract == complete and \
+                          obsmonitor == complete and \
+                         Grib_family == complete )
          family ECMWF
-if( ('$ENV{COMPCENTRE}' eq ECMWF) && ('$ENV{ARCHIVE_ECMWF}' eq yes) )
+if( ('$ENV{COMPCENTRE}' ne ECMWF) || ('$ENV{ARCHIVE_ECMWF}' eq no) )
             complete 1
 endif
             task RunInit 
@@ -119,10 +132,10 @@ endif
                trigger ( ../Cleancycle == complete )
          endfamily # ECMWF
          task Archive_log
-            trigger ( ECMWF == complete && Cleancycle == complete )
+            trigger ( ECMWF == complete and Cleancycle == complete )
          task LogProgress
             edit PP PP
-            trigger ( ECMWF == complete && Cleancycle == complete )
+            trigger ( ECMWF == complete and Cleancycle == complete )
       endfamily # Hour
    endfamily # Postprocessing
 endsuite
