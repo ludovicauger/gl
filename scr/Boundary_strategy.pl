@@ -14,6 +14,7 @@
 # RCR_operational : Mimic the behaviour of the RCR runs, ie
 #                   12h old boundaries at 00 and 12 and
 #                   06h old boundaries at 06 and 18
+# operational :  Mimic the behaviour of the operational runs using ECMWF LBC, ie, 6 hour old boundary.
 #
 # The output bdstrategy file has the format of 
 # NNN|YYYYMMDDHH INT_BDFILE BDFILE BDFILE_REQUEST_METHOD
@@ -151,6 +152,15 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
        $n    = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
        $mdtg = $dtg;
        $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
+       last SWITCH;
+    }
+    if ( $strategy eq 'operational') { 
+       if ( $first_dtg == 0 ) { 
+          $hh_offset = $bdcycle ;
+          $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg ;
+       } ;
+       $mdtg=$first_dtg;
+       $ii=$i + $hh_offset ;
        last SWITCH;
     }
     if ( $strategy eq 'RCR_operational') { 
