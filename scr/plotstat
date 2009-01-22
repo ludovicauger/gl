@@ -85,6 +85,6 @@ rm -f *.png fig.tar
 # Create a WebgraF tar file
 cd $EXTRARCH
 
-$WEBCALL -t 
+$WEBCALL -x 
 
 trap - 0

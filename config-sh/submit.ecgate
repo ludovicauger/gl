@@ -106,7 +106,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 
 # Background jobs on ecgate
 @backg_list  = ('InitRun','Make_gl_ecgate','Verify_harmonie','Make_monitor',
-                'Create_exp','Follow_exp');
+                'plotstat','Create_exp','Follow_exp');
 
 # Background jobs on hpce
 @backg_hpce_list= ('Listen');
