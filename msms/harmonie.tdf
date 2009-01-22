@@ -250,7 +250,7 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-if( ('$ENV{ANAATMO}' eq none) || ('$ENV{OBSMONITOR}' eq no) )
+if( ( ('$ENV{ANAATMO}' eq none ) || ('$ENV{OBSMONITOR}' eq no ) ) )
             complete 1
 endif
             task odb2ascii
