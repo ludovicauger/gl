@@ -89,18 +89,24 @@ endif
          task Prepare_cycle
 
          family Climate
+            trigger ( Prepare_cycle == complete )
+            task Climate
 ifeq($ENV{CREATE_CLIMATE},no)
             complete 1
 endif
-            trigger ( Prepare_cycle == complete )
-            task Climate
-            task ClimateInter
-ifeq($ENV{SURFACE},surfex)
             task Prepare_pgd
+if( ("$ENV{CREATE_CLIMATE}" ne yes) || ("$ENV{SURFACE}" ne surfex) )
+               complete 1
 endif
-if( ('$ENV{HOST_MODEL}' eq ald) && ('$ENV{COMPCENTRE}' eq ECMWF) )
             task ExtractBDclim
+if( ("$ENV{HOST_MODEL}" ne ald) || ("$ENV{COMPCENTRE}" ne ECMWF) )
+               complete 1
 endif
+            task ClimateInter
+if( ("$ENV{HOST_MODEL}" eq ald) || ("$ENV{CREATE_CLIMATE}" ne yes) )
+               complete 1
+endif
+               trigger ( ExtractBDclim == complete )
          endfamily # Climate
 
          family Boundaries
@@ -250,7 +256,7 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-if( ( ('$ENV{ANAATMO}' eq none ) || ('$ENV{OBSMONITOR}' eq no ) ) )
+if( ("$ENV{ANAATMO}" eq "none") || ("$ENV{OBSMONITOR}" eq "no") )
             complete 1
 endif
             task odb2ascii
