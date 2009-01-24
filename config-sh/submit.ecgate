@@ -133,6 +133,10 @@ $job_list{'RunMinim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks
 $job_list{'RunMinim'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'RunMinim'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
 
+# Forecast
+$job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
+$job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
+$job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
 
 # Build_rootpack
 $job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 24' ;
