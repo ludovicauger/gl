@@ -274,8 +274,6 @@ PROGRAM gl
 
     ENDIF
 
- ELSE
-
  ENDIF
 
  SELECT CASE(TRIM(action))
@@ -328,23 +326,36 @@ PROGRAM gl
 
  CASE ('DEFAULT')
 
+    IF (found_namelist) THEN
+
     !
-    ! Make table of content
+    ! Make interpolation/copy according to namelist
     !
 
-    IF (TRIM(input_format)=='GRIB') THEN
-       CALL gropen(lunit,infile)
-       CALL pbclose(lunit,iret)
-#ifdef ALADIN
-    ELSEIF(TRIM(input_format) == 'FA' .OR. TRIM(input_format) == 'LFI' ) THEN
-       CALL fa_or_lfi(infile,lunit)
-       CALL lfifer(iret,lunit,' ')
-       CALL clear_cadre
-       CALL clear_spectral
-#endif
+    CALL check_namelist
+    CALL any2any(infile,outfile)
+
     ELSE
-       WRITE(6,*)'This should not happen in gl!'
-       CALL abort
+
+       !
+       ! Make table of content
+       !
+
+       IF (TRIM(input_format)=='GRIB') THEN
+          CALL gropen(lunit,infile)
+          CALL pbclose(lunit,iret)
+#ifdef ALADIN
+       ELSEIF(TRIM(input_format) == 'FA' .OR. TRIM(input_format) == 'LFI' ) THEN
+          CALL fa_or_lfi(infile,lunit)
+          CALL lfifer(iret,lunit,' ')
+          CALL clear_cadre
+          CALL clear_spectral
+#endif
+       ELSE
+          WRITE(6,*)'This should not happen in gl!'
+          CALL abort
+       ENDIF
+
     ENDIF
 
  CASE DEFAULT
