@@ -21,13 +21,13 @@
  #  Extraction of the extended ODB (ECMA)
  cd $WRK/odbvar/ECMA.conv
  export ODB_CMA=ECMA
- ${BINDIR}/MANDALAY || exit
+ ${MPPEXEC} ${BINDIR}/MANDALAY || exit
  grep -v : fic_odb.lst >> $EXTRARCH/ecma_conv_$DTG
 
  #  Extraction of the compressed OBD after screening (CCMA) 
  cd $WRK/odb_ccma/CCMA
  export ODB_CMA=CCMA
- ${BINDIR}/MANDALAY || exit
+ ${MPPEXEC} ${BINDIR}/MANDALAY || exit
  grep -v : fic_odb.lst > $EXTRARCH/ccma_$DTG
  
  # Pack data
