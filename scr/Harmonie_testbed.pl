@@ -55,8 +55,8 @@ chomp $host;
  'gimle' => {
    'BUILD'      => 'no',
    'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
-   'BDDIR'      => '/nobackup/smhid0/sm_uandr/data/ECMWF',
-   'OBDIR'      => '/nobackup/smhid0/sm_uandr/data/obs',
+   'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/@YYYY@/@MM@/@DD@/@HH@',
+   'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",

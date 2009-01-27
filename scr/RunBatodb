@@ -219,7 +219,7 @@ if [ $ANAATMO = 3DVAR ]; then
 		RecreateDir ${d_DB}/ECMA.${base}	   
 		#-- create IOASSIGN file for the given sub-base
 		cd ${d_DB}/ECMA.${base}	
-		export ODB_IOASSIGN_MAXPROC=47
+		export ODB_IOASSIGN_MAXPROC=${NPOOLS}
 		$HM_LIB/scr/create_ioassign -l "ECMA" -n ${BATOR_NBPOOL} || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 
@@ -347,7 +347,7 @@ if [ $ANASURF = "CANARI" ] ; then
 		RecreateDir ${d_DB}/ECMA.${base}	   
 		#-- create IOASSIGN file for the given sub-base
 		cd ${d_DB}/ECMA.${base}	
-		export ODB_IOASSIGN_MAXPROC=47
+		export ODB_IOASSIGN_MAXPROC=${NPOOLS}
 		$HM_LIB/scr/create_ioassign -l "ECMA" -n ${BATOR_NBPOOL} || \
                 { echo "IOASSIGN failed!" ; exit 1 ; }
 

@@ -58,7 +58,6 @@ set -x
 
 	#--- run merge
         nbslot=1
-        ln -sf $BINDIR/ODBTOOLS $BINDIR/shuffle
 
 	$MPPEXEC $BINDIR/shuffle -iECMA -oECMA -a${na} \
 		-b${nb} -B${YMD}${HH} -L${SHUFFLE_LMARGIN} \
