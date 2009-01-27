@@ -146,7 +146,7 @@ $job_list{'Build_rootpack'}{'ZNPROC'}        = 'export NPROC=24' ;
 $job_list{'Build_rootpack'}{'ZGMK_THREADS'}  = 'export GMK_THREADS=24' ;
 
 
-$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(6000 MB)' ;
+$job_list{'Prep_ini_surfex'}{'RESOURCES'} = $submit_type.'resources = ConsumableCPUs(1) ConsumableMemory(10000 MB)' ;
 
 # Postpp
 $job_list{'Postpp'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 6' ;
