@@ -209,7 +209,7 @@ endif
                task Fetch_assim_data
                task RunScreening
                task RunMinim
-                  trigger ( RunScreening == complete )
+                  trigger ( RunScreening == complete and Fetch_assim_data == complete )
                task RunBlend
                   trigger ( RunMinim == complete )
             endfamily # AnUA

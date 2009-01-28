@@ -47,7 +47,7 @@
       &       LON_S(N_DIM_S),HEIGHT_S(N_DIM_S)
 
       INTEGER :: IERROR, ITOTNUM
-      CHARACTER(len=4) :: CBUOY_BUFR
+      CHARACTER(LEN=*) :: CBUOY_BUFR
 
 
 !-----------------------------------------------------------------------
@@ -527,7 +527,7 @@ END IF
 
            IMPLICIT NONE
            INTEGER :: NTOT,NSYN,NVAL,NOUT,NSKIP(10)
-           CHARACTER(len=5) :: CBUOY
+           CHARACTER(len=*) :: CBUOY
 
            INTEGER :: SKIPTOT,II
 
@@ -537,11 +537,9 @@ END IF
            END DO
 
 
-           CBUOY='buoy'
-
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*) '--------------------------------------'
-           WRITE (NOUT,*) 'BUFR FILE: ',cbuoy
+           WRITE (NOUT,*) 'BUFR FILE: ',CBUOY
            WRITE (NOUT,*) ' '
            WRITE (NOUT,*) 'NUMBER OF TOTAL MESSAGES: ', NTOT
            WRITE (NOUT,*) 'NUMBER OF TOTAL BUOY    : ', NSYN
