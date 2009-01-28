@@ -11,7 +11,7 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
-# Check if a process hould be performed for this time step or not
+# Check if a process should be performed for this time step or not
 # Check if time step comes from input or mini-sms
 if [ "$#" == "0" ]; then
   N=`echo $SMSPARENT | awk '{print substr($1,5,7)}'`
@@ -136,7 +136,13 @@ EOF
       #
 
       if [ $GTYPE = "his" ] ; then
-        $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+
+         #
+         # The listener might have done this before
+         #
+         if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+           $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
+         fi
       else
         # Postprocessed files may not exist
 
@@ -149,7 +155,14 @@ EOF
       # Convert the SURFEX file if available
       #
       if [ -s $FROMDIR/$S ] && [ $GTYPE = "his" ] ; then
-        $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
+
+        #
+        # The listener might have done this before
+        #
+        if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+           $BINDIR/gl -p $FROMDIR/$S -o $ARCHIVE/$GSFX -s -n namelist_makegrib${MG}  || exit
+        fi
+
       fi
 
     done # file type loop
