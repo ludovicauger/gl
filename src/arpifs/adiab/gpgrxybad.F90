@@ -7,9 +7,7 @@ SUBROUTINE GPGRXYBAD(&
  & PLNPRL,PLNPRM,PALPHL,PALPHM,PALPHPLL,PALPHPLM,&
  ! --- INPUT (TRAJECTORY) -------------------------
  & PCOEFD5,PCOEFAPL5,PCOEFA5, &
- & PRE5L,PRE5M,PRDELP5,PRPP5,PLNPR5,PALPH5,PRTGR5,&
- ! --- INPUT-TEST ---------------------------------
- & CDLOCK &
+ & PRE5L,PRE5M,PRDELP5,PRPP5,PLNPR5,PALPH5,PRTGR5 &
  & )  
 
 !**** *GPGRXYBAD* - AD of routine "GPGRXYB".
@@ -63,10 +61,6 @@ SUBROUTINE GPGRXYBAD(&
 !           cf. PCOEFD,PCOEFAPL,PCOEFA,
 !           PREL,PREM,PRDELP,PRPP,PLNPR,PALPH,PRTGR in GPGRXYB5:
 
-!         * INPUT-TEST:
-!           CDLOCK       : contains the name of the current subroutine;
-!                          is used to check the number of dummy arguments.
-
 !        Implicit arguments :   None.
 !        --------------------
 
@@ -87,6 +81,7 @@ SUBROUTINE GPGRXYBAD(&
 !     Modifications.
 !     --------------
 !        Original : March 2006
+!     K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -130,7 +125,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPP5(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH5(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRTGR5(KPROMA,KFLEV) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -141,17 +135,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPGRXYBAD',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRXYBAD') CALL ABOR1('GPGRXYBAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

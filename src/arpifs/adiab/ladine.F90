@@ -168,6 +168,7 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   J. Masek  30-Jun-2008  Dataflow for new SLHD interpolators.
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -311,8 +312,7 @@ ELSE
    & PGNORDL,PGNORDM,&
    & ZLON,ZLAT,&
    & ZCOSCO,ZSINCO,ZSINLA,ZCOPHI,&
-   & ZR,ZS,&
-   & 'LARMES2')  
+   & ZR,ZS)  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -336,8 +336,7 @@ CALL LAINOR2(KASLB1,KPROMA,KSTART,KPROF,NDGSAH,NDGENH,KFLDN,KFLDX,&
  & ZLON,ZLAT,&
  & ZP,ZQ,&
  & ZU9,ZV9,ZC9,&
- & ZZUZ9,ZZVZ9,&
- & 'LAINOR2')  
+ & ZZUZ9,ZZVZ9)  
 
 !     ------------------------------------------------------------------
 

@@ -31,6 +31,7 @@ SUBROUTINE COUPLING_SEAFLUX_n(HPROGRAM, HCOUPLING,                              
 !!      Original    01/2004
 !!      Modified    01/2006 : sea flux parameterization.
 !!      Modified    09/2006 : P. Tulet Introduce Sea salt aerosol Emission/Deposition
+!!      Modified    01/2009 : B. Decharme Initialisation of ZCD/ZCDN/ZCH/ZCE/ZRI added
 !!---------------------------------------------------------------------
 !
 USE MODD_CSTS,       ONLY : XRD, XCPD, XP00, XLVTT
@@ -164,6 +165,12 @@ INTEGER                     :: JMODE_IDX, JMODE ! loop index
 IF (HTEST/='OK') THEN
   CALL ABOR1_SFX('COUPLING_SEAFLUXN: FATAL ERROR DURING ARGUMENT TRANSFER')        
 END IF
+!-------------------------------------------------------------------------------------
+ZCD (:) = XUNDEF    
+ZCDN(:) = XUNDEF
+ZCH (:) = XUNDEF
+ZCE (:) = XUNDEF
+ZRI (:) = XUNDEF
 !-------------------------------------------------------------------------------------
 !
 ZEXNS(:)     = (PPS(:)/XP00)**(XRD/XCPD)

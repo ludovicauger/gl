@@ -191,10 +191,10 @@ IF (LRPLANE) THEN
    & ZDSLAT,ZCSLA,ZUN_CLASLD,ZDSLON,ZCSLO,ZUN_CLOSLD,&
    & IL0S,ILH0,ILEV,&
    & ZUN_DVER,ZUN_VINTW,ZUN_VINTWSLD,ZUN_VINTWS,&
-   & ZUN_VDERW,ZUN_HVW,IDEP,'ELASCAW')  
+   & ZUN_VDERW,ZUN_HVW,IDEP)  
 ELSE
   CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,1,NDGSAH,NDGENH,&
-   & IFLDN,IFLDX,ISTALAT,IWIS,IHOR,IHVI,&
+   & IFLDN,ISTALAT,IWIS,IHOR,IHVI,&
    & LLSLHD,LLSLHDQUAD,&
    & R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),&
    & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),&
@@ -273,157 +273,6 @@ ELSE
   WRITE(UNIT=NULERR,FMT='('' UNKNOWN INERPOLATION NO.: '',I10)')IWIS
   CALL ABOR1('SLINTAD:')
 ENDIF
-
-!*          1.4    SURFACE FIELDS INTERPOLATION
-
-!*          1.4.1  RESET INTERPOLATION
-
-!CC      IF (IWIS.EQ.203) THEN
-!CC        IFLDN = 1
-!CC        IFLDX = NFLDOBB1
-!CC        IWIS  = 201
-!CC        IHOR  = 0
-!CC        ZIS2  = 0.5*RPI
-!CC        ZPI2  = 2.*RPI
-
-!CC       IF (LRPLANE) THEN
-!CC         CALL ELASCAW(KASLB1,KPROMB,1,KPROMB,NFLEVG,NDGSAH,NDGENH,
-!CC     &     NDLUNG,NDLUXG,NDGUNG,NDGUXG,     
-!CC     &     IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
-!CC     &     R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
-!CC     &     RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
-!CC     &     PLON,PLAT,ZLEV,
-!CC     &     ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,1.,
-!CC     &     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-!CC     &     ZDVER,ZDUM3,ZDUM5,ZDUM6,IDEP,'ELASCAW')
-!CC
-!CC        ELSE  
-
-!CC          CALL LASCAW(KASLB1,KPROMB,1,KPROMB,1,NFLEVG,NDGSAH,NDGENH,
-!CC     .     IFLDN,IFLDX,ISTALAT,KIBUFP1,IWIS,IHOR,IHVI,
-!CC     .     R4JP,ZPIS2,ZLSDEPI,RLATI(NDGSAH),
-!CC     .     RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH),
-!CC     .     PLON,PLAT,ZLEV,
-!CC     .     ZDUM1,ZDUM1BIS,IDUM1,ZDUM2,1,1.,
-!CC     .     ZDULAT,ZCULA,ZDULON,IL0U,ILH0,ILEV,
-!CC     .     ZDVER,ZDUM3,ZDUM3,ZDUM5,ZDUM6)
-!CC        ENDIF
-
-!CC        DO J1 = 1 , KPROMB
-!CC          ZDSLAT(J1,1) = ZDULAT(J1,   1)
-!CC          DO J31 = 2 , 4
-!CC            ZCSLA (J1,1,J31) = ZCULA (J1,1,J31)
-!CC          ENDDO
-!CC          DO J32 = 0 , 3
-!CC            ZDSLON(J1,1,J32) = ZDULON(J1,1,J32)
-!CC            IL0S  (J1,1,J32) = IL0U  (J1,1,J32)
-!CC          ENDDO
-!CC        ENDDO
-!CC      ENDIF
-
-!*          1.4.2  SURFACE TEMPERATURE
-
-!CC      IF(IWIS.EQ.201)         THEN
-!CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
-!CC     2                 POBB1TS0,PSLTS)
-!CC      ELSEIF(IWIS.EQ.203)    THEN
-!CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZCSLA,ZDSLON,IL0S,
-!CC     2                 POBB1TS0,PSLTS)
-!CC      ELSE
-!CC         WRITE(UNIT=NULOUT,FMT='('' *** ERROR IN SLINTAD'')')
-!CC         WRITE(UNIT=NULOUT,FMT='('' UNKNOWN INERPOLATION NO.: '',I10)')
-!CC     1         IWIS
-!CC         CALL ABOR1('SLINTAD:')
-!CC      ENDIF
-
-!*          1.4.3  SOIL WETNESS
-
-!CC      IF(IWIS.EQ.201)         THEN
-!CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
-!CC     2                 POBB1WS0,PSLWS)
-!CC      ELSEIF(IWIS.EQ.203)    THEN
-!CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZCSLA,ZDSLON,IL0S,
-!CC     2                 POBB1WS0,PSLWS)
-!CC      ENDIF
-
-!*          1.4.4  SNOW
-
-!CC      IF(IWIS.EQ.201)         THEN
-!CC        CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
-!CC     2                 POBB1SN0,PSLSN)
-!CC      ELSEIF(IWIS.EQ.203)    THEN
-!CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZCSLA,ZDSLON,IL0S,
-!CC     2                 POBB1SN0,PSLSN)
-!CC      ENDIF
-
-!*          1.4.5  ROUGHNESS LEN.
-
-!CC      IF(IWIS.EQ.201)         THEN
-!CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
-!CC     2                 POBB1Z00,PSLZ0)
-!CC      ELSEIF(IWIS.EQ.203)    THEN
-!CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZCSLA,ZDSLON,IL0S,
-!CC     2                 POBB1Z00,PSLZ0)
-!CC      ENDIF
-
-!*          1.4.6  SKIN RESERVOIR
-
-!CC      IF(IWIS.EQ.201)         THEN
-!CC         CALL LAIDLIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZDSLAT,ZDSLON(1,1,1),IL0ULI,
-!CC     2                 POBB1WL0,PSLWL)
-!CC      ELSEIF(IWIS.EQ.203)    THEN
-!CC         CALL LAIDDIAD(KASLB1,KPROMB,1,KPROMB,    1,
-!CC     S                 IFLDN,IFLDX,
-!CC     1                 ZCSLA,ZDSLON,IL0S,
-!CC     2                 POBB1WL0,PSLWL)
-!CC      ENDIF
-
-!*          1.5    CONSTANT FIELDS (NOT DONE)
-
-!*       1.7  CLOUD LIQUID WATER
-
-!   *** WARNING - LAIDLIC HAS TO BE CALLED AFTER CALL TO LASCAW
-!                 FOR LINEAR INTERPOLATION
-
-!CC      IF(LGOMCLW .OR. LGSMCLW) CALL LAIDLICAD(
-!CC     1              KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     2              IFLDN,IFLDX,
-!CC     3              ZDULAT,ZDSLON,IL0U(1,1,1),
-!CC     4              POBB1LW0,PSLCLW)
-
-!*       1.8  CLOUD ICE
-
-!CC      IF(LGOMCIW .OR. LGSMCIW) CALL LAIDLICAD(
-!CC     1              KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     2              IFLDN,IFLDX,
-!CC     3              ZDULAT,ZDSLON,IL0U(1,1,1),
-!CC     4              POBB1LW0,PSLCLW)
-
-!*          1.9  CLOUD COVER
-
-!CC      IF(LGOMCC .OR. LGSMCC) CALL LAIDLICAD(
-!CC     1             KASLB1,KPROMB,1,KPROMB,NFLEVG,
-!CC     2             IFLDN,IFLDX,
-!CC     3             ZDULAT,ZDULON(1,1,1),IL0U(1,1,1),
-!CC     4             POBB1CC0,PSLCC)
 
 !**---------------------------------------------------------------------
 999 FORMAT(' *** ERROR IN SLINTAD *** UNKNOWN INTERPOL. NO.: ',I10)

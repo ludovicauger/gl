@@ -1,63 +1,108 @@
 SUBROUTINE SUEMIS_CONF
+
+!**** *SUEMIS_CONF*  - 
+
+!     PURPOSE.
+!     --------
+!     Set-up of variables for emissivity calculation (YOMEMIS and NAMEMIS_CONF
+!      variables).
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *SUEMIS_CONF*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!         none
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     AUTHOR.
+!     -------
+!        ???
+
+!     MODIFICATIONS.
+!     --------------
+!     K. Yessad (Dec 2008): add comments + cleanings
+!-----------------------------------------------------------------------------
    
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT   ,NULNAM
-USE YOMEMIS  , ONLY : LATLAS_AMSU, LDYN_AMSU, LSKIN_AMSU, &
-        &  LATLAS_SSMI, LSKIN_SSMI, LDYN_SSMI, &
-        &  LATLAS_SSMIS, LSKIN_SSMIS, LDYN_SSMIS,&
-        &  LATLAS_TMI, LSKIN_TMI, LDYN_TMI, &
-        &  LATLAS_AMSRE, LSKIN_AMSRE, LDYN_AMSRE,&
+USE YOMEMIS  , ONLY : LATLAS_AMSU, LDYN_AMSU, LICE_AMSU, LSKIN_AMSU, &
+        &  LATLAS_SSMI, LSKIN_SSMI, LDYN_SSMI, LICE_SSMI, &
+        &  LATLAS_SSMIS, LSKIN_SSMIS, LDYN_SSMIS, LICE_SSMIS,&
+        &  LATLAS_TMI, LSKIN_TMI, LDYN_TMI, LICE_TMI, &
+        &  LATLAS_AMSRE, LSKIN_AMSRE, LDYN_AMSRE, LICE_AMSRE, &
         &  MEMIS_CHAN, MTSKIN_CHAN, LDYN_EMIS, LDYN_TSKIN, &
-        &  LATLAS_EMIS
+        &  LATLAS_EMIS, LDYN_ICE
 USE YOMTVRAD , ONLY : MSENSOR_AMSUA, MSENSOR_AMSUB, MSENSOR_MHS, &
  & MSENSOR_SSMI, MSENSOR_SSMIS, MSENSOR_AMSRE, MSENSOR_TMI, CHSENSOR,&
  & MSENSOR_CHANCOUNT, MXSENSOR
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT NONE
+
+INTEGER(KIND=JPIM)  :: ISENSOR
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!-----------------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
 #include "namemis_conf.h"   
 
-   REAL(KIND=JPRB) :: ZHOOK_HANDLE
- 
-  INTEGER(KIND=JPIM)  :: ISENSOR
-
- 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
   
   ! Default values for switches
 
   LATLAS_AMSU=.FALSE.
   LDYN_AMSU=.FALSE.
   LSKIN_AMSU=.FALSE.
+  LICE_AMSU=.FALSE.
 
   LATLAS_SSMI=.FALSE.
   LDYN_SSMI=.FALSE.
   LSKIN_SSMI=.FALSE.
+  LICE_SSMI=.FALSE.
 
   LATLAS_SSMIS=.FALSE.
   LDYN_SSMIS=.FALSE.
   LSKIN_SSMIS=.FALSE.
+  LICE_SSMIS=.FALSE.
 
   LATLAS_TMI=.FALSE.
   LDYN_TMI=.FALSE.
   LSKIN_TMI=.FALSE.
+  LICE_TMI=.FALSE.
 
   LATLAS_AMSRE=.FALSE.
   LDYN_AMSRE=.FALSE.
   LSKIN_AMSRE=.FALSE.
+  LICE_AMSRE=.FALSE.
 
   ! Also for general switches
 
   LATLAS_EMIS = .FALSE.
   LDYN_EMIS = .FALSE.
   LDYN_TSKIN = .FALSE.
+  LDYN_ICE = .FALSE.
 
   ! Set channels used for emissivity retrieval
 
   MEMIS_CHAN = -1
-  MEMIS_CHAN(MSENSOR_AMSUA,1:15) = 2
+  MEMIS_CHAN(MSENSOR_AMSUA,1:15) = 3
   MEMIS_CHAN(MSENSOR_AMSUB,1:5)  = 1
   MEMIS_CHAN(MSENSOR_MHS,1:5)    = 1
   MEMIS_CHAN(MSENSOR_SSMI,(/1,3,4,6/)) = 1
@@ -76,7 +121,7 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
   ! Set channels used for skin temperature retrieval
 
   MTSKIN_CHAN = -1
-  MTSKIN_CHAN(MSENSOR_AMSUA) = 2
+  MTSKIN_CHAN(MSENSOR_AMSUA) = 3
   MTSKIN_CHAN(MSENSOR_AMSUB) = 1
   MTSKIN_CHAN(MSENSOR_MHS)   = 1
   MTSKIN_CHAN(MSENSOR_SSMI)  = 1
@@ -101,6 +146,11 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
     LDYN_EMIS(MSENSOR_AMSUB) = .TRUE.
     LDYN_EMIS(MSENSOR_MHS) = .TRUE.
   ENDIF
+  IF( LICE_AMSU )THEN
+    LDYN_ICE(MSENSOR_AMSUA) = .TRUE.
+    LDYN_ICE(MSENSOR_AMSUB) = .TRUE.
+    LDYN_ICE(MSENSOR_MHS) = .TRUE.
+  ENDIF
   IF( LSKIN_AMSU )THEN
     LDYN_TSKIN(MSENSOR_AMSUA) = .TRUE.
     LDYN_TSKIN(MSENSOR_AMSUB) = .TRUE.
@@ -110,18 +160,22 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
   IF( LATLAS_SSMI ) LATLAS_EMIS(MSENSOR_SSMI) = .TRUE.
   IF( LDYN_SSMI )   LDYN_EMIS(MSENSOR_SSMI) = .TRUE.
   IF( LSKIN_SSMI )  LDYN_TSKIN(MSENSOR_SSMI) = .TRUE.
+  IF( LICE_SSMI )   LDYN_ICE(MSENSOR_SSMI) = .TRUE.
 
   IF( LATLAS_SSMIS ) LATLAS_EMIS(MSENSOR_SSMIS) = .TRUE.
   IF( LDYN_SSMIS )   LDYN_EMIS(MSENSOR_SSMIS) = .TRUE.
   IF( LSKIN_SSMIS )  LDYN_TSKIN(MSENSOR_SSMIS) = .TRUE.
+  IF( LICE_SSMIS )   LDYN_ICE(MSENSOR_SSMIS) = .TRUE.
 
   IF( LATLAS_TMI ) LATLAS_EMIS(MSENSOR_TMI) = .TRUE.
   IF( LDYN_TMI )   LDYN_EMIS(MSENSOR_TMI) = .TRUE.
   IF( LSKIN_TMI )  LDYN_TSKIN(MSENSOR_TMI) = .TRUE.
+  IF( LICE_TMI )   LDYN_ICE(MSENSOR_TMI) = .TRUE.
 
   IF( LATLAS_AMSRE ) LATLAS_EMIS(MSENSOR_AMSRE) = .TRUE.
   IF( LDYN_AMSRE )   LDYN_EMIS(MSENSOR_AMSRE) = .TRUE.
   IF( LSKIN_AMSRE )  LDYN_TSKIN(MSENSOR_AMSRE) = .TRUE.
+  IF( LICE_AMSRE )   LDYN_ICE(MSENSOR_AMSRE) = .TRUE.
 
   ! Check that only one switch is used
 
@@ -134,7 +188,7 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
 
   ! Some output
 
-  IF( ANY(LDYN_EMIS) .OR. ANY(LDYN_TSKIN) .OR. ANY(LATLAS_EMIS) ) THEN
+  IF( ANY(LDYN_EMIS) .OR. ANY(LDYN_TSKIN) .OR. ANY(LATLAS_EMIS) .OR. ANY(LDYN_ICE)) THEN
     WRITE(NULOUT,*) '=============================================================================='
     WRITE(NULOUT,*) 'SUEMIS_CONF: Special configurations for emissivity/skin temperature treatment:'
     WRITE(NULOUT,*) '=============================================================================='
@@ -152,10 +206,15 @@ IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',0,ZHOOK_HANDLE)
         WRITE(NULOUT,*) ' Skin temperature channel:',&
          &   MTSKIN_CHAN(ISENSOR)
       ENDIF
+      IF( LDYN_ICE(ISENSOR) ) THEN
+        WRITE(NULOUT,*) CHSENSOR(ISENSOR)//': Dynamic emissivities used for sea ice'
+        WRITE(NULOUT,*) ' Emissivity channel by channel:',&
+         &   MEMIS_CHAN(ISENSOR,1:MSENSOR_CHANCOUNT(ISENSOR))
+      ENDIF
     ENDDO
     WRITE(NULOUT,*) '=============================================================================='
   ENDIF
 
-  !     ------------------------------------------------------------------
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUEMIS_CONF',1,ZHOOK_HANDLE)
 END SUBROUTINE SUEMIS_CONF

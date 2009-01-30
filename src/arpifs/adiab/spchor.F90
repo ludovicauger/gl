@@ -5,14 +5,14 @@ USE PARKIND1 , ONLY : JPIM     ,JPRB
 
 USE YOMCST   , ONLY : RA
 USE YOMCT0   , ONLY : NCONF    ,LNHDYN   ,LSPBSBAL
-USE YOMCT3   , ONLY : LSPC_FROM_DI, NSTEP
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDIM   , ONLY : NFLEVL   ,NSMAX    ,NFTHER   ,LSPT     ,NUMP     , &
  &                    NS3D     ,NPROMA   
 USE YOMDYN   , ONLY : RDIVOR   ,RDIDIV   ,RDITG    ,RDIGFL   ,RDISP    , &
  &                    RDIPD    ,RDIVD    , &
  &                    RCORDIT  ,RDHI     ,TDT      ,LSTRHD   , &
  &                    RDSVOR   ,RDSDIV   ,RDSVD    ,RDHS
-USE YOMDYNA  , ONLY : LSLHD_W  ,LSLHD_SVD,LNHX
+USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W  ,LSLHD_SVD,LNHX
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMJG    , ONLY : LJB_NONLINEAR_BALANCE, LJB_OMEGA_BALANCE
 USE YOMLAP   , ONLY : NASM0    ,NVALUE   ,MYMS     ,NSE0L    ,RLAPDI   , &
@@ -114,6 +114,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC    ,YQ
 !   K. Yessad 15-May-2006: memory optimisations for stretched geometry
 !   A. Alias 05-11-20  M. Deque : Nudging with wave-variable coefficients
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!   F. Vana 13-Jan-2009: recognized case LSLHD_STATIC
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -394,7 +395,7 @@ IF (NCONF == 1 &
 
         ENDDO
 
-        IF ((LSLHD_W.OR.LSLHD_SVD).AND.LSPC_FROM_DI) THEN
+        IF (LSLHD_W.OR.LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
 
           ! * Additional diffusion done in the direct integration only.
           !   The order in ZSPX_HDS, ZSPY_HDS and also in RDHS is assumed to be
@@ -528,8 +529,8 @@ IF (NCONF == 1 &
             PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVOR(JLEV,IN))
             PSPDIV(JLEV,JSP)=PSPDIV(JLEV,JSP)/(1.0_JPRB+ZDT*RDIDIV(JLEV,IN))
           ENDDO
-          IF (LSLHD_W.AND.LSPC_FROM_DI) THEN
-            ! * Additional diffusion done in the direct integration only.
+          IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+            ! * Additional diffusion 
 !OCL NOVREC
             DO JLEV=1,NFLEVL
               PSPVOR(JLEV,JSP)=PSPVOR(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVOR(JLEV,IN))
@@ -558,8 +559,8 @@ IF (NCONF == 1 &
                  & PSPSNHX(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVD(JLEV,IN))
               ENDDO
             ENDIF
-            IF (LSLHD_SVD.AND.LSPC_FROM_DI) THEN
-              ! * Additional diffusion done in the direct integration only.
+            IF (LSLHD_SVD.AND.(.NOT.LSLHD_STATIC)) THEN
+              ! * Additional diffusion
 !OCL NOVREC
               DO JLEV=1,NFLEVL
                 PSPSVD(JLEV,JSP)=PSPSVD(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVD(JLEV,IN))

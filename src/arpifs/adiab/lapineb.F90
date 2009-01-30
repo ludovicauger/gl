@@ -8,7 +8,7 @@ SUBROUTINE LAPINEB( &
  & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
  & PVDERW,PHVW,&
  & KL0H,PDLOH,PCLOH,PCLOHSLD,PDLATH,PCLAH,PCLAHSLD,PDVERH,PVINTWH,PVINTWHSLD,&
- & PUF,PVF,POUT,&
+ & PUF,PVF,&
  & PB1,PQ,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & KVSEPC,KVSEPL,&
@@ -17,9 +17,7 @@ SUBROUTINE LAPINEB( &
  & PB2,PGMVT1,PGMVT1S,PGFLT1,&
  & PGFLPC,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PUP9,PVP9,PTP9,PGFLP9,PEXTRA,&
- ! --- INPUT-TEST -------------------------------------------------------------
- & CDLOCK)  
+ & PUP9,PVP9,PTP9,PGFLP9)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOEPHY   , ONLY : LEPHYS   ,LAGPHY
@@ -30,10 +28,8 @@ USE YOMDIM   , ONLY : NDGUNG   ,NDGUXG   ,NDLUNG   ,NDLUXG   ,NFLEVG   , &
  & NFGPPC   ,NPROMA   ,NPROMVC  ,NPROMDLR ,NFLSA    ,NFLEN
 USE YOMDYNA  , ONLY : LGWADV   ,NGWADVSI ,LRDBBC   ,NVDVAR   ,LNH_PDVD , &
  & LRWSDLR  ,LRWSDLW  ,ND4SYS
-USE YOMDYN   , ONLY : NVLAG    ,NWLAG    ,NTLAG    ,NSPDLAG  ,NSVDLAG  , &
- &                    LADVFW   ,LADVF    ,LQMW     ,LQMHW    ,LQMT     , &
- &                    LQMHT    ,LQMP     ,LQMHP    ,LQMPD    ,LQMHPD   , &
- &                    LQMVD    ,LQMHVD   ,L2TLFF   ,RW2TLFF  ,LSLINLC1 , &
+USE YOMDYN   , ONLY : NVLAG    , &
+ &                    LADVFW   ,LADVF    ,L2TLFF   ,RW2TLFF  ,LSLINLC1 , &
  &                    NSITER   ,NCURRENT_ITER      ,LSLINLC2 ,LSLINL
 USE YOMGEM   , ONLY : VDELB    ,VFE_RDETAH,NSTTYP  ,RMUCEN   ,RLOCEN   , &
  &                    RSTRET   ,RC2P1    ,RC2M1    ,VBH      ,VAH      , &
@@ -42,8 +38,6 @@ USE YEMGEO   , ONLY : EDELX    ,EDELY
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMRIP   , ONLY : RTDT
-USE YOMSEP   , ONLY : LFINDVSEP
-USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOM_YGFL , ONLY : YGFL     ,YGFLC,YQ,YCVGQ
 USE YOMGPPCB , ONLY : GPPCBUF
 USE YOMSC2   , ONLY : NFLDSLB1
@@ -52,12 +46,6 @@ USE YOMMP    , ONLY : NASLB1
 USE PTRGPPC  , ONLY : MGPPCF_U ,MGPPCF_V ,MGPPCF_T ,MGPPCF_SPD,MGPPCF_SVD, &
  & MGPPCF_SP,MGPPCF_UP,MGPPCF_VP,MGPPCF_TP,MGPPCF_GFLP,MGPPCF_NHX,MGPPCF_CP, &
  & MGPPCF_CPSI,MGPPCF_BBC
-USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9,MSLB1GFLSP9,&
- & MSLB1PD9 ,MSLB1VD9 ,MSLB1Y9  ,MSLB1UR9 ,MSLB1VR9 ,MSLB1U0  ,&
- & MSLB1V0  ,MSLB1T0  ,MSLB1PD0 ,MSLB1VD0 ,MSLB1C9  ,MSLB1C9_SI,MSLB1SP9 ,&
- & MSLB1UP9 ,MSLB1VP9 ,MSLB1TP9 ,MSLB1GFLP9,MSLB1RSSA9,&
- & MSLB1GWS9,MSLB1DPHI9,MSLB1DBBC9,MSLB1NHX9,&
- & MSLB1U9_SI,MSLB1V9_SI,MSLB1T9_SI,MSLB1VD9_SI,MSLB1PD9_SI
 USE PTRSLB2  , ONLY : MSLB2Y1  ,MSLB2VCVWEI,MSLB2DBBC1,MSLB2DPHI1,&
  & MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2VDSI,MSLB2PDSI,&
  & MSLB2GWF ,MSLB2GWS ,MSLB2GDW
@@ -151,9 +139,6 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR1
 !                        to find the positions of the medium and origin points,
 !                        in a local repere linked to computational sphere.
 !                        Used in this routine for l2tlff=T.
-!          POUT        - in ARPEGE, always zero.
-!                        in ALADIN, =1 if O is out of the C+I zone,
-!                        zero elsewhere.
 !          PB1         - "SLBUF1" buffer for interpolations.
 !          PQ          - moisture at "t".
 
@@ -191,11 +176,6 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR1
 !          PGFLP9      - Interpolated quantity at O in unified_treatment
 !                        grid-point fields
 !                        for split physics (if LDSLPHY=.T. only).
-!          PEXTRA      - ??? (for the time being not used).
-
-!        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -334,6 +314,7 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_ASRF  ,JP_ASRH  ,JP_DIMR1
 !   28-Aug-2007 F. Vana : Removing splines
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -387,7 +368,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWH(NPROMA,0:NFLEVG-1,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWHSLD(NPROMA,0:NFLEVG-1,3) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PUF(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVF(NPROMA,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: POUT(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB1(NASLB1,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PQ(NPROMA,NFLEVG)  
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
@@ -409,8 +389,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUP9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVP9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTP9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGFLP9(NPROMA,NFLEVG,YGFL%NUMFLDS) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -418,9 +396,6 @@ INTEGER(KIND=JPIM) :: IHVIO
 INTEGER(KIND=JPIM) :: JLEV
 INTEGER(KIND=JPIM) :: JROF
 INTEGER(KIND=JPIM) :: JGFL
-INTEGER(KIND=JPIM) :: IWISA
-INTEGER(KIND=JPIM) :: IROT
-INTEGER(KIND=JPIM) :: IXLAG(6)
 INTEGER(KIND=JPIM) :: IVDVAR
 INTEGER(KIND=JPIM) :: IDIMGFL
 
@@ -536,12 +511,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAPINEB',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LAPINEB') CALL ABOR1('LAPINEB: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -680,44 +649,13 @@ IF ( .NOT. (LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
 
   ! * Full level quantities:
 
-  IWISA=3
-
-  IXLAG(1)=NVLAG
-  IXLAG(2)=NTLAG
-  IXLAG(4)=NWLAG
-  IXLAG(5)=NSVDLAG
-  IXLAG(6)=NSPDLAG
-
-  IROT=1
-
   CALL LARCINB(&
    ! --- INPUT ---------------------------------------------------------
-   & NASLB1,NPROMA,&
-   & KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-   & IHVIO,LFINDVSEP,&
-   & LVERCOR,LADVFW,&
-   & IWISA,IXLAG,IROT,LRPLANE,LNHDYN,&
-   & LQMW,LQMHW,LQMT,LQMHT,LQMP,LQMHP,&
-   & LQMVD,LQMHVD,LQMPD,LQMHPD,&
-   & LDSLPHY,LL2TLFFO,&
+   & KST,KPROF,IHVIO,LDSLPHY,LL2TLFFO,&
    & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
-   & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
-   & PVDERW,PHVW,&
-   & PB1(1,MSLB1UR9),PB1(1,MSLB1VR9),PB1(1,MSLB1SP9),&
-   & PB1(1,MSLB1U9),PB1(1,MSLB1V9),PB1(1,MSLB1U0),PB1(1,MSLB1V0),&
-   & PB1(1,MSLB1T9),PB1(1,MSLB1T0),&
-   & PB1(1,MSLB1GFL9),PB1(1,MSLB1GFLSP9),PB1(1,MSLB1C9),PB1(1,MSLB1C9_SI),&
-   & PB1(1,MSLB1VD9),PB1(1,MSLB1VD0),PB1(1,MSLB1NHX9),PB1(1,MSLB1PD9),&
-   & PB1(1,MSLB1PD0),PB1(1,MSLB1Y9),&
-   & PB1(1,MSLB1RSSA9),&
-   & PB1(1,MSLB1UP9),PB1(1,MSLB1VP9),PB1(1,MSLB1TP9),PB1(1,MSLB1GFLP9),&
-   & PB1(1,MSLB1DBBC9),PB1(1,MSLB1DPHI9),PB1(1,MSLB1GWS9),&
-   & PB1(1,MSLB1U9_SI),PB1(1,MSLB1V9_SI),PB1(1,MSLB1T9_SI),&
-   & PB1(1,MSLB1VD9_SI),PB1(1,MSLB1PD9_SI),&
+   & PDLAT,PCLA,PCLASLD,KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,PVDERW,PHVW,PB1,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & KVSEPC,KVSEPL,&
-   ! --- INPUT ---------------------------------------------------------
-   & PLON,PLAT,PQX,PQY,&
    ! --- OUTPUT --------------------------------------------------------
    & ZDP9,ZU9,ZV9,ZT9,&
    & ZGFL9,ZC9,ZC9_SI,ZVWV9,ZNHX9,ZSPD9,ZY9,&
@@ -725,9 +663,7 @@ IF ( .NOT. (LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
    & ZUZ9,ZVZ9,&
    & ZUP9,ZVP9,PTP9,PGFLP9,&
    & ZDBBC9,ZDPHI9,ZGWS9,&
-   & ZU9_SI,ZV9_SI,ZT9_SI,ZSVD9_SI,ZSPD9_SI,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'LARCINB')
+   & ZU9_SI,ZV9_SI,ZT9_SI,ZSVD9_SI,ZSPD9_SI)
 
   ! * Half level quantities:
   IF (LNHDYN.AND.LNH_PDVD.AND.LGWADV.AND.(.NOT.LVFE_GW)) THEN
@@ -738,17 +674,9 @@ IF ( .NOT. (LPC_CHEAP.AND.(NCURRENT_ITER > 0)) ) THEN
     !       Laplacian term is discretised with FD.
     !     For the other cases of VFE, (gw) is at full levels so the ad-hoc
     !      interpolation should be done under LARCINB.
-    CALL LARCINHB( &
-     ! --- INPUT --------------------------------------------------------------
-     & NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
-     & IWISA,NSVDLAG,LQMVD,LQMHVD,&
+    CALL LARCINHB(KST,KPROF,&
      & KL0H,PDLOH,PCLOH,PCLOHSLD,PDLATH,PCLAH,PCLAHSLD,&
-     & PDVERH,PVINTWH,PVINTWHSLD,&
-     & PB1(1,MSLB1VD9),PB1(1,MSLB1VD0),&
-     ! --- OUTPUT -------------------------------------------------------------
-     & ZVWV9,&
-     ! --- INPUT-TEST ---------------------------------------------------------
-     & 'LARCINHB')  
+     & PDVERH,PVINTWH,PVINTWHSLD,PB1,ZVWV9)
   ENDIF
 
 ENDIF
@@ -966,8 +894,7 @@ IF (LLNEED_RS1) THEN
   ! * compute "rs/a"(t+dt) on layers:
   !   (actually only 'ZVCRSSA1F' and 'ZVCASRS1F' are useful).
   CALL GPVCRS(NPROMVC,KST,KPROF,NFLEVG,&
-   & ZPREHYD1F,ZPREHYD1H,ZVCRSSA1F,ZVCRSSA1H,ZVCASRS1F,ZVCASRS1H,&
-   & 'GPVCRS')  
+   & ZPREHYD1F,ZPREHYD1H,ZVCRSSA1F,ZVCRSSA1H,ZVCASRS1F,ZVCASRS1H)
 ENDIF
 
 !*       2.3   ADD QUANTITIES INTERPOLATED AT THE ORIGIN

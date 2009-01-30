@@ -279,12 +279,12 @@ ENDIF               ! fin NSSTLIS /= 0
 
 ZSL1=271.4_JPRB         ! limite validite SST NESDIS interpolee  (~ -1.75 degC)
 
-ZCAL=0.5_JPRB         ! enveloppe estimee erreurs interpolations
+ZCAL=0.05_JPRB          ! enveloppe estimee erreurs interpolations
 
-ZSL2=TMERGL-ZCAL     ! transformation mer en banquise  (~ -1.97 degC)
-ZSL3=TMERGL+ZCAL     ! transformation mer en eau       (~ -1.87 degC)
+ZSL2=TMERGL-ZCAL        ! transformation mer en banquise  (~ -1.97 degC)
+ZSL3=TMERGL+ZCAL        ! transformation mer en eau       (~ -1.87 degC)
 
-ZLICE=60._JPRB         ! seuil pourcentage occurence glace --> banquise
+ZLICE=60._JPRB          ! seuil pourcentage occurence glace --> banquise
 
 ! on ne fait pas de distinction terre/mer car les valeurs sur terre ne
 ! sont pas importantes (elles ne seront jamais utilisees !)

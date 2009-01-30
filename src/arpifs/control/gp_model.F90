@@ -21,14 +21,8 @@ SUBROUTINE GP_MODEL(CDCONF)
 !     Method.
 !     -------
 
-!     Externals.
+!     Externals.   See includes below.
 !     ----------
-!                  CPG     - non-lagged part of grid point computations
-!                  CPG2    - non-lagged part of grid point computations (2D)
-!                  RADDRV  - radiation driver routine
-!                  CPGLAG  - lagged part of grid point computations
-!                  CPG2LAG - lagged part of grid point computations (2D)
-!                  EC_PHYS - ECMWF Physics
 
 !     Reference.
 !     ----------
@@ -75,6 +69,8 @@ SUBROUTINE GP_MODEL(CDCONF)
 !   25-Apr-2008 A. Geer    : Mutilple sensor 4D-Var rain assimilation
 !   23-APR-2008 S.Serrar   : A Tracer Mass Fixer is implemented for GEMS/GHG (controlled by LTRCMFIX)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
+!   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -106,7 +102,6 @@ USE YOMGMV   , ONLY : GMV,GMVS,GMVT1,GMVT1S,YT0,YT9,YT1,YPH9
 USE YOMGFL   , ONLY : GFL,GFLT1,GFLPT,GFLPC
 USE YOMSEP   , ONLY : NVSEPC, NVSEPL, LFINDVSEP
 USE YOMSLPHY , ONLY : LSLPHY
-USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOM_YGFL , ONLY : YGFL, YGHG, LTRCMFIX, NGHG
 USE OML_MOD   , ONLY : OML_MAX_THREADS  
 USE YOMCPG   , ONLY : LCPG_SPLIT
@@ -129,16 +124,13 @@ CHARACTER(LEN=9)  ,INTENT(IN)    :: CDCONF
 
 !     ------------------------------------------------------------------
 
-
-REAL(KIND=JPRB) :: ZEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
-
 !   --- PHYSICS TENDENCIES TO BE INTERPOLATED AT THE ORIGIN POINT ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZPBUP9(:,:,:),ZPBVP9(:,:,:),ZPBTP9(:,:,:),&
  & ZPBGFLP9(:,:,:,:)  
 !   --- MISCELLANEOUS ---
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF1AUX(:,:),ZSLBUF1(:,:),ZSLBUF2(:,:,:)
 
-INTEGER(KIND=JPIM) :: IMAXFLDS,IBL,ICEND,ICENDE,&
+INTEGER(KIND=JPIM) :: IBL,ICEND,ICENDE,&
  & IOFF,JKGLO,JROF,IGPCOMP,IBLKS
 
 INTEGER(KIND=JPIM) :: IVSEPC(NGPBLKS), IVSEPL(NGPBLKS)
@@ -316,8 +308,7 @@ IF (.NOT.LL2D) THEN
    & CDCONF(4:4),LLRETCFOU,LLWRTCFOU0, &
    & IGPCOMP,IBLKS,LCPG_SPLIT, &
    & GMV,GMVS, &
-   & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1,ZEXTRADYN, &
-   & 'CPG')  
+   & ZSLBUF1,ZSLBUF2,GMVT1,GMVT1S,GFLT1)
 
 ELSE
 !$OMP parallel private(ICEND,IBL,IOFF,ZSLBUF1AUX)
@@ -411,12 +402,9 @@ IF (.NOT.LL2D) THEN
 !FIELDS: ZSLBUF1 contains PB1 fields to be interpolated (input)
 !FIELDS: ZSLBUF2 contains PB2 fields (input and output)
 
-    IMAXFLDS=NFLDSLB2
-    CALL CALL_SL(CDCONF(4:4),IMAXFLDS,&
+    CALL CALL_SL(CDCONF(4:4),&
      & IVSEPC,IVSEPL,ZSLBUF1,ZSLBUF2,GFLT1,&
-     & ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9,&
-     & ZEXTRADYN,&
-     & 'CALL_SL')  
+     & ZPBUP9,ZPBVP9,ZPBTP9,ZPBGFLP9)
 
     IF(ALLOCATED(ZSLBUF1))DEALLOCATE(ZSLBUF1)
 
@@ -603,15 +591,14 @@ ENDIF
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
 
-    CALL CPGLAG(NCURRENT_ITER,CDCONF(4:4),&
+    CALL CPGLAG(CDCONF(4:4),&
      & ICEND,JKGLO,ICENDE,&
      & GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & GM(IOFF),OROG(IOFF),OROGL(IOFF),OROGM(IOFF),&
      & ZSLBUF2(1,1,IBL),GFLT1(1,1,1,IBL),&
      & GMVT1(1,1,1,IBL),&
      & GMVT1S(1,1,IBL),&
-     & GFL(1,1,1,IBL),&
-     & 'CPGLAG')  
+     & GFL(1,1,1,IBL))
 
   ENDDO
 !$OMP END PARALLEL DO
@@ -632,25 +619,23 @@ ELSE
   IF (LSLAG) THEN
     IF (NPROC > 1) THEN
       LLINC = .FALSE.
-      CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
+      CALL SLCOMM(NASLB1,NSLPROCS,NSLRPT,&
        & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-       & IDUMARR,IDUMARR,IDUMARR,&
-       & NFLDSLB1,LLINC,ZSLBUF1)  
+       & IDUMARR,NFLDSLB1,LLINC,0,ZSLBUF1)  
     ENDIF
-    CALL SLEXTPOL(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     & IDUMARR,IDUMARR,IDUMARR,&
-     & NFLDSLB1,ZSLBUF1,RPARSL1)  
+    CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+     & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDSLB1,NSLSTA,NSLONL,NSLOFF,&
+     & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
+     & RPARSL1,ZSLBUF1)  
   ENDIF
   DO JKGLO=1,NGPTOT,NPROMA
     ICEND=MIN(NPROMA,NGPTOT-JKGLO+1)
     IBL=(JKGLO-1)/NPROMA+1
     IOFF=JKGLO
-    CALL CPG2LAG(CDCONF(4:4),ICEND,JKGLO,&
+    CALL CPG2LAG(ICEND,&
      & NASLB1,ZSLBUF1,ZSLBUF2(1,1,IBL),GMV(1,1,1,IBL),GMVS(1,1,IBL),&
      & GM(IOFF),GEMU(IOFF),GSQM2(IOFF),GECLO(IOFF),&
-     & GESLO(IOFF),OROG(IOFF),GNORDL(IOFF),&
+     & GESLO(IOFF),GNORDL(IOFF),&
      & GNORDM(IOFF),RCOLON(IOFF),&
      & RSILON(IOFF),RINDX(IOFF),RINDY(IOFF),&
      & GMVT1(1,1,YT1%MU,IBL)  ,GMVT1(1,1,YT1%MV,IBL),&

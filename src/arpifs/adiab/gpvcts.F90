@@ -1,7 +1,6 @@
 SUBROUTINE GPVCTS(KPROMA,KD,KF,KFLEV,&
  & PRTGR,PREHYDF,PREHYDSL,PREHYDSM,&
- & PVCTSF,PVCTSFL,PVCTSFM,&
- & CDLOCK)  
+ & PVCTSF,PVCTSFL,PVCTSFM)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -72,10 +71,6 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !           PVCTSFL   - zonal component of "rssavnabla Ts" on layers.
 !           PVCTSFM   - meridian component of "rssavnabla Ts" on layers.
 
-!        INPUT-TEST :
-!           CDLOCK    - contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 !        none.
@@ -113,7 +108,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSM(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSF(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCTSFM(KPROMA,KFLEV) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -123,18 +117,8 @@ REAL(KIND=JPRB) :: ZVCPOW
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPVCTS',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPVCTS') CALL ABOR1('GPVCTS: BAD NUMBER OF ARGUMENTS!')
-
-! ------------------------------------------------------------------
 
 ! * Preliminary initialisations:
 

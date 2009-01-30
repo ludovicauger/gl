@@ -12,39 +12,6 @@ SUBROUTINE VDIFLCZ (KIDIA, KFDIA, KLON, KLEV,&
  & PUT1,PVT1,PTT1)  
 !-----------------------------------------------------------------------
 
-USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-
-USE YOEVDF   , ONLY : RLAM     ,RKAP
-USE YOMCST   , ONLY : RG       ,RD       ,RCPD
-USE YOPHLC   , ONLY : AH0      ,USTARL   ,USTARS   ,ALANDZ0  ,&
- & ASEAZ0   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP    ,&
- & LVDFDS   ,LSDRDS  
-USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
-
-IMPLICIT NONE
-
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU0(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV0(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT0(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH0(KLON,KLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PU9(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PV9(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PT9(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KLON,KLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KLON,KLEV) 
 !**** *VDIFLCZ* - SURFACE DRAG AND VERTICAL DIFFUSION SCHEME
 
 !     PURPOSE.
@@ -141,10 +108,46 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KLON,KLEV)
 !                   28/02/94 R Buizza - Constant Cp in dse definition
 !                                     - additional switch for drag on dse (LSDRDS)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K.Yessad (Nov 2008): replace TRIDIALCZ by TRIDIA + cleanings
 !     -----------------------------------------------------------------
 
-!*    0. LOCAL VARIABLES.
-!     -------------------
+USE PARKIND1  ,ONLY : JPIM     ,JPRB
+USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
+
+USE YOEVDF   , ONLY : RLAM     ,RKAP
+USE YOMCST   , ONLY : RG       ,RD       ,RCPD
+USE YOPHLC   , ONLY : AH0      ,USTARL   ,USTARS   ,ALANDZ0  ,&
+ & ASEAZ0   ,LVDFLC   ,LSDRLC   ,LZMCON   ,LKEXP    ,&
+ & LVDFDS   ,LSDRDS  
+USE YOMGEM   , ONLY : VALH     ,VBH      ,VP00
+
+!     -----------------------------------------------------------------
+
+IMPLICIT NONE
+
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLON 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KLEV 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KIDIA 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KFDIA 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PTSTEP 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PITM(KLON) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHI(KLON,0:KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPHIF(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PR(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU0(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV0(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT0(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PAPH0(KLON,KLEV+1) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PU9(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PV9(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PT9(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(KLON,KLEV) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT1(KLON,KLEV) 
+
+!     -----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JPDIMZM
 
@@ -169,8 +172,12 @@ REAL(KIND=JPRB) :: ZCD, ZCD2, ZCON1, ZCON2, ZDELTA, ZDSDPH,&
  & ZRZ0, ZT0, ZUSTAR, ZZ0  
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "tridialcz.intfb.h"
+!     -----------------------------------------------------------------
 
+#include "tridia.intfb.h"
+
+!     -----------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('VDIFLCZ',0,ZHOOK_HANDLE)
 !     -----------------------------------------------------------------
 
 !*    1. INITIALIZE CONSTANTS.
@@ -180,7 +187,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ASYMPTOTYC MIXING LENGHT
 
-IF (LHOOK) CALL DR_HOOK('VDIFLCZ',0,ZHOOK_HANDLE)
 ZLAM=RLAM/2.0_JPRB
 ZRGLAM=1.0_JPRB/(RG*ZLAM)
 
@@ -575,7 +581,7 @@ ENDDO
 
 !     SOLVE THE TRIDIAGONAL PROBLEM
 
-CALL TRIDIALCZ(ZM,ZRHS,ZSOL,KLEV,IDIM,IFIRST,IEND)
+CALL TRIDIA(KLEV,IDIM,IFIRST,IEND,2,ZM,ZRHS,ZSOL)
 !     -----------------------------------------------------------------
 
 !     8. INCREMENTS COMPUTATION

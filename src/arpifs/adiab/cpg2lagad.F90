@@ -1,7 +1,4 @@
-SUBROUTINE CPG2LAGAD(CDCONF,KNUMB,&
- & KSTGLO,KSLB2,PGMV,PGMVS,&
- & PGM,&
- & PUT1,PVT1,PSPT1)  
+SUBROUTINE CPG2LAGAD(KNUMB,PGMV,PGMVS,PGM,PUT1,PVT1)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -25,13 +22,9 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !        Explicit arguments :
 !        --------------------
 
-!        Remark: KSLB2, KSTGLO, CDCONF are currently useless.
-
 !        ASSOCIATED WITH INPUT or INPUT-OUTPUT IN CPG2LAG:
-!         CDCONF    : configuration of work (currently useless).          (I)
 !         KNUMB     : number of elements of arrays for which computations (I)
 !                     are performed (used in message passing version).
-!         KSTGLO    : global offset (used in message passing version).    (I)
 !         PGMV      : "t-dt" and "t" upper air GMV variables.             (IO)
 !         PGMVS     : "t-dt" and "t" surface GMV variables.               (IO)
 !         PGM       : mapping factor.                                     (I)
@@ -39,7 +32,6 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !        ASSOCIATED WITH OUTPUT IN CPG2LAG:
 !         PUT1      : t+dt U-wind.                                        (IO)
 !         PVT1      : t+dt V-wind.                                        (IO)
-!         PSPT1     : t+dt equivalent height.                             (IO)
 
 !        Implicit arguments :
 !        --------------------
@@ -74,20 +66,17 @@ USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT9
 !                                        of 3-D semi-Lagrangian adjoint.
 !      Modified 00-07-06 by G.Mozdzynski:take out ladinead for reproducibility
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Dec 2008): remove useless dummy arguments.
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KSLB2 ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,1,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT1(NPROMA) 
-REAL(KIND=JPRB)                  :: PSPT1(NPROMA) ! Argument NOT used
 
 !------------------------------------------------------------------
 
@@ -136,9 +125,7 @@ IF(LTWOTL) THEN
     PGMV(JROF,1,YT9%MV)=0.0_JPRB
   ENDDO
 ELSE
-  CALL GPTF1AD(IST,IEND,LLLSTEP,&
-   & PGMV,PGMVS,ZDUMARR,&
-   & 'GPTF1AD')  
+  CALL GPTF1AD(IST,IEND,LLLSTEP,PGMV,PGMVS,ZDUMARR)
 ENDIF
 
 !------------------------------------------------------------------

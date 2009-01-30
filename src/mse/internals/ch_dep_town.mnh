@@ -66,6 +66,7 @@
   !  final town  resistance
   REAL, DIMENSION(SIZE(PTRAD,1))      :: ZTOWN_MAX
   REAL, DIMENSION(SIZE(PTRAD,1))      :: ZTCOR
+  REAL,DIMENSION(SIZE(PUSTAR_TOWN,1))      ::ZUSTAR_TOWN
   INTEGER :: JSV
   !
   !============================================================================
@@ -83,6 +84,7 @@
   ZSTOWNRC_SO2 = 400.  ! Town
   ZSTOWNRC_O3  = 300.   ! Town
 
+  ZUSTAR_TOWN(:) = MAX(PUSTAR_TOWN(:), 1E-9)
   !
   !        1.0  Aerodynamic resistance for the differents COVER TYPE
   !             ----------------------------------------------------
@@ -105,7 +107,7 @@
         !         --------
         DO JSV=1,SIZE(HSV,1)
            ZTOWNRB(:,JSV) =  ((ZSCMDT(:,JSV)/0.72)**(2./3.)) &
-                                        / (XKARMAN*PUSTAR_TOWN(:))
+                                        / (XKARMAN*ZUSTAR_TOWN(:))
         ENDDO
   !
   !       3.  Surface resistance

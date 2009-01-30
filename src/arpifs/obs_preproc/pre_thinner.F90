@@ -69,7 +69,8 @@ SUBROUTINE PRE_THINNER(KLEN,KBOXNO,PBOXSZ,CD_MODE,&
 !           initialisation only for "active" data.
 !     06/03/07  Paul Poli MF introduce thinning for GPSRO: 1 obs per model layer
 !     12/12/07  Paul Poli MF select GPSRO obs closest to bottom of model layer
-
+!     11/12/08  C. Payan Add IDPTU=173 case (EARS MODIS SATAM)
+!
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -227,9 +228,9 @@ DO JOBS = 1,ILEN
 
   IF(LL_TOSS254 .OR. LL_JUST254) THEN
       IDPTU  = ROBHDR(JOBS,MDBSBDPT)
-      IF(LL_TOSS254 .AND. (IDPTU == 254 .OR. IDPTU == 34 .OR. IDPTU == 160)) &
+      IF(LL_TOSS254 .AND. (IDPTU==254.OR.IDPTU==34.OR.IDPTU==160.OR.IDPTU==173)) &
        & LL_TYPE(JOBS)=.FALSE.
-      IF(LL_JUST254 .AND. IDPTU /= 254 .AND.IDPTU /= 34 .AND.IDPTU /= 160 ) &
+      IF(LL_JUST254 .AND. IDPTU/=254.AND.IDPTU/=34.AND.IDPTU/=160.AND.IDPTU/=173) &
        & LL_TYPE(JOBS)=.FALSE.
   ENDIF
 ENDDO
@@ -497,7 +498,7 @@ ELSEIF(CD_MODE == 'SATAM') THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI1)
     ELSEIF(IDPTU == 34) THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI3)
-    ELSEIF(IDPTU == 160) THEN
+    ELSEIF(IDPTU == 160 .OR. IDPTU == 173) THEN
     ZOBQI= 100._JPRB - ROBHDR(IOBS,MDBSBQI3)
     ELSE
     ZOBQI= 0.0_JPRB

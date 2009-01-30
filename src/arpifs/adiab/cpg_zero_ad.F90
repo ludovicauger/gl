@@ -11,10 +11,7 @@ SUBROUTINE CPG_ZERO_AD( &
  & PRE9,PDELP9,PHI9,&
  & PRTR0,PGRAWL,PGRAWM,PLHU0,PLHV0,PLHU9,PLHV9,&
  & PRE0L,PRE0M,&
- & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0,PGPPC, &
- ! ---------------------------------------------------------------------------
- ! - INPUT-TEST:
- & CDLOCK)  
+ & PD3Y0,PRRED0,PGPHL,PGPHM,PWW0,PGPPC)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -54,11 +51,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !     -------
 !        PRT0L to PGPPC: see GPG_END_AD, CPG_DYN_AD or CPG_GP_AD for comments.
 
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -84,6 +76,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !   S. Ivatek-S: 17-Apr-2007 Over dimensioning of PGPNH to NFGPNH+1,
 !                           boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -139,7 +132,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHL(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPHM(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW0(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGPPC(NPROMA,NFGPPC+1)
-CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -148,17 +140,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('CPG_ZERO_AD',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_ZERO_AD') CALL ABOR1('CPG_ZERO_AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

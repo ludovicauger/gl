@@ -18,12 +18,8 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !     Method.
 !     -------
 
-!     Externals.   SC2CGAP - compute pointers for gridpoint array
-!     ----------   GP_MODEL_AD - Adjoint model
-!                  COBSAD  - non-lagged part of obs. computations
-!                  COBSLGAD- lagged part of obs. computations
-!                  QNEGHYP - confine humidity to physical quantity
-!                  QNEGHYPAD - confine humidity to physical quantity adjoint
+!     Externals.   see includes below.
+!     ----------
 
 !     Reference.
 !     ----------
@@ -79,6 +75,7 @@ SUBROUTINE SCAN2MAD(CDCONF)
 !        C Soci & C Fischer 04-06-18 GMVs set to zero up to NGPTOT for aladin/ifs compliency
 !        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
 !        D Salmond 21-09-05 Fix for LSPRT=.true.
+!        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -106,6 +103,7 @@ USE YOM_YGFL , ONLY : YGFL,YQ,YGFLC
 USE TESTVAR_MIX, ONLY: LTESTADJ
 USE YOMVAR, ONLY: LMODERR
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, GPMODERR
+
 !    -------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -117,7 +115,7 @@ CHARACTER(LEN=9), INTENT(IN) :: CDCONF
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
 INTEGER(KIND=JPIM) :: IBL, ICEND, IEND,ICSTA,IOFF,JKGLO,IGPCOMP,ICENDE,IST
-INTEGER(KIND=JPIM) :: JGFL, JFLD, IDUMARR(2)
+INTEGER(KIND=JPIM) :: JGFL, JFLD
 LOGICAL :: LLMODEL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
@@ -134,10 +132,12 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "add_modbias_ad.intfb.h"
 
 !    -------------------------------------------------------------------
-!*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
+IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SCAN2MAD',0,ZHOOK_HANDLE)
+!    -------------------------------------------------------------------
+!*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
+!    -------------------------------------------------------------------
 
 ! Try to guess when we are in an actual model time step...
 LLMODEL =       (CDCONF(2:2)=='A') &
@@ -290,11 +290,11 @@ IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
     ZPARITY(1:2*NFLEVG) = -1
     ZPARITY(2*NFLEVG+1:NFLDOBB1) = 1
     IF(.NOT.ALLOCATED(MASK_SL1)) ALLOCATE(MASK_SL1(NASLB1+4))
-    CALL SLEXTPOLAD(NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     & IDUMARR,MASK_SL1,IDUMARR,&
-     & NFLDOBB1,ZOBBUF1,ZPARITY)
+    CALL SLEXTPOLAD(NSLWIDE,&
+     & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
+     & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
+     & ZPARITY,ZOBBUF1,MASK_SL1)
+
 ! COMMUNICATION NOT NEEDED
 
     CALL GSTATS(35,0)
@@ -319,8 +319,7 @@ IF (CDCONF(6:6) == 'V' .OR. CDCONF(6:6) == 'F') THEN
 
       CALL COBSAD(1,ICEND,JKGLO,ICENDE,&
        & GM(IOFF),&
-       & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-       & ZOBBUF1,'COBSAD')
+       & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),ZOBBUF1)
     ENDDO
 !$OMP END PARALLEL DO
     CALL GSTATS(1043,1)

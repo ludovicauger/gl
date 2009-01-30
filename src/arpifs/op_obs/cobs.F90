@@ -1,7 +1,6 @@
 SUBROUTINE COBS(KSTART,KPROF,KSTGLO,KPROFE,&
  & PGNORDL,PGNORDM,PESIG,PGM,POROG,PRCORI,&
- & PGMV,PGMVS,PGFL,&
- & PB1,CDLOCK)  
+ & PGMV,PGMVS,PGFL,PB1)  
 
 !**** *COBS* - PREPARATION FOR HORIZONTAL INTERPOLATION AT OBS. POINTS
 
@@ -11,6 +10,7 @@ SUBROUTINE COBS(KSTART,KPROF,KSTGLO,KPROFE,&
 
 !        Explicit arguments.
 !        ------------------
+!        KSTART to PGFL: (!!! missing comments, to be added later !!!)
 !        PB1       : fields buffer for horiz interpolation at obs points
 
 !     Author.
@@ -40,6 +40,7 @@ SUBROUTINE COBS(KSTART,KPROF,KSTGLO,KPROFE,&
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!     K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -65,9 +66,11 @@ USE YOMGMV   , ONLY : NDIMGMV   ,NDIMGMVS,YT0
 USE YOM_YGFL , ONLY : YGFL
 USE GOMS_MIX     , ONLY : NGOMGFL,YGOMGFL
 USE YOMDPHY  , ONLY : LDIRCLSMOD
+
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
-! * DUMMY:
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -82,14 +85,14 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB1(NASLB1,NFLDOBB1) 
-CHARACTER(LEN=4)  ,INTENT(IN)    :: CDLOCK 
-! * INPUT-TEST:
+
+!    -------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZSP_SB5(NPROMA,YSP_SBD%NLEVS,YSP_SBD%NDIM5)
 REAL(KIND=JPRB) :: ZSP_SG5(NPROMA,YSP_SGD%NDIM5)
 REAL(KIND=JPRB) :: ZSP_RR5(NPROMA,YSP_RRD%NDIM5)
 REAL(KIND=JPRB) :: ZSD_VF5(NPROMA,YSD_VFD%NDIM5)
 REAL(KIND=JPRB) :: ZSD_VV5(NPROMA,YSD_VVD%NDIM5)
-
 
 INTEGER(KIND=JPIM) :: ISLCORE(KPROF)
 INTEGER(KIND=JPIM) :: IBLK, IEND, IENDC, ILEV, &
@@ -108,14 +111,9 @@ INTEGER(KIND=JPIM) :: IBLK, IEND, IENDC, ILEV, &
  & IPCT, IST, ISTC, JFLD, JLEV, JROF,ISTF,IROF,JGFL,IOBB1GFL,ILEVGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "abor1.intfb.h"
-
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('COBS',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'COBS') CALL ABOR1('COBS: BAD NUMBER OF ARGUMENTS!')
 
 !    -------------------------------------------------------------------
 

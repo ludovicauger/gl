@@ -11,8 +11,8 @@ SUBROUTINE GPGRP( &
  & PVCTSF,PVCTSFL,PVCTSFM,PVCMUSF,PVCMUSFL,PVCMUSFM, &
  ! --- OUTPUT ----------------------------------------------------------------
  & PSGRTL,PSGRTM,PSGRTSL,PSGRTSM, &
- ! --- INPUT-TEST + OPTIONAL -------------------------------------------------
- & CDLOCK,LDRWSDLR,PRDLR)
+ ! --- OPTIONAL --------------------------------------------------------------
+ & LDRWSDLR,PRDLR)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -108,10 +108,6 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 !           PSGRTSL     : zonal comp. of surf pressure (semi-reduc) grad force
 !           PSGRTSM     : merid comp. of surf pressure (semi-reduc) grad force
 
-!         * INPUT-TEST:
-!           CDLOCK      : contains the name of the current subroutine;
-!                         is used to check the number of dummy arguments.
-
 !         * OPTIONAL INPUT:
 !           LDRWSDLR    : key for metric terms in Wood and Staniforth DL eqns
 !           PRDLR       : array containing "r/a", "a/r", "grad(r/a)".
@@ -152,6 +148,7 @@ USE PAR_RDLR , ONLY : JP_RSAF  ,JP_DIMR
 !   K.Yessad         Dec-2004 Complete rewriting.
 !   J. Vovoda and K. Yessad (Oct 2007): VFE in NH model
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -196,7 +193,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTL(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTSL(KPROMNH) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PSGRTSM(KPROMNH) 
-CHARACTER(LEN=5)  ,INTENT(IN)    :: CDLOCK 
 LOGICAL,OPTIONAL  ,INTENT(IN)    :: LDRWSDLR
 REAL(KIND=JPRB),OPTIONAL,INTENT(IN) :: PRDLR(KPROMA,0:KFLEV,JP_DIMR)
 
@@ -227,8 +223,6 @@ IF (LHOOK) CALL DR_HOOK('GPGRP',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRP') CALL ABOR1('GPGRP: BAD NUMBER OF ARGUMENTS!')
 
 IF (PRESENT(LDRWSDLR)) THEN
   LLRWSDLR=LDRWSDLR

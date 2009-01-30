@@ -7,39 +7,37 @@ SUBROUTINE CPG_DYN_TL( &
  & KST,KEND,KSTGLO, &
  & LDLADNMI, &
  & PDT, &
+ & PSLHDA,PSLHDD0, &
  & PGM,PRCORI,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM, &
- & PRE0,PDELP0,PRDELP0,PLNPR0, &
- & PLHU0,PLHV0, &
+ & PRE0,PDELP0,PRDELP0, &
  & PHI0,PHIF0,PCP0,PR0, &
  & PKAP0,PEVEL0,PVVEL0,PSDVBC0,PKENE0, &
  & PSGRTL,PSGRTM, &
  & PGFL,&
  ! --- INPUT/OUTPUT ---------------------------------------------------
  & PGMV,PGMVS,&
- & PGPPC,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
+ & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
  ! --- TRAJECTORY-INPUT -----------------------------------------------
- & PRE5,PDELP5,PRDELP5,PLNPR5, &
- & PLHU5,PLHV5, &
+ & PRE5,PDELP5,PRDELP5, &
  & PHI5,PHIF5, &
  & PCP5,PR5,PKAP5, &
  & PEVEL5,PVVEL5,PSDVBC5, &
  & PSGRT5L,PSGRT5M, &
- & PSD_VF5,PGPPC5,&
+ & PSD_VF5,&
  & PUT95,PVT95, &
  ! --- TRAJECTORY-INOUT -----------------------------------------------
  & PEDOTT95,PUNLT95,PVNLT95,PTNLT95,PSPNLT95, &
- & PB15,PGMV5,PGMV5S,PGFL5, &
- ! --- INPUT-TEST -----------------------------------------------------
- & CDLOCK)
+ & PB15,PGMV5,PGMV5S,PGFL5)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC  
+USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA
 USE YOMDIMT  , ONLY : NPROMT
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_OLD  ,LPC_FULL 
 USE YOMCT3   , ONLY : NSTEP
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC
 USE YOMDYN   , ONLY : NCURRENT_ITER  
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1,NFLDSLB15
 USE YOPHLC   , ONLY : LSPHLC
@@ -51,7 +49,7 @@ USE YOEPHY   , ONLY : LEPHYS
 USE PTRSLB15 , ONLY : MSLB1U95 ,MSLB1V95 ,MSLB1T95 ,MSLB1GFL95,MSLB1C95 ,&
  & MSLB1U05 ,MSLB1V05 ,MSLB1T05 ,MSLB1SP95,MSLB1UR05,MSLB1VR05,MSLB1WR05
 USE PTRSLB2  , ONLY : MSLB2U15 ,MSLB2V15 ,MSLB2T15 ,MSLB2Q15 ,&
- & MSLB2URL5,MSLB2VRL5,MSLB2WRL5
+ & MSLB2URL5,MSLB2VRL5,MSLB2WRL5,MSLB2KAPPA5
 USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 
@@ -79,6 +77,9 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                   'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
+!        PSLHDA    : Scaling factor of the deformation in f(d) function
+!                    (including the model resolution correction)
+!        PSLHDD0   : Treshold for deformation tensor enhancement
 !        PGM       : mapping factor.
 !        PRCORI    : Coriolis parameter "f = 2 Omega sin(theta)".
 !        PGOMVRL   : zonal component of "2 Omega vec a k".
@@ -96,9 +97,6 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PDELP0    ! hydrostatic pressure depth of layers at t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR0    : "delta" at full levels at time t.
-!        PLHU0     : zonal wind time t at half levels.
-!        PLHV0     : meridian wind time t at half levels.
 !        PHI0      : geopotential height "gz" at t at half levels.
 !        PHIF0     : geopotential height "gz" at t at full levels.
 !        PCP0      : "cp" at t.
@@ -119,7 +117,6 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !     -------------
 !        PGMV      : GMV variables at t-dt and t.
 !        PGMVS     : GMVS variables at t-dt and t.
-!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PB1       : "SLBUF1" buffer.
 !        PB2       : "SLBUF2" buffer.
 !        PGMVT1    : GMV variables at t+dt.
@@ -129,13 +126,12 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 
 !     TRAJECTORY (INPUT):
 !     -------------------
-!       PRE5,PDELP5,PRDELP5,PLNPR5,
-!       PLHU5,PLHV5,
+!       PRE5,PDELP5,PRDELP5,
 !       PHI5,PHIF5,
 !       PCP5,PR5,PKAP5,
 !       PEVEL5,PVVEL5,PSDVBC5,
 !       PSGRT5L,PSGRT5M,
-!       PSD_VF5,PGPPC5,
+!       PSD_VF5,
 !       They are computed in CPG5_GP, see in CPG5_GP for comments.
 
 !     TRAJECTORY (INOUT):
@@ -149,11 +145,6 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !       PGMV5     : GMV variables at t-dt and t (trajectory).
 !       PGMV5S    : GMVS variables at t-dt and t (trajectory).
 !       PGFL5     : GFL variables at t-dt and t (trajectory).
-
-!     INPUT-TEST:
-!     -----------
-!       CDLOCK     : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -180,6 +171,8 @@ USE TRAJ_SEMILAG_MOD, ONLY : GET_TRAJ_SLAG
 !   17-Apr-2007 S. Ivatek-S Over dimensioning of PGPNH and PGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK and some useless dummy arg
+!   F. Vana  13-Jan-2009: TL/AD of SLHD
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -191,6 +184,8 @@ INTEGER(KIND=JPIM),INTENT(IN)       :: KEND
 INTEGER(KIND=JPIM),INTENT(IN)       :: KSTGLO
 LOGICAL           ,INTENT(IN)       :: LDLADNMI
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PDT
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSLHDA(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRCORI(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PGOMVRL(NPROMA)
@@ -203,9 +198,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PDELP0(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLNPR0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLHU0(NPROMNH,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLHV0(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PCP0(NPROMA,NFLEVG)
@@ -220,7 +212,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVS(NPROMA,NDIMGMVS)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
@@ -229,9 +220,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PDELP5(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLNPR5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLHU5(NPROMNH,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLHV5(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PCP5(NPROMA,NFLEVG)
@@ -243,7 +231,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: PSDVBC5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSGRT5L(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSGRT5M(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSD_VF5(NPROMA,YSD_VFD%NDIM5)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PGPPC5(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PUT95(NPROMT,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PVT95(NPROMT,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PEDOTT95(NPROMA,NFLEVG)
@@ -255,7 +242,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB15(NPROMA,NFLDSLB15)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5S(NPROMA,YT5%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
-CHARACTER(LEN=10) ,INTENT(IN)       :: CDLOCK
 
 !     ------------------------------------------------------------------
 
@@ -272,12 +258,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_DYN_TL',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_DYN_TL') CALL ABOR1('CPG_DYN_TL: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -300,6 +280,7 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
 !*       2.1   Semi-lagrangian dynamics (not lagged part).
 
   CALL LACDYNTL(CDCONF,KST,KEND,PDT,&
+   & PSLHDA,PSLHDD0,&
    & PUT95,PVT95,&
    & PGFL,&
    & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
@@ -360,8 +341,7 @@ IF (&
    & PRE0,PRDELP0,PKAP0,&
    & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGMV(1,1,1),PGMVS(1,1),&
    & PB2(1,1),&
-   & PGMV5(1,1,1),PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRE5,PRDELP5,PKAP5,&
-   & 'CPEULDYNTL')  
+   & PGMV5(1,1,1),PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRE5,PRDELP5,PKAP5)
 
 !*       3.2   Simple physics.
 
@@ -397,8 +377,15 @@ IF (NTRSLTYPE == 2) THEN
    & PB2(1,MSLB2T15),PB2(1,MSLB2Q15),&
    & PB15(1,MSLB1UR05+1-NFLSA),PB15(1,MSLB1VR05+1-NFLSA),&
    & PB15(1,MSLB1WR05+1-NFLSA),&
-   & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),PB2(1,MSLB2WRL5),PB15(1,MSLB1SP95),&
+   & PB2(1,MSLB2URL5),PB2(1,MSLB2VRL5),PB2(1,MSLB2WRL5),&
+   & PB2(1,MSLB2KAPPA5),PB15(1,MSLB1SP95),&
    & NSTEP,IBLK,KST,KEND)  
+
+  IF (LSLHD.AND.LSLHD_STATIC) THEN
+    ! In case of static SLHD (= different two standard SL interpolations)
+    ! KAPPA becomes trivial, hence no need to save it from NL model.
+    PB2(KST:KEND,MSLB2KAPPA5:MSLB2KAPPA5+NFLEVG-1)=1._JPRB
+  ENDIF
 ENDIF
 
 !     ------------------------------------------------------------------

@@ -5,7 +5,7 @@ INTERFACE
       SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
                                   ODRAG_COEF_ARP, OALDZ0H, ONOSOF,                    &
                                   PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
-                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX                 )
+                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN       )
 !
 !
 REAL,              INTENT(OUT) :: POUT_TSTEP! time step for writing
@@ -26,6 +26,7 @@ REAL,              INTENT(OUT) :: PVCHRNK
 REAL,              INTENT(OUT) :: PVZ0CM
 REAL,              INTENT(OUT) :: PRIMAX
 REAL,              INTENT(OUT) :: PDELTA_MAX ! Maximum fraction of the foliage covered by intercepted water
+REAL,              INTENT(OUT) :: PWINDMIN  ! minimum wind module (canopy)
 !
 END SUBROUTINE DEFAULT_SURF_ATM
 !

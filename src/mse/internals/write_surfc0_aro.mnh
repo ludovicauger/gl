@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  12/2008 add write FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -56,7 +57,7 @@ CHARACTER(LEN=100), INTENT(IN)  :: HCOMMENT ! Comment string
 !
 !*      0.2   Declarations of local variables
 !
-INTEGER           :: ILEN
+INTEGER            :: ILEN
 LOGICAL            :: GCARTESIAN
 CHARACTER(LEN=100) :: YCOMMENT
 !
@@ -80,9 +81,8 @@ IF (MYPROC==1) THEN
 
     CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,HFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
   
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, 'ajouter la routine pour ecrire une chaine de caracteres dans un LFA'
-    STOP
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL WRITE_SURFC0_FA(HREC,HFIELD,KRESP,HCOMMENT)
   END IF
 !
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)

@@ -9,10 +9,7 @@ SUBROUTINE CPG_END( &
  & PQS, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
- & PGFL,PGPAR,PGPPC,PGMV,PGMVS, &
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PGFL,PGPAR,PGPPC,PGMV,PGMVS)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR,MGPPCO_WW
@@ -82,11 +79,6 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
 !        PGMV      : upper air GMV variables at time t and t-dt.
 !        PGMVS     : surface GMV variables at time t and t-dt.
 
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -131,6 +123,7 @@ USE SURFACE_FIELDS_MIX  , ONLY :  GPPOPER ,&
 !                NFGPNH+1, boundary checking problem if NGPAR=0 or NFGPNH=0 bf
 !   31-08-2007 Y.Seity : remove LMPA key for GPARBUF reading 
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -157,7 +150,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPAR(NPROMA,NGPAR+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGPPC(NPROMA,NFGPPC+1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -169,7 +161,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gpmpfc.intfb.h"
 #include "gpmpfc_gmvs.intfb.h"
 #include "sc2wrg.intfb.h"
@@ -178,12 +169,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_END',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_END') CALL ABOR1('CPG_END: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -242,18 +227,14 @@ IF (LLSTR.AND.(.NOT.LAGPHY).AND.(.NOT.LDLADNMI)) THEN
    & PGMV(1,1,YT9%MSPDM),PGMV(1,1,YT9%MSVDL),PGMV(1,1,YT9%MSVDM),&
    & PGMV(1,1,YT0%MUL),PGMV(1,1,YT0%MVL),PGMV(1,1,YT0%MVOR),&
    & PGMV(1,1,YT9%MUL),PGMV(1,1,YT9%MVL),PGMV(1,1,YT9%MVOR),&
-   & PGFL,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPMPFC')  
+   & PGFL)
 
   CALL GPMPFC_GMVS(&
    ! --- INPUT ---------------------------------------------------------
    & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMVS(1,YT0%MSPL),PGMVS(1,YT0%MSPM),&
-   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM),&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPMPFC_GMVS')
+   & PGMVS(1,YT9%MSPL),PGMVS(1,YT9%MSPM))
 
 ENDIF
 

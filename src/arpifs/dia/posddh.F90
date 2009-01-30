@@ -65,6 +65,8 @@ SUBROUTINE POSDDH
 !        M.Hamrud      01-DEC-2003 CY28R1 Cleaning
 !   2006-08-22, J.M. Piriou: write DDH on LFA files.
 !   2007-03-01, J.M. Piriou: correction de bug suggeree par Mats Hamrud le 19.2.2007.
+!        R. El Khatib  23-Oct-2008 Use CFPATH in output file name to enable output data
+!                                  to be saved on an alternative file system.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -77,7 +79,7 @@ USE YOMCT0   , ONLY : NPROC    ,NPRINTLEV
 USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP
 USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
-USE YOMOP    , ONLY : CFNDDH   ,LINC
+USE YOMOP    , ONLY : CFNDDH   ,LINC     ,CFPATH   ,NLPATH
 USE YOMLDDH  , ONLY : LHDGLB   ,LHDZON   ,LHDDOP   ,LHDLFA   ,&
  & LHDHKS   ,LHDMCI   ,LHDENT   ,LHDPRG   ,LHDPRZ   ,&
  & LHDPRD   ,LHDEFG   ,LHDEFZ   ,LHDEFD   ,LHDLIST  ,&
@@ -107,6 +109,7 @@ INTEGER(KIND=JPIM) :: IGRDDH(NDHIDH)
 INTEGER(KIND=JPIM) :: IDATEF(11), IDOCFI(17)
 CHARACTER :: CLRAC*3, CLGLB*2, CLZON*2, CLDOM*2
 CHARACTER :: CLNAMX*4, CLNMFI*14
+CHARACTER(LEN=214) :: CLLFANAME ! Output filename
 INTEGER(KIND=JPIM) :: ILDOC, ILONDO
 
 INTEGER(KIND=JPIM) :: ICOMM, IDOM, IINC, ILONSOL, IMASK, INBARPE,&
@@ -298,8 +301,14 @@ IF ( LLPOGL ) THEN
       IDOCFI(1) = 5
       IDOCFI(15) = 1
       INBARPE=(5+ILONDO)*2
+      CLLFANAME=' '
+      IF (NLPATH >=1) THEN
+        CLLFANAME=CFPATH(1:NLPATH)//CLNMFI
+      ELSE
+        CLLFANAME=CLNMFI
+      ENDIF
       IF(LHDLFA) THEN
-        CALL LFAOUV(NPODDH,CLNMFI,'W')
+        CALL LFAOUV(NPODDH,CLLFANAME,'W')
       ELSE
         CALL INIPGO(1,INBARPE)
       ENDIF
@@ -397,8 +406,14 @@ IF ( LLPOZOF ) THEN
     IDOCFI(1) = 6
     IDOCFI(15) = NDHKD
     INBARPE=(5+ILONDO)*2
+    CLLFANAME=' '
+    IF (NLPATH >=1) THEN
+      CLLFANAME=CFPATH(1:NLPATH)//CLNMFI
+    ELSE
+      CLLFANAME=CLNMFI
+    ENDIF
     IF(LHDLFA) THEN
-      CALL LFAOUV(NPODDH,CLNMFI,'W')
+      CALL LFAOUV(NPODDH,CLLFANAME,'W')
     ELSE
       CALL INIPGO(NDHKD,INBARPE)
     ENDIF
@@ -509,8 +524,14 @@ IF ( LLPODO ) THEN
       IDOCFI(1) = 1
       IDOCFI(15) = NDHNOM
       INBARPE=(5+ILONDO)*2
+      CLLFANAME=' '
+      IF (NLPATH >=1) THEN
+        CLLFANAME=CFPATH(1:NLPATH)//CLNMFI
+      ELSE
+        CLLFANAME=CLNMFI
+      ENDIF
       IF(LHDLFA) THEN
-        CALL LFAOUV(NPODDH,CLNMFI,'W')
+        CALL LFAOUV(NPODDH,CLLFANAME,'W')
       ELSE
         CALL INIPGO(NDHNOM,INBARPE)
       ENDIF

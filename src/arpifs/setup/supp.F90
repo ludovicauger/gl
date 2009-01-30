@@ -55,6 +55,7 @@ SUBROUTINE SUPP(CDPATH)
 !        S. Serrar    : 05-09-26 total colum CO2 and SF6 for postprocessing
 !        R.Engelen      02-Jun-06   GHG generic fields for TC
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        R. El Khatib   12-Jan-2009 Bugfix on reading the namelist
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -265,6 +266,9 @@ ENDIF
 !*       2.    Modifies default values.
 !              ------------------------
 
+CALL POSNAM(NULNAM,'NAMPPC')
+READ(NULNAM,NAMPPC)
+
 !        2.1   Check for PP listing file
 
 IF(CDPATH == ' ') THEN
@@ -290,8 +294,6 @@ IF(CDPATH == ' ') THEN
     ENDIF
     LOPPCNT = .TRUE.
   ELSE
-    CALL POSNAM(NULNAM,'NAMPPC')
-    READ(NULNAM,NAMPPC)
     LOPPCNT = .FALSE.
   ENDIF
 ELSE
@@ -314,25 +316,22 @@ ENDIF
 !              -------------------
 
 WRITE(NULOUT,'('' SUBROUTINE SUPP '')')
-IF(.NOT.LFPOS) THEN
-  WRITE(NULOUT,'('' NAMELIST NAMPPC '')')
-  WRITE(NULOUT,'('' NO3DGGM ='',I4)')NO3DGGM
-  WRITE(NULOUT,'('' LMOVIE  ='',L2,'' LMOVPH ='',L2,&
-   & '' NO2DGG ='',I4,'' LRSUP ='',L2,&
-   & '' NO3DSPM ='',I4)')&
-   & LMOVIE, LMOVPH, NO2DGG, LRSUP, NO3DSPM  
-  WRITE(NULOUT,'(''M2DGGP '')')
-  WRITE(NULOUT,'(24(1X,I6))') M2DGGP(1:NO2DGG)
-  WRITE(NULOUT,'(''M3DSPM '')')
-  WRITE(NULOUT,'(24(1X,I6))') M3DSPM(1:NO3DSPM)
-  WRITE(NULOUT,'(''M3DGGM '')')
-  WRITE(NULOUT,'(24(1X,I6))') M3DGGM(1:NO3DGGM)
-
-  IF (LMOVIE) THEN
-    WRITE (NULOUT,*) 'GRID-POINT POST PROCESSING WILL BE WRITTEN',&
-     & ' ON UNIT ',NPPPSH,' WITH NDLON=',NDLON,&
-     & ' AND NDGLG=',NDGLG  
-  ENDIF
+WRITE(NULOUT,'('' NAMELIST NAMPPC '')')
+WRITE(NULOUT,'('' NO3DGGM ='',I4)')NO3DGGM
+WRITE(NULOUT,'('' LMOVIE  ='',L2,'' LMOVPH ='',L2,&
+ & '' NO2DGG ='',I4,'' LRSUP ='',L2,&
+ & '' NO3DSPM ='',I4)')&
+ & LMOVIE, LMOVPH, NO2DGG, LRSUP, NO3DSPM  
+WRITE(NULOUT,'(''M2DGGP '')')
+WRITE(NULOUT,'(24(1X,I6))') M2DGGP(1:NO2DGG)
+WRITE(NULOUT,'(''M3DSPM '')')
+WRITE(NULOUT,'(24(1X,I6))') M3DSPM(1:NO3DSPM)
+WRITE(NULOUT,'(''M3DGGM '')')
+WRITE(NULOUT,'(24(1X,I6))') M3DGGM(1:NO3DGGM)
+IF (LMOVIE) THEN
+  WRITE (NULOUT,*) 'GRID-POINT POST PROCESSING WILL BE WRITTEN',&
+   & ' ON UNIT ',NPPPSH,' WITH NDLON=',NDLON,&
+   & ' AND NDGLG=',NDGLG  
 ENDIF
 
 !     ------------------------------------------------------------------

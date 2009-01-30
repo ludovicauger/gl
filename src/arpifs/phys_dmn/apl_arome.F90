@@ -61,7 +61,8 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 ! KGL1, KGL2 : BORNES BANDES LATITUDES CONCATENEES DANS BOUCLE (1,KLON)
 ! KGL1, KGL2 : START/END CONCATENATED LATITUDES IN VECTOR OF KLON LENGTH
 ! KSTEP : TIME STEP NUMBER (starting with zero)
-! KSGST : RADIATION FLUX DIMENSION
+! KSGST      : NUMBER OF SUBGRID SURFACE TEMPERATURES AND FLUXES
+!                     (NTSSG IN *CPG*) = 0 in AROME use
 ! PDT : TIME STEP (in s) 
 !-----------------------------------------------------------------------
 ! PGEMU      : SINE OF GEOGRAPHICAL LATITUDE
@@ -218,6 +219,7 @@ SUBROUTINE APL_AROME ( KBL, KGPCOMP, KIDIA , KFDIA , KLON ,&
 !     Y. Seity   2008-06-15: correct calculations of PFRTHDS, PFRSODS and PFCLL
 !     Y. Seity   2008-09-29: phasing Chemistry corrections
 !     O.Riviere  2008-10-01: introduction of new data flow for DDH in Arome
+!     Y. Seity   2008-12-17: Initialisation of ILEVFX outside of LMSE key
 !     End modifications
 !     --------------------------------------------------------------------------
 
@@ -268,7 +270,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KTDIA
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL2
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTEP 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSGST ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSGST 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KLON)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGELAM(KLON)
@@ -595,6 +597,8 @@ ZZI_APHIFM=PAPHIFM
 
 !  SIZE OF ARRAY FOR TURB AND Microphysics
 ILONMNH=KFDIA-KIDIA+1
+!  Vertical level used to provide atmospheric fields to surfex
+ILEVFX=2
 
 !  SETUP
 
@@ -1644,7 +1648,6 @@ IF (LMSE) THEN
 ! Initialisations 
 
   LLD_NBLOCKTOT=.FALSE.
-  ILEVFX=2
   DO JLON=KIDIA,KFDIA
     ZDEPTH_HEIGHT_LOW(JLON,1)= ZINVG* &
     & ( ZZI_APHIFM(JLON,KLEV)-POROG(JLON) ) 

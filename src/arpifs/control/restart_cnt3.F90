@@ -16,6 +16,7 @@ SUBROUTINE RESTART_CNT3
 !       17-12-2004: G. Radnoti: REACT/DEACT-CLOUD
 !        M.Hamrud      01-Jul-2006 Revised surface fields
 !       JJMorcrette 20070321 Prognostic aerosols in rad and clouds
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1, ONLY: JPIM, JPRB
@@ -114,7 +115,7 @@ IF (.NOT.LTLINT) THEN
       CALL DEACT_CLOUD_GFL
     ENDIF
   ENDIF
-  CALL SUGRIDF(.false.,1,SPOR,.false.,llnull)
+  CALL SUGRIDF(1,SPOR,.FALSE.,LLNULL)
   IF (YGFL%NUMGPFLDS>0) THEN
     CALL SUGRIDU(1)
   ENDIF

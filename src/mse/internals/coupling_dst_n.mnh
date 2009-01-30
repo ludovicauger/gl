@@ -315,48 +315,48 @@ END IF
         ZP_MSS_FRC_SRC(:,3) = 1.
       ENDWHERE
       ! Case of  35E-2 m/s < u* < 42E-2 m/s
-      !  0 % < mode 1 < 0.23 %
-      !  0 % < mode 2 < 0.77 %
+      !  0 % < mode 1 < 0.07 %
+      !  0 % < mode 2 < 0.93 %
       !  99 % < mode 3 < 100 %
       WHERE ((ZP_USTAR(:) >= 35E-2).AND.(ZP_USTAR(:) < 42E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          0.0023 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+          0.0007 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
           ZP_MSS_FRC_SRC(:,2)  = &
-          0.0077 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
+          0.0093 * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
           ZP_MSS_FRC_SRC(:,3)  = &
           1. - (1. - 0.99) * (ZP_USTAR(:) - 35E-2) / (42E-2 - 35E-2)
       ENDWHERE
       ! Case of  42E-2 m/s < u* < 50E-2 m/s
-      !  0.23 % < mode 1 < 1.85 %
-      !  0.77 % < mode 2 < 6.15 %
+      !  0.07 % < mode 1 < 0.56 %
+      !  0.93 % < mode 2 < 7.44 %
       !  92 % < mode 3 < 99 %
       WHERE ((ZP_USTAR(:) >= 42E-2).AND.(ZP_USTAR(:) < 50E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          0.0023 + (0.0185- 0.0023) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+          0.0007 + (0.0056- 0.0007) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
           ZP_MSS_FRC_SRC(:,2)  = &
-          0.0077 + (0.0615 - 0.0077) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
+          0.0093 + (0.0744 - 0.0093) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
           ZP_MSS_FRC_SRC(:,3)  = &
           0.99 - (0.99 - 0.92) * (ZP_USTAR(:) - 42E-2) / (50E-2 - 42E-2)
       ENDWHERE
       ! Case of  50E-2 m/s < u* < 66E-2 m/s
-      !  1.85 % < mode 1 < 3.45 %
-      !  6.15 % < mode 2 < 11.55 %
+      !  0.56 % < mode 1 < 1.05 %
+      !  7.44 % < mode 2 < 13.95 %
       !  85  % < mode 3 < 92 %
       WHERE ((ZP_USTAR(:) >= 50E-2).AND.(ZP_USTAR(:) < 66E-2))
           ZP_MSS_FRC_SRC(:,1)  = &
-          0.0185 + (0.0345 - 0.0185) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+          0.0056 + (0.0105 - 0.0056) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
           ZP_MSS_FRC_SRC(:,2)  = &
-          0.0615 + (0.1155 - 0.0615) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
+          0.0744 + (0.1395 - 0.0744) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
           ZP_MSS_FRC_SRC(:,3)  = &
           0.92 - (0.92 - 0.85) * (ZP_USTAR(:) - 50E-2) / (66E-2 - 50E-2)
       ENDWHERE
       ! Case of  u* > 66E-2 m/s 
-      !   mode 1 = 15 %
-      !   mode 2 = 76 %
-      !   mode 3 = 9 %
+      !   mode 1 = 1.05 %
+      !   mode 2 = 13.95 %
+      !   mode 3 = 15 %
       WHERE (ZP_USTAR(:) >= 66E-2)
-          ZP_MSS_FRC_SRC(:,1)  = 0.0345
-          ZP_MSS_FRC_SRC(:,2)  = 0.1155
+          ZP_MSS_FRC_SRC(:,1)  = 0.0105
+          ZP_MSS_FRC_SRC(:,2)  = 0.1395
           ZP_MSS_FRC_SRC(:,3)  = 0.85
       ENDWHERE
 

@@ -3,9 +3,7 @@ SUBROUTINE GP_SPV( &
  & LDLADNMI,LDTL,KST,KEND,&
  & PSPT0,PSPT0L,PSPT0M,PSPT9,PSPT9L,PSPT9M,&
  ! - OUTPUT -------------------------------------------------------------
- & PRE0,PRE0L,PRE0M,PRE9,PRE9L,PRE9M,&
- ! - INPUT-TEST ---------------------------------------------------------
- & CDLOCK)  
+ & PRE0,PRE0L,PRE0M,PRE9,PRE9L,PRE9M)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL  ,LNHDYN
@@ -43,11 +41,6 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !        PRE0,PRE0L,PRE0M   : prehyds and derivatives at t.
 !        PRE9,PRE9L,PRE9M   : prehyds and derivatives at t-dt.
 
-!        INPUT-TEST:
-!        -----------
-!        CDLOCK             : contains the name of the current subroutine;
-!                             is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -73,6 +66,7 @@ USE YOMSIMPHL, ONLY : LSIMPH
 !      Dec-2003 K. Yessad     multiplication by GM has moved in GPMPFC_GMVS.
 !   09-Jun-2004 J. Masek      NH cleaning (LFULLIMP)
 !   01-Jul-2004 K. Yessad     Make clearer the tests for PC scheme.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -94,7 +88,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE0M(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRE9M(NPROMA) 
-CHARACTER(LEN=*)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -103,17 +96,7 @@ LOGICAL :: LLPRE9
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GP_SPV',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GP_SPV') CALL ABOR1('GP_SPV: BAD NUMBER OF ARGUMENTS!')
-
 !     ------------------------------------------------------------------
 
 IF (.NOT.((((LSIMPH.AND..NOT.LDLADNMI).OR.LNHDYN).AND.LDTL).OR..NOT.LDTL)) THEN

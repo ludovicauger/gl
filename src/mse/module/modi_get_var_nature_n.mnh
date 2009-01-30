@@ -1,6 +1,6 @@
 !     ######spl
       MODULE MODI_GET_VAR_NATURE_n
-!     ###########################
+!     ############################
 INTERFACE
       SUBROUTINE GET_VAR_NATURE_n(HPROGRAM,KI,PQS,PSNG,PSNV,PZ0EFF,PZ0,PZ0H)
 !

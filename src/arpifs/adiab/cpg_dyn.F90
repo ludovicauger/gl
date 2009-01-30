@@ -10,7 +10,7 @@ SUBROUTINE CPG_DYN( &
  & PSLHDA,PSLHDD0, &
  & PGM,PGNORDL,PGNORDM,PRCORI,PRCORIC,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM, &
- & PRE0,PRE0F,PRDELP0,PLNPR0, &
+ & PRE0,PRDELP0,PLNPR0, &
  & PLHU0,PLHV0, &
  & PHI0,PHIF0,PCP0,PR0, &
  & PKAP0,PEVEL0,PVVEL0,PSDVBC0,PKENE0, &
@@ -26,11 +26,7 @@ SUBROUTINE CPG_DYN( &
  & PGWS,&
  & PGMV,PGMVS,&
  & PGPPC,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
- & PD3Y0, &
- ! --- OUTPUT ---------------------------------------------------------
- & PEXTRA, &
- ! --- INPUT-TEST -----------------------------------------------------
- & CDLOCK)  
+ & PD3Y0)
 
 ! -------------------------------------------------------------
 !**** *CPG_DYN* - Grid point calculations: non lagged dynamics.
@@ -82,7 +78,6 @@ SUBROUTINE CPG_DYN( &
 !        POROGL    : zonal component of "rssavnabla(surf orography)"
 !        POROGM    : meridian component of "rssavnabla(surf orography)"
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
-!        PRE0F     : hydrostatic pressure "prehyd" at full levels at time t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
 !        PLNPR0    : "delta" at full levels at time t.
 !        PLHU0     : zonal wind time t at half levels.
@@ -142,15 +137,6 @@ SUBROUTINE CPG_DYN( &
 !                    (as input contains the non lagged physics).
 !        PD3Y0     : term 'Y' at t.
 
-!     OUTPUT:
-!     -------
-!        PEXTRA    :
-
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -201,6 +187,8 @@ SUBROUTINE CPG_DYN( &
 !                           checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   09-Sep-2008 J. Masek  Dataflow for flow deformation along pressure levels
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!   F. Vana 13-Jan-2009: Storing KAPPA for TL/AD of SLHD
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -217,14 +205,13 @@ USE YOM_YGFL , ONLY : YGFL , YQ, YFORC
 USE YOMPHY   , ONLY : LMPHYS
 USE YOMTRSL  , ONLY : NTRSLTYPE
 USE YOPHLC   , ONLY : LSPHLC
-USE YOMDPHY  , ONLY : NVEXTRDYN
 USE YOMTRAJ, ONLY : LTRAJSAVE, LTRAJSLAG
 USE TRAJ_SEMILAG_MOD , ONLY : STORE_TRAJ_SLAG
 USE YOMGMV   , ONLY : NDIMGMV,NDIMGMVS,YT0,YT1,YT9
 USE YOMSC2   , ONLY : NFLDSLB1 ,NFLDSLB2
 USE PTRSLB1  , ONLY : MSLB1U9  ,MSLB1V9  ,MSLB1T9  ,MSLB1GFL9 ,MSLB1C9  ,&
  & MSLB1SP9 ,MSLB1UR0 ,MSLB1VR0 ,MSLB1WR0 ,MSLB1U0  ,MSLB1V0  ,MSLB1T0
-USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL
+USE PTRSLB2  , ONLY : MSLB2URL ,MSLB2VRL ,MSLB2WRL ,MSLB2KAPPA
 USE PTRGPPC  , ONLY : MGPPCO_Y ,MGPPCO_GL,MGPPCO_GM,MGPPCO_RR
 USE PAR_RDLR , ONLY : JP_DIMR0 ,JP_DIMR9
 
@@ -253,7 +240,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0(NPROMA,0:NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE0F(NPROMA,NFLEVG) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR0(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLHU0(NPROMA,0:NFLEVG) 
@@ -303,8 +289,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PD3Y0(NPROMNH,NFLEVG) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PEXTRA(NPROMA,NFLEVG,NVEXTRDYN)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -313,7 +297,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "cpeuldyn.intfb.h"
 #include "cp_forcing.intfb.h"
 #include "gnhsim.intfb.h"
@@ -323,12 +306,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_DYN',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_DYN') CALL ABOR1('CPG_DYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -432,9 +409,7 @@ IF ( &
    ! --- INPUT/OUTPUT ---------------------------------------------
    & PD3Y0,PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGFLPC,PGMV(1,1,1),PGMVS(1,1),&
    ! --- OUTPUT ---------------------------------------------------
-   & PB2(1,1),&
-   ! --- INPUT-TEST -----------------------------------------------
-   & 'CPEULDYN')  
+   & PB2(1,1))
 
 !*       3.2   Add large scale forcing for SCUM (Single Column Unified Model)
 
@@ -475,7 +450,8 @@ IF (LTRAJSAVE .AND. LTRAJSLAG .AND. NTRSLTYPE==2) THEN
     & PGMVT1(1,1,YT1%MT),PGFLT1(1,1,YQ%MP),&
     & PB1(1,MSLB1UR0+1-NFLSA),PB1(1,MSLB1VR0+1-NFLSA),&
     & PB1(1,MSLB1WR0+1-NFLSA),&
-    & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),PB1(1,MSLB1SP9),&
+    & PB2(1,MSLB2URL),PB2(1,MSLB2VRL),PB2(1,MSLB2WRL),PB2(1,MSLB2KAPPA),&
+    & PB1(1,MSLB1SP9),&
     & NSTEP,IBLK,KST,KEND)
 ENDIF
 

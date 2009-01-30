@@ -28,6 +28,8 @@
 !!    MODIFICATIONS
 !!    -------------
 !!      Original    02/2004
+!!
+!!      11-2008  A.Alias Call to init_io_surf_fa_n added  for FA files
 !-------------------------------------------------------------------------------
 !
 !*       0.    DECLARATIONS
@@ -62,8 +64,6 @@ INTEGER           :: ILM            ! 1D physical dimension of any surface type
 !
 CACTION = HACTION
 !
-CFILETYPE = 'LFI'
-!
 !
 !*           initialisation of array dimensions
 ! 
@@ -82,6 +82,10 @@ CALL GET_SURF_MASK_n(HMASK,ILM,NMASK,ILU,NLUOUT)
 !
 !Fichier de type pronostique de surface
  CSTORAGE_TYPE = 'SU'
+
+IF (CFILETYPE == 'FA' ) THEN
+   CALL INIT_IO_SURF_FA_N(HPROGRAM,HMASK,HACTION)
+ENDIF
 !
 !-------------------------------------------------------------------------------
 !

@@ -1,6 +1,5 @@
 SUBROUTINE GPENDTR( &
  ! --- INPUT ------------------------------------------------------------------
- & CDCONF,&
  & KST,KEND,LDADNMI,PDT,&
  & PGFLT1,&
  & PUT0 ,PVT0  ,PTT0 ,PSPT0,&
@@ -9,9 +8,7 @@ SUBROUTINE GPENDTR( &
  & PUT1    ,PVT1     ,PTT1,&
  & PSPD1   ,PSVD1    ,PSPT1,&
  ! --- INPUT/OUTPUT -----------------------------------------------------------
- & PGFL,&
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PGFL)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -65,11 +62,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !      Modified 10-2002 K. YESSAD: cleanings for better vectorization.
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      Modified 04-02-06: Y. Seity : new arguments to GPRCP for AROME
+!      K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)                 :: CDCONF ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDADNMI 
@@ -92,7 +89,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPD1(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSVD1(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT1(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -106,7 +102,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "gprcp.intfb.h"
 
 !     ------------------------------------------------------------------
@@ -117,8 +112,6 @@ IF (LHOOK) CALL DR_HOOK('GPENDTR',0,ZHOOK_HANDLE)
 
 !*       1.  TRANSFER FROM BUFFER TO T+DT ARRAYS (USUAL CASE)
 !            ------------------------------------------------
-
-IF(CDLOCK /= 'GPENDTR') CALL ABOR1('GPENDTR: BAD NUMBER OF ARGUMENTS!')
 
 ZRD_R = 1.0_JPRB/RD
 IF (.NOT.LDADNMI ) THEN

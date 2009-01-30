@@ -4,7 +4,7 @@
 SUBROUTINE CPG_GPB_NHGEOGW( &
  !---------------------------------------------------------------------
  ! - INPUT .
- & KST,KEND,LDLDIAB,PGM,PRCORI, &
+ & KST,KEND,LDLDIAB,PRCORI, &
  & PRATATX,PRATATH,POROG,POROGL,POROGM,POROGLL,POROGMM,POROGLM, &
  !---------------------------------------------------------------------
  ! - INPUT/OUTPUT .
@@ -17,7 +17,7 @@ SUBROUTINE CPG_GPB_NHGEOGW( &
  & PSGRTL,PSGRTM,PGPHL,PGPHM,PSDIV0,PDIVP0,PSDFI0,PRT0L,PRT0M, &
  & PRE9,PRE9F,PNHPRE9F,PNHPRE9H,PDELP9,PRDELP9,PLNPR9,PALPH9, &
  & PHI9,PHIF9,PCP9,PR9,PGWFT9, &
- & PTNDPD,PTNDVD,PTNDGW,P3DIVG,PDBBC,&
+ & PTNDPD,PTNDVD,P3DIVG,PDBBC,&
  & PNHXT0,PNHXT9,PQCHA0L,PQCHA0M)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -56,7 +56,6 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 !        KST       : first element of work.
 !        KEND      : last element of work.
 !        LDLDIAB   : .T. if complete physics is activated and predictor step.
-!        PGM       : mapping factor.
 !        PRCORI    : f = 2 Omega sin(theta).
 !        PRATATX   : spherical geometry: zero
 !                    plane geometry: 2 S (sin(theta) - K_L)/(a cos(theta))
@@ -136,7 +135,6 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 !        PGWFT9    : [gw] at full layers at t-dt.
 !        PTNDPD    : [D(pressure departure variable)/Dt]_adiab
 !        PTNDVD    : [D(vertical divergence variable)/Dt]_adiab
-!        PTNDGW    : [D(gw)/Dt]_adiab at full levels.
 !        P3DIVG    : D3 at t (full levels).
 !        PDBBC     : [D(gw)_surf/Dt]_adiab.
 !        PNHXT0    : term 'NHX' at t.
@@ -166,6 +164,7 @@ USE YOMGMV   , ONLY : YT0      ,YT9      ,NDIMGMV
 ! -------------
 ! Original : April 2008
 ! K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+! K. Yessad (Dec 2008): remove useless dummy arguments.
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -176,7 +175,6 @@ IMPLICIT NONE
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
 LOGICAL           ,INTENT(IN)    :: LDLDIAB 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATX(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRATATH(NPROMA) 
@@ -236,7 +234,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PR9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PGWFT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDPD(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDVD(NPROMNH,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTNDGW(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: P3DIVG(NPROMNH,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDBBC(NPROMNH)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNHXT0(NPROMA,NFLEVG)
@@ -382,8 +379,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   ENDIF
   CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,VC,VBH,&
    & PRE0L,PRE0M,PRDELP0,ZRPRE0,ZRPP0,PLNPR0,PALPH0,PRTGR0,&
-   & ZLNPR0L,ZLNPR0M,ZALPH0L,ZALPH0M,ZALPHPL0L,ZALPHPL0M,&
-   & 'GPGRXYB')  
+   & ZLNPR0L,ZLNPR0M,ZALPH0L,ZALPH0M,ZALPHPL0L,ZALPHPL0M)
 
 !*     3.1.3 COMPUTE "R", "cp" AND "kappa".
 
@@ -394,7 +390,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPRT(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,&
    & PR0,PGMV(1,1,YT0%MT),PGMV(1,1,YT0%MTL),PGMV(1,1,YT0%MTM),&
    & PGFL(1,1,YQ%MPL),PGFL(1,1,YQ%MPM),&
-   & ZRT0,PRT0L,PRT0M,'GPRT')  
+   & ZRT0,PRT0L,PRT0M)  
 
 !*     3.1.6 COMPUTE QUANTITIES FOR NH MODEL.
 
@@ -421,8 +417,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PLNPR0,ZLNPR0L,ZLNPR0M,PALPH0,ZALPH0L,ZALPH0M,&
    & ZDUNI,ZDUNI,&
    & POROGL,POROGM,&
-   & ZPHIHYDFL,ZPHIHYDFM,ZDUHO,ZDUHO,&
-   & 'GPGRGEO')  
+   & ZPHIHYDFL,ZPHIHYDFM,ZDUHO,ZDUHO)
   ! Compute 'grad(pre)' quantities from (Phi-Phihyd) and grad(Phi-Phihyd)
   CALL GNHGRPRE(NPROMA,NFLEVG,KST,KEND,PRTGR0,PRE0L,PRE0M, &
    & PNHPRE0F,PGMV(1,1,YT0%MSPDL),PGMV(1,1,YT0%MSPDM), &
@@ -443,8 +438,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PGMV(1,1,YT0%MDIV),PGMV(1,1,YT0%MEDOT),LRUBC,&
    & PDELP0(1,1),PRDELP0,PLNPR0,PALPH0,PRTGR0,PRE0L,PRE0M,&
    & ZONE(1,1),ZONE(1,0),ZONE(1,1),ZONE(1,0),ZERO(1,1),ZERO(1,1),&
-   & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F,&
-   & 'GPCTY')  
+   & PEVEL0,PVVEL0,PSDIV0,PSDVBC0,PDIVP0,ZRPRE0F)
   PSDFI0(KST:KEND,0:NFLEVG)=PSDVBC0(KST:KEND,0:NFLEVG)
 
 !*     3.1.8 COMPUTES THE GEOPOTENTIAL HEIGHT "gz" AND ITS GRADIENT.
@@ -517,8 +511,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & ZDELNHPRE0,ZLNNHPREF0L,ZLNNHPREF0M,ZRNHPPI0,PQCHA0L,PQCHA0M, &
    & PGPHL,PGPHM,PHI0FL,PHI0FM, &
    & ZERO(1,1),ZERO(1,1),ZERO(1,1),ZERO(1,1),ZERO(1,1),ZERO(1,1),&
-   & PSGRTL,PSGRTM,ZSGRTSL,ZSGRTSM, &
-   & 'GPGRP')  
+   & PSGRTL,PSGRTM,ZSGRTSL,ZSGRTSM)  
 
 !*     3.1.13 COMPUTES TERM "NHX".
 

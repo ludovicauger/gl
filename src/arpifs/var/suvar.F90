@@ -68,6 +68,7 @@ SUBROUTINE SUVAR(KULOUT)
 !         - adapt option LTRAJHR to METEO-FRANCE configurations.
 !        Modified by R. Engelen    : Mar 2008 Initialise lch4_bcor
 !        G. Desroziers 28-Feb-2008: Possible computation of ensemble bg error variance
+!        G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
 !     -------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -101,7 +102,7 @@ USE YOMVAR   , ONLY : JPNRFT   ,NREFTS   ,NANATS   ,NGRATS   ,&
  & L_OPENMP_CV, N_DIAGS_CONVERGENCE, N_DIAGS_EIGENVECS, &
  & L_CHECK_GRADIENT, RTOL_CHECK_GRADIENT,&
  & LAEOLUSAMD, LAEOLUSL2BP, &
- & LAEROD, LBACKGE
+ & LAEROD, LBACKGE, LFEMARSF, LFEMARSD
 USE YOMVCGL  , ONLY : NSAVEEV, NSAVEPC
 USE YOMHCP   , ONLY : NHECP
 USE YOMSENS  , ONLY : LGRVOL   ,NJROPT   ,LMINI     ,LBSENS
@@ -324,6 +325,8 @@ CAMTBGE=0.01
 
 
 LBACKGE=.FALSE.
+LFEMARSF=.FALSE.
+LFEMARSD=.FALSE.
 
 !     1.2 Modify default values according to LECMWF
 
@@ -545,6 +548,8 @@ WRITE(KULOUT,'('' COMMON YOMVFP '')')
 WRITE(KULOUT,'('' LSPINT = '',L2)') LSPINT
 WRITE(KULOUT,*) 'LPROPTL=',LPROPTL
 WRITE(KULOUT,*) 'LBACKGE=',LBACKGE
+WRITE(KULOUT,*) 'LFEMARSF=',LFEMARSF
+WRITE(KULOUT,*) 'LFEMARSD=',LFEMARSD
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('SUVAR',1,ZHOOK_HANDLE)

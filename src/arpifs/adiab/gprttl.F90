@@ -1,6 +1,6 @@
 SUBROUTINE GPRTTL(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
  & PR5,PT5,PT5L,PT5M,PQ5L,PQ5M,&
- & PR,PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM,CDLOCK)  
+ & PR,PT,PTL,PTM,PQL,PQM,PRT,PRTL,PRTM)  
 
 !*    *GPRTTL* 
 
@@ -45,6 +45,7 @@ SUBROUTINE GPRTTL(LDSPRT,KPROMA,KSTART,KEND,KLEV,PRD,PRV,&
 !           Original: 02/06/28
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Jidane  08-04-2006 : Reintro of R dep. on q variables under key
+!     K. Yessad (Dec 2008): remove dummy CDLOCK
 !----------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,22 +81,12 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PRTM(KPROMA,KLEV)
 
 !----------------------------------------------------------
 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 INTEGER(KIND=JPIM) :: JLEV, JLH
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !----------------------------------------------------------
-
-#include "abor1.intfb.h"
-
-!----------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPRTTL',0,ZHOOK_HANDLE)
 !----------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPRTTL') CALL ABOR1('GPRTTL: BAD NUMBER OF ARGUMENTS!')
-
 !---------------------------------------------------------------
 !*       1. Compute RT and its derivatives
 

@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE GET_VAR_SEA_n(HPROGRAM,KI,PQS,PZ0,PZ0H)
-!     #########################################
+!     ##################################################
 !
 !!****  *GET_VAR_SEA_n* - routine to get variables defined only over sea
 !!

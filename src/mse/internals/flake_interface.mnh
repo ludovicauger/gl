@@ -304,7 +304,7 @@ H_POINT_LOOP: DO JL = 1,KI ! begin of loop on horizontal points
                            U_a_in(JL), T_a_in(JL), q_a_in(JL), T_sfc(JL), &
                            P_a_in(JL), h_ice_p_flk, Q_momentum(JL),       &
                            Q_sensible(JL), Q_latent(JL), Q_watvap(JL),    &
-                           Ri(JL) )
+                           Ri(JL), z0(JL), z0t(JL) )
       z0(JL)= z0u_sf
       z0t(JL)=z0t_sf
    END IF
@@ -356,6 +356,7 @@ H_POINT_LOOP: DO JL = 1,KI ! begin of loop on horizontal points
    T_sfc(JL)  = T_sfc_n
    
 ENDDO H_POINT_LOOP
+
 !------------------------------------------------------------------------------
 !  End calculations
 !==============================================================================

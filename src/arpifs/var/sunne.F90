@@ -1,4 +1,38 @@
 SUBROUTINE SUNNE
+
+!**** *SUNNE*  - 
+
+!     PURPOSE.
+!     --------
+!     Set-up of NAMNN and YOMNNE variables (neural network bias correction)
+
+!**   INTERFACE.
+!     ----------
+!       *CALL* *SUNNE*
+
+!        EXPLICIT ARGUMENTS
+!        --------------------
+!        none
+
+!        IMPLICIT ARGUMENTS
+!        --------------------
+
+!     METHOD.
+!     -------
+!        SEE DOCUMENTATION
+
+!     EXTERNALS.
+!     ----------
+
+!     AUTHOR.
+!     -------
+!        ???
+
+!     MODIFICATIONS.
+!     --------------
+!     K. Yessad (Dec 2008): add comments + cleanings
+!-----------------------------------------------------------------------------
+
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMDIMO  , ONLY : NLSAT    ,NMXTCHU
@@ -12,21 +46,24 @@ USE YOMNNE, ONLY              : NINPUTS, NINPPB, NHIDDEN, NDIM, &
  & W, INP_MOY, INP_STD, OUT_MOY, OUT_STD, &
  & BETA 
 
+!-----------------------------------------------------------------------------
+
 IMPLICIT NONE
 
-!! Local Variables !!
 LOGICAL     :: LLEXIST
 INTEGER(KIND=JPIM)   :: I, J
-
-!! Local filenames !!
 CHARACTER             :: CLFILE_WEIGHTS*30, CLFILE_PCA*30, CLFILE_JAC*30
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-#include "posnam.intfb.h"
+!-----------------------------------------------------------------------------
 
+#include "posnam.intfb.h"
 #include "namnn.h"
 
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUNNE',0,ZHOOK_HANDLE)
+!-----------------------------------------------------------------------------
+
 WRITE(NULOUT,*)'----> SUNNE'
 ! Set default values
 LNNWRI   = .FALSE. !! .T. = DUMP NEURAL NETWORK LEARNING FILES
@@ -113,7 +150,7 @@ ELSE
   JAC_MOY(:,:)=0.
   JAC_STD(:,:)=0.
 ENDIF
+
+!-----------------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('SUNNE',1,ZHOOK_HANDLE)
-
 END SUBROUTINE SUNNE
-

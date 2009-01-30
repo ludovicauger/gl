@@ -11,9 +11,7 @@ SUBROUTINE LATTEX5(&
  & PUNLT95,PVNLT95,PTNLT95,&
  & PUL05,PVL05,PTL05,&
  & PUL95,PVL95,PTL95,PGFLL95,&
- & PUT15,PVT15,&
- ! --- INPUT-TEST ---------------------------------
- & CDLOCK)  
+ & PUT15,PVT15)
 
 !**** *LATTEX5* Semi-Lagrangian scheme. Trajectory version of LATTEX.
 !                Computation of the t and t-dt useful quantities
@@ -117,10 +115,6 @@ SUBROUTINE LATTEX5(&
 !          PVT15   - t+dt term and other final point terms for V-wind eqn.
 ! ---------------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -145,6 +139,7 @@ SUBROUTINE LATTEX5(&
 !     Modifications.
 !     --------------
 !        Original : 28 Mar 2007.
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -214,7 +209,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTL95(KPROMA,KFLSA:KFLEN)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLL95(KPROMA,KFLSA:KFLEN,YGFL%NUMFLDS_SL1) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT15(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT15(KPROMA,KFLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -236,18 +230,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "lattex_dnt5.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LATTEX5',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LATTEX5') CALL ABOR1('LATTEX5: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

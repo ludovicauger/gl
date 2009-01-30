@@ -621,8 +621,9 @@ endif;
 if (OBSTYP = satob) then
     if VARIAB notin (u,v) then fail(CONSTANT); endif;
 
-!  052 - MET 5,      054 - MET 7,      055 - MET 8,     056 - MET 9
-!  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12
+!  052 - MET 5,      053 - MET 6,      054 - MET 7,     055 - MET 8,    056 - MET 9
+!  171 - MTSAT-1R    172 - MTSAT-2
+!  253 - GOES 9,     254 - GOES 10,    255 - GOES 11,   256 - GOES 12,  257 - GOES-13
 !  783 - MODIS (TERRA, NOAA/NESDIS),   784 - MODIS (AQUA, NOAA/NESDIS),
 !  773 - MODIS (TERRA, CIMSS),         774 - MODIS (AQUA, CIMSS)
 
@@ -631,28 +632,35 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in odb/bufr2odb/satofreq.F90
 
 !  Blacklist by satellites
-    if (STATID) notin ("     054","     055","     056","     171","     254","     255","     256","     783","     784") then  
+    if (STATID) notin ("     053","     054","     055","     056","     171","     172","     254","     255","     256","     257","     783","     784") then  
                 fail(CONSTANT); 
     endif;
 
 !  Blacklist channels by satellites
+    if (STATID = "     053") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     054") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     055") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     056") and RETR_TYP notin (wvcl1,wvcl2,ir3,vis2,vis3) then fail(CONSTANT); endif;
     if (STATID = "     171") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
+    if (STATID = "     172") and RETR_TYP notin (wvcl,ir,vis) then fail(CONSTANT); endif;
     if (STATID = "     254") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     255") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     256") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
+    if (STATID = "     257") and RETR_TYP notin (wvcl3,ir1,vis1) then fail(CONSTANT); endif;
     if (STATID = "     783") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
     if (STATID = "     784") and RETR_TYP notin (wvcl,ir,wvmw) then fail(CONSTANT); endif;
 
 ! Geographical blacklist by satellites
-    if (STATID) in ("     054") and (abs(LAT)>50. or LON<7. or LON>107.) then fail(CONSTANT); endif;
-    if (STATID) in ("     055") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
+    if (STATID) in ("     053") and (abs(LAT)>50. or LON<17.5 or LON>117.5) then fail(CONSTANT); endif;
+    if (STATID) in ("     054") and (abs(LAT)>50. or LON<7.5 or LON>107.5) then fail(CONSTANT); endif;
+    if (STATID) in ("     055") and (abs(LAT)>50. or LON<-46.6 or LON>53.4) then fail(CONSTANT); endif;
     if (STATID) in ("     056") and (abs(LAT)>50. or LON<-50. or LON>50.) then fail(CONSTANT); endif;
     if (STATID) in ("     171") and (abs(LAT)>50. or (LON>-170. and LON<90.)) then fail(CONSTANT); endif;
-    if (STATID) in ("     254") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     172") and (abs(LAT)>50. or (LON>-165. and LON<95.)) then fail(CONSTANT); endif;
+    if (STATID) in ("     254") and (abs(LAT)>50. or LON<-110. or LON>-10.) then fail(CONSTANT); endif;
     if (STATID) in ("     255") and (abs(LAT)>50. or (LON>-85. and LON<175.)) then fail(CONSTANT); endif;
     if (STATID) in ("     256") and (abs(LAT)>50. or LON<-125. or LON>-25.) then fail(CONSTANT); endif;
+    if (STATID) in ("     257") and (abs(LAT)>50. or LON<-155. or LON>-55.) then fail(CONSTANT); endif;
 
 ! Others
     if STATID  in ("     783", "     784") then  !  vents modis

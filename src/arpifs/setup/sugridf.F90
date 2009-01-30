@@ -1,9 +1,9 @@
-SUBROUTINE SUGRIDF(LDFIRST,KFILE,PSPOR,LDINOR,LDSPOR,PBLH)
+SUBROUTINE SUGRIDF(KFILE,PSPOR,LDINOR,LDSPOR,PBLH)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMLUN   , ONLY : NULOUT
-USE YOMDIM   , ONLY : NGPBLKS, NDGLG
+USE YOMDIM   , ONLY : NGPBLKS
 USE YOMGEM   , ONLY : NGPTOT 
 USE YOMGC    , ONLY : GEMU, GELAM
 USE YOMCT0   , ONLY : N3DINI   ,LARPEGEF ,LCANARI
@@ -13,8 +13,6 @@ USE SURFACE_FIELDS_MIX, ONLY : GPOPER, &
  & YSD_VVD, SD_VV, YSD_VAD, SD_VA, YSD_VCD, SD_VC, &
  & YSD_VFD, SD_VF, YSD_VXD
 USE YOMDYNCORE, ONLY: LAQUA
-
-#ifdef DOC
 
 !**** *SUGRIDF*  - Routine to initialize the gridpoint fields
 
@@ -28,7 +26,6 @@ USE YOMDYNCORE, ONLY: LAQUA
 
 !        Explicit arguments :
 !        --------------------
-!        LDFIRST
 !        KFILE : an indicator for which file is to be read
 !               KFILE = 0 the CFNISH file is read
 !               KFILE = 1 the CFNGSH file is read
@@ -49,7 +46,7 @@ USE YOMDYNCORE, ONLY: LAQUA
 !     -------
 !        See documentation
 
-!     Externals.     SUGRIDASM/DM - read from ARPEGE file
+!     Externals.     SUGRIDA - read from ARPEGE file
 !     ----------     SUGRIDG - read from GRIB file
 !                    SUGRCLIA- read climatology from ARPEGE file
 !                    SUGRCLIG- read climatology from GRIB file
@@ -99,13 +96,12 @@ USE YOMDYNCORE, ONLY: LAQUA
 !        D.Salmond     22-Nov-2005 Mods for coarser/finer physics
 !      06-01-06 A. Alias Sulfate and volcano aerosols added
 !        M.Hamrud      01-Jul-2006 Revised surface fields
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ----------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
 ! * DUMMY:
-LOGICAL           ,INTENT(IN)    :: LDFIRST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFILE 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPOR(:) 
 LOGICAL                          :: LDINOR ! Argument NOT used
@@ -114,7 +110,7 @@ REAL(KIND=JPRB)   ,OPTIONAL,INTENT(OUT)   :: PBLH(NGPTOT)
 
 !     ----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IDEB, IFIN, JV, ICLI  
+INTEGER(KIND=JPIM) :: JV, ICLI  
 INTEGER(KIND=JPIM) :: JBL
 
 LOGICAL :: LLINT
@@ -125,7 +121,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "gpnorm2.intfb.h"
 #include "gpnorm3.intfb.h"
-#include "sucaclia.intfb.h"
 #include "sugrclia.intfb.h"
 #include "sugrida.intfb.h"
 #include "sugridg.intfb.h"
@@ -146,19 +141,12 @@ ENDDO
 !*       3.    READ IN FIELDS FROM ARPEGE FILE.
 !              -------------------------------
 
-IDEB=1
-IFIN=NDGLG
 IF (LARPEGEF) THEN
   IF (KFILE /= 6) THEN
-    CALL SUGRIDA(LDFIRST,KFILE,IDEB,IFIN)
+    CALL SUGRIDA(KFILE)
     IF (YSD_VXD%NUMFLDS > 0) THEN
       LLINT=LCANARI 
-!     Waiting F. Taillefer to validate the replacement of SUCA* :
-      IF (LCANARI) THEN
-        CALL SUCACLIA(IDEB,IFIN)
-      ELSE
-        CALL SUGRCLIA(LLINT,ICLI)
-      ENDIF
+      CALL SUGRCLIA(LLINT,ICLI)
       IF ((LLINT .AND. ICLI /=2).AND..NOT.LCANARI) THEN
         WRITE(NULOUT,'('' LLINT = '',L2, '' ICLI = '',I2,&
          & '' LCANARI = '',L2)')  LLINT,ICLI,LCANARI  
@@ -166,7 +154,7 @@ IF (LARPEGEF) THEN
       ENDIF
     ENDIF
   ELSE
-    CALL SUGRIDVA(IDEB,IFIN)
+    CALL SUGRIDVA
   ENDIF
 ENDIF
 

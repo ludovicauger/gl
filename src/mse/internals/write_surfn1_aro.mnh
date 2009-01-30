@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  12/2008 add writing FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -79,9 +80,8 @@ IF (HDIR=='-') THEN
      IF (MYPROC==1) THEN
        IF (CFILETYPE=='LFI') THEN
          CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,KFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-       ELSEIF (CFILETYPE=='LFA') THEN
-         print*, "ajouter la routine pour ecrire un tableau d'entiers dans un LFA"
-         STOP
+       ELSEIF (CFILETYPE=='FA') THEN
+         CALL WRITE_SURFN1_FA(HREC,size(KFIELD),KFIELD,KRESP,HCOMMENT,HDIR)
        END IF
 !
        CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
@@ -89,8 +89,7 @@ IF (HDIR=='-') THEN
 
 ELSE IF (HDIR=='H') THEN
 !
-    WRITE(NLUOUT,*) 'NOT ABLE TO WRITE AN INTEGER FIELD IN MULTIPROC '
-    stop
+    CALL ABOR1_SFX('WRITE_SURFN1_ARO: NOT ABLE TO WRITE AN INTEGER FIELD IN MULTIPROC ')
 !
 END IF
 

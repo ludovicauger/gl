@@ -56,6 +56,7 @@ USE YOMINI   , ONLY : NEINI    ,LBIAS    ,LINCR    ,LINITER  ,LSCRINI
 !      D. Giard     : 00-07-11 NSTOP reset to 0 in DFI2 for bias
 !                              screening during digital filter finalisation
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      P.Termonia   : 08-12-22 move the call to SUDFI to SU0YOMB (for SSDFI)
 !     -------------------------------------------------------------------------
 #endif
 
@@ -72,7 +73,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 #include "abor1.intfb.h"
 #include "posnam.intfb.h"
-#include "sudfi.intfb.h"
 IF (LHOOK) CALL DR_HOOK('SUINI',0,ZHOOK_HANDLE)
 NEINI=0
 LBIAS=.FALSE.
@@ -130,18 +130,6 @@ IF (LBIAS)&
  & WRITE(UNIT=NULOUT,FMT='('' COMPUTING INITIALIZATION INCREMENT'',&
  & '' ; NSTOP RESET TO 0 !'')')  
 IF (LINCR)WRITE(UNIT=NULOUT,FMT='('' INCREMENTAL INITIALIZATION'')')
-
-!*      4.  CALL LOWER LEVEL SET UP
-!          -----------------------
-
-IF (LELAM) THEN
-  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
-!       IF (NEINI.EQ.1.OR.NEINI.EQ.3.OR.NEINI.EQ.4) CALL SUENMI
-  IF (NEINI == 1.OR.NEINI == 3.OR.NEINI == 4)&
-   & CALL ABOR1(' SUINI : NMI NOT CODED IN ALADIN !')  
-ELSE
-  IF (NEINI == 2.OR.NEINI == 4) CALL SUDFI
-ENDIF
 
 IF (LHOOK) CALL DR_HOOK('SUINI',1,ZHOOK_HANDLE)
 END SUBROUTINE SUINI

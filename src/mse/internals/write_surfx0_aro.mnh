@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias   12/2008  add writing FA file (ARPEGE) and use of ERROR_WRITE
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -41,7 +42,8 @@
 !
 USE MODI_FMWRIT
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC
+USE MODD_IO_SURF_ARO,        ONLY : COUT, COUTFILE, NLUOUT, CMASK, CSTORAGE_TYPE, MYPROC, &
+                                    CFILETYPE
 !
 IMPLICIT NONE
 !
@@ -63,29 +65,18 @@ IF(  ( HREC=='LAT0' .OR. HREC=='LON0'                                  &
                       .OR. HREC=='LATORI'.OR. HREC=='LONORI'  )        &
    .AND. CSTORAGE_TYPE/='PG' .AND. CSTORAGE_TYPE/='SU'        ) THEN
 
-!    WRITE(NLUOUT,*) ' AROME writing'
-!    WRITE(NLUOUT,*) '-------'
-!    WRITE(NLUOUT,*) ' with CMASK  ', CMASK
-!    WRITE(NLUOUT,*) 'article ', HREC
-!    WRITE(NLUOUT,*) 'not written in file by externalized surface'
-!    WRITE(NLUOUT,*) ' '
 RETURN
 !
 ELSE
 !
    IF (MYPROC==1) THEN
-      CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+      IF (CFILETYPE=='LFI') THEN
+        CALL FMWRIT(COUTFILE,HREC,COUT,ILEN,PFIELD,0,LEN(HCOMMENT),HCOMMENT,KRESP)
+      ELSEIF (CFILETYPE=='FA') THEN
+        CALL WRITE_SURFX0_FA(HREC,PFIELD,KRESP,HCOMMENT)
+      ENDIF
 
-      IF (KRESP /=0) THEN
-!
-         WRITE(NLUOUT,*) ' '
-         WRITE(NLUOUT,*) 'WARNING'
-         WRITE(NLUOUT,*) '-------'
-         WRITE(NLUOUT,*) ' '
-         WRITE(NLUOUT,*) 'error when writing article', HREC,'KRESP=',KRESP
-         WRITE(NLUOUT,*) ' '
-         stop
-      END IF
+      CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
    END IF
 END IF
 

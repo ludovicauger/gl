@@ -248,6 +248,7 @@ DO JLAT=1,360
 !
   ILINE1=COUNT(ZLAT(:)> ZLATMAX)+1
   ILINE2=COUNT(ZLAT(:)>=ZLATMIN)
+  IF ( .NOT. ANY(ZLAT(:)<ZLATMAX .AND. ZLAT(:)>=ZLATMIN) ) CYCLE
 !
 !----------------------------------------------------------------------------
 !

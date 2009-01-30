@@ -1,4 +1,5 @@
 SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
+ & PSLHDA,PSLHDD0,&
  & PGFL,&
  & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
  & PGFL5,&
@@ -41,6 +42,9 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !          PDT     - For a leap-frog scheme (three time level scheme):
 !                     'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
+!          PSLHDA  - Scaling factor of the deformation in f(d) function
+!                    (including the model resolution correction)
+!          PSLHDD0 - Treshold for deformation tensor enhancement
 
 !        INPUT in TL:   ('5' for corresponding trajectory variables)
 !          PGFL    - GFL variables at full levels.
@@ -103,11 +107,13 @@ SUBROUTINE LACDYNAD(CDCONF,KST,KPROF,PDT,&
 !   K.Yessad      19-Aug-2004 Correct some intent attributes (PDT,PGFL).
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!   F. Vana  13-Jan-2009: computation of KAPPA for SLHD
 !  ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC
 USE YOMDIM   , ONLY : NPROMA   ,NFLEVG
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
 USE YOMGMV   , ONLY : NDIMGMV  ,NDIMGMVS ,YT5      ,YT1
@@ -121,6 +127,8 @@ CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDA(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PRE0(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PKAP0(NPROMA,NFLEVG) 
@@ -175,6 +183,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "lassiead.intfb.h"
 #include "lasure.intfb.h"
 #include "lattesad.intfb.h"
+#include "latte_kappaad.intfb.h"
 #include "lattexad.intfb.h"
 #include "laventad.intfb.h"
 
@@ -198,6 +207,15 @@ ZGAGT0M(:,:)=0.0_JPRB
 ZTOD5(:,:)=0.0_JPRB
 ZSDIV0(:)=0.0_JPRB
 ZSDIV5(:)=0.0_JPRB
+
+!     ------------------------------------------------------------------
+
+!*       6.    COMPUTATION OF "KAPPA" 
+!              ----------------------
+
+IF (LSLHD.AND.(.NOT.LSLHD_STATIC)) THEN
+  CALL LATTE_KAPPAAD(KST,KPROF,ZDTS2,PSLHDA,PSLHDD0,PGMV,PGMV5,PB2)
+ENDIF
 
 !     ------------------------------------------------------------------
 

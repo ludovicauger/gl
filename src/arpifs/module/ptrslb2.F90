@@ -39,6 +39,7 @@ SAVE
 !     MSLB2VCVWEI  - SLB2-pointer for the weight used in the vertical integrals.
 !     MSLB2KAPPA   - SLB2-pointer for the KAPPA function controlling SLHD 
 !                    (valid at t0)
+!     MSLB2KAPPA5  - trajectory of the KAPPA function (MSLB2KAPPA)
 !     MSLB2GWF     - SLB2-pointer to store full level "gw" at t or t-dt.
 !     MSLB2GDW     - SLB2-pointer to store full level "g dw" at t or t-dt.
 !     MSLB2GWS     - SLB2-pointer to store "g w_surf" at t or t-dt.
@@ -68,6 +69,7 @@ INTEGER(KIND=JPIM) :: MSLB2T15
 INTEGER(KIND=JPIM) :: MSLB2Q15
 INTEGER(KIND=JPIM) :: MSLB2VCVWEI
 INTEGER(KIND=JPIM) :: MSLB2KAPPA
+INTEGER(KIND=JPIM) :: MSLB2KAPPA5
 INTEGER(KIND=JPIM) :: MSLB2GWF
 INTEGER(KIND=JPIM) :: MSLB2GDW
 INTEGER(KIND=JPIM) :: MSLB2GWS

@@ -65,6 +65,8 @@ USE YOMMP    , ONLY : MYPROC   ,MYSETA   ,NBSETSP, MYSETW, MYSETV
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !      D. Paradis & R. El Khatib : 04-07-22 GRIBEX
 !        R. El Khatib & O.Spaniel : B_level + fullpos inline, correction
+!        R. El Khatib, thanks to Alex Deckmin 12-Jan-2009 Bugfix for large
+!                      number of mpi tasks
 !     ------------------------------------------------------------------
 #endif
 
@@ -139,7 +141,9 @@ ENDDO
 
 !*       1.3.2 For my fields : receive, pack and send them back
 
-CALL FAVEUR(IREP,NSCRTCH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+IF (IFIELDS > 0) THEN
+  CALL FAVEUR(IREP,NSCRTCH,INGRIB,INBPDG,INBCSP,ISTRON,IPUILA,IDMOPL)
+ENDIF
 DO JF=1,KFIELDG
   IF (IASPIO(JF) == MYPROC) THEN
     DO JS=ISPN,ISPX

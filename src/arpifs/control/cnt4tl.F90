@@ -16,8 +16,7 @@ USE YOMCT0   , ONLY : LFPART2   ,LNHDYN   ,NCONF    ,NSTOP    ,NFRPOS   ,NFRISP 
  & LELAM
 USE YOMCT0B  , ONLY : LECMWF
 USE YOMCT2   , ONLY : NSTAR2   ,NSTOP2
-USE YOMCT3   , ONLY : NSTEP    ,LRECALL_SUHDF_IN_CNT4
-USE YOMDYNA  , ONLY : LSLHD
+USE YOMCT3   , ONLY : NSTEP
 USE YOMDYN   , ONLY : TSTEP    ,TDT      ,LSTRHD   ,LSIDG    ,HDTIME_STRHD ,&
  & NSITER   ,NCURRENT_ITER
 USE YOMECTAB , ONLY : NTSLVSTST
@@ -123,6 +122,7 @@ USE CONTROL_VECTORS
 !   B. Chapnik    02-May-2007 fgat : temporal loop considered only if tstep corresponds to tslot
 !                                    and call to stepo only when needed
 !   Y. Seity     11-Jan-2008 : add ISHISTS for surfex output files   
+!   F. Vana   13-Jan-2009 : Removed special specHD setup when LSLHD
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -191,7 +191,7 @@ INTEGER(KIND=JPIM) :: IACTIM,IDIGLST,IOUTTYPE, ISTOP, J, JS, JSTEP, I, IAVARE &
 INTEGER(KIND=JPIM) :: IHOUR, IMIN, IVALUES(9)
 REAL(KIND=JPRB) :: ZSEC, ZT1, ZT2
 
-LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT, LLSLHD_TL, llevs
+LOGICAL :: LL3DVAR, LLDIAB, LLFDBOP, LLMLPP, LLPLPP, LLSLOT, llevs
 LOGICAL :: LLSPNRM,LLGPNRM, LLSLOT2, LLFGATLAM
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
@@ -228,8 +228,6 @@ END INTERFACE
 #include "stepo.intfb.h"
 #include "stepotl.intfb.h"
 #include "sbs5to3.intfb.h"
-#include "suehdf.intfb.h"
-#include "suhdf.intfb.h"
 #include "suhdu.intfb.h"
 #include "suheg.intfb.h"
 #include "sunhsi.intfb.h"
@@ -385,24 +383,10 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
     ENDIF
 
     ! * HD scheme:
-    LLSLHD_TL=.FALSE.
-    IF (LSLHD.AND.(JSTEP == NSTAR2)) THEN
-      ! * No SLHD diffusion in the TL code => the .etup of the horizontal
-      !   diffusion must be done again because the setup of the horizontal
-      !   done in the direct code was a "SLHD" one.
-      !   When called, SUHDU resets HDTIME_STRHD to ABS(TDT) and the second
-      !   call to SUHDU does nothing for jstep=nstart2.
-      CALL SUHDF(LLSLHD_TL)
-      IF (LSTRHD) THEN
-        HDTIME_STRHD=-1.0_JPRB
-        CALL SUHDU(LLSLHD_TL)
-      ENDIF
-      LRECALL_SUHDF_IN_CNT4=.TRUE.
-    ENDIF
     IF (LSTRHD) THEN
       ! * This call to SUHDU actually does something in a leap-frog scheme if
       !   TDT=2TSTEP for the current jstep, and TDT=TSTEP for the previous one.
-      CALL SUHDU(LLSLHD_TL)
+      CALL SUHDU
     ENDIF
 
   ELSE
@@ -413,14 +397,6 @@ IF (LLFGATLAM .AND. (ALL(NTSLVSTST /= JSTEP)) .AND. (JSTEP /= ISTOP)) CYCLE
     ENDIF
 
     ! * HD scheme:
-    LLSLHD_TL=.FALSE.
-    IF (LSLHD.AND.(JSTEP == NSTAR2)) THEN
-      ! * No SLHD diffusion in the TL code => the setup of the horizontal
-      !   diffusion must be done again because the setup of the horizontal
-      !   done in the direct code was a "SLHD" one.
-      CALL SUEHDF(LLSLHD_TL)
-      LRECALL_SUHDF_IN_CNT4=.TRUE.
-    ENDIF
 
   ENDIF
 

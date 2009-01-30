@@ -20,9 +20,7 @@ SUBROUTINE CPDYDDH (&
  & PQL,PQN,PQLL,PQLM,PQNL,PQNM,&
  & PGFL, &
  !     OUTPUT .
- & PUZ, PVM, PDHCV, PENTRA, PENTRV,&
- !     INPUT-TEST .
- & CDLOCK)  
+ & PUZ, PVM, PDHCV, PENTRA, PENTRV)
 !---------------------------------------------------------------------------
 !**** *CPDYDDH*  - CALCUL DES VARIABLES ET FLUX/TENDANCES DYNAMIQUES
 !                  DIAGNOSTICS PAR DOMAINES HORIZONTAUX (DDH)
@@ -328,11 +326,6 @@ SUBROUTINE CPDYDDH (&
 !       PENTRA        : specific entropy of dry air "Sd", on layers.
 !       PENTRV        : specific entropy of water vapour "Sv", on layers.
 
-!     INPUT-TEST
-!     ----------
-!       CDLOCK        : contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !     ORIGINAL
 !     --------
 !     91-03-04, Alain Joly.
@@ -360,7 +353,8 @@ SUBROUTINE CPDYDDH (&
 !     30-Aug-2005 K. Yessad  DDH for NH model.
 !   2006-04-16, T. Kovacic: AROME DDH.
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
-! 17-09-08   O. Riviere New data flux for diag. if LFLEXDIA=.TRUE.
+!   17-09-08   O. Riviere New data flux for diag. if LFLEXDIA=.TRUE.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -481,7 +475,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVM(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDHCV(KPROMA,0:KFLEV,NDHCVSU) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTRA(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PENTRV(KPROMA,KFLEV) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -538,8 +531,6 @@ IF (LHOOK) CALL DR_HOOK('CPDYDDH',0,ZHOOK_HANDLE)
 !     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPDYDDH') CALL ABOR1('CPDYDDH: BAD NUMBER OF ARGUMENTS!')
 
 IF (NDPSFI==1 .AND. LRWSDLR) THEN
   CALL ABOR1(' CPDYDDH: NDPSFI=1 not coded for LRWSDLR=T!!')
@@ -942,30 +933,65 @@ IF ( LHDHKS ) THEN
       ENDIF
       
     CASE DEFAULT
-      DO JLEV = 1, KFLEV
-        DO JROF=KSTART,KPROF
-          IF(LHDQLN) THEN
-!           VQL
-            PDHCV(JROF,JLEV,IDHCV+9) = PQL(JROF,JLEV)*ZDELPREV(JROF,JLEV)
-!           VQN
-            PDHCV(JROF,JLEV,IDHCV+10) = PQN(JROF,JLEV)*ZDELPREV(JROF,JLEV)
-            IF ( L3MT.OR.LSTRAPRO )THEN
-!             VQR
-              PDHCV(JROF,JLEV,IDHCV+11) = &
-              &        PGFL(JROF,JLEV,YR%MP)*ZDELPREV(JROF,JLEV)
-!             VQS
-              PDHCV(JROF,JLEV,IDHCV+12) = &
-              &        PGFL(JROF,JLEV,YS%MP)*ZDELPREV(JROF,JLEV)
-            ENDIF
-          ENDIF     
-!         VNT
-          PDHCV(JROF,JLEV,IDHCV+9+NHDQLNVA+NHDPASVA)&
-           & =PNEB(JROF,JLEV)*ZDELPREV(JROF,JLEV)  
-!         VOM
-          PDHCV(JROF,JLEV,IDHCV+10+NHDQLNVA+NHDPASVA)&
-           & =POMEGA(JROF,JLEV)*ZDELPREV(JROF,JLEV)  
+      IF(LFLEXDIA) THEN
+        IF(LHDQLN) THEN
+          !VQL
+          ZTMPAF(KSTART:KPROF,1:KFLEV)=&
+          &ZDELPREV(KSTART:KPROF,1:KFLEV)*PQL(KSTART:KPROF,1:KFLEV)
+          CALL ADD_FIELD_3D(ZTMPAF,'VQL','V','ARP',.TRUE.,.TRUE.) 
+          !VQN
+          ZTMPAF(KSTART:KPROF,1:KFLEV)=&
+          &ZDELPREV(KSTART:KPROF,1:KFLEV)*PQN(KSTART:KPROF,1:KFLEV)
+          CALL ADD_FIELD_3D(ZTMPAF,'VQN','V','ARP',.TRUE.,.TRUE.) 
+        ENDIF
+        IF(L3MT.OR.LSTRAPRO) THEN
+          !VQR
+          ZTMPAF(KSTART:KPROF,1:KFLEV)=&
+          &ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,YR%MP)
+          CALL ADD_FIELD_3D(ZTMPAF,'VQR','V','ARP',.TRUE.,.TRUE.) 
+          !VQS
+          ZTMPAF(KSTART:KPROF,1:KFLEV)=&
+          &ZDELPREV(KSTART:KPROF,1:KFLEV)*PGFL(KSTART:KPROF,1:KFLEV,YS%MP)
+          CALL ADD_FIELD_3D(ZTMPAF,'VQS','V','ARP',.TRUE.,.TRUE.) 
+        ENDIF
+
+        !VNT
+        ZTMPAF(KSTART:KPROF,1:KFLEV)=&
+        &ZDELPREV(KSTART:KPROF,1:KFLEV)*PNEB(KSTART:KPROF,1:KFLEV)
+        CALL ADD_FIELD_3D(ZTMPAF,'VNT','V','ARP',.TRUE.,.TRUE.) 
+
+        !VOM
+        ZTMPAF(KSTART:KPROF,1:KFLEV)=&
+        &ZDELPREV(KSTART:KPROF,1:KFLEV)*POMEGA(KSTART:KPROF,1:KFLEV)
+        CALL ADD_FIELD_3D(ZTMPAF,'VOM','V','ARP',.TRUE.,.TRUE.) 
+
+      ELSE
+      
+        DO JLEV = 1, KFLEV
+          DO JROF=KSTART,KPROF
+            IF(LHDQLN) THEN
+!             VQL
+              PDHCV(JROF,JLEV,IDHCV+9) = PQL(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+!             VQN
+              PDHCV(JROF,JLEV,IDHCV+10) = PQN(JROF,JLEV)*ZDELPREV(JROF,JLEV)
+              IF ( L3MT.OR.LSTRAPRO )THEN
+!               VQR
+                PDHCV(JROF,JLEV,IDHCV+11) = &
+                &        PGFL(JROF,JLEV,YR%MP)*ZDELPREV(JROF,JLEV)
+!               VQS
+                PDHCV(JROF,JLEV,IDHCV+12) = &
+                &        PGFL(JROF,JLEV,YS%MP)*ZDELPREV(JROF,JLEV)
+              ENDIF
+            ENDIF     
+!           VNT
+            PDHCV(JROF,JLEV,IDHCV+9+NHDQLNVA+NHDPASVA)&
+             & =PNEB(JROF,JLEV)*ZDELPREV(JROF,JLEV)  
+!           VOM
+            PDHCV(JROF,JLEV,IDHCV+10+NHDQLNVA+NHDPASVA)&
+            & =POMEGA(JROF,JLEV)*ZDELPREV(JROF,JLEV)  
+          ENDDO
         ENDDO
-      ENDDO
+      ENDIF !LFLEXDIA
   END SELECT
 ENDIF
 

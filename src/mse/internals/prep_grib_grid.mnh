@@ -145,6 +145,9 @@ SELECT CASE (ISEC1(2))
     ELSE IF (ISEC2(1)==0) THEN
       WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Mocage model'
       HINMODEL='MOCAGE'
+    ELSE IF (ISEC2(1)==1) THEN
+      WRITE (KLUOUT,'(A)') ' | Grib file from French Weather Service - Aladin Reunion model'
+      HINMODEL='ALADIN'
     ENDIF
 
   CASE DEFAULT
@@ -164,8 +167,9 @@ IF (ALLOCATED(NINLO)) DEALLOCATE(NINLO)
 !
 SELECT CASE (ISEC2(1))
 
-     CASE (3)
+     CASE (1,3)
      ! 3.1 Lambert conformal projection (ALADIN files)
+     ! or Mercator projection (ALADIN REUNION files)
        NY = ISEC2(3) 
        NX = ISEC2(2)
        NNI= NX * NY
@@ -282,6 +286,24 @@ SELECT CASE (ISEC2(1))
        XLAP  = ISEC2(15)/1000.
        XLOP  = ISEC2(16)/1000.
      !
+     
+     CASE (1)  
+     ! 4.4 Mercator  projection (ALADIN Reunion files)
+     !
+       HGRIDTYPE='AROME     '
+       XY = (ISEC2(3)-1)*ISEC2(14)
+       XX = (ISEC2(2)-1)*ISEC2(13)
+       
+       XLAT0 = ISEC2(9) / 1000.
+       XLON0 = 0.
+       IF (XLON0 > 180.) XLON0 = XLON0 - 360.
+       XLATOR= ISEC2(4)  / 1000.
+       XLONOR= ISEC2(5)  / 1000.
+       IF (XLONOR > 180.) XLONOR = XLONOR - 360.
+
+       XRPK  = 0.
+       XBETA = 0.
+
      CASE DEFAULT
        WRITE (KLUOUT,'(A)') 'No such projection implemented in prep_grib_grid',ISEC2(1)
        CALL ABOR1_SFX('PREP_GRIB_GRID: UNKNOWN PROJECTION')

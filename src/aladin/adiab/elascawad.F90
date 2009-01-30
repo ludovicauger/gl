@@ -2,21 +2,19 @@
 !ocl list_copy(32,PVCUICO)
 SUBROUTINE ELASCAWAD(&
  ! --- INPUT -------------------------------------------------
- & KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX,&
- & KDLUN,KDLUX,KDGUN,KDGUX,&
- & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,&
+ & KPROMB,KSTART,KPROF,KFLEV,&
+ & KDLUN,KDLUX,&
+ & KFLDN,KWIS,KHOR,&
  & LDSLHD,LDSLHDQUAD,&
  ! --- OUTPUT (input in TL) ----------------------------------
  & PLON,PLAT,PLEV,PKAPPA,&
  ! --- INPUT -------------------------------------------------
  & PLON5,PLAT5,PLEV5,PKAPPA5,&
- & PVETAF,PVETAH,KVAUT,&
+ & PVETAF,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
  ! --- INPUT/OUTPUT (output in TL) ---------------------------
  & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
- & PDVER,PVINTW,PVINTWSLD,&
- ! --- INPUT-TEST --------------------------------------------
- & CDLOCK)  
+ & PDVER,PVINTW,PVINTWSLD)
 
 !**** *ELASCAWAD  -  semi-Lagrangian scheme (adjoint code):
 !                 Storage of Coordinates And Weights.
@@ -39,22 +37,13 @@ SUBROUTINE ELASCAWAD(&
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension for grid-point quantities.
 !          KPROMB  - horizontal dimension for interpolation point quantities.
 !          KSTART  - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
 !          KFLEV   - vertical dimension.
-!          KGLN    - lower dimension for latitude.
-!          KGLX    - upper dimension for latitude.
 !          KDLUN   - the right edge of C+I zone of LAM area
 !          KDLUX   - the left  edge of C+I zone of LAM area
-!          KDGUN   - the bottom edge of C+I zone of LAM area
-!          KDGUX   - the upper  edge of C+I zone of LAM area
 !          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
-!          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
-!                    address of the element corresponding to
-!                    (ILON=1,IGL) in the KPROMB arrays.
 !          KWIS    - kind of interpolation.
 !          KHOR    - 0: Horizontal interpolation for each level
 !                       of a 3D variable.
@@ -73,7 +62,6 @@ SUBROUTINE ELASCAWAD(&
 !                    at instant "t" for the final point F
 !  -----------------------------------------------------------------
 !          PVETAF  - Values of ETA at full levels
-!          PVETAH  - Values of ETA at half levels.
 !          KVAUT   - Help table for vertical box search: gives the number
 !                    of the layer or interlayer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation coef.
@@ -108,9 +96,6 @@ SUBROUTINE ELASCAWAD(&
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments. 
 
 !        Implicit arguments :
 !        --------------------
@@ -139,15 +124,14 @@ SUBROUTINE ELASCAWAD(&
 !        Modifications:
 !        02-Jun-2008 A. Bogatchev - USE YOMLASCAW et c.
 !        F. Vana  23-Jul-2008 : weights driven interpolation (including SLHD)
-
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMMP    , ONLY : NFRSTLOFF
-USE YOMDYNA  , ONLY : LSLHD_OLD,SLHDKMIN ,SLHDKMAX , &
- &                    SLHDEPSH
+USE YOMDYNA  , ONLY : LSLHD_OLD,SLHDKMIN ,SLHDKMAX ,SLHDEPSH
 USE YOMLASCAW, ONLY : KPDUP
 
 !     ------------------------------------------------------------------
@@ -156,19 +140,12 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
@@ -182,7 +159,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV)  ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1) 
@@ -197,7 +173,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(KPROMB,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMB,KFLEV,3)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVINTWSLD(KPROMB,KFLEV,3)
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ----------------------------------------------------------------
 
@@ -255,12 +230,6 @@ FDQUAD3(PD)= 0.5_JPRB*PD - 0.25_JPRB
 !     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELASCAWAD',0,ZHOOK_HANDLE)
-
-!     ----------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'ELASCAWAD') CALL ABOR1('ELASCAWAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ----------------------------------------------------------------
 

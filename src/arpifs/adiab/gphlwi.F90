@@ -1,4 +1,4 @@
-SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW,CDLOCK)
+SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW)
 
 !**** *GPHLWI* - to half-levels interpolation weights
 
@@ -22,10 +22,6 @@ SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW,CDLOCK)
 
 !         OUTPUT:
 !          PWW     - vertical weight.
-
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments : none.
 !        --------------------
@@ -53,6 +49,7 @@ SUBROUTINE GPHLWI(KPROMA,KSTART,KPROF,PLNPR,PALPH,PWW,CDLOCK)
 !        Modified 02-07-02 by C. Fischer : remove pww5 computation + intents
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K.Yessad      20-Mar-2006 Cleaning + optimisation
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -70,7 +67,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLNPR(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PALPH(KPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWW(KPROMA,NFLEVG) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -79,17 +75,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPHLWI',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPHLWI') CALL ABOR1('GPHLWI: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

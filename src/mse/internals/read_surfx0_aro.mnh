@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!        May 2008 Reading from a FA file for ARPEGE - A.Alias
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -42,7 +43,7 @@
 !
 USE MODI_FMREAD
 !
-USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT,NMASDEV, NIU
+USE MODD_IO_SURF_ARO,        ONLY : COUT, CFILE, NLUOUT,NMASDEV, NIU, CFILETYPE
 !
 IMPLICIT NONE
 !
@@ -72,18 +73,14 @@ ELSE
 !
 !-------------------------------------------------------------------------------
 !
-CALL FMREAD(CFILE,HREC,COUT,ILEN,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  IF (CFILETYPE=='LFI') THEN
+    CALL FMREAD(CFILE,HREC,COUT,ILEN,PFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL READ_SURFX0_FA(HREC,PFIELD,KRESP,HCOMMENT)
+  END IF
 !
 END IF
 !
-IF (KRESP /=0) THEN
-  WRITE(NLUOUT,*) ' '
-  WRITE(NLUOUT,*) 'WARNING'
-  WRITE(NLUOUT,*) '-------'
-  WRITE(NLUOUT,*) ' '
-  WRITE(NLUOUT,*) 'error when reading article', HREC,'KRESP=',KRESP
-  WRITE(NLUOUT,*) 'default value may be used, who knows???'
-  WRITE(NLUOUT,*) ' '
-ENDIF
+CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !-------------------------------------------------------------------------------
 END SUBROUTINE READ_SURFX0_ARO

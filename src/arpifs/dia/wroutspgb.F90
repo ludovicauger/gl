@@ -42,6 +42,7 @@ SUBROUTINE WROUTSPGB(PSPFLD,KSHMAX,KGRIBIO,CDLEVTYPE)
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        G. Radnoti:   25-Aug-2004 treatment of tstep<0 for LTWINC
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
+!       R. El Khatib : 23-Oct-2008 use suofname
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -53,9 +54,8 @@ USE YOMVAR   , ONLY : NSIM4D   ,MCGLVEC  ,MBGVEC   ,LTRREF   ,&
  & LTWCGL  
 USE YOMSKF   , ONLY : MSKFVEC  ,LTWSKFY  ,LTWSKFZ
 USE YOMDIM   , ONLY : NSPEC2
-USE YOMOP    , ONLY : CFNSH    ,CFNRF    ,CFNAN    ,&
- & CFNGR    ,CFNINSH  ,CFNBGV   ,CFNCGL   ,&
- & CFNSKFY  ,CFNSKFZ  ,LINC     ,NLPATH  
+USE YOMOP    , ONLY : CFNRF    ,CFNAN    ,CFNGR    ,CFNINSH  ,CFNBGV   ,&
+ & CFNCGL   ,CFNSKFY  ,CFNSKFZ  ,LINC
 USE YOMMP    , ONLY : NOUTTYPE
 USE YOMDYN   , ONLY : TSTEP
 USE IOSTREAM_MIX , ONLY : SETUP_IOSTREAM, SETUP_IOREQUEST, IO_PUT, &
@@ -87,6 +87,7 @@ TYPE(TYPE_IOSTREAM) :: YL_IOSTREAM
 TYPE(TYPE_IOREQUEST) :: YL_IOREQUEST
 
 #include "abor1.intfb.h"
+#include "suofname.intfb.h"
 
 !     ------------------------------------------------------------------
 
@@ -205,18 +206,8 @@ IF(NOUTTYPE /= 2.AND. KSHMAX > 0 )THEN
       
   ELSE
 
-    CLFNSH=' '
-    CLFNSH(1:NLPATH+4) = CFNSH(1:NLPATH+4)
-    IF (NSTEP < 0) THEN
-      WRITE(CLFNSH(NLPATH+5:),'(I5.4)') NSTEP
-    ELSE
-      IF (LINC) THEN
-        IINC = NINT(REAL(NSTEP,JPRB)*TSTEP/3600._JPRB)
-      ELSE
-        IINC = NSTEP
-      ENDIF
-      WRITE(CLFNSH(NLPATH+5:),'("+",I6.6)') IINC
-    ENDIF
+    CALL SUOFNAME(KSTEP=NSTEP,KDIGITS=6,CDLABEL='ICMSH',CDOFNAME=CLFNSH)
+
   ENDIF
 
 ENDIF

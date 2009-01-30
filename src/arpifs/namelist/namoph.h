@@ -1,5 +1,5 @@
 !     ------------------------------------------------------------------
 
-NAMELIST/NAMOPH/LINC,CFNHWF,NCADFORM
+NAMELIST/NAMOPH/LINC,CFNHWF,NCADFORM,CEFNLSH,LBCINC
 !     ------------------------------------------------------------------
 

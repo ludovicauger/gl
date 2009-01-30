@@ -1165,24 +1165,18 @@ implicit none
 
 INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
 INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
-CHARACTER(len=13), INTENT(IN) :: nomfic
+CHARACTER(LEN=13) , INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: iret, iword, kel, j, jc, iobs0
-INTEGER(KIND=JPIM) :: nbchannels, iterr(4), nulbufr
-INTEGER(KIND=JPIM) :: isat, iprod, icanal, icanalcep, id_freq
-LOGICAL            :: l_ir,l_vis,l_clvw,l_csvw,l_mvw
-REAL(KIND=JPRB)    :: zlat, zlon
+INTEGER(KIND=JPIM) :: nbwagons, iterr(6), nulbufr
+INTEGER(KIND=JPIM) :: isatid, iprod, icanal, icanalcep, id_freq
+REAL(KIND=JPRB)    :: zlat, zlon, qi1, qi2, qi3
 REAL(KIND=JPRB)    :: ZHOOK_HANDLE
  
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GEOWIND',0,ZHOOK_HANDLE)
  
-iterr=0
+iterr(:)=0
 iret=0
-l_ir=.true.
-l_vis=.true.
-l_clvw=.true.
-l_csvw=.false.
-l_mvw=.true.
-nbchannels = 2
+nbwagons = 2
 iobs0=kobs
 
 ! Read in bufr file 
@@ -1217,15 +1211,16 @@ iret=0
      if (ktdlst(1) .ne. 310014) go to 100  ! controle du type de codage
   endif
 
-  subset : do j=1,ksup(6)
-    zlat  = values((j-1)*kel+12)
-    zlon  = values((j-1)*kel+13)
-    isat  = int(values((j-1)*kel+1))
-    iprod = int(values((j-1)*kel+2))
+  subset : do j=0,ksup(6)-1
+    zlat  = values(j*kel+12)
+    zlon  = values(j*kel+13)
+    isatid= int(values(j*kel+1))
+    iprod = int(values(j*kel+2))
+    icanal= int(values(j*kel+15))
 
 ! ----->> recuperation et controle de la date
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+6:(j-1)*kel+11)) == 0) then
-      call bator_verifdate(int(values((j-1)*kel+6:(j-1)*kel+11)),iret)
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values(j*kel+6:j*kel+11)) == 0) then
+      call bator_verifdate(int(values(j*kel+6:j*kel+11)),iret)
       if (iret /= 0) then
         iterr(1)=iterr(1)+1
         cycle subset
@@ -1234,83 +1229,75 @@ iret=0
       iterr(1) = iterr(1) + 1
       cycle subset
     endif
-
 ! rejet si latitude ou longitude hors sphere
-    if (abs(zlat) > 90. .or. abs(zlon) > 180.) then 
-      iterr(1) = iterr(1)+1
-      cycle subset
-    endif
-
-! rejet si satellite incorrect
-!   if (isat /= 52 .and. isat /= 54)           cycle subset
-
-! rejet si producteur non prevu
-    if (iprod /= 254 .and. iprod /= 160 .and. &
-      & iprod /= 34 .and. iprod /= 173) then
+    if (abs(zlat) > 90._jprb .or. abs(zlon) > 180._jprb) then 
       iterr(2) = iterr(2)+1
       cycle subset
     endif
 
-! rejet si pression incorrecte
-    if (values((j-1)*kel+16) == RABSI) then
+    ! rejet (sans erreur) si canal(bufr code) non voulu
+    if(isatid<1 .or. isatid>size(LAMVMAP_SATBYCH,1)) cycle subset
+    if(icanal<1 .or. icanal>size(LAMVMAP_SATBYCH,2)) cycle subset
+    if(.not.LAMVMAP_SATBYCH(isatid,icanal)) cycle subset
+
+! rejet si pression manquante
+    if (values(j*kel+16) == RABSI) then
       iterr(3) = iterr(3)+1
       cycle subset
     endif
 
-! rejet si canal hors [1-3,5,7]
-    icanal = int(values((j-1)*kel+15))
-
-    if (icanal == 1) then 
-       if ( .not. l_ir)         cycle subset
-    else if (icanal == 2) then
-       if ( .not. l_vis)        cycle subset
-    else if (icanal == 3) then
-       if ( .not. l_clvw)       cycle subset
-    else if (icanal == 5) then
-       if ( .not. l_csvw)       cycle subset
-    else if (icanal == 7) then
-       if ( .not. l_mvw)        cycle subset
-    else
-                                cycle subset
-    endif
-
 ! rejet si le vent est incorrect
-    if (int(values((j-1)*kel+17)) > 360 &
-      & .or. values((j-1)*kel+18) == RABSI) then
+    if (int(values(j*kel+17)) > 360._jprb &
+      & .or. values(j*kel+18) == RABSI) then
        iterr(4) = iterr(4)+1
        cycle subset
+    endif
+
+! rejet si producteur non prevu
+    if (iprod /= 254 .and. iprod /= 160 .and. &
+      & iprod /= 34 .and. iprod /= 173) then
+      iterr(5) = iterr(5)+1
+      cycle subset
+    endif
+
+! for each centre the order of QI values is different, but should be harmonized here to put the following
+! QI_1: MPEF FG-QI
+! QI_2: rff
+! QI_3: MPEF noFG-QI
+    if (iprod==254 .and. isatid<55) then             ! EUMETSAT MET<
+        qi1= values(j*kel+211)
+        qi2= RABSO                                   ! deja valeur par defaut 
+        qi3= values(j*kel+235)
+    else if ( iprod==34 &                            ! JAPAN
+      & .or. (iprod==254 .and. isatid>=55) )  then   ! EUMETSAT >=MSG
+        qi1= values(j*kel+211)
+        qi2= values(j*kel+259)
+        qi3= values(j*kel+235)
+    else if (iprod==160 .or. iprod==173) then        ! NESDIS || EARS MODIS
+        qi1= values(j*kel+239)
+        qi2= values(j*kel+225)
+        qi3= values(j*kel+211)
+    else
+        iterr(6) = iterr(6)+1
+        cycle subset
     endif
 
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=3
     ZENT(kobs,NCIRFL)=11111
     ZENT(kobs,NCIOCH)=int(ksec1(7))*10000000+icanal*1000000+iprod*1000+90
-    write(CLSID(kobs),'(5x,i3.3)') isat ! ident
-    ZENT(kobs,NCIDAT)=values((j-1)*kel+6)*10000+values((j-1)*kel+7)*100+values((j-1)*kel+8)
-    ZENT(kobs,NCIETM)=values((j-1)*kel+9)*10000+values((j-1)*kel+10)*100+values((j-1)*kel+11)
+    write(CLSID(kobs),'(5x,i3.3)') isatid ! ident
+    ZENT(kobs,NCIDAT)=values(j*kel+6)*10000+values(j*kel+7)*100+values(j*kel+8)
+    ZENT(kobs,NCIETM)=values(j*kel+9)*10000+values(j*kel+10)*100+values(j*kel+11)
     ZENT(kobs,NCILAT)=zlat
     ZENT(kobs,NCILON)=zlon
-    ZENT(kobs,NCINLV)=nbchannels
+    ZENT(kobs,NCINLV)=nbwagons
     ZENT(kobs,NCIRLN)=ktdlst(1) 
 
-! for each centre the order of QI values is different, but should be harmonized here to put the following
-! QI_1: MPEF FG-QI
-! QI_2: rff
-! QI_3: MPEF noFG-QI
-    if (iprod == 254) then          ! EUMETSAT
-        ZENTSUP(kobs,1)= values((j-1)*kel+211)
-        ZENTSUP(kobs,2)= RABSO                 ! deja valeur par defaut 
-        ZENTSUP(kobs,3)= values((j-1)*kel+235)
-    else if (iprod == 160) then     ! NESDIS
-        ZENTSUP(kobs,1)= values((j-1)*kel+239)
-        ZENTSUP(kobs,2)= values((j-1)*kel+225)
-        ZENTSUP(kobs,3)= values((j-1)*kel+211)
-    else if (iprod ==  34) then     ! JMA
-        ZENTSUP(kobs,1)= values((j-1)*kel+211)
-        ZENTSUP(kobs,2)= values((j-1)*kel+259)
-        ZENTSUP(kobs,3)= values((j-1)*kel+235)
-    endif
-    ZENTSUP(kobs,4)= iprod                    ! centre origine
+    ZENTSUP(kobs,1)= qi1                          ! QIs
+    ZENTSUP(kobs,2)= qi2
+    ZENTSUP(kobs,3)= qi3
+    ZENTSUP(kobs,4)= iprod                        ! centre origine (from iprod)
 
 ! Computational Method as CEP
     if (icanal == 1 ) icanalcep = 1
@@ -1320,25 +1307,25 @@ iret=0
     if (icanal == 7 ) icanalcep = 3
 
 ! update of the computational Method for satellites with more than one channel per band (computational Method)
-    CALL SATOBFREQ(isat,values((j-1)*kel+19),id_freq) ! satid, channel freq, cep id_freq 
-    ZENTSUP(kobs,5) = icanalcep + 100 * id_freq  ! comp_method@satob
-    ZENTSUP(kobs,6) = values((j-1)*kel+19)       ! chan_freq@satob
-    ZENTSUP(kobs,7) = values((j-1)*kel+21)       ! tb@satob
-    ZENTSUP(kobs,8) = values((j-1)*kel+25)       ! zenith@satob
+    CALL SATOBFREQ(isatid,values(j*kel+19),id_freq) ! satid, channel freq, cep id_freq 
+    ZENTSUP(kobs,5) = icanalcep + 100 * id_freq   ! comp_method@satob
+    ZENTSUP(kobs,6) = values(j*kel+19)            ! chan_freq@satob
+    ZENTSUP(kobs,7) = values(j*kel+21)            ! tb@satob
+    ZENTSUP(kobs,8) = values(j*kel+25)            ! zenith@satob
 
-    wagons : do jc=1,nbchannels
+    wagons : do jc=1,nbwagons
       kw=kw+1
       if (jc == 1) then
         ZWAGON(kw,1)=3
-        ZWAGON(kw,2)=values((j-1)*kel+16)      ! pression
-        ZWAGON(kw,3)=values((j-1)*kel+18)      ! ff
-        ZWAGON(kw,4)=values((j-1)*kel+17)      ! dd
-        ZWAGON(kw,5)= 2063                     ! iflg
+        ZWAGON(kw,2)=values(j*kel+16)      ! pression
+        ZWAGON(kw,3)=values(j*kel+18)      ! ff
+        ZWAGON(kw,4)=values(j*kel+17)      ! dd
+        ZWAGON(kw,5)= 2063                 ! iflg
       else if (jc == 2) then
         ZWAGON(kw,1)=2
-        ZWAGON(kw,2)=values((j-1)*kel+16)      ! pression
-        ZWAGON(kw,4)=values((j-1)*kel+21)      ! t
-        ZWAGON(kw,5)= 2063                     ! iflg
+        ZWAGON(kw,2)=values(j*kel+16)      ! pression
+        ZWAGON(kw,4)=values(j*kel+21)      ! t
+        ZWAGON(kw,5)= 2063                 ! iflg
       endif
     enddo wagons
   enddo subset
@@ -1346,12 +1333,18 @@ iret=0
   go to 100
 
 200 continue
-write(BATOUT,*); write(NULOUT,*) '*** GEOWIND Nb d''obs selectionnees :',kobs-iobs0
+if(kobs-iobs0 == 0) then
+  write(BATOUT,*) 'WARNING - GEOWIND format pas de donnees'
+else
+  write(BATOUT,*); write(NULOUT,*) '*** GEOWIND Nb d''obs selectionnees :',kobs-iobs0
+endif
+if(iterr(1)>0) write(BATOUT,'(a36,i8)') 'WARNING date incorrecte '                     ,iterr(1)
+if(iterr(2)>0) write(BATOUT,'(a36,i8)') 'WARNING position incorrecte '                 ,iterr(2)
+if(iterr(3)>0) write(BATOUT,'(a32,i8)') 'WARNING pression incorrecte '                 ,iterr(3)
+if(iterr(4)>0) write(BATOUT,'(a32,i8)') 'WARNING donnees vent incorrectes '            ,iterr(4)
+if(iterr(5)>0) write(BATOUT,'(a32,i8)') 'WARNING rejet producteur /= (34,254,160,173) ',iterr(5)
+if(iterr(6)>0) write(BATOUT,'(a32,i8)') 'WARNING rejet qi/producteur non prevu '       ,iterr(6)
 call flush(BATOUT)
-if(iterr(1)>0) write(BATOUT,'(a36,i8)') 'WARNING position ou date incorrecte ',iterr(1)
-write(BATOUT,'(a32,i8)') 'Rejet producteur /= (34,254,160) ',iterr(2)
-write(BATOUT,'(a32,i8)') 'Rejet pression incorrecte        ',iterr(3)
-write(BATOUT,'(a32,i8)') 'Rejet donnees vent incorrectes   ',iterr(4)
 call pbclose(nulbufr, iret)
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_GEOWIND',1,ZHOOK_HANDLE)
@@ -1613,19 +1606,19 @@ iret=0
      endif
   endif
 
-  subset : do j=1,ksup(6)
+  subset : do j=0,ksup(6)-1
 
 ! controle lat/lon
-    vlat=values((j-1)*kel+15)
-    vlon=values((j-1)*kel+16)
+    vlat=values(j*kel+15)
+    vlon=values(j*kel+16)
     if ((abs(vlat) > 90.).or.(abs(vlon) > 180.)) then
       iterr(1)=iterr(1)+1 
       cycle subset
     endif
 
 ! ----->> recuperation et controle de la date
-    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values((j-1)*kel+9:(j-1)*kel+14)) == 0) then
-      call bator_verifdate(int(values((j-1)*kel+9:(j-1)*kel+14)),iret)
+    if (count((/RABSI,RABSI,RABSI,RABSI,RABSI,RABSI/) == values(j*kel+9:j*kel+14)) == 0) then
+      call bator_verifdate(int(values(j*kel+9:j*kel+14)),iret)
       if (iret /= 0) then
         iterr(1)=iterr(1)+1 
         cycle subset
@@ -1640,15 +1633,15 @@ iret=0
     ZENT(kobs,NCIRFL)=11111
 !   ZENT(kobs,NCIOCH)=NSCAT5
     ZENT(kobs,NCIOCH)=iprod*1000+NSCAT5   ! iprod=85 (LFPW)
-    write(CLSID(kobs),'(5x,i3.3)') int(values((j-1)*kel+1)) ! ident
-    ZENT(kobs,NCIDAT)=values((j-1)*kel+9)*10000+values((j-1)*kel+10)*100+values((j-1)*kel+11)
-    ZENT(kobs,NCIETM)=values((j-1)*kel+12)*10000+values((j-1)*kel+13)*100+values((j-1)*kel+14)
+    write(CLSID(kobs),'(5x,i3.3)') int(values(j*kel+1)) ! ident
+    ZENT(kobs,NCIDAT)=values(j*kel+9)*10000+values(j*kel+10)*100+values(j*kel+11)
+    ZENT(kobs,NCIETM)=values(j*kel+12)*10000+values(j*kel+13)*100+values(j*kel+14)
     ZENT(kobs,NCILAT)=vlat
     ZENT(kobs,NCILON)=vlon
     ZENT(kobs,NCIRLN)=ktdlst(1) ! type de codage bufr
-    ZENTSUP(kobs,3)=values((j-1)*kel+18)  ! cell number
-    ZENTSUP(kobs,4)=values((j-1)*kel+19)  ! cell quality flag
-    ZENTSUP(kobs,5)=values((j-1)*kel+22)  ! number of vector ambiguities
+    ZENTSUP(kobs,3)=values(j*kel+18)  ! cell number
+    ZENTSUP(kobs,4)=values(j*kel+19)  ! cell quality flag
+    ZENTSUP(kobs,5)=values(j*kel+22)  ! number of vector ambiguities
     iw0=kw
     ilev=0
 !Qscat bodies, in short:
@@ -1658,8 +1651,8 @@ iret=0
     inc=5
     wagons : do jc=1,nmxwind
       zu=RABSI ;zv=RABSI             ! reste a RABSI si llmkcmarpl ;initialisation dans screening
-      zff=values((j-1)*kel+20+(jc*inc))
-      zdd=values((j-1)*kel+22+(jc*inc))
+      zff=values(j*kel+20+(jc*inc))
+      zdd=values(j*kel+22+(jc*inc))
       if(.not.llmkcmarpl) then
          if((zff<0._jprb).or.(zff>200._jprb)) cycle wagons
          if((zdd<0._jprb).or.(zdd>360._jprb)) cycle wagons
@@ -1668,23 +1661,23 @@ iret=0
       if(llmkcmarpl) then
          kw=kw+1 ; ilev=ilev+2
          ZWAGON(kw,1)=111
-         ZWAGON(kw,2)=values((j-1)*kel+24+(jc*inc))   ! likelihood
-         ZWAGON(kw,4)=zdd                           ! dd en deg dans llmkcmarpl                
+         ZWAGON(kw,2)=values(j*kel+24+(jc*inc))  ! likelihood
+         ZWAGON(kw,4)=zdd                        ! dd en deg dans llmkcmarpl                
          ZWAGON(kw,5)=iflag
          kw=kw+1
          ZWAGON(kw,1)=112
-         ZWAGON(kw,2)=values((j-1)*kel+24+(jc*inc))   ! likelihood
-         ZWAGON(kw,4)=zff                           ! ff
+         ZWAGON(kw,2)=values(j*kel+24+(jc*inc))  ! likelihood
+         ZWAGON(kw,4)=zff                        ! ff
          ZWAGON(kw,5)=iflag
       endif
       kw=kw+1 ; ilev=ilev+2
       ZWAGON(kw,1)=125
-      ZWAGON(kw,2)=values((j-1)*kel+24+(jc*inc))   ! likelihood
+      ZWAGON(kw,2)=values(j*kel+24+(jc*inc))     ! likelihood
       ZWAGON(kw,4)=zu                            ! vent zonal                 
       if(zu/=RABSI) ZWAGON(kw,5)=iflag
       kw=kw+1
       ZWAGON(kw,1)=124
-      ZWAGON(kw,2)=values((j-1)*kel+24+(jc*inc))   ! likelihood
+      ZWAGON(kw,2)=values(j*kel+24+(jc*inc))     ! likelihood
       ZWAGON(kw,4)=zv                            ! vent meridien              
       if(zv/=RABSI) ZWAGON(kw,5)=iflag
     enddo wagons
@@ -2501,14 +2494,17 @@ END SUBROUTINE bator_lbufr_ssmi
 !========================================================================
 ! ersuwi :  C. Payan
 ! arguments : kobs, kw = derniere obs et dernier wagon remplis
+!   purpose : ERS data from ESA (ersuwi bdm table) reading
+!
+! modifications :
+!   2008/12 : C. Payan - Cleaning (.not.llmkcmarpl case removed, only 2
+!   ambiguous winds permitted)
 !========================================================================
 
 SUBROUTINE bator_lbufr_ersuwi(nomfic,kobs,kw)
 
-USE PARERSCA  ,ONLY : JPANT ,JPCELL
-USE YOMCOCTP  ,ONLY : NSCATT ,NSCATTSQ ,NSCAT2SQ
-USE YOMERSCA  ,ONLY : VALTT
-USE YOMOBS    ,ONLY : LMKCMARPL
+USE PARERSCA  ,ONLY : JPANT
+USE YOMCOCTP  ,ONLY : NSCATT
 
 implicit none
 
@@ -2518,76 +2514,18 @@ INTEGER(KIND=JPIM), INTENT(INOUT) :: kobs
 INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 CHARACTER(len=13), INTENT(IN) :: nomfic
 INTEGER(KIND=JPIM) :: isatid ,nbwsol ,inc, nulbufr
-INTEGER(KIND=JPIM) :: iret ,iword ,kel ,j ,j1 ,j2 ,jc ,jmxwind
-INTEGER(KIND=JPIM) :: iterr(1), ilev, iflag, iobs0 ,ICELL(JPANT)
+INTEGER(KIND=JPIM) :: iret ,iword ,kel ,j ,jc ,jmxwind
+INTEGER(KIND=JPIM) :: iterr(1), ilev, iflag, iobs0
 INTEGER(KIND=JPIB) :: iw0
-INTEGER(KIND=JPIM) :: NULL
-REAL(KIND=JPRB) :: vlat, vlon, zff, zdd, zu, zv ,zinc(jpmxbeam)
-REAL(KIND=JPRB) :: ZVALTT(2,JPCELL) ,ZHOOK_HANDLE
-LOGICAL         :: llmkcmarpl
+REAL(KIND=JPRB) :: vlat, vlon
+REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 IF (LHOOK) CALL DR_HOOK('BATOR_LBUFR_ERSUWI',0,ZHOOK_HANDLE)
 
-NULL=0
 iterr(:)= 0 
 nbwsol = 0  ! valeur min de solutions vents par defaut
 iflag   = 15 ! flag qualite wagon (3 en 1) et (3 en 3)
 iobs0   = kobs
-llmkcmarpl=LMKCMARPL(NSCAT2SQ,NSCATTSQ) !ERS2
-
-if(.not.llmkcmarpl) then
-!***FIND CELL NUMBER AND CHECK CONSISTENCY (adaptation de iniersca + ers1if) 
-! 5. THEORETICAL VALUES FOR INCIDENCE ANGLE (iniersca part)
-     ZVALTT(1,1)=24.7000_JPRB
-     ZVALTT(2,1)=17.9000_JPRB
-     ZVALTT(1,2)=27.2000_JPRB
-     ZVALTT(2,2)=19.8000_JPRB
-     ZVALTT(1,3)=29.5000_JPRB
-     ZVALTT(2,3)=21.7000_JPRB
-     ZVALTT(1,4)=31.8000_JPRB
-     ZVALTT(2,4)=23.500_JPRB
-     ZVALTT(1,5)=34.0000_JPRB
-     ZVALTT(2,5)=25.2000_JPRB
-     ZVALTT(1,6)=36.1000_JPRB
-     ZVALTT(2,6)=26.9000_JPRB
-     ZVALTT(1,7)=38.1000_JPRB
-     ZVALTT(2,7)=28.600_JPRB
-     ZVALTT(1,8)=40.0000_JPRB
-     ZVALTT(2,8)=30.3000_JPRB
-     ZVALTT(1,9)=41.9000_JPRB
-     ZVALTT(2,9)=31.8000_JPRB
-     ZVALTT(1,10)=43.700_JPRB
-     ZVALTT(2,10)=33.4000_JPRB
-     ZVALTT(1,11)=45.4000_JPRB
-     ZVALTT(2,11)=34.9000_JPRB
-     ZVALTT(1,12)=47.0000_JPRB
-     ZVALTT(2,12)=36.4000_JPRB
-     ZVALTT(1,13)=48.6000_JPRB
-     ZVALTT(2,13)=37.8000_JPRB
-     ZVALTT(1,14)=50.1000_JPRB
-     ZVALTT(2,14)=39.2000_JPRB
-     ZVALTT(1,15)=51.5000_JPRB
-     ZVALTT(2,15)=40.6000_JPRB
-     ZVALTT(1,16)=52.9000_JPRB
-     ZVALTT(2,16)=41.9000_JPRB
-     ZVALTT(1,17)=54.3000_JPRB
-     ZVALTT(2,17)=43.1000_JPRB
-     ZVALTT(1,18)=55.5000_JPRB
-     ZVALTT(2,18)=44.4000_JPRB
-     ZVALTT(1,19)=56.8000_JPRB
-     ZVALTT(2,19)=45.6000_JPRB
-     DO j2=2,JPCELL
-       VALTT(1,j2)=(ZVALTT(1,j2) + ZVALTT(1,j2-1))/2.0_JPRB
-       VALTT(2,j2)=(ZVALTT(2,J2) +ZVALTT(2,j2-1))/2.0_JPRB
-       VALTT(3,j2)=VALTT(1,j2)
-     ENDDO
-     VALTT(1,1) =(3._JPRB*ZVALTT(1,1)-ZVALTT(1,2))/2.0_JPRB
-     VALTT(2,1) = (3._JPRB*ZVALTT(2,1)-ZVALTT(2,2))/2.0_JPRB
-     VALTT(3,1) =VALTT(1,1)
-     VALTT(1,JPCELL+1)=(3._JPRB*ZVALTT(1,JPCELL)-ZVALTT(1,JPCELL-1))/2.0_JPRB
-     VALTT(2,JPCELL+1)=(3._JPRB*ZVALTT(2,JPCELL)-ZVALTT(2,JPCELL-1))/2.0_JPRB
-     VALTT(3,JPCELL+1)=VALTT(1,JPCELL+1)
-endif
 
 ! Read in bufr file 
 !-----------------
@@ -2650,22 +2588,6 @@ iret=0
       cycle subset
     endif
 
-    ICELL(:)=NABSO
-    if(.not.llmkcmarpl) then
-            !***FIND CELL NUMBER AND CHECK CONSISTENCY (adaptation de iniersca + ers1if) 
-            ! ers1if part
-            inc=5
-            do j1=1,jpmxbeam  !attention indices pour etre coherent avec valtt  
-               zinc(j1)=values(j*kel+27+((j1-1)*inc))
-               do j2=1,JPCELL
-                  IF(ZINC(j1) /= NULL.AND.ZINC(j1) >= VALTT(j1,j2)&
-                   & .AND.ZINC(j1) < VALTT(j1,j2+1))ICELL(j1)=j2
-               enddo
-            enddo
-            if(ICELL(1) /= ICELL(2).OR.ICELL(1) /= ICELL(3)&
-             & .OR. ICELL(1) == NABSO.OR.ICELL(2) == NABSO &
-             & .OR.ICELL(3) == NABSO) cycle subset  ! pas de consistance entre les angles incidents
-    endif
     kobs=kobs+1
     ZENT(kobs,NCIOTP)=NSCATT
     ZENT(kobs,NCIRFL)=11111
@@ -2678,83 +2600,47 @@ iret=0
     ZENT(kobs,NCILON)=vlon
     ZENT(kobs,NCIRLN)=ktdlst(1)       ! type de codage bufr
     ZENTSUP(kobs,2)=values(j*kel+44)  ! ESA wind solution flag
-    if (.not.llmkcmarpl) ZENTSUP(kobs,3)=ICELL(2)          ! cell number
-    if (.not.llmkcmarpl) ZENTSUP(kobs,4)=values(j*kel+49)  ! flag pretraitement bdm
-    ZENTSUP(kobs,5)=RABSI             ! nb amb vectors not informed
 
 !ERS bodies ,in short:
 !(uamb,vamb)=(125,124) ,sigma0=122 ,(ddESA,ffESA)=(111,112), (uESA,vESA)=(41,42)
-!   if(llmkcmarpl), we need exactly 2*(125,124),3*122,(111,112),(41,42)
-!   else 2*(125,124) for assimilation and in option(?) (41,42) for monitoring/assimilation
+!   for LMKCMARPL part in IFS/AAA, we need exactly 2*(125,124),3*122,(111,112),(41,42)
 !Respect the order for a good screening run and some complete prints
     iw0=kw
     ilev=0
  
-    nbwsol=max(nbwsol,jpmxwind)    ! number of vector ambiguities
-    if (nbwsol >= 1 .or. llmkcmarpl) then
-      if (llmkcmarpl) then ;jmxwind=jpmxinvwind ;else ;jmxwind=nbwsol ;endif
-      inc=2
-      wagons_ambwinds : do jc=0,jmxwind-1  ! on initialise les bodies des vents ambigus
-        zu=RABSI ;zv=RABSI           ! reste a RABSI si llmkcmarpl ;initialisation dans screening
-        if(.not.llmkcmarpl) then           ! on prend les vents du pretraitement bdm (CMOD4)
-           zff=values(j*kel+45+(jc*inc))
-           if(zff<0._jprb.or.zff>200._jprb) cycle wagons_ambwinds
-           zdd=values(j*kel+46+(jc*inc))     ! dd en deg
-           if(zdd<0._jprb.or.zdd>360._jprb) cycle wagons_ambwinds
-           call uvcom(zdd,zff,zu,zv)
-        endif
-        kw=kw+1 ; ilev=ilev+2
-        ZWAGON(kw,1)=125
-        ZWAGON(kw,4)=zu
-        if(zu/=RABSI) ZWAGON(kw,5)=iflag
-        kw=kw+1
-        ZWAGON(kw,1)=124
-        ZWAGON(kw,4)=zv
-        if(zv/=RABSI) ZWAGON(kw,5)=iflag
-      enddo wagons_ambwinds
-    endif 
+    jmxwind=jpmxinvwind
+    inc=2
+    wagons_ambwinds : do jc=0,jmxwind-1  ! on initialise les bodies u/v des vents ambigus
+      kw=kw+1 ; ilev=ilev+2
+      ZWAGON(kw,1)=125
+      kw=kw+1
+      ZWAGON(kw,1)=124
+    enddo wagons_ambwinds
 
-    if(llmkcmarpl) then
-      inc=5
-      wagons_sigma0s : do jc=0,jpmxbeam-1
-        kw=kw+1 ; ilev=ilev+1
-        ZWAGON(kw,1)=122
-        ZWAGON(kw,3)=values(j*kel+31+(jc*inc))   ! missing packet counter
-        ZWAGON(kw,4)=values(j*kel+29+(jc*inc))   ! backscatter value (dB)
-        ZWAGON(kw,5)=iflag
-        ZWAGON(kw,6)=values(j*kel+28+(jc*inc))   ! angle azimuth (deg)
-        ZWAGON(kw,7)=values(j*kel+27+(jc*inc))   ! angle incidence (deg)
-        ZWAGON(kw,8)=values(j*kel+30+(jc*inc))   ! noise value
-      enddo wagons_sigma0s
-    endif
+    inc=5
+    wagons_sigma0s : do jc=0,jpmxbeam-1
+      kw=kw+1 ; ilev=ilev+1
+      ZWAGON(kw,1)=122
+      ZWAGON(kw,3)=values(j*kel+31+(jc*inc))   ! missing packet counter
+      ZWAGON(kw,4)=values(j*kel+29+(jc*inc))   ! backscatter value (dB)
+      ZWAGON(kw,5)=iflag
+      ZWAGON(kw,6)=values(j*kel+28+(jc*inc))   ! angle azimuth (deg)
+      ZWAGON(kw,7)=values(j*kel+27+(jc*inc))   ! angle incidence (deg)
+      ZWAGON(kw,8)=values(j*kel+30+(jc*inc))   ! noise value
+    enddo wagons_sigma0s
 
-    inc=4
-    wagons_prodsol : do jc=0,0  ! solution producteur (dd,ff) + (u,v)
-      zu=RABSI; zv=RABSI
-      zff=values(j*kel+42)
-      zdd=values(j*kel+43)     ! dd (deg)
-      if(.not.llmkcmarpl) then
-        if(zff<0.or.zff>200) cycle wagons_prodsol
-        if(zdd<0.or.zdd>360) cycle wagons_prodsol
-        call uvcom(zdd,zff,zu,zv) 
-        zdd=zdd*RADIANS                 ! if not lmkcmrarpl deg--->rad
-      endif
+!   inc=4
+    wagons_prodsol : do jc=0,0          ! solution producteur (dd,ff) + (u,v)
       kw=kw+1 ; ilev=ilev+2
       ZWAGON(kw,1)=111
-      ZWAGON(kw,4)=zdd                  ! direction (deg|rad) vent solution producteur
-      if(zdd/=RABSI) ZWAGON(kw,5)=iflag
+      ZWAGON(kw,4)=values(j*kel+43)     ! dd (deg) vent solution producteur
       kw=kw+1
       ZWAGON(kw,1)=112
-      ZWAGON(kw,4)=zff                           ! force vent solution producteur
-      if(zff/=RABSI) ZWAGON(kw,5)=iflag
+      ZWAGON(kw,4)=values(j*kel+42)     ! force (m/s) vent solution producteur
       kw=kw+1 ; ilev=ilev+2
-      ZWAGON(kw,1)=41
-      ZWAGON(kw,4)=zu                            ! composante u solution producteur
-      if(zu/=RABSI) ZWAGON(kw,5)=iflag
+      ZWAGON(kw,1)=41                   ! body u solution producteur
       kw=kw+1
-      ZWAGON(kw,1)=42
-      ZWAGON(kw,4)=zv                            ! composante v solution producteur
-      if(zv/=RABSI) ZWAGON(kw,5)=iflag
+      ZWAGON(kw,1)=42                   ! body v solution producteur
     enddo wagons_prodsol
 
     if( ilev == 0 ) then
@@ -2802,12 +2688,11 @@ SUBROUTINE bator_lbufr_ascat(nomfic,kobs,kw)
 USE PARERSCA  ,ONLY : JPANT    ,JPACELL ,JPACELL_HR
 USE YOMCOCTP  ,ONLY : NSCATT ,NSCATTSQ &
                     &,NSCAT2 ,NSCAT2SQ ,NSCAT3 ,NSCAT3SQ
-USE YOMERSCA  ,ONLY : SIGMAX ,XLFRMAX ,ASCAT_RESOL                    
+USE YOMERSCA  ,ONLY : XLFRMAX ,ASCAT_RESOL                    
 USE YOMOBS    ,ONLY : LMKCMARPL
 
 implicit none
 
-INTEGER(KIND=JPIM),PARAMETER :: jptdlst(1)=(/312061/)
 INTEGER(KIND=JPIM),PARAMETER :: jpmxbeam=JPANT ,jpmxwind=2 ,jpmxinvwind=2 ,jpmxwbodies=144 
 REAL(KIND=JPRB),PARAMETER    :: ppdpi=180._jprb
 
@@ -2818,7 +2703,7 @@ INTEGER(KIND=JPIB), INTENT(INOUT) :: kw
 INTEGER(KIND=JPIM) :: isatid ,kflag ,nbwsolbufr ,nbwsol ,icellmx
 INTEGER(KIND=JPIM) :: inc ,inbwbodies ,inbidx ,idxprob ,idxopp
 INTEGER(KIND=JPIM) :: iret, iword, kel, j ,jj ,jc ,jdx ,jmxwind, nulbufr
-INTEGER(KIND=JPIM) :: iterr(4), ilev, iflag, iobs0, iprod, icodmes, icell
+INTEGER(KIND=JPIM) :: iterr(4), ilev, iflag, iobs0, iprod, iprodsec, icodmes, icell
 INTEGER(KIND=JPIB) :: iw0
 INTEGER(KIND=JPIM),DIMENSION(:),ALLOCATABLE :: idxord ,idxvalid
 
@@ -2858,7 +2743,7 @@ iret=0
   if(iret /= 0) then
     write(BATOUT,803); STOP 1
   endif
-  if(ksup(6) == 0) then 
+  if(ksup(6) < 1) then 
     iterr(1)=iterr(1)+1
     go to 100
   endif
@@ -2869,12 +2754,12 @@ iret=0
       & kel,cnames,cunits,jwork,values,cvals,iret)
   if (iret /= 0) go to 100
   call busel(ktdlen,ktdlst,ktdexl,ktdexp,iret)
-  if (iret /= 0) go to 100 !VOIR iret non traite dans autre decod_bufr
-  call bator_ctrltab(jptdlst,ktdlst,iret)
-  if (iret /= 0) then
-          iterr(1)=iterr(1)+1
-          go to 100
+  if (iret /= 0) go to 100         !VOIR iret non traite dans autre decod_bufr
+  if (ktdlst(1) .ne. 312061) then  ! controle du type de codage
+    iterr(1)=iterr(1)+1
+    go to 100
   endif
+
 
   subset : do j=0,ksup(6)-1
 
@@ -2917,6 +2802,7 @@ iret=0
     ZENT(kobs,NCIOTP)=NSCATT
     ZENT(kobs,NCIRFL)=11111
     iprod =values(j*kel+1)                ! producteurs (Eumetsat|KNMI)=(254|99)
+    iprodsec =values(j*kel+2)             ! sous-code producteur
     isatid=int(values(j*kel+4))           ! ident (ERS|METOP-A)=(2|4)
     write(CLSID(kobs),'(5x,i3.3)') isatid 
     if (isatid==2) then                   
@@ -2928,7 +2814,7 @@ iret=0
     endif
     if (iprod==254) llmkcmarpl=.true.     !producteur Eumetsat (vent a inverser dans screening)
     if (llmkcmarpl .and. iprod==99) iprod=85 !inversion vent partir flux KNMI, producteur MF
-    ZENT(kobs,NCIOCH)=iprod*1000+icodmes  !ASCAT sur Metop
+    ZENT(kobs,NCIOCH)=iprodsec*1000000+iprod*1000+icodmes  !ASCAT sur Metop
     ZENT(kobs,NCIDAT)=values(j*kel+7)*10000+values(j*kel+8)*100+values(j*kel+9)
     ZENT(kobs,NCIETM)=values(j*kel+10)*10000+values(j*kel+11)*100+values(j*kel+12)
     ZENT(kobs,NCILAT)=vlat
@@ -2940,33 +2826,21 @@ iret=0
       ZENTSUP(kobs,2)=values(j*kel+89)                               ! wind vector cell quality flag
       if (int(values(j*kel+90),JPIM) == values(j*kel+90) ) then      ! value is an integer
         nbwsolbufr=int(values(j*kel+90),JPIM)
-        nbwsol=max(nbwsol,min(jpmxwind,nbwsolbufr))  ! nb amb vectors we keep
+        nbwsol=max(nbwsol,min(jpmxwind,nbwsolbufr))                  ! nb amb vectors we keep
         ZENTSUP(kobs,5)=nbwsol 
       endif
       if (int(values(j*kel+92),JPIM) == values(j*kel+92) ) then      ! value is an integer
         inbwbodies=max(inbwbodies,min(jpmxwbodies,int(values(j*kel+92),JPIM))) ! nb bodies vent bufr (entre 1 et 144 !)
       endif
 !Flag maison pour scaqc (adaptation de iniersca + ascatif)
-!    OUTPUT:  KFLAG         FLAG ( 32 BIT; USE BIT 0-12 )                             
-!                           BIT 0        : NO WIND SOLUTION
-!                           BIT I+  JPANT: MISSING VALUE FOR ANTENNA I 
 !                           BIT I+1*JPANT: LAND FRACTION EXCEEDED 
-!                           BIT I+2*JPANT: KP QUALITY LOW
-!                           BIT I+3*JPANT: SIGMA0  UNUSABLE
       inc=14
       kflag=0_jpim                    ! init flag de production "home-made" prodflag 
-      SIGMAX=20._jprb
       XLFRMAX=0._jprb
       prodflag : do jc=0,jpmxbeam-1
-        if ( values(j*kel+24+(jc*inc))==RABSI &  ! backscatter value (dB) 
-        &.or.values(j*kel+25+(jc*inc))==RABSI &  ! Kp noise value (%)
-        &.or.values(j*kel+24+(jc*inc))>SIGMAX &  ! backscatter value limit
-        &.or.values(j*kel+22+(jc*inc))==RABSI &  ! angle incidence (deg)
-        &.or.values(j*kel+23+(jc*inc))==RABSI &  ! angle azimuth (deg)
-        &.or.values(j*kel+34+(jc*inc))>XLFRMAX)& ! land fraction limit
-        &  kflag=IBSET(kflag,jc)
+        if ( values(j*kel+34+(jc*inc))>XLFRMAX )  kflag=IBSET(kflag,jc)
       enddo prodflag
-      ZENTSUP(kobs,4)=kflag                      ! prodflag
+      ZENTSUP(kobs,4)=kflag           ! prodflag
     endif
 
 !ASCAT bodies, in short:

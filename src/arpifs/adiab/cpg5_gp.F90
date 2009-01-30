@@ -37,10 +37,7 @@ SUBROUTINE CPG5_GP( &
  & PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,PLNPR5L,PLNPR5M, &
  & PRNHPPI5,PHI5FL,PHI5FM, &
  & PCOEFD5,PCOEFA5,PCOEFAPL5, &
- & PNH15L,PNH15M, &
- !---------------------------------------------------------------------
- ! - INPUT-TEST .
- & CDLOCK)  
+ & PNH15L,PNH15M)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -211,11 +208,6 @@ USE TRAJECTORY_MOD, ONLY: GET_TRAJ_SFC
 !        PNH15L    : zonal comp of RT grad(log(prehyd/pre)) at full layers
 !        PNH15M    : merid comp of RT grad(log(prehyd/pre)) at full layers
 
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -348,7 +340,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFA5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCOEFAPL5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNH15L(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PNH15M(NPROMA,NFLEVG)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -403,12 +394,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG5_GP',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG5_GP') CALL ABOR1('CPG5_GP: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -519,18 +504,14 @@ IF(LLSTR) THEN
    & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,&
    & PGMV5(1,1,YT5%MUL),PGMV5(1,1,YT5%MVL),PGMV5(1,1,YT5%MVOR),&
    & ZDUM,ZDUM,ZDUM,&
-   & PGFL5,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPMPFC')
+   & PGFL5)
 
   CALL GPMPFC_GMVS(&
    ! --- INPUT ---------------------------------------------------------
    & KST,KEND,IFLAG,PGM,&
    ! --- INPUT/OUTPUT --------------------------------------------------
    & PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
-   & ZDUMSPT,ZDUMSPT,&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPMPFC_GMVS')
+   & ZDUMSPT,ZDUMSPT)
 
 ENDIF
 
@@ -541,8 +522,7 @@ CALL GP_SPV(LDLADNMI,.TRUE.,KST,KEND,&
  & PGMV5S(1,YT5%MSP),PGMV5S(1,YT5%MSPL),PGMV5S(1,YT5%MSPM),&
  & ZPSPT95,ZDUMSPT,ZDUMSPT,&
  & PRE5,PRE5L,PRE5M,&
- & PRE95,ZDUMSPT,ZDUMSPT,&
- & 'GP_SPV')
+ & PRE95,ZDUMSPT,ZDUMSPT)
 
 !     ------------------------------------------------------------------
 
@@ -578,7 +558,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPGRXYB(NPROMA,KST,KEND,NFLEVG,VC,VBH,&
    & PRE5L,PRE5M,PRDELP5,PRPRE5,PRPP5,PLNPR5,PALPH5,PRTGR5,&
    & PLNPR5L,PLNPR5M,PALPH5L,PALPH5M,PALPHPL5L,PALPHPL5M,&
-   & 'GPGRXYB', &
    & PCOEFD=PCOEFD5,PCOEFA=PCOEFA5,PCOEFAPL=PCOEFAPL5)
 
 !*       3.1.3  Compute R, Cp and Kappa
@@ -591,7 +570,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   CALL GPRT(LSPRT,NPROMA,KST,KEND,NFLEVG,RD,RV,PR5,&
    & PGMV5(1,1,YT5%MT),PGMV5(1,1,YT5%MTL),&
    & PGMV5(1,1,YT5%MTM),PGFL5(1,1,YQ%MP5L),PGFL5(1,1,YQ%MP5M),&
-   & PRT5,PRT5L,PRT5M,'GPRT')
+   & PRT5,PRT5L,PRT5M)
 
 !*       3.1.5  Compute quantities for NH model.
 
@@ -616,8 +595,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PDELP5(1,1),PRDELP5,PLNPR5,PALPH5,PRTGR5,PRE5L,PRE5M,&
    & ZDUM_LLVERCOR,ZDUM_LLVERCOR,ZDUM_LLVERCOR,&
    & ZDUM_LLVERCOR,ZDUM_LLVERCOR,ZDUM_LLVERCOR,&
-   & PEVEL5,PVVEL5,PSDIV5,PSDVBC5,ZDIVP5,PRPREF5,&
-   & 'GPCTY')
+   & PEVEL5,PVVEL5,PSDIV5,PSDVBC5,ZDIVP5,PRPREF5)
 
 !*       3.1.7  Integrate Hydrostatics
 !               Computes the geopotential height "gz" and its gradient.
@@ -645,7 +623,6 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PQCHA5L,PQCHA5M,&
    & POROGL,POROGM,&
    & PHI5FL,PHI5FM,PGPH5L,PGPH5M,&
-   & 'GPGRGEO', &
    & PNH1L=PNH15L,PNH1M=PNH15M)
 
 !*       3.1.8  Compute half-level winds for non-hydrostatic.
@@ -653,10 +630,9 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
   IF(LNHDYN) THEN
     ! ky: if VFE, condition of call to GPHLWI+GPHLUV has to be updated later
     !     when implementing NH+VFE TL and AD codes.
-    CALL GPHLWI(NPROMA,KST,KEND,PLNPR5,PALPH5,PWW5,'GPHLWI')
+    CALL GPHLWI(NPROMA,KST,KEND,PLNPR5,PALPH5,PWW5)
     CALL GPHLUV(NPROMA,KST,KEND,PWW5,PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
-     & PLHU5,PLHV5,&
-     & 'GPHLUV')
+     & PLHU5,PLHV5)
   ENDIF
 
 !*       3.1.9  Computation of the pressure force for the momentum eqn RHS.
@@ -672,10 +648,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PGPH5L,PGPH5M,PHI5FL,PHI5FM, &
    & ZDUM,ZDUM,ZDUM,ZDUM,ZDUM,ZDUM, &
    ! --- OUTPUT ---------------------------------------------------------------
-   & PSGRT5L,PSGRT5M,ZSGRTS5L,ZSGRTS5M, &
-   ! --- INPUT-TEST -----------------------------------------------------------
-   & 'GPGRP' &
-   & )
+   & PSGRT5L,PSGRT5M,ZSGRTS5L,ZSGRTS5M)
 
 ENDIF
 
@@ -748,7 +721,7 @@ IF (.NOT.LTWOTL) THEN
     IF(LNHDYN) THEN
       ! ky: if VFE, condition of call to GPHLWI+GPHLUV has to be updated later
       !     when implementing NH+VFE TL and AD codes.
-      CALL GPHLUV(NPROMA,KST,KEND,PWW5,PUT95,PVT95,PLHU95,PLHV95,'GPHLUV')
+      CALL GPHLUV(NPROMA,KST,KEND,PWW5,PUT95,PVT95,PLHU95,PLHV95)
     ENDIF
 
   ENDIF
@@ -765,8 +738,7 @@ ENDIF
 IF (LNHDYN .AND. NCURRENT_ITER > 0 .AND. LPC_OLD) THEN
   CALL GPHLUV(NPROMA,KST,KEND, &
    & PGPPC5(1,MGPPCO_WW5),PGMV5(1,1,YT5%MU),PGMV5(1,1,YT5%MV),&
-   & PLHU5,PLHV5,&
-   & 'GPHLUV')
+   & PLHU5,PLHV5)
 ENDIF
 
 !     ------------------------------------------------------------------

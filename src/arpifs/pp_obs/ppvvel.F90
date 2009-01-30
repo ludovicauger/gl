@@ -1,5 +1,5 @@
 SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
- & PRPRES,LDBELO,LDBLOW,LDBELS,LDBLES,&
+ & PRPRES,LDBELO,LDBLOW,&
  & PRXP,PRXPD,PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
  & PUF,PVF,PDIVF,PSPL,PSPM,PEVT0,PVVPP,LDRUBC,PRPRESF,LDETADOT)  
 
@@ -31,10 +31,6 @@ SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        LDBELO(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
 !                                     LOWEST MODEL LEVEL               (INPUT-C)
 !        LDBLOW(KLEVP)             - .TRUE. IF LOBELO(J) IS CONTAINING
-!                                    AT LEAST ONE .TRUE.               (INPUT-C)
-!        LDBELS(KPROMA,KLEVP)      - .TRUE. IF PRESSURE IS UNDER
-!                                     MODEL SURFACE                    (INPUT-C)
-!        LDBLES(KLEVP)             - .TRUE. IF LDBELS(J) IS CONTAINING
 !                                    AT LEAST ONE .TRUE.               (INPUT-C)
 !        PRXP(KPROMA,0:KFLEV,NPPM) - HALF,FULL AND LN HALF,FULL LEVEL
 !                                    PRESSURES (SEE PPINIT)            (INPUT)
@@ -85,6 +81,7 @@ SUBROUTINE PPVVEL(KPROMA,KSTART,KPROF,KFLEV,KLEVP,KLOLEV,KLEVB,&
 !        K. YESSAD    : 99-11-15 Add dummy "zpsdvbc" in "gpcty".
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        N. Wedi      : add etadot as possible output
+!        K. Yessad (Dec 2008) : remove useless dummy arguments.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -108,8 +105,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KLEVB(KPROMA,KLEVP,NPPM)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRPRES(KPROMA,KLEVP) 
 LOGICAL           ,INTENT(IN)    :: LDBELO(KPROMA,KLEVP) 
 LOGICAL           ,INTENT(IN)    :: LDBLOW(KLEVP) 
-LOGICAL                          :: LDBELS(KPROMA,KLEVP) ! Argument NOT used
-LOGICAL                          :: LDBLES(KLEVP) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXP(KPROMA,0:KFLEV,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRXPD(KPROMA,0:KFLEV,NPPM) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDELP(KPROMA,KFLEV) 
@@ -172,8 +167,7 @@ CALL GPCTY (LLVERCOR,&
  & PDIVF,PEVT0,LDRUBC,PDELP,PRDELP,PLNPR,PALPH,PRTGR,&
  & PSPL,PSPM,&
  & ZVCRSSAF,ZVCRSSAH,ZVCASRSF,ZVCASRSH,ZVCRSSAFL,ZVCRSSAFM,&
- & ZEVEL,ZVVEL(1,1),ZPSDIV,ZPSDVBC,ZDIVDP,PRPRESF,&
- & 'GPCTY')
+ & ZEVEL,ZVVEL(1,1),ZPSDIV,ZPSDVBC,ZDIVDP,PRPRESF)
 
 LL_ETAD = .FALSE.
 IF(PRESENT(LDETADOT)) THEN

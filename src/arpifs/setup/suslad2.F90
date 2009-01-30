@@ -14,9 +14,6 @@ USE YOMSLREP , ONLY : NGPTOTAD   ,NADCORE  ,&
  & GEMUAD   ,GESLOAD  ,GECLOAD  ,GMAD     ,GNORDLAD  ,&
  & GNORDMAD ,GSQM2AD  ,RCOLONAD ,RSILONAD ,RINDXAD   ,&
  & RINDYAD  
-USE YOMSC2   , ONLY : NSLWIDE
-
-#ifdef DOC
 
 !**** *SUSLAD2*  Initialise constant arrays for SL adjoint interpolation
 
@@ -39,8 +36,8 @@ USE YOMSC2   , ONLY : NSLWIDE
 !        Original  : 00-08-01
 !        02-10-01  G.Mozdzynski    support for radiation on-demand comms
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !     ------------------------------------------------------------------
-#endif
 
 IMPLICIT NONE
 
@@ -51,11 +48,14 @@ LOGICAL :: LLP, LLINC
 REAL(KIND=JPRB), ALLOCATABLE :: ZSLBUF(:,:)
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "slcomm.intfb.h"
 
 !    -------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('SUSLAD2',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
+
 LLP = NPRINTLEV >= 1.OR. LALLOPR
 IU = NULOUT
 
@@ -76,10 +76,9 @@ DO JROF=1,NGPTOT
 ENDDO
 IF (NPROC > 1) THEN
   LLINC=.FALSE.
-  CALL SLCOMM(NSLWIDE,NASLB1,NSLPROCS,NSLRPT,&
+  CALL SLCOMM(NASLB1,NSLPROCS,NSLRPT,&
    & NSLSPT,NSLSENDPOS,NSLRECVPOS,NSENDPTR,NRECVPTR,NSLCOMM,&
-   & IDUMARR,IDUMARR,IDUMARR,&
-   & IFLDS,LLINC,ZSLBUF)  
+   & IDUMARR,IFLDS,LLINC,0,ZSLBUF)  
 ENDIF
 ALLOCATE(GEMUAD  (NGPTOTAD))
 IF (LLP) WRITE(IU,9) 'GEMUAD  ',SIZE(GEMUAD  ),SHAPE(GEMUAD  )

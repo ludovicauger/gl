@@ -24,10 +24,7 @@ SUBROUTINE MF_PHYSAD &
  & PCP5,PDELP5,PRDELP5,PHI5,PHIF5,PRE5,PRE5F,PEVEL5, &
  & PUT95,PVT95,PTT95,PQT95, &
  & PCP95,PDELP95,PRDELP95,PHI95,PHIF95,PRE95,PRE95F, &
- & PSD_VF5, &
- !----------------------------------------------------------
- ! -INPUT-TEST
- & CDLOCK)  
+ & PSD_VF5)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -157,11 +154,6 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !        PRE95F    : hydrostatic pressure "prehyd" on layers at time t-dt.
 !        PSD_VF5   : surface grid-point fields.
 
-!     INPUT-TEST:
-!     -----------
-!        CDLOCK    : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -187,13 +179,14 @@ USE YOM_YGFL , ONLY : YGFL, YQ
 !       M.Hamrud      01-Oct-2003 CY28 Cleaning
 !       K. YESSAD (Jan 2004): physics interpolated at O in the AD code.
 !       K. YESSAD (Jan 2004): make the code valid for any value of NFLSA.
+!       K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KEND 
-INTEGER(KIND=JPIM)               :: KPCT ! Argument NOT used
+INTEGER(KIND=JPIM),INTENT(IN)    :: KPCT
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL3 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGL4 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KOFF 
@@ -264,7 +257,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHIF95(NPROMT,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95(NPROMT,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRE95F(NPROMT,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSD_VF5(NPROMT,YSD_VFD%NDIM5) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -355,7 +347,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "aplparsad.intfb.h"
 #include "aplparsadt.intfb.h"
 #include "cppfttcinv.intfb.h"
@@ -372,7 +363,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
 
 IF (LHOOK) CALL DR_HOOK('MF_PHYSAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'MF_PHYSAD') CALL ABOR1('MF_PHYSAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

@@ -44,6 +44,7 @@ SUBROUTINE ESPCHORAD(CDCONF,KSTA,KEND,LDONEM,&
 !     Modifications.
 !     --------------
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!   F. Vanna 13-Jan-2009: supported diffusion if LSLHD
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -52,8 +53,9 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE YOMMP    , ONLY : MYSETV   ,NPTRSV   ,NPTRSVF  
 USE YOMDIM   , ONLY : NFLEVG   ,LSPT
 USE YOMCT0   , ONLY : LNHDYN
+USE YOMDYNA  , ONLY : LSLHD_STATIC ,LSLHD_W
 USE YOMDYN   , ONLY : RCORDIT  ,TDT
-USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDITE    ,&
+USE YEMDYN   , ONLY : RDIVORE  ,RDIDIVE  ,RDSVORE ,RDSDIVE ,RDITE    ,&
  & RDIGFLE ,RDIPDE   ,RDIVDE   ,RDISPE
 USE YOMLAP   , ONLY : NVALUE   
 USE YEMLAP   , ONLY : NPME     ,MVALUE
@@ -129,6 +131,14 @@ IF (CDCONF == 'A') THEN
     ISP=NPME(IM)+IN
 
     ! * VOR,DIV:
+    IF (LSLHD_W.AND.(.NOT.LSLHD_STATIC)) THEN
+      ! * Additional diffusion
+      DO JLEV=1,NFLEVG
+!cdir nodep
+        PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSVORE(JLEV,ISP))
+        PSPDIVG(JLEV,JSP)=PSPDIVG(JLEV,JSP)/(1.0_JPRB+ZDT*RDSDIVE(JLEV,ISP))
+      ENDDO
+    ENDIF
     DO JLEV=1,NFLEVG
 !cdir nodep
       PSPVORG(JLEV,JSP)=PSPVORG(JLEV,JSP)/(1.0_JPRB+ZDT*RDIVORE(JLEV,ISP))

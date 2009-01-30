@@ -75,6 +75,7 @@ SUBROUTINE SUNDDH
 !     07-05-01  T.Kovacic : changed the number of phy. fluxes and variables if
 !                   L3MT.OR.LSTRAPRO)
 !     1-oct-08 O.Riviere Activates new data flow in Arome (LFLEXDIA set to TRUE)
+!     18-dec-08: O.Riviere Possibility of having new data flow in Arpege/Aladin also
 !------------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -155,7 +156,7 @@ LHDZON = .FALSE.
 LHDDOP = .FALSE.
 
 LHDLFA=.TRUE.
-
+LFLEXDIA=.FALSE.
 LHDHKS = .FALSE.
 LHDMCI = .FALSE.
 LHDENT = .FALSE.
@@ -642,9 +643,9 @@ ENDIF
 
 ! activates flexible data flow for ddh in arome
 IF (LSDDH .AND. NPHY==JPHYARO) THEN
-LFLEXDIA=.TRUE.
-NDHCV=180 ! hopefully it is enough 
-NDHCVSU=NDHCV
+  LFLEXDIA=.TRUE.
+  NDHCV=180 ! hopefully it is enough 
+  NDHCVSU=NDHCV
 ENDIF
 
 IF (LFLEXDIA) CALL SUDDHFLEX(NPROMA,NFLEVG)

@@ -29,7 +29,7 @@ SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO,LDESAME)
 
 !     EXTERNALS.
 !     ----------
-!      Calls SUGAW, REMARK2
+!      Calls SUGAWA, REMARK2
 
 !     AUTHOR.    RYAD EL KHATIB *METEO-FRANCE*
 !     -------
@@ -57,6 +57,7 @@ SUBROUTINE SUFPG1(KFPRGP,LDSAME,LDEZO,LDESAME)
 !        JD. Gril     : 05-02-08 Initialization of LFPMRT
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!        K.Yessad (Nov 2008): rename arp/SUGAW into arp/SUGAWA.
 !-----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -113,7 +114,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "abor1.intfb.h"
 #include "sudefo_vv1.intfb.h"
 #include "posnam.intfb.h"
-#include "sugaw.intfb.h"
+#include "sugawa.intfb.h"
 #include "sunmen.intfb.h"
 
 !-----------------------------------------------------------------------
@@ -606,7 +607,7 @@ LDEZO=(CFPFMT == 'LELAM').AND.&
 !           ------------------------------------------------------------
 
 IF (CFPFMT == 'GAUSS') THEN
-  CALL SUGAW(NULOUT,NLAT(1),RFPMU,Z_DLFPMU,ZW)
+  CALL SUGAWA(NLAT(1),RFPMU,Z_DLFPMU,ZW)
   DO JGL = 1, NLAT(1)
     ZSQM2(JGL) = SQRT(1.0_JPRB-RFPMU(JGL)*RFPMU(JGL))
   ENDDO

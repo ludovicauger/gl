@@ -12,8 +12,7 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & PLON,PLAT,&
  & PO,PQ,&
  & PU9,PV9,PC9,&
- & PZUZ9,PZVZ9,&
- & CDLOCK)  
+ & PZUZ9,PZVZ9)  
 
 !**** *LAINOR2- semi-LAgrangian scheme:
 !               INterpolations corresponding to the ORigin.
@@ -115,10 +114,6 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !          PZVZ9   - Interpolated quantity at O in the V-wind equation
 !                    in the SL2TL scheme for case L2TLFF=.T.
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -150,6 +145,7 @@ SUBROUTINE LAINOR2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   30-Jul-2008 J. Masek    Dataflow for new SLHD interpolators.
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -220,7 +216,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PV9(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZUZ9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PZVZ9(KPROMA) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     -----------------------------------------------------------------
 
@@ -234,18 +229,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "larcin2.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAINOR2',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LAINOR2') CALL ABOR1('LAINOR2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -308,8 +296,7 @@ CALL LARCIN2(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & PO,PQ,&
  & ZUF0,ZVF0,&
  & PU9,PV9,PC9,&
- & PZUZ9,PZVZ9,&
- & 'LARCIN2')  
+ & PZUZ9,PZVZ9)  
 
 !     ------------------------------------------------------------------
 

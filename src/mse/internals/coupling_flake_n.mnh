@@ -192,6 +192,7 @@ REAL, DIMENSION(SIZE(PTA))  :: ZHU    ! Near surface relative humidity
 !REAL, DIMENSION(SIZE(PTA))  :: ZZ0    ! roughness length
 REAL, DIMENSION(SIZE(PTA))  :: ZZ0H   ! heat roughness length
 REAL, DIMENSION(SIZE(PTA))  :: ZQSAT  ! humidity at saturation
+REAL, DIMENSION(SIZE(PTA))  :: ZTSTEP ! time-step
 
 INTEGER                     :: ILUOUT ! output logical unit
 !-------------------------------------------------------------------------------------
@@ -203,6 +204,8 @@ END IF
 !-------------------------------------------------------------------------------------
 ! Variables needed by flake:
 !-------------------------------------------------------------------------------------
+!
+ZTSTEP(:) = PTSTEP
 !
 ZEXNS(:)     = (PPS(:)/XP00)**(XRD/XCPD)
 ZEXNA(:)     = (PPA(:)/XP00)**(XRD/XCPD)
@@ -233,7 +236,7 @@ CALL ADD_FORECAST_TO_DATE_SURF(TTIME%TDATE%YEAR,TTIME%TDATE%MONTH,TTIME%TDATE%DA
 PSFU = 0.
 PSFV = 0.
 ZSFM = 0.
-If (LWATFLX) then ! Call water_flux to compute fluxes over water
+IF (LWATFLX) then ! Call water_flux to compute fluxes over water
     CALL WATER_FLUX(XZ0,                                            &
                 PTA, ZEXNA, PRHOA, XTS, ZEXNS, PQA,             &
                 ZWIND, PZREF, PUREF,                            &
@@ -262,7 +265,7 @@ CALL FLAKE_INTERFACE( KI, &
                      PSNOW, ZSW, PLW, PUREF, PZREF, ZWIND, PTA, ZQA, PPS, &
 ! Constant parameters
                      XWATER_DEPTH, XWATER_FETCH, XDEPTH_BS, XT_BS, XCOR,  &
-                     PTSTEP,                                              &
+                     ZTSTEP,                                              &
 ! Parameters that may change (constants for the moment)
                      XALB_WATER, XALB_ICE, XALB_SNOW, XEXTCOEF_WATER,     &
                      XEXTCOEF_ICE, XEXTCOEF_SNOW,                         &
@@ -292,8 +295,11 @@ IF (.NOT. LWATFLX) THEN
   ZUSTAR(:)       = SQRT (ABS(ZSFM(:))/PRHOA(:))
   ZEXNS (:)       = (PPS(:)/XP00)**(XRD/XCPD)
   ZEXNA (:)       = (PPA(:)/XP00)**(XRD/XCPD)
+  ZRESA_WATER=2.E4
+  WHERE (PSFTH/=0.)
   ZRESA_WATER (:) = XCPD * PRHOA(:) * (XTS(:) - PTA(:) * ZEXNS(:)/ZEXNA(:)) &
                    / (PSFTH(:) * ZEXNS(:))
+  END WHERE
   !                               
 ENDIF
 ! flux of water vapor (kg/m2/s)

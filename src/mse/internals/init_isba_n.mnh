@@ -786,7 +786,7 @@ ENDIF
 !
 !Exponential decay
 !  
-IF(CKSAT=='SGH')THEN 
+IF(HINIT/='PGD'.AND.HINIT/='PRE'.AND.CKSAT=='SGH')THEN 
 !
   IF(CRUNOFF=='SGH')THEN
 !   Exponential decay factor calculate using soil properties (eq. 11, Decharme et al., J. Hydrometeor, 2006)

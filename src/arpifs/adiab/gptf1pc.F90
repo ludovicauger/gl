@@ -7,9 +7,7 @@ SUBROUTINE GPTF1PC(&
  & PSPT0 ,PNHXT0    ,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & PUT9  ,PVT9   ,PTT9  ,PSPDT9  ,PSVDT9  ,&
- & PSPT9 ,PNHXT9 ,&
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PSPT9 ,PNHXT9)
 
 !**** *GPTF1PC* - Timefilter part 1
 
@@ -40,10 +38,6 @@ SUBROUTINE GPTF1PC(&
 !         P(U,V,T,SPD,SVD,SP)T9  : pre-filtered quantities at time t
 !         PNHXT9                 : pre-filtered Xterm at time t
 
-!        INPUT-TEST:
-!         CDLOCK       : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
 !        Implicit arguments :  None
 !        --------------------
 
@@ -65,6 +59,7 @@ SUBROUTINE GPTF1PC(&
 ! Modifications
 ! -------------
 !   Original : 21-Feb-2005
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -104,7 +99,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT):: PSPDT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT):: PSVDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PSPT9(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PNHXT9(NPROMA,NFLEVG) 
-CHARACTER(LEN=7)  ,INTENT(IN) :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -114,17 +108,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPTF1PC',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPTF1PC') CALL ABOR1('GPTF1PC: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

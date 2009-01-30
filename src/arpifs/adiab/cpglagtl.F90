@@ -1,8 +1,5 @@
-SUBROUTINE CPGLAGTL (CDCONF,KNUMB,KSTGLO,KNUMBE,&
- & PB2,&
- & PGM,&
- & PGMV,PGMVS,PGFL,&
- & PGMVT1,PGMVT1S,PGFLT1)  
+SUBROUTINE CPGLAGTL (KNUMB,&
+ & PB2,PGM,PGMV,PGMVS,PGFL,PGMVT1,PGMVT1S)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRSLB2  , ONLY : MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2SPSI,MSLB2PDSI, &
@@ -32,11 +29,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !        Explicit arguments :
 !        --------------------
 
-!        CDCONF    : configuration of work
 !        KNUMB     : number of elements of arrays for which computations
-!                    are performed (used in message passing version)
-!        KSTGLO    : global offset (used in message passing version)
-!        KNUMBE    : number of elements of arrays for which buffer write/read
 !                    are performed (used in message passing version)
 !        PB2       : "SLB2" second buffer.
 !        PGM       : mapping factor.
@@ -45,9 +38,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !        PGFL      : "t-dt" and "t" GFL variables.
 !        PGMVT1    : "t+dt" GMV upper air variables.
 !        PGMVT1S   : "t+dt" GMV surface variables.
-!        PGFLT1    : "t+dt" GFL variables.
-
-!        CDLOCK    : to control the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -86,15 +76,13 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   08-Apr-2006 M. Jidane : Reintroduction of R dep on q varaibles under key
+!   K. Yessad (Dec 2008): cleanings
 ! End Modifications
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
-INTEGER(KIND=JPIM)               :: KSTGLO ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KNUMBE ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PB2(NPROMA,NFLDSLB2) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
@@ -102,7 +90,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
-REAL(KIND=JPRB)         :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1) ! Argument NOT used
 
 !     ------------------------------------------------------------------
 
@@ -147,7 +134,7 @@ ENDIF
 !           ---------------------
 
 IF (NCURRENT_ITER == 0) THEN
-  CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,PGFL,'GPTF1')  
+  CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,PGFL)  
 ENDIF
 
 !     ------------------------------------------------------------------

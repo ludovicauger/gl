@@ -12,16 +12,13 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 
 !        EXPLICIT ARGUMENTS
 !        --------------------
-!        Variables KGP,KIOGP,LDIOGP,KPCKF,KEXPB,KFLD 
-!         are DM-global.
-!        Variables PGPBUF,KLENGPB,KSTAGPB,KFLDPTP are DM-local.
 
 !        INPUT:
 !        KGP       - number of fields to modify
 !        KFLDPTP   - array of field pointers for extraction
 
 !        INPUT/OUTPUT:
-!        PGPBUF    - memory buffer (used in case of no real IO)
+!        YD_PGPBUF - memory buffer (used in case of no real IO)
 
 !        IMPLICIT ARGUMENTS
 !        --------------------
@@ -33,10 +30,6 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 
 !     EXTERNALS.
 !     ----------
-!      * Calls:
-!      SC2RDG,SC2WRG if DM, EXTGPF,INCGPF if not DM.
-!      SLCOMM,SLEXTPOL if DM, EXTMERB,EXTPOLB,INIPEX if not DM.
-!      FPSCAW2,FPOLIS.
 !      * Is called by FPMODCFU and FPMODXFU.
 
 !     REFERENCE.
@@ -74,6 +67,8 @@ SUBROUTINE FPMODPREC(KGP,YD_PGPBUF,KFLDPTP)
 !   R. El Khatib  20-May-2005 NFPWIDE moved to YOMWFPDS
 !   R. El Khatib  17-Oct-2008 bf for ALADIN fullpos with equal distribution
 !                             of C+I+E (RDISTR_E=1.)
+!   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
+!   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -93,12 +88,16 @@ USE YOMMP    , ONLY : MY_REGION_EW   ,NSTA     ,NONL     ,&
 USE GRIDPOINT_BUFFERS_MIX , ONLY : gridpoint_buffer
 USE YOMFPG  , ONLY : LFPOSBUF
 
-IMPLICIT NONE
+!     ------------------------------------------------------------------
 
+IMPLICIT NONE
 
 TYPE(GRIDPOINT_BUFFER),INTENT(INOUT) :: YD_PGPBUF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDPTP(YD_PGPBUF%IFIELDS) 
+
+!     ------------------------------------------------------------------
+
 INTEGER(KIND=JPIM) :: INBTOPG(NDGLG), INBBOTG(NDGLG)
 INTEGER(KIND=JPIM) :: ILAT(NGPTOT),ILON(NGPTOT),ILOTOP(NGPTOT),ILOBOT(NGPTOT)
 INTEGER(KIND=JPIM) :: IL0(NPROMA,0:2)
@@ -129,6 +128,8 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ILAT   : current local latitude index
 !     ILON   : current local longitude index
 
+!     ------------------------------------------------------------------
+
 #include "sc2rdg.intfb.h"
 #include "sc2wrg.intfb.h"
 #include "slcomm.intfb.h"
@@ -136,11 +137,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "eslextpol.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('FPMODPREC',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !*       1. FIND NEIGHBOUR POINTS
 !           ---------------------
-
-IF (LHOOK) CALL DR_HOOK('FPMODPREC',0,ZHOOK_HANDLE)
 
 ! Changed NGPTOT into IGPCOMP in order to pass properly
 ! the scan of NFPCORE values for the LAM models
@@ -242,23 +243,20 @@ ENDDO
 !              and extra-polar latitudes (call to SLEXTPOL).
 
 IF (NPROC > 1) THEN
-  CALL SLCOMM(NFPWIDE,NAFPB1,NFPPROCS,NFPRPT,NFPSPT,NFPSENDPOS,&
+  CALL SLCOMM(NAFPB1,NFPPROCS,NFPRPT,NFPSPT,NFPSENDPOS,&
    & NFPRECVPOS,NFPSENDPTR,NFPRECVPTR,NFPCOMM,&
-   & IDUMARR,IDUMARR,IDUMARR,&
-   & KGP,.FALSE.,ZDATAI)  
+   & IDUMARR,KGP,.FALSE.,0,ZDATAI)  
 ENDIF
 IF (LELAM) THEN
-  CALL ESLEXTPOL(NFPWIDE,NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
-   & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-   & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-   & IDUMARR,IDUMARR,IDUMARR,&
-   & KGP,ZDATAI,ZPARFP1)
+  CALL ESLEXTPOL(NFPWIDE,NFPWIDE,&
+   & NAFPB1,NDGSAG,NDGENG,NDGSAL,NDGENL,KGP,NFPSTA,NFPONL,NFPOFF,&
+   & NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
+   & ZDATAI)
 ELSE
-  CALL SLEXTPOL(NFPWIDE,NFPWIDE,NFPSTA,NFPONL,NFPOFF,NAFPB1,&
-   & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-   & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-   & IDUMARR,IDUMARR,IDUMARR,&
-   & KGP,ZDATAI,ZPARFP1)  
+  CALL SLEXTPOL(NFPWIDE,NFPWIDE,&
+   & NAFPB1,NDGSAG,NDGENG,NDGSAL,NDGENL,KGP,NFPSTA,NFPONL,NFPOFF,&
+   & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,IDUMARR,1,&
+   & ZPARFP1,ZDATAI)  
 ENDIF
 
 !          *** Store modified field

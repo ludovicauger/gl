@@ -2,9 +2,7 @@ SUBROUTINE GPMPFC_GMVS( &
  ! - INPUT -------------------------------------------------------------
  & KST,KEN,KFLAG,PGM,&
  ! - INPUT/OUTPUT ------------------------------------------------------
- & PSPT0L,PSPT0M,PSPT9L,PSPT9M,&
- ! - INPUT-TEST --------------------------------------------------------
- & CDLOCK)  
+ & PSPT0L,PSPT0M,PSPT9L,PSPT9M)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMCT0   , ONLY : LTWOTL   ,LPC_FULL
@@ -38,11 +36,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !     P.T0.     - timestep t for GMVS variables (log(prehyds))
 !     P.T9.     - timestep t-dt for GMVS variables (log(prehyds))
 
-!   INPUT-TEST:
-!   -----------
-!     CDLOCK    - contains the name of the current subroutine;
-!                 is used to check the number of dummy arguments.
-
 ! Method
 ! ------
 
@@ -62,6 +55,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 ! -------------
 !   09-Jun-2004 J. Masek  NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -75,7 +69,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0L(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0M(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT9L(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT9M(NPROMA) 
-CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -90,12 +83,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('GPMPFC_GMVS',0,ZHOOK_HANDLE)
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPMPFC_GMVS') CALL ABOR1('GPMPFC_GMVS: BAD NUMBER OF ARGUMENTS!')
-
 !     ------------------------------------------------------------------
 
 IF (LTWOTL) THEN

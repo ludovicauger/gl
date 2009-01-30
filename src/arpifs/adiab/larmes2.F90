@@ -11,8 +11,7 @@ SUBROUTINE LARMES2(KASLB1,KPROMA,KSTART,KPROF,KGLN,&
  & PNORDL,PNORDM,&
  & PLON,PLAT,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,&
- & PR,PS,&
- & CDLOCK)  
+ & PR,PS)  
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
@@ -113,10 +112,6 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !          PR      - first element of the wind displacement matrix.
 !          PS      - second element of the wind displacement matrix.
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -151,6 +146,7 @@ USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 !        R. El Khatib : 01-08-07 Pruning options
 !   01-Oct-2003 M. Hamrud   CY28 Cleaning
 !   30-Jun-2008 J. Masek    Dataflow for new SLHD interpolators.
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -216,7 +212,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSINLA(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCOPHI(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PR(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PS(KPROMA) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -244,12 +239,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LARMES2',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARMES2') CALL ABOR1('LARMES2: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -417,8 +406,7 @@ DO JITER=1,KITER
      & PR,PS,&
      & ZUF,ZVF,&
      & ZU0,ZV0,ZC0,&
-     & ZZUZ0,ZZVZ0,&
-     & 'LARCIN2')  
+     & ZZUZ0,ZZVZ0)  
 
   ENDIF
 

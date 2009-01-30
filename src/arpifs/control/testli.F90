@@ -59,6 +59,7 @@ SUBROUTINE TESTLI
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Janiskova:  14-Dec-2005 Set cloud related perturbations to zero
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -96,7 +97,7 @@ INTEGER(KIND=JPIM) :: INMAS, IPARA, ISTOP, JJ, JLAMDA, JNME, IPST, IPEND
 
 REAL(KIND=JPRB) :: ZVALU
 
-LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLSHW, LLVEQ, LL2D
+LOGICAL :: LLINOR, LLSPOR, LLSHW, LLVEQ, LL2D
 LOGICAL :: LLSIMPH
 LOGICAL :: LLTRAJPS
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -127,7 +128,6 @@ LL2D=LLSHW.OR.LLVEQ
 
 !*       1.    INITIALIZATIONS.
 !              ----------------
-LLFIRST=.FALSE.
 LLINOR=.FALSE.
 LLSPOR=.FALSE.
 
@@ -249,7 +249,7 @@ DO JLAMDA=IPST,IPEND,-1
   N1HIS=0
 
   IF (.NOT.LELAM .AND. LPHYLIN .AND. .NOT.((N2DINI == 1) .AND. LL2D)) THEN
-    CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
+    CALL SUGRIDF(1,SPOR,LLINOR,LLSPOR)
   ENDIF 
 
   CALL CNT3

@@ -31,8 +31,9 @@
 !!    Original    10/12/97
 !!    P. Le Moigne  12/2004 : add type of photosynthesis and correct computation
 !!                            of ground layers number in diffusion case
-!!      P Le Moigne 09/2005 AGS modifs of L. Jarlan
-!!     B. Decharme   2008   XWDRAIN
+!!    P. Le Moigne  09/2005 : AGS modifs of L. Jarlan
+!!    B. Decharme      2008 :  XWDRAIN
+!!    E. Martin     12/2008 : files of data for runoffb and wdrain
 !!
 !----------------------------------------------------------------------------
 !
@@ -96,18 +97,22 @@ REAL, DIMENSION(NL)               :: ZSSO_SLOPE! subgrid slope on all surface po
 !            ------------------------
 !
 !
-INTEGER                  :: IPATCH        ! number of patches
-INTEGER                  :: IGROUND_LAYER ! number of soil layers
-CHARACTER(LEN=3)         :: YISBA         ! ISBA option
-CHARACTER(LEN=3)         :: YPHOTO        ! photosynthesis option
-CHARACTER(LEN=28)        :: YSAND         ! file name for sand fraction
-CHARACTER(LEN=28)        :: YCLAY         ! file name for clay fraction
-CHARACTER(LEN=6)         :: YSANDFILETYPE ! sand data file type
-CHARACTER(LEN=6)         :: YCLAYFILETYPE ! clay data file type
-REAL                     :: XUNIF_SAND    ! uniform value of sand fraction
-REAL                     :: XUNIF_CLAY    ! uniform value of clay fraction
-REAL                     :: XUNIF_RUNOFFB ! uniform value of subgrid runoff coefficient
-REAL                     :: XUNIF_WDRAIN  ! uniform subgrid drainage parameter
+INTEGER                  :: IPATCH           ! number of patches
+INTEGER                  :: IGROUND_LAYER    ! number of soil layers
+CHARACTER(LEN=3)         :: YISBA            ! ISBA option
+CHARACTER(LEN=3)         :: YPHOTO           ! photosynthesis option
+CHARACTER(LEN=28)        :: YSAND            ! file name for sand fraction
+CHARACTER(LEN=28)        :: YCLAY            ! file name for clay fraction
+CHARACTER(LEN=28)        :: YRUNOFFB         ! file name for runoffb parameter
+CHARACTER(LEN=28)        :: YWDRAIN          ! file name for wdrain parameter
+CHARACTER(LEN=6)         :: YSANDFILETYPE    ! sand data file type
+CHARACTER(LEN=6)         :: YCLAYFILETYPE    ! clay data file type
+CHARACTER(LEN=6)         :: YRUNOFFBFILETYPE ! subgrid runoff data file type
+CHARACTER(LEN=6)         :: YWDRAINFILETYPE  ! subgrid drainage data file type
+REAL                     :: XUNIF_SAND       ! uniform value of sand fraction
+REAL                     :: XUNIF_CLAY       ! uniform value of clay fraction
+REAL                     :: XUNIF_RUNOFFB    ! uniform value of subgrid runoff coefficient
+REAL                     :: XUNIF_WDRAIN     ! uniform subgrid drainage parameter
 !
 !-------------------------------------------------------------------------------
 !
@@ -121,7 +126,8 @@ CALL GET_LUOUT(HPROGRAM,ILUOUT)
 CALL READ_NAM_PGD_ISBA(HPROGRAM,IPATCH, IGROUND_LAYER, YISBA, YPHOTO, &
                        YCLAY, YCLAYFILETYPE, XUNIF_CLAY,              &
                        YSAND, YSANDFILETYPE, XUNIF_SAND,              &
-                       XUNIF_RUNOFFB,XUNIF_WDRAIN                     )
+                       YRUNOFFB, YRUNOFFBFILETYPE, XUNIF_RUNOFFB,     &
+                       YWDRAIN,  YWDRAINFILETYPE , XUNIF_WDRAIN         )
 !
 NPATCH        = IPATCH
 NGROUND_LAYER = IGROUND_LAYER
@@ -232,18 +238,25 @@ DO JLAYER=1,NGROUND_LAYER
 END DO
 !-------------------------------------------------------------------------------
 !
-!*    8.      Subgrid runoff and drainage coefficient
-!             --------------------------
+!*    8.      Subgrid runoff 
+!             --------------
 !
 ALLOCATE(XRUNOFFB(ILU))
-ALLOCATE(XWDRAIN(ILU))
-!
-XRUNOFFB(:) = XUNIF_RUNOFFB
-XWDRAIN (:) = XUNIF_WDRAIN
+CALL PGD_FIELD                                                                              &
+     (HPROGRAM,'subgrid runoff','NAT',YRUNOFFB,YRUNOFFBFILETYPE,XUNIF_RUNOFFB,XRUNOFFB(:))
 !
 !-------------------------------------------------------------------------------
 !
-!*    9.      ISBA specific fields
+!*    9.      Drainage coefficient
+!             --------------------
+!
+ALLOCATE(XWDRAIN(ILU))
+CALL PGD_FIELD                                                                              &
+     (HPROGRAM,'subgrid drainage','NAT',YWDRAIN,YWDRAINFILETYPE,XUNIF_WDRAIN,XWDRAIN(:))
+!
+!-------------------------------------------------------------------------------
+!
+!*   10.      ISBA specific fields
 !             --------------------
 !
 LECOCLIMAP = OECOCLIMAP
@@ -251,7 +264,7 @@ IF (.NOT. OECOCLIMAP) CALL PGD_ISBA_PAR(HPROGRAM)
 !
 !-------------------------------------------------------------------------------
 !
-!*   10.     Prints of cover parameters in a tex file
+!*   11.     Prints of cover parameters in a tex file
 !            ----------------------------------------
 !
 IF (OECOCLIMAP) THEN

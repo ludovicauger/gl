@@ -40,7 +40,7 @@
 !
 USE MODD_CSTS
 USE MODD_OCEAN_CSTS
-USE MODD_OCEAN_n, ONLY : XSEATEND, LPROGSST, NOCTCOUNT
+USE MODD_OCEAN_n, ONLY : XSEATEND, LPROGSST, NOCTCOUNT, XSEAHMO
 USE MODD_SEAFLUX_n
 USE MODD_SURF_PAR,   ONLY : XUNDEF
 !
@@ -72,10 +72,14 @@ INTEGER :: ITIME,NOCEAN_STEP
 REAL, DIMENSION(SIZE(PSFTH)) :: ZFSOL,ZFNSOL !total solar and non-solar fluxes (W/m2)
 REAL, DIMENSION(SIZE(PSFTH)) :: ZSFTEAU      !fresh water flux(kg/m2/s)
 REAL, DIMENSION(SIZE(PSFTH)) :: ZLV          !latent heat
-REAL, DIMENSION(SIZE(PSFTH)) :: ZSEATEMP     !surface temperature (K)
+!
+REAL, ALLOCATABLE, DIMENSION(:) :: ZSEATEMP     !surface temperature (K)
+!
 LOGICAL :: GCALLMIXT, GTIMEOK
 !
 !-------------------------------------------------------------------------------
+!
+ALLOCATE(ZSEATEMP(SIZE(PSFTH)))
 !
 ITIME=INT(PTIME)
 NOCEAN_STEP=INT(XOCEAN_TSTEP)
@@ -106,7 +110,7 @@ IF (GCALLMIXT) THEN
 !        2. Call oceanic TKE model
 !           ----------------------
 !
-  CALL MIXTL_n(ZFSOL(:),ZFNSOL(:),ZSFTEAU(:),PSFU(:),PSFV(:),ZSEATEMP(:))
+  CALL MIXTL_n(ZFSOL,ZFNSOL,ZSFTEAU,PSFU,PSFV,ZSEATEMP)
 !
 ENDIF 
 !---------------------------------------------------------------------------
@@ -122,6 +126,7 @@ IF (GTIMEOK) THEN
   NOCTCOUNT=NOCTCOUNT+1
 ENDIF
 !
+DEALLOCATE(ZSEATEMP)
 !!-------------------------------------------------------------------------------
 !!-----------------------------------------------------------------------------
 END SUBROUTINE MOD1D_n

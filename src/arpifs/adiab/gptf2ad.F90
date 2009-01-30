@@ -2,9 +2,7 @@ SUBROUTINE GPTF2AD(&
  ! --- INPUT ---------------------------------------------------------
  & KST,KEN,LDLSTEP,&
  ! --- INPUT-OUTPUT --------------------------------------------------
- & PGMV,PGMVS,PGFL,&
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PGMV,PGMVS,PGFL)
 
 !**** *GPTF2AD* - Timefilter part 2. adjoint
 
@@ -28,10 +26,6 @@ SUBROUTINE GPTF2AD(&
 !         PGMV         : "t" and "t-dt" upper air GMV variables.
 !         PGMVS        : "t" and "t-dt" surface GMV variables.
 !         PGFL         : "t" and "t-dt" GFL variables.
-
-!        INPUT-TEST:
-!         CDLOCK       : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
 
 !        Implicit arguments :  None
 !        --------------------
@@ -61,6 +55,7 @@ SUBROUTINE GPTF2AD(&
 !   01-Oct-2003 M. Hamrud  CY28 Cleaning
 !   09-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -83,28 +78,17 @@ LOGICAL           ,INTENT(IN)    :: LDLSTEP
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: JK, JL,JGFL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
-!     ------------------------------------------------------------------
-
-#include "abor1.intfb.h"
-
 !       ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPTF2AD',0,ZHOOK_HANDLE)
 
 !       ------------------------------------------------------------------
-
-!       CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPTF2AD') CALL ABOR1('GPTF2AD: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
 
 !*       1. PERFORM TIME FILTER (PART 2)
 !           ----------------------------

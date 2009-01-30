@@ -1,7 +1,7 @@
 !OCL  NOEVAL
 SUBROUTINE GPPVO(KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
  & PRESF,PRDELP,PKAP,PRCORI,&
- & PVOR,PU,PV,PT,PTM,PTL,PSP,PSPM,PSPL,PVO,PTETA,&
+ & PVOR,PU,PV,PT,PTM,PTL,PSPM,PSPL,PVO,PTETA,&
  & LDVERCOR,LDRWSDLW,LDRWSDLR,PRCORIC,PVCRSSAF,PVCASRSF)  
 
 !**** *GPPVO* - COMPUTES POTENTIAL VORTICITY AND POTENTIAL TEMPERATURE.
@@ -115,7 +115,6 @@ SUBROUTINE GPPVO(KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !                            at full levels
 !          PTL             : zonal grad of temperature "(rssavnabla T).vec(i)"
 !                            at full levels
-!          PSP             : surface hydrostatic pressure "prehyds"
 !          PSPM            : meridian gradient of surface hydrostatic pressure
 !                            "(rssavnabla prehyds).vec(j)"
 !          PSPL            : zonal gradient of surface hydrostatic pressure
@@ -162,6 +161,7 @@ SUBROUTINE GPPVO(KPROMA,KPROMVC,KSTART,KPROF,KFLEV,&
 !    - correction of some false or ambiguous comments, add comments.
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove useless dummy arguments
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -189,7 +189,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PV(KPROMA,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PT(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTM(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PTL(KPROMA,KFLEV) 
-REAL(KIND=JPRB)                  :: PSP(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVO(KPROMA,KFLEV) 

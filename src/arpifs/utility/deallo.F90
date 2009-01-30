@@ -138,6 +138,7 @@ USE YOMCPL   , ONLY : FCSTSU       ,FCSTSV    ,FCCHAS    ,&
  & FCHUML   ,FCHUMN       ,FCTSUR2   ,FCTSTS    ,&
  & FCTSFL
 USE GOMS_MIX     , ONLY : DEALLGOMS
+USE YOMDFI   , ONLY : HWOPF    ,HWOPFA   ,HWF0     ,HWFA0
 
 !**** *DEALLO * - Routine to deallocate space for global variables
 
@@ -222,6 +223,7 @@ USE GOMS_MIX     , ONLY : DEALLGOMS
 !        JJMorcrette 20070321 Prognostic aerosols for radiation and clouds
 !        30-Jun-2008 J. Masek   Auxiliary quantities for SLHD interpolators.
 !        K. Yessad (Sep 2008): LREGETA -> LREGETA + LVFE_REGETA.
+!        P. Termonia 15-Dec-2008 : vars for SSDFI
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -856,6 +858,11 @@ ENDIF
 
 IF (ALLOCATED(MASK_WAVE_IN)) DEALLOCATE(MASK_WAVE_IN)
 IF (ALLOCATED(MASK_WAVE_OUT)) DEALLOCATE(MASK_WAVE_OUT)
+
+IF (ALLOCATED(HWOPF)) DEALLOCATE(HWOPF)
+IF (ALLOCATED(HWOPFA)) DEALLOCATE(HWOPFA)
+IF (ALLOCATED(HWF0)) DEALLOCATE(HWF0)
+IF (ALLOCATED(HWFA0)) DEALLOCATE(HWFA0)
 
 CALL SURFDEALLO
 

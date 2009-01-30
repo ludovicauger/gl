@@ -4,20 +4,18 @@
 SUBROUTINE ELASCAWTL(&
  ! --- INPUT -------------------------------------------------
  & KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX,&
- & KDLUN,KDLUX,KDGUN,KDGUX,&
- & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,&
+ & KDLUN,KDLUX,KDGUX,&
+ & KFLDN,KSTABUF,KWIS,KHOR,&
  & LDSLHD,LDSLHDQUAD,&
  & PLON,PLAT,PLEV,&
  & PLON5,PLAT5,PLEV5,&
- & PVETAF,PVETAH,KVAUT,&
+ & PVETAF,KVAUT,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,PKAPPA5,&
  ! --- OUTPUT ------------------------------------------------
  & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
  & KL0,KLH0,KLEV,PDVER,PVINTW,PVINTWSLD,&
  & PDLAT5,PCLA5,PCLASLD5,PDLO5,PCLO5,PCLOSLD5,&
- & PDVER5,PVINTW5,PVINTWSLD5,&
- ! --- INPUT-TEST --------------------------------------------
- & CDLOCK)  
+ & PDVER5,PVINTW5,PVINTWSLD5)  
 
 !**** *ELASCAWTL  -  semi-Lagrangian scheme:
 !                 Storage of Coordinates And Weights.
@@ -49,10 +47,8 @@ SUBROUTINE ELASCAWTL(&
 !          KGLX    - upper dimension for latitude.
 !          KDLUN   - the right edge of C+I zone of LAM area
 !          KDLUX   - the left  edge of C+I zone of LAM area
-!          KDGUN   - the bottom edge of C+I zone of LAM area
 !          KDGUX   - the upper  edge of C+I zone of LAM area
 !          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMB arrays.
@@ -76,7 +72,6 @@ SUBROUTINE ELASCAWTL(&
 !          PLEV5   - vertical coordinate of the interpolation point.
 !  -----------------------------------------------------------------
 !          PVETAF  - Values of ETA at full levels
-!          PVETAH  - Values of ETA at half levels.
 !          KVAUT   - Help table for vertical box search: gives the number
 !                    of the layer or interlayer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation coef.
@@ -134,9 +129,6 @@ SUBROUTINE ELASCAWTL(&
 !          PVINTW5   - vertical cubic interpolation weights
 !          PVINTWSLD5- vertical cubic interpolation weights, SLHD case
 !  -----------------------------------------------------------------
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments. 
 
 !        Implicit arguments :
 !        --------------------
@@ -166,14 +158,14 @@ SUBROUTINE ELASCAWTL(&
 !        Modified 04-Sep-2006 : F. Vana - optim. reducing bank conflicts
 !        Modified 02-Jun-2008 : A. Bogatchev - USE YOMLASCAW et c.
 !        Modified 13-May-2008 : F. Vana - weights driven interpolation
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
 USE YOMCT0   , ONLY : NPROC
-USE YOMDYNA  , ONLY : LSLHD_OLD,SLHDKMIN ,SLHDKMAX , &
- &                    SLHDEPSH
+USE YOMDYNA  , ONLY : LSLHD_OLD,SLHDKMIN ,SLHDKMAX ,SLHDEPSH
 USE YOMMP    , ONLY : NSLEXT   ,NFRSTLOFF
 USE YOMMASK  , ONLY : MASK_SL2, LSLONDEM_ACTIVE, MASK_SL2A, LNEW_MASK_SL
 USE YOMLASCAW, ONLY : KPDUP
@@ -192,10 +184,8 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 
@@ -208,7 +198,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLON5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV)  ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUT(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1) 
@@ -237,7 +226,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PCLOSLD5(KPROMB,KFLEV,3,2)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PDVER5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTW5(KPROMB,KFLEV,3) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWSLD5(KPROMB,KFLEV,3) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ----------------------------------------------------------------
 
@@ -296,12 +284,6 @@ FDQUAD3(PD)= 0.5_JPRB*PD - 0.25_JPRB
 !     ----------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('ELASCAWTL',0,ZHOOK_HANDLE)
-
-!     ----------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'ELASCAWTL') CALL ABOR1('ELASCAWTL: BAD NUMBER OF ARGUMENTS!')
 
 !     ----------------------------------------------------------------
 

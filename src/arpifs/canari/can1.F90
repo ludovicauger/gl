@@ -114,11 +114,11 @@ ELSE
 ENDIF
 CALL SPNORM(0)
 
-! plantage si rappel clim demande et fichier absent (ARPEGE seulement) !
-IF (.NOT.LELAM.AND.(RCLIMCA /= 0.0_JPRB .OR. RCLISST /= 0.0_JPRB).AND..NOT.LCLIM) THEN
+! plantage si rappel clim demande et fichier absent !
+IF ((RCLIMCA /= 0.0_JPRB .OR. RCLISST /= 0.0_JPRB).AND..NOT.LCLIM) THEN
   WRITE(NULOUT,'(/,'' INCOHERENCE POUR LA SURFACE: RAPPEL CLIM DEMANDE'',&
    & '' ET FICHIER ABSENT !'')')  
-  CALL ABOR1('CANALI : PB CLIM')
+  CALL ABOR1('CANARI : PB CLIM')
 ENDIF
 
 ! Mise a jour common YOMDAG selon nb de processeurs de lecture

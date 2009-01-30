@@ -7,33 +7,30 @@ SUBROUTINE CPG_DYN_AD( &
  & KST,KEND, &
  & LDLADNMI, &
  & PDT, &
+ & PSLHDA,PSLHDD0, &
  & PGM,PRCORI,PGOMVRL,PGOMVRM,PRATATX,PRATATH, &
  & POROG,POROGL,POROGM, &
- & PRE0,PDELP0,PRDELP0,PLNPR0, &
- & PLHU0,PLHV0, &
+ & PRE0,PDELP0,PRDELP0, &
  & PHI0,PHIF0,PCP0,PR0, &
  & PKAP0,PEVEL0,PVVEL0,PSDVBC0,PKENE0, &
  & PSGRTL,PSGRTM, &
  & PGFL,&
  ! --- INPUT/OUTPUT IN TL ---------------------------------------------
  & PGMV,PGMVS,&
- & PGPPC,PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
+ & PB1,PB2,PGMVT1,PGMVT1S,PGFLT1, &
  ! --- TRAJECTORY-INPUT -----------------------------------------------
- & PRE5,PDELP5,PRDELP5,PLNPR5, &
- & PLHU5,PLHV5, &
+ & PRE5,PDELP5,PRDELP5, &
  & PHI5,PHIF5, &
  & PCP5,PR5,PKAP5, &
  & PEVEL5,PVVEL5,PSDVBC5, &
- & PSD_VF5,PGPPC5,&
+ & PSD_VF5,&
  ! --- TRAJECTORY-INOUT -----------------------------------------------
- & PGMV5,PGMV5S,PGFL5, &
- ! --- INPUT-TEST -----------------------------------------------------
- & CDLOCK)
+ & PGMV5,PGMV5S,PGFL5)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE YOMHOOK  , ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA   ,NPROMNH  ,NFGPPC  
+USE YOMDIM   , ONLY : NFLSA    ,NFLEVG   ,NPROMA
 USE YOMCT0   , ONLY : LSLAG    ,LTWOTL   ,LPC_OLD  ,LPC_FULL 
 USE YOMDYN   , ONLY : NCURRENT_ITER  
 USE YOMSC2   , ONLY : NFLDSLB2 ,NFLDSLB1
@@ -68,6 +65,9 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !        PDT       : For a leap-frog scheme (three time level scheme):
 !                    'dt' at the first time-step, '2 dt' otherwise.
 !                    For a 2TL SL scheme: timestep 'dt'.
+!        PSLHDA    : Scaling factor of the deformation in f(d) function
+!                    (including the model resolution correction)
+!        PSLHDD0   :  Treshold for deformation tensor enhancement
 !        PGM       : mapping factor.
 !        PRCORI    : Coriolis parameter "f = 2 Omega sin(theta)".
 !        PGOMVRL   : zonal component of "2 Omega vec a k".
@@ -85,9 +85,6 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !        PRE0      : hydrostatic pressure "prehyd" at half levels at time t.
 !        PDELP0    : hydrostatic pressure depth of layers at t.
 !        PRDELP0   : 1/(hydrostatic pressure depth of layers) at t.
-!        PLNPR0    : "delta" at full levels at time t.
-!        PLHU0     : zonal wind time t at half levels.
-!        PLHV0     : meridian wind time t at half levels.
 !        PHI0      : geopotential height "gz" at t at half levels.
 !        PHIF0     : geopotential height "gz" at t at full levels.
 !        PCP0      : "cp" at t.
@@ -108,7 +105,6 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !     -------------
 !        PGMV      : GMV variables at t-dt and t.
 !        PGMVS     : GMVS variables at t-dt and t.
-!        PGPPC     : buffer containing some fields used in the PC schemes.
 !        PB1       : "SLBUF1" buffer.
 !        PB2       : "SLBUF2" buffer.
 !        PGMVT1    : GMV variables at t+dt.
@@ -118,12 +114,11 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 
 !     TRAJECTORY (INPUT):
 !     -------------------
-!       PRE5,PDELP5,PRDELP5,PLNPR5,
-!       PLHU5,PLHV5,
+!       PRE5,PDELP5,PRDELP5,
 !       PHI5,PHIF5,
 !       PCP5,PR5,PKAP5,
 !       PEVEL5,PVVEL5,PSDVBC5,
-!       PSD_VF5,PGPPC5,
+!       PSD_VF5,
 !       They are computed in CPG5_GP, see in CPG5_GP for comments.
 
 !     TRAJECTORY (INOUT):
@@ -131,11 +126,6 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !       PGMV5     : GMV variables at t-dt and t (trajectory).
 !       PGMV5S    : GMVS variables at t-dt and t (trajectory).
 !       PGFL5     : GFL variables at t-dt and t (trajectory).
-
-!     INPUT-TEST:
-!     -----------
-!       CDLOCK     : contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -162,6 +152,8 @@ USE SURFACE_FIELDS_MIX, ONLY : YSD_VFD, YSD_VF
 !   17-Apr-2007 S. Ivatek-S Over dimensioning of PGPNH and PGPNH5 to NFGPNH+1,
 !                          boundary checking problem if NFGPNH=0 bf
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
+!   F. Vana 13-Jan-2009: New dummies for KAPPA computation
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -172,6 +164,8 @@ INTEGER(KIND=JPIM),INTENT(IN)       :: KST
 INTEGER(KIND=JPIM),INTENT(IN)       :: KEND
 LOGICAL           ,INTENT(IN)       :: LDLADNMI
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PDT
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSLHDA(NPROMA)
+REAL(KIND=JPRB)   ,INTENT(IN)       :: PSLHDD0(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRCORI(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PGOMVRL(NPROMA)
@@ -184,9 +178,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: POROGM(NPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PRE0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PDELP0(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PRDELP0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PLNPR0(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PLHU0(NPROMNH,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PLHV0(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PHI0(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PHIF0(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PCP0(NPROMA,NFLEVG)
@@ -201,7 +192,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PSGRTM(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFL(NPROMA,NFLEVG,YGFL%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVS(NPROMA,NDIMGMVS)
-REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGPPC(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB1(NPROMA,NFLDSLB1)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PB2(NPROMA,NFLDSLB2)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM)
@@ -210,9 +200,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRE5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PDELP5(NPROMA,0:NFLEVG+1)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PRDELP5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLNPR5(NPROMA,NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLHU5(NPROMNH,0:NFLEVG)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PLHV5(NPROMNH,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHI5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PHIF5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PCP5(NPROMA,NFLEVG)
@@ -222,11 +209,9 @@ REAL(KIND=JPRB)   ,INTENT(IN)       :: PEVEL5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PVVEL5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSDVBC5(NPROMA,0:NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)       :: PSD_VF5(NPROMA,YSD_VFD%NDIM5)
-REAL(KIND=JPRB)   ,INTENT(IN)       :: PGPPC5(NPROMA,NFGPPC+1)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5(NPROMA,NFLEVG,YT5%NDIM)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGMV5S(NPROMA,YT5%NDIMS)
 REAL(KIND=JPRB)   ,INTENT(INOUT)    :: PGFL5(NPROMA,NFLEVG,YGFL%NDIM5)
-CHARACTER(LEN=10) ,INTENT(IN)       :: CDLOCK
 
 !     ------------------------------------------------------------------
 
@@ -243,12 +228,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPG_DYN_AD',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPG_DYN_AD') CALL ABOR1('CPG_DYN_AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -305,6 +284,7 @@ IF(LSLAG.AND.((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL))) THEN
   ENDDO
 
   CALL LACDYNAD(CDCONF,KST,KEND,PDT,&
+   & PSLHDA,PSLHDD0,&
    & PGFL,&
    & PRE0,PKAP0,PDELP0,PRDELP0,PEVEL0,PVVEL0,PSGRTL,PSGRTM,&
    & PGFL5,&
@@ -352,8 +332,7 @@ IF (&
    & PRE0,PRDELP0,PKAP0,&
    & PGFLT1,PGMVT1(1,1,1),PGMVT1S(1,1),PGMV(1,1,1),PGMVS(1,1),&
    & PB2(1,1),&
-   & PGMV5(1,1,1),PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRE5,PRDELP5,PKAP5,&
-   & 'CPEULDYNAD')
+   & PGMV5(1,1,1),PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRE5,PRDELP5,PKAP5)
 
 ENDIF
 

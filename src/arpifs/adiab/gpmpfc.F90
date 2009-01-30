@@ -7,9 +7,7 @@ SUBROUTINE GPMPFC(&
  & PUT9,PVT9,PDIVT9,PTT9L,PTT9M,PSPDT9L,PSPDT9M,PSVDT9L,PSVDT9M,&
  & PUT0L,PVT0L,PVORT0,&
  & PUT9L,PVT9L,PVORT9,&
- & PGFL,&
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PGFL)
 
 !**** *GPMPFC* - Apply map factor to convert 
 !                reduced variables -> geographical variables if kflag=0
@@ -39,11 +37,6 @@ SUBROUTINE GPMPFC(&
 !       P.T0.     - timestep t for non-GFL variables
 !       P.T9.     - timestep t-dt for non-GFL variables
 !       PGFL      - GFL variables
-
-!      INPUT-TEST:
-!      -----------
-!       CDLOCK    - contains the name of the current subroutine;
-!                   is used to check the number of dummy arguments.
 
 !        Implicit arguments :  None
 !        --------------------
@@ -76,6 +69,7 @@ SUBROUTINE GPMPFC(&
 !   08-Jun-2004 J. Masek   NH cleaning (LVSLWBC)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   09-Feb-2006 M. Deque : Dasux compilance
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !     ------------------------------------------------------------------
 
@@ -123,7 +117,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9L(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9L(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVORT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -139,12 +132,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('GPMPFC',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPMPFC') CALL ABOR1('GPMPFC: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

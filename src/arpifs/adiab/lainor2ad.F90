@@ -1,6 +1,5 @@
-SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
- & KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,&
+SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
+ & KSTABUF,&
  & KVLAG,KWLAG,LDPLANE,&
  & KFLDSLB1,PSLBUF1,&
  & PUL9,PVL9,PCL9,PUL0,PVL0,PCL0,&
@@ -17,8 +16,7 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
  & PLON5,PLAT5,&
  & PO5,PQ5,&
  & PU95,PV95,PC95,&
- & PZUZ9,PZVZ9,&
- & CDLOCK)  
+ & PZUZ9,PZVZ9)  
 
 !**** *LAINOR2AD- semi-LAgrangian scheme:   (adjoint version)
 !                 INterpolations corresponding to the ORigin.
@@ -49,14 +47,9 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
 !          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=1,IGL) in the KPROMA arrays.
-!          KBUFP   - position of the latitudes in the buffer.
 !          KVLAG   - switch for discretization of continuity equation.
 !          KWLAG   - switch for discretization of momentum equation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
@@ -150,10 +143,6 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !                    in the SL2TL scheme for case L2TLFF=.T.
 ! ---------------------------------------------------------------------------
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -183,6 +172,7 @@ SUBROUTINE LAINOR2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,&
 !        Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): update comments + cleanings.
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -201,12 +191,7 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDSLB1 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM)               :: KDLUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDLUX ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUN ! Argument NOT used
-INTEGER(KIND=JPIM)               :: KDGUX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
-INTEGER(KIND=JPIM)               :: KBUFP(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVLAG 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWLAG 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
@@ -270,7 +255,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PV95(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PC95(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZUZ9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PZVZ9(KPROMA) 
-CHARACTER(LEN=9)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -290,18 +274,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "larcin2ad.intfb.h"
 
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAINOR2AD',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LAINOR2AD') CALL ABOR1('LAINOR2AD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -362,8 +339,7 @@ IF (KWLAG == 3) IINC=IINC+8
 IF (KVLAG == 3) IINC=IINC+4
 
 CALL LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
- & KDLUN,KDLUX,KDGUN,KDGUX,&
- & KSTABUF,KBUFP,IWISA,IXLAG,IROT,&
+ & KSTABUF,IWISA,IXLAG,IROT,&
  & LDPLANE,IINC,KFLDSLB1,PSLBUF1,&
  & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,PI,PDEPI,PIS2,&
  & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
@@ -382,8 +358,7 @@ CALL LARCIN2AD(KASLB1,KPROMA,KSTART,KPROF,KGLN,KGLX,KFLDN,KFLDX,&
  & PO5,PQ5,&
  & ZUF05,ZVF05,&
  & PU95,PV95,PC95,&
- & PZUZ9,PZVZ9,&
- & 'LARCIN2AD')  
+ & PZUZ9,PZVZ9)  
 
 !     ------------------------------------------------------------------
 

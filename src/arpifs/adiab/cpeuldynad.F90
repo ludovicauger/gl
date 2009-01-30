@@ -5,8 +5,7 @@ SUBROUTINE CPEULDYNAD(CDCONF,&
  & PRES0,PRDELP,PKAP,&
  & PGFLT1,PGMVT1,PGMVT1S,PGMV,PGMVS,&
  & PB2,&
- & PGMV5,PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5,&
- & CDLOCK)
+ & PGMV5,PGFL5,PSDVBC5,PEVEL5,PVVEL5,PRES5,PRDELP5,PKAP5)
 
 !**** *CPEULDYNAD* - adjoint dynamic grid point calculations for Eulerian model.
 
@@ -74,9 +73,6 @@ SUBROUTINE CPEULDYNAD(CDCONF,&
 !          PRES5   - pressure on an interlayer (trajectory).
 !          PRDELP5 - 1/(pressure depth of layers) (trajectory).
 !          PKAP5   - R/CP (trajectory).
-
-!        INPUT:
-!          CDLOCK  - variable to check the number of dummy arguments.
 
 !        Implicit arguments : none.
 !        --------------------
@@ -173,7 +169,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PVVEL5(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRES5(NPROMA,0:NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRDELP5(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAP5(NPROMA,NFLEVG) 
-CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -205,11 +200,10 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "sitnuad.intfb.h"
 
 !     ------------------------------------------------------------------
+IF (LHOOK) CALL DR_HOOK('CPEULDYNAD',0,ZHOOK_HANDLE)
+!     ------------------------------------------------------------------
 
 !     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF (LHOOK) CALL DR_HOOK('CPEULDYNAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'CPEULDYNAD') CALL ABOR1('CPEULDYNAD: BAD NUMBER OF ARGUMENTS!')
 
 IF (NDPSFI == 1) THEN
   CALL ABOR1(' CPEULDYNAD: NDPSFI=1 not yet coded in EUL AD model')

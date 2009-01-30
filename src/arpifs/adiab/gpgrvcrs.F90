@@ -1,7 +1,6 @@
 SUBROUTINE GPGRVCRS(KPROMA,KD,KF,KFLEV,&
  & PRTGR,PREHYDF,PREHYDSL,PREHYDSM,&
- & PVCRSSAFL,PVCRSSAFM,&
- & CDLOCK)  
+ & PVCRSSAFL,PVCRSSAFM)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -75,10 +74,6 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !           PVCRSSAFL - zonal component of "rssavnabla (rs/a)" on layers.
 !           PVCRSSAFM - meridian component of "rssavnabla (rs/a)" on layers.
 
-!        INPUT-TEST :
-!           CDLOCK    - contains the name of the current subroutine;
-!                       is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 !        none.
@@ -101,6 +96,7 @@ USE YOMDYN   , ONLY : VCAK     ,VCTR     ,VCPR
 !     --------------
 !        Original: AUGUST 2000.
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
+!        K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -115,7 +111,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSL(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PREHYDSM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSAFL(KPROMA,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVCRSSAFM(KPROMA,KFLEV) 
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -126,19 +121,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPGRVCRS',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPGRVCRS') CALL ABOR1('GPGRVCRS: BAD NUMBER OF ARGUMENTS!')
-
-! ------------------------------------------------------------------
 
 ! * Preliminary initialisations:
 

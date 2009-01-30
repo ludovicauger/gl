@@ -14,7 +14,7 @@ USE YOMCT0   , ONLY : NCONF    ,NSTART   ,NSTOP    ,LALLOPR  ,&
  & LELAM    ,LRUBC    ,LPC_OLD
 USE YEMDIM   , ONLY : LECOBI
 USE YEMCT0   , ONLY : NECRIPL  ,NECOTL
-USE YOMCT3   , ONLY : NSTEP    ,LSPC_FROM_DI
+USE YOMCT3   , ONLY : NSTEP
 USE YOMLDDH  , ONLY : LHDOUFG  ,LHDOUFZ  ,&
  & LHDOUFD  ,LHDOUP  
 USE YOMECTAB , ONLY : NTSLOTNO
@@ -152,6 +152,7 @@ USE YOMCOAPHY   , ONLY : NPHYINT
 !   22-Nov-2005 D.Salmond & M.Hortal  Mods for coarser/finer physics
 !   11-Jan-2008 Y.Seity Remove call to aro_surf_diagh for surfex 
 !                      (replaced by CDCONF(1:1)='S'in iopack)
+!   13-Jan-2009 F. Vana   remove useless LSPC_FROM_DI key
 ! End Modifications
 !------------------------------------------------------------------------------
 #endif
@@ -405,8 +406,6 @@ ENDIF
 !              ----------------------
 
 IF (CDCONF(9:9) /= '0') THEN
-
-  LSPC_FROM_DI=.TRUE.
 
   IF (CDCONF(9:9) /= 'P') THEN
 !*      iteration of S.-I. solver if required

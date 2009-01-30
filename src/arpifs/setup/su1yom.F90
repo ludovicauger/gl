@@ -58,6 +58,7 @@ SUBROUTINE SU1YOM
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        M.Hamrud      01-Dec-2005 Generalized IO scheme
 !        K.Yessad  : June 2006   Possibility to read purely gp ARPEGE files
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -80,7 +81,7 @@ IMPLICIT NONE
 
 INTEGER(KIND=JPIM) :: ICONF
 
-LOGICAL :: LLFIRST, LLINOR, LLSPOR
+LOGICAL :: LLINOR, LLSPOR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
@@ -145,7 +146,6 @@ IF (ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
 
     LLINOR=.TRUE.
     IF (.NOT.L801TL) THEN
-      LLFIRST=.TRUE.
       CALL SUSPEC(SPA3,SPA2,SPA1,KFILE=0, &
        & LDRDGRIDSP=LARPEGEF_RDGP_INIT,LDINOR=LLINOR,LDSPOR=LLSPOR)  
       IF (NPRINTLEV >=2) THEN
@@ -155,7 +155,7 @@ IF (ANY(SPREAD(ICONF,1,5) == (/1,4,5,6,8/))) THEN
 
       LLINOR=.FALSE.
       IF(.NOT.LLSPOR) THEN
-        CALL SUGRIDF(LLFIRST,0,SPOR,LLINOR,LLSPOR)
+        CALL SUGRIDF(0,SPOR,LLINOR,LLSPOR)
       ENDIF
       IF( YGFL%NUMGPFLDS>0 ) THEN
         CALL SUGRIDU(0)

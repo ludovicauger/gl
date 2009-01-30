@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  05/2008 add reading FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -100,9 +101,8 @@ IF (CFILETYPE=='LFI') THEN
   ENDIF
 !
 !-------------------------------------------------------------------------------
-ELSEIF (CFILETYPE=='LFA') THEN
-  print*, 'ajouter la routine pour lire une chaine de caracteres dans un LFA'
-  STOP
+ELSEIF (CFILETYPE=='FA') THEN
+  CALL READ_SURFC0_FA(HREC,HFIELD,KRESP,HCOMMENT)
 END IF
 !
 !----------------------------------------------------------------------------

@@ -2,8 +2,7 @@ SUBROUTINE GPMKTENDAD(KST,KEND,PTSPHY,&
  & PUT1,PVT1 ,PTT1,&
  & PGFLT1,&
  & PUT9,PVT9 ,PTT9,&
- & PGFL,&
- & CDLOCK)  
+ & PGFL)
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -46,6 +45,7 @@ USE YOM_YGFL , ONLY : YGFL     ,YGFLC
 !      Original : 96-01-08 (From GPMKTEND)
 !      Modified 98-01-09 by E. Holm : Introduced ozone
 !      M.Hamrud      01-Oct-2003 CY28 Cleaning
+!      K. Yessad (Dec 2008): remove dummy CDLOCK
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -61,7 +61,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PTT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -71,15 +70,9 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPMKTENDAD',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
-
-IF(CDLOCK /= 'GPMKTENDAD') CALL ABOR1('GPMKTENDAD: WRONG NUMBER OF ARGUMENTS')
 
 ZTS_R=1.0_JPRB/PTSPHY
 DO JLEV=1,NFLEVG

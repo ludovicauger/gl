@@ -6,9 +6,7 @@ SUBROUTINE LAITRE_GFL( &
  & PVDERW,PHVW, &
  & PXSL,PXSPSL, &
  ! --- OUTPUT --------------------------------------------------------
- & POUT, &
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)
+ & POUT)
 
 ! Purpose :
 ! -------
@@ -20,8 +18,7 @@ SUBROUTINE LAITRE_GFL( &
 !   INPUT:
 !     KASLB1     - horizontal dimension of SLBUF1
 !     KPROMA     - horizontal dimension
-!     KSTART     - first element of arrays where
-!                  computations are performed
+!     KSTART     - first element of arrays where computations are performed
 !     KPROF      - depth of work
 !     KFLEV      - vertical dimension
 !     KFLDN      - number of the first field
@@ -50,19 +47,12 @@ SUBROUTINE LAITRE_GFL( &
 !     PXSPSL     - spline representation of above
 !   OUTPUT:
 !     POUT       - interpolated quantity at O
-!   INPUT-TEST:
-!     CDLOCK     - contains the name of the current subroutine, it is
-!                  used to check the number of dummy arguments
 
 ! Externals :
 ! ---------
 !   ABOR1
 !   LAIHVT
-!   LAIHVTQM
-!   LAIHVTQMH
 !   LAITVSPCQM
-!   LAITQM
-!   LAITQMH
 !   LAITRI
 
 ! Method :
@@ -80,6 +70,8 @@ SUBROUTINE LAITRE_GFL( &
 ! -------------
 !   30-06-2008 J. Masek   Dataflow for new SLHD interpolators.
 !   17-Sep-2008 F. Vana   Weights driven interp. for LAITVSPCQM and LAIHVT(..) 
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
+!   K. Yessad Nov 2008: interpolation routines: merge QM with not-QM version.
 ! End Modifications
 !   -----------------------------------------------------------------------
 
@@ -114,29 +106,19 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PHVW(KPROMA,KFLEV,4*KHVI)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PXSPSL(KASLB1,KFLDN:KFLDX) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: POUT(KPROMA,KFLEV) 
-CHARACTER(LEN=10) ,INTENT(IN)    :: CDLOCK
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !   -----------------------------------------------------------------------
 
 #include "abor1.intfb.h"
-#include "laihvtqm.intfb.h"
-#include "laihvtqmh.intfb.h"
 #include "laihvt.intfb.h"
 #include "laitvspcqm.intfb.h"
-#include "laitqm.intfb.h"
-#include "laitqmh.intfb.h"
 #include "laitri.intfb.h"
 
 !   -----------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('LAITRE_GFL',0,ZHOOK_HANDLE)
-
-!   -----------------------------------------------------------------------
-
-! check reliability of input arguments
-IF (CDLOCK /= 'LAITRE_GFL') CALL ABOR1('LAITRE_GFL: BAD NUMBER OF ARGUMENTS!')
 
 !   -----------------------------------------------------------------------
 
@@ -146,30 +128,27 @@ IF (CDLOCK /= 'LAITRE_GFL') CALL ABOR1('LAITRE_GFL: BAD NUMBER OF ARGUMENTS!')
 ! 1.1 SLHD interpolations
 !     -------------------
 ! NOTE:
-!   The SLHD versions of the LAIHVT, LAIHVTQM, LAIHVTQMH and
+!   The SLHD versions of the LAIHVT and
 !   LAITVSPCQM interpolations are currently not coded.
 
 IF (CDINT == 'LAITQM(SLD) ') THEN
 
   ! Lagrange cubic polynomial with SLHD, quasi-monotonic
-  CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
    & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITQMH(SLD)') THEN
 
   ! Lagrange cubic polynomial with SLHD, quasi-monotonic in horizontal
-  CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
    & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITRI(SLD) ') THEN
 
   ! Lagrange cubic polynomial with SLHD
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
    & PDLAT,PCLASLD,PDLO,PCLOSLD,KL0(1,1,0),PVINTWSLD, &
    & PXSL,POUT)
 
@@ -179,8 +158,7 @@ ELSEIF (CDINT == 'LAITRI(SLD) ') THEN
 ELSEIF (CDINT == 'LAIHVTQM    ') THEN 
 
   ! Hermite cubic polynomial on the vertical "HVT", quasi-monotonic
-  CALL LAIHVTQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVDERW,PHVW, &
    & PXSL,POUT)
 
@@ -188,48 +166,43 @@ ELSEIF (CDINT == 'LAIHVTQMH   ') THEN
 
   ! Hermite cubic polynomial on the vertical "HVT", quasi-monotonic 
   ! in horizontal
-  CALL LAIHVTQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVDERW,PHVW, &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAIHVT      ') THEN
 
   ! Hermite cubic polynomial on the vertical "HVT"
-  CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAIHVT(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVDERW,PHVW, &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITVSPCQM  ') THEN
 
   ! spline "VSPC", quasi-monotonic
-  CALL LAITVSPCQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTWS,&
+  CALL LAITVSPCQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX, &
+   & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTWS,&
    & PXSPSL,POUT,&
    & PXSL)
 
 ELSEIF (CDINT == 'LAITQM      ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic
-  CALL LAITQM(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,2, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITQMH     ') THEN
 
   ! Lagrange cubic polynomial, quasi-monotonic in horizontal
-  CALL LAITQMH(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,1, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
    & PXSL,POUT)
 
 ELSEIF (CDINT == 'LAITRI      ') THEN
 
   ! Lagrange cubic polynomial
-  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV, &
-   & KFLDN,KFLDX, &
+  CALL LAITRI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,KFLDX,0, &
    & PDLAT,PCLA,PDLO,PCLO,KL0(1,1,0),PVINTW, &
    & PXSL,POUT)
 

@@ -59,6 +59,8 @@ SUBROUTINE CGR1
 !        Modified : 03-09-30 by C. Fischer remove calls to suellt, suellt7
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        K. Yessad (Sep 2008): prune enhanced diffusion (lfrein).
+!        F. Vana, R. Brozkova 13-Jan-2009 : switching off physics and GFL
+!                                           advection after NL M-F integration
 !     --------------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -81,10 +83,16 @@ USE YOEPHY   , ONLY : LEPHYS   ,LECOND   ,LECUMF   ,&
  & LESURF   ,LEVDIF   ,LAGPHY   ,&
  & LEPCLD   ,LEO3CH  
 USE YOMPHY   , ONLY : LMPHYS   ,LNEIGE   ,LCVRA    ,LGWD     ,&
- & LHMTO    ,LNEBCO   ,LNEBN    ,LRAY     ,&
- & LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF  
+ & LHMTO    ,LNEBCO   ,LNEBN    ,LRAY    ,L3MT     ,LCVPRO   ,&
+ & LSFHYD   ,LSTRA    ,LTHERMO  ,LVDIF   ,LCVPP   ,LCDDPRO  ,&
+ & LCONDWT  ,LPTKE
+USE YOMSIMPHL, ONLY : LSIMPH   ,LTRAJPS
+USE YOPHLC   , ONLY : LSPHLC
+USE YOMPHY0  , ONLY : ECMNP    ,GWDCD    ,GWDSE
+USE YOMPHY2  , ONLY : XMULAF
 USE YOPHNC   , ONLY : LETRAJP
 USE CONTROL_VECTORS
+USE YOM_YGFL, ONLY : YGFL     ,YGFLC, YQ
 USE GFL_SUBS_MOD ,ONLY  : DEACT_CLOUD_GFL
 
 !     ------------------------------------------------------------------
@@ -99,7 +107,7 @@ TYPE(control_vector) :: YL_ZYBAR(NMUPD),YL_ZSBAR(NMUPD)
 TYPE(control_vector) :: YL_ZDIAG
 
 INTEGER(KIND=JPIM) :: I, IMP, INDIC, INFO, INMUPD, IO, ISIM, ITER, JUPD, &
- & IDUM, IVADIM, IILM  
+ & IDUM, IVADIM, IILM, JGFL
 
 INTEGER(KIND=JPIM) :: ITBMIN(5),ILM(NMUPD+3)
 
@@ -176,6 +184,7 @@ IF(L801TL) THEN
     CALL DEACT_CLOUD_GFL
   ELSE
     LMPHYS=.FALSE.
+    LCVPP=.FALSE.
     LTHERMO=.FALSE.
     LVDIF=.FALSE.
     LRAY=.FALSE.
@@ -185,8 +194,26 @@ IF(L801TL) THEN
     LSFHYD=.FALSE.
     LNEBCO=.FALSE.
     LNEBN=.FALSE.
+    L3MT=.FALSE.
+    LCVPRO=.FALSE.
+    LCDDPRO=.FALSE.
+    LPTKE=.FALSE.
+    LCONDWT=.FALSE.
     LNEIGE=.FALSE.
     LHMTO=.FALSE.
+    DO JGFL=1,YGFL%NUMFLDS
+      YGFLC(JGFL)%LADV=.FALSE.
+    ENDDO
+    IF (LTRAJPS) THEN
+      LSIMPH=.TRUE.
+      YQ%LADV=.TRUE.
+      LNEIGE=.TRUE.
+      LSPHLC=.FALSE.
+      ECMNP=7000._JPRB
+      GWDCD=6._JPRB
+      GWDSE=3.5E-03_JPRB
+      XMULAF=0.0_JPRB
+    ENDIF
   ENDIF
   CALL SUSLB   !! (recompute semi-Lagrangian buffer pointers for TL/AD)
 ENDIF

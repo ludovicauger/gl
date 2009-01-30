@@ -40,7 +40,7 @@
 !
 USE MODI_ERROR_WRITE_SURF_FA
 !
-USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, CMASK, LWRITE, NUNIT_FA
+USE MODD_IO_SURF_FA,        ONLY : NUNIT_TXT, CMASK, NUNIT_FA
 !
 !
 IMPLICIT NONE
@@ -64,10 +64,6 @@ LOGICAL          :: GKNOWN
 !-------------------------------------------------------------------------------
 !
 KRESP=0
-!
-IF (.NOT. LWRITE) THEN
-   RETURN
-END IF
 !
 CALL IO_BUFF_n(HREC,'W',GKNOWN)
 IF (GKNOWN) RETURN

@@ -4,25 +4,23 @@
 !ocl list_copy(32,PIPI1)
 !ocl list_copy(32,PIPI2)
 !ocl list_copy(32,PVETAF)
-!ocl list_copy(32,PVETAH)
 !ocl list_copy(32,PVCUICO)
-SUBROUTINE LASCAWAD(KPROMA,KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX,&
- & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,&
+SUBROUTINE LASCAWAD(KPROMB,KSTART,KPROF,KFLEV,KGLN,KGLX,&
+ & KFLDN,KWIS,KHOR,&
  & LDSLHD,LDSLHDQUAD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW,&
  & PLON,PLAT,PLEV,PKAPPA,&
  & PLON5,PLAT5,PLEV5,PKAPPA5,&
- & PVETAF,PVETAH,KVAUTF,&
+ & PVETAF,KVAUTF,&
  & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,&
  & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,PDVER,PVINTW,PVINTWSLD )  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
 
-USE YOMDYNA  , ONLY : LSLHD_OLD,SLHDKMIN ,SLHDKMAX , &
- &                    SLHDEPSH
-USE YOMMP    , ONLY :    NFRSTLOFF
+USE YOMDYNA  , ONLY : LSLHD_OLD,SLHDKMIN ,SLHDKMAX ,SLHDEPSH
+USE YOMMP    , ONLY : NFRSTLOFF
 USE YOMLASCAW, ONLY : KPDUP
 
 !**** *LASCAWAD - semi-LAgrangian scheme:   (adjoint version)
@@ -45,7 +43,6 @@ USE YOMLASCAW, ONLY : KPDUP
 !        --------------------
 
 !        INPUT:
-!          KPROMA  - horizontal dimension for grid-point quantities.
 !          KPROMB  - horizontal dimension for interpolation point
 !                    quantities.
 !          KSTART  - first element of arrays where
@@ -55,10 +52,6 @@ USE YOMLASCAW, ONLY : KPDUP
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
-!          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
-!                    address of the element corresponding to
-!                    (ILON=0,IGL) in the KPROMB arrays.
 !          KWIS    - kind of interpolation.
 !          KHOR    - 0: Horizontal interpolation for each level
 !                       of a 3D variable.
@@ -102,7 +95,6 @@ USE YOMLASCAW, ONLY : KPDUP
 !                    at instant "t" for the final point F
 ! --------------------------------------------------------------------
 !          PVETAF  - Values of ETA at full levels
-!          PVETAH  - Values of ETA at half levels
 !          KVAUTF  - Help table for vertical box search: gives the number
 !                    of the layer immediately above eta.
 !          PVCUICO - Denominators of the vertical cubic interpolation
@@ -151,6 +143,8 @@ USE YOMLASCAW, ONLY : KPDUP
 !        Modified 04-Aug-2008 : F. Vana - weights driven interpolation fully
 !                              projected to TL (still excluding P/C and half
 !                              level interpolation) + optimization for vect.
+!        K. Yessad (Dec 2008): remove useless dummy arguments
+!        F. Vana  13-Jan-2009: fixed bug in PKAPPA computation
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -160,12 +154,9 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX ! Argument NOT used
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
@@ -190,7 +181,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PLAT5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV5(KPROMB,KFLEV) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA5(KPROMB,KFLEV)
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
@@ -548,9 +538,9 @@ IF (KWIS == 103) THEN
            &    ZVSLDW_(J_,3,3,ILEVV)*ZWD35
           !adjoint
           PKAPPA(JROF,JLEV) = PKAPPA(JROF,JLEV) &
-           & +(ZWDS1-ZWA1)*PVINTWSLD(JROF,JLEV,1) &
-           & +(ZWDS2-ZWA2)*PVINTWSLD(JROF,JLEV,2) &
-           & +(ZWDS3-ZWA3)*PVINTWSLD(JROF,JLEV,3)
+           & +(ZWDS15-ZWA15)*PVINTWSLD(JROF,JLEV,1) &
+           & +(ZWDS25-ZWA25)*PVINTWSLD(JROF,JLEV,2) &
+           & +(ZWDS35-ZWA35)*PVINTWSLD(JROF,JLEV,3)
           ZWA1=(1._JPRB-PKAPPA5(JROF,JLEV))*PVINTWSLD(JROF,JLEV,1) &
            & + PVINTW(JROF,JLEV,1)
           ZWA2=(1._JPRB-PKAPPA5(JROF,JLEV))*PVINTWSLD(JROF,JLEV,2) &

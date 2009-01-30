@@ -23,16 +23,17 @@ SUBROUTINE READ_SURFGRID_TRAJ_FROMFA(KSTEP,PTRAJ_SRFC)
 !     --------------
 !       Original  : August 2006
 !       K. Yessad (04-Apr-2007): adapt to new data flux.
+!       R. El Khatib  26-Nov-2008  Cleaning
 !     ----------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
-USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
-USE YOMCT0   , ONLY : CNMEXP   ,NPRINTLEV
-USE YOMLUN   , ONLY : NINMSH   ,NULTRAJHR,NULOUT
-USE YOMDIM   , ONLY : NDGLG    ,NPROMA   ,NGPBLKS
-USE YOMTRAJ, ONLY : NGP5
-USE YOMGEM   , ONLY : NGPTOT
-USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
+USE YOMHOOK   ,ONLY : LHOOK    ,DR_HOOK
+USE YOMCT0    ,ONLY : CNMEXP   ,NPRINTLEV
+USE YOMLUN    ,ONLY : NINMSH   ,NULTRAJHR,NULOUT
+USE YOMDIM    ,ONLY : NPROMA   ,NGPBLKS
+USE YOMTRAJ   ,ONLY : NGP5
+USE YOMGEM    ,ONLY : NGPTOT
+USE YOMOP     ,ONLY : CFNTRAJHR,CFNGSH
 USE SURFACE_FIELDS_MIX, ONLY : GPOPER
 
 !     ----------------------------------------------------------------------
@@ -44,11 +45,9 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PTRAJ_SRFC(NPROMA,NGP5,NGPBLKS)
 
 !     ----------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: IDEB, IFIN, IFILE
+INTEGER(KIND=JPIM) :: IFILE
 INTEGER(KIND=JPIM) :: IBL, ICEND, JKGLO
 INTEGER(KIND=JPIM) :: IULTRAJHR
-
-LOGICAL :: LLFIRST
 
 CHARACTER(LEN=16)  :: CLFNTRAJHR_SAVE
 CHARACTER(LEN=4)   :: CLSTEP
@@ -75,9 +74,6 @@ IF (KSTEP>0) THEN
 
   !        1.1   Read in fields from ARPEGE file.
 
-  IDEB=1
-  IFIN=NDGLG
-  LLFIRST=.TRUE.
 
   ! * save CFNTRAJHR and NULTRAJHR
   CLFNTRAJHR_SAVE=CFNTRAJHR
@@ -116,7 +112,7 @@ IF (KSTEP>0) THEN
   ! k.y.: for the time being, this call to SUGRIDA reads all the grid-point
   !       surface fields, but actually only those with attribute 
   !       Y[group]_[var]%Y[var]%ITRAJ equal to 1 are necessary.
-  CALL SUGRIDA(LLFIRST,IFILE,IDEB,IFIN)
+  CALL SUGRIDA(IFILE)
 
   ! * Restore the initial content of CFNTRAJHR and NULTRAJHR
   CFNTRAJHR=CLFNTRAJHR_SAVE

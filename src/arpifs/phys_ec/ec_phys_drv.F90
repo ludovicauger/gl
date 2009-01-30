@@ -108,6 +108,8 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PMWAVE_GNORM_BUF(NGPTOT,N_SATSENS)
 
 LOGICAL, INTENT(IN)   :: LDRAIN_LB
 
+!     ------------------------------------------------------------------
+
 REAL(KIND=JPRB) :: ZEXTRADYN(NPROMA,NFLEVG,NVEXTRDYN,NGPBLKS)
 
 !------ Load Balancing Variables ----------------------
@@ -136,6 +138,8 @@ REAL(KIND=JPRB),ALLOCATABLE :: ZZTENA(:,:)
 
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
+!     ------------------------------------------------------------------
+
 #include "abor1.intfb.h"
 #include "cpg_pt.intfb.h"
 #include "ec_physg.intfb.h"
@@ -147,7 +151,11 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "onedvar_raintb_hld.intfb.h"
 #include "heldsuarez.intfb.h"
 
+!     ------------------------------------------------------------------
+
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_DRV',0,ZHOOK_HANDLE)
+
+!     ------------------------------------------------------------------
 
 ! --- lagged phys + lpc_full -------------------------------------------
 ! * Compute some local switches to control what must be done in the
@@ -257,8 +265,7 @@ DO JKGLO=1,NGPTOT,NPROMA
    & GFLT1(1,1,1,IBL),&
    & GMV(1,1,YPH9%MU,IBL),GMV(1,1,YPH9%MV,IBL) ,GMV(1,1,YPH9%MT,IBL),&
    & GFL(1,1,1,IBL),&
-   & PPBGFLP9(1,1,YL%MP,IBL),&
-   & 'GPMKTEND')
+   & PPBGFLP9(1,1,YL%MP,IBL))
 
 ENDDO
 !$OMP END PARALLEL DO
@@ -537,5 +544,6 @@ IF(LL_COPY_LSLPHY)THEN
 ENDIF
 !print *,'About to go out of EC_PHYS_DRV'
 
+!     ------------------------------------------------------------------
 IF (LHOOK) CALL DR_HOOK('EC_PHYS_DRV',1,ZHOOK_HANDLE)
 END SUBROUTINE EC_PHYS_DRV

@@ -18,15 +18,8 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !     Method.
 !     -------
 
-!     Externals.   SC2CGAP - compute pointers for gridpoint array
+!     Externals.   See includes below.
 !     ----------
-!                  LCNORGGTL - multiply gridpoint fields by scalar mask
-!                  QNEGHYP   - confine humidity to physical quantity
-!                  QNEGHYPTL - confine humidity to physical quantity, TL
-!                  COBS    - prepare horizontal interpolation at obs points
-!                  COBSTL  - prepare horizontal interpolation at obs points, TL
-!                  COBSLAG - perform horizontal interpolation at obs points
-!                  GP_MODEL_TL - Tangent Linear Model
 
 !     Reference.
 !     ----------
@@ -84,6 +77,7 @@ SUBROUTINE SCAN2MTL(CDCONF)
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        C.Fischer&Z.Sahlaoui 30-Nov-2003:Allocate G.T1 arrays if not (for GP Sigma_b)
 !        Y.Tremolet    01-Aug-2005 Number sections consistently with SCAN2M
+!        K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
 !    -------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -120,18 +114,24 @@ USE YOMHCP,  ONLY : LAVALOC
 USE YOMRANDOM_STREAMS, ONLY : YD_RANDOM_STREAM_SCAN2MTL
 USE YOMMODEL_ERROR, ONLY: NTYPE_MODERR, LFGMODERR, GPMODERR, GPFGMODERR
 
+!    -------------------------------------------------------------------
+
 IMPLICIT NONE
 
 CHARACTER(LEN=9), INTENT(IN) :: CDCONF
+
+!    -------------------------------------------------------------------
 
 REAL(KIND=JPRB), ALLOCATABLE :: ZPERTTSG(:), ZPERTTS(:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZOBBUF5(:,:)
 REAL(KIND=JPRB) :: ZPARITY(NFLDOBB1)
 INTEGER(KIND=JPIM) :: IBL, ICEND, ICSTA, IOFF, JKGLO, JLEV, JL, &
-                    & ICENDE, IGPCOMP, JGFL, IDUMARR(2)
+                    & ICENDE, IGPCOMP, JGFL
 LOGICAL :: LLMODEL
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
+
+!    -------------------------------------------------------------------
 
 #include "abor1.intfb.h"
 #include "cobs.intfb.h"
@@ -141,17 +141,19 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 #include "gp_model_tl.intfb.h"
 #include "lcnorggtl.intfb.h"
 #include "lcnoravar.intfb.h"
-#include "slextpol1.intfb.h"
+#include "slextpol.intfb.h"
 #include "vec2gp.intfb.h"
 #include "save_test4dinc.intfb.h"
 #include "add_modbias.intfb.h"
 #include "add_modbias_tl.intfb.h"
 
 !    -------------------------------------------------------------------
-!*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
+IF (LHOOK) CALL DR_HOOK('SCAN2MTL',0,ZHOOK_HANDLE)
 !    -------------------------------------------------------------------
 
-IF (LHOOK) CALL DR_HOOK('SCAN2MTL',0,ZHOOK_HANDLE)
+!    -------------------------------------------------------------------
+!*       1.    INITIAL SETUP, MAIN LOOP CONTROL.
+!    -------------------------------------------------------------------
 
 IF(.NOT.ALLOCATED(GMVT1))  ALLOCATE(GMVT1(NPROMA,NFLEVG,YT1%NDIM,NGPBLKS))
 IF(.NOT.ALLOCATED(GMVT1S)) ALLOCATE(GMVT1S(NPROMA,YT1%NDIMS,NGPBLKS))
@@ -260,8 +262,7 @@ IF (CDCONF(6:6) == 'V') THEN
            & GNORDL(IOFF),GNORDM(IOFF),&
            & ESIG(1,IOFF),&
            & GM(IOFF),OROG(IOFF),RCORI(IOFF),&
-           & GMV5(1,1,1,IBL),GMV5S(1,1,IBL),GFL5(1,1,1,IBL),&
-           & ZOBBUF5,'COBS')  
+           & GMV5(1,1,1,IBL),GMV5S(1,1,IBL),GFL5(1,1,1,IBL),ZOBBUF5)  
 
           IF (LMODERR.AND.LFGMODERR.AND.NTYPE_MODERR==3) THEN
             CALL ADD_MODBIAS(ICEND,IBL,JKGLO,ZOBBUF5,GPFGMODERR(1))
@@ -272,8 +273,7 @@ IF (CDCONF(6:6) == 'V') THEN
         CALL COBSTL(1,ICEND,JKGLO,ICENDE,&
          & GNORDL(IOFF),GNORDM(IOFF),&
          & GM(IOFF),OROG(IOFF),RCORI(IOFF),&
-         & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-         & ZOBBUF1,'COBSTL')  
+         & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),ZOBBUF1)  
 
         IF (LMODERR.AND.NTYPE_MODERR==3) THEN
           CALL ADD_MODBIAS_TL(ICEND,IBL,JKGLO,ZOBBUF1,GPMODERR(1))
@@ -293,8 +293,7 @@ IF (CDCONF(6:6) == 'V') THEN
          & GNORDL(IOFF),GNORDM(IOFF),&
          & ESIG(1,IOFF),&
          & GM(IOFF),OROG(IOFF),RCORI(IOFF),&
-         & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),&
-         & ZOBBUF1,'COBS')  
+         & GMV(1,1,1,IBL),GMVS(1,1,IBL),GFL(1,1,1,IBL),ZOBBUF1)  
 
         IF (LMODERR.AND.NTYPE_MODERR==3) THEN
           CALL ABOR1('SCAN2MTL: no bias without LOBSTL')
@@ -320,19 +319,17 @@ IF (CDCONF(6:6) == 'V') THEN
       DEALLOCATE(MASK_SL2)
       ALLOCATE(MASK_SL2(NASLB1+4))
     ENDIF
-    CALL SLEXTPOL1(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-     & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-     & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-     & NFIXSFLD,IDUMARR,MASK_SL2,&
-     & NFLDOBB1,ZOBBUF1,ZPARITY)  
+    CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+     & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
+     & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+     & ZPARITY,ZOBBUF1,KMASK2=MASK_SL2)  
 
     IF (LOBSTL.AND.NSIM4D == 0) THEN
 
-      CALL SLEXTPOL1(NSLWIDE,NSLWIDE,NSLSTA,NSLONL,NSLOFF,NASLB1,&
-       & NDGLG,NDGSAG,NDGENG,NDGSAL,NDGENL,NLOENG,&
-       & NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,&
-       & NFIXSFLD,IDUMARR,MASK_SL2,&
-       & NFLDOBB1,ZOBBUF5,ZPARITY)  
+      CALL SLEXTPOL(NSLWIDE,NSLWIDE,&
+       & NASLB1,NDGSAG,NDGENG,NDGSAL,NDGENL,NFLDOBB1,NSLSTA,NSLONL,NSLOFF,&
+       & NDGLG,NLOENG,NFRSTLOFF,MYFRSTACTLAT,MYLSTACTLAT,NFIXSFLD,3,&
+       & ZPARITY,ZOBBUF5,KMASK2=MASK_SL2)  
       
     ENDIF
 

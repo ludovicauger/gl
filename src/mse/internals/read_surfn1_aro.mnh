@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     01/08/03
+!!      A.Alias  05/2008 add reading FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -74,9 +75,8 @@ IF (HDIR=='-') THEN
 !
   IF (CFILETYPE=='LFI') THEN
     CALL FMREAD(CFILE,HREC,COUT,ILEN,KFIELD,IGRID,ILENCH,HCOMMENT,KRESP)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, "ajouter la routine pour lire un tableau d'entiers dans un LFA"
-    STOP
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL READ_SURFN1_FA(HREC,size(KFIELD),KFIELD,KRESP,HCOMMENT,HDIR)
   END IF
 !
   CALL ERROR_READ(NLUOUT,HREC,KRESP)

@@ -112,6 +112,7 @@ SUBROUTINE LATTEXTL(KST,KPROF,PDTS2,PBT,PBDT,PESGP,PESGM,&
 !        K.Yessad  Mar-2006: minor reorganisation to match better with LATTEX.
 !        K.Yessad  Mar-2007: make the code more modular, cf. the direct code.
 !        K. Yessad Aug 2008: rationalisation of dummy argument interfaces
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -238,9 +239,7 @@ IF (NTRSLTYPE == 1) THEN
    & PUNLT95,PVNLT95,PTNLT95,&
    & PB15(1,MSLB1U05),PB15(1,MSLB1V05),PB15(1,MSLB1T05),&
    & PB15(1,MSLB1U95),PB15(1,MSLB1V95),PB15(1,MSLB1T95),PB15(1,MSLB1GFL95),&
-   & PB2(1,MSLB2U15),PB2(1,MSLB2V15),&
-   ! --- INPUT-TEST ---------------------------------
-   & 'LATTEX5')
+   & PB2(1,MSLB2U15),PB2(1,MSLB2V15))
 ENDIF
 
 !     ------------------------------------------------------------------

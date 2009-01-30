@@ -59,6 +59,8 @@ SUBROUTINE DEFRUN
 !     07-10-04 Samuel Westrelin - activate variational QC for PAOB wind
 !     07-11-15 Hans Hersbach: NSCAWSOLMAX - max number of scatt ambiguities
 !                             LQSCATAZI   - T perform QC on azimuth diversity for QuikSCAT
+!     08-11    Chris Payan: LSCATT_NEUTRAL added (Neutral Obs. Op., for Scatt)
+!     09-01    Chris Payan: old thinning pruning (>=CY35T2)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -249,7 +251,7 @@ WSCAT5_FAC=0.25_JPRB
 !*              RBGQC_RAD1C : Background check limits - 1c radiances. 
 
 LVARQCG=LECMWF
-LQVARQC   = .TRUE.
+LQVARQC=.TRUE.
 LVARQC(:,:) = .FALSE.
 RAQC  (:,:) = RMDI
 RLQC  (:,:) = RMDI
@@ -1495,9 +1497,9 @@ LODBDDRMODF      = .FALSE.
 LODBDDRMODS      = .FALSE.
 LMKCMARPLRUN     = .FALSE.
 LMKCMARPL_OPENMP = .TRUE.
+LSCATT_NEUTRAL   = .FALSE.
 
 LTHINNER_PRINT      = .FALSE.
-L_NEW_THINNING      = .TRUE.
 L_F_SCR_WORK_TS     = .TRUE.
 
 LSATOBTHIN_NO_SQ = .TRUE.
@@ -2417,6 +2419,7 @@ WRITE(CLFMT_LMKCMARPL,FMT="('( ''LMKCMARPL(1:',I2,','',I2,'') = '',',I2,'L2)')")
 DO JOTP=1,JPMXOTP
    WRITE(NULOUT,FMT=CLFMT_LMKCMARPL)JOTP,LMKCMARPL(:,JOTP)
 ENDDO
+WRITE(NULOUT,'('' LSCATT_NEUTRAL = '',L2)') LSCATT_NEUTRAL
 
 WRITE(NULOUT,'('' NAMELIST NAMSCC '')')
 WRITE(NULOUT,&

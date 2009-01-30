@@ -15,9 +15,7 @@ SUBROUTINE ELASCAW(&
  & PDLAT,PCLA,PCLASLD,PDLO,PCLO,PCLOSLD,&
  & KL0,KLH0,KLEV,&
  & PDVER,PVINTW,PVINTWSLD,PVINTWS,&
- & PVDERW,PHVW,KDEP,&
- ! --- INPUT-TEST --------------------------------------------
- & CDLOCK)  
+ & PVDERW,PHVW,KDEP)  
 
 !**** *ELASCAW  -  semi-Lagrangian scheme:
 !                 Storage of Coordinates And Weights.
@@ -119,10 +117,6 @@ SUBROUTINE ELASCAW(&
 !          KDEP      - indication of the interpolation stencil latitudial
 !                      dependences (used for LVECADIN=.T. option in adjoint)
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments. 
-
 !        Implicit arguments :
 !        --------------------
 
@@ -174,6 +168,7 @@ SUBROUTINE ELASCAW(&
 !        07-Nov-2007 J. Masek   New weights for SLHD interpolators.
 !        Modified 02-Jun-2008 A. Bogatchev - use YOMLASCAW et c.
 !        F. Vana  23-Jul-2008 support for vectorization
+!        K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 ! End Modifications
 !-------------------------------------------------------------------------------
 
@@ -243,7 +238,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVINTWS(KPROMB,KSLEV:KFLEV,1:4)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMB,KSLEV:KFLEV,2*KHVI,2*KHVI) 
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMB,KSLEV:KFLEV,4*KHVI) 
 INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMB,KSLEV:KFLEV)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
 !     ----------------------------------------------------------------
 
 INTEGER(KIND=JPIM) :: IADDR(KGLN:KGLX)
@@ -303,10 +297,7 @@ FQUAD3(PD)=0.25_JPRB*PD*(PD-1.0_JPRB)
 
 !     ----------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('ELASCAW',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'ELASCAW') CALL ABOR1('ELASCAW: BAD NUMBER OF ARGUMENTS!')
 
 !     ----------------------------------------------------------------
 

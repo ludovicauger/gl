@@ -58,6 +58,7 @@ SUBROUTINE WRHFP(CDCONF)
 !        M.Hamrud      01-Dec-2003 CY28R1 Cleaning
 !    R. El Khatib : 05-02-22 Change interface to SUPPDATE
 !    R. El Khatib : 05-03-03 Prints out limited with epsilon(1.)
+!    R. El Khatib : 12-Jan-2009 Bugfix on top of the prints above
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -302,9 +303,11 @@ CHUNKS_LOOP : DO JCH=1,ICHUNKS
       CALL FPGPNORM(ZREAL,INFL,IZVAL,IMASKL(1,JD),ZAVEL(1,JD),ZMINL(1,JD),&
        & ZMAXL(1,JD),IPTR(JD),ISIZEG(JD))  
       DO JFLD=1,INFL
-        IF (ABS(ZAVEL(JFLD,JD)) < ZEPS) ZAVEL(JFLD,JD)=0._JPRB
-        IF (ABS(ZMINL(JFLD,JD)) < ZEPS) ZMINL(JFLD,JD)=0._JPRB
-        IF (ABS(ZMAXL(JFLD,JD)) < ZEPS) ZMAXL(JFLD,JD)=0._JPRB
+        IF (IMASKL(JFLD,JD) == 1) THEN
+          IF (ABS(ZAVEL(JFLD,JD)) < ZEPS) ZAVEL(JFLD,JD)=0._JPRB
+          IF (ABS(ZMINL(JFLD,JD)) < ZEPS) ZMINL(JFLD,JD)=0._JPRB
+          IF (ABS(ZMAXL(JFLD,JD)) < ZEPS) ZMAXL(JFLD,JD)=0._JPRB
+        ENDIF
       ENDDO
     ENDDO
 

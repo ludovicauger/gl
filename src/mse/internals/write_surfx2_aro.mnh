@@ -35,6 +35,7 @@
 !!
 !!      original                                                     01/08/03
 !!      A.Alias  06/2007 Write a 2D field from a GAUSSian Grid
+!!      A.Alias  12/2008 Write a 2D field in a FA file
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -43,7 +44,7 @@
 USE MODI_FMWRIT
 !
 USE MODD_IO_SURF_ARO, ONLY : COUT, COUTFILE , NLUOUT, NMASK, CMODE,                   &
-                             LGAUSS, NGPTOTG,                                         &
+                             NGPTOTG,                                                 &
                              NI, NJ, NEXTI, NEXTJ, NCOUNT_TAG, NGPTOT, MYPROC, NPROC, &
                              NGPTOTLS, NGPTOTMX, NPRCIDS, NTAG, CFILETYPE,            &
                              NBLOCK, NPROMA, NINDX1, NINDX2, NKPROMA,                 &
@@ -88,10 +89,10 @@ REAL, DIMENSION(:),     ALLOCATABLE :: ZGPTOTMX! work array read in the file
 !
 IF (HDIR=='H') THEN
 !
-  IF (LCOUNTW) THEN
-    NCOUNTW_TOT= NCOUNTW_TOT + KL2
-    RETURN
-  END IF
+    IF (LCOUNTW) THEN
+      NCOUNTW_TOT= NCOUNTW_TOT + KL2
+      RETURN
+    END IF
 
     ALLOCATE(ZGPTOTMX(NKPROMA))
 !!
@@ -129,7 +130,7 @@ IF (HDIR=='H') THEN
 !du champ total aladin associé au proc courant (et non masqué)
      ALLOCATE(ZGPTOT(NGPTOT))
      ZGPTOT = 0.
-    IF(LGAUSS) THEN
+    IF(CFILETYPE=='FA') THEN
 !     dimension du tableau 1D de la grille de GAUSS
       IGPTOT=NGPTOTG
     ELSE
@@ -154,21 +155,15 @@ IF (HDIR=='H') THEN
 !
 !
     IF (MYPROC==1) THEN
-     IF(LGAUSS) THEN
+      IF(CFILETYPE=='FA') THEN
 !
 !*      1.4   Field on a GAUSSian Grid (ARPEGE)
 !             ---------------------------------
 !
-       IF (CFILETYPE=='LFI') THEN
-         IGRID=4
-         CALL FMWRIT(COUTFILE,HREC,COUT,NGPTOTG,ZGPG,IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
-          CALL ERROR_READ(NLUOUT,HREC,KRESP)
-       ELSEIF (CFILETYPE=='LFA') THEN
-         print*, 'ajouter la routine pour ecrire un champ 2D dans un LFA'
-         STOP
-       ENDIF
+        CALL WRITE_SURFX2_FA(HREC,IGPTOT,KL2,ZGPG,KRESP,HCOMMENT,HDIR)
+        CALL ERROR_READ(NLUOUT,HREC,KRESP)
 
-     ELSE
+      ELSE
 
 !*      1.5   2D field (ALADIN)
 !             -------------------------------------------
@@ -186,17 +181,12 @@ IF (HDIR=='H') THEN
 !
 !*   Writes the entire field
 !
-        IF (CFILETYPE=='LFI') THEN
-          CALL WRITE_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
-          CALL ERROR_READ(NLUOUT,HREC,KRESP)
-        ELSEIF (CFILETYPE=='LFA') THEN
-          print*, 'ajouter la routine pour ecrire un champ 3D dans un LFA'
-          STOP
-        END IF
+        CALL WRITE_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
+        CALL ERROR_READ(NLUOUT,HREC,KRESP)
 !
-       DEALLOCATE(ZWORK)
+        DEALLOCATE(ZWORK)
 
-     ENDIF
+      ENDIF
 ! 
     END IF
     DEALLOCATE(ZGPG)
@@ -212,25 +202,24 @@ ELSEIF (HDIR=='A') THEN
 !* In this case, the entire field is written, there is no storage in buffer
 !  and no distribution on processors.
 !
-   IF (.NOT. LWRITE) RETURN
-   !
-   IF (MYPROC==1) THEN
-     ALLOCATE(ZWORK(NI,NJ,KL2))
-     DO JJ=1,NJ
-       DO JI=1,NI
-         ZWORK(JI,JJ,:) = PFIELD((JJ-1)*(NI+NEXTI)+JI,:)
-       END DO
-     END DO
-     !
-     IF (CFILETYPE=='LFI') THEN
+    IF (.NOT. LWRITE) RETURN
+    !
+    IF (MYPROC==1) THEN
+      IF (CFILETYPE=='LFI') THEN
+        ALLOCATE(ZWORK(NI,NJ,KL2))
+        DO JJ=1,NJ
+          DO JI=1,NI
+            ZWORK(JI,JJ,:) = PFIELD((JJ-1)*(NI+NEXTI)+JI,:)
+          END DO
+        END DO
+      !
         CALL WRITE_IN_LFI_X3(HREC,NI,NJ,KL2,ZWORK,KRESP,HCOMMENT)
         CALL ERROR_READ(NLUOUT,HREC,KRESP)
-     ELSEIF (CFILETYPE=='LFA') THEN
-       print*, 'ajouter la routine pour ecrire un champ 3D dans un LFA'
-       STOP
+       DEALLOCATE(ZWORK)
+      ELSEIF (CFILETYPE=='FA') THEN
+        CALL ABOR1_SFX('WRITE_SURFX2_ARO : ajouter la routine pour ecrire un champ 3D dans un LFA (1)')
+      END IF
     END IF
-    DEALLOCATE(ZWORK)
-  END IF
 
 !-------------------------------------------------------------------------------
 ELSE
@@ -239,16 +228,15 @@ ELSE
 !*      3.    Writing of any 2D field
 !             -----------------------
 !
-   IF (.NOT. LWRITE) RETURN
-   IF (MYPROC==1) THEN
-     IF (CFILETYPE=='LFI') THEN
-       IGRID=4
-       CALL FMWRIT(COUTFILE,HREC,COUT,ILEN, PFIELD(:,:),IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
-     ELSEIF (CFILETYPE=='LFA') THEN
-       print*, 'ajouter la routine pour ecrire un champ 2D dans un LFA'
-       STOP
-    END IF
-  END IF
+    IF (.NOT. LWRITE) RETURN
+    IF (MYPROC==1) THEN
+      IF (CFILETYPE=='LFI') THEN
+        IGRID=4
+        CALL FMWRIT(COUTFILE,HREC,COUT,ILEN, PFIELD(:,:),IGRID,LEN(HCOMMENT),HCOMMENT,KRESP)
+      ELSEIF (CFILETYPE=='FA') THEN
+        CALL ABOR1_SFX('WRITE_SURFX2_ARO : ajouter la routine pour ecrire un champ 2D dans un LFA (2)')
+     END IF
+   END IF
 
 
 END IF

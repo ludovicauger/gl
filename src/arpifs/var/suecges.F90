@@ -105,6 +105,7 @@ USE YOMOP    , ONLY : CFNTRAJHR,CFNGSH
 !        M.Hamrud      10-Jan-2004 CY28R1 Cleaning
 !        K.Yessad      June 2006   Possibility to read purely gp ARPEGE files
 !        K.Yessad      09-Aug-2006 Bugfixes for LTRAJHR
+!        R. El Khatib  26-Nov-2008  Cleaning
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -118,7 +119,7 @@ REAL(KIND=JPRB), ALLOCATABLE :: ZSPBGA1(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:),ZSPA2(:,:),ZSP7Q(:,:),ZSP7L(:,:),ZSP7I(:,:)
 REAL(KIND=JPRB), ALLOCATABLE :: ZGP7Q(:,:,:),ZGP7I(:,:,:),ZGP7L(:,:,:)
 INTEGER(KIND=JPIM) :: ISTEP, IPT, IPTBG, JFIELD, IOFF
-LOGICAL :: LLFIRST, LLINOR, LLSPOR, LLASTRAJ
+LOGICAL :: LLINOR, LLSPOR, LLASTRAJ
 CHARACTER(LEN=16)  :: CL_FNTRAJHR
 INTEGER(KIND=JPIM) :: IULTRAJHR
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -156,7 +157,6 @@ NSTEP=-999
 !    but is. Mike F.
 !--- The orography is still read in by SUSPEC. Lars I.
 
-LLFIRST=.TRUE.
 LLINOR=.TRUE.
 ALLOCATE(ZSPA3(NFLSUR,NSPEC2,NS3D))
 ALLOCATE(ZSPA2(NSPEC2,NS2D))
@@ -358,12 +358,12 @@ ENDIF
 
 IF (L_JBVCOORD) THEN
   ALLOCATE (BLTOP(NGPTOT))
-  CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR,BLTOP)
+  CALL SUGRIDF(1,SPOR,LLINOR,LLSPOR,BLTOP)
   WRITE(NULOUT,'(/'' Initializing Jb Vertical Coordinate''/)')
   CALL STEPO('0IB00H000')
   DEALLOCATE (BLTOP)
 ELSE
-  CALL SUGRIDF(LLFIRST,1,SPOR,LLINOR,LLSPOR)
+  CALL SUGRIDF(1,SPOR,LLINOR,LLSPOR)
 ENDIF
 
 !     ------------------------------------------------------------------

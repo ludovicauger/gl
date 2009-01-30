@@ -12,7 +12,7 @@
 SUBROUTINE LASCAW(&
  ! --- INPUT -------------------------------------------------
  & KPROMA,KPROMB,KSTART,KPROF,KSLEV,KFLEV,KGLN,KGLX,&
- & KFLDN,KFLDX,KSTABUF,KWIS,KHOR,KHVI,&
+ & KFLDN,KSTABUF,KWIS,KHOR,KHVI,&
  & LDSLHD,LDSLHDQUAD,&
  & P4JP,PIS2,PLSDEPI,PLATI,&
  & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW,&
@@ -74,7 +74,6 @@ USE YOMLASCAW, ONLY : KPDUP
 !          KGLN    - lower dimension for latitude.
 !          KGLX    - upper dimension for latitude.
 !          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
 !                    (ILON=0,IGL) in the KPROMB arrays.
@@ -193,8 +192,9 @@ USE YOMLASCAW, ONLY : KPDUP
 !        Modified 28-07-2006 R. El Khatib + NEC support team : optimization
 !        for vector platforms (translation of VPP list_copy directives)
 !        F. Vana 28-Aug-2007  removed 4-points cubic spline interpolation
-!   07-Nov-2007 J. Masek   New weights for SLHD interpolators.
+!        07-Nov-2007 J. Masek   New weights for SLHD interpolators.
 !        F. Vana 26-Aug-2008  vectorization support
+!        K. Yessad (Dec 2008): remove useless dummy arguments
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -208,7 +208,6 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM)               :: KFLDX ! Argument NOT used
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KWIS 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHOR 

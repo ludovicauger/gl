@@ -1,27 +1,18 @@
 SUBROUTINE LARCINA( &
  ! --- INPUT ---------------------------------------------------------
- & KASLB1,KPROMA,KSTART,KPROF,KFLEV,KGLN,KGLX,&
- & KFLDN,KFLDX,KDLUN,KDLUX,KDGUN,KDGUX,&
- & KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
- & KTIP,KROT,LDPLANE,&
- & KSTTYP,PDSTRET,PC2M1,PC2P1,P4JP,&
- & PLOCEN,PMUCEN,PLSDEPI,PLATI,PIPI0,PIPI1,PIPI2,&
- & PSLD1,PSLD2,PSLD3,PSLDW,&
+ & KST,KPROF,KHVI,KSTABUF,LDFINDVSEP,LDSLHD,LDSLHDQUAD,LDINTV,&
+ & KTIP,KROT,LDPLANE,PLSDEPI,&
  & PCOLON,PSILON,PGEMU,PGSQM2,PGECLO,PGESLO,&
  & PCOSCO,PSINCO,PSINLA,PCOPHI,PLEV,&
- & PVETAF,PVETAH,KRLEVX,KVAUTF,PVCUICO,PVSLD,PVSLDW,&
- & PVRLEVX,PKAPPA,PURL0,PVRL0,PWRL0,&
+ & PKAPPA,PURL0,PVRL0,PWRL0,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & KVSEPC,KVSEPL,&
  ! --- OUTPUT --------------------------------------------------------
  & PLON,PLAT,PO,PQ,&
  & PUF0,PVF0,PWF0,PWFSM,&
- & KL0,KLH0,PDLO,PCLO,PCLOSLD,&
- & PDLAT,PCLA,PCLASLD,&
+ & KL0,KLH0,PDLO,PCLO,PCLOSLD,PDLAT,PCLA,PCLASLD,&
  & KLEV,PDVER,PVINTW,PVINTWSLD,PVINTWS,&
- & PVDERW,PHVW,KDEP,&
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PVDERW,PHVW,KDEP)  
 
 !**** *LARCINA  -  semi-LAgrangian scheme:(Trajectory)
 !                 Research of the Coordinates (of the medium or origin
@@ -51,25 +42,13 @@ SUBROUTINE LARCINA( &
 !        --------------------
 
 !        INPUT:
-!          KASLB1  - horizontal dimension of SLBUF1.
-!          KPROMA  - horizontal dimension.
-!          KSTART  - first element of arrays where
-!                    computations are performed.
+!          KST     - first element of arrays where computations are performed.
 !          KPROF   - depth of work.
-!          KFLEV   - vertical dimension.
-!          KGLN    - lower dimension for latitude.
-!          KGLX    - upper dimension for latitude.
-!          KFLDN   - number of the first field.
-!          KFLDX   - number of the last field.
-!          KDLUN   - first column on the cartesian plane grid.
-!          KDLUX   - last  column on the cartesian plane grid.
-!          KDGUN   - first row    on the cartesian plane grid.
-!          KDGUX   - last  row    on the cartesian plane grid.
 !          KHVI    - 1/0: Cubic Hermite vertical interpolations are needed/not
 !                         needed.
 !          KSTABUF - for a latitude IGL, KSTABUF(IGL) is the
 !                    address of the element corresponding to
-!                    (ILON=1,IGL) in the KPROMA arrays.
+!                    (ILON=1,IGL) in the NPROMA arrays.
 !          LDFINDVSEP - compute KVSEPC, KVSEPL if .TRUE.
 !          LDSLHD  - key activating SLHD weights precomputation
 !          LDSLHDQUAD - key activating quadratic weights precomputation
@@ -82,22 +61,7 @@ SUBROUTINE LARCINA( &
 !                    of the wind displacement matrix.
 !                    KROT=0: no computation.
 !          LDPLANE - switch: .T. = plane geometry; .F. = spherical geometry.
-!          KSTTYP  - 1: Not tilted pole;  2: Tilted pole.
-!          PDSTRET - 2*c (where c is the stretching factor).
-!          PC2M1   - c*c-1.
-!          PC2P1   - c*c+1.
-!          P4JP    - Approximative inverse of the differences of latitudes.
-!          PLOCEN  - geographical longitude of the stretching pole.
-!          PMUCEN  - sine of the geographical latitude of the stretching pole.
 !          PLSDEPI - (Number of points by latitude) / (2 * PI) .
-!          PLATI   - latitude on the computational sphere.
-!          PIPI0   - coefficients for the bicubic interpolations.
-!          PIPI1   -      "
-!          PIPI2   -      "
-!          PSLD1   - auxiliary quantity for SLHD interpolation in latitude
-!          PSLD2   - auxiliary quantity for SLHD interpolation in latitude
-!          PSLD3   - auxiliary quantity for SLHD interpolation in latitude
-!          PSLDW   - weights for SLHD Laplacian smoother in latitude
 !          PCOLON  - cosine of the grid-point longitude on the
 !                    computational sphere.
 !          PSILON  - sine of the grid-point longitude on the
@@ -118,16 +82,6 @@ SUBROUTINE LARCINA( &
 !          PCOPHI  - cosine of the geographical angle between the
 !                    interpolation point and the grid-point.
 !          PLEV    - vertical coordinate of the interpolation point.
-!          PVETAF  - Values of ETA at full levels
-!          PVETAH  - Values of ETA at half levels
-!          KRLEVX  - Dimension of KVAUTF
-!          KVAUTF  - Help table for vertical box search: gives the number
-!                    of the layer immediately above eta.
-!          PVCUICO - Contains denominators of the weights of cubic
-!                    vertical interpolations.
-!          PVSLD   - auxiliary quantities for vertical SLHD interpolation
-!          PVSLDW  - weights for SLHD vertical Laplacian smoother
-!          PVRLEVX - REAL(KRLEVX).
 !          PKAPPA  - kappa function ("coefficient of SLHD") based on the
 !                    rescaled horizontal deformation of the flow evaluated
 !                    at instant "t" for the final point F
@@ -176,10 +130,6 @@ SUBROUTINE LARCINA( &
 !          KDEP      - indication of the interpolation stencil latitudial
 !                      dependences (used for LVECADIN=.T. option in adjoint)
 
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
-
 !        Implicit arguments :
 !        --------------------
 
@@ -190,8 +140,7 @@ SUBROUTINE LARCINA( &
 !     Externals.
 !     ----------
 
-!        Called by LARMES, ELARMES and LAIDEP.
-!        Calls LARCHE, LAITLI, LASCAW, ELASCAW, ELARCHE.
+!        Called by LARMES, ELARMES, LARMES5, ELARMES5, LAPINEA and LAPINEA5.
 
 !     Reference.
 !     ----------
@@ -306,6 +255,7 @@ SUBROUTINE LARCINA( &
 !        F. Vana 08-Jan-2007 new argument KDEP for LAM adjoint
 !        F. Vana 28-Aug-2007 cleaning of PVINTDS for (E)LASCAW
 !  30-Jun-2008 J. Masek   Dataflow for new SLHD interpolators.
+!  K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -313,27 +263,23 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMCVER  , ONLY : LVSPLIP  ,LSVTSM
 USE YOMCST   , ONLY : RPI
+USE YOMDIM   , ONLY : NFLEVG   ,NPROMA   ,NFLSA    ,NFLEN    ,NDGSAH   ,&
+ & NDGENH   ,NDLUNG   ,NDLUXG   ,NDGUNG   ,NDGUXG   ,NRLEVX
+USE YOMLEG   , ONLY : RLATI    ,RIPI0    ,RIPI1    ,RIPI2    ,RSLD1    ,&
+ & RSLD2    ,RSLD3    ,RSLDW
+USE YOMGEM   , ONLY : VETAH    ,VETAF    ,VCUICO   ,VSLD     ,VSLDW    ,&
+ & NVAUTF   ,NSTTYP   ,RMUCEN   ,RLOCEN   ,RSTRET   ,R4JP     ,RC2P1    ,&
+ & RC2M1    ,VRLEVX
+USE YOMMP    , ONLY : NASLB1
 
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KASLB1 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KPROMA 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLEV 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KGLX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KFLDX 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KHVI 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KRLEVX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTART 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KST 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDLUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUN 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KDGUX 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(KGLN:KGLX) 
+INTEGER(KIND=JPIM),INTENT(IN)    :: KSTABUF(NDGSAH:NDGENH) 
 LOGICAL           ,INTENT(IN)    :: LDFINDVSEP 
 LOGICAL           ,INTENT(IN)    :: LDSLHD
 LOGICAL           ,INTENT(IN)    :: LDSLHDQUAD
@@ -341,79 +287,56 @@ LOGICAL           ,INTENT(IN)    :: LDINTV
 INTEGER(KIND=JPIM),INTENT(IN)    :: KTIP 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KROT 
 LOGICAL           ,INTENT(IN)    :: LDPLANE 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KSTTYP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PDSTRET 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2M1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PC2P1 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: P4JP 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLOCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PMUCEN 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLATI(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI0(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI1(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PIPI2(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD1(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD2(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLD3(KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSLDW(3,3,KGLN:KGLX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(KPROMA) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAF(0:KFLEV+1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVETAH(0:KFLEV) 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KVAUTF(0:KRLEVX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVCUICO(4,0:KFLEV-1) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLD(3,0:KFLEV-1)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVSLDW(3,3,0:KFLEV-1)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRLEVX 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(KPROMA,KFLEV)
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(KASLB1,KFLDN:KFLDX) 
-REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(KASLB1,KFLDN:KFLDX) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLSDEPI(NDGSAH:NDGENH) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOLON(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSILON(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGEMU(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGSQM2(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGECLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PGESLO(NPROMA) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOSCO(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINCO(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PSINLA(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PCOPHI(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PLEV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PKAPPA(NPROMA,NFLEVG)
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL0(NASLB1,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL0(NASLB1,NFLSA:NFLEN) 
+REAL(KIND=JPRB)   ,INTENT(IN)    :: PWRL0(NASLB1,NFLSA:NFLEN) 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPC 
 INTEGER(KIND=JPIM),INTENT(INOUT) :: KVSEPL 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF0(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWFSM(KPROMA,KFLEV)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(KPROMA,KFLEV,0:3) 
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(KPROMA,KFLEV,0:3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(KPROMA,KFLEV,3,2)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(KPROMA,KFLEV,3)
-INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(KPROMA,KFLEV) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(KPROMA,KFLEV,3) 
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(KPROMA,KFLEV,3)
-REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(KPROMA,KFLEV,1:4) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(KPROMA,KFLEV,2*KHVI,2*KHVI) 
-REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(KPROMA,KFLEV,4*KHVI) 
-INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(KPROMA,KFLEV)
-CHARACTER(LEN=7)  ,INTENT(IN)    :: CDLOCK 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLON(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PLAT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PO(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PQ(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PUF0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVF0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWF0(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PWFSM(NPROMA,NFLEVG)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KL0(NPROMA,NFLEVG,0:3) 
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLH0(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLO(NPROMA,NFLEVG,0:3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLO(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLOSLD(NPROMA,NFLEVG,3,2)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDLAT(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLA(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PCLASLD(NPROMA,NFLEVG,3)
+INTEGER(KIND=JPIM),INTENT(INOUT) :: KLEV(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDVER(NPROMA,NFLEVG) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTW(NPROMA,NFLEVG,3) 
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWSLD(NPROMA,NFLEVG,3)
+REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVINTWS(NPROMA,NFLEVG,1:4) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PVDERW(NPROMA,NFLEVG,2*KHVI,2*KHVI) 
+REAL(KIND=JPRB)   ,INTENT(OUT)   :: PHVW(NPROMA,NFLEVG,4*KHVI) 
+INTEGER(KIND=JPIM),INTENT(OUT)   :: KDEP(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-INTEGER(KIND=JPIM) :: ISEP(KPROMA)
+INTEGER(KIND=JPIM) :: ISEP(NPROMA)
 INTEGER(KIND=JPIM) :: IHOR, IMINSEP, IVSEP, IWIS, JLEV, JROF
 LOGICAL :: LLDONE
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
-REAL(KIND=JPRB) :: ZDEPI, ZPIS2
+REAL(KIND=JPRB) :: ZDSTRET,ZDEPI,ZPIS2
 
 !     ------------------------------------------------------------------
 
@@ -431,17 +354,13 @@ IF (LHOOK) CALL DR_HOOK('LARCINA',0,ZHOOK_HANDLE)
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'LARCINA') CALL ABOR1('LARCINA: BAD NUMBER OF ARGUMENTS!')
-
-!     ------------------------------------------------------------------
-
 !*       1.    PRELIMINARY INITIALISATIONS.
 !              ----------------------------
 
+ZDSTRET=2.0_JPRB*RSTRET
 ZDEPI=2.0_JPRB*RPI
 ZPIS2=0.5_JPRB*RPI
+
 ! * Input variable IWIS for LASCAW.
 IF (KTIP == 1) THEN
 ! * trajectory research.
@@ -472,46 +391,44 @@ ENDIF
 IF (LDPLANE) THEN
 
   IF (KROT == 1) THEN
-    CALL ELARCHE(KPROMA,KSTART,KPROF,KFLEV,&
+    CALL ELARCHE(NPROMA,KST,KPROF,NFLEVG,&
      & PGEMU,PGSQM2,PGECLO,PGESLO,&
      & PCOSCO,PSINCO,PO,PQ,PLON,PLAT)  
   ENDIF
 
   CALL ELASCAW( &
    ! --- INPUT ----------------------------------------------------------------
-   & KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX,&
-   & KDLUN,KDLUX,KDGUN,KDGUX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,KHVI,&
+   & NASLB1,NPROMA,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
+   & NDLUNG,NDLUXG,NDGUNG,NDGUXG,&
+   & NFLSA,NFLEN,KSTABUF,IWIS,IHOR,KHVI,&
    & LDSLHD,LDSLHDQUAD,&
    & PCOSCO,PSINCO,PLEV,&
-   & PVETAF,PVETAH,KVAUTF,&
-   & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA,&
+   & VETAF,VETAH,NVAUTF,&
+   & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA,&
    ! --- OUTPUT ---------------------------------------------------------------
    & PDLAT,PCLA(1,1,1),PCLASLD(1,1,1),&
    & PDLO(1,1,0),PCLO(1,1,1,1),PCLOSLD(1,1,1,1),&
    & KL0(1,1,0),KLH0(1,1,0),KLEV,&
    & PDVER,PVINTW,PVINTWSLD,PVINTWS,&
-   & PVDERW,PHVW,KDEP,&
-   ! --- INPUT-TEST -----------------------------------------------------------
-   & 'ELASCAW')  
+   & PVDERW,PHVW,KDEP)
 
 ELSE
 
-  CALL LARCHE(KPROMA,KSTART,KPROF,KFLEV,&
-   & KSTTYP,PDSTRET,PC2M1,PC2P1,RPI,ZDEPI,&
-   & PLOCEN,PMUCEN,PCOLON,PSILON,&
+  CALL LARCHE(NPROMA,KST,KPROF,NFLEVG,&
+   & NSTTYP,ZDSTRET,RC2M1,RC2P1,RPI,ZDEPI,&
+   & RLOCEN,RMUCEN,PCOLON,PSILON,&
    & PGEMU,PGSQM2,PGECLO,PGESLO,&
    & PCOSCO,PSINCO,PSINLA,PCOPHI,&
    & KROT,PLON,PLAT,PO,PQ)  
 
-  CALL LASCAW(KASLB1,KPROMA,KSTART,KPROF,1,KFLEV,KGLN,KGLX,&
-   & KFLDN,KFLDX,KSTABUF,IWIS,IHOR,KHVI, &
-   & LDSLHD,LDSLHDQUAD,&
-   & P4JP,ZPIS2,PLSDEPI,PLATI, &
-   & PIPI0,PIPI1,PIPI2,PSLD1,PSLD2,PSLD3,PSLDW, &
+  CALL LASCAW(NASLB1,NPROMA,KST,KPROF,1,NFLEVG,NDGSAH,NDGENH,&
+   & NFLSA,KSTABUF,IWIS,IHOR,KHVI, &
+   & LDSLHD,LDSLHDQUAD,R4JP,ZPIS2,PLSDEPI,RLATI(NDGSAH), &
+   & RIPI0(NDGSAH),RIPI1(NDGSAH),RIPI2(NDGSAH), &
+   & RSLD1(NDGSAH),RSLD2(NDGSAH),RSLD3(NDGSAH),RSLDW(1,1,NDGSAH),&
    & PLON,PLAT,PLEV, &
-   & PVETAF,PVETAH,KVAUTF, &
-   & PVCUICO,PVSLD,PVSLDW,KRLEVX,PVRLEVX,PKAPPA, &
+   & VETAF,VETAH,NVAUTF, &
+   & VCUICO,VSLD,VSLDW,NRLEVX,VRLEVX,PKAPPA, &
    & PDLAT,PCLA(1,1,1),PCLASLD(1,1,1), &
    & PDLO(1,1,0),PCLO(1,1,1,1),PCLOSLD(1,1,1,1), &
    & KL0(1,1,0),KLH0(1,1,0),KLEV, &
@@ -526,19 +443,19 @@ IF (LDFINDVSEP) THEN
   LLDONE=.FALSE.
   DO WHILE (.NOT.LLDONE)
     IVSEP=IVSEP+1
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ISEP(JROF)=KLEV(JROF,IVSEP+1)-KLEV(JROF,1)
     ENDDO
-    DO JLEV=2,KFLEV-IVSEP
-      DO JROF=KSTART,KPROF
+    DO JLEV=2,NFLEVG-IVSEP
+      DO JROF=KST,KPROF
         ISEP(JROF)=MIN(ISEP(JROF),(KLEV(JROF,JLEV+IVSEP)-KLEV(JROF,JLEV)))
       ENDDO
     ENDDO
-    IMINSEP=KFLEV
-    DO JROF=KSTART,KPROF
+    IMINSEP=NFLEVG
+    DO JROF=KST,KPROF
       IMINSEP=MIN(IMINSEP,ISEP(JROF))
     ENDDO
-    LLDONE = IMINSEP >= 4 .OR. IVSEP == KFLEV-1
+    LLDONE = IMINSEP >= 4 .OR. IVSEP == NFLEVG-1
   ENDDO
   IF (IMINSEP < 4) THEN
     CALL ABOR1('LARCINA: UNABLE TO COMPUTE NVSEPC')
@@ -549,19 +466,19 @@ IF (LDFINDVSEP) THEN
   LLDONE=.FALSE.
   DO WHILE (.NOT.LLDONE)
     IVSEP=IVSEP+1
-    DO JROF=KSTART,KPROF
+    DO JROF=KST,KPROF
       ISEP(JROF)=KLEV(JROF,IVSEP+1)-KLEV(JROF,1)
     ENDDO
-    DO JLEV=2,KFLEV-IVSEP
-      DO JROF=KSTART,KPROF
+    DO JLEV=2,NFLEVG-IVSEP
+      DO JROF=KST,KPROF
         ISEP(JROF)=MIN(ISEP(JROF),(KLEV(JROF,JLEV+IVSEP)-KLEV(JROF,JLEV)))
       ENDDO
     ENDDO
-    IMINSEP=KFLEV
-    DO JROF=KSTART,KPROF
+    IMINSEP=NFLEVG
+    DO JROF=KST,KPROF
       IMINSEP=MIN(IMINSEP,ISEP(JROF))
     ENDDO
-    LLDONE = IMINSEP >= 2 .OR. IVSEP == KFLEV-1
+    LLDONE = IMINSEP >= 2 .OR. IVSEP == NFLEVG-1
   ENDDO
   IF (IMINSEP < 2) THEN
     CALL ABOR1('LARCINA: UNABLE TO COMPUTE NVSEPL')
@@ -579,19 +496,15 @@ ENDIF
 !*      Trilinear interpolations.
 
 IF (LDINTV) THEN
-  CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PURL0,PUF0)  
-  CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PVRL0,PVF0)  
-  CALL LAITLI(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-   & KFLDX,PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,&
-   & PWRL0,PWF0)  
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,PURL0,PUF0)  
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,PVRL0,PVF0)  
+  CALL LAITLI(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+   & PDLAT,PDLO(1,1,1),KL0(1,1,1),PDVER,PWRL0,PWF0)  
   IF(LSVTSM) THEN
-    CALL LAISMOO(KASLB1,KPROMA,KSTART,KPROF,KFLEV,KFLDN,&
-     & KFLDX,PDLAT,PDLO,KL0,PDVER,&
-     & PWRL0,PWFSM)  
+    CALL LAISMOO(NASLB1,NPROMA,KST,KPROF,NFLEVG,NFLSA,NFLEN,&
+     & PDLAT,PDLO,KL0,PDVER,PWRL0,PWFSM)  
   ENDIF
 ENDIF
 

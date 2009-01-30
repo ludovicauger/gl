@@ -2,7 +2,7 @@
       SUBROUTINE DEFAULT_SURF_ATM(POUT_TSTEP, PCISMIN, PVMODMIN, OALDTHRES,           &
                                   ODRAG_COEF_ARP, OALDZ0H, ONOSOF,                    &
                                   PEDB, PEDC, PEDD, PEDK, PUSURIC, PUSURID, PUSURICL, &
-                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX                 )
+                                  PVCHRNK, PVZ0CM, PRIMAX, PDELTA_MAX, PWINDMIN       )
 !     ########################################################################
 !
 !!****  *DEFAULT_SURF_ATM* - routine to set default values for the choice of surface schemes
@@ -62,6 +62,7 @@ REAL,              INTENT(OUT) :: PVCHRNK
 REAL,              INTENT(OUT) :: PVZ0CM
 REAL,              INTENT(OUT) :: PRIMAX
 REAL,              INTENT(OUT) :: PDELTA_MAX ! Maximum fraction of the foliage covered by intercepted water
+REAL,              INTENT(OUT) :: PWINDMIN  ! minimum wind module (canopy)
 !
 !*       0.2   Declarations of local variables
 !              -------------------------------
@@ -88,6 +89,8 @@ PVZ0CM   = 0.0
 !
 PRIMAX = 0.2
 PDELTA_MAX = 1.0
+!
+PWINDMIN = 1.E-6
 !-------------------------------------------------------------------------------
 !
 END SUBROUTINE DEFAULT_SURF_ATM

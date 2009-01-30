@@ -238,6 +238,7 @@ SUBROUTINE SUDYN(KULOUT)
 !   30-Jun-2008 J. Masek   New SLHD interpolators.
 !   01-Jun-2008 F. Vana: Timestep check (to recycle SUTSTEP)
 !   K. Yessad (Sep 2008): prune enhanced diffusion (lfrein), remove lpc_xidt.
+!   F. Vana  13-Jan-2008: corrected setup for SLHD (including TL/AD)
 ! End Modifications
 !------------------------------------------------------------------------------
 
@@ -254,7 +255,7 @@ USE YOMCT0   , ONLY : NCONF    ,LSLAG    ,LTWOTL   ,LNHDYN   ,&
  & LELAM    ,LSITRIC  ,NSTOP    ,LRUBC    ,LVERCOR  ,LPC_OLD  ,LPC_NESC ,&
  & LPC_NESCT,LPC_FULL ,N2DINI   ,LPC_CHEAP
 USE YOMCT0B  , ONLY : LECMWF
-USE YOMDYNA  , ONLY : LSLHD    ,LGWADV   ,LSLHD_W  ,&
+USE YOMDYNA  , ONLY : LSLHD    ,LSLHD_STATIC,LGWADV   ,LSLHD_W  ,&
  & LSLHD_SVD,LNH_PDVD ,LNH_GEOGW,LRWSDLW  ,LRWSDLR  ,NPDVAR   ,&
  & SLHDKMIN ,SLHDKMAX ,LSLHDQUAD
 USE YOMDYN   , ONLY : GMR      ,SCGMAP   ,SIVP     ,SITRUB   ,SIPRUB   ,&
@@ -296,7 +297,6 @@ USE TRAJECTORY_MOD, ONLY: TSTEP_TRAJ, NSMAX_TRAJ, NSMAX_BACKGR00, NSMAX_BACKGR01
 USE YOMSEP   , ONLY : NVSEPC   ,NVSEPL
 USE YOMSLD   , ONLY : SLHDP
 USE YOM_YGFL , ONLY : YQ       ,YQ_NL    ,YCVGQ
-USE YOMCT3    ,ONLY : LRECALL_SUHDF_IN_CNT4
 USE YOMGC    , ONLY : GM
 USE YOEWCOU  , ONLY : LWCOU
 USE YOMLDDH  , ONLY : LSDDH
@@ -581,7 +581,7 @@ SDRED=1._JPRB
 ZSLHDP1 = 1.7_JPRB
 ZSLHDP3 = 0.6_JPRB
 SLHDD00 = 0.000065_JPRB
-LPSLHDN=.TRUE.  ! Maintains continuity with situation before CY31T2
+LPSLHDN=.FALSE.  ! Doesn't maintain continuity with situation before CY31T2
 
 !*       1.04c Reset some horizontal diffusion coefficients for ECMWF
 !              applications (remark: .NOT.LNEWHD is obsolescent and
@@ -981,7 +981,7 @@ ENDIF
 ZEPS=100.0_JPRB*TINY(1.0_JPRB)
 LLSTRSG=(.NOT.LELAM).AND.(ABS(RSTRET-1.0_JPRB)>ZEPS)
 LSTRHD=LLSTRSG.AND.(NCONF<900)
-LSIDG=LLSTRSG.AND.(NCONF<900)
+LSIDG=LLSTRSG.AND.(NCONF<900).AND.(NSTOP > 0.OR.NEINI /= 0)
 
 !*       3.03  NH 2D model.
 
@@ -1149,6 +1149,16 @@ IF (LSLHD) THEN
      & 'SUDYN WARNING!: When LNHDYN and SLHD are TRUE on sphere',&
      & 'the supporting diffusion of SVD is not coded yet!'
   ENDIF
+ENDIF
+
+! * Quasi-horizontal triggering in TL/AD model
+!   (Note that the LSLHD can be still redefined in SUCTRL_GFLATTR,
+!    thus some bizzare settings might pass through this security.)
+IF (LSLHD.AND.(SLHDHOR /= 0._JPRB).AND.(NCONF == 131.OR.NCONF == 401 &
+ &  .OR.NCONF == 501.OR.NCONF == 601.OR.NCONF == 801).AND. &
+ &  (.NOT.LSLHD_STATIC)) THEN
+  WRITE(KULOUT,*) ' SUDYN: TL/AD versions of SLHD are coded only for SLHDHOR=0.'
+  CALL ABOR1(' SUDYN: ABOR1 CALLED')
 ENDIF
 
 !*       3.06  DFI.
@@ -1792,7 +1802,7 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
 
   !*     10.1. resolution correction for SLHD
 
-  IF (LSLHD) THEN
+  IF (LSLHD.AND.(.NOT.LSLHD_STATIC)) THEN
 
     ! rescaling of SLHDA with respect to the generalised (horizontal)
     !  smallest wavenumber times sqrt(2.)
@@ -1830,15 +1840,14 @@ IF (NSTOP > 0.OR.NEINI /= 0) THEN
   !*     10.2. spectral HD
 
   IF (LELAM) THEN
-    CALL SUEHDF(LSLHD)
+    CALL SUEHDF
   ELSE
-    CALL SUHDF(LSLHD)
+    CALL SUHDF
   ENDIF
-  LRECALL_SUHDF_IN_CNT4=.FALSE.
 
   IF (LSTRHD) THEN
     HDTIME_STRHD=-1.0_JPRB
-    CALL SUHDU(LSLHD)
+    CALL SUHDU
   ENDIF
 
 ENDIF

@@ -34,6 +34,7 @@
 !!    -------------
 !!
 !!      original                                                     18/08/97
+!!      A.Alias   12/2008 add writing FA file (ARPEGE)
 !----------------------------------------------------------------------------
 !
 !*      0.    DECLARATIONS
@@ -71,27 +72,23 @@ IF (CMASK /= 'FULL  ') RETURN
 !
 IF (MYPROC==1) THEN
 !
+  IF (CFILETYPE=='LFI') THEN
   YRECFM=TRIM(HREC)//'%TDATE'
 !
   ITDATE(1)=KYEAR
   ITDATE(2)=KMONTH
   ITDATE(3)=KDAY
-  IF (CFILETYPE=='LFI') THEN
-    CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,ITDATE,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, 'ajouter la routine pour ecrire un tableau de date dans un LFA'
-    STOP
-  END IF
+  CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,ITDATE,0,LEN(HCOMMENT),HCOMMENT,KRESP)
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
 !
   YRECFM=TRIM(HREC)//'%TIME'
-  IF (CFILETYPE=='LFI') THEN
-    CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,PTIME,0,LEN(HCOMMENT),HCOMMENT,KRESP)
-  ELSEIF (CFILETYPE=='LFA') THEN
-    print*, 'ajouter la routine pour ecrire un tableau de date dans un LFA'
-    STOP
-  END IF
+  CALL FMWRIT(COUTFILE,YRECFM,COUT,ILEN,PTIME,0,LEN(HCOMMENT),HCOMMENT,KRESP)
   CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+!
+  ELSEIF (CFILETYPE=='FA') THEN
+    CALL WRITE_SURFT0_FA(HREC,KYEAR,KMONTH,KDAY,PTIME,KRESP,HCOMMENT)
+    CALL ERROR_WRITE(NLUOUT,HREC,KRESP)
+  END IF
 
 END IF
 

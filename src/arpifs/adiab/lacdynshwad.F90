@@ -1,14 +1,11 @@
 SUBROUTINE LACDYNSHWAD(CDCONF,KPROMA,KSTART,KPROF,PDT,&
- & PUT9,PVT9,PSPT9L,PSPT9M,&
+ & PUT9,PVT9,&
  & PUT0,PVT0,PSPT0,PDIVT0,PSPT0L,PSPT0M,&
- & PUT5,PVT5,PSPT5,PDIVT5,PSPT5L,PSPT5M,&
- & PGM,PRCORI,POMVRL,POMVRM,POROG,POROGL,POROGM,&
+ & PSPT5,PDIVT5,&
+ & PGM,PRCORI,POROG,POROGL,POROGM,&
  & PSPNLT9,&
  & PUL9,PVL9,PSPL9,PUL0,PVL0,PSPL0,PSPT1,&
- & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL,&
- & PUL95,PVL95,PSPL95,PUL05,PVL05,PSPL05,&
- & PURL05,PVRL05,PURL5,PVRL5,&
- & CDLOCK)  
+ & PURL0,PVRL0,PUSI,PVSI,PURL,PVRL)  
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
@@ -47,8 +44,6 @@ USE YOMGEM   , ONLY : RSTRET
 !                    For a 2TL SL scheme: timestep 'dt'.
 !          PUT9    - U-component of the wind at t-dt.
 !          PVT9    - V-component of the wind at t-dt.
-!          PSPT9L  - zonal derivative of equivalent height "Phi" at t-dt.
-!          PSPT9M  - meridian derivative of equivalent height "Phi" at t-dt.
 !          PUT0    - U-component of the wind at t.
 !          PVT0    - V-component of the wind at t.
 !          PSPT0   - equivalent height "Phi" at t.
@@ -56,17 +51,11 @@ USE YOMGEM   , ONLY : RSTRET
 !          PSPT0L  - zonal derivative of equivalent height "Phi" at t.
 !          PSPT0M  - meridian derivative of equivalent height "Phi" at t.
 !     ---------------------- trajectory variables -----------------
-!          PUT5    - U-component of the wind at t.
-!          PVT5    - V-component of the wind at t.
 !          PSPT5   - equivalent height "Phi" at t.
 !          PDIVT5  - divergence at t.
-!          PSPT5L  - zonal derivative of equivalent height "Phi" at t.
-!          PSPT5M  - meridian derivative of equivalent height "Phi" at t.
 !     -------------------------------------------------------------
 !          PGM     - mapping factor.
 !          PRCORI  - Coriolis parameter "f = 2 Omega sin(theta)".
-!          POMVRL  - zonal component of "2 Omega vec a k".
-!          POMVRM  - meridian component of "2 Omega vec a k".
 !          POROG   - surface orography.
 !          POROGL  - zonal component of the surface orography gradient.
 !          POROGM  - meridian component of the surface orography gradient.
@@ -87,11 +76,6 @@ USE YOMGEM   , ONLY : RSTRET
 !                    for the continuity equation.
 !          PSPT1   - t+dt term and other final point terms for continuity eqn.
 !     ---------------------- trajectory variables -----------------
-!          PUL95   - as PUL9 but for trajectory.
-!          PVL95   - as PVL9 but for trajectory.
-!          PSPL95  - as PSPL9 but for trajectory.
-!          PUL05   - as PUL0 but for trajectory.
-!          PVL05   - as PVL0 but for trajectory.
 !          PSP095  - as PSPL0 but for trajectory.
 !     -------------------------------------------------------------
 !          PURL0   - U-component of the wind used for the
@@ -110,18 +94,6 @@ USE YOMGEM   , ONLY : RSTRET
 !          PVRL    - V-component of the wind used for the
 !                    research of the medium and origin points.
 !                    (to be used at the arrival point)
-
-!        OUTPUT:
-!     ---------------------- trajectory variables -----------------
-!          PURL05  - as PURL0 but for trajectory.
-!          PVRL05  - as PVRL0 but for trajectory.
-!          PURL5   - as PURL but for trajectory.
-!          PVRL5   - as PVRL but for trajectory.
-!     -------------------------------------------------------------
-
-!        INPUT-TEST:
-!          CDLOCK  - contains the name of the current subroutine;
-!                    is used to check the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -152,6 +124,7 @@ USE YOMGEM   , ONLY : RSTRET
 !   Modified 01-08-30 by K. YESSAD: pruning and some other cleanings.
 !   M.Hamrud      01-Oct-2003 CY28 Cleaning
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
+!   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !     ------------------------------------------------------------------
 
 IMPLICIT NONE
@@ -163,24 +136,16 @@ INTEGER(KIND=JPIM),INTENT(IN)    :: KPROF
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDT 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT9(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT9(KPROMA) 
-REAL(KIND=JPRB)                  :: PSPT9L(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSPT9M(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUT0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVT0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PDIVT0(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0L(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PSPT0M(KPROMA) 
-REAL(KIND=JPRB)                  :: PUT5(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVT5(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PSPT5(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PDIVT5(KPROMA) 
-REAL(KIND=JPRB)                  :: PSPT5L(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSPT5M(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PGM(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PRCORI(KPROMA) 
-REAL(KIND=JPRB)                  :: POMVRL(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: POMVRM(KPROMA) ! Argument NOT used
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROG(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: POROGM(KPROMA) 
@@ -198,17 +163,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PUSI(KPROMA)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PVSI(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PURL(KPROMA) 
 REAL(KIND=JPRB)   ,INTENT(IN)    :: PVRL(KPROMA) 
-REAL(KIND=JPRB)                  :: PUL95(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVL95(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSPL95(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PUL05(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVL05(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PSPL05(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PURL05(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVRL05(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PURL5(KPROMA) ! Argument NOT used
-REAL(KIND=JPRB)                  :: PVRL5(KPROMA) ! Argument NOT used
-CHARACTER(LEN=11) ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -228,10 +182,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
 IF (LHOOK) CALL DR_HOOK('LACDYNSHWAD',0,ZHOOK_HANDLE)
-IF(CDLOCK /= 'LACDYNSHWAD') CALL ABOR1('LACDYNSHWAD: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -440,17 +391,7 @@ IF (LIMPF) THEN
    & +PRCORI(KSTART:KPROF)*ZGAGT0M(KSTART:KPROF)  
   PVT0(KSTART:KPROF)=PVT0(KSTART:KPROF)&
    & -PRCORI(KSTART:KPROF)*ZGAGT0L(KSTART:KPROF)  
-  !!! IF (.NOT.LTWOTL) THEN    !!! AD not done yet !!!
-  !!!   PUT9(KSTART:KPROF)=PUT9(KSTART:KPROF)&
-  !!!    &+PRCORI(KSTART:KPROF)*ZGAGT9M(KSTART:KPROF)
-  !!!   PVT9(KSTART:KPROF)=PVT9(KSTART:KPROF)&
-  !!!    &-PRCORI(KSTART:KPROF)*ZGAGT9L(KSTART:KPROF)
-  !!! ENDIF
 ENDIF
-!!! IF (.NOT.LTWOTL) THEN     !!! AD not done yet !!!
-!!!   PSPT9L(KSTART:KPROF)=PSPT9L(KSTART:KPROF)+ZGAGT9L(KSTART:KPROF)
-!!!   PSPT9M(KSTART:KPROF)=PSPT9M(KSTART:KPROF)+ZGAGT9M(KSTART:KPROF)
-!!! ENDIF
 PSPT0L(KSTART:KPROF)=PSPT0L(KSTART:KPROF)+ZGAGT0L(KSTART:KPROF)
 PSPT0M(KSTART:KPROF)=PSPT0M(KSTART:KPROF)+ZGAGT0M(KSTART:KPROF)
 

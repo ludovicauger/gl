@@ -10,9 +10,7 @@ SUBROUTINE CPEULDYN( &
  ! --- INPUT/OUTPUT -----------------------------------------------------------
  & PD3Y0,PGFLT1,PGMVT1,PGMVT1S,PGFLPC,PGMV,PGMVS,&
  ! --- OUTPUT -----------------------------------------------------------------
- & PB2,&
- ! --- INPUT-TEST -------------------------------------------------------------
- & CDLOCK)  
+ & PB2)
 
 !**** *CPEULDYN* - dynamic grid point calculations for Eulerian advection.
 
@@ -84,10 +82,6 @@ SUBROUTINE CPEULDYN( &
 !        OUTPUT:
 !          PB2         - "SLBUF2" buffer.
 
-!        INPUT-TEST:
-!          CDLOCK      - contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
 !        Implicit arguments : none.
 !        --------------------
 
@@ -116,6 +110,7 @@ SUBROUTINE CPEULDYN( &
 !   K. Yessad (Oct 2007) - VFE vertical advections for NH variables
 !   N. Wedi and K. Yessad (Jan 2008): different dev for NH model and PC scheme
 !   K. Yessad (Sep 2008): LREGETA -> LREGETA+LVFE_REGETA.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 !------------------------------------------------------------------
 ! End Modifications
 !------------------------------------------------------------------
@@ -189,7 +184,6 @@ REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFLPC(NPROMA,NFLEVG,YGFL%NDIMPC)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMV(NPROMA,NFLEVG,NDIMGMV)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVS(NPROMA,NDIMGMVS)
 REAL(KIND=JPRB)   ,INTENT(OUT)   :: PB2(NPROMA,NFLDSLB2)
-CHARACTER(LEN=8)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -280,12 +274,6 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPEULDYN',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!      CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPEULDYN') CALL ABOR1('CPEULDYN: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -1495,9 +1483,7 @@ IF( LPC_FULL.AND.NCURRENT_ITER == 0 )THEN
    ! --- OUTPUT --------------------------------------------------
    & PGMV(1,1,YT9%MCUNL),PGMV(1,1,YT9%MCVNL),PGMV(1,1,YT9%MCTNL),&
    & PGMV(1,1,YT9%MCSPDNL),PGMV(1,1,YT9%MCVWVNL),&
-   & PGMVS(1,YT9%MCSPNL),PGMV(1,1,YT9%MCNHXNL),&
-   ! --- INPUT-TEST ----------------------------------------------
-   & 'GPTF2PC')
+   & PGMVS(1,YT9%MCSPNL),PGMV(1,1,YT9%MCNHXNL))
 ENDIF
 
 ! 3D arrays
@@ -1605,9 +1591,7 @@ IF( LPC_FULL.AND.NCURRENT_ITER == 0)THEN
    ! --- OUTPUT --------------------------------------------------
    & PGMV(1,1,YT9%MUNL),PGMV(1,1,YT9%MVNL),PGMV(1,1,YT9%MTNL),&
    & PGMV(1,1,YT9%MSPDNL),PGMV(1,1,YT9%MVWVNL),&
-   & PGMVS(1,YT9%MSPNL) ,PGMV(1,1,YT9%MNHXNL),&
-   ! --- INPUT-TEST ----------------------------------------------------
-   & 'GPTF1PC')
+   & PGMVS(1,YT9%MSPNL) ,PGMV(1,1,YT9%MNHXNL))
 ENDIF
 
 ! ordinary time step

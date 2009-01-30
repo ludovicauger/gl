@@ -1,6 +1,6 @@
 !     ######spl
       SUBROUTINE GET_VAR_WATER_n(HPROGRAM,KI,HWATER,PQS,PZ0,PZ0H)
-!     ###########################################
+!     ###########################################################
 !
 !!****  *GET_VAR_WATER_n* - routine to get variables defined only over water
 !!

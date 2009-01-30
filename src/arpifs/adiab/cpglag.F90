@@ -1,15 +1,14 @@
 #ifdef RS6K
 @PROCESS NOCHECK
 #endif
-SUBROUTINE CPGLAG(KCURRENT_ITER,CDCONF,&
+SUBROUTINE CPGLAG(CDCONF,&
  & KNUMB,KSTGLO,KNUMBE,&
  & PGMV,PGMVS,&
  & PGM,POROG,POROGL,POROGM,&
  & PB2,PGFLT1,&
  & PGMVT1,&
  & PGMVT1S,&
- & PGFL,&
- & CDLOCK)  
+ & PGFL)
 
 USE PARKIND1 , ONLY : JPIM     ,JPRB
 USE PTRSLB2  , ONLY : MSLB2Y1  ,MSLB2USI ,MSLB2VSI ,MSLB2TSI ,MSLB2PDSI, &
@@ -39,7 +38,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !        Explicit arguments :
 !        --------------------
 
-!        KCURRENT_ITER : current iteration for the PC scheme.
 !        CDCONF        : configuration of work
 !        KNUMB         : number of elements of arrays for which computations
 !                        are performed (used in message passing version)
@@ -57,8 +55,6 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !        PGMVT1        : "t+dt" GMV upper air variables.
 !        PGMVT1S       : "t+dt" GMV surface variables.
 !        PGFL          : "t-dt" and "t" GFL variables.
-
-!        CDLOCK        : to control the number of dummy arguments.
 
 !        Implicit arguments :
 !        --------------------
@@ -145,11 +141,11 @@ USE YOM_YGFL , ONLY : YGFL     ,YQ, YL, YI, YR, YS, YG
 !   09-Jun-2004 J. Masek   NH cleaning (LPC_NOTR, LFULLIMP)
 !   01-Jul-2004 K. Yessad  Make clearer the tests for PC scheme.
 !   N. Wedi and K. Yessad (Nov 2007): ND4SYS to improve NH model stability.
+!   K. Yessad (Dec 2008): remove dummy CDLOCK + cleanings
 !------------------------------------------------------------------------------
 
 IMPLICIT NONE
 
-INTEGER(KIND=JPIM),INTENT(IN)    :: KCURRENT_ITER 
 CHARACTER(LEN=1)  ,INTENT(IN)    :: CDCONF 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KNUMB 
 INTEGER(KIND=JPIM),INTENT(IN)    :: KSTGLO 
@@ -165,7 +161,6 @@ REAL(KIND=JPRB)   ,INTENT(IN)    :: PGFLT1(NPROMA,NFLEVG,YGFL%NDIM1)
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1(NPROMA,NFLEVG,YT1%NDIM) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGMVT1S(NPROMA,YT1%NDIMS) 
 REAL(KIND=JPRB)   ,INTENT(INOUT) :: PGFL(NPROMA,NFLEVG,YGFL%NDIM) 
-CHARACTER(LEN=6)  ,INTENT(IN)    :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -185,7 +180,6 @@ REAL(KIND=JPRB) :: ZGMVNHXT1B(NPROMA,NFLEVG)
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
 #include "estrcpl.intfb.h"
 #include "gnhx.intfb.h"
 #include "gpendtr.intfb.h"
@@ -194,12 +188,6 @@ REAL(KIND=JPRB) :: ZGMVNHXT1B(NPROMA,NFLEVG)
 !     ------------------------------------------------------------------
 
 IF (LHOOK) CALL DR_HOOK('CPGLAG',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'CPGLAG') CALL ABOR1('CPGLAG: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 
@@ -287,7 +275,7 @@ ENDIF
 !           ---------------------
 
 IF ((.NOT.LLADNMI).AND.(NCURRENT_ITER == 0)) THEN
-  CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,PGFL,'GPTF1')  
+  CALL GPTF1(IST,IEND,LLLSTEP,PGMV,PGMVS,PGFL)  
 ENDIF
 
 !     ------------------------------------------------------------------
@@ -299,8 +287,7 @@ ENDIF
 
 IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
 
-  CALL GPENDTR(CDCONF,&
-   & IST,IEND,LLADNMI,ZDT,&
+  CALL GPENDTR(IST,IEND,LLADNMI,ZDT,&
    & PGFLT1,&
    & PGMV(1,1,YT0%MU) ,PGMV(1,1,YT0%MV)  ,PGMV(1,1,YT0%MT),&
    & PGMVS(1,YT0%MSP),&
@@ -308,8 +295,7 @@ IF ((NCURRENT_ITER == 0).OR.(NCURRENT_ITER > 0 .AND. LPC_FULL)) THEN
    & PB2(1,MSLB2SPSI),PB2(1,MSLB2PDSI),PB2(1,MSLB2VDSI),&
    & PGMVT1(1,1,YT1%MU),PGMVT1(1,1,YT1%MV),PGMVT1(1,1,YT1%MT),&
    & PGMVT1(1,1,YT1%MSPD),PGMVT1(1,1,YT1%MSVD),&
-   & PGMVT1S(1,YT1%MSP),PGFL,&
-   & 'GPENDTR')  
+   & PGMVT1S(1,YT1%MSP),PGFL)
 
 ENDIF
 

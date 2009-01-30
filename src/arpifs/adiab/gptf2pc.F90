@@ -7,9 +7,7 @@ SUBROUTINE GPTF2PC(&
  & PSPT0 ,PNHXT0    ,&
  ! --- INPUT/OUTPUT --------------------------------------------------
  & PCUT9 ,PCVT9  ,PCTT9 ,PCSPDT9 ,PCSVDT9 ,&
- & PCSPT9,PCNHXT9,&
- ! --- INPUT-TEST ----------------------------------------------------
- & CDLOCK)  
+ & PCSPT9,PCNHXT9)
 
 !**** *GPTF2PC* - Timefilter part 2
 
@@ -37,16 +35,6 @@ SUBROUTINE GPTF2PC(&
 !         PC(U,V,T,SPD,SVD,SP)T9 : quantities at time t-dt
 !         PCNHXT9                : Xterm at time t-dt
 
-!        INPUT-TEST:
-!         CDLOCK       : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
-!        INPUT/OUTPUT:
-
-!        INPUT-TEST:
-!         CDLOCK       : contains the name of the current subroutine;
-!                        is used to check the number of dummy arguments.
-
 !        Implicit arguments :  None
 !        --------------------
 
@@ -68,6 +56,7 @@ SUBROUTINE GPTF2PC(&
 ! Modifications
 ! -------------
 !   Original : 21-Feb-2005
+!   K. Yessad (Dec 2008): remove dummy CDLOCK
 ! End Modifications
 !------------------------------------------------------------------
 
@@ -108,7 +97,6 @@ REAL(KIND=JPRB)   ,INTENT(OUT):: PCSPDT9(NPROMA,NFLEVG)
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCSVDT9(NPROMA,NFLEVG) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCSPT9(NPROMA) 
 REAL(KIND=JPRB)   ,INTENT(OUT):: PCNHXT9(NPROMA,NFLEVG) 
-CHARACTER(LEN=7)  ,INTENT(IN) :: CDLOCK 
 
 !     ------------------------------------------------------------------
 
@@ -117,17 +105,7 @@ REAL(KIND=JPRB) :: ZHOOK_HANDLE
 
 !     ------------------------------------------------------------------
 
-#include "abor1.intfb.h"
-
-!     ------------------------------------------------------------------
-
 IF (LHOOK) CALL DR_HOOK('GPTF2PC',0,ZHOOK_HANDLE)
-
-!     ------------------------------------------------------------------
-
-!     CHECK RELIABILITY OF INPUT ARGUMENTS.
-
-IF(CDLOCK /= 'GPTF2PC') CALL ABOR1('GPTF2PC: BAD NUMBER OF ARGUMENTS!')
 
 !     ------------------------------------------------------------------
 

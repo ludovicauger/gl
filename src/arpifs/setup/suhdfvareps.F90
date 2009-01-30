@@ -42,6 +42,7 @@ SUBROUTINE SUHDFVAREPS (KTT)
 !     Modifications.
 !     --------------
 !        Original : 2003-10-09
+!        F. Vana 13-Jan-2009 : Updated call of SUHDF
 !     ------------------------------------------------------------------
 
 #endif
@@ -51,7 +52,6 @@ USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT3   , ONLY : NSTEP
-USE YOMDYNA  , ONLY : LSLHD 
 USE YOMDYN   , ONLY : LNEWHD   ,HDIRVOR, HDIRDIV, HDIRT, HDIRQ
 USE YOMVAREPS, ONLY : HDIRVOR_MA, HDIRDIV_MA, HDIRT_MA, HDIRQ_MA, &
                      &HDIRVOR_MB, HDIRDIV_MB, HDIRT_MB, HDIRQ_MB, &
@@ -152,7 +152,7 @@ WRITE(NULOUT,'('' >>'')')
 !*       2.    Call SUHDF to re-define shape functions
 !              ---------------------------------------
 
-CALL SUHDF(LSLHD)
+CALL SUHDF
 
 !     ------------------------------------------------------------------
 

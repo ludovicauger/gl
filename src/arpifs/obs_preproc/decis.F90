@@ -46,6 +46,7 @@ SUBROUTINE DECIS(KTSLOT)
 !                            a haute resolution) 
 !    26/06/2004 : C. Payan : appel de SCAQC pour QSCAT pour LMFSCREEN
 !    27/04/2007 : C. Payan : LMFSCREEN dependance for SCAT removed
+!    14/01/2009 : C. Payan : old thinning pruning (>=CY35T2)
 
 !     ------------------------------------------------------------------
 
@@ -95,7 +96,6 @@ END INTERFACE
 #include "prech.intfb.h"
 #include "redun.intfb.h"
 #include "scaqc.intfb.h"
-#include "thinn.intfb.h"
 #include "verco.intfb.h"
 
 !*
@@ -299,11 +299,7 @@ IF (LHOOK) CALL DR_HOOK('DECIS#4',1,ZHOOK_DB(4))
 !           4.3   THINNING OF DATA
 
 IF(LLTHINN) THEN
-  IF(L_NEW_THINNING) THEN
-    CALL NEW_THINN(KTSLOT)
-  ELSE
-    CALL THINN(KTSLOT)
-  ENDIF
+  CALL NEW_THINN(KTSLOT)
 ENDIF
 !*
 !     ------------------------------------------------------------------

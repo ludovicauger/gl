@@ -69,24 +69,30 @@ SUBROUTINE CNT3
 !        M. Jidane : 13-04-2006 : SWAP37 NO MORE IN USE
 !        M. Drusch:    17-Jan-2007 introduce nconf 302
 !        B. Chapnik:  22-sep-2008 allows upspec for aladin
+!        G. Desroziers 22-Dec-2008: Enable transf. of ARPEGE file in GRIB format (to be used in femars)
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 
-USE YOMDIM   , ONLY : NFLEVG
+USE YOMDIM   , ONLY : NFLEVG, NFLEVL ,NSPEC2 ,NSMAX
 USE YOMLUN   , ONLY : NULOUT
 USE YOMCT0   , ONLY : LFPART2  ,NCONF    ,NSTOP    ,LNF      ,&
- & LOBSC1   ,LELAM ,LSCREEN 
+ & LOBSC1   ,LELAM ,LSCREEN ,NPROC
 USE YEMCT0   , ONLY : LEQLIMSAT
 USE YOMNMIA  , ONLY : NVMOD    ,NVMODPP  ,LNMIRQ   ,LSTDNMI  ,&
  & LNPROJ  
 USE YOMINI   , ONLY : NEINI
 USE YOMTIM   , ONLY : RSTART   ,RVSTART  ,RTIMEF
-USE YOMVAR   , ONLY : LTEST    ,LINITCV
+USE YOMVAR   , ONLY : LTEST    ,LINITCV, LFEMARSF, LFEMARSD
 USE YOMMP    , ONLY : NUMVMO
 USE YOEPHY   , ONLY : LEO3CH, LEPCLD, LEPHYS
 USE YOERAD   , ONLY : LECO2VAR, LHGHG
+USE YOMPHY   , ONLY : LREASUR
+USE YOMSP    , ONLY : SPA3     ,SPA2     ,SPVOR    ,SPDIV    ,&
+            &SPT     ,SPQ      ,SPSP     ,SPOR
+USE YOMGEM   , ONLY : VAH, VBH
+USE YOMRIP   , ONLY : NINDAT   ,NSSSSS
 USE STOPH_MIX , ONLY : LFORCENL 
 USE GFL_SUBS_MOD , ONLY : DEACT_CLOUD_GFL, REACT_CLOUD_GFL
 
@@ -95,6 +101,7 @@ IMPLICIT NONE
 LOGICAL :: LLOVER
 
 REAL(KIND=JPRB) :: ZCT, ZVT, ZWT
+REAL(KIND=JPRB), ALLOCATABLE :: ZSPA3(:,:,:), ZSPA2(:,:)
 
 CHARACTER (LEN = 9) ::  CLCONF
 REAL(KIND=JPRB) :: ZHOOK_HANDLE
@@ -127,6 +134,8 @@ END INTERFACE
 #include "updo3ch.intfb.h"
 #include "updrgas.intfb.h"
 #include "upspec.intfb.h"
+#include "grbspa.intfb.h"
+#include "suinif.intfb.h"
 
 !      -----------------------------------------------------------
 
@@ -197,6 +206,37 @@ IF (.NOT.LELAM) THEN
 
   IF (.NOT.LFPART2) THEN
     IF (LOBSC1.AND.LINITCV) CALL UPSPEC
+  ENDIF
+
+!*      3.3   Read in ARPEGE format and write in GRIB format
+!             ----------------------------------------------
+
+  IF (LFEMARSF.OR.LFEMARSD) THEN
+    IF (NPROC /= 1) THEN
+      WRITE (NULOUT,*)'CNT3: must run conf CNT3 with LFEMARSF or LFEMARSD with one proc only !'
+      CALL ABOR1('CNT3: ABOR1 CALLED')
+    ENDIF
+!   Read first file
+    LREASUR=.FALSE.
+    CALL SUINIF(6)
+    IF (LFEMARSD) THEN
+      ALLOCATE (ZSPA3(SIZE(SPA3,1),SIZE(SPA3,2),SIZE(SPA3,3)))
+      ALLOCATE (ZSPA2(SIZE(SPA2,1),SIZE(SPA2,2)))
+      ZSPA3(:,:,:)=SPA3(:,:,:)
+      ZSPA2(:,:)=SPA2(:,:)
+!     Read second file and make the difference
+      CALL SUINIF(7)
+      SPA3(:,:,:)=SPA3(:,:,:)-ZSPA3(:,:,:)
+      SPA2(:,:)=SPA2(:,:)-ZSPA2(:,:)
+      DEALLOCATE (ZSPA3)
+      DEALLOCATE (ZSPA2)
+    ENDIF
+    WRITE(NULOUT,*) 'norms of increments at date ',NINDAT
+    CALL SPNORM(0)
+!   Write in GRIB format
+    CALL GRBSPA(NFLEVL,NSMAX,NSPEC2,VAH,VBH,SPVOR,SPDIV,SPT,SPQ,SPSP,&
+   &SPOR,NINDAT,NSSSSS)
+    RETURN
   ENDIF
 
 !      -----------------------------------------------------------

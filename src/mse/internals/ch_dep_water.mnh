@@ -55,6 +55,7 @@
   REAL             , DIMENSION(SIZE(PTRAD,1),SIZE(HSV,1)) :: ZRESWAT  
   !  final water resistance
   REAL, DIMENSION(SIZE(PTRAD,1))      :: ZTCOR
+  REAL,DIMENSION(SIZE(PUSTAR,1))      ::ZUSTAR
   INTEGER :: JSV
   !
   !============================================================================
@@ -67,6 +68,7 @@
   ZWATRC(:,:) = 9999.
   ZRESWAT(:,:)= 9999.0
   ZWATRB(:,:) = 9999.
+  ZUSTAR(:) = MAX(PUSTAR(:), 1E-9)
   !
   !
   !       2.0  Quasi-laminar resistance (for WATER) (Hicks, 1987)
@@ -86,7 +88,7 @@
   !         ---------
   DO JSV=1,SIZE(HSV,1)
     ZWATRB(:,JSV) =  ((ZSCMDT(:,JSV)/0.72)**(2./3.)) &
-                                   / (XKARMAN*PUSTAR(:))
+                                   / (XKARMAN*ZUSTAR(:))
   ENDDO
   !
   !
@@ -102,7 +104,7 @@
   DO JSV=1,SIZE(HSV,1)
     ZWATRC(:,JSV) = 2.54E4 / ( XSREALHENRYVAL(JSV,1) *&
                      EXP(XSREALHENRYVAL(JSV,2)* (1./298. - 1./PTA(:))) *&
-                     PTRAD(:) * PUSTAR(:))
+                     PTRAD(:) * ZUSTAR(:))
   ENDDO
   ! 
   !          3.1.2 Surface temperature correction 
