@@ -251,6 +251,14 @@
 
 # DFI
 %dfi=(
+ NAMDFI=>{
+  'TAUS' => 'TAUS,',
+  'TAUP' => 'TAUP,',
+  'TAUC' => 'TAUC,',
+  'RTDFI' => 'RTDFI,',
+  'LDIVONLY' => 'LDIVONLY,',
+  'NSTDFI' => 'NSTDFI,',
+ },
  NAMINI=>{
   'NEINI' => 'NEINI,',
  },

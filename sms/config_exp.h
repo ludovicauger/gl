@@ -40,6 +40,10 @@ FCINT=06                                # Assimilation cycle interval [h]
 OBDIR=$HM_DATA/observations             # Observation file directory
 
 
+# **** DFI setting ****
+TAUS=10800                         # cut-off frequency in second 10800/5400
+TSPAN=7200                         # for AROME/ALARO, consider 5400s
+
 # **** Nesting ****
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
 BDINT=3                                 # Boundary interval in hours
@@ -410,7 +414,7 @@ export WRITUPTIMES SWRITUPTIMES PWRITUPTIMES
 export DR_HOOK_NOT_MPI=""
 export ANAATMO ANASURF VLEV VER_SDATE ARCHIVE_ECMWF FLDEXTR ECMWF_SST
 export OBDIR SPSMORO OBSMONITOR
-export DYNAMICS PHYSICS SURFACE DFI MASS_FLUX_SCHEME
+export DYNAMICS PHYSICS SURFACE DFI TAUS TSPAN MASS_FLUX_SCHEME
 export CNMEXP
 export INT_BDFILE INT_SINI_FILE
 

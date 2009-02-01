@@ -43,6 +43,13 @@ fi
 # Modify namelist
 #
 
+# DFI namelist settings
+TAUP=$( expr ${TAUS-10800} \* 4)
+TAUC=$( expr ${TAUS-10800} \* 2)
+RTDFI=$TSTEP
+LDIVONLY=${LDIVONLY-".FALSE."}
+NSTDFI=`expr ${TSPAN-7200} / 2 / $TSTEP + 1 `
+
 # Boundary file interval
 LBDINT=$( expr $BDINT \* 3600)
 
@@ -84,6 +91,11 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/NPROCX/$NPROCX/g" \
     -e "s/NPROCY/$NPROCY/g" \
     -e "s/NEINI=NEINI/NEINI=$NEINI/g" \
+    -e "s/TAUS=TAUS/TAUS=$TAUS/g" \
+    -e "s/TAUP=TAUP/TAUP=$TAUP/g" \
+    -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
+    -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
+    -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
     $NAMELIST > fort.4
 
 if [ $SURFACE = "surfex" ] ; then
