@@ -25,8 +25,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Input
 
- CHARACTER(LEN=150), INTENT(IN   ) :: infile
- CHARACTER(LEN=150), INTENT(INOUT) :: outfile
+ CHARACTER(LEN=*), INTENT(IN   ) :: infile
+ CHARACTER(LEN=*), INTENT(INOUT) :: outfile
  LOGICAL :: lsmask = .TRUE.
 
  ! Local
