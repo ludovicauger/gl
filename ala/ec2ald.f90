@@ -23,8 +23,8 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ! Input
 
- CHARACTER(LEN=150), INTENT(IN   ) :: infile
- CHARACTER(LEN=150), INTENT(INOUT) :: outfile
+ CHARACTER(LEN=*), INTENT(IN   ) :: infile
+ CHARACTER(LEN=*), INTENT(INOUT) :: outfile
 
  ! Local
 

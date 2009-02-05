@@ -24,7 +24,7 @@ SUBROUTINE output_2_gp(allfld,nreadkey,outfile)
 
  INTEGER :: i,j,nwrite
 
- CHARACTER(LEN=100) :: filename =' '
+ CHARACTER(LEN=200) :: filename =' '
  CHARACTER(LEN= 13) :: form  = '(xxxen15.5e2)'
 
  REAL, ALLOCATABLE :: tmp(:,:)
