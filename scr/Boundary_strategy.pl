@@ -6,11 +6,12 @@
 #
 # Strategies defined are:
 #
+# available    : Search for available files in BDDIR, try to keep forecast consistency
+#                This is ment to be used operationally
 # same_forecast: Use all boundaries from the same forecast, start from analysis
 # jb_ensemble  : Same as same_forecast but used for JB-statistics generation
 # analysis_only: Use only analysises as boundaries
-# latest       : Use the latest possible with the shortest forecast length
-# available    : Same as latest, but with here BDDIR is searched for files
+# latest       : Use the latest possible boundary with the shortest forecast length
 # RCR_operational : Mimic the behaviour of the RCR runs, ie
 #                   12h old boundaries at 00 and 12 and
 #                   06h old boundaries at 06 and 18
@@ -119,7 +120,7 @@ print "# BDFILE_REQUEST_METHOD is the method to the request BDFILE from e.g. MAR
 
 $first_dtg = 0;
 $hh_offset = substr($dtg,8,2) % $bdcycle ;
-$i=0;
+$i         = 0;
 
 for ($i; $i <= $ll; $i = $i + $bdint) {
 
@@ -134,19 +135,37 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
 
     SWITCH: {
 
-    if ( $strategy eq 'available' || $strategy eq 'latest') { 
+    if ( $strategy eq 'available' ) { 
+       if ( $i == 0 && $nsearch == 0 ) {
+          $ii   = $hh_offset ;
+          $mdtg =`mandtg $dtg + -$hh_offset`; chop $mdtg;
+       } else {
+          if ( $nsearch == 0 ) {
+             $ii = $ii + $bdint ;
+          } else {
+             $vdtg =`mandtg $dtg + $i`; chop $vdtg;
+             $mdtg =`mandtg $mdtg + -$bdcycle`; chop $mdtg;
+             $ii   =`mandtg $vdtg - $mdtg`; chop $ii;
+          } ;
+       } ;
+       $do_search=1;
+       last SWITCH;
+    }
+
+    if ( $strategy eq 'latest') { 
        $vdtg =`mandtg $dtg + $i`; chop $vdtg;
        $ii   = substr($vdtg,8,2) % $bdcycle ;
        $mdtg =`mandtg $vdtg + -$ii`; chop $mdtg; 
-       if ( $strategy eq 'available' ) { $do_search=1; } ;
        last SWITCH;
     }
+
     if ( $strategy eq 'same_forecast'|| $strategy eq 'jb_ensemble') { 
        $ii=$i + $hh_offset;
        if ( $first_dtg == 0 ) { $mdtg=`mandtg $dtg + -$hh_offset`; chop $mdtg; $first_dtg=$mdtg} ;
        $mdtg=$first_dtg;
        last SWITCH;
     }
+
     if ( $strategy eq 'analysis_only') { 
        $ii   = 0;
        $n    = int ($i/$bdcycle) * $bdcycle - $hh_offset ;
@@ -154,6 +173,7 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
        $mdtg=`mandtg $mdtg + $n`; chop $mdtg; 
        last SWITCH;
     }
+
     if ( $strategy eq 'operational') { 
        if ( $first_dtg == 0 ) { 
           $hh_offset = $bdcycle ;
@@ -163,6 +183,7 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
        $ii=$i + $hh_offset ;
        last SWITCH;
     }
+
     if ( $strategy eq 'RCR_operational') { 
        if ( $first_dtg == 0 ) { 
           if ( $hh_offset == 0 ) { $hh_offset = $bdcycle ;} else { $hh_offset = 06 } ;
@@ -178,6 +199,12 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
     }
 
     if ( $strategy =~ /analysis_only/ && $bdint < $bdcycle ) { die "ERROR: BDCYCLE must be less than BDINT \n\n"; } ;
+
+    
+    # Sanity check
+    $vdtg=`mandtg $dtg + $i`; chop $vdtg;
+    $vvdtg=`mandtg $mdtg + $ii`; chop $vvdtg;
+    unless ( $vvdtg == $vdtg ) { die "Stupid programmer $vvdtg != $vdtg \n"; } ;
 
     %keywords=(
       '@YYYY@' => substr($mdtg,0,4),
@@ -197,7 +224,7 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
       '@NNN@'  => $i / $bdint,
     );
 
-    # Parse the surfex path on the first round
+    # Parse the surfex path in the first round
     if ( $i == 0 && $ENV{SURFACE} eq surfex ) {
       if ( $ENV{INT_SINI_FILE}  ) { $rules{$host_model}{INT_SINI_FILE}  = $ENV{INT_SINI_FILE}  ; } ;
       $int_sini_file = $rules{$host_model}{INT_SINI_FILE} ;
@@ -229,7 +256,7 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
     if ( $nsearch > 10 ) { die "Could not find boundary data for $dtg+$i \nLast search:$bdpath\n" ; } ;
 
     $nsearch++ ;
-
+ 
     if ( -s $bdpath || $do_search eq 0 ) {
        $vdtg=`mandtg $dtg + $i`; chop $vdtg;
        $pi=sprintf("%3.3i",$i);
@@ -246,9 +273,6 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
           } ;
        } else { print "$pi|$vdtg $bdpath\n"; } ;
        $found_file = 1;
-    } else { 
-       $n  = -$bdcycle ;
-       $ii =  $bdcycle + $ii  ;
     } ;
 
    } ;
