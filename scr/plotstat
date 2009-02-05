@@ -52,7 +52,10 @@ $WEBCALL -e obstat -f input.js
 
 # Link input file and coast lines
 cp $EXTRARCH/ecma_conv_$DTG.gz .
+cp $EXTRARCH/ccma_$DTG.gz .
 gunzip ecma_conv_$DTG.gz
+gunzip ccma_$DTG.gz
+
 ln -sf $HM_LIB/util/monitor/scr/coast2.dat coast.dat
 
 # Date
