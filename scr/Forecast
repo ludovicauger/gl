@@ -96,6 +96,7 @@ sed -e "s/BDINT/$LBDINT/" \
     -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
     -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
     -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+    -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
     $NAMELIST > fort.4
 
 if [ $SURFACE = "surfex" ] ; then
