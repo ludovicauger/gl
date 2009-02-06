@@ -777,7 +777,7 @@ END DO
            !estimation of q' taking into account incomming ZWSED
            ZQP=ZWSED(JI,JJ,JK+1)*ZW(JI,JJ,JK)
            !calculation of w
-           IF ( PRCS(JI,JJ,JK) > ZRTMIN(2) ) THEN
+           IF ( PRCS(JI,JJ,JK) > ZRTMIN(2).AND.PRCT(JI,JJ,JK) > ZRTMIN(2) ) THEN
              ZZWLBDA=6.6E-8*(101325./PPABST(JI,JJ,JK))*(PTHT(JI,JJ,JK)/293.15)
              ZZWLBDC=(ZLBC(JI,JJ,JK)*XCONC(JI,JJ,JK)  &
                   &/(PRHODREF(JI,JJ,JK)*PRCT(JI,JJ,JK)))**XLBEXC
@@ -797,7 +797,7 @@ END DO
          DO JI = IIB, IIE
            ZH=PZZ(JI,JJ,JK+1) - PZZ(JI,JJ,JK)
            P1 = MIN(1., ZWSEDW1(JI,JJ,JK) * PTSTEP / ZH)
-           IF (ZWSEDW1(JI,JJ,JK) /= 0.) THEN
+           IF (ZWSEDW2(JI,JJ,JK) /= 0.) THEN
              P2 = MAX(0.,1 -  ZH &
            &  / (PTSTEP*ZWSEDW2(JI,JJ,JK)) )
            ELSE

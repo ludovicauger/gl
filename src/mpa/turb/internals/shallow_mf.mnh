@@ -224,10 +224,14 @@ ZTHVM(:,:,:) = PTHM(:,:,:)*((1.+XRV / XRD *PRM(:,:,:,1))/(1.+ZRTM(:,:,:)))
 ! As the pronostic variable of Méso-Nh are not (yet) the conservative variables
 ! the thl tendency is put in th and the rt tendency in rv
 ! the adjustment will do later the repartition between vapor and cloud
-      PRTHS(:,:,:)  = PRTHS(:,:,:)  + PRHODJ(:,:,:)*ZTHLDT(:,:,:)
-      PRRS(:,:,:,1) = PRRS(:,:,:,1) + PRHODJ(:,:,:)*ZRTDT(:,:,:)
-      PRUS(:,:,:)   = PRUS(:,:,:)   + PRHODJ(:,:,:)*ZUDT(:,:,:)
-      PRVS(:,:,:)   = PRVS(:,:,:)   + PRHODJ(:,:,:)*ZVDT(:,:,:)
+PRTHS(:,:,:)  = PRTHS(:,:,:)  +   &
+                  PRHODJ(:,:,:)*ZTHLDT(:,:,:)
+PRRS(:,:,:,1) = PRRS(:,:,:,1) +   &
+                  PRHODJ(:,:,:)*ZRTDT(:,:,:)
+PRUS(:,:,:)   = PRUS(:,:,:)  +    &
+                  PRHODJ(:,:,:)*ZUDT(:,:,:)
+PRVS(:,:,:)   = PRVS(:,:,:)  +    &
+                  PRHODJ(:,:,:)*ZVDT(:,:,:)
 
 IF (LBUDGET_TH) CALL BUDGET (PRTHS,4,'MAFL_BU_RTH')
 IF (LBUDGET_RV) CALL BUDGET (PRRS(:,:,:,1),6,'MAFL_BU_RRV')

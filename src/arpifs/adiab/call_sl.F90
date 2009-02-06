@@ -124,7 +124,6 @@ USE YOMGMV   , ONLY : GMVT1,GMVT1S
 !   K. Yessad Nov 2008: rationalisation of dummy argument interfaces
 !   K. Yessad Dec 2008: merge SLCOMM+SLCOMM1 -> SLCOMM.
 !   K. Yessad Dec 2008: merge the different (E)SLEXTPOL.. -> (E)SLEXTPOL.
-!   M. Hortal 05-02-2009: Introduction of IGPCOMP
 ! End Modifications
 !------------------------------------------------------------------------------
 

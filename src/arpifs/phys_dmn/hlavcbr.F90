@@ -1,4 +1,4 @@
-! Library:phys $Id$
+! Library:phys $Id: hlavcbr.F90 6272 2008-10-21 13:51:02Z towil $
 
 !options xopt(noeval)
 subroutine hlavcbr(  koption ,                       &

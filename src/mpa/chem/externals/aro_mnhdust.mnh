@@ -194,13 +194,19 @@ DO JK=1,JLEV
 ENDDO
 
 ! somme on every mode (different dust diameter)
-DO IMOD = 1,3       ! NMODE_DST!=3  ! PPEZDIAG<25
+
+IF (SIZE(PPEZDIAG, 3) .GE. 4) THEN
+PPEZDIAG(:,:,1:4) = 0.
+DO IMOD = 1,NMODE_DST       ! NMODE_DST!=3  ! PPEZDIAG<25
   PPEZDIAG(:,:,1) = PPEZDIAG(:,:,1) + ZNDST_MOD(:,:,IMOD)    ! Nb/m3
   PPEZDIAG(:,:,2) = PPEZDIAG(:,:,2) + ZMDST_MOD(:,:,IMOD)    ! Mass(ug)/m3
   PPEZDIAG(:,:,3) = PPEZDIAG(:,:,3) + ZRGDST_MOD(:,:,IMOD)   ! RG nb (um)
   PPEZDIAG(:,:,4) = PPEZDIAG(:,:,4) + ZRGMDST_MOD(:,:,IMOD)  ! RG m (um)
 ENDDO
+END IF
+IF (SIZE(PPEZDIAG, 3) .GE. 7) THEN
 ! somme on every level (integreted value)
+PPEZDIAG(:,:,5:7) = 0.
 DO JK=1,JLEV
 ! to have lwv=550nm : NSWB = 3     !NSWB!=6  ! PPEZDIAG<25
   PPEZDIAG(:,1,5) = PPEZDIAG(:,1,5) + ZPIZAZ_WVL(:,JK,3) ! SSA(550)
@@ -212,6 +218,7 @@ DO JK=1,JLEV
   PPEZDIAG(:,JK,6) = PPEZDIAG(:,1,6)
   PPEZDIAG(:,JK,7) = PPEZDIAG(:,1,7)
 ENDDO
+END IF
 
 IF (LSEDIMDUST) THEN
    IKE = SIZE(PSVT,3) - 1
