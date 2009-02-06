@@ -15,7 +15,7 @@ USE YEMLAP   , ONLY : NCPL4M   ,RLEPINM  ,NESM0    ,NPME
 USE YOMSPJB  , ONLY : SPJB
 USE YOMCVA   , ONLY : NVAPARAM ,YSCALP ,YRSCALP, YSCALPSQRT, YRSCALPSQRT ,&
  & NVA2D
-USE YOMVAR   , ONLY : LTOVSCV  ,LJCDFI   ,LMODERR  ,LTSCV, LAVARC, LVARBC, LINITCV 
+USE YOMVAR   , ONLY : LTOVSCV  ,LJCDFI   ,LMODERR  ,LTSCV    ,LVARBC
 USE YOMVARBC , ONLY : YVARBC   ,NOBGROUP ,NOBPARAM
 USE YOMLCZ   , ONLY : NLANNORM ,COEQTERM ,LSCALC   ,LFORCE   ,L_UNPREDICTABLE_COMPONENTS, &
 & NRITZNUMB, NRITZGBH1, NRITZGBH2
@@ -84,6 +84,7 @@ USE YOMTS    , ONLY : TSCVX
 !        M.Janousek    30-May-2005 Introduction of YOMSPJB
 !        K.Yessad : Oct 2006: remove scories of old (d0,P0) NH code.
 !        S.Ivatek-S. 10-Apr-2007 bf NFLEVG --> NFLEVL
+!        V.Guidard     21-Sep-2007 Add VarBC
 !        S.Martinez    03-Jun-2008 Remove all references to ESTIM_PARAM
 !                                  and ESTPARAM
 !        A.Deckmyn     01-Oct-2008 Wavelet Jb for ALADIN

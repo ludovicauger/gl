@@ -274,7 +274,6 @@ real(kind=jprb)         ::  zwql(khor,klev)
 real(kind=jprb)         ::  zwqi(khor,klev)
 real(kind=jprb)         ::  zwt(khor,klev)
 !    treatment of additional near surface loss of cloud condensate.
-!    treatment of additional near surface loss of cloud condensate.
 
 real(kind=jprb)         ::  zpresur(klev)
  
