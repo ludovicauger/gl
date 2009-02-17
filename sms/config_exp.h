@@ -56,16 +56,16 @@ BDDIR=$HM_DATA/${BDLIB}/archive/@YYYY@/@MM@/@DD@/@HH@   # Boundary file director
 INT_BDFILE=$WRK/ELSCF${CNMEXP}ALBC@NNN@                 # Interpolated boundary file name and location
 INT_SINI_FILE=$WRK/SURFXINI.lfi                         # Surfex initial file name and location
 
-BDSTRATEGY=same_forecast   # Which boundary strategy to follow 
+BDSTRATEGY=operational     # Which boundary strategy to follow 
                            # as defined in scr/Boundary_strategy.pl
                            # 
-                           # same_forecast
+                           # operational: for runs using ECMWF LBC
+                           # same_forecast: for runs nested under HIRLAM/ALADIN)
                            # jb_ensemble, with this you should export JB_ENS_MEMBER=some_number
                            # analysis_only
                            # latest
                            # available
                            # RCR_operational
-                           # operational
 
                            # NOTE for 35h1 and cool start cycle, BDSTRATEGY 
                            # needs to be set to RCR_operational/operational 
