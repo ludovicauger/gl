@@ -140,7 +140,7 @@ $NDGUXG=$NLAT - $EZONE ;
 
 # Surfex settings
 my $pi = 3.14159265358979;
-$SINLAT0=sin($LAT0 * 180./$pi ) ;
+$SINLAT0=sin($LAT0 * $pi/180. ) ;
 
 # Truncation of grid if not given by user
 if ( $NMSMAX_LINE eq -1 ) { $NMSMAX_LINE=floor(( $NLON -2 ) / 2) ; } ;
