@@ -23,6 +23,8 @@ cat > fort.4 <<EOF
    CL_FNAME3='ANAB1999+0000', 
    L_SPEC_HYDRO=.FALSE.,
    LOPEZ=.TRUE.,
+   L_Q=.FALSE.,
+   L_Q_SPEC=.FALSE.,
 /
 &NAMDYNCORE
 / 
