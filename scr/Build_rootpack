@@ -36,7 +36,7 @@ fi
 # Create the ics_$PROGRAM and ics_precompilers files
 #
 if [ ! -s $ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/ics_$PROGRAM ] ; then
-  gmkpack -r $REVISION -b $BRANCH -o $OPTION -v $VERSION -a -s -p $PROGRAM || exit
+  gmkpack -r $REVISION -b $BRANCH -o $OPTION -n $VERSION -a -s -p $PROGRAM || exit
 fi
 
 
