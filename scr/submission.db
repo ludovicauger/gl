@@ -222,7 +222,7 @@ sub return_job
 sub build_list
 {
 foreach ( @scalar_list ) {
-for my $key ( keys %par_job ) {
+for my $key ( keys %scalar_job ) {
    $job_list{$_}{$key} = $scalar_job{$key} ;
    } ;
 } ;
