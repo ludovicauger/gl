@@ -40,7 +40,7 @@ EndOnERR
    exit 1
 }
 
-[ "$SMSTRYNO" -gt 0 ] && { set -vx; env; }
+[ "$SMSTRYNO" -gt 1 ] && { set -vx; env; }
 
 trap ERROR 0
 trap '{ echo "Killed by a signal"; ERROR ; }' 1 2 3 4 5 6 7 8 10 12 13 15
