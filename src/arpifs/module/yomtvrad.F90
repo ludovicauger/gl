@@ -26,6 +26,7 @@ SAVE
 ! A Collard (Oct 2006) Add IASI
 ! N Bormann (Nov 2007) Adjust CHGEOSATN
 ! N Bormann (Dec 2007) Update for RTTOV-9
+! V Guidard (Feb 2009) Add LCO2_DIAG_AIRS
 
 !   COMMENTS:
 !   --------
@@ -249,6 +250,9 @@ LOGICAL :: LCLD_RTCALC_ASSIM(0:MXSENSOR)= &
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE.,.FALSE.,.FALSE.,.FALSE.,.FALSE.,&
  &   .FALSE./)  
+
+!     LCO2_DIAG_AIRS: switch for CO2-slicing on AIRS data
+LOGICAL :: LCO2_DIAG_AIRS = .FALSE.
 
 ! Switch for RTTOV-internal interpolation
 LOGICAL  :: LRTTOV_INTERPOL = .FALSE.

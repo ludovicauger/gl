@@ -93,6 +93,7 @@ SUBROUTINE HRETR(KDLEN,KDBDY,KSET,KHORIZ,LDFLAG_DO_AEOLUS_L2BP)
 !                                double-loop by use of MBODYJOBS, added reference to NRADAR & 
 !                                NVNUMB(74) (used to be hardcoded 192). Deallocated ZXPP*-arrays, too.
 !     F. Karbou   : 26-Feb-2008 reject bad AMSU-A AQUA zenithal angles
+!     V. Guidard  : 24-Feb-2009 CO2-slicing for AIRS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -123,7 +124,7 @@ USE YOMTVRAD , ONLY : RADPRE   ,&
  & MSENSOR_HIRS        ,MSENSOR_MSG       ,MSENSOR_MSG_HR    , &
  & MSENSOR_AMSUA       ,MSENSOR_SSMI      ,MSENSOR_SSMIS ,MSENSOR_AMSRE,&
  & MSENSOR_TMI         ,MSENSOR_AIRS      ,MSENSOR_IASI  ,NSENSOR_MERIS,&
- & MMETHOD_WVMW        ,MXSENSOR          , &
+ & MMETHOD_WVMW        ,MXSENSOR          ,LCO2_DIAG_AIRS,&
  & LRTTOV_INTERPOL
 USE YOMLIMB , ONLY : Y_LIMBGRP_TABLE
 USE YOETHF   , ONLY : R2ES     ,R3LES    ,R3IES    ,R4LES    ,&
@@ -1241,7 +1242,8 @@ IF(LLRAD1C) THEN
 
 IF((LLRAD1C)) THEN
   IF (      LDYN_EMIS(ISENSOR) .OR. LDYN_TSKIN(ISENSOR) &
-   &   .OR. LATLAS_EMIS(ISENSOR) ) THEN
+   &   .OR. LATLAS_EMIS(ISENSOR).OR.&
+   & ((ISENSOR==MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) ) THEN
 
     ALLOCATE(ZTBCLR(KDLEN,IMXBDY))
     ALLOCATE(ZTBTOT(KDLEN,IMXBDY))
@@ -1305,8 +1307,13 @@ IF((LLRAD1C)) THEN
        & ZCTOP_TOVS5,ZCAMT_TOVS5,ZUF5(1,NFLEVG),ZVF5(1,NFLEVG),ZEM5,&
        & ZTBCLR, ZTBTOT, ZTAU, POBS = ZOBS, PVAROUT = ZVAROUT)
 
+       ZEFF_PTOP(:,3)=ZCTOP_TOVS5
+       ZEFF_NE(:,3)=  ZCAMT_TOVS5
+
     ENDIF
 
+   IF (      LDYN_EMIS(ISENSOR) .OR. LDYN_TSKIN(ISENSOR) &
+   &   .OR. LATLAS_EMIS(ISENSOR)) THEN
 !*          6.3   Update emissivities
                      
     ICOUNT(1:ILEN) = 0
@@ -1412,6 +1419,8 @@ IF((LLRAD1C)) THEN
       ENDDO 
     ENDIF      
   
+    ENDIF
+
     IF (ALLOCATED(ZEM5)) DEALLOCATE(ZEM5)
     IF (ALLOCATED(ZTBCLR)) DEALLOCATE(ZTBCLR)
     IF (ALLOCATED(ZTBTOT)) DEALLOCATE(ZTBTOT)
@@ -1600,7 +1609,21 @@ ENDIF ! IF(LLRAD1C) THEN ...
            ELSE
               IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1 ) THEN
                 ROBODY(IBODY,MDBDSTA) = ZCHSTAT_REJECT( ROBODY(IBODY,MDBDSTA))
-                ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(13))
+                ROBODY(IBODY,MDBDEV1) = ZCHEV1( ROBODY(IBODY,MDBDEV1),ND1EVENT(28))
+              ENDIF
+              IF ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
+                SATHDR(JOBS,MDB1BCP15A)=ZEFF_PTOP(JOBS,3)
+                SATHDR(JOBS,MDB1BCP16A)=ZEFF_NE(JOBS,3)
+                IF((ZEFF_NE(JOBS,3)==0._JPRB) .OR.&
+                 & (ZEFF_PTOP(JOBS,3)<600_JPRB) .OR. (ZEFF_PTOP(JOBS,3)>950_JPRB)) THEN
+                  ! Nothing, we are in the case we do not want to modify anything
+                ELSE
+                  IF(ICLDFLG(JOBS,ICOUNT(JOBS)) == 1) THEN
+                    ! White-list activation of cloud-affected radiance
+                    ROBODY(IBODY,MDBDEV1) = ZCHEV1(ROBODY(IBODY,MDBDEV1),ND1EVENT(6)) 
+                    ROBODY(IBODY,MDBDSTA) = ZCHSTAT_UNREJECT(ROBODY(IBODY,MDBDSTA))
+                  ENDIF 
+                ENDIF
               ENDIF
               ROBODY(IBODY,MDB_TAUSFC_AT_BODY)= ZTAUSFC(JOBS,ICOUNT(JOBS))
            ENDIF     
@@ -1615,7 +1638,8 @@ ENDIF ! IF(LLRAD1C) THEN ...
 
 ! 2: effective cloud parameters from the 2D-cost function (HIRS/AIRS/IASI)
 
-    IF(LTOVSCV .AND. LCLDSINK) THEN
+    IF((LTOVSCV .AND. LCLDSINK).OR.&
+     & ((ISENSOR == MSENSOR_AIRS).AND.(LCO2_DIAG_AIRS))) THEN
       IF(ISENSOR == MSENSOR_AIRS .OR. ISENSOR == MSENSOR_IASI .OR. &
        &  ISENSOR == MSENSOR_HIRS ) THEN
         DO JOBS = 1,ILEN

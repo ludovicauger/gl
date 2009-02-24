@@ -6,7 +6,7 @@ NAMELIST/NAMCT0/LFDBOP,LGRBOP,LFBDAP &
               &,NCONF &
               &,LSLAG,LAPRXPK,LTWOTL &
               &,LSCMEC &
-              &,LSITRIC,LFPOS &
+              &,LSITRIC,LFPOS,LFPSPEC &
               &,NSTOP ,N2DINI &
               &,NSPPR, N3DINI &
               &,NFRPOS,NFRISP,NFRHIS,NFSRHIS,NPOSTS,NPISPS,NHISTS,NSHISTS &

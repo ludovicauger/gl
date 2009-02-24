@@ -1391,10 +1391,7 @@ IF (LRAYFM) THEN
     
     !initialisation of aerosols
     !as in Meteo-France ( in clim files)
-    IF((NAER /= 0).AND.(YSD_VAD%NUMFLDS < 4)) THEN
-        CALL ABOR1('APL_AROME: PB AEROSOLS!')
-    ENDIF
-    IF(YSD_VAD%NUMFLDS >= 4) THEN
+    IF((NAER /= 0).AND.YSD_VAD%NUMFLDS >= 4) THEN
       DO JLON = KIDIA,KFDIA
         ZAESEA(JLON) = PAESEA(JLON)
         ZAELAN(JLON) = PAELAN(JLON)
@@ -1408,20 +1405,22 @@ IF (LRAYFM) THEN
         ZAESOO(JLON) = 0.0_JPRB
         ZAEDES(JLON) = 0.0_JPRB
       ENDDO
-      ZDUM=1._JPRB
-      CALL  RADACT (KIDIA ,KFDIA   , KLON, KTDIA, KLEV,&
+      IF (NAER /= 0) THEN
+        ZDUM=1._JPRB
+        CALL  RADACT (KIDIA ,KFDIA   , KLON, KTDIA, KLEV,&
        & 1 , NGPTOT , NGPTOT+2  ,0 , 1,&
        & PAPRSM , PGELAM, PGEMU , PCLON , PSLON, ZCHTIX,&
        & ZDUM   , ZDUM  ,&
        & ZRAER , ZROZ  )  
    
-      DO JJ=1,6
-        DO JK=1,KLEV
-          DO JL=KIDIA,KFDIA
-            ZAER(JL,JK,JJ)=ZRAER(JL,JJ,JK)
+        DO JJ=1,6
+          DO JK=1,KLEV
+            DO JL=KIDIA,KFDIA
+              ZAER(JL,JK,JJ)=ZRAER(JL,JJ,JK)
+            ENDDO
           ENDDO
         ENDDO
-      ENDDO
+      ENDIF
     ENDIF
     IF(LRAYFM.AND.NAER /= 0.AND.((YSD_VAD%NUMFLDS >= 4))) THEN
         CALL RADAER ( KIDIA , KFDIA , KLON  , KTDIA , KLEV,&

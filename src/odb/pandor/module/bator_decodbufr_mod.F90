@@ -4,7 +4,8 @@ USE PARKIND1  ,ONLY : JPIM     ,JPRB
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
 USE BUFR_MODULE
 USE BATOR_MODULE
-USE BATOR_UTIL_MOD
+USE BATOR_UTIL_MOD , ONLY: BATOR_CTRLTAB, BATOR_FILTER_RADAR, &
+                        & BATOR_RADAR_WIND_CLEANER, BATOR_VERIFDATE, UVCOM
 
 !========================================================================
 ! liste des modules

@@ -60,6 +60,7 @@ SUBROUTINE RADTRTL(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !        M.Hamrud      01-Oct-2003 CY28 Cleaning
 !        V. Guidard    23-Feb-2007 Add arg KSENSOR and add IASI (after A.Collard)
 !     Niels Bromann  : 071003 - Updated for RTTOV-9
+!     Vincent GUidard: 090224 - Add CO2-slicing for AIRS
 !*    ------------------------------------------------------------------
 
 
@@ -70,7 +71,7 @@ USE YOMVAR   , ONLY : LTOVSCV  , LCO2, LCLDSINK
 USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY : NJPPF    ,RADPRE    , MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK
+ & AIRSCHAN_BACK, IASICHAN_BACK, LCO2_DIAG_AIRS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : RMDI, NMDI
 USE YOM_YGFL , ONLY : NGHG
@@ -281,6 +282,11 @@ PACKET_LOOP: DO JJPACK=1,IPACK
     ZPROFCV(1,JJPF)=PCTOP(JJPF+IDONE)       ! cloud top pressure
     ZPROFCV5(2,JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB) ! cloud amount
     ZPROFCV(2,JJPF)=PCAMT(JJPF+IDONE)      ! cloud amount
+   ELSE IF ((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
+    ZPROFCV5(1,JJPF)=PCTOP5(JJPF+IDONE)      ! cloud top pressure
+    ZPROFCV(1,JJPF)=0.0_JPRB
+    ZPROFCV5(2,JJPF)=PCAMT5(JJPF+IDONE)      ! cloud amount
+    ZPROFCV(2,JJPF)=0.0_JPRB
    ELSE
     ZPROFCV5(1,JJPF)=555.0_JPRB      ! cloud top pressure
     ZPROFCV(1,JJPF)=0.0_JPRB                                          

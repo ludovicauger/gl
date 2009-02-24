@@ -88,6 +88,8 @@ SAVE
 !              (pseudo-configuration 927)
 ! CFDIRLST   : path of postprocessing listing file
 ! CNPPATH    : directory of postprocessing namelist files
+!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
+!              =.F. if pp. dyn. fields are written out as grid point values.
 
 ! ----- use of transmission coefficients stored in Fourier or spectral space:
 ! LRETCFOU   : .T. = reading Fourier transmission coefficients on file
@@ -355,6 +357,7 @@ LOGICAL :: LARPEGEF_RDGP_TRAJHR
 LOGICAL :: LARPEGEF_RDGP_TRAJBG
 CHARACTER (LEN = 120) ::  CNDISPP
 LOGICAL :: LFPOS
+LOGICAL :: LFPSPEC
 CHARACTER (LEN = 128) ::  CFPNCF
 LOGICAL :: LFPART2
 CHARACTER (LEN = 120) ::  CFDIRLST

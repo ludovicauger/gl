@@ -108,6 +108,7 @@ SUBROUTINE HOPAD(KDLEN,KDBDY,KSET,KHORIZ)
 !     D. Tan          08/02/15 : Align HLoS with Meteo-France contributions to CY33
 !     P. Bauer        08/01/03 : Add Envisat MERIS TCWV
 !     N. Bormann      2007/11/15 : RTTOV-9
+!     V. Guidard      2009/02/24 : CO2-slicing for AIRS
 !     ------------------------------------------------------------------
 
 USE PARKIND1  ,ONLY : JPIM     ,JPRB
@@ -126,10 +127,11 @@ USE YOMCOCTP , ONLY : NSATOB   ,NTEMP    ,NPILOT   ,&
  & NSSMI    ,NGTHRB   ,&
  & NSCATT   ,NSYNOP   ,NDRIBU  ,NPAOB    ,&
  & NSATEM   ,NSTRO3   ,NLIMB  
-USE YOMLUN   , ONLY : NULERR,NULOUT
+USE YOMLUN   , ONLY : NULERR
 USE YOMANCS  , ONLY : RMDI     ,RDEGREES
-USE YOMTVRAD , ONLY : RADPRE   , &
-&  SATGRP_TABLE, SATOBGRP_TABLE, MXSENSOR, LRTTOV_INTERPOL, NSENSOR_MERIS
+USE YOMTVRAD , ONLY : RADPRE   ,&
+ & MSENSOR_AIRS, LCO2_DIAG_AIRS,&
+ & SATGRP_TABLE, SATOBGRP_TABLE, MXSENSOR, LRTTOV_INTERPOL, NSENSOR_MERIS
 USE YOMLIMB,   ONLY : Y_LIMBGRP_TABLE
 USE GOMS_MIX   , ONLY :  SET_GOM,YGOMUA,YGOMS
 USE YOMDB
@@ -1257,6 +1259,14 @@ VNM_LOOP: DO JVNM=1,JPMXVAR
       ENDDO                                                            !
     !------------------------------------------------------------------!
 
+      IF ((ISENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
+         ZCTOP5(:)=500.0_JPRB
+         ZCAMT5(:)=0.0_JPRB
+         DO JOBS=1,ILEN
+            ZCTOP5(JOBS) = SATHDR(JOBS,MDB1BCP15A)
+            ZCAMT5(JOBS) = SATHDR(JOBS,MDB1BCP16A)
+         ENDDO
+      ENDIF
 
       IF( LRTTOV_INTERPOL )THEN
         CALL RADTR_ML_AD(ICOEF,ISENSOR,KDLEN,ILEN,IMXCOUNT,ICOUNTA,ZVPOBS,&

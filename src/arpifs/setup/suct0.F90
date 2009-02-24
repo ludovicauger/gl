@@ -18,6 +18,7 @@ USE YOMCT0   , ONLY : JPNPST   ,NPOSTS   ,NHISTS   ,NPISPS   ,NGDITS   , &
  &                    NFRMASSCON         ,LNF      ,LFDBOP   ,LGRBOP   , &
  &                    LARPEGEF ,LSMSSIG  ,LSLAG    ,LAPRXPK  ,LTWOTL   , &
  &                    LARPEGEF_TRAJHR    ,LARPEGEF_TRAJBG,LVFE_REGETA  , &
+ &                    LFPSPEC  , &
  &                    LFPOS    ,LFPART2  ,LOPDIS   ,LREGETA  ,LSPRT    , &
  &                    LNHDYN   ,LCANARI  ,LOLDPP   ,LGUESS   ,LOBS     , &
  &                    LOBSC1   ,LOBSREF  ,LSIMOB   ,LELAM    ,LRPLANE  , &
@@ -214,6 +215,8 @@ LPC_OLD =.FALSE.
 
 !     Forcing
 LSFORC=.FALSE.
+
+LFPSPEC=.FALSE.
 
 !     Model
 IF (LFPART2) THEN

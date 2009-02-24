@@ -64,6 +64,7 @@ SUBROUTINE RADTRAD(KSAT,KSENSOR,KDPROF,KPROF,KMXCH,KNCH,PRCH, &
 !     Niels Bromann  : 071003 - Updated for RTTOV-9
 !        V.Guidard     23-Feb-2007 Add arg KSENSOR (after A.Collard)
 !     NEC         11-Dec-2007 Optimizations
+!     V. Guidard  24-02-2009  CO2-slicing for AIRS
 !     -----------------------------------------------------------------------------
 
 
@@ -75,7 +76,7 @@ USE YOMVAR   , ONLY : LTOVSCV  ,LCO2, LCLDSINK
 USE YOMDIMO  , ONLY :     NLSAT    ,NMXTCHU  ,&
  & NPNAV    ,NPTNAV    ,NPNSAV   ,NPNSSV   ,NPNCV   
 USE YOMTVRAD , ONLY : NJPPF    ,RADPRE    ,MSENSOR_AIRS, MSENSOR_IASI, &
- & AIRSCHAN_BACK, IASICHAN_BACK
+ & AIRSCHAN_BACK, IASICHAN_BACK, LCO2_DIAG_AIRS
 USE YOMLUN   , ONLY : NULOUT
 USE YOMANCS  , ONLY : NMDI
 USE YOM_YGFL , ONLY : NGHG
@@ -204,6 +205,9 @@ PACKET_LOOP: DO JJPACK=1,IPACK
   IF(LTOVSCV .AND. LCLDSINK) THEN
     ZPROFCV5(1,JJPF)=MIN(MAX(PCTOP5(JJPF+IDONE),51.0_JPRB),1012.0_JPRB)     ! cloud top pressure
     ZPROFCV5(2,JJPF)=MIN(MAX(PCAMT5(JJPF+IDONE),0.0_JPRB),1.0_JPRB)     ! cloud amount
+  ELSE IF ((KSENSOR == MSENSOR_AIRS).AND.LCO2_DIAG_AIRS) THEN
+    ZPROFCV5(1,JJPF)=PCTOP5(JJPF+IDONE)
+    ZPROFCV5(2,JJPF)=PCAMT5(JJPF+IDONE)
   ELSE
     ZPROFCV5(1,JJPF)=500.0_JPRB                                                                          
     ZPROFCV5(2,JJPF)=0.0_JPRB                                                                

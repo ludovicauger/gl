@@ -243,12 +243,12 @@ PACKET_LOOP: DO JJPACK=1,IPACK
 
   ! Reset channel numbers to the values in the reduced set initialised in 
   ! RTTVI
-!  SELECT CASE (KSENSOR)
-     !CASE (MSENSOR_AIRS)
-     !  ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
-     !CASE (MSENSOR_IASI)
-     !  ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
-!  END SELECT
+  SELECT CASE (KSENSOR)
+     CASE (MSENSOR_AIRS)
+       ICHID(1:ICHPF) = AIRSCHAN_BACK(ICHID(1:ICHPF))
+     CASE (MSENSOR_IASI)
+       ICHID(1:ICHPF) = IASICHAN_BACK(ICHID(1:ICHPF))
+  END SELECT
   IF (ANY(ICHID(1:ICHPF) == -NMDI)) &
        & CALL ABOR1('Error in channel subsetting for RTTOV')
 

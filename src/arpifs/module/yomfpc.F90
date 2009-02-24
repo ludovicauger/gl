@@ -87,8 +87,6 @@ SAVE
 
 ! === SCIENTIFIC VARIABLES ===
 
-!     LFPSPEC: =.T. if pp. dyn. fields are written out as spectral coefficients
-!              =.F. if pp. dyn. fields are written out as grid point values.
 !     LFITP  : =1 if pp. fields on P levels should be fited ; =0 otherwise
 !     LFITT  : =1 if pp. fields on THETA levels should be fited ; =0 otherwise
 !     LFITV  : =1 if pp. fields on PV levels should be fited ; =0 otherwise
@@ -228,7 +226,6 @@ REAL(KIND=JPRB) :: RFPCSAB
 REAL(KIND=JPRB) :: RFPCD2
 REAL(KIND=JPRB) :: RFPVCAP
 REAL(KIND=JPRB) :: RENTRA
-LOGICAL :: LFPSPEC
 LOGICAL :: LFITP
 LOGICAL :: LFITT
 LOGICAL :: LFITV

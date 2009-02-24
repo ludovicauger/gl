@@ -120,7 +120,6 @@ END SUBROUTINE bator_imprinit
 
 SUBROUTINE bator_imprblack
 
-USE BATOR_MODULE
 USE YOMHOOK   ,ONLY : LHOOK,   DR_HOOK
  
 INTEGER(KIND=JPIM) :: jl, inb, j, jaction, iecr
