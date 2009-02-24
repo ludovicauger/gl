@@ -53,7 +53,7 @@
                  & ISGN_T(N_DIM_T,N_MAX_LEVS)
 
       INTEGER :: IERROR, ITOTNUM, ILEVOK
-      CHARACTER(len=4) :: CPILOT_BUFR
+      CHARACTER(len=*) :: CPILOT_BUFR
 
 !-----------------------------------------------------------------------
 
@@ -645,7 +645,7 @@ END DO
 
            IMPLICIT NONE
            INTEGER :: NTOT,NTEM,NVAL,NOUT,NSKIP(10),NSPEC(2)
-           CHARACTER(len=5) :: CPILOT
+           CHARACTER(len=*) :: CPILOT
            INTEGER :: SKIPTOT,II
 
 

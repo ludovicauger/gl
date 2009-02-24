@@ -47,7 +47,7 @@
       CHARACTER(len=80) :: CDONN(5,N_DIM_S)
 
       INTEGER :: IERROR, ITOTNUM
-      CHARACTER(len=5) :: CGPSSOL_BUFR
+      CHARACTER(len=*) :: CGPSSOL_BUFR
 
 
 !-----------------------------------------------------------------------
@@ -566,7 +566,7 @@ END IF
 
            IMPLICIT NONE
            INTEGER :: NTOT,NSYN,NVAL,NOUT,NSKIP(10)
-           CHARACTER(len=5) :: CGPSSOL
+           CHARACTER(len=*) :: CGPSSOL
 
            INTEGER :: SKIPTOT,II
 

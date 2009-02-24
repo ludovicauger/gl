@@ -52,7 +52,7 @@
                  & IDD_T(N_DIM_T,N_MAX_LEVS),IFF_T(N_DIM_T,N_MAX_LEVS)
 
       INTEGER :: IERROR, ITOTNUM, ILEVOK
-      CHARACTER(len=5) :: CBUFR
+      CHARACTER(len=*) :: CBUFR
 
 !-----------------------------------------------------------------------
 
@@ -536,7 +536,7 @@ END DO
 
            IMPLICIT NONE
            INTEGER :: NTOT,NTEM,NVAL,NOUT,NSKIP(10)
-           CHARACTER(len=5) :: CPILOT
+           CHARACTER(len=*) :: CPILOT
            INTEGER :: SKIPTOT,II
 
 

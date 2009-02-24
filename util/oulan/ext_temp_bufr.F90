@@ -55,7 +55,7 @@
                  & ISGN_T(N_DIM_T,N_MAX_LEVS)
 
       INTEGER :: IERROR, ITOTNUM, ILEVOK
-      CHARACTER(len=5) :: CBUFR
+      CHARACTER(len=*) :: CBUFR
 
 !-----------------------------------------------------------------------
 
@@ -729,7 +729,7 @@ END DO
 
            IMPLICIT NONE
            INTEGER :: NTOT,NVAL,NOUT,NSKIP(10),NSPEC,NCON
-           CHARACTER(len=5) :: CTT
+           CHARACTER(len=*) :: CTT
            INTEGER :: SKIPTOT,II
 
 

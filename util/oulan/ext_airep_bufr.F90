@@ -50,7 +50,7 @@
 
       INTEGER :: IPH_COUNT(5)
       INTEGER :: IERROR, ITOTNUM
-      CHARACTER(len=5) :: CBUFR
+      CHARACTER(len=*) :: CBUFR
 
 
 !-----------------------------------------------------------------------
@@ -604,7 +604,7 @@ END IF
            IMPLICIT NONE
            INTEGER :: NTOT,NAIR,NAMD,NOUT,NSKIP(10)
            INTEGER :: NCONF,NVAL,IPC(5),NAC
-           CHARACTER(len=5) :: CSYNOP
+           CHARACTER(len=*) :: CSYNOP
 
            INTEGER :: SKIPTOT,II
 

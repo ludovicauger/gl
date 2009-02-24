@@ -53,7 +53,7 @@
       CHARACTER(len=5) :: CSTNR_S(N_DIM_S),CSTNR
 
       INTEGER :: IERROR, ITOTNUM
-      CHARACTER(len=5) :: CSYNOP_BUFR
+      CHARACTER(len=*) :: CSYNOP_BUFR
 
 
 !-----------------------------------------------------------------------
@@ -636,7 +636,7 @@ END IF
            IMPLICIT NONE
            INTEGER :: NTOT,NSYN,NVAL,NOUT,NSKIP(10),NSTYPE(19),NYES(19)
            INTEGER :: NCONF,NSHIP
-           CHARACTER(len=5) :: CSYNOP
+           CHARACTER(len=*) :: CSYNOP
 
            INTEGER :: SKIPTOT,II
 

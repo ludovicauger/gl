@@ -36,7 +36,7 @@
       REAL       ZPOB(JP_NBX_PAR),ZPRL(JP_NBX_PAR),ZVAR(JP_NBX_PAR)
 !
 !==================================================
-        character*5  input
+        character(len=*)  input
         PARAMETER ( NSTA = 10000    )
 	REAL ZLATA(NSTA),ZLONA(NSTA),
      /       ZALTA(NSTA),ZPMERA(NSTA),ZPSTAA(NSTA),ZT2M(NSTA),

@@ -29,7 +29,7 @@
       DOUBLE PRECISION  DL_MIN_LON , DL_MAX_LON
 
 !============================================================
-         character*4  input
+         character(len=*)  input
 
          INTEGER idate(JP_NBX_PAR,6)
 !         INTEGER    IVNM(JP_NBX_PAR),IFLG(JP_NBX_PAR),INCQ(0:3)

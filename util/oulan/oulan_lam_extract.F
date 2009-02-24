@@ -239,7 +239,7 @@
              INQUIRE(FILE='ship',EXIST=lfile1)
              if (lfile1) then
                CALL EXT_LAM_SYNOP(NBSHIP,INBSHIP,CLTYPM,INBWAG,
-     &            IAUST,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(1),'ship ')
+     &            IAUST,ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(1),'ship')
                 IF ( INBSHIP.GT.0 ) INBOBS = INBOBS + INBSHIP
                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
              else
@@ -279,7 +279,7 @@
               INQUIRE(FILE='temp',EXIST=lfile2)
               if (lfile2) then
                 CALL EXT_LAM_TEMP(NBTEMP,INBTEMP,CLTYPM,INBWAG,
-     &               ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(4),'temp ')
+     &               ZLATN,ZLATS,ZLONO,ZLONE,IPLEIN(4),'temp')
                 IF ( INBTEMP.GT.0 ) INBOBS = INBOBS + INBTEMP
                 IF ( NINIT.EQ.0 ) CLOSE (NULOBI)
               else
