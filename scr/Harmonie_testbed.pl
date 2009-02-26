@@ -56,10 +56,11 @@ chomp $host;
    'BUILD'      => 'no',
    'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
    'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
+   'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/mars_obs',
    'MAKEGRIB'   => 'yes',
-   'POSTP'      => 'yes',
+   'POSTP'      => 'no',
    'PPTYPE'     => "\'pp md zz\'",
+   'OPERATIONAL_POSTP' => 'no',
  },
 
 );
@@ -83,7 +84,6 @@ print " Host  $host\n";
       'description' => 'Standard Harmonie settings',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
-      'BDSTRATEGY'  => 'RCR_operational',
     },
 
     # ALADIN with CANARI
@@ -192,7 +192,6 @@ print " Host  $host\n";
 # ALADIN_RCR_POLAR_3DVAR
  &copy_conf('ALADIN_3DVAR','ALADIN_RCR_POLAR_3DVAR');
  $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'DOMAIN'}     = 'RCR_POLAR' ;
- $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'BDSTRATEGY'} = 'RCR_operational' ;
  $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'CLIMDIR'}    = '$HM_DATA/../'.$ENV{EXP}.'/climate/RCR_POLAR',
  $test_defs{'ALADIN_RCR_POLAR_3DVAR'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/RCR_POLAR/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
 
@@ -366,11 +365,14 @@ unless ( exists $test_defs{$config} ) {
  # child experiment
  #
 
+ # Check if mXCdp is enabled or disabled
+ if ( exists($ENV{TESTBED_MXCDP})) { $mXCdp = $ENV{TESTBED_MXCDP} ; } else { $mXCdp="ENABLE" ; } ;
+
  $starter =          "unset EXP; unset HM_CLA ; unset SMSMETER ; unset HM_LIB1 ; ";
  $starter = $starter."unset HM_LIB0 ; unset CDP ; unset Env_system ; " ;
  $starter = $starter."$hm_rev/config-sh/Harmonie start ";
  $starter = $starter."DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
- $starter = $starter."PLAYFILE=harmonie AUTOEXIT=1";
+ $starter = $starter."PLAYFILE=harmonie AUTOEXIT=1 mXCdp=$mXCdp";
 
  print"\nStarting new experiment with:\n  $starter\n";
  system($starter);

@@ -143,7 +143,6 @@ else
     # This is where you control the output
 cat << EOF > namfpc
  &NAMFPC
-   LFPSPEC = F,
    CFPFMT='LELAM',
    NFPCLI=$NFPCLI,
    NFPGRIB=1,

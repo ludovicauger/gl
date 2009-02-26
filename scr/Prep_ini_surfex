@@ -148,7 +148,7 @@ cat namdim namprov > fort.4
 export DR_HOOK_NOT_MPI=0
 $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t1. -ft0 || exit
 
-Cat_logs NODE.001_01
+Cat_logs NODE.001_01 OUTPUT_LISTING
 
 mv SURFXINI.lfi $OUTFILE
    

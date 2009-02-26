@@ -228,7 +228,7 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
     if ( $i == 0 && $ENV{SURFACE} eq surfex ) {
       if ( $ENV{INT_SINI_FILE}  ) { $rules{$host_model}{INT_SINI_FILE}  = $ENV{INT_SINI_FILE}  ; } ;
       $int_sini_file = $rules{$host_model}{INT_SINI_FILE} ;
-      for $key ( keys %keywords ) { $int_sini_file = change_key($key,$keywords{$key},$int_sini_file); } ;
+      for $key ( keys %keywords ) { $int_sini_file = change_key($key,$org_keywords{$key},$int_sini_file); } ;
       print "SURFEX_INI| $int_sini_file \n";
     }
 

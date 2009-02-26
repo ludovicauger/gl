@@ -422,3 +422,5 @@ export INT_BDFILE INT_SINI_FILE
 # The definition of the different configurations can be found in scr/Harmonie_testbed.pl
 export TESTBED_LIST="ALADIN_3DVAR ALADIN_RCR_POLAR_3DVAR AROME ALARO HIRALD ALADIN_NH ALADIN_SURFEX ALARO_NH ALARO_SURFEX HIRALD_NH HIRALD_SURFEX ALADIN_RCR AROME_RCR ALADIN_NH_BD_ALD ALADIN_CANARI AROME_EDMFM"
 export TESTBED_CASES=`perl -e '$_ ="'"$TESTBED_LIST"'"; split(/ /); $TMP=scalar(@_) ; print "\$TMP" ; '`
+export TESTBED_MXCDP=ENABLE # Turn on or off mXCdp window for the child experiments (ENABLE|DISABLE)
+export TESTBED_CONT_ON_FAILURE=0  # Let the Follow_exp task (fail/complete) (0/1) if child experiment fails

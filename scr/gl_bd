@@ -44,29 +44,22 @@ HH=`echo $DTG | awk '{print substr($1,9,2)}'`
 
 # Parameters list depends on the model version!
 if [ $HOST_MODEL = "ifs" ] ; then
-   PARAMETERS="246,247,062,079"
+   PARAMETERS="246,247,062,079,200"
    GLFLAG="-e"
 elif [ $HOST_MODEL = "hir" ] ; then
-   PARAMETERS="076,058,062,079"
+   PARAMETERS="076,058,062,079,200"
    GLFLAG="-a"
 else
    echo "No such flag here"
    exit 0
 fi
 
-FIELDTYPE="000,000,000,000"
-FIELDNAME="'LIQUID_WATER','SOLID_WATER','SNOW','RAIN'"
+FIELDTYPE="000,000,000,000,000"
+FIELDNAME="'LIQUID_WATER','SOLID_WATER','SNOW','RAIN','TKE'"
 
 # NH switch
 if [ $DYNAMICS = "nh" ] ; then
    GLFLAG="$GLFLAG -d"
-fi
-
-# Physics dependencies
-if [ $PHYSICS = "alaro" -o $PHYSICS = "arome" ] ; then
-   PARAMETERS="${PARAMETERS},200,"
-   FIELDTYPE="${FIELDTYPE},000"
-   FIELDNAME="${FIELDNAME},'TKE'"
 fi
 
 #

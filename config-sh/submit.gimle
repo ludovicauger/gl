@@ -48,7 +48,7 @@ $npools= $nprocx * $nprocy ;
 
 $par_job{'NODES'}           = $submit_type.'  -N '.$nnode;
 $par_job{'TASKS_PER_NODES'} = $submit_type.' --ntasks-per-node='.$ntasks,
-$par_job{'WALLTIME'}        = $submit_type.'  -t 00:50:00',
+$par_job{'WALLTIME'}        = $submit_type.'  -t 00:59:00',
 $par_job{'ZNPROC'}          = 'export NPROC='.$nproc ;
 $par_job{'ZNPROCX'}         = 'export NPROCX='.$nprocx ;
 $par_job{'ZNPROCY'}         = 'export NPROCY='.$nprocy ;

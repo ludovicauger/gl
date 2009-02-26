@@ -6,6 +6,8 @@
 
 $EXP=$ARGV[0];
 $CKPFILE=$ARGV[1] ;
+if ( $ENV{CONT_ON_FAILURE} ) { $CONT_ON_FAILURE=$ENV{CONT_ON_FAILURE} ; } 
+                        else { $CONT_ON_FAILURE=0 ; } ;
 
 local ($path, $status, $rep);
 
@@ -30,6 +32,14 @@ SWEEP:
         for $path ( sort keys %VAR_V ) {
            if ( $VAR_V{$path} =~ /6/ && ! ($path =~ /:HH/) && ! ($path =~/YMD/) ) {
              $error = "ABORTED IN $path \n";
+
+             # Fail gracefully if that is requested
+             if ( $CONT_ON_FAILURE eq 1 ) {
+                print "$error";
+                print "Submit next testbed configuration \n";
+                exit 0 ;
+             } ;
+
            } ;
            if ( $path eq "/$EXP" && $VAR_V{$path} =~ /1/ ) {
              print "COMPLETED IN $path \n";

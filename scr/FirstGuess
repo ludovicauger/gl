@@ -35,7 +35,7 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
    elif [ $DTG -eq $DTGBEG ] ; then
 
       FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      echo "Use $FG as first guess file"
+      echo "WARNING: Your are using a boundary file as first guess"
       [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
       ln -sf $FG $WRK/first_guess
 
@@ -45,6 +45,8 @@ if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
       exit 1
 
    fi
+
+   echo "Use $FG as first guess file"
 
 else
 

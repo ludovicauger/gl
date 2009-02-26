@@ -147,6 +147,7 @@ export DR_HOOK=1
 $MPPEXEC $BINDIR/$MODEL -maladin -v$VERSION -e$CNMEXP -c$NCONF -t$TSTEP -fh$LL -a$ADVEC || exit
 
 Cat_logs NODE.001_01
+[[ -s OUTPUT_LISTING ]] && Cat_logs OUTPUT_LISTING
 
 # Store data in $WRK
 
