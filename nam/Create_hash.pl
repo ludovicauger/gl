@@ -7,6 +7,7 @@
  foreach $DIR ( @DIRS ) {
 
     $MYOPT = $DIR;
+    $MYOPT =~s/\./_/ ;
  
     print "\n \n# MY OPTION $MYOPT \n";
     print "\%${MYOPT}=(\n";
@@ -23,7 +24,16 @@
        if ( $_ =~ /&/ ) {
 
           $_ =~s/&// ;
-          print "$_=>{\n";
+          $_ =~s/ // ;
+
+          if ( $_ =~ /\//) {
+             $_ =~s/ // ;
+             $_ =~s/\/// ;
+             print "$_=>{\n";
+             print "},\n";
+          } else {
+             print "$_=>{\n";
+          };
 
        } elsif ( $_ =~ /\// ) { 
 
@@ -33,10 +43,12 @@
        } else {
 
           ($key,$value) = split('=',$_);
-          $len = length $_  ;
-          $key =~s/ //g or die " $FILE : $len STRANGE $_ \n";
+          $key =~s/ //g ;
+          chomp $value ;
+          $value =~s/ //g;
           $value =~s/\'/\\\'/g ;
-          print "'$key' => \'$value\',\n";
+          $value =~s/,$//g;
+          print "'$key' => \'$value,\',\n";
 
        } ;
 

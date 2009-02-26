@@ -53,7 +53,8 @@ LOOP : foreach ( @ARGV ) {
 for $key ( sort keys %${default} ) {
      print "\&$key\n";
      for $role ( sort keys %{ ${$default}{$key} } ) {
-         print "   $role=${$default}{$key}{$role}\n";
+         ${$default}{$key}{$role} =~ s/,$//;
+         print "   $role=${$default}{$key}{$role},\n";
      } ;
      print "\/\n";
 } ;
