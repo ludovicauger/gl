@@ -191,7 +191,7 @@ cat << EOF > grid6
  &NAMCLI
    NDATX=360,
    NDATY=180,
-   STR=0.,
+   RSTR=0.,
  /
 EOF
 
