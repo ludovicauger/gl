@@ -103,7 +103,7 @@ function lamflag_namelist {
   exit
  fi
 
- if [ $AMSUA_OBS -eq 1 -o $AMSUA_OBS -eq 1 ] ; then
+ if [ $AMSUA_OBS -eq 1 -o $AMSUB_OBS -eq 1 ] ; then
     LSATEM=T
  fi
 
