@@ -310,7 +310,7 @@ c
         if( fis(jhor).le.fiec(jhor-jsub,nlevec) .and.
      x      fis(jhor).gt.fiec(jhor-jsub,nlevec+1)     ) then
           zps = phec(jhor-jsub,nlevec+1)*
-     x          exp( ( fis(jhor) - fiec(jhor-jsub,nlevec+1) )/
+     x          exp( ( - fis(jhor) + fiec(jhor-jsub,nlevec+1) )/
      x                    (RAIR*tvec(jhor-jsub,nlevec))  )
           zp = 0.5*( zps + phec(jhor-jsub,nlevec+1) )
           ztv = tvec(jhor-jsub,nlevec) +
@@ -319,7 +319,7 @@ c
      x          ( tvec(jhor-jsub,nlevec-1) - tvec(jhor-jsub,nlevec) )
           ps(jhor) =
      x           phec(jhor-jsub,nlevec+1)*
-     x           exp( ( fis(jhor) - fiec(jhor-jsub,nlevec+1) )/
+     x           exp( ( - fis(jhor) + fiec(jhor-jsub,nlevec+1) )/
      x                 (RAIR*ztv)  )
         end if
       end do
@@ -329,7 +329,7 @@ c
           if( fis(jhor).le.fiec(jhor-jsub,jlev) .and.
      x        fis(jhor).gt.fiec(jhor-jsub,jlev+1)     ) then
             zps = phec(jhor-jsub,jlev+1)*
-     x            exp( ( fis(jhor) - fiec(jhor-jsub,jlev+1) )/
+     x            exp( ( - fis(jhor) + fiec(jhor-jsub,jlev+1) )/
      x                       (RAIR*tvec(jhor-jsub,jlev))  )
             zp = 0.5*( zps + phec(jhor-jsub,jlev+1) )
             ztv = tvec(jhor-jsub,jlev) +
@@ -338,7 +338,7 @@ c
      x            ( tvec(jhor-jsub,jlev+1) - tvec(jhor-jsub,jlev) )
             ps(jhor) =
      x             phec(jhor-jsub,jlev+1)*
-     x             exp( ( fis(jhor) - fiec(jhor-jsub,jlev+1) )/
+     x             exp( ( - fis(jhor) + fiec(jhor-jsub,jlev+1) )/
      x                   (RAIR*ztv)  )
           end if
         end do
