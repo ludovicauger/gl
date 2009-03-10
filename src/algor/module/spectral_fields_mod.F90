@@ -51,9 +51,9 @@ SUBROUTINE setup_spec(kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms,kmyms, &
 ! This is a way to get values from ifs to ifsaux
 
 INTEGER(KIND=JPIM), INTENT(IN) :: kprtrv,kprtrw,ksetv,ksetw,kflevl,kflevg,knms, &
-                       & kmyms(knms),ksmax, kallms(ksmax+1),kptrms(kprtrw), &
-                       & knmull(kprtrv),kptrll(kprtrv),kpsurf(kprtrv), &
-                       & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp,kmsmax
+              & kmyms(knms),ksmax, kmsmax, kallms(max(ksmax,kmsmax)+1),kptrms(kprtrw),&
+              & knmull(kprtrv),kptrll(kprtrv),kpsurf(kprtrv), &
+              & kulout,kgrbvo,kgrbd,kgrbt,kgrbq,kgrbo3,kgrblnsp
 LOGICAL, INTENT(IN) :: ldlam
 
 INTEGER(KIND=JPIM) :: jl, iiismax
@@ -77,7 +77,7 @@ ALLOCATE(MYMS(knms))
 MYMS(:)=kmyms(:)
 IF (ALLOCATED(NALLMS)) DEALLOCATE(NALLMS)
 ALLOCATE(NALLMS(iiismax+1))
-NALLMS(:)=kallms(:)
+NALLMS(1:iiismax+1)=KALLMS(1:iiismax+1)
 IF (.NOT.ALLOCATED(NPTRMS)) ALLOCATE(NPTRMS(kprtrw))
 NPTRMS(:)=kptrms(:)
 IF (.NOT.ALLOCATED(NUMLL))  ALLOCATE(NUMLL(kprtrv))
