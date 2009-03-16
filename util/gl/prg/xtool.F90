@@ -310,17 +310,17 @@ PROGRAM xtool
     IF ( nid == 1) THEN
        WRITE(6,*)'Period ',sdtg(1),edtg(1),ll(1)
        WRITE(6,*)'Forecast interval is ',fcint
-       WRITE(6,*)'Path :',TRIM(path(1))
+       WRITE(6,'(2A)')'Path :',TRIM(path(1))
     ELSE
        WRITE(6,*)'Period first  file',sdtg(1),edtg(1),ll(1)
        WRITE(6,*)'Period second file',sdtg(2),edtg(2),ll(2)
        WRITE(6,*)'Forecast interval is ',fcint
-       WRITE(6,*)'Path first  file:',TRIM(path(1))
-       WRITE(6,*)'Path second file:',TRIM(path(2))
+       WRITE(6,'(2A)')'Path first  file:',TRIM(path(1))
+       WRITE(6,'(2A)')'Path second file:',TRIM(path(2))
     ENDIF
  ELSE
-    WRITE(6,*)'First  file:',TRIM(fhead(1)%file)
-    WRITE(6,*)'Second file:',TRIM(fhead(2)%file)
+    WRITE(6,'(2A)')'First  file:',TRIM(fhead(1)%file)
+    WRITE(6,'(2A)')'Second file:',TRIM(fhead(2)%file)
     IF ( nid == 3 ) WRITE(6,*)'Third  file:',TRIM(fhead(3)%file)
  ENDIF
 
@@ -459,11 +459,14 @@ PROGRAM xtool
        IF ( ALLOCATED(tmp) ) DEALLOCATE(tmp)
        ALLOCATE(tmp(fhead(id)%geo%nlon,fhead(id)%geo%nlat))
 
+       ! Copy date information
+       CALL soft_check_key(key,fhead(id)%key,fhead(id)%nkey)
+
        SELECT CASE(TRIM(iform(id)))
+
 
        CASE('GRIB')
 
-          CALL soft_check_key(key,fhead(id)%key,fhead(id)%nkey)
           key=fhead(id)%key(key%pos)
           CALL mgread(fhead(id)%unit,      &
                       fhead(id)%geo%nlon,  &
@@ -780,6 +783,34 @@ PROGRAM xtool
     nacc = nacc   + 1
     WRITE(6,*)' Accumulated field ',nacc
 
+    !
+    ! Give some output on SCREEN in case of the DIFF operator
+    !
+
+    SELECT CASE(TRIM(operator))
+
+       CASE('DIFF')
+
+          WRITE(6,'(A2,3A4,A40,2A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE'
+
+          DO i=1,nreadkey
+        
+             bias = SUM(allfld(:,:,i)) /                     &
+                    FLOAT(outgeo%nlon*outgeo%nlat)
+             rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
+                    FLOAT(outgeo%nlon*outgeo%nlat))
+
+             CALL grib_text(readkey(i),arg)
+             WRITE(6,'(A2,3(I4.3),A40,2en13.3e2)')'| ',&
+             readkey(i)%ppp,               &
+             readkey(i)%lll,               &
+             readkey(i)%ttt,               &
+             TRIM(arg),bias,rms
+
+          ENDDO
+
+    END SELECT
+
  ENDIF
 
  ! Clear temporary arrays
@@ -942,8 +973,8 @@ SUBROUTINE xtool_help
        WRITE(6,*)' sdtg2/edtg2=sdtg1/edtg2 - (LL1-LL2) unless given              '
        WRITE(6,*)
        WRITE(6,*)'Time information in the path should be given as                '
-       WRITE(6,*)' -p1 /data/test/fcYYYYMMDDHH+LLL or something like             '
-       WRITE(6,*)' -p2 /data/test/YYYY/MM/DD/HH/fcYYYYMMDD_HH+LLL                '
+       WRITE(6,*)' -p1 /data/test/fc@YYYY@@MM@@DD@@HH@+@LLL@ or something like   '
+       WRITE(6,*)' -p2 /data/@YYYY@/@MM@/@DD@/@HH@/fc@YYYY@@MM@@DD@_@HH@+@LLL@   '
        WRITE(6,*)
        WRITE(6,*)'Flag summary :                                                 '
        WRITE(6,*)' -h                : Print this help                           '
