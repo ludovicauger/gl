@@ -71,6 +71,14 @@
 # Namelist settings for all configurations #
 ############################################
 
+######################
+# Global settings
+######################
+%global=(
+ NAMPHY=>{
+  'LWMOCLOUD' => '.TRUE.,',
+ },
+);
 
 ######################
 # Technical settings

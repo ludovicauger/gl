@@ -2413,7 +2413,7 @@ IF(LMPHYS) THEN
 
 !         Diagnostique de nebulosite partielle.
   CALL ACNPART ( KIDIA,KFDIA,KLON,NTNEBU,KLEV,&
-   & PNEB,ZNEBC0,&
+   & PNEB,ZNEBC0,PAPHIF,PAPHI,&
    & PCLCC,PCLCH,PCLCL,PCLCM,PCLCT,'ACNPART')
 
 !     7.3.5 Computation of the equivalent coefficients for simplified
