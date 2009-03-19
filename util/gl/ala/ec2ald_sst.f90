@@ -40,7 +40,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
             npar_surf_clim,                &
             npar_mlev,                     &
             klsm,kst,ksst,kice,            &
-            ii_geo,mr
+            mr
 
  REAL   :: wx,wy
  REAL   :: FMIN, FMAX, FMEAN
@@ -121,10 +121,9 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Setup output geometry and namelist
  !
 
- CALL setup_ecmwf_sst(nreadkey,climgeo,ii_geo)
+ CALL setup_ecmwf_sst(nreadkey,climgeo)
 
- ! MH: Just testing:
- WRITE(6,*)'MH: Setter outgeo%nlev = 1 ...'
+ ! Force number of levels to one
  outgeo%nlev = 1
 
  IF (printlev > 0 ) THEN
@@ -148,10 +147,10 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
 
  !
- ! Read ECMWF SST, SIC and LSM'
+ ! Read ECMWF SST, SIC
  !
 
- WRITE(6,*)'Read ECMWF SST, SIC and LSM '
+ WRITE(6,*)'Read ECMWF SST and SIC '
 
  DO j=1,nreadkey
 
@@ -237,8 +236,9 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  ! Mask 2 tells which data you can use when searching
  ALLOCATE(mask1(outgeo%nlon,outgeo%nlat))
  mask1 = (allfld(1:outgeo%nlon,1:outgeo%nlat,ksst) > -998. ) 
- CALL fill_missing(outgeo%nlon,outgeo%nlat,mr,     &
-                   mask1,mask1,allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
+ CALL fill_missing(outgeo%nlon,outgeo%nlat,mr,                             &
+                   mask1,mask1,allfld(1:outgeo%nlon,1:outgeo%nlat,ksst),   &
+                   .FALSE.)
 
  FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))
  FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,ksst))

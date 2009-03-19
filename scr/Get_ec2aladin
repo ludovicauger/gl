@@ -41,13 +41,11 @@ HH=`echo $1 | awk '{print substr($1,9,2)}'`
 LLL=$2
 
 # Use analysis for forecast lengths = 0
-if [ $LLL -eq 0 ] ; then
-   TYPE=FC
-   SURFACE=31/32/33/34/39/40/41/42/139/141/170/172/183/198/235/236
-else
-   TYPE=FC
-   SURFACE=32/33/34/39/40/41/42/139/141/170/183/198/235/236
-fi
+#if [ $LLL -eq 0 ] ; then
+#   TYPE=AN
+#else
+#   TYPE=FC
+#fi
 
 #
 # Extract Boundary project data (SCDA)
@@ -69,12 +67,12 @@ file=$3
 cat >marsdir$$ <<EOF         
 retrieve,
     CLASS      = OD,
-    TYPE       = $TYPE,
+    TYPE       = FC,
     STREAM     = $STREAM,
     EXPVER     = 0001,
     REPRES     = GG,
     LEVTYPE    = SFC,
-    PARAM      = $SURFACE,
+    PARAM      = 32/33/39/40/41/42/139/141/170/183/198/235/236,
     PROCESS    = LOCAL,
     DATE       = $YY$MM$DD,
     TIME       = $HH,
@@ -83,6 +81,10 @@ retrieve,
     GRID       = $DLON/$DLAT,
     ACCURACY   = 16,
     TARGET     = "$file" 
+retrieve,
+    TYPE       = AN,
+    STEP       = 0,
+    PARAM      = 31/34
 EOF
 
 if [ $BDSTRATEGY == "jb_ensemble" ] ; then
@@ -97,6 +99,7 @@ retrieve,
     TYPE       = PF,
     STREAM     = ENFO,
     EXPVER     = EX4L,
+    STEP       = $LLL,
     LEVTYPE    = ML,
     LEVELIST   = ALL,
     REPRES     = SH,
@@ -122,6 +125,8 @@ else
 
 cat >>marsdir$$ <<EOF         
 retrieve,
+    TYPE       = FC,
+    STEP       = $LLL,
     LEVTYPE    = ML,
     LEVELIST   = ALL,
     REPRES     = SH,

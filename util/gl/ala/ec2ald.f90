@@ -398,52 +398,6 @@ SUBROUTINE ec2ald(infile,outfile)
     ! ---------- END OF CONSTANT SETTINGS ------
     ! ------------------------------------------
 
-    ! 
-    ! Mix SST and surface temperature
-    ! 
-
-    ! Save LandSeaMask key
-    surfkey%ppp = 081
-    surfkey%lll = 000
-    surfkey%ttt = 105
-    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    klsm = surfkey%pos
-
-    ! Save Surf. Temp. key
-    surfkey%ppp = 235
-    surfkey%lll = 000
-    surfkey%ttt = 001
-    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    kst  = surfkey%pos
-
-    ! Save SST key
-    surfkey%ppp = 034
-    surfkey%lll = 000
-    surfkey%ttt = 001
-    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
-    ksst = surfkey%pos
- 
-    WRITE(6,*)
-    IF ( readkey(ksst)%pos == -1 ) THEN
-
-       WRITE(6,*)'No ECMWF SST is found'
-
-    ELSE
-
-       ! Use surface temperature at land points and SST elsewhere
-       WHERE(allfld(1:intpgeo%nlon,1:intpgeo%nlat,klsm) < 0.1)
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,kst )=         &
-             allfld(1:intpgeo%nlon,1:intpgeo%nlat,ksst)
-       END WHERE
-
-       ! Do not write the SST field, has no meaning in ALADIN
-       readkey(ksst)%lwrite = .FALSE.
- 
-       WRITE(6,*)'Mix ECMWF SST and surface temperature'
-
-    ENDIF
-    WRITE(6,*)
-
  ENDIF
 
  !
@@ -514,12 +468,18 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ENDDO
 
+ ! First find the soil depth
+ climkey%ppp = 237
+ climkey%lll = 000
+ climkey%ttt = 105
+ CALL soft_check_key(climkey,readkey(1:nreadkey),nreadkey)
+
  ! Surface soil wetness
  surfkey%ppp = 039
  surfkey%lll = 000
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos)*rd1*gconv)
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Deep soil wetness
@@ -528,6 +488,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%ttt = 112
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Snow depth
@@ -535,7 +496,7 @@ SUBROUTINE ec2ald(infile,outfile)
  surfkey%lll = 000
  surfkey%ttt = 001
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
- allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
+ allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos)*gconv)
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
 
  ! Canopy water
@@ -545,7 +506,6 @@ SUBROUTINE ec2ald(infile,outfile)
  CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
  allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos))
  IF (printlev > 1 ) CALL print_gribkey('Modified:',surfkey)
-
 
  ! 
  ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa )

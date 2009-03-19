@@ -1,4 +1,4 @@
-SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo,ii_geo)
+SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo)
 
  ! Setup the namelist for interpolation of ECMWF SST and SIC with Land Sea Mask
  !
@@ -14,9 +14,9 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo,ii_geo)
 
  IMPLICIT NONE
 
- ! Input 
+ ! Input/output 
 
- INTEGER,        INTENT(  OUT) :: nreadkey, ii_geo
+ INTEGER,        INTENT(  OUT) :: nreadkey
  TYPE(geometry), INTENT(  IN ) :: climgeo
 
 
@@ -97,23 +97,16 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo,ii_geo)
  !
 
  iis = 1
- iie = 3
+ iie = 2
 
- readkey(iis:iie)%ppp = (/031,034,172/)
- readkey(iis:iie)%lll = (/000,000,000/)
- readkey(iis:iie)%ttt = (/001,001,001/)
- readkey(iis:iie)%ggg = (/128,128,128/)
+ readkey(iis:iie)%ppp = (/031,034/)
+ readkey(iis:iie)%lll = (/000,000/)
+ readkey(iis:iie)%ttt = (/001,001/)
+ readkey(iis:iie)%ggg = (/128,128/)
  ! Remember that :
  ! nnn = 1 means spectral  field
  ! nnn = 0 means gridpoint field
  readkey(1:iie)%nnn = 000
-
- !
- ! Save postions of Surface orography
- ! Use it to change forecast length in the end
- !
-
- ii_geo = iie
 
  nreadkey = iie
 
@@ -144,12 +137,11 @@ SUBROUTINE setup_ecmwf_sst(nreadkey,climgeo,ii_geo)
    readkey(i)%f0 = glist%key(2)%f0
  ENDDO
 
- !
- ! ECMWF orography may have any timestamp
- ! Copy the time information from the file
- !
+! Copy the time information from the file
 
- CALL soft_check_key(readkey(ii_geo),glist%key,glist%nkey)
+ DO i=1,nreadkey
+    CALL soft_check_key(readkey(i),glist%key,glist%nkey)
+ ENDDO
 
  ! Print a list 
  IF (printlev > 1 ) CALL print_allkeys(readkey,nreadkey)
