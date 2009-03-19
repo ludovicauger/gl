@@ -99,7 +99,7 @@ function lamflag_namelist {
  fi
 
  if [ $AMV_OBS -eq 1 ] ; then
-  echo "No handle for AMV_OBS implemented
+  echo "No handle for AMV_OBS implemented"
   exit
  fi
 
@@ -112,7 +112,7 @@ function lamflag_namelist {
  fi
 
  if [ $IASI_OBS -eq 1 ] ; then
-    echo "No handle for IASI_OBS implemented
+    echo "No handle for IASI_OBS implemented"
     exit
  fi
 
