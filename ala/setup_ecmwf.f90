@@ -136,34 +136,33 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  !
  !   ALADIN                        ECMWF              DESCRIPTION
  ! 
- ! 1 -                             034 (K)            SST
- ! 2 SURFTEMPERATURE  (K)          235 (K)            Surface temperature 
- ! 3 SURFRESERV.EAU   (kg/m2)      039 (m3/m3)        Surface soil wetness
- ! 4 PROFTEMPERATURE  (K)          170 (K)            Deep soil temperature
- ! 5 PROFRESERV.EAU   (kg/m2)      040 (m3/m3)        Deep soil wetness
- ! 6 SURFRESERV.INTER (kg/m2)      198 (kg/m2)        Interception content
- ! 7 SURFRESERV.NEIGE (kg/m2)      141 (kg/m2)        Snow depth
- ! 8 SURFALBEDO NEIGE              032                Snow albedo
- ! 9 SURFDENSIT.NEIGE              033 (kg/m3)        Snow density
+ ! 1 SURFTEMPERATURE  (K)          235 (K)            Surface temperature 
+ ! 2 SURFRESERV.EAU   (kg/m2)      039 (m3/m3)        Surface soil wetness
+ ! 3 PROFTEMPERATURE  (K)          170 (K)            Deep soil temperature
+ ! 4 PROFRESERV.EAU   (kg/m2)      040 (m3/m3)        Deep soil wetness
+ ! 5 SURFRESERV.INTER (kg/m2)      198 (kg/m2)        Interception content
+ ! 6 SURFRESERV.NEIGE (kg/m2)      141 (kg/m2)        Snow depth
+ ! 7 SURFALBEDO NEIGE              032                Snow albedo
+ ! 8 SURFDENSIT.NEIGE              033 (kg/m3)        Snow density
  !
 
  !
  ! The following are set constant in ec2ald.f90
  !
- !10 SURFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen superficial soil wetness 
- !11 PROFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen deep soil wetness
- !12 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
+ !09 SURFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen superficial soil wetness 
+ !10 PROFRESERV.GLACE (kg/m2)      193 (m3/m3)        Frozen deep soil wetness
+ !11 SURFRES.EVAPOTRA              240                Resistance to evapotranspiration
  !
 
- npar_surf = 12
+ npar_surf = 11
 
  iis = iie + 1
  iie = iis + npar_surf - 1
 
- readkey(iis:iie)%ppp = (/034,235,039,170,040,198,141,032,033,193,193,240/)
- readkey(iis:iie)%lll = (/000,000,000,007,007,000,000,000,000,000,999,000/)
- readkey(iis:iie)%ttt = (/001,001,112,112,112,001,001,001,001,105,105,105/)
- readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,128,001,001,001/)
+ readkey(iis:iie)%ppp = (/235,039,170,040,198,141,032,033,193,193,240/)
+ readkey(iis:iie)%lll = (/000,000,007,007,000,000,000,000,000,999,000/)
+ readkey(iis:iie)%ttt = (/001,112,112,112,001,001,001,001,105,105,105/)
+ readkey(iis:iie)%ggg = (/128,128,128,128,128,128,128,128,001,001,001/)
  readkey(iis:iie)%nnn = 000
 
  !

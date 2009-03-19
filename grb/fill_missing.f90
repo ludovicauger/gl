@@ -1,5 +1,6 @@
 SUBROUTINE fill_missing(nlon,nlat,mr,     &
-                        mask1,mask2,fld)
+                        mask1,mask2,fld,  &
+                        fill_all)
 
  IMPLICIT NONE
 
@@ -20,6 +21,7 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
  INTEGER, INTENT(IN ) :: nlon,nlat,mr
  LOGICAL, INTENT(IN ) :: mask1(nlon,nlat),mask2(nlon,nlat)
  REAL,    INTENT(OUT) :: fld(nlon,nlat)
+ LOGICAL, INTENT(IN ) :: fill_all
 
  ! Local
 
@@ -90,10 +92,12 @@ SUBROUTINE fill_missing(nlon,nlat,mr,     &
       ENDDO SEARCH_LOOP
 
       IF ( found_none ) THEN
-         WRITE(6,*)'Error in fill_missing'
-         WRITE(6,*)'No data found for point',i,j
-         WRITE(6,*)'Increase search radius (mr)'
-         CALL abort
+         IF ( fill_all ) THEN
+            WRITE(6,*)'Error in fill_missing'
+            WRITE(6,*)'No data found for point',i,j
+            WRITE(6,*)'Increase search radius (mr)',mr
+            CALL abort
+         ENDIF
       ELSE
          fld(i,j) = tf / tw
       ENDIF

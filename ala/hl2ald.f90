@@ -593,10 +593,19 @@ SUBROUTINE hl2ald(infile,outfile)
  allfld(:,:,surfkey%pos)  = MAX(0.,allfld(:,:,surfkey%pos) * allfld(:,:,climkey%pos) * gconv)
  IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
 
+ ! Snow
+ surfkey%ppp = 066
+ surfkey%lll = 000
+ surfkey%ttt = 105
+ CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+ allfld(:,:,surfkey%pos)  = allfld(:,:,surfkey%pos) * gconv
+ IF (printlev > 1 ) CALL print_gribkey('Rescale:',surfkey)
+
+
  ENDIF
 
  !
- ! Make sure we don't was time on vertical interpolation
+ ! Make sure we don't waste time on vertical interpolation
  ! on atmospheric fields we haven't found
  !
 
