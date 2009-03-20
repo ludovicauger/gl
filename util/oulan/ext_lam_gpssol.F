@@ -14,6 +14,7 @@
 #include "oulan_yomnbob.h"
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
+#include "oulan_nadirs.h"
 
 
       CHARACTER  CLLAT            *  12 , CLLON                   *   12
@@ -159,14 +160,14 @@
 
       IF (.FALSE.) THEN !--- Extraction du BDM
 
-      CALL RDLLTDOMCLAUSE(
-     &  CL_TYPE_MESS    , CL_VERS_MESS    , CL_MIN_DATE  , CL_MAX_DATE ,
-     &  CL_AUTORISATION , CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL     ,
-     &  I_NB_PARAM      , Z_DONNEES       , CL_DONNEES   , CL_NULL     , 
-     &  I_TYPE_SORTIE   , I_NB_MESS       , DL_MIN_LAT   , DL_MAX_LAT  ,
-     &  DL_MIN_LON      , DL_MAX_LON      , CL_NULL      , I_NBRE_STAT ,
-     &  CL_FROM         , CL_WHERE        , CL_ORDER     , CL_BASE     ,
-     &  I_CODE_RETOUR_EXT )
+!      CALL RDLLTDOMCLAUSE(
+!     &  CL_TYPE_MESS    , CL_VERS_MESS    , CL_MIN_DATE  , CL_MAX_DATE ,
+!     &  CL_AUTORISATION , CL_LAST_ARRIVED , I_PAS_DE_TPS , CL_NULL     ,
+!     &  I_NB_PARAM      , Z_DONNEES       , CL_DONNEES   , CL_NULL     , 
+!     &  I_TYPE_SORTIE   , I_NB_MESS       , DL_MIN_LAT   , DL_MAX_LAT  ,
+!     &  DL_MIN_LON      , DL_MAX_LON      , CL_NULL      , I_NBRE_STAT ,
+!     &  CL_FROM         , CL_WHERE        , CL_ORDER     , CL_BASE     ,
+!     &  I_CODE_RETOUR_EXT )
 
 !      CALL RDLLTDOMAINDECOD( CL_TYPE_MESS, CL_VERS_MESS, CL_MIN_DATE ,
 !     &                       CL_MAX_DATE , CL_AUTORISATION ,
@@ -179,7 +180,7 @@
 
       ELSE              !--- Extraction du BUFR
 
-       WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
+       WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
        CLINPUT='gpsso'
 
        CALL EXT_GPSSOL_BUFR(KNBMESS,Z_DONNEES,CL_DONNEES,I_NB_MESS,

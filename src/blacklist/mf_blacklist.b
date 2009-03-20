@@ -400,8 +400,6 @@ endif;
 
 if (OBSTYP = satem) then
 
-   if (INSTRM = 254) and (STATID in ("     206","     207","     208")) then fail(CONSTANT); endif;
-
    if (VARIAB = rawbt) then
      if (SENSOR = ssmi_sensor) then
        if (OBS_VALUE < 50) or (OBS_VALUE > 350) then fail(CONSTANT); endif;
@@ -632,7 +630,7 @@ if (OBSTYP = satob) then
 !     RETR_TYP (comp_method@satob) are fixed by satellites in odb/bufr2odb/satofreq.F90
 
 !  Blacklist by satellites
-    if (STATID) notin ("     053","     054","     055","     056","     171","     172","     254","     255","     256","     257","     783","     784") then  
+    if (STATID) notin ("     054","     171","     254","     255","     256","     783","     784") then  
                 fail(CONSTANT); 
     endif;
 

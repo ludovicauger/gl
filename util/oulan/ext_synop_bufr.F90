@@ -138,6 +138,7 @@
 
       NULOUT=6
 
+      IERROR = 0
 
       J_STN   = 0
       NBSYNOP = 0

@@ -165,6 +165,8 @@
 
       NULOUT=6
 
+      IERROR = 0
+
       J_TTN   = 0
       N_MESS  = 0
       NSKIPPED = 0

@@ -11,6 +11,7 @@
 #include "oulan_yomnbob.h"
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
+#include "oulan_nadirs.h"
 
       PARAMETER ( JP_NBX_PAR = 10     )
 
@@ -116,7 +117,7 @@
 !     /       ZPRE,I_NB_MESS,idate,input,I_CODE_RETOUR_EXT)
 !------------- BUFR
 ! WE USE ONLY BUFR FILES !!!
-        WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
+        WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
         CALL EXT_BUOY_BUFR(ZLATA,ZLONA,INDIC,ITYPSTAA,
      /       IGEO,ZALTA,ZPMERA,ZPSTAA,ZT2M,ZDEW2M,ZDIR,ZWSP,ZNEB,
      /       I_NB_MESS,idate,input,I_CODE_RETOUR_EXT,CLDATE,

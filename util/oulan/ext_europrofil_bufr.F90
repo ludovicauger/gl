@@ -137,6 +137,7 @@
 
       NULOUT=6
 
+      IERROR = 0
 
       J_TTN   = 0
       NPILOT = 0

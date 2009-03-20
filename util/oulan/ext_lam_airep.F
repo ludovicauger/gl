@@ -9,6 +9,7 @@ C-----------------------------------------------------------------------
 #include "oulan_yomnbob.h"
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
+#include "oulan_nadirs.h"
 
 
       PARAMETER ( JP_NBX_PAR = 5      )
@@ -134,11 +135,11 @@ C=========================================================
 !      END DO
 !999   CONTINUE
 
-      WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
+      WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
       CALL EXT_AIREP_BUFR(KNBMESS,RLAT,RLON,TID,RPHASE,RSYST,
      &               RTEMP,RWDIR,RSPEED,RALT,I_NB_MESS,IDATE,
-     &               INPUT,IERROR,CLDATE, 
+     &               INPUT,I_CODE_RETOUR_EXT,CLDATE, 
      &               PLATN,PLATS,PLONO,PLONE)
 
 
@@ -146,7 +147,7 @@ C=========================================================
       PRINT *,' Fin de l''extraction '
       PRINT *,' '
 
-         IF ( errStatus.NE.0 ) THEN
+         IF ( I_CODE_RETOUR_EXT.NE.0 ) THEN
 
             PRINT 101,CDTYPM,I_CODE_RETOUR_EXT
  101        FORMAT(/,' Probleme lors de l''extraction des ',A10,

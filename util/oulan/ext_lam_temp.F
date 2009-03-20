@@ -11,6 +11,7 @@
 #include "oulan_yomnbob.h"
 #include "oulan_yomdate.h"
 #include "oulan_yomcsts.h"
+#include "oulan_nadirs.h"
 
       PARAMETER ( JP_NBX_PAR = 10000  )
 
@@ -171,7 +172,7 @@
 
 !---  BUFR
 
-      WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRES
+      WRITE(CLDATE,'(I8.8,I2.2)') NDATE,NRESO
 
       CALL EXT_TEMP_BUFR(ZALTA,ZLATA,ZLONA,CINDIC,INBNIVA,
      &           IPRES,IGEO,ITEMP,IDEW,IDIR,IWSP,ISGN,idate,
