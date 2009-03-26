@@ -97,6 +97,15 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     IF ( ABS(wx-wy) < 1.e-3 ) THEN
 
        !
+       ! Make sure ingeo%west < ingeo%east
+       !
+
+       IF ( ingeo%west > ingeo%east ) THEN
+          ingeo%west = ingeo%west - 360.
+          ingeo%east = ingeo%east - 360.
+       ENDIF
+
+       !
        ! Add one column at each end 
        !
 

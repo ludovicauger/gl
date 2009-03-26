@@ -103,12 +103,21 @@ SUBROUTINE ec2ald(infile,outfile)
     IF ( ABS(wx-wy) < 1.e-3 ) THEN
 
        !
-       ! Add one column at each end 
+       ! Make sure ingeo%west < ingeo%east
        !
+
+       IF ( ingeo%west > ingeo%east ) THEN
+          ingeo%west = ingeo%west - 360.
+          ingeo%east = ingeo%east - 360.
+       ENDIF
 
        WRITE(6,*)'This is a wrap around field'
        WRITE(6,*)'Old geometry'
        CALL print_geo(ingeo)
+
+       !
+       ! Add one column at each end 
+       !
 
        lwrap      = .TRUE.
        ingeo%nlon = ingeo%nlon+2
