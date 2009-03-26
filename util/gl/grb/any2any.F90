@@ -337,7 +337,9 @@ SUBROUTINE any2any(infile,outfile)
        IF ( low_mem ) THEN
 
          IF ( ((readkey(j)%ppp == 33)  .OR.                    &
-               (readkey(j)%ppp == 34)) .AND. rot_diff  )       &
+               (readkey(j)%ppp == 34)) .AND.                   &
+                readkey(j)%ttt /= 001  .AND.                   &
+                rot_diff  )                                    &
          CALL check_uv_buffer(ounit,output_format,             &
                               ingeo,outgeo,                    &
                               readkey(j),allfld)

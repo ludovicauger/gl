@@ -32,6 +32,7 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     ! Check if this is an wrap around field
     !
     ! make it between [-180,180]
+    !
 
     wx = ingeo%west - ingeo%dlon
     IF ( wx >  180. ) wx = wx - 360.
@@ -41,6 +42,15 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
     IF ( wy < -180. ) wy = wy + 360.
 
     IF ( ABS(wx-wy) < 1.e-3 ) THEN
+
+       !
+       ! Make sure ingeo%west < ingeo%east
+       !
+
+       IF ( ingeo%west > ingeo%east ) THEN
+          ingeo%west = ingeo%west - 360.
+          ingeo%east = ingeo%east - 360.
+       ENDIF
 
        !
        ! Add one column at each end 
