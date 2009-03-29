@@ -9,16 +9,12 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Modules
 
- USE types,     ONLY : geometry,gribkey,levels
- USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
-                       soft_check_key,check_geo,print_geo,print_gribkey,&
-                       lmakemean
- USE interpol,  ONLY : setup_interpol,setup_weights,interpolate
- USE rotations, ONLY : rotate_winds
+ USE types,     ONLY : geometry,gribkey
+ USE griblist,  ONLY : glist,lgribprint,lgribinfo,                      &
+                       soft_check_key,print_geo,print_gribkey
+ USE interpol,  ONLY : setup_interpol,setup_weights,interpolate,int_print
  USE namelist_control, ONLY : outgeo,readkey,order,climate_file,        &
-                              ahalf,bhalf,afull,bfull,printlev,         &
-                              max_atmkey,atmkey
- USE constants, ONLY : gconv,rd1
+                              printlev
  USE cadre,     ONLY : use_saved_cadre
 
  IMPLICIT NONE
@@ -31,15 +27,11 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Local
 
- INTEGER :: i,ii,j,jj,iret,                &
-            lunit,ounit,faunit,            &
-            nreadkey,    		   &
-            lev,knrec,ntyp,   		   &
-            nreadkey_input,                &
-            npar_surf,                     &
-            npar_surf_clim,                &
-            npar_mlev,                     &
-            klsm,kst,ksst,kice,            &
+ INTEGER :: j,iret,               &
+            lunit,faunit,         &
+            nreadkey,             &
+            knrec,                &
+            ksst,kice,            &
             mr
 
  REAL   :: wx,wy
@@ -50,11 +42,10 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:), mask1(:,:)
 
- LOGICAL ::                lwrap = .FALSE.
+ LOGICAL :: lwrap = .FALSE.
 
- TYPE (gribkey)  :: inkey,surfkey,climkey
- TYPE (geometry) :: ingeo,climgeo
- TYPE (levels)   :: inlev
+ TYPE (gribkey)  :: surfkey,climkey
+ TYPE (geometry) :: ingeo,climgeo,filegeo
 
  ! ----------------------------------------------------------------
 
@@ -79,6 +70,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  ! Copy geometric information
  ingeo   = glist%geo
+ filegeo = glist%geo
 
  IF ( ingeo%projection == 0 ) THEN
 
@@ -86,6 +78,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     ! Check if this is an wrap around field
     !
     ! make it between [-180,180]
+    !
 
     wx = ingeo%west - ingeo%dlon
     IF ( wx >  180. ) wx = wx - 360.
@@ -95,6 +88,10 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     IF ( wy < -180. ) wy = wy + 360.
 
     IF ( ABS(wx-wy) < 1.e-3 ) THEN
+
+       WRITE(6,*)'This is a wrap around field'
+       WRITE(6,*)'Old geometry'
+       CALL print_geo(ingeo)
 
        !
        ! Make sure ingeo%west < ingeo%east
@@ -109,12 +106,8 @@ SUBROUTINE ec2ald_sst(infile,outfile)
        ! Add one column at each end 
        !
 
-       WRITE(6,*)'This is a wrap around field'
-       WRITE(6,*)'Old geometry'
-       CALL print_geo(ingeo)
-
        lwrap      = .TRUE.
-       ingeo%nlon = ingeo%nlon+2
+       ingeo%nlon = ingeo%nlon + 2
        ingeo%east = ingeo%east + ingeo%dlon
        ingeo%west = ingeo%west - ingeo%dlon
 
@@ -132,9 +125,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  CALL setup_ecmwf_sst(nreadkey,climgeo)
 
- ! Force number of levels to one
- outgeo%nlev = 1
-
  IF (printlev > 0 ) THEN
 
     WRITE(6,*)'Input geometry:'
@@ -148,7 +138,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  !
  ! Allocate and initialize fields
  !
- ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),		&
+ ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey), &
           fullfld(ingeo%nlon, ingeo%nlat,nreadkey))
 
   allfld = 0.
@@ -164,11 +154,12 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  DO j=1,nreadkey
 
     IF (printlev > 1 ) CALL print_gribkey('Try:',readkey(j))
-    CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld(1:ingeo%nlon,1:ingeo%nlat,j))
+    CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),  &
+               fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
 
     IF ( lwrap ) THEN
-        fullfld(2:ingeo%nlon+1,:,j) = fullfld(1:ingeo%nlon  ,:,j)
-        fullfld(1               ,:,j) = fullfld(  ingeo%nlon+1,:,j)
+        fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon  ,:,j)
+        fullfld(1               ,:,j) = fullfld(  filegeo%nlon+1,:,j)
         fullfld(ingeo%nlon      ,:,j) = fullfld(2               ,:,j)
     ENDIF
 
@@ -196,6 +187,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     ltmp = .TRUE.
  ENDIF
 
+ int_print = printlev
  CALL setup_interpol(ingeo,outgeo)
  CALL setup_weights(order,outgeo,ingeo,ltmp)
 
@@ -213,7 +205,7 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     IF (printlev > 1 ) CALL print_gribkey('Interpolate:',readkey(j))
     CALL interpolate(order,                      &
                   ingeo%nlon, ingeo%nlat,fullfld(:,:,j), &
-                  outgeo%nlon,outgeo%nlat, allfld(:,:,j))
+                  outgeo%nlon,outgeo%nlat,allfld(:,:,j))
 
     FMIN = MINVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,j))
     FMAX = MAXVAL(allfld(1:outgeo%nlon,1:outgeo%nlat,j))
@@ -228,7 +220,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  DEALLOCATE(ltmp)
  DEALLOCATE(fullfld)
-
 
  ! Save SST key
  surfkey%ppp = 034
@@ -281,16 +272,6 @@ SUBROUTINE ec2ald_sst(infile,outfile)
  WRITE(6,*)'       FMIN  =', FMIN 
  WRITE(6,*)'       FMAX  =', FMAX 
  WRITE(6,*)'       FMEAN =', FMEAN 
- ! 
- ! Biperiodize the interpolated gridpoint data (because it is not done in output_2_fa )
- ! Do not touch the climate data since they are already biperiodic
- !
-
- DO j=1,nreadkey 
-    IF (readkey(j)%nnn == 1) CYCLE
-    CALL biper(allfld(:,:,j),outgeo%nlon,outgeo%nlat,outgeo%nlon_e,outgeo%nlat_e)
-    IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
- ENDDO
 
  !        
  ! Output
@@ -298,20 +279,17 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.ald'
 
- IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf,glist%bhalf)
- IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull,glist%bfull)
-
  ALLOCATE(glist%ahalf(outgeo%nlev+1),glist%bhalf(outgeo%nlev+1))
-
- glist%ahalf = ahalf(1:outgeo%nlev+1)
- glist%bhalf = bhalf(1:outgeo%nlev+1)
+ glist%ahalf = (/0.0,0.0/)
+ glist%bhalf = (/0.5,1.0/)
 
  CALL  output_2_fa(nreadkey,      &
                    outfile,       &
                    allfld(:,:,1:nreadkey))
 
- RETURN
 
- ! DEALLOCATE(allfld,ltmp)
+ DEALLOCATE(allfld)
+
+ RETURN
 
 END SUBROUTINE ec2ald_sst
