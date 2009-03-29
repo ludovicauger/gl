@@ -279,6 +279,9 @@ SUBROUTINE ec2ald_sst(infile,outfile)
 
  IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.ald'
 
+ IF (ASSOCIATED(glist%ahalf)) DEALLOCATE(glist%ahalf,glist%bhalf)
+ IF (ASSOCIATED(glist%afull)) DEALLOCATE(glist%afull,glist%bfull)
+
  ALLOCATE(glist%ahalf(outgeo%nlev+1),glist%bhalf(outgeo%nlev+1))
  glist%ahalf = (/0.0,0.0/)
  glist%bhalf = (/0.5,1.0/)
