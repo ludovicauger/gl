@@ -1,6 +1,6 @@
 SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
      fis,ps,pmsl,                         &
-     ts,t2m,q2m,rh2m,                     &
+     ts,ts_t,t2m,q2m,rh2m,                &
      u10m,v10m,                           &
      accprt,ntotal,vis,                   &
      
@@ -36,6 +36,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
        ps(nlon,nlat),     &
        pmsl(nlon,nlat),     &
        ts(nlon,nlat),     &
+       ts_t(nlon,nlat),     &
        t2m(nlon,nlat),     &
        q2m(nlon,nlat),     &
        rh2m(nlon,nlat),     &
@@ -418,6 +419,9 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
      CALL gread(lunarc,nlon,nlat,key,ts)
      write(6,*) key%ttt,key%ppp,key%lll,key%pos
 
+     ! Surface temperature used for TEMP calculations
+     ts_t = ts
+
      IF ( key%pos == -1 ) THEN
 
         !
@@ -448,11 +452,15 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
            IF ( key%pos /= -1 ) THEN
               CALL grweight(nlon,nlat,ntyp,0,0,1,1,1,99.,     &
                    twork,ts,fwork,work)
+              CALL grweight(nlon,nlat,ntyp,1,1,1,1,1,99.,     &
+                   twork,ts_t,fwork,work)
            ELSE
-              ts = err_ind
+              ts   = err_ind
+              ts_t = err_ind
            ENDIF
         ELSE
-           ts = err_ind
+           ts   = err_ind
+           ts_t = err_ind
         ENDIF
 
      ENDIF
@@ -524,7 +532,7 @@ SUBROUTINE getgrb_any(lunarc,nlev,nlon,nlat,               &
   !
 
   CALL pbclose(lunarc,ierr)
-
+ 
   RETURN
 
 END SUBROUTINE getgrb_any
