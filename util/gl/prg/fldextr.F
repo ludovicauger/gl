@@ -33,6 +33,7 @@ c
      x      fis(:,:),
      x       ps(:,:),
      x       ts(:,:),
+     x     ts_t(:,:),
      x      t2m(:,:),
      x     td2m(:,:),
      x      q2m(:,:),
@@ -350,6 +351,7 @@ c
      x      vvp(modgeo%nlon,modgeo%nlat,nlev_t),
      x      qqp(modgeo%nlon,modgeo%nlat,nlev_t),
      x       ts(modgeo%nlon,modgeo%nlat),
+     x     ts_t(modgeo%nlon,modgeo%nlat),
      x      t2m(modgeo%nlon,modgeo%nlat),
      x     td2m(modgeo%nlon,modgeo%nlat),
      x      q2m(modgeo%nlon,modgeo%nlat),
@@ -395,6 +397,7 @@ c
          q = err_ind
 
         ts = err_ind 
+      ts_t = err_ind 
       u10m = err_ind
       v10m = err_ind
       accprt = err_ind
@@ -419,7 +422,7 @@ c
 
          CALL getgrb_any(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat, 
      x                   fis,ps,pmsl,
-     x                   ts,t2m,q2m,rh2m,
+     x                   ts,ts_t,t2m,q2m,rh2m,
      x                   u10m,v10m,           
      x                   accprt,ntotal,vis,
 
@@ -485,6 +488,8 @@ c
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
 
+         ts_t = ts
+
 #endif
 
       CASE(2)
@@ -503,6 +508,9 @@ c
      x            key,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc,err_ind)
+
+         ts_t = ts
+
          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,
      x      afull,bfull,
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
@@ -518,6 +526,9 @@ c
      x            qs,sn,pmsl,ntotal,vis,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
+
+         ts_t = ts
+
          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
          lhave_rh=.true.
@@ -529,6 +540,9 @@ c
      x            qs,sn,pmsl,ntotal,mask,land_limit,
      x            afull,bfull,ahalf,bhalf,
      x            lunarc)
+
+         ts_t = ts
+
         WRITE(6,*)'read data from ec'
        accprl(:,:) = accprl(:,:)*1000.
        accprc(:,:) = accprc(:,:)*1000.
@@ -726,13 +740,13 @@ c        c
       ELSE
 
       call precal(modgeo%nlon,modgeo%nlat,modgeo%nlev,
-     x            fis,ps,ts,t,td,q,u,v,rh,lhave_rh,
+     x            fis,ps,ts_t,t,td,q,u,v,rh,lhave_rh,
      x            afull,bfull,ahalf,bhalf,
      x            nlev_t,pres_t(1:nlev_t),
      x            fip,ttp,tdp,rhp,uup,vvp,qqp)
       ENDIF
 c
-      DEALLOCATE(ps,ts,t,q,u,v,
+      DEALLOCATE(ps,ts,ts_t,t,q,u,v,
      x           afull,bfull,ahalf,bhalf)
 c-------------------------------------------------------------------------------
 c
@@ -827,20 +841,41 @@ c
          if( inside_t(j) ) then
 c
             do jlev=1,nlev_t
+
+               if (  ABS(fi_t(j,jlev) - err_ind ) < 1.e-6  .OR.
+     x             ((ABS(fi_t(j,jlev) - err_ind ) > 1.e-6) .AND.
+     x              fi_t(j,jlev) < fis_t(j)) ) THEN
+
+                   !
+                   ! Do not use pressure levels below
+                   ! model topography
+                   !
+
+                   fi_t(j,jlev) = err_ind
+                   tt_t(j,jlev) = err_ind
+                   rh_t(j,jlev) = err_ind
+                   dd_t(j,jlev) = err_ind
+                   ff_t(j,jlev) = err_ind
+                   qq_t(j,jlev) = err_ind
+                   td_t(j,jlev) = err_ind
+
+               else
 c
-               if ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6 )
-     x         fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
+                  if ( ABS(fi_t(j,jlev) - err_ind ) > 1.e-6 )
+     x            fi_t(j,jlev)   =  fi_t(j,jlev)/gravit
 
-               if ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6 )
-     x         rh_t(j,jlev)   =  rh_t(j,jlev)*100.
+                  if ( ABS(rh_t(j,jlev) - err_ind ) > 1.e-6 )
+     x            rh_t(j,jlev)   =  rh_t(j,jlev)*100.
                
-               if (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6 
-     x         .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6 ) then
+                  if (  ABS(uu_t(j,jlev) - err_ind ) > 1.e-6 
+     x            .and. ABS(vv_t(j,jlev) - err_ind ) > 1.e-6 ) then
 
-               ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
-     x                                v_reg_t(j,jlev)**2     )
-               zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
-               dd_t(j,jlev) = zdd*180./pi + 180.
+                  ff_t(j,jlev)   = sqrt( u_reg_t(j,jlev)**2 +
+     x                                   v_reg_t(j,jlev)**2     )
+                  zdd       = atan2(u_reg_t(j,jlev),v_reg_t(j,jlev))
+                  dd_t(j,jlev) = zdd*180./pi + 180.
+
+                  endif
 
                endif
 c
