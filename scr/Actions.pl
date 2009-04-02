@@ -30,7 +30,7 @@ if ( $ARGV[0] =~ s/^\s*Prod\s*$/Prod/i ) {			# Prod
 # privileged HARMONIE utilities
 # ---------------------------
 unless ( $ARGV[0] eq "Prod" ) {
-   foreach ( qw( Boot Co diasim mandtg pgb2as ) ) {
+   foreach ( qw( Boot Co Diff diasim mandtg pgb2as ) ) {
       if ( /^\s*$ARGV[0]\s*$/io ) {				# case insensi
          $ARGV[0] = $_;
          exec $_ @ARGV or die "cannot exec @ARGV: $!\n";
