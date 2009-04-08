@@ -29,7 +29,7 @@ elif [ $OFORMAT = "BUFR" ]; then
 
     if [ ! -s $BUFRFILE ] ; then
 
-    [[ "$COMPCENTRE" = ECMWF ]] || { echo "Could not find $OBDIR/$BUFRFILE" ; exit ; }
+    [[ "$COMPCENTRE" = ECMWF ]] || { echo "Could not find $BUFRFILE" ; exit ; }
     #--- Get BUFR file from MARS
 
     #--- Get the domain ---#

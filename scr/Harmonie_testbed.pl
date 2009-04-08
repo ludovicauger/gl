@@ -56,11 +56,11 @@ chomp $host;
    'BUILD'      => 'no',
    'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
    'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/@YYYY@/@MM@/@DD@/@HH@',
-   'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/mars_obs',
+   'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
    'MAKEGRIB'   => 'yes',
-   'POSTP'      => 'no',
+   'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
-   'OPERATIONAL_POSTP' => 'no',
+   'ARCHIVE_MARS' => 'no',
  },
 
 );
