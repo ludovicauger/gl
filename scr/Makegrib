@@ -143,6 +143,21 @@ EOF
          if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
            $BINDIR/gl -p $FROMDIR/$A -o $ARCHIVE/$G -s -n namelist_makegrib${MG} || exit
          fi
+
+         if [ $MG -eq 0 ] ; then
+            if [ $ANASURF != "none" ] ; then
+               if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+                 $BINDIR/gl -p $FROMDIR/ICMSHANAL+0000 -o $ARCHIVE/sa${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+               fi
+            fi 
+            if [ $ANAATMO != "none" ] ; then
+               if [ $FROMLISTENER = "yes" -o $OPERATIONAL_POSTP = "no" ] ; then
+                 $BINDIR/gl -p $FROMDIR/MXMIN1999+0000 -o $ARCHIVE/an${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+                 $BINDIR/gl -p $FROMDIR/ANAB1999+0000  -o $ARCHIVE/ba${DTG}+000grib -s -n namelist_makegrib${MG} || exit
+               fi
+            fi 
+         fi
+
       else
         # Postprocessed files may not exist
 
