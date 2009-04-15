@@ -100,7 +100,7 @@ perform () {
       done
 
 #============================================ experiment name and HM_WD
-HM_HOME=${HM_HOME-$HOME/hm_home}
+HM_HOME=${HM_HOME-$( dirname $PWD )}
 if [ ! "$EXP" ]
 then
       timestamp EXP not set, trying to derive it from cwd
