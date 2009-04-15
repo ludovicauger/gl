@@ -223,7 +223,7 @@ print " Host  $host\n";
 # ALARO
  &copy_conf('ALARO','ALARO_NH');
  $test_defs{'ALARO_NH'}{'DYNAMICS'}   = 'nh' ;
- $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
+ $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
  &copy_conf('ALARO','ALARO_SURFEX');
  $test_defs{'ALARO_SURFEX'}{'SURFACE'} = 'surfex' ;
