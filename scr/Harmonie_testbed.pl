@@ -128,6 +128,7 @@ print " Host  $host\n";
       'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/@YYYY@/@MM@/@DD@/@HH@/ICMSHHARM+0@LLL@',
       'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
       'DFI'         => 'no',
+      'BDSTRATEGY'  => 'available', 
     },
 
     # AROME no 3DVAR
