@@ -97,7 +97,7 @@ JOBOUTDIR=$HM_DATA
 # 6.8 GMKPACK
 
 export GMKROOT=$HM_LIB/util/gmkpack
-export ROOTPACK=/ms_perm/hirlam/harmonie/pack
+export ROOTPACK=/hpcf/tmp/ms/dk/nhz/common_rootpack
 export HOMEPACK=$HM_DATA
 export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IBMP690.$HARMONIE_CONFIG
