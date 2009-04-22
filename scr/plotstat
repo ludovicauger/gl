@@ -19,7 +19,7 @@ trap "Trapbody $WDIR ; exit 1" 0
 
 if [ $COMPCENTRE = ECMWF ] ; then
    # Copy data from HPCE to ecgate
-   rsh $HOST1 rsync -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
+   rsh $HOST1 ${RSYNC-rsync} -vau $HM_DATA1/archive/extract $HOST0:$HM_DATA0/archive
 fi
 
 # Define WebgraF interface
