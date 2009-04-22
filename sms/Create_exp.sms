@@ -9,6 +9,7 @@ default.sms:  the default SMS container
 
  HM_HOME=$( dirname $HM_WD )
 
+ # Find which configuration we should run
  CASE=%CASE%
 
  I=0
@@ -20,20 +21,19 @@ default.sms:  the default SMS container
  # Create filname
  export FOLLOW_EXP=$HM_HOME/${REVISION}_${BRANCH}_${TEST_EXP}
 
- # Create experiment directory and call Harmonie setup
- if [ -s $FOLLOW_EXP ] ; then
-    echo Found $FOLLOW_EXP
-    cd $FOLLOW_EXP || exit
- else
-    mkdir $FOLLOW_EXP || exit
-    echo Create $FOLLOW_EXP
-    cd $FOLLOW_EXP || exit
-    $HM_REV/config-sh/Harmonie setup -r $HM_REV -h $HOST0 || exit
- fi
 
- # Always use the host experiment system settings
- cp $HM_WD/Env_system $FOLLOW_EXP/.
- cp $HM_WD/Env_submit $FOLLOW_EXP/.
+ # Create experiment directory and copy setup files
+ # from the parent experiment
+
+ [[ -s $FOLLOW_EXP ]] || mkdir $FOLLOW_EXP || exit
+
+ cd $FOLLOW_EXP || exit
+
+ rsync -vaux $HM_WD/config-sh $FOLLOW_EXP/
+ rsync -vaux $HM_WD/Env_*  $FOLLOW_EXP/
+
+ [[ -s $FOLLOW_EXP/sms ]] || mkdir $FOLLOW_EXP/sms
+ cp $HM_REV/sms/config_exp.h $FOLLOW_EXP/sms/.
 
  # Define configuration and submit new experiment
  Harmonie_testbed.pl $TEST_EXP || exit
