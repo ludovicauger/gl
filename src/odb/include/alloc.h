@@ -245,19 +245,20 @@ int remove_file_(const char *filename);
 /* Faster macros ; assume FTN input strings are char(0) terminated 
    Assume that -DUSE_CTRIM is used both in C and Fortran90 compilations */
 
-#if 0
-  /* Obsolete, since does nothing (_plen local to the { } -block) */
+#ifdef SV2 
+  /* CGG 03/09 */ 
 #define ALLOC_FASTFTN_CHAR(x) { \
   int _plen = x##_len;  /* try not to alter the value of x##_len */ \
   p_##x = (char *)x; \
   if (_plen > 0 && p_##x[_plen-1] == '\0') --_plen; \
 }
+#define FREE_FASTFTN_CHAR(x) FREE_FTN_CHAR(x)
 #else
   /* The following is used */
 #define ALLOC_FASTFTN_CHAR(x) /* do nothing */
+#define FREE_FASTFTN_CHAR(x)  /* do nothing */
 #endif
 
-#define FREE_FASTFTN_CHAR(x)  /* do nothing */
 
 #else
 

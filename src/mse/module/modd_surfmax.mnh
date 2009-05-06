@@ -24,6 +24,11 @@
 !
 IMPLICIT NONE
 !
+#ifndef SV2
 INTEGER, PARAMETER :: JPMODELMAX = 10000  ! Maximum allowed number of surface models
+#else
+! Decrease JPMODELMAX for CrayX1 otherwise executable too big   
+INTEGER, PARAMETER :: JPMODELMAX = 30    
+#endif
 !
 END MODULE MODD_SURFMAX

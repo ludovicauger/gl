@@ -76,6 +76,7 @@
 #define        NPREC           n_precision
 #endif /* __hpux */
 
+#ifndef    SV2
 #ifdef    _CRAY
 #define        NPREC           N_PRECISION
 
@@ -89,6 +90,7 @@
 #define        Q_RONE          "\100\001\200\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000\000"
 #endif /* _CRAYIEEE */
 #endif /* _CRAY */
+#endif /* not SV2 */
 
 #ifndef ECMWF_PROTOTYPING
 #define ECMWF_PROTOTYPING

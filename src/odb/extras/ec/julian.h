@@ -29,7 +29,7 @@ Author: Dr. Umberto Modigliani, User Support.
 #include <ctype.h>
 #include <time.h>
 #include <unistd.h>
-#if !defined(__alpha) && !defined(linux) && !defined(_AIX43) && !defined(CYGWIN)
+#if !defined(__alpha) && !defined(linux) && !defined(_AIX43) && !defined(CYGWIN) && !defined(SV2)
 #include <pfmt.h>
 #endif
 #include <limits.h>
