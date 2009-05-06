@@ -1,0 +1,28 @@
+#!/bin/bash
+ set -x
+
+# Wrapper for ifort  compiler version 10.1
+# Do not use -openmp on module/odb.F90 or mpobseq. under ifort 10 or 11
+# Avoid -O2 or -O3 for slrset.F90
+
+command="ifort $*"
+last=$#
+shift $((last-1))
+file="$@"
+N=$(echo $file | egrep -c "(^slrset.F90$)")
+if [ $N -eq 0 ] ; then
+  N=$(echo $file | egrep -c "(^mpobseq.F90$)|(^odb.F90$)")
+  if [ $N -eq 0 ] ; then
+    $command
+  else
+    echo "WARNING ! option -openmp will be ignored"
+    NEWCOMMAND=$(echo $command | sed "s/ -openmp / /")
+    $NEWCOMMAND
+  fi
+else
+  echo "WARNING: Removing -O2 and -O3 from slrset.F90"
+  NEWCOMMAND=$(echo $command | sed "s/ -O2/ -O1/" | sed "s/-O3 / -O1")
+  $NEWCOMMAND
+fi
+set +x
+exit $?
