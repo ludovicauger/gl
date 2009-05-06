@@ -1,0 +1,80 @@
+ARCH := ICHEC.stokes
+
+
+# CPP
+MACHINECPP :=
+CPP        := /lib/cpp -E -traditional
+
+DEBUGFLAGS := -check all -O0 -ftrapuv  -align all -g
+
+# C
+CC      := icc
+CCFLAGS :=  -O3 -xT -m64   -g  $(MACHINECPP) 
+ # -xT
+
+# Fortran
+FC := ifort
+# MYFCFLAGS := -xT  -O0 -fpe0   -m64 -traceback -g  -i4 -r8  -DLITTLE_ENDIAN   -convert big_endian -noauto
+MYFCFLAGS :=  -xT   -m64 -traceback -g  -i4 -r8   -DLITTLE_ENDIAN   -convert big_endian $(DEBUGFLAGS)
+
+# Modules
+MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
+MODEXT := mod
+
+# Link
+LD          := $(FC)
+LDFLAGS     :=   -traceback -g 
+
+# AR
+AR      := ar
+ARFLAGS := rv
+MV      := mv
+RM      := rm -f
+MKDIR   := mkdir
+RMDIR   := rmdir
+
+#
+# ALADIN libraries 
+# To compile without aladin functionality set ALADINFLAG empty
+#
+
+ALADINFLAG := -DALADIN
+
+# Following over-written if built via msms.
+REVISION := 33h1
+BRANCH   := main
+VERSION  := 01
+LIBFRT   := intel
+OPTION   := g
+
+ifeq ($(ALADINFLAG),-DALADIN)
+FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+
+FAMOD  :=                       -I$(FAPATH)/src/local/xrd/module \
+                                -I$(FAPATH)/src/local/tal/module \
+                                -I$(FAPATH)/src/local/arp/module \
+                                -I$(FAPATH)/src/local/tfl/module 
+
+FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
+                                -I$(FAPATH)/src/local/tfl/interface \
+                                -I$(FAPATH)/src/local/arp/namelist \
+                                -I$(FAPATH)/src/local/.intfb/ald  \
+                                -I$(FAPATH)/src/local/.intfb/arp
+
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -larp.local -lxrd.local -larp.local -Xlinker -\)  -lunsxref-verbose.local
+
+endif
+
+# Flags
+FCFLAGS := $(MYFCFLAGS) $(FAMOD) $(FAINC) -I$(ROOTDIR)/inc -module $(ROOTDIR)/$(ARCH)/mod
+CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
+
+# depf90mod.x search extensions ( -f is default )
+MODEXTS=-E F90 -E F -E f90
+
+# EMOSLIB
+EMOSLIB := -L/ichec/packages/auxlibs/1.3-intel/lib64  -lgribexR64 -lbufrR64
+
+# MPI
+MPILIB = -L /ichec/packages/mvapich/1.2-intel/lib  -lfmpi -lmpi
+
