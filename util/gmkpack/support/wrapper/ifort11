@@ -5,7 +5,7 @@
 # Do not use -openmp on module/odb.F90 or mpobseq. under ifort 10 or 11
 # Avoid -O2 or -O3 for slrset.F90
 
-command="ifort $*"
+command="/ichec/packages/intel/fce/11.0.069/bin/intel64/ifort $*"
 last=$#
 shift $((last-1))
 file="$@"
