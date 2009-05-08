@@ -111,7 +111,9 @@ SUBROUTINE hl2ald(infile,outfile)
  IF (printlev > 0 ) THEN
  WRITE(6,*)'Input geometry:',lunit
  CALL print_geo(ingeo)
- WRITE(6,*)'Output geometry:',nsurfkey
+! nsurfkey not set yet
+! WRITE(6,*)'Output geometry:',nsurfkey
+ WRITE(6,*)'Output geometry:'
  CALL print_geo(outgeo)
  ENDIF
 
