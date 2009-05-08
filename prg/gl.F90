@@ -181,7 +181,7 @@ PROGRAM gl
        OPEN(nunit,FILE=TRIM(arg),STATUS='OLD')
        READ(nunit,naminterp,IOSTAT=iret)
        IF (iret /= 0 ) THEN
-          WRITE(6,*)'Could not open or read nameinterp'
+          WRITE(6,*)'Could not open or read naminterp'
           WRITE(6,naminterp)
           CALL abort
        ENDIF
