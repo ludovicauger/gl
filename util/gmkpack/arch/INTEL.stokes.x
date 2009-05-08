@@ -383,3 +383,11 @@ GMK_NQS_OTHER =
 GMK_NQS_OTHER = 
 GMK_NQS_OTHER = 
 
+# Compiler feature extension for aeolus software
+# ----------------------------------------------
+GMK_AEOLUS_F90 = ifort
+
+# LatLon handling extension for aeolus software
+# ---------------------------------------------
+GMK_AEOLUS_LATLON_HANDLING = simple
+
