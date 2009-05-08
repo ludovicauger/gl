@@ -3,7 +3,7 @@
 # Fortran (cross-)compiler
 # ------------------------
 # 
-FRTNAME= $GMKROOT/stokes/wrapper/ifort11
+FRTNAME= $GMK_SUPPORT/wrapper/ifort11
 
 # C (cross-)compiler
 # ------------------
@@ -382,3 +382,4 @@ GMK_NQS_OTHER =
 GMK_NQS_OTHER = 
 GMK_NQS_OTHER = 
 GMK_NQS_OTHER = 
+
