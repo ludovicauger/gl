@@ -149,6 +149,8 @@ if ( $NSMAX_LINE  eq -1 ) {  $NSMAX_LINE=floor(( $NLAT -2 ) / 2) ; } ;
 if ( $NSMAX_QUAD  eq -1 ) {  $NSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 if ( $NMSMAX_QUAD eq -1 ) { $NMSMAX_QUAD=floor(( $NLAT -2 ) / 3) ; } ;
 
+# Check LMPOFF
+unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
 
 #
 # Update the sms/config_update.h file

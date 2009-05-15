@@ -161,8 +161,6 @@ unset LANG
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/home/xiaohua/harmonie_rootpack
-export HOMEPACK=$HM_DATA
-export HOMEBIN=$HM_DATA/bin
 export GMKFILE=$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH

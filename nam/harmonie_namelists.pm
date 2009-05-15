@@ -100,6 +100,7 @@
  },
  NAMPAR0=>{
   'MBX_SIZE' => '640000000,',
+  'LMPOFF'   => $ENV{LMPOFF},
  },
  NAMPAR1=>{
   'NCOMBFLEN' => '8000000,',

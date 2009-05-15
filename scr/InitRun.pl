@@ -13,7 +13,8 @@ die "Usage: $0 Env_system\n" unless -x $env_system;
 
 # get the required environment variables
 
-foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL RSYNC_EXCLUDE / ) {
+foreach $var ( qw/ EXP HM_WD HOST0 HM_REV HOST_INSTALL 
+                   RSYNC_EXCLUDE BUILD_ROOTPACK / ) {
    die "$var not in the environment\n" unless defined $ENV{ $var };
    $$var= $ENV{ $var };
 }
@@ -97,21 +98,38 @@ while ( $ENV{ "HOST$n" } ) {
    $host = $ENV{ "HOST$n" };
 
    if ( $HOST_INSTALL =~ m~(^|:)$n(:|$)~ ) {	# : separated list
-      $s .= "$RSH $host '" unless $n == 0;	# remote execution
-      $s .= "cd $hm_lib[ $n ]\n";
-# extract all unless the user thinks it is not necessary
-      $s .= "$RSYNC -vau $RSYNC_EXCLUDE --exclude=/src $HM_REV/ .; " if $n == 0;
+
+      if ( $n == 0 ) {
+
+         if ( ! -e "$HM_WD/experiment_is_locked" ) {
+
+            $s .= "cd $hm_lib[ $n ]\n";
+            # extract all unless the user thinks it is not necessary
+            $s .= "$RSYNC -vau $RSYNC_EXCLUDE --exclude=/src $HM_REV/ .;" ;
+            # extract src if we are going to build a rootpack
+            $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_REV/src ./rep_src ; " if ( $BUILD_ROOTPACK eq 'yes' ) ;
+
+         } ;
+
+      }else {
+         $s .= "$RSH $host '" unless $n == 0;	# remote execution
+         $s .= "cd $hm_lib[ $n ]\n";
+
 # on hosts different from HOST0, overwrite with files in HM_LIB on HOST0; these
 # already include the system-wide and user mods
-      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" unless $n == 0;
-      $s .= "'" unless $n == 0;			# close remote execution string
-      System( $s ) && die;
+      $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HOST0:$hm_lib[ 0 ]/ .\n" ;
+      $s .= "'" ;			# close remote execution string
+
+      } ;
+
+      unless ( $s eq "" ) { System( $s ) && die; } ;
+
    }
 #  on HOST0, overwrite with system-wide and user mods
    if ( $n == 0 ) {
       $s  = "";
       $s .= "$RSYNC -vau $RSYNC_EXCLUDE $HM_CMODS/ .\n" if $HM_CMODS;
-      $s .= "$RSYNC -va $RSYNC_EXCLUDE $HM_WD/ .\n";
+      $s .= "$RSYNC -va  $RSYNC_EXCLUDE $HM_WD/ .\n";
       System( $s ) && die;
    }
    $n ++;

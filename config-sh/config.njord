@@ -89,8 +89,6 @@ JOBOUTDIR=$HM_DATA
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/home/ntnu/forecast/HARMONIE/rootpack
-export HOMEPACK=$HM_DATA
-export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IBMP575.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$PATH:$GMKROOT/util

@@ -46,11 +46,9 @@ export HARMONIE_CONFIG
 EXP=${EXP?"Give 'experiment' identifier EXP before running this script"}
 if [ $SMSHOST = $HOST0 ]; then
    HM_DATA=$lvfshost0/hm_home/$EXP	# HM_DATA on main HIRLAM host
-   HOMEPACK=$HOME/hm_home
    HARMONIE_CONFIG=ecgate			# GNU-make (FFLAGS, etc)
 elif [ $SMSHOST = "$HOST1" ]; then
    HM_DATA=$lvfshost1/hm_home/$EXP	# HM_DATA on host HOST1
-   HOMEPACK=$lvfshost1/hm_home
    HARMONIE_CONFIG=c1a			# GNU-make (FFLAGS, etc)
 fi
 
@@ -98,8 +96,6 @@ JOBOUTDIR=$HM_DATA
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/c1a/tmp/ms/dk/nhz/common_rootpack
-export HOMEPACK=$HM_DATA
-export HOMEBIN=$HM_DATA/bin
 export GMKFILE=IBMP690.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$GMKROOT/util:$PATH

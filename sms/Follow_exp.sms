@@ -18,9 +18,16 @@ default.sms:  the default SMS container
  HM_FOLLOW=$( dirname $HM_DATA )
     MY_EXP=${REVISION}_${BRANCH}_${TEST_EXP}
 
- sleep 2
+ FOLLOW_EXP=1
+ [[ -s $HM_DATA/follow.log ]] && \
+ { [[ $( grep -c "COMPLETED /${REVISION}_${BRANCH}_${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
+ FOLLOW_EXP=0 ; } 
 
- Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/harmonie.check || exit
+ if [ $FOLLOW_EXP -eq 1 ] ; then
+    sleep 2
+    PLAYFILE_FOLLOW=$( Harmonie_testbed.pl -c $TEST_EXP -g PLAYFILE )
+    Follow_exp.pl $MY_EXP $HM_FOLLOW/$MY_EXP/$PLAYFILE_FOLLOW.check || exit
+ fi
 
 %include <end.h>
 

@@ -60,10 +60,11 @@ fi
 
 
 ######################################
-# No climate file found, check LCLIMDIR
+# No climate file found, check LCLIMDIR and HM_CLDATA
 ######################################
 
 [ -s $LCLIMDIR ] || $MKDIR $LCLIMDIR || exit
+[ -s $HM_CLDATA ] || { echo "Could not find climate database directory" ; exit 1 ; }
 
 ###############################################
 ###############################################

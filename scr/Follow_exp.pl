@@ -9,6 +9,11 @@ $CKPFILE=$ARGV[1] ;
 if ( $ENV{CONT_ON_FAILURE} ) { $CONT_ON_FAILURE=$ENV{CONT_ON_FAILURE} ; } 
                         else { $CONT_ON_FAILURE=0 ; } ;
 
+# Get HM_DATA
+$HM_DATA = $ENV{HM_DATA} or die "HM_DATA is not in the environment\n";
+
+open FOL, ">>$HM_DATA/follow.log";
+
 local ($path, $status, $rep);
 
 SWEEP: 
@@ -35,19 +40,21 @@ SWEEP:
 
              # Fail gracefully if that is requested
              if ( $CONT_ON_FAILURE eq 1 ) {
-                print "$error";
-                print "Submit next testbed configuration \n";
+                print FOL scalar(localtime())." $error";
                 exit 0 ;
              } ;
 
            } ;
            if ( $path eq "/$EXP" && $VAR_V{$path} =~ /1/ ) {
-             print "COMPLETED IN $path \n";
+             print FOL scalar(localtime())." COMPLETED $path \n";
              exit 0 ;
            } ;
         } ;
 
-        if ( $error ) { die $error ; } ;
+        if ( $error ) {
+          print FOL scalar(localtime())." $error";
+          die $error ;
+        } ;
         sleep 10;
 
 };

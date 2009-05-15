@@ -226,6 +226,9 @@ endif
                          ( ../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
             task Forecast
             family Listen2Forecast
+if( ('$ENV{OPERATIONAL_POSTP}' ne yes) )
+               complete 1
+endif
                trigger ( ( Forecast == active ) || ( Forecast == complete ) )
                   task Listen 
             endfamily #Listen2Forecast

@@ -22,8 +22,6 @@ export BUFR_TABLES=/home/harmonie/auxlibs/auxlibs_installer.1.3/bufrtables
 # GMKPACK, normally only the location of the ROOTPACK should be changed
 export ROOTPACK=/nobackup/smhid2/sm_uandr/HARMONIE/rootpack
 export GMKROOT=$HM_LIB/util/gmkpack
-export HOMEPACK=$HM_DATA
-export HOMEBIN=$HM_DATA/bin
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 

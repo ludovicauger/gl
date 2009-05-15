@@ -14,9 +14,23 @@ Workdir $WDIR
 
 trap "Trapbody $WDIR ; exit 1" 0
 
+# First check if there is a FIRST_FG given by user
+if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
+
+   [[ -s $FIRST_FG ]] || { echo "Could not find $FIRST_FG" ; exit 1 ; }
+
+   if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
+      ln -sf $FIRST_FG $WRK/first_guess
+   else
+      ln -sf $FIRST_FG $WRK/fc_start
+   fi
+
+fi
+
+
 # Check first guess
 
-if [ $ANAATMO = 3DVAR ] || [ $ANAATMO = 4DVAR ] || [ $ANASURF = CANARI ] ;then
+if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
 
    FGDTG=$( mandtg $DTG + -$FCINT )
    FGYY=$( mandtg -year $FGDTG )

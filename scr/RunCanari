@@ -164,5 +164,3 @@ cd ..
 rm -fr $WDIR
 trap - 0
 exit
-
-exit 0

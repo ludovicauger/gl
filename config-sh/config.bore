@@ -89,8 +89,6 @@ export EMOSLIB="-L/home/sm_uandr/emoslib/emos_000310/ -lemosR64"
 
 export GMKROOT=$HM_LIB/util/gmkpack
 export ROOTPACK=/nobackup/prod1/sm_uandr/rootpack
-export HOMEPACK=$HM_DATA
-export HOMEBIN=$HM_DATA/bin
 export GMKFILE=INTEL.$HARMONIE_CONFIG
 export GMKTMP=$HM_DATA/gmktmp
 export PATH=.:$PATH:$GMKROOT/util

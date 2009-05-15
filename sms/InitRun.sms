@@ -22,8 +22,12 @@ ls $hm_CMODS && {
 cd $HM_LIB
 
 # Copy the scripts in the order hm_CMODS:$HM_WD to $HM_LIB/scripts
+if [ ! -s $HM_WD/experiment_is_locked ] ; then
+   rsync -vau $RSYNC_EXCLUDE $HM_REV/scr/ scr || { echo "rsync reports errors, abort"; exit 1; }
+fi
 
-rsync -vau $RSYNC_EXCLUDE $HM_REV/scr/ scr || { echo "rsync reports errors, abort"; exit 1; }
+
+# Update possible common modifications
 if ls $hm_CMODS/scr; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/scr/ scr; fi
 if ls $hm_CMODS/nam; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/nam/ nam; fi
 if ls $hm_CMODS/sms; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/sms/ sms; fi
@@ -35,16 +39,33 @@ if ls $hm_CMODS/config-sh; then rsync -vau $RSYNC_EXCLUDE $hm_CMODS/config-sh/ c
 . include.ass
 perl -S CheckOptions.pl
 
+
+#
+# Namelist handling
+#
+
+# We need to update possible changes in the namelists first
+cd $HM_LIB
+if ls $HM_WD/nam; then rsync -vau $RSYNC_EXCLUDE $HM_WD/nam/ nam; fi
+
 # Always recreate the namelists
 cd nam
 $MAKE clean
 $MAKE 
 
-# Create the mass storage directory
+# Create the mass storage directory if defined
 
 [[ $HM_EXP == "" ]] || Access_lpfs -mkdir $HM_EXP
 
-# treatment of the hosts is done by:
+# Treatment of the hosts is done by:
 cd $HM_LIB
 perl -S InitRun.pl %Env_system%
 
+# Create the lock file if it does not exist
+if [ ! -s $HM_WD/experiment_is_locked ] ; then
+  echo "Remove this file to sync your experiment with $HM_REV" > $HM_WD/experiment_is_locked 
+  if [ "$SVN" ] ; then
+     echo             >> $HM_WD/experiment_is_locked 
+     $SVN info $HM_REV >> $HM_WD/experiment_is_locked 
+  fi
+fi

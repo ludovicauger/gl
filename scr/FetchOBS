@@ -43,7 +43,7 @@ LDTG=`mandtg $DTG + $LL`  # SDTG of last observation
 while [ $CDTG -le $LDTG ]
 do
    DATE=`mandtg -date $CDTG`
-   scp $EXT_VOBS/vobs$DATE.tar.gz $EXTRARCH/vobs$DATE.tar.gz
+   [[ "$EXT_VOBS" ]] && $EXT_ACCESS $EXT_VOBS/vobs$DATE.tar.gz $EXTRARCH/vobs$DATE.tar.gz
    [[ -s $EXTRARCH/vobs$DATE.tar.gz ]] && \
    gzip -cd $EXTRARCH/vobs$DATE.tar.gz | tar xvf -
    CDTG=`mandtg $CDTG + 24`

@@ -63,7 +63,7 @@ endif
          task Prepare_cycle
 
          family obsmonitor
-ifeq($ENV{OBSMONITOR},no)
+if( ("$ENV{ANAATMO}" eq "none") || ("$ENV{OBSMONITOR}" eq "no") )
             complete 1
 endif
             trigger ( Prepare_cycle == complete )
@@ -122,9 +122,10 @@ endloop
          task Cleancycle
             trigger ( Gather_extract == complete and \
                           obsmonitor == complete and \
+                        Postp_family == complete and \
                          Grib_family == complete )
          family ECMWF
-if( ('$ENV{COMPCENTRE}' ne ECMWF) || ('$ENV{ARCHIVE_ECMWF}' eq no) )
+if( ! ("$ENV{COMPCENTRE}" eq "ECMWF") || ("$ENV{ARCHIVE_ECMWF}" eq "no") )
             complete 1
 endif
             task RunInit 

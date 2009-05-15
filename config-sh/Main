@@ -36,7 +36,7 @@ export ENV_SYSTEM
 #|          - mXCdp                                                  |#
 #|            to start graphical monitoring when mini-SMS is running |#
 #|          - info                                                   |#
-#|            to obtain information on running HARMONIE jobs           |#
+#|            to obtain information on running HARMONIE jobs         |#
 #|          - showqueue                                              |#
 #|            to list all jobs in the relevant queues                |#
 #|          - ps                                                     |#
@@ -46,7 +46,7 @@ export ENV_SYSTEM
 #|          - status obs|boundries|climat|fields|timeseries|progress |#
 #|            to list respective files for the production run        |#
 #|          - BootLib, CheckIn, Co                                   |#
-#|            to invoke HARMONIE system scripts                        |#
+#|            to invoke HARMONIE system scripts                      |#
 #|          - help [script]                                          |#
 #|            to display the description built into each script      |#
 #|          - name=value                                             |#
@@ -146,6 +146,7 @@ export HM_REV
 #========================================================= Boot scripts
 ( cd $HM_LIB 			# order in PATH is HM_WD:hm_CMODS:refscripts
 
+  if [ ! -s $HM_WD/experiment_is_locked ] ; then
   # HM_REV
   $MKDIR scr
   rsync -au $RSYNC_EXCLUDE $HM_REV/scr/ scr || exit 1
@@ -155,6 +156,8 @@ export HM_REV
   rsync -au $RSYNC_EXCLUDE $HM_REV/msms/ msms || exit 1
   $MKDIR nam
   rsync -au $RSYNC_EXCLUDE $HM_REV/nam/ nam || exit 1
+
+  fi
 
   # HM_CMODS
   chmod u+w scr/*
@@ -173,6 +176,7 @@ export HM_REV
   if [ -d "$hm_CMODS/nam" ]; then
      rsync -a $RSYNC_EXCLUDE $hm_CMODS/nam/ nam || exit
   fi
+
 
   # HM_WD
   if [ -d "$HM_WD/scr" ]; then

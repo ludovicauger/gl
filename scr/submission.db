@@ -130,7 +130,7 @@ sub Headers{
 #!/bin/sh
 EOH
 
-   unless ( $bckgrd ) { $lines.= $submit_command ; }
+   $lines.= $submit_command ;
 
 # include the mini-SMS headers
    if ( $__mSMS__ ) {

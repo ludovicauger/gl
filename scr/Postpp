@@ -68,7 +68,7 @@ else
   # Copy the host forecasts
   for PP in $PPLIST ; do
     M=`perl -e "printf('%4.4i', '$PP')"`
-    cp $WRK/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
+    cp $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
   done
 
   #  Get namelist name

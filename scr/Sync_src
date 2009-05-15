@@ -1,0 +1,76 @@
+#!/bin/sh
+
+. header.sh
+
+#
+# Extract difference between HM_LIB/src and ROOTPACK and 
+# rsync the difference to HOMEPACK
+# 
+# A file is rsync'd if it differs or does not exist 
+# in ROOTPACK
+#
+
+#
+# Check environment variables and directories
+#
+
+ROOTDIR=$ROOTPACK/${REVISION}_$BRANCH.$VERSION.$LIBFRT.$OPTION/src/local
+[[ -s $ROOTDIR ]] || { echo "ROOTDIR directory $ROOTDIR does not exist" ; exit ; }
+
+TARGET=$HOMEPACK/gmkpack_build/src/local
+[[ -s $TARGET ]] || { echo "Target directory $TARGET does not exist" ; exit ; }
+
+
+#
+# First check the difference between TARGET and HM_LIB
+# Remove files that are no longer in HM_LIB
+#
+
+cd $TARGET || exit
+
+for PROJ in $( ls -1 . | grep -v aeo ) ; do
+  for FILE in $( find $PROJ -type f | grep -v svn | grep -v "\.o" | grep -v "\.mod" | grep -v "\.intfb" ) ; do
+    DIR=$( dirname $FILE )
+    if [ -s $HM_LIB/src/$FILE ] ; then
+       rsync -auR $HM_LIB/src/$FILE $TARGET/ || exit 
+    else
+       F=`perl -e '$_ ="'"$FILE"'"; split(/\./); pop(@_) ; $_=join(".",@_);print "$_";'`
+       rm -f $TARGET/${F}.*
+    fi
+  done
+done
+
+
+#
+# Loop over all projects, find files and compare them
+# Exclude aeo project
+#
+
+
+if [ -s $HM_LIB/src ] ; then
+
+   cd $HM_LIB/src || exit
+
+   echo "Compare files under $PWD"
+
+   for PROJ in $( ls -1 . | grep -v aeo ) ; do
+     for FILE in $( find $PROJ -type f | grep -v svn ) ; do
+
+       DO_SYNC=0
+       
+       if [ -s $ROOTDIR/$FILE ] ; then
+         diff $FILE $ROOTDIR/$FILE > /dev/null || DO_SYNC=1
+       else
+         DO_SYNC=1
+       fi
+   
+       if [ $DO_SYNC -eq 1 ] ; then
+          rsync -auR $FILE $TARGET/ || exit 
+       fi
+   
+     done
+   done
+
+fi
+
+trap - 0

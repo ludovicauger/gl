@@ -21,6 +21,12 @@ default.sms:  the default SMS container
  # Create filname
  export FOLLOW_EXP=$HM_HOME/${REVISION}_${BRANCH}_${TEST_EXP}
 
+ CREATE_EXP=1
+ [[ -s $HM_DATA/follow.log ]] && \
+ { [[ $( grep -c "COMPLETED /${REVISION}_${BRANCH}_${TEST_EXP}" $HM_DATA/follow.log ) -eq 0 ]] || \
+ CREATE_EXP=0 ; }
+
+ if [ $CREATE_EXP -eq 1 ] ; then
 
  # Create experiment directory and copy setup files
  # from the parent experiment
@@ -36,7 +42,9 @@ default.sms:  the default SMS container
  cp $HM_REV/sms/config_exp.h $FOLLOW_EXP/sms/.
 
  # Define configuration and submit new experiment
- Harmonie_testbed.pl $TEST_EXP || exit
+ Harmonie_testbed.pl -c $TEST_EXP || exit
+
+ fi
 
 %include <end.h>
 

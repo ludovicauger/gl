@@ -98,9 +98,10 @@ print "HOST_MODEL: $ENV{HOST_MODEL}\n";
 $rules{$host_model}{BDDIR} = $ENV{BDDIR} ;
 
 # Pick up environment driven rules
+$ext_access_changed = false ;
 if ( $ENV{INT_BDFILE} ) { $rules{$host_model}{INT_BDFILE}  = $ENV{INT_BDFILE}  ; } ;
 if ( $ENV{EXT_BDDIR}  ) { $rules{$host_model}{EXT_BDDIR}  = $ENV{EXT_BDDIR}  ; } ;
-if ( $ENV{EXT_ACCESS} ) { $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; } ;
+if ( $ENV{EXT_ACCESS} ) { $rules{$host_model}{EXT_ACCESS} = $ENV{EXT_ACCESS} ; $ext_access_changed = true ; } ;
 
 print " EXT_BDDIR: $rules{$host_model}{EXT_BDDIR}\n";
 print "EXT_ACCESS: $rules{$host_model}{EXT_ACCESS}\n";
@@ -263,7 +264,8 @@ for ($i; $i <= $ll; $i = $i + $bdint) {
 
        if ( $rules{$host_model}{EXT_ACCESS} || $rules{$host_model}{EXT_BDDIR} ) {
 
-          if ( $host_model eq 'ifs' ) {
+          if ( $host_model eq 'ifs' && 
+              ( ! $ext_access_changed || $ENV{COMPCENTRE} eq 'ECMWF')) {
 
              # Build boundary strategy rule for ECMWF data
              print "$pi|$vdtg $int_bdfile $bdpath $rules{$host_model}{EXT_ACCESS} $mdtg $ii \n"; 

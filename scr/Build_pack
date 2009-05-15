@@ -11,8 +11,10 @@
 # For Harmonie we use $GMKROOT/support for $GMK_SUPPORT
 #
 
-export SHELL=/bin/ksh
 export GMK_SUPPORT=$GMKROOT/support
+export HOMEPACK=$HM_DATA
+export HOMEBIN=$HM_DATA
+export SHELL=/bin/ksh
 
 cd $GMKROOT
 
@@ -42,15 +44,10 @@ done
 #
 # Sync possible changed sources
 #
-if [[ -s $HM_LIB/src ]] ; then
-   cd $HOMEPACK/gmkpack_build/src/local || exit
-   for PROJ in $( ls $HM_LIB/src ) ; do
-      rsync -au $RSYNC_EXCLUDE $HM_LIB/src/$PROJ . || exit 
-   done
-fi
+
+Sync_src || exit 
 
 cd $HOMEPACK/gmkpack_build/
-#
 
 # Compile the libraries and link PROGRAM
 #
@@ -70,11 +67,16 @@ for PROG in $OTHER_PROGRAMS ; do
    
 done
 
-mv $HOMEBIN/gmkpack_build/bin/* $HOMEBIN/. || exit
+# Copy gmkpack compile binaries to HARMONIE BINDIR
+mv $HM_DATA/gmkpack_build/bin/* $BINDIR/.
 
-# If PINUTS is compiled link it to frodo
-[[ -s $HOMEBIN/PINUTS ]] && ln -sf $HOMEBIN/PINUTS $HOMEBIN/frodo
-[[ -s $HOMEBIN/ODBTOOLS ]] && cp $HOMEBIN/ODBTOOLS $HOMEBIN/shuffle
+#
+# Rename executables where the action depends on the name
+# Some system resolve symbolic links, that's why we make a copy
+#
+
+[[ -s $BINDIR/PINUTS ]] && cp $BINDIR/PINUTS $BINDIR/frodo
+[[ -s $BINDIR/ODBTOOLS ]] && cp $BINDIR/ODBTOOLS $BINDIR/shuffle
 
 # Normal exit
 trap - 0

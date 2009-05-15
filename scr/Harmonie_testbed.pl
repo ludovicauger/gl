@@ -9,6 +9,21 @@
 # A new experiment will be created and launched 
 #
 
+# Scan the arguments
+$config  = "not defined";
+$get_val = "undefined";
+
+$n = 0 ;
+while ( <@ARGV> ) {
+
+   if ( /-c/) { $config  = $ARGV[($n + 1)] ;} ;
+   if ( /-g/) { $get_val = $ARGV[($n + 1)] ;} ;
+
+   $n++ ;
+
+} ;
+
+
 #
 # Define standard test date and forecast length
 # Verification dates and settings are defined further down
@@ -36,6 +51,7 @@ chomp $host;
    'LL'         => $ll,
    'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
    'BUILD'      => 'no',
+   'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
@@ -45,6 +61,7 @@ chomp $host;
    'LL'         => $ll,
    'BINDIR'     => '$HM_COMDAT/'.$ENV{EXP}.'/bin',
    'BUILD'      => 'no',
+   'BUILD_ROOTPACK' => 'no',
    'MAKEGRIB'   => 'yes',
    'POSTP'      => 'yes',
    'PPTYPE'     => "\'pp md zz\'",
@@ -54,6 +71,7 @@ chomp $host;
 
  'gimle' => {
    'BUILD'      => 'no',
+   'BUILD_ROOTPACK' => 'no',
    'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
    'BDDIR'      => '/nobackup/smhid6/sm_uandr/data/ECMWF/@YYYY@/@MM@/@DD@/@HH@',
    'OBDIR'      => '/nobackup/smhid6/sm_uandr/data/obs',
@@ -63,13 +81,24 @@ chomp $host;
    'ARCHIVE_MARS' => 'no',
  },
 
+ 'nrlx019.dyn.smhi.se' => {
+   'BUILD'      => 'no',
+   'BUILD_ROOTPACK' => 'no',
+   'BINDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/bin',
+   'BDDIR'      => '/local_disk/local/data/ECMWF/',
+   'OBDIR'      => '/local_disk/local/data/obs/',
+   'MAKEGRIB'   => 'yes',
+   'POSTP'      => 'yes',
+   'PPTYPE'     => "\'pp md zz\'",
+   'DOMAIN'     => 'TEST_2.5',
+ },
+
 );
 
 unless ( exists $host_defs{$host} ) { $host="default"; } ;
 unless ( exists $host_defs{$host}{'DTG'} ) { $host_defs{$host}{'DTG'} = $dtg ; } ;
 unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $dtgend ; } ;
 
-print " Host  $host\n";
 
 #
 # Define different test cases
@@ -205,6 +234,12 @@ print " Host  $host\n";
  $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;
  $test_defs{'ALADIN_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
+ &copy_conf('ALADIN','ALADIN_PPONLY');
+ $test_defs{'ALADIN_PPONLY'}{'PLAYFILE'} = 'pponly' ;
+ $test_defs{'ALADIN_PPONLY'}{'ARCHIVE'}  = '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/$YY/$MM/$DD/$HH' ;
+ $test_defs{'ALADIN_PPONLY'}{'OBSEXTR'}  = 'bufr' ;
+ $test_defs{'ALADIN_PPONLY'}{'VERIFY'}   = 'yes' ;
+
 # AROME
  &copy_conf('AROME','AROME_EDMFM');
  $test_defs{'AROME_EDMFM'}{'MASS_FLUX_SCHEME'} = 'edmfm' ;
@@ -269,10 +304,6 @@ print " Host  $host\n";
  $test_defs{'ALARO_VERIF'}{'MAKEGRIB'}  = 'no';
  $test_defs{'ALARO_VERIF'}{'POSTP'}     = 'no';
 
-# Get the requested configuration
-
-$config = $ARGV[0] or $config="not defined";
-
 #
 # List available configurations if the requested is not recognized
 #
@@ -298,11 +329,34 @@ unless ( exists $test_defs{$config} ) {
 
 };
 
+ #
+ # Merge host specific settings to the chosen configuration
+ #
+
+ for $role ( sort keys %{ $host_defs{$host} } ) {
+     unless ( exists  $test_defs{$config}{$role} ) {
+        $test_defs{$config}{$role}=$host_defs{$host}{$role} ;
+     } ;
+ } ;
+
+ unless ( exists  $test_defs{$config}{'PLAYFILE'} ) { $test_defs{$config}{'PLAYFILE'}='harmonie' ; } ;
+
+
+#
+# Return the requested value
+#
+
+unless ( $get_val eq "undefined" ) {
+   unless ( exists  $test_defs{$config}{$get_val} ) { die "Value $get_val not defined for $config \n"; } ;
+   print "$test_defs{$config}{$get_val}";
+   exit 0 ;
+} ;
 
 #
 # Get current revision
 #
 
+ print " Host  $host\n";
  
  open HM, "< config-sh/hm_rev" or die "cannot open config-sh/hm_rev \n";
  $hm_rev=<HM>;
@@ -320,18 +374,10 @@ unless ( exists $test_defs{$config} ) {
  print " Input $config_input \n";
  print " Output $config_output \n\n";
 
+
  #
  # Read the input file and change requested variables
  #
-
- #
- # Merge host specific settings to the chosen configuration
- #
- for $role ( sort keys %{ $host_defs{$host} } ) {
-     unless ( exists  $test_defs{$config}{$role} ) {
-        $test_defs{$config}{$role}=$host_defs{$host}{$role} ;
-     } ;
- } ;
 
  while ( <CI> ) {
    chomp ;
@@ -373,7 +419,7 @@ unless ( exists $test_defs{$config} ) {
  $starter = $starter."unset HM_LIB0 ; unset CDP ; unset Env_system ; " ;
  $starter = $starter."$hm_rev/config-sh/Harmonie start ";
  $starter = $starter."DTG=$test_defs{$config}{'DTG'} DTGEND=$test_defs{$config}{'DTGEND'} ";
- $starter = $starter."PLAYFILE=harmonie AUTOEXIT=1 mXCdp=$mXCdp";
+ $starter = $starter."PLAYFILE=$test_defs{$config}{'PLAYFILE'} AUTOEXIT=1 mXCdp=$mXCdp";
 
  print"\nStarting new experiment with:\n  $starter\n";
  system($starter);
