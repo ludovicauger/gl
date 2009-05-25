@@ -6,6 +6,7 @@
        USE YOMLUN   , ONLY : NULOUT
        USE YOMCT0   , ONLY : LAPRXPK
        USE YOMDIM   , ONLY : NFLEVG
+       USE YOMDYNCORE, ONLY : LAQUA, RPLRADI, RCORIOI
 
 !     #include "tsmbkind.h"
 
@@ -34,6 +35,9 @@
 ! * yomct0
 !
        LAPRXPK=.FALSE.
+!
+! * yomdyncore
+       CALL SUDYNCORE
 !
 ! * yomcst
 !
