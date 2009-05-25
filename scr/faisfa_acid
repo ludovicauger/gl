@@ -81,8 +81,9 @@ cat <<FIN > fort.4
 /
 &NAMSTA
 /
-&NAMFFT
-    NFFTW=1020,
+&NAMDYNCORE
+/
+&NAMSCEN
 /
 &NAMPAR0
   NPROC=1,

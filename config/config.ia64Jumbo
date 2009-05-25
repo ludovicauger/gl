@@ -47,11 +47,12 @@ FAMOD  :=                       -I$(FAPATH)/src/local/tal/module \
 FAINC  :=                       -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/arp/namelist \
                                 -I$(FAPATH)/src/local/tfl/interface \
+                                -I$(FAPATH)/src/local/odb/interface \
                                 -I$(FAPATH)/src/local/.intfb/ald \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -lxla.local -lxrd.local  -Xlinker -\) -lunsxref-verbose.local
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -lbip.local -ldummyodb.local -lxla.local -lxrd.local  -Xlinker -\) -lunsxref-verbose.local -L$(AUXLIBS) -lfdbdummyR64
 
 endif
 
