@@ -3,7 +3,7 @@
    NRESO           =   HHOUR,
    LZONEA          =  .TRUE.,
    ALANZA          =     90.,
-   ALASZA          =    -90.,
+   ALASZA          =      0.,
    ALOOZA          =   -180.,
    ALOEZA          =    180.,
    NDIFFM1         =      30,
