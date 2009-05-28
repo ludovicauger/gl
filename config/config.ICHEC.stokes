@@ -41,10 +41,10 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 # Following over-written if built via msms.
-REVISION := 33h1
+REVISION := 35h1
 BRANCH   := main
 VERSION  := 01
-LIBFRT   := intel
+LIBFRT   := INTEL11
 OPTION   := g
 
 ifeq ($(ALADINFLAG),-DALADIN)
@@ -61,7 +61,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/.intfb/ald  \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -larp.local -lxrd.local -larp.local -Xlinker -\)  -lunsxref-verbose.local
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lald.local  -larp.local  -ltal.local -ltfl.local -lxla.local -larp.local -lxrd.local -larp.local -Xlinker -\)  -lunsxref-verbose.local
 
 endif
 
