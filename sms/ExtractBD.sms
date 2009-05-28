@@ -10,7 +10,9 @@ default.sms:  the default SMS container
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 
  # Get boundary
- ExtractBD $MLL || exit
+ if [ $MLL -le $LL ] ; then
+    ExtractBD $MLL || exit
+ fi
 
 %include <end.h>
 

@@ -46,6 +46,17 @@ QSUB=
 
 . sms/config_exp.h
 
+# Find longest forecast length
+# mSMS needs this for the PLAYFILE
+export LLMAX=0
+if [ "$LL" ] ;then
+  LLMAX=$LL
+fi
+if [ "$LLMAIN" ] ; then
+   [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
+fi
+
+
 #===== preparatory actions
 
 #  make remote directory
@@ -131,6 +142,7 @@ FCINT=$FCINT				export FCINT
 StartDatePP=`mandtg -date $DTGPP`	export StartDatePP
 StartHourPP=`mandtg -hour $DTGPP`	export StartHourPP
 					export LL
+
 if [ ${ENSFIRST--1} -gt 0 ]; then
   ENSLAST=`echo $ENSFIRST $ENSSIZE | awk '{printf "%3.3d",$1+$2-1}'`
 else

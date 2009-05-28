@@ -112,7 +112,7 @@ endif
          family Boundaries
             trigger ( Climate == complete )
                task Boundary_strategy
-loop(N,0,$ENV{LL},$ENV{BDINT})
+loop(N,0,$ENV{LLMAX},$ENV{BDINT})
             family LBC@N@
                trigger ( Boundary_strategy == complete )
                task ExtractBD
@@ -272,7 +272,7 @@ endif
 ifeq($ENV{OBSEXTR},none)
             complete 1
 endif
-loop(N,0,$ENV{LL},1)
+loop(N,0,$ENV{LLMAX},1)
             family fldextr@N@
 ifeq($ENV{FLDEXTR},no)
                complete 1
@@ -296,7 +296,7 @@ endif
 ifeq($ENV{POSTP},no)
             complete 1
 endif
-loop(N,0,$ENV{LL},1)
+loop(N,0,$ENV{LLMAX},1)
             family Postp@N@
                task Postpp
             endfamily # Postp@N@
@@ -308,7 +308,7 @@ if( ('$ENV{MAKEGRIB}' ne yes) || ( ('$ENV{OPERATIONAL_POSTP}' eq yes) && ('$ENV{
             complete 1
 endif
             trigger ( Postp_family == complete )
-loop(N,0,$ENV{LL},1)
+loop(N,0,$ENV{LLMAX},1)
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@

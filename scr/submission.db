@@ -104,12 +104,23 @@ if ( $host == 0 ) {
 $Env_system = ${"HM_LIB$host"} . "/Env_system";
 $SETENV = ${"HM_LIB$host"} . "/config-sh/PseudoEnvironment";
 
-# create headers
+# Create headers
 
 $headers	= &Headers ( $SMSNAME,$submit_commands );
 
-# Add command line arguments to header
-$headers.= 'LL='.$ENV{LL};
+# Handle different forecast lengths
+# a sample algorithm (how to vary LL with time of day: long forecast at main hours only)
+# note that still LL may be overwritten by a command-line argument
+
+if ( $ENV{LLMAIN} ) {
+   # Run shorter forecasts at 06/18 if LLMAIN is set
+   $llshort = sprintf("%02d", $ENV{FCINT});
+   if ( $HH % 12 ) { $LL = $llshort; } else { $LL = $ENV{LLMAIN}; }
+} else {
+  $LL=$ENV{LL} ;
+} ;
+
+$headers.= 'LL='.$LL;
 
 # create trailers
 

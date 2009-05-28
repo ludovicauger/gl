@@ -8,28 +8,33 @@ default.sms:  the default SMS container
 [ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
 
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
- N=`perl -e "printf('%3.3i', '$MLL')"`
- OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
- if [ -s $OUTFILE ] ; then
+ if [ $MLL -le $LL ] ; then
+
+    N=`perl -e "printf('%3.3i', '$MLL')"`
+    OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+
+    if [ -s $OUTFILE ] ; then
   
-   echo gl: Found $OUTFILE
+      echo gl: Found $OUTFILE
 
- else
+    else
 
-   if [ $PHYSICS == arome ] ; then
-      CL=$BDCLIM
-      OUTFILE=$WRK/gl_bd_output_$MLL
-   else
-      OUTFILE=$OUTFILE
-      CL=$CLIMDIR
-   fi
+      if [ $PHYSICS == arome ] ; then
+         CL=$BDCLIM
+         OUTFILE=$WRK/gl_bd_output_$MLL
+      else
+         OUTFILE=$OUTFILE
+         CL=$CLIMDIR
+      fi
 
-   # Interpolate boundary with gl
-   gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL || exit
+      # Interpolate boundary with gl
+      gl_bd -h $MLL -i $WRK/bdinput_${MLL} -o $OUTFILE -c $CL || exit
 
-   # If e927 is called  after gl_bd it looks for bd_input
-   ln -sf $OUTFILE $WRK/bdinput_${MLL}
+      # If e927 is called  after gl_bd it looks for bd_input
+      ln -sf $OUTFILE $WRK/bdinput_${MLL}
+
+    fi
 
  fi
 

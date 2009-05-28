@@ -9,21 +9,26 @@ default.sms:  the default SMS container
 
  MLL=`echo $SMSPARENT | awk '{print substr($1,4,7)}'`
 
- # Create output file name
- N=`perl -e "printf('%3.3i', '$MLL')"`
- OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+ # Only run if this is a used forecast length
+ if [ $MLL -le $LL ] ; then
 
- if [ -s $OUTFILE ] ; then
+    # Create output file name
+    N=`perl -e "printf('%3.3i', '$MLL')"`
+    OUTFILE=$( grep "${N}|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
 
-   echo E927: Found $OUTFILE
+    if [ -s $OUTFILE ] ; then
 
- else
+      echo E927: Found $OUTFILE
 
-    # Define inputfile
-    INFILE=$WRK/bdinput_${MLL}
+    else
+
+       # Define inputfile
+       INFILE=$WRK/bdinput_${MLL}
  
-    # Interpolate boundary with fullpos
-    E927 -h $MLL -i $INFILE -o $OUTFILE || exit
+       # Interpolate boundary with fullpos
+       E927 -h $MLL -i $INFILE -o $OUTFILE || exit
+
+    fi
 
  fi
 
