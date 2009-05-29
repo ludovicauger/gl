@@ -38,7 +38,7 @@ PROGRAM xtool
             ndate,ntime,       &
             nacc,nmiss,nid
 
- REAL    :: insize,outsize,bias,rms,     &
+ REAL    :: insize,outsize,bias,rms,maxdiff,     &
             thresmod,thresobs
 
  TYPE(gribhead) :: fhead(mid)
@@ -791,7 +791,7 @@ PROGRAM xtool
 
        CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,2A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE'
+          WRITE(6,'(A2,3A4,A40,3A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MAX'
 
           DO i=1,nreadkey
         
@@ -799,13 +799,15 @@ PROGRAM xtool
                     FLOAT(outgeo%nlon*outgeo%nlat)
              rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
                     FLOAT(outgeo%nlon*outgeo%nlat))
+        
+             maxdiff = MAXVAL(allfld(:,:,i))
 
              CALL grib_text(readkey(i),arg)
-             WRITE(6,'(A2,3(I4.3),A40,2en13.3e2)')'| ',&
+             WRITE(6,'(A2,3(I4.3),A40,3en13.3e2)')'| ',&
              readkey(i)%ppp,               &
              readkey(i)%lll,               &
              readkey(i)%ttt,               &
-             TRIM(arg),bias,rms
+             TRIM(arg),bias,rms,maxdiff
 
           ENDDO
 
@@ -913,7 +915,7 @@ PROGRAM xtool
 
           CASE('DIFF')
 
-          WRITE(6,'(A2,3A4,A40,2A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE'
+          WRITE(6,'(A2,3A4,A40,3A13)')'| ','PAR','LEV','TYP','DESC','BIAS','RMSE','MAX'
 
           DO i=1,nreadkey
         
@@ -922,12 +924,14 @@ PROGRAM xtool
              rms  = SQRT (SUM(allfld(:,:,i)*allfld(:,:,i)) / &
                     FLOAT(outgeo%nlon*outgeo%nlat))
 
+             maxdiff = MAXVAL(allfld(:,:,i))
+
              CALL grib_text(readkey(i),arg)
-             WRITE(6,'(A2,3(I4.3),A40,2en13.3e2)')'| ',&
+             WRITE(6,'(A2,3(I4.3),A40,3en13.3e2)')'| ',&
              readkey(i)%ppp,               &
              readkey(i)%lll,               &
              readkey(i)%ttt,               &
-             TRIM(arg),bias,rms
+             TRIM(arg),bias,rms,maxdiff
 
           ENDDO
 
