@@ -1,7 +1,5 @@
 #!/bin/sh
 
-set -x
-
 #
 # Extract first guess
 #
@@ -21,53 +19,58 @@ if [ "$FIRST_FG" -a $DTG -eq $DTGBEG ] ; then
 
    if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
       ln -sf $FIRST_FG $WRK/first_guess
+      echo "Use $FIRST_FG as first guess"
    else
       ln -sf $FIRST_FG $WRK/fc_start
+      echo "Use $FIRST_FG as forecast start file"
    fi
-
-fi
-
-
-# Check first guess
-
-if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
-
-   FGDTG=$( mandtg $DTG + -$FCINT )
-   FGYY=$( mandtg -year $FGDTG )
-   FGMM=$( mandtg -month $FGDTG )
-   FGDD=$( mandtg -day $FGDTG )
-   FGHH=$( mandtg -hour $FGDTG )
-
-   LLL=`perl -e "printf('%4.4i', '$FCINT')"`
-
-   FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
-
-   if [ -s $FG ] ; then
-
-      ln -sf $FG $WRK/first_guess
-
-   elif [ $DTG -eq $DTGBEG ] ; then
-
-      FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-      echo "WARNING: Your are using a boundary file as first guess"
-      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
-      ln -sf $FG $WRK/first_guess
-
-   else
-
-      echo " Could not find $FG "
-      exit 1
-
-   fi
-
-   echo "Use $FG as first guess file"
 
 else
 
-   FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
-   echo "Use $FG as forecast start file"
-   [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
-   ln -sf $FG $WRK/fc_start
+   # Check first guess
+
+   if [ $ANAATMO = 3DVAR -o $ANAATMO = 4DVAR -o $ANASURF = CANARI ] ;then
+
+      FGDTG=$( mandtg $DTG + -$FCINT )
+      FGYY=$( mandtg -year $FGDTG )
+      FGMM=$( mandtg -month $FGDTG )
+      FGDD=$( mandtg -day $FGDTG )
+      FGHH=$( mandtg -hour $FGDTG )
+
+      LLL=`perl -e "printf('%4.4i', '$FCINT')"`
+
+      FG=$HM_DATA/archive/$FGYY/$FGMM/$FGDD/$FGHH/ICMSH${CNMEXP}+$LLL
+
+      if [ -s $FG ] ; then
+
+         ln -sf $FG $WRK/first_guess
+
+      elif [ $DTG -eq $DTGBEG ] ; then
+
+         FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+         echo "WARNING: Your are using a boundary file as first guess"
+         [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+         ln -sf $FG $WRK/first_guess
+
+      else
+
+         echo " Could not find $FG "
+         exit 1
+
+      fi
+
+      echo "Use $FG as first guess file"
+
+   else
+
+      # No assimilation use first guess as input for the forecast
+
+      FG=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+      [[ -s $FG ]] || { echo "Could not find $FG" ; exit 1 ; }
+      ln -sf $FG $WRK/fc_start
+      echo "Use $FG as forecast start file"
+
+   fi
 
 fi
 
