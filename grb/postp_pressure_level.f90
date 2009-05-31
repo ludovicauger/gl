@@ -354,7 +354,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
  DO i=1,nreadkey
 
-    IF ( readkey(i)%ttt == 125 ) THEN
+    LEVEL_TYPE : IF ( readkey(i)%ttt == 125 ) THEN
 
        !
        ! Do the z interpolations
@@ -432,11 +432,18 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
 
        END SELECT
 
-       CYCLE
+    ELSEIF ( readkey(i)%ttt == 109 ) THEN
 
-    ENDIF
+       SELECT CASE(readkey(i)%ppp)
+       CASE(052)
+          IF (readkey(i)%pos == -1 ) THEN
+             DO ii=1,geo%nlev
+                IF ( ii == readkey(i)%lll ) allfld(:,:,i) = rh(:,:,ii)
+             ENDDO
+          ENDIF
+       END SELECT
 
-    IF ( readkey(i)%ttt /= 100 ) CYCLE
+    ELSEIF ( readkey(i)%ttt /= 100 ) THEN
 
     !
     ! Do not reinterpolate variables found in file
@@ -480,6 +487,8 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
                   allfld(:,:,i),1.0,af,bf)
  
     END SELECT
+
+    ENDIF LEVEL_TYPE
 
  ENDDO
 
