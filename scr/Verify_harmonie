@@ -85,8 +85,13 @@ STNLIST_PLOT_TXT=-1
 #
 # PS : Mslp
 # TT : T2m
+# TN : Min T2m
+# TX : Max T2m
 # TD : Td2m
 # FF : Wind speed
+# FX : Max wind speed
+# GG : Wind gust
+# GX : Max wind gust
 # DD : Wind direction
 # QQ : Specific humidity
 # RH : Relative humidity
@@ -135,7 +140,7 @@ FCLEN_DAYVAR="15 18 21 24"
 FCLEN_SCAT="06 18 30 42"
 
 # Forecast lengths used in timeserie plots
-FCLEN_TIME="24"
+FCLEN_SURF_TIME="24"
 
 ########################
 # Upper air parameters #
@@ -166,6 +171,9 @@ FCLEN_TEMP="00 06 12 18 24 36 48"
 
 # Forecast lengths used for vertical profiles
 FCLEN_TEMP_VERT="06 12 18 24 36 48"
+
+# Forecast lengths used in timeserie plots
+FCLEN_TEMP_TIME="24"
 
 # TEMP levels to be verified
 LEV_LST="925 850 700 600 500 300 200 150 100 50"
@@ -212,8 +220,8 @@ export PROJECT WEBCALL WEBGRAF_BASE BASE BIN MYEXP IDATE SDATE EDATE HELP SCR WR
 export OUTPUT_TYPE PERIOD_TYPE
 export LEV_LST SURFPAR TEMPPAR AREAS
 export OBINT_SURF FCINT_SURF 
-export FCLEN_SURF FCLEN_DAYVAR FCLEN_SCAT FCLEN_TIME
-export OBINT_TEMP FCINT_TEMP FCLEN_TEMP  
+export FCLEN_SURF FCLEN_DAYVAR FCLEN_SCAT FCLEN_SURF_TIME
+export OBINT_TEMP FCINT_TEMP FCLEN_TEMP FCLEN_TEMP_VERT FCLEN_TEMP_TIME
 export SURFPLOT TEMPPLOT
 export STNLIST_PLOT STNLIST_PLOT_TXT
 export ALL_AT_ONCE
