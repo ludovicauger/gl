@@ -108,6 +108,17 @@ SUBROUTINE any2any(infile,outfile)
  filegeo = glist%geo
 
  !
+ ! We cannot yet write to rotated Mercator in GRIB
+ !
+
+ IF ( ingeo%projection == 11 .AND. TRIM(output_format) == 'GRIB' ) THEN
+    WRITE(6,*)
+    WRITE(6,*)'GRIB output of rotated Mercator projection not yet implemented'
+    WRITE(6,*)
+    CALL abort
+ ENDIF
+
+ !
  ! Adjust output domain according to namelist choices
  !
 

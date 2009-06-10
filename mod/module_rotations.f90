@@ -6,6 +6,7 @@ MODULE rotations
  !  3 Lambert projection
  !  5 Polar stereographic projection
  ! 10 Rotated lat/lon projection
+ ! 11 Rotated tilted Mercator
  !
  ! Ulf Andrae, SMHI, 2005
  !
@@ -93,6 +94,14 @@ MODULE rotations
             rat(outgeo%nlon,outgeo%nlat),       &
            diff(outgeo%nlon,outgeo%nlat),       &
            wrk(outgeo%nlon,outgeo%nlat)
+
+ ! for RTMercator
+ REAL    :: c_lat0,s_lat0,c_beta,s_beta,        &
+            c_alpha,s_alpha,                    &
+            lon2(outgeo%nlon,outgeo%nlat),      &
+            lat2(outgeo%nlon,outgeo%nlat),      &
+            lamb(outgeo%nlon,outgeo%nlat),      &
+            thet(outgeo%nlon,outgeo%nlat)
 
  ! ------------------------------------------------------
 
@@ -187,6 +196,28 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
+
+ CASE(11)
+
+    !
+    ! Rotated Tilted Mercator
+    !
+    CALL RTMERCATOR(outgeo%west,outgeo%south,    &
+                    x0,y0,1,1,                    &
+                    outgeo%lonc,outgeo%latc,      &
+                    outgeo%projlon,1)
+
+    DO j = 1, outgeo%nlat
+       DO i = 1, outgeo%nlon
+          ron(i,j) = x0 + (i-1)*outgeo%dlon
+          rat(i,j) = y0 + (j-1)*outgeo%dlat
+       ENDDO
+    ENDDO
+
+    CALL RTMERCATOR(lon,lat,ron,rat,             &
+                    outgeo%nlon,outgeo%nlat,      &
+                    outgeo%lonc,outgeo%latc,      &
+                    outgeo%projlon,-1)
     
  END SELECT
 
@@ -288,6 +319,48 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-2)
 
+ CASE(11)
+
+    !
+    ! Rotated Tilted Mercator projection
+    !
+
+    IF (ALLOCATED(in_alpha)) DEALLOCATE(in_alpha)
+    ALLOCATE(in_alpha(outgeo%nlon,outgeo%nlat))
+
+    c_lat0 = cosd(ingeo%latc)
+    s_lat0 = sind(ingeo%latc)
+    c_beta = cosd(ingeo%projlon)
+    s_beta = sind(ingeo%projlon)
+
+    diff = ( lon - ingeo%lonc )
+
+    WHERE ( diff > 180.  ) diff = diff - 360.
+    WHERE ( diff < -180. ) diff = diff + 360.
+
+    ! we need theta" in each point to obtain alpha
+
+    call RTMERCATOR(lon,lat,lon2,lat2,outgeo%nlon,   &
+                    outgeo%nlat,ingeo%lonc,ingeo%latc,&
+                    ingeo%projlon,1)
+
+    CALL RTMERCATOR(lamb,thet,lon2,lat2,outgeo%nlon,  &
+                    outgeo%nlat,0,0,0,-1)
+
+    DO j = 1, outgeo%nlat
+       DO i = 1, outgeo%nlon
+          c_alpha = (c_beta*(c_lat0*cosd(lat(i,j)) +   &
+                    s_lat0*sind(lat(i,j))*cosd(diff(i,j)) ) -  &
+                    s_beta*sind(lat(i,j))*sind(diff(i,j)) ) / cosd(thet(i,j))
+          s_alpha = - (c_beta*s_lat0*sind(diff(i,j)) +  &
+                    s_beta*cosd(diff(i,j)) ) / cosd(thet(i,j))
+
+          c_alpha = MAX(c_alpha,-1.0)
+          c_alpha = MIN(c_alpha,1.0)
+          in_alpha(i,j) = sign(acos(c_alpha),s_alpha)
+       ENDDO
+    ENDDO
+
  END SELECT
 
  !
@@ -368,6 +441,43 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%polon,outgeo%polat,2)
+ 
+ CASE(11)
+
+    ALLOCATE(out_alpha(outgeo%nlon,outgeo%nlat))
+
+    c_lat0 = cosd(outgeo%latc)
+    s_lat0 = sind(outgeo%latc)
+    c_beta = cosd(outgeo%projlon)
+    s_beta = sind(outgeo%projlon)
+
+    diff = ( lon - outgeo%lonc )
+
+    WHERE ( diff > 180.  ) diff = diff - 360.
+    WHERE ( diff < -180. ) diff = diff + 360.
+
+    ! we need the theta" in each point with respect to outgeo
+
+    call RTMERCATOR(lon,lat,ron,rat,outgeo%nlon,   &
+                    outgeo%nlat,outgeo%lonc,outgeo%latc,  &
+                    outgeo%projlon,1)
+ 
+    CALL RTMERCATOR(lon2,lat2,ron,rat,outgeo%nlon,  &
+                  outgeo%nlat,0,0,0,-1)
+
+    DO j = 1, outgeo%nlat
+       DO i = 1, outgeo%nlon
+          c_alpha = (c_beta*(c_lat0*cosd(lat(i,j)) +   &
+                    s_lat0*sind(lat(i,j))*cosd(diff(i,j)) ) -  &
+                    s_beta*sind(lat(i,j))*sind(diff(i,j)) ) / cosd(lat2(i,j))
+          s_alpha = - (c_beta*s_lat0*sind(diff(i,j)) +  &
+                    s_beta*cosd(diff(i,j)) ) / cosd(lat2(i,j))
+
+          c_alpha = MAX(c_alpha,-1.0)
+          c_alpha = MIN(c_alpha,1.0)
+          out_alpha(i,j) = - sign(acos(c_alpha),s_alpha)
+       ENDDO
+    ENDDO
 
  CASE DEFAULT
 
@@ -445,6 +555,7 @@ MODULE rotations
     !
     ! Rotated Lat lon
     !
+
     CALL turnwi(uin,vin,uwrk,vwrk,              &
                 in_pa_s,in_pb_s,                &
                 in_pc_s,in_pd_s,                &
@@ -452,6 +563,15 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 ingeo%polon,ingeo%polat,-1)
+
+ CASE(11)
+
+    !
+    ! Rotated Tilted Mercator projection
+    !
+
+    uwrk = uin*COS(in_alpha) - vin*SIN(in_alpha)
+    vwrk = uin*SIN(in_alpha) + vin*COS(in_alpha)
 
  END SELECT
 
@@ -492,6 +612,15 @@ MODULE rotations
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%nlon,outgeo%nlat,        &
                 outgeo%polon,outgeo%polat,1)
+
+ CASE(11)
+
+    !
+    ! Rotated Tilted Mercator projection
+    !
+
+    uout = uwrk*COS(out_alpha) - vwrk*SIN(out_alpha)
+    vout = uwrk*SIN(out_alpha) + vwrk*COS(out_alpha)
 
  END SELECT
 

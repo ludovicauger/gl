@@ -150,6 +150,37 @@
                    glist%geo%dlon,glist%geo%south,glist%geo%west, &
                    glist%geo%projlat,glist%geo%projlon)
 
+    CASE(11)
+
+       glist%geo%projection = isec2(1)
+       glist%geo%nlon       = isec2(2)
+       glist%geo%nlat       = isec2(3)
+      IF (isec2(11) == 0 ) THEN
+          glist%geo%south      = FLOAT(isec2( 7))*.001
+          glist%geo%north      = FLOAT(isec2( 4))*.001
+          glist%geo%west       = FLOAT(isec2( 8))*.001
+          glist%geo%east       = FLOAT(isec2( 5))*.001
+       ELSE
+          glist%geo%south      = FLOAT(isec2( 4))*.001
+          glist%geo%north      = FLOAT(isec2( 7))*.001
+          glist%geo%west       = FLOAT(isec2( 5))*.001
+          glist%geo%east       = FLOAT(isec2( 8))*.001
+       ENDIF
+
+
+       glist%geo%dlon       = FLOAT(isec2( 9))*.001
+       glist%geo%dlat       = FLOAT(isec2(10))*.001
+
+      glist%geo%latc        = FLOAT(isec2(13))*.001
+      glist%geo%lonc        = FLOAT(isec2(14))*.001
+      IF (glist%geo%lonc > 180. )           &
+       glist%geo%lonc = glist%geo%lonc - 360.
+
+      glist%geo%projlon        = FLOAT(isec2(16))*.001
+      IF (glist%geo%projlon > 180. )           &
+       glist%geo%projlon = glist%geo%projlon - 360.
+
+
     CASE DEFAULT
 
        WRITE(6,*)'Can not handle projection in fill_geo ',isec2(1)

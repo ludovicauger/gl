@@ -96,7 +96,6 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
   !  KSEC1(23) : decimal scale factor (=0)
   oisec1(23) = 0
 
-
   !
   ! Section 2
   !
@@ -206,6 +205,45 @@ SUBROUTINE set_ksec(inkey,ingeo,lffmin,ffmin)
      oisec2(15) = 0
      !  KSEC2(16) : longitude of pole of stretching
      oisec2(16) = 0
+     !  KSEC2(17) : regular of quasi-regular grid (=0)
+     oisec2(17) = 0
+     !  KSEC2(18) : earth flag (=0)
+     oisec2(18) = 0
+     !  KSEC2(19) : components flag (=0)
+     oisec2(19) = 0
+
+  CASE(11)
+
+     !  KSEC2(2)  : number of points along a parallel
+     oisec2(02) = ingeo%nlon
+     !  KSEC2(3)  : number of points along a meridian
+     oisec2(03) = ingeo%nlat
+     !  KSEC2(4)  : latitude of first grid point
+     oisec2(04) = NINT( ingeo%south * 1000.)
+     !  KSEC2(5)  : longitude of first grid point
+     oisec2(05) = NINT( ingeo%west  * 1000.)
+     !  KSEC2(6)  : increments flag
+     oisec2(06) = 0
+     !  KSEC2(7)  : latitude of last grid point
+     oisec2(07) = NINT(ingeo%north * 1000.)
+     !  KSEC2(8)  : longitude of last grid point
+     oisec2(08) = NINT(ingeo%east * 1000.)
+     !  KSEC2(9)  : i - direction increment
+     oisec2(09) = NINT(ingeo%dlon)
+     !  KSEC2(10) : j - direction increment
+     oisec2(10) = NINT(ingeo%dlat)
+     !  KSEC2(11) : scanning mode flags
+     oisec2(11) = 64
+     !  KSEC2(12) : number of vertical coordinate parameters
+     !  Set later
+     !  KSEC2(13) : latitude of centre of grid
+     oisec2(13) = NINT(ingeo%latc * 1000.)
+     !  KSEC2(14) : longitude of centre of grid
+     oisec2(14) = NINT(ingeo%lonc * 1000.)
+     !  KSEC2(15) :
+     oisec2(15) = 0
+     !  KSEC2(16) : angle of tilting
+     oisec2(16) = NINT(ingeo%projlon * 1000.)
      !  KSEC2(17) : regular of quasi-regular grid (=0)
      oisec2(17) = 0
      !  KSEC2(18) : earth flag (=0)

@@ -221,6 +221,27 @@ MODULE interpol
                 outgeo%nlon,outgeo%nlat,  &
                 outgeo%polon,outgeo%polat,-1)
 
+ CASE(11)
+
+    ! Rotated Tilted Mercator
+
+    CALL RTMERCATOR(outgeo%west,outgeo%south,   &
+                    x0,y0,1,1,                  &
+                    outgeo%lonc,outgeo%latc,    &
+                    outgeo%projlon,1)
+
+    DO j = 1,outgeo%nlat
+       DO i = 1, outgeo%nlon
+          rat(i,j) = y0 + (j-1)*outgeo%dlat
+          ron(i,j) = x0 + (i-1)*outgeo%dlon
+       ENDDO
+    ENDDO
+    
+    CALL RTMERCATOR(lon,lat,ron,rat,             &
+                    outgeo%nlon,outgeo%nlat,     &
+                    outgeo%lonc,outgeo%latc,     &
+                    outgeo%projlon,-1)
+
  CASE DEFAULT
 
        WRITE(6,*)'Can not handle projection in setup_interpol ',outgeo%projection
@@ -326,6 +347,29 @@ MODULE interpol
        DO i=1,outgeo%nlon
           lat_ind(i,j) = ( rat(i,j) - ingeo%south ) / ingeo%dlat + 1.
           lon_ind(i,j) = ( ron(i,j) - ingeo%west  ) / ingeo%dlon + 1.
+       ENDDO
+    ENDDO
+
+ CASE(11)
+
+    !
+    ! Rotated Tilted Mercator
+    ! 
+
+    CALL RTMERCATOR(ingeo%west,ingeo%south,    &
+                    x0,y0,1,1,                 &
+                    ingeo%lonc,ingeo%latc,      &
+                    ingeo%projlon,1)
+
+    CALL RTMERCATOR(lon,lat,ron,rat,           &
+                    outgeo%nlon,outgeo%nlat,   &
+                    ingeo%lonc,ingeo%latc,     &
+                    ingeo%projlon,1)
+
+    DO j = 1,outgeo%nlat
+       DO i = 1, outgeo%nlon
+          lat_ind(i,j) = (rat(i,j) - y0) / ingeo%dlat + 1
+          lon_ind(i,j) = (ron(i,j) - x0) / ingeo%dlon + 1
        ENDDO
     ENDDO
 

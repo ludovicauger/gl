@@ -209,6 +209,51 @@ SUBROUTINE adjust_area(ingeo,newgeo,lwrap)
        outgeo%east  = outgeo%west  + outgeo%dlon * (outgeo%nlon - 1)
        outgeo%north = outgeo%south + outgeo%dlat * (outgeo%nlat - 1)
 
+     CASE(11)
+
+      ! Adjust lower left corner
+
+      IF ( istart > 1 .OR. jstart > 1 ) THEN
+
+        CALL RTMERCATOR(newgeo%west,newgeo%south,       &
+            wx,wy,1,1,                                  &
+            newgeo%lonc,                             &
+            newgeo%latc,                             &
+            newgeo%projlon,                            &
+            1)
+
+        wx = wx + newgeo%dlon*(istart-1)
+        wy = wy + newgeo%dlat*(jstart-1)
+
+        CALL RTMERCATOR(newgeo%west,newgeo%south,       &
+            wx,wy,1,1,                                  &
+            newgeo%lonc,                             &
+            newgeo%latc,                             &
+            newgeo%projlon,                            &
+            -1)
+
+      ENDIF
+
+      ! Adjust upper right corner
+
+      CALL RTMERCATOR(newgeo%west,newgeo%south,  &
+         wx,wy,1,1,                             &
+         newgeo%lonc,                        &
+         newgeo%latc,                        &
+         newgeo%projlon,                       &
+         1)
+
+      wx = wx + (newgeo%nlon - 1 ) * newgeo%dlon
+      wy = wy + (newgeo%nlat - 1 ) * newgeo%dlat
+
+      CALL RTMERCATOR(newgeo%east,newgeo%north,  &
+         wx,wy,1,1,                             &
+         newgeo%lonc,                        &
+         newgeo%latc,                        &
+         newgeo%projlon,                       &
+         -1)
+
+
     CASE DEFAULT
 
        WRITE(6,*)' No such projection implemented in adjust_area ',newgeo%projection
