@@ -103,6 +103,7 @@ SUBROUTINE get_cadre(geo,key)
         IF ( ABS(zcad4(2)) < 1.e-6 )              geo%projection = 1   !  Mercator
         IF ( zcad4(2) > 0. .AND.  zcad4(2) < 1. ) geo%projection = 3   !  Lambert
         IF ( ABS(zcad4(2)-1.) < 1.e-6 )           geo%projection = 5   !  Polar stereographic
+        IF ( ABS(zcad4(1)+2.) < 1.e-6)            geo%projection = 11  !  Rotated Tilted Mercator 
 
         geo%projlon  = zcad4(03) / radi
         geo%projlat  = zcad4(04) / radi
@@ -115,7 +116,6 @@ SUBROUTINE get_cadre(geo,key)
         geo%south    = zcad4(14) / radi
         geo%east     = zcad4(15) / radi
         geo%north    = zcad4(16) / radi
-
      ELSE
         WRITE(6,*)'Can not handle this cadre in get_cadre'
         CALL abort
@@ -124,6 +124,7 @@ SUBROUTINE get_cadre(geo,key)
      IF (geo%west >    180. ) geo%west    = geo%west    - 360.
      IF (geo%east >    180. ) geo%east    = geo%east    - 360.
      IF (geo%projlon > 180. ) geo%projlon = geo%projlon - 360.
+     IF (geo%lonc >    180. ) geo%lonc    = geo%lonc    - 360.
 
      ! 
      ! In aladin the geographical boundaries defines only the C+I point. 
@@ -163,6 +164,26 @@ SUBROUTINE get_cadre(geo,key)
                    wx,wy,1,1,                      &
                    geo%dlon,geo%south,geo%west,    &
                    geo%projlat,geo%projlon)
+
+     CASE(11)
+
+         CALL RTMERCATOR(geo%west,geo%south,     &
+          wx,wy,1,1,                          &
+          geo%lonc,                        &
+          geo%latc,                        &
+          geo%projlon,                       &
+          1)
+   
+         wx = wx + (geo%nlon - 1 ) * geo%dlon
+         wy = wy + (geo%nlat - 1 ) * geo%dlat
+
+
+         CALL RTMERCATOR(geo%east,geo%north,      &
+         wx,wy,1,1,                          &
+         geo%lonc,                        &
+         geo%latc,                        &
+         geo%projlon,                       &
+         -1)
 
      CASE DEFAULT
     

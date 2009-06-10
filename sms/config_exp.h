@@ -253,6 +253,19 @@ case $DOMAIN in
       BDNLON=288                              # Number of points in intermediate area (x)
       BDNLAT=300                              # Number of points in intermediate area (y)
    ;;
+   SCANDINAVIA_ROTM)
+      TSTEP=300                               # Time step
+      NLON=256                                # Number of points (x)
+      NLAT=288                                # Number of points (y)
+      LONC=14.0                               # Longitude of domain centre (degrees)
+      LATC=59.2                               # Latitude of domain center (degrees)
+      LON0=-10.0                              # Reference longitude of the projection (degrees)
+      LAT0=0.0                                # Reference latitude of the projection (degrees)
+      GSIZE=11000.                            # Grid size in meters (x,y)
+      BDNLON=288                              # Number of points in intermediate area (x)
+      BDNLAT=300                              # Number of points in intermediate area (y)
+      export LLMRT=.TRUE.                     # Flag for rotated Mercator projection
+   ;;
    SCANDINAVIA_5.5)
       TSTEP=120                               # Time step
       NLON=540                                # Number of points (x)

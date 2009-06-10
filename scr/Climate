@@ -95,6 +95,8 @@ fi
 NDLUXG=`expr $LNLON - $EZONE`
 NDGUXG=`expr $LNLAT - $EZONE`
 
+# Check rotated Mercator LLMRT flag
+LLMRT=${LLMRT-.FALSE.}
 ###############################################
 
 ###############################################
@@ -147,6 +149,7 @@ cat << EOF > nam923_quad_description
    ELATC=$LATC,
    EDELX=$GSIZE,
    EDELY=$GSIZE,
+   LMRT=$LLMRT,
  /
 EOF
 
@@ -184,6 +187,7 @@ cat << EOF > nam923_description
    ELATC=$LATC,
    EDELX=$GSIZE,
    EDELY=$GSIZE,
+   LMRT=$LLMRT,
  /
 EOF
 

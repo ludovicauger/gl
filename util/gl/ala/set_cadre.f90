@@ -77,61 +77,67 @@ SUBROUTINE set_cadre(geo,key)
      SELECT CASE(geo%projection) 
 
      CASE(3)
-     IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
-     ! Find upper right corner
+         IF (.NOT. ALLOCATED(zcad4)) ALLOCATE(zcad4(18))
+         ! Find upper right corner
 
-     CALL reglambert2(geo%west,geo%south,       &
-        wx,wy,1,1,				&
-        geo%projlon,				&
-        geo%projlat,				&
-        geo%projlat2,				&
-        1)
+         CALL reglambert2(geo%west,geo%south,       &
+            wx,wy,1,1,				&
+            geo%projlon,				&
+            geo%projlat,				&
+            geo%projlat2,				&
+            1)
 
-     wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
-     wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
+         wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
+         wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
       
-     CALL reglambert2(geo%east,geo%north,       &
-        wxi,wyi,1,1,				&
-        geo%projlon,				&
-        geo%projlat,				&
-        geo%projlat2,				&
-        -1)
+         CALL reglambert2(geo%east,geo%north,       &
+            wxi,wyi,1,1,				&
+            geo%projlon,				&
+            geo%projlat,				&
+            geo%projlat2,				&
+            -1)
 
-     ii = CEILING((geo%nlon-geo%nlon_e) / 2.)
-     jj = CEILING((geo%nlat-geo%nlat_e) / 2.)
+         ii = CEILING((geo%nlon-geo%nlon_e) / 2.)
+         jj = CEILING((geo%nlat-geo%nlat_e) / 2.)
 
-     wxi = wx + (ii-1) * geo%dlon
-     wyi = wy + (jj-1) * geo%dlat
+         wxi = wx + (ii-1) * geo%dlon
+         wyi = wy + (jj-1) * geo%dlat
 
-     CALL reglambert2(lonc,latc,	        &
-        wxi,wyi,1,1,				&
-        geo%projlon,				&
-        geo%projlat,				&
-        geo%projlat2,				&
-        -1)
+         CALL reglambert2(lonc,latc,	        &
+            wxi,wyi,1,1,				&
+            geo%projlon,				&
+            geo%projlat,				&
+            geo%projlat2,				&
+            -1)
 
-     zcad4 = 0.
+     CASE(11)
 
-     zcad4(01) = -1.
-     zcad4(02) = SIN( geo%projlat * radi )
-     zcad4(03) = geo%projlon * radi
-     zcad4(04) = geo%projlat * radi
-     zcad4(05) = lonc * radi 
-     zcad4(06) = latc * radi
-     zcad4(07) = geo%dlat
-     zcad4(08) = geo%dlon
-     zcad4(09) = geo%nlat * geo%dlat
-     zcad4(10) = geo%nlon * geo%dlon
-     zcad4(11) = 2.* pi / geo%dlat / REAL(geo%nlat)
-     zcad4(12) = 2.* pi / geo%dlon / REAL(geo%nlon)
-     zcad4(13) = geo%west  * radi
-     zcad4(14) = geo%south * radi
-     zcad4(15) = geo%east  * radi
-     zcad4(16) = geo%north * radi
+         CALL RTMERCATOR(geo%west,geo%south,       &
+            wx,wy,1,1,                                 &
+            geo%lonc,                               &
+            geo%latc,                               &
+            geo%projlon,                              &
+            1)
+
+
+         wxi = wx + (geo%nlon - geo%nlon_e -1) * geo%dlon
+         wyi = wy + (geo%nlat - geo%nlat_e -1) * geo%dlat
+
+
+         CALL RTMERCATOR(geo%east,geo%north,        &
+            wxi,wyi,1,1,                            &
+            geo%lonc,                               &
+            geo%latc,                               &
+            geo%projlon,                              &
+            -1)
+
+         lonc = geo%lonc
+         latc = geo%latc
+
 
      CASE DEFAULT
-        ! Only Lambert projection allowed ( for the time beeing )
-        IF (geo%projection /= 3 ) THEN
+        ! Only Lambert and RTMercator projections allowed ( for the time beeing )
+        IF (geo%projection /= 3 .AND. geo%projection /= 11) THEN
            WRITE(6,*)'Can not handle projection in set_cadre ',geo%projection
            CALL abort
         ENDIF
@@ -139,6 +145,39 @@ SUBROUTINE set_cadre(geo,key)
      END SELECT
 
   ENDIF
+
+  zcad4 = 0.
+
+  SELECT CASE(geo%projection) 
+  CASE(3)
+      zcad4(01) = -1.
+      zcad4(02) = SIN( geo%projlat * radi )
+      zcad4(04) = geo%projlat * radi
+  CASE(11)
+      zcad4(01) = -2.
+      zcad4(02) = 0.
+      zcad4(04) = 0.
+  CASE DEFAULT
+      ! Only Lambert and RTMercator projections allowed ( for the time beeing )
+      IF (geo%projection /= 3 .AND. geo%projection /= 11) THEN
+          WRITE(6,*)'Can not handle projection in set_cadre ',geo%projection
+          CALL abort
+      ENDIF
+  END SELECT
+
+  zcad4(03) = geo%projlon * radi
+  zcad4(05) = lonc * radi 
+  zcad4(06) = latc * radi
+  zcad4(07) = geo%dlat
+  zcad4(08) = geo%dlon
+  zcad4(09) = geo%nlat * geo%dlat
+  zcad4(10) = geo%nlon * geo%dlon
+  zcad4(11) = 2.* pi / geo%dlat / REAL(geo%nlat)
+  zcad4(12) = 2.* pi / geo%dlon / REAL(geo%nlon)
+  zcad4(13) = geo%west  * radi
+  zcad4(14) = geo%south * radi
+  zcad4(15) = geo%east  * radi
+  zcad4(16) = geo%north * radi
 
   ! Focohybrid
 

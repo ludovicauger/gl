@@ -17,6 +17,7 @@ PROGRAM gl
  USE types
  USE griblist
  USE namelist_control
+ USE constants
  USE fa_and_grib, ONLY : print_trans_tab
 #ifdef ALADIN
  USE cadre,       ONLY : clear_cadre,lfainfo
@@ -57,6 +58,9 @@ PROGRAM gl
  TYPE (geometry) :: ingeo
 
  !-------------------------------------
+
+ ! Setup physical constants
+ CALL ini_constants
 
  !
  ! Init namelist

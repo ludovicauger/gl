@@ -219,6 +219,54 @@ MODULE griblist
               
        ENDIF
 
+    CASE(11)
+
+       IF ( ABS(geo%south) < 1.e-06 .AND.         &
+            ABS(geo%west ) < 1.e-06       ) THEN
+
+          ! Find lower left corner
+
+          CALL RTMERCATOR(geo%east,geo%north,  &
+               wx,wy,1,1,                                       &
+               geo%lonc,                             &
+               geo%latc,                             &
+               geo%projlon,                            &
+               1)
+
+          wx = wx - (geo%nlon - 1 ) * geo%dlon
+          wy = wy - (geo%nlat - 1 ) * geo%dlat
+
+          CALL RTMERCATOR(geo%west,geo%south,  &
+               wx,wy,1,1,                                       &
+               geo%lonc,                             &
+               geo%latc,                             &
+               geo%projlon,                            &
+               -1)
+
+       ELSEIF ( ABS(geo%north) < 1.e-06 .AND.         &
+                ABS(geo%east ) < 1.e-06       ) THEN
+
+          ! Find upper right corner
+
+          CALL RTMERCATOR(geo%west,geo%south,  &
+               wx,wy,1,1,                                       &
+               geo%lonc,                             &
+               geo%latc,                             &
+               geo%projlon,                            &
+               1)
+
+          wx = wx + (geo%nlon - 1 ) * geo%dlon
+          wy = wy + (geo%nlat - 1 ) * geo%dlat
+
+          CALL RTMERCATOR(geo%east,geo%north,          &
+              wx,wy,1,1,                                &
+              geo%lonc,                              &
+              geo%latc,                              &
+              geo%projlon,                             &
+              -1)
+
+       ENDIF
+
     CASE DEFAULT
 
        WRITE(6,*)' No check implemented for projection ',geo%projection
@@ -287,6 +335,10 @@ MODULE griblist
     CASE(5)
        WRITE(6,*)'Projlon,Projlat    :', &
        geo%projlon,geo%projlat
+
+    CASE(11)
+       WRITE(6,*)'Lonc, Latc, Beta    :', &
+       geo%lonc,geo%latc,geo%projlon
 
     END SELECT
 

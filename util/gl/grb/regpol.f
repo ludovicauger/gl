@@ -46,7 +46,8 @@ C     Local
      +     xmij,ymij,
      +     xpolm,ypolm,
      +     dxp,dyp,wrk,
-     +     r2
+     +     r2,
+     +     c_angle
 
 C ------------------------------------------
 
@@ -86,10 +87,14 @@ C        Find lat,lon as function of gridpoint
          r2  = (dxp**2 + dyp**2)
          wrk = 1/(rearth * sinlatm1)**2 * r2
 
+         c_angle = dyp/sqrt(r2)
+         c_angle = MAX(c_angle,-1.0)
+         c_angle = MIN(c_angle,1.0)
+ 
          if ( dxp > 0 ) then
-            lon(i,j) = lonm + acos(dyp/sqrt(r2))/radi
+            lon(i,j) = lonm + acos(c_angle)/radi
          else 
-            lon(i,j) = lonm - acos(dyp/sqrt(r2))/radi
+            lon(i,j) = lonm - acos(c_angle)/radi
          endif
          lat(i,j) = asin((1.-wrk)/(1.+wrk)) / radi
 
