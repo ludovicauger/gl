@@ -720,8 +720,7 @@ SUBROUTINE any2any(infile,outfile)
 #ifdef ALADIN
     CASE('FA')
     IF (LEN(TRIM(outfile)) == 0 ) outfile = TRIM(infile)//'.fa'
-    CALL  output_2_fa(inkey,         &
-                      nreadkey,      &
+    CALL  output_2_fa(nreadkey,      &
                       outfile,       &
                       allfld)
 #endif
