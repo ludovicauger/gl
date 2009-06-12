@@ -31,10 +31,10 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Local
 
- INTEGER :: i,ii,j,jj,iret,                &
-            lunit,ounit,faunit,            &
-            nreadkey,nsurfkey,		   &
-            lev,knrec,ntyp,   		   &
+ INTEGER :: ii,j,jj,iret,                  &
+            lunit,faunit,                  &
+            nreadkey,nsurfkey,             &
+            knrec,ntyp,                    &
             nreadkey_input,                &
             npar_surf,                     &
             npar_surf_clim,                &
@@ -55,7 +55,7 @@ SUBROUTINE hl2ald(infile,outfile)
  LOGICAL :: read_external_surface = .FALSE.,                     &
             do_estimate_cloud_ice = .FALSE.
 
- TYPE (gribkey)  :: inkey,surfkey,climkey
+ TYPE (gribkey)  :: surfkey,climkey
  TYPE (geometry) :: ingeo,climgeo,intpgeo
  TYPE (levels)   :: inlev
 
@@ -109,10 +109,8 @@ SUBROUTINE hl2ald(infile,outfile)
 
 
  IF (printlev > 0 ) THEN
- WRITE(6,*)'Input geometry:',lunit
+ WRITE(6,*)'Input geometry:'
  CALL print_geo(ingeo)
-! nsurfkey not set yet
-! WRITE(6,*)'Output geometry:',nsurfkey
  WRITE(6,*)'Output geometry:'
  CALL print_geo(outgeo)
  ENDIF
@@ -716,9 +714,17 @@ SUBROUTINE hl2ald(infile,outfile)
  !
 
  DO j=npar_surf_clim + 1,nreadkey 
+
     IF (readkey(j)%nnn == 1) CYCLE
-    CALL biper(allfld(:,:,j),outgeo%nlon,outgeo%nlat,outgeo%nlon_e,outgeo%nlat_e)
+
+    CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
+         1,outgeo%nlon-outgeo%nlon_e,      &
+         outgeo%nlat-outgeo%nlat_e,1,      &
+         outgeo%nlon,allfld(:,:,j),        &
+         .TRUE.,.TRUE.,0)
+
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
+
  ENDDO
 
  !        

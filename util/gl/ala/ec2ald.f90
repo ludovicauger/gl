@@ -28,32 +28,29 @@ SUBROUTINE ec2ald(infile,outfile)
 
  ! Local
 
- INTEGER :: i,ii,j,jj,iret,                &
-            lunit,ounit,faunit,            &
-            nreadkey,nsurfkey,		   &
-            lev,knrec,ntyp,   		   &
+ INTEGER :: i,j,jj,iret,                   &
+            lunit,faunit,                  &
+            nreadkey,nsurfkey,             &
+            knrec,                         &
             nreadkey_input,                &
             npar_surf,                     &
             npar_surf_clim,                &
-            npar_mlev,                     &
-            klsm,kst,ksst
+            npar_mlev
 
  REAL   :: wx,wy
 
  REAL,    ALLOCATABLE ::    uout(:,:),                           &
                             vout(:,:),                           &
                           allfld(:,:,:),                         &
-                         fracfld(:,:,:),                         &
-                         surffld(:,:,:),                         &
                          fullfld(:,:),                           &
-                         wfrsum(:,:),climoro(:,:)
+                         climoro(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
  LOGICAL :: read_external_surface = .FALSE.,                     &
                             lwrap = .FALSE.
 
- TYPE (gribkey)  :: inkey,surfkey,climkey
+ TYPE (gribkey)  :: surfkey,climkey
  TYPE (geometry) :: ingeo,climgeo,filegeo,intpgeo
  TYPE (levels)   :: inlev
 
@@ -191,7 +188,7 @@ SUBROUTINE ec2ald(infile,outfile)
  !
  ! Allocate and initialize fields
  !
- ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),		&
+ ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),             &
           fullfld(ingeo%nlon, ingeo%nlat))
 
   allfld = 0.
@@ -522,9 +519,17 @@ SUBROUTINE ec2ald(infile,outfile)
  !
 
  DO j=npar_surf_clim + 1,nreadkey 
+
     IF (readkey(j)%nnn == 1) CYCLE
-    CALL biper(allfld(:,:,j),outgeo%nlon,outgeo%nlat,outgeo%nlon_e,outgeo%nlat_e)
+
+    CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
+         1,outgeo%nlon-outgeo%nlon_e,      &
+         outgeo%nlat-outgeo%nlat_e,1,      &
+         outgeo%nlon,allfld(:,:,j),        &
+         .TRUE.,.TRUE.,0)
+
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
+
  ENDDO
 
  !        

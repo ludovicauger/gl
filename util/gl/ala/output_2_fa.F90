@@ -27,7 +27,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
 
  ! Local
 
- INTEGER :: j,lev,iret,ounit
+ INTEGER :: j,iret,ounit
 
  REAL,             ALLOCATABLE :: spfld(:),spout(:)
  REAL(KIND=jprb),  ALLOCATABLE :: spout_b(:),gpout_b(:,:)
@@ -118,7 +118,7 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        ! Surface pressure is saved as ln(ps)
        !
-       IF ( readkey(j)%ppp == 001 .OR. 		&
+       IF ( readkey(j)%ppp == 001 .OR.                                &
             readkey(j)%ppp == 152) allfld(:,:,j) = LOG(allfld(:,:,j))
        gpout_b = allfld(:,:,j)
        CALL faienc(iret,ounit,trim(t%cpar),t%flev,trim(t%ctyp),gpout_b,.FALSE.)
@@ -130,7 +130,12 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        IF ( readkey(j)%ppp == 001 ) allfld(:,:,j) = LOG(allfld(:,:,j))
 
-       CALL biper(allfld(:,:,j),outgeo%nlon,outgeo%nlat,outgeo%nlon_e,outgeo%nlat_e)
+       CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
+            1,outgeo%nlon-outgeo%nlon_e,      &
+            outgeo%nlat-outgeo%nlat_e,1,      &
+            outgeo%nlon,allfld(:,:,j),        &
+            .TRUE.,.TRUE.,0)
+
        IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
        CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
        IF (printlev > 1 ) CALL print_gribkey('Transform:',readkey(j))
