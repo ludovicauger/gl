@@ -51,10 +51,9 @@ FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
 FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/tfl/interface \
                                 -I$(FAPATH)/src/local/arp/namelist \
-                                -I$(FAPATH)/src/local/.intfb/ald  \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   :=  -Wl,--start-group  -L$(FAPATH)/lib  -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local  -Wl,--end-group
+FALIB   :=  -Wl,--start-group  -L$(FAPATH)/lib  -lbip.local -lxrd.local -ltal.local -ltfl.local -lxla.local -larp.local -Wl,--end-group
 
 endif
 
