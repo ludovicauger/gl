@@ -227,6 +227,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
  ENDIF
 
+ CALL cross_check_readkey(nreadkey,readkey)
+
  IF (printlev > 0 ) WRITE(6,*)
  IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey'
  IF (printlev > 0 ) WRITE(6,*)
