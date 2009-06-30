@@ -1,10 +1,11 @@
-#ARCH   := ibmecmwf
-
-.DELETE_ON_ERROR:
-
+ARCH    := ibmecmwf
 ROOTDIR := $(PWD)
 
+export ARCH ROOTDIR
+
 include $(ROOTDIR)/config/config.$(ARCH)
+
+.DELETE_ON_ERROR:
 
 ifeq ($(ALADINFLAG),-DALADIN)
    GENLINK   := ala grb mod
@@ -13,7 +14,7 @@ ifeq ($(FLUXFLAG),-DFLUX)
 else
    GLLINK    := xtr $(GENLINK)
 endif
-   ACADLINK  := acadfa ala
+   ACADLINK  := aca ala
 else
    GENLINK   := grb mod
    GLLINK    := xtr $(GENLINK)
@@ -30,120 +31,85 @@ LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 default: gl fldextr obsextr domain_prop xtool
 
-gl          : $(ROOTDIR)/$(ARCH)/bin/gl
-fldextr     : $(ROOTDIR)/$(ARCH)/bin/fldextr
-obsextr     : $(ROOTDIR)/$(ARCH)/bin/obsextr
-acadfa      : $(ROOTDIR)/$(ARCH)/bin/acadfa
-xtool       : $(ROOTDIR)/$(ARCH)/bin/xtool     
-dumpfld     : $(ROOTDIR)/$(ARCH)/bin/dumpfld
-domain_prop : $(ROOTDIR)/$(ARCH)/bin/domain_prop
-htbextr     : $(ROOTDIR)/$(ARCH)/bin/htbextr
+all: default htbextr acadfa dumpfld
 
-clean: clean_gl allclean clean_arch
+clean:
+	-$(RM) -rf $(ARCH)
 
-cleanwrk: cleanobj_gl cleanpp_gl
-
-allclean: 
-	$(MAKE) -C tools clean ARCH=$(ARCH) ROOTDIR=$(ROOTDIR)
-	-$(RM) ./$(ARCH)/bin/*
-	-$(RMDIR) ./$(ARCH)/bin
-	-$(RM) ./$(ARCH)/lib/*
-	-$(RMDIR) ./$(ARCH)/lib
-
-clean_arch:
-	-$(RMDIR) ./$(ARCH)
-
+GENLIBS   := mod grb 
 ifeq ($(ALADINFLAG),-DALADIN)
-   GENDIRS :=  mod grb ala 
 ifeq ($(FLUXFLAG),-DFLUX)
-   GLDIRS := $(GENDIRS) flu xtr prg
+   GLLIBS := flu ala xtr
 else
-   GLDIRS := $(GENDIRS) xtr prg
+   GLLIBS := ala xtr
 endif
-    ACADDIRS := acadfa ala
 else
-   GENDIRS :=  mod grb
-    GLDIRS := $(GENDIRS) xtr prg
+   GLLIBS := xtr
 endif
-XTRDIRS    := $(GENDIRS) xtr prg
-XTOOLDIRS  := $(GENDIRS) sal prg
 
-GLLIBS    := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(GLDIRS))
-ACADLIBS  := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(ACADDIRS))
-XTRLIBS   := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTRDIRS))
-XTOOLLIBS := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLDIRS))
+ACADLIBS   := aca
+XTOOLLIBS  := sal
 
-$(GLLIBS): $(ROOTDIR)/$(ARCH)/bin/depf90mod.x ./$(ARCH)/lib 
-	-$(MKDIR)  $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@)
-	$(MAKE) -C $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@) -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
+$(GENLIBS): depf90mod.x ./$(ARCH)/lib 
+	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
+	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-$(ACADLIBS): $(ROOTDIR)/$(ARCH)/bin/depf90mod.x ./$(ARCH)/lib 
-	-$(MKDIR)  $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@)
-	$(MAKE) -C $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@) -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
+$(GLLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
+	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
+	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-$(XTRLIBS): $(ROOTDIR)/$(ARCH)/bin/depf90mod.x ./$(ARCH)/lib 
-	-$(MKDIR)  $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@)
-	$(MAKE) -C $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@) -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
+$(ACADLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
+	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
+	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-$(XTOOLLIBS): $(ROOTDIR)/$(ARCH)/bin/depf90mod.x ./$(ARCH)/lib 
-	-$(MKDIR)  $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@)
-	$(MAKE) -C $(ARCH)/$(patsubst $(ROOTDIR)/$(ARCH)/lib/%.a,%,$@) -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
+$(XTRLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
+	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
+	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-.PHONY : $(GLLIBS) $(ACADLIBS) $(XTRLIBS) $(XTOOLLIBS)
+$(XTOOLLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
+	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
+	$(MAKE) -C $(ARCH)/$@ -f $(ROOTDIR)/makegl.mk ARCH=$(ARCH) TOROOT=.. $@
 
-$(ROOTDIR)/$(ARCH)/bin/gl: $(ARCH) $(GLLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/gl.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
+.PHONY : $(GENLIBS) $(GLLIBS) $(ACADLIBS) $(XTRLIBS) $(XTOOLLIBS)
 
-$(ROOTDIR)/$(ARCH)/bin/fldextr: $(ARCH) $(XTRLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/fldextr.o $(LIBSXTR) $(FALIB) $(LIBSXTR) $(EMOSLIB) $(LDFLAGS) -o $@
+gl: $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-$(ROOTDIR)/$(ARCH)/bin/htbextr: $(ARCH) $(XTRLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/htbextr.o $(LIBSXTR) $(FALIB) $(LIBSXTR) $(EMOSLIB) $(LDFLAGS) -o $@
+fldextr: $(XTRLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(FALIB) $(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-$(ROOTDIR)/$(ARCH)/bin/obsextr: $(ARCH) $(XTRLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/obsextr.o $(LIBSXTR) $(FALIB) $(LIBSXTR) $(EMOSLIB) $(LDFLAGS) -o $@
+htbextr: $(XTRLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+
+obsextr: $(XTRLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
 ifeq ($(ALADINFLAG),-DALADIN)
-$(ROOTDIR)/$(ARCH)/bin/acadfa: $(ARCH) $(ACADLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/acadfa.o $(LIBSACAD) $(FALIB) $(LIBSACAD) $(EMOSLIB) $(LDFLAGS) -o $@
+acadfa: $(ACADLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSACAD) $(FALIB) $(LIBSACAD) $(FALIB) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 endif
 
-$(ROOTDIR)/$(ARCH)/bin/xtool: $(ARCH) $(XTOOLLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/xtool.o $(LIBSXTOOL) $(FALIB) $(LIBSXTOOL) $(FALIB) $(EMOSLIB) $(LDFLAGS) -o $@
+xtool: $(XTOOLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTOOL) $(FALIB) $(LIBSXTOOL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-$(ROOTDIR)/$(ARCH)/bin/domain_prop: $(ARCH) $(GLLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/domain_prop.o $(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
+domain_prop: $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-$(ROOTDIR)/$(ARCH)/bin/dumpfld: $(ARCH) $(GLLIBS)
-	$(LD) $(ROOTDIR)/$(ARCH)/prg/dumpfld.o $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB) $(LDFLAGS) -o $@
-
-clean_gl: cleanobj_gl cleanpp_gl
-	-for dir in $(GLDIRS) ; do \
-	$(RM) -rf $(ARCH)/$$dir ; \
-	done ;
-
-cleanobj_gl:
-	-for dir in $(GLDIRS) ; do \
-	$(RM) $(ARCH)/$$dir/*.o ; \
-	done ;
-
-cleanpp_gl:
-	-for dir in $(GLDIRS) ; do \
-	$(RM) $(ARCH)/$$dir/*_pp.* ; \
-	done ;
+dumpfld: $(GLLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
 # MISC tasks
-
 ./$(ARCH):
-	-$(MKDIR) ./$(ARCH)
-	-$(MKDIR) ./$(ARCH)/bin
-	-$(MKDIR) ./$(ARCH)/lib
+	test -d $@ || $(MKDIR) $@
 
 ./$(ARCH)/bin: ./$(ARCH)
-	-$(MKDIR) ./$(ARCH)/bin
+	test -d $@ || $(MKDIR) $@
 
 ./$(ARCH)/lib: ./$(ARCH)
-	-$(MKDIR) ./$(ARCH)/lib
+	test -d $@ || $(MKDIR) $@
 
-$(ROOTDIR)/$(ARCH)/bin/depf90mod.x: ./$(ARCH)
+./$(ARCH)/prg: ./$(ARCH) ./$(ARCH)/bin
+	test -d $@ || $(MKDIR) $@
+
+depf90mod.x: ./$(ARCH)/bin
 	$(MAKE) -C tools -f Makefile ARCH=$(ARCH) ROOTDIR=$(ROOTDIR) $(ROOTDIR)/$(ARCH)/bin/depf90mod.x
