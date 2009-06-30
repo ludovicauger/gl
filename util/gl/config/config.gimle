@@ -7,11 +7,12 @@ CPP        := /lib/cpp -E -traditional
 
 # C
 CC      := icc 
-CCFLAGS := -O2 -xP -g  $(MACHINECPP) 
+CCFLAGS := -O2 -xS -g  $(MACHINECPP) 
 
 # Fortran
 FC := ifort
-MYFCFLAGS := -O2 -traceback -g  -i4 -r8  -DLITTLE_ENDIAN 
+MYFCFLAGS := -O2 -xS -traceback -g  -i4 -r8  -DLITTLE_ENDIAN -pg
+MYFCFLAGS := -O0 -traceback -g  -i4 -r8  -DLITTLE_ENDIAN -CB
 
 # Modules
 MODNAME = $(shell echo $(*F) | tr "[:upper:]" "[:lower:]")
@@ -19,7 +20,7 @@ MODEXT := mod
 
 # Link
 LD          := $(FC)
-LDFLAGS     := -fpe0 -traceback -lsvml -g 
+LDFLAGS     := -O0 -traceback -g -CB
 
 # AR
 AR      := ar
@@ -37,7 +38,7 @@ RMDIR   := rmdir
 ALADINFLAG := -DALADIN
 
 ifeq ($(ALADINFLAG),-DALADIN)
-FAPATH  := $(ROOTPACK)/$(REVISION)_$(BRANCH).$(VERSION).$(LIBFRT).$(OPTION)
+FAPATH := /nobackup/smhid0/sm_uandr/rootpack/35h1_main.01.INTEL10_1_017.x
 
 FAMOD   :=                      -I$(FAPATH)/src/local/tal/module \
                                 -I$(FAPATH)/src/local/arp/module \
@@ -49,7 +50,7 @@ FAINC   :=                      -I$(FAPATH)/src/local/tal/interface \
                                 -I$(FAPATH)/src/local/arp/namelist \
                                 -I$(FAPATH)/src/local/.intfb/arp
 
-FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -larp.local -lxrd.local -larp.local -Xlinker -\)  -lunsxref-verbose.local
+FALIB   := -L$(FAPATH)/lib -Xlinker -\( -lbip.local -larp.local -ltal.local -ltfl.local -lxla.local -lxrd.local -ldummyodb.local -Xlinker -\)  -lunsxref-verbose.local
 
 endif
 
@@ -61,7 +62,7 @@ CPPFLAGS := $(ALADINFLAG) -I$(ROOTDIR)/inc $(FAINC) -DLITTLE_ENDIAN
 MODEXTS=-E F90 -E F -E f90
 
 # EMOSLIB
-EMOSLIB := -L$(AUXLIBS) -lgribex -lbufr
+EMOSLIB := -L/home/harmonie/auxlibs/auxlibs_installer.1.3/lib/ -lgribex -lbufr 
 
 # MPI
 
