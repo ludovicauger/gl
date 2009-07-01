@@ -72,16 +72,16 @@ $(XTOOLLIBS): depf90mod.x ./$(ARCH)/lib $(GENLIBS)
 
 .PHONY : $(GENLIBS) $(GLLIBS) $(ACADLIBS) $(XTRLIBS) $(XTOOLLIBS)
 
-gl: $(GLLIBS) ./$(ARCH)/prg
+gl: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-fldextr: $(XTRLIBS) ./$(ARCH)/prg
+fldextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(FALIB) $(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-htbextr: $(XTRLIBS) ./$(ARCH)/prg
+htbextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-obsextr: $(XTRLIBS) ./$(ARCH)/prg
+obsextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
 ifeq ($(ALADINFLAG),-DALADIN)
@@ -89,13 +89,13 @@ acadfa: $(ACADLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSACAD) $(FALIB) $(LIBSACAD) $(FALIB) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 endif
 
-xtool: $(XTOOLLIBS) ./$(ARCH)/prg
+xtool: $(GENLIBS) $(XTOOLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTOOL) $(FALIB) $(LIBSXTOOL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-domain_prop: $(GLLIBS) ./$(ARCH)/prg
+domain_prop: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
-dumpfld: $(GLLIBS) ./$(ARCH)/prg
+dumpfld: $(GENLIBS) $(GLLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSGL) $(FALIB) $(LIBSGL) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
 # MISC tasks
