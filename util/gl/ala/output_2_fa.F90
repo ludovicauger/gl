@@ -130,11 +130,13 @@ SUBROUTINE output_2_fa(nreadkey,outfile,allfld)
        !
        IF ( readkey(j)%ppp == 001 ) allfld(:,:,j) = LOG(allfld(:,:,j))
 
+       gpout_b = allfld(:,:,j)
        CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
             1,outgeo%nlon-outgeo%nlon_e,      &
             outgeo%nlat-outgeo%nlat_e,1,      &
-            outgeo%nlon,allfld(:,:,j),        &
+            outgeo%nlon,gpout_b,              &
             .TRUE.,.TRUE.,0)
+       allfld(:,:,j) = gpout_b
 
        IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
        CALL gps(spfld,nspec,allfld(:,:,j),outgeo%nlon,outgeo%nlat)
