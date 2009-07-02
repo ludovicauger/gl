@@ -8,6 +8,7 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Modules
 
+ USE parkind1,  ONLY : jprb
  USE types,     ONLY : geometry,gribkey,levels
  USE griblist,  ONLY : glist,lgribprint,lgribinfo,maxkey,               &
                        soft_check_key,check_geo,print_geo,print_gribkey,&
@@ -49,6 +50,8 @@ SUBROUTINE hl2ald(infile,outfile)
                          surffld(:,:,:),                         &
                          fullfld(:,:),                           &
                          wfrsum(:,:),climoro(:,:)
+ 
+ REAL(KIND=jprb), ALLOCATABLE :: gptmp(:,:)
 
  LOGICAL, ALLOCATABLE :: ltmp(:,:)
 
@@ -142,7 +145,8 @@ SUBROUTINE hl2ald(infile,outfile)
 
  ! Allocate fields
  ALLOCATE(allfld(outgeo%nlon,outgeo%nlat,nreadkey),            & 
-          fullfld(ingeo%nlon, ingeo%nlat))
+          fullfld(ingeo%nlon, ingeo%nlat),                     &
+           gptmp(outgeo%nlon,outgeo%nlat))
 
 
   allfld = 0.
@@ -717,11 +721,13 @@ SUBROUTINE hl2ald(infile,outfile)
 
     IF (readkey(j)%nnn == 1) CYCLE
 
+    gptmp = allfld(:,:,j)
     CALL ETIBIHIE(outgeo%nlon,outgeo%nlat, &
          1,outgeo%nlon-outgeo%nlon_e,      &
          outgeo%nlat-outgeo%nlat_e,1,      &
-         outgeo%nlon,allfld(:,:,j),        &
+         outgeo%nlon,gptmp,                &
          .TRUE.,.TRUE.,0)
+    allfld(:,:,j) = gptmp 
 
     IF (printlev > 1 ) CALL print_gribkey('Biper:',readkey(j))
 
@@ -746,7 +752,7 @@ SUBROUTINE hl2ald(infile,outfile)
                    allfld(:,:,1:nreadkey))
 
  ! Clear memory
- DEALLOCATE(allfld,climoro,ltmp)
+ DEALLOCATE(allfld,climoro,ltmp,gptmp)
 
  RETURN
 
