@@ -38,9 +38,13 @@ MODULE namelist_control
             gplat(maxp),gplon(maxp),    &
             polster_projlat
 
+ REAL    :: rvalue                         ! Percentile value for SAL verification
  REAL    :: thres_scale                    ! Thereshold scaling number for SAL verification
-                                           ! thresh_scale>0, threshold=maxval/thresh_scale
-                                           ! thresh_scale<=0, threshold=abs(thresh_scale) 
+                                           ! thresh_scale>0, 
+                                           ! threshold=("rvalue" percentile of maxval)/thresh_scale
+                                           ! thresh_scale<=0, 
+                                           ! threshold=abs(thresh_scale) 
+
  REAL    :: misval                         ! Missing value number for SAL verification
  INTEGER :: salff                          ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
@@ -98,7 +102,7 @@ MODULE namelist_control
            polster_projlat,                        &
            vint_z_order,                           &
            operator,                               &
-           thres_scale,                            &
+           thres_scale,rvalue,                     &
            outkey,misval,salff,salmaxobj,          &
            mars_oro_param
  
@@ -138,6 +142,7 @@ MODULE namelist_control
 
   polster_projlat = 60.
   
+  rvalue      = 0.95
   thres_scale = 15.
 
   vint_z_order    = 1

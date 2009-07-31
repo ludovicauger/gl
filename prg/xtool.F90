@@ -663,7 +663,7 @@ PROGRAM xtool
                           fld(:,:,1),fld(:,:,2),            &
                           cyear,cmonth,cday,caccu,          &
                           missing_data,outsize,             &
-                          thres_scale)
+                          thres_scale,rvalue)
 
        CASE DEFAULT
 
@@ -741,7 +741,7 @@ PROGRAM xtool
                           fld(:,:,1),fld(:,:,3),            &
                           cyear,cmonth,cday,caccu,          &
                           missing_data,outsize,             &
-                          thres_scale)
+                          thres_scale,rvalue)
 
        CASE DEFAULT
 
