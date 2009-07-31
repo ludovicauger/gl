@@ -1,27 +1,36 @@
       subroutine amplitude_common(nx,ny,pmod,pobs,cmod,cobs,amp,summod,
-     &     sumobs,threshmod,threshobs,thresh_scale,A,B,C,D)
+     &     sumobs,threshmod,threshobs,thresh_scale,rvalue,A,B,C,D)
       
-c------------------------------------------------------------------------
+c     -------------------------------------------------------------------
 c     computation of the A (=amplitude) from the SAL: idea from H.Wernli,
-c     co-workers: M.Paulat and C.Frei
+c     co-workers are M.Paulat and C.Frei
 c     
 c     Author: M.Paulat                                Date: December 2005
-c------------------------------------------------------------------------
+c     
+c     UPDATE August 2008 (Matthias Zimmer)
+c 
+c     Determination of Contour Threshold with the 95 Percentile instead of 
+c     the maximum precipitation value. 
+c     new variable: rvalue (given in namelist, 95 percentile default)     
+c     -------------------------------------------------------------------
       
       implicit none
       
       integer i,j
-      integer nx,ny,cmod,cobs
+      integer nx,ny,cmod,cobs,iobs,imod,nmod,nobs
       real pmod(nx,ny),pobs(nx,ny)
-      real summod,sumobs
+      real summod,sumobs,sobs(nx*ny),smod(nx*ny)
       real amp,model,beob  
       real threshmod,threshobs,thresh_scale
       integer A,B,C,D
+      real rvalue
       
       summod=0.
       sumobs=0.
       threshmod=0.
       threshobs=0.
+      iobs      = 0
+      imod      = 0
       
       do i=1, nx
          do j=1, ny
@@ -31,34 +40,58 @@ c------------------------------------------------------------------------
             if (pobs(i,j) .gt. 0.) then
                sumobs=sumobs+pobs(i,j)
             endif   
+            if (pmod(i,j).ge.0.1)then 
+               imod=imod+1
+               smod(imod)=pmod(i,j)
+            endif
+             if (pobs(i,j).ge.0.1)then 
+                iobs=iobs+1
+                sobs(iobs)=pobs(i,j)
+            endif
          enddo
       enddo        
+
+c     Fixed (thresh_scale<=0) or changing (thresh_scale>0) threshold
       if (thresh_scale .gt. 0 ) then 
-        if (maxval(pmod) .ge. 0.1) then
-           threshmod=maxval(pmod)/thresh_scale
+
+c       model
+        if (imod.gt.0) then
+           call sort(imod,smod(1:imod))
+           nmod = nint(rvalue*imod)
+           threshmod = smod(nmod)/thresh_scale
         else
            threshmod=-9.999
            summod=0.
         endif
-        if (maxval(pobs) .ge. 0.1) then
-           threshobs=maxval(pobs)/thresh_scale
+
+c       observation
+        if (iobs.gt.0) then
+           call sort(iobs,sobs(1:iobs))
+           nobs = nint(rvalue*iobs)
+           threshobs=sobs(nobs)/thresh_scale
         else
            threshobs=-9.999
            sumobs=0.
         endif
+
       else
+
+c       model
         if (maxval(pmod) .ge. 0.1) then
            threshmod=abs(thresh_scale)
         else
            threshmod=-9.999
            summod=0.
         endif
+
+c       observation
         if (maxval(pobs) .ge. 0.1) then
            threshobs=abs(thresh_scale)
         else
            threshobs=-9.999
            sumobs=0.
         endif
+
       endif
 
 C     calculation of the amount per gp within a chosen area (catchment)
@@ -91,3 +124,86 @@ C     calculation of the amount per gp within a chosen area (catchment)
       
       return
       end
+
+c     -------------------------------------------------------------------
+      SUBROUTINE sort(n,arr)
+c     -------------------------------------------------------------------
+      implicit none
+
+      INTEGER n,M,NSTACK
+      REAL  arr(n)
+      PARAMETER (M=7,NSTACK=50)
+      INTEGER i,ir,j,jstack,k,l,istack(NSTACK)
+      REAL a,temp
+
+      jstack=0
+      l=1
+      ir=n
+ 1    if(ir-l.lt.M)then
+         do  j=l+1,ir
+           a=arr(j)
+           do i=j-1,l,-1
+              if(arr(i).le.a)goto 2
+              arr(i+1)=arr(i)
+           enddo
+           i=l-1
+ 2         arr(i+1)=a
+         enddo
+         if(jstack.eq.0)return
+         ir=istack(jstack)
+         l=istack(jstack-1)
+         jstack=jstack-2
+      else
+         k=(l+ir)/2
+         temp=arr(k)
+         arr(k)=arr(l+1)
+         arr(l+1)=temp
+         if (arr(l).gt.arr(ir))then
+            temp=arr(l)
+            arr(l)=arr(ir)
+            arr(ir)=temp
+         endif
+         if(arr(l+1).gt.arr(ir))then
+            temp=arr(l+1)
+            arr(l+1)=arr(ir)
+            arr(ir)=temp
+         endif
+         if(arr(l).gt.arr(l+1))then
+            temp=arr(l)
+            arr(l)=arr(l+1)
+            arr(l+1)=temp
+         endif
+         i=l+1
+         j=ir
+         a=arr(l+1)
+ 3       continue
+         i=i+1
+         if(arr(i).lt.a)goto 3
+ 4       continue
+         j=j-1
+         if(arr(j).gt.a)goto 4
+         if(j.lt.i)goto 5
+         temp=arr(i)
+         arr(i)=arr(j)
+         arr(j)=temp
+         goto 3
+ 5       arr(l+1)=arr(j)
+         arr(j)=a
+         jstack=jstack+2
+         if(jstack.gt.NSTACK) then
+           write(*,*) 'NSTACK too small in sort'
+           CALL abort
+         endif
+         if(ir-i+1.ge.j-l)then
+            istack(jstack)=ir
+            istack(jstack-1)=i
+            ir=j-1
+         else
+            istack(jstack)=j-1
+            istack(jstack-1)=l
+            l=i
+         endif
+      endif
+      goto 1
+      
+      END
