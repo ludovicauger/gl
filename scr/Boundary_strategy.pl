@@ -123,7 +123,7 @@ $first_dtg = 0;
 $hh_offset = substr($dtg,8,2) % $bdcycle ;
 $i         = 0;
 
-for ($i; $i <= $ll; $i = $i + $bdint) {
+for ($i; $i <= $ll + $bdint - 1; $i = $i + $bdint) {
 
      $nsearch = 0;
   $found_file = 0;

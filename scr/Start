@@ -46,7 +46,7 @@ QSUB=
 
 . sms/config_exp.h
 
-# Find longest forecast length
+# Find longest forecast and boundary file lengths
 # mSMS needs this for the PLAYFILE
 export LLMAX=0
 if [ "$LL" ] ;then
@@ -55,6 +55,9 @@ fi
 if [ "$LLMAIN" ] ; then
    [[ $LLMAIN -gt $LLMAX ]] && LLMAX=$LLMAIN
 fi
+export BDLLMAX=0
+bdllmax=$(( $LLMAX + $BDINT - 1 ))
+BDLLMAX=$(( $bdllmax - $bdllmax % $BDINT ))
 
 
 #===== preparatory actions

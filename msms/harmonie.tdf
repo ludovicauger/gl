@@ -112,7 +112,7 @@ endif
          family Boundaries
             trigger ( Climate == complete )
                task Boundary_strategy
-loop(N,0,$ENV{LLMAX},$ENV{BDINT})
+loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
             family LBC@N@
                trigger ( Boundary_strategy == complete )
                task ExtractBD
