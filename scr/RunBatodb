@@ -82,11 +82,11 @@ function lamflag_namelist {
     LSYNOP=T
  fi
 
- if [ $AIRCRAFT_OBS -eq 1 ] ; then
+ if [ $AIRCRAFT_OBS -eq 1 -a $1 -eq VAR ] ; then
     LAIREP=T
  fi
 
- if [ $BUOY_OBS -eq 1 ] ; then
+ if [ $BUOY_OBS -eq 1 -a $1 -eq VAR ] ; then
     LDRIBU=T
  fi
 
@@ -94,7 +94,7 @@ function lamflag_namelist {
     LTEMP=T
  fi
 
- if [ $PILOT_OBS -eq 1 ] ; then
+ if [ $PILOT_OBS -eq 1 -a $1 -eq VAR ] ; then
     LPILOT=T
  fi
 
@@ -107,7 +107,7 @@ function lamflag_namelist {
     LSATEM=T
  fi
 
- if [ $PAOB_OBS -eq 1 ] ; then
+ if [ $PAOB_OBS -eq 1 -a $1 = VAR ] ; then
     LPAOB=T
  fi
 
@@ -116,7 +116,7 @@ function lamflag_namelist {
     exit
  fi
 
- if [ $SCATT_OBS -eq 1 ] ; then
+ if [ $SCATT_OBS -eq 1 -a $1 -eq VAR ] ; then
     LSCATT=T
  fi
 
@@ -384,8 +384,8 @@ if [ $ANASURF = "CANARI" ] ; then
 		fi
 
 		dat=${YMD}${HH}
-		echo "`mandtg ${dat} + -3`0000"  > ficdate
-		echo "`mandtg ${dat} +  3`0000" >> ficdate
+		echo "`mandtg ${dat} + -1`3000"  > ficdate
+		echo "`mandtg ${dat} +  0`3000" >> ficdate
 
 		#--- get Namelist
         lamflag_namelist CANARI
