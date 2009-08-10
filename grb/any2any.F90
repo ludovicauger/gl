@@ -55,7 +55,7 @@ SUBROUTINE any2any(infile,outfile)
  INTEGER :: i,j,jj,iret,                &
             lunit,ounit,                &
             nreadkey,npppkey,           &
-            ikey
+            ikey,u_ind,v_ind 
 
  REAL    :: insize,outsize
 
@@ -370,6 +370,14 @@ SUBROUTINE any2any(infile,outfile)
     ! Close files and clear memory
     !
 
+    DO i=1,nuvkey
+       IF ( .NOT. uvkey(i)%lwrite ) THEN
+          WRITE(6,*)'Values left in U/V bufr'
+          CALL print_gribkey('Left:',readkey(jj))
+          CALL abort
+       ENDIF
+    ENDDO
+
     CALL aclose(lunit,input_format ,'READ' ,iret)
     CALL aclose(ounit,output_format,'WRITE',iret)
     CALL clear_interpol
@@ -426,37 +434,56 @@ SUBROUTINE any2any(infile,outfile)
     !
     J_LOOP : DO j=1,nreadkey
 
-    IF ( readkey(j)%ppp == 33 ) THEN
+       u_ind = 0
+       v_ind = 0
 
+       IF ( readkey(j)%ppp == 33 ) THEN
+            u_ind = j
             DO jj=1,nreadkey
-
                IF ( readkey(jj)%ppp == 34             .AND.  &
                     readkey(jj)%ttt == readkey(j)%ttt .AND.  &
                     readkey(jj)%lll == readkey(j)%lll       ) THEN
-
-                    CALL rotate_winds(ingeo,outgeo,     &
-                         allfld(:,:,j),allfld(:,:,jj),  &
-                         uout,vout)
-
-                    allfld(:,:,j ) = uout
-                    allfld(:,:,jj) = vout
-
-                    IF (printlev > 1 ) WRITE(6,*)
-                    IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))
-                    IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey(jj))
-
-                    CYCLE J_LOOP
-
+                    v_ind = jj
+                    EXIT J_LOOP
                ENDIF
-
             ENDDO
+       ENDIF
 
-            CALL print_gribkey('Missing v:',readkey(j))
+       IF ( u_ind == 0 ) THEN
+          IF ( readkey(j)%ppp == 34 ) THEN
+            v_ind = j
+            DO jj=1,nreadkey
+               IF ( readkey(jj)%ppp == 33             .AND.  &
+                    readkey(jj)%ttt == readkey(j)%ttt .AND.  &
+                    readkey(jj)%lll == readkey(j)%lll       ) THEN
+                    u_ind = jj
+                    EXIT J_LOOP
+               ENDIF
+            ENDDO
+          ENDIF
+       ENDIF
+
+    ENDDO J_LOOP
+
+    IF ( u_ind /= 0 .AND. v_ind /= 0 ) THEN
+
+       CALL rotate_winds(ingeo,outgeo,            &
+            allfld(:,:,u_ind),allfld(:,:,v_ind),  &
+            uout,vout)
+
+       allfld(:,:,u_ind) = uout
+       allfld(:,:,v_ind) = vout
+
+       IF (printlev > 1 ) WRITE(6,*)
+       IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey( j))
+       IF (printlev > 1 ) CALL print_gribkey('Rotate:',readkey(jj))
+
+    ELSEIF ( u_ind /= 0 .OR. v_ind /= 0 ) THEN
+
+            WRITE(6,*)'Missing U/V for rotation'
             CALL abort
 
     ENDIF
-
-    ENDDO J_LOOP
 
     DEALLOCATE(uout,vout)
 

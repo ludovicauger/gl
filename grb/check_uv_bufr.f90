@@ -64,6 +64,9 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
    ALLOCATE(u(outgeo%nlon,outgeo%nlat))
    ALLOCATE(v(outgeo%nlon,outgeo%nlat))
+
+   uvkey(i)%lwrite = .TRUE.
+   inkey%lwrite    = .TRUE.
    
    IF ( inkey%ppp == 33 ) THEN
       CALL rotate_winds(ingeo,outgeo,     &
@@ -77,7 +80,6 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
 
       fld = v
       CALL general_output(ounit,uvkey(i),u,output_format)
-
    ENDIF
 
    DEALLOCATE(u,v)
@@ -89,8 +91,9 @@ SUBROUTINE check_uv_buffer(ounit,output_format,   &
    !
 
   nuvkey = nuvkey + 1
-  uvkey(nuvkey) = inkey
-  inkey%lwrite = .FALSE.
+  uvkey(nuvkey)     = inkey
+  uvkey(nuvkey)%lwrite = .FALSE.
+  inkey%lwrite      = .FALSE.
   uvfld(:,:,nuvkey) = fld
 
  ENDIF
