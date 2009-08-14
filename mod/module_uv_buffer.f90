@@ -28,16 +28,31 @@ MODULE uv_buffer
 
   IMPLICIT NONE
 
+
+  ! Input/output
   INTEGER, INTENT(IN) :: nlon,nlat,nkey
   TYPE(gribkey), INTENT(IN) :: key(nkey)
 
-  INTEGER :: i
+  ! Parameters
+  INTEGER, PARAMETER :: nuvlist        = 2
+  INTEGER, PARAMETER :: uvlist(nuvlist)=(/033,034/)
+
+  ! Local variables
+  INTEGER :: i,j
+
+  !-------------------------------------------------------
 
   CALL clear_uv_buffer
 
   nuvkey = 0
-  DO i=1,nkey
-     IF ( key(i)%ppp == 033 ) nuvkey = nuvkey +1
+  DO j=1,nuvlist
+
+     DO i=1,nkey
+        IF ( key(i)%ppp == uvlist(j) ) nuvkey = nuvkey +1
+     ENDDO
+
+     IF ( nuvkey > 0 ) EXIT
+    
   ENDDO
 
   ALLOCATE(uvfld(nlon,nlat,nuvkey),uvkey(nuvkey))
