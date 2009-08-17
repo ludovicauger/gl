@@ -48,7 +48,7 @@ else
 endif
 
 ACADLIBS   := aca
-XTOOLLIBS  := sal
+XTOOLLIBS  := sal $(GLLIBS)
 
 $(GENLIBS): depf90mod.x ./$(ARCH)/lib 
 	test -d $(ARCH)/$@ || $(MKDIR) $(ARCH)/$@
