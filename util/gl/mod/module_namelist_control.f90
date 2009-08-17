@@ -7,6 +7,7 @@ MODULE namelist_control
 
  SAVE
 
+ INTEGER, PARAMETER :: maxxkey    = 10   ! Maximum number of levels to be read from namelist
  INTEGER, PARAMETER :: maxl       = 200  ! Maximum number of levels to be read from namelist
  INTEGER, PARAMETER :: maxp       = 1000 ! Maximum number of points to be read from namelist
  INTEGER, PARAMETER :: max_atmkey = 15   ! Maximum number of extra fields in the
@@ -66,6 +67,8 @@ MODULE namelist_control
                                            ! interpolation
  LOGICAL :: lresample     = .FALSE.        ! Resample to output grid
 
+ LOGICAL :: change_keys   = .FALSE.
+
  CHARACTER(LEN=50) :: climate_file = 'climate_aladin'     ! Name of climate file when creating LBC
  CHARACTER(LEN=10) :: input_format  = 'GRIB'              ! Format of input file
  CHARACTER(LEN=10) :: output_format = 'GRIB'              ! Format of output file
@@ -74,6 +77,7 @@ MODULE namelist_control
  TYPE (geometry) :: outgeo ; SAVE outgeo  ! Output geometry
 
  TYPE (gribkey)  :: readkey(maxkey)     ; SAVE readkey
+ TYPE (gribkey)  :: xkey(maxxkey,2:3)   ; SAVE xkey
  TYPE (gribkey)  ::  pppkey(maxkey)     ; SAVE pppkey
  TYPE (shortkey) ::  atmkey(max_atmkey) ; SAVE atmkey
  TYPE (shortkey) :: mlevkey(max_atmkey) ; SAVE mlevkey
@@ -95,7 +99,7 @@ MODULE namelist_control
            lnhdyn,                                 &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
-           readkey,pppkey,atmkey,                  &
+           readkey,pppkey,atmkey,xkey,             &
            lfihh,lfimn,                            &
            lfiyy,lfimm,lfidd,lfill,                &
            lffmin,ffmin,                           &
@@ -104,7 +108,8 @@ MODULE namelist_control
            operator,                               &
            thres_scale,rvalue,                     &
            outkey,misval,salff,salmaxobj,          &
-           mars_oro_param
+           mars_oro_param,                         &
+           change_keys
  
  ! --------------------------------------------------------
  ! --------------------------------------------------------
@@ -179,6 +184,12 @@ MODULE namelist_control
 
   ! Orography setting, contains PAR,TYPE,LEV
   mars_oro_param = (/129,001,109/)
+
+  !
+  ! Extra keys
+  !
+  change_keys = .FALSE.
+  xkey        = gribkey(-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,0,-1,0.,0.,0.,'#',.TRUE.)
 
   RETURN
 

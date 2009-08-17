@@ -321,10 +321,10 @@ PROGRAM xtool
  ELSE
     WRITE(6,'(2A)')'First  file:',TRIM(fhead(1)%file)
     WRITE(6,'(2A)')'Second file:',TRIM(fhead(2)%file)
-    IF ( nid == 3 ) WRITE(6,*)'Third  file:',TRIM(fhead(3)%file)
+    IF ( nid == 3 ) WRITE(6,'(2A)')'Third  file:',TRIM(fhead(3)%file)
  ENDIF
 
- WRITE(6,*)'Operator is ',TRIM(operator)
+ WRITE(6,'(2A)')'Operator is ',TRIM(operator)
  WRITE(6,*)'nid is',nid
 
  ! Set current dtg
@@ -455,6 +455,12 @@ PROGRAM xtool
     key=readkey(j)
 
     DO id = 1,nid
+
+       !
+       ! Switch reading key if requested
+       !
+
+       IF ( change_keys .AND. id > 1 ) key=xkey(j,id)
 
        IF ( ALLOCATED(tmp) ) DEALLOCATE(tmp)
        ALLOCATE(tmp(fhead(id)%geo%nlon,fhead(id)%geo%nlat))
