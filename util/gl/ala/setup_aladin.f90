@@ -247,8 +247,8 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! outgeo%nlev < ingeo%nlev
  !
 
- DO i=1,MAX(outgeo%nlev,glist%geo%nlev)
-    DO j = 1,npar_mlev
+ DO j = 1,npar_mlev
+    DO i=1,MAX(outgeo%nlev,glist%geo%nlev)
 
        iis = iie + 1
        iie = iis

@@ -33,7 +33,6 @@ SUBROUTINE ec2ald(infile,outfile)
             lunit,faunit,                  &
             nreadkey,nsurfkey,             &
             knrec,                         &
-            nreadkey_input,                &
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev
@@ -264,21 +263,15 @@ SUBROUTINE ec2ald(infile,outfile)
  jj = surfkey%pos
 
  !
- ! Set correct number of levels to read
+ ! Loop over all fields in the infile 
+ ! read and interpolate them
  !
 
- IF (outgeo%nlev > ingeo%nlev ) THEN
-    nreadkey_input = nreadkey - ( outgeo%nlev - ingeo%nlev ) * npar_mlev
- ELSE
-    nreadkey_input = nreadkey
- ENDIF
+ DO j=jj,nreadkey
 
- DO j=jj,nreadkey_input
 
-    !
-    ! Loop over all fields in the infile 
-    ! read and interpolate them
-    !
+    ! Skip non existing levels
+    IF (readkey(j)%ttt == 109 .AND. readkey(j)%lll > ingeo%nlev ) CYCLE
 
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),   &
                fullfld(1:filegeo%nlon,1:filegeo%nlat))
@@ -332,9 +325,11 @@ SUBROUTINE ec2ald(infile,outfile)
  ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat),        &
           vout(intpgeo%nlon,intpgeo%nlat))
 
- J_LOOP : DO j=1,nreadkey_input
+ J_LOOP : DO j=1,nreadkey
 
-    IF ( readkey(j)%ppp == 131 ) THEN
+    IF ( readkey(j)%ppp == 131         .AND.         &
+         readkey(j)%ttt == 109         .AND.         &
+         readkey(j)%lll <= ingeo%nlev ) THEN
 
             DO jj=1,nreadkey
 
@@ -411,23 +406,28 @@ SUBROUTINE ec2ald(infile,outfile)
  ENDIF
 
  !
- ! Make sure we don't was time on vertical interpolation
+ ! Make sure we don't waste time on vertical interpolation
  ! on atmospheric fields we haven't found
+ ! Check level 1 and assume the same for the other levels
  !
 
- DO jj=1,npar_mlev
-    DO j=1,nreadkey_input
-       IF ( readkey(j)%pos /= -1 ) CYCLE
-       IF ( mlevkey(jj)%ppp == readkey(j)%ppp ) THEN
-           mlevkey(jj)%intpm = -1
-           EXIT
-       ENDIF
-    ENDDO
+ DO jj=5,npar_mlev
+
+    surfkey%ppp = mlevkey(jj)%ppp
+    surfkey%lll = 001
+    surfkey%ttt = 109
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+
+    IF ( readkey(surfkey%pos)%pos /= -1 ) CYCLE
+    mlevkey(jj)%intpm = -1
+
  ENDDO
 
  !        
  ! Vertical interpolation
  !
+
+ WRITE(6,*)'Call the vertical interpolation'
 
  CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,      &
               intpgeo,                                    &
@@ -436,14 +436,6 @@ SUBROUTINE ec2ald(infile,outfile)
               climoro(1:intpgeo%nlon,1:intpgeo%nlat))
 
  DEALLOCATE(inlev%af,inlev%bf)
-
- !
- ! Adjust the number of fields if output levels are less then input levels
- !
-
- IF (outgeo%nlev < ingeo%nlev ) THEN
-    nreadkey = nreadkey - ( ingeo%nlev - outgeo%nlev ) * npar_mlev
- ENDIF
 
  WRITE(6,*)'Done the vertical interpolation'
 
