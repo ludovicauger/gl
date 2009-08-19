@@ -18,27 +18,30 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  INTEGER,       INTENT(IN   ) :: npar_mlev,nreadkey,nlevin
  TYPE(gribkey), INTENT(INOUT) :: readkey(nreadkey)
  TYPE(geometry),INTENT(INOUT) :: intpgeo
- REAL,          INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
+ REAL, TARGET,  INTENT(INOUT) :: allfld(intpgeo%nlon,intpgeo%nlat,nreadkey)
  REAL,          INTENT(IN   ) :: inafull(nlevin),inbfull(nlevin)
  REAL,          INTENT(INOUT) :: fiout(intpgeo%nlon,intpgeo%nlat)
 
  ! Local
- INTEGER :: i,ii,ierr,intpm(npar_mlev-4)
+ INTEGER :: i,ii,ierr,nsca
+ 
+ INTEGER, ALLOCATABLE :: intpm(:)
 
- REAL, ALLOCATABLE ::           &
+ REAL, POINTER ::               &
           fiin(:,:),		&
           psin(:,:),		&
            tin(:,:,:),		&
            qin(:,:,:),		&
            uin(:,:,:),		&
-           vin(:,:,:),		&
-    mlev_scain(:,:,:,:),        &
-!
+           vin(:,:,:)
+
+ REAL, ALLOCATABLE ::           &
           psout(:,:),		&
            tout(:,:,:),	        &
            uout(:,:,:),	        &
            vout(:,:,:),	        &
            qout(:,:,:),	        &
+     mlev_scain(:,:,:,:),       &
     mlev_scaout(:,:,:,:),       &
 !
          psprel(:,:),		&
@@ -48,19 +51,12 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
 
  ! ---------------------------------------------------------------------------
 
- ALLOCATE(fiin(intpgeo%nlon,intpgeo%nlat),		&
-          psin(intpgeo%nlon,intpgeo%nlat),		&
-           tin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
-           qin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
-           uin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
-           vin(intpgeo%nlon,intpgeo%nlat,nlevin),		&
-    mlev_scain(intpgeo%nlon,intpgeo%nlat,nlevin,npar_mlev - 4),   &
+ ALLOCATE(                                              &
          psout(intpgeo%nlon,intpgeo%nlat),		&
           tout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
           uout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
           vout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
           qout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev),	&
-   mlev_scaout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev,npar_mlev - 4),     &
         psprel(intpgeo%nlon,intpgeo%nlat),		&
          fi500(intpgeo%nlon,intpgeo%nlat),STAT=ierr)
 
@@ -70,62 +66,85 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ENDIF
 
  !
- ! Copy model level fields
+ ! Set pointer to model level fields
  !
 
  key%ttt = 109
- DO i=1,nlevin
+ key%lll = 1
 
-    key%lll = i
+ key%ppp = 011
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 130
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ tin => allfld(:,:,key%pos:key%pos+nlevin-1)
+   
+ key%ppp = 033
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 131
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ uin => allfld(:,:,key%pos:key%pos+nlevin-1)
+   
+ key%ppp = 034
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 132
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ vin => allfld(:,:,key%pos:key%pos+nlevin-1)
+   
+ key%ppp = 051
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 133
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ qin => allfld(:,:,key%pos:key%pos+nlevin-1)
 
-    key%ppp = 011
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 130
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    tin(:,:,i) = allfld(:,:,key%pos)
-   
-    key%ppp = 033
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 131
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    uin(:,:,i) = allfld(:,:,key%pos)
-   
-    key%ppp = 034
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 132
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    vin(:,:,i) = allfld(:,:,key%pos)
-   
-    key%ppp = 051
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 133
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    qin(:,:,i) = allfld(:,:,key%pos)
 
-    ! Copy model level scalars
-    IF ( npar_mlev > 4 ) THEN
-       DO ii = nreadkey - npar_mlev + 5,nreadkey
-          key%ppp = readkey(ii)%ppp
-          CALL soft_check_key(key,readkey,nreadkey)
-          mlev_scain(:,:,i,ii - ( nreadkey - npar_mlev + 4)) = allfld(:,:,key%pos)
-       ENDDO
-    ENDIF
-   
+ !
+ ! Copy present model level scalars
+ !
+
+ i = 0    
+ DO ii=5,npar_mlev
+    IF ( mlevkey(ii)%intpm /= -1 ) i = i + 1
  ENDDO
 
- IF ( npar_mlev > 4 ) intpm = mlevkey(5:npar_mlev)%intpm
+ nsca = i
+
+ ALLOCATE(intpm(nsca),                                              &
+          mlev_scain(intpgeo%nlon,intpgeo%nlat,nlevin,nsca),        &
+          mlev_scaout(intpgeo%nlon,intpgeo%nlat,intpgeo%nlev,nsca))
+
+ IF ( npar_mlev > 4 ) THEN
+
+    i = 0    
+    DO ii=5,npar_mlev
+
+       key%ppp = mlevkey(ii)%ppp
+       key%lll = 1
+       key%ttt = 109
+       CALL soft_check_key(key,readkey,nreadkey)
+
+       IF ( mlevkey(ii)%intpm /= -1 ) THEN
+          ! Copy for interpolation
+                            i = i + 1
+                     intpm(i) = mlevkey(ii)%intpm
+          mlev_scain(:,:,:,i) = allfld(:,:,key%pos:key%pos + nlevin -1 )
+       ENDIF
+
+    ENDDO
+
+ ENDIF
+
  WRITE(6,*)
  WRITE(6,*)'Vertical interpolation methods'
  DO ii=1,npar_mlev
@@ -144,7 +163,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  WRITE(6,*)
 
  !
- ! Copy surface pressure and orography
+ ! Set pointer to surface pressure and orography
  !
 
  key%ppp = 001
@@ -160,7 +179,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ENDIF
  IF (key%pos == -1 ) CALL ABORT
 
- psin =  allfld(:,:,key%pos)
+ psin =>  allfld(:,:,key%pos)
 
  ! Make sure pressure is not logarithmic
  IF ( MAXVAL(psin) < 100. ) psin = EXP(psin)
@@ -175,7 +194,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  ENDIF
  IF (key%pos == -1 ) CALL ABORT
 
- fiin =  allfld(:,:,key%pos)
+ fiin =>  allfld(:,:,key%pos)
 
  !
  ! Interpolate
@@ -186,7 +205,7 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  WRITE(6,*)'Interpolate between:',nlevin,'and',intpgeo%nlev,'levels'
 
  CALL etaeta_new(intpgeo%nlon*intpgeo%nlat,                             &
-             intpgeo%nlon,intpgeo%nlat,npar_mlev -4,                    &
+             intpgeo%nlon,intpgeo%nlat,nsca,                            &
              'A',refpres,.TRUE.,		                        &
              nlevin,inafull,inbfull,fiin,psin,	                        &
              tin,uin,vin,qin,	                                        &
@@ -204,56 +223,71 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  !
 
  key%ttt = 109
- DO i=1,intpgeo%nlev
+ key%lll = 1
 
-    key%lll = i
+ key%ppp = 011
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 130
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = tout
+   
+ key%ppp = 033
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 131
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = uout
+ 
+ key%ppp = 034
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 132
+    CALL soft_check_key(key,readkey,nreadkey)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = vout
 
-    key%ppp = 011
+ key%ppp = 051
+ CALL soft_check_key(key,readkey,nreadkey)
+ IF (key%pos == -1 ) THEN
+    key%ppp = 133
     CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 130
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    allfld(:,:,key%pos) = tout(:,:,i)
-   
-    key%ppp = 033
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 131
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    allfld(:,:,key%pos) = uout(:,:,i)
-   
-    key%ppp = 034
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 132
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    allfld(:,:,key%pos) = vout(:,:,i)
-   
-    key%ppp = 051
-    CALL soft_check_key(key,readkey,nreadkey)
-    IF (key%pos == -1 ) THEN
-       key%ppp = 133
-       CALL soft_check_key(key,readkey,nreadkey)
-       IF (key%pos == -1 ) CALL ABORT
-    ENDIF
-    allfld(:,:,key%pos) = qout(:,:,i)
+    IF (key%pos == -1 ) CALL ABORT
+ ENDIF
+ allfld(:,:,key%pos:key%pos + intpgeo%nlev - 1) = qout
     
-    ! Copy model level scalars back
-    IF ( npar_mlev > 4 ) THEN
-       DO ii = nreadkey - npar_mlev + 5,nreadkey
-          key%ppp = readkey(ii)%ppp
-          CALL soft_check_key(key,readkey,nreadkey)
-          allfld(:,:,key%pos) = mlev_scaout(:,:,i,ii - ( nreadkey - npar_mlev + 4))
-       ENDDO
-    ENDIF
-   
- ENDDO
+ !
+ ! Copy model level scalars back
+ !
+
+ IF ( npar_mlev > 4 ) THEN
+
+    i = 0    
+    DO ii=5,npar_mlev
+
+       key%ppp = mlevkey(ii)%ppp
+       key%lll = 1
+       key%ttt = 109
+       CALL soft_check_key(key,readkey,nreadkey)
+
+       IF ( mlevkey(ii)%intpm == -1 ) THEN
+          ! Set constant
+          allfld(:,:,key%pos:key%pos + intpgeo%nlev -1 ) = 0.
+       ELSE
+          ! Copy for interpolation
+          i = i + 1
+          intpm(i) = mlevkey(ii)%intpm
+          allfld(:,:,key%pos:key%pos + intpgeo%nlev -1 ) = mlev_scaout(:,:,:,i)
+       ENDIF
+
+    ENDDO
+
+ ENDIF
 
  !
  ! Copy surface pressure and orography
@@ -285,18 +319,21 @@ SUBROUTINE vinterp(npar_mlev,nreadkey,nlevin,readkey,intpgeo,   &
  allfld(:,:,key%pos) = fiout
 
  ! Clear memory
- DEALLOCATE(fiin,      &
+ NULLIFY(              &
+            fiin,      &
             psin,      &
              tin,      &
              qin,      &
              uin,      &
-             vin,      &
-      mlev_scain,      &
+             vin)
+
+ DEALLOCATE(intpm,     &
            psout,      &
             tout,      &
             uout,      &
             vout,      &
             qout,      &
+      mlev_scain,      &
      mlev_scaout,      &
           psprel,      &
            fi500)

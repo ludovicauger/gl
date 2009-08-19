@@ -36,7 +36,6 @@ SUBROUTINE hl2ald(infile,outfile)
             lunit,faunit,                  &
             nreadkey,nsurfkey,             &
             knrec,ntyp,                    &
-            nreadkey_input,                &
             npar_surf,                     &
             npar_surf_clim,                &
             npar_mlev,                     &
@@ -112,10 +111,10 @@ SUBROUTINE hl2ald(infile,outfile)
 
 
  IF (printlev > 0 ) THEN
- WRITE(6,*)'Input geometry:'
- CALL print_geo(ingeo)
- WRITE(6,*)'Output geometry:'
- CALL print_geo(outgeo)
+    WRITE(6,*)'Input geometry:'
+    CALL print_geo(ingeo)
+    WRITE(6,*)'Output geometry:'
+    CALL print_geo(outgeo)
  ENDIF
 
  !
@@ -422,16 +421,6 @@ SUBROUTINE hl2ald(infile,outfile)
  ps_pos = surfkey%pos
 
  !
- ! Set correct number of levels to read
- !
-
- IF (outgeo%nlev > ingeo%nlev ) THEN
-    nreadkey_input = nreadkey - ( outgeo%nlev - ingeo%nlev ) * npar_mlev
- ELSE
-    nreadkey_input = nreadkey
- ENDIF
-
- !
  ! Loop over all fields in the infile 
  ! read and interpolate them
  !
@@ -440,8 +429,10 @@ SUBROUTINE hl2ald(infile,outfile)
  WRITE(6,*)'Read and Interpolate'
  WRITE(6,*)
 
- DO j=ps_pos,nreadkey_input
+ DO j=ps_pos,nreadkey
 
+    ! Skip non existing levels
+    IF (readkey(j)%ttt == 109 .AND. readkey(j)%lll > ingeo%nlev ) CYCLE
 
     CALL gread(lunit,ingeo%nlon,ingeo%nlat,readkey(j),fullfld)
 
@@ -491,9 +482,11 @@ SUBROUTINE hl2ald(infile,outfile)
  ALLOCATE(uout(intpgeo%nlon,intpgeo%nlat),        &
           vout(intpgeo%nlon,intpgeo%nlat))
 
- J_LOOP : DO j=1,nreadkey_input
+ J_LOOP : DO j=1,nreadkey
 
-    IF ( readkey(j)%ppp == 33 ) THEN
+    IF ( readkey(j)%ppp == 33          .AND.         &
+         readkey(j)%ttt == 109         .AND.         &
+         readkey(j)%lll <= ingeo%nlev ) THEN
 
             DO jj=1,nreadkey
 
@@ -611,21 +604,26 @@ SUBROUTINE hl2ald(infile,outfile)
  !
  ! Make sure we don't waste time on vertical interpolation
  ! on atmospheric fields we haven't found
+ ! Check level 1 and assume the same for the other levels
  !
 
- DO jj=1,npar_mlev
-    DO j=ps_pos,nreadkey_input
-       IF ( readkey(j)%pos /= -1 ) CYCLE
-       IF ( mlevkey(jj)%ppp == readkey(j)%ppp ) THEN
-           mlevkey(jj)%intpm = -1
-           EXIT
-       ENDIF
-    ENDDO
+ DO jj=5,npar_mlev
+
+    surfkey%ppp = mlevkey(jj)%ppp
+    surfkey%lll = 001
+    surfkey%ttt = 109
+    CALL soft_check_key(surfkey,readkey(1:nreadkey),nreadkey)
+
+    IF ( readkey(surfkey%pos)%pos /= -1 ) CYCLE
+    mlevkey(jj)%intpm = -1
+
  ENDDO
 
  !        
  ! Vertical interpolation
  !
+
+ WRITE(6,*)'Call the vertical interpolation'
 
  CALL vinterp(npar_mlev,nreadkey,ingeo%nlev,readkey,   &
               intpgeo,                                 &
@@ -635,24 +633,16 @@ SUBROUTINE hl2ald(infile,outfile)
 
  DEALLOCATE(inlev%af,inlev%bf)
 
- !
- ! Adjust the number of fields if output levels are less then input levels
- !
-
- IF (outgeo%nlev < ingeo%nlev ) THEN
-    nreadkey = nreadkey - ( ingeo%nlev - outgeo%nlev ) * npar_mlev
- ENDIF
-
  WRITE(6,*)'Done the vertical interpolation'
 
  !
  ! Check if cloud water was found on the file, 
  ! othervise estimate the amount
  !
- do_estimate_cloud_ice = .FALSE.
- DO j=ps_pos,nreadkey_input
-    IF ( readkey(j)%ppp == 058 .AND. readkey(j)%pos == -1 ) THEN
-       do_estimate_cloud_ice = .TRUE.
+ do_estimate_cloud_ice = .TRUE.
+ DO j=ps_pos,nreadkey
+    IF ( readkey(j)%ppp == 058 .AND. readkey(j)%pos /= -1 ) THEN
+       do_estimate_cloud_ice = .FALSE.
        EXIT 
     ENDIF
  ENDDO
