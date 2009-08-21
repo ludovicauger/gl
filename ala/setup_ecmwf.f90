@@ -25,7 +25,7 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  INTEGER, PARAMETER :: klun = 23
 
- INTEGER :: i,j,iis,iie,iret,knrec,nlev,ii_geo
+ INTEGER :: i,j,iis,iie,iret,knrec,nlev,ii_geo,nnnq
 
  CHARACTER(LEN=03) :: ci = ''
 
@@ -205,8 +205,14 @@ SUBROUTINE setup_ecmwf(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! 133 q
  ! 
 
+ IF ( lqgp ) THEN
+    nnnq = 0
+ ELSE
+    nnnq = 1
+ ENDIF
+
  mlevkey(1:4)%ppp   = (/131,132,130,133/)
- mlevkey(1:4)%nnn   = (/001,001,001,001/)
+ mlevkey(1:4)%nnn   = (/001,001,001,nnnq/)
  mlevkey(1:4)%intpm = (/000,000,001,001/)
  npar_mlev = 4
 

@@ -20,7 +20,7 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
 
  INTEGER, PARAMETER :: klun      = 23
 
- INTEGER :: i,j,iis,iie,iret,knrec,nlev
+ INTEGER :: i,j,iis,iie,iret,knrec,nlev,nnnq
 
  CHARACTER(LEN=3) :: ci =''
  !--------------------------------------------------------------------------------
@@ -193,8 +193,15 @@ SUBROUTINE setup_aladin(nreadkey,npar_surf_clim,npar_surf,npar_mlev,climgeo)
  ! 051 q
  !
 
+ IF ( lqgp ) THEN
+    nnnq = 0
+ ELSE
+    nnnq = 1
+ ENDIF
+
+
  mlevkey(1:4)%ppp   = (/033,034,011,051/)
- mlevkey(1:4)%nnn   = (/001,001,001,001/)
+ mlevkey(1:4)%nnn   = (/001,001,001,nnnq/)
  mlevkey(1:4)%intpm = (/000,000,001,001/)
  npar_mlev = 4
 

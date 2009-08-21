@@ -61,6 +61,7 @@ MODULE namelist_control
  LOGICAL :: lnhdyn        = .FALSE.        ! Create and aladin file for NH runs
                                            ! NB !!!! Pressure departure and
                                            ! Vertical divergence are set to zero
+ LOGICAL :: lqgp          = .FALSE.        ! Write q in gridpoint space instead of spectral
  LOGICAL :: write_gmt     = .FALSE.        ! 2D postprocessing to .gmt files
  LOGICAL :: ldemand_inside= .TRUE.         ! Demand that all points in the output domain
                                            ! should fit inside the input domain on 
@@ -96,7 +97,7 @@ MODULE namelist_control
            lphys_area,                             &
            ldemand_inside,                         &
            lresample,                              &
-           lnhdyn,                                 &
+           lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
            gplat,gplon,                            &
            readkey,pppkey,atmkey,xkey,             &
@@ -166,6 +167,7 @@ MODULE namelist_control
   linterp_field  = .TRUE.
   lphys_area     = .FALSE.
   lnhdyn         = .FALSE.
+  lqgp           = .FALSE.
   lpp_2d         = .FALSE.
   lwrite_pponly  = .FALSE.
   write_gmt      = .FALSE.
