@@ -106,6 +106,14 @@ EOF
 
 fi
 
+if [[ $BD_METHOD = "gl_only" ]] ; then
+   LQGP=T
+else
+   ln -sf  $BDCLIM/m$CM climate_aladin
+   LQGP=F
+fi
+
+echo LQGP=$LQGP >> naminterp
 echo ' /' >> naminterp
 #
 

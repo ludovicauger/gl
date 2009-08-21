@@ -45,6 +45,7 @@ TAUS=10800                         # cut-off frequency in second 10800/5400
 TSPAN=7200                         # for AROME/ALARO, consider 5400s
 
 # **** Nesting ****
+BD_METHOD=old                           # How to interpolate for an AROME run (gl_only|old)
 HOST_MODEL="ifs"                        # Host model (hir|ifs|ald)
 BDINT=3                                 # Boundary interval in hours
 BDLIB=ECMWF                             # Boundary experiment, set:
@@ -416,7 +417,7 @@ case $DOMAIN in
 esac
 
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP 
-export BDLIB BDDIR BDINT BDSTRATEGY 
+export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
 export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM

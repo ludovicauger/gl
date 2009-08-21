@@ -20,7 +20,7 @@ default.sms:  the default SMS container
 
     else
 
-      if [ $PHYSICS == arome ] ; then
+      if [ $PHYSICS == arome -a $BD_METHOD == old ] ; then
          CL=$BDCLIM
          OUTFILE=$WRK/gl_bd_output_$MLL
       else

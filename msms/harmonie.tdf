@@ -122,7 +122,7 @@ if( (! (('$ENV{HOST_MODEL}' eq hir) || ('$ENV{HOST_MODEL}' eq ifs))) )
 endif
                   trigger ( ExtractBD == complete )
                task e927_bd
-if( (('$ENV{PHYSICS}' ne arome) && ('$ENV{HOST_MODEL}' ne ald )) )
+if( (('$ENV{PHYSICS}' ne arome) && ('$ENV{HOST_MODEL}' ne ald ) || ('$ENV{BD_METHOD}' eq gl_only )) )
                   complete 1
 endif
                   trigger ( gl_bd == complete and ExtractBD == complete )
