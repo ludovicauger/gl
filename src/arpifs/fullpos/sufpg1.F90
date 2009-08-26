@@ -70,7 +70,8 @@ USE YOMCT0B  , ONLY : LECMWF
 USE YOMFPCT0 , ONLY : NFPCT0
 USE YOMDIM   , ONLY : NDGLG    ,NFLEVG   ,NSMAX    ,&
  & NDLON    ,NDLUXG   ,NDGUXG   ,NMSMAX  
-USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S
+USE YOMFPC   , ONLY : CFPFMT   ,CFPDOM   ,NRFP3S   ,NFPDOM   ,NFP3S,    &
+ & NFPSURFEX
 USE YOMFPD   , ONLY : NLAT     ,NLON     ,RLONC    ,RLATC    ,NFPLUX   ,&
  & NFPGUX   ,RLONW    ,RLONE    ,RLATS    ,RLATN   ,RDELX    ,RDELY    ,&
  & NFPSIZEG ,NFPSIZEL  
@@ -635,7 +636,7 @@ DO J=1, NFPDOM
     NFPSIZEL(J) = 0
   ELSEIF (CFPFMT == 'LELAM'.OR.(CFPFMT == 'MODEL'.AND.LELAM)) THEN
 !         LAM domain => 
-    IF (.NOT.LDSAME.OR.LDEZO) THEN
+    IF (.NOT.LDSAME.OR.LDEZO.OR.NFPSURFEX==1) THEN
 !     select C+I area if true horizontal processing
 !     (interpolations or biperiodicisation)
       NFPSIZEG(J)=NFPLUX*NFPGUX
