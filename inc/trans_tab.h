@@ -467,6 +467,8 @@ i = i + 1
 trans_tab( i ) = trans('SNNNDD_MESH_FRAC','S','DD_MESH_FRAC',1,401,004,1,109,'Updraft frac')
 i = i + 1
 trans_tab( i ) = trans('SNNNPSHI_CONV_CL','S','PSHI_CONV_CL',1,401,005,1,109,'PSHI_CONV_CL frac')
+i = i + 1
+trans_tab( i ) = trans('SNNNSIM_REFLECTI','S','SIM_REFLECTI',1,1,210,1,109,'Sim reflec.') 
 
 !
 ! Semi model levels
