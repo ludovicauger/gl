@@ -178,7 +178,7 @@ EOF
       # Model diagnostics
 
 cat << EOF >> namfpc
-   CFP3DF='PRESSURE',$VV,
+   CFP3DF='PRESSURE',$VV,'SIM_REFLECTI',
    CFP2DF='MSLPRESSURE',$CDP2DF_EXTRA
    NRFP3S=$NRFP3S
 EOF
