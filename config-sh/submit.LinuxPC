@@ -31,7 +31,7 @@ sub get_job
    @scalar_list = ('hir2aro','Postpp');
 
    # Parallell jobs
-   @par_list    = ('Forecast');
+   @par_list    = ('Dfi','Forecast');
 
    %job_list    = () ;
    &build_list() ;

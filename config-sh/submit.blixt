@@ -51,7 +51,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpprun -core -np 8"' ;
 @scalar_list = ('Make_gl','Make_monitor','Makegrib','Run_fldver','hir2ald','ClimateInter','Climate');
 
 # Parallell jobs
-@par_list    = ('Forecast','Postpp');
+@par_list    = ('Dfi','Forecast','Postpp');
 
 %job_list    = () ;
 &build_list() ;

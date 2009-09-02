@@ -69,6 +69,7 @@ $par_job{'ZMPPEXEC'}      = 'export MPPEXEC="mpirun -np '.$nproc.'"' ;
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex',
                 'gl_bd');
 @par_list    = ('Forecast','Postpp','e927_bd','FirstGuess',
+                'Dfi',
                 'RunScreening','RunMinim','Build_rootpack');
 
 # Define and fill the job list.

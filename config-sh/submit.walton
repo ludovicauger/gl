@@ -72,6 +72,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="mpiexec -n $nproc"';
 @par_list    = ('RunMinim','RunScreening',
                 'ald2aro','hir2aro',
                 'RunCanari',
+                'Dfi',
                 'Forecast','Postpp');
 
 print "cd $WRK\n";

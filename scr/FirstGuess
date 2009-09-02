@@ -61,6 +61,9 @@ else
 
       echo "Use $FG as first guess file"
 
+      # Create a link to be used with Idfi
+      ln -sf $FG $WRK/very_first_guess
+
    else
 
       # No assimilation use first guess as input for the forecast

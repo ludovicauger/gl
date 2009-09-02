@@ -78,6 +78,7 @@ $par_job{'ZMPPEXEC'} = 'export MPPEXEC="/usr/bin/mpiexec -n '.$nproc.' "' ;
 @par_list    = ('RunMinim','RunScreening',
                 'ald2aro','hir2aro',
                 'RunCanari','Postpp',
+                'Dfi',
                 'Forecast');
 
 %job_list    = () ;

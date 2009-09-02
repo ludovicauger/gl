@@ -15,7 +15,7 @@ if [ $ANASURF = CANARI ] ; then
    # Archive surface analysis 
    # 
 
-   cp ICMSHANAL+0000 $ARCHIVE/.
+   mv ICMSHANAL+0000 $ARCHIVE/.
 
 fi 
 
@@ -25,8 +25,8 @@ if [ $ANAATMO = 3DVAR ] ; then
    # Archive 3DVAR analysis 
    # 
 
-   cp MXMIN1999+0000 $ARCHIVE/.
-   cp  ANAB1999+0000 $ARCHIVE/.
+   mv MXMIN1999+0000 $ARCHIVE/.
+   mv  ANAB1999+0000 $ARCHIVE/.
 
 fi 
 
@@ -34,27 +34,37 @@ if [ $ANASURF = CANARI -o $ANAATMO = 3DVAR ] ; then
 
    for ODB in $( ls -1 | grep odb) ; do
       tar cvf $ODB.tar $ODB
-      cp $ODB.tar $ARCHIVE/.
+      mv $ODB.tar $ARCHIVE/.
    done
 
+fi
+
+# 
+# Archive DFI output
+# 
+
+if [ $DFI = fdfi -o $DFI = idfi ] ; then
+   mv ICMSH${CNMEXP}DFI  $ARCHIVE/.
+   if [ $DFI = idfi ] ; then
+      mv ICMSH${CNMEXP}BIAS $ARCHIVE/.
+   fi
 fi
 
 # 
 # Archive the forecast
 # 
 
-
 OUTLIST=$( perl -S Output_freq.pl OUTLIST )
 for MLL in $OUTLIST; do
   FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-  cp ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
+  mv ICMSH${CNMEXP}+$FFFF $ARCHIVE/.
 done
 
 if [ $SURFACE = "surfex" -a $SURFEXOUTPUT != "none" ] ; then
   SFXLIST=$( perl -S Output_freq.pl SFXLIST )
   for MLL in $SFXLIST; do
     FFFF=`perl -e "printf('%4.4i', '$MLL')"`
-    cp AROMOUT_.$FFFF.lfi $ARCHIVE/
+    mv AROMOUT_.$FFFF.lfi $ARCHIVE/
   done
 fi
 
@@ -62,7 +72,7 @@ fi
 # Archive boundary strategy
 #
 
-cp bdstrategy $ARCHIVE/.
+mv bdstrategy $ARCHIVE/.
 
 trap 0
 exit

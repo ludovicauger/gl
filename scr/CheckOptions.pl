@@ -87,15 +87,14 @@ open CU, "> $config_updated" or die "cannot open $config_updated \n";
   $error = $error." Cannot handle dynamics option SURFACE=$SURFACE for PHYSICS=$PHYSICS \n";
  } ;
 
- # DFI does not work properly together with PHYSICS=ALADIN|HIRALD|ALARO + SURFEX 
- if ( $PHYSICS ne AROME && $SURFACE eq surfex && $DFI eq yes ) {
-  $error = $error."DFI does not work properly yet together with PHYSICS=ALADIN|HIRALD|ALARO + SURFEX \n";
-  $error = $error."Remove this line in CheckOptions.pl to bypass this check \n";
- };
-
-
  # Check DFI
-if ( $DFI eq yes ) { $NEINI=2 ; } else { $NEINI=0 } ;
+ if ( $ANATMO eq none && $DFI eq idfi ) {
+    $error = $error."IDFI is not meaningful with ANATMO=none \n";
+ }
+
+ if ( $PHYSICS eq AROME && $DFI ne none ) {
+    $error = $error."DFI does not work properly yet together with PHYSICS=AROME \n";
+ };
 
 #
 # Check assimilation options

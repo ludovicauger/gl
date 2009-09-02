@@ -9,12 +9,6 @@
 
 # Set flags depending on environment variables
 
-ifeq ($(DFI),yes)
-MDFI := dfi
-else
-MDFI := nodfi
-endif
-
 ifeq ($(DYNAMICS),nh)
  E927_DYNAMICS := e927_nh
  PP_DYNAMICS   := pp_nh
@@ -35,11 +29,20 @@ else
  PHYSICS_OPTIONS   := $(PHYSICS)
 endif
 
-default : forecast e927 postpp canari minimization screening climate e927_surfex
+# Misc
+
+ifeq ($(PHYSICS),aladin)
+ifeq ($(DYNAMICS),h)
+ EXTRA_FORECAST_OPTIONS := vfe
+endif
+endif
+
+default : forecast e927 postpp canari minimization screening climate e927_surfex dfi
 
 
 # Task rules
 
+dfi          : namelist_dfi
 forecast     : namelist_forecast
 e927         : namelist_e927
 postpp       : namelist_pp
@@ -53,8 +56,11 @@ e927_surfex  : namelist_e927_surfex
 # Namelist rules
 # The order of aruments is important!
 
+namelist_dfi : empty.pm harmonie_namelists.pm
+	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) dfi > $@
+
 namelist_forecast : empty.pm harmonie_namelists.pm
-	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(MDFI) $(PHYSICS_OPTIONS) $(SURFACE) > $@
+	./gen_namelist.pl global host_specific mpp file dynamics $(DYNAMICS) $(PHYSICS_OPTIONS) $(SURFACE) $(EXTRA_FORECAST_OPTIONS) > $@
 
 namelist_e927 : empty.pm harmonie_namelists.pm
 	./gen_namelist.pl global host_specific mpp file fullpos $(E927_DYNAMICS) e927_${PHYSICS} > $@

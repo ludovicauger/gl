@@ -23,7 +23,10 @@ LL=${LL-06}                             # Forecast length   [h]
 DYNAMICS="h"                            # Hydrostatic or non-hydrostatic dynamics (h|nh)
 PHYSICS="aladin"                        # Main model physics flag (aladin|arome|alaro|hirald)
 SURFACE="old_surface"                   # Surface flag (old_surface|surfex)
-DFI="yes"                               # Digital filter initialization (yes|no)
+DFI="idfi"                              # Digital filter initialization (idfi|fdfi|none)
+                                        # idfi : Incremental dfi
+                                        # fdfi : Full dfi
+                                        # none : No initialization
 
 # Highlighted physics switches
 MASS_FLUX_SCHEME=edkf                   # Version of EDMF scheme (edkf|edmfm)
@@ -41,8 +44,8 @@ OBDIR=$HM_DATA/observations             # Observation file directory
 
 
 # **** DFI setting ****
-TAUS=10800                         # cut-off frequency in second 10800/5400
-TSPAN=7200                         # for AROME/ALARO, consider 5400s
+TAUS=10800                              # cut-off frequency in second 10800/5400
+TSPAN=7200                              # for AROME/ALARO, consider 5400s
 
 # **** Nesting ****
 BD_METHOD=old                           # How to interpolate for an AROME run (gl_only|old)

@@ -68,7 +68,7 @@ else
   # Copy the host forecasts
   for PP in $PPLIST ; do
     M=`perl -e "printf('%4.4i', '$PP')"`
-    cp $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
+    ln -sf $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
   done
 
   #  Get namelist name
@@ -263,7 +263,7 @@ EOF
 
       M=`perl -e "printf('%4.4i', '$PP')"`
 
-      cp PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
+      mv PF${CNMEXP}000+0000 $ARCHIVE/PF${CNMEXP}000+${M}${TYPE}
 
       rm -f ICMSH${CNMEXP}INIT PX* ncf927 NODE.001_01
 

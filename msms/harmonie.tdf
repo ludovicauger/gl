@@ -224,7 +224,12 @@ endif
                        ( ( ../../../MakeCycleInput:YMD == ../../../Date:YMD ) and \
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
+            task Dfi
+if( ('$ENV{DFI}' eq none) )
+               complete 1
+endif
             task Forecast
+               trigger ( Dfi == complete )
             family Listen2Forecast
 if( ('$ENV{OPERATIONAL_POSTP}' ne yes) )
                complete 1
@@ -233,7 +238,7 @@ endif
                   task Listen 
             endfamily #Listen2Forecast
             task Archive_fc
-            trigger (( Forecast == complete ) and ( Listen2Forecast/Listen == complete ))
+            trigger (( Forecast == complete ) and ( Listen2Forecast == complete ))
          endfamily # Forecasting
 
       endfamily # Cycle 

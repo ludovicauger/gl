@@ -121,6 +121,7 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'ANAATMO'     => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'DFI'         => 'fdfi',
     },
 
     # ALADIN
@@ -130,6 +131,7 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'ANASURF'     => 'none',
       'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'DFI'         => 'fdfi',
     },
 
     # ALADIN_RCR
@@ -142,6 +144,30 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
       'HOST_MODEL'  => 'hir',
       'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'DFI'         => 'fdfi',
+    },
+
+    # ALADIN_NH from ALADIN
+    'ALADIN_NH_BD_ALD' => {
+      'description' => 'Standard Harmonie settings without 3DVAR\n Boundaries from ALADIN',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'DYNAMICS'    => 'nh',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
+      'DFI'         => 'fdfi',
+    },
+
+    # ALADIN_RCR
+    'ALADIN_RCR' => {
+      'description' => 'Standard Harmonie settings without 3DVAR, with RCR boundaries',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/default',
+      'BDLIB'       => 'RCRa',
+      'BDDIR'       => '$HM_DATA/../'.$ENV{EXP}.'/RCRa/',
+      'HOST_MODEL'  => 'hir',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/default/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'DFI'         => 'fdfi',
     },
 
     # ALADIN_NH from ALADIN
@@ -156,18 +182,19 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
       'HOST_MODEL'  => 'ald',
       'BDDIR'       => '$HM_DATA/../'.$ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN/archive/@YYYY@/@MM@/@DD@/@HH@/ICMSHHARM+0@LLL@',
       'BDLIB'       => $ENV{REVISION}.'_'.$ENV{BRANCH}.'_ALADIN',
-      'DFI'         => 'no',
+      'DFI'         => 'none',
       'BDSTRATEGY'  => 'available', 
     },
 
     # AROME no 3DVAR
     'AROME' => {
-      'DFI'      => 'no',
+      'DFI'      => 'none',
       'ANAATMO'  => 'none',
       'ANASURF'  => 'none',
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
       'DYNAMICS' => 'nh',
+      'BD_METHOD' => 'gl_only',
       'DOMAIN'   => 'SWEDEN_SOUTH',
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
       'BDCLIM'   => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain_bd',
@@ -177,11 +204,12 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
     # AROME_TEST no 3DVAR
     'AROME_TEST' => {
-      'DFI'      => 'no',
+      'DFI'      => 'none',
       'ANAATMO'  => 'none',
       'ANASURF'  => 'none',
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
+      'BD_METHOD' => 'gl_only',
       'DYNAMICS' => 'nh',
       'DOMAIN'   => 'TEST_2.5',
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/TEST_2.5',
@@ -190,11 +218,12 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
     # AROME no 3DVAR with RCR boundaries
     'AROME_RCR' => {
-      'DFI'      => 'no',
+      'DFI'      => 'none',
       'ANAATMO'  => 'none',
       'ANASURF'  => 'none',
       'PHYSICS'  => 'arome',
       'SURFACE'  => 'surfex',
+      'BD_METHOD' => 'gl_only',
       'DYNAMICS' => 'nh',
       'DOMAIN'   => 'SWEDEN_SOUTH',
       'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/arome_domain',
@@ -204,14 +233,15 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
     # ALARO no 3DVAR
     'ALARO' => {
-      'ANAATMO'  => 'none',
-      'ANASURF'  => 'none',
-      'PHYSICS'  => 'alaro',
-      'SURFACE'  => 'old_surface',
-      'DYNAMICS' => 'h',
-      'DOMAIN'   => 'SWEDEN_5.5',
-      'CLIMDIR'  => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
-      'INT_BDFILE' => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'ANAATMO'     => 'none',
+      'ANASURF'     => 'none',
+      'PHYSICS'     => 'alaro',
+      'SURFACE'     => 'old_surface',
+      'DYNAMICS'    => 'h',
+      'DOMAIN'      => 'SWEDEN_5.5',
+      'CLIMDIR'     => '$HM_DATA/../'.$ENV{EXP}.'/climate/SWEDEN_5.5',
+      'INT_BDFILE'  => '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@',
+      'DFI'         => 'fdfi',
     },
 
 ) ;
@@ -227,8 +257,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
 
 # ALADIN
  &copy_conf('ALADIN','ALADIN_SURFEX');
- $test_defs{'ALADIN_SURFEX'}{'SURFACE'} = 'surfex' ;
- $test_defs{'ALADIN_SURFEX'}{'DFI'}     = 'no' ;
+ $test_defs{'ALADIN_SURFEX'}{'SURFACE'}   = 'surfex' ;
+ $test_defs{'ALADIN_SURFEX'}{'BD_METHOD'} = 'gl_only' ;
 
  &copy_conf('ALADIN','ALADIN_NH');
  $test_defs{'ALADIN_NH'}{'DYNAMICS'}   = 'nh' ;
@@ -249,8 +279,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'HIRALD'}{'PHYSICS'} = 'hirald' ;
 
  &copy_conf('HIRALD','HIRALD_SURFEX');
- $test_defs{'HIRALD_SURFEX'}{'SURFACE'} = 'surfex' ;
- $test_defs{'HIRALD_SURFEX'}{'DFI'}     = 'no' ;
+ $test_defs{'HIRALD_SURFEX'}{'SURFACE'}   = 'surfex' ;
+ $test_defs{'ALADIN_SURFEX'}{'BD_METHOD'} = 'gl_only' ;
 
  &copy_conf('HIRALD','HIRALD_NH');
  $test_defs{'HIRALD_NH'}{'DYNAMICS'}   = 'nh' ;
@@ -262,8 +292,8 @@ unless ( exists $host_defs{$host}{'DTGEND'} ) { $host_defs{$host}{'DTGEND'} = $d
  $test_defs{'ALARO_NH'}{'INT_BDFILE'} = '$HM_DATA/../'.$ENV{EXP}.'/boundaries/SWEDEN_5.5_nh/@YYYY@/@MM@/@DD@/@HH@/ELSCFHARMALBC@NNN@' ;
 
  &copy_conf('ALARO','ALARO_SURFEX');
- $test_defs{'ALARO_SURFEX'}{'SURFACE'} = 'surfex' ;
- $test_defs{'ALARO_SURFEX'}{'DFI'}     = 'no' ;
+ $test_defs{'ALARO_SURFEX'}{'SURFACE'}    = 'surfex' ;
+ $test_defs{'ALADIN_SURFEX'}{'BD_METHOD'} = 'gl_only' ;
 
 #
 # Add additional verification configurations

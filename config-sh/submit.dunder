@@ -71,6 +71,7 @@ $par_job{'ZNPROCY'}  = 'export NPROCY='.$nprocy ;
 @par_list    = ('RunMinim','RunScreening',
                 'ald2aro','hir2aro',
                 'RunCanari',
+                'Dfi',
                 'Forecast','Postpp');
 
 %job_list    = () ;

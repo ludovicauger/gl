@@ -29,6 +29,7 @@
 # Hirald physics
 # Old surface
 # SURFEX
+# Vertical finite element
 # DDH
 ###############################
 # E927 Interpolation settings #
@@ -188,6 +189,9 @@
  NAMGEM=>{
  'REFLKUO' => '5000.,',
  },
+ NAMINI=>{
+  'NEINI' => '0,',
+ },
  NAMOPH=>{
   'LINC' => 'LLINC,',
  },
@@ -255,8 +259,29 @@
  },
 );
 
+# Vertical finite element
+%vfe=(
+ NAMCT0=>{
+  'LAPRXPK' =>'.TRUE.',
+  'LVERTFE' =>'.TRUE.',
+  'NVSCH'   =>'3',
+ },
+);
+
 # DFI
 %dfi=(
+ NAMCFU=>{
+  'LCUMFU'  => '.FALSE.,',
+  'LNEBPAR' => '.FALSE.,',
+ },
+ NAMCT0=>{
+  'LSPRT'     =>'.FALSE.',
+ },
+ NAMDDH=>{
+  'LHDDOP' => '.FALSE.,',
+  'LHDEFD' => '.FALSE.,',
+  'LHDHKS' => '.FALSE.,',
+ },
  NAMDFI=>{
   'TAUS' => 'TAUS,',
   'TAUP' => 'TAUP,',
@@ -266,9 +291,19 @@
   'NSTDFI' => 'NSTDFI,',
  },
  NAMINI=>{
-  'NEINI' => 'NEINI,',
+  'NEINI' => '2,',
+  'LBIAS' => 'LBIAS',
+  'LINCR' => 'LINCR',
+ },
+ NAMXFU=>{
+  'LXFU'   => '.FALSE.,',
+  'LXSOIL' => '.FALSE.,',
+ },
+ NEMCT0=>{
+  'LEQLIMSAT' =>'LEQLIMSAT',
  },
 );
+
 
 #####################################
 # Main physics options
@@ -312,11 +347,6 @@
   'XCDEPTH_D' => '4000.,',
   'XDTPERT'   => '0.3,',
   'XENTR'     => '0.013,',
- },
- NAMCT0=>{
-  'LAPRXPK' =>'.TRUE.',
-  'LVERTFE' =>'.TRUE.',
-  'NVSCH'   =>'3',
  },
  NAMDYN=>{
   'SIPR' => '100000.',

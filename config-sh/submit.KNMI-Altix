@@ -32,7 +32,7 @@ sub get_job
    @scalar_list = ('Climate','ClimateInter','e927_bd','hir2aro','Prep_ini_surfex','Prepare_pgd','Postpp','RunBatodb','RunCanari');
 
    # Parallell jobs
-   @par_list    = ('Forecast');
+   @par_list    = ('Dfi','Forecast');
 
    %job_list    = () ;
    &build_list() ;

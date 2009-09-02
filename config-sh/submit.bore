@@ -51,7 +51,7 @@ $par_job{'ZNPROCY'}   = 'export NPROCY=4' ;
 @scalar_list = ('Makegrib','Run_fldver','hir2ald','ClimateInter','Climate');
 
 # Parallell jobs
-@par_list    = ('Forecast','Postpp','ald2aro','hir2aro');
+@par_list    = ('Dfi','Forecast','Postpp','ald2aro','hir2aro');
 
 %job_list    = () ;
 &build_list() ;

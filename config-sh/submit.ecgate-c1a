@@ -118,7 +118,7 @@ $par_job{'ZNPOOLS'}       = 'export NPOOLS='.$npools;
 @scalar_list = ('default','RunBatodb','RunCanari','Prep_ini_surfex','FirstGuess','gl_bd');
 
 # Parallel batch jobs on c1a
-@par_list    = ('Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack');
+@par_list    = ('Dfi','Forecast','Postpp','e927_bd','RunScreening','RunMinim','Build_rootpack');
 
 # Define and fill the job list.
 %job_list    = () ;
@@ -136,10 +136,15 @@ $job_list{'RunMinim'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks
 $job_list{'RunMinim'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'RunMinim'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
 
-# Forecast
+# Forecast/Dfi
 $job_list{'Forecast'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
 $job_list{'Forecast'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
 $job_list{'Forecast'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
+
+$job_list{'Dfi'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = '.$tasks_high ;
+$job_list{'Dfi'}{'NODE'}          = $submit_type.'node           = '.$nodes_high ;
+$job_list{'Dfi'}{'RESOURCES'}     = $submit_type.'resources      = ConsumableCPUs(1) ConsumableMemory('.$memory_high.' MB)' ;
+
 
 # Build_rootpack
 $job_list{'Build_rootpack'}{'TASK_PER_NODE'} = $submit_type.'tasks_per_node = 48' ;

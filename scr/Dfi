@@ -1,0 +1,190 @@
+#!/bin/sh
+
+#############################################
+#
+# Digital Filter Initialization
+#
+#############################################
+
+
+. header.sh
+. functions.ksh
+
+cd $WRK
+WDIR=`hostname`$$
+Workdir $WDIR
+
+trap "Trapbody $WDIR ; exit 1" 0
+
+#############################################
+#
+# Preparations and setup
+#
+#############################################
+
+set -x
+
+#
+# Sanity check
+#
+if [ $DFI == "none" ] ; then
+ echo "This script should not be called if DFI=$DFI"
+ exit 1
+fi
+
+# Environment
+export DR_HOOK=1
+
+#
+# Setup SURFEX files if applicable
+#
+if [ $SURFACE = "surfex" ] ; then
+   cp $HM_LIB/nam/TEST.des    TEST.des
+   cp $HM_LIB/nam/EXSEG1.nam  EXSEG1.nam
+
+   if [ $SURFEXOUTPUT = "small" ] ; then
+cat << EOF >> EXSEG1.nam     
+&NAM_WRITE_SURF_ATM
+  LNOWRITE_COVERS=.TRUE.,
+  LNOWRITE_CANOPY=.TRUE.,
+/
+EOF
+   fi
+
+   # Link surfex file
+   SURFFILE=$( grep "SURFEX_INI|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+   ln -sf $SURFFILE TEST.lfi
+
+fi
+
+# DFI namelist settings
+TAUP=$( expr ${TAUS-10800} \* 4)
+TAUC=$( expr ${TAUS-10800} \* 2)
+RTDFI=$TSTEP
+LDIVONLY=${LDIVONLY-".FALSE."}
+NSTDFI=`expr ${TSPAN-7200} / 2 / $TSTEP + 1 `
+
+# Boundary file and interval
+BDFILE=$( grep "000|" $WRK/bdstrategy | awk '{print substr($2,1)}' )
+LBDINT=$( expr $BDINT \* 3600)
+
+# Generating the NHISTS=WRITELIST and NSHISTS=WRITESLIST arrays needed 
+# in namelists
+
+ WRITELIST="-1,0"
+WRITESLIST="0"
+
+#  Get namelist name
+NAMELIST=$HM_LIB/nam/namelist_dfi
+
+if [ $DFI == "idfi" ] ; then
+
+   #
+   # Run first part of the incremental DFI, F(fg) - fg
+   #
+
+   sed -e "s/BDINT/$LBDINT/" \
+       -e "s/LLINC/.TRUE./" \
+       -e "s/WRITESLIST/$WRITESLIST/" \
+       -e "s/WRITELIST/$WRITELIST/" \
+       -e "s/NBPROC/$NPROC/g" \
+       -e "s/NPROCX/$NPROCX/g" \
+       -e "s/NPROCY/$NPROCY/g" \
+       -e "s/TAUS=TAUS/TAUS=$TAUS/g" \
+       -e "s/TAUP=TAUP/TAUP=$TAUP/g" \
+       -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
+       -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
+       -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+       -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
+       -e "s/LBIAS=LBIAS/LBIAS=.TRUE./g" \
+       -e "s/LINCR=LINCR/LINCR=.FALSE./g" \
+       -e "s/LEQLIMSAT=LEQLIMSAT/LEQLIMSAT=.FALSE./g" \
+       $NAMELIST > fort.4
+
+   Cat_logs fort.4
+
+   #
+   # Link initial and boundary files 
+   #
+
+
+   ln -sf $WRK/very_first_guess ICMSH${CNMEXP}INIT
+   ln -sf $BDFILE               ELSCF${CNMEXP}ALBC000
+   ln -sf $BDFILE               ELSCF${CNMEXP}ALBC999
+
+   #
+   # Execute
+   #
+
+   $MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t$TSTEP -fh00 -asli || exit
+   
+   Cat_logs NODE.001_01
+
+   #
+   # Store the result
+   #
+
+   mv ICMSH${CNMEXP}+0000 $WRK/ICMSHHARMBIAS
+   ln -s $WRK/ICMSHHARMBIAS .
+
+fi
+
+
+#
+# Run second part of the incremental DFI,  F(an) + ( F(fg) - fg )
+# or full DFI, F(an) or F(fg)
+#
+
+if [ $DFI == "idfi" ] ; then
+   LINCR=.TRUE.
+else
+   LINCR=.FALSE.
+fi
+
+sed -e "s/BDINT/$LBDINT/" \
+    -e "s/LLINC/.TRUE./" \
+    -e "s/WRITESLIST/$WRITESLIST/" \
+    -e "s/WRITELIST/$WRITELIST/" \
+    -e "s/NBPROC/$NPROC/g" \
+    -e "s/NPROCX/$NPROCX/g" \
+    -e "s/NPROCY/$NPROCY/g" \
+    -e "s/TAUS=TAUS/TAUS=$TAUS/g" \
+    -e "s/TAUP=TAUP/TAUP=$TAUP/g" \
+    -e "s/TAUC=TAUC/TAUC=$TAUC/g" \
+    -e "s/RTDFI=RTDFI/RTDFI=$RTDFI/g" \
+    -e "s/NSTDFI=NSTDFI/NSTDFI=$NSTDFI/g" \
+    -e "s/LDIVONLY=LDIVONLY/LDIVONLY=$LDIVONLY/g" \
+    -e "s/LBIAS=LBIAS/LBIAS=.FALSE./g" \
+    -e "s/LINCR=LINCR/LINCR=$LINCR/g" \
+    -e "s/LEQLIMSAT=LEQLIMSAT/LEQLIMSAT=.TRUE./g" \
+    $NAMELIST > fort.4
+
+Cat_logs fort.4
+
+#
+# Link initial and boundary files 
+#
+
+rm -f ICMSH${CNMEXP}INIT ELSCF*
+
+ln -sf $WRK/fc_start ICMSH${CNMEXP}INIT
+ln -sf $BDFILE       ELSCF${CNMEXP}ALBC000
+ln -sf $BDFILE       ELSCF${CNMEXP}ALBC001
+
+#
+# Execute
+#
+
+$MPPEXEC $BINDIR/$MODEL -maladin -vmeteo -e$CNMEXP -c001 -t$TSTEP -fh00 -asli || exit
+
+Cat_logs NODE.001_01
+
+mv ICMSH${CNMEXP}+0000 $WRK/ICMSH${CNMEXP}DFI
+
+# Change the link to fc_start
+ln -sf  $WRK/ICMSH${CNMEXP}DFI  $WRK/fc_start
+
+# Normal exit
+cd ..
+rm -fr $WDIR
+trap - 0
