@@ -272,7 +272,9 @@ EOF
  obsextr : Read synop and temp data from a BUFR file and write to a similar files as
            the vfld files. This also needs allsynop.list and alltemp.list
 
- acadfa : Prepare initial data for academic cases
+ acadfa2d : Prepare initial data for 2D academic cases
+
+ acadfa3d : Prepare initial data for 3D academic cases
 
  filediff : Take the difference between two files and output as a bias/rmse table
             use -f for FA/lfi files

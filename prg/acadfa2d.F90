@@ -1,4 +1,4 @@
-     PROGRAM ACADFA
+     PROGRAM ACADFA2D
 #ifdef ALADIN
 !
 !    #include "tsmbkind.h"

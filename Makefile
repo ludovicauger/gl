@@ -31,7 +31,7 @@ LIBSXTOOL := $(patsubst %,$(ROOTDIR)/$(ARCH)/lib/%.a,$(XTOOLLINK))
 
 default: gl fldextr obsextr domain_prop xtool
 
-all: default htbextr acadfa dumpfld
+all: default htbextr acadfa2d acadfa3d dumpfld
 
 clean:
 	-$(RM) -rf $(ARCH)
@@ -85,7 +85,10 @@ obsextr: $(GENLIBS) $(XTRLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSXTR) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 
 ifeq ($(ALADINFLAG),-DALADIN)
-acadfa: $(ACADLIBS) ./$(ARCH)/prg
+acadfa2d: $(ACADLIBS) ./$(ARCH)/prg
+	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSACAD) $(FALIB) $(LIBSACAD) $(FALIB) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
+
+acadfa3d: $(ACADLIBS) ./$(ARCH)/prg
 	$(MAKE) -C $(ARCH)/prg -f $(ROOTDIR)/makeexe.mk LIBS="$(LIBSACAD) $(FALIB) $(LIBSACAD) $(FALIB) $(EMOSLIB)" LD="$(LD)" DEPS="$+" $@
 endif
 

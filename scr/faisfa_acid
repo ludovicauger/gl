@@ -1,11 +1,11 @@
 #!/bin/ksh
 #
-#   script:  acadfa  
+#   script:  acadfa2d  
 #
 #! /usr/bin/ksh
 #@$-s  /usr/bin/ksh
 #@$-eo
-#@$-r acadfa
+#@$-r acadfa2d
 #@$-lM 1500mb
 #@$-lT 400
 #@$
@@ -26,7 +26,7 @@ set -ax
 #
 #
 #
-# namelist ACADFA  
+# namelist ACADFA2D  
 #
 cat <<FIN > fort.4
 &NAMEL
@@ -160,6 +160,6 @@ CODLIST=0
 ls -ltr
 #  exec de MASTER : 
 #
-../bin/acadfa  || exit
+../bin/acadfa2d  || exit
 
 #
