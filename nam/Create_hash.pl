@@ -1,20 +1,23 @@
 #!/usr/bin/perl -w
 
- $namdir=$ARGV[0] or die "Please give a directory\n";
+ require "empty.pm" or %empty = () ;
+
+ $namdir=$ARGV[0] or die "Please give a namelist directory\n";
+ $namdir =~s/\/$// ;
+
+ print "Create namelist hash for $namdir \n";
 
  @DIRS = &get_files ;
 
  foreach $DIR ( @DIRS ) {
 
-    $MYOPT = $DIR;
-    $MYOPT =~s/\./_/ ;
- 
-    print "\n \n# MY OPTION $MYOPT \n";
-    print "\%${MYOPT}=(\n";
+    @CONFIG=(@CONFIG,$DIR) ;
 
     $FILE=$namdir."/".$DIR ;
  
     open FILE, "< $FILE" or die " Could not open file $FILE \n" ;
+
+     print "Scan $FILE \n";
 
     while ( <FILE> ) { 
 
@@ -24,42 +27,66 @@
        if ( $_ =~ /&/ ) {
 
           $_ =~s/&// ;
-          $_ =~s/ // ;
-
-          if ( $_ =~ /\//) {
-             $_ =~s/ // ;
-             $_ =~s/\/// ;
-             print "$_=>{\n";
-             print "},\n";
-          } else {
-             print "$_=>{\n";
-          };
+          $namelist = $_ ;
 
        } elsif ( $_ =~ /\// ) { 
-
-         print "},\n";
-
        } elsif ( length $_ == 0 ) { 
        } else {
 
           ($key,$value) = split('=',$_);
+          
           $key =~s/ //g ;
-          chomp $value ;
-          $value =~s/ //g;
           $value =~s/\'/\\\'/g ;
-          $value =~s/,$//g;
-          print "'$key' => \'$value,\',\n";
+          ${$DIR}{$namelist}{$key} = $value ;
 
        } ;
 
     } ;
 
- print ");\n \n \n";
-
- close FILE ;
+    close FILE ;
 
  } ;
 
+print "Create namelist hash $namdir.pm \n";
+
+open OUT, "> $namdir.pm" or die "Could not open $namdir.pm \n" ;
+
+foreach $config (@CONFIG) { 
+
+   print OUT "\n \n# MY OPTION $config \n";
+   print OUT "\%${config}=(\n";
+
+   for $key ( sort keys %${config} ) {
+     if ( keys %{ ${$config}{$key} } ge 1 ) {
+       print OUT "$key=>{\n";
+       for $role ( sort keys %{ ${$config}{$key} } ) {
+          print OUT "  '$role' => \'${$config}{$key}{$role}\',\n";
+       } ;
+       print OUT " },\n";
+     } else {
+       ${empty}{$key} = 1;
+     } ;
+   } ;
+   print OUT ");\n \n \n";
+} ;
+
+close OUT ;
+
+print "Create updated empty namelist hash empty_$namdir.pm for $namdir \n";
+
+open OUT, "> ${namdir}_empty.pm" or die "Could not open ${namdir}_empty.pm \n";
+
+# Print empty namelists
+print OUT " # MY OPTION empty \n";
+print OUT "\%empty=(\n";
+
+for $key ( sort keys %{empty} ) {
+   print OUT "$key=>{\n";
+   print OUT " },\n";
+} ;
+print OUT ");\n" ;
+close OUT ;
+  
 #######################
 sub get_dir {
 
