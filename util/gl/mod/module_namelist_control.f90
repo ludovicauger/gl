@@ -49,8 +49,11 @@ MODULE namelist_control
  REAL    :: misval                         ! Missing value number for SAL verification
  INTEGER :: salff                          ! Forecast length for SAL verification, 
                                            ! if GRIB file does not contain proper information. 
- 
  INTEGER :: salmaxobj                      ! Maximum objects for SAL
+ LOGICAL :: lmisval                        ! Use misval as missing value for basic 
+                                           ! xtool operators 
+                                           ! (statistics is not calculated in misval points)
+
 
  LOGICAL :: lpp_2d        = .FALSE.        ! Postprocess 2D academic fields
  LOGICAL :: lwrite_pponly = .FALSE.        ! Write only fields from pppkey
@@ -109,7 +112,7 @@ MODULE namelist_control
            operator,                               &
            thres_scale,rvalue,                     &
            outkey,misval,salff,salmaxobj,          &
-           mars_oro_param,                         &
+           mars_oro_param,lmisval,                 &
            change_keys
  
  ! --------------------------------------------------------
@@ -178,6 +181,8 @@ MODULE namelist_control
   input_format  = 'GRIB'
   output_format = 'GRIB'
   operator      = 'DIFF'
+
+  lmisval       = .FALSE.
 
   ! SAL settings
   misval    = -99.
