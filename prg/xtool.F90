@@ -405,9 +405,10 @@ PROGRAM xtool
 
     fhead(id)%geo = glist%geo
 
+    IF ( print_first .AND. id == 1 ) CALL setup_readkey(nreadkey,npppkey,ldum)
+
  ENDDO
 
- IF ( print_first ) CALL setup_readkey(nreadkey,npppkey,ldum)
  ! Open and fill table of content for both files
 
  IF ( print_first ) THEN
@@ -501,7 +502,7 @@ PROGRAM xtool
           ALLOCATE(ltmp(fhead(id)%geo%nlon,fhead(id)%geo%nlat))
           ltmp = .TRUE.
 
-          IF ( TRIM(operator) == 'SAL' ) THEN
+          IF ( lmisval .OR. TRIM(operator) == 'SAL' ) THEN
              WHERE(ABS(tmp - misval ) < 1. ) ltmp = .FALSE.
           ENDIF
 
