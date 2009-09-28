@@ -70,6 +70,7 @@ MODULE namelist_control
                                            ! should fit inside the input domain on 
                                            ! interpolation
  LOGICAL :: lresample     = .FALSE.        ! Resample to output grid
+ LOGICAL :: lignore_duplicates = .FALSE.   ! Ignore duplicated fields
 
  LOGICAL :: change_keys   = .FALSE.
 
@@ -99,6 +100,7 @@ MODULE namelist_control
            lwrite_pponly,                          &
            lphys_area,                             &
            ldemand_inside,                         &
+           lignore_duplicates,                     &
            lresample,                              &
            lnhdyn,lqgp,                            &
            afull,bfull,ahalf,bhalf,                &
@@ -176,6 +178,8 @@ MODULE namelist_control
   write_gmt      = .FALSE.
   ldemand_inside = .TRUE.
   lresample      = .FALSE.
+
+  lignore_duplicates = .FALSE.
 
   climate_file  = 'climate_aladin'
   input_format  = 'GRIB'
