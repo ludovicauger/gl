@@ -81,7 +81,8 @@
   IF ( ANY(lreadk) ) THEN 
      WRITE(6,*)
      WRITE(6,*)'Different FA fields points to the same GRIB space'
-     WRITE(6,*)'Please correct in inc/trans_tab.h'
+     WRITE(6,*)'Please correct in inc/trans_tab.h                '
+     WRITE(6,*)'Ignore this test by setting lignore_duplicates=T '
      WRITE(6,*)
      CALL abort
   ENDIF

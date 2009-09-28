@@ -229,7 +229,14 @@ SUBROUTINE get_cadre(geo,key)
      glist%bfull = MAX(0.,glist%bfull)
 
   ELSE
-          IF (printlev > 1 ) WRITE(6,*)'Focohybrid not set'
+     ALLOCATE(glist%ahalf(geo%nlev+1),glist%bhalf(geo%nlev+1))
+     ALLOCATE(glist%afull(geo%nlev  ),glist%bfull(geo%nlev  ))
+     glist%afull = 0.
+     glist%bfull = 1.
+     glist%ahalf = 0.
+     glist%bhalf = 1.
+
+     IF (printlev > 1 ) WRITE(6,*)'Focohybrid not set'
   ENDIF
 
   ! Description

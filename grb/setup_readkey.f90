@@ -8,7 +8,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  
  USE types,            ONLY : gribkey,trans
  USE namelist_control, ONLY : readkey,pppkey,maxkey,printlev,         &
-                              lpp_2d,lwrite_pponly
+                              lpp_2d,lwrite_pponly,                   &
+                              lignore_duplicates
  USE griblist,         ONLY : glist,print_gribkey,soft_check_key
  USE fa_and_grib,      ONLY : find_fa
 
@@ -24,6 +25,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
  INTEGER       :: i,j,k,nloop
  TYPE(gribkey) :: tmpkey(maxkey)
  TYPE(trans)   :: t
+
+ CHARACTER(LEN=30) :: ctmp = ' '
 
  ! ----------------------------------------------------------
 
@@ -92,7 +95,8 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
           IF (tmpkey(i)%pos == -1 ) THEN
              CALL print_gribkey('Not found in file',tmpkey(i))
           ELSE
-             IF (printlev > 0 ) CALL print_gribkey('Found name',tmpkey(i))
+             ctmp = 'Found name '//TRIM(tmpkey(i)%name)
+             IF (printlev > 0 ) CALL print_gribkey(ctmp,tmpkey(i))
              nreadkey = nreadkey + 1 
              readkey(nreadkey) = tmpkey(i)
           ENDIF
@@ -227,7 +231,7 @@ SUBROUTINE setup_readkey(nreadkey,npppkey,do_plev)
 
  ENDIF
 
- CALL cross_check_readkey(nreadkey,readkey)
+ IF ( .NOT. lignore_duplicates ) CALL cross_check_readkey(nreadkey,readkey)
 
  IF (printlev > 0 ) WRITE(6,*)
  IF (printlev > 0 ) WRITE(6,*)'Done setup_readkey'

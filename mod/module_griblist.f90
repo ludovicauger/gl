@@ -447,12 +447,14 @@ MODULE griblist
     ! Local
     INTEGER :: i,nnn
     LOGICAL :: found,lwrite
+    CHARACTER(LEN=16) cname
 
     !--------------------------------------------
 
     ! Set and store data
     k%pos  = -1
     nnn    = k%nnn
+    cname  = TRIM(k%name)
     lwrite = k%lwrite
 
     CHECK : DO i=1,n
@@ -468,6 +470,7 @@ MODULE griblist
          k%nnn    = nnn
          k%lwrite = lwrite
          k%pos    = i
+         k%name   = TRIM(cname)
 
          EXIT CHECK
 
