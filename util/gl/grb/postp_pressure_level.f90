@@ -443,7 +443,7 @@ SUBROUTINE postp_pressure_level(nreadkey,readkey,geo,  &
           ENDIF
        END SELECT
 
-    ELSEIF ( readkey(i)%ttt /= 100 ) THEN
+    ELSEIF ( readkey(i)%ttt == 100 ) THEN
 
     !
     ! Do not reinterpolate variables found in file
