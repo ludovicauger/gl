@@ -133,7 +133,7 @@ if ( $VERIFY eq yes ) {
 #
 # Defining the truncation and C+I zone
 #
-$EZONE=11;
+if ( $ENV{EZONE} ) { $EZONE=$ENV{EZONE} } else { $EZONE=11 } ;
 $NDLUXG=$NLON - $EZONE ;
 $NDGUXG=$NLAT - $EZONE ;
 
@@ -157,7 +157,7 @@ unless ( $ENV{LMPOFF} ) { print CU "export LMPOFF=.FALSE. \n" ; } ;
 foreach $var ( ('NDLUXG','NDGUXG','EZONE',
                 'NMSMAX_LINE','NSMAX_LINE',
                 'NSMAX_QUAD','NMSMAX_QUAD',
-                'SINLAT0','NEINI') ) {
+                'SINLAT0') ) {
 
   print CU "export $var=$$var\n" ;
 

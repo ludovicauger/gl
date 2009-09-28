@@ -274,7 +274,6 @@ case $DOMAIN in
       TSTEP=120                               # Time step
       NLON=540                                # Number of points (x)
       NLAT=600                                # Number of points (y)
-      EZONE=11                                # Number of points over extension zone (x,y)
       LONC=14.0                               # Longitude of domain centre (degrees)
       LATC=61.0                               # Latitude of domain center (degrees)
       LON0=-10.0                              # Reference longitude of the projection (degrees)
@@ -422,7 +421,7 @@ esac
 export ARCHIVE EXTRARCH BINDIR LL WRK CLIMDIR MODEL TSTEP 
 export BDLIB BDDIR BDINT BDSTRATEGY BD_METHOD
 export HOST_MODEL BDNLON BDNLAT TFLAG OUTINT SURFEXOUTPUT OPERATIONAL_POSTP POSTP PPTYPE MAKEGRIB TOGRIB
-export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD
+export NLON NLAT LONC LATC LON0 LAT0 GSIZE NDLUXG NDGUXG NMSMAX_LINE NSMAX_LINE NMSMAX_QUAD NSMAX_QUAD EZONE
 export ECFSLOC ECFSGROUP NLBC FCINT DOMAIN BDCLIM
 export VERITIMES OBSEXTR FLDEXTR USE_STNLIST VOBSDIR
 export BUILD CREATE_CLIMATE VERIFY REVISION BRANCH OPTION PROGRAM OTHER_PROGRAMS BUILD_ROOTPACK VERSION
