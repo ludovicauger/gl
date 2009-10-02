@@ -65,7 +65,7 @@ endif
    endfamily # Build
 
    family MARS
-if( ( ('$ENV{COMPCENTRE}' ne ECMWF) || (('$ENV{ANAATMO}' eq none ) && ('$ENV{ANASURF}' eq none ))) )
+if( $ENV{COMPCENTRE} ne 'ECMWF' || ($ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none') )
       complete 1
 endif
       trigger ( InitRun == complete )
@@ -95,15 +95,15 @@ ifeq($ENV{CREATE_CLIMATE},no)
             complete 1
 endif
             task Prepare_pgd
-if( ("$ENV{CREATE_CLIMATE}" ne yes) || ("$ENV{SURFACE}" ne surfex) )
+if( $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{SURFACE} ne 'surfex' )
                complete 1
 endif
             task ExtractBDclim
-if( ("$ENV{HOST_MODEL}" ne ald) || ("$ENV{COMPCENTRE}" ne ECMWF) )
+if( $ENV{HOST_MODEL} ne 'ald' || $ENV{COMPCENTRE} ne 'ECMWF' )
                complete 1
 endif
             task ClimateInter
-if( ("$ENV{HOST_MODEL}" eq ald) || ("$ENV{CREATE_CLIMATE}" ne yes) || ("$ENV{BD_METHOD}" eq gl_only) )
+if( $ENV{HOST_MODEL} eq 'ald' || $ENV{CREATE_CLIMATE} ne 'yes' || $ENV{BD_METHOD} eq 'gl_only' )
                complete 1
 endif
                trigger ( ExtractBDclim == complete )
@@ -117,12 +117,12 @@ loop(N,0,$ENV{BDLLMAX},$ENV{BDINT})
                trigger ( Boundary_strategy == complete )
                task ExtractBD
                task gl_bd
-if( (! (('$ENV{HOST_MODEL}' eq hir) || ('$ENV{HOST_MODEL}' eq ifs))) )
+if( ! ($ENV{HOST_MODEL} eq 'hir' || $ENV{HOST_MODEL} eq 'ifs') )
                   complete 1
 endif
                   trigger ( ExtractBD == complete )
                task e927_bd
-if( (('$ENV{PHYSICS}' ne arome) && ('$ENV{HOST_MODEL}' ne ald ) || ('$ENV{BD_METHOD}' eq gl_only )) )
+if( ($ENV{PHYSICS} ne 'arome' && $ENV{HOST_MODEL} ne 'ald') || $ENV{BD_METHOD} eq 'gl_only' )
                   complete 1
 endif
                   trigger ( gl_bd == complete and ExtractBD == complete )
@@ -131,7 +131,7 @@ endloop
          endfamily # Boundaries
 
          family Observations
-if( ( ('$ENV{ANAATMO}' eq none) && ('$ENV{ANASURF}' eq none ) ) )
+if( $ENV{ANAATMO} eq 'none' && $ENV{ANASURF} eq 'none' )
             complete 1
 endif
             trigger ( Climate == complete and ../../MARS == complete )
@@ -225,13 +225,13 @@ endif
                          ( ../../../MakeCycleInput/Hour:HH == ../../Hour:HH ) and \
                          ( ../../../MakeCycleInput/Hour/Boundaries == complete ) ) ) )
             task Dfi
-if( ('$ENV{DFI}' eq none) )
+if( $ENV{DFI} eq 'none' )
                complete 1
 endif
             task Forecast
                trigger ( Dfi == complete )
             family Listen2Forecast
-if( ('$ENV{OPERATIONAL_POSTP}' ne yes) )
+if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
                complete 1
 endif
                trigger ( ( Forecast == active ) || ( Forecast == complete ) )
@@ -264,7 +264,7 @@ endif
                    ( ../Date/Hour:HH gt Hour:HH ) ) )
 
          family obsmonitor
-if( ("$ENV{ANAATMO}" eq "none") || ("$ENV{OBSMONITOR}" eq "no") )
+if( $ENV{ANAATMO} eq "none" || $ENV{OBSMONITOR} eq "no" )
             complete 1
 endif
             task odb2ascii
@@ -282,7 +282,7 @@ loop(N,0,$ENV{LLMAX},1)
 ifeq($ENV{FLDEXTR},no)
                complete 1
 endif
-if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq bufr) )
+if( $ENV{USE_STNLIST} ne 'yes' && $ENV{OBSEXTR} eq 'bufr' )
                trigger ( ../FetchOBS == complete )
 endif
                task Run_fldver
@@ -309,7 +309,7 @@ endloop
          endfamily # Postp_family
 
          family Grib_family
-if( ('$ENV{MAKEGRIB}' ne yes) || ( ('$ENV{OPERATIONAL_POSTP}' eq yes) && ('$ENV{POSTP}' ne yes) ) )
+if( $ENV{MAKEGRIB} ne 'yes' || ( $ENV{OPERATIONAL_POSTP} eq 'yes' && $ENV{POSTP} ne 'yes' ) )
             complete 1
 endif
             trigger ( Postp_family == complete )
@@ -326,7 +326,7 @@ endloop
                           obsmonitor == complete and \
                      Verify_harmonie == complete )
          task Archive_ECMWF
-if( ( ! ('$ENV{COMPCENTRE}' eq ECMWF)))
+if( $ENV{COMPCENTRE} ne 'ECMWF' )
             complete 1
 endif
             trigger ( Cleancycle == complete )
