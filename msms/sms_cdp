@@ -4,6 +4,8 @@ set -e
 #|                                                                    |#
 #|  script:                                                           |#
 #|           sms_cdp                                                  |#
+#|  syntax:                                                           |#
+#|           sms_cdp [<suffix>]                                       |#
 #|  purpose:                                                          |#
 #|           connect to mini-SMS                                      |#
 #|  method:                                                           |#
@@ -14,12 +16,15 @@ set -e
 #|           necessary by rcp from the current host SMSHOST           |#
 #|           Require write permission in cwd                          |#
 #|  variables:                                                        |#
-#|           none                                                     |#
+#|           <suffix>  creates a .cdp.<suffix> file instead of just   |#
+#|                     .cdp, further interpretation happens in        |#
+#|                     mini SMS                                       |#
 #|  environment variables:                                            |#
 #|           SMSNAME, SMSNODE, SMSHOST, SMSHOME                       |#
 #|  author:                                                           |#
 #|           Gerard Cats, KNMI, 1 June 2002                           |#
 #|  changes:                                                          |#
+#|           Kai Sattler, DMI, 31 January 2008                        |#
 #|                                                                    |#
 #|====================================================================|#
 
@@ -31,7 +36,11 @@ smshome=${SMSHOME?}
 file=`echo $SMSNAME | sed 's/\//%/g'`
 
 # file name
+if [ -n "$1" ]; then
+  file="$file.cdp.$1"
+else
 file="$file.cdp"
+fi
 
 trap 'echo could not create $file on $SMSNODE >&2; exit' 0
 # if on smsnode
