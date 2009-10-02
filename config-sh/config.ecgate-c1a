@@ -83,7 +83,7 @@ SMSMETER=${SMSMETER-$HM_LIB/msms/smsmeter}
 CDP=${CDP-$HM_LIB/msms/sms_cdp}
 
 export PERL_TK		# Perl with Tk
-PERL_TK=/usr/local/bin/perl56
+PERL_TK=/usr/local/bin/perl58
 
 # 6.5 mini-SMS
 

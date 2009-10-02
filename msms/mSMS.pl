@@ -1,11 +1,16 @@
-# $Id: mSMS.pl 5294 2007-08-20 06:46:30Z ksa $
+# $Id: mSMS.pl 7211 2009-09-30 11:17:30Z ovignes $
 #
 # mini SMS.  Gerard Cats.  May/June 2000.     -*- perl -*-
+
+use FileHandle;
+STDOUT->autoflush (1);
+STDERR->autoflush (1);
 
 # 0.1 Identify yourself
 #     -----------------
 $I_am = "__mSMS__";
 $ENV{$I_am} = 1 unless defined( $ENV{$I_am} );
+$pID = $$;
 
 # 1.  Command Line Arguments
 #     ----------------------
@@ -47,6 +52,7 @@ while ( $#ARGV >=0 )  {
                               die "ERROR, non-numeric argument to option --taskmax (probably wrong SMSTASKMASK setting)\n";
                             }
                           }
+      elsif ( /^monitor/) { $monitored = 1; }
    } else {
       $msms = $_;
    }
@@ -70,6 +76,7 @@ if ( $clockspeed && $help != 1 ) {
 }
 $msms  =~ /^\w+$/  || (&DefaultCLA, $help = 1);
 ($prep || $play ) || (&DefaultCLA, $help = 1);
+($prep && $monitored) && (&DefaultCLA, $help = 1);
 
 # 2.  help!
 #     -----
@@ -126,6 +133,7 @@ usage: $0 [--help] [--halted] \
         --clockspeed n  make the internal clock run n times faster
         --taskmax n     limitation of number of tasks to have submitted at a time,
                         default is n=0, which means unlimited
+        --monitored     mSMS to be revived from the monitor mXCdp
 
 suite_definition is the file name without the extension (.def. or .tdf),
 default is `msms'.
@@ -166,12 +174,68 @@ if (exists $ENV{mXCdp} && $ENV{mXCdp} eq 'DISABLE') {
 }
 $xmon = $xmonOK;
 $xmon = 0 if (exists $ENV{mXCdp} && ! $ENV{mXCdp});
+$webOK = ($folo == 0);    # no remote connections for a follower
+if ( $webOK ) {
+    eval { require "WebServer.pl" };
+    if ( $@ ) {
+	print STDERR "$@\n";
+	print STDERR "Remote monitoring initialization error - disabled\n";
+	$webOK = 0;
+    }
+}
 
 # useless to continue if this is an unmonitored `follow' run
 die  "a 'follow-run' is useless without monitoring; stopped" if ( !$xmon && $folo == 1 );
+# useless to continue if started from the monitor but monitoring disabled
+die "Option --monitored useless since remote monitoring disabled, stopped!"
+    if ( (!$webOK) && $monitored );
 
 # 3.3 play the definition file if requested
-MSMS($msms)     if $play;
+if ($play) {
+  # write process ID into file to indicate mSMS is running
+  open(PID, ">mSMS.pid") or die "cannot open mSMS.pid for writing";
+  print PID "$pID\n";
+  close(PID) or die "cannot close mSMS.pid";
+
+  # Remove pid-file if scheduler dies
+  $SIG{__DIE__} = sub { unlink "mSMS.pid" };
+
+  my $envfile = "_mSMS_env";
+  if ( ! $monitored ) {
+     # Save environment in case of later restarts
+     open(ENV,">$envfile") or die "cannot open $envfile for writing";
+     for (sort keys %ENV) {
+	print ENV "\$ENV{$_}='$ENV{$_}';\n";
+     }
+     close(ENV);
+  } else {
+     # Run restarted from monitor, restore original environment 
+     eval qx( cat $envfile );
+     die "$@" if $@;
+  }
+
+  # Run scheduler
+  $result = MSMS($msms);
+
+  # Restore default die handler
+  $SIG{__DIE__} = 'DEFAULT';
+
+  # remove the pid-file
+  if ( open(PID, "mSMS.pid") ) {
+    chomp($ID = <PID>);
+    close(PID) or die "cannot close mSMS.pid";
+    if ("$ID" eq "$pID") {
+      print STDERR "mSMS: removing mSMS.pid\n";
+      unlink "mSMS.pid";
+    } else {
+      # Should this really be allowed to happen???
+      print STDERR "mSMS: another mSMS process seems to run, leaving mSMS.pid untouched\n";
+    }
+  }
+}
+
+# exit with MSMS return code
+exit $result;
 
 #  while (($key,$val) = each %ecm) {print $key, ':=:', $val,"\n";}
 
@@ -227,6 +291,7 @@ sub DefaultCLA{
    $TouchCKPint = 120;
    $clockspeed = 0;     # same as 1
    $Taskmax = 0;
+   $monitored = 0;
 }
 # ------------------------------------------------------------------------------
 sub ErrMsg{
@@ -367,6 +432,7 @@ sub Gpostamble{
 # Gpostamble: generate the postamble to the scheduler
 # synopsis: Gpostamble()
 # author: Gerard Cats, 9 June 2000
+  $LNr++; $SCHEDULER .= "SCDPcmd;#$LNr\n";
   $LNr++; $SCHEDULER .= "}#$LNr\n";
 }
 # ------------------------------------------------------------------------------
@@ -374,6 +440,7 @@ sub Gpreamble{
 # Gpreamble: generate the preamble to the scheduler
 # synopsis: Gpreamble()
 # author: Gerard Cats, 9 June 2000
+  $LNr++; $SCHEDULER .= "SCDPclean;#$LNr\n";
   $LNr++; $SCHEDULER .= 'while ( &Srunning ) { '."#$LNr\n";
 }
 # ------------------------------------------------------------------------------
@@ -621,15 +688,19 @@ sub InitCKP{
 #out!
       while (($var,$val) = each %VAR_V ) {
          if ( $val == 990) {
-            print STDERR <<EOM;
+	    if ( $monitored ) {
+	       $VAR_V{$var} = $STSGNF{"unknown"};
+	    } else {
+	       print STDERR <<EOM;
 a previous run was interrupted during the submission of task $var.
 you must sort out how to continue before resubmission:
- - delete the last line `$var 990' from
+ - delete the last line '$var 990' from
       file $CKPFILE if you want $var to be run (again)
- - replace `990' in the last line `$var 990' in
-      file $CKPFILE by `3' if you do'nt want $var to be (re)submitted
+ - replace '990' in the last line '$var 990' in
+      file $CKPFILE by '3' if you do\'nt want $var to be (re)submitted
 EOM
-            exit 2;
+               exit 2;
+            }
          }
       }
 # consistency: if the previous run was interrupted between the
@@ -637,7 +708,7 @@ EOM
 # provoked that change: remove the file
       foreach $status ( "active", "aborted", "complete" ){
          while (($var,$val) = each %VAR_V ) {
-            if ( $type eq T ) {
+            if ( $VAR_T{$var} eq T ) {
                if ( $val == $STSGNF{$status} ) {
                   $wait = $var;
                   $wait =~ s(/)(%)g;
@@ -648,13 +719,13 @@ EOM
       }
       DBstatus("after processing the checkpoint file:");
 
-# consistency: not worth resuming if a status was 'aborted'
+# consistency: not worth resuming if a status was 'aborted' unless monitoring
       while (($var,$val) = each %VAR_V ) {
          if ( $type eq T ) {
             push(@abt,"$var\n") if ( $val == $STSGNF{"aborted"} );
          }
       }
-      print STDERR<<EOM if ( $#abt>=0 );
+      print STDERR<<EOM if ( (!$monitored) && $#abt>=0 );
 Mini-SMS can't restart because a previous run left some tasks
 with status `aborted'.  First sort out how to resume:
  - if the job has to be rerun:
@@ -680,7 +751,7 @@ sub JeditFile{
 # JeditFile: do all SMS editing in file
 # synopsis: JeditFile($Inpf,$Path,$Mode,$Nest,$Task)
 # global variables:  JOBF  output file handle
-#                    %ecm  edit commands, an associative array $val=$ecm[$key]
+#                    %ecm  edit commands, an associative array $val=$ecm{$key}
 #                    $MAN  1 iff processing a section of the manual
 # author: Gerard Cats, 29 May 2000
    my $Inpf = shift(@_);
@@ -788,7 +859,7 @@ sub JeditString{
    local($replaced)=1;
 # save %%
    my $String=shift(@_);
-# $String =~ s/%%/\n/g;                     # include if %% to b protected
+# $String =~ s/%%/\n/g;                     # include if %% to be protected
 # carry out string replacements
    while($replaced ){
       $replaced=0;
@@ -796,7 +867,7 @@ sub JeditString{
          $replaced+=($String =~ s/$key/$value/g);
       }
    }
-#  $String =~ s/\n/%/g;                      # include if %% to b protected
+#  $String =~ s/\n/%/g;                      # include if %% to be protected
    return $String;
 }
 # ------------------------------------------------------------------------------
@@ -894,7 +965,7 @@ sub Jsms2job{
    $out = JeditString($ecm{"%SMSJOBOUT%"});
    $ecm{"%SMSJOB%"}   = $job;
    $ecm{"%SMSJOBOUT%"}= $out;
-   if ($xmonOK) {
+   if ($xmonOK or $webOK) {
       $xjobfile{$Task} = $job;
       $xoutfile{$Task} = $out;
    }
@@ -1109,7 +1180,7 @@ sub Ldefstatus{
           if $path =~ m(^\s*/[^/]*\s*$);
 # suspended? need the monitor to resume!
    ErrMsg(3,"$path cannot start suspended without the monitor; line nr $.\n")
-          if ( /suspended/ && ! xmon );
+          if ( /suspended/ && ! ($xmon or $monitored) );
 # families: only suspended is allowed:
    ErrMsg(3,"family $path cannot start $_; line nr $.\n")
           if ! /suspended/ && $VAR_T{$path} eq "S";
@@ -1283,6 +1354,12 @@ sub MSMS{
    local (%VAR_V);              # values of the variables found in the definition file
    local (%VAR_T);              # types of the variables found in the definition file
    local (%SKIP);               # tasks to be skipped
+   local $wLocalPort=0;         # port to listen to for web connections
+   local $wPID=1;               # PID of web server, 0 for forked child
+   local $wsfile;               # File that indicates a running server
+   local $weblog;               # name of log file for web server
+   local *WEBLOG;               # filehandle for web server log file
+   local $wconntime=0;          # time of last web client connection
    local ($SuiteList);          # list of suites
 #  local (@METERS)=();          # METERS{$path}{metername} = [ start, end, threshold ]
 #  local (@EVENTS)=();
@@ -1347,15 +1424,27 @@ sub MSMS{
 # initialize graphical monitoring
    $xmon = Xinit() if $xmon;
 
+# initialize remote connections
+   $webOK = Winit() if $webOK;
+
 # a follow-run merely follows:
   ( &Follower, exit ) if ( $folo == 1 );
 
 # run the scheduler
-   if ( ! eval $SCHEDULER ) {  if ($@) {print STDERR "error in scheduler:$@\n" ;} }
+   if ( ! eval $SCHEDULER ) {
+      $@ = '' if ($webOK and $wPID == 0);
+      if ($@) {
+	 print STDERR "error in scheduler:$@\n" ;
+      }
+   }
+   exit if ($webOK and $wPID == 0);  # forked child
+   close(WEBLOG) if $webOK;
+   unlink $wsfile if ( $webOK and -f $wsfile );
 
 # report error status
 
    $exit=0;
+   seek STDOUT,0,2;  # advance to end of log file
    if ( $VAR_V{"/"} == $STSGNF{"complete"} ) {
       print LOGFILE "COMPLETE\n";
       print "MSMS finished with status complete\n";
@@ -1366,9 +1455,9 @@ sub MSMS{
    }
    unlink ".xmon.OK" if $xmonOK;
 
-# rewrite the checkpoint file and exit
+# rewrite the checkpoint file and return with latest exit code
    &RewriteCKP;
-   exit $exit;
+   return $exit;
 }
 # ------------------------------------------------------------------------------
 sub NewNode{
@@ -1712,7 +1801,7 @@ sub PrepDef{
       s/^(\s*)\!/$1#/;
 # replace environment variables unless in comment, read-loop mode (except loop head), or inactive conditional block
       if ( ( ! /^\s*#/ && ! $loop ) || /^loop/ ) {
-         if ( $activeblock ) {
+         if ( $activeblock && ! /^(els)?if\b/ ) {
             while (s/\$ENV\{(\w+)\}/$ENV{$1}/) {
                die "FATAL ERROR, $inp line $LNr: $1 not in the environment; stopped" unless defined $ENV{$1};
             }
@@ -1990,9 +2079,8 @@ sub PrepDef{
 
 # test alternatives to if-test; can only come here if
 # the previous branch was the true branch; so skip the rest
-      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^\)]*)\)/ ||
-           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
-           /^elsif\s*\((.+)\)\s*$/ ) {
+      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ||
+           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
          die "FATAL ERROR, cannot associate elsif to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
          print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
          $activeblock[$iflevel] = -1;
@@ -2093,10 +2181,11 @@ sub SCDP{
    } elsif ( s/^\s*force\s*// ) {
       my ( $status, $node ) = /(.*)\s+(.*)\s*/;
       if ( defined( $STSGNF{ $status } ) && $VAR_T{$node} eq 'T' ) {
+         print DBFILE "SCDP: forced status change to $status for node $node" if ( $DEBUG > 0 );
          SnodeStC( $node, $status );
          SparentsStC( $node, 'unknown' );
       } else {
-         print STDERR "syntax: force status task\n";
+         print STDERR "SCDP: syntax ERROR in CDP command\n";
       }
 
 # unrecognised command
@@ -2121,6 +2210,33 @@ sub SCDPfile{
    unlink $file;
 }
 # ------------------------------------------------------------------------------
+sub SCDPcmd{
+# SCDPcmd: check for CDP commands given by CDP input file
+# synopsis: SCDPcmd
+# author: Kai Sattler, 21 Jan 2008
+   while (glob("*.cdp")) {
+     print STDERR "SCDPcmd: to execute cdp command file $_\n";
+     SCDPfile($_);
+   }
+# cdp files to process at next sweep
+   while (glob("*.cdp.wait")) {
+     my $old = $_;
+     s/\.wait$//;
+     rename $old, $_ or print STDERR "SCDPcmd: ERROR, could not rename $old";
+   }
+}
+# ------------------------------------------------------------------------------
+sub SCDPclean{
+# SCDPclean: remove all CDP command files
+# synopsis: SCDPclean
+# author: Kai Sattler, 31 Jan 2008
+   foreach $suffix ("cdp", "cdp.wait") {
+     while (glob("*.$suffix")) {
+       unlink $_;
+     }
+   }
+}
+# ------------------------------------------------------------------------------
 sub Smeter{
 # Smeter: follow a meter
 # synopsis: Smeter( $path, $meter)
@@ -2133,19 +2249,23 @@ sub Smeter{
   local(*FH);
   if ( -r $file ) {
      if ( open( FH, "<$file" ) ) {
-        while (<FH>) {
+	my($val,$newstart,$newend) = split(' ',<FH>);
+	close FH;
            unlink $file; # immediately, to allow renewal by the metered process
-           if ( /[+-]?[0-9]+/ && $_ > $VAR_V{$name} ) {
-              $VAR_V{$name} = $_;
-              print CKPFILE "$name $_\n"; $CKPlines++; $TouchCKPtim = $nowtime;
-              print LOGFILE "# LOG:$curlog meter:$name to $_\n";
-              if ( $DEBUG > 4 ) {
                  my ( $start, $end, $threshold ) = @{$METERS{$path}{$meter}};
-                 print DBFILE "Smeter: $name increased, to $_; other parms: $start, $end, $threshold\n";
+	if ( $val =~ /^[+-]?\d+$/ && $val > $VAR_V{$name} ) {
+	   $VAR_V{$name} = $val;
+	   print CKPFILE "$name $val\n"; $CKPlines++; $TouchCKPtim = $nowtime;
+	   print LOGFILE "# LOG:$curlog meter:$name to $val\n";
               }
+	if ($newstart or $newend) {
+	   $start = $newstart if ( $newstart =~ /^[+-]?\d+$/ );
+	   $end = $newend if ( $newend =~ /^[+-]?\d+$/ );
+	   $METERS{$path}{$meter} = [ $start,$end,$threshold ];
            }
+	if ( $DEBUG > 4 ) {
+	   print DBFILE "Smeter: $name increased, to $_; other parms: $start, $end, $threshold\n";
         }
-        close FH;
      }
   }
 }
@@ -2173,22 +2293,22 @@ sub SnodeStC{
          print DBFILE "SnodesStC: $Path: change status nr $StC, from $STSGNF[$VAR_V{$Path}] to $NewS\n";
       }
 # if a task is re-queued:
-   if ( $VAR_T{$Path} eq 'T'  && $NewS eq 'queued' ) {
-      $SMSTRYNO{$Path} = 0;
-      $smscmd{$Path} = "";
+      if ( $VAR_T{$Path} eq 'T'  && $NewS eq 'queued' ) {
+         $SMSTRYNO{$Path} = 0;
+         $smscmd{$Path} = "";
 # reset meters and remove their semaphores
-      if ( exists $METERS{$Path} ) {
-         for $meter ( keys %{$METERS{$Path}} ) {
-            my $name = "$Path:$meter";
-            my $val = $VAR_V{$name} = $METERS{$Path}{$meter}[0];
-            if ( $NoCkp == 0 ) { print CKPFILE "$name $val\n"; $CKPlines++; $TouchCKPtim = $nowtime }
-            print LOGFILE "# LOG:$curlog meter:$name to $val\n";
-            my $wait = $Path;
-            $wait =~ s(/)(%)g;
-            unlink "$wait=$meter";
+         if ( exists $METERS{$Path} ) {
+            for $meter ( keys %{$METERS{$Path}} ) {
+               my $name = "$Path:$meter";
+               my $val = $VAR_V{$name} = $METERS{$Path}{$meter}[0];
+               if ( $NoCkp == 0 ) { print CKPFILE "$name $val\n"; $CKPlines++; $TouchCKPtim = $nowtime }
+               print LOGFILE "# LOG:$curlog meter:$name to $val\n";
+               my $wait = $Path;
+               $wait =~ s:/:%:g;
+               unlink "$wait=$meter";
+            }
          }
       }
-   }
 # checkpoint if this is a task or if manual intervention is on (but never checkpoint the root)
       if( $Path ne "/" && ( $VAR_T{$Path} eq T || $xmon ) ) {
          if ( $NoCkp == 0 ) { print CKPFILE "$Path $news\n"; $CKPlines++; $TouchCKPtim = $nowtime }
@@ -2409,8 +2529,8 @@ sub Srunning{
    } else {
       $aborting = 0;
    }
-# continue if monitoring
-   return 1 if $xmon;
+# continue if monitored
+   return 1 if ($xmon or $monitored);
 # continue if in aborting state
    return $aborting;    # keep on submitting jobs as long as there are changes
 }
@@ -2431,6 +2551,9 @@ sub SrunningActions{
 # touch the checkpoint file regularly to remember mini-SMS is alive
    utime( $TouchCKPtim = $nowtime, $nowtime, $CKPFILE ) if
         ( $nowtime - $TouchCKPtim > $TouchCKPint );
+
+# service remote socket connections
+   &Wserve() if $webOK;
 
 # die after long inactivity
    if ( $nowtime - $last_activity > $Die ) {
@@ -2453,6 +2576,11 @@ sub Stask{
 # this may be relaxed if the user submitted a job interactively
 
    my $Path=shift(@_);
+   unless ( exists $SEMAPHORE_H{$Path} ) {
+      my $p = $Path;
+      $p =~ s(/)(%)g;
+      $SEMAPHORE_H{ $Path } = $p;
+   }
    local $wait    = $SEMAPHORE_H{ $Path };
    local $status  = $VAR_V{$Path};
    local $waitfor;
@@ -2513,7 +2641,7 @@ sub Stask{
 # also retry aborted tasks (Jsubmit will fail after SMSTRIES; it may modify $VAR_V{$Path})
            ($VAR_V{$Path} == $STSGNF{"aborted"}    ) ) {
 # remove the semaphores left over
-         unlink "$wait.aborted", "$wait.complete", "$wait.active", "$wait.cdp";
+         unlink "$wait.aborted", "$wait.complete", "$wait.active";
 # submit
          if ( ! Jsubmit($Path, 1)) { SnodeStC($Path,"aborted")};
       }

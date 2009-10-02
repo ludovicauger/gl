@@ -26,7 +26,7 @@ HM_REV=%HM_REV% 	export HM_REV
 
 ERROR() {
    if [ "$1" = XCPU ]; then
-      echo '</pre><h2>CP time limit exceeded</h2>'
+      echo '</pre><h2>CPU time limit exceeded</h2>'
       echo 'The limit is set in <tt>scripts/submission.db</tt>.'
       echo 'This job is identified by <tt>SMSNAME=%SMSNAME%</tt>.<pre>'
    else
@@ -50,7 +50,7 @@ set -ex
 smsinit $$ || { ERROR; exit 1; }
 cat << EndDoc
 </PRE>
-<PRE>
+<PRE id="_logtop">
 EndDoc
 
 RERUN= 

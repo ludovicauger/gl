@@ -183,6 +183,9 @@ fi
 
 export STDOUT_PREFIX=HM_   # So mini-XCdp can find the collected logs
 
+# Disable the old graphics if the HTTP server is enabled
+[ ${mSMS_WEBPORT-1} -gt 0 ] && export mXCdp=DISABLE
+
 if [ "$QSUB" ]; then
    $QSUB -x -o mSMS.log << EOD
       set -vx
@@ -214,8 +217,16 @@ fi
 # nohup perl -S mSMS.pl --prepare $PLAYFILE  > mSMS.log2 2>&1 &
 echo "   mSMS.log contains log of mini-SMS"
 echo "   $PLAYFILE.log contains log of the run, produced by SMS"
+
+# Start standalone monitor talking to mSMS over http connection
+if [ ${mSMS_WEBPORT-1} -eq 1 ]; then
+   # Give the server some time to initialize
+   sleep 10
+   echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp.log"
+   nohup ${PERL_TK-perl} -S mXCdp.pl > mXCdp.log 2>&1 & 
+fi
 if [ "${mSMS_WAIT-no}" = "yes" ]; then
    wait
 else
-   /bin/true
+   true
 fi

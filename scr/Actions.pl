@@ -348,9 +348,9 @@ sub Prod{
 #	Execute $schedule (default = schedule) if existing
 #	Pass DTG, LL, PROD, ... as given in $schedule to the environment
 #	Invoke "Actions $action" where $action is continue or start,
-#	depending on the presnece of $HM_WD/progress.log - but possibly
+#	depending on the presence of $HM_WD/progress.log - but possibly
 #	overridden by $schedule
-# -c:	use the environment from $HM_DATA/_continuation_schedule
+# -c:	use the environment from $HM_DATA/_mSMS_env
 #	(this file was written by an earlier execution of Prod)
 # -db:	debug: just print the command to be executed, but do not submit it
 # -f:	force execution even if another run is seemingly active
@@ -384,31 +384,30 @@ sub Prod{
    }
    my $schedule = shift || "schedule";
    my $check_q  = shift || "check_q";
-   my $cont_file = "$HM_DATA/_continuation_schedule";
+   my $cont_file = "$HM_DATA/_mSMS_env";
 
 # execute the check-q (if found)
    if ( -s $check_q ) {
       eval `cat $check_q`;	# cannot use 'do' to allow exchange of lexicals
       die "$check_q failed: $@" if $@;
    }
-# check no other 'Prod' active by the file $HM_DATA/_prod_$PLAYFILE.lock
+# check no other mini-SMS active by the file $HM_DATA/mSMS.pid
    chdir $HM_DATA or die "could not chdir to $HM_DATA";
-   if ( ! $force && -r "_prod_$PLAYFILE.lock" ) {
-      print STDERR "file _prod_$PLAYFILE.lock exists\n",
-                   "\tProd assumes there is a $PLAYFILE prod active\n",
-                   "\tremove $HM_DATA/_prod_$PLAYFILE.lock if you want to start anyhow\n";
+   if ( ! $force && -r "mSMS.pid" ) {
+      print STDERR "file mSMS.pid exists\n",
+                   "\tProd assumes there is a $PLAYFILE active\n",
+                   "\tremove $HM_DATA/mSMS.pid if you want to start anyhow\n";
       exit;
    }
-   open ( LOCKFILE, ">_prod_$PLAYFILE.lock" ) or die "could not open _prod_$PLAYFILE.lock";
 
 # inspect there is no PLAYFILE run active
 # this is done by checking the last-modify time of all .check files
-   if ( ! $force && time - (stat( "$PLAYFILE.check" ))[9] < 300 ) {
-      print STDERR "file $PLAYFILE.check has recently been modified\n",
-                   "\tProd assumes there is a $PLAYFILE run active\n",
-                   "\tremove $HM_DATA/$PLAYFILE.check if you want to start anyhow\n";
-      exit;
-   }
+#   if ( ! $force && time - (stat( "$PLAYFILE.check" ))[9] < 300 ) {
+#      print STDERR "file $PLAYFILE.check has recently been modified\n",
+#                   "\tProd assumes there is a $PLAYFILE run active\n",
+#                   "\tremove $HM_DATA/$PLAYFILE.check if you want to start anyhow\n";
+#      exit;
+#   }
 # continuation? let the continuation file define the environment
    if ( $continue ) {
       if ( -s $cont_file ) {
@@ -445,14 +444,14 @@ sub Prod{
       print STDERR "Warning: recurrent invocation of prod may cause infinite loop\n";
    }
 # write the environment to the continuation file
-   if ( open( CONT, ">$cont_file") ) {
-      foreach ( sort keys %ENV ) {
-         print CONT '$ENV{' . "$_} = '$ENV{$_}';\n";
-      }
-      close CONT;
-   } else {
-      die "could not write to $cont_file, $!";
-   }
+#   if ( open( CONT, ">$cont_file") ) {
+#      foreach ( sort keys %ENV ) {
+#         print CONT '$ENV{' . "$_} = '$ENV{$_}';\n";
+#      }
+#      close CONT;
+#   } else {
+#      die "could not write to $cont_file, $!";
+#   }
 # act!
    $ll = $ENV{LL} ? " LLMAIN=$ENV{LL}" : "";
    print "to submit:$ll DTG=$ENV{DTG} DTGEND=$ENV{DTGEND} Actions $action ", join(" ", @args),"\n";
@@ -471,8 +470,8 @@ END
 # earlier ones. This 'feature' protects against the possibility that
 # the lock file hung, but it will cause errors if there is an earlier
 # run still active.
-     unlink "$HM_DATA/_prod_$PLAYFILE.lock";
-     close LOCKFILE;
+#??     unlink "$HM_DATA/_prod_$PLAYFILE.lock";
+#??     close LOCKFILE;
    }
 }
 # ------------------------------------------------------------------------------

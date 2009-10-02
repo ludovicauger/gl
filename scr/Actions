@@ -382,14 +382,11 @@ EOD
          echo "$arg="$argval
       done
       ;;
-   m[Xx][Cc][Dd][Pp])
+   m[Xx][Cc][Dd][Pp]|mon)
+      shift
+      echo "mXCdp.pl started in the background, output in $HM_DATA/mXCdp$$.log"
       cd $HM_DATA
-      if [ -f .xmon.OK ]; then
-         echo "DISPLAY=$DISPLAY" > .xmon.requested
-      else
-         echo "mini-SMS is either not active or it has disabled monitoring."
-         echo "Look in $HM_DATA/mSMS.log for the reason."
-      fi
+      set -f; nohup ${PERL_TK-perl} -S mXCdp.pl $* 1>mXCdp$$.log 2>&1 &
       ;;
    *)
       echo $*
