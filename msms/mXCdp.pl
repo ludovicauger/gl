@@ -164,7 +164,7 @@ sub WsetStatus {
 # update status for suite/family/task
    my($path,$news) = @_;
    my $olds = $VAR_state{$path} == 1 ? $STSGNF{"suspended"} : $VAR_V{$path};
-##   if ( $news != $olds ) {
+   if ( $news != $olds ) {
       if ( $news == $STSGNF{suspended} ) {
          $VAR_state{$path} = 1;
       } else {
@@ -172,7 +172,7 @@ sub WsetStatus {
          $VAR_V{$path} = $news;
       }
       XnodeStC($path,$STSGNF[$news]);
-##   }
+   }
 }
 
 sub WsetRepeat {
@@ -1637,7 +1637,7 @@ sub XnodeStC {
          if ( $status eq 'complete' or $status eq 'queued' ) {
 	    $xtree->setmode($path,'close');
 	    $xtree->close($path);
-         } elsif ( $status eq 'submitted' ) {
+         } elsif ( $status eq 'submitted' or $status eq 'active' ) {
 	    $xtree->setmode($path,'open');
 	    $xtree->open($path);
          }
@@ -2375,7 +2375,7 @@ sub XviewFileI {
 	  . "\$xjobfile\{'$path'\}\n" . "\$xoutfile\{'$path'\}\n";
       &WsendRequest('_eval',\&WevalPL,$content);
    }
-   my ($file,$smstryno,$str,$pre,$suf) = (0,$SMSTRYNO{$path} || 2,"","","");
+   my($file,$smstryno,$str,$pre,$suf) = (0,$SMSTRYNO{$path} || 2,"","","");
    my $joboutdir = $ENV{JOBOUTDIR} or "";
    $joboutdir .= '/' if ( $joboutdir and substr($joboutdir,-1) ne '/' );
    if ( $type == 0 ) {
@@ -2633,6 +2633,7 @@ sub XstartmSMS {
    $XMW->Busy;
    &WnewServer();
    &WsendRequest('',\&WevalPL);  # to be consistent with server
+   for ( keys %VAR_V ) { $VAR_V{$_} = $STSGNF["unknown"]; }  # force repaint
    &WsendRequest('_state',\&WevalPL);  # no delay here
    $XMW->Unbusy;
    alert("mini-SMS is restarted in the halted state. Sort out eventual inconsistencies before resuming.",'info');
