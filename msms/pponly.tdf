@@ -82,7 +82,7 @@ loop(N,0,$ENV{LLMAX},1)
 ifeq($ENV{FLDEXTR},no)
                complete 1
 endif
-if( ('$ENV{USE_STNLIST}' ne yes) && ('$ENV{OBSEXTR}' eq bufr) )
+if( ("$ENV{USE_STNLIST}" ne "yes") && ("$ENV{OBSEXTR}" eq "bufr") )
                trigger ( ../FetchOBS == complete )
 endif
                task Run_fldver
@@ -109,7 +109,7 @@ endloop
          endfamily # Postp_family
 
          family Grib_family
-if( ('$ENV{MAKEGRIB}' ne yes) || ('$ENV{OPERATIONAL_POSTP}' eq yes) )
+if( ("$ENV{MAKEGRIB}" ne "yes") || ("$ENV{OPERATIONAL_POSTP}" eq "yes") )
             complete 1
 endif
             trigger ( Postp_family == complete )
