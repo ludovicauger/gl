@@ -10,7 +10,7 @@
 # It will read the definition and checkpoint files, if found.
 
 BEGIN {
-   push @INC,"./lib/msms";
+   push @INC,"$ENV{HM_LIB}/msms";
    push @INC,$ENV{PERLTKDIR} if (exists $ENV{PERLTKDIR});
 }
 
@@ -703,9 +703,9 @@ sub Xinit {
    $xmhelp->pack(-side=>'right');
 
 ## add communication indicator images
-   $XMW->Pixmap('no_comm',-file => 'lib/msms/no_comm.xpm');
-   $XMW->Pixmap('comm_active',-file => 'lib/msms/comm_active.xpm');
-   $XMW->Pixmap('no_server',-file => 'lib/msms/no_server.xpm');
+   $XMW->Pixmap('no_comm',-file => "$ENV{HM_LIB}/msms/no_comm.xpm");
+   $XMW->Pixmap('comm_active',-file => "$ENV{HM_LIB}/msms/comm_active.xpm");
+   $XMW->Pixmap('no_server',-file => "$ENV{HM_LIB}/msms/no_server.xpm");
    my $img = ( $wrunning ? 'no_comm' : 'no_server' );
    $xcommind = $xfmenu->Menubutton(-image=>$img);
    $xcommind->pack(-padx=>25,-side=>'left');
