@@ -1979,7 +1979,7 @@ sub PrepDef{
             $activeblock[$iflevel] = -1;
             next LINE;
          }
-         if ( /^if\s*\((.+)\)\s*$/ ) {
+         if ( /^if\s*\((.+)\)/ ) {
             $iflevel++;
             print OUT "#line $LNr inactive if '$1' ($iflevel)\n";
             $activeblock[$iflevel] = -1;
@@ -1995,7 +1995,7 @@ sub PrepDef{
             }
             next LINE;
          }
-         if ( /^elsif\s*\((.+)\)\s*$/ ) {
+         if ( /^elsif\s*\((.+)\)/ ) {
             die "FATAL ERROR, found extra elsif after an else construct, line $LNr, stopped\n" if ($activeblock[$iflevel] == -2);
             if ($activeblock[$iflevel] == 0) {
                print OUT "#line $LNr elsif '$1' ($iflevel)\n";
@@ -2043,7 +2043,7 @@ sub PrepDef{
          }
          next LINE;
       }
-      if ( /^if\s*\((.+)\)\s*$/ ) {
+      if ( /^if\s*\((.+)\)/ ) {
          $iflevel++;
          print OUT "#line $LNr if '$1' ($iflevel)\n";
 	 my $test = $1;
@@ -2079,8 +2079,9 @@ sub PrepDef{
 
 # test alternatives to if-test; can only come here if
 # the previous branch was the true branch; so skip the rest
-      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)/ ||
-           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)/ ) {
+      if ( /^elsif(eq|ne|lt|gt|le|ge)\s*\(([^,]*),([^)]*)\)/ ||
+           /^elsif(like|notlike)\s*\(([^,]*),([^)]*)\)/ ||
+           /^elsif\s*\((.+)\)/ ) {
          die "FATAL ERROR, cannot associate elsif to any if-construct, line $LNr, stopped\n" if ($iflevel == 0 || $activeblock[$iflevel] == 2);
          print OUT "#line $LNr inactive elsif $2 $1 $3 ($iflevel)\n";
          $activeblock[$iflevel] = -1;
