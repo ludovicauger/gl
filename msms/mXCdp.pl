@@ -2254,14 +2254,14 @@ sub XSubmit {
             }
          }
 	 unless ( Jsubmit($Task,1) ) {
-   $XMW->Dialog(-title => "$SuiteList: Error:",
-		-text  => "Cannot submit $Task",
-		-bitmap => 'error',
-		-buttons => [ 'OK' ])->Show;
-}
+	    $XMW->Dialog(-title => "$SuiteList: Error:",
+			 -text  => "Cannot submit $Task",
+			 -bitmap => 'error',
+			 -buttons => [ 'OK' ])->Show;
+	 }
       }
    } else {
-      if ( Jsubmit($Task,0)) {
+      if ( Jsubmit($Task,0) ) {
 	 my $content = "\$smscmd\{'$Task'\}\n";
 	 &WsendRequest('_eval',\&WevalPL,$content);
          XSubmit($Task);
@@ -2728,7 +2728,13 @@ sub Jsubmit {
 # hand job submission over to the scheduler
    my($Task,$Allowsubmission) = @_;
    local($ret);
-   my $content = "\$ret=&Jsubmit('$Task',$Allowsubmission)\n";
+   my $content;
+   if ( $Allowsubmission ) {
+      $content = "\$SMSTRYNO{'$Task'}--;\n";
+   } else {
+      $content = "\$SMSTRYNO{'$Task'}=0;\n";
+   }
+   $content .= "\$ret=&Jsubmit('$Task',$Allowsubmission);\n";
    WsendRequest('_ctrl/eval',\&WevalPL,$content);
    print DBFILE "Jsubmit('$Task',$Allowsubmission) returned '$ret'\n" if ($DEBUG > 1);
    return $ret;

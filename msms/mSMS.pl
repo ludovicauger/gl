@@ -1085,7 +1085,7 @@ sub Jsubmit{
    $SKIP{$Task} = $ecm{'%_mSMS_skip%'} if (exists $ecm{'%_mSMS_skip%'});
    unless ( $DEBUG > 9 || $SKIP{$Task} ) {
      local $SIG{CHLD} = '';     # submitted jobs must not ignore their child signals
-     system $smscmd{$Task} || return 0;
+     system "$smscmd{$Task}";
    }
    if ($Taskmax > 0 && ! $SKIP{$Task}) {
      $taskcounter++;
