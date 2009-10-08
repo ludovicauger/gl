@@ -28,11 +28,18 @@ use File::Basename;
 ## Check proper invocation
 die "Usage: Harmonie mxcdp\n" unless (exists $ENV{EXP} and exists $ENV{HM_DATA});
 
+$DEBUG = 0;
+while( $_ = $ARGV[0],/^-./ ) {
+   shift;
+   if (/^-d(\d+)$/) { $DEBUG=$1; next; }
+   if (/^-d/) { $DEBUG = shift || 1; next; }
+   die "Unknown option: '$_'\n";
+}
+
 $exp = $ENV{EXP};
 $HM_DATA = $ENV{HM_DATA};
 $msms = $ENV{PLAYFILE} || 'harmonie';
 
-$DEBUG = 0;
 ## Open debug file if necessary
 if ($DEBUG > 0) {
    open(DBFILE,">mXCdp$$.db") || die "Could not open debug file.\n";
@@ -133,10 +140,7 @@ sub WsendRequest {
    print DBFILE "Sent request: '$url'\n" if ($DEBUG>0);
    my $resp = $WUA->request($req);
    print DBFILE $resp->status_line . "\n" if ($DEBUG>5);
-   for my $line (split("\n",$resp->as_string)) {
-      print DBFILE "$line\n" if ($DEBUG>5);
-      last if ($line =~ /^\s*$/);
-   }
+   print DBFILE $resp->as_string . "++++++++++\n" if ($DEBUG>5);
    unless ($resp->is_success) {
       print DBFILE "Error for request '$url':\n" . $resp->status_line . "\n" if ($DEBUG>0);
       return 0;
@@ -151,13 +155,21 @@ sub WevalPL {
    my $resp = $_[0];
    for my $line (split("\n",$$resp->content)) {
       if ($line =~ /^[\$\@\%\&]\w/) {
-	 print DBFILE "$line\n" if ($DEBUG>5);
+	 print DBFILE "Eval: '$line'\n" if ($DEBUG>5);
 	 eval $line;
-	 print DBFILE "$@\n" if ($@ and $DEBUG>5);
+	 print DBFILE "$@\n" if ($@ and $DEBUG>0);
       } else {
 	 print DBFILE "No eval on: '$line'\n" if ($DEBUG>5);
       }
    }
+}
+
+sub WevalFile {
+# evaluate the content of a file
+   my $file = $_[0];
+   eval qx(cat $file);
+   print DBFILE "$@\n" if ($@ and $DEBUG>0);
+   unlink $file unless($DEBUG>5);
 }
 
 sub WsetStatus {
@@ -233,7 +245,7 @@ sub alert {
 # pop up a message window (as in JavaScript)
    my $text = $_[0];
    my $bitmap = $_[1] || 'error';
-   my $title = $_[2] || 'Alert:';
+   my $title = $_[2] || "$exp alert:";
    if ( defined($XMW) ) {
       $XMW->Dialog(-title => $title,
 		   -text  => $text,

@@ -103,6 +103,19 @@ sub Wserve {
 }
 # -----------------------------------------------------------------------------
 
+sub Wfork {
+# simple wrapper around fork of children
+# synopsis: pid = Wfork()
+   my $pid = fork();
+   unless (defined $pid) {
+      print WEBLOG "Fork to handle request failed, master takes over!\n";
+   }
+   ## children must restore die handler so that mSMS.pid is not removed
+   $SIG{__DIE__} = 'DEFAULT' if ($pid == 0);
+   return $pid;
+}
+# -----------------------------------------------------------------------------
+
 sub Wprocess {
 # Process a single request from a client
 # synopsis: Wprocess(connection,request)
@@ -126,26 +139,24 @@ sub Wprocess {
    my $resp = HTTP::Response->new( RC_OK );
    my $get = "$webHome$uri";
    if ( $uri eq '/' ) {
-      return if ($wPID = fork());  # Handled by child
+      return if ($wPID = Wfork());  # Handled by child
       &WsetupClient($lang,$req,$resp,$exp,$msms);
    } elsif ( $uri eq '/_tree' ) {
-      return if ($wPID = fork());
+      return if ($wPID = Wfork());
       &WinitTree($req,$resp,$exp,$msms,1);  ## JS only
    } elsif ( $uri eq '/_state' ) {
-      return if ($wPID = fork());
+      return if ($wPID = Wfork());
       &Wstate($lang,$req,$resp,1);
    } elsif ( $uri eq '/_eval' and $method eq 'POST' ) {
-      return if ($wPID = fork());
+      return if ($wPID = Wfork());
       &WevalPL($req,$resp,0);   ## PL only
    } elsif ( $uri =~ m{/_(log|job)\?t\=(.+)$} ) {
-      return if ($wPID = fork());
+      return if ($wPID = Wfork());
       &WsendFile($req,$resp,$1,$2);
    } elsif ( $uri =~ m{/_tail\?t\=([^&]+)&p\=(\d+)$} ) {
       &WtailFile($req,$resp,$1,$2);   ## JS only
    } elsif ( $uri =~ m{/_ctrl/set\?t\=([^&]+)&s\=([-\d]+)$} ) {
       &WsetStatus($lang,$req,$resp,$1,$2);
-      $conn->send_response($resp);
-      return;
    } elsif ( $uri eq '/_ctrl/eval' and $method eq 'POST' ) {
       return unless ( &WcheckAuth($req,$resp) );
       &WevalPL($req,$resp,1);   ## PL only
@@ -155,27 +166,26 @@ sub Wprocess {
       if ($DEBUG > 2 and tell(DBFILE) < 0) {
 	 open(DBFILE,">$msms.db") or print STDERR "Could not open $msms.db for output\n";
       }
-      $conn->send_response($resp);
-      return;
    } elsif ( $uri eq '/_ctrl/exit' ) {
       $xexit = &WexitSMS($lang,$req,$resp);
    } elsif ( -e $get ) {
-      return if ($wPID = fork());
+      return if ($wPID = Wfork());
       $conn->send_file_response($get);
-      die "\n";
+      die("\n") if ($wPID == 0);
    } else {
-      return if ($wPID = fork());
+      return if ($wPID = Wfork());
       if ($DEBUG > 1) {
 	 my $content = &Wdebug($req,$resp);
 	 $resp->content($content);
       } else {
 	 print WEBLOG "   error for uri='$uri'\n";
 	 $conn->send_error( RC_FORBIDDEN );
-	 die "\n";
+	 die("\n") if ($wPID == 0);
       }
    }
+   print WEBLOG $resp->as_string . "++++++++++\n" if ($DEBUG>5);
    $conn->send_response($resp);
-   die("\n") unless($wPID);   # forked children die here
+   die("\n") if ($wPID == 0);   # forked children die here
 }
 # -----------------------------------------------------------------------------
 
@@ -342,7 +352,8 @@ sub WsetupClient {
 # Initialize a client on first connection
 # synopsis: WsetupClient(language,request,response,experiment,playfile)
    my ($lang,$req,$resp,$exp,$play) = @_;
-   my $content;
+   my $content = '';
+   local(*FH);
    if ($lang eq 'JS') {
    $resp->header('Content-Type','text/html');
       $content = <<EOD;
@@ -375,6 +386,15 @@ EOD
       foreach my $evar ('HM_SDOC','STDOUT_PREFIX','JOBOUTDIR') {
 	 $content .= "\$ENV\{$evar\}='".$ENV{$evar}."';\n" if exists $ENV{$evar};
       } 
+      if (length($content) > 128*1024) {
+	 ## The response is too long, put it in a file
+	 my $file = '_mXCdp_init' . time;
+	 if ( open(FH,">$file") ) {
+	    print FH $content;
+	    close(FH);
+	    $content = "&WevalFile('$file')";
+	 }
+      }
    }
    $resp->content($content);
 }
