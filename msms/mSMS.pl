@@ -155,7 +155,7 @@ PrepDef($msms)  if $prep;
 # 3.2 unless monitoring is explicitly disabled, check if it can be done
 unlink ".xmon.OK";
 if (exists $ENV{mXCdp} && $ENV{mXCdp} eq 'DISABLE') {
-   print STDERR "mXCdp: monitoring disabled by user (\$mXCdp=DISABLE)\n";
+   print STDERR "Built-in monitoring disabled (\$mXCdp=DISABLE)\n";
    $xmonOK = 0;
 } else {
    if ( $ENV{mXCdp_plib} ) {
@@ -181,6 +181,8 @@ if ( $webOK ) {
 	print STDERR "$@\n";
 	print STDERR "Remote monitoring initialization error - disabled\n";
 	$webOK = 0;
+   } else {
+      print STDERR "Remote monitoring (over http) enabled.\n";
     }
 }
 
@@ -1355,7 +1357,7 @@ sub MSMS{
    local (%VAR_T);              # types of the variables found in the definition file
    local (%SKIP);               # tasks to be skipped
    local $wLocalPort=0;         # port to listen to for web connections
-   local $wPID=1;               # PID of web server, 0 for forked child
+   local $wchild=0;             # is the web server a forked child?
    local $wsfile;               # File that indicates a running server
    local $weblog;               # name of log file for web server
    local *WEBLOG;               # filehandle for web server log file
@@ -1432,12 +1434,11 @@ sub MSMS{
 
 # run the scheduler
    if ( ! eval $SCHEDULER ) {
-      $@ = '' if ($webOK and $wPID == 0);
-      if ($@) {
+      if ($@ and not $wchild) {
 	 print STDERR "error in scheduler:$@\n" ;
       }
    }
-   exit if ($webOK and $wPID == 0);  # forked child
+   exit if ($wchild);  # forked child
    close(WEBLOG) if $webOK;
    unlink $wsfile if ( $webOK and -f $wsfile );
 

@@ -7,13 +7,16 @@
 # The implementation is based on the libwww modules,
 # which should be included in all fairly recent perl installations. 
 # Author: Ole Vignes, met.no. Created 2006, revived 2009.
-# See also: https://hirlam.org/trac/wiki/HirlamSystemDocumentation/mXCdp
+# See also https://hirlam.org/trac/wiki/HirlamSystemDocumentation/scripts/mXCdp
 # -----------------------------------------------------------------------------
 
 sub Winit {
 # Winit: initialize web server
 # synopsis: success = Winit()
    use HTTP::Daemon;
+
+   $wForkingServer = 0;  # the server never forks
+##   $wForkingServer = 1;  # the server forks to handle information requests
 
    if ( exists $ENV{mSMS_WEBPORT} ) {
       if ( $ENV{mSMS_WEBPORT} <= 0 ) {
@@ -106,12 +109,17 @@ sub Wserve {
 sub Wfork {
 # simple wrapper around fork of children
 # synopsis: pid = Wfork()
+   return undef unless $wForkingServer;
    my $pid = fork();
-   unless (defined $pid) {
+   if (defined $pid) {
+      if ($pid == 0) {
+	 $wchild = 1;
+	 ## children must restore die handler so that mSMS.pid is not removed
+	 $SIG{__DIE__} = 'DEFAULT';
+      }
+   } else {
       print WEBLOG "Fork to handle request failed, master takes over!\n";
    }
-   ## children must restore die handler so that mSMS.pid is not removed
-   $SIG{__DIE__} = 'DEFAULT' if ($pid == 0);
    return $pid;
 }
 # -----------------------------------------------------------------------------
@@ -139,19 +147,19 @@ sub Wprocess {
    my $resp = HTTP::Response->new( RC_OK );
    my $get = "$webHome$uri";
    if ( $uri eq '/' ) {
-      return if ($wPID = Wfork());  # Handled by child
+      return if ( Wfork() );  # Handled by child
       &WsetupClient($lang,$req,$resp,$exp,$msms);
    } elsif ( $uri eq '/_tree' ) {
-      return if ($wPID = Wfork());
+      return if ( Wfork() );
       &WinitTree($req,$resp,$exp,$msms,1);  ## JS only
    } elsif ( $uri eq '/_state' ) {
-      return if ($wPID = Wfork());
+      return if ( Wfork() );
       &Wstate($lang,$req,$resp,1);
    } elsif ( $uri eq '/_eval' and $method eq 'POST' ) {
-      return if ($wPID = Wfork());
+      return if ( Wfork() );
       &WevalPL($req,$resp,0);   ## PL only
    } elsif ( $uri =~ m{/_(log|job)\?t\=(.+)$} ) {
-      return if ($wPID = Wfork());
+      return if ( Wfork() );
       &WsendFile($req,$resp,$1,$2);
    } elsif ( $uri =~ m{/_tail\?t\=([^&]+)&p\=(\d+)$} ) {
       &WtailFile($req,$resp,$1,$2);   ## JS only
@@ -169,23 +177,23 @@ sub Wprocess {
    } elsif ( $uri eq '/_ctrl/exit' ) {
       $xexit = &WexitSMS($lang,$req,$resp);
    } elsif ( -e $get ) {
-      return if ($wPID = Wfork());
+      return if ( Wfork() );
       $conn->send_file_response($get);
-      die("\n") if ($wPID == 0);
+      die("\n") if ($wchild);
    } else {
-      return if ($wPID = Wfork());
+      return if ( Wfork() );
       if ($DEBUG > 1) {
 	 my $content = &Wdebug($req,$resp);
 	 $resp->content($content);
       } else {
 	 print WEBLOG "   error for uri='$uri'\n";
 	 $conn->send_error( RC_FORBIDDEN );
-	 die("\n") if ($wPID == 0);
+	 die("\n") if ($wchild);
       }
    }
    print WEBLOG $resp->as_string . "++++++++++\n" if ($DEBUG>5);
    $conn->send_response($resp);
-   die("\n") if ($wPID == 0);   # forked children die here
+   die("\n") if ($wchild);   # forked children die here
 }
 # -----------------------------------------------------------------------------
 
@@ -194,20 +202,21 @@ sub WevalPL {
 # synopsis: WevalPL(request,response,control)
    my($req,$resp,$ctrl) = @_;
    my $content = '';
-   use Data::Dumper;
-   $Data::Dumper::Indent = 0;
-   $Data::Dumper::Useqq = 1;
    for my $line ( split("\n",$req->content) ) {
-      if ($line =~ /^\$([^\s=]+)\s*=\s*(.+)$/) {   # Modify a variable in the server
+      if ($line =~ /^\$([^\s=]+)\s*=\s*(.+)$/) {
+	 # Modify a variable in the server
 	 my $name = $1;
+	 while ( $name =~ /[+-]$/ ) { chop $name; }
 	 if ($ctrl) {
 	    eval $line;
 	    print WEBLOG "$@\n" if $@;
-	    $content .= Data::Dumper->Dump([${$name}],[$name]) . "\n";
+	    my $val = eval "\$$name";
+	    $content .= "\$$name = '$val';\n";
 	 } else {
 	    print WEBLOG "ERROR: Eval of '$line' needs url '_ctrl/eval'\n";
 	 }
-      } elsif ($line =~ /^\$([^\s=]+)\s*$/) {   # Information request only
+      } elsif ($line =~ /^\$([^\s=]+)\s*$/) {
+	 # Information request only
 	 my $name = $1;
 	 my $val = eval $line;
 	 print WEBLOG "$@\n" if $@;
@@ -307,6 +316,7 @@ sub WexitSMS {
    return 1;
 }
 # -----------------------------------------------------------------------------
+
 sub WsaveData {
 # save some data in case the scheduler is restarted from a monitor later
    local(*SD);
@@ -325,7 +335,6 @@ sub WsaveData {
       print WEBLOG "$curlog: failed to save data in '$savefile'\n";
    }
 }
-
 # -----------------------------------------------------------------------------
 
 sub Wdebug {
@@ -392,7 +401,7 @@ EOD
 	 if ( open(FH,">$file") ) {
 	    print FH $content;
 	    close(FH);
-	    $content = "&WevalFile('$file')";
+	    $content = "&WevalFile('$file');";
 	 }
       }
    }
@@ -502,26 +511,24 @@ sub Wstate {
       } else {
          $nstat = $VAR_V{$path};
       }
-      $content .= "${pre}setStatus('$path',$nstat)\n";
+      $content .= "${pre}setStatus('$path',$nstat);\n";
       if (exists $REPEAT{$path}) {
 	 my($rvar,$rstart,$rend,$rint) = split(' ',$REPEAT{$path});
 	 my $key = $VAR_V{"$path:$rvar"};
-	 $content .= "${pre}setRepeat('$path','$rvar','$key')\n";
+	 $content .= "${pre}setRepeat('$path','$rvar','$key');\n";
       }
       if (exists $METERS{$path}) {
 	 for my $meter (keys %{$METERS{$path}}) {
 	    my $val = $VAR_V{"$path:$meter"};
 	    my ($start,$end) = @{$METERS{$path}{$meter}}[0,1];
-	    $content .= "${pre}setMeter('$path','$meter','$val','$start','$end')\n";
+	    $content .= "${pre}setMeter('$path','$meter','$val','$start','$end');\n";
 	 }
       }
    }
    $running = 0 if ( $VAR_V{'/'} == $STSGNF{complete} or
 		     $VAR_V{'/'} == $STSGNF{aborted} );
    if ($lang eq 'JS') {
-      $content .= "tid = setTimeout('refresh()',rfint)\n" if $running;
-   } else {
-      $content .= "\$aborting='$aborting'\n";
+      $content .= "tid = setTimeout('refresh()',rfint);\n" if $running;
    }
    $resp->content($content);
 }

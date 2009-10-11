@@ -136,31 +136,51 @@ sub WsendRequest {
    my $url = $webhome . $uri;
    my $method = ( $content ? 'POST' : 'GET' );
    my $req = new HTTP::Request($method,$url);
+##   $req->protocol("HTTP/1.1");
    $req->content($content) if $content;
    print DBFILE "Sent request: '$url'\n" if ($DEBUG>0);
+   if ($xmon) {
+      $xcommind->configure(-image=>'comm_active');
+      &XfastUpdate();
+   }
+   ## send the request
    my $resp = $WUA->request($req);
    print DBFILE $resp->status_line . "\n" if ($DEBUG>5);
    print DBFILE $resp->as_string . "++++++++++\n" if ($DEBUG>5);
    unless ($resp->is_success) {
       print DBFILE "Error for request '$url':\n" . $resp->status_line . "\n" if ($DEBUG>0);
+      $xcommind->configure(-image=>'no_comm') if $xmon;
       return 0;
    }
-   # invoke routine to handle the response
+   ## Intermediate update to improve responsiveness of interface
+   &XfastUpdate() if $xmon;
+
+   ## invoke routine to handle the response
    &{$funref}(\$resp);
+
+   if ($xmon) {
+      $xcommind->configure(-image=>'no_comm');
+      &XfastUpdate();
+   }
    return 1;
 }
 
 sub WevalPL {
 # evaluate a response from the server
    my $resp = $_[0];
+   if ($DEBUG>0) {
    for my $line (split("\n",$$resp->content)) {
       if ($line =~ /^[\$\@\%\&]\w/) {
 	 print DBFILE "Eval: '$line'\n" if ($DEBUG>5);
 	 eval $line;
-	 print DBFILE "$@\n" if ($@ and $DEBUG>0);
+	    print DBFILE "$@\n" if ($@);
       } else {
 	 print DBFILE "No eval on: '$line'\n" if ($DEBUG>5);
       }
+   }
+   } else {
+      eval $$resp->content;
+      print STDERR "$@\n" if ($@);
    }
 }
 
@@ -231,7 +251,7 @@ sub WnoServer {
 sub WnewServer {
 # actions to take when a new server is detected
    if (defined $XMW) {
-      XshowComm(0);
+      &XshowComm(0);
       $xmfileExit -> configure(-state => 'normal');
       $xmfileStart -> configure(-state => 'disabled');
       $xmctrlQ -> configure(-state => 'normal');
@@ -264,16 +284,12 @@ sub SrunningActions {
 # maintain and healthcheck the client/server connection
    if ($wrunning) {
       # ask the server for the current state of families and tasks
-      $xcommind->configure(-image=>'comm_active');
-      Xupdate(0);
       unless ( &WsendRequest('_state',\&WevalPL) ) {
-         $xcommind->configure(-image=>'no_comm');
 	 alert("The mSMS server seems to have closed the connection.",'info');
 	 &readCKPF($CKPFILE);
 	 $wrunning = 0; $folo = 1;
 	 &WnoServer();
       }
-      $xcommind->configure(-image=>'no_comm');
    } else {
       $wrunning = &WcheckServer();
       if ( $wrunning ) {
@@ -281,6 +297,7 @@ sub SrunningActions {
 	 $folo = 0;
 	 &WnewServer();
       } else {
+	 $folo = 1;
 	 &WnoServer();  # redundant(?)
       }
    }
@@ -599,11 +616,11 @@ sub Xinit {
    $XMW->bind('<Control-q>'=>[ \&Xquit ]);
 
    $xmfileExit =
-   $xmfile->command(-label=>'Stop mini-SMS',
+   $xmfile->command(-label=>'Stop mini-SMS scheduler',
                     -command=>[ \&Xquit, "mSMS" ],
                     -underline=>1);
    $xmfileStart =
-   $xmfile->command(-label=>'Restart mini-SMS',
+   $xmfile->command(-label=>'Restart mini-SMS scheduler',
                     -command=>[ \&XstartmSMS ],
                     -underline=>1);
    $xmfileStart -> configure(-state => 'disabled');
@@ -1796,6 +1813,13 @@ sub Xupdate {
       "Xupdate: auto-exit activated, after ",$now-$start," seconds\n"; }
 }
 # ------------------------------------------------------------------------------
+sub XfastUpdate {
+# consume all pending events
+   my $nev=0;
+   my $mxev=10000;
+   while ( $nev < $mxev && Tk->DoOneEvent(2) ) { $nev++; }
+}
+# ------------------------------------------------------------------------------
 sub XtailFiles {
 # XtailFiles: check open files for new content and display it
 # synopsis: XtailFiles()
@@ -2580,6 +2604,7 @@ sub Xquit {
          print STDERR "mini-SMS to be ended on user request.\n";
 	 &WsendRequest('_ctrl/exit',\&WevalPL);
 	 &WnoServer() unless ($wrunning);
+	 $folo = 1 - $wrunning;
       }
    }
    if ( $level eq "mXCdp" ) {
@@ -2609,7 +2634,7 @@ sub XstartmSMS {
       alert("Found mSMS.pid in $HM_DATA. Check that mSMS is not running already! If not, remove mSMS.pid.");
       return;
    }
-   my $text = "This will try to restart the mini-SMS server " .
+   my $text = "This will try to restart the mini-SMS scheduler " .
        "from the last written checkpoint file.\n";
    return unless( ($XMW->Dialog(-title => "$SuiteList: restart mSMS?",
 				-text  => $text,
@@ -2672,10 +2697,9 @@ sub XpromptAuth {
    print DBFILE "return '$ret' from XpromptAuth, user='$$user' and pw='$$pwd'\n" if ($DEBUG>8);
    return $ret;
 }
-
 # ------------------------------------------------------------------------------
 sub XshowComm {
-# 
+# show status of client/server communication (icon and tooltip) 
    my($state) = @_;
    my($text,$img);
    if ($state < 0) {
@@ -2742,13 +2766,15 @@ sub Jsubmit {
    local($ret);
    my $content;
    if ( $Allowsubmission ) {
-      $content = "\$SMSTRYNO{'$Task'}--;\n";
+      $content = "\$SMSTRYNO{'$Task'}-=1 if (\$SMSTRYNO{'$Task'}>0);\n";
    } else {
       $content = "\$SMSTRYNO{'$Task'}=0;\n";
    }
    $content .= "\$ret=&Jsubmit('$Task',$Allowsubmission);\n";
+   $content .= "\$VAR_V{'$Task'}\n";
    WsendRequest('_ctrl/eval',\&WevalPL,$content);
    print DBFILE "Jsubmit('$Task',$Allowsubmission) returned '$ret'\n" if ($DEBUG > 1);
+   XnodeStC($Task,$STSGNF[$VAR_V{$Task}]);
    return $ret;
 }
 
