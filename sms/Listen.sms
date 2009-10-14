@@ -3,9 +3,15 @@
 
 %manual
 Listen.sms:
+Listen to the forecast and updates the meter 
+Is a wrapper around the script Listener
 %end
 
-perl -S HarmonieListener.pl fc_signals $DTG 
+[ 0%SKIPifDONE% -gt 0 ] && { SKIPifDONE=%SKIPifDONE%; export SKIPifDONE; }
+
+$SMSMETER progress -1 -1 $LL
+
+ Listener SMSMETER 
 
 %include <end.h>
 

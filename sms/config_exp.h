@@ -352,6 +352,18 @@ case $DOMAIN in
       NSMAX_LINE=202
       NMSMAX_LINE=134
    ;;
+   NORWAY_4KM)
+      TSTEP=90                                # Time step
+      NLON=300                                # Number of points (x)
+      NLAT=500                                # Number of points (y)
+      LONC=16.40                              # Longitude of domain centre (degrees)
+      LATC=64.47                              # Latitude of domain center (degrees)
+      LON0=-23.                               # Reference longitude of the projection (degrees)
+      LAT0=64.35                              # Reference latitude of the projection (degrees)
+      GSIZE=4000.                             # Grid size in meters (x,y)
+      BDNLON=320                              # Number of points in intermediate area (x)
+      BDNLAT=540                              # Number of points in intermediate area (y)
+   ;;
    DENMARK)
       TSTEP=60                                # Time step
       NLON=384                                # Number of points (x)

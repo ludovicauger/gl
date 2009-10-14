@@ -1,0 +1,109 @@
+#! /bin/sh
+#
+############################################################################
+# Listener                                                                 #
+#                                                                          #
+# Listens to the signalfile                                                #
+# Takes on arguments which could be SMSMETER or the wanted forecast hour   #
+#                                                                          #
+# Author: Trygve Aspelien (met.no)                                         #
+#                                                                          #
+############################################################################
+
+#############
+# SETTINGS: #
+#############
+# Patience in seconds
+patience=3600
+# Sleep time between checks
+sleeptime=5
+# Intermediate output intervals. Intervals in number of sleeptimes. 0=No output  
+checkinterval=12
+# To which file the listener should listen to
+signalfile=$WRK/fc_signals
+#########################################################
+#########################################################
+
+set +x
+if [ "$#" -ne "1" ]; then
+  echo "Usage: $0 ARG"
+  echo
+  echo "Arguments:"
+  echo "1) ARG=SMSMETER shows SMSMETER"
+  echo "2) To listen for a given forecast hour: 0 =< ARG < 1000"
+  exit 1
+else
+  ARG=$1
+  meter=0
+  listen4file=0
+  # Starttime. Seconds since 1970
+  starttime=`date +%s` 
+  if [ "$ARG" == "SMSMETER" ]; then
+    echo "Starting SMSMETER at `date` based on signals from $signalfile"
+    $SMSMETER progress -1 -1 $LL
+    meter=1
+    listenhour=$LL
+  elif [ "$ARG" -ge "0" -a "$ARG" -lt "1000" ]; then 
+    echo "Starting to listen for forecast hour $ARG at `date` in signal file: $signalfile"
+    listen4file=1
+    listenhour=$ARG
+  else
+    echo "Invalid argument to listen for: $ARG"
+    exit 1
+  fi
+fi
+
+timelimit=$(( $starttime + $patience ))
+elapsedtime=`date +%s`
+[ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1 
+# Wait for signalfile to exist 
+iter=1
+while [ ! -s $signalfile ] ; do
+  sleep $sleeptime
+  if [ "$checkinterval" -ne "0" ]; then
+    checkiter=$(( $iter % $checkinterval ))
+    [ "$checkiter" -eq "0" ] && [ "$listen4file" -eq "1" ] && echo "Waiting for signalfile at `date`"
+  fi
+  elapsedtime=`date +%s`
+  [ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1
+  iter=$(( $iter + 1 ))
+done
+echo "Signalfile $signalfile found"
+
+FC_STEP_LONG=$( cat $WRK/fc_signals )
+FC_STEP=`perl -e "printf('%4i', '$FC_STEP_LONG')"`
+
+iter=1
+hourfound=0
+while [ "$FC_STEP" -le "$listenhour" ] ; do
+  sleep $sleeptime
+  FC_STEP_LONG=$( cat $WRK/fc_signals )
+  FC_STEP=`perl -e "printf('%4i', '$FC_STEP_LONG')"`
+  # Update SMSMETER
+  if [ "$meter" -eq "1" ]; then
+    $SMSMETER progress $FC_STEP
+    if [ "$hourfound" -lt "$FC_STEP" ]; then
+       echo "SMSMETER: Forecast hour $FC_STEP" 
+       hourfound=$FC_STEP
+    fi
+  fi
+  # Check if we have found our FC time or last time
+  if [ "$FC_STEP" -eq "$listenhour" ]; then
+    [ "$listen4file" -eq "1" ] && echo "File for forecast hour $listenhour found at `date`"
+    [ "$meter" -eq "1" ] && echo "Last forecast hour $listenhour found at `date`. Meter ends..."
+    exit 0
+  fi
+  if [ "$checkinterval" -ne "0" ]; then
+    checkiter=$(( $iter % $checkinterval ))
+    [ "$checkiter" -eq "0" ] && [ "$listen4file" -eq "1" ] && echo "Listening for forecast hour $listenhour at `date`. Last forecast hour found: $FC_STEP" 
+  fi
+  # Test for patience
+  elapsedtime=`date +%s`
+  [ "$elapsedtime" -gt "$timelimit" ] && echo "Ran out ouf patience. Time elapsed: $elapsedtime" && exit 1
+  iter=$(( $iter + 1 ))
+done
+
+# If we get here we have passed the FC hour without finding our file. Have to assume that everything is still ok 
+if [ "$listen4file" -eq "1" ]; then 
+  echo "WARNING: Forecast hour $listenhour is passed! Assuming file was already created"
+fi

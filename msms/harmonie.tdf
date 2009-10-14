@@ -18,7 +18,7 @@ edit TARGETNODE %SMSHOST%            # default is to compile native
 edit HM_REV $ENV{HM_REV}	     # effectively define HARMONIE version
 edit R_HOST ""		             # remote host (for file copies etc)
 edit SRC_DIR ""		             # directory on remote host (for file copies etc)
-edit PP ""		                 # for progress.log and progressPP.log
+edit PP ""		             # for progress.log and progressPP.log
 edit ENSMBR -1                       # ensemble member, -1 for deterministic mode
 edit SMSTRIES 1
 edit HM_WD $ENV{HM_WD}
@@ -231,11 +231,34 @@ endif
             task Forecast
                trigger ( Dfi == complete )
             family Listen2Forecast
-if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
-               complete 1
-endif
                trigger ( ( Forecast == active ) || ( Forecast == complete ) )
-                  task Listen 
+                  task Listen
+                  meter progress -1 $ENV{LLMAX} $ENV{FCINT}
+
+if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
+loop(FCL,0,$ENV{LLMAX},1)
+if( $ENV{PWRITUPTIMES} =~ /\b0*@FCL@\b/ )
+! If not POSTP or MAKEGRIB is set there is no need to make msms boxes even though the time is in PWRITUPTIMES
+if( ($ENV{POSTP} eq 'yes') || ($ENV{MAKEGRIB} eq 'yes' ))
+                            family Wait4file@FCL@
+                              task Wait4file
+                            endfamily # Wait4file@FCL@
+ifeq($ENV{POSTP},yes)
+                            family Postpp@FCL@
+                              trigger ( Wait4file@FCL@ == complete )
+                              task Postpp
+                            endfamily # Postpp@FCL@
+endif
+ifeq($ENV{MAKEGRIB},yes)                        
+                           family Makegrib@FCL@
+                              trigger ( Wait4file@FCL@ == complete ) 
+                              task Makegrib 
+                           endfamily # Makegrib@FCL@
+endif
+endif
+endif
+endloop
+endif 
             endfamily #Listen2Forecast
             task Archive_fc
             trigger (( Forecast == complete ) and ( Listen2Forecast == complete ))
@@ -298,26 +321,34 @@ ifeq($ENV{VERIFY},no)
 endif
             trigger ( Gather_extract == complete )
          family Postp_family
-ifeq($ENV{POSTP},no)
+if( $ENV{POSTP} ne 'yes' || $ENV{OPERATIONAL_POSTP} eq 'yes' )
             complete 1
 endif
+if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
 loop(N,0,$ENV{LLMAX},1)
+if( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ )
             family Postp@N@
                task Postpp
             endfamily # Postp@N@
+endif
 endloop
+endif
          endfamily # Postp_family
 
          family Grib_family
-if( $ENV{MAKEGRIB} ne 'yes' || ( $ENV{OPERATIONAL_POSTP} eq 'yes' && $ENV{POSTP} ne 'yes' ) )
+if( $ENV{MAKEGRIB} ne 'yes' || $ENV{OPERATIONAL_POSTP} eq 'yes' )
             complete 1
 endif
             trigger ( Postp_family == complete )
+if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
 loop(N,0,$ENV{LLMAX},1)
+if( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ )
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@
+endif
 endloop
+endif
          endfamily # Grib_family
          task Cleancycle
             trigger (   Postp_family == complete and \
