@@ -157,6 +157,11 @@ SUBROUTINE ec2ald_sst(infile,outfile)
     CALL gread(lunit,filegeo%nlon,filegeo%nlat,readkey(j),  &
                fullfld(1:filegeo%nlon,1:filegeo%nlat,j))
 
+    IF ( readkey(j)%pos == -1 ) THEN
+       CALL print_gribkey('Could not find:',readkey(j))
+       CALL abort
+    ENDIF
+
     IF ( lwrap ) THEN
         fullfld(2:filegeo%nlon+1,:,j) = fullfld(1:filegeo%nlon  ,:,j)
         fullfld(1               ,:,j) = fullfld(  filegeo%nlon+1,:,j)
