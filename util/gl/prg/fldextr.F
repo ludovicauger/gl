@@ -22,7 +22,7 @@ c
       use rotations,        only : rotate_winds,do_prepare_rotation,
      x                             rotate_a_field,rp_lat,rp_lon
       use griblist,         only : glist,lgribprint,print_geo
-      use namelist_control, only : printlev
+      use namelist_control, only : printlev,polster_projlat
 
       implicit none
 
@@ -188,11 +188,12 @@ c
       ! 3 = AROME ( i.e. ALADIN+SURFEX )
       ! 4 = HIRLAM-MET.NO
       ! 5 = IFS
+      ! 6 = LAPS
       INTEGER            :: iexclude
 c
       namelist/namfld/lum,laladin,exp,nlev_t,pres_t,um_fclen,
      c                model,iexclude,land_limit,lmrgp,
-     c                scan_radius
+     c                scan_radius,polster_projlat
 
       lhave_rh=.false.
 c-------------------------------------------------------------------------------
@@ -212,7 +213,8 @@ c
       model     = 0
       iexclude  = 10
 c
-       printlev = 0
+      printlev = 0
+      polster_projlat = 60.
 c
       inquire(file=fldname,exist=lnamex)
 c
@@ -245,6 +247,8 @@ c
          WRITE(6,*)'You are running HIRLAM-MET.NO'
       CASE(5)
          WRITE(6,*)'You are running IFS'
+      CASE(6)
+         WRITE(6,*)'You are running LAPS'
       CASE DEFAULT
         WRITE(6,*)'No such model implemented'
         CALL abort
@@ -326,6 +330,17 @@ c
          modgeo = glist%geo
          key    = glist%key(2)
          key%ff = um_fclen
+
+      CASE(6)
+
+         ! LAPS
+
+         lunarc = 10
+         lgribprint = .FALSE.
+         call gropen(lunarc,'fort.10')
+
+         modgeo = glist%geo
+         key    = glist%key(2)
 
       END SELECT
 
@@ -548,6 +563,37 @@ c
        accprc(:,:) = accprc(:,:)*1000.
          call q2td2rh(pres_t,ps,t,q,rh,td,td2m,t2m,q2m,rh2m,afull,bfull,
      x      modgeo%nlon,modgeo%nlat,modgeo%nlev,found_any_plev)
+         lhave_rh=.true.
+
+      CASE(6)
+
+         CALL getgrblaps(lunarc,modgeo%nlev,modgeo%nlon,modgeo%nlat, 
+     x                   fis,ps,pmsl,
+     x                   ts,ts_t,t2m,q2m,rh2m,
+     x                   u10m,v10m,           
+     x                   accprt,ntotal,vis,
+     x                   tmin,
+     x                   tmax,
+     x                   gust,
+     x                   gus6,wmax,
+     x                   mask,land_limit,
+     x                   t,q,u,v,           
+     x                   fip,ttp,qqp,rhp,uup,vvp,  
+     x                   pres_t(1:nlev_t),nlev_t,   
+     x                   err_ind,
+     x                   found_any_plev,found_any_mlev)
+
+         write(6,*) 'found_any_plev,found_any_mlev ',
+     x         found_any_plev,found_any_mlev,first_file
+
+
+         accprl = accprt
+         accprc = 0.
+
+         call q2td2rh(pres_t,ps,ttp,qqp,rhp,tdp,td2m,t2m,q2m,rh2m,
+     x                afull,bfull,modgeo%nlon,modgeo%nlat,
+     x                nlev_t,found_any_plev)
+
          lhave_rh=.true.
 
       END SELECT
