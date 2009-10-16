@@ -220,7 +220,7 @@ case $DOMAIN in
       NSMAX_LINE=224
    ;;
    RCR_POLAR)
-     TSTEP=300                                # Time step
+     TSTEP=360                                # Time step
      NLON=648                                 # Number of points (x)
      NLAT=540                                 # Number of points (y)
      LONC=-10.0                               # Longitude of domain centre (deg
@@ -232,6 +232,20 @@ case $DOMAIN in
      NMSMAX_LINE=323
      NSMAX_QUAD=179
      NSMAX_LINE=269 
+   ;;
+   AROME_2.5)
+      TSTEP=60                                # Time step
+      NLON=800                                # Number of points (x)
+      NLAT=800                                # Number of points (y)
+      LONC=8.0                                # Longitude of domain centre (degrees)
+      LATC=58.0                               # Latitude of domain center (degrees)
+      LON0=8.0                                # Reference longitude of the projection (degrees)
+      LAT0=58.0                               # Reference latitude of the projection (degrees)
+      GSIZE=2500.                             # Grid size in meters (x,y)
+      NMSMAX_QUAD=266                         # Spectral truncation
+      NMSMAX_LINE=399
+      NSMAX_QUAD=266
+      NSMAX_LINE=399
    ;;
    TEST_2.5)
       TSTEP=60                                # Time step
