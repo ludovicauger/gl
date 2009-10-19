@@ -237,21 +237,28 @@ endif
 
 if(  $ENV{OPERATIONAL_POSTP} eq 'yes' )
 loop(FCL,0,$ENV{LLMAX},1)
-if( $ENV{PWRITUPTIMES} =~ /\b0*@FCL@\b/ )
+if(( $ENV{WRITUPTIMES} =~ /\b0*@FCL@\b/ ) || ( $ENV{PWRITUPTIMES} =~ /\b0*@FCL@\b/ ))
 ! If not POSTP or MAKEGRIB is set there is no need to make msms boxes even though the time is in PWRITUPTIMES
 if( ($ENV{POSTP} eq 'yes') || ($ENV{MAKEGRIB} eq 'yes' ))
                             family Wait4file@FCL@
                               task Wait4file
                             endfamily # Wait4file@FCL@
 ifeq($ENV{POSTP},yes)
+if ( $ENV{PWRITUPTIMES} =~ /\b0*@FCL@\b/ )
                             family Postpp@FCL@
                               trigger ( Wait4file@FCL@ == complete )
                               task Postpp
                             endfamily # Postpp@FCL@
 endif
+endif
 ifeq($ENV{MAKEGRIB},yes)                        
                            family Makegrib@FCL@
+! Set trigger depending of post-procesing was done or not
+if (( $ENV{PWRITUPTIMES} =~ /\b0*@FCL@\b/ ) && ( $ENV{POSTP} eq 'yes' ))
+                              trigger (( Postpp@FCL@ == complete ) and ( Wait4file@FCL@ == complete ))
+else
                               trigger ( Wait4file@FCL@ == complete ) 
+endif
                               task Makegrib 
                            endfamily # Makegrib@FCL@
 endif
@@ -324,6 +331,7 @@ endif
 if( $ENV{POSTP} ne 'yes' || $ENV{OPERATIONAL_POSTP} eq 'yes' )
             complete 1
 endif
+
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
 loop(N,0,$ENV{LLMAX},1)
 if( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ )
@@ -340,9 +348,10 @@ if( $ENV{MAKEGRIB} ne 'yes' || $ENV{OPERATIONAL_POSTP} eq 'yes' )
             complete 1
 endif
             trigger ( Postp_family == complete )
+
 if( $ENV{OPERATIONAL_POSTP} ne 'yes' )
 loop(N,0,$ENV{LLMAX},1)
-if( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ )
+if(( $ENV{WRITUPTIMES} =~ /\b0*@N@\b/ ) || ( $ENV{PWRITUPTIMES} =~ /\b0*@N@\b/ ))
             family Grib@N@
                task Makegrib
             endfamily # Grib@N@

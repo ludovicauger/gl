@@ -14,7 +14,7 @@
 # SETTINGS: #
 #############
 # Patience in seconds
-patience=3600
+patience=16200
 # Sleep time between checks
 sleeptime=5
 # Intermediate output intervals. Intervals in number of sleeptimes. 0=No output  

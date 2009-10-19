@@ -66,9 +66,15 @@ else
 
 
   # Copy the host forecasts
+  if [ "$OPERATIONAL_POSTP" = "yes" ] ; then
+     DDIR=$WRK
+  else
+     DDIR=$ARCHIVE
+  fi
+
   for PP in $PPLIST ; do
     M=`perl -e "printf('%4.4i', '$PP')"`
-    ln -sf $ARCHIVE/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
+    ln -sf $DDIR/ICMSH${CNMEXP}+$M ICMSH${CNMEXP}INIT${PP}
   done
 
   #  Get namelist name
