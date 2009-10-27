@@ -38,15 +38,15 @@
 !
 !==================================================
         character(len=*) input
-        PARAMETER ( NSTA = 20000    )
-	REAL ZLATA(NSTA),ZLONA(NSTA),
-     /       ZALTA(NSTA),ZPMERA(NSTA),ZPSTAA(NSTA),ZT2M(NSTA),
-     /       ZDEW2M(NSTA),ZDIR(NSTA),ZWSP(NSTA),ZNEB(NSTA),
-     /       ZPRE(NSTA)
+        PARAMETER ( NSTA = 50000    )
+	REAL ZLATA(KNBMESS),ZLONA(KNBMESS),
+     /     ZALTA(KNBMESS),ZPMERA(KNBMESS),ZPSTAA(KNBMESS),ZT2M(KNBMESS),
+     /     ZDEW2M(KNBMESS),ZDIR(KNBMESS),ZWSP(KNBMESS),ZNEB(KNBMESS),
+     /     ZPRE(KNBMESS)
      
-        INTEGER ITYPSTAA(NSTA),INDIC(NSTA),IGEO(NSTA)
-        INTEGER     idate(NSTA,6),jj
-        CHARACTER*5 CINDIC(NSTA),CTEMP
+        INTEGER ITYPSTAA(KNBMESS),INDIC(KNBMESS),IGEO(KNBMESS)
+        INTEGER     idate(KNBMESS,6),jj
+        CHARACTER*5 CINDIC(KNBMESS),CTEMP
         CHARACTER*10 CLDATE
 
 !==================================================
