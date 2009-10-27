@@ -267,13 +267,17 @@ PROGRAM xtool
  ENDDO ARG_LOOP
 
  IF ( sdtg(1) == -1 ) THEN
-   IF ( TRIM(fhead(1)%file) == '#' .OR. TRIM(fhead(2)%file) == '#' )  THEN
-      WRITE(6,*)'Please give filename as: -f1 NAME1 -f2 NAME2'
+
+   ! No period given
+
+   IF ( TRIM(fhead(1)%file) == '#')  THEN
+      WRITE(6,*)'Please give filename as: -f1 NAME1 [ -f2 NAME2 ]'
       CALL abort
    ENDIF
 
-   nid = 2
+   nid = 1
 
+   IF (  TRIM(fhead(2)%file) /= '#' ) nid = 2
    IF (  TRIM(fhead(3)%file) /= '#' ) nid = 3
 
  ELSE
@@ -589,6 +593,8 @@ PROGRAM xtool
 
        CASE('SUM','AVE')
           allfld(:,:,j) = fld(:,:,1)
+       CASE('SQR')
+          allfld(:,:,j) = fld(:,:,1)*fld(:,:,1)
        CASE DEFAULT
 
           WRITE(6,*)'Unknown operator for nid=1 ',TRIM(operator)
@@ -621,6 +627,8 @@ PROGRAM xtool
           allfld(:,:,j) = fld(:,:,1) - fld(:,:,2)
        CASE('SUM')
           allfld(:,:,j) = fld(:,:,1) + fld(:,:,2)
+       CASE('PROD')
+          allfld(:,:,j) = fld(:,:,1) * fld(:,:,2)
        CASE('AVE')
           allfld(:,:,j) = 0.5 * (fld(:,:,1) + fld(:,:,2))
        CASE('SAL')
